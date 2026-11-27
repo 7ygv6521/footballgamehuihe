@@ -1,0 +1,15 @@
+import {build} from 'esbuild';
+import fs from 'node:fs';
+const source='public/game-v5-25',out='public/game-v5-25-space-lab';
+fs.rmSync(out,{recursive:true,force:true});fs.cpSync(source,out,{recursive:true});
+await build({entryPoints:['src/space-preview/browser.js'],bundle:true,format:'esm',target:'es2022',outfile:out+'/main.js',minifySyntax:true,treeShaking:true,legalComments:'none'});
+let html=fs.readFileSync(source+'/index.html','utf8');
+html=html.replace('<title>足球战术教练 · V5.25</title>','<title>球场空间感 · 比赛试播</title>');
+html=html.replace('<span class="preview-label">V5.25</span>','<span class="preview-label">空间感试播 · 规则同 V5.25</span><a href="/game-v5-25/">返回正式比赛</a>');
+html=html.replace('比赛记录自动保存云端','试播比赛不上传记录');
+html=html.replace('<button id="record-history">','<button id="record-history" hidden>').replace('<button id="end-records">','<button id="end-records" hidden>');
+const start=html.indexOf('<section id="playback-tempo"');
+if(start<0)throw Error('Playback tempo panel missing');
+html=html.slice(0,start)+'<section class="tempo-controls" aria-label="球场空间感试播"><strong>画面相对空间</strong><div class="tempo-presets" role="group" aria-label="球员与球的屏幕大小"><button type="button" data-space-scale="1" aria-pressed="false">原版 · 球员100%</button><button type="button" data-space-scale="0.8" aria-pressed="true">1.25倍 · 80%</button><button type="button" data-space-scale="0.67" aria-pressed="false">约1.5倍 · 67%</button><button type="button" data-space-scale="0.5" aria-pressed="false">2倍 · 50%</button></div><small>球场和计算不变，通过缩小球员和球显示更多相对空间</small></section>'+html.slice(start);
+fs.writeFileSync(out+'/index.html',html);
+console.log('Built isolated space perception lab; match records disabled.');

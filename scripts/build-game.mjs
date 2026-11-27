@@ -1,0 +1,13 @@
+import {build} from 'esbuild';
+import fs from 'node:fs';
+import {RELEASE} from '../src/game/release.js';
+const out='public/'+RELEASE.directory;fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
+await build({entryPoints:['src/game/browser.js'],bundle:true,format:'esm',target:'es2022',outfile:out+'/main.js',minifySyntax:true,treeShaking:true,legalComments:'none'});
+await build({entryPoints:['src/game/presentation/continuous-worker.js'],bundle:true,format:'esm',target:'es2022',outfile:out+'/continuous-worker.js',minifySyntax:true,treeShaking:true,legalComments:'none'});
+fs.copyFileSync('src/game/index.html',out+'/index.html');fs.copyFileSync('src/game/ui/game.css',out+'/game.css');
+fs.cpSync('src/game/assets',out+'/assets',{recursive:true});
+// Earlier releases keep the large source head. The new atlas renderer does not
+// request it, so omit that obsolete copy from newly built releases.
+fs.rmSync(out+'/assets/player-head.png',{force:true});
+if(!RELEASE.preview)fs.writeFileSync('public/index.html',fs.readFileSync(out+'/index.html','utf8').replace('<head>',`<head><base href="/${RELEASE.directory}/">`));
+console.log('Built '+RELEASE.gameVersion+' from maintained source; old version directories untouched.');

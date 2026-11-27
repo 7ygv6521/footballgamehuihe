@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>头像横向接点 · 全场预览</title>
+ <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+ <main>
+  <header>
+   <div><p class="eyebrow">头像横向接点试验 · 4.5r</p><h1><output id="variant-label">朝面部方向 0.45r</output></h1><p>沿用已认可的无脖子头像、圆肩球衣和纵向下移 0.50r。现在只比较横向接点；正数表示顺着脸的朝向移动，朝左时自动反向。</p></div>
+   <a href="/game-v5-22-head-lab/index.html">进入独立比赛试播</a>
+  </header>
+  <section class="controls" aria-label="头像横向接点方案">
+   <button type="button" data-variant="center">横向原位</button>
+   <button type="button" data-variant="forward25">朝面部 0.25r</button>
+   <button type="button" data-variant="forward45" class="active">朝面部 0.45r</button>
+   <button type="button" data-variant="forward65">朝面部 0.65r</button>
+   <button type="button" data-variant="backward25">背离面部 0.25r</button>
+   <button type="button" data-variant="standing">站立检查 0.45r</button>
+  </section>
+  <div class="pitch"><canvas id="field" width="1920" height="1080" aria-label="两队球员在球场上的头像接点预览"></canvas></div>
+  <p class="hint">球场是固定阵型，运动档加入左右朝向和代表性倾身。真实比赛试播页可同时微调上下和左右；正式 V5.22 仍保持原样。</p>
+  <section class="cases" aria-label="三位球员接点对照">
+   <h2>同一头像与身体，对比横向接点</h2>
+   <p>蓝队 2、7、8 号继续使用已认可的头像；两边都保持纵向下移 0.50r。左边横向原位，右边朝面部方向移动 0.45r，8 号朝左可检查镜像效果。</p>
+   <div class="sample-grid">
+    <figure><canvas id="sample-2" width="720" height="300" aria-label="2号金发球员的横向原位与朝面部偏移"></canvas><figcaption>2 号 · 金发：左原位 / 右朝面部 0.45r</figcaption></figure>
+    <figure><canvas id="sample-7" width="720" height="300" aria-label="7号黑发球员的横向原位与朝面部偏移"></canvas><figcaption>7 号 · 黑发：左原位 / 右朝面部 0.45r</figcaption></figure>
+    <figure><canvas id="sample-8" width="720" height="300" aria-label="8号绿发球员的横向原位与朝面部偏移"></canvas><figcaption>8 号 · 绿发：左原位 / 右朝面部 0.45r</figcaption></figure>
+   </div>
+  </section>
+ </main>
+ <script type="module" src="./main.js"></script>
+</body>
+</html>

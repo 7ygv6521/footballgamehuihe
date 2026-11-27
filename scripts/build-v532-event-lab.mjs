@@ -1,0 +1,3 @@
+// Build an independent event-lab version using the same source engine as the match.
+import {build} from 'esbuild';import fs from 'node:fs';import path from 'node:path';
+const out=process.argv[2]||'public/game-v5-32-event-lab';if(out!=='public/game-v5-32-event-lab')throw Error('Unexpected event-lab output: '+out);fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});fs.copyFileSync('src/event-lab/index.html',path.join(out,'index.html'));fs.copyFileSync('src/game/ui/game.css',path.join(out,'game.css'));await build({entryPoints:['src/event-lab/browser.js'],bundle:true,format:'esm',target:'es2022',outfile:path.join(out,'main.js'),minifySyntax:true,treeShaking:true,legalComments:'none'});console.log('Built independent V5.32 event lab: '+out);
