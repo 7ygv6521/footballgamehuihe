@@ -25,7 +25,8 @@ export function boundaryRestart(cross,lastTouch,{length=116.052631578947,width=8
  const defendingSide=cross.boundary==='left'?0:1,goalSide=1-defendingSide;
  if(Math.abs(cross.y-width/2)+radius<=goalWidth/2&&(cross.z||0)+radius<=goalHeight)return {kind:'goal',side:goalSide,point:{x:cross.boundary==='left'?0:length,y:cross.y},cross};
  if(lastSide===defendingSide)return {kind:'corner',side:goalSide,point:{x:cross.boundary==='left'?0:length,y:cross.y<width/2?0:width},cross};
- return {kind:'goal_kick',side:defendingSide,point:{x:defendingSide===0?3.5:length-3.5,y:width/2},cross};
+ const gkY=cross.y<width/2-.5?34.0:cross.y>width/2+.5?46.3636363636364:width/2;
+ return {kind:'goal_kick',side:defendingSide,point:{x:defendingSide===0?5.8:length-5.8,y:gkY},cross};
 }
 export function offsideSnapshot(side,ball,attackers,opponents,{length=116.052631578947,exempt=false}={}){
  const dir=side===0?1:-1,sorted=opponents.map(p=>dir*p.x).sort((a,b)=>b-a),secondLast=sorted[1]??(side===0?length:0),ballLine=dir*ball.x;

@@ -14,7 +14,7 @@ export function adjacentKickPressure(point,opponents,side){
  })?1:0;
 }
 
-export function passRangeForRating(passing){return BALANCE.main.ranges.passBase+BALANCE.main.ranges.passAbility*10*clamp(passing??5,1,10);}
+export function passRangeForRating(passing,{keeper=false}={}){const r=clamp(passing??5,1,10);return keeper?38+4.2*r:BALANCE.main.ranges.passBase+BALANCE.main.ranges.passAbility*10*r;}
 
 // This is an estimate for choosing an intention, not a second execution roll.
 export function intendedPassChance({passing,control,distance,pressure=0,loft=false,points=0}){

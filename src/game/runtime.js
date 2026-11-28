@@ -45,7 +45,7 @@ import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction}
 import {SHOT_GRID_CONFIG} from './config/shot-grid.default.js';
 import {createDecisionConfiguration,TUNING_DEFAULTS,validateTuning,roleDecisionFactor as baseRoleDecisionFactor} from './config/decision.default.js';
 import {PREFERENCE_KEYS,PREFERENCE_LABELS,PREFERENCE_DATA,validatePreferences,defaultPreferences} from './data/preferences.js';
-import {chooseIntent,buildIntentCandidates,geometryLocation,geometryLine,geometricPath,projectDecisionPlayer} from './decision-model.js';
+import {chooseIntent,buildIntentCandidates,geometryLocation,geometryLine,geometryTransitRisk,geometricPath,projectDecisionPlayer} from './decision-model.js';
 import {PLAYER_SETTING_DEFAULTS,PLAYER_SETTING_OPTIONS,bindPlayerSettings} from './config/player-settings.js';
 import {NORMAL_ACTIONS_PER_ROUND,isLastNormalSlot} from './config/turn-budget.js';
 import {combinationSkills,eligibleCombinationSkill} from './config/combination-skills.js';
@@ -437,7 +437,7 @@ function skill(player,key){
  if(key==='stamina')return clamp(player.currentStamina??100,0,100);
  return effectiveRating(player,key)*10;
 }
-function maxPassRange(player) { return passRangeForRating(effectiveRating(player,'passing')); }
+function maxPassRange(player) { return passRangeForRating(effectiveRating(player,'passing'),{keeper:isGoalkeeper(player)}); }
 function maxShotRange(player) { return BALANCE.main.ranges.shotBase + skill(player, 'shooting') * BALANCE.main.ranges.shotAbility; }
 function limitDistance(from, to, maximum) {
   const length = dist(from, to);
@@ -3193,22 +3193,27 @@ function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.s
    const direction=attackDir(side),range=maxPassRange(taker),coach=v446Response(taker),style=coach.order||'attack',prefs=v419Prefs(taker);
    const countNear=(at,points,radius)=>points.filter(p=>cellDistance(cellOf(p),cellOf(at))<=radius).length;
    const candidates=mates.map(p=>{
-    const at=playerPoint(p),length=dist(point,at),progress=direction*(at.x-point.x),blocked=geometryLine(point,at,enemies).length,nearEnemies=countNear(at,enemies,1),openLong=length>=28&&!blocked&&nearEnemies<=1;
-    const utility=18+Math.min(34,progress)*(length>=28?.30:.25)-length*(length>=28?.11:.16)-blocked*11-nearEnemies*7+(openLong?2.4:0)+(style==='wing'&&length>=28&&Math.abs(at.y-40.1818181818182)>=16?3.5*coach.strength:0)+(style==='possession'&&length<=24?7*coach.strength:0)+(style==='counter'&&progress>=22?4*coach.strength:0)+(length<28?prefs.pass*1.5-prefs.risk:prefs.risk*1.5+prefs.pass*.5);
-    return {kind:'long-pass',p,at,length,nearEnemies,utility};
-   }).filter(row=>row.length>2&&row.length<=range+.01);
-   for(const columns of [2,3,4,5,6,7])for(const row of [2,4,6,8]){
+    const at=playerPoint(p),length=dist(point,at),progress=direction*(at.x-point.x),isLong=length>=26;
+    const transit=geometryTransitRisk(point,at,enemies,{loft:isLong,config:DECISION_CONFIG}).risk;
+    const blocked=isLong?0:geometryLine(point,at,enemies,2.6).length,nearEnemies=countNear(at,enemies,1),tightEnemies=enemies.filter(e=>dist(e,at)<=8.5).length;
+    const openLong=isLong&&nearEnemies<=1,safeShort=!isLong&&!blocked&&nearEnemies===0&&tightEnemies===0&&transit<.18;
+    const styleBonus=style==='possession'?(!isLong&&safeShort?8*coach.strength:-2*coach.strength):style==='counter'?(isLong&&progress>=26?4.5*coach.strength:-3*coach.strength):style==='wing'&&(isLong&&Math.abs(at.y-40.1818181818182)>=16)?4*coach.strength:0;
+    const utility=18+Math.min(44,progress)*(isLong?.26:.25)-length*(isLong?.13:.14)-blocked*15-transit*(isLong?4:14)-nearEnemies*(isLong?7:13)-tightEnemies*(isLong?3:6)+(openLong?2.5:0)+(safeShort?6.5:0)+styleBonus+(!isLong?prefs.pass*1.5-prefs.risk:prefs.risk*1.5+prefs.pass*.5);
+    return {kind:'long-pass',p,at,length,nearEnemies,isLong,utility};
+   }).filter(row=>row.length>2&&row.length<=range+.01&&direction*(row.at.x-point.x)>=-2);
+   for(const columns of [7,8,9,10,11,12])for(const row of [2,4,6,8,10]){
     const column=clamp(cellOf(point).col+direction*columns,0,PITCH_COLS-1),at=cellPoint(column,row),length=dist(point,at);
-    if(length>range+.01)continue;
+    if(length<34||length>range+.01)continue;
     const friends=countNear(at,mates.map(playerPoint),2),foes=countNear(at,enemies,2);
-    candidates.push({kind:'long-kick',at,length,utility:9+Math.min(35,direction*(at.x-point.x))*.16+Math.min(2,friends)*4-Math.min(3,foes)*5+(style==='counter'?7*coach.strength:style==='possession'?-7*coach.strength:0)+prefs.risk*1.5-prefs.pass*.5});
+    candidates.push({kind:'long-kick',at,length,utility:11+Math.min(48,direction*(at.x-point.x))*.18+Math.min(2,friends)*4.5-Math.min(3,foes)*4.5+(style==='counter'?7*coach.strength:style==='possession'?-7*coach.strength:0)+prefs.risk*1.5-prefs.pass*.5});
    }
-   const groups=[['short',candidates.filter(c=>c.kind==='long-pass'&&c.length<28)],['long-pass',candidates.filter(c=>c.kind==='long-pass'&&c.length>=28)],['long-kick',candidates.filter(c=>c.kind==='long-kick')]].filter(([,items])=>items.length).map(([kind,items])=>({kind,items,utility:Math.max(...items.map(x=>x.utility))}));
+   const groups=[['short',candidates.filter(c=>c.kind==='long-pass'&&!c.isLong)],['long-pass',candidates.filter(c=>c.kind==='long-pass'&&c.isLong)],['long-kick',candidates.filter(c=>c.kind==='long-kick')]].filter(([,items])=>items.length).map(([kind,items])=>({kind,items,utility:Math.max(...items.map(x=>x.utility))}));
    const group=v531Weighted(groups,'球门球出球方式',9),chosen=group?v531Weighted(group.items,'球门球目标',7):null;
    if(chosen?.kind==='long-kick'){
     target=chosen.at;result={...result,mode:'feet',clearanceKind:'long',outletIntent:'long-kick',deliveryKind:'clearance',restartChoice:{kind:'long-kick',utility:chosen.utility,plannedDistance:chosen.length,alternatives:groups.map(g=>({kind:g.kind,utility:g.utility}))}};
    }else{
-    const receiver=chosen?.p||mates[0];target=playerPoint(receiver);result={...result,receiver,receiveSpot:target,mode:'feet',outletIntent:chosen?.length>=28?'long-pass':'short-pass',restartChoice:{kind:chosen?.length>=28?'long-pass':'short-pass',utility:chosen?.utility??null,plannedDistance:chosen?.length??dist(point,target),nearEnemies:chosen?.nearEnemies??null,alternatives:groups.map(g=>({kind:g.kind,utility:g.utility}))}};
+    const receiver=chosen?.p||mates[0],isLong=(chosen?.length??dist(point,playerPoint(receiver)))>=26;target=playerPoint(receiver);
+    result={...result,receiver,receiveSpot:target,mode:'feet',...(isLong?{loft:true,deliveryKind:'long-pass',aerialMode:'receive'}:{}),outletIntent:isLong?'long-pass':'short-pass',restartChoice:{kind:isLong?'long-pass':'short-pass',utility:chosen?.utility??null,plannedDistance:chosen?.length??dist(point,target),nearEnemies:chosen?.nearEnemies??null,alternatives:groups.map(g=>({kind:g.kind,utility:g.utility}))}};
    }
   }else{
    const coach=v446Response(taker),prefs=v419Prefs(taker),options=mates.map(p=>{const at=playerPoint(p),distance=dist(at,point),box=geometryLocation(at,side).depth<=DECISION_CONFIG.loft.maxGoalDepth&&Math.abs(at.y-40.1818181818182)<=DECISION_CONFIG.loft.maxOffset&&distance>=13,category=restart.kind==='corner'?(box?'cross':distance<24?'short':'other'):(distance<24?'short':'long');let utility=attackDir(side)*(p.tx-point.x)*.35-geometryLine(point,at,enemies).length*(category==='cross'?4:12)-Math.abs(distance-(restart.kind==='corner'?20:15))*.5;utility+=(category==='cross'?10+prefs.risk*2:category==='short'?prefs.pass*2:0);if(coach.order==='wing'&&category==='cross')utility+=5*coach.strength;if(coach.order==='possession'&&category==='short')utility+=5*coach.strength;return {p,at,utility,category};}).filter(x=>dist(x.at,point)>2&&dist(x.at,point)<=maxPassRange(taker)+.01);
@@ -3300,20 +3305,21 @@ function v422HoldKeeper(e){
  const p=e.gridPickup?.owner||e.motion?.owner;
  if(!p||!isGoalkeeper(p)||p===e.motion.initialCarrier||e.rules?.verdict||e.v422KeeperHold)return;
  const time=e.gridPickup?.time??e.impactTime,root=e.gridPickup?.frozenRoots.get(p)?.from||v422Sample(e,p,time).point;
- e.v422KeeperHold={player:p,time,root:{...root}};p.tx=root.x;p.ty=root.y;
+ const hands=!(e.type==='pass'&&e.side===p.side)&&inGridPenaltyArea(p.side,root);
+ e.v422KeeperHold={player:p,time,root:{...root},hands};p.tx=root.x;p.ty=root.y;
  const m=v45Movement(e,p),track=e.motion.tracks.get(p);
  if(m){m.to={...root};m.recoverySteps=0;m.keeperHoldAt=time;if(m.path?.length>1)m.path[m.path.length-1]={...root};}
  if(track){track.to={...root};track.anchor={...root};}
  if(e.gridPickup){e.gridPickup.ownerDribble=null;const roots=e.gridPickup.frozenRoots.get(p);roots.from={...root};roots.to={...root};e.gridPickup.finalBall=v46ControlBall(root,p.side);}
  e.motion.recoveryDribble=null;e.motion.flowReceive=false;e.motion.bufferRoot={...root};
- e.trace.keeperHold={player:nameOf(p),side:p.side,time,root:{...root},heldUntilActionEnds:true};
+ e.trace.keeperHold={player:nameOf(p),side:p.side,time,root:{...root},hands,heldUntilActionEnds:true};
  // Remove only post-control dribble clips for this keeper; catching and pre-control approach remain.
  for(const a of e.trace.animations)if(a.player===nameOf(p)&&[1,8,21,49,51].includes(a.id))a.duration=Math.max(0,Math.min(a.duration,time-a.start));
 }
 function samplePlayerMotionStage13(e,p,time){
  const sample=v422Sample(e,p,time),hold=e.v422KeeperHold,stop=e.v422StoppedChases?.get(p);
  if(stop&&time>=stop.time){sample.point={...stop.root};sample.activeAnimation=null;sample.pose=quickLoosePose(false,false,isGoalkeeper(p));sample.clip=null;}
- if(hold?.player===p&&time>=hold.time){sample.point={...hold.root};sample.activeAnimation=14;sample.pose=quickLoosePose(false,true,true);sample.clip=null;}
+ if(hold?.player===p&&time>=hold.time){const inHands=hold.hands!==false;sample.point={...hold.root};sample.activeAnimation=inHands?14:4;sample.pose=quickLoosePose(false,true,inHands);sample.clip=null;}
  if(e.motion?.initialCarrier===p&&isGoalkeeper(p)&&e.type==='pass'&&time<(e.releaseTime??0))sample.point={...e.initialPositions.get(p)};
  return sample;
 }
@@ -3932,7 +3938,7 @@ function prepareEventMotionStage15(e){
  }
 }
 const v437SampleBefore=samplePlayerMotionStage16;
-function samplePlayerMotionStage17(e,p,t){const s=v437SampleBefore(e,p,t),c=e.v437Collection;if(c&&p===c.owner&&t>=c.at){s.point=motionLerp(c.from,c.to,motionEase((t-c.at)/(c.touchAt-c.at)));s.pose=t<c.touchAt?'run':quickLoosePose(false,true,isGoalkeeper(p));s.activeAnimation=t<c.touchAt?2:isGoalkeeper(p)?14:4;s.clip=null;}return s;}
+function samplePlayerMotionStage17(e,p,t){const s=v437SampleBefore(e,p,t),c=e.v437Collection;if(c&&p===c.owner&&t>=c.at){const hands=isGoalkeeper(p)&&!(e.type==='pass'&&e.side===p.side)&&inGridPenaltyArea(p.side,c.to);s.point=motionLerp(c.from,c.to,motionEase((t-c.at)/(c.touchAt-c.at)));s.pose=t<c.touchAt?'run':quickLoosePose(false,true,hands);s.activeAnimation=t<c.touchAt?2:hands?14:4;s.clip=null;}return s;}
 const v437CaptureBefore=captureMotionSampleStage2;function captureMotionSampleStage3(e){if(!e.v437Updating)return v437CaptureBefore(e);}
 const v437UpdateBefore=updateEventMotionStage6;
 function updateEventMotionStage7(e){

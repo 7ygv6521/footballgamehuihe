@@ -1,5 +1,6 @@
 import {NORMAL_ACTIONS_PER_ROUND} from '../config/turn-budget.js';
 import {COMBINATION_SKILL_LABELS} from '../config/combination-skills.js';
+import {inGridPenaltyArea} from '../pitch-zones.js';
 export function createEventSettlement(runtime){
 function commitLiveOutcome(){
   const event = runtime.state.event;
@@ -149,7 +150,8 @@ commitLiveOutcome();
   record.ballStateAfter=runtime.snapshotBallState();
  }else if(event.type==='shoot'&&r.aerial&&aerialNoShot){runtime.state.ball.x=finalBall.x;runtime.state.ball.y=finalBall.y;runtime.state.ballZ=finalBall.z;}
  if(owner&&runtime.isGoalkeeper(owner)){
-  runtime.state.keeperBallMode=(event.type==='shoot'&&r.outcome==='saved'&&r.caught||event.type==='scramble'||event.type==='pass')?'hands':'feet';
+  const canUseHands=inGridPenaltyArea(owner.side,runtime.playerPoint(owner))&&(event.type==='shoot'&&r.outcome==='saved'&&r.caught||event.type==='scramble'||event.type==='pass'&&event.side!==owner.side);
+  runtime.state.keeperBallMode=canUseHands?'hands':'feet';
   runtime.state.ballZ=runtime.v4KeeperHeight(owner);
  }else runtime.state.keeperBallMode='feet';
  if(event.type==='pass'&&r.wallPhase==='first'&&r.outcome==='complete'&&owner===r.receiver){
