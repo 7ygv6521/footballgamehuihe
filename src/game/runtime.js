@@ -335,16 +335,16 @@ function restartSavedMatch(){
 document.getElementById('restart-match')?.addEventListener?.('click',()=>restartSavedMatch());
 document.getElementById('record-history')?.addEventListener?.('click',()=>projectRecords.show());
 // ---------- HUD hit regions ----------
-const startButton = { x: 1150, y: 918, w: 300, h: 60 };
+const startButton = { x: 1188, y: 920, w: 286, h: 64 };
 const advanceButton = { x: 780, y: 916, w: 290, h: 58 };
 const muteButton = { x: 1830, y: 28, w: 58, h: 58 };
 const laneButtons = LANE_KEYS.map((lane, i) => ({ lane, x: 42 + i * 72, y: 428, w: 68, h: 42 }));
 const styleButtons = COACH_STYLES.map((style, i) => ({
   style, x: 42 + (i % 2) * 144, y: 500 + Math.floor(i / 2) * 38, w: 138, h: 34,
 }));
-const formationButtons = FORMATION_PRESETS.map((preset, i) => ({ index: i, name: preset.name, x: 372 + i * 124, y: 924, w: 112, h: 44 }));
-const halftimeFormationButtons = FORMATION_PRESETS.map((preset, i) => ({ index: i, name: preset.name, x: 280 + i * 152, y: 856, w: 140, h: 44 }));
-const halftimeContinueButton = { x: 1280, y: 850, w: 360, h: 58 };
+const formationButtons = FORMATION_PRESETS.map((preset, i) => ({ index: i, name: preset.name, x: 372 + (i % 5) * 158, y: 914 + Math.floor(i / 5) * 40, w: 148, h: 34 }));
+const halftimeFormationButtons = FORMATION_PRESETS.map((preset, i) => ({ index: i, name: preset.name, x: 280 + (i % 5) * 190, y: 848 + Math.floor(i / 5) * 44, w: 178, h: 38 }));
+const halftimeContinueButton = { x: 1280, y: 856, w: 360, h: 66 };
 const halftimeFieldRows = teams[0].map((_, i) => ({ index: i, x: 280, y: 268 + i * 52, w: 620, h: 46 }));
 const halftimeBenchRows = benches[0].map((_, i) => ({ index: i, x: 980, y: 268 + i * 52, w: 620, h: 46 }));
 // 最下方的我方阵容带：11 人两行。放在 y=1008 之后 —— 球场投影最深只到 860，
@@ -576,6 +576,7 @@ function eventRouteContactStage0(event,player,options={}){
   const distance=dist(root,point);
   if(!best||distance<best.distance)best={point:{x:point.x,y:point.y,z:point.z},t:point.t,timeFraction:fraction,distance,root,time};
  }
+ if(best){const rm=v45Movement(event,player);if(rm&&rm.path?.length&&!rm._reachTiming){const s0=rm.segments?.[0],rs=s0?s0.startTime:(rm.startTime||0),ra=s0?(s0.startTime+(s0.seconds||0)):(rs+pathLength(rm.presentationPath||rm.path)/Math.max(1,rm.presentationSpeed||v45Performance(event,player).playbackSpeed));rm._reachTiming={start:rs,arrival:ra};}}
  event.trace.reachability?.push({player:nameOf(player),kind:event.type,eligible:!!best,contactTime:best?.time??null,root:best?.root??null,reason:best?'实际球路与本时刻身体可达范围相交':'未能在来球时刻赶到可接触范围'});
  return best;
 }
@@ -1638,11 +1639,11 @@ function fieldTargetAt(screenX, screenY) {
 }
 function hitPlayer(screenX, screenY) {
   let best = null;
-  let bestD = 38;
+  let bestD = 46;
   for (const team of teams) {
     for (const p of team) {
       const s = project(p.x, p.y);
-      const d = Math.hypot(screenX - s.x, screenY - (s.y - 28 * s.s));
+      const d = Math.min(Math.hypot(screenX - s.x, screenY - (s.y - 28 * s.s)), Math.hypot(screenX - s.x, screenY - s.y));
       if (d < bestD) { bestD = d; best = p; }
     }
   }
@@ -1715,7 +1716,7 @@ canvas.addEventListener('pointerdown', (e) => {
   const fieldPoint = unproject(x, y);
   state.draggingPlayer = clickedPlayer;
   state.dragOffset = { x: clickedPlayer.x - fieldPoint.x, y: clickedPlayer.y - fieldPoint.y };
-  canvas.setPointerCapture(e.pointerId);
+  canvas.setPointerCapture?.(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (state.phase !== 'setup' || !state.draggingPlayer) return;
@@ -1731,6 +1732,12 @@ canvas.addEventListener('pointermove', (e) => {
   player.ty = destination.y;
   player.hx = destination.x;
   player.hy = destination.y;
+  const slot = player.formationSlot ?? teams[0].indexOf(player);
+  if (slot > 0 && state.customFormationCells?.[slot]) {
+    const c = cellOf(destination);
+    state.customFormationCells[slot] = [clamp(Math.floor((c.col + 0.5) * 15 / GRID_COLS), 1, 14), clamp(Math.floor((c.row + 0.5) * 9 / GRID_ROWS), 0, 8)];
+  }
+  if (state.carrier === player) syncControlledBall();
 });
 function stopDragging() { state.draggingPlayer = null; }
 canvas.addEventListener('pointerup', stopDragging);
@@ -2384,9 +2391,10 @@ function samplePlayerMotionStage5(e,p,elapsed){
  }else if(e.contact&&[e.contact.challenger,e.contact.helper].includes(p)){
   if(elapsed<e.impactTime){const to=p===e.contact.challenger?e.contact.b:e.contact.helperAnchor;
    const path=[...(m?.path||[e.initialPositions.get(p)])];if(to&&dist(path.at(-1),to)>.01)path.push(to);
-   point=pathPosition(path,elapsed,v45Performance(e,p).playbackSpeed);
+   const speed=Math.max(v45Performance(e,p).playbackSpeed,pathLength(path)/Math.max(.01,e.impactTime));
+   point=pathPosition(path,elapsed,speed);
   }
- }else if(m&&!(e.result.aerial&&(p===e.actor||e.responses.some(r=>r.player===p&&r.kind==='AERIAL_DEFEND')))&&!(e.motion.owner===p&&elapsed>=e.impactTime)&&!(e.motion.initialCarrier===p&&e.motion.initialDribble&&elapsed<=e.impactTime)){
+ }else if(m&&!(e.result.aerial&&p===e.actor)&&!(e.motion.owner===p&&elapsed>=e.impactTime)&&!(e.motion.initialCarrier===p&&e.motion.initialDribble&&elapsed<=e.impactTime)){
   point=v45PointAt(e,p,elapsed);
   if(e.ballFlight&&e.motion.owner===p&&track.v45ContactRoot&&elapsed>=Math.max(0,e.impactTime-.46)){
    // The receiver needs time to reach the solved contact root. A fixed 0.10 s
@@ -3185,8 +3193,8 @@ function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.s
    const direction=attackDir(side),range=maxPassRange(taker),coach=v446Response(taker),style=coach.order||'attack',prefs=v419Prefs(taker);
    const countNear=(at,points,radius)=>points.filter(p=>cellDistance(cellOf(p),cellOf(at))<=radius).length;
    const candidates=mates.map(p=>{
-    const at=playerPoint(p),length=dist(point,at),progress=direction*(at.x-point.x),blocked=geometryLine(point,at,enemies).length,nearEnemies=countNear(at,enemies,1);
-    const utility=18+Math.min(28,progress)*.25-length*.16-blocked*11-nearEnemies*7+(style==='possession'&&length<=24?7*coach.strength:0)+(style==='counter'&&progress>=22?4*coach.strength:0)+(length<28?prefs.pass*1.5-prefs.risk:prefs.risk*1.5);
+    const at=playerPoint(p),length=dist(point,at),progress=direction*(at.x-point.x),blocked=geometryLine(point,at,enemies).length,nearEnemies=countNear(at,enemies,1),openLong=length>=28&&!blocked&&nearEnemies<=1;
+    const utility=18+Math.min(34,progress)*(length>=28?.30:.25)-length*(length>=28?.11:.16)-blocked*11-nearEnemies*7+(openLong?2.4:0)+(style==='wing'&&length>=28&&Math.abs(at.y-40.1818181818182)>=16?3.5*coach.strength:0)+(style==='possession'&&length<=24?7*coach.strength:0)+(style==='counter'&&progress>=22?4*coach.strength:0)+(length<28?prefs.pass*1.5-prefs.risk:prefs.risk*1.5+prefs.pass*.5);
     return {kind:'long-pass',p,at,length,nearEnemies,utility};
    }).filter(row=>row.length>2&&row.length<=range+.01);
    for(const columns of [2,3,4,5,6,7])for(const row of [2,4,6,8]){
@@ -3733,6 +3741,7 @@ function eventRouteContactStage3(e,p,options={}){
  if(e.result.restart?.kind==='penalty'&&!isGoalkeeper(p)&&p.side!==e.side)return null;
  const cross=e.rules?.firstCross,maxT=Math.min(options.maxT??.999,cross?cross.t-1e-6:1),minT=options.minT??.04;let best=null;
  for(const q of e.ballRoute.table){if(q.t<minT||q.t>maxT)continue;const fraction=routeTimeAtT(e.ballRoute,q.t),time=v45Release(e)+e.ballRoute.duration*fraction;if(!v434Eligible(e,p,q,time,'flight',options.maxHeight))continue;const root=v434ReactionRoot(e,p,time),distance=dist(root,q);if(!best||distance<best.distance)best={point:{x:q.x,y:q.y,z:q.z},t:q.t,timeFraction:fraction,distance,root,time};}
+ if(best){const rm=v45Movement(e,p);if(rm&&rm.path?.length&&!rm._reachTiming){const s0=rm.segments?.[0],rs=s0?s0.startTime:(rm.startTime||0),ra=s0?(s0.startTime+(s0.seconds||0)):(rs+pathLength(rm.presentationPath||rm.path)/Math.max(1,rm.presentationSpeed||v45Performance(e,p).playbackSpeed));rm._reachTiming={start:rs,arrival:ra};}}
  const sameCellInterception=e.type==='pass'&&p.side!==e.side,aerialLanding=!!best&&sameCellInterception&&e.v540ConcurrentDefense?.aerialLanding&&e.v540ConcurrentDefense.playerId===v416PlayerId(p)&&!v46CellEqual(best.root,best.point);e.trace.reachability?.push({player:nameOf(p),kind:e.type,eligible:!!best,contactTime:best?.time??null,root:best?.root??null,point:best?.point??null,contactModel:aerialLanding?'descending-aerial-landing-contest':sameCellInterception?'pass-interception-same-cell':'eight-neighbour-no-extra-step',reason:best?(aerialLanding?'指定防守者提前到达落点邻格，在高球下降时争顶':sameCellInterception?'传球实际经过防守者所在格，且高度和意愿允许拦截':'符合接应或邻格参与资格'):(sameCellInterception?'传球未经过所在格、不可触球高度、硬直或不参与':'不可触球高度、硬直、对象或邻格资格不符')});return best;
 }
 const v434CanReach=canReachBallStage0;
@@ -3902,6 +3911,15 @@ function prepareEventMotionStage15(e){
   e.trace.tackleOutcome.landingOwner=owner?nameOf(owner):null;e.trace.tackleOutcome.loose=!owner;e.trace.tackleOutcome.flightStart=e.impactTime;e.trace.tackleOutcome.flightEnd=e.v437Rebound.end;
   e.trace.possessionEpoch=owner?{fromSide:e.contact.carrier.side,toSide:owner.side,owner:nameOf(owner),controlAt:e.v437Rebound.end,changed:owner.side!==e.contact.carrier.side,decisionAfterControl:true}:null;
   if(owner){e.result.outcome=e.type==='carry'?'tackled':'won';e.result.turnoverPlayer=owner;e.result.winner=owner;e.motion.owner=owner;e.v46OriginalOwner=owner;e.trace.teamMovement.postContactSide=owner.side;e.trace.teamMovement.postContactBall={...t.landing};e.trace.ownershipTaskHistory={cancelledAt:e.v437Rebound.end,oldPhase:e.contact.carrier.side,newPhase:owner.side,decisionDeferredUntilNextActionSlot:true,noSecondAssignment:true};v437BakeCollection(e,owner,t.landing,e.v437Rebound.end);}else e.v437Uncontrolled={point:{...t.landing,z:0},at:e.v437Rebound.end};
+  if(e.contact){
+   for(const p of [e.contact.carrier,e.contact.challenger,e.contact.helper].filter(Boolean)){
+    if(p===owner)continue;
+    const track=e.motion.tracks.get(p);if(!track)continue;
+    track.to={x:p.tx,y:p.ty};
+    const needed=dist(track.anchor,track.to)/Math.max(1,v45Performance(e,p).playbackSpeed);
+    e.duration=Math.max(e.duration,e.impactTime+needed+.025);e.timeline.total=e.duration;
+   }
+  }
   return;
  }
  const owner=e.gridPickup?.owner||e.motion.owner;
@@ -4005,6 +4023,36 @@ function prepareEventMotionStage16(e){
   e.duration=Math.max(e.duration,c.touchAt+.06);e.motion.bufferEnd=Math.max(e.motion.bufferEnd,c.touchAt+.06);
  }
  e.timeline.total=e.duration;
+ if(!['goal','out'].includes(e.result.outcome)&&!e.v445Static&&!e.gridPickup){
+  const contactSet=new Set(e.contact?[e.contact.carrier,e.contact.challenger,e.contact.helper].filter(Boolean):[]);
+  for(const p of teams.flat()){
+   if(p===e.motion.owner||p===e.v437Collection?.owner||p===e.v422KeeperHold?.player||p===e.v423LooseHold?.owner||contactSet.has(p))continue;
+   const m=v45Movement(e,p);
+   if(!m||m.ordinaryOffBall||m.segments||!m.path?.length)continue;
+   const endTarget={x:p.tx,y:p.ty},shownEnd=v45PointAt(e,p,e.duration);
+   if(dist(shownEnd,endTarget)<=.04)continue;
+   const reachTimes=(e.trace?.reachability||[]).filter(r=>r.eligible&&r.player===m.player&&Number.isFinite(r.contactTime)).map(r=>r.contactTime);
+   const speed=Math.max(6,v45Performance(e,p).playbackSpeed);
+   if(!m.pathSteps&&!reachTimes.length){
+    const start=m.startTime||0,seconds=Math.max(.14,dist(m.path[0],endTarget)/speed);
+    m.segments=[{startTime:start,path:[{...m.path[0]},endTarget],seconds}];
+    e.duration=Math.max(e.duration,start+seconds+.02);
+   }else{
+    const baseTime=Math.max(m.arrivalTime||0,e.impactTime||0,...reachTimes);
+    const basePoint=v45PointAt(e,p,baseTime),preStart=m.startTime||0,preSec=Math.max(.001,baseTime-preStart);
+    const postSec=Math.max(.14,dist(basePoint,endTarget)/speed);
+    m.segments=[{startTime:preStart,path:m.path,seconds:Math.max(.001,(m.arrivalTime||baseTime)-preStart)},{startTime:baseTime,path:[{...basePoint},endTarget],seconds:postSec}];
+    e.duration=Math.max(e.duration,baseTime+postSec+.02);
+   }
+  }
+  e.timeline.total=e.duration;
+ }
+ if(e.v437Collection){
+  const c=e.v437Collection;
+  c.from={...samplePlayerMotionStage16(e,c.owner,Math.max(0,c.at-.0001)).point};
+  c.touchAt=Math.min(e.duration-.06,Math.max(c.touchAt,c.at+Math.max(.1,dist(c.from,c.to)/12)));
+  if(c.touchAt<=c.at+.01)c.touchAt=c.at+.1;
+ }
  if(!['goal','out'].includes(e.result.outcome)){
   const owner=e.motion.owner;if(e.v46OriginalOwner!==undefined)e.motion.owner=e.v46OriginalOwner;
   try{

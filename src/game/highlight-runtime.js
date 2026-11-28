@@ -156,10 +156,17 @@ export function createHighlightRuntime(api){
   if(sequence?.kind==='first-touch-escape'&&id(p)===sequence.receiverId)moveU=clamp01((u-.55)/.29);
   if(['rainbow-over-scripted-slide','evade-scripted-slide'].includes(sequence?.kind)&&id(p)===sequence.actorId)moveU=clamp01((u-.15)/.60);
   if(sequence?.kind==='man-ball-split'&&id(p)===sequence.actorId)moveU=clamp01((u-.13)/.59);
-  let point=followPath(movement?.path,moveU)||mix(from,{x:p.tx,y:p.ty},moveU);
+  const targetPt={x:p.tx,y:p.ty};
+  const rawPath=movement?.path?.length?[...movement.path]:null;
+  if(rawPath){
+   if(D(rawPath[0],from)>.05)rawPath.unshift({...from});
+   if(D(rawPath.at(-1),targetPt)>.05)rawPath.push(targetPt);
+  }
+  let point=followPath(rawPath,moveU)||mix(from,targetPt,moveU);
   if(sequence?.kind==='cut-through-pass'&&id(p)===sequence.defenderId){
    const contact=sequence.steps.find(step=>step.kind==='intercept')?.at||sequence.controlAt;
    point=interceptionPlayerPoint(u,from,contact,sequence.controlAt);
+   if(u>.85&&D(point,targetPt)>.05)point=mix(point,targetPt,(u-.85)/.15);
   }
   const delta={x:p.tx-from.x,y:p.ty-from.y},moving=Math.hypot(delta.x,delta.y)>.03&&moveU>0&&moveU<1;
   let pose=moving?'run':'stand',activeAnimation=moving?2:null;

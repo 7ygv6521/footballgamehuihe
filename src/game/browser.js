@@ -9,7 +9,7 @@ await loadGamePortraits();
 const game=createGame();
 mountRoutinePanel(game);
 mountTempoPanel(game);
-createRecordsPanel({getCurrent:()=>game.projectRecords.current(),flush:()=>game.projectRecords.flush()});
+createRecordsPanel({getCurrent:()=>game.projectRecords.current(),getSessionMatches:()=>game.projectRecords.sessionMatches?.()||[],flush:()=>game.projectRecords.flush()});
 document.getElementById('show-settings').onclick=()=>document.getElementById('settings-dialog').showModal();
 document.getElementById('show-game').onclick=()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());

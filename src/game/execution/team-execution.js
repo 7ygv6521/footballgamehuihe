@@ -18,7 +18,7 @@ function v430FitPresentation(e,final=false){
   const displaySpeed=m=>m.defensiveBurst?Math.min(24,Math.max(15,(m.performance?.playbackSpeed||16)*1.8)):Math.min(27,Math.max(13,(m.performance?.playbackSpeed||16)*1.55));
   const release=e.releaseTime||0;
   const cue=m=>{
-   if(m.flightReleaseOnly)return release+.025;
+   if(m.flightReleaseOnly)return release+(m.duty==='FORMATION_SHIFT'?.04:.025);
    if(m.defensiveBurst)return .025;
    const kind=m.duty;
    const from=m.path?.[0]||e.start;
@@ -26,12 +26,12 @@ function v430FitPresentation(e,final=false){
    const travel=runtime.pathLength(m.path);
    // A task, proximity to the ball and the solved run determine the cue. This
    // offsets a whole team's starts without changing a single settled cell.
-   const response=Math.min(.34,ballDistance*.0046+travel*.0034);
-   if(['APPROACH','PRESS','SECOND_BALL'].includes(kind))return Math.min(.18,.025+response*.42);
-   if(['FORWARD_RUN','COUNTER'].includes(kind))return Math.min(.28,.04+response*.7);
-   if(['SUPPORT','SUPPORT_WIDE','RECEIVE'].includes(kind))return Math.min(.39,release*.30+.035+response);
-   if(['MARK','COVER','REST_DEFENCE','CUT_LANE'].includes(kind))return Math.min(.41,(e.type==='pass'?release*.28:.045)+response);
-   return Math.min(.36,.05+response);
+   const response=Math.min(.22,ballDistance*.0032+travel*.0024);
+   if(['APPROACH','PRESS','SECOND_BALL'].includes(kind))return Math.min(.14,.025+response*.42);
+   if(['FORWARD_RUN','COUNTER'].includes(kind))return Math.min(.20,.035+response*.65);
+   if(['SUPPORT','SUPPORT_WIDE','RECEIVE'].includes(kind))return Math.min(.26,release*.25+.03+response*.8);
+   if(['MARK','COVER','REST_DEFENCE','CUT_LANE'].includes(kind))return Math.min(.28,(e.type==='pass'?release*.24:.035)+response*.8);
+   return Math.min(.25,.04+response*.8);
   };
   // The old presentation extended a short clip when an approved grid run
   // could not fit at its existing playback speed. Keep that minimum before
@@ -50,24 +50,48 @@ function v430FitPresentation(e,final=false){
    id:m.playerId||m.player||index,path:m.path,length:runtime.pathLength(m.path),
    speed:displaySpeed(m),
    earliest:cue(m),runThrough:['FORWARD_RUN','COUNTER'].includes(m.duty),
-   ballCritical:m.defensiveBurst||nearBall(m),duration:e.duration
+   ballCritical:m.defensiveBurst||m.flightReleaseOnly||nearBall(m),duration:e.duration
   })),e.duration);
   // Long forward runs retain their end-of-slot arrival. Other approved runs
   // have distinct cues and finishes, without gifting distance or changing
   // an interception, touch, or final grid cell.
+  const reachByPlayer=new Map();
+  for(const r of e.trace?.reachability||[]){
+   if(!r.eligible||!r.player||!r.root||!Number.isFinite(r.contactTime))continue;
+   const prev=reachByPlayer.get(r.player);
+   if(!prev||r.contactTime<prev.contactTime)reachByPlayer.set(r.player,r);
+  }
   for(let index=0;index<movements.length;index++){
    const m=movements[index],timing=fitted[index];
    if(!m.pathSteps){m.startTime=0;m.arrivalTime=0;m.segments=[{startTime:0,path:m.path,seconds:0}];continue;}
-   const playStart=timing.start,seconds=timing.seconds;
+   if(!m._preFitTiming){
+    const preStart=Number.isFinite(m.startTime)?m.startTime:0;
+    const preArrival=Number.isFinite(m.arrivalTime)?m.arrivalTime:(preStart+runtime.pathLength(m.path)/runtime.Math.max(1,m.performance?.playbackSpeed||16));
+    m._preFitTiming={start:preStart,arrival:preArrival};
+   }
+   let playStart=timing.start,arrival=timing.arrival,seconds=timing.seconds;
+   const reach=reachByPlayer.get(m.player),locked=m._reachTiming||(reach?m._preFitTiming:null);
+   if(locked){
+    playStart=locked.start;
+    arrival=runtime.Math.max(playStart+.001,locked.arrival);
+    seconds=runtime.Math.max(.001,arrival-playStart);
+   }
    // Remove an exact return to an earlier waypoint from playback only. The
    // solved path remains available for contact and grid-result checks.
-   m.presentationCurve=buildSmoothPath(m.path,{eraseLoops:true});
-   m.startTime=playStart;m.arrivalTime=timing.arrival;m.presentationSpeed=m.presentationCurve.length/Math.max(.001,seconds);m.segments=[{startTime:playStart,path:m.path,seconds}];m.presentationBallCritical=timing.ballCritical;
+   const curve=locked?null:buildSmoothPath(m.path,{eraseLoops:true});
+   m.presentationCurve=curve;
+   m.startTime=playStart;m.arrivalTime=arrival;m.presentationSpeed=(curve?curve.length:runtime.pathLength(m.path))/runtime.Math.max(.001,seconds);m.segments=[{startTime:playStart,path:m.path,seconds}];m.presentationBallCritical=timing.ballCritical||!!locked;
    const d=e.trace.teamMovement?.decisions.find(d=>d.id===m.playerId);if(d){d.startTime=m.startTime;d.arrivalTime=m.arrivalTime;d.segments=m.segments;}
   }
   return;
  }
  for(const m of movements){if(!m.pathSteps){m.startTime=start;m.arrivalTime=start;m.segments=[{startTime:start,path:m.path,seconds:0}];continue;}
+  if(m._reachTiming){
+   const playStart=m._reachTiming.start,arrival=runtime.Math.max(playStart+.001,m._reachTiming.arrival),seconds=runtime.Math.max(.001,arrival-playStart);
+   m.presentationCurve=null;m.startTime=playStart;m.arrivalTime=arrival;m.presentationSpeed=runtime.pathLength(m.path)/seconds;m.segments=[{startTime:playStart,path:m.path,seconds}];
+   const d=e.trace.teamMovement?.decisions.find(d=>d.id===m.playerId);if(d){d.startTime=m.startTime;d.arrivalTime=m.arrivalTime;d.segments=m.segments;}
+   continue;
+  }
   // Playback is a rendering of the solved paths. It never limits a grid move.
   const offset=window*.32*(index++/slots),playStart=m.flightReleaseOnly?(e.releaseTime||0)+.025:start+offset,seconds=m.flightReleaseOnly?runtime.pathLength(m.path)/runtime.Math.max(1,m.performance?.playbackSpeed||16):runtime.Math.max(.001,window*.66);
   m.startTime=playStart;m.arrivalTime=runtime.Math.min(e.duration,playStart+seconds);m.presentationSpeed=runtime.pathLength(m.path)/runtime.Math.max(.001,m.arrivalTime-playStart);m.segments=[{startTime:playStart,path:m.path,seconds:m.arrivalTime-playStart}];

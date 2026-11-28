@@ -57,8 +57,9 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
  const defensivePhase=planDefensivePhase({players,attackingSide:side,ball,orders,score,round,totalRounds,emergency:emergencyDefence});
  const lineFloor=normalDefence&&du(ball)>normalSettings.highBallDepth?normalSettings.lineFloorWhenBallHigh:3.5;
  const sharedLine=clamp(Math.min(du(ball)-config.defence.lineBehindBall,median+structure.maxLineStep),lineFloor,normalSettings.lineMax);
- const counterReserved=new Map(),reservedSlots=[];
+ const counterReserved=new Map(),reservedSlots=[];let eligibleOutletCount=0;
  {const pool=outletCandidates(available,defensivePhase,ball,fixedSet),count=Math.min(defensivePhase.outletCount,Math.max(0,available.filter(p=>p.side===defending).length-defensivePhase.protectMinimum));
+  eligibleOutletCount=Math.min(count,pool.length);
   for(let i=0;i<Math.min(count,pool.length);i++){
    const lateral=count>1?(i===0?22.3232323232323:58.040404040404):(ball.y>=40.1818181818182?22.3232323232323:58.040404040404),u=normalSettings.outletDepths[i]??normalSettings.outletMinDepth,targets=[-7.55,0,7.55].map(dy=>bound({x:defending===0?u:116.052631578947-u,y:lateral+dy}));
    const remainingPool=pool.filter(p=>!counterReserved.has(p.id)),forwardPool=remainingPool.filter(p=>du(p)>58.0263157894737);const options=(i===0&&forwardPool.length?forwardPool:remainingPool).map(p=>{const role=positionCategory(p.role),roleBonus=role==='forward'?normalSettings.outletRoleBonus:role==='midfield'?normalSettings.outletMidfieldBonus:0;return {p,score:roleBonus-distance(p,targets[1])*TEAM_PLAN.distanceCost+Math.log(preferenceMultiplier(pref(p,'forwardRun'),config)*roleDecisionFactor(p,'attack',config))*TEAM_PLAN.preferenceGain+(du(p)>58.0263157894737?8:0)+(draws[p.id]??.5)*3};}).sort((a,b)=>b.score-a.score||a.p.id.localeCompare(b.p.id));
@@ -66,7 +67,7 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
   }
  }
 
- const defensiveContext={side:defending,lineOwnDepth:sharedLine,ballOwnDepth:du(ball),currentHoldingIds:backs.filter(p=>!fixedSet.has(p.id)).map(p=>p.id).sort(),activeIds:[...fixedSet].sort(),normalDefence,emergencyDefence,eligibleOutletCount:available.filter(p=>p.side===defending).length,reservedOutlets:reservedSlots.map(x=>({id:x.player,targets:x.targets})),phase:defensivePhase,assignmentIsCoverage:false};
+ const defensiveContext={side:defending,lineOwnDepth:sharedLine,ballOwnDepth:du(ball),currentHoldingIds:backs.filter(p=>!fixedSet.has(p.id)).map(p=>p.id).sort(),activeIds:[...fixedSet].sort(),normalDefence,emergencyDefence,eligibleOutletCount,reservedOutlets:reservedSlots.map(x=>({id:x.player,targets:x.targets})),phase:defensivePhase,assignmentIsCoverage:false};
  const markTargets=(t,team)=>[-7.55,0,7.55].map(dy=>bound({x:t.x-(team===0?1:-1)*PITCH_CW,y:t.y+dy}));
  function coverageIntent(t){return {objectId:t.markedPlayer,goalSideGap:TEAM_PLAN.attackProtection.goalSideGap,radius:structure.markRadius,offset:7,maxOwnDepth:t.attackMark?TEAM_PLAN.attackProtection.coverMaxOwnDepth:(t.tacticalLineOwnDepth??sharedLine)+structure.markAheadLine};}
  function protectionRemaining(){const planned=new Map(claimed.map(t=>[t.id,t.target])),ownU=q=>side===0?q.x:116.052631578947-q.x,still=(id,t)=>{const q=planned.get(id);return !q||ownU(q)<=ownU(t)-TEAM_PLAN.attackProtection.goalSideGap&&distance(q,t)<=TEAM_PLAN.attackProtection.coverageRadius;};return {...attackProtection,outlets:attackProtection.outlets.map(t=>({...t,covering:t.covering.filter(id=>!fixedSet.has(id)&&still(id,t))})),centralCover:attackProtection.centralCover.filter(id=>!fixedSet.has(id)&&(!planned.has(id)||ownU(planned.get(id))<=ownU(ball)-14&&Math.abs(planned.get(id).y-40.1818181818182)<=TEAM_PLAN.attackProtection.centralHalfWidth))};}

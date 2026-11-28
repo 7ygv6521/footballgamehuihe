@@ -454,11 +454,25 @@ function drawEventPanel() {
   const stageRouteLabels={'man-ball-split':'人球分过','rainbow-over-scripted-slide':'彩虹过人','double-save':'连续射门与扑救','cut-through-pass':'穿透传球被截','first-touch-escape':'第一脚领球'};
   const routeLabel=routeEvent&&stageRouteLabels[routeEvent.trace.highlight?.stagedSequence?.kind]||runtime.BALL_ROUTE_LABELS[routeEvent?.routeKind]||'预演球路';
   const routeText=routeEvent?.ballRoute ? `球路：${routeLabel}${routeEvent.type==='pass'&&routeEvent.trace.ballRoute?.targetMissed?' · 落点有偏差':''}` : runtime.state.phase==='setup'?'开赛后双方将自动比赛':'传球 · 带球 · 射门 · 防守';
-  runtime.ctx.fillText(routeText,1554,397);
-  runtime.state.log.slice(0, 12).forEach((line, i) => {
-    runtime.ctx.fillStyle = i === 0 ? '#fff' : 'rgba(255,255,255,0.63)';
-    runtime.ctx.font = `${i === 0 ? 'bold ' : ''}17px Inter`;
-    runtime.ctx.fillText(line.slice(0, 19), 1554, 428 + i * 27);
+  runtime.ctx.fillText(routeText,1554,366);
+  const maxW = 326, wrapped = [];
+  for (let idx = 0; idx < runtime.state.log.length && wrapped.length < 13; idx++) {
+    const line = String(runtime.state.log[idx] || '');
+    runtime.ctx.font = `${idx === 0 ? 'bold ' : ''}16px Inter`;
+    let cur = '';
+    for (const ch of line) {
+      if (runtime.ctx.measureText(cur + ch).width > maxW && cur) {
+        wrapped.push({ text: cur, first: idx === 0 });
+        cur = ch;
+        if (wrapped.length >= 13) break;
+      } else cur += ch;
+    }
+    if (cur && wrapped.length < 13) wrapped.push({ text: cur, first: idx === 0 });
+  }
+  wrapped.forEach((row, i) => {
+    runtime.ctx.fillStyle = row.first ? '#fff' : 'rgba(255,255,255,0.68)';
+    runtime.ctx.font = `${row.first ? 'bold ' : ''}16px Inter`;
+    runtime.ctx.fillText(row.text, 1554, 402 + i * 24);
   });
   const totalPossession = runtime.state.possessionTicks[0] + runtime.state.possessionTicks[1];
   const share = (side) => (totalPossession ? Math.round(runtime.state.possessionTicks[side] / totalPossession * 100) : 0);
@@ -516,11 +530,11 @@ function drawSquadStrip() {
 }
 
 function drawBottomPanel() {
-  panel(348, 884, 1150, 118);
+  panel(348, 880, 1150, 122);
   runtime.ctx.textAlign = 'center';
   if (runtime.state.phase === 'setup') {
-    runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '20px Inter';
-    runtime.ctx.fillText('拖动蓝队球员布阵 · 每人占一格 · 选好阵型、进攻方向与策略后开赛', runtime.W / 2, 906);
+    runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '18px Inter';
+    runtime.ctx.fillText('拖动蓝队球员布阵 · 每人占一格 · 选好阵型、进攻方向与策略后开赛', runtime.W / 2, 904);
     for (const button of runtime.formationButtons) toggleButton(button, runtime.state.formationIndex === button.index, button.name, '#1e6fff');
     primaryButton(runtime.startButton, '开赛', '#1e6fff', 24);
     return;
@@ -565,16 +579,16 @@ function drawPlayerRow(player, rect, selected = false) {
 
 function drawHalftime() {
   runtime.ctx.fillStyle = 'rgba(0,0,0,0.76)'; runtime.ctx.fillRect(0, 0, runtime.W, runtime.H);
-  panel(240, 110, 1440, 850);
+  panel(240, 106, 1440, 862);
   runtime.ctx.textAlign = 'center';
   runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 40px Inter';
-  runtime.ctx.fillText('中场休息 · 阵容与战术调整', runtime.W / 2, 168);
+  runtime.ctx.fillText('中场休息 · 阵容与战术调整', runtime.W / 2, 164);
   runtime.ctx.fillStyle = '#c9d4e6'; runtime.ctx.font = '19px Inter';
-  runtime.ctx.fillText(`比分 ${runtime.state.score[0]} - ${runtime.state.score[1]} · 已换人 ${runtime.state.subsUsed[0]}/${runtime.MAX_SUBS} · 先点击替补选中，再点击左侧场上球员完成换人`, runtime.W / 2, 204);
+  runtime.ctx.fillText(`比分 ${runtime.state.score[0]} - ${runtime.state.score[1]} · 已换人 ${runtime.state.subsUsed[0]}/${runtime.MAX_SUBS} · 先点击替补选中，再点击左侧场上球员完成换人`, runtime.W / 2, 200);
   runtime.ctx.textAlign = 'left';
   runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 22px Inter';
-  runtime.ctx.fillText('场上阵容', 280, 250);
-  runtime.ctx.fillText('替补席', 980, 250);
+  runtime.ctx.fillText('场上阵容', 280, 248);
+  runtime.ctx.fillText('替补席', 980, 248);
   runtime.halftimeFieldRows.forEach((rect, i) => {
     const player = runtime.teams[0][i];
     if(!player)return;
@@ -585,7 +599,7 @@ function drawHalftime() {
   runtime.halftimeBenchRows.forEach((rect, i) => drawPlayerRow(runtime.benches[0][i], rect, runtime.state.benchSelection === i));
   runtime.ctx.textAlign = 'left';
   runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 18px Inter';
-  runtime.ctx.fillText('下半场阵型', 280, 836);
+  runtime.ctx.fillText('下半场阵型', 280, 838);
   for (const button of runtime.halftimeFormationButtons) toggleButton(button, runtime.state.formationIndex === button.index, button.name, '#1e6fff');
   primaryButton(runtime.halftimeContinueButton, '继续下半场', '#1e6fff', 24);
 }
