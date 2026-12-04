@@ -7,6 +7,12 @@ const portraits=typeof Image==='undefined'?[]:[new Image(),new Image()];
 if(typeof document!=='undefined')portraits.forEach((portrait,side)=>{
  portrait.src=new URL(`/game-v5-28-preferences/assets/portrait-team-${side}.webp`,document.baseURI).href;
 });
+export function getMangaPortraitCell(side,num){
+ const img=portraits[side];
+ if(!img||!img.complete||!img.naturalWidth)return null;
+ const index=Math.max(0,Math.min(15,(num||1)-1));
+ return {image:img,sx:(index%4)*PORTRAIT_CELL,sy:Math.floor(index/4)*PORTRAIT_CELL,sw:PORTRAIT_CELL,sh:PORTRAIT_CELL};
+}
 const colorFor=(side,keeper)=>side===0?(keeper?'#f5c518':'#1e6fff'):(keeper?'#7dff6a':'#e53935');
 const clamp=x=>Math.max(0,Math.min(1,x));
 // Keeper hands use a stable tone close to each player's portrait.

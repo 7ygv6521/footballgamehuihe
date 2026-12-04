@@ -1,4 +1,4 @@
-import {prepareFootballFigure,drawFootballFigure,footballSkinTone} from '../presentation/figure.js';
+import {prepareFootballFigure,drawFootballFigure,footballSkinTone,getMangaPortraitCell} from '../presentation/figure.js';
 import {getGamePortrait,GAME_PORTRAIT_FIT} from '../presentation/portrait-catalog.js';
 import {controlledBallVisual} from '../presentation/recorded-event.js';
 import {tensionKind} from '../presentation/tension-focus.js';
@@ -122,7 +122,17 @@ function drawBallTrail() {
     runtime.ctx.strokeStyle=event.type==='shoot'?'rgba(255,213,79,.40)':'rgba(255,255,255,.35)';runtime.ctx.lineWidth=2;
     if(event.elapsed<event.impactTime){if(!concealShot)drawPath(event.ballRoute);}
     else for(const leg of event.ballAfter)drawPath(leg);
-    if(event.elapsed>=event.releaseTime){runtime.ctx.strokeStyle=event.type==='shoot'?'rgba(255,213,79,.85)':'rgba(255,255,255,.75)';runtime.ctx.lineWidth=3;drawPath(event.ballRoute,event.ballFlight.progress,true);}
+    if(event.elapsed>=event.releaseTime){
+      const specialShot=event.specialMoves?.find(m=>m.kind==='shot');
+      if(specialShot){
+        runtime.ctx.lineCap='round';
+        runtime.ctx.strokeStyle='rgba(255,75,31,0.36)';runtime.ctx.lineWidth=13;drawPath(event.ballRoute,event.ballFlight.progress,true);
+        runtime.ctx.strokeStyle='rgba(255,182,56,0.88)';runtime.ctx.lineWidth=6.5;drawPath(event.ballRoute,event.ballFlight.progress,true);
+        runtime.ctx.strokeStyle='#fff9d6';runtime.ctx.lineWidth=2.6;drawPath(event.ballRoute,event.ballFlight.progress,true);
+      }else{
+        runtime.ctx.strokeStyle=event.type==='shoot'?'rgba(255,213,79,.85)':'rgba(255,255,255,.75)';runtime.ctx.lineWidth=3;drawPath(event.ballRoute,event.ballFlight.progress,true);
+      }
+    }
     runtime.ctx.restore();return;
   }
   if (event.target && event.type !== 'tackle') {
@@ -290,14 +300,313 @@ function drawPlayers() {
   const progress=currentEvent?runtime.clamp((currentEvent.elapsed/currentEvent.duration-.88)/.12,0,1):1;
   const ballPoint=owner?controlledBallVisual(runtime.state.ball,owner,progress):runtime.state.ball;
   const ball = runtime.project(ballPoint.x, ballPoint.y);
+  const ballScreenY = ball.y - 6 * figureScale - runtime.state.ballHeight*0.8461538461538461;
   runtime.ctx.fillStyle='rgba(0,0,0,.35)';runtime.ctx.beginPath();runtime.ctx.ellipse(ball.x,ball.y,9*objectScale,3.5*objectScale,0,0,Math.PI*2);runtime.ctx.fill();
+  if(currentEvent?.specialMoves?.some(m=>m.kind==='shot')&&currentEvent.elapsed>=currentEvent.releaseTime&&currentEvent.elapsed<=(currentEvent.impactTime??currentEvent.duration)+0.10){
+    runtime.ctx.save();
+    const grad=runtime.ctx.createRadialGradient(ball.x,ballScreenY,2*objectScale,ball.x,ballScreenY,22*objectScale);
+    grad.addColorStop(0,'rgba(255,248,196,0.95)');
+    grad.addColorStop(0.45,'rgba(255,158,44,0.72)');
+    grad.addColorStop(1,'rgba(255,60,20,0)');
+    runtime.ctx.fillStyle=grad;
+    runtime.ctx.beginPath();runtime.ctx.arc(ball.x,ballScreenY,22*objectScale,0,Math.PI*2);runtime.ctx.fill();
+    runtime.ctx.restore();
+  }
   runtime.ctx.fillStyle = '#fff'; runtime.ctx.strokeStyle = '#161616'; runtime.ctx.lineWidth = 2;
-  runtime.ctx.beginPath(); runtime.ctx.arc(ball.x, ball.y - 6 * figureScale - runtime.state.ballHeight*0.8461538461538461, 8 * objectScale, 0, Math.PI * 2); runtime.ctx.fill(); runtime.ctx.stroke();
+  runtime.ctx.beginPath(); runtime.ctx.arc(ball.x, ballScreenY, 8 * objectScale, 0, Math.PI * 2); runtime.ctx.fill(); runtime.ctx.stroke();
+}
+
+function drawSpecialBannerCard(ctx, move, event, { x, y, w, h, alignRight, enterProgress, settled, isWinner, isDuel }) {
+  const skew = 18;
+  const slideOffset = (1 - enterProgress) * (alignRight ? 170 : -170);
+  const bx = x + slideOffset;
+  const dim = settled && isDuel && !isWinner ? 0.62 : 1;
+  ctx.save();
+  ctx.globalAlpha *= enterProgress * dim;
+
+  const tracePoly = () => {
+    ctx.beginPath();
+    ctx.moveTo(bx + skew, y);
+    ctx.lineTo(bx + w, y);
+    ctx.lineTo(bx + w - skew, y + h);
+    ctx.lineTo(bx, y + h);
+    ctx.closePath();
+  };
+
+  // Clipped interior with team metallic gradient + comic speedlines + manga portrait
+  ctx.save();
+  tracePoly();
+  ctx.clip();
+  const bg = ctx.createLinearGradient(bx, y, bx + w, y + h);
+  if (move.side === 0) {
+    bg.addColorStop(0, 'rgba(9,25,54,0.95)');
+    bg.addColorStop(0.6, 'rgba(18,54,108,0.93)');
+    bg.addColorStop(1, 'rgba(12,32,68,0.95)');
+  } else {
+    bg.addColorStop(0, 'rgba(54,12,20,0.95)');
+    bg.addColorStop(0.6, 'rgba(104,22,34,0.93)');
+    bg.addColorStop(1, 'rgba(58,14,22,0.95)');
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(bx - 10, y - 4, w + 20, h + 8);
+
+  // Diagonal comic speed-lines
+  ctx.strokeStyle = move.kind === 'shot' ? 'rgba(255,190,72,0.16)' : 'rgba(92,242,255,0.16)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 9; i++) {
+    const ly = y + 8 + i * 10;
+    ctx.beginPath();
+    ctx.moveTo(bx + (i % 2) * 28, ly);
+    ctx.lineTo(bx + w - ((i + 1) % 3) * 32, ly - 5);
+    ctx.stroke();
+  }
+
+  // Manga portrait (128x128 cell from portrait-team-{side}.webp, fallback to head-team)
+  const pSize = 84;
+  const px = alignRight ? bx + w - skew - pSize - 8 : bx + skew + 6;
+  const py = y + 2;
+  const cell = getMangaPortraitCell(move.side, move.num);
+  const fallback = !cell ? getGamePortrait(move.side, move.num) : null;
+  if (cell?.image) {
+    ctx.save();
+    if (alignRight) {
+      ctx.translate(px + pSize, py);
+      ctx.scale(-1, 1);
+      ctx.drawImage(cell.image, cell.sx, cell.sy, cell.sw, cell.sh, 0, 0, pSize, pSize);
+    } else {
+      ctx.drawImage(cell.image, cell.sx, cell.sy, cell.sw, cell.sh, px, py, pSize, pSize);
+    }
+    ctx.restore();
+  } else if (fallback?.image) {
+    ctx.save();
+    if (alignRight) {
+      ctx.translate(px + pSize, py);
+      ctx.scale(-1, 1);
+      ctx.drawImage(fallback.image, fallback.sx, fallback.sy, fallback.sw, fallback.sh, 4, 4, pSize - 8, pSize - 8);
+    } else {
+      ctx.drawImage(fallback.image, fallback.sx, fallback.sy, fallback.sw, fallback.sh, px + 4, py + 4, pSize - 8, pSize - 8);
+    }
+    ctx.restore();
+  } else {
+    ctx.fillStyle = move.side === 0 ? '#1e6fff' : '#e53935';
+    ctx.beginPath();
+    ctx.arc(px + pSize / 2, py + pSize / 2, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 24px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(move.num), px + pSize / 2, py + pSize / 2 + 1);
+  }
+  ctx.restore();
+
+  // Outer slanted border
+  tracePoly();
+  ctx.strokeStyle = settled && isWinner ? '#ffe97a' : move.color;
+  ctx.lineWidth = settled && isWinner ? 3.4 : 2.5;
+  ctx.stroke();
+
+  // Text block inside banner
+  const textX = alignRight ? bx + w - skew - pSize - 20 : bx + skew + pSize + 18;
+  ctx.textAlign = alignRight ? 'right' : 'left';
+  ctx.textBaseline = 'alphabetic';
+  const teamLabel = move.side === 0 ? '我方' : '对手';
+  const who = `${teamLabel} ${move.num}号 ${move.displayName || move.role}`;
+  ctx.font = 'bold 14px system-ui, Inter, sans-serif';
+  ctx.fillStyle = move.color;
+  ctx.fillText(`【${move.badge}】 ${who}`, textX, y + 27);
+
+  ctx.font = '900 30px system-ui, Inter, sans-serif';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(5,10,20,0.92)';
+  ctx.strokeText(move.name, textX, y + 66);
+  ctx.fillStyle = settled && isWinner ? '#fff7b2' : '#ffffff';
+  ctx.fillText(move.name, textX, y + 66);
+
+  if (settled) {
+    const outcome = event.result?.outcome;
+    let stamp = '';
+    let stampColor = '#ffd54f';
+    if (move.kind === 'shot') {
+      if (outcome === 'goal') { stamp = isDuel ? '★ 拼点胜出·破门' : '★ 轰入球门'; stampColor = '#ffe566'; }
+      else if (outcome === 'saved') { stamp = '被门将化解'; stampColor = '#b0c4de'; }
+      else if (outcome === 'blocked') { stamp = '被后卫封堵'; stampColor = '#ffc878'; }
+      else { stamp = '擦柱偏出'; stampColor = '#b0c4de'; }
+    } else {
+      if (outcome === 'saved') { stamp = event.result?.caught ? '★ 神扑稳稳摘下' : '★ 拼点神扑挡出'; stampColor = '#6ef7ff'; }
+      else { stamp = '未能拦下'; stampColor = '#ffb0ab'; }
+    }
+    if (stamp) {
+      ctx.font = 'bold 13px system-ui, Inter, sans-serif';
+      const sw = ctx.measureText(stamp).width + 16;
+      const sx = alignRight ? bx + 22 : bx + w - skew - sw - 10;
+      const sy = y + 10;
+      ctx.fillStyle = 'rgba(6,14,26,0.88)';
+      roundRect(sx, sy, sw, 22, 11);
+      ctx.fill();
+      ctx.strokeStyle = stampColor;
+      ctx.lineWidth = 1.4;
+      roundRect(sx, sy, sw, 22, 11);
+      ctx.stroke();
+      ctx.fillStyle = stampColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(stamp, sx + sw / 2, sy + 11.5);
+    }
+  }
+  ctx.restore();
+}
+
+function drawSpecialMovesPresentation(event) {
+  const moves = event.specialMoves;
+  if (!moves?.length) return false;
+  const ctx = runtime.ctx;
+  const releaseAt = event.releaseTime ?? 0.18;
+  const impactAt = event.impactTime ?? releaseAt + 0.5;
+  const post = Math.max(0, event.elapsed - impactAt);
+  if (post > 0.64) return true;
+  const fadeOut = post > 0.42 ? runtime.clamp(1 - (post - 0.42) / 0.22, 0, 1) : 1;
+  if (fadeOut <= 0.02) return true;
+
+  const shotMove = moves.find(m => m.kind === 'shot');
+  const saveMove = moves.find(m => m.kind === 'save');
+  const isDuel = !!(shotMove && saveMove);
+  const settled = event.elapsed >= impactAt;
+  const outcome = event.result?.outcome;
+
+  ctx.save();
+  ctx.globalAlpha = fadeOut;
+
+  // 1. Subtle edge vignette around outer stadium while keeping the pitch 100% clear and visible
+  const focusWorld = event.elapsed < impactAt ? runtime.state.ball : (event.result?.impactPoint || event.end || runtime.state.ball);
+  const fp = runtime.project(focusWorld.x, focusWorld.y);
+  const vig = ctx.createRadialGradient(fp.x, fp.y, 260, fp.x, fp.y, 1050);
+  vig.addColorStop(0, 'rgba(4,10,24,0)');
+  vig.addColorStop(0.55, 'rgba(4,10,24,0.06)');
+  vig.addColorStop(1, 'rgba(4,10,24,0.34)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, runtime.W, runtime.H);
+
+  // 2. Local foot / goalmouth energy rings on the pitch
+  if (shotMove && event.elapsed <= releaseAt + 0.16) {
+    const sp = runtime.project(event.actor.x, event.actor.y);
+    const pulse = runtime.clamp(event.elapsed / Math.max(0.08, releaseAt), 0, 1);
+    ctx.strokeStyle = 'rgba(255,182,56,0.88)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(sp.x, sp.y, (16 + pulse * 22) * sp.s, (7 + pulse * 9) * sp.s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (saveMove && event.elapsed >= Math.max(0, releaseAt - 0.04) && post <= 0.36) {
+    const keeper = runtime.teams[saveMove.side]?.find(p => p.num === saveMove.num) || runtime.teams[saveMove.side]?.find(runtime.isGoalkeeper);
+    if (keeper) {
+      const kp = runtime.project(keeper.x, keeper.y);
+      ctx.strokeStyle = 'rgba(92,242,255,0.88)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(kp.x, kp.y, 28 * kp.s, 12 * kp.s, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  if (settled && post <= 0.48) {
+    const ip = runtime.project((event.result?.impactPoint || event.end).x, (event.result?.impactPoint || event.end).y);
+    const q = runtime.clamp(post / 0.48, 0, 1);
+    ctx.save();
+    ctx.globalAlpha *= (1 - q * 0.85);
+    ctx.strokeStyle = outcome === 'goal' ? '#ffe566' : outcome === 'saved' ? '#5cf2ff' : '#ffc878';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(ip.x, ip.y - 10 * ip.s, (18 + q * 54) * ip.s, (8 + q * 22) * ip.s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. Slanted manga portrait banner(s) in the sky band (y = 192..278, above P_TOP = 300 so pitch is never blocked)
+  const easeOut = u => 1 - (1 - u) ** 3;
+  const bannerY = 192, bannerW = 492, bannerH = 86;
+  const saveStart = isDuel ? Math.min(0.15, releaseAt * 0.65) : 0;
+
+  for (const m of moves) {
+    const startAt = m.kind === 'save' ? saveStart : 0;
+    if (event.elapsed < startAt) continue;
+    const enter = easeOut(runtime.clamp((event.elapsed - startAt) / 0.17, 0, 1));
+    const alignRight = m.side === 1;
+    const bx = alignRight ? 1024 : 404;
+    const isWinner = (m.kind === 'shot' && outcome === 'goal') || (m.kind === 'save' && outcome === 'saved');
+    drawSpecialBannerCard(ctx, m, event, { x: bx, y: bannerY, w: bannerW, h: bannerH, alignRight, enterProgress: enter, settled, isWinner, isDuel });
+  }
+
+  // 4. Center VS clash badge when both attack and keeper specials contest head-on
+  if (isDuel && event.elapsed >= saveStart + 0.04) {
+    const vsEnter = easeOut(runtime.clamp((event.elapsed - saveStart - 0.04) / 0.14, 0, 1));
+    const cx = 960, cy = bannerY + bannerH / 2;
+    ctx.save();
+    ctx.globalAlpha *= vsEnter;
+    const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 42);
+    grad.addColorStop(0, 'rgba(255,248,190,0.98)');
+    grad.addColorStop(0.55, 'rgba(255,120,36,0.92)');
+    grad.addColorStop(1, 'rgba(255,60,20,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0b1628';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffe566';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    ctx.font = '900 22px Orbitron, Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#ffe97a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('VS', cx, cy + 1);
+    ctx.restore();
+  }
+
+  // 5. Compact goalmouth outcome pill at impact so pitch focus also confirms the result
+  if (settled) {
+    const anchor = event.result?.impactPoint || event.end;
+    if (anchor) {
+      const p = runtime.project(anchor.x, anchor.y);
+      const lift = Math.min(14, post * 24);
+      const px = runtime.clamp(p.x, 110, runtime.W - 110);
+      const py = runtime.clamp(p.y - 56 * p.s - lift, 262, 830);
+      const pillText = outcome === 'goal'
+        ? (isDuel ? '必杀拼点 · 破门得分！' : `${shotMove?.name || '必杀'} · 破门！`)
+        : outcome === 'saved'
+          ? (saveMove ? `${saveMove.name} · 神扑化解！` : '门将扑救')
+          : outcome === 'blocked'
+            ? '后卫奋勇封堵'
+            : '轰门偏出';
+      const pillColor = outcome === 'goal' ? '#ffe566' : outcome === 'saved' ? '#6ef7ff' : '#ffc878';
+      ctx.font = 'bold 15px system-ui, Inter, sans-serif';
+      const pw = Math.max(96, ctx.measureText(pillText).width + 24), ph = 26;
+      ctx.fillStyle = 'rgba(8,20,34,0.88)';
+      roundRect(px - pw / 2, py - ph / 2, pw, ph, 13);
+      ctx.fill();
+      ctx.strokeStyle = pillColor;
+      ctx.lineWidth = 1.6;
+      roundRect(px - pw / 2, py - ph / 2, pw, ph, 13);
+      ctx.stroke();
+      ctx.fillStyle = pillColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pillText, px, py + 0.5);
+    }
+  }
+
+  ctx.restore();
+  return true;
 }
 
 function drawTensionFocus() {
   const event=runtime.state.phase==='resolving'?runtime.state.event:null;
   if(!event||event.v434Preparation)return;
+  if(event.specialMoves?.length){drawSpecialMovesPresentation(event);return;}
   let label=null,color='#ffe6a3',anchorWorld=null,at=event.impactTime??event.releaseTime??0;
   if((event.type==='carry'||event.type==='duel')&&event.contact?.challenger&&event.result?.contactOccurred){
     at=event.contact.time??event.impactTime??0;

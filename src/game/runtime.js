@@ -4,6 +4,7 @@ import {adjacentKickPressure,passRangeForRating} from './outlet-policy.js';
 import {once as executionDie,upper as diceUpper,rating as diceRating} from './dice-model.js';
 import {SCENE_POLICY,defaultSceneSkills} from './config/scene-policy.default.js';
 import {specialFinish,enhanceShot} from './special-rewards.js';
+import {resetSpecialMoves,tryTriggerShotSpecial,tryTriggerSaveSpecial,finalizeSpecialMoveOutcome,formatSpecialMoveLog} from './special-moves.js';
 import {createRoutineRuntime} from './routines/runtime.js';
 import {setRoutinePreference} from './routines/preferences.js';
 import {routineTasks,prepositionRoutine} from './routine-tasks.js';
@@ -836,9 +837,19 @@ function contestScoreStage0(player,point,type,attackingSide=-1,distanceOverride=
  const diceEvent=state.event;
  if(['SHOT_BLOCK','SAVE'].includes(type)&&diceEvent?.type==='shoot'&&diceEvent.result.positionShotModel?.diceModel){
   const projectile=player.num===0,actual=projectile?diceEvent.actor:player,kind=projectile?'shot':isGoalkeeper(player)?'keeper':'block';
+  let effectiveBeatKeeper=diceEvent.result.positionShotModel.goalGivenOnTarget;
   let ceiling=projectile?diceUpper(actual,diceEvent.result.aerial?.mode==='header'?'headerShot':'shot'):kind==='keeper'?diceEvent.result.positionShotModel.diceModel.keeperUpper:diceUpper(actual,'block')*(v46CellEqual(v434ReactionRoot(diceEvent,actual,v45BallTime(diceEvent,point)),point)?CALIBRATION.block.sameCell:EXECUTION_BALANCE.adjacentBlock);
+  if(kind==='keeper'){
+   const saveSpecial=tryTriggerSaveSpecial(diceEvent,actual,{state,isGoalkeeper,randomFor,halftimeRound:HALFTIME_ROUND});
+   if(saveSpecial){
+    const m=diceEvent.result.positionShotModel;
+    effectiveBeatKeeper=clamp(m.goalGivenOnTarget-saveSpecial.keeperSavePoints/100,.06,.92);
+    ceiling=inverseConditional(m.diceModel.attack,m.diceModel.aimThreshold,effectiveBeatKeeper);
+    m.keeperSpecialSave={id:saveSpecial.id,name:saveSpecial.name,beforeBeatKeeper:m.goalGivenOnTarget,afterBeatKeeper:effectiveBeatKeeper,keeperUpper:ceiling};
+   }
+  }
   const die=executionDie(diceEvent,kind+':'+actual.side+'-'+actual.num,Math.max(1e-9,ceiling),randomFor,{kind,player:nameOf(actual),geometryFactor:kind==='block'?ceiling/diceUpper(actual,'block'):1});
-  const p=diceEvent.result.positionShotModel.goalGivenOnTarget,score=kind==='keeper'&&p>=1?-1:kind==='keeper'&&p<=0?1e12:die.score;
+  const p=effectiveBeatKeeper,score=kind==='keeper'&&p>=1?-1:kind==='keeper'&&p<=0?1e12:die.score;
   diceEvent.trace.abilityContests??=[];diceEvent.trace.abilityContests.push({type,player:nameOf(player),ability:die.upper,roll:die.u,score,model:'single-shot-quality',cachedKey:die.key,geometryFactor:die.geometryFactor});return score;
  }
 
@@ -979,6 +990,7 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
   // Initialize all 22 poses before this same frame is rendered.
   updateEventMotion(event);
   if(type==='scramble'){const players=new Set([event.actor,...event.responses.map(r=>r.player)]),a=[...players].filter(p=>p.side===0).length,b=players.size-a;addLog(`无人控球，我方${a}人、对手${b}人同时追球，抵达后共同争抢。`);}else addLog(event.ballRoute?`${description}（${BALL_ROUTE_LABELS[event.routeKind]}）`:description);
+  const specialLine=formatSpecialMoveLog(event);if(specialLine)addLog(specialLine);
 }
 const MATCH_ANIMATIONS = {
   1:'带球推进',2:'无球跑动',3:'传球',4:'接球停球',5:'射门',6:'逼抢靠近',7:'抢断夺球',8:'变向过人',9:'转身护球',10:'扑空与失衡',
@@ -1011,6 +1023,7 @@ function prepareEventMotionStage0(event) {
   // Bake the verdict once, using planned positions. Rendering never rolls or changes possession.
   v45PrepareTiming(event);
   resolveEvent(event);
+  finalizeSpecialMoveOutcome(event);
   event.verdictPrepared=true;
   event.trace.animations=[];
   const {type,result,timeline:t}=event;
@@ -3961,7 +3974,7 @@ function playerExportSnapshotStage4(p){return {...v437ExportBefore(p),spectacleS
 
 const v437CheckBefore=checkCompletedEventStage12;
 function checkCompletedEventStage13(e){const c=v437CheckBefore(e),x=e.trace.controlExecution;c.noStunApplied=!(e.trace.stunApplied||[]).length;c.controlRequiresReachableTouch=!x?.controlled||x.maximumCushionDistance<=2.3&&x.remainingAllowanceRespected;c.reboundOneNeighbour=!e.v437Rebound||cellDistance(cellOf(e.contact.point),cellOf(e.result.landing))===1;return c;}
-const v437StartBefore=startMatchStage7;function startMatchStage8(...args){if(state.phase==='setup'){state.specialRewardPolicy='disabled';state.simpleDensity=0;state.v530AttackSeries=null;state.v530AttackSeriesSequence=0;/* Old spectacle success bonuses and individual specials are dormant. */}for(const p of teams.flat()){delete p.v437TackleRound;delete p.v510RunRound;delete p.v530DefRunSeries;p.stunUntilRound=0;p.stunReason=null;}return v437StartBefore(...args);}
+const v437StartBefore=startMatchStage7;function startMatchStage8(...args){if(state.phase==='setup'){state.specialRewardPolicy='disabled';state.simpleDensity=0;state.v530AttackSeries=null;state.v530AttackSeriesSequence=0;resetSpecialMoves(state);/* Old spectacle success bonuses are dormant; new specialMoves contest natively. */}for(const p of teams.flat()){delete p.v437TackleRound;delete p.v510RunRound;delete p.v530DefRunSeries;p.stunUntilRound=0;p.stunReason=null;}return v437StartBefore(...args);}
 
 // V4.38 execution tuning is read only after the intent was confirmed.
 function v438Execution(){return v429Tuning().executionAdjustments||TUNING_DEFAULTS.executionAdjustments;}
@@ -3973,11 +3986,12 @@ function v411ShotCalibrationStage2(e){
  let ref=calibratedShot(point,e.side,{shooting:5,heading:5,control:5,awareness:5,keeper:5,pressure,mode});
  if(e.result.restart?.kind==='penalty')ref={...ref,mode:'penalty',onTarget:.90,goalGivenOnTarget:.76/.90};
  const attack=diceUpper(e.actor,mode==='header'?'headerShot':'shot'),kr=keeper?diceRating(keeper,'keeper'):5,base=shootingProfile({attack,keeper:kr*EXECUTION_BALANCE.keeper,referenceOnTarget:ref.onTarget,referenceGivenTarget:ref.goalGivenOnTarget,onTargetPoints:x.shotOnTarget[e.side],keeperPoints:x.beatKeeper[e.side]});
- let m=enhanceShot({...ref,...base,ratings:{technique:mode==='header'?e.actor.heading:e.actor.shooting,control:e.actor.control,awareness:e.actor.awareness,keeper:kr},executionTuning:{baseOnTarget:base.diceModel.baseOnTarget,baseBeatKeeper:base.diceModel.baseGivenTarget,onTargetPoints:x.shotOnTarget[e.side],beatKeeperPoints:x.beatKeeper[e.side]}},specialFinish(e,state));
+ const shotSpecial=tryTriggerShotSpecial(e,{state,playerPoint,isGoalkeeper,randomFor,halftimeRound:HALFTIME_ROUND});
+ let m=enhanceShot({...ref,...base,ratings:{technique:mode==='header'?e.actor.heading:e.actor.shooting,control:e.actor.control,awareness:e.actor.awareness,keeper:kr},executionTuning:{baseOnTarget:base.diceModel.baseOnTarget,baseBeatKeeper:base.diceModel.baseGivenTarget,onTargetPoints:x.shotOnTarget[e.side],beatKeeperPoints:x.beatKeeper[e.side]}},shotSpecial||specialFinish(e,state));
  m.diceModel={...base.diceModel,aimThreshold:attack*(1-m.onTarget),keeperUpper:inverseConditional(attack,attack*(1-m.onTarget),m.goalGivenOnTarget),specialRewardApplied:!!m.specialReward};return m;
 }
 const v438ScoreBefore=contestScoreStage1;
-function contestScoreStage2(p,point,type,side=-1,distanceOverride=null){const score=v438ScoreBefore(p,point,type,side,distanceOverride),e=state.event;const reward=e&&specialFinish(e,state);if(reward&&type==='SHOT_BLOCK'&&p.side===e.side)return score*reward.policy.shotBlockAttackMultiplier;if(reward&&['HEADER','VOLLEY'].includes(type)&&p.side===e.side)return score*reward.policy.headerAttackMultiplier;if(type!=='SAVE'||!e||!isGoalkeeper(p)||e.result.positionShotModel?.diceModel)return score;const points=v438Execution().beatKeeper[e.side];if(!points)return score;const m=e.result.positionShotModel,base=m?.executionTuning?.baseBeatKeeper??.5,adjusted=shiftProbability(base,points);if(adjusted===1)return -1e9;if(adjusted===0)return 1e9;const ratio=((1-adjusted)/adjusted)/((1-base)/Math.max(base,.000001));return score*Math.sqrt(Math.max(.001,ratio));}
+function contestScoreStage2(p,point,type,side=-1,distanceOverride=null){const score=v438ScoreBefore(p,point,type,side,distanceOverride),e=state.event;const reward=e&&(e.shotSpecialReward||specialFinish(e,state));if(reward&&type==='SHOT_BLOCK'&&p.side===e.side)return score*reward.policy.shotBlockAttackMultiplier;if(reward&&['HEADER','VOLLEY'].includes(type)&&p.side===e.side)return score*reward.policy.headerAttackMultiplier;if(type!=='SAVE'||!e||!isGoalkeeper(p)||e.result.positionShotModel?.diceModel)return score;const points=v438Execution().beatKeeper[e.side];if(!points)return score;const m=e.result.positionShotModel,base=m?.executionTuning?.baseBeatKeeper??.5,adjusted=shiftProbability(base,points);if(adjusted===1)return -1e9;if(adjusted===0)return 1e9;const ratio=((1-adjusted)/adjusted)/((1-base)/Math.max(base,.000001));return score*Math.sqrt(Math.max(.001,ratio));}
 
 // V4.45: scenes are preflighted once; highlight results are immutable before display.
 const v453Chains=createRollingChains({get state(){return state;},point:playerPoint,coaching:v446Coaching,tuning:v429Tuning,decisionConfig:()=>DECISION_CONFIG,shotTarget:chooseShotTarget,random:randomFor});

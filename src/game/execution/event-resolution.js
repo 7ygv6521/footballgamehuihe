@@ -110,8 +110,9 @@ function resolveShotStage0(event) {
       result.outcome='saved';const claimers=event.responses.map(r=>r.player).filter(p=>p.side===side&&runtime.canReachBall(p,point));
       const claimWon=runtime.resolveContest([item.player,...claimers],point,'CLAIM',side).winner===item.player;
       const incomingSpeed=runtime.sampleBallRoute(event.ballRoute,timeFraction).speed;
+      const specialSave=event.specialMoves?.find(m=>m.kind==='save'&&m.side===keeper.side);
       const catchChance=runtime.clamp(runtime.BALANCE.main.keeperCatch.base+(runtime.skill(keeper,'goalkeeping')-runtime.BALANCE.main.keeperCatch.reference)*runtime.BALANCE.main.keeperCatch.goalkeeping+(runtime.skill(keeper,'control')-runtime.BALANCE.main.keeperCatch.reference)*runtime.BALANCE.main.keeperCatch.control
-        -runtime.Math.max(0,incomingSpeed-runtime.BALANCE.main.keeperCatch.fastSpeed)*runtime.BALANCE.main.keeperCatch.speedCost-runtime.Math.abs(event.routeBend||0)*runtime.BALANCE.main.keeperCatch.bendCost,runtime.BALANCE.main.keeperCatch.min,runtime.BALANCE.main.keeperCatch.max);
+        -runtime.Math.max(0,incomingSpeed-runtime.BALANCE.main.keeperCatch.fastSpeed)*runtime.BALANCE.main.keeperCatch.speedCost-runtime.Math.abs(event.routeBend||0)*runtime.BALANCE.main.keeperCatch.bendCost+(specialSave?.catchBonus||0),runtime.BALANCE.main.keeperCatch.min,runtime.BALANCE.main.keeperCatch.max);
       const catchRoll=runtime.randomFor(`扑救后收球检定:${runtime.nameOf(keeper)}`,event,{threshold:catchChance,compare:'lt'});
       result.catchChance=Number(catchChance.toFixed(4));result.catchRoll=Number(catchRoll.toFixed(4));
       result.caught=claimWon&&catchRoll<catchChance;
