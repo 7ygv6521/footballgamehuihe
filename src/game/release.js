@@ -1,1 +1,1 @@
-export const RELEASE=Object.freeze({gameVersion:'v5.49.0-continuous-shift',recordFormat:53,directory:'game-v5-49',previousDirectory:'game-v5-48',preview:false});
+export const RELEASE=Object.freeze({gameVersion:'v5.50.0-special-moves',recordFormat:53,directory:'game-v5-50',previousDirectory:'game-v5-49',preview:false});
