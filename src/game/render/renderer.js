@@ -297,36 +297,54 @@ function drawPlayers() {
 
 function drawTensionFocus() {
   const event=runtime.state.phase==='resolving'?runtime.state.event:null;
-  const kind=tensionKind(event);
-  if(!kind)return;
-  const contact=kind==='shot'?event.releaseTime:event.impactTime;
-  const fade=runtime.clamp(1-Math.max(0,event.elapsed-contact)/.12,0,1);
-  if(fade<=0)return;
-  const anticipation=runtime.clamp(event.elapsed/Math.max(.04,contact),0,1);
-  const actor=runtime.project(event.actor.x,event.actor.y);
-  const rival=kind==='dribble'?event.contact.challenger:runtime.teams[1-event.side].find(runtime.isGoalkeeper);
-  const other=rival?runtime.project(rival.x,rival.y):null;
-  const center=other?{x:(actor.x+other.x)/2,y:(actor.y+other.y)/2}:actor;
+  if(!event||event.v434Preparation)return;
+  let label=null,color='#ffe6a3',anchorWorld=null,at=event.impactTime??event.releaseTime??0;
+  if((event.type==='carry'||event.type==='duel')&&event.contact?.challenger&&event.result?.contactOccurred){
+    at=event.contact.time??event.impactTime??0;
+    anchorWorld=event.contact.a|| runtime.playerPoint(event.actor);
+    if(event.elapsed<at){
+      if(at-event.elapsed>0.32)return;
+      label='一对一对抗';color='#ffe6a3';
+    }else{
+      const kept=event.result.outcome==='kept'||event.result.outcome==='beaten'||event.motion?.owner?.side===event.side;
+      const loose=!event.motion?.owner&&event.result.outcome==='loose';
+      label=loose?'对抗弹球':kept?'突破成功':'贴身断球';
+      color=loose?'#ffc878':kept?'#8df0b8':'#8ad8ff';
+    }
+  }else if(event.type==='pass'&&event.result?.outcome==='intercept'&&event.result.intercepter){
+    at=event.impactTime??0;if(event.elapsed<at)return;
+    anchorWorld=event.result.impactPoint||runtime.playerPoint(event.result.intercepter);
+    label='线路拦截';color='#8ad8ff';
+  }else if(event.type==='shoot'&&['blocked','saved','goal'].includes(event.result?.outcome)){
+    at=event.impactTime??0;if(event.elapsed<at)return;
+    anchorWorld=event.result.impactPoint||event.end;
+    label=event.result.outcome==='goal'?'破门得分':event.result.outcome==='blocked'?'封堵射门':'门将扑救';
+    color=event.result.outcome==='goal'?'#ffe566':event.result.outcome==='blocked'?'#ffd089':'#9be7ff';
+  }
+  if(!label||!anchorWorld)return;
+  const post=Math.max(0,event.elapsed-at);
+  if(post>0.58)return;
+  const alpha=event.elapsed<at?runtime.clamp(1-(at-event.elapsed)/0.32,0,0.88):runtime.clamp(1-post/0.58,0,0.96);
+  if(alpha<=0.02)return;
+  const p=runtime.project(anchorWorld.x,anchorWorld.y);
+  const lift=post>0?Math.min(12,post*22):0;
+  const x=runtime.clamp(p.x,90,runtime.W-90),y=runtime.clamp(p.y-54*p.s-lift,258,830);
   const ctx=runtime.ctx;
   ctx.save();
-  ctx.globalAlpha=fade;
-  ctx.beginPath();ctx.rect(0,240,runtime.W,640);ctx.clip();
-  const radius=kind==='shot'?290:175;
-  const glow=ctx.createRadialGradient(center.x,center.y,25,center.x,center.y,radius*2.2);
-  glow.addColorStop(0,'rgba(3,8,18,0)');
-  glow.addColorStop(.46,'rgba(3,8,18,0)');
-  glow.addColorStop(1,`rgba(3,8,18,${(0.17+anticipation*.09).toFixed(3)})`);
-  ctx.fillStyle=glow;ctx.fillRect(0,240,runtime.W,640);
-  for(const [point,color] of [[actor,event.side===0?'#ffe28d':'#ffb3a7'],[other,'#d5e9ff']]){
-    if(!point)continue;
-    ctx.strokeStyle=color;ctx.globalAlpha=fade*(.45+anticipation*.35);ctx.lineWidth=2.4;
-    ctx.beginPath();ctx.ellipse(point.x,point.y,22+anticipation*4,10+anticipation*2,0,0,Math.PI*2);ctx.stroke();
-  }
-  ctx.restore();
-  // A coach sees who is involved, but the verdict stays hidden until contact.
-  ctx.save();ctx.globalAlpha=fade;ctx.textAlign='center';ctx.font='bold 17px Inter';
-  ctx.fillStyle='rgba(6,19,34,.88)';roundRect(runtime.W/2-128,204,256,34,9);ctx.fill();
-  ctx.fillStyle='#ffe6a3';ctx.fillText(kind==='shot'?'射门机会 · 看球路':'一对一 · 看接触',runtime.W/2,227);
+  ctx.globalAlpha=alpha;
+  ctx.font='bold 14px system-ui, Inter, sans-serif';
+  const w=Math.max(76,ctx.measureText(label).width+22),h=24;
+  ctx.fillStyle='rgba(8,20,34,0.82)';
+  roundRect(x-w/2,y-h/2,w,h,12);
+  ctx.fill();
+  ctx.strokeStyle=color;
+  ctx.lineWidth=1.4;
+  roundRect(x-w/2,y-h/2,w,h,12);
+  ctx.stroke();
+  ctx.fillStyle=color;
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(label,x,y+0.5);
   ctx.restore();
 }
 

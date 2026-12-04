@@ -37,7 +37,7 @@ function v430FitPresentation(e,final=false){
   // could not fit at its existing playback speed. Keep that minimum before
   // redistributing arrivals; otherwise a 0.6 s clip compresses an entire
   // team into its final frame and creates the very group stop being removed.
-  const minimum=runtime.Math.max(e.duration,...movements.filter(m=>m.pathSteps).map(m=>{
+  const minimum=runtime.Math.max(e.duration,...movements.filter(m=>m.pathSteps&&!m.continuousShift).map(m=>{
    const speed=displaySpeed(m);
    return cue(m)+runtime.pathLength(m.path)/speed;
   }));
@@ -46,11 +46,15 @@ function v430FitPresentation(e,final=false){
    const points=[e.start,e.result?.impactPoint,e.result?.landing,e.target,...route.filter((_,i)=>i%8===0)];
    return points.some(point=>point&&[m.path?.[0],m.to].some(root=>root&&Math.hypot(root.x-point.x,root.y-point.y)<6.8));
   };
+  const shiftSpeed=m=>{
+   const avail=runtime.Math.max(.30,e.duration-cue(m)-.05);
+   return runtime.Math.max(8.2,runtime.Math.min(13.5,runtime.pathLength(m.path)/avail));
+  };
   const fitted=fitOrdinaryCadence(movements.map((m,index)=>({
    id:m.playerId||m.player||index,path:m.path,length:runtime.pathLength(m.path),
-   speed:displaySpeed(m),
-   earliest:cue(m),runThrough:['FORWARD_RUN','COUNTER'].includes(m.duty),
-   ballCritical:m.defensiveBurst||m.flightReleaseOnly||nearBall(m),duration:e.duration
+   speed:m.continuousShift?shiftSpeed(m):displaySpeed(m),
+   earliest:cue(m),runThrough:['FORWARD_RUN','COUNTER'].includes(m.duty)||!!m.continuousShift,
+   ballCritical:m.defensiveBurst||m.flightReleaseOnly||(!m.continuousShift&&nearBall(m)),duration:e.duration
   })),e.duration);
   // Long forward runs retain their end-of-slot arrival. Other approved runs
   // have distinct cues and finishes, without gifting distance or changing
