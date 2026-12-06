@@ -270,7 +270,8 @@ function drawPlayers() {
     const winning = runtime.state.score[p.side] - runtime.state.score[1-p.side];
     const globalPose = runtime.state.phase === 'end' ? (winning>0?'celebrate':winning<0?'lose':'draw')
       : p.currentStamina<=45?'fatigue':runtime.state.phase==='setup'?'stand':'observe';
-    runtime.drawMotionFigure(p,s,r,event?p.motionPose:globalPose,event?p.motionFacing:runtime.attackDir(p.side));
+    const liveStoppage = !event && !['setup','end'].includes(runtime.state.phase) && p.motionPose;
+    runtime.drawMotionFigure(p,s,r,event?p.motionPose:(liveStoppage?p.motionPose:globalPose),event?p.motionFacing:(liveStoppage?(p.motionFacing||runtime.attackDir(p.side)):runtime.attackDir(p.side)));
     if (p.reaction && !p.reaction.startsWith('主动·')) {
       const label = reactionText[p.reaction] || p.reaction;
       runtime.ctx.font = `bold ${Math.round(13 * MATCH_OBJECT_SCALE)}px Inter`;
@@ -603,10 +604,90 @@ function drawSpecialMovesPresentation(event) {
   return true;
 }
 
+function drawWhistleStoppageCue(event) {
+  const savedCue = runtime.state.whistleCue;
+  const clock = runtime.state.motionClock || 0;
+  let cue = null, progress = 0;
+  if (event?.rules?.verdict && event.rules.verdict.kind !== 'goal' && (!event.rules.stop || event.elapsed >= event.rules.stop.at)) {
+    const v = event.rules.verdict;
+    const startAt = event.rules.stop?.at ?? (event.impactTime || 0);
+    progress = runtime.clamp((event.elapsed - startAt) / Math.max(.22, event.duration - startAt), 0, .55);
+    cue = {
+      kind: v.kind,
+      restartLabel: runtime.RESTART_NAMES[v.restart === 'indirect_free' ? 'direct_free' : v.restart] || '定位球',
+      side: v.side,
+      spot: { x: v.point?.x ?? event.end.x, y: v.point?.y ?? event.end.y },
+      offenderId: v.offender ? `${v.offender.side}-${v.offender.num}` : null,
+      card: v.card || null
+    };
+  } else if (savedCue && (clock - savedCue.startedAt) < savedCue.duration) {
+    cue = savedCue;
+    progress = runtime.clamp((clock - savedCue.startedAt) / savedCue.duration, 0, 1);
+  }
+  if (!cue || !cue.spot) return false;
+  const ctx = runtime.ctx;
+  const alpha = progress < .72 ? 1 : runtime.clamp((1 - progress) / .28, 0, 1);
+  if (alpha <= .02) return false;
+  const sp = runtime.project(cue.spot.x, cue.spot.y);
+  const accent = cue.kind === 'foul' ? '#ff9e6d' : cue.kind === 'offside' ? '#ffd54f' : '#8ae4ff';
+  ctx.save();
+  // Twin expanding sonic whistle ripples on the pitch plane
+  for (let i = 0; i < 2; i++) {
+    const w = (progress * 1.45 + i * .34) % 1;
+    const rx = (12 + w * 42) * sp.s, ry = rx * .46;
+    ctx.globalAlpha = alpha * (1 - w) * .78;
+    ctx.strokeStyle = i === 0 ? accent : '#fff6d6';
+    ctx.lineWidth = 2.4 - w * 1.1;
+    ctx.beginPath();
+    ctx.ellipse(sp.x, sp.y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // Floating card badge over booked offender
+  if (cue.card && cue.offenderId) {
+    const [oSide, oNum] = cue.offenderId.split('-').map(Number);
+    const offender = runtime.teams[oSide]?.find(q => q.num === oNum);
+    if (offender) {
+      const op = runtime.project(offender.x, offender.y);
+      const lift = Math.min(10, progress * 22);
+      ctx.globalAlpha = alpha * .95;
+      ctx.fillStyle = cue.card === 'red' ? '#ff3b30' : '#ffd60a';
+      roundRect(op.x - 7, op.y - 68 * op.s - lift, 14, 20, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+  // Crisp referee whistle banner pill above incident (clamped cleanly inside viewport)
+  const sideLabel = cue.side === 0 ? '我方' : '对手';
+  const kindLabel = cue.kind === 'foul' ? '哨响 · 犯规判罚' : cue.kind === 'offside' ? '哨响 · 越位违例' : '哨响 · 球出边/底线';
+  const text = `${kindLabel}  →  ${sideLabel}${cue.restartLabel}`;
+  ctx.globalAlpha = alpha * .94;
+  ctx.font = 'bold 14px system-ui, Inter, sans-serif';
+  const pw = Math.max(150, ctx.measureText(text).width + 28), ph = 26;
+  const bx = runtime.clamp(sp.x, 405 + pw / 2, 1518 - pw / 2);
+  const by = runtime.clamp(sp.y - 52 * sp.s - Math.min(8, progress * 14), 252, 825);
+  ctx.fillStyle = 'rgba(10, 20, 36, 0.88)';
+  roundRect(bx - pw / 2, by - ph / 2, pw, ph, 13);
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.6;
+  roundRect(bx - pw / 2, by - ph / 2, pw, ph, 13);
+  ctx.stroke();
+  ctx.fillStyle = '#fff8e1';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx, by + .5);
+  ctx.restore();
+  return true;
+}
+
 function drawTensionFocus() {
   const event=runtime.state.phase==='resolving'?runtime.state.event:null;
-  if(!event||event.v434Preparation)return;
+  if(!event){drawWhistleStoppageCue(null);return;}
+  if(event.v434Preparation)return;
   if(event.specialMoves?.length){drawSpecialMovesPresentation(event);return;}
+  if(drawWhistleStoppageCue(event))return;
   let label=null,color='#ffe6a3',anchorWorld=null,at=event.impactTime??event.releaseTime??0;
   if((event.type==='carry'||event.type==='duel')&&event.contact?.challenger&&event.result?.contactOccurred){
     at=event.contact.time??event.impactTime??0;
@@ -866,7 +947,7 @@ function drawBottomPanel() {
     primaryButton(runtime.startButton, '开赛', '#1e6fff', 24);
     return;
   }
-  if (runtime.state.phase === 'tactics') {
+  if (runtime.state.phase === 'tactics' && !runtime.state.autoPlay) {
     runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 22px Inter';
     runtime.ctx.fillText(`第 ${Math.min(runtime.state.round, runtime.TOTAL_ROUNDS)} / ${runtime.TOTAL_ROUNDS} 回合 · 我方${runtime.COACH_LABELS[runtime.state.coachOrders[0]]} · 主攻${runtime.LANE_LABELS[runtime.state.focusLane[0]]}`, runtime.W / 2, 906);
     runtime.ctx.fillStyle = '#9eabc2'; runtime.ctx.font = '17px Inter';
@@ -877,8 +958,9 @@ function drawBottomPanel() {
   runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '20px Inter';
   if (runtime.state.phase === 'end') runtime.ctx.fillText('比赛结束 · 点击下方「重新开始」按钮', runtime.W / 2, 944);
   else if (runtime.state.phase === 'halftime') runtime.ctx.fillText('中场休息 · 在覆盖层完成换人与阵型调整', runtime.W / 2, 944);
+  else if (runtime.state.whistleCue) runtime.ctx.fillText('主裁判鸣哨判罚 · 双方球员即将按规则落位重启比赛……', 720, 944);
   else if (runtime.state.phase === 'resolving') runtime.ctx.fillText('主动球员发起动作 · 多名队友与对手同步响应……', 720, 944);
-  else runtime.ctx.fillText('足球事件自动推进 · 普通跑位不限人数 · 按个人能力最多 1–3 格', 720, 944);
+  else runtime.ctx.fillText('足球事件连续推进 · 普通跑位不限人数 · 按个人能力最多 1–3 格', 720, 944);
 }
 
 function drawPlayerRow(player, rect, selected = false) {

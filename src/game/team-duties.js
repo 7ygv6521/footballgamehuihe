@@ -11,7 +11,7 @@ import {DECISION_CONFIG,roleDecisionFactor} from './config/decision.default.js';
 import {TEAM_PLAN} from './config/team-plan.default.js';
 import {responsibilityContext,responsibilityTargets,responsibilityScore} from './position-responsibility.js';
 import {planDefensivePhase,outletCandidates} from './defence/phase-plan.js';
-import {geometryLocation,geometryLine,lateTrailing,effectivePreferences,wingCrossContext,geometryTransitRisk,geometryOutletQuality} from './decision-model.js';
+import {geometryLocation,geometryLine,lateTrailing,effectivePreferences,wingCrossContext,geometryTransitRisk,geometryOutletQuality,createOutletQualityCache} from './decision-model.js';
 import {formationWidthRank,isOuterWidth,widthFlank,widthTargetY} from './formation/width-duty.js';
 export const DUTY_LABELS={APPROACH:'接近施压',SUPPORT:'接应/回接',SUPPORT_WIDE:'拉开宽度',FORWARD_RUN:'向前跑动',MARK:'盯住接应者',CUT_LANE:'封传球线路',COVER:'局部协防',SHAPE:'守住区域',COUNTER:'保留反击出口',REST_DEFENCE:'保护后场',STUN:'硬直',PRIMARY:'球相关动作'};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),bound=p=>({x:clamp(Math.round(p.x/PITCH_CW-.5)*PITCH_CW+PITCH_CW/2,PITCH_CW/2,116.052631578947-PITCH_CW/2),y:clamp(Math.round(p.y/(80.3636363636364/PITCH_ROWS)-.5)*(80.3636363636364/PITCH_ROWS)+80.3636363636364/(2*PITCH_ROWS),80.3636363636364/(2*PITCH_ROWS),80.3636363636364-80.3636363636364/(2*PITCH_ROWS))}),key=p=>Math.round(p.x/PITCH_CW-.5)+','+Math.round(p.y/(80.3636363636364/PITCH_ROWS)-.5);
@@ -154,6 +154,7 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
   if(row.rule==='lateForward')return slot.kind==='FORWARD_RUN'&&dir*(target.x-p.x)>3.5;
   return true;
  }
+ const dutyOutletCache=createOutletQualityCache(attackers,enemies,side);
  function candidate(p,slot,target){
   if(slot.extra.styleOnly&&(!p.coachResponse.strength||p.coachResponse.order!==slot.extra.styleOnly))return null;
   if(slot.extra.outletMinCurrentDepth!=null&&((p.side===0?p.x:116.052631578947-p.x)<slot.extra.outletMinCurrentDepth||positionCategory(p.role)==='defender'))return null;
@@ -180,7 +181,7 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
   score+=tacticalSlotBonus(p,slot,transition);
   score+=dutyTacticalInfluence(p,slot,{attacking:p.side===side,transition,ball,target,emergency:emergencyDefence});
   let departure=null;if(p.side===side&&['SUPPORT','SUPPORT_WIDE','FORWARD_RUN'].includes(slot.kind)){
-   const transit=geometryTransitRisk(slot.extra.supportAnchor||ball,target,enemies,{config}),outlet=geometryOutletQuality(target,p.id,attackers,enemies,side,config);score-=transit.risk*config.risk.transitCosts[ballU<35?'back':ballU<70?'middle':'front']+outlet.penalty*.5;score+=geometryLocation(target,side).value*45;
+   const transit=geometryTransitRisk(slot.extra.supportAnchor||ball,target,enemies,{config}),outlet=geometryOutletQuality(target,p.id,attackers,enemies,side,config,dutyOutletCache);score-=transit.risk*config.risk.transitCosts[ballU<35?'back':ballU<70?'middle':'front']+outlet.penalty*.5;score+=geometryLocation(target,side).value*45;
    if(slot.kind==='FORWARD_RUN')score+=Math.min(21,progress)*.25;
    // Geometry cost applies to the actual last marker/cover, regardless of nominal role.
    departure=attackDeparture(p,target,protectionRemaining());score-=departure.cost;

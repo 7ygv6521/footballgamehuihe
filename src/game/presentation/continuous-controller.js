@@ -2,8 +2,8 @@ import {checkpoint,restore} from '../routines/snapshot.js';
 import {compactPlaybackHistory,playbackSignature} from './continuous-preplan.js';
 import {packPlaybackTransfer,unpackPlaybackTransfer} from './continuous-transfer.js';
 
-const liveFields=['autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','motionClock','playbackTempo','exportFeedback','exportFeedbackTimer','playbackDiagnostics'];
-const WAIT_TIMEOUT_MS=1200;
+const liveFields=['autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','motionClock','playbackTempo','exportFeedback','exportFeedbackTimer','playbackDiagnostics','whistleCue'];
+const WAIT_TIMEOUT_MS=2000;
 function settingsKey(s){return JSON.stringify([s.coachOrders,s.focusLane,s.roleTuning,s.pendingRoleTuning,s.teamCoaching,s.pendingTeamCoaching,s.teamChemistry,s.pendingChemistry,s.routinePreferences,s.highlightMode]);}
 
 export function createContinuousController({game,WorkerClass,onReady,random}){
@@ -39,7 +39,12 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
  }
  function schedule(event){
   if(!game.state.autoPlay||!event||event===failedEvent)return;
-  if(!available&&restartAttempts<2){
+  // Part 1 of an already-planned in-slot combo or chain shot starts Part 2 synchronously in finishEvent; save Worker cycles for Part 2.
+  const comboOwner=event.gridPickup?.owner||event.motion?.owner||event.result?.winner||event.result?.intercepter||event.result?.turnoverPlayer;
+  const startsCombo=!event.v510PaidRunCount&&event.v500PlannedSkill&&event.v500PlannedOwner===comboOwner;
+  const startsChainShot=event.chainShot&&event.result?.outcome==='kept'&&event.motion?.owner===event.actor;
+  if(startsCombo||startsChainShot)return;
+  if(!available&&restartAttempts<24){
    restartAttempts++;
    try{worker=new WorkerClass('./continuous-worker.js',{type:'module'});attach(worker);available=true;metrics().workerAvailable=true;metrics().workerRestarts++;}
    catch{metrics().workerAvailable=false;}
@@ -80,13 +85,13 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   waiting=true;waitStarted=now();metrics().waits++;game.state.timer=Infinity;
   waitTimer=setTimeout(()=>{
    if(!waiting||pending?.event!==event)return;
-   metrics().timeouts++;available=false;metrics().workerAvailable=false;worker.terminate();worker=null;resumeWithoutPlan('worker-timeout');
+   metrics().timeouts++;available=false;metrics().workerAvailable=false;worker?.terminate();worker=null;resumeWithoutPlan('worker-timeout');
   },WAIT_TIMEOUT_MS);
   return true;
  }
  function receive({data}){
   if(!pending||data.id!==pending.id)return;
-  const m=metrics();m.completedPlans++;m.totalPlanMs+=Math.max(0,data.planMs||0);
+  const m=metrics();m.completedPlans++;m.totalPlanMs+=Math.max(0,data.planMs||0);restartAttempts=0;
   if(data.error||!data.plan?.graph){
    if(data.error)m.workerErrors++;
    if(waiting)resumeWithoutPlan(data.error?'worker-error':data.plan?.stoppage?'stoppage':'empty-plan');

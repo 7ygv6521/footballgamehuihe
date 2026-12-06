@@ -50,19 +50,38 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
   // The old RA/RF organisation labels no longer compete with actual player actions.
   const ordinarySupport=[];
   const types=new Set(),first=[],alternates=[];for(const c of cs.filter(c=>c.exp)){if(!types.has(c.exp)){types.add(c.exp);first.push(c);}else alternates.push(c);}
-  const selectedCandidates=new Set([...first,...alternates].slice(0,10).concat(cs.filter(c=>!c.exp).slice(0,ROUTINE_POLICY.maximumCandidates)));
+  const selectedCandidates=new Set([...first,...alternates].slice(0,4).concat(cs.filter(c=>!c.exp).slice(0,Math.min(3,ROUTINE_POLICY.maximumCandidates))));
   cs=[...cs.filter(c=>selectedCandidates.has(c)),...ordinarySupport];
   stats.candidateOpportunities??=[];stats.candidateOpportunities.push({event,generatedTypes:[...new Set([...types,...cs.filter(c=>!c.exp).map(c=>c.template)])],previewTypes:[...new Set(cs.map(c=>c.exp||c.template))]});
   if(!cs.length)return false;
+  const checkAdmission=c=>{
+   const repetition=ESCAPES.has(c.exp)?repeatAdmission(g.state,c.side,id(actor)):null;
+   const parameters=probability(g,c);if(repetition){parameters.repetition=repetition;parameters.probability*=repetition.factor;}
+   const roll=hash(fixture.seed,event,c.template,c.side,'admission');
+   return {repetition,parameters,roll,admitted:roll<parameters.probability};
+  };
+  const evaluated=cs.map(c=>({c,admission:checkAdmission(c)}));
+  if(!evaluated.some(x=>x.admission.admitted)){
+   const firstRejected=evaluated[0];
+   if(firstRejected){
+    const {c,admission:{repetition,roll}}=firstRejected;
+    if(repetition){g.state.highlightAdmissionSuppression={event,side:c.side,proposal:c.exp,repetition,roll};stats.repetitionFallbacks??=[];stats.repetitionFallbacks.push({...g.state.highlightAdmissionSuppression,originalIntent:selection?.selected.type});}
+    if(c.exp)g.state.simpleAdmissionBlock={event,side:c.side,id:c.exp};
+   }
+   return false;
+  }
   shadow??=createGame(shadowPlatform());const original=checkpoint(g);restore(shadow,original);shadow.v453SyncConfiguration();
-  for(const c of cs){
+  for(const {c,admission} of evaluated){
+   if(!admission.admitted){
+    const {repetition,roll}=admission;
+    if(repetition){g.state.highlightAdmissionSuppression={event,side:c.side,proposal:c.exp,repetition,roll};stats.repetitionFallbacks??=[];stats.repetitionFallbacks.push({...g.state.highlightAdmissionSuppression,originalIntent:selection?.selected.type});}
+    if(c.exp)g.state.simpleAdmissionBlock={event,side:c.side,id:c.exp};
+    return false;
+   }
    const preview=rehearse(shadow,c,fixture,event);if(c.exp){stats.simpleTrials??=[];stats.simpleTrials.push({event,id:c.exp,ok:preview.ok,reason:preview.reason||null,terminal:preview.terminal||null,steps:preview.steps});}
    if(!preview.ok){if(preview.stack&&!preview.reason.startsWith('simple-')&&!preview.reason.startsWith('native-')&&!['phase-boundary','missing-aerial-continuation','intermediate-possession','initial-offside','finish-out-of-range'].includes(preview.reason)){stats.exceptionSamples??=[];if(stats.exceptionSamples.length<3)stats.exceptionSamples.push({template:c.template,stack:preview.stack});}const reason=(c.exp?c.exp+':':'')+preview.reason;stats.rejections[reason]=(stats.rejections[reason]||0)+1;continue;}
    const compatibility=quickAttackCompatible({active:quickForward&&c.side===actor?.side,candidate:c,preview,start:actor?g.playerPoint(actor):null,side:c.side});if(!compatibility.allowed){stats.intentRejections??=[];stats.intentRejections.push({event,id:c.template,...compatibility});continue;}
-   // Admission never examines the preview winner or goal result.
-   const repetition=ESCAPES.has(c.exp)?repeatAdmission(g.state,c.side,id(actor)):null;
-   const parameters=probability(g,c);if(repetition){parameters.repetition=repetition;parameters.probability*=repetition.factor;}const roll=hash(fixture.seed,event,c.template,c.side,'admission');
-   if(roll>=parameters.probability){if(repetition){g.state.highlightAdmissionSuppression={event,side:c.side,proposal:c.exp,repetition,roll};stats.repetitionFallbacks??=[];stats.repetitionFallbacks.push({...g.state.highlightAdmissionSuppression,originalIntent:selection?.selected.type});}if(c.exp)g.state.simpleAdmissionBlock={event,side:c.side,id:c.exp};return false;}
+   const {parameters,roll}=admission;
    queue=preview.frames.map(f=>({...f,totalStages:preview.frames.length}));
    for(const f of queue)Object.assign(f.before.graph.state.event.trace.routine,{parameters,roll,initialChoice:selection?{type:selection.selected.type,target:selection.selected.target,finishingWindow:selection.finishingWindow}:null});
    stats.started++;book.push({event,template:c.template,side:c.side,steps:preview.steps.length});

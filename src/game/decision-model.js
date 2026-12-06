@@ -22,12 +22,37 @@ export function geometryLocation(p,side){const depth=Math.abs((side===0?116.0526
 export function geometryLine(a,b,opponents,radius=2){const dx=b.x-a.x,dy=b.y-a.y,dd=dx*dx+dy*dy||1;return opponents.filter(p=>{const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/dd;return t>.06&&t<.96&&Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<radius;});}
 // Nominal geometry/reaction envelopes, shared by passing and support; never player ratings.
 export function geometryTransitRisk(a,b,opponents,{loft=false,config}={}){const dx=b.x-a.x,dy=b.y-a.y,dd=dx*dx+dy*dy||1,length=Math.sqrt(dd),rows=[];for(const p of opponents){const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/dd;if(t<=.06||t>=.96||loft&&t>.12&&t<.82)continue;const perpendicular=Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy),reach=2+Math.min(config.risk.maxReach,Math.max(0,length*t/config.risk.nominalBallSpeed-config.risk.reaction)*config.risk.nominalRunSpeed),risk=Math.max(0,1-perpendicular/reach);if(risk>0)rows.push({id:p.id||p.name,t,perpendicular,reach,risk});}return {risk:rows.reduce((n,p)=>n+p.risk,0),threats:rows};}
-export function geometryOutletQuality(target,receiverId,mates,opponents,side,config){
- const direction=side===0?1:-1,defenders=opponents.map(p=>direction*p.x).sort((a,b)=>b-a),offsideLine=Math.max(direction*target.x,defenders[1]??116.052631578947,direction*58.0263157894737),pressure=tacticalPressure(target,opponents,side),adjacent=pressure.count;let openExits=0;
- for(const p of mates){if(p.id===receiverId||D(target,p)<5||D(target,p)>28||direction*p.x>offsideLine+.01)continue;if(tacticalPressure(p,opponents,side).count<=1&&geometryTransitRisk(target,p,opponents,{config}).risk<.65)openExits++;}
- const cell=C(target),carryExits=[];for(const dy of [-1,0,1]){const c={col:cell.col+direction,row:cell.row+dy};if(c.col<0||c.col>PITCH_COLS-1||c.row<0||c.row>PITCH_ROWS-1)continue;const next=P(c);if([...mates,...opponents].some(p=>p.id!==receiverId&&K(p)===K(next)))continue;if(tacticalPressure(next,opponents,side).count===0)carryExits.push(next);}
+export function createOutletQualityCache(mates,opponents,side){
+ const direction=side===0?1:-1,defenders=opponents.map(p=>direction*p.x).sort((a,b)=>b-a);
+ const cellOccupants=new Map();
+ for(const p of [...mates,...opponents]){const k=K(p);let list=cellOccupants.get(k);if(!list){list=[];cellOccupants.set(k,list);}list.push(p.id);}
+ return {defenders,cellOccupants,matePressure:new Map(),pressureAt:new Map(),cellPressure:new Map(),results:new Map()};
+}
+export function geometryOutletQuality(target,receiverId,mates,opponents,side,config,cache=null){
+ const cacheKey=cache?`${receiverId}@${target.x},${target.y}`:null;
+ if(cacheKey&&cache.results.has(cacheKey))return cache.results.get(cacheKey);
+ const direction=side===0?1:-1,defenders=cache?cache.defenders:opponents.map(p=>direction*p.x).sort((a,b)=>b-a),offsideLine=Math.max(direction*target.x,defenders[1]??116.052631578947,direction*58.0263157894737);
+ const pk=`${target.x},${target.y}`;
+ let pressure=cache?.pressureAt.get(pk);if(!pressure){pressure=tacticalPressure(target,opponents,side);cache?.pressureAt.set(pk,pressure);}
+ const adjacent=pressure.count;let openExits=0;
+ for(const p of mates){
+  if(p.id===receiverId||D(target,p)<5||D(target,p)>28||direction*p.x>offsideLine+.01)continue;
+  let mp=cache?.matePressure.get(p.id);if(mp===undefined){mp=tacticalPressure(p,opponents,side).count;cache?.matePressure.set(p.id,mp);}
+  if(mp<=1&&geometryTransitRisk(target,p,opponents,{config}).risk<.65)openExits++;
+ }
+ const cell=C(target),carryExits=[];
+ for(const dy of [-1,0,1]){
+  const c={col:cell.col+direction,row:cell.row+dy};if(c.col<0||c.col>PITCH_COLS-1||c.row<0||c.row>PITCH_ROWS-1)continue;
+  const next=P(c),nk=K(next);
+  if(cache){const ids=cache.cellOccupants.get(nk);if(ids&&(ids.length>1||(ids.length===1&&ids[0]!==receiverId)))continue;}
+  else if([...mates,...opponents].some(p=>p.id!==receiverId&&K(p)===nk))continue;
+  let cp=cache?.cellPressure.get(nk);if(cp===undefined){cp=tacticalPressure(next,opponents,side).count;cache?.cellPressure.set(nk,cp);}
+  if(cp===0)carryExits.push(next);
+ }
  const directShot=shotGridCell(target,side).baseProbability>=.25,hasExit=openExits>0||carryExits.length>0||directShot;
- return {openExits,carryExits,advanceExit:carryExits.length>0,adjacent,ignoredRear:pressure.behind.map(p=>p.id),directShot,hasExit,offsideLine,penalty:!hasExit?config.risk.noExitCosts[zoneOf(target,side,config)]+adjacent*config.risk.pressureExitCost:0};
+ const res={openExits,carryExits,advanceExit:carryExits.length>0,adjacent,ignoredRear:pressure.behind.map(p=>p.id),directShot,hasExit,offsideLine,penalty:!hasExit?config.risk.noExitCosts[zoneOf(target,side,config)]+adjacent*config.risk.pressureExitCost:0};
+ if(cacheKey)cache.results.set(cacheKey,res);
+ return res;
 }
 export function geometricPath(from,to,players,{side,allowOpponents=false,maxSteps=3}={}){const blocked=new Set(players.filter(p=>!allowOpponents||p.side===side).map(K));blocked.delete(K(from));return shortestGridPath(C(from),C(to),blocked,maxSteps)?.map((c,i)=>i?P(c):{x:from.x,y:from.y})||null;}
 export function projectDecisionPlayer(p){return {id:p.id,name:p.name,num:p.num,side:p.side,role:p.role,positionInstruction:p.positionInstruction||null,keeper:!!p.keeper,passing:p.passing,control:p.control,x:p.x,y:p.y,hx:p.hx,hy:p.hy,stunned:!!p.stunned,activeTackleAvailable:p.activeTackleAvailable!==false,coachResponse:p.coachResponse?{...p.coachResponse}:undefined,preferences:{...(p.preferences||{})}};}
@@ -130,8 +155,9 @@ export function buildIntentCandidates(input,cfg){const s={...input,players:input
   }else if(stalled&&zone!=='front'&&(a.progress>3.5||a.loft||a.clearanceKind))a.utility+=cfg.safety.stagnationCost;
   a.safety={active:nearDanger,ownGoalBefore:ownGoalDistance,ownGoalAfter:goalAfter,goalDistanceDelta:delta,goalTerm,spaceTerm,pathTerm,stagnationTerm,continuousCarries:continuous.length,stalled};
  }
+ const passSidePlayers=s.players.filter(p=>p.side===side),passOutletCache=createOutletQualityCache(passSidePlayers,passOpponents,side);
  for(const a of all.filter(a=>a.type==='pass'&&!a.clearanceKind)){
-  const transit=geometryTransitRisk(start,a.target,passOpponents,{loft:a.loft,config:cfg}),outlet=geometryOutletQuality(a.target,a.receiverId,s.players.filter(p=>p.side===side&&p.id!==a.receiverId),passOpponents,side,cfg);
+  const transit=geometryTransitRisk(start,a.target,passOpponents,{loft:a.loft,config:cfg}),outlet=geometryOutletQuality(a.target,a.receiverId,passSidePlayers,passOpponents,side,cfg,passOutletCache);
   const length=D(start,a.target),lateral=length>=cfg.risk.longFlightFreeMetres&&Math.abs(a.target.y-start.y)>=21&&Math.abs(a.target.y-start.y)>=Math.abs(a.target.x-start.x);
   const nearbyLanding=passOpponents.filter(p=>!p.keeper&&G(p,a.target)<=2).length;
   const longFlight=a.loft?Math.max(0,length-cfg.risk.longFlightFreeMetres)*cfg.risk.longFlightCostPerMetre:0;

@@ -12,11 +12,12 @@ export function compactPlaybackHistory(history){
   spectacles:h.spectacles,rules:{verdict:h.rules?.verdict}});
 }
 
+const r2=n=>Math.round((n||0)*100)/100;
 export function playbackSignature(game){
  const s=game.state;
  return JSON.stringify({round:s.round,slot:s.actionsInRound,events:s.actionHistory.length,
   score:s.score,carrier:s.carrier?[s.carrier.side,s.carrier.num]:null,
-  ball:[s.ball.tx,s.ball.ty],players:game.teams.flat().map(p=>[p.side,p.num,p.tx,p.ty]),
+  ball:[r2(s.ball.tx),r2(s.ball.ty)],players:game.teams.flat().map(p=>[p.side,p.num,r2(p.tx),r2(p.ty)]),
   restart:game.v415Rules().pending?.kind||null});
 }
 
@@ -28,6 +29,10 @@ export function preplanNextAction(shadow,source,routineState,seed){
  current.elapsed=current.duration;shadow.updateEventMotion(current);shadow.finishEvent();
  const signature=playbackSignature(shadow);
  if(['end','halftime'].includes(shadow.state.phase)||shadow.v415Rules().pending||current.result.outcome==='goal')return {signature,stoppage:true};
+ if(shadow.state.phase==='resolving'&&shadow.state.event){
+  const frame=checkpoint(shadow);
+  return {signature,graph:frame.graph,routineState:shadow.exportRoutineRuntime()};
+ }
  if(shadow.state.phase==='tactics')shadow.advanceRound();
  if(shadow.state.phase!=='autoWait')return {signature,stoppage:true};
  shadow.state.routineRandomState=seed>>>0;

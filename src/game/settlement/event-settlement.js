@@ -215,6 +215,18 @@ function settleRulesOrLiveEvent(){
   for(const p of runtime.teams.flat()){p.x=p.tx;p.y=p.ty;p.motionPose=null;p.anim=null;p.reaction='';}
   Object.assign(runtime.state.ball,{x:e.end.x,y:e.end.y,tx:e.end.x,ty:e.end.y});runtime.state.ballZ=e.end.z||0;
   if(verdict.offender)e.rules.card=runtime.v415ApplyCard(verdict.offender,verdict.card);
+  runtime.state.whistleCue={
+   startedAt:runtime.state.motionClock||0,
+   duration:.62,
+   kind:verdict.kind,
+   restart:verdict.restart,
+   restartLabel:runtime.RESTART_NAMES[verdict.restart]||'定位球',
+   side:verdict.side,
+   spot:{x:verdict.point?.x??e.end.x,y:verdict.point?.y??e.end.y},
+   offenderId:verdict.offender?`${verdict.offender.side}-${verdict.offender.num}`:null,
+   victimId:verdict.kind==='foul'&&e.actor&&e.actor!==verdict.offender?`${e.actor.side}-${e.actor.num}`:null,
+   card:verdict.card||null
+  };
   runtime.addLog((verdict.kind==='offside'?verdict.player+'越位；':verdict.kind==='foul'?runtime.nameOf(verdict.offender)+'身体接触犯规；':'球出界；')+(verdict.side===0?'我方':'对手')+'获得'+runtime.RESTART_NAMES[verdict.restart]+'。');
   runtime.applyEventFatigue(e);e.v47Committed=true;runtime.recordCompletedEvent(e);rules.decisions.push({eventId:runtime.state.actionHistory.length,kind:verdict.kind,restart:verdict.restart,side:verdict.side});runtime.v415ChargeEvent(e);return;
  }

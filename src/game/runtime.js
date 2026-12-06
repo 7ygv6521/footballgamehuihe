@@ -67,7 +67,7 @@ import {quickLooseTiming,quickLoosePoint,quickLoosePose} from './loose-ball-moti
 import {chooseMotionDirection,projectWorldDirection,nearestDirection8} from './motion-directions.js';
 import {sampleFootballPose, FOOTBALL_ACTIONS, FOOTBALL_CONTACT_PHASE, footballPoseAnchors} from './football-actions.js';
 import {sampleActionPose} from './presentation/atomic-actions.js';
-import {applyMatchAtomicPose} from './presentation/match-atomic.js';
+import {applyMatchAtomicPose,sampleIdleReadyPose} from './presentation/match-atomic.js';
 import {mayCloseQuietTail} from './presentation/quiet-tail.js';
 import {buildSmoothPath,sampleSmoothPath} from './presentation/smooth-path.js';
 import {joinCompatibleRun} from './presentation/ordinary-cadence.js';
@@ -1178,9 +1178,9 @@ function bakeControlMotionsStage0(event) {
       m.controlTouches.push(...m.initialDribble.touches.map(time=>({time,player:nameOf(m.initialCarrier),phase:'advance'})));
     }
   }
-  m.bufferEnd=Math.min(event.duration,event.impactTime+(event.quickContact?event.quickContact.cushion:event.type==='scramble'?event.quickLoose.cushion:event.result.receiveQuality?.controlled?.035+(1-event.result.receiveQuality.quality)*.16:.12));
+  m.bufferEnd=Math.min(event.duration,event.impactTime+(event.quickContact?event.quickContact.cushion:event.type==='scramble'?event.quickLoose.cushion:event.result.receiveQuality?.controlled?.025+(1-event.result.receiveQuality.quality)*.10:.08));
   // Contact protection needs room for a turn; receiving keeps a short, visible cushion.
-  if(event.contact && owner===event.contact.carrier&&!event.quickContact)m.bufferEnd=event.impactTime+.34;
+  if(event.contact && owner===event.contact.carrier&&!event.quickContact)m.bufferEnd=event.impactTime+.24;
   if(!owner)return;
   const track=m.tracks.get(owner),gap=dist(track.anchor,track.to);
   m.flowReceive=event.type==='pass' && event.result.outcome==='complete' && event.result.mode==='space' && !!event.trace.movements.find(v=>v.player===nameOf(owner)&&v.recoverySteps);
@@ -1491,12 +1491,12 @@ function beginTacticsPhase() {
    }
   }
   state.phase = 'tactics';
-  state.timer = state.autoPlay ? 0.9 : 0;
+  state.timer = state.autoPlay ? 0.58 : 0;
 }
 function advanceRoundStage0() {
   if (state.phase !== 'tactics') return;
   state.phase = 'autoWait';
-  state.timer = 0.35;
+  state.timer = state.autoPlay ? 0 : 0.35;
 }
 function canSwap(benchPlayer, fieldIndex) {
   const isKeeperSub = isGoalkeeper(benchPlayer);
@@ -1805,15 +1805,39 @@ function updateStage0(dt) {
             }
           }
         } else if(state.phase==='autoWait'||state.phase==='tactics') {
-          state.timer=Math.max(state.timer,pause);
+          state.timer=pause;
         }
       }
     }
   } else {
+    const cue=state.whistleCue&&(state.motionClock-state.whistleCue.startedAt)<state.whistleCue.duration?state.whistleCue:null;
+    if(state.whistleCue&&!cue)state.whistleCue=null;
+    const cueProgress=cue?clamp((state.motionClock-cue.startedAt)/cue.duration,0,1):1;
+    const cueFade=cue?1-cueProgress:0;
+    const focusSpot=cue?.spot||state.ball;
     for (const p of teams.flat()) {
-      p.motionPose=null;
       p.x+=(p.tx-p.x)*Math.min(1,dt*5.2);
       p.y+=(p.ty-p.y)*Math.min(1,dt*5.2);
+      if(state.phase==='setup'||state.phase==='end'){
+        p.motionPose=null;
+      }else{
+        const pid=`${p.side}-${p.num}`;
+        const dx=(focusSpot?.x??state.ball.x)-p.x;
+        const faceX=Math.abs(dx)>.6?Math.sign(dx):attackDir(p.side);
+        p.motionFacing=faceX;
+        p.motionDirection={x:faceX,y:0};
+        const base=sampleIdleReadyPose(p,state.motionClock||0,faceX);
+        if(cue&&pid===cue.offenderId){
+          // Brief "hands-up / held-up" lean-back reaction on whistle.
+          const osc=Math.sin(cueProgress*Math.PI*3)*cueFade;
+          p.motionPose={...base,lean:-8.5*cueFade+base.lean*(1-cueFade),lift:base.lift+2.2*Math.sin(cueProgress*Math.PI),head:-4*cueFade,sway:osc*1.6};
+        }else if(cue&&pid===cue.victimId){
+          // Brief stumble-recovery crouch for the fouled player.
+          p.motionPose={...base,lean:13.5*cueFade+base.lean*(1-cueFade),lift:-2.0*Math.sin(cueProgress*Math.PI)+base.lift*(1-cueFade),shift:1.8*cueFade};
+        }else{
+          p.motionPose=base;
+        }
+      }
     }
     if (state.carrier) {const offset=state.controlOffset||{x:attackDir(state.carrier.side)*.9,y:0};state.ball.x=state.carrier.x+offset.x;state.ball.y=state.carrier.y+offset.y;state.ball.tx=state.carrier.tx;state.ball.ty=state.carrier.ty;}
     else {state.ball.x+=(state.ball.tx-state.ball.x)*Math.min(1,dt*5.5);state.ball.y+=(state.ball.ty-state.ball.y)*Math.min(1,dt*5.5);}

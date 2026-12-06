@@ -82,10 +82,28 @@ function choose(event,player,time,motion){
  }
  return null;
 }
+export function sampleIdleReadyPose(player,clockSec,faceX=null){
+ const phase=(clockSec||0)*5.4+(player.side||0)*1.9+(player.num||1)*.77;
+ const bounce=Math.abs(Math.sin(phase)),sway=Math.sin(phase*.5);
+ const dirFace=Number.isFinite(faceX)&&Math.abs(faceX)>.08?Math.sign(faceX):(player.side===0?1:-1);
+ return {
+  lean:2.4+bounce*1.3,
+  shift:sway*.35,
+  lift:bounce*1.35,
+  lag:0,
+  head:-.6+sway*.8,
+  sway:sway*.65,
+  slideFoot:0,
+  bodyFaceX:dirFace
+ };
+}
 export function applyMatchAtomicPose(event,player,time,motion){
  if(!event)return {...motion,clip:null};
  const selection=choose(event,player,time,motion);
- if(!selection)return {...motion,pose:{lean:0,shift:0,lift:0,lag:0,head:0,sway:0,slideFoot:0},activeAnimation:null,clip:null,atomicAction:null,keeperHands:keeper(player)?'open':null};
+ if(!selection){
+  const dx=motion.screenDirection?.x??motion.direction?.x??(player.side===0?1:-1);
+  return {...motion,pose:sampleIdleReadyPose(player,(event.elapsed||time)+(player.num||1)*.13,dx),activeAnimation:null,clip:null,atomicAction:null,keeperHands:keeper(player)?'open':null};
+ }
  const [action,outcome,role='actor']=selection;
  const atImpact=['receive','leadReceive','aerialReceive','intercept','block','poke','slide','tackle','looseBall','keeperHands'].includes(action)||(action==='header'&&player!==event.actor);
  const contactFraction=action==='shoot'?.49:action==='pass'?.40:action==='receive'?.40:.46;

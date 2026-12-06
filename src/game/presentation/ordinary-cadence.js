@@ -22,19 +22,19 @@ export function fitOrdinaryCadence(rows,duration){
    return {...row,start:earliest,arrival,seconds:arrival-earliest};
   }
   const u=seedOf(row.id),rank=rankMap.get(row.id)??u;
-  const maxJitter=row.runThrough?.11:.15;
-  const startCap=Math.max(earliest,duration-original-(row.runThrough?.04:.12));
+  const maxJitter=row.runThrough?.10:.12;
+  const startCap=Math.max(earliest,duration-original-(row.runThrough?.02:.06));
   const start=clamp(earliest+rank*maxJitter,earliest,startCap);
-  const paceFactor=row.runThrough?(.86+u*.10):(.80+u*.14);
+  const paceFactor=row.runThrough?(.90+u*.10):(.86+u*.14);
   const wanted=original/paceFactor;
-  const maxFinish=row.runThrough?duration:Math.max(start+original,duration-.06-(1-rank)*.12);
+  const maxFinish=row.runThrough?duration:Math.max(start+original,duration-.02-(1-rank)*.05);
   const seconds=clamp(wanted,Math.min(original,Math.max(.015,duration-start)),Math.max(.015,maxFinish-start));
   const arrival=clamp(start+seconds,start+.015,duration);
   return {...row,start,arrival,seconds:arrival-start};
  });
 }
 
-export function joinCompatibleRun(previous,current,{maxGap=.19,minDot=.72}={}){
+export function joinCompatibleRun(previous,current,{maxGap=.24,minDot=.68}={}){
  if(!previous||!current||!previous.length||!current.length)return false;
  if(previous.duration-previous.arrival>maxGap||current.start<=.015)return false;
  const a=previous.path,b=current.path;
