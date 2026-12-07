@@ -1,4 +1,5 @@
-import {disciplineBadge,describePersonaAxes} from '../data/player-entities.js';
+import {obeyBadge,describePersonaAxes} from '../data/player-entities.js';
+import {getFormMeta} from '../mental-form.js';
 
 // Preset slots are fixed; only the people assigned to them can change.
 export function formationBand(preset,slot){
@@ -79,17 +80,17 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
   if(selected?.kind===ref.kind&&selected.index===ref.index)button.classList.add('selected');
   if(pending?.some(item=>item.kind===ref.kind&&item.index===ref.index))button.classList.add('pair');
   const personal=getPreferences(player),band=ref.kind==='field'?formationBand(preset(),ref.index):player.role.includes('门将')?'keeper':player.role.includes('前锋')?'front':player.role.includes('后卫')?'back':'middle';
-  const disc=disciplineBadge(player.disciplineRating??6);
+  const disc=obeyBadge(personal?.xObey??0),fm=getFormMeta(player.formTier||0);
   const valTag=player.marketValueM?` · €${player.marketValueM}M`:'';
-  const discClass=disc.level==='high'?'formation-card-disc-high':disc.level==='low'?'formation-card-disc-low':'formation-card-disc-mid';
+  const discClass=(player.formTier||0)<0?'formation-card-disc-low':disc.level==='high'?'formation-card-disc-high':disc.level==='low'?'formation-card-disc-low':'formation-card-disc-mid';
   const parts=[
    ['strong',`${name(player)}${valTag}`,''],
    ['span',`${role} · ${player.archetypeLabel||'均衡球员'}`,'formation-card-role'],
-   ['span',`${disc.short}｜${relevantAbilities[band].map(key=>(key==='awareness'?'精神':abilityLabels[key]||key)+' '+((key==='awareness'?player.mental:player[key])??'—')).join(' · ')}`,discClass],
-   ['span',describePersonaAxes(personal,2),'formation-card-combined'],
+   ['span',`${disc.short} · 精${player.mental??5} · ${fm.short}`,discClass],
+   ['span',`${relevantAbilities[band].map(key=>(abilityLabels[key]||key)+((player[key])??'—')).join(' ')}｜${describePersonaAxes(personal,2)}`,'formation-card-combined'],
   ];
   for(const [tag,value,style] of parts){const node=document.createElement(tag);node.textContent=value;if(style)node.className=style;button.append(node);}
-  button.setAttribute('aria-label',`${name(player)}，${role}，${player.archetypeLabel||''}，${disc.label}。${describePersonaAxes(personal,3)}`);
+  button.setAttribute('aria-label',`${name(player)}，${role}，${player.archetypeLabel||''}，${disc.label}，精神${player.mental??5}，状态${fm.label}。${describePersonaAxes(personal,3)}`);
   button.setAttribute('aria-pressed',String(selected?.kind===ref.kind&&selected.index===ref.index));
   button.onclick=()=>choose(ref);return button;
  }
@@ -100,7 +101,7 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
    const heading=document.createElement('h3');heading.textContent=backs+'后卫';group.append(heading);
    for(const [index,value] of presets.entries())if(Number(value.name.split('-')[0])===backs){
     const button=document.createElement('button');button.type='button';button.textContent=value.name;button.className=index===state.formationIndex?'active':'';button.disabled=!editable();
-    button.onclick=()=>{apply(index);selected=null;pending=null;record();render();say('已选 '+value.name+'；球风由球员个人偏好决定，点两名球员可换人或换位改变局部打法。');};group.append(button);
+    button.onclick=()=>{apply(index);selected=null;pending=null;record();render();say('已选 '+value.name+'；球风与纪律统一五档，精神抗压决定状态五档（只修正执行成功率）。');};group.append(button);
    }
    choices.append(group);
   }
@@ -118,18 +119,18 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
   if(pending){
    const [a,b]=pending,pa=person(a),pb=person(b);
    const targetA=b.kind==='field'?f.roles[b.index]:'替补',targetB=a.kind==='field'?f.roles[a.index]:'替补';
-   message.textContent=`${name(pa)} [${pa?.archetypeLabel||''}·纪${pa?.disciplineRating??6}] → ${targetA}  ⇄  ${name(pb)} [${pb?.archetypeLabel||''}·纪${pb?.disciplineRating??6}] → ${targetB}`;
+   message.textContent=`${name(pa)} [${pa?.archetypeLabel||''}·${getFormMeta(pa?.formTier||0).short}] → ${targetA}  ⇄  ${name(pb)} [${pb?.archetypeLabel||''}·${getFormMeta(pb?.formTier||0).short}] → ${targetB}`;
    confirm.append(message);
    const accept=document.createElement('button');accept.type='button';accept.textContent=a.kind!==b.kind&&state.phase==='halftime'?'确认换人':'确认交换';accept.onclick=exchange;confirm.append(accept);
    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';cancel.onclick=()=>{selected=null;pending=null;render();};confirm.append(cancel);
-   say(`球风对比：${pa?.displayName}（${describePersonaAxes(getPreferences(pa),2)}） ⇄ ${pb?.displayName}（${describePersonaAxes(getPreferences(pb),2)}）`);
+   say(`对比：${pa?.displayName}（精${pa?.mental}·${describePersonaAxes(getPreferences(pa),2)}） ⇄ ${pb?.displayName}（精${pb?.mental}·${describePersonaAxes(getPreferences(pb),2)}）`);
   }else if(selected){
-   const chosen=person(selected),disc=disciplineBadge(chosen?.disciplineRating??6);
-   message.textContent=`${name(chosen)} [${chosen?.archetypeLabel||''} · €${chosen?.marketValueM??30}M]｜${disc.label}｜偏好：${describePersonaAxes(getPreferences(chosen),3)}`;
+   const chosen=person(selected),prefs=getPreferences(chosen),disc=obeyBadge(prefs?.xObey??0),fm=getFormMeta(chosen?.formTier||0);
+   message.textContent=`${name(chosen)} [${chosen?.archetypeLabel||''} · €${chosen?.marketValueM??30}M]｜${disc.label}｜精神 ${chosen?.mental??5} · 状态 ${fm.label}`;
    confirm.append(message);
    say((chosen?.personaSummary||disc.detail)+(editable()?'（点第二名球员可预览换位/换人）':''));
   }else{
-   message.textContent=editable()?'点击任意球员查看球风人设、个人偏好与纪律；通过换人/换位搭配化学反应。':'比赛进行中：可查看场上与替补球风档案，中场休息时可换人。';
+   message.textContent=editable()?'点击球员查看五档球风/纪律、精神抗压与当前状态；状态低迷球员只降执行成功率不改踢法，请及时换人。':'比赛进行中：可查看场上与替补状态箭头与球风档案，中场休息可换人。';
    confirm.append(message);
   }
  }

@@ -2,17 +2,17 @@ import {PITCH_COLS,PITCH_ROWS,PITCH_CW,PITCH_CH} from './config/pitch.default.js
 import {TACTICAL_POLICY} from './config/tactical-policy.default.js';
 import {COACHING_DEFAULTS,COACHING_NUMBERS} from './config/coaching.default.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const PERSONAL_DISCIPLINE_CURVE=Object.freeze([0,.08,.15,.24,.35,.50,.62,.74,.84,.92,.97]);
-export function coachResponse({settings=COACHING_DEFAULTS,side=0,order='attack',focus='balanced',roll=.5,personal=0,disciplineRating=null}={}){
+const FIVE_TIER_OBEDIENCE=Object.freeze({'-2':.15,'-1':.35,'0':.55,'1':.75,'2':.92});
+export function coachResponse({settings=COACHING_DEFAULTS,side=0,order='attack',focus='balanced',roll=.5,personal=0,hasPersona=false}={}){
  const familiarity=settings.familiarity[side],discipline=settings.discipline[side],baseImpl=COACHING_NUMBERS.familiarity[familiarity];
- const hasPersonal=Number.isFinite(disciplineRating);
+ const obeyTier=clamp(Math.round(Number(personal)||0),-2,2);
  const teamShift=(COACHING_NUMBERS.discipline[discipline]-.6)*.45;
- const probability=hasPersonal
-  ?clamp(PERSONAL_DISCIPLINE_CURVE[clamp(Math.round(disciplineRating),1,10)]+teamShift,.03,.98)
+ const probability=hasPersona
+  ?clamp((FIVE_TIER_OBEDIENCE[String(obeyTier)]??.55)+teamShift,.03,.98)
   :clamp(COACHING_NUMBERS.discipline[discipline]+.15*personal,.02,.98);
  const heard=roll<probability;
- const implementation=hasPersonal&&baseImpl>0?clamp(baseImpl+Math.max(0,disciplineRating-6)*.08,0,1):baseImpl;
- return {order,focus,familiarity,discipline,disciplineRating:hasPersonal?disciplineRating:null,probability,roll,heard,implementation,strength:heard?implementation:0,unit:'one response per player per action slot',personalObedienceUsed:true};
+ const implementation=hasPersona&&baseImpl>0?clamp(baseImpl+Math.max(0,obeyTier)*.12,0,1):baseImpl;
+ return {order,focus,familiarity,discipline,personalDisciplineTier:obeyTier,probability,roll,heard,implementation,strength:heard?implementation:0,unit:'one response per player per action slot',personalObedienceUsed:true};
 }
 export function preferenceMultiplier(value,config){
  const v=clamp(value||0,-2,2),lo=Math.floor(v),hi=Math.ceil(v),table=config.preferenceMultipliers;

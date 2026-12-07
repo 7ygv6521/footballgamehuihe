@@ -43,18 +43,19 @@ export const TEAM_ORDER_PREFERENCE_TARGETS=Object.freeze({
  counter:Object.freeze({xRun:1.7,xRisk:1.2,xDefense:-.9}),
 });
 
-export function blendPositionPreferences(personal,instruction,{heard=false,strength=0,order=null,disciplineRating=null}={}){
+export function blendPositionPreferences(personal,instruction,{heard=false,strength=0,order=null,hasPersona=false}={}){
  const result={...(personal||{})};
  if(!heard||!strength)return projectAxes(result);
- // Synthetic test fixtures without personal disciplineRating keep neutral preferences untouched.
- if(!Number.isFinite(disciplineRating)){
+ // Synthetic test fixtures without persona metadata keep neutral preferences untouched.
+ if(!hasPersona){
   const response=Math.max(0,Math.min(1,strength))*.85;
   for(const [key,bias]of Object.entries(instruction?.bias||{}))result[key]=Math.max(-2,Math.min(2,(result[key]||0)+bias*response));
   return projectAxes(result);
  }
  const targets=TEAM_ORDER_PREFERENCE_TARGETS[order];
  if(!targets)return projectAxes(result);
- const obeyShare=Math.max(.22,Math.min(.78,strength*(.42+.045*(disciplineRating-5))));
+ const xObey=Math.max(-2,Math.min(2,Number(result.xObey)||0));
+ const obeyShare=Math.max(.22,Math.min(.78,strength*(.52+.12*xObey)));
  for(const [key,targetVal]of Object.entries(targets)){
   const cur=Number(result[key])||0;
   result[key]=Math.max(-2,Math.min(2,cur+(targetVal-cur)*obeyShare));
