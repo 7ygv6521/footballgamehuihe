@@ -2,6 +2,7 @@ import {EXECUTION_DICE} from './config/execution-dice.default.js';
 import {MOVEMENT_PROFILE} from './config/movement-profile.default.js';
 import {shortestGridPath} from './grid-path.js';
 import {PLAYER_DATA} from './data/player-data.js';
+import {PLAYER_ENTITIES} from './data/player-entities.js';
 import {BALANCE} from './config/balance-config.js';
 // Pure 1–10 ratings, movement performance and execution quality. No game state/RNG.
 export const ATTRIBUTE_KEYS=['running','carrying','stamina','passing','control','dribbling','shooting','pressing','strength','awareness','heading','goalkeeping'];
@@ -9,13 +10,30 @@ export const ATTRIBUTE_LABELS={running:'无球跑动',carrying:'带球速度',st
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const profiles=PLAYER_DATA.attributes;
 export function initialiseAttributes(p,index,side=0){
- const base=profiles[index%profiles.length];
+ const entity=PLAYER_ENTITIES?.[side===1?1:0]?.[index%16]||null;
+ const base=entity?entity.attributes:profiles[index%profiles.length];
  for(let i=0;i<ATTRIBUTE_KEYS.length;i++){
   const key=ATTRIBUTE_KEYS[i];
-  // Opposing team favours technique/awareness; ours pace/body. No random creation.
-  const bias=side?(i===0||i===1?-1:i===3||i===9?1:0):0;
-  const variation=(index*5+i*3+side*2)%7===0?(index%2?1:-1):0;
-  const value=clamp(base[i]+bias+variation,1,10);if(key==='awareness'){p.mental=value;p.awareness=5;}else p[key]=value;
+  const value=clamp(base[i],1,10);
+  if(key==='awareness'){p.mental=value;p.awareness=5;}else p[key]=value;
+ }
+ if(entity){
+  p.entityId=entity.entityId;
+  p.disciplineRating=entity.discipline;
+  p.archetypeId=entity.archetypeId;
+  p.archetypeLabel=entity.archetypeLabel;
+  p.personaSummary=entity.summary;
+  p.marketValueM=entity.marketValueM;
+  p.wageK=entity.wageK;
+  p.primaryPos=entity.primaryPos;
+  p.secondaryPos=entity.secondaryPos;
+  p.age=entity.age;
+  p.foot=entity.foot;
+  p.habit=entity.tendency.habit;
+  p.leading=entity.tendency.leading;
+  p.coachability=entity.tendency.coachability;
+ }else{
+  p.disciplineRating??=6;
  }
  p.currentStamina=100;return p;
 }

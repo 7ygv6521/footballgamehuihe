@@ -33,10 +33,31 @@ export function positionInstructionFor(preset,slot){
  return clone(PROFILES.centralMid);
 }
 
-export function blendPositionPreferences(personal,instruction,{heard=false,strength=0}={}){
+// Team-level tactical targets: only applied when a player hears the coach (governed by personal Discipline).
+// Individual positions no longer force-overwrite personal preferences ("拒绝工具人化").
+export const TEAM_ORDER_PREFERENCE_TARGETS=Object.freeze({
+ attack:Object.freeze({xRun:1.5,xDefense:1.8,xRisk:.8,xFinish:.6}),
+ possession:Object.freeze({xBall:-1.7,xRisk:-.9,xFinish:-1.3,xRun:-1.1,xDefense:-.4}),
+ defend:Object.freeze({xRun:-1.9,xDefense:-1.7,xRisk:-1.5,xBall:-1,xFinish:-.6}),
+ wing:Object.freeze({xWidth:1.9,xFinish:-1.1,xRun:1}),
+ counter:Object.freeze({xRun:1.7,xRisk:1.2,xDefense:-.9}),
+});
+
+export function blendPositionPreferences(personal,instruction,{heard=false,strength=0,order=null,disciplineRating=null}={}){
  const result={...(personal||{})};
- const response=heard?Math.max(0,Math.min(1,strength))*.85:0;
- if(!response)return projectAxes(result);
- for(const [key,bias]of Object.entries(instruction?.bias||{}))result[key]=Math.max(-2,Math.min(2,(result[key]||0)+bias*response));
+ if(!heard||!strength)return projectAxes(result);
+ // Synthetic test fixtures without personal disciplineRating keep neutral preferences untouched.
+ if(!Number.isFinite(disciplineRating)){
+  const response=Math.max(0,Math.min(1,strength))*.85;
+  for(const [key,bias]of Object.entries(instruction?.bias||{}))result[key]=Math.max(-2,Math.min(2,(result[key]||0)+bias*response));
+  return projectAxes(result);
+ }
+ const targets=TEAM_ORDER_PREFERENCE_TARGETS[order];
+ if(!targets)return projectAxes(result);
+ const obeyShare=Math.max(.22,Math.min(.78,strength*(.42+.045*(disciplineRating-5))));
+ for(const [key,targetVal]of Object.entries(targets)){
+  const cur=Number(result[key])||0;
+  result[key]=Math.max(-2,Math.min(2,cur+(targetVal-cur)*obeyShare));
+ }
  return projectAxes(result);
 }

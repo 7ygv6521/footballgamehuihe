@@ -4,6 +4,7 @@ import {controlledBallVisual} from '../presentation/recorded-event.js';
 import {tensionKind} from '../presentation/tension-focus.js';
 import {combinationSkills,COMBINATION_SKILL_LABELS} from '../config/combination-skills.js';
 import {hasOffballRunSkill} from '../config/offball-running.js';
+import {disciplineBadge,describePersonaAxes} from '../data/player-entities.js';
 
 // Match figures and the ball retain a constant size at every pitch depth.
 // The midpoint of the previous depth scale preserves the familiar size.
@@ -837,18 +838,24 @@ function drawCoachPanel() {
   runtime.ctx.fillText(`${runtime.COACH_LABELS[runtime.state.coachOrders[1]]} · ${runtime.LANE_LABELS[runtime.state.focusLane[1]]}`, 44, 684);
 
   const inspected = runtime.state.selectedPlayer || runtime.v415RolePlayer(0,9);
-  runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 16px Inter';
-  runtime.ctx.fillText('球员属性 · 点击球员查看', 44, 716);
-  runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 17px Inter';
-  runtime.ctx.fillText(`${inspected.num}号 ${inspected.role}${hasOffballRunSkill(inspected)?' · 跑位技能':''}`, 44, 740);
-  runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '15px Inter';
+  const disc = disciplineBadge(inspected.disciplineRating ?? 6);
+  runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 15px Inter';
+  runtime.ctx.fillText('球员球风档案 · 点击球员查看', 44, 712);
+  runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 16px Inter';
+  const titleText = `${inspected.num}号 ${inspected.displayName || ''} · ${inspected.archetypeLabel || inspected.role}`;
+  runtime.ctx.fillText(titleText, 44, 733, 266);
+  runtime.ctx.fillStyle = disc.level === 'high' ? '#8ef5a8' : disc.level === 'low' ? '#ffb399' : '#b9d8e7';
+  runtime.ctx.font = 'bold 13px Inter';
+  runtime.ctx.fillText(`${disc.label} · €${inspected.marketValueM ?? 30}M`, 44, 751, 266);
+  runtime.ctx.fillStyle = '#e5f59f'; runtime.ctx.font = '13px Inter';
+  runtime.ctx.fillText(`本能：${describePersonaAxes(inspected.preferences, 3)}`, 44, 768, 266);
+  runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '13.5px Inter';
   const displayedSkills = runtime.SKILL_KEYS.map(k=>`${runtime.SKILL_LABELS[k]} ${inspected[k]}`);
-  displayedSkills.forEach((label,index)=>runtime.ctx.fillText(label,index%2?180:44,759+Math.floor(index/2)*16));
-  runtime.ctx.fillStyle = '#c9d4e6'; runtime.ctx.font = '14px Inter';
-  const shortLeading = { attack: '主动进攻', protect: '护球稳控', spread: '转向空区' }[inspected.leading];
-  runtime.ctx.fillText(`体力 ${Math.round(inspected.currentStamina)}% · ${runtime.HABIT_LABELS[inspected.habit]}`,44,858);
+  displayedSkills.forEach((label,index)=>runtime.ctx.fillText(label,index%2?180:44,786+Math.floor(index/2)*14.5));
+  runtime.ctx.fillStyle = '#c9d4e6'; runtime.ctx.font = '13px Inter';
   const combo=combinationSkills(inspected).map(id=>COMBINATION_SKILL_LABELS[id]);
-  if(combo.length){runtime.ctx.fillStyle='#ffe6a3';runtime.ctx.font='13px Inter';runtime.ctx.fillText(`连贯技能：${combo.join(' · ')}`,44,876,266);}
+  const tailText = combo.length ? `体力 ${Math.round(inspected.currentStamina)}% · ${combo.join('/')}` : `体力 ${Math.round(inspected.currentStamina)}% · ${inspected.role}${hasOffballRunSkill(inspected)?' · 跑位特长':''}`;
+  runtime.ctx.fillText(tailText, 44, 875, 266);
 
 }
 
@@ -898,13 +905,14 @@ function drawSquadCard(p, rect, selected) {
   runtime.ctx.strokeStyle = selected ? '#ffd54f' : carrier ? '#ffffff' : 'rgba(255,255,255,0.15)';
   runtime.ctx.lineWidth = selected || carrier ? 2 : 1;
   roundRect(rect.x, rect.y, rect.w, rect.h, 6); runtime.ctx.stroke();
-  // 第一行：号码 + 位置靠左，体力条靠右
+  // 第一行：号码 + 姓名 + 球风靠左，体力条靠右
+  const disc = disciplineBadge(p.disciplineRating ?? 6);
   runtime.ctx.textAlign = 'left';
-  runtime.ctx.font = 'bold 15px Inter';
+  runtime.ctx.font = 'bold 14px Inter';
   runtime.ctx.fillStyle = selected ? '#ffd54f' : '#fff';
-  runtime.ctx.fillText(`${p.num}号 ${p.role}`, rect.x + 10, rect.y + 14);
+  runtime.ctx.fillText(`${p.num}号 ${p.displayName || ''} · ${p.archetypeLabel || p.role}`, rect.x + 10, rect.y + 14, rect.w - 104);
   const ratio = runtime.clamp(p.currentStamina / 100, 0, 1);
-  const barW = 56, barX = rect.x + rect.w - barW - 28;
+  const barW = 52, barX = rect.x + rect.w - barW - 28;
   runtime.ctx.fillStyle = 'rgba(255,255,255,0.15)';
   roundRect(barX, rect.y + 6, barW, 8, 4); runtime.ctx.fill();
   runtime.ctx.fillStyle = ratio > 0.66 ? '#4caf50' : ratio > 0.4 ? '#ffd54f' : '#e53935';
@@ -912,12 +920,12 @@ function drawSquadCard(p, rect, selected) {
   runtime.ctx.font = '12px Inter';
   runtime.ctx.fillStyle = ratio > 0.4 ? '#c9d4e6' : '#ff8b82';
   runtime.ctx.fillText(String(Math.round(p.currentStamina)), barX + barW + 5, rect.y + 14);
-  // 第二行：关键属性。门将给守门/传球/逼抢，其余给传/带/射/抢
+  // 第二行：纪律徽章 + 关键属性
   const isKeeper = runtime.isGoalkeeper(p);
-  runtime.ctx.fillStyle = '#aebbd0';
-  runtime.ctx.fillText(isKeeper
-    ? `门${p.goalkeeping} 传${p.passing} 抢${p.pressing}`
-    : `传${p.passing} 带${p.dribbling} 射${p.shooting} 抢${p.pressing}`, rect.x + 10, rect.y + 28);
+  runtime.ctx.fillStyle = disc.level === 'high' ? '#9ff7b5' : disc.level === 'low' ? '#ffb399' : '#aebbd0';
+  runtime.ctx.fillText(`${disc.short}｜` + (isKeeper
+    ? `门${p.goalkeeping} 传${p.passing} 精${p.mental}`
+    : `${p.role} · 传${p.passing} 带${p.dribbling} 射${p.shooting} 抢${p.pressing}`), rect.x + 10, rect.y + 28, rect.w - 18);
 }
 
 function drawSquadStrip() {
@@ -942,7 +950,7 @@ function drawBottomPanel() {
   runtime.ctx.textAlign = 'center';
   if (runtime.state.phase === 'setup') {
     runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '18px Inter';
-    runtime.ctx.fillText('拖动蓝队球员布阵 · 每人占一格 · 选好阵型、进攻方向与策略后开赛', runtime.W / 2, 904);
+    runtime.ctx.fillText('拖动蓝队球员布阵 · 每人球风刻在个人偏好里，听不听全队战术看个人「纪律」属性', runtime.W / 2, 904);
     for (const button of runtime.formationButtons) toggleButton(button, runtime.state.formationIndex === button.index, button.name, '#1e6fff');
     primaryButton(runtime.startButton, '开赛', '#1e6fff', 24);
     return;
@@ -960,30 +968,34 @@ function drawBottomPanel() {
   else if (runtime.state.phase === 'halftime') runtime.ctx.fillText('中场休息 · 在覆盖层完成换人与阵型调整', runtime.W / 2, 944);
   else if (runtime.state.whistleCue) runtime.ctx.fillText('主裁判鸣哨判罚 · 双方球员即将按规则落位重启比赛……', 720, 944);
   else if (runtime.state.phase === 'resolving') runtime.ctx.fillText('主动球员发起动作 · 多名队友与对手同步响应……', 720, 944);
-  else runtime.ctx.fillText('足球事件连续推进 · 普通跑位不限人数 · 按个人能力最多 1–3 格', 720, 944);
+  else runtime.ctx.fillText('足球事件连续推进 · 高纪律球员贯彻全队战术，低纪律刺头坚持个人球风', 720, 944);
 }
 
 function drawPlayerRow(player, rect, selected = false) {
+  const disc = disciplineBadge(player.disciplineRating ?? 6);
   runtime.ctx.fillStyle = selected ? 'rgba(255,213,79,0.20)' : 'rgba(255,255,255,0.06)';
   roundRect(rect.x, rect.y, rect.w, rect.h, 8); runtime.ctx.fill();
   runtime.ctx.strokeStyle = selected ? '#ffd54f' : 'rgba(255,255,255,0.16)';
   runtime.ctx.lineWidth = selected ? 2.5 : 1;
   roundRect(rect.x, rect.y, rect.w, rect.h, 8); runtime.ctx.stroke();
   runtime.ctx.textAlign = 'left';
-  runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 18px Inter';
-  runtime.ctx.fillText(`${player.num}号 ${player.role}`, rect.x + 16, rect.y + 30);
-  const barX = rect.x + 212;
-  const barW = 168;
+  runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 16px Inter';
+  runtime.ctx.fillText(`${player.num}号 ${player.displayName || ''} · ${player.role}`, rect.x + 14, rect.y + 21, 224);
+  runtime.ctx.fillStyle = disc.level === 'high' ? '#9ff7b5' : disc.level === 'low' ? '#ffb399' : '#9fe2ff';
+  runtime.ctx.font = 'bold 13px Inter';
+  runtime.ctx.fillText(`${player.archetypeLabel || '均衡'} · ${disc.short}`, rect.x + 14, rect.y + 39, 224);
+  const barX = rect.x + 244;
+  const barW = 140;
   runtime.ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  roundRect(barX, rect.y + 16, barW, 12, 6); runtime.ctx.fill();
+  roundRect(barX, rect.y + 10, barW, 10, 5); runtime.ctx.fill();
   const ratio = runtime.clamp(player.currentStamina / 100, 0, 1);
   runtime.ctx.fillStyle = ratio > 0.66 ? '#4caf50' : ratio > 0.4 ? '#ffd54f' : '#e53935';
-  roundRect(barX, rect.y + 16, Math.max(4, barW * ratio), 12, 6); runtime.ctx.fill();
-  runtime.ctx.fillStyle = '#c9d4e6'; runtime.ctx.font = '14px Inter';
-  runtime.ctx.fillText(`体力 ${Math.round(player.currentStamina)}`, barX + barW + 12, rect.y + 27);
-  runtime.ctx.fillStyle = '#aebbd0'; runtime.ctx.font = '14px Inter';
+  roundRect(barX, rect.y + 10, Math.max(4, barW * ratio), 10, 5); runtime.ctx.fill();
+  runtime.ctx.fillStyle = '#c9d4e6'; runtime.ctx.font = '13px Inter';
+  runtime.ctx.fillText(`体${Math.round(player.currentStamina)} · €${player.marketValueM ?? 30}M`, barX + barW + 10, rect.y + 20);
+  runtime.ctx.fillStyle = '#e5f59f'; runtime.ctx.font = '12.5px Inter';
   const isKeeper = runtime.isGoalkeeper(player);
-  runtime.ctx.fillText(`传${player.passing} 带${player.dribbling} 射${player.shooting} 抢${player.pressing}${isKeeper ? ` 门${player.goalkeeping}` : ''}`, barX, rect.y + 40);
+  runtime.ctx.fillText((isKeeper ? `门${player.goalkeeping} 传${player.passing}` : `传${player.passing} 带${player.dribbling} 射${player.shooting} 抢${player.pressing}`) + `｜${describePersonaAxes(player.preferences, 2)}`, barX, rect.y + 39, rect.w - 252);
 }
 
 function drawHalftime() {
