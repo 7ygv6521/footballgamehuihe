@@ -82,27 +82,71 @@ function choose(event,player,time,motion){
  }
  return null;
 }
-export function sampleIdleReadyPose(player,clockSec,faceX=null){
- const phase=(clockSec||0)*5.4+(player.side||0)*1.9+(player.num||1)*.77;
- const bounce=Math.abs(Math.sin(phase)),sway=Math.sin(phase*.5);
+const focalJockeyCache=new WeakMap();
+function getFocalJockeyId(event){
+ if(focalJockeyCache.has(event))return focalJockeyCache.get(event);
+ let bestId=null,bestDist=7.5;
+ const start=event.start;
+ if(start&&event.initialPositions instanceof Map){
+  for(const [p,pt] of event.initialPositions){
+   if(!p||p.side===event.side||keeper(p)||p===event.contact?.challenger)continue;
+   const d=Math.hypot(pt.x-start.x,pt.y-start.y);
+   if(d<bestDist){bestDist=d;bestId=`${p.side}-${p.num}`;}
+  }
+ }
+ focalJockeyCache.set(event,bestId);
+ return bestId;
+}
+function estimateLiveBallPoint(event,time,fallback){
+ const rel=event.releaseTime||0,imp=event.impactTime||0;
+ if(time<rel)return event.start||fallback;
+ if(time<imp&&event.ballRoute?.from&&event.ballRoute?.to){
+  const u=clamp((time-rel)/Math.max(.05,imp-rel));
+  return {x:event.ballRoute.from.x+(event.ballRoute.to.x-event.ballRoute.from.x)*u,y:event.ballRoute.from.y+(event.ballRoute.to.y-event.ballRoute.from.y)*u};
+ }
+ return event.result?.landing||event.end||event.target||fallback;
+}
+export function sampleIdleReadyPose(player,_clockSec,faceX=null){
  const dirFace=Number.isFinite(faceX)&&Math.abs(faceX)>.08?Math.sign(faceX):(player.side===0?1:-1);
- return {
-  lean:2.4+bounce*1.3,
-  shift:sway*.35,
-  lift:bounce*1.35,
-  lag:0,
-  head:-.6+sway*.8,
-  sway:sway*.65,
-  slideFoot:0,
-  bodyFaceX:dirFace
- };
+ return {lean:0,shift:0,lift:0,lag:0,head:0,sway:0,slideFoot:0,bodyFaceX:dirFace};
 }
 export function applyMatchAtomicPose(event,player,time,motion){
  if(!event)return {...motion,clip:null};
  const selection=choose(event,player,time,motion);
  if(!selection){
-  const dx=motion.screenDirection?.x??motion.direction?.x??(player.side===0?1:-1);
-  return {...motion,pose:sampleIdleReadyPose(player,(event.elapsed||time)+(player.num||1)*.13,dx),activeAnimation:null,clip:null,atomicAction:null,keeperHands:keeper(player)?'open':null};
+  const pid=`${player.side}-${player.num}`;
+  const pt=motion.point||{x:player.x||58,y:player.y||40};
+  const ballPt=estimateLiveBallPoint(event,time,pt);
+  const distBall=Math.hypot((ballPt?.x??pt.x)-pt.x,(ballPt?.y??pt.y)-pt.y);
+  const wantFace=Math.abs((ballPt?.x??pt.x)-pt.x)>1.2?Math.sign(ballPt.x-pt.x):(player.side===0?1:-1);
+  const entryDir=event.playbackEntryDirections?.get(player)?.x;
+  const entryFace=Number.isFinite(entryDir)&&Math.abs(entryDir)>.08?Math.sign(entryDir):wantFace;
+  // Idea 2: distance-staggered gaze turn (near players turn in ~0.06s, far players ~0.32s)
+  const turnDelay=Math.min(.34,.05+distBall*.0045);
+  let faceX=time<turnDelay?entryFace:wantFace;
+  let lean=0,shift=0;
+  // Idea 1: 0.18s post-run deceleration settle right after arrival, then 100% still
+  const offBall=event.trace?.movements?.find(m=>m.playerId===pid&&m.ordinaryOffBall&&m.pathSteps);
+  if(offBall&&Number.isFinite(offBall.arrivalTime)&&time>=offBall.arrivalTime&&time<offBall.arrivalTime+.18){
+   const u=(time-offBall.arrivalTime)/.18,decel=(1-u)*(1-u);
+   const segDx=offBall.path?.length>=2?(offBall.path.at(-1).x-offBall.path.at(-2).x):0;
+   if(Math.abs(segDx)>.1)faceX=Math.sign(segDx);
+   lean=7.2*decel;
+   shift=.045*decel;
+  }else if(pid===getFocalJockeyId(event)){
+   // Idea 3: at most ONE closest pressing defender holds a steady, grounded jockey lean (zero bounce)
+   lean=4.2;
+   faceX=wantFace;
+  }
+  const screenDir={x:faceX,y:0};
+  return {
+   ...motion,
+   facing:faceX,
+   direction:screenDir,
+   screenDirection:screenDir,
+   pose:{lean,shift,lift:0,lag:0,head:0,sway:0,slideFoot:0,bodyFaceX:faceX},
+   activeAnimation:null,clip:null,atomicAction:null,keeperHands:keeper(player)?'open':null
+  };
  }
  const [action,outcome,role='actor']=selection;
  const atImpact=['receive','leadReceive','aerialReceive','intercept','block','poke','slide','tackle','looseBall','keeperHands'].includes(action)||(action==='header'&&player!==event.actor);

@@ -100,7 +100,7 @@ function commitLiveOutcome(){
   if(result.contactOccurred && event.motion.owner && (event.contact?.challenger===event.motion.owner || event.contact?.helper===event.motion.owner))runtime.state.stats[event.motion.owner.side].tackleWins++;
   for (const p of runtime.teams.flat()) { p.x=p.tx; p.y=p.ty; p.motionPose=null; }
   if(result.outcome!=='goal' && runtime.state.carrier){runtime.state.controlOffset={x:runtime.state.ball.x-runtime.state.carrier.x,y:runtime.state.ball.y-runtime.state.carrier.y};}
-  else{runtime.state.controlOffset=null;runtime.state.ball.x=runtime.state.ball.tx;runtime.state.ball.y=runtime.state.ball.ty;if(result.outcome==='goal')runtime.syncControlledBall();}
+  else{runtime.state.controlOffset=null;if(result.outcome!=='goal'){runtime.state.ball.x=runtime.state.ball.tx;runtime.state.ball.y=runtime.state.ball.ty;}}
   runtime.applyEventFatigue(event);
   event.v47Committed=true;runtime.recordCompletedEvent(event);
   queueMicrotask(()=>runtime.projectRecords.update());

@@ -1208,7 +1208,10 @@ function sampleControlledBall(event,e) {
     const q=motionEase((e-event.impactTime)/(m.bufferEnd-event.impactTime));
     return {...motionLerp(m.impactBall,m.bufferBall,q),z:(m.impactBall.z||0)*(1-q)+(m.bufferBall.z||0)*q};
   }
-  if(m.recoveryDribble)return {...m.recoveryDribble.sample(e).ball,z:0};
+  if(m.recoveryDribble){
+    const settleZ=(m.bufferBall?.z||0)*(1-motionEase((e-m.bufferEnd)/.16));
+    return {...m.recoveryDribble.sample(e).ball,z:settleZ};
+  }
   const q=motionEase((e-m.bufferEnd)/(event.duration-m.bufferEnd||1));
   return {x:m.bufferBall.x+(track.to.x-m.bufferRoot.x)*q,y:m.bufferBall.y+(track.to.y-m.bufferRoot.y)*q,z:v4ControlHeight(event,owner)};
 }
@@ -1812,8 +1815,9 @@ function updateStage0(dt) {
   } else {
     const cue=state.whistleCue&&(state.motionClock-state.whistleCue.startedAt)<state.whistleCue.duration?state.whistleCue:null;
     if(state.whistleCue&&!cue)state.whistleCue=null;
-    const cueProgress=cue?clamp((state.motionClock-cue.startedAt)/cue.duration,0,1):1;
-    const cueFade=cue?1-cueProgress:0;
+    const cueElapsed=cue?Math.max(0,(state.motionClock||0)-cue.startedAt):0;
+    const cueProgress=cue?clamp(cueElapsed/cue.duration,0,1):1;
+    const cueFade=cue?(1-cueProgress)*(1-cueProgress):0;
     const focusSpot=cue?.spot||state.ball;
     for (const p of teams.flat()) {
       p.x+=(p.tx-p.x)*Math.min(1,dt*5.2);
@@ -1822,26 +1826,29 @@ function updateStage0(dt) {
         p.motionPose=null;
       }else{
         const pid=`${p.side}-${p.num}`;
-        const dx=(focusSpot?.x??state.ball.x)-p.x;
-        const faceX=Math.abs(dx)>.6?Math.sign(dx):attackDir(p.side);
+        const dx=(focusSpot?.x??state.ball.x)-p.x,dy=(focusSpot?.y??state.ball.y)-p.y;
+        const turnDelay=cue?Math.min(.32,.04+Math.hypot(dx,dy)*.004):0;
+        const targetFace=Math.abs(dx)>.6?Math.sign(dx):attackDir(p.side);
+        const faceX=(cue&&cueElapsed<turnDelay&&Number.isFinite(p.motionFacing)&&Math.abs(p.motionFacing)>.08)?Math.sign(p.motionFacing):targetFace;
         p.motionFacing=faceX;
         p.motionDirection={x:faceX,y:0};
-        const base=sampleIdleReadyPose(p,state.motionClock||0,faceX);
+        const base=sampleIdleReadyPose(p,0,faceX);
         if(cue&&pid===cue.offenderId){
-          // Brief "hands-up / held-up" lean-back reaction on whistle.
-          const osc=Math.sin(cueProgress*Math.PI*3)*cueFade;
-          p.motionPose={...base,lean:-8.5*cueFade+base.lean*(1-cueFade),lift:base.lift+2.2*Math.sin(cueProgress*Math.PI),head:-4*cueFade,sway:osc*1.6};
+          p.motionPose={...base,lean:-7.5*cueFade,head:-3.5*cueFade};
         }else if(cue&&pid===cue.victimId){
-          // Brief stumble-recovery crouch for the fouled player.
-          p.motionPose={...base,lean:13.5*cueFade+base.lean*(1-cueFade),lift:-2.0*Math.sin(cueProgress*Math.PI)+base.lift*(1-cueFade),shift:1.8*cueFade};
+          p.motionPose={...base,lean:11.5*cueFade,shift:.05*cueFade};
         }else{
           p.motionPose=base;
         }
       }
     }
+    const goalHold=state.flash>0&&v415Rules().pending?.kind==='kickoff'&&!v415Rules().pending?.v529Staged;
+    const airHold=!!state.pendingAerial;
     if (state.carrier) {const offset=state.controlOffset||{x:attackDir(state.carrier.side)*.9,y:0};state.ball.x=state.carrier.x+offset.x;state.ball.y=state.carrier.y+offset.y;state.ball.tx=state.carrier.tx;state.ball.ty=state.carrier.ty;}
-    else {state.ball.x+=(state.ball.tx-state.ball.x)*Math.min(1,dt*5.5);state.ball.y+=(state.ball.ty-state.ball.y)*Math.min(1,dt*5.5);}
-    state.ballZ=state.carrier&&isGoalkeeper(state.carrier)?.9:(v415Rules().pending?.kind==='throw_in'&&v415Rules().pending?.v529Staged?2.05:0);state.ballHeight=state.ballZ*22*project(state.ball.x,state.ball.y).s;
+    else if (!goalHold&&!airHold) {state.ball.x+=(state.ball.tx-state.ball.x)*Math.min(1,dt*5.5);state.ball.y+=(state.ball.ty-state.ball.y)*Math.min(1,dt*5.5);}
+    const targetBallZ=state.carrier&&isGoalkeeper(state.carrier)?.9:(v415Rules().pending?.kind==='throw_in'&&v415Rules().pending?.v529Staged?2.05:0);
+    if(!airHold)state.ballZ=goalHold?state.ballZ*Math.max(0,1-dt*4):state.ballZ+(targetBallZ-state.ballZ)*Math.min(1,dt*10);
+    state.ballHeight=state.ballZ*22*project(state.ball.x,state.ball.y).s;
     if (state.phase==='autoWait') {state.timer-=dt;if (state.timer<=0) chooseAutoAction(state.nextSide);}
     else if (state.phase==='tactics' && state.autoPlay) {state.timer-=dt;if (state.timer<=0) advanceRound();}
   }
@@ -2140,7 +2147,7 @@ function prepareEventMotionStage1(event){
  if(event.type==='scramble'&&event.motion.owner&&isGoalkeeper(event.motion.owner)&&state.looseOrigin?.keeper===nameOf(event.motion.owner))v4Clip(event,'keeper_second_claim',event.motion.owner,event.impactTime,null,70);
  v4Trace(event).branch={outcome:r.outcome,contactOccurred:!!r.contactOccurred,retentionMode:r.retentionMode||null,slide:!!r.slide,feint:!!r.feint,doubleTeam:r.doubleTeam?{helper:nameOf(r.doubleTeam.helper),bonus:r.doubleTeam.bonus,maximumBonus:6,singleContest:true}:null,wallPhase:r.wallPhase||null,aerial:r.aerialAttempt||null,followup:!!r.followup};
 }
-function v4ControlHeight(event,p){return isGoalkeeper(p)&&(event.type==='scramble'||event.type==='pass'||event.type==='shoot'&&event.result.outcome==='saved'&&event.result.caught)?.9:0;}
+function v4ControlHeight(event,p){return isGoalkeeper(p)&&inGridPenaltyArea(p.side,playerPoint(p))&&(event.type==='scramble'||event.type==='pass'&&event.side!==p.side||event.type==='shoot'&&event.result.outcome==='saved'&&event.result.caught)?.9:0;}
 function v4ControlBall(event,root,to,p){return v4ControlHeight(event,p)?{...root,z:.9}:controlledOffset(root,to,p.side);}
 const v4OldBakeControl=bakeControlMotionsStage0;
 function bakeControlMotionsStage1(event){
@@ -2178,7 +2185,7 @@ const v4OldUpdateMotion=updateEventMotionStage0;
 function updateEventMotionStage1(event){
  event.v4PlaybackOverride=true;v4OldUpdateMotion(event);const e=Math.min(event.elapsed,event.duration);
  if(event.v4KeeperRelease&&e<event.releaseTime){
-  const d=event.v4KeeperRelease,q=motionEase((e-Math.max(0,event.releaseTime-.32))/.32);state.ball.x=d.from.x+(d.to.x-d.from.x)*q;state.ball.y=d.from.y+(d.to.y-d.from.y)*q;state.ballZ=.9*(1-q);
+  const d=event.v4KeeperRelease,win=Math.min(.32,Math.max(.06,event.releaseTime)),q=motionEase((e-Math.max(0,event.releaseTime-win))/win);state.ball.x=d.from.x+(d.to.x-d.from.x)*q;state.ball.y=d.from.y+(d.to.y-d.from.y)*q;state.ballZ=.9*(1-q);
  }
  if(event.incomingAerial&&e<event.releaseTime){
   const a=event.incomingAerial,q=a.handoffFraction+e/a.incomingRoute.duration,ball=sampleBallRoute(a.incomingRoute,q);
@@ -3989,8 +3996,19 @@ function updateEventMotionStage7(e){
  e.v437Updating=true;try{v437UpdateBefore(e);}finally{e.v437Updating=false;}const t=e.elapsed,c=e.v437Collection,b=e.v437Rebound;let ball=null;
  if(b&&t>=b.at)ball=sampleBallRoute(b.route,clamp((t-b.at)/(b.end-b.at),0,1));
  if(e.v437Uncontrolled&&t>=e.v437Uncontrolled.at)ball=e.v437Uncontrolled.point;
- if(c&&t>=c.at)ball=t<c.touchAt?c.point:motionLerp(c.point,c.finalBall,motionEase((t-c.touchAt)/.06));
- if(ball){state.ball.x=ball.x;state.ball.y=ball.y;state.ballZ=ball.z||0;state.ballHeight=ball.z||0;}captureMotionSample(e);
+ if(c){
+  const imp=e.impactTime||0;
+  if(t>=c.at){
+   ball=t<c.touchAt?c.point:motionLerp(c.point,c.finalBall,motionEase((t-c.touchAt)/Math.max(.06,e.duration-c.touchAt)));
+  }else if(c.at>imp+.03&&t>=imp){
+   const origin=e.result?.impactPoint||e.ballFlight?.end||e.contact?.point;
+   if(origin&&dist(origin,c.point)>.25){
+    const u=clamp((t-imp)/(c.at-imp),0,1);
+    ball={...motionLerp(origin,c.point,motionEase(u)),z:(origin.z||0)*(1-u)+Math.sin(u*Math.PI)*.22};
+   }
+  }
+ }
+ if(ball){state.ball.x=ball.x;state.ball.y=ball.y;state.ballZ=ball.z||0;state.ballHeight=state.ballZ*22*project(ball.x,state.ball.y).s;}captureMotionSample(e);
 }
 const v437ExportBefore=playerExportSnapshotStage3;
 function playerExportSnapshotStage4(p){return {...v437ExportBefore(p),spectacleSkills:[...(p.spectacleSkills||[])],combinationSkills:[...combinationSkills(p)],offballRunSkill:hasOffballRunSkill(p),offballRunSkillUsedThisRound:p.v510RunRound===state.round,defensiveBurstSkill:hasDefensiveBurstSkill(p),defensiveTeamRunUsedThisSeries:p.v530DefRunSeries===state.v530AttackSeries?.id,stun:{active:false,untilRound:0,reason:null,cell:null},activeTackle:{round:state.round,used:p.v437TackleRound===state.round?1:0,limit:1}};}
@@ -4418,17 +4436,32 @@ function updateEventMotionStage8(e){
  // rebound route so it does not park at the first contact and jump on whistle.
  const stop=e.rules?.stop;
  if(stop?.ball&&e.outBoundaryRoute){
-  const t=Math.min(e.elapsed,e.duration),tail=e.outBoundaryRoute;
-  const ball=t>=stop.at?stop.ball:t>=tail.begin?sampleBallRoute(tail.route,(t-tail.begin)/tail.route.duration):null;
-  if(ball){state.ball.x=ball.x;state.ball.y=ball.y;state.ballZ=ball.z||0;state.ballHeight=state.ballZ*22*project(ball.x,ball.y).s;}
+  const t=Math.min(e.elapsed,e.duration),tail=e.outBoundaryRoute,crossT=e.rules?.verdict?.point?.t??1;
+  const begin=Math.min(tail.begin,stop.at-.04);
+  if(t>=begin){
+   const u=t>=stop.at?1:clamp((t-begin)/Math.max(.03,stop.at-begin),0,1);
+   const ball=t>=stop.at?stop.ball:sampleBallRoute(tail.route,u*crossT);
+   if(ball){state.ball.x=ball.x;state.ball.y=ball.y;state.ballZ=ball.z||0;state.ballHeight=state.ballZ*22*project(ball.x,ball.y).s;}
+  }else if(e.ballFlight&&t>=(e.releaseTime||0)){
+   const u=clamp((t-(e.releaseTime||0))/Math.max(.03,begin-(e.releaseTime||0)),0,1);
+   const impactT=e.result?.impactT??1,ball=sampleBallRoute(e.ballRoute,u*impactT);
+   if(ball){state.ball.x=ball.x;state.ball.y=ball.y;state.ballZ=ball.z||0;state.ballHeight=state.ballZ*22*project(ball.x,ball.y).s;}
+  }
+ }else if(stop?.ball&&e.ballFlight&&e.rules?.verdict?.routeT!=null){
+  const t=Math.min(e.elapsed,e.duration),rel=e.releaseTime||0;
+  if(t>=rel){
+   const u=t>=stop.at?1:clamp((t-rel)/Math.max(.02,stop.at-rel),0,1);
+   const ball=t>=stop.at?stop.ball:sampleBallRoute(e.ballRoute,u*e.rules.verdict.routeT);
+   if(ball){state.ball.x=ball.x;state.ball.y=ball.y;state.ballZ=ball.z||0;state.ballHeight=state.ballZ*22*project(ball.x,ball.y).s;}
+  }
  }
- // A caught shot is already owned by the keeper at settlement. Lift the
- // rendered ball into their hands before that boundary instead of changing
- // its height in a single frame when possession is committed.
- if(e.type==='shoot'&&e.result.outcome==='saved'&&e.result.caught&&isGoalkeeper(e.motion.owner)){
-  const liftStart=Math.max(e.impactTime,e.duration-.24);
+ // A keeper hand-claim (caught shot, loose-ball scramble, or opponent pass in box)
+ // lifts the rendered ball into their hands before settlement instead of snapping z to 0.9m.
+ const owner=e.motion.owner;
+ const keeperHandsClaim=owner&&isGoalkeeper(owner)&&inGridPenaltyArea(owner.side,playerPoint(owner))&&(e.type==='shoot'&&e.result.outcome==='saved'&&e.result.caught||e.type==='scramble'||e.type==='pass'&&e.side!==owner.side);
+ if(keeperHandsClaim){
+  const liftStart=Math.max(e.impactTime||0,e.duration-.22);
   const q=motionEase((e.elapsed-liftStart)/Math.max(.06,e.duration-liftStart));
-  // keeperBallMode changes to "hands" only when the event is committed.
   state.ballZ+=(.9-state.ballZ)*q;
   state.ballHeight=state.ballZ*22*project(state.ball.x,state.ball.y).s;
  }

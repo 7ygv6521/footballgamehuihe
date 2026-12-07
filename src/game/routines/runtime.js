@@ -22,11 +22,18 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
  const ensure=()=>{if(match!==g.state.matchStartedAt){match=g.state.matchStartedAt;queue=[];book=[];stats={version:ROUTINE_POLICY.version,started:0,covered:0,rejections:{},playbackMismatches:[],maxPlanningMs:0};g.state.routineRuntimeStats=stats;g.state.routineMatchSeed=Math.floor(random('协作套路比赛种子')*4294967296);}};
  function play(frame){
   const history=g.state.actionHistory,logBefore=g.state.log,roundHistory=g.state.roundHistory;
+  const entryPositions=!platform.headless?new Map(g.teams.flat().map(p=>[p,{x:p.x,y:p.y}])):null;
+  const entryBall=!platform.headless?{x:g.state.ball.x,y:g.state.ball.y,z:g.state.ballZ,height:g.state.ballHeight}:null;
   restore(g,frame.before,{history,preserve:LIVE_KEYS});g.state.roundHistory=roundHistory;g.state.log=logBefore;
   delete g.state.wholeFlowRehearsal;delete g.state.routinePlan;delete g.state.routineTerminal;
   g.state.event.elapsed=0;g.state.event.trace.motionSamples=[];
   g.state.event.trace.routine.expectedSettlement=frame.expected;
   g.state.event.trace.routine.playbackVerified=false;g.state.event.trace.routine.totalStages=frame.totalStages;
+  if(entryPositions&&g.state.event){
+   g.state.event.playbackBasePositions=new Map(g.teams.flat().map(p=>[p,{x:p.x,y:p.y}]));
+   g.state.event.playbackBaseBall={x:g.state.ball.x,y:g.state.ball.y,z:g.state.ballZ,height:g.state.ballHeight};
+   g.installPlaybackSeam?.(entryPositions,entryBall);
+  }
   g.updateEventMotion(g.state.event);stats.covered++;log('套路 · '+g.state.event.trace.routine.name+'（'+g.state.event.trace.routine.stage+'/'+frame.totalStages+'）');
   return true;
  }
