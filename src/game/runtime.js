@@ -1791,7 +1791,13 @@ function updateStage0(dt) {
     continuousFlow?.schedule(event);
     const previousBall={x:state.ball.x,y:state.ball.y,z:state.ballZ};
     const previousPlayers=teams.flat().map(p=>({p,x:p.x,y:p.y}));
-    event.elapsed+=dt*playbackTempoRate(event);event.stage=phaseAt(event,event.elapsed);
+    const delta=dt*playbackTempoRate(event);
+    // If both chasers still share a cell, preserve their separating paths.
+    // Only their post-control tail gets the quicker pace.
+    const ready=event.looseControlReadyAt;
+    const afterControl=!event.flowHandoff&&Number.isFinite(ready)
+      ?Math.min(delta,Math.max(0,event.elapsed+delta-ready)):0;
+    event.elapsed+=delta+afterControl*.65;event.stage=phaseAt(event,event.elapsed);
     updateEventMotion(event);
     const moved=Math.hypot(state.ball.x-previousBall.x,state.ball.y-previousBall.y,state.ballZ-previousBall.z)>.018
       ||previousPlayers.some(({p,x,y})=>Math.hypot(p.x-x,p.y-y)>.025);
@@ -4498,6 +4504,10 @@ function planRunningHandoff(e){
  const protectedPlayers=new Set([e.actor,owner,...e.responses.map(r=>r.player),
    e.contact?.carrier,e.contact?.challenger,e.contact?.helper]);
  const contacts=new Set((e.trace.reachability||[]).filter(r=>r.eligible).map(r=>r.player));
+ // After a settled race, the loser's remaining separation is positional only.
+ // Keep its current root if the contest cell has already cleared.
+ const separating=new Set((e.v546Race?.chases||[]).map(chase=>chase.player).filter(p=>p!==owner));
+ if(kind==='loose-won')e.looseControlReadyAt=touchEnd;
  // Bounded checks on the precomputed clip, never per frame. Include the old midpoint.
  const span=original-touchEnd;
  const checks=[touchEnd,touchEnd+Math.min(.10,span*.25),touchEnd+span*.5,touchEnd+span*.75,original-.065];
@@ -4514,7 +4524,8 @@ function planRunningHandoff(e){
    const target=playerPoint(p),gap=dist(point,target);
    if(!Number.isFinite(gap)){legal=false;break;}
    const partial=gap>.025;
-   if(partial&&(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p)))){legal=false;break;}
+   const canSeparate=kind==='loose-won'&&separating.has(p)&&at>=contactEnd+.10;
+   if(partial&&!canSeparate&&(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p)))){legal=false;break;}
    const cell=cellOf(partial?point:target),key=v45CellKey(cell);
    if(occupied.has(key)||(loosePoint&&partial&&v46CellEqual(point,loosePoint)!==v46CellEqual(target,loosePoint))){legal=false;break;}
    occupied.add(key);
