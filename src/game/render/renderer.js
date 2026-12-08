@@ -862,20 +862,15 @@ function drawCoachPanel() {
 
 }
 
-function drawEventPanel() {
-  panel(1534, 290, 366, 550);
-  runtime.ctx.textAlign = 'left';
-  runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 23px Inter'; runtime.ctx.fillText('比赛事件', 1554, 328);
-  runtime.ctx.textAlign = 'left';
-  runtime.ctx.fillStyle = '#9eabc2'; runtime.ctx.font = '16px Inter';
-  const routeEvent=runtime.state.phase==='resolving'?runtime.state.event:null;
-  const stageRouteLabels={'man-ball-split':'人球分过','rainbow-over-scripted-slide':'彩虹过人','double-save':'连续射门与扑救','cut-through-pass':'穿透传球被截','first-touch-escape':'第一脚领球'};
-  const routeLabel=routeEvent&&stageRouteLabels[routeEvent.trace.highlight?.stagedSequence?.kind]||runtime.BALL_ROUTE_LABELS[routeEvent?.routeKind]||'预演球路';
-  const routeText=routeEvent?.ballRoute ? `球路：${routeLabel}${routeEvent.type==='pass'&&routeEvent.trace.ballRoute?.targetMissed?' · 落点有偏差':''}` : runtime.state.phase==='setup'?'开赛后双方将自动比赛':'传球 · 带球 · 射门 · 防守';
-  runtime.ctx.fillText(routeText,1554,366);
+// Wrapping measures every successive Chinese character. Log entries are
+// immutable strings and the visible list has at most twelve entries.
+let lastLines=[],lastWrap=[],fontStatus;
+function wrappedEventLines(lines){
+  const fonts=runtime.ctx.canvas?.ownerDocument?.fonts?.status;
+  if(fonts===fontStatus&&lines.length===lastLines.length&&lines.every((line,i)=>line===lastLines[i]))return lastWrap;
   const maxW = 326, wrapped = [];
-  for (let idx = 0; idx < runtime.state.log.length && wrapped.length < 13; idx++) {
-    const line = String(runtime.state.log[idx] || '');
+  for (let idx = 0; idx < lines.length && wrapped.length < 13; idx++) {
+    const line = String(lines[idx] || '');
     runtime.ctx.font = `${idx === 0 ? 'bold ' : ''}16px Inter`;
     let cur = '';
     for (const ch of line) {
@@ -887,6 +882,21 @@ function drawEventPanel() {
     }
     if (cur && wrapped.length < 13) wrapped.push({ text: cur, first: idx === 0 });
   }
+  lastLines=lines.slice();lastWrap=wrapped;fontStatus=fonts;
+  return wrapped;
+}
+function drawEventPanel() {
+  panel(1534, 290, 366, 550);
+  runtime.ctx.textAlign = 'left';
+  runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 23px Inter'; runtime.ctx.fillText('比赛事件', 1554, 328);
+  runtime.ctx.textAlign = 'left';
+  runtime.ctx.fillStyle = '#9eabc2'; runtime.ctx.font = '16px Inter';
+  const routeEvent=runtime.state.phase==='resolving'?runtime.state.event:null;
+  const stageRouteLabels={'man-ball-split':'人球分过','rainbow-over-scripted-slide':'彩虹过人','double-save':'连续射门与扑救','cut-through-pass':'穿透传球被截','first-touch-escape':'第一脚领球'};
+  const routeLabel=routeEvent&&stageRouteLabels[routeEvent.trace.highlight?.stagedSequence?.kind]||runtime.BALL_ROUTE_LABELS[routeEvent?.routeKind]||'预演球路';
+  const routeText=routeEvent?.ballRoute ? `球路：${routeLabel}${routeEvent.type==='pass'&&routeEvent.trace.ballRoute?.targetMissed?' · 落点有偏差':''}` : runtime.state.phase==='setup'?'开赛后双方将自动比赛':'传球 · 带球 · 射门 · 防守';
+  runtime.ctx.fillText(routeText,1554,366);
+  const wrapped=wrappedEventLines(runtime.state.log);
   wrapped.forEach((row, i) => {
     runtime.ctx.fillStyle = row.first ? '#fff' : 'rgba(255,255,255,0.68)';
     runtime.ctx.font = `${row.first ? 'bold ' : ''}16px Inter`;
