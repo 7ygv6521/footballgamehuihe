@@ -38,5 +38,5 @@ export function createCloudMatchRecords(onStatus,{endpoint='/api/matches-v2',fet
   finally{busy=false;if(pending.size&&!staticOnly){clearTimeout(timer);timer=setTimeout(flush,retry?2500:0);}}
  }
  globalThis.addEventListener?.('online',flush);globalThis.document?.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')flush();});
- return {enqueue,flush,sessionMatches:()=>[...sessionArchive],pendingCount:()=>pending.size,status:()=>({pending:pending.size,busy,error:lastError,staticOnly})};
+ return {enqueue,flush,showProgress:count=>notice(`本局已记录 ${count} 个行动`),sessionMatches:()=>[...sessionArchive],pendingCount:()=>pending.size,status:()=>({pending:pending.size,busy,error:lastError,staticOnly})};
 }

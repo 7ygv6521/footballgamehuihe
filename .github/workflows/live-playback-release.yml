@@ -1,0 +1,107 @@
+name: Live playback release
+on:
+  push:
+    branches: [release/live-playback-v556]
+permissions:
+  contents: read
+jobs:
+  verify-and-stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build the match and action library
+        run: npm run build:game
+      - name: Verify contest rules
+        run: node scripts/verify-loose-race.mjs
+      - name: Compare matches with the accepted preview
+        run: |
+          git fetch --depth=1 origin 4998e0a86cfe7a16a1af16db1f898565ca1221ce
+          git worktree add --detach "$RUNNER_TEMP/before" FETCH_HEAD
+          cp scripts/measure-match-decisions.mjs "$RUNNER_TEMP/before/scripts/measure-match-decisions.mjs"
+          for seed in 445001 551001 551002; do
+            (cd "$RUNNER_TEMP/before" && node scripts/measure-match-decisions.mjs "$seed") > "$RUNNER_TEMP/before-$seed.json" &
+            previous=$!
+            node scripts/measure-match-decisions.mjs "$seed" > "$RUNNER_TEMP/after-$seed.json"
+            wait "$previous"
+            node --input-type=module - "$RUNNER_TEMP" "$seed" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const [folder,seed]=process.argv.slice(2);
+          const read=prefix=>JSON.parse(fs.readFileSync(folder+'/'+prefix+'-'+seed+'.json'));
+          const a=read('before'),b=read('after');
+          delete a.gameVersion;delete b.gameVersion;assert.deepEqual(b,a);
+          assert.equal(b.activeSlots,240);assert.equal(b.failedChecks+b.uncontrolledBoundaryJumps+b.visualEndMismatch,0);
+          console.log(JSON.stringify({seed,slots:b.activeSlots,score:b.score,handOffs:b.continuity.handoffs,actionTimingHash:b.actionTimingHash}));
+          JS
+          done
+      - name: Measure real live action boundaries
+        run: |
+          cp scripts/measure-live-gaps.mjs "$RUNNER_TEMP/before/scripts/"
+          for seed in 445001 551001 551002; do
+            (cd "$RUNNER_TEMP/before" && node scripts/measure-live-gaps.mjs "$seed" 90) > "$RUNNER_TEMP/gaps-before-$seed.json" &
+            before=$!
+            node scripts/measure-live-gaps.mjs "$seed" 90 > "$RUNNER_TEMP/gaps-after-$seed.json"
+            wait "$before"
+          done
+          node --input-type=module - "$RUNNER_TEMP" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const output={};
+          for(const category of ['carry','loose']){
+           const pairs=[];
+           for(const seed of [445001,551001,551002]){
+            const read=version=>JSON.parse(fs.readFileSync(process.argv[2]+'/gaps-'+version+'-'+seed+'.json'))[category];
+            const old=read('before'),current=read('after');
+            assert.deepEqual(old.map(r=>r.index),current.map(r=>r.index));
+            old.forEach((r,i)=>pairs.push({seed,index:r.index,before:r.seconds,after:current[i].seconds}));
+           }
+           const summarize=key=>{const v=pairs.map(r=>r[key]).sort((a,b)=>a-b);return {mean:v.reduce((a,b)=>a+b,0)/v.length,p90:v[Math.ceil(v.length*.9)-1],max:v.at(-1)};};
+           output[category]={count:pairs.length,before:summarize('before'),after:summarize('after'),longest:pairs.sort((a,b)=>b.before-a.before).slice(0,3)};
+           console.log(category,JSON.stringify(output[category]));assert.ok(pairs.length>=5);
+           assert.ok(output[category].after.mean<output[category].before.mean,'No improvement in '+category);
+          }
+          fs.writeFileSync('live-gaps.json',JSON.stringify(output,null,2));
+          JS
+      - name: Prepare site on the existing Pages history
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          mkdir -p "$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          cp -a public/game-v5-56 "$site/"
+          cp public/index.html "$site/index.html"
+          node --input-type=module - "$site" <<'JS'
+          import fs from 'node:fs';
+          const dir=process.argv[2];
+          for(const f of ['index.html','game-v5-56/index.html','game-v5-56/main.js','game-v5-56/continuous-worker.js','game-v5-56/game.css']){
+           const path=dir+'/'+f;fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+      - name: Measure Chrome frame intervals on both releases
+        run: |
+          npm install --prefix "$RUNNER_TEMP/scan-browser" playwright-core@1.55.0
+          python3 -m http.server 8844 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/serve.log" 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/scan-browser/node_modules/playwright-core" node scripts/verify-live-gaps-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-gaps
+          path: live-gaps*.json
+      - name: Stage tested files for source and site promotion
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- public/game-v5-56 public/index.html
+          git commit -m "Build the V5.56 match"
+          git push origin "HEAD:refs/heads/release-build/source-${GITHUB_SHA:0:12}"
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          git -C "$site" add -- index.html game-v5-56
+          git -C "$site" commit -m "Publish V5.56 live playback"
+          git -C "$site" push origin "HEAD:refs/heads/release-build/site-${GITHUB_SHA:0:12}"

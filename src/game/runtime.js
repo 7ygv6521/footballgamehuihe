@@ -232,6 +232,7 @@ canvas.width = W;
 canvas.height = H;
 document.getElementById('game-container').appendChild(canvas);
 const ctx = canvas.getContext('2d');
+let fieldLayer=null,fieldHasBackdrop=false,fieldContext=ctx;
 function resize() {
   const box=document.getElementById('game-container');
   const scale = Math.min((box?.clientWidth||innerWidth) / W, (box?.clientHeight||innerHeight) / H);
@@ -314,7 +315,7 @@ diagnostics.configure({version:GAME_VERSION,getContext:()=>({phase:state.phase,r
 for(const [asset,path] of [[bg,'/game-v5-28-preferences/assets/stadium-bg.webp'],[music,'/game-v5-28-preferences/assets/audio/match-music.mp3'],[kickSfx,'/game-v5-28-preferences/assets/audio/kick.mp3'],[goalSfx,'/game-v5-28-preferences/assets/audio/goal-cheer.mp3']])diagnostics.watchAsset(asset,path);
 
 const initialState=JSON.parse(JSON.stringify(state));
-const projectRecords=platform.records||createProjectRecords(()=>buildMatchRecord());
+const projectRecords=platform.records||createProjectRecords(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}));
 diagnostics.setFailureSaver(()=>projectRecords.archive());
 
 function restartSavedMatch(){
@@ -1632,12 +1633,18 @@ function passRate(side) {
 }
 
 function renderStage0() {
-  const endControls=document.getElementById('end-controls');if(endControls)endControls.hidden=state.phase!=='end';
-  ctx.fillStyle = '#081020'; ctx.fillRect(0, 0, W, H);
-  if (bg.complete && bg.naturalWidth) {
-    ctx.drawImage(bg, 0, 0, W, H);
-    ctx.fillStyle = 'rgba(5,10,25,0.55)'; ctx.fillRect(0, 0, W, H);
+  const endControls=document.getElementById('end-controls');if(endControls&&endControls.hidden!==(state.phase!=='end'))endControls.hidden=state.phase!=='end';
+  const loaded=!!(bg.complete&&bg.naturalWidth);
+  if(!fieldLayer||fieldHasBackdrop!==loaded){
+    fieldLayer=document.createElement('canvas');fieldLayer.width=W;fieldLayer.height=H;
+    fieldContext=fieldLayer.getContext('2d');
+    try{
+      fieldContext.fillStyle='#081020';fieldContext.fillRect(0,0,W,H);
+      if(loaded){fieldContext.drawImage(bg,0,0,W,H);fieldContext.fillStyle='rgba(5,10,25,0.55)';fieldContext.fillRect(0,0,W,H);}
+      drawPitchSurface();fieldHasBackdrop=loaded;
+    }finally{fieldContext=ctx;}
   }
+  ctx.drawImage(fieldLayer,0,0);
   drawPitch();
   drawPlayers();
   drawActionAnimations();
@@ -1797,7 +1804,17 @@ function updateStage0(dt) {
     const ready=event.looseControlReadyAt;
     const afterControl=!event.flowHandoff&&Number.isFinite(ready)
       ?Math.min(delta,Math.max(0,event.elapsed+delta-ready)):0;
-    event.elapsed+=delta+afterControl*.65;event.stage=phaseAt(event,event.elapsed);
+    let advance=delta+afterControl*.65;
+    const focus=event.settledFocus;
+    if(focus&&event.elapsed>=focus.at){
+      const stillAt=(a,b)=>a&&b&&Math.hypot(a.x-b.x,a.y-b.y)<.12;
+      const controlled=focus.kind==='carry',owner=event.motion.owner;
+      const settled=controlled
+        ?owner&&stillAt(owner,{x:owner.tx,y:owner.ty})&&stillAt(state.ball,sampleControlledBall(event,event.flowHandoff?.original??event.duration))
+        :stillAt(state.ball,focus.point);
+      if(settled&&state.ballZ<.05)advance=delta*2.5;
+    }
+    event.elapsed+=advance;event.stage=phaseAt(event,event.elapsed);
     updateEventMotion(event);
     const moved=Math.hypot(state.ball.x-previousBall.x,state.ball.y-previousBall.y,state.ballZ-previousBall.z)>.018
       ||previousPlayers.some(({p,x,y})=>Math.hypot(p.x-x,p.y-y)>.025);
@@ -1891,7 +1908,7 @@ function loop(now) {
 if(!platform.headless)requestAnimationFrame(loop);
 }
 const {recordCompletedEvent,buildMatchRecord}=createRuntimeRecorder({chainAfter:()=>{},get v430ActualTaskResults(){return v430ActualTaskResults;},get v415Rules(){return v415Rules;},get v416BakeFacts(){return v416BakeFacts;},get state(){return state;},get TOTAL_ROUNDS(){return TOTAL_ROUNDS;},get nameOf(){return nameOf;},get playerExportSnapshot(){return playerExportSnapshot;},get routeSummary(){return routeSummary;},get checkCompletedEvent(){return checkCompletedEvent;},get snapshotAllPositions(){return snapshotAllPositions;},get snapshotBallState(){return snapshotBallState;},get RULES_VERSION(){return RULES_VERSION;},get teams(){return teams;},get BALANCE_VERSION(){return BALANCE_VERSION;},get PLAYER_DATA(){return PLAYER_DATA;},get v418Settings(){return v418Settings;},get v424Chemistry(){return v424Chemistry;},get v446Coaching(){return v446Coaching;},get v429Tuning(){return v429Tuning;},get v46CellEqual(){return v46CellEqual;},get countMatchStatistics(){return countMatchStatistics;},get RECORD_CONTRACT(){return RECORD_CONTRACT;},get GAME_VERSION(){return GAME_VERSION;},get snapshotTactics(){return snapshotTactics;},get benches(){return benches;},get balanceFingerprint(){return balanceFingerprint;},get BALANCE(){return BALANCE;},get DECISION_CONFIG(){return DECISION_CONFIG;},get diagnostics(){return diagnostics;}});
-const {drawMotionFigureStage0,drawActionAnimations,drawPitch,drawFocusLane,drawBallTrail,drawLandingReticle,drawIntentLines,drawGrid,drawCellOutline,drawGoal,poly,drawPlayers,drawTensionFocus,drawHUDStage0,toggleButton,primaryButton,drawCoachPanel,drawEventPanel,drawSquadCard,drawSquadStrip,drawBottomPanel,drawPlayerRow,drawHalftime,panel,roundRect,drawMotionFigureStage1,drawMotionFigureStage2,drawHUDStage1,drawHUDStage2}=createRenderer({get MOTION_POSES(){return MOTION_POSES;},get attackDir(){return attackDir;},get state(){return state;},get clamp(){return clamp;},get project(){return project;},get ctx(){return ctx;},get isGoalkeeper(){return isGoalkeeper;},get FIELD_L(){return FIELD_L;},get FIELD_W(){return FIELD_W;},get gridPenaltyBox(){return gridPenaltyBox;},get gridGoalArea(){return gridGoalArea;},get penaltySpot(){return penaltySpot;},get laneRange(){return laneRange;},get CELL_X(){return CELL_X;},get CELL_Y(){return CELL_Y;},get routePoint(){return routePoint;},get GRID_COLS(){return GRID_COLS;},get GRID_ROWS(){return GRID_ROWS;},get cellOf(){return cellOf;},get teams(){return teams;},get v437VisibleOwner(){return v437VisibleOwner;},get drawMotionFigure(){return drawMotionFigure;},get W(){return W;},get TOTAL_ROUNDS(){return TOTAL_ROUNDS;},get muteButton(){return muteButton;},get muted(){return muted;},get H(){return H;},get passRate(){return passRate;},get FORMATION_PRESETS(){return FORMATION_PRESETS;},get nameOf(){return nameOf;},get laneButtons(){return laneButtons;},get LANE_LABELS(){return LANE_LABELS;},get styleButtons(){return styleButtons;},get COACH_LABELS(){return COACH_LABELS;},get COACH_HINTS(){return COACH_HINTS;},get v415RolePlayer(){return v415RolePlayer;},get SKILL_KEYS(){return SKILL_KEYS;},get SKILL_LABELS(){return SKILL_LABELS;},get HABIT_LABELS(){return HABIT_LABELS;},get BALL_ROUTE_LABELS(){return BALL_ROUTE_LABELS;},get SQUAD_STRIP(){return SQUAD_STRIP;},get formationButtons(){return formationButtons;},get startButton(){return startButton;},get advanceButton(){return advanceButton;},get MAX_SUBS(){return MAX_SUBS;},get halftimeFieldRows(){return halftimeFieldRows;},get canSwap(){return canSwap;},get benches(){return benches;},get halftimeBenchRows(){return halftimeBenchRows;},get halftimeFormationButtons(){return halftimeFormationButtons;},get halftimeContinueButton(){return halftimeContinueButton;},get v413Draw(){return v413Draw;},get v415Draw(){return v415Draw;},get throwHandAnchors(){return throwHandAnchors;},get v415Hud(){return v415Hud;},get v415Rules(){return v415Rules;},get RESTART_NAMES(){return RESTART_NAMES;},get v434HUD(){return v434HUD;},get v434PrepareState(){return v434PrepareState;}});
+const {drawMotionFigureStage0,drawActionAnimations,drawPitchSurface,drawPitch,drawFocusLane,drawBallTrail,drawLandingReticle,drawIntentLines,drawGrid,drawCellOutline,drawGoal,poly,drawPlayers,drawTensionFocus,drawHUDStage0,toggleButton,primaryButton,drawCoachPanel,drawEventPanel,drawSquadCard,drawSquadStrip,drawBottomPanel,drawPlayerRow,drawHalftime,panel,roundRect,drawMotionFigureStage1,drawMotionFigureStage2,drawHUDStage1,drawHUDStage2}=createRenderer({get MOTION_POSES(){return MOTION_POSES;},get attackDir(){return attackDir;},get state(){return state;},get clamp(){return clamp;},get project(){return project;},get ctx(){return fieldContext;},get isGoalkeeper(){return isGoalkeeper;},get FIELD_L(){return FIELD_L;},get FIELD_W(){return FIELD_W;},get gridPenaltyBox(){return gridPenaltyBox;},get gridGoalArea(){return gridGoalArea;},get penaltySpot(){return penaltySpot;},get laneRange(){return laneRange;},get CELL_X(){return CELL_X;},get CELL_Y(){return CELL_Y;},get routePoint(){return routePoint;},get GRID_COLS(){return GRID_COLS;},get GRID_ROWS(){return GRID_ROWS;},get cellOf(){return cellOf;},get teams(){return teams;},get v437VisibleOwner(){return v437VisibleOwner;},get drawMotionFigure(){return drawMotionFigure;},get W(){return W;},get TOTAL_ROUNDS(){return TOTAL_ROUNDS;},get muteButton(){return muteButton;},get muted(){return muted;},get H(){return H;},get passRate(){return passRate;},get FORMATION_PRESETS(){return FORMATION_PRESETS;},get nameOf(){return nameOf;},get laneButtons(){return laneButtons;},get LANE_LABELS(){return LANE_LABELS;},get styleButtons(){return styleButtons;},get COACH_LABELS(){return COACH_LABELS;},get COACH_HINTS(){return COACH_HINTS;},get v415RolePlayer(){return v415RolePlayer;},get SKILL_KEYS(){return SKILL_KEYS;},get SKILL_LABELS(){return SKILL_LABELS;},get HABIT_LABELS(){return HABIT_LABELS;},get BALL_ROUTE_LABELS(){return BALL_ROUTE_LABELS;},get SQUAD_STRIP(){return SQUAD_STRIP;},get formationButtons(){return formationButtons;},get startButton(){return startButton;},get advanceButton(){return advanceButton;},get MAX_SUBS(){return MAX_SUBS;},get halftimeFieldRows(){return halftimeFieldRows;},get canSwap(){return canSwap;},get benches(){return benches;},get halftimeBenchRows(){return halftimeBenchRows;},get halftimeFormationButtons(){return halftimeFormationButtons;},get halftimeContinueButton(){return halftimeContinueButton;},get v413Draw(){return v413Draw;},get v415Draw(){return v415Draw;},get throwHandAnchors(){return throwHandAnchors;},get v415Hud(){return v415Hud;},get v415Rules(){return v415Rules;},get RESTART_NAMES(){return RESTART_NAMES;},get v434HUD(){return v434HUD;},get v434PrepareState(){return v434PrepareState;}});
 const drawMotionFigure=drawMotionFigureStage2;const drawHUD=drawHUDStage2;
 const {v419Prefs,v419Players,v419Select,v419Decision,v419StartIntent}=createDecisionController({chainSelect:(scene,ordinary)=>ordinary,get defaultPreferences(){return defaultPreferences;},get teams(){return teams;},get v416PlayerId(){return v416PlayerId;},get nameOf(){return nameOf;},get isGoalkeeper(){return isGoalkeeper;},get playerPoint(){return playerPoint;},get v437CanTackle(){return v437CanTackle;},get v419Scene(){return v419Scene;},get randomFor(){return randomFor;},get chooseIntent(){return chooseIntent;},get DECISION_CONFIG(){return DECISION_CONFIG;},get state(){return state;},get geometryLocation(){return geometryLocation;},get beginEvent(){return beginEvent;}});
 
@@ -3074,7 +3091,7 @@ function v415ChargeEventStage1(e){v415Charge(e);if(teams.some(t=>t.length<7)){st
 // V4.16: match length, individual off-ball duties and completed-event statistics.
 
 function v416SelectRounds(value){if(state.phase!=='setup')return false;const rounds=Number(value);if(rounds!==80)return false;TOTAL_ROUNDS=rounds;HALFTIME_ROUND=rounds/2+1;state.matchRounds=rounds;v416RefreshLengthControl();diagnostics.record('match-length-selected',{rounds,normalActions:rounds*NORMAL_ACTIONS_PER_ROUND});return true;}
-function v416RefreshLengthControl(){const control=document.getElementById('match-length-control');if(!control)return;control.hidden=state.phase!=='setup';for(const button of control.querySelectorAll?.('[data-rounds]')||[])button.setAttribute('aria-pressed',String(Number(button.dataset.rounds)===TOTAL_ROUNDS));}
+function v416RefreshLengthControl(){const control=document.getElementById('match-length-control');if(!control)return;const hidden=state.phase!=='setup';if(control.hidden!==hidden)control.hidden=hidden;if(hidden)return;for(const button of control.querySelectorAll?.('[data-rounds]')||[]){const pressed=String(Number(button.dataset.rounds)===TOTAL_ROUNDS);if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);}}
 for(const button of document.querySelectorAll?.('#match-length-control [data-rounds]')||[])button.addEventListener('click',()=>v416SelectRounds(button.dataset.rounds));
 function v416PlayerId(p){return p.side+'-'+p.num;}
 function v416DutyPlan(e,side,ball,points,fixed,approach,time,shooting=false,drawsOverride=null){
@@ -4499,6 +4516,11 @@ function planRunningHandoff(e){
   touchEnd=Math.max(contactEnd,travelEnd,e.v437Uncontrolled?.at||0,e.quickContact?impact+.08:0);
  }
  if(!Number.isFinite(touchEnd)||touchEnd>=original-.06)return;
+ // Mark only ordinary carries and genuinely stationary loose balls. All future
+ // contacts, rolls and touches above must have completed before the tail can run faster.
+ if(kind==='ball-stopped'||kind==='carry'&&!e.contact){
+  e.settledFocus={kind,at:touchEnd,point:loosePoint?{x:loosePoint.x,y:loosePoint.y}:null};
+ }
  const players=teams.flat(),candidates=new Set(e.trace.movements
    .filter(m=>m.ordinaryOffBall&&!m._reachTiming&&!m.presentationBallCritical).map(m=>m.playerId));
  const protectedPlayers=new Set([e.actor,owner,...e.responses.map(r=>r.player),

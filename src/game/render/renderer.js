@@ -1,4 +1,3 @@
-import {matchControlScan} from '../presentation/control-scan.js';
 import {prepareFootballFigure,drawFootballFigure,footballSkinTone,getMangaPortraitCell} from '../presentation/figure.js';
 import {getGamePortrait,GAME_PORTRAIT_FIT} from '../presentation/portrait-catalog.js';
 import {controlledBallVisual} from '../presentation/recorded-event.js';
@@ -32,7 +31,7 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
  const previewPortrait=typeof globalThis.__footballPortraitSample==='function';
  const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(player.side,player.num);
  drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:sample.keeperHands||'open',keeperMotion:projected?{target:{x:projected.x,y:projected.y-(target.z||0)*18.615384615384617*projected.s},reach:sample.keeperReach||0}:null,
-  controlScan:matchControlScan(e,player,e?.elapsed||0,runtime.teams),headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
+  headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
 }
 
 function drawActionAnimations() {
@@ -51,7 +50,7 @@ function drawActionAnimations() {
   }
 }
 
-function drawPitch() {
+function drawPitchSurface() {
   for (let i = 0; i < 12; i++) {
     const a = runtime.project(runtime.FIELD_L * i / 12, 0);
     const b = runtime.project(runtime.FIELD_L * (i + 1) / 12, 0);
@@ -82,6 +81,8 @@ function drawPitch() {
   drawGoal(0);
   drawGoal(runtime.FIELD_L);
   drawGrid();
+}
+function drawPitch() {
   drawFocusLane();
   drawIntentLines();
   drawBallTrail();
@@ -1043,5 +1044,5 @@ function drawMotionFigureStage2(p,s,r,pose,facing){runtime.v415Draw(p,s,r,pose,f
 function drawHUDStage1(){runtime.v415Hud();const rules=runtime.v415Rules();if(runtime.state.phase==='setup')return;runtime.ctx.save();runtime.ctx.font='bold 16px system-ui';runtime.ctx.textAlign='center';runtime.ctx.fillStyle='#ffe7a1';const e=runtime.state.event,verdict=e?.rules?.verdict,visible=verdict&&(!e.rules.stop||e.elapsed>=e.rules.stop.at),text=visible?verdict.kind==='foul'?'身体接触犯规 · '+runtime.RESTART_NAMES[verdict.restart]:verdict.kind==='offside'?'越位 · 间接任意球':verdict.kind==='out'?'出界 · '+runtime.RESTART_NAMES[verdict.restart]:null:rules.pending?runtime.RESTART_NAMES[rules.pending.kind]+' · '+(rules.pending.side===0?'我方':'对手'):e?.result.restart?runtime.RESTART_NAMES[e.result.restart.kind]:null;if(text)runtime.ctx.fillText(text,960,156);runtime.ctx.font='14px system-ui';runtime.ctx.fillStyle='#d5e4e7';runtime.ctx.fillText(`人数 ${runtime.teams[0].length} : ${runtime.teams[1].length}  ·  黄牌 ${rules.cards[0].yellow} : ${rules.cards[1].yellow}  ·  红牌 ${rules.cards[0].red} : ${rules.cards[1].red}`,960,180);runtime.ctx.restore();}
 
 function drawHUDStage2(){runtime.v434HUD();const prep=runtime.v434PrepareState();if(!prep)return;runtime.ctx.save();runtime.ctx.fillStyle='#102034';runtime.ctx.fillRect(630,128,660,40);runtime.ctx.fillStyle='#ffe48b';runtime.ctx.font='bold 18px system-ui';runtime.ctx.textAlign='center';runtime.ctx.fillText(`${prep.kind==='keeper_hold'?'门将保护持球':runtime.RESTART_NAMES[prep.kind]} · 准备 ${Math.min(prep.completed+1,prep.total)}/${prep.total} · 不占比赛回合`,960,155);runtime.ctx.restore();}
-return {drawMotionFigureStage0,drawActionAnimations,drawPitch,drawFocusLane,drawBallTrail,drawLandingReticle,drawIntentLines,drawGrid,drawCellOutline,drawGoal,poly,drawPlayers,drawTensionFocus,drawHUDStage0,toggleButton,primaryButton,drawCoachPanel,drawEventPanel,drawSquadCard,drawSquadStrip,drawBottomPanel,drawPlayerRow,drawHalftime,panel,roundRect,drawMotionFigureStage1,drawMotionFigureStage2,drawHUDStage1,drawHUDStage2};
+return {drawMotionFigureStage0,drawActionAnimations,drawPitchSurface,drawPitch,drawFocusLane,drawBallTrail,drawLandingReticle,drawIntentLines,drawGrid,drawCellOutline,drawGoal,poly,drawPlayers,drawTensionFocus,drawHUDStage0,toggleButton,primaryButton,drawCoachPanel,drawEventPanel,drawSquadCard,drawSquadStrip,drawBottomPanel,drawPlayerRow,drawHalftime,panel,roundRect,drawMotionFigureStage1,drawMotionFigureStage2,drawHUDStage1,drawHUDStage2};
 }
