@@ -1,0 +1,98 @@
+{
+  "game-v5-53-cpu1": {
+    "actions": 18,
+    "phase": "resolving",
+    "metrics": {
+      "preplans": 20,
+      "completedPlans": 20,
+      "readyAtBoundary": 17,
+      "waits": 0,
+      "totalWaitMs": 0,
+      "maxWaitMs": 0,
+      "workerErrors": 0,
+      "workerRestarts": 0,
+      "timeouts": 0,
+      "fallbacks": 0,
+      "totalSnapshotMs": 59.099999999962165,
+      "totalPlanMs": 1849.799999999901,
+      "lastFallback": null,
+      "workerAvailable": true
+    },
+    "frameP95": 16.799999999999272,
+    "maxFrameGap": 133.39999999999986,
+    "errors": []
+  },
+  "game-v5-54-preview-cpu1": {
+    "actions": 18,
+    "phase": "resolving",
+    "metrics": {
+      "preplans": 14,
+      "completedPlans": 23,
+      "readyAtBoundary": 15,
+      "waits": 0,
+      "totalWaitMs": 0,
+      "maxWaitMs": 0,
+      "workerErrors": 0,
+      "workerRestarts": 0,
+      "timeouts": 0,
+      "fallbacks": 0,
+      "totalSnapshotMs": 94.79999999990105,
+      "totalPlanMs": 1578.6000000000058,
+      "lookaheadHits": 8,
+      "lastTransferMs": 5.7000000000116415,
+      "lastFallback": null,
+      "workerAvailable": true
+    },
+    "frameP95": 16.799999999999272,
+    "maxFrameGap": 166.6,
+    "errors": []
+  },
+  "game-v5-53-cpu3": {
+    "actions": 18,
+    "phase": "resolving",
+    "metrics": {
+      "preplans": 20,
+      "completedPlans": 20,
+      "readyAtBoundary": 17,
+      "waits": 0,
+      "totalWaitMs": 0,
+      "maxWaitMs": 0,
+      "workerErrors": 0,
+      "workerRestarts": 0,
+      "timeouts": 0,
+      "fallbacks": 0,
+      "totalSnapshotMs": 185.20000000009895,
+      "totalPlanMs": 1715.100000000064,
+      "lastFallback": null,
+      "workerAvailable": true
+    },
+    "frameP95": 50.10000000000218,
+    "maxFrameGap": 483.3,
+    "errors": []
+  },
+  "game-v5-54-preview-cpu3": {
+    "actions": 18,
+    "phase": "resolving",
+    "metrics": {
+      "preplans": 14,
+      "completedPlans": 23,
+      "readyAtBoundary": 15,
+      "waits": 0,
+      "totalWaitMs": 0,
+      "maxWaitMs": 0,
+      "workerErrors": 0,
+      "workerRestarts": 0,
+      "timeouts": 0,
+      "fallbacks": 0,
+      "totalSnapshotMs": 263.0999999999767,
+      "totalPlanMs": 1560.4000000000524,
+      "lookaheadHits": 8,
+      "lastTransferMs": 9.300000000017462,
+      "lastFallback": null,
+      "workerAvailable": true
+    },
+    "frameP95": 66.70000000000073,
+    "maxFrameGap": 466.54200000000003,
+    "errors": []
+  }
+}
