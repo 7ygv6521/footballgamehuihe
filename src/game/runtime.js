@@ -4466,23 +4466,47 @@ function applyPlaybackSeam(e){
 // finished. Retain the original animation clock while sampling the source
 // clip. Logical coordinates change only when that earlier boundary is reached.
 function planRunningHandoff(e){
- const c=e.v437Collection;
- if(e.type!=='pass'||e.result.outcome!=='complete'||!c||isGoalkeeper(c.owner)||
-    e.result.restart||e.rules?.verdict||e.v445Static||e.specialMoves?.length||
-    e.trace.routine||e.v500PlannedSkill||e.chainShot||e.contact)return;
- const original=e.duration;
- const contactEnd=Math.max(e.impactTime||0,c.touchAt||0,
-   ...((e.trace.reachability||[]).filter(r=>r.eligible).map(r=>r.contactTime||0)));
- // Use a short, explicit first touch. The stock collection stretches the
- // final few centimetres of ball control over the entire animation tail.
- const touchEnd=contactEnd+Math.max(.10,dist(c.point,c.finalBall)/14);
- if(touchEnd>=original-.08)return;
+ if(e.result.restart||e.rules?.verdict||e.v434Preparation||e.v445Static||e.specialMoves?.length||
+    e.trace.routine||e.v500PlannedSkill||e.chainShot||e.result.aerial||e.v4UncontactedIncoming||
+    ['goal','out','wide','high','aerial_pending'].includes(e.result.outcome))return;
+ const c=e.v437Collection,owner=c?.owner||e.motion.owner;
+ if(owner&&isGoalkeeper(owner))return;
+ const original=e.duration,impact=e.impactTime||0;
+ const loosePoint=!owner&&(e.v437Uncontrolled?.point||e.result.landing);
+ const directControl=['carry','duel','tackle'].includes(e.type)&&owner;
+ if(!c&&!directControl&&!loosePoint)return;
+ const reachEnd=Math.max(0,...(e.trace.reachability||[]).filter(r=>r.eligible).map(r=>r.contactTime||0));
+ const contactEnd=Math.max(impact,reachEnd,e.contact&&e.result.contactOccurred?impact+.16:0);
+ let kind,touchEnd;
+ if(c){
+  kind=e.type==='scramble'?'loose-won':owner.side!==e.side?'turnover':e.contact?'duel':'reception';
+  touchEnd=Math.max(contactEnd,c.touchAt)+Math.max(.10,dist(c.point,c.finalBall)/14);
+ }else if(directControl){
+  kind=e.contact?'duel':'carry';
+  touchEnd=Math.max(contactEnd,e.motion.bufferEnd||0,e.motion.recoveryDribble?.endTime||0,
+    ...(e.motion.controlTouches||[]).map(t=>t.time||0));
+ }else{
+  // Start the next race only after the final roll/bounce, including an explicit rebound.
+  if(!e.v437Uncontrolled&&!e.ballFlight&&!e.quickContact)return;
+  kind='ball-stopped';
+  const travelEnd=e.v437Rebound?.end??(impact+(e.ballAfter||[]).reduce((t,leg)=>t+leg.duration,0));
+  touchEnd=Math.max(contactEnd,travelEnd,e.v437Uncontrolled?.at||0,e.quickContact?impact+.08:0);
+ }
+ if(!Number.isFinite(touchEnd)||touchEnd>=original-.06)return;
  const players=teams.flat(),candidates=new Set(e.trace.movements
    .filter(m=>m.ordinaryOffBall&&!m._reachTiming&&!m.presentationBallCritical).map(m=>m.playerId));
- const protectedPlayers=new Set([e.actor,c.owner,...e.responses.map(r=>r.player)]);
+ const protectedPlayers=new Set([e.actor,owner,...e.responses.map(r=>r.player),
+   e.contact?.carrier,e.contact?.challenger,e.contact?.helper]);
  const contacts=new Set((e.trace.reachability||[]).filter(r=>r.eligible).map(r=>r.player));
- for(const at of [touchEnd,(touchEnd+original)/2]){
-  if(at>=original-.08)break;
+ // Bounded checks on the precomputed clip, never per frame. Include the old midpoint.
+ const span=original-touchEnd;
+ const checks=[touchEnd,touchEnd+Math.min(.10,span*.25),touchEnd+span*.5,touchEnd+span*.75,original-.065];
+ for(const at of checks){
+  if(at<touchEnd||at>original-.06)continue;
+  if(directControl&&!c){
+   const ball=sampleControlledBall(e,at),endBall=sampleControlledBall(e,original);
+   if(dist(ball,endBall)>.04||Math.abs((ball.z||0)-(endBall.z||0))>.04)continue;
+  }
   const occupied=new Set(),runners=[];
   let legal=true;
   for(const p of players){
@@ -4492,7 +4516,7 @@ function planRunningHandoff(e){
    const partial=gap>.025;
    if(partial&&(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p)))){legal=false;break;}
    const cell=cellOf(partial?point:target),key=v45CellKey(cell);
-   if(occupied.has(key)){legal=false;break;}
+   if(occupied.has(key)||(loosePoint&&partial&&v46CellEqual(point,loosePoint)!==v46CellEqual(target,loosePoint))){legal=false;break;}
    occupied.add(key);
    if(partial){
     const previous=samplePlayerMotion(e,p,Math.max(0,at-.035)).point;
@@ -4500,8 +4524,8 @@ function planRunningHandoff(e){
    }
   }
   if(!legal)continue;
-  e.flowHandoff={original,at,touchEnd,runners,saved:original-at};
-  e.trace.runningHandoff={original,at,runners:runners.map(r=>v416PlayerId(r.p))};
+  e.flowHandoff={original,at,touchEnd,runners,saved:original-at,kind};
+  e.trace.runningHandoff={original,at,kind,touchEnd,runners:runners.map(r=>v416PlayerId(r.p))};
   e.duration=at;e.timeline.total=at;
   return;
  }
@@ -4516,7 +4540,7 @@ function updateRunningHandoff(e){
  try{
   updateEventMotionStage8(e);
   const c=e.v437Collection;
-  if(time>=c.touchAt){
+  if(c&&time>=c.touchAt){
    const u=motionEase(clamp((time-c.touchAt)/Math.max(.01,h.touchEnd-c.touchAt),0,1));
    const ball=motionLerp(c.point,c.finalBall,u);
    Object.assign(state.ball,{x:ball.x,y:ball.y});

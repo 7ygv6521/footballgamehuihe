@@ -10,7 +10,7 @@ math.random=()=>((randomState=(randomState*1664525+1013904223)>>>0)/4294967296);
 const node={style:{},remove:noop,appendChild:noop,append:noop,replaceChildren:noop,addEventListener:noop,getContext:()=>({}),setAttribute:noop};
 const game=createGame({headless:true,Math:math,crypto:globalThis.crypto,document:{createElement:()=>({...node}),getElementById:()=>({...node})},window:{},innerWidth:1920,innerHeight:1080,addEventListener:noop,Image:class{},Audio:class{play(){return Promise.resolve()}},requestAnimationFrame:noop,performance:{now:()=>0},location:{search:''},records:{update:noop,archive:noop,newMatch:noop},setTimeout:noop,clearTimeout:noop});
 game.startMatch();
-const continuity={handoffs:0,unfinishedRuns:0,clipSecondsSaved:0,largestSupportGroup:0,largestDefensiveGroup:0};
+const continuity={byKind:{},handoffs:0,unfinishedRuns:0,clipSecondsSaved:0,largestSupportGroup:0,largestDefensiveGroup:0};
 let steps=0,visualEndMismatch=0,maxVisualEndGap=0,terminalCorrections=0,maxTerminalCorrection=0,largestCorrections=[],contactRootMismatch=0,maxContactRootGap=0,largestContactMismatches=[],actualContactMismatch=0,maxActualContactGap=0,largestActualContactMismatches=[],uncontrolledBoundaryJumps=0,maxUncontrolledBoundaryJump=0,openForwardOpportunities=0,openForwardCarries=0,vacatedGapChoices=0;
 for(;steps<maxSteps&&game.state.phase!=='end';steps++){
  if(game.state.phase==='halftime'){game.resumeSecondHalf();continue;}
@@ -23,6 +23,11 @@ for(;steps<maxSteps&&game.state.phase!=='end';steps++){
   continuity[field]=Math.max(continuity[field],teamMoves.filter(d=>d.runOpportunity===kind&&d.pathSteps>0).length);
  }
  if(event.flowHandoff){
+  const h=event.flowHandoff,kind=h.kind||'reception';
+  const group=continuity.byKind[kind]??={count:0,secondsSaved:0};
+  group.count++;group.secondsSaved+=h.saved;
+  assert.equal(h.at+.00001>=h.touchEnd,true);
+  if(kind==='ball-stopped')assert.equal(h.at+.00001>=Math.max(event.v437Rebound?.end||0,event.v437Uncontrolled?.at||0),true);
   continuity.handoffs++;continuity.unfinishedRuns+=event.flowHandoff.runners.length;
   continuity.clipSecondsSaved+=event.flowHandoff.saved;
  }
