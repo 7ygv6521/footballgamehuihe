@@ -63,6 +63,7 @@ import {gridPenaltyBox,inGridPenaltyArea,gridGoalArea,inGridGoalArea,penaltySpot
 import {chooseShotAim} from './shot-aim.js';
 import {shotLocation,shotRole,shotPreference,clearShotLine,shotChoiceProfile,calibratedShot} from './shooting-model.js';
 import {ATTRIBUTE_KEYS,ATTRIBUTE_LABELS,initialiseAttributes,effectiveRating,movementPerformance,executionQuality,gridSteps,findGridPath,pathPosition,pathLength} from './ability-engine.js';
+import {updateFormAfterEvent,applyHalftimeComposure,applyPreMatchContext,getFormMeta} from './mental-form.js';
 import {quickLooseTiming,quickLoosePoint,quickLoosePose} from './loose-ball-motion.js';
 import {chooseMotionDirection,projectWorldDirection,nearestDirection8} from './motion-directions.js';
 import {sampleFootballPose, FOOTBALL_ACTIONS, FOOTBALL_CONTACT_PHASE, footballPoseAnchors} from './football-actions.js';
@@ -316,6 +317,7 @@ function restartSavedMatch(){
  projectRecords.archive();
  const wasFailure=!!state.runtimeFailure,values=JSON.parse(JSON.stringify(state.pendingRoleTuning?.values||v429Tuning())),playbackTempo=state.playbackTempo;
  const coaching=validateCoaching(v446Coaching());for(const side of [0,1]){const pending=state.pendingTeamCoaching[side];if(pending)for(const key of ['familiarity','discipline'])coaching[key][side]=pending.values[key];}
+ const savedMorale=[...(state.preMatchMoraleContext||['normal','normal'])];
  const identities=new Map([...teams.flat(),...benches.flat()].map(p=>[v416PlayerId(p),{...(p.preferences||defaultPreferences(p))}]));
  const savedFormation={index:state.formationIndex,cells:state.customFormationCells?.map(c=>[...c]),slots:teams[0].map((p,i)=>p.formationSlot??i),starters:teams[0].map(p=>p.num),substitutes:benches[0].map(p=>p.num)};
  teams[0]=makeTeam(0);teams[1]=makeTeam(1);benches[0]=makeBench(0);benches[1]=makeBench(1);
@@ -323,10 +325,13 @@ function restartSavedMatch(){
  teams[0]=savedFormation.starters.map(num=>byNumber.get(num));benches[0]=savedFormation.substitutes.map(num=>byNumber.get(num));
  teams[0].forEach(p=>{p.onBench=false;});benches[0].forEach(p=>{p.onBench=true;p.x=0;p.y=0;p.tx=0;p.ty=0;});
  for(const key of Object.keys(state))delete state[key];Object.assign(state,JSON.parse(JSON.stringify(initialState)));state.playbackTempo=validPlaybackTempo(playbackTempo);
+ state.preMatchMoraleContext=savedMorale;
  teams[0].forEach((p,i)=>{p.formationSlot=savedFormation.slots[i];});state.formationIndex=savedFormation.index;state.customFormationCells=savedFormation.cells;
  state.carrier=v415RolePlayer(0,9);state.selectedPlayer=state.carrier;applyFormation(state.formationIndex);setPossession(state.carrier);syncControlledBall();
  diagnostics.reset();projectRecords.newMatch();state.matchRounds=TOTAL_ROUNDS;state.dutyMemory=[];v418BindSettings();
- state.teamCoaching=coaching;state.pendingTeamCoaching=[null,null];state.teamCoachingChanges=[];state.teamCoachingInitial=validateCoaching(coaching);for(const p of [...teams.flat(),...benches.flat()])p.preferences=identities.get(v416PlayerId(p))||defaultPreferences(p);
+ state.teamCoaching=coaching;state.pendingTeamCoaching=[null,null];state.teamCoachingChanges=[];state.teamCoachingInitial=validateCoaching(coaching);
+ for(const p of [...teams.flat(),...benches.flat()])p.preferences=identities.get(v416PlayerId(p))||defaultPreferences(p);
+ for(const side of [0,1])if(savedMorale[side]!=='normal')applyPreMatchContext([...teams[side],...benches[side]],savedMorale[side],nextFormRand);
  state.roleTuning=applyDecisionTuning(values);state.pendingRoleTuning=null;state.roleTuningChanges=[];
  state.v434Preparation=null;state.preparationHistory=[];state.v434KeeperReady=null;state.v434PreparationSequence=0;
  document.getElementById('game-runtime-error')?.remove();document.getElementById('end-controls').hidden=true;
@@ -1564,17 +1569,18 @@ function beginHalftimeStage0() {
       p.reaction = '';
     }
   }
+  applyHalftimeComposure(teams);
   for (const p of benches[1]) p.currentStamina = 100;
   let subs = 0;
   for (let i = 1; i < teams[1].length && subs < 3; i++) {
-    if (teams[1][i].currentStamina > 46) continue;
-    const benchIndex = benches[1].findIndex((b) => !isGoalkeeper(b));
+    if (teams[1][i].currentStamina > 46 && (teams[1][i].formTier || 0) > -2) continue;
+    const benchIndex = benches[1].findIndex((b) => !isGoalkeeper(b) && (b.formTier || 0) >= 0);
     if (benchIndex < 0) break;
     if (swapWithBench(1, benchIndex, i)) subs++;
   }
   syncControlledBall();diagnostics.record('halftime',{positions:snapshotAllPositions(),ball:snapshotBallState()});
   state.timer = state.autoPlay ? 2.6 : 0;
-  addLog('中场休息：双方回到阵型、体力部分恢复，可调整阵型与换人。');
+  addLog('中场休息：双方回到阵型、体力恢复，高精神球员平复心态；可查看状态箭头完成换人。');
 }
 function resumeSecondHalf() {
   if (state.phase !== 'halftime') return;
@@ -3059,7 +3065,7 @@ function v416RefreshLengthControl(){const control=document.getElementById('match
 for(const button of document.querySelectorAll?.('#match-length-control [data-rounds]')||[])button.addEventListener('click',()=>v416SelectRounds(button.dataset.rounds));
 function v416PlayerId(p){return p.side+'-'+p.num;}
 function v416DutyPlan(e,side,ball,points,fixed,approach,time,shooting=false,drawsOverride=null){
- const players=teams.flat().map(p=>({id:v416PlayerId(p),name:nameOf(p),side:p.side,role:p.role,positionInstruction:p.positionInstruction,hx:p.hx,hy:p.hy,...(points?.get(p)||e.initialPositions.get(p)),habit:p.habit,leading:p.leading,preferences:v419Prefs(p),stunned:false}));
+ const players=teams.flat().map(p=>({id:v416PlayerId(p),name:nameOf(p),side:p.side,role:p.role,positionInstruction:p.positionInstruction,hasPersona:!!p.hasPersona,hx:p.hx,hy:p.hy,...(points?.get(p)||e.initialPositions.get(p)),habit:p.habit,leading:p.leading,preferences:v419Prefs(p),stunned:false}));
  if(time===0&&!(e.motion?.initialCarrier||state.carrier)&&e.type==='scramble'){
   return v434LooseDuties(players,ball,fixed);
  }
@@ -3175,10 +3181,17 @@ function v417Travel(e,p){
  if(!e.motion?.tracks?.has(p))return 0;const times=new Set([0,e.duration,e.impactTime,e.releaseTime,e.rules?.stop?.at,e.gridPickup?.time].filter(x=>Number.isFinite(x)&&x>=0&&x<=e.duration));for(let i=1;i<20;i++)times.add(e.duration*i/20);for(const segment of v45Movement(e,p)?.segments||[]){times.add(Math.min(e.duration,segment.startTime));times.add(Math.min(e.duration,segment.startTime+segment.seconds));}
  let distance=0,previous=null;const shownOwner=e.motion.owner;e.motion.owner=e.v46OriginalOwner===undefined?shownOwner:e.v46OriginalOwner;try{for(const t of [...times].sort((a,b)=>a-b)){const q=samplePlayerMotion(e,p,t).point;if(previous)distance+=dist(previous,q);previous=q;}}finally{e.motion.owner=shownOwner;}return distance;
 }
+function nextFormRand(){state.formRandomState=((Math.imul((state.formRandomState??0x51f3a9d1)>>>0,1664525)+1013904223)>>>0);return state.formRandomState/4294967296;}
 function applyEventFatigueStage1(e){
  if(e.v417FatigueApplied)return;e.v417FatigueApplied=true;const effort=new Map(),add=(p,n)=>{if(p)effort.set(p,(effort.get(p)||0)+n);};add(e.actor,(BALANCE.fatigue.actionCosts[e.type]||BALANCE.fatigue.fallbackAction));for(const response of e.responses||[])add(response.player,BALANCE.fatigue.response);
  for(const leg of (e.trace.highlight?.joint?.passes||[]).slice(1))add(teams.flat().find(p=>v416PlayerId(p)===leg.fromId),BALANCE.fatigue.actionCosts.pass||BALANCE.fatigue.fallbackAction);
  const actors=[...new Set([...teams.flat(),...e.initialPositions.keys(),...effort.keys()])];for(const p of actors){const metres=v417Travel(e,p),action=effort.get(p)||0;if(metres<.005&&!action)continue;const before=p.currentStamina,loss=(action+metres/CELL_X*BALANCE.fatigue.perCellDistance)*(BALANCE.fatigue.fitnessBase-p.stamina*BALANCE.fatigue.staminaDiscount);p.currentStamina=clamp(before-loss,BALANCE.fatigue.minStamina,BALANCE.fatigue.maxStamina);e.trace.fatigue.push({player:nameOf(p),before:Number(before.toFixed(3)),actionEffort:action,movementMetres:Number(metres.toFixed(3)),movementEffort:Number((metres/CELL_X*BALANCE.fatigue.perCellDistance).toFixed(3)),loss:Number((before-p.currentStamina).toFixed(3)),after:Number(p.currentStamina.toFixed(3)),ordinaryOffBall:!!v45Movement(e,p)?.ordinaryOffBall,source:'actual sampled ground trajectory; charged once'});}
+ const formChanges=updateFormAfterEvent(e,teams,state.score,nextFormRand);
+ if(formChanges.length){
+  e.trace.mentalFormChanges=formChanges.map(c=>({player:nameOf(c.player),mental:c.player.mental,delta:c.delta,formTier:c.player.formTier,reason:c.reason}));
+  const notable=formChanges.find(c=>c.player.side===0&&(c.delta<0||c.player.formTier>=2))||formChanges[0];
+  if(notable){const meta=getFormMeta(notable.player.formTier);addLog(`心态状态：${notable.player.side===0?'我方':'对手'}${notable.player.num}号${notable.player.displayName||''}（精神${notable.player.mental}）因${notable.reason} → ${meta.label}`);}
+ }
 }
 const v417TeamMovement=v410PlanTeamMovementStage3;
 function v410PlanTeamMovementStage4(e){v417TeamMovement(e);if(e.result.restart?.kind!=='penalty')return;for(const m of e.trace.movements.filter(m=>m.ordinaryOffBall)){if(m.turnExecution)continue;const p=teams.flat().find(p=>nameOf(p)===m.player),perf=v45Performance(e,p,'run');m.startTime=e.releaseTime;if(m.segments)for(const segment of m.segments)segment.startTime+=e.releaseTime;m.arrivalTime+=e.releaseTime;if(m.arrivalTime>e.duration){m.interruptedAt=e.duration;const at=v45PointAt(e,p,e.duration);m.plannedTo=m.to;m.to=at;p.tx=at.x;p.ty=at.y;e.motion.tracks.get(p).to=at;}const decision=e.trace.teamMovement.decisions.find(d=>d.player===m.player);if(decision){decision.startTime=m.startTime;decision.arrivalTime=m.arrivalTime;decision.segments=m.segments;decision.to=m.to;}}
@@ -3230,7 +3243,7 @@ for(const p of [...teams.flat(),...benches.flat()])v419Prefs(p);
 const v419Formation=applyFormationStage1;function applyFormationStage2(i){state.v419NextIntent=null;v419Formation(i);for(const p of [...teams.flat(),...benches.flat()])v419Prefs(p);}
 if(!platform.headless)createFormationPanel({document,presets:FORMATION_PRESETS,state,players:()=>teams[0],benchPlayers:()=>benches[0],apply:applyFormation,swapBench:(benchIndex,fieldIndex)=>swapWithBench(0,benchIndex,fieldIndex,{preMatch:state.phase==='setup'}),record:()=>projectRecords.update(),abilityKeys:SKILL_KEYS,abilityLabels:SKILL_LABELS,preferenceKeys:PREFERENCE_KEYS,preferenceLabels:PREFERENCE_LABELS,getPreferences:p=>p.preferences||defaultPreferences(p)});
 
-function v419PreferencesUI(){document.getElementById('v419-preferences')?.remove();const dialog=document.createElement('dialog');dialog.id='v419-preferences';dialog.style.cssText='width:min(760px,95vw);max-height:88vh;overflow:auto;background:#10251c;color:white;border:1px solid #426b54;border-radius:12px;padding:22px;font:15px/1.6 system-ui';const title=document.createElement('h2');title.textContent='球员偏好 · −2 到 2';const note=document.createElement('p');note.textContent='负数偏左、正数偏右，0 为平衡。球员倾向固定，赛前或中场可调整；阵型与教练会影响选择，不改变个人原值。';const playerSelect=document.createElement('select');playerSelect.style.cssText='font:inherit;padding:10px;max-width:100%';const all=[...teams.flat(),...benches.flat()];all.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(p.side===0?'我方 ':'对手 ')+nameOf(p);playerSelect.append(o);});const fields=document.createElement('div');fields.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0';function render(){fields.replaceChildren();const p=all[Number(playerSelect.value)];for(const key of PREFERENCE_KEYS){const label=document.createElement('label');label.textContent=PREFERENCE_LABELS[key]+' ';const input=document.createElement('select');input.style.cssText='font:inherit;min-height:40px';for(const v of [-2,-1,0,1,2]){const o=document.createElement('option');o.value=v;o.textContent=v+' '+({[-2]:'很偏左侧',[-1]:'偏左侧',[0]:'平衡',[1]:'偏右侧',[2]:'很偏右侧'}[v]);input.append(o);}input.value=v419Prefs(p)[key];input.disabled=!['setup','halftime'].includes(state.phase);input.onchange=()=>{p.preferences=validatePreferences({...p.preferences,[key]:Number(input.value)});state.v419NextIntent=null;projectRecords.update();};label.append(input);fields.append(label);}}playerSelect.onchange=render;const close=document.createElement('button');close.textContent='返回游戏';close.style.cssText='padding:12px 22px;font:inherit';close.onclick=()=>dialog.close();dialog.append(title,note,playerSelect,fields,close);document.body.append(dialog);render();dialog.showModal();}
+function v419PreferencesUI(){document.getElementById('v419-preferences')?.remove();const dialog=document.createElement('dialog');dialog.id='v419-preferences';dialog.style.cssText='width:min(840px,95vw);max-height:88vh;overflow:auto;background:#10251c;color:white;border:1px solid #426b54;border-radius:12px;padding:22px;font:15px/1.6 system-ui';const title=document.createElement('h2');title.textContent='球员八项五档偏好（−2～+2）与精神状态抗压';const note=document.createElement('p');note.textContent='全部倾向与纪律统一分五档（−2～+2）：「自主 / 服从」即个人五档纪律（决定听从全队战术概率），「谨慎 / 凶狠」决定站抢与放铲倾向。12项素质里的「精神（1–10）」决定逆风落后或连败时的状态掉档概率；状态五档（−2～+2）只修正执行成功率（每档±6%），绝不改变球员决策意图。';const moraleBar=document.createElement('div');moraleBar.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:#16382b;border:1px solid #3c6e57;border-radius:8px;padding:10px 12px;margin:10px 0';state.preMatchMoraleContext??=['normal','normal'];[0,1].forEach(side=>{const wrap=document.createElement('label');wrap.textContent=(side===0?'我方赛前境遇：':'对手赛前境遇：');const sel=document.createElement('select');sel.style.cssText='font:inherit;padding:6px;margin-left:6px';for(const [k,txt] of [['normal','平稳正常（默认全员 0 档开局）'],['losing_streak','遭遇连败阴影（按个人精神检定低迷/崩盘）'],['winning_streak','连胜士气高涨（按个人精神检定良好）']]){const o=document.createElement('option');o.value=k;o.textContent=txt;sel.append(o);}sel.value=state.preMatchMoraleContext[side];sel.disabled=state.phase!=='setup';sel.onchange=()=>{state.preMatchMoraleContext[side]=sel.value;applyPreMatchContext([...teams[side],...benches[side]],sel.value,nextFormRand);render();};wrap.append(sel);moraleBar.append(wrap);});const playerSelect=document.createElement('select');playerSelect.style.cssText='font:inherit;padding:10px;width:100%';const all=[...teams.flat(),...benches.flat()];function refreshOptions(){const cur=playerSelect.value||'0';playerSelect.replaceChildren();all.forEach((p,i)=>{const o=document.createElement('option');o.value=i;const fm=getFormMeta(p.formTier||0);o.textContent=`${p.side===0?'我方':'对手'} ${p.num}号 ${p.displayName||''}（${p.archetypeLabel||p.role} · 纪律${(p.preferences?.xObey??0)>0?'+'+p.preferences.xObey:p.preferences?.xObey??0} · 精神${p.mental} · 状态${fm.short}）`;playerSelect.append(o);});playerSelect.value=cur;}const summaryBox=document.createElement('p');summaryBox.style.cssText='background:#16382b;border:1px solid #3c6e57;border-radius:8px;padding:10px 12px;margin:12px 0;color:#d8ed91;font-size:14px';const fields=document.createElement('div');fields.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0';function render(){refreshOptions();fields.replaceChildren();const p=all[Number(playerSelect.value)||0],fm=getFormMeta(p.formTier||0);summaryBox.textContent=`${p.num}号 ${p.displayName||''} [${p.archetypeLabel||p.role} · €${p.marketValueM??30}M]｜精神 ${p.mental}/10 · 当前状态：${fm.label}（原因：${p.formReason||'正常'}）｜${p.personaSummary||''}`;for(const key of PREFERENCE_KEYS){const label=document.createElement('label');label.textContent=PREFERENCE_LABELS[key]+' ';const input=document.createElement('select');input.style.cssText='font:inherit;min-height:40px';const [lWord,rWord]=PREFERENCE_LABELS[key].split(' / ');for(const v of [-2,-1,0,1,2]){const o=document.createElement('option');o.value=v;o.textContent=(v>0?'+'+v:v)+' '+({[-2]:'很偏'+lWord,[-1]:'偏'+lWord,[0]:'平衡',[1]:'偏'+rWord,[2]:'很偏'+rWord}[v]);input.append(o);}input.value=v419Prefs(p)[key];input.disabled=!['setup','halftime'].includes(state.phase);input.onchange=()=>{p.preferences=validatePreferences({...p.preferences,[key]:Number(input.value)});state.v419NextIntent=null;state.coachSlot=null;projectRecords.update();render();};label.append(input);fields.append(label);}}playerSelect.onchange=render;const close=document.createElement('button');close.textContent='返回游戏';close.style.cssText='padding:12px 22px;font:inherit';close.onclick=()=>dialog.close();dialog.append(title,note,moraleBar,playerSelect,summaryBox,fields,close);document.body.append(dialog);render();dialog.showModal();}
 document.getElementById('show-preferences')?.addEventListener('click',v419PreferencesUI);
 
 // Remove legacy ability leakage in voluntary tackles, response assignment and restart choices.
@@ -3474,7 +3487,7 @@ function v446Slot(e=null){
  if(state.coachSlot?.key!==key)state.coachSlot={key,settings:validateCoaching(v446Coaching()),orders:[...state.coachOrders],focus:[...state.focusLane],responses:{}};
  return state.coachSlot;
 }
-function v446Response(p,e=null){const slot=v446Slot(e),id=p.id||v416PlayerId(p);if(!slot.responses[id])slot.responses[id]=coachResponse({settings:slot.settings,side:p.side,order:slot.orders[p.side],focus:slot.focus[p.side],personal:p.preferences?.xObey||0,roll:randomFor('教练响应:'+id,e)});return slot.responses[id];}
+function v446Response(p,e=null){const slot=v446Slot(e),id=p.id||v416PlayerId(p);const real=p.hasPersona!=null?p:teams.flat().find(q=>v416PlayerId(q)===id)||p;if(!slot.responses[id])slot.responses[id]=coachResponse({settings:slot.settings,side:p.side,order:slot.orders[p.side],focus:slot.focus[p.side],personal:real.preferences?.xObey||0,hasPersona:!!real.hasPersona,roll:randomFor('教练响应:'+id,e)});return slot.responses[id];}
 function v446Responses(e=null){for(const p of teams.flat())v446Response(p,e);return JSON.parse(JSON.stringify(v446Slot(e).responses));}
 function v424RefreshChemistry(){
  const active=v446Coaching();

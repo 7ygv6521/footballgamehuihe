@@ -1,11 +1,10 @@
-const data={version:'v417-rosters-1',
+import {PLAYER_ENTITIES} from './player-entities.js';
+const data={version:'v553-entities-1',
+entities:PLAYER_ENTITIES,
 initialFormation:[[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [5, 4], [6, 2], [6, 6], [9, 1], [10, 4], [9, 7]],
 initialRoles:['门将', '左后卫', '中卫A', '中卫B', '右后卫', '后腰', '左中场', '右中场', '左边锋', '中锋', '右边锋'],
 // Fictional names identify people independently of their shirt number and assigned role.
-names:[
- ['林川','周启','秦远','许骁','罗野','沈驰','顾航','陈朗','韩锐','陆锋','江越','田佑','方屹','魏星','梁波','苏牧'],
- ['马克斯','里奥','卡尔','诺亚','伊万','保罗','莱昂','丹尼尔','埃里克','阿伦','奥斯卡','卢卡','西蒙','尼克','维克托','亚历克斯'],
-],
+names:PLAYER_ENTITIES.map(team=>team.map(e=>e.name)),
 legacyBenchProfiles:[
   [89, 72, 75, 80, 50, 10],
   [85, 82, 77, 56, 72, 10],
@@ -14,32 +13,14 @@ legacyBenchProfiles:[
   [86, 56, 56, 34, 45, 82],
 ],
 benchRoles:['替补前锋', '替补中场', '替补边锋', '替补后卫', '替补门将'],
-benchTendencies:[
-  { habit: 'shoot', leading: 'attack', coachability: 0.6 },
-  { habit: 'pass', leading: 'spread', coachability: 0.84 },
-  { habit: 'dribble', leading: 'attack', coachability: 0.52 },
-  { habit: 'pass', leading: 'protect', coachability: 0.88 },
-  { habit: 'balanced', leading: 'protect', coachability: 0.9 },
-],
+benchTendencies:PLAYER_ENTITIES[0].slice(11).map(e=>({...e.tendency})),
 legacySkillProfiles:[
   [86, 58, 60, 38, 48, 86], [78, 64, 65, 35, 72, 12], [76, 60, 64, 34, 80, 10],
   [77, 62, 66, 36, 78, 10], [79, 65, 63, 38, 71, 12], [82, 78, 74, 50, 77, 12],
   [78, 78, 76, 58, 69, 10], [79, 73, 74, 62, 71, 10], [77, 69, 79, 78, 50, 10],
   [75, 72, 81, 84, 45, 10], [76, 71, 78, 79, 48, 10],
 ],
-tendencies:[
-  { habit: 'balanced', leading: 'protect', coachability: 0.82 },
-  { habit: 'pass', leading: 'spread', coachability: 0.72 },
-  { habit: 'pass', leading: 'protect', coachability: 0.88 },
-  { habit: 'dribble', leading: 'attack', coachability: 0.55 },
-  { habit: 'pass', leading: 'spread', coachability: 0.76 },
-  { habit: 'pass', leading: 'protect', coachability: 0.91 },
-  { habit: 'pass', leading: 'attack', coachability: 0.67 },
-  { habit: 'dribble', leading: 'spread', coachability: 0.61 },
-  { habit: 'shoot', leading: 'attack', coachability: 0.48 },
-  { habit: 'shoot', leading: 'attack', coachability: 0.73 },
-  { habit: 'dribble', leading: 'protect', coachability: 0.58 },
-],
+tendencies:PLAYER_ENTITIES[0].slice(0,11).map(e=>({...e.tendency})),
 formations:[
   {
     name: '4-3-3',
@@ -92,17 +73,7 @@ formations:[
     roles: ['门将','左后卫','中卫A','中卫B','中卫C','右后卫','左中场','中场','右中场','前锋A','前锋B'],
   },
 ],
-attributes:[
- [5,3,8,5,6,3,1,2,7,8,3,9], [8,7,8,6,6,6,3,7,5,6,4,1],
- [4,3,8,5,5,3,2,9,9,8,9,1], [6,4,7,6,5,4,3,8,8,7,8,1],
- [8,6,8,7,6,6,3,7,6,7,5,1], [5,4,9,8,8,6,4,8,8,9,7,1],
- [6,5,8,9,9,7,5,6,5,9,4,1], [7,7,7,7,7,8,6,6,6,7,5,1],
- [9,9,7,6,7,9,5,3,4,6,3,1], [6,5,7,6,8,7,9,3,9,8,9,1],
- [8,8,8,7,7,8,8,4,5,7,4,1],
- [8,7,8,6,7,7,8,3,7,7,7,1], [6,5,8,9,8,6,5,7,6,8,5,1],
- [9,9,7,5,6,9,5,3,4,6,3,1], [5,4,9,5,6,3,2,9,9,8,9,1],
- [6,3,8,5,6,2,1,2,7,7,3,8],
-]};
+attributes:PLAYER_ENTITIES[0].map(e=>[...e.attributes])};
 function freeze(value){if(value&&typeof value==='object'){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;}
 
 export function validatePlayerData(d){

@@ -1,6 +1,5 @@
-import {blendPositionPreferences,positionInstructionFor} from './position-instructions.js';
-import {preferenceText} from '../data/preferences.js';
-import {COACHING_NUMBERS} from '../config/coaching.default.js';
+import {obeyBadge,describePersonaAxes} from '../data/player-entities.js';
+import {getFormMeta} from '../mental-form.js';
 
 // Preset slots are fixed; only the people assigned to them can change.
 export function formationBand(preset,slot){
@@ -15,7 +14,6 @@ export function formationCellAllowed(preset,slot,col,row,cells){
  return band==='keeper'?col<=1:band==='back'?col>=1&&col<=5:band==='middle'?col>=4&&col<=9:col>=8&&col<=13;
 }
 const relevantAbilities={keeper:['goalkeeping','passing'],back:['pressing','running'],middle:['passing','running'],front:['shooting','dribbling']};
-const signed=n=>(n>0?'+':'')+(Number.isInteger(n)?n:n.toFixed(1));
 function displayLayout(preset){
  const positions=new Map(),backs=Number(preset.name.split('-')[0]),front=Number(preset.name.split('-').at(-1)),frontStart=11-front;
  const line=(slots,y)=>{
@@ -35,16 +33,7 @@ function displayLayout(preset){
  groups.forEach((group,index)=>line(group.slots.sort((a,b)=>a-b),rows[index]||34));
  return positions;
 }
-function topValues(values,labels,limit=2){
- return Object.entries(values||{}).filter(([,value])=>value!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])||b[1]-a[1]).slice(0,limit).map(([key,value])=>preferenceText(key,value)).join(' · ')||'平衡';
-}
-function combined(player,instruction,keys,labels,getPreferences,strength){
- const values=blendPositionPreferences(getPreferences(player),instruction,{heard:true,strength});
- const relevant=keys.filter(key=>(instruction?.bias?.[key]||0)!==0);
- const key=(relevant.length?relevant:keys).slice().sort((a,b)=>Math.abs(values[b]||0)-Math.abs(values[a]||0))[0];
- return preferenceText(key,values[key]||0);
-}
-export function createFormationPanel({document,presets,state,players,benchPlayers,apply,swapBench,record,abilityLabels,preferenceKeys,preferenceLabels,getPreferences}){
+export function createFormationPanel({document,presets,state,players,benchPlayers,apply,swapBench,record,abilityLabels,getPreferences}){
  const dialog=document.getElementById('formation-dialog'),board=document.getElementById('formation-board'),choices=document.getElementById('formation-presets'),bench=document.getElementById('formation-bench'),status=document.getElementById('formation-status'),confirm=document.getElementById('formation-confirm');
  if(!dialog||!board||!choices||!bench||!status||!confirm)return;
  let selected=null,pending=null;
@@ -76,7 +65,7 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
   if(first.kind==='field'&&second.kind==='field'){
    a.formationSlot=second.index;b.formationSlot=first.index;
    apply(state.formationIndex);record();
-   selected=null;pending=null;render();say(name(a)+'与'+name(b)+'已交换；阵型位置数量不变。');
+   selected=null;pending=null;render();say(name(a)+'（'+(a.archetypeLabel||'')+'）与'+name(b)+'（'+(b.archetypeLabel||'')+'）已换位；球风随人走！');
    return;
   }
   const field=first.kind==='field'?first:second,sub=first.kind==='bench'?first:second;
@@ -84,25 +73,24 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
   if(!swapBench(sub.index,fieldIndex)){pending=null;render();say('无法完成换人：请检查门将资格和剩余名额。');return;}
   if(state.phase==='setup')apply(state.formationIndex);
   record();selected=null;pending=null;render();
-  say(state.phase==='setup'?name(incoming)+'进入首发，不占比赛换人名额。':name(incoming)+'上场；本场已换 '+(state.subsUsed?.[0]||0)+' 人。');
+  say(state.phase==='setup'?name(incoming)+'（'+(incoming.archetypeLabel||'')+'）进入首发，不占比赛换人名额。':name(incoming)+'（'+(incoming.archetypeLabel||'')+'）登场；本场已换 '+(state.subsUsed?.[0]||0)+' 人。');
  }
  function card(ref,role,player){
   const button=document.createElement('button');button.type='button';button.className='formation-player-card';
   if(selected?.kind===ref.kind&&selected.index===ref.index)button.classList.add('selected');
   if(pending?.some(item=>item.kind===ref.kind&&item.index===ref.index))button.classList.add('pair');
-  const instruction=ref.kind==='field'?player.positionInstruction||positionInstructionFor(preset(),ref.index):null;
   const personal=getPreferences(player),band=ref.kind==='field'?formationBand(preset(),ref.index):player.role.includes('门将')?'keeper':player.role.includes('前锋')?'front':player.role.includes('后卫')?'back':'middle';
-  const familiarity=state.teamCoaching?.familiarity?.[0]??0,strength=COACHING_NUMBERS.familiarity[familiarity]??.6;
+  const disc=obeyBadge(personal?.xObey??0),fm=getFormMeta(player.formTier||0);
+  const valTag=player.marketValueM?` · €${player.marketValueM}M`:'';
+  const discClass=(player.formTier||0)<0?'formation-card-disc-low':disc.level==='high'?'formation-card-disc-high':disc.level==='low'?'formation-card-disc-low':'formation-card-disc-mid';
   const parts=[
-   ['strong',name(player),''],
-   ['span',role,'formation-card-role'],
-   ['span',relevantAbilities[band].map(key=>(key==='awareness'?'精神':abilityLabels[key]||key)+' '+((key==='awareness'?player.mental:player[key])??'—')).join(' · '),''],
-   ['span','个人 '+topValues(personal,preferenceLabels),''],
-   ['span',instruction?'位置 '+topValues(instruction.bias,preferenceLabels):'位置：待分配',''],
+   ['strong',`${name(player)}${valTag}`,''],
+   ['span',`${role} · ${player.archetypeLabel||'均衡球员'}`,'formation-card-role'],
+   ['span',`${disc.short} · 精${player.mental??5} · ${fm.short}`,discClass],
+   ['span',`${relevantAbilities[band].map(key=>(abilityLabels[key]||key)+((player[key])??'—')).join(' ')}｜${describePersonaAxes(personal,2)}`,'formation-card-combined'],
   ];
-  if(instruction)parts.push(['span','听令时 '+combined(player,instruction,preferenceKeys,preferenceLabels,getPreferences,strength),'formation-card-combined']);
   for(const [tag,value,style] of parts){const node=document.createElement(tag);node.textContent=value;if(style)node.className=style;button.append(node);}
-  button.setAttribute('aria-label',name(player)+'，'+role+'。'+parts.slice(2).map(row=>row[1]).join('。'));
+  button.setAttribute('aria-label',`${name(player)}，${role}，${player.archetypeLabel||''}，${disc.label}，精神${player.mental??5}，状态${fm.label}。${describePersonaAxes(personal,3)}`);
   button.setAttribute('aria-pressed',String(selected?.kind===ref.kind&&selected.index===ref.index));
   button.onclick=()=>choose(ref);return button;
  }
@@ -113,7 +101,7 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
    const heading=document.createElement('h3');heading.textContent=backs+'后卫';group.append(heading);
    for(const [index,value] of presets.entries())if(Number(value.name.split('-')[0])===backs){
     const button=document.createElement('button');button.type='button';button.textContent=value.name;button.className=index===state.formationIndex?'active':'';button.disabled=!editable();
-    button.onclick=()=>{apply(index);selected=null;pending=null;record();render();say('已选 '+value.name+'；位置固定，点两名球员可预览交换。');};group.append(button);
+    button.onclick=()=>{apply(index);selected=null;pending=null;record();render();say('已选 '+value.name+'；球风与纪律统一五档，精神抗压决定状态五档（只修正执行成功率）。');};group.append(button);
    }
    choices.append(group);
   }
@@ -124,20 +112,25 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
    const point=positions.get(slot),button=card({kind:'field',index:slot},f.roles[slot],player);
    button.style.left=point.x+'%';button.style.top=point.y+'%';board.append(button);
   }
-  for(const [index,player] of (benchPlayers()||[]).entries())bench.append(card({kind:'bench',index},'替补 · '+(player.role.includes('门将')?'门将':'外场'),player));
+  for(const [index,player] of (benchPlayers()||[]).entries())bench.append(card({kind:'bench',index},'替补 · '+(player.primaryPos||(player.role.includes('门将')?'门将':'外场')),player));
   const count=document.getElementById('formation-bench-count');
   if(count)count.textContent=state.phase==='halftime'?'替补 5 人 · 已换 '+(state.subsUsed?.[0]||0)+'/5':'替补 5 人 · 赛前换首发不占名额';
   const message=document.createElement('span');
   if(pending){
-   const [a,b]=pending;
+   const [a,b]=pending,pa=person(a),pb=person(b);
    const targetA=b.kind==='field'?f.roles[b.index]:'替补',targetB=a.kind==='field'?f.roles[a.index]:'替补';
-   message.textContent=name(person(a))+' → '+targetA+'；'+name(person(b))+' → '+targetB;confirm.append(message);
+   message.textContent=`${name(pa)} [${pa?.archetypeLabel||''}·${getFormMeta(pa?.formTier||0).short}] → ${targetA}  ⇄  ${name(pb)} [${pb?.archetypeLabel||''}·${getFormMeta(pb?.formTier||0).short}] → ${targetB}`;
+   confirm.append(message);
    const accept=document.createElement('button');accept.type='button';accept.textContent=a.kind!==b.kind&&state.phase==='halftime'?'确认换人':'确认交换';accept.onclick=exchange;confirm.append(accept);
    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';cancel.onclick=()=>{selected=null;pending=null;render();};confirm.append(cancel);
-   say('确认后才会更换首发或消耗换人名额。');
+   say(`对比：${pa?.displayName}（精${pa?.mental}·${describePersonaAxes(getPreferences(pa),2)}） ⇄ ${pb?.displayName}（精${pb?.mental}·${describePersonaAxes(getPreferences(pb),2)}）`);
+  }else if(selected){
+   const chosen=person(selected),prefs=getPreferences(chosen),disc=obeyBadge(prefs?.xObey??0),fm=getFormMeta(chosen?.formTier||0);
+   message.textContent=`${name(chosen)} [${chosen?.archetypeLabel||''} · €${chosen?.marketValueM??30}M]｜${disc.label}｜精神 ${chosen?.mental??5} · 状态 ${fm.label}`;
+   confirm.append(message);
+   say((chosen?.personaSummary||disc.detail)+(editable()?'（点第二名球员可预览换位/换人）':''));
   }else{
-   const chosen=person(selected),instruction=selected?.kind==='field'?chosen?.positionInstruction:null;
-   message.textContent=selected?'已选 '+name(chosen)+(instruction?'｜有球：'+instruction.withBall+'｜无球：'+instruction.withoutBall:'｜个人：'+topValues(getPreferences(chosen),preferenceLabels,4))+(editable()?'；点第二人预览交换。':'；比赛进行中仅查看。'):editable()?'点球员查看详情；点第二人预览交换。':'比赛进行中：可查看球员，赛前或中场可换位。';
+   message.textContent=editable()?'点击球员查看五档球风/纪律、精神抗压与当前状态；状态低迷球员只降执行成功率不改踢法，请及时换人。':'比赛进行中：可查看场上与替补状态箭头与球风档案，中场休息可换人。';
    confirm.append(message);
   }
  }

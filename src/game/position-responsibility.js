@@ -28,14 +28,22 @@ export function responsibilityTargets(p,slot,ball,region,settings){
  const out=[...base,...base.map(t=>({x:t.x,y:Math.round(worldY/(80.3636363636364/PITCH_ROWS)-.5)*(80.3636363636364/PITCH_ROWS)+80.3636363636364/(2*PITCH_ROWS)}))];
  return [...new Map(out.map(t=>[t.x.toFixed(2)+','+t.y.toFixed(2),t])).values()];
 }
-export function responsibilityScore(p,slot,target,region,{attacking,emergency,ball},settings){
+export function responsibilityScore(p,slot,target,region,{attacking,emergency,ball,effPrefs=null},settings){
  if(!settings.enabled)return {total:0,bandBonus:0,laneCost:0,relaxed:false};
  const targetLane=lane(p.side===0?target.y:80.3636363636364-target.y),nearBall=Math.hypot(p.x-ball.x,p.y-ball.y)<=settings.localHelpRadius;
  const rescue=!attacking&&(emergency||nearBall&&['APPROACH','MARK','COVER'].includes(slot.kind));
  const boxRun=attacking&&!!slot.extra.crossingRun,relaxed=rescue||boxRun;
  const affinity=settings.bandAffinity[region.band]?.[slot.kind]||0;
- const bandBonus=rescue?0:affinity*settings.bandGain;
+ let bandBonus=rescue?0:affinity*settings.bandGain;
+ const xRun=Number(effPrefs?.xRun)||0,xWidth=Number(effPrefs?.xWidth)||0,xDef=Number(effPrefs?.xDefense)||0;
+ if(attacking&&!rescue){
+  if(slot.kind==='FORWARD_RUN')bandBonus+=xRun*7;
+  else if(slot.kind==='REST_DEFENCE')bandBonus+=(-xRun)*6+(-xDef)*4;
+  else if(slot.kind==='SUPPORT')bandBonus+=(-xRun)*4;
+ }
  const separation=targetLane===region.effectiveLane?0:targetLane==='center'||region.effectiveLane==='center'?settings.centerTransition:1;
- const laneCost=separation*settings.laneCost*(relaxed?settings.exceptionMultiplier:1);
- return {total:bandBonus-laneCost,bandBonus,laneCost,targetLane,relaxed,reason:rescue?'附近救险或紧急防守优先':boxRun?'传中抢点允许离开原通道':region.exchangeWith?'队友已经互换通道，保留临时换位':'按主要责任区域选择职责与跑位通道'};
+ const cutInside=attacking&&xWidth<-.4&&region.effectiveLane!=='center'&&targetLane==='center';
+ const widthDiscount=cutInside?clamp(1+xWidth*.42,.15,1):1;
+ const laneCost=separation*settings.laneCost*(relaxed?settings.exceptionMultiplier:1)*widthDiscount;
+ return {total:bandBonus-laneCost,bandBonus,laneCost,targetLane,relaxed,reason:rescue?'附近救险或紧急防守优先':boxRun?'传中抢点允许离开原通道':cutInside?'个人偏好内切进入肋部与中路走廊':region.exchangeWith?'队友已经互换通道，保留临时换位':'按主要责任区域选择职责与跑位通道'};
 }

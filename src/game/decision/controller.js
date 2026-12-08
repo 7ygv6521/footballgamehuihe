@@ -4,7 +4,7 @@ const canonicalScene=s=>({...s,players:s.players.map(p=>({...p,x:(Math.max(0,Mat
 export function createDecisionController(runtime){
 function v419Prefs(p){return projectAxes(p.preferences||(p.preferences=runtime.defaultPreferences(p)));}
 
-function v419Players(){return runtime.teams.flat().map(p=>({id:runtime.v416PlayerId(p),name:runtime.nameOf(p),num:p.num,side:p.side,role:p.role,positionInstruction:p.positionInstruction||null,keeper:runtime.isGoalkeeper(p),passing:p.passing,control:p.control,...runtime.playerPoint(p),hx:p.hx,hy:p.hy,stunned:false,activeTackleAvailable:runtime.v437CanTackle(p),preferences:v419Prefs(p)}));}
+function v419Players(){return runtime.teams.flat().map(p=>({id:runtime.v416PlayerId(p),name:runtime.nameOf(p),num:p.num,side:p.side,role:p.role,positionInstruction:p.positionInstruction||null,hasPersona:!!p.hasPersona,keeper:runtime.isGoalkeeper(p),passing:p.passing,control:p.control,...runtime.playerPoint(p),hx:p.hx,hy:p.hy,stunned:false,activeTackleAvailable:runtime.v437CanTackle(p),preferences:v419Prefs(p)}));}
 
 function v419Select(actor,event=null,point=null){const scene=canonicalScene(runtime.v419Scene(actor,point)),draws={coach:scene.coachResponses[runtime.v416PlayerId(actor)].roll,category:runtime.randomFor('决策动作类别:'+runtime.nameOf(actor),event),target:runtime.randomFor('决策具体目标:'+runtime.nameOf(actor),event),method:runtime.randomFor('决策配合方式:'+runtime.nameOf(actor),event),behaviour:runtime.randomFor('禁区受压解围选择:'+runtime.nameOf(actor),event)};return {...runtime.chooseIntent(scene,runtime.DECISION_CONFIG,draws),sceneKey:JSON.stringify(scene),plannedDuringEvent:runtime.state.actionHistory.length+1};}
 
