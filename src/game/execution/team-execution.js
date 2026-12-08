@@ -18,6 +18,7 @@ function v430FitPresentation(e,final=false){
   const displaySpeed=m=>m.defensiveBurst?Math.min(24,Math.max(15,(m.performance?.playbackSpeed||16)*1.8)):Math.min(27,Math.max(13,(m.performance?.playbackSpeed||16)*1.55));
   const release=e.releaseTime||0;
   const cue=m=>{
+   if(e.result.restart?.kind==='penalty')return release;
    if(m.flightReleaseOnly)return release+(m.duty==='FORMATION_SHIFT'?.04:.025);
    if(m.defensiveBurst)return .025;
    const kind=m.duty;
@@ -67,7 +68,7 @@ function v430FitPresentation(e,final=false){
   }
   for(let index=0;index<movements.length;index++){
    const m=movements[index],timing=fitted[index];
-   if(!m.pathSteps){m.startTime=0;m.arrivalTime=0;m.segments=[{startTime:0,path:m.path,seconds:0}];continue;}
+   if(!m.pathSteps){m.startTime=start;m.arrivalTime=start;m.segments=[{startTime:start,path:m.path,seconds:0}];continue;}
    if(!m._preFitTiming){
     const preStart=Number.isFinite(m.startTime)?m.startTime:0;
     const preArrival=Number.isFinite(m.arrivalTime)?m.arrivalTime:(preStart+runtime.pathLength(m.path)/runtime.Math.max(1,m.performance?.playbackSpeed||16));
@@ -76,8 +77,8 @@ function v430FitPresentation(e,final=false){
    let playStart=timing.start,arrival=timing.arrival,seconds=timing.seconds;
    const reach=reachByPlayer.get(m.player),locked=m._reachTiming||(reach?m._preFitTiming:null);
    if(locked){
-    playStart=locked.start;
-    arrival=runtime.Math.max(playStart+.001,locked.arrival);
+    playStart=runtime.Math.max(start,locked.start);
+    arrival=runtime.Math.max(playStart+.001,locked.arrival+playStart-locked.start);
     seconds=runtime.Math.max(.001,arrival-playStart);
    }
    // Remove an exact return to an earlier waypoint from playback only. The
