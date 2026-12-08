@@ -111,7 +111,7 @@ const prepareEventMotion=prepareEventMotionStage16;
 const motionWaypoints=motionWaypointsStage1;
 const bakeControlMotions=bakeControlMotionsStage1;
 const samplePlayerMotion=samplePlayerMotionStage19;
-const updateEventMotion=updateEventMotionStage8;
+const updateEventMotion=updateRunningHandoff;
 
 const applyEventFatigue=e=>{if(EXECUTION_DICE.fatigueEnabled)return applyEventFatigueStage1(e);e.v417FatigueApplied=true;};
 const playerExportSnapshot=playerExportSnapshotStage4;
@@ -989,6 +989,7 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
   event.trace.pressPolicy.carrierStationaryBeforeContact=event.pressPolicy.mode==='protect'&&dist(event.initialPositions.get(protectedCarrier),playerPoint(protectedCarrier))<.001;
   prepareEventMotion(event);
   sanitizeNetPresentation(event,{cell:cellOf,pathLength});
+  planRunningHandoff(event);
   if(type==='carry' && event.contact)state.stats[event.contact.challenger.side].tackles++;
   event.trace.positionsPlanned=snapshotAllPositions();
   diagnostics.record('event-begin',{type,actor:nameOf(actor),outcome:event.result.outcome,retentionMode:event.result.retentionMode||null});
@@ -1789,7 +1790,7 @@ function updateStage0(dt) {
     const moved=Math.hypot(state.ball.x-previousBall.x,state.ball.y-previousBall.y,state.ballZ-previousBall.z)>.018
       ||previousPlayers.some(({p,x,y})=>Math.hypot(p.x-x,p.y-y)>.025);
     if(moved||event.v470LastMotionAt==null)event.v470LastMotionAt=event.elapsed;
-    if(mayCloseQuietTail(event,event.v470LastMotionAt,event.elapsed)){
+    if(!event.flowHandoff&&mayCloseQuietTail(event,event.v470LastMotionAt,event.elapsed)){
       event.elapsed=event.duration;event.stage=phaseAt(event,event.elapsed);updateEventMotion(event);
     }
     if (event.elapsed>=event.duration) {
@@ -3087,15 +3088,28 @@ function v410PlanTeamMovementStage3(e){
  const defendingSide=initialSide==null||e.type==='scramble'?null:1-initialSide;
  const defensiveBudget=defendingSide==null?null:state.v530AttackSeries?.id===e.v530SeriesId?state.v530AttackSeries:null;
  const runCandidates=all.filter(p=>!fixed.has(p)&&!isGoalkeeper(p)).map(p=>{const id=v416PlayerId(p),task=confirmed.get(id),from=e.initialPositions.get(p);return {id,side:p.side,kind:task?.kind,widthFlank:task?.widthFlank,targetGap:task?.target&&from?dist(from,task.target):0,mayMove:!changed&&!!task?.target&&!!from&&dist(from,task.target)>.5,hasSkill:hasOffballRunSkill(p),skillUsed:p.v510RunRound===state.round};});
- const paidRunnerId=buyRun?choosePaidRunner(runCandidates,initialSide):null,skilledRunnerIds=new Set(chooseSkilledRunners(runCandidates).filter(id=>byId.get(id)?.side===initialSide));
+ const paidRunnerId=buyRun?choosePaidRunner(runCandidates.filter(c=>!['SUPPORT','SUPPORT_WIDE','MARK','COVER','REST_DEFENCE','SHAPE'].includes(c.kind)),initialSide):null,skilledRunnerIds=new Set(chooseSkilledRunners(runCandidates).filter(id=>byId.get(id)?.side===initialSide));
  const occupiedFlanks=[0,1].map(flank=>all.some(p=>p.side===initialSide&&!isGoalkeeper(p)&&widthFlank(e.initialPositions.get(p))===flank&&isOuterWidth(e.initialPositions.get(p))));
  const widthRunnerIds=new Set(e.v530SeriesAction>=1&&!e.decision?.scene?.justWonPossession&&!e.result?.restart?chooseWidthRunners(runCandidates,initialSide,occupiedFlanks,[paidRunnerId,...skilledRunnerIds]):[]);
  const liveShift=!changed&&!e.result?.restart&&!e.v445Static&&['pass','carry','shoot'].includes(e.type)&&initialSide!=null;
- const focusBall=e.end||e.target||e.start,activeDefPress=defendingSide!=null&&e.responses.some(r=>r.player.side===defendingSide&&['PRESS','DOUBLE_PRESS'].includes(r.kind));
- const defShiftIds=new Set(liveShift&&defendingSide!=null?all.filter(p=>p.side===defendingSide&&!fixed.has(p)&&!isGoalkeeper(p)&&!v45Movement(e,p)).map(p=>{const id=v416PlayerId(p),task=confirmed.get(id),from=e.initialPositions.get(p),gap=task?.target&&from?dist(from,task.target):0,cells=task?.target&&from?cellDistance(cellOf(from),cellOf(task.target)):0,urgent=['APPROACH','MARK','COVER','CUT_LANE'].includes(task?.kind),ballGap=from&&focusBall?dist(from,focusBall):99;return {id,p,gap,urgent,ballGap,eligible:!!task?.target&&!(task.kind==='APPROACH'&&activeDefPress)&&task.kind!=='COUNTER'&&gap>2.2&&(cells>=2||cells>=1&&urgent&&ballGap<=34)};}).filter(c=>c.eligible).sort((a,b)=>Number(b.urgent)-Number(a.urgent)||(b.gap-a.gap)+(a.ballGap-b.ballGap)*.25||a.p.num-b.p.num).slice(0,4).map(c=>c.id):[]);
- const attShiftIds=new Set(liveShift?all.filter(p=>p.side===initialSide&&!fixed.has(p)&&!isGoalkeeper(p)&&!v45Movement(e,p)).map(p=>{const id=v416PlayerId(p),task=confirmed.get(id),from=e.initialPositions.get(p),gap=task?.target&&from?dist(from,task.target):0,cells=task?.target&&from?cellDistance(cellOf(from),cellOf(task.target)):0;return {id,p,gap,eligible:!skilledRunnerIds.has(id)&&!widthRunnerIds.has(id)&&id!==paidRunnerId&&['REST_DEFENCE','MARK','SUPPORT'].includes(task?.kind)&&cells>=2&&gap>4.5};}).filter(c=>c.eligible).sort((a,b)=>b.gap-a.gap||a.p.num-b.p.num).slice(0,2).map(c=>c.id):[]);
+ // Positional movement uses the confirmed duty. Ball responses and skill runs
+ // retain their own budgets; a routine support or cover step has no team quota.
+ const defShiftIds=new Set(),attShiftIds=new Set();
+ if(liveShift){
+  const pressing=e.responses.some(r=>r.player.side===defendingSide&&['PRESS','DOUBLE_PRESS'].includes(r.kind));
+  for(const p of all){
+   if(isGoalkeeper(p)||fixed.has(p)||v45Movement(e,p))continue;
+   const id=v416PlayerId(p),task=confirmed.get(id),from=e.initialPositions.get(p);
+   if(!from||!task?.target||cellDistance(cellOf(from),cellOf(task.target))<1)continue;
+   if(p.side===defendingSide){
+    if(task.kind!=='APPROACH'||!pressing)defShiftIds.add(id);
+   }else if(['SUPPORT','SUPPORT_WIDE','REST_DEFENCE','MARK','COVER','SHAPE','FORWARD_RUN','COUNTER'].includes(task.kind)){
+    attShiftIds.add(id);
+   }
+  }
+ }
  e.v510PaidRunCount=0;
- e.trace.offballRunPolicy={version:'v5.49-continuous-shift',paidRunnerId,paidRunner:null,skillRunners:[],widthRunners:[],defendingSide,defensiveTeamLimit:4,defensiveTeamUsedBefore:defensiveBudget?.defensiveRuns??0,defensiveTeamRunners:[],defensiveBurstRunner:null,passiveResponseIds:e.responses.map(r=>v416PlayerId(r.player)),chargedSlots:0,ordinaryFreeRuns:0,comboPlanned,attackSeriesAction:e.v530SeriesAction,attackSeriesId:e.v530SeriesId};
+ e.trace.offballRunPolicy={version:'v5.54-free-positioning',paidRunnerId,paidRunner:null,skillRunners:[],widthRunners:[],defendingSide,defensiveTeamLimit:null,defensiveTeamUsedBefore:defensiveBudget?.defensiveRuns??0,defensiveTeamRunners:[],defensiveBurstRunner:null,passiveResponseIds:e.responses.map(r=>v416PlayerId(r.player)),chargedSlots:0,ordinaryFreeRuns:0,comboPlanned,attackSeriesAction:e.v530SeriesAction,attackSeriesId:e.v530SeriesId};
  // No assignment is repeated after an outcome. A changed phase invalidates execution only.
  for(const p of all){const id=v416PlayerId(p),from={...e.initialPositions.get(p)},task=confirmed.get(id),primary=fixed.has(p)||!!v45Movement(e,p);
   if(isGoalkeeper(p)||primary){stationary.push({id,...playerPoint(p)});if(!isGoalkeeper(p))rows.push({id,player:nameOf(p),side:p.side,primary:true,kind:e.responses.find(r=>r.player===p)?.kind||'ACTIVE_ACTION',intent:task||null,reason:'执行本槽已确认的球相关动作或现场响应'});continue;}
@@ -4440,6 +4454,73 @@ function applyPlaybackSeam(e){
  const last=e.trace.motionSamples?.at(-1);
  if(last&&Math.abs(last.elapsed-t)<.0001){last.ball.x=state.ball.x;last.ball.y=state.ball.y;last.ball.z=state.ballZ;for(const row of last.players){const p=teams[row.side].find(q=>q.num===row.num);if(p){row.x=p.x;row.y=p.y;}}}
 }
+// Take a handoff only after the receiver, the ball and every duel have
+// finished. Retain the original animation clock while sampling the source
+// clip. Logical coordinates change only when that earlier boundary is reached.
+function planRunningHandoff(e){
+ const c=e.v437Collection;
+ if(e.type!=='pass'||e.result.outcome!=='complete'||!c||isGoalkeeper(c.owner)||
+    e.result.restart||e.rules?.verdict||e.v445Static||e.specialMoves?.length||
+    e.trace.routine||e.v500PlannedSkill||e.chainShot||e.contact)return;
+ const original=e.duration;
+ const contactEnd=Math.max(e.impactTime||0,c.touchAt||0,
+   ...((e.trace.reachability||[]).filter(r=>r.eligible).map(r=>r.contactTime||0)));
+ // Use a short, explicit first touch. The stock collection stretches the
+ // final few centimetres of ball control over the entire animation tail.
+ const touchEnd=contactEnd+Math.max(.10,dist(c.point,c.finalBall)/14);
+ if(touchEnd>=original-.08)return;
+ const players=teams.flat(),candidates=new Set(e.trace.movements
+   .filter(m=>m.ordinaryOffBall&&!m._reachTiming&&!m.presentationBallCritical).map(m=>m.playerId));
+ const protectedPlayers=new Set([e.actor,c.owner,...e.responses.map(r=>r.player)]);
+ const contacts=new Set((e.trace.reachability||[]).filter(r=>r.eligible).map(r=>r.player));
+ for(const at of [touchEnd,(touchEnd+original)/2]){
+  if(at>=original-.08)break;
+  const occupied=new Set(),runners=[];
+  let legal=true;
+  for(const p of players){
+   const point=samplePlayerMotion(e,p,at).point,id=v416PlayerId(p);
+   const target=playerPoint(p),gap=dist(point,target);
+   if(!Number.isFinite(gap)){legal=false;break;}
+   const partial=gap>.025;
+   if(partial&&(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p)))){legal=false;break;}
+   const cell=cellOf(partial?point:target),key=v45CellKey(cell);
+   if(occupied.has(key)){legal=false;break;}
+   occupied.add(key);
+   if(partial)runners.push({p,point:{...point},target:{...target}});
+  }
+  if(!legal)continue;
+  e.flowHandoff={original,at,touchEnd,runners,saved:original-at};
+  e.trace.runningHandoff={original,at,runners:runners.map(r=>v416PlayerId(r.p))};
+  e.duration=at;e.timeline.total=at;
+  return;
+ }
+}
+
+function updateRunningHandoff(e){
+ const h=e.flowHandoff;
+ if(!h)return updateEventMotionStage8(e);
+ const time=Math.min(e.elapsed,h.at);
+ const elapsed=e.elapsed;
+ e.elapsed=time;e.duration=h.original;
+ try{
+  updateEventMotionStage8(e);
+  const c=e.v437Collection;
+  if(time>=c.touchAt){
+   const u=motionEase(clamp((time-c.touchAt)/Math.max(.01,h.touchEnd-c.touchAt),0,1));
+   const ball=motionLerp(c.point,c.finalBall,u);
+   Object.assign(state.ball,{x:ball.x,y:ball.y});
+  }
+ }finally{e.duration=h.at;e.elapsed=elapsed;}
+ if(time>=h.at){
+  for(const r of h.runners){
+   r.p.tx=r.point.x;r.p.ty=r.point.y;r.p.x=r.point.x;r.p.y=r.point.y;
+   const id=v416PlayerId(r.p);
+   const decision=e.trace.teamMovement?.decisions.find(d=>d.id===id);
+   if(decision){decision.actualTo={...r.point};decision.continuesToward={...r.target};}
+  }
+ }
+}
+
 function updateEventMotionStage8(e){
  if(e.v445Static)v445Highlights.update(e);
  else updateEventMotionStage7(e);

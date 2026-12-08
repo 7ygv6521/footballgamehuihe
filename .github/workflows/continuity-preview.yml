@@ -1,0 +1,32 @@
+name: Continuous movement trial
+on:
+  push:
+    branches: [preview/continuous-support-v554]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build:game
+      - run: node scripts/verify-loose-race.mjs && node scripts/check-decision-scenarios.mjs
+      - name: Full match
+        run: |
+          node scripts/measure-match-decisions.mjs 445001 2200 > continuity-match.json
+          node -e "const r=require('./continuity-match.json');if(r.visualEndMismatch||r.failedCriticalEvents.length||r.uncontrolledBoundaryJumps)process.exit(1)"
+      - name: Real Chrome playback comparison
+        run: |
+          npm install --prefix "$RUNNER_TEMP/trial-browser" playwright-core@1.55.0
+          python3 -m http.server 8844 --bind 127.0.0.1 --directory public >/tmp/continuity-static.log 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/trial-browser/node_modules/playwright-core" node scripts/verify-continuity-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: continuity-measurements
+          path: continuity-*.json

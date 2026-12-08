@@ -7,12 +7,12 @@ const WAIT_TIMEOUT_MS=2000;
 function settingsKey(s){return JSON.stringify([s.coachOrders,s.focusLane,s.roleTuning,s.pendingRoleTuning,s.teamCoaching,s.pendingTeamCoaching,s.teamChemistry,s.pendingChemistry,s.routinePreferences,s.highlightMode]);}
 
 export function createContinuousController({game,WorkerClass,onReady,random}){
- const metrics=()=>game.state.playbackDiagnostics??={preplans:0,completedPlans:0,readyAtBoundary:0,waits:0,totalWaitMs:0,maxWaitMs:0,workerErrors:0,workerRestarts:0,timeouts:0,fallbacks:0,totalSnapshotMs:0,totalPlanMs:0,lastFallback:null};
+ const metrics=()=>game.state.playbackDiagnostics??={preplans:0,completedPlans:0,readyAtBoundary:0,waits:0,totalWaitMs:0,maxWaitMs:0,workerErrors:0,workerRestarts:0,timeouts:0,fallbacks:0,totalSnapshotMs:0,totalPlanMs:0,lookaheadHits:0,lastTransferMs:0,lastFallback:null};
  if(typeof WorkerClass!=='function'){metrics().workerAvailable=false;return null;}
  let worker;
  try{worker=new WorkerClass('./continuous-worker.js',{type:'module'});}catch{metrics().workerAvailable=false;return null;}
  metrics().workerAvailable=true;
- let serial=0,pending=null,ready=null,failedEvent=null,finished=null,waiting=false,waitStarted=0,waitTimer=null,available=true,restartAttempts=0;
+ let serial=0,pending=null,ready=null,failedEvent=null,finished=null,buffered=null,waiting=false,waitStarted=0,waitTimer=null,available=true,restartAttempts=0;
  const now=()=>performance.now();
  function endWait(){
   if(!waiting)return;
@@ -20,7 +20,7 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   waiting=false;clearTimeout(waitTimer);waitTimer=null;
  }
  function resumeWithoutPlan(reason){
-  const wasWaiting=waiting;failedEvent=pending?.event||failedEvent;endWait();pending=null;ready=null;finished=null;
+  const wasWaiting=waiting;failedEvent=pending?.event||failedEvent;endWait();pending=null;ready=null;buffered=null;finished=null;
   const m=metrics();m.fallbacks++;m.lastFallback=reason;
   // Calculate the next legal action on the next animation frame. No fixed delay.
   if(wasWaiting){
@@ -32,7 +32,7 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
  function send(event,key){
   const started=now(),source=checkpoint(game);source.history=compactPlaybackHistory(source.history);
   const id=++serial;
-  pending={id,event,key};ready=null;
+  pending={id,event,key,step:0};ready=null;buffered=null;
   const m=metrics();m.preplans++;m.totalSnapshotMs+=now()-started;
   try{worker.postMessage(packPlaybackTransfer({id,source,routineState:game.exportRoutineRuntime(),seed:Math.floor(random()*4294967296)}));}
   catch(error){available=false;metrics().workerAvailable=false;metrics().workerErrors++;resumeWithoutPlan('post-message');worker.terminate();worker=null;}
@@ -54,7 +54,7 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   if(!pending||pending.event!==event||pending.key!==key)send(event,key);
  }
  function apply(){
-  if(!ready?.graph||!pending||playbackSignature(game)!==ready.signature)return false;
+  if(!ready?.graph||!pending||pending.key!==settingsKey(game.state)||playbackSignature(game)!==ready.signature)return false;
   const history=game.state.actionHistory;
   const entryPositions=new Map(game.teams.flat().map(p=>[p,{x:p.x,y:p.y}]));
   const entryDirections=new Map(game.teams.flat().map(p=>[`${p.side}-${p.num}`,{...(p.motionDirection||{x:p.side===0?1:-1,y:0})}]));
@@ -66,7 +66,14 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   game.linkPlaybackRuns(finished);finished=null;
   game.installPlaybackSeam(entryPositions,entryBall);
   game.state.event.elapsed=0;game.updateEventMotion(game.state.event);
+  const previous=pending;
   pending=null;ready=null;endWait();
+  if(previous.step===0 && !buffered?.error && !buffered?.stoppage){
+   pending={...previous,event:game.state.event,step:1};
+   ready=buffered;
+   if(ready)metrics().lookaheadHits=(metrics().lookaheadHits||0)+1;
+  }
+  buffered=null;
   // Start planning as soon as this event exists, before its first screen frame.
   schedule(game.state.event);
   return true;
@@ -92,13 +99,20 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
  function receive({data}){
   if(!pending||data.id!==pending.id)return;
   const m=metrics();m.completedPlans++;m.totalPlanMs+=Math.max(0,data.planMs||0);restartAttempts=0;
+  if(data.step===1 && pending.step===0){
+   if(data.error||!data.plan?.graph){buffered={stoppage:true};return;}
+   try{buffered=unpackPlaybackTransfer(data.plan);}
+   catch{m.workerErrors++;buffered={error:true};}
+   return;
+  }
+  if((data.step||0)!==pending.step)return;
   if(data.error||!data.plan?.graph){
    if(data.error)m.workerErrors++;
    if(waiting)resumeWithoutPlan(data.error?'worker-error':data.plan?.stoppage?'stoppage':'empty-plan');
    else{failedEvent=pending.event;pending=null;ready=null;}
    return;
   }
-  try{ready=unpackPlaybackTransfer(data.plan);}catch(error){m.workerErrors++;resumeWithoutPlan('invalid-transfer');return;}
+  try{const began=now();ready=unpackPlaybackTransfer(data.plan);m.lastTransferMs=now()-began;}catch(error){m.workerErrors++;resumeWithoutPlan('invalid-transfer');return;}
   if(waiting){
    if(apply())onReady();
    else resumeWithoutPlan('signature-mismatch');
@@ -113,5 +127,5 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   };
  }
  attach(worker);
- return {schedule,finish,reset:()=>{endWait();pending=null;ready=null;failedEvent=null;finished=null;serial++;}};
+ return {schedule,finish,reset:()=>{endWait();pending=null;ready=null;buffered=null;failedEvent=null;finished=null;serial++;}};
 }

@@ -1,0 +1,38 @@
+// Run against a local static server containing the built V5.53 and trial.
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+const report={};
+try{
+ for(const directory of ['game-v5-53','game-v5-54-preview']){
+  const context=await browser.newContext(),page=await context.newPage();
+  const errors=[];page.on('pageerror',err=>errors.push(String(err)));
+  await page.addInitScript(()=>{
+   let seed=445001;
+   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  });
+  await page.goto('http://127.0.0.1:8844/'+directory+'/');
+  await page.evaluate(async()=>{
+   const {game}=await import('./main.js');
+   window.trialGame=game;
+   window.frameGaps=[];
+   let last=performance.now();
+   function frame(now){window.frameGaps.push(now-last);last=now;requestAnimationFrame(frame);}
+   requestAnimationFrame(frame);game.startMatch();
+  });
+  await page.waitForFunction(()=>window.trialGame.state.actionHistory.length>=18,null,{timeout:180000});
+  const result=await page.evaluate(()=>{
+   const game=window.trialGame,gaps=window.frameGaps.slice(1).sort((a,b)=>a-b);
+   return {actions:game.state.actionHistory.length,phase:game.state.phase,
+    metrics:game.state.playbackDiagnostics,frameP95:gaps[Math.floor(gaps.length*.95)],maxFrameGap:gaps.at(-1)};
+  });
+  assert.equal(errors.length,0,JSON.stringify(errors));assert.ok(result.metrics.workerAvailable);
+  assert.equal(result.metrics.workerErrors,0);assert.equal(result.metrics.timeouts,0);
+  assert.ok(result.metrics.readyAtBoundary>0);
+  report[directory]={...result,errors};await context.close();
+ }
+ writeFileSync('continuity-browser.json',JSON.stringify(report,null,2));console.log(report);
+}finally{await browser.close();}
