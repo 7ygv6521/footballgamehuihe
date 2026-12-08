@@ -21,7 +21,7 @@ const skinTones=[
  ['#d2935d','#f8bf8c','#e49d61','#c18253','#704735','#fbd0ad','#985b38','#f9c399','#fbbe86','#fbc5a0','#f8c094','#e3a06b','#f9b37c','#f8c6a2','#cd804b','#fbc396']
 ];
 export const footballSkinTone=(side,num)=>skinTones[side]?.[num-1]||'#d4a17c';
-function drawHead(ctx,shoulder,r,mirror,side,num,bodyAngle,headDiameterR,headAnchor,headAngleDegrees,headSample,headSeatR,headSideR){
+function drawHead(ctx,shoulder,r,mirror,side,num,bodyAngle,headDiameterR,headAnchor,headAngleDegrees,headSample,headSeatR,headSideR,scan){
  // The regenerated atlas ends at the jaw: the same point in the head and shirt
  // remains joined while the face makes a smaller, capped lean than the torso.
  const previewSample=headSample||(typeof globalThis.__footballPortraitSample==='function'?globalThis.__footballPortraitSample(side,num):null);
@@ -37,7 +37,7 @@ function drawHead(ctx,shoulder,r,mirror,side,num,bodyAngle,headDiameterR,headAnc
   x:shoulder.x+(-Math.sin(bodyAngle)*seatR+Math.cos(bodyAngle)*facing*sideR)*r,
   y:shoulder.y+(Math.cos(bodyAngle)*seatR+Math.sin(bodyAngle)*facing*sideR)*r
  };
- ctx.save();ctx.translate(seated.x,seated.y);ctx.rotate(headAngle);ctx.scale(mirror?-1:1,1);
+ ctx.save();ctx.translate(seated.x,seated.y);ctx.rotate(headAngle-facing*scan*12*Math.PI/180);ctx.scale(facing*(1-.07*scan),1);
  const size=headDiameterR*r;
  const anchorX=headAnchor?headAnchor[0]/PORTRAIT_CELL:.33;
  const anchorY=headAnchor?headAnchor[1]/PORTRAIT_CELL:.8;
@@ -77,7 +77,7 @@ export function prepareFootballFigure(root,radius,rawPose,screenDirection,{slide
  const oriented=orientFootballPose(rawPose,screenDirection,{slide,radius,q});
  return {oriented,anchors:directionalFootballAnchors(root,radius,oriented)};
 }
-export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,offset={x:0,y:0},keeperHands='open',keeperMotion=null,headDiameterR=4.5,headAnchor=null,headAngleDegrees=null,headSample=null,headSeatR=null,headSideR=null}){
+export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,offset={x:0,y:0},keeperHands='open',keeperMotion=null,headDiameterR=4.5,headAnchor=null,headAngleDegrees=null,headSample=null,headSeatR=null,headSideR=null,controlScan=0}){
  const r=radius,{oriented,anchors:a}=figure,pose=oriented.pose,d=oriented.direction,color=colorFor(side,goalkeeper),skin=footballSkinTone(side,num);
  const pivot={x:a.pivot.x+(offset.x||0),y:a.pivot.y+(offset.y||0)};
  const theta=(oriented.slideWeight>.04?Math.sign(d.x||1)*Math.min(76,oriented.slideWeight*76):pose.lean)*Math.PI/180;
@@ -99,6 +99,6 @@ export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,
  ctx.fillText(String(num),0,-.73*r);
  ctx.restore();
  const shoulder={x:pivot.x+Math.sin(theta)*2.32*r,y:pivot.y-Math.cos(theta)*2.32*r};
- drawHead(ctx,shoulder,r,face<0,side,num,theta,headDiameterR,headAnchor,headAngleDegrees,headSample,headSeatR,headSideR);
+ drawHead(ctx,shoulder,r,face<0,side,num,theta,headDiameterR,headAnchor,headAngleDegrees,headSample,headSeatR,headSideR,controlScan);
  return a;
 }

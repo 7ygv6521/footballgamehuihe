@@ -1,0 +1,74 @@
+name: Control scan release
+on:
+  push:
+    branches: [release/control-scan-v555]
+permissions:
+  contents: read
+jobs:
+  verify-and-stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Build the match and action library
+        run: npm run build:game && npm run build:animation
+      - name: Verify motion windows and contest rules
+        run: node scripts/verify-control-scan.mjs && node scripts/verify-loose-race.mjs
+      - name: Compare matches with the accepted preview
+        run: |
+          git fetch --depth=1 origin 9db34bfec00fc30362b0949350f410d75e23f6b0
+          git worktree add --detach "$RUNNER_TEMP/before" FETCH_HEAD
+          for seed in 445001 551001 551002; do
+            (cd "$RUNNER_TEMP/before" && node scripts/measure-match-decisions.mjs "$seed") > "$RUNNER_TEMP/before-$seed.json" &
+            previous=$!
+            node scripts/measure-match-decisions.mjs "$seed" > "$RUNNER_TEMP/after-$seed.json"
+            wait "$previous"
+            node --input-type=module - "$RUNNER_TEMP" "$seed" <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const [folder,seed]=process.argv.slice(2);
+          const read=prefix=>JSON.parse(fs.readFileSync(folder+'/'+prefix+'-'+seed+'.json'));
+          const a=read('before'),b=read('after');
+          delete a.gameVersion;delete b.gameVersion;assert.deepEqual(b,a);
+          assert.equal(b.activeSlots,240);assert.equal(b.failedChecks+b.uncontrolledBoundaryJumps+b.visualEndMismatch,0);
+          console.log(JSON.stringify({seed,slots:b.activeSlots,score:b.score,handOffs:b.continuity.handoffs}));
+          JS
+          done
+      - name: Prepare site on the existing Pages history
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          mkdir -p "$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          cp -a public/game-v5-55 "$site/"
+          cp public/index.html "$site/index.html"
+          cp public/animation-atomic-v471/{review.bundle.js,index.html} "$site/animation-atomic-v471/"
+          node --input-type=module - "$site" <<'JS'
+          import fs from 'node:fs';
+          const dir=process.argv[2];
+          for(const f of ['index.html','game-v5-55/index.html','game-v5-55/main.js','game-v5-55/continuous-worker.js','game-v5-55/game.css','animation-atomic-v471/index.html','animation-atomic-v471/review.bundle.js']){
+           const path=dir+'/'+f;fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+      - name: Play the mounted official entrance and action 24 in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/scan-browser" playwright-core@1.55.0
+          python3 -m http.server 8844 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/serve.log" 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/scan-browser/node_modules/playwright-core" node scripts/verify-control-scan-browser.mjs
+      - name: Stage tested files for source and site promotion
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- public/game-v5-55 public/index.html public/animation-atomic-v471/review.bundle.js
+          git commit -m "Build the V5.55 match and action library"
+          git push origin "HEAD:refs/heads/release-build/source-${GITHUB_SHA:0:12}"
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          git -C "$site" add -- index.html game-v5-55 animation-atomic-v471
+          git -C "$site" commit -m "Publish V5.55 and control scan action 24"
+          git -C "$site" push origin "HEAD:refs/heads/release-build/site-${GITHUB_SHA:0:12}"

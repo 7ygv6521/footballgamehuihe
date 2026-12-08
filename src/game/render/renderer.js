@@ -1,3 +1,4 @@
+import {matchControlScan} from '../presentation/control-scan.js';
 import {prepareFootballFigure,drawFootballFigure,footballSkinTone,getMangaPortraitCell} from '../presentation/figure.js';
 import {getGamePortrait,GAME_PORTRAIT_FIT} from '../presentation/portrait-catalog.js';
 import {controlledBallVisual} from '../presentation/recorded-event.js';
@@ -31,7 +32,7 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
  const previewPortrait=typeof globalThis.__footballPortraitSample==='function';
  const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(player.side,player.num);
  drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:sample.keeperHands||'open',keeperMotion:projected?{target:{x:projected.x,y:projected.y-(target.z||0)*18.615384615384617*projected.s},reach:sample.keeperReach||0}:null,
-  headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
+  controlScan:matchControlScan(e,player,e?.elapsed||0,runtime.teams),headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
 }
 
 function drawActionAnimations() {

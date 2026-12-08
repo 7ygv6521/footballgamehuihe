@@ -1,3 +1,4 @@
+import {controlScanWeight} from './control-scan.js';
 import {sampleFootballPose} from '../game/football-actions.js';
 import {sampleKickMotion,sampleKickCue} from './kick-motion.js';
 import {face,turn} from './facing.js';
@@ -18,8 +19,10 @@ export const COMPLETION_SCENES=[
  {id:'21',name:'顺势领球',action:'leadReceive',duration:1.9,description:'接球缓冲后不原地站住，向已定前方或侧方推球并追上；漏接时球按原路线通过。',triggers:{forward:'来球可控、预置下一落点在身前，接球者选择向前领走。',side:'来球可控、预置下一落点在侧方，接球者选择侧向领走。',miss:'本次接球结果预先确定为停球失败；球不受控地继续运动。'},outcomes:[['forward','向前领走'],['side','侧向领走'],['miss','停球失败']]},
  {id:'22',name:'站立捅球与封线收步',action:'poke',duration:1.45,description:'防守者站立接近，短促伸身触球或收步；夺球、捅松、未触球分别播放，不增加硬直。',triggers:{win:'预置站立抢断成功且抢断者控制球。',loose:'预置站立抢断接触成功，但球弹到无人控制的格子。',miss:'预置逼抢只封住路线或主动抢断失败，防守者未碰到球。'},outcomes:[['win','抢先夺球'],['loose','捅成松球'],['miss','封线后收步']]},
  {id:'23',name:'门将扑救与单拳击出',action:'keeperHands',duration:1.65,description:'门将侧身扑向来球并伸出双臂；单拳分支先扑向球，再在实际接触点击球并收拳，球在接触瞬间改变方向。',triggers:{open:'对方进入射门威胁区域，门将已站到预置防守点，张臂准备。',save:'预置射门被门将扑到；门将双臂向球方向伸出并控制／挡出。',punch:'预置来球被门将拳击；单拳在实际触球点击出，球沿已定路线飞离。'},outcomes:[['open','张臂准备'],['save','双臂扑救'],['punch','单拳击出']]},
+ {id:'24',name:'控球抬头观察',action:'controlScan',duration:1.20,description:'球员向前领球，同时抬眼观察，再自然收回视线。',triggers:'普通控球有空间、附近有接应时，与原动作同时播放。',outcomes:[['kept','继续控球']]},
 ];
 const BEATS={
+ controlScan:{kept:[beat(.20,'领球','球在脚边','沿原方向移动','进入控球'),beat(.38,'抬头','球继续移动','下颌贴着肩部抬起','看向前场'),beat(.56,'观察','保持控制','短暂维持视线','继续前进'),beat(1,'继续带球','球留在身前','自然收回视线','保持控球')]},
  oneTouch:{pass:[beat(.32,'迎球','来球沿既定线路到脚边','接应者:先看球，再调整重心','接近触球'),beat(.48,'不停球传出','球在触球瞬间改变为预定传球线路','接应者:复用传球触球姿态','球立即离开'),beat(.78,'球飞向队友','球沿预定地面线路滚动','接应者:跟随收势','接近落点'),beat(1,'结束','球到预定接应位置','接应者:站稳','不预设下一动作')],shot:[beat(.32,'迎球','来球沿既定线路到射门脚边','射手:看球并调整重心','接近触球'),beat(.48,'直接起脚','球在触球瞬间改走预定射门线路','射手:复用射门触球姿态','球立即射出'),beat(.78,'射门飞行','球沿预定射门线路飞行','射手:前倾随摆','接近结果'),beat(1,'结束','球到已定射门结果','射手:站稳','射门结果不由动画决定')]},
  turn:{left:[beat(.26,'向右减速','无球','球员:身体朝右跑，逐渐减速','到达转身处'),beat(.45,'多走半步','无球','球员:仍向右跨出半步，头与肩开始共同转向','走出弧线'),beat(.69,'弧线回身','无球','球员:沿地面短弧线转身，头与躯干都朝左','完成转向'),beat(1,'向左启动','无球','球员:沿已定左侧路线加速','到达预置位置')],right:[beat(.26,'向左减速','无球','球员:身体朝左跑，逐渐减速','到达转身处'),beat(.45,'多走半步','无球','球员:仍向左跨出半步，头与肩开始共同转向','走出弧线'),beat(.69,'弧线回身','无球','球员:沿地面短弧线转身，头与躯干都朝右','完成转向'),beat(1,'向右启动','无球','球员:沿已定右侧路线加速','到达预置位置')]},
  leadReceive:{forward:[beat(.37,'迎球','来球滚向接球者','接球者:整个身体朝向来球接近','到达球旁'),beat(.55,'缓冲领出','球从来向转到身体前侧','接球者:触球后沿短弧线转身','球未停死'),beat(.83,'推球追上','球沿已定前方路线滚动','接球者:头身同向，向球跑去','继续控球'),beat(1,'收在身前','球在预定终点脚边','接球者:减速','接球完成')],side:[beat(.37,'迎球','来球滚向接球者','接球者:整个身体朝向来球接近','到达球旁'),beat(.55,'缓冲领出','球沿身体近侧转向侧方','接球者:触球后沿短弧线转向侧方','球未停死'),beat(.83,'侧向追球','球沿已定侧向路线滚动','接球者:头身同向，向侧方跑去','继续控球'),beat(1,'收在身前','球在预定侧方终点脚边','接球者:减速','接球完成')],miss:[beat(.37,'迎球','来球滚向接球者','接球者:头身面向来球接近','准备停球'),beat(.55,'停球失败','球从预定接触点旁继续滚动','接球者:伸身未触及或未停稳','球未受控'),beat(.83,'球滚远','球沿已定漏球线路运动','接球者:停步后再转身回看','没有取得球权'),beat(1,'结束','球到预定漏球位置','接球者:站稳','后续另算')]},
@@ -31,6 +34,12 @@ export const completionBeats=(action,outcome)=>BEATS[action]?.[outcome]||[];
 export function sampleCompletionScene(action,seconds,duration,outcome){
  const q=clamp(seconds/duration);let actor=p(55,34),defender=null,ball=null,actorPose=sampleFootballPose('mark_run',0),defenderPose=null,target={x:1,y:0},defenderDirection={x:-1,y:0},ballOwner='flight',label='',kickCue=null,actorGoalkeeper=false,actorHands=null,keeperMotion=null;
  switch(action){
+ case 'controlScan':{
+  actor=at(p(49,34),p(56,34),q);ball=p(actor.x+.8,actor.y);
+  actorPose=face(sampleFootballPose('forward_run',q/3),1);
+  actorPose.controlScan=controlScanWeight(seconds-.23);
+  ballOwner='actor';label='领球同时观察前场';break;
+ }
  case 'oneTouch':{
   const shot=outcome==='shot',contact=p(56,34),end=shot?p(105,34,1.2):p(78,34);
   actor=p(55,34);actorPose=q<.3?sampleFootballPose('receive_run',f(q,0,.3)):sampleKickMotion(q,{contact:.46,end:.82,kind:shot?'shoot':'pass',windup:.16});

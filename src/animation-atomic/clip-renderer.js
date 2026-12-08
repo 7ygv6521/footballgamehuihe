@@ -1,5 +1,5 @@
 // The approved figure/effect rendering shared by atomic and composed clips.
-import {prepareFootballFigure} from '../game/presentation/figure.js';
+import {prepareFootballFigure,drawFootballFigure} from '../game/presentation/figure.js';
 import {projectWorldDirection} from '../game/motion-directions.js';
 import {FIGURE_RADIUS,drawTorsoAndHead} from './player-figure.js';
 import {CAMERA_SCALE,project} from './pitch-camera.js';
@@ -16,6 +16,7 @@ export function drawAtomicFigure(ctx,p,pose,side,num,direction,goalkeeper=false,
  const heading=bodyX===null?direction:{x:bodyX,y:Math.sign((pose.bodyFaceY??direction?.y??1)||1)*Math.sqrt(Math.max(0,1-bodyX*bodyX))};
  const screen=projectWorldDirection(project,p,heading),r=FIGURE_RADIUS*root.s;
  const ready=prepareFootballFigure(root,r,pose,screen,{slide:false});
+ if(pose?.controlScan!==undefined){drawFootballFigure(ctx,{radius:r,figure:ready,side,num,controlScan:pose.controlScan});return;}
  const slide=typeof sliding==='number'?sliding:Number(sliding);
  ctx.fillStyle='#072a2488';ctx.beginPath();ctx.ellipse(root.x,root.y+2,r*1.15,r*.39,0,0,Math.PI*2);ctx.fill();
  if(slide>.02){
