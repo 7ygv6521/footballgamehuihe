@@ -8825,7 +8825,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v5.54.0-continuous-support-preview", recordFormat: 54, directory: "game-v5-54-preview", previousDirectory: "game-v5-53", preview: !0 });
+var RELEASE = Object.freeze({ gameVersion: "v5.54.1-continuous-support-preview", recordFormat: 54, directory: "game-v5-54-preview", previousDirectory: "game-v5-53", preview: !0 });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {
@@ -13181,7 +13181,7 @@ function createContinuousController({ game: game2, WorkerClass, onReady, random 
     return metrics().workerAvailable = !1, null;
   let worker;
   try {
-    worker = new WorkerClass("./continuous-worker.js", { type: "module" });
+    worker = new WorkerClass("./continuous-worker.js?v=5.54.1", { type: "module" });
   } catch {
     return metrics().workerAvailable = !1, null;
   }
@@ -13218,7 +13218,7 @@ function createContinuousController({ game: game2, WorkerClass, onReady, random 
     if (!available && restartAttempts < 24) {
       restartAttempts++;
       try {
-        worker = new WorkerClass("./continuous-worker.js", { type: "module" }), attach(worker), available = !0, metrics().workerAvailable = !0, metrics().workerRestarts++;
+        worker = new WorkerClass("./continuous-worker.js?v=5.54.1", { type: "module" }), attach(worker), available = !0, metrics().workerAvailable = !0, metrics().workerRestarts++;
       } catch {
         metrics().workerAvailable = !1;
       }
@@ -14705,8 +14705,8 @@ function createGame(platform = globalThis) {
     let event15 = state.phase === "resolving" ? state.event : null;
     if (event15) {
       continuousFlow?.schedule(event15);
-      let previousBall = { x: state.ball.x, y: state.ball.y, z: state.ballZ }, previousPlayers = teams.flat().map((p4) => ({ p: p4, x: p4.x, y: p4.y }));
-      if (event15.elapsed += dt * playbackTempoRate(event15), event15.stage = phaseAt(event15, event15.elapsed), updateEventMotion(event15), (Math2.hypot(state.ball.x - previousBall.x, state.ball.y - previousBall.y, state.ballZ - previousBall.z) > 0.018 || previousPlayers.some(({ p: p4, x, y }) => Math2.hypot(p4.x - x, p4.y - y) > 0.025) || event15.v470LastMotionAt == null) && (event15.v470LastMotionAt = event15.elapsed), !event15.flowHandoff && mayCloseQuietTail(event15, event15.v470LastMotionAt, event15.elapsed) && (event15.elapsed = event15.duration, event15.stage = phaseAt(event15, event15.elapsed), updateEventMotion(event15)), event15.elapsed >= event15.duration && (finishEvent(), state.autoPlay && !state.event)) {
+      let previousBall = { x: state.ball.x, y: state.ball.y, z: state.ballZ }, previousPlayers = teams.flat().map((p4) => ({ p: p4, x: p4.x, y: p4.y })), delta2 = dt * playbackTempoRate(event15), ready2 = event15.looseControlReadyAt, afterControl = !event15.flowHandoff && Number.isFinite(ready2) ? Math2.min(delta2, Math2.max(0, event15.elapsed + delta2 - ready2)) : 0;
+      if (event15.elapsed += delta2 + afterControl * 0.65, event15.stage = phaseAt(event15, event15.elapsed), updateEventMotion(event15), (Math2.hypot(state.ball.x - previousBall.x, state.ball.y - previousBall.y, state.ballZ - previousBall.z) > 0.018 || previousPlayers.some(({ p: p4, x, y }) => Math2.hypot(p4.x - x, p4.y - y) > 0.025) || event15.v470LastMotionAt == null) && (event15.v470LastMotionAt = event15.elapsed), !event15.flowHandoff && mayCloseQuietTail(event15, event15.v470LastMotionAt, event15.elapsed) && (event15.elapsed = event15.duration, event15.stage = phaseAt(event15, event15.elapsed), updateEventMotion(event15)), event15.elapsed >= event15.duration && (finishEvent(), state.autoPlay && !state.event)) {
         let pause = playbackPause(event15, v415Rules().pending);
         pause === 0 ? continuousFlow ? continuousFlow.finish(event15) || (state.phase === "tactics" && advanceRound(), state.phase === "autoWait" && (state.timer = 0)) : (state.phase === "tactics" && advanceRound(), state.phase === "autoWait" && (platform.headless && !state.event ? chooseAutoAction(state.nextSide) : state.timer = 0)) : (state.phase === "autoWait" || state.phase === "tactics") && (state.timer = pause);
       }
@@ -18095,17 +18095,44 @@ function createGame(platform = globalThis) {
     }
   }
   function planRunningHandoff(e) {
-    let c = e.v437Collection;
-    if (e.type !== "pass" || e.result.outcome !== "complete" || !c || isGoalkeeper(c.owner) || e.result.restart || e.rules?.verdict || e.v445Static || e.specialMoves?.length || e.trace.routine || e.v500PlannedSkill || e.chainShot || e.contact) return;
-    let original = e.duration, touchEnd = Math2.max(
-      e.impactTime || 0,
-      c.touchAt || 0,
-      ...(e.trace.reachability || []).filter((r) => r.eligible).map((r) => r.contactTime || 0)
-    ) + Math2.max(0.1, dist(c.point, c.finalBall) / 14);
-    if (touchEnd >= original - 0.08) return;
-    let players = teams.flat(), candidates2 = new Set(e.trace.movements.filter((m) => m.ordinaryOffBall && !m._reachTiming && !m.presentationBallCritical).map((m) => m.playerId)), protectedPlayers = /* @__PURE__ */ new Set([e.actor, c.owner, ...e.responses.map((r) => r.player)]), contacts = new Set((e.trace.reachability || []).filter((r) => r.eligible).map((r) => r.player));
-    for (let at2 of [touchEnd, (touchEnd + original) / 2]) {
-      if (at2 >= original - 0.08) break;
+    if (e.result.restart || e.rules?.verdict || e.v434Preparation || e.v445Static || e.specialMoves?.length || e.trace.routine || e.v500PlannedSkill || e.chainShot || e.result.aerial || e.v4UncontactedIncoming || ["goal", "out", "wide", "high", "aerial_pending"].includes(e.result.outcome)) return;
+    let c = e.v437Collection, owner = c?.owner || e.motion.owner;
+    if (owner && isGoalkeeper(owner)) return;
+    let original = e.duration, impact = e.impactTime || 0, loosePoint = !owner && (e.v437Uncontrolled?.point || e.result.landing), directControl = ["carry", "duel", "tackle"].includes(e.type) && owner;
+    if (!c && !directControl && !loosePoint) return;
+    let reachEnd = Math2.max(0, ...(e.trace.reachability || []).filter((r) => r.eligible).map((r) => r.contactTime || 0)), contactEnd = Math2.max(impact, reachEnd, e.contact && e.result.contactOccurred ? impact + 0.16 : 0), kind, touchEnd;
+    if (c)
+      kind = e.type === "scramble" ? "loose-won" : owner.side !== e.side ? "turnover" : e.contact ? "duel" : "reception", touchEnd = Math2.max(contactEnd, c.touchAt) + Math2.max(0.1, dist(c.point, c.finalBall) / 14);
+    else if (directControl)
+      kind = e.contact ? "duel" : "carry", touchEnd = Math2.max(
+        contactEnd,
+        e.motion.bufferEnd || 0,
+        e.motion.recoveryDribble?.endTime || 0,
+        ...(e.motion.controlTouches || []).map((t) => t.time || 0)
+      );
+    else {
+      if (!e.v437Uncontrolled && !e.ballFlight && !e.quickContact) return;
+      kind = "ball-stopped";
+      let travelEnd = e.v437Rebound?.end ?? impact + (e.ballAfter || []).reduce((t, leg) => t + leg.duration, 0);
+      touchEnd = Math2.max(contactEnd, travelEnd, e.v437Uncontrolled?.at || 0, e.quickContact ? impact + 0.08 : 0);
+    }
+    if (!Number.isFinite(touchEnd) || touchEnd >= original - 0.06) return;
+    let players = teams.flat(), candidates2 = new Set(e.trace.movements.filter((m) => m.ordinaryOffBall && !m._reachTiming && !m.presentationBallCritical).map((m) => m.playerId)), protectedPlayers = /* @__PURE__ */ new Set([
+      e.actor,
+      owner,
+      ...e.responses.map((r) => r.player),
+      e.contact?.carrier,
+      e.contact?.challenger,
+      e.contact?.helper
+    ]), contacts = new Set((e.trace.reachability || []).filter((r) => r.eligible).map((r) => r.player));
+    kind === "loose-won" && (e.looseControlReadyAt = touchEnd);
+    let span = original - touchEnd, checks = [touchEnd, touchEnd + Math2.min(0.1, span * 0.25), touchEnd + span * 0.5, touchEnd + span * 0.75, original - 0.065];
+    for (let at2 of checks) {
+      if (at2 < touchEnd || at2 > original - 0.06) continue;
+      if (directControl && !c) {
+        let ball = sampleControlledBall(e, at2), endBall = sampleControlledBall(e, original);
+        if (dist(ball, endBall) > 0.04 || Math2.abs((ball.z || 0) - (endBall.z || 0)) > 0.04) continue;
+      }
       let occupied = /* @__PURE__ */ new Set(), runners = [], legal3 = !0;
       for (let p4 of players) {
         let point6 = samplePlayerMotion(e, p4, at2).point, id4 = v416PlayerId(p4), target = playerPoint(p4), gap3 = dist(point6, target);
@@ -18119,7 +18146,7 @@ function createGame(platform = globalThis) {
           break;
         }
         let cell14 = cellOf(partial ? point6 : target), key11 = v45CellKey(cell14);
-        if (occupied.has(key11)) {
+        if (occupied.has(key11) || loosePoint && partial && v46CellEqual(point6, loosePoint) !== v46CellEqual(target, loosePoint)) {
           legal3 = !1;
           break;
         }
@@ -18129,7 +18156,7 @@ function createGame(platform = globalThis) {
         }
       }
       if (legal3) {
-        e.flowHandoff = { original, at: at2, touchEnd, runners, saved: original - at2 }, e.trace.runningHandoff = { original, at: at2, runners: runners.map((r) => v416PlayerId(r.p)) }, e.duration = at2, e.timeline.total = at2;
+        e.flowHandoff = { original, at: at2, touchEnd, runners, saved: original - at2, kind }, e.trace.runningHandoff = { original, at: at2, kind, touchEnd, runners: runners.map((r) => v416PlayerId(r.p)) }, e.duration = at2, e.timeline.total = at2;
         return;
       }
     }
@@ -18142,7 +18169,7 @@ function createGame(platform = globalThis) {
     try {
       updateEventMotionStage8(e);
       let c = e.v437Collection;
-      if (time >= c.touchAt) {
+      if (c && time >= c.touchAt) {
         let u = motionEase(clamp41((time - c.touchAt) / Math2.max(0.01, h.touchEnd - c.touchAt), 0, 1)), ball = motionLerp(c.point, c.finalBall, u);
         Object.assign(state.ball, { x: ball.x, y: ball.y });
         let sample3 = e.trace.motionSamples?.at(-1);
