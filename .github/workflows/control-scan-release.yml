@@ -24,6 +24,7 @@ jobs:
         run: |
           git fetch --depth=1 origin 9db34bfec00fc30362b0949350f410d75e23f6b0
           git worktree add --detach "$RUNNER_TEMP/before" FETCH_HEAD
+          cp scripts/measure-match-decisions.mjs "$RUNNER_TEMP/before/scripts/measure-match-decisions.mjs"
           for seed in 445001 551001 551002; do
             (cd "$RUNNER_TEMP/before" && node scripts/measure-match-decisions.mjs "$seed") > "$RUNNER_TEMP/before-$seed.json" &
             previous=$!
@@ -37,7 +38,7 @@ jobs:
           const a=read('before'),b=read('after');
           delete a.gameVersion;delete b.gameVersion;assert.deepEqual(b,a);
           assert.equal(b.activeSlots,240);assert.equal(b.failedChecks+b.uncontrolledBoundaryJumps+b.visualEndMismatch,0);
-          console.log(JSON.stringify({seed,slots:b.activeSlots,score:b.score,handOffs:b.continuity.handoffs}));
+          console.log(JSON.stringify({seed,slots:b.activeSlots,score:b.score,handOffs:b.continuity.handoffs,actionTimingHash:b.actionTimingHash}));
           JS
           done
       - name: Prepare site on the existing Pages history

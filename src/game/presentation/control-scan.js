@@ -8,7 +8,7 @@ function hasRoom(player, teams) {
  let coveringDefender = false;
  for (const opponent of teams[1-player.side]) {
   if (Math.abs(Math.floor(opponent.x/PITCH_CW)-col)<=1 && Math.abs(Math.floor(opponent.y/PITCH_CH)-row)<=1) return false;
-  if (opponent.num!==1 && dir*(opponent.x-player.x)>=0) coveringDefender=true;
+  if (!opponent.role?.includes('门将') && dir*(opponent.x-player.x)>=0) coveringDefender=true;
  }
  const advanced = dir*(player.x-PITCH.width/2)>PITCH.width/6;
  if (advanced && !coveringDefender) return false;
@@ -18,7 +18,7 @@ function hasRoom(player, teams) {
 // Called only by the canvas renderer, using visible positions at control.
 // The clock, ball, tactical choice and worker snapshot are never modified.
 export function matchControlScan(event, player, time, teams) {
- if (!event || player.num===1 || event.result?.restart || event.v434Preparation ||
+ if (!event || player.role?.includes('门将') || event.result?.restart || event.v434Preparation ||
      event.v445Static || event.rules?.verdict || event.contact || event.chainShot ||
      event.v500PlannedSkill || event.v500ComboPart===2 || event.decision?.chainIntent || event.specialMoves?.length || event.trace?.routine ||
      event.result?.wallPhase || event.result?.followup || event.result?.feint || event.result?.aerial) return 0;

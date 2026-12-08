@@ -17,6 +17,8 @@ assert.equal(at({...carry},.22,p,[[p,mate],[{...back,x:53}]]),0);
 assert.equal(at({...carry},.22,p,[[p],[back]]),0);
 const striker={...p,x:90},breakaway={...carry,actor:striker,motion:{initialCarrier:striker}};
 assert.equal(at(breakaway,.22,striker,[[striker,{...mate,x:94}],[back]]),0);
+const keeper={...p,num:12,role:'门将'};
+assert.equal(at({...carry,actor:keeper,motion:{initialCarrier:keeper}},.22,keeper,[[keeper,mate],[back]]),0);
 const pass={...carry,type:'pass',side:0,releaseTime:.30,v437Collection:{owner:mate,touchAt:.68}};
 assert.equal(at(pass,.1,mate),0);
 assert.ok(at(pass,.77,mate)>0);

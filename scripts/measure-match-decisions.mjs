@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {createGame} from '../src/game/runtime.js';
 import {PITCH_CW,PITCH_CH} from '../src/game/config/pitch.default.js';
@@ -10,6 +11,7 @@ math.random=()=>((randomState=(randomState*1664525+1013904223)>>>0)/4294967296);
 const node={style:{},remove:noop,appendChild:noop,append:noop,replaceChildren:noop,addEventListener:noop,getContext:()=>({}),setAttribute:noop};
 const game=createGame({headless:true,Math:math,crypto:globalThis.crypto,document:{createElement:()=>({...node}),getElementById:()=>({...node})},window:{},innerWidth:1920,innerHeight:1080,addEventListener:noop,Image:class{},Audio:class{play(){return Promise.resolve()}},requestAnimationFrame:noop,performance:{now:()=>0},location:{search:''},records:{update:noop,archive:noop,newMatch:noop},setTimeout:noop,clearTimeout:noop});
 game.startMatch();
+const actionTiming=createHash("sha256");
 const continuity={byKind:{},measuredChases:0,firstChaseVisibleBy25ms:0,raceSeparationClips:0,raceSeparationSecondsSaved:0,handoffs:0,unfinishedRuns:0,clipSecondsSaved:0,largestSupportGroup:0,largestDefensiveGroup:0};
 let steps=0,visualEndMismatch=0,maxVisualEndGap=0,terminalCorrections=0,maxTerminalCorrection=0,largestCorrections=[],contactRootMismatch=0,maxContactRootGap=0,largestContactMismatches=[],actualContactMismatch=0,maxActualContactGap=0,largestActualContactMismatches=[],uncontrolledBoundaryJumps=0,maxUncontrolledBoundaryJump=0,openForwardOpportunities=0,openForwardCarries=0,vacatedGapChoices=0;
 for(;steps<maxSteps&&game.state.phase!=='end';steps++){
@@ -18,6 +20,9 @@ for(;steps<maxSteps&&game.state.phase!=='end';steps++){
  if(!game.state.event)game.chooseAutoAction(game.state.nextSide);
  const event=game.state.event;
  if(!event)continue;
+ actionTiming.update(JSON.stringify([event.type,event.actor?.side,event.actor?.num,event.result?.outcome,
+  event.releaseTime,event.impactTime,event.duration,event.flowHandoff?.at,event.v437Collection?.touchAt,
+  event.contact?.time,event.start,event.target,event.result?.landing])+'\n');
  if(event.type==='scramble'){
   const routes=event.v546Race?.chases.filter(chase=>chase.path.length>1)||[];
   if(routes.length){
@@ -99,4 +104,5 @@ stats.wingRate=Number((stats.wingActions/Math.max(1,stats.wingActions+stats.cent
 stats.carrySlotRate=Number((stats.carries/Math.max(1,stats.activeSlots)).toFixed(4));
 stats.openForwardCarryRate=Number((stats.openForwardCarries/Math.max(1,stats.openForwardOpportunities)).toFixed(4));
 stats.longPassRate=Number((stats.longPasses/Math.max(1,stats.ordinaryPasses)).toFixed(4));
+stats.actionTimingHash=actionTiming.digest('hex');
 console.log(JSON.stringify(stats));
