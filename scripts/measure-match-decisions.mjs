@@ -10,7 +10,7 @@ math.random=()=>((randomState=(randomState*1664525+1013904223)>>>0)/4294967296);
 const node={style:{},remove:noop,appendChild:noop,append:noop,replaceChildren:noop,addEventListener:noop,getContext:()=>({}),setAttribute:noop};
 const game=createGame({headless:true,Math:math,crypto:globalThis.crypto,document:{createElement:()=>({...node}),getElementById:()=>({...node})},window:{},innerWidth:1920,innerHeight:1080,addEventListener:noop,Image:class{},Audio:class{play(){return Promise.resolve()}},requestAnimationFrame:noop,performance:{now:()=>0},location:{search:''},records:{update:noop,archive:noop,newMatch:noop},setTimeout:noop,clearTimeout:noop});
 game.startMatch();
-const continuity={byKind:{},raceSeparationClips:0,raceSeparationSecondsSaved:0,handoffs:0,unfinishedRuns:0,clipSecondsSaved:0,largestSupportGroup:0,largestDefensiveGroup:0};
+const continuity={byKind:{},measuredChases:0,firstChaseVisibleBy25ms:0,raceSeparationClips:0,raceSeparationSecondsSaved:0,handoffs:0,unfinishedRuns:0,clipSecondsSaved:0,largestSupportGroup:0,largestDefensiveGroup:0};
 let steps=0,visualEndMismatch=0,maxVisualEndGap=0,terminalCorrections=0,maxTerminalCorrection=0,largestCorrections=[],contactRootMismatch=0,maxContactRootGap=0,largestContactMismatches=[],actualContactMismatch=0,maxActualContactGap=0,largestActualContactMismatches=[],uncontrolledBoundaryJumps=0,maxUncontrolledBoundaryJump=0,openForwardOpportunities=0,openForwardCarries=0,vacatedGapChoices=0;
 for(;steps<maxSteps&&game.state.phase!=='end';steps++){
  if(game.state.phase==='halftime'){game.resumeSecondHalf();continue;}
@@ -18,6 +18,16 @@ for(;steps<maxSteps&&game.state.phase!=='end';steps++){
  if(!game.state.event)game.chooseAutoAction(game.state.nextSide);
  const event=game.state.event;
  if(!event)continue;
+ if(event.type==='scramble'){
+  const routes=event.v546Race?.chases.filter(chase=>chase.path.length>1)||[];
+  if(routes.length){
+   continuity.measuredChases++;
+   if(routes.some(({player})=>{
+    const a=game.samplePlayerMotion(event,player,0).point,b=game.samplePlayerMotion(event,player,Math.min(.025,event.impactTime)).point;
+    return Math.hypot(a.x-b.x,a.y-b.y)>.05;
+   }))continuity.firstChaseVisibleBy25ms++;
+  }
+ }
  const teamMoves=event.trace.teamMovement?.decisions||[];
  for(const [kind,field] of [['support-shift','largestSupportGroup'],['defensive-shift','largestDefensiveGroup']]){
   continuity[field]=Math.max(continuity[field],teamMoves.filter(d=>d.runOpportunity===kind&&d.pathSteps>0).length);

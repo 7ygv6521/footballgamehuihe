@@ -17,7 +17,7 @@ try{
   });
   await page.goto('http://127.0.0.1:8844/'+directory+'/');
   await page.evaluate(async()=>{
-   const {game}=await import('./main.js');
+   const {game}=await import(document.querySelector('script[type="module"][src*="main.js"]').src);
    window.trialGame=game;
    window.frameGaps=[];
    let last=performance.now();

@@ -10,7 +10,7 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
  const metrics=()=>game.state.playbackDiagnostics??={preplans:0,completedPlans:0,readyAtBoundary:0,waits:0,totalWaitMs:0,maxWaitMs:0,workerErrors:0,workerRestarts:0,timeouts:0,fallbacks:0,totalSnapshotMs:0,totalPlanMs:0,lookaheadHits:0,lastTransferMs:0,lastFallback:null};
  if(typeof WorkerClass!=='function'){metrics().workerAvailable=false;return null;}
  let worker;
- try{worker=new WorkerClass('./continuous-worker.js',{type:'module'});}catch{metrics().workerAvailable=false;return null;}
+ try{worker=new WorkerClass('./continuous-worker.js?v=5.54.1',{type:'module'});}catch{metrics().workerAvailable=false;return null;}
  metrics().workerAvailable=true;
  let serial=0,pending=null,ready=null,failedEvent=null,finished=null,buffered=null,waiting=false,waitStarted=0,waitTimer=null,available=true,restartAttempts=0;
  const now=()=>performance.now();
@@ -47,7 +47,7 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   if(startsCombo||startsChainShot)return;
   if(!available&&restartAttempts<24){
    restartAttempts++;
-   try{worker=new WorkerClass('./continuous-worker.js',{type:'module'});attach(worker);available=true;metrics().workerAvailable=true;metrics().workerRestarts++;}
+   try{worker=new WorkerClass('./continuous-worker.js?v=5.54.1',{type:'module'});attach(worker);available=true;metrics().workerAvailable=true;metrics().workerRestarts++;}
    catch{metrics().workerAvailable=false;}
   }
   if(!available)return;
