@@ -20,7 +20,7 @@ jobs:
         run: |
           for seed in 445001 551001 551002; do
             node scripts/measure-match-decisions.mjs "$seed" 2200 > "continuity-match-$seed.json"
-            node -e "const r=require('./continuity-match-$seed.json');if(r.failedChecks||r.visualEndMismatch||r.uncontrolledBoundaryJumps||!r.continuity.handoffs||!r.continuity.unfinishedRuns)process.exit(1)"
+            node -e "const r=require('./continuity-match-$seed.json');if(r.failedChecks||r.visualEndMismatch||r.uncontrolledBoundaryJumps||!r.continuity.handoffs||!r.continuity.unfinishedRuns){console.log(r);process.exit(1)}"
           done
           node --input-type=module <<'JS'
           import fs from 'node:fs';

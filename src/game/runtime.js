@@ -4504,9 +4504,6 @@ function planRunningHandoff(e){
  const protectedPlayers=new Set([e.actor,owner,...e.responses.map(r=>r.player),
    e.contact?.carrier,e.contact?.challenger,e.contact?.helper]);
  const contacts=new Set((e.trace.reachability||[]).filter(r=>r.eligible).map(r=>r.player));
- // After a settled race, the loser's remaining separation is positional only.
- // Keep its current root if the contest cell has already cleared.
- const separating=new Set((e.v546Race?.chases||[]).map(chase=>chase.player).filter(p=>p!==owner));
  if(kind==='loose-won')e.looseControlReadyAt=touchEnd;
  // Bounded checks on the precomputed clip, never per frame. Include the old midpoint.
  const span=original-touchEnd;
@@ -4524,8 +4521,7 @@ function planRunningHandoff(e){
    const target=playerPoint(p),gap=dist(point,target);
    if(!Number.isFinite(gap)){legal=false;break;}
    const partial=gap>.025;
-   const canSeparate=kind==='loose-won'&&separating.has(p)&&at>=contactEnd+.10;
-   if(partial&&!canSeparate&&(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p)))){legal=false;break;}
+   if(partial&&(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p)))){legal=false;break;}
    const cell=cellOf(partial?point:target),key=v45CellKey(cell);
    if(occupied.has(key)||(loosePoint&&partial&&v46CellEqual(point,loosePoint)!==v46CellEqual(target,loosePoint))){legal=false;break;}
    occupied.add(key);
