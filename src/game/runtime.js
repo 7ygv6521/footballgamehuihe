@@ -110,7 +110,13 @@ const beginEvent=beginEventStage8;
 const prepareEventMotion=prepareEventMotionStage16;
 const motionWaypoints=motionWaypointsStage1;
 const bakeControlMotions=bakeControlMotionsStage1;
-const samplePlayerMotion=samplePlayerMotionStage19;
+function samplePlayerMotion(e,p,t){
+ const original=e.flowHandoff?.original;
+ if(original==null||e.duration===original)return samplePlayerMotionStage19(e,p,t);
+ const boundary=e.duration;
+ try{e.duration=original;return samplePlayerMotionStage19(e,p,Math.min(t,boundary));}
+ finally{e.duration=boundary;}
+}
 const updateEventMotion=updateRunningHandoff;
 
 const applyEventFatigue=e=>{if(EXECUTION_DICE.fatigueEnabled)return applyEventFatigueStage1(e);e.v417FatigueApplied=true;};
@@ -4611,6 +4617,9 @@ if(!platform.headless)requestAnimationFrame(loop);
   let joined=0;
   for(const m of next.trace?.movements||[]){
    if(!m.ordinaryOffBall||m.presentationBallCritical||!m.pathSteps)continue;
+   // The worker may already have booked an exact intermediate position for
+   // this runner. Keep its timing identical in worker and renderer.
+   if(next.flowHandoff?.runners.some(r=>v416PlayerId(r.p)===m.playerId))continue;
    const prior=old.get(m.playerId);
    const carried=previous.flowHandoff?.runners.find(r=>v416PlayerId(r.p)===m.playerId);
    const exitPath=carried?[carried.previous,carried.point]:prior?.path;

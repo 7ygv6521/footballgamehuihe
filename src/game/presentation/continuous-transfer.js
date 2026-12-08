@@ -30,3 +30,24 @@ function visit(root, mode){
 
 export const packPlaybackTransfer=value=>visit(value,'pack');
 export const unpackPlaybackTransfer=value=>visit(value,'unpack');
+
+// Copy the live graph and strip reconstructible samplers in one pass.
+// The same WeakMap covers map keys, roster entries and native references.
+export function copyForPlaybackTransfer(value,seen=new WeakMap()){
+ if(typeof value==='function')throw Error('Unexpected function in playback state');
+ if(value===null||typeof value!=='object')return value;
+ if(seen.has(value))return seen.get(value);
+ const out=value instanceof Map?new Map():value instanceof Set?new Set():Array.isArray(value)?[]:{};
+ seen.set(value,out);
+ if(value instanceof Map){
+  for(const [key,item] of value)out.set(copyForPlaybackTransfer(key,seen),copyForPlaybackTransfer(item,seen));
+ }else if(value instanceof Set){
+  for(const item of value)out.add(copyForPlaybackTransfer(item,seen));
+ }else{
+  for(const key of Object.keys(value)){
+   if(key==='sample'&&value.samplerSpec?.kind==='dribble'&&typeof value[key]==='function')continue;
+   out[key]=copyForPlaybackTransfer(value[key],seen);
+  }
+ }
+ return out;
+}

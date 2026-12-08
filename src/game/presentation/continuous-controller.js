@@ -1,6 +1,6 @@
 import {checkpoint,restore} from '../routines/snapshot.js';
 import {compactPlaybackHistory,playbackSignature} from './continuous-preplan.js';
-import {packPlaybackTransfer,unpackPlaybackTransfer} from './continuous-transfer.js';
+import {copyForPlaybackTransfer,unpackPlaybackTransfer} from './continuous-transfer.js';
 
 const liveFields=['autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','motionClock','playbackTempo','exportFeedback','exportFeedbackTimer','playbackDiagnostics','whistleCue'];
 const WAIT_TIMEOUT_MS=2000;
@@ -30,11 +30,12 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   }
  }
  function send(event,key){
-  const started=now(),source=checkpoint(game);source.history=compactPlaybackHistory(source.history);
+  const started=now(),source=checkpoint(game,copyForPlaybackTransfer);
+  source.history=copyForPlaybackTransfer(compactPlaybackHistory(source.history));
   const id=++serial;
   pending={id,event,key,step:0};ready=null;buffered=null;
   const m=metrics();m.preplans++;m.totalSnapshotMs+=now()-started;
-  try{worker.postMessage(packPlaybackTransfer({id,source,routineState:game.exportRoutineRuntime(),seed:Math.floor(random()*4294967296)}));}
+  try{worker.postMessage({id,source,routineState:copyForPlaybackTransfer(game.exportRoutineRuntime()),seed:Math.floor(random()*4294967296)});}
   catch(error){available=false;metrics().workerAvailable=false;metrics().workerErrors++;resumeWithoutPlan('post-message');worker.terminate();worker=null;}
  }
  function schedule(event){

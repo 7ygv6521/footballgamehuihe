@@ -7,8 +7,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 const report={};
 try{
- for(const directory of ['game-v5-53','game-v5-54-preview']){
+ for(const cpuRate of [1,3])for(const directory of ['game-v5-53','game-v5-54-preview']){
   const context=await browser.newContext(),page=await context.newPage();
+  if(cpuRate>1){const session=await context.newCDPSession(page);await session.send('Emulation.setCPUThrottlingRate',{rate:cpuRate});}
   const errors=[];page.on('pageerror',err=>errors.push(String(err)));
   await page.addInitScript(()=>{
    let seed=445001;
@@ -32,7 +33,7 @@ try{
   assert.equal(errors.length,0,JSON.stringify(errors));assert.ok(result.metrics.workerAvailable);
   assert.equal(result.metrics.workerErrors,0);assert.equal(result.metrics.timeouts,0);
   assert.ok(result.metrics.readyAtBoundary>0);
-  report[directory]={...result,errors};await context.close();
+  report[directory+'-cpu'+cpuRate]={...result,errors};await context.close();
  }
  writeFileSync('continuity-browser.json',JSON.stringify(report,null,2));console.log(report);
 }finally{await browser.close();}
