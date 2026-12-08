@@ -4489,6 +4489,19 @@ function applyPlaybackSeam(e){
 // finished. Retain the original animation clock while sampling the source
 // clip. Logical coordinates change only when that earlier boundary is reached.
 function planRunningHandoff(e){
+ // An unreachable candidate is not another touch. Once a deflection or a
+ // missed aerial has actually finished rolling or falling, only presentation
+ // recovery remains. Do not move the legal handoff or shorten a ball route.
+ if(!e.motion.owner&&!e.v437Collection&&!e.gridPickup&&!e.rules?.verdict&&!e.result.restart&&
+    !e.v434Preparation&&!e.v445Static&&e.ballFlight&&
+    (e.result.outcome==='loose'||e.result.outcome==='aerial_missed')){
+  const point=e.v437Uncontrolled?.point||e.result.landing;
+  const start=e.v4UncontactedIncoming?e.releaseTime:e.impactTime;
+  const flightEnd=start+(e.ballAfter||[]).reduce((sum,leg)=>sum+leg.duration,0);
+  const at=Math.max(flightEnd,e.v437Uncontrolled?.at||0,e.v437Rebound?.end||0,
+    e.specialMoves?.length?(e.impactTime||0)+.42:0);
+  if(point&&Number.isFinite(at))e.settledFocus={kind:'ball-stopped',at,point:{x:point.x,y:point.y}};
+ }
  if(e.result.restart||e.rules?.verdict||e.v434Preparation||e.v445Static||e.specialMoves?.length||
     e.trace.routine||e.v500PlannedSkill||e.chainShot||e.result.aerial||e.v4UncontactedIncoming||
     ['goal','out','wide','high','aerial_pending'].includes(e.result.outcome))return;
@@ -4518,7 +4531,7 @@ function planRunningHandoff(e){
  if(!Number.isFinite(touchEnd)||touchEnd>=original-.06)return;
  // Mark only ordinary carries and genuinely stationary loose balls. All future
  // contacts, rolls and touches above must have completed before the tail can run faster.
- if(kind==='ball-stopped'||kind==='carry'&&!e.contact){
+ if(!e.settledFocus&&(kind==='ball-stopped'||kind==='carry'&&!e.contact)){
   e.settledFocus={kind,at:touchEnd,point:loosePoint?{x:loosePoint.x,y:loosePoint.y}:null};
  }
  const players=teams.flat(),candidates=new Set(e.trace.movements
