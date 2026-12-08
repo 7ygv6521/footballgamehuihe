@@ -3926,7 +3926,9 @@ function v437BakeCollection(e,owner,point,at){
  }
  const root={...playerPoint(owner)};let collection=v437CollectRoot(owner,root,point),collectionPath=null;
  if(!collection.reachable){
-  const m=v45Movement(e,owner),spent=m?.pathSteps||0,remaining=Math.max(0,v45Performance(e,owner,'run').maxSteps-spent),blocked=new Set(teams.flat().filter(p=>p!==owner).map(p=>v45CellKey(cellOf(playerPoint(p)))));
+  const m=v45Movement(e,owner),spent=m?.pathSteps||0;
+  const allowance=Math.min(v45Performance(e,owner,'run').maxSteps,m?.maxSteps??Infinity);
+  const remaining=Math.max(0,allowance-spent),blocked=new Set(teams.flat().filter(p=>p!==owner).map(p=>v45CellKey(cellOf(playerPoint(p)))));
   const path=findGridPath(cellOf(root),cellOf(point),blocked,remaining);
   if(path){collectionPath=path.map((c,i)=>i?cellPoint(c.col,c.row):root);collection=v437CollectRoot(owner,collectionPath.at(-1),point);}
  }
@@ -4486,7 +4488,10 @@ function planRunningHandoff(e){
    const cell=cellOf(partial?point:target),key=v45CellKey(cell);
    if(occupied.has(key)){legal=false;break;}
    occupied.add(key);
-   if(partial)runners.push({p,point:{...point},target:{...target}});
+   if(partial){
+    const previous=samplePlayerMotion(e,p,Math.max(0,at-.035)).point;
+    runners.push({p,point:{...point},previous:{...previous},target:{...target}});
+   }
   }
   if(!legal)continue;
   e.flowHandoff={original,at,touchEnd,runners,saved:original-at};
@@ -4509,9 +4514,19 @@ function updateRunningHandoff(e){
    const u=motionEase(clamp((time-c.touchAt)/Math.max(.01,h.touchEnd-c.touchAt),0,1));
    const ball=motionLerp(c.point,c.finalBall,u);
    Object.assign(state.ball,{x:ball.x,y:ball.y});
+   const sample=e.trace.motionSamples?.at(-1);
+   if(sample&&Math.abs(sample.elapsed-time)<.0001){sample.ball.x=ball.x;sample.ball.y=ball.y;}
   }
  }finally{e.duration=h.at;e.elapsed=elapsed;}
  if(time>=h.at){
+  // Preserve the planned end in the audit while recording where the runner
+  // really was when play passed to the receiver.
+  for(const movement of e.trace.movements){
+   if(movement.ordinaryOffBall && movement.arrivalTime>h.at){
+    movement.plannedArrivalTime??=movement.arrivalTime;
+    movement.interruptedAt=h.at;
+   }
+  }
   for(const r of h.runners){
    r.p.tx=r.point.x;r.p.ty=r.point.y;r.p.x=r.point.x;r.p.y=r.point.y;
    const id=v416PlayerId(r.p);
@@ -4597,7 +4612,9 @@ if(!platform.headless)requestAnimationFrame(loop);
   for(const m of next.trace?.movements||[]){
    if(!m.ordinaryOffBall||m.presentationBallCritical||!m.pathSteps)continue;
    const prior=old.get(m.playerId);
-   if(!prior||!joinCompatibleRun({path:prior.path,length:pathLength(prior.path),arrival:prior.arrivalTime,duration:previous.duration},{path:m.path,length:pathLength(m.path),start:m.startTime}))continue;
+   const carried=previous.flowHandoff?.runners.find(r=>v416PlayerId(r.p)===m.playerId);
+   const exitPath=carried?[carried.previous,carried.point]:prior?.path;
+   if(!prior||!m.presentationCurve||!joinCompatibleRun({path:exitPath,length:pathLength(exitPath),arrival:carried?previous.duration:prior.arrivalTime,duration:previous.duration},{path:m.path,length:pathLength(m.path),start:m.startTime}))continue;
    const span=m.arrivalTime;
    m.startTime=0;m.presentationSpeed=m.presentationCurve.length/Math.max(.001,span);m.segments=[{startTime:0,path:m.path,seconds:span}];
    const decision=next.trace.teamMovement?.decisions.find(d=>d.id===m.playerId);

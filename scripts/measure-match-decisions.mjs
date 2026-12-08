@@ -10,6 +10,7 @@ math.random=()=>((randomState=(randomState*1664525+1013904223)>>>0)/4294967296);
 const node={style:{},remove:noop,appendChild:noop,append:noop,replaceChildren:noop,addEventListener:noop,getContext:()=>({}),setAttribute:noop};
 const game=createGame({headless:true,Math:math,crypto:globalThis.crypto,document:{createElement:()=>({...node}),getElementById:()=>({...node})},window:{},innerWidth:1920,innerHeight:1080,addEventListener:noop,Image:class{},Audio:class{play(){return Promise.resolve()}},requestAnimationFrame:noop,performance:{now:()=>0},location:{search:''},records:{update:noop,archive:noop,newMatch:noop},setTimeout:noop,clearTimeout:noop});
 game.startMatch();
+const continuity={handoffs:0,unfinishedRuns:0,clipSecondsSaved:0,largestSupportGroup:0,largestDefensiveGroup:0};
 let steps=0,visualEndMismatch=0,maxVisualEndGap=0,terminalCorrections=0,maxTerminalCorrection=0,largestCorrections=[],contactRootMismatch=0,maxContactRootGap=0,largestContactMismatches=[],actualContactMismatch=0,maxActualContactGap=0,largestActualContactMismatches=[],uncontrolledBoundaryJumps=0,maxUncontrolledBoundaryJump=0,openForwardOpportunities=0,openForwardCarries=0,vacatedGapChoices=0;
 for(;steps<maxSteps&&game.state.phase!=='end';steps++){
  if(game.state.phase==='halftime'){game.resumeSecondHalf();continue;}
@@ -17,6 +18,14 @@ for(;steps<maxSteps&&game.state.phase!=='end';steps++){
  if(!game.state.event)game.chooseAutoAction(game.state.nextSide);
  const event=game.state.event;
  if(!event)continue;
+ const teamMoves=event.trace.teamMovement?.decisions||[];
+ for(const [kind,field] of [['support-shift','largestSupportGroup'],['defensive-shift','largestDefensiveGroup']]){
+  continuity[field]=Math.max(continuity[field],teamMoves.filter(d=>d.runOpportunity===kind&&d.pathSteps>0).length);
+ }
+ if(event.flowHandoff){
+  continuity.handoffs++;continuity.unfinishedRuns+=event.flowHandoff.runners.length;
+  continuity.clipSecondsSaved+=event.flowHandoff.saved;
+ }
  if(event.decision?.candidates?.some(a=>a.openForward)){openForwardOpportunities++;if(event.type==='carry'&&event.decision?.selected?.openForward)openForwardCarries++;}
  if(event.decision?.selected?.vacatedGap)vacatedGapChoices++;
  for(const row of event.trace.reachability||[]){
@@ -48,7 +57,7 @@ for(;steps<maxSteps&&game.state.phase!=='end';steps++){
 }
 if(maxSteps>=2200)assert.equal(game.state.phase,'end');
 const match=game.buildMatchRecord(),events=match.events||[];
-const stats={seed,gameVersion:match.gameVersion,steps,score:game.state.score,rounds:game.state.roundHistory.length,totalEvents:events.length,activeSlots:events.reduce((n,e)=>n+(e.activeSlotCost||0),0),carries:0,shots:0,ordinaryPasses:0,longPasses:0,clearances:0,wingActions:0,centralActions:0,forwardWingActions:0,openForwardOpportunities,openForwardCarries,vacatedGapChoices,keeperUnderPressure:0,keeperForcedClearance:0,keeperSafeForwardPasses:0,looseContests:0,failedChecks:0,failedCheckKeys:{},failedCriticalEvents:[],visualEndMismatch,maxVisualEndGap:Number(maxVisualEndGap.toFixed(2)),terminalCorrections,maxTerminalCorrection:Number(maxTerminalCorrection.toFixed(2)),largestCorrections,contactRootMismatch,maxContactRootGap:Number(maxContactRootGap.toFixed(2)),largestContactMismatches,actualContactMismatch,maxActualContactGap:Number(maxActualContactGap.toFixed(2)),largestActualContactMismatches,uncontrolledBoundaryJumps,maxUncontrolledBoundaryJump:Number(maxUncontrolledBoundaryJump.toFixed(2))};
+const stats={continuity,seed,gameVersion:match.gameVersion,steps,score:game.state.score,rounds:game.state.roundHistory.length,totalEvents:events.length,activeSlots:events.reduce((n,e)=>n+(e.activeSlotCost||0),0),carries:0,shots:0,ordinaryPasses:0,longPasses:0,clearances:0,wingActions:0,centralActions:0,forwardWingActions:0,openForwardOpportunities,openForwardCarries,vacatedGapChoices,keeperUnderPressure:0,keeperForcedClearance:0,keeperSafeForwardPasses:0,looseContests:0,failedChecks:0,failedCheckKeys:{},failedCriticalEvents:[],visualEndMismatch,maxVisualEndGap:Number(maxVisualEndGap.toFixed(2)),terminalCorrections,maxTerminalCorrection:Number(maxTerminalCorrection.toFixed(2)),largestCorrections,contactRootMismatch,maxContactRootGap:Number(maxContactRootGap.toFixed(2)),largestContactMismatches,actualContactMismatch,maxActualContactGap:Number(maxActualContactGap.toFixed(2)),largestActualContactMismatches,uncontrolledBoundaryJumps,maxUncontrolledBoundaryJump:Number(maxUncontrolledBoundaryJump.toFixed(2))};
 for(const [eventIndex,e] of events.entries()){
  if(e.action==='carry')stats.carries++;
  if(e.action==='shoot')stats.shots++;
