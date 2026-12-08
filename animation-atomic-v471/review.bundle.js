@@ -399,6 +399,17 @@ function sampleNewScene(action, seconds, duration, outcome) {
   return { actor, defender, ball, actorPose, defenderPose, target, defenderDirection, extras, label, ballOwner, slideDefender, slideTrail, kickCue };
 }
 
+// src/animation-atomic/control-scan.js
+function controlScanWeight(elapsed, available = 0.52) {
+  let length = Math.min(0.52, available);
+  if (!(elapsed > 0 && elapsed < length)) return 0;
+  let smooth5 = (value) => {
+    let x = Math.max(0, Math.min(1, value));
+    return x * x * (3 - 2 * x);
+  };
+  return smooth5(elapsed / 0.18) * smooth5((length - elapsed) / 0.2);
+}
+
 // src/animation-atomic/completion-scenes.js
 var clamp7 = (x) => Math.max(0, Math.min(1, x)), ease4 = (x) => (x = clamp7(x), x * x * (3 - 2 * x)), lerp3 = (a, b2, u) => a + (b2 - a) * clamp7(u), at = (a, b2, u) => ({ x: lerp3(a.x, b2.x, ease4(u)), y: lerp3(a.y, b2.y, ease4(u)), z: lerp3(a.z || 0, b2.z || 0, ease4(u)) }), fly2 = (a, b2, u, arc = 0) => {
   let t = clamp7(u);
@@ -408,8 +419,10 @@ var clamp7 = (x) => Math.max(0, Math.min(1, x)), ease4 = (x) => (x = clamp7(x), 
   { id: "20", name: "\u51CF\u901F\u5F27\u7EBF\u8F6C\u5411", action: "turn", duration: 1.75, description: "\u6CBF\u539F\u65B9\u5411\u51CF\u901F\u3001\u591A\u8D70\u534A\u6B65\uFF0C\u4EE5\u5C0F\u5F27\u7EBF\u8F6C\u8FC7\u8EAB\u540E\u671D\u53CD\u65B9\u5411\u542F\u52A8\uFF1B\u5934\u4E0E\u8EAF\u5E72\u540C\u5411\u8FDE\u7EED\u6539\u53D8\u3002", triggers: { left: "\u7403\u5458\u672C\u6B21\u9884\u7F6E\u8DD1\u4F4D\u9700\u4ECE\u5411\u53F3\u53D8\u4E3A\u5411\u5DE6\uFF1B\u5DF2\u6709\u5408\u6CD5\u7684\u5C0F\u5F27\u7EBF\u8F6C\u5411\u8DEF\u5F84\u3002", right: "\u7403\u5458\u672C\u6B21\u9884\u7F6E\u8DD1\u4F4D\u9700\u4ECE\u5411\u5DE6\u53D8\u4E3A\u5411\u53F3\uFF1B\u5DF2\u6709\u5408\u6CD5\u7684\u5C0F\u5F27\u7EBF\u8F6C\u5411\u8DEF\u5F84\u3002" }, outcomes: [["left", "\u5411\u5DE6\u8F6C\u8EAB"], ["right", "\u5411\u53F3\u8F6C\u8EAB"]] },
   { id: "21", name: "\u987A\u52BF\u9886\u7403", action: "leadReceive", duration: 1.9, description: "\u63A5\u7403\u7F13\u51B2\u540E\u4E0D\u539F\u5730\u7AD9\u4F4F\uFF0C\u5411\u5DF2\u5B9A\u524D\u65B9\u6216\u4FA7\u65B9\u63A8\u7403\u5E76\u8FFD\u4E0A\uFF1B\u6F0F\u63A5\u65F6\u7403\u6309\u539F\u8DEF\u7EBF\u901A\u8FC7\u3002", triggers: { forward: "\u6765\u7403\u53EF\u63A7\u3001\u9884\u7F6E\u4E0B\u4E00\u843D\u70B9\u5728\u8EAB\u524D\uFF0C\u63A5\u7403\u8005\u9009\u62E9\u5411\u524D\u9886\u8D70\u3002", side: "\u6765\u7403\u53EF\u63A7\u3001\u9884\u7F6E\u4E0B\u4E00\u843D\u70B9\u5728\u4FA7\u65B9\uFF0C\u63A5\u7403\u8005\u9009\u62E9\u4FA7\u5411\u9886\u8D70\u3002", miss: "\u672C\u6B21\u63A5\u7403\u7ED3\u679C\u9884\u5148\u786E\u5B9A\u4E3A\u505C\u7403\u5931\u8D25\uFF1B\u7403\u4E0D\u53D7\u63A7\u5730\u7EE7\u7EED\u8FD0\u52A8\u3002" }, outcomes: [["forward", "\u5411\u524D\u9886\u8D70"], ["side", "\u4FA7\u5411\u9886\u8D70"], ["miss", "\u505C\u7403\u5931\u8D25"]] },
   { id: "22", name: "\u7AD9\u7ACB\u6345\u7403\u4E0E\u5C01\u7EBF\u6536\u6B65", action: "poke", duration: 1.45, description: "\u9632\u5B88\u8005\u7AD9\u7ACB\u63A5\u8FD1\uFF0C\u77ED\u4FC3\u4F38\u8EAB\u89E6\u7403\u6216\u6536\u6B65\uFF1B\u593A\u7403\u3001\u6345\u677E\u3001\u672A\u89E6\u7403\u5206\u522B\u64AD\u653E\uFF0C\u4E0D\u589E\u52A0\u786C\u76F4\u3002", triggers: { win: "\u9884\u7F6E\u7AD9\u7ACB\u62A2\u65AD\u6210\u529F\u4E14\u62A2\u65AD\u8005\u63A7\u5236\u7403\u3002", loose: "\u9884\u7F6E\u7AD9\u7ACB\u62A2\u65AD\u63A5\u89E6\u6210\u529F\uFF0C\u4F46\u7403\u5F39\u5230\u65E0\u4EBA\u63A7\u5236\u7684\u683C\u5B50\u3002", miss: "\u9884\u7F6E\u903C\u62A2\u53EA\u5C01\u4F4F\u8DEF\u7EBF\u6216\u4E3B\u52A8\u62A2\u65AD\u5931\u8D25\uFF0C\u9632\u5B88\u8005\u672A\u78B0\u5230\u7403\u3002" }, outcomes: [["win", "\u62A2\u5148\u593A\u7403"], ["loose", "\u6345\u6210\u677E\u7403"], ["miss", "\u5C01\u7EBF\u540E\u6536\u6B65"]] },
-  { id: "23", name: "\u95E8\u5C06\u6251\u6551\u4E0E\u5355\u62F3\u51FB\u51FA", action: "keeperHands", duration: 1.65, description: "\u95E8\u5C06\u4FA7\u8EAB\u6251\u5411\u6765\u7403\u5E76\u4F38\u51FA\u53CC\u81C2\uFF1B\u5355\u62F3\u5206\u652F\u5148\u6251\u5411\u7403\uFF0C\u518D\u5728\u5B9E\u9645\u63A5\u89E6\u70B9\u51FB\u7403\u5E76\u6536\u62F3\uFF0C\u7403\u5728\u63A5\u89E6\u77AC\u95F4\u6539\u53D8\u65B9\u5411\u3002", triggers: { open: "\u5BF9\u65B9\u8FDB\u5165\u5C04\u95E8\u5A01\u80C1\u533A\u57DF\uFF0C\u95E8\u5C06\u5DF2\u7AD9\u5230\u9884\u7F6E\u9632\u5B88\u70B9\uFF0C\u5F20\u81C2\u51C6\u5907\u3002", save: "\u9884\u7F6E\u5C04\u95E8\u88AB\u95E8\u5C06\u6251\u5230\uFF1B\u95E8\u5C06\u53CC\u81C2\u5411\u7403\u65B9\u5411\u4F38\u51FA\u5E76\u63A7\u5236\uFF0F\u6321\u51FA\u3002", punch: "\u9884\u7F6E\u6765\u7403\u88AB\u95E8\u5C06\u62F3\u51FB\uFF1B\u5355\u62F3\u5728\u5B9E\u9645\u89E6\u7403\u70B9\u51FB\u51FA\uFF0C\u7403\u6CBF\u5DF2\u5B9A\u8DEF\u7EBF\u98DE\u79BB\u3002" }, outcomes: [["open", "\u5F20\u81C2\u51C6\u5907"], ["save", "\u53CC\u81C2\u6251\u6551"], ["punch", "\u5355\u62F3\u51FB\u51FA"]] }
+  { id: "23", name: "\u95E8\u5C06\u6251\u6551\u4E0E\u5355\u62F3\u51FB\u51FA", action: "keeperHands", duration: 1.65, description: "\u95E8\u5C06\u4FA7\u8EAB\u6251\u5411\u6765\u7403\u5E76\u4F38\u51FA\u53CC\u81C2\uFF1B\u5355\u62F3\u5206\u652F\u5148\u6251\u5411\u7403\uFF0C\u518D\u5728\u5B9E\u9645\u63A5\u89E6\u70B9\u51FB\u7403\u5E76\u6536\u62F3\uFF0C\u7403\u5728\u63A5\u89E6\u77AC\u95F4\u6539\u53D8\u65B9\u5411\u3002", triggers: { open: "\u5BF9\u65B9\u8FDB\u5165\u5C04\u95E8\u5A01\u80C1\u533A\u57DF\uFF0C\u95E8\u5C06\u5DF2\u7AD9\u5230\u9884\u7F6E\u9632\u5B88\u70B9\uFF0C\u5F20\u81C2\u51C6\u5907\u3002", save: "\u9884\u7F6E\u5C04\u95E8\u88AB\u95E8\u5C06\u6251\u5230\uFF1B\u95E8\u5C06\u53CC\u81C2\u5411\u7403\u65B9\u5411\u4F38\u51FA\u5E76\u63A7\u5236\uFF0F\u6321\u51FA\u3002", punch: "\u9884\u7F6E\u6765\u7403\u88AB\u95E8\u5C06\u62F3\u51FB\uFF1B\u5355\u62F3\u5728\u5B9E\u9645\u89E6\u7403\u70B9\u51FB\u51FA\uFF0C\u7403\u6CBF\u5DF2\u5B9A\u8DEF\u7EBF\u98DE\u79BB\u3002" }, outcomes: [["open", "\u5F20\u81C2\u51C6\u5907"], ["save", "\u53CC\u81C2\u6251\u6551"], ["punch", "\u5355\u62F3\u51FB\u51FA"]] },
+  { id: "24", name: "\u63A7\u7403\u62AC\u5934\u89C2\u5BDF", action: "controlScan", duration: 1.2, description: "\u7403\u5458\u5411\u524D\u9886\u7403\uFF0C\u540C\u65F6\u62AC\u773C\u89C2\u5BDF\uFF0C\u518D\u81EA\u7136\u6536\u56DE\u89C6\u7EBF\u3002", triggers: "\u666E\u901A\u63A7\u7403\u6709\u7A7A\u95F4\u3001\u9644\u8FD1\u6709\u63A5\u5E94\u65F6\uFF0C\u4E0E\u539F\u52A8\u4F5C\u540C\u65F6\u64AD\u653E\u3002", outcomes: [["kept", "\u7EE7\u7EED\u63A7\u7403"]] }
 ], BEATS = {
+  controlScan: { kept: [beat3(0.2, "\u9886\u7403", "\u7403\u5728\u811A\u8FB9", "\u6CBF\u539F\u65B9\u5411\u79FB\u52A8", "\u8FDB\u5165\u63A7\u7403"), beat3(0.38, "\u62AC\u5934", "\u7403\u7EE7\u7EED\u79FB\u52A8", "\u4E0B\u988C\u8D34\u7740\u80A9\u90E8\u62AC\u8D77", "\u770B\u5411\u524D\u573A"), beat3(0.56, "\u89C2\u5BDF", "\u4FDD\u6301\u63A7\u5236", "\u77ED\u6682\u7EF4\u6301\u89C6\u7EBF", "\u7EE7\u7EED\u524D\u8FDB"), beat3(1, "\u7EE7\u7EED\u5E26\u7403", "\u7403\u7559\u5728\u8EAB\u524D", "\u81EA\u7136\u6536\u56DE\u89C6\u7EBF", "\u4FDD\u6301\u63A7\u7403")] },
   oneTouch: { pass: [beat3(0.32, "\u8FCE\u7403", "\u6765\u7403\u6CBF\u65E2\u5B9A\u7EBF\u8DEF\u5230\u811A\u8FB9", "\u63A5\u5E94\u8005:\u5148\u770B\u7403\uFF0C\u518D\u8C03\u6574\u91CD\u5FC3", "\u63A5\u8FD1\u89E6\u7403"), beat3(0.48, "\u4E0D\u505C\u7403\u4F20\u51FA", "\u7403\u5728\u89E6\u7403\u77AC\u95F4\u6539\u53D8\u4E3A\u9884\u5B9A\u4F20\u7403\u7EBF\u8DEF", "\u63A5\u5E94\u8005:\u590D\u7528\u4F20\u7403\u89E6\u7403\u59FF\u6001", "\u7403\u7ACB\u5373\u79BB\u5F00"), beat3(0.78, "\u7403\u98DE\u5411\u961F\u53CB", "\u7403\u6CBF\u9884\u5B9A\u5730\u9762\u7EBF\u8DEF\u6EDA\u52A8", "\u63A5\u5E94\u8005:\u8DDF\u968F\u6536\u52BF", "\u63A5\u8FD1\u843D\u70B9"), beat3(1, "\u7ED3\u675F", "\u7403\u5230\u9884\u5B9A\u63A5\u5E94\u4F4D\u7F6E", "\u63A5\u5E94\u8005:\u7AD9\u7A33", "\u4E0D\u9884\u8BBE\u4E0B\u4E00\u52A8\u4F5C")], shot: [beat3(0.32, "\u8FCE\u7403", "\u6765\u7403\u6CBF\u65E2\u5B9A\u7EBF\u8DEF\u5230\u5C04\u95E8\u811A\u8FB9", "\u5C04\u624B:\u770B\u7403\u5E76\u8C03\u6574\u91CD\u5FC3", "\u63A5\u8FD1\u89E6\u7403"), beat3(0.48, "\u76F4\u63A5\u8D77\u811A", "\u7403\u5728\u89E6\u7403\u77AC\u95F4\u6539\u8D70\u9884\u5B9A\u5C04\u95E8\u7EBF\u8DEF", "\u5C04\u624B:\u590D\u7528\u5C04\u95E8\u89E6\u7403\u59FF\u6001", "\u7403\u7ACB\u5373\u5C04\u51FA"), beat3(0.78, "\u5C04\u95E8\u98DE\u884C", "\u7403\u6CBF\u9884\u5B9A\u5C04\u95E8\u7EBF\u8DEF\u98DE\u884C", "\u5C04\u624B:\u524D\u503E\u968F\u6446", "\u63A5\u8FD1\u7ED3\u679C"), beat3(1, "\u7ED3\u675F", "\u7403\u5230\u5DF2\u5B9A\u5C04\u95E8\u7ED3\u679C", "\u5C04\u624B:\u7AD9\u7A33", "\u5C04\u95E8\u7ED3\u679C\u4E0D\u7531\u52A8\u753B\u51B3\u5B9A")] },
   turn: { left: [beat3(0.26, "\u5411\u53F3\u51CF\u901F", "\u65E0\u7403", "\u7403\u5458:\u8EAB\u4F53\u671D\u53F3\u8DD1\uFF0C\u9010\u6E10\u51CF\u901F", "\u5230\u8FBE\u8F6C\u8EAB\u5904"), beat3(0.45, "\u591A\u8D70\u534A\u6B65", "\u65E0\u7403", "\u7403\u5458:\u4ECD\u5411\u53F3\u8DE8\u51FA\u534A\u6B65\uFF0C\u5934\u4E0E\u80A9\u5F00\u59CB\u5171\u540C\u8F6C\u5411", "\u8D70\u51FA\u5F27\u7EBF"), beat3(0.69, "\u5F27\u7EBF\u56DE\u8EAB", "\u65E0\u7403", "\u7403\u5458:\u6CBF\u5730\u9762\u77ED\u5F27\u7EBF\u8F6C\u8EAB\uFF0C\u5934\u4E0E\u8EAF\u5E72\u90FD\u671D\u5DE6", "\u5B8C\u6210\u8F6C\u5411"), beat3(1, "\u5411\u5DE6\u542F\u52A8", "\u65E0\u7403", "\u7403\u5458:\u6CBF\u5DF2\u5B9A\u5DE6\u4FA7\u8DEF\u7EBF\u52A0\u901F", "\u5230\u8FBE\u9884\u7F6E\u4F4D\u7F6E")], right: [beat3(0.26, "\u5411\u5DE6\u51CF\u901F", "\u65E0\u7403", "\u7403\u5458:\u8EAB\u4F53\u671D\u5DE6\u8DD1\uFF0C\u9010\u6E10\u51CF\u901F", "\u5230\u8FBE\u8F6C\u8EAB\u5904"), beat3(0.45, "\u591A\u8D70\u534A\u6B65", "\u65E0\u7403", "\u7403\u5458:\u4ECD\u5411\u5DE6\u8DE8\u51FA\u534A\u6B65\uFF0C\u5934\u4E0E\u80A9\u5F00\u59CB\u5171\u540C\u8F6C\u5411", "\u8D70\u51FA\u5F27\u7EBF"), beat3(0.69, "\u5F27\u7EBF\u56DE\u8EAB", "\u65E0\u7403", "\u7403\u5458:\u6CBF\u5730\u9762\u77ED\u5F27\u7EBF\u8F6C\u8EAB\uFF0C\u5934\u4E0E\u8EAF\u5E72\u90FD\u671D\u53F3", "\u5B8C\u6210\u8F6C\u5411"), beat3(1, "\u5411\u53F3\u542F\u52A8", "\u65E0\u7403", "\u7403\u5458:\u6CBF\u5DF2\u5B9A\u53F3\u4FA7\u8DEF\u7EBF\u52A0\u901F", "\u5230\u8FBE\u9884\u7F6E\u4F4D\u7F6E")] },
   leadReceive: { forward: [beat3(0.37, "\u8FCE\u7403", "\u6765\u7403\u6EDA\u5411\u63A5\u7403\u8005", "\u63A5\u7403\u8005:\u6574\u4E2A\u8EAB\u4F53\u671D\u5411\u6765\u7403\u63A5\u8FD1", "\u5230\u8FBE\u7403\u65C1"), beat3(0.55, "\u7F13\u51B2\u9886\u51FA", "\u7403\u4ECE\u6765\u5411\u8F6C\u5230\u8EAB\u4F53\u524D\u4FA7", "\u63A5\u7403\u8005:\u89E6\u7403\u540E\u6CBF\u77ED\u5F27\u7EBF\u8F6C\u8EAB", "\u7403\u672A\u505C\u6B7B"), beat3(0.83, "\u63A8\u7403\u8FFD\u4E0A", "\u7403\u6CBF\u5DF2\u5B9A\u524D\u65B9\u8DEF\u7EBF\u6EDA\u52A8", "\u63A5\u7403\u8005:\u5934\u8EAB\u540C\u5411\uFF0C\u5411\u7403\u8DD1\u53BB", "\u7EE7\u7EED\u63A7\u7403"), beat3(1, "\u6536\u5728\u8EAB\u524D", "\u7403\u5728\u9884\u5B9A\u7EC8\u70B9\u811A\u8FB9", "\u63A5\u7403\u8005:\u51CF\u901F", "\u63A5\u7403\u5B8C\u6210")], side: [beat3(0.37, "\u8FCE\u7403", "\u6765\u7403\u6EDA\u5411\u63A5\u7403\u8005", "\u63A5\u7403\u8005:\u6574\u4E2A\u8EAB\u4F53\u671D\u5411\u6765\u7403\u63A5\u8FD1", "\u5230\u8FBE\u7403\u65C1"), beat3(0.55, "\u7F13\u51B2\u9886\u51FA", "\u7403\u6CBF\u8EAB\u4F53\u8FD1\u4FA7\u8F6C\u5411\u4FA7\u65B9", "\u63A5\u7403\u8005:\u89E6\u7403\u540E\u6CBF\u77ED\u5F27\u7EBF\u8F6C\u5411\u4FA7\u65B9", "\u7403\u672A\u505C\u6B7B"), beat3(0.83, "\u4FA7\u5411\u8FFD\u7403", "\u7403\u6CBF\u5DF2\u5B9A\u4FA7\u5411\u8DEF\u7EBF\u6EDA\u52A8", "\u63A5\u7403\u8005:\u5934\u8EAB\u540C\u5411\uFF0C\u5411\u4FA7\u65B9\u8DD1\u53BB", "\u7EE7\u7EED\u63A7\u7403"), beat3(1, "\u6536\u5728\u8EAB\u524D", "\u7403\u5728\u9884\u5B9A\u4FA7\u65B9\u7EC8\u70B9\u811A\u8FB9", "\u63A5\u7403\u8005:\u51CF\u901F", "\u63A5\u7403\u5B8C\u6210")], miss: [beat3(0.37, "\u8FCE\u7403", "\u6765\u7403\u6EDA\u5411\u63A5\u7403\u8005", "\u63A5\u7403\u8005:\u5934\u8EAB\u9762\u5411\u6765\u7403\u63A5\u8FD1", "\u51C6\u5907\u505C\u7403"), beat3(0.55, "\u505C\u7403\u5931\u8D25", "\u7403\u4ECE\u9884\u5B9A\u63A5\u89E6\u70B9\u65C1\u7EE7\u7EED\u6EDA\u52A8", "\u63A5\u7403\u8005:\u4F38\u8EAB\u672A\u89E6\u53CA\u6216\u672A\u505C\u7A33", "\u7403\u672A\u53D7\u63A7"), beat3(0.83, "\u7403\u6EDA\u8FDC", "\u7403\u6CBF\u5DF2\u5B9A\u6F0F\u7403\u7EBF\u8DEF\u8FD0\u52A8", "\u63A5\u7403\u8005:\u505C\u6B65\u540E\u518D\u8F6C\u8EAB\u56DE\u770B", "\u6CA1\u6709\u53D6\u5F97\u7403\u6743"), beat3(1, "\u7ED3\u675F", "\u7403\u5230\u9884\u5B9A\u6F0F\u7403\u4F4D\u7F6E", "\u63A5\u7403\u8005:\u7AD9\u7A33", "\u540E\u7EED\u53E6\u7B97")] },
@@ -419,6 +432,10 @@ var clamp7 = (x) => Math.max(0, Math.min(1, x)), ease4 = (x) => (x = clamp7(x), 
 function sampleCompletionScene(action, seconds, duration, outcome) {
   let q = clamp7(seconds / duration), actor = p(55, 34), defender = null, ball = null, actorPose = sampleFootballPose("mark_run", 0), defenderPose = null, target = { x: 1, y: 0 }, defenderDirection = { x: -1, y: 0 }, ballOwner = "flight", label = "", kickCue = null, actorGoalkeeper = !1, actorHands = null, keeperMotion = null;
   switch (action) {
+    case "controlScan": {
+      actor = at(p(49, 34), p(56, 34), q), ball = p(actor.x + 0.8, actor.y), actorPose = face(sampleFootballPose("forward_run", q / 3), 1), actorPose.controlScan = controlScanWeight(seconds - 0.23), ballOwner = "actor", label = "\u9886\u7403\u540C\u65F6\u89C2\u5BDF\u524D\u573A";
+      break;
+    }
     case "oneTouch": {
       let shot = outcome === "shot", contact = p(56, 34), end = shot ? p(105, 34, 1.2) : p(78, 34);
       actor = p(55, 34), actorPose = q < 0.3 ? sampleFootballPose("receive_run", f(q, 0, 0.3)) : sampleKickMotion(q, { contact: 0.46, end: 0.82, kind: shot ? "shoot" : "pass", windup: 0.16 }), actorPose = face(actorPose, turn(q, 0.4, 1, 0.37, 0.64), turn(q, -1, 1, 0.31, 0.59)), ball = q < 0.46 ? fly2(p(40, 34), contact, f(q, 0, 0.46)) : fly2(contact, end, f(q, 0.46, 0.96), shot ? 1.25 : 0), ballOwner = (q < 0.46, "flight"), kickCue = sampleKickCue(q, { contact: 0.46, point: contact, kind: shot ? "shoot" : "pass" }), label = shot ? "\u4E0D\u505C\u7403\u76F4\u63A5\u8D77\u811A\u5C04\u95E8" : "\u4E0D\u505C\u7403\u76F4\u63A5\u4F20\u51FA";
@@ -506,7 +523,7 @@ var legacy = (() => {
     shotContact: { lean: 16, shiftX: 0.24, shiftY: -0.05, headX: 0.46, headY: -0.1 },
     shotFollow: { lean: 21, shiftX: 0.35, shiftY: 0.02, headX: 0.57, headY: -0.06, width: 0.94 },
     shotLand: { lean: 9, shiftX: 0.14, shiftY: -0.13, headX: 0.38, headY: -0.02 }
-  }, clamp12 = (v, a = 0, b2 = 1) => Math.max(a, Math.min(b2, v)), ease7 = (t) => (t = clamp12(t), t * t * (3 - 2 * t)), lerp5 = (a, b2, t) => a + (b2 - a) * clamp12(t), length = 8.2222222222, SPECS2 = {
+  }, clamp13 = (v, a = 0, b2 = 1) => Math.max(a, Math.min(b2, v)), ease7 = (t) => (t = clamp13(t), t * t * (3 - 2 * t)), lerp5 = (a, b2, t) => a + (b2 - a) * clamp13(t), length = 8.2222222222, SPECS2 = {
     carry: { cycle: 2.9, labels: ["\u542F\u52A8", "\u89E6\u7403", "\u8DD1\u52A8", "\u505C\u7A33"] },
     run: { cycle: 2.9, labels: ["\u542F\u52A8", "\u52A0\u901F", "\u8DD1\u52A8", "\u505C\u6B65"] },
     pass: { cycle: 3.6, labels: ["\u51C6\u5907", "\u89E6\u7403", "\u9001\u51FA", "\u6536\u52BF"] },
@@ -517,7 +534,7 @@ var legacy = (() => {
     if (t < 0.3) return { actors: [actor(0)], ball: 1.1, phase: -1 };
     if (t < 0.48) return { actors: [actor(0, "start")], ball: 1.1, phase: 0 };
     if (t < 1.84) {
-      let q = clamp12((t - 0.48) / 1.36), person = ease7(q), touches = [0, 0.32, 0.64, 1], index = q < 0.32 ? 0 : q < 0.64 ? 1 : 2, u = (q - touches[index]) / (touches[index + 1] - touches[index]), ball2 = person + (1 - person) * 0.12 * 4 * u * (1 - u), contact = (q - touches[index]) * 1.36 < 0.05, pose2 = contact ? "touch" : (t - 0.48) % 0.28 < 0.13 ? "runLow" : "runHigh";
+      let q = clamp13((t - 0.48) / 1.36), person = ease7(q), touches = [0, 0.32, 0.64, 1], index = q < 0.32 ? 0 : q < 0.64 ? 1 : 2, u = (q - touches[index]) / (touches[index + 1] - touches[index]), ball2 = person + (1 - person) * 0.12 * 4 * u * (1 - u), contact = (q - touches[index]) * 1.36 < 0.05, pose2 = contact ? "touch" : (t - 0.48) % 0.28 < 0.13 ? "runLow" : "runHigh";
       return { actors: [actor(person * length, pose2)], ball: ball2 * length + 1.1, phase: contact ? 1 : 2 };
     }
     return { actors: [actor(length, t < 2.02 ? "collect" : "stand")], ball: length + 1.1, phase: 3 };
@@ -526,7 +543,7 @@ var legacy = (() => {
     if (t < 0.3) return { actors: [actor(0)], phase: -1 };
     if (t < 0.48) return { actors: [actor(0, "start")], phase: 0 };
     if (t < 1.78) {
-      let q = clamp12((t - 0.48) / 1.3), x = ease7(q) * length, pose2 = q > 0.83 ? "brake" : q < 0.2 ? (t - 0.48) % 0.24 < 0.12 ? "runLow" : "runHigh" : (t - 0.48) % 0.24 < 0.12 ? "sprintLow" : "sprintHigh";
+      let q = clamp13((t - 0.48) / 1.3), x = ease7(q) * length, pose2 = q > 0.83 ? "brake" : q < 0.2 ? (t - 0.48) % 0.24 < 0.12 ? "runLow" : "runHigh" : (t - 0.48) % 0.24 < 0.12 ? "sprintLow" : "sprintHigh";
       return { actors: [actor(x, pose2)], phase: q > 0.83 ? 3 : q < 0.2 ? 1 : 2 };
     }
     return { actors: [actor(length, t < 1.96 ? "collect" : "stand")], phase: 3 };
@@ -535,7 +552,7 @@ var legacy = (() => {
     let pose2 = "stand", x = 0, phase = -1;
     t >= 0.35 && t < 0.9 ? (pose2 = "passSet", phase = 0) : t >= 0.9 && t < 1.01 ? (pose2 = "passContact", phase = 1) : t >= 1.01 && t < 1.29 ? (pose2 = "passFollow", phase = 2) : t >= 1.29 && (pose2 = t < 1.49 ? "collect" : "stand", phase = 3), t >= 0.9 && (x = 0.3 * ease7((t - 0.9) / 0.35));
     let ball2 = 1.1, receiverPose = t < 1.46 ? "stand" : "receiveReady";
-    return t >= 0.9 && t < 1.7 ? ball2 = lerp5(1.1, 13.05, (t - 0.9) / 0.7999999999999999) : t >= 1.7 && (ball2 = lerp5(13.05, 13.55, 1 - Math.pow(1 - clamp12((t - 1.7) / 0.21999999999999997), 2)), receiverPose = t < 1.78 ? "receiveContact" : t < 1.92 ? "cushion" : t < 2.1 ? "collect" : "stand"), { actors: [actor(x, pose2), actor(14.5, receiverPose, -1, "8")], ball: ball2, phase };
+    return t >= 0.9 && t < 1.7 ? ball2 = lerp5(1.1, 13.05, (t - 0.9) / 0.7999999999999999) : t >= 1.7 && (ball2 = lerp5(13.05, 13.55, 1 - Math.pow(1 - clamp13((t - 1.7) / 0.21999999999999997), 2)), receiverPose = t < 1.78 ? "receiveContact" : t < 1.92 ? "cushion" : t < 2.1 ? "collect" : "stand"), { actors: [actor(x, pose2), actor(14.5, receiverPose, -1, "8")], ball: ball2, phase };
   }
   function receiveFrame(t) {
     let x = 10.1, pose2 = "stand", dir = -1, phase = -1;
@@ -548,19 +565,19 @@ var legacy = (() => {
     else if (t >= 1.63 && t < 1.85)
       x = 9.74, pose2 = "turn", dir = t < 1.74 ? -1 : 1, phase = 3;
     else if (t >= 1.85) {
-      let q = clamp12((t - 1.85) / 0.5499999999999998);
+      let q = clamp13((t - 1.85) / 0.5499999999999998);
       x = 9.74 + 1.9 * ease7(q), dir = 1, pose2 = t < 2.4 ? t < 1.94 ? "touch" : (t - 1.85) % 0.28 < 0.13 ? "runLow" : "runHigh" : t < 2.57 ? "collect" : "stand", phase = 3;
     }
     let ball2 = 2;
     if (t >= 0.28 && t < 1.08) ball2 = lerp5(2, 8.15, (t - 0.28) / 0.8);
-    else if (t >= 1.08 && t < 1.34) ball2 = lerp5(8.15, 8.79, 1 - Math.pow(1 - clamp12((t - 1.08) / 0.26), 2));
+    else if (t >= 1.08 && t < 1.34) ball2 = lerp5(8.15, 8.79, 1 - Math.pow(1 - clamp13((t - 1.08) / 0.26), 2));
     else if (t >= 1.34 && t < 1.63) ball2 = 8.79;
     else if (t >= 1.63 && t < 1.85) ball2 = 8.79;
     else if (t >= 1.85) {
-      let q = clamp12((t - 1.85) / 0.5499999999999998);
+      let q = clamp13((t - 1.85) / 0.5499999999999998);
       ball2 = 8.79 + 4.05 * (1 - Math.pow(1 - q, 2));
     }
-    let ballY = t >= 1.85 && t < 2.4 ? Math.sin(clamp12((t - 1.85) / (2.4 - 1.85)) * Math.PI) * 0.35 : 0;
+    let ballY = t >= 1.85 && t < 2.4 ? Math.sin(clamp13((t - 1.85) / (2.4 - 1.85)) * Math.PI) * 0.35 : 0;
     return { actors: [actor(x, pose2, dir, "8")], ball: ball2, ballY, phase };
   }
   let SAMPLERS = { carry: carryFrame, run: runFrame, pass: passFrame, receive: receiveFrame, shoot: shootFrame };
@@ -694,7 +711,7 @@ var legacy = (() => {
     save: { cycle: 4.2, labels: ["\u51C6\u5907", "\u79FB\u52A8", "\u63A5\u89E6", "\u7ED3\u679C"] },
     goal: { cycle: 4.4, labels: ["\u5C04\u95E8", "\u5165\u7F51", "\u56DE\u5E94", "\u6536\u52BF"] }
   });
-  let EXTENDED = /* @__PURE__ */ new Set(["press", "tackle", "dodge", "shield", "beaten", "intercept", "block", "scramble", "save", "goal"]), red = "#e53935", blue = "#1e6fff", yellow = "#f5c518", man = (x, pose2 = "stand", dir = 1, color = blue, num = "10", y = 0) => ({ ...actor(x, pose2, dir, num), color, y }), running = (t) => t % 0.26 < 0.13 ? "runLow" : "runHigh", seg = (t, a, b2) => clamp12((t - a) / (b2 - a));
+  let EXTENDED = /* @__PURE__ */ new Set(["press", "tackle", "dodge", "shield", "beaten", "intercept", "block", "scramble", "save", "goal"]), red = "#e53935", blue = "#1e6fff", yellow = "#f5c518", man = (x, pose2 = "stand", dir = 1, color = blue, num = "10", y = 0) => ({ ...actor(x, pose2, dir, num), color, y }), running = (t) => t % 0.26 < 0.13 ? "runLow" : "runHigh", seg = (t, a, b2) => clamp13((t - a) / (b2 - a));
   function pressFrame(t) {
     let q = ease7(seg(t, 0.3, 1.7)), attacker = 5 + 1.15 * ease7(seg(t, 0.3, 1.1)), defender = lerp5(14, 8.3, q), pose2 = t < 0.3 ? "stand" : t < 1.4 ? running(t) : t < 1.7 ? "brake" : "defend";
     return { actors: [man(attacker, t < 0.3 || t > 1.1 ? "stand" : running(t)), man(defender, pose2, -1, red, "4")], ball: attacker + 1.1, phase: t < 0.3 ? -1 : t < 0.7 ? 0 : t < 1.4 ? 1 : t < 1.7 ? 2 : 3 };
@@ -1443,13 +1460,48 @@ function directionalFootballAnchors(root, radius, oriented) {
 }
 
 // src/game/presentation/figure.js
-var portraits = typeof Image > "u" ? [] : [new Image(), new Image()];
+var PORTRAIT_CELL = 128, portraits = typeof Image > "u" ? [] : [new Image(), new Image()];
 typeof document < "u" && portraits.forEach((portrait, side) => {
   portrait.src = new URL(`/footballgamehuihe/game-v5-28-preferences/assets/portrait-team-${side}.webp`, document.baseURI).href;
 });
+var colorFor = (side, keeper) => side === 0 ? keeper ? "#f5c518" : "#1e6fff" : keeper ? "#7dff6a" : "#e53935", clamp12 = (x) => Math.max(0, Math.min(1, x)), skinTones = [
+  ["#8e5537", "#f8c089", "#7d4d32", "#f8be8b", "#cf8852", "#e39d61", "#facea3", "#eeab73", "#ab643a", "#fcbf8f", "#ea9c5d", "#f6c092", "#d6985d", "#b87646", "#fcbd8a", "#f6b276"],
+  ["#d2935d", "#f8bf8c", "#e49d61", "#c18253", "#704735", "#fbd0ad", "#985b38", "#f9c399", "#fbbe86", "#fbc5a0", "#f8c094", "#e3a06b", "#f9b37c", "#f8c6a2", "#cd804b", "#fbc396"]
+], footballSkinTone = (side, num) => skinTones[side]?.[num - 1] || "#d4a17c";
+function drawHead2(ctx, shoulder, r, mirror, side, num, bodyAngle, headDiameterR, headAnchor, headAngleDegrees, headSample, headSeatR, headSideR, scan) {
+  let previewSample = headSample || (typeof globalThis.__footballPortraitSample == "function" ? globalThis.__footballPortraitSample(side, num) : null), bodyDegrees = bodyAngle * 180 / Math.PI, fallbackAngle = previewSample?.normalized ? Math.max(-42, Math.min(42, bodyDegrees * 0.6)) : Math.max(-8, Math.min(8, bodyDegrees * 0.25)), headAngle = (Number.isFinite(headAngleDegrees) ? headAngleDegrees : fallbackAngle) * Math.PI / 180, seatR = Number.isFinite(headSeatR) ? headSeatR : previewSample?.normalized && Number.isFinite(globalThis.__footballPortraitSeatR) ? globalThis.__footballPortraitSeatR : 0, sideR = Number.isFinite(headSideR) ? headSideR : previewSample?.normalized && Number.isFinite(globalThis.__footballPortraitSideR) ? globalThis.__footballPortraitSideR : 0, facing = mirror ? -1 : 1, seated = {
+    x: shoulder.x + (-Math.sin(bodyAngle) * seatR + Math.cos(bodyAngle) * facing * sideR) * r,
+    y: shoulder.y + (Math.cos(bodyAngle) * seatR + Math.sin(bodyAngle) * facing * sideR) * r
+  };
+  ctx.save(), ctx.translate(seated.x, seated.y), ctx.rotate(headAngle - facing * scan * 12 * Math.PI / 180), ctx.scale(facing * (1 - 0.07 * scan), 1);
+  let size = headDiameterR * r, anchorX = headAnchor ? headAnchor[0] / PORTRAIT_CELL : 0.33, anchorY = headAnchor ? headAnchor[1] / PORTRAIT_CELL : 0.8, portrait = portraits[side], index = Number(num) - 1;
+  if (previewSample?.image?.complete && previewSample.image.naturalWidth) {
+    let { image, sx, sy = 0, sw, sh = sw } = previewSample;
+    if (previewSample.normalized) {
+      let fittedSize = size * (Number.isFinite(previewSample.fitScale) ? previewSample.fitScale : 1), height = fittedSize * sh / sw;
+      ctx.drawImage(image, sx, sy, sw, sh, -previewSample.anchorX * fittedSize, -previewSample.anchorY * height, fittedSize, height);
+    } else ctx.drawImage(image, sx, sy, sw, sh, -anchorX * size, -anchorY * size, size, size);
+  } else portrait?.complete && portrait.naturalWidth && Number.isInteger(index) && index >= 0 && index < 16 ? ctx.drawImage(portrait, index % 4 * PORTRAIT_CELL, Math.floor(index / 4) * PORTRAIT_CELL, PORTRAIT_CELL, PORTRAIT_CELL, -anchorX * size, -anchorY * size, size, size) : (ctx.fillStyle = footballSkinTone(side, num), ctx.beginPath(), ctx.arc(0.12 * size, -0.34 * size, 0.46 * size, 0, Math.PI * 2), ctx.fill());
+  ctx.restore();
+}
+function drawKeeperArms(ctx, pivot, r, color, hands, motion, skin) {
+  let shoulder = { x: pivot.x, y: pivot.y - 2.04 * r * 0.78 }, positions = { open: [[-1.95, -0.55], [1.95, -0.55]], save: [[-2, 0.35], [-1.2, -0.55]], punch: [[-3, -1.6], [1.45, -0.3]] }[hands] || [[-1.95, -0.55], [1.95, -0.55]];
+  ctx.save(), ctx.strokeStyle = color, ctx.lineWidth = r * 0.43, ctx.lineCap = "round", ctx.lineJoin = "round";
+  for (let i = 0; i < 2; i++) {
+    let [dx, dy] = positions[i], sign = i ? 1 : -1, rest = { x: shoulder.x + dx * r, y: shoulder.y + dy * r }, active = motion?.target && (hands === "save" || hands === "punch" && i === 0), u = active ? clamp12(motion.reach || 0) : 0, target = hands === "save" ? { x: (motion?.target?.x || rest.x) + (i ? -0.22 : 0.22) * r, y: (motion?.target?.y || rest.y) + (i ? -0.15 : 0.15) * r } : motion?.target, hand = { x: rest.x + (active ? target.x - rest.x : 0) * u, y: rest.y + (active ? target.y - rest.y : 0) * u }, elbow = { x: shoulder.x + (hand.x - shoulder.x) * 0.56 + sign * r * 0.3, y: shoulder.y + (hand.y - shoulder.y) * 0.56 - r * 0.22 };
+    ctx.beginPath(), ctx.moveTo(shoulder.x + sign * r * 0.57, shoulder.y), ctx.lineTo(elbow.x, elbow.y), ctx.lineTo(hand.x, hand.y), ctx.stroke(), ctx.fillStyle = skin, ctx.beginPath(), ctx.arc(hand.x, hand.y, r * 0.23, 0, Math.PI * 2), ctx.fill();
+  }
+  ctx.restore();
+}
 function prepareFootballFigure(root, radius, rawPose, screenDirection, { slide = !1, q = 0 } = {}) {
   let oriented = orientFootballPose(rawPose, screenDirection, { slide, radius, q });
   return { oriented, anchors: directionalFootballAnchors(root, radius, oriented) };
+}
+function drawFootballFigure(ctx, { radius, figure, side, num, goalkeeper = !1, offset = { x: 0, y: 0 }, keeperHands = "open", keeperMotion = null, headDiameterR = 4.5, headAnchor = null, headAngleDegrees = null, headSample = null, headSeatR = null, headSideR = null, controlScan = 0 }) {
+  let r = radius, { oriented, anchors: a } = figure, pose2 = oriented.pose, d = oriented.direction, color = colorFor(side, goalkeeper), skin = footballSkinTone(side, num), pivot = { x: a.pivot.x + (offset.x || 0), y: a.pivot.y + (offset.y || 0) }, theta = (oriented.slideWeight > 0.04 ? Math.sign(d.x || 1) * Math.min(76, oriented.slideWeight * 76) : pose2.lean) * Math.PI / 180, face2 = Number.isFinite(pose2.bodyFaceX) && Math.abs(pose2.bodyFaceX) > 0.08 ? Math.sign(pose2.bodyFaceX) : d.x < 0 ? -1 : 1;
+  goalkeeper && drawKeeperArms(ctx, pivot, r, color, keeperHands, keeperMotion, skin), ctx.save(), ctx.translate(pivot.x, pivot.y), ctx.rotate(theta), ctx.fillStyle = color, ctx.beginPath(), ctx.moveTo(-0.42 * r, -2.48 * r), ctx.quadraticCurveTo(-0.95 * r, -2.42 * r, -1.12 * r, -1.78 * r), ctx.lineTo(-0.75 * r, -1.25 * r), ctx.lineTo(0.75 * r, -1.25 * r), ctx.lineTo(1.12 * r, -1.78 * r), ctx.quadraticCurveTo(0.95 * r, -2.42 * r, 0.42 * r, -2.48 * r), ctx.closePath(), ctx.fill(), ctx.restore(), ctx.save(), ctx.translate(pivot.x, pivot.y), ctx.rotate(theta), ctx.fillStyle = color, ctx.fillRect(-0.75 * r, -2.04 * r, 1.5 * r, 2.04 * r), ctx.fillStyle = "rgba(0,0,0,.16)", ctx.fillRect(face2 < 0 ? -0.75 * r : 0.59 * r, -2.04 * r, 0.16 * r, 2.04 * r), ctx.fillStyle = "#fff", ctx.textAlign = "center", ctx.font = `bold ${1.1 * r}px system-ui`, ctx.fillText(String(num), 0, -0.73 * r), ctx.restore();
+  let shoulder = { x: pivot.x + Math.sin(theta) * 2.32 * r, y: pivot.y - Math.cos(theta) * 2.32 * r };
+  return drawHead2(ctx, shoulder, r, face2 < 0, side, num, theta, headDiameterR, headAnchor, headAngleDegrees, headSample, headSeatR, headSideR, controlScan), a;
 }
 
 // src/animation-atomic/clip-renderer.js
@@ -1460,7 +1512,12 @@ function keeperTarget(motion) {
 }
 function drawAtomicFigure(ctx, p3, pose2, side, num, direction, goalkeeper = !1, sliding = !1, keeperHands = null, keeperMotion = null) {
   if (!p3) return;
-  let root = project(p3.x, p3.y), bodyX = Number.isFinite(pose2?.bodyFaceX) ? pose2.bodyFaceX : null, heading = bodyX === null ? direction : { x: bodyX, y: Math.sign((pose2.bodyFaceY ?? direction?.y ?? 1) || 1) * Math.sqrt(Math.max(0, 1 - bodyX * bodyX)) }, screen = projectWorldDirection(project, p3, heading), r = FIGURE_RADIUS * root.s, ready = prepareFootballFigure(root, r, pose2, screen, { slide: !1 }), slide = typeof sliding == "number" ? sliding : Number(sliding);
+  let root = project(p3.x, p3.y), bodyX = Number.isFinite(pose2?.bodyFaceX) ? pose2.bodyFaceX : null, heading = bodyX === null ? direction : { x: bodyX, y: Math.sign((pose2.bodyFaceY ?? direction?.y ?? 1) || 1) * Math.sqrt(Math.max(0, 1 - bodyX * bodyX)) }, screen = projectWorldDirection(project, p3, heading), r = FIGURE_RADIUS * root.s, ready = prepareFootballFigure(root, r, pose2, screen, { slide: !1 });
+  if (pose2?.controlScan !== void 0) {
+    drawFootballFigure(ctx, { radius: r, figure: ready, side, num, controlScan: pose2.controlScan });
+    return;
+  }
+  let slide = typeof sliding == "number" ? sliding : Number(sliding);
   if (ctx.fillStyle = "#072a2488", ctx.beginPath(), ctx.ellipse(root.x, root.y + 2, r * 1.15, r * 0.39, 0, 0, Math.PI * 2), ctx.fill(), slide > 0.02) {
     let sign = screen.x < 0 ? -1 : 1;
     drawTorsoAndHead(ctx, { pivot: { x: root.x + sign * r * 0.75 * slide, y: root.y - r * (0.75 - 0.57 * slide) }, r, lean: -sign * 72 * slide, color: side === 0 ? "#1e6fff" : "#e53935", num, mirror: sign < 0 });
