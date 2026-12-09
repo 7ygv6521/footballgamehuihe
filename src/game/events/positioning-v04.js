@@ -14,7 +14,7 @@ function arrange(scene){
  const reserved=new Set();
  const move=(a,aim,task,filter=()=>true)=>{
   const occupied=new Set(all.filter(b=>b!==a).map(b=>key(b.target)));
-  const cells=grid.filter(p=>!occupied.has(key(p))&&plan.legal(person(a.id),p)&&filter(p));
+  const cells=grid.filter(p=>!occupied.has(key(p))&&plan.legal(person(a.id),p)&&filter(p)&&all.every(b=>b===a||D(b.target,p)>=3.8));
   cells.sort((p,q)=>D(p,aim)-D(q,aim));if(!cells.length)return false;
   a.target=cells[0];a.task=task;reserved.add(a.id);return true;
  };
@@ -43,6 +43,7 @@ function arrange(scene){
   const rest=defense.filter(a=>!reserved.has(a.id)).sort((a,b)=>a.target.y-b.target.y);
   rest.forEach((a,i)=>move(a,{x:fromOwn(lineX-(i%2?8:15)),y:H*(i+1)/(rest.length+1)},depth>38?'中场保护':'封堵第二点'));
   move(keeper,{x:gx-dir*(depth>38?8:2),y:H/2+(wall===3?-nearY*2:nearY*2)},'门线保护');
+  for(const a of field(side))if(D(a.target,ball)<3.8)move(a,a.target,'拉开接应');
   plan.strategy=wall===0?'后场任意球 · 中场防线':wall===1?'边路任意球 · 封近侧与盯人':'禁区前任意球 · 三人分格排墙';
  }
  return plan;
