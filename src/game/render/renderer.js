@@ -263,8 +263,9 @@ function restartDrawing(e,p,s,r){
   overlay.ball={x:ball.x-fx*r*1.15*wind,y:ballY-(r*1.65+fy*r*.45)*wind};
  }else{
   const strike=pre?Math.max(0,(u-.58)/.42):1-follow;
-  const reach=r*(-1.15*wind+1.1*strike);
-  overlay.toe={x:s.x+fx*reach,y:s.y+fy*reach-r*(.22+.45*wind)};
+  const spot=runtime.project(e.result.restart.point.x,e.result.restart.point.y);
+  const lead=pre?strike:1,followThrough=pre?0:Math.sin(follow*Math.PI)*r*.8;
+  overlay.toe={x:s.x+(spot.x-s.x)*lead+fx*(followThrough-r*wind),y:s.y+(spot.y-6*scale-s.y)*lead+fy*(followThrough-r*wind)-r*.24*wind};
  }
  return overlay;
 }
@@ -1081,7 +1082,14 @@ function drawMotionFigureStage2(p,s,r,pose,facing){runtime.v415Draw(p,s,r,pose,f
    const direction={x:action.fx,y:action.fy};
    const head=prepareFootballFigure(s,r,pose,direction).anchors.head;
    const followHands={x:head.x+direction.x*r*(1.1+action.follow*.5),y:head.y+direction.y*r*.6};
-   const hands=action.pre?action.ball:followHands;
+   let hands=action.ball;
+   if(!action.pre){
+    const e=runtime.state.event,root=e.result.restart.point;
+    const dx=e.target.x-root.x,dy=e.target.y-root.y,length=Math.hypot(dx,dy)||1;
+    const release=runtime.project(root.x+.45*dx/length,root.y+.45*dy/length);
+    const y=release.y-6*r/(14*MATCH_OBJECT_SCALE)-2.05*22*release.s*.8461538461538461;
+    hands={x:release.x+(followHands.x-release.x)*action.follow,y:y+(followHands.y-y)*action.follow};
+   }
    for(const sign of [-1,1]){
     ctx.strokeStyle=skin;ctx.lineWidth=.31*r;ctx.beginPath();ctx.moveTo(head.x+sign*.55*r,head.y+.78*r);
     ctx.quadraticCurveTo(hands.x+sign*r*1.35,hands.y+r*(.75+.35*action.wind),hands.x+sign*r*.49,hands.y);
