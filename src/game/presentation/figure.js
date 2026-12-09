@@ -76,8 +76,9 @@ export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,
  const pivot={x:a.pivot.x+(offset.x||0),y:a.pivot.y+(offset.y||0)};
  const theta=(oriented.slideWeight>.04?Math.sign(d.x||1)*Math.min(76,oriented.slideWeight*76):pose.lean)*Math.PI/180;
  const face=Number.isFinite(pose.bodyFaceX)&&Math.abs(pose.bodyFaceX)>.08?Math.sign(pose.bodyFaceX):d.x<0?-1:1;
+ let arms;
  if(goalkeeper){
-  const arms=drawKeeperArms(ctx,pivot,r,theta,color,keeperHands,keeperMotion,skin);
+  arms=drawKeeperArms(ctx,pivot,r,theta,color,keeperHands,keeperMotion,skin);
   keeperMotion?.measure?.(arms);
  }
  ctx.save();ctx.translate(pivot.x,pivot.y);ctx.rotate(theta);
@@ -97,5 +98,10 @@ export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,
  ctx.restore();
  const shoulder={x:pivot.x+Math.sin(theta)*2.32*r,y:pivot.y-Math.cos(theta)*2.32*r};
  drawHead(ctx,shoulder,r,face<0,side,num,theta,headDiameterR,headAnchor,headAngleDegrees,headSample,headSeatR,headSideR,controlScan,measureHeadTop);
+ if(arms&&keeperHands!=='open'){
+  ctx.save();ctx.fillStyle=skin;
+  for(const {hand} of arms){ctx.beginPath();ctx.arc(hand.x,hand.y,r*.27,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+ }
  return a;
 }

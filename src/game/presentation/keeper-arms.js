@@ -12,8 +12,9 @@ export function keeperArms(p,r,theta,mode,motion){
   const shoulder=fromShoulder(p,r,theta,side,0,0);
   const rest=fromShoulder(p,r,theta,side,side*1.05,.24);
   const active=!!target&&(mode==='save'||mode==='hold'||mode==='punch'&&side===lead);
-  const tx=active?target.x+(mode==='punch'?0:side*.53*r):rest.x;
-  const ty=active?target.y:rest.y;
+  const line=active?Math.hypot(target.x-shoulder.x,target.y-shoulder.y)||1:1;
+  const tx=active?target.x+(mode==='punch'?(shoulder.x-target.x)/line*.61:side*.68)*r:rest.x;
+  const ty=active?target.y+(mode==='punch'?(shoulder.y-target.y)/line*.61*r:0):rest.y;
   const dx=mix(rest.x,tx,reach)-shoulder.x,dy=mix(rest.y,ty,reach)-shoulder.y;
   const distance=Math.hypot(dx,dy),ux=distance?dx/distance:side,uy=distance?dy/distance:0;
   const d=Math.max(.12,Math.min(upper+lower-.01,distance/r));

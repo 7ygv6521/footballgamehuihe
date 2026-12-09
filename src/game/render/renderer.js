@@ -767,6 +767,7 @@ function drawWhistleStoppageCue(event) {
 }
 
 function drawTensionFocus() {
+  if(runtime.reviewCloseup)return;
   const event=runtime.state.phase==='resolving'?runtime.state.event:null;
   if(!event){drawWhistleStoppageCue(null);return;}
   if(event.v434Preparation)return;
