@@ -100,7 +100,16 @@ export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,
  drawHead(ctx,shoulder,r,face<0,side,num,theta,headDiameterR,headAnchor,headAngleDegrees,headSample,headSeatR,headSideR,controlScan,measureHeadTop);
  if(arms&&keeperHands!=='open'){
   ctx.save();ctx.fillStyle=skin;
-  for(const {hand} of arms){ctx.beginPath();ctx.arc(hand.x,hand.y,r*.27,0,Math.PI*2);ctx.fill();}
+  for(const {hand,elbow,closed} of arms){
+   ctx.save();ctx.translate(hand.x,hand.y);
+   if(closed){
+    ctx.rotate(Math.atan2(hand.y-elbow.y,hand.x-elbow.x));
+    ctx.strokeStyle='#653f29';ctx.lineWidth=.08*r;
+    ctx.beginPath();ctx.roundRect(-.33*r,-.29*r,.71*r,.58*r,.16*r);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-.17*r,.12*r);ctx.lineTo(.08*r,.06*r);ctx.stroke();
+   }else{ctx.beginPath();ctx.arc(0,0,r*.27,0,Math.PI*2);ctx.fill();}
+   ctx.restore();
+  }
   ctx.restore();
  }
  return a;

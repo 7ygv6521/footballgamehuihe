@@ -1,0 +1,31 @@
+name: Verify and stage far goalkeeper dives
+on:
+  push:
+    branches: [preview/keeper-distribution-motion]
+    paths: ['src/motion-review/keeper-dives*','src/motion-review/dive-scenes.js','src/game/presentation/keeper-arms.js','src/game/presentation/figure.js','scripts/check-far-dives.mjs','.github/workflows/far-keeper-dives.yml']
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Build, test and stage isolated goalkeeper animation preview
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/footballgamehuihe"
+          git worktree add --detach "$site" origin/gh-pages
+          mkdir -p "$site/keeper-dives"
+          cp src/motion-review/keeper-dives.html "$site/keeper-dives/index.html"
+          ./node_modules/.bin/esbuild src/motion-review/keeper-dives.js --bundle --format=esm --target=es2022 --outfile="$site/keeper-dives/dives.js"
+          sed -i 's|/game-v5-28-preferences/assets/|../game-v5-59/assets/|g' "$site/keeper-dives/dives.js"
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+          python3 -m http.server 8842 --bind 127.0.0.1 --directory "$RUNNER_TEMP" >/dev/null 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs" node scripts/check-far-dives.mjs
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add -- keeper-dives
+          git -C "$site" commit -m "Stage three far goalkeeper dive previews"
+          git -C "$site" push origin "HEAD:refs/heads/preview-build/dives-${GITHUB_SHA:0:12}"

@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>门将远距离扑救</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#0e1d18;color:#f3f5ee}*{box-sizing:border-box}main{max-width:940px;margin:auto;padding:clamp(12px,3vw,28px)}h1{font-size:clamp(22px,3.5vw,32px);margin:.2em 0 .55em}nav,.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}button,nav a{font:inherit;border:1px solid #557263;border-radius:6px;background:#20372d;color:inherit;padding:.42em .85em;text-decoration:none;cursor:pointer}a[aria-current=true],button[aria-pressed=true]{background:#e7d799;color:#15211a}canvas{display:block;width:100%;border-radius:8px;background:#284f35}p{color:#deeadf;margin:.6em 0}footer a{color:#d9c989}button:focus-visible,a:focus-visible{outline:3px solid white}
+</style><main><h1>门将远距离扑救</h1><nav aria-label="扑救动作"><a href="?clip=catch" id="catch">低球侧扑抱住</a><a href="?clip=parry" id="parry">横扑单手挡出</a><a href="?clip=fist" id="fist">跃起单拳击出</a></nav>
+<canvas id="pitch" width="820" height="370" aria-label="球门正面的门将扑救动画"></canvas>
+<p id="description"></p><div class="controls"><button id="replay">重播</button><button id="play">暂停</button><button id="slow" aria-pressed="false">慢放 0.35×</button><button id="contact">停在触球瞬间</button></div><footer><a href="../release-motion-review/?clip=catch">看之前的近距离扑救</a></footer></main><script type="module" src="./dives.js"></script></html>

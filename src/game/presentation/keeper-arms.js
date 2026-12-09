@@ -7,20 +7,22 @@ function fromShoulder(p,r,theta,side,x,y){
 }
 export function keeperArms(p,r,theta,mode,motion){
  const target=motion?.target,reach=Math.max(0,Math.min(1,motion?.reach||0));
- const lead=target?.x<p.x?-1:1;
+ const lead=motion?.lead===-1||motion?.lead===1?motion.lead:target?.x<p.x?-1:1;
+ const single=mode==='punch'||mode==='fist';
  return [-1,1].map(side=>{
   const shoulder=fromShoulder(p,r,theta,side,0,0);
-  const rest=fromShoulder(p,r,theta,side,side*1.05,.24);
-  const active=!!target&&(mode==='save'||mode==='hold'||mode==='punch'&&side===lead);
+  const folded=mode==='fist';
+  const rest=fromShoulder(p,r,theta,side,side*(folded?.30:1.05),folded?.70:.24);
+  const active=!!target&&(mode==='save'||mode==='hold'||single&&side===lead);
   const line=active?Math.hypot(target.x-shoulder.x,target.y-shoulder.y)||1:1;
-  const tx=active?target.x+(mode==='punch'?(shoulder.x-target.x)/line*.61:side*.68)*r:rest.x;
-  const ty=active?target.y+(mode==='punch'?(shoulder.y-target.y)/line*.61*r:0):rest.y;
+  const tx=active?target.x+(single?(shoulder.x-target.x)/line*.61:side*.68)*r:rest.x;
+  const ty=active?target.y+(single?(shoulder.y-target.y)/line*.61*r:0):rest.y;
   const dx=mix(rest.x,tx,reach)-shoulder.x,dy=mix(rest.y,ty,reach)-shoulder.y;
   const distance=Math.hypot(dx,dy),ux=distance?dx/distance:side,uy=distance?dy/distance:0;
   const d=Math.max(.12,Math.min(upper+lower-.01,distance/r));
   const along=(upper*upper-lower*lower+d*d)/(2*d),bend=Math.sqrt(Math.max(0,upper*upper-along*along));
   const elbow={x:shoulder.x+r*(ux*along-side*uy*bend),y:shoulder.y+r*(uy*along+side*ux*bend)};
-  return {shoulder,elbow,hand:{x:shoulder.x+ux*d*r,y:shoulder.y+uy*d*r}};
+  return {shoulder,elbow,closed:mode==='fist'&&side===lead,hand:{x:shoulder.x+ux*d*r,y:shoulder.y+uy*d*r}};
  });
 }
 export function drawKeeperArms(ctx,p,r,theta,color,mode,motion,skin){
