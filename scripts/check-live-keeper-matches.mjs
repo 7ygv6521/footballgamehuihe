@@ -6,7 +6,7 @@ const out=process.argv[2],browser=await chromium.launch({channel:'chrome',args:[
 const contacts=[];
 const samples={},counts={save:0,punch:0,fist:0};let games=0;
 try{
- for(let seed=451;seed<459;seed++){
+ for(let seed=451;seed<454;seed++){
   const page=await browser.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
   await page.addInitScript(seed=>{
    let n=seed;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
@@ -46,7 +46,8 @@ try{
      const ball=balls.at(-1);
      if(!ball||!wrists.length)throw Error('Missing match sprites at contact '+JSON.stringify([mode,balls,wrists]));
      const gap=Math.min(...wrists.map(w=>Math.hypot(w.x-ball.x,w.y-ball.y)-w.r-ball.r));
-     contacts.push({mode,gap,span:e.impactTime-e.releaseTime});
+     const pos=e.initialPositions?.get(keeper);
+     contacts.push({mode,gap:+gap.toFixed(1),span:+(e.impactTime-e.releaseTime).toFixed(3),rel:e.releaseTime,kind:e.type,hit:h,launch:e.ballRoute?.from,landing:e.result.landing,initial:pos,root:{x:keeper.x,y:keeper.y},routed:e.ballFlight.end,visible:{x:g.state.ball.x,y:g.state.ball.y,z:g.state.ballZ}});
 
      if(!existing.includes(mode)&&!clips[mode]){
       const clip={index:i,round:g.state.round,kind:e.type,outcome:e.result.outcome,mode,frames:[]};
@@ -80,6 +81,7 @@ try{
   if(games>=3&&Object.keys(samples).length===3)break;
  }
  const misses=contacts.filter(x=>x.gap>1);
+ for(const v of contacts.filter(x=>x.mode==='punch').slice(0,16))console.log('DEFLECT',JSON.stringify(v));
  console.log('VISUAL_CONTACTS',contacts.length,misses.length,'worst',JSON.stringify(contacts.slice().sort((a,b)=>b.gap-a.gap).slice(0,6)));
  assert.ok(counts.save>0&&counts.punch>0);console.log('LIVE_SAMPLES',JSON.stringify({games,counts,samples}));
 }finally{await browser.close();}
