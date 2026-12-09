@@ -20,7 +20,7 @@ jobs:
           name: original-cases
           path: fixtures
           github-token: ${{ github.token }}
-          run-id: 48208730136
+          run-id: 48209903420
       - run: npm ci && npm run build:game && npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
       - name: Stage isolated paths and verify actual replay
         run: |
