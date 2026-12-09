@@ -1,0 +1,18 @@
+name: Trace remaining planner frames
+on:
+  push:
+    branches: [preview/frame-pacing-v557]
+    paths: [.github/workflows/frame-planner.yml]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+      - run: |
+          node scripts/profile-frame-build.mjs && npm run build:game
+          python3 -m http.server 8844 --bind 127.0.0.1 --directory public >/tmp/frame-planner.log 2>&1 &
+          CPU_PROFILE=1 PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/profile-planner-browser.mjs game-v5-57-preview planner.json 445001 3 5
