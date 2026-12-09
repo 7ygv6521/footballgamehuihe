@@ -5,14 +5,14 @@ import {loadGamePortraits} from '../game/presentation/portrait-catalog.js';
 const clip=new URLSearchParams(location.search).get('clip'),saving=['catch','parry'].includes(clip);
 const kind=saving?'penalty':clip==='keeper'?'keeper_hold':'throw_in';
 let seed=kind==='keeper_hold'?2710938419:2654435761;
-let if(saving)rand=seed;const math=Object.create(Math),noop=()=>{};
+let rand=seed;const math=Object.create(Math),noop=()=>{};
 math.random=()=>((rand=(Math.imul(rand,1664525)+1013904223)>>>0)/4294967296);
 if(!await loadGamePortraits())throw Error('比赛头像未加载');
 const motionReview={close:false};
 const g=createGame({headless:true,eventLab:true,motionReview,disableRoutines:true,document,window,innerWidth,innerHeight,addEventListener:noop,Image,Audio,Math:math,crypto,performance,location,fetch,setTimeout,clearTimeout,requestAnimationFrame:noop,records:{archive:noop,update:noop,newMatch:noop}});
 let e;
 for(let attempt=0;attempt<(saving?180:1);attempt++){
- rand=seed;
+ if(saving)rand=seed;
  const scenario=makeScenario(kind==='keeper_hold'?'goal_kick':kind,seed,g.teams);
  scenario.kind=kind;scenario.minute=24;g.loadEventScenario(scenario);g.state.autoPlay=false;
  g.chooseAutoAction(g.state.nextSide);
