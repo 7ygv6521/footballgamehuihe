@@ -1,3 +1,4 @@
+import {drawKeeperArms} from './keeper-arms.js';
 import {orientFootballPose,directionalFootballAnchors} from '../motion-directions.js';
 
 // Stable head identity: side + shirt number selects one cell in a team atlas.
@@ -66,21 +67,6 @@ function drawHead(ctx,shoulder,r,mirror,side,num,bodyAngle,headDiameterR,headAnc
  else{measure(-.34*size,-.80*size,.92*size,.92*size);ctx.fillStyle=footballSkinTone(side,num);ctx.beginPath();ctx.arc(.12*size,-.34*size,.46*size,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
-function drawKeeperArms(ctx,pivot,r,color,hands,motion,skin){
- const shoulder={x:pivot.x,y:pivot.y-2.04*r*.78};
- const positions={open:[[-1.95,-.55],[1.95,-.55]],save:[[-2,.35],[-1.2,-.55]],punch:[[-3,-1.6],[1.45,-.3]]}[hands]||[[-1.95,-.55],[1.95,-.55]];
- ctx.save();ctx.strokeStyle=color;ctx.lineWidth=r*.43;ctx.lineCap='round';ctx.lineJoin='round';
- for(let i=0;i<2;i++){
-  const [dx,dy]=positions[i],sign=i?1:-1,rest={x:shoulder.x+dx*r,y:shoulder.y+dy*r};
-  const active=motion?.target&&(hands==='save'||hands==='punch'&&i===0),u=active?clamp(motion.reach||0):0;
-  const target=hands==='save'?{x:(motion?.target?.x||rest.x)+(i?-.22:.22)*r,y:(motion?.target?.y||rest.y)+(i?-.15:.15)*r}:motion?.target;
-  const hand={x:rest.x+(active?target.x-rest.x:0)*u,y:rest.y+(active?target.y-rest.y:0)*u};
-  const elbow={x:shoulder.x+(hand.x-shoulder.x)*.56+sign*r*.3,y:shoulder.y+(hand.y-shoulder.y)*.56-r*.22};
-  ctx.beginPath();ctx.moveTo(shoulder.x+sign*r*.57,shoulder.y);ctx.lineTo(elbow.x,elbow.y);ctx.lineTo(hand.x,hand.y);ctx.stroke();
-  ctx.fillStyle=skin;ctx.beginPath();ctx.arc(hand.x,hand.y,r*.23,0,Math.PI*2);ctx.fill();
- }
- ctx.restore();
-}
 export function prepareFootballFigure(root,radius,rawPose,screenDirection,{slide=false,q=0}={}){
  const oriented=orientFootballPose(rawPose,screenDirection,{slide,radius,q});
  return {oriented,anchors:directionalFootballAnchors(root,radius,oriented)};
@@ -90,7 +76,10 @@ export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,
  const pivot={x:a.pivot.x+(offset.x||0),y:a.pivot.y+(offset.y||0)};
  const theta=(oriented.slideWeight>.04?Math.sign(d.x||1)*Math.min(76,oriented.slideWeight*76):pose.lean)*Math.PI/180;
  const face=Number.isFinite(pose.bodyFaceX)&&Math.abs(pose.bodyFaceX)>.08?Math.sign(pose.bodyFaceX):d.x<0?-1:1;
- if(goalkeeper&&keeperHands!=='hidden')drawKeeperArms(ctx,pivot,r,color,keeperHands,keeperMotion,skin);
+ if(goalkeeper){
+  const arms=drawKeeperArms(ctx,pivot,r,theta,color,keeperHands,keeperMotion,skin);
+  keeperMotion?.measure?.(arms);
+ }
  ctx.save();ctx.translate(pivot.x,pivot.y);ctx.rotate(theta);
  // Keep the approved rounded shoulder and rectangular shirt, without a neck,
  // collar or extra sleeves. The jaw cutout is drawn over its top edge below.

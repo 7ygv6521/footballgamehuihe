@@ -29,11 +29,48 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
   const v=e.result.aerial.contactPoint,t=runtime.project(v.x,v.y);dx=(t.x-a.head.x)*weight;dy=(t.y-6-v.z*18.615384615384617*t.s-a.head.y)*weight;
  }
  const sample=player.motionSample||{};
- const target=e?.result?.impactPoint||e?.result?.landing;
- const projected=target&&runtime.project(target.x,target.y);
+ let hands=sample.keeperHands||'open',keeperMotion=null;
+ if(runtime.isGoalkeeper(player)){
+  const ball=runtime.project(runtime.state.ball.x,runtime.state.ball.y);
+  const scale=r/(14*MATCH_OBJECT_SCALE);
+  const live={x:ball.x,y:ball.y-6*scale-runtime.state.ballHeight*.8461538461538461};
+  const save=e?.type==='shoot'&&e.side!==player.side&&e.result.outcome==='saved';
+  const punt=e?.actor===player&&e.v4KeeperRelease?.punt&&e.elapsed<=e.releaseTime;
+  const holding=player===runtime.state.carrier&&runtime.state.keeperBallMode==='hands';
+  if(save){
+   const after=e.elapsed>=e.impactTime,caught=!!e.result.caught;
+   const smooth=x=>{const q=runtime.clamp(x,0,1);return q*q*(3-2*q);};
+   const reach=smooth((e.elapsed-Math.max(e.releaseTime,e.impactTime-.42))/Math.max(.01,Math.min(.42,e.impactTime-e.releaseTime)));
+   const recovery=smooth((e.elapsed-e.impactTime)/Math.max(.10,Math.min(.48,e.duration-e.impactTime)));
+   const hit=e.result.impactPoint||e.result.landing,point=runtime.project(hit.x,hit.y);
+   const height=hit.z??e.ballFlight?.end?.z??0;
+   const contact={x:point.x,y:point.y-6*scale-height*18.615384615384617*point.s};
+   // Blend to the visible ball approaching contact; a parry releases it on impact.
+   const lock=smooth((e.elapsed-e.impactTime+.10)/.10);
+   const target=after&&!caught?contact:{x:contact.x+(live.x-contact.x)*lock,y:contact.y+(live.y-contact.y)*lock};
+   const lateral=contact.x-s.x,side=Math.sign(lateral||d.x||1);
+   const low=contact.y>s.y-2*r,extension=reach*(1-recovery);
+   figure.oriented.pose.lean=side*(caught?(low?35:12):(low?58:42))*extension;
+   const theta=figure.oriented.pose.lean*Math.PI/180;
+   // Bring the shoulders into reach through a dive or a crouch. Never scale the arms.
+   const wantedX=target.x-Math.sin(theta)*1.68*r-(caught?0:side*1.35*r);
+   const wantedY=target.y+Math.cos(theta)*1.68*r;
+   const weight=reach*(caught?1:1-recovery);
+   dx=runtime.clamp(wantedX-a.pivot.x,-3.4*r,3.4*r)*weight;
+   dy=runtime.clamp(wantedY-a.pivot.y,-2.2*r,2.2*r)*weight;
+   hands=caught?'save':'punch';keeperMotion={target,reach:weight};
+  }else if(punt||holding){
+   hands='hold';
+   const t=punt?puntTiming(e.elapsed,e.releaseTime):null;
+   keeperMotion={target:live,reach:t?1-t.drop:1};
+  }
+  if(runtime.reviewCloseup&&keeperMotion){
+   keeperMotion.measure=arms=>{e&&(e.keeperReview={gap:Math.min(...arms.map(a=>Math.hypot(a.hand.x-live.x,a.hand.y-live.y)))/r,upper:Math.hypot(arms[0].elbow.x-arms[0].shoulder.x,arms[0].elbow.y-arms[0].shoulder.y)/r,mode:hands});};
+  }
+ }
  const previewPortrait=typeof globalThis.__footballPortraitSample==='function';
  const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(player.side,player.num);
- drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:e?.v4KeeperRelease?.punt||e?.result?.restart?.kind==='throw_in'?'hidden':sample.keeperHands||'open',keeperMotion:projected?{target:{x:projected.x,y:projected.y-(target.z||0)*18.615384615384617*projected.s},reach:sample.keeperReach||0}:null,
+ drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:hands,keeperMotion,
   measureHeadTop:e?.result?.restart?.kind==='throw_in'&&player===e.actor?noteThrowCrown:null,
   headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
 }

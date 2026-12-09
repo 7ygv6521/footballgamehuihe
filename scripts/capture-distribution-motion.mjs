@@ -6,7 +6,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_CORE);
 const [out,temp]=process.argv.slice(2);
 const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
 const meta={};
-try{for(const kind of ['throw','keeper']){
+try{for(const kind of ['throw','keeper','catch','parry']){
  const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  page.on('pageerror',e=>{errors.push(e.message);console.error('CAPTURE',e.message);});
  await page.goto('http://127.0.0.1:8842/motion-capture/index.html?clip='+kind);
@@ -23,6 +23,10 @@ try{for(const kind of ['throw','keeper']){
  }
  if(kind==='throw'){assert.ok(minGap>3,'ball intersects head: '+minGap);console.log('OVERHEAD_GAP',minGap);}
  assert.ok(hashes.size>9);assert.deepEqual(errors,[]);
+ if(kind==='catch'||kind==='parry'){
+  const hit=await page.evaluate(()=>motionReview.frame(motionReview.contact).keeper);
+  console.log('SAVE_CONTACT',kind,JSON.stringify(hit));assert.ok(hit&&Math.abs(hit.upper-.84)<.001&&hit.gap<.87,'missed contact '+JSON.stringify(hit));
+ }
  if(kind==='keeper'){
   assert.ok(info.contact>=.55&&info.contact-info.drop>=.25,'punt dropped too late');
   const check=await page.evaluate(()=>{const m=motionReview;return [m.frame(m.drop).ball,m.frame(m.contact-.00001).ball,m.frame(m.contact+.00001).ball]});
@@ -33,7 +37,7 @@ try{for(const kind of ['throw','keeper']){
  for(const size of ['close','wide']){
   const input=path.join(clip,size,'%04d.png');
   ff(['-framerate',String(fps),'-i',input,'-vf',size==='close'?'scale=840:504:flags=lanczos':'null','-c:v','libx264','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',path.join(out,kind+'-'+size+'.mp4')]);
-  fs.copyFileSync(path.join(clip,size,String(Math.round((lead+(info.drop??info.contact*.58))*fps)).padStart(4,'0')+'.png'),path.join(out,kind+'-'+size+'.png'));
+  fs.copyFileSync(path.join(clip,size,String(Math.round((lead+(info.drop??(kind==='throw'?info.contact*.58:info.contact)))*fps)).padStart(4,'0')+'.png'),path.join(out,kind+'-'+size+'.png'));
  }
  const input=path.join(clip,'close','%04d.png');
  ff(['-framerate',String(fps),'-i',input,'-filter_complex','fps=18,scale=420:-1,split[a][b];[a]palettegen=max_colors=192[p];[b][p]paletteuse=dither=bayer','-loop','0',path.join(out,kind+'.gif')]);

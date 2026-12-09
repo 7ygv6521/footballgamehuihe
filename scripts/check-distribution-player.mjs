@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 const {chromium}=await import(process.env.PLAYWRIGHT_CORE);const b=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
-try{for(const kind of ['throw','keeper']){
+try{for(const kind of ['throw','keeper','catch','parry']){
  const page=await b.newPage({viewport:{width:390,height:820}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8842/release-motion-review/?clip='+kind);
  await page.waitForFunction(()=>document.querySelector('video').readyState>=2);
