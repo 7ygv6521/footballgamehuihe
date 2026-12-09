@@ -102,10 +102,10 @@ function applyPreMatchContext(players, context = "normal", nextRand = Math.rando
     }
   }
 }
-function updateFormAfterEvent(event15, teams, score, nextRand = Math.random) {
-  if (!event15 || event15.type === "preparation") return [];
+function updateFormAfterEvent(event16, teams, score, nextRand = Math.random) {
+  if (!event16 || event16.type === "preparation") return [];
   const changes = [];
-  const { side, type, result, actor } = event15;
+  const { side, type, result, actor } = event16;
   if (type === "shoot" && result?.outcome === "goal") {
     const scoringSide = side;
     const concedingSide = 1 - side;
@@ -212,12 +212,12 @@ function winProbability(attack, defenders) {
   }
   return area / attack;
 }
-function once(event15, key12, ceiling, random, meta = {}) {
-  const cache = event15._executionDice ??= /* @__PURE__ */ new Map();
+function once(event16, key12, ceiling, random, meta = {}) {
+  const cache = event16._executionDice ??= /* @__PURE__ */ new Map();
   if (cache.has(key12)) return cache.get(key12);
-  const u = random("\u6267\u884C\u9AB0:" + key12, event15), value = { key: key12, upper: ceiling, u, score: roll(ceiling, u), ...meta };
+  const u = random("\u6267\u884C\u9AB0:" + key12, event16), value = { key: key12, upper: ceiling, u, score: roll(ceiling, u), ...meta };
   cache.set(key12, value);
-  (event15.trace.executionDice ??= []).push(value);
+  (event16.trace.executionDice ??= []).push(value);
   return value;
 }
 
@@ -3794,10 +3794,10 @@ function recordPlayerTrigger(state, player, moveId, halftimeRound = 41) {
 function resetSpecialMoves(state) {
   state.specialMoveRuntime = { mode: SPECIAL_TRIGGER_POLICY.mode, totalCount: 0, byPlayer: {} };
 }
-function tryTriggerShotSpecial(event15, { state, playerPoint, isGoalkeeper, randomFor, halftimeRound = 41 }) {
-  if (!event15 || event15.v434Preparation || event15.type !== "shoot") return null;
-  if (event15.shotSpecialReward) return event15.shotSpecialReward;
-  const existing = (event15.specialMoves || []).find((m) => m.kind === "shot");
+function tryTriggerShotSpecial(event16, { state, playerPoint, isGoalkeeper, randomFor, halftimeRound = 41 }) {
+  if (!event16 || event16.v434Preparation || event16.type !== "shoot") return null;
+  if (event16.shotSpecialReward) return event16.shotSpecialReward;
+  const existing = (event16.specialMoves || []).find((m) => m.kind === "shot");
   if (existing) {
     return {
       source: existing.id,
@@ -3810,19 +3810,19 @@ function tryTriggerShotSpecial(event15, { state, playerPoint, isGoalkeeper, rand
       }
     };
   }
-  const actor = event15.actor;
+  const actor = event16.actor;
   if (!actor || isGoalkeeper(actor)) return null;
-  if (event15.result?.restart?.kind === "penalty") return null;
-  if (event15.result?.aerial?.mode === "header") return null;
+  if (event16.result?.restart?.kind === "penalty") return null;
+  if (event16.result?.aerial?.mode === "header") return null;
   const spec = SPECIAL_MOVES_CATALOG.S01;
   if (!spec.eligibleNums.includes(actor.num)) return null;
   if ((actor.currentStamina ?? 100) < spec.minStamina) return null;
-  const pt2 = event15.result?.aerial?.contactPoint || event15.start || playerPoint(actor);
-  const depth4 = event15.side === 0 ? PITCH.width - pt2.x : pt2.x;
+  const pt2 = event16.result?.aerial?.contactPoint || event16.start || playerPoint(actor);
+  const depth4 = event16.side === 0 ? PITCH.width - pt2.x : pt2.x;
   if (depth4 > spec.maxDepth || depth4 <= 0) return null;
   if (!canPlayerTrigger(state, actor, halftimeRound)) return null;
   const policy = activePolicy(state);
-  const roll3 = randomFor(`\u5FC5\u6740\u5C04\u95E8\u89E6\u53D1:${actor.side}-${actor.num}`, event15);
+  const roll3 = randomFor(`\u5FC5\u6740\u5C04\u95E8\u89E6\u53D1:${actor.side}-${actor.num}`, event16);
   if (roll3 >= policy.shotProbability) return null;
   recordPlayerTrigger(state, actor, spec.id, halftimeRound);
   const entry = {
@@ -3843,10 +3843,10 @@ function tryTriggerShotSpecial(event15, { state, playerPoint, isGoalkeeper, rand
     triggerRoll: Number(roll3.toFixed(4)),
     succeeded: null
   };
-  event15.specialMoves ??= [];
-  event15.specialMoves.push(entry);
-  event15.trace.specialMoves ??= [];
-  event15.trace.specialMoves.push(entry);
+  event16.specialMoves ??= [];
+  event16.specialMoves.push(entry);
+  event16.trace.specialMoves ??= [];
+  event16.trace.specialMoves.push(entry);
   const reward = {
     source: spec.id,
     sourceEvent: state.actionHistory.length + 1,
@@ -3857,23 +3857,23 @@ function tryTriggerShotSpecial(event15, { state, playerPoint, isGoalkeeper, rand
       headerAttackMultiplier: 1.3
     }
   };
-  event15.shotSpecialReward = reward;
+  event16.shotSpecialReward = reward;
   return reward;
 }
-function tryTriggerSaveSpecial(event15, keeper2, { state, isGoalkeeper, randomFor, halftimeRound = 41 }) {
-  if (!event15 || event15.v434Preparation || event15.type !== "shoot" || !event15.result?.onTarget) return null;
-  if (!keeper2 || !isGoalkeeper(keeper2) || keeper2.side === event15.side) return null;
-  const existing = (event15.specialMoves || []).find((m) => m.kind === "save");
+function tryTriggerSaveSpecial(event16, keeper2, { state, isGoalkeeper, randomFor, halftimeRound = 41 }) {
+  if (!event16 || event16.v434Preparation || event16.type !== "shoot" || !event16.result?.onTarget) return null;
+  if (!keeper2 || !isGoalkeeper(keeper2) || keeper2.side === event16.side) return null;
+  const existing = (event16.specialMoves || []).find((m) => m.kind === "save");
   if (existing) return existing;
   const spec = SPECIAL_MOVES_CATALOG.S09;
   if ((keeper2.currentStamina ?? 100) < spec.minStamina) return null;
   if (!canPlayerTrigger(state, keeper2, halftimeRound)) return null;
   const policy = activePolicy(state);
-  const shotSpecial = (event15.specialMoves || []).find((m) => m.kind === "shot");
-  const danger = event15.result?.positionShotModel?.goalGivenOnTarget ?? 0;
+  const shotSpecial = (event16.specialMoves || []).find((m) => m.kind === "shot");
+  const danger = event16.result?.positionShotModel?.goalGivenOnTarget ?? 0;
   if (!shotSpecial && danger < policy.dangerThreshold) return null;
   const threshold = shotSpecial ? policy.saveVsSpecialProbability : policy.saveVsDangerProbability;
-  const roll3 = randomFor(`\u95E8\u5C06\u5FC5\u6740\u89E6\u53D1:${keeper2.side}-${keeper2.num}`, event15);
+  const roll3 = randomFor(`\u95E8\u5C06\u5FC5\u6740\u89E6\u53D1:${keeper2.side}-${keeper2.num}`, event16);
   if (roll3 >= threshold) return null;
   recordPlayerTrigger(state, keeper2, spec.id, halftimeRound);
   const entry = {
@@ -3894,37 +3894,37 @@ function tryTriggerSaveSpecial(event15, keeper2, { state, isGoalkeeper, randomFo
     triggerRoll: Number(roll3.toFixed(4)),
     succeeded: null
   };
-  event15.specialMoves ??= [];
-  event15.specialMoves.push(entry);
-  event15.trace.specialMoves ??= [];
-  event15.trace.specialMoves.push(entry);
-  if (shotSpecial) event15.specialDuel = true;
+  event16.specialMoves ??= [];
+  event16.specialMoves.push(entry);
+  event16.trace.specialMoves ??= [];
+  event16.trace.specialMoves.push(entry);
+  if (shotSpecial) event16.specialDuel = true;
   return entry;
 }
-function finalizeSpecialMoveOutcome(event15) {
-  let moves = event15?.specialMoves;
+function finalizeSpecialMoveOutcome(event16) {
+  let moves = event16?.specialMoves;
   if (!moves?.length) return;
-  const outcome = event15.result?.outcome || "unknown";
+  const outcome = event16.result?.outcome || "unknown";
   if (outcome !== "goal" && outcome !== "saved" && moves.some((m) => m.kind === "save")) {
     moves = moves.filter((m) => m.kind !== "save");
-    event15.specialMoves = moves;
-    if (event15.trace?.specialMoves) event15.trace.specialMoves = event15.trace.specialMoves.filter((m) => m.kind !== "save");
+    event16.specialMoves = moves;
+    if (event16.trace?.specialMoves) event16.trace.specialMoves = event16.trace.specialMoves.filter((m) => m.kind !== "save");
     if (!moves.length) {
-      event15.specialDuel = false;
+      event16.specialDuel = false;
       return;
     }
   }
   const shotMove = moves.find((m) => m.kind === "shot");
   const saveMove = moves.find((m) => m.kind === "save");
-  event15.specialDuel = !!(shotMove && saveMove);
+  event16.specialDuel = !!(shotMove && saveMove);
   for (const m of moves) {
     if (m.kind === "shot") m.succeeded = outcome === "goal";
     else if (m.kind === "save") m.succeeded = outcome === "saved";
   }
-  event15.trace.specialMoveSummary = {
-    duel: event15.specialDuel,
+  event16.trace.specialMoveSummary = {
+    duel: event16.specialDuel,
     outcome,
-    caught: !!event15.result?.caught,
+    caught: !!event16.result?.caught,
     moves: moves.map((m) => ({
       id: m.id,
       name: m.name,
@@ -3935,15 +3935,15 @@ function finalizeSpecialMoveOutcome(event15) {
     }))
   };
 }
-function formatSpecialMoveLog(event15) {
-  const moves = event15?.specialMoves;
+function formatSpecialMoveLog(event16) {
+  const moves = event16?.specialMoves;
   if (!moves?.length) return null;
   const shotMove = moves.find((m) => m.kind === "shot");
   const saveMove = moves.find((m) => m.kind === "save");
-  const outcome = event15.result?.outcome;
+  const outcome = event16.result?.outcome;
   const labelOf = (m) => `${m.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B"}${m.num}\u53F7${m.displayName || m.role}`;
   if (shotMove && saveMove) {
-    const res = outcome === "goal" ? `${shotMove.name}\u62FC\u70B9\u8F70\u7834\u5341\u6307\u5173\uFF01` : event15.result?.caught ? `${saveMove.name}\u6B63\u9762\u786C\u63A5\u6CA1\u6536\u91CD\u70AE\uFF01` : `${saveMove.name}\u62FC\u70B9\u795E\u6251\u6321\u51FA\u5E95\u7EBF/\u7981\u533A\uFF01`;
+    const res = outcome === "goal" ? `${shotMove.name}\u62FC\u70B9\u8F70\u7834\u5341\u6307\u5173\uFF01` : event16.result?.caught ? `${saveMove.name}\u6B63\u9762\u786C\u63A5\u6CA1\u6536\u91CD\u70AE\uFF01` : `${saveMove.name}\u62FC\u70B9\u795E\u6251\u6321\u51FA\u5E95\u7EBF/\u7981\u533A\uFF01`;
     return `\u26A1 \u5FC5\u6740\u62FC\u70B9\uFF1A${labelOf(shotMove)}\u300C${shotMove.name}\u300D VS ${labelOf(saveMove)}\u300C${saveMove.name}\u300D \u2192 ${res}`;
   }
   if (shotMove) {
@@ -3951,7 +3951,7 @@ function formatSpecialMoveLog(event15) {
     return `\u{1F525} \u5FC5\u6740\u5C04\u95E8\uFF1A${labelOf(shotMove)}\u53D1\u52A8\u300C${shotMove.name}\u300D \u2192 ${res}`;
   }
   if (saveMove) {
-    const res = outcome === "saved" ? event15.result?.caught ? "\u5355\u638C\u795E\u6251\u7A33\u7A33\u6458\u4E0B\uFF01" : "\u6781\u9650\u98DE\u8EAB\u6251\u6551\u5316\u9669\u4E3A\u5937\uFF01" : "\u672A\u80FD\u963B\u6B62\u76AE\u7403\u5165\u7F51";
+    const res = outcome === "saved" ? event16.result?.caught ? "\u5355\u638C\u795E\u6251\u7A33\u7A33\u6458\u4E0B\uFF01" : "\u6781\u9650\u98DE\u8EAB\u6251\u6551\u5316\u9669\u4E3A\u5937\uFF01" : "\u672A\u80FD\u963B\u6B62\u76AE\u7403\u5165\u7F51";
     return `\u{1F6E1}\uFE0F \u95E8\u5C06\u5FC5\u6740\uFF1A${labelOf(saveMove)}\u53D1\u52A8\u300C${saveMove.name}\u300D \u2192 ${res}`;
   }
   return null;
@@ -3992,8 +3992,8 @@ function repeatAdmission(state, side, actorId) {
   const recent = state.actionHistory.slice(-FREQUENCY.repetition.teamWindow).flatMap((e) => (e.spectacles || []).filter((s) => s.side === side && ESCAPES.has(s.id) && !s.nativeOnly)), same = state.actionHistory.slice(-FREQUENCY.repetition.actorWindow).flatMap((e) => (e.spectacles || []).filter((s) => s.side === side && ESCAPES.has(s.id) && !s.nativeOnly && s.participants?.includes(actorId)));
   return { teamRecent: recent.length, actorRecent: same.length, factor: 1 / (1 + recent.length * FREQUENCY.repetition.teamCost + same.length * FREQUENCY.repetition.actorCost) };
 }
-function isSuppressed(state, event15, side) {
-  return state.highlightAdmissionSuppression?.event === event15 && state.highlightAdmissionSuppression.side === side;
+function isSuppressed(state, event16, side) {
+  return state.highlightAdmissionSuppression?.event === event16 && state.highlightAdmissionSuppression.side === side;
 }
 
 // src/game/routines/intent-compatibility.js
@@ -6776,12 +6776,12 @@ function nextAction(g, c, stage) {
   const run = relationshipTargets(s, p4, { purpose: "run", ball: p4, config: g.DECISION_CONFIG })[0];
   return run ? { type: "carry", moveIntent: "dribble", target: run.target, terminal: true } : null;
 }
-function rank(g, cs, fixture, event15, book) {
+function rank(g, cs, fixture, event16, book) {
   return cs.sort((a, b2) => {
     const score = (c) => {
-      const recent = book.filter((q) => q.template === c.template && q.event > event15 - 24).length, side = c.side, actor = g.state.carrier, scene = actor ? g.vNextScene(actor) : null, person = scene?.coachResponses?.[Object.values(c.members || {})[0] || g.teams[side].find((p4) => p4.num !== 1) && id(g.teams[side].find((p4) => p4.num !== 1))], strength = person?.strength || 0, style = g.state.coachOrders[side], styleFit = style === "wing" && ["CA01", "CA02", "RA03", "CA05"].includes(c.template) || style === "possession" && ["RA01", "RA02", "CA03", "CA04"].includes(c.template) || style === "counter" && ["CA06", "RA05", "RD04"].includes(c.template) || ["defend", "attack"].includes(style) && c.template.startsWith("RD") ? 1 + strength : 1, base3 = c.single ? 0.9 : c.template.startsWith("CA") ? 2 : 1.3, requested = prefersRoutine(g.state, side, c.template);
+      const recent = book.filter((q) => q.template === c.template && q.event > event16 - 24).length, side = c.side, actor = g.state.carrier, scene = actor ? g.vNextScene(actor) : null, person = scene?.coachResponses?.[Object.values(c.members || {})[0] || g.teams[side].find((p4) => p4.num !== 1) && id(g.teams[side].find((p4) => p4.num !== 1))], strength = person?.strength || 0, style = g.state.coachOrders[side], styleFit = style === "wing" && ["CA01", "CA02", "RA03", "CA05"].includes(c.template) || style === "possession" && ["RA01", "RA02", "CA03", "CA04"].includes(c.template) || style === "counter" && ["CA06", "RA05", "RD04"].includes(c.template) || ["defend", "attack"].includes(style) && c.template.startsWith("RD") ? 1 + strength : 1, base3 = c.single ? 0.9 : c.template.startsWith("CA") ? 2 : 1.3, requested = prefersRoutine(g.state, side, c.template);
       const actorProfile = scene?.players.find((p4) => p4.id === scene.actorId), personal = actorProfile && actorProfile.side === side ? preferenceMultiplier(actorProfile.preferences?.[c.step?.type === "carry" ? "dribble" : "pass"] || 0, g.DECISION_CONFIG) : 1;
-      return -Math.log(Math.max(1e-9, hash(fixture.seed, event15, c.template, Object.values(c.members || {}).join(","), "priority"))) * (1 + recent * (requested ? 0.2 : 0.5)) / (base3 * styleFit * personal * (c.preferenceWeight || 1) * (requested ? 6 : 1));
+      return -Math.log(Math.max(1e-9, hash(fixture.seed, event16, c.template, Object.values(c.members || {}).join(","), "priority"))) * (1 + recent * (requested ? 0.2 : 0.5)) / (base3 * styleFit * personal * (c.preferenceWeight || 1) * (requested ? 6 : 1));
     };
     const rarity = (c) => {
       if (!c.exp) return 1;
@@ -6803,10 +6803,10 @@ function probability(g, c) {
 
 // src/game/simple-rehearsal.js
 var name = (p4) => (p4.side ? "\u5BF9\u624B" : "\u6211\u65B9") + p4.num + "\u53F7" + p4.role;
-function rehearseSimple(g, c, fixture, event15) {
+function rehearseSimple(g, c, fixture, event16) {
   const before = checkpoint(g), frames = [], steps = [];
   g.state.wholeFlowRehearsal = true;
-  g.state.routineRandomState = Math.floor(hash(fixture.seed, event15, c.template, "simple-entry") * 4294967296);
+  g.state.routineRandomState = Math.floor(hash(fixture.seed, event16, c.template, "simple-entry") * 4294967296);
   let terminal = null;
   try {
     g.state.routinePlan = { id: c.template, side: c.side, roles: [] };
@@ -6866,7 +6866,7 @@ function rehearseSimple(g, c, fixture, event15) {
         e.trace.spectacles ??= [];
         if (!e.trace.spectacles.some((s) => s.side === c.side)) e.trace.spectacles.push({ id: c.exp, name: d.name, side: c.side, participants: [id(e.actor)], participantNames: [name(e.actor)], nativeOnly: true, verifiedOutcome: e.result.outcome, scope: "\u672C\u6B21\u6280\u672F\u653B\u95E8\uFF0C\u8FDB\u7403\u6309\u539F\u751F\u7ED3\u7B97", phases: ["\u524D\u7F6E\u914D\u5408\u5DF2\u5B8C\u6210", "\u7ACB\u5373\u7EC8\u7ED3", "\u5C04\u95E8\u539F\u751F\u7ED3\u7B97"] });
       }
-      e.trace.routine = { version: "simple-entry-experiment", id: c.template, name: HIGHLIGHT_CATALOG.find((d) => d.id === c.exp)?.name, side: c.side, startEvent: event15, stage: stage + 1, wholeFlowPrecomputed: true, finalContestNative: native, guaranteedIntermediate: !native, relativePositions: true, members: c.members, preparation: [], roles: [], simpleEntry: c.exp };
+      e.trace.routine = { version: "simple-entry-experiment", id: c.template, name: HIGHLIGHT_CATALOG.find((d) => d.id === c.exp)?.name, side: c.side, startEvent: event16, stage: stage + 1, wholeFlowPrecomputed: true, finalContestNative: native, guaranteedIntermediate: !native, relativePositions: true, members: c.members, preparation: [], roles: [], simpleEntry: c.exp };
       frames.push({ before: checkpoint(g), expected: null });
       for (const t of [0, 0.5, 1]) {
         e.elapsed = e.duration * t;
@@ -6906,10 +6906,10 @@ var finish = (g) => {
   return g.state.actionHistory.at(-1);
 };
 var clone3 = (v) => JSON.parse(JSON.stringify(v));
-function rehearse(g, c, fixture, event15) {
-  if (c.exp) return rehearseSimple(g, c, fixture, event15);
+function rehearse(g, c, fixture, event16) {
+  if (c.exp) return rehearseSimple(g, c, fixture, event16);
   const before = checkpoint(g), steps = [], frames = [];
-  g.state.routineRandomState = Math.floor(hash(fixture.seed, event15, c.single ? "native-defensive-response" : c.template, "branch") * 4294967296);
+  g.state.routineRandomState = Math.floor(hash(fixture.seed, event16, c.single ? "native-defensive-response" : c.template, "branch") * 4294967296);
   g.state.wholeFlowRehearsal = true;
   let terminal = null;
   try {
@@ -6969,7 +6969,7 @@ function rehearse(g, c, fixture, event15) {
       }
       if (e.result.aerial && e.result.aerialAttempt?.attackCan === false) throw Error("header-attacker-absent");
       e.routineTuningSnapshot = clone3(g.v429Tuning());
-      e.trace.routine = { version: "v453-relative-routines", id: c.template, name: CATALOG[c.template].name, side: c.side, startEvent: event15, stage: steps.length + 1, wholeFlowPrecomputed: true, finalContestNative: nativeFinal, guaranteedIntermediate: !nativeFinal, relativePositions: true, members: clone3(selected.members), preparation: clone3(selected.forecast?.preparation || []), roles: clone3(roleMoves), finalOutcomeNotUsedForAdmission: true };
+      e.trace.routine = { version: "v453-relative-routines", id: c.template, name: CATALOG[c.template].name, side: c.side, startEvent: event16, stage: steps.length + 1, wholeFlowPrecomputed: true, finalContestNative: nativeFinal, guaranteedIntermediate: !nativeFinal, relativePositions: true, members: clone3(selected.members), preparation: clone3(selected.forecast?.preparation || []), roles: clone3(roleMoves), finalOutcomeNotUsedForAdmission: true };
       e.trace.highlight ??= {};
       const participantIds = [.../* @__PURE__ */ new Set([id(e.actor), ...e.result.receiver ? [id(e.result.receiver)] : [], ...roleMoves.map((r3) => r3.id), ...Object.values(selected.members)])];
       e.trace.highlight.participants = g.teams.flat().filter((p4) => participantIds.includes(id(p4))).slice(0, 4).map((p4) => ({ id: id(p4), name: (p4.side ? "\u5BF9\u624B" : "\u6211\u65B9") + p4.num + "\u53F7" }));
@@ -7095,8 +7095,8 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
     let cs = !forced ? [...simpleRecipeCandidates(g, selection), ...newCandidates(g)] : [];
     if (!forced && actor && !g.state.pendingAerial) cs.push(...g.vNextCandidates(g.vNextScene(actor)));
     cs = cs.filter((c) => CURRENT_ROUTINES.has(c.template));
-    const remaining = ((g.state.round < 41 ? 41 : 81) - g.state.round) * 2 - g.state.actionsInRound, event15 = g.state.actionHistory.length + 1, fixture = { seed: g.state.routineMatchSeed };
-    cs = rank(g, cs.filter((c) => (c.single ? 1 : CATALOG[c.template].steps) <= remaining), fixture, event15, book);
+    const remaining = ((g.state.round < 41 ? 41 : 81) - g.state.round) * 2 - g.state.actionsInRound, event16 = g.state.actionHistory.length + 1, fixture = { seed: g.state.routineMatchSeed };
+    cs = rank(g, cs.filter((c) => (c.single ? 1 : CATALOG[c.template].steps) <= remaining), fixture, event16, book);
     const ordinarySupport = [];
     const types = /* @__PURE__ */ new Set(), first = [], alternates = [];
     for (const c of cs.filter((c2) => c2.exp)) {
@@ -7108,7 +7108,7 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
     const selectedCandidates = new Set([...first, ...alternates].slice(0, 4).concat(cs.filter((c) => !c.exp).slice(0, Math.min(3, ROUTINE_POLICY.maximumCandidates))));
     cs = [...cs.filter((c) => selectedCandidates.has(c)), ...ordinarySupport];
     stats.candidateOpportunities ??= [];
-    stats.candidateOpportunities.push({ event: event15, generatedTypes: [.../* @__PURE__ */ new Set([...types, ...cs.filter((c) => !c.exp).map((c) => c.template)])], previewTypes: [...new Set(cs.map((c) => c.exp || c.template))] });
+    stats.candidateOpportunities.push({ event: event16, generatedTypes: [.../* @__PURE__ */ new Set([...types, ...cs.filter((c) => !c.exp).map((c) => c.template)])], previewTypes: [...new Set(cs.map((c) => c.exp || c.template))] });
     if (!cs.length) return false;
     const checkAdmission = (c) => {
       const repetition = ESCAPES.has(c.exp) ? repeatAdmission(g.state, c.side, id(actor)) : null;
@@ -7117,7 +7117,7 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
         parameters.repetition = repetition;
         parameters.probability *= repetition.factor;
       }
-      const roll3 = hash(fixture.seed, event15, c.template, c.side, "admission");
+      const roll3 = hash(fixture.seed, event16, c.template, c.side, "admission");
       return { repetition, parameters, roll: roll3, admitted: roll3 < parameters.probability };
     };
     const evaluated = cs.map((c) => ({ c, admission: checkAdmission(c) }));
@@ -7126,11 +7126,11 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
       if (firstRejected) {
         const { c, admission: { repetition, roll: roll3 } } = firstRejected;
         if (repetition) {
-          g.state.highlightAdmissionSuppression = { event: event15, side: c.side, proposal: c.exp, repetition, roll: roll3 };
+          g.state.highlightAdmissionSuppression = { event: event16, side: c.side, proposal: c.exp, repetition, roll: roll3 };
           stats.repetitionFallbacks ??= [];
           stats.repetitionFallbacks.push({ ...g.state.highlightAdmissionSuppression, originalIntent: selection?.selected.type });
         }
-        if (c.exp) g.state.simpleAdmissionBlock = { event: event15, side: c.side, id: c.exp };
+        if (c.exp) g.state.simpleAdmissionBlock = { event: event16, side: c.side, id: c.exp };
       }
       return false;
     }
@@ -7144,17 +7144,17 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
       if (!admission.admitted) {
         const { repetition, roll: roll4 } = admission;
         if (repetition) {
-          g.state.highlightAdmissionSuppression = { event: event15, side: c.side, proposal: c.exp, repetition, roll: roll4 };
+          g.state.highlightAdmissionSuppression = { event: event16, side: c.side, proposal: c.exp, repetition, roll: roll4 };
           stats.repetitionFallbacks ??= [];
           stats.repetitionFallbacks.push({ ...g.state.highlightAdmissionSuppression, originalIntent: selection?.selected.type });
         }
-        if (c.exp) g.state.simpleAdmissionBlock = { event: event15, side: c.side, id: c.exp };
+        if (c.exp) g.state.simpleAdmissionBlock = { event: event16, side: c.side, id: c.exp };
         return false;
       }
-      const preview = rehearse(shadow, c, fixture, event15);
+      const preview = rehearse(shadow, c, fixture, event16);
       if (c.exp) {
         stats.simpleTrials ??= [];
-        stats.simpleTrials.push({ event: event15, id: c.exp, ok: preview.ok, reason: preview.reason || null, terminal: preview.terminal || null, steps: preview.steps });
+        stats.simpleTrials.push({ event: event16, id: c.exp, ok: preview.ok, reason: preview.reason || null, terminal: preview.terminal || null, steps: preview.steps });
       }
       if (!preview.ok) {
         if (preview.stack && !preview.reason.startsWith("simple-") && !preview.reason.startsWith("native-") && !["phase-boundary", "missing-aerial-continuation", "intermediate-possession", "initial-offside", "finish-out-of-range"].includes(preview.reason)) {
@@ -7168,14 +7168,14 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
       const compatibility = quickAttackCompatible({ active: quickForward && c.side === actor?.side, candidate: c, preview, start: actor ? g.playerPoint(actor) : null, side: c.side });
       if (!compatibility.allowed) {
         stats.intentRejections ??= [];
-        stats.intentRejections.push({ event: event15, id: c.template, ...compatibility });
+        stats.intentRejections.push({ event: event16, id: c.template, ...compatibility });
         continue;
       }
       const { parameters, roll: roll3 } = admission;
       queue = preview.frames.map((f3) => ({ ...queuedStage(f3), totalStages: preview.frames.length }));
       for (const f3 of queue) Object.assign(f3.before.graph.state.event.trace.routine, { parameters, roll: roll3, initialChoice: selection ? { type: selection.selected.type, target: selection.selected.target, finishingWindow: selection.finishingWindow } : null });
       stats.started++;
-      book.push({ event: event15, template: c.template, side: c.side, steps: preview.steps.length });
+      book.push({ event: event16, template: c.template, side: c.side, steps: preview.steps.length });
       stats.maxPlanningMs = Math.max(stats.maxPlanningMs, (globalThis.performance?.now?.() || now) - now);
       return play(queue.shift());
     }
@@ -10182,79 +10182,79 @@ function blendRunPose(a, b2, weight) {
   if (a?.squash || b2?.squash) result.squash = [0, 1].map((i) => (a?.squash?.[i] ?? 1) * (1 - weight) + (b2?.squash?.[i] ?? 1) * weight);
   return result;
 }
-function clock(time, event15, contactFraction = 0.46, contactAt = event15.releaseTime) {
-  const duration = Math.max(0.01, event15.duration || 1), contact = contactAt;
+function clock(time, event16, contactFraction = 0.46, contactAt = event16.releaseTime) {
+  const duration = Math.max(0.01, event16.duration || 1), contact = contactAt;
   if (!Number.isFinite(contact) || contact <= 0 || contact >= duration) return clamp23(time / duration);
   return time <= contact ? contactFraction * clamp23(time / contact) : contactFraction + (1 - contactFraction) * clamp23((time - contact) / (duration - contact));
 }
-function choose(event15, player, time, motion) {
-  if (event15.v434Preparation) return moving(player, motion) ? ["run", "kept"] : null;
-  const r = event15.result || {}, actor = player === event15.actor;
-  const scene = event15.decision?.chainIntent?.sceneId || event15.trace?.highlight?.selectedId;
+function choose(event16, player, time, motion) {
+  if (event16.v434Preparation) return moving(player, motion) ? ["run", "kept"] : null;
+  const r = event16.result || {}, actor = player === event16.actor;
+  const scene = event16.decision?.chainIntent?.sceneId || event16.trace?.highlight?.selectedId;
   const personal = { C01: "rainbow", A01: "splitDribble", C02: "jumpSlide" }[scene];
-  const defenderId = event15.trace?.highlight?.stagedSequence?.defenderId || event15.trace?.highlight?.scene?.opponentId;
+  const defenderId = event16.trace?.highlight?.stagedSequence?.defenderId || event16.trace?.highlight?.scene?.opponentId;
   if (personal && (actor || defenderId === player.side + "-" + player.num)) {
-    const success = event15.motion?.owner === event15.actor || r.outcome === "kept";
+    const success = event16.motion?.owner === event16.actor || r.outcome === "kept";
     return [personal, success ? "kept" : "lost", actor ? "actor" : "defender"];
   }
-  if (actor && event15.type === "shoot") {
+  if (actor && event16.type === "shoot") {
     if (r.followup) return ["oneTouch", "shot"];
     if (r.aerial?.mode === "header" || r.aerialMode === "header") return ["header", r.outcome === "aerial_defended" ? "defend" : "attack"];
     if (r.aerial?.mode === "volley" || r.aerialMode === "volley") return ["volley", r.outcome === "aerial_miss" ? "miss" : "shot"];
     return ["shoot", ["goal", "wide", "high", "saved", "blocked"].includes(r.outcome) ? r.outcome : "wide"];
   }
-  if (actor && event15.type === "pass") {
+  if (actor && event16.type === "pass") {
     if (r.wallPhase === "return") return ["oneTouch", "pass"];
     if (r.clearanceKind) return ["clearance", r.clearanceKind === "touchline" ? "out" : "far"];
     if (r.tacticalIntent === "cross" || r.deliveryKind === "cross") return ["cross", r.outcome === "complete" ? "accurate" : "misplaced"];
     if (r.loft) return ["loftPass", r.outcome === "complete" ? "accurate" : "misplaced"];
     return ["pass", r.outcome === "intercept" ? "intercepted" : r.outcome === "complete" ? "kept" : "misplaced"];
   }
-  if (actor && event15.type === "carry") {
+  if (actor && event16.type === "carry") {
     if (r.feint) return ["feint", r.outcome === "kept" ? "kept" : "lost"];
     return ["carry", "kept"];
   }
-  if (event15.type === "shoot" && keeper(player) && player.side !== event15.side) {
+  if (event16.type === "shoot" && keeper(player) && player.side !== event16.side) {
     return ["keeperHands", r.outcome === "saved" ? r.caught ? "save" : "punch" : "open"];
   }
-  if (event15.type === "shoot" && player === r.blocker) return ["block", r.outcome === "blocked" ? "blocked" : "miss"];
-  if (event15.type === "pass" && (player === r.intercepter || r.outcome === "intercept" && player === event15.motion?.owner)) return ["intercept", "control"];
-  if (r.aerialAttempt && event15.responses?.some((x) => x.player === player && x.kind === "AERIAL_DEFEND")) return ["header", r.aerialAttempt.winner?.startsWith?.((player.side ? "\u5BF9\u624B" : "\u6211\u65B9") + player.num + "\u53F7") ? "defend" : "miss"];
-  if (event15.type === "pass" && player === r.receiver) {
+  if (event16.type === "shoot" && player === r.blocker) return ["block", r.outcome === "blocked" ? "blocked" : "miss"];
+  if (event16.type === "pass" && (player === r.intercepter || r.outcome === "intercept" && player === event16.motion?.owner)) return ["intercept", "control"];
+  if (r.aerialAttempt && event16.responses?.some((x) => x.player === player && x.kind === "AERIAL_DEFEND")) return ["header", r.aerialAttempt.winner?.startsWith?.((player.side ? "\u5BF9\u624B" : "\u6211\u65B9") + player.num + "\u53F7") ? "defend" : "miss"];
+  if (event16.type === "pass" && player === r.receiver) {
     if (r.loft) return ["aerialReceive", r.outcome === "complete" ? "controlled" : "miss"];
-    if (event15.motion?.flowReceive && r.outcome === "complete") return ["leadReceive", "forward"];
+    if (event16.motion?.flowReceive && r.outcome === "complete") return ["leadReceive", "forward"];
     return ["receive", "kept"];
   }
-  if (event15.contact?.challenger === player) {
+  if (event16.contact?.challenger === player) {
     if (r.slide) return ["slide", r.outcome === "tackled" ? "win" : r.outcome === "loose" ? "loose" : "miss"];
     return ["poke", r.outcome === "tackled" ? "win" : r.outcome === "loose" ? "loose" : "miss"];
   }
-  if (actor && ["duel", "tackle"].includes(event15.type)) return ["tackle", r.outcome === "loose" ? "loose" : event15.motion?.owner === player ? "kept" : "miss"];
-  if (event15.type === "scramble" && player === r.winner) return ["looseBall", player.side === 0 ? "blue" : "red"];
-  if (event15.responses?.some((x) => x.player === player && ["PRESS", "CHALLENGE"].includes(x.kind))) return ["press", "kept"];
-  const path2 = event15.trace?.movements?.find((x) => x.playerId === player.side + "-" + player.num)?.path;
+  if (actor && ["duel", "tackle"].includes(event16.type)) return ["tackle", r.outcome === "loose" ? "loose" : event16.motion?.owner === player ? "kept" : "miss"];
+  if (event16.type === "scramble" && player === r.winner) return ["looseBall", player.side === 0 ? "blue" : "red"];
+  if (event16.responses?.some((x) => x.player === player && ["PRESS", "CHALLENGE"].includes(x.kind))) return ["press", "kept"];
+  const path2 = event16.trace?.movements?.find((x) => x.playerId === player.side + "-" + player.num)?.path;
   if (path2?.length >= 3) {
     for (let i = 2; i < path2.length; i++) {
       const a = { x: path2[i - 1].x - path2[i - 2].x, y: path2[i - 1].y - path2[i - 2].y }, b2 = { x: path2[i].x - path2[i - 1].x, y: path2[i].y - path2[i - 1].y };
       if (a.x * b2.x + a.y * b2.y < -0.2 * Math.hypot(a.x, a.y) * Math.hypot(b2.x, b2.y)) return ["turn", b2.x < 0 ? "left" : "right"];
     }
   }
-  const offBall = event15.trace?.movements?.find((m) => m.playerId === player.side + "-" + player.num && m.ordinaryOffBall && m.pathSteps);
+  const offBall = event16.trace?.movements?.find((m) => m.playerId === player.side + "-" + player.num && m.ordinaryOffBall && m.pathSteps);
   if (offBall && (time < (offBall.startTime || 0) || time >= (offBall.arrivalTime || 0))) return null;
   if (offBall || moving(player, motion)) {
-    const controlsNow = time < (event15.impactTime ?? event15.duration) ? event15.motion?.initialCarrier === player : event15.motion?.owner === player;
+    const controlsNow = time < (event16.impactTime ?? event16.duration) ? event16.motion?.initialCarrier === player : event16.motion?.owner === player;
     return [controlsNow ? "carry" : "run", "kept"];
   }
   return null;
 }
 var focalJockeyCache = /* @__PURE__ */ new WeakMap();
-function getFocalJockeyId(event15) {
-  if (focalJockeyCache.has(event15)) return focalJockeyCache.get(event15);
+function getFocalJockeyId(event16) {
+  if (focalJockeyCache.has(event16)) return focalJockeyCache.get(event16);
   let bestId = null, bestDist = 7.5;
-  const start = event15.start;
-  if (start && event15.initialPositions instanceof Map) {
-    for (const [p4, pt2] of event15.initialPositions) {
-      if (!p4 || p4.side === event15.side || keeper(p4) || p4 === event15.contact?.challenger) continue;
+  const start = event16.start;
+  if (start && event16.initialPositions instanceof Map) {
+    for (const [p4, pt2] of event16.initialPositions) {
+      if (!p4 || p4.side === event16.side || keeper(p4) || p4 === event16.contact?.challenger) continue;
       const d = Math.hypot(pt2.x - start.x, pt2.y - start.y);
       if (d < bestDist) {
         bestDist = d;
@@ -10262,44 +10262,44 @@ function getFocalJockeyId(event15) {
       }
     }
   }
-  focalJockeyCache.set(event15, bestId);
+  focalJockeyCache.set(event16, bestId);
   return bestId;
 }
-function estimateLiveBallPoint(event15, time, fallback) {
-  const rel = event15.releaseTime || 0, imp = event15.impactTime || 0;
-  if (time < rel) return event15.start || fallback;
-  if (time < imp && event15.ballRoute?.from && event15.ballRoute?.to) {
+function estimateLiveBallPoint(event16, time, fallback) {
+  const rel = event16.releaseTime || 0, imp = event16.impactTime || 0;
+  if (time < rel) return event16.start || fallback;
+  if (time < imp && event16.ballRoute?.from && event16.ballRoute?.to) {
     const u = clamp23((time - rel) / Math.max(0.05, imp - rel));
-    return { x: event15.ballRoute.from.x + (event15.ballRoute.to.x - event15.ballRoute.from.x) * u, y: event15.ballRoute.from.y + (event15.ballRoute.to.y - event15.ballRoute.from.y) * u };
+    return { x: event16.ballRoute.from.x + (event16.ballRoute.to.x - event16.ballRoute.from.x) * u, y: event16.ballRoute.from.y + (event16.ballRoute.to.y - event16.ballRoute.from.y) * u };
   }
-  return event15.result?.landing || event15.end || event15.target || fallback;
+  return event16.result?.landing || event16.end || event16.target || fallback;
 }
 function sampleIdleReadyPose(player, _clockSec, faceX = null) {
   const dirFace = Number.isFinite(faceX) && Math.abs(faceX) > 0.08 ? Math.sign(faceX) : player.side === 0 ? 1 : -1;
   return { lean: 0, shift: 0, lift: 0, lag: 0, head: 0, sway: 0, slideFoot: 0, bodyFaceX: dirFace };
 }
-function applyMatchAtomicPose(event15, player, time, motion) {
-  if (!event15) return { ...motion, clip: null };
-  const selection = choose(event15, player, time, motion);
+function applyMatchAtomicPose(event16, player, time, motion) {
+  if (!event16) return { ...motion, clip: null };
+  const selection = choose(event16, player, time, motion);
   if (!selection) {
     const pid4 = `${player.side}-${player.num}`;
     const pt2 = motion.point || { x: player.x || 58, y: player.y || 40 };
-    const ballPt = estimateLiveBallPoint(event15, time, pt2);
+    const ballPt = estimateLiveBallPoint(event16, time, pt2);
     const distBall = Math.hypot((ballPt?.x ?? pt2.x) - pt2.x, (ballPt?.y ?? pt2.y) - pt2.y);
     const wantFace = Math.abs((ballPt?.x ?? pt2.x) - pt2.x) > 1.2 ? Math.sign(ballPt.x - pt2.x) : player.side === 0 ? 1 : -1;
-    const entryDir = event15.playbackEntryDirections?.get(player)?.x;
+    const entryDir = event16.playbackEntryDirections?.get(player)?.x;
     const entryFace2 = Number.isFinite(entryDir) && Math.abs(entryDir) > 0.08 ? Math.sign(entryDir) : wantFace;
     const turnDelay = Math.min(0.34, 0.05 + distBall * 45e-4);
     let faceX = time < turnDelay ? entryFace2 : wantFace;
     let lean = 0, shift = 0;
-    const offBall = event15.trace?.movements?.find((m) => m.playerId === pid4 && m.ordinaryOffBall && m.pathSteps);
+    const offBall = event16.trace?.movements?.find((m) => m.playerId === pid4 && m.ordinaryOffBall && m.pathSteps);
     if (offBall && Number.isFinite(offBall.arrivalTime) && time >= offBall.arrivalTime && time < offBall.arrivalTime + 0.18) {
       const u = (time - offBall.arrivalTime) / 0.18, decel = (1 - u) * (1 - u);
       const segDx = offBall.path?.length >= 2 ? offBall.path.at(-1).x - offBall.path.at(-2).x : 0;
       if (Math.abs(segDx) > 0.1) faceX = Math.sign(segDx);
       lean = 7.2 * decel;
       shift = 0.045 * decel;
-    } else if (pid4 === getFocalJockeyId(event15)) {
+    } else if (pid4 === getFocalJockeyId(event16)) {
       lean = 4.2;
       faceX = wantFace;
     }
@@ -10317,22 +10317,22 @@ function applyMatchAtomicPose(event15, player, time, motion) {
     };
   }
   const [action, outcome, role = "actor"] = selection;
-  const atImpact = ["receive", "leadReceive", "aerialReceive", "intercept", "block", "poke", "slide", "tackle", "looseBall", "keeperHands"].includes(action) || action === "header" && player !== event15.actor;
+  const atImpact = ["receive", "leadReceive", "aerialReceive", "intercept", "block", "poke", "slide", "tackle", "looseBall", "keeperHands"].includes(action) || action === "header" && player !== event16.actor;
   const contactFraction = action === "shoot" ? 0.49 : action === "pass" ? 0.4 : action === "receive" ? 0.4 : 0.46;
-  const run = action === "run" && event15.trace?.movements?.find((m) => m.playerId === player.side + "-" + player.num && m.ordinaryOffBall && m.pathSteps);
+  const run = action === "run" && event16.trace?.movements?.find((m) => m.playerId === player.side + "-" + player.num && m.ordinaryOffBall && m.pathSteps);
   const runProgress = run ? clamp23((time - (run.startTime || 0)) / Math.max(0.01, (run.arrivalTime || 0) - (run.startTime || 0))) : 0;
-  const q = run ? (0.48 + runProgress * 1.3) / 2.16 : ["run", "carry", "press", "turn", "feint", "rainbow", "splitDribble", "jumpSlide"].includes(action) ? clamp23(time / Math.max(0.01, event15.duration || 1)) : clock(time, event15, contactFraction, atImpact ? event15.impactTime : event15.releaseTime);
+  const q = run ? (0.48 + runProgress * 1.3) / 2.16 : ["run", "carry", "press", "turn", "feint", "rainbow", "splitDribble", "jumpSlide"].includes(action) ? clamp23(time / Math.max(0.01, event16.duration || 1)) : clock(time, event16, contactFraction, atImpact ? event16.impactTime : event16.releaseTime);
   const frame3 = sampleAtomicClip(action, outcome, q, "E");
   const sampledPose = role === "defender" ? frame3.defenderPose : frame3.actors?.[0]?.pose || frame3.actorPose || frame3.defenderPose;
   let basePose = typeof sampledPose === "string" ? POSES[sampledPose] || POSES.stand : sampledPose;
-  if (run && basePose && (event15.playbackTempo ?? 1) < 0.995 && runProgress > 0 && runProgress < 1) {
-    const screenSeconds = (time - (run.startTime || 0)) / event15.playbackTempo;
+  if (run && basePose && (event16.playbackTempo ?? 1) < 0.995 && runProgress > 0 && runProgress < 1) {
+    const screenSeconds = (time - (run.startTime || 0)) / event16.playbackTempo;
     const stride3 = sampleFootballPose("forward_run", screenSeconds / STRIDE_SECONDS % 1 / 3);
     const weight = clamp23(Math.min(runProgress / 0.18, (1 - runProgress) / 0.18));
     basePose = blendRunPose(basePose, stride3, weight);
   }
   const dx = motion.screenDirection?.x ?? motion.direction?.x ?? (player.side === 0 ? 1 : -1);
-  const entryFace = event15.playbackEntryDirections?.get(player)?.x;
+  const entryFace = event16.playbackEntryDirections?.get(player)?.x;
   const pose2 = basePose && { ...basePose, bodyFaceX: action === "turn" ? basePose.bodyFaceX : Math.abs(dx) > 0.08 ? Math.sign(dx) : Math.abs(entryFace || 0) > 0.08 ? Math.sign(entryFace) : player.side === 0 ? 1 : -1 };
   if (!pose2) return { ...motion, activeAnimation: null, clip: null };
   return { ...motion, pose: pose2, activeAnimation: `basic:${action}`, clip: null, atomicAction: action, atomicOutcome: outcome, atomicClipQ: q, keeperHands: keeper(player) ? action === "keeperHands" ? outcome : "open" : null, keeperReach: frame3.keeperMotion?.reach || 0 };
@@ -11067,7 +11067,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v5.58.0-restarts-preview", recordFormat: 54, directory: "game-v5-58-restarts-preview", previousDirectory: "game-v5-57", preview: true });
+var RELEASE = Object.freeze({ gameVersion: "v5.59.0-set-pieces", recordFormat: 54, directory: "game-v5-59", previousDirectory: "game-v5-57", preview: false });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) });
@@ -11902,21 +11902,21 @@ function createEventResolution(runtime) {
       ranked
     };
   }
-  function resolveDuelStage0(event15) {
-    const { result } = event15, carrier = result.carrier || result.opponent, challenger = result.challenger || event15.actor;
+  function resolveDuelStage0(event16) {
+    const { result } = event16, carrier = result.carrier || result.opponent, challenger = result.challenger || event16.actor;
     const contact = runtime.adjacentContact(carrier, challenger);
     result.contactOccurred = !!contact;
     result.approachDistance = contact?.distance ?? runtime.dist(runtime.playerPoint(carrier), runtime.playerPoint(challenger));
     result.contactFactor = contact ? 1 : 0;
     result.landing = runtime.playerPoint(carrier);
-    event15.end = { ...result.landing };
+    event16.end = { ...result.landing };
     if (!contact) {
       result.outcome = "unreached";
       result.whiffReason = "no-contact-and-exit-within-budget";
       return;
     }
-    event15.contact = { ...contact, carrier, challenger };
-    runtime.recordContactExcursion(event15);
+    event16.contact = { ...contact, carrier, challenger };
+    runtime.recordContactExcursion(event16);
     result.contactPoint = contact.point;
     const duel = runtime.resolveContest([carrier, challenger], contact.point, "TACKLE", carrier.side, contact.distance);
     result.participants = duel.ranked.map((i) => ({ player: runtime.nameOf(i.player), score: Number(i.score.toFixed(2)) }));
@@ -11924,31 +11924,31 @@ function createEventResolution(runtime) {
     if (duel.winner === carrier) {
       result.outcome = "beaten";
       result.beaten = challenger;
-      runtime.planControlRecovery(event15, carrier);
+      runtime.planControlRecovery(event16, carrier);
     } else if (duel.margin < 4.5) {
       result.outcome = "loose";
       result.landing = groundPoint(contact.point);
-      event15.end = { ...result.landing };
+      event16.end = { ...result.landing };
     } else {
       result.outcome = "won";
       result.turnoverPlayer = duel.winner;
-      runtime.planControlRecovery(event15, duel.winner);
+      runtime.planControlRecovery(event16, duel.winner);
     }
   }
-  function resolveCarryStage0(event15) {
-    const { side, actor, result } = event15, spot = runtime.playerPoint(actor);
+  function resolveCarryStage0(event16) {
+    const { side, actor, result } = event16, spot = runtime.playerPoint(actor);
     result.landing = spot;
-    event15.end = { ...spot };
+    event16.end = { ...spot };
     result.contactOccurred = false;
-    const attempts = event15.responses.filter((r) => r.player.side !== side && r.kind === "PRESS").map((r) => ({ player: r.player, contact: runtime.adjacentContact(actor, r.player) })).filter((i) => i.contact);
+    const attempts = event16.responses.filter((r) => r.player.side !== side && r.kind === "PRESS").map((r) => ({ player: r.player, contact: runtime.adjacentContact(actor, r.player) })).filter((i) => i.contact);
     const attempt = attempts[0];
-    if (!runtime.v46TackleAllowed(event15, attempt?.player) || !attempt) {
+    if (!runtime.v46TackleAllowed(event16, attempt?.player) || !attempt) {
       result.outcome = "kept";
-      result.tackleGate = event15.result.moveIntent === "advance" ? "ordinary-advance" : "no-eligible-adjacent-contact";
+      result.tackleGate = event16.result.moveIntent === "advance" ? "ordinary-advance" : "no-eligible-adjacent-contact";
       return;
     }
-    event15.contact = { ...attempt.contact, carrier: actor, challenger: attempt.player };
-    runtime.recordContactExcursion(event15);
+    event16.contact = { ...attempt.contact, carrier: actor, challenger: attempt.player };
+    runtime.recordContactExcursion(event16);
     result.contactOccurred = true;
     result.contactPoint = attempt.contact.point;
     const contest = runtime.resolveContest([actor, attempt.player], attempt.contact.point, "TACKLE", side, attempt.contact.distance);
@@ -11956,18 +11956,18 @@ function createEventResolution(runtime) {
     if (result.turnoverPlayer) {
       result.outcome = contest.margin < 5 ? "loose" : "tackled";
       if (result.outcome === "loose") result.landing = groundPoint(attempt.contact.point);
-      else runtime.planControlRecovery(event15, result.turnoverPlayer);
+      else runtime.planControlRecovery(event16, result.turnoverPlayer);
     } else {
       result.outcome = "kept";
-      runtime.planControlRecovery(event15, actor);
+      runtime.planControlRecovery(event16, actor);
     }
-    event15.end = { ...result.landing };
+    event16.end = { ...result.landing };
   }
-  function resolveTackleStage0(event15) {
-    const { actor, result } = event15, opponent = result.opponent, spot = runtime.playerPoint(opponent);
+  function resolveTackleStage0(event16) {
+    const { actor, result } = event16, opponent = result.opponent, spot = runtime.playerPoint(opponent);
     result.turnoverSpot = spot;
     result.landing = spot;
-    event15.end = { ...spot };
+    event16.end = { ...spot };
     result.engagementDistance = Number(runtime.dist(runtime.playerPoint(actor), spot).toFixed(2));
     const contact = !result.outOfRange && runtime.adjacentContact(opponent, actor);
     result.contactOccurred = !!contact;
@@ -11976,37 +11976,37 @@ function createEventResolution(runtime) {
       result.whiffReason = "out-of-range";
       return;
     }
-    event15.contact = { ...contact, carrier: opponent, challenger: actor };
-    runtime.recordContactExcursion(event15);
+    event16.contact = { ...contact, carrier: opponent, challenger: actor };
+    runtime.recordContactExcursion(event16);
     result.contactPoint = contact.point;
     const contest = runtime.resolveContest([actor, opponent], contact.point, "TACKLE", opponent.side, contact.distance);
     if (contest.winner?.side === actor.side && contest.margin >= 4) {
       result.outcome = "won";
       result.turnoverPlayer = contest.winner;
-      runtime.planControlRecovery(event15, contest.winner);
+      runtime.planControlRecovery(event16, contest.winner);
     } else if (contest.margin < 4) {
       result.outcome = "loose";
       result.landing = groundPoint(contact.point);
     } else {
       result.outcome = "failed";
-      runtime.planControlRecovery(event15, opponent);
+      runtime.planControlRecovery(event16, opponent);
     }
     result.turnoverSpot = result.landing;
-    event15.end = { ...result.landing };
+    event16.end = { ...result.landing };
   }
-  function resolveShotStage0(event15) {
-    const { side, actor, result } = event15, keeper2 = runtime.teams[1 - side].find(runtime.isGoalkeeper);
-    result.goalSpot = { x: runtime.goalX(side), y: event15.target.y };
+  function resolveShotStage0(event16) {
+    const { side, actor, result } = event16, keeper2 = runtime.teams[1 - side].find(runtime.isGoalkeeper);
+    result.goalSpot = { x: runtime.goalX(side), y: event16.target.y };
     result.blocker = null;
     result.blockAttempts = [];
-    const contacts = runtime.teams[1 - side].filter((p4) => !runtime.isGoalkeeper(p4)).map((player) => ({ kind: "BLOCK", player, route: runtime.eventRouteContact(event15, player) })).filter((i) => i.route);
-    if (result.onTarget && keeper2 && event15.responses.some((r) => r.player === keeper2 && r.kind === "SAVE")) {
-      const hit = runtime.eventRouteContact(event15, keeper2, { minT: 0.06, maxT: 0.999 });
+    const contacts = runtime.teams[1 - side].filter((p4) => !runtime.isGoalkeeper(p4)).map((player) => ({ kind: "BLOCK", player, route: runtime.eventRouteContact(event16, player) })).filter((i) => i.route);
+    if (result.onTarget && keeper2 && event16.responses.some((r) => r.player === keeper2 && r.kind === "SAVE")) {
+      const hit = runtime.eventRouteContact(event16, keeper2, { minT: 0.06, maxT: 0.999 });
       if (hit && runtime.isInPenaltyArea(keeper2.side, hit.point)) contacts.push({ kind: "SAVE", player: keeper2, route: hit });
     }
     contacts.sort((a, b2) => a.route.timeFraction - b2.route.timeFraction);
     for (const item of contacts) {
-      if (event15.v434FlightUsed?.has(item.player)) continue;
+      if (event16.v434FlightUsed?.has(item.player)) continue;
       const { point: point6, t, timeFraction } = item.route;
       const contest = runtime.resolveContest([runtime.contestProxy(actor, point6), item.player], point6, item.kind === "BLOCK" ? "SHOT_BLOCK" : "SAVE", side);
       if (item.kind === "BLOCK") result.blockAttempts.push({ player: runtime.nameOf(item.player), point: point6, t, timeFraction, result: contest.winner === item.player ? "won" : "failed" });
@@ -12020,43 +12020,43 @@ function createEventResolution(runtime) {
         result.outcome = "blocked";
         result.blocker = item.player;
         result.controlled = runtime.resolveContest([item.player, runtime.contestProxy(actor, point6)], point6, "CLAIM", side).winner === item.player;
-        result.landing = result.controlled ? runtime.playerPoint(item.player) : runtime.deflectionSpot(event15, point6, "block");
+        result.landing = result.controlled ? runtime.playerPoint(item.player) : runtime.deflectionSpot(event16, point6, "block");
       } else {
         result.outcome = "saved";
-        const claimers = event15.responses.map((r) => r.player).filter((p4) => p4.side === side && runtime.canReachBall(p4, point6));
+        const claimers = event16.responses.map((r) => r.player).filter((p4) => p4.side === side && runtime.canReachBall(p4, point6));
         const claimWon = runtime.resolveContest([item.player, ...claimers], point6, "CLAIM", side).winner === item.player;
-        const incomingSpeed = runtime.sampleBallRoute(event15.ballRoute, timeFraction).speed;
-        const specialSave = event15.specialMoves?.find((m) => m.kind === "save" && m.side === keeper2.side);
-        const catchChance = runtime.clamp(runtime.BALANCE.main.keeperCatch.base + (runtime.skill(keeper2, "goalkeeping") - runtime.BALANCE.main.keeperCatch.reference) * runtime.BALANCE.main.keeperCatch.goalkeeping + (runtime.skill(keeper2, "control") - runtime.BALANCE.main.keeperCatch.reference) * runtime.BALANCE.main.keeperCatch.control - runtime.Math.max(0, incomingSpeed - runtime.BALANCE.main.keeperCatch.fastSpeed) * runtime.BALANCE.main.keeperCatch.speedCost - runtime.Math.abs(event15.routeBend || 0) * runtime.BALANCE.main.keeperCatch.bendCost + (specialSave?.catchBonus || 0), runtime.BALANCE.main.keeperCatch.min, runtime.BALANCE.main.keeperCatch.max);
-        const catchRoll = runtime.randomFor(`\u6251\u6551\u540E\u6536\u7403\u68C0\u5B9A:${runtime.nameOf(keeper2)}`, event15, { threshold: catchChance, compare: "lt" });
+        const incomingSpeed = runtime.sampleBallRoute(event16.ballRoute, timeFraction).speed;
+        const specialSave = event16.specialMoves?.find((m) => m.kind === "save" && m.side === keeper2.side);
+        const catchChance = runtime.clamp(runtime.BALANCE.main.keeperCatch.base + (runtime.skill(keeper2, "goalkeeping") - runtime.BALANCE.main.keeperCatch.reference) * runtime.BALANCE.main.keeperCatch.goalkeeping + (runtime.skill(keeper2, "control") - runtime.BALANCE.main.keeperCatch.reference) * runtime.BALANCE.main.keeperCatch.control - runtime.Math.max(0, incomingSpeed - runtime.BALANCE.main.keeperCatch.fastSpeed) * runtime.BALANCE.main.keeperCatch.speedCost - runtime.Math.abs(event16.routeBend || 0) * runtime.BALANCE.main.keeperCatch.bendCost + (specialSave?.catchBonus || 0), runtime.BALANCE.main.keeperCatch.min, runtime.BALANCE.main.keeperCatch.max);
+        const catchRoll = runtime.randomFor(`\u6251\u6551\u540E\u6536\u7403\u68C0\u5B9A:${runtime.nameOf(keeper2)}`, event16, { threshold: catchChance, compare: "lt" });
         result.catchChance = Number(catchChance.toFixed(4));
         result.catchRoll = Number(catchRoll.toFixed(4));
         result.caught = claimWon && catchRoll < catchChance;
-        result.landing = result.caught ? runtime.playerPoint(keeper2) : runtime.deflectionSpot(event15, point6, "parry");
+        result.landing = result.caught ? runtime.playerPoint(keeper2) : runtime.deflectionSpot(event16, point6, "parry");
       }
-      event15.end = { ...result.landing };
+      event16.end = { ...result.landing };
       return;
     }
-    result.impactPoint = runtime.routePoint(event15.ballRoute, 1);
+    result.impactPoint = runtime.routePoint(event16.ballRoute, 1);
     result.impactT = 1;
     result.impactFraction = 1;
     result.outcome = result.onTarget ? "goal" : result.shotAim?.kind === "high" ? "high" : "wide";
-    result.landing = result.onTarget ? result.impactPoint : runtime.snapped(runtime.inBounds(event15.flightTarget));
-    event15.end = { ...result.landing };
+    result.landing = result.onTarget ? result.impactPoint : runtime.snapped(runtime.inBounds(event16.flightTarget));
+    event16.end = { ...result.landing };
   }
-  function resolveEventStage0(event15) {
-    if (event15.type === "pass") runtime.resolvePass(event15);
-    else if (event15.type === "duel") runtime.resolveDuel(event15);
-    else if (event15.type === "carry") runtime.resolveCarry(event15);
-    else if (event15.type === "tackle") runtime.resolveTackle(event15);
-    else if (event15.type === "shoot") runtime.resolveShot(event15);
-    else if (event15.type === "scramble") {
-      const winner = runtime.resolveLooseContest({ ...event15.physicalStart, z: 0 });
-      event15.result.winner = winner;
-      event15.result.impactPoint = { ...event15.physicalStart, z: 0 };
-      event15.result.landing = winner ? runtime.playerPoint(winner) : groundPoint(event15.physicalStart);
-      event15.result.outcome = winner ? "won" : "loose";
-      event15.end = { ...event15.result.landing };
+  function resolveEventStage0(event16) {
+    if (event16.type === "pass") runtime.resolvePass(event16);
+    else if (event16.type === "duel") runtime.resolveDuel(event16);
+    else if (event16.type === "carry") runtime.resolveCarry(event16);
+    else if (event16.type === "tackle") runtime.resolveTackle(event16);
+    else if (event16.type === "shoot") runtime.resolveShot(event16);
+    else if (event16.type === "scramble") {
+      const winner = runtime.resolveLooseContest({ ...event16.physicalStart, z: 0 });
+      event16.result.winner = winner;
+      event16.result.impactPoint = { ...event16.physicalStart, z: 0 };
+      event16.result.landing = winner ? runtime.playerPoint(winner) : groundPoint(event16.physicalStart);
+      event16.result.outcome = winner ? "won" : "loose";
+      event16.end = { ...event16.result.landing };
     }
   }
   function resolveDuelStage1(e) {
@@ -12071,31 +12071,31 @@ function createEventResolution(runtime) {
     runtime.v4OldResolveTackle(e);
     runtime.v4ContactTags(e);
   }
-  function resolveShotStage1(event15) {
-    const r = event15.result, a = r.aerial;
+  function resolveShotStage1(event16) {
+    const r = event16.result, a = r.aerial;
     if (a) {
-      const point6 = a.contactPoint, attack = event15.actor, defenders = event15.responses.filter((q) => q.kind === "AERIAL_DEFEND").map((q) => q.player);
+      const point6 = a.contactPoint, attack = event16.actor, defenders = event16.responses.filter((q) => q.kind === "AERIAL_DEFEND").map((q) => q.player);
       const attackCan = runtime.v4CanAerial(attack, point6, a.mode), defence = defenders.filter((p4) => runtime.canReachBall(p4, point6) && point6.z >= 0.4 && point6.z <= 2.7);
       const participants = [...attackCan ? [attack] : [], ...defence];
       const committed = a.mode === "volley" && attackCan && runtime.state.simpleCommittedFinish?.id === "C19" && runtime.state.simpleCommittedFinish.event === runtime.state.actionHistory.length + 1;
-      const contest = committed ? { winner: attack } : runtime.resolveContest(participants, point6, a.mode === "header" ? "HEADER" : "VOLLEY", event15.side);
+      const contest = committed ? { winner: attack } : runtime.resolveContest(participants, point6, a.mode === "header" ? "HEADER" : "VOLLEY", event16.side);
       const success = contest.winner === attack;
-      const roll3 = committed ? 0 : success ? runtime.randomFor(`${a.mode}\u63A5\u89E6\u51C6\u786E\u6027:${runtime.nameOf(attack)}`, event15) : null;
+      const roll3 = committed ? 0 : success ? runtime.randomFor(`${a.mode}\u63A5\u89E6\u51C6\u786E\u6027:${runtime.nameOf(attack)}`, event16) : null;
       const contactChance = committed ? 1 : runtime.clamp(0.3 + runtime.skill(attack, a.mode === "header" ? "heading" : "shooting") * 55e-4 + runtime.skill(attack, "awareness") * 1e-3, 0.32, 0.95);
-      r.aerialAttempt = { committedTechnicalContact: committed, mode: a.mode, point: point6, participants: (event15.trace.adjacentReactions?.findLast((q) => q.phase === "aerial")?.participants || participants.map((p4) => ({ player: runtime.nameOf(p4) }))).map((q) => q.player), winner: contest.winner ? runtime.nameOf(contest.winner) : null, attackCan, contactChance, contactRoll: roll3, sourceEventId: a.sourceEventId };
+      r.aerialAttempt = { committedTechnicalContact: committed, mode: a.mode, point: point6, participants: (event16.trace.adjacentReactions?.findLast((q) => q.phase === "aerial")?.participants || participants.map((p4) => ({ player: runtime.nameOf(p4) }))).map((q) => q.player), winner: contest.winner ? runtime.nameOf(contest.winner) : null, attackCan, contactChance, contactRoll: roll3, sourceEventId: a.sourceEventId };
       if (!success || roll3 >= contactChance) {
-        r.outcome = contest.winner && contest.winner !== attack ? contest.winner.side === event15.side ? "aerial_redirected" : "aerial_defended" : "aerial_missed";
+        r.outcome = contest.winner && contest.winner !== attack ? contest.winner.side === event16.side ? "aerial_redirected" : "aerial_defended" : "aerial_missed";
         r.aerialAttempt.actualShot = false;
         r.impactPoint = { ...point6 };
         r.impactT = 0;
         r.impactFraction = 0;
-        r.landing = ["aerial_defended", "aerial_redirected"].includes(r.outcome) ? runtime.deflectionSpot(event15, point6, "block") : { ...a.incomingRoute.to, z: 0 };
-        event15.end = { ...r.landing };
+        r.landing = ["aerial_defended", "aerial_redirected"].includes(r.outcome) ? runtime.deflectionSpot(event16, point6, "block") : { ...a.incomingRoute.to, z: 0 };
+        event16.end = { ...r.landing };
         return;
       }
       r.aerialAttempt.actualShot = true;
     }
-    runtime.v4OldResolveShot(event15);
+    runtime.v4OldResolveShot(event16);
   }
   function resolvePassStage2(e) {
     v434ResolvePass(e);
@@ -12573,27 +12573,27 @@ var COMBINATION_SKILL_LABELS = Object.freeze({
   dribble_follow: "\u8FC7\u4EBA\u540E\u63A5\u7EED"
 });
 var combinationSkills = (player) => COMBINATION_SKILLS[player?.num] || [];
-function eligibleCombinationSkill(event15, owner, round2) {
-  if (!event15 || !owner || event15.v500ComboPart || owner.v500ComboRound === round2 || event15.rules?.verdict || event15.result?.restart) return null;
-  const skills = combinationSkills(owner), result = event15.result || {};
-  if (event15.type === "pass" && result.outcome === "complete" && owner.side === event15.side && owner !== event15.actor) {
+function eligibleCombinationSkill(event16, owner, round2) {
+  if (!event16 || !owner || event16.v500ComboPart || owner.v500ComboRound === round2 || event16.rules?.verdict || event16.result?.restart) return null;
+  const skills = combinationSkills(owner), result = event16.result || {};
+  if (event16.type === "pass" && result.outcome === "complete" && owner.side === event16.side && owner !== event16.actor) {
     if (skills.includes("receive_finish")) return "receive_finish";
     if (skills.includes("receive_follow")) return "receive_follow";
   }
-  if (event15.type === "carry" && result.outcome === "kept" && owner === event15.actor && result.contactOccurred) {
+  if (event16.type === "carry" && result.outcome === "kept" && owner === event16.actor && result.contactOccurred) {
     if (result.moveIntent === "dribble" && skills.includes("dribble_follow")) return "dribble_follow";
     if (skills.includes("escape_follow")) return "escape_follow";
   }
-  if (owner.side !== event15.side && skills.includes("defence_follow") && (event15.type === "pass" && result.outcome === "intercept" || event15.type === "carry" && result.outcome === "tackled" || ["tackle", "duel"].includes(event15.type) && result.outcome === "won")) return "defence_follow";
+  if (owner.side !== event16.side && skills.includes("defence_follow") && (event16.type === "pass" && result.outcome === "intercept" || event16.type === "carry" && result.outcome === "tackled" || ["tackle", "duel"].includes(event16.type) && result.outcome === "won")) return "defence_follow";
   return null;
 }
 
 // src/game/settlement/event-settlement.js
 function createEventSettlement(runtime) {
   function commitLiveOutcome() {
-    const event15 = runtime.state.event;
-    if (!event15) return;
-    const { side, type, result } = event15;
+    const event16 = runtime.state.event;
+    if (!event16) return;
+    const { side, type, result } = event16;
     if (type === "pass") {
       if (result.outcome === "complete") {
         runtime.setPossession(result.winner || result.receiver);
@@ -12611,7 +12611,7 @@ function createEventSettlement(runtime) {
         runtime.addLog("\u4F20\u7403\u843D\u5165\u7A7A\u5F53\uFF0C\u53CC\u65B9\u5F00\u59CB\u4E89\u62A2\u7B2C\u4E8C\u843D\u70B9\u3002");
       }
     } else if (type === "duel") {
-      const carrier = result.carrier || event15.actor;
+      const carrier = result.carrier || event16.actor;
       const challenger = result.challenger;
       if (result.outcome === "won") {
         runtime.setPossession(result.turnoverPlayer || challenger);
@@ -12631,13 +12631,13 @@ function createEventSettlement(runtime) {
         runtime.setLooseBall(result.landing);
         runtime.addLog("\u5E26\u7403\u5BF9\u6297\u9020\u6210\u7403\u6743\u677E\u52A8\uFF0C\u53CC\u65B9\u7403\u5458\u4E89\u62A2\uFF01");
       } else {
-        runtime.setPossession(event15.actor);
-        runtime.addLog(`${runtime.nameOf(event15.actor)}\u5229\u7528\u7A7A\u95F4\u5B8C\u6210\u63A8\u8FDB\uFF0C\u961F\u53CB\u540C\u6B65\u524D\u63D2\u3002`);
+        runtime.setPossession(event16.actor);
+        runtime.addLog(`${runtime.nameOf(event16.actor)}\u5229\u7528\u7A7A\u95F4\u5B8C\u6210\u63A8\u8FDB\uFF0C\u961F\u53CB\u540C\u6B65\u524D\u63D2\u3002`);
       }
     } else if (type === "tackle") {
       if (result.outcome === "won") {
-        runtime.setPossession(result.turnoverPlayer || event15.actor);
-        runtime.addLog(`${runtime.nameOf(result.turnoverPlayer || event15.actor)}\u65AD\u7403\u6210\u529F\uFF0C\u9632\u5B88\u7403\u5458\u53C2\u4E0E\u6539\u53D8\u4E86\u7403\u6743\uFF01`);
+        runtime.setPossession(result.turnoverPlayer || event16.actor);
+        runtime.addLog(`${runtime.nameOf(result.turnoverPlayer || event16.actor)}\u65AD\u7403\u6210\u529F\uFF0C\u9632\u5B88\u7403\u5458\u53C2\u4E0E\u6539\u53D8\u4E86\u7403\u6743\uFF01`);
       } else if (result.outcome === "loose") {
         runtime.setLooseBall(result.turnoverSpot);
         runtime.addLog("\u903C\u62A2\u4EE4\u7403\u8131\u79BB\u63A7\u5236\uFF0C\u53CC\u65B9\u7403\u5458\u51B2\u5411\u7B2C\u4E8C\u843D\u70B9\uFF01");
@@ -12651,7 +12651,7 @@ function createEventSettlement(runtime) {
         runtime.state.flash = 2.2;
         runtime.playSfx(runtime.goalSfx);
         runtime.resetAfterGoal(1 - side);
-        runtime.addLog(`${runtime.nameOf(event15.actor)}\u5C04\u95E8\u6253\u6B63\u5E76\u5F97\u5206\uFF01\u95E8\u5C06\u4E0E\u9632\u5B88\u7EBF\u672A\u80FD\u963B\u6B62\u8FDB\u7403\u3002`);
+        runtime.addLog(`${runtime.nameOf(event16.actor)}\u5C04\u95E8\u6253\u6B63\u5E76\u5F97\u5206\uFF01\u95E8\u5C06\u4E0E\u9632\u5B88\u7EBF\u672A\u80FD\u963B\u6B62\u8FDB\u7403\u3002`);
       } else if (result.outcome === "aerial_defended" || result.outcome === "aerial_redirected" || result.outcome === "aerial_missed") {
         runtime.setLooseBall(result.landing);
         runtime.addLog(result.outcome === "aerial_defended" ? "\u5B88\u65B9\u8D62\u4E0B\u7A7A\u4E2D\u63A5\u89E6\uFF0C\u5C06\u7403\u9876\u79BB\u4E89\u62A2\u70B9\u3002" : result.outcome === "aerial_redirected" ? "\u8FDB\u653B\u961F\u53CB\u8D62\u4E0B\u7A7A\u4E2D\u63A5\u89E6\uFF0C\u5C06\u7403\u9876\u5411\u540E\u7EED\u843D\u70B9\u3002" : "\u8FDB\u653B\u7403\u5458\u672A\u80FD\u6709\u6548\u63A5\u89E6\u6765\u7403\uFF0C\u7403\u7EE7\u7EED\u843D\u5411\u7A7A\u5F53\u3002");
@@ -12675,21 +12675,21 @@ function createEventSettlement(runtime) {
     } else if (type === "scramble") {
       if (result.winner) {
         runtime.setPossession(result.winner);
-        runtime.addLog(`${runtime.nameOf(result.winner)}\u4ECE${event15.looseArrivals?.length || 1}\u4EBA\u7684\u5171\u540C\u4E89\u62A2\u4E2D\u83B7\u7403\u5E76\u5E26\u8D70\u3002`);
+        runtime.addLog(`${runtime.nameOf(result.winner)}\u4ECE${event16.looseArrivals?.length || 1}\u4EBA\u7684\u5171\u540C\u4E89\u62A2\u4E2D\u83B7\u7403\u5E76\u5E26\u8D70\u3002`);
       } else {
         runtime.setLooseBall(result.landing);
         runtime.addLog("\u7403\u4ECD\u65E0\u4EBA\u63A7\u5236\uFF0C\u4E89\u62A2\u7EE7\u7EED\u3002");
       }
     }
-    if (event15.gridPickup) {
-      runtime.setPossession(event15.gridPickup.owner);
-      runtime.state.ball.tx = event15.gridPickup.finalBall.x;
-      runtime.state.ball.ty = event15.gridPickup.finalBall.y;
+    if (event16.gridPickup) {
+      runtime.setPossession(event16.gridPickup.owner);
+      runtime.state.ball.tx = event16.gridPickup.finalBall.x;
+      runtime.state.ball.ty = event16.gridPickup.finalBall.y;
       runtime.state.ball.x = runtime.state.ball.tx;
       runtime.state.ball.y = runtime.state.ball.ty;
-      runtime.addLog(runtime.nameOf(event15.gridPickup.owner) + "\u6240\u5728\u683C\u63A5\u5230\u7403\uFF0C\u76F4\u63A5\u83B7\u5F97\u7403\u6743\u5E76\u8854\u63A5\u4E0B\u4E00\u884C\u52A8\u3002");
+      runtime.addLog(runtime.nameOf(event16.gridPickup.owner) + "\u6240\u5728\u683C\u63A5\u5230\u7403\uFF0C\u76F4\u63A5\u83B7\u5F97\u7403\u6743\u5E76\u8854\u63A5\u4E0B\u4E00\u884C\u52A8\u3002");
     }
-    if (result.contactOccurred && event15.motion.owner && (event15.contact?.challenger === event15.motion.owner || event15.contact?.helper === event15.motion.owner)) runtime.state.stats[event15.motion.owner.side].tackleWins++;
+    if (result.contactOccurred && event16.motion.owner && (event16.contact?.challenger === event16.motion.owner || event16.contact?.helper === event16.motion.owner)) runtime.state.stats[event16.motion.owner.side].tackleWins++;
     for (const p4 of runtime.teams.flat()) {
       p4.x = p4.tx;
       p4.y = p4.ty;
@@ -12704,25 +12704,25 @@ function createEventSettlement(runtime) {
         runtime.state.ball.y = runtime.state.ball.ty;
       }
     }
-    runtime.applyEventFatigue(event15);
-    event15.v47Committed = true;
-    runtime.recordCompletedEvent(event15);
+    runtime.applyEventFatigue(event16);
+    event16.v47Committed = true;
+    runtime.recordCompletedEvent(event16);
     queueMicrotask(() => runtime.projectRecords.update());
-    runtime.diagnostics.record("event-finish", { type, outcome: result.outcome, checks: event15.trace.checks });
+    runtime.diagnostics.record("event-finish", { type, outcome: result.outcome, checks: event16.trace.checks });
     for (const team of runtime.teams) for (const p4 of team) {
       p4.anim = null;
       p4.reaction = "";
     }
     if (runtime.state.possession >= 0) runtime.state.possessionTicks[runtime.state.possession]++;
     runtime.state.event = null;
-    if (event15.v500HoldsSlot) {
-      if (event15.type === "scramble" && runtime.state.carrier) runtime.state.nextSide = runtime.state.carrier.side;
+    if (event16.v500HoldsSlot) {
+      if (event16.type === "scramble" && runtime.state.carrier) runtime.state.nextSide = runtime.state.carrier.side;
       runtime.state.phase = "autoWait";
       runtime.state.timer = 0;
       return;
     }
     runtime.state.nextSide = 1 - side;
-    runtime.state.actionsInRound += 1 + (event15.v510PaidRunCount || 0);
+    runtime.state.actionsInRound += 1 + (event16.v510PaidRunCount || 0);
     if (runtime.state.actionsInRound >= NORMAL_ACTIONS_PER_ROUND) {
       runtime.state.actionsInRound = 0;
       runtime.finishRound();
@@ -12745,58 +12745,58 @@ function createEventSettlement(runtime) {
     runtime.state.v47Carryovers = e.gridPickup?.carryovers || [];
     const pickup = e.gridPickup, continueShot = e.chainShot && e.result.outcome === "kept" && e.motion.owner === e.actor;
     {
-      const event15 = runtime.state.event;
-      if (!event15) return;
-      const r = event15.result, owner = event15.motion.owner;
+      const event16 = runtime.state.event;
+      if (!event16) return;
+      const r = event16.result, owner = event16.motion.owner;
       const finalBall = { x: runtime.state.ball.x, y: runtime.state.ball.y, z: runtime.state.ballZ };
       const aerialPending = r.outcome === "aerial_pending", aerialNoShot = r.aerialAttempt && !r.aerialAttempt.actualShot;
-      const beforeShots = runtime.state.stats[event15.side].shots;
-      if (aerialNoShot) runtime.state.stats[event15.side].shots = runtime.Math.max(0, beforeShots - 1);
+      const beforeShots = runtime.state.stats[event16.side].shots;
+      if (aerialNoShot) runtime.state.stats[event16.side].shots = runtime.Math.max(0, beforeShots - 1);
       commitLiveOutcome();
       const record2 = runtime.state.actionHistory.at(-1);
-      record2.v4 = JSON.parse(JSON.stringify(event15.trace.v4 || {}));
-      record2.comboSkill = event15.trace.comboSkill || null;
-      record2.highlightAdmission = event15.trace.highlightAdmission || null;
-      record2.pressPolicy = { ...event15.trace.pressPolicy };
-      record2.looseBallRace = event15.trace.looseBallRace ? JSON.parse(JSON.stringify(event15.trace.looseBallRace)) : null;
-      record2.animationTriggers = JSON.parse(JSON.stringify(event15.trace.animationTriggers || []));
+      record2.v4 = JSON.parse(JSON.stringify(event16.trace.v4 || {}));
+      record2.comboSkill = event16.trace.comboSkill || null;
+      record2.highlightAdmission = event16.trace.highlightAdmission || null;
+      record2.pressPolicy = { ...event16.trace.pressPolicy };
+      record2.looseBallRace = event16.trace.looseBallRace ? JSON.parse(JSON.stringify(event16.trace.looseBallRace)) : null;
+      record2.animationTriggers = JSON.parse(JSON.stringify(event16.trace.animationTriggers || []));
       record2.directionPolicy = "actual-path-segment / real-flight-target / physical-contact";
       record2.result.aerialAttempt = r.aerialAttempt || null;
       record2.result.slide = !!r.slide;
       record2.result.feint = !!r.feint;
-      record2.result.doubleTeam = event15.trace.v4?.branch.doubleTeam || null;
+      record2.result.doubleTeam = event16.trace.v4?.branch.doubleTeam || null;
       record2.result.wallPhase = r.wallPhase || null;
       if (aerialPending) {
-        runtime.state.pendingAerial = { ...event15.v4Aerial };
+        runtime.state.pendingAerial = { ...event16.v4Aerial };
         runtime.state.carrier = null;
         runtime.state.possession = -1;
         runtime.state.controlOffset = null;
         runtime.state.ball.x = finalBall.x;
         runtime.state.ball.y = finalBall.y;
         runtime.state.ballZ = finalBall.z;
-        runtime.state.nextSide = event15.side;
+        runtime.state.nextSide = event16.side;
         runtime.state.timer = 0;
         record2.ballStateAfter = runtime.snapshotBallState();
-      } else if (event15.type === "shoot" && r.aerial && aerialNoShot) {
+      } else if (event16.type === "shoot" && r.aerial && aerialNoShot) {
         runtime.state.ball.x = finalBall.x;
         runtime.state.ball.y = finalBall.y;
         runtime.state.ballZ = finalBall.z;
       }
       if (owner && runtime.isGoalkeeper(owner)) {
-        const canUseHands = inGridPenaltyArea(owner.side, runtime.playerPoint(owner)) && (event15.type === "shoot" && r.outcome === "saved" && r.caught || event15.type === "scramble" || event15.type === "pass" && event15.side !== owner.side);
+        const canUseHands = inGridPenaltyArea(owner.side, runtime.playerPoint(owner)) && (event16.type === "shoot" && r.outcome === "saved" && r.caught || event16.type === "scramble" || event16.type === "pass" && event16.side !== owner.side);
         runtime.state.keeperBallMode = canUseHands ? "hands" : "feet";
         runtime.state.ballZ = runtime.v4KeeperHeight(owner);
       } else runtime.state.keeperBallMode = "feet";
-      if (event15.type === "pass" && r.wallPhase === "first" && r.outcome === "complete" && owner === r.receiver) {
-        runtime.state.wallPair = { side: event15.side, a: event15.actor, b: r.receiver, sourceEventId: record2.eventId, expires: runtime.state.actionHistory.length + 2, sourcePoint: { ...event15.start }, defenderFrom: r.wallDefenderFrom || event15.decision?.selected?.wallDefenderFrom || null, defenderId: r.wallDefenderId || event15.decision?.selected?.wallDefenderId || null };
+      if (event16.type === "pass" && r.wallPhase === "first" && r.outcome === "complete" && owner === r.receiver) {
+        runtime.state.wallPair = { side: event16.side, a: event16.actor, b: r.receiver, sourceEventId: record2.eventId, expires: runtime.state.actionHistory.length + 2, sourcePoint: { ...event16.start }, defenderFrom: r.wallDefenderFrom || event16.decision?.selected?.wallDefenderFrom || null, defenderId: r.wallDefenderId || event16.decision?.selected?.wallDefenderId || null };
       } else if (runtime.state.wallPair && (r.wallPhase === "return" || runtime.state.carrier !== runtime.state.wallPair.b || runtime.state.actionHistory.length > runtime.state.wallPair.expires)) {
         record2.v4.cancelled.push("wall-pair-ended-or-possession-changed");
         runtime.state.wallPair = null;
       }
-      const createsLoose = event15.type === "shoot" && (r.outcome === "blocked" && !r.controlled || r.outcome === "saved" && !r.caught);
-      if (createsLoose) runtime.state.looseOrigin = { sourceEventId: record2.eventId, side: event15.side, keeper: r.outcome === "saved" ? runtime.nameOf(runtime.v415RolePlayer(1 - event15.side, 0)) : null };
-      else if (event15.type === "scramble" && owner) runtime.state.looseOrigin = owner.side === runtime.state.looseOrigin?.side ? runtime.state.looseOrigin : null;
-      else if (event15.type !== "scramble") runtime.state.looseOrigin = null;
+      const createsLoose = event16.type === "shoot" && (r.outcome === "blocked" && !r.controlled || r.outcome === "saved" && !r.caught);
+      if (createsLoose) runtime.state.looseOrigin = { sourceEventId: record2.eventId, side: event16.side, keeper: r.outcome === "saved" ? runtime.nameOf(runtime.v415RolePlayer(1 - event16.side, 0)) : null };
+      else if (event16.type === "scramble" && owner) runtime.state.looseOrigin = owner.side === runtime.state.looseOrigin?.side ? runtime.state.looseOrigin : null;
+      else if (event16.type !== "scramble") runtime.state.looseOrigin = null;
       record2.ballStateAfter = runtime.snapshotBallState();
       record2.keeperBallMode = runtime.state.keeperBallMode;
     }
@@ -13860,22 +13860,25 @@ var corner2 = { ...corner, version: "0.4", plan(scene) {
   return plan;
 } };
 
+// src/game/events/penalty/v0_4.js
+var event15 = Object.freeze({ ...event14, version: "0.4" });
+
 // src/game/events/registry.js
 var EVENT_ENGINE_VERSION = "5.31-event-engine-3";
-var versions = Object.freeze([event, event2, event3, event4, event5, event6, event7, event8, event11, event12, event13, event14, event9, event10, corner, freeKick, goalKick, freeKick2, penalty, corner2]);
+var versions = Object.freeze([event, event2, event3, event4, event5, event6, event7, event8, event11, event12, event13, event14, event9, event10, corner, freeKick, goalKick, freeKick2, penalty, corner2, event15]);
 var EVENT_LABELS = Object.freeze(Object.fromEntries(versions.map((e) => [e.kind, e.label])));
 var EVENT_VERSIONS = Object.freeze(Object.fromEntries(Object.keys(EVENT_LABELS).map((kind) => [kind, Object.freeze(Object.fromEntries(versions.filter((e) => e.kind === kind).map((e) => [e.version, e])))])));
 function resolveEventVersions(input = {}) {
   return Object.freeze(Object.fromEntries(Object.keys(EVENT_LABELS).map((kind) => {
-    const version = input[kind] || ({ goal_kick: "0.5", direct_free: "0.4", corner: "0.4", penalty: "0.3" }[kind] || "0.2");
+    const version = input[kind] || ({ goal_kick: "0.5", direct_free: "0.4", corner: "0.4", penalty: "0.4" }[kind] || "0.2");
     if (!EVENT_VERSIONS[kind][version]) throw Error("\u4E0D\u652F\u6301\u7684\u4E8B\u4EF6\u7248\u672C\uFF1A" + kind + " " + version);
     return [kind, version];
   })));
 }
 function eventVersion(kind, manifest) {
-  const version = manifest[kind], event15 = EVENT_VERSIONS[kind]?.[version];
-  if (!event15) throw Error("\u4E8B\u4EF6\u7248\u672C\u4E0D\u5B58\u5728\uFF1A" + kind + " " + version);
-  return event15;
+  const version = manifest[kind], event16 = EVENT_VERSIONS[kind]?.[version];
+  if (!event16) throw Error("\u4E8B\u4EF6\u7248\u672C\u4E0D\u5B58\u5728\uFF1A" + kind + " " + version);
+  return event16;
 }
 
 // src/game/events/paths-v02.js
@@ -13965,8 +13968,8 @@ function createDecisionController(runtime) {
   function v419Players() {
     return runtime.teams.flat().map((p4) => ({ id: runtime.v416PlayerId(p4), name: runtime.nameOf(p4), num: p4.num, side: p4.side, role: p4.role, positionInstruction: p4.positionInstruction || null, hasPersona: !!p4.hasPersona, keeper: runtime.isGoalkeeper(p4), passing: p4.passing, control: p4.control, ...runtime.playerPoint(p4), hx: p4.hx, hy: p4.hy, stunned: false, activeTackleAvailable: runtime.v437CanTackle(p4), preferences: v419Prefs(p4) }));
   }
-  function v419Select(actor, event15 = null, point6 = null) {
-    const scene = canonicalScene(runtime.v419Scene(actor, point6)), draws = { coach: scene.coachResponses[runtime.v416PlayerId(actor)].roll, category: runtime.randomFor("\u51B3\u7B56\u52A8\u4F5C\u7C7B\u522B:" + runtime.nameOf(actor), event15), target: runtime.randomFor("\u51B3\u7B56\u5177\u4F53\u76EE\u6807:" + runtime.nameOf(actor), event15), method: runtime.randomFor("\u51B3\u7B56\u914D\u5408\u65B9\u5F0F:" + runtime.nameOf(actor), event15), behaviour: runtime.randomFor("\u7981\u533A\u53D7\u538B\u89E3\u56F4\u9009\u62E9:" + runtime.nameOf(actor), event15) };
+  function v419Select(actor, event16 = null, point6 = null) {
+    const scene = canonicalScene(runtime.v419Scene(actor, point6)), draws = { coach: scene.coachResponses[runtime.v416PlayerId(actor)].roll, category: runtime.randomFor("\u51B3\u7B56\u52A8\u4F5C\u7C7B\u522B:" + runtime.nameOf(actor), event16), target: runtime.randomFor("\u51B3\u7B56\u5177\u4F53\u76EE\u6807:" + runtime.nameOf(actor), event16), method: runtime.randomFor("\u51B3\u7B56\u914D\u5408\u65B9\u5F0F:" + runtime.nameOf(actor), event16), behaviour: runtime.randomFor("\u7981\u533A\u53D7\u538B\u89E3\u56F4\u9009\u62E9:" + runtime.nameOf(actor), event16) };
     return { ...runtime.chooseIntent(scene, runtime.DECISION_CONFIG, draws), sceneKey: JSON.stringify(scene), plannedDuringEvent: runtime.state.actionHistory.length + 1 };
   }
   function v419Decision(result) {
@@ -14473,21 +14476,21 @@ function controlledBallVisual(physical, owner, progress = 1) {
 }
 
 // src/game/presentation/tension-focus.js
-function tensionKind(event15) {
-  if (!event15 || event15.v434Preparation) return null;
-  if (event15.specialMoves?.length || event15.highlight?.manga || (event15.trace?.spectacles || []).some((s) => s.id?.startsWith("S"))) return "special";
+function tensionKind(event16) {
+  if (!event16 || event16.v434Preparation) return null;
+  if (event16.specialMoves?.length || event16.highlight?.manga || (event16.trace?.spectacles || []).some((s) => s.id?.startsWith("S"))) return "special";
   return null;
 }
-function tensionPlaybackRate(event15) {
-  if (!event15 || event15.v434Preparation) return 1;
-  if (tensionKind(event15) === "special") {
-    const impact = event15.impactTime ?? event15.releaseTime ?? event15.duration ?? 1;
-    if ((event15.elapsed ?? 0) <= impact + 0.42) {
-      return event15.specialDuel ? 0.56 : 0.62;
+function tensionPlaybackRate(event16) {
+  if (!event16 || event16.v434Preparation) return 1;
+  if (tensionKind(event16) === "special") {
+    const impact = event16.impactTime ?? event16.releaseTime ?? event16.duration ?? 1;
+    if ((event16.elapsed ?? 0) <= impact + 0.42) {
+      return event16.specialDuel ? 0.56 : 0.62;
     }
     return 1;
   }
-  if (event15.type === "pass" && event15.elapsed >= event15.releaseTime && event15.elapsed < event15.impactTime) {
+  if (event16.type === "pass" && event16.elapsed >= event16.releaseTime && event16.elapsed < event16.impactTime) {
     return 0.94;
   }
   return 1;
@@ -14575,10 +14578,10 @@ function createRenderer(runtime) {
   }
   function drawActionAnimations() {
     return;
-    const event15 = runtime.state.phase === "resolving" ? runtime.state.event : null;
-    if (!event15) return;
-    if ((event15.trace?.highlight?.selectedId === "C11" || event15.trace?.spectacles?.some((s) => s.id === "C11")) && event15.ballRoute?.table?.length) {
-      const route = event15.ballRoute.table, progress = runtime.clamp((event15.elapsed - event15.releaseTime) / Math.max(0.01, event15.impactTime - event15.releaseTime), 0, 1), count = Math.max(1, Math.floor(progress * (route.length - 1)));
+    const event16 = runtime.state.phase === "resolving" ? runtime.state.event : null;
+    if (!event16) return;
+    if ((event16.trace?.highlight?.selectedId === "C11" || event16.trace?.spectacles?.some((s) => s.id === "C11")) && event16.ballRoute?.table?.length) {
+      const route = event16.ballRoute.table, progress = runtime.clamp((event16.elapsed - event16.releaseTime) / Math.max(0.01, event16.impactTime - event16.releaseTime), 0, 1), count = Math.max(1, Math.floor(progress * (route.length - 1)));
       if (count > 1) {
         runtime.ctx.save();
         const a = runtime.project(route[0].x, route[0].y), b2 = runtime.project(route.at(-1).x, route.at(-1).y);
@@ -14602,8 +14605,8 @@ function createRenderer(runtime) {
         runtime.ctx.restore();
       }
     }
-    if (event15.result.outcome === "goal" && event15.elapsed >= event15.impactTime) {
-      const s = runtime.project(event15.end.x, event15.end.y), q = runtime.clamp((event15.elapsed - event15.impactTime) / event15.timeline.config.recover, 0, 1);
+    if (event16.result.outcome === "goal" && event16.elapsed >= event16.impactTime) {
+      const s = runtime.project(event16.end.x, event16.end.y), q = runtime.clamp((event16.elapsed - event16.impactTime) / event16.timeline.config.recover, 0, 1);
       runtime.ctx.save();
       runtime.ctx.globalAlpha = Math.sin(q * Math.PI) * 0.75;
       runtime.ctx.strokeStyle = "#ffd54f";
@@ -14678,13 +14681,13 @@ function createRenderer(runtime) {
     runtime.ctx.restore();
   }
   function drawBallTrail() {
-    const event15 = runtime.state.phase === "resolving" ? runtime.state.event : null;
-    if (!event15) return;
-    const concealShot = tensionKind(event15) === "shot" && event15.elapsed < event15.impactTime;
-    if (event15.ballFlight) {
+    const event16 = runtime.state.phase === "resolving" ? runtime.state.event : null;
+    if (!event16) return;
+    const concealShot = tensionKind(event16) === "shot" && event16.elapsed < event16.impactTime;
+    if (event16.ballFlight) {
       runtime.ctx.save();
-      if (event15.elapsed < event15.impactTime && !concealShot) {
-        const cells = event15.trace.ballRoute.actual.cells;
+      if (event16.elapsed < event16.impactTime && !concealShot) {
+        const cells = event16.trace.ballRoute.actual.cells;
         for (const cell14 of cells) {
           const x0 = cell14.col * runtime.CELL_X, y0 = cell14.row * runtime.CELL_Y;
           const points = [runtime.project(x0, y0), runtime.project(x0 + runtime.CELL_X, y0), runtime.project(x0 + runtime.CELL_X, y0 + runtime.CELL_Y), runtime.project(x0, y0 + runtime.CELL_Y)];
@@ -14705,36 +14708,36 @@ function createRenderer(runtime) {
         runtime.ctx.setLineDash(solid ? [] : [10, 8]);
         runtime.ctx.stroke();
       };
-      runtime.ctx.strokeStyle = event15.type === "shoot" ? "rgba(255,213,79,.40)" : "rgba(255,255,255,.35)";
+      runtime.ctx.strokeStyle = event16.type === "shoot" ? "rgba(255,213,79,.40)" : "rgba(255,255,255,.35)";
       runtime.ctx.lineWidth = 2;
-      if (event15.elapsed < event15.impactTime) {
-        if (!concealShot) drawPath(event15.ballRoute);
-      } else for (const leg of event15.ballAfter) drawPath(leg);
-      if (event15.elapsed >= event15.releaseTime) {
-        const specialShot = event15.specialMoves?.find((m) => m.kind === "shot");
+      if (event16.elapsed < event16.impactTime) {
+        if (!concealShot) drawPath(event16.ballRoute);
+      } else for (const leg of event16.ballAfter) drawPath(leg);
+      if (event16.elapsed >= event16.releaseTime) {
+        const specialShot = event16.specialMoves?.find((m) => m.kind === "shot");
         if (specialShot) {
           runtime.ctx.lineCap = "round";
           runtime.ctx.strokeStyle = "rgba(255,75,31,0.36)";
           runtime.ctx.lineWidth = 13;
-          drawPath(event15.ballRoute, event15.ballFlight.progress, true);
+          drawPath(event16.ballRoute, event16.ballFlight.progress, true);
           runtime.ctx.strokeStyle = "rgba(255,182,56,0.88)";
           runtime.ctx.lineWidth = 6.5;
-          drawPath(event15.ballRoute, event15.ballFlight.progress, true);
+          drawPath(event16.ballRoute, event16.ballFlight.progress, true);
           runtime.ctx.strokeStyle = "#fff9d6";
           runtime.ctx.lineWidth = 2.6;
-          drawPath(event15.ballRoute, event15.ballFlight.progress, true);
+          drawPath(event16.ballRoute, event16.ballFlight.progress, true);
         } else {
-          runtime.ctx.strokeStyle = event15.type === "shoot" ? "rgba(255,213,79,.85)" : "rgba(255,255,255,.75)";
+          runtime.ctx.strokeStyle = event16.type === "shoot" ? "rgba(255,213,79,.85)" : "rgba(255,255,255,.75)";
           runtime.ctx.lineWidth = 3;
-          drawPath(event15.ballRoute, event15.ballFlight.progress, true);
+          drawPath(event16.ballRoute, event16.ballFlight.progress, true);
         }
       }
       runtime.ctx.restore();
       return;
     }
-    if (event15.target && event15.type !== "tackle") {
-      const a = runtime.project(event15.start.x, event15.start.y);
-      const b2 = runtime.project(event15.target.x, event15.target.y);
+    if (event16.target && event16.type !== "tackle") {
+      const a = runtime.project(event16.start.x, event16.start.y);
+      const b2 = runtime.project(event16.target.x, event16.target.y);
       runtime.ctx.save();
       runtime.ctx.strokeStyle = "rgba(255,255,255,0.35)";
       runtime.ctx.lineWidth = 2;
@@ -14747,15 +14750,15 @@ function createRenderer(runtime) {
     }
   }
   function drawLandingReticle() {
-    const event15 = runtime.state.phase === "resolving" ? runtime.state.event : null;
-    if (!event15?.ballFlight) return;
-    if (tensionKind(event15) === "shot" && event15.elapsed < event15.impactTime) return;
-    const progress = runtime.clamp((event15.elapsed - event15.releaseTime) / event15.flightDuration, 0, 1);
-    const target = event15.elapsed < event15.impactTime ? event15.flightTarget : event15.result.landing || event15.ballFlight.end;
+    const event16 = runtime.state.phase === "resolving" ? runtime.state.event : null;
+    if (!event16?.ballFlight) return;
+    if (tensionKind(event16) === "shot" && event16.elapsed < event16.impactTime) return;
+    const progress = runtime.clamp((event16.elapsed - event16.releaseTime) / event16.flightDuration, 0, 1);
+    const target = event16.elapsed < event16.impactTime ? event16.flightTarget : event16.result.landing || event16.ballFlight.end;
     const p4 = runtime.project(target.x, target.y);
-    const reticle = event15.ballFlight.reticle || { from: 30, to: 6 };
+    const reticle = event16.ballFlight.reticle || { from: 30, to: 6 };
     const radius = (reticle.from + (reticle.to - reticle.from) * progress) * p4.s;
-    const isShot = event15.type === "shoot";
+    const isShot = event16.type === "shoot";
     runtime.ctx.save();
     runtime.ctx.strokeStyle = isShot ? "rgba(255,213,79,0.9)" : "rgba(150,215,255,0.85)";
     runtime.ctx.lineWidth = 2.5;
@@ -14763,8 +14766,8 @@ function createRenderer(runtime) {
     runtime.ctx.beginPath();
     runtime.ctx.ellipse(p4.x, p4.y, radius, radius * 0.45, 0, 0, Math.PI * 2);
     runtime.ctx.stroke();
-    if (event15.type === "pass" && event15.trace.ballRoute.targetMissed && event15.elapsed < event15.impactTime) {
-      const intended = runtime.project(event15.target.x, event15.target.y);
+    if (event16.type === "pass" && event16.trace.ballRoute.targetMissed && event16.elapsed < event16.impactTime) {
+      const intended = runtime.project(event16.target.x, event16.target.y);
       runtime.ctx.globalAlpha = 0.35;
       runtime.ctx.strokeStyle = "#fff";
       runtime.ctx.setLineDash([4, 5]);
@@ -14782,13 +14785,13 @@ function createRenderer(runtime) {
     runtime.ctx.restore();
   }
   function drawIntentLines() {
-    const event15 = runtime.state.phase === "resolving" ? runtime.state.event : null;
-    if (!event15 || event15.responsesComplete) return;
-    const progress = runtime.clamp(event15.elapsed / Math.max(0.01, event15.responseDuration), 0, 1);
+    const event16 = runtime.state.phase === "resolving" ? runtime.state.event : null;
+    if (!event16 || event16.responsesComplete) return;
+    const progress = runtime.clamp(event16.elapsed / Math.max(0.01, event16.responseDuration), 0, 1);
     runtime.ctx.save();
     runtime.ctx.lineWidth = 1.8;
     runtime.ctx.setLineDash([6, 6]);
-    for (const response of event15.responses) {
+    for (const response of event16.responses) {
       const from = runtime.project(response.player.x, response.player.y);
       const to = runtime.project(response.player.anim?.to.x ?? response.player.tx, response.player.anim?.to.y ?? response.player.ty);
       const moved = Math.hypot(from.x - to.x, from.y - to.y);
@@ -14902,14 +14905,14 @@ function createRenderer(runtime) {
         runtime.ctx.ellipse(s.x, s.y, r * 1.25, r * 0.54, 0, 0, Math.PI * 2);
         runtime.ctx.stroke();
       }
-      const event15 = runtime.state.phase === "resolving" ? runtime.state.event : null;
+      const event16 = runtime.state.phase === "resolving" ? runtime.state.event : null;
       const winning = runtime.state.score[p4.side] - runtime.state.score[1 - p4.side];
       const globalPose = runtime.state.phase === "end" ? winning > 0 ? "celebrate" : winning < 0 ? "lose" : "draw" : p4.currentStamina <= 45 ? "fatigue" : runtime.state.phase === "setup" ? "stand" : "observe";
-      const liveStoppage = !event15 && !["setup", "end"].includes(runtime.state.phase) && p4.motionPose;
-      const restart = restartDrawing(event15, p4, s, r);
+      const liveStoppage = !event16 && !["setup", "end"].includes(runtime.state.phase) && p4.motionPose;
+      const restart = restartDrawing(event16, p4, s, r);
       if (restart?.pre && restart.kind === "throw_in") thrownBall = restart.ball;
       const livePose = restart ? { lean: restart.kind === "throw_in" ? -15 * restart.wind + 19 * Math.sin(restart.follow * Math.PI) : -19 * restart.wind + 24 * (1 - restart.follow) * restart.u, shift: 0, lift: 0, lag: 0, squash: [1, 1], restart } : p4.motionPose;
-      runtime.drawMotionFigure(p4, s, r, event15 ? livePose : liveStoppage ? p4.motionPose : globalPose, event15 ? p4.motionFacing : liveStoppage ? p4.motionFacing || runtime.attackDir(p4.side) : runtime.attackDir(p4.side));
+      runtime.drawMotionFigure(p4, s, r, event16 ? livePose : liveStoppage ? p4.motionPose : globalPose, event16 ? p4.motionFacing : liveStoppage ? p4.motionFacing || runtime.attackDir(p4.side) : runtime.attackDir(p4.side));
       if (p4.reaction && !p4.reaction.startsWith("\u4E3B\u52A8\xB7")) {
         const label = reactionText[p4.reaction] || p4.reaction;
         runtime.ctx.font = `bold ${Math.round(13 * MATCH_OBJECT_SCALE)}px Inter`;
@@ -14968,7 +14971,7 @@ function createRenderer(runtime) {
     runtime.ctx.fill();
     runtime.ctx.stroke();
   }
-  function drawSpecialBannerCard(ctx, move, event15, { x, y, w, h, alignRight, enterProgress, settled, isWinner, isDuel }) {
+  function drawSpecialBannerCard(ctx, move, event16, { x, y, w, h, alignRight, enterProgress, settled, isWinner, isDuel }) {
     const skew = 18;
     const slideOffset = (1 - enterProgress) * (alignRight ? 170 : -170);
     const bx = x + slideOffset;
@@ -15063,7 +15066,7 @@ function createRenderer(runtime) {
     ctx.fillStyle = settled && isWinner ? "#fff7b2" : "#ffffff";
     ctx.fillText(move.name, textX, y + 66);
     if (settled) {
-      const outcome = event15.result?.outcome;
+      const outcome = event16.result?.outcome;
       let stamp = "";
       let stampColor = "#ffd54f";
       if (move.kind === "shot") {
@@ -15082,7 +15085,7 @@ function createRenderer(runtime) {
         }
       } else {
         if (outcome === "saved") {
-          stamp = event15.result?.caught ? "\u2605 \u795E\u6251\u7A33\u7A33\u6458\u4E0B" : "\u2605 \u62FC\u70B9\u795E\u6251\u6321\u51FA";
+          stamp = event16.result?.caught ? "\u2605 \u795E\u6251\u7A33\u7A33\u6458\u4E0B" : "\u2605 \u62FC\u70B9\u795E\u6251\u6321\u51FA";
           stampColor = "#6ef7ff";
         } else {
           stamp = "\u672A\u80FD\u62E6\u4E0B";
@@ -15109,24 +15112,24 @@ function createRenderer(runtime) {
     }
     ctx.restore();
   }
-  function drawSpecialMovesPresentation(event15) {
-    const moves = event15.specialMoves;
+  function drawSpecialMovesPresentation(event16) {
+    const moves = event16.specialMoves;
     if (!moves?.length) return false;
     const ctx = runtime.ctx;
-    const releaseAt = event15.releaseTime ?? 0.18;
-    const impactAt = event15.impactTime ?? releaseAt + 0.5;
-    const post = Math.max(0, event15.elapsed - impactAt);
+    const releaseAt = event16.releaseTime ?? 0.18;
+    const impactAt = event16.impactTime ?? releaseAt + 0.5;
+    const post = Math.max(0, event16.elapsed - impactAt);
     if (post > 0.64) return true;
     const fadeOut = post > 0.42 ? runtime.clamp(1 - (post - 0.42) / 0.22, 0, 1) : 1;
     if (fadeOut <= 0.02) return true;
     const shotMove = moves.find((m) => m.kind === "shot");
     const saveMove = moves.find((m) => m.kind === "save");
     const isDuel = !!(shotMove && saveMove);
-    const settled = event15.elapsed >= impactAt;
-    const outcome = event15.result?.outcome;
+    const settled = event16.elapsed >= impactAt;
+    const outcome = event16.result?.outcome;
     ctx.save();
     ctx.globalAlpha = fadeOut;
-    const focusWorld = event15.elapsed < impactAt ? runtime.state.ball : event15.result?.impactPoint || event15.end || runtime.state.ball;
+    const focusWorld = event16.elapsed < impactAt ? runtime.state.ball : event16.result?.impactPoint || event16.end || runtime.state.ball;
     const fp = runtime.project(focusWorld.x, focusWorld.y);
     const vig = ctx.createRadialGradient(fp.x, fp.y, 260, fp.x, fp.y, 1050);
     vig.addColorStop(0, "rgba(4,10,24,0)");
@@ -15134,16 +15137,16 @@ function createRenderer(runtime) {
     vig.addColorStop(1, "rgba(4,10,24,0.34)");
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, runtime.W, runtime.H);
-    if (shotMove && event15.elapsed <= releaseAt + 0.16) {
-      const sp = runtime.project(event15.actor.x, event15.actor.y);
-      const pulse2 = runtime.clamp(event15.elapsed / Math.max(0.08, releaseAt), 0, 1);
+    if (shotMove && event16.elapsed <= releaseAt + 0.16) {
+      const sp = runtime.project(event16.actor.x, event16.actor.y);
+      const pulse2 = runtime.clamp(event16.elapsed / Math.max(0.08, releaseAt), 0, 1);
       ctx.strokeStyle = "rgba(255,182,56,0.88)";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.ellipse(sp.x, sp.y, (16 + pulse2 * 22) * sp.s, (7 + pulse2 * 9) * sp.s, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    if (saveMove && event15.elapsed >= Math.max(0, releaseAt - 0.04) && post <= 0.36) {
+    if (saveMove && event16.elapsed >= Math.max(0, releaseAt - 0.04) && post <= 0.36) {
       const keeper2 = runtime.teams[saveMove.side]?.find((p4) => p4.num === saveMove.num) || runtime.teams[saveMove.side]?.find(runtime.isGoalkeeper);
       if (keeper2) {
         const kp = runtime.project(keeper2.x, keeper2.y);
@@ -15155,7 +15158,7 @@ function createRenderer(runtime) {
       }
     }
     if (settled && post <= 0.48) {
-      const ip = runtime.project((event15.result?.impactPoint || event15.end).x, (event15.result?.impactPoint || event15.end).y);
+      const ip = runtime.project((event16.result?.impactPoint || event16.end).x, (event16.result?.impactPoint || event16.end).y);
       const q = runtime.clamp(post / 0.48, 0, 1);
       ctx.save();
       ctx.globalAlpha *= 1 - q * 0.85;
@@ -15171,15 +15174,15 @@ function createRenderer(runtime) {
     const saveStart = isDuel ? Math.min(0.15, releaseAt * 0.65) : 0;
     for (const m of moves) {
       const startAt = m.kind === "save" ? saveStart : 0;
-      if (event15.elapsed < startAt) continue;
-      const enter = easeOut2(runtime.clamp((event15.elapsed - startAt) / 0.17, 0, 1));
+      if (event16.elapsed < startAt) continue;
+      const enter = easeOut2(runtime.clamp((event16.elapsed - startAt) / 0.17, 0, 1));
       const alignRight = m.side === 1;
       const bx = alignRight ? 1024 : 404;
       const isWinner = m.kind === "shot" && outcome === "goal" || m.kind === "save" && outcome === "saved";
-      drawSpecialBannerCard(ctx, m, event15, { x: bx, y: bannerY, w: bannerW, h: bannerH, alignRight, enterProgress: enter, settled, isWinner, isDuel });
+      drawSpecialBannerCard(ctx, m, event16, { x: bx, y: bannerY, w: bannerW, h: bannerH, alignRight, enterProgress: enter, settled, isWinner, isDuel });
     }
-    if (isDuel && event15.elapsed >= saveStart + 0.04) {
-      const vsEnter = easeOut2(runtime.clamp((event15.elapsed - saveStart - 0.04) / 0.14, 0, 1));
+    if (isDuel && event16.elapsed >= saveStart + 0.04) {
+      const vsEnter = easeOut2(runtime.clamp((event16.elapsed - saveStart - 0.04) / 0.14, 0, 1));
       const cx = 960, cy = bannerY + bannerH / 2;
       ctx.save();
       ctx.globalAlpha *= vsEnter;
@@ -15206,7 +15209,7 @@ function createRenderer(runtime) {
       ctx.restore();
     }
     if (settled) {
-      const anchor = event15.result?.impactPoint || event15.end;
+      const anchor = event16.result?.impactPoint || event16.end;
       if (anchor) {
         const p4 = runtime.project(anchor.x, anchor.y);
         const lift = Math.min(14, post * 24);
@@ -15232,19 +15235,19 @@ function createRenderer(runtime) {
     ctx.restore();
     return true;
   }
-  function drawWhistleStoppageCue(event15) {
+  function drawWhistleStoppageCue(event16) {
     const savedCue = runtime.state.whistleCue;
     const clock2 = runtime.state.motionClock || 0;
     let cue = null, progress = 0;
-    if (event15?.rules?.verdict && event15.rules.verdict.kind !== "goal" && (!event15.rules.stop || event15.elapsed >= event15.rules.stop.at)) {
-      const v = event15.rules.verdict;
-      const startAt = event15.rules.stop?.at ?? (event15.impactTime || 0);
-      progress = runtime.clamp((event15.elapsed - startAt) / Math.max(0.22, event15.duration - startAt), 0, 0.55);
+    if (event16?.rules?.verdict && event16.rules.verdict.kind !== "goal" && (!event16.rules.stop || event16.elapsed >= event16.rules.stop.at)) {
+      const v = event16.rules.verdict;
+      const startAt = event16.rules.stop?.at ?? (event16.impactTime || 0);
+      progress = runtime.clamp((event16.elapsed - startAt) / Math.max(0.22, event16.duration - startAt), 0, 0.55);
       cue = {
         kind: v.kind,
         restartLabel: runtime.RESTART_NAMES[v.restart === "indirect_free" ? "direct_free" : v.restart] || "\u5B9A\u4F4D\u7403",
         side: v.side,
-        spot: { x: v.point?.x ?? event15.end.x, y: v.point?.y ?? event15.end.y },
+        spot: { x: v.point?.x ?? event16.end.x, y: v.point?.y ?? event16.end.y },
         offenderId: v.offender ? `${v.offender.side}-${v.offender.num}` : null,
         card: v.card || null
       };
@@ -15307,48 +15310,48 @@ function createRenderer(runtime) {
     return true;
   }
   function drawTensionFocus() {
-    const event15 = runtime.state.phase === "resolving" ? runtime.state.event : null;
-    if (!event15) {
+    const event16 = runtime.state.phase === "resolving" ? runtime.state.event : null;
+    if (!event16) {
       drawWhistleStoppageCue(null);
       return;
     }
-    if (event15.v434Preparation) return;
-    if (event15.specialMoves?.length) {
-      drawSpecialMovesPresentation(event15);
+    if (event16.v434Preparation) return;
+    if (event16.specialMoves?.length) {
+      drawSpecialMovesPresentation(event16);
       return;
     }
-    if (drawWhistleStoppageCue(event15)) return;
-    let label = null, color = "#ffe6a3", anchorWorld = null, at2 = event15.impactTime ?? event15.releaseTime ?? 0;
-    if ((event15.type === "carry" || event15.type === "duel") && event15.contact?.challenger && event15.result?.contactOccurred) {
-      at2 = event15.contact.time ?? event15.impactTime ?? 0;
-      anchorWorld = event15.contact.a || runtime.playerPoint(event15.actor);
-      if (event15.elapsed < at2) {
-        if (at2 - event15.elapsed > 0.32) return;
+    if (drawWhistleStoppageCue(event16)) return;
+    let label = null, color = "#ffe6a3", anchorWorld = null, at2 = event16.impactTime ?? event16.releaseTime ?? 0;
+    if ((event16.type === "carry" || event16.type === "duel") && event16.contact?.challenger && event16.result?.contactOccurred) {
+      at2 = event16.contact.time ?? event16.impactTime ?? 0;
+      anchorWorld = event16.contact.a || runtime.playerPoint(event16.actor);
+      if (event16.elapsed < at2) {
+        if (at2 - event16.elapsed > 0.32) return;
         label = "\u4E00\u5BF9\u4E00\u5BF9\u6297";
         color = "#ffe6a3";
       } else {
-        const kept = event15.result.outcome === "kept" || event15.result.outcome === "beaten" || event15.motion?.owner?.side === event15.side;
-        const loose = !event15.motion?.owner && event15.result.outcome === "loose";
+        const kept = event16.result.outcome === "kept" || event16.result.outcome === "beaten" || event16.motion?.owner?.side === event16.side;
+        const loose = !event16.motion?.owner && event16.result.outcome === "loose";
         label = loose ? "\u5BF9\u6297\u5F39\u7403" : kept ? "\u7A81\u7834\u6210\u529F" : "\u8D34\u8EAB\u65AD\u7403";
         color = loose ? "#ffc878" : kept ? "#8df0b8" : "#8ad8ff";
       }
-    } else if (event15.type === "pass" && event15.result?.outcome === "intercept" && event15.result.intercepter) {
-      at2 = event15.impactTime ?? 0;
-      if (event15.elapsed < at2) return;
-      anchorWorld = event15.result.impactPoint || runtime.playerPoint(event15.result.intercepter);
+    } else if (event16.type === "pass" && event16.result?.outcome === "intercept" && event16.result.intercepter) {
+      at2 = event16.impactTime ?? 0;
+      if (event16.elapsed < at2) return;
+      anchorWorld = event16.result.impactPoint || runtime.playerPoint(event16.result.intercepter);
       label = "\u7EBF\u8DEF\u62E6\u622A";
       color = "#8ad8ff";
-    } else if (event15.type === "shoot" && ["blocked", "saved", "goal"].includes(event15.result?.outcome)) {
-      at2 = event15.impactTime ?? 0;
-      if (event15.elapsed < at2) return;
-      anchorWorld = event15.result.impactPoint || event15.end;
-      label = event15.result.outcome === "goal" ? "\u7834\u95E8\u5F97\u5206" : event15.result.outcome === "blocked" ? "\u5C01\u5835\u5C04\u95E8" : "\u95E8\u5C06\u6251\u6551";
-      color = event15.result.outcome === "goal" ? "#ffe566" : event15.result.outcome === "blocked" ? "#ffd089" : "#9be7ff";
+    } else if (event16.type === "shoot" && ["blocked", "saved", "goal"].includes(event16.result?.outcome)) {
+      at2 = event16.impactTime ?? 0;
+      if (event16.elapsed < at2) return;
+      anchorWorld = event16.result.impactPoint || event16.end;
+      label = event16.result.outcome === "goal" ? "\u7834\u95E8\u5F97\u5206" : event16.result.outcome === "blocked" ? "\u5C01\u5835\u5C04\u95E8" : "\u95E8\u5C06\u6251\u6551";
+      color = event16.result.outcome === "goal" ? "#ffe566" : event16.result.outcome === "blocked" ? "#ffd089" : "#9be7ff";
     }
     if (!label || !anchorWorld) return;
-    const post = Math.max(0, event15.elapsed - at2);
+    const post = Math.max(0, event16.elapsed - at2);
     if (post > 0.58) return;
-    const alpha = event15.elapsed < at2 ? runtime.clamp(1 - (at2 - event15.elapsed) / 0.32, 0, 0.88) : runtime.clamp(1 - post / 0.58, 0, 0.96);
+    const alpha = event16.elapsed < at2 ? runtime.clamp(1 - (at2 - event16.elapsed) / 0.32, 0, 0.88) : runtime.clamp(1 - post / 0.58, 0, 0.96);
     if (alpha <= 0.02) return;
     const p4 = runtime.project(anchorWorld.x, anchorWorld.y);
     const lift = post > 0 ? Math.min(12, post * 22) : 0;
@@ -15815,71 +15818,71 @@ function createRenderer(runtime) {
 
 // src/game/records/runtime-recorder.js
 function createRuntimeRecorder(runtime) {
-  function recordCompletedEvent(event15) {
-    const e = event15;
+  function recordCompletedEvent(event16) {
+    const e = event16;
     runtime.v430ActualTaskResults(e);
     e.trace.stunApplied = [];
     const marker = runtime.v415Rules().secondTouch, touch = e.rules?.lastTouch;
     if (marker && touch && touch.player !== marker.taker) runtime.v415Rules().secondTouch = null;
     const facts = runtime.v416BakeFacts(e);
-    const result = event15.result;
+    const result = event16.result;
     const record2 = {
       eventId: runtime.state.actionHistory.length + 1,
       round: runtime.state.round,
-      actionSlot: event15.actionSlot,
-      activeSlotCost: event15.v500HoldsSlot ? 0 : 1 + (event15.v510PaidRunCount || 0),
-      attackSeries: event15.v530SeriesId == null ? null : { id: event15.v530SeriesId, action: event15.v530SeriesAction },
-      defensiveRunBeforeVerdict: event15.trace.defensiveRunBeforeVerdict || null,
-      defensiveRunAfterVerdict: event15.trace.defensiveRunAfterVerdict || null,
-      offballRunPolicy: event15.trace.offballRunPolicy || null,
+      actionSlot: event16.actionSlot,
+      activeSlotCost: event16.v500HoldsSlot ? 0 : 1 + (event16.v510PaidRunCount || 0),
+      attackSeries: event16.v530SeriesId == null ? null : { id: event16.v530SeriesId, action: event16.v530SeriesAction },
+      defensiveRunBeforeVerdict: event16.trace.defensiveRunBeforeVerdict || null,
+      defensiveRunAfterVerdict: event16.trace.defensiveRunAfterVerdict || null,
+      offballRunPolicy: event16.trace.offballRunPolicy || null,
       // 绝对时间轴：回合内第几拍 + 对应的比赛分钟数，便于把记录对齐到真实比赛进程
       matchMinute: Number(Math.min(90, (runtime.state.round - 1) * (90 / runtime.TOTAL_ROUNDS)).toFixed(1)),
-      side: event15.side,
-      team: event15.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B",
-      coachOrder: event15.coachOrder,
-      focusLane: event15.focusLane,
-      action: event15.type,
-      comboSkill: event15.trace.comboSkill || null,
-      actor: runtime.nameOf(event15.actor),
-      actorProfile: runtime.playerExportSnapshot(event15.actor),
-      start: event15.start,
-      intendedTarget: event15.target,
-      ballFlightTarget: event15.flightTarget || null,
-      ballRoute: event15.trace.ballRoute || null,
-      ballRecovery: (event15.ballAfter || []).map(runtime.routeSummary),
-      controlTouches: event15.motion.controlTouches || [],
-      physicalStart: event15.physicalStart,
-      ranges: event15.ranges,
-      decision: event15.decision,
-      responseTasks: event15.trace.tasks,
-      playerMovements: event15.trace.movements,
-      contests: event15.trace.contests,
-      executionDice: event15.trace.executionDice || [],
-      diceTackle: event15.trace.diceTackle || null,
-      abilityContests: event15.trace.abilityContests || [],
-      executionQuality: event15.trace.quality || [],
-      animations: event15.trace.animations,
+      side: event16.side,
+      team: event16.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B",
+      coachOrder: event16.coachOrder,
+      focusLane: event16.focusLane,
+      action: event16.type,
+      comboSkill: event16.trace.comboSkill || null,
+      actor: runtime.nameOf(event16.actor),
+      actorProfile: runtime.playerExportSnapshot(event16.actor),
+      start: event16.start,
+      intendedTarget: event16.target,
+      ballFlightTarget: event16.flightTarget || null,
+      ballRoute: event16.trace.ballRoute || null,
+      ballRecovery: (event16.ballAfter || []).map(runtime.routeSummary),
+      controlTouches: event16.motion.controlTouches || [],
+      physicalStart: event16.physicalStart,
+      ranges: event16.ranges,
+      decision: event16.decision,
+      responseTasks: event16.trace.tasks,
+      playerMovements: event16.trace.movements,
+      contests: event16.trace.contests,
+      executionDice: event16.trace.executionDice || [],
+      diceTackle: event16.trace.diceTackle || null,
+      abilityContests: event16.trace.abilityContests || [],
+      executionQuality: event16.trace.quality || [],
+      animations: event16.trace.animations,
       // 全场站位：事件结束那一刻的 22 人坐标
-      positionsBefore: event15.trace.positionsBefore,
-      positionsPlanned: event15.trace.positionsPlanned,
-      ballStateBefore: event15.trace.ballBefore,
-      motionSamples: event15.trace.motionSamples,
-      checks: runtime.checkCompletedEvent(event15),
+      positionsBefore: event16.trace.positionsBefore,
+      positionsPlanned: event16.trace.positionsPlanned,
+      ballStateBefore: event16.trace.ballBefore,
+      motionSamples: event16.trace.motionSamples,
+      checks: runtime.checkCompletedEvent(event16),
       positionsAfter: runtime.snapshotAllPositions(),
       ballStateAfter: runtime.snapshotBallState(),
-      timeline: event15.timeline ? {
-        config: event15.timeline.config,
-        phases: { windEnd: event15.timeline.windEnd, responseEnd: event15.timeline.responseEnd, flightEnd: event15.timeline.flightEnd, total: event15.timeline.total }
+      timeline: event16.timeline ? {
+        config: event16.timeline.config,
+        phases: { windEnd: event16.timeline.windEnd, responseEnd: event16.timeline.responseEnd, flightEnd: event16.timeline.flightEnd, total: event16.timeline.total }
       } : null,
-      randomDraws: event15.trace.randomDraws,
-      fatigue: event15.trace.fatigue,
+      randomDraws: event16.trace.randomDraws,
+      fatigue: event16.trace.fatigue,
       result: {
         outcome: result.outcome || (result.winner ? "won" : "loose"),
         receiver: result.receiver ? runtime.nameOf(result.receiver) : null,
         winner: result.winner ? runtime.nameOf(result.winner) : result.intercepter ? runtime.nameOf(result.intercepter) : null,
         blocker: result.blocker ? runtime.nameOf(result.blocker) : null,
         turnoverPlayer: result.turnoverPlayer ? runtime.nameOf(result.turnoverPlayer) : null,
-        landing: result.landing || result.turnoverSpot || event15.end,
+        landing: result.landing || result.turnoverSpot || event16.end,
         actualRange: result.actualRange ?? null,
         actualPathRange: result.actualPathRange ?? null,
         passError: result.passError || null,
@@ -15908,11 +15911,11 @@ function createRuntimeRecorder(runtime) {
         contactOccurred: result.contactOccurred ?? null,
         contactPoint: result.contactPoint ?? null,
         impactPoint: result.impactPoint ?? null,
-        impactTime: event15.impactTime,
-        releaseTime: event15.releaseTime ?? null,
+        impactTime: event16.impactTime,
+        releaseTime: event16.releaseTime ?? null,
         retentionMode: result.retentionMode || null,
         keeperRace: result.keeperRace || false,
-        flowReceive: event15.motion.flowReceive || false,
+        flowReceive: event16.motion.flowReceive || false,
         recoveryReason: result.recoveryReason ?? null,
         whiffReason: result.whiffReason ?? null
       },
@@ -16979,11 +16982,11 @@ function chooseRun(e, side, deps, { center, steps = 1, landing = false, exclude 
   const { teams, point: point6, cell: cell14, cellPoint, reachableGridPaths: reachableGridPaths2, performance: performance2, pathLength: pathLength2, isGoalkeeper, nameOf, release } = deps;
   const all = teams.flat(), avoid = new Set(exclude), used = e.trace.movements.filter((m) => m.pathSteps > 0), moved = new Set(used.map((m) => m.playerId)), occupied = new Set(all.map((p5) => key10(cell14(point6(p5))))), fixed = new Set(all.map((p5) => key10(cell14(e.initialPositions.get(p5))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key10));
   for (const m of used) for (const p5 of m.path || []) fixed.add(key10(cell14(p5)));
-  const destination = cell14(center), candidates2 = [], penalty2 = e.result.restart?.kind === "penalty";
+  const destination = cell14(center), candidates2 = [];
   for (const p5 of teams[side]) {
     if (isGoalkeeper(p5) || p5 === e.actor || avoid.has(p5) || e.responses.some((r3) => r3.player === p5)) continue;
     const id5 = `${side}-${p5.num}`, wasMoved = moved.has(id5), origin = cell14(e.initialPositions.get(p5)), now = cell14(point6(p5));
-    if (onlyMoved && !wasMoved || wasMoved && !allowExisting || gap2(origin, destination) > (penalty2 ? 8 : 5)) continue;
+    if (onlyMoved && !wasMoved || wasMoved && !allowExisting || gap2(origin, destination) > 5) continue;
     const perf2 = performance2(e, p5, "run"), maxSteps = Math.min(steps, perf2.maxSteps);
     if (wasMoved) {
       if (gap2(now, destination) === 1) candidates2.push({ p: p5, id: id5, from: e.initialPositions.get(p5), route: null, perf: perf2, score: 50 - gap2(origin, destination) * 2, existing: true });
@@ -16995,13 +16998,13 @@ function chooseRun(e, side, deps, { center, steps = 1, landing = false, exclude 
     for (const r3 of reachableGridPaths2(origin, blocked, maxSteps).values()) {
       if (!r3.steps || occupied.has(key10(r3.cell)) || r3.cell.col < 1 || r3.cell.col > PITCH_COLS - 2) continue;
       const distance7 = gap2(r3.cell, destination);
-      if (penalty2 ? distance7 >= gap2(origin, destination) : landing ? distance7 > 1 : distance7 !== 1) continue;
-      if (!penalty2 && !landing && (route.has(key10(r3.cell)) || r3.path.slice(1).some((c) => route.has(key10(c))))) continue;
+      if (landing ? distance7 > 1 : distance7 !== 1) continue;
+      if (!landing && (route.has(key10(r3.cell)) || r3.path.slice(1).some((c) => route.has(key10(c))))) continue;
       const towardGoal = side === 0 ? r3.cell.col <= destination.col : r3.cell.col >= destination.col;
       const arrival = release(e) + 0.025 + pathLength2(r3.path.map((c, i) => i ? cellPoint(c.col, c.row) : e.initialPositions.get(p5))) / Math.max(1, perf2.playbackSpeed);
       const extra = role === "FOLLOW_SHOT" || role === "REBOUND_COVER" ? 0.22 : 0.08;
-      if (!penalty2 && e.ballRoute && arrival > release(e) + e.ballRoute.duration + extra) continue;
-      const score = (penalty2 ? -8 * distance7 : 0) + 35 - r3.steps * 3 - gap2(origin, destination) * 2 + (goalSide && towardGoal ? 3 : 0) + (distance7 === 0 ? 4 : 0);
+      if (e.ballRoute && arrival > release(e) + e.ballRoute.duration + extra) continue;
+      const score = 35 - r3.steps * 3 - gap2(origin, destination) * 2 + (goalSide && towardGoal ? 3 : 0) + (distance7 === 0 ? 4 : 0);
       candidates2.push({ p: p5, id: id5, from: e.initialPositions.get(p5), route: r3, perf: perf2, score, existing: false });
     }
   }
@@ -17025,18 +17028,7 @@ function planFirstBall(e, deps) {
 }
 function planSecondBall(e, deps) {
   const kind = e.v590Flight;
-  if (e.result.restart?.kind === "penalty") {
-    const attack = e.side, dir9 = attack === 0 ? 1 : -1, center2 = { x: e.target.x - dir9 * 7, y: e.start.y };
-    const runs = [];
-    for (const side of [attack, 1 - attack]) for (let i = 0; i < 3; i++) {
-      const aim = { x: center2.x, y: center2.y + [0, -5, 5][i] };
-      const r = chooseRun(e, side, deps, { center: aim, steps: 2, role: side === attack ? "FOLLOW_SHOT" : "REBOUND_COVER", exclude: runs.map((v) => v.player) });
-      if (r) runs.push(r);
-    }
-    e.v590ShotFollow = runs;
-    return;
-  }
-  if (!["long-air", "long-ground", "shot"].includes(kind)) return;
+  if (!["long-air", "long-ground", "shot"].includes(kind) || e.result.restart?.kind === "penalty") return;
   const center = kind === "shot" ? { x: e.side === 0 ? 99.5 : 5.5, y: e.target.y } : e.flightTarget;
   const role = kind === "shot" ? "FOLLOW_SHOT" : kind === "long-air" ? "SECOND_BALL" : "GROUND_SUPPORT";
   const defenseRole = kind === "shot" ? "REBOUND_COVER" : kind === "long-air" ? "SECOND_BALL" : "GROUND_COVER";
@@ -17831,34 +17823,34 @@ function quickLoosePose(moving2, controlled = false, keeper2 = false) {
 }
 
 // src/game/presentation/quiet-tail.js
-function mayCloseQuietTail(event15, lastMotionAt, time) {
-  if (!event15 || event15.v434Preparation || event15.rules?.verdict || event15.result?.restart || event15.result?.outcome === "goal") return false;
-  if (event15.type === "shoot" && event15.result?.outcome === "saved" && event15.result?.caught) return false;
-  if (event15.specialMoves?.length) return false;
-  if (event15.playbackTerminalCorrections?.size) {
+function mayCloseQuietTail(event16, lastMotionAt, time) {
+  if (!event16 || event16.v434Preparation || event16.rules?.verdict || event16.result?.restart || event16.result?.outcome === "goal") return false;
+  if (event16.type === "shoot" && event16.result?.outcome === "saved" && event16.result?.caught) return false;
+  if (event16.specialMoves?.length) return false;
+  if (event16.playbackTerminalCorrections?.size) {
     let maxRem = 0;
-    const span = Math.min(0.48, event15.duration * 0.42), left = Math.max(0, Math.min(1, (event15.duration - time) / Math.max(0.05, span)));
-    for (const { dx, dy } of event15.playbackTerminalCorrections.values()) maxRem = Math.max(maxRem, Math.hypot(dx, dy) * left);
+    const span = Math.min(0.48, event16.duration * 0.42), left = Math.max(0, Math.min(1, (event16.duration - time) / Math.max(0.05, span)));
+    for (const { dx, dy } of event16.playbackTerminalCorrections.values()) maxRem = Math.max(maxRem, Math.hypot(dx, dy) * left);
     if (maxRem > 0.42) return false;
   }
   const latest = Math.max(
-    event15.impactTime || 0,
-    event15.motion?.bufferEnd || 0,
-    event15.v437Collection?.touchAt || 0,
-    event15.v437Rebound?.end || 0,
-    event15.v437Uncontrolled?.at || 0,
-    event15.gridPickup?.time || 0,
-    event15.motion?.recoveryDribble?.touches?.at(-1) || 0,
-    event15.playbackSeam?.ball?.duration || 0,
-    Math.max(0, ...[...event15.playbackSeam?.players?.values() || []].map((x) => x.duration || 0))
+    event16.impactTime || 0,
+    event16.motion?.bufferEnd || 0,
+    event16.v437Collection?.touchAt || 0,
+    event16.v437Rebound?.end || 0,
+    event16.v437Uncontrolled?.at || 0,
+    event16.gridPickup?.time || 0,
+    event16.motion?.recoveryDribble?.touches?.at(-1) || 0,
+    event16.playbackSeam?.ball?.duration || 0,
+    Math.max(0, ...[...event16.playbackSeam?.players?.values() || []].map((x) => x.duration || 0))
   );
-  return time >= latest + 0.04 && time - lastMotionAt >= 0.065 && event15.duration - time > 0.06;
+  return time >= latest + 0.04 && time - lastMotionAt >= 0.065 && event16.duration - time > 0.06;
 }
 
 // src/game/presentation/continuous-flow.js
-function playbackPause(event15, pendingRestart) {
-  if (event15?.result?.outcome === "goal") return 1;
-  if (event15?.v434Preparation) {
+function playbackPause(event16, pendingRestart) {
+  if (event16?.result?.outcome === "goal") return 1;
+  if (event16?.v434Preparation) {
     if (!pendingRestart) return 0.1;
     const kind = pendingRestart.kind;
     if (kind === "penalty" || kind === "corner") return 0.34;
@@ -17868,7 +17860,7 @@ function playbackPause(event15, pendingRestart) {
     }
     return 0.12;
   }
-  if (pendingRestart || event15?.rules?.verdict && event15.rules.verdict.kind !== "goal") return 0.58;
+  if (pendingRestart || event16?.rules?.verdict && event16.rules.verdict.kind !== "goal") return 0.58;
   return 0;
 }
 
@@ -18109,11 +18101,11 @@ function createContinuousController({ game, WorkerClass, onReady, random }) {
       onReady();
     }
   }
-  function send(event15, key12) {
+  function send(event16, key12) {
     const started = now(), source = playbackCheckpoint(game, copyForPlaybackTransfer);
     source.history = copyForPlaybackTransfer(compactPlaybackHistory(source.history));
     const id4 = ++serial;
-    pending = { id: id4, event: event15, key: key12, step: 0 };
+    pending = { id: id4, event: event16, key: key12, step: 0 };
     ready2 = null;
     buffered = null;
     const m = metrics();
@@ -18130,11 +18122,11 @@ function createContinuousController({ game, WorkerClass, onReady, random }) {
       worker = null;
     }
   }
-  function schedule(event15) {
-    if (!game.state.autoPlay || !event15 || event15 === failedEvent) return;
-    const comboOwner = event15.gridPickup?.owner || event15.motion?.owner || event15.result?.winner || event15.result?.intercepter || event15.result?.turnoverPlayer;
-    const startsCombo = !event15.v510PaidRunCount && event15.v500PlannedSkill && event15.v500PlannedOwner === comboOwner;
-    const startsChainShot = event15.chainShot && event15.result?.outcome === "kept" && event15.motion?.owner === event15.actor;
+  function schedule(event16) {
+    if (!game.state.autoPlay || !event16 || event16 === failedEvent) return;
+    const comboOwner = event16.gridPickup?.owner || event16.motion?.owner || event16.result?.winner || event16.result?.intercepter || event16.result?.turnoverPlayer;
+    const startsCombo = !event16.v510PaidRunCount && event16.v500PlannedSkill && event16.v500PlannedOwner === comboOwner;
+    const startsChainShot = event16.chainShot && event16.result?.outcome === "kept" && event16.motion?.owner === event16.actor;
     if (startsCombo || startsChainShot) return;
     if (!available && restartAttempts < 24) {
       restartAttempts++;
@@ -18150,7 +18142,7 @@ function createContinuousController({ game, WorkerClass, onReady, random }) {
     }
     if (!available) return;
     const key12 = settingsKey(game.state);
-    if (!pending || pending.event !== event15 || pending.key !== key12) send(event15, key12);
+    if (!pending || pending.event !== event16 || pending.key !== key12) send(event16, key12);
   }
   function apply() {
     if (!ready2?.graph || !pending || pending.key !== settingsKey(game.state) || playbackSignature(game) !== ready2.signature) return false;
@@ -18181,9 +18173,9 @@ function createContinuousController({ game, WorkerClass, onReady, random }) {
     schedule(game.state.event);
     return true;
   }
-  function finish2(event15) {
-    finished = event15;
-    if (!pending || pending.event !== event15 || pending.key !== settingsKey(game.state)) {
+  function finish2(event16) {
+    finished = event16;
+    if (!pending || pending.event !== event16 || pending.key !== settingsKey(game.state)) {
       resumeWithoutPlan(available ? "missing-or-changed-plan" : "worker-unavailable");
       return false;
     }
@@ -18198,7 +18190,7 @@ function createContinuousController({ game, WorkerClass, onReady, random }) {
     metrics().waits++;
     game.state.timer = Infinity;
     waitTimer = setTimeout(() => {
-      if (!waiting || pending?.event !== event15) return;
+      if (!waiting || pending?.event !== event16) return;
       metrics().timeouts++;
       available = false;
       metrics().workerAvailable = false;
@@ -18290,13 +18282,13 @@ function validPlaybackTempo(value) {
   const number = Number(value);
   return Number.isFinite(number) ? Math.round(Math.max(0.65, Math.min(1, number)) * 100) / 100 : 1;
 }
-function playbackTempoRate(event15) {
-  const base3 = tensionPlaybackRate(event15);
-  if (event15?.v434Preparation) return base3;
-  const tempo = validPlaybackTempo(event15?.playbackTempo ?? 1);
-  const focus = tensionKind(event15);
-  if (focus === "shot" && event15.elapsed < event15.releaseTime) return base3;
-  if (focus === "shot" && event15.elapsed < event15.impactTime) return Math.max(0.58, base3 * tempo);
+function playbackTempoRate(event16) {
+  const base3 = tensionPlaybackRate(event16);
+  if (event16?.v434Preparation) return base3;
+  const tempo = validPlaybackTempo(event16?.playbackTempo ?? 1);
+  const focus = tensionKind(event16);
+  if (focus === "shot" && event16.elapsed < event16.releaseTime) return base3;
+  if (focus === "shot" && event16.elapsed < event16.impactTime) return Math.max(0.58, base3 * tempo);
   if (focus === "dribble" && base3 < 1) return Math.max(0.62, base3 * tempo);
   return base3 * tempo;
 }
@@ -18524,10 +18516,10 @@ function createDiagnostics(options = {}) {
     }
   };
   if (options.listen !== false) {
-    globalThis.addEventListener?.("error", (event15) => {
-      if (event15.error || event15.message) error(event15.error || event15.message, "uncaught-error");
+    globalThis.addEventListener?.("error", (event16) => {
+      if (event16.error || event16.message) error(event16.error || event16.message, "uncaught-error");
     });
-    globalThis.addEventListener?.("unhandledrejection", (event15) => error(event15.reason, "unhandled-rejection"));
+    globalThis.addEventListener?.("unhandledrejection", (event16) => error(event16.reason, "unhandled-rejection"));
     globalThis.addEventListener?.("resize", () => record2("viewport-change", environment().viewport));
     globalThis.document?.addEventListener?.("visibilitychange", () => record2("visibility-change", { visibility: document.visibilityState }));
   }
@@ -18944,7 +18936,7 @@ function createGame(platform = globalThis) {
   function nameOf(p4) {
     return `${p4.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B"}${p4.num}\u53F7${p4.role}`;
   }
-  function randomFor(label, event15 = state.event, opts = null) {
+  function randomFor(label, event16 = state.event, opts = null) {
     const value = state.routineRandomState == null ? Math2.random() : (state.routineRandomState = Math2.imul(state.routineRandomState, 1664525) + 1013904223 >>> 0) / 4294967296;
     const draw = { label, value: Number(value.toFixed(6)) };
     if (opts && Number.isFinite(opts.threshold)) {
@@ -18952,7 +18944,7 @@ function createGame(platform = globalThis) {
       draw.comparison = opts.compare || "lt";
       draw.pass = draw.comparison === "gt" ? value > draw.threshold : value < draw.threshold;
     }
-    if (event15?.trace?.randomDraws) event15.trace.randomDraws.push(draw);
+    if (event16?.trace?.randomDraws) event16.trace.randomDraws.push(draw);
     else state.pendingRandomDraws.push(draw);
     return value;
   }
@@ -19002,10 +18994,10 @@ function createGame(platform = globalThis) {
     if (list.some((item) => item.player === player)) return;
     list.push({ player, kind, target: inBounds(target.x, target.y), priority: priority + roleDutyBonus(player, kind) });
   }
-  function supportTarget(player, event15, forward = true) {
+  function supportTarget(player, event16, forward = true) {
     const side = player.side;
     const direction = attackDir(side);
-    const base3 = event15.type === "pass" ? event15.result.receiveSpot || event15.flightTarget || event15.target || event15.start : event15.type === "tackle" ? event15.start : event15.target || event15.start;
+    const base3 = event16.type === "pass" ? event16.result.receiveSpot || event16.flightTarget || event16.target || event16.start : event16.type === "tackle" ? event16.start : event16.target || event16.start;
     const progress = forward ? 1.2 : 0.35;
     const lane2 = player.ty < FIELD_W / 2 ? -0.85 : 0.85;
     return inBounds({ x: base3.x + direction * CELL_X * progress, y: player.ty + CELL_Y * lane2 });
@@ -19031,38 +19023,38 @@ function createGame(platform = globalThis) {
     return keeperEta + 1.5 < nearestOutfieldEta;
   }
   const BALL_ROUTE_LABELS = { ground: "\u8D34\u5730\u4F20\u7403", through: "\u5FEB\u901F\u76F4\u585E", driven: "\u76F4\u7EBF\u5C04\u95E8", curve_left: "\u5DE6\u5F27\u7EBF", curve_right: "\u53F3\u5F27\u7EBF" };
-  function routeForEvent(event15, target, kind, bend = 0) {
-    return buildBallRoute({ ...event15.physicalStart || event15.start, z: event15.startHeight || 0 }, { ...target, z: event15.type === "shoot" ? target.z ?? 0.45 : 0 }, {
+  function routeForEvent(event16, target, kind, bend = 0) {
+    return buildBallRoute({ ...event16.physicalStart || event16.start, z: event16.startHeight || 0 }, { ...target, z: event16.type === "shoot" ? target.z ?? 0.45 : 0 }, {
       kind,
       bend,
-      apex: event15.type === "shoot" ? bend ? 0.2 : 0.06 : 0,
-      speed: event15.type === "shoot" ? 25 + skill2(event15.actor, "shooting") * 0.08 : event15.result.mode === "space" ? 25 : 18,
-      ratio: event15.type === "shoot" ? 0.9 : 0.78
+      apex: event16.type === "shoot" ? bend ? 0.2 : 0.06 : 0,
+      speed: event16.type === "shoot" ? 25 + skill2(event16.actor, "shooting") * 0.08 : event16.result.mode === "space" ? 25 : 18,
+      ratio: event16.type === "shoot" ? 0.9 : 0.78
     });
   }
-  function selectBallRoute(event15) {
-    const intended = event15.type === "shoot" ? { x: goalX(event15.side), y: event15.target.y } : event15.target;
-    const base3 = event15.type === "shoot" ? "driven" : event15.result.mode === "space" ? "through" : "ground";
-    const ability = skill2(event15.actor, event15.type === "shoot" ? "shooting" : "passing"), length2 = dist(event15.start, intended);
+  function selectBallRoute(event16) {
+    const intended = event16.type === "shoot" ? { x: goalX(event16.side), y: event16.target.y } : event16.target;
+    const base3 = event16.type === "shoot" ? "driven" : event16.result.mode === "space" ? "through" : "ground";
+    const ability = skill2(event16.actor, event16.type === "shoot" ? "shooting" : "passing"), length2 = dist(event16.start, intended);
     const candidates2 = [{ kind: base3, bend: 0 }];
-    if (ability >= (event15.type === "shoot" ? 65 : 60) && length2 >= 13) {
+    if (ability >= (event16.type === "shoot" ? 65 : 60) && length2 >= 13) {
       const bend = clamp41(length2 * 0.16, 2.2, 5.8) * (0.7 + 0.3 * ability / 95);
       candidates2.push({ kind: "curve_left", bend: -bend }, { kind: "curve_right", bend });
     }
-    const maximum = event15.type === "shoot" ? maxShotRange(event15.actor) : maxPassRange(event15.actor);
+    const maximum = event16.type === "shoot" ? maxShotRange(event16.actor) : maxPassRange(event16.actor);
     const scored = candidates2.map((c) => {
-      const route = routeForEvent(event15, intended, c.kind, c.bend);
+      const route = routeForEvent(event16, intended, c.kind, c.bend);
       let risk = 0;
-      risk = v47RouteThreats(event15.actor, route, event15.type).reduce((n, h) => n + h.risk, 0);
+      risk = v47RouteThreats(event16.actor, route, event16.type).reduce((n, h) => n + h.risk, 0);
       const inside4 = route.table.every((p4) => p4.x >= -1e-6 && p4.x <= FIELD_L + 1e-6 && p4.y >= 0.25 && p4.y <= FIELD_W - 0.25);
       const feasible = inside4 && (c.bend === 0 || route.length <= maximum + 0.1);
       const cost = c.bend ? 7 + (95 - ability) * 0.12 + (route.length / Math2.max(1, length2) - 1) * 15 : 0;
       return { ...c, route, feasible, risk, score: feasible ? 100 - risk * 24 - cost : -1e4 };
     }).sort((a, b2) => b2.score - a.score);
     const selected = scored[0];
-    event15.routeKind = selected.kind;
-    event15.routeBend = selected.bend;
-    event15.trace.ballRoute = {
+    event16.routeKind = selected.kind;
+    event16.routeBend = selected.bend;
+    event16.trace.ballRoute = {
       intendedTarget: { ...intended },
       selected: BALL_ROUTE_LABELS[selected.kind],
       kind: selected.kind,
@@ -19070,26 +19062,26 @@ function createGame(platform = globalThis) {
       candidates: scored.map((c) => ({ kind: c.kind, label: BALL_ROUTE_LABELS[c.kind], bend: Number(c.bend.toFixed(3)), score: Number(c.score.toFixed(3)), risk: Number(c.risk.toFixed(3)), feasible: c.feasible, cells: crossedRouteCells(c.route) }))
     };
   }
-  function prepareActualBallRouteStage0(event15) {
-    selectBallRoute(event15);
-    const { actor, start, result } = event15;
-    if (event15.type === "pass") {
-      const quality = event15.trace.quality.find((q) => q.kind === "pass");
-      const scatter = clamp41(BALANCE.main.passScatter.base + (1 - quality.quality) * BALANCE.main.passScatter.quality + dist(start, event15.target) * BALANCE.main.passScatter.distance, BALANCE.main.passScatter.min, BALANCE.main.passScatter.max);
+  function prepareActualBallRouteStage0(event16) {
+    selectBallRoute(event16);
+    const { actor, start, result } = event16;
+    if (event16.type === "pass") {
+      const quality = event16.trace.quality.find((q) => q.kind === "pass");
+      const scatter = clamp41(BALANCE.main.passScatter.base + (1 - quality.quality) * BALANCE.main.passScatter.quality + dist(start, event16.target) * BALANCE.main.passScatter.distance, BALANCE.main.passScatter.min, BALANCE.main.passScatter.max);
       result.passQuality = quality;
       const angle = randomFor(`\u4F20\u7403\u504F\u79FB\u89D2:${nameOf(actor)}`) * Math2.PI * 2;
-      const radiusRoll = 1 - event15.trace.quality.find((q) => q.kind === "pass").executionDie.u, passKind = dist(start, event15.target) >= 28 || result.clearanceKind === "long" ? "longPass" : !result.loft ? "groundPass" : null, points = (passKind ? v438Execution()[passKind][event15.side] : 0) + (passKind === "longPass" ? EXECUTION_BALANCE.longAccuracy : EXECUTION_BALANCE.groundAccuracy);
-      const adjusted = passScatter({ target: event15.target, angle, die: quality.executionDie, distance: dist(start, event15.target), pressure: quality.pressure, loft: !!result.loft, points }), actualScatter = adjusted.radius;
+      const radiusRoll = 1 - event16.trace.quality.find((q) => q.kind === "pass").executionDie.u, passKind = dist(start, event16.target) >= 28 || result.clearanceKind === "long" ? "longPass" : !result.loft ? "groundPass" : null, points = (passKind ? v438Execution()[passKind][event16.side] : 0) + (passKind === "longPass" ? EXECUTION_BALANCE.longAccuracy : EXECUTION_BALANCE.groundAccuracy);
+      const adjusted = passScatter({ target: event16.target, angle, die: quality.executionDie, distance: dist(start, event16.target), pressure: quality.pressure, loft: !!result.loft, points }), actualScatter = adjusted.radius;
       result.executionTuning = { kind: passKind, ...adjusted };
-      const scattered = inBounds({ x: event15.target.x + Math2.cos(angle) * actualScatter, y: event15.target.y + Math2.sin(angle) * actualScatter });
-      event15.flightTarget = limitDistance(start, scattered, maxPassRange(actor));
+      const scattered = inBounds({ x: event16.target.x + Math2.cos(angle) * actualScatter, y: event16.target.y + Math2.sin(angle) * actualScatter });
+      event16.flightTarget = limitDistance(start, scattered, maxPassRange(actor));
       result.passError = { radius: Number(actualScatter.toFixed(3)), maxRadius: Number((adjusted.edge + CALIBRATION.pass.missBase + CALIBRATION.pass.missRange).toFixed(3)), angle: Number(angle.toFixed(5)), scatteredTarget: scattered };
     } else {
-      const goal = { x: goalX(event15.side), y: event15.target.y };
-      const quality = event15.trace.quality.find((q) => q.kind === "shot");
-      const calibration = v411ShotCalibration(event15);
+      const goal = { x: goalX(event16.side), y: event16.target.y };
+      const quality = event16.trace.quality.find((q) => q.kind === "shot");
+      const calibration = v411ShotCalibration(event16);
       result.positionShotModel = calibration;
-      event15.trace.shootingChoiceAtStart = v411Profile(actor, event15.result.aerial?.contactPoint || playerPoint(actor), event15.target);
+      event16.trace.shootingChoiceAtStart = v411Profile(actor, event16.result.aerial?.contactPoint || playerPoint(actor), event16.target);
       const chance = calibration.onTarget;
       const roll3 = Math2.min(1 - Number.EPSILON, 1 - quality.executionDie.u);
       result.onTargetChance = Number(chance.toFixed(4));
@@ -19097,86 +19089,86 @@ function createGame(platform = globalThis) {
       result.onTarget = roll3 < chance;
       const aim = chooseShotAim({ goal, onTargetChance: chance, roll: roll3, distance: calibration.location.distance, technique: calibration.ratings.technique, pressure: calibration.pressure, mode: calibration.mode });
       result.shotAim = aim;
-      event15.flightTarget = { ...aim.target };
+      event16.flightTarget = { ...aim.target };
       result.onTarget = aim.onTarget;
-      result.reboundSpot = snapped(inBounds({ x: goalX(event15.side) - attackDir(event15.side) * CELL_X, y: event15.target.y + (randomFor(`\u5C04\u95E8\u53CD\u5F39\u843D\u70B9:${nameOf(actor)}`) - 0.5) * 10 }));
+      result.reboundSpot = snapped(inBounds({ x: goalX(event16.side) - attackDir(event16.side) * CELL_X, y: event16.target.y + (randomFor(`\u5C04\u95E8\u53CD\u5F39\u843D\u70B9:${nameOf(actor)}`) - 0.5) * 10 }));
     }
-    event15.ballRoute = routeForEvent(event15, event15.flightTarget, event15.routeKind, event15.routeBend);
-    if (event15.type === "pass") for (let i = 0; i < 3 && event15.ballRoute.length > maxPassRange(actor) + 1e-3; i++) {
-      event15.flightTarget = limitDistance(start, event15.flightTarget, dist(start, event15.flightTarget) * maxPassRange(actor) / event15.ballRoute.length);
-      event15.ballRoute = routeForEvent(event15, event15.flightTarget, event15.routeKind, event15.routeBend);
+    event16.ballRoute = routeForEvent(event16, event16.flightTarget, event16.routeKind, event16.routeBend);
+    if (event16.type === "pass") for (let i = 0; i < 3 && event16.ballRoute.length > maxPassRange(actor) + 1e-3; i++) {
+      event16.flightTarget = limitDistance(start, event16.flightTarget, dist(start, event16.flightTarget) * maxPassRange(actor) / event16.ballRoute.length);
+      event16.ballRoute = routeForEvent(event16, event16.flightTarget, event16.routeKind, event16.routeBend);
     }
-    event15.trace.ballRoute.actual = routeSummary(event15.ballRoute);
-    result.actualRange = Number(dist(start, event15.flightTarget).toFixed(2));
-    result.actualPathRange = Number(event15.ballRoute.length.toFixed(2));
-    event15.trace.ballRoute.targetMissed = cellDistance(cellOf(event15.target), cellOf(event15.flightTarget)) > 0;
+    event16.trace.ballRoute.actual = routeSummary(event16.ballRoute);
+    result.actualRange = Number(dist(start, event16.flightTarget).toFixed(2));
+    result.actualPathRange = Number(event16.ballRoute.length.toFixed(2));
+    event16.trace.ballRoute.targetMissed = cellDistance(cellOf(event16.target), cellOf(event16.flightTarget)) > 0;
   }
-  function eventRouteHit(event15, point6) {
-    return event15.ballRoute ? closestOnRoute(point6, event15.ballRoute) : closestOnSegment(point6, event15.start, event15.flightTarget || event15.target);
+  function eventRouteHit(event16, point6) {
+    return event16.ballRoute ? closestOnRoute(point6, event16.ballRoute) : closestOnSegment(point6, event16.start, event16.flightTarget || event16.target);
   }
-  function eventRouteContactStage0(event15, player, options = {}) {
-    if (!event15.ballRoute) return null;
+  function eventRouteContactStage0(event16, player, options = {}) {
+    if (!event16.ballRoute) return null;
     const minT = options.minT ?? 0.04, maxT = options.maxT ?? 0.999, maxHeight = options.maxHeight ?? (isGoalkeeper(player) ? 2.2 : 1.35);
     let best2 = null;
-    for (const point6 of event15.ballRoute.table) {
-      if (point6.t < minT || point6.t > maxT || point6.z > maxHeight || v423HighMiddle(event15, point6)) continue;
-      const fraction2 = routeTimeAtT(event15.ballRoute, point6.t), time = v45Release(event15) + event15.ballRoute.duration * fraction2, root = v45PointAt(event15, player, time);
-      const reach = v47ContactReach(player, event15.type);
-      if (!v47TouchReady(player, root, point6, time, event15.type, event15.initialPositions.get(player))) continue;
+    for (const point6 of event16.ballRoute.table) {
+      if (point6.t < minT || point6.t > maxT || point6.z > maxHeight || v423HighMiddle(event16, point6)) continue;
+      const fraction2 = routeTimeAtT(event16.ballRoute, point6.t), time = v45Release(event16) + event16.ballRoute.duration * fraction2, root = v45PointAt(event16, player, time);
+      const reach = v47ContactReach(player, event16.type);
+      if (!v47TouchReady(player, root, point6, time, event16.type, event16.initialPositions.get(player))) continue;
       if (dist(root, point6) > reach) continue;
-      const movement = v45Movement(event15, player);
-      if (event15.type === "shoot" && movement?.startTime && time < movement.startTime) continue;
+      const movement = v45Movement(event16, player);
+      if (event16.type === "shoot" && movement?.startTime && time < movement.startTime) continue;
       const distance7 = dist(root, point6);
       if (!best2 || distance7 < best2.distance) best2 = { point: { x: point6.x, y: point6.y, z: point6.z }, t: point6.t, timeFraction: fraction2, distance: distance7, root, time };
     }
     if (best2) {
-      const rm = v45Movement(event15, player);
+      const rm = v45Movement(event16, player);
       if (rm && rm.path?.length && !rm._reachTiming) {
-        const s0 = rm.segments?.[0], rs = s0 ? s0.startTime : rm.startTime || 0, ra = s0 ? s0.startTime + (s0.seconds || 0) : rs + pathLength(rm.presentationPath || rm.path) / Math2.max(1, rm.presentationSpeed || v45Performance(event15, player).playbackSpeed);
+        const s0 = rm.segments?.[0], rs = s0 ? s0.startTime : rm.startTime || 0, ra = s0 ? s0.startTime + (s0.seconds || 0) : rs + pathLength(rm.presentationPath || rm.path) / Math2.max(1, rm.presentationSpeed || v45Performance(event16, player).playbackSpeed);
         rm._reachTiming = { start: rs, arrival: ra };
       }
     }
-    event15.trace.reachability?.push({ player: nameOf(player), kind: event15.type, eligible: !!best2, contactTime: best2?.time ?? null, root: best2?.root ?? null, reason: best2 ? "\u5B9E\u9645\u7403\u8DEF\u4E0E\u672C\u65F6\u523B\u8EAB\u4F53\u53EF\u8FBE\u8303\u56F4\u76F8\u4EA4" : "\u672A\u80FD\u5728\u6765\u7403\u65F6\u523B\u8D76\u5230\u53EF\u63A5\u89E6\u8303\u56F4" });
+    event16.trace.reachability?.push({ player: nameOf(player), kind: event16.type, eligible: !!best2, contactTime: best2?.time ?? null, root: best2?.root ?? null, reason: best2 ? "\u5B9E\u9645\u7403\u8DEF\u4E0E\u672C\u65F6\u523B\u8EAB\u4F53\u53EF\u8FBE\u8303\u56F4\u76F8\u4EA4" : "\u672A\u80FD\u5728\u6765\u7403\u65F6\u523B\u8D76\u5230\u53EF\u63A5\u89E6\u8303\u56F4" });
     return best2;
   }
-  function saveRoutePoint(event15) {
-    const ideal = { x: goalX(event15.side) - attackDir(event15.side) * 2.5, y: event15.flightTarget.y };
-    return eventRouteHit(event15, ideal).point;
+  function saveRoutePoint(event16) {
+    const ideal = { x: goalX(event16.side) - attackDir(event16.side) * 2.5, y: event16.flightTarget.y };
+    return eventRouteHit(event16, ideal).point;
   }
-  function bakeBallRecovery(event15) {
-    const { result } = event15, owner = event15.motion.owner;
-    event15.ballAfter = [];
+  function bakeBallRecovery(event16) {
+    const { result } = event16, owner = event16.motion.owner;
+    event16.ballAfter = [];
     if (owner) return;
-    const impact = { ...result.impactPoint, z: event15.ballFlight.end.z || 0 };
+    const impact = { ...result.impactPoint, z: event16.ballFlight.end.z || 0 };
     if (result.outcome === "goal") return;
-    const destination = { ...result.landing || event15.end, z: 0 };
+    const destination = { ...result.landing || event16.end, z: 0 };
     if (result.outcome === "blocked" || result.outcome === "saved" || result.passInterceptDeflected) {
       const bouncePoint = { x: impact.x + (destination.x - impact.x) * 0.72, y: impact.y + (destination.y - impact.y) * 0.72, z: 0 };
       const first = buildBallRoute(impact, bouncePoint, { kind: "deflection", apex: result.outcome === "saved" ? 0.7 : 0.28, speed: 13, ratio: 0.75, duration: result.outcome === "saved" ? 0.36 : 0.26 });
       const second = buildBallRoute(bouncePoint, destination, { kind: "bounce", apex: result.outcome === "saved" ? 0.26 : 0.12, speed: 6, ratio: 0, duration: 0.25 });
-      event15.ballAfter = [first, second];
-      event15.timeline.config.recover = Math2.max(event15.timeline.config.recover, first.duration + second.duration + 0.1);
-    } else if (dist(impact, destination) > 0.01 || (impact.z || 0) > 0.01) event15.ballAfter = [buildBallRoute(impact, destination, { kind: "settle", speed: 5, ratio: 0, duration: event15.timeline.config.recover })];
-    event15.duration = event15.impactTime + event15.timeline.config.recover;
-    event15.timeline.total = event15.duration;
+      event16.ballAfter = [first, second];
+      event16.timeline.config.recover = Math2.max(event16.timeline.config.recover, first.duration + second.duration + 0.1);
+    } else if (dist(impact, destination) > 0.01 || (impact.z || 0) > 0.01) event16.ballAfter = [buildBallRoute(impact, destination, { kind: "settle", speed: 5, ratio: 0, duration: event16.timeline.config.recover })];
+    event16.duration = event16.impactTime + event16.timeline.config.recover;
+    event16.timeline.total = event16.duration;
   }
-  function sampleBallRecoveryStage0(event15, elapsed) {
-    let time = Math2.max(0, elapsed - event15.impactTime);
-    for (const leg of event15.ballAfter) {
+  function sampleBallRecoveryStage0(event16, elapsed) {
+    let time = Math2.max(0, elapsed - event16.impactTime);
+    for (const leg of event16.ballAfter) {
       if (time < leg.duration) return sampleBallRoute(leg, time / leg.duration);
       time -= leg.duration;
     }
-    return event15.ballAfter.length ? routePoint(event15.ballAfter.at(-1), 1) : event15.ballFlight.end;
+    return event16.ballAfter.length ? routePoint(event16.ballAfter.at(-1), 1) : event16.ballFlight.end;
   }
-  function assignTask(responses, used, event15, task) {
+  function assignTask(responses, used, event16, task) {
     for (let slot = 0; slot < task.count && v410CanAssign(responses, task.kind); slot++) {
       const pool = task.preferred && slot === 0 && !used.has(task.preferred) ? [task.preferred] : teams[task.side].filter((p4) => !used.has(p4) && !isGoalkeeper(p4) && (!task.exclude || !task.exclude.has(p4)));
       const scored = pool.map((player) => {
         const target = task.targetFor ? task.targetFor(player) : task.target;
-        return { player, target, score: taskResponseScore(player, task.kind, target, event15, task.tacticalNeed || 0) };
+        return { player, target, score: taskResponseScore(player, task.kind, target, event16, task.tacticalNeed || 0) };
       }).sort((a, b2) => b2.score - a.score);
       const chosen = scored[0];
-      event15.trace.tasks.push({
+      event16.trace.tasks.push({
         side: task.side,
         duty: task.kind,
         slot,
@@ -19189,22 +19181,22 @@ function createGame(platform = globalThis) {
       used.add(chosen.player);
     }
   }
-  function planEventResponsesStage0(event15) {
-    const { side, actor, type, start, result } = event15;
+  function planEventResponsesStage0(event16) {
+    const { side, actor, type, start, result } = event16;
     const opponent = 1 - side;
     const responses = [];
     const used = /* @__PURE__ */ new Set([actor]);
     const tasks = [];
     const addTask = (teamSide, kind, target, priority, count = 1, extra = {}) => tasks.push({ side: teamSide, kind, target, priority, count, ...extra });
-    const flightTarget = event15.flightTarget || event15.target;
-    const routeDefenders = teams[opponent].filter((p4) => !isGoalkeeper(p4) && true).map((p4) => ({ player: p4, route: eventRouteHit(event15, playerPoint(p4)) })).filter((item) => !event15.ballRoute || item.route.t > 0.06 && item.route.t < 0.96 && item.route.distance < CELL_X * 2.5).sort((a, b2) => a.route.distance - b2.route.distance);
+    const flightTarget = event16.flightTarget || event16.target;
+    const routeDefenders = teams[opponent].filter((p4) => !isGoalkeeper(p4) && true).map((p4) => ({ player: p4, route: eventRouteHit(event16, playerPoint(p4)) })).filter((item) => !event16.ballRoute || item.route.t > 0.06 && item.route.t < 0.96 && item.route.distance < CELL_X * 2.5).sort((a, b2) => a.route.distance - b2.route.distance);
     if (type === "pass") {
       const receivingPoint = result.receiveSpot || flightTarget;
       addTask(side, "RECEIVE", receivingPoint, 150, 1, { preferred: result.receiver, tacticalNeed: 25 });
-      addTask(side, "SUPPORT", supportTarget(v415RolePlayer(side, 5), event15, false), 92, 1, { tacticalNeed: 8 });
-      addTask(side, "FORWARD_RUN", supportTarget(v415RolePlayer(side, 9), event15, true), 88, 1, { tacticalNeed: 10 });
+      addTask(side, "SUPPORT", supportTarget(v415RolePlayer(side, 5), event16, false), 92, 1, { tacticalNeed: 8 });
+      addTask(side, "FORWARD_RUN", supportTarget(v415RolePlayer(side, 9), event16, true), 88, 1, { tacticalNeed: 10 });
       const routePoint2 = routeDefenders[0]?.route.point || start;
-      addTask(opponent, "INTERCEPT", routePoint2, 120, 1, { preferred: routeDefenders[0]?.player, targetFor: (p4) => eventRouteHit(event15, playerPoint(p4)).point, tacticalNeed: 24 });
+      addTask(opponent, "INTERCEPT", routePoint2, 120, 1, { preferred: routeDefenders[0]?.player, targetFor: (p4) => eventRouteHit(event16, playerPoint(p4)).point, tacticalNeed: 24 });
       addTask(opponent, "MARK", receivingPoint, 104, 1, { targetFor: (p4) => goalSideTarget(opponent, receivingPoint, 0.28, p4.ty < FIELD_W / 2 ? -0.25 : 0.25) });
       addTask(opponent, "COVER", goalSideTarget(opponent, start, 0.38), 82, 1, { tacticalNeed: 14 });
       if (isInPenaltyArea(opponent, receivingPoint) && keeperCanArriveFirst(opponent, receivingPoint)) {
@@ -19212,13 +19204,13 @@ function createGame(platform = globalThis) {
         addTask(opponent, "COME_OUT", receivingPoint, 118, 1, { preferred: keeper2, tacticalNeed: 30, goalkeeperOnly: true });
       }
     } else if (type === "duel") {
-      const carrier = result.carrier || event15.actor;
-      const challenger = result.challenger || event15.actor;
+      const carrier = result.carrier || event16.actor;
+      const challenger = result.challenger || event16.actor;
       const attackSide = carrier.side;
       const defendSide = 1 - attackSide;
       addTask(attackSide, "BEAT", playerPoint(carrier), 200, 1, { preferred: carrier, exclude: /* @__PURE__ */ new Set([challenger]), tacticalNeed: 40 });
-      addTask(attackSide, "SUPPORT", supportTarget(v415RolePlayer(attackSide, 5), { ...event15, type: "carry" }, false), 78, 1, { tacticalNeed: 10 });
-      addTask(attackSide, "FORWARD_RUN", supportTarget(v415RolePlayer(attackSide, 9), { ...event15, type: "carry" }, true), 82, 1, { tacticalNeed: 12 });
+      addTask(attackSide, "SUPPORT", supportTarget(v415RolePlayer(attackSide, 5), { ...event16, type: "carry" }, false), 78, 1, { tacticalNeed: 10 });
+      addTask(attackSide, "FORWARD_RUN", supportTarget(v415RolePlayer(attackSide, 9), { ...event16, type: "carry" }, true), 82, 1, { tacticalNeed: 12 });
       addTask(defendSide, "CHALLENGE", playerPoint(carrier), 200, 1, { preferred: challenger, exclude: /* @__PURE__ */ new Set([carrier]), tacticalNeed: 40 });
       addTask(defendSide, "COVER", goalSideTarget(defendSide, playerPoint(carrier), 0.38), 104, 1, { tacticalNeed: 18 });
       addTask(defendSide, "MARK", playerPoint(carrier), 84, 1, { targetFor: (p4) => goalSideTarget(defendSide, playerPoint(carrier), 0.22, p4.ty < FIELD_W / 2 ? -0.4 : 0.4) });
@@ -19230,27 +19222,27 @@ function createGame(platform = globalThis) {
         addTask(defendSide, "COME_OUT", playerPoint(carrier), 112, 1, { preferred: keeper2, goalkeeperOnly: true });
       }
     } else if (type === "carry") {
-      addTask(side, "SUPPORT_WIDE", supportTarget(v415RolePlayer(side, 7), event15, false), 82, 1, { tacticalNeed: 10 });
-      addTask(side, "FORWARD_RUN", supportTarget(v415RolePlayer(side, 9), event15, true), 88, 1, { tacticalNeed: 12 });
-      addTask(opponent, "PRESS", event15.target, 130, 1, { tacticalNeed: 30 });
-      addTask(opponent, "COVER", goalSideTarget(opponent, event15.target, 0.38), 104, 1, { tacticalNeed: 18 });
-      addTask(opponent, "MARK", event15.target, 84, 1, { targetFor: (p4) => goalSideTarget(opponent, event15.target, 0.22, p4.ty < FIELD_W / 2 ? -0.4 : 0.4) });
-      if (isInPenaltyArea(opponent, event15.target) && keeperCanArriveFirst(opponent, event15.target)) {
+      addTask(side, "SUPPORT_WIDE", supportTarget(v415RolePlayer(side, 7), event16, false), 82, 1, { tacticalNeed: 10 });
+      addTask(side, "FORWARD_RUN", supportTarget(v415RolePlayer(side, 9), event16, true), 88, 1, { tacticalNeed: 12 });
+      addTask(opponent, "PRESS", event16.target, 130, 1, { tacticalNeed: 30 });
+      addTask(opponent, "COVER", goalSideTarget(opponent, event16.target, 0.38), 104, 1, { tacticalNeed: 18 });
+      addTask(opponent, "MARK", event16.target, 84, 1, { targetFor: (p4) => goalSideTarget(opponent, event16.target, 0.22, p4.ty < FIELD_W / 2 ? -0.4 : 0.4) });
+      if (isInPenaltyArea(opponent, event16.target) && keeperCanArriveFirst(opponent, event16.target)) {
         const keeper2 = v415RolePlayer(opponent, 0);
-        addTask(opponent, "COME_OUT", event15.target, 112, 1, { preferred: keeper2, goalkeeperOnly: true });
+        addTask(opponent, "COME_OUT", event16.target, 112, 1, { preferred: keeper2, goalkeeperOnly: true });
       }
     } else if (type === "tackle") {
       const attackingSide = opponent;
       addTask(side, "COVER", goalSideTarget(side, start, 0.38), 100, 1, { tacticalNeed: 18 });
       addTask(side, "INTERCEPT", closestOnSegment(playerPoint(v415RolePlayer(side, 6)), start, playerPoint(result.opponent)).point, 88, 1, { tacticalNeed: 14 });
-      addTask(attackingSide, "SUPPORT", supportTarget(v415RolePlayer(attackingSide, 5), { ...event15, type: "carry" }, false), 84, 1, { tacticalNeed: 12 });
-      addTask(attackingSide, "FORWARD_RUN", supportTarget(v415RolePlayer(attackingSide, 9), { ...event15, type: "carry" }, true), 78, 1, { tacticalNeed: 8 });
+      addTask(attackingSide, "SUPPORT", supportTarget(v415RolePlayer(attackingSide, 5), { ...event16, type: "carry" }, false), 84, 1, { tacticalNeed: 12 });
+      addTask(attackingSide, "FORWARD_RUN", supportTarget(v415RolePlayer(attackingSide, 9), { ...event16, type: "carry" }, true), 78, 1, { tacticalNeed: 8 });
     } else if (type === "shoot") {
-      routeDefenders.slice(0, 2).forEach((item, i) => addTask(opponent, "BLOCK", item.route.point, 145 - i * 10, 1, { preferred: item.player, targetFor: (p4) => eventRouteHit(event15, playerPoint(p4)).point, tacticalNeed: 25 }));
+      routeDefenders.slice(0, 2).forEach((item, i) => addTask(opponent, "BLOCK", item.route.point, 145 - i * 10, 1, { preferred: item.player, targetFor: (p4) => eventRouteHit(event16, playerPoint(p4)).point, tacticalNeed: 25 }));
       const keeper2 = v415RolePlayer(opponent, 0);
-      const keeperSetPoint = saveRoutePoint(event15);
+      const keeperSetPoint = saveRoutePoint(event16);
       addTask(opponent, "SAVE", keeperSetPoint, 160, 1, { preferred: keeper2, goalkeeperOnly: true, tacticalNeed: 40 });
-      const followZone = v590ShotFollowZone(event15), follower = v48NearbyFollowUp(event15);
+      const followZone = v590ShotFollowZone(event16), follower = v48NearbyFollowUp(event16);
       if (follower) addTask(side, "REBOUND_READY", followZone, 96, 1, { preferred: follower, tacticalNeed: 16 });
       addTask(opponent, "COVER", goalSideTarget(opponent, followZone, 0.22), 76, 1, { exclude: /* @__PURE__ */ new Set([keeper2]), tacticalNeed: 10 });
     } else if (type === "scramble") {
@@ -19269,11 +19261,11 @@ function createGame(platform = globalThis) {
           addResponse(responses, keeper2, task.kind, task.target, task.priority);
           used.add(keeper2);
         }
-      } else assignTask(responses, used, event15, task);
+      } else assignTask(responses, used, event16, task);
     }
     return v410LimitResponses(responses);
   }
-  function scoreResponsePositionStage0(player, point6, intent, event15) {
+  function scoreResponsePositionStage0(player, point6, intent, event16) {
     const kind = intent.kind;
     const targetDistance = dist(point6, intent.target);
     const opponentSide = 1 - player.side;
@@ -19284,16 +19276,16 @@ function createGame(platform = globalThis) {
     if (["RECEIVE", "SECOND_BALL", "SUPPORT", "SUPPORT_WIDE", "FORWARD_RUN"].includes(kind)) {
       score += Math2.min(nearestEnemy, 22) * 0.72;
       score += attackDir(player.side) * (point6.x - player.tx) * (kind === "FORWARD_RUN" ? 1.1 : 0.45);
-      score += Math2.log(laneInfluence({ ...player, preferences: v419Prefs(player) }, point6, v446Response(player, event15), DECISION_CONFIG2).multiplier) * 8;
+      score += Math2.log(laneInfluence({ ...player, preferences: v419Prefs(player) }, point6, v446Response(player, event16), DECISION_CONFIG2).multiplier) * 8;
     }
     if (["INTERCEPT", "BLOCK"].includes(kind)) {
-      const lane2 = eventRouteHit(event15, point6);
+      const lane2 = eventRouteHit(event16, point6);
       score -= lane2.distance * 1.8;
-      if (event15.ballRoute && closestOnRoute(point6, event15.ballRoute).distance <= v47ContactReach(player, event15.type)) score += 18;
+      if (event16.ballRoute && closestOnRoute(point6, event16.ballRoute).distance <= v47ContactReach(player, event16.type)) score += 18;
     }
     if (kind === "CONTINUE_RUN") score -= targetDistance * 4;
     if (["MARK", "COVER", "PRESS"].includes(kind)) {
-      const threat = event15.actor ? playerPoint(event15.actor) : event15.start;
+      const threat = event16.actor ? playerPoint(event16.actor) : event16.start;
       const ownGoal = { x: goalX(1 - player.side), y: FIELD_W / 2 };
       const lane2 = closestOnSegment(point6, threat, ownGoal);
       score -= lane2.distance * 1.15;
@@ -19301,25 +19293,25 @@ function createGame(platform = globalThis) {
     }
     return score;
   }
-  function adjacentContact(a, b2, event15 = state.event) {
+  function adjacentContact(a, b2, event16 = state.event) {
     const pa = playerPoint(a), pb = playerPoint(b2), gap3 = dist(pa, pb);
     if (cellDistance(cellOf(pa), cellOf(pb)) !== 1 || !gap3) return null;
     const blockers = new Set(teams.flat().filter((p4) => p4 !== a && p4 !== b2).map((p4) => v45CellKey(cellOf(playerPoint(p4)))));
     if (!findGridPath(cellOf(pb), cellOf(pa), blockers, 1)) return null;
-    const m = event15?.trace.movements.find((x) => x.player === nameOf(b2)), spent = m?.pathSteps || 0, budget = v45Performance(event15, b2).maxSteps;
+    const m = event16?.trace.movements.find((x) => x.player === nameOf(b2)), spent = m?.pathSteps || 0, budget = v45Performance(event16, b2).maxSteps;
     if (spent + 2 > budget) return null;
     const nx = (pb.x - pa.x) / gap3, ny = (pb.y - pa.y) / gap3, anchor = { x: pa.x + nx * 1.7, y: pa.y + ny * 1.7 };
-    const arrival = (m?.arrivalTime || 0) + dist(pb, anchor) / v45Performance(event15, b2).playbackSpeed;
-    const carrierArrival = v45Movement(event15, a)?.arrivalTime || 0;
-    if (event15.type === "carry" && event15.result.moveIntent === "advance" && arrival > carrierArrival + 0.12) return null;
+    const arrival = (m?.arrivalTime || 0) + dist(pb, anchor) / v45Performance(event16, b2).playbackSpeed;
+    const carrierArrival = v45Movement(event16, a)?.arrivalTime || 0;
+    if (event16.type === "carry" && event16.result.moveIntent === "advance" && arrival > carrierArrival + 0.12) return null;
     return { point: { x: pa.x + nx * 0.9, y: pa.y + ny * 0.9 }, a: { ...pa }, b: anchor, distance: 1.7, time: Math2.max(arrival, carrierArrival) + 0.035 };
   }
-  function recordContactExcursion(event15) {
-    const c = event15.contact, p4 = c.challenger;
-    let m = v45Movement(event15, p4);
+  function recordContactExcursion(event16) {
+    const c = event16.contact, p4 = c.challenger;
+    let m = v45Movement(event16, p4);
     if (!m) {
-      m = { player: nameOf(p4), duty: "CHALLENGE", from: { ...event15.initialPositions.get(p4) }, to: { ...playerPoint(p4) }, path: [{ ...event15.initialPositions.get(p4) }], pathSteps: 0, maxSteps: v45Performance(event15, p4).maxSteps };
-      event15.trace.movements.push(m);
+      m = { player: nameOf(p4), duty: "CHALLENGE", from: { ...event16.initialPositions.get(p4) }, to: { ...playerPoint(p4) }, path: [{ ...event16.initialPositions.get(p4) }], pathSteps: 0, maxSteps: v45Performance(event16, p4).maxSteps };
+      event16.trace.movements.push(m);
     }
     m.approachSteps = m.pathSteps;
     m.via = { ...playerPoint(c.carrier) };
@@ -19337,38 +19329,38 @@ function createGame(platform = globalThis) {
     const step2 = Math2.max(0, d - 0.8);
     return { x: p4.x + (point6.x - p4.x) / d * step2, y: p4.y + (point6.y - p4.y) / d * step2 };
   }
-  function planSimultaneousMovementStage0(event15, responses) {
+  function planSimultaneousMovementStage0(event16, responses) {
     const all = teams.flat(), occupied = new Set(all.map((p4) => v45CellKey(cellOf(playerPoint(p4))))), reserved = /* @__PURE__ */ new Set(), moved = /* @__PURE__ */ new Set();
-    const options = (p4, budget = v45Performance(event15, p4).maxSteps) => {
-      const from = event15.initialPositions.get(p4), start = cellOf(from), blocked = new Set(reserved);
+    const options = (p4, budget = v45Performance(event16, p4).maxSteps) => {
+      const from = event16.initialPositions.get(p4), start = cellOf(from), blocked = new Set(reserved);
       blocked.delete(v45CellKey(start));
       const cells = [];
-      if (event15.type === "carry" && p4 === event15.actor && event15.result.moveIntent === "dribble") {
-        for (const d of teams[1 - p4.side]) blocked.delete(v45CellKey(cellOf(event15.initialPositions.get(d))));
+      if (event16.type === "carry" && p4 === event16.actor && event16.result.moveIntent === "dribble") {
+        for (const d of teams[1 - p4.side]) blocked.delete(v45CellKey(cellOf(event16.initialPositions.get(d))));
       }
       const routes = reachableGridPaths(start, blocked, budget);
       for (let row5 = Math2.max(0, start.row - budget); row5 <= Math2.min(GRID_ROWS - 1, start.row + budget); row5++) for (let col2 = Math2.max(0, start.col - budget); col2 <= Math2.min(GRID_COLS - 1, start.col + budget); col2++) {
         const c = { col: col2, row: row5 }, key12 = v45CellKey(c);
         if (reserved.has(key12) || occupied.has(key12) && key12 !== v45CellKey(start)) continue;
-        if (isGoalkeeper(p4) && event15.type === "shoot" && occupied.has(key12) && key12 !== v45CellKey(start)) continue;
-        if (event15.type === "carry" && p4 === event15.actor) {
-          if (event15.result.moveIntent === "protect" && (c.col !== start.col || c.row !== start.row)) continue;
+        if (isGoalkeeper(p4) && event16.type === "shoot" && occupied.has(key12) && key12 !== v45CellKey(start)) continue;
+        if (event16.type === "carry" && p4 === event16.actor) {
+          if (event16.result.moveIntent === "protect" && (c.col !== start.col || c.row !== start.row)) continue;
           if (occupied.has(v45CellKey(c)) && (c.col !== start.col || c.row !== start.row)) continue;
         }
         const path2 = routes.get(key12)?.path;
         if (!path2) continue;
-        if (event15.type === "carry" && p4 === event15.actor && event15.result.moveIntent === "advance" && path2.slice(1).some((v) => teams[1 - p4.side].some((d) => cellDistance(v, cellOf(event15.initialPositions.get(d))) <= 1))) continue;
+        if (event16.type === "carry" && p4 === event16.actor && event16.result.moveIntent === "advance" && path2.slice(1).some((v) => teams[1 - p4.side].some((d) => cellDistance(v, cellOf(event16.initialPositions.get(d))) <= 1))) continue;
         const points = path2.map((c2) => cellPoint(c2.col, c2.row));
         points[0] = { ...from };
-        if (event15.v49ReturningKeepers?.has(p4) && points.length === 1 && dist(from, cellPoint(col2, row5)) > 0.01) points.push(cellPoint(col2, row5));
-        if (event15.v49ReturningKeepers?.has(p4) && event15.type === "carry") {
-          const actorTime = v45Movement(event15, event15.actor)?.arrivalTime || event15.duration;
-          if (pathLength(points) / v45Performance(event15, p4).playbackSpeed > actorTime + 0.02) continue;
+        if (event16.v49ReturningKeepers?.has(p4) && points.length === 1 && dist(from, cellPoint(col2, row5)) > 0.01) points.push(cellPoint(col2, row5));
+        if (event16.v49ReturningKeepers?.has(p4) && event16.type === "carry") {
+          const actorTime = v45Movement(event16, event16.actor)?.arrivalTime || event16.duration;
+          if (pathLength(points) / v45Performance(event16, p4).playbackSpeed > actorTime + 0.02) continue;
         }
-        if (event15.type === "pass" && event15.v4Aerial && pathLength(points) / v45Performance(event15, p4).playbackSpeed > v45Release(event15) + event15.ballRoute.duration * event15.v4Aerial.handoffFraction) continue;
-        if (event15.type === "carry" && p4 !== event15.actor && !event15.v49ReturningKeepers?.has(p4)) {
-          const actorTime = v45Movement(event15, event15.actor)?.arrivalTime;
-          if (actorTime != null && pathLength(points) / v45Performance(event15, p4).playbackSpeed > actorTime + 0.045) continue;
+        if (event16.type === "pass" && event16.v4Aerial && pathLength(points) / v45Performance(event16, p4).playbackSpeed > v45Release(event16) + event16.ballRoute.duration * event16.v4Aerial.handoffFraction) continue;
+        if (event16.type === "carry" && p4 !== event16.actor && !event16.v49ReturningKeepers?.has(p4)) {
+          const actorTime = v45Movement(event16, event16.actor)?.arrivalTime;
+          if (actorTime != null && pathLength(points) / v45Performance(event16, p4).playbackSpeed > actorTime + 0.045) continue;
         }
         cells.push({ ...c, steps: path2.length - 1, point: cellPoint(col2, row5), path: points });
       }
@@ -19376,7 +19368,7 @@ function createGame(platform = globalThis) {
     };
     const assign2 = (p4, kind, c) => {
       if (!c || moved.has(p4)) return;
-      const perf = v45Performance(event15, p4);
+      const perf = v45Performance(event16, p4);
       if (kind === "SAVE") {
         const target = responses.find((r) => r.player === p4 && r.kind === "SAVE")?.target;
         if (target) {
@@ -19384,52 +19376,52 @@ function createGame(platform = globalThis) {
           c = { ...c, point: guard, path: [...c.path, ...dist(c.path.at(-1), guard) > 0.01 ? [guard] : []] };
         }
       }
-      if (event15.type === "carry" && p4 === event15.actor && event15.result.moveIntent === "dribble") c = v46StopAtEncounter(event15, c);
+      if (event16.type === "carry" && p4 === event16.actor && event16.result.moveIntent === "dribble") c = v46StopAtEncounter(event16, c);
       const arrival = pathLength(c.path) / perf.playbackSpeed;
-      const startTime = kind === "KEEPER_RETURN" && p4 === event15.actor && event15.type === "pass" ? v45Release(event15) + 0.03 : event15.type === "shoot" && ["BLOCK", "SAVE"].includes(kind) ? v45Release(event15) + 0.025 + (10 - p4.awareness) * 6e-3 : 0;
-      event15.trace.movements.push({ player: nameOf(p4), duty: kind, startTime, from: { ...event15.initialPositions.get(p4) }, to: c.point, path: c.path, score: Number((c.score || 0).toFixed(2)), maxSteps: perf.maxSteps, pathSteps: c.steps, arrivalTime: Number((arrival + startTime).toFixed(4)), speed: perf.speed, performance: perf });
+      const startTime = kind === "KEEPER_RETURN" && p4 === event16.actor && event16.type === "pass" ? v45Release(event16) + 0.03 : event16.type === "shoot" && ["BLOCK", "SAVE"].includes(kind) ? v45Release(event16) + 0.025 + (10 - p4.awareness) * 6e-3 : 0;
+      event16.trace.movements.push({ player: nameOf(p4), duty: kind, startTime, from: { ...event16.initialPositions.get(p4) }, to: c.point, path: c.path, score: Number((c.score || 0).toFixed(2)), maxSteps: perf.maxSteps, pathSteps: c.steps, arrivalTime: Number((arrival + startTime).toFixed(4)), speed: perf.speed, performance: perf });
       p4.tx = c.point.x;
       p4.ty = c.point.y;
       reserved.add(v45CellKey(c));
       moved.add(p4);
-      p4.reaction = p4 === event15.actor ? "\u4E3B\u52A8\xB7" + kind : kind;
+      p4.reaction = p4 === event16.actor ? "\u4E3B\u52A8\xB7" + kind : kind;
     };
-    if (event15.type === "duel" || event15.type === "tackle" && !event15.result.outOfRange) {
-      const c = event15.result.carrier || event15.result.opponent, d = event15.result.challenger || event15.actor;
+    if (event16.type === "duel" || event16.type === "tackle" && !event16.result.outOfRange) {
+      const c = event16.result.carrier || event16.result.opponent, d = event16.result.challenger || event16.actor;
       assign2(c, "PROTECT", options(c, 0)[0]);
       if (cellDistance(cellOf(playerPoint(c)), cellOf(playerPoint(d))) === 1) assign2(d, "CHALLENGE", options(d, 0)[0]);
     }
     const intents = [];
-    if (event15.type === "carry" && event15.result.moveIntent === "protect") assign2(event15.actor, "PROTECT", options(event15.actor, 0)[0]);
-    if (event15.type === "carry") intents.push({ player: event15.actor, kind: "DRIBBLE", target: event15.target, priority: 170 });
-    if (["tackle", "duel"].includes(event15.type)) intents.push({ player: event15.actor, kind: "PRESS", target: event15.target, priority: 170 });
-    if (event15.type === "scramble") intents.push({ player: event15.actor, kind: "SECOND_BALL", target: event15.start, priority: 170 });
+    if (event16.type === "carry" && event16.result.moveIntent === "protect") assign2(event16.actor, "PROTECT", options(event16.actor, 0)[0]);
+    if (event16.type === "carry") intents.push({ player: event16.actor, kind: "DRIBBLE", target: event16.target, priority: 170 });
+    if (["tackle", "duel"].includes(event16.type)) intents.push({ player: event16.actor, kind: "PRESS", target: event16.target, priority: 170 });
+    if (event16.type === "scramble") intents.push({ player: event16.actor, kind: "SECOND_BALL", target: event16.start, priority: 170 });
     intents.push(...responses);
-    event15.v49ReturningKeepers = /* @__PURE__ */ new Set();
+    event16.v49ReturningKeepers = /* @__PURE__ */ new Set();
     for (const p4 of all.filter(isGoalkeeper)) {
-      if (event15.result?.restart?.cornerPlan?.keeperUp && p4.side === event15.side) continue;
-      if (responses.some((r) => r.player === p4) || p4 === event15.actor && event15.type !== "pass" || p4 === state.carrier && p4 !== event15.actor || dist(event15.initialPositions.get(p4), { x: p4.hx, y: p4.hy }) < 0.03) continue;
-      event15.v49ReturningKeepers.add(p4);
-      v45Performance(event15, p4, "run");
+      if (event16.result?.restart?.cornerPlan?.keeperUp && p4.side === event16.side) continue;
+      if (responses.some((r) => r.player === p4) || p4 === event16.actor && event16.type !== "pass" || p4 === state.carrier && p4 !== event16.actor || dist(event16.initialPositions.get(p4), { x: p4.hx, y: p4.hy }) < 0.03) continue;
+      event16.v49ReturningKeepers.add(p4);
+      v45Performance(event16, p4, "run");
       intents.push({ player: p4, kind: "KEEPER_RETURN", target: { x: p4.hx, y: p4.hy }, priority: -10 });
     }
     for (const intent of intents.sort((a, b2) => b2.priority - a.priority)) {
       const p4 = intent.player;
       if (moved.has(p4)) continue;
       const adjacent = cellDistance(cellOf(playerPoint(p4)), cellOf(intent.target)) === 1;
-      if (event15.type === "carry" && ["PRESS", "DOUBLE_PRESS"].includes(intent.kind)) {
+      if (event16.type === "carry" && ["PRESS", "DOUBLE_PRESS"].includes(intent.kind)) {
         assign2(p4, intent.kind, options(p4, 0)[0]);
         continue;
       }
-      if (event15.type === "scramble" && cellDistance(cellOf(playerPoint(p4)), cellOf(event15.start)) <= 1 || intent.kind === "DOUBLE_PRESS" && adjacent || intent.kind === "PRESS" && event15.type === "carry" && cellDistance(cellOf(playerPoint(p4)), cellOf(event15.initialPositions.get(event15.actor))) === 1) {
+      if (event16.type === "scramble" && cellDistance(cellOf(playerPoint(p4)), cellOf(event16.start)) <= 1 || intent.kind === "DOUBLE_PRESS" && adjacent || intent.kind === "PRESS" && event16.type === "carry" && cellDistance(cellOf(playerPoint(p4)), cellOf(event16.initialPositions.get(event16.actor))) === 1) {
         assign2(p4, intent.kind, options(p4, 0)[0]);
         continue;
       }
-      const choices = options(p4).map((c) => ({ ...c, score: scoreResponsePosition(p4, c.point, intent, event15) - (intent.kind === "DRIBBLE" ? dist(c.point, intent.target) * 6 : intent.kind === "RECEIVE" && event15.result.mode === "feet" ? dist(c.point, intent.target) * 3 : 0) + skill2(p4, "awareness") * 0.015 }));
+      const choices = options(p4).map((c) => ({ ...c, score: scoreResponsePosition(p4, c.point, intent, event16) - (intent.kind === "DRIBBLE" ? dist(c.point, intent.target) * 6 : intent.kind === "RECEIVE" && event16.result.mode === "feet" ? dist(c.point, intent.target) * 3 : 0) + skill2(p4, "awareness") * 0.015 }));
       choices.sort((a, b2) => b2.score - a.score || a.steps - b2.steps || a.row - b2.row || a.col - b2.col);
       assign2(p4, intent.kind, choices[0]);
     }
-    event15.trace.keeperReturns = event15.trace.movements.filter((m) => m.duty === "KEEPER_RETURN").map((m) => ({ ...m, consumesResponseSlot: false }));
+    event16.trace.keeperReturns = event16.trace.movements.filter((m) => m.duty === "KEEPER_RETURN").map((m) => ({ ...m, consumesResponseSlot: false }));
     return responses;
   }
   function contestScoreStage0(player, point6, type, attackingSide = -1, distanceOverride = null) {
@@ -19517,8 +19509,8 @@ function createGame(platform = globalThis) {
       total: Number((marks.flightEnd + cfg.recover).toFixed(4))
     };
   }
-  function phaseAt(event15, elapsed) {
-    const t = event15.timeline;
+  function phaseAt(event16, elapsed) {
+    const t = event16.timeline;
     if (elapsed < t.windEnd) return "wind";
     if (elapsed < t.responseEnd) return "response";
     if (elapsed < t.flightEnd) return "flight";
@@ -19533,7 +19525,7 @@ function createGame(platform = globalThis) {
     const start = type === "scramble" ? { ...ballPoint } : snapped(ballPoint);
     const eventTarget = target ? type === "shoot" ? { x: goalX(side), y: target.y } : type === "scramble" || type === "pass" && result.clearanceKind === "touchline" ? { x: target.x, y: target.y } : snapped(target) : start;
     const timeline = buildTimeline(type);
-    const event15 = {
+    const event16 = {
       side,
       actor,
       type,
@@ -19558,11 +19550,11 @@ function createGame(platform = globalThis) {
       responsesComplete: false,
       stageFired: {}
     };
-    event15.v530SeriesAction = attackSeries ? Math2.min(3, attackSeries.used + 1) : null;
-    event15.v530SeriesId = attackSeries?.id ?? null;
-    event15.flightTarget = type === "shoot" ? { x: goalX(side), y: eventTarget.y } : eventTarget;
-    state.event = event15;
-    if (type === "pass" || type === "shoot") prepareActualBallRoute(event15);
+    event16.v530SeriesAction = attackSeries ? Math2.min(3, attackSeries.used + 1) : null;
+    event16.v530SeriesId = attackSeries?.id ?? null;
+    event16.flightTarget = type === "shoot" ? { x: goalX(side), y: eventTarget.y } : eventTarget;
+    state.event = event16;
+    if (type === "pass" || type === "shoot") prepareActualBallRoute(event16);
     actor.reaction = `\u4E3B\u52A8\xB7${type}`;
     if (type === "duel" && result.carrier && result.challenger) {
       const trueStart = dist(playerPoint(result.carrier), playerPoint(result.challenger));
@@ -19573,38 +19565,38 @@ function createGame(platform = globalThis) {
     if (type === "tackle" || type === "duel") state.stats[side].tackles++;
     if (type === "scramble") actor.reaction = "\u4E3B\u52A8\xB7\u4E89\u7403";
     if (type === "duel") actor.reaction = "\u4E3B\u52A8\xB7\u4E0A\u62A2";
-    event15.trace.positionsBefore = snapshotAllPositions();
-    event15.trace.ballBefore = snapshotBallState();
-    event15.trace.motionSamples = [];
-    event15.initialPositions = new Map(teams.flat().map((p4) => [p4, { x: p4.x, y: p4.y }]));
-    event15.pressPolicy = Object.freeze(v43PlanPressPolicy(event15));
-    event15.trace.pressPolicy = { mode: event15.pressPolicy.mode, carrier: event15.pressPolicy.carrier ? nameOf(event15.pressPolicy.carrier) : null, maxActiveOpponents: event15.pressPolicy.maxActiveOpponents, decidedBeforeContest: true };
-    const responses = planEventResponses(event15);
-    event15.responses = responses;
-    v430ConfirmIntents(event15);
-    event15.v590Flight = classifyBallReaction(event15);
-    planSimultaneousMovement(event15, responses);
+    event16.trace.positionsBefore = snapshotAllPositions();
+    event16.trace.ballBefore = snapshotBallState();
+    event16.trace.motionSamples = [];
+    event16.initialPositions = new Map(teams.flat().map((p4) => [p4, { x: p4.x, y: p4.y }]));
+    event16.pressPolicy = Object.freeze(v43PlanPressPolicy(event16));
+    event16.trace.pressPolicy = { mode: event16.pressPolicy.mode, carrier: event16.pressPolicy.carrier ? nameOf(event16.pressPolicy.carrier) : null, maxActiveOpponents: event16.pressPolicy.maxActiveOpponents, decidedBeforeContest: true };
+    const responses = planEventResponses(event16);
+    event16.responses = responses;
+    v430ConfirmIntents(event16);
+    event16.v590Flight = classifyBallReaction(event16);
+    planSimultaneousMovement(event16, responses);
     const reactionDeps = { teams, point: playerPoint, cell: cellOf, cellPoint, reachableGridPaths, performance: v45Performance, pathLength, nameOf, isGoalkeeper, release: v45Release };
-    planFirstBall(event15, reactionDeps);
-    v540PlanConcurrentDefence(event15);
-    planSecondBall(event15, reactionDeps);
-    netPlanner.plan(event15, { teams, point: playerPoint, cell: cellOf, cellPoint, reachableGridPaths, performance: v45Performance, pathLength, routeCells: crossedRouteCells });
-    planFormationReaction(event15, reactionDeps);
-    prepositionRoutine(event15, { state, teams, performance: v45Performance, key: (q) => v45CellKey(cellOf(q)), cell: cellOf, point: cellPoint, path: shortestGridPath, name: nameOf });
-    const protectedCarrier = event15.pressPolicy.carrier;
-    event15.trace.pressPolicy.carrierStationaryBeforeContact = event15.pressPolicy.mode === "protect" && dist(event15.initialPositions.get(protectedCarrier), playerPoint(protectedCarrier)) < 1e-3;
-    prepareEventMotion(event15);
-    sanitizeNetPresentation(event15, { cell: cellOf, pathLength });
-    planRunningHandoff(event15);
-    if (type === "carry" && event15.contact) state.stats[event15.contact.challenger.side].tackles++;
-    event15.trace.positionsPlanned = snapshotAllPositions();
-    diagnostics.record("event-begin", { type, actor: nameOf(actor), outcome: event15.result.outcome, retentionMode: event15.result.retentionMode || null });
-    updateEventMotion(event15);
+    planFirstBall(event16, reactionDeps);
+    v540PlanConcurrentDefence(event16);
+    planSecondBall(event16, reactionDeps);
+    netPlanner.plan(event16, { teams, point: playerPoint, cell: cellOf, cellPoint, reachableGridPaths, performance: v45Performance, pathLength, routeCells: crossedRouteCells });
+    planFormationReaction(event16, reactionDeps);
+    prepositionRoutine(event16, { state, teams, performance: v45Performance, key: (q) => v45CellKey(cellOf(q)), cell: cellOf, point: cellPoint, path: shortestGridPath, name: nameOf });
+    const protectedCarrier = event16.pressPolicy.carrier;
+    event16.trace.pressPolicy.carrierStationaryBeforeContact = event16.pressPolicy.mode === "protect" && dist(event16.initialPositions.get(protectedCarrier), playerPoint(protectedCarrier)) < 1e-3;
+    prepareEventMotion(event16);
+    sanitizeNetPresentation(event16, { cell: cellOf, pathLength });
+    planRunningHandoff(event16);
+    if (type === "carry" && event16.contact) state.stats[event16.contact.challenger.side].tackles++;
+    event16.trace.positionsPlanned = snapshotAllPositions();
+    diagnostics.record("event-begin", { type, actor: nameOf(actor), outcome: event16.result.outcome, retentionMode: event16.result.retentionMode || null });
+    updateEventMotion(event16);
     if (type === "scramble") {
-      const players = /* @__PURE__ */ new Set([event15.actor, ...event15.responses.map((r) => r.player)]), a = [...players].filter((p4) => p4.side === 0).length, b2 = players.size - a;
+      const players = /* @__PURE__ */ new Set([event16.actor, ...event16.responses.map((r) => r.player)]), a = [...players].filter((p4) => p4.side === 0).length, b2 = players.size - a;
       addLog(`\u65E0\u4EBA\u63A7\u7403\uFF0C\u6211\u65B9${a}\u4EBA\u3001\u5BF9\u624B${b2}\u4EBA\u540C\u65F6\u8FFD\u7403\uFF0C\u62B5\u8FBE\u540E\u5171\u540C\u4E89\u62A2\u3002`);
-    } else addLog(event15.ballRoute ? `${description}\uFF08${BALL_ROUTE_LABELS[event15.routeKind]}\uFF09` : description);
-    const specialLine = formatSpecialMoveLog(event15);
+    } else addLog(event16.ballRoute ? `${description}\uFF08${BALL_ROUTE_LABELS[event16.routeKind]}\uFF09` : description);
+    const specialLine = formatSpecialMoveLog(event16);
     if (specialLine) addLog(specialLine);
   }
   const MATCH_ANIMATIONS = {
@@ -19665,10 +19657,10 @@ function createGame(platform = globalThis) {
     return t * t * (3 - 2 * t);
   };
   const motionLerp = (a, b2, t) => ({ x: a.x + (b2.x - a.x) * t, y: a.y + (b2.y - a.y) * t });
-  function registerMotion(event15, id4, player, start, end, reason) {
+  function registerMotion(event16, id4, player, start, end, reason) {
     if (!player || end <= start) return;
-    if (event15.trace.animations.some((a) => a.id === id4 && a.player === nameOf(player) && a.start === start)) return;
-    event15.trace.animations.push({
+    if (event16.trace.animations.some((a) => a.id === id4 && a.player === nameOf(player) && a.start === start)) return;
+    event16.trace.animations.push({
       id: id4,
       kind: MATCH_ANIMATIONS[id4],
       player: nameOf(player),
@@ -19679,178 +19671,178 @@ function createGame(platform = globalThis) {
       reason
     });
   }
-  function prepareEventMotionStage0(event15) {
-    v45PrepareTiming(event15);
-    resolveEvent(event15);
-    finalizeSpecialMoveOutcome(event15);
-    event15.verdictPrepared = true;
-    event15.trace.animations = [];
-    const { type, result, timeline: t } = event15;
+  function prepareEventMotionStage0(event16) {
+    v45PrepareTiming(event16);
+    resolveEvent(event16);
+    finalizeSpecialMoveOutcome(event16);
+    event16.verdictPrepared = true;
+    event16.trace.animations = [];
+    const { type, result, timeline: t } = event16;
     if (type === "scramble") {
-      const distance7 = Math2.max(0, ...(event15.looseArrivals || []).map((a) => dist(a.from, a.anchor)));
-      event15.quickLoose = quickLooseTiming(distance7);
-      event15.quickLoose.approach = Math2.max(0.12, event15.result.looseControlTime || 0.25);
-      t.responseEnd = event15.quickLoose.approach;
+      const distance7 = Math2.max(0, ...(event16.looseArrivals || []).map((a) => dist(a.from, a.anchor)));
+      event16.quickLoose = quickLooseTiming(distance7);
+      event16.quickLoose.approach = Math2.max(0.12, event16.result.looseControlTime || 0.25);
+      t.responseEnd = event16.quickLoose.approach;
       t.windEnd = Math2.min(0.06, t.responseEnd * 0.2);
       t.config.wind = t.windEnd;
       t.config.response = t.responseEnd - t.windEnd;
     }
     if (type === "carry") {
-      t.responseEnd = Math2.max(0.12, event15.contact?.time || v45Movement(event15, event15.actor)?.arrivalTime || 0.12);
+      t.responseEnd = Math2.max(0.12, event16.contact?.time || v45Movement(event16, event16.actor)?.arrivalTime || 0.12);
       t.config.response = t.responseEnd - t.windEnd;
     }
     if (result.contactOccurred && ["duel", "tackle", "carry"].includes(type)) {
-      const c = event15.contact, participants = [c.carrier, c.challenger, c.helper].filter(Boolean);
-      event15.quickContact = { cushion: 0.045, recover: 0.32 };
+      const c = event16.contact, participants = [c.carrier, c.challenger, c.helper].filter(Boolean);
+      event16.quickContact = { cushion: 0.045, recover: 0.32 };
       if (type !== "carry") {
-        const distance7 = Math2.max(0, ...participants.map((p4) => dist(event15.initialPositions.get(p4), p4 === c.carrier ? c.a : p4 === c.challenger ? c.b : c.helperAnchor)));
-        t.responseEnd = Math2.max(0.12, event15.contact?.time || 0.22);
+        const distance7 = Math2.max(0, ...participants.map((p4) => dist(event16.initialPositions.get(p4), p4 === c.carrier ? c.a : p4 === c.challenger ? c.b : c.helperAnchor)));
+        t.responseEnd = Math2.max(0.12, event16.contact?.time || 0.22);
         t.windEnd = Math2.min(0.05, t.responseEnd * 0.2);
         t.config.wind = t.windEnd;
         t.config.response = t.responseEnd - t.windEnd;
       }
     }
-    t.config.recover = event15.chainShot && type === "carry" && !result.contactOccurred ? 0.045 : event15.quickContact ? event15.quickContact.recover : type === "scramble" ? event15.quickLoose.recover : Math2.max(t.config.recover, event15.trace.movements.some((m) => m.recoverySteps) ? 1.1 : 0.65);
+    t.config.recover = event16.chainShot && type === "carry" && !result.contactOccurred ? 0.045 : event16.quickContact ? event16.quickContact.recover : type === "scramble" ? event16.quickLoose.recover : Math2.max(t.config.recover, event16.trace.movements.some((m) => m.recoverySteps) ? 1.1 : 0.65);
     t.flightEnd = t.responseEnd;
     t.total = t.flightEnd + t.config.recover;
-    event15.duration = t.total;
-    event15.responseDuration = t.responseEnd;
+    event16.duration = t.total;
+    event16.responseDuration = t.responseEnd;
     if (type === "pass" || type === "shoot") {
-      const nominal = event15.ballRoute.duration;
+      const nominal = event16.ballRoute.duration;
       const impactT = result.impactT ?? 1;
-      event15.trace.ballRoute.flown = {
+      event16.trace.ballRoute.flown = {
         end: result.impactPoint,
         t: impactT,
         timeFraction: result.impactFraction ?? 1,
-        cells: event15.trace.ballRoute.actual.cells.filter((c) => c.enter <= impactT).map((c) => ({ ...c, exit: Math2.min(c.exit, impactT) }))
+        cells: event16.trace.ballRoute.actual.cells.filter((c) => c.enter <= impactT).map((c) => ({ ...c, exit: Math2.min(c.exit, impactT) }))
       };
-      event15.releaseTime = t.responseEnd;
-      event15.impactTime = event15.releaseTime + nominal * clamp41(result.impactFraction ?? 1, 1e-3, 1);
+      event16.releaseTime = t.responseEnd;
+      event16.impactTime = event16.releaseTime + nominal * clamp41(result.impactFraction ?? 1, 1e-3, 1);
       t.nominalFlight = nominal;
-      t.config.flight = event15.impactTime - event15.releaseTime;
-      t.flightEnd = event15.impactTime;
+      t.config.flight = event16.impactTime - event16.releaseTime;
+      t.flightEnd = event16.impactTime;
       t.total = t.flightEnd + t.config.recover;
-      event15.flightDuration = t.config.flight;
-      event15.duration = t.total;
-      event15.ballFlight = {
-        start: { ...event15.ballRoute.from },
-        end: { ...routePoint(event15.ballRoute, result.impactT ?? 1) },
-        route: event15.ballRoute,
+      event16.flightDuration = t.config.flight;
+      event16.duration = t.total;
+      event16.ballFlight = {
+        start: { ...event16.ballRoute.from },
+        end: { ...routePoint(event16.ballRoute, result.impactT ?? 1) },
+        route: event16.ballRoute,
         reticle: { from: 24, to: 5 },
         progress: 0
       };
-    } else event15.impactTime = t.responseEnd;
-    event15.motion = { tracks: /* @__PURE__ */ new Map(), owner: motionResultOwner(event15) };
-    if (event15.ballFlight) bakeBallRecovery(event15);
+    } else event16.impactTime = t.responseEnd;
+    event16.motion = { tracks: /* @__PURE__ */ new Map(), owner: motionResultOwner(event16) };
+    if (event16.ballFlight) bakeBallRecovery(event16);
     for (const player of teams.flat()) {
-      const movement = event15.trace.movements.find((m) => m.player === nameOf(player));
-      const from = event15.initialPositions.get(player), to = { ...playerPoint(player) };
+      const movement = event16.trace.movements.find((m) => m.player === nameOf(player));
+      const from = event16.initialPositions.get(player), to = { ...playerPoint(player) };
       const approach = movement?.contactSteps ? from : movement?.via || to;
-      event15.motion.tracks.set(player, { from, to, approach: { ...approach }, anchor: { ...approach }, moving: !!movement && dist(from, approach) > 0.1 });
+      event16.motion.tracks.set(player, { from, to, approach: { ...approach }, anchor: { ...approach }, moving: !!movement && dist(from, approach) > 0.1 });
     }
-    if (event15.contact) {
-      const c = event15.contact;
-      event15.motion.tracks.get(c.carrier).anchor = c.a;
-      event15.motion.tracks.get(c.challenger).anchor = c.b;
-      if (c.helper) event15.motion.tracks.get(c.helper).anchor = c.helperAnchor;
+    if (event16.contact) {
+      const c = event16.contact;
+      event16.motion.tracks.get(c.carrier).anchor = c.a;
+      event16.motion.tracks.get(c.challenger).anchor = c.b;
+      if (c.helper) event16.motion.tracks.get(c.helper).anchor = c.helperAnchor;
     }
-    if (type === "scramble") for (const arrival of event15.looseArrivals || []) {
-      const track = event15.motion.tracks.get(arrival.player);
+    if (type === "scramble") for (const arrival of event16.looseArrivals || []) {
+      const track = event16.motion.tracks.get(arrival.player);
       track.anchor = { ...arrival.anchor };
       track.approach = { ...arrival.anchor };
       track.moving = dist(track.from, track.anchor) > 0.1;
     }
-    const owner = event15.motion.owner;
+    const owner = event16.motion.owner;
     if ((type === "pass" || type === "shoot" || type === "scramble") && owner && result.impactPoint && canReachBall(owner, result.impactPoint)) {
-      event15.motion.tracks.get(owner).anchor = ballContactAnchor(owner, result.impactPoint);
+      event16.motion.tracks.get(owner).anchor = ballContactAnchor(owner, result.impactPoint);
     }
     if (type === "shoot" && result.outcome === "saved") {
-      const keeper2 = teams[1 - event15.side].find(isGoalkeeper);
-      event15.motion.tracks.get(keeper2).anchor = ballContactAnchor(keeper2, result.impactPoint);
+      const keeper2 = teams[1 - event16.side].find(isGoalkeeper);
+      event16.motion.tracks.get(keeper2).anchor = ballContactAnchor(keeper2, result.impactPoint);
     }
     if (type === "shoot" && result.outcome === "blocked") {
-      event15.motion.tracks.get(result.blocker).anchor = ballContactAnchor(result.blocker, result.impactPoint);
+      event16.motion.tracks.get(result.blocker).anchor = ballContactAnchor(result.blocker, result.impactPoint);
     }
-    for (const [p4, track] of event15.motion.tracks) {
-      if (track.moving && p4 !== state.carrier && !isGoalkeeper(p4)) registerMotion(event15, 2, p4, 0, t.responseEnd, "\u5DF2\u5206\u914D\u4EFB\u52A1\u4E14\u8BB0\u5F55\u4E86\u5B9E\u9645\u79FB\u52A8");
-      const response = event15.responses.find((r) => r.player === p4);
-      if (response && ["SUPPORT", "SUPPORT_WIDE", "RECEIVE"].includes(response.kind)) registerMotion(event15, 22, p4, 0, t.responseEnd, response.kind);
-      if (!track.moving && p4 !== event15.actor) registerMotion(event15, 29, p4, 0, event15.duration, "\u6CA1\u6709\u79FB\u52A8\u4EFB\u52A1\uFF0C\u89C2\u5BDF\u7403\u7684\u65B9\u5411");
-      if (p4.currentStamina <= 45) registerMotion(event15, 31, p4, 0, event15.duration, "\u4F53\u529B\u226445\uFF0C\u4EC5\u6539\u53D8\u8EAF\u5E72\u59FF\u6001");
+    for (const [p4, track] of event16.motion.tracks) {
+      if (track.moving && p4 !== state.carrier && !isGoalkeeper(p4)) registerMotion(event16, 2, p4, 0, t.responseEnd, "\u5DF2\u5206\u914D\u4EFB\u52A1\u4E14\u8BB0\u5F55\u4E86\u5B9E\u9645\u79FB\u52A8");
+      const response = event16.responses.find((r) => r.player === p4);
+      if (response && ["SUPPORT", "SUPPORT_WIDE", "RECEIVE"].includes(response.kind)) registerMotion(event16, 22, p4, 0, t.responseEnd, response.kind);
+      if (!track.moving && p4 !== event16.actor) registerMotion(event16, 29, p4, 0, event16.duration, "\u6CA1\u6709\u79FB\u52A8\u4EFB\u52A1\uFF0C\u89C2\u5BDF\u7403\u7684\u65B9\u5411");
+      if (p4.currentStamina <= 45) registerMotion(event16, 31, p4, 0, event16.duration, "\u4F53\u529B\u226445\uFF0C\u4EC5\u6539\u53D8\u8EAF\u5E72\u59FF\u6001");
     }
-    const carrier = event15.contact?.carrier || result.carrier || result.opponent || event15.actor;
-    const challenger = event15.contact?.challenger || event15.actor;
-    bakeControlMotions(event15);
-    if (event15.motion.initialDribble) registerMotion(event15, 1, event15.motion.initialCarrier || event15.actor, 0, t.responseEnd, "\u6CBF\u771F\u5B9E\u683C\u5B50\u8DEF\u5F84\u63A8\u7403\u3001\u6EDA\u52A8\u3001\u8FFD\u7403\u548C\u518D\u6B21\u89E6\u7403");
-    if (event15.motion.recoveryDribble && owner && !isGoalkeeper(owner)) registerMotion(event15, 1, owner, event15.motion.bufferEnd, event15.duration, "\u63A7\u5236\u540E\u6CBF\u5408\u6CD5\u8DEF\u5F84\u63A8\u7403\u5E26\u79BB");
+    const carrier = event16.contact?.carrier || result.carrier || result.opponent || event16.actor;
+    const challenger = event16.contact?.challenger || event16.actor;
+    bakeControlMotions(event16);
+    if (event16.motion.initialDribble) registerMotion(event16, 1, event16.motion.initialCarrier || event16.actor, 0, t.responseEnd, "\u6CBF\u771F\u5B9E\u683C\u5B50\u8DEF\u5F84\u63A8\u7403\u3001\u6EDA\u52A8\u3001\u8FFD\u7403\u548C\u518D\u6B21\u89E6\u7403");
+    if (event16.motion.recoveryDribble && owner && !isGoalkeeper(owner)) registerMotion(event16, 1, owner, event16.motion.bufferEnd, event16.duration, "\u63A7\u5236\u540E\u6CBF\u5408\u6CD5\u8DEF\u5F84\u63A8\u7403\u5E26\u79BB");
     if (type === "pass") {
-      registerMotion(event15, 3, event15.actor, 0, event15.releaseTime + 0.14, "\u4F20\u7403\u9009\u62E9\u5B8C\u6210\uFF0C\u5728 releaseTime \u7ACB\u5373\u51FA\u7403");
+      registerMotion(event16, 3, event16.actor, 0, event16.releaseTime + 0.14, "\u4F20\u7403\u9009\u62E9\u5B8C\u6210\uFF0C\u5728 releaseTime \u7ACB\u5373\u51FA\u7403");
       if (result.mode === "space") {
-        registerMotion(event15, 21, event15.actor, 0, event15.releaseTime + 0.14, "\u9009\u62E9\u5411\u8EAB\u524D\u7A7A\u5F53\u4F20\u7403");
-        registerMotion(event15, 21, result.receiver, 0, t.responseEnd, "\u5BF9\u5E94\u63A5\u7403\u4EBA\u6267\u884C\u5DF2\u89C4\u5212\u7684\u524D\u63D2");
-        if (Math2.abs(event15.flightTarget.y - event15.start.y) >= CELL_Y * 0.5 && attackDir(event15.side) * (event15.flightTarget.x - event15.start.x) > 0)
-          registerMotion(event15, 49, event15.actor, 0, event15.releaseTime + 0.14, "\u5B9E\u9645\u4F20\u7403\u7EBF\u8DEF\u5411\u524D\u4E14\u659C\u8DE8\u7403\u573A\u5BBD\u5EA6");
+        registerMotion(event16, 21, event16.actor, 0, event16.releaseTime + 0.14, "\u9009\u62E9\u5411\u8EAB\u524D\u7A7A\u5F53\u4F20\u7403");
+        registerMotion(event16, 21, result.receiver, 0, t.responseEnd, "\u5BF9\u5E94\u63A5\u7403\u4EBA\u6267\u884C\u5DF2\u89C4\u5212\u7684\u524D\u63D2");
+        if (Math2.abs(event16.flightTarget.y - event16.start.y) >= CELL_Y * 0.5 && attackDir(event16.side) * (event16.flightTarget.x - event16.start.x) > 0)
+          registerMotion(event16, 49, event16.actor, 0, event16.releaseTime + 0.14, "\u5B9E\u9645\u4F20\u7403\u7EBF\u8DEF\u5411\u524D\u4E14\u659C\u8DE8\u7403\u573A\u5BBD\u5EA6");
       }
       if (result.outcome === "complete") {
-        registerMotion(event15, 4, owner, event15.impactTime, event15.motion.bufferEnd, "\u7403\u5230\u8FBE\u771F\u5B9E\u63A5\u89E6\u70B9\uFF0C\u8EAB\u4F53\u7F13\u51B2\u505C\u7403");
-        if (event15.motion.flowReceive) registerMotion(event15, 51, owner, event15.impactTime, event15.duration, "\u63A5\u7403\u7F13\u51B2\u540E\u6CBF\u9884\u5B9A\u79FB\u52A8\u8DEF\u5F84\u987A\u52BF\u5E26\u8D70");
+        registerMotion(event16, 4, owner, event16.impactTime, event16.motion.bufferEnd, "\u7403\u5230\u8FBE\u771F\u5B9E\u63A5\u89E6\u70B9\uFF0C\u8EAB\u4F53\u7F13\u51B2\u505C\u7403");
+        if (event16.motion.flowReceive) registerMotion(event16, 51, owner, event16.impactTime, event16.duration, "\u63A5\u7403\u7F13\u51B2\u540E\u6CBF\u9884\u5B9A\u79FB\u52A8\u8DEF\u5F84\u987A\u52BF\u5E26\u8D70");
       }
-      const comingKeeper = event15.responses.find((r) => r.kind === "COME_OUT" && canReachBall(r.player, result.impactPoint))?.player;
-      if (comingKeeper && result.impactT === 1 && event15.responses.some((r) => r.player.side === event15.side && canReachBall(r.player, result.impactPoint))) {
+      const comingKeeper = event16.responses.find((r) => r.kind === "COME_OUT" && canReachBall(r.player, result.impactPoint))?.player;
+      if (comingKeeper && result.impactT === 1 && event16.responses.some((r) => r.player.side === event16.side && canReachBall(r.player, result.impactPoint))) {
         result.keeperRace = true;
-        for (const p4 of [comingKeeper, ...event15.responses.filter((r) => r.player.side === event15.side && canReachBall(r.player, result.impactPoint)).map((r) => r.player)]) registerMotion(event15, 28, p4, 0, event15.duration, "\u5B9E\u9645\u4F20\u7403\u7EC8\u70B9\u7684\u95E8\u5C06\u4E0E\u8FDB\u653B\u65B9\u4E89\u62A2\uFF0C\u6309\u4E00\u6B21\u63A5\u7403\u68C0\u5B9A\u7ED3\u679C\u56DE\u653E");
+        for (const p4 of [comingKeeper, ...event16.responses.filter((r) => r.player.side === event16.side && canReachBall(r.player, result.impactPoint)).map((r) => r.player)]) registerMotion(event16, 28, p4, 0, event16.duration, "\u5B9E\u9645\u4F20\u7403\u7EC8\u70B9\u7684\u95E8\u5C06\u4E0E\u8FDB\u653B\u65B9\u4E89\u62A2\uFF0C\u6309\u4E00\u6B21\u63A5\u7403\u68C0\u5B9A\u7ED3\u679C\u56DE\u653E");
       }
-      if (result.outcome === "intercept") registerMotion(event15, 11, owner, event15.impactTime - 0.1, event15.duration, "\u7403\u5230\u8FBE\u5B9E\u9645\u62E6\u622A\u70B9\uFF0C\u7ED3\u679C\u4E3A intercept");
+      if (result.outcome === "intercept") registerMotion(event16, 11, owner, event16.impactTime - 0.1, event16.duration, "\u7403\u5230\u8FBE\u5B9E\u9645\u62E6\u622A\u70B9\uFF0C\u7ED3\u679C\u4E3A intercept");
       for (const attempt of result.interceptAttempts || []) if (attempt.result === "failed") {
         const p4 = teams.flat().find((p5) => nameOf(p5) === attempt.player);
-        const when = event15.releaseTime + t.nominalFlight * (attempt.timeFraction ?? attempt.t);
-        if (when > event15.impactTime + 1e-3) continue;
-        registerMotion(event15, 11, p4, when - 0.08, Math2.min(when + 0.16, event15.duration), "\u5B9E\u9645\u53C2\u4E0E\u7EBF\u8DEF\u62E6\u622A\u4F46\u672A\u6210\u529F");
+        const when = event16.releaseTime + t.nominalFlight * (attempt.timeFraction ?? attempt.t);
+        if (when > event16.impactTime + 1e-3) continue;
+        registerMotion(event16, 11, p4, when - 0.08, Math2.min(when + 0.16, event16.duration), "\u5B9E\u9645\u53C2\u4E0E\u7EBF\u8DEF\u62E6\u622A\u4F46\u672A\u6210\u529F");
       }
     }
     if (type === "shoot") {
-      registerMotion(event15, 5, event15.actor, 0, event15.releaseTime + 0.2, "\u5C04\u95E8\u52A8\u4F5C\uFF0C\u89E6\u7403\u4E0B\u4E00\u5E27\u5F00\u59CB\u7EBF\u6027\u98DE\u884C");
-      if (result.outcome === "blocked") registerMotion(event15, 12, result.blocker, event15.impactTime - 0.08, event15.impactTime + 0.24, "\u7403\u5728 blocker \u7684\u53EF\u63A5\u89E6\u4F4D\u7F6E\u88AB\u5C01\u5835");
-      if (result.outcome === "saved") registerMotion(event15, 14, teams[1 - event15.side].find(isGoalkeeper), event15.impactTime - 0.14, event15.duration, result.caught ? "\u6251\u6551\u540E\u62B1\u4F4F" : "\u6251\u6551\u540E\u8131\u624B");
-      if (["wide", "high"].includes(result.outcome)) registerMotion(event15, 27, event15.actor, event15.impactTime, event15.duration, result.outcome === "high" ? "\u6253\u9AD8\u8D8A\u8FC7\u6A2A\u6881\u540E\u843D\u5B9A\uFF1B\u4E8C\u70B9\u53E6\u884C\u7ED3\u7B97" : "\u6253\u504F\u843D\u5728\u771F\u5B9E\u8FB9\u754C\u683C\uFF1B\u540E\u7EED\u4E8C\u70B9\u53E6\u884C\u7ED3\u7B97");
+      registerMotion(event16, 5, event16.actor, 0, event16.releaseTime + 0.2, "\u5C04\u95E8\u52A8\u4F5C\uFF0C\u89E6\u7403\u4E0B\u4E00\u5E27\u5F00\u59CB\u7EBF\u6027\u98DE\u884C");
+      if (result.outcome === "blocked") registerMotion(event16, 12, result.blocker, event16.impactTime - 0.08, event16.impactTime + 0.24, "\u7403\u5728 blocker \u7684\u53EF\u63A5\u89E6\u4F4D\u7F6E\u88AB\u5C01\u5835");
+      if (result.outcome === "saved") registerMotion(event16, 14, teams[1 - event16.side].find(isGoalkeeper), event16.impactTime - 0.14, event16.duration, result.caught ? "\u6251\u6551\u540E\u62B1\u4F4F" : "\u6251\u6551\u540E\u8131\u624B");
+      if (["wide", "high"].includes(result.outcome)) registerMotion(event16, 27, event16.actor, event16.impactTime, event16.duration, result.outcome === "high" ? "\u6253\u9AD8\u8D8A\u8FC7\u6A2A\u6881\u540E\u843D\u5B9A\uFF1B\u4E8C\u70B9\u53E6\u884C\u7ED3\u7B97" : "\u6253\u504F\u843D\u5728\u771F\u5B9E\u8FB9\u754C\u683C\uFF1B\u540E\u7EED\u4E8C\u70B9\u53E6\u884C\u7ED3\u7B97");
       if (result.outcome === "goal") {
-        for (const p4 of [event15.actor, teams[1 - event15.side].find(isGoalkeeper)]) registerMotion(event15, 15, p4, event15.impactTime, event15.duration, p4.side === event15.side ? "\u8FDB\u7403\u540E\u7684\u8D77\u8EAB\u53CD\u5E94" : "\u5931\u7403\u540E\u7684\u56DE\u671B");
+        for (const p4 of [event16.actor, teams[1 - event16.side].find(isGoalkeeper)]) registerMotion(event16, 15, p4, event16.impactTime, event16.duration, p4.side === event16.side ? "\u8FDB\u7403\u540E\u7684\u8D77\u8EAB\u53CD\u5E94" : "\u5931\u7403\u540E\u7684\u56DE\u671B");
       }
     }
-    for (const response of event15.responses) if (response.kind === "PRESS" || response.kind === "CHALLENGE") registerMotion(event15, 6, response.player, 0, t.responseEnd, response.kind);
+    for (const response of event16.responses) if (response.kind === "PRESS" || response.kind === "CHALLENGE") registerMotion(event16, 6, response.player, 0, t.responseEnd, response.kind);
     if (type === "duel" || type === "tackle") {
-      registerMotion(event15, 6, event15.actor, 0, t.responseEnd, "\u4E0A\u62A2\u6216\u56DE\u8FFD\u7684\u5B9E\u9645\u79FB\u52A8");
-      if (!result.contactOccurred) registerMotion(event15, 25, event15.actor, 0, event15.duration, "\u672C\u4E8B\u4EF6\u4E0D\u80FD\u5F62\u6210\u63A5\u89E6\uFF0C\u4E0D\u64AD\u653E\u65AD\u7403\u6216\u6251\u7A7A");
+      registerMotion(event16, 6, event16.actor, 0, t.responseEnd, "\u4E0A\u62A2\u6216\u56DE\u8FFD\u7684\u5B9E\u9645\u79FB\u52A8");
+      if (!result.contactOccurred) registerMotion(event16, 25, event16.actor, 0, event16.duration, "\u672C\u4E8B\u4EF6\u4E0D\u80FD\u5F62\u6210\u63A5\u89E6\uFF0C\u4E0D\u64AD\u653E\u65AD\u7403\u6216\u6251\u7A7A");
     }
     if (result.contactOccurred) {
-      if (["won", "tackled"].includes(result.outcome)) registerMotion(event15, 7, owner, event15.impactTime - 0.1, event15.duration, "\u53D1\u751F\u63A5\u89E6\u4E14\u9632\u5B88\u8005\u5B9E\u9645\u53D6\u5F97\u7403\u6743");
+      if (["won", "tackled"].includes(result.outcome)) registerMotion(event16, 7, owner, event16.impactTime - 0.1, event16.duration, "\u53D1\u751F\u63A5\u89E6\u4E14\u9632\u5B88\u8005\u5B9E\u9645\u53D6\u5F97\u7403\u6743");
       else if (["beaten", "kept", "failed"].includes(result.outcome)) {
-        registerMotion(event15, 8, carrier, t.windEnd, event15.duration, "\u53D1\u751F\u63A5\u89E6\u4E14\u6301\u7403\u4EBA\u5B9E\u9645\u4FDD\u4F4F\u7403\u6743");
-        registerMotion(event15, 9, carrier, event15.impactTime, event15.motion.bufferEnd, "\u56FA\u5B9A\u6839\u4F4D\u7F6E\u8F6C\u8EAB\uFF0C\u5C06\u7403\u62C9\u5230\u9632\u5B88\u8005\u8FDC\u4FA7");
-        registerMotion(event15, 10, challenger, event15.impactTime, event15.duration, "\u53C2\u4E0E\u63A5\u89E6\u7684\u4E0A\u62A2\u8005\u88AB\u6643\u8FC7");
+        registerMotion(event16, 8, carrier, t.windEnd, event16.duration, "\u53D1\u751F\u63A5\u89E6\u4E14\u6301\u7403\u4EBA\u5B9E\u9645\u4FDD\u4F4F\u7403\u6743");
+        registerMotion(event16, 9, carrier, event16.impactTime, event16.motion.bufferEnd, "\u56FA\u5B9A\u6839\u4F4D\u7F6E\u8F6C\u8EAB\uFF0C\u5C06\u7403\u62C9\u5230\u9632\u5B88\u8005\u8FDC\u4FA7");
+        registerMotion(event16, 10, challenger, event16.impactTime, event16.duration, "\u53C2\u4E0E\u63A5\u89E6\u7684\u4E0A\u62A2\u8005\u88AB\u6643\u8FC7");
       } else if (result.outcome === "loose") {
-        for (const p4 of [carrier, challenger]) registerMotion(event15, 26, p4, event15.impactTime, event15.duration, "\u5BF9\u6297\u7ED3\u679C\u662F loose\uFF0C\u53CC\u65B9\u90FD\u6CA1\u6709\u7403\u6743");
+        for (const p4 of [carrier, challenger]) registerMotion(event16, 26, p4, event16.impactTime, event16.duration, "\u5BF9\u6297\u7ED3\u679C\u662F loose\uFF0C\u53CC\u65B9\u90FD\u6CA1\u6709\u7403\u6743");
       }
     }
-    if (type === "scramble" && event15.responses.some((r) => isGoalkeeper(r.player)) && (/* @__PURE__ */ new Set([event15.actor, ...event15.responses.map((r) => r.player)])).size > 1) {
-      event15.result.keeperRace = true;
-      for (const p4 of /* @__PURE__ */ new Set([event15.actor, ...event15.responses.map((r) => r.player)])) registerMotion(event15, 28, p4, 0, event15.duration, "\u771F\u5B9E\u65E0\u4E3B\u7403\u4E89\u62A2\uFF0C\u5148\u89E6\u7403\u65B9\u63A7\u5236\uFF0C\u53E6\u4E00\u65B9\u5236\u52A8");
+    if (type === "scramble" && event16.responses.some((r) => isGoalkeeper(r.player)) && (/* @__PURE__ */ new Set([event16.actor, ...event16.responses.map((r) => r.player)])).size > 1) {
+      event16.result.keeperRace = true;
+      for (const p4 of /* @__PURE__ */ new Set([event16.actor, ...event16.responses.map((r) => r.player)])) registerMotion(event16, 28, p4, 0, event16.duration, "\u771F\u5B9E\u65E0\u4E3B\u7403\u4E89\u62A2\uFF0C\u5148\u89E6\u7403\u65B9\u63A7\u5236\uFF0C\u53E6\u4E00\u65B9\u5236\u52A8");
     }
     if (type === "scramble") {
-      if (state.actionHistory.at(-1)?.action === "shoot" && state.actionHistory.at(-1)?.result.outcome === "wide") for (const p4 of /* @__PURE__ */ new Set([event15.actor, ...event15.responses.map((r) => r.player)])) registerMotion(event15, 27, p4, 0, event15.duration, "\u4E0A\u4E00\u4E8B\u4EF6\u5C04\u504F\uFF1B\u672C\u4E8B\u4EF6\u72EC\u7ACB\u7ED3\u7B97\u771F\u5B9E\u7B2C\u4E8C\u843D\u70B9\u4E89\u62A2");
-      for (const p4 of /* @__PURE__ */ new Set([event15.actor, ...event15.responses.map((r) => r.player)])) {
-        if (isGoalkeeper(p4)) registerMotion(event15, 14, p4, 0, event15.duration, "\u95E8\u5C06\u88AB\u5206\u914D CLAIM \u4E14\u4EC5\u5728\u81EA\u8EAB\u7981\u533A\u51FA\u51FB");
-        else registerMotion(event15, 13, p4, 0, event15.duration, "\u65E0\u4E3B\u7403\u4E89\u62A2\u4EFB\u52A1");
+      if (state.actionHistory.at(-1)?.action === "shoot" && state.actionHistory.at(-1)?.result.outcome === "wide") for (const p4 of /* @__PURE__ */ new Set([event16.actor, ...event16.responses.map((r) => r.player)])) registerMotion(event16, 27, p4, 0, event16.duration, "\u4E0A\u4E00\u4E8B\u4EF6\u5C04\u504F\uFF1B\u672C\u4E8B\u4EF6\u72EC\u7ACB\u7ED3\u7B97\u771F\u5B9E\u7B2C\u4E8C\u843D\u70B9\u4E89\u62A2");
+      for (const p4 of /* @__PURE__ */ new Set([event16.actor, ...event16.responses.map((r) => r.player)])) {
+        if (isGoalkeeper(p4)) registerMotion(event16, 14, p4, 0, event16.duration, "\u95E8\u5C06\u88AB\u5206\u914D CLAIM \u4E14\u4EC5\u5728\u81EA\u8EAB\u7981\u533A\u51FA\u51FB");
+        else registerMotion(event16, 13, p4, 0, event16.duration, "\u65E0\u4E3B\u7403\u4E89\u62A2\u4EFB\u52A1");
       }
     }
   }
-  function motionResultOwner(event15) {
-    const r = event15.result;
-    if (event15.type === "pass") return r.outcome === "complete" ? r.winner : r.outcome === "intercept" ? r.intercepter : null;
-    if (event15.type === "duel") return r.outcome === "won" ? r.turnoverPlayer || r.challenger : r.outcome === "beaten" || r.outcome === "unreached" ? r.carrier : null;
-    if (event15.type === "carry") return r.outcome === "tackled" ? r.turnoverPlayer : r.outcome === "kept" ? event15.actor : null;
-    if (event15.type === "tackle") return r.outcome === "won" ? r.turnoverPlayer || event15.actor : r.outcome === "failed" ? r.opponent : null;
-    if (event15.type === "shoot") return r.outcome === "saved" && r.caught ? teams[1 - event15.side].find(isGoalkeeper) : r.outcome === "blocked" && r.controlled ? r.blocker : null;
+  function motionResultOwner(event16) {
+    const r = event16.result;
+    if (event16.type === "pass") return r.outcome === "complete" ? r.winner : r.outcome === "intercept" ? r.intercepter : null;
+    if (event16.type === "duel") return r.outcome === "won" ? r.turnoverPlayer || r.challenger : r.outcome === "beaten" || r.outcome === "unreached" ? r.carrier : null;
+    if (event16.type === "carry") return r.outcome === "tackled" ? r.turnoverPlayer : r.outcome === "kept" ? event16.actor : null;
+    if (event16.type === "tackle") return r.outcome === "won" ? r.turnoverPlayer || event16.actor : r.outcome === "failed" ? r.opponent : null;
+    if (event16.type === "shoot") return r.outcome === "saved" && r.caught ? teams[1 - event16.side].find(isGoalkeeper) : r.outcome === "blocked" && r.controlled ? r.blocker : null;
     return r.winner || null;
   }
   function motionWaypointsStage0(from, to) {
@@ -19862,112 +19854,112 @@ function createGame(platform = globalThis) {
     const gap3 = dist(root, to), vx = gap3 > 0.1 ? (to.x - root.x) / gap3 : attackDir(side), vy = gap3 > 0.1 ? (to.y - root.y) / gap3 : 0;
     return { x: root.x + vx * 0.9 - vy * (Math2.abs(vx) < 0.45 ? 0.75 : 0), y: root.y + vy * 0.9 + vx * (Math2.abs(vx) < 0.45 ? 0.75 : 0), z: 0 };
   }
-  function bakeControlMotionsStage0(event15) {
-    const m = event15.motion, owner = m.owner;
+  function bakeControlMotionsStage0(event16) {
+    const m = event16.motion, owner = m.owner;
     m.controlTouches = [];
-    if (!event15.ballFlight && state.carrier) {
+    if (!event16.ballFlight && state.carrier) {
       const track2 = m.tracks.get(state.carrier);
       m.initialCarrier = state.carrier;
       if (dist(track2.from, track2.anchor) > 0.1) {
         m.initialDribble = dribble(
           motionWaypoints(track2.from, track2.anchor),
           0,
-          event15.impactTime,
-          { startBall: event15.physicalStart, endBall: event15.contact?.point }
+          event16.impactTime,
+          { startBall: event16.physicalStart, endBall: event16.contact?.point }
         );
         m.controlTouches.push(...m.initialDribble.touches.map((time) => ({ time, player: nameOf(m.initialCarrier), phase: "advance" })));
       }
     }
-    m.bufferEnd = Math2.min(event15.duration, event15.impactTime + (event15.quickContact ? event15.quickContact.cushion : event15.type === "scramble" ? event15.quickLoose.cushion : event15.result.receiveQuality?.controlled ? 0.025 + (1 - event15.result.receiveQuality.quality) * 0.1 : 0.08));
-    if (event15.contact && owner === event15.contact.carrier && !event15.quickContact) m.bufferEnd = event15.impactTime + 0.24;
+    m.bufferEnd = Math2.min(event16.duration, event16.impactTime + (event16.quickContact ? event16.quickContact.cushion : event16.type === "scramble" ? event16.quickLoose.cushion : event16.result.receiveQuality?.controlled ? 0.025 + (1 - event16.result.receiveQuality.quality) * 0.1 : 0.08));
+    if (event16.contact && owner === event16.contact.carrier && !event16.quickContact) m.bufferEnd = event16.impactTime + 0.24;
     if (!owner) return;
     const track = m.tracks.get(owner), gap3 = dist(track.anchor, track.to);
-    m.flowReceive = event15.type === "pass" && event15.result.outcome === "complete" && event15.result.mode === "space" && !!event15.trace.movements.find((v) => v.player === nameOf(owner) && v.recoverySteps);
+    m.flowReceive = event16.type === "pass" && event16.result.outcome === "complete" && event16.result.mode === "space" && !!event16.trace.movements.find((v) => v.player === nameOf(owner) && v.recoverySteps);
     m.bufferRoot = m.flowReceive ? motionLerp(track.anchor, track.to, 0.07) : { ...track.anchor };
-    m.impactBall = event15.ballFlight ? { ...event15.ballFlight.end } : event15.contact ? { ...event15.contact.point } : m.initialDribble ? { ...m.initialDribble.endBall } : { ...event15.physicalStart };
-    if (event15.contact?.carrier === owner && event15.result.retentionMode === "stay") {
-      const v = { x: event15.contact.point.x - track.anchor.x, y: event15.contact.point.y - track.anchor.y };
+    m.impactBall = event16.ballFlight ? { ...event16.ballFlight.end } : event16.contact ? { ...event16.contact.point } : m.initialDribble ? { ...m.initialDribble.endBall } : { ...event16.physicalStart };
+    if (event16.contact?.carrier === owner && event16.result.retentionMode === "stay") {
+      const v = { x: event16.contact.point.x - track.anchor.x, y: event16.contact.point.y - track.anchor.y };
       m.shieldAngle = Math2.atan2(v.y, v.x);
       m.bufferRoot = { ...track.anchor };
       m.bufferBall = { x: track.anchor.x - Math2.cos(m.shieldAngle) * 0.9, y: track.anchor.y - Math2.sin(m.shieldAngle) * 0.9, z: 0 };
-    } else m.bufferBall = event15.quickContact && event15.result.retentionMode === "stay" ? { ...m.impactBall, z: 0 } : v4ControlBall(event15, m.bufferRoot, track.to, owner);
-    const recovery = event15.trace.movements.find((v) => v.player === nameOf(owner) && v.recoverySteps);
-    if (gap3 > 0.15 && !isGoalkeeper(owner) && event15.result.retentionMode !== "stay") {
+    } else m.bufferBall = event16.quickContact && event16.result.retentionMode === "stay" ? { ...m.impactBall, z: 0 } : v4ControlBall(event16, m.bufferRoot, track.to, owner);
+    const recovery = event16.trace.movements.find((v) => v.player === nameOf(owner) && v.recoverySteps);
+    if (gap3 > 0.15 && !isGoalkeeper(owner) && event16.result.retentionMode !== "stay") {
       m.recoveryDribble = dribble(
         motionWaypoints(m.bufferRoot, track.to),
         m.bufferEnd,
-        event15.duration,
+        event16.duration,
         { initialSlope: m.flowReceive ? 0.45 : 0, startBall: m.bufferBall }
       );
       m.controlTouches.push(...m.recoveryDribble.touches.map((time) => ({ time, player: nameOf(owner), phase: "control-recovery" })));
     }
   }
-  function sampleControlledBall(event15, e) {
-    const m = event15.motion, owner = m.owner, track = m.tracks.get(owner);
+  function sampleControlledBall(event16, e) {
+    const m = event16.motion, owner = m.owner, track = m.tracks.get(owner);
     if (m.shieldAngle !== void 0) {
-      const q2 = motionEase((e - event15.impactTime) / (m.bufferEnd - event15.impactTime)), angle = m.shieldAngle + Math2.PI * q2;
+      const q2 = motionEase((e - event16.impactTime) / (m.bufferEnd - event16.impactTime)), angle = m.shieldAngle + Math2.PI * q2;
       return { x: track.anchor.x + Math2.cos(angle) * 0.9, y: track.anchor.y + Math2.sin(angle) * 0.9, z: 0 };
     }
     if (e < m.bufferEnd) {
-      const q2 = motionEase((e - event15.impactTime) / (m.bufferEnd - event15.impactTime));
+      const q2 = motionEase((e - event16.impactTime) / (m.bufferEnd - event16.impactTime));
       return { ...motionLerp(m.impactBall, m.bufferBall, q2), z: (m.impactBall.z || 0) * (1 - q2) + (m.bufferBall.z || 0) * q2 };
     }
     if (m.recoveryDribble) {
       const settleZ = (m.bufferBall?.z || 0) * (1 - motionEase((e - m.bufferEnd) / 0.16));
       return { ...m.recoveryDribble.sample(e).ball, z: settleZ };
     }
-    const q = motionEase((e - m.bufferEnd) / (event15.duration - m.bufferEnd || 1));
-    return { x: m.bufferBall.x + (track.to.x - m.bufferRoot.x) * q, y: m.bufferBall.y + (track.to.y - m.bufferRoot.y) * q, z: v4ControlHeight(event15, owner) };
+    const q = motionEase((e - m.bufferEnd) / (event16.duration - m.bufferEnd || 1));
+    return { x: m.bufferBall.x + (track.to.x - m.bufferRoot.x) * q, y: m.bufferBall.y + (track.to.y - m.bufferRoot.y) * q, z: v4ControlHeight(event16, owner) };
   }
-  function samplePlayerMotionStage0(event15, player, elapsed) {
-    const track = event15.motion.tracks.get(player), t = event15.timeline;
+  function samplePlayerMotionStage0(event16, player, elapsed) {
+    const track = event16.motion.tracks.get(player), t = event16.timeline;
     let point6;
     const contactGap = dist(track.approach, track.anchor);
-    const contactWindow = Math2.max(0, event15.impactTime - t.responseEnd);
+    const contactWindow = Math2.max(0, event16.impactTime - t.responseEnd);
     const responseTarget = contactGap > 1.5 && contactGap > 35 * contactWindow ? track.anchor : track.approach;
     if (elapsed < t.responseEnd) point6 = motionLerp(track.from, responseTarget, motionEase(elapsed / t.responseEnd));
-    else if (elapsed < event15.impactTime) point6 = motionLerp(responseTarget, track.anchor, motionEase((elapsed - t.responseEnd) / (event15.impactTime - t.responseEnd || 1)));
-    else point6 = motionLerp(track.anchor, track.to, motionEase((elapsed - event15.impactTime) / (event15.duration - event15.impactTime || 1)));
-    if (event15.contact && elapsed < t.responseEnd) {
-      if (player === event15.contact.carrier || player === event15.contact.challenger || player === event15.contact.helper) point6 = motionLerp(track.from, track.anchor, motionEase(elapsed / t.responseEnd));
+    else if (elapsed < event16.impactTime) point6 = motionLerp(responseTarget, track.anchor, motionEase((elapsed - t.responseEnd) / (event16.impactTime - t.responseEnd || 1)));
+    else point6 = motionLerp(track.anchor, track.to, motionEase((elapsed - event16.impactTime) / (event16.duration - event16.impactTime || 1)));
+    if (event16.contact && elapsed < t.responseEnd) {
+      if (player === event16.contact.carrier || player === event16.contact.challenger || player === event16.contact.helper) point6 = motionLerp(track.from, track.anchor, motionEase(elapsed / t.responseEnd));
     }
-    const d = event15.motion.initialDribble;
-    if (d && player === (event15.motion.initialCarrier || event15.actor) && elapsed <= event15.impactTime) point6 = d.sample(elapsed).root;
-    if (event15.motion.owner === player && elapsed >= event15.impactTime) {
-      if (elapsed < event15.motion.bufferEnd) point6 = motionLerp(track.anchor, event15.motion.bufferRoot, motionEase((elapsed - event15.impactTime) / (event15.motion.bufferEnd - event15.impactTime)));
-      else if (event15.motion.recoveryDribble) point6 = event15.motion.recoveryDribble.sample(elapsed).root;
-      else point6 = motionLerp(event15.motion.bufferRoot, track.to, motionEase((elapsed - event15.motion.bufferEnd) / (event15.duration - event15.motion.bufferEnd || 1)));
+    const d = event16.motion.initialDribble;
+    if (d && player === (event16.motion.initialCarrier || event16.actor) && elapsed <= event16.impactTime) point6 = d.sample(elapsed).root;
+    if (event16.motion.owner === player && elapsed >= event16.impactTime) {
+      if (elapsed < event16.motion.bufferEnd) point6 = motionLerp(track.anchor, event16.motion.bufferRoot, motionEase((elapsed - event16.impactTime) / (event16.motion.bufferEnd - event16.impactTime)));
+      else if (event16.motion.recoveryDribble) point6 = event16.motion.recoveryDribble.sample(elapsed).root;
+      else point6 = motionLerp(event16.motion.bufferRoot, track.to, motionEase((elapsed - event16.motion.bufferEnd) / (event16.duration - event16.motion.bufferEnd || 1)));
     }
-    const active = event15.trace.animations.filter((a) => a.player === nameOf(player) && elapsed >= a.start && elapsed < a.start + a.duration);
+    const active = event16.trace.animations.filter((a) => a.player === nameOf(player) && elapsed >= a.start && elapsed < a.start + a.duration);
     let pose2 = track.moving && elapsed < t.responseEnd ? Math2.floor(elapsed * 11) % 2 ? "run_a" : "run_b" : "observe";
-    let facing = Math2.abs(event15.start.x - point6.x) > 0.5 ? Math2.sign(event15.start.x - point6.x) : attackDir(player.side);
+    let facing = Math2.abs(event16.start.x - point6.x) > 0.5 ? Math2.sign(event16.start.x - point6.x) : attackDir(player.side);
     if (track.moving && Math2.abs(track.approach.x - track.from.x) > 0.1) facing = Math2.sign(track.approach.x - track.from.x);
     for (const a of active) {
       const q = (elapsed - a.start) / a.duration;
       if (a.id === 1) pose2 = Math2.floor(elapsed * 9) % 2 ? "carry_a" : "carry_b";
       if (a.id === 3 || a.id === 5) {
-        pose2 = a.id === 5 ? sampleActionPose("shoot", elapsed - a.start, { contactAt: event15.releaseTime - a.start, duration: a.duration }) : elapsed < event15.releaseTime ? "setup" : elapsed < event15.releaseTime + 0.05 ? "strike" : "follow";
-        facing = Math2.sign((event15.flightTarget || event15.target).x - event15.start.x) || attackDir(player.side);
+        pose2 = a.id === 5 ? sampleActionPose("shoot", elapsed - a.start, { contactAt: event16.releaseTime - a.start, duration: a.duration }) : elapsed < event16.releaseTime ? "setup" : elapsed < event16.releaseTime + 0.05 ? "strike" : "follow";
+        facing = Math2.sign((event16.flightTarget || event16.target).x - event16.start.x) || attackDir(player.side);
       }
       if (a.id === 4) pose2 = q < 0.45 ? "control" : "hold";
-      if (a.id === 6) pose2 = elapsed > t.responseEnd - 0.12 && event15.result.contactOccurred ? "press" : pose2;
+      if (a.id === 6) pose2 = elapsed > t.responseEnd - 0.12 && event16.result.contactOccurred ? "press" : pose2;
       if (a.id === 7) pose2 = q < 0.28 ? "press" : q < 0.58 ? "control" : "carry_b";
       if (a.id === 8) pose2 = Math2.sin(q * Math2.PI * 4) > 0 ? "beat_a" : "beat_b";
       if (a.id === 9 && q < 0.4) pose2 = "shield";
       if (a.id === 10) pose2 = q < 0.62 ? "beaten" : "stand";
-      if (a.id === 11) pose2 = q < 0.4 ? "press" : event15.motion.owner === player ? "control" : "beaten";
+      if (a.id === 11) pose2 = q < 0.4 ? "press" : event16.motion.owner === player ? "control" : "beaten";
       if (a.id === 12) pose2 = q < 0.6 ? "block" : "stand";
-      if (a.id === 13) pose2 = elapsed < event15.impactTime ? "run_b" : event15.motion.owner === player ? "control" : "beaten";
-      if (a.id === 14) pose2 = event15.type === "shoot" ? q < 0.4 ? "save" : q < 0.68 ? "save_down" : event15.result.caught ? "hold" : "stand" : elapsed < event15.impactTime ? "run_b" : event15.motion.owner === player ? "hold" : "beaten";
-      if (a.id === 15) pose2 = player.side === event15.side ? "celebrate" : "lose";
+      if (a.id === 13) pose2 = elapsed < event16.impactTime ? "run_b" : event16.motion.owner === player ? "control" : "beaten";
+      if (a.id === 14) pose2 = event16.type === "shoot" ? q < 0.4 ? "save" : q < 0.68 ? "save_down" : event16.result.caught ? "hold" : "stand" : elapsed < event16.impactTime ? "run_b" : event16.motion.owner === player ? "hold" : "beaten";
+      if (a.id === 15) pose2 = player.side === event16.side ? "celebrate" : "lose";
       if (a.id === 26) pose2 = q < 0.5 ? "block" : "press";
-      if (a.id === 27) pose2 = event15.type === "shoot" ? q < 0.38 ? "follow" : "lose" : elapsed < event15.impactTime ? "run_b" : event15.motion.owner === player ? "control" : "beaten";
-      if (a.id === 28) pose2 = elapsed < event15.impactTime ? "run_b" : event15.motion.owner === player ? isGoalkeeper(player) ? "hold" : "control" : "beaten";
-      if (a.id === 51) pose2 = elapsed < event15.motion.bufferEnd ? "control" : "carry_b";
+      if (a.id === 27) pose2 = event16.type === "shoot" ? q < 0.38 ? "follow" : "lose" : elapsed < event16.impactTime ? "run_b" : event16.motion.owner === player ? "control" : "beaten";
+      if (a.id === 28) pose2 = elapsed < event16.impactTime ? "run_b" : event16.motion.owner === player ? isGoalkeeper(player) ? "hold" : "control" : "beaten";
+      if (a.id === 51) pose2 = elapsed < event16.motion.bufferEnd ? "control" : "carry_b";
       if (a.id === 31 && ["stand", "observe"].includes(pose2)) pose2 = "fatigue";
     }
-    if (event15.contact?.carrier === player && ["beaten", "kept", "failed"].includes(event15.result.outcome)) pose2 = sampleActionPose("feint", Math2.max(0, elapsed - t.windEnd), { duration: Math2.max(0.12, event15.motion.bufferEnd - t.windEnd), outcome: event15.result.outcome === "beaten" ? "lost" : "kept" });
-    const stroke = event15.motion.owner === player && elapsed >= event15.motion.bufferEnd ? event15.motion.recoveryDribble : player === (event15.motion.initialCarrier || event15.actor) && elapsed < event15.impactTime ? event15.motion.initialDribble : null;
+    if (event16.contact?.carrier === player && ["beaten", "kept", "failed"].includes(event16.result.outcome)) pose2 = sampleActionPose("feint", Math2.max(0, elapsed - t.windEnd), { duration: Math2.max(0.12, event16.motion.bufferEnd - t.windEnd), outcome: event16.result.outcome === "beaten" ? "lost" : "kept" });
+    const stroke = event16.motion.owner === player && elapsed >= event16.motion.bufferEnd ? event16.motion.recoveryDribble : player === (event16.motion.initialCarrier || event16.actor) && elapsed < event16.impactTime ? event16.motion.initialDribble : null;
     if (stroke) {
       const sp = stroke.sample(elapsed), start = stroke.touches[0];
       pose2 = sampleActionPose("carry", elapsed - start, { duration: stroke.touches.at(-1) - start, touches: stroke.touches.map((t2) => t2 - start) });
@@ -19975,10 +19967,10 @@ function createGame(platform = globalThis) {
     }
     return { point: point6, pose: pose2, facing, activeAnimation: stroke ? 1 : active.filter((a) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 26, 27, 28, 31, 51].includes(a.id) && (a.id !== 31 || pose2 === "fatigue")).at(-1)?.id || null };
   }
-  function updateEventMotionStage0(event15) {
-    const e = Math2.min(event15.elapsed, event15.duration);
+  function updateEventMotionStage0(event16) {
+    const e = Math2.min(event16.elapsed, event16.duration);
     for (const p4 of teams.flat()) {
-      const sample3 = samplePlayerMotion(event15, p4, e);
+      const sample3 = samplePlayerMotion(event16, p4, e);
       p4.x = sample3.point.x;
       p4.y = sample3.point.y;
       p4.motionPose = sample3.pose;
@@ -19986,45 +19978,45 @@ function createGame(platform = globalThis) {
       p4.motionDirection = sample3.screenDirection;
       p4.motionSample = sample3;
     }
-    event15.responsesComplete = e >= event15.timeline.responseEnd;
-    event15.resolved = e >= event15.impactTime;
-    if (event15.ballFlight) {
+    event16.responsesComplete = e >= event16.timeline.responseEnd;
+    event16.resolved = e >= event16.impactTime;
+    if (event16.ballFlight) {
       let ball;
-      if (e < event15.releaseTime) ball = { ...event15.ballRoute.from };
-      else if (e < event15.impactTime) {
-        ball = sampleBallRoute(event15.ballRoute, (e - event15.releaseTime) / event15.timeline.nominalFlight);
-        event15.ballFlight.progress = ball.t;
+      if (e < event16.releaseTime) ball = { ...event16.ballRoute.from };
+      else if (e < event16.impactTime) {
+        ball = sampleBallRoute(event16.ballRoute, (e - event16.releaseTime) / event16.timeline.nominalFlight);
+        event16.ballFlight.progress = ball.t;
       } else {
-        event15.ballFlight.progress = event15.result.impactT ?? 1;
-        const q = motionEase((e - event15.impactTime) / (event15.duration - event15.impactTime || 1)), owner = event15.motion.owner;
+        event16.ballFlight.progress = event16.result.impactT ?? 1;
+        const q = motionEase((e - event16.impactTime) / (event16.duration - event16.impactTime || 1)), owner = event16.motion.owner;
         if (owner) {
-          ball = sampleControlledBall(event15, e);
-        } else ball = sampleBallRecovery(event15, e);
+          ball = sampleControlledBall(event16, e);
+        } else ball = sampleBallRecovery(event16, e);
       }
       state.ball.x = ball.x;
       state.ball.y = ball.y;
       state.ballZ = ball.z || 0;
       state.ballHeight = state.ballZ * 22 * project(ball.x, ball.y).s;
-      if (e >= event15.releaseTime && !event15.kickPlayed) {
-        event15.kickPlayed = true;
+      if (e >= event16.releaseTime && !event16.kickPlayed) {
+        event16.kickPlayed = true;
         playSfx(kickSfx);
       }
     } else {
       state.ballHeight = 0;
       state.ballZ = 0;
       let ball;
-      if (e < event15.impactTime) {
-        if (event15.motion.initialDribble) ball = event15.motion.initialDribble.sample(e).ball;
-        else if (event15.contact) ball = motionLerp(event15.physicalStart, event15.contact.point, motionEase(e / event15.impactTime));
-        else ball = { ...event15.physicalStart };
-      } else if (event15.motion.owner) ball = sampleControlledBall(event15, e);
-      else ball = event15.quickContact ? quickLoosePoint(event15.contact.point, event15.result.landing, event15.impactTime, event15.impactTime + 0.08, e) : motionLerp(event15.contact?.point || event15.start, event15.result.landing || event15.end, motionEase((e - event15.impactTime) / (event15.duration - event15.impactTime || 1)));
+      if (e < event16.impactTime) {
+        if (event16.motion.initialDribble) ball = event16.motion.initialDribble.sample(e).ball;
+        else if (event16.contact) ball = motionLerp(event16.physicalStart, event16.contact.point, motionEase(e / event16.impactTime));
+        else ball = { ...event16.physicalStart };
+      } else if (event16.motion.owner) ball = sampleControlledBall(event16, e);
+      else ball = event16.quickContact ? quickLoosePoint(event16.contact.point, event16.result.landing, event16.impactTime, event16.impactTime + 0.08, e) : motionLerp(event16.contact?.point || event16.start, event16.result.landing || event16.end, motionEase((e - event16.impactTime) / (event16.duration - event16.impactTime || 1)));
       state.ball.x = ball.x;
       state.ball.y = ball.y;
       state.ballZ = ball.z || 0;
       state.ballHeight = state.ballZ * 22 * project(state.ball.x, state.ball.y).s;
     }
-    if (!event15.v4PlaybackOverride) captureMotionSample(event15);
+    if (!event16.v4PlaybackOverride) captureMotionSample(event16);
   }
   function playerExportSnapshotStage0(player) {
     return {
@@ -20045,45 +20037,45 @@ function createGame(platform = globalThis) {
       focusLaneLabel: LANE_LABELS[state.focusLane[side]]
     };
   }
-  function motionFrame(event15) {
-    const visible = v437VisibleOwner(event15);
+  function motionFrame(event16) {
+    const visible = v437VisibleOwner(event16);
     return {
-      elapsed: event15 ? Number(Math2.min(event15.elapsed, event15.duration).toFixed(4)) : null,
-      phase: event15 ? phaseAt(event15, event15.elapsed) : state.phase,
+      elapsed: event16 ? Number(Math2.min(event16.elapsed, event16.duration).toFixed(4)) : null,
+      phase: event16 ? phaseAt(event16, event16.elapsed) : state.phase,
       visibleOwner: visible ? nameOf(visible) : null,
       committedOwner: state.carrier ? nameOf(state.carrier) : null,
       ball: { x: state.ball.x, y: state.ball.y, z: state.ballZ || 0, logicalX: state.ball.tx, logicalY: state.ball.ty },
       players: teams.flat().map((p4) => ({ side: p4.side, num: p4.num, role: p4.role, x: p4.x, y: p4.y, plannedX: p4.tx, plannedY: p4.ty, pose: p4.motionPose ?? null, facing: p4.motionFacing ?? attackDir(p4.side), reaction: p4.reaction || "" }))
     };
   }
-  function captureMotionSampleStage0(event15) {
+  function captureMotionSampleStage0(event16) {
     if (!teams.flat().every((p4) => Number.isFinite(p4.x) && Number.isFinite(p4.y)) || !Number.isFinite(state.ball.x) || !Number.isFinite(state.ball.y)) throw new Error("\u753B\u9762\u5750\u6807\u5F02\u5E38\uFF0C\u5DF2\u6682\u505C\u5E76\u4FDD\u5B58\u73B0\u573A");
-    const samples = event15.trace.motionSamples;
+    const samples = event16.trace.motionSamples;
     if (!samples) return;
-    const last2 = samples.at(-1), elapsed = Math2.min(event15.elapsed, event15.duration), phase2 = phaseAt(event15, elapsed);
-    if (last2 && elapsed - last2.elapsed < 0.2 && last2.phase === phase2 && elapsed < event15.duration) return;
-    const frame3 = motionFrame(event15);
+    const last2 = samples.at(-1), elapsed = Math2.min(event16.elapsed, event16.duration), phase2 = phaseAt(event16, elapsed);
+    if (last2 && elapsed - last2.elapsed < 0.2 && last2.phase === phase2 && elapsed < event16.duration) return;
+    const frame3 = motionFrame(event16);
     if (samples.length < 80) samples.push(frame3);
-    else event15.trace.motionSamplesTruncated = true;
-    diagnostics.frame({ round: state.round, actionSlot: event15.actionSlot, type: event15.type, ...frame3 });
+    else event16.trace.motionSamplesTruncated = true;
+    diagnostics.frame({ round: state.round, actionSlot: event16.actionSlot, type: event16.type, ...frame3 });
   }
-  function checkCompletedEventStage0(event15) {
+  function checkCompletedEventStage0(event16) {
     const players = teams.flat(), cells = players.map((p4) => {
       const c = cellOf(playerPoint(p4));
       return `${c.col},${c.row}`;
     });
     const checks = {
-      movementBudget: event15.trace.movements.every((m) => m.pathSteps <= (m.maxSteps ?? MAX_PLAYER_STEPS)),
-      responseBudget: event15.responses.length <= (event15.type === "scramble" ? 8 : MAX_RESPONDERS_PER_EVENT),
+      movementBudget: event16.trace.movements.every((m) => m.pathSteps <= (m.maxSteps ?? MAX_PLAYER_STEPS)),
+      responseBudget: event16.responses.length <= (event16.type === "scramble" ? 8 : MAX_RESPONDERS_PER_EVENT),
       uniqueFinalCells: new Set(cells).size === players.length,
       finitePositions: players.every((p4) => Number.isFinite(p4.x) && Number.isFinite(p4.y)),
       ballOwnerCell: !state.carrier || cellDistance(cellOf(playerPoint(state.carrier)), cellOf({ x: state.ball.tx, y: state.ball.ty })) === 0,
-      motionSampleCount: event15.trace.motionSamples.length,
-      samplesTruncated: !!event15.trace.motionSamplesTruncated
+      motionSampleCount: event16.trace.motionSamples.length,
+      samplesTruncated: !!event16.trace.motionSamplesTruncated
     };
-    event15.trace.checks = checks;
+    event16.trace.checks = checks;
     const failures = Object.entries(checks).filter(([key12, value]) => key12 !== "samplesTruncated" && value === false);
-    if (failures.length) diagnostics.record("invariant-failure", { type: event15.type, failures });
+    if (failures.length) diagnostics.record("invariant-failure", { type: event16.type, failures });
     return checks;
   }
   function syncControlledBallStage0() {
@@ -20410,12 +20402,12 @@ function createGame(platform = globalThis) {
     drawTensionFocus();
     drawHUD();
     v445DrawHighlight();
-    const event15 = state.event;
-    if (event15) {
-      const exiting = event15.result?.outcome === "out" || event15.result?.outcome === "goal" || !!event15.rules?.verdict;
-      const entering = event15.v434Preparation?.index === 1 && event15.v434Preparation.kind !== "keeper_hold" || !!event15.result?.restart;
-      const fadeOut = exiting ? motionEase((event15.elapsed - (event15.duration - 0.14)) / 0.14) : 0;
-      const fadeIn = entering ? 1 - motionEase(event15.elapsed / 0.18) : 0;
+    const event16 = state.event;
+    if (event16) {
+      const exiting = event16.result?.outcome === "out" || event16.result?.outcome === "goal" || !!event16.rules?.verdict;
+      const entering = event16.v434Preparation?.index === 1 && event16.v434Preparation.kind !== "keeper_hold" || !!event16.result?.restart;
+      const fadeOut = exiting ? motionEase((event16.elapsed - (event16.duration - 0.14)) / 0.14) : 0;
+      const fadeIn = entering ? 1 - motionEase(event16.elapsed / 0.18) : 0;
       const curtain = Math2.max(fadeOut, fadeIn);
       if (curtain > 1e-3) {
         ctx.fillStyle = `rgba(6,17,26,${curtain})`;
@@ -20573,39 +20565,39 @@ function createGame(platform = globalThis) {
   });
   function updateStage0(dt) {
     state.motionClock = (state.motionClock || 0) + dt;
-    const event15 = state.phase === "resolving" ? state.event : null;
-    if (event15) {
-      continuousFlow?.schedule(event15);
+    const event16 = state.phase === "resolving" ? state.event : null;
+    if (event16) {
+      continuousFlow?.schedule(event16);
       const previousBall = { x: state.ball.x, y: state.ball.y, z: state.ballZ };
       const previousPlayers = teams.flat().map((p4) => ({ p: p4, x: p4.x, y: p4.y }));
-      const delta2 = dt * playbackTempoRate(event15);
-      const ready2 = event15.looseControlReadyAt;
-      const afterControl = !event15.flowHandoff && Number.isFinite(ready2) ? Math2.min(delta2, Math2.max(0, event15.elapsed + delta2 - ready2)) : 0;
+      const delta2 = dt * playbackTempoRate(event16);
+      const ready2 = event16.looseControlReadyAt;
+      const afterControl = !event16.flowHandoff && Number.isFinite(ready2) ? Math2.min(delta2, Math2.max(0, event16.elapsed + delta2 - ready2)) : 0;
       let advance = delta2 + afterControl * 0.65;
-      const focus = event15.settledFocus;
-      if (focus && event15.elapsed >= focus.at) {
+      const focus = event16.settledFocus;
+      if (focus && event16.elapsed >= focus.at) {
         const stillAt = (a, b2) => a && b2 && Math2.hypot(a.x - b2.x, a.y - b2.y) < 0.12;
-        const controlled = focus.kind === "carry", owner = event15.motion.owner;
-        const settled = controlled ? owner && stillAt(owner, { x: owner.tx, y: owner.ty }) && stillAt(state.ball, sampleControlledBall(event15, event15.flowHandoff?.original ?? event15.duration)) : stillAt(state.ball, focus.point);
+        const controlled = focus.kind === "carry", owner = event16.motion.owner;
+        const settled = controlled ? owner && stillAt(owner, { x: owner.tx, y: owner.ty }) && stillAt(state.ball, sampleControlledBall(event16, event16.flowHandoff?.original ?? event16.duration)) : stillAt(state.ball, focus.point);
         if (settled && state.ballZ < 0.05) advance = delta2 * 2.5;
       }
-      event15.elapsed += advance;
-      event15.stage = phaseAt(event15, event15.elapsed);
-      updateEventMotion(event15);
+      event16.elapsed += advance;
+      event16.stage = phaseAt(event16, event16.elapsed);
+      updateEventMotion(event16);
       const moved = Math2.hypot(state.ball.x - previousBall.x, state.ball.y - previousBall.y, state.ballZ - previousBall.z) > 0.018 || previousPlayers.some(({ p: p4, x, y }) => Math2.hypot(p4.x - x, p4.y - y) > 0.025);
-      if (moved || event15.v470LastMotionAt == null) event15.v470LastMotionAt = event15.elapsed;
-      if (!event15.flowHandoff && mayCloseQuietTail(event15, event15.v470LastMotionAt, event15.elapsed)) {
-        event15.elapsed = event15.duration;
-        event15.stage = phaseAt(event15, event15.elapsed);
-        updateEventMotion(event15);
+      if (moved || event16.v470LastMotionAt == null) event16.v470LastMotionAt = event16.elapsed;
+      if (!event16.flowHandoff && mayCloseQuietTail(event16, event16.v470LastMotionAt, event16.elapsed)) {
+        event16.elapsed = event16.duration;
+        event16.stage = phaseAt(event16, event16.elapsed);
+        updateEventMotion(event16);
       }
-      if (event15.elapsed >= event15.duration) {
+      if (event16.elapsed >= event16.duration) {
         finishEvent();
         if (state.autoPlay && !state.event) {
-          const pause = playbackPause(event15, v415Rules().pending);
+          const pause = playbackPause(event16, v415Rules().pending);
           if (pause === 0) {
             if (continuousFlow) {
-              if (!continuousFlow.finish(event15)) {
+              if (!continuousFlow.finish(event16)) {
                 if (state.phase === "tactics") advanceRound();
                 if (state.phase === "autoWait") state.timer = 0;
               }
@@ -21276,25 +21268,25 @@ function createGame(platform = globalThis) {
   } });
   const V4_IDS = { header_attack: 81, header_defend: 82, header_miss: 83, volley: 84, volley_miss: 85, slide_win: 86, slide_loose: 87, slide_miss: 88, feint_stay: 89, feint_escape: 90, feint_lost: 91, double_press: 92, double_support: 93, dispossessed: 94, block_miss: 95, block_control: 96, save_miss: 97, mark_run: 98, cover_run: 99, cut_lane_run: 100, support_run: 101, wide_support_run: 102, receive_run: 103, forward_run: 104, second_ball_run: 105, receive_miss: 106, keeper_release: 107, keeper_second_claim: 108, followup_shot: 109, wall_pass: 110, wall_return: 111 };
   for (const [key12, id4] of Object.entries(V4_IDS)) MATCH_ANIMATIONS[id4] = FOOTBALL_ACTIONS[key12];
-  function v4Trace(event15) {
-    return event15.trace.v4 ||= { clips: [], actualResponses: [], cancelled: [] };
+  function v4Trace(event16) {
+    return event16.trace.v4 ||= { clips: [], actualResponses: [], cancelled: [] };
   }
-  function v4Clip(event15, key12, p4, contact, end = null, priority = 50) {
+  function v4Clip(event16, key12, p4, contact, end = null, priority = 50) {
     return;
     if (!p4) return;
     const minimum = key12.startsWith("slide") ? 0.55 : 0.32;
     const start = Math2.max(0, contact - minimum), duration = Math2.max(0.12, (contact - start) / FOOTBALL_CONTACT_PHASE);
-    const stop = end ?? Math2.min(event15.duration, start + duration);
+    const stop = end ?? Math2.min(event16.duration, start + duration);
     const clip3 = { key: key12, player: nameOf(p4), start, end: Math2.max(start + 1e-3, stop), duration, contact, priority };
-    v4Trace(event15).clips.push(clip3);
-    registerMotion(event15, V4_IDS[key12], p4, clip3.start, clip3.end, "V4\u5B9E\u9645\u4EFB\u52A1/\u7ED3\u679C\u5206\u652F");
+    v4Trace(event16).clips.push(clip3);
+    registerMotion(event16, V4_IDS[key12], p4, clip3.start, clip3.end, "V4\u5B9E\u9645\u4EFB\u52A1/\u7ED3\u679C\u5206\u652F");
   }
-  function v4RunClip(event15, key12, p4, start = 0, end = event15.timeline.responseEnd) {
+  function v4RunClip(event16, key12, p4, start = 0, end = event16.timeline.responseEnd) {
     return;
     if (!p4 || end <= start) return;
     const clip3 = { key: key12, player: nameOf(p4), start, end, loop: true, priority: 10 };
-    v4Trace(event15).clips.push(clip3);
-    registerMotion(event15, V4_IDS[key12], p4, start, end, "\u8BB0\u5F55\u7684\u5408\u6CD5\u4EFB\u52A1\u8DEF\u5F84");
+    v4Trace(event16).clips.push(clip3);
+    registerMotion(event16, V4_IDS[key12], p4, start, end, "\u8BB0\u5F55\u7684\u5408\u6CD5\u4EFB\u52A1\u8DEF\u5F84");
   }
   function v4KeeperHeight(p4) {
     return isGoalkeeper(p4) && state.keeperBallMode === "hands" ? 0.9 : 0;
@@ -21302,71 +21294,71 @@ function createGame(platform = globalThis) {
   function v4CanAerialStage0(p4, point6, mode) {
     return !isGoalkeeper(p4) && canReachBall(p4, point6) && point6.z >= (mode === "header" ? 1.35 : 0.4) && point6.z <= (mode === "header" ? 2.7 : 1.3);
   }
-  function v4AerialPoint(event15) {
-    const mode = event15.result.aerialMode || "header", points = [];
+  function v4AerialPoint(event16) {
+    const mode = event16.result.aerialMode || "header", points = [];
     for (let i = 65; i <= 99; i++) {
-      const t = i / 100, p4 = routePoint(event15.ballRoute, t);
+      const t = i / 100, p4 = routePoint(event16.ballRoute, t);
       if (p4.z < (mode === "header" ? 1.35 : 0.4) || p4.z > (mode === "header" ? 2.7 : 1.3)) continue;
       const cx = p4.x / CELL_X, cy = p4.y / CELL_Y;
       const boundary2 = Math2.min(Math2.abs(cx - Math2.round(cx)) * CELL_X, Math2.abs(cy - Math2.round(cy)) * CELL_Y);
-      const intendedDistance = dist(p4, event15.result.receiveSpot || event15.flightTarget || event15.target);
+      const intendedDistance = dist(p4, event16.result.receiveSpot || event16.flightTarget || event16.target);
       points.push({ t, point: p4, score: -intendedDistance * 0.45 - boundary2 * (mode === "header" ? 1.4 : 0.15) + t * 3 });
     }
     return points.sort((a, b2) => b2.score - a.score)[0] || null;
   }
   const v4OldPrepareRoute = prepareActualBallRouteStage0;
-  function prepareActualBallRouteStage1(event15) {
-    if (event15.type === "pass" && isGoalkeeper(event15.actor) && state.keeperBallMode === "hands") {
-      event15.v4KeeperRelease = { from: { ...event15.physicalStart, z: 0.9 }, to: { x: event15.actor.x + attackDir(event15.side) * 0.9, y: event15.actor.y, z: 0 } };
-      event15.physicalStart = { ...event15.v4KeeperRelease.to };
-      event15.startHeight = 0;
+  function prepareActualBallRouteStage1(event16) {
+    if (event16.type === "pass" && isGoalkeeper(event16.actor) && state.keeperBallMode === "hands") {
+      event16.v4KeeperRelease = { from: { ...event16.physicalStart, z: 0.9 }, to: { x: event16.actor.x + attackDir(event16.side) * 0.9, y: event16.actor.y, z: 0 } };
+      event16.physicalStart = { ...event16.v4KeeperRelease.to };
+      event16.startHeight = 0;
     }
-    if ((event15.type === "shoot" || event15.result.headerLayoff) && event15.result.aerial) {
-      const a = event15.result.aerial;
-      event15.physicalStart = { ...a.contactPoint };
-      event15.start = { x: a.contactPoint.x, y: a.contactPoint.y };
-      event15.startHeight = a.contactPoint.z;
+    if ((event16.type === "shoot" || event16.result.headerLayoff) && event16.result.aerial) {
+      const a = event16.result.aerial;
+      event16.physicalStart = { ...a.contactPoint };
+      event16.start = { x: a.contactPoint.x, y: a.contactPoint.y };
+      event16.startHeight = a.contactPoint.z;
     }
-    v4OldPrepareRoute(event15);
-    if (event15.type === "pass" && event15.result.loft) {
-      event15.routeKind = "loft";
-      const make2 = () => buildBallRoute({ ...event15.physicalStart, z: event15.startHeight || 0 }, { ...event15.flightTarget, z: 0.85 }, { kind: "loft", bend: event15.routeBend, apex: event15.result.aerialMode === "header" ? 3.2 : 1.45, speed: 21, ratio: 0.78 });
-      event15.ballRoute = make2();
-      for (let i = 0; i < 3 && event15.ballRoute.length > maxPassRange(event15.actor) + 1e-3; i++) {
-        event15.flightTarget = limitDistance(event15.start, event15.flightTarget, dist(event15.start, event15.flightTarget) * maxPassRange(event15.actor) / event15.ballRoute.length);
-        event15.ballRoute = make2();
+    v4OldPrepareRoute(event16);
+    if (event16.type === "pass" && event16.result.loft) {
+      event16.routeKind = "loft";
+      const make2 = () => buildBallRoute({ ...event16.physicalStart, z: event16.startHeight || 0 }, { ...event16.flightTarget, z: 0.85 }, { kind: "loft", bend: event16.routeBend, apex: event16.result.aerialMode === "header" ? 3.2 : 1.45, speed: 21, ratio: 0.78 });
+      event16.ballRoute = make2();
+      for (let i = 0; i < 3 && event16.ballRoute.length > maxPassRange(event16.actor) + 1e-3; i++) {
+        event16.flightTarget = limitDistance(event16.start, event16.flightTarget, dist(event16.start, event16.flightTarget) * maxPassRange(event16.actor) / event16.ballRoute.length);
+        event16.ballRoute = make2();
       }
-      event15.trace.ballRoute.kind = "loft";
-      event15.trace.ballRoute.selected = "\u9AD8\u7403\u653B\u95E8\u51C6\u5907";
-      event15.trace.ballRoute.reason = "\u4FDD\u7559\u4F20\u7403\u504F\u5DEE\uFF0C\u5B9E\u9645\u9AD8\u7403\u7EBF\u8DEF\u51B3\u5B9A\u5730\u9762\u62E6\u622A\u4E0E\u7A7A\u4E2D\u63A5\u89E6";
-      const hit = v4AerialPoint(event15);
+      event16.trace.ballRoute.kind = "loft";
+      event16.trace.ballRoute.selected = "\u9AD8\u7403\u653B\u95E8\u51C6\u5907";
+      event16.trace.ballRoute.reason = "\u4FDD\u7559\u4F20\u7403\u504F\u5DEE\uFF0C\u5B9E\u9645\u9AD8\u7403\u7EBF\u8DEF\u51B3\u5B9A\u5730\u9762\u62E6\u622A\u4E0E\u7A7A\u4E2D\u63A5\u89E6";
+      const hit = v4AerialPoint(event16);
       if (hit) {
-        const fraction2 = routeTimeAtT(event15.ballRoute, hit.t), handoff = Math2.max(0, fraction2 - 0.25 / event15.ballRoute.duration);
-        event15.v4Aerial = { mode: event15.result.aerialMode, contactPoint: hit.point, contactT: hit.t, contactFraction: fraction2, handoffFraction: handoff, handoffT: sampleBallRoute(event15.ballRoute, handoff).t, incomingRoute: event15.ballRoute, receiver: event15.result.receiver, attackSide: event15.side, sourceEventId: state.actionHistory.length + 1 };
+        const fraction2 = routeTimeAtT(event16.ballRoute, hit.t), handoff = Math2.max(0, fraction2 - 0.25 / event16.ballRoute.duration);
+        event16.v4Aerial = { mode: event16.result.aerialMode, contactPoint: hit.point, contactT: hit.t, contactFraction: fraction2, handoffFraction: handoff, handoffT: sampleBallRoute(event16.ballRoute, handoff).t, incomingRoute: event16.ballRoute, receiver: event16.result.receiver, attackSide: event16.side, sourceEventId: state.actionHistory.length + 1 };
       }
     }
-    event15.trace.ballRoute.actual = routeSummary(event15.ballRoute);
-    event15.result.actualPathRange = Number(event15.ballRoute.length.toFixed(2));
+    event16.trace.ballRoute.actual = routeSummary(event16.ballRoute);
+    event16.result.actualPathRange = Number(event16.ballRoute.length.toFixed(2));
   }
-  function v43PlanPressPolicy(event15) {
-    const carrier = event15.type === "carry" ? event15.actor : event15.result.carrier || event15.result.opponent;
-    if (event15.type === "scramble") return { mode: "loose-ball", carrier: null, maxActiveOpponents: null };
-    if (event15.type === "carry") return { mode: event15.result.moveIntent === "protect" ? "protect" : event15.result.moveIntent === "dribble" ? "advance" : "other", carrier, maxActiveOpponents: event15.result.moveIntent === "protect" ? 2 : event15.result.moveIntent === "dribble" ? 1 : 0 };
-    if (["duel", "tackle"].includes(event15.type) && carrier === state.carrier && !event15.result.outOfRange)
+  function v43PlanPressPolicy(event16) {
+    const carrier = event16.type === "carry" ? event16.actor : event16.result.carrier || event16.result.opponent;
+    if (event16.type === "scramble") return { mode: "loose-ball", carrier: null, maxActiveOpponents: null };
+    if (event16.type === "carry") return { mode: event16.result.moveIntent === "protect" ? "protect" : event16.result.moveIntent === "dribble" ? "advance" : "other", carrier, maxActiveOpponents: event16.result.moveIntent === "protect" ? 2 : event16.result.moveIntent === "dribble" ? 1 : 0 };
+    if (["duel", "tackle"].includes(event16.type) && carrier === state.carrier && !event16.result.outOfRange)
       return { mode: "protect", carrier, maxActiveOpponents: 2 };
     return { mode: "other", carrier: null, maxActiveOpponents: 0 };
   }
-  function v43CanDoublePress(event15) {
-    const policy = event15.pressPolicy;
-    if (policy?.mode !== "protect" || !["duel", "tackle", "carry"].includes(event15.type) || event15.result.outOfRange) return false;
-    const carrier = policy.carrier, from = event15.initialPositions?.get(carrier);
-    const fixed = event15.trace.pressPolicy.carrierStationaryBeforeContact;
+  function v43CanDoublePress(event16) {
+    const policy = event16.pressPolicy;
+    if (policy?.mode !== "protect" || !["duel", "tackle", "carry"].includes(event16.type) || event16.result.outOfRange) return false;
+    const carrier = policy.carrier, from = event16.initialPositions?.get(carrier);
+    const fixed = event16.trace.pressPolicy.carrierStationaryBeforeContact;
     return typeof fixed === "boolean" ? fixed : !!from && dist(from, playerPoint(carrier)) < 1e-3;
   }
   const v4OldPlanResponses = planEventResponsesStage0;
-  function planEventResponsesStage1(event15) {
-    let responses = v4OldPlanResponses(event15);
-    const used = /* @__PURE__ */ new Set([event15.actor, ...responses.map((r) => r.player)]);
+  function planEventResponsesStage1(event16) {
+    let responses = v4OldPlanResponses(event16);
+    const used = /* @__PURE__ */ new Set([event16.actor, ...responses.map((r) => r.player)]);
     const insert = (player, kind, target, priority) => {
       if (!player) return;
       responses = responses.filter((r) => r.player !== player);
@@ -21374,19 +21366,19 @@ function createGame(platform = globalThis) {
       responses.sort((a, b2) => b2.priority - a.priority);
       responses = v410LimitResponses(responses);
     };
-    if (event15.type === "pass" && event15.v4Aerial) {
-      const receive = responses.find((r) => r.player === event15.result.receiver);
-      if (receive) receive.target = event15.v4Aerial.contactPoint;
+    if (event16.type === "pass" && event16.v4Aerial) {
+      const receive = responses.find((r) => r.player === event16.result.receiver);
+      if (receive) receive.target = event16.v4Aerial.contactPoint;
     }
-    if (event15.type === "shoot" && event15.result.aerial || event15.type === "pass" && event15.v4Aerial) {
-      const point6 = (event15.result.aerial || event15.v4Aerial).contactPoint;
-      const opponents = teams[1 - event15.side].filter((p4) => !isGoalkeeper(p4) && dist(playerPoint(p4), point6) <= CELL_X * 2.7 && !(event15.type === "pass" && responses.some((r) => r.player === p4 && r.kind === "INTERCEPT"))).sort((a, b2) => dist(playerPoint(a), point6) - dist(playerPoint(b2), point6));
+    if (event16.type === "shoot" && event16.result.aerial || event16.type === "pass" && event16.v4Aerial) {
+      const point6 = (event16.result.aerial || event16.v4Aerial).contactPoint;
+      const opponents = teams[1 - event16.side].filter((p4) => !isGoalkeeper(p4) && dist(playerPoint(p4), point6) <= CELL_X * 2.7 && !(event16.type === "pass" && responses.some((r) => r.player === p4 && r.kind === "INTERCEPT"))).sort((a, b2) => dist(playerPoint(a), point6) - dist(playerPoint(b2), point6));
       insert(opponents[0], "AERIAL_DEFEND", point6, 220);
     }
-    if (["duel", "carry"].includes(event15.type)) {
-      const carrier = event15.type === "carry" ? event15.actor : event15.result.carrier || event15.result.opponent;
-      const main = event15.type === "carry" ? responses.find((r) => r.kind === "PRESS")?.player : event15.actor;
-      if (carrier && main && v43CanDoublePress(event15)) {
+    if (["duel", "carry"].includes(event16.type)) {
+      const carrier = event16.type === "carry" ? event16.actor : event16.result.carrier || event16.result.opponent;
+      const main = event16.type === "carry" ? responses.find((r) => r.kind === "PRESS")?.player : event16.actor;
+      if (carrier && main && v43CanDoublePress(event16)) {
         const candidates2 = teams[main.side].filter((p4) => p4 !== main && !isGoalkeeper(p4) && cellDistance(cellOf(playerPoint(p4)), cellOf(playerPoint(carrier))) === 1).sort((a, b2) => dist(playerPoint(a), playerPoint(carrier)) - dist(playerPoint(b2), playerPoint(carrier)));
         insert(candidates2[0], "DOUBLE_PRESS", playerPoint(carrier), 115);
       }
@@ -21404,29 +21396,29 @@ function createGame(platform = globalThis) {
         }
       }
     }
-    v4Trace(event15).actualResponses = responses.map((r) => ({ player: nameOf(r.player), kind: r.kind, target: r.target, threat: r.v4Threat || null }));
+    v4Trace(event16).actualResponses = responses.map((r) => ({ player: nameOf(r.player), kind: r.kind, target: r.target, threat: r.v4Threat || null }));
     return responses;
   }
   const v42OldResponses = planEventResponsesStage1;
-  function planEventResponsesStage2(event15) {
-    if (event15.type !== "scramble") return v42OldResponses(event15);
-    const point6 = event15.physicalStart, available = teams.flat().filter((p4) => p4 !== event15.actor && (!isGoalkeeper(p4) || isInPenaltyArea(p4.side, point6))).map((player) => ({ player, gap: cellDistance(cellOf(playerPoint(player)), cellOf(event15.start)), distance: dist(playerPoint(player), point6) })).filter((x) => x.gap <= MAX_PLAYER_STEPS).sort((a, b2) => a.gap - b2.gap || a.distance - b2.distance || skill2(b2.player, "movement") - skill2(a.player, "movement") || a.player.side - b2.player.side || a.player.num - b2.player.num);
+  function planEventResponsesStage2(event16) {
+    if (event16.type !== "scramble") return v42OldResponses(event16);
+    const point6 = event16.physicalStart, available = teams.flat().filter((p4) => p4 !== event16.actor && (!isGoalkeeper(p4) || isInPenaltyArea(p4.side, point6))).map((player) => ({ player, gap: cellDistance(cellOf(playerPoint(player)), cellOf(event16.start)), distance: dist(playerPoint(player), point6) })).filter((x) => x.gap <= MAX_PLAYER_STEPS).sort((a, b2) => a.gap - b2.gap || a.distance - b2.distance || skill2(b2.player, "movement") - skill2(a.player, "movement") || a.player.side - b2.player.side || a.player.num - b2.player.num);
     const chosen = [];
     for (const side of [0, 1]) {
-      if (side === event15.actor.side) continue;
+      if (side === event16.actor.side) continue;
       const item = available.find((x) => x.player.side === side);
       if (item) chosen.push(item);
     }
     for (const item of available) if (!chosen.includes(item) && chosen.length < MAX_RESPONDERS_PER_EVENT) chosen.push(item);
-    const responses = chosen.map((x) => ({ player: x.player, kind: isGoalkeeper(x.player) ? "CLAIM" : "SECOND_BALL", target: { ...event15.start }, priority: 180 - x.gap }));
-    event15.trace.looseBallRace = { source: "uncontrolled-in-play-ball", selection: available.map((x) => ({ player: nameOf(x.player), side: x.player.side, initialCellDistance: x.gap, distance: Number(x.distance.toFixed(3)), selected: chosen.includes(x) })), participants: [], excluded: [], ranking: [], winner: null, verdict: "single-shared-contest-baked-before-playback-revealed-at-contact" };
-    event15.trace.tasks.push(...responses.map((r) => ({ side: r.player.side, duty: r.kind, target: r.target, selected: nameOf(r.player), reason: "both-teams-nearby-race" })));
-    v4Trace(event15).actualResponses = responses.map((r) => ({ player: nameOf(r.player), kind: r.kind, target: r.target }));
+    const responses = chosen.map((x) => ({ player: x.player, kind: isGoalkeeper(x.player) ? "CLAIM" : "SECOND_BALL", target: { ...event16.start }, priority: 180 - x.gap }));
+    event16.trace.looseBallRace = { source: "uncontrolled-in-play-ball", selection: available.map((x) => ({ player: nameOf(x.player), side: x.player.side, initialCellDistance: x.gap, distance: Number(x.distance.toFixed(3)), selected: chosen.includes(x) })), participants: [], excluded: [], ranking: [], winner: null, verdict: "single-shared-contest-baked-before-playback-revealed-at-contact" };
+    event16.trace.tasks.push(...responses.map((r) => ({ side: r.player.side, duty: r.kind, target: r.target, selected: nameOf(r.player), reason: "both-teams-nearby-race" })));
+    v4Trace(event16).actualResponses = responses.map((r) => ({ player: nameOf(r.player), kind: r.kind, target: r.target }));
     return responses;
   }
   const v4OldScorePosition = scoreResponsePositionStage0;
-  function scoreResponsePositionStage1(p4, point6, intent, event15) {
-    let score = v4OldScorePosition(p4, point6, intent, event15);
+  function scoreResponsePositionStage1(p4, point6, intent, event16) {
+    let score = v4OldScorePosition(p4, point6, intent, event16);
     if (["AERIAL_ATTACK", "AERIAL_DEFEND"].includes(intent.kind)) score -= dist(point6, intent.target) * 3;
     if (intent.kind === "DOUBLE_PRESS") {
       const gap3 = cellDistance(cellOf(point6), cellOf(intent.target));
@@ -21437,22 +21429,22 @@ function createGame(platform = globalThis) {
     return score;
   }
   const v4OldPlanMovement = planSimultaneousMovementStage0;
-  function planSimultaneousMovementStage1(event15, responses) {
+  function planSimultaneousMovementStage1(event16, responses) {
     const extended = [...responses];
-    if (event15.type === "shoot" && event15.result.aerial) extended.push({ player: event15.actor, kind: "AERIAL_ATTACK", target: event15.result.aerial.contactPoint, priority: 230 });
-    if (event15.type === "pass" && event15.result.wallPhase === "first") extended.push({ player: event15.actor, kind: "WALL_RUN", target: event15.result.wallRunTarget, priority: 200 });
-    return v4OldPlanMovement(event15, extended);
+    if (event16.type === "shoot" && event16.result.aerial) extended.push({ player: event16.actor, kind: "AERIAL_ATTACK", target: event16.result.aerial.contactPoint, priority: 230 });
+    if (event16.type === "pass" && event16.result.wallPhase === "first") extended.push({ player: event16.actor, kind: "WALL_RUN", target: event16.result.wallRunTarget, priority: 200 });
+    return v4OldPlanMovement(event16, extended);
   }
-  function v4DoubleSupportStage0(event15, carrier, main) {
-    if (!v43CanDoublePress(event15) || event15.pressPolicy.carrier !== carrier) return null;
+  function v4DoubleSupportStage0(event16, carrier, main) {
+    if (!v43CanDoublePress(event16) || event16.pressPolicy.carrier !== carrier) return null;
     const c = cellOf(playerPoint(carrier)), m = cellOf(playerPoint(main));
-    const eligible = event15.responses.filter((r) => r.kind === "DOUBLE_PRESS" && r.player !== main && r.player.side === main.side).filter((r) => {
+    const eligible = event16.responses.filter((r) => r.kind === "DOUBLE_PRESS" && r.player !== main && r.player.side === main.side).filter((r) => {
       const h = cellOf(playerPoint(r.player));
       return cellDistance(c, h) === 1 && (h.col !== m.col || h.row !== m.row);
     });
     const helper = eligible.find((r) => {
-      const touch = adjacentContact(carrier, r.player, event15);
-      return (v45Movement(event15, r.player)?.pathSteps || 0) === 0 && touch && (event15.result.moveIntent === "protect" || touch.time <= (event15.contact?.time ?? Infinity) + 0.035);
+      const touch = adjacentContact(carrier, r.player, event16);
+      return (v45Movement(event16, r.player)?.pathSteps || 0) === 0 && touch && (event16.result.moveIntent === "protect" || touch.time <= (event16.contact?.time ?? Infinity) + 0.035);
     })?.player;
     if (!helper) return null;
     const bonus = clamp41((skill2(helper, "pressing") - 40) / 12 + 2, 2, 6);
@@ -21461,23 +21453,23 @@ function createGame(platform = globalThis) {
   const v4OldContestScore = contestScoreStage0;
   function contestScoreStage1(p4, point6, type, attackingSide, distanceOverride) {
     let score = v4OldContestScore(p4, point6, type, attackingSide, distanceOverride);
-    const event15 = state.event;
-    if (type === "TACKLE" && event15?.contact && v43CanDoublePress(event15) && p4 === event15.contact.challenger) {
-      const combo = event15.contact.helper ? { helper: event15.contact.helper, bonus: event15.result.doubleTeam?.bonus || 2 } : null;
+    const event16 = state.event;
+    if (type === "TACKLE" && event16?.contact && v43CanDoublePress(event16) && p4 === event16.contact.challenger) {
+      const combo = event16.contact.helper ? { helper: event16.contact.helper, bonus: event16.result.doubleTeam?.bonus || 2 } : null;
       if (combo) {
         score += combo.bonus;
-        event15.result.doubleTeam = { helper: combo.helper, bonus: combo.bonus, maximumBonus: 6, singleContest: true, participants: 3 };
+        event16.result.doubleTeam = { helper: combo.helper, bonus: combo.bonus, maximumBonus: 6, singleContest: true, participants: 3 };
       }
     }
     return score;
   }
-  function v4ContactTags(event15) {
-    if (!event15.result.contactOccurred) return;
-    const { carrier, challenger } = event15.contact;
-    event15.result.feint = !isGoalkeeper(carrier) && skill2(carrier, "dribbling") >= BALANCE.main.contactAnimation.feint;
-    event15.result.slide = !!event15.result.slide;
-    if (event15.result.slide) {
-      event15.timeline.config.recover = Math2.max(event15.timeline.config.recover, motionResultOwner(event15) === challenger ? 1.95 : 1.05);
+  function v4ContactTags(event16) {
+    if (!event16.result.contactOccurred) return;
+    const { carrier, challenger } = event16.contact;
+    event16.result.feint = !isGoalkeeper(carrier) && skill2(carrier, "dribbling") >= BALANCE.main.contactAnimation.feint;
+    event16.result.slide = !!event16.result.slide;
+    if (event16.result.slide) {
+      event16.timeline.config.recover = Math2.max(event16.timeline.config.recover, motionResultOwner(event16) === challenger ? 1.95 : 1.05);
     }
   }
   const v4OldResolveDuel = resolveDuelStage0, v4OldResolveCarry = resolveCarryStage0, v4OldResolveTackle = resolveTackleStage0;
@@ -21498,191 +21490,191 @@ function createGame(platform = globalThis) {
     return tail;
   }
   const v4OldRecovery = sampleBallRecoveryStage0;
-  function sampleBallRecoveryStage1(event15, elapsed) {
-    if (event15.v4UncontactedIncoming) {
-      const a = event15.result.aerial, time = Math2.max(0, elapsed - event15.releaseTime), remaining = event15.v4UncontactedIncoming.duration;
+  function sampleBallRecoveryStage1(event16, elapsed) {
+    if (event16.v4UncontactedIncoming) {
+      const a = event16.result.aerial, time = Math2.max(0, elapsed - event16.releaseTime), remaining = event16.v4UncontactedIncoming.duration;
       if (time < remaining) return sampleBallRoute(a.incomingRoute, a.contactFraction + time / a.incomingRoute.duration);
       const end = a.incomingRoute.to;
       return { ...end, z: (end.z || 0) * (1 - motionEase((time - remaining) / 0.3)) };
     }
-    return v4OldRecovery(event15, elapsed);
+    return v4OldRecovery(event16, elapsed);
   }
   const v4OldPrepareMotion = prepareEventMotionStage0;
-  function prepareEventMotionStage1(event15) {
-    v4OldPrepareMotion(event15);
-    const r = event15.result;
+  function prepareEventMotionStage1(event16) {
+    v4OldPrepareMotion(event16);
+    const r = event16.result;
     if (r.outcome === "aerial_pending") {
-      event15.timeline.config.recover = 0;
-      event15.duration = event15.impactTime;
-      event15.timeline.total = event15.duration;
-      event15.timeline.flightEnd = event15.impactTime;
-      event15.ballAfter = [];
+      event16.timeline.config.recover = 0;
+      event16.duration = event16.impactTime;
+      event16.timeline.total = event16.duration;
+      event16.timeline.flightEnd = event16.impactTime;
+      event16.ballAfter = [];
     }
-    if (event15.type === "shoot" && r.aerial) {
-      const a = r.aerial, oldRelease = event15.releaseTime;
+    if (event16.type === "shoot" && r.aerial) {
+      const a = r.aerial, oldRelease = event16.releaseTime;
       const tail = a.incomingRoute.duration * (a.contactFraction - a.handoffFraction);
       const shift = tail - oldRelease;
-      event15.releaseTime = tail;
-      event15.timeline.responseEnd = tail;
-      event15.timeline.windEnd = Math2.min(0.12, tail * 0.4);
-      event15.timeline.config.response = tail - event15.timeline.windEnd;
-      event15.impactTime += shift;
-      event15.duration += shift;
-      event15.timeline.flightEnd = event15.impactTime;
-      event15.timeline.total = event15.duration;
-      for (const clip3 of event15.trace.animations) {
+      event16.releaseTime = tail;
+      event16.timeline.responseEnd = tail;
+      event16.timeline.windEnd = Math2.min(0.12, tail * 0.4);
+      event16.timeline.config.response = tail - event16.timeline.windEnd;
+      event16.impactTime += shift;
+      event16.duration += shift;
+      event16.timeline.flightEnd = event16.impactTime;
+      event16.timeline.total = event16.duration;
+      for (const clip3 of event16.trace.animations) {
         clip3.start = Math2.max(0, clip3.start + shift);
       }
-      event15.incomingAerial = a;
-      for (const p4 of [event15.actor, ...event15.responses.filter((q) => q.kind === "AERIAL_DEFEND").map((q) => q.player)]) {
-        const track = event15.motion.tracks.get(p4);
+      event16.incomingAerial = a;
+      for (const p4 of [event16.actor, ...event16.responses.filter((q) => q.kind === "AERIAL_DEFEND").map((q) => q.player)]) {
+        const track = event16.motion.tracks.get(p4);
         if (canReachBall(p4, a.contactPoint)) {
           track.approach = ballContactAnchor(p4, a.contactPoint);
           track.anchor = { ...track.approach };
         }
       }
       if (!r.aerialAttempt.actualShot) {
-        event15.impactTime = event15.releaseTime;
-        event15.timeline.flightEnd = event15.releaseTime;
-        event15.duration = event15.releaseTime + 1.05;
-        event15.timeline.total = event15.duration;
-        event15.timeline.config.recover = 1.05;
+        event16.impactTime = event16.releaseTime;
+        event16.timeline.flightEnd = event16.releaseTime;
+        event16.duration = event16.releaseTime + 1.05;
+        event16.timeline.total = event16.duration;
+        event16.timeline.config.recover = 1.05;
         if (r.outcome === "aerial_missed") {
           const tail2 = v4IncomingTail(a);
-          event15.v4UncontactedIncoming = tail2;
-          event15.ballAfter = [tail2, buildBallRoute(a.incomingRoute.to, { ...a.incomingRoute.to, z: 0 }, { kind: "landing_after_miss", ratio: 0, apex: 0, duration: 0.3 })];
-          v4Trace(event15).uncontactedIncoming = { sourceEventId: a.sourceEventId, sourceContactT: a.contactT, sourceContactFraction: a.contactFraction, tail: routeSummary(tail2) };
-        } else event15.ballAfter = [buildBallRoute(a.contactPoint, { ...r.landing, z: 0 }, { kind: "clearance", apex: 0.7, speed: 13, duration: 0.8 })];
+          event16.v4UncontactedIncoming = tail2;
+          event16.ballAfter = [tail2, buildBallRoute(a.incomingRoute.to, { ...a.incomingRoute.to, z: 0 }, { kind: "landing_after_miss", ratio: 0, apex: 0, duration: 0.3 })];
+          v4Trace(event16).uncontactedIncoming = { sourceEventId: a.sourceEventId, sourceContactT: a.contactT, sourceContactFraction: a.contactFraction, tail: routeSummary(tail2) };
+        } else event16.ballAfter = [buildBallRoute(a.contactPoint, { ...r.landing, z: 0 }, { kind: "clearance", apex: 0.7, speed: 13, duration: 0.8 })];
       }
-      event15.motion.recoveryDribble = null;
-      event15.motion.initialDribble = null;
-      bakeControlMotions(event15);
-      if (r.aerialAttempt.actualShot) v4Clip(event15, a.mode === "header" ? "header_attack" : "volley", event15.actor, event15.releaseTime, null, 80);
-      else v4Clip(event15, a.mode === "header" ? "header_miss" : "volley_miss", event15.actor, event15.releaseTime, null, 80);
+      event16.motion.recoveryDribble = null;
+      event16.motion.initialDribble = null;
+      bakeControlMotions(event16);
+      if (r.aerialAttempt.actualShot) v4Clip(event16, a.mode === "header" ? "header_attack" : "volley", event16.actor, event16.releaseTime, null, 80);
+      else v4Clip(event16, a.mode === "header" ? "header_miss" : "volley_miss", event16.actor, event16.releaseTime, null, 80);
       if (r.outcome === "aerial_redirected") {
-        const winner = teams[event15.side].find((p4) => nameOf(p4) === r.aerialAttempt.winner);
-        if (winner) v4Clip(event15, a.mode === "header" ? "header_attack" : "volley", winner, event15.releaseTime, null, 80);
+        const winner = teams[event16.side].find((p4) => nameOf(p4) === r.aerialAttempt.winner);
+        if (winner) v4Clip(event16, a.mode === "header" ? "header_attack" : "volley", winner, event16.releaseTime, null, 80);
       }
-      for (const q of event15.responses.filter((q2) => q2.kind === "AERIAL_DEFEND")) {
+      for (const q of event16.responses.filter((q2) => q2.kind === "AERIAL_DEFEND")) {
         const winner = r.aerialAttempt.winner === nameOf(q.player);
-        if (a.mode === "header") v4Clip(event15, winner ? "header_defend" : "header_miss", q.player, event15.releaseTime, null, 80);
-        else if (winner) registerMotion(event15, 12, q.player, Math2.max(0, event15.releaseTime - 0.08), event15.releaseTime + 0.24, "\u4F4E\u4F4D\u6765\u7403\u62A2\u5148\u7834\u574F\uFF0C\u4E0D\u64AD\u653E\u5934\u7403");
-        else v4Clip(event15, "block_miss", q.player, event15.releaseTime, null, 80);
+        if (a.mode === "header") v4Clip(event16, winner ? "header_defend" : "header_miss", q.player, event16.releaseTime, null, 80);
+        else if (winner) registerMotion(event16, 12, q.player, Math2.max(0, event16.releaseTime - 0.08), event16.releaseTime + 0.24, "\u4F4E\u4F4D\u6765\u7403\u62A2\u5148\u7834\u574F\uFF0C\u4E0D\u64AD\u653E\u5934\u7403");
+        else v4Clip(event16, "block_miss", q.player, event16.releaseTime, null, 80);
       }
     }
     const taskClips = { MARK: "mark_run", COVER: "cover_run", CUT_LANE: "cut_lane_run", SUPPORT: "support_run", SUPPORT_WIDE: "wide_support_run", RECEIVE: "receive_run", FORWARD_RUN: "forward_run", SECOND_BALL: "second_ball_run", REBOUND_READY: "forward_run" };
-    for (const response of event15.responses) {
-      if (event15.motion.tracks.get(response.player).moving && taskClips[response.kind]) v4RunClip(event15, taskClips[response.kind], response.player);
+    for (const response of event16.responses) {
+      if (event16.motion.tracks.get(response.player).moving && taskClips[response.kind]) v4RunClip(event16, taskClips[response.kind], response.player);
     }
-    if (event15.result.contactOccurred) {
-      const c = event15.contact, owner = event15.motion.owner, retained = owner === c.carrier;
-      if (event15.result.slide) v4Clip(event15, owner === c.challenger ? "slide_win" : r.outcome === "loose" ? "slide_loose" : "slide_miss", c.challenger, event15.impactTime, null, 70);
-      if (event15.result.feint) v4Clip(event15, retained ? r.retentionMode === "escape" ? "feint_escape" : "feint_stay" : "feint_lost", c.carrier, event15.impactTime, retained ? event15.motion.bufferEnd : null, 60);
-      if (r.doubleTeam && v43CanDoublePress(event15)) {
+    if (event16.result.contactOccurred) {
+      const c = event16.contact, owner = event16.motion.owner, retained = owner === c.carrier;
+      if (event16.result.slide) v4Clip(event16, owner === c.challenger ? "slide_win" : r.outcome === "loose" ? "slide_loose" : "slide_miss", c.challenger, event16.impactTime, null, 70);
+      if (event16.result.feint) v4Clip(event16, retained ? r.retentionMode === "escape" ? "feint_escape" : "feint_stay" : "feint_lost", c.carrier, event16.impactTime, retained ? event16.motion.bufferEnd : null, 60);
+      if (r.doubleTeam && v43CanDoublePress(event16)) {
         const helper = r.doubleTeam.helper;
-        v4Clip(event15, "double_support", helper, event15.impactTime, null, 45);
-        if (!r.slide) v4Clip(event15, "double_press", c.challenger, event15.impactTime, null, 45);
+        v4Clip(event16, "double_support", helper, event16.impactTime, null, 45);
+        if (!r.slide) v4Clip(event16, "double_press", c.challenger, event16.impactTime, null, 45);
       }
     }
-    if (event15.type === "pass") {
-      if (r.receiver !== event15.motion.owner && r.outcome !== "aerial_pending") v4Clip(event15, "receive_miss", r.receiver, event15.impactTime, null, 45);
-      if (event15.v4KeeperRelease) v4Clip(event15, "keeper_release", event15.actor, event15.releaseTime, event15.releaseTime + 0.08, 60);
-      if (r.wallPhase) v4Clip(event15, r.wallPhase === "first" ? "wall_pass" : "wall_return", event15.actor, event15.releaseTime, event15.releaseTime + 0.14, 55);
-      if (r.wallPhase === "first") v4RunClip(event15, "forward_run", event15.actor, event15.releaseTime, event15.duration);
+    if (event16.type === "pass") {
+      if (r.receiver !== event16.motion.owner && r.outcome !== "aerial_pending") v4Clip(event16, "receive_miss", r.receiver, event16.impactTime, null, 45);
+      if (event16.v4KeeperRelease) v4Clip(event16, "keeper_release", event16.actor, event16.releaseTime, event16.releaseTime + 0.08, 60);
+      if (r.wallPhase) v4Clip(event16, r.wallPhase === "first" ? "wall_pass" : "wall_return", event16.actor, event16.releaseTime, event16.releaseTime + 0.14, 55);
+      if (r.wallPhase === "first") v4RunClip(event16, "forward_run", event16.actor, event16.releaseTime, event16.duration);
     }
-    if (event15.type === "shoot") {
+    if (event16.type === "shoot") {
       for (const attempt of r.blockAttempts || []) if (attempt.result === "failed" && attempt.timeFraction <= (r.impactFraction ?? 1)) {
         const p4 = teams.flat().find((p5) => nameOf(p5) === attempt.player);
-        v4Clip(event15, "block_miss", p4, event15.releaseTime + event15.timeline.nominalFlight * attempt.timeFraction, null, 55);
+        v4Clip(event16, "block_miss", p4, event16.releaseTime + event16.timeline.nominalFlight * attempt.timeFraction, null, 55);
       }
-      if (r.outcome === "blocked" && r.controlled) v4Clip(event15, "block_control", r.blocker, event15.impactTime, null, 65);
-      const keeper2 = v415RolePlayer(1 - event15.side, 0), save = event15.trace.contests.find((c) => c.type === "SAVE");
+      if (r.outcome === "blocked" && r.controlled) v4Clip(event16, "block_control", r.blocker, event16.impactTime, null, 65);
+      const keeper2 = v415RolePlayer(1 - event16.side, 0), save = event16.trace.contests.find((c) => c.type === "SAVE");
       if (save && save.winner !== nameOf(keeper2) && r.outcome === "goal") {
-        const at2 = event15.releaseTime + event15.timeline.nominalFlight * routeTimeAtT(event15.ballRoute, eventRouteHit(event15, save.point).t);
-        v4Clip(event15, "save_miss", keeper2, at2, null, 65);
+        const at2 = event16.releaseTime + event16.timeline.nominalFlight * routeTimeAtT(event16.ballRoute, eventRouteHit(event16, save.point).t);
+        v4Clip(event16, "save_miss", keeper2, at2, null, 65);
       }
       const prior = state.actionHistory.at(-1), origin = state.looseOrigin;
-      if (!r.aerial && origin && prior?.action === "scramble" && prior.result.winner === nameOf(event15.actor) && origin.side === event15.side) {
+      if (!r.aerial && origin && prior?.action === "scramble" && prior.result.winner === nameOf(event16.actor) && origin.side === event16.side) {
         r.followup = true;
-        v4Clip(event15, "followup_shot", event15.actor, event15.releaseTime, event15.releaseTime + 0.2, 60);
+        v4Clip(event16, "followup_shot", event16.actor, event16.releaseTime, event16.releaseTime + 0.2, 60);
       }
     }
-    if (event15.type === "scramble") {
-      for (const p4 of /* @__PURE__ */ new Set([event15.actor, ...event15.responses.map((q) => q.player)])) {
-        if (p4 !== event15.motion.owner && canReachBall(p4, event15.result.impactPoint || event15.result.landing)) v4Clip(event15, "receive_miss", p4, event15.impactTime, null, 45);
+    if (event16.type === "scramble") {
+      for (const p4 of /* @__PURE__ */ new Set([event16.actor, ...event16.responses.map((q) => q.player)])) {
+        if (p4 !== event16.motion.owner && canReachBall(p4, event16.result.impactPoint || event16.result.landing)) v4Clip(event16, "receive_miss", p4, event16.impactTime, null, 45);
       }
     }
-    if (event15.type === "scramble" && event15.motion.owner && isGoalkeeper(event15.motion.owner) && state.looseOrigin?.keeper === nameOf(event15.motion.owner)) v4Clip(event15, "keeper_second_claim", event15.motion.owner, event15.impactTime, null, 70);
-    v4Trace(event15).branch = { outcome: r.outcome, contactOccurred: !!r.contactOccurred, retentionMode: r.retentionMode || null, slide: !!r.slide, feint: !!r.feint, doubleTeam: r.doubleTeam ? { helper: nameOf(r.doubleTeam.helper), bonus: r.doubleTeam.bonus, maximumBonus: 6, singleContest: true } : null, wallPhase: r.wallPhase || null, aerial: r.aerialAttempt || null, followup: !!r.followup };
+    if (event16.type === "scramble" && event16.motion.owner && isGoalkeeper(event16.motion.owner) && state.looseOrigin?.keeper === nameOf(event16.motion.owner)) v4Clip(event16, "keeper_second_claim", event16.motion.owner, event16.impactTime, null, 70);
+    v4Trace(event16).branch = { outcome: r.outcome, contactOccurred: !!r.contactOccurred, retentionMode: r.retentionMode || null, slide: !!r.slide, feint: !!r.feint, doubleTeam: r.doubleTeam ? { helper: nameOf(r.doubleTeam.helper), bonus: r.doubleTeam.bonus, maximumBonus: 6, singleContest: true } : null, wallPhase: r.wallPhase || null, aerial: r.aerialAttempt || null, followup: !!r.followup };
   }
-  function v4ControlHeight(event15, p4) {
-    return isGoalkeeper(p4) && inGridPenaltyArea(p4.side, playerPoint(p4)) && (event15.type === "scramble" || event15.type === "pass" && event15.side !== p4.side || event15.type === "shoot" && event15.result.outcome === "saved" && event15.result.caught) ? 0.9 : 0;
+  function v4ControlHeight(event16, p4) {
+    return isGoalkeeper(p4) && inGridPenaltyArea(p4.side, playerPoint(p4)) && (event16.type === "scramble" || event16.type === "pass" && event16.side !== p4.side || event16.type === "shoot" && event16.result.outcome === "saved" && event16.result.caught) ? 0.9 : 0;
   }
-  function v4ControlBall(event15, root, to, p4) {
-    return v4ControlHeight(event15, p4) ? { ...root, z: 0.9 } : controlledOffset(root, to, p4.side);
+  function v4ControlBall(event16, root, to, p4) {
+    return v4ControlHeight(event16, p4) ? { ...root, z: 0.9 } : controlledOffset(root, to, p4.side);
   }
   const v4OldBakeControl = bakeControlMotionsStage0;
-  function bakeControlMotionsStage1(event15) {
-    v4OldBakeControl(event15);
-    const m = event15.motion;
-    if (event15.result.slide && !event15.quickContact && m.owner === event15.contact?.challenger && m.recoveryDribble) {
-      m.bufferEnd = event15.impactTime + 0.78;
-      m.recoveryDribble = dribble(motionWaypoints(m.bufferRoot, m.tracks.get(m.owner).to), m.bufferEnd, event15.duration, { startBall: m.bufferBall });
+  function bakeControlMotionsStage1(event16) {
+    v4OldBakeControl(event16);
+    const m = event16.motion;
+    if (event16.result.slide && !event16.quickContact && m.owner === event16.contact?.challenger && m.recoveryDribble) {
+      m.bufferEnd = event16.impactTime + 0.78;
+      m.recoveryDribble = dribble(motionWaypoints(m.bufferRoot, m.tracks.get(m.owner).to), m.bufferEnd, event16.duration, { startBall: m.bufferBall });
       m.controlTouches = m.controlTouches.filter((t) => t.phase !== "control-recovery");
       m.controlTouches.push(...m.recoveryDribble.touches.map((time) => ({ time, player: nameOf(m.owner), phase: "control-recovery" })));
     }
   }
   const v4OldSamplePlayer = samplePlayerMotionStage0;
-  function samplePlayerMotionStage1(event15, p4, elapsed) {
-    const sample3 = v4OldSamplePlayer(event15, p4, elapsed), track = event15.motion.tracks.get(p4);
-    if (event15.type === "pass" && event15.result.wallPhase === "first" && p4 === event15.actor) {
-      sample3.point = elapsed <= event15.releaseTime ? { ...track.from } : motionLerp(track.from, track.to, motionEase((elapsed - event15.releaseTime) / (event15.duration - event15.releaseTime || 1)));
+  function samplePlayerMotionStage1(event16, p4, elapsed) {
+    const sample3 = v4OldSamplePlayer(event16, p4, elapsed), track = event16.motion.tracks.get(p4);
+    if (event16.type === "pass" && event16.result.wallPhase === "first" && p4 === event16.actor) {
+      sample3.point = elapsed <= event16.releaseTime ? { ...track.from } : motionLerp(track.from, track.to, motionEase((elapsed - event16.releaseTime) / (event16.duration - event16.releaseTime || 1)));
     }
-    const active = (event15.trace.v4?.clips || []).filter((c) => c.player === nameOf(p4) && elapsed >= c.start && elapsed < c.end).sort((a, b2) => b2.priority - a.priority);
+    const active = (event16.trace.v4?.clips || []).filter((c) => c.player === nameOf(p4) && elapsed >= c.start && elapsed < c.end).sort((a, b2) => b2.priority - a.priority);
     if (active[0]) {
       const c = active[0], q = c.loop ? (elapsed - c.start) * 2 % 1 : clamp41((elapsed - c.start) / (c.duration || c.end - c.start), 0, 1);
-      if (!((event15.motion.owner === p4 && event15.motion.recoveryDribble && elapsed >= event15.motion.bufferEnd || event15.motion.initialCarrier === p4 && event15.motion.initialDribble && elapsed < event15.impactTime) && c.priority < 70)) {
+      if (!((event16.motion.owner === p4 && event16.motion.recoveryDribble && elapsed >= event16.motion.bufferEnd || event16.motion.initialCarrier === p4 && event16.motion.initialDribble && elapsed < event16.impactTime) && c.priority < 70)) {
         sample3.pose = c.key.startsWith("feint_") ? sampleActionPose("feint", elapsed - c.start, { duration: c.duration, outcome: c.key === "feint_lost" ? "lost" : "kept" }) : sampleFootballPose(c.key, q, { side: p4.side });
         sample3.activeAnimation = V4_IDS[c.key];
         sample3.clip = c;
         sample3.clipQ = q;
       }
     }
-    const next = v4OldSamplePlayer(event15, p4, Math2.min(event15.duration, elapsed + 0.015)).point;
+    const next = v4OldSamplePlayer(event16, p4, Math2.min(event16.duration, elapsed + 0.015)).point;
     const moving2 = dist(sample3.point, next) > 1e-4;
-    let kind = moving2 ? "move" : event15.type;
-    const target = p4 === event15.actor && (event15.type === "pass" || event15.type === "shoot") ? event15.flightTarget || event15.target : event15.contact?.point || event15.result.impactPoint || event15.start;
-    if (p4 === event15.actor && (event15.type === "pass" || event15.type === "shoot") && elapsed <= event15.releaseTime + 0.2) kind = event15.type;
-    if (event15.contact && (p4 === event15.contact.challenger || p4 === event15.contact.helper) && elapsed <= event15.impactTime + 0.1) kind = "tackle";
-    sample3.direction = chooseMotionDirection({ type: kind, player: sample3.point, movement: moving2 ? { from: sample3.point, to: next } : null, target, contact: event15.contact?.point, fallback: { x: sample3.facing, y: 0 } });
+    let kind = moving2 ? "move" : event16.type;
+    const target = p4 === event16.actor && (event16.type === "pass" || event16.type === "shoot") ? event16.flightTarget || event16.target : event16.contact?.point || event16.result.impactPoint || event16.start;
+    if (p4 === event16.actor && (event16.type === "pass" || event16.type === "shoot") && elapsed <= event16.releaseTime + 0.2) kind = event16.type;
+    if (event16.contact && (p4 === event16.contact.challenger || p4 === event16.contact.helper) && elapsed <= event16.impactTime + 0.1) kind = "tackle";
+    sample3.direction = chooseMotionDirection({ type: kind, player: sample3.point, movement: moving2 ? { from: sample3.point, to: next } : null, target, contact: event16.contact?.point, fallback: { x: sample3.facing, y: 0 } });
     sample3.screenDirection = projectWorldDirection(project, sample3.point, sample3.direction);
     return sample3;
   }
   const v4OldUpdateMotion = updateEventMotionStage0;
-  function updateEventMotionStage1(event15) {
-    event15.v4PlaybackOverride = true;
-    v4OldUpdateMotion(event15);
-    const e = Math2.min(event15.elapsed, event15.duration);
-    if (event15.v4KeeperRelease && e < event15.releaseTime) {
-      const d = event15.v4KeeperRelease, win = Math2.min(0.32, Math2.max(0.06, event15.releaseTime)), q = motionEase((e - Math2.max(0, event15.releaseTime - win)) / win);
+  function updateEventMotionStage1(event16) {
+    event16.v4PlaybackOverride = true;
+    v4OldUpdateMotion(event16);
+    const e = Math2.min(event16.elapsed, event16.duration);
+    if (event16.v4KeeperRelease && e < event16.releaseTime) {
+      const d = event16.v4KeeperRelease, win = Math2.min(0.32, Math2.max(0.06, event16.releaseTime)), q = motionEase((e - Math2.max(0, event16.releaseTime - win)) / win);
       state.ball.x = d.from.x + (d.to.x - d.from.x) * q;
       state.ball.y = d.from.y + (d.to.y - d.from.y) * q;
       state.ballZ = 0.9 * (1 - q);
     }
-    if (event15.incomingAerial && e < event15.releaseTime) {
-      const a = event15.incomingAerial, q = a.handoffFraction + e / a.incomingRoute.duration, ball = sampleBallRoute(a.incomingRoute, q);
+    if (event16.incomingAerial && e < event16.releaseTime) {
+      const a = event16.incomingAerial, q = a.handoffFraction + e / a.incomingRoute.duration, ball = sampleBallRoute(a.incomingRoute, q);
       state.ball.x = ball.x;
       state.ball.y = ball.y;
       state.ballZ = ball.z;
     }
-    if (event15.result.aerialAttempt && !event15.result.aerialAttempt.actualShot && e >= event15.releaseTime) {
-      const ball = sampleBallRecovery(event15, e);
+    if (event16.result.aerialAttempt && !event16.result.aerialAttempt.actualShot && e >= event16.releaseTime) {
+      const ball = sampleBallRecovery(event16, e);
       state.ball.x = ball.x;
       state.ball.y = ball.y;
       state.ballZ = ball.z || 0;
     }
     state.ballHeight = state.ballZ * 22 * project(state.ball.x, state.ball.y).s;
-    captureMotionSample(event15);
+    captureMotionSample(event16);
   }
   const v4OldSetPossession = setPossessionStage0;
   function setPossessionStage1(p4) {
@@ -21745,129 +21737,129 @@ function createGame(platform = globalThis) {
   }
   BALL_ROUTE_LABELS.loft = "\u9AD8\u7403\u653B\u95E8\u51C6\u5907";
   const v42PrepareMotion = prepareEventMotionStage1;
-  function prepareEventMotionStage2(event15) {
-    v42PrepareMotion(event15);
-    if (event15.type !== "scramble") return;
-    const arrivals = new Set((event15.looseArrivals || []).map((x) => x.player));
-    event15.trace.animations = event15.trace.animations.filter((a) => ![13, 28, 106, 108].includes(a.id) || [...arrivals].some((p4) => nameOf(p4) === a.player));
-    event15.trace.v4.clips = event15.trace.v4.clips.filter((c) => !["receive_miss", "second_ball_run"].includes(c.key));
-    for (const arrival of event15.looseArrivals || []) {
+  function prepareEventMotionStage2(event16) {
+    v42PrepareMotion(event16);
+    if (event16.type !== "scramble") return;
+    const arrivals = new Set((event16.looseArrivals || []).map((x) => x.player));
+    event16.trace.animations = event16.trace.animations.filter((a) => ![13, 28, 106, 108].includes(a.id) || [...arrivals].some((p4) => nameOf(p4) === a.player));
+    event16.trace.v4.clips = event16.trace.v4.clips.filter((c) => !["receive_miss", "second_ball_run"].includes(c.key));
+    for (const arrival of event16.looseArrivals || []) {
       const p4 = arrival.player;
       if (!isGoalkeeper(p4)) {
-        v4RunClip(event15, "second_ball_run", p4, 0, event15.impactTime);
-        if (p4 !== event15.motion.owner) {
-          const end = Math2.min(event15.duration, event15.impactTime + 0.65);
-          v4Trace(event15).clips.push({ key: "receive_miss", player: nameOf(p4), start: event15.impactTime, end, duration: end - event15.impactTime, contact: null, priority: 45 });
-          registerMotion(event15, 106, p4, event15.impactTime, end, "\u540C\u6B21\u591A\u4EBA\u4E89\u62A2\u672A\u83B7\u7403\uFF0C\u7ED3\u679C\u65F6\u523B\u624D\u6536\u52BF");
+        v4RunClip(event16, "second_ball_run", p4, 0, event16.impactTime);
+        if (p4 !== event16.motion.owner) {
+          const end = Math2.min(event16.duration, event16.impactTime + 0.65);
+          v4Trace(event16).clips.push({ key: "receive_miss", player: nameOf(p4), start: event16.impactTime, end, duration: end - event16.impactTime, contact: null, priority: 45 });
+          registerMotion(event16, 106, p4, event16.impactTime, end, "\u540C\u6B21\u591A\u4EBA\u4E89\u62A2\u672A\u83B7\u7403\uFF0C\u7ED3\u679C\u65F6\u523B\u624D\u6536\u52BF");
         }
       }
     }
-    if (event15.trace.looseBallRace) event15.trace.looseBallRace.contactTime = event15.impactTime;
+    if (event16.trace.looseBallRace) event16.trace.looseBallRace.contactTime = event16.impactTime;
   }
   const v42SampleMotion = samplePlayerMotionStage1;
-  function samplePlayerMotionStage2(event15, p4, elapsed) {
-    const sample3 = v42SampleMotion(event15, p4, elapsed);
-    if (event15.type === "scramble" && elapsed < event15.impactTime && !isGoalkeeper(p4) && event15.looseArrivals?.some((a) => a.player === p4) && sample3.activeAnimation === 105) sample3.activeAnimation = 13;
+  function samplePlayerMotionStage2(event16, p4, elapsed) {
+    const sample3 = v42SampleMotion(event16, p4, elapsed);
+    if (event16.type === "scramble" && elapsed < event16.impactTime && !isGoalkeeper(p4) && event16.looseArrivals?.some((a) => a.player === p4) && sample3.activeAnimation === 105) sample3.activeAnimation = 13;
     return sample3;
   }
   const v42UpdateMotion = updateEventMotionStage1;
-  function updateEventMotionStage2(event15) {
-    v42UpdateMotion(event15);
-    if (event15.type === "scramble" && event15.elapsed >= event15.impactTime && !event15.trace.looseBallRace.revealedAt) {
-      event15.trace.looseBallRace.revealedAt = (/* @__PURE__ */ new Date()).toISOString();
-      event15.trace.looseBallRace.revealedPhaseSeconds = Math2.min(event15.elapsed, event15.duration);
+  function updateEventMotionStage2(event16) {
+    v42UpdateMotion(event16);
+    if (event16.type === "scramble" && event16.elapsed >= event16.impactTime && !event16.trace.looseBallRace.revealedAt) {
+      event16.trace.looseBallRace.revealedAt = (/* @__PURE__ */ new Date()).toISOString();
+      event16.trace.looseBallRace.revealedPhaseSeconds = Math2.min(event16.elapsed, event16.duration);
     }
   }
   const v44PreviousSample = samplePlayerMotionStage2;
-  function samplePlayerMotionStage3(event15, p4, elapsed) {
-    const sample3 = v44PreviousSample(event15, p4, elapsed);
-    if (event15.type !== "scramble") return sample3;
-    const track = event15.motion.tracks.get(p4), m = event15.motion, arrived = event15.looseArrivals?.some((a) => a.player === p4);
+  function samplePlayerMotionStage3(event16, p4, elapsed) {
+    const sample3 = v44PreviousSample(event16, p4, elapsed);
+    if (event16.type !== "scramble") return sample3;
+    const track = event16.motion.tracks.get(p4), m = event16.motion, arrived = event16.looseArrivals?.some((a) => a.player === p4);
     let from, to;
-    if (elapsed < event15.impactTime) {
+    if (elapsed < event16.impactTime) {
       from = track.from;
       to = track.anchor;
-      sample3.point = quickLoosePoint(from, to, 0, event15.impactTime, elapsed);
+      sample3.point = quickLoosePoint(from, to, 0, event16.impactTime, elapsed);
       if (arrived && !isGoalkeeper(p4)) sample3.activeAnimation = 13;
     } else if (p4 !== m.owner) {
       from = track.anchor;
       to = track.to;
-      sample3.point = quickLoosePoint(from, to, event15.impactTime, event15.duration, elapsed);
+      sample3.point = quickLoosePoint(from, to, event16.impactTime, event16.duration, elapsed);
     } else {
       from = elapsed < m.bufferEnd ? track.anchor : m.bufferRoot;
       to = elapsed < m.bufferEnd ? m.bufferRoot : track.to;
     }
-    const moving2 = dist(from, to) > 0.1 && (p4 !== m.owner || elapsed >= m.bufferEnd || elapsed < event15.impactTime);
-    sample3.pose = quickLoosePose(moving2, p4 === m.owner && elapsed >= event15.impactTime, isGoalkeeper(p4));
-    const direction = chooseMotionDirection({ type: "move", player: sample3.point, movement: moving2 ? { from, to } : null, target: event15.result.impactPoint || event15.start, fallback: { x: sample3.facing, y: 0 } });
+    const moving2 = dist(from, to) > 0.1 && (p4 !== m.owner || elapsed >= m.bufferEnd || elapsed < event16.impactTime);
+    sample3.pose = quickLoosePose(moving2, p4 === m.owner && elapsed >= event16.impactTime, isGoalkeeper(p4));
+    const direction = chooseMotionDirection({ type: "move", player: sample3.point, movement: moving2 ? { from, to } : null, target: event16.result.impactPoint || event16.start, fallback: { x: sample3.facing, y: 0 } });
     sample3.direction = direction;
     sample3.screenDirection = projectWorldDirection(project, sample3.point, direction);
     sample3.facing = Math2.abs(direction.x) > 0.01 ? Math2.sign(direction.x) : sample3.facing;
     return sample3;
   }
   const v44ContactPrepare = prepareEventMotionStage2;
-  function prepareEventMotionStage3(event15) {
-    v44ContactPrepare(event15);
-    if (!event15.quickContact) return;
-    const c = event15.contact, start = event15.type === "carry" ? Math2.max(0, event15.impactTime - 0.18) : 0, end = event15.impactTime + 0.11;
+  function prepareEventMotionStage3(event16) {
+    v44ContactPrepare(event16);
+    if (!event16.quickContact) return;
+    const c = event16.contact, start = event16.type === "carry" ? Math2.max(0, event16.impactTime - 0.18) : 0, end = event16.impactTime + 0.11;
     const participants = [c.challenger, c.helper].filter(Boolean), ids = [86, 87, 88, 92, 93];
-    for (const clip3 of event15.trace.v4.clips) if (participants.some((p4) => nameOf(p4) === clip3.player) && ["slide_win", "slide_loose", "slide_miss", "double_press", "double_support"].includes(clip3.key)) {
+    for (const clip3 of event16.trace.v4.clips) if (participants.some((p4) => nameOf(p4) === clip3.player) && ["slide_win", "slide_loose", "slide_miss", "double_press", "double_support"].includes(clip3.key)) {
       clip3.start = start;
       clip3.end = end;
-      clip3.duration = Math2.max(1e-3, (event15.impactTime - start) / 0.45);
+      clip3.duration = Math2.max(1e-3, (event16.impactTime - start) / 0.45);
     }
-    for (const a of event15.trace.animations) if (ids.includes(a.id) && participants.some((p4) => nameOf(p4) === a.player)) {
+    for (const a of event16.trace.animations) if (ids.includes(a.id) && participants.some((p4) => nameOf(p4) === a.player)) {
       a.start = start;
       a.duration = end - start;
     }
     for (const p4 of [c.carrier, ...participants]) {
-      const track = event15.motion.tracks.get(p4);
-      if (p4 !== event15.motion.owner && dist(track.anchor, track.to) > 0.1) registerMotion(event15, 2, p4, end, event15.duration, "\u62A2\u65AD\u7ED3\u675F\u540E\u6CBF\u539F\u5B9A\u8DEF\u5F84\u5FEB\u901F\u9000\u51FA");
+      const track = event16.motion.tracks.get(p4);
+      if (p4 !== event16.motion.owner && dist(track.anchor, track.to) > 0.1) registerMotion(event16, 2, p4, end, event16.duration, "\u62A2\u65AD\u7ED3\u675F\u540E\u6CBF\u539F\u5B9A\u8DEF\u5F84\u5FEB\u901F\u9000\u51FA");
     }
   }
   const v44LooseSample = samplePlayerMotionStage3;
-  function samplePlayerMotionStage4(event15, p4, elapsed) {
-    const sample3 = v44LooseSample(event15, p4, elapsed);
-    if (!event15.quickContact) return sample3;
-    const c = event15.contact, m = event15.motion, track = m.tracks.get(p4);
+  function samplePlayerMotionStage4(event16, p4, elapsed) {
+    const sample3 = v44LooseSample(event16, p4, elapsed);
+    if (!event16.quickContact) return sample3;
+    const c = event16.contact, m = event16.motion, track = m.tracks.get(p4);
     if (![c.carrier, c.challenger, c.helper].includes(p4)) return sample3;
-    if (event15.type === "carry" && p4 === c.carrier && elapsed < event15.impactTime) return sample3;
-    const start = event15.type === "carry" ? Math2.max(0, event15.impactTime - 0.18) : 0;
+    if (event16.type === "carry" && p4 === c.carrier && elapsed < event16.impactTime) return sample3;
+    const start = event16.type === "carry" ? Math2.max(0, event16.impactTime - 0.18) : 0;
     let from, to;
-    if (elapsed < event15.impactTime) {
+    if (elapsed < event16.impactTime) {
       from = track.from;
       to = track.anchor;
-      sample3.point = quickLoosePoint(from, to, start, event15.impactTime, elapsed);
+      sample3.point = quickLoosePoint(from, to, start, event16.impactTime, elapsed);
     } else if (p4 !== m.owner) {
       from = track.anchor;
       to = track.to;
-      sample3.point = quickLoosePoint(from, to, event15.impactTime, event15.duration, elapsed);
+      sample3.point = quickLoosePoint(from, to, event16.impactTime, event16.duration, elapsed);
     } else {
       from = elapsed < m.bufferEnd ? track.anchor : m.bufferRoot;
       to = elapsed < m.bufferEnd ? m.bufferRoot : track.to;
     }
     const moving2 = dist(from, to) > 0.1 && elapsed >= start;
-    sample3.pose = quickLoosePose(moving2, p4 === m.owner && elapsed >= event15.impactTime, isGoalkeeper(p4));
-    if (p4 === c.carrier && event15.result.feint && elapsed < event15.impactTime) {
-      const u = clamp41((elapsed - start) / (event15.impactTime - start || 1), 0, 1), wave = Math2.sin(u * Math2.PI * 2) * Math2.sin(u * Math2.PI);
+    sample3.pose = quickLoosePose(moving2, p4 === m.owner && elapsed >= event16.impactTime, isGoalkeeper(p4));
+    if (p4 === c.carrier && event16.result.feint && elapsed < event16.impactTime) {
+      const u = clamp41((elapsed - start) / (event16.impactTime - start || 1), 0, 1), wave = Math2.sin(u * Math2.PI * 2) * Math2.sin(u * Math2.PI);
       sample3.pose = { ...sample3.pose, lean: 8 + wave * 10, sway: wave * 0.2 };
     }
-    if (p4 === c.challenger && event15.result.slide && elapsed >= start && elapsed < event15.impactTime + 0.11) {
-      const u = elapsed < event15.impactTime ? 0.45 * clamp41((elapsed - start) / (event15.impactTime - start || 1), 0, 1) : 0.45 + 0.55 * clamp41((elapsed - event15.impactTime) / 0.11, 0, 1);
-      const key12 = m.owner === p4 ? "slide_win" : event15.result.outcome === "loose" ? "slide_loose" : "slide_miss";
+    if (p4 === c.challenger && event16.result.slide && elapsed >= start && elapsed < event16.impactTime + 0.11) {
+      const u = elapsed < event16.impactTime ? 0.45 * clamp41((elapsed - start) / (event16.impactTime - start || 1), 0, 1) : 0.45 + 0.55 * clamp41((elapsed - event16.impactTime) / 0.11, 0, 1);
+      const key12 = m.owner === p4 ? "slide_win" : event16.result.outcome === "loose" ? "slide_loose" : "slide_miss";
       sample3.pose = sampleFootballPose(key12, u);
       sample3.clipQ = u;
       sample3.activeAnimation = V4_IDS[key12];
-    } else if (elapsed >= event15.impactTime) {
+    } else if (elapsed >= event16.impactTime) {
       sample3.clip = null;
-      if (p4 !== m.owner && moving2 && elapsed >= event15.impactTime + 0.11) sample3.activeAnimation = 2;
+      if (p4 !== m.owner && moving2 && elapsed >= event16.impactTime + 0.11) sample3.activeAnimation = 2;
       if (p4 === m.owner && m.recoveryDribble && elapsed >= m.bufferEnd) sample3.activeAnimation = 1;
     }
     if (elapsed < start && p4 !== c.carrier) {
       sample3.clip = null;
       sample3.activeAnimation = null;
     }
-    const sliding = p4 === c.challenger && event15.result.slide && elapsed < event15.impactTime + 0.11;
+    const sliding = p4 === c.challenger && event16.result.slide && elapsed < event16.impactTime + 0.11;
     const direction = chooseMotionDirection({ type: sliding ? "tackle" : "move", player: sample3.point, movement: moving2 ? { from, to } : null, target: c.point, contact: sliding ? c.point : null, fallback: { x: sample3.facing, y: 0 } });
     sample3.direction = direction;
     sample3.screenDirection = projectWorldDirection(project, sample3.point, direction);
@@ -26384,7 +26376,7 @@ function simulate(key12, seed) {
       clip3.impact = e.result.impactPoint;
       clip3.release = e.releaseTime;
       clip3.restart = e.result.restart?.kind;
-      clip3.runners = e.v590ShotFollow?.map((r) => ({ id: r.playerId, role: r.role }));
+      clip3.shotFollowers = e.v590ShotFollow?.length || 0;
       if (e.result.outletIntent === "short-pass" && kind === "keeper_hold") clip3.description = "\u62B1\u7403\u7B49\u5F85\u540E\u77ED\u4F20\u63A5\u5E94";
       if (e.result.outletIntent === "long-kick" && kind === "keeper_hold") clip3.description = "\u62B1\u7403\u7B49\u5F85\u540E\u5927\u811A\u5F00\u51FA";
     }

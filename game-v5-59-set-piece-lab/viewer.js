@@ -29,7 +29,6 @@ function draw(){
  if(p.id===c.actor)path(()=>ctx.arc(x,y,2.32,0,Math.PI*2),'#f1dc91',.4);
  if(p.keeper){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle=p.side?'#ff9379':'#81cfe9';ctx.fillRect(-1.6,-1.6,3.2,3.2);ctx.restore();}
  else circle(x,y,1.65,p.side?'#ff9379':'#81cfe9');
- const run=c.runners?.find(r=>r.id===p.id);if(run&&t>c.release){ctx.fillStyle='#fff3ca';ctx.font='bold 1.8px system-ui';ctx.textAlign='center';ctx.fillText(run.role==='FOLLOW_SHOT'?'补射':'解围',x,y-2.8);}
  const task=c.tasks?.find(t=>t[0]===p.id)?.[1];if(task==='门将争顶'||task==='留后保护'){ctx.fillStyle='#fff3ca';ctx.font='bold 1.9px system-ui';ctx.textAlign='center';ctx.fillText(task,x,y-2.65);}
  ctx.font='bold 2.05px system-ui';ctx.fillStyle='#102822';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.num,x,y+.06);});
  if(!c.prep&&i>=1){path(()=>{for(let j=Math.max(0,Math.floor(i)-6);j<=Math.floor(i);j++){const frame=c.frames[j],ex=frame[0],ey=frame[1]-Math.min(frame[2]*.65,4.5)-.45;if(j===Math.max(0,Math.floor(i)-6))ctx.moveTo(ex,ey);else ctx.lineTo(ex,ey);}},'#ead897a6',.29);}
