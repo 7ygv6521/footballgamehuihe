@@ -28,7 +28,7 @@ export function simulate(key,seed){
   const desc=prep?(layout?.strategy||'门将抱球 · 队友拉开接应'):(e.result.outletIntent==='quick-keeper'?'抱球后立即长传':labels[choice]||(e.type==='scramble'?'争抢落点':e.type==='tackle'?'争抢球权':'后续触球'));
   const clip={description:desc,actor:id(e.actor),receiver:id(e.result.receiver),target:e.target&&[round(e.target.x),round(e.target.y)],prep:!!prep,tasks:layout?.assignments?.map(a=>[a.id,a.task]),duration:round(e.duration),frames:[]};
   if(!(e.duration>0&&e.duration<60))throw Error('动作时长异常');
-  if(!prep){clip.secureOutlet=!!e.result.secureOutlet;clip.outcome=e.result.outcome;clip.winner=id(e.result.winner);clip.impact=e.result.impactPoint;clip.release=e.releaseTime;clip.restart=e.result.restart?.kind;
+  if(!prep){clip.secureOutlet=!!e.result.secureOutlet;clip.outcome=e.result.outcome;clip.parried=e.result.outcome==='saved'&&e.result.caught===false;clip.outlet=e.result.outletIntent;clip.winner=id(e.result.winner);clip.impact=e.result.impactPoint;clip.release=e.releaseTime;clip.restart=e.result.restart?.kind;
    clip.runners=e.v590ShotFollow?.map(r=>({id:r.playerId,role:r.role}));
    if(e.result.outletIntent==='short-pass'&&kind==='keeper_hold')clip.description='抱球等待后短传接应';
    if(e.result.outletIntent==='long-kick'&&kind==='keeper_hold')clip.description='抱球等待后大脚开出';
