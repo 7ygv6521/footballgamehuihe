@@ -212,11 +212,11 @@ function winProbability(attack, defenders) {
   }
   return area / attack;
 }
-function once(event15, key11, ceiling, random, meta = {}) {
+function once(event15, key12, ceiling, random, meta = {}) {
   const cache = event15._executionDice ??= /* @__PURE__ */ new Map();
-  if (cache.has(key11)) return cache.get(key11);
-  const u = random("\u6267\u884C\u9AB0:" + key11, event15), value = { key: key11, upper: ceiling, u, score: roll(ceiling, u), ...meta };
-  cache.set(key11, value);
+  if (cache.has(key12)) return cache.get(key12);
+  const u = random("\u6267\u884C\u9AB0:" + key12, event15), value = { key: key12, upper: ceiling, u, score: roll(ceiling, u), ...meta };
+  cache.set(key12, value);
   (event15.trace.executionDice ??= []).push(value);
   return value;
 }
@@ -3608,8 +3608,8 @@ function validateBalanceConfig(config2) {
       errors.push(path2 + ": \u5FC5\u987B\u662F\u53C2\u6570\u5BF9\u8C61");
       return;
     }
-    for (const key11 of Object.keys(value)) if (!Object.hasOwn(reference, key11)) errors.push((path2 ? path2 + "." : "") + key11 + ": \u672A\u77E5\u53C2\u6570");
-    for (const key11 of Object.keys(reference)) visit2(reference[key11], value[key11], path2 ? path2 + "." + key11 : key11);
+    for (const key12 of Object.keys(value)) if (!Object.hasOwn(reference, key12)) errors.push((path2 ? path2 + "." : "") + key12 + ": \u672A\u77E5\u53C2\u6570");
+    for (const key12 of Object.keys(reference)) visit2(reference[key12], value[key12], path2 ? path2 + "." + key12 : key12);
     if (typeof value.min === "number" && typeof value.max === "number" && value.min > value.max) errors.push(path2 + ": min \u4E0D\u5F97\u5927\u4E8E max");
     if (Object.values(reference).every((x) => typeof x === "number") && (path2.endsWith("Weights") || path2.includes(".weights.")) && Math.abs(Object.values(value).reduce((a, b2) => a + b2, 0) - 1) > 1e-9) errors.push(path2 + ": \u80FD\u529B\u6743\u91CD\u4E4B\u548C\u5FC5\u987B\u4E3A1");
   }
@@ -3627,10 +3627,10 @@ function createBalanceConfig(overrides = {}) {
   const config2 = copy(BALANCE_DEFAULTS);
   function merge(target, patch, path2 = "") {
     if (!patch || typeof patch !== "object" || Array.isArray(patch)) throw new TypeError(path2 + ": \u53C2\u6570\u8986\u76D6\u5FC5\u987B\u662F\u5BF9\u8C61");
-    for (const [key11, value] of Object.entries(patch)) {
-      if (!Object.hasOwn(target, key11)) throw new TypeError(path2 + "." + key11 + ": \u672A\u77E5\u53C2\u6570");
-      if (target[key11] && typeof target[key11] === "object") merge(target[key11], value, path2 ? path2 + "." + key11 : key11);
-      else target[key11] = value;
+    for (const [key12, value] of Object.entries(patch)) {
+      if (!Object.hasOwn(target, key12)) throw new TypeError(path2 + "." + key12 + ": \u672A\u77E5\u53C2\u6570");
+      if (target[key12] && typeof target[key12] === "object") merge(target[key12], value, path2 ? path2 + "." + key12 : key12);
+      else target[key12] = value;
     }
   }
   merge(config2, overrides);
@@ -4052,8 +4052,8 @@ var HIGHLIGHT_DEFAULTS = { enabled: true, coachBuffs: { individual: [50, 50], te
 function validateHighlights(input) {
   const x = structuredClone(input ?? HIGHLIGHT_DEFAULTS);
   if (typeof x.enabled !== "boolean") throw Error("\u7CBE\u5F69\u4E8B\u4EF6\u5F00\u5173\u65E0\u6548");
-  for (const key11 of Object.keys(HIGHLIGHT_GROUPS)) {
-    const p4 = x.coachBuffs?.[key11];
+  for (const key12 of Object.keys(HIGHLIGHT_GROUPS)) {
+    const p4 = x.coachBuffs?.[key12];
     if (!Array.isArray(p4) || p4.length !== 2 || p4.some((v) => !Number.isFinite(v) || v < 0 || v > 200)) throw Error("\u7CBE\u5F69\u6559\u7EC3Buff\u987B\u4E3A0\u2014200%");
   }
   x.events ??= {};
@@ -4102,9 +4102,9 @@ function reachableGridPaths(start, occupied, budget, { cols = PITCH_COLS, rows =
         const nIdx = nc * rows + nr;
         if (occ[nIdx]) continue;
         if (dc && dr && occ[nc * rows + a.row] && occ[a.col * rows + nr]) continue;
-        const row4 = { col: nc, row: nr, prev: a, steps: s + 1, distance: a.distance + stepDist[d], turns: a.turns + (s && (dc !== a.dc || dr !== a.dr) ? 1 : 0), dc, dr, seq: seq++ };
+        const row5 = { col: nc, row: nr, prev: a, steps: s + 1, distance: a.distance + stepDist[d], turns: a.turns + (s && (dc !== a.dc || dr !== a.dr) ? 1 : 0), dc, dr, seq: seq++ };
         const old = bestArr[nIdx];
-        if (!old || compare(row4, old) < 0) nextBucket.push(row4);
+        if (!old || compare(row5, old) < 0) nextBucket.push(row5);
       }
     }
   }
@@ -4239,16 +4239,16 @@ function crossedRouteCells(route, { cols = PITCH_COLS, rows = PITCH_ROWS, width 
   const xs = route.table.map((p4) => p4.x), ys = route.table.map((p4) => p4.y), epsilon = 1e-8;
   const colMin = Math.max(0, Math.floor((Math.min(...xs) - epsilon) / cw)), colMax = Math.min(cols - 1, Math.floor((Math.max(...xs) + epsilon) / cw));
   const rowMin = Math.max(0, Math.floor((Math.min(...ys) - epsilon) / ch)), rowMax = Math.min(rows - 1, Math.floor((Math.max(...ys) + epsilon) / ch));
-  for (let row4 = rowMin; row4 <= rowMax; row4++) for (let col = colMin; col <= colMax; col++) {
+  for (let row5 = rowMin; row5 <= rowMax; row5++) for (let col2 = colMin; col2 <= colMax; col2++) {
     let first = Infinity, last = -Infinity;
     for (let i = 1; i < route.table.length; i++) {
-      const a = route.table[i - 1], b2 = route.table[i], cut = clippedInterval(a, b2, col * cw, row4 * ch, (col + 1) * cw, (row4 + 1) * ch);
+      const a = route.table[i - 1], b2 = route.table[i], cut = clippedInterval(a, b2, col2 * cw, row5 * ch, (col2 + 1) * cw, (row5 + 1) * ch);
       if (cut) {
         first = Math.min(first, mix(a.t, b2.t, cut[0]));
         last = Math.max(last, mix(a.t, b2.t, cut[1]));
       }
     }
-    if (last >= first) entries.push({ col, row: row4, enter: Number(first.toFixed(5)), exit: Number(last.toFixed(5)) });
+    if (last >= first) entries.push({ col: col2, row: row5, enter: Number(first.toFixed(5)), exit: Number(last.toFixed(5)) });
   }
   return entries.sort((a, b2) => a.enter - b2.enter || a.row - b2.row || a.col - b2.col);
 }
@@ -4474,9 +4474,9 @@ var COACHING_NUMBERS = Object.freeze({
 });
 function validateCoaching(input = COACHING_DEFAULTS) {
   const out = {};
-  for (const key11 of ["familiarity", "discipline"]) {
-    if (!Array.isArray(input[key11]) || input[key11].length !== 2 || input[key11].some((v) => !COACHING_LEVELS.includes(v))) throw new TypeError("\u9635\u5BB9\u719F\u6089\u7A0B\u5EA6\u548C\u7EAA\u5F8B\u987B\u4E3A\u53CC\u65B9\u22122\u52302\u4E94\u6863");
-    out[key11] = [...input[key11]];
+  for (const key12 of ["familiarity", "discipline"]) {
+    if (!Array.isArray(input[key12]) || input[key12].length !== 2 || input[key12].some((v) => !COACHING_LEVELS.includes(v))) throw new TypeError("\u9635\u5BB9\u719F\u6089\u7A0B\u5EA6\u548C\u7EAA\u5F8B\u987B\u4E3A\u53CC\u65B9\u22122\u52302\u4E94\u6863");
+    out[key12] = [...input[key12]];
   }
   return out;
 }
@@ -5207,8 +5207,8 @@ var AXIS_PHRASES = Object.freeze({
 });
 function describePersonaAxes(prefs = {}, limit2 = 3) {
   const keys = ["xWidth", "xRun", "xBall", "xFinish", "xDefense", "xRisk", "xTough"];
-  const picked = keys.map((k) => ({ key: k, val: Number(prefs[k]) || 0 })).filter((x) => Math.abs(x.val) >= 1).sort((a, b2) => Math.abs(b2.val) - Math.abs(a.val)).slice(0, limit2).map(({ key: key11, val }) => {
-    const words = AXIS_PHRASES[key11];
+  const picked = keys.map((k) => ({ key: k, val: Number(prefs[k]) || 0 })).filter((x) => Math.abs(x.val) >= 1).sort((a, b2) => Math.abs(b2.val) - Math.abs(a.val)).slice(0, limit2).map(({ key: key12, val }) => {
+    const words = AXIS_PHRASES[key12];
     const prefix = Math.abs(val) >= 2 ? "\u6781\u504F" : "\u504F";
     return prefix + (val < 0 ? words.neg : words.pos);
   });
@@ -5282,16 +5282,16 @@ function blendPositionPreferences(personal, instruction, { heard = false, streng
   if (!heard || !strength) return projectAxes(result);
   if (!hasPersona) {
     const response = Math.max(0, Math.min(1, strength)) * 0.85;
-    for (const [key11, bias] of Object.entries(instruction?.bias || {})) result[key11] = Math.max(-2, Math.min(2, (result[key11] || 0) + bias * response));
+    for (const [key12, bias] of Object.entries(instruction?.bias || {})) result[key12] = Math.max(-2, Math.min(2, (result[key12] || 0) + bias * response));
     return projectAxes(result);
   }
   const targets = TEAM_ORDER_PREFERENCE_TARGETS[order];
   if (!targets) return projectAxes(result);
   const xObey = Math.max(-2, Math.min(2, Number(result.xObey) || 0));
   const obeyShare = Math.max(0.22, Math.min(0.78, strength * (0.52 + 0.12 * xObey)));
-  for (const [key11, targetVal] of Object.entries(targets)) {
-    const cur = Number(result[key11]) || 0;
-    result[key11] = Math.max(-2, Math.min(2, cur + (targetVal - cur) * obeyShare));
+  for (const [key12, targetVal] of Object.entries(targets)) {
+    const cur = Number(result[key12]) || 0;
+    result[key12] = Math.max(-2, Math.min(2, cur + (targetVal - cur) * obeyShare));
   }
   return projectAxes(result);
 }
@@ -5326,15 +5326,15 @@ var PATCH_DEFINITIONS = [
 function patchDefaults() {
   return Object.fromEntries(PATCH_DEFINITIONS.map((d) => [d.key, { enabled: [true, true], level: [d.level, d.level] }]));
 }
-function patchDecision(config2, key11, side, roll3) {
-  const rule = config2.behaviourRules?.[key11], enabled = rule?.enabled?.[side] === true, level = rule?.level?.[side], probability2 = PATCH_LEVELS[level] ?? 0;
-  return { rule: key11, side, enabled, level, probability: probability2, roll: roll3, selected: enabled && roll3 < probability2, abilityUsed: false };
+function patchDecision(config2, key12, side, roll3) {
+  const rule = config2.behaviourRules?.[key12], enabled = rule?.enabled?.[side] === true, level = rule?.level?.[side], probability2 = PATCH_LEVELS[level] ?? 0;
+  return { rule: key12, side, enabled, level, probability: probability2, roll: roll3, selected: enabled && roll3 < probability2, abilityUsed: false };
 }
-function partitionPatch({ key: key11, side, preferred, others, original, roll: roll3, targetRoll, config: config2, evidence = {} }) {
+function partitionPatch({ key: key12, side, preferred, others, original, roll: roll3, targetRoll, config: config2, evidence = {} }) {
   if (!preferred.length) return null;
-  const row4 = patchDecision(config2, key11, side, roll3);
-  if (!row4.enabled) return null;
-  if (!row4.selected) return { selected: original ? { ...original } : null, probabilities: null, decision: { ...row4, applicable: true, forced: false, keptBase: true, preferredCount: preferred.length, otherCount: others.length, pool: [], targetRoll, evidence, reason: "\u8865\u4E01\u672A\u547D\u4E2D\uFF0C\u4FDD\u7559\u539F\u59CB\u51B3\u7B56" } };
+  const row5 = patchDecision(config2, key12, side, roll3);
+  if (!row5.enabled) return null;
+  if (!row5.selected) return { selected: original ? { ...original } : null, probabilities: null, decision: { ...row5, applicable: true, forced: false, keptBase: true, preferredCount: preferred.length, otherCount: others.length, pool: [], targetRoll, evidence, reason: "\u8865\u4E01\u672A\u547D\u4E2D\uFF0C\u4FDD\u7559\u539F\u59CB\u51B3\u7B56" } };
   const total = preferred.reduce((n, a) => n + (a.weight ?? 1), 0);
   let draw = targetRoll * total, selected = preferred.at(-1);
   for (const a of preferred) {
@@ -5345,7 +5345,7 @@ function partitionPatch({ key: key11, side, preferred, others, original, roll: r
     }
   }
   const pool = preferred.map((a) => ({ id: a.id, category: a.category, weight: a.weight ?? 1, conditionalProbability: total ? (a.weight ?? 1) / total : 0 }));
-  return { selected: { ...selected }, probabilities: null, decision: { ...row4, applicable: true, forced: true, keptBase: false, preferredCount: preferred.length, otherCount: others.length, onlyLegalPreferred: !others.length, pool, targetRoll, evidence, reason: "\u4EC5\u5728\u57FA\u7840\u52A8\u4F5C\u4E0D\u6EE1\u8DB3\u573A\u666F\u8981\u6C42\u65F6\u7EA0\u6B63\uFF1B\u76EE\u6807\u6CBF\u7528\u539F\u968F\u673A\u6570" } };
+  return { selected: { ...selected }, probabilities: null, decision: { ...row5, applicable: true, forced: true, keptBase: false, preferredCount: preferred.length, otherCount: others.length, onlyLegalPreferred: !others.length, pool, targetRoll, evidence, reason: "\u4EC5\u5728\u57FA\u7840\u52A8\u4F5C\u4E0D\u6EE1\u8DB3\u573A\u666F\u8981\u6C42\u65F6\u7EA0\u6B63\uFF1B\u76EE\u6807\u6CBF\u7528\u539F\u968F\u673A\u6570" } };
 }
 function choosePossessionPatch({ built, selected, config: config2, draws }) {
   const { actor, scene: s, start, shotScene, zone, pressure } = built, all = built.candidates, side = actor.side, dir9 = side === 0 ? 1 : -1, c = (p4) => ({ x: Math.floor(p4.x / PITCH_CW), y: Math.floor(p4.y / (80.3636363636364 / PITCH_ROWS)) }), neighbour = (a, b2) => Math.max(Math.abs(c(a).x - c(b2).x), Math.abs(c(a).y - c(b2).y)) <= 1;
@@ -5361,10 +5361,10 @@ function choosePossessionPatch({ built, selected, config: config2, draws }) {
     ["lateForward", selected.type !== "shoot" && !(usable(selected) && front(selected)) && late && s.score[side] < s.score[1 - side] && all.some((a) => usable(a) && front(a)), (a) => usable(a) && front(a)],
     ["avoidLongBackpass", zone === "front" && isBadBack(selected), (a) => !isBadBack(a)]
   ];
-  for (const [key11, condition, preferred] of rules) {
+  for (const [key12, condition, preferred] of rules) {
     if (!condition) continue;
-    const row4 = partitionPatch({ key: key11, side, preferred: all.filter(preferred), others: all.filter((a) => !preferred(a)), original: selected, roll: draws.behaviour ?? 0.5, targetRoll: draws.target ?? 0.5, config: config2, evidence: { pressure, zone, ownBox, oppBox, oneOnOne: shotScene.oneOnOne, late, justWonPossession: !!s.justWonPossession } });
-    if (row4) return row4;
+    const row5 = partitionPatch({ key: key12, side, preferred: all.filter(preferred), others: all.filter((a) => !preferred(a)), original: selected, roll: draws.behaviour ?? 0.5, targetRoll: draws.target ?? 0.5, config: config2, evidence: { pressure, zone, ownBox, oppBox, oneOnOne: shotScene.oneOnOne, late, justWonPossession: !!s.justWonPossession } });
+    if (row5) return row5;
   }
   return null;
 }
@@ -5381,16 +5381,16 @@ function freeze(v) {
 }
 var baselineConfig = freeze(config);
 var activeConfig = baselineConfig;
-var DECISION_CONFIG = new Proxy({}, { get: (_, key11) => activeConfig[key11], ownKeys: () => Reflect.ownKeys(activeConfig), getOwnPropertyDescriptor: (_, key11) => Object.hasOwn(activeConfig, key11) ? { value: activeConfig[key11], enumerable: true, configurable: true, writable: false } : void 0, set: () => false, deleteProperty: () => false });
+var DECISION_CONFIG = new Proxy({}, { get: (_, key12) => activeConfig[key12], ownKeys: () => Reflect.ownKeys(activeConfig), getOwnPropertyDescriptor: (_, key12) => Object.hasOwn(activeConfig, key12) ? { value: activeConfig[key12], enumerable: true, configurable: true, writable: false } : void 0, set: () => false, deleteProperty: () => false });
 function validateTuning(input) {
   const x = JSON.parse(JSON.stringify(input));
   x.highlights = validateHighlights(x.highlights);
   x.riskyRetainPassReduction ??= [...TUNING_DEFAULTS.riskyRetainPassReduction];
   x.executionAdjustments ??= JSON.parse(JSON.stringify(TUNING_DEFAULTS.executionAdjustments));
   x.behaviourRules ??= JSON.parse(JSON.stringify(TUNING_DEFAULTS.behaviourRules));
-  for (const key11 of ["escapeDouble", "avoidIdleProtect"]) delete x.behaviourRules[key11];
-  for (const key11 of Object.keys(TUNING_DEFAULTS.executionAdjustments)) {
-    const pair = x.executionAdjustments[key11];
+  for (const key12 of ["escapeDouble", "avoidIdleProtect"]) delete x.behaviourRules[key12];
+  for (const key12 of Object.keys(TUNING_DEFAULTS.executionAdjustments)) {
+    const pair = x.executionAdjustments[key12];
     if (!Array.isArray(pair) || pair.length !== 2 || pair.some((v) => !Number.isFinite(v) || v < -100 || v > 100)) throw Error("\u6210\u529F\u7387\u4FEE\u6B63\u987B\u4E3A\u2212100\u5230100\u4E2A\u767E\u5206\u70B9");
   }
   for (const d of PATCH_DEFINITIONS) {
@@ -5399,20 +5399,20 @@ function validateTuning(input) {
     if (!Array.isArray(rule.enabled) || !Array.isArray(rule.level) || rule.enabled.length !== 2 || rule.level.length !== 2 || rule.enabled.some((v) => typeof v !== "boolean") || rule.level.some((v) => !["always", "veryLikely", "likely"].includes(v))) throw Error("\u884C\u4E3A\u9009\u9879\u65E0\u6548\uFF1A" + d.name);
   }
   if (!Array.isArray(x.teams) || x.teams.length !== 2) throw Error("\u9700\u8981\u53CC\u65B9\u8BBE\u7F6E");
-  for (const team of x.teams) for (const role of ["forward", "midfield", "defender"]) for (const key11 of ["defence", "attack", "support", "backpass"]) if (!Number.isFinite(team?.[role]?.[key11]) || team[role][key11] < 0 || team[role][key11] > 100) throw Error("\u79EF\u6781\u6027\u987B\u4E3A0\u2014100");
-  for (const [key11, max] of [["longBackpassMultipliers", 3], ["shapeAdherence", 100], ["riskyRetainPassReduction", 100]]) if (!Array.isArray(x[key11]) || x[key11].length !== 2 || x[key11].some((v) => !Number.isFinite(v) || v < 0 || v > max)) throw Error("\u53C2\u6570\u8D85\u51FA\u8303\u56F4");
+  for (const team of x.teams) for (const role of ["forward", "midfield", "defender"]) for (const key12 of ["defence", "attack", "support", "backpass"]) if (!Number.isFinite(team?.[role]?.[key12]) || team[role][key12] < 0 || team[role][key12] > 100) throw Error("\u79EF\u6781\u6027\u987B\u4E3A0\u2014100");
+  for (const [key12, max] of [["longBackpassMultipliers", 3], ["shapeAdherence", 100], ["riskyRetainPassReduction", 100]]) if (!Array.isArray(x[key12]) || x[key12].length !== 2 || x[key12].some((v) => !Number.isFinite(v) || v < 0 || v > max)) throw Error("\u53C2\u6570\u8D85\u51FA\u8303\u56F4");
   return x;
 }
-function roleDecisionFactor(p4, key11, cfg = DECISION_CONFIG) {
+function roleDecisionFactor(p4, key12, cfg = DECISION_CONFIG) {
   if (p4.keeper || p4.role?.includes("\u95E8\u5C06")) return 1;
-  const role = p4.role?.includes("\u950B") ? "forward" : /后腰|中场|前腰|前卫|翼卫/.test(p4.role || "") ? "midfield" : "defender", v = cfg.roleTuning?.[p4.side]?.[role]?.[key11] ?? 50;
+  const role = p4.role?.includes("\u950B") ? "forward" : /后腰|中场|前腰|前卫|翼卫/.test(p4.role || "") ? "midfield" : "defender", v = cfg.roleTuning?.[p4.side]?.[role]?.[key12] ?? 50;
   const factor = v <= 50 ? 0.1 + 0.9 * v / 50 : 1 + 2 * (v - 50) / 50;
   return 1 + (factor - 1) * (p4.coachResponse?.strength ?? 1);
 }
 function createDecisionConfig(patch = {}) {
   const merge = (a, b2) => Object.fromEntries([.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b2)])].map((k) => [k, b2[k] === void 0 ? a[k] : a[k] && typeof a[k] === "object" && !Array.isArray(a[k]) ? merge(a[k], b2[k]) : b2[k]]));
   const out = merge(config, patch);
-  for (const key11 of ["escapeDouble", "avoidIdleProtect"]) delete out.behaviourRules[key11];
+  for (const key12 of ["escapeDouble", "avoidIdleProtect"]) delete out.behaviourRules[key12];
   const check = (v, path2 = "") => {
     for (const [k, x] of Object.entries(v)) {
       if (x && typeof x === "object") check(x, path2 + k + ".");
@@ -5421,12 +5421,12 @@ function createDecisionConfig(patch = {}) {
   };
   check(out);
   if (out.zones.backEnd >= out.zones.frontStart || out.urgency.shot !== 1) throw Error("\u533A\u57DF\u8FB9\u754C\u65E0\u6548\u6216\u843D\u540E\u76F4\u63A5\u589E\u52A0\u5C04\u95E8");
-  for (const key11 of [-2, -1, 0, 1, 2]) if (!(out.preferenceMultipliers[key11] > 0)) throw Error("\u504F\u597D\u500D\u7387\u987B\u4E3A\u6B63");
+  for (const key12 of [-2, -1, 0, 1, 2]) if (!(out.preferenceMultipliers[key12] > 0)) throw Error("\u504F\u597D\u500D\u7387\u987B\u4E3A\u6B63");
   return freeze(out);
 }
 function createDecisionConfiguration() {
   let active = baselineConfig;
-  const config2 = new Proxy({}, { get: (_, key11) => active[key11], ownKeys: () => Reflect.ownKeys(active), getOwnPropertyDescriptor: (_, key11) => Object.hasOwn(active, key11) ? { value: active[key11], enumerable: true, configurable: true } : void 0, set: () => false });
+  const config2 = new Proxy({}, { get: (_, key12) => active[key12], ownKeys: () => Reflect.ownKeys(active), getOwnPropertyDescriptor: (_, key12) => Object.hasOwn(active, key12) ? { value: active[key12], enumerable: true, configurable: true } : void 0, set: () => false });
   return { config: config2, apply(input) {
     const x = validateTuning(input);
     active = createDecisionConfig({ roleTuning: x.teams, longBackpassMultipliers: x.longBackpassMultipliers, shapeAdherence: x.shapeAdherence, riskyRetainPassReduction: x.riskyRetainPassReduction, behaviourRules: x.behaviourRules });
@@ -5445,8 +5445,8 @@ function freeze2(v) {
 }
 var SHOT_GRID_CONFIG = freeze2(data);
 function shotGridCell(point6, side) {
-  const localX = side === 0 ? point6.x - 11.0526315789474 : point6.x, worldCol = Math.max(0, Math.min(14, Math.floor(localX / 7))), row4 = Math.max(0, Math.min(8, Math.floor((point6.y - 6.18181818181818) / (68 / 9)))), col = side === 0 ? worldCol : 14 - worldCol;
-  return { col, row: row4, worldCol, baseProbability: SHOT_GRID_CONFIG.probabilities[row4][col], version: SHOT_GRID_CONFIG.version };
+  const localX = side === 0 ? point6.x - 11.0526315789474 : point6.x, worldCol = Math.max(0, Math.min(14, Math.floor(localX / 7))), row5 = Math.max(0, Math.min(8, Math.floor((point6.y - 6.18181818181818) / (68 / 9)))), col2 = side === 0 ? worldCol : 14 - worldCol;
+  return { col: col2, row: row5, worldCol, baseProbability: SHOT_GRID_CONFIG.probabilities[row5][col2], version: SHOT_GRID_CONFIG.version };
 }
 
 // src/game/decision-model.js
@@ -5687,12 +5687,12 @@ function buildIntentCandidates(input, cfg) {
     const ownBox = inGridPenaltyArea(side, start), intent = outletIntent({ ownDepth: ownDepth2, ownBox, pressure: kickPressure, nearThreat: ownDepth2 <= 21 && tacticalPressure(start, opponents, side, 2).count > 0 });
     if (actor.keeper) {
       const nearPressers = opponents.filter((p4) => G(p4, start) <= 2);
-      for (const row4 of [2, 4, 6, 8, 10]) {
-        const target = P({ col: clip2(C(start).col + dir9 * 8, 0, PITCH_COLS - 1), row: row4 });
+      for (const row5 of [2, 4, 6, 8, 10]) {
+        const target = P({ col: clip2(C(start).col + dir9 * 8, 0, PITCH_COLS - 1), row: row5 });
         if (D3(start, target) > maxPreciseRange + 0.01) continue;
         const earlyBlocked = nearPressers.filter((p4) => geometryLine(start, target, [p4], 2.5).length).length;
         const friends = Math.min(2, mates.filter((p4) => !p4.keeper && G(p4, target) <= 2).length), foes = Math.min(3, opponents.filter((p4) => G(p4, target) <= 2).length);
-        add3({ type: "pass", category: "pass", target, mode: "feet", clearanceKind: "long", outletIntent: intent, utility: cfg.clearance.base + pressure * cfg.clearance.pressureBonus - earlyBlocked * 9 + friends * 3.5 - foes * 3.5 + (row4 === 2 || row4 === 10 ? 1.2 : 0), progress: dir9 * (target.x - start.x), blockers: [], deliveryKind: "clearance", reason: intent === "clearance" ? "\u672C\u65B9\u7403\u95E8\u524D\u53D7\u538B\uFF0C\u907F\u5F00\u5C01\u5835\u5411\u8FB9\u8DEF\u6216\u524D\u573A\u652F\u70B9\u8D70\u5ECA\u5F00\u5927\u811A\u89E3\u56F4" : "\u5411\u524D\u573A\u591A\u8D70\u5ECA\u62E9\u4F18\u5F00\u5927\u811A\uFF0C\u843D\u70B9\u548C\u4E8C\u70B9\u7403\u53E6\u884C\u4E89\u62A2" });
+        add3({ type: "pass", category: "pass", target, mode: "feet", clearanceKind: "long", outletIntent: intent, utility: cfg.clearance.base + pressure * cfg.clearance.pressureBonus - earlyBlocked * 9 + friends * 3.5 - foes * 3.5 + (row5 === 2 || row5 === 10 ? 1.2 : 0), progress: dir9 * (target.x - start.x), blockers: [], deliveryKind: "clearance", reason: intent === "clearance" ? "\u672C\u65B9\u7403\u95E8\u524D\u53D7\u538B\uFF0C\u907F\u5F00\u5C01\u5835\u5411\u8FB9\u8DEF\u6216\u524D\u573A\u652F\u70B9\u8D70\u5ECA\u5F00\u5927\u811A\u89E3\u56F4" : "\u5411\u524D\u573A\u591A\u8D70\u5ECA\u62E9\u4F18\u5F00\u5927\u811A\uFF0C\u843D\u70B9\u548C\u4E8C\u70B9\u7403\u53E6\u884C\u4E89\u62A2" });
       }
     } else {
       const target = P({ col: clip2(C(start).col + dir9 * 6, 0, PITCH_COLS - 1), row: C(start).row }), hits = geometryLine(start, target, opponents);
@@ -5980,9 +5980,9 @@ function normalisePassFamilies(candidates2) {
   const families = /* @__PURE__ */ new Map();
   for (const a of candidates2) {
     if (a.type !== "pass" || !(a.weight > 0)) continue;
-    const key11 = [a.receiverId || a.clearanceKind || "unassigned", a.mode || "feet", !!a.loft, a.tacticalIntent === "cross" ? "cross" : a.clearanceKind || "normal"].join("|");
-    if (!families.has(key11)) families.set(key11, []);
-    families.get(key11).push(a);
+    const key12 = [a.receiverId || a.clearanceKind || "unassigned", a.mode || "feet", !!a.loft, a.tacticalIntent === "cross" ? "cross" : a.clearanceKind || "normal"].join("|");
+    if (!families.has(key12)) families.set(key12, []);
+    families.get(key12).push(a);
   }
   for (const group of families.values()) for (const a of group) {
     a.targetMultiplicity = group.length;
@@ -6509,7 +6509,7 @@ function deepClone(v, seen = /* @__PURE__ */ new Map()) {
 }
 function checkpoint(g, clone5 = deepClone, omitState = []) {
   const state = { ...g.state, actionHistory: [] };
-  for (const key11 of omitState) delete state[key11];
+  for (const key12 of omitState) delete state[key12];
   return { graph: clone5({ state, teams: g.teams, benches: g.benches }), history: g.state.actionHistory.slice() };
 }
 function restore(g, cp, { history = cp.history, preserve = [] } = {}) {
@@ -6665,7 +6665,7 @@ function setRoutinePreference(state, side, id4, enabled) {
   const next = normaliseRoutinePreferences(state.routinePreferences), selected = new Set(next[side]);
   if (enabled) selected.add(id4);
   else selected.delete(id4);
-  next[side] = ROUTINE_CHOICES.map((choice) => choice.id).filter((key11) => selected.has(key11));
+  next[side] = ROUTINE_CHOICES.map((choice) => choice.id).filter((key12) => selected.has(key12));
   state.routinePreferences = next;
   state.routinePreferenceChanges ??= [];
   state.routinePreferenceChanges.push({ round: state.round, slot: state.actionsInRound + 1, side, id: id4, enabled: !!enabled, effective: "next unplanned normal action slot" });
@@ -6976,8 +6976,8 @@ function rehearse(g, c, fixture, event15) {
       frames.push({ before: checkpoint(g), expected: null });
       const r = finish(g), bad = Object.entries(r.checks || {}).filter(([k, v]) => k !== "samplesTruncated" && v === false);
       if (bad.length) throw Error("native-check:" + bad.map((v) => v[0]).join(","));
-      const row4 = { event: r.eventId, round: r.round, slot: r.actionSlot, action: r.action, side: r.side, actor: r.actor, actorId: id(e.actor), start: r.start, target: r.intendedTarget, landing: r.result.landing, outcome: r.result.outcome, nativeFinal, guaranteedIntermediate: !nativeFinal, roles: roleMoves, positionsBefore: r.positionsBefore, positionsAfter: r.positionsAfter, checks: r.checks, aerial: r.result.aerialAttempt || null, draws: e.trace.randomDraws, contests: e.trace.contests };
-      steps.push(row4);
+      const row5 = { event: r.eventId, round: r.round, slot: r.actionSlot, action: r.action, side: r.side, actor: r.actor, actorId: id(e.actor), start: r.start, target: r.intendedTarget, landing: r.result.landing, outcome: r.result.outcome, nativeFinal, guaranteedIntermediate: !nativeFinal, roles: roleMoves, positionsBefore: r.positionsBefore, positionsAfter: r.positionsAfter, checks: r.checks, aerial: r.result.aerialAttempt || null, draws: e.trace.randomDraws, contests: e.trace.contests };
+      steps.push(row5);
       frames.at(-1).expected = { action: r.action, outcome: r.result.outcome, side: r.side, actorId: id(e.actor), positions: g.teams.flat().map((p4) => ({ id: id(p4), x: p4.tx, y: p4.ty })), score: [...g.state.score] };
       if (!nativeFinal && e.result.outcome !== "aerial_pending" && g.state.carrier?.side !== c.side) throw Error("intermediate-lost-control");
       if (nativeFinal) {
@@ -8432,12 +8432,12 @@ var roll2 = (a, b2, u) => ({ x: lerp2(a.x, b2.x, easeOut(u)), y: lerp2(a.y, b2.y
 var fraction = (q, a, b2) => clamp19((q - a) / (b2 - a));
 var hold = (x, y, z = 0) => ({ x, y, z });
 var fly = (a, b2, u, arc) => ({ x: lerp2(a.x, b2.x, clamp19(u)), y: lerp2(a.y, b2.y, clamp19(u)), z: lerp2(a.z || 0, b2.z || 0, clamp19(u)) + arc * 4 * clamp19(u) * (1 - clamp19(u)) });
-var pose = (key11, q) => sampleFootballPose(key11, clamp19(q));
+var pose = (key12, q) => sampleFootballPose(key12, clamp19(q));
 var still = () => pose("mark_run", 0);
 var beat2 = (until, atom, ball, people2, end) => ({ until, atom, ball, people: people2, end });
 var poseKeys = (keys, q) => {
   const u = clamp19(q), a = keys.findLast((k) => k[0] <= u) || keys[0], b2 = keys.find((k) => k[0] > u) || a, w = a === b2 ? 0 : ease4((u - a[0]) / (b2[0] - a[0])), p4 = still();
-  for (const key11 of ["lean", "shift", "lift", "lag", "head", "sway"]) p4[key11] = lerp2(a[1][key11] || 0, b2[1][key11] || 0, w);
+  for (const key12 of ["lean", "shift", "lift", "lag", "head", "sway"]) p4[key12] = lerp2(a[1][key12] || 0, b2[1][key12] || 0, w);
   return p4;
 };
 var contactPose = (q, t, { lean = 25, reverse = false } = {}) => poseKeys([[0, { lean: 2 }], [Math.max(0, t - 0.12), { lean: reverse ? -10 : 11, shift: -0.05 }], [t, { lean: reverse ? -lean : lean, shift: 0.23, head: 0.1 }], [Math.min(1, t + 0.16), { lean: reverse ? -lean * 0.8 : lean * 0.8, shift: 0.15 }], [1, { lean: 3 }]], q);
@@ -8479,7 +8479,7 @@ var END = {
 };
 var isNewAction = (action) => Object.hasOwn(COMMON, action);
 function sampleNewScene(action, seconds, duration, outcome) {
-  const q = clamp19(seconds / duration), f3 = (a, b2) => fraction(q, a, b2), r = (key11, x = f3(0, 1)) => pose(key11, x);
+  const q = clamp19(seconds / duration), f3 = (a, b2) => fraction(q, a, b2), r = (key12, x = f3(0, 1)) => pose(key12, x);
   let actor = hold(55, 34), defender = null, ball = hold(56, 34), actorPose = still(), defenderPose = still(), target = { x: 1, y: 0 }, defenderDirection = { x: -1, y: 0 }, extras = [], label = "", ballOwner = "flight", slideDefender = false;
   switch (action) {
     case "loftPass": {
@@ -9608,7 +9608,7 @@ var legacy = (() => {
   const K3 = (t, x, y = 0, p4 = "stand", d = 1) => [t, x, y, p4, d];
   const B = (t, x, y = 0, h = 0) => [t, x, y, h];
   const A = (num, color, frames) => ({ num: String(num), color, frames });
-  const P6 = (num, frames) => A(num, blue, frames), D13 = (num, frames) => A(num, red, frames), G7 = (frames) => A(1, yellow, frames);
+  const P6 = (num, frames) => A(num, blue, frames), D14 = (num, frames) => A(num, red, frames), G7 = (frames) => A(1, yellow, frames);
   function keyPair(frames, t) {
     let i = 0;
     while (i + 1 < frames.length && frames[i + 1][0] <= t) i++;
@@ -9646,7 +9646,7 @@ var legacy = (() => {
   author(21, "\u76F4\u585E\u4E0E\u524D\u63D2\u914D\u5408", "\u73B0\u6709\u673A\u5236", "\u4F20\u5411\u8EAB\u524D\u7A7A\u5F53\uFF1B\u63A5\u7403\u8005\u524D\u63D2\uFF0C\u9632\u5B88\u8005\u8DDF\u8FFD\uFF0C\u63A5\u5230\u540E\u7EE7\u7EED\u5E26\u7403\u3002", ["\u89C2\u5BDF", "\u76F4\u585E", "\u524D\u63D2", "\u5E26\u8D70"], [
     P6(8, kickKeys()),
     P6(9, [K3(0, 8, -0.8, "watch"), K3(0.65, 8, -0.8, "sprint"), K3(1.6, 12.7, 0, "receiveContact"), K3(1.75, 12.7, 0, "touch"), K3(2.65, 16, 0, "collect")]),
-    D13(4, [K3(0, 7.4, -1.2, "watch"), K3(0.85, 7.4, -1.2, "run"), K3(2.4, 12.6, -1, "brake"), K3(2.7, 12.6, -1, "stand")])
+    D14(4, [K3(0, 7.4, -1.2, "watch"), K3(0.85, 7.4, -1.2, "run"), K3(2.4, 12.6, -1, "brake"), K3(2.7, 12.6, -1, "stand")])
   ], [B(0, 1.1), B(0.8, 1.1), B(1.6, 13.8), B(2.65, 17.1)], { note: "\u7403\u9001\u5230\u7A7A\u5F53 \xB7 \u961F\u53CB\u540C\u6B65\u524D\u63D2" });
   author(22, "\u63A5\u5E94\u4E0E\u62C9\u8FB9", "\u73B0\u6709\u673A\u5236", "\u961F\u53CB\u5411\u4E24\u4FA7\u5C55\u5F00\uFF0C\u8F6C\u5411\u6301\u7403\u8005\uFF0C\u63D0\u4F9B\u4E24\u4E2A\u4F20\u7403\u9009\u62E9\u3002", ["\u89C2\u5BDF", "\u5C55\u5F00", "\u63A5\u5E94", "\u9001\u7403"], [
     P6(6, [K3(0, 1), K3(1.8, 1, 0, "passSet"), K3(2.1, 1, 0, "passContact"), K3(2.3, 1.3, 0, "passFollow")]),
@@ -9655,28 +9655,28 @@ var legacy = (() => {
   ], [B(0, 2.1), B(2.1, 2.1), B(2.9, 8.9, -1.25)], { note: "\u62C9\u5F00\u5BBD\u5EA6 \xB7 \u7ED9\u6301\u7403\u4EBA\u4F20\u7403\u9009\u62E9" });
   author(23, "\u76EF\u4EBA\u8DDF\u8DD1", "\u73B0\u6709\u673A\u5236", "\u8FDB\u653B\u8005\u5148\u5411\u524D\u518D\u6298\u5411\u53E6\u4E00\u4FA7\uFF1B\u9632\u5B88\u8005\u8DDF\u968F\u5E76\u5360\u636E\u7403\u95E8\u4FA7\u3002", ["\u8BC6\u522B", "\u8DDF\u968F", "\u8F6C\u5411", "\u76EF\u4F4F"], [
     P6(9, [K3(0, 3, -1, "run"), K3(1, 8, -1, "run"), K3(1.5, 9, 0.3, "run"), K3(2.5, 13, 0.3, "brake"), K3(2.8, 13, 0.3, "watch")]),
-    D13(4, [K3(0, 5, -0.8, "run"), K3(1.1, 10, -0.8, "defend", -1), K3(1.6, 11, 0.1, "run"), K3(2.6, 15, 0.1, "defend", -1)]),
+    D14(4, [K3(0, 5, -0.8, "run"), K3(1.1, 10, -0.8, "defend", -1), K3(1.6, 11, 0.1, "run"), K3(2.6, 15, 0.1, "defend", -1)]),
     P6(8, [K3(0, 0)])
   ], [B(0, 1.1)], { note: "\u653B\u65B9\u6539\u53D8\u8DD1\u4F4D \xB7 \u5B88\u65B9\u4FDD\u6301\u7403\u95E8\u4FA7" });
   author(24, "\u8865\u4F4D\u4E0E\u5C01\u9501\u7EBF\u8DEF", "\u73B0\u6709\u673A\u5236", "\u4E00\u540D\u9632\u5B88\u8005\u4E0A\u62A2\uFF0C\u53E6\u4E00\u540D\u6A2A\u79FB\u4FDD\u62A4\u8EAB\u540E\uFF0C\u5C01\u4F4F\u5411\u524D\u7EBF\u8DEF\u3002", ["\u4E0A\u62A2", "\u8865\u4F4D", "\u5C01\u7EBF", "\u7AD9\u7A33"], [
     P6(10, [K3(0, 5), K3(0.6, 6, 0, "touch"), K3(1.5, 6, 0, "shield")]),
-    D13(4, [K3(0, 10, 0.3, "run", -1), K3(1.25, 8.3, 0.3, "defend", -1)]),
-    D13(5, [K3(0, 13, -1.3, "run", -1), K3(1.4, 11, -0.1, "brake", -1), K3(1.65, 11, -0.1, "defend", -1)]),
+    D14(4, [K3(0, 10, 0.3, "run", -1), K3(1.25, 8.3, 0.3, "defend", -1)]),
+    D14(5, [K3(0, 13, -1.3, "run", -1), K3(1.4, 11, -0.1, "brake", -1), K3(1.65, 11, -0.1, "defend", -1)]),
     P6(9, [K3(0, 15, -1, "watch", -1)])
   ], [B(0, 6.1), B(0.6, 7.1)], { note: "\u4E00\u4EBA\u538B\u8FEB \xB7 \u4E00\u4EBA\u4FDD\u62A4\u8EAB\u540E" });
   author(25, "\u8FDC\u8DDD\u79BB\u56DE\u8FFD\u538B\u8FEB", "\u73B0\u6709\u673A\u5236", "\u9632\u5B88\u8005\u6301\u7EED\u8FFD\u8D76\u4F46\u672A\u5F62\u6210\u63A5\u89E6\uFF1B\u6301\u7403\u8005\u4FDD\u6301\u63A8\u8FDB\uFF0C\u4E0D\u6F14\u51FA\u9694\u7A7A\u62A2\u65AD\u3002", ["\u53D1\u73B0", "\u56DE\u8FFD", "\u8FFD\u8D76", "\u538B\u8FEB"], [
     P6(10, [K3(0, 7, 0, "run"), K3(2.4, 15, 0, "collect")]),
-    D13(4, [K3(0, 0, -0.5, "sprint"), K3(2.5, 10.8, -0.5, "brake"), K3(2.8, 10.8, -0.5, "defend")])
+    D14(4, [K3(0, 0, -0.5, "sprint"), K3(2.5, 10.8, -0.5, "brake"), K3(2.8, 10.8, -0.5, "defend")])
   ], [B(0, 8.1), B(2.4, 16.1)], { note: "\u4ECD\u672A\u63A5\u89E6 \xB7 \u7403\u6743\u4FDD\u6301\u4E0D\u53D8" });
   author(26, "\u5BF9\u6297\u9020\u6210\u7403\u677E\u8131", "\u73B0\u6709\u673A\u5236", "\u53CC\u65B9\u8D34\u8FD1\u5BF9\u6297\uFF0C\u7403\u6EDA\u79BB\u63A5\u89E6\u4F4D\u7F6E\uFF1B\u4E24\u4EBA\u8F6C\u5411\u81EA\u7531\u7403\u3002", ["\u9760\u8FD1", "\u5BF9\u6297", "\u677E\u7403", "\u518D\u8FFD"], [
     P6(10, [K3(0, 5, 0, "run"), K3(1, 7, 0, "charge"), K3(1.2, 7, 0, "absorb"), K3(1.6, 7, 0, "run"), K3(2.6, 11, 0.3, "receiveReady")]),
-    D13(4, [K3(0, 12, -0.6, "run", -1), K3(1, 9, -0.6, "charge", -1), K3(1.2, 9, -0.6, "absorb", -1), K3(1.6, 9, -0.6, "run"), K3(2.6, 13, -0.1, "defend", -1)])
+    D14(4, [K3(0, 12, -0.6, "run", -1), K3(1, 9, -0.6, "charge", -1), K3(1.2, 9, -0.6, "absorb", -1), K3(1.6, 9, -0.6, "run"), K3(2.6, 13, -0.1, "defend", -1)])
   ], [B(0, 6.1), B(1, 8.1), B(1.6, 11.5, 0.3), B(2.6, 12.1, 0.3)], { note: "\u53CC\u65B9\u90FD\u672A\u63A7\u4F4F \xB7 \u7403\u5148\u6EDA\u79BB\u4E89\u62A2\u70B9" });
   author(27, "\u5C04\u504F\u4E0E\u7B2C\u4E8C\u843D\u70B9\u54CD\u5E94", "\u73B0\u6709\u673A\u5236", "\u6309\u5F53\u524D\u6E38\u620F\u5224\u5B9A\uFF0C\u5C04\u504F\u540E\u5F62\u6210\u95E8\u524D\u81EA\u7531\u7403\uFF0C\u53CC\u65B9\u4E89\u62A2\u7B2C\u4E8C\u843D\u70B9\u3002", ["\u8D77\u811A", "\u504F\u51FA", "\u54CD\u5E94", "\u4E89\u7403"], [
     P6(9, kickKeys()),
     G7([K3(0, 14, 0, "keeperReady", -1), K3(1.4, 14, -0.6, "lookBack", -1)]),
     P6(8, [K3(0, 5, -1, "watch"), K3(1.5, 5, -1, "sprint"), K3(2.6, 12, -0.9, "receiveReady")]),
-    D13(4, [K3(0, 10, 0.1, "defend", -1), K3(1.5, 10, 0.1, "run"), K3(2.6, 13, -0.5, "defend", -1)])
+    D14(4, [K3(0, 10, 0.1, "defend", -1), K3(1.5, 10, 0.1, "run"), K3(2.6, 13, -0.5, "defend", -1)])
   ], [B(0, 1.1), B(0.8, 1.1), B(1.4, 16.1, -1.15, 0.5), B(1.7, 13.1, -0.9), B(2.6, 13.1, -0.9)], { goal: true, note: "\u5C04\u504F \xB7 \u6309\u73B0\u6709\u673A\u5236\u5F62\u6210\u95E8\u524D\u81EA\u7531\u7403" });
   author(28, "\u95E8\u5C06\u51FA\u51FB\u4E0E\u653B\u65B9\u62A2\u5148\u63A5\u7403", "\u73B0\u6709\u673A\u5236", "\u53CC\u65B9\u8D76\u5F80\u540C\u4E00\u843D\u70B9\uFF0C\u8F6E\u6D41\u5C55\u793A\u95E8\u5C06\u5148\u63A7\u5236\u7403\u548C\u8FDB\u653B\u8005\u5148\u63A5\u5230\u3002", ["\u5224\u65AD", "\u51FA\u51FB", "\u4E89\u5148", "\u63A7\u7403"], [], [], { goal: true, variant: (cycle3) => {
     const win = cycle3 % 2 === 0;
@@ -9689,7 +9689,7 @@ var legacy = (() => {
   ], [B(0, 1.1), B(0.8, 1.1), B(1.6, 13.4, 0.2)], { note: "\u7B49\u5F85\u7403\u5458\u968F\u7403\u8F6C\u5934 \xB7 \u8C03\u6574\u51C6\u5907\u59FF\u6001" });
   author(30, "\u7403\u6743\u53D8\u5316\u540E\u7684\u53CD\u5E94", "\u72B6\u6001\u8854\u63A5", "\u593A\u7403\u8005\u8F6C\u5411\u5E76\u5E26\u79BB\uFF0C\u4E22\u7403\u8005\u6536\u52BF\u3001\u56DE\u671B\u7403\uFF0C\u518D\u51C6\u5907\u4E0B\u4E00\u52A8\u4F5C\u3002", ["\u63A5\u89E6", "\u6613\u4E3B", "\u8F6C\u5411", "\u8854\u63A5"], [
     P6(10, [K3(0, 6, 0, "touch"), K3(0.8, 6, 0, "absorb"), K3(1.1, 6, 0, "brake"), K3(1.7, 6, 0, "lookBack"), K3(2.5, 6, 0, "defend")]),
-    D13(4, [K3(0, 9, -0.6, "challenge", -1), K3(0.8, 8.2, 0, "receiveContact", -1), K3(1.1, 8.2, 0, "turn"), K3(1.4, 8.2, 0, "touch"), K3(2.5, 12.311, 0, "collect")])
+    D14(4, [K3(0, 9, -0.6, "challenge", -1), K3(0.8, 8.2, 0, "receiveContact", -1), K3(1.1, 8.2, 0, "turn"), K3(1.4, 8.2, 0, "touch"), K3(2.5, 12.311, 0, "collect")])
   ], [B(0, 7.1), B(0.8, 7.1), B(1.4, 9.3), B(2.5, 13.411)], { note: "\u593A\u7403\u8005\u5E26\u79BB \xB7 \u4E22\u7403\u8005\u91CD\u65B0\u5173\u6CE8\u7403" });
   author(31, "\u75B2\u52B3\u59FF\u6001", "\u72B6\u6001\u8854\u63A5", "\u4E24\u540D\u7403\u5458\u5728\u76F8\u540C\u65F6\u957F\u5185\u79FB\u52A8\u76F8\u540C\u8DDD\u79BB\uFF1B\u4F4E\u4F53\u529B\u8005\u8EAF\u5E72\u66F4\u4E0B\u6C89\uFF0C\u505C\u6B65\u540E\u6062\u590D\u59FF\u6001\u3002", ["\u542F\u52A8", "\u8DD1\u52A8", "\u505C\u6B65", "\u6062\u590D"], [
     P6(8, [K3(0, 1, 0, "run"), K3(2, 9, 0, "brake"), K3(2.3, 9, 0, "stand")]),
@@ -9697,23 +9697,23 @@ var legacy = (() => {
   ], [], { note: "\u5DE6\uFF1A\u6B63\u5E38\u4F53\u529B \xB7 \u53F3\uFF1A\u4F4E\u4F53\u529B\u59FF\u6001" });
   author(32, "\u8FDB\u7403\u540E\u56DE\u4F4D\u4E0E\u91CD\u65B0\u5F00\u7403", "\u72B6\u6001\u8854\u63A5", "\u5E86\u795D\u6536\u52BF\uFF0C\u53CC\u65B9\u56DE\u5230\u7AD9\u4F4D\uFF0C\u5931\u7403\u65B9\u5728\u4E2D\u5708\u5F00\u7403\u3002", ["\u5E86\u795D", "\u56DE\u4F4D", "\u51C6\u5907", "\u5F00\u7403"], [
     P6(9, [K3(0, 11, 0, "cheer"), K3(0.7, 11, 0, "run", -1), K3(1.8, 5, -0.8, "watch")]),
-    D13(9, [K3(0, 14, -0.7, "disappointed", -1), K3(0.7, 14, -0.7, "run", -1), K3(1.8, 8.2, 0, "stand", -1), K3(2.5, 8.2, 0, "passContact", -1), K3(2.7, 8, 0, "passFollow", -1)]),
-    D13(8, [K3(0, 12, 0.3, "run", -1), K3(1.8, 3, 0.3, "receiveReady"), K3(3.1, 3, 0.3, "cushion")])
+    D14(9, [K3(0, 14, -0.7, "disappointed", -1), K3(0.7, 14, -0.7, "run", -1), K3(1.8, 8.2, 0, "stand", -1), K3(2.5, 8.2, 0, "passContact", -1), K3(2.7, 8, 0, "passFollow", -1)]),
+    D14(8, [K3(0, 12, 0.3, "run", -1), K3(1.8, 3, 0.3, "receiveReady"), K3(3.1, 3, 0.3, "cushion")])
   ], [B(0, 16.1), B(0.7, 16.1), B(1.8, 7.1), B(2.5, 7.1), B(3.1, 4.1, 0.3)], { note: (t) => t < 1.8 ? "\u8FDB\u7403\u540E\u56DE\u5230\u9635\u578B" : "\u5931\u7403\u65B9\u91CD\u65B0\u5F00\u7403", cycle: 4.8 });
   author(33, "\u8D5B\u524D\u5C31\u4F4D\u4E0E\u9996\u6B21\u5F00\u7403", "\u72B6\u6001\u8854\u63A5", "\u53CC\u65B9\u8FDB\u5165\u521D\u59CB\u4F4D\u7F6E\uFF0C\u5F00\u7403\u961F\u5458\u51C6\u5907\u540E\u4F20\u7ED9\u961F\u53CB\u3002", ["\u5165\u573A", "\u5C31\u4F4D", "\u51C6\u5907", "\u5F00\u7403"], [
     P6(9, [K3(0, 1, 0.3, "run"), K3(1.2, 8, 0, "stand"), K3(1.8, 8, 0, "passSet"), K3(2.2, 8, 0, "passContact"), K3(2.4, 8.3, 0, "passFollow")]),
     P6(8, [K3(0, 0, -1, "run"), K3(1.2, 3, -0.8, "receiveReady"), K3(2.8, 3, -0.8, "receiveContact")]),
-    D13(9, [K3(0, 17, 0.3, "run", -1), K3(1.2, 12, -0.6, "defend", -1)])
+    D14(9, [K3(0, 17, 0.3, "run", -1), K3(1.2, 12, -0.6, "defend", -1)])
   ], [B(0, 9.1), B(2.2, 9.1), B(2.8, 4.1, -0.8)], { note: "\u5148\u5C31\u4F4D \xB7 \u518D\u5F00\u7403" });
   author(34, "\u4E2D\u573A\u4F11\u606F\u4E0E\u4E0B\u534A\u573A\u56DE\u4F4D", "\u72B6\u6001\u8854\u63A5", "\u54E8\u505C\u540E\u653E\u677E\u3001\u9000\u5411\u573A\u8FB9\uFF0C\u77ED\u6682\u4F11\u606F\uFF0C\u518D\u8FD4\u56DE\u4E0B\u534A\u573A\u7AD9\u4F4D\u3002", ["\u54E8\u505C", "\u4F11\u606F", "\u56DE\u573A", "\u5C31\u4F4D"], [
     P6(8, [K3(0, 7, 0, "brake"), K3(0.5, 7, 0, "run", -1), K3(1.2, 1, 0.3, "tired"), K3(2.2, 1, 0.3, "run"), K3(3.4, 6, -0.8, "watch")]),
-    D13(8, [K3(0, 11, -0.8, "brake", -1), K3(0.5, 11, -0.8, "run"), K3(1.2, 16, 0.3, "tired", -1), K3(2.2, 16, 0.3, "run", -1), K3(3.4, 12, -0.8, "watch", -1)])
+    D14(8, [K3(0, 11, -0.8, "brake", -1), K3(0.5, 11, -0.8, "run"), K3(1.2, 16, 0.3, "tired", -1), K3(2.2, 16, 0.3, "run", -1), K3(3.4, 12, -0.8, "watch", -1)])
   ], [], { cycle: 4.9, note: (t) => t < 2.2 ? "\u4E2D\u573A\u4F11\u606F" : "\u4E0B\u534A\u573A\u8FD4\u56DE\u7AD9\u4F4D" });
   author(35, "\u6362\u4EBA\u4E0A\u4E0B\u573A", "\u72B6\u6001\u8854\u63A5", "\u88AB\u6362\u4E0B\u7403\u5458\u6765\u5230\u573A\u8FB9\uFF0C\u4E0E\u66FF\u8865\u77ED\u6682\u81F4\u610F\uFF1B\u66FF\u8865\u8FDB\u5165\u539F\u4F4D\u7F6E\u3002", ["\u79BB\u4F4D", "\u4EA4\u63A5", "\u4E0A\u573A", "\u63A5\u66FF"], [
     P6(8, [K3(0, 9, -0.8, "run", -1), K3(1.2, 3, 0, "acknowledge", -1), K3(1.7, 3, 0, "run", -1), K3(2.8, 0, 0.3, "stand")]),
     P6(12, [K3(0, 1, 0.3, "watch"), K3(1.2, 1, 0.3, "acknowledge"), K3(1.7, 1, 0.3, "run"), K3(2.8, 9, -0.8, "receiveReady")])
   ], [], { note: "8\u53F7\u4E0B\u573A \xB7 12\u53F7\u63A5\u66FF\u4F4D\u7F6E" });
-  author(36, "\u7EC8\u573A\u53CD\u5E94", "\u72B6\u6001\u8854\u63A5", "\u8F6E\u6D41\u5C55\u793A\u80DC\u8D1F\u548C\u5E73\u5C40\uFF1A\u5148\u505C\u6B65\uFF0C\u518D\u5E86\u795D\u3001\u5931\u843D\u6216\u4E92\u76F8\u81F4\u610F\u3002", ["\u7EC8\u573A", "\u505C\u6B65", "\u56DE\u5E94", "\u6536\u52BF"], [], [], { variant: (c) => ({ note: c % 2 ? "\u5E73\u5C40 \xB7 \u53CC\u65B9\u81F4\u610F" : "\u84DD\u961F\u83B7\u80DC \xB7 \u7EA2\u961F\u5931\u843D", actors: [P6(9, [K3(0, 6, 0, "brake"), K3(0.7, 6, 0, c % 2 ? "acknowledge" : "cheer"), K3(1.2, 6, 0, c % 2 ? "stand" : "cheerLand"), K3(1.6, 6, 0, c % 2 ? "acknowledge" : "cheer"), K3(2.5, 6, 0, "stand")]), D13(4, [K3(0, 11, -0.8, "brake", -1), K3(0.7, 11, -0.8, c % 2 ? "acknowledge" : "disappointed", -1), K3(2.5, 11, -0.8, c % 2 ? "stand" : "tired", -1)])], balls: [] }) });
+  author(36, "\u7EC8\u573A\u53CD\u5E94", "\u72B6\u6001\u8854\u63A5", "\u8F6E\u6D41\u5C55\u793A\u80DC\u8D1F\u548C\u5E73\u5C40\uFF1A\u5148\u505C\u6B65\uFF0C\u518D\u5E86\u795D\u3001\u5931\u843D\u6216\u4E92\u76F8\u81F4\u610F\u3002", ["\u7EC8\u573A", "\u505C\u6B65", "\u56DE\u5E94", "\u6536\u52BF"], [], [], { variant: (c) => ({ note: c % 2 ? "\u5E73\u5C40 \xB7 \u53CC\u65B9\u81F4\u610F" : "\u84DD\u961F\u83B7\u80DC \xB7 \u7EA2\u961F\u5931\u843D", actors: [P6(9, [K3(0, 6, 0, "brake"), K3(0.7, 6, 0, c % 2 ? "acknowledge" : "cheer"), K3(1.2, 6, 0, c % 2 ? "stand" : "cheerLand"), K3(1.6, 6, 0, c % 2 ? "acknowledge" : "cheer"), K3(2.5, 6, 0, "stand")]), D14(4, [K3(0, 11, -0.8, "brake", -1), K3(0.7, 11, -0.8, c % 2 ? "acknowledge" : "disappointed", -1), K3(2.5, 11, -0.8, c % 2 ? "stand" : "tired", -1)])], balls: [] }) });
   author(37, "\u4E00\u811A\u51FA\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u63D0\u524D\u8FCE\u7403\uFF1B\u63A5\u89E6\u540E\u7ACB\u5373\u56DE\u4F20\uFF0C\u6CA1\u6709\u505C\u7403\u7B49\u5F85\u3002", ["\u8FCE\u7403", "\u63A5\u89E6", "\u56DE\u4F20", "\u6536\u52BF"], [
     P6(8, kickKeys()),
     P6(9, [K3(0, 13, 0, "watch", -1), K3(1.2, 13, 0, "passSet", -1), K3(1.5, 13, 0, "passContact", -1), K3(1.6, 12.8, 0, "passFollow", -1), K3(2, 12.8, 0, "stand", -1)])
@@ -9721,11 +9721,11 @@ var legacy = (() => {
   author(38, "\u649E\u5899\u5F0F\u4E8C\u8FC7\u4E00", "\u6269\u5C55\u52A8\u4F5C", "A\u4F20\u7403\u540E\u7EE7\u7EED\u524D\u8DD1\uFF0CB\u4E00\u811A\u56DE\u4F20\uFF0CA\u4ECE\u9632\u5B88\u8005\u8EAB\u65C1\u7A7F\u8FC7\u63A5\u7403\u3002", ["\u4F20\u51FA", "\u524D\u8DD1", "\u56DE\u505A", "\u7A81\u7834"], [
     P6(10, [K3(0, 0), K3(0.7, 0, 0, "passContact"), K3(0.85, 0.4, 0, "run"), K3(1.6, 9, 0.3, "receiveContact"), K3(2.5, 14.5, 0.3, "collect")]),
     P6(8, [K3(0, 8.5, -1, "receiveReady", -1), K3(1.15, 8.5, -1, "passContact"), K3(1.3, 8.8, -1, "passFollow"), K3(1.6, 8.8, -1, "watch")]),
-    D13(4, [K3(0, 6, 0, "defend", -1), K3(1, 6.5, -0.7, "challenge", -1), K3(1.5, 7, -0.7, "beaten"), K3(2.4, 10, -0.7, "run")])
+    D14(4, [K3(0, 6, 0, "defend", -1), K3(1, 6.5, -0.7, "challenge", -1), K3(1.5, 7, -0.7, "beaten"), K3(2.4, 10, -0.7, "run")])
   ], [B(0, 1.1), B(0.7, 1.1), B(1.15, 7.4, -1), B(1.6, 10.1, 0.3), B(2.5, 15.6, 0.3)], { note: "\u4F20\u7403\u540E\u7EE7\u7EED\u8DD1 \xB7 \u961F\u53CB\u4E00\u811A\u56DE\u505A" });
   author(39, "\u9AD8\u7A7A\u957F\u4F20\u8F6C\u79FB", "\u6269\u5C55\u52A8\u4F5C", "\u7403\u8D8A\u8FC7\u4E2D\u95F4\u9632\u5B88\u8005\uFF0C\u843D\u5230\u53E6\u4E00\u4FA7\u961F\u53CB\u8EAB\u524D\u3002", ["\u89C2\u5BDF", "\u957F\u4F20", "\u98DE\u8D8A", "\u63A5\u7403"], [
     P6(6, kickKeys(0, 0.8, 0.3)),
-    D13(8, [K3(0, 7, -0.4, "watch", -1), K3(1.2, 7, -0.4, "lookBack", -1), K3(1.5, 7, -0.4, "watch", -1)]),
+    D14(8, [K3(0, 7, -0.4, "watch", -1), K3(1.2, 7, -0.4, "lookBack", -1), K3(1.5, 7, -0.4, "watch", -1)]),
     P6(7, [K3(0, 16, -1.2, "run", -1), K3(1.9, 14, -1.2, "receiveReady", -1), K3(2.1, 14, -1.2, "cushion", -1)])
   ], [B(0, 1.1, 0.3), B(0.8, 1.1, 0.3), B(1.4, 7, -0.4, 4.3), B(2.1, 12.9, -1.2)], { note: "\u6A2A\u5411\u8F6C\u79FB \xB7 \u63A5\u7403\u8005\u79FB\u52A8\u5230\u843D\u70B9" });
   author(40, "\u80F8\u90E8\u505C\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u8FCE\u5411\u9AD8\u7403\uFF0C\u8EAF\u5E72\u540E\u6536\u7F13\u51B2\uFF0C\u8BA9\u7403\u843D\u5230\u8EAB\u524D\uFF0C\u518D\u5E26\u8D70\u3002", ["\u8FCE\u7403", "\u80F8\u505C", "\u843D\u7403", "\u5E26\u8D70"], [
@@ -9737,9 +9737,9 @@ var legacy = (() => {
   ], [B(0, 1, 0, 3.2), B(1.3, 8.1, 0, 0.9), B(1.85, 16.45, 0, 1.1)], { goal: true, scoredAt: 1.85, note: "\u7403\u672A\u843D\u5730 \xB7 \u63A5\u89E6\u5373\u5C04\u51FA" });
   author(42, "\u6025\u505C\u518D\u542F\u52A8", "\u6269\u5C55\u52A8\u4F5C", "\u6301\u7403\u8005\u7A81\u7136\u6536\u7403\u505C\u6B65\uFF0C\u8BA9\u8FFD\u8D76\u8005\u51B2\u8FC7\uFF0C\u518D\u91CD\u65B0\u52A0\u901F\u3002", ["\u63A8\u8FDB", "\u6025\u505C", "\u8BF1\u8FC7", "\u542F\u52A8"], [
     P6(10, [K3(0, 1, 0, "run"), K3(0.85, 6, 0, "brake"), K3(1.15, 6, 0, "collect"), K3(1.5, 6, 0.3, "touch"), K3(2.5, 12, 0.3, "collect")]),
-    D13(4, [K3(0, 0, -0.7, "sprint"), K3(1.3, 8.3, -0.7, "beaten"), K3(1.65, 8.3, -0.7, "brake"), K3(2.5, 10, -0.7, "run")])
+    D14(4, [K3(0, 0, -0.7, "sprint"), K3(1.3, 8.3, -0.7, "beaten"), K3(1.65, 8.3, -0.7, "brake"), K3(2.5, 10, -0.7, "run")])
   ], [B(0, 2.1), B(0.85, 7.1), B(1.5, 7.1, 0.3), B(2.5, 13.1, 0.3)], { note: "\u5148\u6025\u505C\u6536\u7403 \xB7 \u518D\u91CD\u65B0\u52A0\u901F" });
-  author(43, "\u80A9\u90E8\u5BF9\u6297\u4E89\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u53CC\u65B9\u5E76\u8DD1\u6324\u538B\uFF0C\u8F6E\u6D41\u5C55\u793A\u625B\u4F4F\u5E26\u8D70\u548C\u76F8\u6301\u540E\u7403\u677E\u8131\u3002", ["\u5E76\u8DD1", "\u6324\u538B", "\u7ED3\u679C", "\u7EE7\u7EED"], [], [], { variant: (c) => ({ note: c % 2 ? "\u76F8\u6301 \xB7 \u7403\u8131\u79BB\u63A7\u5236" : "\u84DD\u961F\u625B\u4F4F\u5BF9\u6297 \xB7 \u5E26\u7403\u79BB\u5F00", actors: [P6(10, [K3(0, 3, 0.2, "run"), K3(1.2, 8, 0.2, "charge"), K3(1.5, 8, 0.2, "absorb"), K3(1.7, 8, 0.3, "run"), K3(2.7, 12.1, 0.3, "collect")]), D13(4, [K3(0, 3, -0.7, "run"), K3(1.2, 8, -0.5, "charge"), K3(1.5, 8, -0.5, "absorb"), K3(1.7, 8, -0.7, c % 2 ? "run" : "brake"), K3(2.7, c % 2 ? 13 : 9, -0.7, "defend", -1)])], balls: [B(0, 4.1, 0.2), B(1.2, 9.1, 0.2), B(1.7, 9.1, 0.3), B(2.7, c % 2 ? 14 : 13.2, 0.3)] }) });
+  author(43, "\u80A9\u90E8\u5BF9\u6297\u4E89\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u53CC\u65B9\u5E76\u8DD1\u6324\u538B\uFF0C\u8F6E\u6D41\u5C55\u793A\u625B\u4F4F\u5E26\u8D70\u548C\u76F8\u6301\u540E\u7403\u677E\u8131\u3002", ["\u5E76\u8DD1", "\u6324\u538B", "\u7ED3\u679C", "\u7EE7\u7EED"], [], [], { variant: (c) => ({ note: c % 2 ? "\u76F8\u6301 \xB7 \u7403\u8131\u79BB\u63A7\u5236" : "\u84DD\u961F\u625B\u4F4F\u5BF9\u6297 \xB7 \u5E26\u7403\u79BB\u5F00", actors: [P6(10, [K3(0, 3, 0.2, "run"), K3(1.2, 8, 0.2, "charge"), K3(1.5, 8, 0.2, "absorb"), K3(1.7, 8, 0.3, "run"), K3(2.7, 12.1, 0.3, "collect")]), D14(4, [K3(0, 3, -0.7, "run"), K3(1.2, 8, -0.5, "charge"), K3(1.5, 8, -0.5, "absorb"), K3(1.7, 8, -0.7, c % 2 ? "run" : "brake"), K3(2.7, c % 2 ? 13 : 9, -0.7, "defend", -1)])], balls: [B(0, 4.1, 0.2), B(1.2, 9.1, 0.2), B(1.7, 9.1, 0.3), B(2.7, c % 2 ? 14 : 13.2, 0.3)] }) });
   author(44, "\u95E8\u5C06\u9AD8\u7A7A\u4E89\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u95E8\u5C06\u4E0E\u8FDB\u653B\u8005\u540C\u65F6\u8D77\u8DF3\uFF1B\u95E8\u5C06\u62A2\u5230\u62B1\u4F4F\uFF0C\u653B\u65B9\u5148\u5230\u5219\u9876\u5411\u7403\u95E8\u3002", ["\u5224\u65AD", "\u8D77\u8DF3", "\u4E89\u7403", "\u843D\u5730"], [], [], { goal: true, variant: (c) => {
     const win = c % 2 === 0;
     return { goal: true, note: win ? "\u95E8\u5C06\u62A2\u5230 \xB7 \u843D\u5730\u62B1\u4F4F" : "\u653B\u65B9\u5148\u9876\u5230 \xB7 \u95E8\u5C06\u843D\u5730\u56DE\u671B", scoredAt: win ? void 0 : 2.05, heldBetween: win ? [1.4, 4.4] : null, actors: [P6(9, [K3(0, 5, 0, "run"), K3(1.05, 9, 0, "headLoad"), K3(1.2, 9, 0, "headHigh"), K3(1.4, 9, 0, win ? "headLose" : "headStrike"), K3(1.7, 9, 0, "headLand"), K3(2, 9, 0, "stand")]), G7([K3(0, 14, -0.9, "run", -1), K3(1.05, 11, -0.5, "headLoad", -1), K3(1.2, 11, -0.5, "highCatch", -1), K3(1.4, 11, -0.5, win ? "highCatch" : "headLow", -1), K3(1.7, 11, -0.5, "headLand", -1), K3(2, 11, -0.5, win ? "hold" : "lookBack", -1)])], balls: [B(0, 1, 0, 3.5), B(1.4, win ? 10.1 : 10.5714, win ? -0.5 : 0, win ? 3 : 3.6214), B(1.75, win ? 10.1 : 13.4, win ? -0.5 : 0, win ? 1.6 : 1.8), B(2.05, win ? 10.1 : 16.45, win ? -0.5 : 0, win ? 1.6 : 1)] };
@@ -9750,68 +9750,68 @@ var legacy = (() => {
   } });
   author(46, "\u6311\u4F20\u8D8A\u8FC7\u9632\u7EBF", "\u6269\u5C55\u52A8\u4F5C", "\u8FD1\u8DDD\u79BB\u6311\u8D77\u7403\uFF0C\u8D8A\u8FC7\u4E0A\u62A2\u8005\uFF0C\u961F\u53CB\u5728\u8EAB\u540E\u63A5\u5E94\u3002", ["\u9760\u8FD1", "\u6311\u8D77", "\u8D8A\u8FC7", "\u63A5\u5E94"], [
     P6(8, kickKeys(0, 0.85)),
-    D13(4, [K3(0, 6, 0, "run", -1), K3(0.85, 4.7, 0, "challenge", -1), K3(1.1, 4.7, 0, "headLose", -1), K3(1.4, 4.7, 0, "lookBack")]),
+    D14(4, [K3(0, 6, 0, "run", -1), K3(0.85, 4.7, 0, "challenge", -1), K3(1.1, 4.7, 0, "headLose", -1), K3(1.4, 4.7, 0, "lookBack")]),
     P6(9, readyKeys(12.5, -0.6, 1.9))
   ], [B(0, 1.1), B(0.85, 1.1), B(1.25, 5.5, -0.2, 4.7), B(1.9, 11.4, -0.6)], { radius: 32, note: "\u6311\u8FC7\u4E0A\u62A2\u8005 \xB7 \u8EAB\u540E\u63A5\u7403" });
   author(47, "\u5012\u4E09\u89D2\u56DE\u4F20", "\u6269\u5C55\u52A8\u4F5C", "\u8FB9\u8DEF\u7403\u5458\u5411\u524D\u63A8\u8FDB\uFF0C\u518D\u5411\u8EAB\u540E\u7684\u961F\u53CB\u56DE\u4F20\uFF1B\u63A5\u7403\u8005\u8FCE\u7403\u3002", ["\u4E0B\u5E95", "\u56DE\u770B", "\u56DE\u4F20", "\u63A5\u7403"], [
     P6(7, [K3(0, 7, 0.3, "run"), K3(0.9, 14, 0.3, "brake"), K3(1.2, 14, 0.3, "passSet", -1), K3(1.45, 14, 0.3, "passContact", -1), K3(1.6, 13.8, 0.3, "passFollow", -1)]),
     P6(8, [K3(0, 7, -1, "run"), K3(1.8, 9.5, -0.8, "receiveReady"), K3(2.05, 9.5, -0.8, "cushion")]),
-    D13(4, [K3(0, 11, -0.1, "run"), K3(1.2, 15, -0.1, "brake", -1), K3(1.8, 15, -0.1, "lookBack", -1)])
+    D14(4, [K3(0, 11, -0.1, "run"), K3(1.2, 15, -0.1, "brake", -1), K3(1.8, 15, -0.1, "lookBack", -1)])
   ], [B(0, 8.1, 0.3), B(0.9, 15.1, 0.3), B(1.45, 12.9, 0.3), B(2.05, 10.6, -0.8)], { note: "\u9632\u7EBF\u88AB\u5E26\u5411\u5E95\u7EBF \xB7 \u7403\u56DE\u5230\u8EAB\u540E\u961F\u53CB" });
   author(48, "\u6A2A\u4F20\u95E8\u524D\u62A2\u70B9", "\u6269\u5C55\u52A8\u4F5C", "\u7403\u6CBF\u95E8\u524D\u6A2A\u5411\u9001\u51FA\uFF0C\u524D\u950B\u63D0\u524D\u79FB\u52A8\uFF0C\u4E00\u811A\u5B8C\u6210\u8FD1\u95E8\u5C04\u95E8\u3002", ["\u9001\u7403", "\u62A2\u70B9", "\u89E6\u5C04", "\u7ED3\u679C"], [
     P6(7, kickKeys(0, 0.8, 0.3)),
     P6(9, [K3(0, 9, -1.2, "run"), K3(1.4, 10, -0.2, "shotContact"), K3(1.5, 10.3, -0.2, "shotFollow"), K3(1.9, 10.5, -0.2, "stand")]),
-    D13(4, [K3(0, 11, -1, "run", -1), K3(1.6, 12, -0.5, "beaten", -1)]),
+    D14(4, [K3(0, 11, -1, "run", -1), K3(1.6, 12, -0.5, "beaten", -1)]),
     G7([K3(0, 14.5, 0.2, "keeperReady", -1), K3(1.5, 14.5, 0.2, "dive", -1), K3(1.95, 14.5, 0.2, "diveLand", -1)])
   ], [B(0, 1.1, 0.3), B(0.8, 1.1, 0.3), B(1.4, 11.1, -0.2), B(1.8, 16.45, -0.2, 0.4)], { goal: true, scoredAt: 1.8, note: "\u6A2A\u4F20\u95E8\u524D \xB7 \u62A2\u70B9\u89E6\u7403\u5373\u5C04" });
   author(49, "\u659C\u5411\u585E\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u7403\u7A7F\u8FC7\u4E24\u540D\u9632\u5B88\u8005\u4E4B\u95F4\uFF0C\u63A5\u7403\u8005\u4ECE\u53E6\u4E00\u4FA7\u659C\u8DD1\u63A5\u5E94\u3002", ["\u89C2\u5BDF", "\u7A7F\u7EBF", "\u659C\u8DD1", "\u63A5\u7403"], [
     P6(8, kickKeys(0, 0.8, -1)),
-    D13(4, [K3(0, 6, -1.2, "defend", -1), K3(1.2, 6, -1.2, "challenge", -1), K3(1.6, 6, -1.2, "lookBack")]),
-    D13(5, [K3(0, 7, 0.3, "defend", -1), K3(1.2, 7, 0.3, "challenge", -1), K3(1.6, 7, 0.3, "lookBack")]),
+    D14(4, [K3(0, 6, -1.2, "defend", -1), K3(1.2, 6, -1.2, "challenge", -1), K3(1.6, 6, -1.2, "lookBack")]),
+    D14(5, [K3(0, 7, 0.3, "defend", -1), K3(1.2, 7, 0.3, "challenge", -1), K3(1.6, 7, 0.3, "lookBack")]),
     P6(9, [K3(0, 11, -1.3, "run"), K3(1.65, 13, 0.3, "receiveContact"), K3(1.8, 13, 0.3, "touch"), K3(2.5, 15.5, 0.3, "collect")])
   ], [B(0, 1.1, -1), B(0.8, 1.1, -1), B(1.65, 14.1, 0.3), B(2.5, 16.6, 0.3)], { note: "\u7A7F\u8FC7\u4E24\u4EBA\u4E4B\u95F4 \xB7 \u63A5\u7403\u8005\u659C\u5411\u524D\u63D2" });
   author(50, "\u80CC\u8EAB\u63A5\u7403\u8F6C\u8EAB", "\u6269\u5C55\u52A8\u4F5C", "\u80CC\u5BF9\u8FDB\u653B\u65B9\u5411\u63A5\u7403\uFF0C\u5C06\u7403\u7559\u5728\u8FDC\u79BB\u5BF9\u624B\u7684\u4E00\u4FA7\uFF0C\u8F6C\u8EAB\u5E26\u8D70\u3002", ["\u80CC\u8EAB", "\u63A5\u7403", "\u8F6C\u8EAB", "\u5E26\u8D70"], [
     P6(9, [K3(0, 9, 0.3, "receiveReady", -1), K3(1.1, 9, 0.3, "receiveContact", -1), K3(1.35, 9, 0.3, "shield", -1), K3(1.7, 9, 0.3, "turn"), K3(1.9, 9, 0.3, "touch"), K3(2.7, 13.1, 0.3, "collect")]),
-    D13(4, [K3(0, 11, -0.7, "run", -1), K3(1.3, 10.8, -0.7, "defend", -1), K3(2.3, 10.8, -0.7, "lookBack")])
+    D14(4, [K3(0, 11, -0.7, "run", -1), K3(1.3, 10.8, -0.7, "defend", -1), K3(2.3, 10.8, -0.7, "lookBack")])
   ], [B(0, 1.1, 0.3), B(1.1, 7.9, 0.3), B(1.7, 7.9, 0.3), B(1.9, 10.1, 0.3), B(2.7, 14.2, 0.3)], { note: "\u5148\u62A4\u4F4F\u8FDC\u4FA7\u7403 \xB7 \u518D\u8F6C\u8EAB" });
   author(51, "\u8FCE\u7403\u987A\u52BF\u5E26\u8D70", "\u6269\u5C55\u52A8\u4F5C", "\u63A5\u7403\u8005\u5411\u6765\u7403\u79FB\u52A8\uFF0C\u7B2C\u4E00\u811A\u628A\u7403\u9001\u5411\u524D\u65B9\uFF0C\u8EAB\u4F53\u4E0D\u505C\u6B65\u8DDF\u4E0A\u3002", ["\u8FCE\u7403", "\u89E6\u7403", "\u987A\u52BF", "\u63A8\u8FDB"], [
     P6(8, [K3(0, 11, 0, "run", -1), K3(1.1, 8, 0, "receiveContact", -1), K3(1.2, 8, 0, "turn"), K3(1.35, 8, 0, "run"), K3(2.4, 13.5, 0.3, "collect")])
   ], [B(0, 1.1), B(1.1, 6.9), B(1.35, 9.7, 0.1), B(2.4, 14.6, 0.3)], { note: "\u7B2C\u4E00\u811A\u628A\u7403\u9001\u5411\u7A7A\u5F53 \xB7 \u4EBA\u8DDF\u4E0A" });
   author(52, "\u63A5\u7403\u5931\u8BEF\u7403\u677E\u8131", "\u6269\u5C55\u52A8\u4F5C", "\u63A5\u7403\u65F6\u7F13\u51B2\u4E0D\u8DB3\uFF0C\u7403\u5F39\u5F97\u8FC7\u8FDC\uFF1B\u53CC\u65B9\u7ACB\u5373\u8FFD\u5411\u7403\u3002", ["\u8FCE\u7403", "\u5931\u8BEF", "\u5F39\u8FDC", "\u8FFD\u7403"], [
     P6(8, [K3(0, 9, 0, "receiveReady", -1), K3(1.1, 9, 0, "receiveContact", -1), K3(1.3, 9, 0, "beaten"), K3(1.6, 9, 0, "run"), K3(2.7, 12.5, 0.3, "receiveReady")]),
-    D13(4, [K3(0, 15, -1, "watch", -1), K3(1.3, 15, -1, "sprint", -1), K3(2.5, 14, -0.4, "defend", -1)])
+    D14(4, [K3(0, 15, -1, "watch", -1), K3(1.3, 15, -1, "sprint", -1), K3(2.5, 14, -0.4, "defend", -1)])
   ], [B(0, 1.1), B(1.1, 7.9), B(1.6, 12, 0.3, 0.2), B(2.4, 13.6, 0.3)], { note: "\u505C\u7403\u8FC7\u5927 \xB7 \u7403\u6743\u5C1A\u672A\u786E\u5B9A" });
   author(53, "\u6F0F\u7403\u8BA9\u961F\u53CB\u63A5", "\u6269\u5C55\u52A8\u4F5C", "\u524D\u4E00\u540D\u7403\u5458\u8BA9\u5F00\u6765\u7403\u7EBF\u8DEF\uFF0C\u7403\u76F4\u63A5\u7A7F\u8FC7\u4EA4\u7ED9\u540E\u65B9\u961F\u53CB\u3002", ["\u6765\u7403", "\u8BA9\u5F00", "\u7A7F\u8FC7", "\u63A5\u7403"], [
     P6(8, [K3(0, 7, 0, "receiveReady", -1), K3(0.8, 7, 0, "turn"), K3(1.15, 7, -1.1, "watch"), K3(2, 7, -1.1, "stand")]),
     P6(9, readyKeys(14, 0, 1.8)),
-    D13(4, [K3(0, 9, -1, "watch", -1), K3(1.3, 9, -1, "beaten", -1), K3(1.7, 9, -1, "lookBack")])
+    D14(4, [K3(0, 9, -1, "watch", -1), K3(1.3, 9, -1, "beaten", -1), K3(1.7, 9, -1, "lookBack")])
   ], [B(0, 1.1), B(0.5, 1.1), B(1.8, 12.9)], { note: "\u7B2C\u4E00\u4EBA\u4E0D\u89E6\u7403 \xB7 \u540E\u65B9\u961F\u53CB\u63A5\u4F4F" });
   author(54, "\u5047\u5C04\u771F\u4F20", "\u6269\u5C55\u52A8\u4F5C", "\u505A\u5C04\u95E8\u84C4\u529B\u59FF\u6001\u5F15\u8BF1\u5C01\u5835\uFF0C\u6536\u56DE\u53D1\u529B\u540E\u4F20\u5411\u65C1\u8FB9\u961F\u53CB\u3002", ["\u5047\u5C04", "\u8BF1\u6321", "\u6539\u4F20", "\u63A5\u5E94"], [
     P6(10, [K3(0, 1), K3(0.55, 1, 0, "shotSet"), K3(0.85, 1, 0, "feintShot"), K3(1.15, 1, 0, "passSet"), K3(1.4, 1, 0, "passContact"), K3(1.55, 1.3, 0, "passFollow")]),
-    D13(4, [K3(0, 7, 0, "defend", -1), K3(0.85, 7, 0, "block", -1), K3(1.1, 7, 0, "impact", -1), K3(1.6, 7, 0, "lookBack")]),
+    D14(4, [K3(0, 7, 0, "defend", -1), K3(0.85, 7, 0, "block", -1), K3(1.1, 7, 0, "impact", -1), K3(1.6, 7, 0, "lookBack")]),
     P6(8, readyKeys(12.5, -1.2, 2.1))
   ], [B(0, 2.1), B(1.4, 2.1), B(2.1, 11.4, -1.2)], { note: "\u5047\u5C04\u671F\u95F4\u7403\u4E0D\u52A8 \xB7 \u6539\u4F20\u540E\u7ACB\u5373\u51FA\u7403" });
   author(55, "\u5047\u4F20\u771F\u5E26", "\u6269\u5C55\u52A8\u4F5C", "\u6446\u51FA\u4F20\u7403\u59FF\u6001\u8BA9\u9632\u5B88\u8005\u5C01\u7EBF\uFF0C\u968F\u540E\u628A\u7403\u5E26\u5411\u53E6\u4E00\u4FA7\u3002", ["\u5047\u4F20", "\u5C01\u7EBF", "\u53D8\u5411", "\u5E26\u8D70"], [
     P6(10, [K3(0, 3), K3(0.65, 3, 0, "passSet"), K3(1, 3, 0, "turn"), K3(1.25, 3, 0.3, "touch"), K3(2.4, 10, 0.3, "collect")]),
-    D13(4, [K3(0, 7, -0.1, "defend", -1), K3(0.9, 7, -1.2, "challenge", -1), K3(1.3, 7, -1.2, "beaten"), K3(2.3, 8, -1.2, "run")]),
+    D14(4, [K3(0, 7, -0.1, "defend", -1), K3(0.9, 7, -1.2, "challenge", -1), K3(1.3, 7, -1.2, "beaten"), K3(2.3, 8, -1.2, "run")]),
     P6(8, [K3(0, 12, -1.2, "receiveReady", -1)])
   ], [B(0, 4.1), B(1, 4.1), B(1.25, 4.1, 0.3), B(2.4, 11.1, 0.3)], { note: "\u7403\u6CA1\u6709\u4F20\u51FA \xB7 \u4ECE\u53E6\u4E00\u4FA7\u5E26\u8D70" });
   author(56, "\u53CD\u5411\u6263\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u63A8\u8FDB\u4E2D\u5C06\u7403\u6263\u56DE\u53E6\u4E00\u4FA7\uFF0C\u8F6C\u5411\u7ED5\u5F00\u9632\u5B88\u8005\u3002", ["\u63A8\u8FDB", "\u6263\u56DE", "\u8F6C\u5411", "\u6446\u8131"], [
     P6(10, [K3(0, 3, -0.9, "run"), K3(0.9, 7, -0.9, "brake"), K3(1.2, 7, -0.9, "turn", -1), K3(1.5, 6, 0.3, "touch"), K3(2.5, 12, 0.3, "collect")]),
-    D13(4, [K3(0, 11, -0.9, "run", -1), K3(1.1, 9, -0.9, "challenge", -1), K3(1.5, 8.5, -0.9, "beaten", -1), K3(2.2, 8.5, -0.9, "lookBack")])
+    D14(4, [K3(0, 11, -0.9, "run", -1), K3(1.1, 9, -0.9, "challenge", -1), K3(1.5, 8.5, -0.9, "beaten", -1), K3(2.2, 8.5, -0.9, "lookBack")])
   ], [B(0, 4.1, -0.9), B(0.9, 8.1, -0.9), B(1.2, 6.2, -0.4), B(1.5, 7.1, 0.3), B(2.5, 13.1, 0.3)], { note: "\u5148\u6263\u56DE\u7403 \xB7 \u518D\u4ECE\u5BF9\u624B\u53E6\u4E00\u4FA7\u7ED5\u51FA" });
   author(57, "\u4EBA\u7403\u5206\u8FC7", "\u6269\u5C55\u52A8\u4F5C", "\u7403\u4ECE\u9632\u5B88\u8005\u4E00\u4FA7\u6EDA\u8FC7\uFF0C\u6301\u7403\u8005\u4ECE\u53E6\u4E00\u4FA7\u7ED5\u884C\uFF0C\u518D\u8FFD\u4E0A\u7403\u3002", ["\u63A5\u8FD1", "\u9001\u7403", "\u7ED5\u4EBA", "\u8FFD\u4E0A"], [
     P6(10, [K3(0, 2, 0, "run"), K3(0.85, 5, 0, "touch"), K3(1.25, 7, -1.25, "sprint"), K3(1.8, 11, -1.25, "run"), K3(2.4, 14, 0.1, "collect")]),
-    D13(4, [K3(0, 8, -0.3, "defend", -1), K3(1.05, 8, -0.3, "challenge", -1), K3(1.4, 8, -0.3, "lookBack"), K3(2.1, 10, -0.3, "run")])
+    D14(4, [K3(0, 8, -0.3, "defend", -1), K3(1.05, 8, -0.3, "challenge", -1), K3(1.4, 8, -0.3, "lookBack"), K3(2.1, 10, -0.3, "run")])
   ], [B(0, 3.1), B(0.85, 6.1), B(1.25, 9.5, 0.3), B(1.8, 13.8, 0.3), B(2.4, 15.1, 0.1)], { note: "\u7403\u8D70\u4E00\u4FA7 \xB7 \u4EBA\u7ED5\u53E6\u4E00\u4FA7 \xB7 \u518D\u6C47\u5408" });
   author(58, "\u80CC\u8EAB\u56DE\u505A", "\u6269\u5C55\u52A8\u4F5C", "\u80CC\u5BF9\u8FDB\u653B\u65B9\u5411\u63A5\u4F4F\u7403\uFF0C\u62B5\u4F4F\u9632\u5B88\u8005\uFF0C\u518D\u628A\u7403\u56DE\u7ED9\u8EAB\u540E\u961F\u53CB\u3002", ["\u63A5\u7403", "\u62A4\u4F4F", "\u56DE\u505A", "\u63A5\u5E94"], [
     P6(9, [K3(0, 10, 0.2, "receiveReady", -1), K3(1, 10, 0.2, "receiveContact", -1), K3(1.2, 10, 0.2, "shield", -1), K3(1.5, 10, 0.2, "passSet", -1), K3(1.75, 10, 0.2, "passContact", -1), K3(1.9, 9.8, 0.2, "passFollow", -1)]),
-    D13(4, [K3(0, 13, -0.7, "run", -1), K3(1.2, 11.8, -0.7, "defend", -1)]),
+    D14(4, [K3(0, 13, -0.7, "run", -1), K3(1.2, 11.8, -0.7, "defend", -1)]),
     P6(8, readyKeys(2, -0.8, 2.4, 1))
   ], [B(0, 1.1, 0.2), B(1, 8.9, 0.2), B(1.75, 8.9, 0.2), B(2.4, 3.1, -0.8)], { note: "\u80CC\u8EAB\u62A4\u4F4F \xB7 \u628A\u7403\u56DE\u505A\u7ED9\u961F\u53CB" });
   author(59, "\u5916\u811A\u80CC\u5F27\u7EBF\u4F20\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u5C0F\u5E45\u8F6C\u52A8\u8EAB\u4F53\u9001\u51FA\u5F27\u7EBF\u7403\uFF0C\u7ED5\u8FC7\u9632\u5B88\u8005\u62B5\u8FBE\u961F\u53CB\u3002", ["\u51C6\u5907", "\u89E6\u7403", "\u5F27\u7EBF", "\u63A5\u7403"], [
     P6(8, kickKeys(0, 0.8)),
-    D13(4, [K3(0, 7, 0, "defend", -1), K3(1.2, 7, 0, "challenge", -1), K3(1.6, 7, 0, "lookBack")]),
+    D14(4, [K3(0, 7, 0, "defend", -1), K3(1.2, 7, 0, "challenge", -1), K3(1.6, 7, 0, "lookBack")]),
     P6(7, readyKeys(14.5, 0, 1.9))
   ], [B(0, 1.1), B(0.8, 1.1), B(1.2, 5, -1.2, 0.35), B(1.55, 9.5, -1.2, 0.35), B(1.9, 13.4)], { note: "\u5F27\u7EBF\u7ED5\u8FC7\u5C01\u7EBF\u8005" });
   author(60, "\u811A\u540E\u8DDF\u4F20\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u7403\u5458\u4FDD\u6301\u671D\u524D\uFF0C\u77ED\u4FC3\u540E\u503E\uFF0C\u628A\u7403\u9001\u7ED9\u8EAB\u540E\u8DDF\u8FDB\u8005\u3002", ["\u63A8\u8FDB", "\u56DE\u770B", "\u540E\u9001", "\u63A5\u7403"], [
@@ -9833,18 +9833,18 @@ var legacy = (() => {
     const save = c % 2 === 1;
     return { goal: true, note: save ? "\u95E8\u5C06\u5224\u65AD\u6B63\u786E \xB7 \u6251\u51FA\u70B9\u7403" : "\u5C04\u5411\u53E6\u4E00\u4FA7 \xB7 \u70B9\u7403\u8FDB\u7403", scoredAt: save ? void 0 : 1.8, actors: [P6(9, kickKeys(0, 1.1)), G7([K3(0, 14.5, 0, "keeperReady", -1), K3(1.15, 14.5, 0, "dive", -1), K3(1.7, 14.5, save ? -0.8 : 0.3, "diveLand", -1), K3(2.2, 14.5, save ? -0.8 : 0.3, "rise", -1)])], balls: [B(0, 1.1), B(1.1, 1.1), B(1.65, save ? 13.2 : 13.5, -0.8, 0.3), B(1.8, save ? 10.5 : 16.45, -0.8, save ? 0.6 : 0.3), B(2.4, save ? 8 : 16.45, -0.8)] };
   } });
-  shotReplay(66, "\u76F4\u63A5\u4EFB\u610F\u7403", "\u5C04\u624B\u51C6\u5907\u540E\u8D77\u811A\uFF0C\u7403\u8D8A\u8FC7\u540C\u65F6\u8D77\u8DF3\u7684\u4EBA\u5899\uFF0C\u518D\u843D\u5411\u7403\u95E8\u3002", [B(1.4, 7, 0, 5.1), B(1.7, 12, 0, 2.2), B(1.95, 16.45, 0, 0.8)], [D13(4, [K3(0, 7, -0.6, "wall", -1), K3(1.2, 7, -0.6, "wallJump", -1), K3(1.55, 7, -0.6, "headLand", -1)]), D13(5, [K3(0, 8, 0.3, "wall", -1), K3(1.2, 8, 0.3, "wallJump", -1), K3(1.55, 8, 0.3, "headLand", -1)])], { radius: 32, note: "\u8D8A\u8FC7\u8D77\u8DF3\u4EBA\u5899 \xB7 \u843D\u5411\u7403\u95E8" });
+  shotReplay(66, "\u76F4\u63A5\u4EFB\u610F\u7403", "\u5C04\u624B\u51C6\u5907\u540E\u8D77\u811A\uFF0C\u7403\u8D8A\u8FC7\u540C\u65F6\u8D77\u8DF3\u7684\u4EBA\u5899\uFF0C\u518D\u843D\u5411\u7403\u95E8\u3002", [B(1.4, 7, 0, 5.1), B(1.7, 12, 0, 2.2), B(1.95, 16.45, 0, 0.8)], [D14(4, [K3(0, 7, -0.6, "wall", -1), K3(1.2, 7, -0.6, "wallJump", -1), K3(1.55, 7, -0.6, "headLand", -1)]), D14(5, [K3(0, 8, 0.3, "wall", -1), K3(1.2, 8, 0.3, "wallJump", -1), K3(1.55, 8, 0.3, "headLand", -1)])], { radius: 32, note: "\u8D8A\u8FC7\u8D77\u8DF3\u4EBA\u5899 \xB7 \u843D\u5411\u7403\u95E8" });
   author(67, "\u4EFB\u610F\u7403\u4EBA\u5899\u5C01\u5835", "\u6269\u5C55\u52A8\u4F5C", "\u4EBA\u5899\u540C\u65F6\u6536\u7D27\u3001\u8D77\u8DF3\uFF0C\u7403\u63A5\u89E6\u540E\u7ACB\u5373\u6539\u53D8\u65B9\u5411\u5F39\u79BB\u3002", ["\u51C6\u5907", "\u8D77\u8DF3", "\u5C01\u5835", "\u5F39\u5F00"], [
     P6(9, kickKeys(0, 1.1)),
-    D13(4, [K3(0, 8, -0.7, "wall", -1), K3(1.25, 8, -0.7, "wallJump", -1), K3(1.55, 8, -0.7, "impact", -1), K3(1.8, 8, -0.7, "stand", -1)]),
-    D13(5, [K3(0, 8, 0.3, "wall", -1), K3(1.25, 8, 0.3, "wallJump", -1), K3(1.55, 8, 0.3, "headLand", -1)]),
+    D14(4, [K3(0, 8, -0.7, "wall", -1), K3(1.25, 8, -0.7, "wallJump", -1), K3(1.55, 8, -0.7, "impact", -1), K3(1.8, 8, -0.7, "stand", -1)]),
+    D14(5, [K3(0, 8, 0.3, "wall", -1), K3(1.25, 8, 0.3, "wallJump", -1), K3(1.55, 8, 0.3, "headLand", -1)]),
     G7([K3(0, 14.8, -0.8, "keeperReady", -1)])
   ], [B(0, 1.1), B(1.1, 1.1), B(1.5, 6.9, -0.7, 2.1), B(1.9, 3.5, -1.2, 1), B(2.3, 1.3, -1.2)], { goal: true, note: "\u4EBA\u5899\u63A5\u89E6\u7403 \xB7 \u7403\u7ACB\u5373\u5F39\u56DE" });
   function cornerReplay(id4, title, far) {
     const hx = far ? 12 : 8.2, hy = far ? -0.8 : 0.1;
     author(id4, title, "\u6269\u5C55\u52A8\u4F5C", "\u89D2\u7403\u98DE\u5411" + (far ? "\u8FDC\u70B9" : "\u8FD1\u70B9") + "\uFF0C\u653B\u5B88\u53CC\u65B9\u540C\u65F6\u8D77\u8DF3\u4E89\u9876\uFF0C\u8F6E\u6D41\u5C55\u793A\u653B\u95E8\u548C\u89E3\u56F4\u3002", ["\u5F00\u51FA", "\u8DD1\u4F4D", "\u4E89\u9876", "\u7ED3\u679C"], [], [], { goal: true, variant: (c) => {
       const attack = c % 2 === 0, hitX = attack ? hx + 1.5714 : hx + 1.4286;
-      return { goal: true, note: (far ? "\u8FDC\u70B9" : "\u8FD1\u70B9") + "\u4E89\u9876 \xB7 " + (attack ? "\u653B\u65B9\u9876\u5411\u7403\u95E8" : "\u5B88\u65B9\u9876\u51FA\u89E3\u56F4"), scoredAt: attack ? 2.4 : void 0, actors: [P6(7, kickKeys(0, 0.7, -1.1)), P6(9, [K3(0, hx - 3, hy, "run"), K3(1.25, hx, hy, "headLoad"), K3(1.4, hx, hy, "headHigh"), K3(1.65, hx, hy, attack ? "headStrike" : "headLose"), K3(1.95, hx, hy, "headLand")]), D13(4, [K3(0, hx + 4, hy - 0.7, "run", -1), K3(1.25, hx + 3, hy - 0.7, "headLoad", -1), K3(1.4, hx + 3, hy - 0.7, "headHigh", -1), K3(1.65, hx + 3, hy - 0.7, attack ? "headLose" : "headStrike", -1), K3(1.95, hx + 3, hy - 0.7, "headLand", -1)])], balls: [B(0, 1.1, -1.1), B(0.7, 1.1, -1.1), B(1.2, hx - 1, hy, 3.3), B(1.65, hitX, attack ? hy : hy - 0.7, 3.6214), B(2.4, attack ? 16.45 : 2, attack ? hy : -1.1, attack ? 0.8 : 0)] };
+      return { goal: true, note: (far ? "\u8FDC\u70B9" : "\u8FD1\u70B9") + "\u4E89\u9876 \xB7 " + (attack ? "\u653B\u65B9\u9876\u5411\u7403\u95E8" : "\u5B88\u65B9\u9876\u51FA\u89E3\u56F4"), scoredAt: attack ? 2.4 : void 0, actors: [P6(7, kickKeys(0, 0.7, -1.1)), P6(9, [K3(0, hx - 3, hy, "run"), K3(1.25, hx, hy, "headLoad"), K3(1.4, hx, hy, "headHigh"), K3(1.65, hx, hy, attack ? "headStrike" : "headLose"), K3(1.95, hx, hy, "headLand")]), D14(4, [K3(0, hx + 4, hy - 0.7, "run", -1), K3(1.25, hx + 3, hy - 0.7, "headLoad", -1), K3(1.4, hx + 3, hy - 0.7, "headHigh", -1), K3(1.65, hx + 3, hy - 0.7, attack ? "headLose" : "headStrike", -1), K3(1.95, hx + 3, hy - 0.7, "headLand", -1)])], balls: [B(0, 1.1, -1.1), B(0.7, 1.1, -1.1), B(1.2, hx - 1, hy, 3.3), B(1.65, hitX, attack ? hy : hy - 0.7, 3.6214), B(2.4, attack ? 16.45 : 2, attack ? hy : -1.1, attack ? 0.8 : 0)] };
     } });
   }
   cornerReplay(68, "\u89D2\u7403\u8FD1\u70B9\u4E89\u9876", false);
@@ -9852,12 +9852,12 @@ var legacy = (() => {
   author(70, "\u754C\u5916\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u7403\u4ECE\u5934\u540E\u65B9\u4E3E\u8D77\uFF0C\u8EAF\u5E72\u524D\u503E\u9001\u51FA\uFF1B\u961F\u53CB\u8FCE\u5411\u843D\u70B9\u63A5\u7403\u3002", ["\u4E3E\u7403", "\u540E\u5F15", "\u63B7\u51FA", "\u63A5\u7403"], [
     P6(7, [K3(0, 1, 0, "throwSet"), K3(0.65, 1, 0, "throwSet"), K3(1, 1, 0, "throwFollow"), K3(1.3, 1.3, 0, "stand")]),
     P6(8, readyKeys(11, -0.8, 1.9)),
-    D13(4, [K3(0, 13, -1.2, "watch", -1), K3(1.2, 13, -1.2, "run", -1), K3(1.9, 12.5, -1.2, "defend", -1)])
+    D14(4, [K3(0, 13, -1.2, "watch", -1), K3(1.2, 13, -1.2, "run", -1), K3(1.9, 12.5, -1.2, "defend", -1)])
   ], [B(0, 0.7, 0, 4.3), B(0.65, 0.2, 0, 4.3), B(1, 2.1, 0, 4.3), B(1.45, 6, -0.3, 3), B(1.9, 9.9, -0.8)], { heldBetween: [0, 1], note: "\u5934\u540E\u51C6\u5907 \xB7 \u8EAF\u5E72\u524D\u503E\u9001\u51FA" });
   author(71, "\u7403\u95E8\u7403", "\u6269\u5C55\u52A8\u4F5C", "\u95E8\u5C06\u9000\u5F00\u51C6\u5907\uFF0C\u52A9\u8DD1\u8E22\u51FA\u9759\u6B62\u7403\uFF0C\u8FDC\u5904\u961F\u53CB\u8FCE\u7403\u3002", ["\u6446\u7403", "\u52A9\u8DD1", "\u8E22\u51FA", "\u63A5\u5E94"], [
     G7(kickKeys(0, 1.1)),
     P6(7, [K3(0, 16, -0.7, "run", -1), K3(2.3, 14, -0.7, "receiveReady", -1), K3(2.5, 14, -0.7, "cushion", -1)]),
-    D13(8, [K3(0, 10, 0.2, "watch", -1), K3(1.6, 10, 0.2, "headLose", -1), K3(2, 10, 0.2, "lookBack")])
+    D14(8, [K3(0, 10, 0.2, "watch", -1), K3(1.6, 10, 0.2, "headLose", -1), K3(2, 10, 0.2, "lookBack")])
   ], [B(0, 1.1), B(1.1, 1.1), B(1.65, 7, -0.2, 3.3), B(2.15, 11, -0.5, 2.3), B(2.5, 12.9, -0.7)], { note: "\u9759\u6B62\u7403\u5F00\u51FA \xB7 \u961F\u53CB\u8FCE\u5411\u843D\u70B9" });
   author(72, "\u95E8\u5C06\u4F4E\u4F4D\u6251\u6551", "\u6269\u5C55\u52A8\u4F5C", "\u95E8\u5C06\u538B\u4F4E\u91CD\u5FC3\uFF0C\u6A2A\u5411\u6251\u5230\u4F4E\u7403\u4F4D\u7F6E\uFF0C\u843D\u5730\u540E\u62B1\u4F4F\u3002", ["\u51C6\u5907", "\u538B\u4F4E", "\u4F4E\u6251", "\u62B1\u4F4F"], [
     P6(9, kickKeys(0, 0.9)),
@@ -9882,21 +9882,21 @@ var legacy = (() => {
   ], [B(0, 2.1), B(1.2, 9.1), B(1.4, 9.1), B(1.55, 9.8, -0.2, 0.2), B(2.1, 6.5, -1.2, 0.4), B(2.6, 5, -1.2)], { goal: true, note: "\u95E8\u5C06\u538B\u7F29\u7A7A\u95F4 \xB7 \u7403\u88AB\u6321\u5411\u65C1\u8FB9" });
   author(77, "\u53CC\u4EBA\u5939\u62A2", "\u6269\u5C55\u52A8\u4F5C", "\u4E24\u540D\u9632\u5B88\u8005\u4ECE\u4E0D\u540C\u65B9\u5411\u5305\u5939\uFF0C\u8F6E\u6D41\u5C55\u793A\u593A\u7403\u548C\u6301\u7403\u8005\u4ECE\u7A7A\u9699\u9003\u51FA\u3002", ["\u9760\u8FD1", "\u5408\u56F4", "\u4E89\u7403", "\u5E26\u79BB"], [], [], { variant: (c) => {
     const win = c % 2 === 0;
-    return { note: win ? "\u7EA2\u961F\u5939\u62A2\u6210\u529F \xB7 \u593A\u7403\u8005\u5E26\u79BB" : "\u84DD\u961F\u4ECE\u4E24\u4EBA\u95F4\u9699\u5E26\u51FA", actors: [P6(10, [K3(0, 7, 0, "shield"), K3(1.25, 7, 0, win ? "absorb" : "turn"), K3(1.55, 7, 0.3, win ? "brake" : "touch"), K3(2.65, win ? 6.5 : 11.1, 0.3, "stand")]), D13(4, [K3(0, 13, -1, "run", -1), K3(1.25, 9, -0.7, "challenge", -1), K3(1.55, 9, -0.7, win ? "turn" : "beaten"), K3(2.65, win ? 13.1 : 9, -0.7, "stand")]), D13(5, [K3(0, 2, 0.3, "run"), K3(1.25, 5, 0.3, "challenge"), K3(1.6, 5, 0.3, win ? "defend" : "beaten"), K3(2.65, 5, 0.3, "watch")])], balls: [B(0, 8.1), B(1.25, 8.1), B(1.55, win ? 10.1 : 8.1, win ? -0.7 : 0.3), B(2.65, win ? 14.2 : 12.2, win ? -0.7 : 0.3)] };
+    return { note: win ? "\u7EA2\u961F\u5939\u62A2\u6210\u529F \xB7 \u593A\u7403\u8005\u5E26\u79BB" : "\u84DD\u961F\u4ECE\u4E24\u4EBA\u95F4\u9699\u5E26\u51FA", actors: [P6(10, [K3(0, 7, 0, "shield"), K3(1.25, 7, 0, win ? "absorb" : "turn"), K3(1.55, 7, 0.3, win ? "brake" : "touch"), K3(2.65, win ? 6.5 : 11.1, 0.3, "stand")]), D14(4, [K3(0, 13, -1, "run", -1), K3(1.25, 9, -0.7, "challenge", -1), K3(1.55, 9, -0.7, win ? "turn" : "beaten"), K3(2.65, win ? 13.1 : 9, -0.7, "stand")]), D14(5, [K3(0, 2, 0.3, "run"), K3(1.25, 5, 0.3, "challenge"), K3(1.6, 5, 0.3, win ? "defend" : "beaten"), K3(2.65, 5, 0.3, "watch")])], balls: [B(0, 8.1), B(1.25, 8.1), B(1.55, win ? 10.1 : 8.1, win ? -0.7 : 0.3), B(2.65, win ? 14.2 : 12.2, win ? -0.7 : 0.3)] };
   } });
   author(78, "\u5012\u5730\u4E0E\u6062\u590D", "\u6269\u5C55\u52A8\u4F5C", "\u4E89\u62A2\u4E2D\u5931\u53BB\u5E73\u8861\uFF0C\u843D\u5730\u3001\u7F13\u51B2\uFF0C\u968F\u540E\u6491\u8D77\u8EAF\u5E72\u6062\u590D\u7AD9\u59FF\u3002", ["\u5931\u8861", "\u5012\u5730", "\u7F13\u51B2", "\u8D77\u8EAB"], [
     P6(10, [K3(0, 5, 0, "run"), K3(0.8, 8, 0, "beaten"), K3(1, 8, 0, "collideFall"), K3(1.4, 8.5, 0, "roll"), K3(1.8, 8.5, 0, "diveLand"), K3(2.4, 8.5, 0, "rise"), K3(2.8, 8.5, 0, "stand")]),
-    D13(4, [K3(0, 11, -0.8, "run", -1), K3(0.8, 9.5, -0.8, "charge", -1), K3(1.2, 9.5, -0.8, "brake", -1), K3(2, 9.5, -0.8, "watch", -1)])
+    D14(4, [K3(0, 11, -0.8, "run", -1), K3(0.8, 9.5, -0.8, "charge", -1), K3(1.2, 9.5, -0.8, "brake", -1), K3(2, 9.5, -0.8, "watch", -1)])
   ], [B(0, 6.1), B(0.8, 9.1), B(1.7, 13, 0.3)], { note: "\u5931\u8861\u843D\u5730 \xB7 \u8D77\u8EAB\u540E\u6062\u590D\u89C2\u5BDF" });
   author(79, "\u78B0\u649E\u72AF\u89C4\u540E\u53CD\u5E94", "\u6269\u5C55\u52A8\u4F5C", "\u53CC\u65B9\u78B0\u649E\u540E\u505C\u6B62\u7EE7\u7EED\u4E89\u7403\uFF1B\u4E00\u65B9\u5012\u5730\uFF0C\u53E6\u4E00\u65B9\u505C\u6B65\uFF0C\u9644\u8FD1\u961F\u53CB\u5173\u6CE8\u3002", ["\u63A5\u8FD1", "\u78B0\u649E", "\u505C\u7403", "\u6062\u590D"], [
     P6(10, [K3(0, 5, 0, "run"), K3(0.9, 8, 0, "absorb"), K3(1.1, 8, 0, "collideFall"), K3(1.5, 8, 0, "diveLand"), K3(2.3, 8, 0, "rise"), K3(2.8, 8, 0, "stand")]),
-    D13(4, [K3(0, 12, -0.7, "run", -1), K3(0.9, 9.5, -0.7, "charge", -1), K3(1.2, 9.5, -0.7, "stopSignal", -1), K3(2.4, 9.5, -0.7, "acknowledge", -1)]),
+    D14(4, [K3(0, 12, -0.7, "run", -1), K3(0.9, 9.5, -0.7, "charge", -1), K3(1.2, 9.5, -0.7, "stopSignal", -1), K3(2.4, 9.5, -0.7, "acknowledge", -1)]),
     P6(8, [K3(0, 2, -1, "watch"), K3(1.3, 2, -1, "run"), K3(2.2, 5.5, -1, "stopSignal")])
   ], [B(0, 6.1), B(0.9, 9.1), B(1.4, 11.5, 0.3)], { note: "\u54E8\u505C\u793A\u610F \xB7 \u53CC\u65B9\u505C\u6B62\u7EE7\u7EED\u4E89\u7403" });
   author(80, "\u8D8A\u4F4D\u505C\u6B65\u56DE\u4F4D", "\u6269\u5C55\u52A8\u4F5C", "\u8FDB\u653B\u8005\u63D0\u524D\u8DD1\u5230\u9632\u7EBF\u8EAB\u540E\uFF0C\u63A5\u5230\u54E8\u505C\u4FE1\u53F7\u540E\u51CF\u901F\uFF0C\u56DE\u5230\u9632\u7EBF\u524D\u3002", ["\u524D\u63D2", "\u54E8\u505C", "\u51CF\u901F", "\u56DE\u4F4D"], [
     P6(9, [K3(0, 8, 0, "sprint"), K3(1.2, 15, 0, "brake"), K3(1.5, 15, 0, "disappointed"), K3(1.9, 15, 0, "run", -1), K3(2.9, 8, 0, "stand")]),
     P6(8, [K3(0, 0), K3(0.8, 0, 0, "passContact"), K3(1, 0, 0, "passFollow"), K3(1.5, 0.3, 0, "stopSignal")]),
-    D13(4, [K3(0, 11, -1, "defend", -1), K3(1.2, 11, -1, "stopSignal", -1), K3(2.7, 11, -1, "stand", -1)])
+    D14(4, [K3(0, 11, -1, "defend", -1), K3(1.2, 11, -1, "stopSignal", -1), K3(2.7, 11, -1, "stand", -1)])
   ], [B(0, 1.1), B(0.8, 1.1), B(1.3, 11.8), B(1.7, 12.5)], { note: "\u6269\u5C55\u573A\u666F \xB7 \u54E8\u505C\u540E\u4E0D\u7EE7\u7EED\u8FDB\u653B" });
   const PHASE_MARKS = { 21: [0.25, 0.8, 0.9, 1.6], 22: [0.25, 0.65, 1.5, 2.1], 26: [0.25, 1, 1.2, 1.6], 27: [0.25, 0.9, 1.4, 2.4], 28: [0.25, 0.75, 1.4, 1.8], 30: [0.25, 0.8, 1.1, 1.5], 31: [0.25, 0.6, 2, 2.3], 32: [0.25, 0.7, 1.8, 2.5], 33: [0.25, 1.2, 1.8, 2.2], 34: [0.25, 1.2, 2.2, 3.4], 35: [0.25, 1.2, 1.7, 2.8], 36: [0.25, 0.5, 0.7, 2.5], 37: [0.25, 1.5, 1.55, 2.2], 38: [0.25, 0.85, 1.15, 1.6], 39: [0.25, 0.8, 0.88, 2.1], 40: [0.25, 1.1, 1.4, 1.95], 41: [0.25, 0.8, 1.3, 1.42], 42: [0.25, 0.85, 1.15, 1.5], 43: [0.25, 1.2, 1.5, 1.7], 44: [0.25, 1.1, 1.4, 1.7], 45: [0.25, 0.7, 0.95, 2.2], 46: [0.25, 0.85, 0.95, 1.9], 47: [0.25, 0.9, 1.45, 2.05], 48: [0.25, 0.8, 1.4, 1.8], 49: [0.25, 0.8, 0.9, 1.65], 50: [0.25, 1.1, 1.7, 1.9], 51: [0.25, 1.1, 1.35, 2.4], 52: [0.25, 1.1, 1.3, 1.6], 53: [0.25, 0.8, 1.15, 1.8], 54: [0.25, 0.85, 1.4, 2.1], 55: [0.25, 0.65, 1, 1.25], 56: [0.25, 0.9, 1.2, 1.5], 57: [0.25, 0.85, 1.1, 2.4], 58: [0.25, 1.2, 1.75, 2.4], 59: [0.25, 0.8, 0.9, 1.9], 60: [0.25, 0.8, 1.1, 1.7], 61: [0.25, 1.1, 1.2, 1.75], 62: [0.25, 1.1, 1.2, 1.9], 63: [0.25, 1.1, 1.2, 1.95], 64: [0.25, 0.9, 1.2, 1.95], 65: [0.25, 0.75, 1.1, 1.8], 66: [0.25, 1.1, 1.2, 1.95], 67: [0.25, 1.25, 1.5, 1.6], 68: [0.25, 0.7, 1.65, 1.95], 69: [0.25, 0.7, 1.65, 1.95], 70: [0.25, 0.65, 1, 1.9], 71: [0.25, 0.75, 1.1, 2.5], 72: [0.25, 1.25, 1.5, 1.75], 73: [0.25, 1.35, 1.5, 1.8], 74: [0.25, 1.1, 1.5, 1.8], 75: [0.25, 1.3, 1.6, 1.9], 76: [0.25, 0.75, 1.4, 1.55], 77: [0.25, 1.25, 1.55, 1.8], 78: [0.25, 1, 1.4, 2.4], 79: [0.25, 0.9, 1.2, 2.3], 80: [0.25, 1.2, 1.5, 1.9] };
   for (const [id4, marks] of Object.entries(PHASE_MARKS)) SPECS2["a" + id4].marks = marks;
@@ -10028,13 +10028,13 @@ function directionChoices(action, outcome) {
   if (fieldActions.has(action)) return FULL;
   return FULL;
 }
-function applyDirectionVariant(source, action, outcome, key11) {
+function applyDirectionVariant(source, action, outcome, key12) {
   const options = directionChoices(action, outcome);
-  if (!options.some(([id4]) => id4 === key11)) key11 = options[0][0];
+  if (!options.some(([id4]) => id4 === key12)) key12 = options[0][0];
   const kind = action === "cross" ? "cross" : goalActions.has(action) || action === "oneTouch" && outcome === "shot" ? "goal" : "field";
-  if (kind === "field" && key11 === "E" || kind === "goal" && key11 === "straight" || kind === "cross" && key11 === "lower") return source;
-  const angle = kind === "field" ? angles[key11] : kind === "goal" ? Math.atan2(key11 === "top" ? 12 : -12, 105 - (goalAnchors[action] || 77)) : 0;
-  const cos = Math.cos(angle), sin = Math.sin(angle), center = centers[action] || [55, 34], origin = goalAnchors[action] || 77, offset3 = key11 === "top" ? -12 : 12;
+  if (kind === "field" && key12 === "E" || kind === "goal" && key12 === "straight" || kind === "cross" && key12 === "lower") return source;
+  const angle = kind === "field" ? angles[key12] : kind === "goal" ? Math.atan2(key12 === "top" ? 12 : -12, 105 - (goalAnchors[action] || 77)) : 0;
+  const cos = Math.cos(angle), sin = Math.sin(angle), center = centers[action] || [55, 34], origin = goalAnchors[action] || 77, offset3 = key12 === "top" ? -12 : 12;
   const vector = (v) => {
     const n = norm(v);
     return kind === "cross" ? { x: n.x, y: -n.y } : { x: n.x * cos - n.y * sin, y: n.x * sin + n.y * cos };
@@ -10076,12 +10076,12 @@ var smooth6 = (x) => {
   x = Math.max(0, Math.min(1, x));
   return x * x * (3 - 2 * x);
 };
-var cell7 = (col, row4) => ({ x: (col + 0.5) * PITCH2.width / PITCH2.columns, y: (row4 + 0.5) * PITCH2.height / PITCH2.rows });
+var cell7 = (col2, row5) => ({ x: (col2 + 0.5) * PITCH2.width / PITCH2.columns, y: (row5 + 0.5) * PITCH2.height / PITCH2.rows });
 var candidates = (p4) => {
   const options = [];
-  for (let row4 = 0; row4 < PITCH2.rows; row4++) for (let col = 0; col < PITCH2.columns; col++) {
-    const point6 = cell7(col, row4);
-    options.push({ key: `${col},${row4}`, point: point6, distance: (p4.x - point6.x) ** 2 + (p4.y - point6.y) ** 2 });
+  for (let row5 = 0; row5 < PITCH2.rows; row5++) for (let col2 = 0; col2 < PITCH2.columns; col2++) {
+    const point6 = cell7(col2, row5);
+    options.push({ key: `${col2},${row5}`, point: point6, distance: (p4.x - point6.x) ** 2 + (p4.y - point6.y) ** 2 });
   }
   return options.sort((a, b2) => a.distance - b2.distance);
 };
@@ -10165,10 +10165,10 @@ var plans = /* @__PURE__ */ new Map();
 function sampleAtomicClip(action, outcome = "kept", q = 0, direction = "E") {
   const duration = atomicDuration(action, outcome);
   if (!Number.isFinite(duration)) throw new Error(`Unknown atomic action: ${action}`);
-  const key11 = `${action}/${outcome}/${direction}`;
+  const key12 = `${action}/${outcome}/${direction}`;
   const base3 = (p4) => applyDirectionVariant(baseFrame(action, p4 * duration, duration, outcome), action, outcome, direction);
-  if (!plans.has(key11)) plans.set(key11, createGridEndpointPlan(base3, action, outcome));
-  return anchorGridEndpoints(base3(clamp22(q)), plans.get(key11), clamp22(q));
+  if (!plans.has(key12)) plans.set(key12, createGridEndpointPlan(base3, action, outcome));
+  return anchorGridEndpoints(base3(clamp22(q)), plans.get(key12), clamp22(q));
 }
 
 // src/game/presentation/match-atomic.js
@@ -10177,8 +10177,8 @@ var keeper = (p4) => !!p4?.role?.includes("\u95E8\u5C06");
 var moving = (p4, m) => Math.hypot((m.point?.x ?? p4.x) - (p4.tx ?? p4.x), (m.point?.y ?? p4.y) - (p4.ty ?? p4.y)) > 0.05 || ["run", "carry_a", "carry_b"].includes(m.pose);
 function blendRunPose(a, b2, weight) {
   const result = { ...a };
-  for (const key11 of ["lean", "shift", "lift", "lag", "head", "sway", "slideFoot", "shiftX", "shiftY", "headX"])
-    if (Number.isFinite(a?.[key11]) || Number.isFinite(b2?.[key11])) result[key11] = (a?.[key11] || 0) * (1 - weight) + (b2?.[key11] || 0) * weight;
+  for (const key12 of ["lean", "shift", "lift", "lag", "head", "sway", "slideFoot", "shiftX", "shiftY", "headX"])
+    if (Number.isFinite(a?.[key12]) || Number.isFinite(b2?.[key12])) result[key12] = (a?.[key12] || 0) * (1 - weight) + (b2?.[key12] || 0) * weight;
   if (a?.squash || b2?.squash) result.squash = [0, 1].map((i) => (a?.squash?.[i] ?? 1) * (1 - weight) + (b2?.squash?.[i] ?? 1) * weight);
   return result;
 }
@@ -10763,8 +10763,8 @@ function createHighlightRuntime(api) {
       const point6 = plan.contactPoint, roll3 = api.random("\u7CBE\u5F69\u62A2\u65AD\u540E40/60\u5F52\u5C5E", e), cell14 = hc(point6), options = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
-        const col = cell14.col + dx, row4 = cell14.row + dy;
-        if (col >= 0 && col < PITCH_COLS && row4 >= 0 && row4 < PITCH_ROWS) options.push(P4({ col, row: row4 }));
+        const col2 = cell14.col + dx, row5 = cell14.row + dy;
+        if (col2 >= 0 && col2 < PITCH_COLS && row5 >= 0 && row5 < PITCH_ROWS) options.push(P4({ col: col2, row: row5 }));
       }
       const control = plan.controlPlan;
       if (roll3 < 0.4 && control) {
@@ -11636,28 +11636,28 @@ function seedOf(value) {
   return hash2 / 4294967296;
 }
 function fitOrdinaryCadence(rows, duration) {
-  const moving2 = rows.filter((row4) => row4.length > 1e-3);
+  const moving2 = rows.filter((row5) => row5.length > 1e-3);
   const sorted = [...moving2].sort((a, b2) => seedOf(a.id) - seedOf(b2.id) || String(a.id).localeCompare(String(b2.id)));
-  const rankMap = new Map(sorted.map((row4, index) => [row4.id, (index + 0.5) / Math.max(1, sorted.length)]));
-  return rows.map((row4) => {
-    if (row4.length <= 1e-3) return { ...row4, start: 0, arrival: 0, seconds: 0 };
-    const earliest = clamp26(row4.earliest, 0, Math.max(0, duration - 0.015));
-    const original = Math.max(0.01, row4.length / Math.max(0.01, row4.speed));
-    if (row4.ballCritical) {
+  const rankMap = new Map(sorted.map((row5, index) => [row5.id, (index + 0.5) / Math.max(1, sorted.length)]));
+  return rows.map((row5) => {
+    if (row5.length <= 1e-3) return { ...row5, start: 0, arrival: 0, seconds: 0 };
+    const earliest = clamp26(row5.earliest, 0, Math.max(0, duration - 0.015));
+    const original = Math.max(0.01, row5.length / Math.max(0.01, row5.speed));
+    if (row5.ballCritical) {
       const seconds2 = Math.min(original, Math.max(0.015, duration - earliest));
       const arrival2 = clamp26(earliest + seconds2, earliest + 0.015, duration);
-      return { ...row4, start: earliest, arrival: arrival2, seconds: arrival2 - earliest };
+      return { ...row5, start: earliest, arrival: arrival2, seconds: arrival2 - earliest };
     }
-    const u = seedOf(row4.id), rank2 = rankMap.get(row4.id) ?? u;
-    const maxJitter = row4.runThrough ? 0.1 : 0.12;
-    const startCap = Math.max(earliest, duration - original - (row4.runThrough ? 0.02 : 0.06));
+    const u = seedOf(row5.id), rank2 = rankMap.get(row5.id) ?? u;
+    const maxJitter = row5.runThrough ? 0.1 : 0.12;
+    const startCap = Math.max(earliest, duration - original - (row5.runThrough ? 0.02 : 0.06));
     const start = clamp26(earliest + rank2 * maxJitter, earliest, startCap);
-    const paceFactor = row4.runThrough ? 0.9 + u * 0.1 : 0.86 + u * 0.14;
+    const paceFactor = row5.runThrough ? 0.9 + u * 0.1 : 0.86 + u * 0.14;
     const wanted = original / paceFactor;
-    const maxFinish = row4.runThrough ? duration : Math.max(start + original, duration - 0.02 - (1 - rank2) * 0.05);
+    const maxFinish = row5.runThrough ? duration : Math.max(start + original, duration - 0.02 - (1 - rank2) * 0.05);
     const seconds = clamp26(wanted, Math.min(original, Math.max(0.015, duration - start)), Math.max(0.015, maxFinish - start));
     const arrival = clamp26(start + seconds, start + 0.015, duration);
-    return { ...row4, start, arrival, seconds: arrival - start };
+    return { ...row5, start, arrival, seconds: arrival - start };
   });
 }
 function joinCompatibleRun(previous, current, { maxGap = 0.24, minDot = 0.68 } = {}) {
@@ -11810,19 +11810,19 @@ function createTeamExecution(runtime) {
   }
   function v430ActualTaskResults(e) {
     const all = runtime.teams.flat(), owner = e.gridPickup?.owner || e.motion.owner, ball = owner ? runtime.playerPoint(owner) : e.end, actual = [];
-    for (const row4 of e.trace.teamMovement?.decisions || []) {
-      if (row4.primary) continue;
-      const p4 = all.find((p5) => runtime.v416PlayerId(p5) === row4.id);
+    for (const row5 of e.trace.teamMovement?.decisions || []) {
+      if (row5.primary) continue;
+      const p4 = all.find((p5) => runtime.v416PlayerId(p5) === row5.id);
       if (!p4) continue;
-      const root = runtime.playerPoint(p4), arrived = runtime.executionIntentSatisfied(row4, root, p4.side, new Map(all.map((q) => [runtime.v416PlayerId(q), runtime.playerPoint(q)]))), samePhase = owner && owner.side === row4.phaseSide, opponents = all.filter((q) => q.side !== p4.side), lineOpen = !!owner && !runtime.geometryLine(runtime.playerPoint(owner), root, opponents.map(runtime.playerPoint)).length;
-      row4.outletEstablished = !!row4.normalDefenceOutlet && !row4.interrupted && true && !!owner && owner.side !== p4.side && (p4.side === 0 ? root.x : 116.052631578947 - root.x) > 58.0263157894737;
-      row4.actualTo = { ...root };
-      row4.taskCompleted = !row4.interrupted && arrived;
-      row4.supportArrived = !!samePhase && p4.side === owner.side && ["SUPPORT", "SUPPORT_WIDE", "FORWARD_RUN", "COUNTER"].includes(row4.confirmedKind || row4.kind) && runtime.dist(root, ball) >= 5 && runtime.dist(root, ball) <= 28 && lineOpen;
-      const threat = row4.markedPlayer && all.find((q) => runtime.v416PlayerId(q) === row4.markedPlayer), settings = runtime.TEAM_PLAN.attackProtection, u = (q) => p4.side === 0 ? q.x : 116.052631578947 - q.x;
-      row4.coverageEstablished = !row4.interrupted && true && (row4.markedPlayer ? !!owner && (row4.attackMark ? !!samePhase : owner.side !== p4.side) && !!threat && runtime.executionIntentSatisfied(row4, root, p4.side, new Map(all.map((q) => [runtime.v416PlayerId(q), runtime.playerPoint(q)]))) : row4.attackCover ? !!samePhase && runtime.dist(root, row4.coverAnchor) <= runtime.DECISION_CONFIG.defence.coverageRadius : !!row4.defenceSlot && runtime.dist(root, row4.defenceSlot.anchor) <= runtime.DECISION_CONFIG.defence.coverageRadius);
-      row4.executionStatus = row4.interrupted ? "interrupted" : arrived ? "arrived" : row4.pathSteps ? "partial" : "blocked";
-      actual.push({ id: row4.id, kind: row4.confirmedKind || row4.kind, purpose: row4.purpose, target: row4.target, actualTo: root, status: row4.executionStatus, arrived: row4.taskCompleted, effectiveSupport: row4.supportArrived, coverageEstablished: row4.coverageEstablished ?? null, outletEstablished: row4.outletEstablished ?? null });
+      const root = runtime.playerPoint(p4), arrived = runtime.executionIntentSatisfied(row5, root, p4.side, new Map(all.map((q) => [runtime.v416PlayerId(q), runtime.playerPoint(q)]))), samePhase = owner && owner.side === row5.phaseSide, opponents = all.filter((q) => q.side !== p4.side), lineOpen = !!owner && !runtime.geometryLine(runtime.playerPoint(owner), root, opponents.map(runtime.playerPoint)).length;
+      row5.outletEstablished = !!row5.normalDefenceOutlet && !row5.interrupted && true && !!owner && owner.side !== p4.side && (p4.side === 0 ? root.x : 116.052631578947 - root.x) > 58.0263157894737;
+      row5.actualTo = { ...root };
+      row5.taskCompleted = !row5.interrupted && arrived;
+      row5.supportArrived = !!samePhase && p4.side === owner.side && ["SUPPORT", "SUPPORT_WIDE", "FORWARD_RUN", "COUNTER"].includes(row5.confirmedKind || row5.kind) && runtime.dist(root, ball) >= 5 && runtime.dist(root, ball) <= 28 && lineOpen;
+      const threat = row5.markedPlayer && all.find((q) => runtime.v416PlayerId(q) === row5.markedPlayer), settings = runtime.TEAM_PLAN.attackProtection, u = (q) => p4.side === 0 ? q.x : 116.052631578947 - q.x;
+      row5.coverageEstablished = !row5.interrupted && true && (row5.markedPlayer ? !!owner && (row5.attackMark ? !!samePhase : owner.side !== p4.side) && !!threat && runtime.executionIntentSatisfied(row5, root, p4.side, new Map(all.map((q) => [runtime.v416PlayerId(q), runtime.playerPoint(q)]))) : row5.attackCover ? !!samePhase && runtime.dist(root, row5.coverAnchor) <= runtime.DECISION_CONFIG.defence.coverageRadius : !!row5.defenceSlot && runtime.dist(root, row5.defenceSlot.anchor) <= runtime.DECISION_CONFIG.defence.coverageRadius);
+      row5.executionStatus = row5.interrupted ? "interrupted" : arrived ? "arrived" : row5.pathSteps ? "partial" : "blocked";
+      actual.push({ id: row5.id, kind: row5.confirmedKind || row5.kind, purpose: row5.purpose, target: row5.target, actualTo: root, status: row5.executionStatus, arrived: row5.taskCompleted, effectiveSupport: row5.supportArrived, coverageEstablished: row5.coverageEstablished ?? null, outletEstablished: row5.outletEstablished ?? null });
     }
     const joint = e.trace.confirmedDecisions?.coordination;
     if (joint) {
@@ -11837,22 +11837,22 @@ function createTeamExecution(runtime) {
     if (scene && e.trace.passRunCoordination) e.trace.passRunCoordination = { ...e.trace.passRunCoordination, supersededByJoint: true, reason: "\u666E\u901A\u63A5\u5E94\u5019\u9009\u7531\u672C\u69FD\u5DF2\u786E\u8BA4\u7684\u8054\u5408\u65B9\u6848\u66FF\u4EE3\uFF0C\u6700\u7EC8\u53C2\u4E0E\u8005\u4E0E\u843D\u70B9\u89C1highlight.joint" };
     if (e.trace.turnExecution) e.trace.turnExecution.actualResults = actual;
     for (const responsibility of e.trace.teamMovement?.responsibilities || []) {
-      const row4 = e.trace.teamMovement.decisions.find((r) => r.responsibilityId === responsibility.id);
-      responsibility.assigned = row4?.id || responsibility.assigned;
-      responsibility.arrived = !!row4?.taskCompleted;
-      responsibility.effectiveSupport = !!row4?.supportArrived;
-      responsibility.coverageEstablished = row4?.coverageEstablished ?? null;
-      responsibility.fulfilled = !!row4 && !row4.interrupted && (row4.normalDefenceOutlet ? row4.outletEstablished : row4.defenceSlot || row4.markedPlayer || row4.attackCover ? row4.coverageEstablished : ["SUPPORT", "SUPPORT_WIDE", "FORWARD_RUN", "COUNTER"].includes(row4.confirmedKind || row4.kind) ? row4.supportArrived : row4.taskCompleted);
+      const row5 = e.trace.teamMovement.decisions.find((r) => r.responsibilityId === responsibility.id);
+      responsibility.assigned = row5?.id || responsibility.assigned;
+      responsibility.arrived = !!row5?.taskCompleted;
+      responsibility.effectiveSupport = !!row5?.supportArrived;
+      responsibility.coverageEstablished = row5?.coverageEstablished ?? null;
+      responsibility.fulfilled = !!row5 && !row5.interrupted && (row5.normalDefenceOutlet ? row5.outletEstablished : row5.defenceSlot || row5.markedPlayer || row5.attackCover ? row5.coverageEstablished : ["SUPPORT", "SUPPORT_WIDE", "FORWARD_RUN", "COUNTER"].includes(row5.confirmedKind || row5.kind) ? row5.supportArrived : row5.taskCompleted);
     }
     for (const t of e.trace.tasks.filter((t2) => t2.source === "V4.33 confirmed before execution")) {
-      const row4 = e.trace.teamMovement.decisions.find((r) => r.player === t.selected);
-      t.arrived = !!row4?.taskCompleted;
-      t.effectiveSupport = !!row4?.supportArrived;
-      t.coverageEstablished = row4?.coverageEstablished ?? null;
+      const row5 = e.trace.teamMovement.decisions.find((r) => r.player === t.selected);
+      t.arrived = !!row5?.taskCompleted;
+      t.effectiveSupport = !!row5?.supportArrived;
+      t.coverageEstablished = row5?.coverageEstablished ?? null;
     }
     for (const t of e.trace.dutyMemory || []) {
-      const row4 = e.trace.teamMovement.decisions.find((r) => r.id === t.id);
-      if (row4) t.lastExecution = row4.executionStatus;
+      const row5 = e.trace.teamMovement.decisions.find((r) => r.id === t.id);
+      if (row5) t.lastExecution = row5.executionStatus;
     }
   }
   return { v430ConfirmIntents, v430FitPresentation, v430ActualTaskResults };
@@ -12309,7 +12309,7 @@ function createEventResolution(runtime) {
     const phase2 = e.v434ReactionPhase || (type === "LOOSE" ? "loose" : ["HEADER", "VOLLEY"].includes(type) ? "aerial" : type === "CLAIM" ? "claim" : "flight"), time = e.ballRoute ? runtime.v45BallTime(e, point6) : 0, projectiles = players.filter((p4) => p4?.num === 0), height = phase2 === "aerial" ? type === "HEADER" ? 2.7 : 1.3 : null;
     const used = e.v434FlightUsed ??= /* @__PURE__ */ new Set(), eligible = runtime.teams.flat().filter((p4) => runtime.v434Eligible(e, p4, point6, time, phase2, height) && (!["SHOT_BLOCK", "SAVE"].includes(type) || p4.side !== e.side && (!runtime.isGoalkeeper(p4) || e.result.onTarget)) && (!runtime.isGoalkeeper(p4) || type !== "HEADER" && type !== "VOLLEY") && (!["PASS", "SHOT_BLOCK", "SAVE"].includes(type) || !used.has(p4)));
     if (phase2 === "aerial" && runtime.neighbouringBall(runtime.v434ReactionRoot(e, e.actor, time), point6) && true && (point6.z || 0) <= height && runtime.v434Willing(e, e.actor, phase2).selected && !eligible.includes(e.actor)) eligible.push(e.actor);
-    const inputs = [...projectiles, ...new Set(eligible)], row4 = { phase: phase2, type, point: { ...point6 }, time, participants: eligible.map((p4) => ({ player: runtime.nameOf(p4), side: p4.side, root: runtime.v434ReactionRoot(e, p4, time), cellDistance: runtime.cellDistance(runtime.cellOf(runtime.v434ReactionRoot(e, p4, time)), runtime.cellOf(point6)), extraSteps: 0, passRole: e.type === "pass" ? runtime.v435PassRole(e, p4, point6, phase2).reason : null })), winner: null, flightContinues: false, oneSharedResult: true };
+    const inputs = [...projectiles, ...new Set(eligible)], row5 = { phase: phase2, type, point: { ...point6 }, time, participants: eligible.map((p4) => ({ player: runtime.nameOf(p4), side: p4.side, root: runtime.v434ReactionRoot(e, p4, time), cellDistance: runtime.cellDistance(runtime.cellOf(runtime.v434ReactionRoot(e, p4, time)), runtime.cellOf(point6)), extraSteps: 0, passRole: e.type === "pass" ? runtime.v435PassRole(e, p4, point6, phase2).reason : null })), winner: null, flightContinues: false, oneSharedResult: true };
     if (["PASS", "SHOT_BLOCK", "SAVE"].includes(type)) for (const p4 of eligible) used.add(p4);
     let result;
     e.v434InContest = true;
@@ -12323,9 +12323,9 @@ function createEventResolution(runtime) {
     } finally {
       e.v434InContest = false;
     }
-    row4.flightContinues = result.winner?.num === 0;
-    row4.winner = row4.flightContinues ? null : result.winner ? runtime.nameOf(result.winner) : null;
-    (e.trace.adjacentReactions ??= []).push(row4);
+    row5.flightContinues = result.winner?.num === 0;
+    row5.winner = row5.flightContinues ? null : result.winner ? runtime.nameOf(result.winner) : null;
+    (e.trace.adjacentReactions ??= []).push(row5);
     return result;
   }
   function v434ApplyPassWinner(e, winner, hit) {
@@ -12414,7 +12414,7 @@ function createEventResolution(runtime) {
     const occupied = new Set(runtime.teams.flat().filter((p4) => !chases.some((c) => c.player === p4)).map((p4) => runtime.v45CellKey(runtime.cellOf(runtime.playerPoint(p4)))));
     if (winner) occupied.add(runtime.v45CellKey(runtime.cellOf(point6)));
     e.looseArrivals = chases.map((c) => {
-      const p4 = c.player, m = e.trace.movements.find((row4) => row4.player === runtime.nameOf(p4)), isWinner = p4 === winner, loserAtBall = c.reachesBall && close && !isWinner;
+      const p4 = c.player, m = e.trace.movements.find((row5) => row5.player === runtime.nameOf(p4)), isWinner = p4 === winner, loserAtBall = c.reachesBall && close && !isWinner;
       let end = isWinner ? runtime.cellPoint(runtime.cellOf(point6).col, runtime.cellOf(point6).row) : c.plannedEnd;
       if (!isWinner && runtime.v45CellKey(runtime.cellOf(end)) === runtime.v45CellKey(runtime.cellOf(point6))) {
         const choices = [...c.path.slice(0, -1).reverse(), c.from];
@@ -12475,8 +12475,8 @@ function createEventResolution(runtime) {
     if (!t || t.branch !== "rebound") return;
     const center = runtime.cellOf(t.point), cells = [];
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const col = center.col + dx, row4 = center.row + dy;
-      if ((dx || dy) && col >= 0 && col < runtime.GRID_COLS && row4 >= 0 && row4 < runtime.GRID_ROWS) cells.push({ col, row: row4 });
+      const col2 = center.col + dx, row5 = center.row + dy;
+      if ((dx || dy) && col2 >= 0 && col2 < runtime.GRID_COLS && row5 >= 0 && row5 < runtime.GRID_ROWS) cells.push({ col: col2, row: row5 });
     }
     const roll3 = runtime.randomFor("\u62A2\u65AD\u6345\u7403\u968F\u673A\u90BB\u683C", e), cell14 = cells[runtime.Math.min(cells.length - 1, runtime.Math.floor(roll3 * cells.length))];
     t.cell = cell14;
@@ -12511,6 +12511,7 @@ function createSlotPlanner(runtime) {
       if (prep.kind === "keeper_hold") {
         runtime.state.v434KeeperReady = prep.holder;
         runtime.state.keeperBallMode = "hands";
+        return runtime.distributeHeldBall(prep.holder);
       } else prep.restart.v434PreparedRounds = prep.completed;
     }
     runtime.v429CommitTuning();
@@ -13241,7 +13242,7 @@ function freeze3(value) {
 function validatePlayerData(d) {
   const errors = [], rating2 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
   if (!d || typeof d !== "object") return { valid: false, errors: ["\u7403\u5458\u6570\u636E\u5FC5\u987B\u662F\u5BF9\u8C61"] };
-  for (const [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) if (!Array.isArray(d[field]) || !d[field].length || d[field].some((row4) => !Array.isArray(row4) || row4.length !== width || row4.some((v) => !rating2(v, min, max)))) errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
+  for (const [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) if (!Array.isArray(d[field]) || !d[field].length || d[field].some((row5) => !Array.isArray(row5) || row5.length !== width || row5.some((v) => !rating2(v, min, max)))) errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
   for (const field of ["tendencies", "benchTendencies"]) if (!Array.isArray(d[field]) || d[field].some((t) => !["balanced", "pass", "shoot", "dribble"].includes(t?.habit) || !["attack", "protect", "spread"].includes(t?.leading) || !Number.isFinite(t?.coachability) || t.coachability < 0 || t.coachability > 1)) errors.push(field + ": \u504F\u597D\u6216\u670D\u4ECE\u6BD4\u4F8B\u65E0\u6548");
   const formation = (cells, roles) => Array.isArray(cells) && Array.isArray(roles) && cells.length === 11 && roles.length === 11 && roles.every((x) => typeof x === "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating2(c[0], 0, 14) && rating2(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
   if (!formation(d.initialFormation, d.initialRoles)) errors.push("\u521D\u59CB\u9635\u5BB9\u987B\u4E3A11\u4E2A\u5408\u6CD5\u4E14\u4E0D\u91CD\u53E0\u7684\u683C\u5B50");
@@ -13268,12 +13269,12 @@ function initialiseAttributes(p4, index, side = 0) {
   const entity2 = PLAYER_ENTITIES?.[side === 1 ? 1 : 0]?.[index % 16] || null;
   const base3 = entity2 ? entity2.attributes : profiles[index % profiles.length];
   for (let i = 0; i < ATTRIBUTE_KEYS.length; i++) {
-    const key11 = ATTRIBUTE_KEYS[i];
+    const key12 = ATTRIBUTE_KEYS[i];
     const value = clamp27(base3[i], 1, 10);
-    if (key11 === "awareness") {
+    if (key12 === "awareness") {
       p4.mental = value;
       p4.awareness = 5;
-    } else p4[key11] = value;
+    } else p4[key12] = value;
   }
   p4.formTier = 0;
   p4.formReason = "\u5E73\u7A33\u5F00\u5C40";
@@ -13299,16 +13300,16 @@ function initialiseAttributes(p4, index, side = 0) {
   p4.currentStamina = 100;
   return p4;
 }
-function effectiveRating(p4, key11) {
-  const base3 = clamp27(p4?.[key11] ?? 5, 1, 10), fitness = EXECUTION_DICE.fatigueEnabled ? clamp27((p4?.currentStamina ?? 100) / 100, 0, 1) : 1;
+function effectiveRating(p4, key12) {
+  const base3 = clamp27(p4?.[key12] ?? 5, 1, 10), fitness = EXECUTION_DICE.fatigueEnabled ? clamp27((p4?.currentStamina ?? 100) / 100, 0, 1) : 1;
   return base3 * (BALANCE.ability.fitness.floor + BALANCE.ability.fitness.share * fitness) * formMultiplier(p4);
 }
 function movementPerformance(p4, mode, tierRoll, stepRoll, variationRoll, pressure = 0) {
-  const key11 = mode === "carry" ? "carrying" : "running", rating2 = clamp27(p4[key11] ?? 5, 1, 10), fitness = EXECUTION_DICE.fatigueEnabled ? clamp27((p4.currentStamina ?? 100) / 100, 0, 1) : 1;
+  const key12 = mode === "carry" ? "carrying" : "running", rating2 = clamp27(p4[key12] ?? 5, 1, 10), fitness = EXECUTION_DICE.fatigueEnabled ? clamp27((p4.currentStamina ?? 100) / 100, 0, 1) : 1;
   const highChance = clamp27(BALANCE.ability.movement.highBase + BALANCE.ability.movement.highAbility * (rating2 - 1) / 9 - BALANCE.ability.movement.highFatigue * (1 - fitness) - BALANCE.ability.movement.highPressure * pressure, BALANCE.ability.movement.minChance, BALANCE.ability.movement.maxChance);
   const high = tierRoll < highChance, maxSteps = MOVEMENT_PROFILE.bonusSteps + (high ? 2 : 1) + (stepRoll < BALANCE.ability.movement.extraStepChance ? 1 : 0);
   const speed = (BALANCE.ability.movement.speedBase + BALANCE.ability.movement.speedRating * rating2) * (BALANCE.ability.movement.speedFitnessBase + BALANCE.ability.movement.speedFitnessShare * fitness) * (BALANCE.ability.movement.speedVariationBase + BALANCE.ability.movement.speedVariationShare * variationRoll) * (1 - BALANCE.ability.movement.speedPressure * pressure);
-  return { mode, attribute: key11, rating: rating2, fitness: Number(fitness.toFixed(3)), highChance: Number(highChance.toFixed(4)), tier: high ? MOVEMENT_PROFILE.highTier : MOVEMENT_PROFILE.lowTier, maxSteps, speed: Number(speed.toFixed(4)), playbackSpeed: Number((speed * BALANCE.ability.movement.playbackFactor).toFixed(4)), rolls: { tier: tierRoll, steps: stepRoll, variation: variationRoll }, pressure };
+  return { mode, attribute: key12, rating: rating2, fitness: Number(fitness.toFixed(3)), highChance: Number(highChance.toFixed(4)), tier: high ? MOVEMENT_PROFILE.highTier : MOVEMENT_PROFILE.lowTier, maxSteps, speed: Number(speed.toFixed(4)), playbackSpeed: Number((speed * BALANCE.ability.movement.playbackFactor).toFixed(4)), rolls: { tier: tierRoll, steps: stepRoll, variation: variationRoll }, pressure };
 }
 function executionQuality(p4, kind, { pressure = 0, distance: distance7 = 0, roll: roll3 = 0.5, aerial = false } = {}) {
   const r = (k) => effectiveRating(p4, k) / 10;
@@ -13626,7 +13627,7 @@ var C5 = PITCH.columns;
 var R3 = PITCH.rows;
 var ownX = (side, point6) => side === 0 ? point6.x : W3 - point6.x;
 var onField = (side, x, y) => ({ x: side === 0 ? x : W3 - x, y });
-var cell12 = (col, row4) => ({ x: (col + 0.5) * W3 / C5, y: (row4 + 0.5) * H3 / R3 });
+var cell12 = (col2, row5) => ({ x: (col2 + 0.5) * W3 / C5, y: (row5 + 0.5) * H3 / R3 });
 var cellKey2 = (point6) => Math.floor(point6.x * C5 / W3) + "," + Math.floor(point6.y * R3 / H3);
 function assignGoalKickTargets(scene) {
   const plan = assignRestartTargets2({ ...scene, kind: "goal_kick" }), players = new Map(plan.players.map((p4) => [p4.id, p4])), used = /* @__PURE__ */ new Set();
@@ -13644,7 +13645,7 @@ function assignGoalKickTargets(scene) {
   const forward = own.filter((a) => !rearIds.has(a.id)).sort((a, b2) => ownX(scene.side, a.target) - ownX(scene.side, b2.target) || a.id.localeCompare(b2.id));
   const opponents = other.slice().sort((a, b2) => ownX(scene.side, a.target) - ownX(scene.side, b2.target) || a.id.localeCompare(b2.id));
   const cells = [];
-  for (let row4 = 0; row4 < R3; row4++) for (let col = 0; col < C5; col++) cells.push(cell12(col, row4));
+  for (let row5 = 0; row5 < R3; row5++) for (let col2 = 0; col2 < C5; col2++) cells.push(cell12(col2, row5));
   const place = (assignment, aim, task) => {
     const player = players.get(assignment.id), choices = cells.filter((point6) => !used.has(cellKey2(point6)) && plan.legal(player, point6));
     choices.sort((a, b2) => Math.hypot(a.x - aim.x, a.y - aim.y) - Math.hypot(b2.x - aim.x, b2.y - aim.y) || cellKey2(a).localeCompare(cellKey2(b2)));
@@ -13668,9 +13669,9 @@ var C6 = PITCH.columns;
 var R4 = PITCH.rows;
 var ownX2 = (side, point6) => side === 0 ? point6.x : W4 - point6.x;
 var onField2 = (side, x, y) => ({ x: side === 0 ? x : W4 - x, y });
-var cell13 = (col, row4) => ({ x: (col + 0.5) * W4 / C6, y: (row4 + 0.5) * H4 / R4 });
+var cell13 = (col2, row5) => ({ x: (col2 + 0.5) * W4 / C6, y: (row5 + 0.5) * H4 / R4 });
 var cellKey3 = (point6) => Math.floor(point6.x * C6 / W4) + "," + Math.floor(point6.y * R4 / H4);
-function assignGoalKickTargets2(scene) {
+function assignGoalKickTargets2(scene, spread = false) {
   const plan = assignRestartTargets2({ ...scene, kind: "goal_kick" }), players = new Map(plan.players.map((p4) => [p4.id, p4])), used = /* @__PURE__ */ new Set();
   const kicker = plan.assignments.find((a) => a.id === plan.taker), keepers = plan.assignments.filter((a) => a.id !== plan.taker && players.get(a.id)?.keeper);
   for (const a of [kicker, ...keepers]) used.add(cellKey3(a.target));
@@ -13686,7 +13687,7 @@ function assignGoalKickTargets2(scene) {
   const forward = own.filter((a) => !rearIds.has(a.id)).sort((a, b2) => ownX2(scene.side, a.target) - ownX2(scene.side, b2.target) || a.id.localeCompare(b2.id));
   const opponents = other.slice().sort((a, b2) => ownX2(scene.side, a.target) - ownX2(scene.side, b2.target) || a.id.localeCompare(b2.id));
   const cells = [];
-  for (let row4 = 0; row4 < R4; row4++) for (let col = 0; col < C6; col++) cells.push(cell13(col, row4));
+  for (let row5 = 0; row5 < R4; row5++) for (let col2 = 0; col2 < C6; col2++) cells.push(cell13(col2, row5));
   const place = (assignment, aim, task) => {
     const player = players.get(assignment.id), choices = cells.filter((point6) => !used.has(cellKey3(point6)) && plan.legal(player, point6));
     choices.sort((a, b2) => Math.hypot(a.x - aim.x, a.y - aim.y) - Math.hypot(b2.x - aim.x, b2.y - aim.y) || cellKey3(a).localeCompare(cellKey3(b2)));
@@ -13695,11 +13696,12 @@ function assignGoalKickTargets2(scene) {
     assignment.task = task;
     used.add(cellKey3(assignment.target));
   };
+  const wide = spread ? 22 : 13.8, central = spread ? 30 : 24.8;
   const nearTop = (scene.point?.y ?? H4 / 2) <= H4 / 2;
-  const rearAims = rearCount === 3 ? nearTop ? [[13.8, 15.5], [13.8, H4 - 15.5], [24.8, H4 / 2]] : [[13.8, H4 - 15.5], [13.8, 15.5], [24.8, H4 / 2]] : nearTop ? [[13.8, 15.5], [13.8, H4 - 15.5]] : [[13.8, H4 - 15.5], [13.8, 15.5]];
+  const rearAims = rearCount === 3 ? nearTop ? [[wide, 15.5], [wide, H4 - 15.5], [central, H4 / 2]] : [[wide, H4 - 15.5], [wide, 15.5], [central, H4 / 2]] : nearTop ? [[wide, 15.5], [wide, H4 - 15.5]] : [[wide, H4 - 15.5], [wide, 15.5]];
   for (const [i, a] of rear.entries()) place(a, onField2(scene.side, ...rearAims[i]), "\u540E\u573A\u63A5\u5E94");
-  for (const [i, a] of forward.entries()) place(a, onField2(scene.side, 38 + i * 5.5, Math.max(7, Math.min(H4 - 7, a.target.y))), "\u524D\u79FB\u7EC4\u7EC7");
-  for (const [i, a] of opponents.entries()) place(a, onField2(scene.side, 30.5 + i * 5.5, Math.max(7, Math.min(H4 - 7, a.target.y))), "\u524D\u79FB\u65BD\u538B");
+  for (const [i, a] of forward.entries()) place(a, onField2(scene.side, (spread ? 49 : 38) + i * 5.5, Math.max(7, Math.min(H4 - 7, a.target.y))), "\u524D\u79FB\u7EC4\u7EC7");
+  for (const [i, a] of opponents.entries()) place(a, onField2(scene.side, (spread ? 46.5 : 30.5) + i * 5.5, Math.max(7, Math.min(H4 - 7, a.target.y))), "\u524D\u79FB\u65BD\u538B");
   return { ...plan, strategy: plan.strategy + " \xB7 \u5BBD\u4F4D\u63A5\u5E94\u4E0E\u5206\u5C42\u524D\u79FB\uFF08" + rearCount + "\u4EBA\u540E\u573A\u63A5\u5E94\uFF09", assignments: plan.assignments };
 }
 var event10 = Object.freeze({ kind: "goal_kick", label: "\u7403\u95E8\u7403", version: "0.4", plannerVersion: "0.4", plan: assignGoalKickTargets2 });
@@ -13766,7 +13768,7 @@ function assign(scene) {
         const vx = c * W5 / C7, vy = r * H5 / R5;
         const line = [-1, 0, 1].map((t) => ({ x: vx + 0.065 + t * tilt, y: vy - 0.065 + t * 0.95 }));
         const keys = line.map(cellKey4);
-        if (new Set(keys).size !== 3 || keys.some((key11) => occupied.has(key11))) continue;
+        if (new Set(keys).size !== 3 || keys.some((key12) => occupied.has(key12))) continue;
         if (line.some((p4, i) => !plan.legal(person(members[i].id), p4) || owned.some((a) => Math.hypot(a.target.x - p4.x, a.target.y - p4.y) < 1))) continue;
         const cost = Math.hypot(vx - aim.x, vy - aim.y) + Math.abs((tilt * dx + 0.95 * dy) / d);
         if (!best2 || cost < best2.cost) best2 = { cost, line };
@@ -13785,14 +13787,87 @@ function assign(scene) {
 var corner = Object.freeze({ kind: "corner", label: "\u89D2\u7403", version: "0.3", plan: assign });
 var freeKick = Object.freeze({ kind: "direct_free", label: "\u76F4\u63A5\u4EFB\u610F\u7403", version: "0.3", plan: assign });
 
+// src/game/events/positioning-v04.js
+var { width: W6, height: H6, columns: C8, rows: R6 } = PITCH;
+var col = W6 / C8;
+var row4 = H6 / R6;
+var key9 = (p4) => Math.min(C8 - 1, Math.max(0, Math.floor(p4.x / col))) + "," + Math.min(R6 - 1, Math.max(0, Math.floor(p4.y / row4)));
+var D12 = (a, b2) => Math.hypot(a.x - b2.x, a.y - b2.y);
+function arrange(scene) {
+  const plan = assignRestartTargets2(scene), side = scene.side, dir9 = side === 0 ? 1 : -1, gx = side === 0 ? W6 : 0, ball = scene.point;
+  const person = (id4) => plan.players.find((p4) => p4.id === id4);
+  const all = plan.assignments, field = (s) => all.filter((a) => a.side === s && !person(a.id).keeper && a.id !== plan.taker);
+  const grid = Array.from({ length: C8 * R6 }, (_, i) => ({ x: (i % C8 + 0.5) * col, y: (Math.floor(i / C8) + 0.5) * row4 }));
+  const reserved = /* @__PURE__ */ new Set();
+  const move = (a, aim, task, filter = () => true) => {
+    const occupied = new Set(all.filter((b2) => b2 !== a).map((b2) => key9(b2.target)));
+    const cells = grid.filter((p4) => !occupied.has(key9(p4)) && plan.legal(person(a.id), p4) && filter(p4) && all.every((b2) => b2 === a || D12(b2.target, p4) >= 3.8));
+    cells.sort((p4, q) => D12(p4, aim) - D12(q, aim));
+    if (!cells.length) return false;
+    a.target = cells[0];
+    a.task = task;
+    reserved.add(a.id);
+    return true;
+  };
+  const nearest = (pool, p4) => pool.filter((a) => !reserved.has(a.id)).sort((a, b2) => D12(person(a.id), p4) - D12(person(b2.id), p4))[0];
+  if (scene.kind === "penalty") {
+    for (const s of [side, 1 - side]) for (const sign of [-1, 1]) {
+      const aim = { x: gx - dir9 * 21, y: H6 / 2 + sign * (s === side ? 8 : 14) };
+      const a = nearest(field(s), aim);
+      move(a, aim, s === side ? "\u7B49\u5F85\u8865\u5C04" : "\u7B49\u5F85\u89E3\u56F4");
+    }
+  } else {
+    const depth4 = Math.abs(gx - ball.x), offset3 = Math.abs(ball.y - H6 / 2), wall = depth4 > 38 ? 0 : offset3 > 19 ? 1 : 3;
+    const defense = field(1 - side), keeper2 = all.find((a) => a.side !== side && person(a.id).keeper);
+    const dx = gx - ball.x, dy = H6 / 2 - ball.y, d = Math.hypot(dx, dy) || 1;
+    const nearY = ball.y <= H6 / 2 ? -1 : 1;
+    for (let i = 0; i < wall; i++) {
+      const flank = i - (wall - 1) / 2, aim = { x: ball.x + dx / d * 12 - dy / d * flank * col, y: ball.y + dy / d * 12 + dx / d * flank * row4 };
+      move(nearest(defense, aim), aim, "\u4EBA\u5899", (p4) => dir9 * (p4.x - ball.x) > 0);
+    }
+    const lineX = depth4 > 38 ? Math.min(W6 * 0.8, Math.abs(ball.x - (side === 0 ? 0 : W6)) + 28) : W6 - 12;
+    const fromOwn3 = (x) => side === 0 ? x : W6 - x;
+    const threats = field(side).sort((a, b2) => dir9 * (b2.target.x - a.target.x));
+    for (let i = 0; i < Math.min(4, threats.length); i++) {
+      const target = threats[i].target, aim = { x: fromOwn3(Math.min(W6 - 5, Math.max(lineX - 12, Math.min(lineX + 6, (side === 0 ? target.x : W6 - target.x) + col)))), y: target.y };
+      move(nearest(defense, aim), aim, "\u7403\u95E8\u4FA7\u76EF\u4EBA", (p4) => depth4 > 38 || dir9 * (p4.x - ball.x) > 0);
+    }
+    const rest2 = defense.filter((a) => !reserved.has(a.id)).sort((a, b2) => a.target.y - b2.target.y);
+    rest2.forEach((a, i) => move(a, { x: fromOwn3(lineX - (i % 2 ? 8 : 15)), y: H6 * (i + 1) / (rest2.length + 1) }, depth4 > 38 ? "\u4E2D\u573A\u4FDD\u62A4" : "\u5C01\u5835\u7B2C\u4E8C\u70B9"));
+    move(keeper2, { x: gx - dir9 * (depth4 > 38 ? 8 : 2), y: H6 / 2 + (wall === 3 ? -nearY * 2 : nearY * 2) }, "\u95E8\u7EBF\u4FDD\u62A4");
+    for (const a of field(side)) if (D12(a.target, ball) < 3.8) move(a, a.target, "\u62C9\u5F00\u63A5\u5E94");
+    plan.strategy = wall === 0 ? "\u540E\u573A\u4EFB\u610F\u7403 \xB7 \u4E2D\u573A\u9632\u7EBF" : wall === 1 ? "\u8FB9\u8DEF\u4EFB\u610F\u7403 \xB7 \u5C01\u8FD1\u4FA7\u4E0E\u76EF\u4EBA" : "\u7981\u533A\u524D\u4EFB\u610F\u7403 \xB7 \u4E09\u4EBA\u5206\u683C\u6392\u5899";
+  }
+  return plan;
+}
+var goalKick = { kind: "goal_kick", label: "\u7403\u95E8\u7403", version: "0.5", plan: (s) => assignGoalKickTargets2(s, true) };
+var freeKick2 = { kind: "direct_free", label: "\u76F4\u63A5\u4EFB\u610F\u7403", version: "0.4", plan: arrange };
+var penalty = { kind: "penalty", label: "\u70B9\u7403", version: "0.3", plan: arrange };
+var corner2 = { ...corner, version: "0.4", plan(scene) {
+  const plan = corner.plan(scene), near = plan.assignments.find((a) => a.task === "\u77ED\u89D2\u7403\u63A5\u5E94");
+  if (!near) return plan;
+  const ball = scene.point, foes = plan.assignments.filter((a) => a.side !== scene.side);
+  const used = new Set(plan.assignments.filter((a) => a !== near).map((a) => key9(a.target)));
+  const options = [];
+  for (let r = 0; r < R6; r++) for (let c = 0; c < C8; c++) {
+    const at2 = { x: (c + 0.5) * col, y: (r + 0.5) * row4 }, distance7 = D12(at2, ball);
+    if (distance7 < 5 || distance7 > 20 || used.has(key9(at2))) continue;
+    const nearest = Math.min(...foes.map((a) => D12(a.target, at2)));
+    options.push({ at: at2, score: Math.min(24, nearest) - Math.abs(10 - distance7) * 0.4 });
+  }
+  options.sort((a, b2) => b2.score - a.score);
+  if (options.length) near.target = options[0].at;
+  return plan;
+} };
+
 // src/game/events/registry.js
 var EVENT_ENGINE_VERSION = "5.31-event-engine-3";
-var versions = Object.freeze([event, event2, event3, event4, event5, event6, event7, event8, event11, event12, event13, event14, event9, event10, corner, freeKick]);
+var versions = Object.freeze([event, event2, event3, event4, event5, event6, event7, event8, event11, event12, event13, event14, event9, event10, corner, freeKick, goalKick, freeKick2, penalty, corner2]);
 var EVENT_LABELS = Object.freeze(Object.fromEntries(versions.map((e) => [e.kind, e.label])));
 var EVENT_VERSIONS = Object.freeze(Object.fromEntries(Object.keys(EVENT_LABELS).map((kind) => [kind, Object.freeze(Object.fromEntries(versions.filter((e) => e.kind === kind).map((e) => [e.version, e])))])));
 function resolveEventVersions(input = {}) {
   return Object.freeze(Object.fromEntries(Object.keys(EVENT_LABELS).map((kind) => {
-    const version = input[kind] || (kind === "goal_kick" ? "0.4" : ["corner", "direct_free"].includes(kind) ? "0.3" : "0.2");
+    const version = input[kind] || ({ goal_kick: "0.5", direct_free: "0.4", corner: "0.4", penalty: "0.3" }[kind] || "0.2");
     if (!EVENT_VERSIONS[kind][version]) throw Error("\u4E0D\u652F\u6301\u7684\u4E8B\u4EF6\u7248\u672C\uFF1A" + kind + " " + version);
     return [kind, version];
   })));
@@ -13804,16 +13879,16 @@ function eventVersion(kind, manifest) {
 }
 
 // src/game/events/paths-v02.js
-var D12 = (a, b2) => Math.hypot(a.x - b2.x, a.y - b2.y);
+var D13 = (a, b2) => Math.hypot(a.x - b2.x, a.y - b2.y);
 var clamp30 = (v, a, b2) => Math.max(a, Math.min(b2, v));
 function pointAt(m, t) {
   return pathPosition(m.path, Math.max(0, t - m.startTime), m.speed);
 }
 function conflict(a, b2, minDistance = 0.6) {
-  const horizon = Math.max(a.endTime, b2.endTime), initial = D12(a.path[0], b2.path[0]);
+  const horizon = Math.max(a.endTime, b2.endTime), initial = D13(a.path[0], b2.path[0]);
   let separated = initial >= minDistance;
   for (let t = 0.05; t <= horizon + 0.05; t += 0.05) {
-    const d = D12(pointAt(a, t), pointAt(b2, t));
+    const d = D13(pointAt(a, t), pointAt(b2, t));
     if (!separated) {
       if (d >= minDistance) separated = true;
       continue;
@@ -13839,7 +13914,7 @@ function scheduleRestartPaths(players, assignments) {
     return { id: p4.id, side: p4.side, from: { x: p4.x, y: p4.y }, to: { ...a.target }, task: a.task, running: p4.running || 5 };
   });
   const order = base3.slice().sort((a, b2) => {
-    const da = D12(a.from, a.to), db = D12(b2.from, b2.to);
+    const da = D13(a.from, a.to), db = D13(b2.from, b2.to);
     return (da < 0.01 ? 0 : 1) - (db < 0.01 ? 0 : 1) || db - da || a.id.localeCompare(b2.id);
   });
   let result;
@@ -13847,10 +13922,10 @@ function scheduleRestartPaths(players, assignments) {
     const done = [], failures = [];
     let retryPair = null;
     for (const p4 of order) {
-      const normalSpeed = (3.6 + 0.62 * p4.running) * 1.8, normalTime = D12(p4.from, p4.to) / normalSpeed, speedFactor = Math.min(3, 1.3 + normalTime * 0.35), speed = normalSpeed * speedFactor;
+      const normalSpeed = (3.6 + 0.62 * p4.running) * 1.8, normalTime = D13(p4.from, p4.to) / normalSpeed, speedFactor = Math.min(3, 1.3 + normalTime * 0.35), speed = normalSpeed * speedFactor;
       let chosen = null, bestCost = Infinity;
       for (const path2 of paths(p4.from, p4.to)) {
-        const len = pathLength(path2), direct = D12(p4.from, p4.to);
+        const len = pathLength(path2), direct = D13(p4.from, p4.to);
         if (len > direct + Math.max(0.8, 0.7 * direct)) continue;
         for (let delay = 0; delay <= 4.8 + 1e-3; delay += 0.2) {
           const startTime = +delay.toFixed(2), m = { ...p4, path: path2, speed, startTime, endTime: startTime + len / speed, length: len };
@@ -14449,10 +14524,10 @@ function chooseDefensiveRunners(candidates2, { defendingSide, remaining, burstUs
   });
   const selected = [];
   let burst = burstUsed;
-  for (const row4 of ranked) {
+  for (const row5 of ranked) {
     if (selected.length >= remaining) break;
-    const special = !burst && row4.burstSkill && row4.threatDistance === 2 && row4.targetThreatDistance <= 2 && row4.kind !== "SHAPE";
-    selected.push({ id: row4.id, kind: special ? "burst" : "team" });
+    const special = !burst && row5.burstSkill && row5.threatDistance === 2 && row5.targetThreatDistance <= 2 && row5.kind !== "SHAPE";
+    selected.push({ id: row5.id, kind: special ? "burst" : "team" });
     if (special) burst = true;
   }
   return selected;
@@ -14731,11 +14806,11 @@ function createRenderer(runtime) {
     runtime.ctx.save();
     runtime.ctx.strokeStyle = "rgba(239,248,255,0.23)";
     runtime.ctx.lineWidth = 1.25;
-    for (let col = 1; col < runtime.GRID_COLS; col++) {
-      poly([runtime.project(col * runtime.CELL_X, 0), runtime.project(col * runtime.CELL_X, runtime.FIELD_W)], false);
+    for (let col2 = 1; col2 < runtime.GRID_COLS; col2++) {
+      poly([runtime.project(col2 * runtime.CELL_X, 0), runtime.project(col2 * runtime.CELL_X, runtime.FIELD_W)], false);
     }
-    for (let row4 = 1; row4 < runtime.GRID_ROWS; row4++) {
-      poly([runtime.project(0, row4 * runtime.CELL_Y), runtime.project(runtime.FIELD_L, row4 * runtime.CELL_Y)], false);
+    for (let row5 = 1; row5 < runtime.GRID_ROWS; row5++) {
+      poly([runtime.project(0, row5 * runtime.CELL_Y), runtime.project(runtime.FIELD_L, row5 * runtime.CELL_Y)], false);
     }
     runtime.ctx.restore();
   }
@@ -15481,10 +15556,10 @@ function createRenderer(runtime) {
     const routeText = routeEvent?.ballRoute ? `\u7403\u8DEF\uFF1A${routeLabel}${routeEvent.type === "pass" && routeEvent.trace.ballRoute?.targetMissed ? " \xB7 \u843D\u70B9\u6709\u504F\u5DEE" : ""}` : runtime.state.phase === "setup" ? "\u5F00\u8D5B\u540E\u53CC\u65B9\u5C06\u81EA\u52A8\u6BD4\u8D5B" : "\u4F20\u7403 \xB7 \u5E26\u7403 \xB7 \u5C04\u95E8 \xB7 \u9632\u5B88";
     runtime.ctx.fillText(routeText, 1554, 366);
     const wrapped = wrappedEventLines(runtime.state.log);
-    wrapped.forEach((row4, i) => {
-      runtime.ctx.fillStyle = row4.first ? "#fff" : "rgba(255,255,255,0.68)";
-      runtime.ctx.font = `${row4.first ? "bold " : ""}16px Inter`;
-      runtime.ctx.fillText(row4.text, 1554, 402 + i * 24);
+    wrapped.forEach((row5, i) => {
+      runtime.ctx.fillStyle = row5.first ? "#fff" : "rgba(255,255,255,0.68)";
+      runtime.ctx.font = `${row5.first ? "bold " : ""}16px Inter`;
+      runtime.ctx.fillText(row5.text, 1554, 402 + i * 24);
     });
     const totalPossession = runtime.state.possessionTicks[0] + runtime.state.possessionTicks[1];
     const share = (side) => totalPossession ? Math.round(runtime.state.possessionTicks[side] / totalPossession * 100) : 0;
@@ -15926,7 +16001,7 @@ function createRuntimeRecorder(runtime) {
       benches: runtime.benches.map((t) => t.map(runtime.playerExportSnapshot)),
       currentPositions: runtime.snapshotAllPositions(),
       currentBall: runtime.snapshotBallState(),
-      rounds: runtime.state.roundHistory.map(({ positions, ...row4 }) => ({ ...row4, positionSource: "last event of this round" })),
+      rounds: runtime.state.roundHistory.map(({ positions, ...row5 }) => ({ ...row5, positionSource: "last event of this round" })),
       events: runtime.state.actionHistory,
       preparationRounds: runtime.state.preparationHistory || [],
       preparationCurrent: runtime.state.v434Preparation ? { kind: runtime.state.v434Preparation.kind, total: runtime.state.v434Preparation.total, completed: runtime.state.v434Preparation.completed } : null,
@@ -16318,9 +16393,9 @@ var TEAM_PLAN = {
 
 // src/game/formation/post-series.js
 function postSeriesDraws(players, seriesId) {
-  const fraction2 = (key11) => {
+  const fraction2 = (key12) => {
     let hash2 = 2166136261;
-    for (const character of key11) hash2 = Math.imul(hash2 ^ character.charCodeAt(0), 16777619);
+    for (const character of key12) hash2 = Math.imul(hash2 ^ character.charCodeAt(0), 16777619);
     return (hash2 >>> 0) / 4294967296;
   };
   return Object.fromEntries(players.flatMap((p4, i) => {
@@ -16381,9 +16456,9 @@ function displayLayout(preset) {
   line(Array.from({ length: front }, (_, i) => frontStart + i), 19);
   const mids = Array.from({ length: frontStart - backs - 1 }, (_, i) => backs + 1 + i).sort((a, b2) => preset.cells[a][0] - preset.cells[b2][0] || a - b2), groups = [];
   for (const slot of mids) {
-    const col = preset.cells[slot][0], last = groups.at(-1);
-    if (last && col - last.col <= 1) last.slots.push(slot);
-    else groups.push({ col, slots: [slot] });
+    const col2 = preset.cells[slot][0], last = groups.at(-1);
+    if (last && col2 - last.col <= 1) last.slots.push(slot);
+    else groups.push({ col: col2, slots: [slot] });
   }
   const rows = groups.length === 1 ? [48] : groups.length === 2 ? [56, 38] : [62, 48, 34];
   groups.forEach((group, index) => line(group.slots.sort((a, b2) => a - b2), rows[index] || 34));
@@ -16482,7 +16557,7 @@ function createFormationPanel({ document: document2, presets, state, players, be
       ["strong", `${name2(player)}${valTag}`, ""],
       ["span", `${role} \xB7 ${player.archetypeLabel || "\u5747\u8861\u7403\u5458"}`, "formation-card-role"],
       ["span", `${disc.short} \xB7 \u7CBE${player.mental ?? 5} \xB7 ${fm.short}`, discClass],
-      ["span", `${relevantAbilities[band].map((key11) => (abilityLabels[key11] || key11) + (player[key11] ?? "\u2014")).join(" ")}\uFF5C${describePersonaAxes(personal, 2)}`, "formation-card-combined"]
+      ["span", `${relevantAbilities[band].map((key12) => (abilityLabels[key12] || key12) + (player[key12] ?? "\u2014")).join(" ")}\uFF5C${describePersonaAxes(personal, 2)}`, "formation-card-combined"]
     ];
     for (const [tag, value, style] of parts) {
       const node2 = document2.createElement(tag);
@@ -16618,8 +16693,8 @@ function boxCoverage(positions, ball, side) {
   const corridor = defenders.filter((d) => {
     const dDepth = depth3(d, side);
     if (dDepth >= ballDepth || dDepth < 0) return false;
-    const row4 = MID_ROW2 + (ball.row - MID_ROW2) * dDepth / Math.max(1, ballDepth);
-    return Math.abs(d.row - row4) <= 1;
+    const row5 = MID_ROW2 + (ball.row - MID_ROW2) * dDepth / Math.max(1, ballDepth);
+    return Math.abs(d.row - row5) <= 1;
   }).length;
   const closest = defenders.length ? Math.min(...defenders.map((d) => distance4(d, ball))) : 5;
   return { near, corridor, closest, depth: ballDepth };
@@ -16641,7 +16716,7 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
   let remoteSeriesId = null, remoteUsed = [0, 0];
   const marks = /* @__PURE__ */ new Map();
   const clamp41 = (v, min, max) => Math.max(min, Math.min(max, v));
-  const key11 = (c) => `${c.col},${c.row}`;
+  const key12 = (c) => `${c.col},${c.row}`;
   const ch = (a, b2) => Math.max(Math.abs(a.col - b2.col), Math.abs(a.row - b2.row));
   const own = (c, side) => side === 0 ? c.col : PITCH_COLS - 1 - c.col;
   const cover = (d, a, side, range = 2) => (own(a, side) <= 2 ? own(d, side) <= own(a, side) + 1 : own(d, side) < own(a, side)) && ch(d, a) <= range && Math.abs(d.row - a.row) <= 1;
@@ -16655,7 +16730,7 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
   };
   function chooseSupport(e, { teams, point: point6, cell: cell14, reachableGridPaths: reachableGridPaths2, performance: performance2 }) {
     if (e.type !== "carry" || e.result.restart || e.v434Preparation || e.v500PlannedSkill) return null;
-    const side = e.side, dir9 = side === 0 ? 1 : -1, target = cell14(e.type === "carry" ? point6(e.actor) : e.target), occupied = new Set(teams.flat().map((p4) => key11(cell14(point6(p4)))));
+    const side = e.side, dir9 = side === 0 ? 1 : -1, target = cell14(e.type === "carry" ? point6(e.actor) : e.target), occupied = new Set(teams.flat().map((p4) => key12(cell14(point6(p4)))));
     if ((side === 0 ? target.col : PITCH_COLS - 1 - target.col) < Math.floor(PITCH_COLS / 2) - 1) return null;
     const defenders = teams[1 - side].filter((p4) => !p4.role.includes("\u95E8\u5C06")).map((p4) => cell14(point6(p4)));
     let best2 = null;
@@ -16665,9 +16740,9 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
       const from = e.initialPositions.get(p4), root = cell14(from), perf = performance2(e, p4, "run"), steps = Math.min(2, perf.maxSteps);
       if (!steps || ch(root, target) > 6 || ch(root, target) <= 1) continue;
       const blocked = new Set(occupied);
-      blocked.delete(key11(root));
+      blocked.delete(key12(root));
       for (const route of reachableGridPaths2(root, blocked, steps).values()) {
-        if (!route.steps || occupied.has(key11(route.cell)) || route.cell.col < 1 || route.cell.col > PITCH_COLS - 2 || key11(route.cell) === key11(target)) continue;
+        if (!route.steps || occupied.has(key12(route.cell)) || route.cell.col < 1 || route.cell.col > PITCH_COLS - 2 || key12(route.cell) === key12(target)) continue;
         const forward = dir9 * (route.cell.col - root.col), near = ch(route.cell, target);
         if (forward < 0 || near > 4) continue;
         const pressure = defenders.filter((d) => ch(d, route.cell) <= 1).length;
@@ -16710,43 +16785,43 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
     const lineDepth = clamp41(ballDepth - 2, 2, 9), farThreat = attackers.some((a) => own(a, side) <= 9 && Math.abs(a.row - ball.row) >= 3);
     const topGoal = ball.row <= MID_ROW3 - 2 ? MID_ROW3 - 4 : MID_ROW3 - 3, bottomGoal = ball.row >= MID_ROW3 + 2 ? MID_ROW3 + 4 : MID_ROW3 + 3;
     const rowTargets = ball.row <= MID_ROW3 - 2 ? [topGoal, MID_ROW3 - 2, MID_ROW3, bottomGoal] : ball.row >= MID_ROW3 + 2 ? [topGoal, MID_ROW3, MID_ROW3 + 2, bottomGoal] : [MID_ROW3 - 3, MID_ROW3 - 1, MID_ROW3 + 1, MID_ROW3 + 3];
-    let penalty = 0;
+    let penalty2 = 0;
     for (let i = 0; i < ordered.length; i++) {
       const b2 = ordered[i];
-      penalty += 1.7 * Math.abs(own(b2, side) - lineDepth) + 1.3 * Math.abs(b2.row - rowTargets[i]);
-      if (i) penalty += Math.max(0, b2.row - ordered[i - 1].row - 3) * 17;
+      penalty2 += 1.7 * Math.abs(own(b2, side) - lineDepth) + 1.3 * Math.abs(b2.row - rowTargets[i]);
+      if (i) penalty2 += Math.max(0, b2.row - ordered[i - 1].row - 3) * 17;
     }
-    penalty += Math.max(0, ordered[0].row - (MID_ROW3 - 3)) * 13 + Math.max(0, MID_ROW3 + 3 - ordered.at(-1).row) * 13;
+    penalty2 += Math.max(0, ordered[0].row - (MID_ROW3 - 3)) * 13 + Math.max(0, MID_ROW3 + 3 - ordered.at(-1).row) * 13;
     const depths = rear.map((p4) => own(p4, side));
-    penalty += (Math.max(...depths) - Math.min(...depths)) * 2.2;
+    penalty2 += (Math.max(...depths) - Math.min(...depths)) * 2.2;
     for (const a of attackers) {
       const d = own(a, side);
       if (d < 0 || d > 9) continue;
       const marked = rear.some((b2) => cover(b2, a, side, 3));
-      if (!marked) penalty += (d <= 8 ? 46 : 18) * threatWeight(a, attackers, side);
+      if (!marked) penalty2 += (d <= 8 ? 46 : 18) * threatWeight(a, attackers, side);
       const ahead = { col: clamp41(a.col + (side === 0 ? -2 : 2), 0, PITCH_COLS - 1), row: a.row };
-      if (d >= 4 && !rear.some((b2) => own(b2, side) < own(ahead, side) && ch(b2, ahead) <= 3 && Math.abs(b2.row - ahead.row) <= 1)) penalty += 14 * threatWeight(a, attackers, side);
+      if (d >= 4 && !rear.some((b2) => own(b2, side) < own(ahead, side) && ch(b2, ahead) <= 3 && Math.abs(b2.row - ahead.row) <= 1)) penalty2 += 14 * threatWeight(a, attackers, side);
     }
     for (const t of assigned) {
       const c = t.c, near = rear.some((d) => cover(d, c, side, 2));
       const weight = threatWeight(c, attackers, side);
-      if (!near) penalty += (t.kind === "primary" ? 43 : t.kind === "far" ? 50 : 25) * weight;
+      if (!near) penalty2 += (t.kind === "primary" ? 43 : t.kind === "far" ? 50 : 25) * weight;
       const forward = { col: clamp41(c.col + (side === 0 ? -2 : 2), 0, PITCH_COLS - 1), row: c.row };
-      if (own(c, side) >= 4 && !rear.some((d) => cover(d, forward, side, 3))) penalty += (t.kind === "primary" ? 20 : 10) * weight;
+      if (own(c, side) >= 4 && !rear.some((d) => cover(d, forward, side, 3))) penalty2 += (t.kind === "primary" ? 20 : 10) * weight;
       const marker = positions.get(t.defender);
-      if (marker && !cover(marker, c, side, 2)) penalty += (t.kind === "primary" ? 42 : t.kind === "far" ? 32 : 9) * weight;
+      if (marker && !cover(marker, c, side, 2)) penalty2 += (t.kind === "primary" ? 42 : t.kind === "far" ? 32 : 9) * weight;
       if (t.kind === "primary" && own(c, side) >= 4) {
         const behind = rear.some((d, i) => backs[i] !== t.defender && own(d, side) < own(c, side) - 1 && ch(d, c) <= 3 && Math.abs(d.row - c.row) <= 1);
-        if (!behind) penalty += 42 * weight;
+        if (!behind) penalty2 += 42 * weight;
       }
     }
     for (let i = 0; i < front.length; i++) {
       const f3 = front[i], idealDepth = clamp41(lineDepth + 2, 3, 11), idealRow = clamp41(ball.row + (i ? 2 : -2), MID_ROW3 - 4, MID_ROW3 + 4);
-      penalty += 0.85 * Math.abs(own(f3, side) - idealDepth) + 0.65 * Math.abs(f3.row - idealRow);
+      penalty2 += 0.85 * Math.abs(own(f3, side) - idealDepth) + 0.65 * Math.abs(f3.row - idealRow);
     }
-    if (front.length === 2 && Math.abs(front[0].row - front[1].row) < 2) penalty += 7;
-    if (boxThreat) penalty += boxCoveragePenalty(positions, boxThreat, side);
-    return penalty;
+    if (front.length === 2 && Math.abs(front[0].row - front[1].row) < 2) penalty2 += 7;
+    if (boxThreat) penalty2 += boxCoveragePenalty(positions, boxThreat, side);
+    return penalty2;
   }
   function planRemoteShape(e, { teams, point: point6, cell: cell14, cellPoint, reachableGridPaths: reachableGridPaths2, performance: performance2, pathLength: pathLength2, routeCells }) {
     if (remoteSeriesId !== e.v530SeriesId) {
@@ -16754,23 +16829,23 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
       remoteUsed = [0, 0];
     }
     if (e.motion?.owner && e.motion.owner.side !== e.side) return;
-    const ball = e.type === "carry" ? cell14(point6(e.actor)) : cell14(e.target), flight = new Set(e.type === "pass" && e.ballRoute ? routeCells(e.ballRoute).map(key11) : []), moved = [];
+    const ball = e.type === "carry" ? cell14(point6(e.actor)) : cell14(e.target), flight = new Set(e.type === "pass" && e.ballRoute ? routeCells(e.ballRoute).map(key12) : []), moved = [];
     for (const side of [e.side, 1 - e.side]) {
       if (remoteUsed[side] >= 1) continue;
-      const attacking = side === e.side, occupied = new Set(teams.flat().map((p5) => key11(cell14(point6(p5)))));
+      const attacking = side === e.side, occupied = new Set(teams.flat().map((p5) => key12(cell14(point6(p5)))));
       let best2 = null;
       for (const p5 of teams[side]) {
         if (p5.role.includes("\u95E8\u5C06") || e.actor === p5 || e.result.receiver === p5 || e.responses.some((r) => r.player === p5) || e.trace.movements.some((m) => m.playerId === `${side}-${p5.num}`)) continue;
         if (attacking ? !/后卫|后腰/.test(p5.role) : !/锋|前腰|前卫/.test(p5.role)) continue;
-        const row4 = e.v430Confirmed?.tasks.find((r) => r.id === `${side}-${p5.num}`), task2 = row4?.kind;
+        const row5 = e.v430Confirmed?.tasks.find((r) => r.id === `${side}-${p5.num}`), task2 = row5?.kind;
         if (attacking ? !["REST_DEFENCE", "SUPPORT", "SUPPORT_WIDE", "SHAPE"].includes(task2) : task2 !== "COUNTER") continue;
-        const from2 = e.initialPositions.get(p5), origin = cell14(from2), desired = row4?.target && cell14(row4.target), perf2 = performance2(e, p5, "run"), steps = Math.min(2, perf2.maxSteps);
+        const from2 = e.initialPositions.get(p5), origin = cell14(from2), desired = row5?.target && cell14(row5.target), perf2 = performance2(e, p5, "run"), steps = Math.min(2, perf2.maxSteps);
         if (!desired || !steps || ch(origin, desired) < (attacking ? 4 : 2) || ch(origin, ball) < 3 || attacking && own(origin, side) > own(ball, side) - 3) continue;
         const blocked = new Set(occupied);
-        blocked.delete(key11(origin));
+        blocked.delete(key12(origin));
         for (const route2 of reachableGridPaths2(origin, blocked, steps).values()) {
           const target = route2.cell;
-          if (!route2.steps || occupied.has(key11(target)) || flight.has(key11(target)) || target.col < 1 || target.col > PITCH_COLS - 2 || ch(target, ball) < 2) continue;
+          if (!route2.steps || occupied.has(key12(target)) || flight.has(key12(target)) || target.col < 1 || target.col > PITCH_COLS - 2 || ch(target, ball) < 2) continue;
           if (attacking && own(target, side) > own(ball, side) - 3) continue;
           const gain = ch(origin, desired) - ch(target, desired), score = gain * 10 - route2.steps * 2;
           if (gain < 1 || score <= 0) continue;
@@ -16805,19 +16880,19 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
     }
     const { backs, screens } = unit2, members = [...backs, ...screens];
     const phase2 = e.v430Confirmed?.defensiveContext?.phase || null;
-    const counterIds = new Set((e.v430Confirmed?.defensiveContext?.reservedOutlets || []).map((row4) => row4.id));
+    const counterIds = new Set((e.v430Confirmed?.defensiveContext?.reservedOutlets || []).map((row5) => row5.id));
     const carrier = e.type === "carry" ? e.trace.movements.find((m) => m.playerId === `${e.side}-${e.actor.num}`) : null;
     const reachableCarrier = e.type === "carry" ? now(e.actor) : null;
-    const plannedCarrierCells = (carrier?.path || []).map(cell14), reached = reachableCarrier ? plannedCarrierCells.findIndex((c) => key11(c) === key11(reachableCarrier)) : -1;
+    const plannedCarrierCells = (carrier?.path || []).map(cell14), reached = reachableCarrier ? plannedCarrierCells.findIndex((c) => key12(c) === key12(reachableCarrier)) : -1;
     const carrierCells = e.type === "carry" ? [cell14(e.start), ...reachableCarrier && reached >= 0 ? plannedCarrierCells.slice(0, reached + 1) : plannedCarrierCells, reachableCarrier || cell14(e.target)] : [];
     const travel2 = ch(cell14(e.start), reachableCarrier || cell14(e.target)), limit2 = e.type === "carry" ? travel2 <= 1 ? 1 : longMove : travel2 <= 3 ? 1 : longMove;
     if (!limit2) return;
     const support = supportEnabled && supportSeriesUsed < 1 ? chooseSupport(e, { teams, point: point6, cell: cell14, reachableGridPaths: reachableGridPaths2, performance: performance2 }) : null;
-    const occupied = new Set(all.map((p4) => key11(now(p4)))), positions = new Map(def3.map((p4) => [p4, now(p4)]));
+    const occupied = new Set(all.map((p4) => key12(now(p4)))), positions = new Map(def3.map((p4) => [p4, now(p4)]));
     const receiverTarget = e.type === "pass" && e.result.receiver ? cell14(e.result.receiveSpot || e.target) : null;
     const attackerCells = new Map(att.map((p4) => [p4, p4 === e.result.receiver && receiverTarget ? receiverTarget : support?.p === p4 ? support.route.cell : now(p4)])), attackers = att.map((p4) => attackerCells.get(p4)), ball = reachableCarrier || cell14(e.target);
-    const activeFlight = new Set(e.type === "pass" && e.ballRoute ? routeCells(e.ballRoute).map(key11) : []);
-    if (support) occupied.add(key11(support.route.cell));
+    const activeFlight = new Set(e.type === "pass" && e.ballRoute ? routeCells(e.ballRoute).map(key12) : []);
+    if (support) occupied.add(key12(support.route.cell));
     const boxThreat = reachableCarrier && carriedIntoOwnBox(ball, side) ? ball : null;
     const assigned = chooseMarks(backs.filter((p4) => !counterIds.has(`${side}-${p4.num}`)), att, positions, attackerCells, cell14(e.start), ball, side, boxThreat ? e.actor : null);
     const already = new Set(members.filter((p4) => ch(initial(p4), now(p4)) > 0 || e.trace.movements.some((m) => m.playerId === `${side}-${p4.num}`)));
@@ -16830,12 +16905,12 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
         const start2 = initial(p5), perf2 = performance2(e, p5, "run"), steps = Math.min(limit2, perf2.maxSteps);
         if (!steps) continue;
         const blocked = new Set(occupied);
-        blocked.delete(key11(start2));
+        blocked.delete(key12(start2));
         const routes = reachableGridPaths2(start2, blocked, steps);
         for (const route2 of routes.values()) {
-          if (!route2.steps || occupied.has(key11(route2.cell))) continue;
-          if (e.type === "pass" && route2.path.slice(1).some((c) => activeFlight.has(key11(c)))) continue;
-          if (e.type === "carry" && route2.path.slice(1).some((c) => carrierCells.some((a) => boxThreat ? key11(c) === key11(a) : ch(c, a) <= 2))) continue;
+          if (!route2.steps || occupied.has(key12(route2.cell))) continue;
+          if (e.type === "pass" && route2.path.slice(1).some((c) => activeFlight.has(key12(c)))) continue;
+          if (e.type === "carry" && route2.path.slice(1).some((c) => carrierCells.some((a) => boxThreat ? key12(c) === key12(a) : ch(c, a) <= 2))) continue;
           positions.set(p5, route2.cell);
           const afterBox = boxThreat ? boxCoverage(positions, boxThreat, side) : null;
           const score = objective(positions, backs, screens, attackers, ball, side, assigned, boxThreat) + route2.steps * 0.45;
@@ -16848,8 +16923,8 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
       }
       if (!best2) break;
       const { p: p4, route, perf } = best2, start = from(p4), to = cellPoint(route.cell.col, route.cell.row), path2 = route.path.map((c, i) => i ? cellPoint(c.col, c.row) : start);
-      occupied.delete(key11(now(p4)));
-      occupied.add(key11(route.cell));
+      occupied.delete(key12(now(p4)));
+      occupied.add(key12(route.cell));
       positions.set(p4, route.cell);
       p4.tx = to.x;
       p4.ty = to.y;
@@ -16871,13 +16946,13 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = true, 
   } };
 }
 function sanitizeNetPresentation(e, { cell: cell14, pathLength: pathLength2 }) {
-  const key11 = (c) => `${c.col},${c.row}`;
+  const key12 = (c) => `${c.col},${c.row}`;
   let count = 0;
   for (const m of e.trace.movements) {
     if (!m.netTrial && !m.attackSupportTrial || !m.path || m.path.length < 3 || !m.to) continue;
-    const target = key11(cell14(m.to)), first = m.path.findIndex((p4, i) => i > 0 && key11(cell14(p4)) === target);
-    const returnedToStart = target === key11(cell14(m.from)) && m.path.slice(1, -1).some((p4) => key11(cell14(p4)) !== target);
-    const later = first >= 1 && first < m.path.length - 1 && m.path.slice(first + 1).some((p4) => key11(cell14(p4)) !== target);
+    const target = key12(cell14(m.to)), first = m.path.findIndex((p4, i) => i > 0 && key12(cell14(p4)) === target);
+    const returnedToStart = target === key12(cell14(m.from)) && m.path.slice(1, -1).some((p4) => key12(cell14(p4)) !== target);
+    const later = first >= 1 && first < m.path.length - 1 && m.path.slice(first + 1).some((p4) => key12(cell14(p4)) !== target);
     if (!returnedToStart && !later) continue;
     const shortened = returnedToStart ? [{ ...m.from }, { ...m.to }] : [...m.path.slice(0, first), { ...m.to }];
     m.presentationPath = shortened;
@@ -16890,7 +16965,7 @@ function sanitizeNetPresentation(e, { cell: cell14, pathLength: pathLength2 }) {
 }
 
 // src/game/reactions/flight-planner.js
-var key9 = (c) => `${c.col},${c.row}`;
+var key10 = (c) => `${c.col},${c.row}`;
 var gap2 = (a, b2) => Math.max(Math.abs(a.col - b2.col), Math.abs(a.row - b2.row));
 function classifyBallReaction(e) {
   if (e.type === "shoot") return "shot";
@@ -16902,13 +16977,13 @@ function classifyBallReaction(e) {
 }
 function chooseRun(e, side, deps, { center, steps = 1, landing = false, exclude = [], allowExisting = false, role, goalSide = true, onlyMoved = false }) {
   const { teams, point: point6, cell: cell14, cellPoint, reachableGridPaths: reachableGridPaths2, performance: performance2, pathLength: pathLength2, isGoalkeeper, nameOf, release } = deps;
-  const all = teams.flat(), avoid = new Set(exclude), used = e.trace.movements.filter((m) => m.pathSteps > 0), moved = new Set(used.map((m) => m.playerId)), occupied = new Set(all.map((p5) => key9(cell14(point6(p5))))), fixed = new Set(all.map((p5) => key9(cell14(e.initialPositions.get(p5))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key9));
-  for (const m of used) for (const p5 of m.path || []) fixed.add(key9(cell14(p5)));
-  const destination = cell14(center), candidates2 = [];
+  const all = teams.flat(), avoid = new Set(exclude), used = e.trace.movements.filter((m) => m.pathSteps > 0), moved = new Set(used.map((m) => m.playerId)), occupied = new Set(all.map((p5) => key10(cell14(point6(p5))))), fixed = new Set(all.map((p5) => key10(cell14(e.initialPositions.get(p5))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key10));
+  for (const m of used) for (const p5 of m.path || []) fixed.add(key10(cell14(p5)));
+  const destination = cell14(center), candidates2 = [], penalty2 = e.result.restart?.kind === "penalty";
   for (const p5 of teams[side]) {
     if (isGoalkeeper(p5) || p5 === e.actor || avoid.has(p5) || e.responses.some((r3) => r3.player === p5)) continue;
     const id5 = `${side}-${p5.num}`, wasMoved = moved.has(id5), origin = cell14(e.initialPositions.get(p5)), now = cell14(point6(p5));
-    if (onlyMoved && !wasMoved || wasMoved && !allowExisting || gap2(origin, destination) > 5) continue;
+    if (onlyMoved && !wasMoved || wasMoved && !allowExisting || gap2(origin, destination) > (penalty2 ? 8 : 5)) continue;
     const perf2 = performance2(e, p5, "run"), maxSteps = Math.min(steps, perf2.maxSteps);
     if (wasMoved) {
       if (gap2(now, destination) === 1) candidates2.push({ p: p5, id: id5, from: e.initialPositions.get(p5), route: null, perf: perf2, score: 50 - gap2(origin, destination) * 2, existing: true });
@@ -16916,17 +16991,17 @@ function chooseRun(e, side, deps, { center, steps = 1, landing = false, exclude 
     }
     if (!maxSteps) continue;
     const blocked = /* @__PURE__ */ new Set([...fixed, ...occupied]);
-    blocked.delete(key9(origin));
+    blocked.delete(key10(origin));
     for (const r3 of reachableGridPaths2(origin, blocked, maxSteps).values()) {
-      if (!r3.steps || occupied.has(key9(r3.cell)) || r3.cell.col < 1 || r3.cell.col > PITCH_COLS - 2) continue;
+      if (!r3.steps || occupied.has(key10(r3.cell)) || r3.cell.col < 1 || r3.cell.col > PITCH_COLS - 2) continue;
       const distance7 = gap2(r3.cell, destination);
-      if (landing ? distance7 > 1 : distance7 !== 1) continue;
-      if (!landing && (route.has(key9(r3.cell)) || r3.path.slice(1).some((c) => route.has(key9(c))))) continue;
+      if (penalty2 ? distance7 >= gap2(origin, destination) : landing ? distance7 > 1 : distance7 !== 1) continue;
+      if (!penalty2 && !landing && (route.has(key10(r3.cell)) || r3.path.slice(1).some((c) => route.has(key10(c))))) continue;
       const towardGoal = side === 0 ? r3.cell.col <= destination.col : r3.cell.col >= destination.col;
       const arrival = release(e) + 0.025 + pathLength2(r3.path.map((c, i) => i ? cellPoint(c.col, c.row) : e.initialPositions.get(p5))) / Math.max(1, perf2.playbackSpeed);
       const extra = role === "FOLLOW_SHOT" || role === "REBOUND_COVER" ? 0.22 : 0.08;
-      if (e.ballRoute && arrival > release(e) + e.ballRoute.duration + extra) continue;
-      const score = 35 - r3.steps * 3 - gap2(origin, destination) * 2 + (goalSide && towardGoal ? 3 : 0) + (distance7 === 0 ? 4 : 0);
+      if (!penalty2 && e.ballRoute && arrival > release(e) + e.ballRoute.duration + extra) continue;
+      const score = (penalty2 ? -8 * distance7 : 0) + 35 - r3.steps * 3 - gap2(origin, destination) * 2 + (goalSide && towardGoal ? 3 : 0) + (distance7 === 0 ? 4 : 0);
       candidates2.push({ p: p5, id: id5, from: e.initialPositions.get(p5), route: r3, perf: perf2, score, existing: false });
     }
   }
@@ -16940,7 +17015,7 @@ function chooseRun(e, side, deps, { center, steps = 1, landing = false, exclude 
   p4.ty = to.y;
   p4.reaction = role;
   e.trace.movements.push({ player: nameOf(p4), playerId: id4, duty: role, from: { ...from }, to: { ...to }, path: path2, pathSteps: r.steps, maxSteps: perf.maxSteps, startTime, arrivalTime, speed: perf.speed, performance: perf, flightReaction: true, ordinaryOffBall: true, turnExecution: true, flightReleaseOnly: true });
-  occupied.add(key9(r.cell));
+  occupied.add(key10(r.cell));
   return { player: p4, playerId: id4, side, role, steps: r.steps, source: "new-flight-run", from: cell14(from), to: r.cell };
 }
 function planFirstBall(e, deps) {
@@ -16950,7 +17025,18 @@ function planFirstBall(e, deps) {
 }
 function planSecondBall(e, deps) {
   const kind = e.v590Flight;
-  if (!["long-air", "long-ground", "shot"].includes(kind) || e.result.restart?.kind === "penalty") return;
+  if (e.result.restart?.kind === "penalty") {
+    const attack = e.side, dir9 = attack === 0 ? 1 : -1, center2 = { x: e.target.x - dir9 * 7, y: e.start.y };
+    const runs = [];
+    for (const side of [attack, 1 - attack]) for (let i = 0; i < 3; i++) {
+      const aim = { x: center2.x, y: center2.y + [0, -5, 5][i] };
+      const r = chooseRun(e, side, deps, { center: aim, steps: 2, role: side === attack ? "FOLLOW_SHOT" : "REBOUND_COVER", exclude: runs.map((v) => v.player) });
+      if (r) runs.push(r);
+    }
+    e.v590ShotFollow = runs;
+    return;
+  }
+  if (!["long-air", "long-ground", "shot"].includes(kind)) return;
   const center = kind === "shot" ? { x: e.side === 0 ? 99.5 : 5.5, y: e.target.y } : e.flightTarget;
   const role = kind === "shot" ? "FOLLOW_SHOT" : kind === "long-air" ? "SECOND_BALL" : "GROUND_SUPPORT";
   const defenseRole = kind === "shot" ? "REBOUND_COVER" : kind === "long-air" ? "SECOND_BALL" : "GROUND_COVER";
@@ -16971,7 +17057,7 @@ function planSecondBall(e, deps) {
 function planFormationReaction(e, deps) {
   if (e.v590Flight !== "long-air" || e.result.restart || e.v580RemoteShape?.some((r3) => r3.side === e.side)) return;
   const { teams, point: point6, cell: cell14, cellPoint, reachableGridPaths: reachableGridPaths2, performance: performance2, pathLength: pathLength2, nameOf, release, isGoalkeeper } = deps;
-  const occupied = new Set(teams.flat().map((p5) => key9(cell14(point6(p5))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key9)), landing = cell14(e.flightTarget), delta2 = { col: landing.col - cell14(e.start).col, row: landing.row - cell14(e.start).row };
+  const occupied = new Set(teams.flat().map((p5) => key10(cell14(point6(p5))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key10)), landing = cell14(e.flightTarget), delta2 = { col: landing.col - cell14(e.start).col, row: landing.row - cell14(e.start).row };
   let best2 = null;
   for (const p5 of teams[e.side]) {
     if (isGoalkeeper(p5) || p5 === e.actor || p5 === e.result.receiver || e.responses.some((r3) => r3.player === p5) || e.trace.movements.some((m) => m.playerId === `${p5.side}-${p5.num}`)) continue;
@@ -16980,9 +17066,9 @@ function planFormationReaction(e, deps) {
     const base3 = cell14(task2.target), desired = { col: Math.max(1, Math.min(PITCH_COLS - 2, Math.round(base3.col + delta2.col * 0.35))), row: Math.max(1, Math.min(PITCH_ROWS - 2, Math.round(base3.row + delta2.row * 0.35))) };
     if (gap2(origin, desired) < 2) continue;
     const blocked = new Set(occupied);
-    blocked.delete(key9(origin));
+    blocked.delete(key10(origin));
     for (const r3 of reachableGridPaths2(origin, blocked, 1).values()) {
-      if (r3.steps !== 1 || occupied.has(key9(r3.cell)) || route.has(key9(r3.cell)) || gap2(r3.cell, landing) < 2) continue;
+      if (r3.steps !== 1 || occupied.has(key10(r3.cell)) || route.has(key10(r3.cell)) || gap2(r3.cell, landing) < 2) continue;
       const gain = gap2(origin, desired) - gap2(r3.cell, desired), score = gain * 10 - gap2(r3.cell, landing) * 0.2;
       if (gain < 1) continue;
       if (!best2 || score > best2.score) best2 = { p: p5, from: from2, r: r3, perf: perf2, task: task2, score };
@@ -17000,33 +17086,33 @@ function planFormationReaction(e, deps) {
 // src/game/config/player-settings.js
 var PLAYER_SETTING_OPTIONS = Object.freeze({ rounds: Object.freeze([80]), coachOrders: Object.freeze(["attack", "possession", "wing", "counter", "defend"]), focusLane: Object.freeze(["balanced", "left", "center", "right"]), formationIndex: Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) });
 var PLAYER_SETTING_DEFAULTS = Object.freeze({ rounds: 80, coachOrders: Object.freeze(["attack", "counter"]), focusLane: Object.freeze(["balanced", "balanced"]), formationIndex: 0, autoPlay: true });
-function validatePlayerSetting(key11, value) {
-  if (!Object.hasOwn(PLAYER_SETTING_DEFAULTS, key11)) throw new TypeError("\u672A\u77E5\u73A9\u5BB6\u8BBE\u7F6E: " + key11);
-  if (key11 === "autoPlay") {
+function validatePlayerSetting(key12, value) {
+  if (!Object.hasOwn(PLAYER_SETTING_DEFAULTS, key12)) throw new TypeError("\u672A\u77E5\u73A9\u5BB6\u8BBE\u7F6E: " + key12);
+  if (key12 === "autoPlay") {
     if (typeof value !== "boolean") throw new TypeError("\u81EA\u52A8\u64AD\u653E\u987B\u4E3A\u5E03\u5C14\u503C");
     return;
   }
-  if (key11 === "coachOrders" || key11 === "focusLane") {
-    if (!Array.isArray(value) || value.length !== 2 || value.some((v) => !PLAYER_SETTING_OPTIONS[key11].includes(v))) throw new TypeError(key11 + ": \u9700\u63D0\u4F9B\u53CC\u65B9\u5408\u6CD5\u9009\u9879");
+  if (key12 === "coachOrders" || key12 === "focusLane") {
+    if (!Array.isArray(value) || value.length !== 2 || value.some((v) => !PLAYER_SETTING_OPTIONS[key12].includes(v))) throw new TypeError(key12 + ": \u9700\u63D0\u4F9B\u53CC\u65B9\u5408\u6CD5\u9009\u9879");
     return;
   }
-  if (!PLAYER_SETTING_OPTIONS[key11].includes(value)) throw new TypeError(key11 + ": \u975E\u6CD5\u9009\u9879");
+  if (!PLAYER_SETTING_OPTIONS[key12].includes(value)) throw new TypeError(key12 + ": \u975E\u6CD5\u9009\u9879");
 }
 function bindPlayerSettings(state, onChange = () => {
 }) {
   const alias = { rounds: "matchRounds", coachOrders: "coachOrders", focusLane: "focusLane", formationIndex: "formationIndex", autoPlay: "autoPlay" }, values = {}, listeners = [onChange];
   const clone5 = (v) => Array.isArray(v) ? [...v] : v;
-  function notify(key11, before, value) {
-    if (JSON.stringify(before) !== JSON.stringify(value)) for (const fn of listeners) fn({ key: key11, before: clone5(before), value: clone5(value) });
+  function notify(key12, before, value) {
+    if (JSON.stringify(before) !== JSON.stringify(value)) for (const fn of listeners) fn({ key: key12, before: clone5(before), value: clone5(value) });
   }
-  function paired(key11, value) {
+  function paired(key12, value) {
     return new Proxy([...value], { set(target, property, next) {
       if (property === "0" || property === "1") {
         const before = [...target], test = [...target];
         test[property] = next;
-        validatePlayerSetting(key11, test);
+        validatePlayerSetting(key12, test);
         target[property] = next;
-        notify(key11, before, test);
+        notify(key12, before, test);
         return true;
       }
       throw new TypeError("\u53CC\u65B9\u8BBE\u7F6E\u53EA\u5141\u8BB8\u4FEE\u6539\u7D22\u5F150\u62161");
@@ -17036,19 +17122,19 @@ function bindPlayerSettings(state, onChange = () => {
       throw new TypeError("\u4E0D\u80FD\u91CD\u5B9A\u4E49\u53CC\u65B9\u8BBE\u7F6E");
     } });
   }
-  for (const [key11, field] of Object.entries(alias)) {
-    const value = state[field] ?? PLAYER_SETTING_DEFAULTS[key11];
-    validatePlayerSetting(key11, value);
-    values[key11] = Array.isArray(value) ? paired(key11, value) : value;
-    Object.defineProperty(state, field, { enumerable: true, configurable: true, get: () => values[key11], set: (value2) => {
-      validatePlayerSetting(key11, value2);
-      if (key11 === "rounds" && state.phase !== "setup" && value2 !== values[key11]) throw new TypeError("\u5F00\u8D5B\u540E\u4E0D\u80FD\u66F4\u6539\u56DE\u5408\u6570");
-      const before = clone5(values[key11]);
-      values[key11] = Array.isArray(value2) ? paired(key11, value2) : value2;
-      notify(key11, before, value2);
+  for (const [key12, field] of Object.entries(alias)) {
+    const value = state[field] ?? PLAYER_SETTING_DEFAULTS[key12];
+    validatePlayerSetting(key12, value);
+    values[key12] = Array.isArray(value) ? paired(key12, value) : value;
+    Object.defineProperty(state, field, { enumerable: true, configurable: true, get: () => values[key12], set: (value2) => {
+      validatePlayerSetting(key12, value2);
+      if (key12 === "rounds" && state.phase !== "setup" && value2 !== values[key12]) throw new TypeError("\u5F00\u8D5B\u540E\u4E0D\u80FD\u66F4\u6539\u56DE\u5408\u6570");
+      const before = clone5(values[key12]);
+      values[key12] = Array.isArray(value2) ? paired(key12, value2) : value2;
+      notify(key12, before, value2);
     } });
   }
-  return { snapshot: () => Object.fromEntries(Object.keys(alias).map((key11) => [key11, clone5(values[key11])])), onChange: (fn) => listeners.push(fn) };
+  return { snapshot: () => Object.fromEntries(Object.keys(alias).map((key12) => [key12, clone5(values[key12])])), onChange: (fn) => listeners.push(fn) };
 }
 
 // src/game/formation/width-duty.js
@@ -17229,7 +17315,7 @@ var DUTY_LABELS = { APPROACH: "\u63A5\u8FD1\u65BD\u538B", SUPPORT: "\u63A5\u5E94
 var clamp36 = (n, a, b2) => Math.max(a, Math.min(b2, n));
 var distance5 = (a, b2) => Math.hypot(a.x - b2.x, a.y - b2.y);
 var bound = (p4) => ({ x: clamp36(Math.round(p4.x / PITCH_CW - 0.5) * PITCH_CW + PITCH_CW / 2, PITCH_CW / 2, 116.052631578947 - PITCH_CW / 2), y: clamp36(Math.round(p4.y / (80.3636363636364 / PITCH_ROWS) - 0.5) * (80.3636363636364 / PITCH_ROWS) + 80.3636363636364 / (2 * PITCH_ROWS), 80.3636363636364 / (2 * PITCH_ROWS), 80.3636363636364 - 80.3636363636364 / (2 * PITCH_ROWS)) });
-var key10 = (p4) => Math.round(p4.x / PITCH_CW - 0.5) + "," + Math.round(p4.y / (80.3636363636364 / PITCH_ROWS) - 0.5);
+var key11 = (p4) => Math.round(p4.x / PITCH_CW - 0.5) + "," + Math.round(p4.y / (80.3636363636364 / PITCH_ROWS) - 0.5);
 function positionCategory(role = "") {
   return role.includes("\u95E8\u5C06") ? "keeper" : role.includes("\u950B") ? "forward" : /后腰|中场|前腰|前卫|翼卫/.test(role) ? "midfield" : "defender";
 }
@@ -17436,8 +17522,8 @@ function assignTeamDuties({ players, side, ball, fixed = [], approach = null, ac
     }
     let result = null;
     const roll3 = draws["patch:" + p4.id] ?? 0.5;
-    for (const key11 of keys) {
-      const choice = patchDecision(config2, key11, p4.side, roll3);
+    for (const key12 of keys) {
+      const choice = patchDecision(config2, key12, p4.side, roll3);
       if (choice.enabled) {
         result = choice;
         break;
@@ -17447,13 +17533,13 @@ function assignTeamDuties({ players, side, ball, fixed = [], approach = null, ac
     return result;
   }
   function patchAllows(p4, slot, target) {
-    const row4 = decisionPatch(p4);
-    if (!row4 || !row4.selected) return true;
-    if (row4.rule === "keepLastCover") return attackDeparture(p4, target, protectionRemaining()).cost === 0;
-    if (row4.rule === "pressureSupport") return slot.kind === "SUPPORT" && slot.purpose === "short-support" && distance5(target, ball) <= 21 && !geometryLine(ball, target, enemies).length;
-    if (row4.rule === "crossReception") return slot.purpose === "box-reception" && onside(target);
-    if (row4.rule === "secondCover") return ["COVER", "MARK", "CUT_LANE", "REST_DEFENCE", "SHAPE"].includes(slot.kind);
-    if (row4.rule === "lateForward") return slot.kind === "FORWARD_RUN" && dir9 * (target.x - p4.x) > 3.5;
+    const row5 = decisionPatch(p4);
+    if (!row5 || !row5.selected) return true;
+    if (row5.rule === "keepLastCover") return attackDeparture(p4, target, protectionRemaining()).cost === 0;
+    if (row5.rule === "pressureSupport") return slot.kind === "SUPPORT" && slot.purpose === "short-support" && distance5(target, ball) <= 21 && !geometryLine(ball, target, enemies).length;
+    if (row5.rule === "crossReception") return slot.purpose === "box-reception" && onside(target);
+    if (row5.rule === "secondCover") return ["COVER", "MARK", "CUT_LANE", "REST_DEFENCE", "SHAPE"].includes(slot.kind);
+    if (row5.rule === "lateForward") return slot.kind === "FORWARD_RUN" && dir9 * (target.x - p4.x) > 3.5;
     return true;
   }
   const dutyOutletCache = createOutletQualityCache(attackers, enemies, side);
@@ -17517,7 +17603,7 @@ function assignTeamDuties({ players, side, ball, fixed = [], approach = null, ac
     const coordination = config2.coordination.levels[level(p4.side)];
     for (const t of claimed) {
       if (t.side !== p4.side) continue;
-      score2 -= (key10(t.target) === key10(target) ? coordination.overlapCost + structure.duplicateCost[level(p4.side)] : 0) + Math.max(0, TEAM_PLAN.development.spacingRadius - distance5(t.target, target)) / TEAM_PLAN.development.spacingUnit * (coordination.proximityCost + structure.spacingGain[level(p4.side)]) * (slot.kind === "MARK" ? 0.3 : 1);
+      score2 -= (key11(t.target) === key11(target) ? coordination.overlapCost + structure.duplicateCost[level(p4.side)] : 0) + Math.max(0, TEAM_PLAN.development.spacingRadius - distance5(t.target, target)) / TEAM_PLAN.development.spacingUnit * (coordination.proximityCost + structure.spacingGain[level(p4.side)]) * (slot.kind === "MARK" ? 0.3 : 1);
     }
     score2 -= base3.densityCost;
     score2 += (draws[p4.id] ?? 0.5) * 3;
@@ -17550,7 +17636,7 @@ function assignTeamDuties({ players, side, ball, fixed = [], approach = null, ac
       if (completedSlots.has(slot2.id) || !remaining.has(p5.id)) continue;
       const rank2 = scoreWithClaims(base3, protection);
       if (!rank2) continue;
-      if (!best2 || rank2.score > best2.score || rank2.score === best2.score && (p5.id + "|" + slot2.id + "|" + key10(original)).localeCompare(best2.p.id + "|" + best2.slot.id + "|" + key10(best2.target)) < 0) {
+      if (!best2 || rank2.score > best2.score || rank2.score === best2.score && (p5.id + "|" + slot2.id + "|" + key11(original)).localeCompare(best2.p.id + "|" + best2.slot.id + "|" + key11(best2.target)) < 0) {
         best2 = { ...base3, ...rank2 };
       }
     }
@@ -17559,17 +17645,17 @@ function assignTeamDuties({ players, side, ball, fixed = [], approach = null, ac
     completedSlots.add(slot.id);
     remaining.delete(p4.id);
     const fieldProgress = (p4.side === 0 ? 1 : -1) * (target.x - p4.x), shape = slot.extra.defenceSlot ? target : personalShape(p4, side, ball, { secondLastX, effPrefs: effOf(p4) });
-    const row4 = { id: p4.id, responsibilityId: slot.id, kind: slot.kind, purpose: slot.purpose, target: { ...target }, shape, positionResponsibility: regions.get(p4.id), regionalScore: regional, phaseSide: side, side: p4.side, ball: { ...ball }, actionPlan: actionPlan ? { ...actionPlan } : null, developmentAnchor: { ...developmentAnchor }, age: 0, chemistryLevel: level(p4.side), familiarity: level(p4.side) - 3, coach: { ...p4.coachResponse }, purposeAge: continued ? (same.purposeAge || 0) + 1 : 0, persisted: !!continued, purposeStatus: continued ? "previous-purpose-considered" : "new-turn-decision", previousTarget: continued ? same.target : null, tacticalStyle: p4.coachResponse.strength ? p4.coachResponse.order : "personal", reason: "\u6309" + context + "\u804C\u8D23\u9700\u6C42\u3001" + regions.get(p4.id).label + "\u533A\u57DF\u8D23\u4EFB\u3001\u73B0\u573A\u4F4D\u7F6E\u3001\u4E2A\u4EBA\u504F\u597D\u4E0E\u6559\u7EC3\u5171\u540C\u9009\u62E9\uFF1B\u5230\u4F4D\u4E0E\u5426\u53E6\u884C\u7ED3\u7B97", ...slot.extra, emergency: emergencyDefence, tacticalLineOwnDepth: p4.side === defending ? tacticalDefenceLine(sharedLine, du(ball), p4.coachResponse, emergencyDefence) : null, ...slot.extra.defenceSlot ? { defenceSlot: { ...slot.extra.defenceSlot, anchor: { ...target }, lineOwnDepth: tacticalDefenceLine(sharedLine, du(ball), p4.coachResponse, emergencyDefence) } } : {} };
-    if (slot.kind === "FORWARD_RUN") row4.runReference = { fieldDirection: p4.side === 0 ? 1 : -1, fieldProgress, ballAheadBefore: (p4.side === 0 ? 1 : -1) * (p4.x - ball.x), ballAheadAfter: (p4.side === 0 ? 1 : -1) * (target.x - ball.x) };
-    if (p4.side === side) row4.attackBalance = { departure, actualOutlets: attackProtection.outlets.map((t) => ({ id: t.id, x: t.x, y: t.y, covering: t.covering })), actualCentralCover: attackProtection.centralCover, coverAnchor: attackProtection.anchor };
+    const row5 = { id: p4.id, responsibilityId: slot.id, kind: slot.kind, purpose: slot.purpose, target: { ...target }, shape, positionResponsibility: regions.get(p4.id), regionalScore: regional, phaseSide: side, side: p4.side, ball: { ...ball }, actionPlan: actionPlan ? { ...actionPlan } : null, developmentAnchor: { ...developmentAnchor }, age: 0, chemistryLevel: level(p4.side), familiarity: level(p4.side) - 3, coach: { ...p4.coachResponse }, purposeAge: continued ? (same.purposeAge || 0) + 1 : 0, persisted: !!continued, purposeStatus: continued ? "previous-purpose-considered" : "new-turn-decision", previousTarget: continued ? same.target : null, tacticalStyle: p4.coachResponse.strength ? p4.coachResponse.order : "personal", reason: "\u6309" + context + "\u804C\u8D23\u9700\u6C42\u3001" + regions.get(p4.id).label + "\u533A\u57DF\u8D23\u4EFB\u3001\u73B0\u573A\u4F4D\u7F6E\u3001\u4E2A\u4EBA\u504F\u597D\u4E0E\u6559\u7EC3\u5171\u540C\u9009\u62E9\uFF1B\u5230\u4F4D\u4E0E\u5426\u53E6\u884C\u7ED3\u7B97", ...slot.extra, emergency: emergencyDefence, tacticalLineOwnDepth: p4.side === defending ? tacticalDefenceLine(sharedLine, du(ball), p4.coachResponse, emergencyDefence) : null, ...slot.extra.defenceSlot ? { defenceSlot: { ...slot.extra.defenceSlot, anchor: { ...target }, lineOwnDepth: tacticalDefenceLine(sharedLine, du(ball), p4.coachResponse, emergencyDefence) } } : {} };
+    if (slot.kind === "FORWARD_RUN") row5.runReference = { fieldDirection: p4.side === 0 ? 1 : -1, fieldProgress, ballAheadBefore: (p4.side === 0 ? 1 : -1) * (p4.x - ball.x), ballAheadAfter: (p4.side === 0 ? 1 : -1) * (target.x - ball.x) };
+    if (p4.side === side) row5.attackBalance = { departure, actualOutlets: attackProtection.outlets.map((t) => ({ id: t.id, x: t.x, y: t.y, covering: t.covering })), actualCentralCover: attackProtection.centralCover, coverAnchor: attackProtection.anchor };
     if (slot.kind === "MARK") {
-      row4.goalRegion = coverageIntent(row4);
-      if (p4.side === defending && positionCategory(p4.role) !== "defender") row4.goalRegion.maxOwnDepth = 112.552631578947;
+      row5.goalRegion = coverageIntent(row5);
+      if (p4.side === defending && positionCategory(p4.role) !== "defender") row5.goalRegion.maxOwnDepth = 112.552631578947;
     }
-    if (p4.side === defending) row4.defensiveContext = { ...defensiveContext, tacticalLineOwnDepth: row4.tacticalLineOwnDepth };
+    if (p4.side === defending) row5.defensiveContext = { ...defensiveContext, tacticalLineOwnDepth: row5.tacticalLineOwnDepth };
     const patch = decisionPatch(p4);
-    if (patch) row4.behaviourPatch = { ...patch, applicable: true, applied: patch.selected, fallback: false };
-    tasks.set(p4.id, row4);
+    if (patch) row5.behaviourPatch = { ...patch, applicable: true, applied: patch.selected, fallback: false };
+    tasks.set(p4.id, row5);
     claimed.push({ id: p4.id, side: p4.side, target });
   }
   for (const p4 of remaining.values()) {
@@ -17615,22 +17701,22 @@ function countMatchStatistics(events, { rounds = 80, phase: phase2 = "playing" }
     }
     for (const fact of e.eventFacts || []) {
       if (fact.key !== "shots" || ![0, 1].includes(fact.side)) continue;
-      const side = fact.side, point6 = fact.origin || e.start, col = Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(point6.x / PITCH_CW))), row4 = Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(point6.y / (80.3636363636364 / PITCH_ROWS)))), attackCol = side === 0 ? col : PITCH_COLS - 1 - col;
-      shotLocations.teams[side][row4][attackCol] += fact.count ?? 1;
-      shotLocations.totals[row4][attackCol] += fact.count ?? 1;
-      shotLocations.shots.push({ eventId: e.eventId, round: e.round, side, actor: fact.actor || e.actor, col: attackCol, row: row4, origin: { ...point6 }, outcome: e.result?.outcome, penalty: e.result?.restart?.kind === "penalty" || e.rules?.restart?.kind === "penalty" });
+      const side = fact.side, point6 = fact.origin || e.start, col2 = Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(point6.x / PITCH_CW))), row5 = Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(point6.y / (80.3636363636364 / PITCH_ROWS)))), attackCol = side === 0 ? col2 : PITCH_COLS - 1 - col2;
+      shotLocations.teams[side][row5][attackCol] += fact.count ?? 1;
+      shotLocations.totals[row5][attackCol] += fact.count ?? 1;
+      shotLocations.shots.push({ eventId: e.eventId, round: e.round, side, actor: fact.actor || e.actor, col: attackCol, row: row5, origin: { ...point6 }, outcome: e.result?.outcome, penalty: e.result?.restart?.kind === "penalty" || e.rules?.restart?.kind === "penalty" });
     }
     for (const d of e.teamMovement?.decisions || []) {
       if (d.primary) continue;
-      const key11 = d.kind || "UNKNOWN";
-      duties[key11] = (duties[key11] || 0) + 1;
+      const key12 = d.kind || "UNKNOWN";
+      duties[key12] = (duties[key12] || 0) + 1;
       evaluations++;
       if (d.decision === "move") {
         moves++;
-        dutyMoves[key11] = (dutyMoves[key11] || 0) + 1;
+        dutyMoves[key12] = (dutyMoves[key12] || 0) + 1;
       } else {
         holds++;
-        dutyHolds[key11] = (dutyHolds[key11] || 0) + 1;
+        dutyHolds[key12] = (dutyHolds[key12] || 0) + 1;
       }
     }
   }
@@ -17684,10 +17770,10 @@ function shotLocation(point6, side) {
   const baseGoal = clamp38(1 - Math.exp(-BALANCE.shooting.location.goalCoefficient * angle * Math.exp(-BALANCE.shooting.location.distanceDecay * distance7) * visibility ** BALANCE.shooting.location.visibilityPower), 1e-6, BALANCE.shooting.location.maxGoal);
   const onTarget = clamp38(BALANCE.shooting.location.onTargetBase - BALANCE.shooting.location.distanceCost * distance7 - BALANCE.shooting.location.angleCost * (1 - clamp38(angle / (Math.PI / 2), 0, 1)), BALANCE.shooting.location.minOnTarget, BALANCE.shooting.location.maxOnTarget);
   const smallBox = inGridGoalArea(1 - side, point6);
-  const corner2 = depth4 <= BALANCE.shooting.location.cornerDepth && Math.abs(offset3) >= BALANCE.shooting.location.cornerOffset;
+  const corner3 = depth4 <= BALANCE.shooting.location.cornerDepth && Math.abs(offset3) >= BALANCE.shooting.location.cornerOffset;
   const arc = depth4 >= BALANCE.shooting.location.arcMinDepth && depth4 <= BALANCE.shooting.location.arcMaxDepth && Math.abs(offset3) <= BALANCE.shooting.location.arcOffset;
-  const locationBias = corner2 ? BALANCE.shooting.location.cornerBias : baseGoal < BALANCE.shooting.location.weakChance ? BALANCE.shooting.location.weakBias : arc ? BALANCE.shooting.location.arcBias : depth4 > BALANCE.shooting.location.longDepth ? BALANCE.shooting.location.longBias : depth4 > BALANCE.shooting.location.mediumDepth ? BALANCE.shooting.location.mediumBias : depth4 <= BALANCE.shooting.location.closeDepth && Math.abs(offset3) <= BALANCE.shooting.location.closeOffset ? BALANCE.shooting.location.closeBias : 0;
-  return { depth: depth4, offset: offset3, distance: distance7, angle, visibility, baseGoal, onTarget, smallBox, corner: corner2, arc, locationBias };
+  const locationBias = corner3 ? BALANCE.shooting.location.cornerBias : baseGoal < BALANCE.shooting.location.weakChance ? BALANCE.shooting.location.weakBias : arc ? BALANCE.shooting.location.arcBias : depth4 > BALANCE.shooting.location.longDepth ? BALANCE.shooting.location.longBias : depth4 > BALANCE.shooting.location.mediumDepth ? BALANCE.shooting.location.mediumBias : depth4 <= BALANCE.shooting.location.closeDepth && Math.abs(offset3) <= BALANCE.shooting.location.closeOffset ? BALANCE.shooting.location.closeBias : 0;
+  return { depth: depth4, offset: offset3, distance: distance7, angle, visibility, baseGoal, onTarget, smallBox, corner: corner3, arc, locationBias };
 }
 function shotRole(role = "") {
   if (role.includes("\u95E8\u5C06")) return { category: "keeper", bonus: BALANCE.shooting.role.keeper };
@@ -17934,8 +18020,8 @@ function visit(root, mode) {
       ).sample;
     }
     if (value instanceof Map) {
-      for (const [key11, item] of value) {
-        walk(key11, `${path2}.mapKey`);
+      for (const [key12, item] of value) {
+        walk(key12, `${path2}.mapKey`);
         walk(item, `${path2}.mapValue`);
       }
       return;
@@ -17944,12 +18030,12 @@ function visit(root, mode) {
       for (const item of value) walk(item, `${path2}.setValue`);
       return;
     }
-    for (const [key11, item] of Object.entries(value)) {
+    for (const [key12, item] of Object.entries(value)) {
       if (typeof item === "function") {
-        if (mode === "unpack" && key11 === "sample" && value.samplerSpec?.kind === "dribble") continue;
-        throw Error(`Unregistered function in playback snapshot: ${path2}.${key11}`);
+        if (mode === "unpack" && key12 === "sample" && value.samplerSpec?.kind === "dribble") continue;
+        throw Error(`Unregistered function in playback snapshot: ${path2}.${key12}`);
       }
-      walk(item, `${path2}.${key11}`);
+      walk(item, `${path2}.${key12}`);
     }
   }
   walk(root, "transfer");
@@ -17963,13 +18049,13 @@ function copyForPlaybackTransfer(value, seen = /* @__PURE__ */ new WeakMap()) {
   const out = value instanceof Map ? /* @__PURE__ */ new Map() : value instanceof Set ? /* @__PURE__ */ new Set() : Array.isArray(value) ? [] : {};
   seen.set(value, out);
   if (value instanceof Map) {
-    for (const [key11, item] of value) out.set(copyForPlaybackTransfer(key11, seen), copyForPlaybackTransfer(item, seen));
+    for (const [key12, item] of value) out.set(copyForPlaybackTransfer(key12, seen), copyForPlaybackTransfer(item, seen));
   } else if (value instanceof Set) {
     for (const item of value) out.add(copyForPlaybackTransfer(item, seen));
   } else {
-    for (const key11 of Object.keys(value)) {
-      if (key11 === "sample" && value.samplerSpec?.kind === "dribble" && typeof value[key11] === "function") continue;
-      out[key11] = copyForPlaybackTransfer(value[key11], seen);
+    for (const key12 of Object.keys(value)) {
+      if (key12 === "sample" && value.samplerSpec?.kind === "dribble" && typeof value[key12] === "function") continue;
+      out[key12] = copyForPlaybackTransfer(value[key12], seen);
     }
   }
   return out;
@@ -18023,11 +18109,11 @@ function createContinuousController({ game, WorkerClass, onReady, random }) {
       onReady();
     }
   }
-  function send(event15, key11) {
+  function send(event15, key12) {
     const started = now(), source = playbackCheckpoint(game, copyForPlaybackTransfer);
     source.history = copyForPlaybackTransfer(compactPlaybackHistory(source.history));
     const id4 = ++serial;
-    pending = { id: id4, event: event15, key: key11, step: 0 };
+    pending = { id: id4, event: event15, key: key12, step: 0 };
     ready2 = null;
     buffered = null;
     const m = metrics();
@@ -18063,8 +18149,8 @@ function createContinuousController({ game, WorkerClass, onReady, random }) {
       }
     }
     if (!available) return;
-    const key11 = settingsKey(game.state);
-    if (!pending || pending.event !== event15 || pending.key !== key11) send(event15, key11);
+    const key12 = settingsKey(game.state);
+    if (!pending || pending.event !== event15 || pending.key !== key12) send(event15, key12);
   }
   function apply() {
     if (!ready2?.graph || !pending || pending.key !== settingsKey(game.state) || playbackSignature(game) !== ready2.signature) return false;
@@ -18453,7 +18539,7 @@ function createGame(platform = globalThis) {
   const diagnostics = createDiagnostics({ listen: !platform.headless });
   const netPlanner = createNetPlanner({ supportEnabled: true });
   const configuration = createDecisionConfiguration(), DECISION_CONFIG2 = configuration.config, applyDecisionTuning = configuration.apply;
-  const roleDecisionFactor2 = (p4, key11, cfg = DECISION_CONFIG2) => roleDecisionFactor({ ...p4, coachResponse: v446Response(p4) }, key11, cfg);
+  const roleDecisionFactor2 = (p4, key12, cfg = DECISION_CONFIG2) => roleDecisionFactor({ ...p4, coachResponse: v446Response(p4) }, key12, cfg);
   const assignTeamDuties2 = (options) => assignTeamDuties({ ...options, config: DECISION_CONFIG2, teamCoaching: v446Coaching(), coachResponses: v446Responses(), focus: state.focusLane });
   const { document: document2, window: window2, innerWidth, innerHeight, addEventListener, Image: Image2, Audio, Worker, requestAnimationFrame, performance: performance2, crypto: crypto2, Math: Math2, location, fetch: fetch2, setTimeout: setTimeout2, clearTimeout: clearTimeout2 } = platform;
   let continuousFlow = null;
@@ -18522,8 +18608,8 @@ function createGame(platform = globalThis) {
   const v419Scene = v419SceneStage1;
   const v434RearChoice = v434RearChoiceStage1;
   const GAME_VERSION = RELEASE.gameVersion;
-  const W7 = 1920;
-  const H7 = 1080;
+  const W8 = 1920;
+  const H8 = 1080;
   let TOTAL_ROUNDS = PLAYER_SETTING_DEFAULTS.rounds;
   const FIELD_L = 116.052631578947;
   const FIELD_W = 80.3636363636364;
@@ -18564,8 +18650,8 @@ function createGame(platform = globalThis) {
       row: clamp41(Math2.floor(point6.y / CELL_Y), 0, GRID_ROWS - 1)
     };
   }
-  function cellPoint(col, row4) {
-    return { x: (col + 0.5) * CELL_X, y: (row4 + 0.5) * CELL_Y };
+  function cellPoint(col2, row5) {
+    return { x: (col2 + 0.5) * CELL_X, y: (row5 + 0.5) * CELL_Y };
   }
   function snapped(point6) {
     const cell14 = cellOf(point6);
@@ -18586,16 +18672,16 @@ function createGame(platform = globalThis) {
     return side === 0 ? lane2 === "left" ? [0, band] : [FIELD_W - band, FIELD_W] : lane2 === "left" ? [FIELD_W - band, FIELD_W] : [0, band];
   }
   const canvas = document2.createElement("canvas");
-  canvas.width = W7;
-  canvas.height = H7;
+  canvas.width = W8;
+  canvas.height = H8;
   document2.getElementById("game-container").appendChild(canvas);
   const ctx = canvas.getContext("2d");
   let fieldLayer = null, fieldHasBackdrop = false, fieldContext = ctx;
   function resize() {
     const box = document2.getElementById("game-container");
-    const scale = Math2.min((box?.clientWidth || innerWidth) / W7, (box?.clientHeight || innerHeight) / H7);
-    canvas.style.width = `${W7 * scale}px`;
-    canvas.style.height = `${H7 * scale}px`;
+    const scale = Math2.min((box?.clientWidth || innerWidth) / W8, (box?.clientHeight || innerHeight) / H8);
+    canvas.style.width = `${W8 * scale}px`;
+    canvas.style.height = `${H8 * scale}px`;
   }
   addEventListener("resize", resize);
   if (!platform.headless && typeof platform.ResizeObserver === "function") new platform.ResizeObserver(resize).observe(document2.getElementById("game-container"));
@@ -18621,7 +18707,7 @@ function createGame(platform = globalThis) {
     const t = y / FIELD_W;
     const half = (560 + t * 260) * 0.82;
     return {
-      x: W7 / 2 + (x / FIELD_L - 0.5) * 2 * half,
+      x: W8 / 2 + (x / FIELD_L - 0.5) * 2 * half,
       y: P_TOP + t * (P_BOT - P_TOP),
       s: 0.75 + t * 0.35
     };
@@ -18630,7 +18716,7 @@ function createGame(platform = globalThis) {
     const t = clamp41((sy - P_TOP) / (P_BOT - P_TOP), 0, 1);
     const half = (560 + t * 260) * 0.82;
     return {
-      x: clamp41(((sx - W7 / 2) / (2 * half) + 0.5) * FIELD_L, 0, FIELD_L),
+      x: clamp41(((sx - W8 / 2) / (2 * half) + 0.5) * FIELD_L, 0, FIELD_L),
       y: t * FIELD_W
     };
   }
@@ -18639,9 +18725,9 @@ function createGame(platform = globalThis) {
   function makeTeam(side) {
     return FORMATION.map(([fc, fr], i) => {
       const templateCol = i === 0 ? 0 : Math2.floor((fc + 0.5) * GRID_COLS / 15);
-      const col = side === 0 ? templateCol : GRID_COLS - 1 - templateCol;
-      const row4 = side === 0 ? Math2.floor((fr + 0.5) * GRID_ROWS / 9) : GRID_ROWS - 1 - Math2.floor((fr + 0.5) * GRID_ROWS / 9);
-      const { x, y } = cellPoint(col, row4);
+      const col2 = side === 0 ? templateCol : GRID_COLS - 1 - templateCol;
+      const row5 = side === 0 ? Math2.floor((fr + 0.5) * GRID_ROWS / 9) : GRID_ROWS - 1 - Math2.floor((fr + 0.5) * GRID_ROWS / 9);
+      const { x, y } = cellPoint(col2, row5);
       const tendencies = { ...PLAYER_TENDENCIES[i] };
       return initialiseAttributes({
         side,
@@ -18698,7 +18784,7 @@ function createGame(platform = globalThis) {
     const coaching = validateCoaching(v446Coaching());
     for (const side of [0, 1]) {
       const pending = state.pendingTeamCoaching[side];
-      if (pending) for (const key11 of ["familiarity", "discipline"]) coaching[key11][side] = pending.values[key11];
+      if (pending) for (const key12 of ["familiarity", "discipline"]) coaching[key12][side] = pending.values[key12];
     }
     const savedMorale = [...state.preMatchMoraleContext || ["normal", "normal"]];
     const identities = new Map([...teams.flat(), ...benches.flat()].map((p4) => [v416PlayerId(p4), { ...p4.preferences || defaultPreferences(p4) }]));
@@ -18720,7 +18806,7 @@ function createGame(platform = globalThis) {
       p4.tx = 0;
       p4.ty = 0;
     });
-    for (const key11 of Object.keys(state)) delete state[key11];
+    for (const key12 of Object.keys(state)) delete state[key12];
     Object.assign(state, JSON.parse(JSON.stringify(initialState)));
     state.playbackTempo = validPlaybackTempo(playbackTempo);
     state.preMatchMoraleContext = savedMorale;
@@ -18827,10 +18913,10 @@ function createGame(platform = globalThis) {
       }
     }
     const candidates2 = [];
-    for (let row4 = 0; row4 < GRID_ROWS; row4++) for (let col = 0; col < GRID_COLS; col++) {
-      const cell14 = { col, row: row4 };
+    for (let row5 = 0; row5 < GRID_ROWS; row5++) for (let col2 = 0; col2 < GRID_COLS; col2++) {
+      const cell14 = { col: col2, row: row5 };
       const steps = cellDistance(start, cell14);
-      if (steps > maxSteps || occupied.has(`${col},${row4}`)) continue;
+      if (steps > maxSteps || occupied.has(`${col2},${row5}`)) continue;
       candidates2.push({ cell: cell14, steps, distance: cellDistance(desired, cell14) });
     }
     candidates2.sort((a, b2) => a.distance - b2.distance || a.steps - b2.steps);
@@ -18870,12 +18956,12 @@ function createGame(platform = globalThis) {
     else state.pendingRandomDraws.push(draw);
     return value;
   }
-  function skill2(player, key11) {
+  function skill2(player, key12) {
     if (!player) return 50;
-    if (key11 === "movement") key11 = "running";
-    if (key11 === "goalkeeping" && !isGoalkeeper(player)) return 0;
-    if (key11 === "stamina") return clamp41(player.currentStamina ?? 100, 0, 100);
-    return effectiveRating(player, key11) * 10;
+    if (key12 === "movement") key12 = "running";
+    if (key12 === "goalkeeping" && !isGoalkeeper(player)) return 0;
+    if (key12 === "stamina") return clamp41(player.currentStamina ?? 100, 0, 100);
+    return effectiveRating(player, key12) * 10;
   }
   function maxPassRange(player) {
     return passRangeForRating(effectiveRating(player, "passing"), { keeper: isGoalkeeper(player) });
@@ -19261,20 +19347,20 @@ function createGame(platform = globalThis) {
         for (const d of teams[1 - p4.side]) blocked.delete(v45CellKey(cellOf(event15.initialPositions.get(d))));
       }
       const routes = reachableGridPaths(start, blocked, budget);
-      for (let row4 = Math2.max(0, start.row - budget); row4 <= Math2.min(GRID_ROWS - 1, start.row + budget); row4++) for (let col = Math2.max(0, start.col - budget); col <= Math2.min(GRID_COLS - 1, start.col + budget); col++) {
-        const c = { col, row: row4 }, key11 = v45CellKey(c);
-        if (reserved.has(key11) || occupied.has(key11) && key11 !== v45CellKey(start)) continue;
-        if (isGoalkeeper(p4) && event15.type === "shoot" && occupied.has(key11) && key11 !== v45CellKey(start)) continue;
+      for (let row5 = Math2.max(0, start.row - budget); row5 <= Math2.min(GRID_ROWS - 1, start.row + budget); row5++) for (let col2 = Math2.max(0, start.col - budget); col2 <= Math2.min(GRID_COLS - 1, start.col + budget); col2++) {
+        const c = { col: col2, row: row5 }, key12 = v45CellKey(c);
+        if (reserved.has(key12) || occupied.has(key12) && key12 !== v45CellKey(start)) continue;
+        if (isGoalkeeper(p4) && event15.type === "shoot" && occupied.has(key12) && key12 !== v45CellKey(start)) continue;
         if (event15.type === "carry" && p4 === event15.actor) {
           if (event15.result.moveIntent === "protect" && (c.col !== start.col || c.row !== start.row)) continue;
           if (occupied.has(v45CellKey(c)) && (c.col !== start.col || c.row !== start.row)) continue;
         }
-        const path2 = routes.get(key11)?.path;
+        const path2 = routes.get(key12)?.path;
         if (!path2) continue;
         if (event15.type === "carry" && p4 === event15.actor && event15.result.moveIntent === "advance" && path2.slice(1).some((v) => teams[1 - p4.side].some((d) => cellDistance(v, cellOf(event15.initialPositions.get(d))) <= 1))) continue;
         const points = path2.map((c2) => cellPoint(c2.col, c2.row));
         points[0] = { ...from };
-        if (event15.v49ReturningKeepers?.has(p4) && points.length === 1 && dist(from, cellPoint(col, row4)) > 0.01) points.push(cellPoint(col, row4));
+        if (event15.v49ReturningKeepers?.has(p4) && points.length === 1 && dist(from, cellPoint(col2, row5)) > 0.01) points.push(cellPoint(col2, row5));
         if (event15.v49ReturningKeepers?.has(p4) && event15.type === "carry") {
           const actorTime = v45Movement(event15, event15.actor)?.arrivalTime || event15.duration;
           if (pathLength(points) / v45Performance(event15, p4).playbackSpeed > actorTime + 0.02) continue;
@@ -19284,7 +19370,7 @@ function createGame(platform = globalThis) {
           const actorTime = v45Movement(event15, event15.actor)?.arrivalTime;
           if (actorTime != null && pathLength(points) / v45Performance(event15, p4).playbackSpeed > actorTime + 0.045) continue;
         }
-        cells.push({ ...c, steps: path2.length - 1, point: cellPoint(col, row4), path: points });
+        cells.push({ ...c, steps: path2.length - 1, point: cellPoint(col2, row5), path: points });
       }
       return cells;
     };
@@ -19389,7 +19475,7 @@ function createGame(platform = globalThis) {
     else if (type === "LOOSE" && isGoalkeeper(player)) w = BALANCE.main.contest.weights.keeperLoose;
     else if (type === "CLAIM") w = isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperClaim : BALANCE.main.contest.weights.claim;
     else w = BALANCE.main.contest.weights.loose;
-    const components = Object.entries(w).map(([key11, weight]) => ({ key: key11, rating: player[key11], effective: skill2(player, key11), weight }));
+    const components = Object.entries(w).map(([key12, weight]) => ({ key: key12, rating: player[key12], effective: skill2(player, key12), weight }));
     const ability = components.reduce((n, c) => n + c.effective * c.weight, 0), roll3 = randomFor("\u6267\u884C\u53D1\u6325:" + type + ":" + nameOf(player), e), variation = (roll3 - 0.5) * BALANCE.main.contest.variation + (roll3 < BALANCE.main.contest.badRollChance ? -BALANCE.main.contest.badRollCost : 0);
     let context = 0;
     if (player.num === 0 && e?.trace.quality) {
@@ -19946,7 +20032,7 @@ function createGame(platform = globalThis) {
       side: player.side,
       number: player.num,
       role: player.role,
-      attributes: Object.fromEntries(SKILL_KEYS.map((key11) => [key11, Number((key11 === "awareness" ? player.mental : player[key11]).toFixed(2))])),
+      attributes: Object.fromEntries(SKILL_KEYS.map((key12) => [key12, Number((key12 === "awareness" ? player.mental : player[key12]).toFixed(2))])),
       currentStamina: Number(player.currentStamina.toFixed(2)),
       tendencies: { habit: player.habit, leading: player.leading, coachability: player.coachability }
     };
@@ -19996,7 +20082,7 @@ function createGame(platform = globalThis) {
       samplesTruncated: !!event15.trace.motionSamplesTruncated
     };
     event15.trace.checks = checks;
-    const failures = Object.entries(checks).filter(([key11, value]) => key11 !== "samplesTruncated" && value === false);
+    const failures = Object.entries(checks).filter(([key12, value]) => key12 !== "samplesTruncated" && value === false);
     if (failures.length) diagnostics.record("invariant-failure", { type: event15.type, failures });
     return checks;
   }
@@ -20300,16 +20386,16 @@ function createGame(platform = globalThis) {
     const loaded = !!(bg.complete && bg.naturalWidth);
     if (!fieldLayer || fieldHasBackdrop !== loaded) {
       fieldLayer = document2.createElement("canvas");
-      fieldLayer.width = W7;
-      fieldLayer.height = H7;
+      fieldLayer.width = W8;
+      fieldLayer.height = H8;
       fieldContext = fieldLayer.getContext("2d");
       try {
         fieldContext.fillStyle = "#081020";
-        fieldContext.fillRect(0, 0, W7, H7);
+        fieldContext.fillRect(0, 0, W8, H8);
         if (loaded) {
-          fieldContext.drawImage(bg, 0, 0, W7, H7);
+          fieldContext.drawImage(bg, 0, 0, W8, H8);
           fieldContext.fillStyle = "rgba(5,10,25,0.55)";
-          fieldContext.fillRect(0, 0, W7, H7);
+          fieldContext.fillRect(0, 0, W8, H8);
         }
         drawPitchSurface();
         fieldHasBackdrop = loaded;
@@ -20333,7 +20419,7 @@ function createGame(platform = globalThis) {
       const curtain = Math2.max(fadeOut, fadeIn);
       if (curtain > 1e-3) {
         ctx.fillStyle = `rgba(6,17,26,${curtain})`;
-        ctx.fillRect(0, 0, W7, H7);
+        ctx.fillRect(0, 0, W8, H8);
       }
     }
     if (state.phase === "halftime") drawHalftime();
@@ -20362,7 +20448,7 @@ function createGame(platform = globalThis) {
   }
   function canvasPoint(e) {
     const rect = canvas.getBoundingClientRect();
-    return { x: (e.clientX - rect.left) * W7 / rect.width, y: (e.clientY - rect.top) * H7 / rect.height };
+    return { x: (e.clientX - rect.left) * W8 / rect.width, y: (e.clientY - rect.top) * H8 / rect.height };
   }
   function unlockAudio() {
     if (audioStarted) return;
@@ -20724,7 +20810,7 @@ function createGame(platform = globalThis) {
   }, get drawMotionFigure() {
     return drawMotionFigure;
   }, get W() {
-    return W7;
+    return W8;
   }, get TOTAL_ROUNDS() {
     return TOTAL_ROUNDS;
   }, get muteButton() {
@@ -20732,7 +20818,7 @@ function createGame(platform = globalThis) {
   }, get muted() {
     return muted;
   }, get H() {
-    return H7;
+    return H8;
   }, get passRate() {
     return passRate;
   }, get FORMATION_PRESETS() {
@@ -20910,7 +20996,7 @@ function createGame(platform = globalThis) {
   }, get dist() {
     return dist;
   } });
-  const { chooseAutoAction } = createSlotPlanner({ validRestart, recoverDeadBall, tryQuickKeeperRelease, tryRoutine: () => !platform.disableRoutines && v453Routines.tryStart(), get state() {
+  const { chooseAutoAction } = createSlotPlanner({ validRestart, recoverDeadBall, tryQuickKeeperRelease, distributeHeldBall, tryRoutine: () => !platform.disableRoutines && v453Routines.tryStart(), get state() {
     return state;
   }, get v434PrepareState() {
     return v434PrepareState;
@@ -21189,26 +21275,26 @@ function createGame(platform = globalThis) {
     return DECISION_CONFIG2;
   } });
   const V4_IDS = { header_attack: 81, header_defend: 82, header_miss: 83, volley: 84, volley_miss: 85, slide_win: 86, slide_loose: 87, slide_miss: 88, feint_stay: 89, feint_escape: 90, feint_lost: 91, double_press: 92, double_support: 93, dispossessed: 94, block_miss: 95, block_control: 96, save_miss: 97, mark_run: 98, cover_run: 99, cut_lane_run: 100, support_run: 101, wide_support_run: 102, receive_run: 103, forward_run: 104, second_ball_run: 105, receive_miss: 106, keeper_release: 107, keeper_second_claim: 108, followup_shot: 109, wall_pass: 110, wall_return: 111 };
-  for (const [key11, id4] of Object.entries(V4_IDS)) MATCH_ANIMATIONS[id4] = FOOTBALL_ACTIONS[key11];
+  for (const [key12, id4] of Object.entries(V4_IDS)) MATCH_ANIMATIONS[id4] = FOOTBALL_ACTIONS[key12];
   function v4Trace(event15) {
     return event15.trace.v4 ||= { clips: [], actualResponses: [], cancelled: [] };
   }
-  function v4Clip(event15, key11, p4, contact, end = null, priority = 50) {
+  function v4Clip(event15, key12, p4, contact, end = null, priority = 50) {
     return;
     if (!p4) return;
-    const minimum = key11.startsWith("slide") ? 0.55 : 0.32;
+    const minimum = key12.startsWith("slide") ? 0.55 : 0.32;
     const start = Math2.max(0, contact - minimum), duration = Math2.max(0.12, (contact - start) / FOOTBALL_CONTACT_PHASE);
     const stop = end ?? Math2.min(event15.duration, start + duration);
-    const clip3 = { key: key11, player: nameOf(p4), start, end: Math2.max(start + 1e-3, stop), duration, contact, priority };
+    const clip3 = { key: key12, player: nameOf(p4), start, end: Math2.max(start + 1e-3, stop), duration, contact, priority };
     v4Trace(event15).clips.push(clip3);
-    registerMotion(event15, V4_IDS[key11], p4, clip3.start, clip3.end, "V4\u5B9E\u9645\u4EFB\u52A1/\u7ED3\u679C\u5206\u652F");
+    registerMotion(event15, V4_IDS[key12], p4, clip3.start, clip3.end, "V4\u5B9E\u9645\u4EFB\u52A1/\u7ED3\u679C\u5206\u652F");
   }
-  function v4RunClip(event15, key11, p4, start = 0, end = event15.timeline.responseEnd) {
+  function v4RunClip(event15, key12, p4, start = 0, end = event15.timeline.responseEnd) {
     return;
     if (!p4 || end <= start) return;
-    const clip3 = { key: key11, player: nameOf(p4), start, end, loop: true, priority: 10 };
+    const clip3 = { key: key12, player: nameOf(p4), start, end, loop: true, priority: 10 };
     v4Trace(event15).clips.push(clip3);
-    registerMotion(event15, V4_IDS[key11], p4, start, end, "\u8BB0\u5F55\u7684\u5408\u6CD5\u4EFB\u52A1\u8DEF\u5F84");
+    registerMotion(event15, V4_IDS[key12], p4, start, end, "\u8BB0\u5F55\u7684\u5408\u6CD5\u4EFB\u52A1\u8DEF\u5F84");
   }
   function v4KeeperHeight(p4) {
     return isGoalkeeper(p4) && state.keeperBallMode === "hands" ? 0.9 : 0;
@@ -21644,17 +21730,17 @@ function createGame(platform = globalThis) {
   function v4SeparateSetupCells() {
     const occupied = /* @__PURE__ */ new Set();
     for (const p4 of teams.flat()) {
-      let c = cellOf(playerPoint(p4)), key11 = c.col + "," + c.row;
-      if (occupied.has(key11)) {
+      let c = cellOf(playerPoint(p4)), key12 = c.col + "," + c.row;
+      if (occupied.has(key12)) {
         const target = findFreeCell(p4, playerPoint(p4));
         if (target) {
           p4.x = p4.tx = p4.hx = target.x;
           p4.y = p4.ty = p4.hy = target.y;
           c = cellOf(target);
-          key11 = c.col + "," + c.row;
+          key12 = c.col + "," + c.row;
         }
       }
-      occupied.add(key11);
+      occupied.add(key12);
     }
   }
   BALL_ROUTE_LABELS.loft = "\u9AD8\u7403\u653B\u95E8\u51C6\u5907";
@@ -21768,10 +21854,10 @@ function createGame(platform = globalThis) {
     }
     if (p4 === c.challenger && event15.result.slide && elapsed >= start && elapsed < event15.impactTime + 0.11) {
       const u = elapsed < event15.impactTime ? 0.45 * clamp41((elapsed - start) / (event15.impactTime - start || 1), 0, 1) : 0.45 + 0.55 * clamp41((elapsed - event15.impactTime) / 0.11, 0, 1);
-      const key11 = m.owner === p4 ? "slide_win" : event15.result.outcome === "loose" ? "slide_loose" : "slide_miss";
-      sample3.pose = sampleFootballPose(key11, u);
+      const key12 = m.owner === p4 ? "slide_win" : event15.result.outcome === "loose" ? "slide_loose" : "slide_miss";
+      sample3.pose = sampleFootballPose(key12, u);
       sample3.clipQ = u;
-      sample3.activeAnimation = V4_IDS[key11];
+      sample3.activeAnimation = V4_IDS[key12];
     } else if (elapsed >= event15.impactTime) {
       sample3.clip = null;
       if (p4 !== m.owner && moving2 && elapsed >= event15.impactTime + 0.11) sample3.activeAnimation = 2;
@@ -22124,9 +22210,9 @@ function createGame(platform = globalThis) {
       });
       const list = m?.turnExecution ? [root, ...path2.slice().reverse(), from] : [root, ...earlier.slice().reverse(), from], seen = /* @__PURE__ */ new Set();
       return [p4, list.filter((x) => {
-        const key11 = v45CellKey(cellOf(x));
-        if (seen.has(key11)) return false;
-        seen.add(key11);
+        const key12 = v45CellKey(cellOf(x));
+        if (seen.has(key12)) return false;
+        seen.add(key12);
         return true;
       })];
     }));
@@ -22138,12 +22224,12 @@ function createGame(platform = globalThis) {
     const assignment = /* @__PURE__ */ new Map(), chosen = /* @__PURE__ */ new Map();
     function place(p4, visited) {
       for (const point6 of options.get(p4)) {
-        const key11 = v45CellKey(cellOf(point6));
-        if (visited.has(key11)) continue;
-        visited.add(key11);
-        const other = assignment.get(key11);
+        const key12 = v45CellKey(cellOf(point6));
+        if (visited.has(key12)) continue;
+        visited.add(key12);
+        const other = assignment.get(key12);
         if (!other || place(other, visited)) {
-          assignment.set(key11, p4);
+          assignment.set(key12, p4);
           chosen.set(p4, point6);
           return true;
         }
@@ -22237,9 +22323,9 @@ function createGame(platform = globalThis) {
     let path2 = findGridPath(cellOf(from), cellOf(c.point), blocked, budget);
     if (!path2) {
       const cells = [];
-      for (let row4 = 0; row4 < GRID_ROWS; row4++) for (let col = 0; col < GRID_COLS; col++) {
-        const next = findGridPath(cellOf(from), { col, row: row4 }, blocked, budget);
-        if (next && next.length > 1) cells.push({ path: next, score: dist(cellPoint(col, row4), c.point) });
+      for (let row5 = 0; row5 < GRID_ROWS; row5++) for (let col2 = 0; col2 < GRID_COLS; col2++) {
+        const next = findGridPath(cellOf(from), { col: col2, row: row5 }, blocked, budget);
+        if (next && next.length > 1) cells.push({ path: next, score: dist(cellPoint(col2, row5), c.point) });
       }
       cells.sort((a, b2) => a.score - b2.score);
       path2 = cells[0]?.path;
@@ -22740,6 +22826,13 @@ function createGame(platform = globalThis) {
       target = limitDistance(e.start, { x: e.target.x + Math2.cos(error.angle) * error.radius, y: e.target.y + Math2.sin(error.angle) * error.radius }, maxPassRange(e.actor));
       r.passError.unclippedTarget = { ...target };
     }
+    if (r.secureOutlet) {
+      target = { ...e.target };
+      apex = 0;
+      bend = 0;
+      e.routeKind = "ground";
+      r.passError = null;
+    }
     if (e.type === "shoot") target.x = goalX(e.side) + attackDir(e.side) * 0.45;
     if (restart?.kind === "throw_in") {
       e.routeKind = "throw_in";
@@ -22805,21 +22898,21 @@ function createGame(platform = globalThis) {
     const ordered = [...teams.flat()].sort((a, b2) => priority(a) - priority(b2));
     for (const p4 of ordered) {
       const from = startRoots.get(p4), c = cellOf(from);
-      let point6 = { ...from }, key11 = v45CellKey(c);
-      if (used.has(key11)) {
+      let point6 = { ...from }, key12 = v45CellKey(c);
+      if (used.has(key12)) {
         const options = [];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const col = c.col + dx, row4 = c.row + dy;
-          if (col < 0 || col >= GRID_COLS || row4 < 0 || row4 >= GRID_ROWS || used.has(col + "," + row4) || [...startRoots].some(([q, pt2]) => q !== p4 && v45CellKey(cellOf(pt2)) === col + "," + row4)) continue;
-          const root = { x: clamp41(from.x, col * CELL_X + 0.15, (col + 1) * CELL_X - 0.15), y: clamp41(from.y, row4 * CELL_Y + 0.15, (row4 + 1) * CELL_Y - 0.15) };
-          if (cellDistance(cellOf(e.initialPositions.get(p4)), { col, row: row4 }) <= v45Performance(e, p4).maxSteps) options.push({ point: root, d: dist(from, root) });
+          const col2 = c.col + dx, row5 = c.row + dy;
+          if (col2 < 0 || col2 >= GRID_COLS || row5 < 0 || row5 >= GRID_ROWS || used.has(col2 + "," + row5) || [...startRoots].some(([q, pt2]) => q !== p4 && v45CellKey(cellOf(pt2)) === col2 + "," + row5)) continue;
+          const root = { x: clamp41(from.x, col2 * CELL_X + 0.15, (col2 + 1) * CELL_X - 0.15), y: clamp41(from.y, row5 * CELL_Y + 0.15, (row5 + 1) * CELL_Y - 0.15) };
+          if (cellDistance(cellOf(e.initialPositions.get(p4)), { col: col2, row: row5 }) <= v45Performance(e, p4).maxSteps) options.push({ point: root, d: dist(from, root) });
         }
         options.sort((a, b2) => a.d - b2.d);
         if (options[0]) point6 = options[0].point;
         else point6 = { ...e.initialPositions.get(p4) };
-        key11 = v45CellKey(cellOf(point6));
+        key12 = v45CellKey(cellOf(point6));
       }
-      used.add(key11);
+      used.add(key12);
       roots.set(p4, { from, to: point6 });
       p4.tx = point6.x;
       p4.ty = point6.y;
@@ -23042,9 +23135,9 @@ function createGame(platform = globalThis) {
       let target = p4 === taker ? nearBoundary : kind === "penalty" && p4.side === defending && isGoalkeeper(p4) ? { x: goalX(restart.side) - attackDir(restart.side) * 0.12, y: 40.1818181818182 } : kind === "kickoff" ? { x: clamp41(p4.hx, p4.side === 0 ? 0.15 : 58.1763157894737, p4.side === 0 ? 57.8763157894737 : 115.902631578947), y: p4.hy } : from;
       if (used.has(v45CellKey(cellOf(target))) || !legal3(p4, target)) {
         const options = [];
-        for (let row4 = 0; row4 < GRID_ROWS; row4++) for (let col = 0; col < GRID_COLS; col++) {
-          const q = cellPoint(col, row4);
-          if (!used.has(col + "," + row4) && legal3(p4, q)) options.push({ point: q, score: dist(q, target) });
+        for (let row5 = 0; row5 < GRID_ROWS; row5++) for (let col2 = 0; col2 < GRID_COLS; col2++) {
+          const q = cellPoint(col2, row5);
+          if (!used.has(col2 + "," + row5) && legal3(p4, q)) options.push({ point: q, score: dist(q, target) });
         }
         options.sort((a, b2) => a.score - b2.score);
         if (options[0]) target = options[0].point;
@@ -23259,24 +23352,24 @@ function createGame(platform = globalThis) {
     if (!e.motion.owner && e.type === "scramble") forbidden.push(e.start);
     const settlement = resolveTurnExecution({ actors, stationary, forbidden, orderOffset: state.round * NORMAL_ACTIONS_PER_ROUND + e.actionSlot, maxIterations: 4 });
     for (const solved of settlement.movements) {
-      const p4 = byId.get(solved.id), row4 = rows.find((r) => r.id === solved.id), task = confirmed.get(solved.id) || solved.intent, steps = solved.pathSteps;
-      Object.assign(row4, { target: task.target, intentTarget: task.target, intentPath: solved.path, to: solved.to, pathSteps: steps, decision: steps ? "move" : "hold", executionStatus: row4.interrupted ? "interrupted" : solved.status, taskCompleted: !row4.interrupted && solved.reached, executionOrder: solved.order, solverPass: solved.pass, reason: (task.reason || "\u672C\u69FD\u5DF2\u786E\u8BA4\u610F\u56FE") + "\uFF1B" + (row4.interrupted ? row4.interruptionReason : solved.reason), timeBudget: null, consumesResponseSlot: false });
+      const p4 = byId.get(solved.id), row5 = rows.find((r) => r.id === solved.id), task = confirmed.get(solved.id) || solved.intent, steps = solved.pathSteps;
+      Object.assign(row5, { target: task.target, intentTarget: task.target, intentPath: solved.path, to: solved.to, pathSteps: steps, decision: steps ? "move" : "hold", executionStatus: row5.interrupted ? "interrupted" : solved.status, taskCompleted: !row5.interrupted && solved.reached, executionOrder: solved.order, solverPass: solved.pass, reason: (task.reason || "\u672C\u69FD\u5DF2\u786E\u8BA4\u610F\u56FE") + "\uFF1B" + (row5.interrupted ? row5.interruptionReason : solved.reason), timeBudget: null, consumesResponseSlot: false });
       if (!steps) continue;
-      const isShift = row4.runOpportunity === "defensive-shift" || row4.runOpportunity === "support-shift";
-      if (row4.runOpportunity === "paid") {
+      const isShift = row5.runOpportunity === "defensive-shift" || row5.runOpportunity === "support-shift";
+      if (row5.runOpportunity === "paid") {
         e.v510PaidRunCount = 1;
         e.trace.offballRunPolicy.paidRunner = solved.id;
         e.trace.offballRunPolicy.chargedSlots = 1;
-      } else if (row4.runOpportunity === "skill") {
+      } else if (row5.runOpportunity === "skill") {
         p4.v510RunRound = state.round;
         e.trace.offballRunPolicy.skillRunners.push(solved.id);
-      } else if (row4.runOpportunity === "width" || row4.runOpportunity === "support-shift") {
-        if (row4.runOpportunity === "width") e.trace.offballRunPolicy.widthRunners.push(solved.id);
+      } else if (row5.runOpportunity === "width" || row5.runOpportunity === "support-shift") {
+        if (row5.runOpportunity === "width") e.trace.offballRunPolicy.widthRunners.push(solved.id);
         e.trace.offballRunPolicy.ordinaryFreeRuns++;
-      } else if (row4.runOpportunity === "defensive-shift") {
+      } else if (row5.runOpportunity === "defensive-shift") {
         e.trace.offballRunPolicy.defensiveTeamRunners.push(solved.id);
       }
-      const perf = v45Performance(e, p4, "run"), m = { player: nameOf(p4), playerId: solved.id, duty: task.kind, from: solved.from, to: solved.to, path: solved.path, pathSteps: steps, maxSteps: row4.executionBudget, speed: perf.speed, performance: perf, ordinaryOffBall: true, turnExecution: true, continuousShift: isShift, defensiveTeamRun: row4.runOpportunity === "defensive-shift", defensiveBurst: row4.runOpportunity === "burst", executionOrder: solved.order };
+      const perf = v45Performance(e, p4, "run"), m = { player: nameOf(p4), playerId: solved.id, duty: task.kind, from: solved.from, to: solved.to, path: solved.path, pathSteps: steps, maxSteps: row5.executionBudget, speed: perf.speed, performance: perf, ordinaryOffBall: true, turnExecution: true, continuousShift: isShift, defensiveTeamRun: row5.runOpportunity === "defensive-shift", defensiveBurst: row5.runOpportunity === "burst", executionOrder: solved.order };
       e.trace.movements.push(m);
       p4.tx = solved.to.x;
       p4.ty = solved.to.y;
@@ -23298,8 +23391,8 @@ function createGame(platform = globalThis) {
     }
   }
   function v416BakeFacts(e) {
-    const facts = [], add3 = (side2, key11, count = 1) => {
-      if ((side2 === 0 || side2 === 1) && count > 0) facts.push({ side: side2, key: key11, count });
+    const facts = [], add3 = (side2, key12, count = 1) => {
+      if ((side2 === 0 || side2 === 1) && count > 0) facts.push({ side: side2, key: key12, count });
     }, r = e.result, rule = e.rules?.verdict, base3 = e.rules?.previousOutcome || r.outcome, side = e.side, other = 1 - side, owner = e.gridPickup?.owner || e.motion.owner;
     const previous = state.actionHistory.at(-1)?.scoreAfter || [0, 0];
     for (let s = 0; s < 2; s++) add3(s, "goals", Math2.max(0, state.score[s] - previous[s]));
@@ -23421,14 +23514,14 @@ function createGame(platform = globalThis) {
       head2.append(tr);
       t.append(head2);
       const body = document2.createElement("tbody");
-      for (const key11 of keys) {
-        const row4 = document2.createElement("tr");
-        for (const value of [STAT_LABELS[key11], data3.teams[0][key11], data3.teams[1][key11], data3.totals[key11]]) {
+      for (const key12 of keys) {
+        const row5 = document2.createElement("tr");
+        for (const value of [STAT_LABELS[key12], data3.teams[0][key12], data3.teams[1][key12], data3.totals[key12]]) {
           const td = document2.createElement("td");
           td.textContent = value;
-          row4.append(td);
+          row5.append(td);
         }
-        body.append(row4);
+        body.append(row5);
       }
       t.append(body);
       return t;
@@ -23450,7 +23543,7 @@ function createGame(platform = globalThis) {
     const pitch = document2.createElement("pre");
     pitch.style.cssText = "font:14px/1.7 monospace;white-space:pre;overflow:auto;padding:16px;background:#08191d";
     const grid = data3.shotLocations.totals;
-    pitch.textContent = "\u672C\u65B9\u7403\u95E8                \u4E2D\u7EBF                 \u5BF9\u65B9\u7403\u95E8 \u2192\n\u250C" + "\u2500\u2500\u2500\u2500\u252C".repeat(14) + "\u2500\u2500\u2500\u2500\u2510\n" + grid.map((row4, i) => "\u2502" + row4.map((n) => String(n || "\xB7").padStart(3) + " ").join("\u2502") + "\u2502" + (i === 4 ? " \u7403\u95E8" : "") + (i < 8 ? "\n\u251C" + "\u2500\u2500\u2500\u2500\u253C".repeat(14) + "\u2500\u2500\u2500\u2500\u2524" : "")).join("\n") + "\n\u2514" + "\u2500\u2500\u2500\u2500\u2534".repeat(14) + "\u2500\u2500\u2500\u2500\u2518";
+    pitch.textContent = "\u672C\u65B9\u7403\u95E8                \u4E2D\u7EBF                 \u5BF9\u65B9\u7403\u95E8 \u2192\n\u250C" + "\u2500\u2500\u2500\u2500\u252C".repeat(14) + "\u2500\u2500\u2500\u2500\u2510\n" + grid.map((row5, i) => "\u2502" + row5.map((n) => String(n || "\xB7").padStart(3) + " ").join("\u2502") + "\u2502" + (i === 4 ? " \u7403\u95E8" : "") + (i < 8 ? "\n\u251C" + "\u2500\u2500\u2500\u2500\u253C".repeat(14) + "\u2500\u2500\u2500\u2500\u2524" : "")).join("\n") + "\n\u2514" + "\u2500\u2500\u2500\u2500\u2534".repeat(14) + "\u2500\u2500\u2500\u2500\u2518";
     content.append(heading, pitch);
     const legend = document2.createElement("p");
     legend.textContent = "\u6570\u5B57\u4E3A\u672C\u5C40\u5B9E\u9645\u6709\u6548\u5C04\u95E8\u6B21\u6570\uFF0C\xB7\u4E3A\u96F6\uFF1B\u5305\u542B\u5C01\u5835\u4E0E\u70B9\u7403\uFF0C\u53D6\u6D88\u5C04\u95E8\u548C\u7A7A\u4E2D\u672A\u89E6\u7403\u4E0D\u8BA1\u3002";
@@ -23728,22 +23821,22 @@ function createGame(platform = globalThis) {
       fields.replaceChildren();
       const p4 = all[Number(playerSelect.value) || 0], fm = getFormMeta(p4.formTier || 0);
       summaryBox.textContent = `${p4.num}\u53F7 ${p4.displayName || ""} [${p4.archetypeLabel || p4.role} \xB7 \u20AC${p4.marketValueM ?? 30}M]\uFF5C\u7CBE\u795E ${p4.mental}/10 \xB7 \u5F53\u524D\u72B6\u6001\uFF1A${fm.label}\uFF08\u539F\u56E0\uFF1A${p4.formReason || "\u6B63\u5E38"}\uFF09\uFF5C${p4.personaSummary || ""}`;
-      for (const key11 of PREFERENCE_KEYS) {
+      for (const key12 of PREFERENCE_KEYS) {
         const label = document2.createElement("label");
-        label.textContent = PREFERENCE_LABELS[key11] + " ";
+        label.textContent = PREFERENCE_LABELS[key12] + " ";
         const input = document2.createElement("select");
         input.style.cssText = "font:inherit;min-height:40px";
-        const [lWord, rWord] = PREFERENCE_LABELS[key11].split(" / ");
+        const [lWord, rWord] = PREFERENCE_LABELS[key12].split(" / ");
         for (const v of [-2, -1, 0, 1, 2]) {
           const o = document2.createElement("option");
           o.value = v;
           o.textContent = (v > 0 ? "+" + v : v) + " " + { [-2]: "\u5F88\u504F" + lWord, [-1]: "\u504F" + lWord, [0]: "\u5E73\u8861", [1]: "\u504F" + rWord, [2]: "\u5F88\u504F" + rWord }[v];
           input.append(o);
         }
-        input.value = v419Prefs(p4)[key11];
+        input.value = v419Prefs(p4)[key12];
         input.disabled = !["setup", "halftime"].includes(state.phase);
         input.onchange = () => {
-          p4.preferences = validatePreferences({ ...p4.preferences, [key11]: Number(input.value) });
+          p4.preferences = validatePreferences({ ...p4.preferences, [key12]: Number(input.value) });
           state.v419NextIntent = null;
           state.coachSlot = null;
           projectRecords.update();
@@ -23770,19 +23863,19 @@ function createGame(platform = globalThis) {
   }
   function taskResponseScoreStage2(p4, kind, target, e, need = 0) {
     if (false) return -1e5;
-    const prefs = v419Prefs(p4), key11 = ["PRESS", "DOUBLE_PRESS", "SECOND_BALL"].includes(kind) ? "press" : ["SUPPORT", "RECEIVE"].includes(kind) ? "support" : kind === "FORWARD_RUN" ? "forwardRun" : "cover", distance7 = dist(playerPoint(p4), target), coach = v446Response(p4, e).order === "attack" && ["PRESS", "BLOCK", "COVER"].includes(kind) ? v446Response(p4, e).strength : 0;
-    return -distance7 + Math2.log(preferenceMultiplier(clamp41(prefs[key11] + coach, -2, 2), DECISION_CONFIG2)) * 8 + need + randomFor("\u54CD\u5E94\u51E0\u4F55\u62BD\u9009:" + nameOf(p4) + ":" + kind, e) * 2;
+    const prefs = v419Prefs(p4), key12 = ["PRESS", "DOUBLE_PRESS", "SECOND_BALL"].includes(kind) ? "press" : ["SUPPORT", "RECEIVE"].includes(kind) ? "support" : kind === "FORWARD_RUN" ? "forwardRun" : "cover", distance7 = dist(playerPoint(p4), target), coach = v446Response(p4, e).order === "attack" && ["PRESS", "BLOCK", "COVER"].includes(kind) ? v446Response(p4, e).strength : 0;
+    return -distance7 + Math2.log(preferenceMultiplier(clamp41(prefs[key12] + coach, -2, 2), DECISION_CONFIG2)) * 8 + need + randomFor("\u54CD\u5E94\u51E0\u4F55\u62BD\u9009:" + nameOf(p4) + ":" + kind, e) * 2;
   }
   function v415RestartActionStage2(restart) {
     const rules = v415Rules(), side = restart.side, available = teams[side].filter((p4) => true), pool = available.length ? available : teams[side];
     const outfield = pool.filter((p4) => !isGoalkeeper(p4)), restartPool = restart.kind === "goal_kick" ? pool : outfield.length ? outfield : teams[side].filter((p4) => !isGoalkeeper(p4));
-    const key11 = restart.kind === "penalty" ? "shoot" : "pass", taker = restartPool.slice().sort((a, b2) => {
+    const key12 = restart.kind === "penalty" ? "shoot" : "pass", taker = restartPool.slice().sort((a, b2) => {
       if (restart.v434Taker) {
         if (v416PlayerId(a) === restart.v434Taker) return -1;
         if (v416PlayerId(b2) === restart.v434Taker) return 1;
       }
       if (restart.kind === "goal_kick" && isGoalkeeper(a) !== isGoalkeeper(b2)) return isGoalkeeper(a) ? -1 : 1;
-      return (v419Prefs(b2)[key11] - v419Prefs(a)[key11]) * 10 + dist(playerPoint(a), restart.point) - dist(playerPoint(b2), restart.point);
+      return (v419Prefs(b2)[key12] - v419Prefs(a)[key12]) * 10 + dist(playerPoint(a), restart.point) - dist(playerPoint(b2), restart.point);
     })[0], before = snapshotAllPositions(), setup = restart.v529Staged ? [] : v415SetupRestart(restart, taker);
     if (restart.v529Staged) {
       setPossession(taker);
@@ -23806,26 +23899,26 @@ function createGame(platform = globalThis) {
           const at2 = playerPoint(p4), length2 = dist(point6, at2), progress = direction * (at2.x - point6.x), isLong = restart.rearOutletIds?.includes(v416PlayerId(p4)) ? false : length2 >= 26;
           const transit = geometryTransitRisk(point6, at2, enemies, { loft: isLong, config: DECISION_CONFIG2 }).risk;
           const blocked = isLong ? 0 : geometryLine(point6, at2, enemies, 2.6).length, nearEnemies = countNear(at2, enemies, 1), tightEnemies = enemies.filter((e) => dist(e, at2) <= 8.5).length;
-          const openLong = isLong && nearEnemies <= 1, safeShort = !isLong && !blocked && nearEnemies === 0 && tightEnemies === 0 && transit < 0.18;
+          const openLong = isLong && nearEnemies <= 1, safeShort = !isLong && rearThirdClear(side) && restart.rearOutletIds?.includes(v416PlayerId(p4)) && restartOutletSafe(side, point6, at2) && !blocked && nearEnemies === 0 && tightEnemies === 0 && transit < 0.18;
           const styleBonus = style === "possession" ? !isLong && safeShort ? 8 * coach.strength : -2 * coach.strength : style === "counter" ? isLong && progress >= 26 ? 4.5 * coach.strength : -3 * coach.strength : style === "wing" && (isLong && Math2.abs(at2.y - 40.1818181818182) >= 16) ? 4 * coach.strength : 0;
           const utility = 18 + Math2.min(44, progress) * (isLong ? 0.26 : 0.25) - length2 * (isLong ? 0.13 : 0.14) - blocked * 15 - transit * (isLong ? 4 : 14) - nearEnemies * (isLong ? 7 : 13) - tightEnemies * (isLong ? 3 : 6) + (openLong ? 2.5 : 0) + (safeShort ? 6.5 : 0) + styleBonus + (!isLong ? prefs.pass * 1.5 - prefs.risk : prefs.risk * 1.5 + prefs.pass * 0.5);
           return { kind: "long-pass", p: p4, at: at2, length: length2, nearEnemies, isLong, safeShort, utility };
-        }).filter((row4) => (row4.isLong || row4.safeShort) && row4.length > 2 && row4.length <= range + 0.01 && direction * (row4.at.x - point6.x) >= -2);
-        for (const columns of [7, 8, 9, 10, 11, 12]) for (const row4 of [2, 4, 6, 8, 10]) {
-          const column = clamp41(cellOf(point6).col + direction * columns, 0, PITCH_COLS - 1), at2 = cellPoint(column, row4), length2 = dist(point6, at2);
+        }).filter((row5) => (row5.isLong || row5.safeShort) && row5.length > 2 && row5.length <= range + 0.01 && direction * (row5.at.x - point6.x) >= -2);
+        for (const columns of [7, 8, 9, 10, 11, 12]) for (const row5 of [2, 4, 6, 8, 10]) {
+          const column = clamp41(cellOf(point6).col + direction * columns, 0, PITCH_COLS - 1), at2 = cellPoint(column, row5), length2 = dist(point6, at2);
           if (length2 < 34 || length2 > range + 0.01) continue;
           const friends = countNear(at2, mates.map(playerPoint), 2), foes = countNear(at2, enemies, 2);
           candidates2.push({ kind: "long-kick", at: at2, length: length2, utility: 11 + Math2.min(48, direction * (at2.x - point6.x)) * 0.18 + Math2.min(2, friends) * 4.5 - Math2.min(3, foes) * 4.5 + (style === "counter" ? 7 * coach.strength : style === "possession" ? -7 * coach.strength : 0) + prefs.risk * 1.5 - prefs.pass * 0.5 });
         }
         const groups = [["short", candidates2.filter((c) => c.kind === "long-pass" && !c.isLong)], ["long-pass", candidates2.filter((c) => c.kind === "long-pass" && c.isLong)], ["long-kick", candidates2.filter((c) => c.kind === "long-kick")]].filter(([, items]) => items.length).map(([kind, items]) => ({ kind, items, utility: Math2.max(...items.map((x) => x.utility)) }));
         const group = v531Weighted(groups, "\u7403\u95E8\u7403\u51FA\u7403\u65B9\u5F0F", 9), chosen = group ? v531Weighted(group.items, "\u7403\u95E8\u7403\u76EE\u6807", 7) : null;
-        if (chosen?.kind === "long-kick") {
-          target = chosen.at;
-          result = { ...result, mode: "feet", clearanceKind: "long", outletIntent: "long-kick", deliveryKind: "clearance", restartChoice: { kind: "long-kick", utility: chosen.utility, plannedDistance: chosen.length, alternatives: groups.map((g) => ({ kind: g.kind, utility: g.utility })) } };
+        if (!chosen || chosen.kind === "long-kick") {
+          target = chosen?.at || highRestartTarget(side, point6, range);
+          result = { ...result, mode: "feet", clearanceKind: "long", outletIntent: "long-kick", deliveryKind: "clearance", restartChoice: { kind: "long-kick", utility: chosen?.utility ?? null, plannedDistance: dist(point6, target), alternatives: groups.map((g) => ({ kind: g.kind, utility: g.utility })) } };
         } else {
           const receiver = chosen?.p || mates[0], isLong = chosen?.isLong ?? dist(point6, playerPoint(receiver)) >= 26;
           target = playerPoint(receiver);
-          result = { ...result, receiver, receiveSpot: target, mode: "feet", ...isLong ? { loft: true, deliveryKind: "long-pass", aerialMode: "receive" } : {}, outletIntent: isLong ? "long-pass" : "short-pass", restartChoice: { kind: isLong ? "long-pass" : "short-pass", utility: chosen?.utility ?? null, plannedDistance: chosen?.length ?? dist(point6, target), nearEnemies: chosen?.nearEnemies ?? null, alternatives: groups.map((g) => ({ kind: g.kind, utility: g.utility })) } };
+          result = { ...result, receiver, receiveSpot: target, mode: "feet", secureOutlet: !isLong, ...isLong ? { loft: true, deliveryKind: "long-pass", aerialMode: "receive" } : {}, outletIntent: isLong ? "long-pass" : "short-pass", restartChoice: { kind: isLong ? "long-pass" : "short-pass", utility: chosen?.utility ?? null, plannedDistance: chosen?.length ?? dist(point6, target), nearEnemies: chosen?.nearEnemies ?? null, alternatives: groups.map((g) => ({ kind: g.kind, utility: g.utility })) } };
         }
       } else {
         const coach = v446Response(taker), prefs = v419Prefs(taker), options = mates.map((p4) => {
@@ -23836,17 +23929,34 @@ function createGame(platform = globalThis) {
           if (coach.order === "possession" && category === "short") utility += 5 * coach.strength;
           return { p: p4, at: at2, utility, category };
         }).filter((x) => dist(x.at, point6) > 2 && dist(x.at, point6) <= maxPassRange(taker) + 0.01);
+        const corner3 = restart.kind === "corner", deepFree = restart.kind === "direct_free" && attackDir(side) * (point6.x - FIELD_L / 2) < 0;
+        if (corner3 || deepFree) {
+          const legal3 = options.filter((o) => o.category === "short" ? restartOutletSafe(side, point6, o.at) : corner3 ? o.category === "cross" : attackDir(side) * (o.at.x - point6.x) > 8);
+          options.splice(0, options.length, ...legal3);
+        }
         const tactic = restart.cornerPlan?.tactic;
         const preferred = options.filter((o) => o.category === (tactic === "\u77ED\u89D2\u7403" ? "short" : "cross"));
         if (tactic && preferred.length) options.splice(0, options.length, ...preferred);
         const groups = [...new Set(options.map((o) => o.category))].map((category) => ({ category, items: options.filter((o) => o.category === category), utility: Math2.max(...options.filter((o) => o.category === category).map((o) => o.utility)) })), group = v531Weighted(groups, "\u5B9A\u4F4D\u7403\u51FA\u7403\u65B9\u5F0F", 9), selected = group ? v531Weighted(group.items, "\u5B9A\u4F4D\u7403\u4F20\u7403\u76EE\u6807", 7) : null;
-        const receiver = selected?.p || mates[0];
-        target = playerPoint(receiver);
-        result = { ...result, receiver, receiveSpot: target, mode: "feet", restartChoice: { kind: selected?.category || "short", utility: selected?.utility ?? null, alternatives: groups.map((g) => ({ kind: g.category, utility: g.utility })) } };
-        if (restart.kind === "corner" && selected?.category === "cross") {
-          result.loft = true;
-          result.aerialMode = "header";
+        if (!selected && (deepFree || corner3)) {
+          target = corner3 ? limitDistance(point6, { x: goalX(side) - attackDir(side) * 10, y: FIELD_W / 2 }, maxPassRange(taker) * 0.93) : highRestartTarget(side, point6, maxPassRange(taker));
+          result = { ...result, clearanceKind: "long", deliveryKind: "clearance", mode: "feet", restartChoice: { kind: corner3 ? "cross" : "long", alternatives: [] } };
+        } else {
+          const receiver = selected?.p || mates[0];
+          target = playerPoint(receiver);
+          result = { ...result, receiver, receiveSpot: target, mode: "feet", restartChoice: { kind: selected?.category || "short", utility: selected?.utility ?? null, alternatives: groups.map((g) => ({ kind: g.category, utility: g.utility })) } };
+          if ((corner3 || deepFree) && selected?.category === "short") result.secureOutlet = true;
+          if (deepFree && selected?.category === "long") {
+            result.loft = true;
+            result.deliveryKind = "long-pass";
+            result.aerialMode = "receive";
+          }
+          if (corner3 && selected?.category === "cross") {
+            result.loft = true;
+            result.aerialMode = "header";
+          }
         }
+        if (corner3 && result.restartChoice.kind === "cross" && result.restart.cornerPlan) result.restart.cornerPlan = { ...result.restart.cornerPlan, tactic: "\u76F4\u63A5\u5F00\u5165\u7981\u533A" };
       }
     }
     beginEvent({ side, actor: taker, type, target, result, description: nameOf(taker) + "\u6267\u884C" + RESTART_NAMES[restart.kind], decision: { type: "restart", kind: restart.kind, policyVersion: DECISION_CONFIG2.version, reason: restart.reason, automaticLegalSetup: true, usesNormalActionSlot: true, abilitiesAffectChoice: false } });
@@ -23915,16 +24025,16 @@ function createGame(platform = globalThis) {
     for (const movement of e.trace.movements.filter((m) => !m.ordinaryOffBall)) {
       const p4 = teams.flat().find((p5) => nameOf(p5) === movement.player), a = e.looseArrivals?.find((a2) => a2.player === p4), path2 = a?.path || movement.path;
       if (!p4 || p4 === owner || !path2?.length || (a?.arrivalTime ?? movement.arrivalTime ?? 0) <= at2) continue;
-      let stopAt = at2, root = pathPosition(path2, Math2.max(0, at2 - (movement.startTime || 0)), v45Performance(e, p4).playbackSpeed), key11 = v45CellKey(cellOf(root)), blocked = false;
-      if (reserved.has(key11)) {
+      let stopAt = at2, root = pathPosition(path2, Math2.max(0, at2 - (movement.startTime || 0)), v45Performance(e, p4).playbackSpeed), key12 = v45CellKey(cellOf(root)), blocked = false;
+      if (reserved.has(key12)) {
         const prior = path2.map((q, i) => ({ q, i, length: pathLength(path2.slice(0, i + 1)) })).filter((x) => x.length <= v45Performance(e, p4).playbackSpeed * at2 && !reserved.has(v45CellKey(cellOf(x.q)))).at(-1);
         if (!prior) continue;
         root = { ...prior.q };
-        key11 = v45CellKey(cellOf(root));
+        key12 = v45CellKey(cellOf(root));
         stopAt = prior.length / v45Performance(e, p4).playbackSpeed;
         blocked = true;
       }
-      reserved.add(key11);
+      reserved.add(key12);
       const m = v45Movement(e, p4), track = e.motion.tracks.get(p4);
       e.v422StoppedChases.set(p4, { time: stopAt, root: { ...root } });
       p4.tx = root.x;
@@ -24039,12 +24149,12 @@ function createGame(platform = globalThis) {
     const scene = v422Scene(...args), actor = args[0], prior = state.actionHistory.at(-1), vacatedGaps = [];
     if (prior?.action === "carry" && !prior.postSeriesFormation?.completed && prior.side === actor.side && state.carrier?.side === actor.side && prior.positionsBefore?.[1 - actor.side] && prior.positionsAfter?.[1 - actor.side]) {
       const before = prior.positionsBefore[1 - actor.side], after = prior.positionsAfter[1 - actor.side], occupied = new Set(teams[1 - actor.side].map((p4) => v45CellKey(cellOf(playerPoint(p4))))), carrierEnd = prior.intendedTarget || prior.start;
-      for (const row4 of before) {
-        const next = after.find((q) => q.num === row4.num);
+      for (const row5 of before) {
+        const next = after.find((q) => q.num === row5.num);
         if (!next) continue;
-        const oldCell = cellOf(row4), newCell = cellOf(next), key11 = v45CellKey(oldCell);
-        if (key11 === v45CellKey(newCell) || occupied.has(key11) || dist(next, carrierEnd) >= dist(row4, carrierEnd) - 0.1 || dist(row4, carrierEnd) > 25) continue;
-        vacatedGaps.push({ defenderId: 1 - actor.side + "-" + row4.num, point: cellPoint(oldCell.col, oldCell.row), before: { x: row4.x, y: row4.y }, after: { x: next.x, y: next.y } });
+        const oldCell = cellOf(row5), newCell = cellOf(next), key12 = v45CellKey(oldCell);
+        if (key12 === v45CellKey(newCell) || occupied.has(key12) || dist(next, carrierEnd) >= dist(row5, carrierEnd) - 0.1 || dist(row5, carrierEnd) > 25) continue;
+        vacatedGaps.push({ defenderId: 1 - actor.side + "-" + row5.num, point: cellPoint(oldCell.col, oldCell.row), before: { x: row5.x, y: row5.y }, after: { x: next.x, y: next.y } });
       }
     }
     return { ...scene, possessionEpoch: state.v422Epoch || 0, vacatedGaps };
@@ -24165,8 +24275,8 @@ function createGame(platform = globalThis) {
   }
   function v446Slot(e = null) {
     if (e?.coachContext) return e.coachContext;
-    const prep = state.v434Preparation, key11 = state.round + ":" + state.actionsInRound + ":" + (prep ? prep.session + ":" + prep.completed : "normal");
-    if (state.coachSlot?.key !== key11) state.coachSlot = { key: key11, settings: validateCoaching(v446Coaching()), orders: [...state.coachOrders], focus: [...state.focusLane], responses: {} };
+    const prep = state.v434Preparation, key12 = state.round + ":" + state.actionsInRound + ":" + (prep ? prep.session + ":" + prep.completed : "normal");
+    if (state.coachSlot?.key !== key12) state.coachSlot = { key: key12, settings: validateCoaching(v446Coaching()), orders: [...state.coachOrders], focus: [...state.focusLane], responses: {} };
     return state.coachSlot;
   }
   function v446Response(p4, e = null) {
@@ -24183,9 +24293,9 @@ function createGame(platform = globalThis) {
     const active = v446Coaching();
     for (const side of [0, 1]) {
       const pending = state.pendingTeamCoaching[side];
-      for (const key11 of ["familiarity", "discipline"]) {
-        const select = document2.getElementById(key11 + "-" + side);
-        if (select) select.value = String(pending?.values[key11] ?? active[key11][side]);
+      for (const key12 of ["familiarity", "discipline"]) {
+        const select = document2.getElementById(key12 + "-" + side);
+        if (select) select.value = String(pending?.values[key12] ?? active[key12][side]);
       }
       const status = document2.getElementById("coaching-status-" + side);
       if (status) status.textContent = "\u5F53\u524D\uFF1A\u719F\u6089\u7A0B\u5EA6 " + active.familiarity[side] + "\uFF0C\u7EAA\u5F8B " + active.discipline[side] + (pending ? "\uFF1B\u4FEE\u6539\u5728\u7B2C" + pending.effectiveRound + "\u56DE\u5408\u751F\u6548" : "\uFF1B\u6CA1\u6709\u5F85\u751F\u6548\u4FEE\u6539");
@@ -24217,7 +24327,7 @@ function createGame(platform = globalThis) {
       const pending = state.pendingTeamCoaching[side];
       if (pending && pending.effectiveRound <= state.round) {
         const before = { familiarity: state.teamCoaching.familiarity[side], discipline: state.teamCoaching.discipline[side] };
-        for (const key11 of ["familiarity", "discipline"]) state.teamCoaching[key11][side] = pending.values[key11];
+        for (const key12 of ["familiarity", "discipline"]) state.teamCoaching[key12][side] = pending.values[key12];
         state.pendingTeamCoaching[side] = null;
         state.teamCoachingChanges.push({ kind: "applied", side, before, values: { ...pending.values }, round: state.round });
         state.coachSlot = null;
@@ -24238,10 +24348,10 @@ function createGame(platform = globalThis) {
   function finishRoundStage2() {
     const round2 = state.round, coaching = validateCoaching(v446Coaching());
     v424Round();
-    const row4 = state.roundHistory.at(-1);
-    if (row4?.round === round2) {
-      row4.teamCoaching = coaching;
-      row4.chemistry = coordinationLevels(coaching);
+    const row5 = state.roundHistory.at(-1);
+    if (row5?.round === round2) {
+      row5.teamCoaching = coaching;
+      row5.chemistry = coordinationLevels(coaching);
     }
     v424CommitChemistry();
   }
@@ -24290,11 +24400,11 @@ function createGame(platform = globalThis) {
     document2.getElementById("coaching-dialog").showModal();
   });
   document2.getElementById("close-coaching")?.addEventListener?.("click", () => document2.getElementById("coaching-dialog").close());
-  for (const side of [0, 1]) for (const key11 of ["familiarity", "discipline"]) {
-    const select = document2.getElementById(key11 + "-" + side);
+  for (const side of [0, 1]) for (const key12 of ["familiarity", "discipline"]) {
+    const select = document2.getElementById(key12 + "-" + side);
     if (select) {
       select.innerHTML = COACHING_LEVELS.map((v) => '<option value="' + v + '">' + v + " \xB7 " + { "-2": "\u5F88\u4F4E", "-1": "\u8F83\u4F4E", "0": "\u4E00\u822C", "1": "\u8F83\u9AD8", "2": "\u5F88\u9AD8" }[v] + "</option>").join("");
-      select.addEventListener?.("change", () => v446QueueCoaching(side, { [key11]: Number(select.value) }));
+      select.addEventListener?.("change", () => v446QueueCoaching(side, { [key12]: Number(select.value) }));
     }
   }
   v424RefreshChemistry();
@@ -24480,11 +24590,11 @@ function createGame(platform = globalThis) {
         else m.path = [...m.path.slice(0, -1), { ...m.to }];
         m.pathSteps = m.path.length - 1;
       }
-      const row4 = e.trace.teamMovement.decisions.find((d) => d.id === m.playerId);
-      if (row4) {
-        row4.to = { ...m.to };
-        row4.pathSteps = m.pathSteps;
-        row4.decision = m.pathSteps ? "move" : "hold";
+      const row5 = e.trace.teamMovement.decisions.find((d) => d.id === m.playerId);
+      if (row5) {
+        row5.to = { ...m.to };
+        row5.pathSteps = m.pathSteps;
+        row5.decision = m.pathSteps ? "move" : "hold";
       }
     }
     v430FitPresentation(e);
@@ -24525,9 +24635,9 @@ function createGame(platform = globalThis) {
     if (e.v434RearChoices.has(p4)) return e.v434RearChoices.get(p4);
     const root = e.initialPositions.get(e.actor), target = e.result.requestedTarget || e.target, delta2 = { x: target.x - root.x, y: target.y - root.y }, facing = Math2.hypot(delta2.x, delta2.y) > 0.1 ? delta2 : e.actor.lastLogicalFacing || { x: attackDir(e.actor.side), y: 0 }, rear = rearOfCarrier(e.initialPositions.get(p4), root, facing);
     const pref = v419Prefs(p4), coach = v446Response(p4, e), press = clamp41(pref.press + (coach.order === "attack" ? coach.strength : 0), -2, 2), probability2 = rear ? clamp41(PHASE_CONFIG.rearAttemptMultiplier * preferenceMultiplier(press, DECISION_CONFIG2) * roleDecisionFactor2(p4, "defence"), 0.02, 0.75) : 1, roll3 = rear ? randomFor("\u8EAB\u540E\u4E0A\u62A2\u610F\u613F:" + nameOf(p4), e) : null;
-    const row4 = { coach: { ...coach }, player: nameOf(p4), rear, probability: probability2, roll: roll3, attemptRequested: !rear || roll3 < probability2, facing: { ...facing }, abilityUsed: false, reason: rear ? "\u8EAB\u4F53\u8EAB\u540E\u4E0A\u62A2\u964D\u4F4E\u610F\u613F\uFF1B\u4E0D\u4FEE\u6539\u6210\u529F\u7387" : "\u6B63\u9762\u6216\u4FA7\u9762\u4FDD\u6301\u539F\u4E0A\u62A2\u89C4\u5219" };
-    e.v434RearChoices.set(p4, row4);
-    return row4;
+    const row5 = { coach: { ...coach }, player: nameOf(p4), rear, probability: probability2, roll: roll3, attemptRequested: !rear || roll3 < probability2, facing: { ...facing }, abilityUsed: false, reason: rear ? "\u8EAB\u4F53\u8EAB\u540E\u4E0A\u62A2\u964D\u4F4E\u610F\u613F\uFF1B\u4E0D\u4FEE\u6539\u6210\u529F\u7387" : "\u6B63\u9762\u6216\u4FA7\u9762\u4FDD\u6301\u539F\u4E0A\u62A2\u89C4\u5219" };
+    e.v434RearChoices.set(p4, row5);
+    return row5;
   }
   const v434Tackle = v413TackleChoiceStage4;
   function v413TackleChoiceStage5(e, p4) {
@@ -24551,7 +24661,7 @@ function createGame(platform = globalThis) {
   function v434Taker(restart) {
     const pool = teams[restart.side], out = pool.filter((p4) => !isGoalkeeper(p4));
     if (restart.kind === "goal_kick") return pool.find(isGoalkeeper) || pool[0];
-    const key11 = restart.kind === "penalty" ? "shoot" : "pass", rows = (out.length ? out : pool).map((p4) => ({ p: p4, utility: v419Prefs(p4)[key11] * 4 - dist(playerPoint(p4), restart.point) * 0.2 }));
+    const key12 = restart.kind === "penalty" ? "shoot" : "pass", rows = (out.length ? out : pool).map((p4) => ({ p: p4, utility: v419Prefs(p4)[key12] * 4 - dist(playerPoint(p4), restart.point) * 0.2 }));
     return v531Weighted(rows, "\u5B9A\u4F4D\u7403\u4E3B\u7F5A\u7403\u5458", 7)?.p;
   }
   function v529StartRestartMovement(prep) {
@@ -24578,10 +24688,10 @@ function createGame(platform = globalThis) {
       const p4 = all.find((q) => v416PlayerId(q) === m.id), intent = { kind: "SHAPE", target: m.to, reason: m.task };
       p4.tx = m.to.x;
       p4.ty = m.to.y;
-      const row4 = { ...m, playerId: m.id, player: nameOf(p4), duty: m.task, ordinaryOffBall: true, turnExecution: true, pathSteps: m.length > 0.01 ? Math2.max(1, m.path.length - 1) : 0, maxSteps: 99, startTime: m.startTime, arrivalTime: m.endTime, presentationSpeed: m.speed, intent };
-      e.trace.movements.push(row4);
-      e.motion.tracks.set(p4, { from: m.from, to: m.to, anchor: m.to, approach: m.to, moving: !!row4.pathSteps });
-      if (row4.pathSteps) registerMotion(e, 2, p4, m.startTime, m.endTime, "\u5B9A\u4F4D\u7403\u51C6\u5907\u8DD1\u4F4D");
+      const row5 = { ...m, playerId: m.id, player: nameOf(p4), duty: m.task, ordinaryOffBall: true, turnExecution: true, pathSteps: m.length > 0.01 ? Math2.max(1, m.path.length - 1) : 0, maxSteps: 99, startTime: m.startTime, arrivalTime: m.endTime, presentationSpeed: m.speed, intent };
+      e.trace.movements.push(row5);
+      e.motion.tracks.set(p4, { from: m.from, to: m.to, anchor: m.to, approach: m.to, moving: !!row5.pathSteps });
+      if (row5.pathSteps) registerMotion(e, 2, p4, m.startTime, m.endTime, "\u5B9A\u4F4D\u7403\u51C6\u5907\u8DD1\u4F4D");
     }
     e.trace.preparationConfirmed = plan.assignments;
     e.trace.teamMovement = { context: "restart-" + prep.kind, decisions: plan.assignments, playersEvaluated: all.length, ordinaryMovers: e.trace.movements.filter((m) => m.pathSteps).length };
@@ -24614,6 +24724,35 @@ function createGame(platform = globalThis) {
     state.nextSide = prep.side;
     projectRecords.update();
   }
+  function rearThirdClear(side) {
+    return teams[1 - side].every((p4) => (side === 0 ? playerPoint(p4).x : FIELD_L - playerPoint(p4).x) > FIELD_L / 3);
+  }
+  function restartOutletSafe(side, from, to) {
+    const dx = to.x - from.x, dy = to.y - from.y, len2 = dx * dx + dy * dy;
+    if (len2 < 4) return false;
+    return teams[1 - side].every((p4) => {
+      const q = playerPoint(p4), t = clamp41(((q.x - from.x) * dx + (q.y - from.y) * dy) / len2, 0, 1);
+      const along = { x: from.x + t * dx, y: from.y + t * dy };
+      return dist(q, along) > CELL_X * (1.25 + 0.85 * t) && cellDistance(cellOf(q), cellOf(to)) >= 3;
+    });
+  }
+  function highRestartTarget(side, from, range) {
+    const dx = attackDir(side);
+    const options = [0, -0.35, 0.35, -0.65, 0.65].map((slope) => {
+      const x = dx * Math2.min(range * 0.9, 42) / Math2.hypot(1, slope);
+      const at2 = { x: clamp41(from.x + x, CELL_X, FIELD_L - CELL_X), y: clamp41(from.y + Math2.abs(x) * slope, CELL_Y, FIELD_W - CELL_Y) };
+      return { at: at2, utility: Math2.min(...teams[1 - side].map((p4) => dist(playerPoint(p4), { x: from.x + (at2.x - from.x) * 0.22, y: from.y + (at2.y - from.y) * 0.22 }))) };
+    });
+    return options.sort((a, b2) => b2.utility - a.utility)[0].at;
+  }
+  function distributeHeldBall(keeper2) {
+    const from = playerPoint(keeper2), range = maxPassRange(keeper2), dir9 = attackDir(keeper2.side);
+    const pool = teams[keeper2.side].filter((p4) => p4 !== keeper2 && rearThirdClear(keeper2.side)).map((p4) => ({ p: p4, at: playerPoint(p4), utility: 12 + dir9 * (p4.tx - from.x) * 0.15 })).filter((o) => dist(from, o.at) <= Math2.min(range, 31) && restartOutletSafe(keeper2.side, from, o.at));
+    const chosen = v531Weighted(pool, "\u62B1\u7403\u540E\u5B89\u5168\u63A5\u5E94", 7);
+    const target = chosen?.at || highRestartTarget(keeper2.side, from, range);
+    const result = chosen ? { mode: "feet", receiver: chosen.p, receiveSpot: target, secureOutlet: true, outletIntent: "short-pass" } : { mode: "feet", clearanceKind: "long", deliveryKind: "clearance", outletIntent: "long-kick" };
+    return beginEvent({ side: keeper2.side, actor: keeper2, type: "pass", target, result, description: nameOf(keeper2) + (chosen ? "\u5206\u7ED9\u65E0\u4EBA\u903C\u62A2\u7684\u961F\u53CB" : "\u5411\u4E2D\u573A\u5F00\u5927\u811A"), decision: { type: "keeper-distribution" } });
+  }
   function tryQuickKeeperRelease(keeper2) {
     const origin = playerPoint(keeper2), direction = attackDir(keeper2.side), range = maxPassRange(keeper2);
     const opponents = teams[1 - keeper2.side].map(playerPoint);
@@ -24621,7 +24760,7 @@ function createGame(platform = globalThis) {
       const at2 = playerPoint(p4), length2 = dist(origin, at2), progress = direction * (at2.x - origin.x);
       const space = Math2.min(...opponents.map((o) => dist(o, at2)));
       return { p: p4, at: at2, length: length2, progress, space, utility: progress * 0.3 + Math2.min(space, 18) * 0.6 };
-    }).filter((o) => o.progress >= 24 && o.length <= range && o.space >= 5);
+    }).filter((o) => o.progress >= 24 && o.length >= 26 && o.length <= range && o.space >= 5);
     if (!options.length || randomFor("\u95E8\u5C06\u62B1\u7403\u5FEB\u53D1") > clamp41(0.38 + 0.07 * v419Prefs(keeper2).risk, 0.15, 0.65)) return false;
     const chosen = v531Weighted(options, "\u95E8\u5C06\u5FEB\u53D1\u5BF9\u8C61", 7);
     beginEvent({ side: keeper2.side, actor: keeper2, type: "pass", target: chosen.at, result: { receiver: chosen.p, receiveSpot: chosen.at, mode: "feet", loft: true, aerialMode: "receive", deliveryKind: "long-pass", outletIntent: "quick-keeper" }, description: nameOf(keeper2) + "\u62B1\u7403\u540E\u7ACB\u5373\u957F\u4F20", decision: { type: "keeper-quick-release" } });
@@ -24648,6 +24787,21 @@ function createGame(platform = globalThis) {
     const plan = assignTeamDuties2({ players, side: holder.side, ball, fixed: [id4], ballHolderId: id4, actionType: "preparation", chemistry: v424Chemistry(), orders: state.coachOrders, previous: [], round: state.round, totalRounds: TOTAL_ROUNDS, score: state.score, draws: {} });
     const e = { type: "preparation", side: prep.side, actor: holder, start: { ...ball }, physicalStart: { ...prep.ball }, target: { ...ball }, end: { ...ball }, result: { outcome: "preparation", retentionMode: "stay" }, responses: [], initialPositions: points, actionSlot: state.actionsInRound + 1, elapsed: 0, duration: 1.05, releaseTime: 1.05, impactTime: 1.05, timeline: { config: { wind: 0, response: 1.05, flight: 0, recover: 0 }, windEnd: 0, responseEnd: 1.05, flightEnd: 1.05, total: 1.05 }, trace: { randomDraws: [], tasks: [], movements: [], contests: [], fatigue: [], animations: [], motionSamples: [], positionsBefore: snapshotAllPositions(), ballBefore: snapshotBallState(), v4: { clips: [], branch: {} }, confirmedDecisions: { unit: "preparation-round", round: state.round, slot: state.actionsInRound + 1, confirmationCount: 1, tasks: plan.tasks }, timing: { duration: 1.05 } }, motion: { owner: holder, initialCarrier: holder, tracks: /* @__PURE__ */ new Map(), controlTouches: [] }, v434Preparation: { session: prep.session, kind: prep.kind, index: prep.completed + 1, total: prep.total, countsAsNormalAction: false } };
     const tasks = new Map(plan.tasks.map((t) => [t.id, t])), actors = [], stationary = [{ id: id4, ...prep.root }];
+    if (prep.kind === "keeper_hold") {
+      const dir9 = attackDir(holder.side), pool = teams[holder.side].filter((p4) => p4 !== holder && !isGoalkeeper(p4));
+      for (const sign of [-1, 1]) {
+        const target = { x: clamp41(prep.root.x + dir9 * 15, CELL_X, FIELD_L - CELL_X), y: clamp41(prep.root.y + sign * 14, CELL_Y, FIELD_W - CELL_Y) };
+        pool.sort((a, b2) => dist(points.get(a), target) - dist(points.get(b2), target));
+        const p4 = pool.shift(), pid4 = v416PlayerId(p4);
+        tasks.set(pid4, { id: pid4, kind: "SUPPORT_WIDE", target, shape: target, reason: "\u95E8\u5C06\u7B49\u5F85\u51FA\u7403\uFF0C\u4E24\u4FA7\u5404\u6709\u4E00\u4E2A\u540E\u573A\u63A5\u5E94\u70B9" });
+      }
+      prep.retreatedBlock ??= rearThirdClear(holder.side) && state.coachOrders[1 - holder.side] !== "press";
+      if (prep.retreatedBlock) for (const p4 of teams[1 - holder.side].filter((p5) => !isGoalkeeper(p5))) {
+        const pid4 = v416PlayerId(p4), from = points.get(p4), depth4 = holder.side === 0 ? from.x : FIELD_L - from.x;
+        const target = { x: holder.side === 0 ? Math2.max(depth4, FIELD_L * 0.45) : FIELD_L - Math2.max(depth4, FIELD_L * 0.45), y: from.y };
+        tasks.set(pid4, { id: pid4, kind: "SHAPE", target, shape: target, reason: "\u5DF2\u7ECF\u9000\u5B88\u7684\u9632\u7EBF\u4FDD\u6301\u7EB5\u6DF1" });
+      }
+    }
     for (const p4 of all) {
       if (p4 === holder) continue;
       const pid4 = v416PlayerId(p4), from = points.get(p4), intent = tasks.get(pid4) || { id: pid4, kind: "SHAPE", purpose: "keeper-return", target: { x: p4.hx, y: p4.hy }, shape: { x: p4.hx, y: p4.hy }, reason: "\u95E8\u5C06\u8FD4\u56DE\u81EA\u5DF1\u7684\u4FDD\u62A4\u4F4D\u7F6E" };
@@ -24742,17 +24896,17 @@ function createGame(platform = globalThis) {
   function v434Willing(e, p4, phase2 = "flight") {
     if (e.type === "shoot" && p4.side !== e.side && isGoalkeeper(p4) && ["flight", "claim"].includes(phase2)) {
       e.v434Willing ??= /* @__PURE__ */ new Map();
-      const key12 = v416PlayerId(p4) + ":" + phase2;
-      if (!e.v434Willing.has(key12)) e.v434Willing.set(key12, { player: nameOf(p4), side: p4.side, phase: phase2, probability: 1, roll: null, selected: true, abilityUsed: false, source: "goalkeeper-save-duty-not-pressing-preference" });
-      return e.v434Willing.get(key12);
+      const key13 = v416PlayerId(p4) + ":" + phase2;
+      if (!e.v434Willing.has(key13)) e.v434Willing.set(key13, { player: nameOf(p4), side: p4.side, phase: phase2, probability: 1, roll: null, selected: true, abilityUsed: false, source: "goalkeeper-save-duty-not-pressing-preference" });
+      return e.v434Willing.get(key13);
     }
     if (e.decision?.wholeFlowTerminal && e.result.aerial && p4 === e.actor && phase2 === "aerial") return { player: nameOf(p4), phase: phase2, selected: true, probability: 1, roll: null, source: "already-confirmed-whole-flow-participant", abilityUsed: false };
     e.v434Willing ??= /* @__PURE__ */ new Map();
-    const key11 = v416PlayerId(p4) + ":" + phase2;
-    if (e.v434Willing.has(key11)) return e.v434Willing.get(key11);
-    const prefs = v419Prefs(p4), keyPref = phase2 === "loose" ? "press" : p4.side === e.side ? "support" : "press", coach = v446Response(p4, e), n = clamp41(prefs[keyPref] + (coach.order === "attack" && p4.side !== e.side ? coach.strength : 0), -2, 2), base3 = p4 === e.result.receiver || p4 === e.actor && e.type === "scramble" ? 0.98 : isGoalkeeper(p4) ? 0.94 : p4.side === e.side && e.type === "pass" ? 0.32 : 0.72, weight = preferenceMultiplier(n, DECISION_CONFIG2), probability2 = clamp41(base3 * weight, 0.08, 0.99), roll3 = randomFor("\u90BB\u683C\u53C2\u4E0E\u610F\u613F:" + key11, e), patch = e.type === "shoot" && phase2 === "flight" && p4.side !== e.side && !isGoalkeeper(p4) ? patchDecision(DECISION_CONFIG2, "emergencyBlock", p4.side, roll3) : null, row4 = { coach: { ...coach }, player: nameOf(p4), side: p4.side, phase: phase2, probability: patch?.enabled ? patch.probability : probability2, roll: roll3, selected: patch?.enabled ? patch.selected : roll3 < probability2, abilityUsed: false, ...patch?.enabled ? { behaviourPatch: { ...patch, applicable: true, applied: patch.selected } } : {} };
-    e.v434Willing.set(key11, row4);
-    return row4;
+    const key12 = v416PlayerId(p4) + ":" + phase2;
+    if (e.v434Willing.has(key12)) return e.v434Willing.get(key12);
+    const prefs = v419Prefs(p4), keyPref = phase2 === "loose" ? "press" : p4.side === e.side ? "support" : "press", coach = v446Response(p4, e), n = clamp41(prefs[keyPref] + (coach.order === "attack" && p4.side !== e.side ? coach.strength : 0), -2, 2), base3 = p4 === e.result.receiver || p4 === e.actor && e.type === "scramble" ? 0.98 : isGoalkeeper(p4) ? 0.94 : p4.side === e.side && e.type === "pass" ? 0.32 : 0.72, weight = preferenceMultiplier(n, DECISION_CONFIG2), probability2 = clamp41(base3 * weight, 0.08, 0.99), roll3 = randomFor("\u90BB\u683C\u53C2\u4E0E\u610F\u613F:" + key12, e), patch = e.type === "shoot" && phase2 === "flight" && p4.side !== e.side && !isGoalkeeper(p4) ? patchDecision(DECISION_CONFIG2, "emergencyBlock", p4.side, roll3) : null, row5 = { coach: { ...coach }, player: nameOf(p4), side: p4.side, phase: phase2, probability: patch?.enabled ? patch.probability : probability2, roll: roll3, selected: patch?.enabled ? patch.selected : roll3 < probability2, abilityUsed: false, ...patch?.enabled ? { behaviourPatch: { ...patch, applicable: true, applied: patch.selected } } : {} };
+    e.v434Willing.set(key12, row5);
+    return row5;
   }
   function v435PassRole(e, p4, point6, phase2 = "flight") {
     if (e.type !== "pass") return { allowed: true, reason: "other-ball-event" };
@@ -25077,12 +25231,12 @@ function createGame(platform = globalThis) {
     }
     const seconds = Math2.max(0.1, dist(from, target) / 12), touchAt = at2 + seconds, finalBall = v46ControlBall(target, owner.side);
     const c = e.v437Collection = { owner, from, to: target, point: { ...point6, z: 0 }, at: at2, touchAt, finalBall, precontactPath: contactRoot ? v543PathToContact(track?.v45Path || m?.path, contactRoot.root) : null, precontactTime: contactRoot?.contactTime, precontactStart: m?.startTime || 0 };
-    const row4 = e.trace.teamMovement?.decisions.find((r) => r.player === nameOf(owner));
-    if (row4) {
-      row4.to = { ...target };
-      row4.pathSteps = m?.pathSteps || 0;
-      row4.collectionSteps = m?.collectionSteps || 0;
-      row4.actualTouchAt = touchAt;
+    const row5 = e.trace.teamMovement?.decisions.find((r) => r.player === nameOf(owner));
+    if (row5) {
+      row5.to = { ...target };
+      row5.pathSteps = m?.pathSteps || 0;
+      row5.collectionSteps = m?.collectionSteps || 0;
+      row5.actualTouchAt = touchAt;
     }
     if (e.gridPickup) {
       e.gridPickup.ownerDribble = null;
@@ -25611,8 +25765,8 @@ function createGame(platform = globalThis) {
       if (run.kind === "burst") policy.defensiveBurstRunner = run.playerId;
     }
     e.trace.defensiveRunBeforeVerdict = { ...run, contactOccurred: !!e.contact && e.result.contactOccurred && v416PlayerId(e.contact.challenger) === run.playerId, actionResult: e.result.outcome };
-    const row4 = e.trace.teamMovement?.decisions.find((q) => q.id === run.playerId);
-    if (row4) Object.assign(row4, { from: run.from, to: run.to, pathSteps: run.steps, runOpportunity: "joint-defence", decision: "move", reason: "\u884C\u52A8\u5F00\u59CB\u524D\u4E0E\u5E26\u7403\u8DEF\u7EBF\u5171\u540C\u9A8C\u7B97\uFF1B\u5408\u6CD5\u8D76\u5230\u624D\u53C2\u4E0E\u62A2\u65AD" });
+    const row5 = e.trace.teamMovement?.decisions.find((q) => q.id === run.playerId);
+    if (row5) Object.assign(row5, { from: run.from, to: run.to, pathSteps: run.steps, runOpportunity: "joint-defence", decision: "move", reason: "\u884C\u52A8\u5F00\u59CB\u524D\u4E0E\u5E26\u7403\u8DEF\u7EBF\u5171\u540C\u9A8C\u7B97\uFF1B\u5408\u6CD5\u8D76\u5230\u624D\u53C2\u4E0E\u62A2\u65AD" });
     const p4 = teams.flat().find((q) => v416PlayerId(q) === run.playerId);
     if (p4) registerMotion(e, 2, p4, 0, e.duration, "\u653B\u5B88\u5171\u540C\u9A8C\u7B97\u540E\u7684\u9632\u5B88\u8DD1\u4F4D");
   }
@@ -25621,9 +25775,9 @@ function createGame(platform = globalThis) {
     if (!run) return;
     const p4 = teams.flat().find((q) => v416PlayerId(q) === run.playerId), m = p4 && v45Movement(e, p4);
     if (!m) return;
-    const key11 = (point6) => v45CellKey(cellOf(point6)), path2 = [...run.path.map((q) => ({ ...q }))];
-    if (e.contact?.challenger === p4 && e.result.contactOccurred && key11(path2.at(-1)) !== key11(e.contact.a)) path2.push({ ...e.contact.a });
-    if (key11(path2.at(-1)) !== key11(m.to)) path2.push({ ...m.to });
+    const key12 = (point6) => v45CellKey(cellOf(point6)), path2 = [...run.path.map((q) => ({ ...q }))];
+    if (e.contact?.challenger === p4 && e.result.contactOccurred && key12(path2.at(-1)) !== key12(e.contact.a)) path2.push({ ...e.contact.a });
+    if (key12(path2.at(-1)) !== key12(m.to)) path2.push({ ...m.to });
     else path2[path2.length - 1] = { ...m.to };
     const legal3 = path2.length - 1 <= m.maxSteps && path2.slice(1).every((q, i) => cellDistance(cellOf(q), cellOf(path2[i])) <= 1);
     const direct = legal3 ? path2 : findGridPath(cellOf(m.from), cellOf(m.to), /* @__PURE__ */ new Set(), m.maxSteps)?.map((c, i, route) => i === 0 ? { ...m.from } : i === route.length - 1 ? { ...m.to } : cellPoint(c.col, c.row));
@@ -25651,8 +25805,8 @@ function createGame(platform = globalThis) {
     if (chosen.kind === "burst") policy.defensiveBurstRunner = chosen.id;
     policy.defensiveTeamUsedAfter = ledger.defensiveRuns;
     e.trace.defensiveRunAfterVerdict = { playerId: chosen.id, kind: chosen.kind, from, to: solved.to, path: solved.path, actionResult: e.result.outcome, affectsCurrentBallVerdict: false };
-    const row4 = e.trace.teamMovement?.decisions.find((q) => q.id === chosen.id);
-    if (row4) Object.assign(row4, { from, to: solved.to, pathSteps: solved.pathSteps, runOpportunity: chosen.kind, decision: "move", executionStatus: solved.status, taskCompleted: solved.reached, reason: "\u672C\u6B21\u7403\u8DEF\u53CA\u653B\u9632\u7ED3\u679C\u5DF2\u7ED3\u7B97\uFF0C\u518D\u5B89\u6392\u9632\u5B88\u8DD1\u4F4D\uFF1B\u53EA\u5F71\u54CD\u4E0B\u4E00\u6B21\u884C\u52A8" });
+    const row5 = e.trace.teamMovement?.decisions.find((q) => q.id === chosen.id);
+    if (row5) Object.assign(row5, { from, to: solved.to, pathSteps: solved.pathSteps, runOpportunity: chosen.kind, decision: "move", executionStatus: solved.status, taskCompleted: solved.reached, reason: "\u672C\u6B21\u7403\u8DEF\u53CA\u653B\u9632\u7ED3\u679C\u5DF2\u7ED3\u7B97\uFF0C\u518D\u5B89\u6392\u9632\u5B88\u8DD1\u4F4D\uFF1B\u53EA\u5F71\u54CD\u4E0B\u4E00\u6B21\u884C\u52A8" });
     registerMotion(e, 2, p4, 0, e.duration, "\u5DF2\u7ED3\u7B97\u540E\u7684\u9632\u5B88\u8DD1\u4F4D\uFF0C\u4E0E\u672C\u6B21\u8FDB\u653B\u540C\u5C4F\u5448\u73B0");
   }
   function v513BeginFormationReset(prior, ledger, record2) {
@@ -25795,11 +25949,11 @@ function createGame(platform = globalThis) {
       last2.ball.x = state.ball.x;
       last2.ball.y = state.ball.y;
       last2.ball.z = state.ballZ;
-      for (const row4 of last2.players) {
-        const p4 = teams[row4.side].find((q) => q.num === row4.num);
+      for (const row5 of last2.players) {
+        const p4 = teams[row5.side].find((q) => q.num === row5.num);
         if (p4) {
-          row4.x = p4.x;
-          row4.y = p4.y;
+          row5.x = p4.x;
+          row5.y = p4.y;
         }
       }
     }
@@ -25881,12 +26035,12 @@ function createGame(platform = globalThis) {
           legal3 = false;
           break;
         }
-        const cell14 = cellOf(partial ? point6 : target), key11 = v45CellKey(cell14);
-        if (occupied.has(key11) || loosePoint && partial && v46CellEqual(point6, loosePoint) !== v46CellEqual(target, loosePoint)) {
+        const cell14 = cellOf(partial ? point6 : target), key12 = v45CellKey(cell14);
+        if (occupied.has(key12) || loosePoint && partial && v46CellEqual(point6, loosePoint) !== v46CellEqual(target, loosePoint)) {
           legal3 = false;
           break;
         }
-        occupied.add(key11);
+        occupied.add(key12);
         if (partial) {
           const previous = samplePlayerMotion(e, p4, Math2.max(0, at2 - 0.035)).point;
           runners.push({ p: p4, point: { ...point6 }, previous: { ...previous }, target: { ...target } });
@@ -26081,10 +26235,10 @@ function createGame(platform = globalThis) {
     startMatch();
     if (players) {
       for (const p4 of teams.flat()) {
-        const row4 = players.find((q) => q.id === v416PlayerId(p4));
-        if (!row4) throw Error("\u573A\u666F\u7F3A\u5C11\u7403\u5458 " + v416PlayerId(p4));
-        p4.x = p4.tx = row4.x;
-        p4.y = p4.ty = row4.y;
+        const row5 = players.find((q) => q.id === v416PlayerId(p4));
+        if (!row5) throw Error("\u573A\u666F\u7F3A\u5C11\u7403\u5458 " + v416PlayerId(p4));
+        p4.x = p4.tx = row5.x;
+        p4.y = p4.ty = row5.y;
       }
     }
     state.event = null;
@@ -26125,24 +26279,24 @@ function createGame(platform = globalThis) {
 // src/event-lab/scenarios.js
 function makeScenario(kind, seed, teams) {
   let x = Number(seed) >>> 0;
-  const rand = () => (x = Math.imul(x, 1664525) + 1013904223 >>> 0) / 4294967296, pick = (n) => Math.floor(rand() * n), side = pick(2), W7 = PITCH.width, H7 = PITCH.height;
+  const rand = () => (x = Math.imul(x, 1664525) + 1013904223 >>> 0) / 4294967296, pick = (n) => Math.floor(rand() * n), side = pick(2), W8 = PITCH.width, H8 = PITCH.height;
   let point6;
   switch (kind) {
     case "kickoff":
-      point6 = { x: W7 / 2, y: H7 / 2 };
+      point6 = { x: W8 / 2, y: H8 / 2 };
       break;
     case "goal_kick":
-      point6 = { x: side === 0 ? 3.5 : W7 - 3.5, y: H7 / 2 + (pick(3) - 1) * 3 };
+      point6 = { x: side === 0 ? 3.5 : W8 - 3.5, y: H8 / 2 + (pick(3) - 1) * 3 };
       break;
     case "corner":
-      point6 = { x: side === 0 ? W7 : 0, y: pick(2) ? 0 : H7 };
+      point6 = { x: side === 0 ? W8 : 0, y: pick(2) ? 0 : H8 };
       break;
     case "throw_in":
-      point6 = { x: W7 * (0.2 + pick(7) * 0.1), y: pick(2) ? 0 : H7 };
+      point6 = { x: W8 * (0.2 + pick(7) * 0.1), y: pick(2) ? 0 : H8 };
       break;
     case "direct_free":
     case "stadium_incident":
-      point6 = { x: W7 * (0.2 + pick(7) * 0.1), y: H7 * (0.2 + pick(7) * 0.1) };
+      point6 = { x: W8 * (0.2 + pick(7) * 0.1), y: H8 * (0.2 + pick(7) * 0.1) };
       break;
     case "penalty":
       point6 = penaltySpot(1 - side);
@@ -26167,34 +26321,51 @@ function makeScenario(kind, seed, teams) {
 }
 
 // src/set-piece-lab/simulate.js
-var { width: W6, height: H6 } = PITCH;
+var { width: W7, height: H7 } = PITCH;
 var noop = () => {
 };
 var node = { style: {}, remove: noop, append: noop, appendChild: noop, replaceChildren: noop, addEventListener: noop, getContext: () => ({}), setAttribute: noop };
 var labels2 = { "short-pass": "\u4F20\u7ED9\u540E\u573A\u63A5\u5E94\u961F\u53CB", "long-pass": "\u957F\u4F20\u627E\u6307\u5B9A\u961F\u53CB", "long-kick": "\u5927\u811A\u8E22\u5411\u4E89\u62A2\u533A", quick: "\u62B1\u7403\u540E\u7ACB\u5373\u5FEB\u53D1", hold: "\u62B1\u7403\u7B49\u5F85\u8DD1\u4F4D", short: "\u77ED\u4F20\u914D\u5408", cross: "\u76F4\u63A5\u4F20\u4E2D", shoot: "\u76F4\u63A5\u5C04\u95E8", long: "\u957F\u8DDD\u79BB\u4F20\u7403", pass: "\u4F20\u7403", carry: "\u5E26\u7403", clearance: "\u89E3\u56F4" };
 var round = (v) => Math.round(v * 100) / 100;
-function simulate(key11, seed) {
+function simulate(key12, seed) {
   let rng = seed;
   const math = Object.create(Math);
   math.random = () => (rng = Math.imul(rng, 1664525) + 1013904223 >>> 0) / 4294967296;
   const g = createGame({ headless: true, eventLab: true, disableRoutines: true, Math: math, crypto: globalThis.crypto, document: { createElement: () => ({ ...node }), getElementById: () => ({ ...node }) }, window: {}, innerWidth: 1280, innerHeight: 800, addEventListener: noop, Image: class {
   }, Audio: class {
   }, requestAnimationFrame: noop, performance: { now: () => 0 }, location: { search: "" }, records: { update: noop, archive: noop, newMatch: noop }, setTimeout: noop, clearTimeout: noop });
-  const kind = key11.startsWith("corner") ? "corner" : key11.startsWith("free") ? "direct_free" : key11;
+  const kind = key12.startsWith("corner") ? "corner" : key12.startsWith("free") ? "direct_free" : key12;
   const s = makeScenario(kind === "keeper_hold" ? "goal_kick" : kind, seed, g.teams);
   s.kind = kind;
-  s.minute = key11 === "cornerEarly" ? 60 : key11.startsWith("corner") ? 88 : 24;
-  s.mustNotLose = key11.startsWith("corner") && key11 !== "cornerNormal";
+  s.minute = key12 === "cornerLate" ? 88 : 24;
+  s.mustNotLose = key12 === "cornerLate";
   s.score = [0, 0];
-  if (key11.startsWith("corner") && key11 !== "cornerDraw") s.score[1 - s.side] = 1;
+  if (key12 === "cornerLate") s.score[1 - s.side] = 1;
   if (kind === "direct_free") {
-    const x = key11 === "freeDeep" ? W6 * 0.36 : W6 - 23;
-    s.point = { x: s.side === 0 ? x : W6 - x, y: key11 === "freeWide" ? 8 : H6 / 2 - 3 };
+    const x = key12 === "freeDeep" ? W7 * 0.36 : W7 - 23;
+    s.point = { x: s.side === 0 ? x : W7 - x, y: key12 === "freeWide" ? 8 : H7 / 2 - 3 };
+  }
+  if (kind === "keeper_hold" && (seed & 1) === 0) {
+    const normal = (x) => s.side === 0 ? x : W7 - x, used = /* @__PURE__ */ new Set();
+    const teamOf = (p4) => Number(p4.id.split("-")[0]);
+    const fixed = s.players.filter((p4) => teamOf(p4) === s.side || normal(p4.x) > W7 * 0.52);
+    const gridKey = (p4) => Math.floor(p4.x * 21 / W7) + "," + Math.floor(p4.y * 13 / H7);
+    for (const p4 of fixed) used.add(gridKey(p4));
+    for (const p4 of s.players.filter((p5) => !fixed.includes(p5))) {
+      const grid = [];
+      for (let j = 0; j < 13; j++) for (let c = 0; c < 21; c++) {
+        const at2 = { x: (c + 0.5) * W7 / 21, y: (j + 0.5) * H7 / 13 };
+        if (normal(at2.x) > W7 * 0.52 && !used.has(gridKey(at2))) grid.push(at2);
+      }
+      grid.sort((a, b2) => Math.hypot(a.x - p4.x, a.y - p4.y) - Math.hypot(b2.x - p4.x, b2.y - p4.y));
+      Object.assign(p4, grid[0]);
+      used.add(gridKey(p4));
+    }
   }
   g.loadEventScenario(s);
   g.state.autoPlay = false;
   const players = g.teams.flat(), id4 = (p4) => p4 ? p4.side + "-" + p4.num : null;
-  const record2 = { key: key11, seed, side: s.side, minute: s.minute, score: s.score, mustNotLose: s.mustNotLose, pitch: [W6, H6], players: players.map((p4) => ({ id: id4(p4), side: p4.side, num: p4.num, keeper: p4.role?.includes("\u95E8\u5C06") })), clips: [] };
+  const record2 = { key: key12, seed, side: s.side, minute: s.minute, score: s.score, mustNotLose: s.mustNotLose, pitch: [W7, H7], players: players.map((p4) => ({ id: id4(p4), side: p4.side, num: p4.num, keeper: p4.role?.includes("\u95E8\u5C06") })), clips: [] };
   for (let i = 0; i < 5; i++) {
     g.chooseAutoAction(g.state.nextSide);
     const e = g.state.event;
@@ -26204,6 +26375,19 @@ function simulate(key11, seed) {
     const desc = prep ? layout?.strategy || "\u95E8\u5C06\u62B1\u7403 \xB7 \u961F\u53CB\u62C9\u5F00\u63A5\u5E94" : e.result.outletIntent === "quick-keeper" ? "\u62B1\u7403\u540E\u7ACB\u5373\u957F\u4F20" : labels2[choice] || (e.type === "scramble" ? "\u4E89\u62A2\u843D\u70B9" : e.type === "tackle" ? "\u4E89\u62A2\u7403\u6743" : "\u540E\u7EED\u89E6\u7403");
     const clip3 = { description: desc, actor: id4(e.actor), receiver: id4(e.result.receiver), target: e.target && [round(e.target.x), round(e.target.y)], prep: !!prep, tasks: layout?.assignments?.map((a) => [a.id, a.task]), duration: round(e.duration), frames: [] };
     if (!(e.duration > 0 && e.duration < 60)) throw Error("\u52A8\u4F5C\u65F6\u957F\u5F02\u5E38");
+    if (!prep) {
+      clip3.secureOutlet = !!e.result.secureOutlet;
+      clip3.outcome = e.result.outcome;
+      clip3.parried = e.result.outcome === "saved" && e.result.caught === false;
+      clip3.outlet = e.result.outletIntent;
+      clip3.winner = id4(e.result.winner);
+      clip3.impact = e.result.impactPoint;
+      clip3.release = e.releaseTime;
+      clip3.restart = e.result.restart?.kind;
+      clip3.runners = e.v590ShotFollow?.map((r) => ({ id: r.playerId, role: r.role }));
+      if (e.result.outletIntent === "short-pass" && kind === "keeper_hold") clip3.description = "\u62B1\u7403\u7B49\u5F85\u540E\u77ED\u4F20\u63A5\u5E94";
+      if (e.result.outletIntent === "long-kick" && kind === "keeper_hold") clip3.description = "\u62B1\u7403\u7B49\u5F85\u540E\u5927\u811A\u5F00\u51FA";
+    }
     const steps = Math.ceil(e.duration * 18);
     for (let j = 0; j <= steps; j++) {
       e.elapsed = e.duration * j / steps;
@@ -26228,7 +26412,7 @@ function simulate(key11, seed) {
     }
   }
   if (!record2.choice) throw Error("\u573A\u666F\u6CA1\u6709\u51FA\u7403");
-  if (key11.startsWith("corner") && key11 !== "cornerLate") {
+  if (key12.startsWith("corner") && key12 !== "cornerLate") {
     if (record2.keeperUp) throw Error("\u95E8\u5C06\u9519\u8BEF\u53C2\u4E0E\u89D2\u7403");
   }
   return record2;
