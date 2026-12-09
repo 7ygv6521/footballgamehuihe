@@ -3849,6 +3849,20 @@ function v434BeginPreparation(prep){
  const plan=assignTeamDuties({players,side:holder.side,ball,fixed:[id],ballHolderId:id,actionType:'preparation',chemistry:v424Chemistry(),orders:state.coachOrders,previous:[],round:state.round,totalRounds:TOTAL_ROUNDS,score:state.score,draws:{}});
  const e={type:'preparation',side:prep.side,actor:holder,start:{...ball},physicalStart:{...prep.ball},target:{...ball},end:{...ball},result:{outcome:'preparation',retentionMode:'stay'},responses:[],initialPositions:points,actionSlot:state.actionsInRound+1,elapsed:0,duration:1.05,releaseTime:1.05,impactTime:1.05,timeline:{config:{wind:0,response:1.05,flight:0,recover:0},windEnd:0,responseEnd:1.05,flightEnd:1.05,total:1.05},trace:{randomDraws:[],tasks:[],movements:[],contests:[],fatigue:[],animations:[],motionSamples:[],positionsBefore:snapshotAllPositions(),ballBefore:snapshotBallState(),v4:{clips:[],branch:{}},confirmedDecisions:{unit:'preparation-round',round:state.round,slot:state.actionsInRound+1,confirmationCount:1,tasks:plan.tasks},timing:{duration:1.05}},motion:{owner:holder,initialCarrier:holder,tracks:new Map(),controlTouches:[]},v434Preparation:{session:prep.session,kind:prep.kind,index:prep.completed+1,total:prep.total,countsAsNormalAction:false}};
  const tasks=new Map(plan.tasks.map(t=>[t.id,t])),actors=[],stationary=[{id,...prep.root}];
+ if(prep.kind==='keeper_hold'){
+  const dir=attackDir(holder.side),pool=teams[holder.side].filter(p=>p!==holder&&!isGoalkeeper(p));
+  for(const sign of [-1,1]){
+   const target={x:clamp(prep.root.x+dir*15,CELL_X,FIELD_L-CELL_X),y:clamp(prep.root.y+sign*14,CELL_Y,FIELD_W-CELL_Y)};
+   pool.sort((a,b)=>dist(points.get(a),target)-dist(points.get(b),target));
+   const p=pool.shift(),pid=v416PlayerId(p);tasks.set(pid,{id:pid,kind:'SUPPORT_WIDE',target,shape:target,reason:'门将等待出球，两侧各有一个后场接应点'});
+  }
+  prep.retreatedBlock??=rearThirdClear(holder.side)&&state.coachOrders[1-holder.side]!=='press';
+  if(prep.retreatedBlock)for(const p of teams[1-holder.side].filter(p=>!isGoalkeeper(p))){
+   const pid=v416PlayerId(p),from=points.get(p),depth=holder.side===0?from.x:FIELD_L-from.x;
+   const target={x:holder.side===0?Math.max(depth,FIELD_L*.45):FIELD_L-Math.max(depth,FIELD_L*.45),y:from.y};
+   tasks.set(pid,{id:pid,kind:'SHAPE',target,shape:target,reason:'已经退守的防线保持纵深'});
+  }
+ }
  // Each preparation round is one independent joint decision and one ordinary grid allowance.
  for(const p of all){if(p===holder)continue;const pid=v416PlayerId(p),from=points.get(p),intent=tasks.get(pid)||{id:pid,kind:'SHAPE',purpose:'keeper-return',target:{x:p.hx,y:p.hy},shape:{x:p.hx,y:p.hy},reason:'门将返回自己的保护位置'};
   if(prep.restart)intent.restartConstraint={kind:prep.kind,side:prep.side,opponent:p.side!==prep.side,ball:{...ball},minimum:prep.kind==='throw_in'?2:9.15};
