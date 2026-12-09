@@ -12,6 +12,8 @@ import {getFormMeta} from '../mental-form.js';
 // The midpoint of the previous depth scale preserves the familiar size.
 const MATCH_OBJECT_SCALE=.925;
 export function createRenderer(runtime){
+let throwCrownY=null;
+const noteThrowCrown=y=>{throwCrownY=y;};
 function drawMotionFigureStage0(player,s,r,poseName,facing) {
  const raw=poseName&&typeof poseName==='object'?poseName:runtime.MOTION_POSES[poseName]||runtime.MOTION_POSES.stand;
  const d=player.motionDirection||{x:facing||runtime.attackDir(player.side),y:0};
@@ -32,6 +34,7 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
  const previewPortrait=typeof globalThis.__footballPortraitSample==='function';
  const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(player.side,player.num);
  drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:e?.v4KeeperRelease?.punt||e?.result?.restart?.kind==='throw_in'?'hidden':sample.keeperHands||'open',keeperMotion:projected?{target:{x:projected.x,y:projected.y-(target.z||0)*18.615384615384617*projected.s},reach:sample.keeperReach||0}:null,
+  measureHeadTop:e?.result?.restart?.kind==='throw_in'&&player===e.actor?noteThrowCrown:null,
   headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
 }
 
@@ -259,15 +262,9 @@ function restartDrawing(e,p,s,r){
  const aim=runtime.project(e.target.x,e.target.y),dx=aim.x-s.x,dy=aim.y-s.y,len=Math.hypot(dx,dy)||1;
  const pre=e.elapsed<e.releaseTime,u=pre?runtime.clamp(e.elapsed/Math.max(.001,e.releaseTime),0,1):1;
  const follow=pre?0:runtime.clamp((e.elapsed-e.releaseTime)/.18,0,1),wind=Math.sin(u*Math.PI);
- const ball=runtime.project(runtime.state.ball.x,runtime.state.ball.y);
- const scale=r/(14*MATCH_OBJECT_SCALE);
- const ballY=ball.y-6*scale-runtime.state.ballHeight*.8461538461538461;
  const fx=dx/len,fy=dy/len;
  const overlay={kind,fx,fy,wind,follow,u,pre};
- if(kind==='throw_in'){
-  // Both offsets vanish at release so the original flight starts at the same pixel.
-  overlay.ball={x:ball.x-fx*r*1.15*wind,y:ballY-(r*1.65+fy*r*.45)*wind};
- }else{
+ if(kind==='direct_free'){
   const strike=pre?Math.max(0,(u-.58)/.42):1-follow;
   const spot=runtime.project(e.result.restart.point.x,e.result.restart.point.y);
   const lead=pre?strike:1,followThrough=pre?0:Math.sin(follow*Math.PI)*r*.8;
@@ -280,7 +277,7 @@ function drawPlayers() {
   const objectScale=MATCH_OBJECT_SCALE*figureScale;
   drawCellOutline({ x: runtime.state.ball.x, y: runtime.state.ball.y }, runtime.state.carrier ? '#ffd54f' : '#fff');
   const all = runtime.teams[0].concat(runtime.teams[1]).sort((a, b) => a.y - b.y);
-  let thrownBall=null;
+  throwCrownY=null;
   const reactionLabels = [];
   const reactionText = { AERIAL_DEFEND:'抢点防守', AERIAL_ATTACK:'争顶', DOUBLE_PRESS:'夹抢', WALL_RUN:'传后前插', PROTECT:'护球', RECEIVE: '接应', SUPPORT: '接应', SUPPORT_WIDE: '拉边', FORWARD_RUN: '前插', SECOND_BALL: '争二点', REBOUND_READY:'跟进', SHAPE:'保持阵型', REGROUP:'回防', KEEPER_RETURN:'回位', APPROACH_BALL:'靠近球', INTERCEPT: '拦截', MARK: '盯防', CHALLENGE: '上抢', PRESS: '逼抢', BLOCK: '封堵', SAVE: '扑救', CLAIM: '出击', COME_OUT: '出击', BEAT: '变向突破', CUT_LANE: '封线', COVER: '补位' };
   for (const p of all) {
@@ -306,7 +303,6 @@ function drawPlayers() {
       : p.currentStamina<=45?'fatigue':runtime.state.phase==='setup'?'stand':'observe';
     const liveStoppage = !event && !['setup','end'].includes(runtime.state.phase) && p.motionPose;
     const restart=restartDrawing(event,p,s,r);
-    if(restart?.pre&&restart.kind==='throw_in')thrownBall=restart.ball;
     const livePose=restart?{lean:restart.kind==='keeper_punt'?restart.lean:restart.kind==='throw_in'?-15*restart.wind+19*Math.sin(restart.follow*Math.PI):(-19*restart.wind+24*(1-restart.follow)*restart.u),shift:0,lift:0,lag:0,squash:[1,1],restart}:p.motionPose;
     runtime.drawMotionFigure(p,s,r,event?livePose:(liveStoppage?p.motionPose:globalPose),event?p.motionFacing:(liveStoppage?(p.motionFacing||runtime.attackDir(p.side)):runtime.attackDir(p.side)));
     if (!runtime.reviewCloseup && p.reaction && !p.reaction.startsWith('主动·')) {
@@ -351,6 +347,20 @@ function drawPlayers() {
     runtime.ctx.restore();
   }
   runtime.ctx.fillStyle = '#fff'; runtime.ctx.strokeStyle = '#161616'; runtime.ctx.lineWidth = 2;
+  let thrownBall=null;
+  if(currentEvent?.result?.restart?.kind==='throw_in'&&throwCrownY!==null&&currentEvent.elapsed<currentEvent.impactTime){
+   const e=currentEvent,r=14*objectScale,radius=8*objectScale,origin=e.ballRoute.from,start=runtime.project(origin.x,origin.y);
+   const launchY=start.y-6*figureScale-origin.z*18.615384615384617*start.s;
+   const aim=runtime.project(e.target.x,e.target.y),dx=aim.x-start.x,dy=aim.y-start.y,len=Math.hypot(dx,dy)||1;
+   const lift=Math.min(0,throwCrownY-radius-.48*r-launchY);
+   const q=runtime.clamp(e.elapsed/Math.max(.001,e.releaseTime),0,1),wind=Math.sin(q*Math.PI);
+   const flight=runtime.clamp((e.elapsed-e.releaseTime)/Math.max(.001,e.impactTime-e.releaseTime),0,1);
+   const weight=1-flight*flight*(3-2*flight);
+   // Keep the whole ball clear of the hair, then carry the same offset into the live arc.
+   thrownBall={x:ball.x+(dx/len)*r*(.62-1.42*wind)*weight,
+    y:ballScreenY+(lift-.70*r*wind)*weight};
+   if(runtime.reviewCloseup)e.throwReviewClearance=throwCrownY-thrownBall.y-radius;
+  }
   runtime.ctx.beginPath(); runtime.ctx.arc(thrownBall?.x??ball.x, thrownBall?.y??ballScreenY, 8 * objectScale, 0, Math.PI * 2); runtime.ctx.fill(); runtime.ctx.stroke();
 }
 

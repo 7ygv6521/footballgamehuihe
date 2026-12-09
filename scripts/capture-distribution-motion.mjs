@@ -14,11 +14,14 @@ try{for(const kind of ['throw','keeper']){
  const info=await page.evaluate(()=>{const {end,contact,drop,flightStart,seed}=motionReview;return {end,contact,drop,flightStart,seed};});
  const clip=path.join(temp,kind);for(const size of ['close','wide'])fs.mkdirSync(path.join(clip,size),{recursive:true});
  const fps=40,lead=.23,tail=.32,frames=Math.ceil((lead+info.end+tail)*fps), hashes=new Set();
+ let minGap=Infinity;
  for(let j=0;j<frames;j++){const t=Math.min(info.end,Math.max(0,j/fps-lead));
   const f=await page.evaluate(t=>motionReview.frame(t),t);assert.ok(f.ball.every(Number.isFinite));
+  if(kind==='throw'&&t<info.contact){assert.ok(Number.isFinite(f.clearance));minGap=Math.min(minGap,f.clearance);}
   for(const size of ['close','wide'])fs.writeFileSync(path.join(clip,size,String(j).padStart(4,'0')+'.png'),Buffer.from(f[size],'base64'));
   hashes.add(f.close);
  }
+ if(kind==='throw'){assert.ok(minGap>3,'ball intersects head: '+minGap);console.log('OVERHEAD_GAP',minGap);}
  assert.ok(hashes.size>9);assert.deepEqual(errors,[]);
  if(kind==='keeper'){
   assert.ok(info.contact>=.55&&info.contact-info.drop>=.25,'punt dropped too late');

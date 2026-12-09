@@ -20,13 +20,13 @@ const start=g.projectForReview(e.actor.x,e.actor.y),aim=g.projectForReview(e.tar
 const source=document.querySelector('#game-container canvas');
 const close=document.createElement('canvas');close.width=300;close.height=180;
 const wide=document.createElement('canvas');wide.width=960;wide.height=540;
-const left=Math.max(0,Math.min(source.width-close.width,start.x-close.width/2+Math.sign(start.x-aim.x)*36)),top=Math.max(0,start.y-112);
+const left=Math.max(0,Math.min(source.width-close.width,start.x-close.width/2+Math.sign(start.x-aim.x)*36)),top=Math.max(0,start.y-(kind==='throw_in'?124:112));
 const end=Math.min(e.duration,e.releaseTime+1.10);
 function frame(t){
  e.elapsed=Math.max(0,Math.min(t,end));g.updateEventMotion(e);motionReview.close=true;g.render();
  close.getContext('2d').drawImage(source,left,top,close.width,close.height,0,0,close.width,close.height);
  motionReview.close=false;g.render();wide.getContext('2d').drawImage(source,0,0,wide.width,wide.height);
  const data=c=>c.toDataURL('image/png').split(',')[1];
- return {close:data(close),wide:data(wide),ball:[g.state.ball.x,g.state.ball.y,g.state.ballZ]};
+ return {close:data(close),wide:data(wide),clearance:e.throwReviewClearance,ball:[g.state.ball.x,g.state.ball.y,g.state.ballZ]};
 }
 globalThis.motionReview={frame,end,contact:e.releaseTime,drop:kind==='keeper_hold'?Math.max(0,e.releaseTime-.65)+.47*Math.min(.65,e.releaseTime):null,flightStart:e.ballRoute.from,seed};

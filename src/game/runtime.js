@@ -2401,6 +2401,7 @@ function v45PrepareTiming(e){
  if(e.type==='pass'||e.type==='shoot'){
   const pressure=clamp((9-nearestEnemyDistance(e.side,e.start))/9,0,1);
   e.plannedRelease=(e.type==='shoot'?.075:.10)+(10-e.actor.control)*.012+pressure*.035;
+  if(e.result.restart?.kind==='throw_in')e.plannedRelease=Math.max(e.plannedRelease,.60);
   if(e.result.outletIntent==='quick-keeper'&&state.keeperBallMode==='hands')e.plannedRelease=Math.max(e.plannedRelease,.56);
   const t=e.timeline;t.windEnd=Math.min(.035,e.plannedRelease*.3);t.responseEnd=v45Release(e);t.config.wind=t.windEnd;t.config.response=t.responseEnd-t.windEnd;
  }
