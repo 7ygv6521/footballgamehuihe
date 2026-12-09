@@ -18,11 +18,11 @@ function chooseRun(e,side,deps,{center,steps=1,landing=false,exclude=[],allowExi
  const {teams,point,cell,cellPoint,reachableGridPaths,performance,pathLength,isGoalkeeper,nameOf,release}=deps;
  const all=teams.flat(),avoid=new Set(exclude),used=e.trace.movements.filter(m=>m.pathSteps>0),moved=new Set(used.map(m=>m.playerId)),occupied=new Set(all.map(p=>key(cell(point(p))))),fixed=new Set(all.map(p=>key(cell(e.initialPositions.get(p))))),route=new Set((e.trace.ballRoute?.actual?.cells||[]).map(key));
  for(const m of used)for(const p of m.path||[])fixed.add(key(cell(p)));
- const destination=cell(center),candidates=[];
+ const destination=cell(center),candidates=[],penalty=e.result.restart?.kind==='penalty';
  for(const p of teams[side]){
   if(isGoalkeeper(p)||p===e.actor||avoid.has(p)||e.responses.some(r=>r.player===p))continue;
   const id=`${side}-${p.num}`,wasMoved=moved.has(id),origin=cell(e.initialPositions.get(p)),now=cell(point(p));
-  if(onlyMoved&&!wasMoved||wasMoved&&!allowExisting||gap(origin,destination)>5)continue;
+  if(onlyMoved&&!wasMoved||wasMoved&&!allowExisting||gap(origin,destination)>(penalty?8:5))continue;
   const perf=performance(e,p,'run'),maxSteps=Math.min(steps,perf.maxSteps);
   if(wasMoved){
    if(gap(now,destination)===1)candidates.push({p,id,from:e.initialPositions.get(p),route:null,perf,score:50-gap(origin,destination)*2,existing:true});
@@ -32,13 +32,13 @@ function chooseRun(e,side,deps,{center,steps=1,landing=false,exclude=[],allowExi
   const blocked=new Set([...fixed,...occupied]);blocked.delete(key(origin));
   for(const r of reachableGridPaths(origin,blocked,maxSteps).values()){
    if(!r.steps||occupied.has(key(r.cell))||r.cell.col<1||r.cell.col>PITCH_COLS-2)continue;
-   const distance=gap(r.cell,destination);if(landing?distance>1:distance!==1)continue;
-   if(!landing&&(route.has(key(r.cell))||r.path.slice(1).some(c=>route.has(key(c)))))continue;
+   const distance=gap(r.cell,destination);if(penalty?distance>=gap(origin,destination):landing?distance>1:distance!==1)continue;
+   if(!penalty&&!landing&&(route.has(key(r.cell))||r.path.slice(1).some(c=>route.has(key(c)))))continue;
    const towardGoal=side===0?r.cell.col<=destination.col:r.cell.col>=destination.col;
    const arrival=release(e)+.025+pathLength(r.path.map((c,i)=>i?cellPoint(c.col,c.row):e.initialPositions.get(p)))/Math.max(1,perf.playbackSpeed);
    const extra=(role==='FOLLOW_SHOT'||role==='REBOUND_COVER') ? 0.22 : 0.08;
-   if(e.ballRoute&&arrival>release(e)+e.ballRoute.duration+extra)continue;
-   const score=35-r.steps*3-gap(origin,destination)*2+(goalSide&&towardGoal?3:0)+(distance===0?4:0);
+   if(!penalty&&e.ballRoute&&arrival>release(e)+e.ballRoute.duration+extra)continue;
+   const score=(penalty?-8*distance:0)+35-r.steps*3-gap(origin,destination)*2+(goalSide&&towardGoal?3:0)+(distance===0?4:0);
    candidates.push({p,id,from:e.initialPositions.get(p),route:r,perf,score,existing:false});
   }
  }
@@ -61,7 +61,17 @@ export function planFirstBall(e,deps){
 
 export function planSecondBall(e,deps){
  const kind=e.v590Flight;
- if(!['long-air','long-ground','shot'].includes(kind)||e.result.restart?.kind==='penalty')return;
+ if(e.result.restart?.kind==='penalty'){
+  const attack=e.side,dir=attack===0?1:-1,center={x:e.target.x-dir*7,y:e.start.y};
+  const runs=[];
+  for(const side of [attack,1-attack])for(let i=0;i<3;i++){
+   const aim={x:center.x,y:center.y+[0,-5,5][i]};
+   const r=chooseRun(e,side,deps,{center:aim,steps:2,role:side===attack?'FOLLOW_SHOT':'REBOUND_COVER',exclude:runs.map(v=>v.player)});
+   if(r)runs.push(r);
+  }
+  e.v590ShotFollow=runs;return;
+ }
+ if(!['long-air','long-ground','shot'].includes(kind))return;
  const center=kind==='shot'?{x:e.side===0?99.5:5.5,y:e.target.y}:e.flightTarget;
  const role=kind==='shot'?'FOLLOW_SHOT':kind==='long-air'?'SECOND_BALL':'GROUND_SUPPORT';
  const defenseRole=kind==='shot'?'REBOUND_COVER':kind==='long-air'?'SECOND_BALL':'GROUND_COVER';

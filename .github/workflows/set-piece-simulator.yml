@@ -24,6 +24,7 @@ jobs:
           site="$RUNNER_TEMP/site"
           git worktree add --detach "$site" origin/gh-pages
           mkdir -p "$site/game-v5-59-set-piece-lab"
+          rm -rf "$site/game-v5-59-set-piece-lab/replays"
           cp -a "$RUNNER_TEMP/lab/." "$site/game-v5-59-set-piece-lab/"
           git -C "$site" config user.name 'github-actions[bot]'
           git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'

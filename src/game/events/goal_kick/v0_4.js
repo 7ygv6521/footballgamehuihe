@@ -8,7 +8,7 @@ const cell=(col,row)=>({x:(col+.5)*W/C,y:(row+.5)*H/R});
 const cellKey=point=>Math.floor(point.x*C/W)+','+Math.floor(point.y*R/H);
 
 // V0.3 remains available to saved matches. V0.4 widens short outlets and separates opponent press line.
-export function assignGoalKickTargets(scene){
+export function assignGoalKickTargets(scene,spread=false){
  const plan=assignRestartTargets({...scene,kind:'goal_kick'}),players=new Map(plan.players.map(p=>[p.id,p])),used=new Set();
  const kicker=plan.assignments.find(a=>a.id===plan.taker),keepers=plan.assignments.filter(a=>a.id!==plan.taker&&players.get(a.id)?.keeper);
  for(const a of [kicker,...keepers])used.add(cellKey(a.target));
@@ -30,13 +30,14 @@ export function assignGoalKickTargets(scene){
   if(!choices.length)throw Error('球门球站位无合法格：'+assignment.id);
   assignment.target=choices[0];assignment.task=task;used.add(cellKey(assignment.target));
  };
+ const wide=spread?22:13.8,central=spread?30:24.8;
  const nearTop=(scene.point?.y??H/2)<=H/2;
  const rearAims=rearCount===3
-  ?(nearTop?[[13.8,15.5],[13.8,H-15.5],[24.8,H/2]]:[[13.8,H-15.5],[13.8,15.5],[24.8,H/2]])
-  :(nearTop?[[13.8,15.5],[13.8,H-15.5]]:[[13.8,H-15.5],[13.8,15.5]]);
+  ?(nearTop?[[wide,15.5],[wide,H-15.5],[central,H/2]]:[[wide,H-15.5],[wide,15.5],[central,H/2]])
+  :(nearTop?[[wide,15.5],[wide,H-15.5]]:[[wide,H-15.5],[wide,15.5]]);
  for(const [i,a]of rear.entries())place(a,onField(scene.side,...rearAims[i]),'后场接应');
- for(const [i,a]of forward.entries())place(a,onField(scene.side,38+i*5.5,Math.max(7,Math.min(H-7,a.target.y))),'前移组织');
- for(const [i,a]of opponents.entries())place(a,onField(scene.side,30.5+i*5.5,Math.max(7,Math.min(H-7,a.target.y))),'前移施压');
+ for(const [i,a]of forward.entries())place(a,onField(scene.side,(spread?49:38)+i*5.5,Math.max(7,Math.min(H-7,a.target.y))),'前移组织');
+ for(const [i,a]of opponents.entries())place(a,onField(scene.side,(spread?46.5:30.5)+i*5.5,Math.max(7,Math.min(H-7,a.target.y))),'前移施压');
  return {...plan,strategy:plan.strategy+' · 宽位接应与分层前移（'+rearCount+'人后场接应）',assignments:plan.assignments};
 }
 

@@ -1919,7 +1919,7 @@ const {v419Prefs,v419Players,v419Select,v419Decision,v419StartIntent}=createDeci
 
 const {commitLiveOutcome,settleLiveEvent,settleRulesOrLiveEvent,finishEvent}=createEventSettlement({get state(){return state;},get setPossession(){return setPossession;},get addLog(){return addLog;},get nameOf(){return nameOf;},get setLooseBall(){return setLooseBall;},get playSfx(){return playSfx;},get goalSfx(){return goalSfx;},get resetAfterGoal(){return resetAfterGoal;},get v415RolePlayer(){return v415RolePlayer;},get teams(){return teams;},get syncControlledBall(){return syncControlledBall;},get applyEventFatigue(){return applyEventFatigue;},get recordCompletedEvent(){return recordCompletedEvent;},get projectRecords(){return projectRecords;},get diagnostics(){return diagnostics;},get finishRound(){return finishRound;},get Math(){return Math;},get snapshotBallState(){return snapshotBallState;},get isGoalkeeper(){return isGoalkeeper;},get v4KeeperHeight(){return v4KeeperHeight;},get chooseAutoAction(){return ()=>{state.timer=0;};},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;},get advanceRound(){return advanceRound;},get cellOf(){return cellOf;},get playerPoint(){return playerPoint;},get v415Rules(){return v415Rules;},get penaltySpot(){return penaltySpot;},get v415Award(){return v415Award;},get v415ApplyCard(){return v415ApplyCard;},get RESTART_NAMES(){return RESTART_NAMES;},get v415ChargeEvent(){return v415ChargeEvent;},get v415Touch(){return v415Touch;},get v434FinishPreparation(){return v434FinishPreparation;},get v513FinishFormationReset(){return v513FinishFormationReset;},get v530AfterAttackAction(){return v530AfterAttackAction;},get v422ClearOldIntent(){return v422ClearOldIntent;},get v45Movement(){return v45Movement;},get dist(){return dist;}});
 
-const {chooseAutoAction}=createSlotPlanner({validRestart,recoverDeadBall,tryQuickKeeperRelease,tryRoutine:()=>!platform.disableRoutines&&v453Routines.tryStart(),get state(){return state;},get v434PrepareState(){return v434PrepareState;},get v415Rules(){return v415Rules;},get PHASE_CONFIG(){return PHASE_CONFIG;},get v434OpenPreparation(){return v434OpenPreparation;},get v434Taker(){return v434Taker;},get isGoalkeeper(){return isGoalkeeper;},get v434BeginPreparation(){return v434BeginPreparation;},get teams(){return teams;},get v46CellEqual(){return v46CellEqual;},get playerPoint(){return playerPoint;},get setPossession(){return setPossession;},get inGridPenaltyArea(){return inGridPenaltyArea;},get cellDistance(){return cellDistance;},get cellOf(){return cellOf;},get dist(){return dist;},get Math(){return Math;},get DECISION_CONFIG(){return DECISION_CONFIG;},get v419Prefs(){return v419Prefs;},get randomFor(){return randomFor;},get beginEvent(){return beginEvent;},get nameOf(){return nameOf;},get v429CommitTuning(){return v429CommitTuning;},get v424CommitChemistry(){return v424CommitChemistry;},get v422PossessionBoundary(){return v422PossessionBoundary;},get v415RestartAction(){return v415RestartAction;},get chooseShotTarget(){return chooseShotTarget;},get v445AerialChoice(){return v445AerialChoice;},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;}});
+const {chooseAutoAction}=createSlotPlanner({validRestart,recoverDeadBall,tryQuickKeeperRelease,distributeHeldBall,tryRoutine:()=>!platform.disableRoutines&&v453Routines.tryStart(),get state(){return state;},get v434PrepareState(){return v434PrepareState;},get v415Rules(){return v415Rules;},get PHASE_CONFIG(){return PHASE_CONFIG;},get v434OpenPreparation(){return v434OpenPreparation;},get v434Taker(){return v434Taker;},get isGoalkeeper(){return isGoalkeeper;},get v434BeginPreparation(){return v434BeginPreparation;},get teams(){return teams;},get v46CellEqual(){return v46CellEqual;},get playerPoint(){return playerPoint;},get setPossession(){return setPossession;},get inGridPenaltyArea(){return inGridPenaltyArea;},get cellDistance(){return cellDistance;},get cellOf(){return cellOf;},get dist(){return dist;},get Math(){return Math;},get DECISION_CONFIG(){return DECISION_CONFIG;},get v419Prefs(){return v419Prefs;},get randomFor(){return randomFor;},get beginEvent(){return beginEvent;},get nameOf(){return nameOf;},get v429CommitTuning(){return v429CommitTuning;},get v424CommitChemistry(){return v424CommitChemistry;},get v422PossessionBoundary(){return v422PossessionBoundary;},get v415RestartAction(){return v415RestartAction;},get chooseShotTarget(){return chooseShotTarget;},get v445AerialChoice(){return v445AerialChoice;},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;}});
 
 const {resolveContestStage0,resolveDuelStage0,resolveCarryStage0,resolveTackleStage0,resolveShotStage0,resolveEventStage0,resolveDuelStage1,resolveCarryStage1,resolveTackleStage1,resolveShotStage1,resolvePassStage2,resolveEventStage1,resolveContestStage1,planControlRecoveryStage2,resolveCarryStage2,resolveEventStage2,resolveEventStage3,resolveContestStage2,planControlRecoveryStage3,resolveContestStage3,v434ApplyPassWinner,v434ResolvePass,resolveLooseContestStage2,resolveContestStage4,planControlRecoveryStage4,resolveEventStage4}=createEventResolution({get state(){return state;},get v4DoubleSupport(){return v4DoubleSupport;},get adjacentContact(){return adjacentContact;},get Math(){return Math;},get nameOf(){return nameOf;},get playerPoint(){return playerPoint;},get v45Performance(){return v45Performance;},get contestScore(){return contestScore;},get dist(){return dist;},get recordContactExcursion(){return recordContactExcursion;},get resolveContest(){return resolveContest;},get planControlRecovery(){return planControlRecovery;},get snapped(){return snapped;},get v46TackleAllowed(){return v46TackleAllowed;},get teams(){return teams;},get isGoalkeeper(){return isGoalkeeper;},get goalX(){return goalX;},get eventRouteContact(){return eventRouteContact;},get isInPenaltyArea(){return isInPenaltyArea;},get contestProxy(){return contestProxy;},get deflectionSpot(){return deflectionSpot;},get canReachBall(){return canReachBall;},get sampleBallRoute(){return sampleBallRoute;},get clamp(){return clamp;},get BALANCE(){return BALANCE;},get skill(){return skill;},get randomFor(){return randomFor;},get routePoint(){return routePoint;},get inBounds(){return inBounds;},get resolvePass(){return resolvePass;},get resolveDuel(){return resolveDuel;},get resolveCarry(){return resolveCarry;},get resolveTackle(){return resolveTackle;},get resolveShot(){return resolveShot;},get resolveLooseContest(){return resolveLooseContest;},get v4OldResolveDuel(){return v4OldResolveDuel;},get v4ContactTags(){return v4ContactTags;},get v4OldResolveCarry(){return v4OldResolveCarry;},get v4OldResolveTackle(){return v4OldResolveTackle;},get v4CanAerial(){return v4CanAerial;},get v4OldResolveShot(){return v4OldResolveShot;},get v45Quality(){return v45Quality;},get v46CellEqual(){return v46CellEqual;},get v45PointAt(){return v45PointAt;},get v45BallTime(){return v45BallTime;},get v47Resolve(){return v47Resolve;},get v47ClearCarryChoice(){return v47ClearCarryChoice;},get v45Movement(){return v45Movement;},get pathLength(){return pathLength;},get v45ShotDecision(){return v45ShotDecision;},get TOTAL_ROUNDS(){return TOTAL_ROUNDS;},get HALFTIME_ROUND(){return HALFTIME_ROUND;},get v411Contest(){return v411Contest;},get cellOf(){return cellOf;},get v45CellKey(){return v45CellKey;},get cellDistance(){return cellDistance;},get findGridPath(){return findGridPath;},get cellPoint(){return cellPoint;},get nearestEnemyDistance(){return nearestEnemyDistance;},get attackDir(){return attackDir;},get maxPassRange(){return maxPassRange;},get laneDefenders(){return laneDefenders;},get shotLocation(){return shotLocation;},get v413OwnedContact(){return v413OwnedContact;},get v415Rules(){return v415Rules;},get v415Snapshot(){return v415Snapshot;},get v415Resolve(){return v415Resolve;},get v415LastTouch(){return v415LastTouch;},get v45Release(){return v45Release;},get closestOnSegment(){return closestOnSegment;},get v415ContactFoul(){return v415ContactFoul;},get v415Touch(){return v415Touch;},get boundaryRestart(){return boundaryRestart;},get v415AerialResolve(){return v415AerialResolve;},get v417Contest(){return v417Contest;},get v437CanTackle(){return v437CanTackle;},get v417Model(){return v417Model;},get v422Recovery(){return v422Recovery;},get v434Contest(){return v434Contest;},get v434Eligible(){return v434Eligible;},get neighbouringBall(){return neighbouringBall;},get v434ReactionRoot(){return v434ReactionRoot;},get v434Willing(){return v434Willing;},get v435PassRole(){return v435PassRole;},get inGridPenaltyArea(){return inGridPenaltyArea;},get v437ContestBefore(){return v437ContestBefore;},get v437RecoveryBefore(){return v437RecoveryBefore;},get v437ResolveBefore(){return v437ResolveBefore;},get GRID_COLS(){return GRID_COLS;},get GRID_ROWS(){return GRID_ROWS;}});
 const planControlRecovery=planControlRecoveryStage4;
@@ -2935,6 +2935,7 @@ function prepareActualBallRouteStage3(e){
  v415Route(e);const r=e.result,restart=r.restart;
  let target={...e.flightTarget},from={...e.ballRoute.from},bend=e.ballRoute.bend,apex=e.ballRoute.apex;
  if(e.type==='pass'&&r.passError){const error=r.passError;target=limitDistance(e.start,{x:e.target.x+Math.cos(error.angle)*error.radius,y:e.target.y+Math.sin(error.angle)*error.radius},maxPassRange(e.actor));r.passError.unclippedTarget={...target};}
+ if(r.secureOutlet){target={...e.target};apex=0;bend=0;e.routeKind='ground';r.passError=null;}
  if(e.type==='shoot')target.x=goalX(e.side)+attackDir(e.side)*.45;
  if(restart?.kind==='throw_in'){e.routeKind='throw_in';e.trace.ballRoute.kind='throw_in';e.trace.ballRoute.selected='双手掷球';e.trace.ballRoute.reason='边线出界后双手从头后向前释放，使用实际高低轨迹';from=throwBallPoint(restart.point,e.target,.45);e.physicalStart={...from};e.startHeight=from.z;apex=.8;r.loft=false;e.v4KeeperRelease=null;}
  if(restart&&restart.kind!=='throw_in'){from={...restart.point,z:0};e.physicalStart={...from};e.startHeight=0;e.v4KeeperRelease=null;}
@@ -3312,7 +3313,7 @@ function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.s
     const at=playerPoint(p),length=dist(point,at),progress=direction*(at.x-point.x),isLong=restart.rearOutletIds?.includes(v416PlayerId(p))?false:length>=26;
     const transit=geometryTransitRisk(point,at,enemies,{loft:isLong,config:DECISION_CONFIG}).risk;
     const blocked=isLong?0:geometryLine(point,at,enemies,2.6).length,nearEnemies=countNear(at,enemies,1),tightEnemies=enemies.filter(e=>dist(e,at)<=8.5).length;
-    const openLong=isLong&&nearEnemies<=1,safeShort=!isLong&&!blocked&&nearEnemies===0&&tightEnemies===0&&transit<.18;
+    const openLong=isLong&&nearEnemies<=1,safeShort=!isLong&&restart.rearOutletIds?.includes(v416PlayerId(p))&&restartOutletSafe(side,point,at)&&!blocked&&nearEnemies===0&&tightEnemies===0&&transit<.18;
     const styleBonus=style==='possession'?(!isLong&&safeShort?8*coach.strength:-2*coach.strength):style==='counter'?(isLong&&progress>=26?4.5*coach.strength:-3*coach.strength):style==='wing'&&(isLong&&Math.abs(at.y-40.1818181818182)>=16)?4*coach.strength:0;
     const utility=18+Math.min(44,progress)*(isLong?.26:.25)-length*(isLong?.13:.14)-blocked*15-transit*(isLong?4:14)-nearEnemies*(isLong?7:13)-tightEnemies*(isLong?3:6)+(openLong?2.5:0)+(safeShort?6.5:0)+styleBonus+(!isLong?prefs.pass*1.5-prefs.risk:prefs.risk*1.5+prefs.pass*.5);
     return {kind:'long-pass',p,at,length,nearEnemies,isLong,safeShort,utility};
@@ -3325,20 +3326,33 @@ function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.s
    }
    const groups=[['short',candidates.filter(c=>c.kind==='long-pass'&&!c.isLong)],['long-pass',candidates.filter(c=>c.kind==='long-pass'&&c.isLong)],['long-kick',candidates.filter(c=>c.kind==='long-kick')]].filter(([,items])=>items.length).map(([kind,items])=>({kind,items,utility:Math.max(...items.map(x=>x.utility))}));
    const group=v531Weighted(groups,'球门球出球方式',9),chosen=group?v531Weighted(group.items,'球门球目标',7):null;
-   if(chosen?.kind==='long-kick'){
-    target=chosen.at;result={...result,mode:'feet',clearanceKind:'long',outletIntent:'long-kick',deliveryKind:'clearance',restartChoice:{kind:'long-kick',utility:chosen.utility,plannedDistance:chosen.length,alternatives:groups.map(g=>({kind:g.kind,utility:g.utility}))}};
+   if(!chosen||chosen.kind==='long-kick'){
+    target=chosen?.at||highRestartTarget(side,point,range);result={...result,mode:'feet',clearanceKind:'long',outletIntent:'long-kick',deliveryKind:'clearance',restartChoice:{kind:'long-kick',utility:chosen?.utility??null,plannedDistance:dist(point,target),alternatives:groups.map(g=>({kind:g.kind,utility:g.utility}))}};
    }else{
     const receiver=chosen?.p||mates[0],isLong=chosen?.isLong??(dist(point,playerPoint(receiver))>=26);target=playerPoint(receiver);
-    result={...result,receiver,receiveSpot:target,mode:'feet',...(isLong?{loft:true,deliveryKind:'long-pass',aerialMode:'receive'}:{}),outletIntent:isLong?'long-pass':'short-pass',restartChoice:{kind:isLong?'long-pass':'short-pass',utility:chosen?.utility??null,plannedDistance:chosen?.length??dist(point,target),nearEnemies:chosen?.nearEnemies??null,alternatives:groups.map(g=>({kind:g.kind,utility:g.utility}))}};
+    result={...result,receiver,receiveSpot:target,mode:'feet',secureOutlet:!isLong,...(isLong?{loft:true,deliveryKind:'long-pass',aerialMode:'receive'}:{}),outletIntent:isLong?'long-pass':'short-pass',restartChoice:{kind:isLong?'long-pass':'short-pass',utility:chosen?.utility??null,plannedDistance:chosen?.length??dist(point,target),nearEnemies:chosen?.nearEnemies??null,alternatives:groups.map(g=>({kind:g.kind,utility:g.utility}))}};
    }
   }else{
    const coach=v446Response(taker),prefs=v419Prefs(taker),options=mates.map(p=>{const at=playerPoint(p),distance=dist(at,point),box=geometryLocation(at,side).depth<=DECISION_CONFIG.loft.maxGoalDepth&&Math.abs(at.y-40.1818181818182)<=DECISION_CONFIG.loft.maxOffset&&distance>=13,category=restart.kind==='corner'?(box?'cross':distance<24?'short':'other'):(distance<24?'short':'long');let utility=attackDir(side)*(p.tx-point.x)*.35-geometryLine(point,at,enemies).length*(category==='cross'?4:12)-Math.abs(distance-(restart.kind==='corner'?20:15))*.5;utility+=(category==='cross'?10+prefs.risk*2:category==='short'?prefs.pass*2:0);if(coach.order==='wing'&&category==='cross')utility+=5*coach.strength;if(coach.order==='possession'&&category==='short')utility+=5*coach.strength;return {p,at,utility,category};}).filter(x=>dist(x.at,point)>2&&dist(x.at,point)<=maxPassRange(taker)+.01);
+   const corner=restart.kind==='corner',deepFree=restart.kind==='direct_free'&&attackDir(side)*(point.x-FIELD_L/2)<0;
+   if(corner||deepFree){
+    const legal=options.filter(o=>o.category==='short'?restartOutletSafe(side,point,o.at):corner?o.category==='cross':attackDir(side)*(o.at.x-point.x)>8);
+    options.splice(0,options.length,...legal);
+   }
    const tactic=restart.cornerPlan?.tactic;
    const preferred=options.filter(o=>o.category===(tactic==='短角球'?'short':'cross'));
    if(tactic&&preferred.length)options.splice(0,options.length,...preferred);
    const groups=[...new Set(options.map(o=>o.category))].map(category=>({category,items:options.filter(o=>o.category===category),utility:Math.max(...options.filter(o=>o.category===category).map(o=>o.utility))})),group=v531Weighted(groups,'定位球出球方式',9),selected=group?v531Weighted(group.items,'定位球传球目标',7):null;
+   if(!selected&&(deepFree||corner)){
+    target=corner?limitDistance(point,{x:goalX(side)-attackDir(side)*10,y:FIELD_W/2},maxPassRange(taker)*.93):highRestartTarget(side,point,maxPassRange(taker));
+    result={...result,clearanceKind:'long',deliveryKind:'clearance',mode:'feet',restartChoice:{kind:corner?'cross':'long',alternatives:[]}};
+   }else{
    const receiver=selected?.p||mates[0];target=playerPoint(receiver);result={...result,receiver,receiveSpot:target,mode:'feet',restartChoice:{kind:selected?.category||'short',utility:selected?.utility??null,alternatives:groups.map(g=>({kind:g.category,utility:g.utility}))}};
-   if(restart.kind==='corner'&&selected?.category==='cross'){result.loft=true;result.aerialMode='header';}
+   if((corner||deepFree)&&selected?.category==='short')result.secureOutlet=true;
+   if(deepFree&&selected?.category==='long'){result.loft=true;result.deliveryKind='long-pass';result.aerialMode='receive';}
+   if(corner&&selected?.category==='cross'){result.loft=true;result.aerialMode='header';}
+   }
+   if(corner&&result.restartChoice.kind==='cross'&&result.restart.cornerPlan)result.restart.cornerPlan={...result.restart.cornerPlan,tactic:'直接开入禁区'};
   }
  }
  beginEvent({side,actor:taker,type,target,result,description:nameOf(taker)+'执行'+RESTART_NAMES[restart.kind],decision:{type:'restart',kind:restart.kind,policyVersion:DECISION_CONFIG.version,reason:restart.reason,automaticLegalSetup:true,usesNormalActionSlot:true,abilitiesAffectChoice:false}});if(state.event){state.event.trace.restartSetup=setup;state.event.rules.restart=result.restart;}
@@ -3782,6 +3796,33 @@ function v529FinishRestartMovement(e){
  state.preparationHistory.push({...e.v434Preparation,eventVersion:e.v529RestartPositioning.eventVersion,engineVersion:e.v529RestartPositioning.engineVersion,seed:e.v529RestartPositioning.seed,strategy:e.v529RestartPositioning.strategy,round:state.round,side:prep.side,holder:nameOf(prep.holder),ball:{...prep.ball},positionsBefore:e.trace.positionsBefore,positionsAfter:snapshotAllPositions(),assignments:e.v529RestartPositioning.assignments,movements:e.trace.movements.map(m=>({id:m.id,from:m.from,to:m.to,path:m.path,startTime:m.startTime,arrivalTime:m.arrivalTime,task:m.duty})),checks});
  state.event=null;state.phase='autoWait';state.timer=.15;state.nextSide=prep.side;projectRecords.update();
 }
+// Count open space over the entire approach, including the receiver's first touch.
+function restartOutletSafe(side,from,to){
+ const dx=to.x-from.x,dy=to.y-from.y,len2=dx*dx+dy*dy;
+ if(len2<4)return false;
+ return teams[1-side].every(p=>{
+  const q=playerPoint(p),t=clamp(((q.x-from.x)*dx+(q.y-from.y)*dy)/len2,0,1);
+  const along={x:from.x+t*dx,y:from.y+t*dy};
+  return dist(q,along)>CELL_X*(1.25+.85*t)&&cellDistance(cellOf(q),cellOf(to))>=3;
+ });
+}
+function highRestartTarget(side,from,range){
+ const dx=attackDir(side);
+ const options=[0,-.35,.35,-.65,.65].map(slope=>{
+  const x=dx*Math.min(range*.9,42)/Math.hypot(1,slope);
+  const at={x:clamp(from.x+x,CELL_X,FIELD_L-CELL_X),y:clamp(from.y+Math.abs(x)*slope,CELL_Y,FIELD_W-CELL_Y)};
+  return {at,utility:Math.min(...teams[1-side].map(p=>dist(playerPoint(p),{x:from.x+(at.x-from.x)*.22,y:from.y+(at.y-from.y)*.22})))};
+ });
+ return options.sort((a,b)=>b.utility-a.utility)[0].at;
+}
+function distributeHeldBall(keeper){
+ const from=playerPoint(keeper),range=maxPassRange(keeper),dir=attackDir(keeper.side);
+ const pool=teams[keeper.side].filter(p=>p!==keeper).map(p=>({p,at:playerPoint(p),utility:12+dir*(p.tx-from.x)*.15})).filter(o=>dist(from,o.at)<=Math.min(range,31)&&restartOutletSafe(keeper.side,from,o.at));
+ const chosen=v531Weighted(pool,'抱球后安全接应',7);
+ const target=chosen?.at||highRestartTarget(keeper.side,from,range);
+ const result=chosen?{mode:'feet',receiver:chosen.p,receiveSpot:target,secureOutlet:true,outletIntent:'short-pass'}:{mode:'feet',clearanceKind:'long',deliveryKind:'clearance',outletIntent:'long-kick'};
+ return beginEvent({side:keeper.side,actor:keeper,type:'pass',target,result,description:nameOf(keeper)+(chosen?'分给无人逼抢的队友':'向中场开大脚'),decision:{type:'keeper-distribution'}});
+}
 function tryQuickKeeperRelease(keeper){
  const origin=playerPoint(keeper),direction=attackDir(keeper.side),range=maxPassRange(keeper);
  const opponents=teams[1-keeper.side].map(playerPoint);
@@ -3789,7 +3830,7 @@ function tryQuickKeeperRelease(keeper){
   const at=playerPoint(p),length=dist(origin,at),progress=direction*(at.x-origin.x);
   const space=Math.min(...opponents.map(o=>dist(o,at)));
   return {p,at,length,progress,space,utility:progress*.3+Math.min(space,18)*.6};
- }).filter(o=>o.progress>=24&&o.length<=range&&o.space>=5);
+ }).filter(o=>o.progress>=24&&o.length>=26&&o.length<=range&&o.space>=5);
  if(!options.length||randomFor('门将抱球快发')>clamp(.38+.07*v419Prefs(keeper).risk,.15,.65))return false;
  const chosen=v531Weighted(options,'门将快发对象',7);
  beginEvent({side:keeper.side,actor:keeper,type:'pass',target:chosen.at,result:{receiver:chosen.p,receiveSpot:chosen.at,mode:'feet',loft:true,aerialMode:'receive',deliveryKind:'long-pass',outletIntent:'quick-keeper'},description:nameOf(keeper)+'抱球后立即长传',decision:{type:'keeper-quick-release'}});
