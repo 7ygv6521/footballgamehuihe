@@ -3313,7 +3313,7 @@ function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.s
     const at=playerPoint(p),length=dist(point,at),progress=direction*(at.x-point.x),isLong=restart.rearOutletIds?.includes(v416PlayerId(p))?false:length>=26;
     const transit=geometryTransitRisk(point,at,enemies,{loft:isLong,config:DECISION_CONFIG}).risk;
     const blocked=isLong?0:geometryLine(point,at,enemies,2.6).length,nearEnemies=countNear(at,enemies,1),tightEnemies=enemies.filter(e=>dist(e,at)<=8.5).length;
-    const openLong=isLong&&nearEnemies<=1,safeShort=!isLong&&restart.rearOutletIds?.includes(v416PlayerId(p))&&restartOutletSafe(side,point,at)&&!blocked&&nearEnemies===0&&tightEnemies===0&&transit<.18;
+    const openLong=isLong&&nearEnemies<=1,safeShort=!isLong&&rearThirdClear(side)&&restart.rearOutletIds?.includes(v416PlayerId(p))&&restartOutletSafe(side,point,at)&&!blocked&&nearEnemies===0&&tightEnemies===0&&transit<.18;
     const styleBonus=style==='possession'?(!isLong&&safeShort?8*coach.strength:-2*coach.strength):style==='counter'?(isLong&&progress>=26?4.5*coach.strength:-3*coach.strength):style==='wing'&&(isLong&&Math.abs(at.y-40.1818181818182)>=16)?4*coach.strength:0;
     const utility=18+Math.min(44,progress)*(isLong?.26:.25)-length*(isLong?.13:.14)-blocked*15-transit*(isLong?4:14)-nearEnemies*(isLong?7:13)-tightEnemies*(isLong?3:6)+(openLong?2.5:0)+(safeShort?6.5:0)+styleBonus+(!isLong?prefs.pass*1.5-prefs.risk:prefs.risk*1.5+prefs.pass*.5);
     return {kind:'long-pass',p,at,length,nearEnemies,isLong,safeShort,utility};
@@ -3336,7 +3336,7 @@ function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.s
    const coach=v446Response(taker),prefs=v419Prefs(taker),options=mates.map(p=>{const at=playerPoint(p),distance=dist(at,point),box=geometryLocation(at,side).depth<=DECISION_CONFIG.loft.maxGoalDepth&&Math.abs(at.y-40.1818181818182)<=DECISION_CONFIG.loft.maxOffset&&distance>=13,category=restart.kind==='corner'?(box?'cross':distance<24?'short':'other'):(distance<24?'short':'long');let utility=attackDir(side)*(p.tx-point.x)*.35-geometryLine(point,at,enemies).length*(category==='cross'?4:12)-Math.abs(distance-(restart.kind==='corner'?20:15))*.5;utility+=(category==='cross'?10+prefs.risk*2:category==='short'?prefs.pass*2:0);if(coach.order==='wing'&&category==='cross')utility+=5*coach.strength;if(coach.order==='possession'&&category==='short')utility+=5*coach.strength;return {p,at,utility,category};}).filter(x=>dist(x.at,point)>2&&dist(x.at,point)<=maxPassRange(taker)+.01);
    const corner=restart.kind==='corner',deepFree=restart.kind==='direct_free'&&attackDir(side)*(point.x-FIELD_L/2)<0;
    if(corner||deepFree){
-    const legal=options.filter(o=>o.category==='short'?restartOutletSafe(side,point,o.at):corner?o.category==='cross':attackDir(side)*(o.at.x-point.x)>8);
+    const legal=options.filter(o=>o.category==='short'?restartOutletSafe(side,point,o.at,corner):corner?o.category==='cross':attackDir(side)*(o.at.x-point.x)>8);
     options.splice(0,options.length,...legal);
    }
    const tactic=restart.cornerPlan?.tactic;
@@ -3797,13 +3797,14 @@ function v529FinishRestartMovement(e){
  state.event=null;state.phase='autoWait';state.timer=.15;state.nextSide=prep.side;projectRecords.update();
 }
 // Count open space over the entire approach, including the receiver's first touch.
-function restartOutletSafe(side,from,to){
+function rearThirdClear(side){return teams[1-side].every(p=>(side===0?playerPoint(p).x:FIELD_L-playerPoint(p).x)>FIELD_L/3);}
+function restartOutletSafe(side,from,to,corner=false){
  const dx=to.x-from.x,dy=to.y-from.y,len2=dx*dx+dy*dy;
  if(len2<4)return false;
  return teams[1-side].every(p=>{
   const q=playerPoint(p),t=clamp(((q.x-from.x)*dx+(q.y-from.y)*dy)/len2,0,1);
   const along={x:from.x+t*dx,y:from.y+t*dy};
-  return dist(q,along)>CELL_X*(1.25+.85*t)&&cellDistance(cellOf(q),cellOf(to))>=3;
+  return dist(q,along)>CELL_X*(corner?.9+.65*t:1.25+.85*t)&&cellDistance(cellOf(q),cellOf(to))>=(corner?2:3);
  });
 }
 function highRestartTarget(side,from,range){
@@ -3817,7 +3818,7 @@ function highRestartTarget(side,from,range){
 }
 function distributeHeldBall(keeper){
  const from=playerPoint(keeper),range=maxPassRange(keeper),dir=attackDir(keeper.side);
- const pool=teams[keeper.side].filter(p=>p!==keeper).map(p=>({p,at:playerPoint(p),utility:12+dir*(p.tx-from.x)*.15})).filter(o=>dist(from,o.at)<=Math.min(range,31)&&restartOutletSafe(keeper.side,from,o.at));
+ const pool=teams[keeper.side].filter(p=>p!==keeper&&rearThirdClear(keeper.side)).map(p=>({p,at:playerPoint(p),utility:12+dir*(p.tx-from.x)*.15})).filter(o=>dist(from,o.at)<=Math.min(range,31)&&restartOutletSafe(keeper.side,from,o.at));
  const chosen=v531Weighted(pool,'抱球后安全接应',7);
  const target=chosen?.at||highRestartTarget(keeper.side,from,range);
  const result=chosen?{mode:'feet',receiver:chosen.p,receiveSpot:target,secureOutlet:true,outletIntent:'short-pass'}:{mode:'feet',clearanceKind:'long',deliveryKind:'clearance',outletIntent:'long-kick'};

@@ -1,5 +1,6 @@
 import {assignRestartTargets} from './targets-v02.js';
 import {assignGoalKickTargets} from './goal_kick/v0_4.js';
+import {corner as originalCorner} from './restart-layout-v03.js';
 import {PITCH} from '../config/pitch.default.js';
 const {width:W,height:H,columns:C,rows:R}=PITCH;
 const col=W/C,row=H/R;
@@ -49,3 +50,19 @@ function arrange(scene){
 export const goalKick={kind:'goal_kick',label:'球门球',version:'0.5',plan:s=>assignGoalKickTargets(s,true)};
 export const freeKick={kind:'direct_free',label:'直接任意球',version:'0.4',plan:arrange};
 export const penalty={kind:'penalty',label:'点球',version:'0.3',plan:arrange};
+
+export const corner={...originalCorner,version:'0.4',plan(scene){
+ const plan=originalCorner.plan(scene),near=plan.assignments.find(a=>a.task==='短角球接应');
+ if(!near)return plan;
+ const ball=scene.point,foes=plan.assignments.filter(a=>a.side!==scene.side);
+ const used=new Set(plan.assignments.filter(a=>a!==near).map(a=>key(a.target)));
+ const options=[];
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+  const at={x:(c+.5)*col,y:(r+.5)*row},distance=D(at,ball);
+  if(distance<5||distance>20||used.has(key(at)))continue;
+  const nearest=Math.min(...foes.map(a=>D(a.target,at)));
+  options.push({at,score:Math.min(24,nearest)-Math.abs(10-distance)*.4});
+ }
+ options.sort((a,b)=>b.score-a.score);if(options.length)near.target=options[0].at;
+ return plan;
+}};
