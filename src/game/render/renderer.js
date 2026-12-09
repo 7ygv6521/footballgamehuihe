@@ -1,3 +1,4 @@
+import {puntTiming} from '../presentation/keeper-punt.js';
 import {prepareFootballFigure,drawFootballFigure,footballSkinTone,getMangaPortraitCell} from '../presentation/figure.js';
 import {getGamePortrait,GAME_PORTRAIT_FIT} from '../presentation/portrait-catalog.js';
 import {controlledBallVisual} from '../presentation/recorded-event.js';
@@ -30,7 +31,7 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
  const projected=target&&runtime.project(target.x,target.y);
  const previewPortrait=typeof globalThis.__footballPortraitSample==='function';
  const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(player.side,player.num);
- drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:sample.keeperHands||'open',keeperMotion:projected?{target:{x:projected.x,y:projected.y-(target.z||0)*18.615384615384617*projected.s},reach:sample.keeperReach||0}:null,
+ drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:raw.restart?.kind==='keeper_punt'?'punt':sample.keeperHands||'open',keeperMotion:projected?{target:{x:projected.x,y:projected.y-(target.z||0)*18.615384615384617*projected.s},reach:sample.keeperReach||0}:null,
   headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
 }
 
@@ -248,6 +249,20 @@ function poly(points, close = true) {
 
 // Compass direction on screen; the projection also handles up/down touchlines.
 function restartDrawing(e,p,s,r){
+ if(e?.v4KeeperRelease?.punt&&p===e.actor&&e.elapsed<=e.releaseTime+.28){
+  const t=puntTiming(e.elapsed,e.releaseTime),before=e.elapsed<e.releaseTime;
+  const aim=runtime.project(e.target.x,e.target.y),dx=aim.x-s.x,dy=aim.y-s.y,len=Math.hypot(dx,dy)||1,fx=dx/len,fy=dy/len;
+  const screen=q=>{const pt=runtime.project(q.x,q.y);return {x:pt.x,y:pt.y-6*r/(14*MATCH_OBJECT_SCALE)-(q.z||0)*18.615384615384617*pt.s};};
+  const ball=screen({...runtime.state.ball,z:runtime.state.ballZ}),contact=screen(e.v4KeeperRelease.to);
+  const spread=t.drop,open=Math.sin(Math.PI*.5*spread),footSweep=t.swing*t.swing*(3-2*t.swing);
+  const toeBack={x:s.x-fx*r*(.28+.8*Math.sin(Math.PI*t.swing)),y:s.y-r*.15};
+  const toe=before?{x:toeBack.x+(contact.x-toeBack.x)*footSweep,y:toeBack.y+(contact.y-toeBack.y)*footSweep}:{
+   x:contact.x+fx*r*.97*Math.sin(t.follow*Math.PI)-fx*r*.70*t.follow,
+   y:contact.y-r*.82*Math.sin(t.follow*Math.PI)+(s.y-contact.y)*t.follow};
+  const release=e.v4KeeperRelease;
+  const hand=spread>0?screen({x:release.from.x+(release.to.x-release.from.x)*.58,y:release.from.y+(release.to.y-release.from.y)*.58,z:release.from.z+.14}):ball;
+  return {kind:'keeper_punt',pre:before,fx,fy,ball,hand,open,toe,follow:t.follow,lean:-7*Math.sin(t.extend*Math.PI*.7)+13*footSweep*(1-t.follow)};
+ }
  const kind=e?.result?.restart?.kind;
  if(p!==e?.actor||(kind!=='throw_in'&&kind!=='direct_free')||e.elapsed>e.releaseTime+.18)return null;
  const aim=runtime.project(e.target.x,e.target.y),dx=aim.x-s.x,dy=aim.y-s.y,len=Math.hypot(dx,dy)||1;
@@ -301,7 +316,7 @@ function drawPlayers() {
     const liveStoppage = !event && !['setup','end'].includes(runtime.state.phase) && p.motionPose;
     const restart=restartDrawing(event,p,s,r);
     if(restart?.pre&&restart.kind==='throw_in')thrownBall=restart.ball;
-    const livePose=restart?{lean:restart.kind==='throw_in'?-15*restart.wind+19*Math.sin(restart.follow*Math.PI):(-19*restart.wind+24*(1-restart.follow)*restart.u),shift:0,lift:0,lag:0,squash:[1,1],restart}:p.motionPose;
+    const livePose=restart?{lean:restart.kind==='keeper_punt'?restart.lean:restart.kind==='throw_in'?-15*restart.wind+19*Math.sin(restart.follow*Math.PI):(-19*restart.wind+24*(1-restart.follow)*restart.u),shift:0,lift:0,lag:0,squash:[1,1],restart}:p.motionPose;
     runtime.drawMotionFigure(p,s,r,event?livePose:(liveStoppage?p.motionPose:globalPose),event?p.motionFacing:(liveStoppage?(p.motionFacing||runtime.attackDir(p.side)):runtime.attackDir(p.side)));
     if (p.reaction && !p.reaction.startsWith('主动·')) {
       const label = reactionText[p.reaction] || p.reaction;
@@ -1078,7 +1093,22 @@ function drawMotionFigureStage2(p,s,r,pose,facing){runtime.v415Draw(p,s,r,pose,f
  if(action){
   const ctx=runtime.ctx,skin=footballSkinTone(p.side,p.num),fade=1-action.follow;
   ctx.save();ctx.globalAlpha*=fade;ctx.lineCap='round';ctx.lineJoin='round';
-  if(action.kind==='throw_in'){
+  if(action.kind==='keeper_punt'){
+   // Closed gloves surround the held ball; open arms stay behind as the ball drops.
+   ctx.globalAlpha=1;const shoulder={x:s.x,y:s.y-r*1.85};
+   const kit=p.side===0?'#f5c518':'#7dff6a';
+   for(const sign of [-1,1]){
+    const u=action.open,hx=action.hand.x+sign*r*(.48+u*.58)-action.fx*r*u*.5,hy=action.hand.y+r*u*.35;
+    ctx.strokeStyle=kit;ctx.lineWidth=r*.42;ctx.beginPath();ctx.moveTo(shoulder.x+sign*r*.48,shoulder.y);
+    ctx.quadraticCurveTo(shoulder.x+sign*r*1.16,shoulder.y+r*.55,hx,hy);ctx.stroke();
+    ctx.fillStyle='#edf3e9';ctx.beginPath();ctx.arc(hx,hy,.28*r,0,Math.PI*2);ctx.fill();
+   }
+   ctx.globalAlpha=1-action.follow;
+   const hip={x:s.x,y:s.y-r*.72},toe=action.toe;
+   ctx.strokeStyle=kit;ctx.lineWidth=.46*r;ctx.beginPath();ctx.moveTo(hip.x,hip.y);
+   ctx.quadraticCurveTo((hip.x+toe.x)/2-action.fx*r*.34,hip.y+.55*r,toe.x,toe.y);ctx.stroke();
+   ctx.strokeStyle='#18282d';ctx.lineWidth=.42*r;ctx.beginPath();ctx.moveTo(toe.x-action.fx*.35*r,toe.y+.08*r);ctx.lineTo(toe.x,toe.y);ctx.stroke();
+  }else if(action.kind==='throw_in'){
    const direction={x:action.fx,y:action.fy};
    const head=prepareFootballFigure(s,r,pose,direction).anchors.head;
    const followHands={x:head.x+direction.x*r*(1.1+action.follow*.5),y:head.y+direction.y*r*.6};

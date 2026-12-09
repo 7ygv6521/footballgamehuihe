@@ -1,3 +1,4 @@
+import {puntTiming,puntBall} from './presentation/keeper-punt.js';
 import {validRestart,recoverRestart} from './restarts/referee-incident.js';
 import {EXECUTION_DICE,EXECUTION_BALANCE} from './config/execution-dice.default.js';
 import {passScatter as calibratedPassScatter,shootingProfile,inverseConditional,CALIBRATION} from './calibration-model.js';
@@ -1659,7 +1660,7 @@ function renderStage0() {
   // Dead-ball restarts legitimately rebuild the formation. Conceal only the
   // cut between two settled scenes; live-ball actions never use this mask.
   const event=state.event;
-  if(event){
+  if(event&&!platform.motionReview){
     const exiting=event.result?.outcome==='out'||event.result?.outcome==='goal'||!!event.rules?.verdict;
     const entering=(event.v434Preparation?.index===1&&event.v434Preparation.kind!=='keeper_hold')||!!event.result?.restart;
     const fadeOut=exiting?motionEase((event.elapsed-(event.duration-.14))/.14):0;
@@ -1973,7 +1974,13 @@ function prepareActualBallRouteStage1(event){
  // A foot release must begin at feet even when the preceding result was a hand catch.
  if(event.type==='pass'&&isGoalkeeper(event.actor)&&state.keeperBallMode==='hands'){
   event.v4KeeperRelease={from:{...event.physicalStart,z:.9},to:{x:event.actor.x+attackDir(event.side)*.9,y:event.actor.y,z:0}};
-  event.physicalStart={...event.v4KeeperRelease.to};event.startHeight=0;
+  const quick=event.result.outletIntent==='quick-keeper';
+  if(quick){
+   const dx=event.target.x-event.actor.x,dy=event.target.y-event.actor.y,length=Math.hypot(dx,dy)||1;
+   event.v4KeeperRelease.punt=true;
+   event.v4KeeperRelease.to={x:event.actor.x+1.1*dx/length,y:event.actor.y+1.1*dy/length,z:.46};
+  }
+  event.physicalStart={...event.v4KeeperRelease.to};event.startHeight=event.physicalStart.z;
  }
  if((event.type==='shoot'||event.result.headerLayoff)&&event.result.aerial){
   const a=event.result.aerial;event.physicalStart={...a.contactPoint};event.start={x:a.contactPoint.x,y:a.contactPoint.y};event.startHeight=a.contactPoint.z;
@@ -2227,6 +2234,7 @@ function updateEventMotionStage1(event){
  event.v4PlaybackOverride=true;v4OldUpdateMotion(event);const e=Math.min(event.elapsed,event.duration);
  if(event.v4KeeperRelease&&e<event.releaseTime){
   const d=event.v4KeeperRelease,win=Math.min(.32,Math.max(.06,event.releaseTime)),q=motionEase((e-Math.max(0,event.releaseTime-win))/win);state.ball.x=d.from.x+(d.to.x-d.from.x)*q;state.ball.y=d.from.y+(d.to.y-d.from.y)*q;state.ballZ=.9*(1-q);
+  if(d.punt){const ball=puntBall(d,puntTiming(e,event.releaseTime));state.ball.x=ball.x;state.ball.y=ball.y;state.ballZ=ball.z;}
  }
  if(event.incomingAerial&&e<event.releaseTime){
   const a=event.incomingAerial,q=a.handoffFraction+e/a.incomingRoute.duration,ball=sampleBallRoute(a.incomingRoute,q);
@@ -4794,6 +4802,7 @@ if(!platform.headless)requestAnimationFrame(loop);
   return joined;
  }
  const game={installPlaybackSeam,linkPlaybackRuns,v453Select:v419Select,v453SyncConfiguration:()=>{if(state.roleTuning)applyDecisionTuning(state.roleTuning);},vNextBudget:(e,p)=>v45Performance(e,p).maxSteps,vNextScene:actor=>{const scene=v419Scene(actor);return {...scene,players:scene.players.map(p=>({...p,...snapped(p)}))};},vNextCandidates:scene=>v453Chains.candidates(scene),vNextStep:(scene,chain,stage)=>v453Chains.step(scene,chain,stage),vNextBegin:spec=>beginEvent(spec),v453ChainStats:()=>v453Chains.summary(),setRoutinePreference:(side,id,enabled)=>{const next=setRoutinePreference(state,side,id,enabled);projectRecords.update();return next;},state,teams,benches,buildMatchRecord,startMatch,chooseAutoAction,advanceRound,finishEvent,updateEventMotion,resumeSecondHalf,applyFormation,v416SelectRounds,restartSavedMatch,setPossession,v415Rules,v434Eligible,v416PlayerId,playerPoint,v437CanTackle,v437CollectRoot,v429QueueTuning,v429Tuning,v424Chemistry,v424QueueChemistry,v446Coaching,v446QueueCoaching,v446Response,v446Responses,projectRecords,samplePlayerMotion,render,update,v445SetMode,DECISION_CONFIG,TUNING_DEFAULTS};
+ if(platform.motionReview)game.projectForReview=project;
  if(platform.eventLab)game.loadEventScenario=({kind,side,point,players,seed,minute=1,score=[0,0],mustNotLose=false})=>{
   if(!['kickoff','goal_kick','corner','throw_in','direct_free','penalty','keeper_hold'].includes(kind))throw Error('不支持的验收事件');
   restartSavedMatch();startMatch();if(players){for(const p of teams.flat()){const row=players.find(q=>q.id===v416PlayerId(p));if(!row)throw Error('场景缺少球员 '+v416PlayerId(p));p.x=p.tx=row.x;p.y=p.ty=row.y;}}
