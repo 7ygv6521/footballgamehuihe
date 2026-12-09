@@ -12,7 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm ci
       - name: Simulate with match runtime
-        run: node scripts/make-restart-replays.mjs "$RUNNER_TEMP/lab"
+        run: |
+          node scripts/audit-set-piece-safety.mjs
+          node scripts/make-restart-replays.mjs "$RUNNER_TEMP/lab"
       - name: Stage interactive replays
         run: |
           cp src/set-piece-lab/{index.html,viewer.js} "$RUNNER_TEMP/lab/"
