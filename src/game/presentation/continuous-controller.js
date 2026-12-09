@@ -1,8 +1,8 @@
-import {checkpoint,restore} from '../routines/snapshot.js';
-import {compactPlaybackHistory,playbackSignature} from './continuous-preplan.js';
+import {restore} from '../routines/snapshot.js';
+import {compactPlaybackHistory,playbackSignature,playbackCheckpoint,liveArchives} from './continuous-preplan.js';
 import {copyForPlaybackTransfer,unpackPlaybackTransfer} from './continuous-transfer.js';
 
-const liveFields=['autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','motionClock','playbackTempo','exportFeedback','exportFeedbackTimer','playbackDiagnostics','whistleCue'];
+const liveFields=[...liveArchives,'autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','motionClock','playbackTempo','exportFeedback','exportFeedbackTimer','playbackDiagnostics','whistleCue'];
 const WAIT_TIMEOUT_MS=2000;
 function settingsKey(s){return JSON.stringify([s.coachOrders,s.focusLane,s.roleTuning,s.pendingRoleTuning,s.teamCoaching,s.pendingTeamCoaching,s.teamChemistry,s.pendingChemistry,s.routinePreferences,s.highlightMode]);}
 
@@ -30,12 +30,12 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   }
  }
  function send(event,key){
-  const started=now(),source=checkpoint(game,copyForPlaybackTransfer);
+  const started=now(),source=playbackCheckpoint(game,copyForPlaybackTransfer);
   source.history=copyForPlaybackTransfer(compactPlaybackHistory(source.history));
   const id=++serial;
   pending={id,event,key,step:0};ready=null;buffered=null;
   const m=metrics();m.preplans++;m.totalSnapshotMs+=now()-started;
-  try{worker.postMessage({id,source,routineState:copyForPlaybackTransfer(game.exportRoutineRuntime()),seed:Math.floor(random()*4294967296)});}
+  try{worker.postMessage({id,source,routineState:game.exportRoutineRuntime(copyForPlaybackTransfer),seed:Math.floor(random()*4294967296)});}
   catch(error){available=false;metrics().workerAvailable=false;metrics().workerErrors++;resumeWithoutPlan('post-message');worker.terminate();worker=null;}
  }
  function schedule(event){

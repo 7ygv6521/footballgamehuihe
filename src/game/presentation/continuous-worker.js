@@ -1,5 +1,4 @@
-import {checkpoint} from '../routines/snapshot.js';
-import {compactPlaybackHistory} from './continuous-preplan.js';
+import {compactPlaybackHistory,playbackCheckpoint} from './continuous-preplan.js';
 import {createGame} from '../runtime.js';
 import {preplanNextAction} from './continuous-preplan.js';
 import {packPlaybackTransfer,unpackPlaybackTransfer} from './continuous-transfer.js';
@@ -18,7 +17,7 @@ self.onmessage=({data})=>{
    if(step===1||!plan.graph)return;
    // The first response is already in flight. Use the worker's own match
    // state to prepare one more slot without copying the world from the UI.
-   source=checkpoint(shadow);
+   source=playbackCheckpoint(shadow);
    source.history=compactPlaybackHistory(source.history);
    routines=shadow.exportRoutineRuntime();
    seed=(Math.imul(seed,1664525)+1013904223)>>>0;

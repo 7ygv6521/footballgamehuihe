@@ -1,25 +1,65 @@
-name: Full match frame investigation
+name: Frame pacing preview verification
 on:
   push:
     branches: [preview/frame-pacing-v557]
 permissions:
   contents: read
 jobs:
-  profile:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {seed: 445001, cpu: 3, speed: 5, first: old}
+          - {seed: 551002, cpu: 1, speed: 1, first: new}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - run: npm ci
-      - run: node scripts/profile-frame-build.mjs && npm run build:game
-      - run: npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
-      - name: Trace full match
+      - run: npm ci && npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+      - name: Build two instrumented copies
         run: |
-          python3 -m http.server 8844 --bind 127.0.0.1 --directory public >/tmp/frame-site.log 2>&1 &
-          CAPTURE_FIXTURES=1 PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/profile-full-browser.mjs game-v5-56 baseline.json 445001 3 5
+          git fetch --depth=1 origin 0adeb093b32764428aba765b11eaefb3e73783a9
+          git worktree add --detach "$RUNNER_TEMP/baseline" FETCH_HEAD
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/baseline/node_modules"
+          cp scripts/profile-frame-build.mjs "$RUNNER_TEMP/baseline/scripts/"
+          (cd "$RUNNER_TEMP/baseline" && node scripts/profile-frame-build.mjs && npm run build:game)
+          node scripts/profile-frame-build.mjs && npm run build:game
+          mkdir -p "$RUNNER_TEMP/tests"
+          ln -s "$PWD/public/game-v5-57-preview" "$RUNNER_TEMP/tests/new"
+          ln -s "$RUNNER_TEMP/baseline/public/game-v5-56" "$RUNNER_TEMP/tests/old"
+      - name: Compare two complete matches in Chrome
+        run: |
+          python3 -m http.server 8844 --bind 127.0.0.1 --directory "$RUNNER_TEMP/tests" >/tmp/frame-site.log 2>&1 &
+          export PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core"
+          if [ "${{ matrix.first }}" = old ]; then order="old new"; else order="new old"; fi
+          for version in $order; do
+            node scripts/profile-full-browser.mjs "$version" "$version.json" ${{ matrix.seed }} ${{ matrix.cpu }} ${{ matrix.speed }}
+          done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: full-match-profile
+          name: frame-cpu-${{ matrix.cpu }}
           path: |
-            baseline.json
-            frame-fixtures
+            old.json
+            new.json
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare complete match outcomes
+        run: |
+          git fetch --depth=1 origin 0adeb093b32764428aba765b11eaefb3e73783a9
+          git worktree add --detach "$RUNNER_TEMP/baseline" FETCH_HEAD
+          for seed in 445001 551001 551002; do
+            (cd "$RUNNER_TEMP/baseline" && node scripts/measure-match-decisions.mjs "$seed") > "$RUNNER_TEMP/old.json"
+            node scripts/measure-match-decisions.mjs "$seed" > "$RUNNER_TEMP/new.json"
+            node --input-type=module - "$RUNNER_TEMP" <<'JS'
+          import fs from 'node:fs';import assert from 'node:assert/strict';
+          const read=n=>JSON.parse(fs.readFileSync(process.argv[2]+'/'+n+'.json'));
+          const a=read('old'),b=read('new');delete a.gameVersion;delete b.gameVersion;assert.deepEqual(a,b);
+          console.log('MATCH',b.activeSlots,b.score,b.actionTimingHash);
+          JS
+          done
+          node scripts/verify-loose-race.mjs

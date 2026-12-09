@@ -12,7 +12,14 @@ import {ROUTINE_POLICY} from '../config/routines.default.js';
 const CURRENT_ROUTINES=new Set(['CA07','CA03','CA01','CA04','EX_C01','EX_A01','EX_C02']);
 
 // Input controls belong to the live match. A frozen sequence must never overwrite a new user setting.
-const LIVE_KEYS=['simpleAdmissionBlock','simpleEntryInputLog','actionHistory','roundHistory','log','autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','coachOrders','focusLane','highlightMode','highlightModeChanges','roleTuning','pendingRoleTuning','roleTuningChanges','teamCoaching','pendingTeamCoaching','teamCoachingChanges','teamChemistry','pendingChemistry','chemistryChanges','routinePreferences','routinePreferenceChanges','routineMatchSeed','routineRuntimeStats','motionClock','exportFeedback','exportFeedbackTimer'];
+const LIVE_KEYS=['simpleAdmissionBlock','simpleEntryInputLog','actionHistory','roundHistory','preparationHistory','log','autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','coachOrders','focusLane','highlightMode','highlightModeChanges','roleTuning','pendingRoleTuning','roleTuningChanges','teamCoaching','pendingTeamCoaching','teamCoachingChanges','teamChemistry','pendingChemistry','chemistryChanges','routinePreferences','routinePreferenceChanges','routineMatchSeed','routineRuntimeStats','motionClock','exportFeedback','exportFeedbackTimer'];
+// Queued stages replay against the live match history. Copying the history of
+// every already-played action into every future stage can stall the UI thread.
+function queuedStage(frame){
+ const state={...frame.before.graph.state};
+ for(const field of LIVE_KEYS)delete state[field];
+ return {...frame,before:{graph:{...frame.before.graph,state},history:[]}};
+}
 function shadowPlatform(){
  const noop=()=>{},node={style:{},remove:noop,append:noop,appendChild:noop,replaceChildren:noop,addEventListener:noop,getContext:()=>({}),setAttribute:noop};
  return {headless:true,disableRoutines:true,routineShadow:true,Math,crypto:globalThis.crypto,document:{createElement:()=>({...node}),getElementById:()=>({...node})},window:{},innerWidth:1920,innerHeight:1080,addEventListener:noop,Image:class{},Audio:class{play(){return Promise.resolve()}},requestAnimationFrame:noop,performance:{now:()=>0},location:{search:''},records:{update:noop,archive:noop,newMatch:noop},setTimeout:noop,clearTimeout:noop};
@@ -77,7 +84,7 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
    }
    return false;
   }
-  shadow??=createGame(shadowPlatform());const original=checkpoint(g);restore(shadow,original);shadow.v453SyncConfiguration();
+  shadow??=createGame(shadowPlatform());const original=checkpoint(g,deepClone,['roundHistory','preparationHistory']);original.graph.state.roundHistory=[];original.graph.state.preparationHistory=[];restore(shadow,original);shadow.v453SyncConfiguration();
   for(const {c,admission} of evaluated){
    if(!admission.admitted){
     const {repetition,roll}=admission;
@@ -89,7 +96,7 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
    if(!preview.ok){if(preview.stack&&!preview.reason.startsWith('simple-')&&!preview.reason.startsWith('native-')&&!['phase-boundary','missing-aerial-continuation','intermediate-possession','initial-offside','finish-out-of-range'].includes(preview.reason)){stats.exceptionSamples??=[];if(stats.exceptionSamples.length<3)stats.exceptionSamples.push({template:c.template,stack:preview.stack});}const reason=(c.exp?c.exp+':':'')+preview.reason;stats.rejections[reason]=(stats.rejections[reason]||0)+1;continue;}
    const compatibility=quickAttackCompatible({active:quickForward&&c.side===actor?.side,candidate:c,preview,start:actor?g.playerPoint(actor):null,side:c.side});if(!compatibility.allowed){stats.intentRejections??=[];stats.intentRejections.push({event,id:c.template,...compatibility});continue;}
    const {parameters,roll}=admission;
-   queue=preview.frames.map(f=>({...f,totalStages:preview.frames.length}));
+   queue=preview.frames.map(f=>({...queuedStage(f),totalStages:preview.frames.length}));
    for(const f of queue)Object.assign(f.before.graph.state.event.trace.routine,{parameters,roll,initialChoice:selection?{type:selection.selected.type,target:selection.selected.target,finishingWindow:selection.finishingWindow}:null});
    stats.started++;book.push({event,template:c.template,side:c.side,steps:preview.steps.length});
    stats.maxPlanningMs=Math.max(stats.maxPlanningMs,(globalThis.performance?.now?.()||now)-now);
@@ -98,6 +105,6 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
   stats.maxPlanningMs=Math.max(stats.maxPlanningMs,(globalThis.performance?.now?.()||now)-now);return false;
  }
  return {tryStart,summary:()=>({book:book.map(b=>({...b})),stats,queued:queue.length}),
-  exportState:()=>deepClone({match,queue,book,stats}),
-  importState:value=>{match=value?.match??null;queue=deepClone(value?.queue||[]);book=deepClone(value?.book||[]);stats=deepClone(value?.stats||null);g.state.routineRuntimeStats=stats;}};
+  exportState:(clone=deepClone)=>clone({match,queue,book,stats}),
+  importState:value=>{match=value?.match??null;queue=deepClone((value?.queue||[]).map(queuedStage));book=deepClone(value?.book||[]);stats=deepClone(value?.stats||null);g.state.routineRuntimeStats=stats;}};
 }
