@@ -1,3 +1,4 @@
+import {keeperContactMode,liveDive} from '../presentation/match-keeper.js';
 import {prepareFootballFigure,drawFootballFigure,footballSkinTone,getMangaPortraitCell} from '../presentation/figure.js';
 import {getGamePortrait,GAME_PORTRAIT_FIT} from '../presentation/portrait-catalog.js';
 import {controlledBallVisual} from '../presentation/recorded-event.js';
@@ -26,11 +27,30 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
   const v=e.result.aerial.contactPoint,t=runtime.project(v.x,v.y);dx=(t.x-a.head.x)*weight;dy=(t.y-6-v.z*18.615384615384617*t.s-a.head.y)*weight;
  }
  const sample=player.motionSample||{};
- const target=e?.result?.impactPoint||e?.result?.landing;
- const projected=target&&runtime.project(target.x,target.y);
+ let hands=sample.keeperHands||'open',handMotion=null;
+ if(runtime.isGoalkeeper(player)){
+  const ball=runtime.project(runtime.state.ball.x,runtime.state.ball.y);
+  const figureScale=r/(14*MATCH_OBJECT_SCALE);
+  const live={x:ball.x,y:ball.y-6*figureScale-runtime.state.ballHeight*.8461538461538461};
+  const hit=e?.result?.impactPoint||e?.ballFlight?.end;
+  const box=runtime.gridPenaltyBox(player.side);
+  const inside=hit&&hit.x>=box.xMin&&hit.x<=box.xMax&&hit.y>=box.yMin&&hit.y<=box.yMax;
+  const mode=keeperContactMode(e,player,inside);
+  if(mode&&hit){
+   const initial=e.initialPositions?.get(player)||player,origin=runtime.project(initial.x,initial.y);
+   const projected=runtime.project(hit.x,hit.y),z=hit.z??e.ballFlight.end.z??0;
+   const contact={x:projected.x,y:projected.y-6*figureScale-z*18.615384615384617*projected.s};
+   const save=liveDive({mode,time:e.elapsed,release:e.releaseTime,impact:e.impactTime,end:e.duration,
+    origin,pivot:a.pivot,contact,live,r,facing:player.side===0?1:-1});
+   figure.oriented.pose.lean=save.angle;
+   dx=save.x;dy=save.y;hands=save.mode;handMotion=save.motion;
+  }else if(player===runtime.state.carrier&&runtime.state.keeperBallMode==='hands'&&(!e||player!==e.actor||e.elapsed<e.releaseTime)){
+   hands='hold';handMotion={target:live,reach:1};
+  }
+ }
  const previewPortrait=typeof globalThis.__footballPortraitSample==='function';
  const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(player.side,player.num);
- drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:sample.keeperHands||'open',keeperMotion:projected?{target:{x:projected.x,y:projected.y-(target.z||0)*18.615384615384617*projected.s},reach:sample.keeperReach||0}:null,
+ drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:hands,keeperMotion:handMotion,
   headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
 }
 

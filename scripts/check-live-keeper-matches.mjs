@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const {chromium}=await import(process.env.PLAYWRIGHT_CORE);
+const out=process.argv[2],browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+const samples={},counts={save:0,punch:0,fist:0};let games=0;
+try{
+ for(let seed=451;seed<459;seed++){
+  const page=await browser.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
+  await page.addInitScript(seed=>{
+   let n=seed;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
+   window.requestAnimationFrame=()=>0;
+  },seed);
+  await page.goto('http://127.0.0.1:8837/footballgamehuihe/game-v5-60/');
+  await page.evaluate(async()=>{
+   const {game}=await import(document.querySelector('script[src*="main.js"]').src);
+   window.g=game;game.startMatch();
+  });
+  const result=await page.evaluate(async existing=>{
+   const g=window.g,clips={},count={save:0,punch:0,fist:0};
+   const {keeperContactMode}=await import('./keeper-check.js');
+   const canvas=document.querySelector('#game-container canvas'),crop=document.createElement('canvas');
+   crop.width=800;crop.height=444;
+   let i=0;
+   for(;i<2400&&g.state.phase!=='end';i++){
+    if(g.state.phase==='halftime'){g.resumeSecondHalf();continue;}
+    if(g.state.phase==='tactics')g.advanceRound();
+    if(!g.state.event)g.chooseAutoAction(g.state.nextSide);
+    const e=g.state.event;if(!e)continue;
+    const keeper=g.teams[1-e.side]?.find(p=>p.role.includes('门将'));
+    const h=e.result?.impactPoint||e.ballFlight?.end;
+    // Restrict recorded pass examples to the defending penalty area.
+    const inbox=h&&Math.abs(h.y-40.18)<20&&(keeper?.side===0?h.x<16.5:h.x>99.55);
+    const mode=keeper&&keeperContactMode(e,keeper,inbox);
+    if(mode){
+     count[mode]++;
+     if(!existing.includes(mode)&&!clips[mode]){
+      const clip={index:i,round:g.state.round,kind:e.type,outcome:e.result.outcome,mode,frames:[]};
+      const from=Math.max(0,e.releaseTime-.32),end=e.duration;
+      const before=JSON.stringify([e.result.outcome,e.result.caught,e.result.landing,e.releaseTime,e.impactTime,e.duration]);
+      const y=300+h.y/80.363636*560,x=960+(h.x/116.0526316-.5)*2*(560+h.y/80.363636*260)*.82;
+      const left=Math.max(0,Math.min(canvas.width-800,x-400)),top=Math.max(0,Math.min(canvas.height-444,y-244));
+      for(let j=0;j<=Math.ceil((end-from)*24);j++){
+       e.elapsed=Math.min(end,from+j/24);g.updateEventMotion(e);g.render();
+       crop.getContext('2d').drawImage(canvas,left,top,800,444,0,0,800,444);
+       clip.frames.push(crop.toDataURL('image/jpeg',.83).split(',')[1]);
+      }
+      if(before!==JSON.stringify([e.result.outcome,e.result.caught,e.result.landing,e.releaseTime,e.impactTime,e.duration]))throw Error('Rendering changed settlement');
+      clips[mode]=clip;
+     }
+    }
+    e.elapsed=e.duration;g.updateEventMotion(e);g.finishEvent();
+   }
+   return {clips,count,finished:g.state.phase==='end',events:i};
+  },Object.keys(samples));
+  assert.ok(result.finished,'Match did not finish');assert.deepEqual(errors,[]);games++;
+  for(const [key,n] of Object.entries(result.count))counts[key]+=n;
+  for(const [key,{frames,...info}] of Object.entries(result.clips)){
+   const dir=process.env.RUNNER_TEMP+'/save-'+key;fs.mkdirSync(dir,{recursive:true});
+   frames.forEach((jpg,i)=>fs.writeFileSync(dir+'/'+String(i).padStart(4,'0')+'.jpg',Buffer.from(jpg,'base64')));
+   execFileSync('ffmpeg',['-y','-loglevel','error','-framerate','24','-i',dir+'/%04d.jpg','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-movflags','+faststart',out+'/'+key+'.mp4']);
+   samples[key]={seed,...info};
+  }
+  await page.close();console.log('MATCH_DONE',seed,result.events,result.count);
+  if(games>=3&&Object.keys(samples).length===3)break;
+ }
+ assert.ok(counts.save>0&&counts.punch>0);console.log('LIVE_SAMPLES',JSON.stringify({games,counts,samples}));
+}finally{await browser.close();}
