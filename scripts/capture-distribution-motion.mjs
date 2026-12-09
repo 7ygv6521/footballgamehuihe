@@ -21,6 +21,7 @@ try{for(const kind of ['throw','keeper']){
  }
  assert.ok(hashes.size>9);assert.deepEqual(errors,[]);
  if(kind==='keeper'){
+  assert.ok(info.contact>=.55&&info.contact-info.drop>=.25,'punt dropped too late');
   const check=await page.evaluate(()=>{const m=motionReview;return [m.frame(m.drop).ball,m.frame(m.contact-.00001).ball,m.frame(m.contact+.00001).ball]});
   assert.ok(check[0][2]>check[1][2]+.32,JSON.stringify(check));assert.ok(check[1][2]>.26,JSON.stringify(check));
   assert.ok(Math.hypot(...check[1].map((v,i)=>v-check[2][i]))<.32,JSON.stringify(check));

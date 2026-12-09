@@ -22,7 +22,7 @@ jobs:
           ln -s ../game-v5-59/assets "$site/motion-capture/assets"
           ./node_modules/.bin/esbuild src/motion-review/capture.js --bundle --format=esm --target=es2022 --outfile="$site/motion-capture/capture.js"
           npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
-          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          if ! command -v ffmpeg >/dev/null || ! fc-list :lang=zh | rg -q .; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk; fi
           python3 -m http.server 8842 --bind 127.0.0.1 --directory "$site" >"$RUNNER_TEMP/motion-server.log" 2>&1 &
           cp src/motion-review/index.html "$site/release-motion-review/index.html"
           PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs" node scripts/capture-distribution-motion.mjs "$site/release-motion-review" "$RUNNER_TEMP/frames"

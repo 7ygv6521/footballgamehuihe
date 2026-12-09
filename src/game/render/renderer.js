@@ -318,7 +318,7 @@ function drawPlayers() {
     if(restart?.pre&&restart.kind==='throw_in')thrownBall=restart.ball;
     const livePose=restart?{lean:restart.kind==='keeper_punt'?restart.lean:restart.kind==='throw_in'?-15*restart.wind+19*Math.sin(restart.follow*Math.PI):(-19*restart.wind+24*(1-restart.follow)*restart.u),shift:0,lift:0,lag:0,squash:[1,1],restart}:p.motionPose;
     runtime.drawMotionFigure(p,s,r,event?livePose:(liveStoppage?p.motionPose:globalPose),event?p.motionFacing:(liveStoppage?(p.motionFacing||runtime.attackDir(p.side)):runtime.attackDir(p.side)));
-    if (p.reaction && !p.reaction.startsWith('主动·')) {
+    if (!runtime.reviewCloseup && p.reaction && !p.reaction.startsWith('主动·')) {
       const label = reactionText[p.reaction] || p.reaction;
       runtime.ctx.font = `bold ${Math.round(13 * MATCH_OBJECT_SCALE)}px Inter`;
       const labelWidth = runtime.ctx.measureText(label).width + 14;
@@ -1098,7 +1098,8 @@ function drawMotionFigureStage2(p,s,r,pose,facing){runtime.v415Draw(p,s,r,pose,f
    ctx.globalAlpha=1;const shoulder={x:s.x,y:s.y-r*1.85};
    const kit=p.side===0?'#f5c518':'#7dff6a';
    for(const sign of [-1,1]){
-    const u=action.open,hx=action.hand.x+sign*r*(.48+u*.58)-action.fx*r*u*.5,hy=action.hand.y+r*u*.35;
+    const u=action.open,relax=action.follow*action.follow,restX=shoulder.x+sign*1.95*r,restY=shoulder.y-.55*r;
+    const hx=(1-relax)*(action.hand.x+sign*r*(.48+u*.58)-action.fx*r*u*.5)+relax*restX,hy=(1-relax)*(action.hand.y+r*u*.35)+relax*restY;
     ctx.strokeStyle=kit;ctx.lineWidth=r*.42;ctx.beginPath();ctx.moveTo(shoulder.x+sign*r*.48,shoulder.y);
     ctx.quadraticCurveTo(shoulder.x+sign*r*1.16,shoulder.y+r*.55,hx,hy);ctx.stroke();
     ctx.fillStyle='#edf3e9';ctx.beginPath();ctx.arc(hx,hy,.28*r,0,Math.PI*2);ctx.fill();
