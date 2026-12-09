@@ -1,0 +1,20 @@
+name: Check the published frame review
+on:
+  push:
+    branches: [preview/frame-pacing-v557]
+    paths: [.github/workflows/check-frame-pages.yml]
+permissions:
+  contents: read
+jobs:
+  public-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+      - name: Open the public Pages URL and switch each replay
+        run: |
+          site='https://7ygv6521.github.io/footballgamehuihe/game-v5-57-preview/'
+          curl --fail --retry 3 --silent --show-error "${site}fixtures/index.json" | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{if(!JSON.parse(s).some(x=>x.key==='late'))process.exit(1)})"
+          sed 's#http://127.0.0.1:8844/footballgamehuihe/game-v5-57-preview/#https://7ygv6521.github.io/footballgamehuihe/game-v5-57-preview/#' scripts/verify-frame-review.mjs > scripts/check-published-frame.mjs
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/check-published-frame.mjs
