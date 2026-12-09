@@ -1,0 +1,34 @@
+name: Check completed match archives on the preview
+on:
+  push:
+    branches: [preview/frame-pacing-v557]
+    paths: [.github/workflows/frame-archive.yml]
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+      - run: |
+          node scripts/profile-frame-build.mjs && npm run build:game
+          python3 -m http.server 8844 --bind 127.0.0.1 --directory public >/tmp/frame-archive.log 2>&1 &
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const s=fs.readFileSync('scripts/profile-full-browser.mjs','utf8');
+          const spot='const report=await page.evaluate';
+          if(!s.includes(spot))throw Error('Missing end-of-match boundary');
+          const check=`const archive=await page.evaluate(()=>{
+            const g=window.trial,r=g.projectRecords.current(),saved=g.projectRecords.sessionMatches()[0];
+            return {rounds:r.rounds.map(q=>q.round),phase:r.match.phase,events:r.events.length,preps:r.preparationRounds.length,
+             saved:saved&&{events:saved.events.length,preps:saved.preparationCount,phase:saved.status}};
+          });
+          assert.deepEqual(archive.rounds,Array.from({length:80},(_,i)=>i+1));assert.equal(archive.phase,'end');
+          assert.ok(archive.preps>0&&archive.events>=240);
+          assert.deepEqual(archive.saved,{events:archive.events,preps:archive.preps,phase:'complete'});
+          console.log('ARCHIVE',archive.rounds.length,archive.events,archive.preps);`;
+          fs.writeFileSync('scripts/profile-archives.mjs',s.replace(spot,check+'\n'+spot));
+          JS
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/profile-archives.mjs game-v5-57-preview archive.json 551001 1 5
