@@ -5,7 +5,7 @@ function chooseAutoAction(side){
   runtime.recoverDeadBall(prep?.restart,'死球缺少有效重开信息');prep=null;
  }
  if(!prep&&rules.pending&&runtime.PHASE_CONFIG[rules.pending.kind])prep=runtime.v434OpenPreparation(rules.pending.kind,runtime.v434Taker(rules.pending),rules.pending);
- if(!prep&&runtime.state.carrier&&runtime.isGoalkeeper(runtime.state.carrier)&&runtime.state.keeperBallMode==='hands'&&runtime.state.v434KeeperReady!==runtime.state.carrier&&!rules.pending)prep=runtime.v434OpenPreparation('keeper_hold',runtime.state.carrier);
+ if(!prep&&runtime.state.carrier&&runtime.isGoalkeeper(runtime.state.carrier)&&runtime.state.keeperBallMode==='hands'&&runtime.state.v434KeeperReady!==runtime.state.carrier&&!rules.pending){if(runtime.tryQuickKeeperRelease(runtime.state.carrier))return;prep=runtime.v434OpenPreparation('keeper_hold',runtime.state.carrier);}
  if(prep){if(prep.completed<prep.total)return runtime.v434BeginPreparation(prep);runtime.state.v434Preparation=null;if(prep.kind==='keeper_hold'){runtime.state.v434KeeperReady=prep.holder;runtime.state.keeperBallMode='hands';}else prep.restart.v434PreparedRounds=prep.completed;}
  runtime.v429CommitTuning();runtime.v424CommitChemistry();runtime.v422PossessionBoundary();
  if(!rules.pending&&runtime.tryRoutine?.())return;

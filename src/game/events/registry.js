@@ -12,9 +12,10 @@ import {event as n2} from './corner/v0_2.js';
 import {event as n3} from './throw_in/v0_2.js';
 import {event as n4} from './direct_free/v0_2.js';
 import {event as n5} from './penalty/v0_2.js';
+import {corner,freeKick} from './restart-layout-v03.js';
 export const EVENT_ENGINE_VERSION='5.31-event-engine-3';
-const versions=Object.freeze([e0,e1,e2,e3,e4,e5,n0,n1,n2,n3,n4,n5,g3,g4]);
+const versions=Object.freeze([e0,e1,e2,e3,e4,e5,n0,n1,n2,n3,n4,n5,g3,g4,corner,freeKick]);
 export const EVENT_LABELS=Object.freeze(Object.fromEntries(versions.map(e=>[e.kind,e.label])));
 export const EVENT_VERSIONS=Object.freeze(Object.fromEntries(Object.keys(EVENT_LABELS).map(kind=>[kind,Object.freeze(Object.fromEntries(versions.filter(e=>e.kind===kind).map(e=>[e.version,e])))])));
-export function resolveEventVersions(input={}){return Object.freeze(Object.fromEntries(Object.keys(EVENT_LABELS).map(kind=>{const version=input[kind]||(kind==='goal_kick'?'0.4':'0.2');if(!EVENT_VERSIONS[kind][version])throw Error('不支持的事件版本：'+kind+' '+version);return [kind,version];})));}
+export function resolveEventVersions(input={}){return Object.freeze(Object.fromEntries(Object.keys(EVENT_LABELS).map(kind=>{const version=input[kind]||(kind==='goal_kick'?'0.4':['corner','direct_free'].includes(kind)?'0.3':'0.2');if(!EVENT_VERSIONS[kind][version])throw Error('不支持的事件版本：'+kind+' '+version);return [kind,version];})));}
 export function eventVersion(kind,manifest){const version=manifest[kind],event=EVENT_VERSIONS[kind]?.[version];if(!event)throw Error('事件版本不存在：'+kind+' '+version);return event;}
