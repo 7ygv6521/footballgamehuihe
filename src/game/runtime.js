@@ -791,6 +791,10 @@ function planSimultaneousMovementStage0(event,responses){
  const all=teams.flat(),occupied=new Set(all.map(p=>v45CellKey(cellOf(playerPoint(p))))),reserved=new Set(),moved=new Set();
  const options=(p,budget=v45Performance(event,p).maxSteps)=>{
   const from=event.initialPositions.get(p),start=cellOf(from),blocked=new Set(reserved);blocked.delete(v45CellKey(start));const cells=[];
+  if(event.type==='carry'&&p===event.actor&&event.result.moveIntent==='dribble'){
+   for(const d of teams[1-p.side])blocked.delete(v45CellKey(cellOf(event.initialPositions.get(d))));
+  }
+  const routes=reachableGridPaths(start,blocked,budget);
   for(let row=Math.max(0,start.row-budget);row<=Math.min(GRID_ROWS-1,start.row+budget);row++)for(let col=Math.max(0,start.col-budget);col<=Math.min(GRID_COLS-1,start.col+budget);col++){
    const c={col,row},key=v45CellKey(c);if(reserved.has(key)||occupied.has(key)&&key!==v45CellKey(start))continue;
    // A diving keeper may reach toward an occupied square, but cannot finish
@@ -799,9 +803,8 @@ function planSimultaneousMovementStage0(event,responses){
    if(event.type==='carry'&&p===event.actor){
     if(event.result.moveIntent==='protect'&&(c.col!==start.col||c.row!==start.row))continue;
     if(occupied.has(v45CellKey(c))&&(c.col!==start.col||c.row!==start.row))continue;
-    if(event.result.moveIntent==='dribble')for(const d of teams[1-p.side])blocked.delete(v45CellKey(cellOf(event.initialPositions.get(d))));
    }
-   const path=findGridPath(start,c,blocked,budget);if(!path)continue;
+   const path=routes.get(key)?.path;if(!path)continue;
    if(event.type==='carry'&&p===event.actor&&event.result.moveIntent==='advance'&&path.slice(1).some(v=>teams[1-p.side].some(d=>cellDistance(v,cellOf(event.initialPositions.get(d)))<=1)))continue;
    const points=path.map(c=>cellPoint(c.col,c.row));points[0]={...from};
    if(event.v49ReturningKeepers?.has(p)&&points.length===1&&dist(from,cellPoint(col,row))>.01)points.push(cellPoint(col,row));
