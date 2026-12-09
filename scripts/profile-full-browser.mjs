@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {gzipSync} from 'node:zlib';
 import {encodeFixture} from '../src/frame-review/fixture.js';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
@@ -27,7 +26,8 @@ try{
   function remember(ms,action,work){
    if(!sent||!work.some(w=>w.name==='send'&&w.ms>=12))return;
    const state=sent.source.graph.state,e=state.event;
-   if(!e?.actor||e.v434Preparation||e.result.restart)return;
+   if(!e?.actor||e.v434Preparation||e.result.restart||sent.source.history.length>110)return;
+   if(!work.some(w=>w.name==='send'&&w.action[0]===sent.source.history.length&&w.action[2]===e.type))return;
    const key=e.type,old=picks.get(key);
    if(!old||old.ms<ms)picks.set(key,{data:sent,ms,action:[sent.source.history.length+1,state.round,key,e.result.outcome,e.actor.num]});
   }
@@ -56,8 +56,15 @@ try{
   assert.ok(picks.length>=2,'at least two measured clips required');fs.mkdirSync('frame-fixtures',{recursive:true});
   await page.addScriptTag({content:'window.encodeFrameFixture='+encodeFixture.toString()});
   for(const pick of picks){
-   const packed=await page.evaluate(key=>window.encodeFrameFixture(reviewPicks.get(key).data),pick.key);
-   const bytes=gzipSync(JSON.stringify(packed));fs.writeFileSync('frame-fixtures/'+pick.key+'.json.gz',bytes);pick.bytes=bytes.length;
+   const packed=await page.evaluate(async key=>{
+    const pick=reviewPicks.get(key);reviewPicks.delete(key);
+    const enc=window.encodeFrameFixture(pick.data);
+    const stream=new Blob([JSON.stringify(enc)]).stream().pipeThrough(new CompressionStream('gzip'));
+    const bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+    let text='';for(let i=0;i<bytes.length;i+=16000)text+=String.fromCharCode(...bytes.subarray(i,i+16000));
+    return btoa(text);
+   },pick.key);
+   const bytes=Buffer.from(packed,'base64');console.log('case',pick.key,pick.action,bytes.length);fs.writeFileSync('frame-fixtures/'+pick.key+'.json.gz',bytes);pick.bytes=bytes.length;
   }
   fs.writeFileSync('frame-fixtures/index.json',JSON.stringify(picks));console.log('FRAME_CASES',JSON.stringify(picks));
  }

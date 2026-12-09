@@ -2,6 +2,7 @@ name: Frame pacing preview verification
 on:
   push:
     branches: [preview/frame-pacing-v557]
+    paths: [src/game/**, scripts/profile-frame-build.mjs]
 permissions:
   contents: read
 jobs:
