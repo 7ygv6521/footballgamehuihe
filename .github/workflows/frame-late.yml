@@ -1,0 +1,26 @@
+name: Capture late-match frame review
+on:
+  push:
+    branches: [preview/frame-pacing-v557]
+    paths: [.github/workflows/frame-late.yml]
+permissions:
+  contents: read
+jobs:
+  cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+      - run: |
+          git fetch --depth=1 origin 0adeb093b32764428aba765b11eaefb3e73783a9
+          git worktree add --detach "$RUNNER_TEMP/before" FETCH_HEAD
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/before/node_modules"
+          cp scripts/profile-late-build.mjs "$RUNNER_TEMP/before/scripts/profile-frame-build.mjs"
+          (cd "$RUNNER_TEMP/before" && CAPTURE_FIXTURES=1 node scripts/profile-frame-build.mjs && npm run build:game)
+          python3 -m http.server 8844 --bind 127.0.0.1 --directory "$RUNNER_TEMP/before/public" >/tmp/case-site.log 2>&1 &
+          CAPTURE_FIXTURES=1 PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/profile-late-browser.mjs game-v5-56 profile.json 445001 3 5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-cases
+          path: frame-fixtures
