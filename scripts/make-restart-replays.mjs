@@ -16,7 +16,7 @@ for(const key of Object.keys(cases)){
   if(i<5||tags.some(t=>!found.has(t))){
    for(const t of tags){found.add(t);manifest.examples[key+'-'+t]??=seed;}
    const file=key+'-'+seed+'.json';
-   fs.writeFileSync(out+'/replays/'+file,JSON.stringify(r));rows.push({seed,file,choice:r.choice,keeperUp:r.keeperUp});
+   fs.writeFileSync(out+'/replays/'+file,JSON.stringify(r));rows.push({seed,file,choice:r.choice,keeperUp:r.keeperUp,penaltyOutcome:key==='penalty'?(action.parried?'parry':action.outcome):undefined});
   }
   if(i>=4&&targets.every(t=>found.has(t))&&(key!=='penalty'||found.has('parry')))break;
  }

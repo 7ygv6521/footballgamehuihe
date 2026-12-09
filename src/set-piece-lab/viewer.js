@@ -5,7 +5,7 @@ const generated=new Map();let worker;
 let data,manifest,key,cursor=0,total=0,speed=1,active=true,last=0,token=0;
 const format=id=>id==null?'':(id.split('-')[0]==='0'?'蓝':'红')+id.split('-')[1]+'号';
 const option=(value,label)=>new Option(label,value);
-function sampleName(row){return (names[row.choice]||'出球')+(key.startsWith('corner')?(row.keeperUp?' · 门将上前':' · 门将留后'):'');}
+function sampleName(row){if(key==='penalty'&&row.penaltyOutcome)return ({parry:'门将扑出 · 争第二点',saved:'门将扑救',goal:'点球入网',out:'射门出界',miss:'射偏'}[row.penaltyOutcome]||'点球 · 后续处理');return (names[row.choice]||'出球')+(key.startsWith('corner')?(row.keeperUp?' · 门将上前':' · 门将留后'):'');}
 function selectCase(seed){key=el('scenario').value;const rows=manifest.runs[key];el('sample').replaceChildren(...rows.map((r,i)=>option(r.seed,(i+1)+'　'+sampleName(r))));if(rows.some(r=>r.seed===seed))el('sample').value=String(seed);return load();}
 async function load(){const id=++token,row=manifest.runs[key].find(r=>String(r.seed)===el('sample').value);
  let next=generated.get(key+'-'+row.seed);if(!next){const res=await fetch('./replays/'+row.file);if(!res.ok)throw Error('读取片段失败');next=await res.json();}if(id!==token)return;
