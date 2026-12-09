@@ -17,7 +17,7 @@ try{
   const slow=[],frames=[],quiet=[],samples={};let last=0,bx,by,bz,still=0,oldEvent=null;
   window.frameData={slow,frames,quiet,samples};
   let work=[],sent=null,raw=null;
-  window.captureRawQueue=(source,routineState)=>{raw=routineState?.queue?.length?{source,routineState,seed:0}:null;};
+  window.captureRawQueue=(source,routineState)=>{raw={source,routineState,seed:0};};
   const picks=new Map();window.reviewPicks=picks;
   const post=Worker.prototype.postMessage;
   Worker.prototype.postMessage=function(data,...rest){
@@ -41,7 +41,14 @@ try{
    if(!old||old.ms<ms)picks.set(key,{data:sent,ms,action:[sent.source.history.length+1,state.round,key,e.result.outcome,e.actor.num]});
   }
   const tag=()=>{const s=window.trial?.state,e=s?.event;return s?[s.actionHistory.length,s.round,e?.type||s.phase,e?.result?.outcome||'',e?.actor?.num||0]:[]};
-  window.frameProbe=(name,fn)=>{const before=performance.now(),action=tag();try{return fn();}finally{const ms=performance.now()-before;if((samples[name]??=[]).length<200000)samples[name].push(ms);if(ms>=5)work.push({name,ms:Math.round(ms),action});}};
+  window.frameProbe=(name,fn)=>{const before=performance.now(),action=tag();try{return fn();}finally{const ms=performance.now()-before;
+   if(name==='send'&&raw?.source.history.length>110){
+    const src=raw.source,e=src.graph.state.event,old=picks.get('late');
+    if(e?.actor&&!e.v434Preparation&&(!old||ms>old.sendMs)){
+     picks.set('late',{data:raw,ms,sendMs:ms,action:[src.history.length+1,src.graph.state.round,e.type,e.result.outcome,e.actor.num]});
+    }
+   }
+   if((samples[name]??=[]).length<200000)samples[name].push(ms);if(ms>=5)work.push({name,ms:Math.round(ms),action});}};
   function frame(t){const s=window.trial?.state;if(s&&s.phase!=='setup'){
    const action=tag(),dt=t-last;
    if(last){frames.push(dt);if(dt>100){slow.push({ms:Math.round(dt),action,work});remember(dt,action,work);}}
@@ -76,7 +83,8 @@ try{
  assert.equal(report.end,'end');assert.equal(errors.length,0,JSON.stringify(errors));assert.ok(report.history>=240);
  clearInterval(timer);
  if(process.env.CAPTURE_FIXTURES){
-  const picks=await page.evaluate(()=>[...reviewPicks].sort((a,b)=>b[1].ms-a[1].ms).slice(0,4).map(([key,v])=>({key,ms:Math.round(v.ms),action:v.action})));
+  const picks=await page.evaluate(()=>[...reviewPicks].sort((a,b)=>Number(b[0]==='late')-Number(a[0]==='late')||b[1].ms-a[1].ms).slice(0,4).map(([key,v])=>({key,ms:Math.round(v.ms),action:v.action})));
+  console.log('Selected clips',picks);
   assert.ok(picks.some(p=>p.key==='late'),'a late-match heavy queue is required');fs.mkdirSync('frame-fixtures',{recursive:true});
   await page.addScriptTag({content:'window.encodeFrameFixture='+encodeFixture.toString()});
   for(const pick of picks){

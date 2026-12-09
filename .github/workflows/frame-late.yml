@@ -2,7 +2,7 @@ name: Capture late-match frame review
 on:
   push:
     branches: [preview/frame-pacing-v557]
-    paths: [.github/workflows/frame-late.yml]
+    paths: [.github/workflows/frame-late.yml, scripts/profile-late-browser.mjs]
 permissions:
   contents: read
 jobs:
