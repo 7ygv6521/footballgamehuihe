@@ -12,13 +12,13 @@ for(const key of Object.keys(cases)){
   const action=r.clips.find(c=>!c.prep);
   if(key==='keeper_hold'&&r.choice==='hold')tags.push(action.secureOutlet?'safe-short':'punt');
   if(key==='penalty'&&action.runners.length>=4)tags.push('follow');
-  if(action.parried)tags.push('parry');
+  if(key==='penalty'&&action.outcome!=='goal')tags.push(action.outcome);if(action.parried)tags.push('parry');
   if(i<5||tags.some(t=>!found.has(t))){
    for(const t of tags){found.add(t);manifest.examples[key+'-'+t]??=seed;}
    const file=key+'-'+seed+'.json';
    fs.writeFileSync(out+'/replays/'+file,JSON.stringify(r));rows.push({seed,file,choice:r.choice,keeperUp:r.keeperUp});
   }
-  if(i>=4&&targets.every(t=>found.has(t)))break;
+  if(i>=4&&targets.every(t=>found.has(t))&&(key!=='penalty'||found.has('parry')))break;
  }
  console.log('REPLAY',key,rows.map(r=>[r.seed,r.choice,r.keeperUp]));
  assert.ok(targets.every(t=>found.has(t)),key+' missing '+targets.filter(t=>!found.has(t)));
