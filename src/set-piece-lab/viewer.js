@@ -29,7 +29,9 @@ function draw(){
  if(p.id===c.actor)path(()=>ctx.arc(x,y,2.32,0,Math.PI*2),'#f1dc91',.4);
  if(p.keeper){ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle=p.side?'#ff9379':'#81cfe9';ctx.fillRect(-1.6,-1.6,3.2,3.2);ctx.restore();}
  else circle(x,y,1.65,p.side?'#ff9379':'#81cfe9');
+ const task=c.tasks?.find(t=>t[0]===p.id)?.[1];if(task==='门将争顶'||task==='留后保护'){ctx.fillStyle='#fff3ca';ctx.font='bold 1.9px system-ui';ctx.textAlign='center';ctx.fillText(task,x,y-2.65);}
  ctx.font='bold 2.05px system-ui';ctx.fillStyle='#102822';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.num,x,y+.06);});
+ if(!c.prep&&i>=1){path(()=>{for(let j=Math.max(0,Math.floor(i)-6);j<=Math.floor(i);j++){const frame=c.frames[j],ex=frame[0],ey=frame[1]-Math.min(frame[2]*.65,4.5)-.45;if(j===Math.max(0,Math.floor(i)-6))ctx.moveTo(ex,ey);else ctx.lineTo(ex,ey);}},'#ead897a6',.29);}
  const bx=v(0),by=v(1),z=Math.max(0,v(2));circle(bx,by,.73,'#122d2290');circle(bx,by-Math.min(z*.65,4.5)-.45,.76,'#fff9de');path(()=>ctx.arc(bx,by-Math.min(z*.65,4.5)-.45,.76,0,Math.PI*2),'#32372e',.17);
  const end=cursor>=total-.001;el('phase').textContent=end?'本脚结算':c.prep?'准备站位':c===data.clips.find(v=>!v.prep)?'出球':'后续争抢';
  el('situation').textContent=end?(data.result==='goal'?'进球':data.controller?format(data.controller)+' 控球':outcome[data.result]||'本脚结束，球权尚未落实到具体球员'):(c.prep?c.description:format(c.actor)+' · '+c.description+(c.receiver?' → '+format(c.receiver):''));

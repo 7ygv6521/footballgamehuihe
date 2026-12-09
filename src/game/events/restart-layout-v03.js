@@ -38,6 +38,23 @@ function assign(scene){
    const t=(i-(wall-1)/2)*W/C;
    move(defenders[i],{x:scene.point.x+dx/d*12-dy/d*t,y:scene.point.y+dy/d*12+dx/d*t},'人墙');
   }
+  if(wall===3){
+   // Three neighbouring cells meet at a grid vertex. Stand shoulder-to-shoulder
+   // there while retaining distinct occupancy for ordinary play after the kick.
+   const members=defenders.slice(0,3),occupied=new Set(plan.assignments.filter(a=>!members.includes(a)).map(a=>cellKey(a.target)));
+   const aim={x:scene.point.x+10.6*dx/d,y:scene.point.y+10.6*dy/d};
+   let best=null;
+   for(let c=1;c<C;c++)for(let r=1;r<R;r++)for(const tilt of [-.28,.28]){
+    const vx=c*W/C,vy=r*H/R;
+    const line=[-1,0,1].map(t=>({x:vx+.065+t*tilt,y:vy-.065+t*.95}));
+    const keys=line.map(cellKey);
+    if(new Set(keys).size!==3||keys.some(key=>occupied.has(key)))continue;
+    if(line.some((p,i)=>!plan.legal(person(members[i].id),p)||owned.some(a=>Math.hypot(a.target.x-p.x,a.target.y-p.y)<1)))continue;
+    const cost=Math.hypot(vx-aim.x,vy-aim.y)+Math.abs((tilt*dx+.95*dy)/d);
+    if(!best||cost<best.cost)best={cost,line};
+   }
+   if(best)members.forEach((a,i)=>{a.target=best.line[i];});
+  }
   if(wall===1)for(let i=1;i<3;i++)move(defenders[i],{x:goalX-up*(8+4*i),y:H/2+(i===1?-8:8)},'禁区保护');
   const goalie=opponent.find(a=>person(a.id).keeper);
   move(goalie,{x:goalX-up*2,y:H/2+(dy===0?2:Math.sign(dy)*2)},'门线保护');
