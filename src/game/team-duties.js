@@ -158,7 +158,8 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
   return true;
  }
  const dutyOutletCache=createOutletQualityCache(attackers,enemies,side);
- function candidate(p,slot,target){
+ function baseCandidate(p,slot,original){
+  let target=original;
   if(slot.extra.styleOnly&&(!p.coachResponse.strength||p.coachResponse.order!==slot.extra.styleOnly))return null;
   if(slot.extra.outletMinCurrentDepth!=null&&((p.side===0?p.x:116.052631578947-p.x)<slot.extra.outletMinCurrentDepth||positionCategory(p.role)==='defender'))return null;
   if(slot.extra.onlyPlayer&&slot.extra.onlyPlayer!==p.id)return null;
@@ -171,7 +172,8 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
    const limit=playerLine+(slot.kind==='MARK'?structure.markAheadLine:structure.coverAheadLine),u=Math.min(du(target),limit);target=bound({x:defending===0?u:116.052631578947-u,y:target.y});
   }
   if(p.side===side&&!['REST_DEFENCE','MARK','COVER'].includes(slot.kind)&&!onside(target))return null;
-  if(!patchAllows(p,slot,target))return null;
+  const lastCover=decisionPatch(p)?.selected&&decisionPatch(p).rule==='keepLastCover';
+  if(!lastCover&&!patchAllows(p,slot,target))return null;
   // Width must not drag an advanced outlet back to the old ball during a forward delivery.
   if(advances&&p.side===side&&slot.kind==='SUPPORT_WIDE'&&dir*(target.x-p.x)<-TACTICAL_POLICY.wideRetreatAllowance)return null;
   if(slot.extra.weakWidth&&(target.y-40.1818181818182)*(ball.y-40.1818181818182)>0)return null;
@@ -192,22 +194,61 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
   score+=Math.log(laneInfluence(p,target,{...p.coachResponse,strength:(p.side===side&&['SUPPORT','SUPPORT_WIDE','FORWARD_RUN'].includes(slot.kind)||slot.kind==='COUNTER')&&!slot.extra.weakWidth&&!slot.extra.crossingRun?p.coachResponse.strength:0},config).multiplier)*TEAM_PLAN.preferenceGain;
   score+=tacticalSlotBonus(p,slot,transition);
   score+=dutyTacticalInfluence(p,slot,{attacking:p.side===side,transition,ball,target,emergency:emergencyDefence});
-  let departure=null;if(p.side===side&&['SUPPORT','SUPPORT_WIDE','FORWARD_RUN'].includes(slot.kind)){
+  const movesOut=p.side===side&&['SUPPORT','SUPPORT_WIDE','FORWARD_RUN'].includes(slot.kind);
+  if(movesOut){
    const transit=geometryTransitRisk(slot.extra.supportAnchor||ball,target,enemies,{config}),outlet=geometryOutletQuality(target,p.id,attackers,enemies,side,config,dutyOutletCache);score-=transit.risk*config.risk.transitCosts[ballU<35?'back':ballU<70?'middle':'front']+outlet.penalty*.5;score+=geometryLocation(target,side).value*45;
    if(slot.kind==='FORWARD_RUN')score+=Math.min(21,progress)*.25;
-   // Geometry cost applies to the actual last marker/cover, regardless of nominal role.
-   departure=attackDeparture(p,target,protectionRemaining());score-=departure.cost;
   }
-  const coordination=config.coordination.levels[level(p.side)];for(const t of claimed.filter(t=>t.side===p.side))score-=(key(t.target)===key(target)?coordination.overlapCost+structure.duplicateCost[level(p.side)]:0)+Math.max(0,TEAM_PLAN.development.spacingRadius-distance(t.target,target))/TEAM_PLAN.development.spacingUnit*(coordination.proximityCost+structure.spacingGain[level(p.side)])*(slot.kind==='MARK'?.3:1);
-  if(!['MARK','APPROACH'].includes(slot.kind)){const density=players.filter(q=>q.side===p.side&&q.id!==p.id&&!q.keeper).reduce((n,q)=>n+Math.max(0,1-distance(q,target)/TEAM_PLAN.development.densityRadius),0);score-=density*TEAM_PLAN.development.densityCost*(level(p.side)-1)/4;}
-  // Low chemistry may duplicate intentions. It never permits an illegal final overlap.
+  let densityCost=0;
+  if(!['MARK','APPROACH'].includes(slot.kind)){
+   const density=players.filter(q=>q.side===p.side&&q.id!==p.id&&!q.keeper).reduce((n,q)=>n+Math.max(0,1-distance(q,target)/TEAM_PLAN.development.densityRadius),0);
+   densityCost=density*TEAM_PLAN.development.densityCost*(level(p.side)-1)/4;
+  }
+  return {p,slot,target,original,score,continued,same,regional,lastCover,movesOut,densityCost};
+ }
+ // These terms depend on who has already claimed a duty in this allocation.
+ function scoreWithClaims(base,protection){
+  const {p,slot,target}=base;
+  const departure=base.movesOut||base.lastCover?attackDeparture(p,target,protection):null;
+  if(base.lastCover&&departure.cost!==0)return null;
+  let score=base.score;
+  if(base.movesOut)score-=departure.cost;
+  const coordination=config.coordination.levels[level(p.side)];
+  for(const t of claimed){
+   if(t.side!==p.side)continue;
+   score-=(key(t.target)===key(target)?coordination.overlapCost+structure.duplicateCost[level(p.side)]:0)+Math.max(0,TEAM_PLAN.development.spacingRadius-distance(t.target,target))/TEAM_PLAN.development.spacingUnit*(coordination.proximityCost+structure.spacingGain[level(p.side)])*(slot.kind==='MARK'?.3:1);
+  }
+  score-=base.densityCost;
   score+=(draws[p.id]??.5)*3;
-  return {p,slot,target,score,continued,same,departure,regional};
+  return {score,departure:base.movesOut?departure:null};
  }
  // Reserve an existing responsibility before joint allocation, so another player
  // cannot consume the slot promised by a selected support/run patch.
  for(const p of available){const patch=decisionPatch(p);if(!patch?.selected)continue;const purpose={pressureSupport:'short-support',crossReception:'box-reception',lateForward:'forward-development'}[patch.rule];if(!purpose)continue;const slot=slots.find(s=>s.team===p.side&&s.purpose===purpose&&!s.extra.onlyPlayer&&s.targets.some(t=>patchAllows(p,s,t)&&(!['FORWARD_RUN'].includes(s.kind)||dir*(t.x-p.x)>3.5)&&onside(t)));if(slot)slot.extra.onlyPlayer=p.id;}
- while(remaining.size){let best=null;for(const slot of slots){if(completedSlots.has(slot.id))continue;for(const p of remaining.values()){if(p.side!==slot.team)continue;for(const target of dutyTargets(p,slot)){const c=candidate(p,slot,target);if(c&&(!best||c.score>best.score||c.score===best.score&&(p.id+'|'+slot.id+'|'+key(target)).localeCompare(best.p.id+'|'+best.slot.id+'|'+key(best.target))<0))best=c;}}}if(!best)break;
+ const candidates=[];
+ for(const slot of slots){
+  if(completedSlots.has(slot.id))continue;
+  for(const p of remaining.values()){
+   if(p.side!==slot.team)continue;
+   for(const target of dutyTargets(p,slot)){
+    const base=baseCandidate(p,slot,target);
+    if(base)candidates.push(base);
+   }
+  }
+ }
+ while(remaining.size){
+  let best=null;
+  const protection=protectionRemaining();
+  for(const base of candidates){
+   const {p,slot,original}=base;
+   if(completedSlots.has(slot.id)||!remaining.has(p.id))continue;
+   const rank=scoreWithClaims(base,protection);
+   if(!rank)continue;
+   if(!best||rank.score>best.score||rank.score===best.score&&(p.id+'|'+slot.id+'|'+key(original)).localeCompare(best.p.id+'|'+best.slot.id+'|'+key(best.target))<0){
+    best={...base,...rank};
+   }
+  }
+  if(!best)break;
   const {p,slot,target,continued,same,departure,regional}=best;completedSlots.add(slot.id);remaining.delete(p.id);const fieldProgress=(p.side===0?1:-1)*(target.x-p.x),shape=slot.extra.defenceSlot?target:personalShape(p,side,ball,{secondLastX,effPrefs:effOf(p)});
   const row={id:p.id,responsibilityId:slot.id,kind:slot.kind,purpose:slot.purpose,target:{...target},shape,positionResponsibility:regions.get(p.id),regionalScore:regional,phaseSide:side,side:p.side,ball:{...ball},actionPlan:actionPlan?{...actionPlan}:null,developmentAnchor:{...developmentAnchor},age:0,chemistryLevel:level(p.side),familiarity:level(p.side)-3,coach:{...p.coachResponse},purposeAge:continued?(same.purposeAge||0)+1:0,persisted:!!continued,purposeStatus:continued?'previous-purpose-considered':'new-turn-decision',previousTarget:continued?same.target:null,tacticalStyle:p.coachResponse.strength?p.coachResponse.order:'personal',reason:'按'+context+'职责需求、'+regions.get(p.id).label+'区域责任、现场位置、个人偏好与教练共同选择；到位与否另行结算',...slot.extra,emergency:emergencyDefence,tacticalLineOwnDepth:p.side===defending?tacticalDefenceLine(sharedLine,du(ball),p.coachResponse,emergencyDefence):null,...(slot.extra.defenceSlot?{defenceSlot:{...slot.extra.defenceSlot,anchor:{...target},lineOwnDepth:tacticalDefenceLine(sharedLine,du(ball),p.coachResponse,emergencyDefence)}}:{})};
   if(slot.kind==='FORWARD_RUN')row.runReference={fieldDirection:p.side===0?1:-1,fieldProgress,ballAheadBefore:(p.side===0?1:-1)*(p.x-ball.x),ballAheadAfter:(p.side===0?1:-1)*(target.x-ball.x)};

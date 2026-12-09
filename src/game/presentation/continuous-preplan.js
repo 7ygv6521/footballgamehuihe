@@ -12,6 +12,13 @@ export function compactPlaybackHistory(history){
   spectacles:h.spectacles,rules:{verdict:h.rules?.verdict}});
 }
 
+// Finished rounds and restart preparations are archived by the live engine.
+export const liveArchives=['roundHistory','preparationHistory'];
+export function playbackCheckpoint(game,clone){
+ const cp=checkpoint(game,clone,liveArchives);
+ for(const field of liveArchives)cp.graph.state[field]=[];
+ return cp;
+}
 const r2=n=>Math.round((n||0)*100)/100;
 export function playbackSignature(game){
  const s=game.state;
@@ -30,7 +37,7 @@ export function preplanNextAction(shadow,source,routineState,seed){
  const signature=playbackSignature(shadow);
  if(['end','halftime'].includes(shadow.state.phase)||shadow.v415Rules().pending||current.result.outcome==='goal')return {signature,stoppage:true};
  if(shadow.state.phase==='resolving'&&shadow.state.event){
-  const frame=checkpoint(shadow);
+  const frame=playbackCheckpoint(shadow);
   return {signature,graph:frame.graph,routineState:shadow.exportRoutineRuntime()};
  }
  if(shadow.state.phase==='tactics')shadow.advanceRound();
@@ -38,7 +45,7 @@ export function preplanNextAction(shadow,source,routineState,seed){
  shadow.state.routineRandomState=seed>>>0;
  shadow.chooseAutoAction(shadow.state.nextSide);
  if(!shadow.state.event)return {signature,stoppage:true};
- const frame=checkpoint(shadow);
+ const frame=playbackCheckpoint(shadow);
  // Main-thread history already contains the committed source event. Only the
  // baked next-action graph is transferred back and remapped to live players.
  return {signature,graph:frame.graph,routineState:shadow.exportRoutineRuntime()};

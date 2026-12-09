@@ -8,7 +8,11 @@ export function deepClone(v,seen=new Map()){
  else if(v instanceof Set)for(const q of v)out.add(deepClone(q,seen));
  else for(const[k,q]of Object.entries(v))out[k]=deepClone(q,seen);return out;
 }
-export function checkpoint(g,clone=deepClone){return {graph:clone({state:{...g.state,actionHistory:[]},teams:g.teams,benches:g.benches}),history:g.state.actionHistory.slice()};}
+export function checkpoint(g,clone=deepClone,omitState=[]){
+ const state={...g.state,actionHistory:[]};
+ for(const key of omitState)delete state[key];
+ return {graph:clone({state,teams:g.teams,benches:g.benches}),history:g.state.actionHistory.slice()};
+}
 // Restore across native instances while preserving their own player, team and state identities.
 export function restore(g,cp,{history=cp.history,preserve=[]}={}){
  const saved=Object.fromEntries(preserve.map(k=>[k,g.state[k]])),a=cp.graph,players=rosters.get(g)||new Map(),roots=[[a.state,g.state],[a.teams,g.teams],[a.benches,g.benches]];

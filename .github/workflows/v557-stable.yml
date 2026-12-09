@@ -1,0 +1,49 @@
+name: Verify and stage V5.57 stable
+on:
+  push:
+    branches: [release/v557-stable]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify accepted engine and build
+        run: |
+          git fetch --depth=1 origin 57ce43bcd0a22dc64e2c2eefef2f94b7283bcac2
+          git diff --exit-code FETCH_HEAD HEAD -- src/game ':!src/game/release.js' ':!src/game/index.html'
+          npm ci && npm run build:game
+          node scripts/verify-loose-race.mjs
+      - name: Run 120 restart scenarios through positioning and first action
+        run: node scripts/check-v557-restarts.mjs
+      - name: Check root and versioned game
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          mkdir -p "$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          cp -a public/game-v5-57 "$site/"
+          cp public/index.html "$site/index.html"
+          node --input-type=module - "$site" <<'JS'
+          import fs from 'node:fs';
+          for(const f of ['index.html','game-v5-57/index.html','game-v5-57/main.js','game-v5-57/continuous-worker.js','game-v5-57/game.css']){
+            const p=process.argv[2]+'/'+f;
+            fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+          python3 -m http.server 8837 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > /tmp/v557-site.log 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/check-v557-pages.mjs
+      - name: Stage the verified source and site
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- public/index.html public/game-v5-57
+          git commit -m "Build verified V5.57 stable"
+          git push origin "HEAD:refs/heads/release-build/stable-source-${GITHUB_SHA:0:12}"
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          git -C "$site" add -- index.html game-v5-57
+          git -C "$site" commit -m "Promote V5.57 to the match homepage"
+          git -C "$site" push origin "HEAD:refs/heads/release-build/stable-pages-${GITHUB_SHA:0:12}"
