@@ -1,0 +1,42 @@
+name: Stage verified frame pacing preview
+on:
+  push:
+    branches: [preview/frame-pacing-v557]
+    paths: ['src/frame-review/player.js', 'src/frame-review/index.html', 'scripts/stage-frame-preview.mjs', 'scripts/verify-frame-review.mjs', '.github/workflows/frame-stage.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: original-cases
+          path: fixtures
+          github-token: ${{ github.token }}
+          run-id: 48208730136
+      - run: npm ci && npm run build:game && npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+      - name: Stage isolated paths and verify actual replay
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          mkdir -p "$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          node scripts/stage-frame-preview.mjs "$site" fixtures
+          python3 -m http.server 8844 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" >/tmp/frame-review.log 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/verify-frame-review.mjs
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add -- game-v5-57-preview
+          git -C "$site" commit -m "Stage the verified V5.57 preview and same-play comparisons"
+          git -C "$site" push origin "HEAD:refs/heads/preview-build/frames-${GITHUB_SHA:0:12}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replay-verification
+          path: replay-check.json
