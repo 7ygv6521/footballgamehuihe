@@ -1,0 +1,30 @@
+name: Check the ball while frames keep drawing
+on:
+  push:
+    branches: [preview/frame-pacing-v557]
+    paths: [.github/workflows/frame-waits.yml]
+permissions:
+  contents: read
+jobs:
+  visible-waits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git fetch --depth=1 origin 0adeb093b32764428aba765b11eaefb3e73783a9
+          git worktree add --detach "$RUNNER_TEMP/baseline" FETCH_HEAD
+          for seed in 445001 551001 551002; do
+            for dir in "$RUNNER_TEMP/baseline" "$PWD"; do
+              (cd "$dir" && sed -e 's/Math.min(maxSteps,100)/maxSteps/' -e "s/console.log(JSON.stringify(gap));/assert.equal(game.state.phase,'end');console.log(JSON.stringify(gap));/" scripts/measure-live-gaps.mjs > scripts/frame-gap-probe.mjs && node scripts/frame-gap-probe.mjs "$seed" > "gaps-$seed.json")
+            done
+            cmp "$RUNNER_TEMP/baseline/gaps-$seed.json" "gaps-$seed.json"
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const all=[445001,551001,551002].map(seed=>JSON.parse(fs.readFileSync('gaps-'+seed+'.json')));
+          for(const k of ['loose','carry']){
+           const times=all.flatMap(q=>q[k].map(r=>r.seconds)).sort((a,b)=>a-b);
+           console.log('VISIBLE_WAITS',k,times.length,times.reduce((a,b)=>a+b,0)/times.length,times[Math.ceil(times.length*.95)-1],times.at(-1));
+          }
+          JS
