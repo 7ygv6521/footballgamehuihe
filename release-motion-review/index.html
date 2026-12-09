@@ -1,17 +1,17 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>发球动作 · 比赛预览</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>发球与扑救动作 · 比赛预览</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0c1a17;color:#f1f5ee;font:16px/1.5 system-ui,sans-serif}main{width:min(940px,100%);margin:auto;padding:clamp(14px,3vw,32px)}h1{font-size:clamp(22px,3.6vw,31px);margin:0 0 12px}nav,.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}a,button{color:inherit;font:inherit;border:1px solid #456257;background:#192e26;border-radius:6px;padding:6px 12px;text-decoration:none;cursor:pointer}a[aria-current=true],button[aria-pressed=true]{background:#e6d796;color:#15211a;border-color:#e6d796}button:focus-visible,a:focus-visible{outline:3px solid #ffedbc}video{display:block;width:100%;max-height:60vh;background:#11251c;border-radius:9px;object-fit:contain}p{margin:10px 0 14px;color:#cfdfd1}footer a{font-size:14px;border:0;background:none;padding:0;color:#d8c884}.gap{margin-left:auto}@media(max-width:520px){.gap{margin-left:0}button,a{padding:6px 9px;font-size:14px}}
-</style><main><h1>发球动作预览</h1>
-<nav aria-label="动作"><a href="?clip=throw" id="throw">界外球 · 发球</a><a href="?clip=keeper" id="keeper">门将抱球 · 快发长传</a></nav>
+</style><main><h1>发球与扑救动作预览</h1>
+<nav aria-label="动作"><a href="?clip=throw" id="throw">界外球 · 发球</a><a href="?clip=keeper" id="keeper">门将抱球 · 快发长传</a><a href="?clip=catch" id="catch">双手抱住</a><a href="?clip=parry" id="parry">侧扑挡出</a></nav>
 <video controls autoplay muted playsinline loop preload="auto" aria-label="比赛动作录像"></video>
 <p id="description"></p><div class="controls"><button id="replay">从头重播</button><button id="slow" aria-pressed="false">慢放 0.35×</button><button id="drop">停在球下落时</button><button id="contact"></button><button id="wide" aria-pressed="false" class="gap">全场视角</button></div>
 <footer><a href="../game-v5-59/">返回正式比赛</a></footer></main>
 <script type="module">
-const el=id=>document.getElementById(id),v=document.querySelector('video'),kind=new URLSearchParams(location.search).get('clip')==='keeper'?'keeper':'throw',keeper=kind==='keeper';let wide=false;
-el(kind).setAttribute('aria-current','true');el('drop').hidden=!keeper;el('contact').textContent='停在发球瞬间';
-el('description').textContent=keeper?'球在门将身前短暂下落，随后沿长传弧线飞出。':'球举过头顶，球员后仰蓄力，再前倾掷向接应队友。';
-function source(){const k=kind+'-'+(wide?'wide':'close');const version=keeper?2:3;v.poster=k+'.png?v='+version;v.src=k+'.mp4?v='+version;v.load();}
-source();const m=(await (await fetch('timings.json')).json())[kind];
+const el=id=>document.getElementById(id),v=document.querySelector('video'),selection=new URLSearchParams(location.search).get('clip'),kind=['keeper','catch','parry'].includes(selection)?selection:'throw',keeper=kind==='keeper';let wide=false;
+el(kind).setAttribute('aria-current','true');el('drop').hidden=!keeper;el('contact').textContent=['catch','parry'].includes(kind)?'停在扑救触球瞬间':'停在发球瞬间';
+el('description').textContent=kind==='catch'?'门将迎向来球，双手合拢把球抱住。':kind==='parry'?'门将侧身伸出一只手，把来球挡离球门。':keeper?'球在门将身前短暂下落，随后沿长传弧线飞出。':'球举过头顶，球员后仰蓄力，再前倾掷向接应队友。';
+function source(){const k=kind+'-'+(wide?'wide':'close');const version=4;v.poster=k+'.png?v='+version;v.src=k+'.mp4?v='+version;v.load();}
+source();const m=(await (await fetch('timings.json?v=4')).json())[kind];
 el('drop').onclick=()=>{v.pause();v.currentTime=m.drop;};el('contact').onclick=()=>{v.pause();v.currentTime=m.contact;};
 el('slow').onclick=()=>{const slow=v.playbackRate===1;v.defaultPlaybackRate=v.playbackRate=slow?.35:1;el('slow').setAttribute('aria-pressed',String(slow));v.play().catch(()=>{});};
 el('replay').onclick=()=>{v.currentTime=0;v.play().catch(()=>{});};
