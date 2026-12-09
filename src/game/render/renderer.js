@@ -246,11 +246,34 @@ function poly(points, close = true) {
   runtime.ctx.stroke();
 }
 
+// Compass direction on screen; the projection also handles up/down touchlines.
+function restartDrawing(e,p,s,r){
+ const kind=e?.result?.restart?.kind;
+ if(p!==e?.actor||(kind!=='throw_in'&&kind!=='direct_free')||e.elapsed>e.releaseTime+.18)return null;
+ const aim=runtime.project(e.target.x,e.target.y),dx=aim.x-s.x,dy=aim.y-s.y,len=Math.hypot(dx,dy)||1;
+ const pre=e.elapsed<e.releaseTime,u=pre?runtime.clamp(e.elapsed/Math.max(.001,e.releaseTime),0,1):1;
+ const follow=pre?0:runtime.clamp((e.elapsed-e.releaseTime)/.18,0,1),wind=Math.sin(u*Math.PI);
+ const ball=runtime.project(runtime.state.ball.x,runtime.state.ball.y);
+ const scale=r/(14*MATCH_OBJECT_SCALE);
+ const ballY=ball.y-6*scale-runtime.state.ballHeight*.8461538461538461;
+ const fx=dx/len,fy=dy/len;
+ const overlay={kind,fx,fy,wind,follow,u,pre};
+ if(kind==='throw_in'){
+  // Both offsets vanish at release so the original flight starts at the same pixel.
+  overlay.ball={x:ball.x-fx*r*1.15*wind,y:ballY-(r*1.65+fy*r*.45)*wind};
+ }else{
+  const strike=pre?Math.max(0,(u-.58)/.42):1-follow;
+  const reach=r*(-1.15*wind+1.1*strike);
+  overlay.toe={x:s.x+fx*reach,y:s.y+fy*reach-r*(.22+.45*wind)};
+ }
+ return overlay;
+}
 function drawPlayers() {
   const figureScale=Number.isFinite(globalThis.__footballDoubleFigureScale)?Math.max(.5,Math.min(1,globalThis.__footballDoubleFigureScale)):.85;
   const objectScale=MATCH_OBJECT_SCALE*figureScale;
   drawCellOutline({ x: runtime.state.ball.x, y: runtime.state.ball.y }, runtime.state.carrier ? '#ffd54f' : '#fff');
   const all = runtime.teams[0].concat(runtime.teams[1]).sort((a, b) => a.y - b.y);
+  let thrownBall=null;
   const reactionLabels = [];
   const reactionText = { AERIAL_DEFEND:'抢点防守', AERIAL_ATTACK:'争顶', DOUBLE_PRESS:'夹抢', WALL_RUN:'传后前插', PROTECT:'护球', RECEIVE: '接应', SUPPORT: '接应', SUPPORT_WIDE: '拉边', FORWARD_RUN: '前插', SECOND_BALL: '争二点', REBOUND_READY:'跟进', SHAPE:'保持阵型', REGROUP:'回防', KEEPER_RETURN:'回位', APPROACH_BALL:'靠近球', INTERCEPT: '拦截', MARK: '盯防', CHALLENGE: '上抢', PRESS: '逼抢', BLOCK: '封堵', SAVE: '扑救', CLAIM: '出击', COME_OUT: '出击', BEAT: '变向突破', CUT_LANE: '封线', COVER: '补位' };
   for (const p of all) {
@@ -275,7 +298,10 @@ function drawPlayers() {
     const globalPose = runtime.state.phase === 'end' ? (winning>0?'celebrate':winning<0?'lose':'draw')
       : p.currentStamina<=45?'fatigue':runtime.state.phase==='setup'?'stand':'observe';
     const liveStoppage = !event && !['setup','end'].includes(runtime.state.phase) && p.motionPose;
-    runtime.drawMotionFigure(p,s,r,event?p.motionPose:(liveStoppage?p.motionPose:globalPose),event?p.motionFacing:(liveStoppage?(p.motionFacing||runtime.attackDir(p.side)):runtime.attackDir(p.side)));
+    const restart=restartDrawing(event,p,s,r);
+    if(restart?.pre&&restart.kind==='throw_in')thrownBall=restart.ball;
+    const livePose=restart?{lean:restart.kind==='throw_in'?-15*restart.wind+19*Math.sin(restart.follow*Math.PI):(-19*restart.wind+24*(1-restart.follow)*restart.u),shift:0,lift:0,lag:0,squash:[1,1],restart}:p.motionPose;
+    runtime.drawMotionFigure(p,s,r,event?livePose:(liveStoppage?p.motionPose:globalPose),event?p.motionFacing:(liveStoppage?(p.motionFacing||runtime.attackDir(p.side)):runtime.attackDir(p.side)));
     if (p.reaction && !p.reaction.startsWith('主动·')) {
       const label = reactionText[p.reaction] || p.reaction;
       runtime.ctx.font = `bold ${Math.round(13 * MATCH_OBJECT_SCALE)}px Inter`;
@@ -318,7 +344,7 @@ function drawPlayers() {
     runtime.ctx.restore();
   }
   runtime.ctx.fillStyle = '#fff'; runtime.ctx.strokeStyle = '#161616'; runtime.ctx.lineWidth = 2;
-  runtime.ctx.beginPath(); runtime.ctx.arc(ball.x, ballScreenY, 8 * objectScale, 0, Math.PI * 2); runtime.ctx.fill(); runtime.ctx.stroke();
+  runtime.ctx.beginPath(); runtime.ctx.arc(thrownBall?.x??ball.x, thrownBall?.y??ballScreenY, 8 * objectScale, 0, Math.PI * 2); runtime.ctx.fill(); runtime.ctx.stroke();
 }
 
 function drawSpecialBannerCard(ctx, move, event, { x, y, w, h, alignRight, enterProgress, settled, isWinner, isDuel }) {
@@ -1047,12 +1073,33 @@ function roundRect(x, y, w, h, r) { runtime.ctx.beginPath(); runtime.ctx.roundRe
 function drawMotionFigureStage1(p,s,r,pose,facing){runtime.v413Draw(p,s,r,pose,facing);if(false){runtime.ctx.save();runtime.ctx.fillStyle='#ffcf6a';runtime.ctx.font=`bold ${Math.max(10,12*s.s)}px system-ui`;runtime.ctx.textAlign='center';runtime.ctx.fillText('硬直',s.x,s.y-r*2.6);runtime.ctx.restore();}}
 
 function drawMotionFigureStage2(p,s,r,pose,facing){runtime.v415Draw(p,s,r,pose,facing);
- if(pose?.throwHands){const direction=p.motionDirection||{x:facing||1,y:0},a=prepareFootballFigure(s,r,pose,direction).anchors,hands=runtime.throwHandAnchors(a.head,r,pose.throwPhase,direction);runtime.ctx.save();runtime.ctx.strokeStyle=footballSkinTone(p.side,p.num);runtime.ctx.lineWidth=r*.22;runtime.ctx.lineCap='round';for(const hand of [hands.left,hands.right]){runtime.ctx.beginPath();runtime.ctx.moveTo(a.head.x+(hand===hands.left?-1:1)*r*.6,a.head.y+r*.8);runtime.ctx.lineTo(hand.x,hand.y);runtime.ctx.stroke();}runtime.ctx.restore();}
+ const action=pose?.restart;
+ if(action){
+  const ctx=runtime.ctx,skin=footballSkinTone(p.side,p.num),fade=1-action.follow;
+  ctx.save();ctx.globalAlpha*=fade;ctx.lineCap='round';ctx.lineJoin='round';
+  if(action.kind==='throw_in'){
+   const direction={x:action.fx,y:action.fy};
+   const head=prepareFootballFigure(s,r,pose,direction).anchors.head;
+   const followHands={x:head.x+direction.x*r*(1.1+action.follow*.5),y:head.y+direction.y*r*.6};
+   const hands=action.pre?action.ball:followHands;
+   for(const sign of [-1,1]){
+    ctx.strokeStyle=skin;ctx.lineWidth=.31*r;ctx.beginPath();ctx.moveTo(head.x+sign*.55*r,head.y+.78*r);
+    ctx.quadraticCurveTo(hands.x+sign*r*1.35,hands.y+r*(.75+.35*action.wind),hands.x+sign*r*.49,hands.y);
+    ctx.stroke();
+   }
+  }else{
+   ctx.strokeStyle=p.side===0?'#266cd1':'#ba3035';ctx.lineWidth=.42*r;ctx.beginPath();
+   ctx.moveTo(s.x,s.y-r*1.25);ctx.lineTo(action.toe.x,action.toe.y);ctx.stroke();
+   ctx.strokeStyle='#172131';ctx.lineWidth=.42*r;ctx.beginPath();ctx.moveTo(action.toe.x,action.toe.y);
+   ctx.lineTo(action.toe.x+action.fx*.46*r,action.toe.y+action.fy*.46*r);ctx.stroke();
+  }
+  ctx.restore();
+ }
  if(p.yellowCards){runtime.ctx.save();runtime.ctx.fillStyle='#ffe166';runtime.ctx.fillRect(s.x+r*.8,s.y-r*2.6,r*.3,r*.45);runtime.ctx.restore();}
 }
 
-function drawHUDStage1(){runtime.v415Hud();const rules=runtime.v415Rules();if(runtime.state.phase==='setup')return;runtime.ctx.save();runtime.ctx.font='bold 16px system-ui';runtime.ctx.textAlign='center';runtime.ctx.fillStyle='#ffe7a1';const e=runtime.state.event,verdict=e?.rules?.verdict,visible=verdict&&(!e.rules.stop||e.elapsed>=e.rules.stop.at),text=visible?verdict.kind==='foul'?'身体接触犯规 · '+runtime.RESTART_NAMES[verdict.restart]:verdict.kind==='offside'?'越位 · 间接任意球':verdict.kind==='out'?'出界 · '+runtime.RESTART_NAMES[verdict.restart]:null:rules.pending?runtime.RESTART_NAMES[rules.pending.kind]+' · '+(rules.pending.side===0?'我方':'对手'):e?.result.restart?runtime.RESTART_NAMES[e.result.restart.kind]:null;if(text)runtime.ctx.fillText(text,960,156);runtime.ctx.font='14px system-ui';runtime.ctx.fillStyle='#d5e4e7';runtime.ctx.fillText(`人数 ${runtime.teams[0].length} : ${runtime.teams[1].length}  ·  黄牌 ${rules.cards[0].yellow} : ${rules.cards[1].yellow}  ·  红牌 ${rules.cards[0].red} : ${rules.cards[1].red}`,960,180);runtime.ctx.restore();}
+function drawHUDStage1(){runtime.v415Hud();const rules=runtime.v415Rules();if(runtime.state.phase==='setup')return;runtime.ctx.save();runtime.ctx.font='bold 16px system-ui';runtime.ctx.textAlign='center';runtime.ctx.fillStyle='#ffe7a1';const e=runtime.state.event,verdict=e?.rules?.verdict,visible=verdict&&(!e.rules.stop||e.elapsed>=e.rules.stop.at),text=visible?verdict.kind==='foul'?'身体接触犯规 · '+runtime.RESTART_NAMES[verdict.restart]:verdict.kind==='offside'?'越位 · 直接任意球':verdict.kind==='out'?'出界 · '+runtime.RESTART_NAMES[verdict.restart]:null:rules.pending?runtime.RESTART_NAMES[rules.pending.kind]+' · '+(rules.pending.side===0?'我方':'对手'):e?.result.restart?runtime.RESTART_NAMES[e.result.restart.kind]:null;if(text)runtime.ctx.fillText(text,960,156);runtime.ctx.font='14px system-ui';runtime.ctx.fillStyle='#d5e4e7';runtime.ctx.fillText(`人数 ${runtime.teams[0].length} : ${runtime.teams[1].length}  ·  黄牌 ${rules.cards[0].yellow} : ${rules.cards[1].yellow}  ·  红牌 ${rules.cards[0].red} : ${rules.cards[1].red}`,960,180);runtime.ctx.restore();}
 
-function drawHUDStage2(){runtime.v434HUD();const prep=runtime.v434PrepareState();if(!prep)return;runtime.ctx.save();runtime.ctx.fillStyle='#102034';runtime.ctx.fillRect(630,128,660,40);runtime.ctx.fillStyle='#ffe48b';runtime.ctx.font='bold 18px system-ui';runtime.ctx.textAlign='center';runtime.ctx.fillText(`${prep.kind==='keeper_hold'?'门将保护持球':runtime.RESTART_NAMES[prep.kind]} · 准备 ${Math.min(prep.completed+1,prep.total)}/${prep.total} · 不占比赛回合`,960,155);runtime.ctx.restore();}
+function drawHUDStage2(){runtime.v434HUD();const prep=runtime.v434PrepareState();if(!prep)return;runtime.ctx.save();runtime.ctx.fillStyle='#102034';runtime.ctx.fillRect(630,128,660,40);runtime.ctx.fillStyle='#ffe48b';runtime.ctx.font='bold 18px system-ui';runtime.ctx.textAlign='center';runtime.ctx.fillText(`${prep.restart?.coachIncident?(prep.restart.coachIncident.coach===0?'我方':'对方')+'教练黄牌 · ':''}${prep.kind==='keeper_hold'?'门将保护持球':runtime.RESTART_NAMES[prep.kind]} · 准备 ${Math.min(prep.completed+1,prep.total)}/${prep.total} · 不占比赛回合`,960,155);runtime.ctx.restore();}
 return {drawMotionFigureStage0,drawActionAnimations,drawPitchSurface,drawPitch,drawFocusLane,drawBallTrail,drawLandingReticle,drawIntentLines,drawGrid,drawCellOutline,drawGoal,poly,drawPlayers,drawTensionFocus,drawHUDStage0,toggleButton,primaryButton,drawCoachPanel,drawEventPanel,drawSquadCard,drawSquadStrip,drawBottomPanel,drawPlayerRow,drawHalftime,panel,roundRect,drawMotionFigureStage1,drawMotionFigureStage2,drawHUDStage1,drawHUDStage2};
 }

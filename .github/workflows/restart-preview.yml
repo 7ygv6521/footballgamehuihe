@@ -1,0 +1,31 @@
+name: Build restart presentation preview
+on:
+  push:
+    branches: [preview/restart-v558]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && node scripts/check-restart-incident.mjs && npm run build:game
+      - name: Stage isolated preview
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          cp -a public/game-v5-58-restarts-preview "$site/"
+          node --input-type=module - "$site" <<'JS'
+          import fs from 'node:fs';
+          for(const name of ['index.html','main.js','continuous-worker.js','game.css']){
+           const p=process.argv[2]+'/game-v5-58-restarts-preview/'+name;
+           fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add -- game-v5-58-restarts-preview
+          git -C "$site" commit -m "Stage restart animation and referee recovery preview"
+          git -C "$site" push origin "HEAD:refs/heads/preview-build/restarts-${GITHUB_SHA:0:12}"

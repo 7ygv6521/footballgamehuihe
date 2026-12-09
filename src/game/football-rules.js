@@ -1,7 +1,7 @@
 import {BALANCE} from './config/balance-config.js';
 // Pure simplified rules. No RNG, rendering or possession mutation.
 export const RULES_VERSION='v4.15-core-rules';
-export const RESTART_NAMES={kickoff:'中圈开球',throw_in:'界外球',goal_kick:'球门球',corner:'角球',direct_free:'直接任意球',indirect_free:'间接任意球',penalty:'点球'};
+export const RESTART_NAMES={kickoff:'中圈开球',throw_in:'界外球',goal_kick:'球门球',corner:'角球',direct_free:'直接任意球',indirect_free:'直接任意球',penalty:'点球'};
 export const BALL_RADIUS=.11;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function wholeBallBoundary(p,{length=116.052631578947,width=80.3636363636364,radius=BALL_RADIUS}={}){
