@@ -1,3 +1,4 @@
+import {KEEPER_SAVE_SPEED} from './config/keeper-save-speed.js';
 import {validRestart,recoverRestart} from './restarts/referee-incident.js';
 import {EXECUTION_DICE,EXECUTION_BALANCE} from './config/execution-dice.default.js';
 import {passScatter as calibratedPassScatter,shootingProfile,inverseConditional,CALIBRATION} from './calibration-model.js';
@@ -2359,7 +2360,11 @@ function v45PerformanceStage0(e,p,mode=null){
  mode??=p===state.carrier&&!(e.type==='pass'&&e.result.wallPhase==='first')?'carry':'run';
  const pressure=mode==='carry'?clamp((10-nearestEnemyDistance(p.side,e.initialPositions?.get(p)||playerPoint(p)))/10,0,1):0;
  const tier=randomFor('移动档:'+nameOf(p),e),steps=randomFor('移动额度:'+nameOf(p),e),variation=randomFor('移动发挥:'+nameOf(p),e);
- const value=movementPerformance(p,mode,tier,steps,variation,pressure);e._performances.set(p,value);e.trace.performance.push({player:nameOf(p),...value});return value;
+ const value=movementPerformance(p,mode,tier,steps,variation,pressure);
+ if(e.type==='shoot'&&p.side!==e.side&&isGoalkeeper(p)){
+  value.speed*=KEEPER_SAVE_SPEED;value.playbackSpeed*=KEEPER_SAVE_SPEED;
+ }
+ e._performances.set(p,value);e.trace.performance.push({player:nameOf(p),...value});return value;
 }
 function v45Release(e){
  if(e.result.aerial){const a=e.result.aerial;return Math.max(0,a.incomingRoute.duration*(a.contactFraction-a.handoffFraction));}

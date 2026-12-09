@@ -1,0 +1,59 @@
+name: Build and verify V5.61 goalkeeper speed trials
+on:
+  push:
+    branches: [release/v561-keeper-speed]
+permissions:
+  contents: write
+jobs:
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        speed: ['1.00','1.25','1.50']
+    env:
+      SAVE_SPEED: ${{ matrix.speed }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i "s/KEEPER_SAVE_SPEED=1.25/KEEPER_SAVE_SPEED=$SAVE_SPEED/" src/game/config/keeper-save-speed.js
+          npm ci && npm run build:game
+      - name: Check full matches and capture native saves
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          mkdir -p "$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          cp -a public/game-v5-61 "$site/"
+          cp public/index.html "$site/index.html"
+          node --input-type=module - "$site" <<'JS'
+          import fs from 'node:fs';
+          for(const n of ['index.html','game-v5-61/index.html','game-v5-61/main.js','game-v5-61/continuous-worker.js','game-v5-61/game.css']){
+           const p=process.argv[2]+'/'+n;
+           fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          ./node_modules/.bin/esbuild src/game/presentation/match-keeper.js --bundle --format=esm --outfile="$site/game-v5-61/keeper-check.js"
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          python3 -m http.server 8837 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" >/dev/null 2>&1 &
+          mkdir -p "$site/game-v5-61/replays"
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs" node scripts/check-live-keeper-matches.mjs "$site/game-v5-61/replays"
+          rm "$site/game-v5-61/keeper-check.js"
+          sed "s|game-v5-59/|game-v5-61/|g;s|v5.59.0-set-pieces|v5.61.0-keeper-speed|g" scripts/check-v559-pages.mjs > scripts/.v560-pages.mjs
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/.v560-pages.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/game/config/keeper-save-speed.js
+          git add -f -- public/index.html public/game-v5-61
+          git commit -m "Build official keeper speed candidate"
+          git push origin "HEAD:refs/heads/release-build/keeper-speed-source-$SAVE_SPEED-${GITHUB_SHA:0:12}"
+          git hash-object -w "$RUNNER_TEMP/keeper-trials.json" > "$RUNNER_TEMP/report-sha"
+          report="$(cat "$RUNNER_TEMP/report-sha")"
+          git push origin "$report:refs/tags/keeper-speed-report-$SAVE_SPEED-${GITHUB_SHA:0:12}"
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add -- index.html game-v5-61
+          git -C "$site" commit -m "Publish official match with contextual saves and actual match clips"
+          git -C "$site" push origin "HEAD:refs/heads/release-build/keeper-speed-pages-$SAVE_SPEED-${GITHUB_SHA:0:12}"

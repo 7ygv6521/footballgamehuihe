@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const {chromium}=await import(process.env.PLAYWRIGHT_CORE);
 const out=process.argv[2],browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
-const contacts=[];
+const contacts=[],scores=[];
 const samples={},counts={save:0,punch:0,fist:0};let games=0;
 try{
  for(let seed=451;seed<459;seed++){
@@ -12,7 +12,7 @@ try{
    let n=seed;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
    window.requestAnimationFrame=()=>0;
   },seed);
-  await page.goto('http://127.0.0.1:8837/footballgamehuihe/game-v5-60/');
+  await page.goto('http://127.0.0.1:8837/footballgamehuihe/game-v5-61/');
   await page.evaluate(async()=>{
    const {game}=await import(document.querySelector('script[src*="main.js"]').src);
    window.g=game;game.startMatch();
@@ -46,8 +46,28 @@ try{
      const ball=balls.at(-1);
      if(!ball||!wrists.length)throw Error('Missing match sprites at contact '+JSON.stringify([mode,balls,wrists]));
      const gap=Math.min(...wrists.map(w=>Math.hypot(w.x-ball.x,w.y-ball.y)-w.r-ball.r));
+     // Sample the defending keeper's shirt pivot on both sides of the touch at 120 Hz.
+     const marker=ctx.fillText,positions=[];
+     const ky=300+keeper.y/80.363636*560,kx=960+(keeper.x/116.0526316-.5)*2*(560+keeper.y/80.363636*260)*.82;
+     let maxFrameStep=0;
+     try{
+      for(let n=-4;n<=4;n++){
+       const marks=[];
+       ctx.fillText=function(value,x,y,...rest){
+        if(String(value)===String(keeper.num)&&x===0&&Math.abs(y+14*.925*.85*.73)<.02){
+         const m=ctx.getTransform();marks.push({x:m.e,y:m.f});
+        }
+        return marker.call(this,value,x,y,...rest);
+       };
+       e.elapsed=Math.max(0,Math.min(e.duration,e.impactTime+n/120));g.updateEventMotion(e);g.render();
+       marks.sort((a,b)=>Math.hypot(a.x-kx,a.y-ky)-Math.hypot(b.x-kx,b.y-ky));
+       if(!marks.length)throw Error('Missing keeper shirt');
+       const last=positions.at(-1),pt=marks[0];if(last)maxFrameStep=Math.max(maxFrameStep,Math.hypot(pt.x-last.x,pt.y-last.y));positions.push(pt);
+      }
+     }finally{ctx.fillText=marker;}
+     e.elapsed=e.impactTime;g.updateEventMotion(e);
      const pos=e.initialPositions?.get(keeper);
-     contacts.push({mode,gap:+gap.toFixed(1),span:+(e.impactTime-e.releaseTime).toFixed(3),rel:e.releaseTime,kind:e.type,hit:h,launch:e.ballRoute?.from,landing:e.result.landing,initial:pos,root:{x:keeper.x,y:keeper.y},routed:e.ballFlight.end,visible:{x:g.state.ball.x,y:g.state.ball.y,z:g.state.ballZ}});
+     contacts.push({index:i,maxFrameStep:+maxFrameStep.toFixed(2),mode,gap:+gap.toFixed(1),span:+(e.impactTime-e.releaseTime).toFixed(3),rel:e.releaseTime,kind:e.type,hit:h,launch:e.ballRoute?.from,landing:e.result.landing,initial:pos,root:{x:keeper.x,y:keeper.y},routed:e.ballFlight.end,visible:{x:g.state.ball.x,y:g.state.ball.y,z:g.state.ballZ}});
 
      if(!existing.includes(mode)&&!clips[mode]&&gap<=1&&e.impactTime-e.releaseTime>=.14){
       const clip={index:i,round:g.state.round,kind:e.type,outcome:e.result.outcome,mode,frames:[]};
@@ -66,7 +86,7 @@ try{
     }
     e.elapsed=e.duration;g.updateEventMotion(e);g.finishEvent();
    }
-   return {clips,count,contacts,finished:g.state.phase==='end',events:i};
+   return {clips,count,contacts,score:[...g.state.score],finished:g.state.phase==='end',events:i};
   },Object.keys(samples));
   assert.ok(result.finished,'Match did not finish');assert.deepEqual(errors,[]);games++;
   for(const [key,n] of Object.entries(result.count))counts[key]+=n;
@@ -76,12 +96,14 @@ try{
    execFileSync('ffmpeg',['-y','-loglevel','error','-framerate','24','-i',dir+'/%04d.jpg','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-movflags','+faststart',out+'/'+key+'.mp4']);
    samples[key]={seed,...info};
   }
-  contacts.push(...result.contacts);
+  scores.push(result.score);contacts.push(...result.contacts.map(x=>({...x,seed})));
   await page.close();console.log('MATCH_DONE',seed,result.events,result.count);
-  if(games>=3&&Object.keys(samples).length===3)break;
+  
  }
  const misses=contacts.filter(x=>x.gap>1);
  
  console.log('VISUAL_CONTACTS',contacts.length,misses.length,'worst',JSON.stringify(contacts.slice().sort((a,b)=>b.gap-a.gap).slice(0,6)));
+ fs.writeFileSync(process.env.RUNNER_TEMP+'/keeper-trials.json',JSON.stringify({scores,contacts,counts,games}));
+ console.log('SPEED_TRIAL',JSON.stringify({games,counts,misses:misses.length,scores,maxFrameStep:Math.max(...contacts.map(x=>x.maxFrameStep))}));
  assert.ok(counts.save>0&&counts.punch>0);console.log('LIVE_SAMPLES',JSON.stringify({games,counts,samples}));
 }finally{await browser.close();}

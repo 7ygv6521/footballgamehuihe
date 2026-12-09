@@ -1,4 +1,5 @@
 // Match settlement owns the ball, possession, keeper path and contact clock.
+import {KEEPER_SAVE_SPEED} from '../config/keeper-save-speed.js';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>{const q=clamp(x);return q*q*(3-2*q);};
 export function keeperContactMode(e,keeper,insideBox){
@@ -17,7 +18,8 @@ export function liveDive({mode,time,release,impact,end,origin,pivot,contact,live
  const caught=mode==='save',single=!caught,after=time>=impact;
  const lateral=contact.x-origin.x,side=Math.abs(lateral)>r*.45?Math.sign(lateral):facing;
  const span=Math.max(.002,impact-release);
- const approach=ease((time-release)/span);
+ const flight=clamp((time-release)/span);
+ const approach=ease(1-Math.pow(1-flight,KEEPER_SAVE_SPEED));
  const gather=ease((time-impact)/Math.max(.08,end-impact));
  const recover=caught?gather:ease((time-impact)/Math.max(.08,Math.min(.52,end-impact)));
  const distant=clamp((Math.abs(lateral)/r-.65)/3.8);
@@ -33,7 +35,7 @@ export function liveDive({mode,time,release,impact,end,origin,pivot,contact,live
  const aimY=aim.y-r*(shoulderY+(mode==='fist'?-.75:.12));
  const dx=aimX-pivot.x,dy=aimY-pivot.y;
  // Root already follows the settled path. This is only the final push or spring.
- const budget=r*Math.min(5.0,span*18);
+ const budget=r*Math.min(5.0,span*18*KEEPER_SAVE_SPEED);
  const weight=bodyWeight*Math.min(1,budget/Math.max(.0001,Math.hypot(dx,dy)));
  const armStart=mode==='fist'?.62:.44;
  const reach=ease(((time-release)/span-armStart)/(1-armStart))*(caught?1:1-recover);
