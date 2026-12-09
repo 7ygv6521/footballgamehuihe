@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同一球对照 · V5.57 预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1517;color:#eaf4ee;font:15px system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+header{padding:12px 16px;background:#172628;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:18px;margin:0 10px 0 0}button,select,a{font:inherit;color:inherit;padding:6px 10px;border:1px solid #51615c;border-radius:6px;background:#1c302f}
+button,a,select{cursor:pointer}button[aria-pressed=true]{color:#072820;background:#a7ebc9;border-color:#a7ebc9}a{margin-inline-start:auto}
+#status{background:#132221;padding:5px 16px;font-size:13px;color:#b6d7c8;min-height:27px}iframe{border:0;flex:1;width:100%;min-height:0}
+@media(max-width:650px){header{gap:5px;padding:7px}h1{width:100%;font-size:15px}button,select,a{font-size:13px;padding:4px}#status{padding-left:7px}}
+</style><header><h1>同一球对照</h1><label>片段 <select id="clip"></select></label>
+<button id="old" aria-pressed="false">V5.56</button><button id="next" aria-pressed="true">预览版</button><button id="again">重播</button><a href="../">自由开赛</a></header>
+<div id="status" role="status">正在读取比赛片段…</div><iframe title="真实比赛片段" id="screen"></iframe>
+<script type="module">
+const $=id=>document.getElementById(id),clip=$('clip'),screen=$('screen'),status=$('status');
+const names={pass:'传球',carry:'带球',scramble:'抢松球',shoot:'射门',duel:'对抗',move:'跑位',clear:'解围',tackle:'抢断'};
+let base=false;const sizes=new Map();
+function play(){if(!clip.value)return;$('old').setAttribute('aria-pressed',String(base));$('next').setAttribute('aria-pressed',String(!base));
+ const bytes=sizes.get(clip.value);const mb=((base?bytes.bytes:bytes.previewBytes)/1048576).toFixed(1);
+ status.textContent='正在载入 '+mb+' MB 的比赛片段…';screen.src=(base?'../reference/':'../')+'?clip='+encodeURIComponent(clip.value)+'&play='+Date.now();}
+$('old').onclick=()=>{base=true;play()};$('next').onclick=()=>{base=false;play()};$('again').onclick=play;clip.onchange=play;
+addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==screen.contentWindow||e.data?.kind!=='frame-review')return;
+ const d=e.data;status.textContent=d.status==='playing'?'正在播放 · '+(base?'V5.56':'预览版'):d.status==='ended'?'播放结束，可切换版本或重播。':d.message;});
+try{const res=await fetch('../fixtures/index.json');if(!res.ok)throw Error();for(const item of await res.json()){
+ sizes.set(item.key,item);const [event,round,type,,num]=item.action;clip.add(new Option('第 '+round+' 回合 · '+num+' 号'+(names[type]||type)+'（行动 '+event+'）',item.key));}play();
+}catch{status.textContent='片段未能载入，请刷新重试。'}
+</script></html>
