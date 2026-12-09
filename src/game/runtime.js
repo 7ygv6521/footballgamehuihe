@@ -3336,7 +3336,7 @@ function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.s
    const coach=v446Response(taker),prefs=v419Prefs(taker),options=mates.map(p=>{const at=playerPoint(p),distance=dist(at,point),box=geometryLocation(at,side).depth<=DECISION_CONFIG.loft.maxGoalDepth&&Math.abs(at.y-40.1818181818182)<=DECISION_CONFIG.loft.maxOffset&&distance>=13,category=restart.kind==='corner'?(box?'cross':distance<24?'short':'other'):(distance<24?'short':'long');let utility=attackDir(side)*(p.tx-point.x)*.35-geometryLine(point,at,enemies).length*(category==='cross'?4:12)-Math.abs(distance-(restart.kind==='corner'?20:15))*.5;utility+=(category==='cross'?10+prefs.risk*2:category==='short'?prefs.pass*2:0);if(coach.order==='wing'&&category==='cross')utility+=5*coach.strength;if(coach.order==='possession'&&category==='short')utility+=5*coach.strength;return {p,at,utility,category};}).filter(x=>dist(x.at,point)>2&&dist(x.at,point)<=maxPassRange(taker)+.01);
    const corner=restart.kind==='corner',deepFree=restart.kind==='direct_free'&&attackDir(side)*(point.x-FIELD_L/2)<0;
    if(corner||deepFree){
-    const legal=options.filter(o=>o.category==='short'?restartOutletSafe(side,point,o.at,corner):corner?o.category==='cross':attackDir(side)*(o.at.x-point.x)>8);
+    const legal=options.filter(o=>o.category==='short'?restartOutletSafe(side,point,o.at):corner?o.category==='cross':attackDir(side)*(o.at.x-point.x)>8);
     options.splice(0,options.length,...legal);
    }
    const tactic=restart.cornerPlan?.tactic;
@@ -3798,13 +3798,13 @@ function v529FinishRestartMovement(e){
 }
 // Count open space over the entire approach, including the receiver's first touch.
 function rearThirdClear(side){return teams[1-side].every(p=>(side===0?playerPoint(p).x:FIELD_L-playerPoint(p).x)>FIELD_L/3);}
-function restartOutletSafe(side,from,to,corner=false){
+function restartOutletSafe(side,from,to){
  const dx=to.x-from.x,dy=to.y-from.y,len2=dx*dx+dy*dy;
  if(len2<4)return false;
  return teams[1-side].every(p=>{
   const q=playerPoint(p),t=clamp(((q.x-from.x)*dx+(q.y-from.y)*dy)/len2,0,1);
   const along={x:from.x+t*dx,y:from.y+t*dy};
-  return dist(q,along)>CELL_X*(corner?.9+.65*t:1.25+.85*t)&&cellDistance(cellOf(q),cellOf(to))>=(corner?2:3);
+  return dist(q,along)>CELL_X*(1.25+.85*t)&&cellDistance(cellOf(q),cellOf(to))>=3;
  });
 }
 function highRestartTarget(side,from,range){

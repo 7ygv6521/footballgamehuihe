@@ -18,6 +18,19 @@ export function simulate(key,seed){
  s.mustNotLose=key==='cornerLate';
  s.score=[0,0];if(key==='cornerLate')s.score[1-s.side]=1;
  if(kind==='direct_free'){const x=key==='freeDeep'?W*.36:W-23;s.point={x:s.side===0?x:W-x,y:key==='freeWide'?8:H/2-3};}
+ if(kind==='keeper_hold'&&(seed&1)===0){
+  // A retreating opponent leaves an open distribution option after a catch.
+  // Other samples retain the active press from the initial formation.
+  const normal=x=>s.side===0?x:W-x,used=new Set();
+  const teamOf=p=>Number(p.id.split('-')[0]);
+  const fixed=s.players.filter(p=>teamOf(p)===s.side||normal(p.x)>W*.52);
+  const gridKey=p=>Math.floor(p.x*21/W)+','+Math.floor(p.y*13/H);
+  for(const p of fixed)used.add(gridKey(p));
+  for(const p of s.players.filter(p=>!fixed.includes(p))){
+   const grid=[];for(let j=0;j<13;j++)for(let c=0;c<21;c++){const at={x:(c+.5)*W/21,y:(j+.5)*H/13};if(normal(at.x)>W*.52&&!used.has(gridKey(at)))grid.push(at);}
+   grid.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));Object.assign(p,grid[0]);used.add(gridKey(p));
+  }
+ }
  g.loadEventScenario(s);g.state.autoPlay=false;
  const players=g.teams.flat(),id=p=>p?p.side+'-'+p.num:null;
  const record={key,seed,side:s.side,minute:s.minute,score:s.score,mustNotLose:s.mustNotLose,pitch:[W,H],players:players.map(p=>({id:id(p),side:p.side,num:p.num,keeper:p.role?.includes('门将')})),clips:[]};
