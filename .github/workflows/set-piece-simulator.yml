@@ -15,7 +15,11 @@ jobs:
         run: node scripts/make-restart-replays.mjs "$RUNNER_TEMP/lab"
       - name: Stage interactive replays
         run: |
-          cp src/set-piece-lab/* "$RUNNER_TEMP/lab/"
+          cp src/set-piece-lab/{index.html,viewer.js} "$RUNNER_TEMP/lab/"
+          ./node_modules/.bin/esbuild src/set-piece-lab/worker.js --bundle --format=esm --target=es2022 --outfile="$RUNNER_TEMP/lab/generator.js"
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+          python3 -m http.server 8837 --directory "$RUNNER_TEMP/lab" >/dev/null 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs" node scripts/check-set-piece-viewer.mjs
           git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
           site="$RUNNER_TEMP/site"
           git worktree add --detach "$site" origin/gh-pages
