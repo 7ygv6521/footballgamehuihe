@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const {chromium}=await import(process.env.PLAYWRIGHT_CORE);
 const out=process.argv[2],browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+const contacts=[];
 const samples={},counts={save:0,punch:0,fist:0};let games=0;
 try{
  for(let seed=451;seed<459;seed++){
@@ -17,7 +18,7 @@ try{
    window.g=game;game.startMatch();
   });
   const result=await page.evaluate(async existing=>{
-   const g=window.g,clips={},count={save:0,punch:0,fist:0};
+   const g=window.g,clips={},contacts=[],count={save:0,punch:0,fist:0};
    const {keeperContactMode}=await import('./keeper-check.js');
    const canvas=document.querySelector('#game-container canvas'),crop=document.createElement('canvas');
    crop.width=800;crop.height=444;
@@ -34,6 +35,19 @@ try{
     const mode=keeper&&keeperContactMode(e,keeper,inbox);
     if(mode){
      count[mode]++;
+     const ctx=canvas.getContext('2d'),arc=ctx.arc,wrists=[],balls=[];
+     ctx.arc=function(x,y,r,...rest){
+      const m=ctx.getTransform(),p={x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f,r};
+      if(Math.abs(r-14*.925*.85*.27)<.01)wrists.push(p);
+      if(Math.abs(r-8*.925*.85)<.01)balls.push(p);
+      return arc.call(this,x,y,r,...rest);
+     };
+     try{e.elapsed=e.impactTime;g.updateEventMotion(e);g.render();}finally{ctx.arc=arc;}
+     const ball=balls.at(-1);
+     if(!ball||!wrists.length)throw Error('Missing match sprites at contact '+JSON.stringify([mode,balls,wrists]));
+     const gap=Math.min(...wrists.map(w=>Math.hypot(w.x-ball.x,w.y-ball.y)-w.r-ball.r));
+     contacts.push({mode,gap,span:e.impactTime-e.releaseTime});
+
      if(!existing.includes(mode)&&!clips[mode]){
       const clip={index:i,round:g.state.round,kind:e.type,outcome:e.result.outcome,mode,frames:[]};
       const from=Math.max(0,e.releaseTime-.32),end=e.duration;
@@ -51,7 +65,7 @@ try{
     }
     e.elapsed=e.duration;g.updateEventMotion(e);g.finishEvent();
    }
-   return {clips,count,finished:g.state.phase==='end',events:i};
+   return {clips,count,contacts,finished:g.state.phase==='end',events:i};
   },Object.keys(samples));
   assert.ok(result.finished,'Match did not finish');assert.deepEqual(errors,[]);games++;
   for(const [key,n] of Object.entries(result.count))counts[key]+=n;
@@ -61,8 +75,11 @@ try{
    execFileSync('ffmpeg',['-y','-loglevel','error','-framerate','24','-i',dir+'/%04d.jpg','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-movflags','+faststart',out+'/'+key+'.mp4']);
    samples[key]={seed,...info};
   }
+  contacts.push(...result.contacts);
   await page.close();console.log('MATCH_DONE',seed,result.events,result.count);
   if(games>=3&&Object.keys(samples).length===3)break;
  }
+ const misses=contacts.filter(x=>x.gap>1);
+ console.log('VISUAL_CONTACTS',contacts.length,misses.length,'worst',JSON.stringify(contacts.slice().sort((a,b)=>b.gap-a.gap).slice(0,6)));
  assert.ok(counts.save>0&&counts.punch>0);console.log('LIVE_SAMPLES',JSON.stringify({games,counts,samples}));
 }finally{await browser.close();}
