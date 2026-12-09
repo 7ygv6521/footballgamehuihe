@@ -41,7 +41,8 @@ try{
   results.push({key:item.key,...pair});console.log('REPLAY',JSON.stringify(results.at(-1)));
  }
  await page.locator('#again').click();await page.waitForFunction(()=>document.getElementById('status').textContent.includes('正在播放'),null,{timeout:90000});
- await page.locator('a[href="../"]').click();
+ await Promise.all([page.waitForURL(host),page.locator('a[href="../"]').click()]);
+ await page.locator('script[src*="main.js"]').waitFor({state:'attached'});
  await page.evaluate(async()=>{const {game}=await import(document.querySelector('script[src*="main.js"]').src);window.freeMatch=game;game.startMatch();});
  await page.waitForFunction(()=>freeMatch.state.actionHistory.length>=4,null,{timeout:90000});
  assert.equal(await page.evaluate(()=>freeMatch.state.runtimeFailure||false),false);
