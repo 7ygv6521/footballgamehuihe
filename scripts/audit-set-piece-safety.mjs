@@ -3,11 +3,12 @@ import {simulate} from '../src/set-piece-lab/simulate.js';
 const faults=[],counts={};
 for(const key of ['goal_kick','keeper_hold','cornerNormal','cornerLate','freeDeep','freeCentral','freeWide','penalty']){
  const sum=counts[key]={n:0,secured:0,immediate:0,interceptions:0,minAttack:99,minCover:99,early:0,minimumGap:999};
- for(let i=0;i<48;i++){
+ for(let i=0;i<(key==='goal_kick'||key==='keeper_hold'||key==='cornerNormal'||key==='freeDeep'?160:48);i++){
   const seed=Math.imul(i+1,2654435761)>>>0,r=simulate(key,seed),c=r.clips.find(v=>!v.prep),p=r.clips[0],first=c.frames[0];
   sum.n++;
   const error=(what)=>{if(faults.length<32)faults.push({key,seed,what});};
   if(c.secureOutlet){
+   if(key==='goal_kick'||key==='keeper_hold'){const third=r.pitch[0]/3;const danger=r.players.some((p,j)=>p.side!==r.side&&(r.side===0?first[3+2*j]:r.pitch[0]-first[3+2*j])<third-.03);if(danger)error('opponent inside defensive third');}
    sum.secured++;
    if(c.outcome!=='complete'||c.receiver!==c.winner)error('short: '+[c.outcome,c.receiver,c.winner]);
   }
@@ -33,4 +34,5 @@ for(const key of ['goal_kick','keeper_hold','cornerNormal','cornerLate','freeDee
  }
  console.log('AUDIT',key,JSON.stringify(sum));
 }
+for(const key of ['goal_kick','keeper_hold','cornerNormal','freeDeep'])assert.ok(counts[key].secured>0,'no safe option sampled: '+key);
 console.log('FAILURES',JSON.stringify(faults));assert.equal(faults.length,0);assert.equal(counts.penalty.early,0,'early runs');
