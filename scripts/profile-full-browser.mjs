@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {gzipSync} from 'node:zlib';
+import {encodeFixture} from '../src/frame-review/fixture.js';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE);
 const [dir,out,seedArg,cpuArg,clockArg]=process.argv.slice(2);
@@ -15,12 +17,25 @@ try{
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const slow=[],frames=[],quiet=[],samples={};let last=0,bx,by,bz,still=0,oldEvent=null;
   window.frameData={slow,frames,quiet,samples};
-  let work=[];
+  let work=[],sent=null;
+  const picks=new Map();window.reviewPicks=picks;
+  const post=Worker.prototype.postMessage;
+  Worker.prototype.postMessage=function(data,...rest){
+   if(data?.source?.graph?.state?.event)sent=data;
+   return post.call(this,data,...rest);
+  };
+  function remember(ms,action,work){
+   if(!sent||!work.some(w=>w.name==='send'&&w.ms>=12))return;
+   const state=sent.source.graph.state,e=state.event;
+   if(!e?.actor||e.v434Preparation||e.result.restart)return;
+   const key=e.type,old=picks.get(key);
+   if(!old||old.ms<ms)picks.set(key,{data:sent,ms,action:[sent.source.history.length+1,state.round,key,e.result.outcome,e.actor.num]});
+  }
   const tag=()=>{const s=window.trial?.state,e=s?.event;return s?[s.actionHistory.length,s.round,e?.type||s.phase,e?.result?.outcome||'',e?.actor?.num||0]:[]};
   window.frameProbe=(name,fn)=>{const before=performance.now(),action=tag();try{return fn();}finally{const ms=performance.now()-before;if((samples[name]??=[]).length<200000)samples[name].push(ms);if(ms>=5)work.push({name,ms:Math.round(ms),action});}};
   function frame(t){const s=window.trial?.state;if(s&&s.phase!=='setup'){
    const action=tag(),dt=t-last;
-   if(last){frames.push(dt);if(dt>100)slow.push({ms:Math.round(dt),action,work});}
+   if(last){frames.push(dt);if(dt>100){slow.push({ms:Math.round(dt),action,work});remember(dt,action,work);}}
    const b=s.ball,e=s.event,moved=Math.hypot(b.x-bx,b.y-by,(s.ballZ||0)-bz)>.05;
    if(moved||oldEvent!==e){if(still>=100&&oldEvent)quiet.push({ms:Math.round(still),slot:s.actionHistory.length,type:oldEvent.type});still=0;bx=b.x;by=b.y;bz=s.ballZ||0;}else if(last&&dt<100)still+=dt;
    oldEvent=e;last=t;
@@ -28,12 +43,24 @@ try{
  },{seed:Number(seedArg),rate:Number(clockArg)});
  await page.goto('http://127.0.0.1:8844/'+dir+'/');
  await page.evaluate(async()=>{const {game}=await import(document.querySelector('script[src*="main.js"]').src);window.trial=game;game.startMatch();});
+ const timer=setInterval(()=>page.evaluate(()=>({round:trial.state.round,events:trial.state.actionHistory.length,phase:trial.state.phase})).then(x=>console.log('progress',x)).catch(()=>{}),30000);timer.unref();
  await page.waitForFunction(()=>window.trial.state.phase==='end'||window.trial.state.runtimeFailure,null,{timeout:1200000,polling:750});
  const report=await page.evaluate(()=>{
   const s=trial.state,{slow,frames,quiet,samples}=frameData;const sorted=x=>x.slice().sort((a,b)=>a-b);const stats=x=>{const v=sorted(x);return [v.length,v[Math.floor(v.length*.95)],v.at(-1)].map(Math.round);};
   return {end:s.phase,score:s.score,history:s.actionHistory.length,errors:s.runtimeFailure,frames:stats(frames),over100:slow.length,over250:slow.filter(a=>a.ms>250).length,slow:slow.sort((a,b)=>b.ms-a.ms),quiet:quiet.sort((a,b)=>b.ms-a.ms).slice(0,12),functions:Object.fromEntries(Object.entries(samples).map(([k,v])=>[k,stats(v)])),worker:s.playbackDiagnostics};
  });
  assert.equal(report.end,'end');assert.equal(errors.length,0,JSON.stringify(errors));assert.ok(report.history>=240);
+ clearInterval(timer);
+ if(process.env.CAPTURE_FIXTURES){
+  const picks=await page.evaluate(()=>[...reviewPicks].sort((a,b)=>b[1].ms-a[1].ms).slice(0,3).map(([key,v])=>({key,ms:Math.round(v.ms),action:v.action})));
+  assert.ok(picks.length>=2,'at least two measured clips required');fs.mkdirSync('frame-fixtures',{recursive:true});
+  await page.addScriptTag({content:'window.encodeFrameFixture='+encodeFixture.toString()});
+  for(const pick of picks){
+   const packed=await page.evaluate(key=>window.encodeFrameFixture(reviewPicks.get(key).data),pick.key);
+   const bytes=gzipSync(JSON.stringify(packed));fs.writeFileSync('frame-fixtures/'+pick.key+'.json.gz',bytes);pick.bytes=bytes.length;
+  }
+  fs.writeFileSync('frame-fixtures/index.json',JSON.stringify(picks));console.log('FRAME_CASES',JSON.stringify(picks));
+ }
  fs.writeFileSync(out,JSON.stringify(report));
  console.log('FRAME_REPORT '+JSON.stringify({...report,slow:report.slow.slice(0,8),quiet:report.quiet.slice(0,3)}));
 }finally{await browser.close();}

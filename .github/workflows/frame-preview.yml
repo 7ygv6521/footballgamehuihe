@@ -10,17 +10,16 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - run: npm ci
       - run: node scripts/profile-frame-build.mjs && npm run build:game
       - run: npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
       - name: Trace full match
         run: |
           python3 -m http.server 8844 --bind 127.0.0.1 --directory public >/tmp/frame-site.log 2>&1 &
-          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/profile-full-browser.mjs game-v5-56 baseline.json 445001 3 5
+          CAPTURE_FIXTURES=1 PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/profile-full-browser.mjs game-v5-56 baseline.json 445001 3 5
       - uses: actions/upload-artifact@v4
         with:
           name: full-match-profile
-          path: baseline.json
+          path: |
+            baseline.json
+            frame-fixtures
