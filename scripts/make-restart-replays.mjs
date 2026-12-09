@@ -5,13 +5,12 @@ const out=process.argv[2];fs.mkdirSync(out+'/replays',{recursive:true});
 const manifest={cases,examples:{},runs:{}};
 for(const key of Object.keys(cases)){
  const rows=manifest.runs[key]=[],found=new Set();
- const targets=key==='goal_kick'?['short-pass','long-pass','long-kick']:key==='keeper_hold'?['quick','hold','safe-short','punt']:key==='cornerLate'?['up','stay','short','cross']:key==='penalty'?['follow']:[];
+ const targets=key==='goal_kick'?['short-pass','long-pass','long-kick']:key==='keeper_hold'?['quick','hold','safe-short','punt']:key==='cornerLate'?['up','stay','short','cross']:[];
  for(let i=0;i<140;i++){
   const seed=Math.imul(i+1,2654435761)>>>0;
   const r=simulate(key,seed),tags=[r.choice,...(key.startsWith('corner')?[r.keeperUp?'up':'stay']:[])];
   const action=r.clips.find(c=>!c.prep);
   if(key==='keeper_hold'&&r.choice==='hold')tags.push(action.secureOutlet?'safe-short':'punt');
-  if(key==='penalty'&&action.runners.length>=4)tags.push('follow');
   if(key==='penalty'&&action.outcome!=='goal')tags.push(action.outcome);if(action.parried)tags.push('parry');
   if(i<5||tags.some(t=>!found.has(t))){
    for(const t of tags){found.add(t);manifest.examples[key+'-'+t]??=seed;}

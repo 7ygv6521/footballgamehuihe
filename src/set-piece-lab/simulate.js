@@ -42,7 +42,7 @@ export function simulate(key,seed){
   const clip={description:desc,actor:id(e.actor),receiver:id(e.result.receiver),target:e.target&&[round(e.target.x),round(e.target.y)],prep:!!prep,tasks:layout?.assignments?.map(a=>[a.id,a.task]),duration:round(e.duration),frames:[]};
   if(!(e.duration>0&&e.duration<60))throw Error('动作时长异常');
   if(!prep){clip.secureOutlet=!!e.result.secureOutlet;clip.outcome=e.result.outcome;clip.parried=e.result.outcome==='saved'&&e.result.caught===false;clip.outlet=e.result.outletIntent;clip.winner=id(e.result.winner);clip.impact=e.result.impactPoint;clip.release=e.releaseTime;clip.restart=e.result.restart?.kind;
-   clip.runners=e.v590ShotFollow?.map(r=>({id:r.playerId,role:r.role}));
+   clip.shotFollowers=e.v590ShotFollow?.length||0;
    if(e.result.outletIntent==='short-pass'&&kind==='keeper_hold')clip.description='抱球等待后短传接应';
    if(e.result.outletIntent==='long-kick'&&kind==='keeper_hold')clip.description='抱球等待后大脚开出';
   }

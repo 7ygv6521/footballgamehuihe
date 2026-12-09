@@ -1,0 +1,51 @@
+name: Build and verify V5.59 stable
+on:
+  push:
+    branches: [release/v559-set-pieces]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci && npm run build:game && node scripts/check-restart-incident.mjs
+      - name: Verify live restart decisions and generate current replays
+        run: |
+          node scripts/audit-set-piece-safety.mjs
+          node scripts/make-restart-replays.mjs "$RUNNER_TEMP/lab"
+          cp src/set-piece-lab/{index.html,viewer.js} "$RUNNER_TEMP/lab/"
+          ./node_modules/.bin/esbuild src/set-piece-lab/worker.js --bundle --format=esm --target=es2022 --outfile="$RUNNER_TEMP/lab/generator.js"
+      - name: Test match home, background planning and replay viewer in Chrome
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          mkdir -p "$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          cp -a public/game-v5-59 "$site/"
+          cp public/index.html "$site/index.html"
+          rm -rf "$site/game-v5-59-set-piece-lab/replays"
+          cp -a "$RUNNER_TEMP/lab/." "$site/game-v5-59-set-piece-lab/"
+          node --input-type=module - "$site" <<'JS'
+          import fs from 'node:fs';
+          for(const name of ['index.html','game-v5-59/index.html','game-v5-59/main.js','game-v5-59/continuous-worker.js','game-v5-59/game.css']){
+           const file=process.argv[2]+'/'+name;
+           fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+          python3 -m http.server 8837 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" >/dev/null 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/check-v559-pages.mjs
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs" SET_PIECE_LAB='http://127.0.0.1:8837/footballgamehuihe/game-v5-59-set-piece-lab/' node scripts/check-set-piece-viewer.mjs
+      - name: Stage source and published resources
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- public/index.html public/game-v5-59
+          git commit -m "Build V5.59 stable"
+          git push origin "HEAD:refs/heads/release-build/stable-source-${GITHUB_SHA:0:12}"
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          git -C "$site" add -- index.html game-v5-59 game-v5-59-set-piece-lab
+          git -C "$site" commit -m "Publish V5.59 match and simplified penalty replays"
+          git -C "$site" push origin "HEAD:refs/heads/release-build/stable-pages-${GITHUB_SHA:0:12}"

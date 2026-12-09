@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {simulate} from '../src/set-piece-lab/simulate.js';
 const faults=[],counts={};
 for(const key of ['goal_kick','keeper_hold','cornerNormal','cornerLate','freeDeep','freeCentral','freeWide','penalty']){
- const sum=counts[key]={n:0,secured:0,immediate:0,interceptions:0,minAttack:99,minCover:99,early:0,minimumGap:999};
+ const sum=counts[key]={n:0,secured:0,immediate:0,interceptions:0,scriptedFollowers:0,minimumGap:999};
  for(let i=0;i<(key==='goal_kick'||key==='keeper_hold'||key==='cornerNormal'||key==='freeDeep'?160:48);i++){
   const seed=Math.imul(i+1,2654435761)>>>0,r=simulate(key,seed),c=r.clips.find(v=>!v.prep),p=r.clips[0],first=c.frames[0];
   sum.n++;
@@ -24,15 +24,12 @@ for(const key of ['goal_kick','keeper_hold','cornerNormal','cornerLate','freeDee
    if(occupied.size!==22||gap<3.35)error('position '+occupied.size+' gap '+gap);
   }
   if(key==='penalty'){
-   const moved=[0,0];for(const a of c.runners||[]){const j=r.players.findIndex(p=>p.id===a.id),idx=3+j*2;let max=0,early=0;
-    c.frames.forEach((f,k)=>{const d=Math.hypot(first[idx]-f[idx],first[idx+1]-f[idx+1]);max=Math.max(d,max);if(c.duration*k/(c.frames.length-1)<c.release-.035)early=Math.max(early,d);});
-    if(max>.3)moved[a.role==='FOLLOW_SHOT'?0:1]++;if(early>.3)sum.early++;
-   }
-   sum.minAttack=Math.min(sum.minAttack,moved[0]);sum.minCover=Math.min(sum.minCover,moved[1]);
-   if(moved[0]<2||moved[1]<2)error('runners '+moved);
+   sum.scriptedFollowers+=c.shotFollowers;
+   if(c.shotFollowers||p.tasks?.some(([,task])=>task==='等待补射'||task==='等待解围'))error('penalty reserved a rebound runner');
+   if(c.parried&&!r.controller&&r.clips.length===2&&!['out','goal'].includes(r.result))error('live rebound did not resume');
   }
  }
  console.log('AUDIT',key,JSON.stringify(sum));
 }
 for(const key of ['goal_kick','keeper_hold','cornerNormal','freeDeep'])assert.ok(counts[key].secured>0,'no safe option sampled: '+key);
-console.log('FAILURES',JSON.stringify(faults));assert.equal(faults.length,0);assert.equal(counts.penalty.early,0,'early runs');
+console.log('FAILURES',JSON.stringify(faults));assert.equal(faults.length,0);assert.equal(counts.penalty.scriptedFollowers,0);
