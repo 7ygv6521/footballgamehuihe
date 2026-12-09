@@ -82,7 +82,7 @@ export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,
  const pivot={x:a.pivot.x+(offset.x||0),y:a.pivot.y+(offset.y||0)};
  const theta=(oriented.slideWeight>.04?Math.sign(d.x||1)*Math.min(76,oriented.slideWeight*76):pose.lean)*Math.PI/180;
  const face=Number.isFinite(pose.bodyFaceX)&&Math.abs(pose.bodyFaceX)>.08?Math.sign(pose.bodyFaceX):d.x<0?-1:1;
- if(goalkeeper&&keeperHands!=='punt')drawKeeperArms(ctx,pivot,r,color,keeperHands,keeperMotion,skin);
+ if(goalkeeper&&keeperHands!=='hidden')drawKeeperArms(ctx,pivot,r,color,keeperHands,keeperMotion,skin);
  ctx.save();ctx.translate(pivot.x,pivot.y);ctx.rotate(theta);
  // Keep the approved rounded shoulder and rectangular shirt, without a neck,
  // collar or extra sleeves. The jaw cutout is drawn over its top edge below.
