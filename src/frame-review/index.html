@@ -14,13 +14,14 @@ button,a,select{cursor:pointer}button[aria-pressed=true]{color:#072820;backgroun
 <script type="module">
 const $=id=>document.getElementById(id),clip=$('clip'),screen=$('screen'),status=$('status');
 const names={pass:'传球',carry:'带球',scramble:'抢松球',shoot:'射门',duel:'对抗',move:'跑位',clear:'解围',tackle:'抢断'};
-let base=false;
+let base=false;const sizes=new Map();
 function play(){if(!clip.value)return;$('old').setAttribute('aria-pressed',String(base));$('next').setAttribute('aria-pressed',String(!base));
- status.textContent='正在还原出球前的站位…';screen.src=(base?'../reference/':'../')+'?clip='+encodeURIComponent(clip.value)+'&play='+Date.now();}
+ const bytes=sizes.get(clip.value);const mb=((base?bytes.bytes:bytes.previewBytes)/1048576).toFixed(1);
+ status.textContent='正在载入 '+mb+' MB 的比赛片段…';screen.src=(base?'../reference/':'../')+'?clip='+encodeURIComponent(clip.value)+'&play='+Date.now();}
 $('old').onclick=()=>{base=true;play()};$('next').onclick=()=>{base=false;play()};$('again').onclick=play;clip.onchange=play;
 addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==screen.contentWindow||e.data?.kind!=='frame-review')return;
  const d=e.data;status.textContent=d.status==='playing'?'正在播放 · '+(base?'V5.56':'预览版'):d.status==='ended'?'播放结束，可切换版本或重播。':d.message;});
 try{const res=await fetch('../fixtures/index.json');if(!res.ok)throw Error();for(const item of await res.json()){
- const [event,round,type,,num]=item.action;clip.add(new Option('第 '+round+' 回合 · '+num+' 号'+(names[type]||type)+'（行动 '+event+'）',item.key));}play();
+ sizes.set(item.key,item);const [event,round,type,,num]=item.action;clip.add(new Option('第 '+round+' 回合 · '+num+' 号'+(names[type]||type)+'（行动 '+event+'）',item.key));}play();
 }catch{status.textContent='片段未能载入，请刷新重试。'}
 </script></html>

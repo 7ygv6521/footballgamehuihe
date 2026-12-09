@@ -6,7 +6,8 @@ const notify=(status,details={})=>parent.postMessage({kind:'frame-review',status
 try{
  const key=new URLSearchParams(location.search).get('clip');
  if(!/^[a-z_]+$/.test(key||''))throw Error('片段名称无效');
- const response=await fetch(new URL('./fixtures/'+key+'.json.gz',import.meta.url));
+ const suffix=location.pathname.includes('/reference/')?'.json.gz':'.preview.json.gz';
+ const response=await fetch(new URL('./fixtures/'+key+suffix,import.meta.url));
  if(!response.ok)throw Error('片段下载失败');
  const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
  const data=unpackPlaybackTransfer(decodeFixture(await new Response(stream).json()));
