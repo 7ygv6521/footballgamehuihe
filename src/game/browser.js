@@ -19,6 +19,7 @@ document.getElementById('show-settings').onclick=()=>{
  matchObjective.disabled=game.state.phase!=='setup';
  document.getElementById('settings-dialog').showModal();
 };
+document.getElementById('show-settings').disabled=false;
 document.getElementById('show-game').onclick=()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());
 document.getElementById('end-records').onclick=()=>game.projectRecords.show();
