@@ -271,10 +271,18 @@ function resolveContestStage2(players,point,type,side=-1,distanceOverride=null){
  const combo=runtime.v4DoubleSupport(e,c.carrier,c.challenger);
  const helperContact=combo&&runtime.adjacentContact(c.carrier,combo.helper,e);
  const helperChoice=helperContact&&runtime.tackleApproachChoice(e,combo.helper,helperContact);
- if(helperChoice?.attemptRequested){const h=combo.helper,ha=helperContact;c.helper=h;c.helperSlide=helperChoice.rear;c.helperAnchor=ha.b;c.time=runtime.Math.max(c.time,ha.time);if(!players.includes(h))players=[...players,h];let m=runtime.v45Movement(e,h);if(!m){m={player:runtime.nameOf(h),duty:'DOUBLE_PRESS',from:{...runtime.playerPoint(h)},to:{...runtime.playerPoint(h)},maxSteps:runtime.v45Performance(e,h).maxSteps};e.trace.movements.push(m);}m.via={...runtime.playerPoint(c.carrier)};m.pathSteps=2;m.contactSteps=1;m.returnSteps=1;e.result.doubleTeam={helper:h,bonus:combo.bonus,maximumBonus:6,singleContest:true,participants:3};}
+ if(helperChoice?.attemptRequested){const h=combo.helper,ha=helperContact;c.helper=h;c.helperSlide=helperChoice.rear;c.helperSector=helperChoice.sector;c.helperAnchor=ha.b;c.time=runtime.Math.max(c.time,ha.time);if(!players.includes(h))players=[...players,h];let m=runtime.v45Movement(e,h);if(!m){m={player:runtime.nameOf(h),duty:'DOUBLE_PRESS',from:{...runtime.playerPoint(h)},to:{...runtime.playerPoint(h)},maxSteps:runtime.v45Performance(e,h).maxSteps};e.trace.movements.push(m);}m.via={...runtime.playerPoint(c.carrier)};m.pathSteps=2;m.contactSteps=1;m.returnSteps=1;e.result.doubleTeam={helper:h,bonus:combo.bonus,maximumBonus:6,singleContest:true,participants:3};}
  const defenders=[...new Set([c.challenger,c.helper].filter(Boolean))],participants=[c.carrier,...defenders];
- const tuning=runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side]??0,adjustment=rescaleDefenders(diceUpper(c.carrier,'dribble'),defenders.map(p=>diceUpper(p,'tackle')),tuning+(e.result.slide||c.helperSlide?8:0));
- const rows=participants.map(p=>{const kind=p===c.carrier?'dribble':'tackle',die=executionDie(e,kind+':'+p.side+'-'+p.num,diceUpper(p,kind),runtime.randomFor,{kind,player:runtime.nameOf(p)});let score=p===c.carrier?die.score:die.score*adjustment.scale;if(adjustment.desired===0&&p===c.carrier)score=-1;if(adjustment.desired===1&&p!==c.carrier)score=-1;return {player:p,score,die};}).sort((a,b)=>b.score-a.score);
+ const attackUpper=diceUpper(c.carrier,'dribble');
+ const tuning=runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side]??0;
+ const individualScales=new Map(defenders.map(p=>{
+  const slide=p===c.challenger?e.result.slide:c.helperSlide;
+  const sector=p===c.challenger?e.trace.tackleStyle.sector:c.helperSector;
+  const equalAbilityWin=!slide?35:sector==='rear'?38:sector==='rear-side'?42:45;
+  return [p,rescaleDefenders(attackUpper,[diceUpper(p,'tackle')],equalAbilityWin-50).scale];
+ }));
+ const adjustment=rescaleDefenders(attackUpper,defenders.map(p=>diceUpper(p,'tackle')*individualScales.get(p)),tuning);
+ const rows=participants.map(p=>{const kind=p===c.carrier?'dribble':'tackle',die=executionDie(e,kind+':'+p.side+'-'+p.num,diceUpper(p,kind),runtime.randomFor,{kind,player:runtime.nameOf(p)});let score=p===c.carrier?die.score:die.score*individualScales.get(p)*adjustment.scale;if(adjustment.desired===0&&p===c.carrier)score=-1;if(adjustment.desired===1&&p!==c.carrier)score=-1;return {player:p,score,die};}).sort((a,b)=>b.score-a.score);
  const winner=rows[0].player,carrierDie=rows.find(x=>x.player===c.carrier).die,defenderDice=rows.filter(x=>x.player!==c.carrier).map(x=>x.die),probability=winProbability(carrierDie.upper,defenderDice.map(d=>d.upper));
  // Preserve the existing winner->40/60 possession/rebound rule; no new margin branch.
  const margin=5.01+Math.abs(rows[0].score-rows[1].score),ranked=rows.map(x=>({player:x.player,score:x.score}));

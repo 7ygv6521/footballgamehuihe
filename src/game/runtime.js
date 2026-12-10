@@ -2960,7 +2960,9 @@ function v415ContactFoul(e){
  for(const p of candidates){
   const from=e.initialPositions.get(p),holderFrom=e.initialPositions.get(c.carrier),wonBall=motionResultOwner(e)===p;
   const behind=attackDir(c.carrier.side)*(from.x-holderFrom.x)<-1.5;
-  const risk=combinedFoulRisk({pressing:effectiveRating(p,'pressing'),awareness:effectiveRating(p,'awareness'),stamina:p.currentStamina,slide:p===c.challenger?!!e.result.slide:!!c.helperSlide,late:!wonBall&&effectiveRating(p,'awareness')<4,behind,wonBall});
+  const slide=p===c.challenger?e.result.slide:c.helperSlide;
+  const sector=p===c.challenger?e.trace.tackleStyle?.sector:c.helperSector;
+  const risk=!slide?.11:sector==='rear'?.35:sector==='rear-side'?.30:.25;
   const ball=c.point,depth=Math.abs(goalX(c.carrier.side)-ball.x),goalSide=teams[p.side].filter(q=>q!==p&&!isGoalkeeper(q)&&attackDir(c.carrier.side)*(playerPoint(q).x-ball.x)>1);
   const dogso=depth<23&&Math.abs(ball.y-40.1818181818182)<12&&goalSide.length===0,promising=!dogso&&depth<38&&goalSide.length<=1;
   const roll=randomFor('身体接触犯规检定:'+nameOf(p),e,{threshold:risk,compare:'lt'}),verdict=classifyCombinedFoul({roll,chance:risk,inOwnPenaltyArea:isInPenaltyArea(p.side,ball),dogso,promising,attemptBall:true});

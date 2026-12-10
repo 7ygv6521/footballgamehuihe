@@ -1,0 +1,16 @@
+name: Inspect called fouls versus individual challenges
+on:
+  push:
+    branches: [audit/tackle-foul-denominators]
+permissions: {contents: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        seed: [451,452,453,454,455,456,457,458]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node scripts/audit-contact-rates.mjs ${{ matrix.seed }} . /tmp/result.json
