@@ -245,9 +245,10 @@ export function buildIntentCandidates(input,cfg){const s={...input,players:input
  shotScene.breakawayStep=openingRuns.length>0;
  for(const run of openingRuns)run.opensBreakaway=true;
  if(shotScene.breakawayStep){
+  const offsideLine=Math.max(dir*start.x,passOpponents.map(p=>dir*p.x).sort((a,b)=>b-a)[1]??dir*start.x);
   for(const a of ordinary){
    const receiver=s.players.find(p=>p.id===a.receiverId);
-   if(!receiver||G(receiver,a.target)!==0||a.loft||a.blockers?.length||a.pressure||D(a.target,goalCentre)>16)continue;
+   if(!receiver||dir*receiver.x>offsideLine+.01||G(receiver,a.target)!==0||a.loft||a.blockers?.length||a.pressure||D(a.target,goalCentre)>16)continue;
    if(opponents.some(p=>G(p,a.target)<=1)||geometryLine(a.target,goalCentre,opponents,sceneConfig.corridorRadius).length)continue;
    const keeperBeaten=dir*(a.target.x-keeper.x)>PITCH_CW||D(keeper,goalCentre)>14&&D(keeper,a.target)>14&&!geometryLine(a.target,goalCentre,[keeper],8).length;
    a.openGoalPass=keeperBeaten;

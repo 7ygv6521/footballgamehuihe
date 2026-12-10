@@ -35,3 +35,14 @@ for(const mirror of [false,true])for(const closed of [false,true]){
  near(prob(after,'pass'),prob(before,'pass')*(closed?1:.25));
  console.log({mirror,closed,passBefore:prob(before,'pass'),passAfter:prob(after,'pass')});
 }
+
+const square=scenario(false,false);
+square.players=[player(0,9,103,46),player(0,7,103,40),player(0,4,94,56),
+ player(1,1,114,13,true),player(1,5,111,16),player(1,4,92,62)];
+const choice=(d,opt)=>d.choiceTrace.categories.reduce((sum,c)=>sum+c.probability*c.options.filter(a=>opt.has(a.id)).reduce((v,a)=>v+a.probability,0),0);
+const settings={coach:.5,category:.5,target:.5,method:.5,behaviour:.5};
+const net=chooseIntent(square,cfg,settings),neutral=chooseIntent(square,control,settings);
+assert.equal(net.shotScene.breakawayStep,true);
+const ids=new Set(net.candidates.filter(a=>a.openGoalPass).map(a=>a.id));
+assert.ok(ids.size>0,'A clear square ball across an empty net remains a full-weight option');
+near(choice(net,ids),choice(neutral,ids));
