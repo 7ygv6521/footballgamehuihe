@@ -535,7 +535,7 @@ var BALANCE_VERSION = "v417-defaults-1", BALANCE_DEFAULTS = {
       pressing: 9e-3,
       awareness: 6e-3,
       stamina: 3e-4,
-      slide: 0.045,
+      slide: 0.14,
       late: 0.05,
       behind: 0.045,
       wonBallDiscount: 0.045,
@@ -2103,7 +2103,7 @@ var BALANCE_SCHEMA = {
     max: 1e3,
     unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
     impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
-    default: 0.045
+    default: 0.14
   },
   "rules.foul.late": {
     group: "\u72AF\u89C4\u4E0E\u724C",
@@ -5251,7 +5251,7 @@ function choosePossessionPatch({ built, selected, config: config2, draws }) {
 }
 
 // src/game/config/decision.default.js
-var TUNING_DEFAULTS = { teams: [{ forward: { defence: 30, attack: 75, support: 30, backpass: 50 }, midfield: { defence: 50, attack: 50, support: 50, backpass: 50 }, defender: { defence: 76, attack: 39, support: 50, backpass: 50 } }, { forward: { defence: 50, attack: 50, support: 50, backpass: 50 }, midfield: { defence: 50, attack: 50, support: 50, backpass: 50 }, defender: { defence: 50, attack: 50, support: 50, backpass: 50 } }], longBackpassMultipliers: [0.1, 1], shapeAdherence: [50, 50], riskyRetainPassReduction: [85, 60], executionAdjustments: { tackle: [0, 0], groundPass: [0, 0], longPass: [0, 0], shotOnTarget: [0, 0], beatKeeper: [0, 0] }, highlights: structuredClone(HIGHLIGHT_DEFAULTS), behaviourRules: patchDefaults() }, config = { roleTuning: TUNING_DEFAULTS.teams, longBackpassMultipliers: TUNING_DEFAULTS.longBackpassMultipliers, shapeAdherence: TUNING_DEFAULTS.shapeAdherence, riskyRetainPassReduction: TUNING_DEFAULTS.riskyRetainPassReduction, behaviourRules: TUNING_DEFAULTS.behaviourRules, version: "v517-position-instructions", preferenceMultipliers: { "-2": 0.5, "-1": 0.75, 0: 1, 1: 1.5, 2: 2 }, zones: { backEnd: 38.6842105263158, frontStart: 77.3684210526316 }, lateFraction: 0.9, urgency: { forwardPass: 1.8, forwardCarry: 1.65, forwardDribble: 1.25, retainPass: 0.8, protect: 0.55, forwardRun: 2, shot: 1, recycleWindow: 3, repeatRetainCost: 14 }, choice: { temperature: 10, weightFloor: 0.05, laneFactor: 0.2, continueReference: 45 }, attacking: { vacatedGapBonus: 7, wingBallBonus: 6, throughBonus: { back: 2, middle: 6, front: 7 }, runSteps: [1, 2, 3], combinationBonus: { back: 0, middle: 2, front: 5 }, advanceExitBonus: { back: 1, middle: 3, front: 5 } }, rareChoice: { jointProbability: 0.02, scoreGap: 20 }, pass: { base: 17, progress: 0.45, distance: 0.4, receiverSpace: 0.6, adjacentCosts: { back: 14, middle: 9, front: 4 }, lineCosts: { back: 22, middle: 16, front: 10 }, locationGain: 150, repeatBlocked: 24, wallBonus: 3, wallChance: 0.3 }, carry: { base: 22, openForwardBonus: 6, openForwardTarget: 0.7, progress: 0.75, locationGain: 260, adjacentCosts: { back: 22, middle: 14, front: 1 }, backwardCosts: { back: 0.3, middle: 0.8, front: 1.2 }, cornerCost: 35, reverseCost: 24, repeatCost: 14, spaceBonus: { back: 0.7, middle: 0.35, front: 0 } }, oneOnOneChoice: { advanceBonus: 18, unproductiveBackpassCost: 18, minimumAdvance: 7, benefitRiskLimit: 0.65 }, shootScene: { oneOnOneDepth: 35, oneOnOneOffset: 15, corridorRadius: 10, chaserRadius: 14, freeAdvanceMinDepth: 14, keeperClosingRadius: 14, minimumWindowKeeperDistance: 7, minimumWindowLateralGap: 5, keeperEncounterCost: 45, locationSaturation: 8, advanceCostGain: 5, advanceCostMaximum: 2.5 }, shoot: { blockFactor: 0.27, clearSmallBoxMinimum: 0.96, alternativeReference: 45, alternativeScale: 30, alternativeMaximum: 3 }, loft: { maxGoalDepth: 21, maxOffset: 15, minPassDistance: 13, groundBlockedRequired: 1, weightRatio: 0.55 }, duties: { targetWeight: 1, shapeWeight: 0.12, stayBonus: 0.5, stepCost: 0.15, minImprovement: 0.2, pressureRadius: 28, supportCount: 2, defensiveOutlets: 1, normalForwardRuns: 2, lateForwardRuns: 3, protectPlayers: 2, blockedLaneCost: 10 }, cross: { wideOffset: 19, maxDepth: 35, runBonus: 20, deliveryBonus: -4, boxRunners: 2, maxReceiverApproach: 3 }, outlet: { backPassBonus: 9, pressureBonus: 4, dominatedCost: 22, unpressuredProtectCost: 25 }, clearance: { longDistance: 42, base: 8, pressureBonus: 12, lineCost: 0, touchlineCost: 5 }, delivery: { minDistance: 14, longDistance: 28, minForward: 7, base: 23, progress: 0.4, distance: 0.24, space: 0.3, pressureCost: 5, flightCost: 4, weightRatio: 0.8, apex: 4.5, middleStart: 0.12, middleEnd: 0.82 }, coordination: { defaultLevel: 3, levels: { 1: { overlapCost: -12, proximityCost: 0 }, 2: { overlapCost: -3, proximityCost: 0.2 }, 3: { overlapCost: 1, proximityCost: 0.8 }, 4: { overlapCost: 5, proximityCost: 2 }, 5: { overlapCost: 16, proximityCost: 4 } }, rearDistance: 14, depthDistance: 14, runBackwardCost: 3, supportLineCost: 28 }, safety: { ownLineCells: 8, opponentRadius: 3, closerCost: 1.2, fartherBonus: 0.15, pressureRelief: 3, outletRelief: 2, pathCosts: { back: 8, middle: 4, front: 0 }, stagnationCost: 8, stagnationWindow: 3 }, risk: { nominalBallSpeed: 22, nominalRunSpeed: 6, reaction: 0.25, maxReach: 6, transitCosts: { back: 12, middle: 9, front: 5 }, noExitCosts: { back: 16, middle: 12, front: 4 }, pressureExitCost: 3, longFlightFreeMetres: 28, longFlightCostPerMetre: 0.22, longSwitchNearbyCost: 4 }, keeper: { pressureRadius: 1, clearanceProbability: 0.95 }, purpose: { continuityBonus: 9, maxAge: 4, ballShift: 28, connectionAhead: 21, leaveThreatCost: 180 }, backpass: { freeRetreat: 14, costPerMetre: { back: 0.15, middle: 0.35, front: 0.65 }, maxReduction: 0.6, pressureMinimum: 2, shortOutletMax: 21, riskLimit: 0.65, switchWidth: 21, forwardProgress: 7, escapeReduction: 0.25, newOutletReduction: 0.3, switchReduction: 0.2, lateLeadReduction: 0.2 }, defence: { lineBehindBall: 14, lineMax: 58.0263157894737, ballShift: 0.35, coverageRadius: 11, homeLateralWeight: 0.12, maxEmergencyReplacements: 1, emergencyRadius: 35, switchGuardWeight: 0.65 }, continuation: { reactionDelay: 0.12 } };
+var TUNING_DEFAULTS = { teams: [{ forward: { defence: 30, attack: 75, support: 30, backpass: 50 }, midfield: { defence: 50, attack: 50, support: 50, backpass: 50 }, defender: { defence: 76, attack: 39, support: 50, backpass: 50 } }, { forward: { defence: 50, attack: 50, support: 50, backpass: 50 }, midfield: { defence: 50, attack: 50, support: 50, backpass: 50 }, defender: { defence: 50, attack: 50, support: 50, backpass: 50 } }], longBackpassMultipliers: [0.1, 1], shapeAdherence: [50, 50], riskyRetainPassReduction: [85, 60], executionAdjustments: { tackle: [0, 0], groundPass: [0, 0], longPass: [0, 0], shotOnTarget: [0, 0], beatKeeper: [0, 0] }, highlights: structuredClone(HIGHLIGHT_DEFAULTS), behaviourRules: patchDefaults() }, config = { roleTuning: TUNING_DEFAULTS.teams, longBackpassMultipliers: TUNING_DEFAULTS.longBackpassMultipliers, shapeAdherence: TUNING_DEFAULTS.shapeAdherence, riskyRetainPassReduction: TUNING_DEFAULTS.riskyRetainPassReduction, behaviourRules: TUNING_DEFAULTS.behaviourRules, version: "v517-position-instructions", preferenceMultipliers: { "-2": 0.5, "-1": 0.75, 0: 1, 1: 1.5, 2: 2 }, zones: { backEnd: 38.6842105263158, frontStart: 77.3684210526316 }, lateFraction: 0.9, urgency: { forwardPass: 1.8, forwardCarry: 1.65, forwardDribble: 1.25, retainPass: 0.8, protect: 0.55, forwardRun: 2, shot: 1, recycleWindow: 3, repeatRetainCost: 14 }, choice: { temperature: 10, weightFloor: 0.05, laneFactor: 0.2, continueReference: 45 }, attacking: { vacatedGapBonus: 7, wingBallBonus: 6, throughBonus: { back: 2, middle: 6, front: 7 }, runSteps: [1, 2, 3], combinationBonus: { back: 0, middle: 2, front: 5 }, advanceExitBonus: { back: 1, middle: 3, front: 5 } }, rareChoice: { jointProbability: 0.02, scoreGap: 20 }, pass: { base: 17, progress: 0.45, distance: 0.4, receiverSpace: 0.6, adjacentCosts: { back: 14, middle: 9, front: 4 }, lineCosts: { back: 22, middle: 16, front: 10 }, locationGain: 150, repeatBlocked: 24, wallBonus: 3, wallChance: 0.3 }, carry: { base: 22, openForwardBonus: 6, openForwardTarget: 0.7, progress: 0.75, locationGain: 260, adjacentCosts: { back: 22, middle: 14, front: 1 }, backwardCosts: { back: 0.3, middle: 0.8, front: 1.2 }, cornerCost: 35, reverseCost: 24, repeatCost: 14, spaceBonus: { back: 0.7, middle: 0.35, front: 0 } }, oneOnOneChoice: { ordinaryPassWeight: 0.25, advanceBonus: 18, unproductiveBackpassCost: 18, minimumAdvance: 7, benefitRiskLimit: 0.65 }, shootScene: { oneOnOneDepth: 35, oneOnOneOffset: 15, corridorRadius: 10, chaserRadius: 14, freeAdvanceMinDepth: 14, keeperClosingRadius: 14, minimumWindowKeeperDistance: 7, minimumWindowLateralGap: 5, keeperEncounterCost: 45, locationSaturation: 8, advanceCostGain: 5, advanceCostMaximum: 2.5 }, shoot: { blockFactor: 0.27, clearSmallBoxMinimum: 0.96, alternativeReference: 45, alternativeScale: 30, alternativeMaximum: 3 }, loft: { maxGoalDepth: 21, maxOffset: 15, minPassDistance: 13, groundBlockedRequired: 1, weightRatio: 0.55 }, duties: { targetWeight: 1, shapeWeight: 0.12, stayBonus: 0.5, stepCost: 0.15, minImprovement: 0.2, pressureRadius: 28, supportCount: 2, defensiveOutlets: 1, normalForwardRuns: 2, lateForwardRuns: 3, protectPlayers: 2, blockedLaneCost: 10 }, cross: { wideOffset: 19, maxDepth: 35, runBonus: 20, deliveryBonus: -4, boxRunners: 2, maxReceiverApproach: 3 }, outlet: { backPassBonus: 9, pressureBonus: 4, dominatedCost: 22, unpressuredProtectCost: 25 }, clearance: { longDistance: 42, base: 8, pressureBonus: 12, lineCost: 0, touchlineCost: 5 }, delivery: { minDistance: 14, longDistance: 28, minForward: 7, base: 23, progress: 0.4, distance: 0.24, space: 0.3, pressureCost: 5, flightCost: 4, weightRatio: 0.8, apex: 4.5, middleStart: 0.12, middleEnd: 0.82 }, coordination: { defaultLevel: 3, levels: { 1: { overlapCost: -12, proximityCost: 0 }, 2: { overlapCost: -3, proximityCost: 0.2 }, 3: { overlapCost: 1, proximityCost: 0.8 }, 4: { overlapCost: 5, proximityCost: 2 }, 5: { overlapCost: 16, proximityCost: 4 } }, rearDistance: 14, depthDistance: 14, runBackwardCost: 3, supportLineCost: 28 }, safety: { ownLineCells: 8, opponentRadius: 3, closerCost: 1.2, fartherBonus: 0.15, pressureRelief: 3, outletRelief: 2, pathCosts: { back: 8, middle: 4, front: 0 }, stagnationCost: 8, stagnationWindow: 3 }, risk: { nominalBallSpeed: 22, nominalRunSpeed: 6, reaction: 0.25, maxReach: 6, transitCosts: { back: 12, middle: 9, front: 5 }, noExitCosts: { back: 16, middle: 12, front: 4 }, pressureExitCost: 3, longFlightFreeMetres: 28, longFlightCostPerMetre: 0.22, longSwitchNearbyCost: 4 }, keeper: { pressureRadius: 1, clearanceProbability: 0.95 }, purpose: { continuityBonus: 9, maxAge: 4, ballShift: 28, connectionAhead: 21, leaveThreatCost: 180 }, backpass: { freeRetreat: 14, costPerMetre: { back: 0.15, middle: 0.35, front: 0.65 }, maxReduction: 0.6, pressureMinimum: 2, shortOutletMax: 21, riskLimit: 0.65, switchWidth: 21, forwardProgress: 7, escapeReduction: 0.25, newOutletReduction: 0.3, switchReduction: 0.2, lateLeadReduction: 0.2 }, defence: { lineBehindBall: 14, lineMax: 58.0263157894737, ballShift: 0.35, coverageRadius: 11, homeLateralWeight: 0.12, maxEmergencyReplacements: 1, emergencyRadius: 35, switchGuardWeight: 0.65 }, continuation: { reactionDelay: 0.12 } };
 function freeze(v) {
   return v && typeof v == "object" && (Object.values(v).forEach(freeze), Object.freeze(v)), v;
 }
@@ -5587,6 +5587,20 @@ function buildIntentCandidates(input, cfg) {
     gap3 && (a.utility += cfg.attacking.vacatedGapBonus || 0, a.vacatedGap = { ...gap3 });
   }
   for (let a of feet) zone !== "front" && a.pressure >= 2 && feet.some((b2) => b2 !== a && b2.pressure === 0 && b2.blockers.length <= a.blockers.length && b2.progress >= a.progress - 7 && D3(start, b2.target) <= D3(start, a.target) + 14) && (a.utility -= cfg.outlet.dominatedCost, a.reason += "\uFF1B\u540C\u7C7B\u63A5\u5E94\u66F4\u7A7A\uFF0C\u964D\u4F4E\u5305\u5939\u843D\u70B9\u6743\u91CD");
+  let openingRuns = keeper2 && !actor.keeper ? all.filter((a) => {
+    if (a.type !== "carry" || a.path?.length !== 2 || a.progress <= 0 || a.keeperEncounter || a.pressure || a.routeRisk >= cfg.oneOnOneChoice.benefitRiskLimit) return !1;
+    let q = geometryLocation(a.target, side);
+    return q.depth > sceneConfig.oneOnOneDepth || Math.abs(q.offset) > sceneConfig.oneOnOneOffset || q.depth >= loc.depth || dir9 * (keeper2.x - a.target.x) < 0 || D3(keeper2, a.target) <= sceneConfig.keeperClosingRadius || opponents.some((p4) => G(p4, a.target) <= 1 && dir9 * (p4.x - start.x) >= 0) ? !1 : !geometryLine(a.target, goalCentre, opponents, sceneConfig.corridorRadius).length;
+  }) : [];
+  shotScene.breakawayStep = openingRuns.length > 0;
+  for (let run of openingRuns) run.opensBreakaway = !0;
+  if (shotScene.breakawayStep)
+    for (let a of ordinary) {
+      let receiver = s.players.find((p4) => p4.id === a.receiverId);
+      if (!receiver || G(receiver, a.target) !== 0 || a.loft || a.blockers?.length || a.pressure || D3(a.target, goalCentre) > 16 || opponents.some((p4) => G(p4, a.target) <= 1) || geometryLine(a.target, goalCentre, opponents, sceneConfig.corridorRadius).length) continue;
+      let keeperBeaten = dir9 * (a.target.x - keeper2.x) > PITCH_CW || D3(keeper2, goalCentre) > 14 && D3(keeper2, a.target) > 14 && !geometryLine(a.target, goalCentre, [keeper2], 8).length;
+      a.openGoalPass = keeperBeaten;
+    }
   let shots = all.filter((a) => a.type === "shoot");
   if (shots.length) {
     let least = Math.min(...shots.map((a) => a.blockers.length));
@@ -5642,11 +5656,24 @@ function chooseIntent(input, cfg, draws = { coach: 0.5, category: 0.5, target: 0
       openCarry.weight *= 1 - share + share * factor, openCarry.options = normalise(openCarry.options.map((a) => ({ ...a, weight: a.weight * (a.openForward ? factor : 1) })));
     }
   }
+  if (built.shotScene.breakawayStep) {
+    let passes = cont.find((c) => c.category === "pass"), runMass = running2.flatMap((c) => c.options.filter((a) => a.opensBreakaway).map((a) => c.weight * a.probability)).reduce((sum, w) => sum + w, 0);
+    if (passes && runMass > 0) {
+      let keep = cfg.oneOnOneChoice.ordinaryPassWeight, removed = passes.weight * passes.options.reduce((sum, a) => sum + (a.clearanceKind || a.openGoalPass ? 0 : a.probability * (1 - keep)), 0);
+      for (let c of [passes, ...running2]) {
+        let adjusted = c.options.map((a) => {
+          let factor = c === passes ? a.clearanceKind || a.openGoalPass ? 1 : keep : a.opensBreakaway ? 1 + removed / runMass : 1;
+          return { ...a, weight: c.weight * a.probability * factor };
+        });
+        c.weight = adjusted.reduce((sum, a) => sum + a.weight, 0), c.options = normalise(adjusted);
+      }
+    }
+  }
   let probs = normalise(cont).map((c) => ({ ...c, probability: c.probability * (1 - pShot) }));
   shot && probs.unshift({ ...shot, probability: pShot });
   let category = sample(probs, draws.category), selected = { ...sample(category.options, draws.target) }, choiceTrace = { baseCategory: category.category, baseCandidateId: selected.id, categoryDraw: draws.category, targetDraw: draws.target, categories: probs.map((c) => ({ category: c.category, probability: c.probability, options: c.options.map((a) => ({ id: a.id, weight: a.weight, probability: a.probability })) })) }, keeperPressure = actor.keeper && tacticalPressure(start, built.scene.players.filter((p4) => p4.side !== actor.side), actor.side, cfg.keeper.pressureRadius).count > 0, keeperDecision = null, patchCandidates = built.candidates.map((a) => {
     let category2 = probs.find((c) => c.category === a.category), total = built.candidates.filter((b2) => b2.category === a.category).reduce((n, b2) => n + b2.weight, 0);
-    return { ...a, baseChoiceWeight: a.weight, weight: total ? (category2?.probability || 0) * a.weight / total : 0 };
+    return { ...a, baseChoiceWeight: a.weight, weight: built.shotScene.breakawayStep ? (category2?.probability || 0) * (category2?.options.find((option) => option.id === a.id)?.probability || 0) : total ? (category2?.probability || 0) * a.weight / total : 0 };
   }), patch = choosePossessionPatch({ built: { ...built, candidates: patchCandidates, safeKeeperOutletIds: actor.keeper ? built.candidates.filter((a) => safeKeeperOutlet(a, s, actor, cfg)).map((a) => a.id) : [] }, selected, config: cfg, draws }), behaviourDecision = patch?.decision || null;
   if (patch?.selected && (selected = patch.selected), keeperPressure) {
     let clearances = built.candidates.filter((a) => a.clearanceKind === "long"), safe = built.candidates.filter((a) => safeKeeperOutlet(a, s, actor, cfg)), force = !safe.length && draws.category < cfg.keeper.clearanceProbability;
@@ -6957,7 +6984,8 @@ function offsideSnapshot(side, ball, attackers, opponents, { length: length2 = 1
   return { side, ball: { ...ball }, secondLastX: secondLast / dir9, exempt, players: attackers.map((p4) => ({ ...p4, offside: !exempt && dir9 * (p4.x - length2 / 2) > 1e-5 && dir9 * p4.x > ballLine + 1e-5 && dir9 * p4.x > secondLast + 1e-5 })) };
 }
 function combinedFoulRisk({ pressing = 5, awareness = 5, stamina = 100, slide = !1, late = !1, behind = !1, wonBall = !1 } = {}) {
-  return clamp10(BALANCE.rules.foul.base + (10 - pressing) * BALANCE.rules.foul.pressing + (10 - awareness) * BALANCE.rules.foul.awareness + (100 - stamina) * BALANCE.rules.foul.stamina + (slide ? BALANCE.rules.foul.slide : 0) + (late ? BALANCE.rules.foul.late : 0) + (behind ? BALANCE.rules.foul.behind : 0) - (wonBall ? BALANCE.rules.foul.wonBallDiscount : 0), BALANCE.rules.foul.min, BALANCE.rules.foul.max);
+  let standing = clamp10(BALANCE.rules.foul.base + (10 - pressing) * BALANCE.rules.foul.pressing + (10 - awareness) * BALANCE.rules.foul.awareness + (100 - stamina) * BALANCE.rules.foul.stamina + (late ? BALANCE.rules.foul.late : 0) + (behind ? BALANCE.rules.foul.behind : 0) - (wonBall ? BALANCE.rules.foul.wonBallDiscount : 0), BALANCE.rules.foul.min, BALANCE.rules.foul.max);
+  return slide ? Math.min(1, standing + BALANCE.rules.foul.slide) : standing;
 }
 function classifyCombinedFoul({ roll: roll3, chance, inOwnPenaltyArea = !1, dogso = !1, promising = !1, attemptBall = !0 } = {}) {
   if (!(roll3 < chance)) return { foul: !1 };
@@ -8851,7 +8879,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v5.63.0-wing-decisions", recordFormat: 54, directory: "game-v5-63", previousDirectory: "game-v5-62", preview: !1 });
+var RELEASE = Object.freeze({ gameVersion: "v5.63.1-tackles", recordFormat: 54, directory: "game-v5-63", previousDirectory: "game-v5-62", preview: !1 });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {
@@ -9418,7 +9446,7 @@ function createEventResolution(runtime) {
     };
   }
   function resolveDuelStage0(event16) {
-    let { result } = event16, carrier = result.carrier || result.opponent, challenger = result.challenger || event16.actor, contact = runtime.adjacentContact(carrier, challenger);
+    let { result } = event16, carrier = result.carrier || result.opponent, challenger = result.challenger || event16.actor, reachable = runtime.adjacentContact(carrier, challenger), contact = reachable && runtime.tackleApproachChoice(event16, challenger, reachable).attemptRequested ? reachable : null;
     if (result.contactOccurred = !!contact, result.approachDistance = contact?.distance ?? runtime.dist(runtime.playerPoint(carrier), runtime.playerPoint(challenger)), result.contactFactor = contact ? 1 : 0, result.landing = runtime.playerPoint(carrier), event16.end = { ...result.landing }, !contact) {
       result.outcome = "unreached", result.whiffReason = "no-contact-and-exit-within-budget";
       return;
@@ -9431,7 +9459,7 @@ function createEventResolution(runtime) {
     let { side, actor, result } = event16, spot = runtime.playerPoint(actor);
     result.landing = spot, event16.end = { ...spot }, result.contactOccurred = !1;
     let attempt = event16.responses.filter((r) => r.player.side !== side && r.kind === "PRESS").map((r) => ({ player: r.player, contact: runtime.adjacentContact(actor, r.player) })).filter((i) => i.contact)[0];
-    if (!runtime.v46TackleAllowed(event16, attempt?.player) || !attempt) {
+    if (!runtime.v46TackleAllowed(event16, attempt?.player) || !attempt || !runtime.tackleApproachChoice(event16, attempt.player, attempt.contact).attemptRequested) {
       result.outcome = "kept", result.tackleGate = event16.result.moveIntent === "advance" ? "ordinary-advance" : "no-eligible-adjacent-contact";
       return;
     }
@@ -9442,7 +9470,7 @@ function createEventResolution(runtime) {
   function resolveTackleStage0(event16) {
     let { actor, result } = event16, opponent = result.opponent, spot = runtime.playerPoint(opponent);
     result.turnoverSpot = spot, result.landing = spot, event16.end = { ...spot }, result.engagementDistance = Number(runtime.dist(runtime.playerPoint(actor), spot).toFixed(2));
-    let contact = !result.outOfRange && runtime.adjacentContact(opponent, actor);
+    let reachable = !result.outOfRange && runtime.adjacentContact(opponent, actor), contact = reachable && runtime.tackleApproachChoice(event16, actor, reachable).attemptRequested ? reachable : null;
     if (result.contactOccurred = !!contact, !contact) {
       result.outcome = "failed", result.whiffReason = "out-of-range";
       return;
@@ -9606,14 +9634,14 @@ function createEventResolution(runtime) {
   function resolveContestStage2(players, point6, type, side = -1, distanceOverride = null) {
     let e = runtime.state.event, c = e?.contact;
     if (type !== "TACKLE" || !c) return runtime.v417Contest(players, point6, type, side, distanceOverride);
-    let combo = runtime.v4DoubleSupport(e, c.carrier, c.challenger);
-    if (combo && runtime.v437CanTackle(combo.helper) && runtime.adjacentContact(c.carrier, combo.helper, e)) {
-      let h = combo.helper, ha = runtime.adjacentContact(c.carrier, h, e);
-      c.helper = h, c.helperAnchor = ha.b, c.time = runtime.Math.max(c.time, ha.time), players.includes(h) || (players = [...players, h]);
+    let combo = runtime.v4DoubleSupport(e, c.carrier, c.challenger), helperContact = combo && runtime.adjacentContact(c.carrier, combo.helper, e), helperChoice = helperContact && runtime.tackleApproachChoice(e, combo.helper, helperContact);
+    if (helperChoice?.attemptRequested) {
+      let h = combo.helper, ha = helperContact;
+      c.helper = h, c.helperSlide = helperChoice.rear, c.helperAnchor = ha.b, c.time = runtime.Math.max(c.time, ha.time), players.includes(h) || (players = [...players, h]);
       let m = runtime.v45Movement(e, h);
       m || (m = { player: runtime.nameOf(h), duty: "DOUBLE_PRESS", from: { ...runtime.playerPoint(h) }, to: { ...runtime.playerPoint(h) }, maxSteps: runtime.v45Performance(e, h).maxSteps }, e.trace.movements.push(m)), m.via = { ...runtime.playerPoint(c.carrier) }, m.pathSteps = 2, m.contactSteps = 1, m.returnSteps = 1, e.result.doubleTeam = { helper: h, bonus: combo.bonus, maximumBonus: 6, singleContest: !0, participants: 3 };
     }
-    let defenders = [...new Set([c.challenger, c.helper].filter(Boolean))], participants = [c.carrier, ...defenders], tuning = runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side] ?? 0, adjustment = rescaleDefenders(upper(c.carrier, "dribble"), defenders.map((p4) => upper(p4, "tackle")), tuning), rows = participants.map((p4) => {
+    let defenders = [...new Set([c.challenger, c.helper].filter(Boolean))], participants = [c.carrier, ...defenders], tuning = runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side] ?? 0, adjustment = rescaleDefenders(upper(c.carrier, "dribble"), defenders.map((p4) => upper(p4, "tackle")), tuning + (e.result.slide || c.helperSlide ? 8 : 0)), rows = participants.map((p4) => {
       let kind = p4 === c.carrier ? "dribble" : "tackle", die = once(e, kind + ":" + p4.side + "-" + p4.num, upper(p4, kind), runtime.randomFor, { kind, player: runtime.nameOf(p4) }), score = p4 === c.carrier ? die.score : die.score * adjustment.scale;
       return adjustment.desired === 0 && p4 === c.carrier && (score = -1), adjustment.desired === 1 && p4 !== c.carrier && (score = -1), { player: p4, score, die };
     }).sort((a, b2) => b2.score - a.score), winner = rows[0].player, carrierDie = rows.find((x) => x.player === c.carrier).die, defenderDice = rows.filter((x) => x.player !== c.carrier).map((x) => x.die), probability2 = winProbability(carrierDie.upper, defenderDice.map((d) => d.upper)), margin = 5.01 + Math.abs(rows[0].score - rows[1].score), ranked = rows.map((x) => ({ player: x.player, score: x.score }));
@@ -9707,8 +9735,8 @@ function createEventResolution(runtime) {
     if (type !== "TACKLE" || !c) return runtime.v437ContestBefore(players, point6, type, side, distanceOverride);
     if (!runtime.v437CanTackle(c.challenger)) return { winner: c.carrier, ranked: [{ player: c.carrier, score: 1 }], margin: 10 };
     if (!e.trace.tackleStyle) {
-      let pref = c.challenger.preferences?.xTough || 0, chance = { [-2]: 0.1, [-1]: 0.2, 0: 0.35, 1: 0.5, 2: 0.65 }[pref] ?? 0.35, roll3 = runtime.randomFor("\u9632\u5B88\u65B9\u5F0F\u9009\u62E9:" + runtime.nameOf(c.challenger), e);
-      e.result.slide = !runtime.isGoalkeeper(c.challenger) && roll3 < chance, e.trace.tackleStyle = { player: runtime.nameOf(c.challenger), preference: pref, probability: chance, roll: roll3, slide: e.result.slide, chosenBeforeContest: !0 };
+      let approach = runtime.tackleApproachChoice(e, c.challenger, c), pref = c.challenger.preferences?.xTough || 0, chance = approach.rear ? 1 : [0.1, 0.2, 0.35, 0.5, 0.65][pref + 2] ?? 0.35, roll3 = approach.rear ? null : runtime.randomFor("\u9632\u5B88\u65B9\u5F0F\u9009\u62E9:" + runtime.nameOf(c.challenger), e);
+      e.result.slide = !runtime.isGoalkeeper(c.challenger) && (approach.rear || roll3 < chance), e.trace.tackleStyle = { player: runtime.nameOf(c.challenger), sector: approach.sector, preference: pref, probability: chance, roll: roll3, slide: e.result.slide, chosenBeforeContest: !0 };
     }
     let result = runtime.v437ContestBefore(players, point6, type, side, distanceOverride);
     if (e.v437AttemptPlayers = [...new Set([c.challenger, c.helper].filter((p4) => p4 && p4.side !== c.carrier.side && runtime.v437CanTackle(p4)))], result.winner && result.winner.side !== c.carrier.side) {
@@ -10002,15 +10030,20 @@ function createMatchState(carrier, defaults) {
 }
 
 // src/game/phase-mechanics.js
-var PHASE_CONFIG = Object.freeze({ rounds: 80, keeper_hold: 2, kickoff: 1, corner: 1, penalty: 1, direct_free: 1, indirect_free: 1, goal_kick: 1, throw_in: 1, rearAttemptMultiplier: 0.25 }), cell8 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / (80.3636363636364 / PITCH_ROWS)))) });
+var PHASE_CONFIG = Object.freeze({ rounds: 80, keeper_hold: 2, kickoff: 1, corner: 1, penalty: 1, direct_free: 1, indirect_free: 1, goal_kick: 1, throw_in: 1 }), cell8 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / (80.3636363636364 / PITCH_ROWS)))) });
 function neighbouringBall(root, ball) {
   if (!root || !ball || ball.x < 0 || ball.x > 116.052631578947 || ball.y < 0 || ball.y > 80.3636363636364) return !1;
   let a = cell8(root), b2 = cell8(ball);
   return Math.max(Math.abs(a.col - b2.col), Math.abs(a.row - b2.row)) <= 1;
 }
-function rearOfCarrier(defender, holder, facing) {
-  let dx = defender.x - holder.x, dy = defender.y - holder.y, d = Math.hypot(dx, dy), f3 = Math.hypot(facing.x, facing.y);
-  return d > 0.01 && f3 > 0.01 && (dx * facing.x + dy * facing.y) / (d * f3) < -Math.SQRT1_2 + 1e-9;
+function tackleApproach(defender, holder, facing) {
+  let dx = defender.x - holder.x, dy = defender.y - holder.y, length2 = Math.hypot(dx, dy) * Math.hypot(facing.x, facing.y);
+  if (length2 < 1e-6) return "front";
+  let dot = (dx * facing.x + dy * facing.y) / length2;
+  return dot <= -Math.cos(Math.PI / 8) ? "rear" : dot < -Math.sin(Math.PI / 8) ? "rear-side" : "front";
+}
+function approachAttemptChance(sector, preference) {
+  return sector === "rear" ? Math.min(0.15, 0.05 * preference) : sector === "rear-side" ? Math.min(0.3, 0.15 * preference) : 1;
 }
 function preparationMoveLegal(point6, constraint) {
   return !constraint || !constraint.opponent ? !0 : !(Math.hypot(point6.x - constraint.ball.x, point6.y - constraint.ball.y) < constraint.minimum - 1e-3 || constraint.kind === "goal_kick" && (constraint.side === 0 ? point6.x <= 21 : point6.x >= 95.0526315789474) && point6.y >= 21.292929292929312 && point6.y <= 59.07070707070709);
@@ -15323,6 +15356,8 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     return v419StartIntent;
   } }), { resolveContestStage0, resolveDuelStage0, resolveCarryStage0, resolveTackleStage0, resolveShotStage0, resolveEventStage0, resolveDuelStage1, resolveCarryStage1, resolveTackleStage1, resolveShotStage1, resolvePassStage2, resolveEventStage1, resolveContestStage1, planControlRecoveryStage2, resolveCarryStage2, resolveEventStage2, resolveEventStage3, resolveContestStage2, planControlRecoveryStage3, resolveContestStage3, v434ApplyPassWinner, v434ResolvePass, resolveLooseContestStage2, resolveContestStage4, planControlRecoveryStage4, resolveEventStage4 } = createEventResolution({ get state() {
     return state;
+  }, get tackleApproachChoice() {
+    return v434RearChoice;
   }, get v4DoubleSupport() {
     return v4DoubleSupport;
   }, get adjacentContact() {
@@ -16551,7 +16586,7 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     if (!c || !e.result.contactOccurred) return null;
     let candidates2 = [c.challenger, c.helper].filter(Boolean), checks = [];
     for (let p4 of candidates2) {
-      let from = e.initialPositions.get(p4), holderFrom = e.initialPositions.get(c.carrier), wonBall = motionResultOwner(e) === p4, behind = attackDir(c.carrier.side) * (from.x - holderFrom.x) < -1.5, risk = combinedFoulRisk({ pressing: effectiveRating(p4, "pressing"), awareness: effectiveRating(p4, "awareness"), stamina: p4.currentStamina, slide: p4 === c.challenger && !!e.result.slide, late: !wonBall && effectiveRating(p4, "awareness") < 4, behind, wonBall }), ball = c.point, depth4 = Math2.abs(goalX(c.carrier.side) - ball.x), goalSide = teams[p4.side].filter((q) => q !== p4 && !isGoalkeeper(q) && attackDir(c.carrier.side) * (playerPoint(q).x - ball.x) > 1), dogso = depth4 < 23 && Math2.abs(ball.y - 40.1818181818182) < 12 && goalSide.length === 0, promising = !dogso && depth4 < 38 && goalSide.length <= 1, roll3 = randomFor("\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\u68C0\u5B9A:" + nameOf(p4), e, { threshold: risk, compare: "lt" }), verdict = classifyCombinedFoul({ roll: roll3, chance: risk, inOwnPenaltyArea: isInPenaltyArea(p4.side, ball), dogso, promising, attemptBall: !0 });
+      let from = e.initialPositions.get(p4), holderFrom = e.initialPositions.get(c.carrier), wonBall = motionResultOwner(e) === p4, behind = attackDir(c.carrier.side) * (from.x - holderFrom.x) < -1.5, risk = combinedFoulRisk({ pressing: effectiveRating(p4, "pressing"), awareness: effectiveRating(p4, "awareness"), stamina: p4.currentStamina, slide: p4 === c.challenger ? !!e.result.slide : !!c.helperSlide, late: !wonBall && effectiveRating(p4, "awareness") < 4, behind, wonBall }), ball = c.point, depth4 = Math2.abs(goalX(c.carrier.side) - ball.x), goalSide = teams[p4.side].filter((q) => q !== p4 && !isGoalkeeper(q) && attackDir(c.carrier.side) * (playerPoint(q).x - ball.x) > 1), dogso = depth4 < 23 && Math2.abs(ball.y - 40.1818181818182) < 12 && goalSide.length === 0, promising = !dogso && depth4 < 38 && goalSide.length <= 1, roll3 = randomFor("\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\u68C0\u5B9A:" + nameOf(p4), e, { threshold: risk, compare: "lt" }), verdict = classifyCombinedFoul({ roll: roll3, chance: risk, inOwnPenaltyArea: isInPenaltyArea(p4.side, ball), dogso, promising, attemptBall: !0 });
       if (checks.push({ player: nameOf(p4), risk, roll: roll3, behind, wonBall, ...verdict }), verdict.foul)
         return e.rules.foulChecks = checks, { ...verdict, kind: "foul", side: c.carrier.side, offender: p4, victim: c.carrier, point: { ...ball }, restart: verdict.restart };
     }
@@ -17514,16 +17549,16 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
   }
   function v46StopAtEncounterStage3(e, c) {
     e.v47RequestedMove = { ...c, path: c.path.map((p4) => ({ ...p4 })), point: { ...c.point } };
-    let carrierBudget = v45Performance(e, e.actor).maxSteps, opponents = teams[1 - e.side].filter((p4) => !isGoalkeeper(p4) && v437CanTackle(p4) && v434RearChoice(e, p4).attemptRequested), candidates2 = [];
+    let carrierBudget = v45Performance(e, e.actor).maxSteps, opponents = teams[1 - e.side].filter((p4) => !isGoalkeeper(p4) && v437CanTackle(p4)), candidates2 = [];
     for (let i = 0; i < c.path.length; i++) for (let p4 of opponents) {
       let root = e.initialPositions.get(p4), gap3 = cellDistance(cellOf(root), cellOf(c.path[i]));
       if (gap3 > 1) continue;
-      let stop2 = gap3 === 0 ? Math2.max(0, i - 1) : i, point7 = c.path[stop2], blocked = new Set(teams.flat().filter((q) => q !== e.actor && q !== p4).map((q) => v45CellKey(cellOf(e.initialPositions.get(q))))), legal3 = cellDistance(cellOf(root), cellOf(point7)) === 1 && !!findGridPath(cellOf(root), cellOf(point7), blocked, 1), defenderBudget = v45Performance(e, p4).maxSteps;
-      candidates2.push({ p: p4, index: i, stop: stop2, point: point7, legal: legal3, defenderBudget, carrierBudget, reason: legal3 ? defenderBudget < 2 ? "\u65E0\u7403\u989D\u5EA6\u4E0D\u8DB3\u4EE5\u63A5\u89E6\u5E76\u5408\u6CD5\u5E26\u79BB" : stop2 >= carrierBudget ? "\u63A7\u7403\u65B9\u65E0\u63A5\u89E6\u540E\u5408\u6CD5\u9000\u51FA\u989D\u5EA6" : "\u53EF\u5F62\u6210\u5B9E\u9645\u4EA4\u6C47" : "\u76F8\u90BB\u4EA4\u6C47\u8DEF\u5F84\u88AB\u5360\u683C\u963B\u6321" });
+      let stop2 = gap3 === 0 ? Math2.max(0, i - 1) : i, point7 = c.path[stop2], blocked = new Set(teams.flat().filter((q) => q !== e.actor && q !== p4).map((q) => v45CellKey(cellOf(e.initialPositions.get(q))))), legal3 = cellDistance(cellOf(root), cellOf(point7)) === 1 && !!findGridPath(cellOf(root), cellOf(point7), blocked, 1), defenderBudget = v45Performance(e, p4).maxSteps, previous = c.path[stop2 - 1] || e.initialPositions.get(e.actor), facing = dist(previous, point7) > 0.1 ? { x: point7.x - previous.x, y: point7.y - previous.y } : null, approach = v434RearChoice(e, p4, { a: point7, b: root, facing });
+      approach.attemptRequested && candidates2.push({ p: p4, index: i, stop: stop2, point: point7, approach, legal: legal3, defenderBudget, carrierBudget, reason: legal3 ? defenderBudget < 2 ? "\u65E0\u7403\u989D\u5EA6\u4E0D\u8DB3\u4EE5\u63A5\u89E6\u5E76\u5408\u6CD5\u5E26\u79BB" : stop2 >= carrierBudget ? "\u63A7\u7403\u65B9\u65E0\u63A5\u89E6\u540E\u5408\u6CD5\u9000\u51FA\u989D\u5EA6" : "\u53EF\u5F62\u6210\u5B9E\u9645\u4EA4\u6C47" : "\u76F8\u90BB\u4EA4\u6C47\u8DEF\u5F84\u88AB\u5360\u683C\u963B\u6321" });
     }
     candidates2.sort((a, b2) => a.index - b2.index || a.stop - b2.stop || a.p.num - b2.p.num);
     let firstIndex = candidates2[0]?.index, first = candidates2.filter((x) => x.index === firstIndex), hit = first.find((x) => x.legal && x.defenderBudget >= 2 && x.stop < carrierBudget), requested = first[0];
-    if (e.trace.dribbleEncounter = { policy: "v428-actual-executed-route", candidates: candidates2.map((x) => ({ player: nameOf(x.p), pathIndex: x.index, stopIndex: x.stop, point: x.point, legal: x.legal, defenderBudget: x.defenderBudget, carrierBudget: x.carrierBudget, attemptRequested: v434RearChoice(e, x.p).attemptRequested, rear: v434RearChoice(e, x.p).rear, probability: v434RearChoice(e, x.p).probability, reason: x.reason })), selected: hit ? nameOf(hit.p) : null }, !requested)
+    if (e.trace.dribbleEncounter = { policy: "v428-actual-executed-route", candidates: candidates2.map((x) => ({ player: nameOf(x.p), pathIndex: x.index, stopIndex: x.stop, point: x.point, legal: x.legal, defenderBudget: x.defenderBudget, carrierBudget: x.carrierBudget, attemptRequested: x.approach.attemptRequested, rear: x.approach.rear, probability: x.approach.probability, reason: x.reason })), selected: hit ? nameOf(hit.p) : null }, !requested)
       return e.tackleTrigger = null, c;
     let oldPress = e.responses.find((r) => r.kind === "PRESS"), chosen = hit?.p || requested.p;
     oldPress ? (oldPress.player = chosen, oldPress.target = { ...(hit || requested).point }) : e.responses.push({ player: chosen, kind: "PRESS", target: { ...(hit || requested).point }, priority: 150 }), e.responses = e.responses.filter((r, i, arr) => r.kind === "PRESS" || r.player !== chosen), (e.trace.tackleDecisions || []).some((d) => d.player === nameOf(chosen)) || (e.trace.tackleDecisions ??= []).push({ player: nameOf(chosen), eligible: !0, attemptRequested: !0, mandatoryDribbleAttempt: !0, probability: 1, abilityUsed: !1, reason: "\u5B9E\u9645\u6267\u884C\u8DEF\u5F84\u8865\u5145\u7684\u51E0\u4F55\u4EA4\u6C47\u5019\u9009" }), e.trace.tackleDecisions = (e.trace.tackleDecisions || []).map((d) => ({ ...d, selected: d.player === nameOf(chosen), executionSelected: d.player === nameOf(chosen) }));
@@ -17621,10 +17656,11 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     });
     return { tasks, byPlayer: new Map(tasks.map((t) => [all.find((p4) => v416PlayerId(p4) === t.id), t])), danger: 0, context: "loose-positioning", policy: "v434-neutral-position-until-control" };
   }
-  function v434RearChoiceStage0(e, p4) {
-    if (e.v434RearChoices ??= /* @__PURE__ */ new Map(), e.v434RearChoices.has(p4)) return e.v434RearChoices.get(p4);
-    let root = e.initialPositions.get(e.actor), target = e.result.requestedTarget || e.target, delta2 = { x: target.x - root.x, y: target.y - root.y }, facing = Math2.hypot(delta2.x, delta2.y) > 0.1 ? delta2 : e.actor.lastLogicalFacing || { x: attackDir(e.actor.side), y: 0 }, rear = rearOfCarrier(e.initialPositions.get(p4), root, facing), pref = v419Prefs(p4), coach = v446Response(p4, e), press = clamp41(pref.press + (coach.order === "attack" ? coach.strength : 0), -2, 2), probability2 = rear ? clamp41(PHASE_CONFIG.rearAttemptMultiplier * preferenceMultiplier(press, DECISION_CONFIG2) * roleDecisionFactor2(p4, "defence"), 0.02, 0.75) : 1, roll3 = rear ? randomFor("\u8EAB\u540E\u4E0A\u62A2\u610F\u613F:" + nameOf(p4), e) : null, row5 = { coach: { ...coach }, player: nameOf(p4), rear, probability: probability2, roll: roll3, attemptRequested: !rear || roll3 < probability2, facing: { ...facing }, abilityUsed: !1, reason: rear ? "\u8EAB\u4F53\u8EAB\u540E\u4E0A\u62A2\u964D\u4F4E\u610F\u613F\uFF1B\u4E0D\u4FEE\u6539\u6210\u529F\u7387" : "\u6B63\u9762\u6216\u4FA7\u9762\u4FDD\u6301\u539F\u4E0A\u62A2\u89C4\u5219" };
-    return e.v434RearChoices.set(p4, row5), row5;
+  function v434RearChoiceStage0(e, p4, contact = null) {
+    let carrier = e.type === "carry" ? e.actor : e.contact?.carrier || e.result.carrier || e.result.opponent || e.actor, start = e.initialPositions.get(carrier), planned = e.type === "carry" ? e.result.requestedTarget || e.target : start, delta2 = { x: planned.x - start.x, y: planned.y - start.y }, facing = Math2.hypot(delta2.x, delta2.y) > 0.1 ? delta2 : carrier.lastLogicalFacing || { x: attackDir(carrier.side), y: 0 }, path2 = e.type === "carry" && contact ? v45Movement(e, carrier)?.path : null, last2 = path2?.at(-1), previous = path2?.at(-2), heading = last2 && previous && dist(last2, previous) > 0.1 ? { x: last2.x - previous.x, y: last2.y - previous.y } : facing, sector = tackleApproach(contact?.b || e.initialPositions.get(p4), contact?.a || start, contact?.facing || heading), pref = v419Prefs(p4), coach = v446Response(p4, e), press = clamp41(pref.press + (coach.order === "attack" ? coach.strength : 0), -2, 2), probability2 = approachAttemptChance(sector, preferenceMultiplier(press, DECISION_CONFIG2) * roleDecisionFactor2(p4, "defence")), rear = sector !== "front";
+    e.rearAttemptRolls ??= /* @__PURE__ */ new Map(), rear && !e.rearAttemptRolls.has(p4) && e.rearAttemptRolls.set(p4, randomFor("\u8EAB\u540E\u4E0A\u62A2\u610F\u613F:" + nameOf(p4), e));
+    let roll3 = rear ? e.rearAttemptRolls.get(p4) : null;
+    return { player: nameOf(p4), coach: { ...coach }, sector, rear, probability: probability2, roll: roll3, attemptRequested: !rear || roll3 < probability2, facing, abilityUsed: !1 };
   }
   let v434Tackle = v413TackleChoiceStage4;
   function v413TackleChoiceStage5(e, p4) {
@@ -17913,8 +17949,8 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     return v437CanTackle(p4) ? d : { ...d, eligible: !1, selected: !1, attemptRequested: !1, probability: 0, utility: -1e5, reason: "\u672C\u8BA1\u5206\u56DE\u5408\u5DF2\u5B9E\u9645\u4E3B\u52A8\u62A2\u65AD\u4E00\u6B21\uFF1B\u4ECD\u53EF\u8DD1\u4F4D\u3001\u76EF\u4EBA\u548C\u88AB\u52A8\u62E6\u622A" };
   }
   let v437RearBefore = v434RearChoiceStage0;
-  function v434RearChoiceStage1(e, p4) {
-    let c = v437RearBefore(e, p4);
+  function v434RearChoiceStage1(e, p4, contact) {
+    let c = v437RearBefore(e, p4, contact);
     return v437CanTackle(p4) ? c : { ...c, attemptRequested: !1, selected: !1, probability: 0, reason: "\u672C\u56DE\u5408\u4E3B\u52A8\u62A2\u65AD\u989D\u5EA6\u5DF2\u7528" };
   }
   let v437DoubleBefore = v4DoubleSupportStage0;
@@ -18233,7 +18269,7 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     let { p: p4, chosen, intent, from, perf, maxSteps, solved } = selected, id4 = chosen.id, path2 = solved.path.map((q) => ({ ...q })), to = { ...solved.to };
     e.trace.movements.push({ player: nameOf(p4), playerId: id4, duty: intent.kind, from: { ...from }, to, path: path2, pathSteps: solved.pathSteps, maxSteps, arrivalTime: pathLength(path2) / perf.playbackSpeed, speed: perf.speed, performance: perf, ordinaryOffBall: !0, turnExecution: !0, defensiveTeamRun: !0, concurrentDefence: !0 }), p4.tx = to.x, p4.ty = to.y, p4.reaction = intent.kind, p4.v530DefRunSeries = ledger.id, ledger.defensiveRuns++, chosen.kind === "burst" && (ledger.burstUsed = !0);
     let contactRequested = !1;
-    e.type === "carry" && e.result.moveIntent !== "protect" && v437CanTackle(p4) && solved.pathSteps + 2 <= maxSteps && attackDir(e.side) * (to.x - playerPoint(e.actor).x) >= -0.01 && adjacentContact(e.actor, p4, e) && (e.result.moveIntent = "dribble", e.tackleTrigger = { intent: "dribble", defender: p4, pathIndex: v45Movement(e, e.actor)?.pathSteps || 0, cell: cellOf(playerPoint(e.actor)), path: v45Movement(e, e.actor)?.path.map(cellOf) || [], initialDefenderCell: cellOf(from), jointDefence: !0 }, e.responses.push({ player: p4, kind: "PRESS", target: playerPoint(e.actor), priority: 150 }), contactRequested = !0, (e.trace.tackleDecisions ??= []).push({ player: nameOf(p4), eligible: !0, selected: !0, executionSelected: !0, attemptRequested: !0, mandatoryDribbleAttempt: !0, probability: 1, roll: null, utility: 1e3, reason: "\u653B\u5B88\u5171\u540C\u9A8C\u7B97\uFF1A\u8865\u4F4D\u8005\u8D76\u5230\u5408\u6CD5\u63A5\u89E6\u70B9\u5E76\u5C1D\u8BD5\u62A2\u65AD" })), e.v540ConcurrentDefense = { playerId: id4, from: { ...from }, to, path: path2, steps: solved.pathSteps, contactRequested, kind: chosen.kind, beforeVerdict: !0 };
+    e.type === "carry" && e.result.moveIntent !== "protect" && v437CanTackle(p4) && solved.pathSteps + 2 <= maxSteps && attackDir(e.side) * (to.x - playerPoint(e.actor).x) >= -0.01 && adjacentContact(e.actor, p4, e) && v434RearChoice(e, p4, { a: playerPoint(e.actor), b: to }).attemptRequested && (e.result.moveIntent = "dribble", e.tackleTrigger = { intent: "dribble", defender: p4, pathIndex: v45Movement(e, e.actor)?.pathSteps || 0, cell: cellOf(playerPoint(e.actor)), path: v45Movement(e, e.actor)?.path.map(cellOf) || [], initialDefenderCell: cellOf(from), jointDefence: !0 }, e.responses.push({ player: p4, kind: "PRESS", target: playerPoint(e.actor), priority: 150 }), contactRequested = !0, (e.trace.tackleDecisions ??= []).push({ player: nameOf(p4), eligible: !0, selected: !0, executionSelected: !0, attemptRequested: !0, mandatoryDribbleAttempt: !0, probability: 1, roll: null, utility: 1e3, reason: "\u653B\u5B88\u5171\u540C\u9A8C\u7B97\uFF1A\u8865\u4F4D\u8005\u8D76\u5230\u5408\u6CD5\u63A5\u89E6\u70B9\u5E76\u5C1D\u8BD5\u62A2\u65AD" })), e.v540ConcurrentDefense = { playerId: id4, from: { ...from }, to, path: path2, steps: solved.pathSteps, contactRequested, kind: chosen.kind, beforeVerdict: !0 };
   }
   function v540PlanConcurrentPassDefence(e) {
     let ledger = state.v530AttackSeries;
@@ -18280,7 +18316,7 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
           if (target.col < 0 || target.col >= GRID_COLS || target.row < 0 || target.row >= GRID_ROWS || attackDir(e.side) * dx < 0 || occupied.has(v45CellKey(target))) continue;
           let route2 = findGridPath(start, target, blocked, perf2.maxSteps);
           if (!route2 || route2.length < 2 || route2.slice(1).some((step2, i) => travelled.slice(0, i + 2).some((c) => v45CellKey(c) === v45CellKey(step2)))) continue;
-          let steps2 = route2.length - 1, canChallenge2 = v437CanTackle(p5) && steps2 + 2 <= perf2.maxSteps, after = defenders.map((q) => q === p5 ? target : cellOf(e.initialPositions.get(q))), value = defensiveMoveValue({ before, after, attackers, side: defendingSide, challenge: canChallenge2, target }), duty = duties.get(v416PlayerId(p5)), dutyBonus = duty?.kind === "COUNTER" ? -30 : duty?.kind === "APPROACH" ? 9 : duty?.kind === "MARK" ? 4 : duty?.kind === "COVER" ? 3 : 0, score = value + (e.side === 0 ? target.col : -target.col) * 0.5 - steps2 * 8 - Math2.abs(target.row - destination.row) * 2 + dutyBonus;
+          let steps2 = route2.length - 1, canChallenge2 = v437CanTackle(p5) && steps2 + 2 <= perf2.maxSteps && v434RearChoice(e, p5, { a: carrierMove.to, b: cellPoint(target.col, target.row) }).attemptRequested, after = defenders.map((q) => q === p5 ? target : cellOf(e.initialPositions.get(q))), value = defensiveMoveValue({ before, after, attackers, side: defendingSide, challenge: canChallenge2, target }), duty = duties.get(v416PlayerId(p5)), dutyBonus = duty?.kind === "COUNTER" ? -30 : duty?.kind === "APPROACH" ? 9 : duty?.kind === "MARK" ? 4 : duty?.kind === "COVER" ? 3 : 0, score = value + (e.side === 0 ? target.col : -target.col) * 0.5 - steps2 * 8 - Math2.abs(target.row - destination.row) * 2 + dutyBonus;
           score <= 0 || choices.push({ p: p5, from: from2, perf: perf2, route: route2, steps: steps2, canChallenge: canChallenge2, target, score, coverageGain: value - (canChallenge2 ? 100 : 0) });
         }
     }
