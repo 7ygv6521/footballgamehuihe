@@ -11,9 +11,9 @@ export function makeHost(wx,screen,archive){
  }
  const folders=name=>name.startsWith('head-team-1')||name.startsWith('audio/')?'media-b/':'media-a/';
  const assetUrl=name=>folders(name)+name;
- function Image(){return wx.createImage();}
+ const decoded=new WeakSet();function Image(){const image=wx.createImage();image.onload=()=>decoded.add(image);return image;}
  function Audio(src){const a=wx.createInnerAudioContext();a.src=src;return {get loop(){return a.loop;},set loop(v){a.loop=v;},get volume(){return a.volume;},set volume(v){a.volume=v;},set currentTime(v){a.seek(v);},play(){a.play();return Promise.resolve();},pause(){a.pause();},addEventListener(){}};}
- const platform={canvasOnly:true,document:{getElementById:id=>id==='game-container'?container:null,createElement:tag=>tag==='canvas'?makeCanvas():dummy()},window:{},innerWidth:1920,innerHeight:1080,addEventListener(){},Image,Audio,assetUrl,performance:clock,crypto:globalThis.crypto,Math,location:{search:''},setTimeout,clearTimeout,
+ const platform={canvasOnly:true,document:{getElementById:id=>id==='game-container'?container:null,createElement:tag=>tag==='canvas'?makeCanvas():dummy()},window:{},innerWidth:1920,innerHeight:1080,addEventListener(){},Image,Audio,assetUrl,imageReady:image=>decoded.has(image),performance:clock,crypto:globalThis.crypto,Math,location:{search:''},setTimeout,clearTimeout,
  requestAnimationFrame(fn){return requestAnimationFrame(()=>{fn(clock.now());if(!hidden)afterDraw(field);});},
  createRecords:(get,progress)=>createDeviceRecords(get,progress,archive,{onShow:()=>showRecords(),onError:e=>wx.showModal({title:'比赛记录保存失败',content:String(e),showCancel:false})}),
  makeWorker(){const w=wx.createWorker('workers/planner.js');const wrapper={postMessage:data=>w.postMessage({payload:stringify(data)}),terminate:()=>w.terminate()};

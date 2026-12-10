@@ -9,8 +9,13 @@ export function createDeviceRecords(getRecord,getProgress,store,{onShow=()=>{},o
   if(progress.phase==='setup'&&!progress.events)return tail;
   const key=[id,progress.phase,progress.events].join(':');
   if(key===lastKey)return tail;
-  const data=JSON.stringify(current());lastKey=key;
-  const write=()=>store.save(data);
+  const record=current();let write;
+  if(store.saveParts){
+   const {events,preparationRounds=[],...header}=record;
+   const snapshot=JSON.stringify(header),actions=events.slice(),preparations=preparationRounds.slice();
+   write=()=>store.saveParts(JSON.parse(snapshot),actions,preparations);
+  }else{const data=JSON.stringify(record);write=()=>store.save(data);}
+  lastKey=key;
   tail=tail.catch(()=>{}).then(write).then(()=>{failed=null;},error=>{if(lastKey===key)lastKey=null;failed=error;onError(error);});
   return tail;
  }

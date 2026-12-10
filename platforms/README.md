@@ -8,14 +8,14 @@
 
 ```sh
 npm ci
-npm install --prefix platforms/wechat
+npm ci --prefix platforms/wechat
 npm run build:game
 node scripts/build-platforms.mjs build/platforms
 ```
 
 - 网页沿用 game-v5-63 入口。独立验收网址使用 platform-v563。
 - 微信开发者工具以「小游戏」导入 build/platforms/wechat。游客 AppID 用于打开项目。申请预览码及 iOS、Android 真机测试时，用该游戏已注册的 AppID。素材包含在两个本地分包里。
-- Windows 进入 platforms/windows，执行 npm install，然后执行 npx electron-builder --win nsis --x64 --publish never。安装器位于 dist，比赛使用包内资源。本机记录保存在应用 userData 的 matches 目录中。
+- Windows 进入 platforms/windows，执行 npm ci，然后执行 npx electron-builder --win nsis --x64 --publish never。安装器位于 dist，比赛使用包内资源。本机记录保存在应用 userData 的 matches 目录中。
 - SteamPipe 的 Windows depot 内容采用 electron-builder 的 dist/win-unpacked，启动程序为 Football Tactics Coach.exe。运行 node scripts/prepare-steam-depot.mjs AppID DepotID 输出目录，会生成 content 与 app_build.vdf。Steamworks 测试分支上传和安装需该游戏伙伴账号及 AppID、Depot ID。
 
 ## 比赛记录

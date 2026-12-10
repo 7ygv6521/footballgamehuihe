@@ -69,8 +69,8 @@ async function start(){
    cell('赛前境遇',15,()=>wx.showActionSheet({itemList:['正常','连败','连胜'],success:r=>{if(!game.setMorale(side,['normal','losing_streak','winning_streak'][r.tapIndex]))notice('仅在赛前设置');}}));
    cell('比赛目标',26,()=>wx.showActionSheet({itemList:['普通比赛','我方不能输','对方不能输'],success:r=>{if(!game.setObjective([null,0,1][r.tapIndex]))notice('比赛目标只能在赛前设定');}}));return;
   }
-  if(view==='records'){pages(history,(r,i)=>cell(r.score.join(' : ')+' · '+r.game_version,i,()=>{record=archive.read(r.id);go('record');}));if(!history.length){ctx.fillStyle='#fff';ctx.fillText('本机还没有已归档的比赛',60,180);}return;}
-  if(view==='record'){pages(record.events,(e,i)=>cell(e.round+'回合 '+e.actor+' '+e.action,i,()=>{const fact=decisionFacts(e);notice([e.actor+' · '+e.action,'落点 '+JSON.stringify(fact.chosen?.intendedTarget),'结果 '+(fact.outcome?.result?.outcome||'—'),'候选 '+(fact.alternatives||[]).slice(0,6).map(c=>c.reason||c.type).join('；')].join('\n'));}));}
+  if(view==='records'){pages(history,(r,i)=>cell(r.score.join(' : ')+' · '+r.game_version,i,()=>{record=archive.summary(r.id);go('record');}));if(!history.length){ctx.fillStyle='#fff';ctx.fillText('本机还没有已归档的比赛',60,180);}return;}
+  if(view==='record'){pages(record.events,(e,i)=>cell(e.round+'回合 '+e.actor+' '+e.action,i,()=>{const fact=decisionFacts(archive.readEvent(record.projectRecordId,offset+i));notice([e.actor+' · '+e.action,'落点 '+JSON.stringify(fact.chosen?.intendedTarget),'结果 '+(fact.outcome?.result?.outcome||'—'),'候选 '+(fact.alternatives||[]).slice(0,6).map(c=>c.reason||c.type).join('；')].join('\n'));}));}
  }
  function resize(){const info=wx.getWindowInfo?.()||wx.getSystemInfoSync();const d=Math.min(2,info.pixelRatio||1);
   screen.width=Math.round(info.windowWidth*d);screen.height=Math.round(info.windowHeight*d);const scale=Math.min(info.windowWidth/1920,info.windowHeight/1080);

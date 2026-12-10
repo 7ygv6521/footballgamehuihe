@@ -2,6 +2,9 @@ name: Platform acceptance
 on:
   push:
     branches: [platform/v563-port]
+  pull_request:
+    branches: [main]
+    paths: ['src/game/**','platforms/**','scripts/*platform*','scripts/*steam*','.github/workflows/platform-acceptance.yml']
 permissions:
   contents: read
 jobs:
@@ -36,12 +39,13 @@ jobs:
         with: {node-version: '22'}
       - run: |
           npm ci
-          npm install --prefix platforms/wechat
+          npm ci --prefix platforms/wechat
           npm run build:game
           node scripts/build-platforms.mjs "$RUNNER_TEMP/build"
           git fetch --depth=1 origin cb6ce3485eda2f4e6221458aef81b590cd46ea31
           git worktree add --detach "$RUNNER_TEMP/legacy" FETCH_HEAD
           LEGACY_RECORD="$RUNNER_TEMP/legacy.json" node scripts/platform-parity.mjs 451 "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/hash.json"
+          node scripts/compare-platform-workers.mjs 451 "$RUNNER_TEMP/legacy"
           node scripts/check-record-port.mjs "$RUNNER_TEMP/legacy.json"
           node scripts/check-decision-scenarios.mjs
           node scripts/check-keeper-window.mjs
@@ -72,7 +76,7 @@ jobs:
       - name: Build installer
         working-directory: platforms/windows
         run: |
-          npm install
+          npm ci
           npx electron-builder --win nsis --x64 --publish never
       - name: Validate SteamPipe content layout with sample identifiers
         run: node scripts/prepare-steam-depot.mjs 100 101 "$env:RUNNER_TEMP/steam-layout"
@@ -103,6 +107,7 @@ jobs:
           name: steam-windows-content
           path: platforms/windows/dist/win-unpacked
   browser-preview:
+    if: github.event_name == 'push'
     needs: [packages,windows,parity]
     runs-on: ubuntu-latest
     permissions: {contents: write}

@@ -1642,7 +1642,7 @@ function passRate(side) {
 
 function renderStage0() {
   const endControls=document.getElementById('end-controls');if(endControls&&endControls.hidden!==(state.phase!=='end'))endControls.hidden=state.phase!=='end';
-  const loaded=!!(bg.complete&&bg.naturalWidth);
+  const loaded=platform.imageReady?.(bg)??!!(bg.complete&&bg.naturalWidth);
   if(!fieldLayer||fieldHasBackdrop!==loaded){
     fieldLayer=document.createElement('canvas');fieldLayer.width=W;fieldLayer.height=H;
     fieldContext=fieldLayer.getContext('2d');
