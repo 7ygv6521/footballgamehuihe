@@ -117,6 +117,16 @@ function preplanNextAction(shadow, source, routineState, seed) {
   return { signature, graph: frame3.graph, routineState: shadow.exportRoutineRuntime() };
 }
 
+// src/game/config/tackle-rates.js
+var standing = Object.freeze({ win: 0.35, foul: 0.11 }), slides = Object.freeze({
+  front: Object.freeze({ win: 0.45, foul: 0.25 }),
+  "rear-side": Object.freeze({ win: 0.42, foul: 0.3 }),
+  rear: Object.freeze({ win: 0.38, foul: 0.35 })
+});
+function tackleRates(slide, sector) {
+  return slide ? slides[sector] ?? slides.front : standing;
+}
+
 // src/game/formation/team-commands.js
 function createTeamCommands({ state, presets, players, bench, apply, substitute, record: record2 }) {
   let editable = () => state.phase === "setup" || state.phase === "halftime", at2 = (slot) => players().find((p4, i) => (p4.formationSlot ?? i) === slot);
@@ -6985,10 +6995,6 @@ function offsideSnapshot(side, ball, attackers, opponents, { length: length2 = 1
   let dir9 = side === 0 ? 1 : -1, sorted = opponents.map((p4) => dir9 * p4.x).sort((a, b2) => b2 - a), secondLast = sorted[1] ?? (side === 0 ? length2 : 0), ballLine = dir9 * ball.x;
   return { side, ball: { ...ball }, secondLastX: secondLast / dir9, exempt, players: attackers.map((p4) => ({ ...p4, offside: !exempt && dir9 * (p4.x - length2 / 2) > 1e-5 && dir9 * p4.x > ballLine + 1e-5 && dir9 * p4.x > secondLast + 1e-5 })) };
 }
-function combinedFoulRisk({ pressing = 5, awareness = 5, stamina = 100, slide = !1, late = !1, behind = !1, wonBall = !1 } = {}) {
-  let standing = clamp10(BALANCE.rules.foul.base + (10 - pressing) * BALANCE.rules.foul.pressing + (10 - awareness) * BALANCE.rules.foul.awareness + (100 - stamina) * BALANCE.rules.foul.stamina + (late ? BALANCE.rules.foul.late : 0) + (behind ? BALANCE.rules.foul.behind : 0) - (wonBall ? BALANCE.rules.foul.wonBallDiscount : 0), BALANCE.rules.foul.min, BALANCE.rules.foul.max);
-  return slide ? Math.min(1, standing + BALANCE.rules.foul.slide) : standing;
-}
 function classifyCombinedFoul({ roll: roll3, chance, inOwnPenaltyArea = !1, dogso = !1, promising = !1, attemptBall = !0 } = {}) {
   if (!(roll3 < chance)) return { foul: !1 };
   let severity = roll3 / Math.max(1e-5, chance), violent = severity < BALANCE.rules.card.excessive, reckless = severity < BALANCE.rules.card.reckless;
@@ -8881,7 +8887,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v5.63.1-tackles", recordFormat: 54, directory: "game-v5-63", previousDirectory: "game-v5-62", preview: !1 });
+var RELEASE = Object.freeze({ gameVersion: "v5.63.2-tackles", recordFormat: 54, directory: "game-v5-63", previousDirectory: "game-v5-62", preview: !1 });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {
@@ -9639,12 +9645,15 @@ function createEventResolution(runtime) {
     let combo = runtime.v4DoubleSupport(e, c.carrier, c.challenger), helperContact = combo && runtime.adjacentContact(c.carrier, combo.helper, e), helperChoice = helperContact && runtime.tackleApproachChoice(e, combo.helper, helperContact);
     if (helperChoice?.attemptRequested) {
       let h = combo.helper, ha = helperContact;
-      c.helper = h, c.helperSlide = helperChoice.rear, c.helperAnchor = ha.b, c.time = runtime.Math.max(c.time, ha.time), players.includes(h) || (players = [...players, h]);
+      c.helper = h, c.helperSlide = helperChoice.rear, c.helperSector = helperChoice.sector, c.helperAnchor = ha.b, c.time = runtime.Math.max(c.time, ha.time), players.includes(h) || (players = [...players, h]);
       let m = runtime.v45Movement(e, h);
       m || (m = { player: runtime.nameOf(h), duty: "DOUBLE_PRESS", from: { ...runtime.playerPoint(h) }, to: { ...runtime.playerPoint(h) }, maxSteps: runtime.v45Performance(e, h).maxSteps }, e.trace.movements.push(m)), m.via = { ...runtime.playerPoint(c.carrier) }, m.pathSteps = 2, m.contactSteps = 1, m.returnSteps = 1, e.result.doubleTeam = { helper: h, bonus: combo.bonus, maximumBonus: 6, singleContest: !0, participants: 3 };
     }
-    let defenders = [...new Set([c.challenger, c.helper].filter(Boolean))], participants = [c.carrier, ...defenders], tuning = runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side] ?? 0, adjustment = rescaleDefenders(upper(c.carrier, "dribble"), defenders.map((p4) => upper(p4, "tackle")), tuning + (e.result.slide || c.helperSlide ? 8 : 0)), rows = participants.map((p4) => {
-      let kind = p4 === c.carrier ? "dribble" : "tackle", die = once(e, kind + ":" + p4.side + "-" + p4.num, upper(p4, kind), runtime.randomFor, { kind, player: runtime.nameOf(p4) }), score = p4 === c.carrier ? die.score : die.score * adjustment.scale;
+    let defenders = [...new Set([c.challenger, c.helper].filter(Boolean))], participants = [c.carrier, ...defenders], attackUpper = upper(c.carrier, "dribble"), tuning = runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side] ?? 0, individualScales = new Map(defenders.map((p4) => {
+      let slide = p4 === c.challenger ? e.result.slide : c.helperSlide, sector = p4 === c.challenger ? e.trace.tackleStyle.sector : c.helperSector, points = Math.round(100 * tackleRates(slide, sector).win) - 50;
+      return [p4, rescaleDefenders(attackUpper, [upper(p4, "tackle")], points).scale];
+    })), adjustment = rescaleDefenders(attackUpper, defenders.map((p4) => upper(p4, "tackle") * individualScales.get(p4)), tuning), rows = participants.map((p4) => {
+      let kind = p4 === c.carrier ? "dribble" : "tackle", die = once(e, kind + ":" + p4.side + "-" + p4.num, upper(p4, kind), runtime.randomFor, { kind, player: runtime.nameOf(p4) }), score = p4 === c.carrier ? die.score : die.score * individualScales.get(p4) * adjustment.scale;
       return adjustment.desired === 0 && p4 === c.carrier && (score = -1), adjustment.desired === 1 && p4 !== c.carrier && (score = -1), { player: p4, score, die };
     }).sort((a, b2) => b2.score - a.score), winner = rows[0].player, carrierDie = rows.find((x) => x.player === c.carrier).die, defenderDice = rows.filter((x) => x.player !== c.carrier).map((x) => x.die), probability2 = winProbability(carrierDie.upper, defenderDice.map((d) => d.upper)), margin = 5.01 + Math.abs(rows[0].score - rows[1].score), ranked = rows.map((x) => ({ player: x.player, score: x.score }));
     e.trace.contests.push({ type, point: point6, ranking: ranked.map((x) => ({ player: runtime.nameOf(x.player), score: x.score })), winner: runtime.nameOf(winner), probability: probability2, model: "continuous-uniform-dice", margin }), e.trace.diceTackle = { carrier: runtime.nameOf(c.carrier), winner: runtime.nameOf(winner), carrierWin: adjustment.desired, baseCarrierWin: probability2, defenderAdjustment: adjustment, defenders: defenderDice, carrierDie }, e.trace.abilityContests ??= [];
@@ -13395,7 +13404,7 @@ function settingsKey(s) {
   return JSON.stringify([s.coachOrders, s.focusLane, s.roleTuning, s.pendingRoleTuning, s.teamCoaching, s.pendingTeamCoaching, s.teamChemistry, s.pendingChemistry, s.routinePreferences, s.highlightMode]);
 }
 function createContinuousController({ game, WorkerClass, makeWorker, onReady, random, clock: clock2 = globalThis.performance }) {
-  let metrics = () => game.state.playbackDiagnostics ??= { preplans: 0, completedPlans: 0, readyAtBoundary: 0, waits: 0, totalWaitMs: 0, maxWaitMs: 0, workerErrors: 0, workerRestarts: 0, timeouts: 0, fallbacks: 0, totalSnapshotMs: 0, totalPlanMs: 0, lookaheadHits: 0, lastTransferMs: 0, lastFallback: null }, createWorker = makeWorker ?? (() => new WorkerClass("./continuous-worker.js?v=5.63.1", { type: "module" }));
+  let metrics = () => game.state.playbackDiagnostics ??= { preplans: 0, completedPlans: 0, readyAtBoundary: 0, waits: 0, totalWaitMs: 0, maxWaitMs: 0, workerErrors: 0, workerRestarts: 0, timeouts: 0, fallbacks: 0, totalSnapshotMs: 0, totalPlanMs: 0, lookaheadHits: 0, lastTransferMs: 0, lastFallback: null }, createWorker = makeWorker ?? (() => new WorkerClass("./continuous-worker.js?v=5.63.2", { type: "module" }));
   if (!makeWorker && typeof WorkerClass != "function")
     return metrics().workerAvailable = !1, null;
   let worker;
@@ -16588,7 +16597,7 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     if (!c || !e.result.contactOccurred) return null;
     let candidates2 = [c.challenger, c.helper].filter(Boolean), checks = [];
     for (let p4 of candidates2) {
-      let from = e.initialPositions.get(p4), holderFrom = e.initialPositions.get(c.carrier), wonBall = motionResultOwner(e) === p4, behind = attackDir(c.carrier.side) * (from.x - holderFrom.x) < -1.5, risk = combinedFoulRisk({ pressing: effectiveRating(p4, "pressing"), awareness: effectiveRating(p4, "awareness"), stamina: p4.currentStamina, slide: p4 === c.challenger ? !!e.result.slide : !!c.helperSlide, late: !wonBall && effectiveRating(p4, "awareness") < 4, behind, wonBall }), ball = c.point, depth4 = Math2.abs(goalX(c.carrier.side) - ball.x), goalSide = teams[p4.side].filter((q) => q !== p4 && !isGoalkeeper(q) && attackDir(c.carrier.side) * (playerPoint(q).x - ball.x) > 1), dogso = depth4 < 23 && Math2.abs(ball.y - 40.1818181818182) < 12 && goalSide.length === 0, promising = !dogso && depth4 < 38 && goalSide.length <= 1, roll3 = randomFor("\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\u68C0\u5B9A:" + nameOf(p4), e, { threshold: risk, compare: "lt" }), verdict = classifyCombinedFoul({ roll: roll3, chance: risk, inOwnPenaltyArea: isInPenaltyArea(p4.side, ball), dogso, promising, attemptBall: !0 });
+      let from = e.initialPositions.get(p4), holderFrom = e.initialPositions.get(c.carrier), wonBall = motionResultOwner(e) === p4, behind = attackDir(c.carrier.side) * (from.x - holderFrom.x) < -1.5, slide = p4 === c.challenger ? e.result.slide : c.helperSlide, sector = p4 === c.challenger ? e.trace.tackleStyle?.sector : c.helperSector, risk = tackleRates(slide, sector).foul, ball = c.point, depth4 = Math2.abs(goalX(c.carrier.side) - ball.x), goalSide = teams[p4.side].filter((q) => q !== p4 && !isGoalkeeper(q) && attackDir(c.carrier.side) * (playerPoint(q).x - ball.x) > 1), dogso = depth4 < 23 && Math2.abs(ball.y - 40.1818181818182) < 12 && goalSide.length === 0, promising = !dogso && depth4 < 38 && goalSide.length <= 1, roll3 = randomFor("\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\u68C0\u5B9A:" + nameOf(p4), e, { threshold: risk, compare: "lt" }), verdict = classifyCombinedFoul({ roll: roll3, chance: risk, inOwnPenaltyArea: isInPenaltyArea(p4.side, ball), dogso, promising, attemptBall: !0 });
       if (checks.push({ player: nameOf(p4), risk, roll: roll3, behind, wonBall, ...verdict }), verdict.foul)
         return e.rules.foulChecks = checks, { ...verdict, kind: "foul", side: c.carrier.side, offender: p4, victim: c.carrier, point: { ...ball }, restart: verdict.restart };
     }
