@@ -1,7 +1,11 @@
 // Club IDs belong to a career and remain stable when the venue changes.
-export function leagueSchedule(clubs) {
-  if (clubs.length !== 10 || new Set(clubs).size !== 10)
-    throw new Error('每个联赛需要十支不同的球队');
+export function createSeasonSchedule(clubs, random) {
+  if (clubs.length !== 10 || new Set(clubs).size !== 10 || clubs.some(id => id == null))
+    throw new Error('一个赛季需要十支不同的球队');
+  return { leagueRounds: leagueSchedule(clubs), cupOpening: cupOpeningDraw(clubs, random) };
+}
+
+function leagueSchedule(clubs) {
   const ring = [...clubs];
   const firstLeg = [];
   for (let round = 0; round < clubs.length - 1; round++) {
@@ -17,9 +21,7 @@ export function leagueSchedule(clubs) {
 }
 
 // The caller stores this draw once. Byes occupy separate pairings.
-export function cupOpeningDraw(clubs, random) {
-  if (clubs.length < 2 || new Set(clubs).size !== clubs.length)
-    throw new Error('杯赛名单无效');
+function cupOpeningDraw(clubs, random) {
   const draw = [...clubs];
   for (let i=draw.length-1;i>0;i--) {
     const j = Math.floor(random()*(i+1));
