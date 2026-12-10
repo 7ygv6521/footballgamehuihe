@@ -1,0 +1,26 @@
+name: Diagnose immediate restart turnovers and keeper preparation
+on:
+  push:
+    branches: [audit/v5632-restart-diagnosis]
+permissions: {contents: read}
+jobs:
+  matches:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: {group: [0,1,2,3]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          for offset in 0 1 2 3; do
+            seed=$((471+4*${{ matrix.group }}+offset))
+            node scripts/diagnose-restart-5632.mjs "$seed" .
+          done
+  scenarios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: SCENARIO=1 node scripts/diagnose-restart-5632.mjs 1 .
