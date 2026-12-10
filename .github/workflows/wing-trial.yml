@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bonus: [24,-8,-12,-20]
+        bonus: [24,-4,-8]
         batch: [0,1,2,3,4,5,6,7]
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
           p.write_text(s.replace('deliveryBonus:24','deliveryBonus:'+environ['BONUS']))
           PY
           mkdir reports
-          seq $(( 1351 + BATCH * 9 )) $(( 1351 + BATCH * 9 + 8 )) | xargs -P 3 -I '{}' node scripts/wing-review/trial.mjs '{}' 'reports/{}.json'
+          seq $(( 2501 + BATCH * 12 )) $(( 2501 + BATCH * 12 + 11 )) | xargs -P 3 -I '{}' node scripts/wing-review/trial.mjs '{}' 'reports/{}.json'
           node --input-type=module -e "import fs from 'node:fs';fs.writeFileSync('batch.json',JSON.stringify(fs.readdirSync('reports').map(n=>JSON.parse(fs.readFileSync('reports/'+n)))))"
           blob="$(git hash-object -w batch.json)"
           git push origin "$blob:refs/tags/wing-trial-$BONUS-$BATCH-${GITHUB_SHA:0:12}"
