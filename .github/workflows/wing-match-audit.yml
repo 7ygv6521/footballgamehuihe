@@ -1,0 +1,28 @@
+name: Review V5.62 wing decisions
+on:
+  push:
+    branches: [audit/v562-wide-pass-review]
+    paths: ['scripts/wing-review/collect.mjs','scripts/wing-review/inspect.mjs','.github/workflows/wing-match-audit.yml']
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        group: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          mkdir -p reports
+          for offset in 0 1 2; do
+            seed=$((451 + 3 * GROUP + offset))
+            node scripts/wing-review/collect.mjs "$seed" "reports/$seed.json"
+          done
+          node --input-type=module -e "import fs from 'node:fs';fs.writeFileSync('cases.json',JSON.stringify(fs.readdirSync('reports').flatMap(n=>JSON.parse(fs.readFileSync('reports/'+n)))))"
+          blob="$(git hash-object -w cases.json)"
+          git push origin "$blob:refs/tags/wing-audit-$GROUP-${GITHUB_SHA:0:12}"
