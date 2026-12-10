@@ -11,7 +11,7 @@ jobs:
         run: |
           base=https://7ygv6521.github.io/footballgamehuihe
           for i in $(seq 1 60); do
-            if curl -fsSL "$base/career-preview/career.html?v=$GITHUB_SHA" -o /tmp/career && grep -q '十队联赛' /tmp/career; then break; fi
+            if curl -fsSL "$base/career-preview/career.html?v=$GITHUB_SHA-$(date +%s)" -o /tmp/career && grep -q '十队联赛' /tmp/career; then break; fi
             sleep 4
           done
           grep -q '十队联赛' /tmp/career
