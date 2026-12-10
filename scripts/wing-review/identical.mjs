@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import {chooseIntent} from '../../src/game/decision-model.js';
 import {createDecisionConfig} from '../../src/game/config/decision.default.js';
-const bonuses=[24,12,0,-12,-24,-36,-48,-60];
+const bonuses=[24,-8,-12,-20];
 const configs=bonuses.map(deliveryBonus=>createDecisionConfig({cross:{deliveryBonus}}));
 import {isCase,inspect} from './inspect.mjs';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ for(;steps<2000&&game.state.phase!=='end';steps++){
  const selections=configs.map(cfg=>chooseIntent(d.scene,cfg,d.draws).selected);
  if(selections[0].id===row.chosen?.id){
   const types=selections.map(a=>row.safeIds.includes(a.id)?'short':a.tacticalIntent==='cross'?'cross':a.type);
-  cases.push({seed,step:steps,withShort:row.eligible>0,isolated:!row.near,types});
+  cases.push({seed,step:steps,withShort:row.eligible>0,isolated:!row.near,types,recipients:selections.map(a=>a.receiverId??null),ids:selections.map(a=>a.id)});
  }
 }
  e.elapsed=e.duration;game.updateEventMotion(e);game.finishEvent();

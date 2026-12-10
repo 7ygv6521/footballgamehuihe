@@ -1,4 +1,4 @@
-name: Recheck identical wing situations
+name: Verify the finalists on identical wing situations
 on:
   push:
     branches: [audit/v562-wide-pass-review]
