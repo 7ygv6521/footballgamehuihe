@@ -24,6 +24,15 @@ jobs:
           ln -s ../game-v5-62/assets "$site/capture/assets"
           cp scripts/wing-review/examples.json "$site/capture/examples.json"
           cp scripts/wing-review/index.html "$site/wing-pass-review/index.html"
+          # Only the recording build hides the score and match log drawn over the touchline.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/game/runtime.js")
+          source = p.read_text()
+          call = "  drawHUD();\n"
+          assert source.count(call) == 1
+          p.write_text(source.replace(call, ""))
+          PY
           ./node_modules/.bin/esbuild scripts/wing-review/capture.js --bundle --format=esm --target=es2022 --outfile="$site/capture/capture.js"
           npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
           if ! command -v ffmpeg >/dev/null || [ -z "$(fc-list :lang=zh family | head -1)" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk; fi
