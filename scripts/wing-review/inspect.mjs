@@ -49,7 +49,7 @@ export function inspect(e,game,seed,step){
   if(finish&&finish.x>actor.x+W*.45&&lane(finish)===side)overtakes.push({id,role:p.role,byRelease:!!release&&release.x>actor.x+W*.45,from:point(before),to:point(finish)});
  }
  return {...out,unknown:false,chosen:mini(chosen),receiver:chosen?.receiverId??null,near:near.length,back:back.length,feet:feet.map(p=>p.id),
-  missing:feet.filter(p=>!identified.includes(p)).map(p=>p.id),eligible:choices.length,selectedSafe:legal.some(c=>c.id===sel.candidateId),
+  missing:feet.filter(p=>!identified.includes(p)).map(p=>p.id),eligible:choices.length,safeIds:choices.map(c=>c.id),selectedSafe:legal.some(c=>c.id===sel.candidateId),
   best:mini(alternative),bestAny:mini(choices[0]),safe2:shortList(2).legal.length,safe4:shortList(4).legal.length,
   visible:nearest&&{id:nearest.id,role:nearest.role,...point(nearest),gap:gap(actor,nearest),marked:op.some(o=>gap(o,nearest)<=1)},
   frontSupport:near.filter(p=>p.x>actor.x+W*.45).length,players:s.players.map(p=>({id:p.id,role:p.role,...point(p)})),overtakes,

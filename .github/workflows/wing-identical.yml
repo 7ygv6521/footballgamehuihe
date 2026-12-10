@@ -1,0 +1,37 @@
+name: Recheck identical wing situations
+on:
+  push:
+    branches: [audit/v562-wide-pass-review]
+    paths: ['.github/workflows/wing-identical.yml']
+permissions:
+  contents: write
+jobs:
+  trials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        bonus: [24]
+        batch: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - env:
+          BONUS: ${{ matrix.bonus }}
+          BATCH: ${{ matrix.batch }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from os import environ
+          p = Path('src/game/config/decision.default.js')
+          s = p.read_text()
+          assert s.count('deliveryBonus:24') == 1
+          p.write_text(s.replace('deliveryBonus:24','deliveryBonus:'+environ['BONUS']))
+          PY
+          mkdir reports
+          seq $(( 451 + BATCH * 6 )) $(( 451 + BATCH * 6 + 5 )) | xargs -P 3 -I '{}' node scripts/wing-review/identical.mjs '{}' 'reports/{}.json'
+          node --input-type=module -e "import fs from 'node:fs';fs.writeFileSync('batch.json',JSON.stringify(fs.readdirSync('reports').flatMap(n=>JSON.parse(fs.readFileSync('reports/'+n)))))"
+          blob="$(git hash-object -w batch.json)"
+          git push origin "$blob:refs/tags/wing-identical-$BATCH-${GITHUB_SHA:0:12}"
