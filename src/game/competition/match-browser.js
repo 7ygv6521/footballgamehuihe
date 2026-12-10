@@ -16,32 +16,31 @@ export function mountCareerMatch(game){
  info.textContent=title;
  const restart=document.getElementById('restart-match');
  restart.textContent='返回赛季';restart.onclick=()=>location.assign('./career.html');
- let last=planFrom(game,s,w),saving=false,watch;
- async function tick(){
-   if(saving)return;
+ let last=planFrom(game,s,w),queue=Promise.resolve(),finalized=false;
+ function capture(){
+   if(finalized)return queue;
    const ended=game.state.phase==='end';
-   const next=game.state.phase==='setup'?planFrom(game,s,w):null;
-   if(!ended&&(!next||JSON.stringify(next)===JSON.stringify(last)))return;
-   saving=true;
-   try{
-     const result=ended?fixtureResult(game,ids,w,f):null;
-     await change(live=>{
-       if(!live||live.season!==s.season||live.club!==s.club||currentWeek(live)?.games.find(x=>x.id===f.id)?.result!==null)return;
-       if(result)recordResult(live,f.id,result);
-       if(next){
-         const starters=live.plan.starters.slice();
-         next.starters.forEach((n,i)=>{if(n!==last.starters[i])starters[i]=n});
-         live.plan={...next,starters:new Set(starters).size===11?starters:next.starters};
-       }
-       return live;
-     });
-     if(next)last=next;
+   const next=game.state.phase==='setup'?planFrom(game,s,w):{...last,
+     formation:game.state.formationIndex,order:game.state.coachOrders[0],lane:game.state.focusLane[0]};
+   if(!ended&&JSON.stringify(next)===JSON.stringify(last))return queue;
+   const prev=last;last=next;
+   if(ended)finalized=true;
+   const result=ended?fixtureResult(game,ids,w,f):null;
+   queue=queue.then(()=>change(live=>{
+     if(!live||live.season!==s.season||live.club!==s.club||currentWeek(live)?.games.find(x=>x.id===f.id)?.result!==null)return;
+     const starters=live.plan.starters.slice();
+     next.starters.forEach((n,i)=>{if(n!==prev.starters[i])starters[i]=n});
+     live.plan={...next,starters:new Set(starters).size===11?starters:next.starters};
+     if(result)recordResult(live,f.id,result);
+     return live;
+   })).then(()=>{
      if(ended){clearInterval(watch);info.textContent=title+' · 已结算';}
-   }catch(e){info.textContent=title+' · 存档失败，正在重试'}
-   finally{saving=false}
+   }).catch(()=>{finalized=false;last=prev;info.textContent=title+' · 存档失败，正在重试'});
+   return queue;
  }
- watch=setInterval(tick,200);
- // Save immediately after a setup click, including a last change just before kick-off.
- document.addEventListener('click',()=>{void tick()});
- restart.addEventListener('click',async e=>{e.stopImmediatePropagation();e.preventDefault();await tick();location.assign('./career.html')},true);
+ const watch=setInterval(capture,200);
+ document.addEventListener('click',capture);
+ async function leave(e){e.stopImmediatePropagation();e.preventDefault();await capture();location.assign('./career.html')}
+ restart.addEventListener('click',leave,true);
+ nav.querySelector('a[href="./career.html"]')?.addEventListener('click',leave,true);
 }

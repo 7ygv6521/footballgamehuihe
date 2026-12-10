@@ -3,7 +3,7 @@ import {createSeasonSchedule} from './schedule.js';
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
 export const CUP = ['杯赛资格赛','杯赛八强','杯赛半决赛','杯赛决赛'];
 export const STORE_KEY = 'football-career-v1';
-export const defaultPlan = () => ({formation:0, starters:Array.from({length:11},(_,i)=>i+1),order:'possession',lane:'balanced'});
+export const defaultPlan = () => ({formation:0, starters:Array.from({length:11},(_,i)=>i+1),order:'attack',lane:'balanced'});
 const cupDates = new Map([[2,0],[6,1],[12,2],[18,3]]);
 export function createSeason(club,random=Math.random,previous=null) {
   if (!Number.isInteger(club)||!CLUBS[club]||previous && (previous.club!==club || currentWeek(previous))) throw Error('教练与球队绑定');
