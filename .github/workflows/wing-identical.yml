@@ -1,4 +1,4 @@
-name: Verify the finalists on identical wing situations
+name: Measure option preferences on identical wing situations
 on:
   push:
     branches: [audit/v562-wide-pass-review]
