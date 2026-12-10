@@ -1,0 +1,30 @@
+name: Platform acceptance
+on:
+  push:
+    branches: [platform/v563-port]
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        group: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Compare each action with the published V5.63
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          git fetch --depth=1 origin cb6ce3485eda2f4e6221458aef81b590cd46ea31
+          git worktree add --detach "$RUNNER_TEMP/old" FETCH_HEAD
+          for offset in 0 1 2 3; do
+            seed=$((451+4*GROUP+offset))
+            node scripts/platform-parity.mjs "$seed" "$RUNNER_TEMP/old" "/tmp/before-$seed.json" &
+            node scripts/platform-parity.mjs "$seed" . "/tmp/after-$seed.json" &
+            wait
+            cmp "/tmp/before-$seed.json" "/tmp/after-$seed.json"
+            echo "Matched every action of seed $seed"
+          done
