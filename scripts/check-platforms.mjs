@@ -50,6 +50,24 @@ try{
     const {createWXArchive}=await import('/wx-archive-test.js');const store=createWXArchive(window.wx);store.save(legacy);const reopened=createWXArchive(window.wx);
     if(reopened.read(record.projectRecordId).events.length!==record.events.length||!reopened.list().some(x=>x.id===g.projectRecords.current().projectRecordId))throw Error('本地比赛记录丢失');
    },fs.readFileSync(process.env.LEGACY_RECORD,'utf8'));}
-  const metrics=await page.evaluate(()=>g.state.playbackDiagnostics);assert.ok(metrics.completedPlans>0&&!metrics.workerErrors,JSON.stringify(metrics));assert.deepEqual(errors,[]);console.log(wx?'WX_HOST':'WEB',result,metrics.completedPlans);await page.close();
+  const metrics=await page.evaluate(()=>g.state.playbackDiagnostics);
+  const full=await page.evaluate(async wx=>{
+   const g=window.g;g.setSuspended(true);
+   let subs=0,steps=0;
+   while(g.state.phase!=='end'&&steps++<2000){
+    if(g.state.phase==='halftime'){
+     for(let n=0;n<5;n++){const incoming=g.benches[0].findIndex(p=>!p.sentOff&&!p.role.includes('门将'));const slot=[1,2,3,4,5,6,7,8,9,10].find(i=>!g.teamCommands.at(i).sentOff);if(!g.teamCommands.exchange({kind:'bench',index:incoming},{kind:'field',index:slot}))throw Error('中场换人失败');}
+     subs=g.state.subsUsed[0];if(subs!==5||g.teamCommands.exchange({kind:'bench',index:1},{kind:'field',index:3}))throw Error('换人上限');
+     g.resumeSecondHalf();continue;
+    }
+    if(g.state.phase==='tactics')g.advanceRound();if(!g.state.event)g.chooseAutoAction(g.state.nextSide);
+    const e=g.state.event;if(!e)continue;e.elapsed=e.duration;g.updateEventMotion(e);g.finishEvent();
+   }
+   if(g.state.phase!=='end'||!subs)throw Error('未到终场');
+   await g.projectRecords.archive();await g.projectRecords.flush();
+   if(wx){const {createWXArchive}=await import('/wx-archive-test.js');const store=createWXArchive(window.wx),id=g.projectRecords.current().projectRecordId;
+    if(store.read(id).events.length!==g.state.actionHistory.length)throw Error('终场本机历史不完整');}
+   return {steps,score:g.state.score,recorded:g.state.actionHistory.length,subs};
+  },wx);console.log('FULL_MATCH',wx,full);assert.ok(metrics.completedPlans>0&&!metrics.workerErrors,JSON.stringify(metrics));assert.deepEqual(errors,[]);console.log(wx?'WX_HOST':'WEB',result,metrics.completedPlans);await page.close();
  }
 }finally{await browser.close();server.close();}

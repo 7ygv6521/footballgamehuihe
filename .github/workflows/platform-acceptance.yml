@@ -72,8 +72,10 @@ jobs:
       - name: Build installer
         working-directory: platforms/windows
         run: |
-          npm install --save-dev electron@42 electron-builder@26
+          npm install
           npx electron-builder --win nsis --x64 --publish never
+      - name: Validate SteamPipe content layout with sample identifiers
+        run: node scripts/prepare-steam-depot.mjs 100 101 "$env:RUNNER_TEMP/steam-layout"
       - name: Install offline game and reopen saved match
         shell: pwsh
         run: |
@@ -96,6 +98,10 @@ jobs:
         with:
           name: windows-installer
           path: platforms/windows/dist/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steam-windows-content
+          path: platforms/windows/dist/win-unpacked
   browser-preview:
     needs: [packages,windows,parity]
     runs-on: ubuntu-latest

@@ -83,7 +83,7 @@ import {createProjectRecords} from './project-records.js';
 import {createDiagnostics} from './game-diagnostics.js';
 import {dribble as buildDribbleMotion} from './player-motions.js';
 import {buildBallRoute,routePoint,sampleBallRoute,routeTimeAtT,closestOnRoute,contactOnRoute,crossedRouteCells,routeSummary} from './ball-routes.js';
-export function createGame(platform=globalThis){
+export function createGame(platform=globalThis,{recordFactory=platform.createRecords}={}){
  const diagnostics=createDiagnostics({listen:!platform.headless});
  const netPlanner=createNetPlanner({supportEnabled:true});
  const configuration=createDecisionConfiguration(),DECISION_CONFIG=configuration.config,applyDecisionTuning=configuration.apply;
@@ -319,7 +319,7 @@ diagnostics.configure({version:GAME_VERSION,getContext:()=>({phase:state.phase,r
 for(const [asset,path] of [[bg,'/game-v5-28-preferences/assets/stadium-bg.webp'],[music,'/game-v5-28-preferences/assets/audio/match-music.mp3'],[kickSfx,'/game-v5-28-preferences/assets/audio/kick.mp3'],[goalSfx,'/game-v5-28-preferences/assets/audio/goal-cheer.mp3']])diagnostics.watchAsset(asset,path);
 
 const initialState=JSON.parse(JSON.stringify(state));
-const projectRecords=platform.records||platform.createRecords?.(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}))||createProjectRecords(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}));
+const projectRecords=platform.records||recordFactory?.(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}))||createProjectRecords(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}));
 diagnostics.setFailureSaver(()=>projectRecords.archive());
 
 function restartSavedMatch(){

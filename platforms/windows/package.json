@@ -26,5 +26,9 @@
       "perMachine": false,
       "deleteAppDataOnUninstall": false
     }
+  },
+  "devDependencies": {
+    "electron": "42.11.18",
+    "electron-builder": "26.18.0"
   }
 }

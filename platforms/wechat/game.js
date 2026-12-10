@@ -1,3 +1,4 @@
+import './language.js';
 import {createGame} from '../../src/game/runtime.js';
 import {loadGamePortraits} from '../../src/game/presentation/portrait-catalog.js';
 import {PATCH_DEFINITIONS} from '../../src/game/behaviour-patches.js';
