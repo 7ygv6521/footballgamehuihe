@@ -1,0 +1,17 @@
+name: Verify original and ported worker decisions
+on:
+  push:
+    branches: [audit/v563-platform-verification]
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm ci
+          npm install --prefix platforms/wechat
+          git fetch --depth=1 origin cb6ce3485eda2f4e6221458aef81b590cd46ea31
+          git worktree add --detach "$RUNNER_TEMP/legacy" FETCH_HEAD
+          node scripts/compare-platform-workers.mjs 451 "$RUNNER_TEMP/legacy"
