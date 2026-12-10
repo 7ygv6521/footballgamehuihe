@@ -1,3 +1,4 @@
+import {keeperTouchAt} from '../keeper-contact.js';
 import {keeperContactMode,liveDive} from '../presentation/match-keeper.js';
 import {prepareFootballFigure,drawFootballFigure,footballSkinTone,getMangaPortraitCell} from '../presentation/figure.js';
 import {getGamePortrait,GAME_PORTRAIT_FIT} from '../presentation/portrait-catalog.js';
@@ -40,10 +41,19 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
    const initial=e.initialPositions?.get(player)||player,origin=runtime.project(initial.x,initial.y);
    const projected=runtime.project(hit.x,hit.y),z=hit.z??e.ballFlight.end.z??0;
    const contact={x:projected.x,y:projected.y-6*figureScale-z*18.615384615384617*projected.s};
+   // Approach the same body position that made this contact reachable in settlement.
+   const reachRoot=e.result.keeperTouchRoot;
+   const body=reachRoot&&keeperTouchAt(reachRoot,hit,e.impactTime-e.releaseTime);
+   if(body){
+    const at=runtime.project(body.x,body.y),u=runtime.clamp((e.elapsed-e.releaseTime)/Math.max(.002,e.impactTime-e.releaseTime),0,1);
+    const v=runtime.clamp((e.elapsed-e.impactTime)/Math.max(.08,e.duration-e.impactTime),0,1);
+    const phase=u*u*(3-2*u)*(1-v*v*(3-2*v));
+    dx=(at.x-s.x)*phase;dy=(at.y-s.y)*phase;
+   }
    const save=liveDive({mode,time:e.elapsed,release:e.releaseTime,impact:e.impactTime,end:e.duration,
-    origin,pivot:a.pivot,contact,live,r,facing:player.side===0?1:-1});
+    origin,pivot:{x:a.pivot.x+dx,y:a.pivot.y+dy},contact,live,r,facing:player.side===0?1:-1});
    figure.oriented.pose.lean=save.angle;
-   dx=save.x;dy=save.y;hands=save.mode;handMotion=save.motion;
+   dx+=save.x;dy+=save.y;hands=save.mode;handMotion=save.motion;
   }else if(player===runtime.state.carrier&&runtime.state.keeperBallMode==='hands'&&(!e||player!==e.actor||e.elapsed<e.releaseTime)){
    hands='hold';handMotion={target:live,reach:1};
   }

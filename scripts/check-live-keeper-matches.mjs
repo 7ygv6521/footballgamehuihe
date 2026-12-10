@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const {chromium}=await import(process.env.PLAYWRIGHT_CORE);
 const out=process.argv[2],browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
-const contacts=[],scores=[];
+const contacts=[],scores=[],windows=[];
 const samples={},counts={save:0,punch:0,fist:0};let games=0;
 try{
  for(let seed=451;seed<459;seed++){
@@ -12,13 +12,13 @@ try{
    let n=seed;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
    window.requestAnimationFrame=()=>0;
   },seed);
-  await page.goto('http://127.0.0.1:8837/footballgamehuihe/game-v5-61/');
+  await page.goto('http://127.0.0.1:8837/footballgamehuihe/game-v5-62/');
   await page.evaluate(async()=>{
    const {game}=await import(document.querySelector('script[src*="main.js"]').src);
    window.g=game;game.startMatch();
   });
   const result=await page.evaluate(async existing=>{
-   const g=window.g,clips={},contacts=[],count={save:0,punch:0,fist:0};
+   const g=window.g,clips={},contacts=[],windows=[],count={save:0,punch:0,fist:0};
    const {keeperContactMode}=await import('./keeper-check.js');
    const canvas=document.querySelector('#game-container canvas'),crop=document.createElement('canvas');
    crop.width=800;crop.height=444;
@@ -33,6 +33,10 @@ try{
     // Restrict recorded pass examples to the defending penalty area.
     const inbox=h&&Math.abs(h.y-40.18)<20&&(keeper?.side===0?h.x<16.5:h.x>99.55);
     const mode=keeper&&keeperContactMode(e,keeper,inbox);
+    if(e.trace?.keeperFlightWindow){
+     const w=e.trace.keeperFlightWindow;
+     windows.push({...w,outcome:e.result.outcome,index:i,impact:e.result.impactT});
+    }
     if(mode){
      count[mode]++;
      const ctx=canvas.getContext('2d'),arc=ctx.arc,wrists=[],balls=[];
@@ -86,7 +90,7 @@ try{
     }
     e.elapsed=e.duration;g.updateEventMotion(e);g.finishEvent();
    }
-   return {clips,count,contacts,score:[...g.state.score],finished:g.state.phase==='end',events:i};
+   return {clips,count,contacts,windows,score:[...g.state.score],finished:g.state.phase==='end',events:i};
   },Object.keys(samples));
   assert.ok(result.finished,'Match did not finish');assert.deepEqual(errors,[]);games++;
   for(const [key,n] of Object.entries(result.count))counts[key]+=n;
@@ -96,7 +100,7 @@ try{
    execFileSync('ffmpeg',['-y','-loglevel','error','-framerate','24','-i',dir+'/%04d.jpg','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-movflags','+faststart',out+'/'+key+'.mp4']);
    samples[key]={seed,...info};
   }
-  scores.push(result.score);contacts.push(...result.contacts.map(x=>({...x,seed})));
+  windows.push(...result.windows);scores.push(result.score);contacts.push(...result.contacts.map(x=>({...x,seed})));
   await page.close();console.log('MATCH_DONE',seed,result.events,result.count);
   
  }
@@ -105,5 +109,10 @@ try{
  console.log('VISUAL_CONTACTS',contacts.length,misses.length,'worst',JSON.stringify(contacts.slice().sort((a,b)=>b.gap-a.gap).slice(0,6)));
  fs.writeFileSync(process.env.RUNNER_TEMP+'/keeper-trials.json',JSON.stringify({scores,contacts,counts,games}));
  console.log('SPEED_TRIAL',JSON.stringify({games,counts,misses:misses.length,scores,maxFrameStep:Math.max(...contacts.map(x=>x.maxFrameStep))}));
+ const later=windows.filter(x=>x.firstMiss!=null&&x.firstReachable>x.firstMiss&&x.outcome==='saved').length;
+ const passed=windows.filter(x=>x.firstReachable==null&&x.outcome==='goal').length;
+ console.log('CONTACT_WINDOWS',JSON.stringify({later,passed,shots:windows.length,samples:contacts.length,misses:misses.map(x=>({gap:x.gap,kind:x.kind,seed:x.seed,index:x.index,span:x.span}))}));
+ assert.ok(later>0&&passed>0,'Need both a later save and a ball that continues to goal');
+ assert.equal(misses.filter(x=>x.kind==='shoot').length,0,'Settled shot save without visible touch');
  assert.ok(counts.save>0&&counts.punch>0);console.log('LIVE_SAMPLES',JSON.stringify({games,counts,samples}));
 }finally{await browser.close();}

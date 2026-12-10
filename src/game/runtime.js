@@ -1,3 +1,4 @@
+import {keeperTouchAt} from './keeper-contact.js';
 import {KEEPER_SAVE_SPEED} from './config/keeper-save-speed.js';
 import {validRestart,recoverRestart} from './restarts/referee-incident.js';
 import {EXECUTION_DICE,EXECUTION_BALANCE} from './config/execution-dice.default.js';
@@ -3936,6 +3937,8 @@ function v434Eligible(e,p,point,time,phase='flight',maxHeight=null){
  if(phase==='flight'&&v423HighMiddle(e,point))return false;
  if(isGoalkeeper(p)&&!inGridPenaltyArea(p.side,point))return false;
  const root=v434ReactionRoot(e,p,time);if(!neighbouringBall(root,point))return false;
+ if(e.type==='shoot'&&p.side!==e.side&&isGoalkeeper(p)&&['flight','claim'].includes(phase)&&
+    !keeperTouchAt(root,point,time-v45Release(e)))return false;
  // Interception of an in-flight or arriving pass requires the actual ball
  // to enter the defender's current grid. Loose-ball/aerial contacts are separate.
  // A designated active defender may challenge a descending high ball from
@@ -3952,7 +3955,20 @@ function eventRouteContactStage3(e,p,options={}){
  if(!['pass','shoot'].includes(e.type)||!e.ballRoute)return v434RouteContact(e,p,options);
  if(e.result.restart?.kind==='penalty'&&!isGoalkeeper(p)&&p.side!==e.side)return null;
  const cross=e.rules?.firstCross,maxT=Math.min(options.maxT??.999,cross?cross.t-1e-6:1),minT=options.minT??.04;let best=null;
- for(const q of e.ballRoute.table){if(q.t<minT||q.t>maxT)continue;const fraction=routeTimeAtT(e.ballRoute,q.t),time=v45Release(e)+e.ballRoute.duration*fraction;if(!v434Eligible(e,p,q,time,'flight',options.maxHeight))continue;const root=v434ReactionRoot(e,p,time),distance=dist(root,q);if(!best||distance<best.distance)best={point:{x:q.x,y:q.y,z:q.z},t:q.t,timeFraction:fraction,distance,root,time};}
+ const isSave=e.type==='shoot'&&p.side!==e.side&&isGoalkeeper(p);
+ let firstMiss=null;
+ for(const q of e.ballRoute.table){
+  if(q.t<minT||q.t>maxT)continue;
+  const fraction=routeTimeAtT(e.ballRoute,q.t),time=v45Release(e)+e.ballRoute.duration*fraction;
+  if(!v434Eligible(e,p,q,time,'flight',options.maxHeight)){
+   if(isSave&&firstMiss===null&&inGridPenaltyArea(p.side,q))firstMiss=q.t;
+   continue;
+  }
+  const root=v434ReactionRoot(e,p,time),distance=dist(root,q);
+  if(!best||distance<best.distance)best={point:{x:q.x,y:q.y,z:q.z},t:q.t,timeFraction:fraction,distance,root,time};
+  if(isSave)break;
+ }
+ if(isSave)e.trace.keeperFlightWindow={firstMiss,firstReachable:best?.t??null};
  if(best){const rm=v45Movement(e,p);if(rm&&rm.path?.length&&!rm._reachTiming){const s0=rm.segments?.[0],rs=s0?s0.startTime:(rm.startTime||0),ra=s0?(s0.startTime+(s0.seconds||0)):(rs+pathLength(rm.presentationPath||rm.path)/Math.max(1,rm.presentationSpeed||v45Performance(e,p).playbackSpeed));rm._reachTiming={start:rs,arrival:ra};}}
  const sameCellInterception=e.type==='pass'&&p.side!==e.side,aerialLanding=!!best&&sameCellInterception&&e.v540ConcurrentDefense?.aerialLanding&&e.v540ConcurrentDefense.playerId===v416PlayerId(p)&&!v46CellEqual(best.root,best.point);e.trace.reachability?.push({player:nameOf(p),kind:e.type,eligible:!!best,contactTime:best?.time??null,root:best?.root??null,point:best?.point??null,contactModel:aerialLanding?'descending-aerial-landing-contest':sameCellInterception?'pass-interception-same-cell':'eight-neighbour-no-extra-step',reason:best?(aerialLanding?'指定防守者提前到达落点邻格，在高球下降时争顶':sameCellInterception?'传球实际经过防守者所在格，且高度和意愿允许拦截':'符合接应或邻格参与资格'):(sameCellInterception?'传球未经过所在格、不可触球高度、硬直或不参与':'不可触球高度、硬直、对象或邻格资格不符')});return best;
 }

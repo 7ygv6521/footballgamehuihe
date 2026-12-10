@@ -107,7 +107,10 @@ function resolveShotStage0(event) {
       result.controlled=runtime.resolveContest([item.player,runtime.contestProxy(actor,point)],point,'CLAIM',side).winner===item.player;
       result.landing=result.controlled?runtime.playerPoint(item.player):runtime.deflectionSpot(event,point,'block');
     }else{
-      result.outcome='saved';const claimers=event.responses.map(r=>r.player).filter(p=>p.side===side&&runtime.canReachBall(p,point));
+      result.outcome='saved';
+      const keeperRoot=runtime.v434ReactionRoot(event,keeper,item.route.time);
+      result.keeperTouchRoot={...keeperRoot};
+      const claimers=event.responses.map(r=>r.player).filter(p=>p.side===side&&runtime.canReachBall(p,point));
       const claimWon=runtime.resolveContest([item.player,...claimers],point,'CLAIM',side).winner===item.player;
       const incomingSpeed=runtime.sampleBallRoute(event.ballRoute,timeFraction).speed;
       const specialSave=event.specialMoves?.find(m=>m.kind==='save'&&m.side===keeper.side);
