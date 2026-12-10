@@ -1,0 +1,19 @@
+name: Measure tackling in completed matches
+on:
+  push:
+    branches: [audit/tackle-contacts-5631]
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        group: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          for offset in 0 1 2; do
+            seed=$((451+3*${{ matrix.group }}+offset))
+            node scripts/tackle-sample.mjs "$seed" . "/tmp/sample-$seed.json"
+          done
