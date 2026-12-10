@@ -196,7 +196,7 @@ export const BALANCE_DEFAULTS={
       "pressing": 0.009,
       "awareness": 0.006,
       "stamina": 0.0003,
-      "slide": 0.045,
+      "slide": 0.14,
       "late": 0.05,
       "behind": 0.045,
       "wonBallDiscount": 0.045,
