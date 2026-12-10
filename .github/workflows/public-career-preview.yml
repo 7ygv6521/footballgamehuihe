@@ -1,0 +1,39 @@
+name: Check public ten-club career
+on:
+  push:
+    branches: [audit/public-career-preview]
+permissions: {contents: read}
+jobs:
+  online:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the public career and play the opening in the live renderer
+        run: |
+          base=https://7ygv6521.github.io/footballgamehuihe
+          for i in $(seq 1 60); do
+            if curl -fsSL "$base/career-preview/career.html?v=$GITHUB_SHA" -o /tmp/career && grep -q '十队联赛' /tmp/career; then break; fi
+            sleep 4
+          done
+          grep -q '十队联赛' /tmp/career
+          npm install --prefix "$RUNNER_TEMP/check" playwright-core@1.55.0
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const {chromium}=await import(process.env.RUNNER_TEMP+'/check/node_modules/playwright-core/index.mjs');
+          const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+          try{
+           const page=await browser.newPage(),errors=[];
+           page.on('pageerror',e=>errors.push(e.message));
+           const base='https://7ygv6521.github.io/footballgamehuihe/';
+           await page.goto(base+'career-preview/career.html');
+           assert.equal(await page.locator('[data-pick]').count(),10);
+           await page.getByRole('button',{name:'东湖城'}).click();
+           await page.getByRole('button',{name:'执教本场'}).click();
+           await page.waitForFunction(async()=>{const {game}=await import('./main.js');return game.teams[0].length===11});
+           await page.evaluate(async()=>{const {game}=await import('./main.js');globalThis.fixture=game;game.startMatch()});
+           await page.waitForFunction(()=>fixture.state.actionHistory.length>=3,null,{timeout:120000});
+           assert.equal(await page.evaluate(()=>fixture.state.playbackDiagnostics?.workerErrors||0),0);
+           await page.goto(base+'platform-v563/');assert.match(await page.title(),/V5.63/);
+           assert.deepEqual(errors,[]);
+           console.log('Public URL, 10 clubs, real animated fixture and prior match entry all opened successfully.');
+          }finally{await browser.close()}
+          JS
