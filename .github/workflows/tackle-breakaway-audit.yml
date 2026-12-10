@@ -1,0 +1,56 @@
+name: Validate tackle risk and breakaway decisions
+on:
+  push:
+    branches: [audit/tackle-breakaway-5631]
+permissions:
+  contents: write
+jobs:
+  scenarios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          node scripts/check-tackle-breakaway.mjs
+          node scripts/check-decision-scenarios.mjs
+          node scripts/check-keeper-window.mjs
+  matches:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        seed: [451,452,453,454]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node scripts/platform-parity.mjs ${{ matrix.seed }} . /tmp/match.json
+  pages:
+    needs: [scenarios,matches]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm ci
+          npm ci --prefix platforms/wechat
+          npm run build:game
+          node scripts/build-platforms.mjs "$RUNNER_TEMP/built"
+          node scripts/compare-platform-workers.mjs 451 .
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/published"
+          git worktree add --detach "$site" origin/gh-pages
+          cp public/game-v5-63/{main.js,continuous-worker.js,index.html,game.css} "$site/platform-v563/"
+          node --input-type=module - "$site/platform-v563" <<'JS'
+          import fs from 'node:fs';
+          for(const name of ['main.js','continuous-worker.js','index.html','game.css']){
+            const path=process.argv[2]+'/'+name;
+            fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add platform-v563
+          git -C "$site" commit -m 'Build V5.63.1 tackles and breakaways for the active game entry'
+          git -C "$site" push origin HEAD:refs/heads/build/tackles-$GITHUB_SHA
