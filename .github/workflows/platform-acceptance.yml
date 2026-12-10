@@ -21,7 +21,7 @@ jobs:
         env:
           GROUP: ${{ matrix.group }}
         run: |
-          git fetch --depth=1 origin 057b6b0d7b2c1f31ab24e3991b9fd45bcc19a6f7
+          git fetch --depth=1 origin b1a832f8428523e5646d365968edf66ac761f219
           git worktree add --detach "$RUNNER_TEMP/old" FETCH_HEAD
           for offset in 0 1 2 3; do
             seed=$((451+4*GROUP+offset))
@@ -42,7 +42,7 @@ jobs:
           npm ci --prefix platforms/wechat
           npm run build:game
           node scripts/build-platforms.mjs "$RUNNER_TEMP/build"
-          git fetch --depth=1 origin 057b6b0d7b2c1f31ab24e3991b9fd45bcc19a6f7
+          git fetch --depth=1 origin b1a832f8428523e5646d365968edf66ac761f219
           git worktree add --detach "$RUNNER_TEMP/legacy" FETCH_HEAD
           git fetch --depth=1 origin cb6ce3485eda2f4e6221458aef81b590cd46ea31
           git worktree add --detach "$RUNNER_TEMP/record-baseline" cb6ce3485eda2f4e6221458aef81b590cd46ea31

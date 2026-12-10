@@ -1,3 +1,4 @@
+import {tackleRates} from './config/tackle-rates.js';
 import {createTeamCommands} from './formation/team-commands.js';
 import {keeperTouchAt} from './keeper-contact.js';
 import {KEEPER_SAVE_SPEED} from './config/keeper-save-speed.js';
@@ -61,7 +62,7 @@ import {PLAYER_DATA} from './data/player-data.js';
 import {tackleModel,deflectionVector,shiftProbability,adjustPassScatter} from './event-foundations.js';
 import {assignTeamDuties as baseAssignTeamDuties,personalShape,positionCategory,DUTY_LABELS} from './team-duties.js';
 import {countMatchStatistics,STAT_LABELS,CORE_STATS,STAT_DEFINITIONS} from './match-statistics.js';
-import {RULES_VERSION,RESTART_NAMES,BALL_RADIUS,firstWholeCrossing,boundaryRestart,offsideSnapshot,combinedFoulRisk,classifyCombinedFoul,cardResult,restartExemptsOffside} from './football-rules.js';
+import {RULES_VERSION,RESTART_NAMES,BALL_RADIUS,firstWholeCrossing,boundaryRestart,offsideSnapshot,classifyCombinedFoul,cardResult,restartExemptsOffside} from './football-rules.js';
 import {restartPose,throwHandAnchors,throwBallPoint} from './restart-motions.js';
 import {gridPenaltyBox,inGridPenaltyArea,gridGoalArea,inGridGoalArea,penaltySpot} from './pitch-zones.js';
 import {chooseShotAim} from './shot-aim.js';
@@ -2960,7 +2961,9 @@ function v415ContactFoul(e){
  for(const p of candidates){
   const from=e.initialPositions.get(p),holderFrom=e.initialPositions.get(c.carrier),wonBall=motionResultOwner(e)===p;
   const behind=attackDir(c.carrier.side)*(from.x-holderFrom.x)<-1.5;
-  const risk=combinedFoulRisk({pressing:effectiveRating(p,'pressing'),awareness:effectiveRating(p,'awareness'),stamina:p.currentStamina,slide:p===c.challenger?!!e.result.slide:!!c.helperSlide,late:!wonBall&&effectiveRating(p,'awareness')<4,behind,wonBall});
+  const slide=p===c.challenger?e.result.slide:c.helperSlide;
+  const sector=p===c.challenger?e.trace.tackleStyle?.sector:c.helperSector;
+  const risk=tackleRates(slide,sector).foul;
   const ball=c.point,depth=Math.abs(goalX(c.carrier.side)-ball.x),goalSide=teams[p.side].filter(q=>q!==p&&!isGoalkeeper(q)&&attackDir(c.carrier.side)*(playerPoint(q).x-ball.x)>1);
   const dogso=depth<23&&Math.abs(ball.y-40.1818181818182)<12&&goalSide.length===0,promising=!dogso&&depth<38&&goalSide.length<=1;
   const roll=randomFor('身体接触犯规检定:'+nameOf(p),e,{threshold:risk,compare:'lt'}),verdict=classifyCombinedFoul({roll,chance:risk,inOwnPenaltyArea:isInPenaltyArea(p.side,ball),dogso,promising,attemptBall:true});
