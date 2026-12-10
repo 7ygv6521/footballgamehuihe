@@ -47,8 +47,8 @@ export function recordResult(s,id,result) {
     }
     for(const [n,card] of Object.entries(result.cards?.[club]||{})){
       const d=s.discipline[key(w.kind,club,n)]??={yellow:0,ban:0};
-      if(card==='red'||card==='secondYellow') d.ban++;
-      else if(card==='yellow'&&w.kind==='league'&&++d.yellow===5){d.ban++;d.yellow=0}
+      if(['red','secondYellow','yellowAndRed'].includes(card))d.ban++;
+      if((card==='yellow'||card==='yellowAndRed')&&w.kind==='league'&&++d.yellow===5){d.ban++;d.yellow=0}
     }
   }
   f.result=result;

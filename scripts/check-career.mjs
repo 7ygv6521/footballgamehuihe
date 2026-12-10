@@ -25,3 +25,19 @@ assert.equal(league,90);assert.equal(meetings.size,90);assert.equal(cup,9);
 assert(table(s).every(r=>r.played===18));assert(Number.isInteger(cupWinner(s)));
 assert.equal(createSeason(s.club,Math.random,s).club,s.club);
 console.log('Season completed, 90 league games, 9 cup games; two real-engine matches, persistent discipline and restart checked.');
+
+const trials=createSeason(0);
+let issued=false,served=false;
+while(currentWeek(trials)){
+ const w=currentWeek(trials);
+ for(const f of w.games.filter(g=>g.away!==null)){
+  const has=[f.home,f.away].includes(0);
+  if(has&&w.kind==='league'&&w.round===3){assert.equal(ban(trials,'league',0,2),1);served=true}
+  if(w.kind==='cup'&&!served)assert.equal(ban(trials,'league',0,2),1);
+  const cards=has&&w.kind==='league'&&w.round===2?{0:{2:'secondYellow',3:'yellowAndRed'}}:{};
+  recordResult(trials,f.id,{home:0,away:0,penaltyWinner:f.away,penalties:[3,4],cards});
+  if(cards[0]){issued=true;assert.equal(trials.discipline['league/0/2'].yellow,0);assert.equal(trials.discipline['league/0/3'].yellow,1)}
+ }
+ if(served)break;
+}
+assert(issued&&served);

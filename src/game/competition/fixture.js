@@ -81,7 +81,9 @@ export function fixtureResult(game,ids,w,f,random=Math.random){
     cards[id]={};
     for(const p of [...game.teams[side],...game.benches[side]])if(p.yellowCards)cards[id][p.num]='yellow';
     for(const p of game.state.rules?.sentOff||[]){
-      if(p.side===side)cards[id][p.number??p.num]=p.discipline?.yellowCards>=2?'secondYellow':'red';
+      if(p.side!==side)continue;
+      const yc=p.discipline?.yellowCards||0;
+      cards[id][p.number??p.num]=p.reason==='两黄变红'||yc>=2?'secondYellow':yc===1?'yellowAndRed':'red';
     }
   }
   const score=game.state.score;
