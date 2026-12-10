@@ -1,0 +1,23 @@
+name: Verify isolated direction effects on identical front-third decisions
+on:
+  push:
+    branches: [audit/v562-same-scene-lanes]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      matrix:
+        group: [0,1,2,3,4,5]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          for offset in 0 1 2 3; do
+            node scripts/audit-v562-same-scene.mjs "$((451+GROUP*4+offset))"
+          done
