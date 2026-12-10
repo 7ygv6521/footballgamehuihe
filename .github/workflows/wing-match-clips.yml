@@ -1,0 +1,36 @@
+name: Record V5.62 wing match clips
+on:
+  push:
+    branches: [audit/v562-wide-pass-review]
+    paths: ['scripts/wing-review/capture.js','scripts/wing-review/record.mjs','scripts/wing-review/examples.json','scripts/wing-review/index.html','.github/workflows/wing-match-clips.yml']
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci
+      - run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          mkdir -p "$site/capture" "$site/wing-pass-review"
+          sed -E 's|src="./main.js[^"]*"|src="./capture.js"|' src/game/index.html > "$site/capture/index.html"
+          cp src/game/ui/game.css "$site/capture/game.css"
+          ln -s ../game-v5-62/assets "$site/capture/assets"
+          cp scripts/wing-review/examples.json "$site/capture/examples.json"
+          cp scripts/wing-review/index.html "$site/wing-pass-review/index.html"
+          ./node_modules/.bin/esbuild scripts/wing-review/capture.js --bundle --format=esm --target=es2022 --outfile="$site/capture/capture.js"
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+          if ! command -v ffmpeg >/dev/null || [ -z "$(fc-list :lang=zh family | head -1)" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk; fi
+          python3 -m http.server 8842 --bind 127.0.0.1 --directory "$site" >"$RUNNER_TEMP/http.log" 2>&1 &
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs" node scripts/wing-review/record.mjs scripts/wing-review/examples.json "$site/wing-pass-review" || { tail -20 "$RUNNER_TEMP/http.log"; exit 1; }
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add -- wing-pass-review
+          git -C "$site" commit -m 'Stage verified V5.62 wing pass replays'
+          git -C "$site" push origin "HEAD:refs/heads/preview-build/wing-passes-${GITHUB_SHA:0:12}"

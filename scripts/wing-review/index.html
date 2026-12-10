@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>边路出球 · V5.62 比赛回放</title><style>
+*{box-sizing:border-box}body{margin:0;background:#111b19;color:#e9f1eb;font-family:system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:20px}h1{font-size:clamp(24px,4vw,36px);margin:0 0 14px}nav{display:flex;gap:6px;flex-wrap:wrap}button{border:1px solid #697e76;border-radius:6px;background:#20322e;color:inherit;padding:8px 12px;cursor:pointer;font:inherit}button[aria-pressed=true]{background:#d9eddf;color:#123827}h2{font-size:20px;margin:18px 0 5px}p{margin:5px 0 10px;line-height:1.55}video{width:100%;max-height:65vh;display:block;background:#101815;border-radius:6px}.legend{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:10px}.gold{color:#ffdd5c}.cyan{color:#a5faff}
+</style><main><h1>边路出球 · 比赛回放</h1><nav aria-label="选择片段"></nav><h2></h2><p id="desc"></p><video controls playsinline preload="auto" aria-label="当前片段的比赛画面"></video><div class="legend"><button id="still">看出球前站位</button><span class="gold">实线 → 实际出球目标</span><span class="cyan" id="alternative"></span></div></main><script>
+const rows=[
+['scoring','有短接仍传中','第 52 回合 · 11 号右边锋','8 号可在右侧接脚下球，也可前插接传中。两项决策得分分别为 48.0 和 80.1，11 号选择传中。','虚线 ⇢ 同侧脚下球候选'],
+['isolated','边路缺人接应','第 7 回合 · 11 号右边锋','出球时右侧外四行没有另一名队友。11 号把球传向中路的 6 号。','本例没有标出的同侧备选'],
+['missing','接应未列入候选','第 26 回合 · 9 号左边锋','左后卫 2 号距球三格，传球线通畅，身旁也没有对手。候选清单没有传给他脚下的地面球。9 号选择了中路的 10 号。','青圈 ○ 可接应的 2 号'],
+['combination','边锋与边卫配合','第 61 回合 · 11 号右边锋','11 号把球送向右后卫 5 号的跑动方向。两条线都找 5 号，落点不同。这次实际传球被截。','虚线 ⇢ 给同一队友的另一落点']];
+const nav=document.querySelector('nav'),v=document.querySelector('video');
+function select(key){const r=rows.find(r=>r[0]===key)||rows[0];for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.clip===r[0]));document.querySelector('h2').textContent=r[2];document.querySelector('#desc').textContent=r[3];document.querySelector('#alternative').textContent=r[4];v.pause();v.poster=r[0]+'.jpg';v.src=r[0]+'.mp4';v.load();history.replaceState(null,'','?clip='+r[0]);}
+for(const r of rows){const b=document.createElement('button');b.textContent=r[1];b.dataset.clip=r[0];b.onclick=()=>select(r[0]);nav.append(b);}
+document.querySelector('#still').onclick=()=>{v.pause();v.currentTime=0;};select(new URLSearchParams(location.search).get('clip'));
+</script></html>
