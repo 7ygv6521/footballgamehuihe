@@ -28,3 +28,66 @@ jobs:
             cmp "/tmp/before-$seed.json" "/tmp/after-$seed.json"
             echo "Matched every action of seed $seed"
           done
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm ci
+          npm install --prefix platforms/wechat
+          npm run build:game
+          node scripts/build-platforms.mjs "$RUNNER_TEMP/build"
+          node scripts/check-decision-scenarios.mjs
+          node scripts/check-keeper-window.mjs
+          node scripts/check-restart-incident.mjs
+      - name: Check browser and WeChat host
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" playwright-core@1.55.0
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/tools/node_modules/playwright-core/index.mjs" node scripts/check-platforms.mjs "$RUNNER_TEMP/build/wechat"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wechat-minigame
+          path: ${{ runner.temp }}/build/wechat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-site
+          path: platforms/windows/site
+  windows:
+    runs-on: windows-latest
+    needs: packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-site
+          path: platforms/windows/site
+      - name: Build installer
+        working-directory: platforms/windows
+        run: |
+          npm install --save-dev electron@42 electron-builder@26
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Install offline game and reopen saved match
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem 'platforms/windows/dist/*.exe' | Select-Object -First 1
+          $target = Join-Path $env:RUNNER_TEMP 'CoachGame'
+          $install = Start-Process $setup.FullName -ArgumentList "/S", "/D=$target" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw 'Installer failed' }
+          $exe = Join-Path $target 'Football Tactics Coach.exe'
+          $env:COACH_TEST_PROFILE = Join-Path $env:RUNNER_TEMP 'OfflineProfile'
+          foreach ($i in 1..2) {
+            $env:COACH_SMOKE_RESULT = Join-Path $env:RUNNER_TEMP "launch-$i.json"
+            $proc = Start-Process $exe -PassThru
+            if (-not $proc.WaitForExit(160000)) { $proc.Kill(); throw 'Startup timed out' }
+            $r = Get-Content $env:COACH_SMOKE_RESULT | ConvertFrom-Json
+            if ($r.error -or $r.events -lt 3 -or ($i -eq 2 -and $r.existing -lt 1)) { throw ($r | ConvertTo-Json) }
+            Write-Host ($r | ConvertTo-Json -Compress)
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: platforms/windows/dist/*.exe

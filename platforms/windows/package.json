@@ -1,0 +1,30 @@
+{
+  "name": "football-tactics-coach",
+  "productName": "足球战术教练",
+  "description": "足球战术教练 Windows 桌面版",
+  "author": "Football Tactics",
+  "version": "5.63.1",
+  "main": "main.cjs",
+  "private": true,
+  "build": {
+    "appId": "com.footballgamehuihe.coach",
+    "productName": "Football Tactics Coach",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "site/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

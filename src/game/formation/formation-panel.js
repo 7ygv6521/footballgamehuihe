@@ -33,13 +33,13 @@ function displayLayout(preset){
  groups.forEach((group,index)=>line(group.slots.sort((a,b)=>a-b),rows[index]||34));
  return positions;
 }
-export function createFormationPanel({document,presets,state,players,benchPlayers,apply,swapBench,record,abilityLabels,getPreferences}){
+export function createFormationPanel({document,presets,state,players,benchPlayers,commands,abilityLabels,getPreferences}){
  const dialog=document.getElementById('formation-dialog'),board=document.getElementById('formation-board'),choices=document.getElementById('formation-presets'),bench=document.getElementById('formation-bench'),status=document.getElementById('formation-status'),confirm=document.getElementById('formation-confirm');
  if(!dialog||!board||!choices||!bench||!status||!confirm)return;
  let selected=null,pending=null;
- const editable=()=>state.phase==='setup'||state.phase==='halftime';
+ const editable=commands.editable;
  const preset=()=>presets[state.formationIndex]||presets[0];
- const occupied=slot=>players().find((p,i)=>(p.formationSlot??i)===slot);
+ const occupied=commands.at;
  const person=ref=>ref?.kind==='field'?occupied(ref.index):benchPlayers()?.[ref?.index];
  const name=p=>p.num+'号 '+(p.displayName||'未命名球员');
  const say=message=>{status.textContent=message;};
@@ -54,7 +54,7 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
     selected=ref;pending=null;render();say('替补门将只能更换门将；外场替补可竞争外场位置。');return;
    }
    if(selected.kind==='bench'&&ref.kind==='bench'){selected=ref;pending=null;render();return;}
-   pending=[selected,ref];render();return;
+   pending=[{...selected,expected:a.num},{...ref,expected:b.num}];render();return;
   }
   selected=ref;pending=null;render();
  }
@@ -63,16 +63,14 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
   const [first,second]=pending,a=person(first),b=person(second);
   if(!a||!b)return;
   if(first.kind==='field'&&second.kind==='field'){
-   a.formationSlot=second.index;b.formationSlot=first.index;
-   apply(state.formationIndex);record();
+   if(!commands.exchange(first,second))return;
    selected=null;pending=null;render();say(name(a)+'（'+(a.archetypeLabel||'')+'）与'+name(b)+'（'+(b.archetypeLabel||'')+'）已换位；球风随人走！');
    return;
   }
   const field=first.kind==='field'?first:second,sub=first.kind==='bench'?first:second;
-  const fieldIndex=players().indexOf(occupied(field.index)),incoming=person(sub);
-  if(!swapBench(sub.index,fieldIndex)){pending=null;render();say('无法完成换人：请检查门将资格和剩余名额。');return;}
-  if(state.phase==='setup')apply(state.formationIndex);
-  record();selected=null;pending=null;render();
+  const incoming=person(sub);
+  if(!commands.exchange(first,second)){pending=null;render();say('无法完成换人：请检查门将资格和剩余名额。');return;}
+  selected=null;pending=null;render();
   say(state.phase==='setup'?name(incoming)+'（'+(incoming.archetypeLabel||'')+'）进入首发，不占比赛换人名额。':name(incoming)+'（'+(incoming.archetypeLabel||'')+'）登场；本场已换 '+(state.subsUsed?.[0]||0)+' 人。');
  }
  function card(ref,role,player){
@@ -101,7 +99,7 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
    const heading=document.createElement('h3');heading.textContent=backs+'后卫';group.append(heading);
    for(const [index,value] of presets.entries())if(Number(value.name.split('-')[0])===backs){
     const button=document.createElement('button');button.type='button';button.textContent=value.name;button.className=index===state.formationIndex?'active':'';button.disabled=!editable();
-    button.onclick=()=>{apply(index);selected=null;pending=null;record();render();say('已选 '+value.name+'；球风与纪律统一五档，精神抗压决定状态五档（只修正执行成功率）。');};group.append(button);
+    button.onclick=()=>{if(!commands.chooseFormation(index))return;selected=null;pending=null;render();say('已选 '+value.name+'；球风与纪律统一五档，精神抗压决定状态五档（只修正执行成功率）。');};group.append(button);
    }
    choices.append(group);
   }

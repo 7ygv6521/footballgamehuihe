@@ -5,8 +5,9 @@ export const GAME_PORTRAIT_FIT=Object.freeze({seatR:.5,sideR:.25});
 let images=null;
 let ready=false;
 
-export async function loadGamePortraits(){
- if(typeof Image==='undefined')return false;
+export async function loadGamePortraits(loadImage){
+ if(!loadImage&&typeof Image==='undefined')return false;
+ if(loadImage){try{images=Object.fromEntries(await Promise.all(sources.map(async name=>[name,await loadImage(name)])));ready=true;return true;}catch{ready=false;return false;}}
  if(!images)images=Object.fromEntries(sources.map(name=>{
   const image=new Image();
   image.src=new URL(`/game-v5-28-preferences/assets/${name}`,document.baseURI).href;

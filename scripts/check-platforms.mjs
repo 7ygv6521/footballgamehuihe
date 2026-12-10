@@ -1,0 +1,45 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const {chromium}=await import(process.env.PLAYWRIGHT_CORE);
+const wxBundle=process.argv[2],site=path.resolve('platforms/windows/site');
+const harness=await build({entryPoints:['platforms/wechat/game.js'],bundle:true,write:false,format:'iife',globalName:'WxMatch',target:'es2020'});
+const server=http.createServer((req,res)=>{
+ const u=new URL(req.url,'http://localhost'),p=u.pathname;
+ if(p==='/wx-test.html'){res.setHeader('Content-Type','text/html');res.end('<meta charset=utf-8><script src="/wx-host.js"></script><script src="/wx-game.js"></script>');return;}
+ if(p==='/wx-host.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync('scripts/wechat-test-host.js'));return;}
+ if(p==='/wx-game.js'){res.setHeader('Content-Type','text/javascript');res.end(harness.outputFiles[0].contents);return;}
+ if(p==='/wx-worker.js'){res.setHeader('Content-Type','text/javascript');res.end("self.worker={onMessage:fn=>{self.onmessage=e=>fn(e.data);},postMessage:x=>postMessage(x)};importScripts('/workers/planner.js');");return;}
+ const base=/^\/(media-|workers\/)/.test(p)?wxBundle:site;
+ const file=path.join(base,p.endsWith('/')?p+'index.html':p);
+ if(!fs.existsSync(file)){res.writeHead(404).end();return;}
+ const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.mp3':'audio/mpeg'}[path.extname(file)];
+ res.setHeader('Content-Type',type||'application/octet-stream');fs.createReadStream(file).pipe(res);
+});
+await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+try{
+ for(const wx of [false,true]){
+  const page=await browser.newPage({viewport:{width:1100,height:740}}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});page.on('console',m=>{if(m.type()==='error')console.error(m.text());});
+  await page.goto(origin+(wx?'/wx-test.html':'/game-v5-63/'));await page.evaluate(async wx=>{window.g=wx?await WxMatch.ready:(await import(document.querySelector('script[type=module]').src)).game;},wx);
+  const result=await page.evaluate(async wx=>{
+   const g=window.g,cmd=g.teamCommands;for(let i=0;i<cmd.presets.length;i++){if(!cmd.chooseFormation(i)||g.state.formationIndex!==i)throw Error('阵型 '+i);}
+   if(!wx){document.getElementById('show-formation').click();const presets=document.querySelectorAll('#formation-presets button');presets[0].click();if(g.state.formationIndex!==0)throw Error('网页选阵型');document.getElementById('close-formation').click();}
+   cmd.chooseFormation(0);const first=cmd.at(1),second=cmd.at(2);
+   const a={kind:'field',index:1,expected:first.num},b={kind:'field',index:2,expected:second.num};
+   if(!cmd.exchange(a,b)||cmd.exchange(a,b)||cmd.at(2)!==first)throw Error('重复换位');
+   const sub=g.benches[0].findIndex(p=>!p.role.includes('门将'));if(!cmd.exchange({kind:'bench',index:sub},{kind:'field',index:1})||g.state.subsUsed[0]!==0)throw Error('赛前换人');
+   if(!g.setLane('left')||!g.setOrder('counter')||!g.setObjective(0))throw Error('教练指令');
+   g.startMatch();if(cmd.chooseFormation(1)||g.setObjective(1))throw Error('比赛中锁定');
+   return {version:g.buildMatchRecord().gameVersion};
+  },wx);
+  await page.waitForFunction(()=>g.state.actionHistory.length>=3,null,{timeout:100000});
+  const paused=await page.evaluate(wx=>{if(wx)wxEvents.hide();else g.setSuspended(true);return JSON.stringify([g.state.round,g.state.actionsInRound,g.state.actionHistory.length,g.state.event?.elapsed,g.state.score]);},wx);
+  await page.waitForTimeout(450);assert.equal(await page.evaluate(()=>JSON.stringify([g.state.round,g.state.actionsInRound,g.state.actionHistory.length,g.state.event?.elapsed,g.state.score])),paused);
+  await page.evaluate(wx=>{if(wx)wxEvents.show();else g.setSuspended(false);},wx);
+  await page.waitForFunction(()=>g.state.actionHistory.length>=5,null,{timeout:90000});
+  const metrics=await page.evaluate(()=>g.state.playbackDiagnostics);assert.ok(metrics.completedPlans>0&&!metrics.workerErrors,JSON.stringify(metrics));assert.deepEqual(errors,[]);console.log(wx?'WX_HOST':'WEB',result,metrics.completedPlans);await page.close();
+ }
+}finally{await browser.close();server.close();}

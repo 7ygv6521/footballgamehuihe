@@ -1,3 +1,4 @@
+import {createTeamCommands} from './formation/team-commands.js';
 import {keeperTouchAt} from './keeper-contact.js';
 import {KEEPER_SAVE_SPEED} from './config/keeper-save-speed.js';
 import {validRestart,recoverRestart} from './restarts/referee-incident.js';
@@ -89,7 +90,7 @@ export function createGame(platform=globalThis){
  const roleDecisionFactor=(p,key,cfg=DECISION_CONFIG)=>baseRoleDecisionFactor({...p,coachResponse:v446Response(p)},key,cfg);
  const assignTeamDuties=options=>baseAssignTeamDuties({...options,config:DECISION_CONFIG,teamCoaching:v446Coaching(),coachResponses:v446Responses(),focus:state.focusLane});
  const {document,window,innerWidth,innerHeight,addEventListener,Image,Audio,Worker,requestAnimationFrame,performance,crypto,Math,location,fetch,setTimeout,clearTimeout}=platform;
- let continuousFlow=null;
+ let continuousFlow=null,suspended=false,resuming=false;
 
 
 const setPossession=setPossessionStage1;
@@ -247,12 +248,12 @@ if(!platform.headless&&typeof platform.ResizeObserver==='function')new platform.
 resize();
 
 const bg = new Image();
-bg.src = '/game-v5-28-preferences/assets/stadium-bg.webp';
-const music = new Audio('/game-v5-28-preferences/assets/audio/match-music.mp3');
+bg.src = platform.assetUrl?.('stadium-bg.webp')??'/game-v5-28-preferences/assets/stadium-bg.webp';
+const music = new Audio(platform.assetUrl?.('audio/match-music.mp3')??'/game-v5-28-preferences/assets/audio/match-music.mp3');
 music.loop = true;
 music.volume = 0.22;
-const kickSfx = new Audio('/game-v5-28-preferences/assets/audio/kick.mp3');
-const goalSfx = new Audio('/game-v5-28-preferences/assets/audio/goal-cheer.mp3');
+const kickSfx = new Audio(platform.assetUrl?.('audio/kick.mp3')??'/game-v5-28-preferences/assets/audio/kick.mp3');
+const goalSfx = new Audio(platform.assetUrl?.('audio/goal-cheer.mp3')??'/game-v5-28-preferences/assets/audio/goal-cheer.mp3');
 let muted = true;
 let audioStarted = false;
 function playSfx(audio) {
@@ -318,7 +319,7 @@ diagnostics.configure({version:GAME_VERSION,getContext:()=>({phase:state.phase,r
 for(const [asset,path] of [[bg,'/game-v5-28-preferences/assets/stadium-bg.webp'],[music,'/game-v5-28-preferences/assets/audio/match-music.mp3'],[kickSfx,'/game-v5-28-preferences/assets/audio/kick.mp3'],[goalSfx,'/game-v5-28-preferences/assets/audio/goal-cheer.mp3']])diagnostics.watchAsset(asset,path);
 
 const initialState=JSON.parse(JSON.stringify(state));
-const projectRecords=platform.records||createProjectRecords(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}));
+const projectRecords=platform.records||platform.createRecords?.(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}))||createProjectRecords(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}));
 diagnostics.setFailureSaver(()=>projectRecords.archive());
 
 function restartSavedMatch(){
@@ -1717,7 +1718,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (state.phase === 'halftime') {
     if (inRect(point, halftimeContinueButton)) { resumeSecondHalf(); return; }
     const formation = anyRect(point, halftimeFormationButtons);
-    if (formation) { applyFormation(formation.index); return; }
+    if (formation) { teamCommands.chooseFormation(formation.index); return; }
     const benchRow = anyRect(point, halftimeBenchRows);
     if (benchRow) {
       state.benchSelection = state.benchSelection === benchRow.index ? null : benchRow.index;
@@ -1726,7 +1727,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const fieldRow = anyRect(point, halftimeFieldRows);
     if (fieldRow) {
       if (state.benchSelection === null) state.selectedPlayer = teams[0][fieldRow.index];
-      else if (swapWithBench(0, state.benchSelection, fieldRow.index)) state.benchSelection = null;
+      else if (teamCommands.exchange({kind:"bench",index:state.benchSelection},{kind:"field",index:teams[0][fieldRow.index].formationSlot??fieldRow.index})) state.benchSelection = null;
       return;
     }
     state.benchSelection = null;
@@ -1734,15 +1735,11 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   const lane = anyRect(point, laneButtons);
   if (lane) {
-    state.focusLane[0] = lane.lane;if(!state.event)state.coachSlot=null;diagnostics.record('tactics-change',{lane:lane.lane});
-    addLog(lane.lane==='balanced'?'我方进攻方向改为平衡，不对左右中路额外加权。':`我方主攻方向改为${LANE_LABELS[lane.lane]}，该路传球与前插会加分。`);
-    return;
+    setLane(lane.lane);return;
   }
   const style = anyRect(point, styleButtons);
   if (style) {
-    state.coachOrders[0] = style.style;if(!state.event)state.coachSlot=null;diagnostics.record('tactics-change',{order:style.style});
-    addLog(`我方教练布置：${COACH_LABELS[style.style]}，球员按全队纪律响应，熟悉程度控制战术影响。`);
-    return;
+    setOrder(style.style);return;
   }
   if (state.phase === 'tactics' && inRect(point, advanceButton)) { advanceRound(); return; }
   if (state.phase !== 'setup') {
@@ -1752,7 +1749,7 @@ canvas.addEventListener('pointerdown', (e) => {
   }
   if (inRect(point, startButton)) { startMatch(); return; }
   const formation = anyRect(point, formationButtons);
-  if (formation) { applyFormation(formation.index); return; }
+  if (formation) { teamCommands.chooseFormation(formation.index); return; }
   const clickedPlayer = hitPlayer(x, y);
   if (!clickedPlayer || clickedPlayer.side !== 0) return;
   state.selectedPlayer = clickedPlayer;
@@ -1904,7 +1901,9 @@ function updateStage0(dt) {
 }
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const dt = resuming?0:Math.min(0.05, (now - last) / 1000);
+  resuming=false;
+  if(suspended){last=now;requestAnimationFrame(loop);return;}
   last = now;
   if(state.runtimeFailure)return;
   try{update(dt);render();}
@@ -3300,9 +3299,23 @@ function playerExportSnapshotStage3(p){return {...v419Export(p),preferences:{...
 
 for(const p of [...teams.flat(),...benches.flat()])v419Prefs(p);
 const v419Formation=applyFormationStage1;function applyFormationStage2(i){state.v419NextIntent=null;v419Formation(i);for(const p of [...teams.flat(),...benches.flat()])v419Prefs(p);}
-if(!platform.headless)createFormationPanel({document,presets:FORMATION_PRESETS,state,players:()=>teams[0],benchPlayers:()=>benches[0],apply:applyFormation,swapBench:(benchIndex,fieldIndex)=>swapWithBench(0,benchIndex,fieldIndex,{preMatch:state.phase==='setup'}),record:()=>projectRecords.update(),abilityKeys:SKILL_KEYS,abilityLabels:SKILL_LABELS,preferenceKeys:PREFERENCE_KEYS,preferenceLabels:PREFERENCE_LABELS,getPreferences:p=>p.preferences||defaultPreferences(p)});
+const teamCommands=createTeamCommands({state,presets:FORMATION_PRESETS,players:()=>teams[0],bench:()=>benches[0],apply:applyFormation,substitute:(b,i)=>swapWithBench(0,b,i,{preMatch:state.phase==='setup'}),record:()=>projectRecords.update()});
+function setLane(value){if(!LANE_KEYS.includes(value))return false;
+    state.focusLane[0] = value;if(!state.event)state.coachSlot=null;diagnostics.record('tactics-change',{lane:value});
+    addLog(value==='balanced'?'我方进攻方向改为平衡，不对左右中路额外加权。':`我方主攻方向改为${LANE_LABELS[value]}，该路传球与前插会加分。`);
+    return true;}
+function setOrder(value){if(!COACH_STYLES.includes(value))return false;
+    state.coachOrders[0] = value;if(!state.event)state.coachSlot=null;diagnostics.record('tactics-change',{order:value});
+    addLog(`我方教练布置：${COACH_LABELS[value]}，球员按全队纪律响应，熟悉程度控制战术影响。`);
+    return true;}
+function setObjective(value){if(state.phase!=='setup'||![null,0,1].includes(value))return false;state.mustNotLoseSide=value;return true;}
+function setPreference(p,key,value){
+ if(!teamCommands.editable()||![...teams.flat(),...benches.flat()].includes(p)||!PREFERENCE_KEYS.includes(key)||![-2,-1,0,1,2].includes(value))return false;
+ p.preferences=validatePreferences({...p.preferences,[key]:value});state.v419NextIntent=null;state.coachSlot=null;projectRecords.update();return true;
+}
+if(!platform.headless&&!platform.canvasOnly)createFormationPanel({document,presets:FORMATION_PRESETS,state,players:()=>teams[0],benchPlayers:()=>benches[0],commands:teamCommands,abilityKeys:SKILL_KEYS,abilityLabels:SKILL_LABELS,preferenceKeys:PREFERENCE_KEYS,preferenceLabels:PREFERENCE_LABELS,getPreferences:p=>p.preferences||defaultPreferences(p)});
 
-function v419PreferencesUI(){document.getElementById('v419-preferences')?.remove();const dialog=document.createElement('dialog');dialog.id='v419-preferences';dialog.style.cssText='width:min(840px,95vw);max-height:88vh;overflow:auto;background:#10251c;color:white;border:1px solid #426b54;border-radius:12px;padding:22px;font:15px/1.6 system-ui';const title=document.createElement('h2');title.textContent='球员八项五档偏好（−2～+2）与精神状态抗压';const note=document.createElement('p');note.textContent='全部倾向与纪律统一分五档（−2～+2）：「自主 / 服从」即个人五档纪律（决定听从全队战术概率），「谨慎 / 凶狠」决定站抢与放铲倾向。12项素质里的「精神（1–10）」决定逆风落后或连败时的状态掉档概率；状态五档（−2～+2）只修正执行成功率（每档±6%），绝不改变球员决策意图。';const moraleBar=document.createElement('div');moraleBar.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:#16382b;border:1px solid #3c6e57;border-radius:8px;padding:10px 12px;margin:10px 0';state.preMatchMoraleContext??=['normal','normal'];[0,1].forEach(side=>{const wrap=document.createElement('label');wrap.textContent=(side===0?'我方赛前境遇：':'对手赛前境遇：');const sel=document.createElement('select');sel.style.cssText='font:inherit;padding:6px;margin-left:6px';for(const [k,txt] of [['normal','平稳正常（默认全员 0 档开局）'],['losing_streak','遭遇连败阴影（按个人精神检定低迷/崩盘）'],['winning_streak','连胜士气高涨（按个人精神检定良好）']]){const o=document.createElement('option');o.value=k;o.textContent=txt;sel.append(o);}sel.value=state.preMatchMoraleContext[side];sel.disabled=state.phase!=='setup';sel.onchange=()=>{state.preMatchMoraleContext[side]=sel.value;applyPreMatchContext([...teams[side],...benches[side]],sel.value,nextFormRand);render();};wrap.append(sel);moraleBar.append(wrap);});const playerSelect=document.createElement('select');playerSelect.style.cssText='font:inherit;padding:10px;width:100%';const all=[...teams.flat(),...benches.flat()];function refreshOptions(){const cur=playerSelect.value||'0';playerSelect.replaceChildren();all.forEach((p,i)=>{const o=document.createElement('option');o.value=i;const fm=getFormMeta(p.formTier||0);o.textContent=`${p.side===0?'我方':'对手'} ${p.num}号 ${p.displayName||''}（${p.archetypeLabel||p.role} · 纪律${(p.preferences?.xObey??0)>0?'+'+p.preferences.xObey:p.preferences?.xObey??0} · 精神${p.mental} · 状态${fm.short}）`;playerSelect.append(o);});playerSelect.value=cur;}const summaryBox=document.createElement('p');summaryBox.style.cssText='background:#16382b;border:1px solid #3c6e57;border-radius:8px;padding:10px 12px;margin:12px 0;color:#d8ed91;font-size:14px';const fields=document.createElement('div');fields.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0';function render(){refreshOptions();fields.replaceChildren();const p=all[Number(playerSelect.value)||0],fm=getFormMeta(p.formTier||0);summaryBox.textContent=`${p.num}号 ${p.displayName||''} [${p.archetypeLabel||p.role} · €${p.marketValueM??30}M]｜精神 ${p.mental}/10 · 当前状态：${fm.label}（原因：${p.formReason||'正常'}）｜${p.personaSummary||''}`;for(const key of PREFERENCE_KEYS){const label=document.createElement('label');label.textContent=PREFERENCE_LABELS[key]+' ';const input=document.createElement('select');input.style.cssText='font:inherit;min-height:40px';const [lWord,rWord]=PREFERENCE_LABELS[key].split(' / ');for(const v of [-2,-1,0,1,2]){const o=document.createElement('option');o.value=v;o.textContent=(v>0?'+'+v:v)+' '+({[-2]:'很偏'+lWord,[-1]:'偏'+lWord,[0]:'平衡',[1]:'偏'+rWord,[2]:'很偏'+rWord}[v]);input.append(o);}input.value=v419Prefs(p)[key];input.disabled=!['setup','halftime'].includes(state.phase);input.onchange=()=>{p.preferences=validatePreferences({...p.preferences,[key]:Number(input.value)});state.v419NextIntent=null;state.coachSlot=null;projectRecords.update();render();};label.append(input);fields.append(label);}}playerSelect.onchange=render;const close=document.createElement('button');close.textContent='返回游戏';close.style.cssText='padding:12px 22px;font:inherit';close.onclick=()=>dialog.close();dialog.append(title,note,moraleBar,playerSelect,summaryBox,fields,close);document.body.append(dialog);render();dialog.showModal();}
+function v419PreferencesUI(){document.getElementById('v419-preferences')?.remove();const dialog=document.createElement('dialog');dialog.id='v419-preferences';dialog.style.cssText='width:min(840px,95vw);max-height:88vh;overflow:auto;background:#10251c;color:white;border:1px solid #426b54;border-radius:12px;padding:22px;font:15px/1.6 system-ui';const title=document.createElement('h2');title.textContent='球员八项五档偏好（−2～+2）与精神状态抗压';const note=document.createElement('p');note.textContent='全部倾向与纪律统一分五档（−2～+2）：「自主 / 服从」即个人五档纪律（决定听从全队战术概率），「谨慎 / 凶狠」决定站抢与放铲倾向。12项素质里的「精神（1–10）」决定逆风落后或连败时的状态掉档概率；状态五档（−2～+2）只修正执行成功率（每档±6%），绝不改变球员决策意图。';const moraleBar=document.createElement('div');moraleBar.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:#16382b;border:1px solid #3c6e57;border-radius:8px;padding:10px 12px;margin:10px 0';state.preMatchMoraleContext??=['normal','normal'];[0,1].forEach(side=>{const wrap=document.createElement('label');wrap.textContent=(side===0?'我方赛前境遇：':'对手赛前境遇：');const sel=document.createElement('select');sel.style.cssText='font:inherit;padding:6px;margin-left:6px';for(const [k,txt] of [['normal','平稳正常（默认全员 0 档开局）'],['losing_streak','遭遇连败阴影（按个人精神检定低迷/崩盘）'],['winning_streak','连胜士气高涨（按个人精神检定良好）']]){const o=document.createElement('option');o.value=k;o.textContent=txt;sel.append(o);}sel.value=state.preMatchMoraleContext[side];sel.disabled=state.phase!=='setup';sel.onchange=()=>{state.preMatchMoraleContext[side]=sel.value;applyPreMatchContext([...teams[side],...benches[side]],sel.value,nextFormRand);render();};wrap.append(sel);moraleBar.append(wrap);});const playerSelect=document.createElement('select');playerSelect.style.cssText='font:inherit;padding:10px;width:100%';const all=[...teams.flat(),...benches.flat()];function refreshOptions(){const cur=playerSelect.value||'0';playerSelect.replaceChildren();all.forEach((p,i)=>{const o=document.createElement('option');o.value=i;const fm=getFormMeta(p.formTier||0);o.textContent=`${p.side===0?'我方':'对手'} ${p.num}号 ${p.displayName||''}（${p.archetypeLabel||p.role} · 纪律${(p.preferences?.xObey??0)>0?'+'+p.preferences.xObey:p.preferences?.xObey??0} · 精神${p.mental} · 状态${fm.short}）`;playerSelect.append(o);});playerSelect.value=cur;}const summaryBox=document.createElement('p');summaryBox.style.cssText='background:#16382b;border:1px solid #3c6e57;border-radius:8px;padding:10px 12px;margin:12px 0;color:#d8ed91;font-size:14px';const fields=document.createElement('div');fields.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0';function render(){refreshOptions();fields.replaceChildren();const p=all[Number(playerSelect.value)||0],fm=getFormMeta(p.formTier||0);summaryBox.textContent=`${p.num}号 ${p.displayName||''} [${p.archetypeLabel||p.role} · €${p.marketValueM??30}M]｜精神 ${p.mental}/10 · 当前状态：${fm.label}（原因：${p.formReason||'正常'}）｜${p.personaSummary||''}`;for(const key of PREFERENCE_KEYS){const label=document.createElement('label');label.textContent=PREFERENCE_LABELS[key]+' ';const input=document.createElement('select');input.style.cssText='font:inherit;min-height:40px';const [lWord,rWord]=PREFERENCE_LABELS[key].split(' / ');for(const v of [-2,-1,0,1,2]){const o=document.createElement('option');o.value=v;o.textContent=(v>0?'+'+v:v)+' '+({[-2]:'很偏'+lWord,[-1]:'偏'+lWord,[0]:'平衡',[1]:'偏'+rWord,[2]:'很偏'+rWord}[v]);input.append(o);}input.value=v419Prefs(p)[key];input.disabled=!['setup','halftime'].includes(state.phase);input.onchange=()=>{setPreference(p,key,Number(input.value));render();};label.append(input);fields.append(label);}}playerSelect.onchange=render;const close=document.createElement('button');close.textContent='返回游戏';close.style.cssText='padding:12px 22px;font:inherit';close.onclick=()=>dialog.close();dialog.append(title,note,moraleBar,playerSelect,summaryBox,fields,close);document.body.append(dialog);render();dialog.showModal();}
 document.getElementById('show-preferences')?.addEventListener('click',v419PreferencesUI);
 
 // Remove legacy ability leakage in voluntary tackles, response assignment and restart choices.
@@ -4814,7 +4827,7 @@ if(!platform.headless)requestAnimationFrame(loop);
   next.trace.playbackRunJoins=joined;
   return joined;
  }
- const game={installPlaybackSeam,linkPlaybackRuns,v453Select:v419Select,v453SyncConfiguration:()=>{if(state.roleTuning)applyDecisionTuning(state.roleTuning);},vNextBudget:(e,p)=>v45Performance(e,p).maxSteps,vNextScene:actor=>{const scene=v419Scene(actor);return {...scene,players:scene.players.map(p=>({...p,...snapped(p)}))};},vNextCandidates:scene=>v453Chains.candidates(scene),vNextStep:(scene,chain,stage)=>v453Chains.step(scene,chain,stage),vNextBegin:spec=>beginEvent(spec),v453ChainStats:()=>v453Chains.summary(),setRoutinePreference:(side,id,enabled)=>{const next=setRoutinePreference(state,side,id,enabled);projectRecords.update();return next;},state,teams,benches,buildMatchRecord,startMatch,chooseAutoAction,advanceRound,finishEvent,updateEventMotion,resumeSecondHalf,applyFormation,v416SelectRounds,restartSavedMatch,setPossession,v415Rules,v434Eligible,v416PlayerId,playerPoint,v437CanTackle,v437CollectRoot,v429QueueTuning,v429Tuning,v424Chemistry,v424QueueChemistry,v446Coaching,v446QueueCoaching,v446Response,v446Responses,projectRecords,samplePlayerMotion,render,update,v445SetMode,DECISION_CONFIG,TUNING_DEFAULTS};
+ const game={setLane,setOrder,teamCommands,setObjective,setPreference,preferenceLabels:PREFERENCE_LABELS,abilityLabels:SKILL_LABELS,installPlaybackSeam,linkPlaybackRuns,v453Select:v419Select,v453SyncConfiguration:()=>{if(state.roleTuning)applyDecisionTuning(state.roleTuning);},vNextBudget:(e,p)=>v45Performance(e,p).maxSteps,vNextScene:actor=>{const scene=v419Scene(actor);return {...scene,players:scene.players.map(p=>({...p,...snapped(p)}))};},vNextCandidates:scene=>v453Chains.candidates(scene),vNextStep:(scene,chain,stage)=>v453Chains.step(scene,chain,stage),vNextBegin:spec=>beginEvent(spec),v453ChainStats:()=>v453Chains.summary(),setRoutinePreference:(side,id,enabled)=>{const next=setRoutinePreference(state,side,id,enabled);projectRecords.update();return next;},state,teams,benches,buildMatchRecord,startMatch,chooseAutoAction,advanceRound,finishEvent,updateEventMotion,resumeSecondHalf,applyFormation,v416SelectRounds,restartSavedMatch,setPossession,v415Rules,v434Eligible,v416PlayerId,playerPoint,v437CanTackle,v437CollectRoot,v429QueueTuning,v429Tuning,v424Chemistry,v424QueueChemistry,v446Coaching,v446QueueCoaching,v446Response,v446Responses,projectRecords,samplePlayerMotion,render,update,v445SetMode,DECISION_CONFIG,TUNING_DEFAULTS};
  if(platform.eventLab)game.loadEventScenario=({kind,side,point,players,seed,minute=1,score=[0,0],mustNotLose=false})=>{
   if(!['kickoff','goal_kick','corner','throw_in','direct_free','penalty','keeper_hold'].includes(kind))throw Error('不支持的验收事件');
   restartSavedMatch();startMatch();if(players){for(const p of teams.flat()){const row=players.find(q=>q.id===v416PlayerId(p));if(!row)throw Error('场景缺少球员 '+v416PlayerId(p));p.x=p.tx=row.x;p.y=p.ty=row.y;}}
@@ -4822,9 +4835,10 @@ if(!platform.headless)requestAnimationFrame(loop);
   if(kind==='keeper_hold'){const rules=v415Rules();rules.pending=null;rules.ballState='live';const keeper=teams[side].find(isGoalkeeper);setPossession(keeper);state.keeperBallMode='hands';state.v434KeeperReady=null;syncControlledBall();}
   else v415Award({kind,side,point:{...point}},'独立验收场景');state.nextSide=side;state.phase='autoWait';state.timer=.15;state.autoPlay=true;if(!platform.headless)render();
  };
+ game.setSuspended=value=>{suspended=!!value;continuousFlow?.suspend(suspended);resuming=true;if(suspended){music.pause();}else if(audioStarted&&!muted){music.play().catch(()=>{});}};
  game.setPlaybackTempo=value=>state.playbackTempo=validPlaybackTempo(value);
  const v453Routines=createRoutineRuntime({game,createGame,platform,random:randomFor,log:addLog});
  game.routineSummary=v453Routines.summary;game.exportRoutineRuntime=v453Routines.exportState;game.importRoutineRuntime=v453Routines.importState;
- continuousFlow=!platform.headless?createContinuousController({game,WorkerClass:Worker,onReady:()=>render(),random:Math.random}):null;
+ continuousFlow=!platform.headless?createContinuousController({game,WorkerClass:Worker,makeWorker:platform.makeWorker,clock:performance,onReady:()=>{if(!suspended)render();},random:Math.random}):null;
  return game;
 }

@@ -1,0 +1,14 @@
+{
+  "deviceOrientation": "landscape",
+  "workers": "workers",
+  "subpackages": [
+    {
+      "name": "media-a",
+      "root": "media-a"
+    },
+    {
+      "name": "media-b",
+      "root": "media-b"
+    }
+  ]
+}

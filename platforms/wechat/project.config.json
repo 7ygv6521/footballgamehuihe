@@ -1,0 +1,9 @@
+{
+  "compileType": "game",
+  "projectname": "football-tactics-coach",
+  "appid": "touristappid",
+  "setting": {
+    "es6": true,
+    "minified": true
+  }
+}

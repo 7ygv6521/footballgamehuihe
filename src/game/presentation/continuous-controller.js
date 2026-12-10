@@ -6,14 +6,15 @@ const liveFields=[...liveArchives,'autoPlay','selectedPlayer','draggingPlayer','
 const WAIT_TIMEOUT_MS=2000;
 function settingsKey(s){return JSON.stringify([s.coachOrders,s.focusLane,s.roleTuning,s.pendingRoleTuning,s.teamCoaching,s.pendingTeamCoaching,s.teamChemistry,s.pendingChemistry,s.routinePreferences,s.highlightMode]);}
 
-export function createContinuousController({game,WorkerClass,onReady,random}){
+export function createContinuousController({game,WorkerClass,makeWorker,onReady,random,clock=globalThis.performance}){
  const metrics=()=>game.state.playbackDiagnostics??={preplans:0,completedPlans:0,readyAtBoundary:0,waits:0,totalWaitMs:0,maxWaitMs:0,workerErrors:0,workerRestarts:0,timeouts:0,fallbacks:0,totalSnapshotMs:0,totalPlanMs:0,lookaheadHits:0,lastTransferMs:0,lastFallback:null};
- if(typeof WorkerClass!=='function'){metrics().workerAvailable=false;return null;}
+ const createWorker=makeWorker??(()=>new WorkerClass('./continuous-worker.js?v=5.56',{type:'module'}));
+ if(!makeWorker&&typeof WorkerClass!=='function'){metrics().workerAvailable=false;return null;}
  let worker;
- try{worker=new WorkerClass('./continuous-worker.js?v=5.56',{type:'module'});}catch{metrics().workerAvailable=false;return null;}
+ try{worker=createWorker();}catch{metrics().workerAvailable=false;return null;}
  metrics().workerAvailable=true;
  let serial=0,pending=null,ready=null,failedEvent=null,finished=null,buffered=null,waiting=false,waitStarted=0,waitTimer=null,available=true,restartAttempts=0;
- const now=()=>performance.now();
+ const now=()=>clock.now();
  function endWait(){
   if(!waiting)return;
   const ms=Math.max(0,now()-waitStarted),m=metrics();m.totalWaitMs+=ms;m.maxWaitMs=Math.max(m.maxWaitMs,ms);
@@ -47,7 +48,7 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
   if(startsCombo||startsChainShot)return;
   if(!available&&restartAttempts<24){
    restartAttempts++;
-   try{worker=new WorkerClass('./continuous-worker.js?v=5.56',{type:'module'});attach(worker);available=true;metrics().workerAvailable=true;metrics().workerRestarts++;}
+   try{worker=createWorker();attach(worker);available=true;metrics().workerAvailable=true;metrics().workerRestarts++;}
    catch{metrics().workerAvailable=false;}
   }
   if(!available)return;
@@ -91,11 +92,14 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
    return applied;
   }
   waiting=true;waitStarted=now();metrics().waits++;game.state.timer=Infinity;
+  armTimeout(event);
+  return true;
+ }
+ function armTimeout(event){
   waitTimer=setTimeout(()=>{
    if(!waiting||pending?.event!==event)return;
    metrics().timeouts++;available=false;metrics().workerAvailable=false;worker?.terminate();worker=null;resumeWithoutPlan('worker-timeout');
   },WAIT_TIMEOUT_MS);
-  return true;
  }
  function receive({data}){
   if(!pending||data.id!==pending.id)return;
@@ -119,14 +123,16 @@ export function createContinuousController({game,WorkerClass,onReady,random}){
    else resumeWithoutPlan('signature-mismatch');
   }
  }
+ let pausedAt=null,queued=[];
+ function deliver(task){if(pausedAt===null)task();else queued.push(task);}
  function attach(current){
-  current.onmessage=data=>{if(worker===current)receive(data);};
-  current.onerror=()=>{
+  current.onmessage=data=>deliver(()=>{if(worker===current)receive(data);});
+  current.onerror=()=>deliver(()=>{
    if(worker!==current)return;
    metrics().workerErrors++;metrics().workerAvailable=false;available=false;
    current.terminate();worker=null;resumeWithoutPlan('worker-error');
-  };
+  });
  }
  attach(worker);
- return {schedule,finish,reset:()=>{endWait();pending=null;ready=null;buffered=null;failedEvent=null;finished=null;serial++;}};
+ return {schedule,finish,suspend(value){if(value&&pausedAt===null){pausedAt=now();clearTimeout(waitTimer);}else if(!value&&pausedAt!==null){if(waiting)waitStarted+=now()-pausedAt;pausedAt=null;const tasks=queued;queued=[];tasks.forEach(fn=>fn());if(waiting)armTimeout(pending.event);}},reset:()=>{queued=[];endWait();pending=null;ready=null;buffered=null;failedEvent=null;finished=null;serial++;}};
 }
