@@ -1,0 +1,34 @@
+name: Verify published wing clips
+on:
+  push:
+    branches: [audit/v562-wide-pass-review]
+    paths: ['.github/workflows/verify-wing-clips.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read replay page and clips from the public URL
+        run: |
+          base=https://7ygv6521.github.io/footballgamehuihe/wing-pass-review
+          expected=$(sha256sum scripts/wing-review/index.html | cut -d' ' -f1)
+          for attempt in $(seq 1 40); do
+            if curl -fsSL "$base/?check=$GITHUB_SHA" -o /tmp/wing-page && [ "$(sha256sum /tmp/wing-page | cut -d' ' -f1)" = "$expected" ]; then break; fi
+            sleep 5
+          done
+          test "$(sha256sum /tmp/wing-page | cut -d' ' -f1)" = "$expected"
+          for clip in scoring isolated missing combination; do
+            curl -fsSL "$base/$clip.mp4" -o "/tmp/$clip.mp4"
+            curl -fsSL "$base/$clip.jpg" -o "/tmp/$clip.jpg"
+            python3 - "$clip" <<'PY'
+          from pathlib import Path
+          import sys
+          p = Path('/tmp') / sys.argv[1]
+          assert b'ftyp' in p.with_suffix('.mp4').read_bytes()[:32]
+          assert p.with_suffix('.jpg').read_bytes().startswith(b'\xff\xd8')
+          print(p.name, 'MP4 and JPEG served successfully')
+          PY
+          done
