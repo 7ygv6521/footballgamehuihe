@@ -6,9 +6,11 @@ import {build} from 'esbuild';
 const {chromium}=await import(process.env.PLAYWRIGHT_CORE);
 const wxBundle=process.argv[2],site=path.resolve('platforms/windows/site');
 const harness=await build({entryPoints:['platforms/wechat/game.js'],bundle:true,write:false,format:'iife',globalName:'WxMatch',target:'es2020'});
+const wxArchive=(await build({entryPoints:['platforms/wechat/archive.js'],bundle:true,write:false,format:'esm',target:'es2020'})).outputFiles[0].contents;
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost'),p=u.pathname;
  if(p==='/wx-test.html'){res.setHeader('Content-Type','text/html');res.end('<meta charset=utf-8><script src="/wx-host.js"></script><script src="/wx-game.js"></script>');return;}
+ if(p==='/wx-archive-test.js'){res.setHeader('Content-Type','text/javascript');res.end(wxArchive);return;}
  if(p==='/wx-host.js'){res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync('scripts/wechat-test-host.js'));return;}
  if(p==='/wx-game.js'){res.setHeader('Content-Type','text/javascript');res.end(harness.outputFiles[0].contents);return;}
  if(p==='/wx-worker.js'){res.setHeader('Content-Type','text/javascript');res.end("self.worker={onMessage:fn=>{self.onmessage=e=>fn(e.data);},postMessage:x=>postMessage(x)};importScripts('/workers/planner.js');");return;}
@@ -24,6 +26,10 @@ try{
  for(const wx of [false,true]){
   const page=await browser.newPage({viewport:{width:1100,height:740}}),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});page.on('console',m=>{if(m.type()==='error')console.error(m.text());});
   await page.goto(origin+(wx?'/wx-test.html':'/game-v5-63/'));await page.evaluate(async wx=>{window.g=wx?await WxMatch.ready:(await import(document.querySelector('script[type=module]').src)).game;},wx);
+  if(wx){
+   await page.waitForFunction(()=>window.wxEvents?.start);await page.waitForTimeout(200);
+   await page.evaluate(()=>{const touch=(x,y)=>window.wxEvents.start({changedTouches:[{clientX:x*innerWidth/1920,clientY:(innerHeight-innerWidth/1920*1080)/2+y*innerWidth/1920}]});touch(510,30);touch(350,140);if(g.state.formationIndex!==1)throw Error('阵型触控未生效');touch(95,55);});
+  }
   const result=await page.evaluate(async wx=>{
    const g=window.g,cmd=g.teamCommands;for(let i=0;i<cmd.presets.length;i++){if(!cmd.chooseFormation(i)||g.state.formationIndex!==i)throw Error('阵型 '+i);}
    if(!wx){document.getElementById('show-formation').click();const presets=document.querySelectorAll('#formation-presets button');presets[0].click();if(g.state.formationIndex!==0)throw Error('网页选阵型');document.getElementById('close-formation').click();}
@@ -40,6 +46,10 @@ try{
   await page.waitForTimeout(450);assert.equal(await page.evaluate(()=>JSON.stringify([g.state.round,g.state.actionsInRound,g.state.actionHistory.length,g.state.event?.elapsed,g.state.score])),paused);
   await page.evaluate(wx=>{if(wx)wxEvents.show();else g.setSuspended(false);},wx);
   await page.waitForFunction(()=>g.state.actionHistory.length>=5,null,{timeout:90000});
+  if(wx){await page.evaluate(async legacy=>{const g=window.g;await g.projectRecords.archive();await g.projectRecords.flush();const record=JSON.parse(legacy);
+    const {createWXArchive}=await import('/wx-archive-test.js');const store=createWXArchive(window.wx);store.save(legacy);const reopened=createWXArchive(window.wx);
+    if(reopened.read(record.projectRecordId).events.length!==record.events.length||!reopened.list().some(x=>x.id===g.projectRecords.current().projectRecordId))throw Error('本地比赛记录丢失');
+   },fs.readFileSync(process.env.LEGACY_RECORD,'utf8'));}
   const metrics=await page.evaluate(()=>g.state.playbackDiagnostics);assert.ok(metrics.completedPlans>0&&!metrics.workerErrors,JSON.stringify(metrics));assert.deepEqual(errors,[]);console.log(wx?'WX_HOST':'WEB',result,metrics.completedPlans);await page.close();
  }
 }finally{await browser.close();server.close();}

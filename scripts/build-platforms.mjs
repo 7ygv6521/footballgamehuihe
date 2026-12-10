@@ -3,7 +3,10 @@ import path from 'node:path';
 import {build} from 'esbuild';
 const dest=process.argv[2],wx=path.join(dest,'wechat'),win='platforms/windows/site';
 fs.mkdirSync(dest,{recursive:true});fs.mkdirSync(wx,{recursive:true});fs.mkdirSync(win,{recursive:true});
-const bundle=(src,out)=>build({entryPoints:[src],outfile:out,bundle:true,format:'iife',platform:'browser',target:'es2020',minify:true,legalComments:'none'});
+const recordsEndpoint=process.env.MATCH_RECORDS_ENDPOINT||'';
+if(recordsEndpoint&&new URL(recordsEndpoint).protocol!=='https:')throw Error('云端记录地址需要 HTTPS');
+fs.writeFileSync(path.join(win,'deployment.json'),JSON.stringify({recordsEndpoint}));fs.copyFileSync('src/game/platform/record-upload.mjs',path.join(win,'record-upload.mjs'));
+const bundle=(src,out)=>build({entryPoints:[src],outfile:out,define:{MATCH_RECORDS_ENDPOINT:JSON.stringify(recordsEndpoint)},bundle:true,format:'iife',platform:'browser',target:'es2020',minify:true,legalComments:'none'});
 await bundle('platforms/wechat/game.js',path.join(wx,'game.js'));await bundle('platforms/wechat/worker.js',path.join(wx,'workers/planner.js'));
 for(const file of ['game.json','project.config.json'])fs.copyFileSync('platforms/wechat/'+file,path.join(wx,file));
 for(const sub of ['media-a','media-b']){const directory=path.join(wx,sub);fs.mkdirSync(directory,{recursive:true});fs.writeFileSync(path.join(directory,'game.js'),'');}

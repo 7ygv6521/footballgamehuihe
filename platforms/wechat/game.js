@@ -1,5 +1,7 @@
 import {createGame} from '../../src/game/runtime.js';
 import {loadGamePortraits} from '../../src/game/presentation/portrait-catalog.js';
+import {PATCH_DEFINITIONS} from '../../src/game/behaviour-patches.js';
+import {decisionFacts} from '../../src/game/records/decision-facts.js';
 import {ROUTINE_CHOICES} from '../../src/game/routines/preferences.js';
 import {TEMPO_PRESETS} from '../../src/game/presentation/playback-tempo.js';
 import {createWXArchive} from './archive.js';
@@ -13,6 +15,7 @@ async function start(){
  await Promise.all([pack('media-a'),pack('media-b')]);
  if(!await loadGamePortraits(image))throw Error('球员头像未能加载');
  const game=createGame(host.platform),state=game.state,commands=game.teamCommands;
+ let tuningRole='forward';
  let view='match',selected=null,person=null,side=0,history=[],record=null,offset=0,field=null,buttons=[],frame={x:0,y:0,w:1,h:1};
  function go(page){view=page;offset=0;selected=null;if(page==='records')history=archive.list();paint();}
  host.onRecords(()=>go('records'));
@@ -38,8 +41,21 @@ async function start(){
    ctx.fillStyle='#d6e8de';ctx.font='26px sans-serif';ctx.fillText('点两名球员交换 · 再点同一人看资料',1120,150);return;
   }
   if(view==='player'){ctx.fillStyle='#fff';ctx.font='34px sans-serif';ctx.fillText(label(person)+' · '+person.role,360,65);
-   const data=Object.entries(game.abilityLabels).map(([key,title])=>title+' '+(person[key]??'—'));ctx.font='26px sans-serif';ctx.fillText(data.join('  '),40,200,1780);
+   const data=Object.entries(game.abilityLabels).map(([key,title])=>title+' '+((key==='awareness'?person.mental:person[key])??'—'));ctx.font='26px sans-serif';ctx.fillText(data.join('  '),40,200,1780);
    Object.entries(game.preferenceLabels).forEach(([key,title],i)=>button(title+'  '+(person.preferences?.[key]??0),45+i%2*895,290+Math.floor(i/2)*95,860,75,()=>wx.showActionSheet({itemList:['−2','−1','0','+1','+2'],success:r=>{if(!game.setPreference(person,key,r.tapIndex-2))notice('仅在赛前或中场调整');paint();}})));button('阵型与阵容',40,960,300,70,()=>go('team'));return;}
+  if(view==='roster'){pages([...game.teams[side],...game.benches[side]],(p,i)=>cell(label(p)+' · '+p.role,i,()=>{person=p;go('player');}));return;}
+  if(view==='tuning'){
+   const values=JSON.parse(JSON.stringify(state.pendingRoleTuning?.values||game.v429Tuning()));
+   const change=fn=>{fn();game.v429QueueTuning(values);paint();};
+   const numeric=(title,i,current,set,min,max,step=1)=>cell(title+' '+current,i,()=>wx.showModal({title,editable:true,placeholderText:min+' 至 '+max,content:String(current),success:r=>{if(!r.confirm)return;const n=Number(r.content);if(!r.content?.trim()||!Number.isFinite(n)||n<min||n>max||Math.abs(Math.round(n/step)*step-n)>1e-7){notice('请输入范围内的数值');return;}change(()=>set(n));}}));
+   for(const [i,[key,label]] of [['forward','前锋'],['midfield','中场'],['defender','后卫']].entries())cell(label,i,()=>{tuningRole=key;paint();},tuningRole===key);
+   const role=values.teams[side][tuningRole];
+   for(const [i,[key,label]] of [['defence','防守参与'],['attack','向前参与'],['support','跑位接应'],['backpass','回传意愿']].entries())numeric(label,4+i,role[key],n=>role[key]=n,0,100);
+   for(const [i,[key,label,max,step]] of [['longBackpassMultipliers','长回传成本倍率',3,.1],['shapeAdherence','阵型约束',100,1],['riskyRetainPassReduction','风险传球抑制',100,1]].entries())numeric(label,8+i,values[key][side],n=>values[key][side]=n,0,max,step);
+   Object.entries(values.executionAdjustments||{}).forEach(([key,pair],i)=>numeric(({tackle:'抢断成功率',groundPass:'地面传球成功率',longPass:'长传成功率',shotOnTarget:'射正率',beatKeeper:'射正后突破门将'})[key]||key,12+i,pair[side],n=>pair[side]=n,-100,100));
+   cell('场景规则',3,()=>go('rules'));return;
+  }
+  if(view==='rules'){const values=JSON.parse(JSON.stringify(state.pendingRoleTuning?.values||game.v429Tuning()));pages(PATCH_DEFINITIONS,(rule,i)=>{const row=values.behaviourRules?.[rule.key];if(!row)return;cell(rule.name+' '+(row.enabled[side]?'开':'关'),i,()=>wx.showActionSheet({itemList:['关闭','较可能','很可能','总是'],success:r=>{row.enabled[side]=!!r.tapIndex;if(r.tapIndex)row.level[side]=['','likely','veryLikely','always'][r.tapIndex];game.v429QueueTuning(values);paint();}}));});return;}
   if(view==='settings'){
    const lanes=[['balanced','平衡'],['left','左路'],['center','中路'],['right','右路']],styles=[['attack','高位压迫'],['possession','控球渗透'],['wing','边路进攻'],['counter','防守反击'],['defend','低位固守']];
    lanes.forEach(([v,t],i)=>cell(t,i,()=>{game.setLane(v);paint();},state.focusLane[0]===v));
@@ -48,10 +64,12 @@ async function start(){
    ['discipline','familiarity'].forEach((k,i)=>cell((i?'阵容熟悉程度':'全队纪律')+' '+(state.pendingTeamCoaching?.[side]?.values?.[k]??game.v446Coaching()[k][side]),12+i,()=>wx.showActionSheet({itemList:['−2','−1','0','+1','+2'],success:r=>{game.v446QueueCoaching(side,{[k]:r.tapIndex-2});paint();}})));
    ROUTINE_CHOICES.forEach((r,i)=>cell(r.name,16+i,()=>{game.setRoutinePreference(side,r.id,!state.routinePreferences?.[side]?.includes(r.id));paint();},state.routinePreferences?.[side]?.includes(r.id)));
    TEMPO_PRESETS.forEach((t,i)=>cell(t.label+' '+t.rate+'×',20+i,()=>{game.setPlaybackTempo(t.rate);paint();},state.playbackTempo===t.rate));
+   cell('球员资料',9,()=>go('roster'));cell('教练数值',11,()=>go('tuning'));
+   cell('赛前境遇',15,()=>wx.showActionSheet({itemList:['正常','连败','连胜'],success:r=>{if(!game.setMorale(side,['normal','losing_streak','winning_streak'][r.tapIndex]))notice('仅在赛前设置');}}));
    cell('比赛目标',26,()=>wx.showActionSheet({itemList:['普通比赛','我方不能输','对方不能输'],success:r=>{if(!game.setObjective([null,0,1][r.tapIndex]))notice('比赛目标只能在赛前设定');}}));return;
   }
   if(view==='records'){pages(history,(r,i)=>cell(r.score.join(' : ')+' · '+r.game_version,i,()=>{record=archive.read(r.id);go('record');}));if(!history.length){ctx.fillStyle='#fff';ctx.fillText('本机还没有已归档的比赛',60,180);}return;}
-  if(view==='record'){pages(record.events,(e,i)=>cell(e.round+'回合 '+e.actor+' '+e.action,i,()=>notice(JSON.stringify({动作:e.action,球员:e.actor,结果:e.result?.outcome,选择:e.decision?.selected?.tacticalIntent||e.decision?.selected?.type}))));}
+  if(view==='record'){pages(record.events,(e,i)=>cell(e.round+'回合 '+e.actor+' '+e.action,i,()=>{const fact=decisionFacts(e);notice([e.actor+' · '+e.action,'落点 '+JSON.stringify(fact.chosen?.intendedTarget),'结果 '+(fact.outcome?.result?.outcome||'—'),'候选 '+(fact.alternatives||[]).slice(0,6).map(c=>c.reason||c.type).join('；')].join('\n'));}));}
  }
  function resize(){const info=wx.getWindowInfo?.()||wx.getSystemInfoSync();const d=Math.min(2,info.pixelRatio||1);
   screen.width=Math.round(info.windowWidth*d);screen.height=Math.round(info.windowHeight*d);const scale=Math.min(info.windowWidth/1920,info.windowHeight/1080);

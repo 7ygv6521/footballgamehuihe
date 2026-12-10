@@ -39,13 +39,17 @@ jobs:
           npm install --prefix platforms/wechat
           npm run build:game
           node scripts/build-platforms.mjs "$RUNNER_TEMP/build"
+          git fetch --depth=1 origin cb6ce3485eda2f4e6221458aef81b590cd46ea31
+          git worktree add --detach "$RUNNER_TEMP/legacy" FETCH_HEAD
+          LEGACY_RECORD="$RUNNER_TEMP/legacy.json" node scripts/platform-parity.mjs 451 "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/hash.json"
+          node scripts/check-record-port.mjs "$RUNNER_TEMP/legacy.json"
           node scripts/check-decision-scenarios.mjs
           node scripts/check-keeper-window.mjs
           node scripts/check-restart-incident.mjs
       - name: Check browser and WeChat host
         run: |
           npm install --prefix "$RUNNER_TEMP/tools" playwright-core@1.55.0
-          PLAYWRIGHT_CORE="$RUNNER_TEMP/tools/node_modules/playwright-core/index.mjs" node scripts/check-platforms.mjs "$RUNNER_TEMP/build/wechat"
+          LEGACY_RECORD="$RUNNER_TEMP/legacy.json" PLAYWRIGHT_CORE="$RUNNER_TEMP/tools/node_modules/playwright-core/index.mjs" node scripts/check-platforms.mjs "$RUNNER_TEMP/build/wechat"
       - uses: actions/upload-artifact@v4
         with:
           name: wechat-minigame
@@ -80,6 +84,7 @@ jobs:
           $exe = Join-Path $target 'Football Tactics Coach.exe'
           $env:COACH_TEST_PROFILE = Join-Path $env:RUNNER_TEMP 'OfflineProfile'
           foreach ($i in 1..2) {
+            if ($i -eq 2) { $again = Start-Process $setup.FullName -ArgumentList "/S", "/D=$target" -Wait -PassThru; if ($again.ExitCode -ne 0) { throw "Reinstall failed" } }
             $env:COACH_SMOKE_RESULT = Join-Path $env:RUNNER_TEMP "launch-$i.json"
             $proc = Start-Process $exe -PassThru
             if (-not $proc.WaitForExit(160000)) { $proc.Kill(); throw 'Startup timed out' }
@@ -91,3 +96,29 @@ jobs:
         with:
           name: windows-installer
           path: platforms/windows/dist/*.exe
+  browser-preview:
+    needs: [packages,windows,parity]
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: gh-pages}
+      - uses: actions/download-artifact@v4
+        with: {name: desktop-site, path: .preview-download}
+      - name: Prepare an independent web acceptance build
+        run: |
+          mkdir -p platform-v563
+          cp -a .preview-download/game-v5-63/. platform-v563/
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          for(const n of ['index.html','main.js','game.css','continuous-worker.js']){
+           const path='platform-v563/'+n;
+           const tag=n==='index.html'?s=>s.replace('V5.63 · 边路出球','V5.63 · 跨平台验收'):s=>s;
+           fs.writeFileSync(path,tag(fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2')));
+          }
+          JS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- platform-v563
+          git commit -m 'Stage independently tested platform match preview'
+          git push origin "HEAD:refs/heads/preview-build/platform-v563-${GITHUB_SHA:0:12}"

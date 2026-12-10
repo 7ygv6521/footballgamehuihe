@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "devalue": "^5.6.0",
+    "@noble/hashes":"^2.0.0",
     "fflate": "0.8.2"
   }
 }

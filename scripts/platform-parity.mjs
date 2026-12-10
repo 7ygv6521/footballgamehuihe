@@ -31,8 +31,17 @@ for(;i<2000&&game.state.phase!=='end';i++){
  const e=game.state.event;if(!e)continue;
  const actor=e.actor&&[e.actor.side,e.actor.num],touch=e.result?.receiver,choice=e.decision?.selected;
  const event=[game.state.round,game.state.actionsInRound,e.type,actor,point(e.start),point(e.target),choice?.candidateId,choice?.tacticalIntent,e.result?.outcome,touch&&[touch.side,touch.num],e.releaseTime,e.duration];
+ const contacts=[];
+ const moments=[e.releaseTime,e.impactTime].filter(t=>Number.isFinite(t)&&t>=0&&t<=e.duration).sort((a,b)=>a-b);
+ for(const t of moments){
+  e.elapsed=t;game.updateEventMotion(e);
+  contacts.push([t,point(game.state.ball),game.state.ballZ,game.teams.flat().map(p=>point(game.samplePlayerMotion(e,p,t)?.point))]);
+ }
+ event.push(contacts);
  e.elapsed=e.duration;game.updateEventMotion(e);game.finishEvent();
  const final=[game.state.score,game.state.carrier&&[game.state.carrier.side,game.state.carrier.num],point(game.state.ball),game.teams.map(t=>t.map(p=>[p.num,p.x,p.y,p.tx,p.ty]))];
  digests.push(createHash('sha256').update(JSON.stringify([event,final])).digest('hex'));
 }
-assert.equal(game.state.phase,'end');fs.writeFileSync(process.argv[4],JSON.stringify({seed,roster:id,digests,score:game.state.score}));
+assert.equal(game.state.phase,'end');console.log(seed,digests.length,'events');
+if(process.env.LEGACY_RECORD&&seed===451){const r=game.buildMatchRecord();fs.writeFileSync(process.env.LEGACY_RECORD,JSON.stringify({...r,events:r.events.slice(0,3),preparationRounds:[],projectRecordId:'legacy-v563-0000451'}));}
+fs.writeFileSync(process.argv[4],JSON.stringify({seed,roster:id,digests,score:game.state.score}));
