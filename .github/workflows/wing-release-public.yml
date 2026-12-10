@@ -1,0 +1,24 @@
+name: Verify V5.63 public match
+on:
+  push:
+    branches: [audit/v562-wide-pass-review]
+    paths: ['.github/workflows/wing-release-public.yml']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Check released match and rollback
+        run: |
+          base=https://7ygv6521.github.io/footballgamehuihe
+          curl -fsSL --retry 12 --retry-all-errors --retry-delay 5 "$base/game-v5-63/?verify=$GITHUB_SHA" -o /tmp/match
+          grep -q 'V5.63' /tmp/match
+          curl -fsSL --retry 3 "$base/game-v5-62/" | grep -o 'V5.62' > /tmp/rollback
+          for script in main continuous-worker; do
+            curl -fsSL --retry 3 "$base/game-v5-63/$script.js" -o /tmp/script
+            grep -Eo 'deliveryBonus: *-4([,}])' /tmp/script
+          done
+          curl -fsSL --retry 3 "$base/?verify=$GITHUB_SHA" -o /tmp/home
+          grep -q 'V5.63' /tmp/home
