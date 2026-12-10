@@ -1,0 +1,64 @@
+name: Stage V5.63.2 with a playable V5.63.1 rollback
+on:
+  push:
+    branches: [audit/v5632-tackle-release]
+permissions:
+  contents: write
+jobs:
+  scenarios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          node scripts/check-tackle-breakaway.mjs
+          node scripts/check-decision-scenarios.mjs
+          node scripts/check-keeper-window.mjs
+  matches:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        seed: [451,452,453,454]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node scripts/platform-parity.mjs ${{ matrix.seed }} . /tmp/match.json
+  pages:
+    needs: [scenarios,matches]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm ci
+          npm ci --prefix platforms/wechat
+          npm run build:game
+          node scripts/build-platforms.mjs "$RUNNER_TEMP/built"
+          node scripts/compare-platform-workers.mjs 451 .
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/published"
+          git worktree add --detach "$site" origin/gh-pages
+          test ! -e "$site/game-v5-63-1"
+          cp -a "$site/platform-v563" "$site/game-v5-63-1"
+          cp public/game-v5-63/{main.js,continuous-worker.js,index.html,game.css} "$site/platform-v563/"
+          node --input-type=module - "$site/platform-v563" <<'JS'
+          import fs from 'node:fs';
+          for(const name of ['main.js','continuous-worker.js','index.html','game.css']){
+            const path=process.argv[2]+'/'+name;
+            fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          node --input-type=module - "$site" <<'JS'
+          import fs from 'node:fs';
+          const site=process.argv[2],html=fs.readFileSync(site+'/platform-v563/index.html','utf8');
+          if(!html.includes('V5.63.2')||!html.includes('/footballgamehuihe/game-v5-63-1/')) throw Error('Game or rollback link is missing');
+          fs.writeFileSync(site+'/index.html',html.replace('<head>','<head><base href="/footballgamehuihe/platform-v563/">'));
+          JS
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add platform-v563 game-v5-63-1 index.html
+          git -C "$site" commit -m 'Publish the approved V5.63.2 game and snapshot V5.63.1'
+          git -C "$site" push origin HEAD:refs/heads/build/tackles-$GITHUB_SHA
