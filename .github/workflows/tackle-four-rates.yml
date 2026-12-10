@@ -1,0 +1,41 @@
+name: Simulate four tackle types in 96 paired full matches
+on:
+  push:
+    branches: [audit/tackle-four-rates-96]
+permissions: {contents: read}
+jobs:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          git fetch --depth=1 origin 4055f11351b9246524517f0b67ced81662ddef24
+          git worktree add --detach "$RUNNER_TEMP/live" FETCH_HEAD
+          mkdir samples
+          for offset in 0 1 2 3 4 5; do
+            seed=$((451+6*${{ matrix.group }}+offset))
+            node scripts/audit-contact-rates.mjs "$seed" "$RUNNER_TEMP/live" "samples/live-$seed.json" &
+            live_pid=$!
+            node scripts/audit-contact-rates.mjs "$seed" . "samples/trial-$seed.json" &
+            trial_pid=$!
+            wait "$live_pid"
+            wait "$trial_pid"
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: 'samples-${{ matrix.group }}', path: samples}
+  summary:
+    needs: paired
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'samples-*', path: samples, merge-multiple: true}
+      - run: node scripts/summarise-contact-rates.mjs samples results
+      - uses: actions/upload-artifact@v4
+        with: {name: match-and-player-results, path: results}
