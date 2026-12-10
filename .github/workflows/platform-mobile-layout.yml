@@ -1,0 +1,31 @@
+name: Inspect mobile-sized WeChat canvas
+on:
+  push:
+    branches: [audit/v563-platform-verification]
+    paths: ['.github/workflows/platform-mobile-layout.yml']
+permissions: {contents: write}
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          cp scripts/capture-mobile-layout.mjs "$RUNNER_TEMP/layout.mjs"
+          git fetch --depth=1 origin a02d4ceef9f01dcd2646b18ea1c8a6c3a4c83e4c
+          git checkout --detach FETCH_HEAD
+          cp "$RUNNER_TEMP/layout.mjs" scripts/.capture-mobile.mjs
+          npm ci
+          npm ci --prefix platforms/wechat
+          npm run build:game
+          node scripts/build-platforms.mjs "$RUNNER_TEMP/build"
+          npm install --prefix "$RUNNER_TEMP/tools" playwright-core@1.55.0
+          if [ -z "$(fc-list :lang=zh family | head -1)" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk; fi
+          mkdir -p screens
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/tools/node_modules/playwright-core/index.mjs" node scripts/.capture-mobile.mjs "$RUNNER_TEMP/build/wechat"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- screens
+          git commit -m 'Capture landscape touch layout using the verified WeChat adapter'
+          git push origin "HEAD:refs/heads/preview-build/port-screens-${GITHUB_SHA:0:12}"
