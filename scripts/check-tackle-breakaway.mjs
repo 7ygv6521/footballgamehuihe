@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {tackleApproach,approachAttemptChance} from '../src/game/phase-mechanics.js';
-import {combinedFoulRisk} from '../src/game/football-rules.js';
+import {tackleRates} from '../src/game/config/tackle-rates.js';
 import {rescaleDefenders} from '../src/game/calibration-model.js';
 import {chooseIntent} from '../src/game/decision-model.js';
 import {createDecisionConfig} from '../src/game/config/decision.default.js';
@@ -14,10 +14,14 @@ for(const angle of [0,.7,Math.PI/2,Math.PI]){
  }
 }
 near(approachAttemptChance('rear',10),.15);near(approachAttemptChance('rear-side',10),.30);
-for(const attrs of [{},{pressing:1,awareness:1,late:true,behind:true,stamina:0},{pressing:10,awareness:10,wonBall:true}])
- near(combinedFoulRisk({...attrs,slide:true})-combinedFoulRisk(attrs),.14);
-const plain=rescaleDefenders(5,[5]),sliding=rescaleDefenders(5,[5],8);
-near(1-plain.desired,.5);near(1-sliding.desired,.58);
+for (const [slide, sector, win, foul] of [
+ [false, 'front', .35, .11], [true, 'front', .45, .25],
+ [true, 'rear-side', .42, .30], [true, 'rear', .38, .35],
+]) {
+ const rates = tackleRates(slide, sector);
+ near(1 - rescaleDefenders(5, [5], Math.round(rates.win * 100) - 50).desired, win);
+ near(rates.foul, foul);
+}
 const cfg=createDecisionConfig(),control=createDecisionConfig({oneOnOneChoice:{ordinaryPassWeight:1}});
 const player=(side,num,x,y,keeper=false)=>({id:side+'-'+num,num,side,x,y,role:keeper?'门将':'前锋',keeper,passing:7,control:7,preferences:{}});
 function scenario(mirror,closed){
