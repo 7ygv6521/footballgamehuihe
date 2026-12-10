@@ -1320,7 +1320,7 @@ export const BALANCE_SCHEMA={
     "max": 1000,
     "unit": "原公式单位",
     "impact": "football-rules.js / 犯规判定",
-    "default": 0.045
+    "default": 0.14
   },
   "rules.foul.late": {
     "group": "犯规与牌",

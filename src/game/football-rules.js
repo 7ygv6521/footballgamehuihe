@@ -33,7 +33,8 @@ export function offsideSnapshot(side,ball,attackers,opponents,{length=116.052631
  return {side,ball:{...ball},secondLastX:secondLast/dir,exempt,players:attackers.map(p=>({...p,offside:!exempt&&dir*(p.x-length/2)>1e-5&&dir*p.x>ballLine+1e-5&&dir*p.x>secondLast+1e-5}))};
 }
 export function combinedFoulRisk({pressing=5,awareness=5,stamina=100,slide=false,late=false,behind=false,wonBall=false}={}){
- return clamp(BALANCE.rules.foul.base+(10-pressing)*BALANCE.rules.foul.pressing+(10-awareness)*BALANCE.rules.foul.awareness+(100-stamina)*BALANCE.rules.foul.stamina+(slide?BALANCE.rules.foul.slide:0)+(late?BALANCE.rules.foul.late:0)+(behind?BALANCE.rules.foul.behind:0)-(wonBall?BALANCE.rules.foul.wonBallDiscount:0),BALANCE.rules.foul.min,BALANCE.rules.foul.max);
+ const standing=clamp(BALANCE.rules.foul.base+(10-pressing)*BALANCE.rules.foul.pressing+(10-awareness)*BALANCE.rules.foul.awareness+(100-stamina)*BALANCE.rules.foul.stamina+(late?BALANCE.rules.foul.late:0)+(behind?BALANCE.rules.foul.behind:0)-(wonBall?BALANCE.rules.foul.wonBallDiscount:0),BALANCE.rules.foul.min,BALANCE.rules.foul.max);
+ return slide?Math.min(1,standing+BALANCE.rules.foul.slide):standing;
 }
 export function classifyCombinedFoul({roll,chance,inOwnPenaltyArea=false,dogso=false,promising=false,attemptBall=true}={}){
  if(!(roll<chance))return {foul:false};

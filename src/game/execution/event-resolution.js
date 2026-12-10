@@ -38,7 +38,8 @@ function resolveContestStage0(players, point, contestType, attackingSide = -1, d
 
 function resolveDuelStage0(event) {
   const {result}=event, carrier=result.carrier || result.opponent, challenger=result.challenger || event.actor;
-  const contact=runtime.adjacentContact(carrier,challenger);
+  const reachable=runtime.adjacentContact(carrier,challenger);
+  const contact=reachable&&runtime.tackleApproachChoice(event,challenger,reachable).attemptRequested?reachable:null;
   result.contactOccurred=!!contact;result.approachDistance=contact?.distance ?? runtime.dist(runtime.playerPoint(carrier),runtime.playerPoint(challenger));
   result.contactFactor=contact?1:0;result.landing=runtime.playerPoint(carrier);event.end={...result.landing};
   if (!contact) {result.outcome='unreached';result.whiffReason='no-contact-and-exit-within-budget';return;}
@@ -57,7 +58,7 @@ function resolveCarryStage0(event) {
   const attempts=event.responses.filter(r=>r.player.side!==side && r.kind==='PRESS')
     .map(r=>({player:r.player,contact:runtime.adjacentContact(actor,r.player)})).filter(i=>i.contact);
   const attempt=attempts[0];
-  if (!runtime.v46TackleAllowed(event,attempt?.player) || !attempt) {result.outcome='kept';result.tackleGate=event.result.moveIntent==='advance'?'ordinary-advance':'no-eligible-adjacent-contact';return;}
+  if (!runtime.v46TackleAllowed(event,attempt?.player) || !attempt || !runtime.tackleApproachChoice(event,attempt.player,attempt.contact).attemptRequested) {result.outcome='kept';result.tackleGate=event.result.moveIntent==='advance'?'ordinary-advance':'no-eligible-adjacent-contact';return;}
   event.contact={...attempt.contact,carrier:actor,challenger:attempt.player};runtime.recordContactExcursion(event);
   result.contactOccurred=true;result.contactPoint=attempt.contact.point;
   const contest=runtime.resolveContest([actor,attempt.player],attempt.contact.point,'TACKLE',side,attempt.contact.distance);
@@ -74,7 +75,8 @@ function resolveTackleStage0(event) {
   const {actor,result}=event, opponent=result.opponent, spot=runtime.playerPoint(opponent);
   result.turnoverSpot=spot;result.landing=spot;event.end={...spot};
   result.engagementDistance=Number(runtime.dist(runtime.playerPoint(actor),spot).toFixed(2));
-  const contact=!result.outOfRange && runtime.adjacentContact(opponent,actor);
+  const reachable=!result.outOfRange&&runtime.adjacentContact(opponent,actor);
+  const contact=reachable&&runtime.tackleApproachChoice(event,actor,reachable).attemptRequested?reachable:null;
   result.contactOccurred=!!contact;
   if (!contact) {result.outcome='failed';result.whiffReason='out-of-range';return;}
   event.contact={...contact,carrier:opponent,challenger:actor};runtime.recordContactExcursion(event);result.contactPoint=contact.point;
@@ -267,9 +269,11 @@ function resolveEventStage3(e){runtime.v415AerialResolve(e);if(e.result.aerial&&
 function resolveContestStage2(players,point,type,side=-1,distanceOverride=null){
  const e=runtime.state.event,c=e?.contact;if(type!=='TACKLE'||!c)return runtime.v417Contest(players,point,type,side,distanceOverride);
  const combo=runtime.v4DoubleSupport(e,c.carrier,c.challenger);
- if(combo&&runtime.v437CanTackle(combo.helper)&&runtime.adjacentContact(c.carrier,combo.helper,e)){const h=combo.helper,ha=runtime.adjacentContact(c.carrier,h,e);c.helper=h;c.helperAnchor=ha.b;c.time=runtime.Math.max(c.time,ha.time);if(!players.includes(h))players=[...players,h];let m=runtime.v45Movement(e,h);if(!m){m={player:runtime.nameOf(h),duty:'DOUBLE_PRESS',from:{...runtime.playerPoint(h)},to:{...runtime.playerPoint(h)},maxSteps:runtime.v45Performance(e,h).maxSteps};e.trace.movements.push(m);}m.via={...runtime.playerPoint(c.carrier)};m.pathSteps=2;m.contactSteps=1;m.returnSteps=1;e.result.doubleTeam={helper:h,bonus:combo.bonus,maximumBonus:6,singleContest:true,participants:3};}
+ const helperContact=combo&&runtime.adjacentContact(c.carrier,combo.helper,e);
+ const helperChoice=helperContact&&runtime.tackleApproachChoice(e,combo.helper,helperContact);
+ if(helperChoice?.attemptRequested){const h=combo.helper,ha=helperContact;c.helper=h;c.helperSlide=helperChoice.rear;c.helperAnchor=ha.b;c.time=runtime.Math.max(c.time,ha.time);if(!players.includes(h))players=[...players,h];let m=runtime.v45Movement(e,h);if(!m){m={player:runtime.nameOf(h),duty:'DOUBLE_PRESS',from:{...runtime.playerPoint(h)},to:{...runtime.playerPoint(h)},maxSteps:runtime.v45Performance(e,h).maxSteps};e.trace.movements.push(m);}m.via={...runtime.playerPoint(c.carrier)};m.pathSteps=2;m.contactSteps=1;m.returnSteps=1;e.result.doubleTeam={helper:h,bonus:combo.bonus,maximumBonus:6,singleContest:true,participants:3};}
  const defenders=[...new Set([c.challenger,c.helper].filter(Boolean))],participants=[c.carrier,...defenders];
- const tuning=runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side]??0,adjustment=rescaleDefenders(diceUpper(c.carrier,'dribble'),defenders.map(p=>diceUpper(p,'tackle')),tuning);
+ const tuning=runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side]??0,adjustment=rescaleDefenders(diceUpper(c.carrier,'dribble'),defenders.map(p=>diceUpper(p,'tackle')),tuning+(e.result.slide||c.helperSlide?8:0));
  const rows=participants.map(p=>{const kind=p===c.carrier?'dribble':'tackle',die=executionDie(e,kind+':'+p.side+'-'+p.num,diceUpper(p,kind),runtime.randomFor,{kind,player:runtime.nameOf(p)});let score=p===c.carrier?die.score:die.score*adjustment.scale;if(adjustment.desired===0&&p===c.carrier)score=-1;if(adjustment.desired===1&&p!==c.carrier)score=-1;return {player:p,score,die};}).sort((a,b)=>b.score-a.score);
  const winner=rows[0].player,carrierDie=rows.find(x=>x.player===c.carrier).die,defenderDice=rows.filter(x=>x.player!==c.carrier).map(x=>x.die),probability=winProbability(carrierDie.upper,defenderDice.map(d=>d.upper));
  // Preserve the existing winner->40/60 possession/rebound rule; no new margin branch.
@@ -351,7 +355,14 @@ function resolveLooseContestStage2(point){
 function resolveContestStage4(players,point,type,side=-1,distanceOverride=null){
  const e=runtime.state.event,c=e?.contact;if(type!=='TACKLE'||!c)return runtime.v437ContestBefore(players,point,type,side,distanceOverride);
  if(!runtime.v437CanTackle(c.challenger))return {winner:c.carrier,ranked:[{player:c.carrier,score:1}],margin:10};
- if(!e.trace.tackleStyle){const pref=c.challenger.preferences?.xTough||0,chance=({[-2]:.10,[-1]:.20,[0]:.35,[1]:.50,[2]:.65})[pref]??.35,roll=runtime.randomFor('防守方式选择:'+runtime.nameOf(c.challenger),e);e.result.slide=!runtime.isGoalkeeper(c.challenger)&&roll<chance;e.trace.tackleStyle={player:runtime.nameOf(c.challenger),preference:pref,probability:chance,roll,slide:e.result.slide,chosenBeforeContest:true};}
+ if(!e.trace.tackleStyle){
+  const approach=runtime.tackleApproachChoice(e,c.challenger,c);
+  const pref=c.challenger.preferences?.xTough||0;
+  const chance=approach.rear?1:([.10,.20,.35,.50,.65][pref+2]??.35);
+  const roll=approach.rear?null:runtime.randomFor('防守方式选择:'+runtime.nameOf(c.challenger),e);
+  e.result.slide=!runtime.isGoalkeeper(c.challenger)&&(approach.rear||roll<chance);
+  e.trace.tackleStyle={player:runtime.nameOf(c.challenger),sector:approach.sector,preference:pref,probability:chance,roll,slide:e.result.slide,chosenBeforeContest:true};
+ }
  const result=runtime.v437ContestBefore(players,point,type,side,distanceOverride);
  e.v437AttemptPlayers=[...new Set([c.challenger,c.helper].filter(p=>p&&p.side!==c.carrier.side&&runtime.v437CanTackle(p)))];
  if(result.winner&&result.winner.side!==c.carrier.side){
