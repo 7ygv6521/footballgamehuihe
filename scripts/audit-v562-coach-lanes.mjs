@@ -13,9 +13,11 @@ const game=createGame({headless:true,Math:math,crypto:globalThis.crypto,document
 
 game.applyFormation(0);
 game.startMatch();
-const lock=(arr,i,value)=>Object.defineProperty(arr,i,{configurable:true,enumerable:true,get:()=>value,set:()=>{}});
-lock(game.state.focusLane,0,mode);lock(game.state.focusLane,1,'balanced');
-const orders=[...game.state.coachOrders];orders.forEach((ord,i)=>lock(game.state.coachOrders,i,ord));
+game.state.focusLane[0]=mode;game.state.focusLane[1]='balanced';
+const orders=[...game.state.coachOrders];
+// The audit fixes the opponent's tactics for every treatment using its existing change budget.
+game.state.aiTacticalPlan??={lastRound:1,lastScore:[...game.state.score],history:[]};
+game.state.aiTacticalPlan.changes=999;
 const roster=game.teams.map(t=>t.map(p=>[p.num,p.role,p.hx,p.hy,p.running,p.passing,p.shooting,p.mental,p.preferences]));
 const id=createHash('sha256').update(JSON.stringify(roster)).digest('hex').slice(0,16);
 randomState=seed;
