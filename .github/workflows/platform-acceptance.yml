@@ -17,11 +17,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Compare each action with the published V5.63
+      - name: Compare each action with the accepted gameplay baseline
         env:
           GROUP: ${{ matrix.group }}
         run: |
-          git fetch --depth=1 origin cb6ce3485eda2f4e6221458aef81b590cd46ea31
+          git fetch --depth=1 origin 057b6b0d7b2c1f31ab24e3991b9fd45bcc19a6f7
           git worktree add --detach "$RUNNER_TEMP/old" FETCH_HEAD
           for offset in 0 1 2 3; do
             seed=$((451+4*GROUP+offset))
@@ -42,11 +42,14 @@ jobs:
           npm ci --prefix platforms/wechat
           npm run build:game
           node scripts/build-platforms.mjs "$RUNNER_TEMP/build"
-          git fetch --depth=1 origin cb6ce3485eda2f4e6221458aef81b590cd46ea31
+          git fetch --depth=1 origin 057b6b0d7b2c1f31ab24e3991b9fd45bcc19a6f7
           git worktree add --detach "$RUNNER_TEMP/legacy" FETCH_HEAD
-          LEGACY_RECORD="$RUNNER_TEMP/legacy.json" node scripts/platform-parity.mjs 451 "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/hash.json"
+          git fetch --depth=1 origin cb6ce3485eda2f4e6221458aef81b590cd46ea31
+          git worktree add --detach "$RUNNER_TEMP/record-baseline" cb6ce3485eda2f4e6221458aef81b590cd46ea31
+          LEGACY_RECORD="$RUNNER_TEMP/legacy.json" node scripts/platform-parity.mjs 451 "$RUNNER_TEMP/record-baseline" "$RUNNER_TEMP/hash.json"
           node scripts/compare-platform-workers.mjs 451 "$RUNNER_TEMP/legacy"
           node scripts/check-record-port.mjs "$RUNNER_TEMP/legacy.json"
+          node scripts/check-tackle-breakaway.mjs
           node scripts/check-decision-scenarios.mjs
           node scripts/check-keeper-window.mjs
           node scripts/check-restart-incident.mjs
