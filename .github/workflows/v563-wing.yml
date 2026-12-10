@@ -1,0 +1,46 @@
+name: Build and verify V5.63 wing decisions
+on:
+  push:
+    branches: [release/v563-wing-decisions]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          node scripts/check-decision-scenarios.mjs
+          npm ci && npm run build:game
+      - name: Verify the match and prepare versioned files
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site/footballgamehuihe"
+          mkdir -p "$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          cp -a public/game-v5-63 "$site/"
+          cp public/index.html "$site/index.html"
+          node --input-type=module - "$site" <<'JS'
+          import fs from 'node:fs';
+          for(const n of ['index.html','game-v5-63/index.html','game-v5-63/main.js','game-v5-63/continuous-worker.js','game-v5-63/game.css']){
+           const p=process.argv[2]+'/'+n;
+           fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.55.0
+          python3 -m http.server 8837 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" >/dev/null 2>&1 &
+          sed "s|game-v5-59/|game-v5-63/|g;s|v5.59.0-set-pieces|v5.63.0-wing-decisions|g;s|game-v5-57/|game-v5-62/|g" scripts/check-v559-pages.mjs > scripts/.v563-pages.mjs
+          PLAYWRIGHT_CORE="$RUNNER_TEMP/browser/node_modules/playwright-core" node scripts/.v563-pages.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- public/game-v5-63 public/index.html
+          git commit -m 'Build V5.63 and keep the V5.62 rollback'
+          git push origin "HEAD:refs/heads/release-build/wing-decisions-source-${GITHUB_SHA:0:12}"
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add -- index.html game-v5-63
+          git -C "$site" commit -m 'Publish validated wing decision settings'
+          git -C "$site" push origin "HEAD:refs/heads/release-build/wing-decisions-pages-${GITHUB_SHA:0:12}"
