@@ -4,6 +4,8 @@ import {RELEASE} from '../src/game/release.js';
 const out='public/'+RELEASE.directory;fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 await build({entryPoints:['src/game/browser.js'],bundle:true,format:'esm',target:'es2022',outfile:out+'/main.js',minifySyntax:true,treeShaking:true,legalComments:'none'});
 await build({entryPoints:['src/game/presentation/continuous-worker.js'],bundle:true,format:'esm',target:'es2022',outfile:out+'/continuous-worker.js',minifySyntax:true,treeShaking:true,legalComments:'none'});
+await build({entryPoints:{career:'src/game/competition/career.js','career-worker':'src/game/competition/week-worker.js'},bundle:true,format:'esm',target:'es2022',outdir:out,minifySyntax:true,legalComments:'none'});
+for(const name of ['career.html','career.css'])fs.copyFileSync('src/game/competition/'+name,out+'/'+name);
 fs.copyFileSync('src/game/index.html',out+'/index.html');fs.copyFileSync('src/game/ui/game.css',out+'/game.css');
 fs.cpSync('src/game/assets',out+'/assets',{recursive:true});
 // Earlier releases keep the large source head. The new atlas renderer does not

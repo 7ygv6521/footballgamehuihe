@@ -10,8 +10,8 @@ export const ATTRIBUTE_KEYS=['running','carrying','stamina','passing','control',
 export const ATTRIBUTE_LABELS={running:'无球跑动',carrying:'带球速度',stamina:'体能',passing:'传球',control:'停球',dribbling:'盘带',shooting:'射门',pressing:'抢断',strength:'身体',awareness:'精神',heading:'头球',goalkeeping:'守门'};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const profiles=PLAYER_DATA.attributes;
-export function initialiseAttributes(p,index,side=0){
- const entity=PLAYER_ENTITIES?.[side===1?1:0]?.[index%16]||null;
+export function initialiseAttributes(p,index,side=0,clubEntity=null){
+ const entity=clubEntity||PLAYER_ENTITIES?.[side===1?1:0]?.[index%16]||null;
  const base=entity?entity.attributes:profiles[index%profiles.length];
  for(let i=0;i<ATTRIBUTE_KEYS.length;i++){
   const key=ATTRIBUTE_KEYS[i];

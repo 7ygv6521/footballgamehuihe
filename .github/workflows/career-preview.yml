@@ -1,0 +1,39 @@
+name: Career integration and standalone preview
+on:
+  push:
+    branches: [feature/league-cup-career]
+permissions: {contents: write}
+jobs:
+  career:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci
+      - run: node scripts/check-career.mjs
+      - run: npm run build:game
+      - name: Play through the career entry
+        run: |
+          npm install --prefix "$RUNNER_TEMP/check" playwright-core@1.55.0
+          python3 -m http.server 8810 --directory public >/tmp/server.log 2>&1 &
+          node scripts/check-career-browser.mjs
+      - name: Stage standalone preview next to stable
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          mkdir -p "$site/career-preview"
+          cp -R public/game-v5-63/. "$site/career-preview/"
+          node --input-type=module - "$site/career-preview" <<'JS'
+          import fs from 'node:fs';
+          for(const name of fs.readdirSync(process.argv[2]).filter(n=>/\.(js|html|css)$/.test(n))){
+            const path=process.argv[2]+'/'+name;
+            fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add career-preview
+          git -C "$site" commit -m "Stage tested career preview $GITHUB_SHA"
+          git -C "$site" push origin HEAD:refs/heads/build/career-$GITHUB_SHA

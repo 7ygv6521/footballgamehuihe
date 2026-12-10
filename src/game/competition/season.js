@@ -1,0 +1,62 @@
+import {createSeasonSchedule} from './schedule.js';
+
+export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
+export const CUP = ['杯赛资格赛','杯赛八强','杯赛半决赛','杯赛决赛'];
+export const STORE_KEY = 'football-career-v1';
+export const defaultPlan = () => ({formation:0, starters:Array.from({length:11},(_,i)=>i+1),order:'possession',lane:'balanced'});
+const cupDates = new Map([[2,0],[6,1],[12,2],[18,3]]);
+export function createSeason(club,random=Math.random,previous=null) {
+  if (!Number.isInteger(club)||!CLUBS[club]||previous && (previous.club!==club || currentWeek(previous))) throw Error('教练与球队绑定');
+  const draw=createSeasonSchedule(CLUBS.map((_,i)=>i),random);
+  const weeks=[];
+  const make=(kind,round,pairs)=>({kind,round,games:pairs.map(([home,away],i)=>({id:kind+'-'+round+'-'+i,home,away,result:null}))});
+  draw.leagueRounds.forEach((pairs,i)=>{
+    weeks.push(make('league',i+1,pairs));
+    if(cupDates.has(i+1)) weeks.push(make('cup',cupDates.get(i+1),i===1?draw.cupOpening:[]));
+  });
+  // A new career can coexist with a stale match tab from a former season.
+  return {schema:1,season:(previous?.season||0)+1,club,weeks,plan:previous?.plan||defaultPlan(),
+    discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
+    history:previous?[...previous.history,{season:previous.season,league:table(previous)[0].club,cup:cupWinner(previous)}]:[]};
+}
+export const label=w=>w.kind==='cup'?CUP[w.round]:'联赛第 '+w.round+' 轮';
+export const currentWeek=s=>s.weeks.find(w=>!w.games.length||w.games.some(f=>f.away!==null&&!f.result));
+export const winner=f=>f.away===null?f.home:(f.result.home===f.result.away?f.result.penaltyWinner:(f.result.home>f.result.away?f.home:f.away));
+export const cupWinner=s=>{const f=s.weeks.at(-1).games[0];return f?.result?winner(f):null};
+export function table(s) {
+  const rows=CLUBS.map((_,club)=>({club,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
+  for(const week of s.weeks.filter(w=>w.kind==='league')) for(const f of week.games) if(f.result){
+    const {home,away}=f.result;
+    for(const [club,gf,ga] of [[f.home,home,away],[f.away,away,home]]){
+      const r=rows[club];r.played++;r.gf+=gf;r.ga+=ga;
+      if(gf>ga){r.w++;r.pts+=3}else if(gf===ga){r.d++;r.pts++}else r.l++;
+    }
+  }
+  return rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.club-b.club);
+}
+const key=(kind,club,num)=>[kind,club,num].join('/');
+export const ban=(s,kind,club,num)=>s.discipline[key(kind,club,num)]?.ban||0;
+export function recordResult(s,id,result) {
+  const w=currentWeek(s), f=w?.games.find(g=>g.id===id);
+  if(!f||f.away===null||f.result) return false;
+  if(![result.home,result.away].every(n=>Number.isInteger(n)&&n>=0))throw Error('比分无效');
+  if(w.kind==='cup'&&result.home===result.away&&![f.home,f.away].includes(result.penaltyWinner))throw Error('杯赛需要决出胜负');
+  for(const club of [f.home,f.away]){
+    for(let num=1;num<=16;num++){
+      const d=s.discipline[key(w.kind,club,num)];if(d?.ban)d.ban--;
+    }
+    for(const [n,card] of Object.entries(result.cards?.[club]||{})){
+      const d=s.discipline[key(w.kind,club,n)]??={yellow:0,ban:0};
+      if(card==='red'||card==='secondYellow') d.ban++;
+      else if(card==='yellow'&&w.kind==='league'&&++d.yellow===5){d.ban++;d.yellow=0}
+    }
+  }
+  f.result=result;
+  if(w.kind==='cup'&&w.round<3&&w.games.every(g=>g.away===null||g.result)){
+    const next=s.weeks.find(n=>n.kind==='cup'&&n.round===w.round+1);
+    const entrants=w.games.map(winner);
+    next.games=[];
+    for(let i=0;i<entrants.length;i+=2)next.games.push({id:'cup-'+next.round+'-'+i/2,home:entrants[i],away:entrants[i+1],result:null});
+  }
+  return true;
+}

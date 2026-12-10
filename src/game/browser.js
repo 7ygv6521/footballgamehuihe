@@ -6,6 +6,7 @@ import {createRecordsPanel} from './ui/records-panel.js';
 import {mountRoutinePanel} from './ui/routine-panel.js';
 import {mountTempoPanel} from './ui/tempo-panel.js';
 import {loadGamePortraits} from './presentation/portrait-catalog.js';
+import {mountCareerMatch} from './competition/match-browser.js';
 await loadGamePortraits();
 const archive=globalThis.matchArchive;
 function showDeviceHistory(){
@@ -31,4 +32,5 @@ document.getElementById('show-settings').disabled=false;
 document.getElementById('show-game').onclick=()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close());
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());
 document.getElementById('end-records').onclick=()=>game.projectRecords.show();
+mountCareerMatch(game);
 export {game};

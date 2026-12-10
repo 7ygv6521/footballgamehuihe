@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {createSeason,currentWeek,recordResult,table,ban,cupWinner} from '../src/game/competition/season.js';
+import {eligibleXI} from '../src/game/competition/fixture.js';
+import {simulate} from '../src/game/competition/simulate.js';
+let s=createSeason(9),league=0,cup=0,playedCup=0;
+const meetings=new Set();
+while(currentWeek(s)){
+ const w=currentWeek(s);
+ for(const g of w.games.filter(f=>f.away!==null)){
+   const real=(w===s.weeks[0]&&[g.home,g.away].includes(s.club))||(w.kind==='cup'&&!playedCup);
+   const r=real?simulate(s,w,g):{home:2,away:1,cards:{}};
+   if(w.kind==='league'){
+     league++;meetings.add(g.home+'/'+g.away);
+     if([g.home,g.away].includes(3)){
+       if(w.round===6){assert.equal(ban(s,'league',3,5),1);assert(!eligibleXI(s,'league',3,s.plan.starters).includes(5))}
+       if(w.round===7)assert.equal(ban(s,'league',3,5),0);
+       r.cards[3]=w.round<=5?{5:'yellow'}:{};
+     }
+   }else {cup++;if(real)playedCup++;assert.equal(ban(s,'cup',3,5),0)}
+   assert(recordResult(s,g.id,r));assert(!recordResult(s,g.id,r));
+   s=JSON.parse(JSON.stringify(s));
+ }
+}
+assert.equal(league,90);assert.equal(meetings.size,90);assert.equal(cup,9);
+assert(table(s).every(r=>r.played===18));assert(Number.isInteger(cupWinner(s)));
+assert.equal(createSeason(s.club,Math.random,s).club,s.club);
+console.log('Season completed, 90 league games, 9 cup games; two real-engine matches, persistent discipline and restart checked.');
