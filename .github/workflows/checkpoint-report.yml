@@ -1,0 +1,22 @@
+name: Inspect first complete season checkpoint
+on:
+  push:
+    branches: [audit/final-fitness-checkpoint]
+permissions: {contents: write, actions: read}
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48758454856
+          pattern: loads-*
+          merge-multiple: true
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sample-*.json
+          git commit -m 'Save available complete seasons for running checks'
+          git push origin HEAD:refs/heads/build/fitness-early-$GITHUB_SHA
