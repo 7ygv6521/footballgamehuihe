@@ -1,0 +1,48 @@
+name: Shared-cell control handoff acceptance
+on:
+  push:
+    branches: [audit/shared-control-acceptance]
+permissions: {contents: read}
+jobs:
+  matches:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [451,452,453,454,455,456,457,458,459,460,502,552]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/game/runtime.js');s=p.read_text();k='    if (event.elapsed>=event.duration) {'
+          assert s.count(k)==1
+          p.write_text(s.replace(k,'    platform.onFrame?.(game,event);'+chr(10)+k+chr(10)+'      platform.onEnd?.(game,event);'))
+          PY
+          node audit-boundaries.mjs ${{ matrix.seed }}
+  scenarios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          node audit-shared-grid.mjs
+          node scripts/verify-loose-race.mjs
+          node scripts/check-keeper-window.mjs
+          node scripts/check-tackle-breakaway.mjs
+          node scripts/check-restart-incident.mjs
+          node scripts/check-v557-restarts.mjs | tee /tmp/restarts
+          if grep '^RESTART_AUDIT' /tmp/restarts | grep -v '"errors":\[\]' ; then exit 1; fi
+  workers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm ci
+          npm ci --prefix platforms/wechat
+          node scripts/compare-platform-workers.mjs 451 .

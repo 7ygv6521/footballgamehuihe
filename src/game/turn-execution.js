@@ -6,7 +6,15 @@ const point=c=>({x:(c.col+.5)*PITCH_CW,y:(c.row+.5)*80.3636363636364/PITCH_ROWS}
 const keyPoint=p=>cellKey(cell(p));
 // No preferences, abilities, random draws or seconds here. Decisions and budgets are inputs.
 function settleOnce({actors,stationary=[],forbidden=[],orderOffset=0,maxIterations=4},objects){
- const inputs=actors.map(a=>({...a,from:{...a.from},intent:JSON.parse(JSON.stringify(a.intent)),maxSteps:Math.max(0,Math.floor(a.maxSteps))})),positions=new Map(inputs.map(a=>[a.id,a.from])),occupied=new Map(stationary.map(p=>[keyPoint(p),p.id||'fixed']));for(const a of inputs)occupied.set(keyPoint(a.from),a.id);
+ const inputs=actors.map(a=>({...a,from:{...a.from},intent:JSON.parse(JSON.stringify(a.intent)),maxSteps:Math.max(0,Math.floor(a.maxSteps))})),positions=new Map(inputs.map(a=>[a.id,a.from]));
+ const occupied=new Map();
+ function addOccupant(point,id){
+  const k=keyPoint(point);
+  if(!occupied.has(k))occupied.set(k,new Set());
+  occupied.get(k).add(id);
+ }
+ for(const p of stationary)addOccupant(p,p.id??'fixed');
+ for(const a of inputs)addOccupant(a.from,a.id);
  const hard=new Set(forbidden.map(p=>typeof p==='string'?p:keyPoint(p))),pending=new Map(inputs.map(a=>[a.id,a])),settled=[],passes=[],compare=(a,b)=>a.cost-b.cost||a.steps-b.steps||a.length-b.length;
  const rotated=inputs.slice().sort((a,b)=>a.id.localeCompare(b.id));if(rotated.length){const offset=((orderOffset%rotated.length)+rotated.length)%rotated.length;rotated.push(...rotated.splice(0,offset));}
  function options(a,blocked){const origin=cell(a.from),b=new Set([...blocked,...hard]);b.delete(cellKey(origin));const routes=reachableGridPaths(origin,b,a.maxSteps),target=executionIntentAnchor(a.intent,a.side,objects),shape=a.intent.goalRegion?target:a.intent.shape||target;
@@ -16,15 +24,17 @@ function settleOnce({actors,stationary=[],forbidden=[],orderOffset=0,maxIteratio
    if(protection&&r.steps&&dir*(p.x-protection.x)>3.5&&dir*(p.x-a.from.x)>=0)return null;
    const region=a.intent.goalRegion,object=region&&objects.get(region.objectId),u=q=>a.side===0?q.x:116.052631578947-q.x,violation=object?Math.max(0,u(p)-u(object)+region.goalSideGap)+Math.max(0,distance(p,object)-region.radius)+Math.max(0,u(p)-region.maxOwnDepth):0;const routineIndex=a.intent.routineCells?.findIndex(q=>keyPoint(q)===keyPoint(p)),routineCost=routineIndex==null?null:routineIndex>=0?routineIndex*.3:30+distance(p,target);const cost=(routineCost??(region?distance(p,target)*.35+violation*3:distance(p,target)))+(a.intent.shapeWeight??.12)*distance(p,shape)+r.steps*.15;const n=TACTICAL_POLICY.organization,spacing=['SUPPORT','SUPPORT_WIDE','FORWARD_RUN','SHAPE'].includes(a.intent.kind)&&!a.intent.crossingRun&&!a.intent.emergency?inputs.filter(q=>q.id!==a.id&&q.side===a.side).reduce((v,q)=>v+Math.max(0,1-distance(p,positions.get(q.id)||q.from)/n.endpointSpacingRadius),0)*n.endpointSpacingCost*Math.max(0,((a.intent.familiarity??0)+2)/4):0;return {point:p,path:r.path.map((c,i)=>i?point(c):a.from),steps:r.steps,length:r.distance,cost:cost+spacing};}).filter(Boolean).sort(compare);
  }
- function commit(a,choice,pass,reason){occupied.delete(keyPoint(a.from));occupied.set(keyPoint(choice.point),a.id);positions.set(a.id,choice.point);pending.delete(a.id);const reached=executionIntentSatisfied(a.intent,choice.point,a.side,objects);settled.push({id:a.id,side:a.side,intent:JSON.parse(JSON.stringify(a.intent)),from:a.from,to:choice.point,path:choice.path,pathSteps:choice.steps,maxSteps:a.maxSteps,order:settled.length,pass,status:reached?'arrived':choice.steps?'partial':'blocked',reason,reached});}
+ function commit(a,choice,pass,reason){const origin=keyPoint(a.from),ids=occupied.get(origin);ids.delete(a.id);if(!ids.size)occupied.delete(origin);addOccupant(choice.point,a.id);positions.set(a.id,choice.point);pending.delete(a.id);const reached=executionIntentSatisfied(a.intent,choice.point,a.side,objects);settled.push({id:a.id,side:a.side,intent:JSON.parse(JSON.stringify(a.intent)),from:a.from,to:choice.point,path:choice.path,pathSteps:choice.steps,maxSteps:a.maxSteps,order:settled.length,pass,status:reached?'arrived':choice.steps?'partial':'blocked',reason,reached});}
  for(let pass=0;pass<maxIterations&&pending.size;pass++){
   let progress=0;
   for(const a of rotated){if(!pending.has(a.id))continue;
-   const flexible=new Set([...occupied].filter(([,id])=>!pending.has(id)).map(([k])=>k)),ideal=options(a,flexible)[0];
-   const blockers=new Set([...occupied].filter(([,id])=>id!==a.id).map(([k])=>k)),now=options(a,blockers),stay=now.find(x=>!x.steps),best=now[0]||stay;
-   const wantsToMove=ideal&&ideal.steps&&(!stay||ideal.cost<stay.cost-.2),needsDeparture=wantsToMove&&ideal.path.slice(1).some(p=>pending.has(occupied.get(keyPoint(p))));
+   const flexible=new Set([...occupied].filter(([,ids])=>[...ids].some(id=>!pending.has(id))).map(([k])=>k)),ideal=options(a,flexible)[0];
+   const blockers=new Set([...occupied].filter(([,ids])=>[...ids].some(id=>id!==a.id)).map(([k])=>k)),now=options(a,blockers),stay=now.find(x=>!x.steps),best=now[0]||stay;
+   const wantsToMove=ideal&&ideal.steps&&(!stay||ideal.cost<stay.cost-.2),needsDeparture=wantsToMove&&ideal.path.slice(1).some(p=>[...(occupied.get(keyPoint(p))||[])].some(id=>pending.has(id)));
    if(needsDeparture&&pass<maxIterations-1&&(!best.steps||best.cost>ideal.cost+.2))continue;
-   const chosen=best.steps&&stay&&best.cost>=stay.cost-.2?stay:best;
+   const shared=occupied.get(keyPoint(a.from)).size>1;
+   const separate=shared&&now.find(option=>option.steps>0);
+   const chosen=separate|| (best.steps&&stay&&best.cost>=stay.cost-.2?stay:best);
    if(chosen){commit(a,chosen,pass,chosen.steps?'在已确认目的内按格执行；实际腾空格可被后续使用':a.maxSteps===0?'本回合无剩余移动额度':'路径/落点冲突或已在合理位置；保留原意图');progress++;}
   }
   passes.push({pass,settled:progress,remaining:pending.size});

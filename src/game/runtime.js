@@ -4705,9 +4705,9 @@ function planRunningHandoff(e){
    const target=playerPoint(p),gap=dist(point,target);
    if(!Number.isFinite(gap)){legal=false;break;}
    const partial=gap>.025;
-   if(partial&&(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p)))){legal=false;break;}
+   if(partial&&(owner?p===owner:(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p))))){legal=false;break;}
    const cell=cellOf(partial?point:target),key=v45CellKey(cell);
-   if(occupied.has(key)||(loosePoint&&partial&&v46CellEqual(point,loosePoint)!==v46CellEqual(target,loosePoint))){legal=false;break;}
+   if(!owner&&(occupied.has(key)||(loosePoint&&partial&&v46CellEqual(point,loosePoint)!==v46CellEqual(target,loosePoint)))){legal=false;break;}
    occupied.add(key);
    if(partial){
     const previous=samplePlayerMotion(e,p,Math.max(0,at-.035)).point;
@@ -4716,7 +4716,7 @@ function planRunningHandoff(e){
   }
   if(!legal)continue;
   e.flowHandoff={original,at,touchEnd,runners,saved:original-at,kind};
-  e.trace.runningHandoff={original,at,kind,touchEnd,runners:runners.map(r=>v416PlayerId(r.p))};
+  e.trace.runningHandoff={original,at,kind,touchEnd,runners:runners.map(r=>v416PlayerId(r.p)),sharedCells:players.length-occupied.size};
   e.duration=at;e.timeline.total=at;
   return;
  }
@@ -4752,7 +4752,7 @@ function updateRunningHandoff(e){
    r.p.tx=r.point.x;r.p.ty=r.point.y;r.p.x=r.point.x;r.p.y=r.point.y;
    const id=v416PlayerId(r.p);
    const decision=e.trace.teamMovement?.decisions.find(d=>d.id===id);
-   if(decision){decision.actualTo={...r.point};decision.continuesToward={...r.target};}
+   if(decision){decision.actualTo={...r.point};if(e.motion.owner||e.v437Collection){decision.interruptedAtControl=true;delete decision.continuesToward;}else decision.continuesToward={...r.target};}
   }
  }
 }
