@@ -1,0 +1,30 @@
+name: Verify hosted handoff video gallery
+on:
+  push:
+    branches: [audit/verify-handoff-gallery]
+permissions: {contents: read}
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/pw" playwright-core@1.55.0
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const {chromium}=await import(process.env.RUNNER_TEMP+'/pw/node_modules/playwright-core/index.mjs');
+          const b=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+          try{
+            const page=await b.newPage({viewport:{width:390,height:844}});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            const root='https://7ygv6521.github.io/footballgamehuihe/handoff-examples/';
+            await page.goto(root+'?v='+Date.now());await page.locator('article').first().waitFor();assert.equal(await page.locator('video').count(),3);
+            for(const id of ['turnover','shared','tail']){
+             const area=page.locator('#'+id);await area.getByText('原速播放',{exact:true}).click();
+             await page.waitForFunction(id=>document.querySelector('#'+id+' video').currentTime>.35,id,{timeout:30000});
+             await area.getByText('半速播放',{exact:true}).click();
+             const meta=await area.locator('video').evaluate(v=>({w:v.videoWidth,h:v.videoHeight,rate:v.playbackRate,duration:v.duration,error:v.error?.message}));
+             assert(meta.w===960&&meta.h===540&&meta.rate===.5&&meta.duration>=1.5&&!meta.error);console.log(id,JSON.stringify(meta));
+            }
+            assert.deepEqual(errors,[]);
+          }finally{await b.close()}
+          JS
