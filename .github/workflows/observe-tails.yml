@@ -1,0 +1,23 @@
+name: Observe football playback tails
+on:
+  push:
+    branches: [audit/observe-run-tails-1211]
+permissions: {contents: read}
+jobs:
+  samples:
+    strategy:
+      matrix:
+        seed: [451,452]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node sample-tail.mjs ${{ matrix.seed }}
+  public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/pw" playwright-core@1.55.0
+          node browser-tail.mjs
