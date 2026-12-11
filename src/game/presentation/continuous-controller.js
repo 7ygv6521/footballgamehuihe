@@ -8,7 +8,7 @@ function settingsKey(s){return JSON.stringify([s.coachOrders,s.focusLane,s.roleT
 
 export function createContinuousController({game,WorkerClass,makeWorker,onReady,random,clock=globalThis.performance}){
  const metrics=()=>game.state.playbackDiagnostics??={preplans:0,completedPlans:0,readyAtBoundary:0,waits:0,totalWaitMs:0,maxWaitMs:0,workerErrors:0,workerRestarts:0,timeouts:0,fallbacks:0,totalSnapshotMs:0,totalPlanMs:0,lookaheadHits:0,lastTransferMs:0,lastFallback:null};
- const createWorker=makeWorker??(()=>new WorkerClass('./continuous-worker.js?v=5.63.2',{type:'module'}));
+ const createWorker=makeWorker??(()=>new WorkerClass('./continuous-worker.js?v=5.63.3',{type:'module'}));
  if(!makeWorker&&typeof WorkerClass!=='function'){metrics().workerAvailable=false;return null;}
  let worker;
  try{worker=createWorker();}catch{metrics().workerAvailable=false;return null;}

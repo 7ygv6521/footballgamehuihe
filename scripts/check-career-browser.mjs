@@ -3,7 +3,7 @@ const {chromium}=await import(process.env.RUNNER_TEMP+'/check/node_modules/playw
 const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
 try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const root='http://localhost:8810/game-v5-63/';
+ const root=process.env.MATCH_TEST_ROOT||'http://localhost:8810/game-v5-63-3/';
  await page.goto(root);
  await page.getByRole('link',{name:'进入联赛'}).click();
  await page.getByLabel('执教球队').selectOption({label:'西湾'});
@@ -13,12 +13,12 @@ try{
  await page.getByRole('button',{name:'执教本场'}).click();
  await page.getByText('联赛第 1 轮 · 西湾 对 海港城',{exact:true}).waitFor();
  await page.evaluate(async()=>{
-   const {game}=await import('./main.js');game.setSuspended(true);game.applyFormation(1);game.setLane('left');game.setOrder('wing');
+   const {game}=await import(document.querySelector('script[type=module][src*="main.js"]').src);game.setSuspended(true);game.applyFormation(1);game.setLane('left');game.setOrder('wing');
    game.teamCommands.exchange({kind:'field',index:9},{kind:'bench',index:0});
  });
  await page.waitForFunction(()=>{const p=JSON.parse(localStorage.getItem('football-career-v1')).plan;return p.formation===1&&p.lane==='left'&&p.order==='wing'&&p.starters.includes(12)});
  await page.evaluate(async()=>{
-   const {game}=await import('./main.js');game.startMatch();
+   const {game}=await import(document.querySelector('script[type=module][src*="main.js"]').src);game.startMatch();
    for(let i=0;i<3500&&game.state.phase!=='end';i++){
      if(game.state.phase==='halftime'){game.resumeSecondHalf();continue}
      if(game.state.phase==='tactics')game.advanceRound();
@@ -35,6 +35,6 @@ try{
  assert(saved.weeks[0].games.every(g=>g.result));assert.equal(saved.club,9);
  await page.reload();await page.locator('strong').filter({hasText:'联赛第 2 轮'}).waitFor();
  await page.getByRole('button',{name:'执教本场'}).click();
- await page.waitForFunction(async()=>{const {game}=await import('./main.js');return game.state.formationIndex===1&&game.state.coachOrders[0]==='wing'&&game.state.focusLane[0]==='left'&&game.teams[0].some(p=>p.num===12)});
+ await page.waitForFunction(async()=>{const {game}=await import(document.querySelector('script[type=module][src*="main.js"]').src);return game.state.formationIndex===1&&game.state.coachOrders[0]==='wing'&&game.state.focusLane[0]==='left'&&game.teams[0].some(p=>p.num===12)});
  assert.deepEqual(errors,[]);console.log('Browser selected team, opened away fixture, simulated all five matches, restored standings and schedule.');
 }finally{await browser.close()}
