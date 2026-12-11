@@ -1,7 +1,7 @@
-name: Shared-cell control handoff acceptance
+name: Pass collection and loose-ball acceptance
 on:
   push:
-    branches: [audit/shared-control-acceptance-v4]
+    branches: [preview/pass-control-cut]
 permissions: {contents: read}
 jobs:
   matches:
@@ -21,7 +21,18 @@ jobs:
           assert s.count(k)==1
           p.write_text(s.replace(k,'    platform.onFrame?.(game,event);'+chr(10)+k+chr(10)+'      platform.onEnd?.(game,event);'))
           PY
-          node audit-boundaries.mjs ${{ matrix.seed }}
+          node audit-boundaries.mjs ${{ matrix.seed }} > "$RUNNER_TEMP/check"
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/check','utf8').split('HANDOFF_AUDIT ')[1]);console.log(JSON.stringify(a.stats));for(const k of ['touchEarly','earlyBall','staleEvents','restartHandoff'])assert.equal(a.stats[k],0,k);fs.writeFileSync('result-'+a.seed+'.json',JSON.stringify(a))"
+      - uses: actions/upload-artifact@v4
+        with: {name: 'result-${{ matrix.seed }}', path: 'result-*.json'}
+  summarize:
+    needs: matches
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: result-*, merge-multiple: true}
+      - run: |
+          node -e "const fs=require('fs');const rows=fs.readdirSync('.').filter(f=>f.endsWith('.json')).map(f=>JSON.parse(fs.readFileSync(f)));const totals={};for(const r of rows)for(const [k,v] of Object.entries(r.stats))if(typeof v==='number')totals[k]=(totals[k]||0)+v;console.log('TOTALS',rows.length,JSON.stringify(totals));fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,JSON.stringify(totals))"
   scenarios:
     runs-on: ubuntu-latest
     steps:

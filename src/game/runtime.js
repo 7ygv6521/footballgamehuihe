@@ -4728,7 +4728,14 @@ function planRunningHandoff(e){
  let kind,touchEnd;
  if(c){
   kind=e.type==='scramble'?'loose-won':owner.side!==e.side?'turnover':e.contact?'duel':'reception';
-  touchEnd=Math.max(contactEnd,c.touchAt)+Math.max(.10,dist(c.point,c.finalBall)/14);
+  // A completed pass collection supersedes later contacts on the abandoned route.
+  // Finish the actual foot-to-ball settle and any executed challenge before handing off.
+  const collectedPass=e.type==='pass'&&e.ballFlight&&['complete','intercept'].includes(e.result.outcome);
+  const settle=dist(c.point,c.finalBall)/14;
+  const actualContactEnd=e.contact&&e.result.contactOccurred?impact+.16:impact;
+  touchEnd=collectedPass
+   ?Math.max(actualContactEnd,c.touchAt+settle)
+   :Math.max(contactEnd,c.touchAt)+Math.max(.10,settle);
  }else if(directControl){
   kind=e.contact?'duel':'carry';
   touchEnd=Math.max(contactEnd,e.motion.bufferEnd||0,e.motion.recoveryDribble?.endTime||0,
