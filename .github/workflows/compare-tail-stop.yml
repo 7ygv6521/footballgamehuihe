@@ -1,0 +1,31 @@
+name: Compare trailing-player playback variants
+on:
+  push:
+    branches: [audit/replay-combined-tail-1211]
+permissions: {contents: read}
+jobs:
+  paired:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [451,452,453,454,455,456,457,458]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Observe end frames in the isolated checkout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/game/runtime.js')
+          data=p.read_text()
+          marker='    if (event.elapsed>=event.duration) {'
+          assert data.count(marker)==1
+          data=data.replace('    event.elapsed+=advance;', '    advance *= (platform.tailRate?.(event) ?? 1);'+chr(10)+'    event.elapsed+=advance;')
+          before='    const moved=Math.hypot(state.ball.x-previousBall.x'
+          assert data.count(before)==1
+          data=data.replace(before,'    platform.tailPose?.(game,event);\n'+before)
+          p.write_text(data.replace(marker,'    platform.tailObserve?.(game,event,event.elapsed>=event.duration);\n'+marker))
+          PY
+          node tail-trial.mjs ${{ matrix.seed }}
