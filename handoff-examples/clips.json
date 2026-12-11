@@ -1,0 +1,106 @@
+[
+  {
+    "kind": "turnover",
+    "seed": 451,
+    "dt": 0.041666666666666664,
+    "round": 4,
+    "slot": 3,
+    "focus": [
+      "0-4"
+    ],
+    "owner": "0-4",
+    "actor": "1-4",
+    "nextActor": "0-4",
+    "next": "pass",
+    "eventType": "pass",
+    "eventStart": 602,
+    "start": 594,
+    "boundary": 646,
+    "waitStart": 643,
+    "waitEnd": 643,
+    "wait": 0,
+    "pair": [],
+    "end": 685,
+    "separated": null,
+    "crop": [
+      532.6745679137905,
+      392.48363669581113,
+      680,
+      382.5
+    ],
+    "blurb": "蓝4号断下红4号的传球，注意他何时开始传球。",
+    "fps": 24,
+    "frames": 92
+  },
+  {
+    "kind": "shared",
+    "seed": 457,
+    "dt": 0.022222222222222223,
+    "round": 25,
+    "slot": 3,
+    "focus": [
+      "0-3",
+      "1-10"
+    ],
+    "owner": "0-4",
+    "actor": "1-8",
+    "nextActor": "0-4",
+    "next": "pass",
+    "eventType": "pass",
+    "eventStart": 5732,
+    "start": 5717,
+    "boundary": 5783,
+    "waitStart": 5779,
+    "waitEnd": 5783,
+    "wait": 0.09,
+    "pair": [
+      "0-3",
+      "1-10"
+    ],
+    "end": 5873,
+    "separated": 5795,
+    "crop": [
+      275.4706602684407,
+      432.54332236807693,
+      680,
+      382.5
+    ],
+    "blurb": "蓝3号和红10号在交接时位于同一格。看他们分开时，球是否还在继续走。",
+    "fps": 30,
+    "frames": 105
+  },
+  {
+    "kind": "tail",
+    "seed": 454,
+    "dt": 0.03333333333333333,
+    "round": 14,
+    "slot": 3,
+    "focus": [
+      "0-4",
+      "0-3"
+    ],
+    "owner": "0-4",
+    "actor": "1-6",
+    "nextActor": "0-4",
+    "next": "carry",
+    "eventType": "pass",
+    "eventStart": 2177,
+    "start": 2167,
+    "boundary": 2223,
+    "waitStart": 2200,
+    "waitEnd": 2223,
+    "wait": 0.77,
+    "pair": [],
+    "end": 2271,
+    "separated": null,
+    "crop": [
+      835.5428571428572,
+      329.1370277028118,
+      680,
+      382.5
+    ],
+    "blurb": "蓝4号断球后已经站稳，蓝3号还在补跑。下一动作晚了约 0.77 秒。",
+    "fps": 30,
+    "frames": 105
+  }
+]
