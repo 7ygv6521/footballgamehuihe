@@ -86,4 +86,5 @@ game.applyFormation(shape);game.startMatch();randomState=seed;
 game.setPlaybackTempo([1,.8,1,.7][seed%4]);
 for(let frames=0;frames<425000&&game.state.phase!=='end';frames++){if(game.state.phase==='halftime')game.resumeSecondHalf();game.update(dt)}
 if(game.state.phase!=='end')throw Error('failed to finish '+game.state.phase);
+if(stats.touchEarly||stats.earlyBall||stats.stale||stats.restartHandoff||stats.far)throw Error('回放交接验收失败 '+JSON.stringify(stats));
 console.log('HANDOFF_AUDIT '+JSON.stringify({seed,stats:{...stats,longest,staticLongest,watched},rows,samples,score:game.state.score}));
