@@ -1,0 +1,28 @@
+name: Check standalone post-match concept
+on:
+  push:
+    branches: [design/season-desk-concept]
+permissions: {contents: write}
+jobs:
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/desk" playwright-core@1.55.0
+          if ! fc-list :lang=zh | grep -q .; then sudo apt-get update -qq && sudo apt-get install -y fonts-noto-cjk; fi
+          python3 -m http.server 8891 >/tmp/desk-http.log 2>&1 &
+          node check-season-desk.mjs
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          dir="$RUNNER_TEMP/site"
+          git worktree add --detach "$dir" origin/gh-pages
+          test ! -e "$dir/season-desk-preview"
+          cp -R season-desk-preview "$dir/"
+          git -C "$dir" config user.name 'github-actions[bot]'
+          git -C "$dir" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$dir" add season-desk-preview
+          git -C "$dir" commit -m 'Add the standalone post-match screen concept'
+          git -C "$dir" push origin HEAD:refs/heads/build/season-desk-$GITHUB_SHA
