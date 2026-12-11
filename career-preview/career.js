@@ -53,16 +53,34 @@ var label = (w) => w.kind === "cup" ? CUP[w.round] : "\u8054\u8D5B\u7B2C " + w.r
   let f = s.weeks.at(-1).games[0];
   return f?.result ? winner(f) : null;
 };
+function standingsRow(club) {
+  return { club, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+}
+function tally(row, scored, conceded) {
+  row.played++, row.gf += scored, row.ga += conceded, scored > conceded ? (row.w++, row.pts += 3) : scored === conceded ? (row.d++, row.pts++) : row.l++;
+}
+function compareRecord(a, b) {
+  return b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf;
+}
 function table(s) {
-  let rows = CLUBS.map((_, club) => ({ club, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
-  for (let week of s.weeks.filter((w) => w.kind === "league")) for (let f of week.games) if (f.result) {
-    let { home, away } = f.result;
-    for (let [club, gf, ga] of [[f.home, home, away], [f.away, away, home]]) {
-      let r = rows[club];
-      r.played++, r.gf += gf, r.ga += ga, gf > ga ? (r.w++, r.pts += 3) : gf === ga ? (r.d++, r.pts++) : r.l++;
+  let played = s.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f) => f.result)), rows = CLUBS.map((_, club) => standingsRow(club));
+  for (let { home, away, result } of played)
+    tally(rows[home], result.home, result.away), tally(rows[away], result.away, result.home);
+  rows.sort(compareRecord);
+  let ranked = [];
+  for (let start = 0; start < rows.length; ) {
+    let end = start + 1;
+    for (; end < rows.length && compareRecord(rows[start], rows[end]) === 0; ) end++;
+    let group = rows.slice(start, end);
+    if (group.length > 1) {
+      let peers = new Map(group.map((r) => [r.club, standingsRow(r.club)]));
+      for (let { home, away, result } of played)
+        !peers.has(home) || !peers.has(away) || (tally(peers.get(home), result.home, result.away), tally(peers.get(away), result.away, result.home));
+      group.sort((a, b) => compareRecord(peers.get(a.club), peers.get(b.club)) || b.w - a.w || a.club - b.club);
     }
+    ranked.push(...group), start = end;
   }
-  return rows.sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || a.club - b.club);
+  return ranked;
 }
 var key = (kind, club, num) => [kind, club, num].join("/"), ban = (s, kind, club, num) => s.discipline[key(kind, club, num)]?.ban || 0;
 function recordResult(s, id, result) {
@@ -4284,7 +4302,7 @@ function render() {
     return;
   }
   let w = currentWeek(s), index = w ? s.weeks.indexOf(w) : s.weeks.length - 1, show = s.weeks[view ?? index] || s.weeks[index], my = w?.games.find((g) => g.away !== null && !g.result && [g.home, g.away].includes(s.club)), suspended = w ? Array.from({ length: 16 }, (_, i) => i + 1).filter((n) => ban(s, w.kind, s.club, n)).map((n) => n + "\u53F7 " + clubPlayer(s.club, n).name) : [];
-  app.innerHTML = "<section><small>\u7B2C " + s.season + " \u8D5B\u5B63 \xB7 \u4E3B\u6559\u7EC3</small><h2>" + CLUBS[s.club] + "</h2>" + (w ? "<strong>" + label(w) + "</strong><p>" + (my ? resultText(my) : "\u672C\u8F6E\u672C\u961F\u8D5B\u7A0B\u5DF2\u5B8C\u6210\u6216\u8F6E\u7A7A") + '</p><div class="actions">' + (my ? '<button class="primary" id="play">\u6267\u6559\u672C\u573A</button>' : "") + '<button id="advance">\u6A21\u62DF\u672C\u8F6E\u5269\u4F59\u6BD4\u8D5B</button></div>' + (suspended.length ? "<p>\u672C\u9879\u8D5B\u4E8B\u505C\u8D5B\u3000" + suspended.join("\u3001") + "</p>" : "") : "<p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[table(s)[0].club] + "\u3000\uFF0F\u3000\u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s)] + '</p><button id="next">\u8FDB\u5165\u4E0B\u4E00\u8D5B\u5B63</button>') + '</section><div class="cols"><section><div class="line"><h3>\u8D5B\u7A0B\u4E0E\u8D5B\u679C</h3><select aria-label="\u67E5\u770B\u8F6E\u6B21" id="round">' + s.weeks.map((v, i) => '<option value="' + i + '" ' + (v === show ? "selected" : "") + ">" + label(v) + "</option>").join("") + "</select></div>" + (show.games.length ? "<ul>" + show.games.map((g) => "<li>" + resultText(g) + "</li>").join("") + "</ul>" : "<p>\u4E0A\u4E00\u8F6E\u676F\u8D5B\u7ED3\u675F\u540E\u4EA7\u751F\u5BF9\u9635\u3002</p>") + "</section><section><h3>\u8054\u8D5B\u79EF\u5206\u699C</h3><table><thead><tr>" + ["\u540D\u6B21", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u51C0\u80DC", "\u5206"].map((v) => "<th>" + v + "</th>").join("") + "</tr></thead><tbody>" + table(s).map((r, i) => "<tr " + (r.club === s.club ? 'class="mine"' : "") + ">" + [i + 1, CLUBS[r.club], r.played, r.w, r.d, r.l, r.gf - r.ga, r.pts].map((v) => "<td>" + v + "</td>").join("") + "</tr>").join("") + "</tbody></table></section></div><details><summary>\u8D5B\u5236\u4E0E\u505C\u8D5B\u89C4\u5219</summary><p>\u8054\u8D5B\u4E3B\u5BA2\u573A\u5404\u4EA4\u624B\u4E00\u6B21\u3002\u80DC 3 \u5206\uFF0C\u5E73 1 \u5206\uFF0C\u79EF\u5206\u76F8\u540C\u4F9D\u6B21\u6BD4\u8F83\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u6570\uFF1B\u5B8C\u5168\u76F8\u540C\u65F6\u6309\u56FA\u5B9A\u7403\u961F\u987A\u5E8F\u6392\u5217\u3002\u676F\u8D5B\u5355\u573A\u6DD8\u6C70\uFF0C\u6253\u5E73\u76F4\u63A5\u70B9\u7403\u3002</p><p>\u8054\u8D5B\u7D2F\u8BA1\u4E94\u573A\u9886\u9EC4\u505C\u4E0B\u4E00\u573A\u8054\u8D5B\u3002\u540C\u573A\u4E24\u9EC4\u6309\u7EA2\u724C\u5904\u7406\uFF1B\u4E24\u9879\u8D5B\u4E8B\u7684\u7EA2\u724C\u5404\u505C\u672C\u9879\u8D5B\u4E8B\u4E0B\u4E00\u573A\uFF0C\u8F6E\u7A7A\u4E0D\u62B5\u505C\u8D5B\u3002\u6BCF\u573A\u8D5B\u540E\u6062\u590D\u4F53\u529B\u3002</p><p>\u6BCF\u573A\u7ED3\u675F\u540E\u81EA\u52A8\u4FDD\u5B58\u8D5B\u679C\u3002\u4E2D\u9014\u79BB\u5F00\u672A\u5B8C\u6210\u7684\u6BD4\u8D5B\uFF0C\u4E0B\u6B21\u4ECE\u8D5B\u524D\u5F00\u59CB\u3002</p></details>" + (s.history.length ? "<section><h3>\u5386\u5C4A\u51A0\u519B</h3>" + s.history.map((h) => "<p>\u7B2C " + h.season + " \u8D5B\u5B63\u3000\u8054\u8D5B " + CLUBS[h.league] + "\u3000\u676F\u8D5B " + CLUBS[h.cup] + "</p>").join("") + "</section>" : ""), my && (document.querySelector("#play").onclick = () => location.assign("./index.html?season=" + s.season + "&fixture=" + encodeURIComponent(my.id))), document.querySelector("#round").onchange = (e) => {
+  app.innerHTML = "<section><small>\u7B2C " + s.season + " \u8D5B\u5B63 \xB7 \u4E3B\u6559\u7EC3</small><h2>" + CLUBS[s.club] + "</h2>" + (w ? "<strong>" + label(w) + "</strong><p>" + (my ? resultText(my) : "\u672C\u8F6E\u672C\u961F\u8D5B\u7A0B\u5DF2\u5B8C\u6210\u6216\u8F6E\u7A7A") + '</p><div class="actions">' + (my ? '<button class="primary" id="play">\u6267\u6559\u672C\u573A</button>' : "") + '<button id="advance">\u6A21\u62DF\u672C\u8F6E\u5269\u4F59\u6BD4\u8D5B</button></div>' + (suspended.length ? "<p>\u672C\u9879\u8D5B\u4E8B\u505C\u8D5B\u3000" + suspended.join("\u3001") + "</p>" : "") : "<p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[table(s)[0].club] + "\u3000\uFF0F\u3000\u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s)] + '</p><button id="next">\u8FDB\u5165\u4E0B\u4E00\u8D5B\u5B63</button>') + '</section><div class="cols"><section><div class="line"><h3>\u8D5B\u7A0B\u4E0E\u8D5B\u679C</h3><select aria-label="\u67E5\u770B\u8F6E\u6B21" id="round">' + s.weeks.map((v, i) => '<option value="' + i + '" ' + (v === show ? "selected" : "") + ">" + label(v) + "</option>").join("") + "</select></div>" + (show.games.length ? "<ul>" + show.games.map((g) => "<li>" + resultText(g) + "</li>").join("") + "</ul>" : "<p>\u4E0A\u4E00\u8F6E\u676F\u8D5B\u7ED3\u675F\u540E\u4EA7\u751F\u5BF9\u9635\u3002</p>") + "</section><section><h3>\u8054\u8D5B\u79EF\u5206\u699C</h3><table><thead><tr>" + ["\u540D\u6B21", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u51C0\u80DC", "\u5206"].map((v) => "<th>" + v + "</th>").join("") + "</tr></thead><tbody>" + table(s).map((r, i) => "<tr " + (r.club === s.club ? 'class="mine"' : "") + ">" + [i + 1, CLUBS[r.club], r.played, r.w, r.d, r.l, r.gf - r.ga, r.pts].map((v) => "<td>" + v + "</td>").join("") + "</tr>").join("") + "</tbody></table></section></div><details><summary>\u8D5B\u5236\u4E0E\u505C\u8D5B\u89C4\u5219</summary><p>\u8054\u8D5B\u4E3B\u5BA2\u573A\u5404\u4EA4\u624B\u4E00\u6B21\u3002\u80DC 3 \u5206\uFF0C\u5E73 1 \u5206\u3002\u6392\u540D\u4F9D\u6B21\u6BD4\u8F83 \u2460 \u8054\u8D5B\u79EF\u5206\u3001\u2461 \u603B\u51C0\u80DC\u7403\u3001\u2462 \u603B\u8FDB\u7403\u3001\u2463 \u76F8\u4E92\u4EA4\u950B\u79EF\u5206\u3001\u2464 \u76F8\u4E92\u4EA4\u950B\u51C0\u80DC\u7403\u3001\u2465 \u76F8\u4E92\u4EA4\u950B\u8FDB\u7403\u3001\u2466 \u8054\u8D5B\u603B\u80DC\u573A\u3001\u2467 \u56FA\u5B9A\u7403\u961F\u7F16\u53F7\uFF08\u5C0F\u53F7\u4F18\u5148\uFF09\u3002\u524D\u4E09\u9879\u76F8\u540C\u7684\u7403\u961F\u7EC4\u6210\u4E00\u7EC4\uFF0C\u7B2C \u2463 \u81F3 \u2465 \u9879\u53EA\u7EDF\u8BA1\u8FD9\u7EC4\u7403\u961F\u4E4B\u95F4\u5DF2\u7ED3\u675F\u7684\u8054\u8D5B\u6BD4\u8D5B\u3002\u676F\u8D5B\u5355\u573A\u6DD8\u6C70\uFF0C\u6253\u5E73\u76F4\u63A5\u70B9\u7403\u3002</p><p>\u8054\u8D5B\u7D2F\u8BA1\u4E94\u573A\u9886\u9EC4\u505C\u4E0B\u4E00\u573A\u8054\u8D5B\u3002\u540C\u573A\u4E24\u9EC4\u6309\u7EA2\u724C\u5904\u7406\uFF1B\u4E24\u9879\u8D5B\u4E8B\u7684\u7EA2\u724C\u5404\u505C\u672C\u9879\u8D5B\u4E8B\u4E0B\u4E00\u573A\uFF0C\u8F6E\u7A7A\u4E0D\u62B5\u505C\u8D5B\u3002\u6BCF\u573A\u8D5B\u540E\u6062\u590D\u4F53\u529B\u3002</p><p>\u6BCF\u573A\u7ED3\u675F\u540E\u81EA\u52A8\u4FDD\u5B58\u8D5B\u679C\u3002\u4E2D\u9014\u79BB\u5F00\u672A\u5B8C\u6210\u7684\u6BD4\u8D5B\uFF0C\u4E0B\u6B21\u4ECE\u8D5B\u524D\u5F00\u59CB\u3002</p></details>" + (s.history.length ? "<section><h3>\u5386\u5C4A\u51A0\u519B</h3>" + s.history.map((h) => "<p>\u7B2C " + h.season + " \u8D5B\u5B63\u3000\u8054\u8D5B " + CLUBS[h.league] + "\u3000\u676F\u8D5B " + CLUBS[h.cup] + "</p>").join("") + "</section>" : ""), my && (document.querySelector("#play").onclick = () => location.assign("./index.html?season=" + s.season + "&fixture=" + encodeURIComponent(my.id))), document.querySelector("#round").onchange = (e) => {
     view = Number(e.target.value), render();
   }, app.querySelectorAll("button").forEach((b) => b.disabled = busy);
 }
