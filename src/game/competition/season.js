@@ -23,16 +23,47 @@ export const label=w=>w.kind==='cup'?CUP[w.round]:'联赛第 '+w.round+' 轮';
 export const currentWeek=s=>s.weeks.find(w=>!w.games.length||w.games.some(f=>f.away!==null&&!f.result));
 export const winner=f=>f.away===null?f.home:(f.result.home===f.result.away?f.result.penaltyWinner:(f.result.home>f.result.away?f.home:f.away));
 export const cupWinner=s=>{const f=s.weeks.at(-1).games[0];return f?.result?winner(f):null};
+function standingsRow(club) {
+  return {club,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};
+}
+function tally(row,scored,conceded) {
+  row.played++;
+  row.gf+=scored;
+  row.ga+=conceded;
+  if(scored>conceded){row.w++;row.pts+=3}
+  else if(scored===conceded){row.d++;row.pts++}
+  else row.l++;
+}
+function compareRecord(a,b) {
+  return b.pts-a.pts || (b.gf-b.ga)-(a.gf-a.ga) || b.gf-a.gf;
+}
 export function table(s) {
-  const rows=CLUBS.map((_,club)=>({club,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
-  for(const week of s.weeks.filter(w=>w.kind==='league')) for(const f of week.games) if(f.result){
-    const {home,away}=f.result;
-    for(const [club,gf,ga] of [[f.home,home,away],[f.away,away,home]]){
-      const r=rows[club];r.played++;r.gf+=gf;r.ga+=ga;
-      if(gf>ga){r.w++;r.pts+=3}else if(gf===ga){r.d++;r.pts++}else r.l++;
-    }
+  const played=s.weeks.filter(w=>w.kind==='league').flatMap(w=>w.games.filter(f=>f.result));
+  const rows=CLUBS.map((_,club)=>standingsRow(club));
+  for(const {home,away,result} of played){
+    tally(rows[home],result.home,result.away);
+    tally(rows[away],result.away,result.home);
   }
-  return rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.club-b.club);
+  rows.sort(compareRecord);
+  const ranked=[];
+  for(let start=0;start<rows.length;){
+    let end=start+1;
+    while(end<rows.length && compareRecord(rows[start],rows[end])===0)end++;
+    const group=rows.slice(start,end);
+    if(group.length>1){
+      // Keep the same group for all three head-to-head criteria, including circular ties.
+      const peers=new Map(group.map(r=>[r.club,standingsRow(r.club)]));
+      for(const {home,away,result} of played){
+        if(!peers.has(home)||!peers.has(away))continue;
+        tally(peers.get(home),result.home,result.away);
+        tally(peers.get(away),result.away,result.home);
+      }
+      group.sort((a,b)=>compareRecord(peers.get(a.club),peers.get(b.club)) || b.w-a.w || a.club-b.club);
+    }
+    ranked.push(...group);
+    start=end;
+  }
+  return ranked;
 }
 const key=(kind,club,num)=>[kind,club,num].join('/');
 export const ban=(s,kind,club,num)=>s.discipline[key(kind,club,num)]?.ban||0;

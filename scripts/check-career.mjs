@@ -41,3 +41,26 @@ while(currentWeek(trials)){
  if(served)break;
 }
 assert(issued&&served);
+
+const match=(home,away,h,a)=>({home,away,result:{home:h,away:a}});
+const order=(games,clubs)=>table({weeks:[{kind:'league',games},{kind:'cup',games:[match(0,1,20,0)]}]})
+  .map(r=>r.club).filter(id=>clubs.includes(id));
+// Give each tied club the same collection of scores overall while keeping head-to-head scores intact.
+function equalise(cycle,clubs){
+  const games=[...cycle];
+  for(const club of clubs) for(const f of cycle){
+    if(f.home!==club)games.push(match(club,8,f.result.home,f.result.away));
+    if(f.away!==club)games.push(match(club,9,f.result.away,f.result.home));
+  }
+  return games;
+}
+const pair=[match(1,0,1,0),match(0,1,0,0)];
+assert.deepEqual(order([...equalise(pair,[0,1]),{home:0,away:1,result:null}],[0,1]),[1,0]);
+const byDifference=[match(1,0,2,0),match(0,2,3,1),match(2,1,1,0)];
+assert.deepEqual(order(equalise(byDifference,[0,1,2]),[0,1,2]),[1,0,2]);
+const byGoals=[match(2,1,4,3),match(1,0,3,2),match(0,2,1,0)];
+assert.deepEqual(order(equalise(byGoals,[0,1,2]),[0,1,2]),[1,2,0]);
+const byWins=[match(1,3,1,0),match(1,4,0,1),match(0,5,1,1),match(0,6,0,0),match(0,7,0,0)];
+assert.deepEqual(order(byWins,[0,1]),[1,0]);
+assert.deepEqual(order([match(0,1,2,2),match(1,0,1,1)],[0,1]),[0,1]);
+assert.deepEqual(order([], [0,1,2]),[0,1,2]);
