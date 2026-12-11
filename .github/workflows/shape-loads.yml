@@ -1,0 +1,17 @@
+name: Check cup week loads across formations
+on:
+  push:
+    branches: [audit/cup-week-fitness-shapes]
+permissions: {contents: read}
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [51,52,53,54,55,56,57,58]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node shape-loads.mjs ${{ matrix.seed }}
