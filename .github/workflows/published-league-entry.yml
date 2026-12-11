@@ -1,0 +1,40 @@
+name: Check the published league entry
+on:
+  push:
+    branches: [audit/published-league-entry]
+permissions: {contents: read}
+jobs:
+  published:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enter the league from the published match pages and kick off round one
+        run: |
+          npm install --prefix "$RUNNER_TEMP/check" playwright-core@1.55.0
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const {chromium}=await import(process.env.RUNNER_TEMP+'/check/node_modules/playwright-core/index.mjs');
+          const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
+          try {
+            const site='https://7ygv6521.github.io/footballgamehuihe/';
+            const page=await browser.newPage({viewport:{width:390,height:844}});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            for(const entry of ['','platform-v563/','career-preview/']){
+              await page.goto(site+entry+'?check='+Date.now());
+              const link=page.getByRole('link',{name:'进入联赛'});
+              assert.equal(await link.evaluate(el=>el.href),site+'career-preview/career.html');
+              await link.click();
+              await page.getByRole('button',{name:'开始联赛'}).waitFor();
+            }
+            await page.getByLabel('执教球队').selectOption({label:'西湾'});
+            await page.getByRole('button',{name:'开始联赛'}).click();
+            await page.getByRole('button',{name:'执教本场'}).click();
+            await page.getByText('联赛第 1 轮 · 西湾 对 海港城',{exact:true}).waitFor();
+            await page.evaluate(async()=>{const {game}=await import('./main.js');window.fixture=game;game.startMatch()});
+            await page.waitForFunction(()=>fixture.state.actionHistory.length>0,null,{timeout:90000});
+            await page.goto(site+'career-preview/career.html');
+            await page.getByRole('button',{name:'执教本场'}).waitFor();
+            assert.equal(await page.getByRole('button',{name:'开始联赛'}).isVisible(),false);
+            assert.deepEqual(errors,[]);
+            console.log('All three public entry points worked. Selected West Bay, kicked off the first league match and reopened the existing season.');
+          }finally{await browser.close()}
+          JS
