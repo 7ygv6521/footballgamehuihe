@@ -4,8 +4,11 @@ const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
 try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const root='http://localhost:8810/game-v5-63/';
- await page.goto(root+'career.html');
- await page.getByRole('button',{name:'西湾'}).click();
+ await page.goto(root);
+ await page.getByRole('link',{name:'进入联赛'}).click();
+ await page.getByLabel('执教球队').selectOption({label:'西湾'});
+ await page.getByRole('button',{name:'开始联赛'}).click();
+ await page.getByRole('button',{name:'执教本场'}).waitFor();
  await page.reload();
  await page.getByRole('button',{name:'执教本场'}).click();
  await page.getByText('联赛第 1 轮 · 西湾 对 海港城',{exact:true}).waitFor();

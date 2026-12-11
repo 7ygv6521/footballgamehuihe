@@ -9,9 +9,19 @@ function resultText(f){
  return CLUBS[f.home]+'　'+(r?r.home+' – '+r.away:'对')+'　'+CLUBS[f.away]+(r?.penalties?'（点球 '+r.penalties.join('–')+'）':'');
 }
 function render(){
- const s=read();app.replaceChildren();
+ let s;
+ const signup=document.querySelector('#signup'),retry=document.querySelector('#retry');
+ try{
+   s=read();
+   if(s && (!Array.isArray(s.weeks)||!Number.isInteger(s.club)||!CLUBS[s.club]||!s.plan||!Array.isArray(s.history)))throw Error('存档格式');
+ }catch(error){
+   app.replaceChildren();signup.hidden=true;retry.hidden=false;
+   status.textContent=error.name==='SecurityError'?'浏览器限制了存档访问。请允许网站存储，或用独立浏览器打开此页。':'无法读取本机的联赛存档。原存档已保留。';
+   return;
+ }
+ retry.hidden=true;signup.hidden=!!s;app.replaceChildren();
  if(!s){
-   app.innerHTML='<section><h2>选择执教球队</h2><p>十支球队共同参加联赛和杯赛。签约后，你将持续执教所选球队。</p><div class="clubset">'+CLUBS.map((n,i)=>'<button data-pick="'+i+'">'+n+'</button>').join('')+'</div></section>';
+   document.querySelector('#start-league').disabled=busy;
    return;
  }
  const w=currentWeek(s),index=w?s.weeks.indexOf(w):s.weeks.length-1;
@@ -55,10 +65,24 @@ app.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||busy||b.id==='play')return;
  busy=true;b.disabled=true;
  try{
-   if(b.dataset.pick!=null){await change(s=>s||createSeason(Number(b.dataset.pick)))}
-   else if(b.id==='advance'){render();await advance()}
+   if(b.id==='advance'){render();await advance()}
    else if(b.id==='next'){view=null;await change(s=>currentWeek(s)?null:createSeason(s.club,Math.random,s))}
  }catch(error){status.textContent='操作未完成：'+error.message+'。已完成的场次已保存，可以继续。'}
  finally{busy=false;render()}
 });
+const clubSelect=document.querySelector('#club');
+CLUBS.forEach((name,id)=>clubSelect.add(new Option(name,String(id))));
+document.querySelector('#club-form').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(busy||clubSelect.value==='')return;
+ busy=true;document.querySelector('#start-league').disabled=true;
+ try{
+   await change(s=>s||createSeason(Number(clubSelect.value)));
+   status.textContent='';
+ }catch(error){
+   status.textContent='联赛未能开档。请确认此浏览器允许网站保存数据，然后重试。';
+ }
+ finally{busy=false;render()}
+});
+status.textContent='';
 window.addEventListener('storage',render);render();

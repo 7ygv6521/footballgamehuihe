@@ -1,1 +1,28 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>教练生涯 · 十队联赛</title><link rel="stylesheet" href="./career.css"></head><body><main><header><div><small>足球战术教练</small><h1>教练生涯</h1></div><a href="./index.html">前往友谊赛</a></header><div id="app"></div><p id="status" role="status"></p></main><script type="module" src="./career.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>教练生涯 · 十队联赛</title>
+  <link rel="stylesheet" href="./career.css">
+</head>
+<body>
+  <main>
+    <header><div><small>足球战术教练</small><h1>十队联赛</h1></div><a href="./index.html">前往友谊赛</a></header>
+    <section id="signup">
+      <h2>选择执教球队</h2>
+      <p>你选择的球队将同时参加联赛和杯赛，签约后持续执教。</p>
+      <form id="club-form">
+        <label for="club">执教球队</label>
+        <select id="club" required><option value="">请选择球队</option></select>
+        <button class="primary" id="start-league" disabled>开始联赛</button>
+      </form>
+    </section>
+    <div id="app"></div>
+    <p id="status" role="status">正在读取联赛……</p>
+    <a id="retry" href="./career.html" hidden>重新打开联赛</a>
+    <noscript><p>请启用 JavaScript 后重新打开联赛。</p></noscript>
+  </main>
+  <script type="module" src="./career.js" onerror="document.getElementById('status').textContent='联赛程序加载失败，请重新打开联赛。';document.getElementById('retry').hidden=false"></script>
+</body>
+</html>

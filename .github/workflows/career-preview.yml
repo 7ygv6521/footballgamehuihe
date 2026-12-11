@@ -31,9 +31,17 @@ jobs:
             const path=process.argv[2]+'/'+name;
             fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
           }
+          // The root entry uses a base element pointing at platform-v563/.
+          for(const page of ['../index.html','../platform-v563/index.html']){
+            const path=process.argv[2]+'/'+page;
+            const html=fs.readFileSync(path,'utf8'),nav='<nav class="app-nav" aria-label="主要功能">';
+            if(!html.includes(nav))throw Error('Missing match navigation in '+page);
+            const link='<a href="../career-preview/career.html">进入联赛</a>';
+            if(!html.includes(link))fs.writeFileSync(path,html.replace(nav,nav+link));
+          }
           JS
           git -C "$site" config user.name 'github-actions[bot]'
           git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C "$site" add career-preview
+          git -C "$site" add career-preview index.html platform-v563/index.html
           git -C "$site" commit -m "Stage tested career preview $GITHUB_SHA"
           git -C "$site" push origin HEAD:refs/heads/build/career-$GITHUB_SHA
