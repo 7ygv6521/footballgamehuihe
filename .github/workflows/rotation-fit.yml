@@ -1,0 +1,17 @@
+name: Compare actual halftime substitution and bench
+on:
+  push:
+    branches: [audit/check-cup-rotation]
+permissions: {contents: read}
+jobs:
+  cup:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [901,902,903,904,905,906]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node rotation-meter.mjs ${{ matrix.seed }}
