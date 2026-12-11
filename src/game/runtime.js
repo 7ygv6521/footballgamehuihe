@@ -1258,9 +1258,9 @@ function samplePlayerMotionStage0(event,player,elapsed) {
   const d=event.motion.initialDribble;
   if(d && player===(event.motion.initialCarrier||event.actor) && elapsed<=event.impactTime)point=d.sample(elapsed).root;
   if(event.motion.owner===player && elapsed>=event.impactTime){
-    if(elapsed<event.motion.bufferEnd)point=motionLerp(track.anchor,event.motion.bufferRoot,motionEase((elapsed-event.impactTime)/(event.motion.bufferEnd-event.impactTime)));
+    if(elapsed<event.motion.bufferEnd)point=motionLerp(track.anchor,event.motion.bufferRoot||track.anchor,motionEase((elapsed-event.impactTime)/(event.motion.bufferEnd-event.impactTime)));
     else if(event.motion.recoveryDribble)point=event.motion.recoveryDribble.sample(elapsed).root;
-    else point=motionLerp(event.motion.bufferRoot,track.to,motionEase((elapsed-event.motion.bufferEnd)/(event.duration-event.motion.bufferEnd||1)));
+    else point=motionLerp(event.motion.bufferRoot||track.anchor,track.to,motionEase((elapsed-event.motion.bufferEnd)/(event.duration-event.motion.bufferEnd||1)));
   }
   const active=event.trace.animations.filter(a=>a.player===nameOf(player) && elapsed>=a.start && elapsed<a.start+a.duration);
   let pose=track.moving && elapsed<t.responseEnd? (Math.floor(elapsed*11)%2?'run_a':'run_b'):'observe';
@@ -4660,22 +4660,25 @@ function planSharedExits(e){
  for(const list of shared){
   const finalKey=p=>v45CellKey(cellOf(e.sharedExits?.get(p)?.to||playerPoint(p)));
   for(let round=0;round<list.length-1;round++){
-   const clustered=list.filter(p=>list.some(q=>p!==q&&finalKey(p)===finalKey(q)));
-   if(!clustered.length)break;
+   const clustered=list.filter(p=>!e.sharedExits?.has(p));
+   if(clustered.length<2)break;
    const choices=[];
    for(const p of clustered){
     if(p===owner||isGoalkeeper(p)||e.sharedExits?.has(p))continue;
     const involved=responders.has(p)||(e.trace.reachability||[]).some(v=>v.eligible&&v.player===nameOf(p));
-    const start=involved?latestTouch+.02:0,from=samplePlayerMotion(e,p,start).point;
-    const orig=cellOf(starts.get(p)),base=cellOf(playerPoint(p));
+    const original=starts.get(p),planned=playerPoint(p),home=cellOf(original);
+    const start=involved?(p===e.actor&&e.type==='pass'&&p!==e.contact?.carrier?(e.releaseTime||0)+.02:latestTouch+.02):0;
+    if(start>=e.duration)continue;
+    const from=start===0?original:samplePlayerMotion(e,p,start).point;
+    const orig=home,base=home;
     for(const [dc,dr] of [[0,1],[0,-1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]]){
      const col=base.col+dc,row=base.row+dr;
-     if(col<0||row<0||col>=GRID_COLS||row>=GRID_ROWS||reserved.has(v45CellKey({col,row}))||cellDistance(orig,{col,row})>1)continue;
+     if(col<0||row<0||col>=GRID_COLS||row>=GRID_ROWS||(reserved.has(v45CellKey({col,row}))&&finalKey(p)!==v45CellKey({col,row}))||cellDistance(orig,{col,row})>1)continue;
      // Cross the cell boundary by a foot, keeping the runner's real coordinates.
      const to={x:clamp(from.x,col*CELL_X+.35,(col+1)*CELL_X-.35),y:clamp(from.y,row*CELL_Y+.35,(row+1)*CELL_Y-.35)};
      const travel=dist(from,to),seconds=Math.max(.12,travel/Math.max(6,v45Performance(e,p).playbackSpeed));
      if(start+seconds>e.duration)continue;
-     choices.push({p,from:{...from},to,start,seconds,score:(involved?100:0)+travel});
+     choices.push({p,from:{...from},to,start,seconds,score:(involved?100:0)+travel+.15*dist(to,planned)});
     }
    }
    choices.sort((a,b)=>a.score-b.score);
@@ -4764,13 +4767,6 @@ function planRunningHandoff(e){
    if(partial){
     const previous=samplePlayerMotion(e,p,Math.max(0,at-.035)).point;
     runners.push({p,point:{...point},previous:{...previous},target:{...target}});
-   }
-  }
-  if(legal&&e.sharedStart){
-   // A new overlap can start at this boundary; an existing pair has its own exit path.
-   for(const list of e.sharedStart){
-    const used=new Set();
-    for(const p of list){const key=v45CellKey(cellOf(samplePlayerMotion(e,p,at).point));if(used.has(key)){legal=false;break}used.add(key);}
    }
   }
   if(!legal)continue;

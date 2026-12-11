@@ -66,7 +66,7 @@ function frame(g,e){
 }
 function finish(g,e){
  const h=e.flowHandoff,all=g.teams.flat(),pairs=pairList(all),controlled=!!(h&&(e.v437Collection?.owner||e.motion?.owner));
- const desc={round:g.state.round,slot:e.actionSlot,type:e.type,result:e.result.outcome};stats.events++;rows[e.type]=(rows[e.type]||0)+1;
+ const desc={round:g.state.round,slot:e.actionSlot,type:e.type,result:e.result.outcome,sec:e.duration,exit:e.sharedExits?.size||0,h:h?.kind,original:h?.original};stats.events++;rows[e.type]=(rows[e.type]||0)+1;
  if(h){
   stats.handoffs++;if(controlled)stats.controlled++;stats.cutSeconds+=h.saved;
   if(h.at<h.touchEnd-1e-7||h.at<(e.v437Collection?.touchAt||0)-1e-7)stats.touchEarly++;

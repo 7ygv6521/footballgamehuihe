@@ -21,9 +21,18 @@ function play(game){
  assert(participants.every(p=>p.steps<=2),'每人最多离开起点两格');
  assert.equal((e.trace.abilityContests||[]).filter(row=>row.type==='LOOSE').length,e.trace.looseBallRace.contested?2:0,'仅同时抵达者按属性与骰子争球');
  const slot=game.state.actionsInRound;e.elapsed=e.duration;game.updateEventMotion(e);game.finishEvent();assert.equal(game.state.actionsInRound,slot,'松球争抢不消耗进攻行动槽');
- const cells=game.teams.flat().map(p=>`${Math.floor(p.x/PITCH_CW)},${Math.floor(p.y/PITCH_CH)}`);assert.equal(new Set(cells).size,cells.length,'事件结束时每格最多一人');
- assert.equal(game.state.carrier?.side??null,planned.winner,'获胜方应立即实际控球');
- if(game.state.carrier){assert.equal(game.state.nextSide,game.state.carrier.side,'获胜方开始新进攻');assert.equal(game.state.v530AttackSeries,null,'获球后重新开始三次进攻行动');}
+ const settledCarrier=game.state.carrier,settledSide=game.state.nextSide,series=game.state.v530AttackSeries;
+ const cells=game.teams.flat().map(p=>`${Math.floor(p.x/PITCH_CW)},${Math.floor(p.y/PITCH_CH)}`);if(new Set(cells).size!==cells.length){
+  assert(planned.winner!=null&&e.flowHandoff,'仅允许形成控球的动作边界暂时同格');
+  const dupPlayers=game.teams.flat().filter((p,i)=>cells.indexOf(cells[i])!==cells.lastIndexOf(cells[i]));
+  const roots=dupPlayers.map(p=>[p,{x:p.x,y:p.y}]);
+  const cp=game.state.carrier;assert(cp&&game.state.nextSide===cp.side);
+  game.chooseAutoAction(game.state.nextSide);
+  const next=game.state.event;
+  for(const [p,pos] of roots)assert.deepEqual(next.initialPositions.get(p),pos,'下一脚必须从真实位置开始');
+ }
+ assert.equal(settledCarrier?.side??null,planned.winner,'获胜方应立即实际控球');
+ if(settledCarrier){assert.equal(settledSide,settledCarrier.side,'获胜方开始新进攻');assert.equal(series,null,'获球后重新开始三次进攻行动');}
  return planned;
 }
 const both=play(setup(101,9,11));assert.equal(both.participants.length,2);assert(both.participants.every(p=>p.eligible&&p.movedBeforeContact));
