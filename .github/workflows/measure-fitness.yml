@@ -1,0 +1,33 @@
+name: Measure full-season action loads
+on:
+  push:
+    branches: [audit/season-fitness-decisions]
+permissions: {contents: write}
+jobs:
+  matches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [321,322,323,324,325,326,327,328]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node meter-season.mjs ${{ matrix.seed }}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'loads-${{ matrix.seed }}', path: 'sample-*.json'}
+  collect:
+    needs: matches
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: loads-*, merge-multiple: true}
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sample-*.json
+          git commit -m 'Preserve eight seasons of observed half-by-half workloads'
+          git push origin HEAD:refs/heads/build/fitness-loads-$GITHUB_SHA
