@@ -4296,9 +4296,15 @@ function resultText(f) {
   return CLUBS[f.home] + "\u3000" + (r ? r.home + " \u2013 " + r.away : "\u5BF9") + "\u3000" + CLUBS[f.away] + (r?.penalties ? "\uFF08\u70B9\u7403 " + r.penalties.join("\u2013") + "\uFF09" : "");
 }
 function render() {
-  let s = read();
-  if (app.replaceChildren(), !s) {
-    app.innerHTML = '<section><h2>\u9009\u62E9\u6267\u6559\u7403\u961F</h2><p>\u5341\u652F\u7403\u961F\u5171\u540C\u53C2\u52A0\u8054\u8D5B\u548C\u676F\u8D5B\u3002\u7B7E\u7EA6\u540E\uFF0C\u4F60\u5C06\u6301\u7EED\u6267\u6559\u6240\u9009\u7403\u961F\u3002</p><div class="clubset">' + CLUBS.map((n, i) => '<button data-pick="' + i + '">' + n + "</button>").join("") + "</div></section>";
+  let s, signup = document.querySelector("#signup"), retry = document.querySelector("#retry");
+  try {
+    if (s = read(), s && (!Array.isArray(s.weeks) || !Number.isInteger(s.club) || !CLUBS[s.club] || !s.plan || !Array.isArray(s.history))) throw Error("\u5B58\u6863\u683C\u5F0F");
+  } catch (error) {
+    app.replaceChildren(), signup.hidden = !0, retry.hidden = !1, status.textContent = error.name === "SecurityError" ? "\u6D4F\u89C8\u5668\u9650\u5236\u4E86\u5B58\u6863\u8BBF\u95EE\u3002\u8BF7\u5141\u8BB8\u7F51\u7AD9\u5B58\u50A8\uFF0C\u6216\u7528\u72EC\u7ACB\u6D4F\u89C8\u5668\u6253\u5F00\u6B64\u9875\u3002" : "\u65E0\u6CD5\u8BFB\u53D6\u672C\u673A\u7684\u8054\u8D5B\u5B58\u6863\u3002\u539F\u5B58\u6863\u5DF2\u4FDD\u7559\u3002";
+    return;
+  }
+  if (retry.hidden = !0, signup.hidden = !!s, app.replaceChildren(), !s) {
+    document.querySelector("#start-league").disabled = busy;
     return;
   }
   let w = currentWeek(s), index = w ? s.weeks.indexOf(w) : s.weeks.length - 1, show = s.weeks[view ?? index] || s.weeks[index], my = w?.games.find((g) => g.away !== null && !g.result && [g.home, g.away].includes(s.club)), suspended = w ? Array.from({ length: 16 }, (_, i) => i + 1).filter((n) => ban(s, w.kind, s.club, n)).map((n) => n + "\u53F7 " + clubPlayer(s.club, n).name) : [];
@@ -4333,7 +4339,7 @@ app.addEventListener("click", async (e) => {
   if (!(!b || busy || b.id === "play")) {
     busy = !0, b.disabled = !0;
     try {
-      b.dataset.pick != null ? await change((s) => s || createSeason(Number(b.dataset.pick))) : b.id === "advance" ? (render(), await advance()) : b.id === "next" && (view = null, await change((s) => currentWeek(s) ? null : createSeason(s.club, Math.random, s)));
+      b.id === "advance" ? (render(), await advance()) : b.id === "next" && (view = null, await change((s) => currentWeek(s) ? null : createSeason(s.club, Math.random, s)));
     } catch (error) {
       status.textContent = "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF1A" + error.message + "\u3002\u5DF2\u5B8C\u6210\u7684\u573A\u6B21\u5DF2\u4FDD\u5B58\uFF0C\u53EF\u4EE5\u7EE7\u7EED\u3002";
     } finally {
@@ -4341,5 +4347,20 @@ app.addEventListener("click", async (e) => {
     }
   }
 });
+var clubSelect = document.querySelector("#club");
+CLUBS.forEach((name, id) => clubSelect.add(new Option(name, String(id))));
+document.querySelector("#club-form").addEventListener("submit", async (event) => {
+  if (event.preventDefault(), !(busy || clubSelect.value === "")) {
+    busy = !0, document.querySelector("#start-league").disabled = !0;
+    try {
+      await change((s) => s || createSeason(Number(clubSelect.value))), status.textContent = "";
+    } catch {
+      status.textContent = "\u8054\u8D5B\u672A\u80FD\u5F00\u6863\u3002\u8BF7\u786E\u8BA4\u6B64\u6D4F\u89C8\u5668\u5141\u8BB8\u7F51\u7AD9\u4FDD\u5B58\u6570\u636E\uFF0C\u7136\u540E\u91CD\u8BD5\u3002";
+    } finally {
+      busy = !1, render();
+    }
+  }
+});
+status.textContent = "";
 window.addEventListener("storage", render);
 render();
