@@ -7,7 +7,7 @@ const actor=(id,from,target,maxSteps=1)=>({id,side:0,from,maxSteps,intent:{kind:
 for(const side of [0,1])for(const dx of [-1,0,1])for(const [c,r] of [[3,3],[1,1],[19,11],[10,6]]){
  const orig=at(c,r,dx),station=at(c,r,-dx),west=at(c-1,r),east=at(c+1,r);
  const g=turn([actor('a',orig,east),actor('z',west,station)],[{id:'stayer',side,...station}]);
- assert.equal(g.checks.finalCellsUnique,true);assert.deepEqual(g.movements[0].to,east);
+ assert.equal(g.checks.finalCellsUnique,true);assert(Math.hypot(g.movements[0].to.x-east.x,g.movements[0].to.y-east.y)<1e-8);
  assert.notEqual(Math.floor(g.movements.find(q=>q.id==='z').to.x/W)+','+Math.floor(g.movements.find(q=>q.id==='z').to.y/H),c+','+r);
  assert.deepEqual(g.objectPositions.stayer,{id:'stayer',side,...station});
  const b=turn([actor('a',orig,orig),actor('b',station,station)]);

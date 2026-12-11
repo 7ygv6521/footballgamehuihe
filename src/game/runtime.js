@@ -1005,6 +1005,7 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
   event.trace.pressPolicy.carrierStationaryBeforeContact=event.pressPolicy.mode==='protect'&&dist(event.initialPositions.get(protectedCarrier),playerPoint(protectedCarrier))<.001;
   prepareEventMotion(event);
   sanitizeNetPresentation(event,{cell:cellOf,pathLength});
+  planSharedExits(event);
   planRunningHandoff(event);
   if(type==='carry' && event.contact)state.stats[event.contact.challenger.side].tackles++;
   event.trace.positionsPlanned=snapshotAllPositions();
@@ -4607,6 +4608,8 @@ function samplePlayerMotionStage19(e,p,t){
  const motion=samplePlayerMotionStage18(e,p,t);
  const correction=e.playbackTerminalCorrections?.get(p);
  if(correction){const span=Math.min(.48,e.duration*.42),q=motionEase((t-(e.duration-span))/span);motion.point={x:motion.point.x+correction.dx*q,y:motion.point.y+correction.dy*q};}
+ const exit=e.sharedExits?.get(p);
+ if(exit&&t>=exit.start){motion.point=motionLerp(exit.from,exit.to,motionEase(clamp((t-exit.start)/exit.seconds,0,1)));}
  return applyMatchAtomicPose(e,p,t,motion);
 }
 function installPlaybackSeam(entryPositions,entryBall){
@@ -4637,6 +4640,55 @@ function applyPlaybackSeam(e){
 // Take a handoff only after the receiver, the ball and every duel have
 // finished. Retain the original animation clock while sampling the source
 // clip. Logical coordinates change only when that earlier boundary is reached.
+// Separate only players who actually shared a cell when this action began.
+function planSharedExits(e){
+ const all=teams.flat(),starts=e.initialPositions,groups=new Map();
+ for(const p of all){
+  const key=v45CellKey(cellOf(starts.get(p)));
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(p);
+ }
+ const shared=[...groups.values()].filter(list=>list.length>1);
+ if(!shared.length)return;
+ e.sharedStart=shared;
+ if(e.v434Preparation||e.v445Static)return;
+ const reserved=new Set(all.map(p=>v45CellKey(cellOf(playerPoint(p)))));
+ const owner=e.v437Collection?.owner||e.gridPickup?.owner||e.motion?.owner;
+ const responders=new Set([e.actor,e.result.receiver,...(e.responses||[]).map(r=>r.player),e.contact?.carrier,e.contact?.challenger,e.contact?.helper]);
+ const latestTouch=Math.max(e.impactTime||0,e.gridPickup?.time||0,e.v437Collection?.touchAt||0,
+  e.v437Rebound?.end||0,...(e.trace.reachability||[]).filter(v=>v.eligible).map(v=>v.contactTime||0));
+ for(const list of shared){
+  const finalKey=p=>v45CellKey(cellOf(e.sharedExits?.get(p)?.to||playerPoint(p)));
+  for(let round=0;round<list.length-1;round++){
+   const clustered=list.filter(p=>list.some(q=>p!==q&&finalKey(p)===finalKey(q)));
+   if(!clustered.length)break;
+   const choices=[];
+   for(const p of clustered){
+    if(p===owner||isGoalkeeper(p)||e.sharedExits?.has(p))continue;
+    const involved=responders.has(p)||(e.trace.reachability||[]).some(v=>v.eligible&&v.player===nameOf(p));
+    const start=involved?latestTouch+.02:0,from=samplePlayerMotion(e,p,start).point;
+    const orig=cellOf(starts.get(p)),base=cellOf(playerPoint(p));
+    for(const [dc,dr] of [[0,1],[0,-1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]]){
+     const col=base.col+dc,row=base.row+dr;
+     if(col<0||row<0||col>=GRID_COLS||row>=GRID_ROWS||reserved.has(v45CellKey({col,row}))||cellDistance(orig,{col,row})>1)continue;
+     // Cross the cell boundary by a foot, keeping the runner's real coordinates.
+     const to={x:clamp(from.x,col*CELL_X+.35,(col+1)*CELL_X-.35),y:clamp(from.y,row*CELL_Y+.35,(row+1)*CELL_Y-.35)};
+     const travel=dist(from,to),seconds=Math.max(.12,travel/Math.max(6,v45Performance(e,p).playbackSpeed));
+     if(start+seconds>e.duration)continue;
+     choices.push({p,from:{...from},to,start,seconds,score:(involved?100:0)+travel});
+    }
+   }
+   choices.sort((a,b)=>a.score-b.score);
+   const best=choices[0];if(!best)break;
+   (e.sharedExits??=new Map()).set(best.p,best);
+   reserved.add(v45CellKey(cellOf(best.to)));
+  }
+ }
+}
+function commitSharedExits(e){
+ if(e.elapsed<e.duration||!e.sharedExits)return;
+ for(const [p] of e.sharedExits){p.tx=p.x;p.ty=p.y;}
+}
 function planRunningHandoff(e){
  // An unreachable candidate is not another touch. Once a deflection or a
  // missed aerial has actually finished rolling or falling, only presentation
@@ -4702,7 +4754,7 @@ function planRunningHandoff(e){
   let legal=true;
   for(const p of players){
    const point=samplePlayerMotion(e,p,at).point,id=v416PlayerId(p);
-   const target=playerPoint(p),gap=dist(point,target);
+   const target=e.sharedExits?.get(p)?.to||playerPoint(p),gap=dist(point,target);
    if(!Number.isFinite(gap)){legal=false;break;}
    const partial=gap>.025;
    if(partial&&(owner?p===owner:(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p))))){legal=false;break;}
@@ -4712,6 +4764,13 @@ function planRunningHandoff(e){
    if(partial){
     const previous=samplePlayerMotion(e,p,Math.max(0,at-.035)).point;
     runners.push({p,point:{...point},previous:{...previous},target:{...target}});
+   }
+  }
+  if(legal&&e.sharedStart){
+   // A new overlap can start at this boundary; an existing pair has its own exit path.
+   for(const list of e.sharedStart){
+    const used=new Set();
+    for(const p of list){const key=v45CellKey(cellOf(samplePlayerMotion(e,p,at).point));if(used.has(key)){legal=false;break}used.add(key);}
    }
   }
   if(!legal)continue;
@@ -4724,7 +4783,7 @@ function planRunningHandoff(e){
 
 function updateRunningHandoff(e){
  const h=e.flowHandoff;
- if(!h)return updateEventMotionStage8(e);
+ if(!h){updateEventMotionStage8(e);commitSharedExits(e);return;}
  const time=Math.min(e.elapsed,h.at);
  const elapsed=e.elapsed;
  e.elapsed=time;e.duration=h.original;
@@ -4740,6 +4799,7 @@ function updateRunningHandoff(e){
   }
  }finally{e.duration=h.at;e.elapsed=elapsed;}
  if(time>=h.at){
+  commitSharedExits(e);
   // Preserve the planned end in the audit while recording where the runner
   // really was when play passed to the receiver.
   for(const movement of e.trace.movements){

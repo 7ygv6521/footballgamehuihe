@@ -1,7 +1,7 @@
 name: Shared-cell control handoff acceptance
 on:
   push:
-    branches: [audit/shared-control-acceptance]
+    branches: [audit/shared-control-acceptance-v2]
 permissions: {contents: read}
 jobs:
   matches:
