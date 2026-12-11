@@ -4665,9 +4665,13 @@ function planSharedExits(e){
    const choices=[];
    for(const p of clustered){
     if(p===owner||isGoalkeeper(p)||e.sharedExits?.has(p))continue;
-    const involved=responders.has(p)||(e.trace.reachability||[]).some(v=>v.eligible&&v.player===nameOf(p));
+    const reaches=(e.trace.reachability||[]).filter(v=>v.eligible&&v.player===nameOf(p));
+    const involved=responders.has(p)||reaches.length>0;
     const original=starts.get(p),planned=playerPoint(p),home=cellOf(original);
-    const start=involved?(p===e.actor&&e.type==='pass'&&p!==e.contact?.carrier?(e.releaseTime||0)+.02:latestTouch+.02):0;
+    const touched=e.contact&&[e.contact.carrier,e.contact.challenger,e.contact.helper].includes(p);
+    const start=Math.max(touched?latestTouch+.02:0,p===e.actor&&['shoot','pass'].includes(e.type)?(e.releaseTime||0)+.02:0,
+      ...reaches.map(v=>(v.contactTime||0)+.02),
+      e.result.aerial||e.specialMoves?.length||e.trace.routine?latestTouch+.02:0);
     if(start>=e.duration)continue;
     const from=start===0?original:samplePlayerMotion(e,p,start).point;
     const orig=home,base=home;
@@ -4677,8 +4681,12 @@ function planSharedExits(e){
      // Cross the cell boundary by a foot, keeping the runner's real coordinates.
      const to={x:clamp(from.x,col*CELL_X+.35,(col+1)*CELL_X-.35),y:clamp(from.y,row*CELL_Y+.35,(row+1)*CELL_Y-.35)};
      const travel=dist(from,to),seconds=Math.max(.12,travel/Math.max(6,v45Performance(e,p).playbackSpeed));
-     if(start+seconds>e.duration)continue;
-     choices.push({p,from:{...from},to,start,seconds,score:(involved?100:0)+travel+.15*dist(to,planned)});
+     const window=e.duration-start;if(seconds>window&&travel>Math.max(6,v45Performance(e,p).playbackSpeed)*window*1.5)continue;
+     // Fit a short separation to the available action, with a capped running pace.
+     const control=e.v437Collection?.touchAt??(e.impactTime||e.duration);
+     const fitted=Math.max(seconds/1.5,Math.min(seconds,Math.max(.08,control-start)));
+     choices.push({p,from:{...from},to,start,seconds:Math.min(window,fitted),
+       score:start*20+(involved?.08:0)+travel+.15*dist(to,planned)});
     }
    }
    choices.sort((a,b)=>a.score-b.score);
