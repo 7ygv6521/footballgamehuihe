@@ -1,0 +1,36 @@
+name: Render pass control preview
+on:
+  push:
+    branches: [audit/pass-control-clips]
+permissions: {contents: write}
+jobs:
+  movies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm ci
+          npm run build:game
+          npm install --prefix "$RUNNER_TEMP/pw" playwright-core@1.55.0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk
+          python3 -m http.server 8822 --directory public >/tmp/replay-server.log 2>&1 &
+          node render-movies.mjs
+          node make-gallery.mjs
+      - uses: actions/upload-artifact@v4
+        with: {name: match-replays, path: handoff-videos/}
+      - name: Stage gallery
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          mkdir -p "$site/pass-control-preview"
+          cp handoff-videos/* "$site/pass-control-preview/"
+          node stage-control-game.mjs "$site"
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add pass-control-preview
+          git -C "$site" commit -m 'Preview controlled passes and four verified match replays'
+          git -C "$site" push origin HEAD:refs/heads/build/pass-control-review-$GITHUB_SHA
