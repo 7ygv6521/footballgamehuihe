@@ -7,7 +7,7 @@ const player=id=> (id.startsWith('0-')?'蓝':'红')+id.split('-')[1]+'号';
 const tag=t=>({pass:'传球',carry:'带球',duel:'过人',shoot:'射门',tackle:'抢断',scramble:'争抢松球'})[t]||t;
 const noop=()=>{};
 export async function replay(kind,selection=null){
- const seed=454,dt=1/30;
+ const overlap=kind==='overlap',seed=overlap?459:454,dt=overlap?1/24:1/30;
  globalThis.recreateRound14=kind==='fixed';
  let rng=13579246;const random=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
  Math.random=random;
@@ -19,13 +19,13 @@ export async function replay(kind,selection=null){
  records:{update:noop,archive:noop,newMatch:noop},assetUrl:assets});
  const canvas=document.querySelector('#game-container canvas'),output=document.createElement('canvas');
  output.width=960;output.height=540;const ctx=output.getContext('2d');
- g.applyFormation(0);g.startMatch();rng=seed;
+ g.applyFormation(overlap?seed%10:0);g.startMatch();rng=seed;if(overlap)g.setPlaybackTempo(.7);
 
  function begin(e){const owner=e?.v437Collection?.owner||e?.gridPickup?.owner||e?.motion?.owner;
  return e?{e,owner,id:owner&&id(owner),round:g.state.round,slot:e.actionSlot,start:tick,run:0,best:0,ids:[],bestIds:[],lastBall:null,prev:{},bestStart:0}:null}
 
  function consider(a,next){
-  if(!a||!next||want||!a.owner)return;
+  if(!a||!next||want||(!a.owner&&!overlap))return;
   const e=a.e,c=e.v437Collection,h=e.flowHandoff;
   const exact=kind==='fixed'&&a.start===2177&&a.round===14&&e.actionSlot===3&&e.result.outcome==='intercept';
   const race=kind==='race'&&e.type==='scramble'&&a.round===8&&e.v546Race?.chases.length===2&&
@@ -33,13 +33,15 @@ export async function replay(kind,selection=null){
     Math.abs(e.v546Race.chases[0].arrivalTime-e.v546Race.chases[1].arrivalTime)<=e.v546Race.simultaneousWindow;
   const free=kind==='free'&&e.result.restart?.kind==='direct_free'&&e.result.outcome==='intercept'&&c&&e.duration-c.touchAt>.3;
   const normal=kind==='receive'&&e.type==='pass'&&e.result.outcome==='complete'&&h?.kind==='reception'&&next.actor===a.owner;
-  if(!(exact||race||free||normal))return;
+  const sample=OVERLAP_SAMPLE;
+  const same=overlap&&a.round===sample.round&&e.actionSlot===sample.slot&&e.type===sample.type&&e.result.outcome===sample.result&&Math.abs(e.duration-sample.sec)<.0001;
+  if(!(exact||race||free||normal||same))return;
   if(exact&&(!h||Math.abs(h.at-.71093)>.002||next.type!=='carry'||next.actor!==a.owner||
     !h.runners.some(r=>id(r.p)==='0-3'&&dist(pt(next.initialPositions.get(r.p)),pt(r.point))<.001)))throw Error('Round 14 handoff mismatch');
-  const focus=race?e.v546Race.chases.map(ch=>id(ch.player)):exact?[a.id,'0-3']:[a.id,id(e.actor)];
+  const focus=same?sample.pairs[0].split('/'):race?e.v546Race.chases.map(ch=>id(ch.player)):exact?[a.id,'0-3']:[a.id,id(e.actor)];
   want={kind,seed,dt,round:a.round,slot:a.slot,focus,owner:a.id,actor:id(e.actor),nextActor:id(next.actor),
    next:next.type,eventType:e.type,eventStart:a.start,boundary:tick,controlAt:c?.touchAt??null,plannedEnd:e.duration,
-   start:Math.max(1,a.start-Math.round((race?1.15:.33)/dt)),end:tick+Math.ceil(1.5/dt)};
+   start:Math.max(1,a.start-Math.round((same?1.1:race?1.15:.33)/dt)),end:tick+Math.ceil(1.5/dt)};
  }
  function finish(){
   const m=want;
@@ -49,7 +51,7 @@ export async function replay(kind,selection=null){
   const width=Math.min(1850,Math.max(680,xmax-xmin+160,(ymax-ymin+130)*16/9)),height=width*9/16;
   const bound=(n,a,b)=>Math.max(a,Math.min(b,n));
   m.crop=[bound((xmin+xmax-width)/2,0,1920-width),bound((ymin+ymax-height)/2-20,185,955-height),width,height];
-  const blurbs={fixed:'蓝 4 号断球后开始带球。青圈里的蓝 3 号从截停位置进入下一动作。',race:'带球被破坏后球滚开。等球停稳，两队各有一名球员争球。',free:'任意球被截后，黄圈球员已接到球。请看接球到下一动作之间的节奏。',receive:'黄圈是接球队员。看他接住队友的传球后怎样开始下一动作。'};
+  const blurbs={overlap:'两名球员在连续两次动作结束时都落在同一格。可以半速观察两人和球是否仍然各走各的路线。',fixed:'蓝 4 号断球后开始带球。青圈里的蓝 3 号从截停位置进入下一动作。',race:'带球被破坏后球滚开。等球停稳，两队各有一名球员争球。',free:'任意球被截后，黄圈球员已接到球。请看接球到下一动作之间的节奏。',receive:'黄圈是接球队员。看他接住队友的传球后怎样开始下一动作。'};
   m.blurb=blurbs[kind];meta=m;completed=true;
  }
  function stamp(x,y,str,color){
@@ -65,7 +67,7 @@ export async function replay(kind,selection=null){
    ctx.beginPath();ctx.ellipse(a,b+2,15,6,0,0,2*Math.PI);ctx.lineWidth=2.3;ctx.strokeStyle=color;ctx.stroke();
    stamp(a+(m.focus.length>1?(i?29:-29):0),b-(i?48:69),player(pid),color)
   });
-  const phase=tick>=m.boundary?'下一动作 · '+tag(m.next):m.kind==='race'?(tick<m.eventStart?'球被碰开':'双方争球'):m.kind==='free'?'任意球与拦截':m.kind==='fixed'?'断球前后':'传球与接应';
+  const phase=tick>=m.boundary?'下一动作 · '+tag(m.next):m.kind==='race'?(tick<m.eventStart?'球被碰开':'双方争球'):m.kind==='overlap'?'观察同格两人':m.kind==='free'?'任意球与拦截':m.kind==='fixed'?'断球前后':'传球与接应';
   ctx.font='bold 19px "Noto Sans CJK SC",sans-serif';ctx.fillStyle='rgba(10,19,23,.90)';ctx.fillRect(12,12,ctx.measureText(phase).width+24,36);
   ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(phase,24,37);
   images.push(output.toDataURL('image/jpeg',.86).split(',')[1]);

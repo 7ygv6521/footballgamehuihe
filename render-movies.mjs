@@ -6,7 +6,8 @@ import {build} from 'esbuild';
 const {chromium}=await import(process.env.RUNNER_TEMP+'/pw/node_modules/playwright-core/index.mjs');
 const dir='public/game-v5-63',out='handoff-videos';
 fs.mkdirSync(out,{recursive:true});
-await build({entryPoints:['show-entry.js'],bundle:true,format:'esm',plugins:[{name:'restore-original-match-prefix',setup(b){
+const sample=JSON.parse(fs.readFileSync('overlap-input/result-459.json','utf8')).samples.persistent[0];console.log('PAIR_CASE',JSON.stringify([sample.round,sample.slot,sample.type,sample.pairs]));
+await build({define:{OVERLAP_SAMPLE:JSON.stringify(sample)},entryPoints:['show-entry.js'],bundle:true,format:'esm',plugins:[{name:'restore-original-match-prefix',setup(b){
  b.onLoad({filter:/src\/game\/runtime\.js$/},({path})=>{
   const code=fs.readFileSync(path,'utf8'),key="const collectedPass=e.type===";
   assert.equal(code.split(key).length,2);
@@ -17,7 +18,7 @@ fs.writeFileSync(dir+'/laboratory.html',fs.readFileSync(dir+'/index.html','utf8'
 const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
 const metadata=[];
 try{
- for(const kind of ['fixed','receive','race','free']){
+ for(const kind of ['fixed','receive','race','free','overlap']){
   async function run(meta){
    const page=await browser.newPage({viewport:{width:1280,height:800}});
    try{

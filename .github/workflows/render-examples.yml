@@ -2,12 +2,18 @@ name: Render pass control preview
 on:
   push:
     branches: [audit/pass-control-clips]
-permissions: {contents: write}
+permissions: {contents: write, actions: read}
 jobs:
   movies:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: result-459
+          path: overlap-input
+          run-id: 48729645053
+          github-token: ${{ github.token }}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - run: |
