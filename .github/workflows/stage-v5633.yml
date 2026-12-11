@@ -1,0 +1,37 @@
+name: Stage V5.63.3 release
+on:
+  push:
+    branches: [audit/stage-v5633-release]
+permissions: {contents: write}
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          npm ci
+          npm run build:game
+          node scripts/check-career.mjs
+          node scripts/verify-loose-race.mjs
+          npm install --prefix "$RUNNER_TEMP/check" playwright-core@1.55.0
+          python3 -m http.server 8810 --directory public >"$RUNNER_TEMP/http.log" 2>&1 &
+          node scripts/check-career-browser.mjs
+      - name: Stage source build and Pages files
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          node stage-v5633.mjs "$site"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add index.html platform-v563/index.html career-preview/index.html career-preview/career.html game-v5-63-2 game-v5-63-3
+          git -C "$site" commit -m 'Publish V5.63.3 match and league from the official entries'
+          git -C "$site" push origin HEAD:refs/heads/build/v5633-pages-$GITHUB_SHA
+          git switch --detach 4c7cc310bebedb2ff7bb11e232aed6e58a9d3a85
+          git add -f public/game-v5-63-2 public/game-v5-63-3 public/index.html
+          git commit -m 'Record the verified V5.63.3 web distribution and its rollback'
+          git push origin HEAD:refs/heads/build/v5633-source-$GITHUB_SHA
