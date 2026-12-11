@@ -43,6 +43,8 @@ while(currentWeek(season)){
   const finish=g=>{const active=new Set(g.teams.flat());const players=[...rows].map(([p,r])=>[r.c,r.n,r.s,r.role,+active.has(p),...r.h.flat().map(x=>Math.round(x*100)/100)]);games.push([week.kind,week.round,players]);};
   const result=measureMatch(season,week,f,observe,finish);
   assert(recordResult(season,f.id,result));
+  // Flush each match's queued record updates before constructing the next game's roster.
+  await new Promise(resolve=>setImmediate(resolve));
  }
 }
 assert.equal(games.length,99);assert(games.every(g=>g[2].every(p=>p.slice(5).every(Number.isFinite))));fs.writeFileSync('sample-'+seed+'.json',JSON.stringify(games));console.log('FINISHED',seed,games.length);

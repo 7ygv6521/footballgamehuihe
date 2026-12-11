@@ -1,12 +1,12 @@
 name: Measure full-season action loads
 on:
   push:
-    branches: [audit/season-fitness-decisions]
+    branches: [audit/season-fitness-checkpoints]
 permissions: {contents: write}
 jobs:
   matches:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
