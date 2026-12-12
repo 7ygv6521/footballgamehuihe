@@ -3,7 +3,7 @@ import {formMultiplier} from './mental-form.js';
 // One cached continuous uniform execution roll per actor and action.
 export const DICE_CONFIG=EXECUTION_DICE;
 export const WEIGHTS=EXECUTION_WEIGHTS;
-export function rating(player,kind){return Object.entries(WEIGHTS[kind]).reduce((n,[k,w])=>n+Math.max(1,Math.min(10,player[k]??5))*w,0)*formMultiplier(player);}
+export function rating(player,kind){return Object.entries(WEIGHTS[kind]).reduce((n,[k,w])=>n+Math.max(1,Math.min(10,player[k]??5))*w,0)*formMultiplier(player)*(player.auditModifiers?.[2]??1);}
 export function upper(player,kind,factor=1){return rating(player,kind)*DICE_CONFIG.scale*Math.max(.25,Math.min(1,factor));}
 export function roll(ceiling,u){if(!(ceiling>0)||!(u>=0&&u<1))throw Error('Invalid dice input');return ceiling*u;}
 export function winProbability(attack,defenders){
