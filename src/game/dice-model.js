@@ -18,6 +18,19 @@ export function winProbability(attack,defenders){
 export function once(event,key,ceiling,random,meta={}){
  const cache=event._executionDice??=new Map();
  if(cache.has(key))return cache.get(key);
+ const p=event.actor,kind=meta.kind;
+ let affected=null;
+ if(p&&!event.result?.restart){
+   if(kind==='pass'&&event.target&&event.start&&Math.hypot(event.target.x-event.start.x,event.target.y-event.start.y)>=28)affected=p;
+   if(kind==='shot'&&event.start&&Math.abs((p.side===0?116.05263158:0)-event.start.x)>=16)affected=p;
+   if(kind==='tackle'&&event.contact){
+    const c=event.contact;
+    if(c.challenger&&event.result.slide&&key==='tackle:'+c.challenger.side+'-'+c.challenger.num)affected=c.challenger;
+    if(c.helper&&c.helperSlide&&key==='tackle:'+c.helper.side+'-'+c.helper.num)affected=c.helper;
+   }
+ }
+ const exhaustion=Math.max(0,Math.min(1,(90-(affected?.workloadFitness??100))/30));
+ if(exhaustion>0){ceiling*=1-.06*exhaustion;event.fatigueHits=(event.fatigueHits||0)+1}
  const u=random('执行骰:'+key,event),value={key,upper:ceiling,u,score:roll(ceiling,u),...meta};cache.set(key,value);
  (event.trace.executionDice??=[]).push(value);return value;
 }

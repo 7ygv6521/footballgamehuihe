@@ -1,6 +1,6 @@
 import {createGame} from '../runtime.js';
 import {configureFixture,fixtureResult} from './fixture.js';
-export function measureMatch(s,w,f,observe,finish){
+export function measureMatch(s,w,f,observe,finish,start,half){
 const noop=()=>{};
 const node = {
   style: {},
@@ -37,9 +37,9 @@ const game = createGame({
 
 
 const ids=configureFixture(game,s,w,f);
-game.startMatch();
+start(game,ids);game.startMatch();
 for(let i=0;i<3500 && game.state.phase!=='end';i++){
-  if(game.state.phase==='halftime'){game.resumeSecondHalf();continue}
+  if(game.state.phase==='halftime'){game.resumeSecondHalf();half(game);continue}
   if(game.state.phase==='tactics')game.advanceRound();
   if(!game.state.event)game.chooseAutoAction(game.state.nextSide);
   const e=game.state.event;
