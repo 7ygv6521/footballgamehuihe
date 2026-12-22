@@ -823,7 +823,7 @@ function planSimultaneousMovementStage0(event,responses){
   if(kind==='SAVE'){const target=responses.find(r=>r.player===p&&r.kind==='SAVE')?.target;if(target){const mid=cellPoint(c.col,c.row),guard={x:clamp(target.x,mid.x-CELL_X/2+.12,mid.x+CELL_X/2-.12),y:clamp(target.y,mid.y-CELL_Y/2+.12,mid.y+CELL_Y/2-.12)};c={...c,point:guard,path:[...c.path,...(dist(c.path.at(-1),guard)>.01?[guard]:[])]};}}
   if(event.type==='carry'&&p===event.actor&&event.result.moveIntent==='dribble')c=v46StopAtEncounter(event,c);
   const arrival=pathLength(c.path)/perf.playbackSpeed;
-  const startTime=kind==='KEEPER_RETURN'&&p===event.actor&&event.type==='pass'?v45Release(event)+.03:event.type==='shoot'&&['BLOCK','SAVE'].includes(kind)?v45Release(event)+.025+(10-p.awareness)*.006:0;
+  const startTime=kind==='KEEPER_RETURN'&&p===event.actor&&event.type==='pass'?v45Release(event)+.03:event.type==='shoot'&&['BLOCK','SAVE'].includes(kind)?v45Release(event)+(.025+(10-p.awareness)*.006)*(p.auditLag||1):p.side!==event.side&&['PRESS','DOUBLE_PRESS','CHALLENGE','INTERCEPT','CUT_LANE','APPROACH'].includes(kind)?.025*((p.auditLag||1)-1):0;
   event.trace.movements.push({player:nameOf(p),duty:kind,startTime,from:{...event.initialPositions.get(p)},to:c.point,path:c.path,score:Number((c.score||0).toFixed(2)),maxSteps:perf.maxSteps,pathSteps:c.steps,arrivalTime:Number((arrival+startTime).toFixed(4)),speed:perf.speed,performance:perf});
   p.tx=c.point.x;p.ty=c.point.y;reserved.add(v45CellKey(c));moved.add(p);p.reaction=p===event.actor?'主动·'+kind:kind;
  };
@@ -2625,8 +2625,8 @@ function v47ContactReach(p,type){return isGoalkeeper(p)?2.1+effectiveRating(p,'g
 function v47TouchReady(p,root,ball,time,type,from){
  if((ball.z||0)>(isGoalkeeper(p)?2.2:1.35))return false;
  const forward=attackDir(p.side)*(ball.x-root.x),turn=forward<-.5?.035:0;
- const reaction=type==='shoot'?.04:.025;
- return time>=reaction+turn && (!from||dist(from,root)<=Math.max(0,time)*movementPerformance(p,'run',.5,.5,.5,0).playbackSpeed+CELL_X);
+ const reaction=(type==='shoot'?.04:.025)*(p.auditLag||1);
+ return time>=reaction+turn && (!from||dist(from,root)<=Math.max(0,time-reaction*(1-1/(p.auditLag||1)))*movementPerformance(p,'run',.5,.5,.5,0).playbackSpeed+CELL_X);
 }
 function v47RouteThreats(actor,route,type){
  const blockers=new Set(teams.flat().map(p=>v45CellKey(cellOf(playerPoint(p))))),threats=[];
@@ -2636,7 +2636,7 @@ function v47RouteThreats(actor,route,type){
   const reach=v47ContactReach(p,type),time=.12+route.duration*routeTimeAtT(route,hit.t),perf=movementPerformance(p,'run',.5,.5,.5,0);
   let possible=hit.distance<=reach,arrival=0;
   if(!possible){const occupied=new Set(blockers);occupied.delete(v45CellKey(cellOf(root)));const path=findGridPath(cellOf(root),cellOf(hit.point),occupied,perf.maxSteps);
-   if(path){const points=path.map(c=>cellPoint(c.col,c.row));points[0]=root;const end=ballContactAnchor(p,hit.point);points[points.length-1]=end;arrival=pathLength(points)/perf.playbackSpeed+.055;possible=arrival<=time;}
+   if(path){const points=path.map(c=>cellPoint(c.col,c.row));points[0]=root;const end=ballContactAnchor(p,hit.point);points[points.length-1]=end;arrival=pathLength(points)/perf.playbackSpeed+.055*(p.auditLag||1);possible=arrival<=time;}
   }
   if(!possible||!v47TouchReady(p,root,hit.point,time,type))continue;
   const risk=clamp(.30+effectiveRating(p,'pressing')*.045+effectiveRating(p,'awareness')*.025-(arrival>0?.12:0),.2,.95);
@@ -4435,7 +4435,7 @@ function v540PlanConcurrentPassDefence(e){
    if(target.col<0||target.col>=GRID_COLS||target.row<0||target.row>=GRID_ROWS||occupied.has(v45CellKey(target)))continue;
    if(!target.intercept&&cellDistance(target,end)!==1)continue;
    const route=findGridPath(start,target,blocked,Math.min(2,perf.maxSteps));if(!route||route.length<2)continue;
-   const path=route.map((c,i)=>i?cellPoint(c.col,c.row):{...from}),steps=route.length-1,arrival=flightStart+pathLength(path)/perf.playbackSpeed;
+   const path=route.map((c,i)=>i?cellPoint(c.col,c.row):{...from}),steps=route.length-1,arrival=flightStart+.025*((p.auditLag||1)-1)+pathLength(path)/perf.playbackSpeed;
    const to=path.at(-1),leavesDanger=dist(from,ownGoal)<42&&dist(to,ownGoal)>dist(from,ownGoal)+CELL_X*.75;
    if(leavesDanger&&!teams[1-e.side].some(q=>q!==p&&!isGoalkeeper(q)&&dist(playerPoint(q),ownGoal)<dist(from,ownGoal)&&Math.abs(playerPoint(q).y-to.y)<=2*CELL_Y))continue;
    const ballArrival=target.intercept?v45Release(e)+e.ballRoute.duration*routeTimeAtT(e.ballRoute,target.enter):target.aerial?v45Release(e)+e.ballRoute.duration:Infinity;
@@ -4453,7 +4453,7 @@ function v540PlanConcurrentPassDefence(e){
  choices.sort((a,b)=>b.score-a.score||a.p.num-b.p.num);
  const selected=choices[0];if(!selected)return;
  const {p,from,perf,path,steps,to,intercept,aerial}=selected,id=v416PlayerId(p);
- e.trace.movements.push({player:nameOf(p),playerId:id,duty:intercept?'CUT_LANE':aerial?'AERIAL_DEFEND':'MARK',from:{...from},to:{...to},path,pathSteps:steps,maxSteps:perf.maxSteps,startTime:flightStart,arrivalTime:flightStart+pathLength(path)/perf.playbackSpeed,speed:perf.speed,performance:perf,ordinaryOffBall:true,turnExecution:true,defensiveTeamRun:true,flightReleaseOnly:firstFlight});
+ e.trace.movements.push({player:nameOf(p),playerId:id,duty:intercept?'CUT_LANE':aerial?'AERIAL_DEFEND':'MARK',from:{...from},to:{...to},path,pathSteps:steps,maxSteps:perf.maxSteps,startTime:flightStart+.025*((p.auditLag||1)-1),arrivalTime:flightStart+.025*((p.auditLag||1)-1)+pathLength(path)/perf.playbackSpeed,speed:perf.speed,performance:perf,ordinaryOffBall:true,turnExecution:true,defensiveTeamRun:true,flightReleaseOnly:firstFlight});
  p.tx=to.x;p.ty=to.y;p.reaction=intercept?'CUT_LANE':aerial?'AERIAL_DEFEND':'MARK';p.v530DefRunSeries=ledger.id;ledger.defensiveRuns++;
  e.v540ConcurrentDefense={playerId:id,from:{...from},to:{...to},path,steps,contactRequested:false,interceptOpportunity:intercept,aerialLanding:aerial,coverageGain:selected.coverageGain,beforeVerdict:true};
 }
@@ -4490,7 +4490,7 @@ function v540PlanConcurrentDribbleDefence(e){
  }
  choices.sort((a,b)=>b.score-a.score||a.p.num-b.p.num);
  const selected=choices[0];if(!selected)return;
- const {p,from,perf,route,steps,canChallenge}=selected,path=route.map((c,i)=>i?cellPoint(c.col,c.row):{...from}),to=path.at(-1),id=v416PlayerId(p),movement={player:nameOf(p),playerId:id,duty:canChallenge?'PRESS':'COVER',from:{...from},to:{...to},path,pathSteps:steps,maxSteps:perf.maxSteps,arrivalTime:pathLength(path)/perf.playbackSpeed,speed:perf.speed,performance:perf,ordinaryOffBall:true,turnExecution:true,defensiveTeamRun:true,concurrentDefence:true};
+ const {p,from,perf,route,steps,canChallenge}=selected,path=route.map((c,i)=>i?cellPoint(c.col,c.row):{...from}),to=path.at(-1),id=v416PlayerId(p),movement={player:nameOf(p),playerId:id,duty:canChallenge?'PRESS':'COVER',from:{...from},to:{...to},path,pathSteps:steps,maxSteps:perf.maxSteps,startTime:.025*((p.auditLag||1)-1),arrivalTime:.025*((p.auditLag||1)-1)+pathLength(path)/perf.playbackSpeed,speed:perf.speed,performance:perf,ordinaryOffBall:true,turnExecution:true,defensiveTeamRun:true,concurrentDefence:true};
  e.trace.movements.push(movement);p.tx=to.x;p.ty=to.y;p.reaction=canChallenge?'PRESS':'COVER';p.v530DefRunSeries=ledger.id;ledger.defensiveRuns++;
  if(canChallenge){
   e.result.moveIntent='dribble';
