@@ -85,7 +85,7 @@ function play(index,variant,sub=false){
   const {start,h}=rows.get(p);
   const used=a=>.195*a[0]+.30*a[1]+.12*a[2]+.30*a[3]+a[4];
   const v=Math.max(0,start-(1-.07*(p.stamina-5))*((second ? .75 : 1)*used(h[0])+used(h[1])));
-  p.auditEnergy=v;p.auditModifiers=modifiers(v);p.auditLag=p.role.includes("门将")?1:p.auditModifiers[6];
+  p.auditEnergy=v;p.auditModifiers=modifiers(v);assert.ok(p.auditModifiers.length===6&&p.auditModifiers[5]>=1&&p.auditModifiers[4]<=1);p.auditLag=p.role.includes("门将")?1:p.auditModifiers[5];
  }
  const field=g=>g.teams[0].filter(p=>!p.sentOff&&!p.role.includes('门将'));
  const vals=ps=>ps.map(p=>Math.round(p.auditEnergy*10));

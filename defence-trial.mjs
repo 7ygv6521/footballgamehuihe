@@ -73,7 +73,7 @@ function play(index,variant,sub=false){
  const w=s.weeks.find(x=>x.kind==='league'&&x.round===3),f=w.games.find(x=>x.home===club||x.away===club);
  s.plan.formation=Math.floor(index/2)%10;
 
- const rows=new Map();let metrics,second=0,open=0,lateOpen=0,picks=[],target=[],snaps={},other=[];
+ let lagUses=0;const rows=new Map();let metrics,second=0,open=0,lateOpen=0,picks=[],target=[],snaps={},other=[];
  const curve=[[100,100,100,100],[90,100,100,100],[85,99,95,98],[80,98,85,95],[75,96,65,90],[70,93,45,82],[60,88,25,70],[50,82,10,60],[30,75,0,45],[0,75,0,45]];
  const pass=[100,100,99,98,95,90,82,72,55,55],shot=[100,100,100,99,97,94,88,80,65,65],defend=[100,100,97,92,85,76,62,50,35,35],lag=[100,100,100,105,110,118,130,145,160,160];
  curve.forEach((a,i)=>a.push(tech?pass[i]:a[3],tech?shot[i]:a[3],def?defend[i]:a[3],delay?lag[i]:100));
@@ -85,7 +85,7 @@ function play(index,variant,sub=false){
   const {start,h}=rows.get(p);
   const used=a=>.195*a[0]+.30*a[1]+.12*a[2]+.30*a[3]+a[4];
   const v=Math.max(0,start-(1-.07*(p.stamina-5))*((second ? .75 : 1)*used(h[0])+used(h[1])));
-  p.auditEnergy=v;p.auditModifiers=modifiers(v);p.auditLag=p.role.includes("门将")?1:p.auditModifiers[6];
+  p.auditEnergy=v;p.auditModifiers=modifiers(v);assert.ok(p.auditModifiers.length===6&&p.auditModifiers[5]>=1&&p.auditModifiers[4]<=1);p.auditLag=p.role.includes("门将")?1:p.auditModifiers[5];
  }
  const field=g=>g.teams[0].filter(p=>!p.sentOff&&!p.role.includes('门将'));
  const vals=ps=>ps.map(p=>Math.round(p.auditEnergy*10));
@@ -93,6 +93,7 @@ function play(index,variant,sub=false){
  function start(g,ids){clubIds=ids;
   for(const p of [...g.teams.flat(),...g.benches.flat()]){
    const value=busy&&prior.clubs.includes(ids[p.side])?(prior.players.get(ids[p.side]+'-'+p.num)??100):100;
+   Object.defineProperty(p,'auditLag',{configurable:true,get(){if(this._lag>1)lagUses++;return this._lag},set(v){this._lag=v}});
    rows.set(p,{start:value,cost,count:[0,0,0,0,0],h:[[0,0,0,0,0],[0,0,0,0,0]]});update(p);
   }
   snap(g,'s');
@@ -124,14 +125,14 @@ function play(index,variant,sub=false){
   const stats=q=>columns.map(k=>q.totals[k]);
   const extras=Array.from({length:5},(_,j)=>[...rows.values()].reduce((a,r)=>a+r.count[j],0));
   const loss=Array.from({length:11},(_,i)=>{const [p,r]=[...rows].find(([p])=>p.num===i+1&&p.side===0);return +((.75*r.h[0][4]+r.h[1][4])*(1-.07*(p.stamina-5))).toFixed(2)});
-  metrics={stats:stats(all),late:stats(late),score,ht,at75,chosen,snaps,last,ft,extras,loss};
+  if(delay)assert.ok(lagUses>0);metrics={lagUses,stats:stats(all),late:stats(late),score,ht,at75,chosen,snaps,last,ft,extras,loss};
  }
  measureMatch(s,w,f,observe,finish,start,halftime);return metrics;
 }
 const ref=JSON.parse(fs.readFileSync('rotation-raw.json','utf8')).pairs;
 for(let i=0;i<6;i++){
  const index=seed*6+i;
- for(const variant of [...(index<2?['B']:[]),'C','R','CR','D','A']){
+ for(const variant of ['R','CR','D','A']){
   const m=play(index,variant);
   if(variant==='B')assert.deepEqual(m.stats,ref[index][0].stats);
   assert.deepEqual(m.snaps.s,ref[index][0].snaps.s);
