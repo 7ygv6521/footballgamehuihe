@@ -1,0 +1,18 @@
+name: Observe actual reaction multiplier reads
+on:
+  push:
+    branches: [audit/fatigue-delay-probe]
+permissions: {contents: read}
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,52,99]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node lag-probe.mjs ${{ matrix.group }}
