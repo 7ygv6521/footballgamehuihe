@@ -1,3 +1,4 @@
+import {fitness as staminaFactors} from './fitness.js';
 import {EXECUTION_DICE} from './config/execution-dice.default.js';
 import {MOVEMENT_PROFILE} from './config/movement-profile.default.js';
 import {shortestGridPath} from './grid-path.js';
@@ -39,15 +40,16 @@ export function initialiseAttributes(p,index,side=0,clubEntity=null){
  }else{
   p.hasPersona=false;
  }
- p.currentStamina=100;return p;
+ p.currentStamina=p.kickoffStamina=100;p.halftimeRested=false;return p;
 }
 export function effectiveRating(p,key){const base=clamp(p?.[key]??5,1,10),fitness=EXECUTION_DICE.fatigueEnabled?clamp((p?.currentStamina??100)/100,0,1):1;return base*(BALANCE.ability.fitness.floor+BALANCE.ability.fitness.share*fitness)*formMultiplier(p);}
 export function movementPerformance(p,mode,tierRoll,stepRoll,variationRoll,pressure=0){
  const key=mode==='carry'?'carrying':'running',rating=clamp(p[key]??5,1,10),fitness=EXECUTION_DICE.fatigueEnabled?clamp((p.currentStamina??100)/100,0,1):1;
- const highChance=clamp(BALANCE.ability.movement.highBase+BALANCE.ability.movement.highAbility*(rating-1)/9-BALANCE.ability.movement.highFatigue*(1-fitness)-BALANCE.ability.movement.highPressure*pressure,BALANCE.ability.movement.minChance,BALANCE.ability.movement.maxChance);
+ const factors=staminaFactors(p);
+ const highChance=factors.high*clamp(BALANCE.ability.movement.highBase+BALANCE.ability.movement.highAbility*(rating-1)/9-BALANCE.ability.movement.highFatigue*(1-fitness)-BALANCE.ability.movement.highPressure*pressure,BALANCE.ability.movement.minChance,BALANCE.ability.movement.maxChance);
  const high=tierRoll<highChance,maxSteps=MOVEMENT_PROFILE.bonusSteps+(high?2:1)+(stepRoll<BALANCE.ability.movement.extraStepChance?1:0);
  // Logical seconds; the entire event is played at the same 1.8x playback rate.
- const speed=(BALANCE.ability.movement.speedBase+BALANCE.ability.movement.speedRating*rating)*(BALANCE.ability.movement.speedFitnessBase+BALANCE.ability.movement.speedFitnessShare*fitness)*(BALANCE.ability.movement.speedVariationBase+BALANCE.ability.movement.speedVariationShare*variationRoll)*(1-BALANCE.ability.movement.speedPressure*pressure);
+ const speed=factors.speed*(BALANCE.ability.movement.speedBase+BALANCE.ability.movement.speedRating*rating)*(BALANCE.ability.movement.speedFitnessBase+BALANCE.ability.movement.speedFitnessShare*fitness)*(BALANCE.ability.movement.speedVariationBase+BALANCE.ability.movement.speedVariationShare*variationRoll)*(1-BALANCE.ability.movement.speedPressure*pressure);
  return {mode,attribute:key,rating,fitness:Number(fitness.toFixed(3)),highChance:Number(highChance.toFixed(4)),tier:high?MOVEMENT_PROFILE.highTier:MOVEMENT_PROFILE.lowTier,maxSteps,speed:Number(speed.toFixed(4)),playbackSpeed:Number((speed*BALANCE.ability.movement.playbackFactor).toFixed(4)),rolls:{tier:tierRoll,steps:stepRoll,variation:variationRoll},pressure};
 }
 export function executionQuality(p,kind,{pressure=0,distance=0,roll=.5,aerial=false}={}){

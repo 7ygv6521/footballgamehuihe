@@ -1,0 +1,48 @@
+name: Verify and stage V5.64
+on:
+  push:
+    branches: ['release/fitness-v564*']
+permissions: {contents: write}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci
+      - run: npm run build:game
+      - run: node scripts/check-fitness.mjs
+      - run: node scripts/check-career.mjs
+      - name: Check prior simulation against production
+        run: node scripts/fitness-match.mjs
+      - name: Test match, substitutions, save and worker in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/check" playwright-core@1.55.0
+          python3 -m http.server 8810 --directory public >/tmp/server.log 2>&1 &
+          node scripts/check-career-browser.mjs
+      - name: Stage source and website for fast-forward only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f public/game-v5-64 public/index.html
+          git commit -m 'Build V5.64 game and career workers'
+          git push origin HEAD:refs/heads/build/fitness-source-$GITHUB_SHA
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          test -d "$site/game-v5-63-3"
+          test ! -e "$site/game-v5-64"
+          cp -R public/game-v5-64 "$site/"
+          cp public/index.html "$site/index.html"
+          node --input-type=module - "$site/game-v5-64" <<'JS'
+          import fs from 'node:fs';
+          for(const name of ['../index.html',...fs.readdirSync(process.argv[2]).filter(n=>/\.(js|html|css)$/.test(n))]){
+            const path=process.argv[2]+'/'+name;
+            fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          grep -q 'base href="/footballgamehuihe/game-v5-64/"' "$site/index.html"
+          git -C "$site" add -f game-v5-64 index.html
+          git -C "$site" commit -m "Stage V5.64 from $GITHUB_SHA"
+          git -C "$site" push origin HEAD:refs/heads/build/fitness-pages-$GITHUB_SHA

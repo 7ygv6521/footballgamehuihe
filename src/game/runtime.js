@@ -1,3 +1,4 @@
+import {fitness,chargeEvent,restAtHalf} from './fitness.js';
 import {tackleRates} from './config/tackle-rates.js';
 import {createTeamCommands} from './formation/team-commands.js';
 import {keeperTouchAt} from './keeper-contact.js';
@@ -68,7 +69,7 @@ import {gridPenaltyBox,inGridPenaltyArea,gridGoalArea,inGridGoalArea,penaltySpot
 import {chooseShotAim} from './shot-aim.js';
 import {shotLocation,shotRole,shotPreference,clearShotLine,shotChoiceProfile,calibratedShot} from './shooting-model.js';
 import {ATTRIBUTE_KEYS,ATTRIBUTE_LABELS,initialiseAttributes,effectiveRating,movementPerformance,executionQuality,gridSteps,findGridPath,pathPosition,pathLength} from './ability-engine.js';
-import {updateFormAfterEvent,applyHalftimeComposure,applyPreMatchContext,getFormMeta} from './mental-form.js';
+import {applyHalftimeComposure,applyPreMatchContext,getFormMeta} from './mental-form.js';
 import {quickLooseTiming,quickLoosePoint,quickLoosePose} from './loose-ball-motion.js';
 import {chooseMotionDirection,projectWorldDirection,nearestDirection8} from './motion-directions.js';
 import {sampleFootballPose, FOOTBALL_ACTIONS, FOOTBALL_CONTACT_PHASE, footballPoseAnchors} from './football-actions.js';
@@ -124,7 +125,7 @@ function samplePlayerMotion(e,p,t){
 }
 const updateEventMotion=updateRunningHandoff;
 
-const applyEventFatigue=e=>{if(EXECUTION_DICE.fatigueEnabled)return applyEventFatigueStage1(e);e.v417FatigueApplied=true;};
+const applyEventFatigue=e=>chargeEvent(e,teams.flat(),samplePlayerMotion,nameOf);
 const playerExportSnapshot=playerExportSnapshotStage4;
 const captureMotionSample=captureMotionSampleStage3;
 const checkCompletedEvent=checkCompletedEventStage14;
@@ -895,7 +896,9 @@ function contestScoreStage0(player,point,type,attackingSide=-1,distanceOverride=
  else if(type==='CLAIM')w=isGoalkeeper(player)?BALANCE.main.contest.weights.keeperClaim:BALANCE.main.contest.weights.claim;
  else w=BALANCE.main.contest.weights.loose;
  const components=Object.entries(w).map(([key,weight])=>({key,rating:player[key],effective:skill(player,key),weight}));
- const ability=components.reduce((n,c)=>n+c.effective*c.weight,0),roll=randomFor('执行发挥:'+type+':'+nameOf(player),e),variation=(roll-.5)*BALANCE.main.contest.variation+(roll<BALANCE.main.contest.badRollChance?-BALANCE.main.contest.badRollCost:0);
+ const activeDefence=player.num!==0&&(attackingSide===0||attackingSide===1)&&!attacker&&['TACKLE','PASS','CLAIM','SAVE','SHOT_BLOCK','HEADER','VOLLEY'].includes(type);
+ const defFactor=activeDefence?(fitness(player).defence):1;
+ const ability=components.reduce((n,c)=>n+c.effective*c.weight,0)*defFactor,roll=randomFor('执行发挥:'+type+':'+nameOf(player),e),variation=(roll-.5)*BALANCE.main.contest.variation+(roll<BALANCE.main.contest.badRollChance?-BALANCE.main.contest.badRollCost:0);
  let context=0;
  if(player.num===0&&e?.trace.quality){const q=e.trace.quality.find(x=>x.kind===(e.type==='shoot'?'shot':'pass'));if(q)context=-q.difficulty*100;}
  if(type==='SAVE'&&isGoalkeeper(player))context+=BALANCE.main.contest.keeperBonus;
@@ -1582,13 +1585,12 @@ function beginHalftimeStage0() {
   state.draggingPlayer = null;
   for (const team of teams) {
     for (const p of team) {
-      p.currentStamina = EXECUTION_DICE.fatigueEnabled?clamp(p.currentStamina + BALANCE.fatigue.halftimeRecovery, BALANCE.fatigue.minStamina, BALANCE.fatigue.halftimeCap):100;
+      restAtHalf(p);
       p.tx = p.x; p.ty = p.y;
       p.reaction = '';
     }
   }
   applyHalftimeComposure(teams);
-  for (const p of benches[1]) p.currentStamina = 100;
   let subs = 0;
   for (let i = 1; i < teams[1].length && subs < 3; i++) {
     if (teams[1][i].currentStamina > 46 && (teams[1][i].formTier || 0) > -2) continue;
@@ -1598,7 +1600,7 @@ function beginHalftimeStage0() {
   }
   syncControlledBall();diagnostics.record('halftime',{positions:snapshotAllPositions(),ball:snapshotBallState()});
   state.timer = state.autoPlay ? 2.6 : 0;
-  addLog('中场休息：双方回到阵型、体力恢复，高精神球员平复心态；可查看状态箭头完成换人。');
+  addLog('中场休息：双方回到阵型，恢复上半场消耗体能的 25%，高精神球员平复心态；可查看状态箭头完成换人。');
 }
 function resumeSecondHalf() {
   if (state.phase !== 'halftime') return;
@@ -3238,23 +3240,7 @@ function v417ModelStage0(carrier,defenders){const ratings=p=>Object.fromEntries(
 
 const v417Contest=resolveContestStage1;
 
-function v417Travel(e,p){
- const logical=v45Movement(e,p);if(logical?.turnExecution)return pathLength(logical.path);
- if(!e.motion?.tracks?.has(p))return 0;const times=new Set([0,e.duration,e.impactTime,e.releaseTime,e.rules?.stop?.at,e.gridPickup?.time].filter(x=>Number.isFinite(x)&&x>=0&&x<=e.duration));for(let i=1;i<20;i++)times.add(e.duration*i/20);for(const segment of v45Movement(e,p)?.segments||[]){times.add(Math.min(e.duration,segment.startTime));times.add(Math.min(e.duration,segment.startTime+segment.seconds));}
- let distance=0,previous=null;const shownOwner=e.motion.owner;e.motion.owner=e.v46OriginalOwner===undefined?shownOwner:e.v46OriginalOwner;try{for(const t of [...times].sort((a,b)=>a-b)){const q=samplePlayerMotion(e,p,t).point;if(previous)distance+=dist(previous,q);previous=q;}}finally{e.motion.owner=shownOwner;}return distance;
-}
 function nextFormRand(){state.formRandomState=((Math.imul((state.formRandomState??0x51f3a9d1)>>>0,1664525)+1013904223)>>>0);return state.formRandomState/4294967296;}
-function applyEventFatigueStage1(e){
- if(e.v417FatigueApplied)return;e.v417FatigueApplied=true;const effort=new Map(),add=(p,n)=>{if(p)effort.set(p,(effort.get(p)||0)+n);};add(e.actor,(BALANCE.fatigue.actionCosts[e.type]||BALANCE.fatigue.fallbackAction));for(const response of e.responses||[])add(response.player,BALANCE.fatigue.response);
- for(const leg of (e.trace.highlight?.joint?.passes||[]).slice(1))add(teams.flat().find(p=>v416PlayerId(p)===leg.fromId),BALANCE.fatigue.actionCosts.pass||BALANCE.fatigue.fallbackAction);
- const actors=[...new Set([...teams.flat(),...e.initialPositions.keys(),...effort.keys()])];for(const p of actors){const metres=v417Travel(e,p),action=effort.get(p)||0;if(metres<.005&&!action)continue;const before=p.currentStamina,loss=(action+metres/CELL_X*BALANCE.fatigue.perCellDistance)*(BALANCE.fatigue.fitnessBase-p.stamina*BALANCE.fatigue.staminaDiscount);p.currentStamina=clamp(before-loss,BALANCE.fatigue.minStamina,BALANCE.fatigue.maxStamina);e.trace.fatigue.push({player:nameOf(p),before:Number(before.toFixed(3)),actionEffort:action,movementMetres:Number(metres.toFixed(3)),movementEffort:Number((metres/CELL_X*BALANCE.fatigue.perCellDistance).toFixed(3)),loss:Number((before-p.currentStamina).toFixed(3)),after:Number(p.currentStamina.toFixed(3)),ordinaryOffBall:!!v45Movement(e,p)?.ordinaryOffBall,source:'actual sampled ground trajectory; charged once'});}
- const formChanges=updateFormAfterEvent(e,teams,state.score,nextFormRand);
- if(formChanges.length){
-  e.trace.mentalFormChanges=formChanges.map(c=>({player:nameOf(c.player),mental:c.player.mental,delta:c.delta,formTier:c.player.formTier,reason:c.reason}));
-  const notable=formChanges.find(c=>c.player.side===0&&(c.delta<0||c.player.formTier>=2))||formChanges[0];
-  if(notable){const meta=getFormMeta(notable.player.formTier);addLog(`心态状态：${notable.player.side===0?'我方':'对手'}${notable.player.num}号${notable.player.displayName||''}（精神${notable.player.mental}）因${notable.reason} → ${meta.label}`);}
- }
-}
 const v417TeamMovement=v410PlanTeamMovementStage3;
 function v410PlanTeamMovementStage4(e){v417TeamMovement(e);if(e.result.restart?.kind!=='penalty')return;for(const m of e.trace.movements.filter(m=>m.ordinaryOffBall)){if(m.turnExecution)continue;const p=teams.flat().find(p=>nameOf(p)===m.player),perf=v45Performance(e,p,'run');m.startTime=e.releaseTime;if(m.segments)for(const segment of m.segments)segment.startTime+=e.releaseTime;m.arrivalTime+=e.releaseTime;if(m.arrivalTime>e.duration){m.interruptedAt=e.duration;const at=v45PointAt(e,p,e.duration);m.plannedTo=m.to;m.to=at;p.tx=at.x;p.ty=at.y;e.motion.tracks.get(p).to=at;}const decision=e.trace.teamMovement.decisions.find(d=>d.player===m.player);if(decision){decision.startTime=m.startTime;decision.arrivalTime=m.arrivalTime;decision.segments=m.segments;decision.to=m.to;}}
 }

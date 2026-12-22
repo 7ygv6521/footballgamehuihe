@@ -24,7 +24,7 @@ export function playbackSignature(game){
  const s=game.state;
  return JSON.stringify({round:s.round,slot:s.actionsInRound,events:s.actionHistory.length,
   score:s.score,carrier:s.carrier?[s.carrier.side,s.carrier.num]:null,
-  ball:[r2(s.ball.tx),r2(s.ball.ty)],players:game.teams.flat().map(p=>[p.side,p.num,r2(p.tx),r2(p.ty)]),
+  ball:[r2(s.ball.tx),r2(s.ball.ty)],players:game.teams.flat().map(p=>[p.side,p.num,r2(p.tx),r2(p.ty),r2(p.currentStamina)]),
   restart:game.v415Rules().pending?.kind||null});
 }
 

@@ -101,7 +101,7 @@ function commitLiveOutcome(){
   for (const p of runtime.teams.flat()) { p.x=p.tx; p.y=p.ty; p.motionPose=null; }
   if(result.outcome!=='goal' && runtime.state.carrier){runtime.state.controlOffset={x:runtime.state.ball.x-runtime.state.carrier.x,y:runtime.state.ball.y-runtime.state.carrier.y};}
   else{runtime.state.controlOffset=null;if(result.outcome!=='goal'){runtime.state.ball.x=runtime.state.ball.tx;runtime.state.ball.y=runtime.state.ball.ty;}}
-  runtime.applyEventFatigue(event);
+  
   event.v47Committed=true;runtime.recordCompletedEvent(event);
   queueMicrotask(()=>runtime.projectRecords.update());
   runtime.diagnostics.record('event-finish',{type,outcome:result.outcome,checks:event.trace.checks});
@@ -228,11 +228,11 @@ function settleRulesOrLiveEvent(){
    card:verdict.card||null
   };
   runtime.addLog((verdict.kind==='offside'?verdict.player+'越位；':verdict.kind==='foul'?runtime.nameOf(verdict.offender)+'身体接触犯规；':'球出界；')+(verdict.side===0?'我方':'对手')+'获得'+runtime.RESTART_NAMES[verdict.restart]+'。');
-  runtime.applyEventFatigue(e);e.v47Committed=true;runtime.recordCompletedEvent(e);rules.decisions.push({eventId:runtime.state.actionHistory.length,kind:verdict.kind,restart:verdict.restart,side:verdict.side});runtime.v415ChargeEvent(e);return;
+  e.v47Committed=true;runtime.recordCompletedEvent(e);rules.decisions.push({eventId:runtime.state.actionHistory.length,kind:verdict.kind,restart:verdict.restart,side:verdict.side});runtime.v415ChargeEvent(e);return;
  }
  // A legal pass can score directly; the original engine only scores shoot.
  if(verdict?.kind==='goal'&&(e.type!=='shoot'||e.result.outcome!=='goal'||verdict.side!==e.side)){
-  runtime.state.score[verdict.side]++;runtime.state.flash=2.2;runtime.resetAfterGoal(1-verdict.side);for(const p of runtime.teams.flat()){p.x=p.tx;p.y=p.ty;}runtime.syncControlledBall();runtime.applyEventFatigue(e);e.result.outcome='goal';e.v47Committed=true;runtime.recordCompletedEvent(e);runtime.v415ChargeEvent(e);return;
+  runtime.state.score[verdict.side]++;runtime.state.flash=2.2;runtime.resetAfterGoal(1-verdict.side);for(const p of runtime.teams.flat()){p.x=p.tx;p.y=p.ty;}runtime.syncControlledBall();e.result.outcome='goal';e.v47Committed=true;runtime.recordCompletedEvent(e);runtime.v415ChargeEvent(e);return;
  }
  if(e.gridPickup?.owner)e.rules.lastTouch=runtime.v415Touch(e.gridPickup.owner,'settled-control');rules.lastTouch=e.rules?.lastTouch||rules.lastTouch;
  if(e.result.outcome==='aerial_pending')rules.aerialOffside=e.rules.offside;
@@ -244,6 +244,7 @@ function settleRulesOrLiveEvent(){
 
 function finishEvent(){
  const e=runtime.state.event;if(!e)return;
+ runtime.applyEventFatigue(e);
  if(e.v434Preparation)return runtime.v434FinishPreparation(e);
  if(e.v513FormationReset)return runtime.v513FinishFormationReset(e);
  if(runtime.isGoalkeeper(e.actor)&&e.type==='pass')runtime.state.v434KeeperReady=null;

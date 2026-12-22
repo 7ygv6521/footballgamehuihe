@@ -67,6 +67,13 @@ export function table(s) {
 }
 const key=(kind,club,num)=>[kind,club,num].join('/');
 export const ban=(s,kind,club,num)=>s.discipline[key(kind,club,num)]?.ban||0;
+// League fixtures are seven days apart, cup ties three days after the league.
+const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
+export function availableEnergy(s,w,club,num){
+  const last=s.energy?.[club+'/'+num];
+  if(!last)return 100; // Previous saves, new seasons and unused players.
+  return Math.min(100,last.value+7.5*Math.max(0,matchDay(w)-last.day));
+}
 export function recordResult(s,id,result) {
   const w=currentWeek(s), f=w?.games.find(g=>g.id===id);
   if(!f||f.away===null||f.result) return false;
@@ -82,7 +89,14 @@ export function recordResult(s,id,result) {
       if((card==='yellow'||card==='yellowAndRed')&&w.kind==='league'&&++d.yellow===5){d.ban++;d.yellow=0}
     }
   }
-  f.result=result;
+  // Only commit completed fixtures. A bye or suspension retains the last played date.
+  const {energy,...matchResult}=result;
+  for(const club of [f.home,f.away]){
+    for(const [num,value] of Object.entries(energy?.[club]??{})){
+      if(Number.isFinite(value))(s.energy??={})[club+'/'+num]={day:matchDay(w),value:Math.max(0,Math.min(100,value))};
+    }
+  }
+  f.result=matchResult;
   if(w.kind==='cup'&&w.round<3&&w.games.every(g=>g.away===null||g.result)){
     const next=s.weeks.find(n=>n.kind==='cup'&&n.round===w.round+1);
     const entrants=w.games.map(winner);

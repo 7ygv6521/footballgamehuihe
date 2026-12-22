@@ -3,7 +3,7 @@ const {chromium}=await import(process.env.RUNNER_TEMP+'/check/node_modules/playw
 const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
 try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const root=process.env.MATCH_TEST_ROOT||'http://localhost:8810/game-v5-63-3/';
+ const root=process.env.MATCH_TEST_ROOT||'http://localhost:8810/game-v5-64/';
  await page.goto(root);
  await page.getByRole('link',{name:'进入联赛'}).click();
  await page.getByLabel('执教球队').selectOption({label:'西湾'});
@@ -33,6 +33,8 @@ try{
  await page.getByText('联赛第 1 轮已完成，赛果已保存。').waitFor({timeout:360000});
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('football-career-v1')));
  assert(saved.weeks[0].games.every(g=>g.result));assert.equal(saved.club,9);
+ assert(Object.keys(saved.energy).length===160);
+ assert(Object.values(saved.energy).some(x=>x.value<90));
  await page.reload();await page.locator('strong').filter({hasText:'联赛第 2 轮'}).waitFor();
  await page.getByRole('button',{name:'执教本场'}).click();
  await page.waitForFunction(async()=>{const {game}=await import(document.querySelector('script[type=module][src*="main.js"]').src);return game.state.formationIndex===1&&game.state.coachOrders[0]==='wing'&&game.state.focusLane[0]==='left'&&game.teams[0].some(p=>p.num===12)});

@@ -1,6 +1,6 @@
 import {PLAYER_ENTITIES} from '../data/player-entities.js';
 import {initialiseAttributes} from '../ability-engine.js';
-import {ban} from './season.js';
+import {ban,availableEnergy} from './season.js';
 
 const surnames='陈林吴许叶周唐徐陆姚沈蔡方赵梁郑';
 const given=['嘉宁','景行','一帆','远航','明川','思齐','立言','知远','云舟','天朗','清扬','星野','奕辰','亦飞','松涛','南山'];
@@ -30,6 +30,7 @@ export function configureFixture(game,s,w,match){
     for(const p of pool){
       const entity=clubPlayer(club,p.num);
       initialiseAttributes(p,p.num-1,side,entity);
+      p.currentStamina=p.kickoffStamina=availableEnergy(s,w,club,p.num);
       p.preferences={...entity.preferences};p.displayName=entity.name;
     }
     const original=pool.slice(0,11);
@@ -76,18 +77,20 @@ function shootout(game,ids,random){
 }
 export function fixtureResult(game,ids,w,f,random=Math.random){
   if(game.state.phase!=='end')throw Error('比赛尚未结束');
-  const home=ids.indexOf(f.home),away=1-home,cards={};
+  const home=ids.indexOf(f.home),away=1-home,cards={},energy={};
   for(const [side,id] of ids.entries()){
-    cards[id]={};
+    cards[id]={};energy[id]={};
+    for(const p of [...game.teams[side],...game.benches[side]])energy[id][p.num]=p.currentStamina;
     for(const p of [...game.teams[side],...game.benches[side]])if(p.yellowCards)cards[id][p.num]='yellow';
     for(const p of game.state.rules?.sentOff||[]){
       if(p.side!==side)continue;
+      energy[id][p.number??p.num]=p.currentStamina;
       const yc=p.discipline?.yellowCards||0;
       cards[id][p.number??p.num]=p.reason==='两黄变红'||yc>=2?'secondYellow':yc===1?'yellowAndRed':'red';
     }
   }
   const score=game.state.score;
-  const r={home:score[home],away:score[away],cards};
+  const r={home:score[home],away:score[away],cards,energy};
   if(w.kind==='cup'&&r.home===r.away){const p=shootout(game,ids,random);r.penaltyWinner=p.winner;r.penalties=[p.score[home],p.score[away]]}
   return r;
 }
