@@ -1,7 +1,7 @@
 name: Validated reaction reads and separate duel execution factors
 on:
   push:
-    branches: [audit/defender-fatigue-v4b]
+    branches: [audit/defender-fatigue-v4c]
 permissions: {contents: read}
 jobs:
   paired:

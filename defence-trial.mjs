@@ -79,13 +79,14 @@ function play(index,variant,sub=false){
  curve.forEach((a,i)=>a.push(tech?pass[i]:a[3],tech?shot[i]:a[3],def?defend[i]:a[3],delay?lag[i]:100));
  function modifiers(v){
   const i=curve.findIndex((x,i)=>i&&v>=x[0]),a=curve[i-1],b=curve[i],t=(v-a[0])/(b[0]-a[0]);
-  return [1,2,3,4,5,6].map(k=>(a[k]+(b[k]-a[k])*t)/100);
+  return [1,2,3,4,5,6,7].map(k=>(a[k]+(b[k]-a[k])*t)/100);
  }
+ assert.deepEqual(modifiers(70),[.93,.45,.82,tech ? .90:.82,tech ? .94:.82,def ? .76:.82,delay?1.18:1]);
  function update(p){
   const {start,h}=rows.get(p);
   const used=a=>.195*a[0]+.30*a[1]+.12*a[2]+.30*a[3]+a[4];
   const v=Math.max(0,start-(1-.07*(p.stamina-5))*((second ? .75 : 1)*used(h[0])+used(h[1])));
-  p.auditEnergy=v;p.auditModifiers=modifiers(v);assert.ok(p.auditModifiers.length===6&&p.auditModifiers[5]>=1&&p.auditModifiers[4]<=1);p.auditLag=p.role.includes("门将")?1:p.auditModifiers[5];
+  p.auditEnergy=v;p.auditModifiers=modifiers(v);assert.ok(p.auditModifiers.length===7&&p.auditModifiers[6]>=1&&p.auditModifiers[5]<=1);p.auditLag=p.role.includes("门将")?1:p.auditModifiers[6];
  }
  const field=g=>g.teams[0].filter(p=>!p.sentOff&&!p.role.includes('门将'));
  const vals=ps=>ps.map(p=>Math.round(p.auditEnergy*10));
