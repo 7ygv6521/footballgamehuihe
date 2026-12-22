@@ -1,0 +1,28 @@
+name: Verify live V5.64 assets
+on:
+  push:
+    branches: [check/fitness-live-1bab56d96]
+permissions: {contents: read}
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1bab56d96c2106d5bc18cd4e90cf0ce32cf007b5
+          sparse-checkout: |
+            game-v5-64
+            game-v5-63-3
+      - name: Match public build to verified files
+        run: |
+          root=https://7ygv6521.github.io/footballgamehuihe
+          for n in $(seq 1 20); do
+            if curl -fsSL "$root/?build=1bab56d96c2106d5bc18cd4e90cf0ce32cf007b5" -o /tmp/current && cmp -s index.html /tmp/current; then break; fi
+            sleep 6
+          done
+          cmp index.html /tmp/current
+          for file in game-v5-64/{index.html,main.js,continuous-worker.js,career.html,career.js,career-worker.js,game.css} game-v5-63-3/index.html;do
+            curl -fsSL --retry 3 "$root/$file?build=1bab56d96c2106d5bc18cd4e90cf0ce32cf007b5" -o /tmp/current
+            cmp "$file" /tmp/current
+            echo "MATCH $file"
+          done
