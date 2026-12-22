@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createSeason} from '../src/game/competition/season.js';
 import {countMatchStatistics} from '../src/game/match-statistics.js';
 import {createGame} from '../src/game/runtime.js';
-import {configureFixture,fixtureResult} from './fixture.js';
+import {configureFixture,fixtureResult} from '../src/game/competition/fixture.js';
 function simulate(s,w,f){
 const noop=()=>{};
 const node = {
