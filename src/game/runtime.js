@@ -895,7 +895,10 @@ function contestScoreStage0(player,point,type,attackingSide=-1,distanceOverride=
  else if(type==='CLAIM')w=isGoalkeeper(player)?BALANCE.main.contest.weights.keeperClaim:BALANCE.main.contest.weights.claim;
  else w=BALANCE.main.contest.weights.loose;
  const components=Object.entries(w).map(([key,weight])=>({key,rating:player[key],effective:skill(player,key),weight}));
- const ability=components.reduce((n,c)=>n+c.effective*c.weight,0),roll=randomFor('执行发挥:'+type+':'+nameOf(player),e),variation=(roll-.5)*BALANCE.main.contest.variation+(roll<BALANCE.main.contest.badRollChance?-BALANCE.main.contest.badRollCost:0);
+ const activeDefence=player.num!==0&&(attackingSide===0||attackingSide===1)&&!attacker&&['TACKLE','PASS','CLAIM','SAVE','SHOT_BLOCK','HEADER','VOLLEY'].includes(type);
+ const defFactor=activeDefence?(player.auditDef??1):1;
+ if(activeDefence)player.auditRecord?.('contest_'+type,defFactor,true);
+ const ability=components.reduce((n,c)=>n+c.effective*c.weight,0)*defFactor,roll=randomFor('执行发挥:'+type+':'+nameOf(player),e),variation=(roll-.5)*BALANCE.main.contest.variation+(roll<BALANCE.main.contest.badRollChance?-BALANCE.main.contest.badRollCost:0);
  let context=0;
  if(player.num===0&&e?.trace.quality){const q=e.trace.quality.find(x=>x.kind===(e.type==='shoot'?'shot':'pass'));if(q)context=-q.difficulty*100;}
  if(type==='SAVE'&&isGoalkeeper(player))context+=BALANCE.main.contest.keeperBonus;

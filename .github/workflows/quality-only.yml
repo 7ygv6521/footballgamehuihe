@@ -1,0 +1,27 @@
+name: Isolated defensive execution curve, fixed attack controls
+on:
+  push:
+    branches: [audit/defence-quality-only]
+permissions: {contents: read}
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 27
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          node quality-only.mjs ${{ matrix.group }} 0 > lane0.log &
+          a=$!
+          node quality-only.mjs ${{ matrix.group }} 1 > lane1.log &
+          b=$!
+          ret=0
+          wait "$a" || ret=1
+          wait "$b" || ret=1
+          cat lane0.log lane1.log
+          exit "$ret"
