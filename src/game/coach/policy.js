@@ -1,3 +1,4 @@
+import {fitness} from '../fitness.js';
 import {channel,summarize} from './observe.js';
 export const levels=['初级','中级','高级'];
 export const styles=['均衡','进攻','保守','控球','反击','激进'];
@@ -23,11 +24,12 @@ export function inspect(state,teams,side,plan){
  if(plan.level===2)for(const p of op.filter(wide)){
   const lane=/左/.test(p.role)?'right':/右/.test(p.role)?'left':channel(p.hy,side);
   if(lane==='center')continue;
-  const danger=(p.yellowCards?1.4:0)+Math.max(0,62-p.currentStamina)/14+Math.max(0,6-p.pressing)*.35;
+  const danger=(p.yellowCards?1.4:0)+(1-fitness(p).defence)*3+Math.max(0,6-p.pressing)*.35;
   const runner=own.filter(q=>!q.role.includes('门将')&&channel(q.hy,side)===lane)
    .sort((a,b)=>b.dribbling+b.carrying-a.dribbling-a.carrying)[0];
-  const advantage=danger+Math.max(0,(runner?.dribbling||0)-p.pressing)*.4;
-  if(advantage>=2.5&&(!weak||weak.advantage<advantage))weak={lane,num:p.num,advantage};
+  const edge=(runner?.dribbling||0)-p.pressing*fitness(p).defence;
+  const advantage=danger+Math.max(0,edge)*.38;
+  if(runner&&advantage>=2.6&&(!weak||weak.advantage<advantage))weak={lane,num:p.num,advantage};
  }
  if(plan.level>0)for(const l in lanes)lanes[l]+=Math.min(3,t.lanes[l]*.28);
  if(weak)lanes[weak.lane]+=6;
@@ -51,7 +53,7 @@ export function recommend(view,p,current){
  const stay=why=>[now,why];
  const decide=()=>{
   if(diff<0&&time>=82){
-   if(trained&&flowing&&now!=='defend')return stay('继续创造机会，保持攻势');
+   if(trained&&flowing&&!['defend','counter'].includes(now))return stay('继续创造机会，保持攻势');
    if(high&&(weak||defenders>=5))return ['wing','最后阶段拉开防线'];
    return ['attack','最后阶段抢回球权'];
   }
@@ -90,7 +92,7 @@ export function recommend(view,p,current){
  const [order,reason]=decide();
  let lane=current.lane;
  const best=top(lanes),gap=lanes[best]-(lanes[lane]??(trained?0:-1.3));
- if(high&&weak&&!protect&&(!flowing||lane===weak.lane))lane=weak.lane;
+ if(high&&weak&&!protect&&(order==='wing'||!flowing||lane===weak.lane))lane=weak.lane;
  else if((!trained||!flowing)&&gap>=(trained?1.3:.55)&&lanes[best]>-.5)lane=best;
  else if(lane!=='balanced'&&trained&&!flowing&&t.shots===0&&t.lanes[lane]===0&&t.plays>=9)lane='balanced';
  return {order,lane,reason,chase,protect};
