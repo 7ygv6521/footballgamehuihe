@@ -1,0 +1,89 @@
+import {createSeason} from '../src/game/competition/season.js';
+import {createGame} from '../src/game/runtime.js';
+import {configureFixture,fixtureResult} from '../src/game/competition/fixture.js';
+import assert from 'node:assert/strict';
+const rng=seed=>()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+function play(index,level){
+ const seeds=[124809+index*5119,172377+index*1151];
+ Math.random=rng(2753221+index*16381);
+ const club=index%10,s=createSeason(club),w=s.weeks.find(x=>x.kind==='league'&&x.round===1+Math.floor(index/10)%6*3);
+ const f=w.games.find(x=>x.home===club||x.away===club);
+ s.plan.formation=(index%10+Math.floor(index/10)*3)%10;
+ s.plan.order=['attack','possession','counter','wing','defend'][(Math.floor(index/10)+club)%5];
+
+const noop=()=>{};
+const node = {
+  style: {},
+  remove: noop,
+  appendChild: noop,
+  append: noop,
+  replaceChildren: noop,
+  addEventListener: noop,
+  getContext: () => ({}),
+  setAttribute: noop,
+};
+const game = createGame({
+  headless: true,formRandom:()=>seeds.shift()/4294967296,
+  Math,
+  crypto: globalThis.crypto,
+  document: { createElement: () => ({ ...node }), getElementById: () => ({ ...node }) },
+  window: {},
+  innerWidth: 1920,
+  innerHeight: 1080,
+  addEventListener: noop,
+  Image: class {},
+  Audio: class {
+    play() {
+      return Promise.resolve();
+    }
+  },
+  requestAnimationFrame: noop,
+  performance: { now: () => 0 },
+  location: { search: '' },
+  records: { update: noop, archive: noop, newMatch: noop },
+  setTimeout: noop,
+  clearTimeout: noop,
+});
+
+
+const ids=configureFixture(game,s,w,f);
+
+ if(level!=='old')game.state.coachProfiles[1]={level:+level,style:index%6};
+ const st=game.state,oldBench=game.benches[1].map(p=>p.num);
+ game.startMatch();
+ let ht,shots=[0,0],goals=[],late=[0,0],order=st.coachOrders[1],bad=0;
+ for(let i=0;i<3500 && st.phase!=='end';i++){
+  if(st.phase==='halftime'){ht=[...st.score];game.resumeSecondHalf();continue}
+  if(st.phase==='tactics')game.advanceRound();
+  if(!st.event)game.chooseAutoAction(st.nextSide);
+  const e=st.event,score=[...st.score],n=st.actionHistory.length,r=st.round;
+  if(e){e.elapsed=e.duration;game.updateEventMotion(e);game.finishEvent()}
+  for(let a of st.actionHistory.slice(n))for(let b of a.eventFacts||[])if(b.key==='shots'){shots[b.side]+=b.count;if(r>=68)late[b.side]+=b.count}
+  st.score.forEach((v,j)=>{if(v>score[j])goals.push([r,j])});
+  if(e)for(const team of game.teams){
+   assert.equal(team.length,new Set(team.map(p=>p.num)).size);
+   for(let p of team)assert(Number.isFinite(p.x+p.y+p.currentStamina));
+  }
+ }
+ assert.equal(st.phase,'end');assert(ht);assert(st.subsUsed[1]<=5);assert.equal(st.subsUsed[0],0);
+ let result=fixtureResult(game,ids,w,f);
+ const plan=st.aiTacticalPlan||{},history=plan.history||[];
+ if(level!=='old'){
+   assert(plan.reviews>0);
+   assert.equal(plan.out.length,st.subsUsed[1]);
+   assert.equal(new Set(plan.out).size,plan.out.length);
+   assert(!game.teams[1].some(p=>plan.out.includes(p.num)));
+   assert.equal(order,plan.opening);
+   assert(plan.subs.every(sub=>sub.fit>=1));
+   assert(plan.subs.every(sub=>oldBench.includes(sub.in)));
+   assert(plan.subs.every(sub=>sub.dead));
+   assert.equal(new Set(game.teams[1].map(p=>p.formationSlot)).size,game.teams[1].length);
+ }
+ return {index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
+   reviews:plan.reviews,form:plan.formation,subs:plan.subs,h:history.map(a=>[a.round,a.before.order,a.after.order,a.before.lane,a.after.lane,a.reason])};
+}
+let [offset,step,count,levels,base='0']=process.argv.slice(2);
+for(let i=+offset;i<+count;i+=+step)for(let l of levels.split(',')){
+ console.log('COACH_RESULT '+JSON.stringify(play(i+Number(base),l)));
+ await new Promise(r=>setImmediate(r));
+}
