@@ -1,38 +1,17 @@
-name: Coach build and replay
+name: Coach simulation
 on:
   push:
     branches: ['lab/coach66-*']
 permissions:
   contents: read
 jobs:
-  package:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-      - run: node scripts/coach-check.mjs
-      - run: node scripts/coach-dom-check.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Football-V5.66.2-Coach
-          path: coach-preview/
-          if-no-files-found: error
-          retention-days: 90
-  transfer:
-    runs-on: ubuntu-latest
+    timeout-minutes: 28
     strategy:
+      fail-fast: false
       matrix:
-        level: [0,1,2]
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,4 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/coach-transfer-check.mjs ${{ matrix.level }}
+      - uses: actions/checkout@v4
+        with:
+          ref: 0280023ac885a72baf6e3ab023611c9b4c38dae5
+          path: reference
+          persist-credentials: false
+      - run: |
+          cp scripts/coach-audit.mjs reference/scripts/
+          node reference/scripts/coach-audit.mjs ${{ matrix.shard }} 18 3601,3602,3611,3612,3621,3622,3631,3632,3641,3642,3651,3652,3661,3662,3671,3672,3681,3682,3691,3692,3701,3702,3711,3712,3721,3722,3731,3732,3741,3742,3751,3752,3761,3762,3771,3772,3781,3782,3791,3792,3801,3802,3811,3812,3821,3822,3831,3832,3841,3842,3851,3852,3861,3862,3871,3872,3881,3882,3891,3892,3901,3902,3911,3912,3921,3922,3931,3932,3941,3942,3951,3952,3961,3962,3971,3972,3981,3982,3991,3992,4001,4002,4011,4012,4021,4022,4031,4032,4041,4042,4051,4052,4061,4062,4071,4072,4081,4082,4091,4092,4101,4102,4111,4112,4121,4122,4131,4132,4141,4142,4151,4152,4161,4162,4171,4172,4181,4182,4191,4192 base & a=$!
+          node scripts/coach-audit.mjs ${{ matrix.shard }} 18 3601,3602,3611,3612,3621,3622,3631,3632,3641,3642,3651,3652,3661,3662,3671,3672,3681,3682,3691,3692,3701,3702,3711,3712,3721,3722,3731,3732,3741,3742,3751,3752,3761,3762,3771,3772,3781,3782,3791,3792,3801,3802,3811,3812,3821,3822,3831,3832,3841,3842,3851,3852,3861,3862,3871,3872,3881,3882,3891,3892,3901,3902,3911,3912,3921,3922,3931,3932,3941,3942,3951,3952,3961,3962,3971,3972,3981,3982,3991,3992,4001,4002,4011,4012,4021,4022,4031,4032,4041,4042,4051,4052,4061,4062,4071,4072,4081,4082,4091,4092,4101,4102,4111,4112,4121,4122,4131,4132,4141,4142,4151,4152,4161,4162,4171,4172,4181,4182,4191,4192 confirm8 & b=$!
+          wait "$a"
+          wait "$b"
+
