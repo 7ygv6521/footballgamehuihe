@@ -67,7 +67,40 @@ s.mustNotLoseSide=null;s.round=32;s.coachOrders[0]='possession';
 Object.assign(g.teams[0][1],{currentStamina:28,yellowCards:1});
 const matchup=inspect(s,g.teams,1,high);
 const tiredWing=starters.map(p=>({...p,currentStamina:p.role==='右边锋'?68:100}));
-assert.equal(substitution(high,tiredWing,bench,{...matchup,time:63},decide(),'wing','right').in,14);
+const conditioned=inspect(s,[g.teams[0],tiredWing],1,high,bench);
+assert.equal(conditioned.weak.reserve,14);
+for(const order of ['wing','counter','possession','attack']){
+ const sub=substitution(high,tiredWing,bench,{...conditioned,time:63},decide(),order,'right');
+ assert.equal(sub?.in,14);assert.equal(sub.target,2);assert.equal(sub.lane,'right');
+}
+const locked=inspect(s,[g.teams[0],tiredWing],1,{...high,out:[14]},bench);
+assert.equal(locked.weak.reserve,null);
+assert.equal(substitution(high,tiredWing,bench,{...locked,time:63},decide(),'wing','right')?.target,undefined);
+assert.equal(substitution(high,tiredWing,bench,{...conditioned,time:63},decide(),'wing','left')?.target,undefined);
+const exhausted=bench.map(p=>({...p,currentStamina:12}));
+const weakBench=inspect(s,[g.teams[0],tiredWing],1,high,exhausted);
+assert(!weakBench.weak?.reserve);
+assert(!substitution(high,tiredWing,exhausted,{...weakBench,time:63},decide(),'wing','right')?.target);
+const protect={chase:false,protect:true};
+assert(!substitution(high,tiredWing,bench,{...conditioned,time:81},protect,'defend','right')?.target);
+const neutral={...matchup,weak:null,under:false,diff:-2,time:65,defenders:5};
+for(const level of [1,2]){
+ const plan={...high,lastChange:45,level};
+ const advice=recommend(neutral,plan,{...at,order:'wing'});
+ assert.equal(advice.order,'attack');
+ assert(advice.failedWing);
+ const next={...plan,history:[{before:{order:'wing'},after:{order:'attack'},round:59,failedWing:true}],lastChange:65};
+ assert.equal(recommend({...neutral,time:79},next,{...at,order:'attack'}).order,'attack');
+ assert.equal(recommend({...neutral,t:{...neutral.t,shots:3}},plan,{...at,order:'wing'}).order,'wing');
+}
+const twoShots={...s,touchline:{recent:[]}};
+for(const round of [25,26]){
+ observe(twoShots,{round,side:0,action:'shoot',start:{x:101,y:40},actorProfile:{number:9},result:{},eventFacts:[{key:'shots',count:1}]});
+}
+const pressure=inspect(twoShots,g.teams,1,high);
+assert.equal(pressure.opp.close,2);assert.equal(pressure.threat,false);
+assert(!recommend(pressure,high,at).reason.includes('打到身后'));
+console.log('COACH REGRESSION PASS: flanks, no forced swap, sterile width, close shots');
 assert.equal(decide().lane,'right');assert.equal(decide().order,'wing');
 assert.equal(decide({...high,level:0}).order,'possession');
 s.score=[2,0];s.round=67;

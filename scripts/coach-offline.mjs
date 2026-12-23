@@ -1,4 +1,4 @@
-// V5.66 offline preview. Keep all entry points and workers inside a single
+// V5.66.1 offline preview. Keep all entry points and workers inside a single
 // file so file:// play does not require CORS, npm, a server or a Git checkout.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -38,7 +38,7 @@ for(const [key,entry,css,worker] of [['index','main','game','continuous-worker']
  pages[key]={js,body:body(key),css:cssText,worker:read(worker+'.js')};
 }
 const payload=JSON.stringify({pages,data}).replaceAll('<','\\u003c');
-const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>足球战术教练 · V5.66 试玩</title><body><script id="bundle" type="application/json">'+payload+'</script><script type="module">'+
+const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>足球战术教练 · V5.66.1 试玩</title><body><script id="bundle" type="application/json">'+payload+'</script><script type="module">'+
  'const {pages,data}=JSON.parse(document.querySelector("#bundle").textContent);'+
  'const p=pages[new URLSearchParams(location.search).has("career")?"career":"index"];'+
  'const css=document.createElement("style");css.textContent=p.css;document.head.append(css);'+
@@ -47,7 +47,7 @@ const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="
  '</script></body></html>';
 assert.equal(Object.keys(JSON.parse(payload).pages).length,2);
 fs.mkdirSync('coach-preview',{recursive:true});
-fs.writeFileSync('coach-preview/Football-V5.66.html',html);
+fs.writeFileSync('coach-preview/Football-V5.66.1.html',html);
 console.log('COACH OFFLINE',html.length,Object.keys(data));
 
-fs.writeFileSync('coach-preview/试玩说明.txt',"足球战术教练 V5.66 · 电脑教练试玩\n解压后，用桌面版 Chrome 或 Edge 打开 Football-V5.66.html。无需安装游戏或运行命令。\n\n友谊赛开球前，点“对手教练”可选择初级、中级或高级，以及六种风格。也可以直接开始。\n比赛进行中或结束后，再点“对手教练”可看已发生的战术、方向、阵型和换人调整。\n试试控球渗透、五后卫或高位压迫，观察对方如何应对。比赛仍按正常规则结算。\n联赛的对手按俱乐部固定教练。联赛试玩使用独立本地存档，不继承正式版进度。\n请允许本地存储，使用同一浏览器和文件路径。隐私模式或限制本地存储的浏览器可能无法保留联赛进度。\n友谊赛记录仅在当前会话可见。此包没有云端同步。V5.65 正式版没有被替换。\n");
+fs.writeFileSync('coach-preview/试玩说明.txt',"足球战术教练 V5.66.1 · 电脑教练试玩\n解压后，用桌面版 Chrome 或 Edge 打开 Football-V5.66.1.html。无需安装游戏或运行命令。\n\n友谊赛开球前，点“对手教练”可选择初级、中级或高级，以及六种风格。也可以直接开始。\n比赛进行中或结束后，再点“对手教练”可看已发生的战术、方向、阵型和换人调整。\n试试控球渗透、五后卫或高位压迫，观察对方如何应对。比赛仍按正常规则结算。\n联赛的对手按俱乐部固定教练。联赛试玩使用独立本地存档，不继承正式版进度。\n请允许本地存储，使用同一浏览器和文件路径。隐私模式或限制本地存储的浏览器可能无法保留联赛进度。\n友谊赛记录仅在当前会话可见。此包没有云端同步。V5.65 正式版没有被替换。\n");
