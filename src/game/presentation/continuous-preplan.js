@@ -31,10 +31,10 @@ export function playbackSignature(game){
 export function preplanNextAction(shadow,source,routineState,seed){
  restore(shadow,source,{history:source.history});
  shadow.v453SyncConfiguration();shadow.importRoutineRuntime(routineState);
- const current=shadow.state.event;
+ globalThis.before=JSON.parse(JSON.stringify(globalThis.snap(shadow)));const current=shadow.state.event;
  if(!current)throw Error('Missing action to finish');
  current.elapsed=current.duration;shadow.updateEventMotion(current);shadow.finishEvent();
- const signature=playbackSignature(shadow);
+ globalThis.after=JSON.parse(JSON.stringify(globalThis.snap(shadow)));const signature=playbackSignature(shadow);
  if(['end','halftime'].includes(shadow.state.phase)||shadow.v415Rules().pending||current.result.outcome==='goal')return {signature,stoppage:true};
  if(shadow.state.phase==='resolving'&&shadow.state.event){
   const frame=playbackCheckpoint(shadow);

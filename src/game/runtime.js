@@ -63,7 +63,7 @@ import {isOuterWidth,widthFlank} from './formation/width-duty.js';
 import {BALANCE,BALANCE_VERSION,balanceFingerprint} from './config/balance-config.js';
 import {PLAYER_DATA} from './data/player-data.js';
 import {tackleModel,deflectionVector,shiftProbability,adjustPassScatter} from './event-foundations.js';
-import {assignTeamDuties as baseAssignTeamDuties,personalShape,positionCategory,DUTY_LABELS} from './team-duties.js';
+import {assignTeamDuties as rawTeamDuties,personalShape,positionCategory,DUTY_LABELS} from './team-duties.js';
 import {countMatchStatistics,STAT_LABELS,CORE_STATS,STAT_DEFINITIONS} from './match-statistics.js';
 import {RULES_VERSION,RESTART_NAMES,BALL_RADIUS,firstWholeCrossing,boundaryRestart,offsideSnapshot,classifyCombinedFoul,cardResult,restartExemptsOffside} from './football-rules.js';
 import {restartPose,throwHandAnchors,throwBallPoint} from './restart-motions.js';
@@ -87,6 +87,7 @@ import {createProjectRecords} from './project-records.js';
 import {createDiagnostics} from './game-diagnostics.js';
 import {dribble as buildDribbleMotion} from './player-motions.js';
 import {buildBallRoute,routePoint,sampleBallRoute,routeTimeAtT,closestOnRoute,contactOnRoute,crossedRouteCells,routeSummary} from './ball-routes.js';
+function baseAssignTeamDuties(x){if(globalThis.inputs)globalThis.inputs.push(JSON.parse(JSON.stringify(x)));return rawTeamDuties(x);}
 export function createGame(platform=globalThis,{recordFactory=platform.createRecords}={}){
  const diagnostics=createDiagnostics({listen:!platform.headless});
  const netPlanner=createNetPlanner({supportEnabled:true});
