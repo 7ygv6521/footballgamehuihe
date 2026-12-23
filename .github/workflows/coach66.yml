@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+        shard: [0,1,2,3,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,8 +20,8 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }})) 24 96 1,2 0 & a=$!
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }} + 1)) 24 96 1,2 0 & b=$!
+          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }})) 10 41,171,321,541,1181,1241,1311,2451,2581,2621,2721,3301,3611,3671,3991,4031,5161,5351,5481 close10 & a=$!
+          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }} + 1)) 10 41,171,321,541,1181,1241,1311,2451,2581,2621,2721,3301,3611,3671,3991,4031,5161,5351,5481 close10 & b=$!
           wait "$a"
           wait "$b"
   transfer:
@@ -56,7 +56,7 @@ jobs:
       - run: node scripts/coach-dom-check.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Football-V5.66.1-Coach
+          name: Football-V5.66.2-Coach
           path: coach-preview/
           if-no-files-found: error
           retention-days: 90
