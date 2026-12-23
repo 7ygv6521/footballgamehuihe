@@ -22,6 +22,7 @@ jobs:
       - run: |
           mkdir -p alternative
           cp -R src scripts alternative/
+          ln -s "$PWD/public" alternative/public
           cp scripts/coach-4231.mjs alternative/src/game/coach/staff.js
           export CANDIDATE=1
           node scripts/coach-sim.mjs ${{ matrix.shard }} 10 48 1 0 & a=$!
