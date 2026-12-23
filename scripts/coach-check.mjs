@@ -134,6 +134,55 @@ for(const i of [0,1,3,4,6,7]){
 }
 assert.deepEqual(PLAYER_DATA.formations[0].roles,team.map(p=>p.role));
 assert.equal(fit(bench[4],'中锋'),0);
+// Half-time adjustments are scoped to observed chances and the scoreboard.
+{
+ const medium={...high,level:1,lastChange:20,stalledAtBreak:true};
+ const dry={...neutral,time:45,diff:-1,under:false,threat:false,opOrder:'defend',defenders:4,
+  shortHanded:false,must:false,t:{...neutral.t,shots:0,close:0}};
+ const order=(v,p=medium)=>recommend({...dry,...v},p,{...at,order:'attack'}).order;
+ assert.equal(order({}), 'possession');
+ assert.equal(order({under:true}), 'counter');
+ const wide={...dry,opOrder:'wing',defenders:5},retreat={...at,order:'counter'};
+ assert.equal(recommend(wide,medium,retreat).order,'wing');
+ assert.equal(recommend({...wide,opOrder:'defend'},medium,retreat).order,'possession');
+ assert.equal(order({time:63}), 'attack');
+ assert.notEqual(order({diff:-2}), 'possession');
+ assert.notEqual(order({time:45}, {...medium,stalledAtBreak:false}), 'possession');
+ assert.equal(order({shortHanded:true}), 'counter');
+ assert.equal(order({diff:0,t:{...dry.t,shots:3,close:2}}),'attack');
+ assert.equal(order({t:{...dry.t,shots:3,close:2}}),'attack');
+ assert.equal(recommend({...dry,time:55,under:true},{...medium,lastChange:45},at).order,'possession');
+ function atBreak(level,score,shot=false,red=false,press=0){
+  const z=build(),state=z.state;
+  state.coachProfiles=[null,{level,style:5}];state.coachOrders=['possession','attack'];
+  const changes=[];
+  const staff=createStaff({state,teams:z.teams,benches:[[],[]],swap:()=>false,
+   apply:(side,index,ids)=>{changes.push(index);assert.equal(new Set(ids).size,11)},
+   log(){},labels:{},lanes:{},presets:PLAYER_DATA.formations});
+  staff.start();changes.length=0;state.round=41;state.score=score;
+  if(red)z.teams[1].pop();
+  if(shot)observe(state,{side:1,actorProfile:{number:10},action:'shoot',round:39,start:{x:8,y:40},result:{},eventFacts:[{key:'shots',count:1}]});
+  for(let i=0;i<press;i++)observe(state,{side:0,actorProfile:{number:9},action:'shoot',round:38+i,start:{x:106,y:40},result:{},eventFacts:[{key:'shots',count:1}]});
+  staff.half();
+  if(level===1)assert.equal(state.aiTacticalPlan.stalledAtBreak,score[0]-score[1]===1&&!shot);
+  return changes;
+ }
+ assert.deepEqual(atBreak(0,[0,0]),[]);
+ assert.deepEqual(atBreak(1,[0,0]),[]);
+ assert.deepEqual(atBreak(1,[0,0],true),[]);
+ assert.deepEqual(atBreak(1,[1,0]),[]);
+ assert.deepEqual(atBreak(1,[1,0],true),[]);
+ assert.deepEqual(atBreak(1,[0,1]),[]);
+ assert.deepEqual(atBreak(1,[0,0],false,true),[]);
+ assert.deepEqual(atBreak(2,[1,0],false,false,3),[3]);
+ assert.deepEqual(atBreak(2,[1,0]),[6]);
+ for(const level of [1,2]){
+  assert.deepEqual(atBreak(level,[2,0]),level===1?[]:[7]);
+  assert.deepEqual(atBreak(level,[2,0],false,true),[]);
+ }
+ assert.deepEqual(atBreak(0,[2,0]),[]);
+ console.log('COACH CHASE PASS');
+}
 let seed=170021;
 Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 const a=build(),b=build();
