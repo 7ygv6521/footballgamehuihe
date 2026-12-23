@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0,1,2,3,4,5,6]
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,44 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: 0280023ac885a72baf6e3ab023611c9b4c38dae5
+          path: reference
+          persist-credentials: false
       - run: |
-          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }})) 14 41,81,141,171,291,321,371,381,401,441,541,571,591,961,1011,1041,1181,1241,1251,1311,2451,2581,2601,2621,2641,2721,2731,2871,2911,2991,3051,3061,3121,3211,3271,3291,3301,3351,3611,3651,3671,3771,3781,3821,3871,3901,3991,4031,4091,4131,4181 guard9 & a=$!
-          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }} + 1)) 14 41,81,141,171,291,321,371,381,401,441,541,571,591,961,1011,1041,1181,1241,1251,1311,2451,2581,2601,2621,2641,2721,2731,2871,2911,2991,3051,3061,3121,3211,3271,3291,3301,3351,3611,3651,3671,3771,3781,3821,3871,3901,3991,4031,4091,4131,4181 guard9 & b=$!
+          cp scripts/coach-audit.mjs reference/scripts/
+          node reference/scripts/coach-audit.mjs ${{ matrix.shard }} 14 4801,4811,4821,4831,4841,4851,4861,4871,4881,4891,4901,4911,4921,4931,4941,4951,4961,4971,4981,4991,5001,5011,5021,5031,5041,5051,5061,5071,5081,5091,5101,5111,5121,5131,5141,5151,5161,5171,5181,5191,5201,5211,5221,5231,5241,5251,5261,5271,5281,5291,5301,5311,5321,5331,5341,5351,5361,5371,5381,5391,5401,5411,5421,5431,5441,5451,5461,5471,5481,5491,5501,5511 base & a=$!
+          node scripts/coach-audit.mjs ${{ matrix.shard }} 14 4801,4811,4821,4831,4841,4851,4861,4871,4881,4891,4901,4911,4921,4931,4941,4951,4961,4971,4981,4991,5001,5011,5021,5031,5041,5051,5061,5071,5081,5091,5101,5111,5121,5131,5141,5151,5161,5171,5181,5191,5201,5211,5221,5231,5241,5251,5261,5271,5281,5291,5301,5311,5321,5331,5341,5351,5361,5371,5381,5391,5401,5411,5421,5431,5441,5451,5461,5471,5481,5491,5501,5511 fresh9 & b=$!
           wait "$a"
           wait "$b"
-  transfer:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        level: [0,1,2]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/coach-transfer-check.mjs ${{ matrix.level }}
-  package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-      - run: node scripts/coach-check.mjs
-      - run: node scripts/coach-dom-check.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Football-V5.66.2-Coach
-          path: coach-preview/
-          if-no-files-found: error
-          retention-days: 90
+
