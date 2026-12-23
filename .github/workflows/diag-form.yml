@@ -1,0 +1,22 @@
+name: Find first form difference
+on:
+  push:
+    branches: ['qa/diagform-*']
+permissions: {contents: read}
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        seed: [12, 61, 63]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          node scripts/diagnose.mjs ${{matrix.seed}} 29 > simulation & a=$!
+          node scripts/diagnose.mjs ${{matrix.seed}} 30 > production & b=$!
+          wait $a
+          wait $b
+          diff -U5 simulation production | head -65 || true
+          diff -U3 <(grep TRACE simulation) <(grep TRACE production) | head -50 || true

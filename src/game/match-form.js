@@ -68,7 +68,7 @@ function observe(game,e,scored,tag,now){
    function change(p,kind,pUp,pDown){
      if(!p?.num||p.sentOff)return;
      const start=kind==='concede'?up[mental(p)]:pUp;
-     const delta=formDelta(p.formTier,kind,pUp,pDown,draw(mem,kind),start);
+     const roll=draw(mem,kind);const delta=formDelta(p.formTier,kind,pUp,pDown,roll,start);console.log('TRACE',now,p.side,p.num,kind,roll,p.formTier,delta,mem.lastTick);
      if(!delta)return;
      const reason=kind==='concede'&&delta>0?'逆境振作':labels[kind];
      shiftPlayerForm(p,delta,reason);
