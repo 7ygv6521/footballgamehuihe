@@ -7,9 +7,14 @@ const blank=({level,style})=>({level,style,label:levels[level]+'·'+styles[style
 const fitness=team=>Object.fromEntries(team.map(p=>[p.num,p.currentStamina]));
 export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,presets}){
  function shape(p,side,view,order,half){
-  if(p.level===0||teams[side].length!==11||half&&p.level<2)return;
+  if(p.level===0||teams[side].length!==11)return;
   let index=p.formation;
   if(!half)index=({defend:5,attack:0,counter:1,wing:0,possession:3})[order];
+  // A two-goal deficit calls for width and another line of pressure.
+  // Keep productive attacks and do not take a defender away when outnumbered.
+  else if(view.diff<=-2&&view.t.close<2&&view.t.shots<3&&!view.shortHanded)index=7;
+  else if(p.level===1)return;
+  else if(view.diff===-1&&view.opp.shots>=3&&!view.t.close&&view.t.shots<3)index=3;
   else if(view.diff<0&&view.t.shots<2)index=view.defenders>=5?7:6;
   else if(view.diff>0&&view.under)index=4;
   else if(view.threat)index=3;
@@ -36,6 +41,9 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   // Live orders must be feasible with the players already on the pitch.
   // Only windowForSubs can weigh a reserve and commit a matching lane switch.
   const v=inspect(state,teams,side,p),before={order:state.coachOrders[side],lane:state.focusLane[side]};
+  // Record a half-time diagnosis once. A later missed shot must not turn
+  // an otherwise productive first half into a reason to reorganize.
+  if(half&&p.level===1)p.stalledAtBreak=v.diff===-1&&v.t.shots===0;
   const a=recommend(v,p,before);
   const reason=alert?'比分或人数变化':half?'中场':opening?'开场':final?'最后阶段':reacted?'对手调整':'阶段复盘';
   const urgent=alert&&(v.shortHanded||v.time>=75||Math.abs(v.diff)>=2);
