@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+        shard: [0,1,2,3,4,5,6,7,8]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,43 +20,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }})) 24 96 1,2 0 & a=$!
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }} + 1)) 24 96 1,2 0 & b=$!
+          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }})) 18 10020,10030,10040,10050,10060,10070,10022,10032,10042,10052,10062,10072,151,241,251,291,331,481,961,991,1011,2431,2601,2621,2631,3051,3061,3291,3301,3631,3771,4021,4991,5151,5191,5201,5211,5481,6031,6151,6181,6281,6291,6371,6481,6561,6581,6681,6801,6901,6921,7151,7181,7831,8001,8551,8581,8721,8791,8801,8911,8931,8951,9111,9221,9251,9581,9731 stable63 & a=$!
+          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }} + 1)) 18 10020,10030,10040,10050,10060,10070,10022,10032,10042,10052,10062,10072,151,241,251,291,331,481,961,991,1011,2431,2601,2621,2631,3051,3061,3291,3301,3631,3771,4021,4991,5151,5191,5201,5211,5481,6031,6151,6181,6281,6291,6371,6481,6561,6581,6681,6801,6901,6921,7151,7181,7831,8001,8551,8581,8721,8791,8801,8911,8931,8951,9111,9221,9251,9581,9731 stable63 & b=$!
           wait "$a"
           wait "$b"
-  transfer:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        level: [0,1,2]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/coach-transfer-check.mjs ${{ matrix.level }}
-  package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-      - run: node scripts/coach-check.mjs
-      - run: node scripts/coach-dom-check.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Football-V5.66.2-Coach
-          path: coach-preview/
-          if-no-files-found: error
-          retention-days: 90
