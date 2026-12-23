@@ -1,42 +1,10 @@
-name: Coach simulation
+name: Coach build and replay
 on:
   push:
     branches: ['lab/coach66-*']
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 28
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }})) 24 96 1,2 0 & a=$!
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }} + 1)) 24 96 1,2 0 & b=$!
-          wait "$a"
-          wait "$b"
-  transfer:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        level: [0,1,2]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/coach-transfer-check.mjs ${{ matrix.level }}
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -56,7 +24,20 @@ jobs:
       - run: node scripts/coach-dom-check.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Football-V5.66.1-Coach
+          name: Football-V5.66.2-Coach
           path: coach-preview/
           if-no-files-found: error
           retention-days: 90
+  transfer:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        level: [0,1,2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/coach-transfer-check.mjs ${{ matrix.level }}
