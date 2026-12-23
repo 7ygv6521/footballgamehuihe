@@ -5,9 +5,29 @@ import {countMatchStatistics} from '../src/game/match-statistics.js';
 import {createGame} from '../src/game/runtime.js';
 import {configureFixture,fixtureResult} from '../src/game/competition/fixture.js';
 
+// 80 rounds in a 90 minute match. First whole round on or after the deadline.
+// 21: longer retention only, 22: higher promotion factor only, 23: both.
+const retention=step=>step===21||step>=23;
+const hotFactor=step=>step===22||step>=23 ? .60 : .25;
+const duration=(step,tier)=>tier===0?Infinity:retention(step)?[30,35,0,30,25][tier+2]:[25,30,0,20,15][tier+2];
+const ticks=(step,tier)=>Math.ceil(duration(step,tier)*80/90);
+assert.deepEqual([19,21,22,23].map(k=>[-2,-1,0,1,2].map(t=>ticks(k,t))),[[23,27,Infinity,18,14],[27,32,Infinity,27,23],[23,27,Infinity,18,14],[27,32,Infinity,27,23]]);
+assert.deepEqual([19,21,22,23].map(hotFactor),[.25,.25,.6,.6]);
 const rng=seed=>()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 const up=[0,5,5,7,8,10,15,20,25,32.5,40],down=[0,70,65,55,45,35,28,21,15,10,5];
+// 23: previous B. 24: no reversal. 25: 15/25. 26: 30/40.
+const reversal=(step,first,m)=>step===23?up[m]:!first||m<9||step===24?0:step===25?(m===9?15:25):(m===9?30:40);
+for(const k of [24,25,26]){
+ assert.equal(hotFactor(k),.6);
+ assert(retention(k));
+ for(let m=1;m<=10;m++){
+  assert(reversal(k,true,m)<=up[m]);
+  assert.equal(reversal(k,false,m),0);
+  if(m<9)assert.equal(reversal(k,true,m),0);
+ }
+}
 function play(index,step){
+ const shocks=[],trailed=new Set();
  const random=rng(124809+index*5119);
  globalThis.trialStep=.06;
  Math.random=rng(2753221+index*16381);
@@ -57,13 +77,40 @@ const ids=configureFixture(game,s,w,f);
  for(const p of [...game.teams.flat(),...game.benches.flat()])p.mental=roster[ids[p.side]][p.num-1];
  const goals=[],events={},snap={},reactions={},errors=new Map();
  const ps=()=>game.teams.flat();
+ // Match-local, no wall time. No new random draws.
+ const peaks=[0,0,0,0,0],seen=new Set();
+ const due=new Map(),fades=[0,0,0,0,0],refresh=[0,0];
+ let now=0,lastTick=0;
+ function arm(p){due.set(p,now+ticks(step,p.formTier))}
+ function fade(){
+   if(now<=lastTick)return;
+   lastTick=now;
+   for(const p of ps()){
+     if(p.formTier===0||!(due.get(p)<=now))continue;
+     const t=p.formTier;
+     assert(step!==20||t>0);
+     fades[t+2]++;
+     p.formTier-=Math.sign(t);
+     arm(p);
+   }
+ }
  const snapshot=k=>snap[k]=ps().map(p=>[p.side,p.mental,p.formTier]);
  function change(p,kind,pUp,pDown){
    if(!p||!p.num||p.sentOff)return;
    const roll=(['openLane','last','line','pair','clear','cross','headClear','error'].includes(kind)?extra:random)()*100;
-   const effectiveUp=p.formTier===1&&kind!=='scorer'?pUp*.25:pUp;
-   const delta=roll<effectiveUp?1:roll>=pUp&&roll<pUp+pDown?-1:0;
+   const effectiveUp=p.formTier===1&&kind!=='scorer'?pUp*hotFactor(step):pUp;
+   // Keep the old downward interval intact. Removed positive rolls become neutral.
+   const start=kind==='concede'?up[p.mental]:pUp;
+   const delta=roll<effectiveUp?1:roll>=start&&roll<start+pDown?-1:0;
    const last=p.formTier;p.formTier=Math.max(-2,Math.min(2,last+delta));
+   if(last===1&&pUp>0){
+      const base=kind==='scorer'?2:0;
+      peaks[base]++;if(delta>0){peaks[base+1]++;seen.add(p)}
+   }
+   if(delta!==0){
+     if(last===p.formTier)refresh[delta>0?1:0]++;
+     arm(p);
+   }
    if(slot(p)===1){cnt('DF_'+kind);if(p.formTier>last)cnt('DFup_'+kind)}
    const rr=roles[slot(p)];rr[5]++;rr[7+p.formTier-last]++;
    const a=events[kind]??=[0,0,0];a[1+p.formTier-last]++;
@@ -74,26 +121,6 @@ const ids=configureFixture(game,s,w,f);
  let feed=null;
  const audit={},cnt=k=>audit[k]=(audit[k]||0)+1;
  const dis=(p,s)=>p?Math.hypot((s===0?116.052631578947-p.x:p.x)/5.52631579,(p.y-40.18181818)/6.18181818):999;
- function inspect(e){
-    const t=e.v437TackleResult,c=e.contact,r=e.result,v=e.rules?.verdict;
-    const cancelled=['foul','offside','second_touch'].includes(v?.kind);
-    if(e.type==='pass'&&r.tacticalIntent==='cross')cnt('cross');
-    if(e.type==='pass'&&(r.clearanceKind||r.outletIntent==='clearance')&&box(e.side,e.start))cnt('boxClear');
-    if(!c||!r.contactOccurred||cancelled)return;
-    const carrier=c.carrier,side=carrier.side,who=c.challenger.side;
-    const at=t?.point||r.contactPoint||c.point,owner=e.gridPickup?.owner||e.motion.owner;
-    const initial=dis(e.initialPositions.get(carrier),side)<=4,near=dis(at,side)<=4;
-    const ok=t?.winner?.side===who||e.trace.tackleOutcome?.success&&e.trace.tackleOutcome.winner===game.nameOf?.(c.challenger)||owner?.side===who;
-    const old=initial&&!v&&['carry','duel','tackle'].includes(e.type)&&['won','tackled'].includes(r.outcome);
-    if(old)cnt('old');
-    if(!ok)return;
-    cnt('won');if(t?.winner)cnt('t');if(!t?.winner)cnt('other');if(t?.branch==='rebound')cnt('allpoke');
-    if(initial)cnt('atStart');
-    if(near){cnt('atTouch');if(t?.branch==='rebound')cnt('poke');if(initial)cnt('both');if(old)cnt('kept');else cnt('missed');if(!initial)cnt('fromFar');if(v)cnt('ruled');if(!t?.winner)cnt('otherNear');}
-    if(box(who,at))cnt('box');if(box(who,at)&&!near)cnt('boxOnly');
-    if(dis(at,side)<=6)cnt('six');
- }
-
  // Chance severity inferred from actual field geometry, independent of final score.
  const runs=new Map(),extra=rng(172377+index*1151);
  let error=null,seq=0;
@@ -142,14 +169,26 @@ const ids=configureFixture(game,s,w,f);
    function good(p,kind,chance){if(!p)return;errors.set(p,0);change(p,kind,chance,0)}
    function bad(p,kind,k){if(!p)return;change(p,kind,up[p.mental]*k*.4,down[p.mental]*k)}
    if(scored>=0){
+    const side=1-scored,diff=game.state.score[scored]-game.state.score[side];
+    const first=diff===1&&!trailed.has(side);
+    if(first)trailed.add(side);
+    const shock={side,diff,first,round:now,players:[]};
+    shocks.push(shock);
     for(const p of ps()){
+
       const m=p.mental;
       if(p.side!==scored){
+        const prior=p.formTier;let direct=false;
         if(err?.player===p&&e.type==='shoot'&&a.side===scored){
-          cnt('directError');
+          direct=true;cnt('directError');
           if(!err.dropped)change(p,'error',0,Math.min(95,40+down[m]));
           else cnt('alreadyDropped');
-        }else change(p,'concede',up[m],down[m]);
+        }else change(p,'concede',reversal(step,first,m),down[m]);
+        if(!p.sentOff&&p.num){
+          const gain=p.formTier-prior;
+          shock.players.push([p.num,m,prior,gain,+direct]);
+          if(gain>0&&step>=24)assert(step>24&&m>=9&&first&&!direct&&gain===1);
+        }
       }
       else if(p===a)good(p,'scorer',p.formTier===1?55:100);
       else if(p===feed?.passer&&a===feed?.receiver&&p.side===scored)good(p,'assist',40*attack);
@@ -218,25 +257,34 @@ const ids=configureFixture(game,s,w,f);
    const e=game.state.event;
    if(!e)continue;
    const round=game.state.round,score=[...game.state.score];
-   if(round>=68&&!snap.l)snapshot('l');
-   const tag=step>=15&&e.v437TackleResult?shotStop(e):"";e.elapsed=e.duration;game.updateEventMotion(e);game.finishEvent();inspect(e);
+   if(round>=68&&!snap.l){snapshot('l');}
+   now=round;
+   const beforeHalf=round===40?new Map(ps().map(p=>[p,p.formTier])):null;
+   const tag=step>=15&&e.v437TackleResult?shotStop(e):"";e.elapsed=e.duration;game.updateEventMotion(e);game.finishEvent();
+   if(beforeHalf&&game.state.phase==='halftime'){
+     for(const p of ps())if(beforeHalf.get(p)!==p.formTier)arm(p);
+   }
    const scored=game.state.score.findIndex((v,j)=>v>score[j]);
    if(scored>=0)goals.push([round,scored]);
    if(!e.v434Preparation&&!e.v513FormationReset&&!e.v445Static&&e.type!=='preparation')observe(e,scored,tag);
+   if(game.state.round>round||game.state.phase==='end'||game.state.phase==='halftime')fade();
  }
  assert(ht&&snap.l&&game.state.phase==='end');
+ assert.equal(lastTick,80);
+
  const history=game.state.actionHistory,all=countMatchStatistics(history).totals;
  const late=countMatchStatistics(history.filter(e=>e.round>=68)).totals;
  assert.equal(all.goals,goals.length);
  assert.equal(late.goals,goals.filter(([r])=>r>=68).length);
  snapshot('z');for(const p of ps())roles[slot(p)][2+p.formTier]++;
  const summarise=k=>snap[k].map(([s,m,t])=>s*1000+m*10+t+2);
- return {index,step,audit,goals,stats:[all.shots,late.shots,all.fouls,all.yellowCards,all.redCards,all.tackleDuels,all.tacklesWon,all.passAttempts,all.passesCompleted,game.state.subsUsed[1]],events,roles,reactions,h:summarise('h'),l:summarise('l'),z:summarise('z')};
+ peaks[4]=seen.size;
+ return {index,step,shocks,peaks,fades,refresh,goals,stats:[all.shots,late.shots,all.fouls,all.yellowCards,all.redCards,all.tackleDuels,all.tacklesWon,all.passAttempts,all.passesCompleted,game.state.subsUsed[1]],roles,h:summarise('h'),l:summarise('l'),z:summarise('z')};
 }
 const shard=+process.argv[2],part=+process.argv[3];
 for(let j=0;j<3;j++){
  const i=shard*6+part*3+j;
- for(const step of [17]){
+ for(const step of [23,24,25,26]){
    const row=play(i,step);
    console.log('FORMROW '+JSON.stringify(row));
    await new Promise(r=>setImmediate(r));
