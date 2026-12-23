@@ -49,7 +49,10 @@ export function substitution(plan,players,bench,view,advice,order,lane){
   const target=/左/.test(p.role)?'left':/右/.test(p.role)?'right':'center';
   const exposed=star&&view.flank===(target==='left'?'right':target==='right'?'left':'center');
   const yellow=trained&&p.yellowCards>0&&g==='D'&&(opp.high>=5||exposed);
-  const attack=advice.chase&&time>=60&&(g==='W'||g==='F');
+  // A trailing team can field a faster second striker before the last few
+  // minutes. Only change a striker who offers less in the current match.
+  const refresh=trained&&view.diff<0&&time>=45&&g==='F'&&(view.diff<=-2||!t.close||p.formTier<0);
+  const attack=refresh||advice.chase&&time>=60&&(g==='W'||g==='F');
   const protect=advice.protect&&(g==='D'||/后腰/.test(p.role));
   const matchup=high&&weak&&!advice.protect&&weak.lane===target&&target===lane&&order!=='defend'&&g==='W'&&weak.runner===p.num;
   const tired=energy<=[54,64,64][plan.level]||high&&projected<60;
@@ -63,13 +66,14 @@ export function substitution(plan,players,bench,view,advice,order,lane){
    const match=matchup&&weak.reserve===q.num;
    if(matchup&&weak.reserve&&q.num!==weak.reserve&&!tired&&!poor)continue;
    const edge=ability(q,g)-ability(p,g),fresh=q.currentStamina-energy;
-   if(fresh<10&&!poor&&!yellow&&edge<3&&!(match&&edge>=1))continue;
+   if(fresh<10&&!poor&&!yellow&&edge<3&&!(match&&edge>=1)&&!refresh)continue;
    const effective=a=>ability(a,g)*(g==='D'?fitness(a).defence:g==='M'?(fitness(a).defence+fitness(a).attack)/2:fitness(a).attack)*(1+(a.formTier||0)*.06);
    const gain=(effective(q)-effective(p))*3+fresh*.24+(f-4)*2;
    if(effective(q)<effective(p)*.93&&!yellow&&energy>35)continue;
    const exploit=match&&effective(q)>effective(p)+.7;
    if(!exploit&&!tired&&!poor&&!yellow&&!attack&&!protect)continue;
-   const tactical=exploit?15:attack||protect?5:0;
+   if(refresh&&!poor&&!tired&&(effective(q)<effective(p)+.75||q.shooting<p.shooting-1))continue;
+   const tactical=exploit?15:refresh?12:attack||protect?5:0;
    const urgency=(yellow?10:0)+(poor?9:0)+(tired?9:0)+tactical;
    if(gain+urgency<16||gain<0&&energy>22)continue;
    choices.push({out:p.num,in:q.num,fit:f,role:p.role,energy:Math.round(energy),score:gain+urgency,
