@@ -35,9 +35,28 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   const a=recommend(v,p,before);
   const reason=alert?'比分或人数变化':half?'中场':opening?'开场':final?'最后阶段':reacted?'对手调整':'阶段复盘';
   const urgent=alert&&(v.shortHanded||v.time>=75||Math.abs(v.diff)>=2);
+  // A score change is a reason to look again, not necessarily to abandon the plan.
   const canAct=opening||half||urgent||final;
   let order=canAct||time-p.lastChange>=cooldown[p.level]?a.order:before.order;
   let lane=opening||half||time-p.lastLane>=cooldown[p.level]?a.lane:before.lane;
+  if(!opening&&p.level===2){
+   const critical=urgent||v.shortHanded&&alert||a.protect&&before.order!=='defend'&&before.order!=='counter'||
+     a.chase&&!['wing','attack'].includes(before.order)||final&&v.must;
+   const previous=p.history.findLast(h=>h.before.order!==h.after.order);
+   const sameScore=previous?.score===score;
+   const undo=previous&&order===previous.before.order;
+   const justChanged=time-p.lastChange<12;
+   const solid=v.t.shots>=2&&v.t.shots>=v.opp.shots;
+   const sameGoal=(a.chase&&['wing','attack'].includes(before.order))||
+     (a.protect&&['counter','defend'].includes(before.order));
+   const canImprove=!!v.weak&&lane===v.weak.lane&&order==='wing'&&!a.protect;
+   // Keep a productive plan; a new flank is often enough.
+   if(!critical&&((justChanged&&!half)||(sameScore&&undo&&time-p.lastChange<19)||
+     (sameGoal&&(solid||!canImprove&&time-p.lastChange<18))||
+     (solid&&v.diff===0&&!v.threat)))order=before.order;
+   if(!critical&&redirectTooSoon()&&!v.weak)lane=before.lane;
+   function redirectTooSoon(){return time-p.lastLane<12||v.t.shots>=2&&v.t.shots>=v.opp.shots}
+  }
   if(!opening&&!half&&!urgent&&!final&&adjustTooSoon())order=before.order;
   function adjustTooSoon(){
    const last=p.history.findLast(h=>h.before.order!==h.after.order);
@@ -49,7 +68,7 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   state.coachOrders[side]=order;state.focusLane[side]=lane;
   const why=adjusted||opening?a.reason:redirect?(lane==='balanced'?'恢复均衡推进':v.weak?.lane===lane?'针对'+v.weak.num+'号':'寻找推进空间'):a.reason;
   if(!opening&&(adjusted||redirect)){
-   p.history.push({round:state.round,before,after:{order,lane},reason:why,trigger:reason});
+   p.history.push({round:state.round,before,after:{order,lane},score,reason:why,trigger:reason});
    if(adjusted){p.changes++;p.lastChange=time}
    if(redirect)p.lastLane=time;
    p.lastRound=state.round;

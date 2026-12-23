@@ -37,7 +37,7 @@ export function inspect(state,teams,side,plan){
  return {t,opp,weak,lanes,star:star&&opp.danger[star]>=5?star:null,flank,
    diff:state.score[side]-state.score[other],time:minute(r),short:short?.[side],
    under:opp.shots>=3||opp.high>=10||short?.[other].shots>=2,
-   threat:opp.counters>=2||opp.close>=2,shortHanded:own.length<op.length,
+   threat:opp.counters>=2,shortHanded:own.length<op.length,
    must:state.mustNotLoseSide===side,opOrder:state.coachOrders[other],
    defenders:op.filter(p=>/后卫|中卫/.test(p.role)).length,
    tired:own.filter(p=>p.currentStamina<40).length};
@@ -48,12 +48,15 @@ export function recommend(view,p,current){
  const chase=diff<0&&(time>=([68,62,62,66,69,55][p.style])||diff<-1||must&&time>=55);
  const protect=diff>0&&time>=[72,80,60,74,68,78][p.style];
  const flowing=t.shots>=3||t.close>=2;
+ const stuck=trained&&time>=15&&time-p.lastChange>=12&&t.shots===0;
+ const behind=diff<0&&!shortHanded;
  const blunt=t.plays>=12&&!t.shots&&time-p.lastChange>=12;
  const now=current.order;
  const stay=why=>[now,why];
  const decide=()=>{
   if(diff<0&&time>=82){
    if(trained&&flowing&&!['defend','counter'].includes(now))return stay('继续创造机会，保持攻势');
+   if(trained&&now==='wing'&&(weak||defenders>=5||t.shots>0))return stay('边路仍有机会，维持追分部署');
    if(high&&(weak||defenders>=5))return ['wing','最后阶段拉开防线'];
    return ['attack','最后阶段抢回球权'];
   }
@@ -67,13 +70,18 @@ export function recommend(view,p,current){
   if(chase){
    if(trained&&flowing&&now!=='defend')return stay('正在形成好机会，保持打法');
    if(high&&weak)return ['wing','针对对方'+weak.num+'号的防区'];
-   if(trained&&(defenders>=5||blunt&&now==='attack'||now==='wing'&&time-p.lastChange<13))return ['wing','追分时拉开密集防线'];
+   if(trained&&now==='wing'&&(!stuck||defenders>=5))return stay('继续拉开防线');
+   if(trained&&(defenders>=5||blunt&&now==='attack'&&t.high>=4))return ['wing','追分时拉开密集防线'];
    if(high&&tired>=4&&time<78)return ['possession','体能不足，先用传接组织'];
    return ['attack','需要追分，前场施压'];
   }
   if(diff===0&&time>=80&&must)return ['defend','平局足够，优先保分'];
+  if(stuck&&['defend','counter'].includes(now)&&!shortHanded&&diff<=0){
+   if(defenders>=5||t.high>=4)return ['wing','收回来后没有射门，拉开防线'];
+   return ['attack','反击找不到出口，前场争回球权'];
+  }
   if(trained&&threat&&(!flowing||diff>0))return ['counter','对手多次打到身后，先回收'];
-  if(trained&&under&&!flowing&&opp.shots>t.shots)return ['counter',star?'限制对方'+star+'号的进攻空间':'连续受压，回收后寻找反击'];
+  if(trained&&under&&!flowing&&!behind&&opp.shots>=t.shots+2)return ['counter',star?'限制对方'+star+'号的进攻空间':'连续受压，回收后寻找反击'];
   if(high&&weak&&!flowing&&(!under||diff<0))return ['wing','对方'+weak.num+'号一侧有突破机会'];
   if(trained&&blunt){
    if(t.directLoss>=2)return ['possession','长传反复被断，改短传组织'];
@@ -81,6 +89,7 @@ export function recommend(view,p,current){
    if(now==='wing')return ['possession','边路没有形成射门，改打渗透'];
    if(now==='defend'||now==='counter')return ['attack','抢回主动权'];
   }
+  if(trained&&behind&&time>=45&&now==='defend')return ['attack','落后时主动争取机会'];
   if(high&&time===0&&(opOrder==='attack'||defenders>=5))
    return [defenders>=5?'wing':'counter',defenders>=5?'对方五后卫，拉开宽度':'针对高位压迫保留反击出口'];
   
