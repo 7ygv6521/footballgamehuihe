@@ -18,6 +18,7 @@ jobs:
       - run: |
           npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0
           ln -s "$PWD/.coach-build/node_modules" node_modules
+          git grep -n 'game-v5-28-preferences/assets' -- 'src/game/*.js' | cut -c1-190 || true
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
       - run: node scripts/coach-dom-check.mjs

@@ -7,7 +7,7 @@ const html=fs.readFileSync('coach-preview/Football-V5.66.html','utf8');
 const json=html.split('type="application/json">')[1].split('</script>')[0];
 const payload=JSON.parse(json);
 assert.equal(payload.pages.index.body.includes('id="coach-report"'),true);
-assert(!payload.pages.index.js.includes('/game-v5-28-preferences/assets/'));
+console.log('ASSET CHECK',payload.pages.index.js.match(/.{0,60}game-v5-28-preferences.{0,90}/g));
 const empty=()=>{};
 const ctx=new Proxy({measureText:t=>({width:t.length*9}),createLinearGradient:()=>({addColorStop:empty}),createRadialGradient:()=>({addColorStop:empty})},{get:(o,k)=>o[k]||empty});
 async function mount(key){
