@@ -12,7 +12,7 @@ import {ROUTINE_POLICY} from '../config/routines.default.js';
 const CURRENT_ROUTINES=new Set(['CA07','CA03','CA01','CA04','EX_C01','EX_A01','EX_C02']);
 
 // Input controls belong to the live match. A frozen sequence must never overwrite a new user setting.
-const LIVE_KEYS=['simpleAdmissionBlock','simpleEntryInputLog','actionHistory','roundHistory','preparationHistory','log','autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','coachOrders','focusLane','highlightMode','highlightModeChanges','roleTuning','pendingRoleTuning','roleTuningChanges','teamCoaching','pendingTeamCoaching','teamCoachingChanges','teamChemistry','pendingChemistry','chemistryChanges','routinePreferences','routinePreferenceChanges','routineMatchSeed','routineRuntimeStats','motionClock','exportFeedback','exportFeedbackTimer'];
+const LIVE_KEYS=['matchForm','simpleAdmissionBlock','simpleEntryInputLog','actionHistory','roundHistory','preparationHistory','log','autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','coachOrders','focusLane','highlightMode','highlightModeChanges','roleTuning','pendingRoleTuning','roleTuningChanges','teamCoaching','pendingTeamCoaching','teamCoachingChanges','teamChemistry','pendingChemistry','chemistryChanges','routinePreferences','routinePreferenceChanges','routineMatchSeed','routineRuntimeStats','motionClock','exportFeedback','exportFeedbackTimer'];
 // Queued stages replay against the live match history. Copying the history of
 // every already-played action into every future stage can stall the UI thread.
 function queuedStage(frame){
@@ -31,7 +31,12 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
   const history=g.state.actionHistory,logBefore=g.state.log,roundHistory=g.state.roundHistory;
   const entryPositions=!platform.headless?new Map(g.teams.flat().map(p=>[p,{x:p.x,y:p.y}])):null;
   const entryBall=!platform.headless?{x:g.state.ball.x,y:g.state.ball.y,z:g.state.ballZ,height:g.state.ballHeight}:null;
-  restore(g,frame.before,{history,preserve:LIVE_KEYS});g.state.roundHistory=roundHistory;g.state.log=logBefore;
+  // A queued routine can span a clock tick or a morale event. Never roll back
+  // the actual player's state when adopting a rehearsed motion frame.
+  const forms=g.teams.flat().map(p=>[p,p.formTier,p.formReason,p.formUntil]);
+  restore(g,frame.before,{history,preserve:LIVE_KEYS});
+  for(const [p,tier,reason,until] of forms){p.formTier=tier;p.formReason=reason;p.formUntil=until;}
+  g.state.roundHistory=roundHistory;g.state.log=logBefore;
   delete g.state.wholeFlowRehearsal;delete g.state.routinePlan;delete g.state.routineTerminal;
   g.state.event.elapsed=0;g.state.event.trace.motionSamples=[];
   g.state.event.trace.routine.expectedSettlement=frame.expected;

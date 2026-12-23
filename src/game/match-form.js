@@ -167,7 +167,9 @@ function observe(game,e,scored,tag,now){
 // Sample contacts before settlement moves players. Commit only confirmed outcomes.
 export function settleForm(game,settle){
   const {state,teams}=game,e=state.event,mem=state.matchForm;
-  if(!e||!mem)return settle();
+  // Candidate routines are speculative. A playback worker, in contrast, must
+  // settle the confirmed action in its own independent copy of the match.
+  if(!e||!mem||state.wholeFlowRehearsal)return settle();
   const now=state.round,score=[...state.score];
   const half=now===40?new Map(teams.flat().map(p=>[p,p.formTier])):null;
   const tag=e.v437TackleResult?shotStop(game,e):'';
