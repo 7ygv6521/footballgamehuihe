@@ -1004,7 +1004,7 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
   planFirstBall(event,reactionDeps);
   v540PlanConcurrentDefence(event);
   planSecondBall(event,reactionDeps);
-  netPlanner.plan(event,{teams,point:playerPoint,cell:cellOf,cellPoint,reachableGridPaths,performance:v45Performance,pathLength,routeCells:crossedRouteCells});
+  netPlanner.plan(event,{memory:state.netMemory??={},teams,point:playerPoint,cell:cellOf,cellPoint,reachableGridPaths,performance:v45Performance,pathLength,routeCells:crossedRouteCells});
   planFormationReaction(event,reactionDeps);
   prepositionRoutine(event,{state,teams,performance:v45Performance,key:q=>v45CellKey(cellOf(q)),cell:cellOf,point:cellPoint,path:shortestGridPath,name:nameOf});
   const protectedCarrier=event.pressPolicy.carrier;
