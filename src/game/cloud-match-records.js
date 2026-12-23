@@ -1,7 +1,7 @@
 import {encodeRecord} from './records/codec.js';
 // Memory is only an upload buffer; durable history is in the cloud, never localStorage.
 export function createCloudMatchRecords(onStatus,{endpoint='/api/matches-v2',fetcher=(...a)=>fetch(...a),delay=250}={}){
- const isGithubPages=typeof globalThis.location?.hostname==='string'&&globalThis.location.hostname.endsWith('.github.io');
+ const isGithubPages=globalThis.location?.protocol==='file:'||typeof globalThis.location?.hostname==='string'&&globalThis.location.hostname.endsWith('.github.io');
  const pending=new Map(),keys=new Map(),acknowledged=new Map(),sessionArchive=[];let busy=false,timer,revision=0,lastError=null,staticOnly=isGithubPages;
  const notice=text=>onStatus?.(text);
  function saveSessionSummary(snapshot){

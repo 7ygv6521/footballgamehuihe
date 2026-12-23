@@ -1,3 +1,4 @@
+import {mountCoach} from './coach/desk.js';
 import {createDeviceRecords} from './platform/device-records.js';
 // Legacy spectacle controls are intentionally disabled; only today's routine switches remain.
 import './coach-tuning-ui.js';
@@ -33,4 +34,5 @@ document.getElementById('show-game').onclick=()=>document.querySelectorAll('dial
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).close());
 document.getElementById('end-records').onclick=()=>game.projectRecords.show();
 mountCareerMatch(game);
+mountCoach(game);
 export {game};

@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import {observe,summarize,channel} from '../src/game/coach/observe.js';
+import {inspect,recommend,profile} from '../src/game/coach/policy.js';
+import {fit,assignRoles,substitution} from '../src/game/coach/squad.js';
+import {createStaff} from '../src/game/coach/staff.js';
+import {PLAYER_DATA} from '../src/game/data/player-data.js';
+import {createGame} from '../src/game/runtime.js';
+import {playbackCheckpoint,compactPlaybackHistory,preplanNextAction,playbackSignature} from '../src/game/presentation/continuous-preplan.js';
+import {createSeason} from '../src/game/competition/season.js';
+import {configureFixture,fixtureResult} from '../src/game/competition/fixture.js';
+function build(){
+
+const noop=()=>{};
+const node = {
+  style: {},
+  remove: noop,
+  appendChild: noop,
+  append: noop,
+  replaceChildren: noop,
+  addEventListener: noop,
+  getContext: () => ({}),
+  setAttribute: noop,
+};
+const game = createGame({
+  headless: true,
+  Math,
+  crypto: globalThis.crypto,
+  document: { createElement: () => ({ ...node }), getElementById: () => ({ ...node }) },
+  window: {},
+  innerWidth: 1920,
+  innerHeight: 1080,
+  addEventListener: noop,
+  Image: class {},
+  Audio: class {
+    play() {
+      return Promise.resolve();
+    }
+  },
+  requestAnimationFrame: noop,
+  performance: { now: () => 0 },
+  location: { search: '' },
+  records: { update: noop, archive: noop, newMatch: noop },
+  setTimeout: noop,
+  clearTimeout: noop,
+});
+
+
+
+return game;
+}
+const g=build(),team=g.teams[1],starters=team.map(p=>({...p})),bench=g.benches[1];
+assert.deepEqual(channel(5,1),'right');
+assert.deepEqual(channel(5,0),'left');
+const s={touchline:{recent:[]},score:[1,0],round:60,coachOrders:['attack','possession']};
+for(let n=1;n<60;n++)observe(s,{round:n,side:1,action:'shoot',start:{x:7,y:40},actorProfile:{number:9},result:{},eventFacts:[{key:'shots',count:1}]});
+assert.equal(s.touchline.recent.length,15);
+assert.equal(summarize(s.touchline.recent,60,5)[1].shots,4);
+const high={level:2,style:0,energyAt:45,energy:{},changes:0,lastChange:0,lastSub:-100,out:[],subs:[]};
+const at={order:'possession',lane:'balanced'};
+const decide=(p=high)=>recommend(inspect(s,g.teams,1,p),p,at);
+assert.equal(decide().order,'possession');
+s.touchline.recent=[];s.round=76;
+assert.equal(decide().order,'attack');
+s.score=[0,1];assert.equal(decide().order,'defend');
+s.score=[0,0];s.mustNotLoseSide=1;assert.equal(decide().order,'defend');
+s.mustNotLoseSide=null;s.round=32;s.coachOrders[0]='possession';
+Object.assign(g.teams[0][1],{currentStamina:28,yellowCards:1});
+assert.equal(decide().lane,'right');assert.equal(decide().order,'wing');
+assert.equal(decide({...high,level:0}).order,'possession');
+s.score=[2,0];s.round=67;
+const view=inspect(s,g.teams,1,high);
+const p=starters[1];p.currentStamina=24;
+const sub=substitution(high,starters,bench,view,decide(),'wing','right');
+assert.equal(sub.in,15);assert.equal(sub.out,p.num);
+assert.equal(substitution({...high,out:[15]},starters,bench,view,{chase:false,protect:false},'counter','balanced'),undefined);
+assert.equal(assignRoles(team.slice(1),PLAYER_DATA.formations[0]),null);
+for(const i of [0,1,3,4,6,7]){
+ const role=assignRoles(team,PLAYER_DATA.formations[i]);
+ assert.equal(new Set(role).size,11,'formation '+i);
+ assert.equal(role[0],0);
+}
+assert.deepEqual(PLAYER_DATA.formations[0].roles,team.map(p=>p.role));
+assert.equal(fit(bench[4],'中锋'),0);
+const a=build(),b=build();
+a.startMatch();assert.equal(a.state.touchline.plans[0],null);
+const old=[a.state.coachOrders[0],a.state.focusLane[0]];
+// Compare committed result and worker signature from identical transferable snapshots.
+let probes=0,hit=false;
+for(let i=0;i<3000&&a.state.phase!=='end';i++){
+ if(a.state.phase==='halftime'){a.resumeSecondHalf();continue}
+ if(a.state.phase==='tactics')a.advanceRound();
+ if(!a.state.event)a.chooseAutoAction(a.state.nextSide);
+ const e=a.state.event;if(!e)continue;
+ let pending=null;
+ if((i%9===0||a.state.round===40||a.state.round===41)&&!a.state.rules?.pending){
+  const cp=playbackCheckpoint(a);cp.history=compactPlaybackHistory(cp.history);
+  pending=preplanNextAction(b,cp,a.exportRoutineRuntime(structuredClone),172);
+  probes++;
+ }
+ e.elapsed=e.duration;a.updateEventMotion(e);a.finishEvent();
+ if(pending){
+  assert.equal(playbackSignature(a),pending.signature);
+  if(pending.graph)hit=true;
+ }
+}
+assert.equal(a.state.phase,'end');assert(probes>=5&&hit);
+assert.deepEqual(old,[a.state.coachOrders[0],a.state.focusLane[0]]);
+assert.equal(a.state.subsUsed[0],0);assert.equal(a.state.touchline.plans[1],a.state.aiTacticalPlan);
+assert(a.buildMatchRecord().coachReport[1].reviews>0);
+console.log('COACH UNIT PASS, matched worker outcomes',probes);
+const season=createSeason(3);
+const w=season.weeks.find(v=>v.kind==='league');
+const f=w.games.find(m=>m.home!==3&&m.away!==3);
+const cpu=build(),ids=configureFixture(cpu,season,w,f);
+cpu.startMatch();
+for(let i=0;i<3500&&cpu.state.phase!=='end';i++){
+ if(cpu.state.phase==='halftime'){cpu.resumeSecondHalf();continue}
+ if(cpu.state.phase==='tactics')cpu.advanceRound();
+ if(!cpu.state.event)cpu.chooseAutoAction(cpu.state.nextSide);
+ const e=cpu.state.event;if(!e)continue;
+ e.elapsed=e.duration;cpu.updateEventMotion(e);cpu.finishEvent();
+}
+fixtureResult(cpu,ids,w,f);
+for(const p of cpu.state.touchline.plans)assert(p.reviews>1);
+console.log('COACH LEAGUE PASS',ids);
