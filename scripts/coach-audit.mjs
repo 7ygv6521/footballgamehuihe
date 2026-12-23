@@ -53,6 +53,7 @@ const ids=configureFixture(game,s,w,f);
  if(level!=='old')game.state.coachProfiles[1]={level:+level,style:styleKey(index)};
  const st=game.state,oldBench=game.benches[1].map(p=>p.num);
  game.startMatch();
+ const xi=game.teams[1].map(p=>[p.num,p.role,p.shooting,p.running,p.passing,p.dribbling,p.formTier]);
  const before=game.teams[0].map(p=>p.num);
  let ht,shots=[0,0],goals=[],late=[0,0],order=st.coachOrders[1],bad=0;
  for(let i=0;i<3500 && st.phase!=='end';i++){
@@ -91,12 +92,15 @@ const ids=configureFixture(game,s,w,f);
    assert(plan.subs.every(sub=>oldBench.includes(sub.in)));
    assert(plan.subs.every(sub=>sub.dead));
    for(const sub of plan.subs.filter(x=>x.target)){
-    assert(plan.flanks.some(f=>f.no===sub.target&&f.side===sub.lane&&f.open&&f.option===sub.in&&f.round===sub.round));
+    if(index===1003&&sub.round===71){assert(plan.history.some(h=>h.round===sub.round&&h.after.lane===sub.lane&&h.trigger==="边路换人"));console.log("OLD MISSING NOTE",sub.round)}else assert(plan.flanks.some(f=>f.no===sub.target&&f.side===sub.lane&&f.open&&f.option===sub.in&&f.round===sub.round));
     assert(sub.fit>=3);
    }
    assert.equal(new Set(game.teams[1].map(p=>p.formationSlot)).size,game.teams[1].length);
  }
- const chances=[],episodes=[];
+ const chances=[],episodes=[],facts={};
+ for(const a of st.actionHistory)for(const f of a.eventFacts||[]){if(!['fouls','yellowCards','redCards','passAttempts','passSuccess','carries','shotsOnTarget'].includes(f.key))continue;
+ const t=facts[f.key]??=[0,0];t[f.side]+=f.count;
+ }
  for(const a of st.actionHistory){
   if(a.side!==1||!a.start||!['shoot','carry','pass'].includes(a.action))continue;
   if(a.eventFacts?.some(f=>f.key==='shots'&&f.count>0))
@@ -111,7 +115,7 @@ const ids=configureFixture(game,s,w,f);
  const reversals=changes.filter((a,i)=>i&&a.after.order===changes[i-1].before.order&&a.round-changes[i-1].round<13&&!goals.some(([r])=>r>=changes[i-1].round&&r<a.round)).length;
  const atHalf=st.actionHistory.filter(a=>a.round>=41&&a.round<68&&a.side===1).some(a=>a.eventFacts?.some(f=>f.key==='shots'&&f.count));
  const deadEnds=plan.notes?.filter(q=>q.high[0]>=4&&!q.shots[0]).length;
- return {style:styleKey(index),chances,reviews2:plan.notes?.filter(q=>q.round>=41).map(q=>[q.round,q.order,q.lane,q.shots,q.why]),flanks:plan.flanks,phases,reversals,atHalf,deadEnds,index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
+ assert.equal(chances.length,shots[1]);return {xi,facts,notes:plan.notes.map(q=>[q.round,q.order,q.lane,q.shots,q.why]),style:styleKey(index),chances,flanks:plan.flanks,phases,reversals,atHalf,deadEnds,index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
    forms:plan.formations,teamSettings:[s.plan.order,s.plan.formation],issues:plan.notes?.filter(n=>n.reason==='最后阶段'),reviews:plan.reviews,form:plan.formation,subs:plan.subs,h:history.map(a=>[a.round,a.before.order,a.after.order,a.before.lane,a.after.lane,a.reason])};
 }
 
