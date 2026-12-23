@@ -74,13 +74,13 @@ const ids=configureFixture(game,s,w,f);
    assert.equal(new Set(plan.out).size,plan.out.length);
    assert(!game.teams[1].some(p=>plan.out.includes(p.num)));
    assert.equal(order,plan.opening);
-   assert(plan.subs.every(sub=>sub.fit>=1));
+   assert(plan.subs.every(sub=>sub.fit>=3));
    assert(plan.subs.every(sub=>oldBench.includes(sub.in)));
    assert(plan.subs.every(sub=>sub.dead));
    assert.equal(new Set(game.teams[1].map(p=>p.formationSlot)).size,game.teams[1].length);
  }
  return {index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
-   reviews:plan.reviews,form:plan.formation,subs:plan.subs,h:history.map(a=>[a.round,a.before.order,a.after.order,a.before.lane,a.after.lane,a.reason])};
+   forms:plan.formations,issues:plan.notes?.filter(n=>n.reason==='最后阶段'),reviews:plan.reviews,form:plan.formation,subs:plan.subs,h:history.map(a=>[a.round,a.before.order,a.after.order,a.before.lane,a.after.lane,a.reason])};
 }
 let [offset,step,count,levels,base='0']=process.argv.slice(2);
 for(let i=+offset;i<+count;i+=+step)for(let l of levels.split(',')){

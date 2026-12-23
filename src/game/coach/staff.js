@@ -34,12 +34,18 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   const v=inspect(state,teams,side,p),before={order:state.coachOrders[side],lane:state.focusLane[side]};
   const a=recommend(v,p,before);
   const reason=alert?'比分或人数变化':half?'中场':opening?'开场':final?'最后阶段':reacted?'对手调整':'阶段复盘';
-  const canAct=opening||half||alert||final;
+  const urgent=alert&&(v.shortHanded||v.time>=75||Math.abs(v.diff)>=2);
+  const canAct=opening||half||urgent||final;
   let order=canAct||time-p.lastChange>=cooldown[p.level]?a.order:before.order;
-  let lane=canAct||time-p.lastLane>=cooldown[p.level]?a.lane:before.lane;
+  let lane=opening||half||time-p.lastLane>=cooldown[p.level]?a.lane:before.lane;
+  if(!opening&&!half&&!urgent&&!final&&adjustTooSoon())order=before.order;
+  function adjustTooSoon(){
+   const last=p.history.findLast(h=>h.before.order!==h.after.order);
+   return last&&order===last.before.order&&time-p.lastChange<14&&!a.chase&&!a.protect;
+  }
   const adjusted=order!==before.order,redirect=lane!==before.lane;
   if(opening||half)shape(p,side,v,order,half);
-  if(opening)p.opening=order;
+  if(opening){p.opening=order;p.lastChange=0;p.lastLane=0}
   state.coachOrders[side]=order;state.focusLane[side]=lane;
   const why=adjusted||opening?a.reason:redirect?(lane==='balanced'?'恢复均衡推进':v.weak?.lane===lane?'针对'+v.weak.num+'号':'寻找推进空间'):a.reason;
   if(!opening&&(adjusted||redirect)){

@@ -46,7 +46,7 @@ export function recommend(view,p,current){
  const chase=diff<0&&(time>=([68,62,62,66,69,55][p.style])||diff<-1||must&&time>=55);
  const protect=diff>0&&time>=[72,80,60,74,68,78][p.style];
  const flowing=t.shots>=3||t.close>=2;
- const blunt=t.plays>=10&&!t.shots;
+ const blunt=t.plays>=12&&!t.shots&&time-p.lastChange>=12;
  const now=current.order;
  const stay=why=>[now,why];
  const decide=()=>{
@@ -55,6 +55,7 @@ export function recommend(view,p,current){
    if(high&&(weak||defenders>=5))return ['wing','最后阶段拉开防线'];
    return ['attack','最后阶段抢回球权'];
   }
+  if(time>0&&time<12&&!chase&&!shortHanded)return stay('观察开场部署');
   if(trained&&shortHanded&&!chase)return [diff>0?'defend':'counter','少打一人，优先保护身后'];
   if(protect){
    if(high&&under&&opOrder==='attack'&&diff===1&&!shortHanded)return ['counter','对手压上，保留反击出口'];
@@ -64,13 +65,14 @@ export function recommend(view,p,current){
   if(chase){
    if(trained&&flowing&&now!=='defend')return stay('正在形成好机会，保持打法');
    if(high&&weak)return ['wing','针对对方'+weak.num+'号的防区'];
-   if(trained&&(defenders>=5||blunt&&now==='attack'))return ['wing','追分时拉开密集防线'];
+   if(trained&&(defenders>=5||blunt&&now==='attack'||now==='wing'&&time-p.lastChange<13))return ['wing','追分时拉开密集防线'];
    if(high&&tired>=4&&time<78)return ['possession','体能不足，先用传接组织'];
    return ['attack','需要追分，前场施压'];
   }
-  if(trained&&threat)return ['counter','对手多次打到身后，先回收'];
-  if(trained&&under&&!flowing)return ['counter',star?'限制对方'+star+'号的进攻空间':'连续受压，回收后寻找反击'];
-  if(high&&weak&&!flowing)return ['wing','对方'+weak.num+'号一侧有突破机会'];
+  if(diff===0&&time>=80&&must)return ['defend','平局足够，优先保分'];
+  if(trained&&threat&&(!flowing||diff>0))return ['counter','对手多次打到身后，先回收'];
+  if(trained&&under&&!flowing&&opp.shots>t.shots)return ['counter',star?'限制对方'+star+'号的进攻空间':'连续受压，回收后寻找反击'];
+  if(high&&weak&&!flowing&&(!under||diff<0))return ['wing','对方'+weak.num+'号一侧有突破机会'];
   if(trained&&blunt){
    if(t.directLoss>=2)return ['possession','长传反复被断，改短传组织'];
    if(t.high>=4&&now!=='wing')return ['wing','已到前场但没有射门，拉开宽度'];
@@ -79,17 +81,17 @@ export function recommend(view,p,current){
   }
   if(high&&time===0&&(opOrder==='attack'||defenders>=5))
    return [defenders>=5?'wing':'counter',defenders>=5?'对方五后卫，拉开宽度':'针对高位压迫保留反击出口'];
-  if(diff===0&&time>=80&&must)return ['defend','平局足够，优先保分'];
+  
   if(diff===0&&time>=76&&[1,5].includes(p.style))return ['attack','平局争胜'];
   if(trained&&flowing)return stay('进攻有效');
-  if(p.changes&&time-p.lastChange<18)return stay('继续观察调整效果');
+  if(time>0&&(time-p.lastChange<18||t.shots>=1||diff!==0))return stay('继续观察调整效果');
   return [preferences[p.style],'采用惯用打法'];
  };
  const [order,reason]=decide();
  let lane=current.lane;
- const best=top(lanes),gap=lanes[best]-(lanes[lane]??0);
- if(high&&weak&&!protect)lane=weak.lane;
- else if((!trained||!flowing)&&gap>=1.3&&lanes[best]>-.5)lane=best;
+ const best=top(lanes),gap=lanes[best]-(lanes[lane]??(trained?0:-1.3));
+ if(high&&weak&&!protect&&(!flowing||lane===weak.lane))lane=weak.lane;
+ else if((!trained||!flowing)&&gap>=(trained?1.3:.55)&&lanes[best]>-.5)lane=best;
  else if(lane!=='balanced'&&trained&&!flowing&&t.shots===0&&t.lanes[lane]===0&&t.plays>=9)lane='balanced';
  return {order,lane,reason,chase,protect};
 }

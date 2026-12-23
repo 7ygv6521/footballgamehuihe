@@ -1,3 +1,4 @@
+import {fitness} from '../fitness.js';
 const group=role=>/门将/.test(role)?'GK':/前卫|边锋|翼卫/.test(role)?'W':/中卫|后卫/.test(role)?'D':/锋/.test(role)?'F':'M';
 function suitability(pos,role){
  const a=group(pos),b=group(role);
@@ -51,7 +52,7 @@ export function substitution(plan,players,bench,view,advice,order,lane){
   const attack=advice.chase&&time>=60&&(g==='W'||g==='F');
   const protect=advice.protect&&(g==='D'||/后腰/.test(p.role));
   const match=high&&weak&&order==='wing'&&target===lane&&g==='W';
-  const tired=energy<=[35,43,43][plan.level]||high&&projected<32;
+  const tired=energy<=[54,64,64][plan.level]||high&&projected<60;
   const poor=p.formTier<=-2||trained&&(t.failures[p.num]||0)>=3;
   if(!tired&&!poor&&!yellow&&!(trained&&(attack||protect||match)))continue;
   if(plan.out.length>=5-reserve&&energy>22&&!poor)continue;
@@ -61,12 +62,14 @@ export function substitution(plan,players,bench,view,advice,order,lane){
    if(f<3)continue;
    const edge=ability(q,g)-ability(p,g),fresh=q.currentStamina-energy;
    if(fresh<10&&!poor&&!yellow&&edge<3)continue;
-   const gain=fresh*.42+edge*1.7+(q.formTier-p.formTier)*5+(f-4)*3;
+   const effective=a=>ability(a,g)*(g==='D'?fitness(a).defence:g==='M'?(fitness(a).defence+fitness(a).attack)/2:fitness(a).attack)*(1+(a.formTier||0)*.06);
+   const gain=(effective(q)-effective(p))*3+fresh*.24+(f-4)*2;
+   if(effective(q)<effective(p)*.93&&!yellow&&energy>35)continue;
    const tactical=match?10:attack||protect?5:0;
    const urgency=(yellow?10:0)+(poor?9:0)+(tired?9:0)+tactical;
-   if(gain+urgency<19||gain<0&&energy>22)continue;
+   if(gain+urgency<16||gain<0&&energy>22)continue;
    choices.push({out:p.num,in:q.num,fit:f,role:p.role,energy:Math.round(energy),score:gain+urgency,
-    reason:yellow?'有牌且持续受压':energy<=43?'体能下降':poor?'近期表现低迷':tired?'预计体能不足':match?'换上边路突击手':attack?'追分补强进攻':'增强防守'});
+    reason:yellow?'有牌且持续受压':energy<=[54,64,64][plan.level]?'体能下降':poor?'近期表现低迷':tired?'预计体能不足':match?'换上边路突击手':attack?'追分补强进攻':'增强防守'});
   }
  }
  return choices.sort((a,b)=>b.score-a.score)[0];
