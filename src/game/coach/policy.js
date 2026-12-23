@@ -43,6 +43,9 @@ export function inspect(state,teams,side,plan,bench=[]){
  const other=1-side,op=teams[other],own=teams[side],r=state.round;
  const totals=summarize(state.touchline.recent,r),t=totals[side],opp=totals[other];
  const short=plan.level===2?summarize(state.touchline.recent,r,5):null;
+ const attempts=plan.level===1?state.touchline.recent.filter(a=>
+  a.side===side&&a.shot&&!a.penalty&&(r-a.round)*90/80<=15&&minute(a.round)>=plan.lastChange):[];
+ const lowReturn=attempts.length>=2&&attempts.every(a=>!a.scored&&(a.blocked||!a.boxShot));
  const lanes={left:0,center:0,right:0};
  for(const p of own)if(!p.role.includes('门将'))lanes[channel(p.y,side)]+=.4;
  for(const p of op)if(!p.role.includes('门将'))lanes[channel(p.y,side)]-=.65;
@@ -51,7 +54,7 @@ export function inspect(state,teams,side,plan,bench=[]){
  if(plan.level>0)for(const l in lanes)lanes[l]+=Math.min(3,t.lanes[l]*.28);
  if(weak&&state.score[side]<=state.score[other])lanes[weak.lane]+=4;
  const star=top(opp.danger),flank=top(opp.lanes);
- return {t,opp,weak,lanes,star:star&&opp.danger[star]>=5?star:null,flank,
+ return {t,opp,lowReturn,weak,lanes,star:star&&opp.danger[star]>=5?star:null,flank,
    diff:state.score[side]-state.score[other],time:minute(r),short:short?.[side],
    under:opp.shots>=3||opp.high>=10||short?.[other].shots>=2,
    threat:opp.counters>=2,shortHanded:own.length<op.length,
@@ -64,7 +67,9 @@ export function recommend(view,p,current){
  const high=p.level===2,trained=p.level>0;
  const chase=diff<0&&(time>=([68,62,62,66,69,55][p.style])||diff<-1||must&&time>=55);
  const protect=diff>0&&time>=[72,80,60,74,68,78][p.style];
- const flowing=t.shots>=3||t.close>=2;
+ const stalled=p.level===1&&view.lowReturn&&diff<=0&&!shortHanded&&!under&&!threat&&
+  !must&&time>=12&&time<80&&time-p.lastChange>=12;
+ const flowing=!stalled&&(t.shots>=3||t.close>=2);
  const stuck=trained&&time>=15&&time-p.lastChange>=12&&t.shots===0;
  const behind=diff<0&&!shortHanded;
  const now=current.order;
@@ -89,6 +94,10 @@ export function recommend(view,p,current){
    if(time>45&&time-p.lastChange<14&&['counter','possession'].includes(now))return stay('等待中场接应形成');
    if(pressure)return ['counter','落后且对手压上，先打身后'];
    return ['possession','落后且缺少近门机会，先把球送进危险区'];
+  }
+  if(stalled){
+   if(now==='wing')return ['possession','边路起脚受限，转入短传配合'];
+   return ['wing','连续外围起脚或被封堵，拉开防线'];
   }
   if(failedWing&&diff<=0&&!shortHanded&&!(must&&diff===0&&time>=80))return ['attack','边路持续没有射门，前场施压'];
   if(wingRest&&diff<0&&now==='attack')return stay('给新的推进方式留出时间');

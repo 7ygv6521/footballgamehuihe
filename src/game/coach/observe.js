@@ -13,6 +13,10 @@ export function observe(state,a){
  const loss=['intercept','tackled','offside','out'].includes(a.result.outcome);
  const high=depth>=77.36;
  const row={round:a.round,side,lane:channel(a.start.y,side),number:a.actorProfile.number,
+  // Retain the location and outcome of finished attempts for the next review.
+  boxShot:shot&&depth>=102&&Math.abs(a.start.y-40.18)<10,
+  blocked:shot&&a.result.outcome==='blocked',scored:shot&&a.result.outcome==='goal',
+  penalty:a.rules?.restart?.kind==='penalty',
   high,shot,close:shot&&depth>=96&&Math.abs(a.start.y-40.18)<18,
   loss,carry:a.action==='carry',direct:a.action==='pass'&&Math.abs((a.intendedTarget?.x??x)-x)>30,
   restart:!!a.rules?.restart};
