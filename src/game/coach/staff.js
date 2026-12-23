@@ -33,7 +33,9 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   if(!opening&&!half&&!alert&&!final&&!reacted&&time<p.next)return;
   if(!opening&&!half&&!alert&&p.lastReview===time)return;
   if(time>=82)p.final=true;
-  const v=inspect(state,teams,side,p,benches[side]),before={order:state.coachOrders[side],lane:state.focusLane[side]};
+  // Live orders must be feasible with the players already on the pitch.
+  // Only windowForSubs can weigh a reserve and commit a matching lane switch.
+  const v=inspect(state,teams,side,p),before={order:state.coachOrders[side],lane:state.focusLane[side]};
   const a=recommend(v,p,before);
   const reason=alert?'比分或人数变化':half?'中场':opening?'开场':final?'最后阶段':reacted?'对手调整':'阶段复盘';
   const urgent=alert&&(v.shortHanded||v.time>=75||Math.abs(v.diff)>=2);
