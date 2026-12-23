@@ -1,0 +1,63 @@
+name: Verify and stage V5.65
+on:
+  push:
+    branches: ['release/form-v565*']
+permissions: {contents: write}
+jobs:
+  matches:
+    runs-on: ubuntu-latest
+    permissions: {contents: read}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Replay six approved fixtures with the production engine
+        run: |
+          node scripts/check-match-form.mjs $((6 * ${{ matrix.shard }})) 3 & a=$!
+          node scripts/check-match-form.mjs $((6 * ${{ matrix.shard }} + 3)) 3 & b=$!
+          wait "$a"
+          wait "$b"
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node scripts/check-fitness.mjs
+      - run: node scripts/check-career.mjs
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:game
+      - name: Test match, substitutions, save and worker in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/check" playwright-core@1.55.0
+          python3 -m http.server 8810 --directory public >/tmp/server.log 2>&1 &
+          node scripts/check-career-browser.mjs
+      - name: Stage source and website for fast-forward only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f public/game-v5-65 public/index.html
+          git commit -m 'Build V5.65 game and career workers'
+          git push origin HEAD:refs/heads/build/form-source-$GITHUB_SHA
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          test -d "$site/game-v5-64"
+          test ! -e "$site/game-v5-65"
+          cp -R public/game-v5-65 "$site/"
+          cp public/index.html "$site/index.html"
+          node --input-type=module - "$site/game-v5-65" <<'JS'
+          import fs from 'node:fs';
+          for(const name of ['../index.html',...fs.readdirSync(process.argv[2]).filter(n=>/\.(js|html|css)$/.test(n))]){
+            const path=process.argv[2]+'/'+name;
+            fs.writeFileSync(path,fs.readFileSync(path,'utf8').replace(/(["'\x60(=])\/(game-v5-|animation-atomic-v471|animation-combos|portrait-scale-lab)/g,'$1/footballgamehuihe/$2'));
+          }
+          JS
+          grep -q 'base href="/footballgamehuihe/game-v5-65/"' "$site/index.html"
+          git -C "$site" add -f game-v5-65 index.html
+          git -C "$site" commit -m "Stage V5.65 from $GITHUB_SHA"
+          git -C "$site" push origin HEAD:refs/heads/build/form-pages-$GITHUB_SHA

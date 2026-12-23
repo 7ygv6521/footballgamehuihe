@@ -3,7 +3,7 @@ const {chromium}=await import(process.env.RUNNER_TEMP+'/check/node_modules/playw
 const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox']});
 try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const root=process.env.MATCH_TEST_ROOT||'http://localhost:8810/game-v5-64/';
+ const root=process.env.MATCH_TEST_ROOT||'http://localhost:8810/game-v5-65/';
  await page.goto(root);
  await page.getByRole('link',{name:'进入联赛'}).click();
  await page.getByLabel('执教球队').selectOption({label:'西湾'});
