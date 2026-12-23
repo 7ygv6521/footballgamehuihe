@@ -155,16 +155,16 @@ assert.equal(fit(bench[4],'中锋'),0);
  assert.equal(order({diff:0,t:{...dry.t,shots:3,close:2}}),'attack');
  assert.equal(order({t:{...dry.t,shots:3,close:2}}),'attack');
  assert.equal(recommend({...dry,time:55,under:true},{...medium,lastChange:45},at).order,'possession');
- function atBreak(level,score,shot=false,red=false,press=0){
+ function atBreak(level,score,shot=false,red=false,press=0,style=5,opponent="possession"){
   const z=build(),state=z.state;
-  state.coachProfiles=[null,{level,style:5}];state.coachOrders=['possession','attack'];
+  state.coachProfiles=[null,{level,style}];state.coachOrders=[opponent,'attack'];
   const changes=[];
   const staff=createStaff({state,teams:z.teams,benches:[[],[]],swap:()=>false,
    apply:(side,index,ids)=>{changes.push(index);assert.equal(new Set(ids).size,11)},
    log(){},labels:{},lanes:{},presets:PLAYER_DATA.formations});
   staff.start();changes.length=0;state.round=41;state.score=score;
   if(red)z.teams[1].pop();
-  if(shot)observe(state,{side:1,actorProfile:{number:10},action:'shoot',round:39,start:{x:8,y:40},result:{},eventFacts:[{key:'shots',count:1}]});
+  for(let i=0;i<Number(shot);i++)observe(state,{side:1,actorProfile:{number:10},action:'shoot',round:39,start:{x:8,y:40},result:{},eventFacts:[{key:'shots',count:1}]});
   for(let i=0;i<press;i++)observe(state,{side:0,actorProfile:{number:9},action:'shoot',round:38+i,start:{x:106,y:40},result:{},eventFacts:[{key:'shots',count:1}]});
   staff.half();
   if(level===1)assert.equal(state.aiTacticalPlan.stalledAtBreak,score[0]-score[1]===1&&!shot);
@@ -173,8 +173,16 @@ assert.equal(fit(bench[4],'中锋'),0);
  assert.deepEqual(atBreak(0,[0,0]),[]);
  assert.deepEqual(atBreak(1,[0,0]),[]);
  assert.deepEqual(atBreak(1,[0,0],true),[]);
- assert.deepEqual(atBreak(1,[1,0]),[]);
- assert.deepEqual(atBreak(1,[1,0],true),[]);
+ assert.deepEqual(atBreak(1,[1,0]),[1]);
+ assert.deepEqual(atBreak(1,[1,0],true),[1]);
+ assert.deepEqual(atBreak(1,[1,0],false,true),[]);
+ assert.deepEqual(atBreak(1,[1,0],false,false,3),[]);
+ assert.deepEqual(atBreak(1,[1,0],2),[]);
+ assert.deepEqual(atBreak(1,[1,0],false,false,0,2),[]);
+ assert.deepEqual(atBreak(1,[1,0],false,false,0,3),[]);
+ assert.deepEqual(atBreak(1,[1,0],true,false,0,1),[]);
+ assert.deepEqual(atBreak(1,[1,0],false,false,2,5,'attack'),[]);
+ assert.deepEqual(atBreak(1,[1,0],false,false,0,5,'attack'),[1]);
  assert.deepEqual(atBreak(1,[0,1]),[]);
  assert.deepEqual(atBreak(1,[0,0],false,true),[]);
  assert.deepEqual(atBreak(2,[1,0],false,false,3),[3]);

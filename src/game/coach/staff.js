@@ -10,7 +10,14 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   if(p.level===0||teams[side].length!==11)return;
   let index=p.formation;
   if(!half)index=({defend:5,attack:0,counter:1,wing:0,possession:3})[order];
-  else if(p.level===1)return;
+  else if(p.level===1){
+   // Reorganize the front six only. Keep established width, five defenders
+   // and productive attacks. Under pressure a counter needs its midfield.
+   const support=order==='attack'||(order==='counter'&&view.opp.shots<2);
+   if(index!==0||view.diff!==-1||view.shortHanded||!support||
+       view.t.close>=2||view.t.shots>=3)return;
+   index=1;
+  }
   // A two-goal deficit calls for width and another line of pressure.
   // Keep productive attacks and do not take a defender away when outnumbered.
   else if(view.diff<=-2&&view.t.close<2&&view.t.shots<3&&!view.shortHanded)index=7;
@@ -112,7 +119,12 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
    const target=flank&&order!=='defend'&&!advice.protect&&
      (flank.lane===lane||advice.lane===flank.lane&&time-p.lastLane>=cooldown[p.level]);
    const pick=substitution(p,teams[side],benches[side],v,advice,order,target?flank.lane:lane);
-   if(flank&&p.flankRound!==state.round){
+   // Two stoppages can share a round. Keep the evidence for the actual
+   // substitution even if an earlier review identified the other flank.
+   const previous=p.flanks?.at(-1);
+   const newTarget=pick?.target&&(!previous?.open||previous.no!==pick.target||
+    previous.side!==pick.lane||previous.option!==pick.in);
+   if(flank&&(p.flankRound!==state.round||newTarget)){
     p.flankRound=state.round;
     (p.flanks??=[]).push({round:state.round,side:flank.lane,no:flank.num,option:flank.reserve,open:!!target});
    }
