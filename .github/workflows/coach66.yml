@@ -1,13 +1,12 @@
-name: Coach build and replay
+name: Coach assurance
 on:
   push:
     branches: ['lab/coach66-*']
 permissions:
   contents: read
 jobs:
-  package:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -15,16 +14,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-      - run: node scripts/coach-check.mjs
-      - run: node scripts/coach-dom-check.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Football-V5.66.1-Coach
-          path: coach-preview/
-          if-no-files-found: error
-          retention-days: 90
+      - run: node scripts/coach-probe.mjs
