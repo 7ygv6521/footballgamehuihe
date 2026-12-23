@@ -1,0 +1,90 @@
+import {levels,styles,minute,reviewMinutes,cooldown,recommend,inspect,profile} from './policy.js';
+import {assignRoles,substitution} from './squad.js';
+
+const blank=({level,style})=>({level,style,label:levels[level]+'·'+styles[style],
+ changes:0,history:[],lastRound:0,reviews:0,lastChange:-100,lastLane:-100,next:0,
+ subs:[],out:[],lastSub:-100,formation:0,formations:[],energy:{},energyAt:0,notes:[]});
+const fitness=team=>Object.fromEntries(team.map(p=>[p.num,p.currentStamina]));
+export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,presets}){
+ function shape(p,side,view,order,half){
+  if(p.level===0||teams[side].length!==11||half&&p.level<2)return;
+  let index=p.formation;
+  if(!half)index=({defend:5,attack:0,counter:1,wing:0,possession:3})[order];
+  else if(view.diff<0&&view.t.shots<2)index=view.defenders>=5?7:6;
+  else if(view.diff>0&&view.under)index=4;
+  else if(view.threat)index=3;
+  if(index===p.formation)return;
+  const ids=assignRoles(teams[side],presets[index]);
+  if(!ids)return;
+  apply(side,index,ids);
+  p.formation=index;p.formations.push({round:state.round,index});
+  log(side,p,'调整为 '+presets[index].name);
+ }
+ function review(side,trigger){
+  const p=state.touchline.plans[side];if(!p)return;
+  const time=minute(state.round),opening=trigger==='setup',half=trigger==='half';
+  const score=state.score.join('-'),other=1-side;
+  const alert=score!==p.score||teams.map(t=>t.length).join('-')!==p.numbers;
+  const opposition=[state.coachOrders[other],state.focusLane[other],state.subsUsed[other],teams[other].map(a=>a.role).join()].join('/');
+  const reacted=p.level>0&&p.opposition!==opposition&&time-p.lastReview>=3;
+  const final=time>=82&&!p.final;
+  if(!opening&&!half&&!alert&&!final&&!reacted&&time<p.next)return;
+  if(!opening&&!half&&!alert&&p.lastReview===time)return;
+  if(time>=82)p.final=true;
+  const v=inspect(state,teams,side,p),before={order:state.coachOrders[side],lane:state.focusLane[side]};
+  const a=recommend(v,p,before);
+  const reason=alert?'比分或人数变化':half?'中场':opening?'开场':final?'最后阶段':reacted?'对手调整':'阶段复盘';
+  const canAct=opening||half||alert||final;
+  let order=canAct||time-p.lastChange>=cooldown[p.level]?a.order:before.order;
+  let lane=canAct||time-p.lastLane>=cooldown[p.level]?a.lane:before.lane;
+  const adjusted=order!==before.order,redirect=lane!==before.lane;
+  if(opening||half)shape(p,side,v,order,half);
+  if(opening)p.opening=order;
+  state.coachOrders[side]=order;state.focusLane[side]=lane;
+  const why=adjusted||opening?a.reason:redirect?(lane==='balanced'?'恢复均衡推进':v.weak?.lane===lane?'针对'+v.weak.num+'号':'寻找推进空间'):a.reason;
+  if(!opening&&(adjusted||redirect)){
+   p.history.push({round:state.round,before,after:{order,lane},reason:why,trigger:reason});
+   if(adjusted){p.changes++;p.lastChange=time}
+   if(redirect)p.lastLane=time;
+   p.lastRound=state.round;
+   state.coachSlot=null;
+   log(side,p,why+'，'+labels[order]+' · '+lanes[lane]);
+  }
+  p.notes.push({round:state.round,reason,shots:[v.t.shots,v.opp.shots],high:[v.t.high,v.opp.high],order,lane,
+   why:!adjusted&&!redirect&&!opening&&(a.order!==order||a.lane!==lane)?'等待前次调整生效':why});
+  p.reviews++;p.next=time+reviewMinutes[p.level];p.lastReview=time;
+  p.score=score;p.opposition=opposition;p.numbers=teams.map(t=>t.length).join('-');
+ }
+ function windowForSubs(half=false){
+  if(!state.touchline||(!half&&(!state.rules?.pending||state.rules.ballState!=='dead'||state.v434Preparation)))return;
+  for(const side of [0,1]){
+   const p=state.touchline.plans[side];if(!p)continue;
+   const time=minute(state.round);
+   if(!half&&time<45)continue;
+   if(!half)review(side,'stoppage');
+   if(time-p.lastSub<6||state.subsUsed[side]>=5)continue;
+   const v=inspect(state,teams,side,p),order=state.coachOrders[side],lane=state.focusLane[side];
+   const pick=substitution(p,teams[side],benches[side],v,recommend(v,p,{order,lane}),order,lane);
+   if(pick){
+    const i=teams[side].findIndex(a=>a.num===pick.out),b=benches[side].findIndex(a=>a.num===pick.in);
+    if(i>=0&&b>=0&&swap(side,b,i)){
+     p.out.push(pick.out);p.subs.push({...pick,round:state.round,dead:half?'half':state.rules.pending.kind});
+     p.lastSub=time;state.coachSlot=null;
+     log(side,p,pick.reason+'，'+pick.in+'号换下'+pick.out+'号');
+    }
+   }
+   if(half||time-p.energyAt>=8){p.energy=fitness(teams[side]);p.energyAt=time}
+  }
+ }
+ return {
+  start(){
+   const profiles=state.coachProfiles||[null,profile()];
+   state.touchline={recent:[],plans:profiles.map(c=>c?blank(c):null)};
+   state.aiTacticalPlan=state.touchline.plans[1];
+   for(const side of [0,1])review(side,'setup');
+  },
+  round(){if(state.touchline)for(const side of [0,1])review(side,'round')},
+  half(){if(!state.touchline)return;for(const side of [0,1])review(side,'half');windowForSubs(true)},
+  restart:()=>windowForSubs(false)
+ };
+}

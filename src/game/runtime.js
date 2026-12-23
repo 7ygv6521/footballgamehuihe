@@ -1,3 +1,4 @@
+import {createStaff} from './coach/staff.js';
 import {startForm,settleForm} from './match-form.js';
 import {fitness,chargeEvent,restAtHalf} from './fitness.js';
 import {tackleRates} from './config/tackle-rates.js';
@@ -252,12 +253,12 @@ if(!platform.headless&&typeof platform.ResizeObserver==='function')new platform.
 resize();
 
 const bg = new Image();
-bg.src = platform.assetUrl?.('stadium-bg.webp')??'/game-v5-28-preferences/assets/stadium-bg.webp';
-const music = new Audio(platform.assetUrl?.('audio/match-music.mp3')??'/game-v5-28-preferences/assets/audio/match-music.mp3');
+bg.src = platform.assetUrl?.('stadium-bg.webp')??'./assets/stadium-bg.webp';
+const music = new Audio(platform.assetUrl?.('audio/match-music.mp3')??'./assets/audio/match-music.mp3');
 music.loop = true;
 music.volume = 0.22;
-const kickSfx = new Audio(platform.assetUrl?.('audio/kick.mp3')??'/game-v5-28-preferences/assets/audio/kick.mp3');
-const goalSfx = new Audio(platform.assetUrl?.('audio/goal-cheer.mp3')??'/game-v5-28-preferences/assets/audio/goal-cheer.mp3');
+const kickSfx = new Audio(platform.assetUrl?.('audio/kick.mp3')??'./assets/audio/kick.mp3');
+const goalSfx = new Audio(platform.assetUrl?.('audio/goal-cheer.mp3')??'./assets/audio/goal-cheer.mp3');
 let muted = true;
 let audioStarted = false;
 function playSfx(audio) {
@@ -320,7 +321,7 @@ state.eventVersions={...pinnedEventVersions};state.eventEngineVersion=EVENT_ENGI
 state.customFormationCells=FORMATION_PRESETS[state.formationIndex].cells.map(c=>[...c]);
 
 diagnostics.configure({version:GAME_VERSION,getContext:()=>({phase:state.phase,round:state.round,actionSlot:state.actionsInRound+1,eventType:state.event?.type||null,elapsed:state.event?.elapsed||0,score:[...state.score]})});
-for(const [asset,path] of [[bg,'/game-v5-28-preferences/assets/stadium-bg.webp'],[music,'/game-v5-28-preferences/assets/audio/match-music.mp3'],[kickSfx,'/game-v5-28-preferences/assets/audio/kick.mp3'],[goalSfx,'/game-v5-28-preferences/assets/audio/goal-cheer.mp3']])diagnostics.watchAsset(asset,path);
+for(const [asset,path] of [[bg,'./assets/stadium-bg.webp'],[music,'./assets/audio/match-music.mp3'],[kickSfx,'./assets/audio/kick.mp3'],[goalSfx,'./assets/audio/goal-cheer.mp3']])diagnostics.watchAsset(asset,path);
 
 const initialState=JSON.parse(JSON.stringify(state));
 const projectRecords=platform.records||recordFactory?.(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}))||createProjectRecords(()=>buildMatchRecord(),()=>({phase:state.phase,events:state.actionHistory.length}));
@@ -1487,40 +1488,26 @@ function startMatchStage0() {
   projectRecords.update();
   addLog(`主裁判吹响开场哨！我方${COACH_LABELS[state.coachOrders[0]]}，主攻${LANE_LABELS[state.focusLane[0]]}。`);
 }
-// 对手教练：按比分与阶段选择策略，再挑一条我方防守较薄弱的路
-function chooseAiOrder() {
-  const diff = state.score[1] - state.score[0];
-  const late = state.round >= Math.ceil(TOTAL_ROUNDS*.75);
-  if (diff < -1 || (late && diff < 0)) return 'attack';
-  if (diff > 1) return state.round >= Math.ceil(TOTAL_ROUNDS*.85) ? 'defend' : 'counter';
-  if (late && diff > 0) return 'counter';
-  return state.coachOrders[1]||'possession';
-}
-function chooseAiLane() {
-  const pressure = { left: 0, center: 0, right: 0 };
-  for (const p of teams[0]) if (!isGoalkeeper(p)) pressure[laneOf(1, playerPoint(p))] += 1;
-  let best = 'center';
-  let bestScore = -Infinity;
-  for (const lane of ['left','center','right']) {
-    const own = teams[1].filter((p) => !isGoalkeeper(p) && laneOf(1, playerPoint(p)) === lane).length;
-    const score = own * 1.3 - pressure[lane] * 1.7 + randomFor(`对手进攻方向选择:${lane}`, null) * 2.2;
-    if (score > bestScore) { bestScore = score; best = lane; }
-  }
-  return best;
-}
-// 每回合开始前等待玩家确认战术；AI 同时确定自己的指令
+// Keep AI choices at the same command boundary as manual orders.
+const staff=createStaff({state,teams,benches,presets:FORMATION_PRESETS,
+ labels:COACH_LABELS,lanes:LANE_LABELS,
+ log:(side,p,line)=>addLog((side?'对手':'主队')+'教练 · '+line),
+ swap:(side,b,i)=>swapWithBench(side,b,i),
+ apply(side,index,ids){
+  const preset=FORMATION_PRESETS[index];
+  ids.forEach((i,slot)=>{
+   const p=teams[side][i],[fc,fr]=preset.cells[slot];
+   const col=slot===0?0:Math.floor((fc+.5)*GRID_COLS/15),row=Math.floor((fr+.5)*GRID_ROWS/9);
+   const home=cellPoint(side?GRID_COLS-1-col:col,side?GRID_ROWS-1-row:row);
+   p.formationSlot=slot;p.role=preset.roles[slot];p.hx=home.x;p.hy=home.y;
+   p.positionInstruction=positionInstructionFor(preset,slot);
+   if(state.phase==='setup'){p.x=p.tx=home.x;p.y=p.ty=home.y}
+  });
+  if(side===0){state.formationIndex=index;state.customFormationCells=preset.cells.map(c=>c.slice())}
+ }
+});
 function beginTacticsPhase() {
-  state.aiTacticalPlan??={changes:0,lastRound:1,score:[...state.score],lastScore:[...state.score],history:[]};
-  const plan=state.aiTacticalPlan,changedScore=state.score.some((v,i)=>v!==plan.lastScore[i]);
-  plan.lastScore=[...state.score];
-  const checkpoint=TACTICAL_POLICY.opponent.reviewRounds.includes(state.round),lateTrailing=state.round>=61&&state.score[1]<state.score[0];
-  if(plan.changes<TACTICAL_POLICY.opponent.maximumChanges&&state.round-plan.lastRound>=TACTICAL_POLICY.opponent.minimumRoundGap&&(checkpoint||changedScore||lateTrailing)){
-   const aiOrder=chooseAiOrder(),aiLane=chooseAiLane();
-   if(aiOrder!==state.coachOrders[1]||aiLane!==state.focusLane[1]){
-    plan.history.push({round:state.round,before:{order:state.coachOrders[1],lane:state.focusLane[1]},after:{order:aiOrder,lane:aiLane},reason:changedScore?'score-change':lateTrailing?'late-trailing':'planned-review'});
-    state.coachOrders[1]=aiOrder;state.focusLane[1]=aiLane;plan.changes++;plan.lastRound=state.round;addLog('对手教练调整为'+COACH_LABELS[aiOrder]+'，主攻'+LANE_LABELS[aiLane]+'。');
-   }
-  }
+  staff.round();
   state.phase = 'tactics';
   state.timer = state.autoPlay ? 0.58 : 0;
 }
@@ -1593,13 +1580,7 @@ function beginHalftimeStage0() {
     }
   }
   applyHalftimeComposure(teams);
-  let subs = 0;
-  for (let i = 1; i < teams[1].length && subs < 3; i++) {
-    if (teams[1][i].currentStamina > 46 && (teams[1][i].formTier || 0) > -2) continue;
-    const benchIndex = benches[1].findIndex((b) => !isGoalkeeper(b) && (b.formTier || 0) >= 0);
-    if (benchIndex < 0) break;
-    if (swapWithBench(1, benchIndex, i)) subs++;
-  }
+  staff.half();
   syncControlledBall();diagnostics.record('halftime',{positions:snapshotAllPositions(),ball:snapshotBallState()});
   state.timer = state.autoPlay ? 2.6 : 0;
   addLog('中场休息：双方回到阵型，恢复上半场消耗体能的 25%，高精神球员平复心态；可查看状态箭头完成换人。');
@@ -1926,7 +1907,7 @@ const {v419Prefs,v419Players,v419Select,v419Decision,v419StartIntent}=createDeci
 
 const {commitLiveOutcome,settleLiveEvent,settleRulesOrLiveEvent,finishEvent:settleAction}=createEventSettlement({get state(){return state;},get setPossession(){return setPossession;},get addLog(){return addLog;},get nameOf(){return nameOf;},get setLooseBall(){return setLooseBall;},get playSfx(){return playSfx;},get goalSfx(){return goalSfx;},get resetAfterGoal(){return resetAfterGoal;},get v415RolePlayer(){return v415RolePlayer;},get teams(){return teams;},get syncControlledBall(){return syncControlledBall;},get applyEventFatigue(){return applyEventFatigue;},get recordCompletedEvent(){return recordCompletedEvent;},get projectRecords(){return projectRecords;},get diagnostics(){return diagnostics;},get finishRound(){return finishRound;},get Math(){return Math;},get snapshotBallState(){return snapshotBallState;},get isGoalkeeper(){return isGoalkeeper;},get v4KeeperHeight(){return v4KeeperHeight;},get chooseAutoAction(){return ()=>{state.timer=0;};},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;},get advanceRound(){return advanceRound;},get cellOf(){return cellOf;},get playerPoint(){return playerPoint;},get v415Rules(){return v415Rules;},get penaltySpot(){return penaltySpot;},get v415Award(){return v415Award;},get v415ApplyCard(){return v415ApplyCard;},get RESTART_NAMES(){return RESTART_NAMES;},get v415ChargeEvent(){return v415ChargeEvent;},get v415Touch(){return v415Touch;},get v434FinishPreparation(){return v434FinishPreparation;},get v513FinishFormationReset(){return v513FinishFormationReset;},get v530AfterAttackAction(){return v530AfterAttackAction;},get v422ClearOldIntent(){return v422ClearOldIntent;},get v45Movement(){return v45Movement;},get dist(){return dist;}});
 
-const {chooseAutoAction}=createSlotPlanner({validRestart,recoverDeadBall,tryQuickKeeperRelease,distributeHeldBall,tryRoutine:()=>!platform.disableRoutines&&v453Routines.tryStart(),get state(){return state;},get v434PrepareState(){return v434PrepareState;},get v415Rules(){return v415Rules;},get PHASE_CONFIG(){return PHASE_CONFIG;},get v434OpenPreparation(){return v434OpenPreparation;},get v434Taker(){return v434Taker;},get isGoalkeeper(){return isGoalkeeper;},get v434BeginPreparation(){return v434BeginPreparation;},get teams(){return teams;},get v46CellEqual(){return v46CellEqual;},get playerPoint(){return playerPoint;},get setPossession(){return setPossession;},get inGridPenaltyArea(){return inGridPenaltyArea;},get cellDistance(){return cellDistance;},get cellOf(){return cellOf;},get dist(){return dist;},get Math(){return Math;},get DECISION_CONFIG(){return DECISION_CONFIG;},get v419Prefs(){return v419Prefs;},get randomFor(){return randomFor;},get beginEvent(){return beginEvent;},get nameOf(){return nameOf;},get v429CommitTuning(){return v429CommitTuning;},get v424CommitChemistry(){return v424CommitChemistry;},get v422PossessionBoundary(){return v422PossessionBoundary;},get v415RestartAction(){return v415RestartAction;},get chooseShotTarget(){return chooseShotTarget;},get v445AerialChoice(){return v445AerialChoice;},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;}});
+const {chooseAutoAction}=createSlotPlanner({beforeRestart:()=>staff.restart(),validRestart,recoverDeadBall,tryQuickKeeperRelease,distributeHeldBall,tryRoutine:()=>!platform.disableRoutines&&v453Routines.tryStart(),get state(){return state;},get v434PrepareState(){return v434PrepareState;},get v415Rules(){return v415Rules;},get PHASE_CONFIG(){return PHASE_CONFIG;},get v434OpenPreparation(){return v434OpenPreparation;},get v434Taker(){return v434Taker;},get isGoalkeeper(){return isGoalkeeper;},get v434BeginPreparation(){return v434BeginPreparation;},get teams(){return teams;},get v46CellEqual(){return v46CellEqual;},get playerPoint(){return playerPoint;},get setPossession(){return setPossession;},get inGridPenaltyArea(){return inGridPenaltyArea;},get cellDistance(){return cellDistance;},get cellOf(){return cellOf;},get dist(){return dist;},get Math(){return Math;},get DECISION_CONFIG(){return DECISION_CONFIG;},get v419Prefs(){return v419Prefs;},get randomFor(){return randomFor;},get beginEvent(){return beginEvent;},get nameOf(){return nameOf;},get v429CommitTuning(){return v429CommitTuning;},get v424CommitChemistry(){return v424CommitChemistry;},get v422PossessionBoundary(){return v422PossessionBoundary;},get v415RestartAction(){return v415RestartAction;},get chooseShotTarget(){return chooseShotTarget;},get v445AerialChoice(){return v445AerialChoice;},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;}});
 
 const {resolveContestStage0,resolveDuelStage0,resolveCarryStage0,resolveTackleStage0,resolveShotStage0,resolveEventStage0,resolveDuelStage1,resolveCarryStage1,resolveTackleStage1,resolveShotStage1,resolvePassStage2,resolveEventStage1,resolveContestStage1,planControlRecoveryStage2,resolveCarryStage2,resolveEventStage2,resolveEventStage3,resolveContestStage2,planControlRecoveryStage3,resolveContestStage3,v434ApplyPassWinner,v434ResolvePass,resolveLooseContestStage2,resolveContestStage4,planControlRecoveryStage4,resolveEventStage4}=createEventResolution({get state(){return state;},get tackleApproachChoice(){return v434RearChoice;},get v4DoubleSupport(){return v4DoubleSupport;},get adjacentContact(){return adjacentContact;},get Math(){return Math;},get nameOf(){return nameOf;},get playerPoint(){return playerPoint;},get v45Performance(){return v45Performance;},get contestScore(){return contestScore;},get dist(){return dist;},get recordContactExcursion(){return recordContactExcursion;},get resolveContest(){return resolveContest;},get planControlRecovery(){return planControlRecovery;},get snapped(){return snapped;},get v46TackleAllowed(){return v46TackleAllowed;},get teams(){return teams;},get isGoalkeeper(){return isGoalkeeper;},get goalX(){return goalX;},get eventRouteContact(){return eventRouteContact;},get isInPenaltyArea(){return isInPenaltyArea;},get contestProxy(){return contestProxy;},get deflectionSpot(){return deflectionSpot;},get canReachBall(){return canReachBall;},get sampleBallRoute(){return sampleBallRoute;},get clamp(){return clamp;},get BALANCE(){return BALANCE;},get skill(){return skill;},get randomFor(){return randomFor;},get routePoint(){return routePoint;},get inBounds(){return inBounds;},get resolvePass(){return resolvePass;},get resolveDuel(){return resolveDuel;},get resolveCarry(){return resolveCarry;},get resolveTackle(){return resolveTackle;},get resolveShot(){return resolveShot;},get resolveLooseContest(){return resolveLooseContest;},get v4OldResolveDuel(){return v4OldResolveDuel;},get v4ContactTags(){return v4ContactTags;},get v4OldResolveCarry(){return v4OldResolveCarry;},get v4OldResolveTackle(){return v4OldResolveTackle;},get v4CanAerial(){return v4CanAerial;},get v4OldResolveShot(){return v4OldResolveShot;},get v45Quality(){return v45Quality;},get v46CellEqual(){return v46CellEqual;},get v45PointAt(){return v45PointAt;},get v45BallTime(){return v45BallTime;},get v47Resolve(){return v47Resolve;},get v47ClearCarryChoice(){return v47ClearCarryChoice;},get v45Movement(){return v45Movement;},get pathLength(){return pathLength;},get v45ShotDecision(){return v45ShotDecision;},get TOTAL_ROUNDS(){return TOTAL_ROUNDS;},get HALFTIME_ROUND(){return HALFTIME_ROUND;},get v411Contest(){return v411Contest;},get cellOf(){return cellOf;},get v45CellKey(){return v45CellKey;},get cellDistance(){return cellDistance;},get findGridPath(){return findGridPath;},get cellPoint(){return cellPoint;},get nearestEnemyDistance(){return nearestEnemyDistance;},get attackDir(){return attackDir;},get maxPassRange(){return maxPassRange;},get laneDefenders(){return laneDefenders;},get shotLocation(){return shotLocation;},get v413OwnedContact(){return v413OwnedContact;},get v415Rules(){return v415Rules;},get v415Snapshot(){return v415Snapshot;},get v415Resolve(){return v415Resolve;},get v415LastTouch(){return v415LastTouch;},get v45Release(){return v45Release;},get closestOnSegment(){return closestOnSegment;},get v415ContactFoul(){return v415ContactFoul;},get v415Touch(){return v415Touch;},get boundaryRestart(){return boundaryRestart;},get v415AerialResolve(){return v415AerialResolve;},get v417Contest(){return v417Contest;},get v437CanTackle(){return v437CanTackle;},get v417Model(){return v417Model;},get v422Recovery(){return v422Recovery;},get v434Contest(){return v434Contest;},get v434Eligible(){return v434Eligible;},get neighbouringBall(){return neighbouringBall;},get v434ReactionRoot(){return v434ReactionRoot;},get v434Willing(){return v434Willing;},get v435PassRole(){return v435PassRole;},get inGridPenaltyArea(){return inGridPenaltyArea;},get v437ContestBefore(){return v437ContestBefore;},get v437RecoveryBefore(){return v437RecoveryBefore;},get v437ResolveBefore(){return v437ResolveBefore;},get GRID_COLS(){return GRID_COLS;},get GRID_ROWS(){return GRID_ROWS;}});
 const planControlRecovery=planControlRecoveryStage4;
@@ -3064,7 +3045,7 @@ function v415SetupRestart(restart,taker){
 const v415Begin=beginEventStage3;
 function beginEventStage4(spec){if(v415Rules().ballState==='dead'&&!spec.result?.restart)return chooseAutoAction(v415Rules().pending?.side??state.nextSide);return v415Begin(spec);}
 const v415Start=startMatchStage1;
-function startMatchStage2(){if(state.phase!=='setup')return;for(const team of teams)team.forEach((p,i)=>{p.formationSlot??=i;p.yellowCards=0;p.sentOff=false;});v415Award({kind:'kickoff',side:0,point:{x:58.0263157894737,y:40.1818181818182}},'比赛开始');return v415Start();}
+function startMatchStage2(){if(state.phase!=='setup')return;staff.start();for(const team of teams)team.forEach((p,i)=>{p.formationSlot??=i;p.yellowCards=0;p.sentOff=false;});v415Award({kind:'kickoff',side:0,point:{x:58.0263157894737,y:40.1818181818182}},'比赛开始');return v415Start();}
 const v415Goal=resetAfterGoalStage1;
 function resetAfterGoalStage2(side){v415Award({kind:'kickoff',side,point:{x:58.0263157894737,y:40.1818181818182}},'失球方中圈开球');}
 const v415Half=beginHalftimeStage1;

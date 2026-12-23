@@ -893,9 +893,9 @@ function drawCoachPanel() {
   runtime.ctx.fillText(runtime.COACH_HINTS[runtime.state.coachOrders[0]], 44, 633);
 
   runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 16px Inter';
-  runtime.ctx.fillText('对手战术（赛中自动调整）', 44, 660);
+  runtime.ctx.fillText('对手教练 · '+(runtime.state.aiTacticalPlan?.label||'赛前准备'), 44, 660);
   runtime.ctx.fillStyle = '#ffb0ab'; runtime.ctx.font = '17px Inter';
-  runtime.ctx.fillText(`${runtime.COACH_LABELS[runtime.state.coachOrders[1]]} · ${runtime.LANE_LABELS[runtime.state.focusLane[1]]}`, 44, 684);
+  runtime.ctx.fillText(`${runtime.COACH_LABELS[runtime.state.coachOrders[1]]} · ${runtime.LANE_LABELS[runtime.state.focusLane[1]]} · ${['4-3-3','4-4-2','3-5-2','4-2-3-1','4-1-4-1','5-4-1','4-2-2-2','3-4-3','3-4-2-1','5-3-2'][runtime.state.aiTacticalPlan?.formation||0]}`, 44, 684);
 
   const inspected = runtime.state.selectedPlayer || runtime.v415RolePlayer(0,9);
   const disc = obeyBadge(inspected.preferences?.xObey ?? 0), fm = getFormMeta(inspected.formTier || 0);

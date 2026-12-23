@@ -1,3 +1,4 @@
+import {profile} from '../coach/policy.js';
 import {PLAYER_ENTITIES} from '../data/player-entities.js';
 import {initialiseAttributes} from '../ability-engine.js';
 import {ban,availableEnergy} from './season.js';
@@ -39,6 +40,7 @@ export function eligibleXI(s,kind,club,preferred){
 }
 export function configureFixture(game,s,w,match){
   const ids=match.away===s.club?[match.away,match.home]:[match.home,match.away];
+  game.state.coachProfiles=ids.map(id=>id===s.club?null:profile(id));
   ids.forEach((club,side)=>{
     const pool=[...game.teams[side],...game.benches[side]];
     for(const p of pool){

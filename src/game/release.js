@@ -1,1 +1,1 @@
-export const RELEASE=Object.freeze({gameVersion:'v5.65-form',recordFormat:54,directory:'game-v5-65',previousDirectory:'game-v5-64',preview:false});
+export const RELEASE=Object.freeze({gameVersion:'v5.66-coach-preview',recordFormat:54,directory:'game-v5-66-coach',previousDirectory:'game-v5-65',preview:true});
