@@ -73,8 +73,16 @@ export function recommend(view,p,current){
  const wingRest=triedWing&&time-minute(triedWing.round)<18&&triedWing.failedWing;
  const blunt=t.plays>=12&&!t.shots&&time-p.lastChange>=12;
 
+ // During the first spell after the break, diagnose the supply to the box
+ // before escalating risk. Evaluate the current lineup, never future outcomes.
+ const rebuild=p.level===1&&p.breakMargin===-1&&time>=45&&time<61&&diff===-1&&!shortHanded&&!flowing&&!t.close;
  const stay=why=>[now,why];
  const decide=()=>{
+  if(rebuild){
+   if(time>45&&time-p.lastChange<14&&['counter','possession'].includes(now))return stay('等待中场接应形成');
+   if(under||threat||opOrder==='attack')return ['counter','落后且对手压上，先打身后'];
+   return ['possession','落后且缺少近门机会，先把球送进危险区'];
+  }
   if(failedWing&&diff<=0&&!shortHanded&&!(must&&diff===0&&time>=80))return ['attack','边路持续没有射门，前场施压'];
   if(wingRest&&diff<0&&now==='attack')return stay('给新的推进方式留出时间');
   if(diff<0&&time>=82){
@@ -128,5 +136,5 @@ export function recommend(view,p,current){
  if(high&&weak&&order!=='defend'&&!protect&&(order==='wing'||!flowing||lane===weak.lane))lane=weak.lane;
  else if((!trained||!flowing)&&gap>=(trained?1.3:.55)&&lanes[best]>-.5)lane=best;
  else if(lane!=='balanced'&&trained&&!flowing&&t.shots===0&&t.lanes[lane]===0&&t.plays>=9)lane='balanced';
- return {order,lane,reason,chase,protect,failedWing:failedWing&&order==='attack'};
+ return {order,lane,reason,chase,protect,failedWing:!rebuild&&failedWing&&order==='attack'};
 }
