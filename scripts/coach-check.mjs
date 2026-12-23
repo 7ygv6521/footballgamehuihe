@@ -81,6 +81,8 @@ for(const i of [0,1,3,4,6,7]){
 }
 assert.deepEqual(PLAYER_DATA.formations[0].roles,team.map(p=>p.role));
 assert.equal(fit(bench[4],'中锋'),0);
+let seed=170021;
+Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 const a=build(),b=build();
 a.startMatch();assert.equal(a.state.touchline.plans[0],null);
 const old=[a.state.coachOrders[0],a.state.focusLane[0]];
@@ -94,7 +96,7 @@ for(let i=0;i<3000&&a.state.phase!=='end';i++){
  let pending=null;
  if((i%9===0||a.state.round===40||a.state.round===41)&&!a.state.rules?.pending){
   const cp=playbackCheckpoint(a);cp.history=compactPlaybackHistory(cp.history);
-  pending=preplanNextAction(b,cp,a.exportRoutineRuntime(structuredClone),172);
+  const saved=seed;pending=preplanNextAction(b,cp,a.exportRoutineRuntime(structuredClone),172);seed=saved;
   probes++;
  }
  e.elapsed=e.duration;a.updateEventMotion(e);a.finishEvent();
