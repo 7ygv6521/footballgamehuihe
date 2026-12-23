@@ -1,0 +1,95 @@
+import {channel,summarize} from './observe.js';
+export const levels=['初级','中级','高级'];
+export const styles=['均衡','进攻','保守','控球','反击','激进'];
+export const preferences=['possession','wing','defend','possession','counter','attack'];
+export const reviewMinutes=[15,10,5],cooldown=[15,10,8];
+// Stable identities independent of fixture and home/away order.
+const clubs=[[2,3],[1,4],[2,1],[0,2],[1,0],[2,5],[0,1],[1,2],[1,3],[0,4]];
+export function profile(club){
+ const [level,style]=clubs[club]||[2,0];return {level,style};
+}
+export const minute=r=>(r-1)*90/80;
+const top=s=>Object.keys(s).sort((a,b)=>s[b]-s[a])[0];
+const wide=p=>/后卫|翼卫/.test(p.role);
+export function inspect(state,teams,side,plan){
+ const other=1-side,op=teams[other],own=teams[side],r=state.round;
+ const totals=summarize(state.touchline.recent,r),t=totals[side],opp=totals[other];
+ const short=plan.level===2?summarize(state.touchline.recent,r,5):null;
+ const lanes={left:0,center:0,right:0};
+ for(const p of own)if(!p.role.includes('门将'))lanes[channel(p.y,side)]+=.4;
+ for(const p of op)if(!p.role.includes('门将'))lanes[channel(p.y,side)]-=.65;
+ // Match the opponent's left to our right and vice versa, even after a switch.
+ let weak=null;
+ if(plan.level===2)for(const p of op.filter(wide)){
+  const lane=/左/.test(p.role)?'right':/右/.test(p.role)?'left':channel(p.hy,side);
+  if(lane==='center')continue;
+  const danger=(p.yellowCards?1.4:0)+Math.max(0,62-p.currentStamina)/14+Math.max(0,6-p.pressing)*.35;
+  const runner=own.filter(q=>!q.role.includes('门将')&&channel(q.hy,side)===lane)
+   .sort((a,b)=>b.dribbling+b.carrying-a.dribbling-a.carrying)[0];
+  const advantage=danger+Math.max(0,(runner?.dribbling||0)-p.pressing)*.4;
+  if(advantage>=2.5&&(!weak||weak.advantage<advantage))weak={lane,num:p.num,advantage};
+ }
+ if(plan.level>0)for(const l in lanes)lanes[l]+=Math.min(3,t.lanes[l]*.28);
+ if(weak)lanes[weak.lane]+=6;
+ const star=top(opp.danger),flank=top(opp.lanes);
+ return {t,opp,weak,lanes,star:star&&opp.danger[star]>=5?star:null,flank,
+   diff:state.score[side]-state.score[other],time:minute(r),short:short?.[side],
+   under:opp.shots>=3||opp.high>=10||short?.[other].shots>=2,
+   threat:opp.counters>=2||opp.close>=2,shortHanded:own.length<op.length,
+   must:state.mustNotLoseSide===side,opOrder:state.coachOrders[other],
+   defenders:op.filter(p=>/后卫|中卫/.test(p.role)).length,
+   tired:own.filter(p=>p.currentStamina<40).length};
+}
+export function recommend(view,p,current){
+ const {t,opp,time,diff,weak,lanes,star,under,threat,shortHanded,must,opOrder,defenders,tired}=view;
+ const high=p.level===2,trained=p.level>0;
+ const chase=diff<0&&(time>=([68,62,62,66,69,55][p.style])||diff<-1||must&&time>=55);
+ const protect=diff>0&&time>=[72,80,60,74,68,78][p.style];
+ const flowing=t.shots>=3||t.close>=2;
+ const blunt=t.plays>=10&&!t.shots;
+ const now=current.order;
+ const stay=why=>[now,why];
+ const decide=()=>{
+  if(diff<0&&time>=82){
+   if(trained&&flowing&&now!=='defend')return stay('继续创造机会，保持攻势');
+   if(high&&(weak||defenders>=5))return ['wing','最后阶段拉开防线'];
+   return ['attack','最后阶段抢回球权'];
+  }
+  if(trained&&shortHanded&&!chase)return [diff>0?'defend':'counter','少打一人，优先保护身后'];
+  if(protect){
+   if(high&&under&&opOrder==='attack'&&diff===1&&!shortHanded)return ['counter','对手压上，保留反击出口'];
+   if(diff>=2||time>=84||p.style===2)return ['defend','保护领先，收紧防线'];
+   return [p.style===3&&!under?'possession':'counter','降低丢球风险'];
+  }
+  if(chase){
+   if(trained&&flowing&&now!=='defend')return stay('正在形成好机会，保持打法');
+   if(high&&weak)return ['wing','针对对方'+weak.num+'号的防区'];
+   if(trained&&(defenders>=5||blunt&&now==='attack'))return ['wing','追分时拉开密集防线'];
+   if(high&&tired>=4&&time<78)return ['possession','体能不足，先用传接组织'];
+   return ['attack','需要追分，前场施压'];
+  }
+  if(trained&&threat)return ['counter','对手多次打到身后，先回收'];
+  if(trained&&under&&!flowing)return ['counter',star?'限制对方'+star+'号的进攻空间':'连续受压，回收后寻找反击'];
+  if(high&&weak&&!flowing)return ['wing','对方'+weak.num+'号一侧有突破机会'];
+  if(trained&&blunt){
+   if(t.directLoss>=2)return ['possession','长传反复被断，改短传组织'];
+   if(t.high>=4&&now!=='wing')return ['wing','已到前场但没有射门，拉开宽度'];
+   if(now==='wing')return ['possession','边路没有形成射门，改打渗透'];
+   if(now==='defend'||now==='counter')return ['attack','抢回主动权'];
+  }
+  if(high&&time===0&&(opOrder==='attack'||defenders>=5))
+   return [defenders>=5?'wing':'counter',defenders>=5?'对方五后卫，拉开宽度':'针对高位压迫保留反击出口'];
+  if(diff===0&&time>=80&&must)return ['defend','平局足够，优先保分'];
+  if(diff===0&&time>=76&&[1,5].includes(p.style))return ['attack','平局争胜'];
+  if(trained&&flowing)return stay('进攻有效');
+  if(p.changes&&time-p.lastChange<18)return stay('继续观察调整效果');
+  return [preferences[p.style],'采用惯用打法'];
+ };
+ const [order,reason]=decide();
+ let lane=current.lane;
+ const best=top(lanes),gap=lanes[best]-(lanes[lane]??0);
+ if(high&&weak&&!protect)lane=weak.lane;
+ else if((!trained||!flowing)&&gap>=1.3&&lanes[best]>-.5)lane=best;
+ else if(lane!=='balanced'&&trained&&!flowing&&t.shots===0&&t.lanes[lane]===0&&t.plays>=9)lane='balanced';
+ return {order,lane,reason,chase,protect};
+}
