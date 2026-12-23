@@ -6,7 +6,7 @@ import {orientFootballPose,directionalFootballAnchors} from '../motion-direction
 const PORTRAIT_CELL=128;
 const portraits=typeof Image==='undefined'?[]:[new Image(),new Image()];
 if(typeof document!=='undefined')portraits.forEach((portrait,side)=>{
- portrait.src=new URL(`/game-v5-28-preferences/assets/portrait-team-${side}.webp`,document.baseURI).href;
+ portrait.src=new URL(`./assets/portrait-team-${side}.webp`,document.baseURI).href;
 });
 export function getMangaPortraitCell(side,num){
  const img=portraits[side];
