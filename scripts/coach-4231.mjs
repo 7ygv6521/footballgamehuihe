@@ -1,0 +1,137 @@
+import {levels,styles,minute,reviewMinutes,cooldown,recommend,inspect,profile} from './policy.js';
+import {assignRoles,substitution} from './squad.js';
+
+const blank=({level,style})=>({level,style,label:levels[level]+'·'+styles[style],
+ changes:0,history:[],lastRound:0,reviews:0,lastChange:-100,lastLane:-100,next:0,
+ subs:[],out:[],lastSub:-100,formation:0,formations:[],energy:{},energyAt:0,notes:[]});
+const fitness=team=>Object.fromEntries(team.map(p=>[p.num,p.currentStamina]));
+export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,presets}){
+ function shape(p,side,view,order,half){
+  if(p.level===0||teams[side].length!==11||half&&p.level<2)return;
+  let index=p.formation;
+  if(!half)index=({defend:5,attack:0,counter:1,wing:0,possession:3})[order];
+  else if(view.diff<0&&view.t.shots<2)index=view.defenders>=5?7:6;
+  else if(view.diff>0&&view.under)index=4;
+  else if(view.threat)index=3;
+  if(index===p.formation)return;
+  const ids=assignRoles(teams[side],presets[index]);
+  if(!ids)return;
+  apply(side,index,ids);
+  p.formation=index;p.formations.push({round:state.round,index});
+  log(side,p,'调整为 '+presets[index].name);
+ }
+ function review(side,trigger){
+  const p=state.touchline.plans[side];if(!p)return;
+  const time=minute(state.round),opening=trigger==='setup',half=trigger==='half';
+  const score=state.score.join('-'),other=1-side;
+  const alert=score!==p.score||teams.map(t=>t.length).join('-')!==p.numbers;
+  const opposition=[state.coachOrders[other],state.focusLane[other],state.subsUsed[other],teams[other].map(a=>a.role).join()].join('/');
+  const reacted=p.level>0&&p.opposition!==opposition&&time-p.lastReview>=3;
+  const final=time>=82&&!p.final;
+  if(!opening&&!half&&!alert&&!final&&!reacted&&time<p.next)return;
+  if(!opening&&!half&&!alert&&p.lastReview===time)return;
+  if(time>=82)p.final=true;
+  // Live orders must be feasible with the players already on the pitch.
+  // Only windowForSubs can weigh a reserve and commit a matching lane switch.
+  const v=inspect(state,teams,side,p),before={order:state.coachOrders[side],lane:state.focusLane[side]};
+  const a=recommend(v,p,before);
+  const reason=alert?'比分或人数变化':half?'中场':opening?'开场':final?'最后阶段':reacted?'对手调整':'阶段复盘';
+  const urgent=alert&&(v.shortHanded||v.time>=75||Math.abs(v.diff)>=2);
+  // A score change is a reason to look again, not necessarily to abandon the plan.
+  const canAct=opening||half||urgent||final;
+  let order=canAct||time-p.lastChange>=cooldown[p.level]?a.order:before.order;
+  let lane=opening||half||time-p.lastLane>=cooldown[p.level]?a.lane:before.lane;
+  if(!opening&&p.level===2){
+   const critical=urgent||a.failedWing||v.shortHanded&&alert||a.protect&&before.order!=='defend'&&before.order!=='counter'||
+     a.chase&&!['wing','attack'].includes(before.order)||final&&v.must;
+   const previous=p.history.findLast(h=>h.before.order!==h.after.order);
+   const sameScore=previous?.score===score;
+   const undo=previous&&order===previous.before.order;
+   const justChanged=time-p.lastChange<12;
+   const solid=v.t.shots>=2&&v.t.shots>=v.opp.shots;
+   const sameGoal=(a.chase&&['wing','attack'].includes(before.order))||
+     (a.protect&&['counter','defend'].includes(before.order));
+   const canImprove=!!v.weak&&lane===v.weak.lane&&order==='wing'&&!a.protect;
+   // Keep a productive plan; a new flank is often enough.
+   if(!critical&&((justChanged&&!half)||(sameScore&&undo&&time-p.lastChange<19)||
+     (sameGoal&&(solid||!canImprove&&time-p.lastChange<18))||
+     (solid&&v.diff===0&&!v.threat)))order=before.order;
+   if(!critical&&redirectTooSoon()&&!v.weak)lane=before.lane;
+   function redirectTooSoon(){return time-p.lastLane<12||v.t.shots>=2&&v.t.shots>=v.opp.shots}
+  }
+  if(!opening&&!half&&!urgent&&!final&&adjustTooSoon())order=before.order;
+  function adjustTooSoon(){
+   const last=p.history.findLast(h=>h.before.order!==h.after.order);
+   return last&&order===last.before.order&&time-p.lastChange<14&&!a.chase&&!a.protect;
+  }
+  // A clock crossing alone is not a new tactical event. Example: reverting
+  // a recent response to box pressure at 82' with the same score and numbers.
+  if(p.level===1&&final&&!alert&&!v.must&&time-p.lastChange<8&&
+      (v.diff===0||a.protect&&['defend','counter','possession'].includes(before.order))){
+   order=before.order;
+  }
+  const adjusted=order!==before.order,redirect=lane!==before.lane;
+  if(opening||half)shape(p,side,v,order,half);
+  if(opening){p.opening=order;p.lastChange=0;p.lastLane=0}
+  state.coachOrders[side]=order;state.focusLane[side]=lane;
+  const why=adjusted||opening?a.reason:redirect?(lane==='balanced'?'恢复均衡推进':v.weak?.lane===lane?'针对'+v.weak.num+'号':'寻找推进空间'):a.reason;
+  if(!opening&&(adjusted||redirect)){
+   p.history.push({round:state.round,before,after:{order,lane},score,failedWing:a.failedWing,reason:why,trigger:reason});
+   if(adjusted){p.changes++;p.lastChange=time}
+   if(redirect)p.lastLane=time;
+   p.lastRound=state.round;
+   state.coachSlot=null;
+   log(side,p,why+'，'+labels[order]+' · '+lanes[lane]);
+  }
+  p.notes.push({round:state.round,reason,shots:[v.t.shots,v.opp.shots],high:[v.t.high,v.opp.high],order,lane,
+   why:!adjusted&&!redirect&&!opening&&(a.order!==order||a.lane!==lane)?'等待前次调整生效':why});
+  p.reviews++;p.next=time+reviewMinutes[p.level];p.lastReview=time;
+  p.score=score;p.opposition=opposition;p.numbers=teams.map(t=>t.length).join('-');
+ }
+ function windowForSubs(half=false){
+  if(!state.touchline||(!half&&(!state.rules?.pending||state.rules.ballState!=='dead'||state.v434Preparation)))return;
+  for(const side of [0,1]){
+   const p=state.touchline.plans[side];if(!p)continue;
+   const time=minute(state.round);
+   if(!half&&time<45)continue;
+   if(!half)review(side,'stoppage');
+   if(time-p.lastSub<6||state.subsUsed[side]>=5)continue;
+   const v=inspect(state,teams,side,p,benches[side]),order=state.coachOrders[side],lane=state.focusLane[side];
+   const advice=recommend(v,p,{order,lane});
+   const flank=v.weak;
+   const target=flank&&order!=='defend'&&!advice.protect&&
+     (flank.lane===lane||advice.lane===flank.lane&&time-p.lastLane>=cooldown[p.level]);
+   const pick=substitution(p,teams[side],benches[side],v,advice,order,target?flank.lane:lane);
+   if(flank&&p.flankRound!==state.round){
+    p.flankRound=state.round;
+    (p.flanks??=[]).push({round:state.round,side:flank.lane,no:flank.num,option:flank.reserve,open:!!target});
+   }
+   if(pick){
+    const i=teams[side].findIndex(a=>a.num===pick.out),b=benches[side].findIndex(a=>a.num===pick.in);
+    if(i>=0&&b>=0&&swap(side,b,i)){
+     if(pick.target&&target&&lane!==flank.lane){
+      state.focusLane[side]=flank.lane;
+      p.lastLane=time;
+      p.history.push({round:state.round,before:{order,lane},after:{order,lane:flank.lane},
+       reason:'换人后主攻对方'+flank.num+'号一侧',trigger:'边路换人'});
+     }
+     p.out.push(pick.out);p.subs.push({...pick,round:state.round,dead:half?'half':state.rules.pending.kind});
+     p.lastSub=time;state.coachSlot=null;
+     log(side,p,(pick.target?'针对'+pick.target+'号，':'')+pick.reason+'，'+pick.in+'号换下'+pick.out+'号');
+    }
+   }
+   if(half||time-p.energyAt>=8){p.energy=fitness(teams[side]);p.energyAt=time}
+  }
+ }
+ return {
+  start(){
+   const profiles=state.coachProfiles||[null,profile()];
+   state.touchline={recent:[],plans:profiles.map(c=>c?blank(c):null)};
+   state.aiTacticalPlan=state.touchline.plans[1];
+   for(const side of [0,1])review(side,'setup');
+  },
+  round(){if(state.touchline)for(const side of [0,1])review(side,'round')},
+  half(){if(!state.touchline)return;for(const side of [0,1])review(side,'half');windowForSubs(true)},
+  restart:()=>windowForSubs(false)
+ };
+}

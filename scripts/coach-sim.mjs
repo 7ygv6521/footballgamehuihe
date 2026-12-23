@@ -108,6 +108,6 @@ const ids=configureFixture(game,s,w,f);
 }
 let [offset,step,count,levels,base='0']=process.argv.slice(2);
 for(let i=+offset;i<+count;i+=+step)for(let l of levels.split(',')){
- console.log('COACH_RESULT '+JSON.stringify(play(i+Number(base)+(i>=60?36:0),l)));
+ console.log('COACH_RESULT '+JSON.stringify({...play(i*3+(i>=20?36:0),l),variant:process.env.CANDIDATE}));
  await new Promise(r=>setImmediate(r));
 }
