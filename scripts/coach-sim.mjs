@@ -90,7 +90,16 @@ const ids=configureFixture(game,s,w,f);
    assert(plan.subs.every(sub=>sub.dead));
    assert.equal(new Set(game.teams[1].map(p=>p.formationSlot)).size,game.teams[1].length);
  }
- return {index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
+ const phases={},changes=history.filter(a=>a.before.order!==a.after.order);
+ for(let a of st.actionHistory){
+  if(!['pass','carry','shoot'].includes(a.action))continue;
+  const p=phases[a.coachOrder]??=[0,0,0,0];
+  if(a.side===1){p[0]++;p[1]+=a.start?.x<=38.69?1:0;p[2]+=a.eventFacts?.some(f=>f.key==='shots'&&f.count)?1:0}
+ }
+ const reversals=changes.filter((a,i)=>i&&a.after.order===changes[i-1].before.order&&a.round-changes[i-1].round<13&&!goals.some(([r])=>r>=changes[i-1].round&&r<a.round)).length;
+ const atHalf=st.actionHistory.filter(a=>a.round>=41&&a.round<68&&a.side===1).some(a=>a.eventFacts?.some(f=>f.key==='shots'&&f.count));
+ const deadEnds=plan.notes?.filter(q=>q.high[0]>=4&&!q.shots[0]).length;
+ return {flanks:plan.flanks,phases,reversals,atHalf,deadEnds,index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
    forms:plan.formations,teamSettings:[s.plan.order,s.plan.formation],issues:plan.notes?.filter(n=>n.reason==='最后阶段'),reviews:plan.reviews,form:plan.formation,subs:plan.subs,h:history.map(a=>[a.round,a.before.order,a.after.order,a.before.lane,a.after.lane,a.reason])};
 }
 let [offset,step,count,levels,base='0']=process.argv.slice(2);

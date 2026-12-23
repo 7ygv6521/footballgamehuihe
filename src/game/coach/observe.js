@@ -34,7 +34,11 @@ export function summarize(rows,round,minutes=15){
   run++;
   t.plays++;
   if(a.high)t.high++;
-  if(a.shot){t.shots++;if(a.close)t.close++;if(counter&&run<=5)t.counters++}
+  if(a.shot){
+   t.shots++;if(a.close)t.close++;
+   if(counter&&run<=5)t.counters++;
+   counter=false;
+  }
   if(a.loss){t.loss++;if(a.direct)t.directLoss++;t.failures[a.number]=(t.failures[a.number]||0)+1}
   if(a.high||a.shot){
    t.lanes[a.lane]+=a.shot?3:1;
