@@ -10,7 +10,11 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   if(p.level===0||teams[side].length!==11)return;
   let index=p.formation;
   if(!half)index=({defend:5,attack:0,counter:1,wing:0,possession:3})[order];
-  else if(p.level===1)return;
+  else if(p.level===1){
+   // With no recent clear chance, offer the lone striker a second outlet.
+   if(view.diff>=0||view.shortHanded||view.t.close>=2||view.must&&view.diff===0)return;
+   index=1;
+  }
   // A two-goal deficit calls for width and another line of pressure.
   // Keep productive attacks and do not take a defender away when outnumbered.
   else if(view.diff<=-2&&view.t.close<2&&view.t.shots<3&&!view.shortHanded)index=7;
