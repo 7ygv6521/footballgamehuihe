@@ -13,6 +13,8 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   else if(view.diff<0&&view.t.shots<2)index=view.defenders>=5?7:6;
   else if(view.diff>0&&view.under)index=4;
   else if(view.threat)index=3;
+  // Medium managers can keep two natural wingers with possession.
+  if(!half&&p.level===1&&order==='possession'&&teams[side].filter(q=>/边锋/.test(q.primaryPos)).length>=2)index=0;
   if(index===p.formation)return;
   const ids=assignRoles(teams[side],presets[index]);
   if(!ids)return;

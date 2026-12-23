@@ -88,6 +88,10 @@ const ids=configureFixture(game,s,w,f);
    assert(plan.subs.every(sub=>sub.fit>=3));
    assert(plan.subs.every(sub=>oldBench.includes(sub.in)));
    assert(plan.subs.every(sub=>sub.dead));
+   for(const sub of plan.subs.filter(x=>x.target)){
+    assert(plan.flanks.some(f=>f.no===sub.target&&f.side===sub.lane&&f.open&&f.option===sub.in&&f.round===sub.round));
+    assert(sub.fit>=3);
+   }
    assert.equal(new Set(game.teams[1].map(p=>p.formationSlot)).size,game.teams[1].length);
  }
  const phases={},changes=history.filter(a=>a.before.order!==a.after.order);
@@ -104,6 +108,6 @@ const ids=configureFixture(game,s,w,f);
 }
 let [offset,step,count,levels,base='0']=process.argv.slice(2);
 for(let i=+offset;i<+count;i+=+step)for(let l of levels.split(',')){
- console.log('COACH_RESULT '+JSON.stringify(play(i+Number(base),l)));
+ console.log('COACH_RESULT '+JSON.stringify(play(i+Number(base)+(i>=60?36:0),l)));
  await new Promise(r=>setImmediate(r));
 }
