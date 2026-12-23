@@ -100,6 +100,23 @@ for(const round of [25,26]){
 const pressure=inspect(twoShots,g.teams,1,high);
 assert.equal(pressure.opp.close,2);assert.equal(pressure.threat,false);
 assert(!recommend(pressure,high,at).reason.includes('打到身后'));
+// A reserve may only influence a proposed switch in an eligible sub window.
+{
+ const make=(level)=>{
+  const state={...s,round:1,score:[0,0],coachProfiles:[null,{level,style:1}],
+    coachOrders:['possession','wing'],focusLane:['balanced','balanced'],subsUsed:[0,0]};
+  const unavailable=new Proxy([], {get(){throw Error('Live review inspected the bench')}});
+  const staff=createStaff({state,teams:g.teams,benches:[[],unavailable],swap(){throw Error('live swap')},
+    apply(){},log(){},labels:{},lanes:{},presets:PLAYER_DATA.formations});
+  staff.start();return {state,staff};
+ };
+ const {state,staff}=make(2);
+ state.round=20;staff.round();
+ const m=make(1),plan=m.state.touchline.plans[1];
+ m.state.coachOrders[1]='counter';m.state.round=74;plan.lastChange=80;plan.lastReview=80;
+ m.staff.round();
+ assert.equal(m.state.coachOrders[1],'counter','82 minute review alone cannot undo a switch');
+}
 console.log('COACH REGRESSION PASS: flanks, no forced swap, sterile width, close shots');
 assert.equal(decide().lane,'right');assert.equal(decide().order,'wing');
 assert.equal(decide({...high,level:0}).order,'possession');

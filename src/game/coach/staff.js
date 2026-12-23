@@ -66,6 +66,12 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
    const last=p.history.findLast(h=>h.before.order!==h.after.order);
    return last&&order===last.before.order&&time-p.lastChange<14&&!a.chase&&!a.protect;
   }
+  // A clock crossing alone is not a new tactical event. Example: reverting
+  // a recent response to box pressure at 82' with the same score and numbers.
+  if(p.level===1&&final&&!alert&&!v.must&&time-p.lastChange<8&&
+      (v.diff===0||a.protect&&['defend','counter','possession'].includes(before.order))){
+   order=before.order;
+  }
   const adjusted=order!==before.order,redirect=lane!==before.lane;
   if(opening||half)shape(p,side,v,order,half);
   if(opening){p.opening=order;p.lastChange=0;p.lastLane=0}
