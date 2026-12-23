@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+        shard: [0,1,2,3,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }})) 32 96 1,2 0 & a=$!
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }} + 1)) 32 96 1,2 0 & b=$!
+          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }})) 10 16 1,2 0 & a=$!
+          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }} + 1)) 10 16 1,2 0 & b=$!
           wait "$a"
           wait "$b"

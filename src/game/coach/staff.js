@@ -9,7 +9,7 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
  function shape(p,side,view,order,half){
   if(p.level===0||teams[side].length!==11||half&&p.level<2)return;
   let index=p.formation;
-  if(!half)index=({defend:5,attack:0,counter:1,wing:0,possession:3})[order];
+  if(!half)index=({defend:9,attack:0,counter:1,wing:0,possession:3})[order];
   else if(view.diff<0&&view.t.shots<2)index=view.defenders>=5?7:6;
   else if(view.diff>0&&view.under)index=4;
   else if(view.threat)index=3;
