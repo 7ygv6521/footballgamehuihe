@@ -5,10 +5,9 @@ import {carriedIntoOwnBox,boxCoverage,boxCoveragePenalty,vacatesBoxThreat} from 
 // Positional back-line shift. Only the existing active defender may tackle or
 // intercept this action; the unit's other members cover space for the next.
 export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,supportEnabled=false}={}){
- let currentAttack=null,unit=null;
- let supportSeriesId=null,supportSeriesUsed=0;
- let remoteSeriesId=null,remoteUsed=[0,0];
- const marks=new Map();
+ // Standalone callers use their own memory. Live matches supply the memory
+ // in the snapshot graph so the worker inherits marks and per-series usage.
+ const local={};
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const key=c=>`${c.col},${c.row}`;
  const ch=(a,b)=>Math.max(Math.abs(a.col-b.col),Math.abs(a.row-b.row));
@@ -43,7 +42,7 @@ export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,sup
   }
   return best?.score>0?best:null;
  }
- function chooseMarks(backs,att,positions,attackerCells,ballStart,ballTarget,side,carrier){
+ function chooseMarks(backs,att,positions,attackerCells,ballStart,ballTarget,side,carrier,marks){
   const relevant=att.map(p=>({p,c:attackerCells.get(p)})).filter(t=>own(t.c,side)>=0&&own(t.c,side)<=9);
   const priority=t=>{
    const depth=own(t.c,side),central=Math.max(0,4-Math.abs(t.c.row-MID_ROW));
@@ -106,12 +105,12 @@ export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,sup
   if(boxThreat)penalty+=boxCoveragePenalty(positions,boxThreat,side);
   return penalty;
  }
- function planRemoteShape(e,{teams,point,cell,cellPoint,reachableGridPaths,performance,pathLength,routeCells}){
-  if(remoteSeriesId!==e.v530SeriesId){remoteSeriesId=e.v530SeriesId;remoteUsed=[0,0];}
+ function planRemoteShape(e,memory,{teams,point,cell,cellPoint,reachableGridPaths,performance,pathLength,routeCells}){
+  if(!memory.remoteUsed||memory.remoteSeriesId!==e.v530SeriesId){memory.remoteSeriesId=e.v530SeriesId;memory.remoteUsed=[0,0];}
   if(e.motion?.owner&&e.motion.owner.side!==e.side)return;
   const ball=e.type==='carry'?cell(point(e.actor)):cell(e.target),flight=new Set(e.type==='pass'&&e.ballRoute?routeCells(e.ballRoute).map(key):[]),moved=[];
   for(const side of [e.side,1-e.side]){
-   if(remoteUsed[side]>=1)continue;
+   if(memory.remoteUsed[side]>=1)continue;
    const attacking=side===e.side,occupied=new Set(teams.flat().map(p=>key(cell(point(p)))));
    let best=null;
    for(const p of teams[side]){
@@ -134,25 +133,26 @@ export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,sup
    }
    if(!best)continue;
    const {p,from,route,perf,task}=best,to=cellPoint(route.cell.col,route.cell.row),path=route.path.map((c,i)=>i?cellPoint(c.col,c.row):from);
-   p.tx=to.x;p.ty=to.y;remoteUsed[side]++;
+   p.tx=to.x;p.ty=to.y;memory.remoteUsed[side]++;
    const flightReleaseOnly=e.v530SeriesAction<=1&&e.v590Flight==='long-air',startTime=flightReleaseOnly?(e.plannedRelease||0)+.025:0;
    e.trace.movements.push({player:`${side?'对手':'我方'}${p.num}号${p.role}`,playerId:`${side}-${p.num}`,duty:attacking?'REAR_BALANCE':'FRONT_OUTLET',from:{...from},to:{...to},path,pathSteps:route.steps,maxSteps:perf.maxSteps,startTime,arrivalTime:startTime+pathLength(path)/Math.max(1,perf.playbackSpeed),speed:perf.speed,performance:perf,ordinaryOffBall:true,remoteShape:true,netTrial:true,flightReleaseOnly});
    moved.push({player:p,side,role:attacking?'rear-balance':'front-outlet',task,from:cell(from),to:route.cell,steps:route.steps,affectsCurrentBall:false});
   }
   if(moved.length)e.v580RemoteShape=moved;
  }
- return {plan(e,{teams,point,cell,cellPoint,reachableGridPaths,performance,pathLength,routeCells}){
+ return {plan(e,{memory=local,teams,point,cell,cellPoint,reachableGridPaths,performance,pathLength,routeCells}){
   if(!['pass','carry'].includes(e.type)||e.v530SeriesAction<=1&&e.v590Flight!=='long-air'||e.result.restart||e.v434Preparation||e.v500PlannedSkill)return;
-  if(supportSeriesId!==e.v530SeriesId){supportSeriesId=e.v530SeriesId;supportSeriesUsed=0;}
+  const marks=memory.marks??=new Map();
+  if(memory.supportSeriesUsed==null||memory.supportSeriesId!==e.v530SeriesId){memory.supportSeriesId=e.v530SeriesId;memory.supportSeriesUsed=0;}
   const plannedAt=globalThis.performance?.now?.()??Date.now();
   const side=1-e.side,all=teams.flat(),def=teams[side].filter(p=>!p.role.includes('门将')),att=teams[e.side].filter(p=>!p.role.includes('门将'));
   const from=p=>e.initialPositions.get(p),initial=p=>cell(from(p)),now=p=>cell(point(p));
-  if(currentAttack!==e.side||!unit||![...unit.backs,...unit.screens].every(p=>def.includes(p)&&from(p))){
+  if(memory.currentAttack!==e.side||!memory.unit||![...memory.unit.backs,...memory.unit.screens].every(p=>def.includes(p)&&from(p))){
    marks.clear();
    const ordered=[...def].sort((a,b)=>own(initial(a),side)-own(initial(b),side)||Number(b.role.includes('后卫'))-Number(a.role.includes('后卫'))||a.num-b.num);
-   unit={backs:ordered.slice(0,4),screens:ordered.slice(4,6)};currentAttack=e.side;
+   memory.unit={backs:ordered.slice(0,4),screens:ordered.slice(4,6)};memory.currentAttack=e.side;
   }
-  const {backs,screens}=unit,members=[...backs,...screens];
+  const {backs,screens}=memory.unit,members=[...backs,...screens];
   const phase=e.v430Confirmed?.defensiveContext?.phase||null;
   const counterIds=new Set((e.v430Confirmed?.defensiveContext?.reservedOutlets||[]).map(row=>row.id));
   const carrier=e.type==='carry'?e.trace.movements.find(m=>m.playerId===`${e.side}-${e.actor.num}`):null;
@@ -163,7 +163,7 @@ export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,sup
   const carrierCells=e.type==='carry'?[cell(e.start),...(reachableCarrier&&reached>=0?plannedCarrierCells.slice(0,reached+1):plannedCarrierCells),reachableCarrier||cell(e.target)]:[];
   const travel=ch(cell(e.start),reachableCarrier||cell(e.target)),limit=e.type==='carry'?(travel<=1?1:longMove):(travel<=3?1:longMove);
   if(!limit)return;
-  const support=supportEnabled&&supportSeriesUsed<1?chooseSupport(e,{teams,point,cell,reachableGridPaths,performance}):null;
+  const support=supportEnabled&&memory.supportSeriesUsed<1?chooseSupport(e,{teams,point,cell,reachableGridPaths,performance}):null;
   const occupied=new Set(all.map(p=>key(now(p)))),positions=new Map(def.map(p=>[p,now(p)]));
   // A pass into space exposes its announced landing area. Marking the
   // receiver's previous cell would reward a perfectly executed wrong task.
@@ -172,7 +172,7 @@ export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,sup
   const activeFlight=new Set(e.type==='pass'&&e.ballRoute?routeCells(e.ballRoute).map(key):[]);
   if(support)occupied.add(key(support.route.cell));
   const boxThreat=reachableCarrier&&carriedIntoOwnBox(ball,side)?ball:null;
-  const assigned=chooseMarks(backs.filter(p=>!counterIds.has(`${side}-${p.num}`)),att,positions,attackerCells,cell(e.start),ball,side,boxThreat?e.actor:null);
+  const assigned=chooseMarks(backs.filter(p=>!counterIds.has(`${side}-${p.num}`)),att,positions,attackerCells,cell(e.start),ball,side,boxThreat?e.actor:null,marks);
   const already=new Set(members.filter(p=>ch(initial(p),now(p))>0||e.trace.movements.some(m=>m.playerId===`${side}-${p.num}`)));
   const remaining=Math.max(0,maxMovers-already.size);
   let current=objective(positions,backs,screens,attackers,ball,side,assigned,boxThreat),moved=[];
@@ -208,13 +208,13 @@ export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,sup
    e.trace.movements.push({player:`${side?'对手':'我方'}${p.num}号${p.role}`,playerId:`${side}-${p.num}`,duty:'DEFENSIVE_LINE',from:{...start},to:{...to},path,pathSteps:route.steps,maxSteps:Math.max(perf.maxSteps,route.steps),startTime,arrivalTime:startTime+pathLength(path)/Math.max(1,perf.playbackSpeed),speed:perf.speed,performance:perf,ordinaryOffBall:true,netTrial:true,flightReleaseOnly});
   }
   if(support){
-   supportSeriesUsed++;
+   memory.supportSeriesUsed++;
    const {p,from,route,perf}=support,to=cellPoint(route.cell.col,route.cell.row),path=route.path.map((c,i)=>i?cellPoint(c.col,c.row):from);
    p.tx=to.x;p.ty=to.y;
    e.trace.movements.push({player:`${e.side?'对手':'我方'}${p.num}号${p.role}`,playerId:`${e.side}-${p.num}`,duty:'JOINT_SUPPORT_TRIAL',from:{...from},to:{...to},path,pathSteps:route.steps,maxSteps:perf.maxSteps,arrivalTime:pathLength(path)/Math.max(1,perf.playbackSpeed),speed:perf.speed,performance:perf,ordinaryOffBall:true,attackSupportTrial:true});
    e.vAttackSupportTrial={player:p.num,from:cell(from),to:route.cell,kind:'coordinated-support'};
   }
-  planRemoteShape(e,{teams,point,cell,cellPoint,reachableGridPaths,performance,pathLength,routeCells});
+  planRemoteShape(e,memory,{teams,point,cell,cellPoint,reachableGridPaths,performance,pathLength,routeCells});
   e.vNetTrial={defendingSide:side,backs:backs.map(p=>p.num),screens:screens.map(p=>p.num),movers:moved.map(p=>p.num),counterOutlets:[...counterIds],phase:phase?{danger:phase.danger,order:phase.order,pressSlots:phase.pressSlots,markSlots:phase.markSlots}:null,ballTarget:ball,linePenalty:current,marks:assigned.map(t=>({attacker:t.p.num,defender:t.defender.num,kind:t.kind,priority:t.priority,target:t.c})),planMs:(globalThis.performance?.now?.()??Date.now())-plannedAt};
  }};
 }
