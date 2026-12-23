@@ -51,25 +51,29 @@ export function substitution(plan,players,bench,view,advice,order,lane){
   const yellow=trained&&p.yellowCards>0&&g==='D'&&(opp.high>=5||exposed);
   const attack=advice.chase&&time>=60&&(g==='W'||g==='F');
   const protect=advice.protect&&(g==='D'||/后腰/.test(p.role));
-  const match=high&&weak&&weak.lane===target&&order==='wing'&&target===lane&&g==='W';
+  const matchup=high&&weak&&!advice.protect&&weak.lane===target&&target===lane&&order!=='defend'&&g==='W'&&weak.runner===p.num;
   const tired=energy<=[54,64,64][plan.level]||high&&projected<60;
   const poor=p.formTier<=-2||trained&&(t.failures[p.num]||0)>=3;
-  if(!tired&&!poor&&!yellow&&!(trained&&(attack||protect||match)))continue;
+  if(!tired&&!poor&&!yellow&&!(trained&&(attack||protect||matchup)))continue;
   if(plan.out.length>=5-reserve&&energy>22&&!poor)continue;
   for(const q of bench){
    if(q.sentOff||plan.out.includes(q.num)||group(q.role)==='GK')continue;
    const f=fit(q,p.role);
    if(f<3)continue;
+   const match=matchup&&weak.reserve===q.num;
+   if(matchup&&weak.reserve&&q.num!==weak.reserve&&!tired&&!poor)continue;
    const edge=ability(q,g)-ability(p,g),fresh=q.currentStamina-energy;
    if(fresh<10&&!poor&&!yellow&&edge<3&&!(match&&edge>=1))continue;
    const effective=a=>ability(a,g)*(g==='D'?fitness(a).defence:g==='M'?(fitness(a).defence+fitness(a).attack)/2:fitness(a).attack)*(1+(a.formTier||0)*.06);
    const gain=(effective(q)-effective(p))*3+fresh*.24+(f-4)*2;
    if(effective(q)<effective(p)*.93&&!yellow&&energy>35)continue;
-   const tactical=match?13:attack||protect?5:0;
+   const exploit=match&&effective(q)>effective(p)+.7;
+   if(!exploit&&!tired&&!poor&&!yellow&&!attack&&!protect)continue;
+   const tactical=exploit?15:attack||protect?5:0;
    const urgency=(yellow?10:0)+(poor?9:0)+(tired?9:0)+tactical;
    if(gain+urgency<16||gain<0&&energy>22)continue;
    choices.push({out:p.num,in:q.num,fit:f,role:p.role,energy:Math.round(energy),score:gain+urgency,
-    target:match?weak.num:null,reason:yellow?'有牌且持续受压':energy<=[54,64,64][plan.level]?'体能下降':poor?'近期表现低迷':tired?'预计体能不足':match?'换上边路突击手':attack?'追分补强进攻':'增强防守'});
+    target:exploit?weak.num:null,lane:exploit?target:null,reason:yellow?'有牌且持续受压':energy<=[54,64,64][plan.level]?'体能下降':poor?'近期表现低迷':tired?'预计体能不足':exploit?'换上边路突击手':attack?'追分补强进攻':'增强防守'});
   }
  }
  return choices.sort((a,b)=>b.score-a.score)[0];
