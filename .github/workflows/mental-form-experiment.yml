@@ -1,0 +1,22 @@
+name: V5.64 form trial
+on:
+  push:
+    branches: ['experiment/form-v564-*']
+permissions: {contents: read}
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Matched fixtures
+        run: |
+          node scripts/form-experiment.mjs ${{matrix.shard}} 0 & first=$!
+          node scripts/form-experiment.mjs ${{matrix.shard}} 1 & second=$!
+          wait "$first"
+          wait "$second"
