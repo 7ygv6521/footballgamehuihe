@@ -1,0 +1,21 @@
+name: Observe one-goal games on V5.65
+on:
+  push:
+    branches: ['experiment/score-audit-*']
+permissions: {contents: read}
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: |
+          node scripts/observe-score.mjs ${{matrix.shard}} 0 & a=$!
+          node scripts/observe-score.mjs ${{matrix.shard}} 1 & b=$!
+          wait "$a"
+          wait "$b"
