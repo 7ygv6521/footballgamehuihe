@@ -1,3 +1,4 @@
+import {inGridPenaltyArea as box} from '../src/game/pitch-zones.js';
 import assert from 'node:assert/strict';
 import {createSeason} from '../src/game/competition/season.js';
 import {countMatchStatistics} from '../src/game/match-statistics.js';
@@ -105,6 +106,28 @@ const ids=configureFixture(game,s,w,f);
    }
  }
  let feed=null;
+ const audit={},cnt=k=>audit[k]=(audit[k]||0)+1;
+ const dis=(p,s)=>p?Math.hypot((s===0?116.052631578947-p.x:p.x)/5.52631579,(p.y-40.18181818)/6.18181818):999;
+ function inspect(e){
+    const t=e.v437TackleResult,c=e.contact,r=e.result,v=e.rules?.verdict;
+    const cancelled=['foul','offside','second_touch'].includes(v?.kind);
+    if(e.type==='pass'&&r.tacticalIntent==='cross')cnt('cross');
+    if(e.type==='pass'&&(r.clearanceKind||r.outletIntent==='clearance')&&box(e.side,e.start))cnt('boxClear');
+    if(!c||!r.contactOccurred||cancelled)return;
+    const carrier=c.carrier,side=carrier.side,who=c.challenger.side;
+    const at=t?.point||r.contactPoint||c.point,owner=e.gridPickup?.owner||e.motion.owner;
+    const initial=dis(e.initialPositions.get(carrier),side)<=4,near=dis(at,side)<=4;
+    const ok=t?.winner?.side===who||e.trace.tackleOutcome?.success&&e.trace.tackleOutcome.winner===game.nameOf?.(c.challenger)||owner?.side===who;
+    const old=initial&&!v&&['carry','duel','tackle'].includes(e.type)&&['won','tackled'].includes(r.outcome);
+    if(old)cnt('old');
+    if(!ok)return;
+    cnt('won');if(t?.winner)cnt('t');if(!t?.winner)cnt('other');if(t?.branch==='rebound')cnt('allpoke');
+    if(initial)cnt('atStart');
+    if(near){cnt('atTouch');if(t?.branch==='rebound')cnt('poke');if(initial)cnt('both');if(old)cnt('kept');else cnt('missed');if(!initial)cnt('fromFar');if(v)cnt('ruled');if(!t?.winner)cnt('otherNear');}
+    if(box(who,at))cnt('box');if(box(who,at)&&!near)cnt('boxOnly');
+    if(dis(at,side)<=6)cnt('six');
+ }
+
  // Chance severity inferred from actual field geometry, independent of final score.
  function observe(e,scored){
    if(step===11)return old(e,scored);
@@ -163,7 +186,7 @@ const ids=configureFixture(game,s,w,f);
    if(!e)continue;
    const round=game.state.round,score=[...game.state.score];
    if(round>=68&&!snap.l)snapshot('l');
-   e.elapsed=e.duration;game.updateEventMotion(e);game.finishEvent();
+   e.elapsed=e.duration;game.updateEventMotion(e);game.finishEvent();inspect(e);
    const scored=game.state.score.findIndex((v,j)=>v>score[j]);
    if(scored>=0)goals.push([round,scored]);
    if(!e.v434Preparation&&!e.v513FormationReset&&!e.v445Static&&e.type!=='preparation')observe(e,scored);
@@ -175,7 +198,7 @@ const ids=configureFixture(game,s,w,f);
  assert.equal(late.goals,goals.filter(([r])=>r>=68).length);
  snapshot('z');for(const p of ps())roles[slot(p)][2+p.formTier]++;
  const summarise=k=>snap[k].map(([s,m,t])=>s*1000+m*10+t+2);
- return {index,step,goals,stats:[all.shots,late.shots,all.fouls,all.yellowCards,all.redCards,all.tackleDuels,all.tacklesWon,all.passAttempts,all.passesCompleted,game.state.subsUsed[1]],events,roles,reactions,h:summarise('h'),l:summarise('l'),z:summarise('z')};
+ return {index,step,audit,goals,stats:[all.shots,late.shots,all.fouls,all.yellowCards,all.redCards,all.tackleDuels,all.tacklesWon,all.passAttempts,all.passesCompleted,game.state.subsUsed[1]],events,roles,reactions,h:summarise('h'),l:summarise('l'),z:summarise('z')};
 }
 const shard=+process.argv[2],part=+process.argv[3];
 for(let j=0;j<3;j++){
