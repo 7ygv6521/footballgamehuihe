@@ -22,7 +22,7 @@ export function getFormMeta(tier = 0) {
 
 export function formMultiplier(player) {
   const t = clamp(Math.round(Number(player?.formTier) || 0), -2, 2);
-  return 1 + t * FORM_STEP_EFFECT;
+  return 1 + t * (globalThis.trialStep??FORM_STEP_EFFECT);
 }
 
 // High mental (8..10) acts as a psychological shield against adversity;
