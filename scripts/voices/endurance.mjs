@@ -127,9 +127,15 @@ for(year=1;year<=10;year++){
  console.log("ARC",seed,year,seq.at(-1).join(','));
  const roots=s.life.history.filter(v=>v.year===year&&!v.prev);
  const majors=roots.filter(v=>v.later),briefs=roots.filter(v=>v.family==='short');
- console.log("AUDIT",JSON.stringify({year,seed,n:roots.length,arcs:majors.length,short:briefs.length,stories:roots.filter(v=>v.family).map(e=>[e.family,e.audit.mode,e.audit.shape,e.title,e.outcome,e.audit.fact]),warm:briefs.filter(e=>e.audit.mode==='warm').length,decisions:roots.filter(e=>e.choices.length).length}));
+ console.log("AUDIT",JSON.stringify({year,seed,n:roots.length,arcs:majors.length,short:briefs.length,kinds:roots.map(v=>v.k),chains:majors.map(e=>[e.family,e.outcome?.length,e.j,e.actors.length,e.effects.length,e.options.map(x=>x.code),e.audit?.fact]),stories:roots.filter(v=>v.family).map(e=>[e.family,e.audit.mode,e.audit.shape,e.title,e.outcome,e.audit.fact]),warm:briefs.filter(e=>e.audit.mode==='warm').length,decisions:roots.filter(e=>e.choices.length).length}));
  assert(roots.length>=21);assert(!s.life.book.pending);assert(majors.length>=5&&majors.length<=7);
- assert(majors.every(v=>v.follow&&v.outcome?.length));
+ assert(majors.every(v=>v.follow&&v.outcome?.length&&v.actors.length>=3));
+ assert(new Set(roots.filter(v=>v.family).map(v=>v.title)).size===roots.filter(v=>v.family).length);
+ for(const v of roots.filter(v=>v.family)){
+  assert(v.actors.every(i=>s.life.people[i]));
+  assert(!v.effects.some(e=>Math.abs(e.now)>2));
+  if(v.later&&year<=3)console.log("SAMPLE",JSON.stringify([v.title,v.contextText,v.lines,v.answer,v.result,v.follow]));
+ }
  assert(briefs.filter(e=>e.audit.mode==='warm').length<=1);
  assert(!/undefined|NaN|\[object Object\]/.test(JSON.stringify(roots)));
 

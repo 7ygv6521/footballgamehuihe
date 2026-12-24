@@ -39,6 +39,7 @@ try{
    await page.keyboard.press('Escape');assert(await page.locator('#life-scene').isVisible());
    assert(await page.evaluate(()=>document.querySelector('#life-scene').scrollWidth<=document.querySelector('#life-scene').clientWidth+1));
    if(name==='dialog')await page.waitForFunction(()=>[...document.querySelectorAll('.speech canvas')].some(el=>el.getContext('2d').getImageData(0,0,112,112).data.some(v=>v>0)));
+   if(name==='end'){await page.getByText('回看当时的对话',{exact:true}).click();assert(await page.locator('.life-cause details').evaluate(e=>e.open))}
    await page.screenshot({path:'bundle/'+name+'.png'});
    await click('chapter/');
    if(name==='dialog')await click('lifeOk');

@@ -447,12 +447,13 @@ function resolve(C,o,m){
    }
  }else if(rule==='back'||rule==='double'){
   award(a);
-  if(pass){act(z,'呼，我下次开口之前一定先算算。');adjust(a,z,1)}
+  if(pass){act(z,rule==='double'?'以后咱俩再一起担保，记得让我先看一眼赌注。':'我这回是一个人替你扛的。记住啊。');adjust(a,z,1)}
   else if(rule==='back'){pay(z,a);owed(a,z,p.do);adjust(a,z,1)}
   else{pay(a,z,true);adjust(a,z,1)}
  }else{
   if(pass){award(a);adjust(a,f,1)}
   else tell(x+'的申请作废。');
+  if(rule==='coach'&&pass&&willing(a,f,'thanks',.05))act(a,'教练，刚才我可比你更怕你输。');
   if(rule==='match'||rule==='coach')pay(pass?z:rule==='coach'?f:a,pass?a:z);
   else if(!pass&&P(a).firm>0&&rel(a,f)<0)adjust(a,f,-1);
  }
@@ -943,7 +944,7 @@ function prediction(C,m){
  add('win','下一场会上场，球队也会赢','把他列为球队的必胜条件','我翻完录像了。咱们现在缺的就是你。');
  add('scoreline','会在球队进两个球以上的比赛里出场','从队务那里拿了两张进球奖励券','下场咱们起码进俩，场上肯定有你。别辜负我这两张券。');
  add('lose','就算上场也帮不了球队取胜','把下场比赛划进了自己的休假日历','你上不上都一样。下一场赢不了。',!friend);
- add('tie','下场要踢成平局','从包里掏出一件印着零比零的球衣','下场咱们九十分钟踢完是平局。你不信就让他们记下来。');
+ add('tie','下场要踢成平局','从包里掏出一件印着零比零的球衣','下场咱们九十分钟踢完是平局。你不信就让他们记下来。',m.g[0]===m.g[1]);
  add('safe','下场会跟球队一起零封对手','给自己的球鞋贴了两道封条','下回咱们一个都不会丢，你也得在场上出份力。',role(a)===1);
  add('pairgoal','会和'+y+'一起为进球出力，两人都得有进球或助攻','把两个人的球星卡粘到了一起','下场咱俩都得有进球或者助攻。这东西分开就不灵了。',role(a)>0&&role(z)>0);
  const t=weight(list,v=>rnd('bet'+v.id)*2.2+Math.min(C.last('bet/'+v.id),10)*4+
@@ -995,9 +996,23 @@ function reveal(C,o,m){
     chances.push([i,Math.round(odds*100),yes]);return yes;
  };
  const known=k==='correct'?test(z,F.coach,.62):k==='authorize'?test(z,a,.68)&&test(a,z,.59):false;
- const leaked=!known&&k!=='seal'&&k!=='right'&&P(z).direct>0&&test(z,u,.12-P(z).duty*.05);
+ const supervised=k==='witness';
+ const mediated=supervised&&test(z,F.coach,.65+rel(z,a)*.08);
+ const leaked=!known&&!mediated&&k!=='seal'&&k!=='right'&&P(z).direct>0&&test(z,u,.12-P(z).duty*.05);
  const publicClaim=leaked||known;
  path.push(leaked?'leak':known?'public':'private');
+ if(supervised){
+   if(mediated){
+    lines.push(y+'当面确认，预测只是自己的猜测，没跟教练打过招呼。'+x+'请他下次先来问自己。');
+    effects.push([a,F.coach,1]);path.push('settled');
+   }else{
+    lines.push(y+'当着教练的面不肯重复原话。'+w+'把记录递给了'+x+'。');
+    if(P(z).firm>0)effects.push([z,F.coach,-1]);path.push('resisted');
+   }
+ }else if(k==='private'&&!leaked){
+  if(rel(a,z)<0||P(a).firm>1){lines.push(x+'把纸条原封不动退了回来。他不喜欢别人拿自己的表现打赌。');effects.push([a,z,-1]);path.push('rejected')}
+  else{lines.push('两人找了个没人的地方，把原话对了一遍。');path.push('kept')}
+ }
  if(leaked){lines.push(y+'自己把原话说漏了。球迷在散场的通道口等着听下文。');effects.push([z,F.coach,-1])}
  else if(known)lines.push('赛前获准公开的那条预测被球迷举到了看台上。');
  else if(k==='seal')lines.push(w+'当着两人的面拆开了信封。');
@@ -1026,14 +1041,16 @@ function reveal(C,o,m){
   win:['我上场，球队也赢了？那你替我跟教练说说轮休的事。','你再翻翻录像，咱们可能还缺点别的。']
  };
  const harsh=['bench','zero','better','lose'].includes(t),shaky=rel(a,z)<0&&P(a).firm>0;
- if(shaky&&harsh&&correct){
+ if(path.includes('rejected')){
+  lines.push(y+'把那张纸折起来，没再追问。');
+ }else if(shaky&&harsh&&correct){
   lines.push(say(a,'拿我的出场和进球当笑话，这回你满意了？'));effects.push([a,z,-1]);path.push('offended');
  }else{
   lines.push(say(a,barbs[t][correct?0:1]));path.push('reply');
   if(!harsh&&correct)effects.push([a,z,1]);
   if(harsh&&!correct&&publicClaim&&P(z).firm>0)effects.push([z,a,-1]);
  }
- if(!correct&&publicClaim)lines.push('球迷会把原话印在了下一期的竞猜券背面，标题是“上期错误示范”。');
+ if(!correct&&publicClaim){const retort=C.take([['球迷会把原话印在了下一期的竞猜券背面，标题是“上期错误示范”。'],['散场前有人举了块纸板。“麻烦你预测一下我们的对手能夺冠。”'],['球迷会给他寄来一支能擦掉的笔。'],['俱乐部官号置顶了一条留言。“下次什么时候猜？我准备反着填。”'],['主持人递来话筒。“请问您还看好哪支球队？替他们问的。”']], 'laugh',v=>v[0],5)[0];C.remember('laugh',retort);lines.push(retort)}
  return {lines,text:lines.map(v=>typeof v==='string'?v:N(v.id)+'：“'+v.text+'”').join(' '),path,effects,chances};
 }
 
@@ -1093,9 +1110,12 @@ function network(C,m){
   }
   else if(from===a)lines.push(say(from,({friend:N(to)+'，这事儿我只好找你了。能替我去一趟吗？',bribe:N(to)+'，帮我把队里的活接过去，晚饭我包一周。',ask:N(to)+'，能替我把球队的差事办了吗？'})[appeal]));
   else lines.push(N(from)+'转头去找'+N(to)+(appeal==='bribe'?'，还开出一周晚饭的价码。':'帮忙。'));
-  if(act==='relay')lines.push(say(to,P(to).care>0?'我这边腾不出时间，我替你再找个人。':'等等，我知道谁有空。'));
+  if(act==='relay')lines.push(say(to,P(to).care>0?'我不一定赶得上，我替你再找个人。':'等等，我知道谁有空。'));
   else if(act==='decline')lines.push(say(to,prior?'人情我认。但不是这么还的。':'等一下，这本来是谁的活？'));
-  else lines.push(say(to,cast.length>2?'行，我去。不过最后到底算谁欠我的？':'替你去可以，别下次又忘了。'));
+  else{
+    const answer=take((cast.length>2?['行，我去。不过最后到底算谁欠我的？','我能去。先给我讲讲，这事儿绕几个人了？','行，别再往下传了。谁把地址给我？']:['替你去可以，别下次又忘了。','发我一份日程。我可不想再找一次替班。','行。我只管这一次。','我去吧。衣服穿哪套？','成，你得亲自跟教练说清楚。','正好我有空。你现在就把这事从日历上划了吧。','算我一个。下回别拖到最后才说。','我看看……去倒是能去。你确认时间了吗？']).map(t=>[t]),'accept',v=>v[0],8)[0];
+    remember('accept',answer);lines.push(say(to,answer));
+  }
  }
  const choices=[];
  const duty=d[1];
@@ -1132,8 +1152,8 @@ function account(C,o){
  const allowed=ok&&rnd('terms'+o.id)<bound(.82+P(u).care*.04+.06*rel(u,F.coach)-(k==='together'?.1:0));
  if(!allowed){
   path.push(ok?'denied':k==='deny'?'coachVeto':'withdrew');
-  if(ok)lines.push(N(u)+'问过了，主办人只认原名单。');
-  else if(k!=='deny')lines.push(N(candidates.find(i=>!agreed.includes(i)))+'最后还是拒绝了。');
+  if(ok)lines.push(N(u)+'问过了，'+(k==='boss'?'主办人说教练也不能替球员签到。':'主办人只认原名单。'));
+  else if(k!=='deny')lines.push(N(candidates.find(i=>!agreed.includes(i)))+(k==='together'?'拒绝了两个人搭班的提议。':'最后还是拒绝了。'));
   lines.push(x+'推掉了私人安排，按时'+d[1]+'。'+d[2]);
   if(k==='deny'&&P(a).firm>0)effects.push([a,F.coach,-1]);
   if(edges[0].prior&&edges[0].act==='decline')effects.push([a,z,-1]);
