@@ -111,3 +111,9 @@ const odd={teams:[[{num:4}],[{num:1}]],state:{actionHistory:[
 assert.equal(appearances(odd,[5,8])[8][9][0],1);
 assert.deepEqual(matchReport(odd,[5,8],{home:5}).goals.map(r=>r[5]),['goal','own','unknown']);
 console.log('ATTRIBUTION PASS');
+
+const rebound={teams:[[{num:6}],[{num:1}]],state:{actionHistory:[{side:1,round:5,action:'pass',actorProfile:{number:1},result:{outcome:'goal'},scoreAfter:[1,0],rules:{lastTouch:{side:0,num:6},verdict:{kind:'goal',side:0}}}]}};
+assert.equal(appearances(rebound,[2,4])[2][6][0],1);
+assert.equal(appearances(rebound,[2,4])[4][1][0],0);
+assert.deepEqual(matchReport(rebound,[2,4],{home:2}).goals,[[5,2,6,1,0,'goal',2]]);
+console.log('REBOUND PASS');

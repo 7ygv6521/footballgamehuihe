@@ -6,7 +6,12 @@ on:
 permissions:
   contents: read
 jobs:
-  audit:
+  attribution:
+    strategy:
+      matrix:
+        batch: [0, 1, 2, 3]
+    env:
+      BATCH: ${{ matrix.batch }}
     runs-on: ubuntu-latest
     timeout-minutes: 115
     steps:
@@ -16,22 +21,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          node - <<'NODE'
-          const fs=require('node:fs'),folder='src/game/competition/';
-          const code=fs.readFileSync(folder+'simulate.js','utf8');
-          fs.writeFileSync(folder+'audit-sim.js',code.replace('return fixtureResult(game,ids,w,f);',`
-          const h=game.state.actionHistory;
-          for(let n=0;n<h.length;n++){
-           const e=h[n],p=h[n-1]?.scoreAfter||[0,0];
-           for(let t=0;t<2;t++)if(e.scoreAfter[t]>p[t]&&e.side!==t){
-            for(let j=n;j<=n;j++){
-             const row=h[j];
-             console.log('CASE',JSON.stringify({scored:t,profile:row.actorProfile?.number,side:row.side,actor:row.actor,round:row.round,action:row.action,result:row.result.outcome,score:row.scoreAfter,rules:row.rules?.lastTouch,verdict:row.rules?.verdict,prev:h[n-1]?.action,pass:row.passControl?.actualOwner,controlled:row.possessionAfter}).slice(0,900));
-            }
-           }
-          }
-          return fixtureResult(game,ids,w,f);
-          `));
-          NODE
-          node scripts/v61-durability.mjs
+      - run: node scripts/v61-checks.mjs
+      - run: node scripts/v61-postmortem.mjs

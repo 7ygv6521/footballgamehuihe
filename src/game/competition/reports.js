@@ -4,6 +4,7 @@ function scorer(e,t){
  if(e.side===t&&Number.isInteger(n)&&n>=1&&n<=16)return [t,n,'goal'];
  const last=e.rules?.lastTouch;
  const confirmed=e.rules?.verdict?.kind==='goal'&&e.rules.verdict.side===t;
+ if(confirmed&&last?.side===t&&Number.isInteger(last.num)&&last.num>=1&&last.num<=16)return [t,last.num,'goal'];
  if(confirmed&&last?.side===1-t&&Number.isInteger(last.num)&&last.num>=1&&last.num<=16)return [1-t,last.num,'own'];
  return [t,null,'unknown'];
 }
@@ -24,12 +25,16 @@ export function appearances(game,ids){
  }
  const score=[0,0];let pass;
  for(const e of state.actionHistory||[]){
-  const side=e.side,num=e.actorProfile?.number,team=out[ids[side]];
+  const side=e.side,num=e.actorProfile?.number;
   if(e.scoreAfter){
    for(let t=0;t<2;t++){
-    if(e.scoreAfter[t]>score[t]&&scorer(e,t)[2]==='goal'&&team?.[num]){
-     team[num][0]++;
-     if(pass?.side===t&&pass.to===e.actor&&pass.num!==num&&team[pass.num])team[pass.num][1]++;
+    if(e.scoreAfter[t]>score[t]){
+     const [,shooter,kind]=scorer(e,t);
+     if(kind==='goal'){
+      const scored=out[ids[t]];
+      (scored[shooter]??=[0,0])[0]++;
+      if(side===t&&pass?.side===t&&pass.to===e.actor&&pass.num!==shooter&&scored[pass.num])scored[pass.num][1]++;
+     }
     }
     score[t]=e.scoreAfter[t];
    }

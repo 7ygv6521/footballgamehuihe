@@ -1,5 +1,5 @@
 import {Worker,isMainThread,parentPort} from 'node:worker_threads';
-import {simulate} from '../src/game/competition/audit-sim.js';
+import {simulate} from '../src/game/competition/simulate.js';
 import {seeded} from '../src/game/competition/world.js';
 import {createSeason} from '../src/game/competition/season.js';
 import {advanceDate,answer} from '../src/game/competition/calendar.js';
@@ -27,6 +27,9 @@ if(!isMainThread){
     const goals=await new Promise((resolve,reject)=>{
      worker.once('error',reject);worker.once('message',resolve);worker.postMessage(index?41:0);
     });
+    const deflection=goals.find(x=>x[0]===(index?55:5));
+    assert.equal(deflection[2],index?8:6);assert.equal(deflection[5],'goal');
+    console.log('REBOUND REAL PASS',JSON.stringify(deflection));
     data.push(...goals);
    }
   }finally{await worker.terminate()}

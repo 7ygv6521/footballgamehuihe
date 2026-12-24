@@ -15,6 +15,7 @@ if(!isMainThread){
   const ordinary=r.report.goals.filter(x=>x[5]==='goal').length;
   const players=Object.values(r.appearances).flatMap(team=>Object.values(team));
   assert.equal(players.reduce((n,row)=>n+row[0],0),ordinary);
+  if([0,41].includes(i))assert(r.report.goals.some(x=>x[0]===(i?55:5)&&x[2]===(i?8:6)&&x[5]==='goal'));
   for(const goal of r.report.goals)if(goal[5]!=='goal')console.log('SPECIAL',i,JSON.stringify(goal));
   parentPort.postMessage(r.report.goals);
  });
