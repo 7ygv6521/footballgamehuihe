@@ -1,4 +1,7 @@
-import {openYear,afterGame,matchDay,ban,availableEnergy} from './calendar.js';
+import {beginCareer,experience,closeRound} from './director.js';
+import {storyRound} from './stories.js';
+import {waiting} from './calendar.js';
+import {refreshGoals,openYear,afterGame,matchDay,ban,availableEnergy} from './calendar.js';
 export {matchDay,ban,availableEnergy};
 import {buildWorld,personId,strength} from './world.js';
 import {archive,enterStats} from './reports.js';
@@ -13,7 +16,7 @@ export const defaultPlan = () => ({formation:0, starters:Array.from({length:11},
 const cupDates = new Map([[2,0],[6,1],[12,2],[18,3]]);
 export function createSeason(club,random=Math.random,previous=null,options={}) {
   if (!Number.isInteger(club)||!CLUBS[club]||previous && (previous.club!==club || currentWeek(previous))) throw Error('教练与球队绑定');
-  if(previous)ensureCareer(previous);
+  if(previous&&waiting(ensureCareer(previous)))throw Error('请先处理收件箱');
   const draw=createSeasonSchedule(CLUBS.map((_,i)=>i),random);
   const weeks=[];
   const make=(kind,round,pairs)=>({kind,round,games:pairs.map(([home,away],i)=>({id:kind+'-'+round+'-'+i,home,away,result:null}))});
@@ -26,7 +29,10 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?structuredClone(previous.plan):defaultPlan(),
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
-  openYear(s);return s;
+  openYear(s);beginCareer(s,previous);
+  s.strength=CLUBS.map((_,i)=>strength(s,i));
+  refreshGoals(s);
+  return s;
 }
 export const label=w=>w.kind==='cup'?CUP[w.round]:'联赛第 '+w.round+' 轮';
 export const currentWeek=s=>s.weeks.find(w=>!w.games.length||w.games.some(f=>f.away!==null&&!f.result));
@@ -101,6 +107,11 @@ export function recordResult(s,id,result) {
     }
   }
   f.result=matchResult;
+  f.lineups={};
+  for(const c of [f.home,f.away]){
+    f.lineups[c]=Object.entries(appearances?.[c]||{}).map(([n,v])=>[personId(s,c,+n),...v]);
+    experience(s,c,f.lineups[c].map(row=>row[0]));
+  }
   if(w.kind==='cup'&&w.round<3&&w.games.every(g=>g.away===null||g.result)){
     const next=s.weeks.find(n=>n.kind==='cup'&&n.round===w.round+1);
     const entrants=w.games.map(winner);
@@ -111,6 +122,7 @@ export function recordResult(s,id,result) {
   if(w.kind==='league'&&w.round===18&&w.games.every(g=>g.result))closeLeague(s);
   if(w.kind==='cup'&&w.round===3)closeCup(s);
   afterGame(s,w,f,table,currentWeek(s));
+  if(currentWeek(s)!==w){closeRound(s,w);storyRound(s,w,table(s))}
   return true;
 }
 
@@ -160,6 +172,7 @@ export function ensureCareer(s){
   s.energy=Object.fromEntries(Object.entries(s.energy||{}).map(([k,d])=>[personId(s,...k.split('/')),d]));
   openYear(s,true);
  }
+ beginCareer(s,null,true);
  s.strength??=CLUBS.map((_,i)=>squadStrength(i));
  if(Array.isArray(s.manager?.journal))return s;
  const c=s.manager=initCoach(s.manager);

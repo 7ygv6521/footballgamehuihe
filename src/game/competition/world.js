@@ -11,12 +11,13 @@ export const personId=(s,club,num)=>s.world.clubs[club].shirts[Number(num)-1];
 export const member=(s,club,num)=>s.world.people[personId(s,club,num)];
 export const age=(person,season)=>2025+season-Number(person.born.slice(0,4));
 export function strength(s,club){
- let sum=0;
- for(let n=1;n<=11;n++){
-  const a=member(s,club,n).attributes;
-  sum+=n===1?a[11]*10:a.slice(0,9).reduce((v,x)=>v+x,0)+a[10];
- }
- return sum;
+ const slots=s.world.clubs[club].shirts;
+ const rank=goalie=>slots.flatMap((id,i)=>{
+  if(keep(i+1)!==goalie)return [];
+  const a=s.world.people[id].attributes;
+  return [goalie?a[11]*10:a.slice(0,9).reduce((v,x)=>v+x,0)+a[10]];
+ }).sort((a,b)=>b-a);
+ return rank(true)[0]+rank(false).slice(0,10).reduce((a,b)=>a+b,0);
 }
 export function buildWorld(names,club,{coach='林教练',seed=12345,mode='classic',worldId=id()}={}){
  const rng=seeded(seed),people={},contracts={},clubs=[],random=mode==='random';

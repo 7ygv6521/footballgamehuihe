@@ -1,3 +1,4 @@
+import {resolveStory} from './stories.js';
 import {powerRank} from './honours.js';
 import {member,exchange} from './world.js';
 
@@ -26,16 +27,20 @@ export function openYear(s,migrated=false){
  s.day=-7;s.inbox=[];s.prepared=null;s.startBalance=[];
  for(const team of s.world.clubs){
   s.startBalance.push(team.balance);team.ledger=[];team.moves=0;team.sponsor=null;
+ }
+ if(!migrated)return;
+ s.day=firstOpen(s)?matchDay(firstOpen(s)):122;
+ message(s,'migration','旧生涯已接入','沿用已有赛果、战术、体能、停赛与履历。个人统计和收支从接入之日开始。');
+ refreshGoals(s,true);
+}
+export function refreshGoals(s,migrated=false){
+ for(const team of s.world.clubs){
   const rank=powerRank(s,team.id);
   target(s,team.id,rank>=3&&rank<=6&&team.balance>20000?'push':'safe');
   if(team.id===s.club)target(s,team.id,'safe');
  }
  const team=s.world.clubs[s.club];
- if(migrated){
-  s.day=firstOpen(s)?matchDay(firstOpen(s)):122;
-  message(s,'migration','旧生涯已接入','沿用已有赛果、战术、体能、停赛与履历。个人统计和收支从接入之日开始。');
-  return;
- }
+ if(migrated)return;
  const safer=team.target,harder=Math.max(1,safer-2);
  message(s,'board','赛季目标由你来定','董事会按最终排名兑现奖金。未达标就没有这笔奖金。',[
   ['safe','前 '+safer+' 名 · 奖金 200 万'],['push','前 '+harder+' 名 · 奖金 500 万']]);
@@ -49,7 +54,7 @@ export function answer(s,id,key){
  if(item?.id!==id||!item.choices.some(([value])=>value===key))return false;
  if(id==='board')target(s,s.club,key);
  else if(id==='sponsor')sponsorship(s,t,key);
- else return false;
+ else if(!resolveStory(s,item,key))return false;
  item.answer=item.choices.find(c=>c[0]===key)[1];item.read=true;
  return true;
 }
@@ -116,9 +121,9 @@ export function afterGame(s,w,f,table,next){
  const self=s.club,r=f.result;
  for(const c of [f.home,f.away]){
   const t=s.world.clubs[c],win=c===f.home?r.home>r.away:r.away>r.home;
-  if(c===f.home)pay(t,s.day,'主场门票',850);
+  if(c===f.home)pay(t,s.day,'主场门票',850+t.facilities.stand*120);
   if(w.kind==='league'){
-   pay(t,s.day,'联赛分成',780);
+   pay(t,s.day,'联赛分成',1220);
    pay(t,s.day,'球员周薪',-wages(s,t));
    if(t.sponsor==='wins'&&win)pay(t,s.day,'胜场赞助',350);
   }else if(win||r.penaltyWinner===c)pay(t,s.day,'杯赛奖金',300*(w.round+1));
@@ -134,8 +139,14 @@ export function afterGame(s,w,f,table,next){
   const rows=table(s);
   rows.forEach((row,i)=>{
    const t=s.world.clubs[row.club];
+   pay(t,s.day,'设施维护',-Object.values(t.facilities).reduce((a,b)=>a+b,0)*170);
    pay(t,s.day,'联赛排名奖金',(10-i)*250);
    if(i<t.target)pay(t,s.day,'达成赛季目标',t.operations==='push'?5000:2000);
+   if(t.debt>0&&t.balance>3000){
+    const due=Math.min(t.balance-3000,t.debt);
+    t.debt-=due;pay(t,s.day,'归还董事会垫款',-due);
+   }
+   if(t.balance>32000)pay(t,s.day,'董事会提取超额结余的 60%',-Math.floor((t.balance-32000)*.6));
   });
   const place=rows.findIndex(t=>t.club===self)+1;
   message(s,'summary','董事会赛季评估','联赛第 '+place+' 名，'+(place<=s.world.clubs[self].target?'已达成目标，奖金已入账。':'未完成本赛季目标。')+' 年度最佳教练来自'+s.world.clubs[s.best].name+'。');
