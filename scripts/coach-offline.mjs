@@ -20,6 +20,9 @@ const route=s=>s.replaceAll('./career.html?return=','?career=1&return=').replace
 const pages={};
 for(const [key,entry,css,worker] of [['index','main','game','continuous-worker'],['career','career','career','career-worker']]){
  let js=route(read(entry+'.js'));
+ const legacyHead="public/animation-atomic-v471/player-head.png";
+ const fallback=fs.existsSync(legacyHead)?'data:image/png;base64,'+fs.readFileSync(legacyHead).toString('base64'):data['head-angle-samples.webp'];
+ js=js.replace('new URL("../animation-atomic-v471/player-head.png", document.baseURI).href',JSON.stringify(fallback));
  js=js.replace(/new URL\(\x60\.\/assets\/\$\{(\w+)\}\x60, document.baseURI\).href/g,(_,name)=>'globalThis.offlineImages['+name+']');
  js=js.replace(/new URL\(\x60\.\/assets\/portrait-team-\$\{(\w+)\}\.webp\x60, document.baseURI\).href/g,(_,side)=>'globalThis.offlineImages["portrait-team-"+'+side+'+".webp"]');
  if(key==='index'){
@@ -36,7 +39,8 @@ for(const [key,entry,css,worker] of [['index','main','game','continuous-worker']
  }
  const cssText=read(css+'.css').replace(/url\(["']?(?:\.\/)?assets\/([^"')]+)["']?\)/g,(m,k)=>data[k]?'url('+data[k]+')':m);
  let task=read(worker+'.js');
- if(key==='career')task='try{'+task+'\\n}catch(e){self.postMessage({error:String(e.stack||e)})}';
+ if(key==='career')task='try{'+task+'\n}catch(e){self.postMessage({error:String(e.stack||e)})}';
+ if(key==='career')new Function(task);
  pages[key]={js,body:body(key),css:cssText,worker:task};
 }
 const payload=JSON.stringify({pages,data}).replaceAll('<','\\u003c');

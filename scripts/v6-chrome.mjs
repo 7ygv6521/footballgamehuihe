@@ -45,7 +45,7 @@ try{
  await page.evaluate(()=>document.querySelector('#restart-match').click());
  await wait('.match');
  assert.equal((await save()).weeks[0].games.filter(f=>f.result).length,0);
- await page.evaluate(async()=>{const text=await (await fetch(globalThis.plannerURL)).text();console.log('worker',text.slice(0,100),text.slice(-170));});
+
  await doIt('simulate');
  assert.equal((await save()).weeks[0].games.filter(f=>f.result).length,5);
  assert.equal((await save(2)).weeks[0].games.filter(f=>f.result).length,0);

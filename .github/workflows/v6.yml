@@ -33,7 +33,7 @@ jobs:
           ln -s "$PWD/.coach-build/node_modules" node_modules
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
-          grep -n 'player-head.png' public/game-v6-0-career/main.js | cut -c1-140 || true
+
       - run: node scripts/v6-chrome.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -47,3 +47,19 @@ jobs:
           path: coach-preview/
           retention-days: 90
           if-no-files-found: error
+  manual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0
+          ln -s "$PWD/.coach-build/node_modules" node_modules
+          node scripts/build-game.mjs
+          node scripts/coach-offline.mjs
+          node scripts/v6-manual.mjs
