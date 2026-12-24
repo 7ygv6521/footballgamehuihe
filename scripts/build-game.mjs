@@ -12,4 +12,5 @@ fs.cpSync('src/game/assets',out+'/assets',{recursive:true});
 // request it, so omit that obsolete copy from newly built releases.
 fs.rmSync(out+'/assets/player-head.png',{force:true});
 if(!RELEASE.preview)fs.writeFileSync('public/index.html',fs.readFileSync(out+'/index.html','utf8').replace('<head>',`<head><base href="/${RELEASE.directory}/">`));
+fs.writeFileSync(out+'/start.html','<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./career.html"><a href="./career.html">主教练办公室</a>');
 console.log('Built '+RELEASE.gameVersion+' from maintained source; old version directories untouched.');

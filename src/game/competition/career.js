@@ -1,106 +1,176 @@
+import {CLUBS,currentWeek,createSeason,table,recordResult} from './season.js';
+import {advanceDate,waiting,answer,mine} from './calendar.js';
+import {exchange,seeded} from './world.js';
 import {showManager} from './manager-view.js';
 import {claim,fmt} from './honours.js';
-import {CLUBS,createSeason,currentWeek,recordResult,table,label,ban,cupWinner,availableEnergy} from './season.js';
-import {read,change} from './save.js';
-import {clubPlayer} from './fixture.js';
-const app=document.querySelector('#app'),status=document.querySelector('#status');
-let busy=false,view=null,note='';
-const panel=document.querySelector('#manager');
-panel.addEventListener('click',async e=>{
- const b=e.target.closest('button[data-award]');
- if(!b||busy||b.disabled)return;
- busy=true;
- const {award,trait}=b.dataset;
- try{
-  const saved=await change(s=>s&&claim(s.manager,award,trait)?s:null);
-  note=saved?(trait==='prestige'?'威望':'激励')+'已提升至 '+fmt(saved.manager[trait])+'，下场比赛生效。':'该奖励已领取或超过上限。';
- }catch{note='未能保存奖励，请检查浏览器存储后重试。'}
- finally{busy=false;render()}
-});
-function resultText(f){
- if(f.away===null)return CLUBS[f.home]+' 轮空';
- const r=f.result;
- return CLUBS[f.home]+'　'+(r?r.home+' – '+r.away:'对')+'　'+CLUBS[f.away]+(r?.penalties?'（点球 '+r.penalties.join('–')+'）':'');
+import {read,change,active,select,slots,legacy,decode,install,rawSave,beginFixture} from './save.js';
+import {office,lobby} from './office.js';
+
+const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
+let s=null,tab='home',pick=1,busy=false,slot=1,formSlot=0,importSlot,timeout,stop=false;
+function tell(message,keep=false){
+ clearTimeout(timeout);notice.textContent=message;
+ if(!keep)timeout=setTimeout(()=>{notice.textContent=''},4500);
 }
 function render(){
- let s;
- const signup=document.querySelector('#signup'),retry=document.querySelector('#retry');
- try{
-   s=read();
-   if(s && (!Array.isArray(s.weeks)||!Number.isInteger(s.club)||!CLUBS[s.club]||!s.plan||!Array.isArray(s.history)))throw Error('存档格式');
- }catch(error){
-   panel.replaceChildren();app.replaceChildren();signup.hidden=true;retry.hidden=false;
-   status.textContent=error.name==='SecurityError'?'浏览器限制了存档访问。请允许网站存储，或用独立浏览器打开此页。':'无法读取本机的联赛存档。原存档已保留。';
-   return;
- }
- showManager(panel,s,busy,note);
- retry.hidden=true;signup.hidden=!!s;app.replaceChildren();
- if(!s){
-   document.querySelector('#start-league').disabled=busy;
-   return;
- }
- const w=currentWeek(s),index=w?s.weeks.indexOf(w):s.weeks.length-1;
- const show=s.weeks[view??index]||s.weeks[index];
- const my=w?.games.find(g=>g.away!==null&&!g.result&&[g.home,g.away].includes(s.club));
- const suspended=w?Array.from({length:16},(_,i)=>i+1).filter(n=>ban(s,w.kind,s.club,n)).map(n=>n+'号 '+clubPlayer(s.club,n).name):[];
- const recovering=my?Array.from({length:16},(_,i)=>i+1)
-   .map(n=>[n,availableEnergy(s,w,s.club,n)]).filter(([,v])=>v<99.5).sort((a,b)=>a[1]-b[1])
-   .map(([n,v])=>n+'号 '+clubPlayer(s.club,n).name+' '+Math.round(v)+'%'):[];
- app.innerHTML='<section><small>第 '+s.season+' 赛季 · 主教练</small><h2>'+CLUBS[s.club]+'</h2>'+
- (w?'<strong>'+label(w)+'</strong><p>'+(my?resultText(my):'本轮本队赛程已完成或轮空')+'</p><div class="actions">'+(my?'<button class="primary" id="play">执教本场</button>':'')+'<button id="advance">模拟本轮剩余比赛</button></div>'+(recovering.length?'<p>赛前体能未满　'+recovering.join('、')+'</p>':'')+(suspended.length?'<p>本项赛事停赛　'+suspended.join('、')+'</p>':''):
- '<p>联赛冠军　'+CLUBS[table(s)[0].club]+'　／　杯赛冠军　'+CLUBS[cupWinner(s)]+'　／　年度最佳教练　'+CLUBS[s.best]+'主教练</p><button id="next">进入下一赛季</button>')+
- '</section><div class="cols"><section><div class="line"><h3>赛程与赛果</h3><select aria-label="查看轮次" id="round">'+s.weeks.map((v,i)=>'<option value="'+i+'" '+(v===show?'selected':'')+'>'+label(v)+'</option>').join('')+'</select></div>'+
- (show.games.length?'<ul>'+show.games.map(g=>'<li>'+resultText(g)+'</li>').join('')+'</ul>':'<p>上一轮杯赛结束后产生对阵。</p>')+
- '</section><section><h3>联赛积分榜</h3><table><thead><tr>'+['名次','球队','赛','胜','平','负','净胜','分'].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+
- table(s).map((r,i)=>'<tr '+(r.club===s.club?'class="mine"':'')+'>'+[i+1,CLUBS[r.club],r.played,r.w,r.d,r.l,r.gf-r.ga,r.pts].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></section></div>'+
- '<details><summary>赛制与停赛规则</summary><p>年度最佳教练从联赛前三名中选出。最终名次比开季阵容实力排名提升最多者当选，提升相同则联赛名次靠前者当选。</p><p>联赛主客场各交手一次。胜 3 分，平 1 分。排名依次比较 ① 联赛积分、② 总净胜球、③ 总进球、④ 相互交锋积分、⑤ 相互交锋净胜球、⑥ 相互交锋进球、⑦ 联赛总胜场、⑧ 固定球队编号（小号优先）。前三项相同的球队组成一组，第 ④ 至 ⑥ 项只统计这组球队之间已结束的联赛比赛。杯赛单场淘汰，打平直接点球。</p><p>联赛累计五场领黄停下一场联赛。同场两黄按红牌处理；两项赛事的红牌各停本项赛事下一场，轮空不抵停赛。中场恢复上半场消耗的 25%。联赛和杯赛共用体能，每天恢复 7.5 点，最高 100。联赛间隔 7 天，杯赛安排在联赛后第 3 天。</p><p>每场结束后自动保存赛果。中途离开未完成的比赛，下次从赛前开始。</p></details>'+
- (s.history.length?'<section><h3>历届冠军</h3>'+s.history.map(h=>'<p>第 '+h.season+' 赛季　联赛 '+CLUBS[h.league]+'　杯赛 '+CLUBS[h.cup]+(h.best!=null?'　年度最佳教练 '+CLUBS[h.best]+'主教练':'')+'</p>').join('')+'</section>':'');
- if(my)document.querySelector('#play').onclick=()=>location.assign('./index.html?season='+s.season+'&fixture='+encodeURIComponent(my.id));
- document.querySelector('#round').onchange=e=>{view=Number(e.target.value);render()};
- app.querySelectorAll('button').forEach(b=>b.disabled=busy);
+ app.innerHTML=s?office(s,tab,slot,pick):lobby(formSlot);
+ const m=document.getElementById('manager');
+ if(m){showManager(m,s,busy);m.querySelector('details').open=true}
 }
-async function simulateOne(season,week,fixture){
+function load(n){
+ const value=read(n);if(!value)throw Error('此存档不存在');
+ select(n);slot=n;s=value;formSlot=0;tab='home';pick=1;render();
+}
+async function commit(edit){
+ const next=await change(live=>{edit(live);return live},slot,s);
+ s=next;
+}
+function free(){
+ const n=slots.find(k=>!rawSave(k));
+ if(!n)throw Error('需要一个空档。可以先导出备份，再选择要覆盖的位置。');
+ return n;
+}
+async function write(n,value){
+ const raw=rawSave(n);
+ if(raw&&!confirm('将覆盖存档 0'+n+'。已有生涯不会保留，确认覆盖？'))return;
+ await install(n,value,raw);load(n);
+}
+async function run(fn){
+ if(busy)return;
+ busy=true;app.setAttribute('aria-busy','true');
+ try{await fn()}
+ catch(e){
+  if(s)try{s=read(slot);render()}catch{}
+  tell('操作未完成。'+e.message,true);
+ }finally{
+  busy=false;app.removeAttribute('aria-busy');
+  if(s&&tab==='boss')render();
+ }
+}
+async function solve(season,week,fixture){
  const worker=new Worker('./career-worker.js',{type:'module'});
- try{return await new Promise((resolve,reject)=>{
-   worker.onerror=e=>reject(Error(e.message));worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.result);
+ try{
+  return await new Promise((resolve,reject)=>{
+   worker.onerror=e=>reject(Error(e.message||'比赛计算中断，已完成的场次仍然保留'));
+   worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.result);
    worker.postMessage({season,week,fixture});
- })}finally{worker.terminate()}
+  });
+ }finally{worker.terminate()}
 }
-async function advance(){
- const season=read(),week=currentWeek(season);
- const games=week.games.filter(f=>f.away!==null&&!f.result);
- for(const [i,fixture] of games.entries()){
-   status.textContent=label(week)+' · 正在演算 '+(i+1)+'／'+games.length+'　'+resultText(fixture);
-   const before=read();if(before.season!==season.season||currentWeek(before)?.kind!==week.kind||currentWeek(before)?.round!==week.round)break;
-   if(currentWeek(before).games.find(g=>g.id===fixture.id).result)continue;
-   const result=await simulateOne(before,week,fixture);
-   await change(s=>s.season===season.season&&recordResult(s,fixture.id,result)?s:null);
-   render();
+async function simulate(){
+ const w=currentWeek(s);
+ if(!w||waiting(s)||s.prepared!==w.kind+'-'+w.round)return;
+ if(mine(s,w)&&!confirm('本场由助教按当前阵容和战术带队，结束后自动保存。继续？'))return;
+ const games=w.games.filter(f=>f.away!==null&&!f.result);
+ const start=structuredClone(s);
+ start.history=[];start.inbox=[];start.stats={};
+ stop=false;
+ let cursor=0,done=0,failed=null,queue=Promise.resolve();
+ const box=document.createElement('div');box.className='working';
+ box.innerHTML='<div><small>比赛日</small><h3></h3><progress max="'+games.length+'"></progress><p>每场比赛独立保存。停止后可继续。</p><button>本场结束后停止</button></div>';
+ document.body.append(box);
+ box.querySelector('button').onclick=()=>{stop=true;box.querySelector('button').disabled=true};
+ function progress(){box.querySelector('h3').textContent='正在演算　'+done+' / '+games.length;box.querySelector('progress').value=done}
+ progress();
+ async function lane(){
+  while(!stop&&!failed&&cursor<games.length){
+   const fixture=games[cursor++];
+   try{
+    const result=await solve(start,w,fixture);
+    queue=queue.then(()=>commit(live=>{
+     if(live.season!==start.season||!recordResult(live,fixture.id,result))throw Error('赛程发生变化，已停止');
+    }));
+    await queue;done++;progress();
+   }catch(e){failed=e}
+  }
  }
- view=null;status.textContent=label(week)+'已完成，赛果已保存。';
+ try{await Promise.all([lane(),lane()]);if(failed)throw failed}
+ finally{box.remove()}
+ tab='home';render();tell('已保存 '+done+' 场比赛');
 }
-app.addEventListener('click',async e=>{
- const b=e.target.closest('button');if(!b||busy||b.id==='play')return;
- busy=true;note='';b.disabled=true;
- try{
-   if(b.id==='advance'){render();await advance()}
-   else if(b.id==='next'){view=null;await change(s=>currentWeek(s)?null:createSeason(s.club,Math.random,s))}
- }catch(error){status.textContent='操作未完成：'+error.message+'。已完成的场次已保存，可以继续。'}
- finally{busy=false;render()}
+app.addEventListener('submit',e=>{
+ e.preventDefault();if(e.target.id!=='create')return;
+ run(async()=>{
+  const coach=document.querySelector('#coach').value.trim();
+  if(!coach||/[<>]/.test(coach))throw Error('请输入有效姓名');
+  const seed=Number(document.querySelector('#seed').value),mode=document.querySelector('#mode').value;
+  await write(formSlot,createSeason(Number(document.querySelector('#club').value),seeded(seed),null,{coach,seed,mode}));
+ });
 });
-const clubSelect=document.querySelector('#club');
-CLUBS.forEach((name,id)=>clubSelect.add(new Option(name,String(id))));
-document.querySelector('#club-form').addEventListener('submit',async event=>{
- event.preventDefault();
- if(busy||clubSelect.value==='')return;
- busy=true;document.querySelector('#start-league').disabled=true;
- try{
-   await change(s=>s||createSeason(Number(clubSelect.value)));
-   status.textContent='';
- }catch(error){
-   status.textContent='联赛未能开档。请确认此浏览器允许网站保存数据，然后重试。';
- }
- finally{busy=false;render()}
+app.addEventListener('change',e=>{
+ const field=e.target.dataset.pick;if(!field||!s)return;
+ const val=e.target.value;
+ run(async()=>{
+  await commit(live=>{
+   const plan=live.plan;
+   if(field.startsWith('starter/')){
+    const i=Number(field.split('/')[1]),j=plan.starters.indexOf(+val);
+    if(j>=0)plan.starters[j]=plan.starters[i];
+    plan.starters[i]=+val;
+   }else if(['formation','order','lane'].includes(field))plan[field]=field==='formation'?+val:val;
+  });render();
+ });
 });
-status.textContent='';
-window.addEventListener('storage',render);render();
+upload.onchange=()=>run(async()=>{
+ const file=upload.files[0];upload.value='';if(!file)return;
+ if(file.size>5000000)throw Error('文件过大，请选择生涯 JSON');
+ await write(importSlot,decode(await file.text()));
+});
+app.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-do],button[data-award]');if(!b)return;
+ const [cmd,a,value]=(b.dataset.do||'claim').split('/');
+ run(async()=>{
+  if(cmd==='menu'){formSlot=0;s=null;render();return}
+  if(cmd==='load'){load(+a);return}
+  if(cmd==='new'){s=null;formSlot=+a;render();return}
+  if(cmd==='legacy'){await write(free(),decode(legacy()));return}
+  if(cmd==='copy'){await write(free(),decode(JSON.stringify(s)));return}
+  if(cmd==='import'){importSlot=+a;upload.click();return}
+  if(cmd==='export'){
+   const link=document.createElement('a');
+   link.href=URL.createObjectURL(new Blob([rawSave(+a)],{type:'application/json'}));
+   link.download='Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+  }
+  if(cmd==='go'){
+   tab=a;
+   if(a==='mail'&&s.inbox.some(m=>!m.read))await commit(l=>l.inbox.forEach(m=>m.read=true));
+   render();window.scrollTo(0,0);return;
+  }
+  if(cmd==='player'){pick=+a;render();return}
+  if(cmd==='play'){
+   const w=currentWeek(s),f=mine(s,w);
+   if(!f||waiting(s)||s.prepared!==w.kind+'-'+w.round)return;
+   s=await beginFixture(slot,s);
+   location.assign('./index.html?season='+s.season+'&fixture='+encodeURIComponent(f.id)+'&slot='+slot+'&token='+encodeURIComponent(s.matchToken));return;
+  }
+  if(cmd==='simulate'){await simulate();return}
+  if(cmd==='next'){
+   s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
+   tab='home';render();return;
+  }
+  if(cmd==='swap'){
+   const other=Number(document.querySelector('#swap').value);
+   await commit(l=>{if(!exchange(l,l.club,pick,l.club,other))throw Error('无法交换这两名球员')});
+   pick=other;tell('名单已更新');render();return;
+  }
+  if(cmd==='claim'){
+   const {award,trait}=b.dataset;
+   await commit(l=>{if(!claim(l.manager,award,trait))throw Error('已选择或超出上限')});
+   tell((trait==='prestige'?'威望':'激励')+'已提升至 '+fmt(s.manager[trait]));
+  }
+  if(cmd==='answer'){
+   await commit(l=>{if(!answer(l,a,value))throw Error('该决定已处理')});tab='home';
+  }
+  if(cmd==='advance'){
+   await commit(l=>advanceDate(l,table(l)));tab=waiting(s)?'mail':'home';
+  }
+  render();
+ });
+});
+window.addEventListener('storage',e=>{
+ if(!busy&&s&&e.key==='football-v6-'+slot){s=read(slot);render()}
+});
+try{
+ const n=active();
+ if(new URLSearchParams(location.search).has('return')&&read(n))load(n);else render();
+}catch{app.textContent='无法访问本机存档。请允许浏览器存储后重新打开。'}

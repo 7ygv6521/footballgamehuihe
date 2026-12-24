@@ -1,4 +1,4 @@
-// V5.68 offline preview. Keep all entry points and workers inside a single
+// V6.0 offline preview. Keep all entry points and workers inside a single
 // file so file:// play does not require CORS, npm, a server or a Git checkout.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ for(const p of fs.readdirSync(root+'assets',{recursive:true})){
 for(const p of ['stadium-bg.webp','head-team-0.webp','head-team-1.webp','head-angle-samples.webp','audio/kick.mp3','audio/match-music.mp3','audio/goal-cheer.mp3'])assert(data[p],p);
 const body=p=>read(p+'.html').split('<body>')[1].split('<script')[0]
  .replaceAll('./career.html','?career=1').replaceAll('./index.html','?friendly=1');
-const route=s=>s.replaceAll('./career.html','?career=1').replaceAll('./index.html?season=','?season=');
+const route=s=>s.replaceAll('./career.html?return=1','?career=1&return=1').replaceAll('./career.html','?career=1').replaceAll('./index.html?season=','?season=').replaceAll('./index.html','?friendly=1');
 const pages={};
 for(const [key,entry,css,worker] of [['index','main','game','continuous-worker'],['career','career','career','career-worker']]){
  let js=route(read(entry+'.js'));
@@ -38,16 +38,16 @@ for(const [key,entry,css,worker] of [['index','main','game','continuous-worker']
  pages[key]={js,body:body(key),css:cssText,worker:read(worker+'.js')};
 }
 const payload=JSON.stringify({pages,data}).replaceAll('<','\\u003c');
-const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>足球战术教练 · V5.68 试玩</title><body><script id="bundle" type="application/json">'+payload+'</script><script type="module">'+
+const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>足球战术教练 · V6.0 试玩</title><body><script id="bundle" type="application/json">'+payload+'</script><script type="module">'+
  'const {pages,data}=JSON.parse(document.querySelector("#bundle").textContent);'+
- 'const p=pages[new URLSearchParams(location.search).has("career")?"career":"index"];'+
+ 'const q=new URLSearchParams(location.search);const p=pages[q.has("friendly")||q.has("fixture")?"index":"career"];'+
  'const css=document.createElement("style");css.textContent=p.css;document.head.append(css);'+
  'document.body.innerHTML=p.body;globalThis.offlineImages=data;globalThis.plannerURL=URL.createObjectURL(new Blob([p.worker],{type:"text/javascript"}));'+
  'try{await import(URL.createObjectURL(new Blob([p.js],{type:"text/javascript"})))}catch(e){document.body.insertAdjacentHTML("afterbegin","<p>载入失败，请使用桌面版 Chrome 或 Edge 打开。</p>");console.error(e);throw e}'+
  '</script></body></html>';
 assert.equal(Object.keys(JSON.parse(payload).pages).length,2);
 fs.mkdirSync('coach-preview',{recursive:true});
-fs.writeFileSync('coach-preview/Football-V5.68.html',html);
+fs.writeFileSync('coach-preview/Football-V6.0.html',html);
 console.log('COACH OFFLINE',html.length,Object.keys(data));
 
-fs.writeFileSync('coach-preview/试玩说明.txt',"足球战术教练 V5.68 · 教练生涯试玩\n解压后，用桌面版 Chrome 或 Edge 打开 Football-V5.68.html。无需安装游戏或运行命令。\n\n点“进入联赛”，打开“主教练履历”。夺冠、三球逆转等重要经历会自动记下。每种经历仅首次可以选择提升威望或激励，点击后不能改选。没选的可留到下赛季。\n\n友谊赛开球前，点“对手教练”可选择初级、中级或高级，以及六种风格。也可以直接开始。\n比赛进行中或结束后，再点“对手教练”可看首发、替补、轮换原因、临场变阵和换人。\n试试控球渗透、五后卫或高位压迫，观察对方如何应对。比赛仍按正常规则结算。\n联赛的对手按俱乐部固定教练。联赛试玩使用独立本地存档，不继承正式版进度。\n请允许本地存储，使用同一浏览器和文件路径。隐私模式或限制本地存储的浏览器可能无法保留联赛进度。\n友谊赛记录仅在当前会话可见。此包没有云端同步。V5.65 正式版没有被替换。\n");
+fs.writeFileSync('coach-preview/试玩说明.txt',"足球战术教练 V6.0 · 教练生涯试玩\n解压后，用桌面版 Chrome 或 Edge 打开 Football-V6.0.html。无需安装游戏或运行命令。\n\n选择新建生涯或已有存档进入主教练办公室。决定赛季目标后推进日历，到达比赛日可以亲自执教或交给助教。夺冠、三球逆转等重要经历会自动记下。每种经历仅首次可以选择提升威望或激励，点击后不能改选。没选的可留到下赛季。\n\n友谊赛开球前，点“对手教练”可选择初级、中级或高级，以及六种风格。也可以直接开始。\n比赛进行中或结束后，再点“对手教练”可看首发、替补、轮换原因、临场变阵和换人。\n试试控球渗透、五后卫或高位压迫，观察对方如何应对。比赛仍按正常规则结算。\n联赛的对手按俱乐部固定教练。联赛试玩使用独立本地存档，不继承正式版进度。\n在存档页可导出 JSON 备份或导入已有生涯。旧版存档需来自同一浏览器存储位置或以 JSON 导入。请允许本地存储，使用同一浏览器和文件路径。隐私模式或限制本地存储的浏览器可能无法保留联赛进度。\n友谊赛记录仅在当前会话可见。此包没有云端同步。V5.65 正式版没有被替换。\n");
