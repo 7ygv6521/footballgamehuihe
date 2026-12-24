@@ -1,8 +1,8 @@
 import {seasonEnd,teamCare} from './people.js';
-import {mandate,review} from './digest.js';
+
 import {beginCareer,experience,closeRound} from './director.js';
 import {storyRound} from './stories.js';
-import {waiting} from './calendar.js';
+import {waiting,restoreCover} from './calendar.js';
 import {refreshGoals,openYear,afterGame,matchDay,ban,availableEnergy} from './calendar.js';
 export {matchDay,ban,availableEnergy};
 import {buildWorld,personId,strength} from './world.js';
@@ -31,10 +31,8 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?structuredClone(previous.plan):defaultPlan(),
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
-  if(!previous)mandate(s,options.scenario||"free");
-  openYear(s);beginCareer(s,previous);
+  openYear(s);refreshGoals(s);beginCareer(s,previous);
   s.strength=CLUBS.map((_,i)=>strength(s,i));
-  refreshGoals(s);
   return s;
 }
 export const label=w=>w.kind==='cup'?CUP[w.round]:'联赛第 '+w.round+' 轮';
@@ -87,12 +85,12 @@ const key=(s,kind,club,num)=>kind+'/'+personId(s,club,num);
 const card=(s,kind,club,num)=>s.discipline[key(s,kind,club,num)]??s.discipline[[kind,club,num].join('/')];
 export function recordResult(s,id,result) {
   const w=currentWeek(s), f=w?.games.find(g=>g.id===id);
-  if(!f||f.away===null||f.result) return false;
+  if(s.draft?.active||!f||f.away===null||f.result) return false;
   if(![result.home,result.away].every(n=>Number.isInteger(n)&&n>=0))throw Error('比分无效');
   if(w.kind==='cup'&&result.home===result.away&&![f.home,f.away].includes(result.penaltyWinner))throw Error('杯赛需要决出胜负');
   ensureCareer(s);
   for(const club of [f.home,f.away]){
-    for(let num=1;num<=23;num++){
+    for(let num=1;num<=18;num++){
       const d=card(s,w.kind,club,num);if(d?.ban)d.ban--;
     }
     for(const [n,card] of Object.entries(result.cards?.[club]||{})){
@@ -131,8 +129,8 @@ export function recordResult(s,id,result) {
   if(w.kind==='league'&&w.round===18&&w.games.every(g=>g.result))closeLeague(s);
   if(w.kind==='cup'&&w.round===3)closeCup(s);
   afterGame(s,w,f,table,currentWeek(s));
-  if(currentWeek(s)!==w){closeRound(s,w);storyRound(s,w,table(s))}
-  if(!currentWeek(s)){review(s,table(s),cupWinner(s));seasonEnd(s,table(s))}
+  if(currentWeek(s)!==w){restoreCover(s,w);closeRound(s,w);storyRound(s,w,table(s))}
+  if(!currentWeek(s)){seasonEnd(s,table(s))}
   return true;
 }
 
@@ -167,41 +165,7 @@ function closeCup(s){
  if(table(s)[0].club===s.club)remember(s,'double','同一赛季赢得联赛和杯赛');
 }
 
-// Preserve earned amounts, including pending partial rewards from the old system.
-// Only reconstruct past events that can be proven from the saved data.
 export function ensureCareer(s){
- if(!s)return s;
- if(!s.world){
-  delete s.directorVersion;delete s.career62;
-  s.world=buildWorld(CLUBS,s.club,{worldId:'legacy-'+s.club+'-'+s.season});
-  s.schema=6;s.stats={};
-  const byId={};
-  for(const [k,d] of Object.entries(s.discipline||{})){
-   const [kind,c,n]=k.split('/');byId[key(s,kind,c,n)]=d;
-  }
-  s.discipline=byId;
-  s.energy=Object.fromEntries(Object.entries(s.energy||{}).map(([k,d])=>[personId(s,...k.split('/')),d]));
-  openYear(s,true);
- }
- beginCareer(s,null,true);
- s.strength??=CLUBS.map((_,i)=>squadStrength(i));
- if(Array.isArray(s.manager?.journal))return s;
- const c=s.manager=initCoach(s.manager);
- for(const h of s.history){
-  const past={manager:c,season:h.season};
-  if(h.league===s.club)remember(past,'champ');
-  if(h.cup===s.club)remember(past,'cup');
-  if(h.league===s.club&&h.cup===s.club)remember(past,'double');
-  if(h.best===s.club)remember(past,'best');
- }
- for(const w of s.weeks)for(const f of w.games)noteMatch(s,w,f);
- closeLeague(s);
- closeCup(s);
- for(const a of c.awards){
-  const entry=c.journal.find(e=>e.season===a.season&&e.id===a.id);
-  if(entry)entry.first=true;
-  else if(a.amount||['unbeaten','dark'].includes(a.id))
-   c.journal.push({season:a.season,id:a.id,first:true,legacy:true});
- }
+ if(!s?.career63)throw Error('请使用 V6.3 的生涯存档。旧生涯可在原版继续，进度不会被覆盖。');
  return s;
 }

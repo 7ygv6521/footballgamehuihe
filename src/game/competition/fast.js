@@ -10,13 +10,13 @@ export function solve(worker,season,week,fixture){
   try{worker.postMessage({season,week,fixture})}catch(e){finish(reject,e)}
  });
 }
-const storageKey='football-v62-warm';
+const storageKey='football-v63-warm';
 const eligible=(s,f)=>!f.result&&f.away!==null&&f.home!==s.club&&f.away!==s.club;
 function stamp(s,w,f){
  return JSON.stringify([s.session,s.season,f.id,...[f.home,f.away].map(c=>{
   const t=s.world.clubs[c];
   return [c,s.world.people[t.boss].profile,s.weeks.some(k=>matchDay(k)>matchDay(w)&&matchDay(k)-matchDay(w)<=4&&k.games.some(g=>g.away!==null&&[g.home,g.away].includes(c))),
-   t.shirts.slice(0,16).map((id,i)=>{const p=s.world.people[id];return [id,p.attributes,p.preferences,p.tendency,ban(s,w.kind,c,i+1),availableEnergy(s,w,c,i+1)]})];
+   t.shirts.slice(0,16).map((id,i)=>{const p=s.world.people[id];return [id,p.special,p.attributes,p.preferences,p.tendency,ban(s,w.kind,c,i+1),availableEnergy(s,w,c,i+1)]})];
  })]);
 }
 function readCache(){

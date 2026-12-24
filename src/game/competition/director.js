@@ -1,116 +1,100 @@
-import {createOffice,traits,culture,level} from './people.js';
-import {exchange} from './world.js';
+import {keep,strength} from './world.js';
+import {club,scout,initPlayer,group,retiring,release,sign,roster,hash,link,memory,random,cleanPool,note,eventLog,rating,years,fairWage,breakthrough,skills} from './talent.js';
+import {setup,stay} from './people.js';
 import {remember} from './honours.js';
-import {clamp,group,rating,years,club,initPlayer,retiring,sign,release,scout,eventLog,cleanPool,note,mood,random,improve,pay,skills} from './talent.js';
-import {renew,market,roster,project,trainingLimit} from './deals.js';
-export function beginCareer(s,previous=null,migrated=false){
- if(s.directorVersion){createOffice(s,previous,true);return}
- s.directorVersion=1;
+export function beginCareer(s,previous){
  const w=s.world;
- w.free??=[];w.alumni??={};w.sequence??=0;
- s.news=[];s.promises=[];s.prospects=[];s.listed=[];s.signed=[];s.day??=-7;
- createOffice(s,previous,migrated);
+ s.career63=true;w.free??=[];w.bonds??={};w.changes??=[];w.sequence??=0;w.alumni??={};w.parallel??=true;
+ s.requests=[];s.arcs=[];s.news=[];s.points=s.allowance=s.manager.prestige;
+ const holes=[];
  for(const t of w.clubs){
-  const c=t.id;
-  t.facilities={training:0,stand:0,academy:0,...t.facilities};
-  t.built=false;t.trades=0;t.training={};
-  t.shirts.forEach((id,i)=>{
-   const p=w.people[id],contract=w.contracts[id];
-   initPlayer(s,p,c,i+1);
-   if(!previous)return;
-   if(contract.until<s.season||retiring(previous,p)){
-    const retired=retiring(previous,p);
-    release(s,p,retired);
-    const candidate=(c===s.club?previous.prospects:[]).map(k=>w.people[k]).find(a=>group(a)===group(p)&&w.contracts[a.id]?.club===null);
-    const kid=candidate||scout(s,group(p),'academy',t.facilities.academy);
-    sign(s,c,i+1,kid,candidate?52:62,3,true);
-    pay(t,s.day,'补员培养费 · '+kid.name,candidate?-350:-650);
-    eventLog(s,c,retired?'退役':'离队',id,'由 '+kid.name+' 接班');
-   }else{
-    const rng=random(s,'age/'+id);
-    const decline=years(s,p)-(group(p)===0?32:29);
-    if(decline>0){
-     const lost=[];
-     for(let j=0;j<Math.min(4,decline);j++){
-      const k=[0,1,2,8,group(p)===0?11:0][Math.floor(rng()*5)];
-      if(p.attributes[k]>1&&rng()<.65){p.attributes[k]--;lost.push(skills[k])}
-     }
-     if(lost.length)eventLog(s,c,'年龄变化',id,lost.map(x=>x+' −1').join(' · '));
-    }
-    p.trust=Math.round(p.trust*.8+11);
+  const c=t.id,missing=[];holes.push(missing);
+  setup(s,t);
+  const team=roster(s,c);
+  for(const [i,p] of team.entries()){
+   const n=i+1,a=w.contracts[p.id];
+   if(!previous){
+    initPlayer(s,p,c,n);
+    if(n>16)missing.push(n);
+    continue;
    }
-  });
-  if(t.balance<0){
-   const advance=-t.balance;
-   t.debt=(t.debt||0)+advance;
-   pay(t,s.day,'董事会无息垫款',advance);
-  }
-  if(c!==s.club&&previous){
-   for(let i=0;i<16;i++){
-    const a=w.people[t.shirts[i]];
-    const b=roster(s,c).slice(16).filter(p=>group(p)===group(a)).sort((a,b)=>rating(b)-rating(a))[0];
-    if(b&&rating(b)>rating(a)+2)exchange(s,c,i+1,c,t.shirts.indexOf(b.id)+1);
+   const rng=random(s,'contract/'+p.id);
+   const out=retiring(s,p)||a.until<s.season&&rng()>stay(s,p,c).chance;
+   if(out){missing.push(n);continue}
+   if(a.until<s.season){a.until=s.season+1;a.wageK=fairWage(s,p);memory(s,p.id,'与'+t.name+'续约两年')}
+   if(years(s,p)>=32&&rng()<.56){
+    const j=[0,1,2,8].filter(k=>p.attributes[k]>1)[0];
+    if(j!=null){p.attributes[j]--;memory(s,p.id,'岁月留下痕迹，'+skills[j]+'降到 '+p.attributes[j])}
    }
   }
+  if(!previous)for(const [i,j] of [[8,9],[1,2],[6,10],[5,8]])link(s,team[i].id,team[j].id,16+hash(team[i].id)%8,'曾一起踢过关键比赛');
  }
- s.prospects=[0,1,2,3].map(g=>scout(s,g,'academy',club(s).facilities.academy).id);
  cleanPool(s);
- if(!migrated)market(s);
- else if(s.day<0||s.day===56)market(s,true);
- for(const t of w.clubs)if(t.id!==s.club){
-  const squad=roster(s,t.id).sort((a,b)=>b.room-a.room||rating(b)-rating(a));
-  for(const p of squad.slice(0,trainingLimit(t)))t.training[p.id]=0;
- }
- 
+ const order=previous?s.history.at(-1).table.map(r=>r.club).reverse():w.clubs.map(t=>t.id).sort((a,b)=>s.strength[a]-s.strength[b]||b-a);
+ const queue=[];
+ for(let i=0;i<18;i++)for(const c of order)if(holes[c][i])queue.push({c,n:holes[c][i],round:i+1});
+ const gks=queue.slice(0,50).filter(x=>keep(x.n)).length;
+ const size=Math.max(gks,Math.min(6,50-queue.slice(0,50).length+gks));
+ const entrants=Array.from({length:50},(_,i)=>scout(s,i<size?0:1+i%3,'draft').id);
+ s.draft={active:true,queue,order,entrants,pool:[...entrants],picks:[]};
+ stepDraft(s);
 }
-export function experience(s,c,played){
- const t=club(s,c);
- for(const id of played){
-  const p=s.world.people[id];
-  p.xp+=years(s,p)<=22?6:years(s,p)<=28?4:1;
- }
+export function targets(s){
+ const d=s.draft,k=d.queue[0];if(!k)return [];
+ return d.pool.filter(id=>(group(s.world.people[id])===0)===keep(k.n)).sort((a,b)=>rating(s.world.people[b])-rating(s.world.people[a]));
 }
-function train(s,t,round){
- const c=t.id,rng=random(s,'coaching/'+round+'/'+c);
- for(const p of roster(s,c)){
-  const apps=s.stats[p.id]?.teams[c]?.games||0;
-  if(Object.hasOwn(t.training,p.id))p.xp+=24+t.facilities.training*4+level(t,2)*4+2*(traits(s,p).work-3);
-  if(p.room&&p.xp>=80){
-   const before=rating(p);
-   const upgrades=improve(s,p,t.training[p.id]??0);
-   if(upgrades.length){
-    p.xp-=80;
-    eventLog(s,c,'成长',p.id,upgrades.join(' · '));
-    if(c===s.club&&before<90&&rating(p)>=90&&s.world.contracts[p.id].homegrown)remember(s,'worldClass',p.name+' 位置评分达到 90');
-   }
+function register(s,id,extra=false){
+ const d=s.draft,{c,n,round}=d.queue.shift(),t=club(s,c),p=s.world.people[id],old=s.world.people[t.shirts[n-1]];
+ const reason=retiring(s,old)?'退役':'合约结束';
+ memory(s,old.id,t.name+' · '+reason);release(s,old,retiring(s,old));
+ sign(s,c,n,p,extra?fairWage(s,p):22,3);p.draftYear=extra?null:s.season;
+ d.pool=d.pool.filter(k=>k!==id);d.picks.push({id,c,n,round,out:old.id,extra});
+ const detail=(extra?'自由签约':'第 '+round+' 轮选中')+'，接替'+old.name+'（'+reason+'）';
+ memory(s,id,t.name+detail,old.id);eventLog(s,c,extra?'签约':'选秀',id,detail);
+}
+function stepDraft(s){
+ const d=s.draft,w=s.world;
+ while(d.queue.length){
+  const k=d.queue[0],options=targets(s);
+  if(!options.length){
+   const id=w.free.find(id=>(group(w.people[id])===0)===keep(k.n)&&!retiring(s,w.people[id])&&!d.picks.some(p=>p.id===id));
+   register(s,id||scout(s,keep(k.n)?0:1+k.n%3).id,true);continue;
   }
-  p.xp=Math.min(p.room?159:0,p.xp);
-  if(apps>=round*.65)mood(p,4);
-  else if(apps<round*.2&&years(s,p)>21)mood(p,p.drive==='好强'?-10:-5);
+  if(k.c===s.club){
+   note(s,'draft-'+d.picks.length,'第 '+k.round+' 轮 · 轮到我们选人','按缺口补入 '+k.n+' 号。每轮每队一人，选秀权不能交易。',options.map(id=>[id,w.people[id].name]),{story:'draft'});return;
+  }
+  const preferred=group(w.people[club(s,k.c).shirts[k.n-1]]);
+  register(s,options.slice(0,7).find(id=>group(w.people[id])===preferred)||options[0]);
  }
- if(c===s.club)return;
- if(round===12&&t.balance>23500&&!t.debt){
-  const types=['training','academy','stand'];
-  const [,,win,youth,,frugal]=culture(c);
-  const priority=youth>=2?'academy':win?'training':frugal?'stand':types[Math.floor(rng()*3)];
-  const choice=[priority,...types].find(k=>!project(s,k,c,true).reason);
-  if(choice)project(s,choice,c);
- }
- if(round===18){
-  const squad=roster(s,c).sort((a,b)=>rating(b)-rating(a));
-  for(const [i,p] of squad.entries())if((i<14+culture(c)[4]||years(s,p)<=22||t.balance>26000)&&t.balance>2500)renew(s,p.id,c);
+ for(const id of d.pool)w.free.push(id);
+ d.active=false;d.pool=[];
+ s.strength=w.clubs.map(t=>strength(s,t.id));
+ note(s,'draft-end','选秀结束 · 管理层来信','本届 50 人，未被选中的新人已进入自由市场。董事会要求联赛前 '+club(s).target+' 名。');
+}
+export function choose(s,id){
+ if(!s.draft.active||s.draft.queue[0]?.c!==s.club||!targets(s).includes(id))return false;
+ register(s,id);stepDraft(s);return true;
+}
+export function experience(s,c,ids){
+ for(const id of ids){
+  const p=s.world.people[id],v=s.stats[id];if(!v)continue;
+  if(v.goals&&!p.firstGoal){p.firstGoal=s.season;memory(s,id,'生涯首球 · '+club(s,c).name)}
+  const mark=v.goals>=7?'单季打入七球':v.assists>=5?'单季五次助攻':null;
+  if(mark&&p.mark!==s.season){p.mark=s.season;breakthrough(s,p,c,mark)}
  }
 }
 export function closeRound(s,w){
- if(w.kind!=='league')return;
- if(w.round%6===0){
-  for(const t of s.world.clubs)train(s,t,w.round);
-  const news=s.news.filter(n=>n.c===s.club&&n.what==='成长'&&n.day===s.day);
-  note(s,'coach-'+w.round,'训练报告 · 第 '+w.round+' 轮',news.map(n=>n.name+' '+n.detail).join('，')||'本阶段尚无人提升。比赛和专项训练积累会保留到下一阶段。');
- }
- if(w.round===9){market(s);cleanPool(s);for(const id of Object.keys(s.bids))if(!s.world.free.includes(id))delete s.bids[id];note(s,'window','冬窗开放','推进至第 10 轮时关窗。球探带回了新的自由球员和交换名单。')}
- if(w.round===18){
-  const expiring=roster(s,s.club).filter(p=>s.world.contracts[p.id].until===s.season||retiring(s,p));
-  note(s,'deadline','季末合同清单',expiring.length?expiring.map(p=>p.name+(retiring(s,p)?'（退役）':'')).join('、')+'。进入下赛季时，未续约和退役的位置由青训补上。':'所有人都还有合同。');
+ for(const f of w.games){
+  if(!f.result)continue;
+  for(const c of [f.home,f.away]){
+   if(!(f.home===c?f.result.away:f.result.home)){
+    for(const [id] of f.lineups[c]){
+     const p=s.world.people[id];if(group(p)>1)continue;
+     if(p.cleanYear!==s.season){p.cleanYear=s.season;p.clean=0}
+     if(++p.clean===4)breakthrough(s,p,c,'四次参与零封');
+    }
+   }
+   if(c===s.club&&f.lineups[c].some(([id])=>s.world.people[id].breakYear===s.season&&rating(s.world.people[id])>=90))remember(s,'worldClass','在任内突破至位置评分 90 分');
+  }
  }
 }

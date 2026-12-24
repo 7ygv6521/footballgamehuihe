@@ -7,7 +7,7 @@ export const events={
 };
 export const fmt=n=>(n/10).toFixed(1);
 export function initCoach(previous){
- return {prestige:30,motivation:30,...previous,
+ return {prestige:30,...previous,
   awards:(previous?.awards||[]).map(a=>({...a})),
   journal:(previous?.journal||[]).map(e=>({...e}))};
 }
@@ -17,14 +17,10 @@ export function remember(s,id,detail='',fixture=''){
  if(c.journal.some(e=>e.season===season&&e.id===id&&e.fixture===fixture))return false;
  const first=!c.awards.some(a=>a.id===id);
  c.journal.push({season,id,detail,fixture,first});
- if(first)c.awards.push({season,id,amount:events[id][1],choice:null});
- return true;
-}
-export function claim(c,id,key){
- const a=c.awards.find(x=>x.id===id);
- if(!a||!a.amount||a.choice||!['prestige','motivation'].includes(key)||c[key]+a.amount>100)return false;
- c[key]+=a.amount;
- a.choice=key;
+ if(first){
+  const amount=Math.min(100-c.prestige,events[id][1]);
+  c.prestige+=amount;c.awards.push({season,id,amount,choice:'prestige'});
+ }
  return true;
 }
 export const powerRank=(s,club)=>1+s.strength.filter(x=>x>s.strength[club]).length;

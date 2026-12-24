@@ -23,7 +23,7 @@ export function mountCareerMatch(game){
    const label=control.closest('label');
    if(label)label.hidden=true;
    const p=document.querySelector('#coaching-dialog p');
-   if(p)p.textContent='生涯中，我方纪律由球员个人纪律和主教练威望共同决定。激励影响场上事件引起的状态变化。阵容熟悉程度决定战术落实与跑位协调。';
+   if(p)p.textContent='生涯中，我方纪律由球员个人纪律和主教练威望共同决定。中场鼓励受双方关系和球员精神影响。阵容熟悉程度决定战术落实与跑位协调。';
  }
  const title=label(w)+' · '+CLUBS[s.club]+' 对 '+CLUBS[ids[1]];
  info.textContent=title;

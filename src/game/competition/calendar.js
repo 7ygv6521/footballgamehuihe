@@ -1,4 +1,5 @@
-import {closeWindow} from './deals.js';
+import {choose} from './director.js';
+import {scout,group,sign,release} from './talent.js';
 import {resolveStory} from './stories.js';
 import {powerRank} from './honours.js';
 import {member,exchange} from './world.js';
@@ -42,20 +43,12 @@ export function refreshGoals(s,migrated=false){
  }
  const team=s.world.clubs[s.club];
  if(migrated)return;
- const safer=team.target,harder=Math.max(1,safer-2);
- message(s,'board','赛季目标由你来定','董事会按最终排名兑现奖金。未达标就没有这笔奖金。',[
-  ['safe','前 '+safer+' 名 · 奖金 200 万'],['push','前 '+harder+' 名 · 奖金 500 万']]);
-}
-function sponsorship(s,t,plan){
- t.sponsor=plan;
- if(plan==='fixed')pay(t,s.day,'签下固定赞助',1800);
+ message(s,'board','董事会赛季目标','联赛前 '+team.target+' 名。达标后俱乐部获得奖金，下季预算会参考本季结余。');
 }
 export function answer(s,id,key){
  const item=waiting(s),t=s.world.clubs[s.club];
  if(item?.id!==id||!item.choices.some(([value])=>value===key))return false;
- if(id==='board')target(s,s.club,key);
- else if(id==='sponsor')sponsorship(s,t,key);
- else if(!resolveStory(s,item,key))return false;
+ if(item.story==='draft'?!choose(s,key):!resolveStory(s,item,key))return false;
  item.answer=item.choices.find(c=>c[0]===key)[1];item.read=true;
  return true;
 }
@@ -79,15 +72,24 @@ function prepare(s,w){
     exchange(s,c,a,c,b);t.moves++;
     if(c===s.club)message(s,'fill-'+f.id+'-'+a,'补足可用阵容',member(s,c,a).name+' 临时补入比赛名单，接替 '+a+' 号。可在球队页调整。');
    };
-   if(banned(1)&&banned(16)&&!banned(23))replace(16,23);
+   function cover(n,g){
+    const old=t.shirts[n-1],pool=s.world.free;
+    const id=pool.find(id=>group(s.world.people[id])===g);
+    const p=id?s.world.people[id]:scout(s,g);
+    (s.cover??=[]).push({c,n,old,contract:s.world.contracts[p.id],id:p.id});
+    sign(s,c,n,p,0,1);
+    if(c===s.club)message(s,'cover-'+f.id+'-'+n,'停赛应急借调',p.name+' 仅替补本场缺口，赛后自动归还。');
+   }
+   if(banned(1)&&banned(16))cover(16,0);
    const out=Array.from({length:14},(_,i)=>i+2);
-   const bench=[17,18,19,20,21,22].filter(n=>!banned(n));
+   const bench=[17,18].filter(n=>!banned(n));
    let count=0;
    for(const n of out.filter(banned)){
     if(!bench.length)break;
     if(c===s.club&&out.filter(k=>!banned(k)).length>=10)break;
     replace(n,bench.shift());count++;
    }
+   while(out.filter(n=>!banned(n)).length<10)cover(out.find(banned),2);
    if(c===s.club||!bench.length||count)continue;
    const energy=n=>availableEnergy(s,w,c,n);
    const tired=out.filter(n=>!banned(n)&&energy(n)<(t.operations==='push'?45:55)).sort((a,b)=>energy(a)-energy(b))[0];
@@ -103,17 +105,6 @@ function prepare(s,w){
 export function advanceDate(s,rows){
  const w=firstOpen(s);
  if(!w||waiting(s))return false;
- closeWindow(s);
- if(s.day<31&&matchDay(w)>=31){
-  s.day=31;
-  for(const t of s.world.clubs)if(t.id!==s.club){
-   const r=rows.find(x=>x.club===t.id);
-   sponsorship(s,t,r.w>=3&&t.balance>15000?'wins':'fixed');
-  }
-  message(s,'sponsor','选择本赛季赞助合同','固定赞助立即入账。胜场赞助从今天起按每场联赛胜利结算。',[
-   ['fixed','立即获得 180 万'],['wins','联赛每胜一场得 35 万']]);
-  return true;
- }
  s.day=matchDay(w);
  if(s.prepared!==w.kind+'-'+w.round)prepare(s,w);
  return true;
@@ -123,7 +114,7 @@ export function afterGame(s,w,f,table,next){
  const self=s.club,r=f.result;
  for(const c of [f.home,f.away]){
   const t=s.world.clubs[c],win=c===f.home?r.home>r.away:r.away>r.home;
-  if(c===f.home)pay(t,s.day,'主场门票',850+t.facilities.stand*120);
+  if(c===f.home)pay(t,s.day,'主场门票',970);
   if(w.kind==='league'){
    pay(t,s.day,'联赛分成',1360);
    pay(t,s.day,'球员周薪',-wages(s,t));
@@ -141,7 +132,6 @@ export function afterGame(s,w,f,table,next){
   const rows=table(s);
   rows.forEach((row,i)=>{
    const t=s.world.clubs[row.club];
-   pay(t,s.day,'设施维护',-Object.values(t.facilities).reduce((a,b)=>a+b,0)*170);
    pay(t,s.day,'联赛排名奖金',(10-i)*250);
    if(i<t.target)pay(t,s.day,'达成赛季目标',t.operations==='push'?5000:2000);
    if(t.debt>0&&t.balance>3000){
@@ -154,4 +144,13 @@ export function afterGame(s,w,f,table,next){
   message(s,'summary','董事会赛季评估','联赛第 '+place+' 名，'+(place<=s.world.clubs[self].target?'已达成目标，奖金已入账。':'未完成本赛季目标。')+' 年度最佳教练来自'+s.world.clubs[s.best].name+'。');
  }
  if(!next)message(s,'end','本赛季结束','成绩和收支已结算。进入新赛季后，仍将执教当前球队。');
+}
+
+export function restoreCover(s,w){
+ for(const {c,n,old,id,contract} of s.cover||[]){
+  const t=s.world.clubs[c];t.shirts[n-1]=old;
+  const d=s.discipline[w.kind+'/'+old];if(d?.ban)d.ban--;
+  s.world.contracts[id]=contract;s.world.free.push(id);
+ }
+ s.cover=[];
 }

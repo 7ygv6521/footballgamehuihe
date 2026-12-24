@@ -82,6 +82,8 @@ export function applyHalftimeComposure(teams) {
       p.frustrationCount = 0;
       if ((p.formTier || 0) < 0 && (p.mental ?? 5) >= 7) {
         shiftPlayerForm(p, 1, '中场平复心态');
+      } else if (p.halfTalk && (p.formTier||0)<=0 && p.halfTalk.draw<Math.max(0,(p.halfTalk.relation-35+(p.mental??5)*3)/250)) {
+        shiftPlayerForm(p, 1, '中场鼓励');
       }
     }
   }

@@ -1,7 +1,7 @@
 import {clubPlayer} from './roster.js';
 import {profile} from '../coach/policy.js';
 export const id=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+'-'+Math.floor(performance.now()*1000);
-export const keep=n=>n===1||n===16||n===23;
+export const keep=n=>n===1||n===16;
 export function seeded(seed){
  let v=seed>>>0;
  return ()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);
@@ -27,12 +27,12 @@ export function buildWorld(names,club,{coach='林教练',seed=12345,mode='classi
   const boss='coach-'+c,shirts=[];
   people[boss]={id:boss,job:'coach',name:c===club?coach.trim().slice(0,18)||'林教练':['顾锋','蒋桐','陆宁','沈毅','邱雨','庄铭','宋凡','郭睿','汪浩','方哲'][c],born:(1980-c)+'-01-01',nationality:'中国',profile:profile(c),human:c===club};
   contracts[boss]={club:c,wageK:0,job:'coach'};
-  const team={id:c,name:names[c],boss,shirts,balance:30000,ledger:[],staff:[],facilities:{},target:5,operations:'normal'};
+  const team={id:c,name:names[c],boss,shirts,balance:30000,ledger:[],target:5,operations:'normal'};
   clubs.push(team);
-  for(let n=1;n<=23;n++){
+  for(let n=1;n<=18;n++){
    const reserve=n>16,src=clubPlayer(c,reserve?[2,4,6,7,9,10,16][n-17]:n);
    const {side,num,wageK,age:years,...raw}=src;
-   const uid=reserve?'academy-'+c+'-'+n:src.entityId;
+   const uid=reserve?'reserve-'+c+'-'+n:src.entityId;
    const attributes=src.attributes.map((x,i)=>{
     if(i===9)return x;
     const variation=random?levels[c]+Math.floor(rng()*3)-1:0;
@@ -50,11 +50,13 @@ export function buildWorld(names,club,{coach='林教练',seed=12345,mode='classi
 }
 export function matchEntity(s,club,num){
  const p=member(s,club,num);
- return {...p,num,age:age(p,s.season),wageK:s.world.contracts[p.id].wageK};
+ const attributes=p.attributes.slice();
+ if(p.special!=null)attributes[p.special]=Math.min(10,attributes[p.special]+1);
+ return {...p,attributes,num,age:age(p,s.season),wageK:s.world.contracts[p.id].wageK};
 }
 // Changes the registration, never a player's identity. Trading is an internal test seam.
 export function exchange(s,c,n,d,m){
- if(![c,d].every(x=>Number.isInteger(x)&&x>=0&&x<10)||![n,m].every(x=>Number.isInteger(x)&&x>=1&&x<=23)||keep(n)!==keep(m)||c===d&&n===m)return false;
+ if(![c,d].every(x=>Number.isInteger(x)&&x>=0&&x<10)||![n,m].every(x=>Number.isInteger(x)&&x>=1&&x<=18)||keep(n)!==keep(m)||c===d&&n===m)return false;
  const a=personId(s,c,n),b=personId(s,d,m);
  const {clubs,contracts}=s.world;
  clubs[c].shirts[n-1]=b;clubs[d].shirts[m-1]=a;
@@ -66,7 +68,7 @@ export function validateWorld(s){
  const {clubs,people,contracts,managerId}=s.world,known=new Set();
  if(clubs.length!==10||clubs[s.club]?.boss!==managerId||!people[managerId]?.human)throw Error('执教关系无效');
  for(const [i,t] of clubs.entries()){
-  if(t.id!==i||t.shirts.length!==23||!Number.isFinite(t.balance))throw Error('球队资料无效');
+  if(t.id!==i||t.shirts.length!==18||!Number.isFinite(t.balance))throw Error('球队资料无效');
   for(const [j,uid] of [t.boss,...t.shirts].entries()){
    const p=people[uid],contract=contracts[uid];
    if(!p||p.id!==uid||known.has(uid)||contract?.club!==i||p.job!==(j?'player':'coach')||typeof p.name!=='string')throw Error('人员或合同冲突');

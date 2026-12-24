@@ -1,83 +1,99 @@
-import {resolveIncident,situation,reaction} from './dynamics.js';
-import {club,years,rating,group,improve,pay,eventLog,note,mood,retiring,random} from './talent.js';
-import {roster,pending} from './deals.js';
+import {club,roster,random,note,group,years,friends,memory,link,breakthrough,rating,bond,eventLog} from './talent.js';
 import {remember} from './honours.js';
-const apps=(s,uid)=>s.stats[uid]?.teams[s.club]?.games||0;
-export function repairPlan(s,p){
- const r=s.weeks.filter(w=>w.kind==='league'&&w.games.every(f=>f.result)).length;
- const t=club(s);
- return p&&p.exitCoach===t.boss&&p.trust<60&&p.repairSeason!==s.season&&group(p)!==0&&!retiring(s,p)&&
-  t.shirts.includes(p.id)&&r<=15&&!pending(s,p.id)&&!s.inbox.some(m=>m.choices&&!m.answer&&m.uid===p.id)?r+3:0;
+import {library} from './events.js';
+const games=(s,id)=>s.stats[id]?.games||0;
+const storyDays=[1,3,5,8,10,13];
+const get=(s,ids)=>ids.map(id=>s.world.people[id]);
+function open(s,k,r,f){
+ const t=club(s),team=roster(s),rng=random(s,'story'+k);
+ const fresh=team.filter(p=>!s.arcs.some(a=>a.ids.includes(p.id)));
+ const pool=fresh.length>2?fresh:team;
+ const young=[...pool].sort((a,b)=>years(s,a)-years(s,b));
+ const draw=arr=>arr[Math.floor(rng()*arr.length)];
+ let a=draw(pool),b,other;
+ if(k===0)a=young[0];
+ if(k===1)a=[...team].sort((a,b)=>games(s,a.id)-games(s,b.id)||years(s,b)-years(s,a))[0];
+ if(k===2){
+  const id=f?.lineups[s.club]?.slice().sort((a,b)=>b[1]-a[1]||b[2]-a[2])[0]?.[0];
+  if(id)a=s.world.people[id];
+ }
+ if(k===3)a=[...team].sort((a,b)=>(s.energy?.[a.id]?.value??100)-(s.energy?.[b.id]?.value??100))[0];
+ if(k===4){
+  const targets=s.world.free.map(id=>s.world.people[id]);
+  other=draw(targets.filter(p=>group(p)===group(a)))||targets[0];
+ }
+ if(k===5)a=young.at(-1);
+ const others=team.filter(p=>p!==a);
+ b=(k===0?others.slice().sort((a,b)=>years(s,b)-years(s,a))[0]:k===5?young[0]:draw(friends(s,a.id))||draw(others));
+ const index=k+(s.season%2?0:6);
+ const q={k,index,ids:[a.id,b.id],start:r,before:games(s,a.id),due:r+[2,3,2,2,3,3][k],other:other?.id};
+ const score=f?f.result.home+'比'+f.result.away:'';
+ const bodies=[
+  a.name+'把球鞋放在'+b.name+'身边。“教练，我想和他竞争一次。” 老队员愿意分享经验，也担心失去位置。',
+  a.name+'本季只出场 '+games(s,a.id)+' 次。“我能得到一个机会吗？” '+b.name+'也在听。接下来三轮联赛期间，杯赛和替补出场也算。',
+  '刚刚那场 '+score+' 的比赛后，记者拦住了'+a.name+'。'+b.name+'在通道口等他，手里拿着两人的外套。',
+  '体能教练'+t.staff[4].name+'建议给'+a.name+'缓一缓。他却说：“我想和'+b.name+'一起踢。” 轮休需要你安排接下来两轮的名单。',
+  a.name+'提起'+(other?.name||'以前的队友')+'，说他们曾在同一块球场踢球。'+b.name+'也踢相近的位置，听说后有点不安。'+(other?'球员还在自由市场。':''),
+  a.name+'把合照时站中间的机会留给了'+b.name+'。两个人都想听听你怎么说。'
+ ];
+ q.context=bodies[k];s.arcs.push(q);prompt(s,q,false,q.context);
 }
-export function repair(s,uid){
- const p=s.world.people[uid],deadline=repairPlan(s,p);
- if(!deadline)return false;
- p.repairSeason=s.season;
- s.promises.push({uid,deadline,start:apps(s,uid),need:2,repair:true});
- eventLog(s,s.club,'挽留',uid,'和教练约定在第 '+deadline+' 轮结束前再出场 2 次，含杯赛');
- return true;
+function prompt(s,q,back,body){
+ const row=library[q.index],i=back?3:0;
+ note(s,'story-'+q.k+'-'+i,row[i],body,[['a',row[i+1]],['b',row[i+2]]],{story:'people',arc:q.k,uid:q.ids[0],back});
 }
-function offer(s,p,round,title,need,period){
- if(!p)return;
- const id='request-'+round;
- const detail=p.name+'（'+p.primaryPos+'，'+years(s,p)+' 岁）希望到联赛第 '+(round+period)+' 轮结束前再出场 '+need+' 次，杯赛和替补也算。兑现信任 +16、训练积累 +25，失信 −28。';
- note(s,id,title,detail,[['yes','给出承诺'],['no','坦诚拒绝 · 信任 −5']],{story:'request',uid:p.id,deadline:round+period,need});
-}
-export function resolveStory(s,item,key){
- const t=club(s),p=s.world.people[item.uid];
- switch(item.story){
- case 'incident':return resolveIncident(s,item,key);
- case 'request':
-  if(!p)return false;
-  if(key==='yes')s.promises.push({uid:p.id,start:apps(s,p.id),need:item.need,deadline:item.deadline});
-  else {mood(p,-5);item.follow=reaction(s,p,item.id)}
-  break;
- case 'camp':
-  if(key==='rest'){
-   for(const uid of t.shirts)if(s.energy?.[uid])s.energy[uid].value=Math.min(100,s.energy[uid].value+14);
-  }else{if(!Object.keys(t.training).length)for(const p of roster(s,s.club).sort((a,b)=>b.room-a.room).slice(0,2))t.training[p.id]=0;for(const uid of Object.keys(t.training))s.world.people[uid].xp+=25;}
-  break;
- case 'team':
-  if(key==='back'){
-   for(const a of roster(s,s.club))mood(a,4);
-   if(item.crisis)s.crisis={pts:item.pts,deadline:item.deadline};
-  }else{for(const a of roster(s,s.club)){mood(a,-3);a.xp+=10}}
-  break;
- case 'bonus':
-  if(key==='offer'){
-   if(t.balance<900)throw Error('奖金预算不足，请调整决定');
-   pay(t,s.day,'冲刺奖金',-900);
-   for(const a of roster(s,s.club))mood(a,8);
+function revisit(s,q){
+ const [a,b]=get(s,q.ids),t=club(s),played=games(s,a.id)-q.before,yes=q.first==='a',rng=random(s,'ending/'+q.k);
+ const report=a.name+'在这段时间出场 '+played+' 次。';
+ let line;
+ if(q.k===0){
+  line=played?'老队员'+b.name+'在赛后留下来，和他复盘了第一脚触球。':'他还没有等到机会。'+b.name+'把比赛笔记递给了他。';
+  if(played&&yes){link(s,a.id,b.id,16,'第一次一起复盘');breakthrough(s,a,s.club,'得到老队员点拨并在正式比赛中实践')}
+ }else if(q.k===1){
+  line=yes?(played?'你兑现了出场承诺。':'你没有兑现出场承诺。'):'你当时没有承诺出场。';
+  if(yes){
+   link(s,t.boss,a.id,played?10:-17,line);
+   if(!played)for(const f of friends(s,a.id))if(rng()<.68)link(s,t.boss,f.id,-5,'替'+a.name+'的落空承诺感到失望');
   }
-  break;
- case 'mentor':
-  if(key==='pair'){mood(s.world.people[item.senior],9);p.xp+=32}
-  else for(const uid of Object.keys(t.training))s.world.people[uid].xp+=12;
-  break;
- default:return false;
- }
- return true;
+  q.broken=yes&&!played;
+ }else if(q.k===2){
+  line=yes?b.name+'说他在采访里没听到自己的名字。':'球迷记住了这对搭档。';
+ }else if(q.k===3){
+  const rest=played<2,advice=t.staff[3],fit=t.staff[4];
+  const ok=rest||rng()<.23+.04*(advice.level+fit.level);
+  line=(rest?'他得到了休息。':'他继续参加比赛。')+'队医'+advice.name+'和体能教练'+fit.name+(ok?'确认他恢复得不错。':'提醒你，他仍很疲惫。');
+  if(s.energy?.[a.id])s.energy[a.id].value=Math.max(0,Math.min(100,s.energy[a.id].value+(ok?6:-5)));
+  memory(s,a.id,line);
+ }else if(q.k===4){
+  const joined=t.shirts.includes(q.other);
+  line=joined?'那位老朋友真的来了。'+b.name+'想知道你对自己的安排。':'转会期已过，他推荐的人没有来。'+b.name+'松了口气。';
+  if(joined)link(s,a.id,q.other,20,'重逢在同一家俱乐部');
+ }else line=(yes?a:b).name+'拿出合照，问谁来替全队留下几句话。';
+ q.returnText=report+line;prompt(s,q,true,q.returnText);
 }
-export function storyRound(s,w,rows){
+export function storyRound(s,w){
  if(w.kind!=='league')return;
- const r=w.round,t=club(s),squad=roster(s,s.club),rank=rows.findIndex(x=>x.club===s.club)+1,me=rows[rank-1];
- for(const a of s.promises.filter(a=>!a.done&&a.deadline<=r)){
-  const p=s.world.people[a.uid],n=apps(s,a.uid)-a.start;
-  a.done=n>=a.need?'兑现':'失信';a.actual=n;mood(p,n>=a.need?16:-28);
-  if(n>=a.need){
-   p.xp+=25;
-   if(a.repair||p.exitCoach===t.boss){delete p.exitCoach;p.trust=Math.max(35,p.trust)}
-  }else reaction(s,p,'broken-'+r);
-  eventLog(s,s.club,a.done,p.id,n+' / '+a.need+' 场');
-  note(s,'outcome-'+r+'-'+p.id,p.name+' · '+a.done,'实际出场 '+n+' 次。'+(n>=a.need?(a.repair?'愿意继续合作。':'')+'信任上升，额外获得 25 点训练积累。':'信任下降，续约要价可能上升，信任低于 28 将拒绝续约。'));
+ const r=w.round;
+ for(const q of s.arcs)if(!q.done&&q.due===r)revisit(s,q);
+ const k=storyDays.indexOf(r);if(k>=0)open(s,k,r,w.games.find(f=>[f.home,f.away].includes(s.club)));
+}
+export function resolveStory(s,m,key){
+ const q=s.arcs.find(x=>x.k===m.arc);if(!q||q.done)return false;
+ const [a,b]=get(s,q.ids),yes=key==='a',coach=club(s).boss;
+ const label=m.choices.find(x=>x[0]===key)[1];
+ if(!m.back){
+  q.first=key;
+  const favor=[yes,true,yes,!yes,yes,yes][q.k];
+  link(s,coach,a.id,q.k===1?(yes?2:-3):favor?6:-2,label);
+  if(q.k!==1)link(s,coach,b.id,favor?-2:5,label);
+  if(q.k===4&&q.other&&s.world.people[q.other])link(s,a.id,q.other,16,'一起踢过球的老朋友');
+ }else{
+  link(s,a.id,b.id,yes?10:q.k===2?-4:2,label);
+  link(s,coach,yes?b.id:a.id,yes?4:6,label);
+  if(q.broken&&yes&&bond(s,coach,a.id)<50)link(s,coach,a.id,5,'三方谈话修复承诺裂痕');
+  if(q.broken&&yes&&bond(s,coach,a.id)>=50)remember(s,'dressingRoom','化解'+a.name+'的出场矛盾');
+  q.done=true;q.last=key;
  }
- if(s.crisis?.deadline===r&&me.pts-s.crisis.pts>=8){
-  remember(s,'dressingRoom','力挺球队后四轮拿到 '+(me.pts-s.crisis.pts)+' 分');
-  note(s,'crisis','更衣室重拾信心','球队四轮拿下至少八分，教练履历已更新。');
- }
- const juniors=squad.filter(p=>p.exitCoach!==t.boss&&!pending(s,p.id)&&years(s,p)<=22&&group(p)!==0).sort((a,b)=>b.room-a.room||rating(b)-rating(a));
- const pick=a=>a[Math.floor(random(s,'request'+r)()*a.length)];
- if(r===1)offer(s,pick(juniors.slice(0,3)),r,'小将来敲门',3,5);
- situation(s,w,rows);
- if(r===11)offer(s,pick(squad.filter(p=>!pending(s,p.id)&&years(s,p)>22&&apps(s,p.id)<6&&group(p)!==0&&!retiring(s,p)).sort((a,b)=>rating(b)-rating(a)).slice(0,3)),r,'替补希望回到场上',3,4);
+ m.resolution=a.name+' · '+b.name+'，经历已写入两人档案。';eventLog(s,s.club,'更衣室',a.id,m.title+' · '+label);
+ return true;
 }

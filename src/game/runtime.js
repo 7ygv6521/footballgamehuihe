@@ -3566,7 +3566,7 @@ function v424RefreshChemistry(){
  for(const side of [0,1]){
   const pending=state.pendingTeamCoaching[side];
   for(const key of ['familiarity','discipline']){const select=document.getElementById(key+'-'+side);if(select)select.value=String(pending?.values[key]??active[key][side]);}
-  const status=document.getElementById('coaching-status-'+side);if(status)status.textContent='当前：熟悉程度 '+active.familiarity[side]+(state.managerTraits?.[side]?'，威望 '+(state.managerTraits[side].prestige/10).toFixed(1)+'，激励 '+(state.managerTraits[side].motivation/10).toFixed(1):'，纪律 '+active.discipline[side])+(pending?'；修改在第'+pending.effectiveRound+'回合生效':'；没有待生效修改');
+  const status=document.getElementById('coaching-status-'+side);if(status)status.textContent='当前：熟悉程度 '+active.familiarity[side]+(state.managerTraits?.[side]?'，威望 '+(state.managerTraits[side].prestige/10).toFixed(1):'，纪律 '+active.discipline[side])+(pending?'；修改在第'+pending.effectiveRound+'回合生效':'；没有待生效修改');
  }
  const button=document.getElementById('show-coaching');if(button)button.textContent='阵容熟悉程度 · 纪律'+(state.pendingTeamCoaching.some(Boolean)?'（待生效）':'');
 }

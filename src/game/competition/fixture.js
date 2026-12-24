@@ -1,3 +1,4 @@
+import {bond,random} from './talent.js';
 import {matchEntity} from './world.js';
 import {appearances,matchReport} from './reports.js';
 import {profile} from '../coach/policy.js';
@@ -22,7 +23,7 @@ export function eligibleXI(s,kind,club,preferred){
 export function configureFixture(game,s,w,match){
   const ids=match.away===s.club?[match.away,match.home]:[match.home,match.away];
   game.state.managerTraits=ids.map(id=>id===s.club&&s.manager?
-    {prestige:s.manager.prestige,motivation:s.manager.motivation}:null);
+    {prestige:s.manager.prestige}:null);
   game.state.coachProfiles=ids.map(id=>id===s.club?null:{...(s.world.people[s.world.clubs[id].boss].profile??profile(id))});
   game.state.selectionCalendar=ids.map(club=>{
     const soon=s.weeks.some(next=>matchDay(next)>matchDay(w)&&matchDay(next)-matchDay(w)<=4&&
@@ -34,6 +35,7 @@ export function configureFixture(game,s,w,match){
     for(const p of pool){
       const entity=matchEntity(s,club,p.num);
       p.portrait=[...entity.portrait];
+      p.halfTalk={relation:bond(s,s.world.clubs[club].boss,entity.id),draw:random(s,'talk/'+match.id+'/'+entity.id)()};
       initialiseAttributes(p,p.num-1,side,entity);
       p.currentStamina=p.kickoffStamina=availableEnergy(s,w,club,p.num);
       p.preferences={...entity.preferences};p.displayName=entity.name;
