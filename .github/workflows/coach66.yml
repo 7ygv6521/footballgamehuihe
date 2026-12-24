@@ -52,11 +52,12 @@ jobs:
           ln -s "$PWD/.coach-build/node_modules" node_modules
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
+      - run: node scripts/coach-lineup-check.mjs
       - run: node scripts/coach-check.mjs
       - run: node scripts/coach-dom-check.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Football-V5.66.3-Coach
+          name: Football-V5.66.4-Coach
           path: coach-preview/
           if-no-files-found: error
           retention-days: 90

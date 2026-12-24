@@ -1492,6 +1492,7 @@ function startMatchStage0() {
 const staff=createStaff({state,teams,benches,presets:FORMATION_PRESETS,
  labels:COACH_LABELS,lanes:LANE_LABELS,
  log:(side,p,line)=>addLog((side?'对手':'主队')+'教练 · '+line),
+ prepareSwap:(side,b,i)=>swapWithBench(side,b,i,{preMatch:true,quiet:true}),
  swap:(side,b,i)=>swapWithBench(side,b,i),
  apply(side,index,ids){
   const preset=FORMATION_PRESETS[index];
@@ -1520,7 +1521,7 @@ function canSwap(benchPlayer, fieldIndex) {
   const isKeeperSub = isGoalkeeper(benchPlayer);
   const outgoing=teams[0][fieldIndex];return !!outgoing&&isKeeperSub===isGoalkeeper(outgoing);
 }
-function swapWithBench(side, benchIndex, fieldIndex, {preMatch=false}={}) {
+function swapWithBench(side, benchIndex, fieldIndex, {preMatch=false,quiet=false}={}) {
   const incoming = benches[side][benchIndex];
   const outgoing = teams[side][fieldIndex];
   if (!incoming || !outgoing || outgoing.sentOff || incoming.sentOff) return false;
@@ -1546,6 +1547,7 @@ function swapWithBench(side, benchIndex, fieldIndex, {preMatch=false}={}) {
   if (state.carrier === outgoing) state.carrier = incoming;
   if (state.draggingPlayer === outgoing) state.draggingPlayer = null;
   if(!preMatch){state.subsUsed[side]++;diagnostics.record('substitution',{side,outgoing:playerExportSnapshot(outgoing),incoming:playerExportSnapshot(incoming),ball:snapshotBallState()});}
+  if(quiet)return true;
   if(preMatch)addLog('赛前首发调整：'+incoming.num+'号'+incoming.displayName+'登场，'+outgoing.num+'号'+outgoing.displayName+'进入替补席。');
   else addLog(`${side === 0 ? '我方' : '对手'}换人：${outgoing.num}号${outgoing.role}下场，${incoming.num}号${incoming.role}登场。`);
   return true;

@@ -49,8 +49,9 @@ const game = createGame({
 const ids=configureFixture(game,s,w,f);
 
  if(level!=='old')game.state.coachProfiles[1]={level:+level,style:index%6};
- const st=game.state,oldBench=game.benches[1].map(p=>p.num);
+ const st=game.state;
  game.startMatch();
+ const oldBench=game.benches[1].map(p=>p.num);
  const before=game.teams[0].map(p=>p.num);
  let ht,shots=[0,0],goals=[],late=[0,0],order=st.coachOrders[1],bad=0;
  for(let i=0;i<3500 && st.phase!=='end';i++){
@@ -83,7 +84,8 @@ const ids=configureFixture(game,s,w,f);
    assert.equal(plan.style,index%6);
    assert.equal(plan.reviews,plan.notes.length);
    assert.equal(st.touchline.plans[0],null);
-   assert(plan.formations.every(f=>f.round===1||f.round===41));
+   assert(plan.formations.every(f=>f.round===1||f.round===41||f.dead&&f.round>41&&f.round<=80));
+   assert(plan.formations.filter(f=>f.dead).length<=+level);
    assert(plan.subs.every(s=>s.round>=41&&s.round<=80));
    assert(plan.subs.every(sub=>sub.fit>=3));
    assert(plan.subs.every(sub=>oldBench.includes(sub.in)));
