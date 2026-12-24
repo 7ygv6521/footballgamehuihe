@@ -32,4 +32,4 @@ for(let year=1;year<=2;year++){
  assert.equal(createSeason(2,rng,migrated).season,year+1);
  old=start(2,rng,old);
 }
-console.log('MIGRATION PASS',checks,'snapshots of original Alpha 1');
+console.log('MIGRATION PASS',checks,'snapshots of comparison checkout');

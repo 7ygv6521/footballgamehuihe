@@ -7,13 +7,8 @@ permissions:
   contents: read
   actions: read
 jobs:
-  parity:
-    strategy:
-      fail-fast: false
-      matrix:
-        batch: [0,1,2,3]
+  data:
     runs-on: ubuntu-latest
-    timeout-minutes: 105
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,22 +16,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node scripts/v61-checks.mjs
+      - run: node scripts/v6-world-check.mjs
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 1fa88a6ff29743f58321af70049b9b3023ee5d48
-          path: .old
+          ref: 98375a4ce956ff7e80d9f1cabf9608914389a6b4
+          path: .alpha
           sparse-checkout: |
-            /src/
-            /public/animation-v4/legacy-actions.js
+            /src/game/
             /package.json
           sparse-checkout-cone-mode: false
-      - run: node scripts/v62-bench.mjs
-        env:
-          BATCH: ${{ matrix.batch }}
-  interactive:
+      - run: node scripts/v61-compare.mjs
+      - run: node scripts/manager-check.mjs
+      - run: node scripts/coach-lineup-check.mjs
+  browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 105
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,14 +50,48 @@ jobs:
           mkdir -p "$HOME/.local/share/fonts"
           curl --retry 2 -fsSL 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf' -o "$HOME/.local/share/fonts/SC.otf" || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei)
           fc-cache -f
+          node scripts/v61-showcase.mjs
           node scripts/v62-ui.mjs
+      - run: node scripts/v6-chrome.mjs
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: continuous-evidence
+          path: real-run
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51564071818
+      - name: Regenerate continuous samples on manual builds
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          node scripts/v62-season.mjs
+          mkdir -p real-run
+          mv continuous.json real-run/
+      - run: node scripts/v61-journey.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Interactive
-          path: |
-            proof/
-            coach-preview/04*.json
+          name: V62-Screens
+          path: proof/
+      - run: node scripts/coach-dom-check.mjs
+      - run: |
+          (cd coach-preview && sha256sum Football-V6.2.html > SHA256SUMS)
+          git rev-parse HEAD > coach-preview/BUILD.txt
+          node scripts/v61-pack.mjs
+          cp docs/v62/README.md coach-preview/玩法说明.md
+          cp docs/v62/{TESTS,BUILD,REVIEW}.md coach-preview/
+          echo "V6.2 career · real seasons and negotiation scenarios" >> coach-preview/BUILD.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-V6.2-Source
+          path: career-source/
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-V6.2
+          path: coach-preview/
+          retention-days: 90
+          if-no-files-found: error
   manual:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -78,3 +108,14 @@ jobs:
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
           node scripts/v6-manual.mjs
+  scenarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/v62-checks.mjs
