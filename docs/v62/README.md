@@ -1,5 +1,9 @@
 # 足球战术教练 V6.2 · 教练生涯试玩
 
+[下载试玩 ZIP](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51567589942/artifacts/17761105584) · [下载独立源码](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51567589942/artifacts/17760323763) · [下载实机截图](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51567589942/artifacts/17759493644) · [构建与验收](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51567589942) · [详细记录](TESTS.md)
+
+需要登录有仓库权限的 GitHub 账号。当前产物保留至 2027 年 3 月 24 日 10 时 39 分 UTC，建议提前下载。源码保留在本分支，工作流支持手动重建。
+
 解压后，用桌面版 Chrome 或 Edge 打开 Football-V6.2.html。允许浏览器保存本地数据。游戏包含比赛引擎、音效和球员素材，离线即可运行。原有正式版及 V6.1 分支独立保留。
 
 ## 先试一件需要你决定的事

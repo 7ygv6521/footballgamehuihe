@@ -1,5 +1,17 @@
 # V6.2 验收记录
 
+## 最终构建
+
+[完整验收](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51567589942) 的 data、browser、manual、scenarios 全部通过。游戏对应提交 `2c425c773085ebe2a888dda722782135d0d6e96f`，独立试玩分支只在这个提交之后追加结果和下载入口。三个 GitHub Actions 产物均已单独验证可下载。
+
+[下载试玩 ZIP](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51567589942/artifacts/17761105584) · [下载独立源码](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51567589942/artifacts/17760323763) · [下载实机截图](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51567589942/artifacts/17759493644)
+
+- 离线游戏大小 15,529,717 字节。源码包重建后逐字节相同，隔离环境内的测试通过。
+- 浏览器未专门等待后台就绪而操作战术、进出比赛等后交给助教完成一轮，实测 27.142 秒。独立等候四场计算的样本，后台用时 31.833 秒，此后交给助教完成本轮并检查只读页面用时 8.739 秒。亲自执教用例中，四场提前算完，返回后完成本轮保存实测 170 毫秒。以上时间不包括初次下载，不能外推为任何设备的固定速度。
+- 最终 HTML 可导入两季实战记录，核对第二季 389 球，进入第三季首轮真实完成五场，119 名球员产生记录，回退档保持第二季。另测了还价和退出、员工聘用与球探选位、跨季首发、手动执教、导入旧档、跨槽复制。
+- 最终例行测试的 60 个合成赛季自然覆盖 138 条情境。下方 150 条全部出现的结论来自扩大到 480 季的专项验收。两者都独立执行了 150 条情境的两个选项。
+
+
 ## 实际比赛及交互
 
 [同输入对照与浏览器日志](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51566500335) · [经营压力和迁移日志](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51565890024)
