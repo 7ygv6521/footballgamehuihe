@@ -91,7 +91,7 @@ function observe(w,f,c){
   if(row){
    const [,g,a]=row;
    h.now.played++;h.now.goals+=g;h.now.assists+=a;
-    h.prevGoals=g;h.latest=s.day;h.dry=g?0:h.dry+1;h.streak++;
+    h.lastScoringGap=h.dry;h.prevGoals=g;h.latest=s.day;h.dry=g?0:h.dry+1;h.streak++;
    h.oppo=CLUBS[f.home===c?f.away:f.home];
   }else h.streak=0;
   if(!h.skip)h.last.push({g:row?1:0,goal:row?.[1]||0,a:row?.[2]||0});

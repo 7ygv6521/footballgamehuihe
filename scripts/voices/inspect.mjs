@@ -48,6 +48,7 @@ export function summary({seed,L,ids,players,league,trace,ms,stats,begin,engine,a
     fulfilled:E.filter(e=>e.checks?.at(-1)[1]).length,failed:E.filter(e=>e.checks&&e.follow?.includes('失约')).length,
     perYear:count(side.map(e=>e.year)),names:ids.map(name),
     pairs:Object.values(players).filter(p=>p.career.some(t=>t.goals>=7)).map(p=>P[p.id]?.meet.length||0).filter(n=>!n).length,
+    families:count(E.filter(e=>e.prev).map(e=>E[e.prev-1].k+'-'+e.k)),bridges:E.filter(e=>e.context).length,stars:Object.values(players).filter(p=>p.career.some(t=>t.goals>=7)).length,sideK:dup(side.map(e=>e.k+'#'+e.answer+'#'+e.effects.map(x=>x.now-x.was).join(','))),outcomes:count(E.filter(e=>e.k==='转会').map(e=>e.follow||'待定')),fault:E.filter(e=>e.fight).length,sideDays:count(side.map(e=>e.year+'/'+e.day)).length,
     top:Object.entries(count(side.map(e=>norm(e,e.lines.at(-1))))).sort((a,b)=>b[1]-a[1]).slice(0,5),
     sampleItems:assets.rows.flatMap(r=>r.items).length,places:Object.values(assets.zones).flat().length};
  console.log('DATA',JSON.stringify(R));

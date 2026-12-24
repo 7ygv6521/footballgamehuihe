@@ -17,7 +17,7 @@ function profile(L,s,id){
 }
 export function prepareLife(L,s){
  for(const t of s.world.clubs){
-  for(const [id,role,name] of [['board','董事长','林顾邹周钱吴舒柳温杨'[t.id]+'敬之'],['fans','球迷会代表','宋王张江丁孟陈陆方高'[t.id]+'小满']]){
+  for(const [id,role,name] of [['board','董事长',['高文祥','吴云杉','金敬之','童卓寒','薛靳','艾南','安正岩','林凡江','丁可一','温少云'][t.id]],['fans','球迷会代表',['宋蓉','王小满','张向阳','江悦','丁双','孟良','陈歌','陆齐','方缇','高成'][t.id]]]){
    const key=id+t.id;
    s.world.people[key]??={id:key,job:role,name};
   }
@@ -108,7 +108,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   line(say(x,'明天我得'+e.item+'，能不能请半天假？'),say(y,'他值的那班社区服务，我可以替他。'));break;
  case '婚礼':
   A.weddings++;e.title='婚宴和比赛撞期';e.fixture=h.next;
-  line(say(x,'我结婚那天，正好有对'+h.next.other+'的'+h.next.name+'。婚宴已经订了，我想请假。'),say(y,'我能去接他。可堵在路上就难说了。'));break;
+  line(say(x,'明天是我的婚礼，还有对'+h.next.other+'的'+h.next.name+'。婚宴已经订了，我想请假。'),say(y,'我能去接他。可堵在路上就难说了。'));break;
  case '身体':
   e.title='额外的休息日';line(say(z,x+'最近连续出场'+h.streak+'次。我想给他减一点量。'),say(x,comment()),say(y,'要分组的话，我替他跑一趟。'));break;
  case '机会':
@@ -121,7 +121,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   e.title='空出来的位置';e.absent=h.gone;h.gone=null;
   line(say(x,P(e.absent).name+'离队了。'+comment()),say(y,'要不我陪你联系他？'));break;
  case '闪光':
-  e.title=h.prevGoals>=3?'帽子戏法之后':h.now.goals===1?'赛季头球入账'.replace('头球','首球'):'赛后留念';
+  e.opponent=h.oppo;e.title=h.prevGoals>=3?'帽子戏法之后':h.now.goals===1?'赛季首球':'赛后留念';
   line('对'+h.oppo+'一战，'+x+'打进'+h.prevGoals+'球。',say(x,comment()),say(y,'别光顾着拍照，给我留个签名。'));break;
  case '低谷':
   e.title='找不到射门的感觉';line(say(x,'我出场的最近'+h.dry+'场一个都没进。'+comment()),say(y,'训练完我陪你再练一会儿。'));break;
@@ -136,7 +136,73 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
  case '兑现':
   e.title='落空的承诺';line(say(x,'说好的出场机会，到最后也没等到。'),say(y,'您当时怎么安排的？'));e.choices[1]='请助教陪同谈话';break;
  }
- return e;
+ contextualise(L,s,e,h,prev);return e;
+}
+
+// Respond in the other character's own voice. Start with the actual situation.
+// A club remembers which lines its players have heard.
+function contextualise(L,s,e,h,prev){
+ const {a,b,k,c,u,role}=e,A=L.people[a],B=L.people[b],U=L.people[u],x=A.name,y=B.name,z=role+U.name;
+ const R=rng('words',a,e.year,e.day,b),pair=rel(s,a,b),p=s.world.people[a],young=years(s,p)<22,back=group(p)<2;
+ const choose=(key,list)=>pool(L,c,'dialogue:'+key,list,R);
+ const say=(n,l)=>n+'：“'+l+'”';
+ const oldest=A.meet.slice().reverse().map(id=>L.history[id-1]).find(q=>q.a===a&&q.b===b||q.b===a&&q.a===b);
+ const calendar=s.weeks.flatMap(w=>w.games.filter(g=>g.away!=null&&[g.home,g.away].includes(c)&&!g.result).map(g=>({other:s.world.clubs[c===g.home?g.away:g.home].name,in:matchDay(w)-e.day})));
+ const next=calendar[0]?.other||'下一个对手';
+ const lead=oldest&&e.day+e.year*130-oldest.day-oldest.year*130>6&&oldest.id!==e.prev&&R()<.55;
+ if(lead){
+  e.context=oldest.id;
+  e.contextText='两人上一次一起卷入的事是第'+oldest.year+'季的“'+oldest.title+'”。';
+ }
+ const tier=(D,soft,plain,strong)=>D<0?soft:D>0?strong:plain;
+ const mate=(arr,who=y)=>{e.lines[e.lines.length-1]=say(who,choose(k,arr))};
+ switch(k){
+ case '机会':
+  if(A.scars[e.coach])e.lines.pop();
+  mate([x+'想上，我也想上。要不今天咱俩都听个准话？','要是我去踢别的位置，能给他腾个空吗？','对上'+next+'，我俩总得有个人先等着。','轮到他的时候，能提前通知我吗？','您要是换了我，我想知道自己差在哪儿。','能不能先把轮换排出来？我也想准备。','您要调名单我没意见，别到热身才说。','我们踢的位置差不多，我懂他。']);
+  if(A.scars[e.coach])e.lines.push(say(x,'上次那句话，我记到名单出来才死心。'));
+  break;
+ case '续约':
+  mate(['我得给阵容里的新人留出预算。','续约这件事，您觉得值得优先办吗？','先说好，我不会为了抢签字把工资开到预算外。','下赛季还用得着他吗？我们得早点知道。','我能坐下来听听他的条件，但今天定不了薪水。','要继续谈，教练组得先给个用人打算。','其他人的合同也在谈，他排在前面还是后面？','我想知道，更衣室里有多少人希望他留下。'],z);
+  if(pair>0)e.lines.splice(1,0,say(y,'他想留，我可以陪他去谈。'));break;
+ case '闪光':
+  mate(['先别回更衣室，外面有个孩子一直喊你的名字。','电话给你，家里人还没看够回放呢。','你准备把今天的球衣送给谁？','你是不是还欠大家一顿宵夜？','给他们讲讲你练这一下练了多久。','我替大家拍张合影，你来站中间。','还有个小记者等着你呢。','这场录像你可得存好了。','回去的大巴上，你来选歌。','刚才我差点把嗓子喊哑了。']);
+  if(h.lastScoringGap>=5)e.lines[0]+=' 此前他连续'+h.lastScoringGap+'次出场没进球。';
+  break;
+ case '身体':
+  mate(['我替他跑一组。','把他的加练挪给我吧。','下一场我能帮他分担点。','我不想他硬撑到最后。','这事先问问队医，他自己肯定说还能踢。','他愿意休息的话，我随时能补上。','我看他连水都没顾得上喝。','让他歇一歇，别把训练也当成抢位置。']);
+  e.lines[0]=say(z,x+'连着踢了'+h.streak+'场。'+tier(U.firm,'我建议少练一组。','今天的训练量能商量一下吗？','我希望他今天只做恢复。'));break;
+ case '低谷':
+  mate(['等其他人走了，我陪你练一组。','我来给你喂球，先从最简单的练。','你总想着上回没进的那个球吧？','我以前也有过这种时候。','咱们回去把几场比赛一起看一遍。','别一进更衣室就把手机翻到评分那一页。','下场要不要试试换个跑法？','晚上出去吃点东西？别老一个人待着。']);
+  break;
+ case '家事':
+  mate(['社区活动那班，我可以替他去。','我的安排可以往后挪一挪。','他去忙家里的事，我顶半天。','能把值班表拿过来看看吗？','让我俩换一天值班行不行？','要是能赶上末班车，我就能替他。','我来送他出门，回来还能值班。','家里的事更要紧，别担心我这边。']);break;
+ case '交棒':
+  mate(['我能把您的笔记借走一晚吗？','先教我怎么准备对'+next+'的比赛吧。','我想跟你坐一趟大巴，路上慢慢聊。','您当年第一场也紧张吗？','下次复盘，我能坐你旁边吗？','可我怕问多了耽误你训练。']);break;
+ case '采访':
+  mate(['后半段被剪掉了，能不能找人拿到原片？','我明明说了句好话，怎么传成这样了？','我想再找那个记者说清楚。','谁有现场的录音？','这回我真不知道该怎么解释。','我不想替剪片子的人背锅。','我自己发段视频行不行？','您听听完整的那段再说。'],x);break;
+ case '告别':{
+  const n=L.people[e.absent].name;
+  mate(['要不咱俩给'+n+'拨个电话？','我还留着他的号码。','别一个人坐着了，跟我去吃饭吧。','他走之后，旁边那个柜子还空着。','下次客场，你坐我旁边吧。','打给他吧，说不定他也等着呢。','要不要替他收好落下的东西？','我们还能约他一起吃顿饭。','换搭档挺难，我也经历过。','他走了，你有什么事也可以找我。']);
+  break}
+ case '破冰':{
+  const what=prev.item||'那段采访';
+  e.title=prev.title+'之后';
+  e.lines[0]=say(z,'因为“'+what+'”的事，'+x+'和'+y+'今天又分开练了。');
+  mate(['我想再找他谈一次。','我要是过去，他能听我说完吗？','我写了条消息，删了三回。','这事传得全队都知道了。','他连我的训练搭档申请都退回来了。','我能当着您的面和他说清楚吗？','我不想以后每次都得绕着走。','冷着脸也不是办法。']);break}
+ case '回礼':
+  e.title=prev.item+'的回礼';
+  mate(['给'+y+'也留一本，好吗？','他那份我替他拿吧。','那天'+y+'也在，我不能一个人领。','能不能把我们两个的名字都写上？','我想拉'+y+'一起去。','还有一本吗？我想给'+y+'。','给队友那本能签个名吗？','还有人记得我们俩啊。'],x);break;
+ case '公益':
+  mate(['让我试试主持？','分给我一件具体的活儿吧。','我能带个相机去吗？','先跟我说说有多少观众。','能让我自己挑个搭档吗？','要提前准备发言稿吗？','我想给现场的人带点小礼物。','别到最后只剩签名拍照就好。']);break;
+ case '兴趣':
+  mate(['我也想试试，第一节让我来介绍？','你要是肯教，我就帮你招人。','把第一排给我留着。','我连材料都备好了，能一起主持吗？','我可以替你先做一遍示范。','我招了几个人，能让我先挑个题吗？','让我管签到，我怕自己学不会。','大家在问第一堂课几点开始。']);break;
+ case '聚餐':
+  mate(['怎么回去，您定个时间。','明早还有安排吗？我怕回来太晚。','能不能把聚会稍微提前一点？','我怕去了就走不开了。','能跟球迷坐一桌的机会挺难得。','能先打听一下散席时间吗？','要是得早走，我自己跟主人解释。','我想去，就是不想耽误休息。'],x);break;
+ case '婚礼':
+  mate(['车我来开，路上得预留一小时。','我去接他，但他家里人同意吗？','我有车，能跑一趟。','我愿意陪他下了婚车就去集合。','我来接他，就怕婚宴拖太久。']);break;
+ }
+ if(e.k==='物品'&&e.fight)e.choices=['把两人分开，分别调查并要求补救','交由助教立即隔离双方并约谈','暂停两人的合练，分别听取说明'];
 }
 
 // Only the decision is fixed. The reaction uses a separate draw, unavailable to the coach.
@@ -159,7 +225,7 @@ function decide(L,s,e,choose){
    if(j===0&&chance(.3))boss(1);
   }else{
    f=take([y+'坚持自己没有恶意。',x+'不接受这个解释。','两个人各执一词。'],rr);
-   friends(-1);again=e.fight||A.firm===2&&pair<=0?'转会':'破冰';
+   friends(-1);if(e.fight||pair<0||chance(.49+.1*A.firm))again=e.fight?'转会':'破冰';
   }break}
  case '聚餐':
   if(j===2){f=ok?z+'给教练也留了座，两名球员照常休息。':z+'嫌安排太迟，退掉了给球队留的那桌。';change(L,s,e,m,u,ok?1:-1);break}
@@ -180,7 +246,7 @@ function decide(L,s,e,choose){
   if(!j)friends(ok?1:-1);else boss(ok?1:-1);break;
  case '婚礼':
   e.leave=j===0||!ok;
-  f=e.leave?x+'按原计划参加婚礼，未进比赛名单。':j===1?y+'把他接回基地，赶上了赛前集合。':x+'和家人改了婚宴的时间。';
+  f=e.leave?x+'决定按原计划参加婚礼。':j===1?y+'把他接回基地，赶上了赛前集合。':x+'和家人改了婚宴的时间。';
   if(e.leave)A.out=e.fixture.id;boss(j===0?1:ok?0:-1);e.track=true;break;
  case '身体':
   f=j===0?x+'改做恢复训练。':ok?x+'顺利完成了训练。':x+'没能跟完最后一组，队医建议下场少用他。';
@@ -203,7 +269,7 @@ function decide(L,s,e,choose){
  case '低谷':
   f=[x+'看完了自己几次没能得分的录像。',y+'留下来陪'+x+'练射门。',x+'独自待了一天。'][j];if(j===1)friends(ok?1:0);else if(ok)boss(1);e.track=true;break;
  case '破冰':
-  f=ok?y+'先开口道了歉，'+x+'答应回到同一组。':x+'依然拒绝和'+y+'同组。';if(ok)friends(1);else if(chance(.39+.1*A.firm))again='转会';break;
+  f=ok?y+'先开口道了歉，'+x+'答应回到同一组。':x+'依然拒绝和'+y+'同组。';if(ok)friends(1);else if(rel(s,a,b)<=-1&&chance(.16+.08*A.firm-.05*A.care)&&!A.release)again='转会';break;
  case '转会':
   if(j===0&&chance(.56-.05*U.care)){
    f=z+'接受了申请，同意在合同届满时放人。';A.release={club:c,end:s.world.contracts[a].until};boss(1);e.review=true;
@@ -215,8 +281,24 @@ function decide(L,s,e,choose){
  case '交棒':
   f=ok?x+'把自己做的比赛笔记交给了'+y+'。':x+'和'+y+'没能凑到一个合适的时间。';if(ok)friends(1);break;
  }
+ if(k==='物品'&&!ok&&again)f+=x+'提出下次别把他俩分在一组。';
  if(!f)throw Error('unresolved '+k);
  e.result=f;
+ const comb=(id,M,options)=>pool(L,c,'result:'+id+':'+M,options,rng('var',e.id,s.world.seed));
+ if(k==='机会'&&e.track)e.result=j===0?x+'要等下一场名单，停赛顺延。':x+'接受两场内出战一次的约定，停赛不算。';
+ if(k==='物品'&&!ok)e.result=x+'还在为'+e.item+'的事生气。'+f;
+ if(k==='破冰'&&ok)e.result=comb(k,1,[x+'重新和'+y+'分到一组。',x+'拉开椅子，让'+y+'坐过来。',y+'先说了句对不起，'+x+'总算点头。',y+'主动和'+x+'搭档完成了训练。','两人把误会讲开，散场时'+x+'等了'+y+'一会儿。']);
+ if(k==='告别'&&ok)e.result+=comb(k,j,['提起'+L.people[e.absent].name+'时，他终于笑了。','他这才肯把告别的话发给'+L.people[e.absent].name+'。','临走时，他把旧合影翻出来看了一次。','他问起了下次见面的可能。']);
+ if(k==='低谷'&&j===1)e.result=comb(k,j,[f,x+'和'+y+'练到最后一盏灯熄灭。',y+'给'+x+'喂了半筐球。',x+'留下'+y+'重练了一遍射门动作。']);
+ if(k==='家事'&&j===0&&ok)e.result=comb(k,j,[f,x+'把'+y+'的名字补进值班表，写了句“下次我来”。',y+'值了半天班，'+x+'回来时给他捎了一份夜宵。','社区见到了替班的'+y+'。'+x+'打电话道了谢。']);
+ if(k==='身体'&&j===0)e.result=comb(k,j,[f,x+'提前结束了合练。','队医给'+x+'改了今天的计划，只留下拉伸。',x+'在场边慢走，没跟最后一组。','队医把'+x+'带去了理疗室。']);
+ if(k==='续约'&&e.review)e.result+=U.firm>0?'董事长把答复留到合同结束时。':'俱乐部仍保留谈判余地。';
+ if(k==='回礼'&&ok)e.result='“'+L.history[e.prev-1].item+'”的纪念册到了。'+f;
+ if(k==='聚餐'&&ok&&j!==2)e.result='在'+e.place+'，'+f;
+ if(k==='兴趣')e.result=e.item+'体验课结束了。'+f;
+ if(k==='公益')e.result=e.item+'当天，'+f;
+ if(k==='采访')e.result='关于“'+e.item+'”的采访有了下文。'+f;
+ if(k==='闪光'&&j>0)e.result='对'+e.opponent+'的进球上了队内简报。'+f;
  if(again&&d<118)L.calls.push({due:d+1+Math.floor(rr()*3),parent:e.id,k:again});
  if(e.track)L.open.push(e.id);
  A.lastAction=s.season*130+d;B.lastAction=A.lastAction;
@@ -234,7 +316,7 @@ export function afterMatch(L,s,c,f,yearDay){
     if(e.fixture.id!==f.id)throw Error('different wedding day');
     if(e.leave&&row)throw Error('player on leave played');
     const home=c===f.home,score=home?[f.result.home,f.result.away]:[f.result.away,f.result.home];
-    e.follow='对'+e.fixture.other+'，'+s.world.clubs[c].name+' '+score.join('比')+'。'+A.name+(row?'出场。':e.leave?'在办婚礼。':'没有出场。');
+    e.follow=s.world.clubs[c].name+' '+score.join('比')+' '+e.fixture.other+'。'+A.name+(row?'出场。':e.leave?'在办婚礼。':'没有出场。');
   }else{
     if(!eligible.includes(a)||L.elig[a]===false)return true;
     if(e.k==='机会'){
@@ -300,7 +382,7 @@ export function dayLife(L,s,d,H,choose){
    else if(h.latest===d-1&&h.streak>=6&&can('身体')&&R()<.072)k='身体';
    else if(d>28&&d<108&&h.last.length>=5&&h.last.slice(-5).filter(r=>r.g).length<=2&&can('机会')&&R()<.013+.004*A.firm)k='机会';
    else if(d>63&&s.world.contracts[a].until===s.season&&!retiring(s,p)&&can('续约')&&R()<.014-.002*A.aim&&!A.release)k='续约';
-   else if(f&&d>0&&!booked&&!t.shirts.some(id=>L.people[id].out)&&!A.weddings&&age>=22&&age<=36&&group(p)!==0&&!ban(s,tomorrow.kind,c,t.shirts.indexOf(a)+1)&&can('婚礼')&&R()<.0017){
+   else if(f&&d>0&&!booked&&!t.shirts.some(id=>L.people[id].out)&&!A.weddings&&age>=22&&age<=36&&group(p)!==0&&!ban(s,tomorrow.kind,c,t.shirts.indexOf(a)+1)&&can('婚礼')&&R()<.00082){
     const dest=f.home===c?f.away:f.home;
     h.next={id:f.id,other:s.world.clubs[dest].name,name:tomorrow.kind==='league'?'联赛':'杯赛'};k='婚礼';
    }
@@ -308,12 +390,14 @@ export function dayLife(L,s,d,H,choose){
    else if(R()<.0077){
     k=take(['物品','物品','物品','物品','聚餐','兴趣','公益','家事','采访'],R);
     if(!ok(k,k==='物品'?70:320)||T-(L.last[c+'#'+k]??-999)<(k==='物品'?5:23))continue;
-    if(k==='家事'&&f)continue;
+    if(k==='家事'&&f||k==='聚餐'&&tomorrow)continue;
    }
    if(!k)continue;
    if(k==='交棒')bs=bs.filter(v=>years(s,v)<=22&&group(v)===group(p));
    if(k==='机会')bs=bs.filter(v=>group(v)===group(p));
    if(!bs.length)continue;
+   const fresh=bs.filter(v=>!A.meet.slice(-4).some(id=>L.history[id-1].k===k&&L.history[id-1].actors.includes(v.id)));
+   if(fresh.length)bs=fresh;
    const b=take(bs,R).id;
    const e=scene(L,s,c,k,a,b,d,h,R);
    L.last[c+'#'+k]=T;decide(L,s,e,choose);
