@@ -108,7 +108,9 @@ function finishTalk(c,p,h){
  }
  if(q.topic==='收入'&&q.offer==='support'){
   const contract=s.world.contracts[p.id],raise=Math.min(6,Math.floor((t.budget-t.spent)/18));
-  if(raise>0){t.spent+=raise*18;contract.wageK+=raise;e.raise=raise}
+  if(raise>0){t.spent+=raise*18;
+    if(c===s.club)s.requests.push({id:p.id,action:'raise',points:0,amount:raise*18,ok:true,day:s.day,title:'调薪',detail:'董事会同意球员调薪'});
+    contract.wageK+=raise;e.raise=raise}
  }
  h.pending=null;h.until=slot+4;
 }

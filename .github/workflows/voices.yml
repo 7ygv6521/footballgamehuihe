@@ -7,6 +7,11 @@ permissions:
   actions: read
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fast,hybrid]
+    name: ${{ matrix.mode }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -31,8 +36,10 @@ jobs:
           grep -q 'storyRound(s,w,table(s))' src/game/competition/season.js
           sed -i 's/storyRound(s,w,table(s))//g' src/game/competition/season.js
       - name: Simulate
-        run: node scripts/voices/run.mjs
+        run: |
+          if [ "${{ matrix.mode }}" = fast ]; then export FAST=1; fi
+          node scripts/voices/run.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: events
+          name: events-${{ matrix.mode }}
           path: results/
