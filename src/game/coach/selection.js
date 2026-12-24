@@ -97,7 +97,7 @@ export function liveShape(p,view,field,presets){
  }else{
   if(time<(high?71:78)||![1,2].includes(diff)||(!under&&!threat&&opp.close<2))return;
   if([4,5,9].includes(p.formation))return;
-  index=4;reason='领先时连续受压，加强中场保护';
+  index=5;reason='领先时连续受压，增加禁区保护';
  }
  if(index===p.formation)return;
  const ids=assignRoles(field,presets[index],true);
