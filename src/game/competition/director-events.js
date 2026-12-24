@@ -520,7 +520,9 @@ function incident(C,m,kind){
  if(kind==='visit'){
   const [event,task,note,extra]=take(excursions,'errand',v=>v[0],12);
   title=event;remember('errand',title);item={event,task,note,extra};
-  recall=x+'早就答应'+task+'，偏偏跟球队给赞助商拍合照撞了时间。';
+  const [session]=take([['新球衣广告的第一次合照'],['赞助商的球星卡拍摄'],['球队全家福补拍'],['客场宣传海报的拍摄'],['公益日历的封面拍摄'],['球队新大巴的揭幕合影'],['赞助商年会的全队合影'],['新款球鞋广告的集体拍摄']],'shoot',v=>v[0],8);
+  remember('shoot',session);
+  recall=x+'早就答应'+task+'，偏偏跟'+session+'撞了时间。';
   goal=A.duty>0?'compromise':A.direct>0?'leave':'escape';
   mode=weight(['double','cover','invite','argue'],g=>
     rnd('v'+g)*2+(g==='cover'?B.care*.4+bond*.25:g==='argue'?B.firm*.32-bond*.3:g==='double'?B.direct*.4:P(u).aim*.4)-(C.last('mode/'+g)<2?2:0));
@@ -541,7 +543,7 @@ function incident(C,m,kind){
   }
   if(goal==='compromise'||rnd('backup')<.5)
    offer('reschedule','替他向主办人申请改时间','你让'+j+'出面协调，没谈妥就优先拍照。');
-  else offer('excuse','准假，另约他单独补拍','球队这边批了假，赞助商那边由你解释。');
+  else offer('excuse','准假，另约他单独补拍','球队这边批了假，拍摄方那边由你解释。');
  }else{
   const [title0,thing,marking,gag]=take(things,'object',v=>v[0],11);remember('object',title0);
   item={thing,marking,gag};title=title0;
@@ -641,7 +643,7 @@ function settleIncident(C,o,m){
   }else{
     ok=true;tell(x+'获准离开。');
     if(tryFor('edit',.56+.07*P(u).care))tell('摄影师把补拍的人像放进了合照。没人发现多出来的那只手，直到队医开始数。');
-    else{tell('赞助商不肯补拍，'+j+'只好把合照改成了半身拼图。');friend(u,f,-1)}
+    else{tell('摄影师抽不出时间补拍，'+j+'只好把合照改成了半身拼图。');friend(u,f,-1)}
     if(mode==='argue')friend(z,f,-1);
   }
   if(ok){
@@ -908,7 +910,7 @@ export function produce(b,F,m,fixture,stamp){
  const e=family==='network'?network(C,m):family==='forecast'?prediction(C,m):family==='conflict'?contest(C,m):incident(C,m,family);
  C.remember('format',family);
  if(!e)return;
- D.lastFamily=family;
+ D.lastFamily=e.family;
  b.leads.push(e.a);b.count++;
  return {...e,fixture,stamp,date:m.date};
 }
@@ -1099,6 +1101,11 @@ function network(C,m){
   cast.push(to);if(!go)break;
  }
  if(!edges.length)return;
+ const shape=edges.map(v=>v.appeal+'.'+v.act).join('/');
+ // Do not consume a favor for a discarded pitch. A competing time conflict can
+ // take this slot when the same chain of requests ran last season.
+ if(C.last('chain/'+shape)<2)return incident(C,m,'visit');
+ remember('chain',shape);
  const z=cast[1],y=N(z),final=cast.at(-1),end=N(final),last=edges.at(-1);
  const distance=d[0]==='清晨电台'||e[0]==='厨房救火'||e[0]==='脱口秀';
  const recall=x+'答应'+e[1]+'。'+(distance?'球队同一天要派他随团去外地，任务是'+d[1]+'。当天赶不回来。':'他翻了遍日程，才发现那个时间还得'+d[1]+'。')+e[2]+'。';
@@ -1129,7 +1136,6 @@ function network(C,m){
  else if(rnd('personal')<.55)
   choices.push(move('boss','我亲自替'+x+'去，其他人不用接班','你出面申请代班。主办人不同意的话，仍由'+x+'履行原定安排。'));
  else choices.push(move('deny','不许私下转手，'+x+'自己去','球队安排优先。'+x+'要亲自取消另一边的约定。'));
- const shape=edges.map(v=>v.appeal+'.'+v.act).join('/');
  const arc={a,z,base:'network',mode,shape,fact:edges.some(v=>v.prior)?'debt':'calendar',official:off};
  D.series.push(arc);mark(C,shape,a,z);remember('work',d[0]);remember('errand',e[0]);
  if(rnd('coin')>.5)choices.reverse();
