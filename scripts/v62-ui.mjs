@@ -42,7 +42,10 @@ try{
  assert(id);
  fs.writeFileSync('coach-preview/04-争夺新援.json',JSON.stringify(sample));
  await doIt('import/1');await (await page.$('#upload')).uploadFile('coach-preview/04-争夺新援.json');
- await wait('.match');await doIt('go/market');await doIt('target/'+id);
+ await wait('.match');await doIt('go/market');
+ await page.select('[data-pick=marketFilter]','3');
+ await click('.bids [data-do="target/'+id+'"]');
+ assert.equal(await page.$eval('[data-pick=marketFilter]',e=>e.value),'0');
  await page.select('[data-pick=out]',target);await wait('[data-do^="bid/"]');
  await page.evaluate(()=>window.scrollTo(0,240));await snap('bid');await doIt('bid/'+id+'/'+target+'/2');
  const after=await save();assert(club(after).shirts.includes(id)&&after.promises.some(q=>q.uid===id));
@@ -78,5 +81,27 @@ try{
   assert.deepEqual(f.report.counts,r.report.counts);
  }
  assert.deepEqual(errors,[]);console.log('DESK BROWSER PASS · FOUR REUSED · FOREGROUND MS',Date.now()-t);
+ let base,who,out;
+ seek:for(let seed=1;seed<=25;seed++){
+  const s=createSeason(3,seeded(seed),null,{seed,mode:'random'});answer(s,'board','safe');
+  for(const uid of Object.keys(s.bids))for(const p of roster(s,s.club)){
+   if(proposal(s,uid,p.id,0).reason)continue;
+   if(bid(structuredClone(s),uid,p.id,0)==='counter'){
+    base=s;who=uid;out=p.id;break seek;
+   }
+  }
+ }
+ assert(base);fs.writeFileSync('base.json',JSON.stringify(base));
+ await doIt('go/save');await doIt('import/2');
+ await (await page.$('#upload')).uploadFile('base.json');
+ await wait('.match');await doIt('go/market');await doIt('target/'+who);
+ await page.select('[data-pick=out]',out);
+ await doIt('bid/'+who+'/'+out+'/0');await wait('[data-do="withdraw/'+who+'"]');
+ const revised=await save(2);assert(revised.bids[who].ask);
+ assert.equal(club(revised).balance,club(base).balance);
+ fs.writeFileSync('coach-preview/05-经纪人还价.json',JSON.stringify(revised));
+ await shot('counter');await doIt('withdraw/'+who);
+ assert.equal((await save(2)).world.contracts[who].club,revised.bids[who].c);
+ assert.deepEqual(errors,[]);console.log('COUNTER UI PASS',who);
 }catch(e){console.log('VIEW',await page.evaluate(()=>document.body.innerText.slice(-500)));throw e}
 finally{await browser.close()}

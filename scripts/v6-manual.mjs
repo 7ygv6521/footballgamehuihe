@@ -32,7 +32,7 @@ try{
  await page.waitForSelector('[data-do="play"]');
  await page.click('[data-do="play"]');
  await page.waitForFunction(()=>!!globalThis.testApp?.game);
- await page.waitForFunction(()=>Object.keys(JSON.parse(sessionStorage.getItem('football-v62-warm'))?.entries||{}).length>=1,{timeout:180000});
+ await page.waitForFunction(()=>Object.keys(JSON.parse(sessionStorage.getItem('football-v62-warm'))?.entries||{}).length===4,{timeout:180000});
  const full=await page.evaluate(()=>{
   const g=globalThis.testApp.game;
   if(g.teams[0].some(p=>p.num===3))throw Error('suspension ignored');
@@ -51,7 +51,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('.app-nav').textContent.includes('已结算'));
  const end=await snap();
  const cache=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('football-v62-warm')));
- assert.equal(cache.token,end.warmToken);assert(Object.keys(cache.entries).length>0);
+ assert.equal(cache.token,end.warmToken);assert.equal(Object.keys(cache.entries).length,4);
  assert(Object.values(cache.entries).every(f=>f.home!==end.club&&f.away!==end.club));
  console.log('PARALLEL PASS',Object.keys(cache.entries).length);
  assert.equal(end.weeks[0].games.filter(g=>g.result).length,1);
@@ -67,7 +67,18 @@ try{
  await page.click('[data-do="go/save"]');await page.click('[data-do="export/1"]');
  for(let i=0;i<100&&!fs.existsSync('Football-V6-save-1.json');i++)await new Promise(r=>setTimeout(r,50));
  assert.deepEqual(JSON.parse(fs.readFileSync('Football-V6-save-1.json','utf8')),end);
- await page.click('[data-do="import/2"]');
+ await page.click('[data-do="go/home"]');
+ const syncTime=Date.now();await page.click('[data-do="simulate"]');
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('football-v62-1')).weeks[0].games.every(g=>g.result),{timeout:180000});
+ const settled=await snap();
+ for(const f of settled.weeks[0].games){
+  const expected=cache.entries[f.id]?.result;if(!expected)continue;
+  assert.deepEqual([f.result.home,f.result.away],[expected.home,expected.away]);
+  assert.deepEqual(f.result.cards,expected.cards);assert.deepEqual(f.report.counts,expected.report.counts);
+ }
+ console.log('WATCH REUSE PASS',Date.now()-syncTime);
+ await page.waitForFunction(()=>!document.querySelector('#app[aria-busy]'));
+ await page.click('[data-do="go/save"]');await page.click('[data-do="import/2"]');
  await (await page.$('#upload')).uploadFile('Football-V6-save-1.json');
  await page.waitForSelector('.match');
  const copy=await page.evaluate(()=>JSON.parse(localStorage.getItem('football-v62-2')));

@@ -226,7 +226,7 @@ app.addEventListener('click',e=>{
    view.newsClub=+a;view.newsKind='all';tab='news';render();window.scrollTo(0,0);return;
   }
   if(cmd==='target'||cmd==='compare'){
-   if(tab!=='market'||cmd==='compare')view=blank();
+   if(tab!=='market'||cmd==='compare'||b.closest('.bids'))view=blank();
    const top=app.querySelector('.transfers .table')?.scrollTop;
    tab='market';view.uid=a;view.out='';render();
    const list=app.querySelector('.transfers .table');
