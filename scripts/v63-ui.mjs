@@ -48,9 +48,9 @@ try{
  }
  await page.setViewport({width:1280,height:820});
  if(process.env.WEEK){
-  await act('simulate');
+  await page.click('[data-do="simulate"]');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('football-v63-1')).weeks[0].games.every(g=>g.result),{timeout:210000});
-  await loaded();await shot('story');
+  await loaded();await shot('story');await click('.duo button');await act('close');
   await click('[data-do^="answer/story"]');assert((await snap()).arcs[0].first);
  }
  assert.deepEqual(errors,[]);
