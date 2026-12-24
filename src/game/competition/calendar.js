@@ -123,7 +123,7 @@ export function afterGame(s,w,f,table,next){
   const t=s.world.clubs[c],win=c===f.home?r.home>r.away:r.away>r.home;
   if(c===f.home)pay(t,s.day,'主场门票',850+t.facilities.stand*120);
   if(w.kind==='league'){
-   pay(t,s.day,'联赛分成',1220);
+   pay(t,s.day,'联赛分成',1360);
    pay(t,s.day,'球员周薪',-wages(s,t));
    if(t.sponsor==='wins'&&win)pay(t,s.day,'胜场赞助',350);
   }else if(win||r.penaltyWinner===c)pay(t,s.day,'杯赛奖金',300*(w.round+1));

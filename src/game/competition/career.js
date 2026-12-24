@@ -1,3 +1,4 @@
+import {scenarios} from './digest.js';
 import {renew,project,recruit,quote,focusPlayer,marketOpen,roster} from './deals.js';
 import {retiring} from './talent.js';
 const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all'});
@@ -98,10 +99,11 @@ app.addEventListener('submit',e=>{
   const coach=document.querySelector('#coach').value.trim();
   if(!coach||/[<>]/.test(coach))throw Error('请输入有效姓名');
   const seed=Number(document.querySelector('#seed').value),mode=document.querySelector('#mode').value;
-  await write(formSlot,createSeason(Number(document.querySelector('#club').value),seeded(seed),null,{coach,seed,mode}));
+  await write(formSlot,createSeason(Number(document.querySelector('#club').value),seeded(seed),null,{coach,seed,mode,scenario:document.getElementById('mission').value}));
  });
 });
 app.addEventListener('change',e=>{
+ if(e.target.id==='mission'){document.getElementById('mission-note').textContent=scenarios[e.target.value][1];return}
  const field=e.target.dataset.pick;if(!field||!s)return;
  const val=e.target.value;
  run(async()=>{
@@ -150,7 +152,11 @@ app.addEventListener('click',e=>{
   }
   if(cmd==='target'){
    if(tab!=='market')view=blank();
+   const top=app.querySelector('.transfers .table')?.scrollTop;
    tab='market';view.uid=a;view.out='';render();
+   const list=app.querySelector('.transfers .table');
+   if(top!=null)list.scrollTop=top;
+   else list?.querySelector('.mine')?.scrollIntoView({block:'nearest'});
    if(innerWidth<=850)document.querySelector('[data-pick=out]')?.closest('section').scrollIntoView();
    return;
   }

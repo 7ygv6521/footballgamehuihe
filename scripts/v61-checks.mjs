@@ -61,3 +61,20 @@ for(const win of [true,false]){
  const n=createSeason(0,seeded(9),a);assert(n.world.alumni[last.id].retired);assert.notEqual(member(n,0,2).id,last.id);decode(JSON.stringify(n));
 }
 console.log('SAFETY PASS',stories,'promises; malformed saves, upgrade, quota, revision, contracts, transfers, academy and retirement');
+
+for(const scenario of ['roots','crown','rebuild']){
+ let u=createSeason(1,seeded(390),null,{scenario});
+ for(let year=1;year<=4;year++){
+  while(currentWeek(u)){
+   if(waiting(u)){const m=waiting(u);assert(answer(u,m.id,m.choices[0][0]));continue}
+   assert(advanceDate(u,table(u)));if(waiting(u))continue;
+   for(const f of currentWeek(u).games.filter(f=>f.away!==null&&!f.result))recordResult(u,f.id,{home:f.away===1?0:1,away:f.away===1?1:0});
+  }
+  u=decode(JSON.stringify(u));
+  if(year<4)u=createSeason(1,seeded(year),u);
+ }
+ assert(u.world.mandate.closed);
+ assert.equal(u.world.mandate.closed,scenario==='roots'?'未达成':'达成');
+ assert(u.world.mandate.rows.length<=3);
+}
+console.log('CAMPAIGNS PASS');

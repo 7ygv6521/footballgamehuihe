@@ -2,14 +2,14 @@ import {member,exchange,age} from './world.js';
 import {clamp,group,rating,years,club,wage,price,retiring,sign,release,scout,fairWage,eventLog,pay,random,mood} from './talent.js';
 export const marketOpen=s=>s.day<0||s.day===56&&s.weeks[10].games.every(f=>f.result);
 export const payroll=(s,t)=>t.shirts.reduce((a,id)=>a+s.world.contracts[id].wageK,0);
-export const ceiling=t=>1950+Math.min(200,Math.max(0,Math.floor(t.balance/200)));
+export const ceiling=t=>1780+Math.min(340,Math.max(0,Math.floor((t.balance-(t.debt||0))/80)));
 export const pending=(s,id)=>s.promises.some(q=>q.uid===id&&!q.done);
 export const roster=(s,c)=>club(s,c).shirts.map(id=>s.world.people[id]);
 export function renewal(s,p){
  const a=s.world.contracts[p.id],t=club(s,a.club);
  const salary=Math.max(fairWage(s,p),Math.round(a.wageK*(years(s,p)>=31?.83:1.04)))+Math.ceil((60-p.trust)/3);
  const cost=salary*4;
- const reason=retiring(s,p)?'决定退役':a.until!==s.season?'合同还未到期':p.trust<28?'拒绝谈判':t.balance<cost?'签字费不足':payroll(s,t)-a.wageK+salary>ceiling(t)?'超出周薪上限':'';
+ const reason=retiring(s,p)?'决定退役':a.until!==s.season?'合同还未到期':p.trust<28?'拒绝谈判':t.balance<cost?'签字费不足':salary>a.wageK&&payroll(s,t)-a.wageK+salary>ceiling(t)?'超出周薪上限':'';
  return {reason,cost,salary};
 }
 export function renew(s,uid,c=s.club){
@@ -95,9 +95,10 @@ export function market(s){
  // AI clubs target a weak link, but cannot ignore their wage bill or bid twice for one player.
  for(const t of s.world.clubs.filter(t=>t.id!==s.club).sort((a,b)=>a.balance-b.balance)){
   const c=t.id, squad=roster(s,c);
-  const quality=p=>rating(p)+Math.min(6,p.room*.4)-Math.max(0,years(s,p)-28);
+  const longView=t.operations==='safe'?.5:.25;
+  const quality=p=>rating(p)+Math.min(8,p.room*longView)-Math.max(0,years(s,p)-28);
   const ordered=squad.sort((a,b)=>quality(a)-quality(b));
-  const weak=ordered.slice(0,8);
+  const weak=ordered.slice(0,9);
   const best=s.world.free.flatMap(id=>{
    const p=s.world.people[id],q=weak.find(a=>group(p)===group(a));
    if(!q||quality(p)-quality(q)<4)return [];
@@ -105,7 +106,7 @@ export function market(s){
    if(deal.reason||t.balance-deal.cost<7000)return [];
    return [{id,out:q.id,gain:quality(p)-quality(q)-deal.cost/700-(deal.salary-wage(s,q))/6}];
   }).sort((a,b)=>b.gain-a.gain)[0];
-  if(best&&best.gain>1&&rng()<.75)recruit(s,best.id,best.out,c);
+  if(best&&best.gain>1&&rng()<(t.operations==='push'?.88:.68))recruit(s,best.id,best.out,c);
   const available=roster(s,c).filter(p=>!s.signed.includes(p.id)&&!retiring(s,p)).sort((a,b)=>rating(b)-rating(a));
   for(const tier of [3,10]){
    const p=available[tier+Math.floor(rng()*5)];

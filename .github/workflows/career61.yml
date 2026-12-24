@@ -6,6 +6,22 @@ on:
 permissions:
   contents: read
 jobs:
+  marathon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/v61-marathon.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: continuous-evidence
+          path: continuous.json
   stress:
     runs-on: ubuntu-latest
     timeout-minutes: 115

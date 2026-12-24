@@ -1,3 +1,4 @@
+import {mandate,review} from './digest.js';
 import {beginCareer,experience,closeRound} from './director.js';
 import {storyRound} from './stories.js';
 import {waiting} from './calendar.js';
@@ -29,6 +30,7 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?structuredClone(previous.plan):defaultPlan(),
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
+  if(!previous)mandate(s,options.scenario||"free");
   openYear(s);beginCareer(s,previous);
   s.strength=CLUBS.map((_,i)=>strength(s,i));
   refreshGoals(s);
@@ -123,6 +125,7 @@ export function recordResult(s,id,result) {
   if(w.kind==='cup'&&w.round===3)closeCup(s);
   afterGame(s,w,f,table,currentWeek(s));
   if(currentWeek(s)!==w){closeRound(s,w);storyRound(s,w,table(s))}
+  if(!currentWeek(s))review(s,table(s),cupWinner(s));
   return true;
 }
 

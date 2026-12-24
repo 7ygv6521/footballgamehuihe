@@ -35,6 +35,7 @@ export function validateSeason(s){
 }
 export function validateDirector(s){
  const w=s.world;
+ if(w.mandate)assert(['free','roots','rebuild','crown'].includes(w.mandate.type)&&list(w.mandate.rows)&&w.mandate.rows.length<=3,'执教委托');
  assert(s.directorVersion===1&&int(w.sequence,0,10000000)&&w.alumni&&list(w.free)&&list(s.prospects)&&list(s.promises)&&list(s.news)&&list(s.signed)&&list(s.listed),'生涯版本');
  assert(s.startBalance?.length===10&&s.strength?.length===10,'开季资料');
  const registered=new Set(w.clubs.flatMap(t=>t.shirts));

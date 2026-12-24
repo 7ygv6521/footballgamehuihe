@@ -19,7 +19,7 @@ export function resolveStory(s,item,key){
  case 'camp':
   if(key==='rest'){
    for(const uid of t.shirts)if(s.energy?.[uid])s.energy[uid].value=Math.min(100,s.energy[uid].value+14);
-  }else for(const uid of Object.keys(t.training))s.world.people[uid].xp+=25;
+  }else{if(!Object.keys(t.training).length)for(const p of roster(s,s.club).sort((a,b)=>b.room-a.room).slice(0,2))t.training[p.id]=0;for(const uid of Object.keys(t.training))s.world.people[uid].xp+=25;}
   break;
  case 'team':
   if(key==='back'){
@@ -61,7 +61,7 @@ export function storyRound(s,w,rows){
  const pick=a=>a[Math.floor(random(s,'request'+r)()*a.length)];
  if(r===1)offer(s,pick(juniors.slice(0,3)),r,'小将来敲门',3,5);
  if(r===6||r===12){
-  note(s,'camp-'+r,'调整训练负荷','休整立即恢复全队 14 点体能，上限 100。加练给当前专项组每人 25 点训练积累。'+(!Object.keys(t.training).length?'专项组为空，请先在青训页指定人选。':''),[['rest','全队休整'],['work','专项加练']],{story:'camp'});
+  note(s,'camp-'+r,'调整训练负荷','休整立即恢复全队 14 点体能，上限 100。加练给当前专项组每人 25 点训练积累。'+(!Object.keys(t.training).length?'专项组为空，选择加练会自动选拔两名成长空间最大的球员。':''),[['rest','全队休整'],['work','专项加练']],{story:'camp'});
  }
  if(r===7){
   const crisis=rank>t.target&&me.l>=3;

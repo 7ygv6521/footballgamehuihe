@@ -1,4 +1,4 @@
-import {strength,exchange} from './world.js';
+import {exchange} from './world.js';
 import {remember} from './honours.js';
 import {clamp,group,rating,years,club,initPlayer,retiring,sign,release,scout,eventLog,cleanPool,note,mood,random,improve,pay,skills} from './talent.js';
 import {renew,market,roster,project,trainingLimit} from './deals.js';
@@ -22,7 +22,7 @@ export function beginCareer(s,previous=null,migrated=false){
     const candidate=(c===s.club?previous.prospects:[]).map(k=>w.people[k]).find(a=>group(a)===group(p)&&w.contracts[a.id]?.club===null);
     const kid=candidate||scout(s,group(p),'academy',t.facilities.academy);
     sign(s,c,i+1,kid,candidate?52:62,3,true);
-    pay(t,s.day,'补员培养费 · '+kid.name,candidate?-350:-950);
+    pay(t,s.day,'补员培养费 · '+kid.name,candidate?-350:-650);
     eventLog(s,c,retired?'退役':'离队',id,'由 '+kid.name+' 接班');
    }else{
     const rng=random(s,'age/'+id);
@@ -86,7 +86,12 @@ function train(s,t,round){
   else if(apps<round*.2&&years(s,p)>21)mood(p,p.drive==='好强'?-10:-5);
  }
  if(c===s.club)return;
- if(round===12&&t.balance>17300)project(s,['training','academy','stand'][Math.floor(rng()*3)],c);
+ if(round===12&&t.balance>23500&&!t.debt){
+  const types=['training','academy','stand'];
+  const priority=types[(t.id+Math.floor(rng()*2))%3];
+  const choice=[priority,...types].find(k=>!project(s,k,c,true).reason);
+  if(choice)project(s,choice,c);
+ }
  if(round===18){
   const squad=roster(s,c).sort((a,b)=>rating(b)-rating(a));
   for(const [i,p] of squad.entries())if((i<16||years(s,p)<=22||t.balance>26000)&&t.balance>2500)renew(s,p.id,c);

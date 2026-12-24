@@ -1,4 +1,5 @@
-import {CLUBS,table,currentWeek,label,availableEnergy,ban} from './season.js';
+import {snapshot,scenarios} from './digest.js';
+import {CLUBS,table,currentWeek,cupWinner,label,availableEnergy,ban} from './season.js';
 import {matchDay,dateLabel,mine} from './calendar.js';
 import {group,grades,club,years,rating,skills,focusNames,badge,wage,retiring,retireAge} from './talent.js';
 import {marketOpen,renewal,ceiling,payroll,trainingLimit,grounds,project,roster,quote} from './deals.js';
@@ -73,19 +74,19 @@ export function marketView(s,state){
   const pick=possible.find(p=>p.id===state.out)||possible.find(p=>!quote(s,t.id,player.id,p.id).reason)||possible[0];
   const d=quote(s,t.id,player.id,pick.id);
   const diff=x=>x>0?'<strong>+'+x+'</strong>':x<0?'<span class="warn">'+x+'</span>':'·';
-  compare=who(s,player)+'<p>'+(source(player.id)===2?'与'+CLUBS[d.source]+'互换球员，结算差价。':'空出一个名额，原球员将离队。')+' 新合同三季。</p>'+
+  compare=who(s,player)+'<small>成长空间 '+player.room+' 点 · 预计 '+retireAge(player)+' 岁退役</small>'+'<p>'+(source(player.id)===2?'与'+CLUBS[d.source]+'互换球员，结算差价。':'空出一个名额，原球员将离队。')+' 新合同三季。</p>'+
   '<div class="line">送出 '+select('out',Object.fromEntries(possible.map(p=>[p.id,p.name+' · '+rating(p)+' 分'])),pick.id)+'</div>'+
   '<div class="diffs">'+skills.map((x,i)=>'<div><small>'+x+'</small><b>'+player.attributes[i]+'</b> '+diff(player.attributes[i]-pick.attributes[i])+'</div>').join('')+'</div>'+
   '<p>新周薪 '+money(d.salary)+'（净变动 '+money(d.salary-wage(s,pick))+'）<br>签约后资金 '+money(t.balance-d.cost)+' · 含离队补偿 '+money(d.exit)+'</p>'+
   (d.reason?'<p class="warn">'+esc(d.reason)+'</p>':btn('sign/'+player.id+'/'+pick.id,'确认'+(source(player.id)===3?'提拔':'签约')+'　'+(d.cost>=0?'支出 ':'收入 ')+money(Math.abs(d.cost)),'primary'));
  }
  const end=roster(s,t.id).filter(p=>w.contracts[p.id].until===s.season||retiring(s,p));
- return intro+'<div class="cols"><div>'+card('球探名单',names+'<p>季前和联赛第 9 轮后各开放一次。推进到下一轮即关闭，每队每窗两笔。必须同组换人，待兑现承诺的球员不能送走。评分按位置关键能力折算，空间为剩余可成长点数。</p>',filters)+'</div><div>'+card('引援比较',compare)+card('本季合同到期 · '+end.length,end.map(p=>'<div class="line contract">'+linkTo(s,p.id)+'<small>'+esc(p.primaryPos)+' · '+(retiring(s,p)?'退役':renewal(s,p).reason||'可续约')+'</small></div>').join('')||'<p>没有即将到期的合同。</p>')+'</div></div>';
+ return intro+'<div class="cols transfers"><div>'+card('球探名单',names+'<p>季前和联赛第 9 轮后各开放一次。推进到下一轮即关闭，每队每窗两笔。必须同组换人，待兑现承诺的球员不能送走。评分按位置关键能力折算，空间为剩余可成长点数。</p>',filters)+'</div><div>'+card('引援比较',compare)+card('本季合同到期 · '+end.length,end.map(p=>'<div class="line contract">'+linkTo(s,p.id)+'<small>'+esc(p.primaryPos)+' · '+(retiring(s,p)?'退役':renewal(s,p).reason||'可续约')+'</small></div>').join('')||'<p>没有即将到期的合同。</p>')+'</div></div>';
 }
 export function finances(s){
  const t=club(s),left=18-table(s).find(x=>x.club===s.club).played;
  const home=s.weeks.filter(w=>w.kind==='league').flatMap(w=>w.games.filter(f=>f.home===s.club&&!f.result)).length;
- const budget=t.balance+left*(1220-payroll(s,t))+home*(850+120*t.facilities.stand)-170*Object.values(t.facilities).reduce((a,b)=>a+b,0)*(left>0?1:0);
+ const budget=t.balance+left*(1360-payroll(s,t))+home*(850+120*t.facilities.stand)-170*Object.values(t.facilities).reduce((a,b)=>a+b,0)*(left>0?1:0);
  return '<div class="metrics">'+stat('可用资金',money(t.balance))+stat('剩余工资',money(left*payroll(s,t)))+stat('基础收支后',money(budget))+stat('未还垫款',money(t.debt||0))+'</div>'+
  card('建设计划 · 每季一项','<div class="slots">'+Object.entries(grounds).map(([k,[title,_,desc]])=>{
   const {reason,cost}=project(s,k,s.club,true);
@@ -126,7 +127,7 @@ export function miniHub(s){
  const last=s.weeks.flatMap(w=>w.games).filter(g=>g.result&&[g.home,g.away].includes(s.club)).at(-1);
  return (urgent?card('待兑现的出场承诺',promises(s),btn('go/team','调整名单','link')):'')+
  (marketOpen(s)?card(s.day<0?'季前窗口':'冬季窗口','<p>本次还可签 '+(2-t.trades)+' 人。推进日历后关窗，续约和专项训练仍可调整。</p><div class="actions">'+btn('go/market','查看引援')+btn('go/academy','安排训练')+'</div>'):!currentWeek(s)?
- card('季末交接','<p>合同到期或退役的球员共 '+expiring.length+' 人。离队时自动补入同组青训球员，每人支付 35 万或 95 万培养费。</p>',btn('go/market','处理合同','link')):'')+
+ card('季末交接','<p>合同到期或退役的球员共 '+expiring.length+' 人。离队时自动补入同组青训球员，每人支付 35 万或 65 万培养费。</p>',btn('go/market','处理合同','link')):'')+
  (last?card('上场战报 · '+CLUBS[last.home]+'　'+last.result.home+' – '+last.result.away+'　'+CLUBS[last.away],gameNotes(s,last),btn('go/calendar','全部赛果','link')):'');
 }
 export function logView(s,state){
@@ -137,4 +138,19 @@ export function logView(s,state){
  const transfers=s.news.filter(n=>n.c!==s.club&&['签约','交换','提拔'].includes(n.what)).length;
  const highlight=rows[0].played?CLUBS[rows[0].club]+' 以 '+rows[0].pts+' 分领跑，领先次席 '+(rows[0].pts-rows[1].pts)+' 分':'新赛季揭幕在即';
  return '<div class="cols"><div>'+card(highlight,'<p>其他九队已登记 '+transfers+' 次引援。可查看各队的合同与球员变化。</p><div class="actions">'+select('newsClub',{'-1':'所有俱乐部',...CLUBS},state.newsClub)+select('newsKind',{all:'全部动态',move:'人员流动',成长:'训练成长',续约:'续约',基建:'建设'},state.newsKind)+'</div><div class="feed">'+list(s,feed)+'</div>')+'</div><div>'+card('承诺记录',promises(s))+card('历季回顾',old||'<p>完成第一个赛季后，可回顾历年决定和球队变化。</p>')+'</div></div>';
+}
+
+export function mandatePanel(s,full=false){
+ const m=s.world.mandate,end=!currentWeek(s);
+ if((!m||m.type==='free'||m.closed&&m.rows.at(-1)?.season!==s.season)&&!end&&!full)return '';
+ const u=snapshot(s,table(s),cupWinner(s)),played=table(s)[0].played;
+ const summary=end?card('赛季复盘','<div class="review">'+stat('联赛积分',u.points)+stat('能力提升',u.growth+' 次')+stat('兑现承诺',u.kept+' 次')+stat('资金变化',money(u.net))+'</div>'):'';
+ if(!m||m.type==='free')return summary;
+ const [title,goal]=scenarios[m.type];
+ const detail=m.type==='roots'?'青训出场　'+u.prospects.map(([name,n])=>esc(name)+' '+n).join(' · '):
+  m.type==='rebuild'?'现金 '+money(u.cash)+' · 待还 '+money(u.debt):
+  '联赛 '+(m.rows.some(r=>r.league)||played===18&&u.league?'已夺冠':'尚未夺冠')+'　杯赛 '+(m.rows.some(r=>r.cup)||u.cup?'已夺冠':'尚未夺冠');
+ return summary+card(title+' · '+(m.closed||'第 '+(m.rows.length+1)+' / 3 季'),'<p>'+goal+'</p>'+
+ ((!m.closed||m.rows.at(-1).season===s.season)?'<strong>'+detail+'</strong>':'')+
+ m.rows.map(r=>'<p>第 '+r.season+' 季　联赛第 '+r.rank+' 名 · '+r.points+' 分'+(r.cup?' · 杯赛冠军':'')+' · 青训主力 '+r.youth+' 人</p>').join(''));
 }
