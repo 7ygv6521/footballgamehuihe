@@ -21,4 +21,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/voices/check-life.mjs && node scripts/voices/real.mjs
+      - name: Check public preview and transcript after Pages build
+        run: |
+          set -e
+          base=https://7ygv6521.github.io/footballgamehuihe/game-v6-4-life/
+          for i in $(seq 1 24); do
+            if curl --fail -Ls "${base}career.html?rev=$GITHUB_SHA" -o /tmp/live && grep -q 'V6.4' /tmp/live; then break; fi
+            sleep 5
+          done
+          grep 'V6.4' /tmp/live
+          for file in career.js career.css career-worker.js main.js stories.html dialogue.txt dialogue.json five.json; do
+            curl -fsSL "$base$file" -o "/tmp/$file" -w 'LIVE %{url_effective} %{http_code} %{size_download}\n'
+          done
+          node -e "const a=require('/tmp/dialogue.json');const b=require('/tmp/five.json');if(a.length!==2442||b.length!==5)process.exit(1);console.log('LIVE TRANSCRIPT',a.length,b.length)"
+          curl -fsSL https://7ygv6521.github.io/footballgamehuihe/game-v6-3/ -o /tmp/prior -w 'OLD %{http_code}\n'
