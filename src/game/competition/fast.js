@@ -1,40 +1,88 @@
-// Only other clubs' fixtures can be warmed. Results are never written by a worker.
-// The match token binds a tab-local, disposable cache to the completed human game.
+// Only the main thread can commit results. Warm caches exclude the human fixture.
+// Key by the actual AI squads, fixture, calendar, suspensions and kickoff energy.
+import {availableEnergy,ban,matchDay} from './calendar.js';
 export function solve(worker,season,week,fixture){
  return new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>reject(Error('单场计算超时，请重试本轮。已完成的场次会保留。')),180000);
   const finish=(fn,msg)=>{clearTimeout(timeout);worker.onerror=worker.onmessage=null;fn(msg)};
+  const timeout=setTimeout(()=>finish(reject,Error('单场计算超时，已完成的场次会保留。')),180000);
   worker.onerror=e=>finish(reject,Error(e.message||'单场计算中断'));
   worker.onmessage=e=>e.data.error?finish(reject,Error(e.data.error)):finish(resolve,e.data.result);
-  worker.postMessage({season,week,fixture});
+  try{worker.postMessage({season,week,fixture})}catch(e){finish(reject,e)}
  });
 }
 const storageKey='football-v62-warm';
-export function warm(s,w,token){
- if(!s.world.parallel||!token)return;
- const jobs=w.games.filter(f=>!f.result&&f.away!==null&&f.home!==s.club&&f.away!==s.club);
+const eligible=(s,f)=>!f.result&&f.away!==null&&f.home!==s.club&&f.away!==s.club;
+function stamp(s,w,f){
+ return JSON.stringify([s.session,s.season,f.id,...[f.home,f.away].map(c=>{
+  const t=s.world.clubs[c];
+  return [c,s.world.people[t.boss].profile,s.weeks.some(k=>matchDay(k)>matchDay(w)&&matchDay(k)-matchDay(w)<=4&&k.games.some(g=>g.away!==null&&[g.home,g.away].includes(c))),
+   t.shirts.slice(0,16).map((id,i)=>{const p=s.world.people[id];return [id,p.attributes,p.preferences,p.tendency,ban(s,w.kind,c,i+1),availableEnergy(s,w,c,i+1)]})];
+ })]);
+}
+function readCache(){
+ try{return JSON.parse(sessionStorage.getItem(storageKey))}catch{return null}
+}
+export function cached(s,f,w){
+ if(!s.world.parallel||!eligible(s,f))return;
+ const c=readCache(),entry=c?.entries?.[f.id];
+ if(!entry||c.token&&c.token!==s.warmToken||entry.key!==stamp(s,w,f))return;
+ return entry.result;
+}
+let work;
+export function cancelWarm(){
+ if(!work)return;
+ work.stopped=true;
+ for(const worker of work.workers){
+  worker.onmessage?.({data:{error:'取消预演'}});worker.terminate();
+ }
+ work=null;
+}
+export function warm(s,w,token=null){
+ if(!s?.world.parallel||!w||s.prepared!==w.kind+'-'+w.round||!s.session){cancelWarm();return}
+ const jobs=w.games.filter(f=>eligible(s,f));
+ const keys=jobs.map(f=>stamp(s,w,f)),version=JSON.stringify([token,keys]);
+ if(work?.version===version)return;
+ cancelWarm();
  if(!jobs.length)return;
- const worker=new Worker(globalThis.careerEngineURL||'./career-worker.js');
- let closed=false;
- const stop=()=>{closed=true;worker.terminate()};
- window.addEventListener('pagehide',stop,{once:true});
+ const old=readCache();
  const cache={token,season:s.season,session:s.session,entries:{}};
- (async()=>{
-  for(const f of jobs){
-   if(closed)break;
-   const result=await solve(worker,s,w,f);
-   if(closed)break;
-   cache.entries[f.id]={home:f.home,away:f.away,result};
-   sessionStorage.setItem(storageKey,JSON.stringify(cache));
-  }
- })().catch(()=>{}).finally(stop);
+ const save=()=>{try{sessionStorage.setItem(storageKey,JSON.stringify(cache))}catch{}};
+ const state=work={version,pending:new Map(),workers:[],stopped:false};
+ const update=()=>{
+  const el=document.querySelector('[data-warm]');
+  if(el)el.textContent='其他场次已演算 '+Object.keys(cache.entries).length+' / '+jobs.length+' · 确认后才保存';
+ };
+ const open=[];
+ jobs.forEach((f,i)=>{
+  const entry=old?.entries?.[f.id];
+  if(entry?.key===keys[i]&&(!old.token||old.token===token||old.token===s.warmToken))cache.entries[f.id]=entry;
+  else open.push(i);
+ });
+ save();update();
+ const thin={...s,history:[],inbox:[],stats:{},news:[]};
+ async function lane(){
+  let worker;
+  try{
+   while(!state.stopped&&open.length){
+    const i=open.shift(),f=jobs[i];
+    worker??=new Worker(globalThis.careerEngineURL||'./career-worker.js');
+    if(!state.workers.includes(worker))state.workers.push(worker);
+    const pending=solve(worker,thin,w,f).catch(()=>null);
+    state.pending.set(f.id,pending);
+    const result=await pending;
+    state.pending.delete(f.id);
+    if(state.stopped||!result)return;
+    cache.entries[f.id]={home:f.home,away:f.away,key:keys[i],result};save();update();
+   }
+  }finally{worker?.terminate()}
+ }
+ state.open=open;
+ const lanes=token?1:(navigator.hardwareConcurrency||2)>=6?2:1;
+ for(let i=0;i<lanes;i++)lane().catch(()=>{});
 }
-export function cached(s,f){
- try{
-  if(!s.warmToken||[f.home,f.away].includes(s.club))return;
-  const c=JSON.parse(sessionStorage.getItem(storageKey));
-  if(!c||c.token!==s.warmToken||c.session!==s.session||c.season!==s.season)return;
-  const entry=c.entries[f.id];
-  if(entry&&entry.home===f.home&&entry.away===f.away)return entry.result;
- }catch{}
+export function takeWarm(s,w,games){
+ // The foreground owns the queue from now on. Join in-flight jobs, never start two copies.
+ if(work)work.open.length=0;
+ return games.map(f=>cached(s,f,w)||(eligible(s,f)&&work?.pending.get(f.id))||null);
 }
+if(typeof window!=='undefined')window.addEventListener('pagehide',cancelWarm);

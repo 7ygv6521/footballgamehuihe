@@ -168,3 +168,9 @@ select[data-pick^="train/"]{font-size:13px;min-height:34px;padding:6px 8px}
 
 .promise-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:14px}
 .promise-pick select{flex:1;min-width:120px}
+
+.working.small{top:auto;background:none;pointer-events:none;place-items:end}
+.working.small>div{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:10px 14px;box-shadow:0 4px 25px #0009;pointer-events:auto}
+.working.small>div>:not(.browse,h3){display:none}
+body:has(.working.small) main{padding-bottom:86px}
+[data-warm]{margin-top:12px}

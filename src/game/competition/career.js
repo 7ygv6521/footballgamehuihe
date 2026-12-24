@@ -1,5 +1,5 @@
 import {giveStart} from './retention.js';
-import {solve,cached} from './fast.js';
+import {solve,takeWarm,warm,cancelWarm} from './fast.js';
 import {scenarios} from './digest.js';
 import {renew,project,recruit,quote,focusPlayer,marketOpen,roster} from './deals.js';
 import {retiring} from './talent.js';
@@ -19,9 +19,16 @@ function tell(message,keep=false){
  clearTimeout(timeout);notice.textContent=message;
  if(!keep)timeout=setTimeout(()=>{notice.textContent=''},4500);
 }
+let browsing=false;
 function render(){
  app.innerHTML=s?office(s,tab,slot,pick,view):lobby(formSlot);paintHeads();
  const m=document.getElementById('manager');
+ if(browsing||document.querySelector('.working')){
+  for(const el of app.querySelectorAll('select,input,button,a')){
+   if(/^(go|profile|scout|close|player|clubNews)(\/|$)/.test(el.dataset.do||''))continue;
+   if(el.tagName==='A')el.removeAttribute('href');else el.disabled=true;
+  }
+ }else try{warm(s,s&&currentWeek(s))}catch{cancelWarm()}
  if(m){showManager(m,s,busy);m.querySelector('details').open=true}
 }
 function load(n){
@@ -63,9 +70,10 @@ async function simulate(){
  start.history=[];start.inbox=[];start.stats={};
  stop=false;
  let cursor=0,done=0,failed=null,queue=Promise.resolve();
- const supplied=games.map(f=>cached(start,f));
+ games.sort((a,b)=>Number([b.home,b.away].includes(s.club))-Number([a.home,a.away].includes(s.club)));
+ const supplied=takeWarm(start,w,games);
  const box=document.createElement('div');box.className='working';
- box.innerHTML='<div><small>比赛日</small><h3></h3><progress max="'+games.length+'"></progress><p>每场独立保存，停止后可继续。</p><button>本场结束后停止</button></div>';
+ box.innerHTML='<div><small>比赛日</small><h3></h3><progress max="'+games.length+'"></progress><p>每场独立保存，停止后可继续。</p><button>本场结束后停止</button> <button class="browse">边等边查看球队</button></div>';
  const lines=games.map(f=>{
   const item=document.createElement('div');item.className='live-line';
   for(const text of [CLUBS[f.home],'待赛',CLUBS[f.away]]){
@@ -75,6 +83,12 @@ async function simulate(){
  });
  document.body.append(box);
  box.querySelector('button').onclick=()=>{stop=true;box.querySelector('button').disabled=true};
+ const toggle=box.querySelector('.browse');
+ toggle.onclick=()=>{
+  browsing=!browsing;box.classList.toggle('small',browsing);
+  toggle.textContent=browsing?'查看赛况':'边等边查看球队';
+  if(browsing){tab='team';render();window.scrollTo(0,0)}
+ };
  function progress(){box.querySelector('h3').textContent='正在演算　'+done+' / '+games.length;box.querySelector('progress').value=done}
  progress();
  async function lane(){
@@ -82,7 +96,7 @@ async function simulate(){
   try{
    while(!stop&&!failed&&cursor<games.length){
     const i=cursor++,fixture=games[i];lines[i].textContent=supplied[i]?'同步中':'比赛中';
-    const result=supplied[i]||await solve(worker??=new Worker('./career-worker.js'),start,w,fixture);
+    const result=(await supplied[i])||await solve(worker??=new Worker('./career-worker.js'),start,w,fixture);
     queue=queue.then(()=>commit(live=>{
      if(live.season!==start.season||!recordResult(live,fixture.id,result))throw Error('赛程发生变化，已停止');
     }));
@@ -93,7 +107,7 @@ async function simulate(){
  }
  const concurrency=Math.min(games.length,(navigator.hardwareConcurrency||2)>=6?3:2);
  try{await Promise.all(Array.from({length:concurrency},lane));if(failed)throw failed}
- finally{box.remove()}
+ finally{cancelWarm();browsing=false;box.remove()}
  tab='home';render();tell('已保存 '+done+' 场比赛');
 }
 app.addEventListener('submit',e=>{
@@ -141,6 +155,15 @@ upload.onchange=()=>run(async()=>{
 app.addEventListener('click',e=>{
  const b=e.target.closest('button[data-do],button[data-award]');if(!b)return;
  const [cmd,a,value]=(b.dataset.do||'claim').split('/');
+ if(browsing&&busy){
+  if(cmd==='scout'){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();return}
+  if(cmd==='close'){document.getElementById('player-info').close();return}
+  if(cmd==='go')tab=a;
+  else if(cmd==='player'||cmd==='profile'){tab='team';pick=+a}
+  else if(cmd==='clubNews'){tab='news';view.newsClub=+a;view.newsKind='all'}
+  else return;
+  render();window.scrollTo(0,0);return;
+ }
  run(async()=>{
   if(cmd==='menu'){formSlot=0;s=null;render();return}
   if(cmd==='load'){load(+a);return}

@@ -77,6 +77,7 @@ export function teamCare(s,c,played){
 }
 export function createOffice(s,previous=null,migrated=false){
  if(s.career62)return;
+ if(!migrated)s.world.parallel??=true;
  s.career62=1;s.discovered=[];s.windowNo=s.day<0?1:s.day===56?2:0;s.bids={};s.lost=[];s.arcs=[];s.featured=[];
  s.world.press??={};s.world.changes??=[];
  for(const t of s.world.clubs){
