@@ -19,7 +19,7 @@ export function beginCareer(s,previous){
     continue;
    }
    const rng=random(s,'contract/'+p.id);
-   const out=retiring(s,p)||a.until<s.season&&rng()>stay(s,p,c).chance;
+   const out=a.leaveAtEnd===true||retiring(s,p)||a.until<s.season&&rng()>stay(s,p,c).chance;
    if(out){missing.push(n);continue}
    if(a.until<s.season){a.until=s.season+1;a.wageK=fairWage(s,p);memory(s,p.id,'与'+t.name+'续约两年')}
    if(years(s,p)>=32&&rng()<.56){
