@@ -85,5 +85,29 @@ console.log('CAMPAIGNS PASS');
 
 const {matchReport}=await import('../src/game/competition/reports.js');
 const item=matchReport({state:{actionHistory:[{round:5,side:0,action:'pass',scoreAfter:[0,0]},{round:6,side:0,action:'shoot',actorProfile:{number:9},scoreAfter:[1,0]},{round:7,side:1,action:'carry',scoreAfter:[1,0]}]}},[8,5],{home:5,away:8});
-assert.deepEqual(item,{goals:[[6,8,9,0,1]],counts:[[0,1,0],[1,0,1]]});
+assert.deepEqual(item,{goals:[[6,8,9,0,1,'goal',8]],counts:[[0,1,0],[1,0,1]]});
 console.log('MATCH REPORT PASS');
+
+const {giveStart,placeOptions}=await import('../src/game/competition/retention.js');
+for(const n of [12,17,22]){
+ const a=fresh(),id=a.world.clubs[0].shirts[n-1];
+ assert(!giveStart(a,id,9));
+ a.promises.push({uid:id,start:0,need:3,deadline:5});
+ a.discipline['league/'+id]={ban:1,yellow:0};
+ assert(!giveStart(a,id,9));
+ delete a.discipline['league/'+id];
+ assert(placeOptions(a,id).choices.length===10);
+ assert(!giveStart(a,id,1));assert(giveStart(a,id,9));assert(!giveStart(a,id,9));
+ assert(a.plan.starters.some(k=>a.world.clubs[0].shirts[k-1]===id));
+ assert(!a.stats[id]);decode(JSON.stringify(a));
+}
+console.log('PROMISE LINEUP PASS');
+
+const {appearances}=await import('../src/game/competition/reports.js');
+const odd={teams:[[{num:4}],[{num:1}]],state:{actionHistory:[
+ {side:1,action:'shoot',actorProfile:{number:9},scoreAfter:[0,1]},
+ {side:0,action:'pass',actorProfile:{number:4},scoreAfter:[0,2],rules:{lastTouch:{side:0,num:4},verdict:{kind:'goal',side:1}}},
+ {side:0,action:'pass',scoreAfter:[0,3]}]}};
+assert.equal(appearances(odd,[5,8])[8][9][0],1);
+assert.deepEqual(matchReport(odd,[5,8],{home:5}).goals.map(r=>r[5]),['goal','own','unknown']);
+console.log('ATTRIBUTION PASS');

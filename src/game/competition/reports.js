@@ -1,4 +1,12 @@
 import {personId} from './world.js';
+function scorer(e,t){
+ const n=e.actorProfile?.number;
+ if(e.side===t&&Number.isInteger(n)&&n>=1&&n<=16)return [t,n,'goal'];
+ const last=e.rules?.lastTouch;
+ const confirmed=e.rules?.verdict?.kind==='goal'&&e.rules.verdict.side===t;
+ if(confirmed&&last?.side===1-t&&Number.isInteger(last.num)&&last.num>=1&&last.num<=16)return [1-t,last.num,'own'];
+ return [t,null,'unknown'];
+}
 // Match numbers only cross this boundary once. Store who actually played and the shirt on the day.
 export function appearances(game,ids){
  const out={},state=game.state;
@@ -8,12 +16,18 @@ export function appearances(game,ids){
   for(const [team,n] of state.careerChanges||[])if(team===side)shirt.add(n);
   out[club]=Object.fromEntries([...shirt].filter(Boolean).map(n=>[n,[0,0]]));
  }
+ // An actor in a completed event actually appeared, even if the final roster
+ // no longer contains them and an older substitution log omitted the exit.
+ for(const e of state.actionHistory||[]){
+  const n=e.actorProfile?.number;
+  if(out[ids[e.side]]&&Number.isInteger(n)&&n>=1&&n<=16)out[ids[e.side]][n]??=[0,0];
+ }
  const score=[0,0];let pass;
  for(const e of state.actionHistory||[]){
   const side=e.side,num=e.actorProfile?.number,team=out[ids[side]];
   if(e.scoreAfter){
    for(let t=0;t<2;t++){
-    if(e.scoreAfter[t]>score[t]&&side===t&&team?.[num]){
+    if(e.scoreAfter[t]>score[t]&&scorer(e,t)[2]==='goal'&&team?.[num]){
      team[num][0]++;
      if(pass?.side===t&&pass.to===e.actor&&pass.num!==num&&team[pass.num])team[pass.num][1]++;
     }
@@ -56,8 +70,8 @@ export function matchReport(game,ids,f){
   if(!e.scoreAfter)continue;
   for(let t=0;t<2;t++){
    if(e.scoreAfter[t]>score[t]){
-    const n=e.side===t&&Number.isInteger(e.actorProfile?.number)?e.actorProfile.number:null;
-    goals.push([e.round||0,ids[t],n,e.scoreAfter[home],e.scoreAfter[1-home]]);
+    const [actor,n,kind]=scorer(e,t);
+    goals.push([e.round||0,ids[t],n,e.scoreAfter[home],e.scoreAfter[1-home],kind,ids[actor]]);
    }
    score[t]=e.scoreAfter[t];
   }

@@ -5,9 +5,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
-  carryover:
+  attribution:
+    strategy:
+      matrix:
+        batch: [0, 1, 2, 3]
+    env:
+      BATCH: ${{ matrix.batch }}
     runs-on: ubuntu-latest
     timeout-minutes: 115
     steps:
@@ -17,15 +21,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-      - uses: actions/download-artifact@v4
-        with:
-          name: continuous-evidence
-          path: real-run
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 51541834081
-      - run: node scripts/v61-journey.mjs
+      - run: node scripts/v61-checks.mjs
+      - run: node scripts/v61-postmortem.mjs

@@ -110,7 +110,7 @@ export function recordResult(s,id,result) {
   }
   if(matchResult.report){
     const {goals,counts}=matchResult.report;
-    f.report={counts,goals:goals.map(([r,c,n,a,b])=>[r,c,n?personId(s,c,n):null,a,b])};
+    f.report={counts,goals:goals.map(([r,c,n,a,b,kind,actor])=>[r,c,n?personId(s,actor,n):null,a,b,kind])};
     delete matchResult.report;
   }
   f.result=matchResult;

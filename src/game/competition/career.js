@@ -1,3 +1,4 @@
+import {giveStart} from './retention.js';
 import {solve,cached} from './fast.js';
 import {scenarios} from './digest.js';
 import {renew,project,recruit,quote,focusPlayer,marketOpen,roster} from './deals.js';
@@ -152,6 +153,11 @@ app.addEventListener('click',e=>{
    const link=document.createElement('a');
    link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
    link.download=cmd==='rescue'?'Football-V61-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+  }
+  if(cmd==='give'){
+   const shirt=Number(document.getElementById('promise-'+a).value);
+   await commit(l=>{if(!giveStart(l,a,shirt))throw Error('首发计划有变化，请重新选择')});
+   tell('已调整首发计划，可在战术页继续修改');render();return;
   }
   if(cmd==='scout'){
    const dialog=document.getElementById('player-info');dialog.innerHTML=inspectPlayer(s,a);dialog.showModal();paintHeads();return;

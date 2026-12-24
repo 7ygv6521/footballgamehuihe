@@ -1,4 +1,4 @@
-import {clubReport,reportLink,race,dossier} from './retention.js';
+import {clubReport,reportLink,race,dossier,promiseAction} from './retention.js';
 export const inspectPlayer=(s,id)=>dossier(s,id,who);
 import {snapshot,scenarios} from './digest.js';
 import {CLUBS,table,currentWeek,cupWinner,label,availableEnergy,ban} from './season.js';
@@ -41,7 +41,7 @@ const focusControl=(t,p)=>select('train/'+p.id,{'-1':'不参加',...focusNames},
 function promises(s){
  const arr=s.promises.map(q=>{
   const v=q.actual??((s.stats[q.uid]?.teams[s.club]?.games||0)-q.start);
-  return '<article><div class="line">'+(club(s).shirts.includes(q.uid)?linkTo(s,q.uid):peopleName(s,q.uid))+'<strong>'+(q.done||'第 '+q.deadline+' 轮截止')+'</strong></div><p>出场 '+v+' / '+q.need+' 次 · 包含杯赛与替补</p><progress max="'+q.need+'" value="'+v+'"></progress></article>';
+  return '<article><div class="line">'+(club(s).shirts.includes(q.uid)?linkTo(s,q.uid):peopleName(s,q.uid))+'<strong>'+(q.done||'第 '+q.deadline+' 轮截止')+'</strong></div><p>出场 '+v+' / '+q.need+' 次 · 包含杯赛与替补</p><progress max="'+q.need+'" value="'+v+'"></progress>'+promiseAction(s,q)+'</article>';
  });
  return arr.join('')||'<p>收到出场请求后，可以给球员机会，也可以明确拒绝。</p>';
 }
@@ -103,8 +103,12 @@ export function gameNotes(s,f){
   const a=report.counts[0][i],b=report.counts[1][i];
   return '<div><span>'+a+'</span><small>'+name+'动作</small><span>'+b+'</span></div>';
  }).join('')+'</div>'+
- report.goals.map(([r,c,id,a,b])=>'<div class="goal-line"><small>第 '+r+' 回合</small><b>'+a+' – '+b+'</b><span>'+CLUBS[c]+'　'+(id?reportLink(s,id):'进球')+'</span></div>').join(''):'';
- return plays+[f.home,f.away].map(c=>{
+ report.goals.map(([r,c,id,a,b,kind])=>'<div class="goal-line"><small>第 '+r+' 回合</small><b>'+a+' – '+b+'</b><span>'+CLUBS[c]+'　'+(id?reportLink(s,id)+(kind==='own'?' 乌龙':''):'未记录得分者')+'</span></div>').join(''):'';
+ const legacy=!report?[f.home,f.away].map(c=>{
+  const missing=(f.home===c?f.result.home:f.result.away)-(f.lineups[c]||[]).reduce((a,l)=>a+l[1],0);
+  return missing>0?'<small>'+CLUBS[c]+' · 旧记录有 '+missing+' 球未归入个人统计</small>':'';
+ }).join(''):'';
+ return plays+legacy+[f.home,f.away].map(c=>{
   const players=f.lineups[c]||[];
   if(!players.length)return '';
   const lines=players.filter(([,g,a])=>g||a).map(([id,g,a])=>peopleName(s,id)+(g?' '+g+'球':'')+(a?' '+a+'助':''));

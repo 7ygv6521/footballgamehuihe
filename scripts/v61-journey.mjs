@@ -53,6 +53,16 @@ try{
   assert(f.report);assert.equal(f.report.goals.length,f.result.home+f.result.away);
  }
  await doIt('go/mail');await shot('third-season');
+ const req=first.inbox.find(m=>m.story==='request'&&!m.answer);
+ if(req){
+  await doIt('answer/'+req.id+'/yes');
+  if(await page.$('[data-do="give/'+req.uid+'"]')){
+   await doIt('give/'+req.uid);
+   const u=await save();
+   assert(u.plan.starters.some(n=>u.world.clubs[u.club].shirts[n-1]===req.uid));
+   console.log('START PROMISE PASS',req.uid);
+  }
+ }
  await doIt('go/save');await doIt('restore/2');
  assert.equal((await save(2)).season,2);
  assert.equal((await save(1)).season,3);

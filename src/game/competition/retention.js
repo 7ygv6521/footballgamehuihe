@@ -1,3 +1,5 @@
+import {exchange} from './world.js';
+import {ban,mine} from './calendar.js';
 import {CLUBS,currentWeek,table} from './season.js';
 import {roster} from './deals.js';
 import {rating,club,group,grades,years,wage,skills} from './talent.js';
@@ -54,4 +56,29 @@ export function race(s){
  const caption=next?'与第 '+current+' 名'+CLUBS[next.club]+' 相差 '+(next.pts-me.pts)+' 分':'领先第二名 '+(me.pts-rows[1].pts)+' 分';
  return card('联赛走势','<p>'+caption+'。'+gap+'。</p>'+
  (ranks.length?'<div class="race" aria-label="各轮排名">'+ranks.map((n,i)=>'<div title="第 '+(i+1)+' 轮 · 第 '+n+' 名" style="height:'+(118-9*n)+'px" class="'+(n<=target?'made':'')+'">'+n+'</div>').join('')+'</div><small>每列代表一轮，数字为排名，亮色表示达到目标。</small>':'')+'<p>近五场常规时间　'+recent+'</p>',btn('go/league','积分榜','link'));
+}
+
+// Offer one explicit lineup change. Never auto-select on behalf of the manager.
+export function placeOptions(s,uid){
+ const t=club(s),n=t.shirts.indexOf(uid)+1,p=s.world.people[uid],starts=s.plan.starters;
+ if(!n||!s.promises.some(q=>q.uid===uid&&!q.done))return {reason:'已结束'};
+ const next=s.weeks.find(w=>mine(s,w));
+ if(next&&ban(s,next.kind,s.club,n))return {reason:'下一场已排定比赛停赛'};
+ if(starts.includes(n))return {reason:'已列入首发计划'};
+ const choices=starts.filter(k=>k!==1&&k!==16).map(k=>[k,s.world.people[t.shirts[k-1]]]).sort(([,a],[,b])=>
+  Number(group(b)===group(p))-Number(group(a)===group(p))||rating(a)-rating(b));
+ return {n,choices};
+}
+export function giveStart(s,uid,shirt){
+ const {n,choices}=placeOptions(s,uid);
+ if(!choices?.some(([k])=>k===shirt))return false;
+ if(n>16)return exchange(s,s.club,n,s.club,shirt);
+ const i=s.plan.starters.indexOf(shirt);
+ s.plan.starters[i]=n;return true;
+}
+export function promiseAction(s,q){
+ if(q.done)return '';
+ const {n,choices,reason}=placeOptions(s,q.uid);
+ if(reason)return '<p>'+reason+'</p>';
+ return '<label class="promise-pick">替下<select id="promise-'+q.uid+'">'+choices.map(([k,p])=>'<option value="'+k+'">'+k+' · '+esc(p.name)+' · '+esc(p.primaryPos)+'</option>').join('')+'</select>'+btn('give/'+q.uid,'安排首发')+'</label><small>'+(n>16?'储备队员会与选定首发交换号码。':'被替下的球员进入替补席。')+'首发计划保留至下次调整。</small>';
 }
