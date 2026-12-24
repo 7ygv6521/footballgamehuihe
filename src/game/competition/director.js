@@ -68,6 +68,7 @@ function stepDraft(s){
  }
  for(const id of d.pool)w.free.push(id);
  d.active=false;d.pool=[];
+ if(s.season>1)rebuildOpponents(s);
  s.strength=w.clubs.map(t=>strength(s,t.id));
  note(s,'draft-end','选秀结束 · 管理层来信','本届 50 人，未被选中的新人已进入自由市场。董事会要求联赛前 '+club(s).target+' 名。');
 }
@@ -95,6 +96,29 @@ export function closeRound(s,w){
     }
    }
    if(c===s.club&&f.lineups[c].some(([id])=>s.world.people[id].breakYear===s.season&&rating(s.world.people[id])>=90))remember(s,'worldClass','在任内突破至位置评分 90 分');
+  }
+ }
+}
+
+// Returning clubs reassess after the draft. Teams cannot take a registered player from the user.
+function rebuildOpponents(s){
+ const w=s.world;
+ for(const c of s.draft.order){
+  if(c===s.club)continue;
+  const t=club(s,c),rng=random(s,'recruit/'+c);
+  if(rng()>.62)continue;
+  const incumbents=roster(s,c).filter(p=>w.contracts[p.id].since<s.season&&stay(s,p,c).close<2).sort((a,b)=>rating(a)-rating(b));
+  for(const old of incumbents){
+   const p=w.free.map(id=>w.people[id]).filter(p=>group(p)===group(old)&&!retiring(s,p)&&rating(p)>rating(old)+5).sort((a,b)=>rating(b)-rating(a))[0];
+   if(!p)continue;
+   const salary=fairWage(s,p);
+   const cost=Math.max(0,salary-w.contracts[old.id].wageK)*18;
+   if(cost>t.budget-t.spent||rng()>.76-.013*p.aim*(t.target-4))break;
+   const n=t.shirts.indexOf(old.id)+1;
+   release(s,old);sign(s,c,n,p,salary);t.spent+=cost;
+   memory(s,old.id,'与'+t.name+'协商离队');memory(s,p.id,'自由加盟'+t.name,old.id);
+   eventLog(s,c,'签约',p.id,'自由加盟，接替'+old.name);
+   break;
   }
  }
 }

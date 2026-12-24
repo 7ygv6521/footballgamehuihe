@@ -8,7 +8,7 @@ let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult} from './season.js';
 import {advanceDate,waiting,answer,mine} from './calendar.js';
 import {exchange,seeded} from './world.js';
-import {read,change,active,select,slots,checkpoint,legacy,decode,install,rawSave,beginFixture} from './save.js';
+import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture} from './save.js';
 import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
 
 const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
@@ -163,7 +163,6 @@ app.addEventListener('click',e=>{
   if(cmd==='menu'){formSlot=0;s=null;render();return}
   if(cmd==='load'){load(+a);return}
   if(cmd==='new'){s=null;formSlot=+a;render();return}
-  if(cmd==='legacy'){await write(free(),decode(legacy()));return}
   if(cmd==='copy'){await write(free(),decode(JSON.stringify(s)));return}
   if(cmd==='import'){importSlot=+a;upload.click();return}
   if(cmd==='restore'){const old=checkpoint();if(!old)throw Error('回退点不可用');await write(+a,old);return}
