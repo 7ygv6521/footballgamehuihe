@@ -68,7 +68,7 @@ export function table(s) {
 const key=(kind,club,num)=>[kind,club,num].join('/');
 export const ban=(s,kind,club,num)=>s.discipline[key(kind,club,num)]?.ban||0;
 // League fixtures are seven days apart, cup ties three days after the league.
-const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
+export const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
 export function availableEnergy(s,w,club,num){
   const last=s.energy?.[club+'/'+num];
   if(!last)return 100; // Previous saves, new seasons and unused players.
