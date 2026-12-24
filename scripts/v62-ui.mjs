@@ -43,12 +43,12 @@ try{
  await doIt('import/1');await (await page.$('#upload')).uploadFile('coach-preview/04-争夺新援.json');
  await wait('.match');await doIt('go/market');await doIt('target/'+id);
  await page.select('[data-pick=out]',target);await wait('[data-do^="bid/"]');
- await snap('bid');await doIt('bid/'+id+'/'+target+'/2');
+ await page.evaluate(()=>window.scrollTo(0,240));await snap('bid');await doIt('bid/'+id+'/'+target+'/2');
  const after=await save();assert(club(after).shirts.includes(id)&&after.promises.some(q=>q.uid===id));
  await doIt('go/staff');await page.select('[data-pick=scoutGroup]','1');
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('football-v62-1')).world.clubs[3].scoutGroup===1);
  await doIt('hire/1/3');await doIt('hire/2/2');const hired=await save();
- assert(hired.discovered.length===3&&club(hired).crew[1].level===3);await snap('staff');
+ assert(hired.discovered.length===3&&club(hired).crew[1].level===3);await page.evaluate(()=>window.scrollTo(0,0));await snap('staff');
  await page.setViewport({width:390,height:844});for(const tab of ['team','market','staff','home']){
   await doIt('go/'+tab);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=391),tab);
  }

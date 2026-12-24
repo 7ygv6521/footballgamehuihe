@@ -80,9 +80,10 @@ export function marketView(s,state){
   const diff=x=>x>0?'<strong>+'+x+'</strong>':x<0?'<span class="warn">'+x+'</span>':'·';
   compare=who(s,player)+character(s,player)+'<small>成长空间 '+player.room+' 点 · 预计 '+retireAge(player)+' 岁退役</small>'+'<p>'+(source(player.id)===2?'与'+CLUBS[d.source]+'互换球员，结算差价。':'空出一个名额，原球员将离队。')+' 新合同三季。</p>'+
   '<div class="line">送出 '+select('out',Object.fromEntries(possible.map(p=>[p.id,p.name+' · '+rating(p)+' 分'])),pick.id)+'</div>'+
-  '<div class="diffs">'+skills.map((x,i)=>'<div><small>'+x+'</small><b>'+player.attributes[i]+'</b> '+diff(player.attributes[i]-pick.attributes[i])+'</div>').join('')+'</div>'+
+  (liveBid(s,player.id)?'<details><summary>展开 12 项能力对比</summary>':'')+
+  '<div class="diffs">'+skills.map((x,i)=>'<div><small>'+x+'</small><b>'+player.attributes[i]+'</b> '+diff(player.attributes[i]-pick.attributes[i])+'</div>').join('')+'</div>'+(liveBid(s,player.id)?'</details>':'')+
   '<p>新周薪 '+money(d.salary)+'（净变动 '+money(d.salary-wage(s,pick))+'）<br>签约后资金 '+money(t.balance-d.cost)+' · 含离队补偿 '+money(d.exit)+'</p>'+
-  (d.reason?'<p class="warn">'+esc(d.reason)+'</p>':candidates(s,player,pick.id,btn('sign/'+player.id+'/'+pick.id,'确认'+(source(player.id)===3?'提拔':'签约')+'　'+(d.cost>=0?'支出 ':'收入 ')+money(Math.abs(d.cost)),'primary')));
+  (d.reason?'<p class="warn">'+esc(d.reason)+'</p>':candidates(s,player,pick,btn('sign/'+player.id+'/'+pick.id,'确认'+(source(player.id)===3?'提拔':'签约')+'　'+(d.cost>=0?'支出 ':'收入 ')+money(Math.abs(d.cost)),'primary')));
  }
  const end=roster(s,t.id).filter(p=>w.contracts[p.id].until===s.season||retiring(s,p));
  return intro+raceList(s)+'<div class="cols transfers"><div>'+card('球探名单',names+'<p>季前和联赛第 9 轮后各开放一次。推进到下一轮即关闭，每队每窗两笔。必须同组换人，待兑现承诺的球员不能送走。评分按位置关键能力折算，空间为剩余可成长点数。</p>',filters)+'</div><div>'+card('引援比较',compare)+card('本季合同到期 · '+end.length,end.map(p=>'<div class="line contract">'+linkTo(s,p.id)+'<small>'+esc(p.primaryPos)+' · '+(retiring(s,p)?'退役':renewal(s,p).reason||'可续约')+'</small></div>').join('')||'<p>没有即将到期的合同。</p>')+'</div></div>';

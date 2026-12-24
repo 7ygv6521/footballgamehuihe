@@ -1,6 +1,6 @@
 import {resolveIncident,situation,reaction} from './dynamics.js';
 import {club,years,rating,group,improve,pay,eventLog,note,mood,retiring,random} from './talent.js';
-import {roster} from './deals.js';
+import {roster,pending} from './deals.js';
 import {remember} from './honours.js';
 const apps=(s,uid)=>s.stats[uid]?.teams[s.club]?.games||0;
 function offer(s,p,round,title,need,period){
@@ -58,10 +58,10 @@ export function storyRound(s,w,rows){
   remember(s,'dressingRoom','力挺球队后四轮拿到 '+(me.pts-s.crisis.pts)+' 分');
   note(s,'crisis','更衣室重拾信心','球队四轮拿下至少八分，教练履历已更新。');
  }
- const juniors=squad.filter(p=>years(s,p)<=22&&group(p)!==0).sort((a,b)=>b.room-a.room||rating(b)-rating(a));
+ const juniors=squad.filter(p=>!pending(s,p.id)&&years(s,p)<=22&&group(p)!==0).sort((a,b)=>b.room-a.room||rating(b)-rating(a));
  const seniors=squad.filter(p=>years(s,p)>=28).sort((a,b)=>rating(b)-rating(a));
  const pick=a=>a[Math.floor(random(s,'request'+r)()*a.length)];
  if(r===1)offer(s,pick(juniors.slice(0,3)),r,'小将来敲门',3,5);
  situation(s,w,rows);
- if(r===11)offer(s,pick(squad.filter(p=>years(s,p)>22&&apps(s,p.id)<6&&group(p)!==0&&!retiring(s,p)).sort((a,b)=>rating(b)-rating(a)).slice(0,3)),r,'替补希望回到场上',3,4);
+ if(r===11)offer(s,pick(squad.filter(p=>!pending(s,p.id)&&years(s,p)>22&&apps(s,p.id)<6&&group(p)!==0&&!retiring(s,p)).sort((a,b)=>rating(b)-rating(a)).slice(0,3)),r,'替补希望回到场上',3,4);
 }
