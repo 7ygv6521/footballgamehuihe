@@ -7,7 +7,7 @@ function effects(L,e){
  return e.effects.map(v=>'<span class="life-delta">'+names(L,v.a)+' × '+names(L,v.b)+'　'+esc(v.was)+' → '+esc(v.now)+'</span>').join('');
 }
 function story(L,e,history=false){
- const heading=e.prev?'<div class="life-cause">前情　'+esc(L.history[e.prev-1]?.title)+'</div>':e.contextText?'<div class="life-cause">'+esc(e.contextText)+'</div>':'';
+ const heading=e.prev?'<div class="life-cause">前情　'+esc([L.history[e.prev-1]?.title,L.history[e.prev-1]?.answer,L.history[e.prev-1]?.follow||L.history[e.prev-1]?.result].filter(Boolean).join('　·　'))+'</div>':e.contextText?'<div class="life-cause">'+esc(e.contextText)+'</div>':'';
  const lines=e.paras?spoken(e):e.lines.map(l=>{
   const i=l.indexOf('：“');
   return i<0?'<p>'+esc(l)+'</p>':'<p class="life-quote"><b>'+esc(l.slice(0,i))+'</b>'+esc(l.slice(i+1))+'</p>';
@@ -35,7 +35,7 @@ export function popup(s){
  const e=L.note?L.history[L.note-1]:L.queue[0];if(!e)return '';
  const done=!!L.note;
  const details=e.k==='机会'?'以实际出场为准，首发和替补登场均可。联赛和杯赛都算，停赛和轮空顺延。仅进入名单不算。':e.k==='续约'?'举荐会立即送达董事会，能否续约还要双方同意。':e.k==='转会'?'递交请求会立即得到董事会答复。批准后球员在合同届满时离队。':'';
- return '<dialog id="life-scene" aria-labelledby="life-title"><article><div class="life-top"><small>'+clock(e)+'　·　'+(done?'处理结果':'需要你决定')+'</small><small>'+esc(e.role)+'　'+names(L,e.u)+'</small></div>'+
+ return '<dialog id="life-scene" aria-labelledby="life-title"><article><div class="life-top"><small>'+clock(e)+'　·　'+(done?'处理结果':'需要你决定')+'</small><small>'+(e.paras?esc(e.fixture):esc(e.role)+'　'+names(L,e.u))+'</small></div>'+
  '<h2 id="life-title">'+esc(e.title)+'</h2>'+
  (done?'<p class="life-choice">你的决定　'+esc(e.answer)+'</p><p>'+esc(e.result)+'</p>'+effects(L,e)+'<div class="life-buttons">'+btn('lifeOk',L.queue.length?'处理下一件事':'返回办公室','primary')+'</div>':
  story(L,e)+(details?'<p class="life-help">'+details+'</p>':'')+'<div class="life-buttons">'+e.choices.map((x,i)=>btn('lifeReply/'+e.id+'/'+i,'<i>0'+(i+1)+'</i>'+esc(x))).join('')+'</div>')+

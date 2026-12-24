@@ -4,12 +4,11 @@ export function roll(s){
  for(const c of s)z=Math.imul(z^c.charCodeAt(0),16777619);
  return (z>>>0)/4294967296;
 }
-export function book(){return {round:0,people:{},seen:{},role:{},draft:[],hooks:[],year:0}}
+export function book(){return {round:0,people:{},seen:{},role:{},draft:[],year:0}}
 const pos=['门将','后卫','中场','前锋'];
 const streak=(arr,test)=>{let n=0;for(let i=arr.length-1;i>=0&&test(arr[i]);i--)n++;return n};
 const say=(id,text)=>({id,text});
 const opt=(text,result,sign=0)=>({text,result,sign});
-const sum=a=>a.reduce((n,x)=>n+x,0);
 export function begin(b,F){
  const {y,team,squad,drafts,names}=F;
  if(b.year===y)return;
@@ -94,10 +93,10 @@ export function readDate(b,F,m){
  }
  const pool=[];
  function put(key,tone,priority,a,buddy,title,recall,lines,choices=[],later=false){
-  if(!a||!P(a)||b.seen[key]&&y-b.seen[key]<10||b.leads.includes(a)||b.count>=3)return;
+  if(!a||!P(a)||(b.seen[key]&&y-b.seen[key]<10)||b.leads.includes(a)||b.count>=3)return;
   if(later&&date>=119)return;
   const ageGap=y-(b.seen[key]||-99);
-  const weight=priority-(priority<12&&random('chance-'+key)<.45?4.8:0)+random(key+a+date)*1.6-(ageGap<14?1.2:0)-(b.role[a]>=y-1?1:0)-(b.tones?.includes(tone)?1.4:0);
+  const weight=priority-(priority<12&&random('chance-'+key)<.45?4.8:0)+random(key+a+date)*1.6-(ageGap<16?3:0)-(b.role[a]>=y-1?1:0)-(b.tones?.includes(tone)?1.4:0);
   pool.push({key,tone,weight,a,b:buddy||null,title,recall,lines,choices,later,fixture,stamp,y,date});
  }
  const dramas=people.filter(played),keepers=people.filter(i=>role(i)===0),stars=dramas.filter(a=>g(a)>0).sort((a,z)=>g(z)-g(a)),top=stars[0];
@@ -132,7 +131,7 @@ export function readDate(b,F,m){
    ['决赛前，他托你给父亲留了张票。散场后，他翻遍父亲拍的视频，一秒捧杯的画面都没找到。',
     '终场哨响，镜头一直追着他，从替补席跑到门前，一把抱住了'+(firstKeeper?N(firstKeeper):'队友')+'。',say(a,'爸，您坐那么远，怎么认出我的？'),'父亲把视频又倒回去了一次。“你从那头跑过来，我可一下就找到你了。”']);
  }
- const sulk=recent.slice().reverse().find(e=>e.k==='机会'&&unplayed.includes(e.a));
+ const sulk=recent.slice().reverse().find(e=>e.k==='机会'&&date-e.d<=24&&unplayed.includes(e.a));
  const idle=sulk?.a||vacant;
  if(idle)put('console','赌约',sulk?8:6,idle,null,'他在掌机里解雇了你',
    sulk?N(idle)+'最近找你谈过出场机会，今天没上。':N(idle)+'连续三场没出场。',
@@ -202,9 +201,9 @@ export function readDate(b,F,m){
    '这是'+N(firstGoal)+'在你手下的第一个进球。此前他已经出场'+(P(firstGoal).matches-1)+'次。',
    ['球场旁的饮料店曾说，他进第一球那天，全店免费。店主已经退休两年，今晚却坐在收银台边。','“我是来付钱的。接店的小两口又没跟他打赌。”',say(firstGoal,'他给我留了张小票，教练，您看看背面。'),'背面写着他每一次出场的日期。']);
  const back=stars.find(a=>P(a).priorDry>=5&&P(a).g>g(a));
- if(back)put('blank','队友',9,back,null,'录像里多出来的十秒',
+ if(back)put('blank','队友',9,back,null,'他只要进球前的十秒',
    N(back)+'结束了连续'+P(back).priorDry+'次出场没进球的日子。',
-   ['他让录像师剪掉今天的进球，只留出脚前的十秒。','他把画面停在球还没到脚下的一刻。替补席上已经有人站起来准备庆祝。',say(back,'我那时候都不信我能进。您看他们。')]);
+   ['他让录像师剪掉今天的进球，只留出脚前的十秒。','画面停在球还没到脚下的那一刻。替补席上，队友们已经站起来准备庆祝了。','那天晚上，他把这张截图设成了手机壁纸。']);
  if(top&&role(top)===1)put('wrong','日常',6,top,null,'模型少了一块',
    '后卫'+scorer+'今天进了球，桌上足球厂商请他拍广告。',
    [say(top,'他们让我指一指，我是从哪儿进的球。'),'他把代表自己的小人往前推。铁杆卡住了。厂商把说明书翻到最后，也没找到让后卫跑到前场的办法。'],
@@ -236,7 +235,7 @@ export function readDate(b,F,m){
    ['球迷会送来一张上次的球票，要他签名。',say(top,'签今天这张吧？'),'“两张都得签。我儿子上次哭着说再也不来了。”','那孩子从父亲背后探出头：“我没说。我说的是再也不跟他坐一块，他哭得比我还响。”']);
  if(oldGame&&oldGame.gf===gf&&oldGame.ga===ga&&firstKeeper)put('loop','旧账',8,firstKeeper,null,'旧报纸又送来了',
    '上次碰到'+rival+'，从我们这边看也是'+gf+'比'+ga+'。',
-   [say(firstKeeper,'报摊老板把两份报纸摆在一块，问我哪个是今天的。'),'他把手指按在合影里自己额头的位置。“这张。上回发际线还在这儿。”']);
+   ['报摊老板把两份报纸并排摆好，遮住日期，请他找出今天那张。','他只看了一眼合影就选对了。老板要他讲讲战术上的差别。','他叹了口气，指指自己往后退了半寸的发际线。']);
 
  if(!league&&loss&&firstKeeper)put('exit','队友',7,firstKeeper,null,'走错的通道',
    '我们被'+rival+'淘汰了。'+N(firstKeeper)+'留在通道里等最后一名队友。',
@@ -246,7 +245,7 @@ export function readDate(b,F,m){
    ['记者追问是不是研究过每个罚球手。他把纸展开，朝外那面写满了箭头。','背面只有一行字。“想不起来就随便扑。回来的时候我们都在这里。”']);
  if(top&&loss)put('mute','家人',6,top,null,'静音的进球集锦',
    scorer+'进了球，球队输了。他回家后连手机都不愿意看。',
-   ['妹妹剪了一段视频，只留了进球后他做鬼脸的那一秒，反复播放。',say(top,'你不嫌烦？'),'她把手机转给你看。“他一输球就不接电话。我就截下这一秒。我妈问他好不好，我给她看这个。”']);
+   ['妹妹把他的进球录像剪到只剩下一秒。那一秒，他冲着镜头做了个鬼脸。','妈妈又问他今天过得怎么样。妹妹把手机递过去，没给她看比分。']);
  if(firstKeeper&&streakW>=3)put('socks','队友',7,firstKeeper,chair?boardId:null,'连胜的秘密',
    '连续赢了'+streakW+'场，门将'+N(firstKeeper)+'坚持那双幸运袜子不能洗。',
    [say(boardId,'你们谁能说服他？明天赞助商来参观。'),'队务偷偷把你拉到一边。“一直是我洗的。他每晚闻一闻，还说运气越来越好了。”'],
@@ -257,7 +256,7 @@ export function readDate(b,F,m){
    [opt('写上今天散会的时间','他默默把背包里的游戏机交给了助教。'),opt('让他亲自打电话解释','他拨通电话，老实交代了复盘的是哪款游戏。',1)]);
  if(bench&&P(bench).matches&&age(bench)>=27)put('tailor','家人',5,bench,null,'袖口多了个扣子',
   '今天'+N(bench)+'没有上场。散场后，他却要走了自己那件没穿过的球衣。',
-  ['他把球衣铺平，拆下袖口里多缝的一颗扣子。',say(bench,'我爸手不太听使唤了。医生让他每天练习扣扣子，他嫌丢人。'),'“我就说更衣室的洗衣机老刮坏衣服，队里离不开他。”']);
+  ['他小心地拆掉袖口的一颗扣子，和球衣一起装好，带回家请父亲帮忙缝上。','父亲的手术后需要练习手指活动，却嫌康复练习没意思。'+N(bench)+'告诉他，俱乐部的洗衣机总刮掉扣子。','老人这周修好了全队的球衣，还托他带了把扳手回来。明天，他要亲自来修洗衣机。']);
  if(bench&&P(bench).matches===0&&enough>=5)put('sticker','街坊',6,bench,fanId,'最难抽到的那一张',
   N(bench)+'一直没能在你手下出场。本季的球星卡却已经印好了。',
   ['一个孩子抱着卡册堵在门口，问能不能拿三个队长换一个他。',say(bench,'我有这么值钱？'),'“全班就我相信你真在这支队里。你能陪我去见见他们吗？”'],
@@ -279,7 +278,7 @@ export function readDate(b,F,m){
  const returning=dramas.find(a=>P(a).apps.slice(-4).join()==='false,false,false,true');
  if(returning)put('dent','队友',6,returning,null,'替补席上的凹痕',
    N(returning)+'连续缺席三场后，今天终于上场。',
-   ['他趴在替补席底下找东西。队务说，那个被他坐出凹痕的旧座椅已经换掉了。',say(returning,'我知道。下面有张纸，给下一个坐这儿的人。'),'队务拍了拍新椅子。“放心，给你贴回去了。”','上面只有五个字。“鞋带先系好。”']);
+   ['他回到替补席，发现那张被他坐出凹痕的椅子换了。','他急忙俯身去摸。还好，队务把那张写给下一位替补的纸条也移到了新椅子底下。','纸条上只有五个字。','鞋带先系好。']);
  const con=stars.find(a=>P(a).lastGoal===b.round-1);
  if(con)put('alarm','家人',6,con,null,'进球的闹钟',
    N(con)+'连续两场进球。两次庆祝，他都指了指手腕。',
@@ -295,7 +294,7 @@ export function readDate(b,F,m){
   if(v>=2)put('map','街坊',3,a,null,'从看台到球场有多远',t+'赛后，一个孩子要他在球场地图上标出自己以前坐的位置。',
    ['他画了个圈。孩子量了量，从那个座位到草皮，沿台阶走只有四十多步。','“你走了多久？”',say(a,'我啊。从小学三年级走到现在。')]);
   if(v>=3)put('audio','家人',3,a,null,'一场只有一个人的转播',t+'他每次踢完都要找助教借录像。',
-   ['原来爷爷眼睛看不清，他得把整场解说一遍。助教戴上耳机听了十分钟。','“怎么一直在说你往哪儿跑，球呢？”',say(a,'老爷子说，球又不是他孙子。')]);
+   ['他在给视力不好的爷爷录解说。助教听了十分钟，整段只有他自己往哪儿跑、歇了几秒、弯腰系了几次鞋带，一个字都没提到球。','这是老爷子特地要求的。球又不是他的孙子。']);
   if(v>=4)put('shirt','日常',3,a,null,'签名练习册',t+'他在停车场被孩子拦住，在练习册上签了名字。',
    ['等人走了，助教才看见那页纸上印着“请家长确认”。',say(a,'我刚给谁签了什么？'),'半小时后，那孩子带着妈妈跑了回来。“我妈说她也想要一个。背面空着。”']);
   if(v>=5)put('statue','街坊',3,a,null,'最矮的雕像',t+'街口的孩子用纸箱做了个等身的他。',
