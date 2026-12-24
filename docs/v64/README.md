@@ -13,3 +13,11 @@
 - 进度通过原有的本机生涯存档保存。V6.3 老存档不会回补过去没记录的对话。旧剧情已有的待办可以继续结算；新剧情通过主动弹窗处理。核心比赛规则不变。
 
 [页面十季回归、桌面与窄屏检查](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51601458378) 处理 228 个决定，24 次从提示排进首发。[同档三条分支](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51601539600) 使用完整比赛核对兑现，构造停赛与错过机会的对照。
+
+### 玩家页面
+
+在生涯里推进日历，遇到重要事件会弹出对话。选项要在继续之前处理，决定落盘后可以查看结果。执教手记保留原文和所有回答，支持导出文本。当前精确按比赛回写核对的是出场承诺。联赛和杯赛都算，轮空与停赛顺延，储备和未登场的替补不算。轮换前确认被换下的队员，首发安排会沿用。倒数最后一次机会有赛前确认提醒。续约、转会请求当场提交并结算回应，不能保证成功。
+
+[最终界面回归](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51601995201) 在 Node 中使用固定合成比分检验了十季 228 次决定，24 次安排首发。Chrome 检查事件不能用 Esc 略过、重载、手机宽度、手记导出和样本检索。资料中的关系显示与事件结果都用 −2 到 +2。旧版存档内部仍采用原始关系值，避免改变比赛接口。修正了兴趣课对话中队友重复发言。十季原文未覆盖。
+
+相关代码在 src/game/competition/life.js、life-assets.js、life-game.js、life-view.js。验收脚本在 scripts/voices。构建使用 node scripts/build-game.mjs。保留 [V6.3 试玩](https://7ygv6521.github.io/footballgamehuihe/game-v6-3/)。
