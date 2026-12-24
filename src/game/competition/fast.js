@@ -9,7 +9,7 @@ export function solve(worker,season,week,fixture){
   worker.postMessage({season,week,fixture});
  });
 }
-const storageKey='football-v61-warm';
+const storageKey='football-v62-warm';
 export function warm(s,w,token){
  if(!s.world.parallel||!token)return;
  const jobs=w.games.filter(f=>!f.result&&f.away!==null&&f.home!==s.club&&f.away!==s.club);

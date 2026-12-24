@@ -7,7 +7,7 @@ import {answer,advanceDate} from '../src/game/competition/calendar.js';
 import assert from 'node:assert/strict';
 const browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- const original=fs.readFileSync('coach-preview/Football-V6.1.html','utf8');
+ const original=fs.readFileSync('coach-preview/Football-V6.2.html','utf8');
  // In a disposable harness only, capture the module export to advance the actual clock.
  fs.writeFileSync('manual.html',original.replace('try{await import(URL','try{globalThis.testApp=await import(URL'));
  const url=pathToFileURL('manual.html').href,page=await browser.newPage();
@@ -24,15 +24,15 @@ try{
  await (await page.$('#upload')).uploadFile('old.json');
  await page.waitForSelector('.match');
  await page.click('[data-do="go/save"]');await page.click('[data-do="parallel"]');
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('football-v61-1')).world.parallel);
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('football-v62-1')).world.parallel);
  await page.click('[data-do="go/home"]');
- const snap=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('football-v61-1')));
+ const snap=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('football-v62-1')));
  assert.equal((await snap()).energy.H03.value,74);
  if(await page.$('[data-do="advance"]'))await page.click('[data-do="advance"]');
  await page.waitForSelector('[data-do="play"]');
  await page.click('[data-do="play"]');
  await page.waitForFunction(()=>!!globalThis.testApp?.game);
- await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('football-v61-warm'))?.entries,{timeout:180000});
+ await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('football-v62-warm'))?.entries,{timeout:180000});
  const full=await page.evaluate(()=>{
   const g=globalThis.testApp.game;
   if(g.teams[0].some(p=>p.num===3))throw Error('suspension ignored');
@@ -50,7 +50,7 @@ try{
  assert.equal(full.phase,'end');
  await page.waitForFunction(()=>document.querySelector('.app-nav').textContent.includes('已结算'));
  const end=await snap();
- const cache=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('football-v61-warm')));
+ const cache=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('football-v62-warm')));
  assert.equal(cache.token,end.warmToken);
  assert(Object.values(cache.entries).every(f=>f.home!==end.club&&f.away!==end.club));
  console.log('PARALLEL PASS',Object.keys(cache.entries).length);
@@ -70,7 +70,7 @@ try{
  await page.click('[data-do="import/2"]');
  await (await page.$('#upload')).uploadFile('Football-V6-save-1.json');
  await page.waitForSelector('.match');
- const copy=await page.evaluate(()=>JSON.parse(localStorage.getItem('football-v61-2')));
+ const copy=await page.evaluate(()=>JSON.parse(localStorage.getItem('football-v62-2')));
  assert.deepEqual(copy.stats,end.stats);assert.notEqual(copy.session,end.session);
  assert.deepEqual(failures,[]);
  console.log('MANUAL AND IMPORT PASS',JSON.stringify(full));

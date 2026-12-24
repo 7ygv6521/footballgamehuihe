@@ -72,7 +72,7 @@ export function resolveIncident(s,m,k){
  const t=club(s),team=roster(s,s.club),p=team.find(a=>a.id===m.uid);
  if(!p){eventLog(s,s.club,'取消',null,'当事人已经离队，取消安排');return true}
  const xp=(a,n)=>{if(a.room)a.xp+=n};
- const energy=(a,n)=>{const d=s.energy[a.id];if(d)d.value=clamp(d.value+n,0,100)};
+ const energy=(a,n)=>{const d=s.energy?.[a.id];if(d)d.value=clamp(d.value+n,0,100)};
  const starters=s.plan.starters.map(n=>t.shirts[n-1]);
  let result='';
  if(Object.hasOwn(targets,k)){
@@ -95,7 +95,7 @@ export function resolveIncident(s,m,k){
   case 'rest':team.forEach(a=>energy(a,6));break;
   case 'drill':team.forEach(a=>{xp(a,6);mood(a,-1)});break;
   case 'reserves':team.filter(a=>!starters.includes(a.id)).forEach(a=>xp(a,9));break;
-  case 'fan':t.reputation=Math.min(96,t.reputation+1);team.filter(a=>s.energy[a.id]?.day===s.day).forEach(a=>energy(a,-3));break;
+  case 'fan':t.reputation=Math.min(96,t.reputation+1);team.filter(a=>s.energy?.[a.id]?.day===s.day).forEach(a=>energy(a,-3));break;
   case 'dinner':if(t.balance<1650)throw Error('聚餐后要保留 150 万，请选择另一项');pay(t,s.day,'队内聚餐',-150);team.forEach(a=>mood(a,4));break;
   case 'scout':{const q=scout(s,t.scoutGroup);s.world.free.push(q.id);s.discovered.push(q.id);result='发现了'+q.name+'，球员可能收到其他球队报价。';break}
   default:return false;
@@ -125,7 +125,7 @@ export function situation(s,w,rows){
    streak:a>b&&prev&&net(prev)>0,slump:a<b&&prev&&net(prev)<0,leak:b>=2,hot:a>=2,winter:r===9,prewinter:r>=6&&r<9,
    poor:t.balance<10000,rich:t.balance>18000,other:rows[0].club!==s.club,turnover:changes?.season===s.season-1};
  const roles={young:p=>years(s,p)<=22,bench:p=>apps(s,p)<r/2&&group(p)>0,veteran:p=>years(s,p)>=29,leader:p=>influence(s,p)>=3,
-   tired:p=>s.energy[p.id]?.value<65,expiring:p=>s.world.contracts[p.id].until===s.season,new:p=>s.signed.includes(p.id),
+   tired:p=>s.energy?.[p.id]?.value<65,expiring:p=>s.world.contracts[p.id].until===s.season,new:p=>s.signed.includes(p.id),
    unhappy:p=>p.trust<42||p.exitCoach===t.boss,keeper:p=>group(p)===0,back:p=>group(p)===1,mid:p=>group(p)===2,striker:p=>group(p)===3,
    ambitious:p=>traits(s,p).ambition===5,loyal:p=>traits(s,p).loyalty===5,money:p=>traits(s,p).money===5,work:p=>traits(s,p).work===5};
  const candidates=library.flatMap(({condition:k,title,options,category,body},i)=>{

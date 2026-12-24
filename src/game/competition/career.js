@@ -152,7 +152,7 @@ app.addEventListener('click',e=>{
   if(cmd==='export'||cmd==='rescue'){
    const link=document.createElement('a');
    link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
-   link.download=cmd==='rescue'?'Football-V61-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+   link.download=cmd==='rescue'?'Football-V62-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
   }
   if(cmd==='give'){
    const shirt=Number(document.getElementById('promise-'+a).value);
@@ -231,7 +231,7 @@ app.addEventListener('click',e=>{
  });
 });
 window.addEventListener('storage',e=>{
- if(!busy&&s&&e.key==='football-v61-'+slot){s=read(slot);render()}
+ if(!busy&&s&&e.key==='football-v62-'+slot){s=read(slot);render()}
 });
 try{
  const query=new URLSearchParams(location.search);

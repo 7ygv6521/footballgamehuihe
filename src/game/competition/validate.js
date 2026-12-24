@@ -1,3 +1,4 @@
+import {library} from './events.js';
 import {keep} from './world.js';
 import {group} from './talent.js';
 const assert=(ok,name)=>{if(!ok)throw Error('存档中的'+name+'不完整，请换用备份')};
@@ -42,6 +43,13 @@ export function validateDirector(s){
  if(w.mandate)assert(['free','roots','rebuild','crown'].includes(w.mandate.type)&&list(w.mandate.rows)&&w.mandate.rows.length<=3,'执教委托');
  assert(s.directorVersion===1&&int(w.sequence,0,10000000)&&w.alumni&&list(w.free)&&list(s.prospects)&&list(s.promises)&&list(s.news)&&list(s.signed)&&list(s.listed),'生涯版本');
  assert(s.startBalance?.length===10&&s.strength?.length===10,'开季资料');
+ assert(s.career62===1&&int(s.windowNo,0,2)&&list(s.arcs)&&list(s.featured)&&list(s.discovered)&&list(s.lost)&&list(w.changes)&&w.press&&s.bids&&typeof s.bids==='object','办公室');
+ for(const [id,b] of Object.entries(s.bids))assert(validID(id)&&int(b.c,0,9)&&b.c!==s.club&&validID(b.out)&&int(b.salary,1,10000),'竞价');
+ for(const q of s.arcs)assert(validID(q.id)&&validID(q.uid)&&int(q.from,1,16)&&q.end===q.from+2&&int(q.need,1,4)&&['game','goals','clean','points'].includes(q.key),'回访');
+ for(const t of w.clubs){
+  assert(int(t.reputation,18,96)&&int(t.scoutGroup,0,3)&&Number.isFinite(t.recovered)&&list(t.crew)&&t.crew.length===5,'员工');
+  for(const a of t.crew)assert(a===null||typeof a.name==='string'&&int(a.level,1,3)&&a.season===s.season&&int(a.fee,0,2000),'员工合同');
+ }
  const registered=new Set(w.clubs.flatMap(t=>t.shirts));
  const outside=[...w.free,...s.prospects];
  assert(new Set(outside).size===outside.length&&outside.every(id=>!registered.has(id)&&w.contracts[id]?.club===null),'自由球员');
@@ -50,6 +58,7 @@ export function validateDirector(s){
   const p=w.people[id],a=w.contracts[id];
   assert(validID(id)&&p?.id===id&&p.job==='player'&&typeof p.name==='string'&&typeof p.primaryPos==='string'&&/^\d{4}-\d\d-\d\d/.test(p.born),'球员身份');
   assert(p.attributes?.length===12&&p.attributes.every(x=>int(x,1,10))&&p.preferences&&Object.values(p.preferences).every(x=>int(x,-2,2))&&list(p.portrait),'球员能力');
+  assert(!p.contacts||Object.values(p.contacts).every(x=>int(x,0,100)),'人际关系');
   assert(int(p.room,0,40)&&int(p.xp,0,2000)&&int(p.trust,0,100)&&int(a.until,1,1000000)&&int(a.wageK,0,10000),'薪资和成长');
  }
  for(const t of w.clubs){
@@ -60,6 +69,7 @@ export function validateDirector(s){
  }
  for(const m of s.inbox){
   assert(validID(m.id)&&typeof m.title==='string'&&(!m.choices||list(m.choices)&&m.choices.every(a=>list(a)&&validID(a[0]))),'收件箱');
+  if(m.story==='incident')assert(int(m.index,0,library.length-1)&&validID(m.uid)&&int(m.round,2,16)&&list(m.choices)&&m.choices.length===2&&m.choices.every(([k],i)=>library[m.index].options[i]===k),'情境');
   if(m.choices&&!m.answer)assert(['board','sponsor'].includes(m.id)||['incident','request','camp','team','bonus','mentor'].includes(m.story),'待办决定');
  }
  for(const q of s.promises)assert(q.done||registered.has(q.uid)&&w.contracts[q.uid].club===s.club,'承诺');

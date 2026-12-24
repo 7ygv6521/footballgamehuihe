@@ -30,7 +30,7 @@ old.world.sequence=999;
 const migrated=decode(JSON.stringify(old));assert.equal(migrated.directorVersion,1);assert.deepEqual(decode(JSON.stringify(migrated)),migrated);
 await install(1,ok());const first=read();await change(x=>x,1,first);await assert.rejects(change(x=>x,1,first));
 const oldSession=read().session;
-await install(1,ok(),storage.get('football-v61-1'));
+await install(1,ok(),storage.get('football-v62-1'));
 assert.equal(checkpoint().session,oldSession);
 assert.notEqual(checkpoint().session,read().session);
 const before=JSON.stringify(read());localStorage.setItem=()=>{throw Error('quota')};

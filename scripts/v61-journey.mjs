@@ -14,9 +14,9 @@ page.on('console',m=>{if(m.type()==='error')console.log('console',m.text().slice
 const wait=async sel=>page.waitForSelector(sel,{visible:true,timeout:12500});
 const click=async sel=>{await wait(sel);await page.click(sel);await page.waitForFunction(()=>!document.querySelector('#app[aria-busy]'),{timeout:210000})};
 const doIt=async key=>click('[data-do="'+key+'"]');
-const save=async(n=1)=>page.evaluate(n=>JSON.parse(localStorage.getItem('football-v61-'+n)),n);
+const save=async(n=1)=>page.evaluate(n=>JSON.parse(localStorage.getItem('football-v62-'+n)),n);
 const shot=async name=>page.screenshot({path:'proof/'+name+'.png',fullPage:true});
-const url=pathToFileURL('coach-preview/Football-V6.1.html').href;
+const url=pathToFileURL('coach-preview/Football-V6.2.html').href;
 try{
  await page.setViewport({width:1440,height:960});
  await page.goto(url);
