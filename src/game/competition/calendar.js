@@ -50,6 +50,7 @@ export function answer(s,id,key){
  const item=waiting(s),t=s.world.clubs[s.club];
  if(item?.id!==id||!item.choices.some(([value])=>value===key))return false;
  if(item.story==='draft'?!choose(s,key):!resolveStory(s,item,key))return false;
+ if(item.story==='draft')(s.draftMemory??=[]).push([key,...item.choices.map(v=>v[0]).filter(id=>id!==key)]);
  item.answer=item.choices.find(c=>c[0]===key)[1];item.read=true;
  return true;
 }

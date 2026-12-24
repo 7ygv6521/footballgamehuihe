@@ -264,3 +264,5 @@ body:has(.working.small) main{padding-bottom:86px}
 .life-delta{display:inline-block;background:#284635;padding:6px 10px;margin:4px;border-radius:7px;color:#dcf8bb}
 .life-log>details{padding:14px 0;border-top:1px solid var(--edge)}.life-log summary small{display:inline-block;margin-right:16px}
 @media(max-width:650px){.life-bar button{width:100%}.life-log summary small{display:block}.life-top small{font-size:12px}}
+
+.speech{display:flex;align-items:center;gap:12px;margin:12px 0}.speech canvas{width:48px;height:48px;border-radius:50%;background:#dce9db;flex:none}.speech b{font-size:13px;color:#208363}.speech p,#life-scene .speech p{margin:2px 0 0;line-height:1.65}.chapter .life-top{flex-wrap:wrap;gap:4px}.chapter .life-cause{line-height:1.65}.chapter .life-buttons button{white-space:normal;text-align:left}#life-scene .chapter{max-height:86dvh;overflow-y:auto}

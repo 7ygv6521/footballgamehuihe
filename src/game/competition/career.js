@@ -1,4 +1,4 @@
-import {response,fulfil,plans,blocked} from './life-game.js';
+import {response,resolveChapter,plans,blocked} from './life-game.js';
 import {exportHistory} from './life-view.js';
 import {suggestion} from './retention.js';
 import {request,marketOpen,preview} from './deals.js';
@@ -166,14 +166,10 @@ app.addEventListener('click',e=>{
  run(async()=>{
   if(cmd==='lifeReply'){await commit(l=>response(l,+a,+value));render();return}
   if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
+  if(cmd==='chapter'){await commit(l=>resolveChapter(l,+a,+value));render();return}
   if(s&&blocked(s))return;
   if(cmd==='ackLife'){await commit(l=>{l.life.badges=[]});render();return}
   if(cmd==='exportLife'){exportHistory(s);return}
-  if(cmd==='fulfil'){
-    const q=plans(s).find(p=>p.id===+a);
-    if(!q?.can||!confirm('安排'+q.name+'首发，替下'+q.old+'。'+(q.n>16?'两人会交换注册号码。':'')+'该安排会保留到你再次调整。'))return;
-    await commit(l=>fulfil(l,+a));render();tell('已调整首发。比赛结束后按实际出场记录核对。');return;
-  }
   if(cmd==='play'||cmd==='simulate'){
     const urgent=plans(s).filter(q=>q.final);
     if(urgent.length&&!confirm(urgent.map(q=>q.name).join('、')+'只剩本场可以兑现承诺，尚未首发。若未实际登场将失约。仍然开始比赛？'))return;
@@ -267,7 +263,7 @@ app.addEventListener('click',e=>{
  });
 });
 window.addEventListener('storage',e=>{
- if(!busy&&s&&e.key==='football-v63-'+slot){s=read(slot);render()}
+ if(!busy&&s&&e.key==='football-v65-'+slot){s=read(slot);render()}
 });
 try{
  const query=new URLSearchParams(location.search);

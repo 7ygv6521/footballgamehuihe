@@ -25,7 +25,7 @@ export function prepareLife(L,s){
   for(const id of [...t.shirts,t.boss,...t.staff.map(x=>x.id),'board'+t.id,'fans'+t.id])profile(L,s,id);
  }
 }
-function change(L,s,e,a,b,by){
+export function change(L,s,e,a,b,by){
  const was=rel(s,a,b),now=clamp(was+by,-2,2);
  if(now===was)return;
  link(s,a,b,now*20+50-bond(s,a,b),e.title);

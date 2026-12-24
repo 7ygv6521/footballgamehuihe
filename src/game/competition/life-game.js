@@ -1,10 +1,9 @@
 import {createLife,prepareLife,dayLife,answerLife,reviewLife,closeLife,afterMatch} from './life.js';
 import {matchDay,ban,waiting} from './calendar.js';
 import {group,friends,roster} from './talent.js';
-import {exchange} from './world.js';
 
 const next=s=>s.weeks.find(w=>!w.games.length||w.games.some(f=>f.away!==null&&!f.result));
-export function blocked(s){return !!(s.life?.queue?.length||s.life?.note)}
+export function blocked(s){return !!(s.life?.stage||s.life?.queue?.length||s.life?.note)}
 const mine=(s,w)=>w?.games.find(f=>!f.result&&f.away!==null&&[f.home,f.away].includes(s.club));
 function ready(s){
  const L=s.life??=createLife();
@@ -90,22 +89,62 @@ export function plans(s){
   const can=!!(f&&s.prepared===w.kind+'-'+w.round);
   let message=!n?'已离队':out?'婚礼请假，缺席本场':!f?'等待下一场本队比赛':held?'本场不可出场，期限顺延':n>16?'还在储备名单':starter?'已排入首发，赛后核对':'尚未首发，替补实际登场也算';
   const final=e.left===1&&!held&&!starter&&!out&&can;
-  const protectedIds=new Set(L.open.map(id=>L.history[id-1].a));
-  const options=s.plan.starters.filter(slot=>slot!==n&&((n===1||n===16)===(slot===1||slot===16))&&!protectedIds.has(t.shirts[slot-1]));
-  const role=num=>group(s.world.people[t.shirts[num-1]]);
-  const target=n&&options.find(v=>role(v)===role(n))||options.at(-1);
-  return {id:e.id,a:e.a,n,name:L.people[e.a].name,final,out,message,can:can&&!!n&&!out&&!held&&!starter&&!!target,starter,held,left:e.left,target,old:s.world.people[t.shirts[target-1]]?.name};
+  return {id:e.id,a:e.a,n,name:L.people[e.a].name,final,out,message,starter,held,left:e.left};
  });
-}
-export function fulfil(s,id){
- const q=plans(s).find(p=>p.id===id);
- if(!q?.can)throw Error('请确认阵容及比赛资格');
- if(q.n>16){
-  if(s.cover?.length||!exchange(s,s.club,q.n,s.club,q.target))throw Error('请先到球队页调整比赛名单');
- }else s.plan.starters[s.plan.starters.indexOf(q.target)]=q.n;
 }
 export function validateLife(s){
  const L=s.life;if(!L)return;
  if(!Array.isArray(L.history)||!Array.isArray(L.queue)||!Array.isArray(L.open)||!L.people||!Array.isArray(L.calls)||L.serial!==L.history.length+L.queue.length)throw Error('事件记录不完整');
  if(L.open.some(id=>!L.history[id-1]?.track)||L.history.some((e,i)=>e.id!==i+1||!e.answer||!e.result)||L.queue.some((e,i)=>e.id!==L.history.length+i+1||!Array.isArray(e.choices)||e.choices.length!==3||!e.actors.every(id=>L.people[id])))throw Error('事件进度不完整');
+}
+
+import {book,readDate,settle} from './chapters.js';
+import {change} from './life.js';
+import {years,retiring} from './talent.js';
+export function chapters(s,w,rows){
+ const L=s.life,c=s.club,t=s.world.clubs[c];
+ const f=w.games.find(g=>g.away!==null&&g.result&&[g.home,g.away].includes(c));
+ if(!L||s.trialLife||!f)return;
+ const op=f.home===c?f.away:f.home,rank=rows.findIndex(v=>v.club===c)+1;
+ const {home,away,penaltyWinner:pen}=f.result;
+ const squad={},names={};
+ for(const team of s.world.clubs)for(const id of team.shirts){
+  const p=s.world.people[id];if(!p)continue;
+  names[id]=p.name;squad[id]=[team.id,group(p),years(s,p),0,retiring(s,p)?1:0];
+ }
+ const b=L.book??=book();
+ const F={y:s.season,team:c,seed:s.world.seed,clubs:s.world.clubs.map(v=>v.name),squad,names,
+   drafts:s.draftMemory||[],assistant:t.staff[0].name,chair:L.people['board'+c].name,fan:L.people['fans'+c].name,
+   acts:L.history.filter(v=>['机会','物品'].includes(v.k)).map(v=>({y:v.year,d:v.day,k:v.k,a:v.a,b:v.b,fo:v.follow,item:v.item,fight:v.fight}))};
+ const date=matchDay(w);
+ const e=readDate(b,F,{date,r:w.round,kind:w.kind,g:f.home===c?[home,away]:[away,home],op,pen,rank,
+    gap:rows[0].pts-rows[rank-1].pts,us:f.lineups[c],them:f.lineups[op]});
+ if(!e)return;
+ if(e.follow){
+  const q=L.history[e.follow-1];
+  q.follow=e.fixture+'。'+e.text;q.followDay=date;
+  if(e.sign)change(L,s,q,q.a,t.boss,e.sign);
+  L.stage=e;return;
+ }
+ const actors=[...new Set([e.a,e.b,t.boss,...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
+ const paras=e.lines.map(v=>{
+   if(typeof v==='string')return v;
+   const p=s.world.people[v.id];
+   return {...v,name:p?.name||L.people[v.id]?.name||names[v.id],portrait:squad[v.id]?p?.portrait:null};
+ });
+ const lines=paras.map(v=>typeof v==='string'?v:v.name+'：“'+v.text+'”');
+ L.stage={...e,id:L.serial+1,k:'手记',year:s.season,c,day:date,coach:t.boss,actors,paras,lines,contextText:e.recall,
+   effects:[],role:'赛后',u:t.staff[0].id,options:e.choices,choices:e.choices.map(v=>v.text)};
+}
+export function resolveChapter(s,id,j){
+ const L=s.life,e=L?.stage;
+ if(!e||(e.follow||e.id)!==id||!Number.isInteger(j)||j<0||j>=Math.max(1,e.choices?.length||0))throw Error('故事进度已更新');
+ if(e.follow){L.stage=null;return}
+ if(L.queue.length||L.note||e.id!==L.serial+1)throw Error('请先处理上一件事');
+ const pick=e.options[j];
+ e.j=j;e.answer=pick?.text||'读完了';e.result=pick?.result||'已收录在执教手记。';
+ if(pick?.sign)change(L,s,e,e.a,e.coach,pick.sign);
+ settle(L.book,e,j,id,s.world.seed);
+ L.serial++;L.history.push(e);L.stage=null;
+ if(pick)L.note=id;
 }

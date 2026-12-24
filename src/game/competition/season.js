@@ -1,4 +1,4 @@
-import {checkEligible,finishFixture,endLifeYear,blocked} from './life-game.js';
+import {chapters,checkEligible,finishFixture,endLifeYear,blocked} from './life-game.js';
 import {seasonEnd,teamCare} from './people.js';
 
 import {beginCareer,experience,closeRound} from './director.js';
@@ -131,7 +131,7 @@ export function recordResult(s,id,result) {
   if(w.kind==='league'&&w.round===18&&w.games.every(g=>g.result))closeLeague(s);
   if(w.kind==='cup'&&w.round===3)closeCup(s);
   finishFixture(s,w,f);afterGame(s,w,f,table,currentWeek(s));
-  if(currentWeek(s)!==w){restoreCover(s,w);closeRound(s,w);storyRound(s,w,table(s))}
+  if(currentWeek(s)!==w){restoreCover(s,w);closeRound(s,w);storyRound(s,w,table(s));chapters(s,w,table(s))}
   if(!currentWeek(s)){endLifeYear(s);seasonEnd(s,table(s))}
   return true;
 }

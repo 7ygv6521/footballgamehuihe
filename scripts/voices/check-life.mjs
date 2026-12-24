@@ -2,16 +2,34 @@ import {createSeason,table,currentWeek,recordResult} from '../../src/game/compet
 import {advanceDate,waiting,ban,answer,mine} from '../../src/game/competition/calendar.js';
 import {seeded} from '../../src/game/competition/world.js';
 import {eligibleXI} from '../../src/game/competition/fixture.js';
-import {response,fulfil,plans,blocked} from '../../src/game/competition/life-game.js';
+import {response,resolveChapter,plans,blocked} from '../../src/game/competition/life-game.js';
 import {decode} from '../../src/game/competition/save.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const seed=631217;
+let scenes=0,ends=0,dialog=false,reads=0;
+const seen=new Set();
 let s,asks=0,same=0,used=0,wrote=false,check=false,seasonSize=0,found=false;
 const write=(f,s)=>fs.writeFileSync(f+'.json',JSON.stringify(s));
 function handle(){
  while(blocked(s)){
   if(s.life.note){s.life.note=null;continue}
+  if(s.life.stage){
+    const a=s.life.stage,id=a.follow||a.id;
+    const old=JSON.stringify(s.plan);
+    if(a.follow){ends++;write('end',s)}
+    else {
+      assert(!seen.has(a.key));seen.add(a.key);
+      assert(!/undefined|NaN/.test(JSON.stringify(a)));
+      if(a.choices.length&&a.paras.some(v=>v.portrait)&&!dialog){write('dialog',s);dialog=true}
+      if(!a.choices.length){reads++;write('read',s)}
+      scenes++;
+    }
+    s=decode(JSON.stringify(s));
+    resolveChapter(s,id,a.choices?.length?scenes%2:0);
+    assert.equal(JSON.stringify(s.plan),old);
+    assert.throws(()=>resolveChapter(s,id,0));continue
+  }
   const e=s.life.queue[0];if(e.k==="兴趣")assert.equal(e.lines.length,2);
   assert(!advanceDate(s,table(s)));assert(!recordResult(s,currentWeek(s).games[0].id,{home:1,away:0}));
   if(s.life.queue.length>1)same++;
@@ -30,11 +48,9 @@ for(let year=1;year<=10;year++){
   while(!advanceDate(s,table(s))){assert(blocked(s));handle()}
   const w=currentWeek(s),own=mine(s,w);
   if(own){
-   for(const it of plans(s))if(it.can){
+   for(const it of plans(s))if(it.final){
     if(!check){write('ready',s);check=true}
-    fulfil(s,it.id);used++;
-    assert(s.plan.starters.includes(s.world.clubs[0].shirts.indexOf(it.a)+1));
-    assert.equal(new Set(s.plan.starters).size,11);
+    used++;
    }
   }
   for(const f of w.games.filter(g=>g.away!==null&&!g.result)){
@@ -47,11 +63,13 @@ for(let year=1;year<=10;year++){
    }
    assert(recordResult(s,f.id,result));played++;
   }
+  handle();
  }
+ assert(s.life.book.count>=2&&s.life.book.count<=3);assert(!s.life.book.open);
  assert.equal(played,99);assert.equal(s.life.queue.length,0);assert.equal(s.life.open.length,0);
  seasonSize=JSON.stringify(s).length;
  s=decode(JSON.stringify(s));
  console.log('SEASON',year,s.life.history.length,seasonSize);
 }
-assert.ok(used&&asks&&wrote&&same&&found);
+console.log("CASES",scenes,ends,reads,dialog,used,asks,same);assert.ok(dialog&&ends&&reads);assert.ok(used&&asks&&wrote&&same&&found);
 console.log('DELIVERY',JSON.stringify({asks,same,used,seasonSize}));
