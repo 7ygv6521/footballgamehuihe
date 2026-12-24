@@ -1,3 +1,5 @@
+import {initCoach,unlock,milestones} from './honours.js';
+import {squadStrength} from './roster.js';
 import {createSeasonSchedule} from './schedule.js';
 
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
@@ -7,6 +9,7 @@ export const defaultPlan = () => ({formation:0, starters:Array.from({length:11},
 const cupDates = new Map([[2,0],[6,1],[12,2],[18,3]]);
 export function createSeason(club,random=Math.random,previous=null) {
   if (!Number.isInteger(club)||!CLUBS[club]||previous && (previous.club!==club || currentWeek(previous))) throw Error('教练与球队绑定');
+  if(previous)ensureCareer(previous);
   const draw=createSeasonSchedule(CLUBS.map((_,i)=>i),random);
   const weeks=[];
   const make=(kind,round,pairs)=>({kind,round,games:pairs.map(([home,away],i)=>({id:kind+'-'+round+'-'+i,home,away,result:null}))});
@@ -15,9 +18,9 @@ export function createSeason(club,random=Math.random,previous=null) {
     if(cupDates.has(i+1)) weeks.push(make('cup',cupDates.get(i+1),i===1?draw.cupOpening:[]));
   });
   // A new career can coexist with a stale match tab from a former season.
-  return {schema:1,season:(previous?.season||0)+1,club,weeks,plan:previous?.plan||defaultPlan(),
+  return {schema:1,strength:CLUBS.map((_,i)=>squadStrength(i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?.plan||defaultPlan(),
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
-    history:previous?[...previous.history,{season:previous.season,league:table(previous)[0].club,cup:cupWinner(previous)}]:[]};
+    history:previous?[...previous.history,{season:previous.season,rank:table(previous).findIndex(t=>t.club===club)+1,league:table(previous)[0].club,cup:cupWinner(previous)}]:[]};
 }
 export const label=w=>w.kind==='cup'?CUP[w.round]:'联赛第 '+w.round+' 轮';
 export const currentWeek=s=>s.weeks.find(w=>!w.games.length||w.games.some(f=>f.away!==null&&!f.result));
@@ -103,5 +106,30 @@ export function recordResult(s,id,result) {
     next.games=[];
     for(let i=0;i<entrants.length;i+=2)next.games.push({id:'cup-'+next.round+'-'+i/2,home:entrants[i],away:entrants[i+1],result:null});
   }
+  if([f.home,f.away].includes(s.club)||w.games.every(g=>g.away===null||g.result))settleHonours(s);
   return true;
+}
+
+// Older previews saved champions but not all the prior score sheets.
+export function ensureCareer(s){
+ if(!s)return s;
+ s.strength??=CLUBS.map((_,i)=>squadStrength(i));
+ if(!s.manager){
+  s.manager=initCoach();
+  const top=h=>h?.league===s.club||h?.rank<=3;
+  for(const [i,h] of s.history.entries()){
+   const last=s.history[i-1],older=s.history[i-2];
+   const champ=h.league===s.club,cup=h.cup===s.club,retain=champ&&last?.league===s.club,defendCup=cup&&last?.cup===s.club;
+   unlock(s.manager,h.season,{podium:top(h),champ,final:cup,cup,double:champ&&cup,retain,
+    dynasty:retain&&older?.league===s.club,defendCup,both:retain&&defendCup,strong:top(h)&&top(last)&&top(older)});
+  }
+  settleHonours(s);
+ }
+ return s;
+}
+function settleHonours(s){
+ if(!s.manager)return ensureCareer(s);
+ const rows=table(s),flags=milestones(s,rows,cupWinner(s));
+ const {streak,fort,goals,home,giant,final}=flags;
+ unlock(s.manager,s.season,rows.every(r=>r.played===18)?flags:{streak,fort,goals,home,giant,final});
 }

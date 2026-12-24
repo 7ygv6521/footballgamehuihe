@@ -12,6 +12,14 @@ export function mountCareerMatch(game){
  const ids=configureFixture(game,s,w,f);
  const nav=document.querySelector('.app-nav'),info=document.createElement('strong');
  nav.prepend(info);
+ const control=document.getElementById('discipline-0');
+ if(control){
+   control.disabled=true;
+   const label=control.closest('label');
+   if(label)label.hidden=true;
+   const p=document.querySelector('#coaching-dialog p');
+   if(p)p.textContent='生涯中，我方纪律由球员个人纪律和主教练威望共同决定。激励影响场上事件引起的状态变化。阵容熟悉程度决定战术落实与跑位协调。';
+ }
  const title=label(w)+' · '+CLUBS[s.club]+' 对 '+CLUBS[ids[1]];
  info.textContent=title;
  const restart=document.getElementById('restart-match');
@@ -33,8 +41,8 @@ export function mountCareerMatch(game){
      live.plan={...next,starters:new Set(starters).size===11?starters:next.starters};
      if(result)recordResult(live,f.id,result);
      return live;
-   })).then(()=>{
-     if(ended){clearInterval(watch);info.textContent=title+' · 已结算';}
+   })).then(saved=>{
+     if(ended){clearInterval(watch);info.textContent=title+' · 已结算'+(saved?.manager.awards.some(a=>a.amount&&!a.choice)?' · 返回赛季领奖':'');}
    }).catch(()=>{finalized=false;last=prev;info.textContent=title+' · 存档失败，正在重试'});
    return queue;
  }
