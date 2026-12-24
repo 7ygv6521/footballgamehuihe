@@ -18,3 +18,13 @@ npm run build
 - scripts/v61-compare.mjs 需要另行检出旧仓库 98375a4 到 .alpha。scripts/v61-pack.mjs 供完整仓库流水线打包使用。
 
 V6.0 与 V6.1 存档位置独立。用旧版导出 JSON 后经新版导入，不要用新版覆盖旧版原文件。跨季回退点只有一份。
+
+CI 另用 scripts/v61-postmortem.mjs 对比进球统计（BATCH=0 到 3 各十二场）。scripts/v61-journey.mjs 需要先将真实连续赛季生成的 continuous.json 放在 real-run/ 下，依赖与浏览器测试相同。
+
+如果希望修改内容，按目录定位。
+- src/game/competition/world.js、talent.js 和 deals.js 管理身份、球员、市场及合同。
+- director.js、calendar.js、stories.js、digest.js 管理赛季交接、经营与委托。
+- season.js、fixture.js、reports.js 把比赛结果、出场与进球归入生涯。
+- office.js、career.js、studio.js、retention.js 和 career.css 提供交互与页面。
+- validate.js、save.js 提供导入校验、写入锁、版本与回退点。
+- src/game/runtime.js 仍是原比赛核心。修改经营时避免侵入逐帧逻辑。
