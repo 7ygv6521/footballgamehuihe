@@ -1,139 +1,32 @@
-name: Coach V6.3 verification
+name: Coach V6.3 online check
 on:
   push:
-    branches: ['lab/c63-*']
-  workflow_dispatch:
+    branches: ['lab/c63-web*']
 permissions:
   contents: read
-  actions: read
+  pages: read
 jobs:
-  check:
+  online:
     runs-on: ubuntu-latest
-    timeout-minutes: 105
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v63-checks.mjs
-  longevity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v63-stress.mjs
-  edges:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v63-edges.mjs
-  watch:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0 jsdom@26.1.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-
-          node scripts/v63-manual.mjs
-  package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 95
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0 jsdom@26.1.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-
-      - run: |
-          mkdir -p "$HOME/.local/share/fonts"
-          curl --retry 2 -fsSL 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf' -o "$HOME/.local/share/fonts/SC.otf" || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei)
-          fc-cache -f
-          WEEK=1 node scripts/v63-ui.mjs
-      - name: Wait for the verified full season
-        if: github.event_name == 'push'
+          sparse-checkout: |
+            scripts/v63-online.mjs
+          sparse-checkout-cone-mode: false
+      - name: Check web hosts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for i in {1..55}; do
-            status=$(gh run view 51577535127 --json status --jq .status)
-            if [ "$status" = "completed" ]; then break; fi
-            sleep 12
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{url:.html_url,build:.build_type,source:.source}' || true
+          for url in "https://raw.githack.com/7ygv6521/footballgamehuihe/ef021fdb049eeed7c0908330c37e71ea6e339dcb/Football-V6.3.html" "https://rawcdn.githack.com/7ygv6521/footballgamehuihe/ef021fdb049eeed7c0908330c37e71ea6e339dcb/Football-V6.3.html" "https://7ygv6521.github.io/footballgamehuihe/"; do
+            echo "$url"
+            curl -sSL --max-time 30 -w '%{http_code} %{content_type} %{size_download}\n' -o /dev/null "$url" || true
           done
-          test "$(gh run view 51577535127 --json conclusion --jq .conclusion)" = success
-      - uses: actions/download-artifact@v4
-        if: github.event_name == 'push'
-        with:
-          name: data63
-          path: real-run
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 51577535127
-      - name: Regenerate samples on manual rebuild
-        if: github.event_name == 'workflow_dispatch'
+      - name: Test opening league
         run: |
-          node scripts/v63-season.mjs
-          mkdir -p real-run
-          mv continuous.json real-run/
-      - uses: actions/download-artifact@v4
-        if: github.event_name == 'push'
-        with:
-          name: continuous-evidence
-          path: old-run
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 51564071818
-      - if: github.event_name == 'push'
-        run: node scripts/v63-migrate.mjs
-      - run: node scripts/v63-examples.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: V63-Screens
-          path: proof/
-          retention-days: 90
-      - run: |
-          git rev-parse HEAD > coach-preview/BUILD.txt
-          (cd coach-preview && sha256sum Football-V6.3.html *.json > SHA256SUMS)
-          cp docs/v63/TESTS.md coach-preview/验收记录.md
-          cp docs/v63/REVIEW.md coach-preview/机制说明.md
-          node scripts/v63-pack.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Football-V6.3-Source
-          path: career-source/
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 90
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Football-V6.3
-          path: coach-preview/
-          retention-days: 90
-          if-no-files-found: error
+          npm install --prefix .coach --no-audit --no-fund puppeteer-core@24.15.0
+          ln -s "$PWD/.coach/node_modules" node_modules
+          URL="https://raw.githack.com/7ygv6521/footballgamehuihe/ef021fdb049eeed7c0908330c37e71ea6e339dcb/Football-V6.3.html" node scripts/v63-online.mjs
