@@ -196,3 +196,27 @@ body:has(.working.small) main{padding-bottom:86px}
 .staffed{background:#1c3b2f;padding:14px;border-radius:10px}
 .transfers>div:last-child>section:first-child{position:static}
 @media(max-width:520px){.shortlist button{padding:7px;font-size:14px}.temper small{font-size:12px}.offer b{font-size:14px}.actions button{white-space:normal}.temper{gap:6px}aside nav{grid-template-columns:repeat(5,minmax(0,1fr))}aside nav button:nth-child(7),aside nav button:first-child{grid-column:span 2}}
+
+.hero{background:linear-gradient(90deg,#0d2c21 4%,#112e23f2 32%,#102a2290 64%,#0b211431),linear-gradient(0deg,#0b2419b5,transparent),url("./assets/stadium-bg.webp") 70% 53%/cover no-repeat}
+.hero:after{display:none}
+.hero small,.urgent>small{color:var(--lime);font-weight:650}
+.hero p{line-height:1.8}
+.crests{display:flex;gap:10px;flex-wrap:wrap;margin-top:32px}
+.crests .shield{width:27px;height:32px;font-size:13px}
+.urgent{border-color:#53794c;background:linear-gradient(110deg,#203a2a,#142921)}
+.urgent article{padding-bottom:0}
+.urgent .actions button{white-space:normal;text-align:left;font-size:14px}
+.urgent .actions{gap:7px}
+.urgent h4{font-size:18px}
+.rival,.identity{display:flex;gap:12px;align-items:center;padding:12px 0}
+.rival .link{margin-left:auto}
+.identity{border-left:3px solid var(--lime);padding:12px;background:#203b2c;border-radius:0 9px 9px 0;margin:0 0 18px}
+@media(min-width:851px){
+ .lobby form{display:grid;gap:8px 22px;grid-template-columns:1fr 1fr;max-width:760px;border-top:4px solid #b6eb7a}
+ .lobby form>*:not(label){grid-column:1/-1}
+ .lobby form label:has(#seed){grid-column:1/2;grid-row:7}
+ .lobby form .actions{justify-content:flex-end;align-self:center;grid-column:2/3;grid-row:7}
+ .lobby form h1{font-size:35px}
+ .lobby form #mission-note{margin:2px 0 10px;color:#c3eaa4}
+}
+@media(max-width:600px){.crests{gap:6px}.crests .shield{width:19px;height:23px;font-size:10px}.hero br{display:none}.hero{padding:22px 14px}.hero small{font-size:11px}.rival{flex-wrap:wrap}.identity{font-size:14px}}

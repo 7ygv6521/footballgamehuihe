@@ -14,7 +14,7 @@ import {exchange,seeded} from './world.js';
 import {showManager} from './manager-view.js';
 import {claim,fmt} from './honours.js';
 import {read,change,active,select,slots,checkpoint,legacy,decode,install,rawSave,beginFixture} from './save.js';
-import {office,lobby,paintHeads,inspectPlayer} from './office.js';
+import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
 
 const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
 let s=null,tab='home',pick=1,busy=false,slot=1,formSlot=0,importSlot,timeout,stop=false;
@@ -123,6 +123,7 @@ app.addEventListener('submit',e=>{
  });
 });
 app.addEventListener('change',e=>{
+ if(e.target.id==='club'){document.getElementById('club-note').innerHTML=identity(+e.target.value);return}
  if(e.target.id==='mission'){document.getElementById('mission-note').textContent=scenarios[e.target.value][1];return}
  const field=e.target.dataset.pick;if(!field||!s)return;
  const val=e.target.value;

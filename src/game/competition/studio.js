@@ -1,7 +1,8 @@
 import {repairPlan} from './stories.js';
-import {level,traits} from './people.js';
+import {level,traits,culture} from './people.js';
 import {character,candidates,raceList} from './office62.js';
 import {liveBid} from './deals.js';
+import {styles} from '../coach/policy.js';
 import {clubReport,reportLink,race,dossier,promiseAction} from './retention.js';
 export const inspectPlayer=(s,id)=>dossier(s,id,who);
 import {snapshot,scenarios} from './digest.js';
@@ -133,7 +134,7 @@ export function scoutView(s){
  const stars=roster(s,c).slice(0,16).filter((p,i)=>!ban(s,w.kind,c,i+1)).sort((a,b)=>((s.stats[b.id]?.goals||0)-(s.stats[a.id]?.goals||0))||rating(b)-rating(a)).slice(0,2);
  const h2h=last.filter(f=>[f.home,f.away].includes(s.club)).at(-1);
  const fatigue=s.plan.starters.filter(n=>ban(s,w.kind,s.club,n)||availableEnergy(s,w,s.club,n)<75);
- return card('对手简报 · '+team.name,'<div class="line"><small>近五场 · 含杯赛常规时间</small><div>'+(form||'暂无战绩')+'</div></div>'+
+ return card('对手简报 · '+team.name,'<div class="rival">'+mark(c,'sm')+'<div><b>'+esc(s.world.people[team.boss].name)+' · '+styles[s.world.people[team.boss].profile.style]+'</b><small>'+culture(c)[0]+' · 声望 '+team.reputation+'</small></div>'+btn('clubNews/'+c,'球队档案','link')+'</div><div class="line"><small>近五场 · 含杯赛常规时间</small><div>'+(form||'暂无战绩')+'</div></div>'+
  stars.map(p=>'<article class="line">'+who(s,p)+'<small>'+(s.stats[p.id]?.goals||0)+' 球 · '+(s.stats[p.id]?.assists||0)+' 助</small></article>').join('')+
  (h2h?'<p>最近交手　'+CLUBS[h2h.home]+' '+h2h.result.home+' – '+h2h.result.away+' '+CLUBS[h2h.away]+'</p>':'')+
  (fatigue.length?'<p class="warn">本队首发需留意　'+fatigue.map(n=>peopleName(s,club(s).shirts[n-1])+(ban(s,w.kind,s.club,n)?'停赛':'体能 '+Math.round(availableEnergy(s,w,s.club,n)))).join('、')+'</p>':''),

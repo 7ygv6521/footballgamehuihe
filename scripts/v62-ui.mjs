@@ -27,7 +27,8 @@ const snap=async name=>{
  for(let n=0;n<b.length;n+=1800)console.log('UIFRAME'+name+' '+b.slice(n,n+1800));
 };
 try{
- await page.setViewport({width:1440,height:960});await page.goto(url);
+ await page.setViewport({width:1440,height:960});await page.goto(url);await wait('.hero');await page.evaluate(()=>document.fonts.ready);await snap('start');
+ await doIt('new/1');await page.select('#club','3');await snap('create');await doIt('menu');
  let sample,id,target;
  find:for(let seed=1;seed<=25;seed++){
   const s=createSeason(3,seeded(seed),null,{seed,mode:'random'});answer(s,'board','safe');
@@ -67,7 +68,7 @@ try{
  assert(await page.$eval('button[data-do^="hire/"]',x=>x.disabled));
  await wait('[data-do="go/home"]');
  await page.waitForFunction(()=>!document.querySelector('.working'),{timeout:190000});
- const done=await save();
+ const done=await save();await shot('desk-week');
  for(const f of done.weeks[0].games){
   assert(f.result);
   if([f.home,f.away].includes(done.club)){assert(!copy.entries[f.id]);continue}
