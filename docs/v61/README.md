@@ -1,5 +1,7 @@
 # 足球战术教练 V6.1 · 生涯内容版
 
+[下载试玩包](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51552984366/artifacts/17755310032) · [独立源码包](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51552984366/artifacts/17754037870) · [实机截图](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51552984366/artifacts/17754925753) · [验收与保留期](TESTS.md)
+
 本版保留 V6.0 Alpha 1 和原有正式版。离线生涯可在桌面版 Chrome 或 Edge 中打开。每次开档固定执教同一支球队。沿用十队、十八轮双循环联赛及单场淘汰杯赛，没有升降级。每季共有 90 场联赛及 9 场杯赛，轮空不算比赛。
 
 ![办公室](hub.jpg)

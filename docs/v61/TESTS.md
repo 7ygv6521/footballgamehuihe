@@ -46,3 +46,15 @@
 本轮 continuous.json 在第一季联赛首轮、第九轮后和第二季结束时留存三个快照。离线包中的 JSON 为上述数据导出。测试策略在赛季结束后才续约，因此第二季末样例允许玩家接手处理合同。批量对局是引擎加速演算，不代表长时间人工试玩。
 
 [上一轮整包验收](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51547007364) 的浏览器测试和独立重建都通过，之后换成上述新存档，并在交付流水线增加了第一季的两处存档导入和操作检查。
+
+## 最终交付
+
+[交付流水线](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51552984366) 的 data、manual 和 browser 三项均通过。游戏源码提交为 [70ee94c](https://github.com/7ygv6521/footballgamehuihe/tree/70ee94c214af101640c948f7ed2526d1e65232cc)。预览分支只在该提交后补上本页下载地址和验收结果。
+
+- [离线试玩 ZIP](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51552984366/artifacts/17755310032) · 8,689,444 字节
+- [离线源码 ZIP](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51552984366/artifacts/17754037870) · 7,828,524 字节
+- [浏览器截图 ZIP](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51552984366/artifacts/17754925753) · 3,247,699 字节
+
+下载需要有仓库访问权限的 GitHub 账号。三份文件在 GitHub Actions 上保留到 2027 年 3 月 24 日。分支源码和测试脚本可重新构建。
+
+最终离线单文件大小为 15,313,378 字节。独立目录重建结果逐字节相同。首轮小将请求、九轮后冬窗和两季末三个独立存档都在浏览器实测导入。第三季首轮五场共 123 名球员计入出场记录，第二季可独立恢复。第二季 409 球全部与个人统计对应。单独一轮的浏览器助教演算实测 35.827 秒，前台比赛流程测试比分 3 比 2、224 个动作，后台另有两场完成演算。
