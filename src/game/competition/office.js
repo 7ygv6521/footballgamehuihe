@@ -1,4 +1,4 @@
-import {draftView,board,honours,reportLink,desk,playerCard,marketView,logView,peopleName,gameNotes,paintHeads,inspectPlayer} from './studio.js';
+import {scene,draftView,board,honours,reportLink,desk,playerCard,marketView,logView,peopleName,gameNotes,paintHeads,inspectPlayer} from './studio.js';
 import {fmt} from './honours.js';
 import {CLUBS,table,currentWeek,label,ban,availableEnergy,cupWinner} from './season.js';
 import {member,age,keep} from './world.js';
@@ -57,7 +57,7 @@ function standings(s,short=false){
 function mail(s,short,only=false){
  if(s.draft.active)return '<p>请先补齐注册名单。</p>'+nextAction(s);
  const list=[...s.inbox].sort((a,b)=>Number(Boolean(b.choices&&!b.answer))-Number(Boolean(a.choices&&!a.answer))).slice(0,only?1:short?3:undefined);
- return list.map(m=>'<article><small>'+dateLabel(s,m.day)+'</small><h4>'+esc(m.title)+'</h4><p>'+esc(m.body)+'</p>'+(m.arc!=null?'<div class="connections">'+s.arcs.find(q=>q.k===m.arc).ids.map(id=>reportLink(s,id)).join('')+'</div>':'')+(m.uid&&s.world.clubs[s.club].shirts.includes(m.uid)?btn('profile/'+(s.world.clubs[s.club].shirts.indexOf(m.uid)+1),'查看球员','link'):'')+
+ return list.map(m=>'<article><small>'+dateLabel(s,m.day)+'</small><h4>'+esc(m.title)+'</h4><p>'+esc(m.body)+'</p>'+(m.arc!=null?scene(s,m):'')+(m.arc==null&&m.uid&&s.world.clubs[s.club].shirts.includes(m.uid)?btn('profile/'+(s.world.clubs[s.club].shirts.indexOf(m.uid)+1),'查看球员','link'):'')+
  (m.answer?'<strong>已选择　'+esc(m.answer)+'</strong>'+(m.resolution?'<p>'+esc(m.resolution)+'</p>':''):m.choices&&m!==waiting(s)?'<small>请先处理上方的决定</small>':m.choices?'<div class="actions">'+m.choices.map(([k,t])=>btn('answer/'+m.id+'/'+k,esc(t))).join('')+'</div>':'')+'</article>').join('')||'<p>暂无消息</p>';
 }
 function home(s){
@@ -70,7 +70,7 @@ function home(s){
  '<small>赛季回顾</small><h2>联赛第 '+(rank+1)+' 名</h2><p>联赛冠军　'+CLUBS[rows[0].club]+'　 /　 杯赛冠军　'+CLUBS[cupWinner(s)]+'</p><p>年度最佳教练　'+esc(s.bestName||s.world.people[s.world.clubs[s.best].boss]?.name)+'</p>'+nextAction(s);
  const games=s.weeks.flatMap(w=>w.games.filter(g=>g.result&&[g.home,g.away].includes(s.club))).slice(-5).reverse();
  return '<div class="metrics">'+[['联赛排名',rows[rank].played?(rank+1)+' / 10':'未赛'],['联赛积分',rows[rank].pts],['赛季目标','前 '+t.target+' 名'],['本季威望点',fmt(s.points)]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
- '<div class="cols"><div>'+(waiting(s)?'<section class="urgent"><small>等待你的决定</small>'+mail(s,true,true)+'</section>':'')+'<div class="match">'+headline+(action&&s.world.parallel?'<small data-warm></small>':'')+'</div>'+desk(s)+(waiting(s)?'':card('最新消息',mail(s,true),btn('go/mail','收件箱 ↗','link')))+'</div><div>'+
+ '<div class="cols"><div>'+(waiting(s)?'<section class="urgent"><small>等待你的决定</small>'+mail(s,true,true)+'</section>':'')+'<div class="match">'+headline+(action&&s.world.parallel?'<small data-warm></small>':'')+'</div>'+(waiting(s)?'':desk(s))+(waiting(s)?'':card('最新消息',mail(s,true),btn('go/mail','收件箱 ↗','link')))+'</div><div>'+
  card('联赛排名',standings(s,true),btn('go/league','全榜 ↗','link'))+
  card('近期赛果',games.length?games.map(g=>'<div class="result"><span>'+CLUBS[g.home]+'</span><b>'+score(g)+'</b><span>'+CLUBS[g.away]+'</span></div>').join(''):'<p>新赛季尚未开赛</p>')+'</div></div>';
 }
@@ -82,7 +82,7 @@ function tactics(s){
   return '<div class="line starter"><small>'+formation.roles[i]+'</small>'+select('starter/'+i,players,n)+'</div>';
  }).join('');
  const pitch='<div class="pitch"><div class="circle"></div>'+formation.cells.map(([x,y],i)=>'<div class="dot" style="left:'+(10+y*10)+'%;top:'+(92-x*7.6)+'%"><b>'+p.starters[i]+'</b><small>'+esc(member(s,s.club,p.starters[i]).name)+'</small></div>').join('')+'</div>';
- return card('比赛计划','<div class="actions">阵型 '+select('formation',PLAYER_DATA.formations.map(a=>a.name),p.formation)+' 战术 '+select('order',orders,p.order)+' 方向 '+select('lane',lanes,p.lane)+'</div>')+
+ return card('比赛计划','<div class="actions">阵型 '+select('formation',PLAYER_DATA.formations.map(a=>a.name),p.formation)+' 战术 '+select('order',orders,p.order)+' 方向 '+select('lane',lanes,p.lane)+btn('suggest','采用助教首发')+'</div>')+
  '<div class="cols">'+pitch+card('首发阵容',roster+'<p>选择首发队员会交换位置。停赛球员由助教临时替补。</p>')+'</div>';
 }
 

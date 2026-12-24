@@ -86,7 +86,7 @@ export function scout(s,g,kind='market',bonus=0){
 export function breakthrough(s,p,c,why,force=false){
  if(p.breakYear===s.season||!why)return false;
  const rng=random(s,'turn/'+p.id+'/'+why),peak=19+hash('bloom/'+p.id)%7;
- const chance=(Math.abs(years(s,p)-peak)<=2?.64:years(s,p)<29?.29:.10)+club(s,c).staff[2].level*.025;
+ const chance=(Math.abs(years(s,p)-peak)<=2 ? .64 : years(s,p)<29 ? .29 : .10)+club(s,c).staff[2].level*.025;
  if(!force&&rng()>chance)return false;
  let detail;const item=signature(p);
  if(p.special==null&&item!=null&&rng()<.28){

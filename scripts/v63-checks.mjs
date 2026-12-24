@@ -18,7 +18,7 @@ function finish(s){
  return roundtrip(s);
 }
 let s=start();
-assert.throws(()=>recordResult(s,s.weeks[0].games[0].id,{} )||(()=>{throw Error('blocked')})(),/blocked/);
+assert.equal(recordResult(s,s.weeks[0].games[0].id,{}),false);
 assert(!advanceDate(s,table(s)));s=finish(s);
 assert.equal(s.draft.picks.length,20);assert.equal(s.world.free.length,50);
 const me=club(s),id=member(s,0,8).id;

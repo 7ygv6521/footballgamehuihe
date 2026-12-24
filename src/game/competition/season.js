@@ -85,7 +85,7 @@ const key=(s,kind,club,num)=>kind+'/'+personId(s,club,num);
 const card=(s,kind,club,num)=>s.discipline[key(s,kind,club,num)]??s.discipline[[kind,club,num].join('/')];
 export function recordResult(s,id,result) {
   const w=currentWeek(s), f=w?.games.find(g=>g.id===id);
-  if(s.draft?.active||!f||f.away===null||f.result) return false;
+  if(waiting(s)||s.draft?.active||!f||f.away===null||f.result) return false;
   if(![result.home,result.away].every(n=>Number.isInteger(n)&&n>=0))throw Error('比分无效');
   if(w.kind==='cup'&&result.home===result.away&&![f.home,f.away].includes(result.penaltyWinner))throw Error('杯赛需要决出胜负');
   ensureCareer(s);

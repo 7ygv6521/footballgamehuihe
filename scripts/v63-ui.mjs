@@ -33,6 +33,7 @@ try{
  for(const key of ['mail','tactics','calendar','league','news','boss','draft','save','market','team']){
   await act('go/'+key);assert.equal(await page.$eval('main h2',e=>e.innerText.length>0),true);
   if(key==='market'||key==='team')await shot(key);
+  if(key==='tactics')await act('suggest');
  }
  await act('player/18');await act('swap');await act('go/board');await shot('board');
  await click('[data-do^="intent/upgrade"]');

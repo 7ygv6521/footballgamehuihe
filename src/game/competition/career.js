@@ -1,3 +1,4 @@
+import {suggestion} from './retention.js';
 import {request,marketOpen,preview} from './deals.js';
 import {fmt} from './honours.js';
 import {petition} from './studio.js';
@@ -204,7 +205,7 @@ app.addEventListener('click',e=>{
    if(a==='mail'&&s.inbox.some(m=>!m.read))await commit(l=>l.inbox.forEach(m=>m.read=true));
    render();window.scrollTo(0,0);return;
   }
-  if(cmd==='player'){pick=+a;render();return}
+  if(cmd==='player'){pick=+a;render();if(innerWidth<851)window.scrollTo(0,0);return}
   if(cmd==='play'){
    const w=currentWeek(s),f=mine(s,w);
    if(!f||waiting(s)||s.prepared!==w.kind+'-'+w.round)return;
@@ -221,14 +222,22 @@ app.addEventListener('click',e=>{
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
    tab='home';render();return;
   }
+  if(cmd==='suggest'){
+   const lineup=suggestion(s,currentWeek(s));
+   if(!lineup)throw Error('请先推进到下一场比赛日，补足可用人数');
+   if(!confirm('采用助教推荐的首发？阵型和战术保持不变。'))return;
+   await commit(l=>{l.plan.starters=lineup});render();return;
+  }
   if(cmd==='swap'){
    const other=Number(document.querySelector('#swap').value);
    await commit(l=>{if(l.cover?.length||!exchange(l,l.club,pick,l.club,other))throw Error('无法交换这两名球员')});
    pick=other;tell('名单已更新');render();return;
   }
   if(cmd==='answer'){
-   view=blank();
+   view=blank();window.scrollTo(0,0);
    await commit(l=>{if(!answer(l,a,value))throw Error('该决定已处理')});tab='home';
+   const done=s.inbox.find(m=>m.id===a);
+   if(done?.resolution)tell(done.resolution);
   }
   if(cmd==='advance'){
    if(marketOpen(s)&&!confirm('推进日历将关闭当前转会窗口，继续吗？'))return;

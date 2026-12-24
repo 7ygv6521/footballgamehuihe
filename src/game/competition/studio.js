@@ -35,6 +35,14 @@ function trace(s,id){
  const rows=(p?.life||[]).slice().reverse();
  return rows.length?'<div class="trace">'+rows.map(([year,day,line,other])=>'<article><small>第 '+year+' 季 · '+dateLabel({season:year},day).slice(5,10)+'</small>'+esc(line)+(other&&s.world.people[other]?.job==='player'?reportLink(s,other):'')+'</article>').join('')+'</div>':'<p>还没有留下重要经历。</p>';
 }
+export function scene(s,m){
+ const arc=s.arcs.find(q=>q.k===m.arc);
+ if(!arc)return '';
+ const participants=arc.ids.map(id=>s.world.people[id]);
+ return '<div class="duo">'+participants.map(p=>'<button data-do="scout/'+p.id+'">'+head(p)+'<span>'+esc(p.name)+'<small>'+esc(p.primaryPos)+' · '+years(s,p)+' 岁</small></span></button>').join('')+'</div>'+
+ (m.back?'<small>你上次选择了「'+esc(s.inbox.find(a=>a.arc===arc.k&&!a.back)?.answer)+'」</small>':'')+
+ (arc.other&&s.world.free.includes(arc.other)&&!m.back?btn('compare/'+arc.other,'关注 '+peopleName(s,arc.other),'link'):'');
+}
 function relationships(s,p){
  const t=club(s),a=s.world.contracts[p.id],coach=t.boss;
  const known=t.shirts.filter(uid=>p.id!==uid&&bond(s,p.id,uid)!==50).sort((a,b)=>bond(s,p.id,b)-bond(s,p.id,a));
@@ -56,7 +64,7 @@ function list(s,ids,state,selectId,draft){
   return '<button class="pick-row '+(id===selectId?'chosen':'')+'" data-do="target/'+id+'">'+head(p)+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.primaryPos)+' · '+years(s,p)+' 岁</small></span><span>'+esc(draft?ambition(p):CLUBS[c]||'自由球员')+'</span><strong>'+rating(p)+'</strong></button>';
  }).join('')+'</div>';
 }
-const filters=(state,goalie)=>goalie?'':select('marketPos',{'-1':'全部位置',1:'后卫',2:'中场',3:'前锋',0:'门将'},state.pos);
+const filters=(state,goalie,draft=false)=>goalie?'':select('marketPos',{'-1':'全部位置',1:'后卫',2:'中场',3:'前锋',...(draft?{}:{0:'门将'})},state.pos);
 export function draftView(s,state){
  const d=s.draft,k=d.queue[0],m=waiting(s);
  const picks=d.picks.map(a=>row([a.round,CLUBS[a.c],reportLink(s,a.id),a.n,peopleName(s,a.out)])).reverse();
@@ -64,8 +72,9 @@ export function draftView(s,state){
  if(!k)return card('本届选秀结束','<p>50 名新人中有 '+d.picks.filter(x=>!x.extra).length+' 人被选中。其余进入自由市场。</p>'+btn('go/market','查看转会市场'))+record;
  const all=targets(s),filtered=all.filter(id=>state.pos===-1||group(s.world.people[id])===state.pos),ids=filtered.length?filtered:all;
  const id=ids.includes(state.uid)?state.uid:ids[0],p=s.world.people[id];
- return '<section class="draft-title"><small>新秀大会　 /　'+(s.season===1?'首季按实力从弱到强':'按上季排名倒序')+'　 /　 每队每轮一人</small><h2>第 '+k.round+' 轮，第 '+(d.picks.length+1)+' 顺位</h2><p>本届共 50 人。你还有 '+d.queue.filter(v=>v.c===s.club).length+' 个空缺，这次补入 '+k.n+' 号'+(k.n===1||k.n===16?'门将':'外场球员')+'。选秀权不能交易。</p><div class="order">'+d.order.map(c=>'<span class="'+(c===s.club?'now':'')+'">'+CLUBS[c]+'</span>').join('')+'</div></section>'+
- '<div class="cols"><div>'+card('可选球员 · '+ids.length,list(s,ids,state,id,true),filters(state,!group(p)))+'</div><div>'+card('考察报告',who(s,p)+signed(p)+attributes(p)+'<p>入选后自动签约三季。17、18 号是储备位，可在球队页调入比赛名单。</p>'+btn('answer/'+m.id+'/'+id,'选中 '+esc(p.name),'primary'))+record+'</div></div>';
+ if(!filtered.length)state.pos=-1;
+ return '<section class="draft-title"><small>新秀大会　 /　'+(s.season===1?'首季按实力从弱到强':'按上季排名倒序')+'　 /　 每队每轮一人</small><h2>第 '+k.round+' 轮，第 '+(d.picks.length+1)+' 顺位</h2><p>本届共 50 人。你还有 '+d.queue.filter(v=>v.c===s.club).length+' 个空缺，这次补入 '+k.n+' 号'+(k.n===1||k.n===16?'门将':'外场球员')+'，接替 '+peopleName(s,club(s).shirts[k.n-1])+'。选秀权不能交易。</p><div class="order">'+d.order.map(c=>'<span class="'+(c===s.club?'now':'')+'">'+CLUBS[c]+'</span>').join('')+'</div></section>'+
+ '<div class="cols"><div>'+card('可选球员 · '+ids.length,list(s,ids,state,id,true),filters(state,!group(p),true))+'</div><div>'+card('考察报告',who(s,p)+signed(p)+attributes(p)+'<p>入选后自动签约三季。17、18 号是储备位，可在球队页调入比赛名单。</p>'+btn('answer/'+m.id+'/'+id,'选中 '+esc(p.name),'primary'))+record+'</div></div>';
 }
 export function marketView(s,state){
  const t=club(s),size=3+t.staff[1].level,free=s.world.free;

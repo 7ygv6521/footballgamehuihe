@@ -30,7 +30,7 @@ export function buildWorld(names,club,{coach='林教练',seed=12345,mode='classi
   const team={id:c,name:names[c],boss,shirts,balance:30000,ledger:[],staff:[],target:5,operations:'normal'};
   clubs.push(team);
   for(let n=1;n<=18;n++){
-   const reserve=n>16,src=clubPlayer(c,reserve?[2,4,6,7,9,10,16][n-17]:n);
+   const reserve=n>16,src=clubPlayer(c,reserve?[2,4][n-17]:n);
    const {side,num,wageK,age:years,...raw}=src;
    const uid=reserve?'reserve-'+c+'-'+n:src.entityId;
    const attributes=src.attributes.map((x,i)=>{

@@ -1,15 +1,26 @@
 import {clamp,random,hash,eventLog,roster,club,friends,bond,rating,years,memory,link,retiring} from './talent.js';
-export const staffRoles=[['助教','替你选阵容，优先轮换疲劳队员'],['球探','提供更多符合球队需要的引援建议'],['培养师','重要经历更容易带来突破'],['队医','影响伤病事件中的康复机会'],['体能教练','减少连续作战后的疲劳事件']];
+export const staffRoles=[['助教','提供适合本轮的首发建议，水平越高越能兼顾体能和位置'],['球探','提供更多符合球队需要的引援建议'],['培养师','重要经历更容易带来突破'],['队医','疲惫球员更容易在休整事件中恢复'],['体能教练','降低连续作战后出现额外疲劳的风险']];
 export function staffMember(s,c,i,level){
  const id='staff-'+c+'-'+i+'-'+s.season+'-'+(s.requests?.length||0),h=hash(id+s.world.seed);
- const name='徐吕吴殷谢郑陈童马刘杜钱沈周齐'[h%15]+['立','雨新','韦','琪','康','舟','毅','天宇','雨','乐','妍','向北','小松'][Math.floor(h/15)%13];
+ const names=new Set(Object.values(s.world.people).map(p=>p.name));
+ let name;
+ for(let n=0;!name||names.has(name);n++){
+  const k=h+n;
+  name='徐吕吴殷谢郑陈童马刘杜钱沈周齐'[k%15]+['立','雨新','韦','琪','康','舟','毅','天宇','雨','乐','妍','向北','小松'][Math.floor(k/15)%13]+(n>=195?String(n):'');
+ }
  const p={id,name,level,role:i,job:'staff'};
  s.world.people[id]=p;
  return p;
 }
 export function setup(s,t){
  if(!t.staff.length)t.staff=staffRoles.map((_,i)=>staffMember(s,t.id,i,2+hash(t.id+'s'+i+s.world.seed)%3));
- t.staff=t.staff.map(m=>s.world.people[m.id]);
+ t.staff=t.staff.map((m,i)=>{
+  const current=s.world.people[m.id];
+  if(s.season===1||current.retained===s.season-1||random(s,'staff-turn/'+m.id)()>.17)return current;
+  const next=staffMember(s,t.id,i,clamp(current.level+(hash(m.id)%3)-1,1,10));
+  current.job='former';eventLog(s,t.id,'职员',next.id,staffRoles[i][0]+' '+current.name+' 合约到期，由'+next.name+'接任');
+  return next;
+ });
  t.budget=clamp(Math.floor(t.balance*.36),0,15000);t.spent=0;
 }
 export function stay(s,p,c){

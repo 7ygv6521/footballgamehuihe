@@ -1,3 +1,4 @@
+import {fmt} from './honours.js';
 import {club,price,fairWage,clamp,eventLog,pay,sign,release,group,roster,random,years,bond,memory,link,retiring,note,rating,friends,scout} from './talent.js';
 import {staffMember,staffRoles,stay} from './people.js';
 export {roster};
@@ -13,17 +14,19 @@ export function preview(s,action,id,points=0,out=''){
  const a=s.world.contracts[id],other=a?.club;
  if(staff){
   if(!t.staff.some(m=>m.id===id))return {reason:'已离任'};
+  if(action==='retain'&&p.retained===s.season)return {reason:'已确认留任'};
   if(action==='upgrade'&&p.level>=10)return {reason:'已达最高水平'};
  }else{
   if(!n||p.job!=='player'||retiring(s,p)&&action!=='sell')return {reason:'人选无效或即将退役'};
   if(action!=='keep'&&!marketOpen(s))return {reason:'季前与第九轮结束后办理转会'};
+  if(action==='buy'&&s.requests.some(r=>r.ok&&(r.out===id||r.id===id&&r.action==='sell')))return {reason:'本季刚离队，不会立即回签'};
   if(action==='buy'&&(other===s.club||other==null&&!s.world.free.includes(id)||(group(p)===0)!==(n===1||n===16)))return {reason:'请选择相同门将资格的离队人选'};
   if(action==='keep'&&a.until>=s.season+2)return {reason:'至少还有两个完整赛季'};
-  if(s.arcs.some(q=>!q.done&&q.ids.includes(action==='buy'?out:id))&&action!=='keep')return {reason:'请先处理这位球员正在参与的事件'};
+  
  }
  const floor=staff?(action==='retain'?80:450+p.level*75):action==='buy'?(other==null?0:price(s,p)):0;
  const reason=floor>budget(s)?'剩余预算不足':'';
- const priority=staff?.55:action==='buy'?clamp(.60+(rating(p)-rating(s.world.people[out]))*.012,.23,.82):action==='sell'?.56:.64;
+ const priority=staff ? .55:action==='buy'?clamp(.60+(rating(p)-rating(s.world.people[out]))*.012,.23,.82):action==='sell' ? .56 : .64;
  return {reason,priority:Math.min(1,priority+points*.025),floor,n,other,staff};
 }
 export function request(s,action,id,points=0,out=''){
@@ -36,12 +39,19 @@ export function request(s,action,id,points=0,out=''){
  function end(detail,cost=0,ok=false){
   row.detail=detail;row.ok=ok;row.amount=cost;
   if(cost){t.spent+=cost;pay(t,s.day,row.title,-cost)}
-  note(s,'request-'+s.requests.length,row.title,detail+'。本次使用 '+points+' 点，本季剩余 '+s.points+' 点。',null,{uid:id});
+  if(ok&&['sell','buy'].includes(action)){
+   const leaving=action==='buy'?out:id;
+   for(const arc of s.arcs.filter(q=>!q.done&&q.ids.includes(leaving))){
+    arc.left=leaving;arc.leftName=w.people[leaving].name;
+    memory(s,leaving,'转会打断了当时的约定');
+   }
+  }
+  note(s,'request-'+s.requests.length,row.title,detail+'。本次使用 '+fmt(points)+' 点，本季剩余 '+fmt(s.points)+' 点。',null,{uid:id});
   eventLog(s,s.club,'董事会',id,detail);return row;
  }
  if(rng()>priority)return end('董事会未把这件事列为优先事项');
  if(staff){
-  if(action==='retain'){p.retained=s.season;return end('续留至下赛季，董事会负责合同',floor,true)}
+  if(action==='retain'){p.retained=s.season;t.staff[p.role]=p;return end('续留至下赛季，董事会负责合同',floor,true)}
   const level=action==='upgrade'?Math.min(10,p.level+1+Math.floor(rng()*3)):clamp(p.level+Math.floor(rng()*4)-1,1,10);
   const next=staffMember(s,s.club,p.role,level);
   t.staff[p.role]=next;p.job='former';memory(s,id,'董事会同意主教练的调整请求');
@@ -51,9 +61,11 @@ export function request(s,action,id,points=0,out=''){
   if(rng()>.74)return end('董事会已挂牌，但球员没谈拢下家');
   const next=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>rating(y)-rating(x))[0];
   if(!next)return end('没有合适的替补，董事会暂停放人');
-  const fee=Math.round(price(s,p)*.7);
-  release(s,p);sign(s,s.club,n,next,22);memory(s,id,'协商离开'+t.name);memory(s,next.id,'接替'+p.name+'加入'+t.name);
-  return end('双方同意解约，'+next.name+' 自由加盟补缺',0,true);
+  const salary=fairWage(s,next);
+  const cost=Math.max(0,salary-w.contracts[id].wageK)*18;
+  if(cost>budget(s))return end('替代人选的工资超过预算，暂停办理');
+  release(s,p);sign(s,s.club,n,next,salary);memory(s,id,'协商离开'+t.name);memory(s,next.id,'接替'+p.name+'加入'+t.name);
+  return end('双方同意解约，'+next.name+' 自由加盟补缺',cost,true);
  }
  const a=w.contracts[id],amount=Math.min(budget(s),Math.round(floor*(1.02+Math.min(.25,points*.01))));
  const salary=Math.min(165,Math.round(fairWage(s,p)*(1+Math.min(.18,points*.009))));
@@ -65,7 +77,7 @@ export function request(s,action,id,points=0,out=''){
   a.until=Math.max(s.season+2,a.until+1);a.wageK=salary;
   memory(s,id,'教练点名留队，签下新合同');return end('续约至第 '+a.until+' 季，周薪 '+(salary/10).toFixed(1)+' 万',cost,true);
  }
- if(other!=null&&rng()>clamp(.65+(amount-floor)/Math.max(1,floor)-(rating(p)>75?.2:0),.1,.93))return end(club(s,other).name+' 拒绝放人');
+ if(other!=null&&rng()>clamp(.65+(amount-floor)/Math.max(1,floor)-(rating(p)>75 ? .2 : 0),.1,.93))return end(club(s,other).name+' 拒绝放人');
  const target=other==null?9:club(s,other).target;
  const desire=clamp(.65+(target-t.target)*p.aim*.023+(salary-fairWage(s,p))*(5-p.aim)*.006-.045*(other==null?0:friends(s,id,other).length),.10,.96);
  if(rng()>desire)return end(p.name+' 拒绝了合同，'+(p.aim>2?'他更看重争冠前景':'薪资和去向没让他心动'));
@@ -74,7 +86,7 @@ export function request(s,action,id,points=0,out=''){
   const seller=club(s,other),m=seller.shirts.indexOf(id)+1;
   const fill=w.free.map(k=>w.people[k]).find(v=>group(v)===group(p)&&!retiring(s,v));
   if(!fill)return end('卖方没找到替代人选，谈判告终');
-  sign(s,other,m,fill,fairWage(s,fill));pay(seller,s.day,'转出 '+p.name,amount);memory(s,fill.id,'加盟'+seller.name+'接替'+p.name);
+  sign(s,other,m,fill,Math.min(a.wageK,fairWage(s,fill)));pay(seller,s.day,'转出 '+p.name,amount);memory(s,fill.id,'加盟'+seller.name+'接替'+p.name);
  }
  release(s,old);sign(s,s.club,n,p,salary,3);
  memory(s,out,'为'+p.name+'腾出名额，离开'+t.name,id);memory(s,id,'主教练点名引进，加盟'+t.name);

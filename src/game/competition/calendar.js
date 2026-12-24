@@ -74,7 +74,7 @@ function prepare(s,w){
    };
    function cover(n,g){
     const old=t.shirts[n-1],pool=s.world.free;
-    const id=pool.find(id=>group(s.world.people[id])===g);
+    const id=pool.find(id=>group(s.world.people[id])===g&&!s.discipline[w.kind+'/'+id]?.ban);
     const p=id?s.world.people[id]:scout(s,g);
     (s.cover??=[]).push({c,n,old,contract:s.world.contracts[p.id],id:p.id});
     sign(s,c,n,p,0,1);
@@ -104,7 +104,7 @@ function prepare(s,w){
 // Stops at a decision or at kickoff. No wall-clock timers or background time progression.
 export function advanceDate(s,rows){
  const w=firstOpen(s);
- if(!w||waiting(s))return false;
+ if(!w||waiting(s)||s.draft.active)return false;
  s.day=matchDay(w);
  if(s.prepared!==w.kind+'-'+w.round)prepare(s,w);
  return true;
