@@ -364,6 +364,7 @@ export function dayLife(L,s,d,H,choose){
  const T=s.season*130+d;
  for(const item of L.calls.filter(it=>it.due===d)){
   const prev=L.history[item.parent-1],{a,b,c}=prev;
+  if(!s.world.clubs[c].shirts.includes(a)||!s.world.clubs[c].shirts.includes(b))continue;
   if(item.k==='兑现'&&!L.people[a].scars[prev.coach])continue;
   const k=item.k;
   if(k==='破冰'&&rel(s,a,b)>0)continue;
@@ -388,7 +389,7 @@ export function dayLife(L,s,d,H,choose){
    else if(h.latest===d-1&&h.prevGoals>0&&can('闪光')&&R()<(h.prevGoals>=3?.85:h.now.goals===1?.26:.095))k='闪光';
    else if(h.latest===d-1&&group(p)===3&&h.dry>=5&&can('低谷')&&R()<.38)k='低谷';
    else if(h.latest===d-1&&h.streak>=6&&can('身体')&&R()<.072)k='身体';
-   else if(d>28&&d<108&&h.last.length>=5&&h.last.slice(-5).filter(r=>r.g).length<=2&&can('机会')&&R()<.013+.004*A.firm)k='机会';
+   else if(d>28&&d<108&&h.last.length>=5&&(!L.queue||s.weeks.filter(w=>w.kind==='league'&&matchDay(w)>=d&&w.games.some(g=>!g.result&&[g.home,g.away].includes(c))).length>=2)&&h.last.slice(-5).filter(r=>r.g).length<=2&&can('机会')&&R()<.013+.004*A.firm)k='机会';
    else if(d>63&&s.world.contracts[a].until===s.season&&!retiring(s,p)&&can('续约')&&R()<.014-.002*A.aim&&!A.release)k='续约';
    else if(f&&d>0&&!booked&&!t.shirts.some(id=>L.people[id].out)&&!A.weddings&&age>=22&&age<=36&&group(p)!==0&&!ban(s,tomorrow.kind,c,t.shirts.indexOf(a)+1)&&can('婚礼')&&R()<.00082){
     const dest=f.home===c?f.away:f.home;

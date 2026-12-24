@@ -64,7 +64,7 @@ export function warm(s,w,token=null){
   else open.push(i);
  });
  save();update();
- const thin={...s,history:[],inbox:[],stats:{},news:[]};
+ const thin={...s,life:undefined,history:[],inbox:[],stats:{},news:[]};
  async function lane(){
   let worker;
   try{

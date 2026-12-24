@@ -42,6 +42,6 @@ export function popup(s){
 }
 export function exportHistory(s){
  const L=s.life,all=L?.history||[];
- const lines=all.map(e=>['第'+e.year+'季　'+clock(e)+'　'+e.title,'参与人　'+e.actors.map(a=>L.people[a]?.name).join('、'),e.contextText,...e.lines,...e.choices.map((a,i)=>(i+1)+'　'+a),'决定　'+e.answer,'结果　'+e.result,...e.effects.map(v=>L.people[v.a].name+'与'+L.people[v.b].name+'　'+v.was+' → '+v.now),e.follow].filter(Boolean).join('\n'));
+ const lines=all.map(e=>['第'+e.year+'季　'+clock(e)+'　'+e.title,'参与人　'+e.actors.map(a=>L.people[a]?.name).join('、'),e.prev?'前情　'+L.history[e.prev-1]?.title:'',e.contextText,...e.lines,...e.choices.map((a,i)=>(i+1)+'　'+a),'决定　'+e.answer,'结果　'+e.result,...e.effects.map(v=>L.people[v.a].name+'与'+L.people[v.b].name+'　'+v.was+' → '+v.now),e.follow,(e.checks||[]).map(([d,g])=>dateLabel({season:e.year},d)+(g?' 已出场':' 未登场')).join('　')].filter(Boolean).join('\n'));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='教练手记-第'+s.season+'季.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }

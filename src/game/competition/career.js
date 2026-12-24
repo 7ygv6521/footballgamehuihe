@@ -67,7 +67,7 @@ async function simulate(){
  if(mine(s,w)&&!confirm('本场由助教按当前阵容和战术带队，结束后自动保存。继续？'))return;
  const games=w.games.filter(f=>f.away!==null&&!f.result);
  const start=structuredClone(s);
- delete start.life;start.history=[];start.inbox=[];start.stats={};
+ if(start.life)start.life={people:Object.fromEntries(Object.entries(start.life.people).filter(([,p])=>p.out).map(([id,p])=>[id,{out:p.out}]))};start.history=[];start.inbox=[];start.stats={};
  stop=false;
  let cursor=0,done=0,failed=null,queue=Promise.resolve();
  games.sort((a,b)=>Number([b.home,b.away].includes(s.club))-Number([a.home,a.away].includes(s.club)));

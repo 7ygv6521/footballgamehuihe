@@ -93,7 +93,7 @@ function team(s,pick){
  const alternatives=Object.fromEntries(t.shirts.map((id,i)=>[i+1,(i+1)+' '+s.world.people[id].name]).filter(([n])=>n!==pick&&keep(n)===keep(pick)));
  const rows=t.shirts.map((id,i)=>{
   const n=i+1,a=s.world.people[id],stats=s.stats[id],banCount=w?ban(s,w.kind,s.club,n):0;
-  return row([n,btn('player/'+n,esc(a.name),'link'),esc(a.primaryPos),age(a,s.season),Math.round(availableEnergy(s,w,s.club,n))+'%',banCount?'停 '+banCount:n>16?'储备':s.plan.starters.includes(n)?'首发':'替补',stats?.games||0,stats?.goals||0,stats?.assists||0],n===pick);
+  return row([n,btn('player/'+n,esc(a.name),'link'),esc(a.primaryPos),age(a,s.season),Math.round(availableEnergy(s,w,s.club,n))+'%',s.life?.people?.[a.id]?.out?'请假':banCount?'停 '+banCount:n>16?'储备':s.plan.starters.includes(n)?'首发':'替补',stats?.games||0,stats?.goals||0,stats?.assists||0],n===pick);
  });
  const attrs=['跑动','带球','体能','传球','停球','盘带','射门','抢断','身体','精神','头球','守门'];
  const prefs=['传球 / 带球','稳健 / 冒险','传球 / 射门','留守 / 前插','站位 / 上抢','内收 / 拉边','自主 / 服从','谨慎 / 凶狠'];

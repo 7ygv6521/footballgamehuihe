@@ -29,6 +29,11 @@ function ready(s){
 export function advanceLife(s,w){
  if(blocked(s))return false;
  const L=ready(s);
+ for(const id of L.open.slice()){
+  const e=L.history[id-1];
+  if(s.world.clubs[s.club].shirts.includes(e.a))continue;
+  e.follow='球员已离队，约定终止。';L.open=L.open.filter(v=>v!==id);delete L.people[e.a].chance;
+ }
  while(L.today<matchDay(w)){
   dayLife(L,s,++L.today,L.H,null);
   if(L.queue.length){s.day=L.today;return false}

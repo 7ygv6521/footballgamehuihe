@@ -32,6 +32,11 @@ try{
  const file=await wait;
  assert(fs.readFileSync(await file.path(),'utf8').includes('决定'));
  await page.screenshot({path:'bundle/log.png'});
+ await page.goto(address.replace('career.html','stories.html'));
+ await page.waitForFunction(()=>document.querySelector('#stats').textContent.includes('2442'));
+ await page.getByRole('button',{name:'亚历克斯',exact:true}).click();await page.locator('input').fill('电解质');
+ assert(await page.locator('#feed article').count()>=2);
+ console.log('SEARCH PASS');
  console.log('BROWSER PASS',JSON.stringify(errors));
  assert.deepEqual(errors,[]);
 } catch(e){console.log('SCREEN', (await page.locator('body').innerText()).slice(0,600));throw e}
