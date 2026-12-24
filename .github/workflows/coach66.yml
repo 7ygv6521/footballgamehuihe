@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0,1,2,3]
+        shard: [0,1,2,3,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }})) 8 15101,15122,15132,15312,15702,15781,15831,16261,16281,16811,16831,17062,17262 deep64 & a=$!
-          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }} + 1)) 8 15101,15122,15132,15312,15702,15781,15831,16261,16281,16811,16831,17062,17262 deep64 & b=$!
+          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }})) 10 15101,15122,15132,15312,15702,15781,15831,16261,16281,16811,16831,17062,17262 five64 & a=$!
+          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }} + 1)) 10 15101,15122,15132,15312,15702,15781,15831,16261,16281,16811,16831,17062,17262 five64 & b=$!
           wait "$a"
           wait "$b"

@@ -110,7 +110,7 @@ const ids=configureFixture(game,s,w,f);
     assert(event.index!==event.from);
     assert.equal(event.duties.length,11);assert.equal(new Set(event.duties.map(m=>m[0])).size,11);
     assert(event.duties.every(([,energy,fit])=>energy>=0&&fit>=2));
-    assert(event.diff<0?event.close<2&&event.shots[0]<3:event.diff>0&&event.index===4);
+    assert(event.diff<0?event.close<2&&event.shots[0]<3:event.diff>0&&event.index===5);
    }
    if(plan.lineup){
     assert.deepEqual([...plan.lineup.starters].sort(),xi.map(a=>a[0]).sort());
