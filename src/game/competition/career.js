@@ -48,10 +48,10 @@ async function run(fn){
  }
 }
 async function solve(season,week,fixture){
- const worker=new Worker('./career-worker.js',{type:'module'});
+ const worker=new Worker('./career-worker.js');
  try{
   return await new Promise((resolve,reject)=>{
-   worker.onerror=e=>reject(Error(e.message||'比赛计算中断，已完成的场次仍然保留'));
+   worker.onerror=e=>{console.error(e.message,e.lineno,e.filename);reject(Error(e.message||'比赛计算中断，已完成的场次仍然保留'))};
    worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.result);
    worker.postMessage({season,week,fixture});
   });

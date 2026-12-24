@@ -35,7 +35,9 @@ for(const [key,entry,css,worker] of [['index','main','game','continuous-worker']
   assert.equal(res.status,0,res.stderr.toString().slice(-600));
  }
  const cssText=read(css+'.css').replace(/url\(["']?(?:\.\/)?assets\/([^"')]+)["']?\)/g,(m,k)=>data[k]?'url('+data[k]+')':m);
- pages[key]={js,body:body(key),css:cssText,worker:read(worker+'.js')};
+ let task=read(worker+'.js');
+ if(key==='career')task='try{'+task+'\\n}catch(e){self.postMessage({error:String(e.stack||e)})}';
+ pages[key]={js,body:body(key),css:cssText,worker:task};
 }
 const payload=JSON.stringify({pages,data}).replaceAll('<','\\u003c');
 const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>足球战术教练 · V6.0 试玩</title><body><script id="bundle" type="application/json">'+payload+'</script><script type="module">'+

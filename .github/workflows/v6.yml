@@ -33,6 +33,7 @@ jobs:
           ln -s "$PWD/.coach-build/node_modules" node_modules
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
+          grep -n 'player-head.png' public/game-v6-0-career/main.js | cut -c1-140 || true
       - run: node scripts/v6-chrome.mjs
       - uses: actions/upload-artifact@v4
         if: always()

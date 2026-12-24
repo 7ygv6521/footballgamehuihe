@@ -6,6 +6,7 @@ const browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',he
 const page=await browser.newPage(),errors=[];
 fs.mkdirSync('proof',{recursive:true});
 page.on('framenavigated',frame=>console.log('URL',frame.url().split('/').at(-1)));
+page.on('workercreated',async w=>console.log('WORKER',w.url().slice(0,36)));
 page.on('requestfailed',req=>console.log('RESOURCE',req.url().slice(0,130)));
 page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE',e.message)});
 page.on('dialog',d=>d.accept());
@@ -44,6 +45,7 @@ try{
  await page.evaluate(()=>document.querySelector('#restart-match').click());
  await wait('.match');
  assert.equal((await save()).weeks[0].games.filter(f=>f.result).length,0);
+ await page.evaluate(async()=>{const text=await (await fetch(globalThis.plannerURL)).text();console.log('worker',text.slice(0,100),text.slice(-170));});
  await doIt('simulate');
  assert.equal((await save()).weeks[0].games.filter(f=>f.result).length,5);
  assert.equal((await save(2)).weeks[0].games.filter(f=>f.result).length,0);
