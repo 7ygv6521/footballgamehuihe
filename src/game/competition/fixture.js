@@ -1,3 +1,5 @@
+import {matchEntity} from './world.js';
+import {appearances} from './reports.js';
 import {profile} from '../coach/policy.js';
 import {clubPlayer} from './roster.js';
 export {clubPlayer};
@@ -21,7 +23,7 @@ export function configureFixture(game,s,w,match){
   const ids=match.away===s.club?[match.away,match.home]:[match.home,match.away];
   game.state.managerTraits=ids.map(id=>id===s.club&&s.manager?
     {prestige:s.manager.prestige,motivation:s.manager.motivation}:null);
-  game.state.coachProfiles=ids.map(id=>id===s.club?null:profile(id));
+  game.state.coachProfiles=ids.map(id=>id===s.club?null:{...(s.world.people[s.world.clubs[id].boss].profile??profile(id))});
   game.state.selectionCalendar=ids.map(club=>{
     const soon=s.weeks.some(next=>matchDay(next)>matchDay(w)&&matchDay(next)-matchDay(w)<=4&&
       next.games.some(f=>f.away!==null&&(f.home===club||f.away===club)));
@@ -30,7 +32,8 @@ export function configureFixture(game,s,w,match){
   ids.forEach((club,side)=>{
     const pool=[...game.teams[side],...game.benches[side]];
     for(const p of pool){
-      const entity=clubPlayer(club,p.num);
+      const entity=matchEntity(s,club,p.num);
+      p.portrait=[...entity.portrait];
       initialiseAttributes(p,p.num-1,side,entity);
       p.currentStamina=p.kickoffStamina=availableEnergy(s,w,club,p.num);
       p.preferences={...entity.preferences};p.displayName=entity.name;
@@ -44,7 +47,7 @@ export function configureFixture(game,s,w,match){
       return p;
     });
     const bench=pool.filter(p=>!numbers.includes(p.num)&&!ban(s,w.kind,club,p.num));
-    bench.forEach(p=>{p.onBench=true;p.role=keeper(p.num)?'替补门将':clubPlayer(club,p.num).primaryPos});
+    bench.forEach(p=>{p.onBench=true;p.role=keeper(p.num)?'替补门将':p.primaryPos});
     game.teams[side].splice(0,game.teams[side].length,...field);
     game.benches[side].splice(0,game.benches[side].length,...bench);
   });
@@ -99,7 +102,7 @@ export function fixtureResult(game,ids,w,f,random=Math.random){
     homeDeficit=Math.max(homeDeficit,q[away]-q[home]);
     awayDeficit=Math.max(awayDeficit,q[home]-q[away]);
   }
-  const r={home:score[home],away:score[away],homeDeficit,awayDeficit,cards,energy};
+  const r={appearances:appearances(game,ids),home:score[home],away:score[away],homeDeficit,awayDeficit,cards,energy};
   if(w.kind==='cup'&&r.home===r.away){const p=shootout(game,ids,random);r.penaltyWinner=p.winner;r.penalties=[p.score[home],p.score[away]]}
   return r;
 }

@@ -1,3 +1,6 @@
+import {buildWorld,personId,strength} from './world.js';
+import {archive,enterStats} from './reports.js';
+import {openYear,afterGame} from './calendar.js';
 import {initCoach,remember,powerRank,coachOfYear} from './honours.js';
 import {squadStrength} from './roster.js';
 import {createSeasonSchedule} from './schedule.js';
@@ -7,7 +10,7 @@ export const CUP = ['杯赛资格赛','杯赛八强','杯赛半决赛','杯赛�
 export const STORE_KEY = 'football-career-v566-preview';
 export const defaultPlan = () => ({formation:0, starters:Array.from({length:11},(_,i)=>i+1),order:'attack',lane:'balanced'});
 const cupDates = new Map([[2,0],[6,1],[12,2],[18,3]]);
-export function createSeason(club,random=Math.random,previous=null) {
+export function createSeason(club,random=Math.random,previous=null,options={}) {
   if (!Number.isInteger(club)||!CLUBS[club]||previous && (previous.club!==club || currentWeek(previous))) throw Error('教练与球队绑定');
   if(previous)ensureCareer(previous);
   const draw=createSeasonSchedule(CLUBS.map((_,i)=>i),random);
@@ -18,9 +21,11 @@ export function createSeason(club,random=Math.random,previous=null) {
     if(cupDates.has(i+1)) weeks.push(make('cup',cupDates.get(i+1),i===1?draw.cupOpening:[]));
   });
   // A new career can coexist with a stale match tab from a former season.
-  return {schema:1,strength:CLUBS.map((_,i)=>squadStrength(i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?.plan||defaultPlan(),
+  const world=previous?structuredClone(previous.world):buildWorld(CLUBS,club,options);
+  const s={schema:6,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?structuredClone(previous.plan):defaultPlan(),
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
-    history:previous?[...previous.history,{season:previous.season,rank:table(previous).findIndex(t=>t.club===club)+1,league:table(previous)[0].club,cup:cupWinner(previous),best:previous.best}]:[]};
+    history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
+  openYear(s);return s;
 }
 export const label=w=>w.kind==='cup'?CUP[w.round]:'联赛第 '+w.round+' 轮';
 export const currentWeek=s=>s.weeks.find(w=>!w.games.length||w.games.some(f=>f.away!==null&&!f.result));
@@ -68,12 +73,13 @@ export function table(s) {
   }
   return ranked;
 }
-const key=(kind,club,num)=>[kind,club,num].join('/');
-export const ban=(s,kind,club,num)=>s.discipline[key(kind,club,num)]?.ban||0;
+const key=(s,kind,club,num)=>kind+'/'+personId(s,club,num);
+const card=(s,kind,club,num)=>s.discipline[key(s,kind,club,num)]??s.discipline[[kind,club,num].join('/')];
+export const ban=(s,kind,club,num)=>card(s,kind,club,num)?.ban||0;
 // League fixtures are seven days apart, cup ties three days after the league.
 export const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
 export function availableEnergy(s,w,club,num){
-  const last=s.energy?.[club+'/'+num];
+  const last=s.energy?.[personId(s,club,num)]??s.energy?.[club+'/'+num];
   if(!last)return 100; // Previous saves, new seasons and unused players.
   return Math.min(100,last.value+7.5*Math.max(0,matchDay(w)-last.day));
 }
@@ -82,21 +88,23 @@ export function recordResult(s,id,result) {
   if(!f||f.away===null||f.result) return false;
   if(![result.home,result.away].every(n=>Number.isInteger(n)&&n>=0))throw Error('比分无效');
   if(w.kind==='cup'&&result.home===result.away&&![f.home,f.away].includes(result.penaltyWinner))throw Error('杯赛需要决出胜负');
+  ensureCareer(s);
   for(const club of [f.home,f.away]){
-    for(let num=1;num<=16;num++){
-      const d=s.discipline[key(w.kind,club,num)];if(d?.ban)d.ban--;
+    for(let num=1;num<=23;num++){
+      const d=card(s,w.kind,club,num);if(d?.ban)d.ban--;
     }
     for(const [n,card] of Object.entries(result.cards?.[club]||{})){
-      const d=s.discipline[key(w.kind,club,n)]??={yellow:0,ban:0};
+      const d=s.discipline[key(s,w.kind,club,n)]??={yellow:0,ban:0};
       if(['red','secondYellow','yellowAndRed'].includes(card))d.ban++;
       if((card==='yellow'||card==='yellowAndRed')&&w.kind==='league'&&++d.yellow===5){d.ban++;d.yellow=0}
     }
   }
   // Only commit completed fixtures. A bye or suspension retains the last played date.
-  const {energy,...matchResult}=result;
+  const {energy,appearances,...matchResult}=result;
+  enterStats(s,f,result);
   for(const club of [f.home,f.away]){
     for(const [num,value] of Object.entries(energy?.[club]??{})){
-      if(Number.isFinite(value))(s.energy??={})[club+'/'+num]={day:matchDay(w),value:Math.max(0,Math.min(100,value))};
+      if(Number.isFinite(value))(s.energy??={})[personId(s,club,num)]={day:matchDay(w),value:Math.max(0,Math.min(100,value))};
     }
   }
   f.result=matchResult;
@@ -106,10 +114,10 @@ export function recordResult(s,id,result) {
     next.games=[];
     for(let i=0;i<entrants.length;i+=2)next.games.push({id:'cup-'+next.round+'-'+i/2,home:entrants[i],away:entrants[i+1],result:null});
   }
-  ensureCareer(s);
   noteMatch(s,w,f);
   if(w.kind==='league'&&w.round===18&&w.games.every(g=>g.result))closeLeague(s);
   if(w.kind==='cup'&&w.round===3)closeCup(s);
+  afterGame(s,w,f,table,currentWeek(s));
   return true;
 }
 
@@ -148,6 +156,17 @@ function closeCup(s){
 // Only reconstruct past events that can be proven from the saved data.
 export function ensureCareer(s){
  if(!s)return s;
+ if(!s.world){
+  s.world=buildWorld(CLUBS,s.club,{worldId:'legacy-'+s.club+'-'+s.season});
+  s.schema=6;s.stats={};
+  const byId={};
+  for(const [k,d] of Object.entries(s.discipline||{})){
+   const [kind,c,n]=k.split('/');byId[key(s,kind,c,n)]=d;
+  }
+  s.discipline=byId;
+  s.energy=Object.fromEntries(Object.entries(s.energy||{}).map(([k,d])=>[personId(s,...k.split('/')),d]));
+  openYear(s,true);
+ }
  s.strength??=CLUBS.map((_,i)=>squadStrength(i));
  if(Array.isArray(s.manager?.journal))return s;
  const c=s.manager=initCoach(s.manager);

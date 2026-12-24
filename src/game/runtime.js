@@ -1546,7 +1546,7 @@ function swapWithBench(side, benchIndex, fieldIndex, {preMatch=false,quiet=false
   if (state.selectedPlayer === outgoing) state.selectedPlayer = incoming;
   if (state.carrier === outgoing) state.carrier = incoming;
   if (state.draggingPlayer === outgoing) state.draggingPlayer = null;
-  if(!preMatch){state.subsUsed[side]++;diagnostics.record('substitution',{side,outgoing:playerExportSnapshot(outgoing),incoming:playerExportSnapshot(incoming),ball:snapshotBallState()});}
+  if(!preMatch){if(state.managerTraits)(state.careerChanges??=[]).push([side,outgoing.num]);state.subsUsed[side]++;diagnostics.record('substitution',{side,outgoing:playerExportSnapshot(outgoing),incoming:playerExportSnapshot(incoming),ball:snapshotBallState()});}
   if(quiet)return true;
   if(preMatch)addLog('赛前首发调整：'+incoming.num+'号'+incoming.displayName+'登场，'+outgoing.num+'号'+outgoing.displayName+'进入替补席。');
   else addLog(`${side === 0 ? '我方' : '对手'}换人：${outgoing.num}号${outgoing.role}下场，${incoming.num}号${incoming.role}登场。`);

@@ -59,7 +59,7 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
   }
  }
  const previewPortrait=typeof globalThis.__footballPortraitSample==='function';
- const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(player.side,player.num);
+ const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(...(player.portrait||[player.side,player.num]));
  drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:hands,keeperMotion:handMotion,
   headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
 }
