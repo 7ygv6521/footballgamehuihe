@@ -145,3 +145,8 @@ select[data-pick^="train/"]{font-size:13px;min-height:34px;padding:6px 8px}
 .teamcols>div:last-child{align-self:start;position:sticky;top:10px;max-height:95vh;overflow:auto}}
 .review{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 #mission-note{padding:9px 12px;border-left:2px solid var(--gold);background:#10211c}
+
+.working>div{width:min(92vw,480px)}
+.working progress{width:100%;margin-top:12px;accent-color:var(--lime)}
+.live-line{display:grid;grid-template-columns:1fr 78px 1fr;padding:10px 0;border-bottom:1px solid #ffffff1a;text-align:center}
+.live-line span:nth-child(2){color:var(--lime)}

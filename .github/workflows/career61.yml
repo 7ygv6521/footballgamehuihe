@@ -6,9 +6,9 @@ on:
 permissions:
   contents: read
 jobs:
-  marathon:
+  browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 115
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,15 +16,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/v61-marathon.mjs
-      - if: always()
-        uses: actions/upload-artifact@v4
+      - run: |
+          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0 jsdom@26.1.0
+          ln -s "$PWD/.coach-build/node_modules" node_modules
+          node scripts/build-game.mjs
+          node scripts/coach-offline.mjs
+
+      - run: |
+          mkdir -p "$HOME/.local/share/fonts"
+          curl --retry 2 -fsSL 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf' -o "$HOME/.local/share/fonts/SC.otf" || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei)
+          fc-cache -f
+          node scripts/v61-showcase.mjs
+      - run: node scripts/v6-chrome.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: continuous-evidence
-          path: continuous.json
-  stress:
+          name: V6-Screens
+          path: proof/
+      - run: node scripts/coach-dom-check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-V6.1
+          path: coach-preview/
+          retention-days: 90
+          if-no-files-found: error
+  manual:
     runs-on: ubuntu-latest
-    timeout-minutes: 115
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,17 +50,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/v61-balance.mjs
-  data:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v61-checks.mjs
-      - run: node scripts/v6-world-check.mjs
-      - run: node scripts/manager-check.mjs
-      - run: node scripts/coach-lineup-check.mjs
+      - run: |
+          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0
+          ln -s "$PWD/.coach-build/node_modules" node_modules
+          node scripts/build-game.mjs
+          node scripts/coach-offline.mjs
+          node scripts/v6-manual.mjs

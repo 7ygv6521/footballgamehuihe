@@ -122,7 +122,7 @@ function club(s){
 }
 export function office(s,tab,slot,pick,state){
  const me=s.world.people[s.world.managerId],t=s.world.clubs[s.club];
- const main=()=>({academy:()=>training(s),market:()=>marketView(s,state),news:()=>logView(s,state),home:()=>home(s),team:()=>team(s,pick),mail:()=>card('收件箱',mail(s,false)),tactics:()=>tactics(s),calendar:()=>calendar(s),league:()=>league(s),club:()=>finances(s)+club(s),boss:()=>mandatePanel(s,true)+card(esc(me.name)+'　'+t.name+'主教练','<div id="manager"></div>'),save:()=>'<div class="slots">'+files(true)+'</div>'+card('本机存档','<p>每场赛果和管理决定自动保存。比赛中退出会回到赛前。导入前可先导出当前进度。</p><div class="actions">'+btn('copy','另存到空档')+btn('menu','返回主菜单')+'</div>')})[tab]();
+ const main=()=>({academy:()=>training(s),market:()=>marketView(s,state),news:()=>logView(s,state),home:()=>home(s),team:()=>team(s,pick),mail:()=>card('收件箱',mail(s,false)),tactics:()=>tactics(s),calendar:()=>calendar(s),league:()=>league(s),club:()=>finances(s)+club(s),boss:()=>mandatePanel(s,true)+card(esc(me.name)+'　'+t.name+'主教练','<div id="manager"></div>'),save:()=>'<div class="slots">'+files(true)+'</div>'+card('演算设置','<p>亲自执教时，可用一个额外的处理线程提前演算同轮其他场次。结果只在返回办公室后点击完成本轮时保存。若设备发热或比赛不流畅，可随时回到这里关闭。</p>'+btn('parallel',s.world.parallel?'同步演算 · 已开':'同步演算 · 已关'))+card('本机存档','<p>每场赛果和管理决定自动保存。比赛中退出会回到赛前。导入前可先导出当前进度。</p><div class="actions">'+btn('copy','另存到空档')+btn('menu','返回主菜单')+'</div>')})[tab]();
  const pending=s.manager.awards.filter(a=>a.amount&&!a.choice).length;
  const unread=s.inbox.filter(m=>!m.read||m.choices&&!m.answer).length;
  return '<div class="shell"><aside>'+logo+'<nav>'+Object.entries(navs).map(([key,label])=>{

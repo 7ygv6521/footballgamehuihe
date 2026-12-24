@@ -1,3 +1,4 @@
+import {solve,cached} from './fast.js';
 import {scenarios} from './digest.js';
 import {renew,project,recruit,quote,focusPlayer,marketOpen,roster} from './deals.js';
 import {retiring} from './talent.js';
@@ -52,16 +53,6 @@ async function run(fn){
   if(s&&tab==='boss')render();
  }
 }
-async function solve(season,week,fixture){
- const worker=new Worker('./career-worker.js');
- try{
-  return await new Promise((resolve,reject)=>{
-   worker.onerror=e=>{console.error(e.message,e.lineno,e.filename);reject(Error(e.message||'比赛计算中断，已完成的场次仍然保留'))};
-   worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.result);
-   worker.postMessage({season,week,fixture});
-  });
- }finally{worker.terminate()}
-}
 async function simulate(){
  const w=currentWeek(s);
  if(!w||waiting(s)||s.prepared!==w.kind+'-'+w.round)return;
@@ -71,25 +62,36 @@ async function simulate(){
  start.history=[];start.inbox=[];start.stats={};
  stop=false;
  let cursor=0,done=0,failed=null,queue=Promise.resolve();
+ const supplied=games.map(f=>cached(start,f));
  const box=document.createElement('div');box.className='working';
- box.innerHTML='<div><small>比赛日</small><h3></h3><progress max="'+games.length+'"></progress><p>每场比赛独立保存。停止后可继续。</p><button>本场结束后停止</button></div>';
+ box.innerHTML='<div><small>比赛日</small><h3></h3><progress max="'+games.length+'"></progress><p>每场独立保存，停止后可继续。</p><button>本场结束后停止</button></div>';
+ const lines=games.map(f=>{
+  const item=document.createElement('div');item.className='live-line';
+  for(const text of [CLUBS[f.home],'待赛',CLUBS[f.away]]){
+   const span=document.createElement('span');span.textContent=text;item.append(span);
+  }
+  box.querySelector('progress').before(item);return item.children[1];
+ });
  document.body.append(box);
  box.querySelector('button').onclick=()=>{stop=true;box.querySelector('button').disabled=true};
  function progress(){box.querySelector('h3').textContent='正在演算　'+done+' / '+games.length;box.querySelector('progress').value=done}
  progress();
  async function lane(){
-  while(!stop&&!failed&&cursor<games.length){
-   const fixture=games[cursor++];
-   try{
-    const result=await solve(start,w,fixture);
+  let worker;
+  try{
+   while(!stop&&!failed&&cursor<games.length){
+    const i=cursor++,fixture=games[i];lines[i].textContent=supplied[i]?'同步中':'比赛中';
+    const result=supplied[i]||await solve(worker??=new Worker('./career-worker.js'),start,w,fixture);
     queue=queue.then(()=>commit(live=>{
      if(live.season!==start.season||!recordResult(live,fixture.id,result))throw Error('赛程发生变化，已停止');
     }));
     await queue;done++;progress();
-   }catch(e){failed=e}
-  }
+    lines[i].textContent=result.home+' – '+result.away;
+   }
+  }catch(e){failed=e}finally{worker?.terminate()}
  }
- try{await Promise.all([lane(),lane()]);if(failed)throw failed}
+ const concurrency=Math.min(games.length,(navigator.hardwareConcurrency||2)>=6?3:2);
+ try{await Promise.all(Array.from({length:concurrency},lane));if(failed)throw failed}
  finally{box.remove()}
  tab='home';render();tell('已保存 '+done+' 场比赛');
 }
@@ -182,6 +184,10 @@ app.addEventListener('click',e=>{
    if(!f||waiting(s)||s.prepared!==w.kind+'-'+w.round)return;
    s=await beginFixture(slot,s);
    location.assign('./index.html?season='+s.season+'&fixture='+encodeURIComponent(f.id)+'&slot='+slot+'&token='+encodeURIComponent(s.matchToken));return;
+  }
+  if(cmd==='parallel'){
+   await commit(l=>{l.world.parallel=!l.world.parallel});
+   render();return;
   }
   if(cmd==='simulate'){await simulate();return}
   if(cmd==='next'){

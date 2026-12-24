@@ -49,6 +49,7 @@ const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="
  'const q=new URLSearchParams(location.search);const p=pages[q.has("friendly")||q.has("fixture")?"index":"career"];'+
  'const css=document.createElement("style");css.textContent=p.css;document.head.append(css);'+
  'document.body.innerHTML=p.body;globalThis.offlineImages=data;globalThis.plannerURL=URL.createObjectURL(new Blob([p.worker],{type:"text/javascript"}));'+
+ 'if(q.has("fixture"))globalThis.careerEngineURL=URL.createObjectURL(new Blob([pages.career.worker],{type:"text/javascript"}));'+
  'try{await import(URL.createObjectURL(new Blob([p.js],{type:"text/javascript"})))}catch(e){document.body.insertAdjacentHTML("afterbegin","<p>载入失败，请使用桌面版 Chrome 或 Edge 打开。</p>");console.error(e);throw e}'+
  '</script></body></html>';
 assert.equal(Object.keys(JSON.parse(payload).pages).length,2);

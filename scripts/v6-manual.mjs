@@ -23,12 +23,16 @@ try{
  await page.click('[data-do="import/1"]');
  await (await page.$('#upload')).uploadFile('old.json');
  await page.waitForSelector('.match');
+ await page.click('[data-do="go/save"]');await page.click('[data-do="parallel"]');
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('football-v61-1')).world.parallel);
+ await page.click('[data-do="go/home"]');
  const snap=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('football-v61-1')));
  assert.equal((await snap()).energy.H03.value,74);
  if(await page.$('[data-do="advance"]'))await page.click('[data-do="advance"]');
  await page.waitForSelector('[data-do="play"]');
  await page.click('[data-do="play"]');
  await page.waitForFunction(()=>!!globalThis.testApp?.game);
+ await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('football-v61-warm'))?.entries,{timeout:180000});
  const full=await page.evaluate(()=>{
   const g=globalThis.testApp.game;
   if(g.teams[0].some(p=>p.num===3))throw Error('suspension ignored');
@@ -46,6 +50,10 @@ try{
  assert.equal(full.phase,'end');
  await page.waitForFunction(()=>document.querySelector('.app-nav').textContent.includes('已结算'));
  const end=await snap();
+ const cache=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('football-v61-warm')));
+ assert.equal(cache.token,end.warmToken);
+ assert(Object.values(cache.entries).every(f=>f.home!==end.club&&f.away!==end.club));
+ console.log('PARALLEL PASS',Object.keys(cache.entries).length);
  assert.equal(end.weeks[0].games.filter(g=>g.result).length,1);
  assert(!end.stats.H03);
  assert(Object.keys(end.stats).length>=22);

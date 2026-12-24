@@ -1,3 +1,4 @@
+import {warm} from './fast.js';
 import {currentWeek,recordResult,CLUBS,label} from './season.js';
 import {read,change} from './save.js';
 import {configureFixture,fixtureResult,planFrom} from './fixture.js';
@@ -13,6 +14,7 @@ export function mountCareerMatch(game){
  }
  const back='./career.html?return='+slot;
  const ids=configureFixture(game,s,w,f);
+ try{warm(s,w,token)}catch{}
  const nav=document.querySelector('.app-nav'),info=document.createElement('strong');
  nav.prepend(info);
  const control=document.getElementById('discipline-0');
@@ -42,7 +44,7 @@ export function mountCareerMatch(game){
      const starters=live.plan.starters.slice();
      next.starters.forEach((n,i)=>{if(n!==prev.starters[i])starters[i]=n});
      live.plan={...next,starters:new Set(starters).size===11?starters:next.starters};
-     if(result){if(!recordResult(live,f.id,result))return null;delete live.matchToken}
+     if(result){if(!recordResult(live,f.id,result))return null;live.warmToken=token;delete live.matchToken}
      return live;
    },slot,null,true)).then(saved=>{
      failed=false;if(!saved){clearInterval(watch);info.textContent=title+' · 此场次已失效，请返回办公室';return}

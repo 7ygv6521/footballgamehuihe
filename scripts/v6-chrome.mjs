@@ -46,7 +46,7 @@ try{
  await wait('.match');
  assert.equal((await save()).weeks[0].games.filter(f=>f.result).length,0);
 
- await doIt('simulate');
+ const started=Date.now();await doIt('simulate');console.log('TIMING PASS',Date.now()-started);
  assert.equal((await save()).weeks[0].games.filter(f=>f.result).length,5);
  assert.equal((await save(2)).weeks[0].games.filter(f=>f.result).length,0);
  await shot('results');
