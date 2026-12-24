@@ -5,8 +5,10 @@ import {configureFixture,fixtureResult,planFrom} from './fixture.js';
 export function mountCareerMatch(game){
  const q=new URLSearchParams(location.search);
  if(!q.has('fixture'))return;
- const s=read(),w=s&&currentWeek(s),f=w?.games.find(x=>x.id===q.get('fixture')&&!x.result&&x.away!==null);
- if(!f||!([f.home,f.away].includes(s.club))||Number(q.get('season'))!==s.season){
+ const slot=Number(q.get('slot')),token=q.get('token');
+ if(![1,2,3].includes(slot)||!token){location.replace('./career.html');return}
+ const s=read(slot),w=s&&currentWeek(s),f=w?.games.find(x=>x.id===q.get('fixture')&&!x.result&&x.away!==null);
+ if(!f||s.matchToken!==token||!([f.home,f.away].includes(s.club))||Number(q.get('season'))!==s.season){
    location.replace('./career.html');return;
  }
  const ids=configureFixture(game,s,w,f);
@@ -23,8 +25,8 @@ export function mountCareerMatch(game){
  const title=label(w)+' · '+CLUBS[s.club]+' 对 '+CLUBS[ids[1]];
  info.textContent=title;
  const restart=document.getElementById('restart-match');
- restart.textContent='返回赛季';restart.onclick=()=>location.assign('./career.html');
- let last=planFrom(game,s,w),queue=Promise.resolve(),finalized=false;
+ restart.textContent='返回办公室';restart.onclick=()=>location.assign('./career.html');
+ let failed=false;let last=planFrom(game,s,w),queue=Promise.resolve(),finalized=false;
  function capture(){
    if(finalized)return queue;
    const ended=game.state.phase==='end';
@@ -35,20 +37,21 @@ export function mountCareerMatch(game){
    if(ended)finalized=true;
    const result=ended?fixtureResult(game,ids,w,f):null;
    queue=queue.then(()=>change(live=>{
-     if(!live||live.season!==s.season||live.club!==s.club||currentWeek(live)?.games.find(x=>x.id===f.id)?.result!==null)return;
+     if(!live||live.matchToken!==token||live.session!==s.session||live.season!==s.season||live.club!==s.club||currentWeek(live)?.games.find(x=>x.id===f.id)?.result!==null)return;
      const starters=live.plan.starters.slice();
      next.starters.forEach((n,i)=>{if(n!==prev.starters[i])starters[i]=n});
      live.plan={...next,starters:new Set(starters).size===11?starters:next.starters};
-     if(result)recordResult(live,f.id,result);
+     if(result){if(!recordResult(live,f.id,result))return null;delete live.matchToken}
      return live;
-   })).then(saved=>{
-     if(ended){clearInterval(watch);info.textContent=title+' · 已结算'+(saved?.manager.awards.some(a=>a.amount&&!a.choice)?' · 返回赛季选择成长':'');}
-   }).catch(()=>{finalized=false;last=prev;info.textContent=title+' · 存档失败，正在重试'});
+   },slot,null,true)).then(saved=>{
+     failed=false;if(!saved){clearInterval(watch);info.textContent=title+' · 此场次已失效，请返回办公室';return}
+     if(ended){clearInterval(watch);info.textContent=title+' · 已结算'+(saved?.manager.awards.some(a=>a.amount&&!a.choice)?' · 返回办公室选择成长':'');}
+   }).catch(()=>{failed=true;finalized=false;last=prev;info.textContent=title+' · 存档失败，正在重试'});
    return queue;
  }
  const watch=setInterval(capture,200);
  document.addEventListener('click',capture);
- async function leave(e){e.stopImmediatePropagation();e.preventDefault();await capture();location.assign('./career.html')}
+ async function leave(e){e.stopImmediatePropagation();e.preventDefault();await capture();if(failed&&!confirm('还未保存本场，仍要返回吗？'))return;location.assign('./career.html')}
  restart.addEventListener('click',leave,true);
  nav.querySelector('a[href="./career.html"]')?.addEventListener('click',leave,true);
 }
