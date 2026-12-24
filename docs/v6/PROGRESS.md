@@ -18,7 +18,7 @@
 6. 俱乐部运营、预算与电脑球队自主决策。
 7. 回归、浏览器、性能、打包与交付。
 
-已核对基线，当前从第 1 阶段开始。执行平台为 GitHub 分支及 Actions。
+已核对基线，七个阶段均已完成。执行平台为 GitHub 分支及 Actions。
 
 阶段 1 已完成身份分离、基础合同、注册、赛后记录及旧档转换，正在对照原版比赛。日历后续接入。
 
@@ -26,6 +26,17 @@
 
 阶段 3 已加入三档、版本校验、旧档复制和会话令牌，匹配中断可回到赛前。时间与存档测试以固定赛果覆盖十季，比赛引擎另行验收。
 
-阶段 4–6 已实现办公室导航、消息和俱乐部管理，待浏览器验收。V5.68 与 V6.0 共 10 组同种子整场结果一致。10 赛季固定赛果 990 场、220 个轮次、20 项决定通过。
+阶段 4–6 已实现办公室导航、消息和俱乐部管理，浏览器验收通过。V5.68 与 V6.0 共 10 组同种子整场结果一致。10 赛季固定赛果 990 场、220 个轮次、20 项决定通过。
 
-阶段 7 验收中。已修复返回原档和离线 Worker 换行，Chrome 确认 5 场整轮成功，检查到手机导航导致宽度溢出，改用两行导航。
+阶段 7 验收通过。已修复返回原档和离线 Worker 换行，Chrome 确认 5 场整轮成功，检查到手机导航导致宽度溢出，改用两行导航。
+
+## 可恢复的提交点
+- 计划与回滚基点 [09fb450c7](https://github.com/7ygv6521/footballgamehuihe/commit/09fb450c713a6bb346340a8bd14ce528c02aef34)
+- 世界和比赛读写 [a0ddf8aee](https://github.com/7ygv6521/footballgamehuihe/commit/a0ddf8aee4054a79efc466849e1701292a3000e9)
+- 日期和俱乐部结算 [ad5ab7ac3](https://github.com/7ygv6521/footballgamehuihe/commit/ad5ab7ac3e42460df96862a808c4716022b4dd66)
+- 存档和十赛季检查 [c8bd7d0ff](https://github.com/7ygv6521/footballgamehuihe/commit/c8bd7d0ff333c858d818dfd68bafcba0e0dc37cd)
+- 办公室与管理界面 [d9810e4c8](https://github.com/7ygv6521/footballgamehuihe/commit/d9810e4c8d73c805b3ac396bbed3bccbd0e433f1)
+- 浏览器打包和旧档导入 [75a18216d](https://github.com/7ygv6521/footballgamehuihe/commit/75a18216d2668e21200a0679fe1825605e58a532)
+- 最终验证构建 [2c65aceae](https://github.com/7ygv6521/footballgamehuihe/commit/2c65aceaeb70fb71f52cd706fff60f03e93d4359)
+
+[交付说明和决定](README.md) · [测试结果及边界](QA.md)
