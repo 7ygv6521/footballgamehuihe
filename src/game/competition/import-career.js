@@ -23,6 +23,7 @@ export function copyFinished(s){
    registered.add(id);
   }
   const {id,name,boss,balance,target,operations}=old;
+  w.people[boss]=source.people[boss];
   w.clubs.push({id,name,boss,balance,target,operations,staff:[],ledger:[],shirts:old.shirts.slice(0,18)});
  }
  for(const [id,p] of Object.entries(source.people)){

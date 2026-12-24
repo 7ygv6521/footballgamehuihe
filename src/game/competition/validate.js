@@ -41,14 +41,26 @@ export function validateSeason(s){
 export function validateDirector(s){
  const w=s.world,all=new Set(w.clubs.flatMap(t=>t.shirts)),d=s.draft;
  assert(s.career63&&w.alumni&&w.bonds&&list(w.free)&&list(s.requests)&&list(s.arcs)&&list(s.news)&&list(s.inbox),'生涯版本');
+ assert(s.requests.every(r=>validID(r.id)&&int(r.points,0,100)&&int(r.amount,0,15000))&&s.requests.reduce((sum,r)=>sum+r.amount,0)===w.clubs[s.club].spent,'年度预算');
  assert(int(s.points,0,s.allowance)&&int(s.allowance,30,100)&&s.requests.reduce((a,r)=>a+r.points,0)+s.points===s.allowance,'威望点');
  for(const t of w.clubs){
+  assert(t.staff.every((m,i)=>w.people[m.id]?.level===m.level&&w.people[m.id].role===i)&&int(t.budget,0,15000),'职员档案');
   assert(t.staff.length===5&&t.staff.every(m=>validID(m.id)&&int(m.level,1,10))&&int(t.spent,0,t.budget),'董事会');
   for(const [i,id] of t.shirts.entries())assert(validID(id)&&int(w.people[id].aim,0,4)&&list(w.people[id].life)&&keep(i+1)===(group(w.people[id])===0),'注册球员 '+id);
  }
  assert(d.entrants.length===50&&new Set(d.entrants).size===50&&list(d.pool)&&list(d.queue)&&d.active===!!d.queue.length,'选秀');
+ const order=[...d.picks,...d.queue];
+ assert(d.order.length===10&&new Set(d.order).size===10&&d.order.every(k=>int(k,0,9)),'顺序');
+ assert(order.every((x,i)=>int(x.n,1,18)&&int(x.c,0,9)&&int(x.round,1,18)&&(!i||order[i-1].round<x.round||order[i-1].round===x.round&&d.order.indexOf(order[i-1].c)<d.order.indexOf(x.c))),'选秀轮次');
+ assert(d.entrants.every(id=>validID(id)&&w.people[id])&&new Set(d.picks.map(x=>x.id)).size===d.picks.length,'选秀记录');
+ if(d.active)assert(d.queue[0].c===s.club&&s.inbox.some(m=>m.story==='draft'&&!m.answer&&m.choices?.length&&m.choices.every(([id])=>d.pool.includes(id))),'选秀决定');
  for(const id of [...w.free,...d.pool]){
   assert(validID(id)&&w.people[id]?.job==='player'&&!all.has(id)&&w.contracts[id]?.club===null,'候选人');all.add(id);
+ }
+ for(const uid of all){
+  const p=w.people[uid];
+  assert(p.attributes?.length===12&&p.attributes.every(x=>int(x,1,10))&&p.preferences&&p.tendency&&list(p.portrait)&&int(p.aim,0,4)&&list(p.life)&&typeof p.name==='string'&&typeof p.born==='string','球员资料');
+  assert(p.special==null||[3,4,5,6,7,8,10,11].includes(p.special),'技能');
  }
  assert(Object.values(w.bonds).every(x=>int(x,0,100)),'关系');
  assert(s.inbox.every(m=>validID(m.id)&&(!m.choices||list(m.choices)&&m.choices.every(v=>validID(v[0])))),'信箱');
