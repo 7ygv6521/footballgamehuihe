@@ -1,5 +1,5 @@
 import {hire,applicant,staffRoles} from './people.js';
-import {bid,proposal,terms} from './deals.js';
+import {bid,proposal,terms,withdraw} from './deals.js';
 import {giveStart} from './retention.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
 import {scenarios} from './digest.js';
@@ -190,13 +190,18 @@ app.addEventListener('click',e=>{
    await commit(l=>{if(!hire(l,+a,+value))throw Error('岗位已满或周转金不足')});
    tell(q.name+' 已加入教练组');render();return;
   }
+  if(cmd==='withdraw'){
+   if(!confirm('拒绝还价后球员将转投对方，退出竞价？'))return;
+   await commit(l=>{if(!withdraw(l,a))throw Error('报价已失效')});view=blank();render();tell('已退出竞价，未扣款');return;
+  }
   if(cmd==='bid'){
    const k=+b.dataset.do.split('/')[3],d=proposal(s,a,value,k);
    if(d.reason)throw Error(d.reason);
    const name=s.world.people[a].name;
-   if(!confirm('以'+terms[k]+'争取'+name+'，周薪 '+d.salary/10+' 万，若签约将由他取代'+s.world.people[value].name+'，签约支出 '+d.cost/10+' 万。'+(k===2?'须按约出场 4 次。':'')+'落选将由对手签下，确认报价？'))return;
+   if(!confirm('以'+terms[k]+'争取'+name+'，周薪 '+d.salary/10+' 万，若签约将由他取代'+s.world.people[value].name+'，签约支出 '+d.cost/10+' 万。'+(k===2?'须按约出场 4 次。':'')+'可能收到还价，落选将由对手签下。确认报价？'))return;
    let result;
    await commit(l=>{result=bid(l,a,value,k);if(!result)throw Error('转会条件有变化，请重新查看')});
+   if(result==='counter'){view.uid=a;view.out=value;render();tell('经纪人提出还价，尚未扣款');document.querySelector('.auction')?.scrollIntoView({block:'center'});return}
    view=blank();
    if(result==='won'){tab='team';pick=s.world.clubs[s.club].shirts.indexOf(a)+1}
    window.scrollTo(0,0);render();tell(result==='won'?name+' 接受了合同。'+(k===2?'已登记四次出场承诺。':''):name+' 选择了'+s.world.clubs[d.b.c].name+'，未扣款。');return;

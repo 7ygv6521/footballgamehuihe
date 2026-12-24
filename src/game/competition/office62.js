@@ -19,17 +19,18 @@ export function candidates(s,p,q,normal){
  if(!b)return normal;
  const rival=club(s,b.c),turn=s.windowNo===1?6:15;
  return '<div class="auction"><div class="line">'+mark(b.c,'sm')+'<b>'+esc(rival.name)+' 也在报价</b><strong>周薪 '+money(b.salary)+'</strong></div>'+
- '<p>球员会权衡声望、周薪、位置和共事经历。报价后立即决定去向，落选不扣款。关窗前不出手，对手仍可签下他。</p>'+
+ (b.ask?'<p class="warn">经纪人还价 · 希望'+terms[b.ask]+'。仍在比较两份合同，关窗前可改报一次。</p>':'<p>球员权衡声望、周薪、位置和共事经历。报价后可能收到还价。落选不扣款，关窗前不出手，对手仍可签下他。</p>')+
  terms.map((term,k)=>{
+  if(b.ask&&b.ask!==k)return '';
   const d=proposal(s,p.id,q.id,k);
   return '<div class="offer"><div><b>'+term+'　'+money(d.salary)+'</b><small>'+(d.reason||d.edge)+(k===2?' · 第 '+turn+' 轮前出场 4 次（含当轮和杯赛）':'')+'</small></div>'+
    btn('bid/'+p.id+'/'+q.id+'/'+k,'报价',k===0?'primary':'',d.reason?'disabled':'')+'</div>';
- }).join('')+'</div>';
+ }).join('')+(b.ask?btn('withdraw/'+p.id,'拒绝还价并退出竞价','link'):'')+'</div>';
 }
 export function raceList(s){
  const items=Object.keys(s.bids).filter(id=>liveBid(s,id));
  if(!items.length)return '';
- return '<div class="bids"><small>多人争取</small>'+items.map(id=>btn('target/'+id,esc(s.world.people[id].name),'link')).join('')+'</div>';
+ return '<div class="bids"><small>多人争取</small>'+items.map(id=>btn('target/'+id,esc(s.world.people[id].name)+(s.bids[id].ask?' · 待还价':''),'link')).join('')+'</div>';
 }
 export function benchOffice(s){
  const t=club(s),signed=t.crew.filter(Boolean);

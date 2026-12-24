@@ -4,7 +4,7 @@ import {seeded} from '../src/game/competition/world.js';
 import {decode} from '../src/game/competition/save.js';
 import {club,group} from '../src/game/competition/talent.js';
 import {advanceDate,waiting,answer} from '../src/game/competition/calendar.js';
-import {liveBid,bid,proposal,roster,recruit,renewal,closeWindow} from '../src/game/competition/deals.js';
+import {liveBid,bid,withdraw,quote,project,proposal,roster,recruit,renewal,closeWindow} from '../src/game/competition/deals.js';
 import {hire,applicant,traits,teamCare,rememberBond,restoreBond} from '../src/game/competition/people.js';
 import {library} from '../src/game/competition/events.js';
 import {decisions,resolveIncident,reaction} from '../src/game/competition/dynamics.js';
@@ -35,7 +35,7 @@ for(let tier=1;tier<=3;tier++){
  restoreBond(s,p,'anon',55);assert.equal(p.trust,55);restoreBond(s,p,t.boss,55);assert.equal(p.trust,80);
  assert.deepEqual(traits(s,p),a);check(s);
 }
-let n=0,won=0,lost=0,pledged=0,out=0,closed=0;
+let n=0,counter=0,won=0,lost=0,pledged=0,out=0,closed=0;
 for(let seed=1;seed<=45;seed++){
  const s=fresh(seed);
  for(const p of roster(s,s.club)){
@@ -51,19 +51,29 @@ for(let seed=1;seed<=45;seed++){
    const x=structuredClone(s),d=proposal(x,uid,q.id,k);if(d.reason)continue;
    const cash=club(x).balance;const result=bid(x,uid,q.id,k);
    assert(result);n++;assert(!bid(x,uid,q.id,k));
-   if(result==='lost'){lost++;assert.equal(cash,club(x).balance);assert.equal(x.world.contracts[uid].club,b.c)}
+   if(result==='counter'){
+    counter++;assert.equal(cash,club(x).balance);
+    const y=check(x);assert(withdraw(y,uid));assert(!withdraw(y,uid));assert.equal(y.world.contracts[uid].club,b.c);
+    const z=check(x);closeWindow(z);assert.equal(z.world.contracts[uid].club,b.c);
+    assert(['won','lost'].includes(bid(x,uid,q.id,x.bids[uid].ask)));
+   }else if(result==='lost'){lost++;assert.equal(cash,club(x).balance);assert.equal(x.world.contracts[uid].club,b.c)}
    else{won++;assert.equal(cash-d.cost,club(x).balance);assert.equal(x.world.contracts[uid].wageK,d.salary);if(k===2){assert(x.promises.some(v=>v.uid===uid));pledged++}}
    check(x);
   }
  }
  const t=club(s),before=t.balance;closeWindow(s);assert.equal(t.balance,before);assert.equal(s.windowNo,0);closed++;check(s);
 }
-assert(won&&lost&&pledged&&out);console.log('CONTRACTS PASS',JSON.stringify({n,won,lost,pledged,out,closed}));
+assert(won&&lost&&pledged&&out&&counter);console.log('CONTRACTS PASS',JSON.stringify({n,won,lost,pledged,out,closed,counter}));
 const seen=new Set(),arcs={};let managers=0,obligations=0;
-for(let seed=10;seed<30;seed++){
+for(let seed=10;seed<Number(process.env.SEEDEND||30);seed++){
  let old=null;
  for(let year=1;year<=3;year++){
-  let s=createSeason(seed%10,seeded(seed*year),old,{mode:'random',seed});
+  let s=createSeason(seed%10,seeded(seed*year),old,{mode:'random',seed,scenario:seed%3?'roots':'rebuild'});
+  if(seed%3===0)project(s,'training');
+  if(seed%2){
+   const id=s.prospects[2],q=roster(s,s.club).find(p=>!quote(s,s.club,id,p.id).reason);
+   if(q)assert(recruit(s,id,q.id));
+  }
   const rng=seeded(seed*132+year),ids=new Set();
   const boss=club(s).boss;
   while(currentWeek(s)){
@@ -95,4 +105,5 @@ for(let seed=10;seed<30;seed++){
  }
 }
 console.log('EVENT PASS',JSON.stringify({seen:seen.size,missing:library.filter((e,i)=>!seen.has(i)).map(e=>e.title),managers,obligations,arcs}));
+if(process.env.FULL)assert.equal(seen.size,150);
 assert(managers>0&&obligations>0&&seen.size>90&&arcs['达成']&&arcs['未达成']);

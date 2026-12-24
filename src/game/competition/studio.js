@@ -1,3 +1,4 @@
+import {level,traits} from './people.js';
 import {character,candidates,raceList} from './office62.js';
 import {liveBid} from './deals.js';
 import {clubReport,reportLink,race,dossier,promiseAction} from './retention.js';
@@ -37,7 +38,7 @@ export function playerCard(s,p){
  '<p>周薪 '+money(a.wageK)+'　'+(retiring(s,p)?'本季后退役':'合约至第 '+a.until+' 季')+'</p>'+
  (a.until===s.season&&!retiring(s,p)?deal.reason?'<p class="warn">'+deal.reason+'</p>':btn('renew/'+p.id,'续约两季 · 周薪 '+money(deal.salary)+'<br>签字费 '+money(deal.cost),'primary'):'')+
  '<p>信任影响续约要价，低于 28 拒绝续约。精神仍是独立比赛属性。</p>'+
- '<div class="line"><small>专项训练 · '+p.xp+' / 80</small>'+focusControl(t,p)+'</div>';
+ '<div class="line"><small>专项训练 · '+p.xp+' / 80'+(Object.hasOwn(t.training,p.id)?' · 本期 +'+(24+t.facilities.training*4+level(t,2)*4+2*(traits(s,p).work-3)):'')+'</small>'+focusControl(t,p)+'</div>';
 }
 const focusControl=(t,p)=>select('train/'+p.id,{'-1':'不参加',...focusNames},t.training[p.id]??-1);
 function promises(s){
@@ -56,7 +57,7 @@ function academyList(s){
 export function training(s){
  const t=club(s),players=roster(s,s.club).sort((a,b)=>Number(Object.hasOwn(t.training,b.id))-Number(Object.hasOwn(t.training,a.id))||years(s,a)-years(s,b));
  return '<div class="cols"><div>'+card('专项训练　'+Object.keys(t.training).length+' / '+trainingLimit(t),
- '<p>第 6、12、18 轮结算。每次专项积累 '+(24+t.facilities.training*4)+' 点。每场出场另加 6 点（≤22 岁）、4 点（23–28 岁）或 1 点（29 岁起）。满 80 点提升一项能力，成长空间消耗 1。每次结算最多提升一次。</p>'+
+ '<p>第 6、12、18 轮结算。每次专项基础积累 '+(24+t.facilities.training*4)+' 点，培养师增加 '+(4*level(t,2))+' 点，自律再调整 −4 至 +4 点。每场出场另加 6 点（≤22 岁）、4 点（23–28 岁）或 1 点（29 岁起）。满 80 点提升一项能力，成长空间消耗 1。每次结算最多提升一次。</p>'+
  grid(['球员','年龄','位置分','积累','空间','训练计划'],players.map(p=>row([linkTo(s,p.id),years(s,p),rating(p),p.xp,p.room,focusControl(t,p)],Object.hasOwn(t.training,p.id))))+
  '<p>门将只练守门专项。精神不靠训练提升。出场和训练积累随球员保留，专项名单每季重选。</p>')+
  card('训练与年龄变化',list(s,s.news.filter(n=>n.c===s.club&&['成长','年龄变化'].includes(n.what))))+

@@ -171,14 +171,31 @@ export function proposal(s,uid,out,kind){
  const budget=payroll(s,t)-s.world.contracts[out].wageK+salary;
  const role=s.plan.starters.some(n=>t.shirts[n-1]===out);
  const difference=(t.reputation-club(s,b.c).reputation)*person.ambition*.13+(salary-b.salary)*person.money*.65+(role?4:-2)+(kind===2?11+person.ambition*2:0)+(p.contacts?.[t.boss]!=null?(p.contacts[t.boss]-50)/3:0);
- const reason=budget>ceiling(t)?'超出周薪上限':kind===2&&group(p)===0?'门将不接受轮换出场承诺':'';
+ const reason=b.ask&&kind!==b.ask?'经纪人只接受还价条件':budget>ceiling(t)?'超出周薪上限':kind===2&&group(p)===0?'门将不接受轮换出场承诺':'';
  return {...deal,b,reason,salary,edge:difference>9?'更倾向我方':difference< -9?'更倾向对方':'双方接近',difference};
+}
+export function withdraw(s,uid){
+ const b=liveBid(s,uid);
+ if(!b?.ask||!settleOpponent(s,uid))return false;
+ s.lost.push(uid);eventLog(s,s.club,'退出竞价',uid,'拒绝还价，转投'+club(s,b.c).name);return true;
 }
 export function bid(s,uid,out,term){
  const d=proposal(s,uid,out,term);
  if(d.reason)return false;
  const p=s.world.people[uid];
- if(d.difference+random(s,'bid/'+s.windowNo+'/'+uid)()*20-10<0){
+ const margin=d.difference+random(s,'bid/'+s.windowNo+'/'+uid)()*20-10;
+ if(margin<0){
+  // A near miss can lead to one request. There is no reroll when negotiating.
+  if(term===0&&margin>=-12&&!d.b.ask){
+   const a=traits(s,p);
+   const preference=a.money>a.ambition?[1,2]:[2,1];
+   const request=preference.find(k=>!proposal(s,uid,out,k).reason);
+   if(request){
+    d.b.ask=request;
+    eventLog(s,s.club,'还价',uid,'基础合同未被接受，希望改为'+terms[request]+'，本窗口内有效');
+    return 'counter';
+   }
+  }
   if(!settleOpponent(s,uid))return false;
   s.lost.push(uid);eventLog(s,s.club,'竞价落败',uid,'接受了'+club(s,d.b.c).name+'的合同');
   return 'lost';

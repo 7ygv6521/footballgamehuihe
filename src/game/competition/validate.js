@@ -44,7 +44,7 @@ export function validateDirector(s){
  assert(s.directorVersion===1&&int(w.sequence,0,10000000)&&w.alumni&&list(w.free)&&list(s.prospects)&&list(s.promises)&&list(s.news)&&list(s.signed)&&list(s.listed),'生涯版本');
  assert(s.startBalance?.length===10&&s.strength?.length===10,'开季资料');
  assert(s.career62===1&&int(s.windowNo,0,2)&&list(s.arcs)&&list(s.featured)&&list(s.discovered)&&list(s.lost)&&list(w.changes)&&w.press&&s.bids&&typeof s.bids==='object','办公室');
- for(const [id,b] of Object.entries(s.bids))assert(validID(id)&&int(b.c,0,9)&&b.c!==s.club&&validID(b.out)&&int(b.salary,1,10000),'竞价');
+ for(const [id,b] of Object.entries(s.bids))assert(validID(id)&&int(b.c,0,9)&&b.c!==s.club&&validID(b.out)&&int(b.salary,1,10000)&&[undefined,1,2].includes(b.ask),'竞价');
  for(const q of s.arcs)assert(validID(q.id)&&validID(q.uid)&&int(q.from,1,16)&&q.end===q.from+2&&int(q.need,1,4)&&['game','goals','clean','points'].includes(q.key),'回访');
  for(const t of w.clubs){
   assert(int(t.reputation,18,96)&&int(t.scoutGroup,0,3)&&Number.isFinite(t.recovered)&&list(t.crew)&&t.crew.length===5,'员工');

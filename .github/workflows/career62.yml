@@ -7,6 +7,37 @@ permissions:
   contents: read
   actions: read
 jobs:
+  duration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: SEEDEND=170 node scripts/v62-checks.mjs
+  prior:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 1fa88a6ff29743f58321af70049b9b3023ee5d48
+          path: .alpha
+          sparse-checkout: |
+            /src/game/
+            /package.json
+          sparse-checkout-cone-mode: false
+      - run: node scripts/v61-compare.mjs
   interactive:
     runs-on: ubuntu-latest
     timeout-minutes: 15
