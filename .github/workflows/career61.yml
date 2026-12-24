@@ -25,9 +25,9 @@ jobs:
           for(let n=0;n<h.length;n++){
            const e=h[n],p=h[n-1]?.scoreAfter||[0,0];
            for(let t=0;t<2;t++)if(e.scoreAfter[t]>p[t]&&e.side!==t){
-            for(let j=Math.max(n-1,0);j<=n;j++){
+            for(let j=n;j<=n;j++){
              const row=h[j];
-             console.log('CASE',JSON.stringify({scored:t,profile:row.actorProfile?.number,side:row.side,actor:row.actor,round:row.round,action:row.action,result:row.result.outcome,score:row.scoreAfter,rules:row.rules?.lastTouch,verdict:row.rules?.verdict,keys:Object.keys(row)}).slice(0,1500));
+             console.log('CASE',JSON.stringify({scored:t,profile:row.actorProfile?.number,side:row.side,actor:row.actor,round:row.round,action:row.action,result:row.result.outcome,score:row.scoreAfter,rules:row.rules?.lastTouch,verdict:row.rules?.verdict,prev:h[n-1]?.action,pass:row.passControl?.actualOwner,controlled:row.possessionAfter}).slice(0,900));
             }
            }
           }
