@@ -89,7 +89,9 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
    }
    return false;
   }
-  shadow??=createGame(shadowPlatform());const original=checkpoint(g,deepClone,['roundHistory','preparationHistory','routineRuntimeStats','simpleEntryInputLog']);original.graph.state.roundHistory=[];original.graph.state.preparationHistory=[];restore(shadow,original);shadow.v453SyncConfiguration();
+  shadow??=createGame(shadowPlatform());// restore copies the entire graph immediately into the private rehearsal instance.
+  // Only the shallow state shell is modified before the copy. Never enqueue this live view.
+  const original=checkpoint(g,value=>value,['roundHistory','preparationHistory','routineRuntimeStats','simpleEntryInputLog']);original.graph.state.roundHistory=[];original.graph.state.preparationHistory=[];restore(shadow,original);shadow.v453SyncConfiguration();
   for(const {c,admission} of evaluated){
    if(!admission.admitted){
     const {repetition,roll}=admission;
@@ -97,7 +99,7 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
     if(c.exp)g.state.simpleAdmissionBlock={event,side:c.side,id:c.exp};
     return false;
    }
-   const preview=rehearse(shadow,c,fixture,event);if(c.exp){stats.simpleTrials??=[];stats.simpleTrials.push({event,id:c.exp,ok:preview.ok,reason:preview.reason||null,terminal:preview.terminal||null,steps:preview.steps});}
+   const preview=rehearse(shadow,c,fixture,event,false);if(c.exp){stats.simpleTrials??=[];stats.simpleTrials.push({event,id:c.exp,ok:preview.ok,reason:preview.reason||null,terminal:preview.terminal||null,steps:preview.steps});}
    if(!preview.ok){if(preview.stack&&!preview.reason.startsWith('simple-')&&!preview.reason.startsWith('native-')&&!['phase-boundary','missing-aerial-continuation','intermediate-possession','initial-offside','finish-out-of-range'].includes(preview.reason)){stats.exceptionSamples??=[];if(stats.exceptionSamples.length<3)stats.exceptionSamples.push({template:c.template,stack:preview.stack});}const reason=(c.exp?c.exp+':':'')+preview.reason;stats.rejections[reason]=(stats.rejections[reason]||0)+1;continue;}
    const compatibility=quickAttackCompatible({active:quickForward&&c.side===actor?.side,candidate:c,preview,start:actor?g.playerPoint(actor):null,side:c.side});if(!compatibility.allowed){stats.intentRejections??=[];stats.intentRejections.push({event,id:c.template,...compatibility});continue;}
    const {parameters,roll}=admission;

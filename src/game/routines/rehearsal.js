@@ -6,7 +6,7 @@ const boundary=g=>{if(g.state.phase==='tactics')g.advanceRound();};
 const finish=g=>{const e=g.state.event;for(const t of [0,.5,1]){e.elapsed=e.duration*t;g.updateEventMotion(e);}g.finishEvent();return g.state.actionHistory.at(-1);};
 import {CATALOG} from './catalog.js';import {rolesFor,nextAction,key,D,G,dep} from './planner.js';
 const clone=v=>JSON.parse(JSON.stringify(v));
-export function rehearse(g,c,fixture,event){if(c.exp)return rehearseSimple(g,c,fixture,event);
+export function rehearse(g,c,fixture,event,captureAfter=true){if(c.exp)return rehearseSimple(g,c,fixture,event);
  const before=checkpoint(g),steps=[],frames=[];g.state.routineRandomState=Math.floor(hash(fixture.seed,event,c.single?'native-defensive-response':c.template,'branch')*4294967296);g.state.wholeFlowRehearsal=true;let terminal=null;
  try{
   const selected=clone(c),limit=c.single?1:3;
@@ -55,7 +55,7 @@ export function rehearse(g,c,fixture,event){if(c.exp)return rehearseSimple(g,c,f
   if(c.template==='CA07'&&(steps[0]?.action!=='carry'||steps.at(-1)?.action!=='shoot'))throw Error('cut-inside-without-shot');
   if(c.template==='CA05'){const first=steps[0].start,last=steps.at(-1).landing;if(Math.abs(last.y-first.y)<2*PITCH_CH||dep(last,c.side)<dep(first,c.side)-2*PITCH_CW)throw Error('weak-switch-no-gain');}
   if(steps.at(-1).action!=='shoot'&&['CA03','CA04','CA06'].includes(c.template)&&dep(steps.at(-1).landing,c.side)<dep(steps[0].start,c.side)+PITCH_CW*.5)throw Error('no-forward-gain');
-  delete g.state.routinePlan;delete g.state.routineTerminal;delete g.state.wholeFlowRehearsal;const after=checkpoint(g);if(after.history.length-before.history.length!==steps.length)throw Error('unexpected-action-count');
+  delete g.state.routinePlan;delete g.state.routineTerminal;delete g.state.wholeFlowRehearsal;const after=captureAfter?checkpoint(g):undefined;if(g.state.actionHistory.length-before.history.length!==steps.length)throw Error('unexpected-action-count');
   return {ok:true,template:c.template,side:c.side,steps,frames,terminal,after};
  }catch(e){return {ok:false,template:c.template,reason:e.message,steps};}
  finally{restore(g,before);}

@@ -7,9 +7,13 @@ permissions:
   contents: read
   actions: read
 jobs:
-  interactive:
+  parity:
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [0,1,2,3]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 105
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,21 +21,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0 jsdom@26.1.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-
-      - run: |
-          mkdir -p "$HOME/.local/share/fonts"
-          curl --retry 2 -fsSL 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf' -o "$HOME/.local/share/fonts/SC.otf" || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei)
-          fc-cache -f
-          node scripts/v62-ui.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/checkout@v4
         with:
-          name: Interactive
-          path: |
-            proof/
-            coach-preview/04*.json
+          persist-credentials: false
+          ref: 1fa88a6ff29743f58321af70049b9b3023ee5d48
+          path: .old
+          sparse-checkout: |
+            /src/game/
+            /package.json
+          sparse-checkout-cone-mode: false
+      - run: node scripts/v62-bench.mjs
+        env:
+          BATCH: ${{ matrix.batch }}
