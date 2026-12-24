@@ -1,3 +1,4 @@
+import {seasonEnd,teamCare} from './people.js';
 import {mandate,review} from './digest.js';
 import {beginCareer,experience,closeRound} from './director.js';
 import {storyRound} from './stories.js';
@@ -118,6 +119,7 @@ export function recordResult(s,id,result) {
   for(const c of [f.home,f.away]){
     f.lineups[c]=Object.entries(appearances?.[c]||{}).map(([n,v])=>[personId(s,c,+n),...v]);
     experience(s,c,f.lineups[c].map(row=>row[0]));
+    teamCare(s,c,f.lineups[c].map(row=>row[0]));
   }
   if(w.kind==='cup'&&w.round<3&&w.games.every(g=>g.away===null||g.result)){
     const next=s.weeks.find(n=>n.kind==='cup'&&n.round===w.round+1);
@@ -130,7 +132,7 @@ export function recordResult(s,id,result) {
   if(w.kind==='cup'&&w.round===3)closeCup(s);
   afterGame(s,w,f,table,currentWeek(s));
   if(currentWeek(s)!==w){closeRound(s,w);storyRound(s,w,table(s))}
-  if(!currentWeek(s))review(s,table(s),cupWinner(s));
+  if(!currentWeek(s)){review(s,table(s),cupWinner(s));seasonEnd(s,table(s))}
   return true;
 }
 
@@ -170,7 +172,7 @@ function closeCup(s){
 export function ensureCareer(s){
  if(!s)return s;
  if(!s.world){
-  delete s.directorVersion;
+  delete s.directorVersion;delete s.career62;
   s.world=buildWorld(CLUBS,s.club,{worldId:'legacy-'+s.club+'-'+s.season});
   s.schema=6;s.stats={};
   const byId={};

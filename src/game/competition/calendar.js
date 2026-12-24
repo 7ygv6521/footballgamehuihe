@@ -1,3 +1,4 @@
+import {closeWindow} from './deals.js';
 import {resolveStory} from './stories.js';
 import {powerRank} from './honours.js';
 import {member,exchange} from './world.js';
@@ -102,6 +103,7 @@ function prepare(s,w){
 export function advanceDate(s,rows){
  const w=firstOpen(s);
  if(!w||waiting(s))return false;
+ closeWindow(s);
  if(s.day<31&&matchDay(w)>=31){
   s.day=31;
   for(const t of s.world.clubs)if(t.id!==s.club){

@@ -7,12 +7,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  compare:
-    strategy:
-      matrix:
-        batch: [0, 1]
-    env:
-      BATCH: ${{ matrix.batch }}
+  data:
     runs-on: ubuntu-latest
     timeout-minutes: 105
     steps:
@@ -22,14 +17,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node scripts/v61-checks.mjs
+      - run: node scripts/v6-world-check.mjs
+      - run: node scripts/manager-check.mjs
+      - run: node scripts/coach-lineup-check.mjs
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 1fa88a6ff29743f58321af70049b9b3023ee5d48
-          path: .old
-          sparse-checkout: |
-            /src/
-            /public/animation-v4/
-            /package.json
-          sparse-checkout-cone-mode: false
-      - run: node scripts/v62-bench.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/v61-balance.mjs

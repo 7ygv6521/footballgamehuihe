@@ -1,13 +1,15 @@
+import {createOffice,traits,culture,level} from './people.js';
 import {exchange} from './world.js';
 import {remember} from './honours.js';
 import {clamp,group,rating,years,club,initPlayer,retiring,sign,release,scout,eventLog,cleanPool,note,mood,random,improve,pay,skills} from './talent.js';
 import {renew,market,roster,project,trainingLimit} from './deals.js';
 export function beginCareer(s,previous=null,migrated=false){
- if(s.directorVersion)return;
+ if(s.directorVersion){createOffice(s,previous,true);return}
  s.directorVersion=1;
  const w=s.world;
  w.free??=[];w.alumni??={};w.sequence??=0;
  s.news=[];s.promises=[];s.prospects=[];s.listed=[];s.signed=[];s.day??=-7;
+ createOffice(s,previous,migrated);
  for(const t of w.clubs){
   const c=t.id;
   t.facilities={training:0,stand:0,academy:0,...t.facilities};
@@ -72,7 +74,7 @@ function train(s,t,round){
  const c=t.id,rng=random(s,'coaching/'+round+'/'+c);
  for(const p of roster(s,c)){
   const apps=s.stats[p.id]?.teams[c]?.games||0;
-  if(Object.hasOwn(t.training,p.id))p.xp+=24+t.facilities.training*4;
+  if(Object.hasOwn(t.training,p.id))p.xp+=24+t.facilities.training*4+level(t,2)*4+2*(traits(s,p).work-3);
   if(p.room&&p.xp>=80){
    const before=rating(p);
    const upgrades=improve(s,p,t.training[p.id]??0);
@@ -89,13 +91,14 @@ function train(s,t,round){
  if(c===s.club)return;
  if(round===12&&t.balance>23500&&!t.debt){
   const types=['training','academy','stand'];
-  const priority=types[(t.id+Math.floor(rng()*2))%3];
+  const [,,win,youth,,frugal]=culture(c);
+  const priority=youth>=2?'academy':win?'training':frugal?'stand':types[Math.floor(rng()*3)];
   const choice=[priority,...types].find(k=>!project(s,k,c,true).reason);
   if(choice)project(s,choice,c);
  }
  if(round===18){
   const squad=roster(s,c).sort((a,b)=>rating(b)-rating(a));
-  for(const [i,p] of squad.entries())if((i<16||years(s,p)<=22||t.balance>26000)&&t.balance>2500)renew(s,p.id,c);
+  for(const [i,p] of squad.entries())if((i<14+culture(c)[4]||years(s,p)<=22||t.balance>26000)&&t.balance>2500)renew(s,p.id,c);
  }
 }
 export function closeRound(s,w){
