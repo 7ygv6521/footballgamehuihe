@@ -1,0 +1,38 @@
+name: Voices ten season lab
+on:
+  push:
+    branches: ['lab/voices-*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            scripts/voices
+            public/animation-v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: data63
+          path: trials
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51577535127
+      - name: Isolate from old timed stories in runner only
+        run: |
+          grep -q 'storyRound(s,w,table(s))' src/game/competition/season.js
+          sed -i 's/storyRound(s,w,table(s))//g' src/game/competition/season.js
+      - name: Simulate
+        run: node scripts/voices/run.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: events
+          path: results/

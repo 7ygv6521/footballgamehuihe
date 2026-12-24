@@ -1,0 +1,1 @@
+export function writeStories({events}){return {talks:events.filter(x=>x.kind==='交涉').length}}
