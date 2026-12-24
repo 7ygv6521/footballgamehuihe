@@ -437,7 +437,14 @@ function setLooseBallStage0(point) {
   state.ball.tx = spot.x;
   state.ball.ty = spot.y;
 }
-function nameOf(p) { return `${p.side === 0 ? '我方' : '对手'}${p.num}号${p.role}`; }
+const labelCache=new WeakMap();
+function nameOf(p) {
+ const prev=labelCache.get(p);
+ if(prev&&prev.role===p.role&&prev.num===p.num&&prev.side===p.side)return prev.value;
+ const {role,num,side}=p,value=(side===0?'我方':'对手')+num+'号'+role;
+ if(p&&typeof p==='object')labelCache.set(p,{role,num,side,value});
+ return value;
+}
 // 随机数统一出口。opts.threshold 用来记录"这次烘焙的阈值"（如听令概率、射正率），
 // opts.pass 记录判定结果，这样导出的记录里能直接看出"随机数 < 阈值 → 生效"的因果关系。
 function randomFor(label, event = state.event, opts = null) {

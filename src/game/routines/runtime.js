@@ -89,7 +89,7 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
    }
    return false;
   }
-  shadow??=createGame(shadowPlatform());const original=checkpoint(g,deepClone,['roundHistory','preparationHistory']);original.graph.state.roundHistory=[];original.graph.state.preparationHistory=[];restore(shadow,original);shadow.v453SyncConfiguration();
+  shadow??=createGame(shadowPlatform());const original=checkpoint(g,deepClone,['roundHistory','preparationHistory','routineRuntimeStats','simpleEntryInputLog']);original.graph.state.roundHistory=[];original.graph.state.preparationHistory=[];restore(shadow,original);shadow.v453SyncConfiguration();
   for(const {c,admission} of evaluated){
    if(!admission.admitted){
     const {repetition,roll}=admission;

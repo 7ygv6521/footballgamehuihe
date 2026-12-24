@@ -2,7 +2,10 @@ import {PITCH_COLS,PITCH_ROWS,PITCH_CW,PITCH_CH} from './config/pitch.default.js
 // Shared geometry only. Lexicographic cost: cells, actual distance, turns.
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 export const cellKey=c=>c.col+','+c.row;
-export function reachableGridPaths(start,occupied,budget,{cols=PITCH_COLS,rows=PITCH_ROWS,cellWidth=PITCH_CW,cellHeight=80.3636363636364/PITCH_ROWS}={}){
+export function reachableGridPaths(start,occupied,budget,options){
+ return search(start,occupied,budget,null,options);
+}
+function search(start,occupied,budget,goal,{cols=PITCH_COLS,rows=PITCH_ROWS,cellWidth=PITCH_CW,cellHeight=80.3636363636364/PITCH_ROWS}={}){
  const limit=Math.max(0,Math.floor(budget)),total=cols*rows,occ=new Uint8Array(total);
  if(occupied?.size){for(const k of occupied){const comma=k.indexOf(',');if(comma>0){const c=+k.slice(0,comma),r=+k.slice(comma+1);if(c>=0&&c<cols&&r>=0&&r<rows)occ[c*rows+r]=1;}}}
  const diag=Math.hypot(cellWidth,cellHeight),stepDist=[cellWidth,cellWidth,cellHeight,cellHeight,diag,diag,diag,diag];
@@ -19,6 +22,11 @@ export function reachableGridPaths(start,occupied,budget,{cols=PITCH_COLS,rows=P
    if(prior&&compare(prior,a)<=0)continue;
    if(!prior)visited.push(idx);
    bestArr[idx]=a;
+   if(goal&&a.col===goal.col&&a.row===goal.row){
+    const path=new Array(s+1);let node=a;
+    for(let i=s;i>0;i--){path[i]={col:node.col,row:node.row};node=node.prev}
+    path[0]=start;return path;
+   }
    if(s>=limit)continue;
    const nextBucket=buckets[s+1];
    for(let d=0;d<8;d++){
@@ -32,6 +40,7 @@ export function reachableGridPaths(start,occupied,budget,{cols=PITCH_COLS,rows=P
    }
   }
  }
+ if(goal)return null;
  const best=new Map();
  for(let vi=0;vi<visited.length;vi++){
   const n=bestArr[visited[vi]];
@@ -49,6 +58,7 @@ export function shortestGridPath(start,target,occupied,budget,options={}){
  if(target.col<0||target.col>=cols||target.row<0||target.row>=rows)return null;
  const tk=cellKey(target);
  if(tk!==cellKey(start)&&occupied?.has(tk))return null;
- return reachableGridPaths(start,occupied,limit,options).get(tk)?.path||null;
+ if(start.col===target.col&&start.row===target.row)return [start];
+ return search(start,occupied,limit,target,options);
 }
 

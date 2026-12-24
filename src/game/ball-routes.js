@@ -28,13 +28,17 @@ export function sampleBallRoute(r,progress){
  const a=r.table[lo],b=r.table[hi],t=mix(a.t,b.t,clamp((target-a.d)/(b.d-a.d||1),0,1));
  return {...routePoint(r,t),t,distance:target,speed:r.length?r.speed*(1+(r.ratio-1)*f):0};
 }
-function nearestOnPiece(point,a,b){const dx=b.x-a.x,dy=b.y-a.y,u=clamp(((point.x-a.x)*dx+(point.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);const p={x:mix(a.x,b.x,u),y:mix(a.y,b.y,u),z:mix(a.z,b.z,u),t:mix(a.t,b.t,u)};return {...p,distance:Math.hypot(point.x-p.x,point.y-p.y)};}
+function nearestOnPiece(point,a,b){const dx=b.x-a.x,dy=b.y-a.y,u=clamp(((point.x-a.x)*dx+(point.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);const p={x:mix(a.x,b.x,u),y:mix(a.y,b.y,u),z:mix(a.z,b.z,u),t:mix(a.t,b.t,u)};p.distance=Math.hypot(point.x-p.x,point.y-p.y);return p;}
 export function closestOnRoute(point,route){let best=null;for(let i=1;i<route.table.length;i++){const p=nearestOnPiece(point,route.table[i-1],route.table[i]);if(!best||p.distance<best.distance)best=p;}return {...best,point:routePoint(route,best.t)};}
 function clippedInterval(a,b,x0,y0,x1,y1){
  let lo=0,hi=1;const dx=b.x-a.x,dy=b.y-a.y;
- for(const [p,q] of [[-dx,a.x-x0],[dx,x1-a.x],[-dy,a.y-y0],[dy,y1-a.y]]){
-  if(Math.abs(p)<1e-12){if(q<0)return null;continue;}const r=q/p;if(p<0)lo=Math.max(lo,r);else hi=Math.min(hi,r);if(lo>hi)return null;
- }return [lo,hi];
+ // Same clipping order and thresholds, without creating five arrays per line piece.
+ let p,q,r;
+ p=-dx;q=a.x-x0;if(Math.abs(p)<1e-12){if(q<0)return null}else{r=q/p;if(p<0)lo=Math.max(lo,r);else hi=Math.min(hi,r);if(lo>hi)return null}
+ p=dx;q=x1-a.x;if(Math.abs(p)<1e-12){if(q<0)return null}else{r=q/p;if(p<0)lo=Math.max(lo,r);else hi=Math.min(hi,r);if(lo>hi)return null}
+ p=-dy;q=a.y-y0;if(Math.abs(p)<1e-12){if(q<0)return null}else{r=q/p;if(p<0)lo=Math.max(lo,r);else hi=Math.min(hi,r);if(lo>hi)return null}
+ p=dy;q=y1-a.y;if(Math.abs(p)<1e-12){if(q<0)return null}else{r=q/p;if(p<0)lo=Math.max(lo,r);else hi=Math.min(hi,r);if(lo>hi)return null}
+ return [lo,hi];
 }
 export function contactOnRoute(point,route,{reachX=3.85,reachY=4.128,minT=.06,maxT=.96,maxHeight=1.35}={}){
  let best=null;
