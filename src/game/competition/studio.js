@@ -54,7 +54,7 @@ export function training(s){
  '<p>第 6、12、18 轮结算。每次专项积累 '+(24+t.facilities.training*4)+' 点。每场出场另加 6 点（≤22 岁）、4 点（23–28 岁）或 1 点（29 岁起）。满 80 点提升一项能力，成长空间消耗 1。每次结算最多提升一次。</p>'+
  grid(['球员','年龄','位置分','积累','空间','训练计划'],players.map(p=>row([linkTo(s,p.id),years(s,p),rating(p),p.xp,p.room,focusControl(t,p)],Object.hasOwn(t.training,p.id))))+
  '<p>门将只练守门专项。精神不靠训练提升。出场和训练积累随球员保留，专项名单每季重选。</p>')+
- card('训练与年龄变化',list(s,s.news.filter(n=>n.c===s.club&&['成长','年龄变化'].includes(n.what)))))+
+ card('训练与年龄变化',list(s,s.news.filter(n=>n.c===s.club&&['成长','年龄变化'].includes(n.what))))+
  '</div><div>'+card('本届青训生',academyList(s)+'<p>换掉同组队员即可进入 23 人名单。未签下者会优先填补同位置离队空缺，余下名额季末释放。</p>')+card('更衣室承诺',promises(s))+'</div></div>';
 }
 const tabNames=['全部','自由球员','交换','青训'];
