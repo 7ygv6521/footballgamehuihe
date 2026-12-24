@@ -1,18 +1,12 @@
-import {repair} from './stories.js';
-import {hire,applicant,staffRoles} from './people.js';
-import {bid,proposal,terms,withdraw} from './deals.js';
-import {giveStart} from './retention.js';
+import {request,marketOpen,preview} from './deals.js';
+import {fmt} from './honours.js';
+import {petition} from './studio.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
-import {scenarios} from './digest.js';
-import {renew,project,recruit,quote,focusPlayer,marketOpen,roster} from './deals.js';
-import {retiring} from './talent.js';
 const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all'});
 let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult} from './season.js';
 import {advanceDate,waiting,answer,mine} from './calendar.js';
 import {exchange,seeded} from './world.js';
-import {showManager} from './manager-view.js';
-import {claim,fmt} from './honours.js';
 import {read,change,active,select,slots,checkpoint,legacy,decode,install,rawSave,beginFixture} from './save.js';
 import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
 
@@ -25,14 +19,12 @@ function tell(message,keep=false){
 let browsing=false;
 function render(){
  app.innerHTML=s?office(s,tab,slot,pick,view):lobby(formSlot);paintHeads();
- const m=document.getElementById('manager');
  if(browsing||document.querySelector('.working')){
   for(const el of app.querySelectorAll('select,input,button,a')){
    if(/^(go|profile|scout|close|player|clubNews)(\/|$)/.test(el.dataset.do||''))continue;
    if(el.tagName==='A')el.removeAttribute('href');else el.disabled=true;
   }
  }else try{warm(s,s&&currentWeek(s))}catch{cancelWarm()}
- if(m){showManager(m,s,busy);m.querySelector('details').open=true}
 }
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
@@ -119,24 +111,14 @@ app.addEventListener('submit',e=>{
   const coach=document.querySelector('#coach').value.trim();
   if(!coach||/[<>]/.test(coach))throw Error('请输入有效姓名');
   const seed=Number(document.querySelector('#seed').value),mode=document.querySelector('#mode').value;
-  await write(formSlot,createSeason(Number(document.querySelector('#club').value),seeded(seed),null,{coach,seed,mode,scenario:document.getElementById('mission').value}));
+  await write(formSlot,createSeason(Number(document.querySelector('#club').value),seeded(seed),null,{coach,seed,mode}));
  });
 });
 app.addEventListener('change',e=>{
  if(e.target.id==='club'){document.getElementById('club-note').innerHTML=identity(+e.target.value);return}
- if(e.target.id==='mission'){document.getElementById('mission-note').textContent=scenarios[e.target.value][1];return}
  const field=e.target.dataset.pick;if(!field||!s)return;
  const val=e.target.value;
  run(async()=>{
-  if(field==='scoutGroup'){
-   if(![0,1,2,3].includes(+val))return;
-   await commit(l=>l.world.clubs[l.club].scoutGroup=+val);
-   render();tell('下次考察将按这个位置寻找');return;
-  }
-  if(field.startsWith('train/')){
-   await commit(l=>{if(!focusPlayer(l,field.split('/')[1],+val))throw Error('专项名单已满，请先让另一名队员退出')});
-   render();return;
-  }
   if(['marketFilter','marketPos','out','newsKind','newsClub'].includes(field)){
    if(field==='marketFilter')view.filter=+val;
    if(field==='marketPos')view.pos=+val;
@@ -184,70 +166,41 @@ app.addEventListener('click',e=>{
   if(cmd==='export'||cmd==='rescue'){
    const link=document.createElement('a');
    link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
-   link.download=cmd==='rescue'?'Football-V62-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+   link.download=cmd==='rescue'?'Football-V63-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
   }
-  if(cmd==='hire'){
-   const q=applicant(s,s.club,+a,+value);
-   if(!confirm('聘任'+q.name+'担任'+staffRoles[a][0]+'至赛季末，支付 '+q.fee/10+' 万？'))return;
-   await commit(l=>{if(!hire(l,+a,+value))throw Error('岗位已满或周转金不足')});
-   tell(q.name+' 已加入教练组');render();return;
+  if(cmd==='intent'){
+   const d=document.getElementById('player-info'),out=b.dataset.do.split('/')[3]||'';
+   d.innerHTML=petition(s,a,value,out);d.showModal();
+   const input=d.querySelector('#points');
+   if(input)input.oninput=()=>{
+    d.querySelector('#points-label').textContent=fmt(+input.value);
+    d.querySelector('#support').textContent='董事会支持 '+Math.round(preview(s,a,value,+input.value,out).priority*100)+'%';
+   };
+   return;
   }
-  if(cmd==='repair'){
-   if(!confirm('约定接下来的三轮联赛结束前再出场两次，替补与杯赛也计入。兑现后撤回离队意愿，失信扣 28 点信任。本赛季只能向他提出一次，确定吗？'))return;
-   await commit(l=>{if(!repair(l,a))throw Error('暂时无法挽留')});
-   tab='home';render();window.scrollTo(0,0);return;
-  }
-  if(cmd==='withdraw'){
-   if(!confirm('拒绝还价后球员将转投对方，退出竞价？'))return;
-   await commit(l=>{if(!withdraw(l,a))throw Error('报价已失效')});view=blank();render();tell('已退出竞价，未扣款');return;
-  }
-  if(cmd==='bid'){
-   const k=+b.dataset.do.split('/')[3],d=proposal(s,a,value,k);
-   if(d.reason)throw Error(d.reason);
-   const name=s.world.people[a].name;
-   if(!confirm('以'+terms[k]+'争取'+name+'，周薪 '+d.salary/10+' 万，若签约将由他取代'+s.world.people[value].name+'，签约支出 '+d.cost/10+' 万。'+(k===2?'须按约出场 4 次。':'')+'可能收到还价，落选将由对手签下。确认报价？'))return;
+  if(cmd==='send'){
+   const points=+document.getElementById('points').value,out=b.dataset.do.split('/')[3]||'';
    let result;
-   await commit(l=>{result=bid(l,a,value,k);if(!result)throw Error('转会条件有变化，请重新查看')});
-   if(result==='counter'){view.uid=a;view.out=value;render();tell('经纪人提出还价，尚未扣款');document.querySelector('.auction')?.scrollIntoView({block:'center'});return}
-   view=blank();
-   if(result==='won'){tab='team';pick=s.world.clubs[s.club].shirts.indexOf(a)+1}
-   window.scrollTo(0,0);render();tell(result==='won'?name+' 接受了合同。'+(k===2?'已登记四次出场承诺。':''):name+' 选择了'+s.world.clubs[d.b.c].name+'，未扣款。');return;
-  }
-  if(cmd==='give'){
-   const shirt=Number(document.getElementById('promise-'+a).value);
-   await commit(l=>{if(!giveStart(l,a,shirt))throw Error('首发计划有变化，请重新选择')});
-   tell('已调整首发计划，可在战术页继续修改');render();return;
+   await commit(l=>{result=request(l,a,value,points,out);if(!result)throw Error('申请条件有变化')});
+   view=blank();tab='board';render();tell(result.detail);window.scrollTo(0,0);return;
   }
   if(cmd==='scout'){
-   const dialog=document.getElementById('player-info');dialog.innerHTML=inspectPlayer(s,a);dialog.showModal();paintHeads();return;
+   const dialog=document.getElementById('player-info');dialog.innerHTML=inspectPlayer(s,a);if(!dialog.open)dialog.showModal();paintHeads();return;
   }
   if(cmd==='close'){document.getElementById('player-info').close();return}
   if(cmd==='clubNews'){
    view.newsClub=+a;view.newsKind='all';tab='news';render();window.scrollTo(0,0);return;
   }
   if(cmd==='target'||cmd==='compare'){
-   if(tab!=='market'||cmd==='compare'||b.closest('.bids'))view=blank();
-   const top=app.querySelector('.transfers .table')?.scrollTop;
-   tab='market';view.uid=a;view.out='';render();
-   const list=app.querySelector('.transfers .table');
-   if(top!=null)list.scrollTop=top;
-   else list?.querySelector('.mine')?.scrollIntoView({block:'nearest'});
-   if(innerWidth<=850)document.querySelector('[data-pick=out]')?.closest('section').scrollIntoView();
+   const top=app.querySelector('.pick-list')?.scrollTop;
+   if(cmd==='compare'){tab='market';view=blank()}
+   view.uid=a;view.out='';render();
+   const list=app.querySelector('.pick-list');if(list&&top!=null)list.scrollTop=top;
    return;
   }
   if(cmd==='profile'){pick=+a;tab='team';render();window.scrollTo(0,0);return}
-  if(['sign','build','renew'].includes(cmd)){
-   const message=cmd==='sign'?'用 '+s.world.people[a].name+' 接替 '+s.world.people[value].name+'，立即变更合同和注册名单？':cmd==='build'?'确认拨款扩建？本季只能建设一项。':'确认支付签字费并续约两季？';
-   if(!confirm(message))return;
-   await commit(live=>{
-    const ok=cmd==='sign'?recruit(live,a,value):cmd==='build'?project(live,a):renew(live,a);
-    if(!ok)throw Error('条件已变化，请重新选择');
-   });
-   if(cmd==='sign'){view=blank();pick=s.world.clubs[s.club].shirts.indexOf(a)+1;tab='team';window.scrollTo(0,0)}
-   tell(cmd==='sign'?'新援已进入名单，请检查首发。':cmd==='build'?'设施已升级':'已完成续约');render();return;
-  }
   if(cmd==='go'){
-   tab=a;
+   tab=a;view=blank();
    if(a==='mail'&&s.inbox.some(m=>!m.read))await commit(l=>l.inbox.forEach(m=>m.read=true));
    render();window.scrollTo(0,0);return;
   }
@@ -264,33 +217,28 @@ app.addEventListener('click',e=>{
   }
   if(cmd==='simulate'){await simulate();return}
   if(cmd==='next'){
-   const departures=roster(s,s.club).filter(p=>s.world.contracts[p.id].until===s.season||retiring(s,p));
-   if(departures.length&&!confirm('未续约或退役 · '+departures.map(p=>p.name).join('、')+'。进入新赛季后将由青训补入，继续吗？'))return;
+   if(!confirm('董事会将自动协商续约，离队空缺通过选秀补齐。本季未用的威望点不结转。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
    tab='home';render();return;
   }
   if(cmd==='swap'){
    const other=Number(document.querySelector('#swap').value);
-   await commit(l=>{if(!exchange(l,l.club,pick,l.club,other))throw Error('无法交换这两名球员')});
+   await commit(l=>{if(l.cover?.length||!exchange(l,l.club,pick,l.club,other))throw Error('无法交换这两名球员')});
    pick=other;tell('名单已更新');render();return;
   }
-  if(cmd==='claim'){
-   const {award,trait}=b.dataset;
-   await commit(l=>{if(!claim(l.manager,award,trait))throw Error('已选择或超出上限')});
-   tell((trait==='prestige'?'威望':'激励')+'已提升至 '+fmt(s.manager[trait]));
-  }
   if(cmd==='answer'){
+   view=blank();
    await commit(l=>{if(!answer(l,a,value))throw Error('该决定已处理')});tab='home';
   }
   if(cmd==='advance'){
-   if(marketOpen(s)&&s.world.clubs[s.club].trades<2&&!confirm('推进日历将关闭当前转会窗口，继续吗？'))return;
+   if(marketOpen(s)&&!confirm('推进日历将关闭当前转会窗口，继续吗？'))return;
    await commit(l=>advanceDate(l,table(l)));tab=waiting(s)?'mail':'home';
   }
   render();
  });
 });
 window.addEventListener('storage',e=>{
- if(!busy&&s&&e.key==='football-v62-'+slot){s=read(slot);render()}
+ if(!busy&&s&&e.key==='football-v63-'+slot){s=read(slot);render()}
 });
 try{
  const query=new URLSearchParams(location.search);

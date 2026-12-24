@@ -1,8 +1,5 @@
-import {benchOffice,desk} from './office62.js';
-import {culture} from './people.js';
-import {promiseAction} from './retention.js';
-import {reportLink} from './retention.js';
-import {scenarios} from './digest.js';
+import {draftView,board,honours,reportLink,desk,playerCard,marketView,logView,peopleName,gameNotes,paintHeads,inspectPlayer} from './studio.js';
+import {fmt} from './honours.js';
 import {CLUBS,table,currentWeek,label,ban,availableEnergy,cupWinner} from './season.js';
 import {member,age,keep} from './world.js';
 import {dateLabel,matchDay,mine,waiting,wages} from './calendar.js';
@@ -11,10 +8,9 @@ import {PLAYER_DATA} from '../data/player-data.js';
 import {levels,styles} from '../coach/policy.js';
 import {slots,active,legacy,read,checkpoint} from './save.js';
 import {esc,money,mark,opts,select,btn,card,grid,row,orders,lanes} from './club-dialog.js';
-import {playerCard,marketView,training,finances,logView,miniHub,peopleName,scoutView,gameNotes,paintHeads,mandatePanel,inspectPlayer} from './studio.js';
 export {esc,paintHeads,inspectPlayer};
-const navs={home:'办公室',mail:'收件箱',team:'球队',tactics:'战术',academy:'青训',market:'转会',club:'经营',staff:'教练组',calendar:'日历',league:'赛事',news:'足坛',boss:'履历',save:'存档'};
-const logo='<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>足球战术教练<small>职业生涯　/　6.2</small></div></div>';
+const navs={home:'办公室',mail:'收件箱',team:'球队',tactics:'战术',market:'引援',board:'董事会',draft:'选秀',calendar:'日历',league:'赛事',news:'足坛',boss:'履历',save:'存档'};
+const logo='<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>足球战术教练<small>职业生涯　/　6.3</small></div></div>';
 function recover(){
  const backup=checkpoint();
  if(!backup)return '';
@@ -30,18 +26,19 @@ function files(open){
  }).join('');
 }
 export function identity(c){
- const [type,how]=culture(c);
+ const type='18 人名单',how='10 支俱乐部 · 18 轮联赛 · 每年 50 名新人';
  return '<div class="identity">'+mark(c,'sm')+'<div><b>'+CLUBS[c]+' · '+type+'</b><small>'+how+'</small></div></div>';
 }
 export function lobby(n){
  return '<div class="lobby"><header>'+logo+'<a href="./index.html">友谊赛 ↗</a></header>'+
  (n?'<form id="create"><small>新建生涯　/　存档 0'+n+'</small><h1>签约执教</h1><label>主教练姓名<input required id="coach" maxlength="18" placeholder="输入姓名" value="林教练"></label><label>执教俱乐部<select id="club">'+opts(CLUBS,0)+'</select></label><div id="club-note">'+identity(0)+'</div><label>世界设定<select id="mode"><option value="classic">经典 · 沿用原版比赛名单</option><option value="random">随机 · 球队实力和球员能力有差异</option></select></label>'+
- '<label>执教委托<select id="mission">'+opts(Object.fromEntries(Object.entries(scenarios).map(([k,v])=>[k,v[0]])),'free')+'</select></label><p id="mission-note">'+scenarios.free[1]+'</p><label>世界种子<input type="number" min="1" max="4294967295" id="seed" value="'+(1+Math.floor(Math.random()*999999))+'" required></label><p>10 支球队 · 18 轮联赛 · 单场淘汰杯赛。签约后固定执教，合同、球员成长、球队设施和荣誉跨季保留。</p><div class="actions"><button class="primary" id="start-league">签约并进入办公室</button>'+btn('menu','返回')+'</div></form>':
+ '<label>世界种子<input type="number" min="1" max="4294967295" id="seed" value="'+(1+Math.floor(Math.random()*999999))+'" required></label><p>10 支球队 · 18 轮联赛 · 单场淘汰杯赛。签约后固定执教，关系、经历、威望和荣誉跨季保留。</p><div class="actions"><button class="primary" id="start-league">签约并参加选秀</button>'+btn('menu','返回')+'</div></form>':
  '<div class="hero"><small>主教练生涯　　 10 支球队　/　18 轮联赛　/　淘汰杯赛</small><h1>从第一份合同开始</h1><p>是让老将再踢一年，还是把首发留给刚出道的小将？<br>从你签约的那天起，这支球队由你带。</p><div class="crests">'+CLUBS.map((n,c)=>mark(c,"sm")).join("")+'</div></div><div class="slots">'+files(false)+'</div>'+recover()+
  '<p>本机自动存档。更换浏览器或文件位置前，请导出备份。</p>'+ (legacy()?btn('legacy','复制旧版生涯到空档'):''))
  +'</div>';
 }
 function nextAction(s){
+ if(s.draft.active)return btn('go/draft','参加选秀　→','primary');
  if(waiting(s))return btn('go/mail','处理决定　→','primary');
  const w=currentWeek(s);
  if(!w)return btn('next','进入下一赛季　→','primary');
@@ -58,9 +55,10 @@ function standings(s,short=false){
  return grid(short?['#','球队','赛','净胜','分']:['#','球队','赛','胜','平','负','得','失','净胜','分'],rows.slice(lo,short?lo+5:10).map((t,i)=>row([lo+i+1,btn('clubNews/'+t.club,CLUBS[t.club],'link'),t.played,...(short?[]:[t.w,t.d,t.l,t.gf,t.ga]),t.gf-t.ga,'<b>'+t.pts+'</b>'],s.club===t.club)));
 }
 function mail(s,short,only=false){
+ if(s.draft.active)return '<p>请先补齐注册名单。</p>'+nextAction(s);
  const list=[...s.inbox].sort((a,b)=>Number(Boolean(b.choices&&!b.answer))-Number(Boolean(a.choices&&!a.answer))).slice(0,only?1:short?3:undefined);
- return list.map(m=>'<article><small>'+dateLabel(s,m.day)+'</small><h4>'+esc(m.title)+'</h4><p>'+esc(m.body)+'</p>'+(m.uid&&s.world.clubs[s.club].shirts.includes(m.uid)?btn('profile/'+(s.world.clubs[s.club].shirts.indexOf(m.uid)+1),'查看球员','link'):'')+
- (m.answer?'<strong>已选择　'+esc(m.answer)+'</strong>'+(m.follow?'<p>'+esc(m.follow)+'</p>':''):m.choices&&m!==waiting(s)?'<small>请先处理上方的决定</small>':m.choices?'<div class="actions">'+m.choices.map(([k,t])=>btn('answer/'+m.id+'/'+k,esc(t))).join('')+'</div>':'')+'</article>').join('')||'<p>暂无消息</p>';
+ return list.map(m=>'<article><small>'+dateLabel(s,m.day)+'</small><h4>'+esc(m.title)+'</h4><p>'+esc(m.body)+'</p>'+(m.arc!=null?'<div class="connections">'+s.arcs.find(q=>q.k===m.arc).ids.map(id=>reportLink(s,id)).join('')+'</div>':'')+(m.uid&&s.world.clubs[s.club].shirts.includes(m.uid)?btn('profile/'+(s.world.clubs[s.club].shirts.indexOf(m.uid)+1),'查看球员','link'):'')+
+ (m.answer?'<strong>已选择　'+esc(m.answer)+'</strong>'+(m.resolution?'<p>'+esc(m.resolution)+'</p>':''):m.choices&&m!==waiting(s)?'<small>请先处理上方的决定</small>':m.choices?'<div class="actions">'+m.choices.map(([k,t])=>btn('answer/'+m.id+'/'+k,esc(t))).join('')+'</div>':'')+'</article>').join('')||'<p>暂无消息</p>';
 }
 function home(s){
  const w=currentWeek(s),f=mine(s,w),t=s.world.clubs[s.club],rows=table(s),rank=rows.findIndex(r=>r.club===s.club);
@@ -71,9 +69,9 @@ function home(s){
  '<div class="actions">'+nextAction(s)+(f&&action?btn('simulate','交给助教并完成本轮'):'')+btn('go/tactics','调整战术')+'</div>':
  '<small>赛季回顾</small><h2>联赛第 '+(rank+1)+' 名</h2><p>联赛冠军　'+CLUBS[rows[0].club]+'　 /　 杯赛冠军　'+CLUBS[cupWinner(s)]+'</p><p>年度最佳教练　'+esc(s.bestName||s.world.people[s.world.clubs[s.best].boss]?.name)+'</p>'+nextAction(s);
  const games=s.weeks.flatMap(w=>w.games.filter(g=>g.result&&[g.home,g.away].includes(s.club))).slice(-5).reverse();
- return '<div class="metrics">'+[['联赛排名',rows[rank].played?(rank+1)+' / 10':'未赛'],['联赛积分',rows[rank].pts],['赛季目标','前 '+t.target+' 名'],['可用资金',money(t.balance)]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
- '<div class="cols"><div>'+(waiting(s)?'<section class="urgent"><small>等待你的决定</small>'+mail(s,true,true)+'</section>':'')+'<div class="match">'+headline+(action&&s.world.parallel?'<small data-warm></small>':'')+'</div>'+desk(s,promiseAction)+miniHub(s)+(waiting(s)?'':card('最新消息',mail(s,true),btn('go/mail','收件箱 ↗','link')))+'</div><div>'+
- mandatePanel(s)+scoutView(s)+card('联赛排名',standings(s,true),btn('go/league','全榜 ↗','link'))+
+ return '<div class="metrics">'+[['联赛排名',rows[rank].played?(rank+1)+' / 10':'未赛'],['联赛积分',rows[rank].pts],['赛季目标','前 '+t.target+' 名'],['本季威望点',fmt(s.points)]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
+ '<div class="cols"><div>'+(waiting(s)?'<section class="urgent"><small>等待你的决定</small>'+mail(s,true,true)+'</section>':'')+'<div class="match">'+headline+(action&&s.world.parallel?'<small data-warm></small>':'')+'</div>'+desk(s)+(waiting(s)?'':card('最新消息',mail(s,true),btn('go/mail','收件箱 ↗','link')))+'</div><div>'+
+ card('联赛排名',standings(s,true),btn('go/league','全榜 ↗','link'))+
  card('近期赛果',games.length?games.map(g=>'<div class="result"><span>'+CLUBS[g.home]+'</span><b>'+score(g)+'</b><span>'+CLUBS[g.away]+'</span></div>').join(''):'<p>新赛季尚未开赛</p>')+'</div></div>';
 }
 function tactics(s){
@@ -124,25 +122,16 @@ function league(s){
  card('射手榜 · 含杯赛',grid(['球员','球队','场','球','助'],scorers.map(([uid,a])=>row([reportLink(s,uid),Object.keys(a.teams).map(k=>CLUBS[k]).join(' / '),a.games,a.goals,a.assists]))))+'</div></div>'+
  card('赛制说明','<p>联赛主客场各交手一次。胜 3 分，平 1 分。依次比较积分、净胜球、进球、同分队之间的积分、净胜球、进球、总胜场、固定编号。杯赛打平直接点球。</p><p>联赛累计五场领黄停下一场联赛。红牌停下一场同项赛事，轮空不抵停赛。体能每天恢复 7.5。年度最佳教练取前三名中较开季实力排名提升最多者，提升相同时取联赛名次较高者。</p>');
 }
-function club(s){
- const t=s.world.clubs[s.club],rows=s.world.clubs.map(c=>{
-  const coach=s.world.people[c.boss];
-  return row([CLUBS[c.id],culture(c.id)[0],c.reputation,esc(coach.name),coach.human?'本人':levels[coach.profile.level]+' · '+styles[coach.profile.style],powerRank(s,c.id),c.target,c.moves,money(c.balance)],c===t);
- });
- return card('俱乐部概况',grid(['球队','经营取向','声望','主教练','执教风格','开季实力','目标名次','自动调入','资金'],rows))+
- card('财务明细','<p>赛季初 '+money(s.startBalance[s.club])+'　 /　 每周工资 '+money(wages(s,t))+'　 /　 当前 '+money(t.balance)+'</p>'+
- grid(['日期','项目','金额'],t.ledger.slice().reverse().map(({day,reason:why,amount:n})=>row([dateLabel(s,day),esc(why),(n>0?'+':'')+money(n)]))));
-}
 export function office(s,tab,slot,pick,state){
  const me=s.world.people[s.world.managerId],t=s.world.clubs[s.club];
- const main=()=>({staff:()=>benchOffice(s),academy:()=>training(s),market:()=>marketView(s,state),news:()=>logView(s,state),home:()=>home(s),team:()=>team(s,pick),mail:()=>card('收件箱',mail(s,false)),tactics:()=>tactics(s),calendar:()=>calendar(s),league:()=>league(s),club:()=>finances(s)+club(s),boss:()=>mandatePanel(s,true)+card(esc(me.name)+'　'+t.name+'主教练','<div id="manager"></div>'),save:()=>'<div class="slots">'+files(true)+'</div>'+recover()+card('演算设置','<p>进入比赛日后，空闲时提前演算其他球队的比赛。不会替你踢本队比赛，点击完成本轮后才保存结果。若设备发热或比赛不流畅，可随时回到这里关闭。</p>'+btn('parallel',s.world.parallel?'同步演算 · 已开':'同步演算 · 已关'))+card('本机存档','<p>每场赛果和管理决定自动保存。比赛中退出会回到赛前。导入前可先导出当前进度。</p><div class="actions">'+btn('copy','另存到空档')+btn('menu','返回主菜单')+'</div>')})[tab]();
- const pending=s.manager.awards.filter(a=>a.amount&&!a.choice).length;
+ const main=()=>({draft:()=>draftView(s,state),board:()=>board(s),market:()=>marketView(s,state),news:()=>logView(s,state),home:()=>home(s),team:()=>team(s,pick),mail:()=>card('收件箱',mail(s,false)),tactics:()=>tactics(s),calendar:()=>calendar(s),league:()=>league(s),boss:()=>honours(s),save:()=>'<div class="slots">'+files(true)+'</div>'+recover()+card('演算设置','<p>进入比赛日后，空闲时提前演算其他球队的比赛。不会替你踢本队比赛，点击完成本轮后才保存结果。若设备发热或比赛不流畅，可随时回到这里关闭。</p>'+btn('parallel',s.world.parallel?'同步演算 · 已开':'同步演算 · 已关'))+card('本机存档','<p>每场赛果和管理决定自动保存。比赛中退出会回到赛前。导入前可先导出当前进度。</p><div class="actions">'+btn('copy','另存到空档')+btn('menu','返回主菜单')+'</div>')})[tab]();
+ if(s.draft.active&&tab!=='save')tab='draft';
  const unread=s.inbox.filter(m=>!m.read||m.choices&&!m.answer).length;
- return '<div class="shell"><aside>'+logo+'<nav>'+Object.entries(navs).map(([key,label])=>{
-  const n=key==='mail'?unread:key==='boss'?pending:0;
+ return '<div class="shell"><aside>'+logo+'<nav>'+Object.entries(navs).filter(([k])=>!s.draft.active||k==='draft'||k==='save').map(([key,label])=>{
+  const n=key==='mail'?unread:0;
   return btn('go/'+key,label+(n?' <em>'+n+'</em>':''),tab===key?'chosen':'');
  }).join('')+'</nav><a href="./index.html">友谊赛 ↗</a><small>存档 0'+slot+' · 自动保存</small></aside>'+
- '<main><header><div class="club">'+mark(s.club,'sm')+'<div><b>'+esc(t.name)+'</b><small>'+esc(me.name)+' · 第 '+s.season+' 赛季</small></div></div><div class="actions"><div class="date">'+dateLabel(s)+'</div>'+nextAction(s)+'</div></header>'+
- '<div class="line title"><h2>'+navs[tab]+'</h2>'+(pending&&tab!=='boss'?btn('go/boss',pending+' 笔成长可选择 ↗','link'):'')+'</div>'+
+ '<main><header><div class="club">'+mark(s.club,'sm')+'<div><b>'+esc(t.name)+'</b><small>'+esc(me.name)+' · 第 '+s.season+' 赛季</small></div></div><div class="actions"><div class="date">'+dateLabel(s)+'</div>'+(tab==='draft'&&s.draft.active?'':nextAction(s))+'</div></header>'+
+ '<div class="line title"><h2>'+navs[tab]+'</h2>'+'</div>'+
  '<div id="body">'+main()+'</div></main><dialog id="player-info" aria-label="球员履历"></dialog></div>';
 }
