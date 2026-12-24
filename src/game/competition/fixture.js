@@ -92,7 +92,14 @@ export function fixtureResult(game,ids,w,f,random=Math.random){
     }
   }
   const score=game.state.score;
-  const r={home:score[home],away:score[away],cards,energy};
+  // Maximum regulation deficit, oriented to the fixture rather than the screen.
+  let homeDeficit=0,awayDeficit=0;
+  for(const {scoreAfter:q} of game.state.actionHistory||[]){
+    if(!q)continue;
+    homeDeficit=Math.max(homeDeficit,q[away]-q[home]);
+    awayDeficit=Math.max(awayDeficit,q[home]-q[away]);
+  }
+  const r={home:score[home],away:score[away],homeDeficit,awayDeficit,cards,energy};
   if(w.kind==='cup'&&r.home===r.away){const p=shootout(game,ids,random);r.penaltyWinner=p.winner;r.penalties=[p.score[home],p.score[away]]}
   return r;
 }

@@ -3,7 +3,7 @@ import {JSDOM} from 'jsdom';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
-const html=fs.readFileSync('coach-preview/Football-V5.67.html','utf8');
+const html=fs.readFileSync('coach-preview/Football-V5.68.html','utf8');
 const json=html.split('type="application/json">')[1].split('</script>')[0];
 const payload=JSON.parse(json);
 assert.equal(payload.pages.index.body.includes('id="coach-report"'),true);
@@ -12,7 +12,7 @@ const empty=()=>{};
 const ctx=new Proxy({measureText:t=>({width:t.length*9}),createLinearGradient:()=>({addColorStop:empty}),createRadialGradient:()=>({addColorStop:empty})},{get:(o,k)=>o[k]||empty});
 async function mount(key){
  const p=payload.pages[key];
- const dom=new JSDOM('<!doctype html><body>'+p.body+'</body>',{url:'https://unit.invalid/Football-V5.67.html'+(key==='index'?'':'?career=1')});
+ const dom=new JSDOM('<!doctype html><body>'+p.body+'</body>',{url:'https://unit.invalid/Football-V5.68.html'+(key==='index'?'':'?career=1')});
  const w=dom.window;
  for(const name of ['window','document','location','localStorage','Option','HTMLElement','HTMLCanvasElement','Event','CustomEvent','innerWidth','innerHeight','Image','Audio','Node','HTMLInputElement','Element','HTMLSelectElement','sessionStorage'])globalThis[name]=w[name];
  globalThis.offlineImages=payload.data;globalThis.plannerURL='blob:mock';
@@ -56,7 +56,7 @@ async function mount(key){
   console.log('PACKED MATCH PASS',g.state.aiTacticalPlan.label);
  }else{
   assert.equal(document.querySelectorAll('#club option').length,11);
-  assert.equal(document.querySelectorAll('.honour').length,25);
+  assert.equal(document.querySelectorAll('.honour').length,0);
   const sel=document.querySelector('#club');
   sel.value='1';
   document.querySelector('#club-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
@@ -81,7 +81,7 @@ async function mount(key){
   assert.equal(m.prestige,35);assert.equal(m.motivation,33);
   assert(document.querySelector('.traits').textContent.includes('3.5'));
   assert(document.querySelector('.traits').textContent.includes('3.3'));
-  assert(document.querySelector('#manager summary').textContent.includes('1 项待领取'));
+  assert(document.querySelector('#manager summary').textContent.includes('1 笔成长待选择'));
   console.log('PACKED CAREER PASS');
  }
 }

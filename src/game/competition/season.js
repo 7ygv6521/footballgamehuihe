@@ -1,4 +1,4 @@
-import {initCoach,unlock,milestones} from './honours.js';
+import {initCoach,remember,powerRank,coachOfYear} from './honours.js';
 import {squadStrength} from './roster.js';
 import {createSeasonSchedule} from './schedule.js';
 
@@ -20,7 +20,7 @@ export function createSeason(club,random=Math.random,previous=null) {
   // A new career can coexist with a stale match tab from a former season.
   return {schema:1,strength:CLUBS.map((_,i)=>squadStrength(i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?.plan||defaultPlan(),
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
-    history:previous?[...previous.history,{season:previous.season,rank:table(previous).findIndex(t=>t.club===club)+1,league:table(previous)[0].club,cup:cupWinner(previous)}]:[]};
+    history:previous?[...previous.history,{season:previous.season,rank:table(previous).findIndex(t=>t.club===club)+1,league:table(previous)[0].club,cup:cupWinner(previous),best:previous.best}]:[]};
 }
 export const label=w=>w.kind==='cup'?CUP[w.round]:'联赛第 '+w.round+' 轮';
 export const currentWeek=s=>s.weeks.find(w=>!w.games.length||w.games.some(f=>f.away!==null&&!f.result));
@@ -106,30 +106,66 @@ export function recordResult(s,id,result) {
     next.games=[];
     for(let i=0;i<entrants.length;i+=2)next.games.push({id:'cup-'+next.round+'-'+i/2,home:entrants[i],away:entrants[i+1],result:null});
   }
-  if([f.home,f.away].includes(s.club)||w.games.every(g=>g.away===null||g.result))settleHonours(s);
+  ensureCareer(s);
+  noteMatch(s,w,f);
+  if(w.kind==='league'&&w.round===18&&w.games.every(g=>g.result))closeLeague(s);
+  if(w.kind==='cup'&&w.round===3)closeCup(s);
   return true;
 }
 
-// Older previews saved champions but not all the prior score sheets.
+function noteMatch(s,w,f){
+ if(!f.result||![f.home,f.away].includes(s.club))return;
+ const home=f.home===s.club,opponent=home?f.away:f.home;
+ const r=f.result,a=home?r.home:r.away,b=home?r.away:r.home;
+ const deficit=home?r.homeDeficit:r.awayDeficit;
+ if(a>b&&deficit>=3)remember(s,'turnaround',
+  label(w)+'，一度落后 '+deficit+' 球，最终 '+a+'–'+b+' 击败'+CLUBS[opponent],f.id);
+}
+function closeLeague(s){
+ const rows=table(s);
+ if(rows.some(r=>r.played!==18))return;
+ const i=rows.findIndex(r=>r.club===s.club),me=rows[i],rank=powerRank(s,s.club);
+ const half=table({weeks:s.weeks.filter(w=>w.kind==='league'&&w.round<=9)});
+ const mid=half.findIndex(r=>r.club===s.club)+1;
+ if(mid>=9&&i<5)remember(s,'recovery','半程第 '+mid+' 名，最终升至第 '+(i+1)+' 名');
+ if(i===0){
+  remember(s,'champ',me.pts+' 分，'+me.w+' 胜 '+me.d+' 平 '+me.l+' 负');
+  if(rank>=8)remember(s,'dark','开季阵容实力第 '+rank+' 名，赛季末登顶');
+  if(!me.l)remember(s,'unbeaten','18 轮联赛保持不败');
+ }
+ s.best=coachOfYear(s,rows);
+ if(s.best===s.club)remember(s,'best','开季实力第 '+rank+' 名，联赛第 '+(i+1)+' 名');
+}
+function closeCup(s){
+ if(cupWinner(s)!==s.club)return;
+ const f=s.weeks.at(-1).games[0],r=f.result;
+ const final='决赛 '+CLUBS[f.home]+' '+r.home+'–'+r.away+' '+CLUBS[f.away];
+ remember(s,'cup',final+(r.penalties?'，点球 '+r.penalties.join('–'):''));
+ if(table(s)[0].club===s.club)remember(s,'double','同一赛季赢得联赛和杯赛');
+}
+
+// Preserve earned amounts, including pending partial rewards from the old system.
+// Only reconstruct past events that can be proven from the saved data.
 export function ensureCareer(s){
  if(!s)return s;
  s.strength??=CLUBS.map((_,i)=>squadStrength(i));
- if(!s.manager){
-  s.manager=initCoach();
-  const top=h=>h?.league===s.club||h?.rank<=3;
-  for(const [i,h] of s.history.entries()){
-   const last=s.history[i-1],older=s.history[i-2];
-   const champ=h.league===s.club,cup=h.cup===s.club,retain=champ&&last?.league===s.club,defendCup=cup&&last?.cup===s.club;
-   unlock(s.manager,h.season,{podium:top(h),champ,final:cup,cup,double:champ&&cup,retain,
-    dynasty:retain&&older?.league===s.club,defendCup,both:retain&&defendCup,strong:top(h)&&top(last)&&top(older)});
-  }
-  settleHonours(s);
+ if(Array.isArray(s.manager?.journal))return s;
+ const c=s.manager=initCoach(s.manager);
+ for(const h of s.history){
+  const past={manager:c,season:h.season};
+  if(h.league===s.club)remember(past,'champ');
+  if(h.cup===s.club)remember(past,'cup');
+  if(h.league===s.club&&h.cup===s.club)remember(past,'double');
+  if(h.best===s.club)remember(past,'best');
+ }
+ for(const w of s.weeks)for(const f of w.games)noteMatch(s,w,f);
+ closeLeague(s);
+ closeCup(s);
+ for(const a of c.awards){
+  const entry=c.journal.find(e=>e.season===a.season&&e.id===a.id);
+  if(entry)entry.first=true;
+  else if(a.amount||['unbeaten','dark'].includes(a.id))
+   c.journal.push({season:a.season,id:a.id,first:true,legacy:true});
  }
  return s;
-}
-function settleHonours(s){
- if(!s.manager)return ensureCareer(s);
- const rows=table(s),flags=milestones(s,rows,cupWinner(s));
- const {streak,fort,goals,home,giant,final}=flags;
- unlock(s.manager,s.season,rows.every(r=>r.played===18)?flags:{streak,fort,goals,home,giant,final});
 }

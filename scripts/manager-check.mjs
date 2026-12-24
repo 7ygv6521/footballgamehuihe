@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createSeason,recordResult,currentWeek,ensureCareer} from '../src/game/competition/season.js';
-import {claim,initCoach,unlock,goals,maxReward} from '../src/game/competition/honours.js';
+import {claim,remember,events,coachOfYear} from '../src/game/competition/honours.js';
 import {coachResponse} from '../src/game/coach-influence.js';
 import {motivatedChances,formDelta} from '../src/game/match-form.js';
 
@@ -25,44 +25,82 @@ for(const val of [30,31,50,100]){
  }
  eps(rises/1000,up);eps(drops/1000,down);
 }
-const c=initCoach();
-unlock(c,1,{podium:true});unlock(c,2,{podium:true,champ:true});
-assert.deepEqual(c.awards.map(a=>a.amount),[2,3]);
-assert(claim(c,'champ','prestige'));assert(!claim(c,'champ','motivation'));
-assert(!claim(c,'podium','other'));c.prestige=99;
-assert(!claim(c,'podium','prestige'));assert(claim(c,'podium','motivation'));
-const complete=initCoach();
-unlock(complete,1,Object.fromEntries(goals.map(g=>[g.id,true])));
-assert.equal(complete.awards.reduce((n,a)=>n+a.amount,0),maxReward);
-assert.equal(maxReward,114);
-let s=createSeason(3,()=>.67);
-let previous;
-for(let year=1;year<=3;year++){
+
+import {fixtureResult} from '../src/game/competition/fixture.js';
+const ids=s=>s.manager.awards.map(a=>a.id);
+function finish(s,slump=false){
  let w;
  while((w=currentWeek(s))){
-  for(const f of w.games.filter(g=>g.away!==null)){
-   const ours=[f.home,f.away].includes(s.club);
-   const r=f.away===s.club?{home:0,away:3}:{home:3,away:0};
+  for(const f of w.games.filter(f=>f.away!==null)){
+   const home=s.club===f.home,participating=home||f.away===s.club;
+   const loss=slump&&w.kind==='league'&&w.round<=9;
+   const r=participating?(home!==loss?{home:4,away:0}:{home:0,away:4}):slump&&f.home===0?{home:2,away:0}:slump&&f.away===0?{home:0,away:2}:{home:1,away:1,penaltyWinner:f.home};
    assert(recordResult(s,f.id,r));assert(!recordResult(s,f.id,r));
-   if(year===1&&w.kind==='league'&&w.round<=17){
-    assert(!s.manager.awards.some(a=>['wall','podium','champ','perfect'].includes(a.id)));
-    if(ours&&w.round===4)assert(s.manager.awards.some(a=>a.id==='fort'));
-    if(ours&&w.round===6)assert(s.manager.awards.some(a=>a.id==='streak'));
-   }
+   if(s.season===1&&w.kind==='league'&&w.round<18)assert(!ids(s).includes('champ'));
   }
  }
- const ids=s.manager.awards.map(a=>a.id);
- for(const key of ['unbeaten','perfect','champ','double','cup','home','rivals','gold','cleanCup','margin','goals','wall','streak','fort'])assert(ids.includes(key),key);
- assert.equal(ids.length,new Set(ids).size);
- if(year===1)assert(claim(s.manager,'champ','prestige'));
- assert.equal(s.manager.prestige,35);assert(!claim(s.manager,'champ','motivation'));
- if(year===3)for(const key of ['defendCup','retain','dynasty','strong','both'])assert(ids.includes(key));
- previous=s;s=createSeason(3,()=>.35,previous);
- assert.deepEqual(s.manager,previous.manager);assert.notEqual(s.manager.awards,previous.manager.awards);
+ return s;
 }
-const old=structuredClone(previous);delete old.manager;delete old.strength;
+let s=finish(createSeason(3,()=>.4));
+assert.deepEqual(ids(s).sort(),['best','champ','cup','dark','double','unbeaten']);
+assert.equal(s.best,3);
+assert(claim(s.manager,'champ','prestige'));
+assert(!claim(s.manager,'champ','motivation'));
+assert(!claim(s.manager,'cup','other'));
+assert.equal(s.manager.prestige,35);
+const next=finish(createSeason(3,()=>.5,s));
+assert.deepEqual(next.manager.awards,s.manager.awards);
+assert.equal(next.manager.journal.filter(e=>e.id==='champ').length,2);
+assert(claim(next.manager,'cup','motivation'));assert.equal(next.manager.motivation,33);
+assert.equal(s.manager.motivation,30);
+const rescued=finish(createSeason(2,()=>.5),true);
+assert(ids(rescued).includes('recovery'));assert(!ids(rescued).includes('champ'));
+const r=createSeason(5,()=>.5);
+assert.equal(coachOfYear({...r,strength:[10,9,8,7,6,5,4,3,2,1]},[{club:0},{club:8},{club:9}]),8);
+for(const home of [true,false]){
+ const first=createSeason(home?0:9,()=>.5),w=currentWeek(first),f=w.games[0];
+ const us=home?f.home:f.away,opp=home?f.away:f.home;
+ assert.equal(us,first.club);
+ const game={state:{phase:'end',score:[4,3],actionHistory:[{scoreAfter:[0,3]},{scoreAfter:[4,3]}]},teams:[[],[]],benches:[[],[]]};
+ const result=fixtureResult(game,[us,opp],w,f);
+ assert.equal(home?result.homeDeficit:result.awayDeficit,3);
+ assert(recordResult(first,f.id,result));
+ assert.deepEqual(ids(first),['turnaround']);
+ assert(first.manager.journal[0].detail.includes('4–3'));
+}
+const old=structuredClone(s);
+old.manager={prestige:35,motivation:30,awards:[
+ {season:1,id:'champ',amount:5,choice:'prestige'},
+ {season:1,id:'cup',amount:2,choice:null},
+ {season:1,id:'streak',amount:3,choice:null},
+ {season:1,id:'unbeaten',amount:0,choice:null},
+ {season:1,id:'perfect',amount:10,choice:null}
+]};
 ensureCareer(old);
-assert(old.manager.awards.some(a=>a.id==='dynasty'));
-assert.equal(old.manager.prestige,30);
-assert.equal(old.strength.length,10);assert(old.strength.every(Number.isFinite));
-console.log('MANAGER PASS',goals.length,maxReward);
+assert.equal(old.manager.prestige,35);
+assert(!claim(old.manager,'champ','prestige'));
+assert(claim(old.manager,'cup','motivation'));assert.equal(old.manager.motivation,32);
+assert(claim(old.manager,'streak','motivation'));assert.equal(old.manager.motivation,35);
+assert(!claim(old.manager,'unbeaten','prestige'));
+assert.equal(old.manager.journal.filter(e=>e.id==='champ').length,1);
+const once=structuredClone(old);ensureCareer(old);assert.deepEqual(once,old);
+for(const id of ['worldClass','dressingRoom']){
+ assert(!ids(s).includes(id));
+ assert(remember(s,id));assert(!remember(s,id));
+ assert.equal(s.manager.awards.at(-1).amount,events[id][1]);
+}
+assert(!ids(rescued).includes('turnaround'));
+// A shootout win after drawing level is not a regulation comeback victory.
+const noWin=createSeason(3,()=>.2);
+while(currentWeek(noWin)?.kind==='league'){
+ for(const f of currentWeek(noWin).games)recordResult(noWin,f.id,{home:3,away:3,homeDeficit:3,awayDeficit:3});
+}
+assert(!ids(noWin).includes('turnaround'));
+const final=structuredClone(s);
+delete final.manager;delete final.best;
+const cup=final.weeks.at(-1).games[0];
+cup.result={home:3,away:3,homeDeficit:3,awayDeficit:3,penaltyWinner:final.club,penalties:[5,4]};
+ensureCareer(final);
+assert(ids(final).includes('cup'));assert(!ids(final).includes('turnaround'));
+assert.equal(final.manager.awards.find(a=>a.id==='cup').amount,3);
+console.log('MANAGER PASS',events);

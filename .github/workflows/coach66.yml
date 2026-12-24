@@ -29,18 +29,18 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0
+          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0 puppeteer-core@24.15.0
           ln -s "$PWD/.coach-build/node_modules" node_modules
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
       - run: node scripts/manager-check.mjs
-      - run: node scripts/manager-forecast.mjs > /tmp/forecast.json && diff -wB docs/manager-v567/forecast.json /tmp/forecast.json
+      - run: node scripts/manager-chrome.mjs
       - run: node scripts/coach-lineup-check.mjs
       - run: node scripts/coach-check.mjs
       - run: node scripts/coach-dom-check.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Football-V5.67-Manager
+          name: Football-V5.68-Manager
           path: coach-preview/
           if-no-files-found: error
           retention-days: 90

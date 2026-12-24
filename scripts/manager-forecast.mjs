@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import {CLUBS,table,winner} from '../src/game/competition/season.js';
 import {createSeasonSchedule} from '../src/game/competition/schedule.js';
-import {goals,maxReward,initCoach,unlock,milestones} from '../src/game/competition/honours.js';
+import {goals,maxReward,initCoach,unlock,milestones} from '../docs/manager-v567/honours-snapshot.mjs';
 import {squadStrength} from '../src/game/competition/roster.js';
 function forecast(samples,cohort,count){
  let seed=907801+cohort;
