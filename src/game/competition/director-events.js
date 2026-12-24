@@ -39,11 +39,11 @@ function mark(C,key,a,z){
 function evidence(C,m){
  const {b,F,ids,D,age,role,name:N,rnd,castScore,last}=C;
  const at=i=>m.us.find(r=>r[0]===i),ns=[];
- const add=(i,k,text,base,goals,who=null)=>{
+ const add=(i,k,text,base,goals,who=null,source=null)=>{
   if(!ids.includes(i))return;
   const A=C.P(i);
   const urgency=base+castScore(i,'case')+rnd(k+i)*2.4-(D.series.some(v=>v.a===i)?10:0)-(D.series.some(v=>v.fact===k)?7:0)-(last('lead/'+k)<2?2.2:0);
-  ns.push({i,k,text,urgency,goals,who});
+  ns.push({i,k,text,urgency,goals,who,source});
  };
  for(const a of ids){
   const p=b.people[a],n=N(a),r=at(a),q=b.inYear[a],g=r?.[1]||0;
@@ -69,16 +69,16 @@ function evidence(C,m){
   add(d.a,'draft','第'+d.y+'季选秀时，你选了'+N(d.a)+'，同轮没选'+N(d.id)+'。今天'+N(d.id)+'替对手进了'+g+'球。',11,['defy','proof']);
  }
  for(const v of F.acts.slice(-30)){
-  if(v.k==='机会'&&v.fo?.includes('教练失约')&&at(v.a))add(v.a,'promise','第'+v.y+'季，你没兑现给'+N(v.a)+'的出场承诺。今天他上场了。',7,['defy','proof']);
-  if(v.k==='物品'&&v.fight&&ids.includes(v.b)&&ids.includes(v.a)&&v.a!==v.b&&C.rel(v.a,v.b)<=0)
-   add(v.a,'resent','第'+v.y+'季，'+N(v.a)+'和'+N(v.b)+'曾为'+(v.item||'一件私人物品')+'动过手。两人到现在都不亲近。',6,['defy','proof'],v.b);
+  if(v.k==='机会'&&last('promise/'+v.y+'-'+v.a)>10&&v.fo?.includes('教练失约')&&at(v.a))add(v.a,'promise','第'+v.y+'季，你没兑现给'+N(v.a)+'的出场承诺。今天他上场了。',7,['defy','proof'],null,v.y);
+  if(v.k==='物品'&&last('resent/'+v.y+'-'+v.a)>10&&v.fight&&ids.includes(v.b)&&ids.includes(v.a)&&v.a!==v.b&&C.rel(v.a,v.b)<=0)
+   add(v.a,'resent','第'+v.y+'季，'+N(v.a)+'和'+N(v.b)+'曾为'+(v.item||'一件私人物品')+'动过手。两人到现在都不亲近。',6,['defy','proof'],v.b,v.y);
  }
  // A past loser can initiate a new confrontation. Retain both names and the actual action.
  for(const u of D.log.filter(v=>!v.spent&&v.y<F.y&&ids.includes(v.loser)&&ids.includes(v.winner))){
    if(C.rel(u.loser,u.winner)>0||!at(u.loser))continue;
    add(u.loser,'grudge','第'+u.y+'季，'+N(u.loser)+'输给'+N(u.winner)+'，按约'+u.penalty+'。今天两人又在更衣室碰上了。',7.7,['defy','proof'],u.winner);
  }
- return weight(ns,v=>v.urgency);
+ const chosen=weight(ns,v=>v.urgency);if(chosen?.source)C.remember(chosen.k,chosen.source+'-'+chosen.i);return chosen;
 }
 function contest(C,m){
  const {D,b,F,rnd,name:N,rel,P,side,role,staff,last,remember}=C;
@@ -263,9 +263,9 @@ function playOut(C,o){
  const rights=isWork?'免一次值日':'按自己的主意办';
  const neutral=test.line.replace('下场','下一场');
  if(mode==='compete'){
-  lines.push(say(z,'我也报了名。我想'+q.second+'。'),subject+'提醒你，'+q.asset+'只能归一个人。');
+  lines.push(say(z,'我也报了名。我想'+q.second+'。'),subject+'提醒你，'+q.asset+'只能由一个人决定。');
   option('duel','给'+x+'一次挑战机会，达标归他，否则归'+y,neutral+'做不到就由'+y+'接手。');
-  option('ballot','让'+sponsor+'选，赛后揭晓',subject+'收走两份方案。两人都开始找熟人说情。');
+  option('ballot','让'+subject+'牵头投票，赛后揭晓',subject+'收走两份方案。两人都开始找熟人说情。');
   option('joint','只收一份联合方案，由'+x+'出主意、'+y+'出镜',x+'负责内容，'+y+'决定接不接。两人约好下场给答复。');
   if(!q.public)ideas.pop();
  }else if(mode==='expose'){
@@ -280,12 +280,12 @@ function playOut(C,o){
   lines.push(say(z,burden+'凭什么他一个人定？'),subject+'收到一份反对意见，落款写着“全体队员”。');
   option('audit','请'+N(u)+'逐个核实，过半反对就取消',N(u)+'带着名单去找人。谁都不许替别人表态。');
   option('own','由'+x+'找志愿者，找不到就作废',x+'拿了一张空白报名表。'+y+'坚持站在旁边看着。');
-  option('warrant','拿下一场表现换一次特例',neutral+'达标就给他一次特例，没达标就按原规矩。');
+  option('warrant','按下一场表现决定是否破例',neutral+'达标就给他一次特例，没达标就按原规矩。');
  }else if(mode==='ruse'){
   lines.push('申请还在你桌上，'+subject+'却拿来一份“已批准”的通知。上面写着，'+x+'准备'+q.second+'。',say(z,'那是我做来逗他的，怎么还真有人去准备了？'));
   option('reverse','请'+y+'自己完成他编的那一版','假通知撤回了。'+y+'得亲自向'+N(u)+'解释，还得把玩笑做完。');
   option('restore','撤回通知，替'+x+'恢复原申请','你把原件交给'+N(u)+'重新审核，'+y+'负责去叫停准备工作。');
-  option('vote','公开两份内容，请'+sponsor+'挑一个，谁写谁做','两份通知都抹去了名字。'+N(u)+'拿走了原件。');
+  option('vote','公开两份内容，请'+subject+'组织投票，谁写谁做','两份通知都抹去了名字。'+N(u)+'拿走了原件。');
  }else if(mode==='swap'){
   lines.push(say(z,'我可以'+(isWork?'替你干':'替你去说情')+'。条件是你替我'+p.do+'。'),subject+'听见了，追问这笔交易到底算不算数。');
   option('accept','准许交换，两边都得履约',y+'先去办自己的那一半。'+x+'答应事情办妥后兑现交换。');
@@ -371,7 +371,7 @@ function resolve(C,o,m){
    }
  };
  const vote=()=>{
-   const voters=F.jobs[u]==='董事长'?[u,F.assistant,F.doctor]:[u,...C.ids.filter(i=>i!==a&&i!==z)];
+   const voters=F.jobs[u]==='球迷会代表'?[u,...C.ids.filter(i=>i!==a&&i!==z)]:[u,...C.staff.filter(i=>i!==u).slice(0,2)];
    const votes=voters.filter(i=>rnd('voter/'+i)<bound(.50+(rel(i,a)-rel(i,z))*.105+P(i).direct*.05+(P(a).aim-P(z).aim)*.035));
    const answer=votes.length*2===voters.length? votes.includes(u):votes.length*2>voters.length;
    path.push('poll'+(answer?'A':'B'));
@@ -561,7 +561,7 @@ function incident(C,m,kind){
    lines.push(y+'替它开了个价。'+w+'当场把钱转了过来。',say(a,'我不是不卖。可他把数字后面那个“万”字漏了。'));
    offer('price','让'+w+'自己决定是否按原价买','你退回了那笔零钱，把物主的真实要价告诉了他。');
   }else if(mode==='rights'){
-   lines.push(y+'请'+w+'来拍了段开箱视频。',say(a,'我还没打开，他倒先给全网看完了。'),j+'已经接到了赞助商的合作邀请。');
+   lines.push(y+'请'+w+'来拍了段开箱视频。',say(a,'我自己还没发过照片，他倒先给全网看完了。'),j+'已经接到了赞助商的合作邀请。');
    offer('edit','由物主决定视频去留和是否接广告','原视频暂时下架。'+x+'亲自跟赞助商谈条件。');
   }else if(mode==='customs'){
    lines.push(y+'给它贴了一张“俱乐部资产”的标签。'+j+'已经登记入库。',say(z,'谁让你摆在那堆捐赠品里？'));
@@ -595,7 +595,7 @@ function incident(C,m,kind){
    flip:['取消订单，给买家退款','你让'+y+'收拾残局，不能拿队友的东西开价。'],
    public:['撤下奖品，另找替代','你把换奖品的差事交给了'+y+'。'],
    loan:['谁借出去谁取回','你让'+y+'跑一趟，亲自把东西拿回来。'],
-   hide:['让'+y+'负责追回，追不回就照价赔','你让'+y+'自己处理，也给了他一次当面道歉的机会。']};
+   hide:['让'+y+'负责追回，追不回就照价赔','你让'+y+'自己联系客队，也给了他一次当面道歉的机会。']};
   offer('undo',...stop[mode]);
  }
  remember('mode',mode);
@@ -810,7 +810,7 @@ const daily={
   ['照片出错','收到了球迷画的全队合照','画里他站了两次，一次在场上，一次在替补席上生气'],
   ['假期计划','翻开酒店送的旅游指南','必去景点的第一项就是明天要去的球场'],
   ['拼错了','发现自己名字被印错了一个字','负责更正的人拿着错版球衣找了他半天'],
-  ['旧报纸','在旧报纸里看见对自己的预测','十年前的记者认为他今天应该在当裁判'],
+  ['旧报纸','在旧报纸里看见对自己的预测','文章的作者坚信他最后会去当裁判'],
   ['天气预报','收到一条本地的暴雨预警','点开配图，是他上次滑倒的比赛照片'],
   ['训练打卡','发现自己的训练软件把今天记成了散步','推荐路线正好经过对手的球门']
  ]
@@ -818,8 +818,8 @@ const daily={
 const answers={
  match:['没问规则就挤进来，说刚才那局不算。','默默掏出记分本，把第一分判给了自己。','宣布这属于加练，应该另算奖金。','找来粉笔画了个禁区，要求重新开始。','站到旁边收起了门票，第一排必须拿饮料换。','掏出手机点开慢放，要求查一下有没有犯规。','提议输了的人负责收拾现场。','从背包里摸出一只哨子，宣布自己执法。','叫来了刚下班的队友，说今晚有决赛。','伸手拦住围观的人，主动给他拉起了警戒线。'],
  boast:['请再说一次，我刚才忘按录音了。','这句能写进你的合同吗？','要不给你五分钟，现在就试？','我就爱听你这么一本正经地胡说。','下次采访能不能也这么自信？','我来给你作证。前提是别让我签字。','大伙都在，你还有最后一次修改的机会。','这个我得跟队长核实一下。','我们赌瓶水吧，我先选不信。','等会儿，我给你找个观众多的地方。'],
- favors:['他连细节都没问就答应了。','他想了半天，只肯帮一半。','他问能不能算作今天的力量训练。','他一口答应，条件是下次得还两次。','他犹豫了一下，觉得事情没那么简单。','他第一反应是看了看表。','他先要求把“小事”两个字写下来。','他问还有没有别人能一起帮忙。','他打算帮忙，连外套都穿上了。','他刚点头就后悔了。'],
- sale:['有员工价吗？','这事儿算不算你在外面接的第二份工作？','你先给教练试试。','能开发票我就考虑。','我能不能用食堂的餐券抵？','你以后退役了肯定饿不死。','收钱之前能不能先演示一下？','能试用到赛季结束再付钱吗？','你这生意到底是谁想出来的？','先说好，不满意找谁退钱？'],
+ favors:['他连细节都没问就答应了。','他想了半天，只肯帮一半。','他问能不能算作今天的力量训练。','他问这回能不能算个人情。','他犹豫了一下，觉得事情没那么简单。','他第一反应是看了看表。','他先要求把“小事”两个字写下来。','他问还有没有别人能一起帮忙。','他穿外套的手停了一下。','他刚点头就后悔了。'],
+ sale:['有员工价吗？','这事儿算不算你在外面接的第二份工作？','教练知道你在卖这个吗？','能开发票我就考虑。','我能不能用食堂的餐券抵？','你以后退役了肯定饿不死。','收钱之前能不能先演示一下？','能试用到赛季结束再付钱吗？','你这生意到底是谁想出来的？','先说好，不满意找谁退钱？'],
  rule:['我投反对票，顺便替明天的我也投一票。','能不能从明年开始？','我赞成。不过你得先试一周。','这条你敢当着队长的面再说一遍吗？','听着像有人昨晚输了个赌。','你有本事把它贴到门口去。','我想先看看是谁起草的。','你先写下来，咱们到时候别赖账。','我来收集意见。你先去外头等。','这条算不算只针对某个人？'],
  prop:['这要是我，我就把它裱起来。','你转过去一下，我实在憋不住了。','别动，我得拍下来发给队长。','要不要我装作没看见，咱们重新来一次？','下次开会我知道聊什么了。','千万别让记者看见。','你确定这事儿跟助教没关系？','我向你保证，只告诉一个人。','这事你打算怎么跟家里解释？','光靠我说，队里肯定没人信。']
 };
@@ -938,7 +938,7 @@ function prediction(C,m){
  add('zero','下一场一个球也进不了','把他庆祝进球的动作拍下来做成了慢放','不如今天先庆祝吧。下回用得上还不知道是哪天。',role(a)!==0);
  add('pass','下一场会有助攻','提前把一条感谢词写在护腿板上','下一场你给我喂球。我万一没吃着，你就换个人喂。',role(a)>0);
  add('more','下一场进球数会超过'+y,'从桌上拿走两枚筹码，一人分了一枚','你敢不敢跟我比进球？我押你赢。',role(a)>0&&role(z)>0);
- add('better','下一场进球数会少于'+y,'把自己的射门集锦推到了他面前','下场我要是比你进得还少，我自己把这段删掉。',role(a)>0&&role(z)>0);
+ add('better','下一场进球数会少于'+y,'把自己的射门集锦推到了他面前','下场我进的球要是没超过你，我自己把这段删掉。',role(a)>0&&role(z)>0);
  add('pair','下一场能和'+y+'一起出场','在平板上排出了一套阵容','你在这儿，我在这儿。教练不这么排，真是可惜了我这块平板。');
  add('guard','下一场会出场且球队能零封','跟球迷会预订了一块零封纪念牌','我订的时候没刻日期。你争取别让我等到下赛季。',role(a)===0);
  add('win','下一场会上场，球队也会赢','把他列为球队的必胜条件','我翻完录像了。咱们现在缺的就是你。');
@@ -1035,7 +1035,7 @@ function reveal(C,o,m){
   zero:['行，刚才那段算我这个礼拜唯一的庆祝。','庆祝动作换了。刚才那一版，是专门做给你看的。'],
   pass:['谢词上的字写大点，我隔这么远看不清。','你先别擦。写在护腿板上总比写在冰块上好。'],
   more:['你押我赢，你还真赢了。我算半个庄家吗？','筹码先收好。咱们俩这算谁赔谁？'],
-  better:['行，视频留下。我想看看你到底剪掉了多少脚。','你先删，我看着。回收站也清空一下。'],
+  better:['行，视频留下。我想看看你到底剪掉了多少脚。','说好要删。别忘了清空回收站。'],
   pair:['猜中我们都上了。至于是不是照你排的，先别问。','平板还在吗？你去设置里找找有没有恢复出厂。'],
   guard:['日期能刻了。记得先看好今天几号。','先别刻。你说得对，留白也好看。'],
   win:['我上场，球队也赢了？那你替我跟教练说说轮休的事。','你再翻翻录像，咱们可能还缺点别的。']
@@ -1100,7 +1100,8 @@ function network(C,m){
  }
  if(!edges.length)return;
  const z=cast[1],y=N(z),final=cast.at(-1),end=N(final),last=edges.at(-1);
- const recall=x+'答应'+e[1]+'，却忘了自己当天还得'+d[1]+'。'+e[2]+'。';
+ const distance=d[0]==='清晨电台'||e[0]==='厨房救火'||e[0]==='脱口秀';
+ const recall=x+'答应'+e[1]+'。'+(distance?'球队同一天要派他随团去外地，任务是'+d[1]+'。当天赶不回来。':'他翻了遍日程，才发现那个时间还得'+d[1]+'。')+e[2]+'。';
  const lines=[];
  for(const edge of edges){
   const {from,to,appeal,prior,act}=edge;
@@ -1160,7 +1161,7 @@ function account(C,o){
  }else{
   path.push('handoff');
   const who=candidates.map(i=>i===F.coach?'你':N(i)).join('和');
-  lines.push(who+'接了'+x+'的班，任务是'+d[1]+'。'+d[2].replaceAll('他',k==='boss'?'你':candidates.length>1?'他们':'他'));
+  lines.push(who+'接了'+x+'的班，负责'+(d[1].replace(/^替球队去|^替全队|^去/,''))+'。'+(k==='boss'&&d[0]==='幼儿园训练课'?'课后你给助教发了条语音。“咱们队的纪律真好。”':d[2].replaceAll('他',k==='boss'?'你':candidates.length>1?'他们':'他')));
   if(k==='boss')effects.push([a,F.coach,1]);
   for(const i of candidates.filter(i=>i!==F.coach)){
    const row=D.log.find(v=>v.type==='favor'&&!v.spent&&v.debtor===i&&v.creditor===a);
