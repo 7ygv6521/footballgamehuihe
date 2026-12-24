@@ -32,6 +32,10 @@ function draw(mem,kind){
 export function response(m,first,behind){
   return {rise:behind?rally[m]*(first?1:.25):0,drop:down[m]};
 }
+export function motivatedChances(motivation=30,rise,drop){
+  const factor=(motivation-30)/500;
+  return [Math.min(100,rise*(1+factor)),Math.min(100,drop*(1-factor))];
+}
 export function formDelta(tier,kind,pUp,pDown,roll,dropStart=pUp){
   const rise=tier===1&&kind!=='scorer'?pUp*.60:pUp;
   return roll<rise?1:roll>=dropStart&&roll<dropStart+pDown?-1:0;
@@ -67,7 +71,8 @@ function observe(game,e,scored,tag,now){
    const feed=mem.feed;
    function change(p,kind,pUp,pDown){
      if(!p?.num||p.sentOff)return;
-     const start=kind==='concede'?up[mental(p)]:pUp;
+     [pUp,pDown]=motivatedChances(game.state.managerTraits?.[p.side]?.motivation,pUp,pDown);
+     const start=kind==='concede'?Math.max(pUp,up[mental(p)]):pUp;
      const delta=formDelta(p.formTier,kind,pUp,pDown,draw(mem,kind),start);
      if(!delta)return;
      const reason=kind==='concede'&&delta>0?'逆境振作':labels[kind];

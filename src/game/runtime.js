@@ -3552,14 +3552,14 @@ function v446Slot(e=null){
  if(state.coachSlot?.key!==key)state.coachSlot={key,settings:validateCoaching(v446Coaching()),orders:[...state.coachOrders],focus:[...state.focusLane],responses:{}};
  return state.coachSlot;
 }
-function v446Response(p,e=null){const slot=v446Slot(e),id=p.id||v416PlayerId(p);const real=p.hasPersona!=null?p:teams.flat().find(q=>v416PlayerId(q)===id)||p;if(!slot.responses[id])slot.responses[id]=coachResponse({settings:slot.settings,side:p.side,order:slot.orders[p.side],focus:slot.focus[p.side],personal:real.preferences?.xObey||0,hasPersona:!!real.hasPersona,roll:randomFor('教练响应:'+id,e)});return slot.responses[id];}
+function v446Response(p,e=null){const slot=v446Slot(e),id=p.id||v416PlayerId(p);const real=p.hasPersona!=null?p:teams.flat().find(q=>v416PlayerId(q)===id)||p;if(!slot.responses[id])slot.responses[id]=coachResponse({settings:slot.settings,side:p.side,order:slot.orders[p.side],focus:slot.focus[p.side],personal:real.preferences?.xObey||0,prestige:state.managerTraits?.[p.side]?.prestige,hasPersona:!!real.hasPersona,roll:randomFor('教练响应:'+id,e)});return slot.responses[id];}
 function v446Responses(e=null){for(const p of teams.flat())v446Response(p,e);return JSON.parse(JSON.stringify(v446Slot(e).responses));}
 function v424RefreshChemistry(){
  const active=v446Coaching();
  for(const side of [0,1]){
   const pending=state.pendingTeamCoaching[side];
   for(const key of ['familiarity','discipline']){const select=document.getElementById(key+'-'+side);if(select)select.value=String(pending?.values[key]??active[key][side]);}
-  const status=document.getElementById('coaching-status-'+side);if(status)status.textContent='当前：熟悉程度 '+active.familiarity[side]+'，纪律 '+active.discipline[side]+(pending?'；修改在第'+pending.effectiveRound+'回合生效':'；没有待生效修改');
+  const status=document.getElementById('coaching-status-'+side);if(status)status.textContent='当前：熟悉程度 '+active.familiarity[side]+(state.managerTraits?.[side]?'，威望 '+(state.managerTraits[side].prestige/10).toFixed(1)+'，激励 '+(state.managerTraits[side].motivation/10).toFixed(1):'，纪律 '+active.discipline[side])+(pending?'；修改在第'+pending.effectiveRound+'回合生效':'；没有待生效修改');
  }
  const button=document.getElementById('show-coaching');if(button)button.textContent='阵容熟悉程度 · 纪律'+(state.pendingTeamCoaching.some(Boolean)?'（待生效）':'');
 }

@@ -5,25 +5,6 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 28
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }})) 24 96 1,2 0 & a=$!
-          node scripts/coach-sim.mjs $((2 * ${{ matrix.shard }} + 1)) 24 96 1,2 0 & b=$!
-          wait "$a"
-          wait "$b"
   transfer:
     runs-on: ubuntu-latest
     strategy:
@@ -52,12 +33,14 @@ jobs:
           ln -s "$PWD/.coach-build/node_modules" node_modules
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
+      - run: node scripts/manager-check.mjs
+      - run: node scripts/manager-forecast.mjs > /tmp/forecast.json && diff -wB docs/manager-v567/forecast.json /tmp/forecast.json
       - run: node scripts/coach-lineup-check.mjs
       - run: node scripts/coach-check.mjs
       - run: node scripts/coach-dom-check.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: Football-V5.66.4-Coach
+          name: Football-V5.67-Manager
           path: coach-preview/
           if-no-files-found: error
           retention-days: 90

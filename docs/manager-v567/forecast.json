@@ -1,0 +1,206 @@
+[
+  {
+    "cohort": 0,
+    "count": 1000,
+    "maxReward": 114,
+    "win": 43.94,
+    "titles": 9.84,
+    "summary": [
+      {
+        "year": 1,
+        "avg": 0.26,
+        "median": 0,
+        "p90": 0.8,
+        "none": 54.4,
+        "over7": 0
+      },
+      {
+        "year": 3,
+        "avg": 0.68,
+        "median": 0.5,
+        "p90": 1.6,
+        "none": 15.4,
+        "over7": 0
+      },
+      {
+        "year": 5,
+        "avg": 1.04,
+        "median": 0.8,
+        "p90": 2.3,
+        "none": 5.5,
+        "over7": 0
+      },
+      {
+        "year": 10,
+        "avg": 1.69,
+        "median": 1.5,
+        "p90": 3.2,
+        "none": 0.3,
+        "over7": 0
+      }
+    ],
+    "seasonPct": {
+      "podium": 30.06,
+      "champ": 9.84,
+      "final": 20.6,
+      "cup": 10.24,
+      "double": 1.01,
+      "retain": 0.85,
+      "dynasty": 0.1,
+      "unbeaten": 0,
+      "perfect": 0,
+      "dark": 2.64,
+      "giant": 3.56,
+      "cleanCup": 0.15,
+      "goals": 4.23,
+      "wall": 1.14,
+      "home": 0.05,
+      "away": 2.28,
+      "margin": 0.39,
+      "rivals": 0.53,
+      "defendCup": 0.81,
+      "both": 0.01,
+      "strong": 2.09,
+      "streak": 5.54,
+      "fort": 0.29,
+      "gold": 1.99,
+      "road": 1.65
+    }
+  },
+  {
+    "cohort": 1,
+    "count": 1000,
+    "maxReward": 114,
+    "win": 56.19,
+    "titles": 39.97,
+    "summary": [
+      {
+        "year": 1,
+        "avg": 0.89,
+        "median": 0.5,
+        "p90": 2.3,
+        "none": 18,
+        "over7": 0
+      },
+      {
+        "year": 3,
+        "avg": 2.31,
+        "median": 2.1,
+        "p90": 4.3,
+        "none": 0.5,
+        "over7": 0.2
+      },
+      {
+        "year": 5,
+        "avg": 3.26,
+        "median": 3.2,
+        "p90": 5.3,
+        "none": 0.1,
+        "over7": 0.7
+      },
+      {
+        "year": 10,
+        "avg": 4.72,
+        "median": 4.7,
+        "p90": 6.6,
+        "none": 0,
+        "over7": 6.6
+      }
+    ],
+    "seasonPct": {
+      "podium": 72.07,
+      "champ": 39.97,
+      "final": 32.76,
+      "cup": 20.69,
+      "double": 8.18,
+      "retain": 14.42,
+      "dynasty": 5.08,
+      "unbeaten": 0.18,
+      "perfect": 0,
+      "dark": 11.83,
+      "giant": 7.26,
+      "cleanCup": 0.22,
+      "goals": 19.81,
+      "wall": 8.71,
+      "home": 0.5,
+      "away": 13.37,
+      "margin": 5.26,
+      "rivals": 3.34,
+      "defendCup": 3.85,
+      "both": 0.63,
+      "strong": 30.14,
+      "streak": 19,
+      "fort": 1.1,
+      "gold": 15.01,
+      "road": 4.11
+    }
+  },
+  {
+    "cohort": 2,
+    "count": 1000,
+    "maxReward": 114,
+    "win": 68.37,
+    "titles": 79.84,
+    "summary": [
+      {
+        "year": 1,
+        "avg": 2.18,
+        "median": 2.2,
+        "p90": 4,
+        "none": 1.3,
+        "over7": 0
+      },
+      {
+        "year": 3,
+        "avg": 5.05,
+        "median": 5.1,
+        "p90": 7,
+        "none": 0,
+        "over7": 11.7
+      },
+      {
+        "year": 5,
+        "avg": 6.14,
+        "median": 6,
+        "p90": 8,
+        "none": 0,
+        "over7": 29.4
+      },
+      {
+        "year": 10,
+        "avg": 7.43,
+        "median": 7.5,
+        "p90": 8.9,
+        "none": 0,
+        "over7": 65.9
+      }
+    ],
+    "seasonPct": {
+      "podium": 96.42,
+      "champ": 79.84,
+      "final": 49.72,
+      "cup": 37.08,
+      "double": 29.74,
+      "retain": 57.5,
+      "dynasty": 40.66,
+      "unbeaten": 2.04,
+      "perfect": 0.11,
+      "dark": 23.93,
+      "giant": 12.39,
+      "cleanCup": 0.47,
+      "goals": 50.18,
+      "wall": 35.17,
+      "home": 3.32,
+      "away": 39.64,
+      "margin": 27.78,
+      "rivals": 11.51,
+      "defendCup": 12.57,
+      "both": 8.07,
+      "strong": 71.7,
+      "streak": 45.41,
+      "fort": 2.13,
+      "gold": 51.54,
+      "road": 8.83
+    }
+  }
+]

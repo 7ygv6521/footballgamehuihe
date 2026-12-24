@@ -1,8 +1,22 @@
+import {showManager} from './manager-view.js';
+import {claim,fmt} from './honours.js';
 import {CLUBS,createSeason,currentWeek,recordResult,table,label,ban,cupWinner,availableEnergy} from './season.js';
 import {read,change} from './save.js';
 import {clubPlayer} from './fixture.js';
 const app=document.querySelector('#app'),status=document.querySelector('#status');
-let busy=false,view=null;
+let busy=false,view=null,note='';
+const panel=document.querySelector('#manager');
+panel.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-award]');
+ if(!b||busy||b.disabled)return;
+ busy=true;
+ const {award,trait}=b.dataset;
+ try{
+  const saved=await change(s=>s&&claim(s.manager,award,trait)?s:null);
+  note=saved?(trait==='prestige'?'威望':'激励')+'已提升至 '+fmt(saved.manager[trait])+'，下场比赛生效。':'该奖励已领取或超过上限。';
+ }catch{note='未能保存奖励，请检查浏览器存储后重试。'}
+ finally{busy=false;render()}
+});
 function resultText(f){
  if(f.away===null)return CLUBS[f.home]+' 轮空';
  const r=f.result;
@@ -15,10 +29,11 @@ function render(){
    s=read();
    if(s && (!Array.isArray(s.weeks)||!Number.isInteger(s.club)||!CLUBS[s.club]||!s.plan||!Array.isArray(s.history)))throw Error('存档格式');
  }catch(error){
-   app.replaceChildren();signup.hidden=true;retry.hidden=false;
+   panel.replaceChildren();app.replaceChildren();signup.hidden=true;retry.hidden=false;
    status.textContent=error.name==='SecurityError'?'浏览器限制了存档访问。请允许网站存储，或用独立浏览器打开此页。':'无法读取本机的联赛存档。原存档已保留。';
    return;
  }
+ showManager(panel,s,busy,note);
  retry.hidden=true;signup.hidden=!!s;app.replaceChildren();
  if(!s){
    document.querySelector('#start-league').disabled=busy;
@@ -66,7 +81,7 @@ async function advance(){
 }
 app.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||busy||b.id==='play')return;
- busy=true;b.disabled=true;
+ busy=true;note='';b.disabled=true;
  try{
    if(b.id==='advance'){render();await advance()}
    else if(b.id==='next'){view=null;await change(s=>currentWeek(s)?null:createSeason(s.club,Math.random,s))}

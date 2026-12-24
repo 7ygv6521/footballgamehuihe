@@ -3,15 +3,19 @@ import {TACTICAL_POLICY} from './config/tactical-policy.default.js';
 import {COACHING_DEFAULTS,COACHING_NUMBERS} from './config/coaching.default.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const FIVE_TIER_OBEDIENCE=Object.freeze({'-2':.15,'-1':.35,'0':.55,'1':.75,'2':.92});
-export function coachResponse({settings=COACHING_DEFAULTS,side=0,order='attack',focus='balanced',roll=.5,personal=0,hasPersona=false}={}){
+export function coachResponse({settings=COACHING_DEFAULTS,side=0,order='attack',focus='balanced',roll=.5,personal=0,prestige=null,hasPersona=false}={}){
  const familiarity=settings.familiarity[side],discipline=settings.discipline[side],baseImpl=COACHING_NUMBERS.familiarity[familiarity];
- const obeyTier=clamp(Math.round(Number(personal)||0),-2,2);
+ const baseTier=clamp(Math.round(Number(personal)||0),-2,2);
+ // Career prestige is measured in tenths. It replaces the manual discipline setting.
+ const obeyTier=clamp(baseTier+(prestige==null?0:(prestige-30)/50),-2,2);
+ const lo=Math.floor(obeyTier),hi=Math.ceil(obeyTier);
+ const chance=FIVE_TIER_OBEDIENCE[lo]+(obeyTier-lo)*(FIVE_TIER_OBEDIENCE[hi]-FIVE_TIER_OBEDIENCE[lo]);
  const teamShift=(COACHING_NUMBERS.discipline[discipline]-.6)*.45;
- const probability=hasPersona
+ const probability=prestige!=null?chance:hasPersona
   ?clamp((FIVE_TIER_OBEDIENCE[String(obeyTier)]??.55)+teamShift,.03,.98)
   :clamp(COACHING_NUMBERS.discipline[discipline]+.15*personal,.02,.98);
  const heard=roll<probability;
- const implementation=hasPersona&&baseImpl>0?clamp(baseImpl+Math.max(0,obeyTier)*.12,0,1):baseImpl;
+ const implementation=hasPersona&&baseImpl>0?clamp(baseImpl+Math.max(0,baseTier)*.12,0,1):baseImpl;
  return {order,focus,familiarity,discipline,personalDisciplineTier:obeyTier,probability,roll,heard,implementation,strength:heard?implementation:0,unit:'one response per player per action slot',personalObedienceUsed:true};
 }
 export function preferenceMultiplier(value,config){
