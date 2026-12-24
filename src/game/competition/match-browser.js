@@ -11,6 +11,7 @@ export function mountCareerMatch(game){
  if(!f||s.matchToken!==token||!([f.home,f.away].includes(s.club))||Number(q.get('season'))!==s.season){
    location.replace('./career.html');return;
  }
+ const back='./career.html?return='+slot;
  const ids=configureFixture(game,s,w,f);
  const nav=document.querySelector('.app-nav'),info=document.createElement('strong');
  nav.prepend(info);
@@ -25,7 +26,7 @@ export function mountCareerMatch(game){
  const title=label(w)+' · '+CLUBS[s.club]+' 对 '+CLUBS[ids[1]];
  info.textContent=title;
  const restart=document.getElementById('restart-match');
- restart.textContent='返回办公室';restart.onclick=()=>location.assign('./career.html');
+ restart.textContent='返回办公室';restart.onclick=()=>location.assign(back);
  let failed=false;let last=planFrom(game,s,w),queue=Promise.resolve(),finalized=false;
  function capture(){
    if(finalized)return queue;
@@ -51,7 +52,7 @@ export function mountCareerMatch(game){
  }
  const watch=setInterval(capture,200);
  document.addEventListener('click',capture);
- async function leave(e){e.stopImmediatePropagation();e.preventDefault();await capture();if(failed&&!confirm('还未保存本场，仍要返回吗？'))return;location.assign('./career.html')}
+ async function leave(e){e.stopImmediatePropagation();e.preventDefault();await capture();if(failed&&!confirm('还未保存本场，仍要返回吗？'))return;location.assign(back)}
  restart.addEventListener('click',leave,true);
- nav.querySelector('a[href="./career.html"]')?.addEventListener('click',leave,true);
+ nav.querySelector('a')?.addEventListener('click',leave,true);
 }

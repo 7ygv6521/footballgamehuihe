@@ -171,6 +171,7 @@ window.addEventListener('storage',e=>{
  if(!busy&&s&&e.key==='football-v6-'+slot){s=read(slot);render()}
 });
 try{
- const n=active();
- if(new URLSearchParams(location.search).has('return')&&read(n))load(n);else render();
+ const query=new URLSearchParams(location.search);
+ const n=slots.includes(+query.get('return'))?+query.get('return'):active();
+ if((query.has('return')||query.has('career'))&&read(n))load(n);else render();
 }catch{app.textContent='无法访问本机存档。请允许浏览器存储后重新打开。'}

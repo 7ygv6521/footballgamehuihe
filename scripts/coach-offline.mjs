@@ -16,7 +16,7 @@ for(const p of fs.readdirSync(root+'assets',{recursive:true})){
 for(const p of ['stadium-bg.webp','head-team-0.webp','head-team-1.webp','head-angle-samples.webp','audio/kick.mp3','audio/match-music.mp3','audio/goal-cheer.mp3'])assert(data[p],p);
 const body=p=>read(p+'.html').split('<body>')[1].split('<script')[0]
  .replaceAll('./career.html','?career=1').replaceAll('./index.html','?friendly=1');
-const route=s=>s.replaceAll('./career.html?return=1','?career=1&return=1').replaceAll('./career.html','?career=1').replaceAll('./index.html?season=','?season=').replaceAll('./index.html','?friendly=1');
+const route=s=>s.replaceAll('./career.html?return=','?career=1&return=').replaceAll('./career.html','?career=1').replaceAll('./index.html?season=','?season=').replaceAll('./index.html','?friendly=1');
 const pages={};
 for(const [key,entry,css,worker] of [['index','main','game','continuous-worker'],['career','career','career','career-worker']]){
  let js=route(read(entry+'.js'));

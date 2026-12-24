@@ -5,6 +5,8 @@ import fs from 'node:fs';
 const browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await browser.newPage(),errors=[];
 fs.mkdirSync('proof',{recursive:true});
+page.on('framenavigated',frame=>console.log('URL',frame.url().split('/').at(-1)));
+page.on('requestfailed',req=>console.log('RESOURCE',req.url().slice(0,130)));
 page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE',e.message)});
 page.on('dialog',d=>d.accept());
 page.on('console',m=>{if(m.type()==='error')console.log('console',m.text().slice(0,180))});
