@@ -87,12 +87,10 @@ export function liveShape(p,view,field,presets){
  if(diff<0){
   if(time<(high?(urgent?58:65):72)||t.close>=2||t.shots>=3)return;
   if([6,7].includes(p.formation)||p.formation===1&&!urgent)return;
-  if(high&&urgent&&late&&!under&&!threat){
-   index=7;reason='落后两球以上，最后阶段增加前场人数';
-  }else if(high&&(under||threat||defenders>=5)){
-   index=6;reason='追分时用双后腰保护双前锋身后';
+  if(under||threat||opp.shots>=2){
+   index=3;reason='受压时用双后腰和前腰接应';
   }else{
-   index=1;reason='近门机会不足，增加第二接应点';
+   index=7;reason='需要追分，增加前场宽度';
   }
  }else{
   if(time<(high?71:78)||![1,2].includes(diff)||(!under&&!threat&&opp.close<2))return;

@@ -105,6 +105,18 @@ const ids=configureFixture(game,s,w,f);
    const live=plan.formations.filter(f=>f.dead);
    assert(plan.formations.every(f=>f.round===1||f.round===41||f.dead&&f.round>41&&f.round<=80));
    assert(live.length<=+level);
+   for(const event of live){
+    assert(event.time>=58&&event.time<89);
+    assert(event.index!==event.from);
+    assert.equal(event.duties.length,11);assert.equal(new Set(event.duties.map(m=>m[0])).size,11);
+    assert(event.duties.every(([,energy,fit])=>energy>=0&&fit>=2));
+    assert(event.diff<0?event.close<2&&event.shots[0]<3:event.diff>0&&event.index===4);
+   }
+   if(plan.lineup){
+    assert.deepEqual([...plan.lineup.starters].sort(),xi.map(a=>a[0]).sort());
+    assert.deepEqual(plan.lineup.bench,oldBench);
+    assert.equal(plan.lineup.changes.length,xi.filter(p=>!original.includes(p[0])).length);
+   }
    assert(!live.some((x,i)=>i&&x.round-live[i-1].round<12));
    assert.equal(new Set([...xi.map(p=>p[0]),...oldBench]).size,Object.keys(energy).length);
    assert(plan.subs.every(s=>s.round>=41&&s.round<=80));
@@ -135,7 +147,7 @@ const ids=configureFixture(game,s,w,f);
  const reversals=changes.filter((a,i)=>i&&a.after.order===changes[i-1].before.order&&a.round-changes[i-1].round<13&&!goals.some(([r])=>r>=changes[i-1].round&&r<a.round)).length;
  const atHalf=st.actionHistory.filter(a=>a.round>=41&&a.round<68&&a.side===1).some(a=>a.eventFacts?.some(f=>f.key==='shots'&&f.count));
  const deadEnds=plan.notes?.filter(q=>q.high[0]>=4&&!q.shots[0]).length;
- assert.equal(chances.length,shots[1]);return {scenario,original,energy,xi,facts,notes:plan.notes.map(q=>[q.round,q.order,q.lane,q.shots,q.why]),style:styleKey(index),chances,flanks:plan.flanks,phases,reversals,atHalf,deadEnds,index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
+ assert.equal(chances.length,shots[1]);return {scenario,original,energy,lineup:plan.lineup,xi,facts,notes:plan.notes.map(q=>[q.round,q.order,q.lane,q.shots,q.why]),style:styleKey(index),chances,flanks:plan.flanks,phases,reversals,atHalf,deadEnds,index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
    forms:plan.formations,teamSettings:[s.plan.order,s.plan.formation],issues:plan.notes?.filter(n=>n.reason==='最后阶段'),reviews:plan.reviews,form:plan.formation,subs:plan.subs,h:history.map(a=>[a.round,a.before.order,a.after.order,a.before.lane,a.after.lane,a.reason])};
 }
 
