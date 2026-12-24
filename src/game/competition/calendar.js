@@ -1,2 +1,144 @@
-export function openYear(s){s.day=-7}
-export function afterGame(){}
+import {powerRank} from './honours.js';
+import {member,exchange} from './world.js';
+
+export const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
+export function dateLabel(s,day=s.day){
+ const d=new Date(Date.UTC(2025+s.season,7,8+day));
+ return d.toISOString().slice(0,10).replaceAll('-','.')+' 周'+'日一二三四五六'[d.getUTCDay()];
+}
+export const wages=(s,t)=>t.shirts.reduce((n,p)=>n+s.world.contracts[p].wageK,0);
+export const firstOpen=s=>s.weeks.find(w=>w.games.some(f=>f.away!==null&&!f.result));
+export const mine=(s,w)=>w?.games.find(f=>f.away!==null&&!f.result&&[f.home,f.away].includes(s.club));
+export const waiting=s=>s.inbox.find(m=>m.choices&&!m.answer);
+function message(s,id,title,body,choices=null){
+ if(s.inbox.some(m=>m.id===id))return;
+ s.inbox.unshift({day:s.day,id,title,body,choices,read:false});
+}
+function pay(t,day,reason,amount){
+ t.balance+=amount;t.ledger.push({day,reason,amount});
+}
+function target(s,c,choice){
+ const team=s.world.clubs[c],rank=powerRank(s,c);
+ team.target=Math.max(1,Math.min(8,rank+1)-(choice==='push'?2:0));
+ team.operations=choice;
+}
+export function openYear(s,migrated=false){
+ s.day=-7;s.inbox=[];s.prepared=null;s.startBalance=[];
+ for(const team of s.world.clubs){
+  s.startBalance.push(team.balance);team.ledger=[];team.moves=0;team.sponsor=null;
+  const rank=powerRank(s,team.id);
+  target(s,team.id,rank>=3&&rank<=6&&team.balance>20000?'push':'safe');
+  if(team.id===s.club)target(s,team.id,'safe');
+ }
+ const team=s.world.clubs[s.club];
+ if(migrated){
+  s.day=firstOpen(s)?matchDay(firstOpen(s)):122;
+  message(s,'migration','旧生涯已接入','沿用已有赛果、战术、体能、停赛与履历。个人统计和收支从接入之日开始。');
+  return;
+ }
+ const safer=team.target,harder=Math.max(1,safer-2);
+ message(s,'board','赛季目标由你来定','董事会按最终排名兑现奖金。未达标就没有这笔奖金。',[
+  ['safe','前 '+safer+' 名 · 奖金 200 万'],['push','前 '+harder+' 名 · 奖金 500 万']]);
+}
+function sponsorship(s,t,plan){
+ t.sponsor=plan;
+ if(plan==='fixed')pay(t,s.day,'签下固定赞助',1800);
+}
+export function answer(s,id,key){
+ const item=waiting(s),t=s.world.clubs[s.club];
+ if(item?.id!==id||!item.choices.some(([value])=>value===key))return false;
+ if(id==='board')target(s,s.club,key);
+ else if(id==='sponsor')sponsorship(s,t,key);
+ else return false;
+ item.answer=item.choices.find(c=>c[0]===key)[1];item.read=true;
+ return true;
+}
+export function availableEnergy(s,w,club,num){
+ const uid=s.world.clubs[club].shirts[num-1];
+ const last=s.energy?.[uid]??s.energy?.[club+'/'+num];
+ if(!last)return 100;
+ return Math.min(100,last.value+7.5*Math.max(0,(w?matchDay(w):s.day)-last.day));
+}
+export function ban(s,kind,club,n){
+ const uid=s.world.clubs[club].shirts[n-1];
+ return (s.discipline[kind+'/'+uid]??s.discipline[[kind,club,n].join('/')])?.ban||0;
+}
+// At most one discretionary change per club per date. Eligibility repairs come first.
+function prepare(s,w){
+ for(const f of w.games){
+  if(f.result||f.away===null)continue;
+  for(const c of [f.home,f.away]){
+   const t=s.world.clubs[c],banned=n=>ban(s,w.kind,c,n);
+   const replace=(a,b)=>{
+    exchange(s,c,a,c,b);t.moves++;
+    if(c===s.club)message(s,'fill-'+f.id+'-'+a,'补足可用阵容',member(s,c,a).name+' 临时补入比赛名单，接替 '+a+' 号。可在球队页调整。');
+   };
+   if(banned(1)&&banned(16)&&!banned(23))replace(16,23);
+   const out=Array.from({length:14},(_,i)=>i+2);
+   const bench=[17,18,19,20,21,22].filter(n=>!banned(n));
+   let count=0;
+   for(const n of out.filter(banned)){
+    if(!bench.length)break;
+    if(c===s.club&&out.filter(k=>!banned(k)).length>=10)break;
+    replace(n,bench.shift());count++;
+   }
+   if(c===s.club||!bench.length||count)continue;
+   const energy=n=>availableEnergy(s,w,c,n);
+   const tired=out.filter(n=>!banned(n)&&energy(n)<(t.operations==='push'?45:55)).sort((a,b)=>energy(a)-energy(b))[0];
+   if(!tired)continue;
+   const score=n=>member(s,c,n).attributes.reduce((a,b)=>a+b,0)+energy(n)*.4;
+   const fresh=bench.filter(n=>energy(n)>85).sort((a,b)=>score(b)-score(a))[0];
+   if(fresh&&score(fresh)>score(tired))replace(tired,fresh);
+  }
+ }
+ s.prepared=w.kind+'-'+w.round;
+}
+// Stops at a decision or at kickoff. No wall-clock timers or background time progression.
+export function advanceDate(s,rows){
+ const w=firstOpen(s);
+ if(!w||waiting(s))return false;
+ if(s.day<31&&matchDay(w)>=31){
+  s.day=31;
+  for(const t of s.world.clubs)if(t.id!==s.club){
+   const r=rows.find(x=>x.club===t.id);
+   sponsorship(s,t,r.w>=3&&t.balance>15000?'wins':'fixed');
+  }
+  message(s,'sponsor','选择本赛季赞助合同','固定赞助立即入账。胜场赞助从今天起按每场联赛胜利结算。',[
+   ['fixed','立即获得 180 万'],['wins','联赛每胜一场得 35 万']]);
+  return true;
+ }
+ s.day=matchDay(w);
+ if(s.prepared!==w.kind+'-'+w.round)prepare(s,w);
+ return true;
+}
+export function afterGame(s,w,f,table,next){
+ s.day=matchDay(w);
+ const self=s.club,r=f.result;
+ for(const c of [f.home,f.away]){
+  const t=s.world.clubs[c],win=c===f.home?r.home>r.away:r.away>r.home;
+  if(c===f.home)pay(t,s.day,'主场门票',850);
+  if(w.kind==='league'){
+   pay(t,s.day,'联赛分成',780);
+   pay(t,s.day,'球员周薪',-wages(s,t));
+   if(t.sponsor==='wins'&&win)pay(t,s.day,'胜场赞助',350);
+  }else if(win||r.penaltyWinner===c)pay(t,s.day,'杯赛奖金',300*(w.round+1));
+ }
+ if([f.home,f.away].includes(self)){
+  const teams=s.world.clubs;
+  const details=teams[f.home].name+' '+r.home+'–'+r.away+' '+teams[f.away].name+(r.penalties?'（点球 '+r.penalties.join('–')+'）':'');
+  const bans=Object.keys(r.cards?.[self]||{}).filter(n=>ban(s,w.kind,self,n)).map(n=>member(s,self,n).name);
+  message(s,f.id,w.kind==='league'?'联赛第 '+w.round+' 轮':'杯赛战报',details+(bans.length?'。下场同项赛事停赛　'+bans.join('、'):''));
+ }
+ if(!w.games.every(g=>g.away===null||g.result))return;
+ if(w.kind==='league'&&w.round===18){
+  const rows=table(s);
+  rows.forEach((row,i)=>{
+   const t=s.world.clubs[row.club];
+   pay(t,s.day,'联赛排名奖金',(10-i)*250);
+   if(i<t.target)pay(t,s.day,'达成赛季目标',t.operations==='push'?5000:2000);
+  });
+  const place=rows.findIndex(t=>t.club===self)+1;
+  message(s,'summary','董事会赛季评估','联赛第 '+place+' 名，'+(place<=s.world.clubs[self].target?'已达成目标，奖金已入账。':'未完成本赛季目标。')+' 年度最佳教练来自'+s.world.clubs[s.best].name+'。');
+ }
+ if(!next)message(s,'end','本赛季结束','成绩和收支已结算。进入新赛季后，仍将执教当前球队。');
+}

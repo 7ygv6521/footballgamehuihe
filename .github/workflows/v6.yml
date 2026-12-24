@@ -17,15 +17,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: |
-            src
-            scripts
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           ref: b717b34ed58c5d5f3b11c588d965a8d1a3bc4e64
           path: baseline
-          sparse-checkout: src
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

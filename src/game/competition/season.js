@@ -1,6 +1,7 @@
+import {openYear,afterGame,matchDay,ban,availableEnergy} from './calendar.js';
+export {matchDay,ban,availableEnergy};
 import {buildWorld,personId,strength} from './world.js';
 import {archive,enterStats} from './reports.js';
-import {openYear,afterGame} from './calendar.js';
 import {initCoach,remember,powerRank,coachOfYear} from './honours.js';
 import {squadStrength} from './roster.js';
 import {createSeasonSchedule} from './schedule.js';
@@ -75,14 +76,6 @@ export function table(s) {
 }
 const key=(s,kind,club,num)=>kind+'/'+personId(s,club,num);
 const card=(s,kind,club,num)=>s.discipline[key(s,kind,club,num)]??s.discipline[[kind,club,num].join('/')];
-export const ban=(s,kind,club,num)=>card(s,kind,club,num)?.ban||0;
-// League fixtures are seven days apart, cup ties three days after the league.
-export const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
-export function availableEnergy(s,w,club,num){
-  const last=s.energy?.[personId(s,club,num)]??s.energy?.[club+'/'+num];
-  if(!last)return 100; // Previous saves, new seasons and unused players.
-  return Math.min(100,last.value+7.5*Math.max(0,matchDay(w)-last.day));
-}
 export function recordResult(s,id,result) {
   const w=currentWeek(s), f=w?.games.find(g=>g.id===id);
   if(!f||f.away===null||f.result) return false;
