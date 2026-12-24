@@ -158,7 +158,7 @@ export function createStaff({state,teams,benches,prepareSwap,swap,apply,log,labe
    const p=state.touchline.plans[side];if(!p)continue;
    const time=minute(state.round);
    if(!half&&time<45)continue;
-   if(!half){review(side,'stoppage');atRestart(side,p)}
+   if(!half){review(side,'stoppage');}
    if(time-p.lastSub<6||state.subsUsed[side]>=5)continue;
    const v=inspect(state,teams,side,p,benches[side]),order=state.coachOrders[side],lane=state.focusLane[side];
    const advice=recommend(v,p,{order,lane});
