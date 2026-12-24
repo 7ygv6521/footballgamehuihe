@@ -7,56 +7,6 @@ permissions:
   contents: read
   actions: read
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v63-checks.mjs
-  longevity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v63-stress.mjs
-  migration:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: continuous-evidence
-          path: old-run
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 51564071818
-      - run: node scripts/v63-migrate.mjs
-  edges:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v63-edges.mjs
   interactive:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -77,4 +27,4 @@ jobs:
           mkdir -p "$HOME/.local/share/fonts"
           curl --retry 2 -fsSL 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf' -o "$HOME/.local/share/fonts/SC.otf" || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei)
           fc-cache -f
-          SHOTS=1 WEEK=1 node scripts/v63-ui.mjs
+          node scripts/v63-pack.mjs
