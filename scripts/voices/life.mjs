@@ -106,7 +106,7 @@ let saveSample=[];
 for(year=1;year<=10;year++){
  r=0;
  s=createSeason(0,seasonR,s||null,{worldId:'voices',seed,mode:'random'});
- while(waiting(s)){const m=waiting(s);assert.equal(m.story,'draft');assert(answer(s,m.id,m.choices[0][0]))}
+ s.trialLife=true;while(waiting(s)){const m=waiting(s);assert.equal(m.story,'draft');assert(answer(s,m.id,m.choices[0][0]))}
  initYear();prepareLife(L,s);reviewLife(L,s);let today=-1;
  let count=0;
  while(currentWeek(s)){

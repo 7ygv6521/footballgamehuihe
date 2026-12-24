@@ -1,3 +1,4 @@
+import {validateLife,blocked} from './life-game.js';
 import {copyFinished} from './import-career.js';
 import {validateDirector,validateSeason} from './validate.js';
 import {STORE_KEY,ensureCareer,CLUBS} from './season.js';
@@ -37,7 +38,7 @@ export function verify(s){
   }
  }
  if(leagues!==18||s.schema===6&&!s.world)throw Error('存档数据不完整');
- validateSeason(s);ensureCareer(s);validateWorld(s);validateDirector(s);
+ validateLife(s);validateSeason(s);ensureCareer(s);validateWorld(s);validateDirector(s);
  if(!Array.isArray(s.inbox)||!s.stats||!Number.isFinite(s.day)||!Array.isArray(s.manager.awards)||
    ![s.manager.prestige].every(v=>Number.isInteger(v)&&v>=30&&v<=100))throw Error('教练数据不完整');
  return s;
@@ -94,6 +95,6 @@ export function change(edit,n=active(),expected=null,match=false){
  });
 }
 export function beginFixture(n,s){
- return change(live=>{live.matchToken=id();return live},n,s,true);
+ return change(live=>{if(blocked(live))throw Error('请先处理眼前的决定');live.matchToken=id();return live},n,s,true);
 }
 export const rawSave=n=>localStorage.getItem(key(n));

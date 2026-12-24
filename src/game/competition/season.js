@@ -1,3 +1,4 @@
+import {checkEligible,finishFixture,endLifeYear,blocked} from './life-game.js';
 import {seasonEnd,teamCare} from './people.js';
 
 import {beginCareer,experience,closeRound} from './director.js';
@@ -18,7 +19,7 @@ export const defaultPlan = () => ({formation:0, starters:Array.from({length:11},
 const cupDates = new Map([[2,0],[6,1],[12,2],[18,3]]);
 export function createSeason(club,random=Math.random,previous=null,options={}) {
   if (!Number.isInteger(club)||!CLUBS[club]||previous && (previous.club!==club || currentWeek(previous))) throw Error('教练与球队绑定');
-  if(previous&&waiting(ensureCareer(previous)))throw Error('请先处理收件箱');
+  if(previous&&(blocked(previous)||waiting(ensureCareer(previous))))throw Error('请先处理收件箱');
   const draw=createSeasonSchedule(CLUBS.map((_,i)=>i),random);
   const weeks=[];
   const make=(kind,round,pairs)=>({kind,round,games:pairs.map(([home,away],i)=>({id:kind+'-'+round+'-'+i,home,away,result:null}))});
@@ -31,6 +32,7 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?structuredClone(previous.plan):defaultPlan(),
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
+  if(previous?.life)s.life=structuredClone(previous.life);
   openYear(s);refreshGoals(s);beginCareer(s,previous);
   s.strength=CLUBS.map((_,i)=>strength(s,i));
   return s;
@@ -85,10 +87,10 @@ const key=(s,kind,club,num)=>kind+'/'+personId(s,club,num);
 const card=(s,kind,club,num)=>s.discipline[key(s,kind,club,num)]??s.discipline[[kind,club,num].join('/')];
 export function recordResult(s,id,result) {
   const w=currentWeek(s), f=w?.games.find(g=>g.id===id);
-  if(waiting(s)||s.draft?.active||!f||f.away===null||f.result) return false;
+  if(blocked(s)||waiting(s)||s.draft?.active||!f||f.away===null||f.result) return false;
   if(![result.home,result.away].every(n=>Number.isInteger(n)&&n>=0))throw Error('比分无效');
   if(w.kind==='cup'&&result.home===result.away&&![f.home,f.away].includes(result.penaltyWinner))throw Error('杯赛需要决出胜负');
-  ensureCareer(s);
+  ensureCareer(s);checkEligible(s,w,f);
   for(const club of [f.home,f.away]){
     for(let num=1;num<=18;num++){
       const d=card(s,w.kind,club,num);if(d?.ban)d.ban--;
@@ -128,9 +130,9 @@ export function recordResult(s,id,result) {
   noteMatch(s,w,f);
   if(w.kind==='league'&&w.round===18&&w.games.every(g=>g.result))closeLeague(s);
   if(w.kind==='cup'&&w.round===3)closeCup(s);
-  afterGame(s,w,f,table,currentWeek(s));
+  finishFixture(s,w,f);afterGame(s,w,f,table,currentWeek(s));
   if(currentWeek(s)!==w){restoreCover(s,w);closeRound(s,w);storyRound(s,w,table(s))}
-  if(!currentWeek(s)){seasonEnd(s,table(s))}
+  if(!currentWeek(s)){endLifeYear(s);seasonEnd(s,table(s))}
   return true;
 }
 

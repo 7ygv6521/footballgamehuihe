@@ -1,3 +1,4 @@
+import {advanceLife,blocked} from './life-game.js';
 import {choose} from './director.js';
 import {scout,group,sign,release} from './talent.js';
 import {resolveStory} from './stories.js';
@@ -60,6 +61,7 @@ export function availableEnergy(s,w,club,num){
 }
 export function ban(s,kind,club,n){
  const uid=s.world.clubs[club].shirts[n-1];
+ if(s.life?.people?.[uid]?.out&&s.weeks.some(w=>w.kind===kind&&w.games.some(g=>g.id===s.life.people[uid].out&&!g.result)))return 1;
  return (s.discipline[kind+'/'+uid]??s.discipline[[kind,club,n].join('/')])?.ban||0;
 }
 // At most one discretionary change per club per date. Eligibility repairs come first.
@@ -104,7 +106,8 @@ function prepare(s,w){
 // Stops at a decision or at kickoff. No wall-clock timers or background time progression.
 export function advanceDate(s,rows){
  const w=firstOpen(s);
- if(!w||waiting(s)||s.draft.active)return false;
+ if(!w||waiting(s)||s.draft.active||blocked(s))return false;
+ if(!s.trialLife&&!advanceLife(s,w))return false;
  s.day=matchDay(w);
  if(s.prepared!==w.kind+'-'+w.round)prepare(s,w);
  return true;

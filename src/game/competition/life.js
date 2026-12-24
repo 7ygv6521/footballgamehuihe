@@ -17,6 +17,7 @@ function profile(L,s,id){
 }
 export function prepareLife(L,s){
  for(const t of s.world.clubs){
+  if(L.focus!=null&&L.focus!==t.id)continue;
   for(const [id,role,name] of [['board','董事长',['高文祥','吴云杉','金敬之','童卓寒','薛靳','艾南','安正岩','林凡江','丁可一','温少云'][t.id]],['fans','球迷会代表',['宋蓉','王小满','张向阳','江悦','丁双','孟良','陈歌','陆齐','方缇','高成'][t.id]]]){
    const key=id+t.id;
    s.world.people[key]??={id:key,job:role,name};
@@ -188,7 +189,7 @@ function contextualise(L,s,e,h,prev){
  case '破冰':{
   const what=prev.item||'那段采访';
   e.title=prev.title+'之后';
-  e.lines[0]=say(z,'因为“'+what+'”的事，'+x+'和'+y+'今天又分开练了。');
+  e.lines[0]=say(z,'因为‘'+what+'’的事，'+x+'和'+y+'今天又分开练了。');
   mate(['我想再找他谈一次。','我要是过去，他能听我说完吗？','我写了条消息，删了三回。','这事传得全队都知道了。','他连我的训练搭档申请都退回来了。','我能当着您的面和他说清楚吗？','我不想以后每次都得绕着走。','冷着脸也不是办法。']);break}
  case '回礼':
   e.title=prev.item+'的回礼';
@@ -206,7 +207,13 @@ function contextualise(L,s,e,h,prev){
 }
 
 // Only the decision is fixed. The reaction uses a separate draw, unavailable to the coach.
+export function answerLife(L,s,e,j){return decide(L,s,e,()=>j)}
 function decide(L,s,e,choose){
+ if(!choose){
+  L.queue.push(e);L.people[e.a].lastAction=L.people[e.b].lastAction=s.season*130+e.day;
+  L.last[e.a+'@'+e.k]=s.season*130+e.day;
+  return;
+ }
  const P=i=>L.people[i],{a,b,c,u,k,coach:m,day:d}=e,A=P(a),B=P(b),U=P(u),x=A.name,y=B.name,z=U.name,t=s.world.clubs[c];
  const callback=choose({id:e.id,lines:e.lines.slice(),choices:e.choices.slice(),k,c,a,day:d,title:e.title,coach:m});
  if(!Number.isInteger(callback)||!e.choices[callback]) throw Error('A decision is required');
@@ -246,7 +253,7 @@ function decide(L,s,e,choose){
   if(!j)friends(ok?1:-1);else boss(ok?1:-1);break;
  case '婚礼':
   e.leave=j===0||!ok;
-  f=e.leave?x+'决定按原计划参加婚礼。':j===1?y+'把他接回基地，赶上了赛前集合。':x+'和家人改了婚宴的时间。';
+  f=e.leave?x+'决定按原计划参加婚礼。':j===1?y+'答应开车接他，能否出场等赛后核对。':x+'和家人改了婚宴的时间。';
   if(e.leave)A.out=e.fixture.id;boss(j===0?1:ok?0:-1);e.track=true;break;
  case '身体':
   f=j===0?x+'改做恢复训练。':ok?x+'顺利完成了训练。':x+'没能跟完最后一组，队医建议下场少用他。';
@@ -365,6 +372,7 @@ export function dayLife(L,s,d,H,choose){
  L.calls=L.calls.filter(it=>it.due>d);
  if(d>=119)return;
  for(const t of s.world.clubs){
+  if(L.focus!=null&&L.focus!==t.id)continue;
   const c=t.id,team=roster(s,c),R=rng(s.world.seed,'daily',T,c);
   const booked=t.shirts.some(a=>L.people[a].out);
   const tomorrow=s.weeks.find(w=>matchDay(w)===d+1);

@@ -94,7 +94,7 @@ export function storyRound(s,w){
  if(w.kind!=='league')return;
  const r=w.round;
  for(const q of s.arcs)if(!q.done&&q.due===r)revisit(s,q);
- const k=days(s).indexOf(r);if(k>=0)open(s,k,r,w.games.find(f=>[f.home,f.away].includes(s.club)));
+ // Only complete arcs already offered on earlier saves.
 }
 export function resolveStory(s,m,key){
  const q=s.arcs.find(x=>x.k===m.arc);if(!q||q.done)return false;

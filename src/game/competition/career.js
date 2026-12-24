@@ -1,3 +1,5 @@
+import {response,fulfil,plans,blocked} from './life-game.js';
+import {exportHistory} from './life-view.js';
 import {suggestion} from './retention.js';
 import {request,marketOpen,preview} from './deals.js';
 import {fmt} from './honours.js';
@@ -20,6 +22,8 @@ function tell(message,keep=false){
 let browsing=false;
 function render(){
  app.innerHTML=s?office(s,tab,slot,pick,view):lobby(formSlot);paintHeads();
+ const dialog=app.querySelector('#life-scene');
+ if(dialog){cancelWarm();dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();return}
  if(browsing||document.querySelector('.working')){
   for(const el of app.querySelectorAll('select,input,button,a')){
    if(/^(go|profile|scout|close|player|clubNews)(\/|$)/.test(el.dataset.do||''))continue;
@@ -63,7 +67,7 @@ async function simulate(){
  if(mine(s,w)&&!confirm('本场由助教按当前阵容和战术带队，结束后自动保存。继续？'))return;
  const games=w.games.filter(f=>f.away!==null&&!f.result);
  const start=structuredClone(s);
- start.history=[];start.inbox=[];start.stats={};
+ delete start.life;start.history=[];start.inbox=[];start.stats={};
  stop=false;
  let cursor=0,done=0,failed=null,queue=Promise.resolve();
  games.sort((a,b)=>Number([b.home,b.away].includes(s.club))-Number([a.home,a.away].includes(s.club)));
@@ -160,6 +164,20 @@ app.addEventListener('click',e=>{
   render();window.scrollTo(0,0);return;
  }
  run(async()=>{
+  if(cmd==='lifeReply'){await commit(l=>response(l,+a,+value));render();return}
+  if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
+  if(s&&blocked(s))return;
+  if(cmd==='ackLife'){await commit(l=>{l.life.badges=[]});render();return}
+  if(cmd==='exportLife'){exportHistory(s);return}
+  if(cmd==='fulfil'){
+    const q=plans(s).find(p=>p.id===+a);
+    if(!q?.can||!confirm('安排'+q.name+'首发，替下'+q.old+'。'+(q.n>16?'两人会交换注册号码。':'')+'该安排会保留到你再次调整。'))return;
+    await commit(l=>fulfil(l,+a));render();tell('已调整首发。比赛结束后按实际出场记录核对。');return;
+  }
+  if(cmd==='play'||cmd==='simulate'){
+    const urgent=plans(s).filter(q=>q.final);
+    if(urgent.length&&!confirm(urgent.map(q=>q.name).join('、')+'只剩本场可以兑现承诺，尚未首发。若未实际登场将失约。仍然开始比赛？'))return;
+  }
   if(cmd==='menu'){formSlot=0;s=null;render();return}
   if(cmd==='load'){load(+a);return}
   if(cmd==='new'){s=null;formSlot=+a;render();return}
