@@ -1118,7 +1118,11 @@ function network(C,m){
   }
   else if(from===a)lines.push(say(from,({friend:N(to)+'，这事儿我只好找你了。能替我去一趟吗？',bribe:N(to)+'，帮我把队里的活接过去，晚饭我包一周。',ask:N(to)+'，能替我把球队的差事办了吗？'})[appeal]));
   else lines.push(N(from)+'转头去找'+N(to)+(appeal==='bribe'?'，还开出一周晚饭的价码。':'帮忙。'));
-  if(act==='relay')lines.push(say(to,P(to).care>0?'我不一定赶得上，我替你再找个人。':'等等，我知道谁有空。'));
+  if(act==='relay'){
+   const line=from===a?(P(to).care>0?'我不一定赶得上，我替你再找个人。':'等等，我知道谁有空。'):
+     (P(to).care>0?'你俩都走不开？先别急，我手头还有个号码。':'这事都传到我这儿了？我再问最后一个人。');
+   lines.push(say(to,line));
+  }
   else if(act==='decline')lines.push(say(to,prior?'人情我认。但不是这么还的。':'等一下，这本来是谁的活？'));
   else{
     const answer=take((cast.length>2?['行，我去。不过最后到底算谁欠我的？','我能去。先给我讲讲，这事儿绕几个人了？','行，别再往下传了。谁把地址给我？']:['替你去可以，别下次又忘了。','发我一份日程。我可不想再找一次替班。','行。我只管这一次。','我去吧。衣服穿哪套？','成，你得亲自跟教练说清楚。','正好我有空。你现在就把这事从日历上划了吧。','算我一个。下回别拖到最后才说。','我看看……去倒是能去。你确认时间了吗？']).map(t=>[t]),'accept',v=>v[0],8)[0];

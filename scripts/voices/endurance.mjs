@@ -129,6 +129,10 @@ for(year=1;year<=10;year++){
  const majors=roots.filter(v=>v.later),briefs=roots.filter(v=>v.family==='short');
  console.log("AUDIT",JSON.stringify({year,seed,n:roots.length,arcs:majors.length,short:briefs.length,kinds:roots.map(v=>v.k),chains:majors.map(e=>[e.family,e.outcome?.length,e.j,e.actors.length,e.effects.length,e.options.map(x=>x.code),e.audit?.fact]),stories:roots.filter(v=>v.family).map(e=>[e.family,e.audit.mode,e.audit.shape,e.title,e.outcome,e.audit.fact]),warm:briefs.filter(e=>e.audit.mode==='warm').length,decisions:roots.filter(e=>e.choices.length).length}));
  assert(roots.length>=21);assert(!s.life.book.pending);assert(majors.length>=5&&majors.length<=7);
+ for(const e of majors){
+ const quotes=e.paras.filter(v=>typeof v!=='string').map(v=>v.text);
+ assert.equal(new Set(quotes).size,quotes.length);
+}
  assert(majors.every(v=>v.follow&&v.outcome?.length&&v.actors.length>=3));
  assert(new Set(roots.filter(v=>v.family).map(v=>v.title)).size===roots.filter(v=>v.family).length);
  for(const v of roots.filter(v=>v.family)){
