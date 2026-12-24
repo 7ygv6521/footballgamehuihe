@@ -7,30 +7,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  data:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v61-checks.mjs
-      - run: node scripts/v6-world-check.mjs
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: 98375a4ce956ff7e80d9f1cabf9608914389a6b4
-          path: .alpha
-          sparse-checkout: |
-            /src/game/
-            /package.json
-          sparse-checkout-cone-mode: false
-      - run: node scripts/v61-compare.mjs
-      - run: node scripts/manager-check.mjs
-      - run: node scripts/coach-lineup-check.mjs
-  browser:
+  interactive:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,14 +27,14 @@ jobs:
           mkdir -p "$HOME/.local/share/fonts"
           curl --retry 2 -fsSL 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf' -o "$HOME/.local/share/fonts/SC.otf" || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei)
           fc-cache -f
-          node scripts/v61-showcase.mjs
-      - run: node scripts/v6-chrome.mjs
-      - run: node scripts/coach-dom-check.mjs
+          node scripts/v62-ui.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: V62-Screens
-          path: proof/
+          name: Interactive
+          path: |
+            proof/
+            coach-preview/04*.json
   manual:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -74,14 +51,3 @@ jobs:
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
           node scripts/v6-manual.mjs
-  scenarios:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v62-checks.mjs

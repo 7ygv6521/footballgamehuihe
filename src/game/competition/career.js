@@ -97,7 +97,7 @@ async function simulate(){
   let worker;
   try{
    while(!stop&&!failed&&cursor<games.length){
-    const i=cursor++,fixture=games[i];lines[i].textContent=supplied[i]?'同步中':'比赛中';
+    const i=cursor++,fixture=games[i];lines[i].textContent=supplied[i]?.then?'演算中':supplied[i]?'同步中':'比赛中';
     const result=(await supplied[i])||await solve(worker??=new Worker('./career-worker.js'),start,w,fixture);
     queue=queue.then(()=>commit(live=>{
      if(live.season!==start.season||!recordResult(live,fixture.id,result))throw Error('赛程发生变化，已停止');

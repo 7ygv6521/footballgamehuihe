@@ -32,7 +32,7 @@ try{
  await page.waitForSelector('[data-do="play"]');
  await page.click('[data-do="play"]');
  await page.waitForFunction(()=>!!globalThis.testApp?.game);
- await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem('football-v62-warm'))?.entries,{timeout:180000});
+ await page.waitForFunction(()=>Object.keys(JSON.parse(sessionStorage.getItem('football-v62-warm'))?.entries||{}).length>=1,{timeout:180000});
  const full=await page.evaluate(()=>{
   const g=globalThis.testApp.game;
   if(g.teams[0].some(p=>p.num===3))throw Error('suspension ignored');
@@ -51,7 +51,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('.app-nav').textContent.includes('已结算'));
  const end=await snap();
  const cache=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('football-v62-warm')));
- assert.equal(cache.token,end.warmToken);
+ assert.equal(cache.token,end.warmToken);assert(Object.keys(cache.entries).length>0);
  assert(Object.values(cache.entries).every(f=>f.home!==end.club&&f.away!==end.club));
  console.log('PARALLEL PASS',Object.keys(cache.entries).length);
  assert.equal(end.weeks[0].games.filter(g=>g.result).length,1);

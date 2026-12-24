@@ -41,7 +41,11 @@ export function warm(s,w,token=null){
  if(!s?.world.parallel||!w||s.prepared!==w.kind+'-'+w.round||!s.session){cancelWarm();return}
  const jobs=w.games.filter(f=>eligible(s,f));
  const keys=jobs.map(f=>stamp(s,w,f)),version=JSON.stringify([token,keys]);
- if(work?.version===version)return;
+ if(work?.version===version){
+  const el=document.querySelector('[data-warm]');
+  if(el&&work.message)el.textContent=work.message;
+  return;
+ }
  cancelWarm();
  if(!jobs.length)return;
  const old=readCache();
@@ -50,7 +54,8 @@ export function warm(s,w,token=null){
  const state=work={version,pending:new Map(),workers:[],stopped:false};
  const update=()=>{
   const el=document.querySelector('[data-warm]');
-  if(el)el.textContent='其他场次已演算 '+Object.keys(cache.entries).length+' / '+jobs.length+' · 确认后才保存';
+  state.message='其他场次已演算 '+Object.keys(cache.entries).length+' / '+jobs.length+' · 确认后才保存';
+  if(el)el.textContent=state.message;
  };
  const open=[];
  jobs.forEach((f,i)=>{
