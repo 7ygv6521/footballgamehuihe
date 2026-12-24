@@ -6,6 +6,29 @@ on:
 permissions:
   contents: read
 jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/v61-checks.mjs
+      - run: node scripts/v6-world-check.mjs
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 98375a4ce956ff7e80d9f1cabf9608914389a6b4
+          path: .alpha
+          sparse-checkout: |
+            /src/game/
+            /package.json
+          sparse-checkout-cone-mode: false
+      - run: node scripts/v61-compare.mjs
+      - run: node scripts/manager-check.mjs
+      - run: node scripts/coach-lineup-check.mjs
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

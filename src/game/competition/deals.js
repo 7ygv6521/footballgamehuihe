@@ -87,7 +87,7 @@ export function recruit(s,uid,out,c=s.club){
  eventLog(s,c,youth?'提拔':source!=null?'交换':'签约',uid,'接替 '+q.name+' · '+(cost>=0?'支出 ':'收入 ')+Math.abs(cost)/10+' 万');
  return true;
 }
-export function market(s){
+export function market(s,readOnly=false){
  s.signed=[];s.listed=[];
  for(const t of s.world.clubs)t.trades=0;
  for(let i=0;i<16;i++)s.world.free.push(scout(s,i%4).id);
@@ -106,7 +106,7 @@ export function market(s){
    if(deal.reason||t.balance-deal.cost<7000)return [];
    return [{id,out:q.id,gain:quality(p)-quality(q)-deal.cost/700-(deal.salary-wage(s,q))/6}];
   }).sort((a,b)=>b.gain-a.gain)[0];
-  if(best&&best.gain>1&&rng()<(t.operations==='push'?.88:.68))recruit(s,best.id,best.out,c);
+  if(!readOnly&&best&&best.gain>1&&rng()<(t.operations==='push'?.88:.68))recruit(s,best.id,best.out,c);
   const available=roster(s,c).filter(p=>!s.signed.includes(p.id)&&!retiring(s,p)).sort((a,b)=>rating(b)-rating(a));
   for(const tier of [3,10]){
    const p=available[tier+Math.floor(rng()*5)];

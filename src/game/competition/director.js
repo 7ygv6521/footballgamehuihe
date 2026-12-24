@@ -53,7 +53,8 @@ export function beginCareer(s,previous=null,migrated=false){
  }
  s.prospects=[0,1,2,3].map(g=>scout(s,g,'academy',club(s).facilities.academy).id);
  cleanPool(s);
- if(!migrated||s.day<0)market(s);
+ if(!migrated)market(s);
+ else if(s.day<0||s.day===56)market(s,true);
  for(const t of w.clubs)if(t.id!==s.club){
   const squad=roster(s,t.id).sort((a,b)=>b.room-a.room||rating(b)-rating(a));
   for(const p of squad.slice(0,trainingLimit(t)))t.training[p.id]=0;

@@ -49,6 +49,19 @@ export function decode(raw){
  });
  return verify(data);
 }
+// One recovery copy shared across the three slots. Never replace it with a damaged file.
+const rescue=prefix+'previous';
+export function checkpoint(){
+ const raw=localStorage.getItem(rescue);
+ if(!raw)return null;
+ try{return decode(raw)}catch{return null}
+}
+function protect(raw){
+ if(!raw)return;
+ try{decode(raw)}catch{return}
+ try{localStorage.setItem(rescue,raw)}
+ catch{throw Error('无法保留回退点，已取消覆盖。请先导出存档，释放空间后重试。')}
+}
 function persist(s,n){
  s.savedAt=Date.now();s.revision=(s.revision||0)+1;
  try{localStorage.setItem(key(n),JSON.stringify(s))}
@@ -60,7 +73,8 @@ export function install(n,s,expected=null){
  return lock(n,()=>{
   const old=localStorage.getItem(key(n));
   if(old!==expected)throw Error('存档刚刚发生变化，请刷新');
-  verify(s);s.session=id();delete s.matchToken;
+  verify(s);s.session=id();delete s.matchToken;delete s.warmToken;
+  protect(old);
   persist(s,n);select(n);return s;
  });
 }
@@ -68,10 +82,12 @@ export function change(edit,n=active(),expected=null,match=false){
  return lock(n,()=>{
   const before=read(n);
   if(expected&&(!before||expected.session!==before.session||expected.revision!==before.revision))throw Error('另一页面已修改此存档，请刷新后继续');
+  const priorSeason=before?.season;
   const s=edit(before);
   if(!s)return null;
   if(!match)delete s.matchToken;
   verify(s);
+  if(s.season!==priorSeason)protect(rawSave(n));
   return persist(s,n);
  });
 }

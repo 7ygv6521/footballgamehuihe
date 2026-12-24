@@ -21,9 +21,11 @@ try{
  await page.setViewport({width:1440,height:960});
  await page.goto(url);
  await doIt('new/1');
- await page.select('#club','3');await click('#start-league');
+ await page.select('#club','3');
+ await page.select('#mission','roots');
+ assert((await page.$eval('#mission-note',e=>e.textContent)).includes('三季'));await click('#start-league');
  await wait('.match');await shot('office');
- assert.equal((await save()).club,3);
+ assert.equal((await save()).club,3);assert.equal((await save()).world.mandate.type,'roots');
 
  await doIt('answer/board/safe');
  await doIt('go/club');await doIt('build/training');
@@ -45,8 +47,10 @@ try{
  await doIt('go/market');
  await page.select('[data-pick="marketFilter"]','2');
  assert(await page.$('[data-pick="out"]'));
+ await doIt('go/league');await doIt('clubNews/2');
+ await click('[data-do^="scout/"]');await wait('dialog[open]');await shot('player');await doIt('close');
  await doIt('go/news');await shot('news');
- await doIt('go/home');await snap('hub');
+ await doIt('go/home');await page.evaluate(()=>window.scrollTo(0,0));await snap('hub');
  await page.setViewport({width:390,height:844});
  for(const tab of ['academy','market','news','team','home','club']){
    await doIt('go/'+tab);

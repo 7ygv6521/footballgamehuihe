@@ -150,3 +150,12 @@ select[data-pick^="train/"]{font-size:13px;min-height:34px;padding:6px 8px}
 .working progress{width:100%;margin-top:12px;accent-color:var(--lime)}
 .live-line{display:grid;grid-template-columns:1fr 78px 1fr;padding:10px 0;border-bottom:1px solid #ffffff1a;text-align:center}
 .live-line span:nth-child(2){color:var(--lime)}
+
+#player-info{width:min(530px,94vw);max-height:87vh;overflow:auto;background:#142b23;color:var(--ink);border:1px solid #466655;border-radius:18px;padding:22px}
+#player-info::backdrop{background:#040e0bd9}
+#player-info .actions{margin-top:18px}
+.squad .link{font-size:13px}
+.race{height:120px;display:flex;align-items:end;gap:4px;margin:12px 0 7px;border-bottom:1px solid var(--edge)}
+.race>div{max-width:38px;min-width:0;flex:1;background:#44695a;border-radius:5px 5px 0 0;text-align:center;font-size:12px;padding-top:3px}
+.race .made{background:#aad779;color:#142921}
+@media(max-width:620px){.race{gap:1px}.race>div{font-size:10px}}

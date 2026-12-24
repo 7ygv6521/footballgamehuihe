@@ -3,7 +3,7 @@ import {createSeason,currentWeek,table,recordResult} from '../src/game/competiti
 import {seeded,member} from '../src/game/competition/world.js';
 import {advanceDate,waiting,answer} from '../src/game/competition/calendar.js';
 import {renew,roster,recruit,project,focusPlayer,quote,marketOpen} from '../src/game/competition/deals.js';
-import {install,read,decode,change} from '../src/game/competition/save.js';
+import {install,read,decode,change,checkpoint} from '../src/game/competition/save.js';
 const fresh=()=>createSeason(0,seeded(8),null,{seed:45});
 const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)||null,setItem:(k,x)=>storage.set(k,x)};
 const s=fresh(),t=s.world.clubs[0];
@@ -29,6 +29,10 @@ for(const t of old.world.clubs){t.facilities={};delete t.training}
 old.world.sequence=999;
 const migrated=decode(JSON.stringify(old));assert.equal(migrated.directorVersion,1);assert.deepEqual(decode(JSON.stringify(migrated)),migrated);
 await install(1,ok());const first=read();await change(x=>x,1,first);await assert.rejects(change(x=>x,1,first));
+const oldSession=read().session;
+await install(1,ok(),storage.get('football-v61-1'));
+assert.equal(checkpoint().session,oldSession);
+assert.notEqual(checkpoint().session,read().session);
 const before=JSON.stringify(read());localStorage.setItem=()=>{throw Error('quota')};
 await assert.rejects(change(x=>x));assert.equal(JSON.stringify(read()),before);
 assert(project(s,'training'));assert(!project(s,'stand'));assert(!project(s,'constructor'));

@@ -1,3 +1,5 @@
+import {clubReport,reportLink,race,dossier} from './retention.js';
+export const inspectPlayer=(s,id)=>dossier(s,id,who);
 import {snapshot,scenarios} from './digest.js';
 import {CLUBS,table,currentWeek,cupWinner,label,availableEnergy,ban} from './season.js';
 import {matchDay,dateLabel,mine} from './calendar.js';
@@ -100,7 +102,7 @@ export function gameNotes(s,f){
   const players=f.lineups[c]||[];
   if(!players.length)return '';
   const lines=players.filter(([,g,a])=>g||a).map(([id,g,a])=>peopleName(s,id)+(g?' '+g+'球':'')+(a?' '+a+'助':''));
-  return '<div class="squad"><b>'+CLUBS[c]+'</b>　'+lines.join('　')+'<small>'+players.map(([id])=>peopleName(s,id)).join(' · ')+'</small></div>';
+  return '<div class="squad"><b>'+CLUBS[c]+'</b>　'+lines.join('　')+'<small>'+players.map(([id])=>reportLink(s,id)).join(' · ')+'</small></div>';
  }).join('');
 }
 export function scoutView(s){
@@ -128,7 +130,7 @@ export function miniHub(s){
  return (urgent?card('待兑现的出场承诺',promises(s),btn('go/team','调整名单','link')):'')+
  (marketOpen(s)?card(s.day<0?'季前窗口':'冬季窗口','<p>本次还可签 '+(2-t.trades)+' 人。推进日历后关窗，续约和专项训练仍可调整。</p><div class="actions">'+btn('go/market','查看引援')+btn('go/academy','安排训练')+'</div>'):!currentWeek(s)?
  card('季末交接','<p>合同到期或退役的球员共 '+expiring.length+' 人。离队时自动补入同组青训球员，每人支付 35 万或 65 万培养费。</p>',btn('go/market','处理合同','link')):'')+
- (last?card('上场战报 · '+CLUBS[last.home]+'　'+last.result.home+' – '+last.result.away+'　'+CLUBS[last.away],gameNotes(s,last),btn('go/calendar','全部赛果','link')):'');
+ (last?card('上场战报 · '+CLUBS[last.home]+'　'+last.result.home+' – '+last.result.away+'　'+CLUBS[last.away],gameNotes(s,last),btn('go/calendar','全部赛果','link')):'')+race(s);
 }
 export function logView(s,state){
  const rows=table(s);
@@ -137,7 +139,7 @@ export function logView(s,state){
  (h.decisions||[]).map(([k,v])=>'<p>'+esc(k)+' · '+esc(v)+'</p>').join('')+list({...s,season:h.season},h.news||[])+'</details>').join('');
  const transfers=s.news.filter(n=>n.c!==s.club&&['签约','交换','提拔'].includes(n.what)).length;
  const highlight=rows[0].played?CLUBS[rows[0].club]+' 以 '+rows[0].pts+' 分领跑，领先次席 '+(rows[0].pts-rows[1].pts)+' 分':'新赛季揭幕在即';
- return '<div class="cols"><div>'+card(highlight,'<p>其他九队已登记 '+transfers+' 次引援。可查看各队的合同与球员变化。</p><div class="actions">'+select('newsClub',{'-1':'所有俱乐部',...CLUBS},state.newsClub)+select('newsKind',{all:'全部动态',move:'人员流动',成长:'训练成长',续约:'续约',基建:'建设'},state.newsKind)+'</div><div class="feed">'+list(s,feed)+'</div>')+'</div><div>'+card('承诺记录',promises(s))+card('历季回顾',old||'<p>完成第一个赛季后，可回顾历年决定和球队变化。</p>')+'</div></div>';
+ return '<div class="cols"><div>'+card(highlight,'<p>其他九队已登记 '+transfers+' 次引援。可查看各队的合同与球员变化。</p><div class="actions">'+select('newsClub',{'-1':'所有俱乐部',...CLUBS},state.newsClub)+select('newsKind',{all:'全部动态',move:'人员流动',成长:'训练成长',续约:'续约',基建:'建设'},state.newsKind)+'</div><div class="feed">'+list(s,feed)+'</div>')+'</div><div>'+clubReport(s,state.newsClub)+card('承诺记录',promises(s))+card('历季回顾',old||'<p>完成第一个赛季后，可回顾历年决定和球队变化。</p>')+'</div></div>';
 }
 
 export function mandatePanel(s,full=false){

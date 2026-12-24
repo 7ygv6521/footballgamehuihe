@@ -9,8 +9,8 @@ import {advanceDate,waiting,answer,mine} from './calendar.js';
 import {exchange,seeded} from './world.js';
 import {showManager} from './manager-view.js';
 import {claim,fmt} from './honours.js';
-import {read,change,active,select,slots,legacy,decode,install,rawSave,beginFixture} from './save.js';
-import {office,lobby,paintHeads} from './office.js';
+import {read,change,active,select,slots,checkpoint,legacy,decode,install,rawSave,beginFixture} from './save.js';
+import {office,lobby,paintHeads,inspectPlayer} from './office.js';
 
 const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
 let s=null,tab='home',pick=1,busy=false,slot=1,formSlot=0,importSlot,timeout,stop=false;
@@ -38,7 +38,7 @@ function free(){
 }
 async function write(n,value){
  const raw=rawSave(n);
- if(raw&&!confirm('将覆盖存档 0'+n+'。已有生涯不会保留，确认覆盖？'))return;
+ if(raw&&!confirm('将覆盖存档 0'+n+'。可读的旧进度将成为唯一的回退点，确认覆盖？'))return;
  await install(n,value,raw);load(n);
 }
 async function run(fn){
@@ -147,13 +147,21 @@ app.addEventListener('click',e=>{
   if(cmd==='legacy'){await write(free(),decode(legacy()));return}
   if(cmd==='copy'){await write(free(),decode(JSON.stringify(s)));return}
   if(cmd==='import'){importSlot=+a;upload.click();return}
-  if(cmd==='export'){
+  if(cmd==='restore'){const old=checkpoint();if(!old)throw Error('回退点不可用');await write(+a,old);return}
+  if(cmd==='export'||cmd==='rescue'){
    const link=document.createElement('a');
-   link.href=URL.createObjectURL(new Blob([rawSave(+a)],{type:'application/json'}));
-   link.download='Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+   link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
+   link.download=cmd==='rescue'?'Football-V61-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
   }
-  if(cmd==='target'){
-   if(tab!=='market')view=blank();
+  if(cmd==='scout'){
+   const dialog=document.getElementById('player-info');dialog.innerHTML=inspectPlayer(s,a);dialog.showModal();paintHeads();return;
+  }
+  if(cmd==='close'){document.getElementById('player-info').close();return}
+  if(cmd==='clubNews'){
+   view.newsClub=+a;view.newsKind='all';tab='news';render();window.scrollTo(0,0);return;
+  }
+  if(cmd==='target'||cmd==='compare'){
+   if(tab!=='market'||cmd==='compare')view=blank();
    const top=app.querySelector('.transfers .table')?.scrollTop;
    tab='market';view.uid=a;view.out='';render();
    const list=app.querySelector('.transfers .table');

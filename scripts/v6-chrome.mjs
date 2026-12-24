@@ -77,6 +77,8 @@ try{
  assert.equal((await save()).manager.prestige,35);
  await doIt('next');assert.equal((await save()).season,2);
  assert.equal((await save()).history.length,1);
+ await doIt('go/save');await doIt('restore/3');
+ assert.equal((await save(3)).season,1);assert.equal((await save()).season,2);
  await page.reload();await doIt('load/1');assert.equal((await save()).season,2);
  assert.deepEqual(errors,[]);
  console.log('CAREER CHROME PASS');
