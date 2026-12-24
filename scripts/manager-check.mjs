@@ -1,3 +1,4 @@
+import {waiting,answer} from '../src/game/competition/calendar.js';
 import assert from 'node:assert/strict';
 import {createSeason,recordResult,currentWeek,ensureCareer} from '../src/game/competition/season.js';
 import {claim,remember,events,coachOfYear} from '../src/game/competition/honours.js';
@@ -39,6 +40,7 @@ function finish(s,slump=false){
    if(s.season===1&&w.kind==='league'&&w.round<18)assert(!ids(s).includes('champ'));
   }
  }
+ while(waiting(s)){const m=waiting(s);assert(answer(s,m.id,m.choices.at(-1)[0]))}
  return s;
 }
 let s=finish(createSeason(3,()=>.4));

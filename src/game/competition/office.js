@@ -16,7 +16,7 @@ function files(open){
   try{t=read(n)}catch{broken=true}
   return '<section class="slot"><small>存档 0'+n+(open&&active()===n?' · 当前':'')+'</small><h3>'+(t?CLUBS[t.club]:broken?'存档异常':'空存档')+'</h3>'+
   '<p>'+(t?esc(t.world.people[t.world.managerId].name)+' · 第 '+t.season+' 赛季<br>'+dateLabel(t):'可新建生涯或导入备份')+'</p><div class="actions">'+
-  (t?btn('load/'+n,'继续','primary')+btn('export/'+n,'导出'):'')+btn('new/'+n,'新建')+btn('import/'+n,'导入')+'</div></section>';
+  (t?btn('load/'+n,'继续','primary')+btn('export/'+n,'导出'):broken?btn('export/'+n,'导出原文件'):'')+btn('new/'+n,'新建')+btn('import/'+n,'导入')+'</div></section>';
  }).join('');
 }
 export function lobby(n){

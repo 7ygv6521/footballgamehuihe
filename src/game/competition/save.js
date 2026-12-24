@@ -1,3 +1,4 @@
+import {validateDirector,validateSeason} from './validate.js';
 import {STORE_KEY,ensureCareer,CLUBS} from './season.js';
 import {validateWorld,id} from './world.js';
 export const slots=[1,2,3];
@@ -8,7 +9,7 @@ export const select=n=>{key(n);localStorage.setItem(prefix+'active',n)};
 export const legacy=()=>localStorage.getItem("football-v6-"+(localStorage.getItem("football-v6-active")||1))||localStorage.getItem(STORE_KEY);
 export function read(n=active()){
  const raw=localStorage.getItem(key(n));
- return raw?JSON.parse(raw):null;
+ return raw?decode(raw):null;
 }
 export function verify(s){
  if(!s||![1,6].includes(s.schema)||!Number.isInteger(s.club)||!CLUBS[s.club]||!Number.isInteger(s.season)||s.season<1||
@@ -35,7 +36,7 @@ export function verify(s){
   }
  }
  if(leagues!==18||s.schema===6&&!s.world)throw Error('存档数据不完整');
- ensureCareer(s);validateWorld(s);
+ validateSeason(s);ensureCareer(s);validateWorld(s);validateDirector(s);
  if(!Array.isArray(s.inbox)||!s.stats||!Number.isFinite(s.day)||!Array.isArray(s.manager.awards)||
    ![s.manager.prestige,s.manager.motivation].every(v=>Number.isInteger(v)&&v>=30&&v<=100))throw Error('教练数据不完整');
  return s;
@@ -70,6 +71,7 @@ export function change(edit,n=active(),expected=null,match=false){
   const s=edit(before);
   if(!s)return null;
   if(!match)delete s.matchToken;
+  verify(s);
   return persist(s,n);
  });
 }

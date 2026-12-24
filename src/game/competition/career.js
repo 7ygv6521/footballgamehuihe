@@ -211,4 +211,4 @@ try{
  const query=new URLSearchParams(location.search);
  const n=slots.includes(+query.get('return'))?+query.get('return'):active();
  if((query.has('return')||query.has('career'))&&read(n))load(n);else render();
-}catch{app.textContent='无法访问本机存档。请允许浏览器存储后重新打开。'}
+}catch(e){s=null;try{render();tell(e.message,true)}catch{app.textContent='无法访问本机存档。请允许浏览器存储后重新打开。'}}
