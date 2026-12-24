@@ -14,7 +14,7 @@ export function validateSeason(s){
  let open=false,prior;
  for(const [i,w] of s.weeks.entries()){
   const [kind,n,count]=order[i];
-  const cup=kind==='cup',expected=cup&&n>0&&!prior.every(f=>f.away===null||f.result)?0:count;
+  const cup=kind==='cup',expected=cup&&n>0&&(!prior.length||!prior.every(f=>f.away===null||f.result))?0:count;
   assert(w.kind===kind&&w.round===n&&w.games.length===expected,'赛程次序');
   if(cup&&n===0)assert(w.games.filter(g=>g.away===null).length===6,'轮空安排');
   for(const [j,g] of w.games.entries()){
