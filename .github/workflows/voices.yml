@@ -1,54 +1,38 @@
-name: Voices career integration
+name: Voices character evidence
 on:
   push:
     branches: ['lab/voices-*']
 permissions:
-  contents: write
+  contents: read
   actions: read
 jobs:
-  game:
+  test:
+    strategy:
+      matrix:
+        start: [0, 2, 4, 6, 8]
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
           sparse-checkout: |
             src
             scripts/voices
             public/animation-v4
-            .github
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build and test new career page
-        run: |
-          npm install --prefix "$RUNNER_TEMP/lab" esbuild@0.25.12 playwright-core@1.56.1 --no-fund --no-audit
-          ln -s "$RUNNER_TEMP/lab/node_modules" node_modules
-          node scripts/build-game.mjs
-          mkdir -p bundle
-          node scripts/voices/check-life.mjs
-          python3 -m http.server 8153 -d public >/dev/null 2>&1 &
-          node scripts/voices/check-ui.mjs
-          du -sh public/game-v6-6-world
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: game-life
-          path: |
-            bundle/
-            public/game-v6-6-world/
-      - name: Stage isolated preview, retaining the existing website
+          name: data63
+          path: trials
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51577535127
+      - name: Ten independent careers, shared reference match library
         run: |
-          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
-          site="$RUNNER_TEMP/site"
-          git worktree add --detach "$site" origin/gh-pages
-          dir=game-v6-6-world
-          git -C "$site" sparse-checkout add "$dir"
-          mkdir -p "$site/$dir"
-          cp -r public/$dir/. "$site/$dir/"
-          git -C "$site" config user.name 'github-actions[bot]'
-          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C "$site" add --sparse -- "$dir"
-          git -C "$site" commit -m 'Add isolated V6.6 career story preview'
-          git -C "$site" push origin HEAD:refs/heads/build/life-pages-$GITHUB_SHA
-          echo STAGE $(git -C "$site" rev-parse HEAD)
+          export REAL=1
+          start=${{ matrix.start }}
+          for i in $start $((start+1)); do
+            WORLD=$((777931+7919*i)) node scripts/voices/endurance.mjs
+          done
