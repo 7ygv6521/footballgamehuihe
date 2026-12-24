@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 // Isolated source kit. Rebuild in an empty new directory and compare actual bytes.
 const root='career-source',build='coach-preview/Football-V6.1.html';
 fs.mkdirSync(root,{recursive:true});
-for(const dir of ['src/game','docs/v61','public/animation-atomic-v471/player-head.png']){
+for(const dir of ['src/game','src/animation-atomic','public/animation-v4/legacy-actions.js','docs/v61','public/animation-atomic-v471/player-head.png']){
  if(fs.existsSync(dir))fs.cpSync(dir,root+'/'+dir,{recursive:true});
 }
 fs.mkdirSync(root+'/scripts',{recursive:true});
