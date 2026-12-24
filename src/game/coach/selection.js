@@ -100,7 +100,7 @@ export function liveShape(p,view,field,presets){
   index=4;reason='领先时连续受压，加强中场保护';
  }
  if(index===p.formation)return;
- const ids=assignRoles(field,presets[index]);
+ const ids=assignRoles(field,presets[index],true);
  if(!ids||ids.some((id,slot)=>fit(field[id],presets[index].roles[slot])<2))return;
  return {index,ids,reason};
 }

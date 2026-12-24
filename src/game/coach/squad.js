@@ -13,7 +13,7 @@ export const fit=(p,role)=>Math.max(suitability(p.primaryPos||p.role,role),p.sec
 const ability=(p,group)=>group==='D'?p.pressing+p.strength:group==='W'?p.carrying+p.dribbling:group==='M'?p.passing+p.control:p.shooting+p.running;
 
 // Maximum total positional fit, only during a lineup or stoppage review. Never move the ball or player coordinates.
-export function assignRoles(players,preset){
+export function assignRoles(players,preset,live=false){
  if(players.length!==11||players.some(p=>p.sentOff||p.emergencyKeeper))return null;
  const memo=new Map();
  function solve(slot,mask){
@@ -27,7 +27,10 @@ export function assignRoles(players,preset){
    if(!f||(slot===0)!==/门将/.test(p.role))continue;
    const next=solve(slot+1,mask|1<<i);
    if(!next)continue;
-   const total=next.total+f*10+ability(p,group(role))+(slot===p.formationSlot?1:0);
+   const g=group(role);
+   const form=live?fitness(p):null;
+   const ready=!live?1:g==='D'?form.defence:g==='M'?(form.defence+form.attack)/2:form.attack;
+   const total=next.total+f*(live?6:10)+ability(p,g)*ready+(slot===p.formationSlot?1:0);
    if(!best||total>best.total)best={total,indices:[i,...next.indices]};
   }
   memo.set(mask,best);return best;

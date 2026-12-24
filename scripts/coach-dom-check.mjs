@@ -51,6 +51,8 @@ async function mount(key){
   g.render();report.click();
   assert(document.querySelector('#staff-review section').textContent.includes('中级·反击'));
   assert.equal(g.state.touchline.plans[0],null);
+  assert(document.querySelector('#staff-review section').textContent.includes('首发号码'));
+  assert(document.querySelector('#staff-review section').textContent.includes('开场替补'));
   console.log('PACKED MATCH PASS',g.state.aiTacticalPlan.label);
  }else{
   assert.equal(document.querySelectorAll('#club option').length,11);

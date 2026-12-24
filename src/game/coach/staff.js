@@ -1,5 +1,5 @@
 import {levels,styles,minute,reviewMinutes,cooldown,recommend,inspect,profile} from './policy.js';
-import {assignRoles,substitution} from './squad.js';
+import {assignRoles,substitution,fit} from './squad.js';
 
 import {selectXI,liveShape} from './selection.js';
 const blank=({level,style})=>({level,style,label:levels[level]+'·'+styles[style],
@@ -143,12 +143,12 @@ export function createStaff({state,teams,benches,prepareSwap,swap,apply,log,labe
   if(!p.level||p.shapeRound===state.round)return;
   p.shapeRound=state.round;
   const view=inspect(state,teams,side,p);
-  const pick=liveShape(p,view,teams[side],presets);
+  const field=teams[side],pick=liveShape(p,view,field,presets);
   if(!pick)return;
   const {index,ids,reason}=pick;
   apply(side,index,ids);
   p.formations.push({index,from:p.formation,round:state.round,time:view.time,dead:state.rules.pending.kind,
-   reason,diff:view.diff,shots:[view.t.shots,view.opp.shots],close:view.t.close});
+   duties:ids.map((id,slot)=>[field[id].num,Math.round(field[id].currentStamina),fit(field[id],presets[index].roles[slot])]),reason,diff:view.diff,shots:[view.t.shots,view.opp.shots],close:view.t.close});
   p.formation=index;state.coachSlot=null;
   log(side,p,reason+'，调整为 '+presets[index].name);
  }
