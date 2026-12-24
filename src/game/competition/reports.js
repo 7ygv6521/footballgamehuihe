@@ -44,3 +44,23 @@ export function archive(s,rows,champion){
  return {season:s.season,rank:rows.findIndex(t=>t.club===s.club)+1,league:rows[0].club,cup:champion,best:s.best,
   table:rows,matches,stats,news:s.news.filter(n=>n.c===s.club),decisions:s.inbox.filter(m=>m.answer).map(m=>[m.title,m.answer]),coaches:s.world.clubs.map(t=>t.boss),balances:s.world.clubs.map(t=>t.balance)};
 }
+
+// Compact, screen-independent record. Keep event rounds as-is, including stoppages,
+// rather than inventing minute stamps from a rounded display clock.
+export function matchReport(game,ids,f){
+ const goals=[],counts=[[0,0,0],[0,0,0]],score=[0,0];
+ const home=ids.indexOf(f.home);
+ for(const e of game.state?.actionHistory||[]){
+  const i=['shoot','carry','pass'].indexOf(e.action);
+  if(i>=0&&counts[e.side])counts[e.side][i]++;
+  if(!e.scoreAfter)continue;
+  for(let t=0;t<2;t++){
+   if(e.scoreAfter[t]>score[t]){
+    const n=e.side===t&&Number.isInteger(e.actorProfile?.number)?e.actorProfile.number:null;
+    goals.push([e.round||0,ids[t],n,e.scoreAfter[home],e.scoreAfter[1-home]]);
+   }
+   score[t]=e.scoreAfter[t];
+  }
+ }
+ return {goals,counts:[counts[home],counts[1-home]]};
+}

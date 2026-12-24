@@ -159,3 +159,9 @@ select[data-pick^="train/"]{font-size:13px;min-height:34px;padding:6px 8px}
 .race>div{max-width:38px;min-width:0;flex:1;background:#44695a;border-radius:5px 5px 0 0;text-align:center;font-size:12px;padding-top:3px}
 .race .made{background:#aad779;color:#142921}
 @media(max-width:620px){.race{gap:1px}.race>div{font-size:10px}}
+
+.plays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.plays>div{display:flex;justify-content:space-around;gap:3px;align-items:center;background:#10251e;padding:8px 3px;border-radius:7px}
+.plays small{font-size:12px}.goal-line{display:grid;align-items:center;grid-template-columns:86px 64px 1fr;padding:5px 0}
+.goal-line b{color:var(--gold)}
+@media(max-width:620px){.plays{grid-template-columns:1fr}.goal-line{grid-template-columns:72px 52px 1fr}}

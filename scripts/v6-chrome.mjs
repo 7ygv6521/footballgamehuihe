@@ -50,6 +50,12 @@ try{
  assert.equal((await save()).weeks[0].games.filter(f=>f.result).length,5);
  assert.equal((await save(2)).weeks[0].games.filter(f=>f.result).length,0);
  await shot('results');
+ await wait('.plays');
+ for(const f of (await save()).weeks[0].games){
+  assert(f.report.counts.flat().reduce((a,b)=>a+b)>0);
+  assert.equal(f.report.goals.length,f.result.home+f.result.away);
+  for(const [r,c,id] of f.report.goals)if(id)assert(f.lineups[c].some(a=>a[0]===id));
+ }
  console.log('REAL WEEK PASS',Object.keys((await save()).stats).length);
  await page.setViewport({width:390,height:844});
  for(const tab of ['home','mail','calendar','team','league','club','save','boss','tactics']){

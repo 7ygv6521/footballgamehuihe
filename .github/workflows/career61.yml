@@ -57,6 +57,16 @@ jobs:
           name: V6-Screens
           path: proof/
       - run: node scripts/coach-dom-check.mjs
+      - run: |
+          (cd coach-preview && sha256sum Football-V6.1.html > SHA256SUMS)
+          git rev-parse HEAD > coach-preview/BUILD.txt
+          node scripts/v61-pack.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-V6.1-Source
+          path: career-source/
+          if-no-files-found: error
+          retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
           name: Football-V6.1

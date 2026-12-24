@@ -108,6 +108,11 @@ export function recordResult(s,id,result) {
       if(Number.isFinite(value))(s.energy??={})[personId(s,club,num)]={day:matchDay(w),value:Math.max(0,Math.min(100,value))};
     }
   }
+  if(matchResult.report){
+    const {goals,counts}=matchResult.report;
+    f.report={counts,goals:goals.map(([r,c,n,a,b])=>[r,c,n?personId(s,c,n):null,a,b])};
+    delete matchResult.report;
+  }
   f.result=matchResult;
   f.lineups={};
   for(const c of [f.home,f.away]){

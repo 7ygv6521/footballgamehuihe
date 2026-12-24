@@ -98,7 +98,13 @@ export function finances(s){
 
 export function gameNotes(s,f){
  if(!f.lineups)return '';
- return [f.home,f.away].map(c=>{
+ const report=f.report;
+ const plays=report?'<div class="plays">'+['射门','带球','传球'].map((name,i)=>{
+  const a=report.counts[0][i],b=report.counts[1][i];
+  return '<div><span>'+a+'</span><small>'+name+'动作</small><span>'+b+'</span></div>';
+ }).join('')+'</div>'+
+ report.goals.map(([r,c,id,a,b])=>'<div class="goal-line"><small>第 '+r+' 回合</small><b>'+a+' – '+b+'</b><span>'+CLUBS[c]+'　'+(id?reportLink(s,id):'进球')+'</span></div>').join(''):'';
+ return plays+[f.home,f.away].map(c=>{
   const players=f.lineups[c]||[];
   if(!players.length)return '';
   const lines=players.filter(([,g,a])=>g||a).map(([id,g,a])=>peopleName(s,id)+(g?' '+g+'球':'')+(a?' '+a+'助':''));

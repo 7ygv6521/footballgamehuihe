@@ -55,6 +55,8 @@ try{
  assert(Object.values(cache.entries).every(f=>f.home!==end.club&&f.away!==end.club));
  console.log('PARALLEL PASS',Object.keys(cache.entries).length);
  assert.equal(end.weeks[0].games.filter(g=>g.result).length,1);
+ const played=end.weeks[0].games.find(f=>f.result);
+ assert.equal(played.report.goals.length,full.score[0]+full.score[1]);
  assert(!end.stats.H03);
  assert(Object.keys(end.stats).length>=22);
  assert.equal(Object.values(end.stats).reduce((sum,p)=>sum+p.goals,0),full.score[0]+full.score[1]);

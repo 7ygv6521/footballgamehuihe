@@ -82,3 +82,8 @@ for(const scenario of ['roots','crown','rebuild']){
  assert(u.world.mandate.rows.length<=3);
 }
 console.log('CAMPAIGNS PASS');
+
+const {matchReport}=await import('../src/game/competition/reports.js');
+const item=matchReport({state:{actionHistory:[{round:5,side:0,action:'pass',scoreAfter:[0,0]},{round:6,side:0,action:'shoot',actorProfile:{number:9},scoreAfter:[1,0]},{round:7,side:1,action:'carry',scoreAfter:[1,0]}]}},[8,5],{home:5,away:8});
+assert.deepEqual(item,{goals:[[6,8,9,0,1]],counts:[[0,1,0],[1,0,1]]});
+console.log('MATCH REPORT PASS');

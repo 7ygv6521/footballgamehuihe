@@ -26,6 +26,10 @@ export function validateSeason(s){
     const win=f=>f.away===null?f.home:f.result.home===f.result.away?f.result.penaltyWinner:f.result.home>f.result.away?f.home:f.away;
     assert(g.home===win(prior[2*j])&&g.away===win(prior[2*j+1]),'杯赛晋级');
    }
+   if(g.report){
+    assert(g.report.counts?.length===2&&g.report.counts.every(a=>a.length===3&&a.every(v=>int(v,0,5000))),'比赛动作');
+    assert(list(g.report.goals)&&g.report.goals.every(([r,c,id,a,b])=>int(r,0,300)&&[g.home,g.away].includes(c)&&(!id||validID(id))&&int(a,0,500)&&int(b,0,500)),'进球时间线');
+   }
    if(g.lineups)for(const c of [g.home,g.away])assert(list(g.lineups[c])&&g.lineups[c].every(v=>list(v)&&validID(v[0])&&int(v[1],0,500)&&int(v[2],0,500)),'出场记录');
   }
   open||=w.games.some(g=>g.away!==null&&!g.result);

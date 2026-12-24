@@ -1,5 +1,5 @@
 import {matchEntity} from './world.js';
-import {appearances} from './reports.js';
+import {appearances,matchReport} from './reports.js';
 import {profile} from '../coach/policy.js';
 import {clubPlayer} from './roster.js';
 export {clubPlayer};
@@ -102,7 +102,7 @@ export function fixtureResult(game,ids,w,f,random=Math.random){
     homeDeficit=Math.max(homeDeficit,q[away]-q[home]);
     awayDeficit=Math.max(awayDeficit,q[home]-q[away]);
   }
-  const r={appearances:appearances(game,ids),home:score[home],away:score[away],homeDeficit,awayDeficit,cards,energy};
+  const r={report:matchReport(game,ids,f),appearances:appearances(game,ids),home:score[home],away:score[away],homeDeficit,awayDeficit,cards,energy};
   if(w.kind==='cup'&&r.home===r.away){const p=shootout(game,ids,random);r.penaltyWinner=p.winner;r.penalties=[p.score[home],p.score[away]]}
   return r;
 }
