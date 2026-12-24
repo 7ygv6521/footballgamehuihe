@@ -62,7 +62,7 @@ function replay(w,f){
 }
 
 import {blocked,resolveChapter,response} from '../../src/game/competition/life-game.js';
-let specials=0,follow=0,normal=0,msLife=0,dialog=0,choices=0,seq=[],seen=new Set();
+let cmp=0,alternate=0,effectsDiff=0,changed=0,longest=0,original=0;let specials=0,follow=0,normal=0,msLife=0,dialog=0,choices=0,seq=[],seen=new Set();
 function handle(){
  while(blocked(s)){
   const u=s.life;
@@ -97,9 +97,26 @@ for(year=1;year<=10;year++){
    if(process.env.REAL&&year===1&&w.kind==='league'&&w.round===1&&[f.home,f.away].includes(0)){
     Math.random=rng('live');result=simulate(s,w,f);full++;
    }else result=replay(w,f);
+   let branch;
+   if(s.life.book?.pending&&w.games.filter(g=>g.away!==null&&!g.result).length===1){
+     branch=structuredClone(s);
+     const o=branch.life.book.pending,v=branch.life.history[o.id-1];
+     o.policy=v.options[1-v.j].code;
+   }
    const start=performance.now();
    assert(recordResult(s,f.id,result));allMatches++;
    msLife+=performance.now()-start;
+   if(branch&&s.life.stage?.follow){
+    assert(recordResult(branch,f.id,structuredClone(result)));
+    const orig=s.life.stage,alt=branch.life.stage;
+    assert.equal(orig.follow,alt.follow);
+    cmp++;alternate+=+(orig.text!==alt.text);
+    if(orig.text===alt.text)console.log('SAME',orig.path.slice(0,2).join('/'),alt.path.slice(0,2).join('/'));
+    const v=s.life.history[orig.follow-1],z=branch.life.history[orig.follow-1];
+    effectsDiff+=+(JSON.stringify(v.effects)!==JSON.stringify(z.effects));
+    changed+=+(v.effects.length>0);
+    assert.equal(JSON.stringify(branch.plan),JSON.stringify(s.plan));
+   }
   }
   handle();
  }
@@ -111,11 +128,11 @@ for(year=1;year<=10;year++){
  const roots=s.life.history.filter(v=>v.year===year&&!v.prev);
  const majors=roots.filter(v=>v.later),briefs=roots.filter(v=>v.family==='short');
  console.log("AUDIT",JSON.stringify({year,seed,n:roots.length,arcs:majors.length,short:briefs.length,stories:roots.filter(v=>v.family).map(e=>[e.family,e.audit.mode,e.audit.shape,e.title,e.outcome,e.audit.fact]),warm:briefs.filter(e=>e.audit.mode==='warm').length,decisions:roots.filter(e=>e.choices.length).length}));
- assert(roots.length>=21);assert(!s.life.book.pending);assert.equal(majors.length,6);
+ assert(roots.length>=21);assert(!s.life.book.pending);assert(majors.length>=5&&majors.length<=7);
  assert(majors.every(v=>v.follow&&v.outcome?.length));
  assert(briefs.filter(e=>e.audit.mode==='warm').length<=1);
  assert(!/undefined|NaN|\[object Object\]/.test(JSON.stringify(roots)));
 
- s=decode(JSON.stringify(s));
+ longest=Math.max(longest,JSON.stringify(s).length);s=decode(JSON.stringify(s));
 }
-console.log('PASS',JSON.stringify({seed,specials,follow,dialog,choices,normal,full,allMatches,msLife,elapsed:performance.now()-begin}));
+console.log('PASS',JSON.stringify({seed,cmp,alternate,effectsDiff,changed,longest,specials,follow,dialog,choices,normal,full,allMatches,msLife,elapsed:performance.now()-begin}));

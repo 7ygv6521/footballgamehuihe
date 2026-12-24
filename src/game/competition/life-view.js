@@ -57,7 +57,7 @@ function chapterView(L,e){
  const next=btn('chapter/'+q.id+'/0','继续','primary');
  return '<dialog id="life-scene" aria-labelledby="life-title"><article class="chapter"><div class="life-top"><small>'+esc(e.stamp)+'</small><small>'+esc(e.fixture)+'</small></div>'+
  '<h2 id="life-title">'+esc(q.title)+(e.follow?' · 后续':'')+'</h2>'+
- (e.follow?'<div class="life-cause">上次　'+esc(q.recall)+'<br>'+esc(q.lines.slice(-2).join(' '))+'<br>你的决定　'+esc(q.answer)+'<br>'+esc(q.result)+'</div>'+(e.paras?.length?spoken(e):'<p>'+esc(e.text)+'</p>')+effects(L,q)+'<div class="life-buttons">'+next+'</div>':
+ (e.follow?'<div class="life-cause">上次　'+esc(q.recall)+'<details><summary>回看当时的对话</summary>'+spoken(q)+'</details>'+esc(q.lines[0])+'<br>你的决定　'+esc(q.answer)+'<br>'+esc(q.result)+'</div>'+(e.paras?.length?spoken(e):'<p>'+esc(e.text)+'</p>')+effects(L,q)+'<div class="life-buttons">'+next+'</div>':
  (q.recall?'<div class="life-cause">'+esc(q.recall)+'</div>':'')+spoken(q)+'<div class="life-buttons">'+
  (q.choices.length?q.choices.map((v,j)=>btn('chapter/'+q.id+'/'+j,esc(v))).join(''):next)+'</div>')+
  '</article></dialog>';

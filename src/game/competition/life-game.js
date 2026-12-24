@@ -121,7 +121,7 @@ function brief(s,d){
  const L=s.life;
  if(d<3||d>118||!L.book||L.queue.length||L.stage)return false;
  const base=L.history.filter(v=>v.year===s.season&&!v.prev&&!v.later).length;
- const target=15+Math.floor(draw('count'+s.world.seed+'/'+s.season)*3);
+ const target=16+Math.floor(draw('count'+s.world.seed+'/'+s.season)*2);
  if(base>=target||d<Math.round((base+1)*116/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4))return false;
  const F=frame(s),e=quick(L.book,F,d);
  if(!e)return false;
