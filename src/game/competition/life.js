@@ -380,6 +380,7 @@ export function dayLife(L,s,d,H,choose){
   const f=tomorrow?.games.find(g=>g.away!=null&&[g.home,g.away].includes(c));
   for(const p of team){
    const a=p.id,A=L.people[a],h=H[a],age=years(s,p);
+   if(L.book?.year===s.season&&L.book.leads.includes(a)&&T-(L.lastChapter?.[a]??-999)<8)continue;
    if(A.lastAction>T-5||A.chance||A.out||!h)continue;
    const ok=(k,n=180)=>T-(L.last[a+'@'+k]??-999)>n;
    const can=k=>T-(L.last[c+'#'+k]??-999)>18&&ok(k);
@@ -396,9 +397,9 @@ export function dayLife(L,s,d,H,choose){
     h.next={id:f.id,other:s.world.clubs[dest].name,name:tomorrow.kind==='league'?'联赛':'杯赛'};k='婚礼';
    }
    else if(age>=32&&can('交棒')&&R()<.003)k='交棒';
-   else if(R()<.0077){
+   else if(R()<.0045){
     k=take(['物品','物品','物品','物品','聚餐','兴趣','公益','家事','采访'],R);
-    if(!ok(k,k==='物品'?70:320)||T-(L.last[c+'#'+k]??-999)<(k==='物品'?5:23))continue;
+    if(!ok(k,k==='物品'?70:320)||T-(L.last[c+'#'+k]??-999)<(k==='物品'?22:45))continue;
     if(k==='家事'&&f||k==='聚餐'&&tomorrow)continue;
    }
    if(!k)continue;

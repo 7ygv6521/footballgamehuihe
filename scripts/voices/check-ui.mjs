@@ -41,7 +41,9 @@ try{
    await page.screenshot({path:'bundle/'+name+'.png'});
    await click('chapter/');
    if(name==='dialog')await click('lifeOk');
+   await page.locator('#life-scene[open]').waitFor({state:'detached'});
    await page.reload();await page.locator('#life-scene[open]').waitFor({state:'detached'});
+   assert(await page.evaluate(()=>{const L=JSON.parse(localStorage.getItem('football-v65-1')).life;return !L.stage&&!L.note}));
    console.log('STORY UI',name);
  }
  console.log('BROWSER PASS',JSON.stringify(errors));

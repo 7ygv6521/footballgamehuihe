@@ -126,6 +126,7 @@ export function chapters(s,w,rows){
   if(e.sign)change(L,s,q,q.a,t.boss,e.sign);
   L.stage=e;return;
  }
+ (L.lastChapter??={})[e.a]=s.season*130+date;
  const actors=[...new Set([e.a,e.b,t.boss,...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
  const paras=e.lines.map(v=>{
    if(typeof v==='string')return v;
