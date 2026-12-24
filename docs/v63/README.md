@@ -1,5 +1,9 @@
 # 足球战术教练 V6.3 · 十八人的赛季
 
+[下载试玩包](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51579063632/artifacts/17764373473) · [下载源码包](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51579063632/artifacts/17763714759) · [实机截图](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51579063632/artifacts/17765705447) · [五项验收](https://github.com/7ygv6521/footballgamehuihe/actions/runs/51579063632)
+
+登录有仓库权限的 GitHub 账号即可下载。产物预计保留至 2027 年 3 月 24 日 11:51 UTC。独立分支保留可重建源码。
+
 解压全部文件，用桌面 Chrome 或 Edge 打开 Football-V6.3.html。游戏、头像、声音和演算程序都在这个文件里。请允许本地存储。换电脑、文件路径或浏览器前，从存档页导出 JSON。当前版本没有云同步。
 
 ## 从哪儿开始
