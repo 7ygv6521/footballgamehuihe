@@ -102,7 +102,7 @@ export function cleanPool(s){
  const preserve=new Set([...active,...w.free,...(s.prospects||[])]);
  for(const [id,p] of Object.entries(w.people)){
   if(p.job==='coach'||preserve.has(id))continue;
-  w.alumni[id]??={name:p.name,position:p.primaryPos,retired:p.retired||null};
+  if(p.retired||s.stats[id]||s.history.some(h=>h.stats?.some(a=>a[0]===id)))w.alumni[id]??={name:p.name,position:p.primaryPos,retired:p.retired||null};
   delete w.people[id];delete w.contracts[id];
  }
 }

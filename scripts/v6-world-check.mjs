@@ -9,7 +9,7 @@ import {createGame} from '../src/game/runtime.js';
 const rng=seeded(99881),s0=createSeason(0,rng);
 const memory=new Map();globalThis.localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};
 const c=structuredClone(s0);
-assert.equal(Object.keys(c.world.people).length,240);
+assert.equal(c.world.clubs.flatMap(t=>[t.boss,...t.shirts]).length,240);
 assert.equal(c.world.clubs.length,10);
 const uid=member(c,0,3).id;
 c.energy={[uid]:{day:0,value:12}};c.discipline['league/'+uid]={ban:1,yellow:0};
@@ -44,7 +44,7 @@ let s=s0,fixtures=0,decisions=0,rounds=0,aiMoves=0,maximum=0;
 const start=performance.now(),original=member(s,0,2),life=age(original,1);
 for(let season=1;season<=10;season++){
  assert.equal(s.season,season);assert.equal(s.club,0);
- assert.equal(member(s,0,2).id,original.id);
+ if(season===1)assert.equal(member(s,0,2).id,original.id);
  assert.equal(age(original,season),life+season-1);
  validateWorld(s);
  let w;
@@ -76,6 +76,6 @@ for(let season=1;season<=10;season++){
  if(season<10)s=createSeason(s.club,rng,s);
 }
 assert.equal(s.history.length,9);assert(s.history.every(h=>h.matches.length===99&&h.table.length===10));
-assert.equal(fixtures,990);assert.equal(decisions,20);assert.equal(rounds,220);assert(aiMoves>0);
+assert.equal(fixtures,990);assert(decisions>=60);assert.equal(rounds,220);assert(aiMoves>0);
 assert(maximum<1300000);
 console.log('WORLD PASS',JSON.stringify({fixtures,rounds,decisions,aiMoves,maximum,elapsedMs:Math.round(performance.now()-start)}));

@@ -7,7 +7,7 @@ import {answer,advanceDate} from '../src/game/competition/calendar.js';
 import assert from 'node:assert/strict';
 const browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- const original=fs.readFileSync('coach-preview/Football-V6.0.html','utf8');
+ const original=fs.readFileSync('coach-preview/Football-V6.1.html','utf8');
  // In a disposable harness only, capture the module export to advance the actual clock.
  fs.writeFileSync('manual.html',original.replace('try{await import(URL','try{globalThis.testApp=await import(URL'));
  const url=pathToFileURL('manual.html').href,page=await browser.newPage();
@@ -23,7 +23,7 @@ try{
  await page.click('[data-do="import/1"]');
  await (await page.$('#upload')).uploadFile('old.json');
  await page.waitForSelector('.match');
- const snap=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('football-v6-1')));
+ const snap=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('football-v61-1')));
  assert.equal((await snap()).energy.H03.value,74);
  if(await page.$('[data-do="advance"]'))await page.click('[data-do="advance"]');
  await page.waitForSelector('[data-do="play"]');
@@ -60,7 +60,7 @@ try{
  await page.click('[data-do="import/2"]');
  await (await page.$('#upload')).uploadFile('Football-V6-save-1.json');
  await page.waitForSelector('.match');
- const copy=await page.evaluate(()=>JSON.parse(localStorage.getItem('football-v6-2')));
+ const copy=await page.evaluate(()=>JSON.parse(localStorage.getItem('football-v61-2')));
  assert.deepEqual(copy.stats,end.stats);assert.notEqual(copy.session,end.session);
  assert.deepEqual(failures,[]);
  console.log('MANUAL AND IMPORT PASS',JSON.stringify(full));

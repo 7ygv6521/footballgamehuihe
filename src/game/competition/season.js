@@ -162,6 +162,7 @@ function closeCup(s){
 export function ensureCareer(s){
  if(!s)return s;
  if(!s.world){
+  delete s.directorVersion;
   s.world=buildWorld(CLUBS,s.club,{worldId:'legacy-'+s.club+'-'+s.season});
   s.schema=6;s.stats={};
   const byId={};

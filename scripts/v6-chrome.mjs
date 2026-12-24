@@ -14,9 +14,9 @@ page.on('console',m=>{if(m.type()==='error')console.log('console',m.text().slice
 const wait=async sel=>page.waitForSelector(sel,{visible:true,timeout:12500});
 const click=async sel=>{await wait(sel);await page.click(sel);await page.waitForFunction(()=>!document.querySelector('#app[aria-busy]'),{timeout:210000})};
 const doIt=async key=>click('[data-do="'+key+'"]');
-const save=async(n=1)=>page.evaluate(n=>JSON.parse(localStorage.getItem('football-v6-'+n)),n);
+const save=async(n=1)=>page.evaluate(n=>JSON.parse(localStorage.getItem('football-v61-'+n)),n);
 const shot=async name=>page.screenshot({path:'proof/'+name+'.png',fullPage:true});
-const url=pathToFileURL('coach-preview/Football-V6.0.html').href;
+const url=pathToFileURL('coach-preview/Football-V6.1.html').href;
 try{
  await page.setViewport({width:1440,height:960});
  await page.goto(url);
@@ -30,7 +30,7 @@ try{
  assert.equal((await save()).world.clubs[3].shirts[3],'academy-3-17');
  await doIt('go/tactics');
  await page.select('[data-pick=formation]','1');
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('football-v6-1')).plan.formation===1);
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('football-v61-1')).plan.formation===1);
  await shot('tactics');
  for(const tab of ['calendar','league','club','boss','save']){
   await doIt('go/'+tab);assert.equal(await page.$eval('.title h2',h=>h.textContent.length>0),true);
@@ -64,11 +64,14 @@ try{
  await page.goto(url);await doIt('load/1');
  const data=await save();
  const {recordResult,currentWeek}=await import('../src/game/competition/season.js');
+ const {answer,waiting}=await import('../src/game/competition/calendar.js');
+ const clear=()=>{while(waiting(data)){const m=waiting(data);assert(answer(data,m.id,m.choices[0][0]))}};
  while(currentWeek(data)){
+  clear();
   for(const f of currentWeek(data).games.filter(g=>g.away!==null&&!g.result))
    recordResult(data,f.id,f.away===3?{home:0,away:3}:{home:3,away:0});
  }
- await page.evaluate(s=>localStorage.setItem('football-v6-1',JSON.stringify(s)),data);
+ clear();await page.evaluate(s=>localStorage.setItem('football-v61-1',JSON.stringify(s)),data);
  await page.reload();await doIt('load/1');await doIt('go/boss');
  await click('[data-award="champ"][data-trait="prestige"]');
  assert.equal((await save()).manager.prestige,35);

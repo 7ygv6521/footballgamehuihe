@@ -1,0 +1,12 @@
+import {CLUBS} from './season.js';
+export const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+export const money=k=>(k/10).toLocaleString('zh-CN',{maximumFractionDigits:1})+' 万';
+export const mark=(c,small='')=>'<span class="shield '+small+'" style="--h:'+([153,208,22,267,189,115,348,181,220,40][c]??150)+'">'+CLUBS[c].slice(0,1)+'</span>';
+export const orders={attack:'高位压迫',possession:'控球渗透',wing:'边路进攻',counter:'防守反击',defend:'低位固守'};
+export const lanes={balanced:'平衡',left:'左路',center:'中路',right:'右路'};
+export const opts=(items,key)=>Object.entries(items).map(([v,t])=>'<option value="'+v+'" '+(String(key)===v?'selected':'')+'>'+esc(t)+'</option>').join('');
+export const select=(name,items,key)=>'<select aria-label="'+name+'" data-pick="'+name+'">'+opts(items,key)+'</select>';
+export const btn=(action,title,cls='',attrs='')=>'<button type="button" data-do="'+action+'" class="'+cls+'" '+attrs+'>'+title+'</button>';
+export const card=(title,body,aside='')=>'<section><div class="line"><h3>'+title+'</h3>'+aside+'</div>'+body+'</section>';
+export const grid=(head,rows)=>'<div class="table"><table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+export const row=(values,on)=>'<tr class="'+(on?'mine':'')+'">'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';

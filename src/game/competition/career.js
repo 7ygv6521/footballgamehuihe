@@ -1,10 +1,14 @@
+import {renew,project,recruit,quote,focusPlayer,marketOpen,roster} from './deals.js';
+import {retiring} from './talent.js';
+const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all'});
+let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult} from './season.js';
 import {advanceDate,waiting,answer,mine} from './calendar.js';
 import {exchange,seeded} from './world.js';
 import {showManager} from './manager-view.js';
 import {claim,fmt} from './honours.js';
 import {read,change,active,select,slots,legacy,decode,install,rawSave,beginFixture} from './save.js';
-import {office,lobby} from './office.js';
+import {office,lobby,paintHeads} from './office.js';
 
 const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
 let s=null,tab='home',pick=1,busy=false,slot=1,formSlot=0,importSlot,timeout,stop=false;
@@ -13,13 +17,13 @@ function tell(message,keep=false){
  if(!keep)timeout=setTimeout(()=>{notice.textContent=''},4500);
 }
 function render(){
- app.innerHTML=s?office(s,tab,slot,pick):lobby(formSlot);
+ app.innerHTML=s?office(s,tab,slot,pick,view):lobby(formSlot);paintHeads();
  const m=document.getElementById('manager');
  if(m){showManager(m,s,busy);m.querySelector('details').open=true}
 }
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
- select(n);slot=n;s=value;formSlot=0;tab='home';pick=1;render();
+ select(n);slot=n;view=blank();s=value;formSlot=0;tab='home';pick=1;render();
 }
 async function commit(edit){
  const next=await change(live=>{edit(live);return live},slot,s);
@@ -101,6 +105,19 @@ app.addEventListener('change',e=>{
  const field=e.target.dataset.pick;if(!field||!s)return;
  const val=e.target.value;
  run(async()=>{
+  if(field.startsWith('train/')){
+   await commit(l=>{if(!focusPlayer(l,field.split('/')[1],+val))throw Error('专项名单已满，请先让另一名队员退出')});
+   render();return;
+  }
+  if(['marketFilter','marketPos','out','newsKind','newsClub'].includes(field)){
+   if(field==='marketFilter')view.filter=+val;
+   if(field==='marketPos')view.pos=+val;
+   if(field==='out')view.out=val;
+   if(field==='newsClub')view.newsClub=+val;
+   if(field==='newsKind')view.newsKind=val;
+   if(field.startsWith('market'))view.out=view.uid='';
+   render();return;
+  }
   await commit(live=>{
    const plan=live.plan;
    if(field.startsWith('starter/')){
@@ -131,6 +148,23 @@ app.addEventListener('click',e=>{
    link.href=URL.createObjectURL(new Blob([rawSave(+a)],{type:'application/json'}));
    link.download='Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
   }
+  if(cmd==='target'){
+   if(tab!=='market')view=blank();
+   tab='market';view.uid=a;view.out='';render();
+   if(innerWidth<=850)document.querySelector('[data-pick=out]')?.closest('section').scrollIntoView();
+   return;
+  }
+  if(cmd==='profile'){pick=+a;tab='team';render();window.scrollTo(0,0);return}
+  if(['sign','build','renew'].includes(cmd)){
+   const message=cmd==='sign'?'用 '+s.world.people[a].name+' 接替 '+s.world.people[value].name+'，立即变更合同和注册名单？':cmd==='build'?'确认拨款扩建？本季只能建设一项。':'确认支付签字费并续约两季？';
+   if(!confirm(message))return;
+   await commit(live=>{
+    const ok=cmd==='sign'?recruit(live,a,value):cmd==='build'?project(live,a):renew(live,a);
+    if(!ok)throw Error('条件已变化，请重新选择');
+   });
+   if(cmd==='sign'){view=blank();pick=s.world.clubs[s.club].shirts.indexOf(a)+1;tab='team';window.scrollTo(0,0)}
+   tell(cmd==='sign'?'新援已进入名单，请检查首发。':cmd==='build'?'设施已升级':'已完成续约');render();return;
+  }
   if(cmd==='go'){
    tab=a;
    if(a==='mail'&&s.inbox.some(m=>!m.read))await commit(l=>l.inbox.forEach(m=>m.read=true));
@@ -145,7 +179,9 @@ app.addEventListener('click',e=>{
   }
   if(cmd==='simulate'){await simulate();return}
   if(cmd==='next'){
-   s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
+   const departures=roster(s,s.club).filter(p=>s.world.contracts[p.id].until===s.season||retiring(s,p));
+   if(departures.length&&!confirm('未续约或退役 · '+departures.map(p=>p.name).join('、')+'。进入新赛季后将由青训补入，继续吗？'))return;
+   view=blank();s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
    tab='home';render();return;
   }
   if(cmd==='swap'){
@@ -162,13 +198,14 @@ app.addEventListener('click',e=>{
    await commit(l=>{if(!answer(l,a,value))throw Error('该决定已处理')});tab='home';
   }
   if(cmd==='advance'){
+   if(marketOpen(s)&&s.world.clubs[s.club].trades<2&&!confirm('推进日历将关闭当前转会窗口，继续吗？'))return;
    await commit(l=>advanceDate(l,table(l)));tab=waiting(s)?'mail':'home';
   }
   render();
  });
 });
 window.addEventListener('storage',e=>{
- if(!busy&&s&&e.key==='football-v6-'+slot){s=read(slot);render()}
+ if(!busy&&s&&e.key==='football-v61-'+slot){s=read(slot);render()}
 });
 try{
  const query=new URLSearchParams(location.search);
