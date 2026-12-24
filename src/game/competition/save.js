@@ -4,7 +4,7 @@ import {validateDirector,validateSeason} from './validate.js';
 import {STORE_KEY,ensureCareer,CLUBS} from './season.js';
 import {validateWorld,id} from './world.js';
 export const slots=[1,2,3];
-const prefix='football-v65-';
+const prefix='football-v66-';
 const key=n=>{if(!slots.includes(n))throw Error('存档位置无效');return prefix+n};
 export const active=()=>slots.includes(+localStorage.getItem(prefix+'active'))?+localStorage.getItem(prefix+'active'):1;
 export const select=n=>{key(n);localStorage.setItem(prefix+'active',n)};

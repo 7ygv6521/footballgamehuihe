@@ -35,7 +35,7 @@ export function advanceLife(s,w){
  }
  while(L.today<matchDay(w)){
   dayLife(L,s,++L.today,L.H,null);
-  if(L.queue.length){s.day=L.today;return false}
+  if(L.queue.length||brief(s,L.today)){s.day=L.today;return false}
  }
  return true;
 }
@@ -98,44 +98,73 @@ export function validateLife(s){
  if(L.open.some(id=>!L.history[id-1]?.track)||L.history.some((e,i)=>e.id!==i+1||!e.answer||!e.result)||L.queue.some((e,i)=>e.id!==L.history.length+i+1||!Array.isArray(e.choices)||e.choices.length!==3||!e.actors.every(id=>L.people[id])))throw Error('事件进度不完整');
 }
 
+
 import {book,readDate,settle} from './chapters.js';
+import {quick,draw} from './director-events.js';
 import {change} from './life.js';
-import {years,retiring} from './talent.js';
-export function chapters(s,w,rows){
+import {years,retiring,bond} from './talent.js';
+function frame(s){
  const L=s.life,c=s.club,t=s.world.clubs[c];
- const f=w.games.find(g=>g.away!==null&&g.result&&[g.home,g.away].includes(c));
- if(!L||s.trialLife||!f)return;
- const op=f.home===c?f.away:f.home,rank=rows.findIndex(v=>v.club===c)+1;
- const {home,away,penaltyWinner:pen}=f.result;
  const squad={},names={};
  for(const team of s.world.clubs)for(const id of team.shirts){
   const p=s.world.people[id];if(!p)continue;
   names[id]=p.name;squad[id]=[team.id,group(p),years(s,p),0,retiring(s,p)?1:0];
  }
- const b=L.book??=book();
- const F={y:s.season,team:c,seed:s.world.seed,clubs:s.world.clubs.map(v=>v.name),squad,names,
-   drafts:s.draftMemory||[],assistant:t.staff[0].name,chair:L.people['board'+c].name,fan:L.people['fans'+c].name,
-   acts:L.history.filter(v=>['机会','物品'].includes(v.k)).map(v=>({y:v.year,d:v.day,k:v.k,a:v.a,b:v.b,fo:v.follow,item:v.item,fight:v.fight}))};
+ const assistant=t.staff[0].id,doctor=t.staff[3].id,chair='board'+c,fan='fans'+c;
+ return {y:s.season,team:c,seed:s.world.seed,clubs:s.world.clubs.map(v=>v.name),squad,names,
+    people:L.people,coach:t.boss,assistant,doctor,chair,fan,
+    jobs:{[assistant]:'助教',[doctor]:'队医',[chair]:'董事长',[fan]:'球迷会代表'},
+    rel:(i,k)=>Math.max(-2,Math.min(2,Math.round((bond(s,i,k)-50)/20))),
+    drafts:s.draftMemory||[],acts:L.history.filter(v=>['机会','物品'].includes(v.k)).map(v=>({y:v.year,d:v.day,k:v.k,a:v.a,b:v.b,fo:v.follow,item:v.item,fight:v.fight}))};
+}
+function brief(s,d){
+ const L=s.life;
+ if(d<3||d>118||!L.book||L.queue.length||L.stage)return false;
+ const base=L.history.filter(v=>v.year===s.season&&!v.prev&&!v.later).length;
+ const target=15+Math.floor(draw('count'+s.world.seed+'/'+s.season)*3);
+ if(base>=target||d<Math.round((base+1)*116/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4))return false;
+ const F=frame(s),e=quick(L.book,F,d);
+ if(!e)return false;
+ stage(s,F,e);return true;
+}
+export function chapters(s,w,rows){
+ const L=s.life,c=s.club;
+ const f=w.games.find(g=>g.away!==null&&g.result&&[g.home,g.away].includes(c));
+ if(!L||s.trialLife||!f)return;
+ const op=f.home===c?f.away:f.home,rank=rows.findIndex(v=>v.club===c)+1;
+ const {home,away,penaltyWinner:pen}=f.result;
+ const b=L.book??=book(),F=frame(s);
  const date=matchDay(w);
  const e=readDate(b,F,{date,r:w.round,kind:w.kind,g:f.home===c?[home,away]:[away,home],op,pen,rank,
     gap:rows[0].pts-rows[rank-1].pts,us:f.lineups[c],them:f.lineups[op]});
- if(!e)return;
- if(e.follow){
-  const q=L.history[e.follow-1];
-  q.follow=e.fixture+'。'+e.text;q.followDay=date;
-  if(e.sign)change(L,s,q,q.a,t.boss,e.sign);
-  L.stage=e;return;
- }
- (L.lastChapter??={})[e.a]=s.season*130+date;
- const actors=[...new Set([e.a,e.b,t.boss,...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
- const paras=e.lines.map(v=>{
+ if(e)stage(s,F,e);
+}
+function stage(s,F,e){
+ const L=s.life,c=s.club,t=s.world.clubs[c],{squad,names}=F;
+ const paras=(e.lines||[]).map(v=>{
    if(typeof v==='string')return v;
    const p=s.world.people[v.id];
    return {...v,name:p?.name||L.people[v.id]?.name||names[v.id],portrait:squad[v.id]?p?.portrait:null};
  });
+ if(e.follow){
+  const q=L.history[e.follow-1];
+  q.follow=e.fixture+'。'+e.text;q.followDay=e.date;q.outcome=e.path;q.checksStory=e.chances;
+  if(e.sign)change(L,s,q,q.a,t.boss,e.sign);
+  for(const [i,k,by] of e.effects||[]){
+    if(!q.actors.includes(i))q.actors.push(i);
+    if(!q.actors.includes(k))q.actors.push(k);
+    change(L,s,q,i,k,by);
+  }
+  if(e.effects?.some(([a,b,d])=>d<0&&[q.a,q.b].includes(a)&&[q.a,q.b].includes(b))&&e.date<115&&F.rel(q.a,q.b)<=-1&&t.shirts.includes(q.a)&&t.shirts.includes(q.b)){
+   L.calls.push({due:e.date+2,k:'破冰',parent:q.id});
+  }
+  L.stage={...e,paras};return;
+ }
+ (L.lastChapter??={})[e.a]=s.season*130+e.date;
+ const actors=[...new Set([e.a,e.b,t.boss,...(e.participants||[]),...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
  const lines=paras.map(v=>typeof v==='string'?v:v.name+'：“'+v.text+'”');
- L.stage={...e,id:L.serial+1,k:'手记',year:s.season,c,day:date,coach:t.boss,actors,paras,lines,contextText:e.recall,
-   effects:[],role:'赛后',u:t.staff[0].id,options:e.choices,choices:e.choices.map(v=>v.text)};
+ L.stage={...e,id:L.serial+1,k:'手记',year:s.season,c,day:e.date,coach:t.boss,actors,paras,lines,contextText:e.recall,
+   effects:[],role:'场外',u:t.staff[0].id,options:e.choices,choices:e.choices.map(v=>v.text)};
 }
 export function resolveChapter(s,id,j){
  const L=s.life,e=L?.stage;
@@ -146,6 +175,8 @@ export function resolveChapter(s,id,j){
  e.j=j;e.answer=pick?.text||'读完了';e.result=pick?.result||'已收录在执教手记。';
  if(pick?.sign)change(L,s,e,e.a,e.coach,pick.sign);
  settle(L.book,e,j,id,s.world.seed);
+ for(const [i,k,by] of e.effects0||[])change(L,s,e,i,k,by);
+ delete e.plan;delete e.effects0;
  L.serial++;L.history.push(e);L.stage=null;
  if(pick)L.note=id;
 }

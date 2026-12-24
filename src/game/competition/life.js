@@ -383,11 +383,11 @@ export function dayLife(L,s,d,H,choose){
    if(L.book?.year===s.season&&L.book.leads.includes(a)&&T-(L.lastChapter?.[a]??-999)<8)continue;
    if(A.lastAction>T-5||A.chance||A.out||!h)continue;
    const ok=(k,n=180)=>T-(L.last[a+'@'+k]??-999)>n;
-   const can=k=>T-(L.last[c+'#'+k]??-999)>18&&ok(k);
+   const can=k=>T-(L.last[c+'#'+k]??-999)>43&&ok(k);
    let k,bs=team.filter(v=>v!==p&&L.people[v.id].lastAction<T-3&&!L.people[v.id].out);
    if(!bs.length)continue;
-   if(h.gone&&d<=18&&ok('告别')&&R()<.055)k='告别';
-   else if(h.latest===d-1&&h.prevGoals>0&&can('闪光')&&R()<(h.prevGoals>=3?.85:h.now.goals===1?.26:.095))k='闪光';
+   if(h.gone&&d<=18&&can('告别')&&R()<.055)k='告别';
+   else if(h.latest===d-1&&h.prevGoals>0&&can('闪光')&&R()<(h.prevGoals>=3?.34:h.now.goals===1?.09:.032))k='闪光';
    else if(h.latest===d-1&&group(p)===3&&h.dry>=5&&can('低谷')&&R()<.38)k='低谷';
    else if(h.latest===d-1&&h.streak>=6&&can('身体')&&R()<.072)k='身体';
    else if(d>28&&d<108&&h.last.length>=5&&(!L.queue||s.weeks.filter(w=>w.kind==='league'&&matchDay(w)>=d&&w.games.some(g=>!g.result&&[g.home,g.away].includes(c))).length>=2)&&h.last.slice(-5).filter(r=>r.g).length<=2&&can('机会')&&R()<.013+.004*A.firm)k='机会';
@@ -397,9 +397,9 @@ export function dayLife(L,s,d,H,choose){
     h.next={id:f.id,other:s.world.clubs[dest].name,name:tomorrow.kind==='league'?'联赛':'杯赛'};k='婚礼';
    }
    else if(age>=32&&can('交棒')&&R()<.003)k='交棒';
-   else if(R()<.0045){
+   else if(R()<.0015){
     k=take(['物品','物品','物品','物品','聚餐','兴趣','公益','家事','采访'],R);
-    if(!ok(k,k==='物品'?70:320)||T-(L.last[c+'#'+k]??-999)<(k==='物品'?22:45))continue;
+    if(!ok(k,k==='物品'?200:320)||T-(L.last[c+'#'+k]??-999)<(k==='物品'?22:45))continue;
     if(k==='家事'&&f||k==='聚餐'&&tomorrow)continue;
    }
    if(!k)continue;

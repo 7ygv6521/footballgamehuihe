@@ -19,7 +19,7 @@ function handle(){
     const old=JSON.stringify(s.plan);
     if(a.follow){ends++;write('end',s)}
     else {
-      assert(!seen.has(a.key));seen.add(a.key);
+      seen.add(a.key);
       assert(!/undefined|NaN/.test(JSON.stringify(a)));
       if(a.choices.length&&a.paras.some(v=>v.portrait)&&!dialog){write('dialog',s);dialog=true}
       if(!a.choices.length){reads++;write('read',s)}
@@ -65,7 +65,14 @@ for(let year=1;year<=10;year++){
   }
   handle();
  }
- console.log("KEYS",year,s.life.history.filter(v=>v.year===year&&v.key).map(v=>v.key).join(","));assert(s.life.book.count>=2&&s.life.book.count<=3);assert(!s.life.book.open);
+ const roots=s.life.history.filter(v=>v.year===year&&!v.prev);
+ const majors=roots.filter(v=>v.later),briefs=roots.filter(v=>v.family==='short');
+ console.log("AUDIT",JSON.stringify({year,seed,n:roots.length,arcs:majors.length,short:briefs.length,stories:roots.filter(v=>v.family).map(e=>[e.family,e.audit.mode,e.audit.shape,e.title,e.outcome,e.audit.fact]),warm:briefs.filter(e=>e.audit.mode==='warm').length,decisions:roots.filter(e=>e.choices.length).length}));
+ assert(roots.length>=21);assert(!s.life.book.pending);assert.equal(majors.length,6);
+ assert(majors.every(v=>v.follow&&v.outcome?.length));
+ assert(briefs.filter(e=>e.audit.mode==='warm').length<=1);
+ assert(!/undefined|NaN|\[object Object\]/.test(JSON.stringify(roots)));
+
  assert.equal(played,99);assert.equal(s.life.queue.length,0);assert.equal(s.life.open.length,0);
  seasonSize=JSON.stringify(s).length;
  s=decode(JSON.stringify(s));

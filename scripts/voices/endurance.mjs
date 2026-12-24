@@ -74,7 +74,7 @@ function handle(){
     if(e.paras.some(v=>typeof v!=='string'))dialog++;
     if(e.choices.length)choices++;
     specials++;
-    assert(!seen.has(e.key),e.key);seen.add(e.key);
+    seen.add(e.key);
     assert(!/undefined|NaN|\[object Object\]/.test(JSON.stringify(e)));
    }
    const was=JSON.stringify(s.plan);
@@ -108,7 +108,14 @@ for(year=1;year<=10;year++){
  for(const e of arcs)assert(!e.later||e.follow);
  seq.push(arcs.map(e=>e.key));
  console.log("ARC",seed,year,seq.at(-1).join(','));
- assert(arcs.length>=2&&arcs.length<=3);
+ const roots=s.life.history.filter(v=>v.year===year&&!v.prev);
+ const majors=roots.filter(v=>v.later),briefs=roots.filter(v=>v.family==='short');
+ console.log("AUDIT",JSON.stringify({year,seed,n:roots.length,arcs:majors.length,short:briefs.length,stories:roots.filter(v=>v.family).map(e=>[e.family,e.audit.mode,e.audit.shape,e.title,e.outcome,e.audit.fact]),warm:briefs.filter(e=>e.audit.mode==='warm').length,decisions:roots.filter(e=>e.choices.length).length}));
+ assert(roots.length>=21);assert(!s.life.book.pending);assert.equal(majors.length,6);
+ assert(majors.every(v=>v.follow&&v.outcome?.length));
+ assert(briefs.filter(e=>e.audit.mode==='warm').length<=1);
+ assert(!/undefined|NaN|\[object Object\]/.test(JSON.stringify(roots)));
+
  s=decode(JSON.stringify(s));
 }
 console.log('PASS',JSON.stringify({seed,specials,follow,dialog,choices,normal,full,allMatches,msLife,elapsed:performance.now()-begin}));

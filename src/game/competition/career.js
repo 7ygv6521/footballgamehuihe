@@ -263,7 +263,7 @@ app.addEventListener('click',e=>{
  });
 });
 window.addEventListener('storage',e=>{
- if(!busy&&s&&e.key==='football-v65-'+slot){s=read(slot);render()}
+ if(!busy&&s&&e.key==='football-v66-'+slot){s=read(slot);render()}
 });
 try{
  const query=new URLSearchParams(location.search);
