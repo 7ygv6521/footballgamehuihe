@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>十季留档 · 教练手记</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0d1a16;color:#e8f0e9;font:16px/1.7 system-ui,"Microsoft Yahei",sans-serif}main{max-width:820px;margin:32px auto;padding:0 18px}h1{font-size:30px;margin:8px 0}h2{font-size:21px;margin:0 0 8px}p{margin:7px 0}small{color:#b1c4b7}a,em{color:#caf87d;font-style:normal}header{display:flex;gap:14px;flex-wrap:wrap}nav{position:sticky;top:0;background:#0d1a16;padding:12px 0;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #375045}button,input,select{font:inherit;color:inherit;background:#18352c;border:1px solid #416453;border-radius:9px;padding:7px 12px;min-width:0}button{cursor:pointer}button.active{background:#caf87d;color:#102316}article{padding:20px 0;border-bottom:1px solid #345045}blockquote{border-left:2px solid #77996d;margin:12px 0;padding:8px 15px;background:#142a22}strong{color:#f3d493}summary{cursor:pointer;font-size:14px;color:#acbfaf}input{flex:1;min-width:120px}#people{margin:14px 0;display:flex;gap:6px;flex-wrap:wrap}#stats{color:#f5d694}#more{width:100%;margin:20px 0}#career{font-size:14px;white-space:pre-line}</style></head>
+<body><main><header><a href="career.html">进入游戏 ↗</a><a href="dialogue.txt" download>下载全部原文</a><a href="dialogue.json" download>下载 JSON</a></header>
+<h1>十季留档 · 教练手记</h1><p>10 支球队，2,442 次决定。这里保留程序原文，教练由脚本扮演。每季海港城联赛首战用完整引擎，其他赛果取自上版比赛样本，按当季阵容重分配出场、进球和助攻。</p>
+<small>第 1 季分位置抽签，第 3 季加抽一位新秀。姓名包括主角和参与事件的队友。</small>
+<div id="people"></div><p id="career"></p><nav><input placeholder="输入人名、事件或台词" aria-label="搜索"><select aria-label="赛季"><option value="">所有赛季</option></select><select aria-label="事件类型"><option value="">全部事件</option></select></nav>
+<p id="stats">正在整理手记…</p><div id="feed"></div><button id="more" hidden>继续查看</button></main>
+<script type="module">
+const el=t=>document.querySelector(t),[season,type]=document.querySelectorAll('select'),box=el('input'),people=el('#people'),feed=el('#feed'),more=el('#more');
+const tag=(t,p,text)=>{let n=document.createElement(t);n.textContent=text;p.append(n);return n};
+try{
+const [data,samples]=await Promise.all(['dialogue','five'].map(async p=>(await fetch('./'+p+'.json')).json()));
+for(let i=1;i<=10;i++)season.add(new Option('第 '+i+' 季',i));
+for(let v of new Set(data.map(e=>e.类别)))type.add(new Option(v,v));
+let who=null,list=[],cursor=0;
+for(const p of [null,...samples]){
+ const b=tag('button',people,p?.姓名||'全联赛');
+ b.onclick=()=>{who=p;for(const btn of people.children)btn.classList.toggle('active',btn===b);box.value=season.value=type.value='';draw()};
+}
+function next(){
+ for(const e of list.slice(cursor,cursor+30)){
+  const row=tag('article',feed,'');row.id='event'+e.编号;
+  tag('small',row,'#'+e.编号+'　'+e.球队+' · 第'+e.赛季+'季　'+e.日期);
+  tag('h2',row,e.事件);
+  tag('small',row,[e.当事人,e.队友,e.职员或代表,'主教练'+e.主教练].join(' · '));
+  if(e.源事件){let b=tag('button',row,'前情 #'+e.源事件);b.onclick=()=>{who=null;list=data.filter(d=>d.编号===e.源事件||d.编号===e.编号||d.源事件===e.编号);render()}}
+  if(e.同伴往事)tag('p',row,e.同伴往事);
+  const q=tag('blockquote',row,'');for(const line of e.对话)tag('p',q,line);
+  const details=tag('details',row,'');tag('summary',details,'查看全部回答');for(let v of e.可选回应)tag('p',details,v);
+  tag('em',row,'教练选择　'+e.决定);tag('p',row,e.结果);
+  if(e.关系变化.length)tag('strong',row,e.关系变化.join('　'));
+  if(e.后续)tag('p',row,(e.后续日期||'后续')+'　'+e.后续);
+ }
+ cursor+=30;more.hidden=cursor>=list.length
+}
+function render(){feed.replaceChildren();cursor=0;el('#stats').textContent=list.length+' 条记录';next()}
+function draw(){
+ el('#career').textContent=who?who.经历.map(y=>'第'+y.year+'季　'+y.club+'　'+y.age+'岁　'+y.played+'场　'+y.goals+'球　'+y.assists+'助攻　'+y.trophy).join('\n'):'';
+ list=(who?who.事件:data).filter(e=>(!type.value||type.value===e.类别)&&(!season.value||e.赛季==season.value)&&JSON.stringify(e).includes(box.value.trim()));render()
+}
+more.onclick=next;box.oninput=season.onchange=type.onchange=draw;people.firstChild.click()
+}catch{el('#stats').textContent='记录加载失败，请刷新或下载上方原文。'}
+</script></body></html>
