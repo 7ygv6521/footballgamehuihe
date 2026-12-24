@@ -1,3 +1,6 @@
+import {culture} from './people.js';
+import {character} from './office62.js';
+import {pending} from './deals.js';
 import {exchange} from './world.js';
 import {ban,mine} from './calendar.js';
 import {CLUBS,currentWeek,table} from './season.js';
@@ -16,7 +19,7 @@ export function dossier(s,id,who){
  const total=stints.reduce((v,r)=>v.map((x,i)=>x+r[3+i]),[0,0,0]);
  const available=s.listed.includes(id)||s.prospects.includes(id)||s.world.free.includes(id)&&!s.signed.includes(id);
  const team=a?.club;
- const facts=p&&a?who(s,p)+'<p>'+(CLUBS[team]||'暂无一队合同')+' · '+esc(p.foot)+' · '+(team!=null?'合同至第 '+a.until+' 季 · 周薪 '+money(a.wageK):'等待签约')+'</p>'+
+ const facts=p&&a?who(s,p)+character(s,p)+'<p>'+(CLUBS[team]||'暂无一队合同')+' · '+esc(p.foot)+' · '+(team!=null?'合同至第 '+a.until+' 季 · 周薪 '+money(a.wageK):'等待签约')+'</p>'+
   '<div class="diffs">'+skills.map((x,i)=>'<div><small>'+x+'</small><b>'+p.attributes[i]+'</b></div>').join('')+'</div>':
   '<h2>'+nameOf(s,id)+'</h2><p>'+(s.world.alumni[id]?.retired?'第 '+s.world.alumni[id].retired+' 季退役':'已离开本联赛')+'</p>';
  const move=available?btn('compare/'+id,'查看交易条件','primary'):team===s.club?btn('profile/'+(club(s).shirts.indexOf(id)+1),'进入球队档案','primary'):'';
@@ -31,7 +34,7 @@ export function clubReport(s,c){
  const titles=s.history.filter(h=>h.league===c).length,cups=s.history.filter(h=>h.cup===c).length;
  const games=s.weeks.flatMap(w=>w.games).filter(g=>g.result&&[g.home,g.away].includes(c));
  const next=s.weeks.flatMap(w=>w.games).find(g=>!g.result&&g.away!==null&&[g.home,g.away].includes(c));
- return card(t.name+' · 球队档案','<p>主教练 '+esc(boss.name)+' · 本季 '+r.pts+' 分 · 历届联赛冠军 '+titles+' 次 · 历届杯赛冠军 '+cups+' 次</p>'+
+ return card(t.name+' · 球队档案','<p>'+culture(c)[0]+' · 声望 '+t.reputation+' · '+culture(c)[1]+'</p><p>主教练 '+esc(boss.name)+' · 本季 '+r.pts+' 分 · 历届联赛冠军 '+titles+' 次 · 历届杯赛冠军 '+cups+' 次</p>'+
  (next?'<p>下场　'+CLUBS[next.home]+' 对 '+CLUBS[next.away]+'</p>':'')+
  '<details open><summary>注册名单 · 23 人</summary>'+grid(['球员','位置','岁','评分','场','球','助'],squad.map(p=>{
   const n=s.stats[p.id]?.teams[c];return row([reportLink(s,p.id),grades[group(p)],years(s,p),rating(p),n?.games||0,n?.goals||0,n?.assists||0],s.listed.includes(p.id));
@@ -61,7 +64,7 @@ export function race(s){
 // Offer one explicit lineup change. Never auto-select on behalf of the manager.
 export function placeOptions(s,uid){
  const t=club(s),n=t.shirts.indexOf(uid)+1,p=s.world.people[uid],starts=s.plan.starters;
- if(!n||!s.promises.some(q=>q.uid===uid&&!q.done))return {reason:'已结束'};
+ if(!n||!pending(s,uid))return {reason:'已结束'};
  const next=s.weeks.find(w=>mine(s,w));
  if(next&&ban(s,next.kind,s.club,n))return {reason:'下一场已排定比赛停赛'};
  if(starts.includes(n))return {reason:'已列入首发计划'};

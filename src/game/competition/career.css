@@ -174,3 +174,25 @@ select[data-pick^="train/"]{font-size:13px;min-height:34px;padding:6px 8px}
 .working.small>div>:not(.browse,h3){display:none}
 body:has(.working.small) main{padding-bottom:86px}
 [data-warm]{margin-top:12px}
+
+.deskline,.bids,.offer,.staffed{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.deskline,.offer,.staffed{justify-content:space-between}
+.deskline,.bids{padding:11px 16px;border:1px solid #375448;background:#142920;border-radius:11px;margin-bottom:14px}
+.bids small,.staffed b,.shortlist small{color:var(--gold)}
+.temper{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:14px 0 8px}
+.temper i{display:flex;gap:2px;margin-top:5px}
+.temper b{background:#abdc80;border-radius:1px;flex:1;height:5px}
+.temper .off{background:#365046}
+.offer{border-top:1px solid var(--edge);padding:10px 0}
+.offer button{font-size:14px;min-height:33px;padding:4px 14px}
+.auction{border-top:1px solid #825d37;padding-top:12px;margin-top:10px}
+.auction strong{color:var(--gold)}
+.job{display:grid;gap:14px}
+.shortlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.shortlist button{display:grid;text-align:left;gap:4px;background:#1b362b}
+.shortlist button:not(:disabled):hover{background:#254c3a}
+.shortlist small{letter-spacing:2px}
+.shortlist span{color:var(--lime);font-size:14px}
+.staffed{background:#1c3b2f;padding:14px;border-radius:10px}
+.transfers>div:last-child>section:first-child{position:static}
+@media(max-width:520px){.shortlist button{padding:7px;font-size:14px}.temper small{font-size:12px}.offer b{font-size:14px}.actions button{white-space:normal}.temper{gap:6px}aside nav{grid-template-columns:repeat(5,minmax(0,1fr))}aside nav button:nth-child(7),aside nav button:first-child{grid-column:span 2}}

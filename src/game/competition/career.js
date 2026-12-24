@@ -1,3 +1,5 @@
+import {hire,applicant,staffRoles} from './people.js';
+import {bid,proposal,terms} from './deals.js';
 import {giveStart} from './retention.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
 import {scenarios} from './digest.js';
@@ -124,6 +126,11 @@ app.addEventListener('change',e=>{
  const field=e.target.dataset.pick;if(!field||!s)return;
  const val=e.target.value;
  run(async()=>{
+  if(field==='scoutGroup'){
+   if(![0,1,2,3].includes(+val))return;
+   await commit(l=>l.world.clubs[l.club].scoutGroup=+val);
+   render();tell('下次考察将按这个位置寻找');return;
+  }
   if(field.startsWith('train/')){
    await commit(l=>{if(!focusPlayer(l,field.split('/')[1],+val))throw Error('专项名单已满，请先让另一名队员退出')});
    render();return;
@@ -176,6 +183,23 @@ app.addEventListener('click',e=>{
    const link=document.createElement('a');
    link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
    link.download=cmd==='rescue'?'Football-V62-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+  }
+  if(cmd==='hire'){
+   const q=applicant(s,s.club,+a,+value);
+   if(!confirm('聘任'+q.name+'担任'+staffRoles[a][0]+'至赛季末，支付 '+q.fee/10+' 万？'))return;
+   await commit(l=>{if(!hire(l,+a,+value))throw Error('岗位已满或周转金不足')});
+   tell(q.name+' 已加入教练组');render();return;
+  }
+  if(cmd==='bid'){
+   const k=+b.dataset.do.split('/')[3],d=proposal(s,a,value,k);
+   if(d.reason)throw Error(d.reason);
+   const name=s.world.people[a].name;
+   if(!confirm('以'+terms[k]+'争取'+name+'，周薪 '+d.salary/10+' 万，若签约将由他取代'+s.world.people[value].name+'，签约支出 '+d.cost/10+' 万。'+(k===2?'须按约出场 4 次。':'')+'落选将由对手签下，确认报价？'))return;
+   let result;
+   await commit(l=>{result=bid(l,a,value,k);if(!result)throw Error('转会条件有变化，请重新查看')});
+   view=blank();
+   if(result==='won'){tab='team';pick=s.world.clubs[s.club].shirts.indexOf(a)+1}
+   window.scrollTo(0,0);render();tell(result==='won'?name+' 接受了合同。'+(k===2?'已登记四次出场承诺。':''):name+' 选择了'+s.world.clubs[d.b.c].name+'，未扣款。');return;
   }
   if(cmd==='give'){
    const shirt=Number(document.getElementById('promise-'+a).value);

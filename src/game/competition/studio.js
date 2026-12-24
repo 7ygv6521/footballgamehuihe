@@ -1,3 +1,5 @@
+import {character,candidates,raceList} from './office62.js';
+import {liveBid} from './deals.js';
 import {clubReport,reportLink,race,dossier,promiseAction} from './retention.js';
 export const inspectPlayer=(s,id)=>dossier(s,id,who);
 import {snapshot,scenarios} from './digest.js';
@@ -31,7 +33,7 @@ const stat=(title,val)=>'<div><small>'+title+'</small><b>'+val+'</b></div>';
 const list=(s,arr)=>arr.map(n=>'<article class="ticker"><small>'+dateLabel(s,n.day).slice(5,10)+'　'+esc(n.what)+'</small><div><b>'+CLUBS[n.c]+'　'+esc(n.name)+'</b><p>'+esc(n.detail)+'</p></div></article>').join('')||'<p>暂无变化</p>';
 export function playerCard(s,p){
  const t=club(s),a=s.world.contracts[p.id],deal=renewal(s,p);
- return who(s,p)+'<div class="line"><small>信任 '+p.trust+' · '+badge(p)+'</small><small>成长空间 '+p.room+' 点</small></div>'+
+ return who(s,p)+character(s,p)+'<div class="line"><small>信任 '+p.trust+' · '+badge(p)+'</small><small>成长空间 '+p.room+' 点</small></div>'+
  '<p>周薪 '+money(a.wageK)+'　'+(retiring(s,p)?'本季后退役':'合约至第 '+a.until+' 季')+'</p>'+
  (a.until===s.season&&!retiring(s,p)?deal.reason?'<p class="warn">'+deal.reason+'</p>':btn('renew/'+p.id,'续约两季 · 周薪 '+money(deal.salary)+'<br>签字费 '+money(deal.cost),'primary'):'')+
  '<p>信任影响续约要价，低于 28 拒绝续约。精神仍是独立比赛属性。</p>'+
@@ -69,21 +71,21 @@ export function marketView(s,state){
  const player=items.find(p=>p.id===state.uid)||items[0];
  const filters='<div class="actions">'+select('marketFilter',tabNames,state.filter)+select('marketPos',{'-1':'全部位置',...grades},state.pos)+'</div>';
  const intro='<div class="metrics">'+stat('窗口',open?'开放 · '+(2-t.trades)+' 笔':'已关闭')+stat('可用资金',money(t.balance))+stat('周薪总额',money(payroll(s,t)))+stat('签约周薪上限',money(ceiling(t)))+'</div>';
- const names=grid(['候选','位置','岁','评分','空间','来源'],items.map(p=>row([btn('target/'+p.id,esc(p.name),'link'),grades[group(p)],years(s,p),rating(p),p.room,CLUBS[w.contracts[p.id].club]||tabNames[source(p.id)]],player===p)));
+ const names=grid(['候选','位置','岁','评分','空间','来源'],items.map(p=>row([btn('target/'+p.id,esc(p.name),'link'),grades[group(p)],years(s,p),rating(p),p.room,liveBid(s,p.id)?'<span class="warn">竞价</span>':s.discovered.includes(p.id)?'球探':CLUBS[w.contracts[p.id].club]||tabNames[source(p.id)]],player===p)));
  let compare='<p>没有符合要求的人选，请调整筛选条件。</p>';
  if(player){
   const possible=roster(s,s.club).filter(p=>group(p)===group(player)).sort((a,b)=>rating(a)-rating(b));
   const pick=possible.find(p=>p.id===state.out)||possible.find(p=>!quote(s,t.id,player.id,p.id).reason)||possible[0];
   const d=quote(s,t.id,player.id,pick.id);
   const diff=x=>x>0?'<strong>+'+x+'</strong>':x<0?'<span class="warn">'+x+'</span>':'·';
-  compare=who(s,player)+'<small>成长空间 '+player.room+' 点 · 预计 '+retireAge(player)+' 岁退役</small>'+'<p>'+(source(player.id)===2?'与'+CLUBS[d.source]+'互换球员，结算差价。':'空出一个名额，原球员将离队。')+' 新合同三季。</p>'+
+  compare=who(s,player)+character(s,player)+'<small>成长空间 '+player.room+' 点 · 预计 '+retireAge(player)+' 岁退役</small>'+'<p>'+(source(player.id)===2?'与'+CLUBS[d.source]+'互换球员，结算差价。':'空出一个名额，原球员将离队。')+' 新合同三季。</p>'+
   '<div class="line">送出 '+select('out',Object.fromEntries(possible.map(p=>[p.id,p.name+' · '+rating(p)+' 分'])),pick.id)+'</div>'+
   '<div class="diffs">'+skills.map((x,i)=>'<div><small>'+x+'</small><b>'+player.attributes[i]+'</b> '+diff(player.attributes[i]-pick.attributes[i])+'</div>').join('')+'</div>'+
   '<p>新周薪 '+money(d.salary)+'（净变动 '+money(d.salary-wage(s,pick))+'）<br>签约后资金 '+money(t.balance-d.cost)+' · 含离队补偿 '+money(d.exit)+'</p>'+
-  (d.reason?'<p class="warn">'+esc(d.reason)+'</p>':btn('sign/'+player.id+'/'+pick.id,'确认'+(source(player.id)===3?'提拔':'签约')+'　'+(d.cost>=0?'支出 ':'收入 ')+money(Math.abs(d.cost)),'primary'));
+  (d.reason?'<p class="warn">'+esc(d.reason)+'</p>':candidates(s,player,pick.id,btn('sign/'+player.id+'/'+pick.id,'确认'+(source(player.id)===3?'提拔':'签约')+'　'+(d.cost>=0?'支出 ':'收入 ')+money(Math.abs(d.cost)),'primary')));
  }
  const end=roster(s,t.id).filter(p=>w.contracts[p.id].until===s.season||retiring(s,p));
- return intro+'<div class="cols transfers"><div>'+card('球探名单',names+'<p>季前和联赛第 9 轮后各开放一次。推进到下一轮即关闭，每队每窗两笔。必须同组换人，待兑现承诺的球员不能送走。评分按位置关键能力折算，空间为剩余可成长点数。</p>',filters)+'</div><div>'+card('引援比较',compare)+card('本季合同到期 · '+end.length,end.map(p=>'<div class="line contract">'+linkTo(s,p.id)+'<small>'+esc(p.primaryPos)+' · '+(retiring(s,p)?'退役':renewal(s,p).reason||'可续约')+'</small></div>').join('')||'<p>没有即将到期的合同。</p>')+'</div></div>';
+ return intro+raceList(s)+'<div class="cols transfers"><div>'+card('球探名单',names+'<p>季前和联赛第 9 轮后各开放一次。推进到下一轮即关闭，每队每窗两笔。必须同组换人，待兑现承诺的球员不能送走。评分按位置关键能力折算，空间为剩余可成长点数。</p>',filters)+'</div><div>'+card('引援比较',compare)+card('本季合同到期 · '+end.length,end.map(p=>'<div class="line contract">'+linkTo(s,p.id)+'<small>'+esc(p.primaryPos)+' · '+(retiring(s,p)?'退役':renewal(s,p).reason||'可续约')+'</small></div>').join('')||'<p>没有即将到期的合同。</p>')+'</div></div>';
 }
 export function finances(s){
  const t=club(s),left=18-table(s).find(x=>x.club===s.club).played;
@@ -149,7 +151,7 @@ export function logView(s,state){
  (h.decisions||[]).map(([k,v])=>'<p>'+esc(k)+' · '+esc(v)+'</p>').join('')+list({...s,season:h.season},h.news||[])+'</details>').join('');
  const transfers=s.news.filter(n=>n.c!==s.club&&['签约','交换','提拔'].includes(n.what)).length;
  const highlight=rows[0].played?CLUBS[rows[0].club]+' 以 '+rows[0].pts+' 分领跑，领先次席 '+(rows[0].pts-rows[1].pts)+' 分':'新赛季揭幕在即';
- return '<div class="cols"><div>'+card(highlight,'<p>其他九队已登记 '+transfers+' 次引援。可查看各队的合同与球员变化。</p><div class="actions">'+select('newsClub',{'-1':'所有俱乐部',...CLUBS},state.newsClub)+select('newsKind',{all:'全部动态',move:'人员流动',成长:'训练成长',续约:'续约',基建:'建设'},state.newsKind)+'</div><div class="feed">'+list(s,feed)+'</div>')+'</div><div>'+clubReport(s,state.newsClub)+card('承诺记录',promises(s))+card('历季回顾',old||'<p>完成第一个赛季后，可回顾历年决定和球队变化。</p>')+'</div></div>';
+ return '<div class="cols"><div>'+card(highlight,'<p>其他九队已登记 '+transfers+' 次引援。可查看各队的合同与球员变化。</p><div class="actions">'+select('newsClub',{'-1':'所有俱乐部',...CLUBS},state.newsClub)+select('newsKind',{all:'全部动态',move:'人员流动',成长:'训练成长',续约:'续约',基建:'建设',换帅:'换帅',聘任:'员工',回访:'回访',回应:'球员回应'},state.newsKind)+'</div><div class="feed">'+list(s,feed)+'</div>')+'</div><div>'+clubReport(s,state.newsClub)+card('承诺记录',promises(s))+card('历季回顾',old||'<p>完成第一个赛季后，可回顾历年决定和球队变化。</p>')+'</div></div>';
 }
 
 export function mandatePanel(s,full=false){
