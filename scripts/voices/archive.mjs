@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const {R,L,players,ids}=JSON.parse(fs.readFileSync('trials/career.json'));
+const clubs=['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
+const name=id=>L.people[id]?.name||players[id]?.name;
+const map=e=>({编号:e.id,赛季:e.year,日期:new Date(Date.UTC(2025+e.year,7,8+e.day)).toISOString().slice(0,10),球队:clubs[e.c],事件:e.title,类别:e.k,源事件:e.prev,同伴往事:e.contextText,当事人:name(e.a),队友:name(e.b),职员或代表:e.role+name(e.u),主教练:name(e.coach),对话:e.lines,可选回应:e.choices,决定:e.answer,结果:e.result,关系变化:e.effects.map(t=>name(t.a)+'与'+name(t.b)+' '+t.was+' → '+t.now),后续:e.follow,后续日期:e.followDay!=null?new Date(Date.UTC(2025+e.year,7,8+e.followDay)).toISOString().slice(0,10):e.reviewYear?'第'+e.reviewYear+'季':undefined,出场核对:e.checks});
+const all=L.history.map(map);
+assert(all.length===2442&&all.every(e=>e.决定&&e.结果&&e.可选回应.includes(e.决定)));
+const format=e=>Object.entries(e).filter(([k,v])=>v!=null&&String(v)!=='').map(([k,v])=>k+'　'+(Array.isArray(v)?v.join('　'):v)).join('\n');
+fs.mkdirSync('bundle',{recursive:true});
+fs.writeFileSync('bundle/dialogue.json',JSON.stringify(all,null,1));
+fs.writeFileSync('bundle/dialogue.txt','\ufeffV6.4 人物试验　十季原始记录　教练由测试脚本扮演。出场核对为赛季日偏移和出场与否。\n\n'+all.map(format).join('\n\n'));
+fs.writeFileSync('bundle/results.json',JSON.stringify(R,null,2));
+const list=ids.map(id=>({姓名:name(id),经历:players[id].career,事件:L.history.filter(e=>e.a===id||e.b===id).map(map)}));
+fs.writeFileSync('bundle/five.json',JSON.stringify(list,null,2));
+console.log('ARCHIVE',all.length,fs.statSync('bundle/dialogue.txt').size);

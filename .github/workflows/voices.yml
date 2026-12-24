@@ -1,4 +1,4 @@
-name: Voices personal stories
+name: Voices career integration
 on:
   push:
     branches: ['lab/voices-*']
@@ -6,14 +6,9 @@ permissions:
   contents: read
   actions: read
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [fast,hybrid]
-    name: ${{ matrix.mode }}
+  game:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,24 +17,25 @@ jobs:
             src
             scripts/voices
             public/animation-v4
+            .github
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          name: data63
+          name: life-hybrid
           path: trials
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: 51577535127
-      - name: Isolate from old timed stories in runner only
-        run: |
-          grep -q 'storyRound(s,w,table(s))' src/game/competition/season.js
-          sed -i 's/storyRound(s,w,table(s))//g' src/game/competition/season.js
-      - name: Simulate
-        run: |
-          if [ "${{ matrix.mode }}" = fast ]; then export FAST=1; fi
-          node scripts/voices/life.mjs
+          run-id: 51600121654
+      - run: node scripts/voices/archive.mjs
+      - run: |
+          ls .github/workflows
+          git ls-remote https://github.com/7ygv6521/footballgamehuihe.git refs/heads/gh-pages
+          curl -Ls -o /dev/null -w 'SITE %{http_code} %{url_effective}\n' https://7ygv6521.github.io/footballgamehuihe/
+          which google-chrome
+          head -c 450 src/game/competition/career.html
+          grep -n 'game-v6-3\|game-v5-\|/animation-v4' src/game/{competition/*.js,index.html} | cut -c1-170 |head
       - uses: actions/upload-artifact@v4
         with:
-          name: life-${{ matrix.mode }}
-          path: results/
+          name: archive
+          path: bundle/
