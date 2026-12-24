@@ -12,7 +12,7 @@ function suitability(pos,role){
 export const fit=(p,role)=>Math.max(suitability(p.primaryPos||p.role,role),p.secondaryPos&&p.secondaryPos!=='—'?Math.max(0,suitability(p.secondaryPos,role)-1):0);
 const ability=(p,group)=>group==='D'?p.pressing+p.strength:group==='W'?p.carrying+p.dribbling:group==='M'?p.passing+p.control:p.shooting+p.running;
 
-// Maximum total positional fit, at setup or half time only. Never move the ball or player coordinates.
+// Maximum total positional fit, only during a lineup or stoppage review. Never move the ball or player coordinates.
 export function assignRoles(players,preset){
  if(players.length!==11||players.some(p=>p.sentOff||p.emergencyKeeper))return null;
  const memo=new Map();

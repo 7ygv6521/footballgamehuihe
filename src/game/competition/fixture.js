@@ -1,7 +1,7 @@
 import {profile} from '../coach/policy.js';
 import {PLAYER_ENTITIES} from '../data/player-entities.js';
 import {initialiseAttributes} from '../ability-engine.js';
-import {ban,availableEnergy} from './season.js';
+import {ban,availableEnergy,matchDay} from './season.js';
 
 // Fixed profiles for the eight generated squads, keyed by permanent entity ID.
 const mentalById=new Map([
@@ -41,6 +41,11 @@ export function eligibleXI(s,kind,club,preferred){
 export function configureFixture(game,s,w,match){
   const ids=match.away===s.club?[match.away,match.home]:[match.home,match.away];
   game.state.coachProfiles=ids.map(id=>id===s.club?null:profile(id));
+  game.state.selectionCalendar=ids.map(club=>{
+    const soon=s.weeks.some(next=>matchDay(next)>matchDay(w)&&matchDay(next)-matchDay(w)<=4&&
+      next.games.some(f=>f.away!==null&&(f.home===club||f.away===club)));
+    return {soon,important:w.kind==='cup'||w.round>=17};
+  });
   ids.forEach((club,side)=>{
     const pool=[...game.teams[side],...game.benches[side]];
     for(const p of pool){

@@ -3,7 +3,7 @@ import {JSDOM} from 'jsdom';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
-const html=fs.readFileSync('coach-preview/Football-V5.66.3.html','utf8');
+const html=fs.readFileSync('coach-preview/Football-V5.66.4.html','utf8');
 const json=html.split('type="application/json">')[1].split('</script>')[0];
 const payload=JSON.parse(json);
 assert.equal(payload.pages.index.body.includes('id="coach-report"'),true);
@@ -12,7 +12,7 @@ const empty=()=>{};
 const ctx=new Proxy({measureText:t=>({width:t.length*9}),createLinearGradient:()=>({addColorStop:empty}),createRadialGradient:()=>({addColorStop:empty})},{get:(o,k)=>o[k]||empty});
 async function mount(key){
  const p=payload.pages[key];
- const dom=new JSDOM('<!doctype html><body>'+p.body+'</body>',{url:'https://unit.invalid/Football-V5.66.3.html'+(key==='index'?'':'?career=1')});
+ const dom=new JSDOM('<!doctype html><body>'+p.body+'</body>',{url:'https://unit.invalid/Football-V5.66.4.html'+(key==='index'?'':'?career=1')});
  const w=dom.window;
  for(const name of ['window','document','location','localStorage','Option','HTMLElement','HTMLCanvasElement','Event','CustomEvent','innerWidth','innerHeight','Image','Audio','Node','HTMLInputElement','Element','HTMLSelectElement','sessionStorage'])globalThis[name]=w[name];
  globalThis.offlineImages=payload.data;globalThis.plannerURL='blob:mock';

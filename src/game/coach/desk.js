@@ -38,10 +38,15 @@ export function mountCoach(game){
   }else{
    line('b',p.label+'　'+PLAYER_DATA.formations[p.formation].name+'　'+orders[s.coachOrders[1]]+' · '+lanes[s.focusLane[1]]);
    line('p','本场复盘 '+p.reviews+' 次　换人 '+p.subs.length+' 人　调整打法 '+p.changes+' 次');
+   if(p.lineup){
+    line('p','首发号码　'+p.lineup.starters.join(' · '));
+    line('p','开场替补　'+(p.lineup.bench.join(' · ')||'无'));
+   }
    const events=[
+    ...(p.lineup?.changes||[]).map(c=>[1,c.in+' 号首发，'+c.out+' 号替补　'+c.reason]),
     ...p.notes.filter(n=>n.round===1||n.reason==='中场'&&!p.history.some(h=>h.round===n.round)).map(n=>[n.round,orders[n.order]+' · '+lanes[n.lane]+'　'+n.why]),
     ...p.history.map(h=>[h.round,orders[h.after.order]+' · '+lanes[h.after.lane]+'　'+h.reason]),
-    ...p.formations.map(f=>[f.round,'阵型调整为 '+PLAYER_DATA.formations[f.index].name]),
+    ...p.formations.map(f=>[f.round,'阵型调整为 '+PLAYER_DATA.formations[f.index].name+(f.reason?'　'+f.reason:'')]),
     ...p.subs.map(q=>[q.round,q.in+' 号换下 '+q.out+' 号　'+q.reason+(q.target?'，主攻'+lanes[q.lane]+'，对位 '+q.target+' 号':'')])
    ].sort((a,b)=>b[0]-a[0]);
    for(const [r,what] of events){

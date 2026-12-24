@@ -1,11 +1,12 @@
 import {levels,styles,minute,reviewMinutes,cooldown,recommend,inspect,profile} from './policy.js';
 import {assignRoles,substitution} from './squad.js';
 
+import {selectXI,liveShape} from './selection.js';
 const blank=({level,style})=>({level,style,label:levels[level]+'·'+styles[style],
  changes:0,history:[],lastRound:0,reviews:0,lastChange:-100,lastLane:-100,next:0,
  subs:[],out:[],lastSub:-100,formation:0,formations:[],energy:{},energyAt:0,notes:[]});
 const fitness=team=>Object.fromEntries(team.map(p=>[p.num,p.currentStamina]));
-export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,presets}){
+export function createStaff({state,teams,benches,prepareSwap,swap,apply,log,labels,lanes,presets}){
  function shape(p,side,view,order,half){
   if(p.level===0||teams[side].length!==11)return;
   let index=p.formation;
@@ -105,13 +106,59 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
   p.reviews++;p.next=time+reviewMinutes[p.level];p.lastReview=time;
   p.score=score;p.opposition=opposition;p.numbers=teams.map(t=>t.length).join('-');
  }
+ function planStart(side){
+  const p=state.touchline.plans[side];
+  if(!p||!prepareSwap)return;
+  const field=teams[side],bench=benches[side],other=1-side,op=teams[other];
+  const order=state.coachOrders[other],calendar=state.selectionCalendar?.[side];
+  const ctx={...calendar,important:calendar?.important||state.mustNotLoseSide===side,
+   aggressive:order==='attack',wide:order==='wing',
+   fast:op.some(q=>/锋/.test(q.role)&&q.running>=8),
+   deep:order==='defend'||op.filter(q=>/卫/.test(q.role)&&!/前卫/.test(q.role)).length>=5,
+   order:state.coachOrders[side]};
+  const preset=presets[p.formation],xi=selectXI(field,bench,preset,p.level,ctx);
+  if(!xi)return;
+  const outgoing=field.filter(q=>!xi.includes(q));
+  const rotation=xi.filter(q=>!field.includes(q)).map(q=>{
+   const out=outgoing.find(t=>t.role.includes('门将')===q.role.includes('门将'));
+   outgoing.splice(outgoing.indexOf(out),1);
+   const reason=out.currentStamina<80?'轮休疲劳球员':ctx.soon&&!ctx.important&&out.currentStamina<93?'密集赛程轮换':'位置与战术适配';
+   return {out,incoming:q,reason};
+  });
+  return ()=>{
+   const changes=[];
+   for(const {out,incoming,reason} of rotation){
+    if(!prepareSwap(side,bench.indexOf(incoming),field.indexOf(out)))continue;
+    changes.push({out:out.num,in:incoming.num,reason});
+   }
+   const ids=xi.map(q=>field.indexOf(q));
+   if(ids.every(i=>i>=0)&&ids.some((i,j)=>(field[i].formationSlot??i)!==j||changes.length))
+    apply(side,p.formation,ids);
+   p.lineup={starters:field.slice().sort((a,b)=>a.formationSlot-b.formationSlot).map(q=>q.num),
+    bench:bench.map(q=>q.num),changes};
+   if(changes.length)log(side,p,'首发调整 · '+changes.map(c=>c.in+'号首发，'+c.out+'号替补').join('、'));
+  };
+ }
+ function atRestart(side,p){
+  if(!p.level||p.shapeRound===state.round)return;
+  p.shapeRound=state.round;
+  const view=inspect(state,teams,side,p);
+  const pick=liveShape(p,view,teams[side],presets);
+  if(!pick)return;
+  const {index,ids,reason}=pick;
+  apply(side,index,ids);
+  p.formations.push({index,from:p.formation,round:state.round,time:view.time,dead:state.rules.pending.kind,
+   reason,diff:view.diff,shots:[view.t.shots,view.opp.shots],close:view.t.close});
+  p.formation=index;state.coachSlot=null;
+  log(side,p,reason+'，调整为 '+presets[index].name);
+ }
  function windowForSubs(half=false){
   if(!state.touchline||(!half&&(!state.rules?.pending||state.rules.ballState!=='dead'||state.v434Preparation)))return;
   for(const side of [0,1]){
    const p=state.touchline.plans[side];if(!p)continue;
    const time=minute(state.round);
    if(!half&&time<45)continue;
-   if(!half)review(side,'stoppage');
+   if(!half){review(side,'stoppage');atRestart(side,p)}
    if(time-p.lastSub<6||state.subsUsed[side]>=5)continue;
    const v=inspect(state,teams,side,p,benches[side]),order=state.coachOrders[side],lane=state.focusLane[side];
    const advice=recommend(v,p,{order,lane});
@@ -151,6 +198,8 @@ export function createStaff({state,teams,benches,swap,apply,log,labels,lanes,pre
    state.touchline={recent:[],plans:profiles.map(c=>c?blank(c):null)};
    state.aiTacticalPlan=state.touchline.plans[1];
    for(const side of [0,1])review(side,'setup');
+   // Both benches make a decision before either side reveals the final XI.
+   for(const commit of [0,1].map(planStart))commit?.();
   },
   round(){if(state.touchline)for(const side of [0,1])review(side,'round')},
   half(){if(!state.touchline)return;for(const side of [0,1])review(side,'half');windowForSubs(true)},

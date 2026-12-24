@@ -1492,6 +1492,7 @@ function startMatchStage0() {
 const staff=createStaff({state,teams,benches,presets:FORMATION_PRESETS,
  labels:COACH_LABELS,lanes:LANE_LABELS,
  log:(side,p,line)=>addLog((side?'对手':'主队')+'教练 · '+line),
+ prepareSwap:(side,b,i)=>swapWithBench(side,b,i,{preMatch:true}),
  swap:(side,b,i)=>swapWithBench(side,b,i),
  apply(side,index,ids){
   const preset=FORMATION_PRESETS[index];
