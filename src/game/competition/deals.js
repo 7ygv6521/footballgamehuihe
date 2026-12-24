@@ -4,13 +4,13 @@ import {clamp,group,rating,years,club,wage,price,retiring,sign,release,scout,fai
 export const marketOpen=s=>s.day<0||s.day===56&&s.weeks[10].games.every(f=>f.result);
 export const payroll=(s,t)=>t.shirts.reduce((a,id)=>a+s.world.contracts[id].wageK,0);
 export const ceiling=t=>1780+Math.min(340,Math.max(0,Math.floor((t.balance-(t.debt||0))/80)));
-export const pending=(s,id)=>s.promises.some(q=>q.uid===id&&!q.done);
+export const pending=(s,id)=>s.arcs?.some(q=>!q.done&&q.key==='game'&&q.uid===id)||s.promises.some(q=>q.uid===id&&!q.done);
 export const roster=(s,c)=>club(s,c).shirts.map(id=>s.world.people[id]);
 export function renewal(s,p){
  const a=s.world.contracts[p.id],t=club(s,a.club);
  const salary=Math.max(fairWage(s,p),Math.round(a.wageK*(years(s,p)>=31?.83:1.04)))+Math.ceil((60-p.trust)/3)+salaryFactor(s,p,a.club);
  const cost=salary*4;
- const reason=retiring(s,p)?'决定退役':a.until!==s.season?'合同还未到期':p.trust<28?'拒绝谈判':t.balance<cost?'签字费不足':salary>a.wageK&&payroll(s,t)-a.wageK+salary>ceiling(t)?'超出周薪上限':'';
+ const reason=retiring(s,p)?'决定退役':a.until!==s.season?'合同还未到期':p.exitCoach===t.boss&&p.trust<60?'希望离队':p.trust<28?'拒绝谈判':t.balance<cost?'签字费不足':salary>a.wageK&&payroll(s,t)-a.wageK+salary>ceiling(t)?'超出周薪上限':'';
  return {reason,cost,salary};
 }
 export function renew(s,uid,c=s.club){
@@ -85,7 +85,7 @@ function execute(s,uid,out,c){
   delete d.training[uid];restoreBond(s,q,d.boss,55);w.contracts[out].homegrown=false;
   eventLog(s,source,'交换',out,'送出 '+p.name+' 至'+t.name);
  }else release(s,q,retiring(s,q));
- sign(s,c,n,p,salary,3,youth);restoreBond(s,p,t.boss,p.trust);delete s.bids[uid];
+ delete p.exitCoach;delete q.exitCoach;sign(s,c,n,p,salary,3,youth);restoreBond(s,p,t.boss,p.trust);delete s.bids[uid];
  delete t.training[out];t.trades++;
  s.signed.push(out,uid);
  s.listed=s.listed.filter(id=>id!==out&&id!==uid);

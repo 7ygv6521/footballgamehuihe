@@ -60,7 +60,7 @@ export function validateDirector(s){
  }
  for(const m of s.inbox){
   assert(validID(m.id)&&typeof m.title==='string'&&(!m.choices||list(m.choices)&&m.choices.every(a=>list(a)&&validID(a[0]))),'收件箱');
-  if(m.choices&&!m.answer)assert(['board','sponsor'].includes(m.id)||['request','camp','team','bonus','mentor'].includes(m.story),'待办决定');
+  if(m.choices&&!m.answer)assert(['board','sponsor'].includes(m.id)||['incident','request','camp','team','bonus','mentor'].includes(m.story),'待办决定');
  }
  for(const q of s.promises)assert(q.done||registered.has(q.uid)&&w.contracts[q.uid].club===s.club,'承诺');
  for(const k of Object.keys(s.stats))assert(validID(k)&&s.stats[k].teams,'个人统计');

@@ -82,7 +82,7 @@ export function createOffice(s,previous=null,migrated=false){
  for(const t of s.world.clubs){
   const [,,win,youth,loyal,frugal]=culture(t.id);
   t.scoutGroup??=2;t.crew=[null,null,null,null,null];t.recovered=0;t.lastSearch=0;
-  const r=previous?.history?.length||0;
+  
   t.reputation??=clamp(48+win*7-frugal*5+loyal*3,30,85);
   if(previous){
    const last=s.history.at(-1)?.table?.findIndex(x=>x.club===t.id);
@@ -112,6 +112,8 @@ export function seasonEnd(s,rows){
    const p=s.world.people[uid];rememberBond(s,p,t.id);restoreBond(s,p,id,55);
   }
   t.boss=id;
+  s.world.changes.push({season:s.season,c:t.id,detail:t.name+' 由'+name+'接替'+old.name});
+  s.world.changes=s.world.changes.slice(-30);
   eventLog(s,t.id,'换帅',null,'联赛第 '+(i+1)+' 名，'+name+' 接替 '+old.name);
  }
 }

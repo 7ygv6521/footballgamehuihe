@@ -108,7 +108,7 @@ export function closeRound(s,w){
   const news=s.news.filter(n=>n.c===s.club&&n.what==='成长'&&n.day===s.day);
   note(s,'coach-'+w.round,'训练报告 · 第 '+w.round+' 轮',news.map(n=>n.name+' '+n.detail).join('，')||'本阶段尚无人提升。比赛和专项训练积累会保留到下一阶段。');
  }
- if(w.round===9){market(s);cleanPool(s);note(s,'window','冬窗开放','推进至第 10 轮时关窗。球探带回了新的自由球员和交换名单。')}
+ if(w.round===9){market(s);cleanPool(s);for(const id of Object.keys(s.bids))if(!s.world.free.includes(id))delete s.bids[id];note(s,'window','冬窗开放','推进至第 10 轮时关窗。球探带回了新的自由球员和交换名单。')}
  if(w.round===18){
   const expiring=roster(s,s.club).filter(p=>s.world.contracts[p.id].until===s.season||retiring(s,p));
   note(s,'deadline','季末合同清单',expiring.length?expiring.map(p=>p.name+(retiring(s,p)?'（退役）':'')).join('、')+'。进入下赛季时，未续约和退役的位置由青训补上。':'所有人都还有合同。');

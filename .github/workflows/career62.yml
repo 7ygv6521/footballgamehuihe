@@ -32,3 +32,19 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/v61-balance.mjs
+  marathon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/v62-season.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: continuous-evidence
+          path: continuous.json
