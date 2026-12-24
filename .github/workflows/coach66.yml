@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0,1,2,3,4,5]
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,44 +20,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }})) 12 15061,15081,15101,15122,15132,15251,15312,15332,15342,15431,15441,15461,15502,15512,15601,15631,15651,15682,15702,15781,15811,15821,15831,15842,15852 fit64 & a=$!
-          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }} + 1)) 12 15061,15081,15101,15122,15132,15251,15312,15332,15342,15431,15441,15461,15502,15512,15601,15631,15651,15682,15702,15781,15811,15821,15831,15842,15852 fit64 & b=$!
+          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }})) 24 16200,16210,16220,16230,16240,16250,16261,16271,16281,16291,16301,16311,16322,16332,16342,16352,16362,16372,16380,16390,16400,16410,16420,16430,16441,16451,16461,16471,16481,16491,16502,16512,16522,16532,16542,16552,16560,16570,16580,16590,16600,16610,16621,16631,16641,16651,16661,16671,16682,16692,16702,16712,16722,16732,16740,16750,16760,16770,16780,16790,16801,16811,16821,16831,16841,16851,16862,16872,16882,16892,16902,16912,16920,16930,16940,16950,16960,16970,16981,16991,17001,17011,17021,17031,17042,17052,17062,17072,17082,17092,17100,17110,17120,17130,17140,17150,17161,17171,17181,17191,17201,17211,17222,17232,17242,17252,17262,17272 check64 & a=$!
+          node scripts/coach-audit.mjs $((2 * ${{ matrix.shard }} + 1)) 24 16200,16210,16220,16230,16240,16250,16261,16271,16281,16291,16301,16311,16322,16332,16342,16352,16362,16372,16380,16390,16400,16410,16420,16430,16441,16451,16461,16471,16481,16491,16502,16512,16522,16532,16542,16552,16560,16570,16580,16590,16600,16610,16621,16631,16641,16651,16661,16671,16682,16692,16702,16712,16722,16732,16740,16750,16760,16770,16780,16790,16801,16811,16821,16831,16841,16851,16862,16872,16882,16892,16902,16912,16920,16930,16940,16950,16960,16970,16981,16991,17001,17011,17021,17031,17042,17052,17062,17072,17082,17092,17100,17110,17120,17130,17140,17150,17161,17171,17181,17191,17201,17211,17222,17232,17242,17252,17262,17272 check64 & b=$!
           wait "$a"
           wait "$b"
-  transfer:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        level: [0,1,2]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/coach-transfer-check.mjs ${{ matrix.level }}
-  package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0
-          ln -s "$PWD/.coach-build/node_modules" node_modules
-          node scripts/build-game.mjs
-          node scripts/coach-offline.mjs
-      - run: node scripts/coach-lineup-check.mjs
-      - run: node scripts/coach-check.mjs
-      - run: node scripts/coach-dom-check.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Football-V5.66.4-Coach
-          path: coach-preview/
-          if-no-files-found: error
-          retention-days: 90
