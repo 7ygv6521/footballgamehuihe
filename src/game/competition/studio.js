@@ -1,3 +1,4 @@
+const showBond=x=>Math.max(-2,Math.min(2,Math.round((Number(x)-50)/20)))||0;
 import {CLUBS,currentWeek,table,availableEnergy} from './season.js';
 import {waiting,dateLabel} from './calendar.js';
 import {targets} from './director.js';
@@ -33,7 +34,7 @@ const attributes=p=>'<div class="attrs">'+p.attributes.map((a,i)=>'<div>'+skills
 function trace(s,id){
  const p=s.world.people[id]||s.world.alumni[id];
  const rows=(p?.life||[]).slice().reverse();
- return rows.length?'<div class="trace">'+rows.map(([year,day,line,other])=>'<article><small>第 '+year+' 季 · '+dateLabel({season:year},day).slice(5,10)+'</small>'+esc(line)+(other&&s.world.people[other]?.job==='player'?reportLink(s,other):'')+'</article>').join('')+'</div>':'<p>还没有留下重要经历。</p>';
+ return rows.length?'<div class="trace">'+rows.map(([year,day,line,other])=>'<article><small>第 '+year+' 季 · '+dateLabel({season:year},day).slice(5,10)+'</small>'+esc(String(line).replace(/的关系 (\d+) → (\d+)$/,(_,a,b)=>'的关系 '+showBond(a)+' → '+showBond(b)))+(other&&s.world.people[other]?.job==='player'?reportLink(s,other):'')+'</article>').join('')+'</div>':'<p>还没有留下重要经历。</p>';
 }
 export function scene(s,m){
  const arc=s.arcs.find(q=>q.k===m.arc);
@@ -45,8 +46,8 @@ export function scene(s,m){
 }
 function relationships(s,p){
  const t=club(s),a=s.world.contracts[p.id],coach=t.boss;
- const known=t.shirts.filter(uid=>p.id!==uid&&bond(s,p.id,uid)!==50).sort((a,b)=>bond(s,p.id,b)-bond(s,p.id,a));
- return '<div class="connections"><span>与你 <b>'+bond(s,p.id,coach)+'</b></span>'+known.map(uid=>'<span>'+reportLink(s,uid)+' '+bond(s,p.id,uid)+'</span>').join('')+'</div>'+
+ const known=t.shirts.filter(uid=>p.id!==uid&&showBond(bond(s,p.id,uid))!==0).sort((a,b)=>bond(s,p.id,b)-bond(s,p.id,a));
+ return '<div class="connections"><span>与你（−2 ～ +2） <b>'+showBond(bond(s,p.id,coach))+'</b></span>'+known.map(uid=>'<span>'+reportLink(s,uid)+' '+showBond(bond(s,p.id,uid))+'</span>').join('')+'</div>'+
  (a?.club===s.club?'<small>效力 '+(s.season-a.since+1)+' 季 · 队内好友 '+friends(s,p.id).length+' 人 · '+(retiring(s,p)?'本季退役':'合同至第 '+a.until+' 季')+'</small>':'');
 }
 export function inspectPlayer(s,id){

@@ -1,3 +1,4 @@
+const showBond=x=>Math.max(-2,Math.min(2,Math.round((Number(x)-50)/20)))||0;
 import {club,roster,random,note,group,years,friends,memory,link,breakthrough,rating,bond,eventLog} from './talent.js';
 import {remember} from './honours.js';
 import {library} from './events.js';
@@ -116,6 +117,6 @@ export function resolveStory(s,m,key){
   if(q.broken&&yes&&bond(s,coach,a.id)>=50)remember(s,'dressingRoom','化解'+a.name+'的出场矛盾');
   q.done=true;q.last=key;
  }
- m.resolution='与你的关系　'+a.name+' '+bond(s,coach,a.id)+'　'+b.name+' '+bond(s,coach,b.id)+'。两人之间 '+bond(s,a.id,b.id)+'。';eventLog(s,s.club,'更衣室',a.id,m.title+' · '+label);
+ m.resolution='与你的关系　'+a.name+' '+showBond(bond(s,coach,a.id))+'　'+b.name+' '+showBond(bond(s,coach,b.id))+'。两人之间 '+showBond(bond(s,a.id,b.id))+'。';eventLog(s,s.club,'更衣室',a.id,m.title+' · '+label);
  return true;
 }

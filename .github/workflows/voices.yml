@@ -3,7 +3,7 @@ on:
   push:
     branches: ['lab/voices-*']
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   game:
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
           sparse-checkout: |
             src
             scripts/voices
@@ -21,17 +21,43 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check public preview and transcript after Pages build
+      - uses: actions/download-artifact@v4
+        with:
+          name: life-hybrid
+          path: trials
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51600121654
+      - run: node scripts/voices/archive.mjs
+      - name: Build and test new career page
         run: |
-          set -e
-          base=https://7ygv6521.github.io/footballgamehuihe/game-v6-4-life/
-          for i in $(seq 1 24); do
-            if curl --fail -Ls "${base}career.html?rev=$GITHUB_SHA" -o /tmp/live && grep -q 'V6.4' /tmp/live; then break; fi
-            sleep 5
-          done
-          grep 'V6.4' /tmp/live
-          for file in career.js career.css career-worker.js main.js stories.html dialogue.txt dialogue.json five.json; do
-            curl -fsSL "$base$file" -o "/tmp/$file" -w 'LIVE %{url_effective} %{http_code} %{size_download}\n'
-          done
-          node -e "const a=require('/tmp/dialogue.json');const b=require('/tmp/five.json');if(a.length!==2442||b.length!==5)process.exit(1);console.log('LIVE TRANSCRIPT',a.length,b.length)"
-          curl -fsSL https://7ygv6521.github.io/footballgamehuihe/game-v6-3/ -o /tmp/prior -w 'OLD %{http_code}\n'
+          npm install --prefix "$RUNNER_TEMP/lab" esbuild@0.25.12 playwright-core@1.56.1 --no-fund --no-audit
+          ln -s "$RUNNER_TEMP/lab/node_modules" node_modules
+          node scripts/build-game.mjs
+          cp scripts/voices/stories.html bundle/
+          cp bundle/* public/game-v6-4-life/
+          node scripts/voices/check-life.mjs
+          python3 -m http.server 8153 -d public >/dev/null 2>&1 &
+          node scripts/voices/check-ui.mjs
+          du -sh public/game-v6-4-life
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-life
+          path: |
+            bundle/
+            public/game-v6-4-life/
+      - name: Stage isolated preview, retaining the existing website
+        run: |
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          dir=game-v6-4-life
+          git -C "$site" sparse-checkout add "$dir"
+          mkdir -p "$site/$dir"
+          cp -r public/$dir/. "$site/$dir/"
+          cp bundle/* "$site/$dir/"
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add --sparse -- "$dir"
+          git -C "$site" commit -m 'Add isolated V6.4 career preview and full ten-season transcript'
+          git -C "$site" push origin HEAD:refs/heads/build/life-pages-$GITHUB_SHA
+          echo STAGE $(git -C "$site" rev-parse HEAD)

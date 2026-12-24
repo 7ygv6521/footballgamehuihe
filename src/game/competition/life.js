@@ -93,7 +93,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   break}
  case '聚餐':{
   e.item=one('gather');e.place=at('宴');e.title=P(u).name+'的'+e.item;
-  if(e.item==='生日宴') {A.lastParty=s.season;L.people[u].birthday=s.season}
+  
   line(say(z,'我在'+e.place+'办'+e.item+'，想请'+x+'和'+y+'坐一桌。'),say(y,'听说有'+one('food')+'，能给我留个位置吗？'),say(x,A.duty>0?'我得先把回来的时间定好。':'要是聊得投机，晚点回来行吗？'));break}
  case '公益':
   e.item=one('fans');e.place=at('善');e.title=e.item;
@@ -197,7 +197,7 @@ function contextualise(L,s,e,h,prev){
  case '公益':
   mate(['让我试试主持？','分给我一件具体的活儿吧。','我能带个相机去吗？','先跟我说说有多少观众。','能让我自己挑个搭档吗？','要提前准备发言稿吗？','我想给现场的人带点小礼物。','别到最后只剩签名拍照就好。']);break;
  case '兴趣':
-  mate(['我也想试试，第一节让我来介绍？','你要是肯教，我就帮你招人。','把第一排给我留着。','我连材料都备好了，能一起主持吗？','我可以替你先做一遍示范。','我招了几个人，能让我先挑个题吗？','让我管签到，我怕自己学不会。','大家在问第一堂课几点开始。']);break;
+  e.lines.splice(1,1);mate(['我也想试试，第一节让我来介绍？','你要是肯教，我就帮你招人。','把第一排给我留着。','我连材料都备好了，能一起主持吗？','我可以替你先做一遍示范。','我招了几个人，能让我先挑个题吗？','让我管签到，我怕自己学不会。','大家在问第一堂课几点开始。']);break;
  case '聚餐':
   mate(['怎么回去，您定个时间。','明早还有安排吗？我怕回来太晚。','能不能把聚会稍微提前一点？','我怕去了就走不开了。','能跟球迷坐一桌的机会挺难得。','能先打听一下散席时间吗？','要是得早走，我自己跟主人解释。','我想去，就是不想耽误休息。'],x);break;
  case '婚礼':
@@ -280,7 +280,7 @@ function decide(L,s,e,choose){
  case '转会':
   if(j===0&&chance(.56-.05*U.care)){
    f=z+'接受了申请，同意在合同届满时放人。';A.release={club:c,end:s.world.contracts[a].until};boss(1);e.review=true;
-  }else{f=ok?x+'同意暂时留下再看看。':x+'仍然坚持离队，董事会没有同意。';boss(ok?1:-1)}break;
+  }else{f=ok?x+'同意暂时留下再看看。':x+(j===0?'仍然坚持离队，董事会没有同意。':'没有撤回申请，双方还没谈妥。');boss(ok?1:-1)}break;
  case '回礼':
   f=ok?x+'带回两本签名纪念册，给了'+y+'一本。':z+'只准备了一本，'+x+'把自己的那本让给了'+y+'。';friends(1);if(ok)official(1);break;
  case '兑现':
@@ -293,7 +293,7 @@ function decide(L,s,e,choose){
  e.result=f;
  const comb=(id,M,options)=>pool(L,c,'result:'+id+':'+M,options,rng('var',e.id,s.world.seed));
  if(k==='机会'&&e.track)e.result=j===0?x+'要等下一场名单，停赛顺延。':x+'接受两场内出战一次的约定，停赛不算。';
- if(k==='物品'&&!ok)e.result=x+'还在为'+e.item+'的事生气。'+f;
+ if(k==='物品'&&!ok)e.result='关于'+e.item+'的争执还没结束。'+f;
  if(k==='破冰'&&ok)e.result=comb(k,1,[x+'重新和'+y+'分到一组。',x+'拉开椅子，让'+y+'坐过来。',y+'先说了句对不起，'+x+'总算点头。',y+'主动和'+x+'搭档完成了训练。','两人把误会讲开，散场时'+x+'等了'+y+'一会儿。']);
  if(k==='告别'&&ok)e.result+=comb(k,j,['提起'+L.people[e.absent].name+'时，他终于笑了。','他这才肯把告别的话发给'+L.people[e.absent].name+'。','临走时，他把旧合影翻出来看了一次。','他问起了下次见面的可能。']);
  if(k==='低谷'&&j===1)e.result=comb(k,j,[f,x+'和'+y+'练到最后一盏灯熄灭。',y+'给'+x+'喂了半筐球。',x+'留下'+y+'重练了一遍射门动作。']);
@@ -355,7 +355,7 @@ export function reviewLife(L,s){
    const dest=s.world.clubs.find(t=>t.shirts.includes(e.a));
    const ct=s.world.contracts[e.a];
    if(dest?.id===e.c&&e.k==='转会'&&ct?.until>=s.season&&L.people[e.a].release?.end>=s.season)continue;
-   e.follow=dest?.id===e.c?'季末仍由俱乐部完成续约，合同至第'+ct.until+'季。':dest?'新季注册在'+dest.name+'。':'新赛季未在联赛名单中。';
+   e.follow=dest?.id===e.c?'新季仍在原队，合同至第'+ct.until+'季。':dest?'新季注册在'+dest.name+'。':'新赛季未在联赛名单中。';
    e.reviewYear=s.season;
  }
 }

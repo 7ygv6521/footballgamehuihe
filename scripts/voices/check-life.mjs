@@ -12,7 +12,7 @@ const write=(f,s)=>fs.writeFileSync(f+'.json',JSON.stringify(s));
 function handle(){
  while(blocked(s)){
   if(s.life.note){s.life.note=null;continue}
-  const e=s.life.queue[0];
+  const e=s.life.queue[0];if(e.k==="兴趣")assert.equal(e.lines.length,2);
   assert(!advanceDate(s,table(s)));assert(!recordResult(s,currentWeek(s).games[0].id,{home:1,away:0}));
   if(s.life.queue.length>1)same++;
   if(e.k==='机会'&&!found){write('promise',s);found=true}
