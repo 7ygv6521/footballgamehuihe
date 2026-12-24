@@ -21,17 +21,41 @@ try{
  await page.setViewport({width:1440,height:960});
  await page.goto(url);
 
- const {s,audit}=JSON.parse(fs.readFileSync('real-run/continuous.json','utf8'));
+ const {s,audit,cases,scoring}=JSON.parse(fs.readFileSync('real-run/continuous.json','utf8'));
  const {decode}=await import('../src/game/competition/save.js');
  assert.equal(audit.length,198);assert.equal(s.season,2);assert.equal(s.history.length,1);
  assert.equal(new Set(audit.map(x=>x.season+'-'+x.id)).size,198);
  assert.equal(s.history[0].matches.length,99);
  assert.equal(s.weeks.flatMap(w=>w.games).filter(f=>f.result).length,99);
  const previous=decode(JSON.stringify(s));
+ assert.equal(cases.length,2);assert.equal(scoring.unassigned,0);
+ assert.equal(scoring.ordinary+scoring.own,audit.reduce((n,e)=>n+e.score[0]+e.score[1],0));
+ for(const [i,label] of ['01-小将请求','02-冬季窗口'].entries()){
+  const scenario=decode(JSON.stringify(cases[i]));
+  const file='coach-preview/'+label+'.json';
+  fs.writeFileSync(file,JSON.stringify(scenario));
+  const n=i+2;
+  await doIt('import/'+n);
+  await (await page.$('#upload')).uploadFile(file);
+  await wait('.match');
+  if(!i){
+   const q=scenario.inbox.find(m=>m.story==='request'&&!m.answer);
+   assert(q);await doIt('answer/'+q.id+'/yes');await wait('progress');
+   if(await page.$('[data-do^="give/"]'))await click('[data-do^="give/"]');
+   assert.equal((await save(n)).promises.length,1);
+  }else{
+   await doIt('go/market');await wait('[data-pick=marketFilter]');
+   assert((await page.$eval('.metrics',e=>e.textContent)).includes('开放'));
+   await shot('winter-window');
+  }
+  await doIt('go/save');await doIt('menu');
+ }
+ console.log('BOTH CHECKPOINTS PASS',scoring);
+
  const summary=audit.reduce((a,x)=>{a.ms+=x.ms;a.goals+=x.score[0]+x.score[1];return a},{ms:0,goals:0});
  const people=Object.values(s.stats);
  console.log('REAL AUDIT PASS',JSON.stringify({summary,participants:people.length,goals:people.reduce((a,b)=>a+b.goals,0),actualScore:audit.filter(e=>e.season===2).reduce((a,b)=>a+b.score[0]+b.score[1],0),gamesWithScorers:s.weeks.flatMap(w=>w.games).filter(g=>g.lineups).length}));
- const file='coach-preview/两季实战存档.json';
+ const file='coach-preview/03-两季实战存档.json';
  fs.writeFileSync(file,JSON.stringify(previous));
  await doIt('import/1');
  await (await page.$('#upload')).uploadFile(file);

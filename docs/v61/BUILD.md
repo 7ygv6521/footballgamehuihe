@@ -19,7 +19,7 @@ npm run build
 
 V6.0 与 V6.1 存档位置独立。用旧版导出 JSON 后经新版导入，不要用新版覆盖旧版原文件。跨季回退点只有一份。
 
-CI 另用 scripts/v61-postmortem.mjs 对比进球统计（BATCH=0 到 3 各十二场）。scripts/v61-journey.mjs 需要先将真实连续赛季生成的 continuous.json 放在 real-run/ 下，依赖与浏览器测试相同。
+CI 另用 scripts/v61-postmortem.mjs 对比进球统计（BATCH=0 到 3 各十二场）。scripts/v61-journey.mjs 需要用默认两季运行 scripts/v61-marathon.mjs，再将生成的 continuous.json 放在 real-run/ 下，依赖与浏览器测试相同。
 
 如果希望修改内容，按目录定位。
 - src/game/competition/world.js、talent.js 和 deals.js 管理身份、球员、市场及合同。
