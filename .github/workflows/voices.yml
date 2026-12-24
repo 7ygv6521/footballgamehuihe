@@ -3,7 +3,7 @@ on:
   push:
     branches: ['lab/voices-*']
 permissions:
-  contents: write
+  contents: read
   actions: read
 jobs:
   game:
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
           sparse-checkout: |
             src
             scripts/voices
@@ -21,34 +21,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build and test new career page
+      - name: Check public preview and assets after Pages build
         run: |
-          npm install --prefix "$RUNNER_TEMP/lab" esbuild@0.25.12 playwright-core@1.56.1 --no-fund --no-audit
-          ln -s "$RUNNER_TEMP/lab/node_modules" node_modules
-          node scripts/build-game.mjs
-          mkdir -p bundle
-          node scripts/voices/check-life.mjs
-          python3 -m http.server 8153 -d public >/dev/null 2>&1 &
-          node scripts/voices/check-ui.mjs
-          du -sh public/game-v6-6-world
-      - uses: actions/upload-artifact@v4
-        with:
-          name: game-life
-          path: |
-            bundle/
-            public/game-v6-6-world/
-      - name: Stage isolated preview, retaining the existing website
-        run: |
-          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
-          site="$RUNNER_TEMP/site"
-          git worktree add --detach "$site" origin/gh-pages
-          dir=game-v6-6-world
-          git -C "$site" sparse-checkout add "$dir"
-          mkdir -p "$site/$dir"
-          cp -r public/$dir/. "$site/$dir/"
-          git -C "$site" config user.name 'github-actions[bot]'
-          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C "$site" add --sparse -- "$dir"
-          git -C "$site" commit -m 'Add isolated V6.6 career story preview'
-          git -C "$site" push origin HEAD:refs/heads/build/life-pages-$GITHUB_SHA
-          echo STAGE $(git -C "$site" rev-parse HEAD)
+          set -e
+          base=https://7ygv6521.github.io/footballgamehuihe/game-v6-6-world/
+          for i in $(seq 1 24); do
+            if curl --fail -Ls "${base}career.html?rev=$GITHUB_SHA" -o /tmp/live && grep -q 'V6.6' /tmp/live; then break; fi
+            sleep 5
+          done
+          grep 'V6.6' /tmp/live
+          for file in career.js career.css career-worker.js main.js continuous-worker.js index.html; do
+            curl -fsSL "$base$file" -o "/tmp/$file" -w 'LIVE %{url_effective} %{http_code} %{size_download}\n'
+          done
+          grep -q 'football-v66-' /tmp/career.js
+          grep -q 'football-v66-' /tmp/main.js
+          curl -fsSL https://7ygv6521.github.io/footballgamehuihe/game-v6-5-stories/career.html -o /tmp/prior -w 'OLD %{http_code}\n'
