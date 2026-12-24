@@ -48,11 +48,27 @@ const game = createGame({
 });
 
 
+// Repeatable pressure tests. The current game still computes actual recovery.
+const rival=f.home===club?f.away:f.home,scenario=Math.floor(index/18)%3;
+if(scenario){
+ const day=(w.round-1)*7-4;
+ s.energy={};
+ for(let num=2;num<=11;num++)s.energy[rival+'/'+num]={day,value:28+(num*7+index*11)%40};
+ if(scenario===2)s.discipline['league/'+rival+'/'+(2+index%10)]={ban:1,yellow:0};
+}
 const ids=configureFixture(game,s,w,f);
 
  if(level!=='old')game.state.coachProfiles[1]={level:+level,style:styleKey(index)};
- const st=game.state,oldBench=game.benches[1].map(p=>p.num);
+ const st=game.state,original=game.teams[1].map(p=>p.num);
+ const energy=Object.fromEntries([...game.teams[1],...game.benches[1]].map(p=>[p.num,p.currentStamina]));
  game.startMatch();
+ const oldBench=game.benches[1].map(p=>p.num);
+ assert.equal(st.subsUsed[1],0);
+ const all=[...game.teams[1],...game.benches[1]];
+ assert.equal(new Set(all.map(p=>p.num)).size,all.length);
+ assert.equal(game.teams[1].length,11);
+ assert(all.every(p=>energy[p.num]===p.currentStamina));
+ assert.equal(game.teams[1].filter(p=>p.role.includes('门将')).length,1);
  const xi=game.teams[1].map(p=>[p.num,p.role,p.shooting,p.running,p.passing,p.dribbling,p.formTier]);
  const before=game.teams[0].map(p=>p.num);
  let ht,shots=[0,0],goals=[],late=[0,0],order=st.coachOrders[1],bad=0;
@@ -86,7 +102,11 @@ const ids=configureFixture(game,s,w,f);
    assert.equal(plan.style,styleKey(index));
    assert.equal(plan.reviews,plan.notes.length);
    assert.equal(st.touchline.plans[0],null);
-   assert(plan.formations.every(f=>f.round===1||f.round===41));
+   const live=plan.formations.filter(f=>f.dead);
+   assert(plan.formations.every(f=>f.round===1||f.round===41||f.dead&&f.round>41&&f.round<=80));
+   assert(live.length<=+level);
+   assert(!live.some((x,i)=>i&&x.round-live[i-1].round<12));
+   assert.equal(new Set([...xi.map(p=>p[0]),...oldBench]).size,Object.keys(energy).length);
    assert(plan.subs.every(s=>s.round>=41&&s.round<=80));
    assert(plan.subs.every(sub=>sub.fit>=3));
    assert(plan.subs.every(sub=>oldBench.includes(sub.in)));
@@ -115,7 +135,7 @@ const ids=configureFixture(game,s,w,f);
  const reversals=changes.filter((a,i)=>i&&a.after.order===changes[i-1].before.order&&a.round-changes[i-1].round<13&&!goals.some(([r])=>r>=changes[i-1].round&&r<a.round)).length;
  const atHalf=st.actionHistory.filter(a=>a.round>=41&&a.round<68&&a.side===1).some(a=>a.eventFacts?.some(f=>f.key==='shots'&&f.count));
  const deadEnds=plan.notes?.filter(q=>q.high[0]>=4&&!q.shots[0]).length;
- assert.equal(chances.length,shots[1]);return {xi,facts,notes:plan.notes.map(q=>[q.round,q.order,q.lane,q.shots,q.why]),style:styleKey(index),chances,flanks:plan.flanks,phases,reversals,atHalf,deadEnds,index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
+ assert.equal(chances.length,shots[1]);return {scenario,original,energy,xi,facts,notes:plan.notes.map(q=>[q.round,q.order,q.lane,q.shots,q.why]),style:styleKey(index),chances,flanks:plan.flanks,phases,reversals,atHalf,deadEnds,index,level,ht,ft:st.score,goals,shots,late,order,sub:st.subsUsed[1],red:st.rules?.sentOff?.length||0,
    forms:plan.formations,teamSettings:[s.plan.order,s.plan.formation],issues:plan.notes?.filter(n=>n.reason==='最后阶段'),reviews:plan.reviews,form:plan.formation,subs:plan.subs,h:history.map(a=>[a.round,a.before.order,a.after.order,a.before.lane,a.after.lane,a.reason])};
 }
 
