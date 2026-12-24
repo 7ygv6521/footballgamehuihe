@@ -1,3 +1,4 @@
+import {repair} from '../src/game/competition/stories.js';
 import assert from 'node:assert/strict';
 import {createSeason,currentWeek,recordResult,table} from '../src/game/competition/season.js';
 import {seeded} from '../src/game/competition/world.js';
@@ -35,6 +36,24 @@ for(let tier=1;tier<=3;tier++){
  restoreBond(s,p,'anon',55);assert.equal(p.trust,55);restoreBond(s,p,t.boss,55);assert.equal(p.trust,80);
  assert.deepEqual(traits(s,p),a);check(s);
 }
+for(const kept of [true,false]){
+ let s=fresh(2),uid=club(s).shirts[2],p=s.world.people[uid];
+ p.trust=21;p.exitCoach=club(s).boss;
+ assert(repair(s,uid));assert(!repair(s,uid));
+ while(!s.promises[0].done){
+  const m=waiting(s);if(m){assert(answer(s,m.id,m.choices[0][0]));continue}
+  assert(advanceDate(s,table(s)));if(waiting(s))continue;
+  const w=currentWeek(s);
+  for(const f of w.games.filter(g=>g.away!==null&&!g.result)){
+   const appearances=kept&&[f.home,f.away].includes(s.club)?{[s.club]:{3:[0,0]}}:{};
+   assert(recordResult(s,f.id,{home:0,away:1,appearances}));
+  }
+  s=check(s);
+ }
+ assert.equal(s.promises[0].done,kept?'兑现':'失信');
+ assert.equal(Boolean(s.world.people[uid].exitCoach),!kept);assert(!repair(s,uid));
+}
+console.log('REPAIR PASS');
 let n=0,counter=0,won=0,lost=0,pledged=0,out=0,closed=0;
 for(let seed=1;seed<=45;seed++){
  const s=fresh(seed);

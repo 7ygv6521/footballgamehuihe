@@ -65,7 +65,7 @@ function home(s){
  (f?'<div class="versus"><div>'+mark(f.home)+'<b>'+CLUBS[f.home]+'</b></div><i>VS</i><div>'+mark(f.away)+'<b>'+CLUBS[f.away]+'</b></div></div>':
  '<h2>'+(w.games.some(g=>g.result&&[g.home,g.away].includes(s.club))?'本队比赛已结束':'本轮没有本队比赛')+'</h2>')+
  '<div class="actions">'+nextAction(s)+(f&&action?btn('simulate','交给助教并完成本轮'):'')+btn('go/tactics','调整战术')+'</div>':
- '<small>赛季回顾</small><h2>联赛第 '+(rank+1)+' 名</h2><p>联赛冠军　'+CLUBS[rows[0].club]+'　 /　 杯赛冠军　'+CLUBS[cupWinner(s)]+'</p><p>年度最佳教练　'+esc(s.world.people[s.world.clubs[s.best].boss]?.name)+'</p>'+nextAction(s);
+ '<small>赛季回顾</small><h2>联赛第 '+(rank+1)+' 名</h2><p>联赛冠军　'+CLUBS[rows[0].club]+'　 /　 杯赛冠军　'+CLUBS[cupWinner(s)]+'</p><p>年度最佳教练　'+esc(s.bestName||s.world.people[s.world.clubs[s.best].boss]?.name)+'</p>'+nextAction(s);
  const games=s.weeks.flatMap(w=>w.games.filter(g=>g.result&&[g.home,g.away].includes(s.club))).slice(-5).reverse();
  return '<div class="metrics">'+[['联赛排名',rows[rank].played?(rank+1)+' / 10':'未赛'],['联赛积分',rows[rank].pts],['赛季目标','前 '+t.target+' 名'],['可用资金',money(t.balance)]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
  '<div class="cols"><div><div class="match">'+headline+(action&&s.world.parallel?'<small data-warm></small>':'')+'</div>'+desk(s,promiseAction)+miniHub(s)+card('最新消息',mail(s,true),btn('go/mail','收件箱 ↗','link'))+'</div><div>'+

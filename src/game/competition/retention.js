@@ -22,11 +22,14 @@ export function dossier(s,id,who){
  const facts=p&&a?who(s,p)+character(s,p)+'<p>'+(CLUBS[team]||'暂无一队合同')+' · '+esc(p.foot)+' · '+(team!=null?'合同至第 '+a.until+' 季 · 周薪 '+money(a.wageK):'等待签约')+'</p>'+
   '<div class="diffs">'+skills.map((x,i)=>'<div><small>'+x+'</small><b>'+p.attributes[i]+'</b></div>').join('')+'</div>':
   '<h2>'+nameOf(s,id)+'</h2><p>'+(s.world.alumni[id]?.retired?'第 '+s.world.alumni[id].retired+' 季退役':'已离开本联赛')+'</p>';
+ const history=[...s.news.map(e=>[s.season,e]),...s.history.slice().reverse().flatMap(h=>(h.news||[]).map(e=>[h.season,e]))]
+  .filter(([,e])=>e.uid===id).slice(0,10);
+ const trail=history.length?'<details><summary>近期经历 · '+history.length+' 条</summary>'+history.map(([y,e])=>'<article><small>第 '+y+' 季 · '+esc(CLUBS[e.c])+' · '+esc(e.what)+'</small><p>'+esc(e.detail)+'</p></article>').join('')+'</details>':'';
  const move=available?btn('compare/'+id,'查看交易条件','primary'):team===s.club?btn('profile/'+(club(s).shirts.indexOf(id)+1),'进入球队档案','primary'):'';
  return '<div class="line"><small>球员履历　/　联赛与杯赛</small>'+btn('close','关闭 ×')+'</div>'+facts+
  '<p>累计 '+total[0]+' 场 · '+total[1]+' 球 · '+total[2]+' 助攻</p>'+
  (stints.length?grid(['季','球队','出场','进球','助攻'],stints.reverse().map(([year,c,no,g,b,as])=>row([year,CLUBS[c],g,b,as],c===s.club))):'<p>暂无出场记录</p>')+
- '<div class="actions">'+move+'</div>';
+ trail+'<div class="actions">'+move+'</div>';
 }
 export function clubReport(s,c){
  if(c<0)return '';

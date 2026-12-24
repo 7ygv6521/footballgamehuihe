@@ -33,7 +33,7 @@ export function rememberBond(s,p,c){
  (p.contacts??={})[club(s,c).boss]=p.trust;
 }
 export const staffRoles=[
- ['助理教练','每轮安抚信任最低的替补，最多恢复到 60。'],
+ ['助理教练','每场为信任最低的未出场队员恢复 1～3 点信任，最多恢复到 60。'],
  ['球探','签约时按指定位置带回 1～3 名额外候选，冬窗再寻找一次。'],
  ['培养师','每个训练阶段，专项组每人额外积累 4～12 点。'],
  ['队医','每场照护体能最低的 1～3 名出场者，每人赛后恢复 8 点。'],
@@ -55,9 +55,18 @@ export function discover(s,t){
  }
  t.lastSearch=s.windowNo;
 }
+export function unavailable(s,i,c=s.club){
+ const t=club(s,c);
+ if(level(t,i))return '本季已签约';
+ const weeks=s.weeks.filter(w=>w.games.some(f=>f.away!==null&&!f.result&&[f.home,f.away].includes(c)));
+ if(!weeks.length)return '本队本季比赛已结束';
+ if(i===1&&!s.windowNo&&s.day>=56)return '已过本季最后一次考察时间';
+ if(i===2&&!weeks.some(w=>w.kind==='league'))return '本季训练已结算';
+ return '';
+}
 export function hire(s,i,tier,c=s.club){
  const t=club(s,c);
- if(!Number.isInteger(i)||i<0||i>=5||![1,2,3].includes(tier)||level(t,i)||!s.weeks.some(w=>w.games.some(g=>g.away!==null&&!g.result)))return false;
+ if(!Number.isInteger(i)||i<0||i>=5||![1,2,3].includes(tier)||unavailable(s,i,c))return false;
  const a=applicant(s,c,i,tier);
  if(t.balance-a.fee<1500)return false;
  pay(t,s.day,staffRoles[i][0]+' · '+a.name,-a.fee);t.crew[i]=a;
@@ -113,7 +122,7 @@ export function seasonEnd(s,rows){
    const p=s.world.people[uid];rememberBond(s,p,t.id);restoreBond(s,p,id,55);
   }
   t.boss=id;
-  s.world.changes.push({season:s.season,c:t.id,detail:t.name+' 由'+name+'接替'+old.name});
+  s.world.changes.push({season:s.season,c:t.id,prior:old.id,name:old.name,detail:t.name+' 由'+name+'接替'+old.name});
   s.world.changes=s.world.changes.slice(-30);
   eventLog(s,t.id,'换帅',null,'联赛第 '+(i+1)+' 名，'+name+' 接替 '+old.name);
  }

@@ -156,7 +156,7 @@ function closeLeague(s){
   if(rank>=8)remember(s,'dark','开季阵容实力第 '+rank+' 名，赛季末登顶');
   if(!me.l)remember(s,'unbeaten','18 轮联赛保持不败');
  }
- s.best=coachOfYear(s,rows);
+ s.best=coachOfYear(s,rows);s.bestName=s.world.people[s.world.clubs[s.best].boss].name;
  if(s.best===s.club)remember(s,'best','开季实力第 '+rank+' 名，联赛第 '+(i+1)+' 名');
 }
 function closeCup(s){

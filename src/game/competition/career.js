@@ -1,3 +1,4 @@
+import {repair} from './stories.js';
 import {hire,applicant,staffRoles} from './people.js';
 import {bid,proposal,terms,withdraw} from './deals.js';
 import {giveStart} from './retention.js';
@@ -189,6 +190,11 @@ app.addEventListener('click',e=>{
    if(!confirm('聘任'+q.name+'担任'+staffRoles[a][0]+'至赛季末，支付 '+q.fee/10+' 万？'))return;
    await commit(l=>{if(!hire(l,+a,+value))throw Error('岗位已满或周转金不足')});
    tell(q.name+' 已加入教练组');render();return;
+  }
+  if(cmd==='repair'){
+   if(!confirm('约定接下来的三轮联赛结束前再出场两次，替补与杯赛也计入。兑现后撤回离队意愿，失信扣 28 点信任。本赛季只能向他提出一次，确定吗？'))return;
+   await commit(l=>{if(!repair(l,a))throw Error('暂时无法挽留')});
+   tab='home';render();window.scrollTo(0,0);return;
   }
   if(cmd==='withdraw'){
    if(!confirm('拒绝还价后球员将转投对方，退出竞价？'))return;

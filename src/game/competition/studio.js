@@ -1,3 +1,4 @@
+import {repairPlan} from './stories.js';
 import {level,traits} from './people.js';
 import {character,candidates,raceList} from './office62.js';
 import {liveBid} from './deals.js';
@@ -38,13 +39,14 @@ export function playerCard(s,p){
  '<p>周薪 '+money(a.wageK)+'　'+(retiring(s,p)?'本季后退役':'合约至第 '+a.until+' 季')+'</p>'+
  (a.until===s.season&&!retiring(s,p)?deal.reason?'<p class="warn">'+deal.reason+'</p>':btn('renew/'+p.id,'续约两季 · 周薪 '+money(deal.salary)+'<br>签字费 '+money(deal.cost),'primary'):'')+
  '<p>信任影响续约要价，低于 28 拒绝续约。精神仍是独立比赛属性。</p>'+
+ (repairPlan(s,p)?btn('repair/'+p.id,'挽留 · 第 '+repairPlan(s,p)+' 轮前再出场 2 次','primary'):'')+
  '<div class="line"><small>专项训练 · '+p.xp+' / 80'+(Object.hasOwn(t.training,p.id)?' · 本期 +'+(24+t.facilities.training*4+level(t,2)*4+2*(traits(s,p).work-3)):'')+'</small>'+focusControl(t,p)+'</div>';
 }
 const focusControl=(t,p)=>select('train/'+p.id,{'-1':'不参加',...focusNames},t.training[p.id]??-1);
 function promises(s){
  const arr=s.promises.map(q=>{
   const v=q.actual??((s.stats[q.uid]?.teams[s.club]?.games||0)-q.start);
-  return '<article><div class="line">'+(club(s).shirts.includes(q.uid)?linkTo(s,q.uid):peopleName(s,q.uid))+'<strong>'+(q.done||'第 '+q.deadline+' 轮截止')+'</strong></div><p>出场 '+v+' / '+q.need+' 次 · 包含杯赛与替补</p><progress max="'+q.need+'" value="'+v+'"></progress>'+promiseAction(s,q)+'</article>';
+  return '<article><div class="line">'+(club(s).shirts.includes(q.uid)?linkTo(s,q.uid):peopleName(s,q.uid))+'<strong>'+(q.done||'第 '+q.deadline+' 轮截止')+'</strong></div><p>'+(q.repair?'挽留 · ':q.contract?'签约 · ':'')+'出场 '+v+' / '+q.need+' 次 · 包含杯赛与替补</p><progress max="'+q.need+'" value="'+v+'"></progress>'+promiseAction(s,q)+'</article>';
  });
  return arr.join('')||'<p>收到出场请求后，可以给球员机会，也可以明确拒绝。</p>';
 }

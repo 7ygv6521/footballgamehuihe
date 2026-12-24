@@ -56,7 +56,7 @@ function settle(s,r){
   if(q.key==='game'){
    if(t.shirts.includes(q.uid)){
     mood(p,ok?10:-12);body+=p.name+(ok?'信任 +10。':'信任 −12。'+reaction(s,p,q.id));
-    if(ok)delete p.exitCoach;
+    if(ok&&p.exitCoach===t.boss){delete p.exitCoach;body+='球员撤回了离队意愿。'}
    }else body+='球员已离队，不再调整关系。';
   }else{
    for(const a of roster(s,s.club))mood(a,ok?3:-2);
@@ -65,7 +65,7 @@ function settle(s,r){
    if(ok&&q.pressure&&q.key==='points')remember(s,'dressingRoom','落后董事会目标时兑现抢分承诺');
   }
   q.done=ok?'达成':'未达成';q.actual=actual;
-  note(s,'result-'+q.id,q.title+' · '+q.done,body);eventLog(s,s.club,'回访',null,q.title+' · '+body);
+  note(s,'result-'+q.id,q.title+' · '+q.done,body);eventLog(s,s.club,'回访',q.key==='game'?p?.id:null,q.title+' · '+body);
  }
 }
 export function resolveIncident(s,m,k){
@@ -121,7 +121,7 @@ export function situation(s,w,rows){
    shut:!b,blank:!a,thriller:a+b>=4,heavy:b-a>=2,big:a-b>=2,upset:a>b&&s.strength[rival]>s.strength[s.club],
    late:r>=14,midseason:r>=9,home:f.home===s.club,away:f.away===s.club,
    cup:s.weeks[s.weeks.indexOf(w)+1]?.kind==='cup'&&s.weeks[s.weeks.indexOf(w)+1].games.some(x=>x.away!==null&&[x.home,x.away].includes(s.club)),
-   cupwin:cups.length&&won(cups.at(-1)),cupout:cups.some(x=>!won(x)),derby:Math.abs(s.strength[s.club]-s.strength[rival])<3,
+   cupwin:cups.length&&won(cups.at(-1)),cupout:cups.some(x=>!won(x)),derby:Math.abs(s.strength[s.club]-s.strength[rival])<=.03*Math.max(s.strength[s.club],s.strength[rival]),
    streak:a>b&&prev&&net(prev)>0,slump:a<b&&prev&&net(prev)<0,leak:b>=2,hot:a>=2,winter:r===9,prewinter:r>=6&&r<9,
    poor:t.balance<10000,rich:t.balance>18000,other:rows[0].club!==s.club,turnover:changes?.season===s.season-1};
  const roles={young:p=>years(s,p)<=22,bench:p=>apps(s,p)<r/2&&group(p)>0,veteran:p=>years(s,p)>=29,leader:p=>influence(s,p)>=3,

@@ -1,9 +1,9 @@
 import {club,grades,group} from './talent.js';
-import {staffRoles,applicant,traits,influence,culture} from './people.js';
+import {unavailable,staffRoles,applicant,traits,influence,culture} from './people.js';
 import {liveBid,terms,proposal,marketOpen} from './deals.js';
 import {progress,decisions} from './dynamics.js';
 import {btn,card,esc,money,select,mark} from './club-dialog.js';
-import {currentWeek} from './season.js';
+
 
 export function character(s,p){
  const a=traits(s,p),t=club(s);
@@ -38,12 +38,12 @@ export function benchOffice(s){
  const tally='<div class="metrics">'+[['到岗',signed.length+' / 5'],['本季聘金',money(payroll)],['现金',money(t.balance)],['额外恢复体能',Math.round(t.recovered)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>';
  const pick='<div class="line"><small>球探目标位置</small>'+select('scoutGroup',grades,t.scoutGroup)+'</div>';
  const block=staffRoles.map(([title,help],i)=>{
-  const a=t.crew[i];
-  return '<section class="job"><div><div class="line"><h3>'+title+'</h3><small>'+(a?'本季在职':'待聘')+'</small></div><p>'+help+'</p>'+(i===1?pick:'')+'</div>'+
+  const a=t.crew[i],reason=unavailable(s,i);
+  return '<section class="job"><div><div class="line"><h3>'+title+'</h3><small>'+(a?'本季在职':reason||'待聘')+'</small></div><p>'+help+'</p>'+(i===1?pick:'')+'</div>'+
    (a?'<div class="staffed"><strong>'+esc(a.name)+'</strong><b>'+'★'.repeat(a.level)+'</b><small>聘金 '+money(a.fee)+'</small></div>':
    '<div class="shortlist">'+[1,2,3].map(k=>{
     const q=applicant(s,s.club,i,k);
-    return btn('hire/'+i+'/'+k,'<small>'+'★'.repeat(k)+'</small><b>'+q.name+'</b><span>'+money(q.fee)+'</span>','',q.fee+1500>t.balance||!currentWeek(s)?'disabled':'');
+    return btn('hire/'+i+'/'+k,'<small>'+'★'.repeat(k)+'</small><b>'+q.name+'</b><span>'+money(q.fee)+'</span>','',q.fee+1500>t.balance||reason?'disabled':'');
    }).join('')+'</div>')+'</section>';
  }).join('');
  const found=s.discovered.filter(id=>s.world.free.includes(id));
