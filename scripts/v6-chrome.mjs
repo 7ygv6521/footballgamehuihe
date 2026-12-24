@@ -55,6 +55,7 @@ try{
  for(const tab of ['home','mail','calendar','team','league','club','save','boss','tactics']){
   await doIt('go/'+tab);
   const width=await page.evaluate(()=>document.documentElement.scrollWidth);
+  if(width>391)console.log('OVERFLOW',tab,await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(x=>x.getBoundingClientRect().right>391).slice(0,6).map(x=>x.tagName+'.'+x.className)));
   assert(width<=391,tab+' overflows '+width);
  }
  await page.setViewport({width:1440,height:960});

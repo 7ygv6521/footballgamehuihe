@@ -87,3 +87,23 @@ details summary{padding:6px 0}details>p{margin-left:16px}
 progress{width:100%;accent-color:var(--lime);margin:18px 0}
 @media(max-width:1100px){.shell{grid-template-columns:1fr}aside{height:auto;position:static;padding:8px 16px}aside .brand,aside>a,aside>small{display:none}aside nav{display:flex;gap:4px;overflow:auto;margin:0}nav button{white-space:nowrap;padding:9px 11px}nav em{margin-left:5px}}
 @media(max-width:850px){.cols,.teamcols,.slots{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}main,.lobby{padding:0 12px 24px}.pitch{min-height:510px}.date{font-size:12px}section,.match{padding:14px}.slot p{min-height:auto}.hero:after{opacity:.25}.hero{margin-top:20px}.versus b{font-size:17px}.teamcols>div{grid-row:1}.club small{font-size:12px}}
+
+.shell>*{min-width:0}
+@media(max-width:1100px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ aside nav{flex-wrap:wrap;overflow:visible}
+ aside nav button{flex:1 0 auto;text-align:center}
+}
+@media(max-width:620px){
+ aside{padding:6px}
+ aside nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ aside nav button{font-size:13px;padding:6px 1px;min-width:0;min-height:34px}
+ aside nav button:nth-child(8){grid-column:span 2}
+ nav em{float:none;display:inline-block;margin-left:3px;padding:0 4px}
+ .club b,.slot h3{overflow-wrap:anywhere}
+ .line,.actions,.club,.traits>*,.metrics>*{min-width:0}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metrics b{font-size:16px}
+ .date{font-size:13px}
+ .teamcols .table{font-size:12px}
+}
