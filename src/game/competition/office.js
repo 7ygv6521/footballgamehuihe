@@ -34,7 +34,7 @@ export function lobby(n){
  (n?'<form id="create"><small>新建生涯　/　存档 0'+n+'</small><h1>签约执教</h1><label>主教练姓名<input required id="coach" maxlength="18" placeholder="输入姓名" value="林教练"></label><label>执教俱乐部<select id="club">'+opts(CLUBS,0)+'</select></label><div id="club-note">'+identity(0)+'</div><label>世界设定<select id="mode"><option value="classic">经典 · 沿用原版比赛名单</option><option value="random">随机 · 球队实力和球员能力有差异</option></select></label>'+
  '<label>世界种子<input type="number" min="1" max="4294967295" id="seed" value="'+(1+Math.floor(Math.random()*999999))+'" required></label><p>10 支球队 · 18 轮联赛 · 单场淘汰杯赛。签约后固定执教，关系、经历、威望和荣誉跨季保留。</p><div class="actions"><button class="primary" id="start-league">签约并参加选秀</button>'+btn('menu','返回')+'</div></form>':
  '<div class="hero"><small>主教练生涯　　 10 支球队　/　18 轮联赛　/　淘汰杯赛</small><h1>从第一份合同开始</h1><p>是让老将再踢一年，还是把首发留给刚出道的小将？<br>从你签约的那天起，这支球队由你带。</p><div class="crests">'+CLUBS.map((n,c)=>mark(c,"sm")).join("")+'</div></div><div class="slots">'+files(false)+'</div>'+recover()+
- '<p>本机自动存档。更换浏览器或文件位置前，请导出备份。</p>'+ (legacy()?btn('legacy','复制旧版生涯到空档'):''))
+ '<p>本机自动存档。可导入 V6.3 存档，也可从已完赛的 V6.2 接续下一季。换设备前请先导出。</p>'+ (legacy()?btn('legacy','复制旧版生涯到空档'):''))
  +'</div>';
 }
 function nextAction(s){

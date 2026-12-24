@@ -142,7 +142,10 @@ app.addEventListener('change',e=>{
 upload.onchange=()=>run(async()=>{
  const file=upload.files[0];upload.value='';if(!file)return;
  if(file.size>5000000)throw Error('文件过大，请选择生涯 JSON');
- await write(importSlot,decode(await file.text()));
+ const raw=await file.text();
+ const prior=JSON.parse(raw)?.career62===1;
+ if(prior&&!confirm('将复制已完赛的 V6.2 生涯并进入下赛季。先保留每队 1–18 号，19–23 号转入自由市场，再结算退役与合同。旧信任换为双方关系，训练进度和未完成的事项不继承。原文件不变。继续？'))return;
+ await write(importSlot,decode(raw,prior));
 });
 app.addEventListener('click',e=>{
  const b=e.target.closest('button[data-do],button[data-award]');if(!b)return;

@@ -1,3 +1,4 @@
+import {copyFinished} from './import-career.js';
 import {validateDirector,validateSeason} from './validate.js';
 import {STORE_KEY,ensureCareer,CLUBS} from './season.js';
 import {validateWorld,id} from './world.js';
@@ -41,12 +42,13 @@ export function verify(s){
    ![s.manager.prestige].every(v=>Number.isInteger(v)&&v>=30&&v<=100))throw Error('教练数据不完整');
  return s;
 }
-export function decode(raw){
+export function decode(raw,allowCopy=false){
  if(typeof raw!=='string'||raw.length>4500000)throw Error('文件太大或不是文本存档');
  const data=JSON.parse(raw,(k,v)=>{
   if(['__proto__','constructor','prototype'].includes(k)||typeof v==='string'&&/[<>]/.test(v))throw Error('存档含无效字段');
   return v;
  });
+ if(allowCopy&&data?.career62===1&&!data.career63)return verify(copyFinished(data));
  return verify(data);
 }
 // One recovery copy shared across the three slots. Never replace it with a damaged file.

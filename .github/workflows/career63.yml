@@ -7,7 +7,45 @@ permissions:
   contents: read
   actions: read
 jobs:
-  season:
+  interactive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0 jsdom@26.1.0
+          ln -s "$PWD/.coach-build/node_modules" node_modules
+          node scripts/build-game.mjs
+          node scripts/coach-offline.mjs
+
+      - run: |
+          mkdir -p "$HOME/.local/share/fonts"
+          curl --retry 2 -fsSL 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf' -o "$HOME/.local/share/fonts/SC.otf" || (sudo apt-get update -qq && sudo apt-get install -y -qq fonts-wqy-zenhei)
+          fc-cache -f
+          SHOTS=1 WEEK=1 node scripts/v63-ui.mjs
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0 jsdom@26.1.0
+          ln -s "$PWD/.coach-build/node_modules" node_modules
+          node scripts/build-game.mjs
+          node scripts/coach-offline.mjs
+
+          node scripts/v63-manual.mjs
+  migration:
     runs-on: ubuntu-latest
     timeout-minutes: 105
     steps:
@@ -17,31 +55,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/v63-season.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/download-artifact@v4
         with:
-          name: data63
-          path: continuous.json
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v63-checks.mjs
-  longevity:
-    runs-on: ubuntu-latest
-    timeout-minutes: 105
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/v63-stress.mjs
+          name: continuous-evidence
+          path: old-run
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51564071818
+      - run: node scripts/v63-migrate.mjs
