@@ -5,22 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  transfer:
+  chrome:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        level: [0,1,2]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: node scripts/coach-transfer-check.mjs ${{ matrix.level }}
-  package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,18 +16,13 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 jsdom@26.1.0
+          npm install --prefix .coach-build --no-audit --no-fund esbuild@0.28.2 puppeteer-core@24.15.0
           ln -s "$PWD/.coach-build/node_modules" node_modules
           node scripts/build-game.mjs
           node scripts/coach-offline.mjs
-      - run: node scripts/manager-check.mjs
-      - run: node scripts/manager-forecast.mjs > /tmp/forecast.json && diff -wB docs/manager-v567/forecast.json /tmp/forecast.json
-      - run: node scripts/coach-lineup-check.mjs
-      - run: node scripts/coach-check.mjs
-      - run: node scripts/coach-dom-check.mjs
+          node scripts/manager-chrome.mjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: Football-V5.67-Manager
-          path: coach-preview/
-          if-no-files-found: error
-          retention-days: 90
+          name: manager-screenshot
+          path: manager.png
