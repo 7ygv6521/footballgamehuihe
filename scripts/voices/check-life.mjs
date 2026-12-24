@@ -65,7 +65,7 @@ for(let year=1;year<=10;year++){
   }
   handle();
  }
- assert(s.life.book.count>=2&&s.life.book.count<=3);assert(!s.life.book.open);
+ console.log("KEYS",year,s.life.history.filter(v=>v.year===year&&v.key).map(v=>v.key).join(","));assert(s.life.book.count>=2&&s.life.book.count<=3);assert(!s.life.book.open);
  assert.equal(played,99);assert.equal(s.life.queue.length,0);assert.equal(s.life.open.length,0);
  seasonSize=JSON.stringify(s).length;
  s=decode(JSON.stringify(s));
