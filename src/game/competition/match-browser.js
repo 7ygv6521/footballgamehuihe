@@ -42,7 +42,7 @@ export function mountCareerMatch(game){
      if(result)recordResult(live,f.id,result);
      return live;
    })).then(saved=>{
-     if(ended){clearInterval(watch);info.textContent=title+' · 已结算'+(saved?.manager.awards.some(a=>a.amount&&!a.choice)?' · 返回赛季领奖':'');}
+     if(ended){clearInterval(watch);info.textContent=title+' · 已结算'+(saved?.manager.awards.some(a=>a.amount&&!a.choice)?' · 返回赛季选择成长':'');}
    }).catch(()=>{finalized=false;last=prev;info.textContent=title+' · 存档失败，正在重试'});
    return queue;
  }
