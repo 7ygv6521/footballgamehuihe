@@ -20057,7 +20057,7 @@ function reviewLife(L, s) {
   for (let e of L.history) if (e.review && !e.follow && e.year < s.season) {
     let dest = s.world.clubs.find((t) => t.shirts.includes(e.a)), ct = s.world.contracts[e.a];
     if (dest?.id === e.c && e.k === "\u8F6C\u4F1A" && ct?.until >= s.season && L.people[e.a].release?.end >= s.season) continue;
-    e.follow = dest?.id === e.c ? "\u5B63\u672B\u4ECD\u7531\u4FF1\u4E50\u90E8\u5B8C\u6210\u7EED\u7EA6\uFF0C\u5408\u540C\u81F3\u7B2C" + ct.until + "\u5B63\u3002" : dest ? "\u65B0\u5B63\u6CE8\u518C\u5728" + dest.name + "\u3002" : "\u65B0\u8D5B\u5B63\u672A\u5728\u8054\u8D5B\u540D\u5355\u4E2D\u3002", e.reviewYear = s.season;
+    e.follow = dest?.id === e.c ? "\u65B0\u5B63\u4ECD\u5728\u539F\u961F\uFF0C\u5408\u540C\u81F3\u7B2C" + ct.until + "\u5B63\u3002" : dest ? "\u65B0\u5B63\u6CE8\u518C\u5728" + dest.name + "\u3002" : "\u65B0\u8D5B\u5B63\u672A\u5728\u8054\u8D5B\u540D\u5355\u4E2D\u3002", e.reviewYear = s.season;
   }
 }
 
