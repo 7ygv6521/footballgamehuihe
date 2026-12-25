@@ -79,6 +79,7 @@ export async function refresh(key){
   });
   record=await lookup(key);
  }
+ if(!record?.version)throw Error('存档索引不完整，请导出原始文件');
  if(old?.record?.version===record.version)return false;
  let raw;
  try{raw=await unpack(record)}
@@ -87,8 +88,15 @@ export async function refresh(key){
  return true;
 }
 export function prepare(keys){
+ // Match tabs also send updates, even though they don't subscribe to them.
+ openChannel();
  return serial(async()=>{
   const results=await Promise.allSettled(keys.map(refresh));
+  results.forEach((r,i)=>{
+   // Never mistake a temporarily unavailable database for an empty slot
+   // or offer an older localStorage copy as the latest career.
+   if(r.status==='rejected'&&!cache.has(keys[i]))cache.set(keys[i],{error:r.reason});
+  });
   return results.some(t=>t.status==='rejected')?'部分存档无法读取或迁移。原文件已保留，请导出备份并检查浏览器存储权限和空间。':'';
  });
 }
@@ -108,10 +116,13 @@ export async function replace(key,raw,backup){
  cache.set(key,{record,raw});
  try{channel?.postMessage({key,backup})}catch{}
 }
-export function observe(notify){
- if(!channel&&globalThis.BroadcastChannel){
+function openChannel(){
+ if(!channel&&globalThis.BroadcastChannel&&globalThis.window)try{
   channel=new BroadcastChannel(name);
   channel.onmessage=()=>listeners.forEach(fn=>fn());
- }
+ }catch{} // Focus and pageshow still refresh in restricted contexts.
+}
+export function observe(notify){
+ openChannel();
  listeners.add(notify);
 }
