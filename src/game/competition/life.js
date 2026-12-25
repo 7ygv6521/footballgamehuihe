@@ -334,7 +334,7 @@ function decide(L,s,e,choose){
  if(k==='回礼'&&e.remote)e.result=ok?'两本纪念册都送到了基地。':'只有一本纪念册，'+x+'让助教把它留给了'+y+'。';
  if(k==='破冰'&&e.remote)e.result=ok?x+'在电话里同意下次再和'+y+'搭档。':x+'暂时不愿接听电话。';
  if(k==='家事'&&(j===0||ok))reserve(L,s.season,d+1,[a,b]);
- if(again&&d<118)L.calls.push({due:d+1+Math.floor(rr()*3),parent:e.id,k:again});
+ if(again&&d<118)L.calls.push({due:Math.min(120,d+1+Math.floor(rr()*3)),parent:e.id,k:again});
  if(e.track)L.open.push(e.id);
  A.lastAction=s.season*130+d;B.lastAction=A.lastAction;
  L.last[a+'@'+k]=A.lastAction;
@@ -397,7 +397,7 @@ export function dayLife(L,s,d,H,choose){
   if(item.k==='兑现'&&!L.people[a].scars[prev.coach])continue;
   const k=item.k;
   const q=timetable(s,c,d);
-  if((q.protected||![a,b].every(i=>available(L,s,c,q,i))||L.queue?.some(e=>e.a===a||e.b===a||e.a===b||e.b===b))&&d<118){
+  if((q.protected||![a,b].every(i=>available(L,s,c,q,i))||L.queue?.some(e=>e.a===a||e.b===a||e.a===b||e.b===b))&&d<120){
    item.due=d+1;continue;
   }
   if(k==='破冰'&&rel(s,a,b)>0)continue;

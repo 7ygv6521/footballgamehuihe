@@ -1325,14 +1325,14 @@ export function quick(b,F,date){
  const x=N(a),ego=P(a);
  const off=F.schedule?.free;
  const safeRows=(g)=>daily[g].filter(([title])=>{
-  if(C.last('daily/'+title)<5)return false;
+  if(C.last('daily/'+title)<10)return false;
   if(['假期计划','脚法大赛','睡眠冠军','行李互助','看店十分钟','借条毛巾'].includes(title))return false;
   if(g==='favors')return off?['帮忙遛狗','代买礼物','拼车','代收快递','签名任务','陪练'].includes(title):['签名任务','门票谁拿'].includes(title);
   if(off)return ['口音鉴定','超强记忆','数学天才','外语天赋','签错地方','现场换人','照片出错','旧报纸','天气预报'].includes(title);
   return true;
  });
  const pool=Object.keys(daily).filter(g=>g!=='sale'&&safeRows(g).length&&(!off||['prop','favors','boast'].includes(g)));
- if(!pool.length)return off?null:festival(C,a,side(a,'ally'));
+ if(!pool.length)return off||D.briefs.filter(v=>v.mode==='game').length>=3?null:festival(C,a,side(a,'ally'));
  const styles={match:ego.firm,boast:ego.direct,sale:ego.aim,rule:ego.duty,prop:0,favors:ego.care};
  let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.27-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
  const z=side(a,mode==='favors'?'ally':mode==='match'?'rival':'joker'),y=N(z),Z=P(z);
@@ -1763,7 +1763,9 @@ const prizes=[
 function festival(C,a,z){
  const {F,name:N,rnd,P,D,rel,take,remember}=C;
  const h=C.side(a,'joker',[z]),judge=weight([F.assistant],i=>rnd('judge'+i)+P(i).duty*.15);
- const [title,task,unit,skill,extra]=take(games.filter(v=>!['单脚平衡','跳绳','场边摄影'].includes(v[0])),'game',v=>v[0],10);
+ const possible=games.filter(v=>!['单脚平衡','跳绳','场边摄影'].includes(v[0])&&C.last('game/'+v[0])>=10);
+ if(!possible.length)return null;
+ const [title,task,unit,skill,extra]=take(possible,'game',v=>v[0],10);
  const [prize,tail]=take(prizes.filter(v=>!v[0].includes('酒店')),'prize',v=>v[0],10);
  remember('game',title);remember('prize',prize);
  const field=[a,z];
@@ -1815,7 +1817,7 @@ function squadMoment(C){
  const options=[];
  const prev=F.recent||[];
  function offer(tag,a,z,weight,create){
-  if(!a||!z||a===z||!ids.includes(a)||!ids.includes(z)||last('moment/'+tag)<7)return;
+  if(!a||!z||a===z||!ids.includes(a)||!ids.includes(z)||last('moment/'+tag)<10)return;
   options.push({tag,a,z,create,score:weight+.16*castScore(a,tag)+rnd(tag+a+z)});
  }
  const favor=(a,z,what)=>{if(!D.log.some(l=>l.type==='favor'&&l.creditor===z&&l.debtor===a&&!l.spent))

@@ -165,7 +165,7 @@ for(year=1;year<=10;year++){
    const k=e.family||e.k;
    add('story/'+k);add('period/'+q.kind);
    assert.equal(e.period,q.kind);if(e.booking||['兴趣','公益','聚餐','家事'].includes(e.k))add('offDaysUsed');
-   if(e.k!=='手记')assert(!q.today,'matchday request');
+   if(e.k!=='手记')assert(!q.today,'matchday request '+e.k+' '+e.day);
    if(e.booking){
     assert(timetable(s,s.club,e.booking.d).free);
     for(const a of e.booking.ids)hold(e.booking.d,a);
@@ -193,7 +193,7 @@ for(year=1;year<=10;year++){
        add('matchCheck');
       }
      }
-     if(memory.has(e.title))add('repeatShort');
+     if(memory.has(e.title))add('repeatShort');if(e.k==='手记'&&/合伙|经营|替亲戚看|替球迷商店值|推销/.test(e.lines.join('')))add('commercialMention');
      memory.set(e.title,year);
    }
    if(e.place?.includes('酒店'))assert(q.road);
