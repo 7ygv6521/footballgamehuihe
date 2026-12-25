@@ -1,18 +1,43 @@
+import {contents,legacy,prepare,refresh,serial,replace,observe} from './career-storage.js';
 import {validateLife,blocked} from './life-game.js';
 import {copyFinished} from './import-career.js';
 import {validateDirector,validateSeason} from './validate.js';
-import {STORE_KEY,ensureCareer,CLUBS} from './season.js';
+import {ensureCareer,CLUBS} from './season.js';
 import {validateWorld,id} from './world.js';
 export const slots=[1,2,3];
 const prefix='football-v67-';
 const key=n=>{if(!slots.includes(n))throw Error('存档位置无效');return prefix+n};
-export const active=()=>slots.includes(+localStorage.getItem(prefix+'active'))?+localStorage.getItem(prefix+'active'):1;
-export const select=n=>{key(n);localStorage.setItem(prefix+'active',n)};
-
+let selected=1;
+export function active(){
+ try{const n=+localStorage.getItem(prefix+'active');if(slots.includes(n))return n}catch{}
+ return selected;
+}
+export function select(n){
+ key(n);selected=n;
+ try{localStorage.setItem(prefix+'active',n)}catch{}
+}
+const rescue=prefix+'previous', keys=[...slots.map(key),rescue];
+export function prepareSaves(){return prepare(keys)}
+export function watchSaves(update){
+ const check=()=>serial(async()=>{
+  const changes=await Promise.allSettled(keys.map(refresh));
+  if(changes.some(c=>c.value))update(true);
+  if(changes.some(c=>c.status==='rejected'))update(null);
+ });
+ observe(check);
+ window.addEventListener('pageshow',e=>{if(e.persisted)check()});
+ window.addEventListener('focus',check);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+}
+export const rawSave=n=>contents(key(n));
+export function original(n){
+ try{return legacy(n==='previous'?rescue:key(n))}catch{return null}
+}
 export function read(n=active()){
- const raw=localStorage.getItem(key(n));
+ const raw=rawSave(n);
  return raw?decode(raw):null;
 }
+export const fileLimit=64*1024*1024;
 export function verify(s){
  if(!s||![1,6].includes(s.schema)||!Number.isInteger(s.club)||!CLUBS[s.club]||!Number.isInteger(s.season)||s.season<1||
   !Array.isArray(s.history)||!Array.isArray(s.weeks)||s.weeks.length!==22||!s.discipline||
@@ -44,7 +69,7 @@ export function verify(s){
  return s;
 }
 export function decode(raw,allowCopy=false){
- if(typeof raw!=='string'||raw.length>4500000)throw Error('文件太大或不是文本存档');
+ if(typeof raw!=='string'||raw.length>fileLimit||(raw.length>fileLimit/3&&new Blob([raw]).size>fileLimit))throw Error('文件太大或不是文本存档');
  const data=JSON.parse(raw,(k,v)=>{
   if(['__proto__','constructor','prototype'].includes(k)||typeof v==='string'&&/[<>]/.test(v))throw Error('存档含无效字段');
   return v;
@@ -53,32 +78,35 @@ export function decode(raw,allowCopy=false){
  return verify(data);
 }
 // One recovery copy shared across the three slots. Never replace it with a damaged file.
-const rescue=prefix+'previous';
 export function checkpoint(){
- const raw=localStorage.getItem(rescue);
- if(!raw)return null;
- try{return decode(raw)}catch{return null}
+ try{const raw=contents(rescue);return raw?decode(raw):null}catch{return null}
 }
-function protect(raw){
- if(!raw)return;
- try{decode(raw)}catch{return}
- try{localStorage.setItem(rescue,raw)}
- catch{throw Error('无法保留回退点，已取消覆盖。请先导出存档，释放空间后重试。')}
+async function persist(s,n,protect){
+ const next={...s,savedAt:Date.now(),revision:(s.revision||0)+1};
+ const raw=JSON.stringify(next);
+ if(raw.length>fileLimit/3&&new Blob([raw]).size>fileLimit)throw Error('文件超过 64 MB，请先导出原存档。');
+ let backup=null;
+ if(protect&&rawSave(n)){
+  try{decode(rawSave(n));backup=rescue}catch{}
+ }
+ await replace(key(n),raw,backup);
+ return next;
 }
-function persist(s,n){
- s.savedAt=Date.now();s.revision=(s.revision||0)+1;
- try{localStorage.setItem(key(n),JSON.stringify(s))}
- catch{throw Error('无法保存，请检查浏览器存储空间。原存档未被替换。')}
- return s;
+function lock(n,fn){
+ const save=()=>serial(async()=>{
+  try{await refresh(key(n));return await fn()}
+  catch(e){
+   if(e instanceof DOMException||!globalThis.indexedDB)throw Error('存档写入失败。原进度和回退点已保留，请检查浏览器存储空间和权限后重试。');
+   throw e;
+  }
+ });
+ return globalThis.navigator?.locks?navigator.locks.request(key(n),save):save();
 }
-const lock=(n,fn)=>globalThis.navigator?.locks?navigator.locks.request(key(n),fn):Promise.resolve().then(fn);
 export function install(n,s,expected=null){
- return lock(n,()=>{
-  const old=localStorage.getItem(key(n));
-  if(old!==expected)throw Error('存档刚刚发生变化，请刷新');
-  verify(s);s.session=id();delete s.matchToken;delete s.warmToken;
-  protect(old);
-  persist(s,n);select(n);return s;
+ return lock(n,async()=>{
+  if(rawSave(n)!==expected)throw Error('存档刚刚发生变化，请刷新');
+  const next={...verify(s),session:id()};delete next.matchToken;delete next.warmToken;
+  const saved=await persist(next,n,true);select(n);return saved;
  });
 }
 export function change(edit,n=active(),expected=null,match=false){
@@ -90,11 +118,9 @@ export function change(edit,n=active(),expected=null,match=false){
   if(!s)return null;
   if(!match)delete s.matchToken;
   verify(s);
-  if(s.season!==priorSeason)protect(rawSave(n));
-  return persist(s,n);
+  return persist(s,n,s.season!==priorSeason);
  });
 }
 export function beginFixture(n,s){
  return change(live=>{if(blocked(live))throw Error('请先处理眼前的决定');live.matchToken=id();return live},n,s,true);
 }
-export const rawSave=n=>localStorage.getItem(key(n));
