@@ -14,15 +14,21 @@ jobs:
       matrix:
         seed: [46130, 46131, 46135]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-          fetch-depth: 20
           sparse-checkout: |
             src
             public/animation-v4
             scripts/checks
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        if: matrix.seed == 46130
+        with:
+          ref: 278eb37e96c04cd226d202587afd9640071d074d
+          persist-credentials: false
+          path: legacy
+          sparse-checkout: src/game/competition
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - name: Build preview and generate an in-progress save using the previous schedule
@@ -32,7 +38,7 @@ jobs:
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           node scripts/build-game.mjs
           calendar=src/game/competition/schedule.js
-          git show 278eb37e96c04cd226d202587afd9640071d074d:$calendar > "$calendar"
+          cp "legacy/$calendar" "$calendar"
           LEGACY=1 SNAP=1 node scripts/checks/league-storage.mjs
           git restore "$calendar"
       - name: Run independent season checks
