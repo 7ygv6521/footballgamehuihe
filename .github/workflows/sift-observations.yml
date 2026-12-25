@@ -1,0 +1,65 @@
+name: Reproduce football story observations
+on:
+  push:
+    branches: [experiment/football-story-sifting-01]
+    paths: ['.github/workflows/sift-observations.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        offset: [0, 4, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src/game
+            scripts/voices
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: data63
+          path: trials
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51577535127
+      - name: Observe actual season state in an isolated copy of the existing test
+        env:
+          OFFSET: ${{ matrix.offset }}
+        run: |
+          set -eu
+          mkdir -p observations
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const base='scripts/voices/';
+          let t=fs.readFileSync(base+'routine-check.mjs','utf8');
+          function inject(at,s) {
+            if(t.split(at).length!==2)throw Error(at);
+            t=t.replace(at,s);
+          }
+          inject('const start=performance.now();\n   assert(recordResult',`const unavailable = [f.home,f.away].includes(s.club) ? team(s.club).shirts.filter((id,i)=>ban(s,w.kind,s.club,i+1)||L.people[id]?.out===f.id) : [];
+             const start=performance.now();
+             assert(recordResult`);
+          inject('frame.fixtures.push({d:',`frame.fixtures.push({unavailable,id:f.id,other:f.lineups[home?f.away:f.home],d:`);
+          inject('frame.roots=roots.length;',`frame.roots=roots.length;
+             fs.appendFileSync('observations/'+seed+'.jsonl',JSON.stringify(frame)+'\\n');`);
+          fs.writeFileSync(base+'observe-local.mjs',t);
+          NODE
+          for i in 0 1 2 3; do
+            seed=$((8711401+(OFFSET+i)*7919))
+            WORLD="$seed" node scripts/voices/observe-local.mjs "observations/$seed.json" > "$seed.out"
+            grep '^RESULT' "$seed.out"
+            sed 's/^/FRAME /' "observations/$seed.jsonl"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: season-facts-${{ matrix.offset }}
+          path: observations/
+          retention-days: 7
