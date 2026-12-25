@@ -179,7 +179,7 @@ function revisit(s,F,W,R){
      say(b,'怕你听不见，给你录了一遍。'),name+'按下播放键。车里的队友竟然跟着唱了起来。']);
    }
    if(o.channel==='life/clock'&&q.training&&record.streak>=3&&(e.year<y||record.latest>e.day)&&record.now.played>=3&&e.outcome==='settled'){
-    add('morning',3,'这回他来开门',[name+'提前半小时到了会议室，队友'+other+'发现他正抱着投影仪等在门口。',say(b,'这回定了几个闹钟？'),say(a,'一个也没定。'),say(a,'我跟助教说，以后每天早上把投影仪放我这儿。'),say(b,'你要是再睡过头呢？'),say(a,'那就有十七个人给我打电话了。')]);
+    add('morning',3,'这回他来开门',[name+'提前半小时到了会议室，队友'+other+'发现他正抱着投影仪等在门口。',say(b,'这回定了几个闹钟？'),say(a,'一个也没定。'),say(a,'我跟助教说，以后每天早上把投影仪放我这儿。'),say(b,'你要是再睡过头呢？'),say(a,'那就全队一起给我打电话了。')]);
    }
    if(o.channel==='life/remote'&&recent&&pairPlayed&&o.third&&F.fit.includes(o.third)&&F.recent.some(row=>row[0]===o.third&&row[1])){
     add('twoCircles',5,'这回两个都圈上',[name+'和'+L.people[o.third].name+'都在刚结束的比赛里进了球。表亲'+p.sibling.name+'又发来一段标记过的视频。',say(b,'看仔细，这次他说保证没圈错。'),say(o.third,'是没错。我俩都圈上了。')],0,{third:o.third});
@@ -289,8 +289,8 @@ function glimpse(s,F,W,R){
    add('fans',q.free&&rec.now.goals>=3&&age>=18&&F.squad[z][2]>=18&&P[a].direct>=1,()=>['买菜送的葱',[x+'和'+y+'一起买菜，摊主多送了一把葱。',say(a,'这算我最近进球的奖励吗？'),say(z,'你再仔细听听。'),'摊主追过来：“下场别再给我儿子支持的队进球了！”']]);
    add('rent',q.training&&contract.wageK>other.wageK*1.6&&age>=23&&F.squad[z][2]<=21,()=>['离基地十分钟',[y+'让'+x+'帮他打听附近的房租。'+x+'转给他一套熟人的空房。',say(z,'一个月？'),say(a,'一周。'),F.rel(a,z)>0?x+'收回了链接：“我替你问问能不能只租楼上一间。”':y+'把“离基地十分钟”改成了“离地铁十分钟”。']]);
    add('account',q.recovery&&rec.prevGoals>0&&rec.latest===q.before?.day,()=>['家庭群的赛后评分',[x+'昨晚进球后打开家庭群。置顶消息是表亲'+kin+'的投票：“谁把外婆的会员账号挤下去了？”',say(a,'全家都看了，就她没看着。'),say(z,'我手机里有回放。'),say(a,'她不要回放。她要把所有人的密码改了。')]]);
-   add('oldmate',q.road&&seen>=3&&P[a].care>=0,()=>['快递到付',['客场报到，前台把一个写着'+x+'名字的纸箱交给了室友'+y+'。',say(z,'你连住哪儿都告诉球迷了？'),say(a,'是我老朋友'+pal+'。他知道这次来这边，把我以前落他家的东西寄来了。'),'箱子里是他落下的充电器。手机已经换了三代，插头对不上了。']]);
-   add('collector',q.training&&age>=29&&seen>=3,()=>['不对外出售',[x+'的老友'+pal+'在二手平台上发现了他刚入队时送给亲友的签名照。',say(z,'你还认得出是哪张？'),say(a,'背面写着“送给我最好的朋友”。他卖的时候连自己的名字都没遮。'),'卖家又发来消息，问'+x+'能不能证明是真迹。']]);
+   add('oldmate',q.road&&seen>=3&&P[a].care>=0,()=>['快递到付',['客场报到，前台把一个写着'+x+'名字的纸箱交给了室友'+y+'。',say(z,'你连住哪儿都告诉球迷了？'),say(a,'我告诉老朋友'+pal+'这次住哪儿，他把我以前落在他家的东西寄来了。'),'箱子里是他落下的充电器。手机已经换了三代，插头对不上了。']]);
+   add('collector',q.training&&age>=29&&seen>=3,()=>['不对外出售',[x+'的老友'+pal+'在二手平台上发现了他刚入队时送给亲友的签名照。',say(z,'你还认得出是哪张？'),say(a,'背面写着“送给我最好的朋友”。卖家连落款都没遮。'),'卖家又发来消息，问'+x+'能不能证明是真迹。']]);
    add('boxes',q.free&&seen===0&&age>=19&&h.sibling.bold&&contract.wageK<other.wageK,()=>['刚到的新家',[x+'让表亲'+kin+'把他留在家里的换季衣服寄来。快递员在楼下等他，拎着一只鞋盒。',say(z,'装得下？'),say(a,'他说我现在挣得多了，衣服捐了。'),say(z,'那鞋呢？'),x+'掀开盒盖。里面是他从小攒到大的游戏卡。']]);
    add('disguise',q.free&&age>=20&&rec.now.goals>1&&h.partner.private&&h.partnerAge<=age&&P[a].direct<0,()=>['被认出来的原因',[x+'和恋人'+partner+'去逛夜市。帽子、口罩，连平时那件外套都换了。还是有个小孩跟着他们走了半条街。',say(z,'他认得你走路的样子？'),say(a,'我问了，他说街口只有我一个人拿着两串烤鱿鱼还戴口罩。')]]);
    add('auction',q.training&&age>=22&&seen>=2&&rec.now.played>=5&&h.friend.bold,()=>['只要签名',[x+'的老友'+pal+'托他给孩子留一件签名球衣，特意重复了三遍，落款写小名。',say(z,'怕挂到网上卖？'),say(a,'怕我又签错地方。上次我签在了洗涤标签上。'),say(z,'你为什么签在那儿？'),say(a,'他儿子喜欢你。正面得空出来。')],F.rel(a,z)>=0?1:0]);
@@ -345,18 +345,16 @@ function encounter(s,F,W,R){
   add('lecture',c&&q.training&&rec.now.played>1&&young&&P[c].direct>0,()=>{
    const shared=F.rel(a,c)>0;
    return {title:'一分钟的职业介绍',third:c,lines:[
-    '表亲'+kin+'在学校介绍亲人的工作，想请'+x+'录一分钟视频。'+y+'举手机，'+meeting+'从旁边探进了头。',
+    '表亲'+kin+'要在学校介绍家人的工作，请'+x+'录一分钟视频。队友'+y+'帮忙拍摄，'+meeting+'从旁边探进了头。',
     say(c,'踢职业足球最重要的，是学会在车上睡觉。'),
-    A('我准备了两页稿子，你这一句都给我毁了。'),B('老师发消息来了。'),
+    A('我准备了两页稿子，你这一句都给我毁了。'),'视频传过去，老师很快回了消息。',
     shared?'老师想让三个人一起录，题目改成了《你们平时几点睡》。':x+'要求重录。'+meeting+'这回没入镜，只在门外举了张写着“记得说要好好学习”的纸。'],delta:shared?1:0};
   });
   add('remote',c&&q.recovery&&played&&F.recent.some(t=>t[0]===c)&&rec.prevGoals>0,()=>{
-   const assisted=F.recent.some(t=>t[0]===c&&t[2]>0);
-   const clip=assisted?'他也有助攻，镜头怎么全给你了？':'镜头拉近的时候，他正好跑过来。';
-   return {title:'家庭群里的慢镜头',third:c,lines:[
-    x+'给家里发了自己的进球视频。表亲'+kin+'剪成慢动作发回来，还配了音乐。',
-    B(clip),say(c,'你把视频从头放。'),A('我家里人明明说要把我圈出来。'),
-    '屏幕上那个红圈追着'+meeting+'跑了整整十秒。'+x+'的手机又响了。'+kin+'问他什么时候换的发型。']};
+   return {title:'我家人给你做了个集锦',third:c,lines:[
+    x+'把昨天的进球视频发到家庭群里。表亲'+kin+'特意给他加了个红圈，配上音乐，又发了回来。',
+    '恢复训练时，'+x+'把视频放给队友'+y+'和'+meeting+'看。',B('等一下。你都起脚了，怎么这圈还在往回跑？'),
+    say(c,'那圈套我身上了。'),A('难怪他们一直夸我，进完球回防还这么快。')]};
   });
   add('groupSeat',c&&atHome&&s.world.contracts[a].since===F.y&&s.world.contracts[b].since<F.y&&P[c].care>0,()=>{
    const moved=F.rel(a,c)>0;
@@ -398,7 +396,7 @@ function encounter(s,F,W,R){
    ]};
   });
   add('clock',q.training&&p.duty<0&&age>=18&&R('late'+a)<.24,()=>{
-   const cause=rec.streak>=3?'昨晚定了七点的闹钟，忘了今天是周末。我的闹钟只在工作日响。':'我把闹钟关了，想着再眯五分钟。再睁眼的时候，群里都在发会议纪要了。';
+   const cause=rec.streak>=3?'昨晚定了七点的闹钟。刚才才发现，是晚上七点。':'我把闹钟关了，想着再眯五分钟。再睁眼的时候，群里都在发会议纪要了。';
    const lesson=pos<2?'防角球时谁守前点':'前场丢球后谁先回追';
    return {title:'散会了，他来了',handles:F.assistant,
     lines:['上午的战术会刚散，'+x+'才冲进会议室。队友'+y+'正在帮助教'+P[F.assistant].name+'收投影仪。',
@@ -419,13 +417,13 @@ function encounter(s,F,W,R){
   },.24);
   add('rest',busy&&played&&rec.streak>=2,()=>({
    title:'这也算午睡？',lines:['连续踢了'+rec.streak+'场，'+x+'刚做完恢复。队医'+P[F.doctor].name+'看了一眼他的睡眠记录，把手机递给旁边的队友'+y+'。',
-    say(F.doctor,'昨天下午三点到三点四十，手环说他在睡觉。你当时跟他在一起吧？'),
+    say(F.doctor,'这周有一次下午三点到三点四十，手环说他在午睡。你看看日期，那天你们在一起吧？'),
     B('对，我俩坐一块儿。'),A('那会儿在开战术会。'),
     P[b].direct>0?B('要不您再查查我的？我们俩可能是同时睡着的。'):y+'默默把自己的手环摘了下来。'],extra:F.doctor}));
   add('oldclub',q.recovery&&played&&s.world.contracts[a].since===F.y&&age>=21&&h.friend.bold,()=>({
    title:'被拉回了老群',lines:['老朋友'+pal+'把'+x+'拉回了儿时踢球的群。'+x+'发了一张赛后合照，几分钟后就收到了十几条一模一样的回复。',
     B('他们说什么？'),A('请把你身上那件球衣退掉。'),'群里一半人支持的都是这场的对手。']}));
-  const incident=(key,when)=>add(key,when&&!W.exposed&&W.decisions<3,()=>exposure(F,W,a,b,key,R));
+  const incident=(key,when)=>add(key,when&&(!W.lastExposure||F.y-W.lastExposure>=2)&&!W.exposed&&W.decisions<3,()=>exposure(F,W,a,b,key,R));
   incident('phone',q.training&&notable&&h.agent.bold);
   incident('screen',q.road&&rec.now.played>1&&game&&h.friend.bold);
   incident('game',atHome&&h.friend.bold&&rec.last.length>=3&&rec.last.slice(-3).some(l=>!l.g));
@@ -441,7 +439,7 @@ function encounter(s,F,W,R){
  const handlers=t.handles||t.extra;
  const choices=t.choice?.map((text,i)=>({text,code:i?'club':'personal'}))||[];
  const ids2=[a,b,...(t.third?[t.third]:[])];reserve(L,F.y,d,ids2);
- if(t.basis)W.exposed=true;
+ if(t.basis){W.exposed=true;W.lastExposure=F.y}
  W.routed++;W.lastDay=d;W.these.push(token);W.cast.push(...ids2);W.seen[token]=F.y;
  if(q.road&&key!=='screen'&&!t.lines[0].includes(P[b].name))t.lines.unshift('这趟客场，'+P[a].name+'和'+P[b].name+'同住一间。');
  return {a,b,key:token,title:t.title,lines:t.lines,choices,family:'private',date:d,stamp:'第'+F.y+'季 · '+q.kind,fixture:choices.length?'需要教练决定':'生活片段',

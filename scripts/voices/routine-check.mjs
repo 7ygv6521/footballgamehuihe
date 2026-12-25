@@ -260,6 +260,18 @@ for(year=1;year<=10;year++){
    add('logUI');
  }
  assert(h.length>=20);
+ assert(h.filter(v=>v.story?.tone==='温情').length<=1);
+ assert(h.filter(v=>v.issue?.basis).length<=1);
+ for(const e of h){
+   if(e.story?.tone==='温情')add('warm');
+   if(e.issue?.basis){
+    const f=e.issue.basis;
+    assert(e.story.resolution.by===(e.j?e.issue.handles:e.a));
+    if(f.type==='screen')assert(!e.follow.includes('还没公布')&&!e.lines.join('').includes('截出前十一行'));
+    if(f.consent)assert(!e.follow.includes('发出了未经剪辑'));
+    if(e.outcome==='unresolved')assert(e.effects.length===0);
+   }
+ }
  const counts={};
  const occupied=new Set();
  function hold(d,id){

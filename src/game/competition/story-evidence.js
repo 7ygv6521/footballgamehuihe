@@ -8,9 +8,9 @@ export function exposure(F,W,a,b,type,R){
  const staff=F.fan;
  const guest=type==='phone'?h.sibling:h.friend;
  // An uncut file can be in the player's hands, or held by the person who posted it.
- const owns=R('copy/'+a+type)<.49;
+ const owns=type==='screen'||R('copy/'+a+type)<.49;
  const proof=owns?x:guest.name;
- const consent=guest.private||F.people[a].direct<0;
+ const consent=guest.private;
  const room=F.schedule.road;
  const game=F.clubs[F.schedule.after?.op];
  const knows=F.rel(a,b)>0;
@@ -31,11 +31,11 @@ export function exposure(F,W,a,b,type,R){
   record='没裁过的照片';
   wrong='有人把大巴座位表当成了首发名单';
   lines=['明天客场对'+game+'。'+x+'在酒店和老朋友'+from+'视频聊天。'+from+'发了一张通话截图，背景里有一张写满人名的纸。',
-   '一名球迷截出前十一行，配上标题《明天首发》。室友'+y+'凑近一看，自己排在第十二。',
+   '有人把前十一行圈起来，配上标题《明天首发》。室友'+y+'找到了自己的名字，刚好在圈外。',
    B('我还以为这次能上呢。'),A('往右看，你旁边写的什么？'),B('靠窗。'),
-   '那是球队大巴的座位表。截图传了几轮，表头早就被裁掉了。'];
-  correction='那张表排的是大巴座位，球队还没公布首发';
-  fallback='球迷还在拿那张图猜阵容';
+   '两人再看网上那张图，才发现有人裁掉了最上面的“大巴座位表”。'];
+  correction='那张表写的是大巴座位，和首发无关';
+  fallback='有家媒体没肯更正，还在复盘那张图猜对了几个人';
   stakes='记者拿着图片来向俱乐部求证。';
  }else if(type==='game'){
   title='自己带队也没上';
@@ -48,7 +48,7 @@ export function exposure(F,W,a,b,type,R){
   fallback='那段只有一句话的剪辑还在传';
   stakes='球迷会来问，你和球员之间是不是闹矛盾了。';
  }else if(type==='boots'){
-  title='一只鞋，两位失主';
+  title='慢放十遍的偷鞋案';
   record='完整的收纳演示视频';
   wrong='一段玩笑被当成了队友偷鞋的证据';
   lines=['训练结束，'+x+'和队友'+y+'给来探班的老友'+from+'演示怎么把两双球鞋塞进一个小包。'+y+'把其中一只藏进了自己的外套。',A('怪不得我老丢鞋。'),
@@ -57,11 +57,11 @@ export function exposure(F,W,a,b,type,R){
   fallback='还有人追着'+y+'问他把鞋还了没有';
   stakes=y+'请球迷会帮忙说清楚。';
  }else{
-  title='记者只听见了最后一句';
+  title='他说的是换车';
   record='整段采访的录音';
   wrong='有人以为'+x+'想让队友离队';
   lines=['赛后接受采访时，有人问'+x+'，要是下个客场还让队友'+y+'在大巴上唱歌怎么办。老友'+from+'在现场录下了这段采访。',
-   A('那我希望他明天就走。坐前面那辆车走。'),
+   A('我巴不得他赶紧走。坐前面那辆车走，离我远点。'),
    '一段剪辑只留下了第一句。'+y+'把视频发给'+x+'，问他到底怎么回事。',B(knows?'我知道你嫌我唱歌跑调。可我爸刚打来电话，问我转去哪儿了。':'我还没听说球队要卖我。你从哪儿听说的？')];
   correction=x+'说的是换车，跟转会无关';
   fallback='还有球迷来问'+y+'的新东家是哪一家';
@@ -69,11 +69,11 @@ export function exposure(F,W,a,b,type,R){
  }
  const data={type,proof,record,owns,consent,wrong,correction,fallback,guest:guest.name};
  const privateMaterial=type==='phone'||type==='screen'||consent;
- const safe=type==='phone'?'孩子的声音和照片都不能公开。':type==='screen'?'其他人的座位和行程不能公开。':consent?guest.name+'不希望自己的声音被公开。':'当事人都同意公开和这件事有关的片段。';
+ const safe=type==='phone'?'孩子的声音和照片都不能公开。':type==='screen'?'其他人的座位和行程不能公开。':consent?guest.name+'不希望自己的声音被公开。':'当事人都同意公开完整对话。';
  lines.push(stakes+record+'在'+proof+'手里。'+safe);
- const personal=type==='phone'?'让'+x+'发文字声明，提醒球迷别付钱':type==='screen'?'让'+x+'只拍表头，自己澄清':privateMaterial?'让'+x+'联系发布者更正，不公开原片':'让'+x+'发出完整对话，公开回应';
+ const personal=type==='phone'?'让'+x+'发文字声明，提醒球迷别付钱':type==='screen'?'让'+x+'只发座位表的表头，自己澄清':privateMaterial?'让'+x+'联系发布者更正，不公开原片':'让'+x+'发出完整对话，公开回应';
  const official=type==='phone'?'由球迷会收集付款凭证，向平台举报':type==='screen'?'让球迷会私下联系转发者撤图':'请球迷会核对原始材料，发文字说明';
- lines.push(say(staff,F.people[a].direct>0?x+'想自己说清楚。我们手里也有转发记录，要不要我们来办？':'他担心自己一开口，反而把事情闹大。要不要我们来办？'));
+ lines.push(say(staff,F.people[a].direct>0?x+'想自己说清楚。我们手里也有转发记录，要不要我们来办？':x+'担心自己一开口，反而把事情闹大。要不要我们来办？'));
  return {title,lines,handles:staff,choice:[personal,official],basis:data};
 }
 
@@ -84,9 +84,9 @@ export function evidenceReport(e,L,club,pick){
  const phone=f.type==='phone',photo=f.type==='screen',actor=club?u:x;
  const needs=club||photo||!f.consent&&!phone;
  const obtained=!needs||f.owns||pick('obtain',f.consent?.66:.88);
- const respond=club?(phone?'把付款凭证和聊天记录交给了平台':'核对了'+f.record+(photo?'，逐一联系发图的人撤图':'，由球迷会发了说明')):phone?'发了文字声明，提醒大家别付钱':photo?'拍下座位表的表头，遮住了所有姓名':f.consent?'私下请发布者补上前因后果':'发出了未经剪辑的完整对话';
+ const respond=club?(phone?'把付款凭证和聊天记录交给了平台':'核对了'+f.record+(photo?'，逐一联系发图的人撤图':'，由球迷会发了说明')):phone?'发了文字声明，提醒大家别付钱':photo?'只发了一张写着“大巴座位表”的表头照片，没拍进任何人的名字':f.consent?'私下请发布者补上前因后果':'发出了未经剪辑的完整对话';
  const ok=obtained&&pick('reply',.55+(club?(phone?.17:.05):f.owns?.12:-.02));
- const first=!obtained?actor+'联系了'+f.guest+'。对方还没有发来'+f.record+'。':actor+(needs&&!f.owns?'从'+f.guest+'那里拿到了'+f.record+'，随后':'')+respond+'。';
+ const first=!obtained?actor+'联系了'+f.guest+'。对方没有提供'+f.record+'。':actor+(needs&&!f.owns?'从'+f.guest+'那里拿到了'+f.record+'，随后':'')+respond+'。';
  let final=ok?(phone?(club?'平台关停了收费账号，球迷会把退款流程发给了付款的球迷。':'几名差点付款的球迷转发了声明，提醒其他人别上当。'):photo&&club?'最早转发的几个账号已经撤图。':'转发最多的账号补了一条更正，说明'+f.correction+'。'):f.fallback+'。';
  const affected=['boots','mic'].includes(f.type);
  if(affected&&ok)final+=y+'在队群里向'+actor+'道了谢。';

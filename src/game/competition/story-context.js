@@ -20,10 +20,26 @@ export function compose(e,F){
   if(id===e.a||!squad[id])return '';
   if(remote)return x+'给老队友'+y+'发了条消息。';
   if(chat){
+   const context={
+    account:x+'把家庭群的截图拿给队友'+y+'看。',
+    collector:x+'给队友'+y+'看了卖家发的照片。',
+    boxes:x+'拍了张鞋盒的照片发给队友'+y+'。',
+    parents:x+'把照片给身旁的'+y+'看。',
+    school:x+'把这通电话讲给队友'+y+'听。',
+    pickupTrain:'回程路上，'+x+'给队友'+y+'发了条语音，说起刚才的事。',
+    addressBook:'吃完饭，'+x+'在队群里说起这件事。队友'+y+'问他。',
+    remote:x+'把视频拿给队友'+y+'看。',
+    oldclub:x+'把手机递给队友'+y+'。',
+    boots:x+'开了免提，队友'+y+'也听见了。',
+    dog:x+'把照片转给了上次帮忙照看狗的'+y+'。',
+    apart:x+'拿着地图又去找'+y+'商量。'
+   }[e.audit.route];
+   if(context)return context;
    if(q.road)return x+'把这事说给同屋的队友'+y+'听。';
    if(q.free)return x+'把这事发给了队友'+y+'。';
    return x+'跟队友'+y+'聊起了这件事。';
   }
+  if(e.family==='short'&&e.audit.mode==='squad'&&q.training)return '一起看录像的队友'+y+'凑了过来。';
   if(e.family==='short')return q.free?x+'把这事发到了队群里。队友'+y+'回了一句。':
    q.road?'同屋的'+y+'听了，接过话来。':'队友'+y+'也在场。';
   return '';
@@ -48,7 +64,7 @@ export function officeScene(e,L){
  // All participants in a direct conversation are identified before a decision.
  const a=L.people[e.a].name,b=L.people[e.b].name;
  const prior=e.prev&&L.history[e.prev-1];
- const who={机会:'同位置的'+b+'也来问接下来怎么轮换。',续约:'董事长想听听你对'+a+'的用人安排。',
+ const who={机会:a+'来问自己的出场机会。同位置的'+b+'也想听听你怎么安排轮换。',续约:'董事长想听听你对'+a+'的用人安排。',
   交棒:'队里的老将'+a+'想邀请同位置的小将'+b+'一起复盘。',
   家事:'明天轮到'+a+'参加球队的社区活动，队友'+b+'也在值班群里。',
   低谷:a+'找你商量怎么打破进球荒，队友'+b+'陪他一起来了。',
