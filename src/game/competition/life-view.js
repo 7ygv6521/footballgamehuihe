@@ -25,7 +25,7 @@ export function alertBar(s){
  const bars=list.map(v=>'<div class="life-bar '+(v.final?'urgent':'')+'"><div><small>'+(v.out?'人员安排':v.final?'最后一次机会 · 尚未安排首发':'出场承诺 · 还剩 '+v.left+' 场有效比赛')+'</small><b>'+esc(v.name)+'　'+esc(v.message)+'</b></div>'+
  ''+'</div>');
  for(const id of L.homeLife?.reports||[]){
-  const e=L.history[id-1];bars.push('<div class="life-bar"><div><small>生活后续 · '+esc(e.title)+'</small><div>上次你决定　'+esc(e.answer)+'</div><b>'+esc(e.follow)+'</b></div>'+btn('ackPrivate/'+id,'知道了')+'</div>');
+  const e=L.history[id-1];bars.push('<div class="life-bar"><div><small>生活后续 · '+esc(e.title)+'</small><div>上次你决定　'+esc(e.answer)+'</div><b>'+esc(e.follow)+'</b>'+effects(L,e)+'</div>'+btn('ackPrivate/'+id,'知道了')+'</div>');
  }
  for(const id of L.badges||[]){
   const e=L.history[id-1];bars.push('<div class="life-bar"><b>赛后核对　'+esc(e.follow)+'</b>'+btn('ackLife','知道了')+'</div>');
@@ -46,7 +46,7 @@ export function popup(s){
 }
 export function exportHistory(s){
  const L=s.life,all=L?.history||[];
- const lines=all.map(e=>['第'+e.year+'季　'+clock(e)+'　'+e.title,'参与人　'+e.actors.map(a=>L.people[a]?.name).join('、'),e.prev?'前情　'+L.history[e.prev-1]?.title:'',e.contextText,...e.lines,...e.choices.map((a,i)=>(i+1)+'　'+a),'决定　'+e.answer,'结果　'+e.result,...e.effects.map(v=>L.people[v.a].name+'与'+L.people[v.b].name+'　'+v.was+' → '+v.now),e.follow,(e.checks||[]).map(([d,g])=>dateLabel({season:e.year},d)+(g?' 已出场':' 未登场')).join('　')].filter(Boolean).join('\n'));
+ const lines=all.map(e=>['第'+e.year+'季　'+clock(e)+'　'+e.title,'参与人　'+e.actors.map(a=>L.people[a]?.name).join('、'),e.prev?'前情　'+L.history[e.prev-1]?.title:'',e.contextText||e.recall,...e.lines,...e.choices.map((a,i)=>(i+1)+'　'+a),'决定　'+e.answer,'结果　'+e.result,...e.effects.map(v=>L.people[v.a].name+'与'+L.people[v.b].name+'　'+v.was+' → '+v.now),e.follow,(e.checks||[]).map(([d,g])=>dateLabel({season:e.year},d)+(g?' 已出场':' 未登场')).join('　')].filter(Boolean).join('\n'));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='教练手记-第'+s.season+'季.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 }
 
@@ -60,7 +60,7 @@ function chapterView(L,e){
  const next=btn('chapter/'+q.id+'/0','继续','primary');
  return '<dialog id="life-scene" aria-labelledby="life-title"><article class="chapter"><div class="life-top"><small>'+esc(e.stamp)+'</small><small>'+esc(e.fixture)+'</small></div>'+
  '<h2 id="life-title">'+esc(q.title)+(e.follow?' · 后续':'')+'</h2>'+
- (e.follow?'<div class="life-cause">上次　'+esc(q.recall)+(q.reminder?'<br>'+esc(q.reminder):'')+'<details><summary>回看当时的对话</summary>'+spoken(q)+'</details>'+'<br>你的决定　'+esc(q.answer)+'<br>'+esc(q.result)+'</div>'+(e.paras?.length?spoken(e):'<p>'+esc(e.text)+'</p>')+effects(L,q)+'<div class="life-buttons">'+next+'</div>':
+ (e.follow?'<div class="life-cause">上次　'+esc(q.recall||q.lines?.[0]||q.title)+(q.reminder?'<br>'+esc(q.reminder):'')+'<details><summary>回看当时的对话</summary>'+spoken(q)+'</details>'+'<br>你的决定　'+esc(q.answer)+'<br>'+esc(q.result)+'</div>'+(e.paras?.length?spoken(e):'<p>'+esc(e.text)+'</p>')+effects(L,q)+'<div class="life-buttons">'+next+'</div>':
  (q.recall?'<div class="life-cause">'+esc(q.recall)+'</div>':'')+spoken(q)+'<div class="life-buttons">'+
  (q.choices.length?q.choices.map((v,j)=>btn('chapter/'+q.id+'/'+j,esc(v))).join(''):next)+'</div>')+
  '</article></dialog>';

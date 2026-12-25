@@ -277,6 +277,15 @@ for(year=1;year<=10;year++){
    const words=JSON.stringify([e.title,e.recall,e.lines,e.choices,e.result,e.follow]);
    assert(!/人情账|人情|欠了他|替亲戚看店|合伙开店|两清了|转手.*欠/.test(words),words);
    assert(!/undefined|NaN|\[object Object\]/.test(words),words);
+   assert(e.story?.source,JSON.stringify([e.k,e.key]));
+   assert(!/我也想你|视频里多了两个人|你把战术板推开了|她要看你|我发之前我把/.test(words));
+   if(e.issue?.basis){
+    const f=e.issue.basis;assert(e.lines.join('').includes(f.proof)&&e.lines.join('').includes(f.record));
+    assert(e.story.resolution&&e.choices.length===2&&e.follow);
+    for(const [i,person] of e.effects.map(v=>[v.a,v.b]))assert(person===e.story.resolution.by&&e.outcome==='settled');
+    if(e.outcome==='settled')assert(e.story.resolution.verified);
+    add('basis/'+f.type);
+   }
    if(k==='private'){
      assert(!/找两人核对了原图.*找不到原图|：““/.test(words),words);
      assert(!e.follow||!e.follow.includes('没有出场。')||e.issue.match==='gesture');

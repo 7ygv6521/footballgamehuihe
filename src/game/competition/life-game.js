@@ -1,3 +1,4 @@
+import {compose,quote} from './story-context.js';
 import {personal,agree,checkHome,finishGesture} from './private-life.js';
 import {timetable,roomList,available,reserve} from './routine.js';
 import {createLife,prepareLife,dayLife,answerLife,reviewLife,closeLife,afterMatch} from './life.js';
@@ -159,7 +160,7 @@ function brief(s,d){
  const regular=d>=Math.round((base+1)*116/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4);
  if(!regular&&(!q.free||d<7||base>(d/7)+1))return false;
  const F=frame(s),ids=s.world.clubs[s.club].shirts;
- F.schedule=q;F.record=L.H;
+ F.schedule=q;F.record=L.H;F.allowWarm=L.warmYear!==s.season;
  F.present=ids.filter(a=>available(L,s,s.club,q,a,q.free));
  F.fit=F.present.filter(a=>available(L,s,s.club,q,a,true));
  F.rooms=L.lodging?.y===s.season&&L.lodging.d===d?L.lodging.pairs:[];
@@ -202,14 +203,15 @@ function stage(s,F,e){
     e.lines.unshift('后天是本队的休息日。这件事得在下次集合前办完。');
    }
   }
- const paras=(e.lines||[]).map(v=>{
+ const script=e.follow?(e.lines||[]):compose(e,F);
+ const paras=script.map(v=>{
    if(typeof v==='string')return v;
    const p=s.world.people[v.id];
-   return {...v,job:F.jobs[v.id],name:p?.name||L.people[v.id]?.name||names[v.id],portrait:squad[v.id]?p?.portrait:null};
+   return {...v,job:F.jobs[v.id]||v.job,name:p?.name||L.people[v.id]?.name||names[v.id],portrait:squad[v.id]?p?.portrait:null};
  });
  if(e.follow){
   const q=L.history[e.follow-1];
-  q.follow=e.fixture+'。'+e.text;q.followDay=e.date;q.outcome=e.path;q.checksStory=e.chances;
+  q.follow=(q.family==='forecast'||q.audit?.mode==='pledge'||!q.family?e.fixture+'。':'')+e.text;q.followDay=e.date;q.outcome=e.path;q.checksStory=e.chances;
   if(e.sign)change(L,s,q,q.a,t.boss,e.sign);
   for(const [i,k,by] of e.effects||[]){
     if(!q.actors.includes(i))q.actors.push(i);
@@ -224,7 +226,7 @@ function stage(s,F,e){
  (L.lastChapter??={})[e.a]=s.season*130+e.date;
  const reminder=e.plan?.reminder|| (e.plan?.claim?L.people[e.a].name+'想'+e.plan.claim.first+'。'+(['stake','rescue','swap'].includes(e.plan.mode)?'当时提到的条件是“'+e.plan.other.do+'”。':''):e.plan?.label?'预测是“'+e.plan.label+'”':e.family==='object'?e.lines.map(v=>typeof v==='string'?v:L.people[v.id].name+'说“'+v.text+'”').slice(0,1).join(''):'');
  const actors=[...new Set([e.a,e.b,e.family==='private'&&!e.choices.length?null:t.boss,...(e.participants||[]),...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
- const lines=paras.map(v=>typeof v==='string'?v:v.name+'：“'+v.text+'”');
+ const lines=paras.map(v=>typeof v==='string'?v:quote((v.job||'')+v.name,v.text));
  L.stage={...e,reminder,id:L.serial+1,k:'手记',year:s.season,c,day:e.date,coach:t.boss,actors,paras,lines,contextText:e.recall,
    effects:[],role:'场外',u:t.staff[0].id,options:e.choices,choices:e.choices.map(v=>v.text)};
 }
@@ -238,6 +240,7 @@ export function resolveChapter(s,id,j){
  if(pick?.sign)change(L,s,e,e.a,e.coach,pick.sign);
  if(e.family==='private')agree(s,e,pick,change);
  else settle(L.book,e,j,id,s.world.seed);
+ if(e.story?.tone==='温情')L.warmYear=s.season;
  for(const [i,k,by] of e.effects0||[])change(L,s,e,i,k,by);
  delete e.plan;delete e.effects0;
  L.serial++;L.history.push(e);L.stage=null;
