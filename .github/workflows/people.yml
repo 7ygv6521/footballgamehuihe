@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        offset: [0, 3, 6, 9]
+        offset: [0, 3, 6, 9, 12, 15]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,12 +37,13 @@ jobs:
         run: |
           set -eu
           node --check src/game/competition/story-consequences.js
+          node scripts/voices/routine-spec.mjs
           mkdir -p results
           for i in 0 1 2; do
             seed=$((9901841+(OFFSET+i)*7919))
             WORLD="$seed" node scripts/voices/routine-check.mjs "results/$seed.json" > "$seed.log"
             grep '^RESULT' "$seed.log"
-            grep -E '^READ [0-9]+ .*"social":\{' "$seed.log" || true
+            grep -E '^READ [0-9]+ .*("social":\{|"kind":"clash")' "$seed.log" || true
           done
       - uses: actions/upload-artifact@v4
         with:
