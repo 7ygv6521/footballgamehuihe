@@ -1,0 +1,81 @@
+name: Validate production calendar and stage Pages
+on:
+  push:
+    branches: [release/v6.7-league-only]
+    paths: ['.github/workflows/league-release.yml']
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [46130, 46131, 46135]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+          sparse-checkout: |
+            src
+            public/animation-v4
+            scripts/checks
+      - uses: actions/checkout@v6
+        if: matrix.seed == 46130
+        with:
+          ref: 5b0222162b6028a0126268638a3f2d74e3765bc4
+          persist-credentials: false
+          path: legacy
+          sparse-checkout: src/game/competition
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Build production package and generate an in-progress save using the previous schedule
+        if: matrix.seed == 46130
+        run: |
+          npm install --prefix "$RUNNER_TEMP/js" esbuild@0.25.12 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          diff -qr --exclude=schedule.js --exclude=career.html legacy/src/game/competition src/game/competition
+          node scripts/build-game.mjs
+          calendar=src/game/competition/schedule.js
+          cp "legacy/$calendar" "$calendar"
+          LEGACY=1 SNAP=1 node scripts/checks/league-calendar.mjs
+          git restore "$calendar"
+      - name: Run independent season checks
+        env:
+          WORLD: ${{ matrix.seed }}
+          SNAP: ${{ matrix.seed == 46130 && '1' || '0' }}
+        run: node scripts/checks/league-calendar.mjs
+      - name: Open previous season calendar in Chrome
+        if: matrix.seed == 46130
+        run: node scripts/checks/calendar-browser.mjs
+      - name: Stage release separately, keeping the original site available
+        if: matrix.seed == 46130
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          test "$(git rev-parse origin/gh-pages)" = "f81110ee526d111b8ecfe4d60e8e1bf823a9e849"
+          site="$RUNNER_TEMP/pages"
+          dir=game-v6-7-world
+          git worktree add --detach "$site" origin/gh-pages
+          git -C "$site" sparse-checkout add "$dir"
+          test -f "$site/$dir/career.html"
+          cp -r public/$dir/. "$site/$dir/"
+          cat > "$site/index.html" <<'HTML'
+          <!doctype html>
+          <html lang="zh-CN"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>足球战术教练 · V6.7</title>
+          <script>location.replace('./game-v6-7-world/career.html'+location.search+location.hash)</script>
+          <noscript><meta http-equiv="refresh" content="0;url=./game-v6-7-world/career.html"></noscript>
+          </head><body><a href="./game-v6-7-world/career.html">进入主教练办公室</a></body></html>
+          HTML
+          git -C "$site" config user.name 'github-actions[bot]'
+          git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$site" add --sparse -- "$dir" index.html
+          git -C "$site" diff --cached --stat
+          test -z "$(git -C "$site" diff --cached --diff-filter=D --name-only)"
+          git -C "$site" commit -m "Publish V6.7 balanced league calendar on original career routes"
+          git -C "$site" push origin HEAD:refs/heads/build/calendar-$GITHUB_SHA
+          echo STAGE $(git -C "$site" rev-parse HEAD)
