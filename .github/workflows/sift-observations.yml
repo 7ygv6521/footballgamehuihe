@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        offset: [0, 4, 8]
+        offset: [0, 4, 8, 12]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,17 +57,63 @@ jobs:
             seed=$((8711401+(OFFSET+i)*7919))
             WORLD="$seed" node scripts/voices/observe-local.mjs "observations/$seed.json" > "$seed.out"
             grep '^RESULT' "$seed.out"
-            sed 's/^/FRAME /' "observations/$seed.jsonl"
+            wc -l "observations/$seed.jsonl"
           done
-      - name: Include dependencies required by the handoff replay
-        if: matrix.offset == 0
-        run: |
-          mkdir -p observations/replay
-          cp -r src scripts package.json trials observations/replay/
-          rm observations/replay/scripts/voices/observe-local.mjs
-          cp .github/workflows/sift-observations.yml observations/
       - uses: actions/upload-artifact@v4
         with:
           name: season-facts-${{ matrix.offset }}
           path: observations/
+          retention-days: 7
+  review:
+    needs: observe
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            scripts/voices
+            .github/workflows
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: data63
+          path: trials
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51577535127
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: season-facts-*
+          merge-multiple: true
+          path: facts
+      - name: Audit, reproduce from a clean source copy and package
+        run: |
+          set -eu
+          test "$(ls facts/*.jsonl | wc -l)" -eq 16
+          node scripts/voices/fixture-sift.mjs facts
+          mkdir -p bundle/replay
+          cp -r src scripts package.json trials bundle/replay/
+          cp .github/workflows/sift-observations.yml bundle/
+          cp -r compare.html experiment.json facts scripts/voices/fixture-sift.mjs bundle/
+          cd bundle
+          echo "Open compare.html locally. Run node fixture-sift.mjs facts in this folder with Node 22. See replay/ for the game source, including animation imports. Use cd replay && WORLD=8711401 node scripts/voices/routine-check.mjs > ../test.log to verify." > README.txt
+          node fixture-sift.mjs facts > summary.log
+          cmp experiment.json ../experiment.json
+          cd replay
+          WORLD=8711401 node scripts/voices/routine-check.mjs > /tmp/clean-test.log
+          grep '^RESULT' /tmp/clean-test.log | cut -c1-100
+          cd ..
+          find . -type f | sort | xargs -d '\n' sha256sum > ../checksums.txt
+          sha256sum -c --quiet ../checksums.txt
+          mv ../checksums.txt .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sift-prototype
+          path: bundle/
           retention-days: 7
