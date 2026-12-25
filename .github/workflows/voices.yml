@@ -27,28 +27,29 @@ jobs:
           ln -s "$RUNNER_TEMP/lab/node_modules" node_modules
           node scripts/build-game.mjs
           mkdir -p bundle
+          node scripts/voices/causal-check.mjs
           node scripts/voices/check-life.mjs
           python3 -m http.server 8153 -d public >/dev/null 2>&1 &
           node scripts/voices/check-ui.mjs
-          du -sh public/game-v6-6-world
+          du -sh public/game-v6-7-world
       - uses: actions/upload-artifact@v4
         with:
           name: game-life
           path: |
             bundle/
-            public/game-v6-6-world/
+            public/game-v6-7-world/
       - name: Stage isolated preview, retaining the existing website
         run: |
           git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
           site="$RUNNER_TEMP/site"
           git worktree add --detach "$site" origin/gh-pages
-          dir=game-v6-6-world
+          dir=game-v6-7-world
           git -C "$site" sparse-checkout add "$dir"
           mkdir -p "$site/$dir"
           cp -r public/$dir/. "$site/$dir/"
           git -C "$site" config user.name 'github-actions[bot]'
           git -C "$site" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git -C "$site" add --sparse -- "$dir"
-          git -C "$site" commit -m 'Add isolated V6.6 career story preview'
+          git -C "$site" commit -m 'Add isolated V6.7 career story preview'
           git -C "$site" push origin HEAD:refs/heads/build/life-pages-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
