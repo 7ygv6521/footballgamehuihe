@@ -103,3 +103,95 @@ export function supportReply(ctx){
  if(route==='doubt')coach(1);
  return result(true,route==='finish'?x+'停在射门前一秒。'+y+'指着画面说：“我上回也没看见右边还有个人。”':route==='doubt'?y+'让'+x+'扮演最难缠的对手。练完他去找助教，把这一段录像要走了。':x+'和'+y+'一人画了张替补上场后的跑位图。两张图叠在一起，跑的是同一个点。两人又商量了一遍。');
 }
+
+// Derive a second person's stake from *observed* appearances. No plan, result
+// forecast or future lineup is available here. Each stake has a different cost.
+export function interest(L,club,year,k,a,eligible,rel,same){
+ if(!['身体','机会','低谷','交棒'].includes(k))return;
+ const past=L.history.slice(-110).filter(v=>v.c===club&&year-v.year<=4);
+ const has=t=>past.some(e=>e.stake?.type===t);
+ const count=h=>h.last.filter(r=>r.g).length,A=L.H[a];
+ const table=[];
+ for(const {id:b} of eligible){
+  const B=L.H[b],p=L.people[b];if(!B||!p||p.out||p.rest||p.chance||a===b)continue;
+  const tie=rel(a,b),near=same(a,b),pb=count(B),pa=count(A);
+  const add=(type,v)=>{if(v>0&&!has(type))table.push({type,b,v,pa,pb})};
+  if(k==='身体'&&near&&B.last.length===5&&pb<=1)
+   add('replace',A.streak-pb+p.aim);
+  if(k==='机会'&&near&&B.last.length===5&&pb>=4){
+   if(tie>0||p.care>0&&tie===0)add('share',pb+tie+p.care);
+   if(tie<=0||p.firm>0)add('compete',pb-tie+p.firm);
+  }
+  if(k==='交棒'&&B.now.played>A.now.played)add('reverse',B.now.played-A.now.played+p.direct+1);
+  if(k==='低谷'&&B.latest===A.latest&&B.prevGoals>0&&tie>=0)add('swap',B.prevGoals+tie+p.care+2);
+  if(k==='低谷'&&near&&B.dry>=4&&tie>=0)add('duo',B.dry+tie+p.care);
+ }
+ return table.sort((p,q)=>q.v-p.v)[0];
+}
+export function raise(e,L,z){
+ const {a,b}=e,x=L.people[a].name,y=L.people[b].name;
+ const A=L.H[a],B=L.H[b],{type,pa,pb}=z;
+ const say=(p,t)=>p+'：“'+t+'”';
+ const base=e.lines[0],slot=(i,id,label)=>{e.actions??=[null,null,null];e.actions[i]='stake:'+id;e.choices[i]=label};
+ e.stake={type,pa,pb};
+ const appearances=n=>n?'踢了'+n+'场':'一场没踢';
+ if(type==='replace'){
+  e.title='谁替他跑';
+  e.lines=[base,'同位置的'+y+'最近五场有资格上的比赛，'+appearances(pb)+'。',say(y,'最后一组我来吧。下场要轮换，您先看看我。'),say(x,'我就知道，他想替的可不止这一组。')];
+  slot(0,'test','让'+y+'接替最后一组，不保证出场');
+  slot(1,'rest','两人都做恢复，不借今天选人');
+  slot(2,'call','先听队医意见，再问本人愿不愿换');
+ }else if(type==='compete'||type==='share'){
+  e.title=type==='compete'?'如果换我下来':'把位置让出来？';
+  e.lines=['两人踢同一位置。最近各自有资格上的五场比赛，'+x+appearances(pa)+'，'+y+appearances(pb)+'。',
+   say(x,'我想知道，下一次机会得等多久？'),say(y,type==='compete'?'您要是已经答应他了，能不能也让我知道？':'要不我陪他练一组？先说好，我没答应把位置让出来。')];
+  e.actions=[null,null,null];
+  e.choices=['保证'+x+'下次有资格时出场，替补也算','保证'+x+'接下来两次有资格时至少出场一次',''];
+  slot(2,type,type==='share'?'两人自愿合练，不许诺名额':'单独告诉两人各自的不足，不许诺出场');
+  if(type==='compete'&&e.story.angle!=='weeks')slot(1,'public','当面说明两人都要竞争，不保证谁上场');
+ }else if(type==='reverse'){
+  e.title='今天谁教谁';
+  e.lines=['这赛季，老将'+x+'出场'+A.now.played+'次，年轻的'+y+'出场'+B.now.played+'次。',say(x,'助教让我给他讲讲最近的比赛。'),say(y,'要不我先讲？您在场下看到的，可能跟我不一样。')];
+  slot(0,'student','让年轻人先讲，老将挑一处补充');
+  slot(1,'lead','让老将挑一段自己踢过的录像');
+  if(!A.now.played)slot(1,'lead','让老将从场边视角复盘');
+  slot(2,'notes','两人各自写下看法，由助教匿名对照');
+ }else{
+  const swap=type==='swap';
+  e.title=swap?'进球的人来提问':'两个没进球的人';
+  e.lines=[base,swap?y+'在这场进了'+B.prevGoals+'球。':y+'也已经连续'+B.dry+'次出场没进球。',
+   say(y,swap?'能让我问他一个问题吗？换成他接那个球，他会直接打吗？':'我能跟他一起看吗？反正咱俩谁也笑话不了谁。')];
+  slot(1,type,swap?'重看这次进球，先请没进球的人来讲':'一人挑一次射门，互相找问题');
+  slot(2,'private','分别复盘，不让两人互相比较');
+ }
+}
+export function handleStake({e,peer:B,person:A,coach,official,friends,chance,pair,trust,staff:U,L}){
+ const id=e.policy.slice(6),x=A.name,y=B.name;
+ const consent=()=>chance(.59+.09*trust-.05*A.firm);
+ const partner=()=>chance(.6+.09*pair+.05*B.care-.04*B.firm);
+ const join=(ok,t)=>{e.stake.together=ok;if(ok)friends(1);return t};
+ if(e.k==='低谷')e.track=true;
+ if(id==='rest'){official(1);if(B.aim>0)friends(-1);return '两人都改做恢复。'+y+'把刚穿上的训练背心又脱了。'}
+ if(id==='test'||id==='call'){
+  if(id==='call'&&!chance(.55+.06*U.care)){official(1);return '队医叫停了这组对抗。两人一起去做拉伸。'}
+  if(!consent()){if(chance(.25+.03*(L.H[e.a].streak-8)))A.rest=1;
+   coach(-1);return x+'不想退出，咬牙跟完了训练。'+(A.rest?'队医建议下场少用他。':'')}
+  return join(true,y+'顶上去，'+x+'在场边给他指位置。助教记下了这次试训，没有承诺名额。');
+ }
+ if(id==='private'){const yes=consent();coach(yes?1:-1);return yes?x+'看完自己的录像，把遥控器留给了'+y+'。':x+'嫌单独看更像挨批，没坐到最后。'}
+ if(id==='notes'){const yes=partner();official(yes?1:-1);return yes?'两张纸都画了同一个空当。助教把名字盖住，两人还是认出了对方的字。':y+'交了白卷。他想当面演示，不想写作业。'}
+ if(id==='lead'){const yes=consent();coach(yes?1:-1);return yes?x+'把画面停在丢球权之前，问'+y+'会怎么传。':x+'把笔递还给助教，说今天只想听。'}
+ if(id==='public'||id==='compete'){
+  const yes=consent();coach(yes?1:-1);
+  if(id==='public'&&!partner()){friends(-1);return y+'不愿当着队友的面谈谁该上。两人分开走了。'}
+  return yes?x+'记下了竞争要求。两个人都没得到上场保证。':x+'只想知道自己还得等几场，没等到答案。';
+ }
+ if(!partner())return join(false,y+'临时改了主意，想自己准备下一场。');
+ if(!consent()){coach(-1);return join(false,x+'不想让队友来教自己。两人各自准备。')}
+ return join(true,({
+  share:y+'把自己的跑位画给'+x+'。画到最后一个箭头，两个人都抢着当接球的那个。',
+  student:y+'刚把录像点开，'+x+'就举手。助教说：“您先把手放下，他还没按播放。”',
+  swap:x+'说他会再停一下。'+y+'笑了：“我也想停，没停住。”',
+  duo:'两人各挑了一段录像。'+x+'刚想说对方起脚太慢，发现助教放的是自己那段。'
+ })[id]);
+}

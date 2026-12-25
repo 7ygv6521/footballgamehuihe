@@ -1,4 +1,4 @@
-import {volunteers} from '../../src/game/competition/story-agency.js';
+import {volunteers,interest} from '../../src/game/competition/story-agency.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {performance} from 'node:perf_hooks';
@@ -212,7 +212,23 @@ function handle(){
     assert(other?.source!==source);
     add('withdraw/'+(other?'changed':'silent'));add('cause/'+route);
    }
-   if(e.support||(stats[key]||0)<4){
+   if(e.stake){
+    const replay=H=>interest({...u,H},e.c,e.year,e.k,e.a,[{id:e.b}],
+     (a,b)=>Math.max(-2,Math.min(2,Math.round((bond(s,a,b)-50)/20))),
+     (a,b)=>group(person(a))===group(person(b)));
+    const h=u.H[e.b],before=replay(u.H);
+    assert.equal(before?.type,e.stake.type);
+    const changed={...h};
+    switch(before.type){
+     case 'share':case 'compete':case 'replace':changed.last=h.last.map(r=>({...r,g:before.type==='replace'}));break;
+     case 'reverse':changed.now={...h.now,played:0};break;
+     case 'swap':changed.prevGoals=0;break;
+     case 'duo':changed.dry=0;break;
+    }
+    assert(replay({...u.H,[e.b]:changed})?.type!==before.type);
+    add('stake/'+before.type);
+   }
+   if(e.stake||e.support||(stats[key]||0)<4){
     const seen=new Set();
     for(let j=0;j<3;j++){
      const test=structuredClone(s);
@@ -224,7 +240,7 @@ function handle(){
      // Compare persistent outcomes without title, dialog, or selected option.
      seen.add(JSON.stringify([test.world.contracts[e.a],person.chance,person.rest,person.scars,person.gear,done.effects,done.left,done.assistReview,done.review,done.track,test.life.calls]));
     }
-    if(e.support)add('paths/'+seen.size);
+    if(e.support||e.stake)add('paths/'+seen.size);
     add(key);add('branchCount/'+seen.size);if(seen.size===1)add('equivalent/'+e.k);
    }
   }
@@ -462,7 +478,7 @@ for(year=1;year<=10;year++){
    if(e.k==='婚礼'&&e.leave)assert(!s.weeks.flatMap(w=>w.games).find(g=>g.id===e.fixture.id).lineups[s.club].some(v=>v[0]===e.a));
    if(e.k==='手记'&&e.later)assert(e.follow);
    if(e.lines.some(l=>typeof l==='string'&&/undefined|NaN|\[object Object\]/.test(l)))throw Error(e.title);
-   examples.push({year,origin:e.origin,support:e.support,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
+   examples.push({year,origin:e.origin,support:e.support,stake:e.stake,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
  }
  yearsLog.push([h.length,h.filter(e=>!e.prev).length,h.filter(e=>e.choices.length>0).length,h.filter(e=>e.follow).length,h.filter(e=>e.family==='private').length,h.filter(e=>e.family==='private'&&e.choices.length).length]);
  const roots=s.life.history.filter(e=>e.year===year&&!e.prev);

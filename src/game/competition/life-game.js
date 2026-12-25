@@ -84,12 +84,17 @@ export function finishFixture(s,w,f){
  // Resolve only against the lineup actually recorded. Never plan a lucky outcome.
  for(let i=L.history.length-1;i>=0;i--){
   const e=L.history[i];if(e.year!==s.season||e.day<matchDay(w)-7)break;
-  if(e.follow||e.day>=matchDay(w)||e.audit?.mode!=='squad')continue;
+  if(e.follow||e.day>=matchDay(w))continue;
+  const review=(e.stake?.together||e.support?.accepted)&&['机会','身体','交棒'].includes(e.k);
+  if(!review&&e.audit?.mode!=='squad')continue;
   const a=e.a,z=e.b,row=played.find(v=>v[0]===a),second=played.find(v=>v[0]===z);
   const x=L.people[a].name,y=L.people[z].name;
   const appearance=(p,r,id)=>!L.elig?.[id]&&!r?p+'本场没有出场资格':!r?p+'没有出场':p+'出场'+(r[1]?'，进了'+r[1]+'球':'')+(r[2]?'，有'+r[2]+'次助攻':'');
   let line;
-  switch(e.key){
+  if(review){
+   if(!s.world.clubs[c].shirts.includes(e.b)||!s.world.clubs[c].shirts.includes(e.a))continue;
+   line=appearance(x,row,a)+'，'+appearance(y,second,z)+'。';
+  }else switch(e.key){
    case 'moment/roomVideo':
     line='客场同住的'+x+'和'+y+'聊过防守。'+appearance(x,row,a)+'。';break;
    case 'moment/finishing':

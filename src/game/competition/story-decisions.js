@@ -1,4 +1,4 @@
-import {supportReply} from './story-agency.js';
+import {supportReply,handleStake} from './story-agency.js';
 // Persist the offered actions, not a lookup based on the next day's roster.
 // An absent slot uses the original handler (also true of previously saved scenes).
 export function optionsFor(e,L,s,h){
@@ -92,6 +92,7 @@ export function intervene(ctx){
    const ok=accepted(A,.62);if(ok){delete A.scars[m];boss(1)}
    return ok?x+'接受了道歉。':x+'还在等实际行动。';
  }
+ if(code.startsWith('stake:'))return handleStake(ctx);
  if(code.startsWith('support:'))return supportReply(ctx);
  if(code.startsWith('bye:')){
    L.warmYear=s.season;

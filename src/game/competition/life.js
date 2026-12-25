@@ -1,4 +1,4 @@
-import {volunteers,supportScene} from './story-agency.js';
+import {volunteers,supportScene,interest,raise} from './story-agency.js';
 import {intervene,optionsFor} from './story-decisions.js';
 import {subject,recentTopics,cost} from './story-memory.js';
 import {officeScene,quote} from './story-context.js';
@@ -541,9 +541,12 @@ export function dayLife(L,s,d,H,choose){
    if(fresh.length)bs=fresh;
    const fallback=take(bs,R).id;
    const support=A.scars[t.boss]?null:volunteers(L,c,s.season,k,a,bs,(i,j)=>rel(s,i,j));
-   const b=support?.b||fallback;
+   const stake=support||A.scars[t.boss]?null:interest(L,c,s.season,k,a,bs,(i,j)=>rel(s,i,j),
+    (i,j)=>group(s.world.people[i])===group(s.world.people[j]));
+   const b=support?.b||stake?.b||fallback;
    const e=scene(L,s,c,k,a,b,d,h,R);
    if(support)supportScene(e,L,support);
+   else if(stake)raise(e,L,stake);
    if(leisure.includes(k))reserve(L,s.season,d,[a,b]);
    L.last[c+'#'+k]=T;decide(L,s,e,choose);
   }
