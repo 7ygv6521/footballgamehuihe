@@ -23,7 +23,7 @@ const choose=e=>{
  const R=seeded(hash('choice/'+e.id+'/'+e.year+'/'+e.a)),j=R();
  return j<.42?0:j<.76?1:2;
 };
-const seed=Number(process.env.WORLD)||631217, pickR=seeded(180507), seasonR=seeded(seed);
+const seed=(Number(process.env.WORLD)||631217)+610000, pickR=seeded(180507), seasonR=seeded(seed);
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const sample=JSON.parse(fs.readFileSync('trials/continuous.json')).s;
 const library=sample.weeks.flatMap(w=>w.games.filter(f=>f.result));
