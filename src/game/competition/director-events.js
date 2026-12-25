@@ -24,7 +24,8 @@ function room(b,F,date){
  const last=k=>y-(D.used[k]??-99);
  const take=(list,key,f=v=>v[0],gap=5)=>weight(list,v=>rnd(key+':'+f(v))*2-Math.max(0,gap-last(key+'/'+f(v)))*3);
  const remember=(k,v)=>D.used[k+'/'+v]=y;
- const castScore=(i,k)=>rnd(k+i)*3-(D.cast.slice(-3).includes(i)?6:0)-D.cast.filter(x=>x===i).length*1.25;
+ const spotlight=(F.rhythm||[]).slice(-4);
+ const castScore=(i,k)=>rnd(k+i)*3-(spotlight.some(v=>v[2]===i)?3:0)-(D.cast.slice(-3).includes(i)?6:0)-D.cast.filter(x=>x===i).length*1.25;
  const side=(a,goal='rival',except=[])=>weight(ids.filter(i=>i!==a&&!except.includes(i)),i=>{
   const p=people[i],same=role(i)===role(a);
   return castScore(i,goal+a)+(goal==='ally'?rel(a,i)*1.6+p.care*.33:goal==='rival'?-rel(a,i)+(same?1:0)+p.firm*.36:p.direct*.33);
@@ -1221,7 +1222,7 @@ export function quick(b,F,date){
  if(F.schedule){
   const grounded=(!D.briefs.some(v=>v.mode==='squad')||rnd('ground')<.30)&&squadMoment(C);
   if(grounded)return grounded;
-  if(!F.schedule.training&&!F.schedule.free)return null;
+  if(!F.schedule.training&&!F.schedule.free)return grounded||squadMoment(C);
  }
  const a=weight(ids.filter(i=>!D.briefs.some(v=>v.a===i)),i=>castScore(i,'daily'))||weight(ids,i=>castScore(i,'extra'));
  const x=N(a),ego=P(a);
@@ -1234,9 +1235,9 @@ export function quick(b,F,date){
   return true;
  });
  const pool=Object.keys(daily).filter(g=>g!=='sale'&&safeRows(g).length&&(!off||['prop','helping','boast'].includes(g)));
- if(!pool.length)return off||D.briefs.filter(v=>v.mode==='game').length>=1?null:festival(C,a,side(a,'ally'));
+ if(!pool.length)return squadMoment(C)||(!off&&!D.briefs.some(v=>v.mode==='game')?festival(C,a,side(a,'ally')):null);
  const styles={match:ego.firm,boast:ego.direct,sale:ego.aim,rule:ego.duty,prop:0,helping:ego.care};
- let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.27-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
+ let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.42-(F.rhythm||[]).filter(v=>v[1]===g).length*1.1-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
  const z=side(a,mode==='helping'?'ally':mode==='match'?'rival':'joker'),y=N(z),Z=P(z);
  if(!off&&D.briefs.at(-1)?.mode!=='game'&&D.briefs.filter(v=>v.mode==='game').length<1&&(
     rnd('game')<.13||Math.max(...daily[mode].map(v=>C.last('daily/'+v[0])))<10))return festival(C,a,z);
@@ -1318,7 +1319,7 @@ export function produce(b,F,m,fixture,stamp){
  if(!has('forecast')&&(fresh('forecast')>1||C.rnd('predictYear')<.55))kinds.push('forecast');
  if(!has('visit')&&fresh('visit')>=3)kinds.push('visit');
 
- const score=k=>C.rnd('start'+k)*3+(k==='request'?0:1.6)+(k==='clash'?-.7:0)-(D.lastFamily===k?1:0);
+ const score=k=>C.rnd('start'+k)*3-(F.rhythm||[]).slice(-5).filter(v=>v[0]===k).length*.9+(k==='request'?0:1.6)+(k==='clash'?-.7:0)-(D.lastFamily===k?1:0);
  kinds.sort((a,b)=>score(b)-score(a));
  let e;
  for(const family of kinds){
@@ -1652,6 +1653,12 @@ function squadMoment(C){
    for(const a of ids){
     const h=F.record[a],x=N(a);
     if(!h)continue;
+    const mate=ids.find(i=>i!==a&&F.fit.includes(i)&&!P(i).rest);
+    if(mate&&F.fit.includes(a)&&!P(a).rest){
+     if(P(a).firm>0&&C.role(a)===0)offer('wall',a,mate,1.1,()=>['人墙',['练任意球，门将'+x+'把人墙往左挪了四次。',say(mate,'还往左？'),say(a,'再半步。'),say(mate,'我已经能看见隔壁场的球门了。')],0]);
+     if(P(a).direct>0&&h.now.played>0)offer('mic',a,mate,1,()=>['第一个问题',[x+'练习接受采访，让'+N(mate)+'扮记者。',say(mate,'最后一个问题。'),say(a,'这么快？'),say(mate,'你刚才说了六次“最后我再补充一点”。')],0]);
+     if(P(a).care>0&&C.age(a)>C.age(mate)+4)offer('pace',a,mate,1,()=>['老队员带跑',[x+'带小他'+(C.age(a)-C.age(mate))+'岁的'+N(mate)+'慢跑。',say(a,'配合一下，咱俩得保持一个速度。'),say(mate,'我已经在走了。')],0]);
+    }
     const z=ids.find(i=>i!==a&&C.role(i)===0&&P(i).care>=0&&!P(i).rest);
     if(z&&C.role(a)===3&&h.dry>=3&&!P(a).rest&&F.fit.includes(a)&&F.fit.includes(z))offer('finishing',a,z,2,()=>{
      const help=rnd('finish'+z)<bound(.52+.1*P(z).care+.16*rel(a,z));
@@ -1702,6 +1709,13 @@ function squadMoment(C){
     const y=N(z);
     if(h.now.played===1&&q.d>21)offer('firstShift',a,z,1,()=>['终于能拿走的背心',['昨天对'+rival+'是'+x+'本季第一次出场。队务催着回收热身背心。',say(a,'能不能给我留这件？'),say(z,'比赛球衣不留，留背心？'),say(a,'这件穿的时间更长。')],0]);
     if(g&&h.lastScoringGap>=4)offer('drought',a,z,2,()=>['那张纸终于撕了',[x+'连续'+h.lastScoringGap+'次出场没进球，昨天对'+rival+'终于进了。'+y+'撕下了柜门里的纸。',say(a,'你替我记着呢？'),say(z,'我记的是哪几句话不能再拿来安慰你。')],0]);
+    // Match facts and temperament choose which part of the story is funny.
+    if(g>=2)offer('autograph',a,z,1.3,()=>['签哪儿',['昨天对'+rival+'，'+x+'进了'+g+'个。一个小球迷今天拿着比赛用球来找他签名。',say(a,'签哪儿？'),P(a).direct>0?'孩子把球翻了一面。空白处只够写个姓。':'孩子说：“别签在气嘴上，上回一打气就没了。”'],0]);
+    if(g&&C.role(a)===1)offer('bonus',a,z,2,()=>['后卫的进球奖',['后卫'+x+'昨天对'+rival+'进了球。今天他在群里问，前锋的进球奖是怎么算的。',say(z,'你先说说，零封奖分我们多少？')],0]);
+    if(game.gf===0&&C.role(a)===3)offer('lost',a,z,1,()=>['哪儿都能送',['昨天对'+rival+'，球队没进球。恢复训练后，前锋'+x+'点了外卖。','骑手来电：“您在球场哪儿？”',say(a,'门前。'),say(z,'好歹今天有人能送到了。')],0]);
+    if(game.gf>game.ga&&game.ga===0&&C.role(a)===0)offer('wash',a,z,2,()=>['洗不洗',['昨天对'+rival+'零封，门将'+x+'说这副手套能带来好运，不许洗。',say(z,'我尊重你的习惯。你也尊重一下我，把它拿出我的柜子。')],0]);
+    if(as>1)offer('address',a,z,1.6,()=>['送到脚下',['昨天对'+rival+'，'+x+'送出'+as+'次助攻。今天他让'+y+'递瓶水。',say(z,'要脚下还是给提前量？')],0]);
+    if(game.gf>=3&&g===0&&as===0&&C.role(a)>0)offer('stat',a,z,1,()=>['还有一栏',['昨天全队进了'+game.gf+'球。'+x+'翻开统计，自己进球和助攻都是零。',say(a,'这表能再加一栏吗？'),say(z,'加什么？'),say(a,P(a).firm>0?'把后卫带走的次数。':'跑过去抱进球的人，我每次都是第一个。')],0]);
     if(g&&as)offer('both',a,z,1,()=>['两个文件夹',['昨天对'+rival+'，'+x+'进了'+g+'球，还有'+as+'次助攻。今天助教让他挑一段给队友复盘。',say(z,'先讲助攻吧。'),say(a,'怎么不讲进球？'),say(z,'进球那段，你从更衣室到大巴已经讲三遍了。')],0]);
     if(p.matches>0&&p.matches%25===0)offer('round',a,z,2,()=>['数字印在哪里',['昨天对'+rival+'后，'+x+'在球队的出场记录到了'+p.matches+'场。'+y+'提议送他一件印着数字的球衣。',say(a,'印背后吧。印前面的话，下次合影他们又要举我当比分牌。')],0]);
     if(game.ga===0&&C.role(a)===0)offer('kit',a,z,1,()=>['不许洗的手套',['昨天零封了'+rival+'，'+x+'打算下一场照旧用这副手套。',say(z,'用哪副都行。你先从我包里拿出去。'),say(a,'我说要接着用，没说不洗。')],0]);

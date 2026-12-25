@@ -74,12 +74,13 @@ export function officeScene(e,L,s,h){
  case '低谷':{
   if(!last||last!==recent)break;
   const count=h.dry,partner=last.mate;
-  const setup='昨天对'+last.op+'，'+x+'又没进球。这已经是连续第'+count+'场了。';
+  const setup='昨天对'+last.op+'，'+x+'又没进球。这已经是他连续第'+count+'次出场没进球了。';
   const clips=past.slice(-count),assist=clips.reduce((n,g)=>n+(g.player[2]||0),0);
   add('assist',assist>0,P('这几场倒是有'+assist+'次助攻。轮到自己打门，我怎么总想再传一脚？'),Q('咱俩把你最后一次传球前的画面停住，看看到底能不能打。'));
   add('comparison',partner?.[1],P('昨天你那球进得真干脆。换成我，可能还得停一下。'),Q('你把那球调出来，看看我接球前往哪儿看了。'));
   add('win',last.gf>last.ga,P('昨天赢了，群里都在发进球视频。我看完了，又从头找自己跑的路线。'),Q('你要不嫌烦，我陪你一块儿找。'));
   add('draw',last.gf===last.ga,P('差一个球就赢了。昨晚我一直在想，能不能再往门前多跑两步？'),Q('先看看传球的人当时能不能看见你。'));
+  add('photo',count>5,P('球迷在我进球的照片底下问，这张是哪年拍的。教练，陪我看看录像吧。'));
   add('blank',last.gf===0,P('昨天全队都没进球。你们等我打破僵局，我也在等。'),Q('咱们从第一次攻进禁区看起，别只盯着最后那一脚。'));
   add('cold',count>=7,P('连我爸现在打电话都只问天气了。教练，我想把这几场的录像从头看看。'),Q('先挑一场吧。全部看完，今天就别想回家了。'));
   add('shape',true,P('先别放射门集锦。我想看看那些我跑了半天也没接到球的回合。'),Q('我来按暂停。你跑到哪儿觉得应该传了，就叫我。'));
@@ -113,6 +114,9 @@ export function officeScene(e,L,s,h){
   add('walk',true,doctor('刚才我让他慢走两圈，他走着走着又跑起来了。'),P('我只是想试试腿还有没有劲。'),tail);
   add('prior',!!personal,doctor('上回谈过减量，这次我想听听球员自己怎么说。'),second,tail);
   add('choice',true,doctor('今天有两张训练表。他自己拿了练得最狠的那张。'),P('我不想一个人留在场边。'),tail);
+  add('fresh',n>=8&&A.firm>0,doctor('我刚说今天少练一组，他问能不能明天补上。'),P('要不您先告诉我，今天谁跟主力练？'));
+  add('boot',true,P('我都换好鞋了，您让我回去？'),doctor('我让你先别系鞋带，等检查结果。'));
+  add('bike',true,doctor('今天让他骑车放松一下。'),P('我能把车搬到场边吗？想听听战术。'));
   add('minutes',n>=8,doctor('再这么连着踢，我担心他下一场撑不住。'),second,tail);
   break}
  case '兑现':{
@@ -139,6 +143,10 @@ export function officeScene(e,L,s,h){
   add('record',!!personal,P('咱们以前谈过续约。这次我想先把下赛季的安排问清楚。'));
   add('choice',true,P('经纪人催我给个准话。我想先听听您的意思。'));
   add('terms',true,P('薪水我可以跟俱乐部谈。您还需要我吗？'));
+  add('family',ago>=1,P('家里人已经开始看别处的房子了。教练，我明年还能留下吗？'));
+  add('scar',want,P('上次说好给我的机会，后来没等到。续约的事，您能给个准话吗？'));
+  add('bench',played>0&&played<10,P('我想多踢几场。下赛季要是没位置，我现在就让经纪人去找队。'));
+  add('summer',A.firm>0,P('到期那天我可不想在办公室门口干等。我的名字在续约名单上吗？'));
   add('first',true,P('您愿意替我跟董事长说句话吗？'));
   add('contract',true,P('续约的事现在谈还来得及吗？我不想拖到最后一天。'));
   break}
@@ -176,16 +184,17 @@ export function officeScene(e,L,s,h){
   const age=id=>{const index=used.findIndex(v=>v.story?.angle===id);return index<0?1e6:index};
   const strip=(arr,actors)=>(actors||[]).reduce((t,id)=>L.people[id]?.name?t.replaceAll(L.people[id].name,'#'):t,arr.join('')).replace(/\d+/g,'N');
   const heard=new Set(used.slice(0,30).map(v=>strip(v.lines,v.actors)));
-  const repeats=v=>heard.has(strip(e.lines.concat(v.lines,k==='续约'?[tail]:[]),e.actors));
+  // Compare the rendered edition (including optional voices), not the draft.
+  const render=v=>{
+   const solo=['低谷','兑现','机会'].includes(k)&&
+    !['memory','partner','comparison','cold'].includes(v.id);
+   if(k==='身体')return v.lines.slice(0,2);
+   if(solo)return v.lines.filter(t=>!t.startsWith('队友'+y+'：'));
+   return v.lines;
+  };
+  const repeats=v=>heard.has(strip(e.lines.concat(render(v)),e.actors));
   const selected=openers.sort((p,q)=>Number(repeats(p))-Number(repeats(q))||age(q.id)-age(p.id))[0];
-  e.story.angle=selected.id;
-  // A second voice needs a stake or new information of its own.
-  const solo=['低谷','兑现','身体','机会'].includes(k)&&
-   !['memory','partner','comparison','choice','walk','cold'].includes(selected.id);
-  const dialogue=selected.lines;
-  if(k==='身体')e.lines.push(...dialogue.slice(0,2));
-  else if(solo)e.lines.push(...dialogue.filter(t=>!t.startsWith('队友'+y+'：')));
-  else e.lines.push(...dialogue);
+  e.story.angle=selected.id;e.lines.push(...render(selected));
  }
  return e;
 }

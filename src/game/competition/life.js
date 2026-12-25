@@ -455,9 +455,12 @@ export function dayLife(L,s,d,H,choose){
    if(!k)continue;
    // Only routine requests compete for attention. Never defer a complaint
    // about a broken promise, a family emergency or another scheduled call.
-   if(L.focus===c&&['身体','机会','闪光','低谷'].includes(k)&&!A.scars[t.boss]){
+   if(L.focus===c&&['身体','机会','闪光','低谷','续约'].includes(k)&&!A.scars[t.boss]){
     const recent=L.history.slice(-28).filter(v=>v.year===s.season&&v.c===c);
     if(recent.some(v=>v.k===k)||recent.some(v=>v.day>d-4&&v.choices.length))continue;
+    // Don't rerun last season's standard consultation on a new name alone.
+    if(['身体','低谷'].includes(k)&&L.history.slice(-44).some(v=>v.k===k&&v.year===s.season-1&&v.c===c)
+       &&(k==='身体'?h.streak<10:h.dry<8))continue;
     if(k==='身体'&&h.streak<8||k==='低谷'&&h.dry<6||k==='机会'&&h.last.slice(-5).filter(r=>r.g).length>1)continue;
    }
    if(q.protected&&k!=='婚礼'&&!(q.road&&k==='物品'))continue;

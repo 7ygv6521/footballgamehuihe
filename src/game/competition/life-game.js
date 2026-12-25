@@ -143,7 +143,9 @@ function frame(s){
   names[id]=p.name;squad[id]=[team.id,group(p),years(s,p),0,retiring(s,p)?1:0];
  }
  const assistant=t.staff[0].id,doctor=t.staff[3].id,chair='board'+c,fan='fans'+c;
- return {y:s.season,team:c,seed:s.world.seed,clubs:s.world.clubs.map(v=>v.name),squad,names,
+ // A short sliding window also covers the break between two seasons.
+ const recentStories=L.history.slice(-12).filter(e=>e.c===c);
+ return {rhythm:recentStories.map(e=>[e.family||e.k,e.audit?.mode,e.a,e.choices.length>0]),y:s.season,team:c,seed:s.world.seed,clubs:s.world.clubs.map(v=>v.name),squad,names,
     people:L.people,coach:t.boss,assistant,doctor,chair,fan,
     jobs:{[assistant]:'助教',[doctor]:'队医',[chair]:'董事长',[fan]:'球迷会代表'},
     rel:(i,k)=>Math.max(-2,Math.min(2,Math.round((bond(s,i,k)-50)/20))),
@@ -155,9 +157,9 @@ function brief(s,d){
  const q=timetable(s,s.club,d);
  if(q.today||q.kind==='赛前准备'||q.kind==='短恢复')return false;
  const base=L.history.filter(v=>v.year===s.season&&!v.prev&&!v.later).length;
- const target=16;
+ const target=17;
  if(base>=target)return false;
- const regular=d>=Math.round((base+1)*116/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4);
+ const regular=d>=Math.round((base+1)*105/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4);
  if(!regular&&(!q.free||d<7||base>(d/7)+1))return false;
  const F=frame(s),ids=s.world.clubs[s.club].shirts;
  F.schedule=q;F.record=L.H;F.allowWarm=L.warmYear!==s.season;
@@ -166,7 +168,12 @@ function brief(s,d){
  F.rooms=L.lodging?.y===s.season&&L.lodging.d===d?L.lodging.pairs:[];
  F.recent=L.recent?.y===s.season&&L.recent.d===q.before?.day?L.recent.rows:[];
  F.eligible=L.recent?.eligible||{};
- const e=personal(s,F)||(regular?quick(L.book,F,d):null);
+ const heavy=F.rhythm.slice(-3).filter(v=>v[3]).length>=2;
+ // After two requests a small, self-contained moment gets first refusal.
+ // Keep pending consequences in the calendar; never synthesize a response.
+ const e=regular&&heavy&&!L.homeLife?.pending?.length
+   ?quick(L.book,F,d)||personal(s,F)
+   :personal(s,F)||(regular?quick(L.book,F,d):null);
  if(!e)return false;
  stage(s,F,e);return true;
 }

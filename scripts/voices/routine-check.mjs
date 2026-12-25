@@ -267,7 +267,7 @@ for(year=1;year<=10;year++){
    if(e.recall)assert(archive.includes(e.recall));
    add('logUI');
  }
- assert(h.length>=20);
+ assert(h.length>=20,JSON.stringify([seed,year,h.length,h.map(e=>e.family||e.k)]));
  assert(h.filter(v=>v.story?.tone==='温情').length<=1);
  assert(h.filter(v=>v.issue?.basis).length<=1);
  for(const e of h){
@@ -429,6 +429,6 @@ function legacyTest(input){
 }
 
 if((process.env.GITHUB_ACTIONS&&seed%10===7||process.env.CAREER_BROWSER)&&samples.report)import('./private-browser.mjs').then(mod=>mod.browserProbe(samples));
-console.log("RESULT",JSON.stringify({seed,full,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
+console.log("RESULT",JSON.stringify({seed,allMatches,msLife,full,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(examples,null,2));
 for(const e of examples)console.log('READ',seed,JSON.stringify(e));

@@ -257,15 +257,15 @@ function revisit(s,F,W,R){
  const x=L.people[a].name,yName=L.people[b].name;
  // Reuse the relevant fact, never the whole previous popup.
  const memo=({
-  secondTake:x+'答应把孩子教的动作做给球迷看，上回只录了视频。',
+  secondTake:x+'上次没能在进球后做出约好的庆祝动作，只好补录了一段视频。',
   unpacked:x+'怕合同到期又要搬家，一直没拆箱。',
-  morning:x+'上次睡过了头，差点误了集合。',
+  morning:x+'上回赶到会议室时，战术会已经散了。',
   twoCircles:'上回亲戚给进球视频画圈，认错了人。',
   balance:yName+'帮'+x+'垫了一笔钱，一直没收回来。',
   clearBalance:x+'上次只还了'+yName+'一部分钱。',
   dog:yName+'上回替'+x+'照看过狗。',
   raise:'上次聚餐，老朋友觉得'+x+'踢球赚得多，该他买单。',
-  blur:'上次发照片，两人为了该不该公开吵过一回。'
+  blur:'这两人上回的照片惹了麻烦。'
  })[key]||oSummary(old,L)||old.lines[0];
  const channel='echo/'+key;
  W.seen['past/'+key]=y;W.read[id]=true;
@@ -318,7 +318,7 @@ function glimpse(s,F,W,R){
    add('fans',q.free&&rec.now.goals>=3&&age>=18&&F.squad[z][2]>=18&&P[a].direct>=1,()=>['买菜送的葱',[x+'和'+y+'一起买菜，摊主多送了一把葱。',say(a,'这算我最近进球的奖励吗？'),say(z,'你再仔细听听。'),'摊主追过来：“下场别再给我儿子支持的队进球了！”']]);
    add('rent',q.training&&contract.wageK>other.wageK*1.6&&age>=23&&F.squad[z][2]<=21,()=>['离基地十分钟',[y+'让'+x+'帮他打听附近的房租。'+x+'转给他一套熟人的空房。',say(z,'一个月？'),say(a,'一周。'),F.rel(a,z)>0?x+'收回了链接：“我替你问问能不能只租楼上一间。”':y+'把“离基地十分钟”改成了“离地铁十分钟”。']]);
    add('account',q.recovery&&rec.prevGoals>0&&rec.latest===q.before?.day,()=>['家庭群的赛后评分',[x+'昨晚进球后打开家庭群。置顶消息是表亲'+kin+'的投票：“谁把外婆的会员账号挤下去了？”',say(a,'全家都看了，就她没看着。'),say(z,'我手机里有回放。'),say(a,'她不要回放。她要把所有人的密码改了。')]]);
-   add('oldmate',q.road&&seen>=3&&P[a].care>=0,()=>['快递到付',['客场报到，前台把一个写着'+x+'名字的纸箱交给了室友'+y+'。',say(z,'你连住哪儿都告诉球迷了？'),say(a,'我告诉老朋友'+pal+'这次住哪儿，他把我以前落在他家的东西寄来了。'),'箱子里是他落下的充电器。手机已经换了三代，插头对不上了。']]);
+   add('oldmate',q.road&&seen>=3&&P[a].care>=0,()=>['迟到的快递',['客场报到，前台把一个写着'+x+'名字的纸箱交给了室友'+y+'。',say(z,'你连住哪儿都告诉球迷了？'),say(a,'老朋友'+pal+'寄的，说是我落在他家的东西。'),'箱子里是他落下的充电器。手机已经换了三代，插头对不上了。']]);
    add('collector',q.training&&age>=29&&seen>=3,()=>['不对外出售',[x+'的老友'+pal+'在二手平台上发现了他刚入队时送给亲友的签名照。',say(z,'你还认得出是哪张？'),say(a,'背面写着“送给我最好的朋友”。卖家连落款都没遮。'),'卖家又发来消息，问'+x+'能不能证明是真迹。']]);
    add('boxes',q.free&&seen===0&&age>=19&&h.sibling.bold&&contract.wageK<other.wageK,()=>['刚到的新家',[x+'让表亲'+kin+'把他留在家里的换季衣服寄来。快递员在楼下等他，拎着一只鞋盒。',say(z,'装得下？'),say(a,'他说我现在挣得多了，衣服捐了。'),say(z,'那鞋呢？'),x+'掀开盒盖。里面是他从小攒到大的游戏卡。']]);
    add('disguise',q.free&&age>=20&&rec.now.goals>1&&h.partner.private&&h.partnerAge<=age&&P[a].direct<0,()=>['被认出来的原因',[x+'和恋人'+partner+'去逛夜市。帽子、口罩，连平时那件外套都换了。还是有个小孩跟着他们走了半条街。',say(z,'他认得你走路的样子？'),say(a,'我问了，他说街口只有我一个人拿着两串烤鱿鱼还戴口罩。')]]);
@@ -381,9 +381,9 @@ function encounter(s,F,W,R){
   });
   add('remote',c&&q.recovery&&played&&F.recent.some(t=>t[0]===c)&&rec.prevGoals>0,()=>{
    return {title:'我家人给你做了个集锦',third:c,lines:[
-    x+'把昨天的进球视频发到家庭群里。表亲'+kin+'特意给他加了个红圈，配上音乐，又发了回来。',
-    '恢复训练时，'+x+'把视频放给队友'+y+'和'+meeting+'看。',B('等一下。你都起脚了，怎么这圈还在往回跑？'),
-    say(c,'那圈套我身上了。'),A('难怪他们一直夸我，进完球回防还这么快。')]};
+    x+'昨天进了球。表亲'+kin+'在视频里用红圈标出他，发到了家庭群。',
+    B('等一下。你都起脚了，怎么这圈还在往回跑？'),
+    say(c,'圈里那个是我。'),A('难怪他们一直夸我，进完球回防还这么快。')]};
   });
   add('groupSeat',c&&atHome&&s.world.contracts[a].since===F.y&&s.world.contracts[b].since<F.y&&P[c].care>0,()=>{
    const moved=F.rel(a,c)>0;
@@ -446,8 +446,8 @@ function encounter(s,F,W,R){
   },.24);
   add('rest',busy&&played&&rec.streak>=2,()=>({
    title:'这也算午睡？',lines:['连续踢了'+rec.streak+'场，'+x+'刚做完恢复。队医'+P[F.doctor].name+'看了一眼他的睡眠记录，把手机递给旁边的队友'+y+'。',
-    say(F.doctor,'这周有一次下午三点到三点四十，手环说他在午睡。你看看日期，那天你们在一起吧？'),
-    B('对，我俩坐一块儿。'),A('那会儿在开战术会。'),
+    say(F.doctor,'手环说你下午三点睡了四十分钟。那天你们在干吗？'),
+    A('那会儿在开战术会。'),
     P[b].direct>0?B('要不您再查查我的？我们俩可能是同时睡着的。'):y+'默默把自己的手环摘了下来。'],extra:F.doctor}));
   add('oldclub',q.recovery&&played&&s.world.contracts[a].since===F.y&&age>=21&&h.friend.bold,()=>({
    title:'被拉回了老群',lines:['老朋友'+pal+'把'+x+'拉回了儿时踢球的群。'+x+'发了一张赛后合照，几分钟后就收到了十几条一模一样的回复。',
@@ -502,7 +502,7 @@ function scene(F,W,v,R){
  switch(kind){
  case 'dinner':{
   title=guest.private?'订位时用的假名':'靠窗还是包间';
-  lines=[loc+x+'想跟恋人'+g+'去'+t+'吃饭，托'+y+'帮忙订座。',voice(b,'订位用的是我的名字。要是有人找我签名，你得给我打电话。')];
+  lines=[loc+x+'想跟恋人'+g+'去'+t+'吃饭，借队友'+y+'的名字订了座。'];
   if(photo){
    lines.push('店里把客人的'+tag+'发上了同城账号。订座单也拍进去了，标题写的却是“'+y+'约会被偶遇”。',voice(a,guest.private?'我们一直没公开。现在我站出来解释，照片里另一个人怎么办？':'评论都在问他怎么突然长得像我了。'));
    need='替'+y+'澄清，又不公开同行者的身份';point='被认错的人';trigger=y+'的家人开始打电话问他。';fix='店家撤下了原帖，发了认错人的更正，没有放出新照片。';loss='店家只改了标题。截图还在传，'+y+'不愿再帮人订座。';
@@ -520,7 +520,7 @@ function scene(F,W,v,R){
   title=h.car?'换车后的第一张照片':'新车还没开出地库';
   lines=[loc+cash+x+'提了'+t+'。经纪人'+g+'让他先别发照片。'+y+'陪他去提车。'];
   if(photo){
-   lines.push(y+'拍的交车'+tag+'里，挡住了车牌，却忘了挡风玻璃下那张写着收货地址的送车单。',voice(b,'发之前我明明把车牌遮住了。'),voice(a,'那张单子上连我住几楼都能看清。'));
+   lines.push(y+'拍的交车'+tag+'里，车牌打了码，送车单却拍得一清二楚。',voice(a,'连我住几楼都能看清。'));
    need='尽快撤掉住址信息';point='泄露的地址';trigger='有球迷把截图发给球迷会，问能不能在楼下等签名。';fix='原片和转载都已下架，球迷会也劝大家别去住所。';loss='转发没能全部撤回，'+x+'请经纪人重新安排接送地点。';quiet='经纪人及时发现了送车单，'+y+'撤回原片。这次他只拍了方向盘。';official=fan;
   }else{
    lines.push('倒车时，'+x+'蹭到了'+y+'停在旁边的车。',voice(b,'你说请我当第一个乘客。我的车怎么也得参加？'));
@@ -553,8 +553,8 @@ function scene(F,W,v,R){
   need='把两张票的去向讲清楚';point='赠票归属';trigger='赞助商让俱乐部核对赠票名单，两人却给出了三个名字。';fix=x+'把自己那张让给了'+y+'。'+g+'还问：“那我跟他怎么碰头？举个接机牌吗？”';loss='两张票原样退回。'+y+'不再接他发来的行程单。';quiet=y+'退出了取票群，重新建了个三人群，名字叫“只接人，不进场”。'+x+'答应下次换他去接人。';risk-=.18;official=chair;break;
  case 'home':
   title='两张不同的地图';
-  lines=[loc+x+'在手机上给恋人'+g+'看'+t+'。',outsider('恋人','你在地图上标了训练基地、机场和主场。我的工作地点呢？'),x+'找'+y+'打听住处。',voice(b,'你要问我去基地几分钟，我答得上来。你要问我怎么劝人搬来，我可没这个本事。')];
-  need='让俱乐部协助两人重新看房';point='安家安排';trigger=x+'请队务把这件事转到你这里。他担心家人不愿来这座城市。';fix=g+'给了两个合适的街区。'+x+'把通勤路线重新画了，这次先标了两处工作地点。';loss=g+'暂时不打算搬过来。'+x+'决定等合同到期前再考虑去哪座城市。';quiet=y+'把地图转了半圈：“你俩先选中间那个点。”两个人把搜索范围改了。';official=chair;risk+=.12;break;
+  lines=[loc+x+'在手机上给恋人'+g+'看'+t+'。',outsider('恋人','你在地图上标了训练基地、机场和主场。我的工作地点呢？'),x+'找'+y+'打听住处。',voice(b,'我能帮你看房，可劝不动人搬家。')];
+  need='让俱乐部协助两人重新看房';point='安家安排';trigger=x+'请队务把这件事转到你这里。';fix=g+'给了两个合适的街区。'+x+'把通勤路线重新画了，这次先标了两处工作地点。';loss=g+'暂时不打算搬过来。'+x+'决定等合同到期前再考虑去哪座城市。';quiet=y+'把地图转了半圈：“你俩先选中间那个点。”两个人把搜索范围改了。';official=chair;risk+=.12;break;
  case 'post':
   title='只有好友可见';
   lines=[loc+x+'发了一条只给朋友看的动态，内容是'+t+'。',voice(b,'里面那个人是我。你问了所有人的意见，除了我。'),outsider('经纪人','有人把这条动态转到球迷群了。')];
@@ -584,7 +584,6 @@ function scene(F,W,v,R){
   late:'给当事人一次自己向全队说明的机会',loan:'请两人私下定好还款日',seat:'让两人自己决定谁去',
   address:'给球员时间自己和家里商量',post:'让发布者亲自向队友道歉并联系转发者',ad:'让球员和经纪人先退回礼盒',pickup:'请当事人自己向服务台查询',bill:'让组织聚会的人联系餐厅解决'
  };
- if(problem)lines.push(voice(handles,({ad:'我能去谈合同，但礼物归谁退？',loan:'队里已经有三个人来问了。要不要我去做个见证？',privacy:'我先联系转发的人，还是请他们自己出面？',late:'两个人我都能叫来。分开问，还是让他自己说？',address:'要不要让安家服务的人也去听听？'})[channel]||'他们想'+need+'。您希望谁来处理？'));
  const choices=problem?[{code:'personal',text:alternatives[channel]},{code:'club',text:contacts[channel]}]:[];
  return {title,lines,choices,recall:echo,participants:problem?[handles]:[],reason:point,
   issue:{channel,problem,willing,handles,fix,loss,guest:g,role:support[kind],guestWantsPrivacy:guest.private,
