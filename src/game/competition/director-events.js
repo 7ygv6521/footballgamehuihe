@@ -50,7 +50,7 @@ function evidence(C,m){
   if(!r&&p.apps.length>=3&&p.apps.slice(-3).every(v=>!v))add(a,'missing',n+'连续三场没出场。',4.8,['attention','proof','defy']);
   if(!r&&q.matches>0)add(a,'dropped',n+'本季已经踢了'+q.matches+'场，这场没上。',3,['proof','defy','freedom']);
   if(r&&p.apps.length>=3&&p.apps.slice(-3,-1).every(v=>!v))add(a,'return',n+'连着两场没上，今天终于踢上了。',5,['attention','proof','luck']);
-  if(g&&p.priorDry>=4)add(a,'dry',n+'此前连续'+p.priorDry+'次出场没进球，今天打破了进球荒。',6,['luck','defy','credit']);
+  if(g&&role(a)===3&&p.priorDry>=4)add(a,'dry',n+'此前连续'+p.priorDry+'次出场没进球，今天打破了进球荒。',6,['luck','defy','credit']);
   if(g&&p.oldOpp?.[m.op])add(a,'nemesis',n+'又攻破了'+F.clubs[m.op]+'的球门，上回是在第'+p.oldOpp[m.op].y+'季。',5,['attention','defy','credit']);
   if(g&&p.g===g)add(a,'first',n+'今天第一次在你手下进球。',5.5,['credit','luck','attention']);
   if(g>=2)add(a,'many',n+'今天一场进了'+g+'个。',5.4,['credit','attention','luck']);
@@ -60,8 +60,8 @@ function evidence(C,m){
   if(r&&role(a)===0)add(a,m.g[1]?'leak':'clean',n+'今天守门，球队'+(m.g[1]?'丢了'+m.g[1]+'球。':'一球没丢。'),4,m.g[1]?['proof','luck','defy']:['credit','luck','freedom']);
   if(r&&p.matches%25===0)add(a,'record','这是'+n+'在你手下第'+p.matches+'次出场。',7,['credit','attention','freedom']);
   if(r&&p.matches===1)add(a,'new',age(a)+'岁的'+n+'第一次为你出场。',4.5,['attention','proof','luck']);
-  if(r&&q.matches>=4)add(a,'regular',n+'已经出场'+q.matches+'次，本赛季球队一共踢了'+b.games.length+'场。',2,['freedom','credit','attention']);
-  if(r)add(a,'age',age(a)+'岁的'+n+'今天踢了本赛季第'+q.matches+'场比赛。',1,['freedom','proof','attention']);
+  if(r&&q.matches>=4&&q.matches>=b.games.length*.65)add(a,'regular',n+'已经出场'+q.matches+'次，本赛季球队一共踢了'+b.games.length+'场。',2,['freedom','credit','attention']);
+  if(r)add(a,'age',n+'在今天的赛后找到了你。',.25,['freedom','proof','attention']);
  }
  for(const d of b.draft){
   const g=m.them.find(r=>r[0]===d.id)?.[1];
@@ -78,149 +78,707 @@ function evidence(C,m){
    if(C.rel(u.loser,u.winner)>0||!at(u.loser))continue;
    add(u.loser,'grudge','第'+u.y+'季，'+N(u.loser)+'输给'+N(u.winner)+'，按约'+u.penalty+'。今天两人又在更衣室碰上了。',7.7,['defy','proof'],u.winner);
  }
- const chosen=weight(ns,v=>v.urgency);if(chosen?.source)C.remember(chosen.k,chosen.source+'-'+chosen.i);return chosen;
+ return ns;
 }
-function contest(C,m){
- const {D,b,F,rnd,name:N,rel,P,side,role,staff,last,remember}=C;
- const fact=evidence(C,m);if(!fact)return;
- const {i:a,k}=fact,A=P(a),x=N(a);
- const motive=weight(fact.goals,g=>rnd(g+'need')*2.8+({attention:A.direct,credit:A.aim,proof:A.firm,freedom:-A.duty,defy:-A.care,luck:-A.direct}[g])*.56-(D.series.some(v=>v.motive===g)?2.4:0));
- const z=fact.who||side(a,motive==='luck'?'ally':motive==='attention'?'joker':'rival');
- if(!z)return;
- const Z=P(z),y=N(z),pair=rel(a,z);
- const actors={a,z,x,y,A,Z,pair,motive,fact};
- const claim=initiative(C,actors);
- const eligible=[
-  ['challenge',Z.firm*.36-pair*.27+(motive==='proof'||motive==='defy'?1:0)],
-  ['share',Z.care*.45+pair*.45+(motive==='credit'?.65:0)],
-  ['hijack',Z.direct*.46+Z.aim*.38-(Z.care*.2)],
-  ['veto',Z.duty*.35-Z.direct*.25+(motive==='luck'?1:0)],
-  ['trade',Z.aim*.36+Z.firm*.24+(motive==='freedom'?.7:0)],
-  ['tease',Z.direct*.35+pair*.22+(motive==='attention'?.6:0)]
- ].filter(([g])=>!(g==='share'&&pair<0)&&!(g==='hijack'&&pair>1));
- const response=weight(eligible,([g,v])=>v+rnd('response'+g)*2.1-(D.series.some(s=>s.response===g)?3.8:0)-(last('reaction/'+claim.kind+g)<4?2:0))[0];
- const official=weight(staff,i=>{
-  const o=P(i);return rnd('judge'+i)*1.8+.26*o.firm+.18*rel(i,z)+(claim.public&&i===F.fan?.6:0)-(D.series.at(-1)?.official===i?1.5:0);
- });
- const u=N(official),job=F.jobs[official];
- const test=challenge(C,a,z,motive,claim);
- const other=stake(C,claim,actors);
- const info={...actors,official,u,job,test,claim,other,response};
- const {mode,shape,title,lines,choices,participants,helper}=playOut(C,info);
- const key=shape+'/'+claim.id;
- remember('choice',choices[1].code);
- const atRisk=['swap','stake','rescue'].includes(mode);
- if(atRisk)remember('forfeit',other.id);
- remember('test',test.kind);
- const arc={mode,fact:k,motive,a,z,response,official,shape,base:claim.kind,condition:test.kind};
- D.series.push(arc);remember('lead',k);remember('reaction',claim.kind+response);
- if(k==='grudge')for(const u of D.log)if(u.loser===a&&u.winner===z)u.spent=true;
- mark(C,key,a,z);
- return {a,b:z,key,family:'conflict',title,recall:fact.text,lines,choices,later:true,participants,
-  plan:{mode,helper,a,z,official,claim,response,test,other,motive,shape,fact:k,job,pair},audit:arc};
-}
+// An action describes the need it can meet and the resources it would touch.
+// Every conflict needs a second, independently interested party. We do not roll
+// consequences until the coach has answered and the next match has been recorded.
+const proposals=[
+ ['age regular','visibility','谁在喊我','audio','我想调一下今天的场边录音。热身时有人一直喊我的全名，连我小名都知道。'],
+ ['age regular','visibility','更衣室的回声','audio','我在更衣室试唱了两句，怎么刚才球迷在通道里接着唱了下去？能查查麦克风吗？'],
+ ['regular age','credit','鞋底的签名','auction','我想把今天穿的鞋拍卖做公益。球迷要我签在鞋底，说怕别人穿。'],
+ ['age regular','visibility','全队的表情包','auction','有人想买我今天那张打哈欠的照片做表情包。我能拿它给球迷会筹点钱吗？'],
+ ['regular age','rest','一路无声','trip','今天回程大巴让我选一次音乐行吗？我准备了一张专辑，全是雨声。'],
+ ['age regular','rest','车窗上的路线','trip','回程想请司机绕一下路。直走是对手的球迷酒吧，我穿这身衣服过去不太方便。'],
+ ['age regular','repair','镜子里的号码','print','我想给自己的训练背心印个反过来的号码，这样看镜子练动作才顺眼。'],
+ ['regular age','credit','走丢的洗衣袋','print','能在我的洗衣袋上印个大头像吗？今天第三个人跟我说他拿错了。'],
+ ['age regular','visibility','小号球衣','gift','能把今天的球衣给场外那个举牌的小孩吗？他的牌子比他本人还高。'],
+ ['regular age','rest','被盯上的靠枕','gift','我想拿一只大巴上的队徽靠枕回家。赛后我在车上比在家里睡得熟。'],
+ ['age regular','visibility','认错人','correction','场外有球迷管我叫队友的名字，还要我签在他照片上。能帮我澄清一下吗？'],
+ ['age regular','visibility','我没退役','correction','今天球迷问我退役后的生活怎么样。我才发现展馆把我放进了名宿墙。能把我摘下来吗？'],
+ ['pass','credit','助攻收据','print','每送一次助攻就给我印张收据吧。下次射手说没人给他传球，我好拿给他看。'],
+ ['missing dropped','minutes','隐形人','correction','我今天又没上场，可球迷给我的赛后评分排进了前三。能告诉他们我一直坐在场边吗？'],
+ ['leak','repair','到底谁喊的','audio','今天守门时我听见有人在喊“出来”，还以为是自家后卫。我能听一下当时的录音吗？'],
+ ['clean','credit','一场没用上的东西','auction','我想把刚才没派上用场的备用手套拿去义卖。你说能不能写“零封纪念，九成九新”？'],
+ ['missing dropped','visibility','没穿脏的球衣','gift','今天没轮到我上场。那件没穿的比赛球衣能不能给一直在替补席后面给我加油的球迷？'],
+ ['striker','escape','越走越远','trip','今天回程能不能从另一道门上车？每回走正门都有人问我下一球是哪年。'],
+ ['many first dry score nemesis','credit','签名球去哪了','auction','我想把一颗全队签名的球拿去义卖。今天我进了球，总算可以把名字签在正面了吧？'],
 
+ // Required evidence, goal, distinctive action, resources, first-person request.
+ ['missing dropped promise','minutes','借我一件背心','review bench','队内对抗赛让我穿主力背心踢一节吧。我到底跟不跟得上他们，试一次就知道了。'],
+ ['missing dropped promise','minutes','替补席的考题','review bench','给我一份和主力一样的战术考题，名字糊上再打分。'],
+ ['missing dropped','visibility','比赛日第二现场','screen bench','赛前拍一段替补热身吧。我妈每周都看直播，以为我已经辞职了。'],
+ ['missing dropped','minutes','我要踢对面','bench review','下次演练对手的打法让我带那一组。要是主力输了，能听我说五分钟吗？'],
+ ['promise','account','白纸黑字','office','以后谈出场能留个双方签字的副本吗？上回您说过的话，我没法拿出来。'],
+ ['draft','account','选秀那一页','office screen','能把当年选我的那段球探评语找出来吗？我想知道，您当时看中了我哪一点。'],
+ ['draft','proof','同一届的两个人','review','把我俩今天的录像放在一起看吧。他进了球，我想知道除了那一脚还差在哪儿。'],
+ ['grudge resent','boundary','两把钥匙','kit bench','给我换个柜子吧。我不想再跟他碰面时还得让他挪一下胳膊。'],
+ ['grudge resent','account','签收簿','office kit','以后我俩借东西都得签字，口头说的不算。这回连笔我也自己带。'],
+ ['striker','proof','门前的最后一脚','review','把我最近几场在禁区里的跑位剪出来。真是我跑不到点上，我认。'],
+ ['striker','escape','别再数了','screen office','能让队刊别再写我多久没进球了吗？我爸一看标题就知道今天该不该给我打电话。'],
+ ['striker','luck','那双退役的鞋','kit ritual','我想把旧球鞋从俱乐部展柜里拿回来。哪怕就穿着热身，我也想换换运气。'],
+ ['striker','proof','进球才开张','meal pledge','我出钱订个蛋糕，下一场我进了球才能切。先别写日期，拜托了。'],
+ ['leak','repair','门后那台机器','review kit','下场热身时把训练摄像机架到门后吧。我想看清楚自己往哪边多迈了那一步。'],
+ ['leak','repair','墙从哪儿漏的','review','我想把后防线叫来复盘丢球。我要是喊错了，大家都能听见。'],
+ ['leak','proof','零封才下锅','meal pledge','下场我守门不丢球，我亲自给后防线做宵夜。谁帮我把食堂借下来？'],
+ ['leak','escape','球门里的麦克风','screen','把球门后那路收音从花絮里关掉行吗？我喊的是人名，听着像在骂人。'],
+ ['clean','credit','没人上镜的那半边','screen','这次零封能给后卫们做个集锦吗？每次都从我扑球那一秒开始剪，他们白跑了。'],
+ ['clean','credit','手套上还有位置','kit','能把今天这副手套送进展柜吗？后卫们都得签名，地方不够我就只签姓。'],
+ ['clean','luck','门将的洗衣袋','kit ritual','这件零封的球衣让我单独保管到下次热身行吗？洗肯定洗，我自己盯着洗。'],
+ ['clean','credit','后卫专桌','meal','我想在餐厅请今天帮我零封的队友吃饭。前锋闻着味来了也得自己掏钱。'],
+ ['new','visibility','第一次点名','screen','下期队刊能把我的名字标个读音吗？看台上至少喊出了三个版本。'],
+ ['new','credit','第一次检票','kit','今天那张出场名单的原件能归我吗？我想裱起来，就挂在闹钟上面。'],
+ ['return new','minutes','再踢一遍','review','今天上场时，我总担心自己跑错地方。能把我今天跑过的路线投到战术板上吗？'],
+ ['new','visibility','替我介绍一下','bench ritual','能让我在更衣室正式介绍一下自己吗？刚才大家叫我新来的，连我自己都快习惯了。'],
+ ['dry','luck','原封不动','ritual kit','下场热身能照今天的顺序摆训练器材吗？好不容易进了一个，我想少改一样算一样。'],
+ ['dry','credit','取消倒计时','screen','今天终于进球了。队刊能把我的进球荒专栏换成进球集锦吗？哪怕只够放一遍慢动作。'],
+ ['first many dry score nemesis','credit','球衣上的草印','kit','我想把今天这件进球球衣送给看台上的小球迷。洗掉草印他可能就不信是这件了。'],
+ ['first many dry score nemesis','credit','谁先抱到我','screen','进球那段录像能多留五秒吗？我答应把第一个冲过来抱我的队友也放进海报里。'],
+ ['first many dry score nemesis','visibility','广播员歇一轮','screen ritual','下次我进球，现场广播能让我自己来喊名字吗？我已经录好三种长度了。'],
+ ['first many dry score nemesis','credit','进球菜单','meal','今天进球我请客，能借食堂开一桌吗？大家点菜的时候别按我的税前工资算。'],
+ ['first many dry score nemesis','proof','再来一个','pledge kit','这双进球的鞋先别收进纪念柜。下一场我再进一个，就把它捐给球迷会。'],
+ ['pass','credit','提前三秒','screen review','回放能从我传球时开始吗？每次看集锦，我都像是跑来和射手合影的。'],
+ ['pass','credit','最后一传也有份','kit office','进球纪念球上能留个助攻者的签名位吗？我不想再签在气嘴上了。'],
+ ['pass','credit','给传球人的茶','meal','我想请今天给队友做球的人喝下午茶。能借餐厅的包间吗？不许只看进球榜发请帖。'],
+ ['pass','proof','再喂一脚','review pledge','下场我再助攻一次，就给小队员讲一堂传球课。能先借块战术板备课吗？'],
+ ['regular record','rest','免打扰的座位','bench','跟队跑了这么多趟，能在大巴上留个安静的座位吗？我每回睡着都得被叫起来唱歌。'],
+ ['regular record','rest','一顿清净饭','meal','最近比赛多，我想在餐厅划一张不谈足球的桌子。连盐罐都别拿来排阵。'],
+ ['regular record','rest','耳机公约','office bench','跟队这么多场，我就求一个规定。回程大巴上，想听自己进球解说的必须戴耳机。'],
+ ['regular record','rest','把冰桶借我','kit','我想借个折叠冰桶做恢复。公用的那个每次排到我时，那桶水已经适合养鱼了。'],
+ ['regular record','credit','出勤奖','office','给经常上场的人留一份盖章的出勤记录行吗？家里人还以为我每周就上九十分钟班。'],
+ ['record','credit','一张长票','screen kit','能把我这些场次的比赛票拼成一张海报吗？留点空，我还打算继续踢。'],
+ ['new age','visibility','我有名字','bench office','能给更衣室每个柜子贴上名字吗？今天又有人把我叫成了我的号码。'],
+ ['age regular','repair','训练场的刻度','review kit','我想借几只标志桶复盘今天的跑位。刚才用矿泉水瓶排了一遍，排到一半让人喝了。'],
+ ['age regular','repair','从看台再看一次','review screen','我想听一遍今天的看台录音。场上听不清队友喊话，想知道是哪一段助威声盖过去的。'],
+ ['age regular','visibility','球星卡上的身高','office screen','能给我更新一下官网资料吗？今天赛前介绍我的身高，比队医刚量的多了半个头。'],
+ ['age regular','rest','给腿留个位置','bench kit','踢完这场我只想伸直腿坐一会儿。能把大巴前排那两箱饮料搬走吗？'],
+ ['age regular','rest','散场之后','meal','能给赛后留下来做恢复的人留一锅热饭吗？今天我回来时只剩菜单了。'],
+ ['age regular','repair','慢一点的复盘','review','我想把今天的比赛慢放看一遍。上回助教按两倍速放，说这样看我启动快多了。'],
+ ['age regular','visibility','球员通道合照','screen','赛前球员通道的照片能重选一张吗？这张我的脸刚好被裁判的旗子挡住了。'],
+ ['age regular','rest','最后一班车','office','赛后班车发车时间能写在白板上吗？我今天刚洗完头，司机已经按了三遍喇叭。'],
+ ['age regular','repair','另一只脚','kit review','我想借训练用的弹力绳练练弱侧脚。今天两只脚像是临时组的队。'],
+ ['age regular','rest','赛后储物柜','kit','能给我的湿球衣找个单独的晾衣架吗？今天收包的时候我的干衣服也能拧出水。']
+].map(([facts,goal,id,tags,ask])=>({facts:facts.split(' '),goal,id,tags:tags.split(' '),ask}));
 
-// Objects have actual affordances. Only a broadcast can leak, only a shift can be delegated.
-const spaces={
- screen:[
- ['大屏幕归谁','下场赛后的大屏幕','放一段自己剪的个人集锦','放一段在训练中被穿裆的慢动作','看台上的孩子齐声要求倒回去再看一遍。'],
- ['封面人物','下一期队刊的封面','登一张自己的全身照','登一张小时候缺门牙的照片','报摊把这一期摆在了最显眼的位置，连找零都用它压着。'],
- ['球迷群里的新头像','官方球迷群的头像','换成自己的证件照','换成自己睡着时的照片','群里开始有人照着头像画表情包。'],
- ['一条置顶','俱乐部账号的置顶位置','挂一段自己模仿教练的短片','挂一段自己学队歌跑调的录音','评论区最忙的人是教练本人。'],
- ['谁有资格当反面教材','下次战术课的开场五分钟','讲自己跑过的最漂亮的一条线路','讲自己比赛里最丢人的一次失误','助教把教案合上了。后排第一次有人主动记起了笔记。'],
- ['宣传片最后三秒','新宣传片的最后三秒','朝镜头眨个眼，顺便亮出自己的电话号码后四位','对着镜头用三种口音说对不起','剪辑师问能不能单独剪成预告片。'],
- ['队徽旁边的空位','球队大巴侧面那块空白','贴一张自己的巨幅照片','贴一张自己刚睡醒的照片','司机第一次发现，洗车也能引来一群人拍照。'],
- ['巨幅横幅','主看台唯一获准挂横幅的位置','挂自己的漫画肖像','挂一幅自己画的全队肖像','球迷会拿着望远镜争论了半个小时。']
- ],
- voice:[
- ['交出话筒','赛后的现场话筒','用解说腔夸自己一分钟','用美声唱完队歌','音响师说他第一次见到有人在散场后往回走。'],
- ['夜班主播','球队深夜电台的一期节目','挑出自己最喜欢的十条球迷留言亲自读','读完球迷写给自己的十条吐槽','电台电话一直占线。最先打进来的是他妈。'],
- ['电梯里也躲不掉','基地电梯里的提示音','用自己的声音给每层楼报站','用播音腔念一遍食堂菜单','好几个队友开始爬楼梯。'],
- ['醒醒，要迟到了','全队住酒店时的叫早铃','录一段自己配音的进球解说','录一段自己扮公鸡打鸣的声音','队医说，最近大家都抢在闹钟之前起床了。'],
- ['一句广告词','赞助商留给球队的广播时段','给自己的理发店师傅打广告','演一遍洗发水广告里的两个角色','赞助商没想到，球迷会打来电话索要原版录音。'],
- ['最后一首歌','回程大巴音响的最后一首歌','放一首自己录的单曲','清唱一遍童年动画片的主题曲','司机拒绝提供车载录音，理由是他也跟唱了。']
- ],
- rule:[
- ['迟到一分钟','下周的迟到处罚','让迟到的人扮成裁判给全队道歉','给每个迟到的人配一段出场音乐','从那天起，队友们提前十分钟到齐，专等最后一个人。'],
- ['大巴第一排','下一次客场的大巴座次','按鞋码大小排座','让最爱打呼噜的两个人坐一起','司机在前排默默给自己留了副耳塞。'],
- ['训练课改名','下次分组训练的队名','用自己的两个绰号给两队命名','用最近输过的两个小游戏命名','助教念到一半，决定还是发两色背心算了。'],
- ['称呼问题','下次更衣室里的称呼','让大家互相称呼对方为老板','让大家按儿时的绰号叫人','还没到中午，队务已经写了张对照表贴在门口。'],
- ['新暗号','下一次球队合影的口令','让全队齐声喊自己的名字','让全队齐声报出早餐吃了什么','摄影师没按快门，光顾着听了。'],
- ['幸运颜色','下一次出发时的着装要求','让所有人戴同一种颜色的帽子','让每个人穿两只不同颜色的袜子','门口保安数了两遍，才确认来的真是职业队。'],
- ['饭前规矩','下一次聚餐的开场规矩','让每个人先夸右边的人一句','让所有人用一句话评价自己的球技','服务员第三次来问到底能不能上菜。']
- ],
- treat:[
- ['今天谁点菜','下次全队聚餐的菜单','点一桌只有一道菜的全席','照着自己小时候的食谱点菜','队医要走了菜单，说次日称重前得先有个心理准备。'],
- ['大巴往哪开','下一次团建的目的地','带全队去密室逃脱','带全队去学插花','董事长问发票上能不能写团队战术研讨。'],
- ['午休不安静','下次午休的活动室','开一场只许用门将踢前锋的游戏比赛','办一场限时拼图大赛','最后来催大家归队的助教也没忍住，坐下玩了一局。'],
- ['空着的橱窗','俱乐部商店的一格橱窗','展出自己收藏的盗版球星卡','展出队友们小时候的手工作品','店员挂了块牌子，反复解释这批东西真的不卖。'],
- ['更衣室装修权','更衣室里新空出来的墙','画一张自己的巨幅自画像','画一张从更衣室到食堂的战术图','第二天，墙边多了个专门让人合照的脚印标记。'],
- ['那半天假','下个休息日的自愿活动','组织一场钓鱼比赛','带人去参加广场舞比赛','报名表上第一个签字的是平日最严肃的队医。']
- ],
- chore:[
- ['消失的钥匙','器材室的值日轮班','请人替自己整理一回器材','请人替自己数一回训练球','队务拿着一串钥匙站在门口等交接。'],
- ['讲战术的人','下次赛后复盘的白板记录','找人替自己抄战术图','让人替自己擦干净所有白板','助教在白板上画了一个比平时复杂三倍的角球战术。'],
- ['打包带走','下一次出发前的行李轮班','找人替自己给全队的行李称重','请人替自己贴好全队的行李签','队务认真提醒，工作人员的箱子也算在内。'],
- ['全队的咖啡','下次咖啡轮班','让人替自己去买全队的咖啡','请人替自己把十几杯咖啡送到各屋','队医递来一张纸，光是牛奶就分了四种。'],
- ['点名册','下次早上的点名差事','请人替自己举着喇叭叫人起床','请人替自己挨个敲门叫醒队友','钥匙还没交接，走廊最远那间就挂出了请勿打扰。']
- ]
+// An actor can oppose a request only if they control or share the resource.
+// A mechanism spans all its props. Changing a name or a punchline cannot reset it.
+const obstacles=[
+ ['audio','audio','assistant','care'],['auction','auction','fan','aim'],['trip','trip','assistant','direct'],['print','print','chair','aim'],['gift','gift','assistant','duty'],['correction','correction','fan','care'],
+ ['consent','screen','assistant','duty'],['sponsor','screen','chair','aim'],
+ ['voice','screen','fan','direct'],['cut','screen review','assistant','firm'],
+ ['schedule','review','assistant','duty'],['blind','review','assistant','firm'],
+ ['custody','kit','assistant','duty'],['rent','kit','chair','aim'],
+ ['service','meal','chair','duty'],['bill','meal','chair','aim'],
+ ['queue','meal bench','assistant','care'],['vote','bench ritual','assistant','direct'],
+ ['exception','office bench','chair','firm'],['minutes','office','assistant','duty'],
+ ['trial','office ritual','assistant','care'],['pledge','pledge','assistant','firm'],
+ ['ritual','ritual','assistant','duty'],['swap','review bench','assistant','care'],
+ ['tag','kit','assistant','direct'],['partner','review ritual','assistant','care']
+].map(([id,tags,job,trait])=>({id,tags:tags.split(' '),job,trait}));
+
+// Specific restrictions override broad resource classes, e.g. an internal
+// video is never a proposed advertisement. An old quarrel involves its two parties.
+const narrow={
+ '进球才开张':'pledge','零封才下锅':'pledge','再来一个':'pledge','再喂一脚':'pledge',
+ '两把钥匙':'exception vote','签收簿':'exception minutes','选秀那一页':'minutes',
+ '同一届的两个人':'schedule cut','比赛日第二现场':'sponsor voice','没人上镜的那半边':'cut voice sponsor','一张长票':'sponsor voice','别再数了':'voice minutes','球门里的麦克风':'consent minutes',
+ '把冰桶借我':'custody','给腿留个位置':'vote','赛后储物柜':'custody rent',
+ '第一次检票':'custody','那双退役的鞋':'custody','球衣上的草印':'custody',
+ '手套上还有位置':'tag custody','原封不动':'ritual','广播员歇一轮':'voice sponsor',
+ '替我介绍一下':'vote','最后一传也有份':'minutes exception','免打扰的座位':'vote queue',
+ '从看台再看一次':'schedule cut','第一次点名':'voice minutes','球星卡上的身高':'minutes',
+ '门后那台机器':'custody rent','给传球人的茶':'bill','进球菜单':'bill service',
+ '后卫专桌':'bill service','最后一班车':'trial minutes',
+ '提前三秒':'cut voice sponsor','取消倒计时':'voice sponsor cut','谁先抱到我':'consent cut sponsor',
+ '白纸黑字':'minutes exception','训练场的刻度':'custody schedule partner',
+ '另一只脚':'custody partner rent','我有名字':'trial minutes vote',
+ '出勤奖':'minutes exception','球员通道合照':'consent voice sponsor','散场之后':'service',
+ '耳机公约':'vote trial','一顿清净饭':'vote trial','门将的洗衣袋':'custody ritual',
+ '借我一件背心':'schedule swap','替补席的考题':'blind schedule','我要踢对面':'schedule swap',
+ '再踢一遍':'schedule cut','墙从哪儿漏的':'cut schedule','门前的最后一脚':'cut schedule',
+ '慢一点的复盘':'schedule cut'
 };
-const prices=[
- ['学鸭子走完球员通道','走到拐角时碰上来拍广告的吉祥物。两只鸭子互相点了点头。'],
- ['穿吉祥物服去便利店买水','收银员让他摘头套核对会员，他说那就不要积分了。'],
- ['当一天队医的助理','队医先教他怎么撕胶带。练了一上午，桌腿缠好了。'],
- ['在食堂给全队打饭','他打饭的手稳得惊人，平时手抖的师傅在旁边看完了全程。'],
- ['把手机铃声换成教练的训话','下午电话响了。半个更衣室齐刷刷站了起来。'],
- ['穿正装给全队送早餐','酒店领班问他晚上能不能再来一班。'],
- ['在球迷商店当半天导购','第一个顾客就问，能不能把背后的名字洗掉再便宜点。'],
- ['给训练场的每个球打气','他抱着气筒问助教，能不能先把明天的训练改成长跑。'],
- ['给队服绣号码','他把第一件举起来看了一眼，问能不能先从一号练起。'],
- ['给球队大巴洗车','他擦完第一面，司机把车开到太阳底下，指了指另一面。'],
- ['给每位队友画张肖像','队友们最后靠球衣号码认出了自己。'],
- ['用播音腔朗读一页战术笔记','听到第三遍“注意身后”，保安回了两次头。'],
- ['在训练场给队友撑一回遮阳伞','他认真研究了半天太阳的位置，说这比盯人还难。'],
- ['主持一次基地的失物招领','他认领了一把伞、两只袜子和一张过期半年的健身卡。'],
- ['去球迷会当一回鼓手','球迷会给他发了两根鼓槌，又给身边所有人发了耳塞。'],
- ['给全队的球鞋重新穿鞋带','最后两双鞋的主人站在一旁，谁也不敢说自己想要交叉系法。'],
- ['请全队喝一轮奶茶','他一边付款一边问，能不能把珍珠也按粒报销。'],
- ['给全队拍一组证件照','他喊了三遍别笑。第四遍自己先笑了。'],
- ['负责给队务拎一天包','队务临时把包换成了带轮子的行李箱，算是手下留情。'],
- ['用脚推着球去买菜','菜摊老板先伸脚把球停了，再问他要几斤。'],
- ['去给社区赛当一次边裁','他举旗之后才发现，两边教练都是自己队的球迷。'],
- ['早到一小时摆训练用的标志碟','助教赶到的时候，标志碟摆成了一只生气的猫。'],
- ['给队务写一首藏头诗','队务读了三遍，把每行第一个字连起来念，是“下回别找我”。'],
- ['在基地门口站一班迎宾岗','董事长经过时，他条件反射喊了一声欢迎下次光临。']
+function compatible(p,r){
+ return narrow[p.id]?narrow[p.id].split(' ').includes(r.id):r.tags.some(t=>p.tags.includes(t));
+}
+const preference={credit:'aim',proof:'firm',rest:'care',repair:'duty',account:'firm',boundary:'firm',visibility:'direct',minutes:'aim',escape:'direct',luck:'duty'};
+// A remembered favor is a transferable demand for time, never an automatic yes.
+// Resolve against the named ledger row, not a different debt between the same people.
+const errands=[
+ ['客串','去球迷会扮吉祥物','球迷会','服装按他的身高订好了','那套衣服的脑袋得单买一张车票'],
+ ['看店','替球迷商店值一次晚班','店长','收银员还没教他怎么找零','进店的第一位顾客要求他给找回来的零钱签名'],
+ ['陪练','给社区点球赛当门将','主办方','对面排了二十个小学生','比赛踢完，小学生给门将颁了一张全勤奖'],
+ ['主持','主持球迷会的赛后竞猜','球迷会','答案得提前锁进保险箱','第一题是猜今晚的主持人是谁'],
+ ['录音','录一段球迷专线的等候音','电台','一句话得录六种心情','导演最满意的一条是“您到底还要等多久”'],
+ ['签售','去旧球衣义卖摊签名','摊主','摊上全是别人的球衣','买主追着问能不能擦掉签名便宜点'],
+ ['裁判','当员工食堂包饺子大赛的裁判','厨师长','得把每一盘都尝一遍','最后端上来的是饮水机旁临时成立的代表队'],
+ ['叫醒','去给儿童夏令营吹起床哨','营长','凌晨五点半就得报到','营长先收到一张举报哨声扰民的纸条'],
+ ['领唱','站在看台最前面领唱新队歌','球迷会','歌词里有四个绕口令','看台上学得最快的是他唱错的那句'],
+ ['上镜','给新款雨衣拍淋雨广告','导演','水车只能借到一小时','拍完以后天气预报终于准了一回，出了太阳']
 ];
-function initiative(C,o){
- const {D,rnd,last,remember,take}=C;
- const kinds={attention:['screen','voice','treat'],proof:['screen','voice','rule'],defy:['voice','rule','screen'],luck:['rule','treat'],freedom:['chore','treat','rule'],credit:['treat','voice','screen','chore']}[o.motive];
- const kind=weight(kinds,k=>rnd('object'+k)*2+Math.min(10,Math.max(...spaces[k].map(v=>last('asset/'+v[0]))))*4-D.series.filter(s=>s.base===k).length*2.6-(last('desire/'+o.motive+k)<3?1:0));
- const [title,asset,first,second,detail]=take(spaces[kind],'asset',v=>v[0],10);
- remember('asset',title);remember('desire',o.motive+kind);
- const pub=kind==='screen'||kind==='voice';
- const ask=kind==='chore'?'轮到我值日了。我想'+first+'。':'能把'+asset+'交给我吗？我想'+first+'。';
- return {kind,title,id:title,asset,first,second,detail,public:pub,ask};
+// Two independent plans can collide on a single real-world resource. The
+// capacity, fallback, and affected parties are fixed before showing the dialog.
+const stock=[
+ ['替补席后面','比赛日通道的一张家属入场券','每人半场，进出时重新验票','chair',
+   ['care','带我爸去看看我平时坐哪儿','他一直想试试那张椅子有没有加热。'],
+   ['firm','请我哥近距离听教练指挥','他总觉得自己在家喊战术也管用。'],
+   ['direct','带我姐来参观球员通道','她这次保证不把我的小名喊出来。'],
+   ['aim','请我舅舅来拍张照','他要挂在自家店里，照片下面写本店赞助过我的第一双球鞋。']],
+ ['雨棚下','球场雨棚下最后一块空地','各用半块地','assistant',
+   ['care','给等签名的孩子搭个签名台','他们都带了笔，唯独没带纸。'],
+   ['firm','给新球鞋喷防水剂','瓶子上写着不能淋雨，我也想问问厂家。'],
+   ['direct','给球迷录一段报天气的视频','我得找个背阴的地方，手机屏幕亮度调满了。'],
+   ['duty','临时晾一下队里的训练标志衫','我答应队务今天一定还他干的。']],
+ ['队刊的摄影棚','摄影棚今天最后一个时段','一人拍十分钟','fan',
+   ['care','替队里的小球童拍一套证件照','上次他们全穿同一个号码，认不出来。'],
+   ['firm','重拍我的赛季定妆照','大屏幕上那张脸比输了比赛还难过。'],
+   ['direct','给俱乐部拍一套表情包','摄影师说我正常发挥就够了。'],
+   ['aim','给我自己的二手球鞋拍几张照片','转卖平台非让我证明鞋子和脚都属于我。']],
+
+ ['末班车','球队大巴最后两个空座','两个人得各自腾出一个座位','chair',
+   ['care','接刚下夜班的父母','他们把我小时候坐过的折叠凳都带来了。'],
+   ['aim','捎上为我拍纪录片的两名摄影师','他们说要拍到我最自然的一面，现在让我重新上车三遍。'],
+   ['duty','带两名错过接驳车的球童回去','他们给司机画了张地图，球场比整个城还大。'],
+   ['direct','带给我助威的两个老同学参观','我说全队都认识他俩。教练，等会儿麻烦您装一下。']],
+ ['空球门','训练结束后唯一没收走的球门','每人只用半段时间','assistant',
+   ['firm','跟一台发球机比命中率','我向厂家投诉它不准，厂家让我先证明自己准。'],
+   ['care','陪放学赶来的小朋友练点球','孩子自带裁判，就是他亲哥。'],
+   ['direct','补拍一条倒钩教学视频','开头和结尾都录好了，就差倒钩。'],
+   ['duty','替装备组测一张新球网','厂商说不挂衣服就行。']],
+ ['空版面','明天队报最后半页','两篇各砍一半','fan',
+   ['aim','登一张自己设计的球星卡','我把缺点也写上了。字体有点小。'],
+   ['care','登一份球迷失物招领','一只左脚鞋。右脚那位说他急着回家。'],
+   ['direct','登一篇更衣室漫画','我没画名字。画了发际线。'],
+   ['firm','公开回应球迷给自己的外号','就一个要求，别把那个外号放在标题里。']],
+ ['厨师下班前','厨师收工前最后一锅热水','两个人各分半锅','assistant',
+   ['care','给来帮忙的志愿者煮面','他们在外面站了一天，问我能不能多下一个蛋。'],
+   ['duty','给全队泡一壶姜茶','感冒我治不了，至少把嗓子辣通。'],
+   ['direct','煮一袋从老家带来的饺子','里面有一颗包了辣椒。我也不知道是哪颗。'],
+   ['aim','试做自己代言的速食汤','标签写三分钟，我那条广告都播完四遍了。']],
+ ['最后一张通行证','今晚唯一还可分配的场边摄影证','两位摄影师分时段入场','chair',
+   ['care','让拍了十年球队的老球迷进场','他拍过我第一场比赛，镜头盖忘了摘。'],
+   ['aim','请经纪公司来拍个人宣传照','他们要求我看起来很忙。所以我准备拿两部电话。'],
+   ['direct','让妹妹交一份摄影课作业','题目叫《劳动的人》。我得先向她证明这是份工作。'],
+   ['firm','请一直批评自己的记者近距离看看','他每次说我站着不动。上次给我配了张照片，当然不动。']],
+ ['洗衣房','今晚最后一个洗衣时段','两个人的东西分袋同洗','assistant',
+   ['care','帮球童洗一批淋湿的背心','我说这事我包了。他们又搬来两袋。'],
+   ['firm','把自己的训练服再洗一次','队友说我今天跑得少，衣服闻起来不赞成。'],
+   ['direct','洗自己带来的吉祥物外套','上次穿它的人好像在里面吃过火锅。'],
+   ['duty','清洗明天训练要用的分队服','我翻了三遍洗衣说明，没找到“混着泥”的选项。']],
+ ['球场广播','下一次球迷日广播剩下的三十秒','每人十五秒','fan',
+   ['care','感谢专程赶来的老球迷','他们说听完再走。司机也在听。'],
+   ['aim','宣传自己的慈善义卖','我连运费都能背出来了。'],
+   ['direct','向看台上的家人报平安','我妈总以为我踢球受伤。想让她听我喊一嗓子。'],
+   ['duty','替队务招募志愿司机','上次报名的人很多。只有一个带了驾照。']]
+];
+function clash(C,m){
+ const {D,ids,F,name:N,P,rel,rnd,last,remember}=C;
+ const pool=[];
+ for(const [site,item,split,job,...wants] of stock){
+  if(last('site/'+site)<3)continue;
+  const free=wants.filter(w=>last('want/'+w[1])>=10);
+  if(free.length<2)continue;
+  const cast=ids.filter(i=>m.us.some(v=>v[0]===i));
+  const pairs=free.flatMap(w=>cast.map(i=>({i,w,rank:P(i)[w[0]]*.48+C.castScore(i,site)*.35+rnd(w[1]+i)})));
+  const first=weight(pairs,v=>v.rank);
+  if(!first)continue;
+  const second=weight(pairs.filter(v=>v.i!==first.i&&v.w!==first.w),v=>v.rank-.18*rel(v.i,first.i));
+  if(second)pool.push({site,item,split,job,first,second});
+ }
+ const q=weight(pool,v=>v.first.rank+v.second.rank+2*rnd(v.site));
+ if(!q)return;
+ const {site,item,split,job,first:{i:a,w:X},second:{i:z,w:Y}}=q;
+ const u=F[job],j=F.jobs[u]+N(u),x=N(a),y=N(z);
+ const lines=[say(a,'我想'+X[1]+'。'+X[2]),say(z,'我得'+Y[1]+'。'+Y[2])];
+ const modes=['order','error','draw','relay','claim','voteRoom','clock','relinquish','delegate','buddy'].filter(k=>last('booking/'+k)>=3);
+ const mode=weight(modes.filter(k=>last('matchup/'+site+'/'+k)>=10),k=>Math.min(10,last('booking/'+k))+rnd('rule/'+k)*3);
+ if(!mode)return;
+ const choice=rnd('coin')<.5?a:z,second=choice===a?z:a;
+ const account={
+  order:N(choice)+'先登记，'+N(second)+'晚了两分钟。',
+  error:'纸上写着'+N(choice)+'，手机上登记的却是'+N(second)+'。两人都收到了确认通知。',
+  draw:'两人登记时间相同。'+N(choice)+'提议用抽签来决定，另一人要求当面抽。',
+  relay:N(choice)+'想转给'+N(second)+'，条件是对方下回得帮忙。两人争论这种事到底能不能有条件。',
+  claim:N(choice)+'先取得了口头同意，但'+N(second)+'拿着唯一一张盖章的凭证。',
+  clock:'登记截止前，系统里只有一份申请。另一份是补交的，补交的人坚持自己发过消息。',
+  relinquish:'两人争了半天，各自宣布退出。等旁人走光，两人又分别来问你还来不来得及。',
+  delegate:'经办人想按实际需要挑一个，双方都担心私下决定不公平。',
+  buddy:N(choice)+'替'+N(second)+'报了名，交完才想起自己也需要。两人现在争着说应该让给对方。',
+  voteRoom:'两人都没预约。队友提议由更衣室投票，'+N(second)+'担心会变成比人缘。'
+ }[mode];
+ const descriptions={clock:'迟到的消息',relinquish:'谁也不要了',delegate:'谁来选',buddy:'你先请',order:'两份预约',error:'谁登错了名字',draw:'同一秒',relay:'有条件的让步',claim:'口头约定',voteRoom:'比人缘吗'};
+ remember('booking',mode);remember('matchup',site+'/'+mode);
+ const choices=[move('split','试着协调，'+split,'两人和现场负责人都同意才行，否则维持先后顺序。'),
+  move('first','照登记顺序，优先给'+N(choice),'你让'+j+'照登记顺序处理，不能临时插队。')];
+ if(mode!=='order'){
+  const alternative={
+    clock:move('deadline','核对截止前的登记，只认系统时间','请经办人调出原始记录。'),
+    relinquish:move('exit','尊重两人当众退出的决定','当场通知两人，名额不再保留。'),
+    delegate:move('judge','委托经办人评估，事后说明理由','只听取当事人的需求，不许找人游说。'),
+    buddy:move('reserve','尊重最早代为登记的那一份','这次不更改登记人。'),
+    error:move('check','请经办人核对最初的登记','若无法核实就取消这次分配。'),
+    draw:move('draw','让两人当面抽签，结果当场公示','只有两人都接受才抽签。'),
+    relay:move('owe','允许当面商量，不能强迫还人情','双方同意才记下这笔人情。'),
+    claim:move('stamp','以盖章的凭证为准','由经办人向先取得口头同意的人解释。'),
+    voteRoom:move('ballot','请其他队员匿名表决','当事人不投票，票数相同就暂不分配。')
+  };
+  choices[1]=alternative[mode];
+  choices[0]=move('split','让双方试试这个办法，'+split,'谈不拢就暂停这次分配。');
+ }
+ const audit={a,z,mode,fact:'capacity',base:'clash',shape:'clash/'+mode,official:u,motive:X[0]+'/'+Y[0],action:X[1]+' / '+Y[1]};
+ const title=site+' · '+descriptions[mode];
+ remember('site',site);remember('want',X[1]);remember('want',Y[1]);mark(C,audit.shape,a,z);D.series.push(audit);
+ return {a,b:z,key:audit.action,family:'clash',participants:[u],later:true,title,audit,lines,choices,
+ recall:item+'，'+x+'和'+y+'都想要。'+j+'来找你做决定。'+account,
+ plan:{...audit,site,choiceId:choice,first:['clock','error'].includes(mode)?(rnd('ledger')<.5?a:z):choice,split,item,X:X[1].replaceAll('我','他'),Y:Y[1].replaceAll('我','他'),reminder:x+'想'+X[1].replaceAll('我','他')+'，'+y+'想'+Y[1].replaceAll('我','他')+'。'}};
 }
-function stake(C,claim,o){
- const [action,detail]=C.take(prices,'forfeit',v=>v[0],9);
- return {id:action,do:action,detail};
+function allocate(C,o){
+ const {F,P,rel,rnd,name:N,D}=C,{a,z,official:u,choiceId:w,policy:k}=o;
+ const loser=w===a?z:a,path=[o.mode,k],effects=[],chances=[],lines=[];
+ const end=text=>({text,lines:[text],path,chances,effects});
+ if(!C.ids.includes(a)||!C.ids.includes(z)||!C.staff.includes(u))return end('申请人或经办人已不在队，预约退回。');
+ const check=(i,p)=>{const odds=bound(p),ok=rnd('allow/'+i+o.id)<odds;chances.push([i,Math.round(odds*100),ok]);return ok};
+ if(k==='split'){
+  const refusal=[a,z,u].find(i=>!check(i,.74+.06*P(i).care+.07*rel(i,F.coach)+(i===u?0:.07*rel(i,i===a?z:a))));
+  if(!refusal){
+    path.push('share');effects.push([a,z,1]);
+    return end(N(u)+'协调成功，'+o.split+'。'+N(a)+'和'+N(z)+'把两张申请订在一起，两个人的事都办了。');
+  }
+  path.push('blocked');lines.push(N(refusal)+'不同意这个折中办法。');
+ }
+ if(k==='split'&&o.mode!=='order')return end(lines.join('')+'双方没能共用，这次暂不分配。');
+ if(k==='exit'){
+   path.push('withdraw');effects.push([a,z,P(a).care+P(z).care>=0?1:-1]);return end('名额取消了。两人这才发现，对方后来也偷偷找过你。');
+ }
+ if(['deadline','judge','reserve','ballot','draw','stamp','check'].includes(k)){
+  let winner;
+  if(k==='judge'){
+   winner=check(u,.5+.08*(P(a).duty-P(z).duty))?a:z;
+   lines.push(N(u)+'比较了双方的准备情况，把评语同时交给两人。');
+  }else if(k==='reserve')winner=loser;
+  else if(k==='deadline'){winner=o.first;lines.push('系统里只有'+N(winner)+'及时登记。')}
+  else if(k==='ballot'){
+   const voters=C.ids.filter(i=>i!==a&&i!==z);
+   const n=voters.filter(i=>check(i,.5+.11*(rel(i,a)-rel(i,z)))).length;
+   lines.push(N(a)+'拿到'+n+'票，'+N(z)+'拿到'+(voters.length-n)+'票。');
+   if(n*2===voters.length){path.push('tie');return end(lines.join('')+'平票，这次谁也没拿到。')}
+   winner=n*2>voters.length?a:z;
+  }else if(k==='draw'){
+   if(![a,z].every(i=>check(i,.84+.05*P(i).duty))){path.push('decline');return end('临到抽签有人反悔，两人都没有拿到名额。')}
+   winner=check(a,.5)?a:z;
+  }else if(k==='stamp')winner=loser;
+  else{
+   if(!check(u,.86)){path.push('missing');return end('没找到原始记录。两份通知一并撤回。')}
+   lines.push('登记簿的底联上有'+N(o.first)+'的签字。');winner=o.first;
+  }
+  path.push(winner===a?'a':'z');effects.push([winner,F.coach,1]);
+  if(k==='stamp')effects.push([w,F.coach,-1]);
+  return end(lines.join('')+N(winner)+'拿到了名额，可以'+(winner===a?o.X:o.Y)+'了。');
+ }
+ const help=(k!=='owe'||check(loser,.68+.09*rel(w,loser)))&&check(w,.42+.12*rel(w,loser)+.08*P(w).care);
+ path.push(help?'yield':'queue');
+ if(help){
+  D.log.push({type:'favor',creditor:w,debtor:loser,y:F.y,what:o.site+'让位'});
+  effects.push([w,loser,1]);
+  lines.push(N(w)+'有优先权，却主动让了出来。'+N(loser)+'得以'+(loser===a?o.X:o.Y)+'，欠了他一次人情。');
+ }else{
+  lines.push(N(w)+'按登记计划办成了自己的事，得以'+(w===a?o.X:o.Y)+'。'+N(loser)+'只能另想办法。');
+  if(P(loser).firm>0)effects.push([loser,F.coach,-1]);
+ }
+ return end(lines.join(''));
 }
-function challenge(C,a,z,motive,claim){
- const {D,F,b,rnd,role,name:N,remember}=C;
- const x=N(a),y=N(z);
- const rules=[
-  ['win','下场全队得赢。'],['two','下场球队至少进两个。'],['clean','下场全队不能丢球。'],
-  ['lead','下场咱们要赢两个球以上。'],['draw','下场我赌球队不会输。'],
-  ['both','下场咱俩都得上场。'],['play','下场我得上场，替补也算。']
- ];
- if(role(a)!==0)rules.push(['score','下场我得进球。'],['use','下场我得进球或者助攻。']);
- if(role(a)===0)rules.push(['guard','下场我得出场，而且球队不能丢球。']);
- if(role(z)!==0&&role(a)!==0)rules.push(['rival','下场我得比你进得多。']);
- const [kind,raw]=C.take(rules,'test',v=>v[0],2);
- const line=raw.replace('咱俩',x+'和'+y).replace('我得比你',x+'得比'+y).replace('我得',x+'得').replace('我赌球队不会输','球队不能输');
- return {kind,line};
+
+function collect(C,m){
+ const {D,F,P,ids,name:N,rel,rnd,last}=C;
+ const debts=D.log.filter(v=>v.type==='favor'&&!v.spent&&!v.called&&!v.tried&&ids.includes(v.debtor)&&ids.includes(v.creditor)&&v.y<F.y);
+ const row=weight(debts,v=>P(v.creditor).firm*.18+rnd(v.what+v.creditor));
+ if(!row)return;
+ const a=row.creditor,z=row.debtor,x=N(a),y=N(z),h=C.side(z,'ally',[a]),w=N(h);
+ if(!h)return;
+ const job=C.take(errands.filter(v=>last('errand2/'+v[0])>=10),'errand2');
+ if(!job)return;
+ const [noun,task,host,catch0]=job;
+ const played=m.us.some(l=>l[0]===z);
+ const options=[
+  ['proxy',P(h).care+rel(h,z),rel(h,z)>=0],
+  ['terms',P(z).firm-rel(a,z),true],
+  ['doubleDebt',P(a).direct,D.log.some(v=>v.type==='favor'&&v.creditor===z&&v.debtor===a&&!v.spent&&!v.called)],
+  ['witness',P(h).direct-rel(z,a),true],
+  ['splitBill',P(z).care+P(a).duty,played]
+ ].filter(([k,,yes])=>yes&&last('core/'+k)>=3);
+ if(!options.length)return;
+ const mode=weight(options,([k,n])=>n*.4+rnd(k)*2)[0];
+ const recall='第'+row.y+'季那次“'+row.what+'”，'+x+'帮了'+y+'的忙。'+y+'还欠他一次人情。';
+ const lines=[x+'原定'+task+'，现在才知道，'+catch0+'。',say(a,y+'，上回那件事，咱们今天结账怎么样？')];
+ const choices=[],offer=(...q)=>choices.push(move(...q));
+ const assistant=F.assistant;
+ let alt;
+ if(mode==='proxy'){
+  lines.push(say(z,'我问过'+w+'了，他愿意替我去。'),say(h,'我是答应了。可做完以后，你俩谁欠我？'));
+  offer('pass','三人都同意才能转手，由'+y+'欠'+w+'一次','先由本人和主办人确认，再算这笔账。');
+ }else if(mode==='terms'){
+  lines.push(say(z,'我答应的时候可没听说过“'+catch0+'”。'),N(assistant)+'拿出当初的记录，只写了四个字。“下回帮忙”。');
+  offer('release','原约定不含这件差事，允许拒绝','让两个人亲自谈，拒绝也不强行销账。');
+ }else if(mode==='doubleDebt'){
+  alt=D.log.find(v=>v.type==='favor'&&v.creditor===z&&v.debtor===a&&!v.spent&&!v.called);
+  lines.push(say(z,'第'+alt.y+'季“'+alt.what+'”那回呢？是你欠我！'),N(assistant)+'把两条记录并排写在了战术板上。');
+  offer('cancel','征求双方同意，两笔抵消','同意抵消就各自负责原来的安排。');
+ }else if(mode==='witness'){
+  lines.push(y+'把这段请求转发给了'+w+'，请他评理。',say(h,'我就问一下，借他一天，要算利息吗？'));
+  offer('witness','请'+w+'当面调解，不公开细节','由当事人决定是否接受调解。');
+ }else{
+  lines.push(say(z,'我刚踢完一场，能不能两个人一块儿去？'),N(assistant)+'说得先和'+host+'确认，名单上只有一个名额。');
+  offer('share','申请两人同去，办完就算两清','任何一方不同意，就按原名单办。');
+ }
+ offer('keep','维持原名单，这次不还人情','你让'+x+'履行自己接下的差事。');
+ if(rnd('first')<.5)choices.reverse();
+ const audit={mode,a,z,base:'favor',fact:'debt',source:row.y,shape:'favor/'+mode,motive:'repay',action:noun};
+ mark(C,audit.shape,a,z);D.series.push(audit);C.remember('core',mode);C.remember('errand2',noun);
+ row.called=F.y;
+ return {a,b:z,title:'人情账 · '+noun,key:audit.shape+'/'+noun,recall,lines,choices,later:true,family:'favor',audit,
+ participants:['proxy','witness'].includes(mode)?[h]:[assistant],
+ plan:{...audit,h,job,what:row.what,alt:alt&&[alt.y,alt.what],reminder:x+'请'+y+'替他'+task+'。'}};
 }
+function repay(C,o){
+ const {F,D,P,name:N,rel,rnd}=C,{a,z,h,policy:k,mode,job:[noun,task,host,,surprise]}=o;
+ const row=D.log.find(r=>r.type==='favor'&&r.creditor===a&&r.debtor===z&&r.y===o.source&&r.what===o.what&&!r.spent);
+ const alt=o.alt&&D.log.find(r=>r.type==='favor'&&r.creditor===z&&r.debtor===a&&r.y===o.alt[0]&&r.what===o.alt[1]&&!r.spent);
+ const people=k==='pass'||k==='witness'?[a,z,h]:[a,z];
+ const path=[mode,k],effects=[],chances=[],x=N(a),y=N(z),w=N(h);
+ const end=text=>({text,lines:[text],path,effects,chances});
+ if(!row||!people.every(i=>C.ids.includes(i))||k==='cancel'&&!alt){
+  if(row){delete row.called;row.tried=F.y}
+  return end('名单或人情账有了变化。这一次不找人顶替，也不改账。');
+ }
+ const agrees=people.every(i=>{
+  const odds=bound(.67+.07*P(i).care+.09*rel(i,i===a?z:a)+.05*rel(i,F.coach));
+  const yes=rnd('debt/'+i+o.id)<odds;chances.push([i,Math.round(100*odds),yes]);return yes;
+ });
+ const accept=agrees&&rnd('host/'+o.id)<.85;
+ if(k==='keep'||!agrees||!accept&&k!=='cancel'){
+  path.push(k==='keep'?'kept':!agrees?'declined':'refused');
+  delete row.called;row.tried=F.y;
+  if(k!=='keep'&&!agrees)effects.push([a,z,-1]);
+  return end((k==='keep'?'名单没改。':!agrees?'几个人没谈拢。':host+'不愿意改名单。')+x+'亲自'+task+'。'+surprise+'。这笔人情还在。');
+ }
+ row.spent=true;path.push('settled');effects.push([a,z,1]);
+ if(k==='cancel'){alt.spent=true;return end('两人当场把两笔账都划掉了。'+x+'自己'+task+'。'+surprise+'。')}
+ if(k==='pass'){
+  D.log.push({type:'favor',y:F.y,what:noun+'顶班',debtor:z,creditor:h});
+  effects.push([z,h,1]);
+ }
+ const person=k==='pass'?w:k==='share'?x+'和'+y:y;
+ return end(person+task+'。'+surprise+'。'+x+'和'+y+'两清了。'+(k==='pass'?'现在轮到'+y+'欠'+w+'一次。':''));
+}
+
+function propose(C,m){
+ const {F,D,name:N,rel,P,rnd,remember,last}=C;
+ const facts=evidence(C,m);
+ const pool=[];
+ for(const p of proposals){
+  if(last('ask/'+p.id)<10)continue;
+  const candidates=facts.filter(t=>p.facts.includes(t.k));
+  if(!candidates.length)continue;
+  const f=weight(candidates,t=>t.urgency+P(t.i)[preference[p.goal]]*(p.goal==='escape'||p.goal==='luck'?-.65:.65));
+  const a=f.i;
+  for(const r of obstacles){
+   if(!compatible(p,r)||last('core/'+r.id)<(['audio','auction','trip','print','gift','correction','sponsor','voice','tag','blind'].includes(r.id)?10:3))continue;
+   const u=F[r.job];
+   if(!P(u))continue;
+   const need=P(a)[preference[p.goal]]*(['escape','luck'].includes(p.goal)?-.65:.65);
+   const recency=D.series.some(t=>t.motive===p.goal)?5:0;
+   const equity=Math.min(6,last('core/'+r.id))*.27;
+   const score=f.urgency+need+P(u)[r.trait]*.48+equity-recency+rnd(p.id+r.id)*3.2;
+   pool.push({p,f,r,u,score});
+  }
+ }
+ const chosen=weight(pool,o=>o.score);
+ if(!chosen)return;
+ const {p,f,r,u}=chosen,a=f.i,x=N(a),j=F.jobs[u]+N(u),mode=r.id;
+ const second=['audio','trip','gift','swap','partner','queue','vote','blind','consent','service','ritual'].includes(mode)||f.who;
+ const z=f.who||(second?C.side(a,['partner','service','ritual'].includes(mode)?'ally':'rival'):u);
+ const y=N(z);
+ const lines=[say(a,p.ask)],choices=[];
+ const line=(who,s)=>lines.push(say(who,s));
+ const pick=(code,s,result)=>choices.push(move(code,s,result));
+ const precedent=D.rulings?.[mode];
+ const inStock=mode==='gift'?rnd('supply/'+p.id)<.54:undefined;
+ const predicate=f.k==='leak'?'guard':f.k==='pass'?'assist':'score';
+ const target={guard:'出场守门并且球队零封',assist:'送出助攻',score:'进球'}[predicate];
+ const prior=D.log.find(v=>v.type==='favor'&&!v.called&&!v.spent&&v.debtor===z&&v.creditor===a);
+ const conflict=rel(a,z)<0;
+ if(f.who)line(z,conflict?'上回就各说各的。这次规矩得当面讲。':'别只听他那一半。我也得有一份。');
+ switch(mode){
+ case 'audio':{
+  const from=z,near=N(from);
+  lines.push(j+'查到一条现场录音，里面还有'+near+'在跟家里打电话。');
+  line(from,'要查可以。先把我跟我妈说我在队里当队长那段剪掉。');
+  pick('listen','让助教戴耳机核实，只讲结论','不公开录音，助教负责辨认。');
+  pick('mute','请当事人到场，一起确认删除范围','全体同意才回放，不保留副本。');break;
+ }
+ case 'auction':
+  lines.push(j+'找来两份竞价。最高价的人要求球员亲自送货，地址在老对手的球迷酒吧。');
+  line(a,'我能不能叫几个人一起去？');
+  pick('deliver','球员愿意就安排人陪同送去','行程先交由俱乐部确认。');
+  pick('post','坚持只寄送，允许对方撤回报价','改用邮寄，等新报价。');break;
+ case 'trip':
+  lines.push(j+'打开了车队的安排表。'+y+'正准备在车上跟全队视频连线，给他爸庆生。');
+  line(z,'我爸还在等。能不能让我先打完这个电话？');
+  pick('call','先让全车人一起祝寿，再协调他的要求','先向司机确认发车安排。');
+  pick('leave','按原计划发车，两人自己商量','不得影响司机和其他队友。');break;
+ case 'print':
+  lines.push(j+'联系了印刷厂。对方说最少印一百张，问剩下九十九张怎么办。');
+  line(a,'其实我刚才问的是能不能手写。');
+  pick('sample','请厂商只做一份样品','先看对方肯不肯破例。');
+  pick('pen','借他一支笔，自己解决','只许在个人用品上写。');break;
+ case 'gift':
+  lines.push(j+'查到这件东西已经被'+y+'列进了球迷日的抽奖清单。');
+  line(z,'等等，我登记的时候明明还有两份。');
+  pick('list','核对物资，真有多的才答应','以实物清点结果为准。');
+  pick('replace','请登记的人协商换一份奖品','球迷会同意才改清单。');break;
+ case 'correction':
+  line(u,'我们可以在看台上公开更正。不过上次更正一个名字，大家反倒把错的那个记住了。');
+  pick('announce','本人同意才公开澄清','请他先读一遍稿子。');
+  pick('discreet','只联系负责这件事的人','不做公开说明。');break;
+ case 'consent':
+  lines.push(j+'核对后发现，原始材料里也有'+y+'的个人信息。');
+  line(z,conflict?'他可以替我决定？':'给他看可以，传到队群里可就收不回来了。');
+  pick('redact','隐去其他人的部分再交给本人','助教只保留与本人有关的部分。');
+  pick('joint','请两个人一起审，缺一人同意就封存','两人都可以叫停。');break;
+ case 'sponsor':
+  line(u,'赞助商愿意出制作费。条件是每次出现球员名字，都得带上他们的新洗衣液。');
+  line(a,'我的名字一口气就念完了。他们那一瓶得念到下半场吧？');
+  pick('ad','让他自己决定接不接受冠名','球员看完样稿再签字。');
+  pick('plain','不接广告，问俱乐部能否自己制作','董事长重新核算制作费用。');break;
+ case 'voice':
+  lines.push(x+'请球迷会帮忙传话。'+j+'说看台上也有个条件。');
+  line(u,'想让我们帮忙，来一趟球迷电台吧。最后五分钟不许念稿。');
+  pick('radio','让他决定是否亲自上节目解释','他得先看过节目单，再决定是否接受。');
+  pick('quiet','谢绝节目，由俱乐部私下处理','不借球迷会造势。');break;
+ case 'cut':
+  line(u,'剪出来没问题。但前因后果都得留着，不能光挑他想看的那几秒。');
+  line(a,'那能先给我一个人看吗？');
+  pick('whole','放完整片段，队内一起看','助教保留上下文，先在队内放映。');
+  pick('private','只给他本人看，禁止转发','助教准备单独放映。');break;
+ case 'schedule':
+  line(u,'训练场和录像室的时间排满了。只有我午休那半小时还空着。');
+  pick('lunch','问助教愿不愿意让出半小时','不强迫加班，两人自己约时间。');
+  pick('rotate','挪出一次集体复盘，征求全队同意','要用大家的时间，就让大家一起决定。');break;
+ case 'blind':
+  lines.push(j+'打算隐去号码，请队友互评。'+y+'看了一眼表格。');
+  line(z,'不写名字就认不出来？他连画箭头都要先往右带两步。');
+  pick('peer','让两名队友独立打分，再公开署名','两份评分分开提交，谁也看不见对方写了什么。');
+  pick('expert','交给助教独自评，写清判断理由','助教须把理由交给本人。');break;
+ case 'custody':
+  line(u,'东西进出都要有人签收。上次丢了一个训练桶，盘点到最后，我自己赔了两个。');
+  pick('owner','让申请人负责登记和交接','助教把签收单交给本人，签了才可以动。');
+  pick('staff','由助教代管，球员只能在场时使用','不允许私自带走。');break;
+ case 'rent':
+  line(u,'现有器材都排了班。另租一套的钱，谁出？');
+  pick('personal','愿意自费就帮他联系租借','球员先看报价。');
+  pick('shared','申请全队共用，交给董事会决定','董事会只审共用方案。');break;
+ case 'service':
+  lines.push(j+'同意借餐厅，厨房却已经下班了。'+y+'拿到了后门钥匙。');
+  line(z,'我能帮忙开门。洗碗这事，我刚才没听见。');
+  pick('help','两人分工做饭和收拾，自愿才开门','谁洗碗得先定下来。');
+  pick('box','改问厨房能否提前做好盒饭','不让球员进厨房。');break;
+ case 'bill':
+  line(u,'上回球员说请客，最后账单写的是我的名字。这回先把账说清楚。');
+  pick('limit','先看菜单和人数，由他自己确认是否请客','报价交给本人，确认后开席。');
+  pick('normal','只提供正常队餐，不另开席','球队按原安排供餐。');break;
+ case 'queue':
+  lines.push(j+'翻开预约本。时间最合适的那一栏已经写着'+y+'的名字。');
+  line(z,conflict?'又要我让？':'我也等了好几天。能给我留下一次吗？');
+  pick('trade','让两人协商先后，愿意让位就记个人情','不准直接涂掉原来的名字。');
+  pick('first','先到先得，维持原预约','助教保留原顺序。');break;
+ case 'vote':
+  line(z,'牵涉到大家，让大家来定。没意见的人也得有个地方写没意见。');
+  lines.push(j+'带来了投票箱。');
+  pick('poll','全队匿名表决，过半才试行','每名在队球员一票，平票维持原状。');
+  pick('veto','不改集体安排，私下协商','任何人都不能被强制参加。');break;
+ case 'exception':
+  line(u,'我可以为他开这个口子。明天其余人排队来找我，您也得在场。');
+  pick('all','同样条件对全队开放，交俱乐部评估','董事会先算需要多少人手。');
+  pick('one','只受理这次申请，不改全队规则','只研究这一次的实际情况。');break;
+ case 'minutes':
+  line(u,'可以给他一个书面答复。需要把您的意见一起写进去吗？');
+  pick('sign','实名支持，留下可追查的签字记录','助教把你的意见写进申请。');
+  pick('talk','先约当事人面谈，不代他签字','他可以在谈完后自己决定要不要递交。');break;
+ case 'trial':
+  line(u,'先试到下一场赛后？真不合适，到时候您得负责叫停。');
+  pick('pilot','只试到下场赛后，到期听取反馈','助教记下试行截止日。');
+  pick('paper','暂不试行，先征集队内意见','有支持再往下办。');break;
+ case 'pledge':
+  line(u,'下场要是没进名单呢？得把这条也写清楚。');
+  pick('play','只算下一场，没上场就取消约定','助教写明条件。下一场'+target+'才履约，未出场作废。');
+  pick('gift','不押成绩，问他是否愿意无条件兑现','球员有权收回承诺。');break;
+ case 'ritual':
+  lines.push(j+'提醒，更改准备流程还得有人提前到场。');
+  line(z,'我帮他一次可以。下场要是赢了，以后我是不是都得早起？');
+  pick('once','只试一次，提前说好不再续期','助教在流程表上写了“仅限本场”。');
+  pick('same','维持原流程，不让队友迁就','不占大家的准备时间。');break;
+ case 'swap':
+  line(u,'只有一组名额。'+y+'已经约好了。');
+  line(z,'让给他可以。那我练什么？');
+  pick('yield','让本人去谈，队友可以拒绝','助教等两人共同确认。');
+  pick('split','把这段时间分成两半','两人各用半段，原本的计划得压缩。');break;
+ case 'tag':
+  line(u,'俱乐部要先留个展品档案。他写的说明里，自己的名字占了三行。');
+  pick('write','让本人署名，交由队史馆审核','馆方可以退稿，不能替他改字。');
+  pick('neutral','只留比赛日期和物品名称','不用球员自己写的说明。');break;
+ case 'partner':
+  lines.push(j+'要求找个队友陪练。'+y+'看完安排，指了指自己。');
+  line(z,'到底是陪他练，还是留下来帮他收器材？');
+  pick('pair','两人自愿结伴，轮流收拾','助教等对方亲自答复。');
+  pick('solo','批准个人练习，自己负责收拾','不占队友时间。');break;
+ }
+ if(prior&&['partner','ritual','swap','service','queue'].includes(mode)){
+  lines.unshift('第'+prior.y+'季那次“'+prior.what+'”，'+x+'帮过'+y+'。今天他提起了那个人情。');
+ }
+ // A decision can set a precedent. Tell the player whose case it was;
+ // don't have a new staff member repeat an old joke word for word.
+ if(precedent&&mode!=='pledge'){
+  const then='第'+precedent.y+'季处理'+precedent.name+'的“'+precedent.title+'”时，你选了“'+precedent.choice+'”。';
+  const subject={
+   consent:y+'也出现在原始资料里，想先确认自己的部分能不能公开。',
+   sponsor:'赞助商提出交换条件。做这件事，就得让他们在成品里插一段广告。',
+   voice:'球迷会愿意帮忙，条件是'+x+'自己上一次球迷电台。',
+   cut:'助教怕剪辑造成误解，要求在队内放原片。'+x+'更愿意自己先看。',
+   schedule:'现有的时间都排满了。只剩午休和集体复盘两个时段。',
+   blind:'助教想请队友匿名打分。'+y+'觉得这样很容易猜到是谁。',
+   custody:'助教拿来一张签收单，要求事先定好保管人。',
+   rent:'现有器材不够用。另租一套，费用该由谁承担？',
+   service:'厨房已经下班。'+y+'愿意帮忙，但得先定好谁收尾。',
+   bill:'董事长要求席间的开销事先说清，他不想再收到一张意外账单。',
+   queue:y+'已经预订了这个位置，正等着听你怎么安排。',
+   vote:y+'认为全队都有发言权，已经去借投票箱了。',
+   exception:'董事长担心其他人也会要求同等待遇。',
+   minutes:'助教想知道这回你会不会在申请上签字。',
+   trial:'助教担心直接定下来会有人不服，建议只试一场。',
+   ritual:y+'得提早到场才能配合，担心从此每天都要早起。',
+   swap:y+'已经约了这段时间。两个人都不想少练。',
+   tag:'队史馆需要一段说明，球员想自己执笔。',
+   partner:y+'愿意陪练，前提是有人帮忙收拾。'
+  }[mode];
+  lines.splice(1,lines.length-1,...(precedent.goal===p.goal||precedent.a===a?[then]:[]),j+'看完了这次的要求。'+subject);
+ }
+ const audit={mode,base:'request',shape:'request/'+mode,a,z,official:u,fact:f.k,motive:p.goal,action:p.id,source:f.source};
+ const key='request/'+p.id;
+ remember('core',mode);remember('ask',p.id);remember('lead',f.k);
+ if(f.source)remember(f.k,f.source+'-'+a);
+ if(f.k==='grudge')for(const v of D.log)if(v.loser===a&&v.winner===z)v.spent=true;
+ D.series.push(audit);mark(C,key,a,z);
+ if(rnd('order')<.5)choices.reverse();
+ return {a,b:z,participants:[u],title:p.id,recall:f.text,lines,choices,key,family:'request',later:true,audit,
+  plan:{...audit,inStock,precedent:precedent&&(precedent.goal===p.goal||precedent.a===a)?precedent.code:undefined,predicate,reminder:x+'当时说：“'+p.ask+'”',collect:!!prior&&['partner','ritual','swap','service','queue'].includes(mode)}};
+}
+
+const decisions={
+ listen:['助教听完录音，单独告诉了他答案。关于队长的事，助教只字没提。','背景声太大，助教听了三遍，只认出卖水的小贩。'],
+ mute:['两人一起剪掉了私人通话，终于能听清事情的来龙去脉。','两人对哪句话算私人通话争了半天，最后直接删了录音。'],
+ deliver:['交接顺利。酒吧老板请他签名，特意把笔拴在桌上。','俱乐部没批准这趟行程，最高报价作废。'],
+ post:['寄送成交。买家要求把快递单也签上名。','最高报价撤回，余下的钱刚好够付邮费，义卖只好改期。'],
+ call:['司机同意了。全车唱完生日歌，寿星把镜头转向电视，正在看另一队的比赛。','司机催着发车，两件事都没办成。'],
+ leave:['两人商量好了先后，司机准时出发。','两人没商量好。司机按原计划发车。'],
+ sample:['工厂同意做样品，包裹里附了九十九份订货单。','厂家坚持起订量，他决定自己想办法。'],
+ pen:['他自己写完了，还特意加了一行“仅此一份”。','墨水还没干就蹭花了。他放弃了这个主意。'],
+ list:['确实有两份。助教拍了张合照，免得下次又对不上数。','同一件东西登记了两遍。抽奖清单保留，申请没通过。'],
+ replace:['球迷会接受替代品，原物交给了申请人。','抽奖海报都印好了。球迷会不肯换，原物留给抽奖。'],
+ announce:['本人同意了。更正念完，看台上有人要求从头再听一遍。','稿子比原来的误会还绕，他谢绝了公开澄清。'],
+ discreet:['误会私下澄清，没有再惊动看台。','消息没传到当事人那里，误会暂时没解开。'],
+
+ redact:['他拿到一份删节版，其他人的资料全部遮住了。','删完只剩日期。他把材料还了回来。'],
+ joint:['两人逐条看过，划掉一处后一起签了字。','第二支笔一直没动，材料封存。'],
+ ad:['他接受了冠名。赞助商把他的名字念错了，产品名倒一字不差。','他念到第三种香型就放弃了。合作取消。'],
+ plain:['俱乐部找了内部人手，成品没广告，也没特效。','预算没批下来。球员决定先把这主意收起来。'],
+ radio:['他在电台把事情讲清了。最后一个问题是，能不能帮听众催一下季票退款。','看到“听众自由提问”，他把节目单推了回去。'],
+ quiet:['俱乐部私下办妥，球迷会也没往外传。','缺少球迷会支持，申请搁置了。'],
+ whole:['队里看完原片，终于听明白他为什么提这个要求。','全队看完各执一词，助教把遥控器收了回去。'],
+ private:['助教单独放给他看。他又申请倒回去看了两遍。','素材里找不到他要的细节，两人白忙一场。'],
+ lunch:['助教带了两个饭盒。两人边吃边把事情办了。','助教保住了自己的午休。计划暂时搁置。'],
+ rotate:['队友同意了。轮到他讲的时候，第一排居然有人掏出了笔记本。','队友想保留正常复盘，只好另找时间。'],
+ peer:['两人给出的意见出奇一致，连最后一个错字都一样。助教决定自己再看一遍。','两个评分一个最高一个最低，助教拒绝采纳。'],
+ expert:['助教交回了整整三页意见。球员原本只带了一支笔，没带眼镜。','助教要求补一次测试，现有材料没法下结论。'],
+ owner:['他签完字接过东西，又给签收单拍了张照。','看到遗失赔偿那一栏，他把笔帽盖了回去。'],
+ staff:['助教全程盯着，连放回原处的时间都记到了秒。','助教腾不出手来，东西暂时没有出库。'],
+ personal:['他自己租下器材，特意把发票抬头写成了自己的名字。','他把日租金看成了月租金。问清楚后决定不租了。'],
+ shared:['俱乐部批了共用，预约表当天就写满了。','董事会没批。现有器材继续轮用。'],
+ help:['两个人一起把饭做完了。最后一个碗谁都没碰，各自等着对方先走。','没人肯负责收尾，钥匙退回去了。'],
+ box:['厨房留了盒饭。在盖子上写名字的人先给自己留了两份。','厨房已经封灶，只好取消这顿加餐。'],
+ limit:['他看完总价，亲手把菜单上的“随便点”划掉，还是请了这顿。','他一看报价改了主意。饭没吃成，菜单倒是传遍了全队。'],
+ normal:['大家吃了正常队餐。他把自己的甜点也分了出去。','他看了一眼原来的队餐，没再提这件事。'],
+ trade:['对方把预约让了出来，特意拍下那一栏作证。','对方不肯换，原预约保留。'],
+ first:['原来的预约没动。他自己找到了另一个空当。','预约排满了，他只好作罢。'],
+ veto:['几个人自己商量出了办法，没动集体安排。','谁也不肯让步，原安排不变。'],
+ all:['俱乐部同意一视同仁。第二天申请表就用完了。','一算全队的人数，董事长把批示改成了“再议”。'],
+ one:['申请单独通过。董事长提醒他别把批复当成队规。','董事长担心开先例，没给特批。'],
+ sign:['他拿到了有你签名的正式答复，郑重地收进了证件袋。','申请被退回。他指着你的签字，问下一次该找谁。'],
+ talk:['谈完他自己递了申请，还把其中一条措辞改得更硬了。','他选择不递交。文件夹里只留下了空白表格。'],
+ pilot:['试行结束，队友愿意保留这项安排。','试行到期，第一位要求恢复原样的正是申请人。'],
+ paper:['助教收齐了支持意见，开始安排试行。','征集箱里只有一张纸，上面写着“建议换个箱子”。'],
+ once:['队友提前到了。助教在流程表上把“仅限本场”圈了三遍。','队友没能早到，最后仍按原流程准备。'],
+ same:['他自己想办法解决了，队友不用早到。','他没再折腾，只是把申请夹进了自己的赛程表。'],
+ yield:['队友让出名额。助教把原预约保留下来当作凭据。','队友不愿退让，原名额没动。'],
+ split:['两个人各用一半时间，都比原计划更准时。','轮到第二个人时只剩五分钟。两人争起了计时器。'],
+ write:['队史馆照原文收录了说明，把他的名字另起了一页。','馆方退回了说明，批注只有三个字。“再短点。”'],
+ neutral:['归档顺利。球员站在标签前，默默读了两遍。','他嫌说明太短，决定暂不办理。'],
+ pair:['队友答应陪练。收拾器材时，两人各抬了箱子的一头。','队友没空，结伴练习取消。'],
+ solo:['他练完独自收好器材，助教清点后一件也不少。','没人搭手，他试了几分钟就放弃了。']
+};
+function payoff(C,o,m){
+ const {D,F,rnd,rel,P,name:N}=C,{a,z,official:u,policy:k,mode,action}=o;
+ const path=[mode,k],chances=[],effects=[],lines=[];
+ const tell=t=>lines.push(t),change=(i,j,d)=>{if(i!==j&&P(i)&&P(j))effects.push([i,j,d])};
+ const done=()=>({text:lines.join(' '),lines,path,chances,effects});
+ if(!C.ids.includes(a)||!C.ids.includes(z)&&z!==u||!C.staff.includes(u)){
+  path.push('unavailable');tell('原来参与这件事的人没能到齐，“'+action+'”暂时搁置。');return done();
+ }
+ (D.rulings??={})[mode]={a,goal:o.motive,name:N(a),title:action,code:k,choice:o.choice||action,y:F.y};
+ const who=['call','leave','replace','mute','help','trade','yield','pair','once','joint','peer','split'].includes(k)?z:
+ ['announce','deliver','pen','limit','owner','gift','ad','personal','radio','talk','normal','same','solo','write','neutral'].includes(k)?a:u;
+ const R=(i,j)=>rel(i,j)*.075;
+ const debt=o.collect&&D.log.find(v=>v.type==='favor'&&!v.spent&&!v.called&&v.debtor===z&&v.creditor===a);
+ const roll=(tag,p)=>{
+  const prob=bound(p),yes=rnd('pay/'+o.id+'/'+tag)<prob;
+  chances.push([tag,Math.round(prob*100),yes]);return yes;
+ };
+ let ok;
+ if(k==='play'){
+  const row=m.us.find(l=>l[0]===a);
+  if(!row){tell(N(a)+'没有出场，按约作废，谁也不欠谁。');path.push('absent');return done()}
+  ok=o.predicate==='guard'?m.g[1]===0:o.predicate==='assist'?row[2]>0:row[1]>0;
+  tell(N(a)+(o.predicate==='guard'?'出场守门，球队丢了'+m.g[1]+'球。':'本场进球'+row[1]+'个，助攻'+row[2]+'次。'));
+ }else if(k==='poll'){
+  const count=C.ids.reduce((n,i)=>n+Number(i===a||roll('vote/'+i,.45+R(i,a)+P(i).care*.055)),0);
+  ok=count>C.ids.length/2;
+  tell(C.ids.length+'人中有'+count+'票赞成。'+(ok?'通过，开始试行。':'没过半，原安排不动。'));
+ }else{
+  const chance=.59+(o.precedent?(o.precedent===k?.07:-.04):0)+R(who,F.coach)+(who!==a?R(who,a):0)+P(who).care*.06+P(who).duty*.04+(debt&&who===z?.18:0);
+  ok=k==='list'?o.inStock:roll(k,chance);
+  if(k!=='gift'){
+   const ending=decisions[k][ok?0:1],repeat=C.last('ending/'+k+ok)<10;
+   C.remember('ending',k+ok);
+   tell(repeat?N(a)+'的“'+action+'”有了下文。'+ending.split(/[。！]/)[0]+'。':ending);
+  }
+ }
+ if(mode==='pledge'){
+  if(k==='gift')tell(N(a)+(ok?'决定不看成绩，照样兑现。':'不愿改成无条件承诺，约定取消。'));
+  if(ok)tell(({'进球才开张':'蛋糕端上桌，厨师问了一句：“这回可以写日期了吧？”','零封才下锅':'后防线吃上了他做的宵夜。队友坚持门将的双手还是只适合戴手套。','再来一个':'球迷会收到那双鞋，又打来电话确认左右脚是不是同一个尺码。','再喂一脚':'传球课开讲了。第一排小球员问：“接球的人踢飞了，也算你教得不好吗？”'})[action]);
+  else if(k==='play')tell('没有达到约定的条件，这次不用兑现。');
+ }
+ path.push(ok?'accepted':'refused');
+ if(who===z&&z!==u){
+  if(debt)debt.called=F.y;
+  if(ok&&debt){debt.spent=true;tell('两人说好，上回的人情这次算还清了。')}
+  else if(ok&&['trade','yield','pair','help','once'].includes(k)){
+   D.log.push({type:'favor',y:F.y,creditor:z,debtor:a,what:action});
+   tell(N(a)+'记下了这次帮忙，欠'+N(z)+'一个人情。');
+  }
+  change(a,z,ok?1:-1);
+ }else if(k!=='play'||ok)change(a,F.coach,ok?1:-1);
+ return done();
+}
+
 function verdict(t,m,o){
  const {a,z}=o;const arow=m.us.find(v=>v[0]===a),brow=m.us.find(v=>v[0]===z);
  const [u,v]=m.g,win=u>v||u===v&&m.pen===o.team,lose=u<v||u===v&&m.pen!=null&&m.pen!==o.team;
@@ -229,97 +787,7 @@ function verdict(t,m,o){
  const desc=solo?o.x+(arow?'上场，进球'+arow[1]+'、助攻'+arow[2]:'没出场')+(['both','rival'].includes(t.kind)?'，'+o.y+(brow?'上场，进球'+brow[1]:'没出场'):'')+'。':m.pen!=null&&u===v?'点球大战'+(win?'赢了。':'输了。'):'';
  return {pass:!!pass,desc};
 }
-
-
-function playOut(C,o){
- const {D,F,rnd,remember,rel,P,name:N}=C;
- const {a,z,x,y,claim:q,motive,official:u,job,test,other:p,response:r}=o;
- const subject=job+N(u),isWork=q.kind==='chore',A=P(a),B=P(z),op=P(u);
- // Select an action by its preconditions and the actor's utility. Same proposal can
- // start a leak, a coalition, a challenge, a competing bid or a quid pro quo.
- const intent=[];
- function bid(name,score,ok=true){
-  if(ok)intent.push([name,score+rnd('try'+name)*2.5-D.series.filter(v=>v.mode===name).length*12-(C.last('method/'+motive+name)<4?1.2:0)]);
- }
- bid('expose',B.direct*.35+op.aim*.32+(r==='tease'?.7:0),q.public);
- bid('compete',B.aim*.33+(r==='hijack'?1:0),!isWork);
- bid('organize',B.duty*.3+op.firm*.21+(r==='veto'?.8:0),!q.public);
- bid('swap',B.aim*.25+op.care*.25+(r==='trade'?.8:0));
- bid('stake',B.firm*.23+(r==='challenge'?.9:0)+(motive==='proof'?.6:0));
- bid('ruse',B.direct*.33-A.care*.15+(r==='tease'?.75:0),!isWork);
- bid('rescue',op.care*.4+rel(a,z)*.4+(r==='share'?1:0),rel(a,z)>=0);
- const mode=weight(intent,v=>v[1])[0];
- const request=q.ask,lines=[],ideas=[];
- const option=(...args)=>ideas.push(move(...args));
- const sponsor=job==='董事长'?'董事会':job==='球迷会代表'?'球迷会':job==='队医'?'医务室':'教练组';
- const reasons={luck:'他认定这样能给球队转运。',defy:y+'刚拿这件事挖苦了他，他决定扳回一城。',credit:'他想跟你讨一次奖励。',freedom:'他想拿球场上的表现换点方便。',attention:'他不想下次聚光灯又落在别人身上。',proof:'他想让队友看看，自己还有本事。'};
- const lead={luck:'我算过了，换个规矩能转运。',defy:'你等着，我也有主意。',credit:'教练，我想挑个奖励。',freedom:'我想跟您商量件小事。',attention:'下次能让我露个脸吗？',proof:'我想争口气。'};
- const intro=motive==='defy'?y+'刚拿这件事挖苦了他。':'';
- if(intro)lines.push(intro);
- if(A.direct>0||rnd('talk')>.55)lines.push(say(a,lead[motive]+request));
- else lines.push(x+'来找你，想'+q.first+'。'+(isWork?'这次正好轮到他值日。':'他争取的是'+q.asset+'。')+(intro?'':reasons[motive]));
- const helper=C.side(a,'ally',[z]),h=N(helper);
- const actors=[u];
- const rights=isWork?'免一次值日':'按自己的主意办';
- const neutral=test.line.replace('下场','下一场');
- if(mode==='compete'){
-  lines.push(say(z,'我也报了名。我想'+q.second+'。'),subject+'提醒你，'+q.asset+'只能由一个人决定。');
-  option('duel','给'+x+'一次挑战机会，达标归他，否则归'+y,neutral+'做不到就由'+y+'接手。');
-  option('ballot','让'+subject+'牵头投票，赛后揭晓',subject+'收走两份方案。两人都开始找熟人说情。');
-  option('joint','只收一份联合方案，由'+x+'出主意、'+y+'出镜',x+'负责内容，'+y+'决定接不接。两人约好下场给答复。');
-  if(!q.public)ideas.pop();
- }else if(mode==='expose'){
-  const trace=C.take([['语音','一段试录的语音'],['草稿','一张写满修改意见的草稿'],['视频','一段排练视频'],['小样','一份没公开的小样'],['截图','一张他私下征求意见的截图']],'trail');
-  remember('trail',trace[0]);
-  lines.push(y+'把'+trace[1]+'发给了'+subject+'，原本只想'+(B.care>0?'替他争取机会。':'让对方也笑一回。'),say(u,'我这儿已经有人问了，能不能提前发？'),say(a,'我还没答应给外面看。'));
-  option('lock','让'+N(u)+'收回材料，由本人决定','你要求停止转发。'+N(u)+'去逐个联系收到材料的人。');
-  option('consent','让'+y+'当面道歉，再向本人争取授权',y+'带着原件去找'+x+'。是否公开，由'+x+'点头。');
-  option('shield','请'+y+'自己重做一版，当众担责','原件封存。'+y+'下场赛后要带来自己做的版本。');
- }else if(mode==='organize'){
-  const burden=isWork?'他少值一次日，就要有人替他干。':'这主意一旦通过，其他人也得跟着配合。';
-  lines.push(say(z,burden+'凭什么他一个人定？'),subject+'收到一份反对意见，落款写着“全体队员”。');
-  option('audit','请'+N(u)+'逐个核实，过半反对就取消',N(u)+'带着名单去找人。谁都不许替别人表态。');
-  option('own','由'+x+'找志愿者，找不到就作废',x+'拿了一张空白报名表。'+y+'坚持站在旁边看着。');
-  option('warrant','按下一场表现决定是否破例',neutral+'达标就给他一次特例，没达标就按原规矩。');
- }else if(mode==='ruse'){
-  lines.push('申请还在你桌上，'+subject+'却拿来一份“已批准”的通知。上面写着，'+x+'准备'+q.second+'。',say(z,'那是我做来逗他的，怎么还真有人去准备了？'));
-  option('reverse','请'+y+'自己完成他编的那一版','假通知撤回了。'+y+'得亲自向'+N(u)+'解释，还得把玩笑做完。');
-  option('restore','撤回通知，替'+x+'恢复原申请','你把原件交给'+N(u)+'重新审核，'+y+'负责去叫停准备工作。');
-  option('vote','公开两份内容，请'+subject+'组织投票，谁写谁做','两份通知都抹去了名字。'+N(u)+'拿走了原件。');
- }else if(mode==='swap'){
-  lines.push(say(z,'我可以'+(isWork?'替你干':'替你去说情')+'。条件是你替我'+p.do+'。'),subject+'听见了，追问这笔交易到底算不算数。');
-  option('accept','准许交换，两边都得履约',y+'先去办自己的那一半。'+x+'答应事情办妥后兑现交换。');
-  option('release','不做交易，给'+x+'一次凭比赛争取的机会',neutral+'达标就能'+rights+'，不用替'+y+'办事。');
-  if(helper){
-   actors.push(helper);lines.push(say(helper,'谁说非得找他？要不我来帮忙。'));
-   option('friend','接受'+h+'的帮忙，记个人情',h+'自愿接手。'+x+'欠他一个人情，'+y+'退出交易。');
-  }
- }else if(mode==='rescue'){
-  lines.push(say(z,'我去替你担保。要是你下场没做到，我就'+p.do+'。'),subject+'听得很清楚，要求先把条件说准。'+neutral);
-  option('back','让'+y+'担保，'+x+'的申请先通过','无论结果如何，'+x+'都能'+rights+'。下场没达标，由'+y+'履约。');
-  option('solo','不用队友担保，达标才批准','你让'+y+'退出。'+x+'得靠自己争取，达不到条件就不批。');
-  option('double','两人共同担保，失败一起履约','你同意了申请。要是没达标，两人谁也别想溜。');
- }else{
-  lines.push(say(z,neutral+'做不到你就'+p.do+'，敢不敢？'),subject+'停下来等你表态。');
-  option('match','双向打赌，谁输谁兑现','达标就批申请，'+y+'兑现赌注。没达标则不批，换'+x+'兑现。');
-  option('safe','只赌申请，谁都不用受罚','能不能'+rights+'，只看能否达标。你把赌注划掉了。');
-  option('coach','我替'+x+'担风险，输了由我兑现','达标就批，'+y+'兑现赌注。没达标则不批，由你替'+x+'兑现。');
- }
- const main=ideas[0],alt=weight(ideas.slice(1),v=>rnd('alt'+v.code)-(C.last('choice/'+v.code)<2?1.3:0));
- let picks=[main,alt];
- if(mode==='compete'||mode==='swap'||mode==='organize'){
-  // Show the condition before any coach commits.
-  for(const v of picks)if(['duel','release','warrant'].includes(v.code))v.text+='（'+neutral.replace('。','')+'）';
- }
- if(rnd('side')>.5)picks.reverse();
- const title=({organize:'谁签了全队的名',expose:'还没公开的那一版',ruse:'谁替教练签了字',rescue:'有人愿意担保',compete:'只能选一个',swap:'交换条件',stake:'敢不敢押一把'})[mode];
- const key=[motive,q.kind,mode].join('/');
- remember('method',motive+mode);
- return {lines,choices:picks,participants:actors,mode,helper,shape:key,
-   title:q.title+' · '+title};
-}
-
-
+// Finish legacy V6.6 pending conflicts without opening new ones.
 function resolve(C,o,m){
  const {F,D,P,rnd,rel,name:N,b}=C;
  const {a,z,official:u,helper:h,claim:q,test,other:p,policy:rule,mode}=o;
@@ -512,7 +980,7 @@ function incident(C,m,kind){
  if(!z)return;
  const x=N(a),y=N(z),A=P(a),B=P(z),bond=rel(a,z);
  const h=side(z,'ally',[a]),w=N(h);
- const u=weight(C.staff,i=>rnd('staff'+i)+P(i).aim*.17+P(i).direct*.12-(D.series.at(-1)?.official===i?1:0));
+ const u=kind==='visit'?F.assistant:F.chair;
  const j=F.jobs[u]+N(u);
  const lines=[],choices=[];
  let mode,recall,title,item,goal;
@@ -525,7 +993,7 @@ function incident(C,m,kind){
   recall=x+'早就答应'+task+'，偏偏跟'+session+'撞了时间。';
   goal=A.duty>0?'compromise':A.direct>0?'leave':'escape';
   mode=weight(['double','cover','invite','argue'],g=>
-    rnd('v'+g)*2+(g==='cover'?B.care*.4+bond*.25:g==='argue'?B.firm*.32-bond*.3:g==='double'?B.direct*.4:P(u).aim*.4)-(C.last('mode/'+g)<2?2:0));
+    rnd('v'+g)*2+(g==='cover'?B.care*.4+bond*.25:g==='argue'?B.firm*.32-bond*.3:g==='double'?B.direct*.4:P(u).aim*.4)-(C.last('mode/'+g)<10?20:0));
   lines.push(note+'。'+extra+'。');
   lines.push(say(a,goal==='leave'?'人家等着我呢。能不能让我先走？':goal==='escape'?'照片里少一个人，有人看得出来吗？':'两边都答应了，我不想放谁鸽子。'));
   if(mode==='double'){
@@ -545,9 +1013,9 @@ function incident(C,m,kind){
    offer('reschedule','替他向主办人申请改时间','你让'+j+'出面协调，没谈妥就优先拍照。');
   else offer('excuse','准假，另约他单独补拍','球队这边批了假，拍摄方那边由你解释。');
  }else{
-  const [title0,thing,marking,gag]=take(things,'object',v=>v[0],11);remember('object',title0);
+  const [title0,thing,marking,gag]=take(things,'object',v=>v[0],11);
   item={thing,marking,gag};title=title0;
-  goal=weight(['show','keep','share','sell'],g=>rnd('a'+g)*2+({show:A.direct,keep:A.firm,share:A.care,sell:A.aim}[g])*.43);
+  goal=weight(C.last('mode/price')>=10?['show','sell']:['show','keep','share','sell'],g=>rnd('a'+g)*2+({show:A.direct,keep:A.firm,share:A.care,sell:A.aim}[g])*.43);
   const why={show:'打算在下一次球迷见面会上拿出来显摆',keep:'特意叮嘱别人别碰',share:'想抽奖送给一名球迷',sell:'打算签上名拍卖'}[goal];
   recall=x+'带来'+thing+'，'+why+'。'+marking+'。';
   const candidate=[
@@ -555,7 +1023,11 @@ function incident(C,m,kind){
    ['rights',B.care*.2+P(u).aim*.24],['customs',B.duty*.35],['lucky',-B.duty*.3,goal!=='sell'],
    ['loan',B.care*.2+bond*.2],['flip',B.aim*.37,goal!=='sell'],['fake',B.direct*.32],['public',B.direct*.3+P(u).care*.2,goal!=='share'],['hide',-bond*.4+B.firm*.28]
   ];
-  mode=weight(candidate.filter(v=>v[2]!==false),([g,t])=>rnd('mode'+g)*1.8+t-Math.max(0,3-C.last('mode/'+g))*3)[0];
+  const fresh=candidate.filter(v=>v[2]!==false&&C.last('mode/'+v[0])>=10);
+  if(!fresh.length)return;
+  mode=weight(fresh,([g,t])=>rnd('mode'+g)*1.8+t)[0];
+  remember('object',title0);
+  if(mode==='customs')item.movedBy=rnd('custody/'+a+'/'+z)<bound(.44+.08*A.duty)?z:a;
   if(mode==='replica'){
    lines.push(y+'把照片做成了一套贴纸，已经收了第一笔订金。',say(a,'他还把我名字也印上去了。这生意到底算谁的？'));
    offer('license','让两人谈分成，谈不拢就退订','你要求先把订金封存。两个人得坐到一起谈。');
@@ -566,7 +1038,7 @@ function incident(C,m,kind){
    lines.push(y+'请'+w+'来拍了段开箱视频。',say(a,'我自己还没发过照片，他倒先给全网看完了。'),j+'已经接到了赞助商的合作邀请。');
    offer('edit','由物主决定视频去留和是否接广告','原视频暂时下架。'+x+'亲自跟赞助商谈条件。');
   }else if(mode==='customs'){
-   lines.push(y+'给它贴了一张“俱乐部资产”的标签。'+j+'已经登记入库。',say(z,'谁让你摆在那堆捐赠品里？'));
+   lines.push(y+'在帮俱乐部清点捐赠品，给它贴了一张“俱乐部资产”的标签。'+j+'在捐赠清单上签了字。',say(z,'谁让你摆在那堆捐赠品里？'));
    offer('proof','请'+N(u)+'调出入库录像','你让双方都先别动东西，看是谁把它放过去的。');
   }else if(mode==='lucky'){
    lines.push(y+'认定这是球队的吉祥物，提议在下场比赛时把它摆进更衣室。',say(a,'要是输了，谁负责拦着他们别往垃圾桶里扔？'));
@@ -605,7 +1077,7 @@ function incident(C,m,kind){
  const arc={mode,fact:kind,motive:goal,a,z,official:u,shape,base:kind};
  D.series.push(arc);mark(C,key,a,z);
  if(rnd('first')<.5)choices.reverse();
- return {a,b:z,key,title,recall,lines,choices,later:true,family:kind,participants:[u,h],audit:arc,
+ return {a,b:z,key,title,recall,lines,choices,later:true,family:kind,participants:[...new Set([...(lines.some(v=>typeof v==='string'&&v.includes(j))||choices.some(v=>v.result.includes(j))?[u]:[]),...(['rights','loan','price','fake'].includes(mode)?[h]:[])])],audit:arc,
   plan:{a,z,official:u,helper:h,item,mode,goal,shape,family:kind}};
 }
 function settleIncident(C,o,m){
@@ -671,9 +1143,9 @@ function settleIncident(C,o,m){
     tell(bid?w+'真付了钱。'+x+'抱着收款记录看了好几遍，开始后悔卖便宜了。':w+'认真看了看报价，问能不能先买个包装盒。东西留在了'+x+'手里。');
     if(bid)friend(a,h,1);
    }else if(k==='proof'){
-    const mix=tryFor('relocate',.44+.08*P(a).duty);
+    const mix=item.movedBy?item.movedBy===z:draw([F.seed,o.id,a,z,'legacy-custody'].join('/'))<.5;
     tell(mix?'录像里，'+y+'为了腾地方，把东西搬进了捐赠区。随后他自己来贴了标签。':'画面里是'+x+'亲手放进去的。'+y+'要求他倒回去再看一次。');
-    tell('更正了登记后，东西归还物主。');friend(mix?z:a,u,-1);
+    tell('更正了登记后，东西归还物主。');friend(a,z,mix?-1:1);path.push(mix?'labeler':'owner');
    }else if(k==='edit'){
     const agree=tryFor('edit',value+.07*P(a).aim);
     tell(agree?x+'同意接广告，条件是'+y+'和'+w+'按原样把东西装回去，让他再拆一次。':'视频删了。'+x+'拒绝了广告，请两人当面把东西装回原样。');
@@ -856,7 +1328,7 @@ export function quick(b,F,date){
  else{
   const mix=Z.care+rel(a,z)-Z.firm;
   const replies=answers[mode];
-  const t=weight(replies.map((_,i)=>i),i=>rnd('retort'+i)*1.5+(i%2===0?1:-1)*mix*.08-Math.max(0,5-C.last('retort/'+mode+i))*2);
+  const t=weight(replies.map((_,i)=>i),i=>rnd('retort'+i)*1.5+(i%2===0?1:-1)*mix*.08-Math.max(0,10-C.last('retort/'+mode+i))*2);
   remember('retort',mode+t);reaction=replies[t];
   if(mode==='favors'){
    lines.push(x+'请'+y+l1+'。',y+'听完，往门口看了一眼。'+reaction,'到了门口，等着他的是'+l2+'。');
@@ -886,13 +1358,13 @@ export function produce(b,F,m,fixture,stamp){
  const o=b.pending;
  if(o){
   b.pending=null;
-  const v=o.family==='network'?account(C,o):o.family==='forecast'?reveal(C,o,m):o.family==='conflict'?resolve(C,o,m):settleIncident(C,o,m);
+  const v=o.family==='clash'?allocate(C,o):o.family==='favor'?repay(C,o):o.family==='request'?payoff(C,o,m):o.family==='network'?account(C,o):o.family==='forecast'?reveal(C,o,m):o.family==='conflict'?resolve(C,o,m):settleIncident(C,o,m);
   return {follow:o.id,fixture,stamp,date:m.date,...v};
  }
  if(C.ids.length<3||m.kind!=='league'||m.r>17)return;
  if(!D.calendar||D.calendar.year!==F.y){
   const R=tag=>draw([F.seed,F.team,F.y,'window',tag].join('/'));
-  const size=5+Math.floor(3*R('busy')),slack=17-(size*2-1);
+  const size=6+Math.floor(2*R('busy')),slack=17-(size*2-1);
   const gaps=Array(size+1).fill(0);
   for(let i=0;i<slack;i++)gaps[Math.floor(R(i)*(size+1))]++;
   let r=-1;
@@ -901,21 +1373,35 @@ export function produce(b,F,m,fixture,stamp){
   if(D.calendar.days.at(-1)>17)D.calendar.days=D.calendar.days.map(d=>d-1);
  }
  if(!D.calendar.days.includes(m.r))return;
- const invites=['network','visit'].filter(k=>!D.series.some(v=>['network','visit'].includes(v.base)));
- // Select in response to current conditions and uncollected favors; do not replay a plot in the same year.
- const count=k=>D.series.filter(s=>s.base===k||k==='conflict'&&!['object','visit','network','forecast'].includes(s.base)).length;
- const obligation=D.log.some(v=>v.type==='favor'&&!v.spent&&!v.called&&C.ids.includes(v.creditor)&&C.ids.includes(v.debtor));
- const available=['conflict','object','forecast',...invites].filter(k=>count(k)<(k==='conflict'?3:k==='forecast'?1:2));
- const family=weight(available,k=>C.rnd('start'+k)*2.5-count(k)*(k==='conflict'?1.2:2.2)-(D.lastFamily===k?2.5:0)+(k==='network'&&obligation?1.4:0)-(k==='visit'&&C.last('format/visit')<3?8:0));
- const e=family==='network'?network(C,m):family==='forecast'?prediction(C,m):family==='conflict'?contest(C,m):incident(C,m,family);
- C.remember('format',family);
+ // Plan only legal episodes. A rejected alternative cannot consume a remembered favor.
+ const fresh=key=>C.last('format/'+key);
+ const has=k=>D.series.some(v=>v.base===k);
+ const obligation=D.log.some(v=>v.type==='favor'&&!v.spent&&!v.called&&!v.tried&&C.ids.includes(v.creditor)&&C.ids.includes(v.debtor));
+ const kinds=['request'];
+ if(!has('clash')&&fresh('clash')>=2)kinds.push('clash');
+ if(!has('object'))kinds.push('object');
+ if(!has('favor')&&!has('network')&&fresh('favor')>=2&&obligation)kinds.push('favor');
+ if(!has('forecast')&&(fresh('forecast')>1||C.rnd('predictYear')<.55))kinds.push('forecast');
+ if(!has('network')&&!has('visit')&&!has('favor')){
+  if(fresh('network')>=3&&fresh('visit')>=2&&obligation)kinds.push('network');
+  if(fresh('visit')>=3&&fresh('network')>=2)kinds.push('visit');
+ }
+ const score=k=>C.rnd('start'+k)*3+(k==='request'?0:1.6)+(k==='favor'?3:k==='network'?1.8:k==='clash'?-.7:0)-(D.lastFamily===k?1:0);
+ kinds.sort((a,b)=>score(b)-score(a));
+ let e;
+ for(const family of kinds){
+  e=family==='clash'?clash(C,m):family==='favor'?collect(C,m):family==='request'?propose(C,m):family==='network'?network(C,m):family==='forecast'?prediction(C,m):incident(C,m,family);
+  if(e&&e.family!==family)throw Error('事件类型不匹配');
+  if(e)break;
+ }
+ if(!e)e=clash(C,m);
  if(!e)return;
- D.lastFamily=e.family;
+ C.remember('format',e.family);D.lastFamily=e.family;
  b.leads.push(e.a);b.count++;
  return {...e,fixture,stamp,date:m.date};
 }
 export function direct(b,e,j,id){
- if(e.plan)b.pending={...e.plan,id,family:e.family,policy:e.options[j].code};
+ if(e.plan)b.pending={...e.plan,id,family:e.family,choice:e.options[j].text,policy:e.options[j].code};
 }
 
 
@@ -923,11 +1409,11 @@ export function direct(b,e,j,id){
 // kickoff. A secret can become public through a witness, or get buried by its author.
 function prediction(C,m){
  const {D,F,remember,side,rel,name:N,P,rnd,role}=C;
- const fact=evidence(C,m);if(!fact)return;
+ const fact=weight(evidence(C,m).filter(t=>!['grudge','resent','draft','promise','age','regular','record'].includes(t.k)),t=>t.urgency);if(!fact)return;
  const a=fact.i,x=N(a),ally=!!(!fact.who&&rnd('stance')<.44);
  const z=fact.who||side(a,ally?'ally':'rival'),y=N(z),A=P(a),Z=P(z);
  const friend=rel(a,z)>0||rel(a,z)===0&&ally;
- const u=weight([F.assistant,F.chair,F.fan],i=>rnd('speaker'+i)+P(i).direct*.2+.14*rel(i,z));
+ const u=F.assistant;
  const j=F.jobs[u]+N(u);
  const list=[];
  function add(id,belief,setup,line,cond=1){
@@ -949,7 +1435,10 @@ function prediction(C,m){
  add('tie','下场要踢成平局','从包里掏出一件印着零比零的球衣','下场咱们九十分钟踢完是平局。你不信就让他们记下来。',m.g[0]===m.g[1]);
  add('safe','下场会跟球队一起零封对手','给自己的球鞋贴了两道封条','下回咱们一个都不会丢，你也得在场上出份力。',role(a)===1);
  add('pairgoal','会和'+y+'一起为进球出力，两人都得有进球或助攻','把两个人的球星卡粘到了一起','下场咱俩都得有进球或者助攻。这东西分开就不灵了。',role(a)>0&&role(z)>0);
- const t=weight(list,v=>rnd('bet'+v.id)*2.2+Math.min(C.last('bet/'+v.id),10)*4+
+ const allowed={missing:['bench','return','pair'],dropped:['bench','return','pair'],leak:['guard','win'],clean:['guard','win'],pass:['pass','pairgoal','scoreline'],new:['pair','win','finish'],return:['pair','win','return'],striker:['finish','zero','better','more'],dry:['finish','zero','more'],nemesis:['finish','more','pairgoal'],many:['better','more','pairgoal','scoreline'],score:['finish','more','pairgoal','scoreline','zero'],first:['finish','more','pairgoal','zero']};
+ const candidates=list.filter(v=>C.last('bet/'+v.id)>=10&&(allowed[fact.k]?.includes(v.id)||v.id==='safe'&&role(a)===1||v.id==='tie'&&m.g[0]===m.g[1]));
+ if(!candidates.length)return;
+ const t=weight(candidates,v=>rnd('bet'+v.id)*2.2+
     (friend===!['bench','zero','better'].includes(v.id)?.8:0)+(idle&&['return','bench'].includes(v.id)?.9:0));
  remember('bet',t.id);
  
@@ -961,9 +1450,9 @@ function prediction(C,m){
   ['agent','把这事告诉了'+x+'。'+x+'担心这会影响你选人。',A.firm*.36-P(u).direct*.2],
   ['cabinet','提议把这句话封进柜子，下场踢完再拿出来。',P(u).care*.36+Z.duty*.16]
  ];
- const [mode,incident]=weight(issues,([k,,t])=>rnd('issue'+k)*1.7+t+Math.min(C.last('trial/'+k),4));
+ const [mode,incident]=weight(issues.filter(([k])=>C.last('trial/'+k)>=3),([k,,t])=>rnd('issue'+k)*1.7+t+Math.min(C.last('trial/'+k),4));
  remember('trial',mode);
- lines.push(j+'记下了'+y+'的预测。“'+label+'”'+incident.replace(/^想|^提议|^把/,s=>N(u)+s));
+ lines.push(j+'在更衣室听见了这段话，记下了'+y+'的预测。“'+label+'”'+incident.replace(/^想|^提议|^把/,s=>N(u)+s));
  const options=[];
  const option=(...args)=>options.push(move(...args));
  if(mode==='edit')option('correct','把标题改成“'+y+'的预测”，要求署名','你划掉了自己的名字。愿不愿意公开，由'+y+'签字。');
@@ -990,7 +1479,7 @@ function reveal(C,o,m){
  const left=m.us.find(l=>l[0]===a),right=m.us.find(l=>l[0]===z);
  const [gf,ga]=m.g,g=left?.[1]||0,n=right?.[1]||0;
  const won=gf>ga||gf===ga&&m.pen===F.team;
- const correct=!!({scoreline:left&&gf>=2,lose:!won,tie:gf===ga,safe:left&&!ga,pairgoal:(g||left?.[2])&&(n||right?.[2]),bench:!left,return:left,finish:g,zero:!g,pass:left?.[2],more:g>n,better:g<n,pair:left&&right,guard:left&&!ga,win:left&&won}[t]);
+ const correct=!!({scoreline:left&&gf>=2,lose:!won,tie:gf===ga,safe:left&&!ga,pairgoal:(g||left?.[2])&&(n||right?.[2]),bench:!left,return:left,finish:g,zero:left&&!g,pass:left?.[2],more:g>n,better:g<n,pair:left&&right,guard:left&&!ga,win:left&&won}[t]);
  const lines=[],path=[o.mode,k],effects=[],chances=[];
  const test=(i,r,p)=>{
     const odds=bound(p+rel(i,r)*.10+P(i).direct*.055);
@@ -1078,13 +1567,13 @@ const jobs=[
 ];
 function network(C,m){
  const {D,ids,F,name:N,rel,P,rnd,take,remember}=C;
- const all=D.log.filter(v=>v.type==='favor'&&!v.spent&&v.called==null&&ids.includes(v.debtor)&&ids.includes(v.creditor)&&v.creditor!==v.debtor);
+ const all=D.log.filter(v=>v.type==='favor'&&!v.spent&&v.called==null&&!v.tried&&ids.includes(v.debtor)&&ids.includes(v.creditor)&&v.creditor!==v.debtor);
  const favors=(i,k)=>all.find(d=>d.creditor===i&&d.debtor===k);
  const e=take(excursions,'errand',v=>v[0],12),d=take(jobs,'work',v=>v[0],12);
  const debt=weight(all,v=>rnd('collector'+v.creditor)+P(v.creditor).firm*.12-(D.series.some(s=>s.a===v.creditor)?1.4:0));
  const a=debt?.creditor||weight(ids,i=>C.castScore(i,'urgent')+P(i).direct*.3-(D.series.some(s=>s.a===i)?4:0));
  const x=N(a),pool=ids.filter(i=>i!==a);
- const off=[F.assistant,F.fan,F.chair][Math.floor(rnd('boss')*3)],chief=F.jobs[off]+N(off);
+ const off=F.assistant,chief=F.jobs[off]+N(off);
  const willingness=(from,to)=>.43+.14*rel(from,to)+.085*P(to).care+.048*P(to).duty-.04*P(to).aim+(favors(from,to)?.33:0);
  const rank=(from,i)=>willingness(from,i)+rnd('mood'+from+i)*.55+(favors(from,i)?.43:0);
  const edges=[],cast=[a];
@@ -1104,7 +1593,8 @@ function network(C,m){
  const shape=edges.map(v=>v.appeal+'.'+v.act).join('/');
  // Do not consume a favor for a discarded pitch. A competing time conflict can
  // take this slot when the same chain of requests ran last season.
- if(C.last('chain/'+shape)<2)return incident(C,m,'visit');
+ if(C.last('chain/'+shape)<3||C.last('relay/'+edges.at(-1).act+'/'+edges.length)<10)return;
+ remember('relay',edges.at(-1).act+'/'+edges.length);
  remember('chain',shape);
  const z=cast[1],y=N(z),final=cast.at(-1),end=N(final),last=edges.at(-1);
  const distance=d[0]==='清晨电台'||e[0]==='厨房救火'||e[0]==='脱口秀';
@@ -1123,7 +1613,7 @@ function network(C,m){
      (P(to).care>0?'你俩都走不开？先别急，我手头还有个号码。':'这事都传到我这儿了？我再问最后一个人。');
    lines.push(say(to,line));
   }
-  else if(act==='decline')lines.push(say(to,prior?'人情我认。但不是这么还的。':'等一下，这本来是谁的活？'));
+  else if(act==='decline')lines.push(say(to,prior?'人情我认。但不是这么还的。':from===a?'那天我也有事，别替我答应。':'先告诉我，谁才是最初接下这件事的人？'));
   else{
     const answer=take((cast.length>2?['行，我去。不过最后到底算谁欠我的？','我能去。先给我讲讲，这事儿绕几个人了？','行，别再往下传了。谁把地址给我？']:['替你去可以，别下次又忘了。','发我一份日程。我可不想再找一次替班。','行。我只管这一次。','我去吧。衣服穿哪套？','成，你得亲自跟教练说清楚。','正好我有空。你现在就把这事从日历上划了吧。','算我一个。下回别拖到最后才说。','我看看……去倒是能去。你确认时间了吗？']).map(t=>[t]),'accept',v=>v[0],8)[0];
     remember('accept',answer);lines.push(say(to,answer));
@@ -1247,7 +1737,7 @@ const prizes=[
 ];
 function festival(C,a,z){
  const {F,name:N,rnd,P,D,rel,take,remember}=C;
- const h=C.side(a,'joker',[z]),judge=weight([F.doctor,F.assistant,F.chair,F.fan],i=>rnd('judge'+i)+P(i).duty*.15);
+ const h=C.side(a,'joker',[z]),judge=weight([F.assistant],i=>rnd('judge'+i)+P(i).duty*.15);
  const [title,task,unit,skill,extra]=take(games,'game',v=>v[0],10);
  const [prize,tail]=take(prizes,'prize',v=>v[0],10);
  remember('game',title);remember('prize',prize);
@@ -1287,3 +1777,6 @@ function festival(C,a,z){
  D.briefs.push(audit);mark(C,title,a,z);
  return {a,b:z,key:title,title,recall:'',lines,family:'short',effects0:effects,choices:[],participants:[...field,judge],audit,fixture:F.clubs[F.team],stamp:'第'+F.y+'季 · 场外',date:C.date};
 }
+
+// Named test seam, discarded by tree shaking in the browser build.
+export const directorChecks={collect,repay,incident,settleIncident,proposals,obstacles,compatible,room,payoff,propose};
