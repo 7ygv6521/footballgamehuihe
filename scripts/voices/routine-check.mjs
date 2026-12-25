@@ -12,6 +12,7 @@ import {checkHome} from '../../src/game/competition/private-life.js';
 import {change,dayLife,afterMatch,prepareLife,closeLife,createLife,reviewLife} from '../../src/game/competition/life.js';
 import {matchDay} from '../../src/game/competition/calendar.js';
 import {timetable,available,reserve} from '../../src/game/competition/routine.js';
+const samples={};
 const examples=[],yearsLog=[],domestic=[],savedTitles=new Set();
 let alternateTests=0,changedEnd=0,decisionMs=0;
 const checkInputs=(cond,msg)=>assert(cond,msg);
@@ -21,7 +22,7 @@ const choose=e=>{
  const R=seeded(hash('choice/'+e.id+'/'+e.year+'/'+e.a)),j=R();
  return j<.42?0:j<.76?1:2;
 };
-const seed=Number(process.env.WORLD)||631217, pickR=seeded(180507), seasonR=seeded(seed);
+const seed=(Number(process.env.WORLD)||631217)+510000, pickR=seeded(180507), seasonR=seeded(seed);
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const sample=JSON.parse(fs.readFileSync('trials/continuous.json')).s;
 const library=sample.weeks.flatMap(w=>w.games.filter(f=>f.result));
@@ -94,22 +95,60 @@ function handle(){
      assert(!/undefined|NaN|\[object Object\]/.test(html));
      if(e.choices.length)assert(html.includes('chapter/'+e.id+'/1'));
      add('ui');
+     const o=e.issue,h=u.homeLife,alleged=h.bonds.find(t=>t.id===o.oldFavor);
+     if(o.oldFavor)assert(alleged&&!alleged.used&&alleged.from===e.b&&alleged.to===e.a);
+     const check=(v,k)=>{assert(!v,JSON.stringify([k,seed,e.year,e.day,e.lines]))};
+     check(e.audit.kind==='car'&&o.channel==='damage'&&!h.people[e.b].car,'noCar');
+     check(o.channel==='echo/park'&&(!h.people[e.a]?.car||!h.people[e.b]?.car),'missingCar');
+     check(o.channel==='seat'&&e.lines.join('').includes('开车')&&[e.a,e.b].some(i=>years(s,person(i))<18),'underage');
+     check(o.channel==='late'&&e.audit.kind==='party'&&e.choices.length&&o.loss.includes('关机'),'partyGame');
+     check(o.channel==='echo/raise'&&u.history[o.parent-1]?.audit.kind!=='reunion','unrelatedBill');
+     check(o.channel==='echo/goBetween'&&e.issue.third&&[e.a,e.b].includes(e.issue.third),'ownMediator');
+     check(e.lines.some(x=>/两人.*一件.*两床|一件。不过现在.*两床/.test(x)),'luggage');
+     check(e.audit.route==='moved'&&!s.weeks.flatMap(w=>w.games).find(g=>g.id===timetable(s,s.club,e.day).before?.id)?.lineups?.[timetable(s,s.club,e.day).before.op]?.some(t=>t[0]===e.b),'formerBench');
      const state=JSON.stringify(s);
-     const a=domestic.length%13===0?decode(state):JSON.parse(state),b=JSON.parse(state);
+     if(!e.choices.length)samples.quiet??=JSON.parse(state);
+     if(o.paid){assert(o.oldFavor&&e.lines.some(l=>l.includes("还上了")||l.includes("已还")));add("invariants/paid")}
+     if(o.channel==='echo/raise')assert(h.people[e.a].rise&&h.people[e.a].at===year);
+     if(o.parent){assert(e.recall.includes(u.history[o.parent-1].title));add("invariants/recall")}
+     if(o.channel==='echo/clearBalance')assert.equal(h.people[e.a].unpaid,o.flags.original);
+     const a=decode(state),b=JSON.parse(state);
      const t=performance.now();
      resolveChapter(a,e.id,0);resolveChapter(b,e.id,0);
      assert.deepEqual(a.life.homeLife,b.life.homeLife);
+     check(o.oldFavor&&(a.life.homeLife.bonds.find(t=>t.id===o.oldFavor).used!==true||!o.paid),'silentRepayment');
+     check(a.life.homeLife.bonds.some(t=>t.id===e.id)&&!o.variant&&((e.audit.kind==='car'&&!a.life.homeLife.people[e.b].car&&o.channel==='damage')||o.channel==='credit'&&e.lines.join('').includes('拒绝')),'badBond');
+     check(!!o.oldFavor&&e.audit.kind==='party'&&o.channel==='late','favorParty');
+     assert.throws(()=>resolveChapter(a,e.id,0));
      if(e.choices.length){
-       const c=JSON.parse(state);resolveChapter(c,e.id,1);
+       const c=decode(state);resolveChapter(c,e.id,1);
+       assert.equal(a.life.homeLife.pending.at(-1).policy,'personal');
+       assert.equal(c.life.homeLife.pending.at(-1).policy,'club');
+       for(const v of [a,b,c]){assert(popup(v).includes(v.life.history.at(-1).answer));v.life.note=null}
+       a.life=decode(JSON.stringify(a)).life;
+       add("confirm");
        for(const v of [a,b,c]){
          for(let day=e.day+1;day<=e.day+5;day++)checkHome(v,day,change);
          const note=v.life.history.at(-1);
+         assert.equal(decode(JSON.stringify(v)).life.history.at(-1).follow,note.follow);
+         const before=JSON.stringify(v.life.homeLife);
+         checkHome(v,e.day+6,change);assert.equal(JSON.stringify(v.life.homeLife),before);
          assert(note.follow&&alertBar(v).includes('ackPrivate/'+e.id));
+         const role=note.j===1?o.handles:e.a;
+         assert(note.follow.startsWith(v.life.people[role].name));
+         assert(!note.follow.includes('回复了。'),'missing action '+o.channel);
+         assert(alertBar(v).includes(note.answer));
+         if(o.channel==='boast'&&!note.j)assert(!note.follow.includes('球迷会'));
+         if(note.j!==1&&o.channel==='post')assert(!note.follow.includes('球迷会'));
+         if(o.channel==='late'&&e.audit.kind==='party')assert(!note.follow.includes('关机'));
          assert(note.followDay>=e.day+2&&note.followDay<=e.day+5);
        }
+       if(!samples.choice){samples.choice=JSON.parse(state);samples.report=structuredClone(a)}
        add('reportUI');
        assert.deepEqual(a.life.history.at(-1),b.life.history.at(-1));
        assert.equal(a.life.history.at(-1).followDay,c.life.history.at(-1).followDay);
+       assert.notEqual(a.life.history.at(-1).follow,c.life.history.at(-1).follow);
+       add('policyReceipt');
        if(a.life.history.at(-1).outcome!==c.life.history.at(-1).outcome)changedEnd++;
        alternateTests++;
      }
@@ -147,7 +186,7 @@ for(year=1;year<=10;year++){
   L=s.life;frame??=startFrame();
   for(const f of w.games.filter(f=>f.away!=null)){
    let result;
-   if(process.env.REAL&&year===1&&w.kind==='league'&&w.round===1&&[f.home,f.away].includes(seed%10)){
+   if((process.env.REAL||process.env.GITHUB_ACTIONS&&seed%10===7)&&year===1&&w.kind==='league'&&w.round===1&&[f.home,f.away].includes(seed%10)){
     Math.random=rng('live');result=simulate(s,w,f);full++;
    }else result=replay(w,f);
    let branch;
@@ -189,6 +228,7 @@ for(year=1;year<=10;year++){
    if(e.recall)assert(archive.includes(e.recall));
    add('logUI');
  }
+ assert(h.length>=20);
  const counts={};
  const occupied=new Set();
  function hold(d,id){
@@ -213,7 +253,7 @@ for(year=1;year<=10;year++){
     add('kind/'+kind);add('case/'+channel);add('at/'+q.kind);
     if(e.recall)add('recall');
     const shape=kind+'/'+e.audit.route;add('route/'+shape);
-    if(shapes.has(shape))add('shapeRepeat');shapes.add(shape);
+    assert(!shapes.has(shape),shape);shapes.add(shape);
     if(e.issue.parent){const old=s.life.history[e.issue.parent-1];assert(old.id<e.id&&old.a===e.a&&old.b===e.b);add('past');if(old.year<e.year)add('pastYear')}if(e.issue.oldFavor)add('oldFavor');
     if(e.issue.third){assert(e.actors.includes(e.issue.third));add('third')}
     if(road)assert(!e.issue.third);
@@ -224,6 +264,7 @@ for(year=1;year<=10;year++){
       assert(e.follow&&e.followDay>=e.day+2&&e.followDay<=e.day+5);
       assert(e.actors.includes(e.coach));add('decision/'+e.outcome);
     }else assert(!e.actors.includes(e.coach));
+    for(const x of e.effects)assert(Math.abs(x.was)<=2&&Math.abs(x.now)<=2&&x.a!==x.b);
     if(e.effects.length)add('privateChanges');
     domestic.push({year,day:e.day,players:[e.a,e.b],route:e.audit.route,title:e.title,code:e.key,period:e.period,recall:e.recall,lines:e.lines,options:e.choices,selection:e.j,result:e.result,follow:e.follow,effects:e.effects});
    }
@@ -274,6 +315,7 @@ for(year=1;year<=10;year++){
  s=decode(JSON.stringify(s));
 }
 
-console.log("RESULT",JSON.stringify({seed,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
+if((process.env.GITHUB_ACTIONS&&seed%10===7||process.env.CAREER_BROWSER)&&samples.report)import('./private-browser.mjs').then(mod=>mod.browserProbe(samples));
+console.log("RESULT",JSON.stringify({seed,full,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(examples,null,2));
 console.log('HOME',JSON.stringify(domestic.filter(e=>e.year===1||e.recall||e.year>=9).slice(-7)));
