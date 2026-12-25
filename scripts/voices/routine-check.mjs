@@ -21,7 +21,7 @@ const choose=e=>{
  const R=seeded(hash('choice/'+e.id+'/'+e.year+'/'+e.a)),j=R();
  return j<.42?0:j<.76?1:2;
 };
-const seed=Number(process.env.WORLD)||631217, pickR=seeded(180507), seasonR=seeded(seed);
+const seed=(Number(process.env.WORLD)||631217)+510000, pickR=seeded(180507), seasonR=seeded(seed);
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const sample=JSON.parse(fs.readFileSync('trials/continuous.json')).s;
 const library=sample.weeks.flatMap(w=>w.games.filter(f=>f.result));
@@ -94,16 +94,32 @@ function handle(){
      assert(!/undefined|NaN|\[object Object\]/.test(html));
      if(e.choices.length)assert(html.includes('chapter/'+e.id+'/1'));
      add('ui');
+     const o=e.issue,h=u.homeLife,alleged=h.bonds.find(t=>t.id===o.oldFavor);
+     if(o.oldFavor)assert(alleged&&!alleged.used&&alleged.from===e.b&&alleged.to===e.a);
+     const check=(v,k)=>{if(v)add('defect/'+k)};
+     check(e.audit.kind==='car'&&o.channel==='damage'&&!h.people[e.b].car,'noCar');
+     check(o.channel==='seat'&&e.lines.join('').includes('开车')&&[e.a,e.b].some(i=>years(s,person(i))<18),'underage');
+     check(o.channel==='late'&&e.audit.kind==='party'&&e.choices.length&&o.loss.includes('关机'),'partyGame');
+     check(o.channel==='echo/raise'&&u.history[o.parent-1]?.audit.kind!=='reunion','unrelatedBill');
+     check(o.channel==='echo/goBetween'&&e.issue.third&&[e.a,e.b].includes(e.issue.third),'ownMediator');
+     check(e.lines.some(x=>/两人.*一件.*两床|一件。不过现在.*两床/.test(x)),'luggage');
+     check(e.audit.route==='moved'&&!s.weeks.flatMap(w=>w.games).find(g=>g.id===timetable(s,s.club,e.day).before?.id)?.lineups?.[timetable(s,s.club,e.day).before.op]?.some(t=>t[0]===e.b),'formerBench');
      const state=JSON.stringify(s);
      const a=domestic.length%13===0?decode(state):JSON.parse(state),b=JSON.parse(state);
      const t=performance.now();
      resolveChapter(a,e.id,0);resolveChapter(b,e.id,0);
      assert.deepEqual(a.life.homeLife,b.life.homeLife);
+     check(o.oldFavor&&a.life.homeLife.bonds.find(t=>t.id===o.oldFavor).used&&o.variant!=='return','silentRepayment');
+     check(a.life.homeLife.bonds.some(t=>t.id===e.id)&&!o.variant&&((e.audit.kind==='car'&&!a.life.homeLife.people[e.b].car&&o.channel==='damage')||o.channel==='credit'&&e.lines.join('').includes('拒绝')),'badBond');
+     check(!!o.oldFavor&&e.audit.kind==='party'&&o.channel==='late','favorParty');
+     assert.throws(()=>resolveChapter(a,e.id,0));
      if(e.choices.length){
        const c=JSON.parse(state);resolveChapter(c,e.id,1);
        for(const v of [a,b,c]){
          for(let day=e.day+1;day<=e.day+5;day++)checkHome(v,day,change);
          const note=v.life.history.at(-1);
+         const before=JSON.stringify(v.life.homeLife);
+         checkHome(v,e.day+6,change);assert.equal(JSON.stringify(v.life.homeLife),before);
          assert(note.follow&&alertBar(v).includes('ackPrivate/'+e.id));
          assert(note.followDay>=e.day+2&&note.followDay<=e.day+5);
        }
@@ -147,7 +163,7 @@ for(year=1;year<=10;year++){
   L=s.life;frame??=startFrame();
   for(const f of w.games.filter(f=>f.away!=null)){
    let result;
-   if(process.env.REAL&&year===1&&w.kind==='league'&&w.round===1&&[f.home,f.away].includes(seed%10)){
+   if((process.env.REAL||seed%10===7)&&year===1&&w.kind==='league'&&w.round===1&&[f.home,f.away].includes(seed%10)){
     Math.random=rng('live');result=simulate(s,w,f);full++;
    }else result=replay(w,f);
    let branch;
@@ -274,6 +290,6 @@ for(year=1;year<=10;year++){
  s=decode(JSON.stringify(s));
 }
 
-console.log("RESULT",JSON.stringify({seed,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
+console.log("RESULT",JSON.stringify({seed,full,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(examples,null,2));
 console.log('HOME',JSON.stringify(domestic.filter(e=>e.year===1||e.recall||e.year>=9).slice(-7)));
