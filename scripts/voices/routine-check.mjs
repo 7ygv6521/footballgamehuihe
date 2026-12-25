@@ -11,7 +11,7 @@ import {dayLife,afterMatch,prepareLife,closeLife,createLife,reviewLife} from '..
 import {matchDay} from '../../src/game/competition/calendar.js';
 import {timetable,available,reserve} from '../../src/game/competition/routine.js';
 const examples=[],yearsLog=[];
-const stats={};const add=k=>stats[k]=(stats[k]||0)+1;
+const stats={};const memory=new Map();const add=k=>stats[k]=(stats[k]||0)+1;
 let L=createLife();
 const choose=e=>{
  const R=seeded(hash('choice/'+e.id+'/'+e.year+'/'+e.a)),j=R();
@@ -71,7 +71,12 @@ function handle(){
   if(u.note){u.note=null;continue}
   if(u.stage){
    const e=u.stage;
-   if(e.follow)follow++;
+   if(e.audit?.mode==='squad'&&e.period==='客场报到'){
+     assert(u.lodging.pairs.some(pair=>pair.includes(e.a)&&pair.includes(e.b)));
+     assert.equal(e.day,u.lodging.d);
+     add('roomConfirmed');
+    }
+    if(e.follow)follow++;
    else{
     if(e.paras.some(v=>typeof v!=='string'))dialog++;
     if(e.choices.length)choices++;
@@ -159,7 +164,7 @@ for(year=1;year<=10;year++){
    const q=timetable(s,s.club,e.day);
    const k=e.family||e.k;
    add('story/'+k);add('period/'+q.kind);
-   assert.equal(e.period,q.kind);
+   assert.equal(e.period,q.kind);if(e.booking||['兴趣','公益','聚餐','家事'].includes(e.k))add('offDaysUsed');
    if(e.k!=='手记')assert(!q.today,'matchday request');
    if(e.booking){
     assert(timetable(s,s.club,e.booking.d).free);
@@ -178,7 +183,18 @@ for(year=1;year<=10;year++){
      assert(q.training||q.free||e.audit.mode==='squad');
      if(q.free){hold(e.day,e.a);if(e.b)hold(e.day,e.b)}
      add('beat/'+e.audit.mode);
-     if(e.audit.mode==='squad')add('key/'+e.key);
+     if(e.audit.mode==='squad'){
+      add('key/'+e.key);
+      if(['moment/roomVideo','moment/finishing','moment/recovery','moment/reserve'].includes(e.key)){
+       const first=s.weeks.find(w=>matchDay(w)>e.day&&w.games.some(g=>g.away!=null&&[g.home,g.away].includes(s.club)));
+       const next=first.games.find(g=>g.away!=null&&[g.home,g.away].includes(s.club));
+       assert.equal(e.followFixture,next.id);
+       assert.equal(e.followDay,matchDay(first));assert(e.follow);
+       add('matchCheck');
+      }
+     }
+     if(memory.has(e.title))add('repeatShort');
+     memory.set(e.title,year);
    }
    if(e.place?.includes('酒店'))assert(q.road);
    if(e.k==='婚礼'&&e.leave)assert(!s.weeks.flatMap(w=>w.games).find(g=>g.id===e.fixture.id).lineups[s.club].some(v=>v[0]===e.a));

@@ -1325,12 +1325,14 @@ export function quick(b,F,date){
  const x=N(a),ego=P(a);
  const off=F.schedule?.free;
  const safeRows=(g)=>daily[g].filter(([title])=>{
+  if(C.last('daily/'+title)<5)return false;
   if(['假期计划','脚法大赛','睡眠冠军','行李互助','看店十分钟','借条毛巾'].includes(title))return false;
   if(g==='favors')return off?['帮忙遛狗','代买礼物','拼车','代收快递','签名任务','陪练'].includes(title):['签名任务','门票谁拿'].includes(title);
   if(off)return ['口音鉴定','超强记忆','数学天才','外语天赋','签错地方','现场换人','照片出错','旧报纸','天气预报'].includes(title);
   return true;
  });
  const pool=Object.keys(daily).filter(g=>g!=='sale'&&safeRows(g).length&&(!off||['prop','favors','boast'].includes(g)));
+ if(!pool.length)return off?null:festival(C,a,side(a,'ally'));
  const styles={match:ego.firm,boast:ego.direct,sale:ego.aim,rule:ego.duty,prop:0,favors:ego.care};
  let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.27-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
  const z=side(a,mode==='favors'?'ally':mode==='match'?'rival':'joker'),y=N(z),Z=P(z);
@@ -1813,7 +1815,7 @@ function squadMoment(C){
  const options=[];
  const prev=F.recent||[];
  function offer(tag,a,z,weight,create){
-  if(!a||!z||a===z||!ids.includes(a)||!ids.includes(z)||last('moment/'+tag)<3)return;
+  if(!a||!z||a===z||!ids.includes(a)||!ids.includes(z)||last('moment/'+tag)<7)return;
   options.push({tag,a,z,create,score:weight+.16*castScore(a,tag)+rnd(tag+a+z)});
  }
  const favor=(a,z,what)=>{if(!D.log.some(l=>l.type==='favor'&&l.creditor===z&&l.debtor===a&&!l.spent))
@@ -1828,7 +1830,7 @@ function squadMoment(C){
       old.spent=true;
       return ['旧人情，新的室友',['第'+old.y+'季的“'+old.what+'”，'+x+'帮过'+y+'。今晚在'+opp+'的客场，两人分到同一间房。',say(z,'靠窗那张床归你，明早我叫你起床。'),say(a,'那笔人情倒也不用五点半就还。')],1];
     });
-    if(plays(z)-plays(a)>=3)offer('roomVideo',a,z,2,()=>{
+    if(plays(z)-plays(a)>=3&&plays(a)<=6)offer('roomVideo',a,z,2,()=>{
       const willing=rnd('help/'+z)<bound(.51+P(z).care*.13+.14*rel(a,z));
       const lines=['明天客战'+opp+'。'+x+'这赛季只出场了'+plays(a)+'次。他把手机推到室友'+y+'面前。',say(a,'你帮我看眼录像？训练里这个人一转身，我就跟丢了。')];
       if(willing){
@@ -1839,11 +1841,11 @@ function squadMoment(C){
     });
     if(goals&&score.latest===q.before?.day)offer('goalAlarm',a,z,2,()=>{
      const grumpy=P(z).firm>0||rel(a,z)<0;
-     return ['客场闹钟',[x+'把上场对'+score.oppo+'进球的解说设成了铃声。室友'+y+'刚躺下，他就开始试音。',say(z,grumpy?'我上场听过了。现在换成静音。':'借我用一下。我想听听解说有没有提到我。')],grumpy?-1:0];
+     return ['客场闹钟',[x+'把上场对'+score.oppo+'进球的解说设成了铃声。室友'+y+'刚躺下，他就开始试音。',say(z,grumpy?'这一球你已经进了八遍。该关声音了。':'借我用一下。我想听听解说有没有提到我。')],grumpy?-1:0];
     });
     if(P(a).direct>=1)offer('room',a,z,1,()=>{
      const early=P(z).duty>=0;
-     return ['谁拿房卡',['明天客战'+opp+'，'+x+'和'+y+'住一间。两人都以为对方拿了房卡，穿着球队拖鞋在门口站了五分钟。',say(a,'你去前台吧。'),say(z,early?'我去可以。明天你跟助教解释咱俩怎么同时错过了点名。':'我刚去过了。前台说第二张卡就在你手机壳里。')],0];
+     return ['谁拿房卡',['明天客战'+opp+'，'+x+'和'+y+'住一间。两人都以为对方拿了房卡，穿着球队拖鞋在门口站了五分钟。',say(a,'你去前台吧。'),say(z,early?'说好了我去。要是点名迟了，这回你跟助教解释。':'我刚去过了。前台说第二张卡就在你手机壳里。')],0];
     });
    }
  }
@@ -1856,14 +1858,14 @@ function squadMoment(C){
     if(!z)continue;
     const x=N(a),y=N(z);
     if(g>=2)offer('brace',a,z,2,()=>['集锦的片尾',['昨天对'+F.clubs[q.before.op]+'，'+x+'进了'+g+'球。今天做恢复，他请'+y+'给进球集锦配个音。',say(z,'从哪儿开始？从你热身时把球踢上看台那脚？'),say(a,'那段放片尾，别剪。')],0]);
-    if(ass>=1)offer('freeze',a,z,1,()=>['把镜头往前倒',['昨天'+x+'有'+ass+'次助攻。恢复室里，'+y+'把进球回放暂停在传球之前。',say(z,'你出脚前在看什么？'),say(a,'先看边裁。每次我都得等你们有人跑回来。')],0]);
+    if(ass>=1&&C.role(z)>1)offer('freeze',a,z,1,()=>['把镜头往前倒',['昨天'+x+'有'+ass+'次助攻。恢复室里，'+y+'把进球回放暂停在传球之前。',say(z,'你出脚前在看什么？'),say(a,'看边裁。你倒回去看看，连我都替你着急。')],0]);
     if((F.record[a]?.streak||0)>=4&&missed.length){
      const h=missed.find(t=>C.role(t)===C.role(a));
      if(h)offer('recovery',a,h,2,()=>{
       const close=rel(a,h)>0||P(h).care>0;
       const lines=[x+'连续踢了'+F.record[a].streak+'场。昨天同位置的'+N(h)+'没上，今天一个在做恢复，一个要补训练量。',say(a,'我连上楼都得扶着栏杆。')];
       if(close)lines.push(say(h,'下场分我半场，楼梯我也替你爬。'));
-      else lines.push(say(h,'你猜我这几周在替补席上，是坐着休息还是等你累？'));
+      else lines.push(say(h,'要不你跟教练也说一遍？我昨天在场边等了一整场。'));
       return ['两张训练表',lines,close?0:-1];
      });
     }

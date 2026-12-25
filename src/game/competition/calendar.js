@@ -54,11 +54,11 @@ export function answer(s,id,key){
  item.answer=item.choices.find(c=>c[0]===key)[1];item.read=true;
  return true;
 }
-export function availableEnergy(s,w,club,num){
+export function availableEnergy(s,w,club,num,day=s.day){
  const uid=s.world.clubs[club].shirts[num-1];
  const last=s.energy?.[uid]??s.energy?.[club+'/'+num];
  if(!last)return 100;
- return Math.min(100,last.value+7.5*Math.max(0,(w?matchDay(w):s.day)-last.day));
+ return Math.min(100,last.value+7.5*Math.max(0,(w?matchDay(w):day)-last.day));
 }
 export function ban(s,kind,club,n){
  const uid=s.world.clubs[club].shirts[n-1];

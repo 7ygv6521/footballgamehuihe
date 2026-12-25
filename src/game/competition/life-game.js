@@ -75,6 +75,26 @@ export function finishFixture(s,w,f){
  let watch=[...L.open];
  afterMatch(L,s,c,f,matchDay(w));
  L.badges=watch.filter(id=>!L.open.includes(id));
+ // Resolve only against the lineup actually recorded. Never plan a lucky outcome.
+ for(let i=L.history.length-1;i>=0;i--){
+  const e=L.history[i];if(e.year!==s.season||e.day<matchDay(w)-7)break;
+  if(e.follow||e.day>=matchDay(w)||e.audit?.mode!=='squad')continue;
+  const a=e.a,z=e.b,row=played.find(v=>v[0]===a),second=played.find(v=>v[0]===z);
+  const x=L.people[a].name,y=L.people[z].name;
+  const appearance=(p,r,id)=>!L.elig?.[id]&&!r?p+'本场没有出场资格':!r?p+'没有出场':p+'出场'+(r[1]?'，进了'+r[1]+'球':'')+(r[2]?'，有'+r[2]+'次助攻':'');
+  let line;
+  switch(e.key){
+   case 'moment/roomVideo':
+    line='客场同住的'+x+'和'+y+'聊过防守。'+appearance(x,row,a)+'。';break;
+   case 'moment/finishing':
+    line='射门训练时，'+x+'请教过门将'+y+'。'+appearance(x,row,a)+(row&&!row[1]?'，这场没进球':'')+'。';break;
+   case 'moment/reserve':case 'moment/recovery':
+    line='“'+e.title+'”里的两名队友，'+appearance(x,row,a)+'，'+appearance(y,second,z)+'。';break;
+   default:continue;
+  }
+  e.follow='对'+opponent+'。'+line;e.followDay=matchDay(w);e.followFixture=f.id;
+  L.badges.push(e.id);
+ }
 }
 export function endLifeYear(s){
  const L=s.life;if(!L)return;
@@ -135,7 +155,7 @@ function brief(s,d){
  if(base>=target||d<Math.round((base+1)*116/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4))return false;
  const F=frame(s),ids=s.world.clubs[s.club].shirts;
  F.schedule=q;F.record=L.H;
- F.present=ids.filter(a=>available(L,s,s.club,q,a));
+ F.present=ids.filter(a=>available(L,s,s.club,q,a,q.free));
  F.fit=F.present.filter(a=>available(L,s,s.club,q,a,true));
  F.rooms=L.lodging?.y===s.season&&L.lodging.d===d?L.lodging.pairs:[];
  F.recent=L.recent?.y===s.season&&L.recent.d===q.before?.day?L.recent.rows:[];
@@ -168,6 +188,7 @@ function stage(s,F,e){
  const L=s.life,c=s.club,t=s.world.clubs[c],{squad,names}=F;
  if(!e.follow&&F.schedule){
    e.period=F.schedule.kind;
+   if(e.family==='short'&&e.audit?.mode!=='squad')e.stamp='第'+F.y+'季 · '+e.period;
    if(['visit','network','favor'].includes(e.family)&&F.breakDay!=null){
     const plan=e.plan||{};
     const ids=[...new Set([e.a,e.b,plan.helper,plan.h,...(e.participants||[]),...e.lines.map(v=>v.id)])].filter(a=>a&&squad[a]?.[0]===c);

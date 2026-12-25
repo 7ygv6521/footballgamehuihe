@@ -12,7 +12,7 @@ function story(L,e,history=false){
   const i=l.indexOf('：“');
   return i<0?'<p>'+esc(l)+'</p>':'<p class="life-quote"><b>'+esc(l.slice(0,i))+'</b>'+esc(l.slice(i+1))+'</p>';
  }).join('');
- return heading+lines+(history&&!e.choices.length?effects(L,e):'')+(history&&e.choices.length?'<p class="life-choice">你的决定　'+esc(e.answer)+'</p><p>'+esc(e.result)+'</p>'+effects(L,e)+(e.follow?'<p class="life-follow">'+(e.followDay!=null?dateLabel({season:e.year},e.followDay)+'　':'')+esc(e.follow)+'</p>':'')+'<details><summary>当时的其他选项</summary>'+e.choices.filter(x=>x!==e.answer).map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':'');
+ return heading+lines+(history&&!e.choices.length?effects(L,e)+(e.follow?'<p class="life-follow">'+(e.followDay!=null?dateLabel({season:e.year},e.followDay)+'　':'')+esc(e.follow)+'</p>':''):'')+(history&&e.choices.length?'<p class="life-choice">你的决定　'+esc(e.answer)+'</p><p>'+esc(e.result)+'</p>'+effects(L,e)+(e.follow?'<p class="life-follow">'+(e.followDay!=null?dateLabel({season:e.year},e.followDay)+'　':'')+esc(e.follow)+'</p>':'')+'<details><summary>当时的其他选项</summary>'+e.choices.filter(x=>x!==e.answer).map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':'');
 }
 export function lifeLog(s){
  const L=s.life;
