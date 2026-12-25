@@ -1,0 +1,54 @@
+name: Routine calendar and event evidence
+on:
+  push:
+    branches: ['lab/routine-*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        start: [0, 5, 10, 15, 20, 25]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            scripts/voices
+            scripts/build-game.mjs
+            public/animation-v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: data63
+          path: trials
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51577535127
+      - name: Bundle the actual browser and worker entry points
+        if: matrix.start == 0
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/tools" esbuild@0.28.2
+          ln -s "$RUNNER_TEMP/tools/node_modules" node_modules
+          node scripts/build-game.mjs
+      - name: Thirty independent careers, shared reference match library
+        run: |
+          unset REAL
+          mkdir -p reports
+          
+          start=${{ matrix.start }}
+          for i in $(seq "$start" "$((start+4))"); do
+            WORLD=$((991787+7919*i)) node scripts/voices/routine-check.mjs "reports/$i.json"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routine-traces-${{ matrix.start }}
+          path: reports/*.json
+          retention-days: 30

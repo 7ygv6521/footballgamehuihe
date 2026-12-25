@@ -1,3 +1,4 @@
+import {timetable,roomList,available,reserve} from './routine.js';
 import {createLife,prepareLife,dayLife,answerLife,reviewLife,closeLife,afterMatch} from './life.js';
 import {matchDay,ban,waiting} from './calendar.js';
 import {group,friends,roster} from './talent.js';
@@ -35,6 +36,12 @@ export function advanceLife(s,w){
  }
  while(L.today<matchDay(w)){
   dayLife(L,s,++L.today,L.H,null);
+  const q=timetable(s,s.club,L.today);
+  if(q.road){
+   const ids=s.world.clubs[s.club].shirts;
+   const rel=(a,b)=>Math.max(-2,Math.min(2,Math.round((bond(s,a,b)-50)/20)));
+   L.lodging={d:L.today,y:s.season,pairs:roomList(L,s,s.club,q,ids,rel,k=>draw(s.world.seed+'/'+s.season+'/'+L.today+k))};
+  }
   if(L.queue.length||brief(s,L.today)){s.day=L.today;return false}
  }
  return true;
@@ -64,6 +71,7 @@ export function finishFixture(s,w,f){
   }else h.streak=0;
   if(L.elig[a])h.last=[...h.last,{g:!!row}].slice(-5);
  }
+ L.recent={d:matchDay(w),y:s.season,rows:played,eligible:{...L.elig}};
  let watch=[...L.open];
  afterMatch(L,s,c,f,matchDay(w));
  L.badges=watch.filter(id=>!L.open.includes(id));
@@ -120,10 +128,19 @@ function frame(s){
 function brief(s,d){
  const L=s.life;
  if(d<3||d>118||!L.book||L.queue.length||L.stage)return false;
+ const q=timetable(s,s.club,d);
+ if(q.today||q.kind==='赛前准备'||q.kind==='短恢复')return false;
  const base=L.history.filter(v=>v.year===s.season&&!v.prev&&!v.later).length;
- const target=16+Math.floor(draw('count'+s.world.seed+'/'+s.season)*2);
+ const target=16;
  if(base>=target||d<Math.round((base+1)*116/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4))return false;
- const F=frame(s),e=quick(L.book,F,d);
+ const F=frame(s),ids=s.world.clubs[s.club].shirts;
+ F.schedule=q;F.record=L.H;
+ F.present=ids.filter(a=>available(L,s,s.club,q,a));
+ F.fit=F.present.filter(a=>available(L,s,s.club,q,a,true));
+ F.rooms=L.lodging?.y===s.season&&L.lodging.d===d?L.lodging.pairs:[];
+ F.recent=L.recent?.y===s.season&&L.recent.d===q.before?.day?L.recent.rows:[];
+ F.eligible=L.recent?.eligible||{};
+ const e=quick(L.book,F,d);
  if(!e)return false;
  stage(s,F,e);return true;
 }
@@ -135,12 +152,30 @@ export function chapters(s,w,rows){
  const {home,away,penaltyWinner:pen}=f.result;
  const b=L.book??=book(),F=frame(s);
  const date=matchDay(w);
+ F.schedule=timetable(s,c,date);
+ if(!b.pending){
+   const t=s.world.clubs[c],q=timetable(s,c,date+2);
+   const onTrip=a=>f.home===c||!!L.elig?.[a]||f.lineups[c].some(row=>row[0]===a);
+   F.present=t.shirts.filter(a=>onTrip(a)&&!L.people[a]?.out);
+   F.breakDay=q.free?q.d:null;
+   F.freeIds=F.present.filter(a=>q.free&&available(L,s,c,q,a,true));
+ }
  const e=readDate(b,F,{date,r:w.round,kind:w.kind,g:f.home===c?[home,away]:[away,home],op,pen,rank,
     gap:rows[0].pts-rows[rank-1].pts,us:f.lineups[c],them:f.lineups[op]});
  if(e)stage(s,F,e);
 }
 function stage(s,F,e){
  const L=s.life,c=s.club,t=s.world.clubs[c],{squad,names}=F;
+ if(!e.follow&&F.schedule){
+   e.period=F.schedule.kind;
+   if(['visit','network','favor'].includes(e.family)&&F.breakDay!=null){
+    const plan=e.plan||{};
+    const ids=[...new Set([e.a,e.b,plan.helper,plan.h,...(e.participants||[]),...e.lines.map(v=>v.id)])].filter(a=>a&&squad[a]?.[0]===c);
+    reserve(L,s.season,F.breakDay,ids);
+    e.booking={d:F.breakDay,ids};
+    e.lines.unshift('后天是本队的休息日。这件事得在下次集合前办完。');
+   }
+  }
  const paras=(e.lines||[]).map(v=>{
    if(typeof v==='string')return v;
    const p=s.world.people[v.id];

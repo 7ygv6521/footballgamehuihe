@@ -10,7 +10,7 @@ const weight=(a,score)=>{let win,n=-Infinity;for(const v of a){const s=score(v);
 const bound=v=>Math.min(.94,Math.max(.07,v));
 function room(b,F,date){
  const {seed,team,y,people,coach,squad}=F;
- const ids=Object.keys(squad).filter(i=>squad[i][0]===team&&people[i]&&!people[i].out);
+ const ids=Object.keys(squad).filter(i=>squad[i][0]===team&&people[i]&&!people[i].out&&(!F.present||F.present.includes(i)));
  const D=b.stagecraft??={used:{},ties:{},log:[],serial:0};
  if(D.year!==y){
    D.year=y;D.series=[];D.briefs=[];D.warm=0;D.cast=[];D.medium=[];D.recent=[];
@@ -402,7 +402,7 @@ function collect(C,m){
  if(!row)return;
  const a=row.creditor,z=row.debtor,x=N(a),y=N(z),h=C.side(z,'ally',[a]),w=N(h);
  if(!h)return;
- const job=C.take(errands.filter(v=>last('errand2/'+v[0])>=10),'errand2');
+ const job=C.take(errands.filter(v=>!['看店','叫醒'].includes(v[0])&&last('errand2/'+v[0])>=10),'errand2');
  if(!job)return;
  const [noun,task,host,catch0]=job;
  const played=m.us.some(l=>l[0]===z);
@@ -993,7 +993,7 @@ function incident(C,m,kind){
  let mode,recall,title,item,goal;
  const offer=(...v)=>choices.push(move(...v));
  if(kind==='visit'){
-  const [event,task,note,extra]=take(excursions,'errand',v=>v[0],12);
+  const [event,task,note,extra]=take(excursions.filter(v=>!['店铺开张','厨房救火','冒名上课','戏份很重'].includes(v[0])),'errand',v=>v[0],12);
   title=event;remember('errand',title);item={event,task,note,extra};
   const [session]=take([['新球衣广告的第一次合照'],['赞助商的球星卡拍摄'],['球队全家福补拍'],['客场宣传海报的拍摄'],['公益日历的封面拍摄'],['球队新大巴的揭幕合影'],['赞助商年会的全队合影'],['新款球鞋广告的集体拍摄']],'shoot',v=>v[0],8);
   remember('shoot',session);
@@ -1316,17 +1316,29 @@ export function quick(b,F,date){
  const C=room(b,F,date);
  const {D,rnd,P,ids,side,castScore,take,remember,rel,name:N}=C;
  if(ids.length<3)return null;
+ if(F.schedule){
+  const grounded=squadMoment(C);
+  if(grounded)return grounded;
+  if(!F.schedule.training&&!F.schedule.free)return null;
+ }
  const a=weight(ids.filter(i=>!D.briefs.some(v=>v.a===i)),i=>castScore(i,'daily'))||weight(ids,i=>castScore(i,'extra'));
  const x=N(a),ego=P(a);
- const pool=Object.keys(daily);
+ const off=F.schedule?.free;
+ const safeRows=(g)=>daily[g].filter(([title])=>{
+  if(['假期计划','脚法大赛','睡眠冠军','行李互助','看店十分钟','借条毛巾'].includes(title))return false;
+  if(g==='favors')return off?['帮忙遛狗','代买礼物','拼车','代收快递','签名任务','陪练'].includes(title):['签名任务','门票谁拿'].includes(title);
+  if(off)return ['口音鉴定','超强记忆','数学天才','外语天赋','签错地方','现场换人','照片出错','旧报纸','天气预报'].includes(title);
+  return true;
+ });
+ const pool=Object.keys(daily).filter(g=>g!=='sale'&&safeRows(g).length&&(!off||['prop','favors','boast'].includes(g)));
  const styles={match:ego.firm,boast:ego.direct,sale:ego.aim,rule:ego.duty,prop:0,favors:ego.care};
- let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...daily[g].map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.27-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
+ let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.27-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
  const z=side(a,mode==='favors'?'ally':mode==='match'?'rival':'joker'),y=N(z),Z=P(z);
- if(D.briefs.at(-1)?.mode!=='game'&&D.briefs.filter(v=>v.mode==='game').length<3&&(
+ if(!off&&D.briefs.at(-1)?.mode!=='game'&&D.briefs.filter(v=>v.mode==='game').length<3&&(
     rnd('game')<.21||Math.max(...daily[mode].map(v=>C.last('daily/'+v[0])))<10))return festival(C,a,z);
  const options=warm.filter(([s],i)=>C.last('daily/'+s)>=10&&(i!==0||b.inYear?.[a]?.g)&&(i!==2||b.people[a]?.apps.includes(false)));
- if(!D.warm&&rnd('warm')<.052&&options.length){mode='warm';D.warm++}
- const [title,l1,l2]=take(mode==='warm'?options:daily[mode],'daily',v=>v[0],10);
+ if(!off&&!D.warm&&rnd('warm')<.052&&options.length){mode='warm';D.warm++}
+ const [title,l1,l2]=take(mode==='warm'?options:safeRows(mode),'daily',v=>v[0],10);
  remember('daily',title);
  const key='brief/'+title;
  const lines=[],effects=[];
@@ -1397,7 +1409,10 @@ export function produce(b,F,m,fixture,stamp){
  kinds.sort((a,b)=>score(b)-score(a));
  let e;
  for(const family of kinds){
-  e=family==='clash'?clash(C,m):family==='favor'?collect(C,m):family==='request'?propose(C,m):family==='network'?network(C,m):family==='forecast'?prediction(C,m):incident(C,m,family);
+  const outside=['visit','network','favor'].includes(family);
+  if(F.schedule&&outside&&(F.breakDay==null||F.freeIds.length<4))continue;
+  const cast=outside&&F.freeIds?room(b,{...F,present:F.freeIds},m.date):C;
+  e=family==='clash'?clash(C,m):family==='favor'?collect(cast,m):family==='request'?propose(C,m):family==='network'?network(cast,m):family==='forecast'?prediction(C,m):incident(cast,m,family);
   if(e&&e.family!==family)throw Error('事件类型不匹配');
   if(e)break;
  }
@@ -1576,7 +1591,8 @@ function network(C,m){
  const {D,ids,F,name:N,rel,P,rnd,take,remember}=C;
  const all=D.log.filter(v=>v.type==='favor'&&!v.spent&&v.called==null&&!v.tried&&ids.includes(v.debtor)&&ids.includes(v.creditor)&&v.creditor!==v.debtor);
  const favors=(i,k)=>all.find(d=>d.creditor===i&&d.debtor===k);
- const e=take(excursions,'errand',v=>v[0],12),d=take(jobs,'work',v=>v[0],12);
+ const e=take(excursions.filter(v=>!['店铺开张','厨房救火','冒名上课','戏份很重'].includes(v[0])),'errand',v=>v[0],12),d=take(jobs.filter(v=>!['清晨电台','看台值班'].includes(v[0])),'work',v=>v[0],12);
+ if(!all.length)return;
  const debt=weight(all,v=>rnd('collector'+v.creditor)+P(v.creditor).firm*.12-(D.series.some(s=>s.a===v.creditor)?1.4:0));
  const a=debt?.creditor||weight(ids,i=>C.castScore(i,'urgent')+P(i).direct*.3-(D.series.some(s=>s.a===i)?4:0));
  const x=N(a),pool=ids.filter(i=>i!==a);
@@ -1745,8 +1761,8 @@ const prizes=[
 function festival(C,a,z){
  const {F,name:N,rnd,P,D,rel,take,remember}=C;
  const h=C.side(a,'joker',[z]),judge=weight([F.assistant],i=>rnd('judge'+i)+P(i).duty*.15);
- const [title,task,unit,skill,extra]=take(games,'game',v=>v[0],10);
- const [prize,tail]=take(prizes,'prize',v=>v[0],10);
+ const [title,task,unit,skill,extra]=take(games.filter(v=>!['单脚平衡','跳绳','场边摄影'].includes(v[0])),'game',v=>v[0],10);
+ const [prize,tail]=take(prizes.filter(v=>!v[0].includes('酒店')),'prize',v=>v[0],10);
  remember('game',title);remember('prize',prize);
  const field=[a,z];
  if(P(h).firm>0&&rnd('third')<.56)field.push(h);
@@ -1787,3 +1803,98 @@ function festival(C,a,z){
 
 // Named test seam, discarded by tree shaking in the browser build.
 export const directorChecks={collect,repay,incident,settleIncident,proposals,obstacles,compatible,room,payoff,propose};
+
+// Shared time is a prerequisite. A remembered favour uses the same log as the
+// existing director, so it can be called in by another scene in a later year.
+function squadMoment(C){
+ const {F,D,b,rnd,rel,P,name:N,ids,castScore,last,remember,date}=C;
+ const q=F.schedule;if(!q)return;
+ const plays=i=>b.inYear?.[i]?.matches||0;
+ const options=[];
+ const prev=F.recent||[];
+ function offer(tag,a,z,weight,create){
+  if(!a||!z||a===z||!ids.includes(a)||!ids.includes(z)||last('moment/'+tag)<3)return;
+  options.push({tag,a,z,create,score:weight+.16*castScore(a,tag)+rnd(tag+a+z)});
+ }
+ const favor=(a,z,what)=>{if(!D.log.some(l=>l.type==='favor'&&l.creditor===z&&l.debtor===a&&!l.spent))
+  D.log.push({type:'favor',y:F.y,creditor:z,debtor:a,what})};
+ if(q.road){
+   for(const [i,j] of F.rooms){
+    const [a,z]=plays(i)<plays(j)?[i,j]:[j,i];
+    const x=N(a),y=N(z),opp=F.clubs[q.after.op];
+    const old=D.log.find(l=>l.type==='favor'&&l.creditor===a&&l.debtor===z&&!l.spent&&!l.called&&!l.tried);
+    const score=F.record[a],goals=score?.prevGoals||0;
+    if(old)offer('payback',a,z,4,()=>{
+      old.spent=true;
+      return ['旧人情，新的室友',['第'+old.y+'季的“'+old.what+'”，'+x+'帮过'+y+'。今晚在'+opp+'的客场，两人分到同一间房。',say(z,'靠窗那张床归你，明早我叫你起床。'),say(a,'那笔人情倒也不用五点半就还。')],1];
+    });
+    if(plays(z)-plays(a)>=3)offer('roomVideo',a,z,2,()=>{
+      const willing=rnd('help/'+z)<bound(.51+P(z).care*.13+.14*rel(a,z));
+      const lines=['明天客战'+opp+'。'+x+'这赛季只出场了'+plays(a)+'次。他把手机推到室友'+y+'面前。',say(a,'你帮我看眼录像？训练里这个人一转身，我就跟丢了。')];
+      if(willing){
+       favor(a,z,'客场帮忙看录像');
+       lines.push(say(z,'你刚才一直在看球。倒回去，先把球挡住。'),x+'拿房卡盖住屏幕上的球。两人这才发现，画面里喊着要球的正是'+y+'。');
+      }else lines.push(say(z,'灯都关了。你把那一段发给我，别再从头放了。'));
+      return ['熄灯前的十分钟',lines,willing?1:0];
+    });
+    if(goals&&score.latest===q.before?.day)offer('goalAlarm',a,z,2,()=>{
+     const grumpy=P(z).firm>0||rel(a,z)<0;
+     return ['客场闹钟',[x+'把上场对'+score.oppo+'进球的解说设成了铃声。室友'+y+'刚躺下，他就开始试音。',say(z,grumpy?'我上场听过了。现在换成静音。':'借我用一下。我想听听解说有没有提到我。')],grumpy?-1:0];
+    });
+    if(P(a).direct>=1)offer('room',a,z,1,()=>{
+     const early=P(z).duty>=0;
+     return ['谁拿房卡',['明天客战'+opp+'，'+x+'和'+y+'住一间。两人都以为对方拿了房卡，穿着球队拖鞋在门口站了五分钟。',say(a,'你去前台吧。'),say(z,early?'我去可以。明天你跟助教解释咱俩怎么同时错过了点名。':'我刚去过了。前台说第二张卡就在你手机壳里。')],0];
+    });
+   }
+ }
+ if(q.recovery){
+   const played=ids.filter(a=>prev.some(t=>t[0]===a));
+   const missed=ids.filter(a=>!played.includes(a)&&F.eligible[a]);
+   for(const [a,g,ass] of prev){
+    if(!ids.includes(a))continue;
+    const z=played.find(v=>v!==a&&rel(v,a)>0)||played.find(v=>v!==a);
+    if(!z)continue;
+    const x=N(a),y=N(z);
+    if(g>=2)offer('brace',a,z,2,()=>['集锦的片尾',['昨天对'+F.clubs[q.before.op]+'，'+x+'进了'+g+'球。今天做恢复，他请'+y+'给进球集锦配个音。',say(z,'从哪儿开始？从你热身时把球踢上看台那脚？'),say(a,'那段放片尾，别剪。')],0]);
+    if(ass>=1)offer('freeze',a,z,1,()=>['把镜头往前倒',['昨天'+x+'有'+ass+'次助攻。恢复室里，'+y+'把进球回放暂停在传球之前。',say(z,'你出脚前在看什么？'),say(a,'先看边裁。每次我都得等你们有人跑回来。')],0]);
+    if((F.record[a]?.streak||0)>=4&&missed.length){
+     const h=missed.find(t=>C.role(t)===C.role(a));
+     if(h)offer('recovery',a,h,2,()=>{
+      const close=rel(a,h)>0||P(h).care>0;
+      const lines=[x+'连续踢了'+F.record[a].streak+'场。昨天同位置的'+N(h)+'没上，今天一个在做恢复，一个要补训练量。',say(a,'我连上楼都得扶着栏杆。')];
+      if(close)lines.push(say(h,'下场分我半场，楼梯我也替你爬。'));
+      else lines.push(say(h,'你猜我这几周在替补席上，是坐着休息还是等你累？'));
+      return ['两张训练表',lines,close?0:-1];
+     });
+    }
+   }
+ }
+ if(q.training&&!q.tight){
+   for(const a of ids){
+    const h=F.record[a],x=N(a);
+    if(!h)continue;
+    const z=ids.find(i=>i!==a&&C.role(i)===0&&P(i).care>=0&&!P(i).rest);
+    if(z&&C.role(a)===3&&h.dry>=3&&!P(a).rest&&F.fit.includes(a)&&F.fit.includes(z))offer('finishing',a,z,2,()=>{
+     const help=rnd('finish'+z)<bound(.52+.1*P(z).care+.16*rel(a,z));
+     const lines=[x+'连续'+h.dry+'次出场没进球。射门训练最后一组，他找到门将'+N(z)+'。',say(a,'最后三个球，能不能别提前动？')];
+     if(help){lines.push(say(z,'行。你也答应我，别每次起脚都先看一眼要打的那个角。'));favor(a,z,'训练后点拨射门习惯')}
+     else lines.push(say(z,'我不动，你回头又说我放水。'));
+     return ['门将看出来了',lines,help?1:0];
+    });
+    const peer=ids.find(i=>C.role(i)===C.role(a)&&i!==a&&plays(i)>plays(a)+2);
+    if(peer&&h.last.length>=3&&h.last.slice(-3).every(g=>!g.g))offer('reserve',a,peer,1,()=>{
+      const hard=P(a).firm>0&&rel(a,peer)<=0;
+      return ['分组背心',[x+'连续三场有资格出场却没上。分组训练时，'+N(peer)+'顺手把替补组的背心递给了他。',say(a,hard?'你什么时候也开始定名单了？':'今天换你穿这件，让我试试你的。'),say(peer,hard?'我就站在袋子边上，谁来我都递。':'拿去。等会儿你跟我对位。')],hard?-1:0];
+    });
+   }
+ }
+ const best=weight(options,v=>v.score);
+ if(!best)return;
+ const {a,z,create,tag}=best,[title,lines,effect]=create();
+ const key='moment/'+tag;
+ remember('moment',tag);mark(C,key,a,z);
+ const audit={mode:'squad',a,z,shape:key,base:title};
+ D.briefs.push(audit);
+ return {a,b:z,key,family:'short',title,recall:'',lines,choices:[],effects0:effect?[[a,z,effect]]:[],audit,
+   fixture:F.clubs[F.team],stamp:'第'+F.y+'季 · '+q.kind,date};
+}

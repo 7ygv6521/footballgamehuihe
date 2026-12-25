@@ -1,3 +1,4 @@
+import {timetable,locations,available,reserve} from './routine.js';
 import {assets} from './life-assets.js';
 import {seeded} from './world.js';
 import {hash,bond,group,years,rating,clamp,link,retiring,roster} from './talent.js';
@@ -68,12 +69,13 @@ const pool=(L,c,kind,options,R)=>{
 };
 function scene(L,s,c,k,a,b,d,h,R,prev){
  const t=s.world.clubs[c],P=id=>profile(L,s,id),A=P(a),B=P(b),p=s.world.people[a],x=A.name,y=B.name;
- const bag=(key,list)=>pool(L,c,key,list,R),one=key=>bag(key,vocab[key]),at=z=>bag(z,zones[z]);
+ const schedule=timetable(s,c,d);
+ const bag=(key,list)=>pool(L,c,key,list,R),one=key=>bag(key,vocab[key]),at=z=>bag(z+schedule.kind,locations(schedule,z,zones[z]));
  const say=(who,line)=>who+'：“'+line+'”';
  const cast={助教:t.staff[0].id,队医:t.staff[3].id,董事长:'board'+c,球迷会代表:'fans'+c,培养师:t.staff[2].id};
  const role=({聚餐:'球迷会代表',公益:'球迷会代表',回礼:'球迷会代表',续约:'董事长',转会:'董事长',身体:'队医',低谷:'培养师',交棒:'培养师'})[k]||'助教';
  const u=cast[role],z=role+P(u).name;
- const e={id:++L.serial,year:s.season,day:d,c,k,a,b,u,coach:t.boss,role,title:k,effects:[],choices:[...responses[k]],prev:prev?.id,lines:[],actors:[a,b,u,t.boss]};
+ const e={id:++L.serial,year:s.season,day:d,c,k,a,b,u,coach:t.boss,role,title:k,period:schedule.kind,effects:[],choices:[...responses[k]],prev:prev?.id,lines:[],actors:[a,b,u,t.boss]};
  const line=(...l)=>e.lines.push(...l);
  const comment=()=>bag('q'+k,quotes[k]);
  const aged=years(s,p)>=30;
@@ -81,7 +83,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
  switch(k){
  case '物品':{
   const old=A.gear.find(g=>!g.used);
-  const row=old&&R()<.65?rows[3]:bag('incident',rows);
+  const row=old&&R()<.65?rows[3]:bag('incident/'+schedule.road,rows.filter(v=>locations(schedule,v.z,zones[v.z]).length));
   const prior=row===rows[3]?old:null;
   if(prior){prior.used=true;e.prev=prior.id}
   e.item=prior?.item||bag(row.key,row.items);e.row=row.key;
@@ -137,7 +139,29 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
  case '兑现':
   e.title='落空的承诺';line(say(x,'说好的出场机会，到最后也没等到。'),say(y,'您当时怎么安排的？'));e.choices[1]='请助教陪同谈话';break;
  }
- contextualise(L,s,e,h,prev);return e;
+ contextualise(L,s,e,h,prev);
+ if(k==='婚礼'&&schedule.road){
+   e.awayWedding=true;
+   e.lines[e.lines.length-1]=say(z,'客场大巴马上出发。真要留下办婚礼，就赶不上这场了。');
+   e.choices[1]='请他先问家里能否改期，再决定是否随队';
+ }
+ if(k==='低谷'&&schedule.recovery){
+  e.lines=[say(x,'这'+h.dry+'场都没进球。今天做恢复，我能借用一下录像吗？'),say(y,'我那几次传球也在里面，一起看吧。')];
+  e.choices[1]='让队友陪他一起看录像';
+ }
+ if(k==='闪光'){
+  e.lines[0]='昨天对'+h.oppo+'，'+x+'打进'+h.prevGoals+'球。';
+  e.lines[e.lines.length-1]=say(y,'昨天的比赛集锦出来了，要不要把咱俩那段也存一份？');
+ }
+ if(k==='破冰'&&!schedule.training){
+  e.lines[0]=say(z,'上次“'+(prev.item||prev.title)+'”之后，两人至今不肯搭话。');
+  e.remote=true;
+ }
+ if(k==='回礼'&&!schedule.free){
+  e.remote=true;e.lines=[say(z,'上次'+prev.item+'的纪念册做好了，寄到基地还是托助教带回去？'),say(x,'还有一本能给'+y+'吗？')];
+  e.choices=['寄到基地','让队员选收件方式','请助教代收'];
+ }
+ return e;
 }
 
 // Respond in the other character's own voice. Start with the actual situation.
@@ -253,7 +277,7 @@ function decide(L,s,e,choose){
   if(!j)friends(ok?1:-1);else boss(ok?1:-1);break;
  case '婚礼':
   e.leave=j===0||!ok;
-  f=e.leave?x+'决定按原计划参加婚礼。':j===1?y+'答应开车接他，能否出场等赛后核对。':x+'和家人改了婚宴的时间。';
+  f=e.leave?x+'决定按原计划参加婚礼。':e.awayWedding?x+'和家人改了婚宴时间，已经随队出发。':j===1?y+'答应开车接他，能否出场等赛后核对。':x+'和家人改了婚宴的时间。';
   if(e.leave)A.out=e.fixture.id;boss(j===0?1:ok?0:-1);e.track=true;break;
  case '身体':
   f=j===0?x+'改做恢复训练。':ok?x+'顺利完成了训练。':x+'没能跟完最后一组，队医建议下场少用他。';
@@ -306,6 +330,10 @@ function decide(L,s,e,choose){
  if(k==='公益')e.result=e.item+'当天，'+f;
  if(k==='采访')e.result='关于“'+e.item+'”的采访有了下文。'+f;
  if(k==='闪光'&&j>0)e.result='对'+e.opponent+'的进球上了队内简报。'+f;
+ if(k==='低谷'&&e.period?.includes('恢复'))e.result=[x+'在理疗室看完了最近的射门。',y+'陪'+x+'看完了录像，两人在同一处按了暂停。',x+'决定今天先把身体恢复好。'][j];
+ if(k==='回礼'&&e.remote)e.result=ok?'两本纪念册都送到了基地。':'只有一本纪念册，'+x+'让助教把它留给了'+y+'。';
+ if(k==='破冰'&&e.remote)e.result=ok?x+'在电话里同意下次再和'+y+'搭档。':x+'暂时不愿接听电话。';
+ if(k==='家事'&&(j===0||ok))reserve(L,s.season,d+1,[a,b]);
  if(again&&d<118)L.calls.push({due:d+1+Math.floor(rr()*3),parent:e.id,k:again});
  if(e.track)L.open.push(e.id);
  A.lastAction=s.season*130+d;B.lastAction=A.lastAction;
@@ -362,11 +390,16 @@ export function reviewLife(L,s){
 
 export function dayLife(L,s,d,H,choose){
  const T=s.season*130+d;
+ if(d===0)L.dates={};
  for(const item of L.calls.filter(it=>it.due===d)){
   const prev=L.history[item.parent-1],{a,b,c}=prev;
   if(!s.world.clubs[c].shirts.includes(a)||!s.world.clubs[c].shirts.includes(b))continue;
   if(item.k==='兑现'&&!L.people[a].scars[prev.coach])continue;
   const k=item.k;
+  const q=timetable(s,c,d);
+  if((q.protected||![a,b].every(i=>available(L,s,c,q,i))||L.queue?.some(e=>e.a===a||e.b===a||e.a===b||e.b===b))&&d<118){
+   item.due=d+1;continue;
+  }
   if(k==='破冰'&&rel(s,a,b)>0)continue;
   decide(L,s,scene(L,s,c,k,a,b,d,H[a],rng(prev.id,T),prev),choose);
  }
@@ -374,19 +407,22 @@ export function dayLife(L,s,d,H,choose){
  if(d>=119)return;
  for(const t of s.world.clubs){
   if(L.focus!=null&&L.focus!==t.id)continue;
-  const c=t.id,team=roster(s,c),R=rng(s.world.seed,'daily',T,c);
+  const c=t.id,q=timetable(s,c,d);
+  if(q.today)continue;
+  const leisure=['聚餐','公益','兴趣'];
+  const team=roster(s,c),R=rng(s.world.seed,'daily',T,c);
   const booked=t.shirts.some(a=>L.people[a].out);
   const tomorrow=s.weeks.find(w=>matchDay(w)===d+1);
   const f=tomorrow?.games.find(g=>g.away!=null&&[g.home,g.away].includes(c));
   for(const p of team){
    const a=p.id,A=L.people[a],h=H[a],age=years(s,p);
    if(L.book?.year===s.season&&L.book.leads.includes(a)&&T-(L.lastChapter?.[a]??-999)<8)continue;
-   if(A.lastAction>T-5||A.chance||A.out||!h)continue;
+   if(!available(L,s,c,q,a)||A.lastAction>T-5||A.chance||A.out||!h)continue;
    const ok=(k,n=180)=>T-(L.last[a+'@'+k]??-999)>n;
    const can=k=>T-(L.last[c+'#'+k]??-999)>43&&ok(k);
-   let k,bs=team.filter(v=>v!==p&&L.people[v.id].lastAction<T-3&&!L.people[v.id].out);
+   let k,bs=team.filter(v=>v!==p&&available(L,s,c,q,v.id)&&L.people[v.id].lastAction<T-3&&!L.people[v.id].out);
    if(!bs.length)continue;
-   if(h.gone&&d<=18&&can('告别')&&R()<.055)k='告别';
+   if(!q.protected&&h.gone&&d<=18&&can('告别')&&R()<.055)k='告别';
    else if(h.latest===d-1&&h.prevGoals>0&&can('闪光')&&R()<(h.prevGoals>=3?.34:h.now.goals===1?.09:.032))k='闪光';
    else if(h.latest===d-1&&group(p)===3&&h.dry>=5&&can('低谷')&&R()<.38)k='低谷';
    else if(h.latest===d-1&&h.streak>=6&&can('身体')&&R()<.072)k='身体';
@@ -397,12 +433,23 @@ export function dayLife(L,s,d,H,choose){
     h.next={id:f.id,other:s.world.clubs[dest].name,name:tomorrow.kind==='league'?'联赛':'杯赛'};k='婚礼';
    }
    else if(age>=32&&can('交棒')&&R()<.003)k='交棒';
-   else if(R()<.0015){
+   else if(R()<(q.free?.006:.0015)){
     k=take(['物品','物品','物品','物品','聚餐','兴趣','公益','家事','采访'],R);
     if(!ok(k,k==='物品'?200:320)||T-(L.last[c+'#'+k]??-999)<(k==='物品'?22:45))continue;
-    if(k==='家事'&&f||k==='聚餐'&&tomorrow)continue;
+    if(k==='家事'&&!timetable(s,c,d+1).free)continue;
    }
    if(!k)continue;
+   if(q.protected&&k!=='婚礼'&&!(q.road&&k==='物品'))continue;
+   if(k==='交棒'&&!q.training||k==='采访'&&!q.training||k==='物品'&&!q.training&&!q.road)continue;
+   if(leisure.includes(k)){
+    if(!q.free||!available(L,s,c,q,a,true))continue;
+    bs=bs.filter(v=>available(L,s,c,q,v.id,true));
+   }
+   if(k==='家事'){
+    const slot=timetable(s,c,d+1);
+    if(!slot.free||!available(L,s,c,slot,a))continue;
+    bs=bs.filter(v=>available(L,s,c,slot,v.id));
+   }
    if(k==='交棒')bs=bs.filter(v=>years(s,v)<=22&&group(v)===group(p));
    if(k==='机会')bs=bs.filter(v=>group(v)===group(p));
    if(!bs.length)continue;
@@ -410,6 +457,7 @@ export function dayLife(L,s,d,H,choose){
    if(fresh.length)bs=fresh;
    const b=take(bs,R).id;
    const e=scene(L,s,c,k,a,b,d,h,R);
+   if(leisure.includes(k))reserve(L,s.season,d,[a,b]);
    L.last[c+'#'+k]=T;decide(L,s,e,choose);
   }
  }
