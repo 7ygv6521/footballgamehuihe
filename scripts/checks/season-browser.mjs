@@ -72,7 +72,36 @@ async function capacity(){
   await wait(()=>btn('load/2'));
   assert(btn('legacy/2')&&btn('legacy/previous'),'original export');
   btn('load/2').click();
-  await wait(()=>btn('go/save'));ui.remove();
+  await wait(()=>btn('go/save'));
+  // Use a second browser context on this origin, with its own module cache.
+  const peer=document.createElement('iframe');
+  document.body.append(peer);
+  const script=peer.contentDocument.createElement('script');
+  script.type='module';
+  script.textContent="import * as m from '/src/game/competition/save.js';await m.prepareSaves();window.saves=m";
+  peer.contentDocument.body.append(script);
+  await wait(()=>peer.contentWindow.saves);
+  const b=peer.contentWindow.saves;
+  const mine=read(3),theirs=b.read(3);
+  const race=await Promise.allSettled([change(x=>x,3,mine),b.change(x=>x,3,theirs)]);
+  assert(race.filter(t=>t.status==='fulfilled').length===1,'stale concurrent save');
+  await prepareSaves();
+  assert(read(3).revision===mine.revision+1,'revision conflict');
+  peer.remove();
+  const pre=await snap('00');
+  await install(3,pre,rawSave(3));
+  ui.src='/game-v6-7-world/career.html?return=3';
+  await wait(()=>btn('play'));
+  ui.contentWindow.confirm=()=>true;
+  btn('play').click();
+  await wait(()=>ui.contentDocument.querySelector('#restart-match')?.textContent==='返回办公室');
+  await prepareSaves();
+  assert(read(3).matchToken&&ui.contentWindow.location.search.includes(read(3).matchToken),'match session');
+  ui.contentDocument.querySelector('#restart-match').click();
+  await wait(()=>btn('go/save'));
+  assert(ui.contentWindow.location.search.includes('return=3'),'wrong slot on return');
+  ui.remove();
+  await fetch('/step/office-match-return-race');
   const json=rawSave(2);
   await install(1,decode(json),rawSave(1));
   assert(checkpoint().session==='old-1'&&eq(read(1).weeks,r.weeks),'import or backup');
@@ -100,7 +129,7 @@ async function capacity(){
   const rec=await get(3);
   assert(rec.format==='gzip'&&checkpoint().season===79,'recovery');
   preserved();
-  await report('SAVE '+JSON.stringify({slots:3,year:80,writes,previous:79,bytes:rec.data.byteLength,json:new Blob([rawSave(3)]).size,legacy:true,rollback:true,office:true}));
+  await report('SAVE '+JSON.stringify({slots:3,year:80,writes,previous:79,bytes:rec.data.byteLength,json:new Blob([rawSave(3)]).size,legacy:true,rollback:true,office:true,match:true,twoWindows:true}));
  }
  try{if(location.search.includes('reloaded'))await resume();else await migrate()}catch(e){await report(e.stack||String(e))}
  </script>`;
