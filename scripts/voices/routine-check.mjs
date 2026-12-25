@@ -366,6 +366,14 @@ for(year=1;year<=10;year++){
     assert(!prior.some(v=>v.family==='object'&&v.year>e.year-10&&disputeClass(v.audit.mode)===cause));
     add('dispute/'+cause);
    }
+   if(e.thread){
+    const v=s.life.history[e.thread.id-1];
+    assert(v&&v.a===e.a&&v.b===e.b&&v.year===e.year&&v.aimLog.day<e.day);
+    assert(!prior.some(t=>t.thread?.id===v.id||t.origin===v.id));
+    assert(!prior.some(t=>t.thread?.reason===e.thread.reason&&e.year-t.year<10));
+    if(e.scout)assert(e.follow);
+    add('intent/'+e.thread.reason);
+   }
    if(e.aimLog){
     const g=e.aimLog;assert(g.status&&g.note&&archive.includes(g.label));
     assert(g.checks.length<=g.span&&new Set(g.checks.map(r=>r.id)).size===g.checks.length);
@@ -502,7 +510,7 @@ for(year=1;year<=10;year++){
    if(e.k==='婚礼'&&e.leave)assert(!s.weeks.flatMap(w=>w.games).find(g=>g.id===e.fixture.id).lineups[s.club].some(v=>v[0]===e.a));
    if(e.k==='手记'&&e.later)assert(e.follow);
    if(e.lines.some(l=>typeof l==='string'&&/undefined|NaN|\[object Object\]/.test(l)))throw Error(e.title);
-   examples.push({year,aimLog:e.aimLog,agreement:e.agreed,terms:e.terms?.scope,origin:e.origin,support:e.support,stake:e.stake,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
+   examples.push({year,thread:e.thread,aimLog:e.aimLog,agreement:e.agreed,terms:e.terms?.scope,origin:e.origin,support:e.support,stake:e.stake,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
  }
  yearsLog.push([h.length,h.filter(e=>!e.prev).length,h.filter(e=>e.choices.length>0).length,h.filter(e=>e.follow).length,h.filter(e=>e.family==='private').length,h.filter(e=>e.family==='private'&&e.choices.length).length]);
  const roots=s.life.history.filter(e=>e.year===year&&!e.prev);

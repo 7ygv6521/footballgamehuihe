@@ -10,7 +10,7 @@ export function nextBeat(L,F,b,d,draw){
  const say=(id,text)=>({id,text});
  for(const e of recent){
   const a=e.a,z=e.b,lag=(F.y-e.year)*130+game.date-e.day;
-  if(!z||!F.present.includes(a)||!F.present.includes(z)||a===z||lag<4||lag>125||past.some(v=>v.origin===e.id))continue;
+  if(!z||!F.present.includes(a)||!F.present.includes(z)||a===z||lag<4||lag>125||(past.some(v=>v.origin===e.id)||recent.some(v=>v.thread?.id===e.id)))continue;
   const row=game.lineup.find(v=>v[0]===a),mate=game.lineup.find(v=>v[0]===z);
   const x=F.people[a].name,y=F.people[z].name,A=F.people[a],B=F.people[z];
   const after=prev.filter(g=>e.year!==F.y||g.date>e.day);

@@ -435,6 +435,12 @@ export function afterMatch(L,s,c,f,yearDay){
      if(!row&&yearDay<120)L.calls.push({due:yearDay+1,k:'兑现',parent:id});
     }else{
      if(!row)return true;
+     if(e.scout){
+      const hits=e.scout==='pass'?row[2]:row[1];
+      e.follow=A.name+'下次出场，'+(e.scout==='pass'?'助攻':'进球')+(hits||0)+'次。';
+      if(hits)change(L,s,e,a,e.coach,1);
+      e.followDay=yearDay;return false;
+     }
      e.scored=row[1]||0;
      e.follow=A.name+'下一次出场'+(row[1]?'打进'+row[1]+'球。':'仍没有进球。');
      if(e.assistReview){

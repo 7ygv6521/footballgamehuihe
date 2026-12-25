@@ -1,3 +1,4 @@
+import {nextIntent,replyIntent} from './story-aims.js';
 import {nextBeat} from './story-echo.js';
 import {subject,recentTopics,cost} from './story-memory.js';
 import {compose,quote} from './story-context.js';
@@ -178,7 +179,7 @@ function brief(s,d){
  const heavy=F.rhythm.slice(-3).filter(v=>v[3]).length>=2;
  // After two requests a small, self-contained moment gets first refusal.
  // Keep pending consequences in the calendar; never synthesize a response.
- const echo=regular&&nextBeat(L,F,L.book,d,draw);
+ const echo=regular&&(nextIntent(L,F,d,draw,heavy)||nextBeat(L,F,L.book,d,draw));
  const e=echo?echo:regular&&heavy&&!L.homeLife?.pending?.length
    ?quick(L.book,F,d)||personal(s,F)
    :personal(s,F)||(regular?quick(L.book,F,d):null);
@@ -252,6 +253,7 @@ export function resolveChapter(s,id,j){
  if(L.queue.length||L.note||e.id!==L.serial+1)throw Error('请先处理上一件事');
  const pick=e.options[j];
  e.j=j;e.answer=pick?.text||'读完了';e.result=pick?.result||'已收录在执教手记。';
+ if(e.thread&&pick)e.result=replyIntent(s,e,pick.code,draw,change);
  if(pick?.sign)change(L,s,e,e.a,e.coach,pick.sign);
  if(e.family==='private')agree(s,e,pick,change);
  else settle(L.book,e,j,id,s.world.seed);
