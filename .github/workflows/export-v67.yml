@@ -44,13 +44,61 @@ jobs:
             curl -fsSL --retry 2 "https://7ygv6521.github.io/footballgamehuihe/game-v6-7-world/$f?check=77eb3b49" | cmp - site/game-v6-7-world/$f
           done
           echo VERIFIED-ONLINE
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Football-V67-Site
-          path: site
-          include-hidden-files: true
+      - name: Group current development files and historic resources into ordinary ZIPs
+        run: |
+          du -sh source/* | sort -hr | head -20
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,shutil
+          root=Path('source')
+          def priority(p):
+            key=str(p)
+            if key.startswith(('src/','scripts/','.github/','public/animation-v4/','quality/','docs/')) or len(p.parts)==1: return 0
+            if key.startswith(('public/','handoff/','dist/')): return 2
+            return 1
+          files=sorted((p.relative_to(root) for p in root.rglob('*') if p.is_file() and p.name!='SHA256SUMS'),key=lambda p:(priority(p),str(p)))
+          parts=[Path('current'),Path('history-a'),Path('history-b')]
+          size=[0,0,0]
+          for p in files:
+            length=(root/p).stat().st_size
+            i=0 if priority(p)<2 and size[0]+length<90000000 else (1 if size[1]<=size[2] else 2)
+            target=parts[i]/p
+            target.parent.mkdir(exist_ok=True,parents=True)
+            shutil.copyfile(root/p,target)
+            size[i]+=length
+          for d in parts:
+            content=sorted(p for p in d.rglob('*') if p.is_file())
+            print('PACKAGE',d,len(content),sorted({p.relative_to(d).parts[0] for p in content}))
+            (d/(d.name+'-CHECKSUMS.txt')).write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+str(p.relative_to(d))+'\n' for p in content))
+          shutil.copyfile(root/'SHA256SUMS','current/ALL-FILES.sha256')
+          print('SIZES',size)
+          PY
+          for d in current history-a history-b; do
+            (cd "$d" && sha256sum --quiet -c "$d-CHECKSUMS.txt")
+          done
+          ln -s "$RUNNER_TEMP/js/node_modules" current/node_modules
+          (cd current && node scripts/build-game.mjs)
+          diff -qr current/public/game-v6-7-world site/game-v6-7-world
+          echo CURRENT-CAN-REBUILD
+          unlink current/node_modules
+          rm -rf current/public/game-v6-7-world
+          if test -e source/public/index.html; then cp source/public/index.html current/public/index.html; else rm -f current/public/index.html; fi
+          mkdir combined
+          cp -a current/. history-a/. history-b/. combined/
+          (cd combined && sha256sum -c --quiet ALL-FILES.sha256)
+          echo VERIFIED-REASSEMBLY
       - uses: actions/upload-artifact@v4
         with:
           name: Football-V67-Source
-          path: source
+          path: current
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-V67-Archive-A
+          path: history-a
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-V67-Archive-B
+          path: history-b
           include-hidden-files: true
