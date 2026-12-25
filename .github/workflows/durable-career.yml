@@ -9,10 +9,37 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [46130, 46131, 46135]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: src
-      - run: |
-          git grep -nE "save\.js|rawSave|football-v67-|4500000|4_500_000|5_000_000|checkpoint\(|localStorage|sessionStorage|createSeasonSchedule" -- src/game | cut -c1-200 || true
+          fetch-depth: 20
+          sparse-checkout: |
+            src
+            public/animation-v4
+            scripts/checks
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build preview and generate an in-progress save using the previous schedule
+        if: matrix.seed == 46130
+        run: |
+          npm install --prefix "$RUNNER_TEMP/js" esbuild@0.28.2 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          node scripts/build-game.mjs
+          calendar=src/game/competition/schedule.js
+          git show 278eb37e96c04cd226d202587afd9640071d074d:$calendar > "$calendar"
+          LEGACY=1 SNAP=1 node scripts/checks/league-storage.mjs
+          git restore "$calendar"
+      - name: Run independent season checks
+        env:
+          WORLD: ${{ matrix.seed }}
+          SNAP: ${{ matrix.seed == 46130 && '1' || '0' }}
+        run: node scripts/checks/league-storage.mjs
+      - name: Exercise real storage in a fresh Chrome profile
+        if: matrix.seed == 46130
+        run: node scripts/checks/season-browser.mjs
