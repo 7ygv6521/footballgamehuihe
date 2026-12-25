@@ -1394,10 +1394,10 @@ function selectXI(field, bench, preset, level, context = {}) {
   if (field.length !== 11 || !keeper(field[0]) || field.some((p4) => p4.sentOff || p4.emergencyKeeper)) return null;
   let pool = [...field, ...bench.filter((p4) => !p4.sentOff)], cost = preset.roles.map((role, slot) => pool.map((q, i) => {
     if (slot === 0 !== keeper(q)) return 1 / 0;
-    let home = i < 11 && (q.formationSlot ?? i) === slot;
-    if (!slot) return -(q.goalkeeping * fitness(q).defence + (home ? 1.3 : 0));
+    let home2 = i < 11 && (q.formationSlot ?? i) === slot;
+    if (!slot) return -(q.goalkeeping * fitness(q).defence + (home2 ? 1.3 : 0));
     let suitability2 = fit(q, role);
-    return [35, 16, 5, 1.5, 0.48, 0][suitability2] - rating(q, role, level, context) - (home ? 0.52 : 0) - (i < 11 ? [2.1, 0.85, 0.62][level] : 0);
+    return [35, 16, 5, 1.5, 0.48, 0][suitability2] - rating(q, role, level, context) - (home2 ? 0.52 : 0) - (i < 11 ? [2.1, 0.85, 0.62][level] : 0);
   })), slots2 = match(cost);
   return slots2 ? slots2.map((i) => pool[i]) : null;
 }
@@ -9759,7 +9759,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v6.7-world-preview", recordFormat: 54, directory: "game-v6-7-world", previousDirectory: "game-v5-68-coach", preview: !0 });
+var RELEASE = Object.freeze({ gameVersion: "v6.7", recordFormat: 54, directory: "game-v6-7-world", previousDirectory: "game-v5-68-coach", preview: !1 });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {
@@ -13120,9 +13120,9 @@ function postSeriesCandidates({ players, owner, tasks, ball, point: point6, cell
     if (!maxSteps) continue;
     let backlineFollow = player.side === attackingSide && /后卫|中卫/.test(player.role) && task.kind !== "MARK";
     if (player.side === attackingSide && /后卫|中卫/.test(player.role)) {
-      let home = cell14({ x: player.hx ?? from.x, y: player.hy ?? from.y }), homeDepth2 = attackingSide === 0 ? home.col : PITCH_COLS - 1 - home.col, lineDepth = Math.min(Math.floor(PITCH_COLS / 2), Math.max(homeDepth2, ballDepth - 5));
+      let home2 = cell14({ x: player.hx ?? from.x, y: player.hy ?? from.y }), homeDepth2 = attackingSide === 0 ? home2.col : PITCH_COLS - 1 - home2.col, lineDepth = Math.min(Math.floor(PITCH_COLS / 2), Math.max(homeDepth2, ballDepth - 5));
       if (backlineFollow)
-        desired.col = attackingSide === 0 ? lineDepth : PITCH_COLS - 1 - lineDepth, desired.row = Math.max(0, Math.min(PITCH_ROWS - 1, home.row + Math.max(-1, Math.min(1, ballCell.row - Math.floor(PITCH_ROWS / 2)))));
+        desired.col = attackingSide === 0 ? lineDepth : PITCH_COLS - 1 - lineDepth, desired.row = Math.max(0, Math.min(PITCH_ROWS - 1, home2.row + Math.max(-1, Math.min(1, ballCell.row - Math.floor(PITCH_ROWS / 2)))));
       else {
         let markDepth = attackingSide === 0 ? desired.col : PITCH_COLS - 1 - desired.col;
         desired.col = attackingSide === 0 ? Math.min(markDepth, lineDepth) : PITCH_COLS - 1 - Math.min(markDepth, lineDepth);
@@ -13639,8 +13639,8 @@ function deploymentShape(p4, target2, { attacking }) {
 // src/game/position-responsibility.js
 var clamp34 = (v, a, b2) => Math.max(a, Math.min(b2, v)), lane = (y) => y < 80.3636363636364 / 3 ? "left" : y > 160.727272727273 / 3 ? "right" : "center", labels2 = { back: "\u540E\u573A", middle: "\u4E2D\u573A", front: "\u524D\u573A", left: "\u5DE6", center: "\u4E2D", right: "\u53F3" };
 function positionResponsibility(p4) {
-  let side = p4.side, depth4 = (x) => side === 0 ? x : 116.052631578947 - x, lateral2 = (y) => side === 0 ? y : 80.3636363636364 - y, home = { depth: depth4(Number.isFinite(p4.hx) ? p4.hx : p4.x), lateral: lateral2(Number.isFinite(p4.hy) ? p4.hy : p4.y) }, role = p4.role || "", band = role.includes("\u95E8\u5C06") ? "keeper" : role.includes("\u950B") ? "front" : /后腰|中场|前腰|前卫|翼卫/.test(role) ? "middle" : /后卫|中卫/.test(role) || home.depth < 38.6842105263158 ? "back" : home.depth < 77.3684210526316 ? "middle" : "front", homeLane = lane(home.lateral);
-  return { band, lane: homeLane, label: (labels2[band] || "\u95E8\u5C06") + labels2[homeLane], home, current: { depth: depth4(p4.x), lateral: lateral2(p4.y), lane: lane(lateral2(p4.y)) }, source: "formation-role-and-home-position" };
+  let side = p4.side, depth4 = (x) => side === 0 ? x : 116.052631578947 - x, lateral2 = (y) => side === 0 ? y : 80.3636363636364 - y, home2 = { depth: depth4(Number.isFinite(p4.hx) ? p4.hx : p4.x), lateral: lateral2(Number.isFinite(p4.hy) ? p4.hy : p4.y) }, role = p4.role || "", band = role.includes("\u95E8\u5C06") ? "keeper" : role.includes("\u950B") ? "front" : /后腰|中场|前腰|前卫|翼卫/.test(role) ? "middle" : /后卫|中卫/.test(role) || home2.depth < 38.6842105263158 ? "back" : home2.depth < 77.3684210526316 ? "middle" : "front", homeLane = lane(home2.lateral);
+  return { band, lane: homeLane, label: (labels2[band] || "\u95E8\u5C06") + labels2[homeLane], home: home2, current: { depth: depth4(p4.x), lateral: lateral2(p4.y), lane: lane(lateral2(p4.y)) }, source: "formation-role-and-home-position" };
 }
 function responsibilityContext(p4, players) {
   let base3 = positionResponsibility(p4), exchanged = base3.current.lane !== base3.lane && players.find((q) => {
@@ -15606,8 +15606,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     apply(side, index, ids) {
       let preset = FORMATION_PRESETS[index];
       ids.forEach((i, slot) => {
-        let p4 = teams[side][i], [fc, fr] = preset.cells[slot], col2 = slot === 0 ? 0 : Math2.floor((fc + 0.5) * GRID_COLS / 15), row5 = Math2.floor((fr + 0.5) * GRID_ROWS / 9), home = cellPoint(side ? GRID_COLS - 1 - col2 : col2, side ? GRID_ROWS - 1 - row5 : row5);
-        p4.formationSlot = slot, p4.role = preset.roles[slot], p4.hx = home.x, p4.hy = home.y, p4.positionInstruction = positionInstructionFor(preset, slot), state.phase === "setup" && (p4.x = p4.tx = home.x, p4.y = p4.ty = home.y);
+        let p4 = teams[side][i], [fc, fr] = preset.cells[slot], col2 = slot === 0 ? 0 : Math2.floor((fc + 0.5) * GRID_COLS / 15), row5 = Math2.floor((fr + 0.5) * GRID_ROWS / 9), home2 = cellPoint(side ? GRID_COLS - 1 - col2 : col2, side ? GRID_ROWS - 1 - row5 : row5);
+        p4.formationSlot = slot, p4.role = preset.roles[slot], p4.hx = home2.x, p4.hy = home2.y, p4.positionInstruction = positionInstructionFor(preset, slot), state.phase === "setup" && (p4.x = p4.tx = home2.x, p4.y = p4.ty = home2.y);
       }), side === 0 && (state.formationIndex = index, state.customFormationCells = preset.cells.map((c) => c.slice()));
     }
   });
@@ -18444,7 +18444,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }
   function v434LooseDuties(players, ball, fixed) {
     let fixedIds = new Set([...fixed].map(v416PlayerId)), all = teams.flat(), tasks = players.filter((p4) => !fixedIds.has(p4.id) && !p4.stunned && !p4.role.includes("\u95E8\u5C06")).map((p4) => {
-      let shape = personalShape(p4, p4.side, ball), category = positionCategory(p4.role), dir9 = p4.side === 0 ? 1 : -1, depth4 = p4.side === 0 ? ball.x : 116.052631578947 - ball.x, home = p4.side === 0 ? shape.x : 116.052631578947 - shape.x, u = category === "defender" ? Math2.min(home, Math2.max(10.5, depth4 - 14)) : category === "forward" ? Math2.max(home, Math2.min(73.5, depth4 + 14)) : Math2.max(24.5, Math2.min(73.5, (home + depth4) / 2)), target2 = snapped({ x: p4.side === 0 ? u : 116.052631578947 - u, y: shape.y });
+      let shape = personalShape(p4, p4.side, ball), category = positionCategory(p4.role), dir9 = p4.side === 0 ? 1 : -1, depth4 = p4.side === 0 ? ball.x : 116.052631578947 - ball.x, home2 = p4.side === 0 ? shape.x : 116.052631578947 - shape.x, u = category === "defender" ? Math2.min(home2, Math2.max(10.5, depth4 - 14)) : category === "forward" ? Math2.max(home2, Math2.min(73.5, depth4 + 14)) : Math2.max(24.5, Math2.min(73.5, (home2 + depth4) / 2)), target2 = snapped({ x: p4.side === 0 ? u : 116.052631578947 - u, y: shape.y });
       return { id: p4.id, kind: "SHAPE", purpose: "loose-position", target: target2, shape, reason: "\u677E\u7403\u672A\u53C2\u4E0E\u8005\u6062\u590D\u672C\u65B9\u4FDD\u62A4\u3001\u5BBD\u5EA6\u4E0E\u4E0B\u4E00\u6B65\u63A5\u5E94\uFF0C\u4E0D\u9884\u5224\u4E89\u7403\u8D62\u5BB6", phaseSide: null, side: p4.side, ball: { ...ball }, age: 0 };
     });
     return { tasks, byPlayer: new Map(tasks.map((t) => [all.find((p4) => v416PlayerId(p4) === t.id), t])), danger: 0, context: "loose-positioning", policy: "v434-neutral-position-until-control" };
@@ -19260,14 +19260,14 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
         let choices = [];
         for (let p4 of clustered) {
           if (p4 === owner || isGoalkeeper(p4) || e.sharedExits?.has(p4)) continue;
-          let reaches = (e.trace.reachability || []).filter((v) => v.eligible && v.player === nameOf(p4)), involved = responders.has(p4) || reaches.length > 0, original = starts2.get(p4), planned = playerPoint(p4), home = cellOf(original), touched = e.contact && [e.contact.carrier, e.contact.challenger, e.contact.helper].includes(p4), start = Math2.max(
+          let reaches = (e.trace.reachability || []).filter((v) => v.eligible && v.player === nameOf(p4)), involved = responders.has(p4) || reaches.length > 0, original = starts2.get(p4), planned = playerPoint(p4), home2 = cellOf(original), touched = e.contact && [e.contact.carrier, e.contact.challenger, e.contact.helper].includes(p4), start = Math2.max(
             touched ? latestTouch + 0.02 : 0,
             p4 === e.actor && ["shoot", "pass"].includes(e.type) ? (e.releaseTime || 0) + 0.02 : 0,
             ...reaches.map((v) => (v.contactTime || 0) + 0.02),
             e.result.aerial || e.specialMoves?.length || e.trace.routine ? latestTouch + 0.02 : 0
           );
           if (start >= e.duration) continue;
-          let from = start === 0 ? original : samplePlayerMotion(e, p4, start).point, orig = home, base3 = home;
+          let from = start === 0 ? original : samplePlayerMotion(e, p4, start).point, orig = home2, base3 = home2;
           for (let [dc, dr] of [[0, 1], [0, -1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
             let col2 = base3.col + dc, row5 = base3.row + dr;
             if (col2 < 0 || row5 < 0 || col2 >= GRID_COLS || row5 >= GRID_ROWS || reserved.has(v45CellKey({ col: col2, row: row5 })) && finalKey(p4) !== v45CellKey({ col: col2, row: row5 }) || cellDistance(orig, { col: col2, row: row5 }) > 1) continue;
@@ -20028,7 +20028,7 @@ function afterMatch(L, s, c, f3, yearDay) {
     if (e.k === "\u5A5A\u793C") {
       if (e.fixture.id !== f3.id) throw Error("different wedding day");
       if (e.leave && row5) throw Error("player on leave played");
-      let home = c === f3.home, score = home ? [f3.result.home, f3.result.away] : [f3.result.away, f3.result.home];
+      let home2 = c === f3.home, score = home2 ? [f3.result.home, f3.result.away] : [f3.result.away, f3.result.home];
       e.follow = s.world.clubs[c].name + " " + score.join("\u6BD4") + " " + e.fixture.other + "\u3002" + A.name + (row5 ? "\u51FA\u573A\u3002" : e.leave ? "\u5728\u529E\u5A5A\u793C\u3002" : "\u6CA1\u6709\u51FA\u573A\u3002");
     } else {
       if (!eligible2.includes(a) || L.elig[a] === !1) return !0;
@@ -21305,11 +21305,11 @@ function frame3(s) {
 function chapters(s, w, rows3) {
   let L = s.life, c = s.club, f3 = w.games.find((g) => g.away !== null && g.result && [g.home, g.away].includes(c));
   if (!L || s.trialLife || !f3) return;
-  let op = f3.home === c ? f3.away : f3.home, rank2 = rows3.findIndex((v) => v.club === c) + 1, { home, away, penaltyWinner: pen } = f3.result, b2 = L.book ??= book(), F = frame3(s), date = matchDay(w), e = readDate(b2, F, {
+  let op = f3.home === c ? f3.away : f3.home, rank2 = rows3.findIndex((v) => v.club === c) + 1, { home: home2, away, penaltyWinner: pen } = f3.result, b2 = L.book ??= book(), F = frame3(s), date = matchDay(w), e = readDate(b2, F, {
     date,
     r: w.round,
     kind: w.kind,
-    g: f3.home === c ? [home, away] : [away, home],
+    g: f3.home === c ? [home2, away] : [away, home2],
     op,
     pen,
     rank: rank2,
@@ -21827,53 +21827,65 @@ function archive(s, rows3, champion) {
   };
 }
 function matchReport(game2, ids, f3) {
-  let goals = [], counts = [[0, 0, 0], [0, 0, 0]], score = [0, 0], home = ids.indexOf(f3.home);
+  let goals = [], counts = [[0, 0, 0], [0, 0, 0]], score = [0, 0], home2 = ids.indexOf(f3.home);
   for (let e of game2.state?.actionHistory || []) {
     let i = ["shoot", "carry", "pass"].indexOf(e.action);
     if (i >= 0 && counts[e.side] && counts[e.side][i]++, !!e.scoreAfter)
       for (let t = 0; t < 2; t++) {
         if (e.scoreAfter[t] > score[t]) {
           let [actor, n, kind] = scorer(e, t);
-          goals.push([e.round || 0, ids[t], n, e.scoreAfter[home], e.scoreAfter[1 - home], kind, ids[actor]]);
+          goals.push([e.round || 0, ids[t], n, e.scoreAfter[home2], e.scoreAfter[1 - home2], kind, ids[actor]]);
         }
         score[t] = e.scoreAfter[t];
       }
   }
-  return { goals, counts: [counts[home], counts[1 - home]] };
+  return { goals, counts: [counts[home2], counts[1 - home2]] };
 }
 
 // src/game/competition/schedule.js
 function createSeasonSchedule(clubs2, random2) {
   if (clubs2.length !== 10 || new Set(clubs2).size !== 10 || clubs2.some((id6) => id6 == null))
     throw new Error("\u4E00\u4E2A\u8D5B\u5B63\u9700\u8981\u5341\u652F\u4E0D\u540C\u7684\u7403\u961F");
-  return { leagueRounds: leagueSchedule(clubs2), cupOpening: cupOpeningDraw(clubs2, random2) };
+  let cupOpening = cupOpeningDraw(clubs2, random2), seats = [...clubs2];
+  return shuffle(seats, random2), { leagueRounds: leagueSchedule(seats), cupOpening };
 }
-function leagueSchedule(clubs2) {
-  let ring = [...clubs2], firstLeg = [];
-  for (let round = 0; round < clubs2.length - 1; round++) {
-    let fixtures = [];
-    for (let i = 0; i < clubs2.length / 2; i++) {
-      let left = ring[i], right = ring[ring.length - 1 - i];
-      fixtures.push(i === 0 && round % 2 ? [right, left] : [left, right]);
-    }
-    firstLeg.push(fixtures), ring.splice(1, 0, ring.pop());
-  }
-  return firstLeg.concat(firstLeg.map((round) => round.map(([home, away]) => [away, home])));
-}
-function cupOpeningDraw(clubs2, random2) {
-  let draw3 = [...clubs2];
+function shuffle(draw3, random2) {
   for (let i = draw3.length - 1; i > 0; i--) {
     let j = Math.floor(random2() * (i + 1));
     [draw3[i], draw3[j]] = [draw3[j], draw3[i]];
   }
+}
+var home = [
+  "100101010",
+  "101010101",
+  "010101001",
+  "101010110",
+  "010100101",
+  "101011010",
+  "010010101",
+  "101101010",
+  "011010101",
+  "010101010"
+];
+function leagueSchedule(clubs2) {
+  let seat = new Map(clubs2.map((club2, i) => [club2, i])), ring = [...clubs2], firstLeg = [];
+  for (let round = 0; round < clubs2.length - 1; round++) {
+    let fixtures = [];
+    for (let i = 0; i < clubs2.length / 2; i++) {
+      let left = ring[i], right = ring[ring.length - 1 - i];
+      fixtures.push(home[seat.get(left)][round] === "0" ? [right, left] : [left, right]);
+    }
+    firstLeg.push(fixtures), ring.splice(1, 0, ring.pop());
+  }
+  return firstLeg.concat(firstLeg.map((round) => round.map(([home2, away]) => [away, home2])));
+}
+function cupOpeningDraw(clubs2, random2) {
+  let draw3 = [...clubs2];
+  shuffle(draw3, random2);
   let byes = 2 ** Math.ceil(Math.log2(draw3.length)) - draw3.length, opening = [];
   for (let i = 0; i < byes; i++) opening.push([draw3.pop(), null]);
   for (; draw3.length; ) opening.push([draw3.pop(), draw3.pop()]);
-  for (let i = opening.length - 1; i > 0; i--) {
-    let j = Math.floor(random2() * (i + 1));
-    [opening[i], opening[j]] = [opening[j], opening[i]];
-  }
-  return opening;
+  return shuffle(opening, random2), opening;
 }
 
 // src/game/competition/season.js
@@ -21882,7 +21894,7 @@ var defaultPlan = () => ({ formation: 0, starters: Array.from({ length: 11 }, (_
 function createSeason(club2, random2 = Math.random, previous = null, options = {}) {
   if (!Number.isInteger(club2) || !CLUBS[club2] || previous && (previous.club !== club2 || currentWeek(previous))) throw Error("\u6559\u7EC3\u4E0E\u7403\u961F\u7ED1\u5B9A");
   if (previous && (blocked(previous) || waiting2(ensureCareer(previous)))) throw Error("\u8BF7\u5148\u5904\u7406\u6536\u4EF6\u7BB1");
-  let draw3 = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make2 = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home, away], i) => ({ id: kind + "-" + round + "-" + i, home, away, result: null })) });
+  let draw3 = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make2 = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home2, away], i) => ({ id: kind + "-" + round + "-" + i, home: home2, away, result: null })) });
   draw3.leagueRounds.forEach((pairs, i) => {
     weeks.push(make2("league", i + 1, pairs)), cupDates.has(i + 1) && weeks.push(make2("cup", cupDates.get(i + 1), i === 1 ? draw3.cupOpening : []));
   });
@@ -21918,8 +21930,8 @@ function compareRecord(a, b2) {
 }
 function table(s) {
   let played = s.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f3) => f3.result)), rows3 = CLUBS.map((_, club2) => standingsRow(club2));
-  for (let { home, away, result } of played)
-    tally(rows3[home], result.home, result.away), tally(rows3[away], result.away, result.home);
+  for (let { home: home2, away, result } of played)
+    tally(rows3[home2], result.home, result.away), tally(rows3[away], result.away, result.home);
   rows3.sort(compareRecord);
   let ranked = [];
   for (let start = 0; start < rows3.length; ) {
@@ -21928,8 +21940,8 @@ function table(s) {
     let group3 = rows3.slice(start, end);
     if (group3.length > 1) {
       let peers = new Map(group3.map((r) => [r.club, standingsRow(r.club)]));
-      for (let { home, away, result } of played)
-        !peers.has(home) || !peers.has(away) || (tally(peers.get(home), result.home, result.away), tally(peers.get(away), result.away, result.home));
+      for (let { home: home2, away, result } of played)
+        !peers.has(home2) || !peers.has(away) || (tally(peers.get(home2), result.home, result.away), tally(peers.get(away), result.away, result.home));
       group3.sort((a, b2) => compareRecord(peers.get(a.club), peers.get(b2.club)) || b2.w - a.w || a.club - b2.club);
     }
     ranked.push(...group3), start = end;
@@ -21974,7 +21986,7 @@ function recordResult(s, id6, result) {
 }
 function noteMatch(s, w, f3) {
   if (!f3.result || ![f3.home, f3.away].includes(s.club)) return;
-  let home = f3.home === s.club, opponent = home ? f3.away : f3.home, r = f3.result, a = home ? r.home : r.away, b2 = home ? r.away : r.home, deficit = home ? r.homeDeficit : r.awayDeficit;
+  let home2 = f3.home === s.club, opponent = home2 ? f3.away : f3.home, r = f3.result, a = home2 ? r.home : r.away, b2 = home2 ? r.away : r.home, deficit = home2 ? r.homeDeficit : r.awayDeficit;
   a > b2 && deficit >= 3 && remember(
     s,
     "turnaround",
@@ -22232,7 +22244,7 @@ function shootout(game2, ids, random2) {
 }
 function fixtureResult(game2, ids, w, f3, random2 = Math.random) {
   if (game2.state.phase !== "end") throw Error("\u6BD4\u8D5B\u5C1A\u672A\u7ED3\u675F");
-  let home = ids.indexOf(f3.home), away = 1 - home, cards = {}, energy = {};
+  let home2 = ids.indexOf(f3.home), away = 1 - home2, cards = {}, energy = {};
   for (let [side, id6] of ids.entries()) {
     cards[id6] = {}, energy[id6] = {};
     for (let p4 of [...game2.teams[side], ...game2.benches[side]]) energy[id6][p4.num] = p4.currentStamina;
@@ -22246,11 +22258,11 @@ function fixtureResult(game2, ids, w, f3, random2 = Math.random) {
   }
   let score = game2.state.score, homeDeficit = 0, awayDeficit = 0;
   for (let { scoreAfter: q } of game2.state.actionHistory || [])
-    q && (homeDeficit = Math.max(homeDeficit, q[away] - q[home]), awayDeficit = Math.max(awayDeficit, q[home] - q[away]));
-  let r = { report: matchReport(game2, ids, f3), appearances: appearances(game2, ids), home: score[home], away: score[away], homeDeficit, awayDeficit, cards, energy };
+    q && (homeDeficit = Math.max(homeDeficit, q[away] - q[home2]), awayDeficit = Math.max(awayDeficit, q[home2] - q[away]));
+  let r = { report: matchReport(game2, ids, f3), appearances: appearances(game2, ids), home: score[home2], away: score[away], homeDeficit, awayDeficit, cards, energy };
   if (w.kind === "cup" && r.home === r.away) {
     let p4 = shootout(game2, ids, random2);
-    r.penaltyWinner = p4.winner, r.penalties = [p4.score[home], p4.score[away]];
+    r.penaltyWinner = p4.winner, r.penalties = [p4.score[home2], p4.score[away]];
   }
   return r;
 }

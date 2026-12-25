@@ -1564,7 +1564,7 @@ function afterMatch(L, s2, c, f, yearDay) {
     if (e.k === "\u5A5A\u793C") {
       if (e.fixture.id !== f.id) throw Error("different wedding day");
       if (e.leave && row2) throw Error("player on leave played");
-      let home2 = c === f.home, score2 = home2 ? [f.result.home, f.result.away] : [f.result.away, f.result.home];
+      let home3 = c === f.home, score2 = home3 ? [f.result.home, f.result.away] : [f.result.away, f.result.home];
       e.follow = s2.world.clubs[c].name + " " + score2.join("\u6BD4") + " " + e.fixture.other + "\u3002" + A.name + (row2 ? "\u51FA\u573A\u3002" : e.leave ? "\u5728\u529E\u5A5A\u793C\u3002" : "\u6CA1\u6709\u51FA\u573A\u3002");
     } else {
       if (!eligible2.includes(a) || L.elig[a] === !1) return !0;
@@ -3121,11 +3121,11 @@ function brief(s2, d) {
 function chapters(s2, w, rows3) {
   let L = s2.life, c = s2.club, f = w.games.find((g) => g.away !== null && g.result && [g.home, g.away].includes(c));
   if (!L || s2.trialLife || !f) return;
-  let op = f.home === c ? f.away : f.home, rank = rows3.findIndex((v) => v.club === c) + 1, { home: home2, away, penaltyWinner: pen } = f.result, b = L.book ??= book(), F = frame(s2), date = matchDay(w), e = readDate(b, F, {
+  let op = f.home === c ? f.away : f.home, rank = rows3.findIndex((v) => v.club === c) + 1, { home: home3, away, penaltyWinner: pen } = f.result, b = L.book ??= book(), F = frame(s2), date = matchDay(w), e = readDate(b, F, {
     date,
     r: w.round,
     kind: w.kind,
-    g: f.home === c ? [home2, away] : [away, home2],
+    g: f.home === c ? [home3, away] : [away, home3],
     op,
     pen,
     rank,
@@ -3219,34 +3219,46 @@ function archive(s2, rows3, champion) {
 function createSeasonSchedule(clubs2, random2) {
   if (clubs2.length !== 10 || new Set(clubs2).size !== 10 || clubs2.some((id2) => id2 == null))
     throw new Error("\u4E00\u4E2A\u8D5B\u5B63\u9700\u8981\u5341\u652F\u4E0D\u540C\u7684\u7403\u961F");
-  return { leagueRounds: leagueSchedule(clubs2), cupOpening: cupOpeningDraw(clubs2, random2) };
+  let cupOpening = cupOpeningDraw(clubs2, random2), seats = [...clubs2];
+  return shuffle(seats, random2), { leagueRounds: leagueSchedule(seats), cupOpening };
 }
-function leagueSchedule(clubs2) {
-  let ring = [...clubs2], firstLeg = [];
-  for (let round = 0; round < clubs2.length - 1; round++) {
-    let fixtures = [];
-    for (let i = 0; i < clubs2.length / 2; i++) {
-      let left = ring[i], right = ring[ring.length - 1 - i];
-      fixtures.push(i === 0 && round % 2 ? [right, left] : [left, right]);
-    }
-    firstLeg.push(fixtures), ring.splice(1, 0, ring.pop());
-  }
-  return firstLeg.concat(firstLeg.map((round) => round.map(([home2, away]) => [away, home2])));
-}
-function cupOpeningDraw(clubs2, random2) {
-  let draw2 = [...clubs2];
+function shuffle(draw2, random2) {
   for (let i = draw2.length - 1; i > 0; i--) {
     let j = Math.floor(random2() * (i + 1));
     [draw2[i], draw2[j]] = [draw2[j], draw2[i]];
   }
+}
+var home = [
+  "100101010",
+  "101010101",
+  "010101001",
+  "101010110",
+  "010100101",
+  "101011010",
+  "010010101",
+  "101101010",
+  "011010101",
+  "010101010"
+];
+function leagueSchedule(clubs2) {
+  let seat = new Map(clubs2.map((club2, i) => [club2, i])), ring = [...clubs2], firstLeg = [];
+  for (let round = 0; round < clubs2.length - 1; round++) {
+    let fixtures = [];
+    for (let i = 0; i < clubs2.length / 2; i++) {
+      let left = ring[i], right = ring[ring.length - 1 - i];
+      fixtures.push(home[seat.get(left)][round] === "0" ? [right, left] : [left, right]);
+    }
+    firstLeg.push(fixtures), ring.splice(1, 0, ring.pop());
+  }
+  return firstLeg.concat(firstLeg.map((round) => round.map(([home3, away]) => [away, home3])));
+}
+function cupOpeningDraw(clubs2, random2) {
+  let draw2 = [...clubs2];
+  shuffle(draw2, random2);
   let byes = 2 ** Math.ceil(Math.log2(draw2.length)) - draw2.length, opening = [];
   for (let i = 0; i < byes; i++) opening.push([draw2.pop(), null]);
   for (; draw2.length; ) opening.push([draw2.pop(), draw2.pop()]);
-  for (let i = opening.length - 1; i > 0; i--) {
-    let j = Math.floor(random2() * (i + 1));
-    [opening[i], opening[j]] = [opening[j], opening[i]];
-  }
-  return opening;
+  return shuffle(opening, random2), opening;
 }
 
 // src/game/competition/season.js
@@ -3255,7 +3267,7 @@ var defaultPlan = () => ({ formation: 0, starters: Array.from({ length: 11 }, (_
 function createSeason(club2, random2 = Math.random, previous = null, options = {}) {
   if (!Number.isInteger(club2) || !CLUBS[club2] || previous && (previous.club !== club2 || currentWeek(previous))) throw Error("\u6559\u7EC3\u4E0E\u7403\u961F\u7ED1\u5B9A");
   if (previous && (blocked(previous) || waiting(ensureCareer(previous)))) throw Error("\u8BF7\u5148\u5904\u7406\u6536\u4EF6\u7BB1");
-  let draw2 = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home2, away], i) => ({ id: kind + "-" + round + "-" + i, home: home2, away, result: null })) });
+  let draw2 = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home3, away], i) => ({ id: kind + "-" + round + "-" + i, home: home3, away, result: null })) });
   draw2.leagueRounds.forEach((pairs, i) => {
     weeks.push(make("league", i + 1, pairs)), cupDates.has(i + 1) && weeks.push(make("cup", cupDates.get(i + 1), i === 1 ? draw2.cupOpening : []));
   });
@@ -3291,8 +3303,8 @@ function compareRecord(a, b) {
 }
 function table(s2) {
   let played = s2.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f) => f.result)), rows3 = CLUBS.map((_, club2) => standingsRow(club2));
-  for (let { home: home2, away, result } of played)
-    tally(rows3[home2], result.home, result.away), tally(rows3[away], result.away, result.home);
+  for (let { home: home3, away, result } of played)
+    tally(rows3[home3], result.home, result.away), tally(rows3[away], result.away, result.home);
   rows3.sort(compareRecord);
   let ranked = [];
   for (let start = 0; start < rows3.length; ) {
@@ -3301,8 +3313,8 @@ function table(s2) {
     let group2 = rows3.slice(start, end);
     if (group2.length > 1) {
       let peers = new Map(group2.map((r) => [r.club, standingsRow(r.club)]));
-      for (let { home: home2, away, result } of played)
-        !peers.has(home2) || !peers.has(away) || (tally(peers.get(home2), result.home, result.away), tally(peers.get(away), result.away, result.home));
+      for (let { home: home3, away, result } of played)
+        !peers.has(home3) || !peers.has(away) || (tally(peers.get(home3), result.home, result.away), tally(peers.get(away), result.away, result.home));
       group2.sort((a, b) => compareRecord(peers.get(a.club), peers.get(b.club)) || b.w - a.w || a.club - b.club);
     }
     ranked.push(...group2), start = end;
@@ -3347,7 +3359,7 @@ function recordResult(s2, id2, result) {
 }
 function noteMatch(s2, w, f) {
   if (!f.result || ![f.home, f.away].includes(s2.club)) return;
-  let home2 = f.home === s2.club, opponent = home2 ? f.away : f.home, r = f.result, a = home2 ? r.home : r.away, b = home2 ? r.away : r.home, deficit = home2 ? r.homeDeficit : r.awayDeficit;
+  let home3 = f.home === s2.club, opponent = home3 ? f.away : f.home, r = f.result, a = home3 ? r.home : r.away, b = home3 ? r.away : r.home, deficit = home3 ? r.homeDeficit : r.awayDeficit;
   a > b && deficit >= 3 && remember(
     s2,
     "turnaround",
@@ -4419,7 +4431,7 @@ function standings(s2, short = !1) {
 function mail(s2, short, only = !1) {
   return s2.draft.active ? "<p>\u8BF7\u5148\u8865\u9F50\u6CE8\u518C\u540D\u5355\u3002</p>" + nextAction(s2) : [...s2.inbox].sort((a, b) => +!!(b.choices && !b.answer) - +!!(a.choices && !a.answer)).slice(0, only ? 1 : short ? 3 : void 0).map((m) => "<article><small>" + dateLabel(s2, m.day) + "</small><h4>" + esc(m.title) + "</h4><p>" + esc(m.body) + "</p>" + (m.arc != null ? scene2(s2, m) : "") + (m.arc == null && m.uid && s2.world.clubs[s2.club].shirts.includes(m.uid) ? btn("profile/" + (s2.world.clubs[s2.club].shirts.indexOf(m.uid) + 1), "\u67E5\u770B\u7403\u5458", "link") : "") + (m.answer ? "<strong>\u5DF2\u9009\u62E9\u3000" + esc(m.answer) + "</strong>" + (m.resolution ? "<p>" + esc(m.resolution) + "</p>" : "") : m.choices && m !== waiting(s2) ? "<small>\u8BF7\u5148\u5904\u7406\u4E0A\u65B9\u7684\u51B3\u5B9A</small>" : m.choices ? '<div class="actions">' + m.choices.map(([k, t]) => btn("answer/" + m.id + "/" + k, esc(t))).join("") + "</div>" : "") + "</article>").join("") || "<p>\u6682\u65E0\u6D88\u606F</p>";
 }
-function home(s2) {
+function home2(s2) {
   let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], rows3 = table(s2), rank = rows3.findIndex((r) => r.club === s2.club), action = s2.prepared === w?.kind + "-" + w?.round, headline = w ? '<div class="line"><small>' + label(w) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark2(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark2(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u8C03\u6574\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E</small><h2>\u8054\u8D5B\u7B2C " + (rank + 1) + " \u540D</h2><p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[rows3[0].club] + "\u3000 /\u3000 \u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + nextAction(s2), games3 = s2.weeks.flatMap((w2) => w2.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse();
   return '<div class="metrics">' + [["\u8054\u8D5B\u6392\u540D", rows3[rank].played ? rank + 1 + " / 10" : "\u672A\u8D5B"], ["\u8054\u8D5B\u79EF\u5206", rows3[rank].pts], ["\u8D5B\u5B63\u76EE\u6807", "\u524D " + t.target + " \u540D"], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + '</div><div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card2("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + card2("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card2("\u8FD1\u671F\u8D5B\u679C", games3.length ? games3.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
 }
@@ -4449,7 +4461,7 @@ function league(s2) {
   return '<div class="cols"><div>' + card2("\u8054\u8D5B\u79EF\u5206\u699C", standings(s2)) + card2("\u5386\u5C4A\u8D5B\u4E8B", history || "<p>\u7B2C\u4E00\u8D5B\u5B63\u8FDB\u884C\u4E2D</p>") + "</div><div>" + card2("\u676F\u8D5B", cups) + card2("\u5C04\u624B\u699C \xB7 \u542B\u676F\u8D5B", grid(["\u7403\u5458", "\u7403\u961F", "\u573A", "\u7403", "\u52A9"], scorers.map(([uid, a]) => row([reportLink(s2, uid), Object.keys(a.teams).map((k) => CLUBS[k]).join(" / "), a.games, a.goals, a.assists])))) + "</div></div>" + card2("\u8D5B\u5236\u8BF4\u660E", "<p>\u8054\u8D5B\u4E3B\u5BA2\u573A\u5404\u4EA4\u624B\u4E00\u6B21\u3002\u80DC 3 \u5206\uFF0C\u5E73 1 \u5206\u3002\u4F9D\u6B21\u6BD4\u8F83\u79EF\u5206\u3001\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u3001\u540C\u5206\u961F\u4E4B\u95F4\u7684\u79EF\u5206\u3001\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u3001\u603B\u80DC\u573A\u3001\u56FA\u5B9A\u7F16\u53F7\u3002\u676F\u8D5B\u6253\u5E73\u76F4\u63A5\u70B9\u7403\u3002</p><p>\u8054\u8D5B\u7D2F\u8BA1\u4E94\u573A\u9886\u9EC4\u505C\u4E0B\u4E00\u573A\u8054\u8D5B\u3002\u7EA2\u724C\u505C\u4E0B\u4E00\u573A\u540C\u9879\u8D5B\u4E8B\uFF0C\u8F6E\u7A7A\u4E0D\u62B5\u505C\u8D5B\u3002\u4F53\u80FD\u6BCF\u5929\u6062\u590D 7.5\u3002\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u53D6\u524D\u4E09\u540D\u4E2D\u8F83\u5F00\u5B63\u5B9E\u529B\u6392\u540D\u63D0\u5347\u6700\u591A\u8005\uFF0C\u63D0\u5347\u76F8\u540C\u65F6\u53D6\u8054\u8D5B\u540D\u6B21\u8F83\u9AD8\u8005\u3002</p>");
 }
 function office(s2, tab2, slot2, pick2, state) {
-  let me = s2.world.people[s2.world.managerId], t = s2.world.clubs[s2.club], main = () => ({ journal: () => lifeLog(s2), draft: () => draftView(s2, state), board: () => board(s2), market: () => marketView(s2, state), news: () => logView(s2, state), home: () => home(s2), team: () => team(s2, pick2), mail: () => card2("\u6536\u4EF6\u7BB1", mail(s2, !1)), tactics: () => tactics(s2), calendar: () => calendar(s2), league: () => league(s2), boss: () => honours(s2), save: () => '<div class="slots">' + files(!0) + "</div>" + recover() + card2("\u6F14\u7B97\u8BBE\u7F6E", "<p>\u8FDB\u5165\u6BD4\u8D5B\u65E5\u540E\uFF0C\u7A7A\u95F2\u65F6\u63D0\u524D\u6F14\u7B97\u5176\u4ED6\u7403\u961F\u7684\u6BD4\u8D5B\u3002\u4E0D\u4F1A\u66FF\u4F60\u8E22\u672C\u961F\u6BD4\u8D5B\uFF0C\u70B9\u51FB\u5B8C\u6210\u672C\u8F6E\u540E\u624D\u4FDD\u5B58\u7ED3\u679C\u3002\u82E5\u8BBE\u5907\u53D1\u70ED\u6216\u6BD4\u8D5B\u4E0D\u6D41\u7545\uFF0C\u53EF\u968F\u65F6\u56DE\u5230\u8FD9\u91CC\u5173\u95ED\u3002</p>" + btn("parallel", s2.world.parallel ? "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5F00" : "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5173")) + card2("\u672C\u673A\u5B58\u6863", '<p>\u6BCF\u573A\u8D5B\u679C\u548C\u7BA1\u7406\u51B3\u5B9A\u81EA\u52A8\u4FDD\u5B58\u3002\u6BD4\u8D5B\u4E2D\u9000\u51FA\u4F1A\u56DE\u5230\u8D5B\u524D\u3002\u5BFC\u5165\u524D\u53EF\u5148\u5BFC\u51FA\u5F53\u524D\u8FDB\u5EA6\u3002</p><div class="actions">' + btn("copy", "\u53E6\u5B58\u5230\u7A7A\u6863") + btn("menu", "\u8FD4\u56DE\u4E3B\u83DC\u5355") + "</div>") })[tab2]();
+  let me = s2.world.people[s2.world.managerId], t = s2.world.clubs[s2.club], main = () => ({ journal: () => lifeLog(s2), draft: () => draftView(s2, state), board: () => board(s2), market: () => marketView(s2, state), news: () => logView(s2, state), home: () => home2(s2), team: () => team(s2, pick2), mail: () => card2("\u6536\u4EF6\u7BB1", mail(s2, !1)), tactics: () => tactics(s2), calendar: () => calendar(s2), league: () => league(s2), boss: () => honours(s2), save: () => '<div class="slots">' + files(!0) + "</div>" + recover() + card2("\u6F14\u7B97\u8BBE\u7F6E", "<p>\u8FDB\u5165\u6BD4\u8D5B\u65E5\u540E\uFF0C\u7A7A\u95F2\u65F6\u63D0\u524D\u6F14\u7B97\u5176\u4ED6\u7403\u961F\u7684\u6BD4\u8D5B\u3002\u4E0D\u4F1A\u66FF\u4F60\u8E22\u672C\u961F\u6BD4\u8D5B\uFF0C\u70B9\u51FB\u5B8C\u6210\u672C\u8F6E\u540E\u624D\u4FDD\u5B58\u7ED3\u679C\u3002\u82E5\u8BBE\u5907\u53D1\u70ED\u6216\u6BD4\u8D5B\u4E0D\u6D41\u7545\uFF0C\u53EF\u968F\u65F6\u56DE\u5230\u8FD9\u91CC\u5173\u95ED\u3002</p>" + btn("parallel", s2.world.parallel ? "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5F00" : "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5173")) + card2("\u672C\u673A\u5B58\u6863", '<p>\u6BCF\u573A\u8D5B\u679C\u548C\u7BA1\u7406\u51B3\u5B9A\u81EA\u52A8\u4FDD\u5B58\u3002\u6BD4\u8D5B\u4E2D\u9000\u51FA\u4F1A\u56DE\u5230\u8D5B\u524D\u3002\u5BFC\u5165\u524D\u53EF\u5148\u5BFC\u51FA\u5F53\u524D\u8FDB\u5EA6\u3002</p><div class="actions">' + btn("copy", "\u53E6\u5B58\u5230\u7A7A\u6863") + btn("menu", "\u8FD4\u56DE\u4E3B\u83DC\u5355") + "</div>") })[tab2]();
   s2.draft.active && tab2 !== "save" && (tab2 = "draft");
   let unread = s2.inbox.filter((m) => !m.read || m.choices && !m.answer).length;
   return '<div class="shell"><aside>' + logo + "<nav>" + Object.entries(navs).filter(([k]) => !s2.draft.active || k === "draft" || k === "save").map(([key3, label2]) => {
