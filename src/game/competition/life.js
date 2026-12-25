@@ -465,7 +465,7 @@ export function reviewLife(L,s){
  for(const e of L.history)if(e.review&&!e.follow&&e.year<s.season){
    const dest=s.world.clubs.find(t=>t.shirts.includes(e.a));
    const ct=s.world.contracts[e.a];
-   if(dest?.id===e.c&&e.k==='转会'&&ct?.until>=s.season&&L.people[e.a].release?.end>=s.season)continue;
+   if(dest?.id===e.c&&(e.k==='转会'||e.social?.request)&&ct?.until>=s.season&&L.people[e.a].release?.end>=s.season)continue;
    e.follow=dest?.id===e.c?'新季仍在原队，合同至第'+ct.until+'季。':dest?'新季注册在'+dest.name+'。':'新赛季未在联赛名单中。';
    e.reviewYear=s.season;e.destination=dest?.id??null;
  }
@@ -484,7 +484,7 @@ export function dayLife(L,s,d,H,choose){
    item.due=d+1;continue;
   }
   if(k==='破冰'&&rel(s,a,b)>0)continue;
-  if(k==='转会'&&(L.people[a].release||rel(s,a,b)>=0&&!prev.fight||
+  if(k==='转会'&&(L.people[a].release||L.history.some(v=>v.social?.request&&v.year===s.season&&v.a===a)||rel(s,a,b)>=0&&!prev.fight||
     L.history.some(v=>v.year===s.season&&v.c===c&&v.a===a&&v.k==='转会')))continue;
   decide(L,s,scene(L,s,c,k,a,b,d,H[a],rng(prev.id,T),prev),choose);
  }
