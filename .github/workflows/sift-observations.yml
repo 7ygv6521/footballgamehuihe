@@ -19,7 +19,8 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            src/game
+            src
+            public/animation-v4
             scripts/voices
       - uses: actions/setup-node@v4
         with:
@@ -58,6 +59,13 @@ jobs:
             grep '^RESULT' "$seed.out"
             sed 's/^/FRAME /' "observations/$seed.jsonl"
           done
+      - name: Include dependencies required by the handoff replay
+        if: matrix.offset == 0
+        run: |
+          mkdir -p observations/replay
+          cp -r src scripts package.json trials observations/replay/
+          rm observations/replay/scripts/voices/observe-local.mjs
+          cp .github/workflows/sift-observations.yml observations/
       - uses: actions/upload-artifact@v4
         with:
           name: season-facts-${{ matrix.offset }}
