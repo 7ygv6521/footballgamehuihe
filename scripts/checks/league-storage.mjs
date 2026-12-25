@@ -26,6 +26,15 @@ function auditSchedule(){
  const seen=new Set(),bye=ids.map(()=>0);
  for(let i=0;i<1000;i++){
   const {leagueRounds:l,cupOpening:o}=createSeasonSchedule(ids,seeded(i+312));
+  assert.deepEqual(createSeasonSchedule(ids,seeded(i+312)),{leagueRounds:l,cupOpening:o});
+  for(const c of ids){
+   const venues=l.map(g=>g.some(([h])=>h===c)?'H':'A').join('');
+   assert(!/HHH|AAA/.test(venues));
+   assert.equal(venues.split('H').length-1,9);
+   assert([4,5].includes(venues.slice(0,9).split('H').length-1));
+   for(let n=1;n<=18;n++)assert(Math.abs((venues.slice(0,n).split('H').length-1)*2-n)<=2);
+  }
+  assert.deepEqual(l.slice(9),l.slice(0,9).map(g=>g.map(([h,a])=>[a,h])));
   seen.add(JSON.stringify(l));assert.equal(l.length,18);
   assert.equal(new Set(l.flat().map(([h,a])=>h+'/'+a)).size,90);
   for(const r of l)assert.equal(new Set(r.flat()).size,10);
@@ -33,6 +42,7 @@ function auditSchedule(){
   assert.deepEqual(o.flat().filter(x=>x!==null).sort(),ids);
   for(const [h,a] of o)if(a===null)bye[h]++;
  }
+ assert(seen.size>990);
  console.log('SCHEDULE',JSON.stringify({seeds:1000,variants:seen.size,bye}));
 }
 function finishYear(){
@@ -69,8 +79,10 @@ function play(w,f){
 function career(){
  for(let year=1;year<=80;year++){
   const prior=s,order=prior?table(prior).map(t=>t.club).reverse():null;
-  s=createSeason(club,rng,s,{worldId:'full',mode:'random',seed});ready();
+  s=createSeason(club,prior?seeded(prior.world.seed+prior.season*7381):rng,s,{worldId:'full',mode:'random',seed});ready();
   if(order){
+   const pairings=t=>t.weeks.filter(w=>w.kind==='league').map(w=>w.games.map(f=>[f.home,f.away]));
+   assert.notDeepEqual(pairings(prior),pairings(s));
    assert.deepEqual(s.draft.order,order);
    assert.deepEqual(s.history.at(-1).table,table(prior));assert.equal(s.history.at(-1).cup,cupWinner(prior));
    for(const [k,v] of Object.entries(prior.discipline))if(v.ban>0){assert.equal(s.discipline[k].ban,v.ban);transitions++}
@@ -85,17 +97,21 @@ function career(){
    const w=currentWeek(s);
    let left=80;
    while(!advanceDate(s,table(s))){assert(--left>0);ready()}
-   for(const f of w.games.filter(f=>f.away!==null))play(w,f);
+   for(const f of w.games.filter(f=>f.away!==null)){
+    play(w,f);
+    if(process.env.LEGACY==='1'&&fixtures===1){
+     s.revision=7;s.session='legacy-01';
+     fs.writeFileSync('snaps/0.json',JSON.stringify(s));
+     return;
+    }
+   }
    ready();
   }
   finishYear();completed++;
   const raw=JSON.stringify(s);
   if(snapshots)fs.writeFileSync('snaps/'+year+'.json',raw);
   if(year===1||year%10===0||raw.length>4500000)console.log('SIZE',year,raw.length);
-  if(raw.length>4500000){
-    assert.throws(()=>decode(raw),/文件太大/);overflows++;
-    console.log('LIMIT',JSON.stringify({seed,year,size:raw.length,top:Object.entries(s).map(([k,v])=>[k,JSON.stringify(v)?.length]).sort((a,b)=>b[1]-a[1]).slice(0,5)}));break
-  }
+  if(raw.length>4500000)overflows++;
   s=decode(raw);
  }
 }
@@ -115,4 +131,5 @@ function discipline(){
  console.log('CARDS_OK');
 }
 if(snapshots)fs.mkdirSync('snaps',{recursive:true});
-auditSchedule();career();console.log('TOTAL',JSON.stringify({seed,completed,fixtures,activeChecks,transitions,overflows}));discipline();
+if(process.env.LEGACY==='1'){career();process.exit(0)}
+auditSchedule();career();assert.equal(completed,80);assert.equal(fixtures,7920);console.log('TOTAL',JSON.stringify({seed,completed,fixtures,activeChecks,transitions,overflows}));discipline();
