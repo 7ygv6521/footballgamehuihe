@@ -1,3 +1,4 @@
+import {intervene,optionsFor} from './story-decisions.js';
 import {subject,recentTopics,cost} from './story-memory.js';
 import {officeScene,quote} from './story-context.js';
 import {timetable,locations,available,reserve} from './routine.js';
@@ -184,7 +185,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   e.remote=true;e.lines=[say(z,'上次'+prev.item+'的纪念册做好了，寄到基地还是托助教带回去？'),say(x,'还有一本能给'+y+'吗？')];
   e.choices=['寄到基地','让队员选收件方式','请助教代收'];
  }
- return officeScene(e,L,s,h);
+ return optionsFor(officeScene(e,L,s,h),L,s,h);
 }
 
 // Respond in the other character's own voice. Start with the actual situation.
@@ -264,7 +265,11 @@ function decide(L,s,e,choose){
  const p=.54+.07*trust+.07*pair-.04*A.firm+.03*B.care+.025*U.care;
  let ok=chance(p+[.18,.07,-.14][j]),f='',again;
  const friends=n=>change(L,s,e,a,b,n),boss=n=>change(L,s,e,a,m,n),official=n=>change(L,s,e,a,u,n);
- switch(k){
+ const code=e.actions?.[j];
+ if(code){
+  e.policy=code;
+  f=intervene({e,L,s,code,person:A,peer:B,coach:boss,friends,official,chance,trust,pair,staff:U,boardBond:rel(s,m,u)});
+ }else switch(k){
  case '物品':{
   const row=rows.find(w=>w.key===e.row);
   if(ok){
@@ -354,6 +359,7 @@ function decide(L,s,e,choose){
  e.result=f;
  const comb=(id,M,options)=>pool(L,c,'result:'+id+':'+M,options,rng('var',e.id,s.world.seed));
  if(k==='机会'&&e.track)e.result=j===0?x+'要等下一场名单，停赛顺延。':x+'接受两场内出战一次的约定，停赛不算。';
+ if(!code){
  if(k==='物品'&&!ok)e.result='关于'+e.item+'的争执还没结束。'+f;
  if(k==='兑现'){
    const response=[x+'听完你解释上次的用人安排，', '助教和你一起把当时的名单摊在'+x+'面前。'+x, '你当面向'+x+'道了歉。他'][j];
@@ -380,6 +386,7 @@ function decide(L,s,e,choose){
  }
  if(k==='回礼'&&e.remote)e.result=ok?'两本纪念册都送到了基地。':'只有一本纪念册，'+x+'让助教把它留给了'+y+'。';
  if(k==='破冰'&&e.remote)e.result=ok?x+'在电话里同意下次再和'+y+'搭档。':j===2?'两个人暂时分开练，谁也没先开口。':x+'没接'+(j===0?'助教':'你')+'的电话。';
+ }
  if(k==='家事'&&(j===0||ok))reserve(L,s.season,d+1,[a,b]);
  if(again&&d<118)L.calls.push({due:Math.min(120,d+1+Math.floor(rr()*3)),parent:e.id,k:again});
  if(e.track)L.open.push(e.id);
@@ -413,6 +420,10 @@ export function afterMatch(L,s,c,f,yearDay){
     }else{
      if(!row)return true;
      e.follow=A.name+'下一次出场'+(row[1]?'打进'+row[1]+'球。':'仍没有进球。');
+     if(e.assistReview){
+      e.follow+='助攻'+(row[2]||0)+'次。';
+      if(row[2])change(L,s,e,a,e.coach,1);
+     }
     }
   }
   e.followDay=yearDay;return false;

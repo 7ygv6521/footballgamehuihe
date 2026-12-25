@@ -188,7 +188,26 @@ function handle(){
    assert.equal(JSON.stringify(s.plan),was);
    continue;
   }
-  const e=u.queue[0];response(s,e.id,choose(e));normal++;
+  const e=u.queue[0];
+  if(e.actions){
+   assert.equal(e.choices.length,3);assert.equal(new Set(e.choices).size,3);
+   const key='variants/'+e.k;
+   if((stats[key]||0)<4){
+    const seen=new Set();
+    for(let j=0;j<3;j++){
+     const test=structuredClone(s);
+     response(test,e.id,j);
+     const done=test.life.history.at(-1);
+     assert(done.answer===e.choices[j]&&done.result&&(!e.actions[j]||e.actions[j]===done.policy));
+     assert.deepEqual(test.plan,s.plan);
+     const person=test.life.people[e.a];
+     // Compare persistent outcomes without title, dialog, or selected option.
+     seen.add(JSON.stringify([test.world.contracts[e.a],person.chance,person.rest,person.scars,person.gear,done.effects,done.left,done.assistReview,done.review,done.track,test.life.calls]));
+    }
+    add(key);add('branchCount/'+seen.size);
+   }
+  }
+  response(s,e.id,choose(e));normal++;
  }
 }
 function startFrame(){
