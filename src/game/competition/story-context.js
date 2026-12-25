@@ -102,7 +102,7 @@ export function officeScene(e,L,s,h){
   add('both',ast>0,P('昨晚进球和助攻都有了。今天记者要我挑一个讲，我想听听你们怎么选。'),Q('讲助攻。进球他们已经放了十几遍了。'));
   add('loss',last.gf<last.ga,P('昨天输了，进球的照片我想自己留着。采访要不就算了？'),Q('真要去的话，我陪你。'));
   add('team',true,P('我想看看昨天我进球时，场边都在干什么。'),Q('我去问问摄影师，看他有没有拍到替补席。'));
-  add('press',true,P('昨天记者问我进球的事。我想带个队友一起去，想让大家也听听他的说法。'),Q('我先问一句，能说实话吗？'));
+  add('press',true,P('队报想给我做一期专访。能让'+y+'陪我去吗？'),Q('能说实话吗？比如你赛前连球鞋都穿反了。'));
   add('replay',true,P('我想把昨天的进球存一份，回头给家里人看。'),Q('我替你问过了，转播组能把原片拷出来。要不要？'));
   break}
  case '身体':{
@@ -193,6 +193,17 @@ export function officeScene(e,L,s,h){
   const repeats=v=>heard.has(strip(e.lines.concat(render(v)),e.actors));
   const selected=openers.sort((p,q)=>Number(repeats(p))-Number(repeats(q))||age(q.id)-age(p.id))[0];
   e.story.angle=selected.id;e.lines.push(...render(selected));
+  if(k==='闪光'){
+   // Same three commitments. Say explicitly what happens to the player's
+   // proposal if the coach prefers another way to mark the game.
+   const media=['press','assist','both','loss'].includes(selected.id);
+   e.choices=[
+    media?'不做专访，让'+x+'挑件纪念品':'让'+x+'挑一件实物留念',
+    '安排'+x+'和'+y+'一起接受采访',
+    '让'+x+'在队报上公开感谢'+y
+   ];
+   e.interview=media;
+  }
  }
  return e;
 }

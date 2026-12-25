@@ -957,8 +957,8 @@ function incident(C,m,kind){
    lines.push(y+'请'+w+'来拍了段开箱视频。',say(a,'我自己还没发过照片，他倒先给全网看完了。'),j+'已经接到了赞助商的合作邀请。');
    offer('edit','由物主决定视频去留和是否接广告','原视频暂时下架。'+x+'亲自跟赞助商谈条件。');
   }else if(mode==='customs'){
-   lines.push(y+'在帮俱乐部清点捐赠品，给它贴了一张“俱乐部资产”的标签。'+j+'在捐赠清单上签了字。',say(z,'谁让你摆在那堆捐赠品里？'));
-   offer('proof','请'+N(u)+'调出入库录像','你让双方都先别动东西，看是谁把它放过去的。');
+   lines.push(y+'清点捐赠品时，给它贴了张“俱乐部资产”的标签。',say(a,'谁说我要捐了？'),say(z,'那是谁放进捐赠箱的？'));
+   offer('proof','请'+j+'调出入库录像','你让双方都先别动东西，看是谁把它放过去的。');
   }else if(mode==='lucky'){
    lines.push(y+'认定这是球队的吉祥物，提议在下场比赛时把它摆进更衣室。',say(a,'要是输了，谁负责拦着他们别往垃圾桶里扔？'));
    offer('charm','借球队一场，先找物主征求同意','你让'+y+'签收保管，赢了也得归还。');
@@ -1063,8 +1063,8 @@ function settleIncident(C,o,m){
     if(bid)friend(a,h,1);
    }else if(k==='proof'){
     const mix=item.movedBy?item.movedBy===z:draw([F.seed,o.id,a,z,'legacy-custody'].join('/'))<.5;
-    tell(mix?'录像里，'+y+'为了腾地方，把东西搬进了捐赠区。随后他自己来贴了标签。':'画面里是'+x+'亲手放进去的。'+y+'要求他倒回去再看一次。');
-    tell('更正了登记后，东西归还物主。');friend(a,z,mix?-1:1);path.push(mix?'labeler':'owner');
+    tell(mix?'录像里，'+y+'为了腾地方，把东西搬进了捐赠区。随后他自己来贴了标签。':'录像里，'+x+'亲手把东西放进了捐赠箱。'+y+'按了回放。');
+    tell(mix?'俱乐部改了登记，把东西还给了'+x+'。':x+'拿回东西，向'+y+'道了歉。');friend(a,z,mix?-1:1);path.push(mix?'labeler':'owner');
    }else if(k==='edit'){
     const agree=tryFor('edit',value+.07*P(a).aim);
     tell(agree?x+'同意接广告，条件是'+y+'和'+w+'按原样把东西装回去，让他再拆一次。':'视频删了。'+x+'拒绝了广告，请两人当面把东西装回原样。');

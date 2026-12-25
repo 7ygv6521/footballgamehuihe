@@ -319,7 +319,7 @@ function decide(L,s,e,choose){
   f=j===0?(ok?x+'终于拨通了电话，把手机也递给了'+y+'。':'电话没人接，'+y+'陪他在门口坐了一会儿。'):j===1?(ok?x+'和'+y+'约好下次一起看比赛录像。':x+'想先自己静一静。'):ok?x+'写了一封告别信。':x+'觉得没人关心这件事。';
   if(j===0||j===1&&ok)friends(1);if(j>0)boss(ok?1:-1);break;
  case '闪光':
-  if(j===0){const item=pool(L,c,'纪念',rows[3].items,rr);A.gear.push({item,id:e.id,year:e.year});f=x+'选了'+item+'，说要好好留着。';if(ok)boss(1)}
+  if(j===0){const item=pool(L,c,'纪念',rows[3].items,rr);A.gear.push({item,id:e.id,year:e.year});f=(e.interview?'专访取消了。':'')+x+'选了'+item+'，说要好好留着。';if(ok)boss(1)}
   else{f=j===1?(ok?y+'也走到镜头前，和'+x+'一人回答了一个问题。':y+'谢绝出镜，留在通道里等队友。'):(ok?x+'特意点名感谢了'+y+'。':x+'只说了句感谢全队，没提具体名字。');if(ok)friends(1)}break;
  case '低谷':
   f=[x+'看完了自己几次没能得分的录像。',y+'留下来陪'+x+'练射门。',x+'独自待了一天。'][j];if(j===1)friends(ok?1:0);else if(ok)boss(1);e.track=true;break;
