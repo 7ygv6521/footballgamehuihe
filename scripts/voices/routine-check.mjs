@@ -184,7 +184,41 @@ function handle(){
      }
      decisionMs+=performance.now()-t;
     }
-    const was=JSON.stringify(s.plan);
+    if(e.family==='social'){
+     const html=popup(s);
+     assert(html.includes('chapter/'+e.id+'/0')&&html.includes(e.title));
+     const again=decode(JSON.stringify(s));assert.equal(html,popup(again));
+     const outcome=[];
+     for(let i=0;i<Math.max(e.choices.length,1);i++){
+       const x=decode(JSON.stringify(s));resolveChapter(x,e.id,i);
+       const h=x.life.history.at(-1);
+       assert.equal(h.id,e.id);assert.deepEqual(x.plan,s.plan);
+       if(h.social.swap){
+         const pairs=x.life.lodging.pairs;
+         assert.equal(new Set(pairs.flat()).size,pairs.length*2);
+         assert.deepEqual(pairs.flat().sort(),u.lodging.pairs.flat().sort());
+         if(!i&&h.social.accepted){
+           assert(pairs.some(p=>p.includes(h.a)&&p.includes(h.social.c)));
+           assert(pairs.some(p=>p.includes(h.b)&&p.includes(h.social.d)));
+           assert.equal(x.life.roommates[h.a],h.social.c);
+         }else assert.deepEqual(pairs,u.lodging.pairs);
+       }
+       if(h.social.request){
+         const src=x.life.history[h.social.source-1];assert.equal(src.usage.length,6);
+         assert(src.usage.slice(-2).every(t=>!t.played));
+         assert.equal(!!x.life.people[h.a].release,h.decision==='release');
+       }
+       if(h.social.absent){
+         const src=x.life.history[h.social.source-1];
+         assert.equal(src.outcome,'unresolved');assert.equal(src.b,h.social.absent);
+         assert(h.b!==src.b&&!h.actors.includes(src.b));
+       }
+       assert(lifeLog(x).includes(h.title));assert.deepEqual(decode(JSON.stringify(x)).life.history.at(-1),JSON.parse(JSON.stringify(h)));
+       outcome.push(JSON.stringify([x.life.roommates,h.effects,h.decision]));
+     }
+     if(outcome.length>1)add('socialOutcomes/'+new Set(outcome).size);
+   }
+   const was=JSON.stringify(s.plan);
    resolveChapter(s,e.follow||e.id,e.choices?.length?+(rng(e.key)()<.5):0);
    assert.equal(JSON.stringify(s.plan),was);
    continue;
@@ -510,7 +544,7 @@ for(year=1;year<=10;year++){
    if(e.k==='婚礼'&&e.leave)assert(!s.weeks.flatMap(w=>w.games).find(g=>g.id===e.fixture.id).lineups[s.club].some(v=>v[0]===e.a));
    if(e.k==='手记'&&e.later)assert(e.follow);
    if(e.lines.some(l=>typeof l==='string'&&/undefined|NaN|\[object Object\]/.test(l)))throw Error(e.title);
-   examples.push({year,thread:e.thread,aimLog:e.aimLog,agreement:e.agreed,terms:e.terms?.scope,origin:e.origin,support:e.support,stake:e.stake,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
+   examples.push({year,social:e.social,decision:e.decision,consider:e.consider,usage:e.usage,thread:e.thread,aimLog:e.aimLog,agreement:e.agreed,terms:e.terms?.scope,origin:e.origin,support:e.support,stake:e.stake,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
  }
  yearsLog.push([h.length,h.filter(e=>!e.prev).length,h.filter(e=>e.choices.length>0).length,h.filter(e=>e.follow).length,h.filter(e=>e.family==='private').length,h.filter(e=>e.family==='private'&&e.choices.length).length]);
  const roots=s.life.history.filter(e=>e.year===year&&!e.prev);
