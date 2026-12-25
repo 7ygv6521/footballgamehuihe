@@ -7,12 +7,16 @@ import {dateLabel,matchDay,mine,waiting,wages} from './calendar.js';
 import {powerRank} from './honours.js';
 import {PLAYER_DATA} from '../data/player-data.js';
 import {levels,styles} from '../coach/policy.js';
-import {slots,active,read,checkpoint} from './save.js';
+import {slots,active,read,checkpoint,original} from './save.js';
 import {esc,money,mark,opts,select,btn,card,grid,row,orders,lanes} from './club-dialog.js';
 export {esc,paintHeads,inspectPlayer};
 const navs={home:'办公室',journal:'执教手记',mail:'收件箱',team:'球队',tactics:'战术',market:'引援',board:'董事会',draft:'选秀',calendar:'日历',league:'赛事',news:'足坛',boss:'履历',save:'存档'};
 const logo='<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>足球战术教练<small>职业生涯　/　6.7</small></div></div>';
 function recover(){
+ const sources=[...slots,'previous'].filter(n=>original(n));
+ return recoveryPoint()+(sources.length?'<details><summary>迁移前的原始文件</summary><p>旧版文件保留在此浏览器中。继续游戏请使用上方存档。需要找回旧进度时，可先导出，再导入空存档。</p><div class="actions">'+sources.map(n=>btn('legacy/'+n,n==='previous'?'导出旧回退点':'导出旧档 0'+n)).join('')+'</div></details>':'');
+}
+function recoveryPoint(){
  const backup=checkpoint();
  if(!backup)return '';
  return card('最近回退点','<p>'+CLUBS[backup.club]+' · 第 '+backup.season+' 季 · '+dateLabel(backup)+'。跨季或覆盖已有存档前自动保留一份。三个位置共享，下一次覆盖会更新这份备份。</p><div class="actions">'+btn('rescue','导出回退点')+slots.map(n=>btn('restore/'+n,'恢复到 0'+n)).join('')+'</div>');
