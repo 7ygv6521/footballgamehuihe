@@ -1,0 +1,6254 @@
+[
+  {
+    "cohort": "result",
+    "metrics": {
+      "cmp": 1642,
+      "alternate": 1624,
+      "msLife": 6156.560946999841,
+      "full": 3,
+      "allMatches": 29700,
+      "branchCount/3": 418,
+      "branchCount/2": 301,
+      "thread": 35,
+      "reopen": 239,
+      "branchCount/1": 17,
+      "equivalent/续约": 9,
+      "equivalent/告别": 7,
+      "equivalent/身体": 1,
+      "total": 6739,
+      "short": 3395,
+      "repeat": 1084,
+      "root": 6534,
+      "rate": 16.6,
+      "menus": 487,
+      "dec": 3344,
+      "reuse": 14.6,
+      "rec": 429,
+      "oc": 3182,
+      "rr": 13.5,
+      "range": "21–26",
+      "dups": 1099,
+      "noThreads": 6499,
+      "newrate": 16.9,
+      "cont": 442,
+      "rc": 13.9,
+      "warm": 166
+    },
+    "branches": {
+      "stat": {
+        "stake/compete": 29,
+        "paths/3": 105,
+        "stake/replace": 28,
+        "paths/2": 85,
+        "stake/duo": 30,
+        "stake/swap": 30,
+        "stake/share": 28,
+        "withdraw/silent": 36,
+        "cause/bench": 9,
+        "cause/finish": 13,
+        "cause/cover": 6,
+        "stake/reverse": 10,
+        "cause/guest": 3,
+        "cause/stage": 3,
+        "paths/1": 1,
+        "cause/doubt": 2
+      },
+      "affected": 191,
+      "seasons": 146,
+      "approved": 28,
+      "next": 27,
+      "primary": 229
+    },
+    "runs": [
+      {
+        "seed": 991787,
+        "yearsLog": [
+          [
+            23,
+            21,
+            13,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            8,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            8,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            9,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            6,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            14,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            22,
+            14,
+            7,
+            3,
+            1
+          ],
+          [
+            24,
+            23,
+            14,
+            8,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 11,
+          "stake/compete": 1,
+          "paths/3": 3,
+          "stake/replace": 1,
+          "paths/2": 3,
+          "branchCount/2": 12,
+          "stake/duo": 1,
+          "terms/property": 4,
+          "thread/reply/finally": 1,
+          "stake/swap": 1,
+          "stake/share": 1,
+          "withdraw/silent": 1,
+          "cause/bench": 1,
+          "terms/quote": 1
+        }
+      },
+      {
+        "seed": 999706,
+        "yearsLog": [
+          [
+            23,
+            22,
+            11,
+            9,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            9,
+            3,
+            1
+          ],
+          [
+            24,
+            23,
+            15,
+            9,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            10,
+            9,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            12,
+            8,
+            3,
+            2
+          ],
+          [
+            21,
+            21,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            21,
+            13,
+            6,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            8,
+            2,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/compete": 1,
+          "paths/2": 4,
+          "branchCount/2": 6,
+          "branchCount/3": 18,
+          "stake/duo": 1,
+          "paths/3": 3,
+          "stake/replace": 1,
+          "terms/prediction": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "stake/swap": 1,
+          "withdraw/silent": 2,
+          "cause/finish": 1,
+          "cause/cover": 1,
+          "stake/reverse": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 1007625,
+        "yearsLog": [
+          [
+            23,
+            22,
+            10,
+            9,
+            3,
+            0
+          ],
+          [
+            24,
+            23,
+            14,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            7,
+            6,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            9,
+            4,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            1,
+            0
+          ],
+          [
+            23,
+            23,
+            13,
+            10,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/share": 1,
+          "paths/3": 1,
+          "branchCount/3": 11,
+          "terms/property": 2,
+          "branchCount/2": 11,
+          "stake/compete": 1,
+          "paths/2": 3,
+          "stake/duo": 1,
+          "stake/swap": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "accepted/property": 1
+        }
+      },
+      {
+        "seed": 1015544,
+        "yearsLog": [
+          [
+            22,
+            22,
+            8,
+            7,
+            3,
+            0
+          ],
+          [
+            24,
+            23,
+            12,
+            10,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            24,
+            21,
+            13,
+            7,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            11,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            14,
+            9,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            12,
+            8,
+            2,
+            1
+          ],
+          [
+            24,
+            22,
+            14,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            8,
+            1,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 13,
+          "branchCount/2": 10,
+          "branchCount/1": 2,
+          "equivalent/告别": 1,
+          "stake/duo": 1,
+          "paths/2": 4,
+          "stake/compete": 1,
+          "stake/replace": 1,
+          "paths/3": 3,
+          "terms/property": 1,
+          "stake/swap": 1,
+          "withdraw/silent": 2,
+          "cause/bench": 1,
+          "terms/prediction": 1,
+          "equivalent/续约": 1,
+          "cause/finish": 1,
+          "thread/reply/finally": 1,
+          "stake/share": 1
+        }
+      },
+      {
+        "seed": 1023463,
+        "yearsLog": [
+          [
+            25,
+            23,
+            17,
+            12,
+            3,
+            2
+          ],
+          [
+            23,
+            22,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            5,
+            1
+          ],
+          [
+            23,
+            23,
+            9,
+            9,
+            3,
+            1
+          ],
+          [
+            24,
+            22,
+            16,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            14,
+            6,
+            2,
+            0
+          ],
+          [
+            23,
+            23,
+            14,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            11,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/duo": 1,
+          "paths/2": 2,
+          "branchCount/2": 9,
+          "stake/share": 1,
+          "paths/3": 5,
+          "branchCount/3": 14,
+          "stake/replace": 1,
+          "withdraw/silent": 2,
+          "cause/guest": 1,
+          "branchCount/1": 2,
+          "equivalent/续约": 1,
+          "stake/compete": 1,
+          "stake/swap": 1,
+          "equivalent/告别": 1,
+          "cause/cover": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 1070977,
+        "yearsLog": [
+          [
+            22,
+            21,
+            12,
+            11,
+            3,
+            2
+          ],
+          [
+            22,
+            22,
+            8,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            11,
+            8,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            24,
+            24,
+            14,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            9,
+            5,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            8,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            2,
+            1
+          ],
+          [
+            24,
+            23,
+            14,
+            9,
+            2,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/share": 1,
+          "paths/3": 5,
+          "branchCount/3": 15,
+          "stake/replace": 1,
+          "branchCount/2": 12,
+          "stake/duo": 1,
+          "paths/2": 4,
+          "stake/swap": 1,
+          "stake/compete": 1,
+          "withdraw/silent": 3,
+          "cause/guest": 1,
+          "cause/bench": 1,
+          "stake/reverse": 1,
+          "cause/finish": 1
+        }
+      },
+      {
+        "seed": 1078896,
+        "yearsLog": [
+          [
+            23,
+            22,
+            11,
+            9,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            13,
+            10,
+            4,
+            2
+          ],
+          [
+            22,
+            22,
+            8,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            6,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            13,
+            10,
+            3,
+            2
+          ],
+          [
+            22,
+            21,
+            10,
+            6,
+            2,
+            0
+          ],
+          [
+            24,
+            22,
+            13,
+            6,
+            3,
+            0
+          ],
+          [
+            23,
+            21,
+            16,
+            7,
+            2,
+            1
+          ],
+          [
+            23,
+            23,
+            12,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/duo": 1,
+          "paths/2": 3,
+          "branchCount/2": 7,
+          "stake/compete": 1,
+          "branchCount/3": 18,
+          "stake/swap": 1,
+          "paths/3": 4,
+          "stake/replace": 1,
+          "stake/share": 1,
+          "terms/quote": 2,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "thread/reply/finally": 1,
+          "thread/reply/partners": 1,
+          "terms/property": 2,
+          "stake/reverse": 1
+        }
+      },
+      {
+        "seed": 1086815,
+        "yearsLog": [
+          [
+            23,
+            22,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            9,
+            4,
+            2
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            11,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            2,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 11,
+          "stake/swap": 1,
+          "paths/2": 4,
+          "branchCount/2": 13,
+          "stake/replace": 1,
+          "thread/reply/finally": 1,
+          "stake/compete": 1,
+          "stake/duo": 1,
+          "stake/reverse": 1,
+          "paths/3": 3,
+          "stake/share": 1,
+          "withdraw/silent": 1,
+          "cause/stage": 1
+        }
+      },
+      {
+        "seed": 1094734,
+        "yearsLog": [
+          [
+            23,
+            22,
+            12,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            3,
+            2
+          ],
+          [
+            24,
+            23,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            12,
+            9,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            7,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            24,
+            23,
+            12,
+            8,
+            3,
+            2
+          ],
+          [
+            22,
+            21,
+            10,
+            8,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/swap": 1,
+          "paths/2": 3,
+          "branchCount/2": 7,
+          "branchCount/3": 14,
+          "terms/property": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "stake/replace": 1,
+          "stake/compete": 1,
+          "paths/3": 4,
+          "thread/reply/finally": 1,
+          "stake/duo": 1,
+          "thread/reply/partners": 1,
+          "terms/quote": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "terms/prediction": 1,
+          "stake/reverse": 1,
+          "stake/share": 1
+        }
+      },
+      {
+        "seed": 1102653,
+        "yearsLog": [
+          [
+            23,
+            22,
+            12,
+            10,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            9,
+            3,
+            2
+          ],
+          [
+            22,
+            22,
+            7,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            8,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            15,
+            10,
+            2,
+            2
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            5,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/share": 1,
+          "paths/3": 3,
+          "branchCount/3": 14,
+          "stake/duo": 1,
+          "paths/2": 2,
+          "branchCount/2": 10,
+          "terms/prediction": 1,
+          "thread/reply/finally": 1,
+          "stake/swap": 1,
+          "stake/compete": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "stake/replace": 1,
+          "thread/reply/swap": 1
+        }
+      },
+      {
+        "seed": 1031382,
+        "yearsLog": [
+          [
+            26,
+            24,
+            12,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            3,
+            2
+          ],
+          [
+            22,
+            22,
+            11,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            11,
+            9,
+            2,
+            1
+          ],
+          [
+            23,
+            22,
+            10,
+            8,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            13,
+            8,
+            2,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            6,
+            4,
+            0
+          ],
+          [
+            23,
+            21,
+            12,
+            7,
+            4,
+            1
+          ],
+          [
+            24,
+            22,
+            13,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 10,
+          "branchCount/3": 16,
+          "terms/property": 2,
+          "accepted/property": 1,
+          "stake/share": 1,
+          "paths/3": 3,
+          "stake/duo": 1,
+          "thread/reply/finally": 1,
+          "stake/compete": 1,
+          "paths/2": 3,
+          "stake/swap": 1,
+          "stake/replace": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "terms/prediction": 1
+        }
+      },
+      {
+        "seed": 1039301,
+        "yearsLog": [
+          [
+            24,
+            22,
+            12,
+            10,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            26,
+            21,
+            16,
+            9,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            4,
+            1
+          ],
+          [
+            24,
+            22,
+            14,
+            8,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            7,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            8,
+            1,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            7,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 13,
+          "stake/share": 1,
+          "paths/3": 2,
+          "stake/replace": 1,
+          "paths/2": 4,
+          "branchCount/2": 12,
+          "terms/property": 4,
+          "stake/compete": 1,
+          "stake/duo": 1,
+          "stake/swap": 1,
+          "terms/quote": 1,
+          "terms/prediction": 1,
+          "thread/reply/finally": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1
+        }
+      },
+      {
+        "seed": 1047220,
+        "yearsLog": [
+          [
+            23,
+            22,
+            12,
+            9,
+            3,
+            0
+          ],
+          [
+            25,
+            24,
+            11,
+            9,
+            3,
+            0
+          ],
+          [
+            24,
+            22,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            8,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            9,
+            6,
+            3,
+            1
+          ],
+          [
+            24,
+            23,
+            13,
+            7,
+            4,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            14,
+            9,
+            2,
+            2
+          ]
+        ],
+        "checks": {
+          "stake/swap": 1,
+          "paths/2": 3,
+          "branchCount/2": 9,
+          "branchCount/3": 14,
+          "stake/compete": 1,
+          "terms/property": 3,
+          "accepted/property": 1,
+          "stake/duo": 1,
+          "stake/replace": 1,
+          "paths/3": 2,
+          "branchCount/1": 2,
+          "equivalent/续约": 1,
+          "stake/share": 1,
+          "withdraw/silent": 1,
+          "cause/cover": 1,
+          "paths/1": 1,
+          "equivalent/身体": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 1055139,
+        "yearsLog": [
+          [
+            22,
+            22,
+            14,
+            11,
+            3,
+            2
+          ],
+          [
+            24,
+            23,
+            12,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            8,
+            9,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            10,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            7,
+            4,
+            0
+          ],
+          [
+            23,
+            22,
+            12,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 12,
+          "stake/swap": 1,
+          "paths/2": 3,
+          "branchCount/3": 12,
+          "stake/share": 1,
+          "paths/3": 2,
+          "stake/replace": 1,
+          "terms/property": 3,
+          "stake/duo": 1,
+          "accepted/property": 1,
+          "stake/compete": 1,
+          "thread/reply/finally": 1,
+          "terms/quote": 1,
+          "accepted/quote": 1
+        }
+      },
+      {
+        "seed": 1063058,
+        "yearsLog": [
+          [
+            22,
+            21,
+            11,
+            9,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            11,
+            6,
+            3,
+            0
+          ],
+          [
+            23,
+            21,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            25,
+            23,
+            15,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            9,
+            3,
+            2
+          ],
+          [
+            22,
+            21,
+            10,
+            7,
+            4,
+            1
+          ],
+          [
+            24,
+            24,
+            11,
+            7,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 13,
+          "branchCount/3": 10,
+          "stake/replace": 1,
+          "paths/3": 3,
+          "stake/duo": 1,
+          "paths/2": 4,
+          "stake/compete": 1,
+          "stake/swap": 1,
+          "stake/share": 1,
+          "withdraw/silent": 2,
+          "cause/guest": 1,
+          "terms/quote": 1,
+          "cause/finish": 1,
+          "terms/property": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 1110572,
+        "yearsLog": [
+          [
+            22,
+            22,
+            11,
+            11,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            5,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            1
+          ],
+          [
+            24,
+            23,
+            11,
+            8,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            6,
+            1,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            6,
+            2,
+            0
+          ],
+          [
+            23,
+            23,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            13,
+            7,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 12,
+          "stake/share": 1,
+          "paths/3": 4,
+          "stake/duo": 1,
+          "paths/2": 2,
+          "branchCount/2": 12,
+          "stake/replace": 1,
+          "stake/compete": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "stake/swap": 1,
+          "withdraw/silent": 1,
+          "cause/cover": 1
+        }
+      },
+      {
+        "seed": 1118491,
+        "yearsLog": [
+          [
+            24,
+            23,
+            13,
+            9,
+            3,
+            1
+          ],
+          [
+            24,
+            22,
+            11,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            8,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            10,
+            7,
+            4,
+            0
+          ],
+          [
+            24,
+            22,
+            15,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            7,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            9,
+            4,
+            2
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 12,
+          "stake/compete": 1,
+          "paths/2": 2,
+          "branchCount/3": 10,
+          "stake/duo": 1,
+          "paths/3": 3,
+          "terms/quote": 1,
+          "accepted/quote": 1,
+          "terms/property": 1,
+          "thread/reply/reverse": 1,
+          "stake/swap": 1,
+          "stake/replace": 1,
+          "thread/reply/finally": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "stake/share": 1
+        }
+      },
+      {
+        "seed": 1126410,
+        "yearsLog": [
+          [
+            23,
+            22,
+            14,
+            8,
+            4,
+            1
+          ],
+          [
+            23,
+            23,
+            10,
+            9,
+            4,
+            1
+          ],
+          [
+            22,
+            21,
+            9,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            11,
+            6,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            4,
+            1
+          ],
+          [
+            24,
+            23,
+            13,
+            8,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            21,
+            12,
+            6,
+            4,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 12,
+          "stake/swap": 1,
+          "paths/2": 3,
+          "branchCount/2": 12,
+          "terms/quote": 1,
+          "stake/duo": 1,
+          "stake/reverse": 1,
+          "paths/3": 3,
+          "stake/share": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "stake/replace": 1
+        }
+      },
+      {
+        "seed": 1134329,
+        "yearsLog": [
+          [
+            23,
+            22,
+            12,
+            9,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            8,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            2,
+            1
+          ],
+          [
+            23,
+            22,
+            13,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            13,
+            7,
+            3,
+            0
+          ],
+          [
+            24,
+            23,
+            13,
+            8,
+            2,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 8,
+          "stake/replace": 1,
+          "paths/2": 3,
+          "stake/swap": 1,
+          "paths/3": 4,
+          "branchCount/3": 16,
+          "thread/reply/finally": 1,
+          "stake/compete": 1,
+          "stake/duo": 1,
+          "stake/share": 1,
+          "stake/reverse": 1,
+          "withdraw/silent": 1,
+          "cause/bench": 1,
+          "thread/reply/reverse": 1,
+          "terms/quote": 1
+        }
+      },
+      {
+        "seed": 1142248,
+        "yearsLog": [
+          [
+            21,
+            21,
+            9,
+            10,
+            3,
+            1
+          ],
+          [
+            24,
+            21,
+            16,
+            8,
+            3,
+            1
+          ],
+          [
+            25,
+            23,
+            14,
+            11,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            12,
+            8,
+            3,
+            2
+          ],
+          [
+            21,
+            21,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            13,
+            5,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            24,
+            23,
+            11,
+            7,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 19,
+          "branchCount/2": 7,
+          "stake/duo": 1,
+          "paths/3": 6,
+          "stake/compete": 1,
+          "stake/share": 1,
+          "stake/replace": 1,
+          "stake/swap": 1,
+          "paths/2": 1,
+          "terms/property": 3,
+          "thread/reply/finally": 1,
+          "thread/reply/partners": 1,
+          "accepted/property": 1,
+          "withdraw/silent": 2,
+          "cause/doubt": 1,
+          "cause/cover": 1
+        }
+      },
+      {
+        "seed": 1189762,
+        "yearsLog": [
+          [
+            22,
+            22,
+            9,
+            8,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            24,
+            23,
+            12,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            23,
+            13,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            5,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/compete": 1,
+          "paths/2": 3,
+          "branchCount/2": 11,
+          "stake/duo": 1,
+          "stake/replace": 1,
+          "paths/3": 3,
+          "branchCount/3": 13,
+          "stake/share": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "stake/swap": 1,
+          "terms/quote": 2,
+          "accepted/quote": 1,
+          "stake/reverse": 1
+        }
+      },
+      {
+        "seed": 1197681,
+        "yearsLog": [
+          [
+            22,
+            22,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            24,
+            23,
+            11,
+            10,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            8,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            8,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            2,
+            0
+          ],
+          [
+            24,
+            22,
+            15,
+            8,
+            1,
+            0
+          ],
+          [
+            22,
+            21,
+            10,
+            7,
+            3,
+            2
+          ],
+          [
+            22,
+            21,
+            12,
+            6,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            14,
+            8,
+            2,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 14,
+          "stake/share": 1,
+          "paths/3": 3,
+          "branchCount/2": 10,
+          "stake/duo": 1,
+          "paths/2": 3,
+          "terms/property": 1,
+          "stake/swap": 1,
+          "stake/compete": 1,
+          "withdraw/silent": 1,
+          "cause/bench": 1,
+          "thread/reply/finally": 1,
+          "thread/reply/mark": 1,
+          "stake/replace": 1
+        }
+      },
+      {
+        "seed": 1205600,
+        "yearsLog": [
+          [
+            24,
+            23,
+            13,
+            10,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            12,
+            10,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            7,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            7,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            6,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            9,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            11,
+            8,
+            3,
+            2
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 14,
+          "branchCount/2": 10,
+          "stake/replace": 1,
+          "paths/2": 1,
+          "terms/quote": 1,
+          "stake/duo": 1,
+          "paths/3": 5,
+          "stake/share": 1,
+          "stake/reverse": 1,
+          "stake/compete": 1,
+          "stake/swap": 1,
+          "thread/reply/finally": 1,
+          "thread/reply/partners": 1
+        }
+      },
+      {
+        "seed": 1213519,
+        "yearsLog": [
+          [
+            23,
+            22,
+            12,
+            9,
+            3,
+            1
+          ],
+          [
+            24,
+            23,
+            13,
+            11,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            7,
+            5,
+            4,
+            0
+          ],
+          [
+            25,
+            23,
+            15,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            24,
+            12,
+            8,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            8,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 17,
+          "stake/compete": 1,
+          "paths/3": 5,
+          "stake/swap": 1,
+          "paths/2": 3,
+          "branchCount/2": 7,
+          "stake/share": 1,
+          "branchCount/1": 2,
+          "equivalent/续约": 1,
+          "stake/duo": 1,
+          "stake/replace": 1,
+          "withdraw/silent": 3,
+          "cause/doubt": 1,
+          "terms/property": 1,
+          "accepted/property": 1,
+          "equivalent/告别": 1,
+          "cause/finish": 1,
+          "thread/reply/finally": 1,
+          "cause/bench": 1
+        }
+      },
+      {
+        "seed": 1221438,
+        "yearsLog": [
+          [
+            22,
+            21,
+            11,
+            7,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            11,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            21,
+            11,
+            8,
+            2,
+            1
+          ],
+          [
+            24,
+            21,
+            15,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            25,
+            12,
+            8,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 17,
+          "stake/compete": 1,
+          "paths/2": 2,
+          "branchCount/2": 8,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "terms/property": 1,
+          "accepted/property": 1,
+          "stake/duo": 1,
+          "paths/3": 6,
+          "stake/share": 1,
+          "stake/swap": 1,
+          "withdraw/silent": 3,
+          "cause/stage": 1,
+          "thread/reply/finally": 1,
+          "cause/cover": 1,
+          "stake/reverse": 1,
+          "cause/bench": 1
+        }
+      },
+      {
+        "seed": 1150167,
+        "yearsLog": [
+          [
+            21,
+            21,
+            13,
+            10,
+            4,
+            2
+          ],
+          [
+            22,
+            22,
+            9,
+            8,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            6,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            23,
+            23,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            14,
+            8,
+            2,
+            0
+          ],
+          [
+            23,
+            23,
+            9,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            21,
+            14,
+            7,
+            1,
+            1
+          ],
+          [
+            24,
+            22,
+            16,
+            9,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 9,
+          "stake/share": 1,
+          "paths/3": 2,
+          "branchCount/3": 14,
+          "stake/replace": 1,
+          "paths/2": 3,
+          "stake/duo": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "stake/compete": 1,
+          "stake/swap": 1,
+          "thread/reply/late": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 1158086,
+        "yearsLog": [
+          [
+            22,
+            22,
+            11,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            8,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            8,
+            2,
+            0
+          ],
+          [
+            24,
+            22,
+            14,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            8,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            14,
+            9,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            4,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            7,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/compete": 1,
+          "paths/2": 4,
+          "branchCount/2": 10,
+          "branchCount/3": 16,
+          "terms/property": 3,
+          "accepted/property": 1,
+          "stake/duo": 1,
+          "thread/reply/finally": 1,
+          "stake/swap": 1,
+          "stake/replace": 1,
+          "paths/3": 3,
+          "stake/share": 1,
+          "withdraw/silent": 2,
+          "cause/finish": 1,
+          "thread/reply/partners": 1,
+          "cause/bench": 1
+        }
+      },
+      {
+        "seed": 1166005,
+        "yearsLog": [
+          [
+            23,
+            22,
+            14,
+            10,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            9,
+            5,
+            2
+          ],
+          [
+            22,
+            22,
+            8,
+            7,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            8,
+            3,
+            2
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            8,
+            2,
+            1
+          ],
+          [
+            23,
+            22,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            6,
+            1,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/swap": 1,
+          "paths/3": 3,
+          "branchCount/3": 10,
+          "branchCount/2": 11,
+          "stake/compete": 1,
+          "stake/replace": 1,
+          "paths/2": 2,
+          "stake/duo": 1,
+          "thread/reply/switch": 1,
+          "stake/share": 1,
+          "terms/prediction": 1,
+          "accepted/prediction": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 1173924,
+        "yearsLog": [
+          [
+            21,
+            21,
+            7,
+            8,
+            5,
+            0
+          ],
+          [
+            23,
+            23,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            8,
+            4,
+            2
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            22,
+            16,
+            8,
+            1,
+            1
+          ],
+          [
+            24,
+            23,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            13,
+            8,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            8,
+            2,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/replace": 1,
+          "paths/3": 5,
+          "branchCount/3": 14,
+          "branchCount/2": 10,
+          "stake/compete": 1,
+          "paths/2": 2,
+          "stake/swap": 1,
+          "stake/share": 1,
+          "withdraw/silent": 2,
+          "cause/finish": 1,
+          "thread/reply/finally": 1,
+          "terms/prediction": 1,
+          "accepted/prediction": 1,
+          "stake/duo": 1,
+          "terms/property": 1,
+          "cause/bench": 1
+        }
+      },
+      {
+        "seed": 1181843,
+        "yearsLog": [
+          [
+            22,
+            21,
+            14,
+            9,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            14,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            24,
+            13,
+            8,
+            2,
+            1
+          ],
+          [
+            23,
+            23,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            4,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 16,
+          "stake/compete": 1,
+          "paths/3": 4,
+          "stake/swap": 1,
+          "paths/2": 2,
+          "branchCount/2": 11,
+          "terms/property": 1,
+          "withdraw/silent": 2,
+          "cause/stage": 1,
+          "cause/finish": 1,
+          "stake/replace": 1,
+          "stake/duo": 1
+        }
+      }
+    ]
+  },
+  {
+    "cohort": "holdout",
+    "metrics": {
+      "cmp": 1637,
+      "alternate": 1618,
+      "msLife": 6474.747059999966,
+      "full": 3,
+      "allMatches": 29700,
+      "branchCount/2": 271,
+      "thread": 47,
+      "branchCount/3": 434,
+      "reopen": 246,
+      "branchCount/1": 18,
+      "equivalent/续约": 6,
+      "equivalent/告别": 8,
+      "equivalent/低谷": 4,
+      "total": 6715,
+      "short": 3439,
+      "repeat": 1108,
+      "root": 6519,
+      "rate": 17,
+      "menus": 426,
+      "dec": 3276,
+      "reuse": 13,
+      "rec": 445,
+      "oc": 3127,
+      "rr": 14.2,
+      "range": "21–26",
+      "dups": 1129,
+      "noThreads": 6472,
+      "newrate": 17.4,
+      "cont": 456,
+      "rc": 14.6,
+      "warm": 164
+    },
+    "branches": {
+      "stat": {
+        "stake/duo": 30,
+        "paths/2": 88,
+        "stake/swap": 29,
+        "paths/3": 98,
+        "stake/compete": 30,
+        "stake/share": 29,
+        "stake/reverse": 12,
+        "stake/replace": 27,
+        "withdraw/silent": 30,
+        "cause/doubt": 2,
+        "cause/finish": 14,
+        "cause/guest": 3,
+        "cause/bench": 6,
+        "cause/cover": 6,
+        "paths/1": 2,
+        "withdraw/changed": 1
+      },
+      "affected": 188,
+      "seasons": 139,
+      "approved": 27,
+      "next": 25,
+      "primary": 0
+    },
+    "runs": [
+      {
+        "seed": 3190977,
+        "yearsLog": [
+          [
+            23,
+            22,
+            10,
+            9,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            10,
+            3,
+            1
+          ],
+          [
+            24,
+            24,
+            10,
+            6,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            11,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            24,
+            24,
+            12,
+            8,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            1,
+            0
+          ],
+          [
+            21,
+            21,
+            8,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 9,
+          "terms/property": 1,
+          "thread/reply/truce": 1,
+          "branchCount/3": 15,
+          "stake/duo": 1,
+          "paths/2": 2,
+          "stake/swap": 1,
+          "paths/3": 3,
+          "stake/compete": 1,
+          "thread/reply/finally": 1,
+          "stake/share": 1,
+          "stake/reverse": 1,
+          "thread/reply/switch": 1
+        }
+      },
+      {
+        "seed": 3198896,
+        "yearsLog": [
+          [
+            24,
+            23,
+            13,
+            9,
+            5,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            7,
+            4,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            13,
+            8,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            8,
+            1,
+            1
+          ],
+          [
+            23,
+            23,
+            9,
+            8,
+            2,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            5,
+            2,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            8,
+            2,
+            1
+          ],
+          [
+            23,
+            23,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            6,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 15,
+          "stake/swap": 1,
+          "paths/2": 2,
+          "branchCount/2": 8,
+          "stake/share": 1,
+          "paths/3": 4,
+          "stake/replace": 1,
+          "terms/property": 2,
+          "accepted/property": 2,
+          "thread/reply/finally": 1,
+          "stake/duo": 1,
+          "stake/reverse": 1,
+          "stake/compete": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "thread/reply/switch": 1
+        }
+      },
+      {
+        "seed": 3206815,
+        "yearsLog": [
+          [
+            21,
+            21,
+            9,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            8,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            24,
+            11,
+            6,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            8,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            21,
+            13,
+            6,
+            2,
+            1
+          ],
+          [
+            24,
+            23,
+            14,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            15,
+            9,
+            3,
+            2
+          ],
+          [
+            23,
+            23,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            13,
+            7,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/replace": 1,
+          "paths/2": 4,
+          "branchCount/2": 11,
+          "branchCount/3": 13,
+          "stake/share": 1,
+          "paths/3": 2,
+          "stake/duo": 1,
+          "thread/reply/finally": 1,
+          "stake/compete": 1,
+          "terms/property": 1,
+          "stake/swap": 1,
+          "withdraw/silent": 1,
+          "cause/doubt": 1
+        }
+      },
+      {
+        "seed": 3214734,
+        "yearsLog": [
+          [
+            22,
+            22,
+            11,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            7,
+            6,
+            3,
+            0
+          ],
+          [
+            24,
+            22,
+            14,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            11,
+            7,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            4,
+            1
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            5,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            7,
+            6,
+            1,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/duo": 1,
+          "paths/2": 3,
+          "branchCount/2": 8,
+          "stake/share": 1,
+          "paths/3": 4,
+          "branchCount/3": 15,
+          "thread/reply/reverse": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "stake/replace": 1,
+          "terms/quote": 1,
+          "stake/compete": 1,
+          "stake/swap": 1,
+          "stake/reverse": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 3222653,
+        "yearsLog": [
+          [
+            22,
+            22,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            21,
+            12,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            9,
+            4,
+            1
+          ],
+          [
+            23,
+            22,
+            11,
+            9,
+            2,
+            2
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            8,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            8,
+            2,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/compete": 1,
+          "paths/2": 4,
+          "branchCount/2": 10,
+          "branchCount/3": 14,
+          "stake/swap": 1,
+          "terms/quote": 1,
+          "stake/replace": 1,
+          "thread/reply/finally": 1,
+          "stake/duo": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "paths/3": 1
+        }
+      },
+      {
+        "seed": 3151382,
+        "yearsLog": [
+          [
+            22,
+            22,
+            9,
+            10,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            10,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            8,
+            5,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            23,
+            16,
+            9,
+            2,
+            1
+          ],
+          [
+            23,
+            22,
+            13,
+            7,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/share": 1,
+          "paths/3": 2,
+          "branchCount/3": 14,
+          "branchCount/2": 11,
+          "stake/compete": 1,
+          "paths/2": 5,
+          "stake/swap": 1,
+          "thread/reply/finally": 1,
+          "terms/property": 1,
+          "terms/prediction": 2,
+          "stake/replace": 1,
+          "stake/duo": 1,
+          "stake/reverse": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "thread/reply/reverse": 1
+        }
+      },
+      {
+        "seed": 3159301,
+        "yearsLog": [
+          [
+            23,
+            23,
+            12,
+            12,
+            3,
+            2
+          ],
+          [
+            23,
+            21,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            7,
+            4,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            25,
+            23,
+            12,
+            10,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            8,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            21,
+            12,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/swap": 1,
+          "paths/3": 5,
+          "branchCount/3": 15,
+          "branchCount/2": 10,
+          "stake/replace": 1,
+          "thread/reply/finally": 1,
+          "stake/compete": 1,
+          "stake/duo": 1,
+          "paths/2": 1,
+          "terms/property": 3,
+          "stake/reverse": 1,
+          "stake/share": 1
+        }
+      },
+      {
+        "seed": 3167220,
+        "yearsLog": [
+          [
+            25,
+            23,
+            14,
+            10,
+            3,
+            1
+          ],
+          [
+            24,
+            22,
+            10,
+            8,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            6,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            4,
+            0
+          ],
+          [
+            24,
+            23,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            25,
+            23,
+            13,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            10,
+            5,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            13,
+            6,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            6,
+            1,
+            0
+          ],
+          [
+            25,
+            22,
+            16,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 18,
+          "stake/duo": 1,
+          "paths/2": 2,
+          "branchCount/2": 8,
+          "stake/compete": 1,
+          "terms/property": 5,
+          "thread/reply/finally": 1,
+          "stake/swap": 1,
+          "paths/3": 4,
+          "accepted/property": 1,
+          "stake/share": 1,
+          "thread/reply/reverse": 1,
+          "stake/replace": 1,
+          "withdraw/silent": 1,
+          "cause/guest": 1
+        }
+      },
+      {
+        "seed": 3175139,
+        "yearsLog": [
+          [
+            24,
+            22,
+            13,
+            10,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            12,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            7,
+            7,
+            4,
+            0
+          ],
+          [
+            22,
+            21,
+            12,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            8,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            8,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            5,
+            4,
+            0
+          ],
+          [
+            24,
+            23,
+            13,
+            8,
+            2,
+            1
+          ],
+          [
+            24,
+            23,
+            12,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 4,
+          "branchCount/3": 18,
+          "stake/compete": 1,
+          "paths/3": 7,
+          "terms/property": 5,
+          "stake/swap": 1,
+          "accepted/property": 1,
+          "withdraw/silent": 2,
+          "cause/bench": 1,
+          "stake/replace": 1,
+          "stake/duo": 1,
+          "paths/2": 1,
+          "stake/share": 1,
+          "terms/quote": 1,
+          "thread/reply/finally": 1,
+          "stake/reverse": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "cause/cover": 1
+        }
+      },
+      {
+        "seed": 3183058,
+        "yearsLog": [
+          [
+            23,
+            22,
+            11,
+            11,
+            4,
+            1
+          ],
+          [
+            21,
+            21,
+            7,
+            6,
+            4,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            9,
+            5,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            11,
+            8,
+            4,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            2,
+            1
+          ],
+          [
+            23,
+            23,
+            10,
+            8,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/duo": 1,
+          "paths/2": 2,
+          "branchCount/2": 8,
+          "stake/compete": 1,
+          "branchCount/3": 13,
+          "thread/reply/finally": 1,
+          "stake/replace": 1,
+          "paths/3": 3,
+          "stake/swap": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "stake/share": 1,
+          "terms/property": 1
+        }
+      },
+      {
+        "seed": 3111787,
+        "yearsLog": [
+          [
+            23,
+            22,
+            12,
+            9,
+            4,
+            1
+          ],
+          [
+            22,
+            21,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            14,
+            7,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            1
+          ],
+          [
+            24,
+            23,
+            13,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            5,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            12,
+            9,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/swap": 1,
+          "paths/2": 2,
+          "branchCount/2": 11,
+          "branchCount/3": 12,
+          "stake/compete": 1,
+          "paths/3": 3,
+          "terms/property": 2,
+          "thread/reply/finally": 1,
+          "accepted/property": 1,
+          "stake/share": 1,
+          "stake/replace": 1,
+          "stake/duo": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "thread/reply/partners": 1
+        }
+      },
+      {
+        "seed": 3119706,
+        "yearsLog": [
+          [
+            23,
+            22,
+            12,
+            10,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            13,
+            11,
+            3,
+            2
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            2,
+            1
+          ],
+          [
+            24,
+            23,
+            13,
+            9,
+            4,
+            2
+          ],
+          [
+            22,
+            21,
+            10,
+            6,
+            2,
+            0
+          ],
+          [
+            23,
+            21,
+            11,
+            6,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            13,
+            9,
+            4,
+            2
+          ],
+          [
+            23,
+            22,
+            12,
+            7,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 12,
+          "branchCount/2": 11,
+          "stake/duo": 1,
+          "paths/3": 4,
+          "thread/reply/switch": 1,
+          "stake/reverse": 1,
+          "stake/compete": 1,
+          "stake/replace": 1,
+          "paths/2": 2,
+          "stake/swap": 1,
+          "stake/share": 1,
+          "terms/prediction": 1,
+          "terms/property": 1,
+          "thread/reply/reverse": 1
+        }
+      },
+      {
+        "seed": 3127625,
+        "yearsLog": [
+          [
+            23,
+            21,
+            11,
+            10,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            4,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            10,
+            7,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            24,
+            23,
+            12,
+            8,
+            1,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            9,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            11,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 14,
+          "stake/duo": 1,
+          "paths/3": 5,
+          "branchCount/2": 10,
+          "terms/property": 3,
+          "stake/replace": 1,
+          "stake/share": 1,
+          "thread/reply/finally": 1,
+          "stake/compete": 1,
+          "paths/2": 1,
+          "withdraw/silent": 1,
+          "cause/cover": 1,
+          "stake/swap": 1,
+          "thread/reply/partners": 1
+        }
+      },
+      {
+        "seed": 3135544,
+        "yearsLog": [
+          [
+            22,
+            22,
+            10,
+            8,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            12,
+            9,
+            3,
+            2
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            10,
+            10,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            11,
+            6,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            2,
+            1
+          ],
+          [
+            23,
+            22,
+            10,
+            6,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 13,
+          "stake/compete": 1,
+          "paths/2": 5,
+          "branchCount/2": 10,
+          "stake/swap": 1,
+          "thread/reply/renew": 1,
+          "stake/replace": 1,
+          "stake/share": 1,
+          "paths/3": 1,
+          "thread/reply/reverse": 1,
+          "stake/duo": 1,
+          "thread/reply/switch": 1,
+          "terms/quote": 1,
+          "accepted/quote": 1,
+          "terms/property": 2,
+          "accepted/property": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 3143463,
+        "yearsLog": [
+          [
+            23,
+            23,
+            13,
+            10,
+            3,
+            1
+          ],
+          [
+            24,
+            22,
+            11,
+            8,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            9,
+            3,
+            2
+          ],
+          [
+            21,
+            21,
+            9,
+            5,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            14,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            7,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 16,
+          "stake/duo": 1,
+          "paths/2": 2,
+          "branchCount/2": 7,
+          "stake/share": 1,
+          "paths/3": 4,
+          "withdraw/silent": 1,
+          "cause/bench": 1,
+          "stake/replace": 1,
+          "terms/property": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "stake/swap": 1,
+          "stake/compete": 1,
+          "thread/reply/switch": 1
+        }
+      },
+      {
+        "seed": 3309762,
+        "yearsLog": [
+          [
+            21,
+            21,
+            9,
+            9,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            8,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            6,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            12,
+            9,
+            3,
+            2
+          ],
+          [
+            22,
+            22,
+            11,
+            7,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            8,
+            8,
+            3,
+            0
+          ],
+          [
+            24,
+            24,
+            15,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            8,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/duo": 1,
+          "paths/2": 4,
+          "branchCount/2": 8,
+          "stake/share": 1,
+          "paths/3": 3,
+          "branchCount/3": 15,
+          "thread/reply/finally": 1,
+          "stake/compete": 1,
+          "stake/swap": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "stake/replace": 1,
+          "withdraw/silent": 2,
+          "cause/bench": 1,
+          "cause/finish": 1,
+          "thread/reply/partners": 1
+        }
+      },
+      {
+        "seed": 3317681,
+        "yearsLog": [
+          [
+            23,
+            22,
+            13,
+            11,
+            4,
+            2
+          ],
+          [
+            23,
+            23,
+            7,
+            6,
+            4,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            8,
+            2,
+            1
+          ],
+          [
+            22,
+            21,
+            12,
+            6,
+            5,
+            0
+          ],
+          [
+            22,
+            21,
+            11,
+            7,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            4,
+            2
+          ],
+          [
+            24,
+            22,
+            14,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            21,
+            11,
+            6,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            12,
+            6,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 14,
+          "stake/replace": 1,
+          "paths/3": 4,
+          "stake/swap": 1,
+          "paths/2": 4,
+          "branchCount/2": 10,
+          "terms/property": 3,
+          "withdraw/silent": 3,
+          "cause/finish": 1,
+          "stake/share": 1,
+          "stake/duo": 1,
+          "stake/compete": 1,
+          "cause/guest": 1,
+          "cause/doubt": 1
+        }
+      },
+      {
+        "seed": 3325600,
+        "yearsLog": [
+          [
+            22,
+            22,
+            13,
+            10,
+            3,
+            1
+          ],
+          [
+            24,
+            23,
+            13,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            9,
+            3,
+            0
+          ],
+          [
+            24,
+            24,
+            15,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            8,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            6,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            10,
+            8,
+            4,
+            1
+          ],
+          [
+            24,
+            22,
+            15,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            8,
+            5,
+            2,
+            0
+          ],
+          [
+            24,
+            23,
+            12,
+            7,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 15,
+          "stake/swap": 1,
+          "paths/2": 3,
+          "branchCount/2": 10,
+          "stake/share": 1,
+          "paths/3": 4,
+          "stake/replace": 1,
+          "stake/compete": 1,
+          "thread/reply/reverse": 1,
+          "withdraw/silent": 1,
+          "cause/bench": 1,
+          "stake/duo": 1,
+          "thread/reply/board": 1,
+          "stake/reverse": 1,
+          "terms/property": 2,
+          "terms/quote": 1,
+          "thread/reply/truce": 1,
+          "thread/reply/mark": 1
+        }
+      },
+      {
+        "seed": 3333519,
+        "yearsLog": [
+          [
+            21,
+            21,
+            11,
+            9,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            11,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            8,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            6,
+            3,
+            1
+          ],
+          [
+            25,
+            22,
+            16,
+            8,
+            3,
+            2
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            7,
+            5,
+            3,
+            0
+          ],
+          [
+            25,
+            24,
+            12,
+            8,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/2": 9,
+          "stake/duo": 1,
+          "paths/2": 3,
+          "stake/share": 1,
+          "paths/3": 4,
+          "branchCount/3": 15,
+          "stake/replace": 1,
+          "stake/compete": 1,
+          "stake/reverse": 1,
+          "stake/swap": 1,
+          "thread/reply/finally": 1,
+          "terms/property": 1,
+          "withdraw/silent": 1,
+          "cause/cover": 1
+        }
+      },
+      {
+        "seed": 3341438,
+        "yearsLog": [
+          [
+            21,
+            21,
+            10,
+            8,
+            4,
+            1
+          ],
+          [
+            21,
+            21,
+            8,
+            7,
+            5,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            7,
+            4,
+            0
+          ],
+          [
+            22,
+            22,
+            8,
+            7,
+            4,
+            0
+          ],
+          [
+            23,
+            22,
+            12,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            8,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            2,
+            0
+          ],
+          [
+            24,
+            22,
+            15,
+            9,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            8,
+            1,
+            1
+          ],
+          [
+            23,
+            23,
+            11,
+            7,
+            4,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/duo": 1,
+          "paths/2": 3,
+          "branchCount/2": 11,
+          "branchCount/3": 14,
+          "stake/compete": 1,
+          "stake/swap": 1,
+          "paths/3": 2,
+          "stake/share": 1,
+          "terms/quote": 1,
+          "stake/replace": 1,
+          "thread/reply/renew": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 3270167,
+        "yearsLog": [
+          [
+            23,
+            22,
+            13,
+            12,
+            3,
+            2
+          ],
+          [
+            22,
+            22,
+            9,
+            5,
+            3,
+            0
+          ],
+          [
+            24,
+            22,
+            13,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            12,
+            9,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            11,
+            7,
+            4,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 9,
+          "branchCount/2": 12,
+          "stake/duo": 1,
+          "paths/2": 4,
+          "branchCount/1": 2,
+          "equivalent/告别": 1,
+          "stake/swap": 1,
+          "paths/3": 2,
+          "terms/property": 4,
+          "equivalent/低谷": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "stake/compete": 1,
+          "stake/replace": 1,
+          "thread/reply/finally": 1,
+          "stake/share": 1,
+          "accepted/property": 1
+        }
+      },
+      {
+        "seed": 3278086,
+        "yearsLog": [
+          [
+            22,
+            22,
+            8,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            11,
+            8,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            13,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            5,
+            3,
+            0
+          ],
+          [
+            24,
+            23,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            11,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            5,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 11,
+          "stake/duo": 1,
+          "paths/2": 4,
+          "branchCount/2": 11,
+          "stake/replace": 1,
+          "withdraw/silent": 2,
+          "cause/finish": 1,
+          "stake/share": 1,
+          "paths/3": 3,
+          "stake/reverse": 1,
+          "stake/compete": 1,
+          "branchCount/1": 3,
+          "equivalent/低谷": 2,
+          "cause/cover": 1,
+          "equivalent/告别": 1,
+          "stake/swap": 1,
+          "paths/1": 1,
+          "thread/reply/finally": 1
+        }
+      },
+      {
+        "seed": 3286005,
+        "yearsLog": [
+          [
+            22,
+            22,
+            12,
+            8,
+            4,
+            1
+          ],
+          [
+            22,
+            22,
+            8,
+            9,
+            3,
+            0
+          ],
+          [
+            24,
+            22,
+            14,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            11,
+            7,
+            4,
+            0
+          ],
+          [
+            22,
+            22,
+            8,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            12,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 15,
+          "stake/share": 1,
+          "paths/3": 2,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "stake/swap": 1,
+          "paths/2": 3,
+          "branchCount/2": 8,
+          "terms/property": 2,
+          "terms/quote": 1,
+          "accepted/quote": 1,
+          "stake/compete": 1,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "stake/duo": 1
+        }
+      },
+      {
+        "seed": 3293924,
+        "yearsLog": [
+          [
+            22,
+            21,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            7,
+            7,
+            4,
+            1
+          ],
+          [
+            22,
+            21,
+            12,
+            10,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            9,
+            3,
+            1
+          ],
+          [
+            24,
+            24,
+            9,
+            7,
+            4,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            6,
+            4,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            7,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            11,
+            7,
+            2,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/compete": 1,
+          "paths/2": 3,
+          "branchCount/2": 9,
+          "stake/duo": 1,
+          "paths/3": 4,
+          "branchCount/3": 13,
+          "stake/share": 1,
+          "withdraw/silent": 2,
+          "cause/finish": 1,
+          "cause/bench": 1,
+          "thread/reply/finally": 1,
+          "stake/replace": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "stake/reverse": 1,
+          "terms/quote": 1,
+          "accepted/quote": 1
+        }
+      },
+      {
+        "seed": 3301843,
+        "yearsLog": [
+          [
+            22,
+            22,
+            10,
+            8,
+            4,
+            0
+          ],
+          [
+            24,
+            23,
+            13,
+            11,
+            4,
+            2
+          ],
+          [
+            23,
+            23,
+            9,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            9,
+            9,
+            4,
+            1
+          ],
+          [
+            26,
+            24,
+            15,
+            9,
+            4,
+            1
+          ],
+          [
+            25,
+            22,
+            13,
+            8,
+            2,
+            0
+          ],
+          [
+            23,
+            22,
+            12,
+            8,
+            2,
+            0
+          ],
+          [
+            24,
+            23,
+            13,
+            9,
+            4,
+            2
+          ],
+          [
+            24,
+            23,
+            13,
+            7,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            3,
+            0
+          ]
+        ],
+        "checks": {
+          "stake/compete": 1,
+          "paths/3": 4,
+          "branchCount/3": 16,
+          "stake/duo": 1,
+          "stake/swap": 1,
+          "branchCount/2": 8,
+          "stake/replace": 1,
+          "paths/2": 2,
+          "thread/reply/finally": 1,
+          "terms/property": 2,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "stake/share": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1
+        }
+      },
+      {
+        "seed": 3230572,
+        "yearsLog": [
+          [
+            21,
+            21,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            23,
+            22,
+            10,
+            6,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            11,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            21,
+            9,
+            9,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            12,
+            7,
+            1,
+            1
+          ],
+          [
+            22,
+            21,
+            9,
+            7,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            3,
+            0
+          ],
+          [
+            25,
+            23,
+            15,
+            6,
+            2,
+            0
+          ],
+          [
+            21,
+            21,
+            10,
+            6,
+            2,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 17,
+          "stake/duo": 1,
+          "paths/2": 2,
+          "branchCount/2": 7,
+          "stake/compete": 1,
+          "terms/property": 2,
+          "withdraw/silent": 1,
+          "cause/finish": 1,
+          "paths/3": 2,
+          "stake/share": 1,
+          "stake/swap": 1,
+          "paths/1": 1,
+          "branchCount/1": 1,
+          "equivalent/低谷": 1,
+          "thread/reply/switch": 1
+        }
+      },
+      {
+        "seed": 3238491,
+        "yearsLog": [
+          [
+            23,
+            23,
+            12,
+            10,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            9,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            6,
+            4,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            3,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            3,
+            1
+          ],
+          [
+            26,
+            24,
+            13,
+            9,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            11,
+            5,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            8,
+            3,
+            2
+          ],
+          [
+            24,
+            23,
+            13,
+            7,
+            4,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 13,
+          "stake/compete": 1,
+          "paths/2": 5,
+          "branchCount/2": 10,
+          "stake/replace": 1,
+          "branchCount/1": 1,
+          "equivalent/告别": 1,
+          "stake/swap": 1,
+          "thread/reply/partners": 1,
+          "thread/reply/finally": 1,
+          "stake/share": 1,
+          "paths/3": 1,
+          "stake/duo": 1,
+          "terms/prediction": 2,
+          "withdraw/silent": 1,
+          "cause/cover": 1
+        }
+      },
+      {
+        "seed": 3246410,
+        "yearsLog": [
+          [
+            22,
+            21,
+            10,
+            8,
+            3,
+            0
+          ],
+          [
+            21,
+            21,
+            8,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            21,
+            14,
+            8,
+            2,
+            1
+          ],
+          [
+            25,
+            24,
+            13,
+            8,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            8,
+            3,
+            0
+          ],
+          [
+            24,
+            24,
+            11,
+            8,
+            2,
+            1
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            13,
+            8,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            11,
+            6,
+            2,
+            0
+          ],
+          [
+            23,
+            23,
+            12,
+            7,
+            1,
+            0
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 16,
+          "stake/share": 1,
+          "paths/3": 5,
+          "branchCount/2": 7,
+          "stake/duo": 1,
+          "paths/2": 2,
+          "stake/replace": 1,
+          "thread/reply/switch": 1,
+          "withdraw/silent": 1,
+          "cause/bench": 1,
+          "terms/quote": 1,
+          "stake/compete": 1,
+          "stake/swap": 1,
+          "thread/reply/finally": 1,
+          "stake/reverse": 1
+        }
+      },
+      {
+        "seed": 3254329,
+        "yearsLog": [
+          [
+            22,
+            21,
+            7,
+            8,
+            4,
+            0
+          ],
+          [
+            23,
+            23,
+            10,
+            9,
+            4,
+            0
+          ],
+          [
+            23,
+            23,
+            15,
+            9,
+            4,
+            2
+          ],
+          [
+            22,
+            22,
+            8,
+            6,
+            3,
+            0
+          ],
+          [
+            23,
+            22,
+            13,
+            7,
+            3,
+            0
+          ],
+          [
+            23,
+            23,
+            10,
+            9,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            12,
+            7,
+            3,
+            1
+          ],
+          [
+            22,
+            22,
+            9,
+            7,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            8,
+            4,
+            1
+          ],
+          [
+            23,
+            22,
+            15,
+            8,
+            2,
+            1
+          ]
+        ],
+        "checks": {
+          "branchCount/3": 17,
+          "terms/property": 2,
+          "stake/replace": 1,
+          "paths/2": 5,
+          "branchCount/2": 7,
+          "stake/duo": 1,
+          "stake/swap": 1,
+          "paths/3": 3,
+          "stake/compete": 1,
+          "branchCount/1": 1,
+          "equivalent/续约": 1,
+          "withdraw/silent": 3,
+          "cause/guest": 1,
+          "cause/finish": 1,
+          "stake/share": 1,
+          "cause/cover": 1,
+          "thread/reply/reverse": 1
+        }
+      },
+      {
+        "seed": 3262248,
+        "yearsLog": [
+          [
+            23,
+            21,
+            13,
+            11,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            8,
+            6,
+            3,
+            0
+          ],
+          [
+            22,
+            21,
+            12,
+            6,
+            3,
+            0
+          ],
+          [
+            23,
+            21,
+            12,
+            6,
+            2,
+            0
+          ],
+          [
+            22,
+            22,
+            13,
+            10,
+            2,
+            1
+          ],
+          [
+            21,
+            21,
+            9,
+            7,
+            4,
+            0
+          ],
+          [
+            22,
+            22,
+            10,
+            6,
+            4,
+            1
+          ],
+          [
+            22,
+            21,
+            12,
+            8,
+            4,
+            1
+          ],
+          [
+            26,
+            24,
+            17,
+            9,
+            3,
+            1
+          ],
+          [
+            21,
+            21,
+            10,
+            7,
+            3,
+            1
+          ]
+        ],
+        "checks": {
+          "stake/share": 1,
+          "paths/3": 3,
+          "branchCount/3": 17,
+          "stake/duo": 1,
+          "paths/2": 3,
+          "branchCount/2": 8,
+          "thread/reply/finally": 1,
+          "stake/compete": 1,
+          "terms/quote": 1,
+          "terms/property": 2,
+          "accepted/property": 2,
+          "stake/replace": 1,
+          "stake/swap": 1,
+          "withdraw/changed": 1,
+          "cause/finish": 1
+        }
+      }
+    ]
+  }
+]
