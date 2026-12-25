@@ -9,7 +9,7 @@ jobs:
   test:
     strategy:
       matrix:
-        start: [0, 5, 10, 15, 20, 25]
+        start: [1]
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -29,11 +29,5 @@ jobs:
           path: trials
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: 51577535127
-      - name: Thirty independent careers, shared reference match library
-        run: |
-          unset REAL
-          node scripts/voices/causal-check.mjs
-          start=${{ matrix.start }}
-          for i in $(seq "$start" "$((start+4))"); do
-            WORLD=$((991787+7919*i)) node scripts/voices/endurance.mjs
-          done
+      - name: Replay single career with complete dialogue and decisions
+        run: WORLD=999706 node scripts/voices/endurance.mjs

@@ -159,3 +159,8 @@ for(year=1;year<=10;year++){
  longest=Math.max(longest,JSON.stringify(s).length);s=decode(JSON.stringify(s));
 }
 console.log('PASS',JSON.stringify({seed,totalLines,repeatedLines,cmp,alternate,effectsDiff,changed,longest,specials,follow,dialog,choices,normal,full,allMatches,msLife,elapsed:performance.now()-begin}));
+
+for(const e of s.life.history){
+ const name=i=>s.life.people[i]?.name||s.world.people[i]?.name||i;
+ console.log('SCENE',JSON.stringify({club:s.world.clubs[s.club].name,year:e.year,day:e.day,id:e.id,prev:e.prev,family:e.family,kind:e.k,title:e.title,ctx:e.contextText,lines:e.lines,choices:e.choices,answer:e.answer,result:e.result,fixture:e.fixture,follow:e.follow,when:e.followDay,fx:e.effects.map(v=>[name(v.a),name(v.b),v.was,v.now]),actors:e.actors.map(name),audit:e.audit}));
+}
