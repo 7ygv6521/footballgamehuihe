@@ -248,7 +248,7 @@ const stock=[
    ['care','让拍了十年球队的老球迷进场','他拍过我第一场比赛，镜头盖忘了摘。'],
    ['aim','请经纪公司来拍个人宣传照','他们要求我看起来很忙。所以我准备拿两部电话。'],
    ['direct','让妹妹交一份摄影课作业','题目叫《劳动的人》。我得先向她证明这是份工作。'],
-   ['firm','请一直批评自己的记者近距离看看','他每次说我站着不动。上次给我配了张照片，当然不动。']],
+   ['firm','请一直批评我的记者近距离看看','他每次说我站着不动。上次给我配了张照片，当然不动。']],
  ['洗衣房','今晚最后一个洗衣时段','两个人的东西分袋同洗','assistant',
    ['care','帮球童洗一批淋湿的背心','我说这事我包了。他们又搬来两袋。'],
    ['firm','把自己的训练服再洗一次','队友说我今天跑得少，衣服闻起来不赞成。'],
@@ -278,7 +278,9 @@ function clash(C,m){
  if(!q)return;
  const {site,item,split,job,first:{i:a,w:X},second:{i:z,w:Y}}=q;
  const u=F[job],j=F.jobs[u]+N(u),x=N(a),y=N(z);
- const lines=[say(a,'我想'+X[1]+'。'),say(z,'我得'+Y[1]+'。')];
+ // Only the player whose wish was selected can supply its reason.
+ const explain=w=>w[2].replaceAll('“','「').replaceAll('”','」');
+ const lines=[say(a,'我想'+X[1]+'。'+explain(X)),say(z,'我得'+Y[1]+'。'+explain(Y))];
  const modes=['order','error','draw','relay','claim','voteRoom','clock','relinquish','delegate','buddy'].filter(k=>last('booking/'+k)>=3);
  const mode=weight(modes.filter(k=>last('matchup/'+site+'/'+k)>=10),k=>Math.min(10,last('booking/'+k))+rnd('rule/'+k)*3);
  if(!mode)return;
@@ -316,6 +318,17 @@ function clash(C,m){
  }
  const audit={a,z,mode,fact:'capacity',base:'clash',shape:'clash/'+mode,official:u,motive:X[0]+'/'+Y[0],action:X[1]+' / '+Y[1]};
  const title=site+' · '+descriptions[mode];
+ // A private proposal is possible before escalation. No disputed records are bypassed.
+ const negotiable=['order','relay','delegate','buddy','voteRoom','relinquish'].includes(mode);
+ if(negotiable&&rel(a,z)>=0&&P(a).care+P(z).care+rel(a,z)>=1){
+   const open=i=>rnd('cooperate/'+site+'/'+i)<bound(.78+.06*P(i).care+.06*rel(i,i===a?z:a)-.04*P(i).firm);
+   const ready=open(a)&&open(z),approval=rnd('venue/'+u)<bound(.79+.06*P(u).care);
+   if(ready&&approval){
+     lines.push(N(u)+'同意了两人的提议，'+split+'。');
+     return {a,b:z,key:audit.action,family:'clash',participants:[u],title:site+' · 两人分着用',
+       audit:{...audit,autonomous:true},lines,choices:[],recall:item+'，两人都想用。',effects0:[[a,z,1]]};
+   }
+ }
  remember('site',site);remember('want',X[1]);remember('want',Y[1]);mark(C,audit.shape,a,z);D.series.push(audit);
  return {a,b:z,key:audit.action,family:'clash',participants:[u],later:true,title,audit,lines,choices,
  recall:item+'，'+x+'和'+y+'都想要。'+account,
