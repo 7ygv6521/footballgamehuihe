@@ -1,0 +1,51 @@
+name: Play ten-season careers with independent player decisions
+on:
+  push:
+    branches: [experiment/people-and-consequences-02]
+    paths: ['.github/workflows/people.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        offset: [0, 3, 6, 9]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            public/animation-v4
+            scripts/voices
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: data63
+          path: trials
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51577535127
+      - name: Resolve all available alternatives from independent save copies
+        env:
+          OFFSET: ${{ matrix.offset }}
+        run: |
+          set -eu
+          node --check src/game/competition/story-consequences.js
+          mkdir -p results
+          for i in 0 1 2; do
+            seed=$((9901841+(OFFSET+i)*7919))
+            WORLD="$seed" node scripts/voices/routine-check.mjs "results/$seed.json" > "$seed.log"
+            grep '^RESULT' "$seed.log"
+            grep -E '^READ [0-9]+ .*"social":\{' "$seed.log" || true
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: people-${{ matrix.offset }}
+          path: results/
+          retention-days: 10
