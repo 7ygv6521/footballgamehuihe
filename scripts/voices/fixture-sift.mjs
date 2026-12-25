@@ -22,12 +22,12 @@ function stories(seasons){
        const previous=against.get(id);
        const equal=g>=x.goals&&x.goals>0&&x.n>=10&&g>=2;
        const echo=previous&&previous.year===year&&previous.op===f.op&&previous.a&&g;
-       const extra=echo?'上次他对我们送出'+previous.a+'次助攻。':'';
+       const extra=echo?'本赛季'+previous.round+'，他对我们送出'+previous.a+'次助攻。':'';
        const voice=equal&&g===x.goals?'助教：“他今天倒是把一年的活儿干完了。”':'';
        if(equal||echo){
          add('formerFollow',[id],10,past+extra+now+line+voice,['season-'+x.year,...(echo?[previous.year+'/'+previous.id]:[])]);
        }else add('former',[id],9,past+now+line,['season-'+x.year]);
-       against.set(id,{year,op:f.op,a,id:f.id});
+       against.set(id,{year,op:f.op,a,id:f.id,round:(f.kind==='cup'?'杯赛':'联赛')+'第'+f.r+'轮'});
      }
      if(f.kind==='cup'){
        const k=knockouts.get(f.op),win=f.gf>f.ga||(f.gf===f.ga&&f.pen);
@@ -45,7 +45,7 @@ function stories(seasons){
        if(prior&&f.kind==='league'){
          const n=apps(prior,id)?.[1]||0;
          if(n&&f.gf===g&&prior.gf===n&&f.gf+prior.gf>=3)
-           add('nemesis',[id],6,'这个赛季联赛两次碰到'+f.op+'，我们一共进了'+(n+g)+'球。翻开两张比赛记录，进球栏里只有一个名字，'+p+'。',[prior.id]);
+           add('nemesis',[id],6,'这个赛季联赛两次碰到'+f.op+'，我们一共进了'+(n+g)+'球。翻开两张比赛记录，我方进球栏里只有一个名字，'+p+'。',[prior.id]);
          if(!apps(prior,id)&&canPlay(prior,id)&&prior.gf===0&&prior.ga>0&&f.gf>f.ga&&f.gf-g<=f.ga)
            add('return',[id],6,'上次联赛对'+f.op+'，'+p+'没上，我们'+score(prior)+'输了。今天'+score(f)+'赢了，'+p+'进了'+g+'球。',[prior.id]);
        }
@@ -57,7 +57,7 @@ function stories(seasons){
          if(helper){
            const b=helper[0],previous=before.filter(z=>z.gf===1&&sum(z.us,r=>r[2])===1&&apps(z,b)?.[1]===1&&apps(z,id)?.[2]===1).at(-1);
            if(previous&&previous.op!==f.op&&previous.ga===0&&f.ga===0)
-             add('swap',[id,b],8,'上次1比0赢'+previous.op+'，'+p+'传，'+names(t,b)+'进。今天1比0赢'+f.op+'，两人换了个活儿。',[previous.id]);
+             add('swap',[id,b],8,'之前1比0赢'+previous.op+'，'+p+'传，'+names(t,b)+'进。今天1比0赢'+f.op+'，两人换了个活儿。',[previous.id]);
          }
        }
      }
@@ -215,14 +215,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 const dir=process.argv[2]||'facts';
 const files=fs.readdirSync(dir).filter(f=>/^\d+\.jsonl$/.test(f)).sort();
-if(!files.length)throw Error('Missing observations');
+if(files.length!==16)throw Error('Missing observations');
 const batches=[files.slice(0,4),files.slice(4,12),files.slice(12)];
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const title=['探索用的四个存档','第二组八个存档','规则确定后的四个新存档'];
 let html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>一次承诺的后果</title><style>body{max-width:850px;margin:auto;background:#f2f4f2;color:#18332d;font:16px/1.65 system-ui;padding:24px}section,article{background:white;padding:18px;margin:15px 0;border-radius:12px}small{color:#55756a}summary{cursor:pointer;font-weight:650;padding:7px 0}details[open]>summary{color:#006f58}p{margin:6px 0}h1,h2{line-height:1.3}b{color:#9d471f}nav a{margin-right:16px;color:#005d45}</style><h1>同样的出场表，教练怎么答应的？</h1><p>离线实验 · 下方三条线固定赛果、出场、性格和随机数。选择一项查看推演。决定不写回游戏。赛果来自样本重放，人物行为由实验规则生成，调侃是按条件编写的台词。</p><nav><a href="#demo">先看一例</a><a href="#set2">新存档</a><a href="#all">全部对照</a></nav>';
 const labels2=['不保证出场','答应下一场上','答应两场内至少上一次'];
 function card(q){
- return '<article><small>'+q.seed+' · 第 '+q.year+' 季 · '+esc(q.club)+'</small><h3>'+esc(q.name)+'最近五次有资格上的比赛，踢了 '+q.n+' 场</h3><p>同位置的'+esc(q.peer)+'最近五次机会至少上了四场。'+esc(q.name)+'来问下次什么时候能上。</p><p>之后四次有资格上场的比赛</p><p>'+q.checks.map(c=>esc(c.op)+(c.play?'（上）':'（没上）')).join(' · ')+'</p>'+q.details.map((r,i)=>'<details><summary>'+labels2[i]+'</summary><b>'+({missed:'失约',kept:'兑现',open:'没有承诺',waiting:'未到期'})[r.state]+'</b>　'+esc(r.msg)+'</details>').join('')+'</article>';
+ return '<article><small>'+q.seed+' · 第 '+q.year+' 季 · '+esc(q.club)+'</small><h3>'+esc(q.name)+'最近五次有资格上的比赛，踢了 '+q.n+' 场</h3><p>同位置的'+esc(q.peer)+'最近五次机会至少上了四场。'+esc(q.name)+'来问下次什么时候能上。</p><p>之后有资格上场的比赛（最多四场）</p><p>'+q.checks.map(c=>esc(c.op)+(c.play?'（上）':'（没上）')).join(' · ')+'</p>'+q.details.map((r,i)=>'<details><summary>'+labels2[i]+'</summary><b>'+({missed:'失约',kept:'兑现',open:'没有承诺',waiting:'未到期'})[r.state]+'</b>　'+esc(r.msg)+'</details>').join('')+'</article>';
 }
 const full=[];let allCards='';
 for(const [i,batch] of batches.entries()){
