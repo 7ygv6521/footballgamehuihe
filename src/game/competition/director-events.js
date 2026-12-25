@@ -385,6 +385,56 @@ function speakOnce(C,key,id,words,summary){
  return last>=10?say(id,words):summary;
 }
 
+// A repeated constraint gets a new way out. Keep a working arrangement available,
+// and retire the failed one. Never infer a prior outcome from a legacy save.
+const remedies={
+ schedule:['借用午休的场地，你陪他，不用助教加班','你把自己的午休留给了他。','两个人准时碰了面，半小时全用上了。','他宁愿改天再约，也不想占你的午休。','coach'],
+ cut:['你先看原片，单独给他讲，不发录像','原片留在录像室。','你把前后几秒讲给他听，他同意录像留在队里。','他坚持要自己看原片，没接受你的解释。','coach'],
+ custody:['两人共同签收，少一个人就不外借','助教把签收单交给两个人。','两人一起签了字，一人领，一人还。','两人没能同时到场，东西留在了器材室。','pair'],
+ rent:['请队友让出一次预约，不另外租','原预约人点头才换。','队友让出了一次预约，没花租金。','队友自己也要用，预约没动。','pair'],
+ minutes:['由球员自己写申请，你只负责递交','你把笔交给了他。','他交来一页亲笔申请，俱乐部正式收件。','他写了两行，又把纸揉了。申请没有递交。','solo'],
+ consent:['只在现场查阅，不能复制带走','两人都点头才打开原件。','两人看完就把材料还了，没人留副本。','另一位当事人不同意，材料没打开。','pair'],
+ service:['你去问餐厅能否只借地方，大家自带吃的','餐厅只需要留门。','餐厅答应了。桌上有六份炒饭，没一双筷子。','餐厅打烊后不能留人，聚餐没办成。','staff'],
+ bill:['先问大家愿不愿意平摊，没人垫钱','报名时说清每人要出多少钱。','一共@人愿意平摊，凑成了一桌。','只有@人报名，没凑够一桌，照常吃队餐。','table'],
+ exception:['让队友联署，过半才转交董事会','先收签名，再谈破例。','全队有@人签了名，董事会同意受理。','只有@人愿意签字，没过半，照旧办理。','majority'],
+ vote:['只问愿意先试的人，凑够半队才开小组','不参加的人照旧。','@人报名，先在这几个人中试行。','只凑到@人，试行计划取消。','half'],
+ pledge:['改押全队下场赢球，没上场也算','先问本人愿不愿意改赌约。','','','wager'],
+ swap:['请助教另排一次练习，保留原预约','原来的名额不动。','助教另排了时间，两个人都练上了。','助教没能加开一组，预约照旧。','staff']
+};
+function reopen(C,mode,old,a,z,u,lines,choices){
+ if(!old||typeof old.ok!=='boolean'||!remedies[mode]||C.F.y-old.y>7)return;
+ const [label,receipt,,,method]=remedies[mode];
+ const partner=method==='pair'?(z===u?C.side(a,'ally'):z):null;
+ if(method==='pair'&&!partner)return;
+ const slot=choices.findIndex(v=>v.code===old.code);
+ if(slot===-1)return;
+ const reason=old.ok?'办成了':'没办成';
+ lines.push('第'+old.y+'季处理「'+old.title+'」时，你选了“'+old.choice+'”，'+reason+'。');
+ choices[old.ok?1-slot:slot]=move('reopen',partner?label.replace('队友',C.name(partner)).replace('两人',C.name(a)+'和'+C.name(partner)):label,receipt);
+ return partner;
+}
+function settleRemedy(C,o,m,roll,change,tell){
+ const {a,official:u,partner:i,mode}=o,{F,rel,P,name:N,ids}=C;
+ const [,,yes,no,method]=remedies[mode];
+ const person=method==='staff'?u:method==='pair'?i:a;
+ if(method==='pair'&&!ids.includes(i)){tell('另一名球员没能到场，原安排不变。');return false}
+ const accept=j=>roll('agree/'+j,.54+.07*rel(j,F.coach)+(j===a?0:.08*rel(j,a))+.06*P(j).care-.03*P(j).firm);
+ let ok,n=0;
+ if(['majority','half','table'].includes(method)){
+  const supporters=ids.filter(j=>j===a||accept(j));n=supporters.length;
+  ok=method==='table'?n>=6:method==='half'?n*2>=ids.length:n*2>ids.length;
+  if(ok){const supporter=supporters.find(j=>j!==a);if(supporter){tell(N(supporter)+'第一个响应。');change(a,supporter,1)}}
+ }else if(method==='wager'){
+  if(!accept(a)){tell(N(a)+'不想改赌约，这次作罢。');return false}
+  ok=m.g[0]>m.g[1]||m.g[0]===m.g[1]&&m.pen===o.team;
+  tell(N(a)+'同意改押全队胜负。'+(ok?'球队赢了。':'球队没赢，约定取消。'));return ok;
+ }else{
+  ok=accept(person);
+  if(ok)change(a,person===a?F.coach:person,1);
+ }
+ tell((ok?yes:no).replace('@',n));return ok;
+}
+
 function propose(C,m){
  const {F,D,name:N,rel,P,rnd,remember,last}=C;
  const facts=evidence(C,m);
@@ -547,11 +597,7 @@ function propose(C,m){
   pick('solo','批准个人练习，自己负责收拾','不占队友时间。');break;
  }
 
- // A decision can set a precedent. Tell the player whose case it was;
- // don't have a new staff member repeat an old joke word for word.
- if(precedent?.title===p.id&&precedent.a===a&&F.y-precedent.y<=2){
-   lines.unshift('第'+precedent.y+'季，'+x+'也提过这个要求。当时你选了“'+precedent.choice+'”。');
- }
+ const partner=reopen(C,mode,precedent,a,z,u,lines,choices);
  const audit={mode,base:'request',shape:'request/'+mode,a,z,official:u,fact:f.k,motive:p.goal,action:p.id,source:f.source};
  const key='request/'+p.id;
  remember('core',mode);remember('ask',p.id);remember('lead',f.k);
@@ -559,8 +605,8 @@ function propose(C,m){
  if(f.k==='grudge')for(const v of D.log)if(v.loser===a&&v.winner===z)v.spent=true;
  D.series.push(audit);mark(C,key,a,z);
  if(rnd('order')<.5)choices.reverse();
- return {a,b:z,participants:[u],title:p.id,recall:['regular','age','record'].includes(f.k)?'':f.text,lines,choices,key,family:'request',later:true,audit,
-  plan:{...audit,inStock,precedent:precedent?.title===p.id&&precedent.a===a&&F.y-precedent.y<=2?precedent.code:undefined,predicate,reminder:x+'当时说：“'+p.ask+'”'}};
+ return {a,b:z,participants:partner&&partner!==z?[u,partner]:[u],title:p.id,recall:['regular','age','record'].includes(f.k)?'':f.text,lines,choices,key,family:'request',later:true,audit,
+  plan:{...audit,inStock,partner,precedent:choices.some(v=>v.code==='reopen')&&precedent?.ok?precedent.code:undefined,predicate,reminder:x+'当时说：“'+p.ask+'”'}};
 }
 
 // Close the specific request. A signature, a vote or an appointment alone
@@ -662,7 +708,9 @@ function payoff(C,o,m){
   chances.push([tag,Math.round(prob*100),yes]);return yes;
  };
  let ok;
- if(k==='play'){
+ if(k==='reopen'){
+  ok=settleRemedy(C,o,m,roll,change,tell);
+ }else if(k==='play'){
   const row=m.us.find(l=>l[0]===a);
   if(!row){tell(N(a)+'没有出场，按约作废。');path.push('absent');return done()}
   ok=o.predicate==='guard'?m.g[1]===0:o.predicate==='assist'?row[2]>0:row[1]>0;
@@ -688,6 +736,7 @@ function payoff(C,o,m){
   if(ok)tell(({'进球才开张':'蛋糕端上桌，厨师问了一句：“这回可以写日期了吧？”','零封才下锅':'后防线吃上了他做的宵夜。队友坚持门将的双手还是只适合戴手套。','再来一个':'球迷会收到那双鞋，又打来电话确认左右脚是不是同一个尺码。','再喂一脚':'传球课开讲了。第一排小球员问：“接球的人踢飞了，也算你教得不好吗？”'})[action]);
   else if(k==='play')tell('没有达到约定的条件，这次不用兑现。');
  }
+ D.rulings[mode].ok=ok;
  path.push(ok?'accepted':'refused');
  // Resolve the relationship with the person who made (or refused) a concession.
  if(who===z&&z!==u&&ok&&['replace','help','trade','yield','pair','once','joint','split'].includes(k)){

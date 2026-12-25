@@ -31,10 +31,11 @@ export function optionsFor(e,L,s,h){
  }else if(k==='低谷'){
    offer(0,'dry:coach','你陪他看录像，找出能起脚的位置',true,1+A.care);
    offer(1,'dry:assist','和'+y+'复盘配合，下一场也看助攻',partner&&['assist','shape','comparison','draw'].includes(e.story.angle),3);
-   offer(2,'dry:quiet','请助教暂停公开点评，私下复盘',h.dry>=8,2+A.firm);
+   offer(2,'dry:quiet','暂停公开点评，私下复盘',h.dry>=8,2+A.firm);
  }
  const taken=new Set();
  for(const v of candidates.sort((a,b)=>b.score-a.score)){
+   if(k==='机会'&&v.slot<2&&taken.has(1-v.slot))continue;
    if(taken.has(v.slot)||taken.size>=2||v.score<0&&taken.size)continue;
    e.actions??=[null,null,null];e.actions[v.slot]=v.code;
    e.choices[v.slot]=v.text;taken.add(v.slot);
@@ -115,7 +116,7 @@ export function intervene(ctx){
  case 'dry:quiet':{
    const yes=accepted(A,.65);e.track=true;
    if(yes)boss(1);else official(-1);
-   return yes?'助教收起了全队的射门统计表，单独陪'+x+'看了录像。':x+'担心队友觉得你偏心，拒绝了单独复盘。';
+   return yes?'你收起了全队的射门统计表，单独陪'+x+'看了录像。':x+'担心队友觉得你偏心，拒绝了单独复盘。';
  }
  default:throw Error('Unknown intervention '+code);
  }
