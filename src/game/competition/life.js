@@ -41,7 +41,7 @@ const responses={
  采访:['一起出面解释','让当事人自己澄清','请助教出面保护队员'],
  家事:['批准请假，安排队友顶班','先请队友协调时间','不同意缺席，请本人决定'],
  婚礼:['准假，不用赶回来','安排车接送，争取两头兼顾','希望他调整婚期，不强迫'],
- 身体:['采纳队医建议，减量训练','先复查再决定','按照平时的安排训练'],
+ 身体:['今天减量训练','先复查再决定','按照平时的安排训练'],
  机会:['承诺下一次有资格参赛时让他出场','承诺接下来两次有资格参赛时至少出场一次','坦白说目前无法保证上场'],
  续约:['今天就向董事长举荐','请董事长和本人面谈','不予举荐，保留正常续约程序'],
  告别:['让两个队友一起打个电话','邀请他聊聊接下来的分工','让他自己消化'],
@@ -106,7 +106,25 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   line(say(x,'我想在'+e.place+'办一次'+e.item+'体验课。'),say(y,B.firm>0?'能不能让我也当回主持人？':'我替你招人，不过你得教会我。'),say(z,'两人连谁先开场都没商量好。'));break;
  case '采访':
   e.item=one('media');e.place=at('媒');e.title='被截去的半句话';
-  line(e.place+'，被问到“'+e.item+'”，'+x+'刚提到'+y+'，短视频就断在这里。',say(y,'评论里都说你在挤兑我。'),say(x,'后面那句怎么没人放？'));break;
+  // Store the actual cut and its missing context together. Later scenes
+  // can refer to the same quote even if the clip was never recovered.
+  {
+   const remarks={
+    '更衣室里谁说了算':['我最怕他开口','每次他说要加练，我们谁也不好意思先走'],
+    '谁的薪水最值得涨':['我不想跟他谈工资','真按他的贡献算，俱乐部怕是付不起'],
+    '俱乐部该把钱花在哪儿':['给他买双鞋吧','他把自己的新鞋都送给小球员了'],
+    '谁该多踢几场':['我看他根本不知道累','有时候我都想把我的体能教练换成他'],
+    '主教练最信任谁':['他总在替别人收拾残局','球到他脚下，我们心里就踏实了'],
+    '赛前谁最紧张':['我一看他就紧张','他热身比我比赛还认真'],
+    '谁该代表球队发言':['我可不敢让他开口','他一讲完，哪还有人愿意听我说'],
+    '今年谁最让人意外':['我真没想到他能踢成这样','这赛季他进步最大'],
+    '谁的训练最认真':['他又害我晚回家','看他还在练，我也想多练一会儿'],
+    '谁是更衣室里最有趣的人':['他一开口我就想走','不走我得笑到明天']
+   };
+   const [cut,rest]=remarks[e.item]||['这人让我头疼','训练里我从来赢不了他'];
+   e.clip={cut,rest};
+   line('记者问“'+e.item+'”，'+x+'提到了'+y+'。网上只放了前半句。',say(x,cut+'……'),say(y,'你对我有意见？'),say(x,'后半句呢？'));
+   break}
  case '家事':
   e.item=one('family');e.title='明天请半天假';
   line(say(x,'明天我得'+e.item+'，能不能请半天假？'),say(y,'他值的那班社区服务，我可以替他。'));break;
@@ -136,7 +154,9 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
  case '破冰':
   e.title='两人还在冷战';line(say(z,'上次闹得不愉快，'+x+'和'+y+'到现在都不愿意同组。'),say(y,'我想再找他谈一次。'));e.choices[0]='同意助教组织和解';break;
  case '转会':
-  e.title='要求转会';line(say(x,'跟'+y+'的事到现在也没解决。'+comment()),say(z,'我需要听听你们的意见。'));break;
+  e.title='要求转会';
+  e.reason=prev.fight?'上次为了'+prev.item+'，'+x+'和'+y+'动了手。':x+'和'+y+'闹翻后，调解也没成功。';
+  line(e.reason,say(x,comment()));break;
  case '兑现':
   e.title='落空的承诺';line(say(x,'说好的出场机会，到最后也没等到。'),say(y,'您当时怎么安排的？'));e.choices[1]='请助教陪同谈话';break;
  }
@@ -155,7 +175,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   e.lines[e.lines.length-1]=say(y,'昨天的比赛集锦出来了，要不要把咱俩那段也存一份？');
  }
  if(k==='破冰'&&!schedule.training){
-  e.lines[0]=say(z,'上次‘'+(prev.item||prev.title)+'’那件事之后，'+x+'和'+y+'至今不肯搭话。');
+  e.lines[0]=say(z,prev.clip?x+'说的那句‘'+prev.clip.cut+'’，'+y+'还在生气。':'上次‘'+(prev.item||prev.title)+'’那件事之后，'+x+'和'+y+'至今不肯搭话。');
   e.remote=true;
  }
  if(k==='回礼'&&!schedule.free){
@@ -200,7 +220,7 @@ function contextualise(L,s,e,h,prev){
  case '交棒':
   mate(['我能把您的笔记借走一晚吗？','先教我怎么准备对'+next+'的比赛吧。','我想跟你坐一趟大巴，路上慢慢聊。','您当年第一场也紧张吗？','下次复盘，我能坐你旁边吗？','可我怕问多了耽误你训练。']);break;
  case '采访':
-  mate(['后半段被剪掉了，能不能找人拿到原片？','我明明说了句好话，怎么传成这样了？','我想再找那个记者说清楚。','谁有现场的录音？','这回我真不知道该怎么解释。','我不想替剪片子的人背锅。','我自己发段视频行不行？','您听听完整的那段再说。'],x);break;
+  e.lines[3]=say(x,'我后面还说了，'+e.clip.rest+'。');break;
  case '告别':{
   const n=L.people[e.absent].name;
   mate(['要不咱俩给'+n+'拨个电话？','我还留着他的号码。','别一个人坐着了，跟我去吃饭吧。','他走之后，旁边那个柜子还空着。','下次客场，你坐我旁边吧。','打给他吧，说不定他也等着呢。','要不要替他收好落下的东西？','我们还能约他一起吃顿饭。','换搭档挺难，我也经历过。','他走了，你有什么事也可以找我。']);
@@ -208,8 +228,8 @@ function contextualise(L,s,e,h,prev){
  case '破冰':{
   const what=prev.item||prev.title||'那段采访';
   e.title=prev.title+'之后';
-  e.lines[0]=say(z,'因为‘'+what+'’的事，'+x+'和'+y+'今天又分开练了。');
-  mate(['我想再找他谈一次。','我要是过去，他能听我说完吗？','我写了条消息，删了三回。','这事传得全队都知道了。','他连我的训练搭档申请都退回来了。','我能当着您的面和他说清楚吗？','我不想以后每次都得绕着走。','冷着脸也不是办法。']);break}
+  e.lines[0]=say(z,prev.clip?x+'那句‘'+prev.clip.cut+'’还没解释清楚。'+y+'不肯跟他同组。':'为了‘'+what+'’的事，'+x+'和'+y+'今天又分开练了。');
+  mate(['我想再找他谈一次。','我要是过去，他能听我说完吗？','我写了条消息，删了三回。','这事传得全队都知道了。','我一过去，他就换组了。','我能当着您的面和他说清楚吗？','我不想以后每次都得绕着走。','冷着脸也不是办法。']);break}
  case '回礼':
   e.title=prev.item+'的回礼';
   mate(['给'+y+'也留一本，好吗？','他那份我替他拿吧。','那天'+y+'也在，我不能一个人领。','能不能把我们两个的名字都写上？','我想拉'+y+'一起去。','还有一本吗？我想给'+y+'。','给队友那本能签个名吗？','还有人记得我们俩啊。'],x);break;
@@ -265,7 +285,7 @@ function decide(L,s,e,choose){
  case '兴趣':
   f=ok?x+'教会了'+y+'入门，两人约好以后一起玩。':y+'中途退出，'+x+'只得自己收拾场地。';friends(ok?1:-1);break;
  case '采访':
-  f=ok?'完整版放出来了。'+y+'这才知道，后半句是在夸自己。':'完整版没找到，'+y+'把群聊静音了。';
+  f=ok?'完整采访公布后，'+y+'才相信'+x+'没在挖苦他。':'完整版没找到，'+y+'把群聊静音了。';
   friends(ok?1:-1);if(!ok)again='破冰';break;
  case '家事':
   f=j===0?y+'接下了值班。'+(ok?x+'回来后主动替他多值一次。':x+'临时还要多留半天。'):ok?x+'换好了值班时间。':x+'没能调开时间，请家人另想办法。';
@@ -302,8 +322,15 @@ function decide(L,s,e,choose){
   else{f=j===1?(ok?y+'也走到镜头前，和'+x+'一人回答了一个问题。':y+'谢绝出镜，留在通道里等队友。'):(ok?x+'特意点名感谢了'+y+'。':x+'只说了句感谢全队，没提具体名字。');if(ok)friends(1)}break;
  case '低谷':
   f=[x+'看完了自己几次没能得分的录像。',y+'留下来陪'+x+'练射门。',x+'独自待了一天。'][j];if(j===1)friends(ok?1:0);else if(ok)boss(1);e.track=true;break;
- case '破冰':
-  f=ok?y+'先开口道了歉，'+x+'答应回到同一组。':x+'依然拒绝和'+y+'同组。';if(ok)friends(1);else if(rel(s,a,b)<=-1&&chance(.16+.08*A.firm-.05*A.care)&&!A.release)again='转会';break;
+ case '破冰':{
+  const previous=L.history.filter(v=>v.c===c&&v.id!==e.prev&&v.year>=s.season-1&&
+    ((v.a===a&&v.b===b)||(v.b===a&&v.a===b))&&v.effects.some(t=>[a,b].includes(t.a)&&[a,b].includes(t.b)&&t.now<t.was));
+  f=ok?y+'先开口道了歉，'+x+'答应回到同一组。':x+'依然拒绝和'+y+'同组。';
+  if(ok)friends(1);
+  else if((pair<=-2||pair<0&&previous.length)&&!A.release&&
+    !L.history.some(v=>v.c===c&&v.a===a&&v.year===s.season&&v.k==='转会')&&chance(.16+.08*A.firm-.05*A.care))again='转会';
+  e.escalation={failed:!ok,prior:previous.map(v=>v.id),pair};
+  break}
  case '转会':
   if(j===0&&chance(.56-.05*U.care)){
    f=z+'接受了申请，同意在合同届满时放人。';A.release={club:c,end:s.world.contracts[a].until};boss(1);e.review=true;
@@ -415,6 +442,8 @@ export function dayLife(L,s,d,H,choose){
    item.due=d+1;continue;
   }
   if(k==='破冰'&&rel(s,a,b)>0)continue;
+  if(k==='转会'&&(L.people[a].release||rel(s,a,b)>=0&&!prev.fight||
+    L.history.some(v=>v.year===s.season&&v.c===c&&v.a===a&&v.k==='转会')))continue;
   decide(L,s,scene(L,s,c,k,a,b,d,H[a],rng(prev.id,T),prev),choose);
  }
  L.calls=L.calls.filter(it=>it.due>d);

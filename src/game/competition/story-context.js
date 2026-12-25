@@ -74,7 +74,7 @@ export function officeScene(e,L,s,h){
  case '低谷':{
   if(!last||last!==recent)break;
   const count=h.dry,partner=last.mate;
-  const setup='昨天对'+last.op+'，'+x+'又没进球。这已经是他连续第'+count+'次出场没进球了。';
+  const setup='昨天对'+last.op+'的比赛结束后，'+x+'已经连续'+count+'次出场没进球了。';
   const clips=past.slice(-count),assist=clips.reduce((n,g)=>n+(g.player[2]||0),0);
   add('assist',assist>0,P('这几场倒是有'+assist+'次助攻。轮到自己打门，我怎么总想再传一脚？'),Q('咱俩把你最后一次传球前的画面停住，看看到底能不能打。'));
   add('comparison',partner?.[1],P('昨天你那球进得真干脆。换成我，可能还得停一下。'),Q('你把那球调出来，看看我接球前往哪儿看了。'));
@@ -154,20 +154,17 @@ export function officeScene(e,L,s,h){
  case '机会':{
   const lastFive=h.last.slice(-5).filter(v=>v.g).length;
   const fixture=recent?.op;
-  const position='同位置的队友'+tail;
   const need=lastFive?'最近五场里我只上了'+lastFive+'场。':'五场了，一次都没上过。';
   const meet=x+'最近五场有资格出场的比赛，'+(lastFive?'只踢了'+lastFive+'场。':'一场也没踢。');
-  const ask=[];
   e.lines=[];
   const situation=!h.now.played?x+'本赛季还没出场。':recent?.player?'对'+fixture+'的比赛结束后，'+x+'想知道自己还有没有下一次机会。':'上一场对'+fixture+'，'+x+'没能出场。';
-  const response=[];
   add('promise',want,meet,P('教练，上次说好让我上场，后来没兑现。您能再给个准话吗？'),Q('咱们三个都在，今天就说清楚吧。'));
-  add('fixture',!!fixture,situation,first,...ask);
-  add('partner',!!recent?.mate,meet,P('我知道'+y+'刚踢了对'+fixture+'那场。我想问问，这个位置还会轮换吗？'),Q('要轮换的话，也让我提前知道。'),...response);
-  add('blank',!lastFive,meet,P('教练，停赛不算，该算的我都算了。您准备什么时候再用我？'),...ask);
-  add('weeks',true,meet,P('要是接下来两场都没机会，我想知道您最希望我改哪一点。'),...ask);
-  add('played',lastFive>0,meet,P('我在想，您给我的这几次机会，我是不是没把握住？'),...ask);
-  add('hold',true,situation,P('我把没资格上的场次都去掉了。'+need+'下场能不能让我试试？'),...ask);
+  add('fixture',!!fixture,situation,first);
+  add('partner',!!recent?.mate,meet,P('我知道'+y+'刚踢了对'+fixture+'那场。我想问问，这个位置还会轮换吗？'),Q('要轮换的话，也让我提前知道。'));
+  add('blank',!lastFive,meet,P('教练，停赛不算，该算的我都算了。您准备什么时候再用我？'));
+  add('weeks',true,meet,P('要是接下来两场都没机会，我想知道您最希望我改哪一点。'));
+  add('played',lastFive>0,meet,P('我在想，您给我的这几次机会，我是不是没把握住？'));
+  add('hold',true,situation,P('我把没资格上的场次都去掉了。'+need+'下场能不能让我试试？'));
   break}
  case '家事':e.lines.unshift('明天轮到'+x+'参加球队的社区活动，队友'+y+'也在值班群里。');break;
  case '婚礼':{

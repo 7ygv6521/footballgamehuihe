@@ -300,6 +300,22 @@ for(year=1;year<=10;year++){
  for(const e of h){
    const q=timetable(s,s.club,e.day);
    const k=e.family||e.k;
+   if(e.k==='转会'){
+    const previous=s.life.history[e.prev-1];
+    assert(previous.fight||(previous.escalation?.failed&&(previous.escalation.pair<=-2||previous.escalation.prior.length>0)));
+    assert(!h.some(t=>t.id<e.id&&t.k==='转会'&&t.a===e.a));add('transferCause');
+   }
+   if(e.k==='采访'){
+    assert(e.lines.join('').includes(e.clip.cut)&&e.lines.join('').includes(e.clip.rest));add('cutContext');
+   }
+   if(e.family==='visit'&&e.audit.mode==='cover')assert(['生日派对','抢人大战','社区评委','直播拍卖'].includes(e.title));
+   if(e.key?.startsWith('moment/chat-')){
+    const g=s.weeks.flatMap(w=>w.games).find(t=>t.id===q.before?.id);
+    const row=g?.lineups?.[s.club]?.find(t=>t[0]===e.a);
+    assert(row&&e.day-q.before.day<=5);
+    if(['caption','angle','dad','mute','album'].includes(e.key.slice(12)))assert(row[e.key.endsWith('caption')?2:1]>0);
+    add('recentGame');
+   }
    assert(!['favor','network'].includes(k));
    const words=JSON.stringify([e.title,e.recall,e.lines,e.choices,e.result,e.follow]);
    assert(!/人情账|人情|欠了他|替亲戚看店|合伙开店|两清了|转手.*欠/.test(words),words);

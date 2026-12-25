@@ -223,11 +223,11 @@ const stock=[
    ['direct','给俱乐部拍一套表情包','摄影师说我正常发挥就够了。'],
    ['aim','给我自己的二手球鞋拍几张照片','转卖平台非让我证明鞋子和脚都属于我。']],
 
- ['末班车','球队大巴最后两个空座','两个人得各自腾出一个座位','chair',
+ ['末班车','球队大巴最后两个空座','每人带一位，另两位一起叫车','chair',
    ['care','接刚下夜班的父母','他们把我小时候坐过的折叠凳都带来了。'],
    ['aim','捎上为我拍纪录片的两名摄影师','他们说要拍到我最自然的一面，现在让我重新上车三遍。'],
    ['duty','带两名错过接驳车的球童回去','他们给司机画了张地图，球场比整个城还大。'],
-   ['direct','带给我助威的两个老同学参观','我说全队都认识他俩。教练，等会儿麻烦您装一下。']],
+   ['direct','捎上两个来看球的老同学','我说全队都认识他俩。教练，等会儿麻烦您装一下。']],
  ['空球门','训练结束后唯一没收走的球门','每人只用半段时间','assistant',
    ['firm','跟一台发球机比命中率','我向厂家投诉它不准，厂家让我先证明自己准。'],
    ['care','陪放学赶来的小朋友练点球','孩子自带裁判，就是他亲哥。'],
@@ -464,7 +464,7 @@ function propose(C,m){
   pick('ad','让他自己决定接不接受冠名','球员看完样稿再签字。');
   pick('plain','不接广告，问俱乐部能否自己制作','董事长重新核算制作费用。');break;
  case 'voice':
-  lines.push(x+'请球迷会帮忙传话。'+j+'说看台上也有个条件。');
+  lines.push(x+'请球迷会帮忙传话。');
   line(u,'想让我们帮忙，来一趟球迷电台吧。最后五分钟不许念稿。');
   pick('radio','让他决定是否亲自上节目解释','他得先看过节目单，再决定是否接受。');
   pick('quiet','谢绝节目，由俱乐部私下处理','不借球迷会造势。');break;
@@ -885,7 +885,7 @@ const excursions=[
  ['抢人大战','去参加本地摔跤节的开幕表演','主持人以为来的是个重量级选手','海报画得像要参加决赛'],
  ['同学聚会','去参加同学聚会','以前的体育老师也去','班长准备了一张当年的替补名单'],
  ['社区评委','给社区宠物运动会当裁判','邻居已经为了自家的狗来打听规则','最难判的是狗先到还是主人先到'],
- ['录节目','参加一档蒙面唱歌节目','导演担心球迷听口音就能认出人来','节目组连字幕都要变声'],
+ ['录节目','参加一档蒙面唱歌节目','导演担心球迷听口音就能认出人来','节目组让他从进门起就别开口'],
  ['冒名上课','回学校给孩子们上体育课','老师要求这次别再和孩子们计较比分','校工特意换了小一号的球门'],
  ['直播拍卖','帮球迷会主持一场慈善拍卖','底价最低的一件是教练签名的围巾','拍卖师问能不能把底价保密'],
  ['戏份很重','去本地剧组客串守门员','要求是面对点球纹丝不动','导演把这一幕叫作内心戏'],
@@ -911,7 +911,7 @@ function incident(C,m,kind){
   remember('shoot',session);
   recall=x+'早就答应'+task+'，偏偏跟'+session+'撞了时间。';
   goal=A.duty>0?'compromise':A.direct>0?'leave':'escape';
-  mode=weight(['double','cover','invite','argue'].filter(v=>v!=='double'||C.age(z)>=19),g=>
+  mode=weight(['double','cover','invite','argue'].filter(v=>v==='cover'?['生日派对','抢人大战','社区评委','直播拍卖'].includes(event):v==='invite'?!['婚宴','同学聚会','录节目','家长日'].includes(event):true),g=>
     rnd('v'+g)*2+(g==='cover'?B.care*.4+bond*.25:g==='argue'?B.firm*.32-bond*.3:g==='double'?B.direct*.4:P(u).aim*.4)-(C.last('mode/'+g)<10?20:0));
   lines.push(note+'。'+extra+'。');
   if(mode==='double'){
@@ -922,7 +922,7 @@ function incident(C,m,kind){
    offer('film','让主办人决定接不接受摄影师','你让'+y+'去跟主办人谈，谈不成仍以球队安排为先。');
   }else if(mode==='argue'){
    lines.push(say(z,'他能请假，我下次是不是也能走？'),j+'问能不能给所有人一个准话。');
-   offer('equal','问摄影师能不能给两人补拍',j+'去找摄影师改约，费用和档期都还要谈。');
+   offer('equal','请摄影师另约全队拍摄时间',j+'去问摄影师能不能把合影改期。');
   }else{
    lines.push(say(z,'我替你去，他们肯吗？'));
    offer('sub','让'+y+'代为出席活动','先让主办人确认换人，'+x+'照常拍照。');
@@ -933,7 +933,7 @@ function incident(C,m,kind){
  }else{
   const [title0,thing,marking,gag]=take(things,'object',v=>v[0],11);
   item={thing,marking,gag};title=title0;
-  goal=weight(C.last('mode/price')>=10?['sell']:['show','keep','share','sell'],g=>rnd('a'+g)*2+({show:A.direct,keep:A.firm,share:A.care,sell:A.aim}[g])*.43);
+  goal=weight(['show','keep','share','sell'],g=>rnd('a'+g)*2+({show:A.direct,keep:A.firm,share:A.care,sell:A.aim}[g])*.43);
   const why={show:'打算在下一次球迷见面会上拿出来显摆',keep:'特意叮嘱别人别碰',share:'想抽奖送给一名球迷',sell:'打算签上名拍卖'}[goal];
   recall=x+'带来'+thing+'，'+why+'。';
   const candidate=[
@@ -942,6 +942,7 @@ function incident(C,m,kind){
    ['loan',B.care*.2+bond*.2],['flip',B.aim*.37,goal!=='sell'],['fake',B.direct*.32],['public',B.direct*.3+P(u).care*.2,goal!=='share'],['hide',-bond*.4+B.firm*.28]
   ];
   const fresh=candidate.filter(v=>v[2]!==false&&C.last('mode/'+v[0])>=10);
+  if(!fresh.length&&C.last('mode/price')>=10){goal='sell';recall=x+'带来'+thing+'，打算签上名拍卖。';fresh.push(candidate.find(v=>v[0]==='price'))}
   if(!fresh.length)return;
   mode=weight(fresh,([g,t])=>rnd('mode'+g)*1.8+t)[0];
   remember('object',title0);
@@ -1465,8 +1466,8 @@ function reveal(C,o,m){
   finish:['录得挺好。我妈想拿这段当来电铃声。','先别删。录音总没有保质期吧？'],
   zero:['行，刚才那段算我这个礼拜唯一的庆祝。','庆祝动作换了。刚才那一版，是专门做给你看的。'],
   pass:['谢词上的字写大点，我隔这么远看不清。','你先别擦。写在护腿板上总比写在冰块上好。'],
-  more:['你押我赢，你还真赢了。我算半个庄家吗？','筹码先收好。咱们俩这算谁赔谁？'],
-  better:['行，视频留下。我想看看你到底剪掉了多少脚。','说好要删。别忘了清空回收站。'],
+  more:['你下场接着猜，我挺喜欢这个结果。','下次别替我吹了，我自己来。'],
+  better:['你的集锦得加长了。','我那段出场镜头，也给剪进去吧。'],
   pair:['猜中我们都上了。至于是不是照你排的，先别问。','平板还在吗？你去设置里找找有没有恢复出厂。'],
   guard:['日期能刻了。记得先看好今天几号。','先别刻。你说得对，留白也好看。'],
   win:['我上场，球队也赢了？那你替我跟教练说说轮休的事。','你再翻翻录像，咱们可能还缺点别的。']
@@ -1484,7 +1485,7 @@ function reveal(C,o,m){
   if(!harsh&&correct)effects.push([a,z,1]);
   if(harsh&&!correct&&publicClaim&&P(z).firm>0)effects.push([z,a,-1]);
  }
- if(!correct&&publicClaim){const retort=C.take([['球迷会把原话印在了下一期的竞猜券背面，标题是“上期错误示范”。'],['散场前有人举了块纸板。“麻烦你预测一下我们的对手能夺冠。”'],['球迷会给他寄来一支能擦掉的笔。'],['俱乐部官号置顶了一条留言。“下次什么时候猜？我准备反着填。”'],['主持人递来话筒。“请问您还看好哪支球队？替他们问的。”']], 'laugh',v=>v[0],5)[0];C.remember('laugh',retort);lines.push(retort)}
+ if(!correct&&publicClaim&&path.includes('reply')&&left){if(typeof lines.at(-1)==='object')lines.pop();const retort=C.take([['球迷会把原话印在了下一期的竞猜券背面，标题是“上期错误示范”。'],['散场前有人举了块纸板。“麻烦你预测一下我们的对手能夺冠。”'],['球迷会给他寄来一支能擦掉的笔。'],['俱乐部官号置顶了一条留言。“下次什么时候猜？我准备反着填。”'],['主持人递来话筒。“请问您还看好哪支球队？替他们问的。”']], 'laugh',v=>v[0],5)[0];C.remember('laugh',retort);lines.push(retort)}
  return {lines,text:lines.map(v=>typeof v==='string'?v:N(v.id)+'：“'+v.text+'”').join(' '),path,effects,chances};
 }
 
@@ -1547,7 +1548,7 @@ function festival(C,a,z){
  const h=C.side(a,'joker',[z]),judge=weight([F.assistant],i=>rnd('judge'+i)+P(i).duty*.15);
  const possible=games.filter(v=>!['单脚平衡','跳绳','场边摄影'].includes(v[0])&&C.last('game/'+v[0])>=10);
  if(!possible.length)return null;
- const [title,task,unit,skill,extra]=take(possible,'game',v=>v[0],10);
+ const [title,task,unit,skill]=take(possible,'game',v=>v[0],10);
  const [prize,tail]=take(prizes.filter(v=>!v[0].includes('酒店')),'prize',v=>v[0],10);
  remember('game',title);remember('prize',prize);
  const field=[a,z];
