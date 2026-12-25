@@ -42,6 +42,10 @@ export function nextBeat(L,F,b,d,draw){
    const debut=!after.some(g=>g.lineup.some(v=>v[0]===a));
    add('renew',debut&&goals,'合同里的小字',x+'刚刚和球队按原薪续约一年。','续约后第一次出场，'+x+'就攻破了'+op+'的球门。',Q('后悔了吧？再晚两天签。'),P(A.aim>0?'别说了，经纪人刚给我发了三个问号。':'我想着今天能安心踢球，没想着明天再谈价。'));
   }
+  if(e.support?.accepted&&e.support.route==='bench'&&!after.some(g=>g.lineup.some(v=>v[0]===a))){
+   add('board',goals||assists,'两张跑位图',x+'上次没拿到出场保证，跟'+y+'重新分了跑位。',
+    '对'+op+'，'+x+(goals?'进了球。':'送出了助攻。'),Q('你跑的是谁画的路线？'),P('你那张。你签个名，我怕下次又分不清。'));
+  }
   if(e.feedback&&!after.some(g=>g.lineup.some(v=>v[0]===a))){
    add('mark',goals||assists,'又看了一遍',x+'上回找你要上场机会。你没许诺，陪他看了跑位录像。',
     '对'+op+'，'+x+(goals?'进了球。':'送出了助攻。'),P('今天能再陪我看一次吗？'),Q('又跑错了？'),P('没，这回我想看教练的表情。'));

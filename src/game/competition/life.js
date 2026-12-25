@@ -1,3 +1,4 @@
+import {volunteers,supportScene} from './story-agency.js';
 import {intervene,optionsFor} from './story-decisions.js';
 import {subject,recentTopics,cost} from './story-memory.js';
 import {officeScene,quote} from './story-context.js';
@@ -419,6 +420,7 @@ export function afterMatch(L,s,c,f,yearDay){
      if(!row&&yearDay<120)L.calls.push({due:yearDay+1,k:'兑现',parent:id});
     }else{
      if(!row)return true;
+     e.scored=row[1]||0;
      e.follow=A.name+'下一次出场'+(row[1]?'打进'+row[1]+'球。':'仍没有进球。');
      if(e.assistReview){
       e.follow+='助攻'+(row[2]||0)+'次。';
@@ -537,8 +539,11 @@ export function dayLife(L,s,d,H,choose){
    if(!bs.length)continue;
    const fresh=bs.filter(v=>!A.meet.slice(-4).some(id=>L.history[id-1].k===k&&L.history[id-1].actors.includes(v.id)));
    if(fresh.length)bs=fresh;
-   const b=take(bs,R).id;
+   const fallback=take(bs,R).id;
+   const support=A.scars[t.boss]?null:volunteers(L,c,s.season,k,a,bs,(i,j)=>rel(s,i,j));
+   const b=support?.b||fallback;
    const e=scene(L,s,c,k,a,b,d,h,R);
+   if(support)supportScene(e,L,support);
    if(leisure.includes(k))reserve(L,s.season,d,[a,b]);
    L.last[c+'#'+k]=T;decide(L,s,e,choose);
   }
