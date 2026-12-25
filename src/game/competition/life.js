@@ -162,7 +162,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   e.remote=true;e.lines=[say(z,'上次'+prev.item+'的纪念册做好了，寄到基地还是托助教带回去？'),say(x,'还有一本能给'+y+'吗？')];
   e.choices=['寄到基地','让队员选收件方式','请助教代收'];
  }
- return officeScene(e,L);
+ return officeScene(e,L,s,h);
 }
 
 // Respond in the other character's own voice. Start with the actual situation.
@@ -313,6 +313,10 @@ function decide(L,s,e,choose){
  const comb=(id,M,options)=>pool(L,c,'result:'+id+':'+M,options,rng('var',e.id,s.world.seed));
  if(k==='机会'&&e.track)e.result=j===0?x+'要等下一场名单，停赛顺延。':x+'接受两场内出战一次的约定，停赛不算。';
  if(k==='物品'&&!ok)e.result='关于'+e.item+'的争执还没结束。'+f;
+ if(k==='兑现'){
+   const response=[x+'听完你解释上次的用人安排，', '助教和你一起把当时的名单摊在'+x+'面前。'+x, '你当面向'+x+'道了歉。他'][j];
+   e.result=response+(ok?'愿意再信你一次。':'说下次只看名单，不听口头保证。');
+ }
  if(k==='破冰'&&ok)e.result=comb(k,1,[x+'重新和'+y+'分到一组。',x+'拉开椅子，让'+y+'坐过来。',y+'先说了句对不起，'+x+'总算点头。',y+'主动和'+x+'搭档完成了训练。','两人把误会讲开，散场时'+x+'等了'+y+'一会儿。']);
  if(k==='告别')L.warmYear=s.season;
  if(k==='告别'&&ok)e.result+=comb(k,j,['提起'+L.people[e.absent].name+'时，他终于笑了。','他这才肯把告别的话发给'+L.people[e.absent].name+'。','临走时，他把旧合影翻出来看了一次。','他问起了下次见面的可能。']);
@@ -326,7 +330,10 @@ function decide(L,s,e,choose){
  if(k==='公益')e.result=e.item+'当天，'+f;
  if(k==='采访')e.result='关于“'+e.item+'”的采访有了下文。'+f;
  if(k==='闪光'&&j>0)e.result='对'+e.opponent+'的进球上了队内简报。'+f;
- if(k==='低谷'&&e.period?.includes('恢复'))e.result=[x+'在理疗室看完了最近的射门。',y+'陪'+x+'看完了录像，两人在同一处按了暂停。',x+'决定今天先把身体恢复好。'][j];
+ if(k==='低谷'&&e.period?.includes('恢复')){
+  const analysis={assist:'他在两次选择分球的画面上做了标记。',comparison:'两人来回看了那次进球前的接球动作。',draw:'两人从传球者的角度重新看了一遍。',cold:'他们从昨天那场看起。',shape:'两个人在战术板上把没接到球的几次跑位画了出来。',challenge:'两人看完才揭开比分，对照了各场的跑位。'};
+  e.result=[x+'自己看完了录像，记下了想在训练中再试一遍的动作。',y+'留下来陪'+x+'复盘。'+(analysis[e.story?.angle]||'两人挑了一个回合，约好下次训练再试一遍。'),x+'今天先休息，等下一次训练再谈。'][j];
+ }
  if(k==='回礼'&&e.remote)e.result=ok?'两本纪念册都送到了基地。':'只有一本纪念册，'+x+'让助教把它留给了'+y+'。';
  if(k==='破冰'&&e.remote)e.result=ok?x+'在电话里同意下次再和'+y+'搭档。':x+'暂时不愿接听电话。';
  if(k==='家事'&&(j===0||ok))reserve(L,s.season,d+1,[a,b]);
@@ -351,6 +358,7 @@ export function afterMatch(L,s,c,f,yearDay){
   }else{
     if(!eligible.includes(a)||L.elig[a]===false)return true;
     if(e.k==='机会'){
+     (e.opponents??=[]).push(s.world.clubs[f.home===c?f.away:f.home].name);
      (e.checks??=[]).push([yearDay,!!row]);
      if(!row&&--e.left>0)return true;
      delete A.chance;

@@ -1256,7 +1256,9 @@ export function quick(b,F,date){
   if(mode==='helping'){
    const help=mix>0;
    lines.push(x+'请队友'+y+l1+'。',y+'到了才发现，等着他的是'+l2+'。');
-   if(help){lines.push(say(z,'我可以帮忙。下次你把后半句也一起说完。'));effects.push([a,z,1])}
+   if(help){
+    const quip={'代收快递':'你先别挂电话，告诉我跑步机是送到几楼的。','帮忙遛狗':'你把路线发我吧。遛完这两条，我今天的训练量应该够了。','门票谁拿':'我来排。你去找两把椅子。这点儿活站着怕是干不完。','签名任务':'把笔留下。一支肯定不够。','拼车':'行。你跟它商量一下，谁坐后排中间。','陪练':'我叫两个队友来吧。总不能让孩子们踢十一打一。','代买礼物':'我陪你挑，地址你自己填。'}[title];
+    lines.push(quip?say(z,quip):y+'留下来一起干完了。');effects.push([a,z,1])}
    else lines.push(y+'给'+x+'打了个电话，让他赶紧过来一起干。');
   }else if(mode==='match'){
    lines.push(x+'和'+y+'闲着没事，'+l1+'。',l2+'。');

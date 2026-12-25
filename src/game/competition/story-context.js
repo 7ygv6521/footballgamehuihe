@@ -39,7 +39,7 @@ export function compose(e,F){
    if(q.free)return x+'把这事发给了队友'+y+'。';
    return x+'跟队友'+y+'聊起了这件事。';
   }
-  if(e.family==='short'&&e.audit.mode==='squad'&&q.training)return '一起看录像的队友'+y+'凑了过来。';
+  if(e.family==='short'&&e.audit.mode==='squad'&&q.training)return '';
   if(e.family==='short')return q.free?x+'把这事发到了队群里。队友'+y+'回了一句。':
    q.road?'同屋的'+y+'听了，接过话来。':'队友'+y+'也在场。';
   return '';
@@ -60,17 +60,119 @@ export function compose(e,F){
  e.story={place,heard,tone:warm?'温情':e.choices?.length?'抉择':'日常',source:e.issue?.basis||e.audit?.fact||e.issue?.channel||e.key};
  return lines;
 }
-export function officeScene(e,L){
- // All participants in a direct conversation are identified before a decision.
- const a=L.people[e.a].name,b=L.people[e.b].name;
+// A follow-up may refer only to an actual conversation with this player
+// or a completed fixture. Vary the evidence, not just the speaker names.
+export function officeScene(e,L,s,h){
+ const {a,b,k,coach}=e,A=L.people[a],x=A.name,y=L.people[b].name;
  const prior=e.prev&&L.history[e.prev-1];
- const who={机会:a+'来问自己的出场机会。同位置的'+b+'也想听听你怎么安排轮换。',续约:'董事长想听听你对'+a+'的用人安排。',
-  交棒:'队里的老将'+a+'想邀请同位置的小将'+b+'一起复盘。',
-  家事:'明天轮到'+a+'参加球队的社区活动，队友'+b+'也在值班群里。',
-  低谷:a+'找你商量怎么打破进球荒，队友'+b+'陪他一起来了。',
-  兑现:a+'带着上次的出场约定来找你，队友'+b+'陪他一起来了。',
-  婚礼:a+'带着婚宴请柬来找你。队友'+b+'也来帮他想办法。'};
- if(who[e.k]&&!(e.k==='婚礼'&&e.awayWedding))e.lines.unshift(who[e.k]);
- e.story={place:e.place||e.period,tone:e.k==='告别'?'温情':'抉择',source:prior?.title||e.k};
+ const games=[];
+ for(const w of s.weeks){
+  for(const g of w.games)if(g.result&&g.away!=null&&[g.home,g.away].includes(e.c)){
+   const home=g.home===e.c;
+   games.push({id:g.id,op:s.world.clubs[home?g.away:g.home].name,
+    gf:home?g.result.home:g.result.away,ga:home?g.result.away:g.result.home,
+    player:g.lineups?.[e.c]?.find(v=>v[0]===a),mate:g.lineups?.[e.c]?.find(v=>v[0]===b)});
+  }
+ }
+ const past=games.filter(u=>u.player),last=past.at(-1),recent=games.at(-1);
+ const other=L.people[e.u].name,first=e.lines[0],second=e.lines[1],tail=e.lines.at(-1);
+ const tone=k==='告别'?'温情':'抉择';
+ e.story={place:e.place||e.period,tone,source:prior?.title||k};
+ const seen=L.history.filter(v=>v.c===e.c&&v.k===k);
+ const personal=seen.findLast(v=>v.a===a);
+ const queued=L.queue||[];
+ const P=t=>quote(x,t),Q=t=>quote(y,t);
+ const openers=[];
+ // Choose the least recently used applicable approach. One branch never
+ // borrows the ending or the premise of a different one.
+ const add=(id,when,...lines)=>{if(when)openers.push({id,lines})};
+
+ const score=last&&last.gf+'比'+last.ga;
+ const want=!!A.scars[coach];
+ switch(k){
+ case '低谷':{
+  if(!last||last!==recent)break;
+  const count=h.dry,partner=last.mate;
+  const setup='昨天对'+last.op+'，球队'+score+(last.gf>last.ga?'取胜':last.gf===last.ga?'战平对手':'落败')+'。'+x+'已经连续'+count+'次出场没进球了。';
+  const clips=past.slice(-count),assist=clips.reduce((n,g)=>n+(g.player[2]||0),0);
+  add('assist',assist>0,P('这几场倒是有'+assist+'次助攻。轮到自己打门，我怎么总想再传一脚？'),Q('咱俩把你最后一次传球前的画面停住，看看到底能不能打。'));
+  add('comparison',partner?.[1],P('昨天你那球进得真干脆。换成我，可能还得停一下。'),Q('你把那球调出来，看看我接球前往哪儿看了。'));
+  add('win',last.gf>last.ga,P('昨天赢了，群里都在发进球视频。我看完了，又从头找自己跑的路线。'),Q('你要不嫌烦，我陪你一块儿找。'));
+  add('draw',last.gf===last.ga,P('差一个球就赢了。昨晚我一直在想，能不能再往门前多跑两步？'),Q('先看看传球的人当时能不能看见你。'));
+  add('blank',last.gf===0,P('昨天全队都没进球。你们等我打破僵局，我也在等。'),Q('咱们从第一次攻进禁区看起，别只盯着最后那一脚。'));
+  add('cold',count>=7,P('连我爸现在打电话都只问天气了。教练，我想把这几场的录像从头看看。'),Q('先挑一场吧。全部看完，今天就别想回家了。'));
+  add('shape',true,P('先别放射门集锦。我想看看那些我跑了半天也没接到球的回合。'),Q('我来按暂停。你跑到哪儿觉得应该传了，就叫我。'));
+  add('reset',true,P('我想找找上次进球那会儿的感觉。队里还有之前的训练录像吗？'),Q('我帮你问问助教。'));
+  add('doubt',A.firm<=0,P('今天做恢复，我一闭眼就是昨天那场。能让我单独看会儿录像吗？'),Q('需要的话叫我，我就在隔壁。'));
+  add('challenge',true,P('剪一段我的跑位吧，别告诉我是哪场。我想看看自己是不是每次都往同一个地方跑。'),Q('那我先把比分遮上。'));
+  if(personal?.follow&&personal.follow.includes('下一次出场打进'))add('memory',true,P('上次我来找您谈这事，下一次出场就进了。您还记得那天是怎么安排的吗？'),'你翻出第'+personal.year+'季的记录。当时你选了“'+personal.answer+'”。');
+  e.lines=[setup];e.story.match=last.id;e.story.dry=count;
+  if(e.period.includes('恢复'))e.choices=['让'+x+'独自看录像','让'+y+'陪他一起看录像','今天先休息，不安排复盘'];
+  break}
+ case '闪光':{
+  if(!last||last!==recent)break;
+  e.lines=[first];e.story.match=last.id;
+  const g=last.player[1],ast=last.player[2];
+  add('brace',g>=2,P('昨天进了'+g+'个。剪辑师问我最想留哪个，我选了半天，舍不得删。'),Q('那就都留。热身那段要不要也放进去？'));
+  add('first',h.now.goals===g,P('我这个赛季的进球集锦终于能开头了。'),Q('要加个片头吗？保证比正片还长。'));
+  add('assist',last.mate?.[2]>0,P('昨天我进了球，'+y+'也有助攻。采访能不能让他一起去？'),Q('去可以，记者问起战术归你答。'));
+  add('drought',h.lastScoringGap>=4,P('昨晚终于进了。我想留件纪念品，提醒自己那几场是怎么熬过来的。'),Q('要不要连那几场的比分一起写上去？'));
+  add('both',ast>0,P('昨晚进球和助攻都有了。今天记者要我挑一个讲，我想听听你们怎么选。'),Q('讲助攻。进球他们已经放了十几遍了。'));
+  add('loss',last.gf<last.ga,P('昨天输了，进球的照片我想自己留着。采访要不就算了？'),Q('真要去的话，我陪你。'));
+  add('team',true,second,Q('昨天你进球那一刻，替补席的反应拍到了吗？我去问问摄影师。'));
+  add('press',true,second,Q('采访区那边在等答复。咱们得先告诉人家去几个人。'));
+  add('replay',true,second,Q('我替你问过了，转播组能把原片拷出来。要不要？'));
+  break}
+ case '身体':{
+  const doctor=t=>quote('队医'+other,t);
+  const n=h.streak;
+  e.lines=[x+'已经连续出场'+n+'次，今天队医来和你商量训练量。'];
+  add('recheck',true,doctor('我想先给他做个检查，再决定今天跟哪组练。'),second,tail);
+  add('rest',true,doctor('今天先别加练了。休息一天不会把脚法忘了。'),second,tail);
+  add('walk',true,doctor('刚才我让他慢走两圈，他走着走着又跑起来了。'),P('我只是想试试腿还有没有劲。'),tail);
+  add('prior',!!personal,doctor('上回谈过减量，这次我想听听球员自己怎么说。'),second,tail);
+  add('choice',true,doctor('今天有两张训练表。他自己拿了练得最狠的那张。'),P('我不想一个人留在场边。'),tail);
+  add('minutes',n>=8,doctor('再这么连着踢，我担心他下一场撑不住。'),second,tail);
+  break}
+ case '兑现':{
+  
+  const evidence=prior?.opponents?.join('、');
+  e.lines=[x+'把上回你答应他的事写在了训练本上。'+(evidence?'对阵'+evidence+'的比赛结束后，他把本子带到了办公室。':'')];
+  add('record',true,P('上次您说过会给我出场机会。我想知道，后来是哪里变了？'),Q('这件事他一直没敢来问。'));
+  add('other',true,P('我能接受您不用我。可您那天为什么说得那么肯定？'),Q('他等名单的时候还让我帮他看了一遍。'));
+  add('reason',true,P('您当时说替补上场也算。我连一分钟都没等到。'),Q('至少跟他说说原因吧。'));
+  add('scar',!!personal,P('上一次也是这样。教练，这回您别再让我等了。'));
+  break}
+ case '续约':{
+  const contract=s.world.contracts[a];
+  const played=h.now.played,ago=s.season-contract.since;
+  const state=x+'的合同将在本赛季结束时到期。';
+  e.lines=[state];
+  add('wait',played<5,P('今年到现在只踢了'+played+'场。要是明年还这样，我得早点给自己找条出路。'));
+  add('home',ago>1,P('我在这儿待了'+ago+'个赛季了。房东问我还租不租，我总不能让他也等到赛季结束吧？'));
+  add('interest',h.now.goals>0,P('我这赛季进了'+h.now.goals+'个。有机会继续留在这儿吗？'));
+  add('play',played>=6,P('今年您让我上了'+played+'场。下赛季您还打算用我吗？'));
+  add('record',!!personal,P('咱们以前谈过续约。这次我想先把下赛季的安排问清楚。'));
+  add('choice',true,P('经纪人催我给个准话。我想先听听您的意思。'));
+  add('terms',true,P('薪水我可以跟俱乐部谈。您还需要我吗？'));
+  add('first',true,P('您愿意替我跟董事长说句话吗？'));
+  add('contract',true,P('续约的事现在谈还来得及吗？我不想拖到最后一天。'));
+  break}
+ case '机会':
+  if(!want)e.lines[1]='同位置的队友'+e.lines[1];
+  if(h.now.played===0)e.lines.unshift(x+'本赛季还没有出过场。');
+  else if(recent&&!recent.player)e.lines.unshift('上轮对'+recent.op+'，'+x+'没能出场。');
+  else if(recent?.player)e.lines.unshift('对'+recent.op+'一战，'+x+'得到了出场机会。他还想知道接下来怎么安排。');
+  break;
+ case '家事':e.lines.unshift('明天轮到'+x+'参加球队的社区活动，队友'+y+'也在值班群里。');break;
+ case '婚礼':if(!e.awayWedding)e.lines.unshift(x+'带着婚宴请柬来找你，队友'+y+'也来帮他想办法。');break;
+ }
+ if(openers.length){
+  const used=seen.concat(queued).reverse();
+  const age=id=>{const index=used.findIndex(v=>v.story?.angle===id);return index<0?1e6:index};
+  const selected=openers.sort((p,q)=>age(q.id)-age(p.id))[0];
+  e.story.angle=selected.id;e.lines.push(...selected.lines);
+  if(k==='续约')e.lines.push(tail);
+ }
  return e;
 }

@@ -263,6 +263,13 @@ for(year=1;year<=10;year++){
  assert(h.filter(v=>v.story?.tone==='温情').length<=1);
  assert(h.filter(v=>v.issue?.basis).length<=1);
  for(const e of h){
+   if(e.story?.match){
+     let game=s.weeks.flatMap(w=>w.games).find(g=>g.id===e.story.match);
+     let row=game.lineups[s.club].find(r=>r[0]===e.a);assert(row);
+     if(e.k==='低谷')assert(!row[1]&&e.story.dry>=5);
+     if(e.k==='闪光')assert(row[1]>0);
+     add('evidence/'+e.k);
+   }
    if(e.story?.tone==='温情')add('warm');
    if(e.issue?.basis){
     const f=e.issue.basis;
