@@ -1,0 +1,18 @@
+name: Career durability and calendar
+on:
+  push:
+    branches: [preview/v6.7-safe-careers]
+    paths: ['.github/workflows/durable-career.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: src
+      - run: |
+          git grep -nE "save\.js|rawSave|football-v67-|4500000|4_500_000|5_000_000|checkpoint\(|localStorage|sessionStorage|createSeasonSchedule" -- src/game | cut -c1-200 || true
