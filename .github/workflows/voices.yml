@@ -32,8 +32,16 @@ jobs:
       - name: Thirty independent careers, shared reference match library
         run: |
           unset REAL
+          mkdir -p reports
           
           start=${{ matrix.start }}
           for i in $(seq "$start" "$((start+4))"); do
-            WORLD=$((991787+7919*i)) node scripts/voices/world-input.mjs
+            WORLD=$((991787+7919*i)) node scripts/voices/world-input.mjs > "$RUNNER_TEMP/frames"
+            node scripts/voices/social-check.mjs "$RUNNER_TEMP/frames" "reports/$i.json"
           done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: social-traces-${{ matrix.start }}
+          path: reports/*.json
+          retention-days: 30
