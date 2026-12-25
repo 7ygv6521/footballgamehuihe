@@ -1,14 +1,17 @@
 import {warm} from './fast.js';
 import {currentWeek,recordResult,CLUBS,label} from './season.js';
-import {read,change} from './save.js';
+import {read,change,prepareSaves} from './save.js';
 import {configureFixture,fixtureResult,planFrom} from './fixture.js';
 
-export function mountCareerMatch(game){
+export async function mountCareerMatch(game){
  const q=new URLSearchParams(location.search);
  if(!q.has('fixture'))return;
  const slot=Number(q.get('slot')),token=q.get('token');
  if(![1,2,3].includes(slot)||!token){location.replace('./career.html');return}
- const s=read(slot),w=s&&currentWeek(s),f=w?.games.find(x=>x.id===q.get('fixture')&&!x.result&&x.away!==null);
+ await prepareSaves();
+ let s;
+ try{s=read(slot)}catch{location.replace('./career.html');return}
+ const w=s&&currentWeek(s),f=w?.games.find(x=>x.id===q.get('fixture')&&!x.result&&x.away!==null);
  if(!f||s.matchToken!==token||!([f.home,f.away].includes(s.club))||Number(q.get('season'))!==s.season){
    location.replace('./career.html');return;
  }
