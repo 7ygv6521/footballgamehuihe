@@ -22,7 +22,7 @@ const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const sample=JSON.parse(fs.readFileSync('trials/continuous.json')).s;
 const library=sample.weeks.flatMap(w=>w.games.filter(f=>f.result));
 assert.equal(library.length,99);
-const ids=[],events=[],decisions=[],players={},stats=[],signals=[],ms=[],league=[],trace=[];
+const ids=[],events=[],decisions=[],players={},signals=[],ms=[],league=[],trace=[];
 const begin=performance.now();
 const get=p=>players[p.id]??={id:p.id,name:p.name,career:[],attempts:{},club:-1,mem:[],miss:0};
 const sum=a=>a.reduce((x,y)=>x+y,0);
