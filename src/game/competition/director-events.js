@@ -1001,6 +1001,7 @@ function incident(C,m,kind){
    ['rights',B.care*.2+P(u).aim*.24],['customs',B.duty*.35],['lucky',-B.duty*.3,goal!=='sell'],
    ['loan',B.care*.2+bond*.2],['flip',B.aim*.37,goal!=='sell'],['fake',B.direct*.32],['public',B.direct*.3+P(u).care*.2,goal!=='share'],['hide',-bond*.4+B.firm*.28]
   ];
+  if(F.agreements?.some(e=>e.agreed==='property'&&[a,z].includes(e.a)&&[a,z].includes(e.b)))return;
   const fresh=candidate.filter(v=>v[2]!==false&&C.last('mode/'+v[0])>=10);
   if(!fresh.length&&C.last('mode/price')>=10){goal='sell';recall=x+'带来'+thing+'，打算签上名拍卖。';fresh.push(candidate.find(v=>v[0]==='price'))}
   if(!fresh.length)return;
@@ -1409,6 +1410,7 @@ function prediction(C,m){
  const fact=weight(evidence(C,m).filter(t=>!['grudge','resent','draft','promise','age','regular','record'].includes(t.k)),t=>t.urgency);if(!fact)return;
  const a=fact.i,x=N(a),ally=!!(!fact.who&&rnd('stance')<.44);
  const z=fact.who||side(a,ally?'ally':'rival'),y=N(z),A=P(a),Z=P(z);
+ if(F.agreements?.some(e=>e.agreed==='prediction'&&[a,z].includes(e.a)&&[a,z].includes(e.b)))return;
  const friend=rel(a,z)>0||rel(a,z)===0&&ally;
  const u=F.assistant;
  const j=F.jobs[u]+N(u);

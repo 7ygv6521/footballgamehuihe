@@ -4,7 +4,7 @@ export function volunteers(L,club,year,kind,lead,eligible,rel){
  if(!['机会','低谷','交棒','公益','身体'].includes(kind))return;
  const past=L.history.slice(-100).filter(e=>e.c===club&&year-e.year<=3);
  const spent=new Set(past.map(e=>e.support?.source));
- const routes=past.filter(e=>e.support&&year-e.year<3).map(e=>e.support.route);
+ const routes=L.history.filter(e=>e.c===club&&e.support&&year-e.year<10).map(e=>e.support.route);
  const actions=[];
  const add=(route,e,b,strength)=>{
   const candidate=eligible.find(p=>p.id===b);
@@ -62,7 +62,8 @@ export function supportScene(e,L,v){
   case 'cover':
    e.lines=[relevant,when+'的「'+original.title+'」让'+x+'和'+y+'熟了起来。',say(y,'我看他最后一组都快走不动了。要不我替他？'),say(x,'教练，少跑一组，下场也少踢一场吗？')];
    opt='先问队医，允许才由'+y+'接替最后一组';slot=0;
-   if(e.actions?.[1]==='rest:delegate'||e.actions?.[1]==='rest:involve'){
+   if(!e.actions?.[1]||e.actions?.[1]==='rest:delegate'||e.actions?.[1]==='rest:involve'){
+    e.actions??=[null,null,null];
     e.choices[1]='让他自己定训练量，可能逞强';e.actions[1]='rest:self';
    }
    break;
@@ -108,7 +109,7 @@ export function supportReply(ctx){
 // forecast or future lineup is available here. Each stake has a different cost.
 export function interest(L,club,year,k,a,eligible,rel,same){
  if(!['身体','机会','低谷','交棒'].includes(k))return;
- const past=L.history.slice(-110).filter(v=>v.c===club&&year-v.year<=4);
+ const past=L.history.filter(v=>v.c===club&&year-v.year<10);
  const has=t=>past.some(e=>e.stake?.type===t);
  const count=h=>h.last.filter(r=>r.g).length,A=L.H[a];
  const table=[];
@@ -195,3 +196,20 @@ export function handleStake({e,peer:B,person:A,coach,official,friends,chance,pai
   duo:'两人各挑了一段录像。'+x+'刚想说对方起脚太慢，发现助教放的是自己那段。'
  })[id]);
 }
+
+// Carry an agreement forward only when both players consent. It limits
+// decisions for this pair, never for every other player in the club.
+export function boundary(parent,e,L){
+ const scope=parent.family==='object'?'property':parent.family==='forecast'?'prediction':parent.k==='采访'?'quote':null;
+ if(!scope)return;
+ const x=L.people[e.a].name,y=L.people[e.b].name;
+ const why=scope==='quote'?x+'受访时那句“'+parent.clip.cut+'”只播了一半，'+y+'还在生气。':
+ scope==='prediction'?y+'拿'+x+'的比赛表现打赌，两人后来闹翻了。':
+ ({flip:y+'没问过'+x+'，就把东西挂上了二手平台。',loan:y+'没问'+x+'就把东西借了出去。',public:y+'擅自把'+x+'的东西借给俱乐部抽奖。',hide:y+'藏起了'+x+'的东西。',fake:y+'拿'+x+'的东西开了个假抽奖。',replica:y+'把照片做成了贴纸，和'+x+'闹翻了。',rights:'两人为了拍开箱视频的事吵了起来。',customs:'两人为捐赠品的归属吵了一架。'})[parent.audit?.mode]||'两人为物品的使用权吵了一架。';
+ e.lines[0]='上次闹翻是因为「'+parent.title+'」。'+why;
+ const proposals={property:['以后两人都不能替对方处置物品','各自保管自己的东西，谁也不能替对方外借、出售或抽奖。'],prediction:['双方约定不再拿彼此的表现打赌','以后谁也不拿对方的表现打赌。'],quote:['两人约好，采访里不再点对方的名','两人以后接受采访都避开对方的名字。']};
+ e.terms={scope,rule:proposals[scope][1]};
+ e.choices[0]=proposals[scope][0]+'，两人同意才算';
+}
+export const boundPair=(history,c,a,b,scope)=>history.some(v=>v.c===c&&v.agreed===scope&&
+ ((v.a===a&&v.b===b)||(v.a===b&&v.b===a)));

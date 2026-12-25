@@ -152,7 +152,7 @@ function frame(s){
  const assistant=t.staff[0].id,doctor=t.staff[3].id,chair='board'+c,fan='fans'+c;
  // A short sliding window also covers the break between two seasons.
  const recentStories=L.history.slice(-12).filter(e=>e.c===c);
- return {topics:recentTopics(L,c),rhythm:recentStories.map(e=>[e.family||e.k,e.audit?.mode,e.a,e.choices.length>0]),y:s.season,team:c,seed:s.world.seed,clubs:s.world.clubs.map(v=>v.name),squad,names,
+ return {agreements:L.history.filter(v=>v.c===c&&v.agreed),topics:recentTopics(L,c),rhythm:recentStories.map(e=>[e.family||e.k,e.audit?.mode,e.a,e.choices.length>0]),y:s.season,team:c,seed:s.world.seed,clubs:s.world.clubs.map(v=>v.name),squad,names,
     people:L.people,coach:t.boss,assistant,doctor,chair,fan,
     jobs:{[assistant]:'助教',[doctor]:'队医',[chair]:'董事长',[fan]:'球迷会代表'},
     rel:(i,k)=>Math.max(-2,Math.min(2,Math.round((bond(s,i,k)-50)/20))),

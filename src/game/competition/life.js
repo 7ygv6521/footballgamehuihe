@@ -1,4 +1,4 @@
-import {volunteers,supportScene,interest,raise} from './story-agency.js';
+import {volunteers,supportScene,interest,raise,boundary,boundPair} from './story-agency.js';
 import {intervene,optionsFor} from './story-decisions.js';
 import {subject,recentTopics,cost} from './story-memory.js';
 import {officeScene,quote} from './story-context.js';
@@ -186,6 +186,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   e.remote=true;e.lines=[say(z,'上次'+prev.item+'的纪念册做好了，寄到基地还是托助教带回去？'),say(x,'还有一本能给'+y+'吗？')];
   e.choices=['寄到基地','让队员选收件方式','请助教代收'];
  }
+ if(k==='破冰')boundary(prev,e,L);
  return optionsFor(officeScene(e,L,s,h),L,s,h);
 }
 
@@ -331,6 +332,13 @@ function decide(L,s,e,choose){
  case '低谷':
   f=[x+'看完了自己几次没能得分的录像。',y+'留下来陪'+x+'练射门。',x+'独自待了一天。'][j];if(j===1)friends(ok?1:0);else if(ok)boss(1);e.track=true;break;
  case '破冰':{
+  if(e.terms&&j===0){
+   const one=chance(.68+.08*trust+.07*pair-.05*A.firm);
+   const two=chance(.68+.07*pair+.05*B.care-.04*B.firm);
+   ok=one&&two;
+   if(ok)e.agreed=e.terms.scope;
+   e.refusal=one?b:a;
+  }
   const previous=L.history.filter(v=>v.c===c&&v.id!==e.prev&&v.year>=s.season-1&&
     ((v.a===a&&v.b===b)||(v.b===a&&v.a===b))&&v.effects.some(t=>[a,b].includes(t.a)&&[a,b].includes(t.b)&&t.now<t.was));
   f=ok?y+'先开口道了歉，'+x+'答应回到同一组。':x+'依然拒绝和'+y+'同组。';
@@ -390,6 +398,10 @@ function decide(L,s,e,choose){
  }
  if(k==='家事'&&(j===0||ok))reserve(L,s.season,d+1,[a,b]);
  if(again&&d<118)L.calls.push({due:Math.min(120,d+1+Math.floor(rr()*3)),parent:e.id,k:again});
+ if(k==='破冰'&&j===0&&e.terms){
+  e.result=ok?'两人同意了。'+e.terms.rule:P(e.refusal).name+'没有同意，约定不生效。两人还是分开练。';
+  delete e.refusal;
+ }
  if(e.track)L.open.push(e.id);
  A.lastAction=s.season*130+d;B.lastAction=A.lastAction;
  L.last[a+'@'+k]=A.lastAction;
@@ -535,6 +547,7 @@ export function dayLife(L,s,d,H,choose){
    }
    if(k==='告别'&&L.warmYear===s.season)continue;
    if(k==='交棒')bs=bs.filter(v=>years(s,v)<=22&&group(v)===group(p));
+   if(k==='采访')bs=bs.filter(v=>!boundPair(L.history,c,a,v.id,'quote'));
    if(k==='机会')bs=bs.filter(v=>group(v)===group(p));
    if(!bs.length)continue;
    const fresh=bs.filter(v=>!A.meet.slice(-4).some(id=>L.history[id-1].k===k&&L.history[id-1].actors.includes(v.id)));
