@@ -1,3 +1,4 @@
+import {refusal} from './story-consequences.js';
 import {exposure,evidenceReport} from './story-evidence.js';
 // Private lives share the game's people, dates and relationships. Only the
 // player's club is narrated. No random draw from the match engine is used.
@@ -101,7 +102,7 @@ function candidates(s,F,W,R,profiles){
    if(q.road&&(!room||!['post','stream','tickets'].includes(kind)))continue;
    if(!q.road&&!q.free&&!q.training&&!q.recovery)continue;
    if(kind==='stream'&&(!q.road&&!q.free||age<18))continue;
-   const roles=nearby.filter(u=>u.id!==a&&!W.cast.slice(-2).includes(u.id)&&
+   const roles=nearby.filter(u=>u.id!==a&&(!['dinner','post','landing','pet','car'].includes(kind)||!refusal(L,F.team,a,u.id,kind))&&!W.cast.slice(-2).includes(u.id)&&
      (!q.road||room.includes(u.id))&&(!out.has(kind)||u.age>=18)&&
      (kind!=='stream'||u.age>=18)&&(kind!=='car'||u.age>=18)&&
      (kind!=='home'||!newHere||s.world.contracts[u.id].since<F.y));
@@ -686,6 +687,7 @@ const actions={
  media:['联系对方，撤回了申请','拒绝把出镜当作交换条件'],
  boast:['亲自发了澄清，说明自己没答应带队','代表球迷会发布了统一澄清']
 };
+function kindPrivate(e){return e.audit?.kind==='dinner'&&e.issue?.channel==='privacy'}
 export function checkHome(s,d,change){
  const L=s.life,W=L.homeLife;
  if(!W?.pending.length)return;
@@ -731,6 +733,7 @@ export function checkHome(s,d,change){
   }
   if(o.channel==='address')W.people[a].apart=ok?null:year;
   if(o.channel==='loan')W.people[a].unpaid=ok?null:e.id;
+  if(!ok&&kindPrivate(e)&&!mutual)change(L,s,e,a,b,-1);
   if(!ok&&mutual&&['late','loan','damage','post','pickup','credit','seat'].includes(o.channel)&&link(s,a,b)<0){
     L.calls.push({due:d+2,k:'破冰',parent:e.id});
   }
