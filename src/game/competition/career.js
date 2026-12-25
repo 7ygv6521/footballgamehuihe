@@ -10,7 +10,7 @@ let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult} from './season.js';
 import {advanceDate,waiting,answer,mine} from './calendar.js';
 import {exchange,seeded} from './world.js';
-import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture} from './save.js';
+import {original,fileLimit,prepareSaves,watchSaves,read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture} from './save.js';
 import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
 
 const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
@@ -58,7 +58,7 @@ async function run(fn){
   tell('操作未完成。'+e.message,true);
  }finally{
   busy=false;app.removeAttribute('aria-busy');
-  if(s&&tab==='boss')render();
+  if(pendingRefresh)syncOffice(true);else if(s&&tab==='boss')render();
  }
 }
 async function simulate(){
@@ -145,7 +145,7 @@ app.addEventListener('change',e=>{
 });
 upload.onchange=()=>run(async()=>{
  const file=upload.files[0];upload.value='';if(!file)return;
- if(file.size>5000000)throw Error('文件过大，请选择生涯 JSON');
+ if(file.size>fileLimit)throw Error('文件过大，请选择生涯 JSON');
  const raw=await file.text();
  const prior=JSON.parse(raw)?.career62===1;
  if(prior&&!confirm('将复制已完赛的 V6.2 生涯并进入下赛季。先保留每队 1–18 号，19–23 号转入自由市场，再结算退役与合同。旧信任换为双方关系，训练进度和未完成的事项不继承。原文件不变。继续？'))return;
@@ -180,10 +180,10 @@ app.addEventListener('click',e=>{
   if(cmd==='copy'){await write(free(),decode(JSON.stringify(s)));return}
   if(cmd==='import'){importSlot=+a;upload.click();return}
   if(cmd==='restore'){const old=checkpoint();if(!old)throw Error('回退点不可用');await write(+a,old);return}
-  if(cmd==='export'||cmd==='rescue'){
+  if(cmd==='export'||cmd==='rescue'||cmd==='legacy'){
    const link=document.createElement('a');
-   link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
-   link.download=cmd==='rescue'?'Football-V63-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+   link.href=URL.createObjectURL(new Blob([cmd==='legacy'?original(a==='previous'?a:+a):cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
+   link.download=cmd==='legacy'?'Football-original-'+a+'.json':cmd==='rescue'?'Football-V63-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
   }
   if(cmd==='intent'){
    const d=document.getElementById('player-info'),out=b.dataset.do.split('/')[3]||'';
@@ -262,10 +262,20 @@ app.addEventListener('click',e=>{
   render();
  });
 });
-window.addEventListener('storage',e=>{
- if(!busy&&s&&e.key==='football-v67-'+slot){s=read(slot);render()}
-});
+let pendingRefresh=false;
+function syncOffice(ok){
+ if(!ok){tell('无法同步部分存档，请检查存储权限。',true);return}
+ if(busy){pendingRefresh=true;return}
+ pendingRefresh=false;
+ try{
+  if(s)s=read(slot);
+  render();
+ }catch(e){tell(e.message,true)}
+}
 try{
+ const warning=await prepareSaves();
+ watchSaves(syncOffice);
+ if(warning)tell(warning,true);
  const query=new URLSearchParams(location.search);
  const n=slots.includes(+query.get('return'))?+query.get('return'):active();
  if((query.has('return')||query.has('career'))&&read(n))load(n);else render();
