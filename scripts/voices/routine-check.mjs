@@ -7,11 +7,15 @@ import {seeded,member} from '../../src/game/competition/world.js';
 import {roster,rating,years,skills,group,grades,bond,link,hash,friends,clamp,wage,retiring} from '../../src/game/competition/talent.js';
 import {simulate} from '../../src/game/competition/simulate.js';
 import {decode} from '../../src/game/competition/save.js';
-import {dayLife,afterMatch,prepareLife,closeLife,createLife,reviewLife} from '../../src/game/competition/life.js';
+import {popup,lifeLog,alertBar} from '../../src/game/competition/life-view.js';
+import {checkHome} from '../../src/game/competition/private-life.js';
+import {change,dayLife,afterMatch,prepareLife,closeLife,createLife,reviewLife} from '../../src/game/competition/life.js';
 import {matchDay} from '../../src/game/competition/calendar.js';
 import {timetable,available,reserve} from '../../src/game/competition/routine.js';
-const examples=[],yearsLog=[];
-const stats={};const memory=new Map();const add=k=>stats[k]=(stats[k]||0)+1;
+const examples=[],yearsLog=[],domestic=[],savedTitles=new Set();
+let alternateTests=0,changedEnd=0,decisionMs=0;
+const checkInputs=(cond,msg)=>assert(cond,msg);
+const stats={};const memory=new Map(),shapes=new Set();const add=k=>stats[k]=(stats[k]||0)+1;
 let L=createLife();
 const choose=e=>{
  const R=seeded(hash('choice/'+e.id+'/'+e.year+'/'+e.a)),j=R();
@@ -84,7 +88,34 @@ function handle(){
     seen.add(e.key);
     assert(!/undefined|NaN|\[object Object\]/.test(JSON.stringify(e)));
    }
-   const was=JSON.stringify(s.plan);
+   if(e.family==='private'){if(e.audit.road)assert(u.lodging.pairs.some(pair=>pair.includes(e.a)&&pair.includes(e.b)));
+     const html=popup(s);
+     assert(html.includes(e.title)&&html.includes('chapter/'+e.id+'/0'));
+     assert(!/undefined|NaN|\[object Object\]/.test(html));
+     if(e.choices.length)assert(html.includes('chapter/'+e.id+'/1'));
+     add('ui');
+     const state=JSON.stringify(s);
+     const a=domestic.length%13===0?decode(state):JSON.parse(state),b=JSON.parse(state);
+     const t=performance.now();
+     resolveChapter(a,e.id,0);resolveChapter(b,e.id,0);
+     assert.deepEqual(a.life.homeLife,b.life.homeLife);
+     if(e.choices.length){
+       const c=JSON.parse(state);resolveChapter(c,e.id,1);
+       for(const v of [a,b,c]){
+         for(let day=e.day+1;day<=e.day+5;day++)checkHome(v,day,change);
+         const note=v.life.history.at(-1);
+         assert(note.follow&&alertBar(v).includes('ackPrivate/'+e.id));
+         assert(note.followDay>=e.day+2&&note.followDay<=e.day+5);
+       }
+       add('reportUI');
+       assert.deepEqual(a.life.history.at(-1),b.life.history.at(-1));
+       assert.equal(a.life.history.at(-1).followDay,c.life.history.at(-1).followDay);
+       if(a.life.history.at(-1).outcome!==c.life.history.at(-1).outcome)changedEnd++;
+       alternateTests++;
+     }
+     decisionMs+=performance.now()-t;
+    }
+    const was=JSON.stringify(s.plan);
    resolveChapter(s,e.follow||e.id,e.choices?.length?+(rng(e.key)()<.5):0);
    assert.equal(JSON.stringify(s.plan),was);
    continue;
@@ -149,7 +180,15 @@ for(year=1;year<=10;year++){
  }
  assert(!s.life.book.open);assert.equal(allMatches,99*year);
 
+ assert(!s.life.homeLife?.pending?.length);
  const h=s.life.history.filter(e=>e.year===year);
+ const archive=lifeLog(s);
+ for(const e of h.filter(x=>x.family==='private')){
+   assert(archive.includes(e.title));
+   if(e.follow)assert(archive.includes(e.follow));
+   if(e.recall)assert(archive.includes(e.recall));
+   add('logUI');
+ }
  const counts={};
  const occupied=new Set();
  function hold(d,id){
@@ -163,6 +202,31 @@ for(year=1;year<=10;year++){
  for(const e of h){
    const q=timetable(s,s.club,e.day);
    const k=e.family||e.k;
+   if(k==='private'){
+    const {kind,road,age,physical,channel}=e.audit;
+    assert(!q.today&&q.kind!=='赛前准备');
+    assert(e.a!==e.b&&e.actors.includes(e.b));
+    if(physical)assert(q.free&&age>=18);if(road)assert(!physical);
+    if(road)assert(q.road&&!physical);
+    assert(!savedTitles.has(e.key));savedTitles.add(e.key);
+    assert(!e.lines.join('').match(/undefined|NaN|object Object/));
+    add('kind/'+kind);add('case/'+channel);add('at/'+q.kind);
+    if(e.recall)add('recall');
+    const shape=kind+'/'+e.audit.route;add('route/'+shape);
+    if(shapes.has(shape))add('shapeRepeat');shapes.add(shape);
+    if(e.issue.parent){const old=s.life.history[e.issue.parent-1];assert(old.id<e.id&&old.a===e.a&&old.b===e.b);add('past');if(old.year<e.year)add('pastYear')}if(e.issue.oldFavor)add('oldFavor');
+    if(e.issue.third){assert(e.actors.includes(e.issue.third));add('third')}
+    if(road)assert(!e.issue.third);
+    if(e.issue.variant&&!e.issue.parent&&e.issue.variant!=='aside')add('joint');
+    if((e.issue.variant==='return'||e.issue.oldFavor)&&e.issue.oldFavor)assert(e.issue.oldFavor<e.id);
+    if(e.issue.guest&&e.issue.role)assert.equal(s.life.homeLife.people[e.a][e.issue.role].name,e.issue.guest);
+    if(e.choices.length){
+      assert(e.follow&&e.followDay>=e.day+2&&e.followDay<=e.day+5);
+      assert(e.actors.includes(e.coach));add('decision/'+e.outcome);
+    }else assert(!e.actors.includes(e.coach));
+    if(e.effects.length)add('privateChanges');
+    domestic.push({year,day:e.day,players:[e.a,e.b],route:e.audit.route,title:e.title,code:e.key,period:e.period,recall:e.recall,lines:e.lines,options:e.choices,selection:e.j,result:e.result,follow:e.follow,effects:e.effects});
+   }
    add('story/'+k);add('period/'+q.kind);
    assert.equal(e.period,q.kind);if(e.booking||['兴趣','公益','聚餐','家事'].includes(e.k))add('offDaysUsed');
    if(e.k!=='手记')assert(!q.today,'matchday request '+e.k+' '+e.day);
@@ -202,7 +266,7 @@ for(year=1;year<=10;year++){
    if(e.lines.some(l=>typeof l==='string'&&/undefined|NaN|\[object Object\]/.test(l)))throw Error(e.title);
    examples.push({year,d:e.day,kind:q.kind,title:e.title,lines:e.lines,choice:e.answer,result:e.result,follow:e.follow,booking:e.booking,effects:e.effects});
  }
- yearsLog.push([h.length,h.filter(e=>!e.prev).length,h.filter(e=>e.choices.length>0).length,h.filter(e=>e.follow).length]);
+ yearsLog.push([h.length,h.filter(e=>!e.prev).length,h.filter(e=>e.choices.length>0).length,h.filter(e=>e.follow).length,h.filter(e=>e.family==='private').length,h.filter(e=>e.family==='private'&&e.choices.length).length]);
  const roots=s.life.history.filter(e=>e.year===year&&!e.prev);
  frame.busy=s.life.history.filter(e=>e.year===year&&e.choices?.length).map(e=>e.day);
  frame.roots=roots.length;
@@ -210,6 +274,6 @@ for(year=1;year<=10;year++){
  s=decode(JSON.stringify(s));
 }
 
-console.log("RESULT",JSON.stringify({seed,stats,yearsLog,cmp,alternate}));
+console.log("RESULT",JSON.stringify({seed,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(examples,null,2));
-console.log("SAMPLE",JSON.stringify(examples.filter(v=>/室友|录像|训练表|门将看出来|背心|闹钟|谁拿房卡|十分钟|片尾/.test(v.title)).slice(0,4)));
+console.log('HOME',JSON.stringify(domestic.filter(e=>e.year===1||e.recall||e.year>=9).slice(-7)));

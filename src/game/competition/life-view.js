@@ -7,7 +7,7 @@ function effects(L,e){
  return e.effects.map(v=>'<span class="life-delta">'+names(L,v.a)+' × '+names(L,v.b)+'　'+esc(v.was)+' → '+esc(v.now)+'</span>').join('');
 }
 function story(L,e,history=false){
- const heading=e.prev?'<div class="life-cause">前情　'+esc([L.history[e.prev-1]?.title,L.history[e.prev-1]?.answer,L.history[e.prev-1]?.follow||L.history[e.prev-1]?.result].filter(Boolean).join('　·　'))+'</div>':e.contextText?'<div class="life-cause">'+esc(e.contextText)+'</div>':'';
+ const heading=e.family==='private'&&e.recall?'<div class="life-cause">'+esc(e.recall)+'</div>':e.prev?'<div class="life-cause">前情　'+esc([L.history[e.prev-1]?.title,L.history[e.prev-1]?.answer,L.history[e.prev-1]?.follow||L.history[e.prev-1]?.result].filter(Boolean).join('　·　'))+'</div>':e.contextText?'<div class="life-cause">'+esc(e.contextText)+'</div>':'';
  const lines=e.paras?spoken(e):e.lines.map(l=>{
   const i=l.indexOf('：“');
   return i<0?'<p>'+esc(l)+'</p>':'<p class="life-quote"><b>'+esc(l.slice(0,i))+'</b>'+esc(l.slice(i+1))+'</p>';
@@ -24,6 +24,9 @@ export function alertBar(s){
  const list=plans(s);
  const bars=list.map(v=>'<div class="life-bar '+(v.final?'urgent':'')+'"><div><small>'+(v.out?'人员安排':v.final?'最后一次机会 · 尚未安排首发':'出场承诺 · 还剩 '+v.left+' 场有效比赛')+'</small><b>'+esc(v.name)+'　'+esc(v.message)+'</b></div>'+
  ''+'</div>');
+ for(const id of L.homeLife?.reports||[]){
+  const e=L.history[id-1];bars.push('<div class="life-bar"><div><small>生活后续 · '+esc(e.title)+'</small><b>'+esc(e.follow)+'</b></div>'+btn('ackPrivate/'+id,'知道了')+'</div>');
+ }
  for(const id of L.badges||[]){
   const e=L.history[id-1];bars.push('<div class="life-bar"><b>赛后核对　'+esc(e.follow)+'</b>'+btn('ackLife','知道了')+'</div>');
  }
