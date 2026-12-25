@@ -168,6 +168,7 @@ app.addEventListener('click',e=>{
   if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
   if(cmd==='chapter'){await commit(l=>resolveChapter(l,+a,+value));render();return}
   if(s&&blocked(s))return;
+  if(cmd==='ackPrivate'){await commit(l=>{const w=l.life.homeLife;if(w)w.reports=(w.reports||[]).filter(i=>i!==+a)});render();return}
   if(cmd==='ackLife'){await commit(l=>{l.life.badges=[]});render();return}
   if(cmd==='exportLife'){exportHistory(s);return}
   if(cmd==='play'||cmd==='simulate'){
