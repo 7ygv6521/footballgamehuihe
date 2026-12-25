@@ -33,20 +33,14 @@ export function refusal(L,c,a,b,kind){
  }
  return null;
 }
-const reasons={
- dinner:['借队友的名字订座','替他订座','餐馆订位'],
- pet:['请队友帮忙照看狗','帮他看狗','寄养'],
- landing:['托队友去机场帮忙','去机场接人','接机'],
- post:['在网上发队友的私事','跟他一起拍视频','拍视频'],
- car:['请队友替他挪车','帮他挪车','挪车']
-};
+const reasons={dinner:'替他订桌',pet:'替他照看狗',landing:'帮他接机',post:'和他搭档拍视频',car:'替他挪车'};
 
 function secondAsk(s,F,prior){
  const L=s.life,q=F.schedule;
  if(!q.free)return;
  const already=new Set(prior.map(e=>e.social?.source));
  for(const e of prior.slice().reverse()){
-  if(e.family!=='private'||e.outcome!=='unresolved'||already.has(e.id)||F.y-e.year>3)continue;
+  if(e.family!=='private'||e.outcome!=='unresolved'||already.has(e.id)||F.y-e.year>3||prior.some(v=>v.social?.kind===e.audit.kind))continue;
   const {a,b}=e,kind=e.audit.kind,task=reasons[kind];
   if(!task||!F.fit.includes(a)||!F.fit.includes(b)||F.squad[a][2]<18||F.squad[b][2]<18)continue;
   if(F.y*130+q.d-e.year*130-e.followDay<20||refusal(L,F.team,a,b,kind)!==e)continue;
@@ -60,7 +54,7 @@ function secondAsk(s,F,prior){
   const recall='第'+e.year+'季，'+({dinner:x+'用'+y+'的名字订座，给他惹了麻烦。',post:x+'没问过'+y+'就把他的私事发上网。',pet:x+'的狗咬坏了'+y+'的东西，赔偿没谈拢。',landing:y+'帮'+x+'接机，行李丢了，他还被怀疑拿了行李。',car:x+'和'+y+'因为修车费起了争执。'})[kind];
   const intro=({dinner:'这回'+x+'想和恋人安静吃顿饭。',post:'今天'+x+'要拍一条搞笑视频，差一个搭档。',pet:'今天'+x+'出门办事，要找人照看狗。',landing:x+'的亲戚今天到机场，行李多，他一个人拿不下。',car:x+'的车挡住了出口，他一时回不去。'})[kind];
   const answer=({dinner:'拿我的手机订吧。名字写你自己的。',post:'先拍，发之前我得看一眼。',pet:'行。来之前先告诉我，它会开哪几种门？',landing:'把航班号发来。我带辆大点的车。',car:'把钥匙给我。你先用手机拍一圈，省得咱俩说不清。'})[kind];
-  const lines=[intro,x+'没再找'+y+'，转头问了'+z+'。',talk(c,willing?answer:'我今天有安排，得另找人了。')];
+  const lines=[intro,x+'没再找'+y+'，这回请'+z+task+'。',talk(c,willing?answer:'我今天有安排，得另找人了。')];
   const ids=[a,c];reserve(L,F.y,q.d,ids);
   return make(F,'boundary/'+kind,a,c,{title:'这回换了人',recall,lines,booking:{ids,d:q.d},
    social:{source:e.id,absent:b,willing,kind},effects0:willing?[[a,c,1]]:[]});
@@ -69,9 +63,10 @@ function secondAsk(s,F,prior){
 
 // A real away draw, a real pair and a reason to need a quiet room.
 // A third person cannot decide for their own roommate.
+function lodgedBefore(s,F){return s.life.history.some(e=>e.c===F.team&&e.social?.swap&&e.choices.length&&F.y-e.year<10)}
 function hotel(s,F,prior,heavy){
  const q=F.schedule;
- if(!q.road||heavy||!F.rooms.length)return;
+ if(!q.road||heavy||!F.rooms.length||lodgedBefore(s,F))return;
  if(prior.some(e=>e.social?.swap&&F.y-e.year<2))return;
  const candidates=[];
  for(const room of F.rooms)for(const a of room){
@@ -81,7 +76,7 @@ function hotel(s,F,prior,heavy){
   if(!early||B.firm<0||A.direct<0||F.rel(a,b)>0)continue;
   const before=prior.findLast(e=>e.a===a&&e.family==='private'&&e.outcome==='unresolved'&&e.issue?.channel==='address');
   const cause=before&&H.apart?'move':H.dog&&A.care>0?'dog':A.hobby&&A.direct>0?'live':null;
-  if(!cause||prior.some(e=>e.social?.swap&&(e.a===a||e.b===b||e.social.cause===cause)))continue;
+  if(!cause||cause==='live'&&prior.some(e=>e.outcome==='unresolved'&&e.a===a&&e.issue?.basis)||prior.some(e=>e.social?.swap&&(e.a===a||e.b===b||e.social.cause===cause)))continue;
   for(const [m,n] of F.rooms){
    if(m===a||n===a||![m,n].every(i=>okay(F,i)&&F.squad[i][2]>=18))continue;
    for(const [c,d] of [[m,n],[n,m]]){
@@ -96,8 +91,8 @@ function hotel(s,F,prior,heavy){
  const lines=[x+'和'+y+'住一间。'+y+'连踢了'+F.record[b].streak+'场，今晚想早点睡。'];
  if(cause==='move')lines.push(talk(a,'我和'+home.partner.name+'约了视频看房。上回没谈拢，这次中介只能晚上带看。'));
  if(cause==='dog')lines.push(talk(a,'我家狗拆了沙发。家里人要我视频训它。'),talk(b,'你俩谁先叫？我好戴耳塞。'));
- if(cause==='live')lines.push(talk(a,'我答应今晚和'+home.friend.name+'连麦直播。球迷已经在等了。'),talk(b,'我可不想明早起来听全网学我打呼噜。'));
- lines.push(talk(c,'我跟'+y+'换床位就行。不过我室友'+w+'还没点头。'));
+ if(cause==='live')lines.push(talk(a,'我答应今晚跟老朋友'+home.friend.name+'连麦直播。球迷已经在等了。'),talk(b,'我可不想明早起来听全网学我打呼噜。'));
+ lines.push(talk(c,(cause==='dog'?'我也想看看那条狗。':cause==='live'?'我本来就要看直播。':'我还不睡。')+'我可以跟'+y+'换房。得先问问我室友'+w+'。'));
  return make(F,'rooms/'+cause,a,b,{title:'今晚谁换房',recall:'明天客场对'+F.clubs[q.after.op]+'。',lines,
   participants:[c,d,F.assistant],social:{swap:true,c,d,cause},
   choices:[act('swap','问过'+w+'，同意后再换房'),act('space','请助教腾出会议室半小时，不换房')]});
@@ -117,8 +112,8 @@ export function observeFixture(s,f,day){
   rows.push({y,id:f.id,day,played:played.some(r=>r[0]===a)});
   if(rows.length===4){
     const n=rows.filter(t=>t.played).length,person=L.people[a];
-    const missed=e.track&&e.checks?.length&&!e.checks.some(x=>x[1]);
-    const cause=missed?'broken':e.track?'kept':'open';
+    const missed=e.track&&e.checks?.length&&e.followDay!=null&&!e.checks.some(x=>x[1]);
+    const cause=missed?'broken':e.track&&e.checks?.some(x=>x[1])?'kept':'open';
     const trust=Math.round((bond(s,a,e.coach)-50)/20);
     const p=(n?.18:.45)+.06*person.firm+.04*person.direct-.06*trust+
       (missed?.25:e.track?-.12:0);
@@ -128,7 +123,6 @@ export function observeFixture(s,f,day){
    if(rows.at(-1).played)e.consider.status='back';
    else if(rows.length===6)e.consider.status='ask';
   }
-  if(e.consider?.status==='ask'&&played.some(r=>r[0]===a))e.consider.status='back';
  }
  // Keep only the most recent season in this club for each departed player.
  const records=L.clubRecord??={};
@@ -161,7 +155,7 @@ function crossroads(s,F,prior,heavy){
  for(const e of prior.slice().reverse()){
    if(e.consider?.status!=='ask'||F.y-e.year>1||e.coach!==F.coach)continue;
    const a=e.a;
-   if(!okay(F,a)||F.people[a].chance||retiring(s,s.world.people[a])||prior.some(v=>v.id>e.id&&v.a===a&&['机会','转会','续约'].includes(v.k)))continue;
+   if(!okay(F,a)||F.people[a].chance||prior.some(v=>v.social?.request&&v.a===a&&F.y-v.year<3)||retiring(s,s.world.people[a])||prior.some(v=>v.id>e.id&&v.a===a&&['机会','转会','续约'].includes(v.k)))continue;
    const x=F.people[a].name,n=e.consider.n;
    const recall='第'+e.year+'季，'+x+'找你要上场机会。'+({broken:'当时你答应了，期限内却没让他上。',kept:'你兑现了当时的出场承诺。',open:'当时你没有保证他能上场。'})[e.consider.cause];
    const end=s.world.contracts[a].until;
@@ -175,7 +169,7 @@ function crossroads(s,F,prior,heavy){
 function reunion(s,F,prior){
  const r=s.life.reunion,q=F.schedule;
  if(!r||r.y!==F.y||q.before?.day!==r.day||q.d-r.day>4||q.road||!F.present.includes(r.a))return;
- if(prior.some(e=>e.social?.former===r.id&&F.y-e.year<4))return;
+ if(prior.some(e=>(e.social?.former===r.id||e.social?.visitor===r.id)&&F.y-e.year<6))return;
  const v=r.former,x=v.name;
  const recall='第'+v.y+'季，'+x+'为我们踢了'+v.count+'场，进了'+v.goals+'球。';
  const before=r.earlier?'本季早些时候交手，他已经送过'+r.earlier.assists+'次助攻。':'';
@@ -188,7 +182,7 @@ function reunion(s,F,prior){
 export function initiative(s,F,heavy){
  const q=F.schedule,L=s.life,prior=near(L,s);
  if(prior.some(v=>v.social&&F.y*130+q.d-turn(v)<10))return;
- return crossroads(s,F,prior,heavy)||reunion(s,F,prior)||secondAsk(s,F,prior)||hotel(s,F,prior,heavy);
+ return crossroads(s,F,prior,heavy)||reunion(s,F,prior)||visitors(s,F,prior)||secondAsk(s,F,prior)||hotel(s,F,prior,heavy);
 }
 
 export function settleInitiative(s,e,choice,change){
@@ -205,7 +199,7 @@ export function settleInitiative(s,e,choice,change){
   const support=choice.code==='board';
   const withdrawn=!support&&yes(a,'stay',.42+.12*rel(a,e.coach)-.08*A.firm);
   const approved=!withdrawn&&yes(b,'board',(support?.68:.24)-.04*B.care+.04*rel(e.coach,b));
-  e.review=true;
+  e.review=approved;
   e.decision=withdrawn?'withdrawn':approved?'release':'declined';
   if(approved)A.release={club:s.club,end:o.end};
   change(L,s,e,a,e.coach,support?1:withdrawn?0:-1);
@@ -233,4 +227,59 @@ export function settleInitiative(s,e,choice,change){
    e.result=o.accepted?'助教给'+A.name+'留了半小时会议室。'+B.name+'照常休息。':'会议室有人用。'+A.name+'把自己的安排改到了明天赛后。';
    if(o.accepted)change(L,s,e,a,e.u,1);
  }
+}
+
+// Opponents can only meet when both appear in the same finished fixture.
+// Preserve the private decision and its participants, not the rendered text.
+function visitors(s,F,prior){
+ const L=s.life,q=F.schedule,match=q.before;
+ if(!match||q.road||q.d-match.day>3||L.recent?.d!==match.day||L.recent.y!==F.y)return;
+ const f=s.weeks.flatMap(w=>w.games).find(g=>g.id===match.id);
+ if(!f?.result||!f.lineups?.[match.op])return;
+ const choices=[];
+ if(prior.some(v=>v.social?.visitor&&v.year===F.y))return;
+ for(const [b,g] of f.lineups[match.op]){
+  const r=L.clubRecord?.[b];
+  if(!r||r.club!==F.team||r.y>=F.y||!F.people[b]||F.squad[b]?.[0]!==match.op)continue;
+  if(prior.some(e=>e.social?.former===b||e.social?.visitor===b))continue;
+  for(const [a,n] of f.lineups[F.team]){
+   const old=L.clubRecord[a];
+   if(!F.present.includes(a)||old?.y!==r.y||old.club!==r.club)continue;
+   const ties=F.rel(a,b);
+   const memory=L.history.findLast(e=>e.year===r.y&&e.c===F.team&&pair(e,a,b)&&e.effects.some(v=>[a,b].includes(v.a)&&[a,b].includes(v.b)));
+   if(!ties&&!memory)continue;
+   const flag=ties<0?'cold':n&&g?'both':memory?'past':'shirts';
+   if(L.history.some(e=>e.c===F.team&&e.social?.visit===flag&&F.y-e.year<8))continue;
+   choices.push({a,b,n,g,r,flag,memory,score:(memory?5:0)+Math.abs(ties)+n+g+roll(s,a,b,F.y)});
+  }
+ }
+ if(!choices.length)return;
+ const {a,b,n,g,r,flag,memory}=choices.sort((a,b)=>b.score-a.score)[0];
+ const x=F.people[a].name,y=F.people[b].name;
+ const recall='第'+r.y+'季，'+x+'和'+y+'都在我们队。上一场，'+y+'代表'+F.clubs[match.op]+'出场。';
+ const prev=memory?'第'+memory.year+'季的《'+memory.title+'》里，两人'+(memory.effects.some(v=>v.now>v.was&&[a,b].includes(v.a)&&[a,b].includes(v.b))?'关系变好了。':'闹过别扭。'):'';
+ const social={visitor:b,visit:flag,match:match.id,formerYear:r.y,related:memory?.id};
+ const welcome=roll(s,'shirt',a,b,F.y)<.56+.13*F.rel(a,b)+.08*F.people[b].care;
+ const lines=[],effects0=[];
+ let title;
+ if(flag==='cold'){
+   title='合照还拍吗';
+   lines.push('两人关系不太好。散场后，球迷会想请他俩穿着各自的球衣合影。',talk(a,'我可以去，别替他答应。'));
+   if(welcome){lines.push(talk(b,'我站左边。一起踢了那么久，他知道我哪边脸上镜。'));effects0.push([a,b,1])}
+   else lines.push(y+'没答应。两人各在自己的照片上签了名，球迷拿到了两张。');
+ }else if(flag==='both'){
+   title='进球算谁的';
+   lines.push(x+'进了'+n+'球，'+y+'进了'+g+'球。两队散场时，他俩还在对账。',talk(a,'能不能把咱俩进的球加在一起？'),talk(b,'行，加我们那边。'));
+ }else if(flag==='past'){
+   title='再拍一张';
+   lines.push(prev,x+'翻出两人的旧合影，想照原来的姿势再拍一张。');
+   if(welcome){lines.push(y+'站回原位，拍完一看，两个人都习惯性地指着胸前的队徽。');effects0.push([a,b,1])}
+   else lines.push(y+'没留下拍照，临走时问能不能把旧照片发给他。');
+ }else{
+   title='差点走错车';
+   lines.push('这对老朋友赛后聊得太久。'+y+'一路跟着'+x+'走到了我们的大巴前。',talk(a,'要不你先上车？我问问董事长转会费怎么算。'));
+   if(welcome)lines.push(talk(b,'你先问问，买张车票能不能租我一场？'));
+   else lines.push(y+'指了指身后自己球队的大巴，整车人都在等他。');
+ }
+ return make(F,'visit/'+flag,a,b,{title,lines,recall,social,effects0});
 }
