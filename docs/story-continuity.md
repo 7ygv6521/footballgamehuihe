@@ -31,7 +31,11 @@
 
 这些比例用来回看多赛季的整体观感。单季可以自然波动，不为凑数插入事件。温情可以偶尔出现。
 
-## 现有预览版的实现记录
+## 本次复查
+
+新分支 preview/v6.7-story-clarity。详见[十季模拟与两组复测](./voices/ten-seasons.md)和[主档全部手记](./voices/event-log-991787.md)。以下是上一版记录。
+
+## 上一版的实现记录
 
 本次修改在 preview/v6.7-story-continuity，原预览保留在 preview/v6.7-player-stories。教练的决定会影响球员是否请假。场上动作和胜负公式未改。
 
