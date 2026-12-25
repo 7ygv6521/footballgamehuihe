@@ -144,7 +144,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
  if(k==='婚礼'&&schedule.road){
    e.awayWedding=true;
    e.lines[e.lines.length-1]=say(z,'客场大巴马上出发。真要留下办婚礼，就赶不上这场了。');
-   e.choices[1]='请他先问家里能否改期，再决定是否随队';
+   e.choices=['准假，让他留下办婚礼','请他先问家人能不能改期','把决定交给他，球队接受他的选择'];
  }
  if(k==='低谷'&&schedule.recovery){
   e.lines=[say(x,'这'+h.dry+'场都没进球。今天做恢复，我能借用一下录像吗？'),say(y,'这样吧，你看自己的跑位，我帮你找找哪里有空当。')];
@@ -271,6 +271,14 @@ function decide(L,s,e,choose){
   f=j===0?y+'接下了值班。'+(ok?x+'回来后主动替他多值一次。':x+'临时还要多留半天。'):ok?x+'换好了值班时间。':x+'没能调开时间，请家人另想办法。';
   if(!j)friends(ok?1:-1);else boss(ok?1:-1);break;
  case '婚礼':
+  if(e.awayWedding&&j===2){
+   const together=chance(.38+.06*A.duty+.05*trust);
+   e.leave=!together;
+   f=together?x+'跟家里商量后决定随队，婚宴改到休息日。':x+'决定留下办婚礼，亲自向队友解释了缺席的原因。';
+   if(e.leave)A.out=e.fixture.id;
+   if(A.care>0){boss(1);f+='他特意谢谢你让他自己做决定。'}
+   e.track=true;break;
+  }
   e.leave=j===0||!ok;
   f=e.leave?x+'决定按原计划参加婚礼。':e.awayWedding?x+'和家人改了婚宴时间，已经随队出发。':j===1?y+'答应开车接他，能否出场等赛后核对。':x+'和家人改了婚宴的时间。';
   if(e.leave)A.out=e.fixture.id;boss(j===0?1:ok?0:-1);e.track=true;break;
@@ -324,6 +332,7 @@ function decide(L,s,e,choose){
  if(k==='家事'&&j===0&&ok)e.result=comb(k,j,[f,x+'把'+y+'的名字补进值班表，写了句“下次我来”。',y+'值了半天班，'+x+'回来时给他捎了一份夜宵。','社区见到了替班的'+y+'。'+x+'打电话道了谢。']);
  if(k==='身体'&&j===1)e.result='队医给'+x+'做了复查。'+f;
  if(k==='身体'&&j===0)e.result=comb(k,j,[f,x+'提前结束了合练。','队医给'+x+'改了今天的计划，只留下拉伸。',x+'在场边慢走，没跟最后一组。','队医把'+x+'带去了理疗室。']);
+ if(k==='婚礼'&&e.awayWedding&&j===1&&e.leave)e.result=x+'打电话问过家人，婚宴实在挪不开。他留下了。';
  if(k==='续约'&&e.review&&j===2&&!ok)e.result+=x+'对你没替他说话有些失望。';
  if(k==='回礼'&&ok)e.result='“'+L.history[e.prev-1].item+'”的纪念册到了。'+f;
  if(k==='聚餐'&&ok&&j!==2)e.result='在'+e.place+'，'+f;

@@ -141,6 +141,9 @@ export function officeScene(e,L,s,h){
   add('record',true,P('上次您说过会给我出场机会。我想知道，后来是哪里变了？'),Q('这件事他一直没敢来问。'));
   add('other',true,P('我能接受您不用我。可您那天为什么说得那么肯定？'),Q('他等名单的时候还让我帮他看了一遍。'));
   add('reason',true,P('您当时说替补上场也算。我连一分钟都没等到。'),Q('至少跟他说说原因吧。'));
+  add('deadline',prior?.checks?.length===2,P('我知道两场里踢一场就算数。现在两场都过去了。'),Q('我们今天过来，就想听一句实话。'));
+  add('calendar',true,P('约好的比赛已经踢完了。名单公布那天我一直在等您找我。'),Q('他一直没来问，怕您赛前还要分心。'));
+  add('last',true,P('上回我走出这间办公室，还给家里报了个喜。昨天他们问我怎么回事，我没答上来。'));
   add('scar',!!personal,P('上一次也是这样。教练，这回您别再让我等了。'));
   break}
  case '续约':{
@@ -158,14 +161,34 @@ export function officeScene(e,L,s,h){
   add('first',true,P('您愿意替我跟董事长说句话吗？'));
   add('contract',true,P('续约的事现在谈还来得及吗？我不想拖到最后一天。'));
   break}
- case '机会':
-  if(!want)e.lines[1]='同位置的队友'+e.lines[1];
-  if(h.now.played===0)e.lines.unshift(x+'本赛季还没有出过场。');
-  else if(recent&&!recent.player)e.lines.unshift('上轮对'+recent.op+'，'+x+'没能出场。');
-  else if(recent?.player)e.lines.unshift('对'+recent.op+'一战，'+x+'得到了出场机会。他还想知道接下来怎么安排。');
-  break;
+ case '机会':{
+  const lastFive=h.last.slice(-5).filter(v=>v.g).length;
+  const fixture=recent?.op;
+  const position='同位置的队友'+tail;
+  const need=lastFive?'最近五场里我只上了'+lastFive+'场。':'五场了，一次都没上过。';
+  const meet='最近五场有资格上场的比赛，'+x+'出场'+lastFive+'次。';
+  const ask=want?e.lines.slice(1):[position];
+  e.lines=[];
+  const situation=!h.now.played?x+'本赛季还没出场。':recent?.player?'对'+fixture+'的比赛结束后，'+x+'想知道自己还有没有下一次机会。':'上一场对'+fixture+'，'+x+'没能出场。';
+  const response=want?[tail]:[];
+  add('promise',want,meet,P('教练，上次说好让我上场，后来没兑现。您能再给个准话吗？'),Q('咱们三个都在，今天就说清楚吧。'));
+  add('fixture',!!fixture,situation,first,...ask);
+  add('partner',!!recent?.mate,meet,P('我知道'+y+'刚踢了对'+fixture+'那场。我想问问，这个位置还会轮换吗？'),Q('要轮换的话，也让我提前知道。'),...response);
+  add('blank',!lastFive,meet,P('教练，停赛不算，该算的我都算了。您准备什么时候再用我？'),...ask);
+  add('weeks',true,meet,P('要是接下来两场都没机会，我想知道您最希望我改哪一点。'),...ask);
+  add('played',lastFive>0,meet,P('我在想，您给我的这几次机会，我是不是没把握住？'),...ask);
+  add('hold',true,situation,P('我把没资格上的场次都去掉了。'+need+'下场能不能让我试试？'),...ask);
+  break}
  case '家事':e.lines.unshift('明天轮到'+x+'参加球队的社区活动，队友'+y+'也在值班群里。');break;
- case '婚礼':if(!e.awayWedding)e.lines.unshift(x+'带着婚宴请柬来找你，队友'+y+'也来帮他想办法。');break;
+ case '婚礼':{
+  if(!e.awayWedding){e.lines.unshift(x+'带着婚宴请柬来找你，队友'+y+'也来帮他想办法。');break}
+  const dest=e.fixture.other;
+  e.lines=['明天客场对'+dest+'。球队准备出发，'+x+'的婚礼也定在明天。'];
+  add('late',true,P('我知道这个时候来请假让您为难。家里亲戚已经到了，明天我想留下来办婚礼。'),tail);
+  add('family',true,P('婚宴订了好几个月了，好多亲戚今天已经上了火车。教练，我能请一天假吗？'),tail);
+  add('choice',true,P('这趟我想留下。家里人等了我一个赛季，不想再改日子了。'),tail);
+  break}
+
  }
  if(openers.length){
   const used=seen.concat(queued).reverse();

@@ -168,8 +168,8 @@ function revisit(s,F,W,R){
    if(o.basis&&prior&&e.followDay!=null&&q.training&&elapsed<=45&&e.story?.resolution?.verified===false&&F.rel(a,b)>=0){
     const f=o.basis;
     // In this branch the only missing link was an absent original.
-    if(R('resend/'+e.id+d)<.14&&f.type!=='phone'){
-     const explained=f.consent?'经当事人同意，助教只把经过写成了文字。':'当事人同意公开完整对话，助教把原片交给了俱乐部。';
+    if(R('resend/'+e.id+d)<.55&&f.type!=='phone'){
+     const explained=f.consent?'按当事人的要求，助教只把经过写成了文字。':'当事人同意公开完整对话，助教把原始材料交给了俱乐部。';
      add('original',4,'终于找到了原件',[
       f.guest+'翻出旧手机，把'+f.record+'发给了'+name+'。'+name+'和'+other+'一起找到了助教。',explained,
       '俱乐部向记者说明，'+f.correction+'。原先发消息的账号补上了更正。',say(b,f.type==='game'?'把自动排阵那段留下，我要发给游戏客服。':'下次录视频，把开头和结尾一起存好。')

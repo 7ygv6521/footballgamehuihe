@@ -256,6 +256,7 @@ for(year=1;year<=10;year++){
   if(e.issue?.parent&&e.audit.route==='original'){
    const first=s.life.history[e.issue.parent-1];assert(first.outcome==='unresolved'&&first.story.resolution.verified===false);
   }
+  if(e.awayWedding){assert.equal(new Set(e.choices).size,3);add('awayWedding/'+e.j)}
   if(e.k==='低谷'||e.k==='闪光')assert(e.story.match&&e.story.angle);
   assert(!/：“[^”]*“/.test(e.lines.join('')),JSON.stringify(e.lines));
  }

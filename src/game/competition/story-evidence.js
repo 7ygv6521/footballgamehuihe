@@ -107,7 +107,9 @@ export function evidenceReport(e,L,club,pick){
  const obtained=!needs||f.owns||pick('obtain',f.consent?.66:.88);
  const respond=club?(phone?'把付款凭证和聊天记录交给了平台':'核对了'+f.record+(photo?'，逐一联系发图的人撤图':'，由球迷会发了说明')):phone?'发了文字声明，提醒大家别付钱':photo?'只发了一张写着“大巴座位表”的表头照片，没拍进任何人的名字':f.consent?'私下请发布者补上前因后果':'发出了未经剪辑的完整对话';
  const ok=obtained&&pick('reply',.55+(club?(phone?.17:.05):f.owns?.12:-.02));
- const first=!obtained?actor+'联系了'+f.guest+'。对方没有提供'+f.record+'。':actor+(needs&&!f.owns?'从'+f.guest+'那里拿到了'+f.record+'，随后':'')+respond+'。';
+ const source=needs&&!f.owns?'从'+f.guest+'那里拿到了'+f.record+'，':'';
+ const step=source&&club&&!phone?'核实经过后由球迷会发了文字说明':respond;
+ const first=!obtained?actor+'联系了'+f.guest+'。对方没有提供'+f.record+'。':actor+source+step+'。';
  let final=ok?(phone?(club?'平台关停了收费账号，球迷会把退款流程发给了付款的球迷。':'几名差点付款的球迷转发了声明，提醒其他人别上当。'):photo&&club?'最早转发的几个账号已经撤图。':'转发最多的账号补了一条更正，说明'+f.correction+'。'):f.fallback+'。';
  const affected=['boots','mic'].includes(f.type);
  if(affected&&ok)final+=y+'在队群里向'+actor+'道了谢。';
