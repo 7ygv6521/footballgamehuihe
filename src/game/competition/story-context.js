@@ -81,7 +81,7 @@ export function officeScene(e,L,s,h){
  const seen=L.history.filter(v=>v.c===e.c&&v.k===k);
  const personal=seen.findLast(v=>v.a===a);
  const queued=L.queue||[];
- const P=t=>quote(x,t),Q=t=>quote(y,t);
+ const P=t=>quote(x,t),Q=t=>quote('队友'+y,t);
  const openers=[];
  // Choose the least recently used applicable approach. One branch never
  // borrows the ending or the premise of a different one.
@@ -119,9 +119,9 @@ export function officeScene(e,L,s,h){
   add('drought',h.lastScoringGap>=4,P('昨晚终于进了。我想留件纪念品，提醒自己那几场是怎么熬过来的。'),Q('要不要连那几场的比分一起写上去？'));
   add('both',ast>0,P('昨晚进球和助攻都有了。今天记者要我挑一个讲，我想听听你们怎么选。'),Q('讲助攻。进球他们已经放了十几遍了。'));
   add('loss',last.gf<last.ga,P('昨天输了，进球的照片我想自己留着。采访要不就算了？'),Q('真要去的话，我陪你。'));
-  add('team',true,second,Q('昨天你进球那一刻，替补席的反应拍到了吗？我去问问摄影师。'));
-  add('press',true,second,Q('采访区那边在等答复。咱们得先告诉人家去几个人。'));
-  add('replay',true,second,Q('我替你问过了，转播组能把原片拷出来。要不要？'));
+  add('team',true,P('我想看看昨天我进球时，场边都在干什么。'),Q('我去问问摄影师，看他有没有拍到替补席。'));
+  add('press',true,P('记者想约我聊聊那个进球。我能带个队友去吗？'),Q('采访区那边在等答复。咱们得先告诉人家去几个人。'));
+  add('replay',true,P('我想把昨天的进球存一份，回头给家里人看。'),Q('我替你问过了，转播组能把原片拷出来。要不要？'));
   break}
  case '身体':{
   const doctor=t=>quote('队医'+other,t);
@@ -146,7 +146,7 @@ export function officeScene(e,L,s,h){
  case '续约':{
   const contract=s.world.contracts[a];
   const played=h.now.played,ago=s.season-contract.since;
-  const state=x+'的合同将在本赛季结束时到期。';
+  const state=personal?x+'又到了合同年。':x+'的合同将在本赛季结束时到期。';
   e.lines=[state];
   add('wait',played<5,P('今年到现在只踢了'+played+'场。要是明年还这样，我得早点给自己找条出路。'));
   add('home',ago>1,P('我在这儿待了'+ago+'个赛季了。房东问我还租不租，我总不能让他也等到赛季结束吧？'));
@@ -170,7 +170,10 @@ export function officeScene(e,L,s,h){
  if(openers.length){
   const used=seen.concat(queued).reverse();
   const age=id=>{const index=used.findIndex(v=>v.story?.angle===id);return index<0?1e6:index};
-  const selected=openers.sort((p,q)=>age(q.id)-age(p.id))[0];
+  const strip=(arr,actors)=>(actors||[]).reduce((t,id)=>L.people[id]?.name?t.replaceAll(L.people[id].name,'#'):t,arr.join('')).replace(/\d+/g,'N');
+  const heard=new Set(used.slice(0,30).map(v=>strip(v.lines,v.actors)));
+  const repeats=v=>heard.has(strip(e.lines.concat(v.lines,k==='续约'?[tail]:[]),e.actors));
+  const selected=openers.sort((p,q)=>Number(repeats(p))-Number(repeats(q))||age(q.id)-age(p.id))[0];
   e.story.angle=selected.id;e.lines.push(...selected.lines);
   if(k==='续约')e.lines.push(tail);
  }

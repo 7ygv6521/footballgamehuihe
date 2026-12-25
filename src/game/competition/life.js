@@ -322,8 +322,9 @@ function decide(L,s,e,choose){
  if(k==='告别'&&ok)e.result+=comb(k,j,['提起'+L.people[e.absent].name+'时，他终于笑了。','他这才肯把告别的话发给'+L.people[e.absent].name+'。','临走时，他把旧合影翻出来看了一次。','他问起了下次见面的可能。']);
  if(k==='低谷'&&j===1)e.result=comb(k,j,[f,x+'和'+y+'练到最后一盏灯熄灭。',y+'给'+x+'喂了半筐球。',x+'留下'+y+'重练了一遍射门动作。']);
  if(k==='家事'&&j===0&&ok)e.result=comb(k,j,[f,x+'把'+y+'的名字补进值班表，写了句“下次我来”。',y+'值了半天班，'+x+'回来时给他捎了一份夜宵。','社区见到了替班的'+y+'。'+x+'打电话道了谢。']);
+ if(k==='身体'&&j===1)e.result='队医给'+x+'做了复查。'+f;
  if(k==='身体'&&j===0)e.result=comb(k,j,[f,x+'提前结束了合练。','队医给'+x+'改了今天的计划，只留下拉伸。',x+'在场边慢走，没跟最后一组。','队医把'+x+'带去了理疗室。']);
- if(k==='续约'&&e.review)e.result+=U.firm>0?'董事长把答复留到合同结束时。':'俱乐部仍保留谈判余地。';
+ if(k==='续约'&&e.review&&j===2&&!ok)e.result+=x+'对你没替他说话有些失望。';
  if(k==='回礼'&&ok)e.result='“'+L.history[e.prev-1].item+'”的纪念册到了。'+f;
  if(k==='聚餐'&&ok&&j!==2)e.result='在'+e.place+'，'+f;
  if(k==='兴趣')e.result=e.item+'体验课结束了。'+f;

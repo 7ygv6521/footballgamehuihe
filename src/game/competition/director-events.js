@@ -183,7 +183,7 @@ const narrow={
  '两把钥匙':'exception vote','签收簿':'exception minutes','选秀那一页':'minutes',
  '同一届的两个人':'schedule cut','比赛日第二现场':'sponsor voice','没人上镜的那半边':'cut voice sponsor','一张长票':'sponsor voice','别再数了':'voice minutes','球门里的麦克风':'consent minutes',
  '把冰桶借我':'custody','给腿留个位置':'vote','赛后储物柜':'custody rent',
- '第一次检票':'custody','那双退役的鞋':'custody','球衣上的草印':'custody',
+ '第一次检票':'custody','那双退役的鞋':'custody','球衣上的草印':'gift',
  '手套上还有位置':'tag custody','原封不动':'ritual','广播员歇一轮':'voice sponsor',
  '替我介绍一下':'vote','最后一传也有份':'minutes exception','免打扰的座位':'vote queue',
  '从看台再看一次':'schedule cut','第一次点名':'voice minutes','球星卡上的身高':'minutes',
@@ -423,8 +423,8 @@ function propose(C,m){
  switch(mode){
  case 'audio':{
   const from=z,near=N(from);
-  lines.push(j+'查到一条现场录音，里面还有'+near+'在跟家里打电话。');
-  line(from,'要查可以。先把我跟我妈说我在队里当队长那段剪掉。');
+  lines.push(j+'找到了当天的录音，里面还录进了队友'+near+'和家人通话的声音。');
+  line(from,'先把我跟我妈说我在队里当队长那段剪掉。她一直信着呢。');
   pick('listen','让助教戴耳机核实，只讲结论','不公开录音，助教负责辨认。');
   pick('mute','请当事人到场，一起确认删除范围','全体同意才回放，不保留副本。');break;
  }
@@ -440,7 +440,7 @@ function propose(C,m){
   pick('leave','按原计划发车，两人自己商量','不得影响司机和其他队友。');break;
  case 'print':
   lines.push(j+'联系了印刷厂。对方说最少印一百张，问剩下九十九张怎么办。');
-  line(a,'其实我刚才问的是能不能手写。');
+  line(a,p.id==='走丢的洗衣袋'?'要不先画一张试试？我只要队友能认出来就行。':'我只要一份，手写也行。');
   pick('sample','请厂商只做一份样品','先看对方肯不肯破例。');
   pick('pen','借他一支笔，自己解决','只许在个人用品上写。');break;
  case 'gift':

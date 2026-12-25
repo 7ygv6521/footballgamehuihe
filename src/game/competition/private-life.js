@@ -165,6 +165,17 @@ function revisit(s,F,W,R){
    if(o.channel==='life/empty'&&y===e.year+1&&s.world.contracts[a].until>e.year&&s.world.contracts[a].since<=e.year&&q.training){
     add('unpacked',4,'续约以后',[name+'新赛季还留在队里，合同已经续上。'+other+'问起他客厅那个箱子。',say(a,'拆了。'),say(b,'总算能摆出来了。'),say(a,'结果才发现，架子还在上一个家里。')]);
    }
+   if(o.basis&&prior&&e.followDay!=null&&q.training&&elapsed<=45&&e.story?.resolution?.verified===false&&F.rel(a,b)>=0){
+    const f=o.basis;
+    // In this branch the only missing link was an absent original.
+    if(R('resend/'+e.id+d)<.14&&f.type!=='phone'){
+     const explained=f.consent?'经当事人同意，助教只把经过写成了文字。':'当事人同意公开完整对话，助教把原片交给了俱乐部。';
+     add('original',4,'终于找到了原件',[
+      f.guest+'翻出旧手机，把'+f.record+'发给了'+name+'。'+name+'和'+other+'一起找到了助教。',explained,
+      '俱乐部向记者说明，'+f.correction+'。原先发消息的账号补上了更正。',say(b,f.type==='game'?'把自动排阵那段留下，我要发给游戏客服。':'下次录视频，把开头和结尾一起存好。')
+     ]);
+    }
+   }
    if(o.basis&&q.recovery&&q.before?.away&&pairPlayed&&e.followDay!=null&&elapsed<=60){
     const f=o.basis;
     if(f.type==='screen'&&e.outcome==='settled')add('frame',3,'大巴上的首发名单',[
@@ -243,7 +254,7 @@ function revisit(s,F,W,R){
  if(!r)return;
  const {a,b,id,key,flags}=r,old=L.history[id-1],third=flags.third||flags.who;
  const ids=[a,...(F.present.includes(b)?[b]:[]),...(third?[third]:[])];
- const memo=oSummary(old)|| (key==='clearBalance'?'之前，'+L.people[b].name+'曾帮'+L.people[a].name+'垫过一笔亲属借款。':'')+old.lines.slice(0,old.follow?-1:old.lines.length).join(' ')+(old.follow?' 当时你选择了「'+old.answer+'」。'+old.follow:'');
+ const memo=oSummary(old,L)|| (key==='clearBalance'?'之前，'+L.people[b].name+'曾帮'+L.people[a].name+'垫过一笔亲属借款。':'')+old.lines.slice(0,old.follow?-1:old.lines.length).join(' ')+(old.follow?' 当时你选择了「'+old.answer+'」。'+old.follow:'');
  const channel='echo/'+key;
  W.seen['past/'+key]=y;W.read[id]=true;
  W.lastDay=d;W.these.push(channel);W.cast.push(...ids);reserve(L,y,d,ids);
@@ -251,9 +262,15 @@ function revisit(s,F,W,R){
    choices:[],recall:'第'+old.year+'季 · '+old.title+'。'+memo,booking:q.free?{ids,d}:undefined,
    issue:{channel,parent:id,third,flags,delta:r.delta,variant:key},audit:{mode:'private',kind:'旧事',route:key,channel,physical:false,road:false}};
 }
-function oSummary(old){
+function oSummary(old,L){
  const f=old.issue?.basis;
  if(f)return f.wrong+'。你当时决定「'+old.answer+'」。'+old.follow;
+ const x=L.people[old.a].name,y=L.people[old.b].name;
+ const settled=old.outcome==='settled';
+ const g=old.issue?.guest;
+ if(old.issue?.channel==='address')return x+'找'+y+'打听住处，想让伴侣'+g+'一起搬来。'+(settled?'两人选好了都方便上班的街区。':old.outcome?'两人没谈拢，'+g+'决定暂时不搬。':'两人决定一起重新找房。');
+ if(old.issue?.ride)return x+'请'+y+'去接亲戚，'+y+'却以为自己也有票。说开以后，'+x+'答应下次换他去接人。';
+ if(old.audit?.kind==='car'&&old.issue?.channel==='damage')return x+'提新车当天，倒车蹭到了'+y+'的车。';
  if(old.issue?.match)return old.lines[0]+' '+old.follow;
  if(old.issue?.variant==='clock')return old.lines[0]+' 你当时决定「'+old.answer+'」。'+old.follow;
 }
@@ -439,7 +456,7 @@ function encounter(s,F,W,R){
  const handlers=t.handles||t.extra;
  const choices=t.choice?.map((text,i)=>({text,code:i?'club':'personal'}))||[];
  const ids2=[a,b,...(t.third?[t.third]:[])];reserve(L,F.y,d,ids2);
- if(t.basis){W.exposed=true;W.lastExposure=F.y}
+ if(t.basis||t.contained){W.exposed=true;W.lastExposure=F.y}
  W.routed++;W.lastDay=d;W.these.push(token);W.cast.push(...ids2);W.seen[token]=F.y;
  if(q.road&&key!=='screen'&&!t.lines[0].includes(P[b].name))t.lines.unshift('这趟客场，'+P[a].name+'和'+P[b].name+'同住一间。');
  return {a,b,key:token,title:t.title,lines:t.lines,choices,family:'private',date:d,stamp:'第'+F.y+'季 · '+q.kind,fixture:choices.length?'需要教练决定':'生活片段',
@@ -665,7 +682,7 @@ export function checkHome(s,d,change){
   const club=job.policy==='club',privacy=['post','privacy','address','loan'].includes(o.channel);
   if(o.basis){
    const report=evidenceReport(e,L,club,(tag,base)=>roll('proof',s.world.seed,year,e.id,e.key,tag)<prob(base+.045*link(s,a,coach)+.05*(club?staff.duty:A.direct)));
-   e.followDay=d;e.follow=report.text;e.outcome=report.ok?'settled':'unresolved';e.story.resolution={verified:report.obtained,by:report.actor};
+   e.followDay=d;e.follow=report.text;e.outcome=report.ok?'settled':'unresolved';e.story.resolution={verified:report.needs?report.obtained:null,by:report.actor};
    if(report.ok&&report.beneficiary!==report.actor){
     if(report.beneficiary===e.a)e.follow+=A.name+'特意向'+staff.name+'道了谢。';
     change(L,s,e,report.beneficiary,report.actor,1);

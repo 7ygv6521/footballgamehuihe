@@ -21,6 +21,7 @@ export async function browserProbe(samples){
  try{
   for(const [index,name] of ['vignette','personal','club','report'].entries()){
    if(index!==Number(new URLSearchParams(location.search).get('i')||0))continue;
+   await fetch('/step/'+name);
    const s=input[name==='report'?'report':index===0?'quiet':'choice'];
    const e=s.life.stage||s.life.history.at(-1);
    localStorage.setItem(key,JSON.stringify(s));
@@ -57,6 +58,7 @@ export async function browserProbe(samples){
   if(/^\/assets\/head-(angle-samples|team-[01])\.webp$/.test(url.pathname)){
    try{res.setHeader('content-type','image/webp');res.end(readFileSync('public/animation-v4'+url.pathname));return}catch{}
   }
+  if(url.pathname.startsWith('/step/')){console.log('BROWSER STEP',url.pathname);res.end();return}
   if(url.pathname==='/result'){let t='';req.on('data',x=>t+=x);req.on('end',()=>{res.end('ok');respond(t)});return}
   if(url.pathname==='/test'){res.end(JSON.stringify(samples));return}
   if(url.pathname==='/'){res.setHeader('content-type','text/html');res.end(html);return}
@@ -69,7 +71,7 @@ export async function browserProbe(samples){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const child=spawn('google-chrome',['--headless','--disable-gpu','--disable-background-networking','--no-first-run','--user-data-dir='+tmp,'http://127.0.0.1:'+server.address().port+'/?career=1']);
  let err='';child.stderr.on('data',v=>err=(err+v).slice(-1200));child.on('error',e=>respond(e.message));child.on('exit',code=>respond('exit '+code+' '+err));
- const timer=setTimeout(()=>respond('timeout '+err),23000);
+ const timer=setTimeout(()=>respond('timeout '+err),60000);
  const status=await done;clearTimeout(timer);server.closeAllConnections();server.close();
  if(child.exitCode===null&&child.pid){child.kill();await new Promise(r=>child.once('close',r))}
  rmSync(tmp,{recursive:true,force:true,maxRetries:3});

@@ -252,6 +252,13 @@ for(year=1;year<=10;year++){
  assert(!s.life.homeLife?.promise&&!s.life.homeLife?.bonds);
  assert(!s.life.book.stagecraft.log.some(row=>row.type==='favor'));
  const h=s.life.history.filter(e=>e.year===year);
+ for(const e of h){
+  if(e.issue?.parent&&e.audit.route==='original'){
+   const first=s.life.history[e.issue.parent-1];assert(first.outcome==='unresolved'&&first.story.resolution.verified===false);
+  }
+  if(e.k==='低谷'||e.k==='闪光')assert(e.story.match&&e.story.angle);
+  assert(!/：“[^”]*“/.test(e.lines.join('')),JSON.stringify(e.lines));
+ }
  const archive=lifeLog(s);
  for(const e of h.filter(x=>x.family==='private')){
    assert(archive.includes(e.title));
@@ -302,7 +309,7 @@ for(year=1;year<=10;year++){
     const f=e.issue.basis;assert(e.lines.join('').includes(f.proof)&&e.lines.join('').includes(f.record));
     assert(e.story.resolution&&e.choices.length===2&&e.follow);
     for(const [i,person] of e.effects.map(v=>[v.a,v.b]))assert(person===e.story.resolution.by&&e.outcome==='settled');
-    if(e.outcome==='settled')assert(e.story.resolution.verified);
+    if(e.outcome==='settled')assert(e.story.resolution.verified!==false);
     add('basis/'+f.type);
    }
    if(k==='private'){

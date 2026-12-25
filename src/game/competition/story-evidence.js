@@ -67,6 +67,27 @@ export function exposure(F,W,a,b,type,R){
   fallback='还有球迷来问'+y+'的新东家是哪一家';
   stakes='球迷会收到了不少关于转会的私信。';
  }
+ // A misleading edit is not inevitable. In a small audience, an eyewitness
+ // can catch the misunderstanding before there is anything for the coach to do.
+ const intercepted=type!=='phone'&&type!=='screen'&&knows&&F.people[b].care>=0&&R('reach/'+a+type)<.57;
+ if(intercepted){
+  if(type==='game'){
+    lines.pop();
+    lines.push('直播间里有人问，现实里坐替补是不是也这么憋屈。'+y+'接过手柄。',B('我来，我让你首发。'),
+     '他把'+x+'拖进首发阵容，又点了一次自动排阵。'+x+'回到了替补席。',
+     F.people[a].firm>0?A('把手柄还我。我去看看董事会在哪儿。'):A('行，我给那个替补席买个靠垫。'));
+  }else if(type==='boots'){
+    lines.splice(2);
+    lines.push(from+'准备把藏鞋那一段发出去。'+y+'拦住了他。',B('你得把开头也放上，不然我这辈子都解释不清了。'),
+     '视频从头一放，第一个把鞋藏进衣服里的是'+x+'。');
+  }else{
+    lines.splice(2);
+    lines.push('记者准备发稿，先把标题发给了'+y+'。《'+x+'希望队友尽快离开》。',
+     B('要不你把车牌号也写上？省得我爸问我转去哪儿了。'),
+     '记者把标题换成了《客场大巴该不该装卡拉OK》。');
+  }
+  return {title:({game:'自动排阵',boots:'先把开头放完',mic:'差点上了头条'})[type],lines,contained:true};
+ }
  const data={type,proof,record,owns,consent,wrong,correction,fallback,guest:guest.name};
  const privateMaterial=type==='phone'||type==='screen'||consent;
  const safe=type==='phone'?'孩子的声音和照片都不能公开。':type==='screen'?'其他人的座位和行程不能公开。':consent?guest.name+'不希望自己的声音被公开。':'当事人都同意公开完整对话。';
@@ -91,5 +112,5 @@ export function evidenceReport(e,L,club,pick){
  const affected=['boots','mic'].includes(f.type);
  if(affected&&ok)final+=y+'在队群里向'+actor+'道了谢。';
  if(affected&&!ok)final+=y+'暂时关了私信。';
- return {ok,text:first+final,actor:club?e.issue.handles:e.a,beneficiary:affected?e.b:e.a,obtained};
+ return {ok,text:first+final,actor:club?e.issue.handles:e.a,beneficiary:affected?e.b:e.a,obtained,needs};
 }
