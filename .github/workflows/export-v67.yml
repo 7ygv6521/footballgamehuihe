@@ -1,0 +1,56 @@
+name: Package pinned V6.7 release without publishing
+on:
+  push:
+    branches: ['archive/v67-production-handoff-77eb3b49']
+    paths: ['.github/workflows/export-v67.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: 77eb3b492244006d3a78b21ce95f9592f50feaed
+          path: code
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: b55115edf1950e73adc37a8b7b52433f3d57ece9
+          path: published
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify source and published files
+        run: |
+          set -euo pipefail
+          mkdir source site
+          git -C code archive HEAD | tar -x -C source
+          git -C published archive HEAD index.html game-v6-7-world | tar -x -C site
+          git -C published ls-tree --name-only HEAD | grep 'animation-v4' || true
+          git -C code ls-files | wc -l
+          test -z "$(find source -type f \( -name '.env' -o -name '.env.local' -o -name '*.pem' -o -name '*.key' \) -print -quit)"
+          npm install --prefix "$RUNNER_TEMP/js" esbuild@0.25.12 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" code/node_modules
+          (cd code && node scripts/build-game.mjs)
+          diff -qr code/public/game-v6-7-world site/game-v6-7-world
+          for t in source site; do
+            (cd "$t" && find . -type f ! -name 'SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum -c --quiet SHA256SUMS && wc -l SHA256SUMS)
+            du -sh "$t"
+          done
+          for f in career.html career.js main.js; do
+            curl -fsSL --retry 2 "https://7ygv6521.github.io/footballgamehuihe/game-v6-7-world/$f?check=77eb3b49" | cmp - site/game-v6-7-world/$f
+          done
+          echo VERIFIED-ONLINE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-V67-Site
+          path: site
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Football-V67-Source
+          path: source
+          include-hidden-files: true
