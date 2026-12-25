@@ -1,4 +1,4 @@
-import {personal,agree,checkHome} from './private-life.js';
+import {personal,agree,checkHome,finishGesture} from './private-life.js';
 import {timetable,roomList,available,reserve} from './routine.js';
 import {createLife,prepareLife,dayLife,answerLife,reviewLife,closeLife,afterMatch} from './life.js';
 import {matchDay,ban,waiting} from './calendar.js';
@@ -73,6 +73,7 @@ export function finishFixture(s,w,f){
   }else h.streak=0;
   if(L.elig[a])h.last=[...h.last,{g:!!row}].slice(-5);
  }
+ finishGesture(s,f,matchDay(w),change);
  L.recent={d:matchDay(w),y:s.season,rows:played,eligible:{...L.elig}};
  let watch=[...L.open];
  afterMatch(L,s,c,f,matchDay(w));
@@ -193,7 +194,7 @@ function stage(s,F,e){
  if(!e.follow&&F.schedule){
    e.period=F.schedule.kind;
    if(e.family==='short'&&e.audit?.mode!=='squad')e.stamp='第'+F.y+'季 · '+e.period;
-   if(['visit','network','favor'].includes(e.family)&&F.breakDay!=null){
+   if(e.family==='visit'&&F.breakDay!=null){
     const plan=e.plan||{};
     const ids=[...new Set([e.a,e.b,plan.helper,plan.h,...(e.participants||[]),...e.lines.map(v=>v.id)])].filter(a=>a&&squad[a]?.[0]===c);
     reserve(L,s.season,F.breakDay,ids);
