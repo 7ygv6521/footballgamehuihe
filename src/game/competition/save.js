@@ -50,6 +50,11 @@ export function decode(raw,allowCopy=false){
   return v;
  });
  if(allowCopy&&data?.career62===1&&!data.career63)return verify(copyFinished(data));
+ // Retire obsolete bookkeeping only. Shared relationships, real loans,
+ // historical dialogue, and decisions already on screen stay intact.
+ const L=data?.life,dir=L?.book?.stagecraft;
+ if(L?.homeLife)delete L.homeLife.bonds;
+ if(Array.isArray(dir?.log))dir.log=dir.log.filter(v=>v.type!=='favor');
  return verify(data);
 }
 // One recovery copy shared across the three slots. Never replace it with a damaged file.

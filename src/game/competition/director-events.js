@@ -202,20 +202,7 @@ function compatible(p,r){
  return narrow[p.id]?narrow[p.id].split(' ').includes(r.id):r.tags.some(t=>p.tags.includes(t));
 }
 const preference={credit:'aim',proof:'firm',rest:'care',repair:'duty',account:'firm',boundary:'firm',visibility:'direct',minutes:'aim',escape:'direct',luck:'duty'};
-// A remembered favor is a transferable demand for time, never an automatic yes.
-// Resolve against the named ledger row, not a different debt between the same people.
-const errands=[
- ['客串','去球迷会扮吉祥物','球迷会','服装按他的身高订好了','光是那个头套就得单买一张车票'],
- ['看店','替球迷商店值一次晚班','店长','收银员还没教他怎么找零','进店的第一位顾客要求他给找回来的零钱签名'],
- ['陪练','给社区点球赛当门将','主办方','对面排了二十个小学生','比赛踢完，小学生给门将颁了一张全勤奖'],
- ['主持','主持球迷会的赛后竞猜','球迷会','答案得提前锁进保险箱','第一题是猜今晚的主持人是谁'],
- ['录音','录一段球迷专线的等候音','电台','一句话得录六种心情','导演最满意的一条是“您到底还要等多久”'],
- ['签售','去旧球衣义卖摊签名','摊主','摊上全是别人的球衣','买主追着问能不能擦掉签名便宜点'],
- ['裁判','当员工食堂包饺子大赛的裁判','厨师长','得把每一盘都尝一遍','最后端上来的是饮水机旁临时成立的代表队'],
- ['叫醒','去给儿童夏令营吹起床哨','营长','凌晨五点半就得报到','营长先收到一张举报哨声扰民的纸条'],
- ['领唱','站在看台最前面领唱新队歌','球迷会','歌词里有四个绕口令','看台上学得最快的是他唱错的那句'],
- ['上镜','给新款雨衣拍淋雨广告','导演','水车只能借到一小时','拍完以后天气预报终于准了一回，出了太阳']
-];
+
 // Two independent plans can collide on a single real-world resource. The
 // capacity, fallback, and affected parties are fixed before showing the dialog.
 const stock=[
@@ -298,7 +285,7 @@ function clash(C,m){
   order:N(choice)+'先登记，'+N(second)+'晚了两分钟。',
   error:'纸上写着'+N(choice)+'，手机上登记的却是'+N(second)+'。两人都收到了确认通知。',
   draw:'两人登记时间相同。'+N(choice)+'提议用抽签来决定，另一人要求当面抽。',
-  relay:N(choice)+'想转给'+N(second)+'，条件是对方下回得帮忙。两人争论这种事到底能不能有条件。',
+  relay:N(choice)+'愿意退让，却担心以后谁都能随便改他的预约。',
   claim:N(choice)+'先取得了口头同意，但'+N(second)+'拿着唯一一张盖章的凭证。',
   clock:'登记截止前，系统里只有一份申请。另一份是补交的，补交的人坚持自己发过消息。',
   relinquish:'两人争了半天，各自宣布退出。等旁人走光，两人又分别来问你还来不来得及。',
@@ -306,7 +293,7 @@ function clash(C,m){
   buddy:N(choice)+'替'+N(second)+'报了名，交完才想起自己也需要。两人现在争着说应该让给对方。',
   voteRoom:'两人都没预约。队友提议由更衣室投票，'+N(second)+'担心会变成比人缘。'
  }[mode];
- const descriptions={clock:'迟到的消息',relinquish:'谁也不要了',delegate:'谁来选',buddy:'你先请',order:'两份预约',error:'谁登错了名字',draw:'同一秒',relay:'有条件的让步',claim:'口头约定',voteRoom:'比人缘吗'};
+ const descriptions={clock:'迟到的消息',relinquish:'谁也不要了',delegate:'谁来选',buddy:'你先请',order:'两份预约',error:'谁登错了名字',draw:'同一秒',relay:'谁能改预约',claim:'口头约定',voteRoom:'比人缘吗'};
  remember('booking',mode);remember('matchup',site+'/'+mode);
  const choices=[move('split','试着协调，'+split,'两人和现场负责人都同意才行，否则维持先后顺序。'),
   move('first','照登记顺序，优先给'+N(choice),'你让'+j+'照登记顺序处理，不能临时插队。')];
@@ -318,7 +305,7 @@ function clash(C,m){
     buddy:move('reserve','尊重最早代为登记的那一份','这次不更改登记人。'),
     error:move('check','请经办人核对最初的登记','若无法核实就取消这次分配。'),
     draw:move('draw','让两人当面抽签，结果当场公示','只有两人都接受才抽签。'),
-    relay:move('owe','允许当面商量，不能强迫还人情','双方同意才记下这笔人情。'),
+    relay:move('volunteer','只接受双方当面确认的调整','不同意就按原预约来。'),
     claim:move('stamp','以盖章的凭证为准','由经办人向先取得口头同意的人解释。'),
     voteRoom:move('ballot','请其他队员匿名表决','当事人不投票，票数相同就暂不分配。')
   };
@@ -375,12 +362,12 @@ function allocate(C,o){
   if(k==='stamp')effects.push([w,F.coach,-1]);
   return end(lines.join('')+N(winner)+'拿到了名额，可以'+(winner===a?o.X:o.Y)+'了。');
  }
- const help=(k!=='owe'||check(loser,.68+.09*rel(w,loser)))&&check(w,.42+.12*rel(w,loser)+.08*P(w).care);
+ const help=(o.mode!=='relay'||check(loser,.68+.09*rel(w,loser)))&&check(w,.42+.12*rel(w,loser)+.08*P(w).care);
  path.push(help?'yield':'queue');
  if(help){
-  D.log.push({type:'favor',creditor:w,debtor:loser,y:F.y,what:o.site+'让位'});
+
   effects.push([w,loser,1]);
-  lines.push(N(w)+'有优先权，却主动让了出来。'+N(loser)+'得以'+(loser===a?o.X:o.Y)+'，欠了他一次人情。');
+  lines.push(N(w)+'有优先权，却主动让了出来。'+N(loser)+'得以'+(loser===a?o.X:o.Y)+'。');
  }else{
   lines.push(N(w)+'按登记计划办成了自己的事，得以'+(w===a?o.X:o.Y)+'。'+N(loser)+'只能另想办法。');
   if(P(loser).firm>0)effects.push([loser,F.coach,-1]);
@@ -394,88 +381,6 @@ function speakOnce(C,key,id,words,summary){
  const last=C.last('quote/'+key);
  C.remember('quote',key);
  return last>=10?say(id,words):summary;
-}
-function collect(C,m){
- const {D,F,P,ids,name:N,rel,rnd,last}=C;
- const debts=D.log.filter(v=>v.type==='favor'&&!v.spent&&!v.called&&!v.tried&&ids.includes(v.debtor)&&ids.includes(v.creditor)&&v.y<F.y);
- const row=weight(debts,v=>P(v.creditor).firm*.18+rnd(v.what+v.creditor));
- if(!row)return;
- const a=row.creditor,z=row.debtor,x=N(a),y=N(z),h=C.side(z,'ally',[a]),w=N(h);
- if(!h)return;
- const job=C.take(errands.filter(v=>!['看店','叫醒'].includes(v[0])&&last('errand2/'+v[0])>=10),'errand2');
- if(!job)return;
- const [noun,task,host,catch0]=job;
- const played=m.us.some(l=>l[0]===z);
- const options=[
-  ['proxy',P(h).care+rel(h,z),rel(h,z)>=0],
-  ['terms',P(z).firm-rel(a,z),true],
-  ['doubleDebt',P(a).direct,D.log.some(v=>v.type==='favor'&&v.creditor===z&&v.debtor===a&&!v.spent&&!v.called)],
-  ['witness',P(h).direct-rel(z,a),true],
-  ['splitBill',P(z).care+P(a).duty,played]
- ].filter(([k,,yes])=>yes&&last('core/'+k)>=3);
- if(!options.length)return;
- const mode=weight(options,([k,n])=>n*.4+rnd(k)*2)[0];
- const recall='第'+row.y+'季那次“'+row.what+'”，'+x+'帮了'+y+'的忙。'+y+'还欠他一次人情。';
- const lines=[x+'原定'+task+'，现在才知道，'+catch0+'。',speakOnce(C,'ask-back',a,y+'，上回那件事，咱们今天结账怎么样？',x+'想请'+y+'替自己'+task+'，用这件事还掉当年的人情。')];
- const choices=[],offer=(...q)=>choices.push(move(...q));
- const assistant=F.assistant;
- let alt;
- if(mode==='proxy'){
-  lines.push(speakOnce(C,'third',z,'我问过'+w+'了，他愿意替我去。',y+'私下联系了'+w+'，商量由他代为出席。'),speakOnce(C,'transfer',h,'我是答应了。可做完以后，你俩谁欠我？',w+'肯接下这件差事，条件是'+y+'下次也得帮他一次。'));
-  offer('pass','三人都同意才能转手，由'+y+'欠'+w+'一次','先由本人和主办人确认，再算这笔账。');
- }else if(mode==='terms'){
-  lines.push(say(z,'我答应的时候可没听说过“'+catch0+'”。'),N(assistant)+'拿出当初的记录，只写了四个字。“下回帮忙”。');
-  offer('release','原约定不含这件差事，允许拒绝','让两个人亲自谈，拒绝也不强行销账。');
- }else if(mode==='doubleDebt'){
-  alt=D.log.find(v=>v.type==='favor'&&v.creditor===z&&v.debtor===a&&!v.spent&&!v.called);
-  lines.push(say(z,'第'+alt.y+'季“'+alt.what+'”那回呢？是你欠我！'),N(assistant)+'把两条记录并排写在了战术板上。');
-  offer('cancel','征求双方同意，两笔抵消','同意抵消就各自负责原来的安排。');
- }else if(mode==='witness'){
-  lines.push(y+'把这段请求转发给了'+w+'，请他评理。',speakOnce(C,'charge',h,'我就问一下，借他一天，要算利息吗？',w+'拿不准这次帮忙能不能抵掉当年那一笔，把两人又带回了你面前。'));
-  offer('witness','请'+w+'当面调解，不公开细节','由当事人决定是否接受调解。');
- }else{
-  lines.push(speakOnce(C,'share-job',z,'我刚踢完一场，能不能两个人一块儿去？',y+'想和'+x+'一起去，一个人恐怕应付不来。'),N(assistant)+'说得先和'+host+'确认，名单上只有一个名额。');
-  offer('share','申请两人同去，办完就算两清','任何一方不同意，就按原名单办。');
- }
- offer('keep','维持原名单，这次不还人情','你让'+x+'履行自己接下的差事。');
- if(rnd('first')<.5)choices.reverse();
- const audit={mode,a,z,base:'favor',fact:'debt',source:row.y,shape:'favor/'+mode,motive:'repay',action:noun};
- mark(C,audit.shape,a,z);D.series.push(audit);C.remember('core',mode);C.remember('errand2',noun);
- row.called=F.y;
- return {a,b:z,title:'人情账 · '+noun,key:audit.shape+'/'+noun,recall,lines,choices,later:true,family:'favor',audit,
- participants:['proxy','witness'].includes(mode)?[h]:[assistant],
- plan:{...audit,h,job,what:row.what,alt:alt&&[alt.y,alt.what],reminder:x+'请'+y+'替他'+task+'。'}};
-}
-function repay(C,o){
- const {F,D,P,name:N,rel,rnd}=C,{a,z,h,policy:k,mode,job:[noun,task,host,,surprise]}=o;
- const row=D.log.find(r=>r.type==='favor'&&r.creditor===a&&r.debtor===z&&r.y===o.source&&r.what===o.what&&!r.spent);
- const alt=o.alt&&D.log.find(r=>r.type==='favor'&&r.creditor===z&&r.debtor===a&&r.y===o.alt[0]&&r.what===o.alt[1]&&!r.spent);
- const people=k==='pass'||k==='witness'?[a,z,h]:[a,z];
- const path=[mode,k],effects=[],chances=[],x=N(a),y=N(z),w=N(h);
- const end=text=>({text,lines:[text],path,effects,chances});
- if(!row||!people.every(i=>C.ids.includes(i))||k==='cancel'&&!alt){
-  if(row){delete row.called;row.tried=F.y}
-  return end('名单或人情账有了变化。这一次不找人顶替，也不改账。');
- }
- const agrees=people.every(i=>{
-  const odds=bound(.67+.07*P(i).care+.09*rel(i,i===a?z:a)+.05*rel(i,F.coach));
-  const yes=rnd('debt/'+i+o.id)<odds;chances.push([i,Math.round(100*odds),yes]);return yes;
- });
- const accept=agrees&&rnd('host/'+o.id)<.85;
- if(k==='keep'||!agrees||!accept&&k!=='cancel'){
-  path.push(k==='keep'?'kept':!agrees?'declined':'refused');
-  delete row.called;row.tried=F.y;
-  if(k!=='keep'&&!agrees)effects.push([a,z,-1]);
-  return end((k==='keep'?'名单没改。':!agrees?'几个人没谈拢。':host+'不愿意改名单。')+x+'亲自'+task+'。'+surprise+'。这笔人情还在。');
- }
- row.spent=true;path.push('settled');effects.push([a,z,1]);
- if(k==='cancel'){alt.spent=true;return end('两人当场把两笔账都划掉了。'+x+'自己'+task+'。'+surprise+'。')}
- if(k==='pass'){
-  D.log.push({type:'favor',y:F.y,what:noun+'顶班',debtor:z,creditor:h});
-  effects.push([z,h,1]);
- }
- const person=k==='pass'?w:k==='share'?x+'和'+y:y;
- return end(person+task+'。'+surprise+'。'+x+'和'+y+'两清了。'+(k==='pass'?'现在轮到'+y+'欠'+w+'一次。':''));
 }
 
 function propose(C,m){
@@ -512,7 +417,7 @@ function propose(C,m){
  const inStock=mode==='gift'?rnd('supply/'+p.id)<.54:undefined;
  const predicate=f.k==='leak'?'guard':f.k==='pass'?'assist':'score';
  const target={guard:'出场守门并且球队零封',assist:'送出助攻',score:'进球'}[predicate];
- const prior=D.log.find(v=>v.type==='favor'&&!v.called&&!v.spent&&v.debtor===z&&v.creditor===a);
+
  const conflict=rel(a,z)<0;
  if(f.who)line(z,conflict?'上回就各说各的。这次规矩得当面讲。':'别只听他那一半。我也得有一份。');
  switch(mode){
@@ -596,7 +501,7 @@ function propose(C,m){
  case 'queue':
   lines.push(j+'翻开预约本。时间最合适的那一栏已经写着'+y+'的名字。');
   line(z,conflict?'又要我让？':'我也等了好几天。能给我留下一次吗？');
-  pick('trade','让两人协商先后，愿意让位就记个人情','不准直接涂掉原来的名字。');
+  pick('trade','请两人协商先后顺序','未达成一致前，保留原预约。');
   pick('first','先到先得，维持原预约','助教保留原顺序。');break;
  case 'vote':
   line(z,'牵涉到大家，让大家来定。没意见的人也得有个地方写没意见。');
@@ -639,9 +544,7 @@ function propose(C,m){
   pick('pair','两人自愿结伴，轮流收拾','助教等对方亲自答复。');
   pick('solo','批准个人练习，自己负责收拾','不占队友时间。');break;
  }
- if(prior&&['partner','ritual','swap','service','queue'].includes(mode)){
-  lines.unshift('第'+prior.y+'季那次“'+prior.what+'”，'+x+'帮过'+y+'。今天他提起了那个人情。');
- }
+
  // A decision can set a precedent. Tell the player whose case it was;
  // don't have a new staff member repeat an old joke word for word.
  if(precedent&&mode!=='pledge'){
@@ -677,7 +580,7 @@ function propose(C,m){
  D.series.push(audit);mark(C,key,a,z);
  if(rnd('order')<.5)choices.reverse();
  return {a,b:z,participants:[u],title:p.id,recall:f.text,lines,choices,key,family:'request',later:true,audit,
-  plan:{...audit,inStock,precedent:precedent&&(precedent.goal===p.goal||precedent.a===a)?precedent.code:undefined,predicate,reminder:x+'当时说：“'+p.ask+'”',collect:!!prior&&['partner','ritual','swap','service','queue'].includes(mode)}};
+  plan:{...audit,inStock,precedent:precedent&&(precedent.goal===p.goal||precedent.a===a)?precedent.code:undefined,predicate,reminder:x+'当时说：“'+p.ask+'”'}};
 }
 
 const decisions={
@@ -744,7 +647,7 @@ function payoff(C,o,m){
  const who=['call','leave','replace','mute','help','trade','yield','pair','once','joint','peer','split'].includes(k)?z:
  ['announce','deliver','pen','limit','owner','gift','ad','personal','radio','talk','normal','same','solo','write','neutral'].includes(k)?a:u;
  const R=(i,j)=>rel(i,j)*.075;
- const debt=o.collect&&D.log.find(v=>v.type==='favor'&&!v.spent&&!v.called&&v.debtor===z&&v.creditor===a);
+
  const roll=(tag,p)=>{
   const prob=bound(p),yes=rnd('pay/'+o.id+'/'+tag)<prob;
   chances.push([tag,Math.round(prob*100),yes]);return yes;
@@ -752,7 +655,7 @@ function payoff(C,o,m){
  let ok;
  if(k==='play'){
   const row=m.us.find(l=>l[0]===a);
-  if(!row){tell(N(a)+'没有出场，按约作废，谁也不欠谁。');path.push('absent');return done()}
+  if(!row){tell(N(a)+'没有出场，按约作废。');path.push('absent');return done()}
   ok=o.predicate==='guard'?m.g[1]===0:o.predicate==='assist'?row[2]>0:row[1]>0;
   tell(N(a)+(o.predicate==='guard'?'出场守门，球队丢了'+m.g[1]+'球。':'本场进球'+row[1]+'个，助攻'+row[2]+'次。'));
  }else if(k==='poll'){
@@ -760,7 +663,7 @@ function payoff(C,o,m){
   ok=count>C.ids.length/2;
   tell(C.ids.length+'人中有'+count+'票赞成。'+(ok?'通过，开始试行。':'没过半，原安排不动。'));
  }else{
-  const chance=.59+(o.precedent?(o.precedent===k?.07:-.04):0)+R(who,F.coach)+(who!==a?R(who,a):0)+P(who).care*.06+P(who).duty*.04+(debt&&who===z?.18:0);
+  const chance=.59+(o.precedent?(o.precedent===k?.07:-.04):0)+R(who,F.coach)+(who!==a?R(who,a):0)+P(who).care*.06+P(who).duty*.04;
   ok=k==='list'?o.inStock:roll(k,chance);
   if(k!=='gift'){
    const ending=decisions[k][ok?0:1],repeat=C.last('ending/'+k+ok)<10;
@@ -775,12 +678,7 @@ function payoff(C,o,m){
  }
  path.push(ok?'accepted':'refused');
  if(who===z&&z!==u){
-  if(debt)debt.called=F.y;
-  if(ok&&debt){debt.spent=true;tell('两人说好，上回的人情这次算还清了。')}
-  else if(ok&&['trade','yield','pair','help','once'].includes(k)){
-   D.log.push({type:'favor',y:F.y,creditor:z,debtor:a,what:action});
-   tell(N(a)+'记下了这次帮忙，欠'+N(z)+'一个人情。');
-  }
+
   change(a,z,ok?1:-1);
  }else if(k!=='play'||ok)change(a,F.coach,ok?1:-1);
  return done();
@@ -825,16 +723,13 @@ function resolve(C,o,m){
    if(q.kind==='chore')tell(N(i)+'这回免了值日。'+q.detail);
    else tell(N(i)+'拿到了决定权，可以'+action+'。'+q.detail);
  };
- const owed=(debtor,creditor,what)=>{
-   D.log.push({type:'favor',y:F.y,debtor,creditor,what});
-   path.push('favor');
- };
+
  const pay=(i,against,plural=false)=>{
    const n=i===f?'你':N(i);
    if(i!==f&&!plural&&against!==f&&P(i).firm>0&&attempt('bargain',.20+.09*P(i).firm+.06*rel(i,against))){
     if(willing(against,i,'letOff',-.12)){
-     tell(n+'跑去求情，'+N(against)+'把“'+p.do+'”改成了欠自己一个人情。');
-     owed(i,against,p.do);adjust(i,against,1);return;
+     tell(n+'去跟'+N(against)+'解释了情况。对方同意这次免了“'+p.do+'”。');
+     adjust(i,against,1);return;
     }
     act(against,'上回说好了的。别想临时改。');
    }
@@ -902,7 +797,7 @@ function resolve(C,o,m){
   }else if(ok){
     const first=weight(supporters,i=>P(i).care+rel(i,a)+rnd('ally'+i));
     tell(N(first)+'第一个签了名。'+y+'检查了两次，确认没人代签。');
-    adjust(a,first,1);owed(a,first,q.asset);
+    adjust(a,first,1);
   }else tell('报名表在更衣室转了一圈，还是空白。');
   if(ok)award(a);else{tell('照旧执行。'+x+'把申请揉成一团。');adjust(a,z,-1)}
  }else if(rule==='reverse'){
@@ -917,13 +812,13 @@ function resolve(C,o,m){
     tell(N(k)+'没能办成。'+x+'的要求被退回，交换也随之取消。');adjust(k,a,-1);
    }else{
     award(a);
-    if(k===h){owed(a,h,q.asset);adjust(a,k,1);act(h,'下次我开口，你可不能装没听见。')}
+    if(k===h){adjust(a,k,1);act(h,'行，这次就照这个办。')}
     else pay(a,z);
    }
  }else if(rule==='back'||rule==='double'){
   award(a);
   if(pass){act(z,rule==='double'?'以后咱俩再一起担保，记得让我先看一眼赌注。':'我这回是一个人替你扛的。记住啊。');adjust(a,z,1)}
-  else if(rule==='back'){pay(z,a);owed(a,z,p.do);adjust(a,z,1)}
+  else if(rule==='back'){pay(z,a);adjust(a,z,1)}
   else{pay(a,z,true);adjust(a,z,1)}
  }else{
   if(pass){award(a);adjust(a,f,1)}
@@ -1098,13 +993,13 @@ function settleIncident(C,o,m){
   path.push(name+(ok?'+':'-'));chances.push([name,Math.round(score*100),ok]);return ok;
  };
  const friend=(i,v,d)=>effects.push([i,v,d]);
- const favor=(who,by,what)=>D.log.push({type:'favor',y:F.y,debtor:who,creditor:by,what});
+
  const social=.09*rel(a,z)+.05*P(z).care;
  if(o.family==='visit'){
   let ok=false,player=a;
   if(k==='dash'){
     ok=tryFor('traffic',.59+social+.04*P(z).duty);
-    if(ok){tell(y+'提前把车头调了过来。拍完第一张，两人就赶上了活动。');favor(a,z,item.event+'接送');friend(a,z,1)}
+    if(ok){tell(y+'提前把车头调了过来。拍完第一张，两人就赶上了活动。');friend(a,z,1)}
     else {tell('第一张照片里，'+x+'闭着眼。等到摄影师满意，活动已经散了。');speak(z,'第一次见有人闭着眼都能把路堵死。')}
   }else if(k==='film'){
     ok=tryFor('host',.49+.06*P(u).direct+social);
@@ -1112,7 +1007,7 @@ function settleIncident(C,o,m){
     else tell('主办人听说还有摄影师，婉拒了。'+x+'留下来拍合照。');
   }else if(k==='sub'){
     ok=tryFor('standin',.58+social+.05*P(z).direct);player=z;
-    if(ok){tell(y+'代替'+x+'去了现场，'+x+'留在队里拍照。');friend(a,z,1);favor(a,z,item.event+'顶班')}
+    if(ok){tell(y+'代替'+x+'去了现场，'+x+'留在队里拍照。');friend(a,z,1)}
     else {tell('主办人只肯等'+x+'本人。'+y+'刚换好衣服就被叫了回来。两人都留下拍照。');if(P(z).firm>0)friend(z,f,-1)}
   }else if(k==='reschedule'||k==='equal'){
     const contact=k==='equal'?'摄影师':'主办人';
@@ -1239,7 +1134,7 @@ const daily={
   ['全勤奖','自己从来没迟到过','助教翻出那天他在停车场连上会议的视频'],
   ['外语天赋','在国外餐厅点菜从来不用翻译','上次他点了三份牙签']
  ],
- favors:[
+ helping:[
   ['代收快递','代收几个快递','一个小包裹，外加一台跑步机'],
   ['帮忙遛狗','下楼帮忙遛狗','两条狗和一张按公里计的路线图'],
   ['借条毛巾','借条干毛巾','一只刚从泥坑里爬出来的大狗'],
@@ -1299,7 +1194,7 @@ const daily={
 const answers={
  match:['没问规则就挤进来，说刚才那局不算。','默默掏出记分本，把第一分判给了自己。','宣布这属于加练，应该另算奖金。','找来粉笔画了个禁区，要求重新开始。','站到旁边收起了门票，第一排必须拿饮料换。','掏出手机点开慢放，要求查一下有没有犯规。','提议输了的人负责收拾现场。','从背包里摸出一只哨子，宣布自己执法。','叫来了刚下班的队友，说今晚有决赛。','伸手拦住围观的人，主动给他拉起了警戒线。'],
  boast:['请再说一次，我刚才忘按录音了。','这句能写进你的合同吗？','要不给你五分钟，现在就试？','我就爱听你这么一本正经地胡说。','下次采访能不能也这么自信？','我来给你作证。前提是别让我签字。','大伙都在，你还有最后一次修改的机会。','这个我得跟队长核实一下。','我们赌瓶水吧，我先选不信。','等会儿，我给你找个观众多的地方。'],
- favors:['他连细节都没问就答应了。','他想了半天，只肯帮一半。','他问能不能算作今天的力量训练。','他问这回能不能算个人情。','他犹豫了一下，觉得事情没那么简单。','他第一反应是看了看表。','他先要求把“小事”两个字写下来。','他问还有没有别人能一起帮忙。','他穿外套的手停了一下。','他刚点头就后悔了。'],
+ helping:['他连细节都没问就答应了。','他想了半天，只肯帮一半。','他问能不能算作今天的力量训练。','他先问了一句，要多久。','他犹豫了一下，觉得事情没那么简单。','他第一反应是看了看表。','他先要求把“小事”两个字写下来。','他问还有没有别人能一起帮忙。','他穿外套的手停了一下。','他刚点头就后悔了。'],
  sale:['有员工价吗？','这事儿算不算你在外面接的第二份工作？','教练知道你在卖这个吗？','能开发票我就考虑。','我能不能用食堂的餐券抵？','你以后退役了肯定饿不死。','收钱之前能不能先演示一下？','能试用到赛季结束再付钱吗？','你这生意到底是谁想出来的？','先说好，不满意找谁退钱？'],
  rule:['我投反对票，顺便替明天的我也投一票。','能不能从明年开始？','我赞成。不过你得先试一周。','这条你敢当着队长的面再说一遍吗？','听着像有人昨晚输了个赌。','你有本事把它贴到门口去。','我想先看看是谁起草的。','你先写下来，咱们到时候别赖账。','我来收集意见。你先去外头等。','这条算不算只针对某个人？'],
  prop:['这要是我，我就把它裱起来。','你转过去一下，我实在憋不住了。','别动，我得拍下来发给队长。','要不要我装作没看见，咱们重新来一次？','下次开会我知道聊什么了。','千万别让记者看见。','你确定这事儿跟助教没关系？','我向你保证，只告诉一个人。','这事你打算怎么跟家里解释？','光靠我说，队里肯定没人信。']
@@ -1327,15 +1222,15 @@ export function quick(b,F,date){
  const safeRows=(g)=>daily[g].filter(([title])=>{
   if(C.last('daily/'+title)<10)return false;
   if(['假期计划','脚法大赛','睡眠冠军','行李互助','看店十分钟','借条毛巾'].includes(title))return false;
-  if(g==='favors')return off?['帮忙遛狗','代买礼物','拼车','代收快递','签名任务','陪练'].includes(title):['签名任务','门票谁拿'].includes(title);
+  if(g==='helping')return off?['帮忙遛狗','代买礼物','拼车','代收快递','签名任务','陪练'].includes(title):['签名任务','门票谁拿'].includes(title);
   if(off)return ['口音鉴定','超强记忆','数学天才','外语天赋','签错地方','现场换人','照片出错','旧报纸','天气预报'].includes(title);
   return true;
  });
- const pool=Object.keys(daily).filter(g=>g!=='sale'&&safeRows(g).length&&(!off||['prop','favors','boast'].includes(g)));
+ const pool=Object.keys(daily).filter(g=>g!=='sale'&&safeRows(g).length&&(!off||['prop','helping','boast'].includes(g)));
  if(!pool.length)return off||D.briefs.filter(v=>v.mode==='game').length>=3?null:festival(C,a,side(a,'ally'));
- const styles={match:ego.firm,boast:ego.direct,sale:ego.aim,rule:ego.duty,prop:0,favors:ego.care};
+ const styles={match:ego.firm,boast:ego.direct,sale:ego.aim,rule:ego.duty,prop:0,helping:ego.care};
  let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.27-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
- const z=side(a,mode==='favors'?'ally':mode==='match'?'rival':'joker'),y=N(z),Z=P(z);
+ const z=side(a,mode==='helping'?'ally':mode==='match'?'rival':'joker'),y=N(z),Z=P(z);
  if(!off&&D.briefs.at(-1)?.mode!=='game'&&D.briefs.filter(v=>v.mode==='game').length<3&&(
     rnd('game')<.21||Math.max(...daily[mode].map(v=>C.last('daily/'+v[0])))<10))return festival(C,a,z);
  const options=warm.filter(([s],i)=>C.last('daily/'+s)>=10&&(i!==0||b.inYear?.[a]?.g)&&(i!==2||b.people[a]?.apps.includes(false)));
@@ -1351,9 +1246,9 @@ export function quick(b,F,date){
   const replies=answers[mode];
   const t=weight(replies.map((_,i)=>i),i=>rnd('retort'+i)*1.5+(i%2===0?1:-1)*mix*.08-Math.max(0,10-C.last('retort/'+mode+i))*2);
   remember('retort',mode+t);reaction=replies[t];
-  if(mode==='favors'){
+  if(mode==='helping'){
    lines.push(x+'请'+y+l1+'。',y+'听完，往门口看了一眼。'+reaction,'到了门口，等着他的是'+l2+'。');
-   if(mix>0){lines.push(y+'还是帮了忙。'+x+'欠下一个人情。');effects.push([a,z,1]);D.log.push({type:'favor',y:F.y,debtor:a,creditor:z,what:title})}
+   if(mix>0){lines.push(y+'还是帮了忙。');effects.push([a,z,1])}
    else{lines.push(y+'转身就走。'+x+'只好自己来。');if(mix< -1)effects.push([a,z,-1])}
   }else if(mode==='match'){
    lines.push(x+l1+'。'+y+reaction,l2+'。');
@@ -1379,7 +1274,13 @@ export function produce(b,F,m,fixture,stamp){
  const o=b.pending;
  if(o){
   b.pending=null;
-  const v=o.family==='clash'?allocate(C,o):o.family==='favor'?repay(C,o):o.family==='request'?payoff(C,o,m):o.family==='network'?account(C,o):o.family==='forecast'?reveal(C,o,m):o.family==='conflict'?resolve(C,o,m):settleIncident(C,o,m);
+  // Resolve a commitment made on the previous version without transferring
+  // work, adding a future obligation, or changing anyone's selection.
+  if(o.family==='favor'||o.family==='network'){
+   const text='助教跟活动方确认了最终安排。原来答应出席的人自行处理，其他队员照常归队。';
+   return {follow:o.id,fixture,stamp,date:m.date,text,lines:[text],path:['legacy','closed'],chances:[],effects:[]};
+  }
+  const v=o.family==='clash'?allocate(C,o):o.family==='request'?payoff(C,o,m):o.family==='forecast'?reveal(C,o,m):o.family==='conflict'?resolve(C,o,m):settleIncident(C,o,m);
   return {follow:o.id,fixture,stamp,date:m.date,...v};
  }
  if(C.ids.length<3||m.kind!=='league'||m.r>17)return;
@@ -1394,27 +1295,25 @@ export function produce(b,F,m,fixture,stamp){
   if(D.calendar.days.at(-1)>17)D.calendar.days=D.calendar.days.map(d=>d-1);
  }
  if(!D.calendar.days.includes(m.r))return;
- // Plan only legal episodes. A rejected alternative cannot consume a remembered favor.
+ // Open only incidents that have time to resolve this season.
  const fresh=key=>C.last('format/'+key);
  const has=k=>D.series.some(v=>v.base===k);
- const obligation=D.log.some(v=>v.type==='favor'&&!v.spent&&!v.called&&!v.tried&&C.ids.includes(v.creditor)&&C.ids.includes(v.debtor));
+
  const kinds=['request'];
  if(!has('clash')&&fresh('clash')>=2)kinds.push('clash');
  if(!has('object'))kinds.push('object');
- if(!has('favor')&&!has('network')&&fresh('favor')>=2&&obligation)kinds.push('favor');
+
  if(!has('forecast')&&(fresh('forecast')>1||C.rnd('predictYear')<.55))kinds.push('forecast');
- if(!has('network')&&!has('visit')&&!has('favor')){
-  if(fresh('network')>=3&&fresh('visit')>=2&&obligation)kinds.push('network');
-  if(fresh('visit')>=3&&fresh('network')>=2)kinds.push('visit');
- }
- const score=k=>C.rnd('start'+k)*3+(k==='request'?0:1.6)+(k==='favor'?3:k==='network'?1.8:k==='clash'?-.7:0)-(D.lastFamily===k?1:0);
+ if(!has('visit')&&fresh('visit')>=3)kinds.push('visit');
+
+ const score=k=>C.rnd('start'+k)*3+(k==='request'?0:1.6)+(k==='clash'?-.7:0)-(D.lastFamily===k?1:0);
  kinds.sort((a,b)=>score(b)-score(a));
  let e;
  for(const family of kinds){
-  const outside=['visit','network','favor'].includes(family);
+  const outside=family==='visit';
   if(F.schedule&&outside&&(F.breakDay==null||F.freeIds.length<4))continue;
   const cast=outside&&F.freeIds?room(b,{...F,present:F.freeIds},m.date):C;
-  e=family==='clash'?clash(C,m):family==='favor'?collect(cast,m):family==='request'?propose(C,m):family==='network'?network(cast,m):family==='forecast'?prediction(C,m):incident(cast,m,family);
+  e=family==='clash'?clash(C,m):family==='request'?propose(C,m):family==='forecast'?prediction(C,m):incident(cast,m,family);
   if(e&&e.family!==family)throw Error('事件类型不匹配');
   if(e)break;
  }
@@ -1569,143 +1468,6 @@ function reveal(C,o,m){
  return {lines,text:lines.map(v=>typeof v==='string'?v:N(v.id)+'：“'+v.text+'”').join(' '),path,effects,chances};
 }
 
-
-// Search a real chain of obligations. Each player can volunteer, ask a friend,
-// call in a previous favor or pass on the duty. Cycles are not allowed.
-const jobs=[
- ['球迷见面会','替球队去球迷见面会签名','签到最后，连桌布都被拿去拍卖了。'],
- ['裁判培训','给新裁判示范什么叫假摔','他还没开始倒，前排就齐刷刷亮了黄牌。'],
- ['试吃','替全队试吃运动餐','他交回来一张问卷。每一栏都填了“再来点盐”。'],
- ['博物馆','到俱乐部展馆当讲解员','讲到自己的照片时，他让参观团自由活动了二十分钟。'],
- ['赞助商直播','去直播间卖球队周边','卖得最快的是那套据说能让教练闭嘴的战术板。'],
- ['幼儿园训练课','给幼儿园大班教停球','课后他给助教发了条语音。“咱们队的纪律真好。”'],
- ['吉祥物体检','陪吉祥物去试新服装','回来时他拿着一条尾巴，说少发了一颗扣子。'],
- ['战术讲座','给球迷讲什么是越位','回来以后，他自己也开始不确定了。'],
- ['新球衣试装','替球队去试穿新球衣','厂商说号码可以改，肩膀得靠他自己练。'],
- ['清晨电台','去电台上早间节目','主持人问他平常几点起。他答，节目结束以后。'],
- ['研究对手','陪助教看两小时对手的录像','他看得很认真，连对方替补席上喝什么口味的水都记了下来。'],
- ['招募球童','帮忙挑选下一批球童','最后变成孩子们举手表决，下次想牵谁的手。'],
- ['广告配音','为俱乐部的广告配音','录了十遍。导演最后用了他试音时那句“这东西真有人买吗”。'],
- ['社区联赛','去社区联赛做现场解说','中场休息时，两队都邀请他下去踢两脚试试。'],
- ['看台值班','陪球迷会清点助威旗','他从一堆旗子下面翻出了上赛季失踪的大鼓。']
-];
-function network(C,m){
- const {D,ids,F,name:N,rel,P,rnd,take,remember}=C;
- const all=D.log.filter(v=>v.type==='favor'&&!v.spent&&v.called==null&&!v.tried&&ids.includes(v.debtor)&&ids.includes(v.creditor)&&v.creditor!==v.debtor);
- const favors=(i,k)=>all.find(d=>d.creditor===i&&d.debtor===k);
- const e=take(excursions.filter(v=>!['店铺开张','厨房救火','冒名上课','戏份很重'].includes(v[0])),'errand',v=>v[0],12),d=take(jobs.filter(v=>!['清晨电台','看台值班'].includes(v[0])),'work',v=>v[0],12);
- if(!all.length)return;
- const debt=weight(all,v=>rnd('collector'+v.creditor)+P(v.creditor).firm*.12-(D.series.some(s=>s.a===v.creditor)?1.4:0));
- const a=debt?.creditor||weight(ids,i=>C.castScore(i,'urgent')+P(i).direct*.3-(D.series.some(s=>s.a===i)?4:0));
- const x=N(a),pool=ids.filter(i=>i!==a);
- const off=F.assistant,chief=F.jobs[off]+N(off);
- const willingness=(from,to)=>.43+.14*rel(from,to)+.085*P(to).care+.048*P(to).duty-.04*P(to).aim+(favors(from,to)?.33:0);
- const rank=(from,i)=>willingness(from,i)+rnd('mood'+from+i)*.55+(favors(from,i)?.43:0);
- const edges=[],cast=[a];
- for(let step=0;step<3;step++){
-  const from=cast.at(-1);
-  const to=weight(pool.filter(i=>!cast.includes(i)),i=>rank(from,i));
-  if(!to)break;
-  const prior=favors(from,to),appeal=prior?'collect':rel(from,to)>0?'friend':from===a&&P(from).aim>0?'bribe':'ask';
-  const willingnessHere=willingness(from,to)+(appeal==='bribe'?.1:0);
-  const accepted=rnd('accept'+from+to)<bound(willingnessHere-.31);
-  const go=step<2&&cast.length<ids.length-1&&!accepted&&(step===0||P(to).direct>0||rnd('chain')<.6);
-  const act=accepted?'help':go?'relay':'decline';
-  edges.push({from,to,appeal,prior:prior?{y:prior.y,what:prior.what}:null,act});
-  cast.push(to);if(!go)break;
- }
- if(!edges.length)return;
- const shape=edges.map(v=>v.appeal+'.'+v.act).join('/');
- // Do not consume a favor for a discarded pitch. A competing time conflict can
- // take this slot when the same chain of requests ran last season.
- if(C.last('chain/'+shape)<3||C.last('relay/'+edges.at(-1).act+'/'+edges.length)<10)return;
- remember('relay',edges.at(-1).act+'/'+edges.length);
- remember('chain',shape);
- const z=cast[1],y=N(z),final=cast.at(-1),end=N(final),last=edges.at(-1);
- const distance=d[0]==='清晨电台'||e[0]==='厨房救火'||e[0]==='脱口秀';
- const recall=x+'答应'+e[1]+'。'+(distance?'球队同一天要派他随团去外地，任务是'+d[1]+'。当天赶不回来。':'他翻了遍日程，才发现那个时间还得'+d[1]+'。')+e[2]+'。';
- const lines=[];
- for(const edge of edges){
-  const {from,to,appeal,prior,act}=edge;
-  if(prior){
-   const row=favors(from,to);row.called=F.y;
-   lines.push('第'+prior.y+'季，'+N(to)+'欠了'+N(from)+'一次人情，起因是“'+prior.what+'”。这次'+N(from)+'请他接班。');
-  }
-  else if(from===a)lines.push(say(from,({friend:N(to)+'，这事儿我只好找你了。能替我去一趟吗？',bribe:N(to)+'，帮我把队里的活接过去，晚饭我包一周。',ask:N(to)+'，能替我把球队的差事办了吗？'})[appeal]));
-  else lines.push(N(from)+'转头去找'+N(to)+(appeal==='bribe'?'，还开出一周晚饭的价码。':'帮忙。'));
-  if(act==='relay'){
-   const line=from===a?(P(to).care>0?'我不一定赶得上，我替你再找个人。':'等等，我知道谁有空。'):
-     (P(to).care>0?'你俩都走不开？先别急，我手头还有个号码。':'这事都传到我这儿了？我再问最后一个人。');
-   lines.push(speakOnce(C,'relay/'+(from===a)+'/'+(P(to).care>0),to,line,N(to)+'也没答应，打算再替'+x+'找人接班。'));
-  }
-  else if(act==='decline')lines.push(speakOnce(C,'decline/'+(from===a)+'/'+!!prior,to,prior?'人情我认。但不是这么还的。':from===a?'那天我也有事，别替我答应。':'先告诉我，谁才是最初接下这件事的人？',N(to)+'听完才知道要'+d[1]+'，当场回绝了。'));
-  else{
-    const answer=take((cast.length>2?['行，我去。不过最后到底算谁欠我的？','我能去。先给我讲讲，这事儿绕几个人了？','行，别再往下传了。谁把地址给我？']:['替你去可以，别下次又忘了。','发我一份日程。我可不想再找一次替班。','行。我只管这一次。','我去吧。衣服穿哪套？','成，你得亲自跟教练说清楚。','正好我有空。你现在就把这事从日历上划了吧。','算我一个。下回别拖到最后才说。','我看看……去倒是能去。你确认时间了吗？']).map(t=>[t]),'accept',v=>v[0],8)[0];
-    remember('accept',answer);lines.push(say(to,answer));
-  }
- }
- const choices=[];
- const duty=d[1];
- 
- const mode=last.act==='help'?'accept':last.prior?'refuse':'stalled';
- if(mode==='accept')choices.push(move('confirm','让'+end+'接班，'+x+'跟他当面算清人情',chief+'去核实接班资格。必须得到对方认可才能换人。'));
- else choices.push(move('request','请'+chief+'替'+x+'跟'+y+'再谈一次','只有'+y+'自愿接手，'+x+'才能去参加私人活动。'));
- if(edges.length>1&&rnd('pair')>.48)
-  choices.push(move('together','让'+y+'和'+end+'结伴去，谁都不单独顶班','两人得先同意，再由'+chief+'确认名单。'));
- else if(rnd('personal')<.55)
-  choices.push(move('boss','我亲自替'+x+'去，其他人不用接班','你出面申请代班。主办人不同意的话，仍由'+x+'履行原定安排。'));
- else choices.push(move('deny','不许私下转手，'+x+'自己去','球队安排优先。'+x+'要亲自取消另一边的约定。'));
- const arc={a,z,base:'network',mode,shape,fact:edges.some(v=>v.prior)?'debt':'calendar',official:off};
- D.series.push(arc);mark(C,shape,a,z);remember('work',d[0]);remember('errand',e[0]);
- if(rnd('coin')>.5)choices.reverse();
- return {family:'network',a,b:z,participants:[...cast,off],title:d[0]+'撞上了'+e[0],lines,recall,choices,
-   later:true,audit:arc,key:shape+'/'+d[0],plan:{a,z,official:off,edges,cast,job:d,event:e,mode,shape}};
-}
-function account(C,o){
- const {P,rel,F,D,rnd,name:N}=C;
- const {a,z,official:u,edges,cast,policy:k,job:d,event:e}=o;
- const effects=[],lines=[],path=[o.shape,k],chances=[];
- const last=cast.at(-1),x=N(a),y=N(z);
- const candidates=k==='boss'?[F.coach]:k==='deny'?[]:k==='together'?[z,last]:[k==='request'?z:last];
- const agreed=[];
- for(const i of candidates){
-  const prior=D.log.find(v=>v.type==='favor'&&!v.spent&&v.debtor===i&&v.creditor===a);
-  const odds=bound(.48+P(i).care*.07+rel(i,a)*.10+rel(i,F.coach)*.07+(prior?.23:0)-(edges.find(v=>v.to===i)?.act==='decline'?.18:0));
-  const ok=i===F.coach||edges.find(v=>v.to===i)?.act==='help'||rnd('helper'+o.id+i)<odds;
-  chances.push([i,ok]);if(ok)agreed.push(i);
- }
- const ok=candidates.length>0&&agreed.length===candidates.length;
- const allowed=ok&&rnd('terms'+o.id)<bound(.82+P(u).care*.04+.06*rel(u,F.coach)-(k==='together'?.1:0));
- if(!allowed){
-  path.push(ok?'denied':k==='deny'?'coachVeto':'withdrew');
-  if(ok)lines.push(N(u)+'问过了，'+(k==='boss'?'主办人说教练也不能替球员签到。':'主办人只认原名单。'));
-  else if(k!=='deny')lines.push(N(candidates.find(i=>!agreed.includes(i)))+(k==='together'?'拒绝了两个人搭班的提议。':'最后还是拒绝了。'));
-  lines.push(x+'推掉了私人安排，按时'+d[1]+'。'+d[2]);
-  if(k==='deny'&&P(a).firm>0)effects.push([a,F.coach,-1]);
-  if(edges[0].prior&&edges[0].act==='decline')effects.push([a,z,-1]);
- }else{
-  path.push('handoff');
-  const who=candidates.map(i=>i===F.coach?'你':N(i)).join('和');
-  lines.push(who+'接了'+x+'的班，负责'+(d[1].replace(/^替球队去|^替全队|^去/,''))+'。'+(k==='boss'&&d[0]==='幼儿园训练课'?'课后你给助教发了条语音。“咱们队的纪律真好。”':d[2].replaceAll('他',k==='boss'?'你':candidates.length>1?'他们':'他')));
-  if(k==='boss')effects.push([a,F.coach,1]);
-  for(const i of candidates.filter(i=>i!==F.coach)){
-   const row=D.log.find(v=>v.type==='favor'&&!v.spent&&v.debtor===i&&v.creditor===a);
-   if(row){
-    row.spent=true;path.push('repaid');lines.push(say(i,'上回欠你的，今天咱们两清了。'));
-   }else if(edges[0].appeal==='bribe'&&i===z){
-    lines.push(say(i,'晚饭从今天算。菜单发你了。'));path.push('dinner');
-   }else{
-    D.log.push({y:F.y,type:'favor',debtor:a,creditor:i,what:d[0]+'代班'});
-    lines.push(x+'欠下了'+N(i)+'一次人情。');path.push('newDebt');
-   }
-   effects.push([a,i,1]);
-  }
-  lines.push(x+'从另一边回来时，'+sides[e[0]]);
- }
- return {effects,path,chances,lines,text:lines.map(v=>typeof v==='string'?v:N(v.id)+'：“'+v.text+'”').join(' ')};
-}
-
-
 // Public challenges draw different competitors and adjudicators. Their bids,
 // taste for risk, the rules and the actual results decide who walks away with what.
 const games=[
@@ -1806,10 +1568,8 @@ function festival(C,a,z){
 }
 
 // Named test seam, discarded by tree shaking in the browser build.
-export const directorChecks={collect,repay,incident,settleIncident,proposals,obstacles,compatible,room,payoff,propose};
+export const directorChecks={incident,settleIncident,proposals,obstacles,compatible,room,payoff,propose};
 
-// Shared time is a prerequisite. A remembered favour uses the same log as the
-// existing director, so it can be called in by another scene in a later year.
 function squadMoment(C){
  const {F,D,b,rnd,rel,P,name:N,ids,castScore,last,remember,date}=C;
  const q=F.schedule;if(!q)return;
@@ -1820,23 +1580,20 @@ function squadMoment(C){
   if(!a||!z||a===z||!ids.includes(a)||!ids.includes(z)||last('moment/'+tag)<10)return;
   options.push({tag,a,z,create,score:weight+.16*castScore(a,tag)+rnd(tag+a+z)});
  }
- const favor=(a,z,what)=>{if(!D.log.some(l=>l.type==='favor'&&l.creditor===z&&l.debtor===a&&!l.spent))
-  D.log.push({type:'favor',y:F.y,creditor:z,debtor:a,what})};
+
+
  if(q.road){
    for(const [i,j] of F.rooms){
     const [a,z]=plays(i)<plays(j)?[i,j]:[j,i];
     const x=N(a),y=N(z),opp=F.clubs[q.after.op];
-    const old=D.log.find(l=>l.type==='favor'&&l.creditor===a&&l.debtor===z&&!l.spent&&!l.called&&!l.tried);
+
     const score=F.record[a],goals=score?.prevGoals||0;
-    if(old)offer('payback',a,z,4,()=>{
-      old.spent=true;
-      return ['旧人情，新的室友',['第'+old.y+'季的“'+old.what+'”，'+x+'帮过'+y+'。今晚在'+opp+'的客场，两人分到同一间房。',say(z,'靠窗那张床归你，明早我叫你起床。'),say(a,'那笔人情倒也不用五点半就还。')],1];
-    });
+
     if(plays(z)-plays(a)>=3&&plays(a)<=6)offer('roomVideo',a,z,2,()=>{
       const willing=rnd('help/'+z)<bound(.51+P(z).care*.13+.14*rel(a,z));
       const lines=['明天客战'+opp+'。'+x+'这赛季只出场了'+plays(a)+'次。他把手机推到室友'+y+'面前。',say(a,'你帮我看眼录像？训练里这个人一转身，我就跟丢了。')];
       if(willing){
-       favor(a,z,'客场帮忙看录像');
+
        lines.push(say(z,'你刚才一直在看球。倒回去，先把球挡住。'),x+'拿房卡盖住屏幕上的球。两人这才发现，画面里喊着要球的正是'+y+'。');
       }else lines.push(say(z,'灯都关了。你把那一段发给我，别再从头放了。'));
       return ['熄灯前的十分钟',lines,willing?1:0];
@@ -1881,7 +1638,7 @@ function squadMoment(C){
     if(z&&C.role(a)===3&&h.dry>=3&&!P(a).rest&&F.fit.includes(a)&&F.fit.includes(z))offer('finishing',a,z,2,()=>{
      const help=rnd('finish'+z)<bound(.52+.1*P(z).care+.16*rel(a,z));
      const lines=[x+'连续'+h.dry+'次出场没进球。射门训练最后一组，他找到门将'+N(z)+'。',say(a,'最后三个球，能不能别提前动？')];
-     if(help){lines.push(say(z,'行。你也答应我，别每次起脚都先看一眼要打的那个角。'));favor(a,z,'训练后点拨射门习惯')}
+     if(help){lines.push(say(z,'行。你也答应我，别每次起脚都先看一眼要打的那个角。'))}
      else lines.push(say(z,'我不动，你回头又说我放水。'));
      return ['门将看出来了',lines,help?1:0];
     });
