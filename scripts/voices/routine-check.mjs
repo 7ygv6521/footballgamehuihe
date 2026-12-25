@@ -184,11 +184,19 @@ function handle(){
      }
      decisionMs+=performance.now()-t;
     }
-    if(e.family==='social'){
+    if(e.audit?.autonomous){assert(!e.choices.length&&!e.plan&&!e.later);add('selfResolved')}
+   if(e.family==='social'){
      const html=popup(s);
      assert(html.includes('chapter/'+e.id+'/0')&&html.includes(e.title));
      const again=decode(JSON.stringify(s));assert.equal(html,popup(again));
      const outcome=[];
+     if(e.social.visitor){
+        const f=s.weeks.flatMap(w=>w.games).find(x=>x.id===e.social.match);
+        assert(f&&f.lineups[s.club].some(v=>v[0]===e.a));
+        const op=f.home===s.club?f.away:f.home;
+        assert(f.lineups[op].some(v=>v[0]===e.b));
+        assert(e.social.formerYear<year&&u.clubRecord[e.b]?.y===e.social.formerYear);
+     }
      for(let i=0;i<Math.max(e.choices.length,1);i++){
        const x=decode(JSON.stringify(s));resolveChapter(x,e.id,i);
        const h=x.life.history.at(-1);
