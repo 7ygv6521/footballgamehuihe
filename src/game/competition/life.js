@@ -1,3 +1,4 @@
+import {startAim,checkAims,finishAims} from './story-aims.js';
 import {volunteers,supportScene,interest,raise,boundary,boundPair} from './story-agency.js';
 import {intervene,optionsFor} from './story-decisions.js';
 import {subject,recentTopics,cost} from './story-memory.js';
@@ -403,6 +404,7 @@ function decide(L,s,e,choose){
   delete e.refusal;
  }
  if(e.track)L.open.push(e.id);
+ startAim(e,L,s);
  A.lastAction=s.season*130+d;B.lastAction=A.lastAction;
  L.last[a+'@'+k]=A.lastAction;
  for(const id of [a,b])P(id).meet.push(e.id);
@@ -410,6 +412,7 @@ function decide(L,s,e,choose){
 }
 export function afterMatch(L,s,c,f,yearDay){
  const eligible=s.world.clubs[c].shirts,players=f.lineups[c];
+ checkAims(L,s,c,f,yearDay);
  for(const a of eligible){const q=L.people[a];if(!q)continue;if(q.out===f.id)delete q.out;if(q.rest)q.rest=0}
  L.open=L.open.filter(id=>{
   const e=L.history[id-1];if(e.c!==c)return true;
@@ -444,6 +447,7 @@ export function afterMatch(L,s,c,f,yearDay){
  });
 }
 export function closeLife(L,s){
+ finishAims(L);
  for(const id of L.open){
    const e=L.history[id-1];if(e.k==='婚礼')throw Error('missing fixture');
    e.follow='赛季结束前没有足够的后续出场记录，不判失约。';delete L.people[e.a].chance;
@@ -457,7 +461,7 @@ export function reviewLife(L,s){
    const ct=s.world.contracts[e.a];
    if(dest?.id===e.c&&e.k==='转会'&&ct?.until>=s.season&&L.people[e.a].release?.end>=s.season)continue;
    e.follow=dest?.id===e.c?'新季仍在原队，合同至第'+ct.until+'季。':dest?'新季注册在'+dest.name+'。':'新赛季未在联赛名单中。';
-   e.reviewYear=s.season;
+   e.reviewYear=s.season;e.destination=dest?.id??null;
  }
 }
 

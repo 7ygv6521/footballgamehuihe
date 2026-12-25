@@ -366,6 +366,18 @@ for(year=1;year<=10;year++){
     assert(!prior.some(v=>v.family==='object'&&v.year>e.year-10&&disputeClass(v.audit.mode)===cause));
     add('dispute/'+cause);
    }
+   if(e.aimLog){
+    const g=e.aimLog;assert(g.status&&g.note&&archive.includes(g.label));
+    assert(g.checks.length<=g.span&&new Set(g.checks.map(r=>r.id)).size===g.checks.length);
+    for(const r of g.checks){
+     const fixture=s.weeks.flatMap(w=>w.games).find(f=>f.id===r.id);
+     const row=fixture.lineups[e.c].find(p=>p[0]===e.a);
+     assert(r.day>e.day&&!!row===r.played);
+     assert.equal(r.hit,!!row&&(g.type==='place'||row[1]>0||g.type==='involve'&&row[2]>0));
+    }
+    assert.equal(g.status==='met',g.checks.filter(r=>r.hit).length>=g.target);
+    add('aim/'+g.type+'/'+g.status);
+   }
    if(e.terms){assert(e.prev&&e.lines.join('').includes(s.life.history[e.prev-1].title));add('terms/'+e.terms.scope)}
    if(e.agreed){assert(e.j===0&&e.agreed===e.terms.scope&&!e.escalation.failed);add('accepted/'+e.agreed)}
    for(const old of prior.filter(t=>t.agreed&&[e.a,e.b].includes(t.a)&&[e.a,e.b].includes(t.b))){
@@ -490,7 +502,7 @@ for(year=1;year<=10;year++){
    if(e.k==='婚礼'&&e.leave)assert(!s.weeks.flatMap(w=>w.games).find(g=>g.id===e.fixture.id).lineups[s.club].some(v=>v[0]===e.a));
    if(e.k==='手记'&&e.later)assert(e.follow);
    if(e.lines.some(l=>typeof l==='string'&&/undefined|NaN|\[object Object\]/.test(l)))throw Error(e.title);
-   examples.push({year,agreement:e.agreed,terms:e.terms?.scope,origin:e.origin,support:e.support,stake:e.stake,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
+   examples.push({year,aimLog:e.aimLog,agreement:e.agreed,terms:e.terms?.scope,origin:e.origin,support:e.support,stake:e.stake,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
  }
  yearsLog.push([h.length,h.filter(e=>!e.prev).length,h.filter(e=>e.choices.length>0).length,h.filter(e=>e.follow).length,h.filter(e=>e.family==='private').length,h.filter(e=>e.family==='private'&&e.choices.length).length]);
  const roots=s.life.history.filter(e=>e.year===year&&!e.prev);
@@ -532,6 +544,13 @@ function legacyTest(input){
 }
 
 if((process.env.GITHUB_ACTIONS&&seed%10===7||process.env.CAREER_BROWSER)&&samples.report)import('./private-browser.mjs').then(mod=>mod.browserProbe(samples));
+// Year-end rows are snapshots. Reconcile decisions whose effects arrived next season.
+for(const v of examples){
+ const e=s.life.history[v.id-1];
+ if(!e?.reviewYear)continue;
+ assert(e.reviewYear>e.year&&e.follow);
+ v.follow=e.follow;v.reviewYear=e.reviewYear;add('review/'+(e.destination===e.c?'stay':e.destination==null?'out':'move'));
+}
 console.log("RESULT",JSON.stringify({seed,allMatches,msLife,full,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(examples,null,2));
 for(const e of examples)console.log('READ',seed,JSON.stringify(e));
