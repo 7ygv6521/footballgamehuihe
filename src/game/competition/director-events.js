@@ -1,3 +1,4 @@
+import {subject,recentTopics,cost} from './story-memory.js';
 // Season director. Build live claims, not a list of possible full scenes.
 // Cast, motives and opportunities are all derived from facts visible today.
 export function draw(key){
@@ -401,7 +402,7 @@ function propose(C,m){
    const need=P(a)[preference[p.goal]]*(['escape','luck'].includes(p.goal)?-.65:.65);
    const recency=D.series.some(t=>t.motive===p.goal)?5:0;
    const equity=Math.min(6,last('core/'+r.id))*.27;
-   const score=f.urgency+need+P(u)[r.trait]*.48+equity-recency+rnd(p.id+r.id)*3.2;
+   const score=f.urgency+need-6*cost(F.topics,subject({family:'request',audit:{mode:r.id}}),25)+P(u)[r.trait]*.48+equity-recency+rnd(p.id+r.id)*3.2;
    pool.push({p,f,r,u,score});
   }
  }
@@ -944,7 +945,7 @@ function incident(C,m,kind){
   const fresh=candidate.filter(v=>v[2]!==false&&C.last('mode/'+v[0])>=10);
   if(!fresh.length&&C.last('mode/price')>=10){goal='sell';recall=x+'带来'+thing+'，打算签上名拍卖。';fresh.push(candidate.find(v=>v[0]==='price'))}
   if(!fresh.length)return;
-  mode=weight(fresh,([g,t])=>rnd('mode'+g)*1.8+t)[0];
+  mode=weight(fresh,([g,t])=>rnd('mode'+g)*1.8+t-5*cost(F.topics,subject({family:'object',audit:{mode:g}}),38))[0];
   remember('object',title0);
   if(mode==='customs')item.movedBy=rnd('custody/'+a+'/'+z)<bound(.44+.08*A.duty)?z:a;
   if(mode==='replica'){
@@ -1238,7 +1239,7 @@ export function quick(b,F,date){
  const pool=Object.keys(daily).filter(g=>g!=='sale'&&safeRows(g).length&&(!off||['prop','helping','boast'].includes(g)));
  if(!pool.length)return squadMoment(C)||(!off&&!D.briefs.some(v=>v.mode==='game')?festival(C,a,side(a,'ally')):null);
  const styles={match:ego.firm,boast:ego.direct,sale:ego.aim,rule:ego.duty,prop:0,helping:ego.care};
- let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.42-(F.rhythm||[]).filter(v=>v[1]===g).length*1.1-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
+ let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.42-3*cost(F.topics,g,15)-(F.rhythm||[]).filter(v=>v[1]===g).length*1.1-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
  const z=side(a,mode==='helping'?'ally':mode==='match'?'rival':'joker'),y=N(z),Z=P(z);
  if(!off&&D.briefs.at(-1)?.mode!=='game'&&D.briefs.filter(v=>v.mode==='game').length<1&&(
     rnd('game')<.13||Math.max(...daily[mode].map(v=>C.last('daily/'+v[0])))<10))return festival(C,a,z);
@@ -1315,12 +1316,12 @@ export function produce(b,F,m,fixture,stamp){
 
  const kinds=['request'];
  if(!has('clash')&&fresh('clash')>=2)kinds.push('clash');
- if(!has('object'))kinds.push('object');
+ if(!has('object')&&Math.min(cost(F.topics,'property',19),cost(F.topics,'giveaway',26))===0)kinds.push('object');
 
- if(!has('forecast')&&(fresh('forecast')>1||C.rnd('predictYear')<.55))kinds.push('forecast');
+ if(!has('forecast')&&!cost(F.topics,'wager',22)&&(fresh('forecast')>1||C.rnd('predictYear')<.55))kinds.push('forecast');
  if(!has('visit')&&fresh('visit')>=3)kinds.push('visit');
 
- const score=k=>C.rnd('start'+k)*3-(F.rhythm||[]).slice(-5).filter(v=>v[0]===k).length*.9+(k==='request'?0:1.6)+(k==='clash'?-.7:0)-(D.lastFamily===k?1:0);
+ const score=k=>C.rnd('start'+k)*3-4*cost(F.topics,subject({family:k}),35)-(F.rhythm||[]).slice(-5).filter(v=>v[0]===k).length*.9+(k==='request'?0:1.6)+(k==='clash'?-.7:0)-(D.lastFamily===k?1:0);
  kinds.sort((a,b)=>score(b)-score(a));
  let e;
  for(const family of kinds){
@@ -1598,7 +1599,7 @@ function squadMoment(C){
  const prev=F.recent||[];
  function offer(tag,a,z,weight,create){
   if(!a||!z||a===z||!ids.includes(a)||!ids.includes(z)||last('moment/'+tag)<10)return;
-  options.push({tag,a,z,create,score:weight+.16*castScore(a,tag)+rnd(tag+a+z)});
+  options.push({tag,a,z,create,score:weight-5*cost(F.topics,subject({family:'short',key:'moment/'+tag,audit:{mode:'squad'}}),18)+.16*castScore(a,tag)+rnd(tag+a+z)});
  }
 
 

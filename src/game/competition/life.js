@@ -1,3 +1,4 @@
+import {subject,recentTopics,cost} from './story-memory.js';
 import {officeScene,quote} from './story-context.js';
 import {timetable,locations,available,reserve} from './routine.js';
 import {assets} from './life-assets.js';
@@ -488,6 +489,16 @@ export function dayLife(L,s,d,H,choose){
     if(k==='家事'&&!timetable(s,c,d+1).free)continue;
    }
    if(!k)continue;
+   // A kept memento is a continuation. Ordinary incidents compete for space.
+   if(L.focus===c&&!A.scars[t.boss]&&k!=='婚礼'){
+    const topics=recentTopics(L,c);
+    if(k==='物品'){
+     if(!A.gear.some(v=>!v.used)&&cost(topics,'property',16))continue;
+    }else if(['身体','低谷','闪光','机会','续约','采访','交棒','兴趣','聚餐','公益'].includes(k)){
+     const urgent=k==='低谷'&&h.dry>=10||k==='闪光'&&h.prevGoals>=3||k==='身体'&&h.streak>=12;
+     if(!urgent&&cost(topics,subject({k}),k==='续约'?24:19))continue;
+    }
+   }
    // Only routine requests compete for attention. Never defer a complaint
    // about a broken promise, a family emergency or another scheduled call.
    if(L.focus===c&&['身体','机会','闪光','低谷','续约'].includes(k)&&!A.scars[t.boss]){
