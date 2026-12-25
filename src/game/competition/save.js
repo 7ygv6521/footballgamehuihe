@@ -2,7 +2,7 @@ import {contents,legacy,prepare,refresh,serial,replace,observe} from './career-s
 import {validateLife,blocked} from './life-game.js';
 import {copyFinished} from './import-career.js';
 import {validateDirector,validateSeason} from './validate.js';
-import {STORE_KEY,ensureCareer,CLUBS} from './season.js';
+import {ensureCareer,CLUBS} from './season.js';
 import {validateWorld,id} from './world.js';
 export const slots=[1,2,3];
 const prefix='football-v67-';
@@ -21,8 +21,8 @@ export function prepareSaves(){return prepare(keys)}
 export function watchSaves(update){
  const check=()=>serial(async()=>{
   const changes=await Promise.allSettled(keys.map(refresh));
+  if(changes.some(c=>c.value))update(true);
   if(changes.some(c=>c.status==='rejected'))update(null);
-  else if(changes.some(c=>c.value))update(true);
  });
  observe(check);
  window.addEventListener('pageshow',e=>{if(e.persisted)check()});
