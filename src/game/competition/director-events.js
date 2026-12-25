@@ -676,8 +676,8 @@ function payoff(C,o,m){
   if(k!=='gift'){
    const ending=decisions[k][ok?0:1];
    C.remember('ending',k+ok);
-   tell(ending);
    const subject=deliverables[action];
+   if(!ok||!subject||!['help','limit','box','lunch','owner','personal','shared','pair','solo'].includes(k))tell(ending);
    if(subject&&ok&&!['talk','paper','expert','peer','normal','veto','first','same'].includes(k))tell(subject[0].replaceAll('@',N(a)));
    if(subject&&!ok&&subject[1])tell(subject[1].replaceAll('@',N(a)));
   }
@@ -933,11 +933,11 @@ function incident(C,m,kind){
  }else{
   const [title0,thing,marking,gag]=take(things,'object',v=>v[0],11);
   item={thing,marking,gag};title=title0;
-  goal=weight(C.last('mode/price')>=10?['show','sell']:['show','keep','share','sell'],g=>rnd('a'+g)*2+({show:A.direct,keep:A.firm,share:A.care,sell:A.aim}[g])*.43);
+  goal=weight(C.last('mode/price')>=10?['sell']:['show','keep','share','sell'],g=>rnd('a'+g)*2+({show:A.direct,keep:A.firm,share:A.care,sell:A.aim}[g])*.43);
   const why={show:'打算在下一次球迷见面会上拿出来显摆',keep:'特意叮嘱别人别碰',share:'想抽奖送给一名球迷',sell:'打算签上名拍卖'}[goal];
-  recall=x+'带来'+thing+'，'+why+'。'+marking+'。';
+  recall=x+'带来'+thing+'，'+why+'。';
   const candidate=[
-   ['replica',B.aim*.34+B.direct*.2],['price',B.firm*.21+A.direct*.12,goal==='sell'||goal==='show'],
+   ['replica',B.aim*.34+B.direct*.2],['price',B.firm*.21+A.direct*.12,goal==='sell'],
    ['rights',B.care*.2+P(u).aim*.24],['customs',B.duty*.35],['lucky',-B.duty*.3,goal!=='sell'],
    ['loan',B.care*.2+bond*.2],['flip',B.aim*.37,goal!=='sell'],['fake',B.direct*.32],['public',B.direct*.3+P(u).care*.2,goal!=='share'],['hide',-bond*.4+B.firm*.28]
   ];
@@ -947,10 +947,10 @@ function incident(C,m,kind){
   remember('object',title0);
   if(mode==='customs')item.movedBy=rnd('custody/'+a+'/'+z)<bound(.44+.08*A.duty)?z:a;
   if(mode==='replica'){
-   lines.push(y+'把照片做成了一套贴纸，已经收了第一笔订金。',say(a,'他还把我名字也印上去了。这生意到底算谁的？'));
+   lines.push(y+'拍了照，把照片做成了一套贴纸，已经收了第一笔订金。',say(a,'他还把我名字也印上去了。这生意到底算谁的？'));
    offer('license','让两人谈分成，谈不拢就退订','你要求先把订金封存。两个人得坐到一起谈。');
   }else if(mode==='price'){
-   lines.push(y+'没问过物主，就在群里发了一口价。'+w+'当场把钱转了过来。',say(a,'我写的是拍卖底价，他把那当成一口价了。'));
+   lines.push(y+'没问过物主，就在群里发了一口价。'+w+'当场把钱转了过来。',say(a,'我写的是起拍价！'));
    offer('price','问'+w+'能否接受物主的报价','你退回了那笔零钱，把物主的真实要价告诉了他。');
   }else if(mode==='rights'){
    lines.push(y+'请'+w+'来拍了段开箱视频。',say(a,'我自己还没发过照片，他倒先给全网看完了。'),j+'已经接到了赞助商的合作邀请。');
@@ -1721,6 +1721,41 @@ function squadMoment(C){
     if(game.ga===0&&C.role(a)===0)offer('kit',a,z,1,()=>['不许洗的手套',['昨天零封了'+rival+'，'+x+'打算下一场照旧用这副手套。',say(z,'用哪副都行。你先从我包里拿出去。'),say(a,'我说要接着用，没说不洗。')],0]);
     if(h.streak>=6&&C.role(a)!==0)offer('steps',a,z,1,()=>['恢复日的最后一段路',[x+'连续踢了'+h.streak+'场。队医让他今天少走些路。',say(z,'怎么停在这里了？'),say(a,'我在等电梯。昨天刚踢完比赛，今天就不跟楼梯较劲了。')],0]);
     if(game.kind==='cup'&&game.gf===game.ga)offer('pens',a,z,2,()=>['没敢看完的点球',['昨天对'+rival+'的杯赛踢到了点球大战。'+x+'今天才把录像看完。',say(a,'我当时背过身去，靠听看台的声音猜。'),say(z,'猜得准吗？'),say(a,'不知道，两边的球迷都坐我后面。')],0]);
+   }
+  }
+ }
+ // An off-day message can be sent without gathering a second squad at
+ // the training ground. The subject has to have actually been in the game.
+ if((q.training||q.free||q.recovery)&&prev.length){
+  const match=b.games.at(-1);
+  if(match&&match.date===q.before?.day&&date-match.date<=5){
+   const opponent=F.clubs[match.op];
+   const score=match.gf+'比'+match.ga;
+   for(const [a,g,assists] of prev){
+    if(!ids.includes(a))continue;
+    const x=N(a),p=P(a),h=F.record[a];if(!h)continue;
+    const z=weight(ids.filter(i=>i!==a),i=>.6*rel(a,i)+rnd('chat'+a+i)+P(i).direct*.2);
+    if(!z)continue;
+    const y=N(z),pal=rel(a,z)>0,blunt=P(z).direct>0;
+    const season=h.now.goals,played=prev.some(row=>row[0]===z);
+    const message=(tag,when,title,...lines)=>{
+     if(when)offer('chat-'+tag,a,z,.4,()=>[title,lines,0]);
+    };
+    message('mute',g&&p.direct>=0,'关掉通知',x+'对'+opponent+'进球后，发了条消息。',say(a,'看台上喊我名字的那段，谁有视频？'),say(z,'你往上翻。'),say(a,'上面九十九条都是啥？'),say(z,'你自己发的进球。'));
+    message('dad',g&&C.age(a)<=23,'家长点评',x+'把自己攻破'+opponent+'球门的视频发给他爸。','他爸把画面放大，圈出了松开的鞋带。');
+    message('album',g>0&&season===g,'赛季集锦',x+'把本赛季的第一个进球剪成了集锦。',say(z,'一个球剪了两分钟？'),say(a,'八个机位呢。'));
+    message('angle',g>0&&played,'最佳角度',x+'发来对'+opponent+'那场的进球照片。'+y+'问能不能要张原图。',say(a,'你也在里面？'),say(z,'球门后面那排，举着围巾的是我妈。'));
+    message('caption',assists>0,'谁喂的球',x+'上场有'+assists+'次助攻。赛后海报上只写了进球的人。',say(a,'就没我什么事？'),pal?y+'把照片往左扩了一点，补上了'+x+'伸出来的脚。':say(z,'你看右下角那行小字。'),...pal?[]:[say(a,'那是送餐热线。')]);
+    message('gloves',C.role(a)===0&&match.ga===0,'门将的评分',x+'对'+opponent+'没丢球，赛后给自己打了十分。',say(z,'你不是说评分交给球迷吗？'),say(a,'我从小就是。'));
+    message('clip',C.role(a)===0&&match.ga>=2,'关评论',x+'对'+opponent+'丢了'+match.ga+'球。手机一响，他就把评论关了。','五分钟后他又打开了。',say(a,'有个人说第二个球能扑。我得问问他怎么扑。'));
+    message('bet',!played&&F.eligible?.[z]&&p.direct>0,'被拍到的替补',x+'给上场没踢的'+y+'发来一张转播截图。镜头对着替补席。',say(z,'我在打哈欠？'),say(a,'比那糟。你在给摄像师指旁边那个打哈欠的人。'));
+    message('draw',match.ga===match.gf&&match.kind==='league','精准预测',x+'晒出赛前就猜中'+score+'的截图。',say(z,'敢不敢把上面几条也截进来？'),x+'默默删掉了另外十几个比分。');
+    message('away',q.before.away&&p.duty>=0,'客场特产',x+'从'+opponent+'的客场回来，行李箱里塞满了当地特产。',say(z,'好吃吗？'),say(a,'没拆。刚发现是咱们基地对面那家厂做的。'));
+    message('clean',match.ga===0&&C.role(a)===1,'奖励一顿',x+'说这次零封要请整条后防线吃饭。',say(z,'前锋算吗？'),say(a,'你防住谁了？'),say(z,'我在群里帮你拦住了三个想来的。'));
+    message('fans',q.free&&match.gf>match.ga&&p.care>0,'球迷的挑战书',x+'收到一个小球迷的单挑邀请。',say(z,'接了？'),say(a,'接了。到场才知道他是教练，手里有两套阵容。'));
+    message('family',match.gf<match.ga&&p.firm>0,'家里人都懂球',x+'正看输给'+opponent+'的录像，家里人发来了战术图。',say(z,'分析得怎么样？'),say(a,'全家都主张换人，就我妈不同意换我。'));
+    message('snapshot',C.age(a)>=28&&p.aim>0,'这张能用',x+'换了张上场比赛的照片当头像。',say(z,'怎么还特意裁成这么窄？'),say(a,'再宽一点就看得出我被过了。'));
+    message('post',!g&&C.role(a)===3,'差一点',x+'对'+opponent+'没进球。球迷给他发来一张把球门加宽的照片。',say(a,blunt?'你能不能别给他点赞？':'你看，还真就差这么点。'),say(z,blunt?'我以为是你发的。':'别看了，门柱都挪到角旗那儿了。'));
    }
   }
  }

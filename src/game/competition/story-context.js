@@ -137,6 +137,7 @@ export function officeScene(e,L,s,h){
   const state=personal?x+'又到了合同年。':x+'的合同将在本赛季结束时到期。';
   e.lines=[state];
   add('wait',played<5,P('今年到现在只踢了'+played+'场。要是明年还这样，我得早点给自己找条出路。'));
+  add('agent',true,P('经纪人又让我录一段自我介绍。下赛季还能留在这里的话，我就不录了。'));
   add('home',ago>1,P('我在这儿待了'+ago+'个赛季了。房东问我还租不租，我总不能让他也等到赛季结束吧？'));
   add('interest',h.now.goals>0,P('我这赛季进了'+h.now.goals+'个。有机会继续留在这儿吗？'));
   add('play',played>=6,P('今年您让我上了'+played+'场。下赛季您还打算用我吗？'));

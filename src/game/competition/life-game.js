@@ -157,7 +157,7 @@ function brief(s,d){
  const q=timetable(s,s.club,d);
  if(q.today||q.kind==='赛前准备'||q.kind==='短恢复')return false;
  const base=L.history.filter(v=>v.year===s.season&&!v.prev&&!v.later).length;
- const target=17;
+ const target=16;
  if(base>=target)return false;
  const regular=d>=Math.round((base+1)*105/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4);
  if(!regular&&(!q.free||d<7||base>(d/7)+1))return false;
