@@ -191,7 +191,11 @@ function handle(){
   const e=u.queue[0];
   if(e.actions){
    assert(e.choices.filter(v=>v.includes('复查')).length<=1);
-   if(e.k==='机会')assert(!e.actions[0]||!e.actions[1]);
+   if(e.k==='机会'){
+    assert(!e.actions[0]||!e.actions[1]);
+    if(e.story.angle==='weeks')assert(!e.actions[1]);
+   }
+   if(e.actions.includes('rest:watch'))assert(!e.actions.includes('rest:delegate'));
    if(e.k==='闪光')assert(!e.actions[0]);
    assert.equal(e.choices.length,3);assert.equal(new Set(e.choices).size,3);
    const key='variants/'+e.k;

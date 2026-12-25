@@ -44,17 +44,28 @@ export function optionsFor(e,L,s,h){
    offer(2,'bye:partner','让'+y+'陪他练，试试两人能否搭档',partner,2+B.care);
    offer(1,'bye:talk','单独问他是否也想离队',veteran||angry,2+A.direct);
  }else if(k==='机会'){
-   offer(1,'chance:feedback','你陪他复盘，暂不承诺出场',!angry,1+A.duty);
-   offer(1,'chance:peer','请'+y+'分享经验，不保证上场',partner&&h.now.played>0&&!angry,1+B.care);
+   const topic=e.story.angle;
+   // A two-game request must keep the two-game promise available.
+   // In a selection dispute, keep both time limits and talk to both contenders.
+   const slot=['weeks','fixture','played'].includes(topic)?0:1;
+   offer(2,'chance:meeting','当面说清轮换标准，不许诺出场',topic==='partner'&&!angry,6);
+   offer(slot,'chance:feedback','你陪他复盘，暂不承诺出场',!angry&&topic!=='partner',topic==='weeks'?6:1+A.duty);
+   offer(slot,'chance:peer','请'+y+'分享经验，不保证上场',partner&&played>0&&!angry&&topic!=='partner',1+B.care);
    offer(0,'chance:limit','不再给新承诺，先兑现队友的',crowd,6);
    offer(2,'chance:apology','为上次失约道歉，不再许诺',angry,6);
  }else if(k==='身体'){
-   offer(1,'rest:involve','让他旁听战术课，免去体能训练',rest&&A.firm>=0,2);
-   offer(1,'rest:delegate','交给队医复查，由他决定训练量',h.streak>=10,2+A.duty);
+   const angle=e.story.angle;
+   // Only one medical opinion. If the player insists on training, consider
+   // a split session or a stop signal rather than always offering a full load.
+   offer(2,'rest:watch','先跟队练，队医发现异常就叫停', ['walk','boot','minutes','recheck'].includes(angle),6);
+   offer(0,'rest:cover','问'+y+'愿不愿意接替最后一组',partner&&['prior','choice','fresh'].includes(angle),6);
+   offer(1,'rest:involve','让他旁听战术课，免去体能训练',rest&&A.firm>=0||angle==='bike',angle==='bike'?7:2);
+   offer(1,'rest:delegate','交给队医复查，由他决定训练量',h.streak>=10&& !['walk','boot','minutes','recheck'].includes(angle),2+A.duty);
    offer(1,'rest:self','让他自己定训练量，可能逞强',!angry,1+A.firm);
  }else if(k==='低谷'){
+   offer(1,'dry:wait','先不加练，下一次出场再看进球和助攻', ['photo','challenge','win','cold'].includes(e.story.angle)&&h.dry<9,3);
    offer(0,'dry:coach','你陪他看录像，找出能起脚的位置',true,1+A.care);
-   offer(1,'dry:assist','和'+y+'复盘配合，下一场也看助攻',partner&&['assist','shape','comparison','draw'].includes(e.story.angle),3);
+   offer(1,'dry:assist','和'+y+'复盘配合，下次出场也看助攻',partner&&['assist','shape','comparison','draw'].includes(e.story.angle),3);
    offer(2,'dry:quiet','暂停公开点评，私下复盘',h.dry>=8,2+A.firm);
  }
  const taken=new Set();
@@ -146,6 +157,12 @@ export function intervene(ctx){
    boss(yes?1:-1);
    return yes?code==='chance:feedback'?x+'记下了你指出的跑位问题，下次出场再看。':x+'和你一起看完录像，记下了两处跑位。':x+'合上电脑，说今天听不进去了。';
  }
+ case 'chance:meeting':{
+   const heard=accepted(A,.63),fair=talk();
+   boss(heard?1:-1);
+   if(fair)friends(1);
+   return (heard?x+'同意按最近的表现竞争。':x+'觉得自己没出场，根本没法证明自己。')+(fair?y+'愿意把自己的比赛录像拿出来一起看。':y+'希望下回单独谈。');
+ }
  case 'chance:peer':{
    const yes=talk();if(yes)friends(1);else boss(-1);
    return yes?y+'带着'+x+'逐个看了自己上场时的跑位。':y+'不愿教自己的竞争对手。'+x+'希望下次你亲自来谈。';
@@ -155,6 +172,15 @@ export function intervene(ctx){
    return yes?x+'认可你先兑现承诺。':x+'问为什么每回都要他等。';
  }
  case 'chance:apology':return apology();
+ case 'rest:watch':{
+   const stop=chance(.4+.025*(L.H[a].streak-8)+.06*U.care);
+   if(stop){A.rest=1;official(1);return x+'第二组就跟不上了。'+z+'叫停训练，建议下场少用他。'}
+   boss(1);return z+'全程跟着看。'+x+'练完了，没有出现不适。';
+ }
+ case 'rest:cover':{
+   if(!talk()){boss(-1);return y+'也想歇一歇。你取消了最后一组，没让两人硬撑。'}
+   friends(1);return y+'替'+x+'跑完了最后一组。'+x+'留下帮忙收器材。';
+ }
  case 'rest:involve':{
    const yes=accepted(A,.56);official(1);boss(yes?1:-1);
    return x+'免去体能训练。'+(yes?'他坐在教练席旁，帮队友记下战术。':'他在战术课上一直盯着训练场。');
@@ -175,6 +201,11 @@ export function intervene(ctx){
    const yes=talk();e.track=true;e.assistReview=true;
    if(yes)friends(1);
    return yes?y+'和'+x+'一起看了传球时机。下次出场再看两人的配合。':y+'没能参加，助教改为单独记录'+x+'下次出场的传球。';
+ }
+ case 'dry:wait':{
+   e.track=true;e.assistReview=true;
+   const yes=accepted(A,.58);boss(yes?1:-1);
+   return yes?x+'同意下次出场后再谈，把助攻也算上。':x+'想现在就解决，没等到答复就走了。';
  }
  case 'dry:quiet':{
    const yes=accepted(A,.65);e.track=true;
