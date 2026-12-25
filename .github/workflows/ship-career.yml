@@ -1,0 +1,30 @@
+name: Check original Pages origin for V6.7
+on:
+  push:
+    branches: [release/v6.7-safe-careers]
+    paths: ['.github/workflows/ship-career.yml']
+permissions:
+  contents: read
+  pages: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            scripts
+      - name: Resolve publishing target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/pages --jq '{html_url,build_type,source,status}' || true
+          gh api repos/$GITHUB_REPOSITORY/deployments?per_page=3 --jq '.[]|[.environment,.ref,.sha,.created_at]' || true
+          git grep -l 'game-v6-7-world\|deploy-pages' -- .github/workflows scripts | tail -30
+          for path in '' game-v6-7-world/career.html game-v6-7-world/career.js game-v6-7-world/main.js; do
+            curl --max-time 25 -sSL -o testpage -w '%{response_code} %{url_effective} %{size_download}\n' "https://7ygv6521.github.io/footballgamehuihe/$path"
+            head -c 145 testpage; echo
+            git hash-object testpage
+          done
