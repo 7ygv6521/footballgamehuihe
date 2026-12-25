@@ -387,7 +387,14 @@ function speakOnce(C,key,id,words,summary){
 
 // A repeated constraint gets a new way out. Keep a working arrangement available,
 // and retire the failed one. Never infer a prior outcome from a legacy save.
+function remedyKey(mode,goal){
+ if(mode==='cut'&&goal==='credit')return 'publish';
+ if(mode==='schedule'&&goal==='minutes')return 'group';
+ return mode;
+}
 const remedies={
+ publish:['请剪辑师先出样片，拍到的人都同意才发布','样片只给出镜的人看。','大家看完都点了头，剪辑师交出了成片。','没收齐同意，样片没有公开。','consent'],
+ group:['在下次集体练习里调换一组，先问全队意见','有一半以上的人同意才调。','全队有@人同意，下次训练给他留一组。','只有@人同意，训练分组照旧。','majority'],
  schedule:['借用午休的场地，你陪他，不用助教加班','你把自己的午休留给了他。','两个人准时碰了面，半小时全用上了。','他宁愿改天再约，也不想占你的午休。','coach'],
  cut:['你先看原片，单独给他讲，不发录像','原片留在录像室。','你把前后几秒讲给他听，他同意录像留在队里。','他坚持要自己看原片，没接受你的解释。','coach'],
  custody:['两人共同签收，少一个人就不外借','助教把签收单交给两个人。','两人一起签了字，一人领，一人还。','两人没能同时到场，东西留在了器材室。','pair'],
@@ -401,26 +408,29 @@ const remedies={
  pledge:['改押全队下场赢球，没上场也算','先问本人愿不愿意改赌约。','','','wager'],
  swap:['请助教另排一次练习，保留原预约','原来的名额不动。','助教另排了时间，两个人都练上了。','助教没能加开一组，预约照旧。','staff']
 };
-function reopen(C,mode,old,a,z,u,lines,choices){
+function reopen(C,mode,old,a,z,u,lines,choices,goal){
+ mode=remedyKey(mode,goal);
  if(!old||typeof old.ok!=='boolean'||!remedies[mode]||C.F.y-old.y>7)return;
  const [label,receipt,,,method]=remedies[mode];
  const partner=method==='pair'?(z===u?C.side(a,'ally'):z):null;
  if(method==='pair'&&!partner)return;
  const slot=choices.findIndex(v=>v.code===old.code);
  if(slot===-1)return;
- const reason=old.ok?'办成了':'没办成';
- lines.push('第'+old.y+'季处理「'+old.title+'」时，你选了“'+old.choice+'”，'+reason+'。');
+ lines.push('上回选的“'+old.choice+'”'+(old.ok?'管用。':'没办成。'));
  choices[old.ok?1-slot:slot]=move('reopen',partner?label.replace('队友',C.name(partner)).replace('两人',C.name(a)+'和'+C.name(partner)):label,receipt);
  return partner;
 }
 function settleRemedy(C,o,m,roll,change,tell){
  const {a,official:u,partner:i,mode}=o,{F,rel,P,name:N,ids}=C;
- const [,,yes,no,method]=remedies[mode];
+ const [,,yes,no,method]=remedies[remedyKey(mode,o.motive)];
  const person=method==='staff'?u:method==='pair'?i:a;
  if(method==='pair'&&!ids.includes(i)){tell('另一名球员没能到场，原安排不变。');return false}
  const accept=j=>roll('agree/'+j,.54+.07*rel(j,F.coach)+(j===a?0:.08*rel(j,a))+.06*P(j).care-.03*P(j).firm);
  let ok,n=0;
- if(['majority','half','table'].includes(method)){
+ if(method==='consent'){
+  ok=accept(a)&&roll('release',.67+.05*P(u).care+.05*rel(u,F.coach));
+  if(ok)change(a,u,1);
+ }else if(['majority','half','table'].includes(method)){
   const supporters=ids.filter(j=>j===a||accept(j));n=supporters.length;
   ok=method==='table'?n>=6:method==='half'?n*2>=ids.length:n*2>ids.length;
   if(ok){const supporter=supporters.find(j=>j!==a);if(supporter){tell(N(supporter)+'第一个响应。');change(a,supporter,1)}}
@@ -597,7 +607,7 @@ function propose(C,m){
   pick('solo','批准个人练习，自己负责收拾','不占队友时间。');break;
  }
 
- const partner=reopen(C,mode,precedent,a,z,u,lines,choices);
+ const partner=reopen(C,mode,precedent,a,z,u,lines,choices,p.goal);
  const audit={mode,base:'request',shape:'request/'+mode,a,z,official:u,fact:f.k,motive:p.goal,action:p.id,source:f.source};
  const key='request/'+p.id;
  remember('core',mode);remember('ask',p.id);remember('lead',f.k);
@@ -1271,7 +1281,7 @@ export function quick(b,F,date){
  const {D,rnd,P,ids,side,castScore,take,remember,rel,name:N}=C;
  if(ids.length<3)return null;
  if(F.schedule){
-  const grounded=(!D.briefs.some(v=>v.mode==='squad')||rnd('ground')<.30)&&squadMoment(C);
+  const grounded=(!D.briefs.some(v=>v.mode==='squad')||rnd('ground')<.30||['boast','prop','helping','rule','match'].filter(g=>cost(F.topics,g,20)).length>=3)&&squadMoment(C);
   if(grounded)return grounded;
   if(!F.schedule.training&&!F.schedule.free)return grounded||squadMoment(C);
  }
@@ -1288,7 +1298,7 @@ export function quick(b,F,date){
  const pool=Object.keys(daily).filter(g=>g!=='sale'&&safeRows(g).length&&(!off||['prop','helping','boast'].includes(g)));
  if(!pool.length)return squadMoment(C)||(!off&&!D.briefs.some(v=>v.mode==='game')?festival(C,a,side(a,'ally')):null);
  const styles={match:ego.firm,boast:ego.direct,sale:ego.aim,rule:ego.duty,prop:0,helping:ego.care};
- let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.42-3*cost(F.topics,g,15)-(F.rhythm||[]).filter(v=>v[1]===g).length*1.1-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
+ let mode=weight(pool,g=>rnd('short'+g)*2.1+Math.min(10,Math.max(...safeRows(g).map(v=>C.last('daily/'+v[0]))))*5+styles[g]*.42-12*cost(F.topics,g,24)-(F.rhythm||[]).filter(v=>v[1]===g).length*1.1-D.briefs.filter(v=>v.mode===g).length*3-(D.briefs.at(-1)?.mode===g?5:0));
  const z=side(a,mode==='helping'?'ally':mode==='match'?'rival':'joker'),y=N(z),Z=P(z);
  if(!off&&D.briefs.at(-1)?.mode!=='game'&&D.briefs.filter(v=>v.mode==='game').length<1&&(
     rnd('game')<.13||Math.max(...daily[mode].map(v=>C.last('daily/'+v[0])))<10))return festival(C,a,z);

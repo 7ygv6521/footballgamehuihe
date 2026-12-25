@@ -42,7 +42,15 @@ export function nextBeat(L,F,b,d,draw){
    const debut=!after.some(g=>g.lineup.some(v=>v[0]===a));
    add('renew',debut&&goals,'合同里的小字',x+'刚刚和球队按原薪续约一年。','续约后第一次出场，'+x+'就攻破了'+op+'的球门。',Q('后悔了吧？再晚两天签。'),P(A.aim>0?'别说了，经纪人刚给我发了三个问号。':'我想着今天能安心踢球，没想着明天再谈价。'));
   }
-  if(e.k==='闪光'&&e.j>0&&mate&&mate[1]&&e.effects.some(t=>t.now>t.was)){
+  if(e.feedback&&!after.some(g=>g.lineup.some(v=>v[0]===a))){
+   add('mark',goals||assists,'又看了一遍',x+'上回找你要上场机会。你没许诺，陪他看了跑位录像。',
+    '对'+op+'，'+x+(goals?'进了球。':'送出了助攻。'),P('今天能再陪我看一次吗？'),Q('又跑错了？'),P('没，这回我想看教练的表情。'));
+  }
+  if(e.together&&mate&&!after.some(g=>[a,z].every(id=>g.lineup.some(v=>v[0]===id)))){
+   add('partners',true,'新搭档',F.people[e.absent]?.name?F.people[e.absent].name+'离队后，你让'+x+'和'+y+'试着一起准备比赛。':'老队友离开后，'+x+'和'+y+'开始一起准备比赛。',
+    '对'+op+'，两人终于一起上场了。',P('我一喊名字他就跑。'),Q('下场能喊对吗？'));
+  }
+  if(e.k==='闪光'&&!e.policy&&e.j>0&&mate&&mate[1]&&e.effects.some(t=>t.now>t.was)){
    add('reverse',!after.some(g=>g.lineup.find(t=>t[0]===z)?.[1]),'换你来回答',e.j===1?x+'进球后，曾和'+y+'一起接受采访。':x+'进球后，曾在队报上感谢'+y+'。',
     '这次对'+op+'，进球的是'+y+'。记者拦住了他。',Q('先等一下。'),P('我去给你拿毛巾？'),Q('过来。上回你帮我上了队报，这回换我。'));
   }

@@ -190,6 +190,9 @@ function handle(){
   }
   const e=u.queue[0];
   if(e.actions){
+   assert(e.choices.filter(v=>v.includes('复查')).length<=1);
+   if(e.k==='机会')assert(!e.actions[0]||!e.actions[1]);
+   if(e.k==='闪光')assert(!e.actions[0]);
    assert.equal(e.choices.length,3);assert.equal(new Set(e.choices).size,3);
    const key='variants/'+e.k;
    if((stats[key]||0)<4){
@@ -276,7 +279,11 @@ for(year=1;year<=10;year++){
    const first=s.life.history[e.issue.parent-1];assert(first.outcome==='unresolved'&&first.story.resolution.verified===false);
   }
   if(e.awayWedding){assert.equal(new Set(e.choices).size,3);add('awayWedding/'+e.j)}
-  if(e.k==='低谷'||e.k==='闪光')assert(e.story.match&&e.story.angle);
+  if(e.options?.some(v=>v.code==='reopen')){
+    assert(e.lines.join('').includes('上回选的'));
+    add('reopen/'+e.audit.mode);
+   }
+   if(e.k==='低谷'||e.k==='闪光')assert(e.story.match&&e.story.angle);
   assert(!/：“[^”]*“/.test(e.lines.join('')),JSON.stringify(e.lines));
  }
  const archive=lifeLog(s);

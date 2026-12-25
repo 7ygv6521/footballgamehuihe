@@ -194,8 +194,7 @@ export function officeScene(e,L,s,h){
   const selected=openers.sort((p,q)=>Number(repeats(p))-Number(repeats(q))||age(q.id)-age(p.id))[0];
   e.story.angle=selected.id;e.lines.push(...render(selected));
   if(k==='闪光'){
-   // Same three commitments. Say explicitly what happens to the player's
-   // proposal if the coach prefers another way to mark the game.
+   // Legacy options are the fallback for each slot. optionsFor overlays the specific request.
    const media=['press','assist','both','loss'].includes(selected.id);
    e.choices=[
     media?'不做专访，让'+x+'挑件纪念品':'让'+x+'挑一件实物留念',

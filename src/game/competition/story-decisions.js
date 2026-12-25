@@ -19,6 +19,30 @@ export function optionsFor(e,L,s,h){
    offer(0,'renew:repair','先处理失约，暂不谈合同',angry,6);
    offer(0,'renew:role','说明仍要竞争位置，再谈原薪续约',played<9,2);
    offer(2,'renew:delay','暂缓举荐，你亲自向球员解释',played>5,1+A.firm);
+ }else if(k==='闪光'){
+   // Keep the keepsake branch. Let the recorded match determine what else can be done.
+   const angle=e.story.angle;
+   const [code,label]={
+    brace:['film','把几个进球都剪进去，交给本人收藏'],
+    first:['narrate','让他给赛季首球配解说，队内首映'],
+    assist:['pass','请'+y+'主讲助攻，'+x+'来提问'],
+    drought:['review','请他挑一次没进的球，和这次对照着讲'],
+    both:['pass','只讲助攻，交给'+x+'画出传球路线'],
+    loss:['cancel','替他挡掉采访，照片只给本人'],
+    team:['bench','让'+y+'去找替补席的反应镜头'],
+    press:['questions','让'+y+'当记者，把提问权交给队友'],
+    replay:['family','先征得转播组许可，留一份给家里']
+   }[angle];
+   offer(2,'goal:'+code,label,true,6);
+   if(angle==='loss')offer(1,'goal:captain','你代他接受采访，解释昨天的失利',true,6);
+ }else if(k==='告别'){
+   // A departed player's registered club decides whether a reunion is possible.
+   const old=L.people[e.absent],away=s.world.clubs.findIndex(team=>team.shirts.includes(e.absent));
+   if(old&&away>=0&&away!==c&&s.weeks.some(w=>w.games.some(g=>!g.result&&
+    (g.home===away&&g.away===c||g.home===c&&g.away===away))))
+    offer(1,'bye:rival','请他和'+y+'一起研究老队友的新球队',true,7);
+   offer(2,'bye:partner','让'+y+'陪他练，试试两人能否搭档',partner,2+B.care);
+   offer(1,'bye:talk','单独问他是否也想离队',veteran||angry,2+A.direct);
  }else if(k==='机会'){
    offer(1,'chance:feedback','你陪他复盘，暂不承诺出场',!angry,1+A.duty);
    offer(1,'chance:peer','请'+y+'分享经验，不保证上场',partner&&h.now.played>0&&!angry,1+B.care);
@@ -26,7 +50,7 @@ export function optionsFor(e,L,s,h){
    offer(2,'chance:apology','为上次失约道歉，不再许诺',angry,6);
  }else if(k==='身体'){
    offer(1,'rest:involve','让他旁听战术课，免去体能训练',rest&&A.firm>=0,2);
-   offer(2,'rest:delegate','交给队医复查，由他决定训练量',h.streak>=10,2+A.duty);
+   offer(1,'rest:delegate','交给队医复查，由他决定训练量',h.streak>=10,2+A.duty);
    offer(1,'rest:self','让他自己定训练量，可能逞强',!angry,1+A.firm);
  }else if(k==='低谷'){
    offer(0,'dry:coach','你陪他看录像，找出能起脚的位置',true,1+A.care);
@@ -55,6 +79,45 @@ export function intervene(ctx){
  function apology(){
    const ok=accepted(A,.62);if(ok){delete A.scars[m];boss(1)}
    return ok?x+'接受了道歉。':x+'还在等实际行动。';
+ }
+ if(code.startsWith('bye:')){
+   L.warmYear=s.season;
+   if(code==='bye:talk'){
+    const open=accepted(A,.57);
+    boss(open?1:-1);
+    return open?x+'说想留下，只是担心下一个走的是自己。':x+'不愿谈自己的合同，问你是不是也想送走他。';
+   }
+   const yes=talk();
+   if(yes){friends(1);e.together=true}
+   if(code==='bye:rival')return yes?x+'把老队友的习惯画在白板上。'+y+'问他：“他不会也在画咱俩吧？”':x+'不愿拿老队友举例，'+y+'自己看了录像。';
+   return yes?x+'和'+y+'约好下一次一起练。':y+'已经约了别人，'+x+'想先自己练几天。';
+ }
+ if(code.startsWith('goal:')){
+   const angle=e.story.angle;
+   if(['goal:film','goal:family','goal:bench'].includes(code)){
+    const footage=chance(.67+.07*U.care+.05*ctx.boardBond);
+    if(!footage)return code==='goal:bench'?'摄影师一直跟着球跑，没拍到替补席。':'转播组只允许队内观看，没给拷贝。';
+    const home=code==='goal:family',bench=code==='goal:bench';
+    if(bench)friends(1);else boss(1);
+    return home?x+'把片子发回家。家里回了条消息：“能发个没有比分的版本吗？你爸还没看。”':bench?y+'找到一段替补席录像。'+x+'看了三遍才发现，最先跳起来的是队医。':x+'把几个进球都存了下来，连解说念错他名字那段也没删。';
+   }
+   if(code==='goal:cancel'||code==='goal:captain'){
+    const personal=code==='goal:cancel',agreed=accepted(A,personal?.73:.56);
+    if(agreed)boss(1);else official(-1);
+    return (personal?'采访取消了，照片交给了'+x+'。':'你独自回答了记者的问题。')+(agreed?x+'松了口气。':x+'发现报道没提到队友，找助教商量补一段。');
+   }
+   if(code==='goal:questions'||angle==='assist'){
+    const yes=talk();
+    if(!yes)return y+'推掉了采访，'+x+'只答了记者一个问题。';
+    friends(1);
+    return angle==='assist'?x+'问'+y+'传球时看见了谁。'+y+'说：“你的手。你举得比门框还高。”':y+'的第一问是“昨天你怎么没传给我？”'+x+'扭头问你：“我能换个记者吗？”';
+   }
+   const yes=accepted(A,.62);
+   if(!yes)return x+'想了想，还是把话筒还给了助教。';
+   boss(1);
+   if(code==='goal:narrate')return x+'自己配了解说。球还没传到脚下，他先喊了声“好球”。';
+   if(code==='goal:review')return x+'把两次射门放在一起讲。说到踢偏那次，他让助教按了暂停。';
+   return x+'画完传球路线，又补了一条虚线。那才是他原本想传的方向。';
  }
  switch(code){
  case 'renew:peer':{
