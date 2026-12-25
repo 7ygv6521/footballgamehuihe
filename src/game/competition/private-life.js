@@ -254,7 +254,19 @@ function revisit(s,F,W,R){
  if(!r)return;
  const {a,b,id,key,flags}=r,old=L.history[id-1],third=flags.third||flags.who;
  const ids=[a,...(F.present.includes(b)?[b]:[]),...(third?[third]:[])];
- const memo=oSummary(old,L)|| (key==='clearBalance'?'之前，'+L.people[b].name+'曾帮'+L.people[a].name+'垫过一笔亲属借款。':'')+old.lines.slice(0,old.follow?-1:old.lines.length).join(' ')+(old.follow?' 当时你选择了「'+old.answer+'」。'+old.follow:'');
+ const x=L.people[a].name,yName=L.people[b].name;
+ // Reuse the relevant fact, never the whole previous popup.
+ const memo=({
+  secondTake:x+'答应把孩子教的动作做给球迷看，上回只录了视频。',
+  unpacked:x+'怕合同到期又要搬家，一直没拆箱。',
+  morning:x+'上次睡过了头，差点误了集合。',
+  twoCircles:'上回亲戚给进球视频画圈，认错了人。',
+  balance:yName+'帮'+x+'垫了一笔钱，一直没收回来。',
+  clearBalance:x+'上次只还了'+yName+'一部分钱。',
+  dog:yName+'上回替'+x+'照看过狗。',
+  raise:'上次聚餐，老朋友觉得'+x+'踢球赚得多，该他买单。',
+  blur:'上次发照片，两人为了该不该公开吵过一回。'
+ })[key]||oSummary(old,L)||old.lines[0];
  const channel='echo/'+key;
  W.seen['past/'+key]=y;W.read[id]=true;
  W.lastDay=d;W.these.push(channel);W.cast.push(...ids);reserve(L,y,d,ids);
@@ -264,15 +276,15 @@ function revisit(s,F,W,R){
 }
 function oSummary(old,L){
  const f=old.issue?.basis;
- if(f)return f.wrong+'。你当时决定「'+old.answer+'」。'+old.follow;
+ if(f)return f.wrong+(old.outcome==='settled'?'，后来澄清了。':'，当时没找到原件。');
  const x=L.people[old.a].name,y=L.people[old.b].name;
  const settled=old.outcome==='settled';
  const g=old.issue?.guest;
  if(old.issue?.channel==='address')return x+'找'+y+'打听住处，想让伴侣'+g+'一起搬来。'+(settled?'两人选好了都方便上班的街区。':old.outcome?'两人没谈拢，'+g+'决定暂时不搬。':'两人决定一起重新找房。');
  if(old.issue?.ride)return x+'请'+y+'去接亲戚，'+y+'却以为自己也有票。说开以后，'+x+'答应下次换他去接人。';
  if(old.audit?.kind==='car'&&old.issue?.channel==='damage')return x+'提新车当天，倒车蹭到了'+y+'的车。';
- if(old.issue?.match)return old.lines[0]+' '+old.follow;
- if(old.issue?.variant==='clock')return old.lines[0]+' 你当时决定「'+old.answer+'」。'+old.follow;
+ if(old.issue?.match)return old.lines[0];
+ if(old.issue?.variant==='clock')return old.lines[0];
 }
 function halfYear(e,y,d){return (y-e.year)*130+d-e.day>=60}
 

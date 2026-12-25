@@ -19,29 +19,10 @@ export function compose(e,F){
   if(jobs[id])return '';
   if(id===e.a||!squad[id])return '';
   if(remote)return x+'给老队友'+y+'发了条消息。';
-  if(chat){
-   const context={
-    account:x+'把家庭群的截图拿给队友'+y+'看。',
-    collector:x+'给队友'+y+'看了卖家发的照片。',
-    boxes:x+'拍了张鞋盒的照片发给队友'+y+'。',
-    parents:x+'把照片给身旁的'+y+'看。',
-    school:x+'把这通电话讲给队友'+y+'听。',
-    pickupTrain:'回程路上，'+x+'给队友'+y+'发了条语音，说起刚才的事。',
-    addressBook:'吃完饭，'+x+'在队群里说起这件事。队友'+y+'问他。',
-    remote:x+'把视频拿给队友'+y+'看。',
-    oldclub:x+'把手机递给队友'+y+'。',
-    boots:x+'开了免提，队友'+y+'也听见了。',
-    dog:x+'把照片转给了上次帮忙照看狗的'+y+'。',
-    apart:x+'拿着地图又去找'+y+'商量。'
-   }[e.audit.route];
-   if(context)return context;
-   if(q.road)return x+'把这事说给同屋的队友'+y+'听。';
-   if(q.free)return x+'把这事发给了队友'+y+'。';
-   return x+'跟队友'+y+'聊起了这件事。';
-  }
-  if(e.family==='short'&&e.audit.mode==='squad'&&q.training)return '';
-  if(e.family==='short')return q.free?x+'把这事发到了队群里。队友'+y+'回了一句。':
-   q.road?'同屋的'+y+'听了，接过话来。':'队友'+y+'也在场。';
+  // A visible speaker label already introduces a teammate. Only explain
+  // how they heard it if the medium matters to what happens next.
+  if(chat&&e.audit.route==='boots')return x+'开了免提。';
+  if(chat&&e.audit.route==='dog')return x+'把照片转给上次帮忙照看狗的'+y+'。';
   return '';
  }
  for(const line of e.lines){
@@ -93,7 +74,7 @@ export function officeScene(e,L,s,h){
  case '低谷':{
   if(!last||last!==recent)break;
   const count=h.dry,partner=last.mate;
-  const setup='昨天对'+last.op+'，球队'+score+(last.gf>last.ga?'取胜':last.gf===last.ga?'战平对手':'落败')+'。'+x+'已经连续'+count+'次出场没进球了。';
+  const setup='昨天对'+last.op+'，'+x+'又没进球。这已经是连续第'+count+'场了。';
   const clips=past.slice(-count),assist=clips.reduce((n,g)=>n+(g.player[2]||0),0);
   add('assist',assist>0,P('这几场倒是有'+assist+'次助攻。轮到自己打门，我怎么总想再传一脚？'),Q('咱俩把你最后一次传球前的画面停住，看看到底能不能打。'));
   add('comparison',partner?.[1],P('昨天你那球进得真干脆。换成我，可能还得停一下。'),Q('你把那球调出来，看看我接球前往哪儿看了。'));
@@ -126,7 +107,7 @@ export function officeScene(e,L,s,h){
  case '身体':{
   const doctor=t=>quote('队医'+other,t);
   const n=h.streak;
-  e.lines=[x+'已经连续出场'+n+'次，今天队医来和你商量训练量。'];
+  e.lines=[x+'连踢了'+n+'场。今天怎么练？'];
   add('recheck',true,doctor('我想先给他做个检查，再决定今天跟哪组练。'),second,tail);
   add('rest',true,doctor('今天先别加练了。休息一天不会把脚法忘了。'),second,tail);
   add('walk',true,doctor('刚才我让他慢走两圈，他走着走着又跑起来了。'),P('我只是想试试腿还有没有劲。'),tail);
@@ -137,7 +118,7 @@ export function officeScene(e,L,s,h){
  case '兑现':{
   
   const evidence=prior?.opponents?.join('、');
-  e.lines=[x+'把上回你答应他的事写在了训练本上。'+(evidence?'对阵'+evidence+'的比赛结束后，他把本子带到了办公室。':'')];
+  e.lines=[x+'在约好的比赛里没能上场。'];
   add('record',true,P('上次您说过会给我出场机会。我想知道，后来是哪里变了？'),Q('这件事他一直没敢来问。'));
   add('other',true,P('我能接受您不用我。可您那天为什么说得那么肯定？'),Q('他等名单的时候还让我帮他看了一遍。'));
   add('reason',true,P('您当时说替补上场也算。我连一分钟都没等到。'),Q('至少跟他说说原因吧。'));
@@ -166,11 +147,11 @@ export function officeScene(e,L,s,h){
   const fixture=recent?.op;
   const position='同位置的队友'+tail;
   const need=lastFive?'最近五场里我只上了'+lastFive+'场。':'五场了，一次都没上过。';
-  const meet='最近五场有资格上场的比赛，'+x+'出场'+lastFive+'次。';
-  const ask=want?e.lines.slice(1):[position];
+  const meet=x+'最近五场有资格出场的比赛，'+(lastFive?'只踢了'+lastFive+'场。':'一场也没踢。');
+  const ask=[];
   e.lines=[];
   const situation=!h.now.played?x+'本赛季还没出场。':recent?.player?'对'+fixture+'的比赛结束后，'+x+'想知道自己还有没有下一次机会。':'上一场对'+fixture+'，'+x+'没能出场。';
-  const response=want?[tail]:[];
+  const response=[];
   add('promise',want,meet,P('教练，上次说好让我上场，后来没兑现。您能再给个准话吗？'),Q('咱们三个都在，今天就说清楚吧。'));
   add('fixture',!!fixture,situation,first,...ask);
   add('partner',!!recent?.mate,meet,P('我知道'+y+'刚踢了对'+fixture+'那场。我想问问，这个位置还会轮换吗？'),Q('要轮换的话，也让我提前知道。'),...response);
@@ -197,8 +178,14 @@ export function officeScene(e,L,s,h){
   const heard=new Set(used.slice(0,30).map(v=>strip(v.lines,v.actors)));
   const repeats=v=>heard.has(strip(e.lines.concat(v.lines,k==='续约'?[tail]:[]),e.actors));
   const selected=openers.sort((p,q)=>Number(repeats(p))-Number(repeats(q))||age(q.id)-age(p.id))[0];
-  e.story.angle=selected.id;e.lines.push(...selected.lines);
-  if(k==='续约')e.lines.push(tail);
+  e.story.angle=selected.id;
+  // A second voice needs a stake or new information of its own.
+  const solo=['低谷','兑现','身体','机会'].includes(k)&&
+   !['memory','partner','comparison','choice','walk','cold'].includes(selected.id);
+  const dialogue=selected.lines;
+  if(k==='身体')e.lines.push(...dialogue.slice(0,2));
+  else if(solo)e.lines.push(...dialogue.filter(t=>!t.startsWith('队友'+y+'：')));
+  else e.lines.push(...dialogue);
  }
  return e;
 }

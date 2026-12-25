@@ -7,7 +7,7 @@ function effects(L,e){
  return e.effects.map(v=>'<span class="life-delta">'+names(L,v.a)+' × '+names(L,v.b)+'　'+esc(v.was)+' → '+esc(v.now)+'</span>').join('');
 }
 function story(L,e,history=false){
- const heading=e.family==='private'&&e.recall?'<div class="life-cause">'+esc(e.recall)+'</div>':e.prev?'<div class="life-cause">前情　'+esc([L.history[e.prev-1]?.title,L.history[e.prev-1]?.answer,L.history[e.prev-1]?.follow||L.history[e.prev-1]?.result].filter(Boolean).join('　·　'))+'</div>':e.contextText?'<div class="life-cause">'+esc(e.contextText)+'</div>':'';
+ const heading=e.family==='private'&&e.recall?'<div class="life-cause">'+esc(e.recall)+'</div>':e.prev?'<div class="life-cause">前情　'+esc(L.history[e.prev-1]?.answer||L.history[e.prev-1]?.title||'')+'</div>':e.contextText?'<div class="life-cause">'+esc(e.contextText)+'</div>':'';
  const lines=e.paras?spoken(e):e.lines.map(l=>{
   const i=l.indexOf('：“');
   return i<0?'<p>'+esc(l)+'</p>':'<p class="life-quote"><b>'+esc(l.slice(0,i))+'</b>'+esc(l.slice(i+1))+'</p>';
@@ -60,7 +60,7 @@ function chapterView(L,e){
  const next=btn('chapter/'+q.id+'/0','继续','primary');
  return '<dialog id="life-scene" aria-labelledby="life-title"><article class="chapter"><div class="life-top"><small>'+esc(e.stamp)+'</small><small>'+esc(e.fixture)+'</small></div>'+
  '<h2 id="life-title">'+esc(q.title)+(e.follow?' · 后续':'')+'</h2>'+
- (e.follow?'<div class="life-cause">上次　'+esc(q.recall||q.lines?.[0]||q.title)+(q.reminder?'<br>'+esc(q.reminder):'')+'<details><summary>回看当时的对话</summary>'+spoken(q)+'</details>'+'<br>你的决定　'+esc(q.answer)+'<br>'+esc(q.result)+'</div>'+(e.paras?.length?spoken(e):'<p>'+esc(e.text)+'</p>')+effects(L,q)+'<div class="life-buttons">'+next+'</div>':
+ (e.follow?'<div class="life-cause">上次　'+esc(q.answer)+'<details><summary>回看当时的对话</summary>'+esc(q.recall||'')+spoken(q)+'<p>'+esc(q.result)+'</p></details></div>'+(e.paras?.length?spoken(e):'<p>'+esc(e.text)+'</p>')+effects(L,q)+'<div class="life-buttons">'+next+'</div>':
  (q.recall?'<div class="life-cause">'+esc(q.recall)+'</div>':'')+spoken(q)+'<div class="life-buttons">'+
  (q.choices.length?q.choices.map((v,j)=>btn('chapter/'+q.id+'/'+j,esc(v))).join(''):next)+'</div>')+
  '</article></dialog>';

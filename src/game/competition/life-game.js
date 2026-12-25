@@ -200,7 +200,7 @@ function stage(s,F,e){
     const ids=[...new Set([e.a,e.b,plan.helper,plan.h,...(e.participants||[]),...e.lines.map(v=>v.id)])].filter(a=>a&&squad[a]?.[0]===c);
     reserve(L,s.season,F.breakDay,ids);
     e.booking={d:F.breakDay,ids};
-    e.lines.unshift('后天是本队的休息日。这件事得在下次集合前办完。');
+    e.recall='后天休息，'+e.recall;
    }
   }
  const script=e.follow?(e.lines||[]):compose(e,F);

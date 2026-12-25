@@ -91,10 +91,20 @@ export function exposure(F,W,a,b,type,R){
  const data={type,proof,record,owns,consent,wrong,correction,fallback,guest:guest.name};
  const privateMaterial=type==='phone'||type==='screen'||consent;
  const safe=type==='phone'?'孩子的声音和照片都不能公开。':type==='screen'?'其他人的座位和行程不能公开。':consent?guest.name+'不希望自己的声音被公开。':'当事人都同意公开完整对话。';
- lines.push(stakes+record+'在'+proof+'手里。'+safe);
+ // For a public dispute surface the misunderstanding, the evidence
+ // holder and the privacy restriction. Keep all proof for resolution.
+ lines={
+   phone:[x+'给亲戚家的孩子录了起床铃。有人拿录音冒充他，收钱给球迷定制闹铃。',B('我去问了价。喊全名，一个字加十块。')],
+   screen:['客场酒店里，'+x+'和朋友视频时拍到了大巴座位表。有人裁掉表头，把前十一行当成了首发名单。',B('我在哪儿？'),A('第三排，靠窗。')],
+   game:[x+'直播玩足球游戏，自动排阵把自己排到了替补席。',A('我连在自己队里都踢不上？'),'这句话被单独剪出来，标题是《'+x+'公开质疑教练》。'],
+   boots:[x+'和'+y+'拍收拾行李的搞笑视频。有人只发了'+y+'往衣服里藏鞋那段，球迷以为他偷了鞋。',B('他们连我拉拉链的时间都标出来了。')],
+   mic:[x+'嫌队友'+y+'在大巴上唱歌跑调。',A('我巴不得他赶紧走。坐前面那辆车走。'),'网上只传了第一句，球迷都在问'+y+'要转去哪儿。']
+ }[type];
+ const owner=owns?x:(type==='phone'?'表亲':'朋友')+proof;
+ lines.push(record+'在'+owner+'手里。'+(privateMaterial?safe:''));
  const personal=type==='phone'?'让'+x+'发文字声明，提醒球迷别付钱':type==='screen'?'让'+x+'只发座位表的表头，自己澄清':privateMaterial?'让'+x+'联系发布者更正，不公开原片':'让'+x+'发出完整对话，公开回应';
  const official=type==='phone'?'由球迷会收集付款凭证，向平台举报':type==='screen'?'让球迷会私下联系转发者撤图':'请球迷会核对原始材料，发文字说明';
- lines.push(say(staff,F.people[a].direct>0?x+'想自己说清楚。我们手里也有转发记录，要不要我们来办？':x+'担心自己一开口，反而把事情闹大。要不要我们来办？'));
+ if(F.people[a].direct>0)lines.push(A('教练，我想自己说清楚。'));
  return {title,lines,handles:staff,choice:[personal,official],basis:data};
 }
 
