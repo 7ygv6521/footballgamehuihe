@@ -1,3 +1,4 @@
+import {nextBeat} from './story-echo.js';
 import {subject,recentTopics,cost} from './story-memory.js';
 import {compose,quote} from './story-context.js';
 import {personal,agree,checkHome,finishGesture} from './private-life.js';
@@ -172,7 +173,8 @@ function brief(s,d){
  const heavy=F.rhythm.slice(-3).filter(v=>v[3]).length>=2;
  // After two requests a small, self-contained moment gets first refusal.
  // Keep pending consequences in the calendar; never synthesize a response.
- const e=regular&&heavy&&!L.homeLife?.pending?.length
+ const echo=regular&&nextBeat(L,F,L.book,d,draw);
+ const e=echo?echo:regular&&heavy&&!L.homeLife?.pending?.length
    ?quick(L.book,F,d)||personal(s,F)
    :personal(s,F)||(regular?quick(L.book,F,d):null);
  if(!e)return false;

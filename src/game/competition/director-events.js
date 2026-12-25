@@ -402,7 +402,7 @@ function propose(C,m){
    const need=P(a)[preference[p.goal]]*(['escape','luck'].includes(p.goal)?-.65:.65);
    const recency=D.series.some(t=>t.motive===p.goal)?5:0;
    const equity=Math.min(6,last('core/'+r.id))*.27;
-   const score=f.urgency+need-6*cost(F.topics,subject({family:'request',audit:{mode:r.id}}),25)+P(u)[r.trait]*.48+equity-recency+rnd(p.id+r.id)*3.2;
+   const score=f.urgency+need-((['gift','auction','tag','custody'].includes(r.id))?11:6)*cost(F.topics,subject({family:'request',audit:{mode:r.id}}),25)+P(u)[r.trait]*.48+equity-recency+rnd(p.id+r.id)*3.2;
    pool.push({p,f,r,u,score});
   }
  }
@@ -1316,7 +1316,7 @@ export function produce(b,F,m,fixture,stamp){
 
  const kinds=['request'];
  if(!has('clash')&&fresh('clash')>=2)kinds.push('clash');
- if(!has('object')&&Math.min(cost(F.topics,'property',19),cost(F.topics,'giveaway',26))===0)kinds.push('object');
+ if(!has('object')&&!cost(F.topics,'property',24)&&!cost(F.topics,'giveaway',24))kinds.push('object');
 
  if(!has('forecast')&&!cost(F.topics,'wager',22)&&(fresh('forecast')>1||C.rnd('predictYear')<.55))kinds.push('forecast');
  if(!has('visit')&&fresh('visit')>=3)kinds.push('visit');

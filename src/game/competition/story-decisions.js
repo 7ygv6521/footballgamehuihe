@@ -26,7 +26,7 @@ export function optionsFor(e,L,s,h){
    offer(2,'chance:apology','为上次失约道歉，不再许诺',angry,6);
  }else if(k==='身体'){
    offer(1,'rest:involve','让他旁听战术课，免去体能训练',rest&&A.firm>=0,2);
-   offer(2,'rest:delegate','由队医决定训练量，接受减量建议',h.streak>=10,2+A.duty);
+   offer(2,'rest:delegate','交给队医复查，由他决定训练量',h.streak>=10,2+A.duty);
    offer(1,'rest:self','让他自己定训练量，可能逞强',!angry,1+A.firm);
  }else if(k==='低谷'){
    offer(0,'dry:coach','你陪他看录像，找出能起脚的位置',true,1+A.care);
@@ -78,8 +78,9 @@ export function intervene(ctx){
  case 'chance:feedback':case 'dry:coach':{
    const yes=accepted(A,.65);
    if(code==='dry:coach')e.track=true;
+   else if(yes)e.feedback=true;
    boss(yes?1:-1);
-   return yes?x+'和你一起看完录像，记下了两处跑位。':x+'合上电脑，说今天听不进去了。';
+   return yes?code==='chance:feedback'?x+'记下了你指出的跑位问题，下次出场再看。':x+'和你一起看完录像，记下了两处跑位。':x+'合上电脑，说今天听不进去了。';
  }
  case 'chance:peer':{
    const yes=talk();if(yes)friends(1);else boss(-1);
@@ -101,6 +102,7 @@ export function intervene(ctx){
  }
  case 'rest:self':{
    const ease=chance(.5+.10*A.duty-.11*A.firm);
+   e.load=ease?'light':'full';
    if(ease){boss(1);return x+'主动减量，提前结束了训练。'}
    if(chance(.34+.035*(L.H[a].streak-8))){A.rest=1;official(-1);return x+'坚持练完全程，队医建议下场少用他。'}
    boss(1);return x+'完成了正常训练，感谢你让他自己做决定。';

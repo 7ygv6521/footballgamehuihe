@@ -204,7 +204,7 @@ function handle(){
      // Compare persistent outcomes without title, dialog, or selected option.
      seen.add(JSON.stringify([test.world.contracts[e.a],person.chance,person.rest,person.scars,person.gear,done.effects,done.left,done.assistReview,done.review,done.track,test.life.calls]));
     }
-    add(key);add('branchCount/'+seen.size);
+    add(key);add('branchCount/'+seen.size);if(seen.size===1)add('equivalent/'+e.k);
    }
   }
   response(s,e.id,choose(e));normal++;
@@ -324,6 +324,13 @@ for(year=1;year<=10;year++){
     assert(previous.fight||(previous.escalation?.failed&&previous.escalation.pair<0&&previous.escalation.reason));
     assert(!h.some(t=>t.id<e.id&&t.k==='转会'&&t.a===e.a));add('transferCause');
    }
+   if(e.origin){
+    const earlier=s.life.history[e.origin-1];
+    assert(earlier.id<e.id&&earlier.year===e.year&&earlier.a===e.a&&earlier.b===e.b);
+    const g=s.weeks.flatMap(w=>w.games).find(t=>t.id===q.before?.id);
+    assert(q.before.day===e.audit.fixtureDay&&g.lineups[s.club].some(v=>v[0]===e.a));
+    assert(!h.some(v=>v.id<e.id&&v.origin===e.origin));add('thread/'+e.key);
+   }
    if(e.keepsake){
     const source=s.life.history[e.keepsake-1];
     assert(source.a===e.a&&source.k==='闪光'&&source.j===0&&source.result.includes(e.item));
@@ -430,7 +437,7 @@ for(year=1;year<=10;year++){
    if(e.k==='婚礼'&&e.leave)assert(!s.weeks.flatMap(w=>w.games).find(g=>g.id===e.fixture.id).lineups[s.club].some(v=>v[0]===e.a));
    if(e.k==='手记'&&e.later)assert(e.follow);
    if(e.lines.some(l=>typeof l==='string'&&/undefined|NaN|\[object Object\]/.test(l)))throw Error(e.title);
-   examples.push({year,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
+   examples.push({year,origin:e.origin,row:e.row,channel:e.issue?.channel,branch:e.policy,actions:e.options?.map(v=>v.code)||e.actions,parent:e.prev||e.issue?.parent,mode:e.audit?.mode,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
  }
  yearsLog.push([h.length,h.filter(e=>!e.prev).length,h.filter(e=>e.choices.length>0).length,h.filter(e=>e.follow).length,h.filter(e=>e.family==='private').length,h.filter(e=>e.family==='private'&&e.choices.length).length]);
  const roots=s.life.history.filter(e=>e.year===year&&!e.prev);

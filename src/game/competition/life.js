@@ -504,7 +504,7 @@ export function dayLife(L,s,d,H,choose){
    if(L.focus===c&&!A.scars[t.boss]&&k!=='婚礼'){
     const topics=recentTopics(L,c);
     if(k==='物品'){
-     if(!A.gear.some(v=>!v.used)&&cost(topics,'property',16))continue;
+     if(!A.gear.some(v=>!v.used)&&(cost(topics,'property',27)||cost(topics,'giveaway',24)))continue;
     }else if(['身体','低谷','闪光','机会','续约','采访','交棒','兴趣','聚餐','公益'].includes(k)){
      const urgent=k==='低谷'&&h.dry>=10||k==='闪光'&&h.prevGoals>=3||k==='身体'&&h.streak>=12;
      if(!urgent&&cost(topics,subject({k}),k==='续约'?24:19))continue;
