@@ -47,7 +47,7 @@ export function readDate(b,F,m){
   p.priorDry=p.dry;p.dry=line[1]?0:p.dry+1;
  }
  const past=b.games.slice();
- b.games.push({r,kind,op,gf,ga,date,keeper:us.find(t=>squad[t[0]]?.[1]===0)?.[0]});
+ b.games.push({r,kind,op,gf,ga,date,lineup:us.map(([id,g,a])=>[id,g,a]),keeper:us.find(t=>squad[t[0]]?.[1]===0)?.[0]});
  const won=gf>ga||gf===ga&&m.pen===team,loss=gf<ga||gf===ga&&m.pen!=null&&m.pen!==team;
  const firstKeeper=b.games.at(-1).keeper;
  const recent=acts.filter(e=>e.y===y&&e.d<=date);

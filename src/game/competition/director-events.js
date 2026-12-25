@@ -1892,12 +1892,55 @@ function squadMoment(C){
     });
    }
  }
+ // Real tape, not a predicted result. Only use the last completed meeting
+ // and the players who actually appeared in it.
+ if(q.training&&q.after){
+  const op=q.after.op,against=F.clubs[op];
+  const film=b.games.findLast(g=>g.op===op&&g.lineup&&g.date<date);
+  if(film&&!D.briefs.some(t=>t.op===op)){
+   const rows=film.lineup.filter(([i])=>ids.includes(i));
+   const prefix='下场对'+against+'。录像室里放的是双方上次交手，本队'+film.gf+'比'+film.ga+'。';
+   const keeper=rows.find(([i])=>C.role(i)===0)?.[0];
+   const mate=(a,test=()=>true)=>rows.find(([i])=>i!==a&&test(i))?.[0];
+   for(const [a,g,assist] of rows){
+    const z=mate(a),x=N(a);if(!z)continue;
+    const y=N(z);
+    if(g>0&&film.gf<film.ga)offer('consolation',a,z,1,()=>['从中圈开球看起',[prefix,say(a,'我的进球可以快进。'),say(z,'什么时候这么谦虚了？'),say(a,'那球我看过几十遍了。可再开球以后，我们怎么又把球丢了？')],0]);
+    if(g>=2)offer('marked',a,z,1,()=>['这回谁盯谁',[prefix,x+'上次进了'+g+'球。助教在战术板上把两块对手的磁铁挪到他身边。',say(a,'还没踢呢，先给我上双保险？'),say(z,'先别挪开。教练，我从他旁边插进去。')],0]);
+    if(assist>0)offer('pause',a,z,1,()=>['录像里漏掉的一秒',[prefix,x+'上次有'+assist+'次助攻。录像从他出球的一刻开始。',say(a,'往前倒一秒。'),say(z,'想看你怎么抬头观察的？'),say(a,'我想知道当时身后有没有人。那一脚我是真没敢回头。')],0]);
+    const waiting=ids.find(i=>C.role(i)===C.role(a)&&!rows.some(([v])=>v===i));
+    if(waiting)offer('standin',waiting,a,1,()=>['这次我演谁',[prefix,N(waiting)+'上次没出场，助教让他在分组时模仿对手。',say(waiting,'我能先问清楚吗？这是在帮他备战，还是我自己也有机会？'),say(a,rel(a,waiting)>0?'咱俩轮流来，我也想知道你看到了什么。':'这话你得问教练。')],0]);
+    if(keeper&&a!==keeper&&C.role(a)===1&&film.ga===0)offer('sound',keeper,a,1,()=>['零封的原声',[prefix,x+'请助教打开原声，想听上回站位是谁喊的。',say(keeper,'算了吧。'),say(a,'怎么了？'),say(keeper,'那场我一直叫错你的名字。')],0]);
+    if(C.role(a)===1&&film.ga>=3)offer('board',a,z,1,()=>['两块磁铁',[prefix,'助教让大家把丢球前的位置摆回去。'+x+'和'+y+'把磁铁放在了同一个地方。',say(a,'你也觉得那儿缺人？'),say(z,'我以为那儿有你。')],0]);
+    if(film.gf===0&&C.role(a)===3)offer('blank',a,z,1,()=>['从没拿到球的人看起',[prefix,'上次没进球，'+x+'要看自己跑到位却没接到球的片段。',say(z,'你把时间报给我。'),say(a,'先暂停。你看，这一脚再晚半秒，我就越位了。')],0]);
+   }
+  }
+ }
+ if(q.recovery&&prev.length){
+  const game=b.games.at(-1);
+  if(game&&game.date===q.before?.day){
+   const rival=F.clubs[game.op];
+   for(const [a,g,as] of prev){
+    if(!ids.includes(a))continue;
+    const h=F.record[a],x=N(a),p=b.people[a];
+    const z=prev.find(([i])=>i!==a&&ids.includes(i))?.[0];if(!z)continue;
+    const y=N(z);
+    if(h.now.played===1&&q.d>21)offer('firstShift',a,z,1,()=>['终于能拿走的背心',['昨天对'+rival+'是'+x+'本季第一次出场。队务催着回收热身背心。',say(a,'能不能给我留这件？'),say(z,'比赛球衣不留，留背心？'),say(a,'这件穿的时间更长。')],0]);
+    if(g&&h.lastScoringGap>=4)offer('drought',a,z,2,()=>['那张纸终于撕了',[x+'连续'+h.lastScoringGap+'次出场没进球，昨天对'+rival+'终于进了。'+y+'撕下了柜门里的纸。',say(a,'你替我记着呢？'),say(z,'我记的是哪几句话不能再拿来安慰你。')],0]);
+    if(g&&as)offer('both',a,z,1,()=>['两个文件夹',['昨天对'+rival+'，'+x+'进了'+g+'球，还有'+as+'次助攻。今天助教让他挑一段给队友复盘。',say(z,'先讲助攻吧。'),say(a,'怎么不讲进球？'),say(z,'进球那段，你从更衣室到大巴已经讲三遍了。')],0]);
+    if(p.matches>0&&p.matches%25===0)offer('round',a,z,2,()=>['数字印在哪里',['昨天对'+rival+'后，'+x+'在球队的出场记录到了'+p.matches+'场。'+y+'提议送他一件印着数字的球衣。',say(a,'印背后吧。印前面的话，下次合影他们又要举我当比分牌。')],0]);
+    if(game.ga===0&&C.role(a)===0)offer('kit',a,z,1,()=>['不许洗的手套',['昨天零封了'+rival+'，'+x+'打算下一场照旧用这副手套。',say(z,'用哪副都行。你先从我包里拿出去。'),say(a,'我说要接着用，没说不洗。')],0]);
+    if(h.streak>=6&&C.role(a)!==0)offer('steps',a,z,1,()=>['恢复日的最后一段路',[x+'连续踢了'+h.streak+'场。队医让他今天少走些路。',say(z,'怎么停在这里了？'),say(a,'我在等电梯。昨天跑了一整场，今天就不跟楼梯较劲了。')],0]);
+    if(game.kind==='cup'&&game.gf===game.ga)offer('pens',a,z,2,()=>['没敢看完的点球',['昨天对'+rival+'的杯赛踢到了点球大战。'+x+'今天才把录像看完。',say(a,'我当时背过身去，靠听看台的声音猜。'),say(z,'猜得准吗？'),say(a,'不知道，两边的球迷都坐我后面。')],0]);
+   }
+  }
+ }
  const best=weight(options,v=>v.score);
  if(!best)return;
  const {a,z,create,tag}=best,[title,lines,effect]=create();
  const key='moment/'+tag;
  remember('moment',tag);mark(C,key,a,z);
- const audit={mode:'squad',a,z,shape:key,base:title};
+ const audit={mode:'squad',a,z,shape:key,base:title,op:q.training?q.after?.op:undefined};
  D.briefs.push(audit);
  return {a,b:z,key,family:'short',title,recall:'',lines,choices:[],effects0:effect?[[a,z,effect]]:[],audit,
    fixture:F.clubs[F.team],stamp:'第'+F.y+'季 · '+q.kind,date};
