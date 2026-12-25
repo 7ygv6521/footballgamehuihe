@@ -1,4 +1,4 @@
-name: Check original Pages origin for V6.7
+name: Verify served calendar release
 on:
   push:
     branches: [release/v6.7-safe-careers]
@@ -7,24 +7,38 @@ permissions:
   contents: read
   pages: read
 jobs:
-  check:
+  production:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: b55115edf1950e73adc37a8b7b52433f3d57ece9
           persist-credentials: false
-          sparse-checkout: |
-            .github/workflows
-            scripts
-      - name: Resolve publishing target
+          sparse-checkout: game-v6-7-world
+      - name: Verify original Pages host and compare public responses to release files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/$GITHUB_REPOSITORY/pages --jq '{html_url,build_type,source,status}' || true
-          gh api repos/$GITHUB_REPOSITORY/deployments?per_page=3 --jq '.[]|[.environment,.ref,.sha,.created_at]' || true
-          git grep -l 'game-v6-7-world\|deploy-pages' -- .github/workflows scripts | tail -30
-          for path in '' game-v6-7-world/career.html game-v6-7-world/career.js game-v6-7-world/main.js; do
-            curl --max-time 25 -sSL -o testpage -w '%{response_code} %{url_effective} %{size_download}\n' "https://7ygv6521.github.io/footballgamehuihe/$path"
-            head -c 145 testpage; echo
-            git hash-object testpage
+          set -euo pipefail
+          base=$(gh api repos/$GITHUB_REPOSITORY/pages --jq .html_url)
+          test "$base" = "https://7ygv6521.github.io/footballgamehuihe/"
+          for attempt in {1..26}; do
+            match=1
+            for path in index.html game-v6-7-world/career.html game-v6-7-world/index.html game-v6-7-world/career.js game-v6-7-world/main.js game-v6-7-world/career-worker.js; do
+              link=$path
+              case $path in
+                index.html) link="";;
+                *.js) if [[ $path != *worker.js ]]; then link="$path?v=6.7-calendar"; fi;;
+              esac
+              if ! curl -fsSL --max-time 15 "$base$link" -o response || ! cmp -s response "$path"; then
+                echo "Awaiting $path ($attempt)";match=0;break
+              fi
+            done
+            if test "$match" = 1; then
+              echo "TOTAL verified $base and all 5 career assets b55115edf1950e73adc37a8b7b52433f3d57ece9"
+              exit 0
+            fi
+            sleep 8
           done
+          exit 1
