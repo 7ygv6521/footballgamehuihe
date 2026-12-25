@@ -25,7 +25,7 @@ const begin=performance.now();
 const get=p=>players[p.id]??={id:p.id,name:p.name,career:[],attempts:{},club:-1,mem:[],miss:0};
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const median=a=>a.slice().sort((a,b)=>a-b)[Math.floor(a.length/2)];
-let s,year,r,slot,allMatches=0,full=0,engine=0,banned=0,checked=0;
+const cooldown={},items=[];let s,year,r,slot,allMatches=0,full=0,engine=0,banned=0,checked=0;
 const rng=(...x)=>seeded(hash([seed,year,r,...x].join('|')));
 const team=c=>s.world.clubs[c],person=id=>s.world.people[id];
 function lineup(c,w,source,f,fixture){
@@ -128,8 +128,16 @@ for(year=1;year<=10;year++){
  const roots=s.life.history.filter(v=>v.year===year&&!v.prev);
  const majors=roots.filter(v=>v.later),briefs=roots.filter(v=>v.family==='short');
  console.log("AUDIT",JSON.stringify({year,seed,n:roots.length,arcs:majors.length,short:briefs.length,kinds:roots.map(v=>v.k),chains:majors.map(e=>[e.family,e.outcome?.length,e.j,e.actors.length,e.effects.length,e.options.map(x=>x.code),e.audit?.fact]),stories:roots.filter(v=>v.family).map(e=>[e.family,e.audit.mode,e.audit.shape,e.title,e.outcome,e.audit.fact]),warm:briefs.filter(e=>e.audit.mode==='warm').length,decisions:roots.filter(e=>e.choices.length).length}));
- assert(roots.length>=21);assert(!s.life.book.pending);assert(majors.length>=5&&majors.length<=7);
+ assert(roots.length>=22&&roots.length<=30);assert(!s.life.book.pending);assert(majors.length>=6&&majors.length<=7);
  for(const e of majors){
+ const r=e.audit;
+ const core=e.family==='forecast'?e.family+'/'+r.mode:e.family==='network'?'cover-duty':e.family+'/'+r.mode;
+ const item=e.family==='forecast'?e.title:e.family==='request'?r.action:e.title;
+ assert(year-(cooldown[core]??-99)>=3,core);
+ cooldown[core]=year;
+ assert(!items.includes(item),item);items.push(item);
+ if(e.family==='request')assert(r.action&&r.motive&&r.fact);
+ 
  const quotes=e.paras.filter(v=>typeof v!=='string').map(v=>v.text);
  assert.equal(new Set(quotes).size,quotes.length);
 }
@@ -138,7 +146,7 @@ for(year=1;year<=10;year++){
  for(const v of roots.filter(v=>v.family)){
   assert(v.actors.every(i=>s.life.people[i]));
   assert(!v.effects.some(e=>Math.abs(e.now)>2));
-  if(v.later&&year<=3)console.log("SAMPLE",JSON.stringify([v.title,v.contextText,v.lines,v.answer,v.result,v.follow]));
+  if(v.later&&year<=10)console.log("SAMPLE",JSON.stringify([v.title,v.contextText,v.lines,v.answer,v.result,v.follow]));
  }
  assert(briefs.filter(e=>e.audit.mode==='warm').length<=1);
  assert(!/undefined|NaN|\[object Object\]/.test(JSON.stringify(roots)));
