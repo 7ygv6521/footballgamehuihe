@@ -97,6 +97,7 @@ function career(){
    const w=currentWeek(s);
    let left=80;
    while(!advanceDate(s,table(s))){assert(--left>0);ready()}
+   if(process.env.LEGACY==='1'&&!fixtures)fs.writeFileSync('snaps/00.json',JSON.stringify({...s,revision:5,session:'legacy-before-kickoff'}));
    for(const f of w.games.filter(f=>f.away!==null)){
     play(w,f);
     if(process.env.LEGACY==='1'&&fixtures===1){
