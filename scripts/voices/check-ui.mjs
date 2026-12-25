@@ -6,11 +6,11 @@ const page=await browser.newPage({viewport:{width:1280,height:850}});
 const errors=[];
 page.on('pageerror',err=>{errors.push(err.message);console.log('BROWSER ERR',err.message)});
 page.on('dialog',dialog=>dialog.accept());
-const address='http://localhost:8153/game-v6-6-world/career.html';
+const address='http://localhost:8153/game-v6-7-world/career.html';
 const load=async name=>{
  await page.goto(address);
  const snap=JSON.parse(fs.readFileSync(name+'.json'));snap.world.parallel=false;snap.session='session1';
- await page.evaluate(s=>localStorage.setItem('football-v66-1',JSON.stringify(s)),snap);
+ await page.evaluate(s=>localStorage.setItem('football-v67-1',JSON.stringify(s)),snap);
  await page.goto(address+'?return=1');
 };
 page.setDefaultTimeout(5000);
@@ -45,7 +45,7 @@ try{
    if(name==='dialog')await click('lifeOk');
    await page.locator('#life-scene[open]').waitFor({state:'detached'});
    await page.reload();await page.locator('#life-scene[open]').waitFor({state:'detached'});
-   assert(await page.evaluate(()=>{const L=JSON.parse(localStorage.getItem('football-v66-1')).life;return !L.stage&&!L.note}));
+   assert(await page.evaluate(()=>{const L=JSON.parse(localStorage.getItem('football-v67-1')).life;return !L.stage&&!L.note}));
    console.log('STORY UI',name);
  }
  console.log('BROWSER PASS',JSON.stringify(errors));
