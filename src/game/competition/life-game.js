@@ -161,7 +161,7 @@ function stage(s,F,e){
   L.stage={...e,paras};return;
  }
  (L.lastChapter??={})[e.a]=s.season*130+e.date;
- const reminder=e.plan?.claim?L.people[e.a].name+'想'+e.plan.claim.first+'。'+(['stake','rescue','swap'].includes(e.plan.mode)?'当时提到的条件是“'+e.plan.other.do+'”。':''):e.plan?.label?'预测是“'+e.plan.label+'”':e.family==='object'?e.lines.map(v=>typeof v==='string'?v:L.people[v.id].name+'说“'+v.text+'”').slice(0,1).join(''):'';
+ const reminder=e.plan?.reminder|| (e.plan?.claim?L.people[e.a].name+'想'+e.plan.claim.first+'。'+(['stake','rescue','swap'].includes(e.plan.mode)?'当时提到的条件是“'+e.plan.other.do+'”。':''):e.plan?.label?'预测是“'+e.plan.label+'”':e.family==='object'?e.lines.map(v=>typeof v==='string'?v:L.people[v.id].name+'说“'+v.text+'”').slice(0,1).join(''):'');
  const actors=[...new Set([e.a,e.b,t.boss,...(e.participants||[]),...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
  const lines=paras.map(v=>typeof v==='string'?v:v.name+'：“'+v.text+'”');
  L.stage={...e,reminder,id:L.serial+1,k:'手记',year:s.season,c,day:e.date,coach:t.boss,actors,paras,lines,contextText:e.recall,
