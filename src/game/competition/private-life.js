@@ -1,6 +1,6 @@
 // Private lives share the game's people, dates and relationships. Only the
 // player's club is narrated. No random draw from the match engine is used.
-import {reserve,available} from './routine.js';
+import {reserve} from './routine.js';
 import {hash,years,bond} from './talent.js';
 const roll=(...parts)=>(hash(parts.join('|'))>>>0)/4294967296;
 const choose=(xs,r)=>xs[Math.floor(r*xs.length)];
@@ -36,10 +36,9 @@ function household(s,W,id,age,salary,median){
  return p;
 }
 function world(s,F){
- const L=s.life,W=L.homeLife??={people:{},seen:{},last:{},bonds:[],pending:[],season:0};
+ const L=s.life,W=L.homeLife??={people:{},seen:{},last:{},pending:[],season:0};
  if(W.season!==F.y){
-   W.season=F.y;W.these=[];W.ends=[];W.cast=[];W.decisions=0;W.routed=roll('contacts',s.world.seed,F.y)<.3?1:0;W.asides=0;W.fresh=0;W.startCap=(s.world.seed+F.y)%2?1:2;W.lastDay=-10;
-   W.bonds=W.bonds.filter(v=>F.y-v.y<5&&!v.used);
+   W.season=F.y;W.these=[];W.ends=[];W.cast=[];W.decisions=0;W.routed=0;W.asides=0;W.fresh=0;W.startCap=roll('invitations',s.world.seed,F.y)<.27?2:1;W.lastDay=-10;
    for(const [k,n] of Object.entries(W.seen))if(F.y-n>=10)delete W.seen[k];
  }
  return W;
@@ -49,7 +48,7 @@ const tasks={
  pet:['一只限量版球鞋','一副降噪耳机','一只新买的皮包','一条手工围巾','一双没拆吊牌的手套','一只皮质相机套','一件刚到货的复古球衣','一顶签过名的帽子'],
  car:['一辆双门跑车','一辆加长越野车','一辆只有两个座位的老爷车','一辆贴了哑光车膜的敞篷车','一辆顶着行李箱的旅行车','一辆亮黄色的跑车','一辆比车位还宽的越野车','一辆低得几乎贴地的轿跑'],
  stream:['赛车游戏','双人闯关','格斗游戏','一款做饭游戏','舞蹈游戏','一款推理游戏','钓鱼游戏','足球游戏'],
- family:['租房押金','搬家费','第一学期的学费','驾校报名费','换工作期间的房租','新家的家具款','房屋维修费','工作电脑的首付'],
+
  party:['生日派对','婚前聚会','新居派对','同学聚会','露台烧烤','小型演唱会的散场聚会','私人电影放映会','化装舞会'],
  tickets:['演唱会内场票','魔术秀前排票','喜剧专场的票','音乐节通票','首映礼邀请函','乐队巡演的票','车展的贵宾票','话剧首演的票'],
  home:['一套靠近训练基地的公寓','一套带院子的小房子','一套能看见江景的房子','一套靠近地铁口的公寓','一套带地下车位的房子','一套有隔音室的公寓','一套能养宠物的房子','一套精装复式'],
@@ -59,9 +58,9 @@ const tasks={
  reunion:['一桌老同学','原来的街坊','以前的室友','一群儿时的玩伴','当年的邻居','以前的同事','小学同学','几位老朋友']
 };
 const out=new Set(['dinner','pet','car','party','landing','reunion']);
-const support={dinner:'partner',pet:'friend',car:'agent',stream:'friend',family:'sibling',party:'friend',tickets:'sibling',home:'partner',post:'agent',gift:'agent',landing:'sibling',reunion:'friend'};
-const favorKinds=new Set(['pet','landing','dinner','car','home']);
-const means={dinner:['privacy','credit'],pet:['damage'],car:['privacy','damage'],stream:['late','privacy'],family:['loan'],party:['late','privacy'],tickets:['seat'],home:['address'],post:['post'],gift:['ad'],landing:['pickup'],reunion:['bill']};
+const support={dinner:'partner',pet:'friend',car:'agent',stream:'friend',party:'friend',tickets:'sibling',home:'partner',post:'agent',gift:'agent',landing:'sibling',reunion:'friend'};
+
+const means={dinner:['privacy','credit'],pet:['damage'],car:['privacy','damage'],stream:['late','privacy'],party:['late','privacy'],tickets:['seat'],home:['address'],post:['post'],gift:['ad'],landing:['pickup'],reunion:['bill']};
 function refreshHouseholds(s,F,W){
  const L=s.life;
  const team=s.world.clubs[s.club],salary=id=>s.world.contracts[id].wageK;
@@ -88,127 +87,38 @@ function candidates(s,F,W,R,profiles){
   const motives={
     dinner:paired?1.1+.17*p.care:0,pet:h.dog?1.4:0,
     car:age>=20&&(h.rise||w>=high)&&adult?1.15+(h.rise?.8:0)+.16*p.direct:0,
-    stream:1.15+(age<24?.6:0)-.09*p.duty,family:adult&&w>=mid&&h.sibling.bold&&(h.rise||age>=25)?1+.17*p.care:0,
+    stream:1.15+(age<24?.6:0)-.09*p.duty,
     party:adult&&visible?1.14+.18*p.direct:0,tickets:visible?1.1+.09*p.care:0,
     home:paired&&(newHere||s.world.contracts[a].until===F.y||h.rise||h.apart)?1.5:0,
     post:visible?1+.15*p.direct:0,gift:adult&&(visible||h.rise)?1.05+.15*p.aim:0,
     landing:newHere&&q.d<68?1.8:0,reunion:adult&&(age>=24||h.rise)?1.1+.12*p.direct:0
   };
   for(const [kind,m] of Object.entries(motives)){
-   if((kind==='family'||kind==='post')&&W.last[kind]>=F.y-9)continue;
+   if((kind==='post')&&W.last[kind]>=F.y-9)continue;
    if(m<=0||W.these.includes(kind)||W.last[kind]>=F.y-1||W.last[kind+'/'+a]>=F.y-4)continue;
    if(out.has(kind)&&(!adult||!q.free))continue;
-   if(q.road&&(!room||!['post','stream','tickets','family'].includes(kind)))continue;
+   if(q.road&&(!room||!['post','stream','tickets'].includes(kind)))continue;
    if(!q.road&&!q.free&&!q.training&&!q.recovery)continue;
    if(kind==='stream'&&(!q.road&&!q.free||age<18))continue;
    const roles=nearby.filter(u=>u.id!==a&&!W.cast.slice(-2).includes(u.id)&&
      (!q.road||room.includes(u.id))&&(!out.has(kind)||u.age>=18)&&
      (kind!=='stream'||u.age>=18)&&(kind!=='car'||u.age>=18)&&
-     (kind!=='family'||u.w>=mid)&&(kind!=='home'||!newHere||s.world.contracts[u.id].since<F.y));
+     (kind!=='home'||!newHere||s.world.contracts[u.id].since<F.y));
    if(!roles.length)continue;
-   const owed=b=>W.bonds.find(t=>t.from===b&&t.to===a&&!t.used);
-   const u=best(roles,u=>R('peer'+a+u.id+kind)+.22*F.rel(a,u.id)+.12*u.p.care+(owed(u.id)?1:0)-.26*W.cast.filter(i=>i===u.id).length);
-   if(kind==='family'&&h.unpaid)continue;
-   const channels=means[kind].filter(t=>(kind!=='car'||t!=='damage'||u.home.car)&&!W.ends.includes(t)&&(t!=='late'||!q.road||kind==='stream'));
+   const u=best(roles,u=>R('peer'+a+u.id+kind)+.22*F.rel(a,u.id)+.12*u.p.care-.26*W.cast.filter(i=>i===u.id).length);
+   // A host forgetting an invoice or posting private pictures is an
+   // occasional property of that contact, not every club's checklist.
+   const channels=means[kind].filter(t=>roll('incident',s.world.seed,a,kind,t)<.042&&(kind!=='car'||t!=='damage'||u.home.car)&&!W.ends.includes(t)&&(t!=='late'||!q.road||kind==='stream'));
    channels.sort((i,j)=>(W.seen['first/'+kind+i]||0)-(W.seen['first/'+kind+j]||0)+R('topic'+a+i)-R('topic'+a+j));
    if(!channels.length)continue;
-   if(W.routed>=1&&(W.fresh>=W.startCap||!channels.some(t=>!W.seen['first/'+kind+t])))continue;
+   if(W.fresh>=W.startCap||W.seen['first/'+kind+channels[0]])continue;
    const pool=tasks[kind].filter((item,i)=>!W.seen[kind+'/'+i]);
    if(!pool.length)continue;
-   const weight=(W.fresh<W.startCap&&!W.seen['first/'+kind+channels[0]]?1.6:0)+m+(h.apart&&kind==='home'?.8:0)+R('want'+kind+a)*1.65+(out.has(kind)?.9:0)+(owed(u.id)?.4:0)-(W.cast.includes(a)?.45:0);
-   list.push({a,b:u.id,kind,weight,visible,age,w,mid,high,newHere,item:choose(pool,R('item'+a+kind)),channel:channels[0],owed:owed(u.id)});
+   const weight=(W.fresh<W.startCap&&!W.seen['first/'+kind+channels[0]]?1.6:0)+m+(h.apart&&kind==='home'?.8:0)+R('want'+kind+a)*1.65+(out.has(kind)?.9:0)-(W.cast.includes(a)?.45:0);
+   list.push({a,b:u.id,kind,weight,visible,age,w,mid,high,newHere,item:choose(pool,R('item'+a+kind)),channel:channels[0]});
   }
  }
  return best(list,x=>x.weight);
-}
-
-
-// A player may use a personal connection to secure something for another
-// person. Availability, the price of the favour, and who actually gets it
-// are resolved separately. This competes with the incident routes above.
-const access={
- dinner:['约到一张一直订不到的双人桌','餐厅经理','预订','店里的熟客','包间','约会'],
- car:['拿到新车的首批试驾资格','车行经理','试驾名额','车行的客户','试驾区','新车'],
- tickets:['拿到一张留给演出嘉宾的票','演出方','门票','等候补票的人','内场','演出'],
- pet:['预约一位排到月底的宠物摄影师','摄影师','拍摄名额','排队的宠物主人','摄影棚','宠物照'],
- party:['多要一张私人聚会的请柬','主人','请柬','其他客人','宴会厅','聚会'],
- stream:['拿到游戏内测的一组邀请码','运营方','邀请码','其他玩家','游戏群','内测'],
- home:['争取到一套公寓的优先看房权','中介','看房名额','其他租客','看房群','搬家'],
- gift:['订到一件还没公开发售的新品','品牌经理','预购资格','其他买家','会员群','新品'],
- landing:['约到一辆能放下全部行李的商务车','租车行','用车名额','其他乘客','接机群','接机'],
- reunion:['给老同学聚会订一间独立包房','餐馆老板','包间','店里的其他客人','餐厅','聚餐']
-};
-const roles={friend:'老友',sibling:'表亲',agent:'经纪人',partner:'恋人'};
-function arrange(F,W,v,R){
- const {a,b,kind,owed}=v,{schedule:q,people:P}=F;
- const row=access[kind];if(!row||W.routed>=1)return;
- const [goal,host,thing,others,place,label]=row;
- const guest=W.people[a][support[kind]],g=guest.name,role=roles[support[kind]];
- const x=P[a].name,y=P[b].name,ty=F.y;
- const help=R('help')<prob(.52+.12*P[b].care+.13*F.rel(a,b)+(owed?.23:0));
- const candidates=F.fit.filter(i=>i!==a&&i!==b&&P[i].lastAction<F.y*130+q.d-1&&!W.cast.slice(-2).includes(i)&&F.squad[i][2]>=18);
- const c=!q.road&&best(candidates,i=>R('third'+i)+.2*F.rel(b,i)+.15*P[i].direct);
- const z=c&&P[c].name;
- const fit={borrow:!!c,trade:v.visible&&!['party','stream'].includes(kind),media:v.visible&&guest.private&&!['party','home','dinner'].includes(kind),bid:(guest.bold||P[a].aim>=1)&&!['stream','party'].includes(kind),
-  return:!!owed,swap:!!c&&!['party','reunion','landing'].includes(kind)&&F.rel(a,c)>=0,guestbook:P[b].direct>=0&&!['stream','party'].includes(kind),refuse:!help&&!['party','reunion','landing','home'].includes(kind),boast:v.visible&&!['home','dinner','party','landing','gift'].includes(kind),inside:!!c&&P[c].care>=0};
- const options=Object.keys(fit).filter(mode=>fit[mode]&&!W.seen['route/'+kind+'/'+mode]&&!(W.last['route/'+mode]>=ty-9));
- const mode=best(options,i=>R('mode'+i)+(i==='return'?2:i==='refuse'?.22:0)-.4*(W.last['route/'+i]||0));
- if(!mode)return;
- const evidence=owed&&mode==='return'?'第'+owed.y+'季，'+owed.what+'。'+y+'还欠'+x+'一次人情。':'';
- const call=role+g;
- const lead=({dinner:call+'想和'+x+'安静吃顿饭。',car:call+'想安排一次试驾。',tickets:call+'想看一场演出。',pet:x+'想给狗“'+W.people[a].dog+'”拍一套照片。'+call+'挑了一家影棚。',party:call+'想带朋友参加聚会。',stream:call+'听说一款新游戏要内测了。',home:call+'想搬到离工作近一点的地方。',gift:call+'正在打听新品发售的消息。',landing:call+'要来这座城市，光托运就有三个箱子。',reunion:call+'在张罗一次同学聚会。'})[kind];
- const lines=[(q.road?'客场酒店里，':q.free?'休息日，':'')+x+'收到一条消息。'+lead,x+'知道'+y+'认识'+host+'，想请他帮忙'+goal+'。'];
- let problem=false,official=F.assistant,aim,fix,loss,request,first,second,what,end,title,third=null,delta=0;
- switch(mode){
- case 'return':
-  title='还人情的机会';lines.push(say(b,'你总算肯开口了。我还以为得等到退役。'));
-  end=help?y+'把事情办妥，在两人的聊天里翻出当年的消息，回了个“已还”。':host+'没有松口。'+y+'认真补了一句：“这次不算还了。”';
-  delta=help?1:0;break;
- case 'refuse':
-  title='企图走后门';lines.push(say(b,'认识。上次找他办事，我现在都没敢点开他的语音。'));
-  end=x+'决定自己排队。'+call+'回了一张截图：“早知道不等你了，我刚才排在你前面。”';break;
- case 'borrow':
-  title='到底替谁开口';third=c;lines.push(y+'转头又找了'+z+'。原来他和'+host+'只有一面之缘。',say(c,'都说是替朋友问。你俩先告诉我，最后是谁欠我这个人情？'));
-  if(F.rel(c,b)+P[c].care>=1){end=z+'帮忙办妥了。'+y+'答应这份人情由自己来还。'+x+'这才知道，原来还有第三个人。';what={from:b,to:c,note:z+'帮'+y+'协调'+thing};}
-  else end=z+'没有替他开口。'+x+'看着三个人的聊天记录：“咱们认识的人，好像全在这个群里了。”';break;
- case 'swap':
-  title='两个人都在等';third=c;
-  lines.push(host+'答应只留一份'+thing+'。'+z+'已经在排队了。',say(c,'我上星期就登记了。怎么你问了一句，排在我前面了？'));
-  if(P[a].care+F.rel(a,c)>0){end=x+'主动退出。'+z+'发来截图，特意把那一行申请日期圈了起来。';what={from:c,to:a,note:x+'把'+thing+'让给了'+z};}
-  else{end=host+'按登记顺序处理。'+z+'排回原位，转身取消了对'+x+'的关注。';delta=-1}
-  break;
- case 'inside':
-  title='别再替我打听';third=c;
-  lines.push('没等'+y+'回复，'+z+'也去找了同一个人。',say(b,'你还找了几个人？'),say(a,'就你一个。我只是在车上跟他说过这件事。'));
-  end=host+'发来一条语音：“给我个准话。是只办一件事，还是全队都要？”';break;
- case 'guestbook':
-  title='通讯录撞车';lines.push(say(b,'等我找到电话就行。你别自己联系，显得咱们特着急。'));
-  end=y+'刚按下拨号键，'+call+'就发来了消息：“我已经联系上了。对方说有位球员把他存成了外卖，刚问他多久送到。”';break;
- case 'bid':
-  title='说好的原价';lines.push(call+'让'+x+'出双倍价钱试试。',say(b,'先别说双倍。我一直跟人家说你挺会过日子。'));
-  end=host+'把双倍的提议退了回来：“你们这行我不懂。我们这儿真不竞价。”';break;
- case 'trade':
-  title='签一个还是签一箱';lines.push(host+'答应帮忙，条件是拿到全队的签名。',say(b,'我说先把要签的东西送过来。他说可以，问基地能不能进货车。'));
-  official=F.chair;request='东西送到基地了，门卫在问收不收。';first='让本人取消这笔交换';second='让俱乐部只接受自愿签名';fix=host+'同意不再把签名当条件。';loss=host+'取消了之前答应的安排。'+y+'以后不愿再做中间人。';
-  end=x+'自己回绝了。'+host+'没再提签名，只问他能不能帮忙取消那辆车。';break;
- case 'media':
-  title='镜头里的附加条件';lines.push(host+'要求拍一段带家人朋友出镜的宣传片作为交换。',call+'回了四个字：“别算上我。”',say(b,'我只说你会来，没说你们全家都能当演员。'));
-  official=F.chair;request='对方在催俱乐部确认出镜名单。';first='由本人撤回申请';second='让俱乐部拒绝捆绑拍摄';fix='对方撤掉了拍摄要求。'+g+'没有出镜。';loss='协商告吹，'+g+'决定自己另找办法。';
-  end=x+'谢绝了。'+g+'转发了一张表情包，画面里唯一的脸也打了马赛克。';break;
- case 'boast':
-  title='谁都认识我';lines.push(y+'把好消息发进群。随后，'+host+'却把'+x+'的名字贴到了宣传页上。',say(a,'标题写着我亲自带队。我现在连自己能不能去都不知道。'));
-  official=F.fan;request='球迷已经在问俱乐部怎么报名。';first='请当事人自己纠正消息';second='由球迷会统一澄清';fix='宣传页已撤下，球迷会通知了报过名的人。';loss='原帖删了，截图还在流传。'+x+'让'+y+'以后别替他答应任何事。';
-  end=y+'让对方撤掉宣传页。'+x+'截了张图给他：“我带什么队？排队？”';break;
- }
- const rollProblem=prob(.54+.08*P[a].firm-.14*F.rel(a,b)-.06*P[b].care);
- problem=!!request&&W.decisions<3&&R('petition')<rollProblem;
- const participants=third?[third]:[];
- if(problem){lines.push(say(official,request));participants.push(official)}
- else lines.push(end);
- W.routed++;W.seen['route/'+kind+'/'+mode]=ty;W.last['route/'+mode]=ty;
- return {title:label+' · '+title,lines,choices:problem?[{code:'personal',text:first},{code:'club',text:second}]:[],
-   participants,recall:evidence,issue:{variant:mode,channel:mode,problem,willing:help,handles:official,fix,loss,guest:g,role:support[kind],guestWantsPrivacy:guest.private,
-    paid:mode==='return'&&help,oldFavor:mode==='return'&&help?owed.id:null,newFavor:what,delta,third}};
 }
 
 
@@ -220,21 +130,54 @@ function revisit(s,F,W,R){
  const pool=[];
  W.read??={};
  for(const e of L.history.slice(-120)){
-  if(e.family!=='private'||(e.issue?.parent&&e.issue.channel!=='echo/balance')||W.read[e.id]||e.year*130+e.day+15>y*130+d)continue;
+  if(e.family!=='private'||(e.issue?.variant&&e.issue.variant!=='balance'&&e.audit?.kind!=='场外')||(e.issue?.parent&&e.issue.channel!=='echo/balance')||W.read[e.id]||e.year*130+e.day+15>y*130+d)continue;
   const {a,b,id}=e,p=W.people[a],o=e.issue;
   if(!F.fit.includes(a)||!p||!o||L.people[a].lastAction>=y*130+d-2)continue;
+  const elapsed=(y-e.year)*130+d-e.day;
   const home=F.fit.includes(b)&&L.people[b].lastAction<y*130+d-2;
   const moved=F.squad[b]&&F.squad[b][0]!==F.team;
   if(!home&&!moved)continue;
   const record=F.record[a],name=L.people[a].name,other=L.people[b].name;
   const recent=record?.latest===q.before?.day&&q.recovery&&record.prevGoals>0;
-  const helper=W.bonds.find(t=>!t.used&&t.id===id);
   const afterRise=p.rise&&y>e.year;
   const prior=e.outcome==='unresolved',k=e.audit.kind;
   const add=(key,score,title,lines,delta=0,flags={})=>{
+   // A stale candidate cannot be queued by an earlier branch either.
+   const limit=({morning:45,frame:60,twoCircles:120,secondTake:100,goBetween:45,dog:95,blur:80,moved:Infinity,balance:Infinity,clearBalance:Infinity})[key]??150;
+   if(elapsed>limit)return;
    if(W.seen['past/'+key]||!home&&!flags.remote)return;
    pool.push({id,a,b,score:score+R('chance'+key+id),key,title,lines,delta,flags});
   };
+  if(k==='场外'){
+   // Match or contract evidence, not elapsed time, determines the next beat.
+   if(!home)continue;
+   const pairPlayed=F.recent.some(row=>row[0]===b)&&F.recent.some(row=>row[0]===a);
+   if(o.channel==='life/gesture'&&e.outcome==='video'&&recent&&pairPlayed){
+    const together=F.rel(a,b)>=0&&R('copy'+id)<prob(.56+.09*L.people[b].care);
+    add('secondTake',4,'这次不用补录了',[
+     name+'在对阵'+record.oppo+'时进了球。庆祝之前，他先看了一眼'+other+'。',
+     together?say(b,'你往那边站，给我留点位置。'):say(b,'别看我，看镜头！'),
+     (together?'两个人一起':name)+o.detail+'。',
+     e.j===0?'晚上，孩子家里给他发来一张暂停画面。屏幕前的小孩也摆着同样的姿势。':'球迷会收到了一排模仿视频。'+other+'在其中认出了自己的父母。'
+    ],together?1:0);
+   }
+   if(o.channel==='life/empty'&&y===e.year+1&&s.world.contracts[a].until>e.year&&s.world.contracts[a].since<=e.year&&q.training){
+    add('unpacked',4,'续约以后',[name+'新赛季还留在队里，合同已经续上。'+other+'问起他客厅那个箱子。',say(a,'拆了。'),say(b,'总算能摆出来了。'),say(a,'结果才发现，架子还在上一个家里。')]);
+   }
+   if(o.channel==='life/screen'&&q.recovery&&q.before?.away&&pairPlayed){
+    add('frame',3,'只剩一块天花板',[
+     '从客场回来，'+name+'给'+other+'看了老朋友'+p.friend.name+'刚发来的截图。',say(b,'这回没拍到战术板吧？'),
+     say(a,'连我都没拍到。他说我俩聊了十分钟，终于知道酒店有几个烟感器了。')
+    ]);
+   }
+   if(o.channel==='life/clock'&&q.training&&record.streak>=3&&(e.year<y||record.latest>e.day)&&record.now.played>=3){
+    add('morning',3,'会议室第一名',[name+'最近连续三场都上了场。今天他比助教还早到会议室。',say(b,'这次没把手机落在车上？'),say(a,'没换闹钟。我妈现在每天早上给我打视频。'),say(b,'那你接完再睡呢？'),say(a,'她要看你。')]);
+   }
+   if(o.channel==='life/remote'&&recent&&pairPlayed&&o.third&&F.fit.includes(o.third)&&F.recent.some(row=>row[0]===o.third&&row[1])){
+    add('twoCircles',5,'这回两个都圈上',[name+'和'+L.people[o.third].name+'都在刚结束的比赛里进了球。表亲'+p.sibling.name+'又发来一段标记过的视频。',say(b,'看仔细，这次他说保证没圈错。'),say(o.third,'是没错。我俩都圈上了。')],0,{third:o.third});
+   }
+   continue;
+  }
   if(p.unpaid===id&&o.channel==='loan'&&(afterRise||recent||y>e.year)){
    const settle=afterRise||R('money'+id)<prob(.6+.11*L.people[a].duty+.06*F.rel(a,b));
    add('balance',5,'一条转账记录',[
@@ -256,13 +199,11 @@ function revisit(s,F,W,R){
     say(b,reunion?'不然你猜谁在回你？':'没换。那件事我也没忘。')
    ],reunion?1:0,{remote:true});
   }
+  // A reunion may wake up a long memory. A running joke or minor dispute
+  // needs a recent cause. Transfers and outstanding money are checked above.
   if(p.apart===e.year&&k==='home'&&prior&&y>e.year){
    const stay=s.world.contracts[a].until>y;
    add('apart',4,'地图上第三个点',[name+'的恋人'+p.partner.name+'发来了新地图。两处工作地点之间，多了一座车站。',say(a,stay?'合同还有一阵。我试着坐车过去，周末不用你一个人来回跑。':'这季合同到期。签之前，这次我会先跟家里商量。'),say(b,'把我上次给你的中介电话删了吧。他昨天还问我算不算成交。')]);
-  }
-  if(o.variant==='borrow'&&o.newFavor&&helper&&F.fit.includes(o.newFavor.to)&&q.training){
-   const c=o.newFavor.to;
-   add('third',3,'第三个人的名字',[name+'想请'+L.people[c].name+'吃饭，补上上次欠的人情。',say(b,'你别抢。上回是我开口请他帮的忙，说好了我来还。'),say(c,'饭就免了。训练完帮我搬个箱子。'),other+'把箱子拎起来才发现，里面装着整套哑铃。'],1,{who:c,clear:true});
   }
   if(!e.issue.variant&&halfYear(e,y,d)&&o.channel==='address'&&e.outcome==='settled'&&q.free){
    add('key',2,'帮忙搬家的代价',[p.partner.name+'选的新住处离两边的工作地点都不远。搬家那天，'+other+'来帮忙。',say(b,'你们说的是三栋六楼，还是六栋三楼？'),say(a,'三栋六楼。你按了谁家的门铃？'),say(b,'六栋。那家人让我顺便把旧沙发抬走。')],1);
@@ -270,7 +211,7 @@ function revisit(s,F,W,R){
   if(home&&recent&&p.dog&&k==='pet'&&!o.variant){
    add('dog',2,'比分下面那行字',[name+'进球以后，老友'+p.friend.name+'发来一张狗“'+p.dog+'”趴在电视前的照片。',say(b,'把镜头往左移一点。'),say(a,'你要看慢镜头？'),say(b,'我想看看它嘴里那件东西是不是我的。')]);
   }
-  if(home&&afterRise&&k==='reunion'&&!o.variant){
+  if(y===e.year+1&&home&&afterRise&&k==='reunion'&&!o.variant){
    add('raise',2,'涨薪的消息传得多快',[name+'刚涨了工资。'+other+'收到一张聚餐邀请，付款人那栏已经替'+name+'填好了。',say(b,'这次还去吗？'),say(a,'我去。我带了计算器，争取这次精确到每个人吃了几个虾。')]);
   }
   if(home&&W.people[b]?.car&&q.free&&k==='car'&&!o.variant&&o.channel==='damage'&&e.outcome!=='unresolved'){
@@ -326,7 +267,6 @@ function glimpse(s,F,W,R){
     if(roll('privateHabit',s.world.seed,a,key)>.31)return;
     jobs.push({a,z,key,generate,weight:R('select'+key)+.23*R('cast'+key+a)-.25*W.cast.filter(i=>i===a).length});
    };
-   add('tax',h.rise&&contract.wageK>other.wageK,()=>['工资条截图',[x+'把涨薪后的第一张工资条发给老友'+pal+'，原本想问问怎么报税。',say(a,'他回了我四个收款码。'),say(z,'借钱？'),say(a,'以前一起点外卖我欠的。他连满减都给我算清了。')]]);
    add('move',seen===0&&age>=18&&q.free&&s.world.contracts[z].since<F.y,()=>['空房间的回声',[x+'刚搬来，家里还没桌子。'+y+'帮他把外卖摆在两个行李箱上。',say(a,'房东说家具齐全。'),say(z,'房东是看你签了几年的合同才决定送几把椅子吗？'),P[z].care>0?y+'回去搬了张折叠桌来。':x+'给房东发了一段长达八秒的回声。'],P[z].care>0?1:0]);
    add('dogwalk',q.free&&h.dog&&age>=18&&F.squad[z][2]>=18&&P[a].direct<1,()=>['谁的回头率高',[x+'和'+y+'出门遛狗。路人喊了声“'+h.dog+'”，狗和主人都回了头。',say(z,'认识你的？'),say(a,'不认识。我戴了帽子，忘了给它也戴一顶。'),'对方蹲下去给狗拍了张照，手机递给了'+x+'：“麻烦你帮我们拍张合影。”']]);
    add('muted',q.road&&age>=h.partnerAge,()=>['静音键',['熄灯后，'+x+'和恋人'+partner+'视频。室友'+y+'已经换了三次睡姿。',say(z,'耳机戴了没？'),say(a,'戴了啊。'),say(z,'那我为什么还能听见你们讨论我打不打呼噜？')],P[z].firm>0?-1:0]);
@@ -335,7 +275,7 @@ function glimpse(s,F,W,R){
    add('fans',q.free&&rec.now.goals>=3&&age>=18&&F.squad[z][2]>=18&&P[a].direct>=1,()=>['买菜送的葱',[x+'和'+y+'一起买菜，摊主多送了一把葱。',say(a,'这算我最近进球的奖励吗？'),say(z,'你再仔细听听。'),'摊主追过来：“下场别再给我儿子支持的队进球了！”']]);
    add('rent',q.training&&contract.wageK>other.wageK*1.6&&age>=23&&F.squad[z][2]<=21,()=>['离基地十分钟',[y+'让'+x+'帮他打听附近的房租。'+x+'转给他一套熟人的空房。',say(z,'一个月？'),say(a,'一周。'),F.rel(a,z)>0?x+'收回了链接：“我替你问问能不能只租楼上一间。”':y+'把“离基地十分钟”改成了“离地铁十分钟”。']]);
    add('account',q.recovery&&rec.prevGoals>0&&rec.latest===q.before?.day,()=>['家庭群的赛后评分',[x+'昨晚进球后打开家庭群。置顶消息是表亲'+kin+'的投票：“谁把外婆的会员账号挤下去了？”',say(a,'全家都看了，就她没看着。'),say(z,'我手机里有回放。'),say(a,'她不要回放。她要把所有人的密码改了。')]]);
-   add('oldmate',q.road&&seen>=3&&P[a].care>=0,()=>['快递到付',['客场报到，前台把一个写着'+x+'名字的纸箱交给了室友'+y+'。',say(z,'你连住哪儿都告诉球迷了？'),say(a,'是我老朋友'+pal+'。他知道这次来这边，把我以前落他家的东西寄来了。'),'箱子里是旧充电器，外加一张按年计算的保管费清单。']]);
+   add('oldmate',q.road&&seen>=3&&P[a].care>=0,()=>['快递到付',['客场报到，前台把一个写着'+x+'名字的纸箱交给了室友'+y+'。',say(z,'你连住哪儿都告诉球迷了？'),say(a,'是我老朋友'+pal+'。他知道这次来这边，把我以前落他家的东西寄来了。'),'箱子里是他落下的充电器。手机已经换了三代，插头对不上了。']]);
    add('collector',q.training&&age>=29&&seen>=3,()=>['不对外出售',[x+'的老友'+pal+'在二手平台上发现了他刚入队时送给亲友的签名照。',say(z,'你还认得出是哪张？'),say(a,'背面写着“送给我最好的朋友”。他卖的时候连自己的名字都没遮。'),'卖家又发来消息，问'+x+'能不能证明是真迹。']]);
    add('boxes',q.free&&seen===0&&age>=19&&h.sibling.bold&&contract.wageK<other.wageK,()=>['刚到的新家',[x+'让表亲'+kin+'把他留在家里的换季衣服寄来。快递员在楼下等他，拎着一只鞋盒。',say(z,'装得下？'),say(a,'他说我现在挣得多了，衣服捐了。'),say(z,'那鞋呢？'),x+'掀开盒盖。里面是他从小攒到大的游戏卡。']]);
    add('disguise',q.free&&age>=20&&rec.now.goals>1&&h.partner.private&&h.partnerAge<=age&&P[a].direct<0,()=>['被认出来的原因',[x+'和恋人'+partner+'去逛夜市。帽子、口罩，连平时那件外套都换了。还是有个小孩跟着他们走了半条街。',say(z,'他认得你走路的样子？'),say(a,'我问了，他说街口只有我一个人拿着两串烤鱿鱼还戴口罩。')]]);
@@ -356,22 +296,170 @@ function glimpse(s,F,W,R){
   choices:[],issue:{variant:'aside',channel:id,delta},audit:{mode:'private',kind:'日常',channel:id,route:key,physical:false,road:q.road},booking:q.free?{ids:[a,z],d:q.d}:undefined};
 }
 
+
+// Private time belongs to the player. Select among situations made possible by
+// this date and this player's life. Compose the reaction only after casting.
+function encounter(s,F,W,R){
+ const q=F.schedule,d=q.d,P=F.people,L=s.life;
+ const ids=F.fit.filter(i=>P[i].lastAction<F.y*130+d-1&&!W.cast.slice(-2).includes(i));
+ const pool=[];
+ for(const a of ids){
+  const h=W.people[a],p=P[a],x=p.name,rec=F.record[a],age=F.squad[a][2],pos=F.squad[a][1];
+  if(!h||!rec||W.cast.includes(a))continue;
+  const b=q.road?F.rooms.find(v=>v.includes(a))?.find(i=>i!==a&&ids.includes(i)):
+    best(ids.filter(i=>i!==a),i=>.25*F.rel(a,i)+R('share/'+a+i)+.12*P[i].care);
+  if(!b)continue;
+  const y=P[b].name,young=age<20,adult=age>=18,familiar=F.rel(a,b)>0;
+  const atHome=q.free&&adult&&F.squad[b][2]>=18;
+  const played=rec.latest===q.before?.day&&!!F.recent.find(row=>row[0]===a);
+  const notable=rec.now.goals>=3||played&&rec.prevGoals>0;
+  const busy=q.tight&&q.recovery;
+  const pal=h.friend.name,kin=h.sibling.name,agent=h.agent.name;
+  const add=(key,eligible,make,priority=0)=>{
+   if(!eligible||W.seen['life/'+key]||roll('habit',s.world.seed,a,key)>(['addressBook','pickupTrain','trunk'].includes(key)?.11:.38))return;
+   pool.push({a,b,key,make,score:R('window/'+key)+.28*R('actor/'+a+key)+priority});
+  };
+  const A=t=>say(a,t),B=t=>say(b,t);
+  const habit=p.direct>=1,discreet=p.direct<0||p.duty>0;
+  const sound=choose(['把两只手举过头顶，做一对兔耳朵','假装拿着方向盘倒车入库','捏着鼻子，假装跳进游泳池'],R('gesture'+a));
+  const game=q.after&&F.clubs[q.after.op];
+  // Shared photos, chats and clips can spread through the actual squad.
+  // A third team-mate must be available and have a reason to join in.
+  const c=!q.road&&best(ids.filter(i=>i!==a&&i!==b&&F.rel(i,b)>0&&F.squad[i][2]>=18),
+      i=>F.rel(i,a)+P[i].direct*.2+R('chat/'+i+a));
+  const meeting=c&&P[c].name;
+  add('lecture',c&&q.training&&rec.now.played>1&&young&&P[c].direct>0,()=>{
+   const shared=F.rel(a,c)>0;
+   return {title:'家长群里多了两个人',third:c,lines:[
+    '表亲'+kin+'在学校介绍亲人的工作，想请'+x+'录一分钟视频。'+y+'举手机，'+meeting+'从旁边探进了头。',
+    say(c,'踢职业足球最重要的，是学会在车上睡觉。'),
+    A('我准备了两页稿子，你这一句都给我毁了。'),B('老师发消息来了。'),
+    shared?'老师想让三个人一起录，题目改成了《你们平时几点睡》。':x+'要求重录。'+meeting+'这回没入镜，只在门外举了张写着“记得说要好好学习”的纸。'],delta:shared?1:0};
+  });
+  add('remote',c&&q.recovery&&played&&F.recent.some(t=>t[0]===c)&&rec.prevGoals>0,()=>{
+   const assisted=F.recent.some(t=>t[0]===c&&t[2]>0);
+   const clip=assisted?'他也有助攻，镜头怎么全给你了？':'镜头拉近的时候，他正好跑过来。';
+   return {title:'家庭群里的慢镜头',third:c,lines:[
+    x+'给家里发了自己的进球视频。表亲'+kin+'剪成慢动作发回来，还配了音乐。',
+    B(clip),say(c,'你把视频从头放。'),A('我家里人明明说要把我圈出来。'),
+    '屏幕上那个红圈追着'+meeting+'跑了整整十秒。'+x+'的手机又响了。'+kin+'问他什么时候换的发型。']};
+  });
+  add('groupSeat',c&&atHome&&s.world.contracts[a].since===F.y&&s.world.contracts[b].since<F.y&&P[c].care>0,()=>{
+   const moved=F.rel(a,c)>0;
+   return {title:'新家离球场五分钟',third:c,lines:[
+    x+'约了中介看房，说走路五分钟就到球场。'+y+'看了定位，叫上住在附近的'+meeting+'一起去。',B('你让他指指，球场在哪儿？'),
+    say(c,'围墙后面。你要是能翻过去，三分钟都用不了。'),A('大门呢？'),
+    moved?meeting+'带他们绕到大门，用了半小时。回来的路上，'+x+'在那条街上又看中了一套。':'中介打开导航，把“步行”悄悄换成了“驾车”。'],delta:moved?1:0};
+  });
+  add('hat',c&&atHome&&notable&&h.friend.bold&&F.rel(a,c)>=0,()=>{
+    const talkative=P[c].direct>0;
+    return {title:'一眼就认出来了',third:c,lines:[
+     '休息日出门买东西，'+x+'怕被认出来，借了'+y+'的鸭舌帽。'+meeting+'在商场门口跟他们碰头。',
+     A('刚进门就有个小孩找我签名。'),B('我这帽子有这么出名吗？'),
+     say(c,talkative?'我就喊了一声你的名字，谁知道排队的人全回头了。':'你把帽子摘下来。'),
+     talkative?x+'把签字笔塞给'+meeting+'：“下一个叫你，你自己签。”':'帽子背后绣着'+y+'的号码。小孩指着'+y+'说：“我是想请他签。”']};
+  });
+  add('gesture',q.training&&game&&q.after.day-d<=7&&pos>=2&&rec.now.goals>0&&p.care>=0,()=>{
+   const crew=F.fan;
+   return {title:'进球以后记得做这个动作',lines:[
+    '一个小球迷寄给'+x+'一段视频，问他下场对'+game+'要是进了球，能不能学自己'+sound+'。',
+    A('我试一下。你先替我看看，像不像？'),
+    B(habit?'像。再来一遍，刚才只拍到了我的笑声。':'像。你确定进球以后还能记得住？'),
+    say(crew,'家长同意我们联系孩子。公开回应的话，只能拍球员。')],
+    choice:['让球员私下回一段视频','由球迷会公开回应，只拍球员'],handles:crew,match:'gesture',detail:sound};
+  },.14);
+  add('mute',q.road&&young&&p.duty>=0,()=>({
+   title:'明天上午九点交',lines:[
+    '客场酒店，'+x+'正对着衣柜录外语课作业，室友'+y+'在床上看对手的录像。',
+    B('你是怕我笑话你？'),A('我交了两遍，老师说后面一直有人喊“回去，回去”，听不清。'),
+    P[b].care>=0?y+'戴上了耳机。第三遍，老师终于听清了敲门查房的助教。':y+'把声音关了，改用枕头比划防线该往哪儿退。']}));
+  add('pickupTrain',atHome&&played&&p.care>=0,()=>{
+   const gameTalk=rec.prevGoals>0?'电视上刚好在放他的进球。':'电视上在重播他刚踢完的比赛。';
+   const reveal=habit||R('chat'+a)<.35;
+   return {title:'等下一班车',lines:[
+    x+'休息日去见老友'+pal+'，没赶上原定的车。候车时，旁边一家人认出了他，问他要不要凑桌吃点东西。',
+    reveal?x+'和他们拼了桌。'+gameTalk:x+'指了指叫号屏，说自己还得赶车。小孩递过来一张纸。',
+    B(reveal?'他们跟你聊什么？':'又有人找你签名？'),
+    A(reveal?(rec.prevGoals?'他们让我往边上坐坐。我挡着回放了。':'他们问我能不能听见看台上喊换人的声音。'):'他把检票口和车次抄给我了。还画了条路。')
+   ]};
+  });
+  add('clock',q.training&&p.duty<0&&age>=18&&R('late'+a)<.24,()=>({
+   title:'人到了，会议也散了',handles:F.assistant,
+   lines:['上午战术会结束，'+x+'才冲进会议室。'+y+'把一只还在响的手机递给助教。',
+    B('他把手机忘在车上了。闹钟倒是从头到尾都在。'),
+    A('我睡过头了。录像能让我再看一次吗？'),
+    say(F.assistant,'队规要求补课。要他自己说明，还是我单独跟他补？')],
+   choice:['让本人向全队说明，补完录像','请助教私下补课并核对到场时间'],
+   action:['自己站起来解释了迟到的原因','单独找他看了会议录像'],
+   yes:x+'带来了补记的跑位图。'+y+'在图上给停车场也画了个圈。',
+   no:x+'漏了最后一段。助教合上电脑，让他明天再来。'}));
+  add('addressBook',atHome&&h.partnerAge<=age&&notable&&h.partner.private,()=>({
+   title:'餐厅里的暗号',lines:[x+'和恋人'+h.partner.name+'吃饭时，有人举起手机。两个人立刻换了桌。',B('拍到你们了？'),A('人家扫桌上的码点菜。我们坐下才发现，刚才点的菜全送到原来那桌去了。')]}));
+  add('empty',q.training&&s.world.contracts[a].until===F.y&&age>=25&&rec.now.played<=5&&d>55,()=>{
+   return {title:'没拆封的箱子',lines:[
+    '合同到这个赛季结束。'+x+'收到房东的消息，问明年还租不租。经纪人'+agent+'说续约的事暂时给不了准信。',
+    B('你客厅里那箱东西怎么一直没拆？'),
+    A(p.aim>0?'奖杯。等知道下一站是哪儿再说吧。':'我爸给我寄的书。上回光装箱我就装了两个晚上。'),
+    familiar?y+'没有再问。下午他把自己用过的短租房清单发了过来。':x+'把租房网站的收藏夹改名叫“待定”。'],delta:familiar?1:0};
+  },.24);
+  add('rest',busy&&played&&rec.streak>=2&&h.partnerAge<=age,()=>({
+   title:'视频里多了两个人',lines:[x+'和恋人'+h.partner.name+'好不容易凑到十分钟视频。队医'+P[F.doctor].name+'正好来问恢复情况。',
+    A('我刚才说的“我也想你”，您别往记录里填。'),
+    say(F.doctor,'放心。我只写了你说这周没睡够。'),B('那句是我说的。')],extra:F.doctor}));
+  add('oldclub',q.recovery&&played&&s.world.contracts[a].since===F.y&&age>=21&&h.friend.bold,()=>({
+   title:'被拉回了老群',lines:['老朋友'+pal+'把'+x+'拉回了儿时踢球的群。'+x+'发了一张赛后合照，几分钟后就收到了十几条一模一样的回复。',
+    B('他们说什么？'),A('请把你身上那件球衣退掉。'),'群里一半人支持的都是这场的对手。']}));
+  add('phone',q.training&&notable&&h.agent.bold,()=>{
+   const brief=p.direct>0?'我自己发条说明，别让人以为是我在卖。':'能不发我的声音吗？那段录音是给家里人的。';
+   return {title:'叫醒服务',handles:F.fan,lines:[
+    '表亲'+kin+'用'+x+'给家里录的一句“再不起床就迟到了”做了闹铃。视频火了，有账号开始收费定制叫醒语音。',
+    B('我试着让他喊我的全名。他说要加钱，因为多一个字。'),A(brief),
+    say(F.fan,'有人拿付款记录找到了球迷会。你希望谁来提醒大家？')],
+    choice:['请本人发文字说明，不用原音','由球迷会提醒并举报收费账号'],
+    action:['在个人账号发了文字说明','代表球迷会发了提醒，也向平台提交了付款记录'],
+    yes:'收费链接已经撤掉。'+kin+'把闹铃换成了手机自带的铃声。',no:'原账号关了，换头像的仿冒号还在发私信。'};
+  });
+  add('trunk',q.free&&adult&&h.car&&p.care>0&&q.before?.away&&F.squad[b][2]>=18,()=>({
+   title:'后备箱的味道',lines:[x+'开车带'+y+'去买东西。车门刚打开，'+y+'就把头缩了回来。',B('你是不是把训练服忘车里了？'),A('我早拿出来了。'), '两个人掀开备胎盖板，在下面找到了一盒上个客场带回来的奶酪。']}));
+  add('boots',q.training&&young&&rec.now.played>0&&h.sibling.bold,()=>({
+   title:'鞋底不能洗',lines:['表亲'+kin+'要把'+x+'穿过的第一双比赛鞋摆在家里。'+x+'刚拍了张洗干净的照片过去，电话就响了。',A('他说土也要留着。'),B('你打算怎么办？'),A(discreet?'把鞋寄过去，土让他自己想办法。':'刚去问了场地师，他说我再敢挖就告诉教练。')]}));
+  add('screen',q.road&&rec.now.played>1&&game&&h.friend.bold,()=>({
+   title:'镜子里藏不住',handles:F.assistant,lines:[
+    '明天对'+game+'。客场酒店里，'+x+'跟老友'+pal+'打视频电话。对方把截屏发在了公开账号上。',
+    B('你把战术板推开了？'),A('推开了。忘了衣柜上还有面镜子。'),
+    say(F.assistant,'照片已经删了。能看见几个号码，外面有人在猜首发。')],
+   choice:['让球员联系朋友核实转发范围','由助教核查截图，向全队重申规定'],
+   action:['联系了发图的朋友，核对过转发记录','请两人提供原始截图，并提醒全队收好会议资料'],
+   yes:'放大之后才看清，那几个号码是洗衣袋编号。',no:'找不到原图，没法确认当时拍到了什么。'}));
+ }
+ const event=best(pool,j=>j.score);if(!event)return;
+ const {a,b,key,make}=event,t=make(),token='life/'+key;
+ const handlers=t.handles||t.extra;
+ const choices=t.choice?.map((text,i)=>({text,code:i?'club':'personal'}))||[];
+ const ids2=[a,b,...(t.third?[t.third]:[])];reserve(L,F.y,d,ids2);
+ W.routed++;W.lastDay=d;W.these.push(token);W.cast.push(...ids2);W.seen[token]=F.y;
+ if(q.road)t.lines.unshift(P[a].name+'和'+P[b].name+'住在客场，被分到同一个房间。');
+ return {a,b,key:token,title:t.title,lines:t.lines,choices,family:'private',date:d,stamp:'第'+F.y+'季 · '+q.kind,fixture:choices.length?'需要教练决定':'生活片段',
+  participants:[handlers,t.third].filter(Boolean),booking:q.free?{ids:ids2,d}:undefined,
+  issue:{variant:key,channel:token,third:t.third,handles:handlers,actions:t.action,match:t.match,detail:t.detail,fix:t.yes,loss:t.no,delta:t.delta||0,willing:P[b].care+F.rel(a,b)>=0},
+  audit:{mode:'private',kind:'场外',route:key,channel:token,road:q.road,physical:q.free,age:F.squad[a][2],fixture:t.match?q.after.id:null}};
+}
+
 // A situation supplies the participants, stakes, evidence and competing wishes.
 // Escalation and settlement are shared across situations. A private exchange
 // is visible to the player as a vignette, never treated as coach knowledge.
 function scene(F,W,v,R){
  const {a,b,item:t,kind,channel,visible}=v,P=F.people,A=P[a],B=P[b],x=A.name,y=B.name;
  const h=W.people[a],guest=h[support[kind]],g=guest.name;
- const family=h.sibling.name,off=F.schedule.free;
+ const off=F.schedule.free;
  const helper=F.assistant,fan=F.fan,chair=F.chair;
  const tie=F.rel(a,b);
- const repay=favorKinds.has(kind)?v.owed:null;
- const willing=R('loyal')<prob(.50+.11*B.care+.1*tie+(repay?.28:0));
+ const willing=R('loyal')<prob(.50+.11*B.care+.1*tie);
  const vocal=guest.bold||B.direct>0;
  const headline=visible?'有人认出了'+x+'。':'';
  let lines=[],title,need,point,trigger,fix,loss,quiet,official=helper,action;
  let risk=.43+.08*A.firm+.07*B.firm-.10*tie-.07*B.care;
- const echo=repay?'第'+v.owed.y+'季，'+v.owed.what+'。'+y+'还欠'+x+'一次人情。':'';
+ const echo='';
  const loc=F.schedule.road?'客场酒店里，':off?'休息日，':F.schedule.training?'训练结束后，':'做完恢复，';
  const voice=(who,text)=>say(who,text);
  const wealthy=v.w>=v.high;
@@ -416,10 +504,6 @@ function scene(F,W,v,R){
    lines.push(voice(b,'刚才谁说输一局就睡？'),voice(a,'我是说我输。你输不算。'),'最后一局打完，已经过了约定的关机时间。'+g+'把战绩晒了出来。');
    need='核实熬夜情况并恢复作息';point='夜间作息';trigger='两人的说法对不上。';fix='两人拿出了对局记录，分别认下自己的在线时间，按约关机。';loss='两人互相推说是对方在用自己的账号，之后也没按约关机。';quiet='两人自己交代了熬夜的事。'+g+'收到一条新群规：“从今天起，平局也算输。”';risk+=.07-.07*A.duty;
   }break;
- case 'family':
-  title='工资到账的第二分钟';
-  lines=[loc+cash+x+'接到家里电话，表亲'+family+'想借一笔钱付'+t+'。',voice(a,'他们知道我挣多少，倒是不知道我已经替家里付过几回钱了。'),y+'把急用的那部分钱先转给了'+x+'。才过两分钟，'+family+'就直接给'+y+'发了借款短信。',voice(b,'我不催你。可你家里人怎么拿到我号码的？')];
-  need='结清队友垫款并停止向队友借钱';point='垫款';trigger='家里人直接联系上了队里其他人。';fix=x+'把垫款还清，也亲口跟家里人讲明不能再找队友借钱。';loss='约定的还款日过去了，'+y+'只收到一句“再宽限几天”。';quiet=x+'先还了队友的钱，再把能借的数告诉家里。'+y+'把那串号码存成了“别替他接”。';risk+=.05;break;
  case 'party':
   title=photo?'谁把定位打开了':'离场时的两张车单';
   lines=[loc+'老友'+g+'邀请'+x+'参加'+t+'。'+y+'也去了。'];
@@ -461,8 +545,6 @@ function scene(F,W,v,R){
  const problem=R('conflict')<prob(risk)&&W.decisions<3;
  const note=problem?trigger:quiet;
  lines.push(note);
- const paid=!!repay&&!problem&&willing;
- if(paid)lines.push(voice(b,'上回你帮我那次，今天算我还上了。'));
  const contacts={privacy:'请球迷会先联系发布者',damage:'请助教按实际损失调解',credit:'让助教联系店家核对账单',late:'请助教分别核实时间',loan:'请助教见证一次还款约定',seat:'请董事会按赠票登记处理',address:'请董事会协调安家服务',post:'请球迷会协助撤下转载',ad:'请董事会核对赞助条款',pickup:'请助教帮忙还原交接过程',bill:'请董事会要求店家撤单'};
  const handles=photo?fan:official;
  const alternatives={
@@ -474,7 +556,7 @@ function scene(F,W,v,R){
  const choices=problem?[{code:'personal',text:alternatives[channel]},{code:'club',text:contacts[channel]}]:[];
  return {title,lines,choices,recall:echo,participants:problem?[handles]:[],reason:point,
   issue:{channel,problem,willing,handles,fix,loss,guest:g,role:support[kind],guestWantsPrivacy:guest.private,
-    item:t,visible,off,oldFavor:paid?repay.id:null,paid,ride:kind==='tickets'&&!problem}};
+    item:t,visible,off,ride:kind==='tickets'&&!problem}};
 }
 export function personal(s,F){
  const q=F.schedule;
@@ -486,18 +568,20 @@ export function personal(s,F){
  if(R('window')>(q.free?.96:q.road?.77:.56))return;
  const profiles=refreshHouseholds(s,F,W);
  const past=revisit(s,F,W,R);if(past)return past;
+ if(!W.routed&&(d>38||R('local')<.52)){
+  const local=encounter(s,F,W,R);
+  if(local)return local;
+ }
  const v=candidates(s,F,W,R,profiles);
- if(W.asides===0&&(q.road||R('everyday')<.28||!v)){
+ if((W.asides===0&&(q.road||R('everyday')<.28||!v))||
+    (W.asides===1&&W.these.length<3&&!v&&d>60&&R('spare')<.23)){
   const moment=glimpse(s,F,W,R);if(moment)return moment;
  }
  if(!v)return;
  const {a,b,kind,channel,item}=v;
  const original='first/'+kind+channel;
- const mixed=W.fresh>=W.startCap||W.seen[original]||v.owed||R('origin')<.17;
- const route=mixed&&arrange(F,W,v,R);
- if(!route&&(W.seen[original]||W.fresh>=W.startCap))return;
- const data=route||scene(F,W,v,R);
- if(!route){W.seen[original]=F.y;W.fresh++;}
+ const data=scene(F,W,v,R);
+ W.seen[original]=F.y;W.fresh++;
  const home=W.people[a];
  if(kind==='home'&&home.apart)data.recall='第'+home.apart+'季，'+home.partner.name+'决定暂时不搬来。两人一直没找到合适的住处。'+data.recall;
  if(q.road)data.lines.unshift(F.people[a].name+'和'+F.people[b].name+'在客场同住，明天对'+F.clubs[q.after.op]+'。');
@@ -518,7 +602,6 @@ export function agree(s,e,choice,change){
  const x=L.people[a].name,y=L.people[b].name;
  if(o.parent){
   if(o.flags.paid&&W.people[a].unpaid===(o.flags.original||o.parent))W.people[a].unpaid=null;
-  if(o.flags.clear){const old=W.bonds.find(t=>t.id===o.parent);if(old)old.used=true}
   if(o.delta)change(L,s,e,o.flags.who||a,b,o.delta);
   L.people[a].lastAction=e.year*130+e.day;
   if(!o.flags.remote)L.people[b].lastAction=L.people[a].lastAction;
@@ -526,32 +609,27 @@ export function agree(s,e,choice,change){
   e.result=e.lines.at(-1);return;
  }
  if(!o.variant&&kind==='car')W.people[a].car=true;
- if(o.oldFavor&&(o.variant==='return'||o.paid)){
-   const prior=W.bonds.find(t=>t.id===o.oldFavor&&!t.used&&t.from===b&&t.to===a);
-   if(prior)prior.used=true;
- }
  if(o.third)L.people[o.third].lastAction=e.year*130+e.day;
  if(!choice){
   if(o.variant){
-   if(o.newFavor){
-    const f=o.newFavor;
-    W.bonds.push({id,y:e.year,from:f.from,to:f.to,what:f.note});
-    change(L,s,e,f.from,f.to,1);
-   }
    if(o.delta)change(L,s,e,a,o.third||b,o.delta);
-  }else if(o.willing&&favorKinds.has(kind)){
-    if(!o.oldFavor&&!W.bonds.some(t=>!t.used&&t.from===a&&t.to===b))
-      W.bonds.push({id,y:e.year,from:a,to:b,what:y+({pet:'替'+x+'照看过狗',landing:'替'+x+'接过亲人',dinner:'帮'+x+'订过约会的座位',car:'陪'+x+'提过车',home:'给'+x+'找房出过主意'})[kind]});
+  }else if(o.willing&&['pet','landing','dinner','car','home'].includes(kind)){
     change(L,s,e,a,b,1);
   }else if(!o.willing&&['post','stream','family','pet'].includes(kind))change(L,s,e,a,b,-1);
   e.result=e.lines.at(-1);
  }else{
    W.decisions++;
    const handler=L.people[o.handles].name;
+   if(o.match==='gesture'){
+     W.promise=id;
+     e.result=choice.code==='club'?handler+'确认只拍球员。':x+'给孩子私下回了视频。';
+     e.result+='下场赛后再看有没有机会兑现。';
+   }else{
    const next=e.day+2+Math.floor(roll('delay',s.world.seed,e.year,id)*4);
    W.pending.push({id,next,policy:choice.code});
    e.result=choice.code==='club'?handler+'接下了这件事。':x+'和'+y+'先自己解决。';
    e.result+='第'+next+'天回报进展。';
+   }
  }
  L.people[a].lastAction=L.people[b].lastAction=e.year*130+e.day;
 }
@@ -586,7 +664,7 @@ export function checkHome(s,d,change){
     +(club?.06*staff.care+.05*staff.duty+(privacy&&o.guestWantsPrivacy?-.26:.21):.06*B.care+.06*A.direct));
   const ok=roll('resolve',s.world.seed,year,e.id,e.key)<p;
   const who=club?staff.name:A.name;
-  const action=actions[o.channel]?.[club?1:0]||'回复了';
+  const action=(o.actions||actions[o.channel])?.[club?1:0]||'回复了';
   let outcome=ok?o.fix:o.loss;
   if(ok&&o.channel==='post')outcome=club?'原帖和转载都已撤下。'+A.name+'当面向'+B.name+'道歉。':'原帖和转载都撤下了。'+B.name+'同意不再追究。';
   if(!club&&ok&&o.channel==='ad')outcome='礼盒已经寄回，赞助商撤销了宣传要求。';
@@ -606,4 +684,21 @@ export function checkHome(s,d,change){
   W.reports??=[];W.reports.push(e.id);
   return false;
  });
+}
+
+// An invitation to celebrate does not guarantee a goal, appearance or selection.
+export function finishGesture(s,f,d,change){
+ const L=s.life,W=L.homeLife;
+ if(!W?.promise)return;
+ const e=L.history[W.promise-1];delete W.promise;
+ if(!e||e.follow)return;
+ const row=f.lineups[s.club].find(v=>v[0]===e.a);
+ const club=e.j===1;
+ const ok=!!row?.[1]&&roll('remember',s.world.seed,e.year,e.id)<prob(.77+.07*L.people[e.a].duty+.06*link(s,e.a,e.b));
+ const x=L.people[e.a].name,op=s.world.clubs[f.home===s.club?f.away:f.home].name;
+ const line=!row?x+'没有出场。':!row[1]?x+'出场了，没进球。':ok?x+'进球后照着视频'+e.issue.detail+'。':x+'进球后被队友团团围住，回到中圈才想起那个动作。';
+ e.follow='对'+op+'，'+line+(club?(ok?'球迷会发了庆祝画面，没公开孩子的信息。':'球迷会转发了他赛后在通道里补录的动作。'):(ok?'他把进球片段单独发给了孩子的家人。':'他在更衣室外补录了一遍，只发给了孩子的家人。'));
+ e.outcome=ok?'onPitch':'video';e.followDay=d;e.followFixture=f.id;
+ if(ok)change(L,s,e,e.a,e.issue.handles,1);
+ (W.reports??=[]).push(e.id);
 }
