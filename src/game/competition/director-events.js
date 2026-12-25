@@ -1385,7 +1385,7 @@ function prediction(C,m){
   ['broadcast','想把这条预测发给球迷。',P(u).aim*.32+Z.direct*.21],
   ['edit','想把它写进赛前专题，标题已经写成了“教练的决定”。',P(u).direct*.32-P(u).care*.15],
   ['agent','来找你确认，队里有人把这句玩笑当成了你的意思。',A.firm*.36-P(u).direct*.2],
-  ['cabinet','提议把这句话封进柜子，下场踢完再拿出来。',P(u).care*.36+Z.duty*.16]
+  ['cabinet','提议把预测封进信封，下场踢完再拿出来。',P(u).care*.36+Z.duty*.16]
  ];
  const [mode,incident]=weight(issues.filter(([k])=>C.last('trial/'+k)>=3),([k,,t])=>rnd('issue'+k)*1.7+t+Math.min(C.last('trial/'+k),4));
  remember('trial',mode);
@@ -1624,7 +1624,7 @@ function squadMoment(C){
     });
     if(P(a).direct>=1)offer('room',a,z,1,()=>{
      const early=P(z).duty>=0;
-     return ['谁拿房卡',['明天客战'+opp+'，'+x+'和'+y+'住一间。两人都以为对方拿了房卡，穿着球队拖鞋在门口站了五分钟。',say(a,'你去前台吧。'),say(z,early?'说好了我去。要是点名迟了，这回你跟助教解释。':'我刚问过了。前台说两张都办给你了。你手机壳里露出来的那张是什么？')],0];
+     return ['谁拿房卡',['明天客战'+opp+'，'+x+'和'+y+'住一间。两人都以为对方拿了房卡，穿着球队拖鞋在门口站了五分钟。',say(a,'你去前台吧。'),say(z,early?'行。点名的时候你替我答到，千万别喊两声自己的名字。':'我刚问过了。前台说两张都办给你了。你手机壳里露出来的那张是什么？')],0];
     });
    }
  }

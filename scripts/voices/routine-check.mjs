@@ -302,8 +302,16 @@ for(year=1;year<=10;year++){
    const k=e.family||e.k;
    if(e.k==='转会'){
     const previous=s.life.history[e.prev-1];
-    assert(previous.fight||(previous.escalation?.failed&&(previous.escalation.pair<=-2||previous.escalation.prior.length>0)));
+    assert(previous.fight||(previous.escalation?.failed&&previous.escalation.pair<0&&previous.escalation.reason));
     assert(!h.some(t=>t.id<e.id&&t.k==='转会'&&t.a===e.a));add('transferCause');
+   }
+   if(e.keepsake){
+    const source=s.life.history[e.keepsake-1];
+    assert(source.a===e.a&&source.k==='闪光'&&source.j===0&&source.result.includes(e.item));
+    add('keepsake');
+   }
+   if(e.issue?.channel==='late'&&e.audit?.kind==='stream'&&/做饭|闯关|推理|钓鱼/.test(e.issue.item)){
+    assert(!e.lines.join('').includes('你输不算'));add('coop');
    }
    if(e.k==='采访'){
     assert(e.lines.join('').includes(e.clip.cut)&&e.lines.join('').includes(e.clip.rest));add('cutContext');

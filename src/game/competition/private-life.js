@@ -528,13 +528,17 @@ function scene(F,W,v,R){
   }break;
  case 'stream':
   title=photo?'直播还开着':'最后一局的最后一局';
-  lines=[loc+x+'和'+y+'连上老友'+g+'，玩起了'+t+'。'];
+  lines=[loc+x+'和'+y+'约上老友'+g+'，一起玩'+t+'。'];
   if(photo){
    lines.push('三个人以为语音只有自己听得见。'+g+'的直播却还开着，'+x+'刚念了'+y+'的私人游戏账号。',voice(b,'我这一会儿就收了两百多条好友申请。有一个用的还是教练的照片。'));
    need='关掉回放并说明账号不接待球迷';point='私人账号';trigger='有人冒充队友在群里兜售好友位。';fix=g+'下架了回放，平台封掉了冒充球员收费的账号。';loss='冒充者换了个名字，'+y+'只好把陌生人申请全关了。';quiet=g+'及时关了回放。'+y+'把游戏名改成了“不是本人真的不是”。';official=fan;
   }else{
-   lines.push(voice(b,'刚才谁说输一局就睡？'),voice(a,'我是说我输。你输不算。'),'最后一局打完，已经过了约定的关机时间。'+g+'把战绩晒了出来。');
-   need='核实熬夜情况并恢复作息';point='夜间作息';trigger='两人的说法对不上。';fix='两人拿出了对局记录，分别认下自己的在线时间，按约关机。';loss='两人互相推说是对方在用自己的账号，之后也没按约关机。';quiet='两人自己交代了熬夜的事。'+g+'收到一条新群规：“从今天起，平局也算输。”';risk+=.07-.07*A.duty;
+   // A co-op game has a shared loss. Only an opponent can beat the speaker.
+   const coop=/做饭|闯关|推理|钓鱼/.test(t);
+   if(coop)lines.push(voice(b,'你不是说最后一局吗？'),voice(a,'我说的是今晚最后一局。过了十二点就算明天了。'));
+   else lines.push(voice(b,'刚才谁说输一局就睡？'),voice(a,'我是说我输。你输不算。'));
+   lines.push(g+'把战绩发进了群。最后一局打完，已经是凌晨两点。');
+   need='核实熬夜情况并恢复作息';point='夜间作息';trigger='助教问起熬夜的事，两人都说自己早就下线了。';fix='两人拿出了对局记录，分别认下自己的在线时间，按约关机。';loss='两人都不肯交出登录记录，谁熬了夜也没问清。';quiet=coop?y+'把游戏卸了。'+x+'问他什么时候装回来。'+y+'说：“明天。”':'两人认了错。队友替他们定了条新规矩，谁先打哈欠谁输。';risk+=.07-.07*A.duty;
   }break;
  case 'party':
   title=photo?'谁把定位打开了':'离场时的两张车单';

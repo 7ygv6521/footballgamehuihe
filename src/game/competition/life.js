@@ -88,10 +88,11 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   const prior=row===rows[3]?old:null;
   if(prior){prior.used=true;e.prev=prior.id}
   e.item=prior?.item||bag(row.key,row.items);e.row=row.key;
-  const value=prior?'第'+prior.year+'季特意留下的':'';
+  const former=prior&&L.history[prior.id-1];
+  const value=prior?x+'在第'+prior.year+'季'+(former?.opponent?'对阵'+former.opponent+'后':'')+'留下的':x+'的';
   e.place=at(row.z);e.title=e.item+'风波';
-  line(e.place+'，'+x+'的'+value+e.item+row.incident+'。',say(x,row.why+'。'),say(y,row.excuse+'。'));
-  if(prior)line('那次比赛后，是教练让他挑一件东西留念的。');
+  line(e.place+'，'+value+e.item+row.incident+'。',say(x,row.why+'。'),say(y,row.excuse+'。'));
+  if(prior)e.keepsake=prior.id;
   if(rel(s,a,b)<0&&A.firm>0){line(z+'赶到时，两人已经动了手。');e.fight=true}
   break}
  case '聚餐':{
@@ -113,7 +114,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
     '更衣室里谁说了算':['我最怕他开口','每次他说要加练，我们谁也不好意思先走'],
     '谁的薪水最值得涨':['我不想跟他谈工资','真按他的贡献算，俱乐部怕是付不起'],
     '俱乐部该把钱花在哪儿':['给他买双鞋吧','他把自己的新鞋都送给小球员了'],
-    '谁该多踢几场':['我看他根本不知道累','有时候我都想把我的体能教练换成他'],
+    '谁该多踢几场':['我看他真是闲不住','有时候我都想把我的体能教练换成他'],
     '主教练最信任谁':['他总在替别人收拾残局','球到他脚下，我们心里就踏实了'],
     '赛前谁最紧张':['我一看他就紧张','他热身比我比赛还认真'],
     '谁该代表球队发言':['我可不敢让他开口','他一讲完，哪还有人愿意听我说'],
@@ -155,7 +156,7 @@ function scene(L,s,c,k,a,b,d,h,R,prev){
   e.title='两人还在冷战';line(say(z,'上次闹得不愉快，'+x+'和'+y+'到现在都不愿意同组。'),say(y,'我想再找他谈一次。'));e.choices[0]='同意助教组织和解';break;
  case '转会':
   e.title='要求转会';
-  e.reason=prev.fight?'上次为了'+prev.item+'，'+x+'和'+y+'动了手。':x+'和'+y+'闹翻后，调解也没成功。';
+  e.reason=prev.fight?'上次为了'+prev.item+'，'+x+'和'+y+'动了手。':x+'和'+y+'闹翻后，调解也没成功。'+(prev.escalation?.reason||'');
   line(e.reason,say(x,comment()));break;
  case '兑现':
   e.title='落空的承诺';line(say(x,'说好的出场机会，到最后也没等到。'),say(y,'您当时怎么安排的？'));e.choices[1]='请助教陪同谈话';break;
@@ -326,10 +327,15 @@ function decide(L,s,e,choose){
   const previous=L.history.filter(v=>v.c===c&&v.id!==e.prev&&v.year>=s.season-1&&
     ((v.a===a&&v.b===b)||(v.b===a&&v.a===b))&&v.effects.some(t=>[a,b].includes(t.a)&&[a,b].includes(t.b)&&t.now<t.was));
   f=ok?y+'先开口道了歉，'+x+'答应回到同一组。':x+'依然拒绝和'+y+'同组。';
+  const recent=L.H?.[a]?.last?.slice(-5)||[];
+  const reason=pair<=-2?'两人的关系已经跌到谷底。':previous.length?'两人以前就闹过矛盾。':
+    A.scars[m]?'你之前还失约过，没给他上场机会。':
+    recent.length===5&&!recent.some(v=>v.g)?x+'最近五场有资格上的比赛，一次都没上。':
+    trust<0?x+'和你也合不来。':'';
   if(ok)friends(1);
-  else if((pair<=-2||pair<0&&previous.length)&&!A.release&&
+  else if(pair<0&&reason&&!A.release&&
     !L.history.some(v=>v.c===c&&v.a===a&&v.year===s.season&&v.k==='转会')&&chance(.16+.08*A.firm-.05*A.care))again='转会';
-  e.escalation={failed:!ok,prior:previous.map(v=>v.id),pair};
+  e.escalation={failed:!ok,prior:previous.map(v=>v.id),pair,reason};
   break}
  case '转会':
   if(j===0&&chance(.56-.05*U.care)){
@@ -372,7 +378,7 @@ function decide(L,s,e,choose){
   e.result=[x+'自己看完了录像，记下了想在训练中再试一遍的动作。',y+'留下来陪'+x+'复盘。'+(analysis[e.story?.angle]||'两人挑了一个回合，约好下次训练再试一遍。'),x+'今天先休息，等下一次训练再谈。'][j];
  }
  if(k==='回礼'&&e.remote)e.result=ok?'两本纪念册都送到了基地。':'只有一本纪念册，'+x+'让助教把它留给了'+y+'。';
- if(k==='破冰'&&e.remote)e.result=ok?x+'在电话里同意下次再和'+y+'搭档。':x+'暂时不愿接听电话。';
+ if(k==='破冰'&&e.remote)e.result=ok?x+'在电话里同意下次再和'+y+'搭档。':j===2?'两个人暂时分开练，谁也没先开口。':x+'没接'+(j===0?'助教':'你')+'的电话。';
  if(k==='家事'&&(j===0||ok))reserve(L,s.season,d+1,[a,b]);
  if(again&&d<118)L.calls.push({due:Math.min(120,d+1+Math.floor(rr()*3)),parent:e.id,k:again});
  if(e.track)L.open.push(e.id);
