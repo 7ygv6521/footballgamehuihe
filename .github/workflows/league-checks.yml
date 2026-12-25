@@ -1,0 +1,34 @@
+name: League checks on disposable careers
+on:
+  push:
+    branches: [checks/league-calendar-storage-v67]
+    paths: ['.github/workflows/league-checks.yml','scripts/checks/**']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [46130, 46131, 46135]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            public/animation-v4
+            scripts/checks
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run independent season checks
+        env:
+          WORLD: ${{ matrix.seed }}
+          SNAP: ${{ matrix.seed == 46130 && '1' || '0' }}
+        run: node scripts/checks/league-storage.mjs
+      - name: Exercise real storage in a fresh Chrome profile
+        if: always() && matrix.seed == 46130
+        run: node scripts/checks/season-browser.mjs
