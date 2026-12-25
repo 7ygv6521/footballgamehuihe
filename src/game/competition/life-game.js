@@ -1,3 +1,4 @@
+import {initiative,observeFixture,archiveSquad,settleInitiative} from './story-consequences.js';
 import {nextIntent,replyIntent} from './story-aims.js';
 import {nextBeat} from './story-echo.js';
 import {subject,recentTopics,cost} from './story-memory.js';
@@ -77,6 +78,7 @@ export function finishFixture(s,w,f){
   }else h.streak=0;
   if(L.elig[a])h.last=[...h.last,{g:!!row}].slice(-5);
  }
+ observeFixture(s,f,matchDay(w));
  finishGesture(s,f,matchDay(w),change);
  L.recent={d:matchDay(w),y:s.season,rows:played,eligible:{...L.elig}};
  let watch=[...L.open];
@@ -112,6 +114,7 @@ export function endLifeYear(s){
  const L=s.life;if(!L)return;
  const ids=s.world.clubs[s.club].shirts;
  L.badges.push(...L.open);
+ archiveSquad(s);
  closeLife(L,s);
  for(const a of ids){
   const A=L.people[a];
@@ -168,7 +171,9 @@ function brief(s,d){
  const target=16;
  if(base>=target)return false;
  const regular=d>=Math.round((base+1)*105/target)-Math.floor(draw(s.world.seed+'starts'+s.season+base)*4);
- if(!regular&&(!q.free||d<7||base>(d/7)+1))return false;
+ const gap=!regular&&(!q.free||d<7||base>(d/7)+1);
+ const due=L.reunion?.y===s.season&&d-L.reunion.day<=4||L.history.slice(-40).some(v=>v.consider?.status==='ask'&&v.year>=s.season-1);
+ if(gap&&!q.road&&!due)return false;
  const F=frame(s),ids=s.world.clubs[s.club].shirts;
  F.schedule=q;F.record=L.H;F.allowWarm=L.warmYear!==s.season;
  F.present=ids.filter(a=>available(L,s,s.club,q,a,q.free));
@@ -179,6 +184,9 @@ function brief(s,d){
  const heavy=F.rhythm.slice(-3).filter(v=>v[3]).length>=2;
  // After two requests a small, self-contained moment gets first refusal.
  // Keep pending consequences in the calendar; never synthesize a response.
+ const own=initiative(s,F,heavy);
+ if(own){stage(s,F,own);return true}
+ if(gap)return false;
  const echo=regular&&(nextIntent(L,F,d,draw,heavy)||nextBeat(L,F,L.book,d,draw));
  const e=echo?echo:regular&&heavy&&!L.homeLife?.pending?.length
    ?quick(L.book,F,d)||personal(s,F)
@@ -241,7 +249,7 @@ function stage(s,F,e){
  }
  (L.lastChapter??={})[e.a]=s.season*130+e.date;
  const reminder=e.plan?.reminder|| (e.plan?.claim?L.people[e.a].name+'想'+e.plan.claim.first+'。'+(['stake','rescue','swap'].includes(e.plan.mode)?'当时提到的条件是“'+e.plan.other.do+'”。':''):e.plan?.label?'预测是“'+e.plan.label.replace(/。$/,'')+'”':e.family==='object'?e.lines.map(v=>typeof v==='string'?v:L.people[v.id].name+'说“'+v.text+'”').slice(0,1).join(''):'');
- const actors=[...new Set([e.a,e.b,e.family==='private'&&!e.choices.length?null:t.boss,...(e.participants||[]),...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
+ const actors=[...new Set([e.a,e.b,['private','social'].includes(e.family)&&!e.choices.length?null:t.boss,...(e.participants||[]),...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
  const lines=paras.map(v=>typeof v==='string'?v:quote((v.job||'')+v.name,v.text));
  L.stage={...e,reminder,id:L.serial+1,k:'手记',year:s.season,c,day:e.date,coach:t.boss,actors,paras,lines,contextText:e.recall,
    effects:[],role:'场外',u:t.staff[0].id,options:e.choices,choices:e.choices.map(v=>v.text)};
@@ -255,7 +263,8 @@ export function resolveChapter(s,id,j){
  e.j=j;e.answer=pick?.text||'读完了';e.result=pick?.result||'已收录在执教手记。';
  if(e.thread&&pick)e.result=replyIntent(s,e,pick.code,draw,change);
  if(pick?.sign)change(L,s,e,e.a,e.coach,pick.sign);
- if(e.family==='private')agree(s,e,pick,change);
+ if(e.family==='social')settleInitiative(s,e,pick,change);
+ else if(e.family==='private')agree(s,e,pick,change);
  else settle(L.book,e,j,id,s.world.seed);
  if(e.story?.tone==='温情')L.warmYear=s.season;
  for(const [i,k,by] of e.effects0||[])change(L,s,e,i,k,by);
