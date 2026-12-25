@@ -50,6 +50,29 @@ export function decode(raw,allowCopy=false){
   return v;
  });
  if(allowCopy&&data?.career62===1&&!data.career63)return verify(copyFinished(data));
+ // Retire obsolete bookkeeping only. Shared relationships, real loans,
+ // historical dialogue, and decisions already on screen stay intact.
+ const L=data?.life,dir=L?.book?.stagecraft;
+ if(L?.homeLife)delete L.homeLife.bonds;
+ if(Array.isArray(dir?.log))dir.log=dir.log.filter(v=>v.type!=='favor');
+ const e=L?.stage;
+ if(e&&!e.follow&&['favor','network'].includes(e.family)&&e.plan){
+  const name=L.people[e.a].name,other=L.people[e.b].name;
+  e.title='确认活动安排';
+  e.recall=e.contextText=e.reminder='';
+  e.lines=[name+'原定参加“'+(e.plan.job?.[0]||'俱乐部活动')+'”，和个人安排撞了时间。助教来确认出席名单。'];
+  e.paras=[...e.lines];
+  e.options=[{code:'keep',text:'按原名单出席',result:'助教会通知活动方。'},
+   {code:'request',text:'询问'+other+'是否愿意代班',result:'双方愿意并经主办方确认后才能更改。'}];
+  e.choices=e.options.map(t=>t.text);
+  delete e.plan.reminder;
+ }else if(e&&!e.follow&&e.family==='private'&&(e.issue?.oldFavor||e.issue?.paid||e.issue?.newFavor||['return','third'].includes(e.issue?.variant))){
+  // A legacy vignette with no outstanding choice can close without a ledger.
+  if(!e.choices.length){
+   e.title='队友近况';e.lines=[L.people[e.a].name+'和'+L.people[e.b].name+'聊起上回一起处理的私事。两人确认各自的安排后，回到了队里。'];
+   e.paras=[...e.lines];e.issue={variant:'legacy',channel:'legacy'};e.recall=e.contextText='';
+  }
+ }
  return verify(data);
 }
 // One recovery copy shared across the three slots. Never replace it with a damaged file.
