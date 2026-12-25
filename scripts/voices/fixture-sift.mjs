@@ -27,7 +27,7 @@ function stories(seasons){
        if(equal||echo){
          add('formerFollow',[id],10,past+extra+now+line+voice,['season-'+x.year,...(echo?[previous.year+'/'+previous.id]:[])]);
        }else add('former',[id],9,past+now+line,['season-'+x.year]);
-       against.set(id,{year,op:f.op,a,id:f.id,round:(f.kind==='cup'?'杯赛':'联赛')+'第'+f.r+'轮'});
+       against.set(id,{year,op:f.op,a,id:f.id,round:f.kind==='cup'?['杯赛资格赛','杯赛八强','杯赛半决赛','杯赛决赛'][f.r]:'联赛第'+f.r+'轮'});
      }
      if(f.kind==='cup'){
        const k=knockouts.get(f.op),win=f.gf>f.ga||(f.gf===f.ga&&f.pen);
