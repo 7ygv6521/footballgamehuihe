@@ -952,6 +952,13 @@ const excursions=[
  ['脱口秀','去讲一场开放麦','节目单把主教练写成了创作素材','第一排已经被球队工作人员包了'],
  ['家长日','替亲戚去参加亲子运动会','学校正在研究职业球员要不要让三秒','拔河那组抢先报了他的名字']
 ];
+// A prop is not a cause. In particular a raffle and a resale both turn
+// into a fight over who had permission to dispose of somebody else's things.
+export const disputeClass=mode=>({
+ flip:'disposal',loan:'disposal',public:'disposal',fake:'disposal',
+ price:'trade',replica:'trade',rights:'trade',
+ hide:'lost',customs:'inventory',lucky:'ritual'
+})[mode];
 function incident(C,m,kind){
  const {D,ids,F,name:N,rnd,side,rel,P,take,remember,castScore}=C;
  const a=weight(ids,i=>castScore(i,'prop')+P(i).direct*.26-(D.series.some(e=>e.a===i)?10:0));
@@ -994,7 +1001,7 @@ function incident(C,m,kind){
   const [title0,thing,marking,gag]=take(things,'object',v=>v[0],11);
   item={thing,marking,gag};title=title0;
   goal=weight(['show','keep','share','sell'],g=>rnd('a'+g)*2+({show:A.direct,keep:A.firm,share:A.care,sell:A.aim}[g])*.43);
-  const why={show:'打算在下一次球迷见面会上拿出来显摆',keep:'特意叮嘱别人别碰',share:'想抽奖送给一名球迷',sell:'打算签上名拍卖'}[goal];
+  const why={show:'打算在下一次球迷见面会上拿出来显摆',keep:'特意叮嘱别人别碰',share:'想抽奖送给一名球迷',sell:'打算拿去拍卖'}[goal];
   recall=x+'带来'+thing+'，'+why+'。';
   const candidate=[
    ['replica',B.aim*.34+B.direct*.2],['price',B.firm*.21+A.direct*.12,goal==='sell'],
@@ -1002,11 +1009,25 @@ function incident(C,m,kind){
    ['loan',B.care*.2+bond*.2],['flip',B.aim*.37,goal!=='sell'],['fake',B.direct*.32],['public',B.direct*.3+P(u).care*.2,goal!=='share'],['hide',-bond*.4+B.firm*.28]
   ];
   if(F.agreements?.some(e=>e.agreed==='property'&&[a,z].includes(e.a)&&[a,z].includes(e.b)))return;
-  const fresh=candidate.filter(v=>v[2]!==false&&C.last('mode/'+v[0])>=10);
-  if(!fresh.length&&C.last('mode/price')>=10){goal='sell';recall=x+'带来'+thing+'，打算签上名拍卖。';fresh.push(candidate.find(v=>v[0]==='price'))}
+  const perishables=['谁订的蛋糕','不要碰那个箱子'].includes(title0);
+  // Avoid a transaction incompatible with the current owner's purpose.
+  const fits=id=>{
+   if(C.last('dispute/'+disputeClass(id))<10)return false;
+   if(perishables&&['loan','hide','customs','lucky'].includes(id))return false;
+   if(id==='rights')return goal==='show'&&title0==='私人珍藏';
+   if(id==='replica')return goal==='show'&&B.aim>0;
+   if(id==='hide')return B.direct>0&&bond>=0;
+   if(id==='customs')return goal!=='share'&&goal!=='sell';
+   if(id==='loan')return bond>=0&&['玉米大炮','老收音机','桌上德比','收音机的秘密','黑胶唱片','客场神器','大巴专座','战术板的背面'].includes(title0);
+   if(id==='flip'||id==='public'||id==='fake')return goal!=='share'&&goal!=='sell';
+   return true;
+  };
+  const fresh=candidate.filter(v=>v[2]!==false&&C.last('mode/'+v[0])>=10&&fits(v[0]));
   if(!fresh.length)return;
   mode=weight(fresh,([g,t])=>rnd('mode'+g)*1.8+t-5*cost(F.topics,subject({family:'object',audit:{mode:g}}),38))[0];
+  remember('dispute',disputeClass(mode));
   remember('object',title0);
+  title=({flip:'谁把它挂上网了',loan:'还没开口就借走了',fake:'抽奖截图',public:'已经写进了奖品清单',hide:'寄到客队去了',price:'起拍价还是一口价',customs:'捐赠箱上的名字',replica:'谁收了订金',rights:'谁先拆的箱子',lucky:'只借一场'})[mode]||title0;
   if(mode==='customs')item.movedBy=rnd('custody/'+a+'/'+z)<bound(.44+.08*A.duty)?z:a;
   if(mode==='replica'){
    lines.push(y+'拍了照，把照片做成了一套贴纸，已经收了第一笔订金。',say(a,'他还把我名字也印上去了。这生意到底算谁的？'));

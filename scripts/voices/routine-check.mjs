@@ -9,7 +9,7 @@ import {roster,rating,years,skills,group,grades,bond,link,hash,friends,clamp,wag
 import {simulate} from '../../src/game/competition/simulate.js';
 import {decode} from '../../src/game/competition/save.js';
 import {popup,lifeLog,alertBar} from '../../src/game/competition/life-view.js';
-import {produce} from '../../src/game/competition/director-events.js';
+import {produce,disputeClass} from '../../src/game/competition/director-events.js';
 import {checkHome,finishGesture} from '../../src/game/competition/private-life.js';
 import {change,dayLife,afterMatch,prepareLife,closeLife,createLife,reviewLife} from '../../src/game/competition/life.js';
 import {matchDay} from '../../src/game/competition/calendar.js';
@@ -361,6 +361,11 @@ for(year=1;year<=10;year++){
    const q=timetable(s,s.club,e.day);
    const k=e.family||e.k;
    const prior=s.life.history.filter(t=>t.id<e.id&&t.c===e.c);
+   if(k==='object'){
+    const cause=disputeClass(e.audit.mode);assert(cause);
+    assert(!prior.some(v=>v.family==='object'&&v.year>e.year-10&&disputeClass(v.audit.mode)===cause));
+    add('dispute/'+cause);
+   }
    if(e.terms){assert(e.prev&&e.lines.join('').includes(s.life.history[e.prev-1].title));add('terms/'+e.terms.scope)}
    if(e.agreed){assert(e.j===0&&e.agreed===e.terms.scope&&!e.escalation.failed);add('accepted/'+e.agreed)}
    for(const old of prior.filter(t=>t.agreed&&[e.a,e.b].includes(t.a)&&[e.a,e.b].includes(t.b))){
