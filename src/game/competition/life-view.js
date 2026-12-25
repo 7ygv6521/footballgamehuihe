@@ -50,7 +50,7 @@ export function exportHistory(s){
 function spoken(e){
  return e.paras.map(v=>typeof v==='string'?'<p>'+esc(v)+'</p>':
   '<div class="speech">'+(v.portrait?'<canvas width="112" height="112" data-head="'+esc(v.portrait)+'" aria-hidden="true"></canvas>':'')+
-  '<div><b>'+esc(v.name)+'</b><p>'+esc(v.text)+'</p></div></div>').join('');
+  '<div><b>'+esc(v.job?v.job+' · '+v.name:v.name)+'</b><p>'+esc(v.text)+'</p></div></div>').join('');
 }
 function chapterView(L,e){
  const q=e.follow?L.history[e.follow-1]:e;
