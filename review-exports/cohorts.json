@@ -1,0 +1,444 @@
+{
+  "result": {
+    "commit": "1fbf9cefb35cec2fc14988755141a347276b4e0d",
+    "workflow": 51761303571,
+    "numbers": {
+      "total": 6739,
+      "range": "21–26",
+      "dupSubject": 16.9,
+      "choices": 3344,
+      "dupMenu": 14.6,
+      "decTopic": 13.9,
+      "dis": 63,
+      "types": {
+        "disposal": 81,
+        "inventory": 25,
+        "trade": 38,
+        "lost": 17,
+        "ritual": 11
+      },
+      "tally": {
+        "cause/bench": 9,
+        "cause/finish": 13,
+        "cause/cover": 6,
+        "cause/guest": 3,
+        "cause/stage": 3,
+        "cause/doubt": 2
+      },
+      "players": 191
+    },
+    "byYear": [
+      [
+        260,
+        191,
+        3
+      ],
+      [
+        295,
+        239,
+        1
+      ],
+      [
+        287,
+        218,
+        2
+      ],
+      [
+        282,
+        210,
+        2
+      ],
+      [
+        283,
+        171,
+        4
+      ],
+      [
+        268,
+        114,
+        8
+      ],
+      [
+        251,
+        68,
+        4
+      ],
+      [
+        262,
+        60,
+        5
+      ],
+      [
+        262,
+        39,
+        3
+      ],
+      [
+        265,
+        29,
+        3
+      ]
+    ]
+  },
+  "holdout": {
+    "commit": "6628a3f7e033de9d584b370eeb74788360d54441",
+    "workflow": 51761309071,
+    "numbers": {
+      "cmp": 1637,
+      "alternate": 1618,
+      "msLife": 6474.747059999966,
+      "full": 3,
+      "allMatches": 29700,
+      "branchCount/2": 271,
+      "thread": 47,
+      "branchCount/3": 434,
+      "reopen": 246,
+      "branchCount/1": 18,
+      "equivalent/续约": 6,
+      "equivalent/告别": 8,
+      "equivalent/低谷": 4,
+      "total": 6715,
+      "short": 3439,
+      "repeat": 1108,
+      "root": 6519,
+      "rate": 17,
+      "menus": 426,
+      "dec": 3276,
+      "reuse": 13,
+      "rec": 445,
+      "oc": 3127,
+      "rr": 14.2,
+      "range": "21–26",
+      "dups": 1129,
+      "noThreads": 6472,
+      "newrate": 17.4,
+      "cont": 456,
+      "rc": 14.6,
+      "warm": 164
+    },
+    "byYear": [
+      [
+        265,
+        192,
+        8
+      ],
+      [
+        295,
+        233,
+        8
+      ],
+      [
+        257,
+        192,
+        3
+      ],
+      [
+        277,
+        206,
+        3
+      ],
+      [
+        275,
+        170,
+        4
+      ],
+      [
+        280,
+        126,
+        4
+      ],
+      [
+        274,
+        96,
+        5
+      ],
+      [
+        259,
+        63,
+        2
+      ],
+      [
+        273,
+        43,
+        2
+      ],
+      [
+        273,
+        24,
+        8
+      ]
+    ]
+  },
+  "p1": {
+    "commit": "35c82bfeab516c35855f313ed86fa7cdcc3b1072",
+    "workflow": 51766220136,
+    "numbers": {
+      "total": 6722,
+      "range": "21–26",
+      "dupSubject": 18,
+      "choices": 3338,
+      "dupMenu": 14.8,
+      "decTopic": 14.3,
+      "dis": 0,
+      "types": {
+        "disposal": 30,
+        "inventory": 29,
+        "trade": 27,
+        "ritual": 29,
+        "lost": 23
+      },
+      "tally": {
+        "cause/finish": 18,
+        "cause/bench": 6,
+        "cause/doubt": 1,
+        "cause/guest": 4,
+        "cause/stage": 4,
+        "cause/cover": 1
+      },
+      "players": 194
+    },
+    "byYear": [
+      [
+        260,
+        191,
+        3
+      ],
+      [
+        292,
+        237,
+        1
+      ],
+      [
+        289,
+        222,
+        1
+      ],
+      [
+        289,
+        214,
+        3
+      ],
+      [
+        278,
+        171,
+        7
+      ],
+      [
+        266,
+        111,
+        5
+      ],
+      [
+        260,
+        70,
+        4
+      ],
+      [
+        258,
+        63,
+        4
+      ],
+      [
+        270,
+        34,
+        3
+      ],
+      [
+        257,
+        19,
+        2
+      ]
+    ]
+  },
+  "p2": {
+    "commit": "ca01a142773fc261d00b78edc6f92bcfc499eb32",
+    "workflow": 51766465223,
+    "numbers": {
+      "total": 6722,
+      "range": "21–26",
+      "dupSubject": 18,
+      "choices": 3338,
+      "dupMenu": 14.8,
+      "decTopic": 14.3,
+      "dis": 0,
+      "types": {
+        "disposal": 30,
+        "inventory": 29,
+        "trade": 27,
+        "ritual": 29,
+        "lost": 23
+      },
+      "tally": {
+        "aim/place/met": 64,
+        "aim/finish/met": 67,
+        "aim/place/missed": 61,
+        "aim/finish/missed": 71,
+        "cause/guest": 4,
+        "aim/involve/met": 9,
+        "review/stay": 117,
+        "cause/finish": 18,
+        "review/out": 13,
+        "cause/stage": 4,
+        "aim/place/ended": 3,
+        "aim/involve/missed": 8,
+        "cause/cover": 1,
+        "review/move": 4,
+        "cause/bench": 6,
+        "cause/doubt": 1
+      },
+      "players": 194
+    },
+    "byYear": [
+      [
+        260,
+        191,
+        3
+      ],
+      [
+        292,
+        237,
+        1
+      ],
+      [
+        289,
+        222,
+        1
+      ],
+      [
+        289,
+        214,
+        3
+      ],
+      [
+        278,
+        171,
+        7
+      ],
+      [
+        266,
+        111,
+        5
+      ],
+      [
+        260,
+        70,
+        4
+      ],
+      [
+        258,
+        63,
+        4
+      ],
+      [
+        270,
+        34,
+        3
+      ],
+      [
+        257,
+        19,
+        2
+      ]
+    ]
+  },
+  "p3": {
+    "commit": "0f0eecef468ec639f9cc43555fe7a23d43e9861a",
+    "workflow": 51766704961,
+    "numbers": {
+      "total": 6730,
+      "range": "21–26",
+      "dupSubject": 16.8,
+      "choices": 3311,
+      "dupMenu": 14.2,
+      "decTopic": 14.2,
+      "dis": 0,
+      "types": {
+        "disposal": 30,
+        "inventory": 29,
+        "trade": 27,
+        "ritual": 30,
+        "lost": 26
+      },
+      "tally": {
+        "aim/place/missed": 56,
+        "intent/extra": 6,
+        "aim/finish/met": 60,
+        "intent/later": 15,
+        "aim/finish/missed": 79,
+        "intent/change": 23,
+        "aim/involve/met": 15,
+        "review/stay": 113,
+        "aim/place/met": 74,
+        "intent/chart": 15,
+        "cause/cover": 5,
+        "cause/guest": 4,
+        "cause/finish": 18,
+        "review/out": 14,
+        "intent/one": 4,
+        "intent/earned": 14,
+        "intent/bench": 5,
+        "aim/involve/missed": 6,
+        "cause/bench": 6,
+        "review/move": 4,
+        "cause/stage": 3,
+        "intent/assist": 2,
+        "intent/credit": 1,
+        "cause/doubt": 1,
+        "aim/place/ended": 1
+      },
+      "players": 192
+    },
+    "byYear": [
+      [
+        260,
+        193,
+        10
+      ],
+      [
+        293,
+        238,
+        9
+      ],
+      [
+        289,
+        221,
+        9
+      ],
+      [
+        288,
+        219,
+        11
+      ],
+      [
+        276,
+        181,
+        18
+      ],
+      [
+        280,
+        131,
+        12
+      ],
+      [
+        256,
+        82,
+        16
+      ],
+      [
+        269,
+        68,
+        12
+      ],
+      [
+        273,
+        53,
+        12
+      ],
+      [
+        266,
+        34,
+        12
+      ]
+    ]
+  }
+}

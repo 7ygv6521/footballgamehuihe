@@ -1,0 +1,52 @@
+name: Handoff snapshot for event review
+on:
+  push:
+    branches: [handoff/football-event-review-v67a]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+          sparse-checkout: |
+            src/game
+            scripts/voices
+            scripts/build-game.mjs
+            docs/voices
+            public/animation-v4
+            review-exports
+      - uses: actions/download-artifact@v4
+        with:
+          name: data63
+          path: output/current/trials
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 51577535127
+      - name: Assemble two source snapshots without running the game
+        run: |
+          set -eu
+          mkdir -p output/baseline output/evidence
+          git archive 0f0eecef468ec639f9cc43555fe7a23d43e9861a src/game scripts/voices scripts/build-game.mjs package.json docs/voices AGENTS.md public/animation-v4 | tar -x -C output/current
+          git archive 1fbf9cefb35cec2fc14988755141a347276b4e0d src/game/competition scripts/voices | tar -x -C output/baseline
+          cp review-exports/README.md output/
+          cp review-exports/*json output/evidence/
+          cp review-exports/ten-seasons.md output/evidence/
+          test -s output/current/trials/continuous.json
+          test -s output/current/src/game/competition/story-aims.js
+          test -s output/baseline/src/game/competition/life.js
+          cd output
+          node -e "let log=require('./evidence/991787.json').events;if(log.length!==224)throw Error('log');console.log(log.length)"
+          du -sh *
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > ../manifest.txt
+          sha256sum --check --quiet ../manifest.txt
+          mv ../manifest.txt .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: football-event-review
+          path: output/
+          retention-days: 7
