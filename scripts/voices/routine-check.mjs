@@ -351,7 +351,7 @@ for(year=1;year<=10;year++){
    if(e.k==='婚礼'&&e.leave)assert(!s.weeks.flatMap(w=>w.games).find(g=>g.id===e.fixture.id).lineups[s.club].some(v=>v[0]===e.a));
    if(e.k==='手记'&&e.later)assert(e.follow);
    if(e.lines.some(l=>typeof l==='string'&&/undefined|NaN|\[object Object\]/.test(l)))throw Error(e.title);
-   examples.push({year,d:e.day,kind:q.kind,title:e.title,lines:e.lines,choice:e.answer,result:e.result,follow:e.follow,booking:e.booking,effects:e.effects});
+   examples.push({year,d:e.day,id:e.id,kind:k,route:e.audit?.route||e.key||e.k,period:q.kind,title:e.title,recall:e.recall||e.contextText,lines:e.lines,choices:e.choices,choice:e.choices.length?e.answer:undefined,result:e.choices.length?e.result:undefined,follow:e.follow,followDay:e.followDay,cast:e.actors.map(id=>L.people[id]?.name),effects:e.effects.map(v=>[L.people[v.a]?.name,L.people[v.b]?.name,v.was,v.now]),facts:e.story});
  }
  yearsLog.push([h.length,h.filter(e=>!e.prev).length,h.filter(e=>e.choices.length>0).length,h.filter(e=>e.follow).length,h.filter(e=>e.family==='private').length,h.filter(e=>e.family==='private'&&e.choices.length).length]);
  const roots=s.life.history.filter(e=>e.year===year&&!e.prev);
@@ -395,4 +395,4 @@ function legacyTest(input){
 if((process.env.GITHUB_ACTIONS&&seed%10===7||process.env.CAREER_BROWSER)&&samples.report)import('./private-browser.mjs').then(mod=>mod.browserProbe(samples));
 console.log("RESULT",JSON.stringify({seed,full,stats,yearsLog,cmp,alternate,alternateTests,changedEnd,decisionMs,size:JSON.stringify(s).length}));
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(examples,null,2));
-console.log('HOME',JSON.stringify(domestic.filter(e=>e.code.startsWith('life/')||e.recall).slice(-12)));
+for(const e of examples)console.log('READ',seed,JSON.stringify(e));
