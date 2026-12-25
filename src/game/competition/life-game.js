@@ -1,3 +1,4 @@
+import {personal,agree,checkHome} from './private-life.js';
 import {timetable,roomList,available,reserve} from './routine.js';
 import {createLife,prepareLife,dayLife,answerLife,reviewLife,closeLife,afterMatch} from './life.js';
 import {matchDay,ban,waiting} from './calendar.js';
@@ -35,7 +36,8 @@ export function advanceLife(s,w){
   e.follow='球员已离队，约定终止。';L.open=L.open.filter(v=>v!==id);delete L.people[e.a].chance;
  }
  while(L.today<matchDay(w)){
-  dayLife(L,s,++L.today,L.H,null);
+  L.today++;checkHome(s,L.today,change);
+  dayLife(L,s,L.today,L.H,null);
   const q=timetable(s,s.club,L.today);
   if(q.road){
    const ids=s.world.clubs[s.club].shirts;
@@ -160,7 +162,7 @@ function brief(s,d){
  F.rooms=L.lodging?.y===s.season&&L.lodging.d===d?L.lodging.pairs:[];
  F.recent=L.recent?.y===s.season&&L.recent.d===q.before?.day?L.recent.rows:[];
  F.eligible=L.recent?.eligible||{};
- const e=quick(L.book,F,d);
+ const e=personal(s,F)||quick(L.book,F,d);
  if(!e)return false;
  stage(s,F,e);return true;
 }
@@ -218,7 +220,7 @@ function stage(s,F,e){
  }
  (L.lastChapter??={})[e.a]=s.season*130+e.date;
  const reminder=e.plan?.reminder|| (e.plan?.claim?L.people[e.a].name+'想'+e.plan.claim.first+'。'+(['stake','rescue','swap'].includes(e.plan.mode)?'当时提到的条件是“'+e.plan.other.do+'”。':''):e.plan?.label?'预测是“'+e.plan.label+'”':e.family==='object'?e.lines.map(v=>typeof v==='string'?v:L.people[v.id].name+'说“'+v.text+'”').slice(0,1).join(''):'');
- const actors=[...new Set([e.a,e.b,t.boss,...(e.participants||[]),...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
+ const actors=[...new Set([e.a,e.b,e.family==='private'&&!e.choices.length?null:t.boss,...(e.participants||[]),...e.lines.map(v=>v.id)].filter(id=>id&&L.people[id]))];
  const lines=paras.map(v=>typeof v==='string'?v:v.name+'：“'+v.text+'”');
  L.stage={...e,reminder,id:L.serial+1,k:'手记',year:s.season,c,day:e.date,coach:t.boss,actors,paras,lines,contextText:e.recall,
    effects:[],role:'场外',u:t.staff[0].id,options:e.choices,choices:e.choices.map(v=>v.text)};
@@ -231,7 +233,8 @@ export function resolveChapter(s,id,j){
  const pick=e.options[j];
  e.j=j;e.answer=pick?.text||'读完了';e.result=pick?.result||'已收录在执教手记。';
  if(pick?.sign)change(L,s,e,e.a,e.coach,pick.sign);
- settle(L.book,e,j,id,s.world.seed);
+ if(e.family==='private')agree(s,e,pick,change);
+ else settle(L.book,e,j,id,s.world.seed);
  for(const [i,k,by] of e.effects0||[])change(L,s,e,i,k,by);
  delete e.plan;delete e.effects0;
  L.serial++;L.history.push(e);L.stage=null;
