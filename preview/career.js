@@ -2546,7 +2546,7 @@ function ensureStaffEntities(s2, L) {
   if (L)
     for (let id2 of [...t.shirts, ...t.youth || [], t.boss, ...t.staff.map((x) => x.id), boardId, fanId]) {
       let p = s2.world.people[id2];
-      p && (L.people[id2] = { name: p.name });
+      p && (L.people[id2] = { ...L.people[id2] || {}, name: p.name });
     }
   return staff;
 }
@@ -2776,7 +2776,7 @@ function emitEvent(L, s2, spec) {
     fixture: s2.world.clubs[s2.club].name
   };
   for (let pid of full2.actors)
-    s2.world.people[pid] && (L.people[pid] = { name: s2.world.people[pid].name });
+    s2.world.people[pid] && (L.people[pid] = { ...L.people[pid] || {}, name: s2.world.people[pid].name });
   return L.lastEventDay = spec.day, full2.choices.length > 0 ? (L.queue.push(full2), L.seasonDecisions++, L.lastDecisionDay = spec.day) : (L.stage = full2, L.seasonShorts++, L.lastShortDay = spec.day), full2;
 }
 function applyChoice(L, s2, e, idx) {
@@ -3357,7 +3357,7 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
     }
   }
   if (day >= 60 && day <= 102 && !L.usedTopicsYear.contract) {
-    let cand = ids.filter((id2) => s2.world.contracts[id2]?.until === s2.season && !retiring(s2, s2.world.people[id2]) && !s2.world.contracts[id2]?.leaveAtEnd).sort((u, v) => {
+    let cand = ids.filter((id2) => s2.world.contracts[id2]?.until === s2.season && !retiring({ season: s2.season + 1 }, s2.world.people[id2]) && !s2.world.contracts[id2]?.leaveAtEnd).sort((u, v) => {
       let sc = (id2) => (hasLedger(L, id2, "broken_promise") ? 25 : 0) + (hasLedger(L, id2, "wedding_friction") ? 18 : 0) + (hasLedger(L, id2, "wedding_granted") ? 14 : 0) + (L.stats[id2]?.played || 0);
       return sc(v) - sc(u);
     })[0];
