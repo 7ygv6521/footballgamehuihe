@@ -50,32 +50,93 @@ function relationships(s,p){
  return '<div class="connections"><span>与你（−2 ～ +2） <b>'+showBond(bond(s,p.id,coach))+'</b></span>'+known.map(uid=>'<span>'+reportLink(s,uid)+' '+showBond(bond(s,p.id,uid))+'</span>').join('')+'</div>'+
  (a?.club===s.club?'<small>效力 '+(s.season-a.since+1)+' 季 · 队内好友 '+friends(s,p.id).length+' 人 · '+(retiring(s,p)?'本季退役':'合同至第 '+a.until+' 季')+'</small>':'');
 }
+const PREF_LABELS=['传球 / 带球','稳健 / 冒险','传球 / 射门','留守 / 前插','站位 / 上抢','内收 / 拉边','自主 / 服从','谨慎 / 凶狠'];
+const isWatched=(s,id)=>(s.draftWatch||[]).includes(id);
+const canWatch=(s,id)=>s.world.clubs.some(t=>t.youth?.includes(id))||(s.draft?.pool||[]).includes(id);
+const originLabel=p=>p?.originYouthClub!=null&&CLUBS[p.originYouthClub]?CLUBS[p.originYouthClub]+'青年队':'青年队';
+function skillSummary(p){
+ const out=[];
+ if(p?.skills?.combination?.length)out.push('连贯接续');
+ if(p?.skills?.offballRun)out.push('无球跑位');
+ if(p?.skills?.defensiveBurst)out.push('瞬步补防');
+ return out.length?out.join(' · '):'常规技能';
+}
+function youthCapsText(s,p){
+ if(!p)return '';
+ const cur=s.stats?.[p.id];
+ if(cur?.games){
+  const c=Object.keys(cur.teams||{}).map(Number)[0]??p.originYouthClub??0;
+  return '本季应急代表'+CLUBS[c]+' '+cur.games+'场'+(cur.goals?' '+cur.goals+'球':'')+(cur.assists?' '+cur.assists+'助':'');
+ }
+ const prev=p.youthCaps;
+ if(prev?.games){
+  return '第'+prev.season+'季应急代表'+CLUBS[prev.club]+' '+prev.games+'场'+(prev.goals?' '+prev.goals+'球':'')+(prev.assists?' '+prev.assists+'助':'');
+ }
+ return '';
+}
+const watchBtn=(s,id)=>canWatch(s,id)?btn('watch/'+id,isWatched(s,id)?'★ 已关注（取消）':'☆ 加入选秀关注',isWatched(s,id)?'':'primary'):'';
+const prefsBlock=p=>p?.preferences?'<details><summary>个人偏好（8 项）</summary>'+Object.entries(p.preferences).map(([,val],i)=>'<p>'+PREF_LABELS[i]+'　'+(val>0?'+':'')+val+'</p>').join('')+'</details>':'';
 export function inspectPlayer(s,id){
- const p=s.world.people[id],v=s.stats[id];
+ const p=s.world.people[id],v=s.stats[id],caps=youthCapsText(s,p);
+ const youthInfo=p?.originYouthClub!=null?'<p><small>出身：'+esc(originLabel(p))+' · 固定特性：'+skillSummary(p)+(caps?' · '+esc(caps):'')+'</small></p>':'';
  return '<div class="line"><small>球员档案</small>'+btn('close','关闭 ×')+'</div>'+
- (p?.attributes?who(s,p)+signed(p)+relationships(s,p)+attributes(p):'<h3>'+peopleName(s,id)+'</h3>')+
+ (p?.attributes?who(s,p)+youthInfo+signed(p)+relationships(s,p)+attributes(p)+prefsBlock(p)+(canWatch(s,id)?'<div class="actions">'+watchBtn(s,id)+'</div>':''):'<h3>'+peopleName(s,id)+'</h3>')+
  (v?'<p>本季 '+v.games+' 场 · '+v.goals+' 球 · '+v.assists+' 助攻</p>':'')+trace(s,id);
 }
 export function playerCard(s,p){
  return who(s,p)+signed(p)+relationships(s,p)+'<div class="actions">'+btn('intent/keep/'+p.id,'希望留队')+btn('intent/sell/'+p.id,'希望离队')+'</div><details open><summary>他的经历</summary>'+trace(s,p.id)+'</details>';
 }
-function list(s,ids,state,selectId,draft){
+function list(s,ids,state,selectId,mode){
  return '<div class="pick-list">'+ids.map(id=>{
-  const p=s.world.people[id],c=s.world.contracts[id].club;
-  return '<button class="pick-row '+(id===selectId?'chosen':'')+'" data-do="target/'+id+'">'+head(p)+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.primaryPos)+' · '+years(s,p)+' 岁</small></span><span>'+esc(draft?ambition(p):CLUBS[c]||'自由球员')+'</span><strong>'+rating(p)+'</strong></button>';
+  const p=s.world.people[id],c=s.world.contracts[id]?.club,star=isWatched(s,id)?'★ ':'';
+  const caps=youthCapsText(s,p);
+  const tag=mode==='youth'||mode==='draft'?originLabel(p)+(caps?' · 应急出场':''):(CLUBS[c]||'自由球员');
+  return '<button class="pick-row '+(id===selectId?'chosen':'')+'" data-do="target/'+id+'">'+head(p)+'<span><b>'+star+esc(p.name)+'</b><small>'+esc(p.primaryPos)+' · '+years(s,p)+' 岁</small></span><span>'+esc(tag)+'</span><strong>'+rating(p)+'</strong></button>';
  }).join('')+'</div>';
 }
 const filters=(state,goalie,draft=false)=>goalie?'':select('marketPos',{'-1':'全部位置',1:'后卫',2:'中场',3:'前锋',...(draft?{}:{0:'门将'})},state.pos);
 export function draftView(s,state){
  const d=s.draft,k=d.queue[0],m=waiting(s);
  const picks=d.picks.map(a=>row([a.round,CLUBS[a.c],reportLink(s,a.id),a.n,peopleName(s,a.out)])).reverse();
- const record=card('选秀记录',grid(['轮','球队','新援','号','离队'],picks));
- if(!k)return card('本届选秀结束','<p>50 名新人中有 '+d.picks.filter(x=>!x.extra).length+' 人被选中。其余进入自由市场。</p>'+btn('go/market','查看转会市场'))+record;
- const all=targets(s),filtered=all.filter(id=>state.pos===-1||group(s.world.people[id])===state.pos),ids=filtered.length?filtered:all;
+ const record=card('本届选秀记录（'+d.picks.length+' 人）',grid(['轮','球队','新援','号','离队'],picks));
+ if(!k){
+  const allYouth=s.world.clubs.flatMap(t=>t.youth||[]);
+  const watchedIds=allYouth.filter(id=>isWatched(s,id));
+  const clubVal=state.youthClub??-1;
+  const filtered=allYouth.filter(id=>{
+   const p=s.world.people[id];
+   if(clubVal===-2&&!isWatched(s,id))return false;
+   if(clubVal>=0&&p.originYouthClub!==clubVal)return false;
+   if(state.pos>=0&&group(p)!==state.pos)return false;
+   return true;
+  }).sort((a,b)=>rating(s.world.people[b])-rating(s.world.people[a]));
+  const ids=filtered;
+  const id=ids.includes(state.uid)?state.uid:ids[0];
+  const p=id?s.world.people[id]:null;
+  const clubOpts={'-1':'全部 50 人','-2':'★ 已关注（'+watchedIds.length+'）',...Object.fromEntries(CLUBS.map((name,i)=>[i,name+'青年队'+(i===s.club?'（本队）':'')]))};
+  const caps=p?youthCapsText(s,p):'';
+  const scoutBody=p
+   ?who(s,p)+'<p><small>所属：'+esc(originLabel(p))+' · 固定特性：'+skillSummary(p)+' · 明年（第 '+(s.season+1)+' 季）直接进入 50 人选秀池</small></p>'+(caps?'<p class="gold">'+esc(caps)+'</p>':'')+signed(p)+attributes(p)+prefsBlock(p)+'<div class="actions">'+watchBtn(s,id)+'</div>'
+   :'<p>当前筛选条件下没有符合的青年队球员。</p>';
+  return '<section class="draft-title"><small>下届新秀前瞻　 /　第 '+(s.season+1)+' 季选秀池（全联盟 50 人青年队）</small><h2>全联盟 50 名青年队新苗</h2><p>10 支球队各 5 人（共 10 门将 + 40 外场），全部准确属性公开。青年队仅在缺员时应急征调，休赛期 100% 公平进入下季选秀池按战绩倒序挑选。已关注 '+watchedIds.length+' 人。</p></section>'+
+  '<div class="cols"><div>'+card('青年队榜单 · '+ids.length+' / '+allYouth.length,'<div class="actions">'+select('youthClub',clubOpts,clubVal)+filters(state,false,false)+'</div>'+(ids.length?list(s,ids,state,id,'youth'):'<p>暂无符合条件的新苗</p>'))+'</div><div>'+card('新秀考察报告',scoutBody)+'<details><summary>查看本届（第 '+s.season+' 季）选秀记录（'+d.picks.length+' 人）</summary>'+grid(['轮','球队','新援','号','离队'],picks)+'</details></div></div>';
+ }
+ const all=targets(s);
+ const watchedCount=all.filter(id=>isWatched(s,id)).length;
+ const dFilter=state.draftFilter??0;
+ const filtered=all.filter(id=>{
+  const p=s.world.people[id];
+  if(dFilter===1&&!isWatched(s,id))return false;
+  if(dFilter===2&&p.originYouthClub!==s.club)return false;
+  return state.pos===-1||group(p)===state.pos;
+ });
+ const ids=filtered.length?filtered:all;
  const id=ids.includes(state.uid)?state.uid:ids[0],p=s.world.people[id];
- if(!filtered.length)state.pos=-1;
- return '<section class="draft-title"><small>新秀大会　 /　'+(s.season===1?'首季按实力从弱到强':'按上季排名倒序')+'　 /　 每队每轮一人</small><h2>第 '+k.round+' 轮，第 '+(d.picks.length+1)+' 顺位</h2><p>本届共 50 名青年队新人。你还有 '+d.queue.filter(v=>v.c===s.club).length+' 个空缺，这次补入'+(k.keeper?'门将':'外场球员')+'（接替 '+peopleName(s,k.out)+'，默认 '+k.n+' 号）。选秀权不能交易。</p><div class="order">'+d.order.map(c=>'<span class="'+(c===s.club?'now':'')+'">'+CLUBS[c]+'</span>').join('')+'</div></section>'+
- '<div class="cols"><div>'+card('可选球员 · '+ids.length,list(s,ids,state,id,true),filters(state,!group(p),true))+'</div><div>'+card('考察报告',who(s,p)+signed(p)+attributes(p)+'<p>入选后自动签约三季，全队 18 人均可进比赛名单，入队后可在球队页自由修改 1–99 号。</p>'+btn('answer/'+m.id+'/'+id,'选中 '+esc(p.name),'primary'))+record+'</div></div>';
+ if(!filtered.length){state.pos=-1;state.draftFilter=0}
+ const filterBar=select('draftFilter',{0:'全部可选（'+all.length+'）',1:'★ 仅看已关注（'+watchedCount+'）',2:'本队青年队出身'},state.draftFilter??0)+filters(state,Boolean(k.keeper),true);
+ const caps=youthCapsText(s,p);
+ return '<section class="draft-title"><small>新秀大会　 /　'+(s.season===1?'首季按实力从弱到强':'按上季排名倒序')+'　 /　 每队每轮一人</small><h2>第 '+k.round+' 轮，第 '+(d.picks.length+1)+' 顺位</h2><p>本届共 50 名青年队新人（已关注候选优先置顶）。你还有 '+d.queue.filter(v=>v.c===s.club).length+' 个空缺，这次补入'+(k.keeper?'门将':'外场球员')+'（接替 '+peopleName(s,k.out)+'，默认 '+k.n+' 号）。选秀权不能交易。</p><div class="order">'+d.order.map(c=>'<span class="'+(c===s.club?'now':'')+'">'+CLUBS[c]+'</span>').join('')+'</div></section>'+
+ '<div class="cols"><div>'+card('可选球员 · '+ids.length,'<div class="actions">'+filterBar+'</div>'+list(s,ids,state,id,'draft'))+'</div><div>'+card('考察报告',who(s,p)+'<p><small>出身：'+esc(originLabel(p))+' · 固定特性：'+skillSummary(p)+'</small></p>'+(caps?'<p class="gold">'+esc(caps)+'</p>':'')+signed(p)+attributes(p)+prefsBlock(p)+'<p>入选后自动签约三季，全队 18 人均可进比赛名单，入队后可在球队页自由修改 1–99 号。</p><div class="actions">'+btn('answer/'+m.id+'/'+id,'选中 '+esc(p.name),'primary')+watchBtn(s,id)+'</div>')+record+'</div></div>';
 }
 export function marketView(s,state){
  const t=club(s),size=3+t.staff[1].level,free=s.world.free;

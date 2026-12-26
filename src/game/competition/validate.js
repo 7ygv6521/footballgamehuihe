@@ -75,5 +75,6 @@ export function validateDirector(s){
  assert(Object.values(w.bonds).every(x=>int(x,0,100)),'关系');
  assert(s.inbox.every(m=>validID(m.id)&&(!m.choices||list(m.choices)&&m.choices.every(v=>validID(v[0])))),'信箱');
  assert(s.arcs.every(q=>list(q.ids)&&q.ids.every(validID)&&library[q.index]),'事件');
+ assert(s.draftWatch==null||(list(s.draftWatch)&&s.draftWatch.every(validID)),'选秀关注');
  return true;
 }

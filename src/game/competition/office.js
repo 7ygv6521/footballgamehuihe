@@ -3,6 +3,7 @@ import {scene,draftView,board,honours,reportLink,desk,playerCard,marketView,logV
 import {fmt} from './honours.js';
 import {CLUBS,table,currentWeek,label,banById,availableEnergyById,cupWinner} from './season.js';
 import {age,isKeeper,shirtOf} from './world.js';
+import {rating} from './talent.js';
 import {dateLabel,matchDay,mine,waiting,wages} from './calendar.js';
 import {powerRank} from './honours.js';
 import {PLAYER_DATA} from '../data/player-data.js';
@@ -134,11 +135,11 @@ function team(s,pick){
  const prefs=['传球 / 带球','稳健 / 冒险','传球 / 射门','留守 / 前插','站位 / 上抢','内收 / 拉边','自主 / 服从','谨慎 / 凶狠'];
  const stats=s.history.slice().reverse().flatMap(h=>(h.stats||[]).filter(a=>a[0]===uid).map(([,c,n,g,go,as])=>row([h.season,CLUBS[c],n,g,go,as])));
  const youthRows=(t.youth||[]).map(yid=>{
-  const yp=people[yid];
-  return row([btn('scout/'+yid,esc(yp.name),'link'),esc(yp.primaryPos),age(yp,s.season),isKeeper(yp)?'青年门将':'青年外场']);
+  const yp=people[yid],star=(s.draftWatch||[]).includes(yid)?'★ ':'';
+  return row([btn('scout/'+yid,star+esc(yp.name),'link'),esc(yp.primaryPos),age(yp,s.season),rating(yp),isKeeper(yp)?'青年门将':'青年外场']);
  });
  return '<div class="teamcols"><div>'+card('一线队注册名单（18 人）',grid(['号','姓名','位置','年龄','下场体能','角色','场','球','助'],rows)+'<p>全队 18 人均可进入比赛大名单（11 首发 + 最多 7 替补）。球衣号码（1–99）与比赛报名分离，修改号码不影响首发/替补与个人技能。</p>')+
- card('本队青年队（'+(t.youth?.length||0)+' 人 · 1 门将 + 4 外场）',grid(['姓名','位置','年龄','身份'],youthRows)+'<p>一线队因停赛/请假缺员时自动从青年队应急征调（临时穿空号，赛后归队）；下赛季全联盟 50 名青年队球员统一进入年度选秀池。</p>')+'</div>'+
+ card('本队青年队（'+(t.youth?.length||0)+' 人 · 1 门将 + 4 外场）',grid(['姓名','位置','年龄','评分','身份'],youthRows)+'<p>一线队因停赛/请假缺员时自动从青年队应急征调（临时穿空号，赛后归队）；下赛季全联盟 50 名青年队球员 100% 公平进入年度选秀池。</p>',btn('go/draft','全联盟 50 人选秀前瞻 ↗','link'))+'</div>'+
  '<div>'+card('球员档案 · '+curNum+' 号',playerCard(s,p)+'<p><small>固定个人特性：'+skillLabels(p)+'（随球员本人，改号或换位不变）</small></p><div class="attrs">'+p.attributes.map((a,i)=>'<div>'+attrs[i]+' <b>'+a+'</b></div>').join('')+'</div>'+
  '<details><summary>个人偏好</summary>'+Object.entries(p.preferences).map(([k,val],i)=>'<p>'+prefs[i]+'　'+(val>0?'+':'')+val+'</p>').join('')+'</details>'+
  '<div class="actions"><select id="jersey-num">'+opts(numOpts,curNum)+'</select>'+btn('jersey','修改号码（1–99）')+'</div><small>选空号直接改号；选队友已占号码则与对方互换球衣号，不改动首发/替补。</small>')+

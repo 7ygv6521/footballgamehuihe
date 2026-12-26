@@ -4,8 +4,9 @@ import {suggestion} from './retention.js';
 import {request,marketOpen,preview} from './deals.js';
 import {fmt} from './honours.js';
 import {petition} from './studio.js';
+import {toggleDraftWatch} from './director.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
-const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto'});
+const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0});
 let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult} from './season.js';
 import {advanceDate,waiting,answer,mine,syncMatchday} from './calendar.js';
@@ -128,12 +129,14 @@ app.addEventListener('change',e=>{
  const field=e.target.dataset.pick;if(!field||!s)return;
  const val=e.target.value;
  run(async()=>{
-  if(['marketFilter','marketPos','out','newsKind','newsClub'].includes(field)){
+  if(['marketFilter','marketPos','out','newsKind','newsClub','youthClub','draftFilter'].includes(field)){
    if(field==='marketFilter')view.filter=+val;
    if(field==='marketPos')view.pos=+val;
    if(field==='out')view.out=val;
    if(field==='newsClub')view.newsClub=+val;
    if(field==='newsKind')view.newsKind=val;
+   if(field==='youthClub'){view.youthClub=+val;view.uid='';}
+   if(field==='draftFilter'){view.draftFilter=+val;view.uid='';}
    if(field.startsWith('market'))view.out=view.uid='';
    render();return;
   }
@@ -226,6 +229,17 @@ app.addEventListener('click',e=>{
    render();window.scrollTo(0,0);return;
   }
   if(cmd==='player'){pick=a;render();if(innerWidth<851)window.scrollTo(0,0);return}
+  if(cmd==='watch'){
+   const top=app.querySelector('.pick-list')?.scrollTop;
+   const modalOpen=document.getElementById('player-info')?.open;
+   await commit(l=>{if(!toggleDraftWatch(l,a))throw Error('无法关注该球员')});
+   const watched=(s.draftWatch||[]).includes(a);
+   tell(watched?'已加入选秀关注清单':'已取消选秀关注');
+   render();
+   const list=app.querySelector('.pick-list');if(list&&top!=null)list.scrollTop=top;
+   if(modalOpen){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();}
+   return;
+  }
   if(cmd==='lineupMode'){view.lineupMode=a;render();return}
   if(cmd==='resetMatchday'){
    await commit(l=>{const w=currentWeek(l);if(w)syncMatchday(l,w)});

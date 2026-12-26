@@ -3,6 +3,7 @@ import {createSeason,recordResult,currentWeek,table} from '../../src/game/compet
 import {advanceDate,waiting,answer,banById,availableEnergyById} from '../../src/game/competition/calendar.js';
 import {decode} from '../../src/game/competition/save.js';
 import {seeded,isKeeper,shirtOf,setShirtNumber} from '../../src/game/competition/world.js';
+import {toggleDraftWatch,targets} from '../../src/game/competition/director.js';
 import {blocked,resolveChapter,response} from '../../src/game/competition/life-game.js';
 import {configureFixture,fixtureResult} from '../../src/game/competition/fixture.js';
 import {simulate} from '../../src/game/competition/simulate.js';
@@ -200,12 +201,22 @@ function advanceToMatchday(s){
  console.log('TEST_4_YOUTH_COVER_OK');
 }
 
-// 5. Off-season 50 youth players graduate directly into Season 2 50-player draft pool
+// 5. Off-season 50 youth players graduate directly into Season 2 50-player draft pool with watch list & emergency caps
 {
  let s=createSeason(0,seeded(9922),null,{coach:'林教练',seed:9922,mode:'random'});
  drainDialogs(s);
  const season1Youth=s.world.clubs.flatMap(t=>t.youth);
  assert.equal(season1Youth.length,50);
+ for(const t of s.world.clubs)for(const yid of t.youth)assert.equal(s.world.people[yid].originYouthClub,t.id,'youth originYouthClub matches club');
+ // Watch 3 youth players (including an outfielder from club 0 and one from club 4)
+ const watch1=s.world.clubs[0].youth[1],watch2=s.world.clubs[4].youth[2],watch3=s.world.clubs[0].youth[0];
+ assert(toggleDraftWatch(s,watch1)&&toggleDraftWatch(s,watch2)&&toggleDraftWatch(s,watch3));
+ assert.equal(s.draftWatch.length,3);
+ // Simulate an emergency appearance stat on watch3 (club 0 youth GK)
+ s.stats[watch3]={games:1,goals:0,assists:1,teams:{0:{games:1,goals:0,assists:1,no:81}}};
+ // Force at least 1 outfield contract expiry on club 0 so club 0 picks in Season 2 draft
+ const c0Out=s.world.clubs[0].shirts.find(id=>!isKeeper(s.world.people[id]));
+ s.world.contracts[c0Out].leaveAtEnd=true;
  // Fast-finish Season 1
  while(currentWeek(s)){
   const w=currentWeek(s);
@@ -225,10 +236,19 @@ function advanceToMatchday(s){
  const s2=createSeason(0,seeded(9922+7381),s);
  assert.equal(s2.draft.entrants.length,50);
  assert.deepEqual([...s2.draft.entrants].sort(),[...season1Youth].sort(),'Season 1 50 youth players became Season 2 50 draft entrants');
+ assert.deepEqual([...s2.draftWatch].sort(),[watch1,watch2,watch3].sort(),'watched youth carried over to Season 2 draft');
+ assert.equal(s2.world.people[watch3].youthCaps?.games,1,'emergency youthCaps carried over into Season 2 draft');
+ assert.equal(s2.world.people[watch3].youthCaps?.assists,1,'emergency youthCaps assists preserved');
+ if(s2.draft.active&&s2.draft.queue[0]?.c===0&&!s2.draft.queue[0].keeper){
+  const opts=targets(s2);
+  const watchedInPool=[watch1,watch2].filter(id=>opts.includes(id));
+  if(watchedInPool.length)assert(watchedInPool.includes(opts[0]),'watched draft prospects sort to top for user pick');
+ }
  const season2Youth=s2.world.clubs.flatMap(t=>t.youth);
  assert.equal(season2Youth.length,50);
  assert.equal(season2Youth.filter(id=>season1Youth.includes(id)).length,0,'fresh 50 youth players generated for Season 2');
  drainDialogs(s2);
+ assert.equal(s2.draftWatch.length,0,'old season watch entries cleared after draft completes');
  decode(JSON.stringify(s2));
  console.log('TEST_5_YOUTH_TO_DRAFT_OK');
 }

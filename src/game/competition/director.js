@@ -9,10 +9,20 @@ export function populateYouth(s){
   t.youth=[];
   for(const g of YOUTH_GROUPS){
    const p=scout(s,g,'youth');
+   p.originYouthClub=t.id;
    w.contracts[p.id]={club:null,youthClub:t.id,job:'player',wageK:0,until:s.season};
    t.youth.push(p.id);
   }
  }
+}
+export function toggleDraftWatch(s,uid){
+ if(!uid||!s.world?.people?.[uid])return false;
+ const youthSet=new Set([...s.world.clubs.flatMap(t=>t.youth||[]),...(s.draft?.pool||[])]);
+ if(!youthSet.has(uid))return false;
+ const list=s.draftWatch??=[];
+ const i=list.indexOf(uid);
+ if(i>=0)list.splice(i,1);else list.push(uid);
+ return true;
 }
 export function beginCareer(s,previous){
  const w=s.world;
@@ -53,21 +63,35 @@ export function beginCareer(s,previous){
  if(prevYouth.length===50){
   entrants=prevYouth;
   for(const uid of entrants){
-   const a=w.contracts[uid];
+   const a=w.contracts[uid],p=w.people[uid];
    if(a){a.club=null;delete a.youthClub;a.wageK=22;a.until=s.season}
+   const st=previous.stats?.[uid];
+   if(p&&st?.games){
+    const clubs=Object.keys(st.teams||{}).map(Number);
+    p.youthCaps={season:previous.season,club:clubs[0]??p.originYouthClub??0,games:st.games,goals:st.goals,assists:st.assists};
+   }
   }
  }else{
   const gks=queue.slice(0,50).filter(x=>x.keeper).length;
   const size=Math.max(gks,Math.min(10,50-queue.slice(0,50).length+gks));
-  entrants=Array.from({length:50},(_,i)=>scout(s,i<size?0:1+i%3,'draft').id);
+  entrants=Array.from({length:50},(_,i)=>{
+   const p=scout(s,i<size?0:1+i%3,'draft');
+   p.originYouthClub=i%10;
+   return p.id;
+  });
  }
  populateYouth(s);
+ const entrantSet=new Set(entrants);
+ s.draftWatch=(previous?.draftWatch||[]).filter(id=>entrantSet.has(id));
  s.draft={active:true,queue,order,entrants,pool:[...entrants],picks:[]};
  stepDraft(s);
 }
 export function targets(s){
  const d=s.draft,k=d.queue[0];if(!k)return [];
- return d.pool.filter(id=>(group(s.world.people[id])===0)===Boolean(k.keeper)).sort((a,b)=>rating(s.world.people[b])-rating(s.world.people[a]));
+ const watched=new Set(s.draftWatch||[]);
+ return d.pool
+  .filter(id=>(group(s.world.people[id])===0)===Boolean(k.keeper))
+  .sort((a,b)=>(k.c===s.club?Number(watched.has(b))-Number(watched.has(a)):0)||rating(s.world.people[b])-rating(s.world.people[a]));
 }
 function register(s,id,extra=false){
  const d=s.draft,{c,out,keeper,round}=d.queue.shift(),t=club(s,c),p=s.world.people[id],old=s.world.people[out];
@@ -95,9 +119,11 @@ function stepDraft(s){
  }
  for(const id of d.pool)w.free.push(id);
  d.active=false;d.pool=[];
+ const nextYouth=new Set(w.clubs.flatMap(t=>t.youth||[]));
+ s.draftWatch=(s.draftWatch||[]).filter(id=>nextYouth.has(id));
  if(s.season>1)rebuildOpponents(s);
  s.strength=w.clubs.map(t=>strength(s,t.id));
- note(s,'draft-end','选秀结束 · 管理层来信','本届 50 名青年队新人已有 '+d.picks.filter(x=>!x.extra).length+' 人入选，未被选中的进入自由市场；新一批 50 人青年队（每队 1 门将 + 4 外场）已就位。董事会要求联赛前 '+club(s).target+' 名。');
+ note(s,'draft-end','选秀结束 · 管理层来信','本届 50 名青年队新人已有 '+d.picks.filter(x=>!x.extra).length+' 人入选，未被选中的进入自由市场；新一批 50 人青年队（每队 1 门将 + 4 外场）已就位，可随时在「选秀」页提前考察与关注。董事会要求联赛前 '+club(s).target+' 名。');
 }
 export function choose(s,id){
  if(!s.draft.active||s.draft.queue[0]?.c!==s.club||!targets(s).includes(id))return false;
