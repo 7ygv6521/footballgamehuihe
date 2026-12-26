@@ -1063,9 +1063,14 @@ function populateYouth(s2) {
     t.youth = [];
     for (let g of YOUTH_GROUPS) {
       let p = scout(s2, g, "youth");
-      w.contracts[p.id] = { club: null, youthClub: t.id, job: "player", wageK: 0, until: s2.season }, t.youth.push(p.id);
+      p.originYouthClub = t.id, w.contracts[p.id] = { club: null, youthClub: t.id, job: "player", wageK: 0, until: s2.season }, t.youth.push(p.id);
     }
   }
+}
+function toggleDraftWatch(s2, uid) {
+  if (!uid || !s2.world?.people?.[uid] || !(/* @__PURE__ */ new Set([...s2.world.clubs.flatMap((t) => t.youth || []), ...s2.draft?.pool || []])).has(uid)) return !1;
+  let list3 = s2.draftWatch ??= [], i = list3.indexOf(uid);
+  return i >= 0 ? list3.splice(i, 1) : list3.push(uid), !0;
 }
 function beginCareer(s2, previous) {
   let w = s2.world;
@@ -1103,18 +1108,30 @@ function beginCareer(s2, previous) {
   if (prevYouth.length === 50) {
     entrants = prevYouth;
     for (let uid of entrants) {
-      let a = w.contracts[uid];
+      let a = w.contracts[uid], p = w.people[uid];
       a && (a.club = null, delete a.youthClub, a.wageK = 22, a.until = s2.season);
+      let st = previous.stats?.[uid];
+      if (p && st?.games) {
+        let clubs2 = Object.keys(st.teams || {}).map(Number);
+        p.youthCaps = { season: previous.season, club: clubs2[0] ?? p.originYouthClub ?? 0, games: st.games, goals: st.goals, assists: st.assists };
+      }
     }
   } else {
     let gks = queue.slice(0, 50).filter((x) => x.keeper).length, size = Math.max(gks, Math.min(10, 50 - queue.slice(0, 50).length + gks));
-    entrants = Array.from({ length: 50 }, (_, i) => scout(s2, i < size ? 0 : 1 + i % 3, "draft").id);
+    entrants = Array.from({ length: 50 }, (_, i) => {
+      let p = scout(s2, i < size ? 0 : 1 + i % 3, "draft");
+      return p.originYouthClub = i % 10, p.id;
+    });
   }
-  populateYouth(s2), s2.draft = { active: !0, queue, order, entrants, pool: [...entrants], picks: [] }, stepDraft(s2);
+  populateYouth(s2);
+  let entrantSet = new Set(entrants);
+  s2.draftWatch = (previous?.draftWatch || []).filter((id2) => entrantSet.has(id2)), s2.draft = { active: !0, queue, order, entrants, pool: [...entrants], picks: [] }, stepDraft(s2);
 }
 function targets(s2) {
   let d = s2.draft, k = d.queue[0];
-  return k ? d.pool.filter((id2) => group(s2.world.people[id2]) === 0 == !!k.keeper).sort((a, b) => rating(s2.world.people[b]) - rating(s2.world.people[a])) : [];
+  if (!k) return [];
+  let watched = new Set(s2.draftWatch || []);
+  return d.pool.filter((id2) => group(s2.world.people[id2]) === 0 == !!k.keeper).sort((a, b) => (k.c === s2.club ? Number(watched.has(b)) - Number(watched.has(a)) : 0) || rating(s2.world.people[b]) - rating(s2.world.people[a]));
 }
 function register(s2, id2, extra = !1) {
   let d = s2.draft, { c, out, keeper, round } = d.queue.shift(), t = club(s2, c), p = s2.world.people[id2], old = s2.world.people[out], reason = retiring(s2, old) ? "\u9000\u5F79" : "\u5408\u7EA6\u7ED3\u675F", oldNum = shirtOf(s2, c, old.id);
@@ -1141,7 +1158,9 @@ function stepDraft(s2) {
     register(s2, options.slice(0, 7).find((id2) => group(w.people[id2]) === preferred) || options[0]);
   }
   for (let id2 of d.pool) w.free.push(id2);
-  d.active = !1, d.pool = [], s2.season > 1 && rebuildOpponents(s2), s2.strength = w.clubs.map((t) => strength(s2, t.id)), note(s2, "draft-end", "\u9009\u79C0\u7ED3\u675F \xB7 \u7BA1\u7406\u5C42\u6765\u4FE1", "\u672C\u5C4A 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\u5DF2\u6709 " + d.picks.filter((x) => !x.extra).length + " \u4EBA\u5165\u9009\uFF0C\u672A\u88AB\u9009\u4E2D\u7684\u8FDB\u5165\u81EA\u7531\u5E02\u573A\uFF1B\u65B0\u4E00\u6279 50 \u4EBA\u9752\u5E74\u961F\uFF08\u6BCF\u961F 1 \u95E8\u5C06 + 4 \u5916\u573A\uFF09\u5DF2\u5C31\u4F4D\u3002\u8463\u4E8B\u4F1A\u8981\u6C42\u8054\u8D5B\u524D " + club(s2).target + " \u540D\u3002");
+  d.active = !1, d.pool = [];
+  let nextYouth = new Set(w.clubs.flatMap((t) => t.youth || []));
+  s2.draftWatch = (s2.draftWatch || []).filter((id2) => nextYouth.has(id2)), s2.season > 1 && rebuildOpponents(s2), s2.strength = w.clubs.map((t) => strength(s2, t.id)), note(s2, "draft-end", "\u9009\u79C0\u7ED3\u675F \xB7 \u7BA1\u7406\u5C42\u6765\u4FE1", "\u672C\u5C4A 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\u5DF2\u6709 " + d.picks.filter((x) => !x.extra).length + " \u4EBA\u5165\u9009\uFF0C\u672A\u88AB\u9009\u4E2D\u7684\u8FDB\u5165\u81EA\u7531\u5E02\u573A\uFF1B\u65B0\u4E00\u6279 50 \u4EBA\u9752\u5E74\u961F\uFF08\u6BCF\u961F 1 \u95E8\u5C06 + 4 \u5916\u573A\uFF09\u5DF2\u5C31\u4F4D\uFF0C\u53EF\u968F\u65F6\u5728\u300C\u9009\u79C0\u300D\u9875\u63D0\u524D\u8003\u5BDF\u4E0E\u5173\u6CE8\u3002\u8463\u4E8B\u4F1A\u8981\u6C42\u8054\u8D5B\u524D " + club(s2).target + " \u540D\u3002");
 }
 function choose(s2, id2) {
   return !s2.draft.active || s2.draft.queue[0]?.c !== s2.club || !targets(s2).includes(id2) ? !1 : (register(s2, id2), stepDraft(s2), !0);
@@ -4144,25 +4163,52 @@ function relationships(s2, p) {
   let t = club(s2), a = s2.world.contracts[p.id], coach = t.boss, known = t.shirts.filter((uid) => p.id !== uid && showBond2(bond(s2, p.id, uid)) !== 0).sort((a2, b) => bond(s2, p.id, b) - bond(s2, p.id, a2));
   return '<div class="connections"><span>\u4E0E\u4F60\uFF08\u22122 \uFF5E +2\uFF09 <b>' + showBond2(bond(s2, p.id, coach)) + "</b></span>" + known.map((uid) => "<span>" + reportLink(s2, uid) + " " + showBond2(bond(s2, p.id, uid)) + "</span>").join("") + "</div>" + (a?.club === s2.club ? "<small>\u6548\u529B " + (s2.season - a.since + 1) + " \u5B63 \xB7 \u961F\u5185\u597D\u53CB " + friends(s2, p.id).length + " \u4EBA \xB7 " + (retiring(s2, p) ? "\u672C\u5B63\u9000\u5F79" : "\u5408\u540C\u81F3\u7B2C " + a.until + " \u5B63") + "</small>" : "");
 }
+var PREF_LABELS = ["\u4F20\u7403 / \u5E26\u7403", "\u7A33\u5065 / \u5192\u9669", "\u4F20\u7403 / \u5C04\u95E8", "\u7559\u5B88 / \u524D\u63D2", "\u7AD9\u4F4D / \u4E0A\u62A2", "\u5185\u6536 / \u62C9\u8FB9", "\u81EA\u4E3B / \u670D\u4ECE", "\u8C28\u614E / \u51F6\u72E0"], isWatched = (s2, id2) => (s2.draftWatch || []).includes(id2), canWatch = (s2, id2) => s2.world.clubs.some((t) => t.youth?.includes(id2)) || (s2.draft?.pool || []).includes(id2), originLabel = (p) => p?.originYouthClub != null && CLUBS[p.originYouthClub] ? CLUBS[p.originYouthClub] + "\u9752\u5E74\u961F" : "\u9752\u5E74\u961F";
+function skillSummary(p) {
+  let out = [];
+  return p?.skills?.combination?.length && out.push("\u8FDE\u8D2F\u63A5\u7EED"), p?.skills?.offballRun && out.push("\u65E0\u7403\u8DD1\u4F4D"), p?.skills?.defensiveBurst && out.push("\u77AC\u6B65\u8865\u9632"), out.length ? out.join(" \xB7 ") : "\u5E38\u89C4\u6280\u80FD";
+}
+function youthCapsText(s2, p) {
+  if (!p) return "";
+  let cur = s2.stats?.[p.id];
+  if (cur?.games) {
+    let c = Object.keys(cur.teams || {}).map(Number)[0] ?? p.originYouthClub ?? 0;
+    return "\u672C\u5B63\u5E94\u6025\u4EE3\u8868" + CLUBS[c] + " " + cur.games + "\u573A" + (cur.goals ? " " + cur.goals + "\u7403" : "") + (cur.assists ? " " + cur.assists + "\u52A9" : "");
+  }
+  let prev = p.youthCaps;
+  return prev?.games ? "\u7B2C" + prev.season + "\u5B63\u5E94\u6025\u4EE3\u8868" + CLUBS[prev.club] + " " + prev.games + "\u573A" + (prev.goals ? " " + prev.goals + "\u7403" : "") + (prev.assists ? " " + prev.assists + "\u52A9" : "") : "";
+}
+var watchBtn = (s2, id2) => canWatch(s2, id2) ? btn("watch/" + id2, isWatched(s2, id2) ? "\u2605 \u5DF2\u5173\u6CE8\uFF08\u53D6\u6D88\uFF09" : "\u2606 \u52A0\u5165\u9009\u79C0\u5173\u6CE8", isWatched(s2, id2) ? "" : "primary") : "", prefsBlock = (p) => p?.preferences ? "<details><summary>\u4E2A\u4EBA\u504F\u597D\uFF088 \u9879\uFF09</summary>" + Object.entries(p.preferences).map(([, val], i) => "<p>" + PREF_LABELS[i] + "\u3000" + (val > 0 ? "+" : "") + val + "</p>").join("") + "</details>" : "";
 function inspectPlayer(s2, id2) {
-  let p = s2.world.people[id2], v = s2.stats[id2];
-  return '<div class="line"><small>\u7403\u5458\u6863\u6848</small>' + btn("close", "\u5173\u95ED \xD7") + "</div>" + (p?.attributes ? who(s2, p) + signed(p) + relationships(s2, p) + attributes(p) : "<h3>" + peopleName(s2, id2) + "</h3>") + (v ? "<p>\u672C\u5B63 " + v.games + " \u573A \xB7 " + v.goals + " \u7403 \xB7 " + v.assists + " \u52A9\u653B</p>" : "") + trace(s2, id2);
+  let p = s2.world.people[id2], v = s2.stats[id2], caps = youthCapsText(s2, p), youthInfo = p?.originYouthClub != null ? "<p><small>\u51FA\u8EAB\uFF1A" + esc(originLabel(p)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p) + (caps ? " \xB7 " + esc(caps) : "") + "</small></p>" : "";
+  return '<div class="line"><small>\u7403\u5458\u6863\u6848</small>' + btn("close", "\u5173\u95ED \xD7") + "</div>" + (p?.attributes ? who(s2, p) + youthInfo + signed(p) + relationships(s2, p) + attributes(p) + prefsBlock(p) + (canWatch(s2, id2) ? '<div class="actions">' + watchBtn(s2, id2) + "</div>" : "") : "<h3>" + peopleName(s2, id2) + "</h3>") + (v ? "<p>\u672C\u5B63 " + v.games + " \u573A \xB7 " + v.goals + " \u7403 \xB7 " + v.assists + " \u52A9\u653B</p>" : "") + trace(s2, id2);
 }
 function playerCard(s2, p) {
   return who(s2, p) + signed(p) + relationships(s2, p) + '<div class="actions">' + btn("intent/keep/" + p.id, "\u5E0C\u671B\u7559\u961F") + btn("intent/sell/" + p.id, "\u5E0C\u671B\u79BB\u961F") + "</div><details open><summary>\u4ED6\u7684\u7ECF\u5386</summary>" + trace(s2, p.id) + "</details>";
 }
-function list(s2, ids, state, selectId, draft) {
+function list(s2, ids, state, selectId, mode) {
   return '<div class="pick-list">' + ids.map((id2) => {
-    let p = s2.world.people[id2], c = s2.world.contracts[id2].club;
-    return '<button class="pick-row ' + (id2 === selectId ? "chosen" : "") + '" data-do="target/' + id2 + '">' + head(p) + "<span><b>" + esc(p.name) + "</b><small>" + esc(p.primaryPos) + " \xB7 " + years(s2, p) + " \u5C81</small></span><span>" + esc(draft ? ambition(p) : CLUBS[c] || "\u81EA\u7531\u7403\u5458") + "</span><strong>" + rating(p) + "</strong></button>";
+    let p = s2.world.people[id2], c = s2.world.contracts[id2]?.club, star = isWatched(s2, id2) ? "\u2605 " : "", caps = youthCapsText(s2, p), tag = mode === "youth" || mode === "draft" ? originLabel(p) + (caps ? " \xB7 \u5E94\u6025\u51FA\u573A" : "") : CLUBS[c] || "\u81EA\u7531\u7403\u5458";
+    return '<button class="pick-row ' + (id2 === selectId ? "chosen" : "") + '" data-do="target/' + id2 + '">' + head(p) + "<span><b>" + star + esc(p.name) + "</b><small>" + esc(p.primaryPos) + " \xB7 " + years(s2, p) + " \u5C81</small></span><span>" + esc(tag) + "</span><strong>" + rating(p) + "</strong></button>";
   }).join("") + "</div>";
 }
 var filters = (state, goalie, draft = !1) => goalie ? "" : select("marketPos", { "-1": "\u5168\u90E8\u4F4D\u7F6E", 1: "\u540E\u536B", 2: "\u4E2D\u573A", 3: "\u524D\u950B", ...draft ? {} : { 0: "\u95E8\u5C06" } }, state.pos);
 function draftView(s2, state) {
-  let d = s2.draft, k = d.queue[0], m = waiting(s2), picks = d.picks.map((a) => row([a.round, CLUBS[a.c], reportLink(s2, a.id), a.n, peopleName(s2, a.out)])).reverse(), record = card("\u9009\u79C0\u8BB0\u5F55", grid(["\u8F6E", "\u7403\u961F", "\u65B0\u63F4", "\u53F7", "\u79BB\u961F"], picks));
-  if (!k) return card("\u672C\u5C4A\u9009\u79C0\u7ED3\u675F", "<p>50 \u540D\u65B0\u4EBA\u4E2D\u6709 " + d.picks.filter((x) => !x.extra).length + " \u4EBA\u88AB\u9009\u4E2D\u3002\u5176\u4F59\u8FDB\u5165\u81EA\u7531\u5E02\u573A\u3002</p>" + btn("go/market", "\u67E5\u770B\u8F6C\u4F1A\u5E02\u573A")) + record;
-  let all = targets(s2), filtered = all.filter((id3) => state.pos === -1 || group(s2.world.people[id3]) === state.pos), ids = filtered.length ? filtered : all, id2 = ids.includes(state.uid) ? state.uid : ids[0], p = s2.world.people[id2];
-  return filtered.length || (state.pos = -1), '<section class="draft-title"><small>\u65B0\u79C0\u5927\u4F1A\u3000 /\u3000' + (s2.season === 1 ? "\u9996\u5B63\u6309\u5B9E\u529B\u4ECE\u5F31\u5230\u5F3A" : "\u6309\u4E0A\u5B63\u6392\u540D\u5012\u5E8F") + "\u3000 /\u3000 \u6BCF\u961F\u6BCF\u8F6E\u4E00\u4EBA</small><h2>\u7B2C " + k.round + " \u8F6E\uFF0C\u7B2C " + (d.picks.length + 1) + " \u987A\u4F4D</h2><p>\u672C\u5C4A\u5171 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\u3002\u4F60\u8FD8\u6709 " + d.queue.filter((v) => v.c === s2.club).length + " \u4E2A\u7A7A\u7F3A\uFF0C\u8FD9\u6B21\u8865\u5165" + (k.keeper ? "\u95E8\u5C06" : "\u5916\u573A\u7403\u5458") + "\uFF08\u63A5\u66FF " + peopleName(s2, k.out) + "\uFF0C\u9ED8\u8BA4 " + k.n + ' \u53F7\uFF09\u3002\u9009\u79C0\u6743\u4E0D\u80FD\u4EA4\u6613\u3002</p><div class="order">' + d.order.map((c) => '<span class="' + (c === s2.club ? "now" : "") + '">' + CLUBS[c] + "</span>").join("") + '</div></section><div class="cols"><div>' + card("\u53EF\u9009\u7403\u5458 \xB7 " + ids.length, list(s2, ids, state, id2, !0), filters(state, !group(p), !0)) + "</div><div>" + card("\u8003\u5BDF\u62A5\u544A", who(s2, p) + signed(p) + attributes(p) + "<p>\u5165\u9009\u540E\u81EA\u52A8\u7B7E\u7EA6\u4E09\u5B63\uFF0C\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u6BD4\u8D5B\u540D\u5355\uFF0C\u5165\u961F\u540E\u53EF\u5728\u7403\u961F\u9875\u81EA\u7531\u4FEE\u6539 1\u201399 \u53F7\u3002</p>" + btn("answer/" + m.id + "/" + id2, "\u9009\u4E2D " + esc(p.name), "primary")) + record + "</div></div>";
+  let d = s2.draft, k = d.queue[0], m = waiting(s2), picks = d.picks.map((a) => row([a.round, CLUBS[a.c], reportLink(s2, a.id), a.n, peopleName(s2, a.out)])).reverse(), record = card("\u672C\u5C4A\u9009\u79C0\u8BB0\u5F55\uFF08" + d.picks.length + " \u4EBA\uFF09", grid(["\u8F6E", "\u7403\u961F", "\u65B0\u63F4", "\u53F7", "\u79BB\u961F"], picks));
+  if (!k) {
+    let allYouth = s2.world.clubs.flatMap((t) => t.youth || []), watchedIds = allYouth.filter((id4) => isWatched(s2, id4)), clubVal = state.youthClub ?? -1, ids2 = allYouth.filter((id4) => {
+      let p3 = s2.world.people[id4];
+      return !(clubVal === -2 && !isWatched(s2, id4) || clubVal >= 0 && p3.originYouthClub !== clubVal || state.pos >= 0 && group(p3) !== state.pos);
+    }).sort((a, b) => rating(s2.world.people[b]) - rating(s2.world.people[a])), id3 = ids2.includes(state.uid) ? state.uid : ids2[0], p2 = id3 ? s2.world.people[id3] : null, clubOpts = { "-1": "\u5168\u90E8 50 \u4EBA", "-2": "\u2605 \u5DF2\u5173\u6CE8\uFF08" + watchedIds.length + "\uFF09", ...Object.fromEntries(CLUBS.map((name, i) => [i, name + "\u9752\u5E74\u961F" + (i === s2.club ? "\uFF08\u672C\u961F\uFF09" : "")])) }, caps2 = p2 ? youthCapsText(s2, p2) : "", scoutBody = p2 ? who(s2, p2) + "<p><small>\u6240\u5C5E\uFF1A" + esc(originLabel(p2)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p2) + " \xB7 \u660E\u5E74\uFF08\u7B2C " + (s2.season + 1) + " \u5B63\uFF09\u76F4\u63A5\u8FDB\u5165 50 \u4EBA\u9009\u79C0\u6C60</small></p>" + (caps2 ? '<p class="gold">' + esc(caps2) + "</p>" : "") + signed(p2) + attributes(p2) + prefsBlock(p2) + '<div class="actions">' + watchBtn(s2, id3) + "</div>" : "<p>\u5F53\u524D\u7B5B\u9009\u6761\u4EF6\u4E0B\u6CA1\u6709\u7B26\u5408\u7684\u9752\u5E74\u961F\u7403\u5458\u3002</p>";
+    return '<section class="draft-title"><small>\u4E0B\u5C4A\u65B0\u79C0\u524D\u77BB\u3000 /\u3000\u7B2C ' + (s2.season + 1) + " \u5B63\u9009\u79C0\u6C60\uFF08\u5168\u8054\u76DF 50 \u4EBA\u9752\u5E74\u961F\uFF09</small><h2>\u5168\u8054\u76DF 50 \u540D\u9752\u5E74\u961F\u65B0\u82D7</h2><p>10 \u652F\u7403\u961F\u5404 5 \u4EBA\uFF08\u5171 10 \u95E8\u5C06 + 40 \u5916\u573A\uFF09\uFF0C\u5168\u90E8\u51C6\u786E\u5C5E\u6027\u516C\u5F00\u3002\u9752\u5E74\u961F\u4EC5\u5728\u7F3A\u5458\u65F6\u5E94\u6025\u5F81\u8C03\uFF0C\u4F11\u8D5B\u671F 100% \u516C\u5E73\u8FDB\u5165\u4E0B\u5B63\u9009\u79C0\u6C60\u6309\u6218\u7EE9\u5012\u5E8F\u6311\u9009\u3002\u5DF2\u5173\u6CE8 " + watchedIds.length + ' \u4EBA\u3002</p></section><div class="cols"><div>' + card("\u9752\u5E74\u961F\u699C\u5355 \xB7 " + ids2.length + " / " + allYouth.length, '<div class="actions">' + select("youthClub", clubOpts, clubVal) + filters(state, !1, !1) + "</div>" + (ids2.length ? list(s2, ids2, state, id3, "youth") : "<p>\u6682\u65E0\u7B26\u5408\u6761\u4EF6\u7684\u65B0\u82D7</p>")) + "</div><div>" + card("\u65B0\u79C0\u8003\u5BDF\u62A5\u544A", scoutBody) + "<details><summary>\u67E5\u770B\u672C\u5C4A\uFF08\u7B2C " + s2.season + " \u5B63\uFF09\u9009\u79C0\u8BB0\u5F55\uFF08" + d.picks.length + " \u4EBA\uFF09</summary>" + grid(["\u8F6E", "\u7403\u961F", "\u65B0\u63F4", "\u53F7", "\u79BB\u961F"], picks) + "</details></div></div>";
+  }
+  let all = targets(s2), watchedCount = all.filter((id3) => isWatched(s2, id3)).length, dFilter = state.draftFilter ?? 0, filtered = all.filter((id3) => {
+    let p2 = s2.world.people[id3];
+    return dFilter === 1 && !isWatched(s2, id3) || dFilter === 2 && p2.originYouthClub !== s2.club ? !1 : state.pos === -1 || group(p2) === state.pos;
+  }), ids = filtered.length ? filtered : all, id2 = ids.includes(state.uid) ? state.uid : ids[0], p = s2.world.people[id2];
+  filtered.length || (state.pos = -1, state.draftFilter = 0);
+  let filterBar = select("draftFilter", { 0: "\u5168\u90E8\u53EF\u9009\uFF08" + all.length + "\uFF09", 1: "\u2605 \u4EC5\u770B\u5DF2\u5173\u6CE8\uFF08" + watchedCount + "\uFF09", 2: "\u672C\u961F\u9752\u5E74\u961F\u51FA\u8EAB" }, state.draftFilter ?? 0) + filters(state, !!k.keeper, !0), caps = youthCapsText(s2, p);
+  return '<section class="draft-title"><small>\u65B0\u79C0\u5927\u4F1A\u3000 /\u3000' + (s2.season === 1 ? "\u9996\u5B63\u6309\u5B9E\u529B\u4ECE\u5F31\u5230\u5F3A" : "\u6309\u4E0A\u5B63\u6392\u540D\u5012\u5E8F") + "\u3000 /\u3000 \u6BCF\u961F\u6BCF\u8F6E\u4E00\u4EBA</small><h2>\u7B2C " + k.round + " \u8F6E\uFF0C\u7B2C " + (d.picks.length + 1) + " \u987A\u4F4D</h2><p>\u672C\u5C4A\u5171 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\uFF08\u5DF2\u5173\u6CE8\u5019\u9009\u4F18\u5148\u7F6E\u9876\uFF09\u3002\u4F60\u8FD8\u6709 " + d.queue.filter((v) => v.c === s2.club).length + " \u4E2A\u7A7A\u7F3A\uFF0C\u8FD9\u6B21\u8865\u5165" + (k.keeper ? "\u95E8\u5C06" : "\u5916\u573A\u7403\u5458") + "\uFF08\u63A5\u66FF " + peopleName(s2, k.out) + "\uFF0C\u9ED8\u8BA4 " + k.n + ' \u53F7\uFF09\u3002\u9009\u79C0\u6743\u4E0D\u80FD\u4EA4\u6613\u3002</p><div class="order">' + d.order.map((c) => '<span class="' + (c === s2.club ? "now" : "") + '">' + CLUBS[c] + "</span>").join("") + '</div></section><div class="cols"><div>' + card("\u53EF\u9009\u7403\u5458 \xB7 " + ids.length, '<div class="actions">' + filterBar + "</div>" + list(s2, ids, state, id2, "draft")) + "</div><div>" + card("\u8003\u5BDF\u62A5\u544A", who(s2, p) + "<p><small>\u51FA\u8EAB\uFF1A" + esc(originLabel(p)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p) + "</small></p>" + (caps ? '<p class="gold">' + esc(caps) + "</p>" : "") + signed(p) + attributes(p) + prefsBlock(p) + '<p>\u5165\u9009\u540E\u81EA\u52A8\u7B7E\u7EA6\u4E09\u5B63\uFF0C\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u6BD4\u8D5B\u540D\u5355\uFF0C\u5165\u961F\u540E\u53EF\u5728\u7403\u961F\u9875\u81EA\u7531\u4FEE\u6539 1\u201399 \u53F7\u3002</p><div class="actions">' + btn("answer/" + m.id + "/" + id2, "\u9009\u4E2D " + esc(p.name), "primary") + watchBtn(s2, id2) + "</div>") + record + "</div></div>";
 }
 function marketView(s2, state) {
   let t = club(s2), size = 3 + t.staff[1].level, free2 = s2.world.free, pool2 = [...free2, ...s2.world.clubs.flatMap((x) => x === t ? [] : x.shirts)].filter((id3) => !retiring(s2, s2.world.people[id3])), byFit = (id3) => {
@@ -4362,7 +4408,7 @@ function validateDirector(s2) {
     let p = w.people[uid];
     assert(p.attributes?.length === 12 && p.attributes.every((x) => int(x, 1, 10)) && p.preferences && p.tendency && list2(p.portrait) && int(p.aim, 0, 4) && list2(p.life) && typeof p.name == "string" && typeof p.born == "string", "\u7403\u5458\u8D44\u6599"), assert(p.special == null || [3, 4, 5, 6, 7, 8, 10, 11].includes(p.special), "\u6280\u80FD");
   }
-  return assert(Object.values(w.bonds).every((x) => int(x, 0, 100)), "\u5173\u7CFB"), assert(s2.inbox.every((m) => validID(m.id) && (!m.choices || list2(m.choices) && m.choices.every((v) => validID(v[0])))), "\u4FE1\u7BB1"), assert(s2.arcs.every((q) => list2(q.ids) && q.ids.every(validID) && library[q.index]), "\u4E8B\u4EF6"), !0;
+  return assert(Object.values(w.bonds).every((x) => int(x, 0, 100)), "\u5173\u7CFB"), assert(s2.inbox.every((m) => validID(m.id) && (!m.choices || list2(m.choices) && m.choices.every((v) => validID(v[0])))), "\u4FE1\u7BB1"), assert(s2.arcs.every((q) => list2(q.ids) && q.ids.every(validID) && library[q.index]), "\u4E8B\u4EF6"), assert(s2.draftWatch == null || list2(s2.draftWatch) && s2.draftWatch.every(validID), "\u9009\u79C0\u5173\u6CE8"), !0;
 }
 
 // src/game/competition/import-career.js
@@ -4609,10 +4655,10 @@ function team(s2, pick2) {
     let n = i + 1, holder = ownerByNum.get(n);
     return [n, n + " \u53F7" + (holder === uid ? "\uFF08\u5F53\u524D\uFF09" : holder ? "\uFF08" + people[holder].name + " \xB7 \u4E92\u6362\uFF09" : "\uFF08\u7A7A\u53F7\uFF09")];
   })), attrs = ["\u8DD1\u52A8", "\u5E26\u7403", "\u4F53\u80FD", "\u4F20\u7403", "\u505C\u7403", "\u76D8\u5E26", "\u5C04\u95E8", "\u62A2\u65AD", "\u8EAB\u4F53", "\u7CBE\u795E", "\u5934\u7403", "\u5B88\u95E8"], prefs = ["\u4F20\u7403 / \u5E26\u7403", "\u7A33\u5065 / \u5192\u9669", "\u4F20\u7403 / \u5C04\u95E8", "\u7559\u5B88 / \u524D\u63D2", "\u7AD9\u4F4D / \u4E0A\u62A2", "\u5185\u6536 / \u62C9\u8FB9", "\u81EA\u4E3B / \u670D\u4ECE", "\u8C28\u614E / \u51F6\u72E0"], stats = s2.history.slice().reverse().flatMap((h) => (h.stats || []).filter((a) => a[0] === uid).map(([, c, n, g, go, as]) => row([h.season, CLUBS[c], n, g, go, as]))), youthRows = (t.youth || []).map((yid) => {
-    let yp = people[yid];
-    return row([btn("scout/" + yid, esc(yp.name), "link"), esc(yp.primaryPos), age(yp, s2.season), isKeeper(yp) ? "\u9752\u5E74\u95E8\u5C06" : "\u9752\u5E74\u5916\u573A"]);
+    let yp = people[yid], star = (s2.draftWatch || []).includes(yid) ? "\u2605 " : "";
+    return row([btn("scout/" + yid, star + esc(yp.name), "link"), esc(yp.primaryPos), age(yp, s2.season), rating(yp), isKeeper(yp) ? "\u9752\u5E74\u95E8\u5C06" : "\u9752\u5E74\u5916\u573A"]);
   });
-  return '<div class="teamcols"><div>' + card("\u4E00\u7EBF\u961F\u6CE8\u518C\u540D\u5355\uFF0818 \u4EBA\uFF09", grid(["\u53F7", "\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u4E0B\u573A\u4F53\u80FD", "\u89D2\u8272", "\u573A", "\u7403", "\u52A9"], rows3) + "<p>\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u5165\u6BD4\u8D5B\u5927\u540D\u5355\uFF0811 \u9996\u53D1 + \u6700\u591A 7 \u66FF\u8865\uFF09\u3002\u7403\u8863\u53F7\u7801\uFF081\u201399\uFF09\u4E0E\u6BD4\u8D5B\u62A5\u540D\u5206\u79BB\uFF0C\u4FEE\u6539\u53F7\u7801\u4E0D\u5F71\u54CD\u9996\u53D1/\u66FF\u8865\u4E0E\u4E2A\u4EBA\u6280\u80FD\u3002</p>") + card("\u672C\u961F\u9752\u5E74\u961F\uFF08" + (t.youth?.length || 0) + " \u4EBA \xB7 1 \u95E8\u5C06 + 4 \u5916\u573A\uFF09", grid(["\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u8EAB\u4EFD"], youthRows) + "<p>\u4E00\u7EBF\u961F\u56E0\u505C\u8D5B/\u8BF7\u5047\u7F3A\u5458\u65F6\u81EA\u52A8\u4ECE\u9752\u5E74\u961F\u5E94\u6025\u5F81\u8C03\uFF08\u4E34\u65F6\u7A7F\u7A7A\u53F7\uFF0C\u8D5B\u540E\u5F52\u961F\uFF09\uFF1B\u4E0B\u8D5B\u5B63\u5168\u8054\u76DF 50 \u540D\u9752\u5E74\u961F\u7403\u5458\u7EDF\u4E00\u8FDB\u5165\u5E74\u5EA6\u9009\u79C0\u6C60\u3002</p>") + "</div><div>" + card("\u7403\u5458\u6863\u6848 \xB7 " + curNum + " \u53F7", playerCard(s2, p) + "<p><small>\u56FA\u5B9A\u4E2A\u4EBA\u7279\u6027\uFF1A" + skillLabels(p) + '\uFF08\u968F\u7403\u5458\u672C\u4EBA\uFF0C\u6539\u53F7\u6216\u6362\u4F4D\u4E0D\u53D8\uFF09</small></p><div class="attrs">' + p.attributes.map((a, i) => "<div>" + attrs[i] + " <b>" + a + "</b></div>").join("") + "</div><details><summary>\u4E2A\u4EBA\u504F\u597D</summary>" + Object.entries(p.preferences).map(([k, val], i) => "<p>" + prefs[i] + "\u3000" + (val > 0 ? "+" : "") + val + "</p>").join("") + '</details><div class="actions"><select id="jersey-num">' + opts(numOpts, curNum) + "</select>" + btn("jersey", "\u4FEE\u6539\u53F7\u7801\uFF081\u201399\uFF09") + "</div><small>\u9009\u7A7A\u53F7\u76F4\u63A5\u6539\u53F7\uFF1B\u9009\u961F\u53CB\u5DF2\u5360\u53F7\u7801\u5219\u4E0E\u5BF9\u65B9\u4E92\u6362\u7403\u8863\u53F7\uFF0C\u4E0D\u6539\u52A8\u9996\u53D1/\u66FF\u8865\u3002</small>") + (stats.length ? card("\u5386\u5E74\u8868\u73B0", grid(["\u5B63", "\u7403\u961F", "\u53F7", "\u573A", "\u7403", "\u52A9"], stats)) : "") + "</div></div>";
+  return '<div class="teamcols"><div>' + card("\u4E00\u7EBF\u961F\u6CE8\u518C\u540D\u5355\uFF0818 \u4EBA\uFF09", grid(["\u53F7", "\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u4E0B\u573A\u4F53\u80FD", "\u89D2\u8272", "\u573A", "\u7403", "\u52A9"], rows3) + "<p>\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u5165\u6BD4\u8D5B\u5927\u540D\u5355\uFF0811 \u9996\u53D1 + \u6700\u591A 7 \u66FF\u8865\uFF09\u3002\u7403\u8863\u53F7\u7801\uFF081\u201399\uFF09\u4E0E\u6BD4\u8D5B\u62A5\u540D\u5206\u79BB\uFF0C\u4FEE\u6539\u53F7\u7801\u4E0D\u5F71\u54CD\u9996\u53D1/\u66FF\u8865\u4E0E\u4E2A\u4EBA\u6280\u80FD\u3002</p>") + card("\u672C\u961F\u9752\u5E74\u961F\uFF08" + (t.youth?.length || 0) + " \u4EBA \xB7 1 \u95E8\u5C06 + 4 \u5916\u573A\uFF09", grid(["\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u8BC4\u5206", "\u8EAB\u4EFD"], youthRows) + "<p>\u4E00\u7EBF\u961F\u56E0\u505C\u8D5B/\u8BF7\u5047\u7F3A\u5458\u65F6\u81EA\u52A8\u4ECE\u9752\u5E74\u961F\u5E94\u6025\u5F81\u8C03\uFF08\u4E34\u65F6\u7A7F\u7A7A\u53F7\uFF0C\u8D5B\u540E\u5F52\u961F\uFF09\uFF1B\u4E0B\u8D5B\u5B63\u5168\u8054\u76DF 50 \u540D\u9752\u5E74\u961F\u7403\u5458 100% \u516C\u5E73\u8FDB\u5165\u5E74\u5EA6\u9009\u79C0\u6C60\u3002</p>", btn("go/draft", "\u5168\u8054\u76DF 50 \u4EBA\u9009\u79C0\u524D\u77BB \u2197", "link")) + "</div><div>" + card("\u7403\u5458\u6863\u6848 \xB7 " + curNum + " \u53F7", playerCard(s2, p) + "<p><small>\u56FA\u5B9A\u4E2A\u4EBA\u7279\u6027\uFF1A" + skillLabels(p) + '\uFF08\u968F\u7403\u5458\u672C\u4EBA\uFF0C\u6539\u53F7\u6216\u6362\u4F4D\u4E0D\u53D8\uFF09</small></p><div class="attrs">' + p.attributes.map((a, i) => "<div>" + attrs[i] + " <b>" + a + "</b></div>").join("") + "</div><details><summary>\u4E2A\u4EBA\u504F\u597D</summary>" + Object.entries(p.preferences).map(([k, val], i) => "<p>" + prefs[i] + "\u3000" + (val > 0 ? "+" : "") + val + "</p>").join("") + '</details><div class="actions"><select id="jersey-num">' + opts(numOpts, curNum) + "</select>" + btn("jersey", "\u4FEE\u6539\u53F7\u7801\uFF081\u201399\uFF09") + "</div><small>\u9009\u7A7A\u53F7\u76F4\u63A5\u6539\u53F7\uFF1B\u9009\u961F\u53CB\u5DF2\u5360\u53F7\u7801\u5219\u4E0E\u5BF9\u65B9\u4E92\u6362\u7403\u8863\u53F7\uFF0C\u4E0D\u6539\u52A8\u9996\u53D1/\u66FF\u8865\u3002</small>") + (stats.length ? card("\u5386\u5E74\u8868\u73B0", grid(["\u5B63", "\u7403\u961F", "\u53F7", "\u573A", "\u7403", "\u52A9"], stats)) : "") + "</div></div>";
 }
 function calendar(s2) {
   let w = currentWeek(s2);
@@ -4636,7 +4682,7 @@ function office(s2, tab2, slot2, pick2, state) {
 }
 
 // src/game/competition/career.js
-var blank = () => ({ filter: 0, pos: -1, uid: "", out: "", newsClub: -1, newsKind: "all", lineupMode: "auto" }), view = blank(), app = document.getElementById("app"), notice = document.getElementById("notice"), upload = document.getElementById("upload"), s = null, tab = "home", pick = "", busy = !1, slot = 1, formSlot = 0, importSlot, timeout, stop = !1;
+var blank = () => ({ filter: 0, pos: -1, uid: "", out: "", newsClub: -1, newsKind: "all", lineupMode: "auto", youthClub: -1, draftFilter: 0 }), view = blank(), app = document.getElementById("app"), notice = document.getElementById("notice"), upload = document.getElementById("upload"), s = null, tab = "home", pick = "", busy = !1, slot = 1, formSlot = 0, importSlot, timeout, stop = !1;
 function tell(message2, keep2 = !1) {
   clearTimeout(timeout), notice.textContent = message2, keep2 || (timeout = setTimeout(() => {
     notice.textContent = "";
@@ -4767,8 +4813,8 @@ app.addEventListener("change", (e) => {
   if (!field || !s) return;
   let val = e.target.value;
   run(async () => {
-    if (["marketFilter", "marketPos", "out", "newsKind", "newsClub"].includes(field)) {
-      field === "marketFilter" && (view.filter = +val), field === "marketPos" && (view.pos = +val), field === "out" && (view.out = val), field === "newsClub" && (view.newsClub = +val), field === "newsKind" && (view.newsKind = val), field.startsWith("market") && (view.out = view.uid = ""), render();
+    if (["marketFilter", "marketPos", "out", "newsKind", "newsClub", "youthClub", "draftFilter"].includes(field)) {
+      field === "marketFilter" && (view.filter = +val), field === "marketPos" && (view.pos = +val), field === "out" && (view.out = val), field === "newsClub" && (view.newsClub = +val), field === "newsKind" && (view.newsKind = val), field === "youthClub" && (view.youthClub = +val, view.uid = ""), field === "draftFilter" && (view.draftFilter = +val, view.uid = ""), field.startsWith("market") && (view.out = view.uid = ""), render();
       return;
     }
     await commit((live) => {
@@ -4917,6 +4963,20 @@ app.addEventListener("click", (e) => {
       }
       if (cmd === "player") {
         pick = a, render(), innerWidth < 851 && window.scrollTo(0, 0);
+        return;
+      }
+      if (cmd === "watch") {
+        let top = app.querySelector(".pick-list")?.scrollTop, modalOpen = document.getElementById("player-info")?.open;
+        await commit((l) => {
+          if (!toggleDraftWatch(l, a)) throw Error("\u65E0\u6CD5\u5173\u6CE8\u8BE5\u7403\u5458");
+        });
+        let watched = (s.draftWatch || []).includes(a);
+        tell(watched ? "\u5DF2\u52A0\u5165\u9009\u79C0\u5173\u6CE8\u6E05\u5355" : "\u5DF2\u53D6\u6D88\u9009\u79C0\u5173\u6CE8"), render();
+        let list3 = app.querySelector(".pick-list");
+        if (list3 && top != null && (list3.scrollTop = top), modalOpen) {
+          let d = document.getElementById("player-info");
+          d.innerHTML = inspectPlayer(s, a), d.showModal(), paintHeads();
+        }
         return;
       }
       if (cmd === "lineupMode") {
