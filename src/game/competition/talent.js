@@ -1,4 +1,4 @@
-import {age,seeded,member,keep} from './world.js';
+import {age,seeded,member,keep,isKeeper,defaultPlayerSkills,freeShirtNumber} from './world.js';
 import {clubPlayer} from './roster.js';
 export const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export const grades=['门将','后卫','中场','前锋'];
@@ -62,10 +62,11 @@ export function initPlayer(s,p,c,i){
  contract.until??=s.season+seed%3;
 }
 export function scout(s,g,kind='market',bonus=0){
- const world=s.world,n=++world.sequence,rng=random(s,kind+'/'+n),y=kind==='draft';
+ const world=s.world,n=++world.sequence,rng=random(s,kind+'/'+n),y=kind==='draft'||kind==='youth';
  const num=[[1,16],[2,3,4,5,15],[6,7,8,13],[9,10,11,12,14]][g];
  const pick=a=>a[Math.floor(rng()*a.length)];
- const base=clubPlayer(Math.floor(rng()*10),pick(num));
+ const tmpl=pick(num);
+ const base=clubPlayer(Math.floor(rng()*10),tmpl);
  const ageNow=y?17+Math.floor(rng()*3):20+Math.floor(rng()*11);
  let name;
  do{name=pick(familyNames)+pick(first)+pick(final)}while(Object.values(world.people).some(p=>p.name===name));
@@ -75,7 +76,7 @@ export function scout(s,g,kind='market',bonus=0){
  });
  const style=Object.fromEntries(Object.entries(base.preferences).map(([k,x])=>[k,clamp(x+pick([-1,0,0,1]),-2,2)]));
  const p={...base,id,entityId:id,job:'player',name,born:(2025+s.season-ageNow)+'-01-01',nationality:'中国',attributes:attrs,preferences:style,
-  portrait:[pick([0,1]),pick(num)],aim:Math.floor(rng()*5)};
+  portrait:[pick([0,1]),pick(num)],skills:defaultPlayerSkills(tmpl,g===0),aim:Math.floor(rng()*5)};
  p.primaryPos=p.primaryPos.replace('替补','');delete p.side;delete p.num;delete p.age;delete p.wageK;
  p.tendency={...p.tendency,coachability:[.15,.35,.55,.75,.92][style.xObey+2]};
  world.people[id]=p;
@@ -103,13 +104,26 @@ export function breakthrough(s,p,c,why,force=false){
 }
 export function release(s,p,retired=false){
  const a=s.world.contracts[p.id];
+ if(a?.club!=null&&s.world.clubs[a.club]?.numbers)delete s.world.clubs[a.club].numbers[p.id];
  if(retired){p.job='retired';p.retired=s.season;delete s.world.contracts[p.id]}
- else{a.club=null;a.until=s.season;if(!s.world.free.includes(p.id))s.world.free.push(p.id)}
+ else{a.club=null;delete a.youthClub;a.until=s.season;if(!s.world.free.includes(p.id))s.world.free.push(p.id)}
 }
-export function sign(s,c,n,p,salary,term=2){
- club(s,c).shirts[n-1]=p.id;
+export function sign(s,c,outOrSlot,p,salary,term=2,preferredNum=null){
+ const t=club(s,c);
+ const idx=typeof outOrSlot==='string'?t.shirts.indexOf(outOrSlot):Number(outOrSlot)-1;
+ if(idx<0||idx>=t.shirts.length)throw Error('签约名额无效');
+ const oldId=t.shirts[idx];
+ const oldNum=t.numbers[oldId];
+ if(oldId&&oldId!==p.id)delete t.numbers[oldId];
+ t.shirts[idx]=p.id;
+ t.numbers[p.id]=freeShirtNumber(s,c,preferredNum??oldNum);
  s.world.contracts[p.id]={job:'player',club:c,wageK:salary,until:s.season+term-1,since:s.season};
  s.world.free=s.world.free.filter(k=>k!==p.id);
+ if(c===s.club&&oldId&&oldId!==p.id){
+  if(s.plan?.starters)s.plan.starters=s.plan.starters.map(uid=>uid===oldId?p.id:uid);
+  if(s.matchday?.starters)s.matchday.starters=s.matchday.starters.map(uid=>uid===oldId?p.id:uid);
+ }
+ return t.numbers[p.id];
 }
 export function cleanPool(s){
  const w=s.world;

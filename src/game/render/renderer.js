@@ -60,7 +60,7 @@ function drawMotionFigureStage0(player,s,r,poseName,facing) {
  }
  const previewPortrait=typeof globalThis.__footballPortraitSample==='function';
  const headSample=previewPortrait?globalThis.__footballPortraitSample(player.side,player.num):getGamePortrait(...(player.portrait||[player.side,player.num]));
- drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:hands,keeperMotion:handMotion,
+ drawFootballFigure(runtime.ctx,{radius:r,figure,side:player.side,num:player.num,portrait:player.portrait||null,goalkeeper:runtime.isGoalkeeper(player),offset:{x:dx,y:dy},keeperHands:hands,keeperMotion:handMotion,
   headSample,headSeatR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.seatR : 0),headSideR:previewPortrait?null:(headSample?.normalized ? GAME_PORTRAIT_FIT.sideR : 0)});
 }
 
@@ -1087,7 +1087,7 @@ function drawHalftime() {
     const highlighted = pending && runtime.canSwap(runtime.benches[0][runtime.state.benchSelection], i);
     drawPlayerRow(player, rect, highlighted || runtime.state.selectedPlayer === player);
   });
-  runtime.halftimeBenchRows.forEach((rect, i) => drawPlayerRow(runtime.benches[0][i], rect, runtime.state.benchSelection === i));
+  runtime.halftimeBenchRows.forEach((rect, i) => { const p = runtime.benches[0][i]; if (p) drawPlayerRow(p, rect, runtime.state.benchSelection === i); });
   runtime.ctx.textAlign = 'left';
   runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 18px Inter';
   runtime.ctx.fillText('下半场阵型', 280, 838);
@@ -1106,7 +1106,7 @@ function drawMotionFigureStage1(p,s,r,pose,facing){runtime.v413Draw(p,s,r,pose,f
 function drawMotionFigureStage2(p,s,r,pose,facing){runtime.v415Draw(p,s,r,pose,facing);
  const action=pose?.restart;
  if(action){
-  const ctx=runtime.ctx,skin=footballSkinTone(p.side,p.num),fade=1-action.follow;
+  const ctx=runtime.ctx,skin=footballSkinTone(...(p.portrait||[p.side,p.num])),fade=1-action.follow;
   ctx.save();ctx.globalAlpha*=fade;ctx.lineCap='round';ctx.lineJoin='round';
   if(action.kind==='throw_in'){
    const direction={x:action.fx,y:action.fy};

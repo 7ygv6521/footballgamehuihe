@@ -1,7 +1,19 @@
-import {keep,strength} from './world.js';
+import {isKeeper,shirtOf,strength} from './world.js';
 import {club,scout,initPlayer,group,retiring,release,sign,roster,hash,link,memory,random,cleanPool,note,eventLog,rating,years,fairWage,breakthrough,skills} from './talent.js';
 import {setup,stay} from './people.js';
 import {remember} from './honours.js';
+const YOUTH_GROUPS=[0,1,2,2,3];
+export function populateYouth(s){
+ const w=s.world;
+ for(const t of w.clubs){
+  t.youth=[];
+  for(const g of YOUTH_GROUPS){
+   const p=scout(s,g,'youth');
+   w.contracts[p.id]={club:null,youthClub:t.id,job:'player',wageK:0,until:s.season};
+   t.youth.push(p.id);
+  }
+ }
+}
 export function beginCareer(s,previous){
  const w=s.world;
  s.career63=true;w.free??=[];w.bonds??={};w.changes??=[];w.sequence??=0;w.alumni??={};w.parallel??=true;
@@ -12,15 +24,15 @@ export function beginCareer(s,previous){
   setup(s,t);
   const team=roster(s,c);
   for(const [i,p] of team.entries()){
-   const n=i+1,a=w.contracts[p.id];
+   const a=w.contracts[p.id];
    if(!previous){
-    initPlayer(s,p,c,n);
-    if(n>16)missing.push(n);
+    initPlayer(s,p,c,i+1);
+    if(i>=16)missing.push({out:p.id,keeper:isKeeper(p),num:shirtOf(s,c,p.id)});
     continue;
    }
    const rng=random(s,'contract/'+p.id);
    const out=a.leaveAtEnd===true||retiring(s,p)||a.until<s.season&&rng()>stay(s,p,c).chance;
-   if(out){missing.push(n);continue}
+   if(out){missing.push({out:p.id,keeper:isKeeper(p),num:shirtOf(s,c,p.id)});continue}
    if(a.until<s.season){a.until=s.season+1;a.wageK=fairWage(s,p);memory(s,p.id,'与'+t.name+'续约两年')}
    if(years(s,p)>=32&&rng()<.56){
     const j=[0,1,2,8].filter(k=>p.attributes[k]>1)[0];
@@ -32,23 +44,38 @@ export function beginCareer(s,previous){
  cleanPool(s);
  const order=previous?s.history.at(-1).table.map(r=>r.club).reverse():w.clubs.map(t=>t.id).sort((a,b)=>s.strength[a]-s.strength[b]||b-a);
  const queue=[];
- for(let i=0;i<18;i++)for(const c of order)if(holes[c][i])queue.push({c,n:holes[c][i],round:i+1});
- const gks=queue.slice(0,50).filter(x=>keep(x.n)).length;
- const size=Math.max(gks,Math.min(6,50-queue.slice(0,50).length+gks));
- const entrants=Array.from({length:50},(_,i)=>scout(s,i<size?0:1+i%3,'draft').id);
+ for(let i=0;i<18;i++)for(const c of order)if(holes[c][i]){
+  const h=holes[c][i];
+  queue.push({c,out:h.out,n:h.num,keeper:h.keeper,round:i+1});
+ }
+ let entrants;
+ const prevYouth=previous?w.clubs.flatMap(t=>t.youth||[]):[];
+ if(prevYouth.length===50){
+  entrants=prevYouth;
+  for(const uid of entrants){
+   const a=w.contracts[uid];
+   if(a){a.club=null;delete a.youthClub;a.wageK=22;a.until=s.season}
+  }
+ }else{
+  const gks=queue.slice(0,50).filter(x=>x.keeper).length;
+  const size=Math.max(gks,Math.min(10,50-queue.slice(0,50).length+gks));
+  entrants=Array.from({length:50},(_,i)=>scout(s,i<size?0:1+i%3,'draft').id);
+ }
+ populateYouth(s);
  s.draft={active:true,queue,order,entrants,pool:[...entrants],picks:[]};
  stepDraft(s);
 }
 export function targets(s){
  const d=s.draft,k=d.queue[0];if(!k)return [];
- return d.pool.filter(id=>(group(s.world.people[id])===0)===keep(k.n)).sort((a,b)=>rating(s.world.people[b])-rating(s.world.people[a]));
+ return d.pool.filter(id=>(group(s.world.people[id])===0)===Boolean(k.keeper)).sort((a,b)=>rating(s.world.people[b])-rating(s.world.people[a]));
 }
 function register(s,id,extra=false){
- const d=s.draft,{c,n,round}=d.queue.shift(),t=club(s,c),p=s.world.people[id],old=s.world.people[t.shirts[n-1]];
+ const d=s.draft,{c,out,keeper,round}=d.queue.shift(),t=club(s,c),p=s.world.people[id],old=s.world.people[out];
  const reason=retiring(s,old)?'退役':'合约结束';
+ const oldNum=shirtOf(s,c,old.id);
  memory(s,old.id,t.name+' · '+reason);release(s,old,retiring(s,old));
- sign(s,c,n,p,extra?fairWage(s,p):22,3);p.draftYear=extra?null:s.season;
- d.pool=d.pool.filter(k=>k!==id);d.picks.push({id,c,n,round,out:old.id,extra});
+ const num=sign(s,c,old.id,p,extra?fairWage(s,p):22,3,oldNum);p.draftYear=extra?null:s.season;
+ d.pool=d.pool.filter(k=>k!==id);d.picks.push({id,c,n:num,round,out:old.id,keeper,extra});
  const detail=(extra?'自由签约':'第 '+round+' 轮选中')+'，接替'+old.name+'（'+reason+'）';
  memory(s,id,t.name+detail,old.id);eventLog(s,c,extra?'签约':'选秀',id,detail);
 }
@@ -57,20 +84,20 @@ function stepDraft(s){
  while(d.queue.length){
   const k=d.queue[0],options=targets(s);
   if(!options.length){
-   const id=w.free.find(id=>(group(w.people[id])===0)===keep(k.n)&&!retiring(s,w.people[id])&&!d.picks.some(p=>p.id===id));
-   register(s,id||scout(s,keep(k.n)?0:1+k.n%3).id,true);continue;
+   const id=w.free.find(id=>(group(w.people[id])===0)===Boolean(k.keeper)&&!retiring(s,w.people[id])&&!d.picks.some(p=>p.id===id));
+   register(s,id||scout(s,k.keeper?0:1+(k.round%3)).id,true);continue;
   }
   if(k.c===s.club){
-   note(s,'draft-'+d.picks.length,'第 '+k.round+' 轮 · 轮到我们选人','按缺口补入 '+k.n+' 号。每轮每队一人，选秀权不能交易。',options.map(id=>[id,w.people[id].name]),{story:'draft'});return;
+   note(s,'draft-'+d.picks.length,'第 '+k.round+' 轮 · 轮到我们选人','按缺口补入'+(k.keeper?'门将':'外场球员')+'（接替 '+w.people[k.out].name+'，默认 '+k.n+' 号，入队后可自由改 1–99 号）。每轮每队一人，选秀权不能交易。',options.map(id=>[id,w.people[id].name]),{story:'draft'});return;
   }
-  const preferred=group(w.people[club(s,k.c).shirts[k.n-1]]);
+  const preferred=group(w.people[k.out]);
   register(s,options.slice(0,7).find(id=>group(w.people[id])===preferred)||options[0]);
  }
  for(const id of d.pool)w.free.push(id);
  d.active=false;d.pool=[];
  if(s.season>1)rebuildOpponents(s);
  s.strength=w.clubs.map(t=>strength(s,t.id));
- note(s,'draft-end','选秀结束 · 管理层来信','本届 50 人，未被选中的新人已进入自由市场。董事会要求联赛前 '+club(s).target+' 名。');
+ note(s,'draft-end','选秀结束 · 管理层来信','本届 50 名青年队新人已有 '+d.picks.filter(x=>!x.extra).length+' 人入选，未被选中的进入自由市场；新一批 50 人青年队（每队 1 门将 + 4 外场）已就位。董事会要求联赛前 '+club(s).target+' 名。');
 }
 export function choose(s,id){
  if(!s.draft.active||s.draft.queue[0]?.c!==s.club||!targets(s).includes(id))return false;
@@ -114,8 +141,8 @@ function rebuildOpponents(s){
    const salary=fairWage(s,p);
    const cost=Math.max(0,salary-w.contracts[old.id].wageK)*18;
    if(cost>t.budget-t.spent||rng()>.76-.013*p.aim*(t.target-4))break;
-   const n=t.shirts.indexOf(old.id)+1;
-   release(s,old);sign(s,c,n,p,salary);t.spent+=cost;
+   const oldNum=shirtOf(s,c,old.id);
+   release(s,old);sign(s,c,old.id,p,salary,2,oldNum);t.spent+=cost;
    memory(s,old.id,'与'+t.name+'协商离队');memory(s,p.id,'自由加盟'+t.name,old.id);
    eventLog(s,c,'签约',p.id,'自由加盟，接替'+old.name);
    break;

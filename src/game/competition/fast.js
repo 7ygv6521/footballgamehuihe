@@ -1,6 +1,7 @@
 // Only the main thread can commit results. Warm caches exclude the human fixture.
 // Key by the actual AI squads, fixture, calendar, suspensions and kickoff energy.
-import {availableEnergy,ban,matchDay} from './calendar.js';
+import {availableEnergyById,banById,matchDay} from './calendar.js';
+import {shirtOf} from './world.js';
 export function solve(worker,season,week,fixture){
  return new Promise((resolve,reject)=>{
   const finish=(fn,msg)=>{clearTimeout(timeout);worker.onerror=worker.onmessage=null;fn(msg)};
@@ -10,13 +11,14 @@ export function solve(worker,season,week,fixture){
   try{worker.postMessage({season,week,fixture})}catch(e){finish(reject,e)}
  });
 }
-const storageKey='football-v63-warm';
+const storageKey=globalThis.location?.pathname?.includes('/preview/')?'football-v63-warm-preview':'football-v63-warm';
 const eligible=(s,f)=>!f.result&&f.away!==null&&f.home!==s.club&&f.away!==s.club;
 function stamp(s,w,f){
  return JSON.stringify([s.session,s.season,f.id,...[f.home,f.away].map(c=>{
   const t=s.world.clubs[c];
+  const ids=[...t.shirts,...(s.cover||[]).filter(x=>x.c===c).map(x=>x.uid)];
   return [c,s.world.people[t.boss].profile,s.weeks.some(k=>matchDay(k)>matchDay(w)&&matchDay(k)-matchDay(w)<=4&&k.games.some(g=>g.away!==null&&[g.home,g.away].includes(c))),
-   t.shirts.slice(0,16).map((id,i)=>{const p=s.world.people[id];return [id,p.special,p.attributes,p.preferences,p.tendency,ban(s,w.kind,c,i+1),availableEnergy(s,w,c,i+1)]})];
+   ids.map(id=>{const p=s.world.people[id];return [id,shirtOf(s,c,id),p.special,p.attributes,p.preferences,p.tendency,banById(s,w.kind,id),availableEnergyById(s,w,id)]})];
  })]);
 }
 function readCache(){

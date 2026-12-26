@@ -392,7 +392,7 @@ export function dayLife(L,s,d,H,choose){
    else if(h.latest===d-1&&h.streak>=6&&can('身体')&&R()<.072)k='身体';
    else if(d>28&&d<108&&h.last.length>=5&&(!L.queue||s.weeks.filter(w=>w.kind==='league'&&matchDay(w)>=d&&w.games.some(g=>!g.result&&[g.home,g.away].includes(c))).length>=2)&&h.last.slice(-5).filter(r=>r.g).length<=2&&can('机会')&&R()<.013+.004*A.firm)k='机会';
    else if(d>63&&s.world.contracts[a].until===s.season&&!retiring(s,p)&&can('续约')&&R()<.014-.002*A.aim&&!A.release)k='续约';
-   else if(f&&d>0&&!booked&&!t.shirts.some(id=>L.people[id].out)&&!A.weddings&&age>=22&&age<=36&&group(p)!==0&&!ban(s,tomorrow.kind,c,t.shirts.indexOf(a)+1)&&can('婚礼')&&R()<.00082){
+   else if(f&&d>0&&!booked&&!t.shirts.some(id=>L.people[id].out)&&!A.weddings&&age>=22&&age<=36&&group(p)!==0&&!ban(s,tomorrow.kind,c,a)&&can('婚礼')&&R()<.00082){
     const dest=f.home===c?f.away:f.home;
     h.next={id:f.id,other:s.world.clubs[dest].name,name:tomorrow.kind==='league'?'联赛':'杯赛'};k='婚礼';
    }

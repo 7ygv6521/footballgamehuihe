@@ -4,7 +4,7 @@ export function reboundOrigin(history=[]){
   if(e.action==='scramble')continue;
   if(e.action!=='shoot')return null;
   if(!((r.outcome==='saved'&&!r.caught)||(r.outcome==='blocked'&&!r.controlled)))return null;
-  const keeper=e.positionsBefore?.[1-e.side]?.find(p=>p.num===1);
-  return {sourceEventId:e.eventId,side:e.side,keeper:r.outcome==='saved'?(keeper?(keeper.team==='我方'?'我方':'对手')+'1号'+keeper.role:null):null};
+  const keeper=e.positionsBefore?.[1-e.side]?.find(p=>p.role?.includes('门将')||p.num===1);
+  return {sourceEventId:e.eventId,side:e.side,keeper:r.outcome==='saved'?(keeper?(keeper.team==='我方'?'我方':'对手')+keeper.num+'号'+keeper.role:null):null};
  }return null;
 }

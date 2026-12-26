@@ -1,10 +1,10 @@
 // V5.2 trial roster. Attacking run skill: one independent off-ball run per
 // player and scoring round without spending an additional shared active slot.
 export const RUN_SKILL_NUMBERS=Object.freeze([7,9,10]);
-export const hasOffballRunSkill=player=>RUN_SKILL_NUMBERS.includes(player?.num);
+export const hasOffballRunSkill=player=>typeof player?.offballRunSkill==='boolean'?player.offballRunSkill:RUN_SKILL_NUMBERS.includes(player?.num);
 export const DEFENSIVE_RUN_SLOTS=2;
 export const DEFENSIVE_BURST_NUMBERS=Object.freeze([2,3]);
-export const hasDefensiveBurstSkill=player=>DEFENSIVE_BURST_NUMBERS.includes(player?.num);
+export const hasDefensiveBurstSkill=player=>typeof player?.defensiveBurstSkill==='boolean'?player.defensiveBurstSkill:DEFENSIVE_BURST_NUMBERS.includes(player?.num);
 
 export function paidRunAvailable({completedSlots,slotsPerRound,comboPlanned=false,aerialPlanned=false,deadBall=false}){
  return !comboPlanned&&!aerialPlanned&&!deadBall&&completedSlots+2<=slotsPerRound;

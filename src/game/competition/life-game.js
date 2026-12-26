@@ -1,5 +1,6 @@
 import {createLife,prepareLife,dayLife,answerLife,reviewLife,closeLife,afterMatch} from './life.js';
-import {matchDay,ban,waiting} from './calendar.js';
+import {matchDay,banById,waiting} from './calendar.js';
+import {shirtOf} from './world.js';
 import {group,friends,roster} from './talent.js';
 
 const next=s=>s.weeks.find(w=>!w.games.length||w.games.some(f=>f.away!==null&&!f.result));
@@ -49,7 +50,7 @@ export function response(s,id,j){
 export function checkEligible(s,w,f){
  if(!s.life||![f.home,f.away].includes(s.club))return;
  const L=ready(s);
- L.elig=Object.fromEntries(s.world.clubs[s.club].shirts.map((a,i)=>[a,!ban(s,w.kind,s.club,i+1)]));
+ L.elig=Object.fromEntries(s.world.clubs[s.club].shirts.map(a=>[a,!banById(s,w.kind,a)]));
 }
 export function finishFixture(s,w,f){
  if(!s.life||![f.home,f.away].includes(s.club))return;
@@ -84,10 +85,12 @@ export function endLifeYear(s){
 export function plans(s){
  const L=s.life,w=next(s),f=mine(s,w),t=s.world.clubs[s.club];
  if(!L)return [];
+ const activeStarters=(w&&s.matchday?.key===w.kind+'-'+w.round?s.matchday.starters:s.plan.starters)||[];
  return L.open.map(id=>L.history[id-1]).filter(e=>e.k==='机会'||e.k==='婚礼'&&e.leave).map(e=>{
-  const n=t.shirts.indexOf(e.a)+1,out=e.k==='婚礼',held=!!(f&&n&&ban(s,w.kind,s.club,n)),starter=s.plan.starters.includes(n);
+  const inClub=t.shirts.includes(e.a),n=inClub?shirtOf(s,s.club,e.a):0;
+  const out=e.k==='婚礼',held=!!(f&&inClub&&banById(s,w.kind,e.a)),starter=activeStarters.includes(e.a);
   const can=!!(f&&s.prepared===w.kind+'-'+w.round);
-  let message=!n?'已离队':out?'婚礼请假，缺席本场':!f?'等待下一场本队比赛':held?'本场不可出场，期限顺延':n>16?'还在储备名单':starter?'已排入首发，赛后核对':'尚未首发，替补实际登场也算';
+  let message=!inClub?'已离队':out?'婚礼请假，缺席本场':!f?'等待下一场本队比赛':held?'本场不可出场，期限顺延':starter?'已排入首发，赛后核对':'尚未首发，替补实际登场也算';
   const final=e.left===1&&!held&&!starter&&!out&&can;
   return {id:e.id,a:e.a,n,name:L.people[e.a].name,final,out,message,starter,held,left:e.left};
  });

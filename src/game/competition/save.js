@@ -2,9 +2,10 @@ import {validateLife,blocked} from './life-game.js';
 import {copyFinished} from './import-career.js';
 import {validateDirector,validateSeason} from './validate.js';
 import {STORE_KEY,ensureCareer,CLUBS} from './season.js';
-import {validateWorld,id} from './world.js';
+import {validateWorld,id,isKeeper} from './world.js';
 export const slots=[1,2,3];
-const prefix='football-v67-';
+export const storagePrefix=globalThis.location?.pathname?.includes('/preview/')?'football-v67-preview-':'football-v67-';
+const prefix=storagePrefix;
 const key=n=>{if(!slots.includes(n))throw Error('存档位置无效');return prefix+n};
 export const active=()=>slots.includes(+localStorage.getItem(prefix+'active'))?+localStorage.getItem(prefix+'active'):1;
 export const select=n=>{key(n);localStorage.setItem(prefix+'active',n)};
@@ -13,12 +14,19 @@ export function read(n=active()){
  const raw=localStorage.getItem(key(n));
  return raw?decode(raw):null;
 }
+function validLineup(s,plan,allowCover=false){
+ if(!plan||!Array.isArray(plan.starters)||new Set(plan.starters).size!==11)return false;
+ if(!Number.isInteger(plan.formation)||plan.formation<0||plan.formation>9)return false;
+ if(!['attack','possession','counter','wing','defend'].includes(plan.order)||!['balanced','left','center','right'].includes(plan.lane))return false;
+ const t=s.world?.clubs?.[s.club];
+ if(!t)return false;
+ const allowed=new Set([...t.shirts,...(allowCover?(s.cover||[]).filter(x=>x.c===s.club).map(x=>x.uid):[])]);
+ return plan.starters.every((uid,i)=>typeof uid==='string'&&allowed.has(uid)&&isKeeper(s.world.people[uid])===(i===0));
+}
 export function verify(s){
  if(!s||![1,6].includes(s.schema)||!Number.isInteger(s.club)||!CLUBS[s.club]||!Number.isInteger(s.season)||s.season<1||
   !Array.isArray(s.history)||!Array.isArray(s.weeks)||s.weeks.length!==22||!s.discipline||
-  !Array.isArray(s.plan?.starters)||new Set(s.plan.starters).size!==11||s.plan.starters.some(n=>!Number.isInteger(n)||n<1||n>16)||
-  !Number.isInteger(s.plan.formation)||s.plan.formation<0||s.plan.formation>9||
-  !['attack','possession','counter','wing','defend'].includes(s.plan.order)||!['balanced','left','center','right'].includes(s.plan.lane))
+  !validLineup(s,s.plan,false)||(s.matchday&&!validLineup(s,s.matchday,true)))
   throw Error('存档格式不符，请选择生涯存档');
  const fixtures=new Set();let leagues=0;
  for(const w of s.weeks){

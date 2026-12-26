@@ -12,7 +12,7 @@ export const COMBINATION_SKILL_LABELS=Object.freeze({
   escape_follow:'摆脱后接续',receive_finish:'接球射门／续攻',
   dribble_follow:'过人后接续'
 });
-export const combinationSkills=player=>COMBINATION_SKILLS[player?.num]||[];
+export const combinationSkills=player=>Array.isArray(player?.combinationSkills)?player.combinationSkills:(COMBINATION_SKILLS[player?.num]||[]);
 
 export function eligibleCombinationSkill(event,owner,round){
  if(!event||!owner||event.v500ComboPart||owner.v500ComboRound===round||event.rules?.verdict||event.result?.restart)return null;

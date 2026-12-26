@@ -1,5 +1,5 @@
 import {library} from './events.js';
-import {keep} from './world.js';
+import {isKeeper} from './world.js';
 import {group} from './talent.js';
 const assert=(ok,name)=>{if(!ok)throw Error('存档中的'+name+'不完整，请换用备份')};
 const list=a=>Array.isArray(a);
@@ -29,9 +29,9 @@ export function validateSeason(s){
    }
    if(g.report){
     assert(g.report.counts?.length===2&&g.report.counts.every(a=>a.length===3&&a.every(v=>int(v,0,5000))),'比赛动作');
-    assert(list(g.report.goals)&&g.report.goals.every(([r,c,id,a,b])=>int(r,0,300)&&[g.home,g.away].includes(c)&&(!id||validID(id))&&int(a,0,500)&&int(b,0,500)),'进球时间线');
+    assert(list(g.report.goals)&&g.report.goals.every(([r,c,id,a,b,,shirt])=>int(r,0,300)&&[g.home,g.away].includes(c)&&(!id||validID(id))&&int(a,0,500)&&int(b,0,500)&&(shirt==null||int(shirt,1,99))),'进球时间线');
    }
-   if(g.lineups)for(const c of [g.home,g.away])assert(list(g.lineups[c])&&g.lineups[c].every(v=>list(v)&&validID(v[0])&&int(v[1],0,500)&&int(v[2],0,500)),'出场记录');
+   if(g.lineups)for(const c of [g.home,g.away])assert(list(g.lineups[c])&&g.lineups[c].every(v=>list(v)&&validID(v[0])&&int(v[1],0,500)&&int(v[2],0,500)&&(v[3]==null||int(v[3],1,99))),'出场记录');
   }
   open||=w.games.some(g=>g.away!==null&&!g.result);
   if(cup)prior=w.games;
@@ -46,12 +46,22 @@ export function validateDirector(s){
  for(const t of w.clubs){
   assert(t.staff.every((m,i)=>w.people[m.id]?.level===m.level&&w.people[m.id].role===i)&&int(t.budget,0,15000),'职员档案');
   assert(t.staff.length===5&&t.staff.every(m=>validID(m.id)&&int(m.level,1,10))&&int(t.spent,0,t.budget),'董事会');
-  for(const [i,id] of t.shirts.entries())assert(validID(id)&&int(w.people[id].aim,0,4)&&list(w.people[id].life)&&keep(i+1)===(group(w.people[id])===0),'注册球员 '+id);
+  let gk=0;
+  for(const id of t.shirts){
+   assert(validID(id)&&int(w.people[id].aim,0,4)&&list(w.people[id].life)&&int(t.numbers?.[id],1,99),'注册球员 '+id);
+   if(isKeeper(w.people[id]))gk++;
+  }
+  assert(gk===2,'门将数量');
+  assert(list(t.youth)&&t.youth.length===5,'青年队人数');
+  for(const yid of t.youth){
+   assert(validID(yid)&&w.people[yid]?.job==='player'&&!all.has(yid)&&w.contracts[yid]?.club===null&&w.contracts[yid]?.youthClub===t.id,'青年队成员');
+   all.add(yid);
+  }
  }
  assert(d.entrants.length===50&&new Set(d.entrants).size===50&&list(d.pool)&&list(d.queue)&&d.active===!!d.queue.length,'选秀');
  const order=[...d.picks,...d.queue];
  assert(d.order.length===10&&new Set(d.order).size===10&&d.order.every(k=>int(k,0,9)),'顺序');
- assert(order.every((x,i)=>int(x.n,1,18)&&int(x.c,0,9)&&int(x.round,1,18)&&(!i||order[i-1].round<x.round||order[i-1].round===x.round&&d.order.indexOf(order[i-1].c)<d.order.indexOf(x.c))),'选秀轮次');
+ assert(order.every((x,i)=>int(x.n,1,99)&&int(x.c,0,9)&&int(x.round,1,18)&&(!i||order[i-1].round<x.round||order[i-1].round===x.round&&d.order.indexOf(order[i-1].c)<d.order.indexOf(x.c))),'选秀轮次');
  assert(d.entrants.every(id=>validID(id)&&w.people[id])&&new Set(d.picks.map(x=>x.id)).size===d.picks.length,'选秀记录');
  if(d.active)assert(d.queue[0].c===s.club&&s.inbox.some(m=>m.story==='draft'&&!m.answer&&m.choices?.length&&m.choices.every(([id])=>d.pool.includes(id))),'选秀决定');
  for(const id of [...w.free,...d.pool]){

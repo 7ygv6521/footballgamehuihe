@@ -63,8 +63,9 @@ export function prepareFootballFigure(root,radius,rawPose,screenDirection,{slide
  const oriented=orientFootballPose(rawPose,screenDirection,{slide,radius,q});
  return {oriented,anchors:directionalFootballAnchors(root,radius,oriented)};
 }
-export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,offset={x:0,y:0},keeperHands='open',keeperMotion=null,headDiameterR=4.5,headAnchor=null,headAngleDegrees=null,headSample=null,headSeatR=null,headSideR=null,controlScan=0}){
- const r=radius,{oriented,anchors:a}=figure,pose=oriented.pose,d=oriented.direction,color=colorFor(side,goalkeeper),skin=footballSkinTone(side,num);
+export function drawFootballFigure(ctx,{radius,figure,side,num,portrait=null,goalkeeper=false,offset={x:0,y:0},keeperHands='open',keeperMotion=null,headDiameterR=4.5,headAnchor=null,headAngleDegrees=null,headSample=null,headSeatR=null,headSideR=null,controlScan=0}){
+ const pSide=portrait?portrait[0]:side,pNum=portrait?portrait[1]:num;
+ const r=radius,{oriented,anchors:a}=figure,pose=oriented.pose,d=oriented.direction,color=colorFor(side,goalkeeper),skin=footballSkinTone(pSide,pNum);
  const pivot={x:a.pivot.x+(offset.x||0),y:a.pivot.y+(offset.y||0)};
  const theta=(oriented.slideWeight>.04?Math.sign(d.x||1)*Math.min(76,oriented.slideWeight*76):pose.lean)*Math.PI/180;
  const face=Number.isFinite(pose.bodyFaceX)&&Math.abs(pose.bodyFaceX)>.08?Math.sign(pose.bodyFaceX):d.x<0?-1:1;
@@ -85,7 +86,7 @@ export function drawFootballFigure(ctx,{radius,figure,side,num,goalkeeper=false,
  ctx.fillText(String(num),0,-.73*r);
  ctx.restore();
  const shoulder={x:pivot.x+Math.sin(theta)*2.32*r,y:pivot.y-Math.cos(theta)*2.32*r};
- drawHead(ctx,shoulder,r,face<0,side,num,theta,headDiameterR,headAnchor,headAngleDegrees,headSample,headSeatR,headSideR,controlScan);
+ drawHead(ctx,shoulder,r,face<0,pSide,pNum,theta,headDiameterR,headAnchor,headAngleDegrees,headSample,headSeatR,headSideR,controlScan);
  if(arms&&keeperHands!=='open'){
   ctx.save();ctx.fillStyle=skin;
   for(const {hand,elbow,closed} of arms){

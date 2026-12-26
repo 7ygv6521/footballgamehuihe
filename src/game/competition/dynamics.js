@@ -73,7 +73,7 @@ export function resolveIncident(s,m,k){
  if(!p){eventLog(s,s.club,'取消',null,'当事人已经离队，取消安排');return true}
  const xp=(a,n)=>{if(a.room)a.xp+=n};
  const energy=(a,n)=>{const d=s.energy?.[a.id];if(d)d.value=clamp(d.value+n,0,100)};
- const starters=s.plan.starters.map(n=>t.shirts[n-1]);
+ const starters=s.plan.starters.slice();
  let result='';
  if(Object.hasOwn(targets,k)){
   s.arcs.push({id:m.id,uid:p.id,title:m.title,key:k,from:m.round,end:m.round+2,need:targets[k][1],pressure:m.pressure});

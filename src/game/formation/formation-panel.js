@@ -112,7 +112,8 @@ export function createFormationPanel({document,presets,state,players,benchPlayer
   }
   for(const [index,player] of (benchPlayers()||[]).entries())bench.append(card({kind:'bench',index},'替补 · '+(player.primaryPos||(player.role.includes('门将')?'门将':'外场')),player));
   const count=document.getElementById('formation-bench-count');
-  if(count)count.textContent=state.phase==='halftime'?'替补 5 人 · 已换 '+(state.subsUsed?.[0]||0)+'/5':'替补 5 人 · 赛前换首发不占名额';
+  const benchCount=(benchPlayers()||[]).length;
+  if(count)count.textContent=state.phase==='halftime'?'替补 '+benchCount+' 人 · 已换 '+(state.subsUsed?.[0]||0)+'/5':'替补 '+benchCount+' 人 · 赛前换首发不占名额';
   const message=document.createElement('span');
   if(pending){
    const [a,b]=pending,pa=person(a),pb=person(b);

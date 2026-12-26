@@ -4,9 +4,9 @@ import {seasonEnd,teamCare} from './people.js';
 import {beginCareer,experience,closeRound} from './director.js';
 import {storyRound} from './stories.js';
 import {waiting,restoreCover} from './calendar.js';
-import {refreshGoals,openYear,afterGame,matchDay,ban,availableEnergy} from './calendar.js';
-export {matchDay,ban,availableEnergy};
-import {buildWorld,personId,strength} from './world.js';
+import {refreshGoals,openYear,afterGame,matchDay,ban,banById,availableEnergy,availableEnergyById} from './calendar.js';
+export {matchDay,ban,banById,availableEnergy,availableEnergyById};
+import {buildWorld,isKeeper,personId,shirtOf,strength} from './world.js';
 import {archive,enterStats} from './reports.js';
 import {initCoach,remember,powerRank,coachOfYear} from './honours.js';
 import {squadStrength} from './roster.js';
@@ -15,7 +15,12 @@ import {createSeasonSchedule} from './schedule.js';
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
 export const CUP = ['杯赛资格赛','杯赛八强','杯赛半决赛','杯赛决赛'];
 export const STORE_KEY = 'football-career-v566-preview';
-export const defaultPlan = () => ({formation:0, starters:Array.from({length:11},(_,i)=>i+1),order:'attack',lane:'balanced'});
+export const defaultPlan = (world,club) => {
+  const t=world.clubs[club],people=world.people;
+  const gks=t.shirts.filter(uid=>isKeeper(people[uid]));
+  const out=t.shirts.filter(uid=>!isKeeper(people[uid]));
+  return {formation:0,starters:[gks[0],...out.slice(0,10)],order:'attack',lane:'balanced'};
+};
 const cupDates = new Map([[2,0],[6,1],[12,2],[18,3]]);
 export function createSeason(club,random=Math.random,previous=null,options={}) {
   if (!Number.isInteger(club)||!CLUBS[club]||previous && (previous.club!==club || currentWeek(previous))) throw Error('教练与球队绑定');
@@ -29,7 +34,7 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   });
   // A new career can coexist with a stale match tab from a former season.
   const world=previous?structuredClone(previous.world):buildWorld(CLUBS,club,options);
-  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?structuredClone(previous.plan):defaultPlan(),
+  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager:initCoach(previous?.manager),season:(previous?.season||0)+1,club,weeks,plan:previous?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
   if(previous?.life)s.life=structuredClone(previous.life);
@@ -83,8 +88,6 @@ export function table(s) {
   }
   return ranked;
 }
-const key=(s,kind,club,num)=>kind+'/'+personId(s,club,num);
-const card=(s,kind,club,num)=>s.discipline[key(s,kind,club,num)]??s.discipline[[kind,club,num].join('/')];
 export function recordResult(s,id,result) {
   const w=currentWeek(s), f=w?.games.find(g=>g.id===id);
   if(blocked(s)||waiting(s)||s.draft?.active||!f||f.away===null||f.result) return false;
@@ -92,11 +95,13 @@ export function recordResult(s,id,result) {
   if(w.kind==='cup'&&result.home===result.away&&![f.home,f.away].includes(result.penaltyWinner))throw Error('杯赛需要决出胜负');
   ensureCareer(s);checkEligible(s,w,f);
   for(const club of [f.home,f.away]){
-    for(let num=1;num<=18;num++){
-      const d=card(s,w.kind,club,num);if(d?.ban)d.ban--;
+    const clubIds=new Set([...s.world.clubs[club].shirts,...(s.cover||[]).filter(x=>x.c===club).map(x=>x.uid)]);
+    for(const uid of clubIds){
+      const d=s.discipline[w.kind+'/'+uid];if(d?.ban)d.ban--;
     }
-    for(const [n,card] of Object.entries(result.cards?.[club]||{})){
-      const d=s.discipline[key(s,w.kind,club,n)]??={yellow:0,ban:0};
+    for(const [k,card] of Object.entries(result.cards?.[club]||{})){
+      const uid=personId(s,club,k);if(!uid)continue;
+      const d=s.discipline[w.kind+'/'+uid]??={yellow:0,ban:0};
       if(['red','secondYellow','yellowAndRed'].includes(card))d.ban++;
       if((card==='yellow'||card==='yellowAndRed')&&w.kind==='league'&&++d.yellow===5){d.ban++;d.yellow=0}
     }
@@ -105,19 +110,28 @@ export function recordResult(s,id,result) {
   const {energy,appearances,...matchResult}=result;
   enterStats(s,f,result);
   for(const club of [f.home,f.away]){
-    for(const [num,value] of Object.entries(energy?.[club]??{})){
-      if(Number.isFinite(value))(s.energy??={})[personId(s,club,num)]={day:matchDay(w),value:Math.max(0,Math.min(100,value))};
+    for(const [k,value] of Object.entries(energy?.[club]??{})){
+      const uid=personId(s,club,k);
+      if(uid&&Number.isFinite(value))(s.energy??={})[uid]={day:matchDay(w),value:Math.max(0,Math.min(100,value))};
     }
   }
   if(matchResult.report){
     const {goals,counts}=matchResult.report;
-    f.report={counts,goals:goals.map(([r,c,n,a,b,kind,actor])=>[r,c,n?personId(s,actor,n):null,a,b,kind])};
+    f.report={counts,goals:goals.map(([r,c,uidOrNum,a,b,kind,shirtOrActor])=>{
+      const uid=typeof uidOrNum==='string'&&s.world.people[uidOrNum]?uidOrNum:(uidOrNum?personId(s,shirtOrActor,uidOrNum):null);
+      const shirt=Number.isInteger(shirtOrActor)&&shirtOrActor>=1&&shirtOrActor<=99?shirtOrActor:(uid?shirtOf(s,c,uid):null);
+      return [r,c,uid,a,b,kind,shirt];
+    })};
     delete matchResult.report;
   }
   f.result=matchResult;
   f.lineups={};
   for(const c of [f.home,f.away]){
-    f.lineups[c]=Object.entries(appearances?.[c]||{}).map(([n,v])=>[personId(s,c,+n),...v]);
+    f.lineups[c]=Object.entries(appearances?.[c]||{}).map(([k,v])=>{
+      const uid=personId(s,c,k);
+      const shirt=Number.isInteger(v[2])?v[2]:(shirtOf(s,c,uid)||null);
+      return [uid,v[0]||0,v[1]||0,shirt];
+    }).filter(row=>row[0]);
     experience(s,c,f.lineups[c].map(row=>row[0]));
     teamCare(s,c,f.lineups[c].map(row=>row[0]));
   }

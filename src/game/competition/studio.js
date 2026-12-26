@@ -74,8 +74,8 @@ export function draftView(s,state){
  const all=targets(s),filtered=all.filter(id=>state.pos===-1||group(s.world.people[id])===state.pos),ids=filtered.length?filtered:all;
  const id=ids.includes(state.uid)?state.uid:ids[0],p=s.world.people[id];
  if(!filtered.length)state.pos=-1;
- return '<section class="draft-title"><small>新秀大会　 /　'+(s.season===1?'首季按实力从弱到强':'按上季排名倒序')+'　 /　 每队每轮一人</small><h2>第 '+k.round+' 轮，第 '+(d.picks.length+1)+' 顺位</h2><p>本届共 50 人。你还有 '+d.queue.filter(v=>v.c===s.club).length+' 个空缺，这次补入 '+k.n+' 号'+(k.n===1||k.n===16?'门将':'外场球员')+'，接替 '+peopleName(s,club(s).shirts[k.n-1])+'。选秀权不能交易。</p><div class="order">'+d.order.map(c=>'<span class="'+(c===s.club?'now':'')+'">'+CLUBS[c]+'</span>').join('')+'</div></section>'+
- '<div class="cols"><div>'+card('可选球员 · '+ids.length,list(s,ids,state,id,true),filters(state,!group(p),true))+'</div><div>'+card('考察报告',who(s,p)+signed(p)+attributes(p)+'<p>入选后自动签约三季。17、18 号是储备位，可在球队页调入比赛名单。</p>'+btn('answer/'+m.id+'/'+id,'选中 '+esc(p.name),'primary'))+record+'</div></div>';
+ return '<section class="draft-title"><small>新秀大会　 /　'+(s.season===1?'首季按实力从弱到强':'按上季排名倒序')+'　 /　 每队每轮一人</small><h2>第 '+k.round+' 轮，第 '+(d.picks.length+1)+' 顺位</h2><p>本届共 50 名青年队新人。你还有 '+d.queue.filter(v=>v.c===s.club).length+' 个空缺，这次补入'+(k.keeper?'门将':'外场球员')+'（接替 '+peopleName(s,k.out)+'，默认 '+k.n+' 号）。选秀权不能交易。</p><div class="order">'+d.order.map(c=>'<span class="'+(c===s.club?'now':'')+'">'+CLUBS[c]+'</span>').join('')+'</div></section>'+
+ '<div class="cols"><div>'+card('可选球员 · '+ids.length,list(s,ids,state,id,true),filters(state,!group(p),true))+'</div><div>'+card('考察报告',who(s,p)+signed(p)+attributes(p)+'<p>入选后自动签约三季，全队 18 人均可进比赛名单，入队后可在球队页自由修改 1–99 号。</p>'+btn('answer/'+m.id+'/'+id,'选中 '+esc(p.name),'primary'))+record+'</div></div>';
 }
 export function marketView(s,state){
  const t=club(s),size=3+t.staff[1].level,free=s.world.free;
@@ -131,7 +131,7 @@ export function gameNotes(s,f){
   const a=report.counts[0][i],b=report.counts[1][i];
   return '<div><span>'+a+'</span><small>'+name+'动作</small><span>'+b+'</span></div>';
  }).join('')+'</div>'+
- report.goals.map(([r,c,id,a,b,kind])=>'<div class="goal-line"><small>第 '+r+' 回合</small><b>'+a+' – '+b+'</b><span>'+CLUBS[c]+'　'+(id?reportLink(s,id)+(kind==='own'?' 乌龙':''):'未记录得分者')+'</span></div>').join(''):'';
+ report.goals.map(([r,c,id,a,b,kind,shirt])=>'<div class="goal-line"><small>第 '+r+' 回合</small><b>'+a+' – '+b+'</b><span>'+CLUBS[c]+'　'+(id?(shirt?shirt+'号 ':'')+reportLink(s,id)+(kind==='own'?' 乌龙':''):'未记录得分者')+'</span></div>').join(''):'';
  const legacy=!report?[f.home,f.away].map(c=>{
   const missing=(f.home===c?f.result.home:f.result.away)-(f.lineups[c]||[]).reduce((a,l)=>a+l[1],0);
   return missing>0?'<small>'+CLUBS[c]+' · 旧记录有 '+missing+' 球未归入个人统计</small>':'';
@@ -139,7 +139,7 @@ export function gameNotes(s,f){
  return plays+legacy+[f.home,f.away].map(c=>{
   const players=f.lineups[c]||[];
   if(!players.length)return '';
-  const lines=players.filter(([,g,a])=>g||a).map(([id,g,a])=>peopleName(s,id)+(g?' '+g+'球':'')+(a?' '+a+'助':''));
-  return '<div class="squad"><b>'+CLUBS[c]+'</b>　'+lines.join('　')+'<small>'+players.map(([id])=>reportLink(s,id)).join(' · ')+'</small></div>';
+  const lines=players.filter(([,g,a])=>g||a).map(([id,g,a,shirt])=>(shirt?shirt+'号 ':'')+peopleName(s,id)+(g?' '+g+'球':'')+(a?' '+a+'助':''));
+  return '<div class="squad"><b>'+CLUBS[c]+'</b>　'+lines.join('　')+'<small>'+players.map(([id,,,shirt])=>(shirt?shirt+'号 ':'')+reportLink(s,id)).join(' · ')+'</small></div>';
  }).join('');
 }

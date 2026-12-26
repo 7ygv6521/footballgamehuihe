@@ -41,9 +41,11 @@ export function mountCareerMatch(game){
    const result=ended?fixtureResult(game,ids,w,f):null;
    queue=queue.then(()=>change(live=>{
      if(!live||live.matchToken!==token||live.session!==s.session||live.season!==s.season||live.club!==s.club||currentWeek(live)?.games.find(x=>x.id===f.id)?.result!==null)return;
-     const starters=live.plan.starters.slice();
-     next.starters.forEach((n,i)=>{if(n!==prev.starters[i])starters[i]=n});
-     live.plan={...next,starters:new Set(starters).size===11?starters:next.starters};
+     const key=w.kind+'-'+w.round;
+     const base=live.matchday?.key===key?live.matchday:{key,...structuredClone(live.plan)};
+     const starters=base.starters.slice();
+     next.starters.forEach((uid,i)=>{if(uid&&uid!==prev.starters[i])starters[i]=uid});
+     live.matchday={key,...next,starters:new Set(starters).size===11?starters:next.starters};
      if(result){if(!recordResult(live,f.id,result))return null;live.warmToken=token;delete live.matchToken}
      return live;
    },slot,null,true)).then(saved=>{

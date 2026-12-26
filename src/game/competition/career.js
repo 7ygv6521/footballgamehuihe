@@ -5,16 +5,16 @@ import {request,marketOpen,preview} from './deals.js';
 import {fmt} from './honours.js';
 import {petition} from './studio.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
-const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all'});
+const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto'});
 let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult} from './season.js';
-import {advanceDate,waiting,answer,mine} from './calendar.js';
-import {exchange,seeded} from './world.js';
-import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture} from './save.js';
+import {advanceDate,waiting,answer,mine,syncMatchday} from './calendar.js';
+import {setShirtNumber,seeded} from './world.js';
+import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture,storagePrefix} from './save.js';
 import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
 
 const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
-let s=null,tab='home',pick=1,busy=false,slot=1,formSlot=0,importSlot,timeout,stop=false;
+let s=null,tab='home',pick='',busy=false,slot=1,formSlot=0,importSlot,timeout,stop=false;
 function tell(message,keep=false){
  clearTimeout(timeout);notice.textContent=message;
  if(!keep)timeout=setTimeout(()=>{notice.textContent=''},4500);
@@ -33,7 +33,11 @@ function render(){
 }
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
- select(n);slot=n;view=blank();s=value;formSlot=0;tab='home';pick=1;render();
+ select(n);slot=n;view=blank();s=value;formSlot=0;tab='home';pick=s.world.clubs[s.club].shirts[0];render();
+}
+function editingMatchday(live){
+ const w=currentWeek(live);
+ return Boolean(w&&live.prepared===w.kind+'-'+w.round&&live.matchday?.key===w.kind+'-'+w.round&&view.lineupMode!=='plan');
 }
 async function commit(edit){
  const next=await change(live=>{edit(live);return live},slot,s);
@@ -134,12 +138,12 @@ app.addEventListener('change',e=>{
    render();return;
   }
   await commit(live=>{
-   const plan=live.plan;
+   const target=editingMatchday(live)?live.matchday:live.plan;
    if(field.startsWith('starter/')){
-    const i=Number(field.split('/')[1]),j=plan.starters.indexOf(+val);
-    if(j>=0)plan.starters[j]=plan.starters[i];
-    plan.starters[i]=+val;
-   }else if(['formation','order','lane'].includes(field))plan[field]=field==='formation'?+val:val;
+    const i=Number(field.split('/')[1]),j=target.starters.indexOf(val);
+    if(j>=0)target.starters[j]=target.starters[i];
+    target.starters[i]=val;
+   }else if(['formation','order','lane'].includes(field))target[field]=field==='formation'?+val:val;
   });render();
  });
 });
@@ -148,7 +152,7 @@ upload.onchange=()=>run(async()=>{
  if(file.size>5000000)throw Error('文件过大，请选择生涯 JSON');
  const raw=await file.text();
  const prior=JSON.parse(raw)?.career62===1;
- if(prior&&!confirm('将复制已完赛的 V6.2 生涯并进入下赛季。先保留每队 1–18 号，19–23 号转入自由市场，再结算退役与合同。旧信任换为双方关系，训练进度和未完成的事项不继承。原文件不变。继续？'))return;
+ if(prior&&!confirm('将复制已完赛的 V6.2 生涯并进入下赛季。继续？'))return;
  await write(importSlot,decode(raw,prior));
 });
 app.addEventListener('click',e=>{
@@ -158,7 +162,7 @@ app.addEventListener('click',e=>{
   if(cmd==='scout'){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();return}
   if(cmd==='close'){document.getElementById('player-info').close();return}
   if(cmd==='go')tab=a;
-  else if(cmd==='player'||cmd==='profile'){tab='team';pick=+a}
+  else if(cmd==='player'||cmd==='profile'){tab='team';pick=a}
   else if(cmd==='clubNews'){tab='news';view.newsClub=+a;view.newsKind='all'}
   else return;
   render();window.scrollTo(0,0);return;
@@ -215,13 +219,27 @@ app.addEventListener('click',e=>{
    const list=app.querySelector('.pick-list');if(list&&top!=null)list.scrollTop=top;
    return;
   }
-  if(cmd==='profile'){pick=+a;tab='team';render();window.scrollTo(0,0);return}
+  if(cmd==='profile'){pick=a;tab='team';render();window.scrollTo(0,0);return}
   if(cmd==='go'){
    tab=a;view=blank();
    if(a==='mail'&&s.inbox.some(m=>!m.read))await commit(l=>l.inbox.forEach(m=>m.read=true));
    render();window.scrollTo(0,0);return;
   }
-  if(cmd==='player'){pick=+a;render();if(innerWidth<851)window.scrollTo(0,0);return}
+  if(cmd==='player'){pick=a;render();if(innerWidth<851)window.scrollTo(0,0);return}
+  if(cmd==='lineupMode'){view.lineupMode=a;render();return}
+  if(cmd==='resetMatchday'){
+   await commit(l=>{const w=currentWeek(l);if(w)syncMatchday(l,w)});
+   tell('本场阵容已恢复为常用阵容');render();return;
+  }
+  if(cmd==='saveAsPlan'){
+   await commit(l=>{
+    if(!l.matchday)throw Error('当前没有本场阵容');
+    const clubIds=new Set(l.world.clubs[l.club].shirts);
+    if(!l.matchday.starters.every(uid=>clubIds.has(uid)))throw Error('本场首发含青年队应急球员，无法存为常用阵容');
+    l.plan={formation:l.matchday.formation,order:l.matchday.order,lane:l.matchday.lane,starters:[...l.matchday.starters]};
+   });
+   tell('已将本场阵容保存为常用阵容');render();return;
+  }
   if(cmd==='play'){
    const w=currentWeek(s),f=mine(s,w);
    if(!f||waiting(s)||s.prepared!==w.kind+'-'+w.round)return;
@@ -236,18 +254,19 @@ app.addEventListener('click',e=>{
   if(cmd==='next'){
    if(!confirm('董事会将自动协商续约，离队空缺通过选秀补齐。本季未用的威望点不结转。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
-   tab='home';render();return;
+   pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
   }
   if(cmd==='suggest'){
    const lineup=suggestion(s,currentWeek(s));
    if(!lineup)throw Error('请先推进到下一场比赛日，补足可用人数');
-   if(!confirm('采用助教推荐的首发？阵型和战术保持不变。'))return;
-   await commit(l=>{l.plan.starters=lineup});render();return;
+   const isMd=editingMatchday(s);
+   if(!confirm('采用助教推荐的首发'+(isMd?'（仅本场生效）':'（更新常用阵容）')+'？阵型和战术保持不变。'))return;
+   await commit(l=>{if(editingMatchday(l))l.matchday.starters=lineup;else l.plan.starters=lineup});render();return;
   }
-  if(cmd==='swap'){
-   const other=Number(document.querySelector('#swap').value);
-   await commit(l=>{if(l.cover?.length||!exchange(l,l.club,pick,l.club,other))throw Error('无法交换这两名球员')});
-   pick=other;tell('名单已更新');render();return;
+  if(cmd==='jersey'){
+   const num=Number(document.querySelector('#jersey-num').value);
+   await commit(l=>{if(!setShirtNumber(l,l.club,pick,num))throw Error('无法修改为此号码（请检查是否与本场应急号码冲突）')});
+   tell('球衣号码已更新为 '+num+' 号');render();return;
   }
   if(cmd==='answer'){
    view=blank();window.scrollTo(0,0);
@@ -263,7 +282,7 @@ app.addEventListener('click',e=>{
  });
 });
 window.addEventListener('storage',e=>{
- if(!busy&&s&&e.key==='football-v67-'+slot){s=read(slot);render()}
+ if(!busy&&s&&e.key===storagePrefix+slot){s=read(slot);render()}
 });
 try{
  const query=new URLSearchParams(location.search);

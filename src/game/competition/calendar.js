@@ -1,9 +1,9 @@
 import {advanceLife,blocked} from './life-game.js';
 import {choose} from './director.js';
-import {scout,group,sign,release} from './talent.js';
+import {scout,group} from './talent.js';
 import {resolveStory} from './stories.js';
 import {powerRank} from './honours.js';
-import {member,exchange} from './world.js';
+import {isKeeper,personId,freeShirtNumber} from './world.js';
 
 export const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
 export function dateLabel(s,day=s.day){
@@ -27,7 +27,7 @@ function target(s,c,choice){
  team.operations=choice;
 }
 export function openYear(s,migrated=false){
- s.day=-7;s.inbox=[];s.prepared=null;s.startBalance=[];
+ s.day=-7;s.inbox=[];s.prepared=null;s.cover=[];s.matchday=null;s.startBalance=[];
  for(const team of s.world.clubs){
   s.startBalance.push(team.balance);team.ledger=[];team.moves=0;team.sponsor=null;
  }
@@ -47,61 +47,99 @@ export function refreshGoals(s,migrated=false){
  message(s,'board','董事会赛季目标','联赛前 '+team.target+' 名。达标后俱乐部获得奖金，下季预算会参考本季结余。');
 }
 export function answer(s,id,key){
- const item=waiting(s),t=s.world.clubs[s.club];
+ const item=waiting(s);
  if(item?.id!==id||!item.choices.some(([value])=>value===key))return false;
  if(item.story==='draft'?!choose(s,key):!resolveStory(s,item,key))return false;
  if(item.story==='draft')(s.draftMemory??=[]).push([key,...item.choices.map(v=>v[0]).filter(id=>id!==key)]);
  item.answer=item.choices.find(c=>c[0]===key)[1];item.read=true;
  return true;
 }
-export function availableEnergy(s,w,club,num){
- const uid=s.world.clubs[club].shirts[num-1];
- const last=s.energy?.[uid]??s.energy?.[club+'/'+num];
+export function availableEnergyById(s,w,uid){
+ const last=s.energy?.[uid];
  if(!last)return 100;
  return Math.min(100,last.value+7.5*Math.max(0,(w?matchDay(w):s.day)-last.day));
 }
-export function ban(s,kind,club,n){
- const uid=s.world.clubs[club].shirts[n-1];
- if(s.life?.people?.[uid]?.out&&s.weeks.some(w=>w.kind===kind&&w.games.some(g=>g.id===s.life.people[uid].out&&!g.result)))return 1;
- return (s.discipline[kind+'/'+uid]??s.discipline[[kind,club,n].join('/')])?.ban||0;
+export function availableEnergy(s,w,club,numOrUid){
+ const uid=personId(s,club,numOrUid);
+ if(!uid)return 100;
+ return availableEnergyById(s,w,uid);
 }
-// At most one discretionary change per club per date. Eligibility repairs come first.
+export function banById(s,kind,uid){
+ if(!uid)return 0;
+ if(s.life?.people?.[uid]?.out&&s.weeks.some(w=>w.kind===kind&&w.games.some(g=>g.id===s.life.people[uid].out&&!g.result)))return 1;
+ return s.discipline[kind+'/'+uid]?.ban||0;
+}
+export function ban(s,kind,club,numOrUid){
+ const uid=personId(s,club,numOrUid);
+ return banById(s,kind,uid);
+}
+export function buildMatchdayStarters(s,w,club,preferred){
+ const t=s.world.clubs[club],people=s.world.people;
+ const covers=(s.cover||[]).filter(x=>x.c===club).map(x=>x.uid);
+ const available=[...t.shirts,...covers].filter(uid=>!banById(s,w.kind,uid));
+ const picked=[];
+ for(let slot=0;slot<11;slot++){
+  const choices=available.filter(uid=>!picked.includes(uid));
+  const wantGk=slot===0;
+  const pick=choices.find(uid=>uid===preferred[slot]&&isKeeper(people[uid])===wantGk)
+   ??choices.filter(uid=>isKeeper(people[uid])===wantGk&&!preferred.includes(uid)).sort((a,b)=>availableEnergyById(s,w,b)-availableEnergyById(s,w,a))[0]
+   ??choices.find(uid=>isKeeper(people[uid])===wantGk)
+   ??choices[0];
+  if(pick!=null)picked.push(pick);
+ }
+ return picked;
+}
+export function syncMatchday(s,w){
+ const key=w.kind+'-'+w.round;
+ s.matchday={
+  key,
+  formation:s.plan.formation,
+  order:s.plan.order,
+  lane:s.plan.lane,
+  starters:buildMatchdayStarters(s,w,s.club,s.plan.starters),
+ };
+ return s.matchday;
+}
+// Emergency cover borrows from the 50-player youth squad (5 per club: 1 GK + 4 outfielders)
+// without mutating senior jersey numbers or habitual lineups.
 function prepare(s,w){
+ s.cover=[];
+ const usedYouth=new Set();
+ const people=s.world.people;
  for(const f of w.games){
   if(f.result||f.away===null)continue;
   for(const c of [f.home,f.away]){
-   const t=s.world.clubs[c],banned=n=>ban(s,w.kind,c,n);
-   const replace=(a,b)=>{
-    exchange(s,c,a,c,b);t.moves++;
-    if(c===s.club)message(s,'fill-'+f.id+'-'+a,'补足可用阵容',member(s,c,a).name+' 临时补入比赛名单，接替 '+a+' 号。可在球队页调整。');
+   const t=s.world.clubs[c];
+   const availGK=t.shirts.filter(uid=>isKeeper(people[uid])&&!banById(s,w.kind,uid));
+   const availOut=t.shirts.filter(uid=>!isKeeper(people[uid])&&!banById(s,w.kind,uid));
+   const borrow=(needKeeper)=>{
+    const ownPool=(t.youth||[]).filter(uid=>!usedYouth.has(uid)&&isKeeper(people[uid])===needKeeper&&!banById(s,w.kind,uid));
+    let uid=ownPool[0],fromClub=c;
+    if(!uid){
+     for(const other of s.world.clubs){
+      const found=(other.youth||[]).find(id=>!usedYouth.has(id)&&isKeeper(people[id])===needKeeper&&!banById(s,w.kind,id));
+      if(found){uid=found;fromClub=other.id;break}
+     }
+    }
+    if(!uid){
+     const p=scout(s,needKeeper?0:2,'youth');
+     s.world.contracts[p.id]={club:null,youthClub:c,job:'player',wageK:0,until:s.season};
+     uid=p.id;fromClub=c;
+    }
+    usedYouth.add(uid);
+    const num=freeShirtNumber(s,c,needKeeper?81:82);
+    s.cover.push({c,uid,num,fromClub});
+    if(c===s.club){
+     const p=people[uid];
+     message(s,'cover-'+f.id+'-'+uid,'青年队应急征调',p.name+'（'+num+'号，青年队）临时顶替本场'+(needKeeper?'门将':'外场')+'缺口，赛后自动归回青年队。');
+    }
    };
-   function cover(n,g){
-    const old=t.shirts[n-1],pool=s.world.free;
-    const id=pool.find(id=>group(s.world.people[id])===g&&!s.discipline[w.kind+'/'+id]?.ban);
-    const p=id?s.world.people[id]:scout(s,g);
-    (s.cover??=[]).push({c,n,old,contract:s.world.contracts[p.id],id:p.id});
-    sign(s,c,n,p,0,1);
-    if(c===s.club)message(s,'cover-'+f.id+'-'+n,'停赛应急借调',p.name+' 仅替补本场缺口，赛后自动归还。');
-   }
-   if(banned(1)&&banned(16))cover(16,0);
-   const out=Array.from({length:14},(_,i)=>i+2);
-   const bench=[17,18].filter(n=>!banned(n));
-   let count=0;
-   for(const n of out.filter(banned)){
-    if(!bench.length)break;
-    if(c===s.club&&out.filter(k=>!banned(k)).length>=10)break;
-    replace(n,bench.shift());count++;
-   }
-   while(out.filter(n=>!banned(n)).length<10)cover(out.find(banned),2);
-   if(c===s.club||!bench.length||count)continue;
-   const energy=n=>availableEnergy(s,w,c,n);
-   const tired=out.filter(n=>!banned(n)&&energy(n)<(t.operations==='push'?45:55)).sort((a,b)=>energy(a)-energy(b))[0];
-   if(!tired)continue;
-   const score=n=>member(s,c,n).attributes.reduce((a,b)=>a+b,0)+energy(n)*.4;
-   const fresh=bench.filter(n=>energy(n)>85).sort((a,b)=>score(b)-score(a))[0];
-   if(fresh&&score(fresh)>score(tired))replace(tired,fresh);
+   if(!availGK.length)borrow(true);
+   let outCount=availOut.length;
+   while(outCount<10){borrow(false);outCount++}
   }
  }
+ syncMatchday(s,w);
  s.prepared=w.kind+'-'+w.round;
 }
 // Stops at a decision or at kickoff. No wall-clock timers or background time progression.
@@ -128,7 +166,7 @@ export function afterGame(s,w,f,table,next){
  if([f.home,f.away].includes(self)){
   const teams=s.world.clubs;
   const details=teams[f.home].name+' '+r.home+'–'+r.away+' '+teams[f.away].name+(r.penalties?'（点球 '+r.penalties.join('–')+'）':'');
-  const bans=Object.keys(r.cards?.[self]||{}).filter(n=>ban(s,w.kind,self,n)).map(n=>member(s,self,n).name);
+  const bans=Object.keys(r.cards?.[self]||{}).filter(uid=>banById(s,w.kind,uid)).map(uid=>s.world.people[uid]?.name||uid);
   message(s,f.id,w.kind==='league'?'联赛第 '+w.round+' 轮':'杯赛战报',details+(bans.length?'。下场同项赛事停赛　'+bans.join('、'):''));
  }
  if(!w.games.every(g=>g.away===null||g.result))return;
@@ -151,10 +189,6 @@ export function afterGame(s,w,f,table,next){
 }
 
 export function restoreCover(s,w){
- for(const {c,n,old,id,contract} of s.cover||[]){
-  const t=s.world.clubs[c];t.shirts[n-1]=old;
-  const d=s.discipline[w.kind+'/'+old];if(d?.ban)d.ban--;
-  s.world.contracts[id]=contract;s.world.free.push(id);
- }
  s.cover=[];
+ s.matchday=null;
 }
