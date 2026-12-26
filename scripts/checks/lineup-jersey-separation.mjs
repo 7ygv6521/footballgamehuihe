@@ -73,6 +73,7 @@ function advanceToMatchday(s){
  // Configure match and inspect engine objects: 11 starters + 7 bench, personal skills follow identity
  const game=makeHeadlessGame();
  const ids=configureFixture(game,s,w1,f1);
+ assert(Array.isArray(game.state.teamNames)&&game.state.teamNames.length===2&&game.state.teamNames[0]===s.world.clubs[s.club].name&&game.state.teamNames[1]&&game.state.teamNames[1]!==game.state.teamNames[0],'teamNames populated with real club names');
  assert.equal(game.teams[0].length,11);
  assert.equal(game.benches[0].length,7,'all 7 remaining players are on bench');
  const p17=game.teams[0].find(p=>p.entityId===uid17);

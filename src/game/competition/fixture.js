@@ -46,6 +46,7 @@ function aiPreferredXI(s,w,club){
 }
 export function configureFixture(game,s,w,match){
  const ids=match.away===s.club?[match.away,match.home]:[match.home,match.away];
+ game.state.teamNames=ids.map(id=>s.world.clubs[id]?.name||'');
  game.state.managerTraits=ids.map(id=>id===s.club&&s.manager?
   {prestige:s.manager.prestige}:null);
  game.state.coachProfiles=ids.map(id=>id===s.club?null:{...(s.world.people[s.world.clubs[id].boss].profile??profile(id))});

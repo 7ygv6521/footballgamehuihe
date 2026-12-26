@@ -803,8 +803,10 @@ function drawHUDStage0() {
   panel(runtime.W / 2 - 330, 18, 660, 116);
   runtime.ctx.textAlign = 'center'; runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 52px Orbitron';
   runtime.ctx.fillText(`${runtime.state.score[0]}  -  ${runtime.state.score[1]}`, runtime.W / 2, 80);
-  runtime.ctx.font = 'bold 24px Inter'; runtime.ctx.fillStyle = '#6aa8ff'; runtime.ctx.fillText('我方 FC', runtime.W / 2 - 220, 74);
-  runtime.ctx.fillStyle = '#ff7a75'; runtime.ctx.fillText('对手 United', runtime.W / 2 + 220, 74);
+  const homeLabel = runtime.state.teamNames?.[0] || '我方 FC';
+  const awayLabel = runtime.state.teamNames?.[1] || '对手 United';
+  runtime.ctx.font = 'bold 24px Inter'; runtime.ctx.fillStyle = '#6aa8ff'; runtime.ctx.fillText(homeLabel, runtime.W / 2 - 220, 74);
+  runtime.ctx.fillStyle = '#ff7a75'; runtime.ctx.fillText(awayLabel, runtime.W / 2 + 220, 74);
   const elapsedMinutes = runtime.state.phase === 'end' ? 90 : Math.min(90, (runtime.state.round - 1) * (90/runtime.TOTAL_ROUNDS));
   runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = '20px Inter';
   const clockLabel = runtime.state.phase === 'setup' ? `赛前布阵 · ${runtime.GRID_COLS} × ${runtime.GRID_ROWS} 格` : `第 ${Math.min(runtime.state.round, runtime.TOTAL_ROUNDS)} / ${runtime.TOTAL_ROUNDS} 回合 · ${elapsedMinutes}'`;
@@ -838,7 +840,8 @@ function drawHUDStage0() {
     const share = (side) => (totalPossession ? Math.round(runtime.state.possessionTicks[side] / totalPossession * 100) : 0);
     runtime.ctx.font = '24px Inter';
     runtime.ctx.fillText(`射门 ${runtime.state.stats[0].shots} : ${runtime.state.stats[1].shots} · 控球 ${share(0)}% : ${share(1)}% · 传球成功 ${runtime.passRate(0)}% : ${runtime.passRate(1)}%`, runtime.W / 2, 640);
-    runtime.ctx.fillText(`换人 ${runtime.state.subsUsed[0]} : ${runtime.state.subsUsed[1]} · 点击下方「重新开始」按钮`, runtime.W / 2, 675);
+    const returnLabel = runtime.state.managerTraits?.some(Boolean) ? '返回办公室' : '重新开始';
+    runtime.ctx.fillText(`换人 ${runtime.state.subsUsed[0]} : ${runtime.state.subsUsed[1]} · 点击下方「${returnLabel}」按钮`, runtime.W / 2, 675);
   }
 }
 
