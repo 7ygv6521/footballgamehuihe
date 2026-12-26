@@ -94,9 +94,9 @@
     danger: {},
     failures: {}
   });
-  function summarize(rows3, round, minutes2 = 15) {
+  function summarize(rows, round, minutes2 = 15) {
     let teams = [empty(), empty()], run = 0, team = null, counter = !1;
-    for (let a of rows3) {
+    for (let a of rows) {
       if ((round - a.round) * 90 / 80 > minutes2) continue;
       let t = teams[a.side];
       (a.restart || a.side !== team) && (counter = !a.restart && team !== null && team !== a.side && !a.high, run = 0, team = a.side), run++, t.plays++, a.high && t.high++, a.shot && (t.shots++, a.close && t.close++, counter && run <= 5 && t.counters++, counter = !1), a.loss && (t.loss++, a.direct && t.directLoss++, t.failures[a.number] = (t.failures[a.number] || 0) + 1), (a.high || a.shot) && (t.lanes[a.lane] += a.shot ? 3 : 1, t.danger[a.number] = (t.danger[a.number] || 0) + (a.shot ? 3 : 1));
@@ -619,7 +619,7 @@
     let mem = game.state.matchForm, runs = mem.runs, err = mem.error;
     mem.error = null;
     let feed = mem.feed;
-    function change2(p4, kind, pUp, pDown) {
+    function change(p4, kind, pUp, pDown) {
       if (!p4?.num || p4.sentOff) return;
       let start = kind === "concede" ? Math.max(pUp, up[mental(p4)]) : pUp, delta2 = formDelta(p4.formTier, kind, pUp, pDown, draw(mem, kind), start);
       if (!delta2) return;
@@ -635,10 +635,10 @@
     }
     let r = e.result, a = e.actor, o = r.outcome, dist = dis;
     function good(p4, kind, chance) {
-      p4 && change2(p4, kind, chance, 0);
+      p4 && change(p4, kind, chance, 0);
     }
     function bad(p4, kind, k) {
-      p4 && change2(p4, kind, up[mental(p4)] * k * 0.4, down[mental(p4)] * k);
+      p4 && change(p4, kind, up[mental(p4)] * k * 0.4, down[mental(p4)] * k);
     }
     if (scored >= 0) {
       let side = 1 - scored, diff = game.state.score[scored] - game.state.score[side], first = diff === 1 && !mem.trailed[side];
@@ -647,12 +647,12 @@
         let m = mental(p4);
         if (p4.side !== scored)
           if (err?.player === key(p4) && e.type === "shoot" && a.side === scored)
-            err.dropped || change2(p4, "error", 0, Math.min(95, 40 + down[m]));
+            err.dropped || change(p4, "error", 0, Math.min(95, 40 + down[m]));
           else {
             let { rise, drop } = response(m, first, diff > 0);
-            change2(p4, "concede", rise, drop);
+            change(p4, "concede", rise, drop);
           }
-        else p4 === a ? good(p4, "scorer", p4.formTier === 1 ? 55 : 100) : key(p4) === feed?.passer && key(a) === feed?.receiver && p4.side === scored ? good(p4, "assist", 40) : change2(p4, "mate", 6, 0);
+        else p4 === a ? good(p4, "scorer", p4.formTier === 1 ? 55 : 100) : key(p4) === feed?.passer && key(a) === feed?.receiver && p4.side === scored ? good(p4, "assist", 40) : change(p4, "mate", 6, 0);
       }
       mem.runs = {}, mem.feed = null;
       return;
@@ -696,10 +696,10 @@
       r.contactOccurred && t?.winner && t.winner.side !== carrier.side ? (mem.feed = null, tag ? reward(t.winner, tag, tag === "openLane" ? 85 : 75, point6) : keeper2(t.winner) ? near && good(t.winner, "stop", 48) : reward(t.winner, near ? "stop" : "", 48, point6), dist(e.initialPositions.get(carrier), carrier.side) <= 4 && ["won", "tackled"].includes(o) && bad(carrier, "lost", 0.8), inGridPenaltyArea(carrier.side, point6) && t.branch === "control" && game.state.carrier?.side === t.winner.side && (mem.error = { player: key(carrier), dropped: !1 })) : (o === "beaten" || o === "kept" && r.contactOccurred && def3) && (delete runs[key(def3)], dist(e.initialPositions.get(carrier), carrier.side) <= 4 && (good(carrier, "beat", 28), bad(def3, "beaten", 0.8)));
     } else mem.feed = null;
   }
-  function settleForm(game, settle2) {
+  function settleForm(game, settle) {
     let { state, teams } = game, e = state.event, mem = state.matchForm;
-    if (!e || !mem || state.wholeFlowRehearsal) return settle2();
-    let now = state.round, score = [...state.score], half = now === 40 ? new Map(teams.flat().map((p4) => [p4, p4.formTier])) : null, tag = e.v437TackleResult ? shotStop(game, e) : "", result = settle2();
+    if (!e || !mem || state.wholeFlowRehearsal) return settle();
+    let now = state.round, score = [...state.score], half = now === 40 ? new Map(teams.flat().map((p4) => [p4, p4.formTier])) : null, tag = e.v437TackleResult ? shotStop(game, e) : "", result = settle();
     if (half && state.phase === "halftime")
       for (let p4 of teams.flat()) half.get(p4) !== p4.formTier && arm(p4, now);
     let scored = state.score.findIndex((n, i) => n > score[i]);
@@ -812,8 +812,8 @@
     let c = CALIBRATION.pass, difficulty = 2 * (c.base + Math.max(0, distance7 - c.freeMetres) * c.perMetre + c.pressure * pressure + (loft ? c.loft : 0)), baseChance = winProbability(upper2, [difficulty]), chance = clamp2(baseChance + points / 100, 0, 1);
     return { upper: upper2, difficulty, baseChance, chance, threshold: upper2 * (1 - chance), points };
   }
-  function targetCellEdge(target, angle, cols = PITCH_COLS, rows3 = PITCH_ROWS) {
-    let dx = Math.cos(angle), dy = Math.sin(angle), cw = PITCH.width / cols, ch = PITCH.height / rows3, cx = clamp2(Math.floor(target.x / cw), 0, cols - 1), cy = clamp2(Math.floor(target.y / ch), 0, rows3 - 1), edge = 1 / 0;
+  function targetCellEdge(target, angle, cols = PITCH_COLS, rows = PITCH_ROWS) {
+    let dx = Math.cos(angle), dy = Math.sin(angle), cw = PITCH.width / cols, ch = PITCH.height / rows, cx = clamp2(Math.floor(target.x / cw), 0, cols - 1), cy = clamp2(Math.floor(target.y / ch), 0, rows - 1), edge = 1 / 0;
     return Math.abs(dx) > 1e-9 && (edge = Math.min(edge, ((dx > 0 ? (cx + 1) * cw : cx * cw) - target.x) / dx)), Math.abs(dy) > 1e-9 && (edge = Math.min(edge, ((dy > 0 ? (cy + 1) * ch : cy * ch) - target.y) / dy)), Math.max(0, edge);
   }
   function passScatter({ target, angle, die, distance: distance7, pressure = 0, loft = !1, points = 0 }) {
@@ -4569,14 +4569,14 @@
   function reachableGridPaths(start, occupied, budget, options) {
     return search(start, occupied, budget, null, options);
   }
-  function search(start, occupied, budget, goal, { cols = PITCH_COLS, rows: rows3 = PITCH_ROWS, cellWidth = PITCH_CW, cellHeight = 80.3636363636364 / PITCH_ROWS } = {}) {
-    let limit2 = Math.max(0, Math.floor(budget)), total = cols * rows3, occ = new Uint8Array(total);
+  function search(start, occupied, budget, goal, { cols = PITCH_COLS, rows = PITCH_ROWS, cellWidth = PITCH_CW, cellHeight = 80.3636363636364 / PITCH_ROWS } = {}) {
+    let limit2 = Math.max(0, Math.floor(budget)), total = cols * rows, occ = new Uint8Array(total);
     if (occupied?.size)
       for (let k of occupied) {
         let comma = k.indexOf(",");
         if (comma > 0) {
           let c = +k.slice(0, comma), r = +k.slice(comma + 1);
-          c >= 0 && c < cols && r >= 0 && r < rows3 && (occ[c * rows3 + r] = 1);
+          c >= 0 && c < cols && r >= 0 && r < rows && (occ[c * rows + r] = 1);
         }
       }
     let diag = Math.hypot(cellWidth, cellHeight), stepDist = [cellWidth, cellWidth, cellHeight, cellHeight, diag, diag, diag, diag], bestArr = new Array(total), visited = [], buckets = Array.from({ length: limit2 + 1 }, () => []), seq = 0, compare = (a, b2) => a.steps - b2.steps || a.distance - b2.distance || a.turns - b2.turns, bucketSort = (a, b2) => a.distance - b2.distance || a.turns - b2.turns || a.seq - b2.seq;
@@ -4586,7 +4586,7 @@
       if (layer.length) {
         layer.length > 1 && layer.sort(bucketSort);
         for (let i = 0; i < layer.length; i++) {
-          let a = layer[i], idx = a.col * rows3 + a.row, prior = bestArr[idx];
+          let a = layer[i], idx = a.col * rows + a.row, prior = bestArr[idx];
           if (prior && compare(prior, a) <= 0) continue;
           if (prior || visited.push(idx), bestArr[idx] = a, goal && a.col === goal.col && a.row === goal.row) {
             let path2 = new Array(s + 1), node = a;
@@ -4598,9 +4598,9 @@
           let nextBucket = buckets[s + 1];
           for (let d = 0; d < 8; d++) {
             let [dc, dr] = DIRS[d], nc = a.col + dc, nr = a.row + dr;
-            if (nc < 0 || nc >= cols || nr < 0 || nr >= rows3) continue;
-            let nIdx = nc * rows3 + nr;
-            if (occ[nIdx] || dc && dr && occ[nc * rows3 + a.row] && occ[a.col * rows3 + nr]) continue;
+            if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+            let nIdx = nc * rows + nr;
+            if (occ[nIdx] || dc && dr && occ[nc * rows + a.row] && occ[a.col * rows + nr]) continue;
             let row5 = { col: nc, row: nr, prev: a, steps: s + 1, distance: a.distance + stepDist[d], turns: a.turns + (s && (dc !== a.dc || dr !== a.dr) ? 1 : 0), dc, dr, seq: seq++ }, old = bestArr[nIdx];
             (!old || compare(row5, old) < 0) && nextBucket.push(row5);
           }
@@ -4621,8 +4621,8 @@
   function shortestGridPath(start, target, occupied, budget, options = {}) {
     let limit2 = Math.max(0, Math.floor(budget));
     if (Math.max(Math.abs(start.col - target.col), Math.abs(start.row - target.row)) > limit2) return null;
-    let cols = options.cols ?? PITCH_COLS, rows3 = options.rows ?? PITCH_ROWS;
-    if (target.col < 0 || target.col >= cols || target.row < 0 || target.row >= rows3) return null;
+    let cols = options.cols ?? PITCH_COLS, rows = options.rows ?? PITCH_ROWS;
+    if (target.col < 0 || target.col >= cols || target.row < 0 || target.row >= rows) return null;
     let tk = cellKey(target);
     return tk !== cellKey(start) && occupied?.has(tk) ? null : start.col === target.col && start.row === target.row ? [start] : search(start, occupied, limit2, target, options);
   }
@@ -4716,8 +4716,8 @@
     }
     return best2 ? { ...best2, point: routePoint(route, best2.t), timeFraction: routeTimeAtT(route, best2.t) } : null;
   }
-  function crossedRouteCells(route, { cols = PITCH_COLS, rows: rows3 = PITCH_ROWS, width = 116.052631578947, height = 80.3636363636364 } = {}) {
-    let entries = [], cw = width / cols, ch = height / rows3, xs = route.table.map((p4) => p4.x), ys = route.table.map((p4) => p4.y), epsilon = 1e-8, colMin = Math.max(0, Math.floor((Math.min(...xs) - epsilon) / cw)), colMax = Math.min(cols - 1, Math.floor((Math.max(...xs) + epsilon) / cw)), rowMin = Math.max(0, Math.floor((Math.min(...ys) - epsilon) / ch)), rowMax = Math.min(rows3 - 1, Math.floor((Math.max(...ys) + epsilon) / ch));
+  function crossedRouteCells(route, { cols = PITCH_COLS, rows = PITCH_ROWS, width = 116.052631578947, height = 80.3636363636364 } = {}) {
+    let entries = [], cw = width / cols, ch = height / rows, xs = route.table.map((p4) => p4.x), ys = route.table.map((p4) => p4.y), epsilon = 1e-8, colMin = Math.max(0, Math.floor((Math.min(...xs) - epsilon) / cw)), colMax = Math.min(cols - 1, Math.floor((Math.max(...xs) + epsilon) / cw)), rowMin = Math.max(0, Math.floor((Math.min(...ys) - epsilon) / ch)), rowMax = Math.min(rows - 1, Math.floor((Math.max(...ys) + epsilon) / ch));
     for (let row5 = rowMin; row5 <= rowMax; row5++) for (let col2 = colMin; col2 <= colMax; col2++) {
       let first = 1 / 0, last = -1 / 0;
       for (let i = 1; i < route.table.length; i++) {
@@ -4783,7 +4783,7 @@
     return c.order === "counter" && transition && ["forward-development", "depth-outlet"].includes(purpose) && (bonus += 20), c.strength * bonus;
   }
   function attackingArrangements(scene, actor) {
-    let dir9 = actor.side === 0 ? 1 : -1, ball = actor, proposals2 = [];
+    let dir9 = actor.side === 0 ? 1 : -1, ball = actor, proposals = [];
     for (let p4 of scene.players.filter((p5) => p5.side === actor.side && p5.id !== actor.id && !p5.keeper)) {
       let c = scene.coachResponses?.[p4.id] || p4.coachResponse;
       if (!c?.strength) continue;
@@ -4797,14 +4797,14 @@
       } else if ((c.order === "attack" || c.order === "counter" && scene.justWonPossession) && role !== "defender")
         target = { x: p4.x + dir9 * PITCH_CW * 2, y: p4.y }, purpose = "attack-space";
       else continue;
-      target = snap(target), !(D2(p4, target) < PITCH_CW * 0.5 || Math.max(Math.abs(target.x - p4.x) / PITCH_CW, Math.abs(target.y - p4.y) / PITCH_CH) > 4.01) && proposals2.push({ playerId: p4.id, target, purpose, strength: c.strength, unconfirmed: !0 });
+      target = snap(target), !(D2(p4, target) < PITCH_CW * 0.5 || Math.max(Math.abs(target.x - p4.x) / PITCH_CW, Math.abs(target.y - p4.y) / PITCH_CH) > 4.01) && proposals.push({ playerId: p4.id, target, purpose, strength: c.strength, unconfirmed: !0 });
     }
-    return proposals2;
+    return proposals;
   }
-  function plannedConnectionValue(scene, actor, candidate, proposals2) {
+  function plannedConnectionValue(scene, actor, candidate, proposals) {
     let strength2 = scene.coachResponses?.[actor.id]?.strength || 0;
     if (!strength2 || candidate.type !== "pass" || candidate.clearanceKind) return { bonus: 0, available: 0 };
-    let side = actor.side, opponents = scene.players.filter((p4) => p4.side !== side), target = candidate.target, usable = proposals2.filter((p4) => p4.playerId !== candidate.receiverId && D2(target, p4.target) >= 6 && D2(target, p4.target) <= 23).filter((p4) => {
+    let side = actor.side, opponents = scene.players.filter((p4) => p4.side !== side), target = candidate.target, usable = proposals.filter((p4) => p4.playerId !== candidate.receiverId && D2(target, p4.target) >= 6 && D2(target, p4.target) <= 23).filter((p4) => {
       let dx = p4.target.x - target.x, dy = p4.target.y - target.y, dd = dx * dx + dy * dy;
       return !opponents.some((q) => {
         let t = ((q.x - target.x) * dx + (q.y - target.y) * dy) / dd;
@@ -5724,9 +5724,9 @@
     let row5 = patchDecision(config2, key13, side, roll3);
     if (!row5.enabled) return null;
     if (!row5.selected) return { selected: original ? { ...original } : null, probabilities: null, decision: { ...row5, applicable: !0, forced: !1, keptBase: !0, preferredCount: preferred.length, otherCount: others.length, pool: [], targetRoll, evidence, reason: "\u8865\u4E01\u672A\u547D\u4E2D\uFF0C\u4FDD\u7559\u539F\u59CB\u51B3\u7B56" } };
-    let total = preferred.reduce((n, a) => n + (a.weight ?? 1), 0), draw3 = targetRoll * total, selected = preferred.at(-1);
+    let total = preferred.reduce((n, a) => n + (a.weight ?? 1), 0), draw2 = targetRoll * total, selected = preferred.at(-1);
     for (let a of preferred)
-      if (draw3 -= a.weight ?? 1, draw3 < 0) {
+      if (draw2 -= a.weight ?? 1, draw2 < 0) {
         selected = a;
         break;
       }
@@ -5831,14 +5831,14 @@
     });
   }
   function geometryTransitRisk(a, b2, opponents, { loft = !1, config: config2 } = {}) {
-    let dx = b2.x - a.x, dy = b2.y - a.y, dd = dx * dx + dy * dy || 1, length2 = Math.sqrt(dd), rows3 = [];
+    let dx = b2.x - a.x, dy = b2.y - a.y, dd = dx * dx + dy * dy || 1, length2 = Math.sqrt(dd), rows = [];
     for (let p4 of opponents) {
       let t = ((p4.x - a.x) * dx + (p4.y - a.y) * dy) / dd;
       if (t <= 0.06 || t >= 0.96 || loft && t > 0.12 && t < 0.82) continue;
       let perpendicular = Math.hypot(p4.x - a.x - t * dx, p4.y - a.y - t * dy), reach = 2 + Math.min(config2.risk.maxReach, Math.max(0, length2 * t / config2.risk.nominalBallSpeed - config2.risk.reaction) * config2.risk.nominalRunSpeed), risk = Math.max(0, 1 - perpendicular / reach);
-      risk > 0 && rows3.push({ id: p4.id || p4.name, t, perpendicular, reach, risk });
+      risk > 0 && rows.push({ id: p4.id || p4.name, t, perpendicular, reach, risk });
     }
-    return { risk: rows3.reduce((n, p4) => n + p4.risk, 0), threats: rows3 };
+    return { risk: rows.reduce((n, p4) => n + p4.risk, 0), threats: rows };
   }
   function createOutletQualityCache(mates, opponents, side) {
     let direction = side === 0 ? 1 : -1, defenders = opponents.map((p4) => direction * p4.x).sort((a, b2) => b2 - a), cellOccupants = /* @__PURE__ */ new Map();
@@ -5900,10 +5900,10 @@
     let sum = options.reduce((n, x) => n + x.weight, 0);
     return options.map((o) => ({ ...o, probability: sum ? o.weight / sum : 0 }));
   }
-  function sample(options, draw3) {
+  function sample(options, draw2) {
     let sum = 0;
     for (let o of options)
-      if (sum += o.probability, draw3 < sum) return o;
+      if (sum += o.probability, draw2 < sum) return o;
     return options.at(-1);
   }
   function safeKeeperOutlet(candidate, scene, actor, cfg) {
@@ -5987,8 +5987,8 @@
         add3({ type: "carry", category, target, path: path2, tacticalIntent: wideRun ? "wing-run" : null, moveIntent: contact ? "dribble" : "advance", utility, progress, pressure: tc, reason: "\u8BC4\u4EF7\u63A8\u8FDB\u76EE\u7684\u3001\u89D2\u5EA6\u53D8\u5316\u548C\u5F80\u8FD4\uFF1B\u524D\u573A\u4E0D\u5956\u52B1\u66F4\u5B89\u5168\u7684\u7A7A\u5F53" });
       }
     }
-    let waiting2 = s.waitingSupport === !0 || (s.previousDuties || []).some((t) => t.phaseSide === side && t.purpose === "short-support" && t.lastExecution !== "arrived"), manage = s.round / s.totalRounds >= cfg.lateFraction && s.score[side] > s.score[1 - side];
-    if (add3({ type: "carry", category: "protect", target: start, moveIntent: "protect", utility: pressure >= 2 ? -38 : waiting2 || manage ? 8 : -cfg.outlet.unpressuredProtectCost, progress: 0, reason: waiting2 || manage ? "\u7B49\u5F85\u63A5\u5E94\u6216\u672B\u6BB5\u9886\u5148\u63A7\u5C40\uFF0C\u4FDD\u7559\u539F\u5730\u62A4\u7403" : "\u6CA1\u6709\u660E\u786E\u7B49\u5F85\u6216\u63A7\u5C40\u76EE\u7684\uFF0C\u57FA\u7840\u8BC4\u4EF7\u964D\u4F4E\u539F\u5730\u62A4\u7403\u610F\u613F" }), actor.keeper || (side === 0 ? start.x : 116.052631578947 - start.x) < 58.0263157894737) {
+    let waiting = s.waitingSupport === !0 || (s.previousDuties || []).some((t) => t.phaseSide === side && t.purpose === "short-support" && t.lastExecution !== "arrived"), manage = s.round / s.totalRounds >= cfg.lateFraction && s.score[side] > s.score[1 - side];
+    if (add3({ type: "carry", category: "protect", target: start, moveIntent: "protect", utility: pressure >= 2 ? -38 : waiting || manage ? 8 : -cfg.outlet.unpressuredProtectCost, progress: 0, reason: waiting || manage ? "\u7B49\u5F85\u63A5\u5E94\u6216\u672B\u6BB5\u9886\u5148\u63A7\u5C40\uFF0C\u4FDD\u7559\u539F\u5730\u62A4\u7403" : "\u6CA1\u6709\u660E\u786E\u7B49\u5F85\u6216\u63A7\u5C40\u76EE\u7684\uFF0C\u57FA\u7840\u8BC4\u4EF7\u964D\u4F4E\u539F\u5730\u62A4\u7403\u610F\u613F" }), actor.keeper || (side === 0 ? start.x : 116.052631578947 - start.x) < 58.0263157894737) {
       let ownBox = inGridPenaltyArea(side, start), intent = outletIntent({ ownDepth: ownDepth2, ownBox, pressure: kickPressure, nearThreat: ownDepth2 <= 21 && tacticalPressure(start, opponents, side, 2).count > 0 });
       if (actor.keeper) {
         let nearPressers = opponents.filter((p4) => G(p4, start) <= 2);
@@ -6040,14 +6040,14 @@
     }
     let ordinary = all.filter((a) => a.type === "pass" && !a.clearanceKind), bp = cfg.backpass;
     if (bp) {
-      let safe = (a) => a.pressure <= 1 && (a.passRisk?.risk ?? 1 / 0) < bp.riskLimit && a.passRisk?.outlet.hasExit, shortExit = ordinary.some((a) => D3(start, a.target) <= bp.shortOutletMax && dir9 * (C(a.target).col - C(start).col) * PITCH_CW >= -bp.freeRetreat && safe(a)), direct2 = new Set(ordinary.filter((a) => safe(a)).map((a) => a.receiverId));
+      let safe = (a) => a.pressure <= 1 && (a.passRisk?.risk ?? 1 / 0) < bp.riskLimit && a.passRisk?.outlet.hasExit, shortExit = ordinary.some((a) => D3(start, a.target) <= bp.shortOutletMax && dir9 * (C(a.target).col - C(start).col) * PITCH_CW >= -bp.freeRetreat && safe(a)), direct = new Set(ordinary.filter((a) => safe(a)).map((a) => a.receiverId));
       for (let a of ordinary) {
         let retreat = Math.max(0, -dir9 * (C(a.target).col - C(start).col) * PITCH_CW), excess = Math.max(0, retreat - bp.freeRetreat), raw = excess * bp.costPerMetre[zone] * (cfg.longBackpassMultipliers?.[side] ?? 1);
         if (!excess) {
           a.backpass = { retreatMetres: retreat, excessMetres: 0, rawCost: 0, reduction: 0, netCost: 0, reasons: [] };
           continue;
         }
-        let receiver = mates.find((p4) => p4.id === a.receiverId), line2 = Math.max(dir9 * a.target.x, ...passOpponents.map((p4) => dir9 * p4.x).sort((x, y) => y - x).slice(1, 2), dir9 * 58.0263157894737), exits = mates.filter((p4) => p4.id !== a.receiverId && !p4.stunned && dir9 * (p4.x - a.target.x) >= bp.forwardProgress && D3(a.target, p4) <= 28 && dir9 * p4.x <= line2 + 0.01 && crowd(p4) <= 1 && geometryTransitRisk(a.target, p4, passOpponents, { config: cfg }).risk < bp.riskLimit), newExits = exits.filter((p4) => !direct2.has(p4.id) && dir9 * (p4.x - start.x) >= -bp.freeRetreat), reasons = [], reduction = 0, landingSafe = receiver && !receiver.stunned && a.pressure <= 1 && (a.passRisk?.risk ?? 1 / 0) < bp.riskLimit;
+        let receiver = mates.find((p4) => p4.id === a.receiverId), line2 = Math.max(dir9 * a.target.x, ...passOpponents.map((p4) => dir9 * p4.x).sort((x, y) => y - x).slice(1, 2), dir9 * 58.0263157894737), exits = mates.filter((p4) => p4.id !== a.receiverId && !p4.stunned && dir9 * (p4.x - a.target.x) >= bp.forwardProgress && D3(a.target, p4) <= 28 && dir9 * p4.x <= line2 + 0.01 && crowd(p4) <= 1 && geometryTransitRisk(a.target, p4, passOpponents, { config: cfg }).risk < bp.riskLimit), newExits = exits.filter((p4) => !direct.has(p4.id) && dir9 * (p4.x - start.x) >= -bp.freeRetreat), reasons = [], reduction = 0, landingSafe = receiver && !receiver.stunned && a.pressure <= 1 && (a.passRisk?.risk ?? 1 / 0) < bp.riskLimit;
         landingSafe && pressure >= bp.pressureMinimum && !shortExit && (reduction += bp.escapeReduction, reasons.push("\u5305\u5939\u4E0B\u65E0\u53EF\u7528\u77ED\u51FA\u53E3\uFF0C\u957F\u56DE\u4F20\u89E3\u9664\u56F0\u5883")), landingSafe && newExits.length && (reduction += bp.newOutletReduction, reasons.push("\u63A5\u7403\u540E\u53EF\u8FDE\u63A5\u6B64\u524D\u4E0D\u53EF\u76F4\u8FBE\u7684\u5411\u524D\u63A5\u5E94\u70B9")), landingSafe && Math.abs(a.target.y - start.y) >= bp.switchWidth && newExits.length && (reduction += bp.switchReduction, reasons.push("\u8DE8\u4FA7\u8F6C\u79FB\u540E\u5B58\u5728\u5B9E\u9645\u5411\u524D\u51FA\u53E3")), landingSafe && s.round / s.totalRounds >= cfg.lateFraction && s.score[side] > s.score[1 - side] && (reduction += bp.lateLeadReduction, reasons.push("\u9886\u5148\u672B\u6BB5\u6709\u63A7\u7403\u7BA1\u7406\u6536\u76CA")), reduction = Math.min(bp.maxReduction, reduction);
         let net = raw * (1 - reduction);
         a.utility -= net, a.backpass = { retreatMetres: retreat, excessMetres: excess, zone, rate: bp.costPerMetre[zone], rawCost: raw, reduction, netCost: net, shortExitAvailable: shortExit, forwardExitIds: exits.map((p4) => p4.id), newForwardExitIds: newExits.map((p4) => p4.id), reasons }, a.reason += "\uFF1B\u957F\u56DE\u64A4\u6309\u533A\u57DF\u627F\u62C5\u573A\u5730\u635F\u5931\uFF0C\u771F\u5B9E\u8131\u56F0/\u65B0\u51FA\u53E3/\u63A7\u5C40\u6536\u76CA\u53EA\u51CF\u514D\u90E8\u5206\u6210\u672C";
@@ -6494,7 +6494,7 @@
         let to = e.target, plan = clone2(original), bp = path(b2, to, plan.positions, c.players);
         if (bp) {
           plan.positions[b2.id] = bp.at(-1), plan.paths[b2.id] = bp;
-          let straight = buildBallRoute(e.start, to, { apex: 0 }), direct2 = crossedRouteCells(straight), marked = opponents.filter((p4) => direct2.some((v) => key2(p4.to) === v.col + "," + v.row) && closestOnRoute(p4.to, straight).distance < 3);
+          let straight = buildBallRoute(e.start, to, { apex: 0 }), direct = crossedRouteCells(straight), marked = opponents.filter((p4) => direct.some((v) => key2(p4.to) === v.col + "," + v.row) && closestOnRoute(p4.to, straight).distance < 3);
           if (marked.length) for (let bend of [-8, 8, -6, 6, -10, 10]) {
             let length2 = D4(e.start, to);
             if (Math.abs(bend) > length2 * 0.45) continue;
@@ -6849,14 +6849,14 @@
     let run = relationshipTargets(s, p4, { purpose: "run", ball: p4, config: g.DECISION_CONFIG })[0];
     return run ? { type: "carry", moveIntent: "dribble", target: run.target, terminal: !0 } : null;
   }
-  function rank(g, cs, fixture, event16, book2) {
+  function rank(g, cs, fixture, event16, book) {
     return cs.sort((a, b2) => {
       let score = (c) => {
-        let recent = book2.filter((q) => q.template === c.template && q.event > event16 - 24).length, side = c.side, actor = g.state.carrier, scene = actor ? g.vNextScene(actor) : null, person = scene?.coachResponses?.[Object.values(c.members || {})[0] || g.teams[side].find((p4) => p4.num !== 1) && id2(g.teams[side].find((p4) => p4.num !== 1))], strength2 = person?.strength || 0, style = g.state.coachOrders[side], styleFit = style === "wing" && ["CA01", "CA02", "RA03", "CA05"].includes(c.template) || style === "possession" && ["RA01", "RA02", "CA03", "CA04"].includes(c.template) || style === "counter" && ["CA06", "RA05", "RD04"].includes(c.template) || ["defend", "attack"].includes(style) && c.template.startsWith("RD") ? 1 + strength2 : 1, base3 = c.single ? 0.9 : c.template.startsWith("CA") ? 2 : 1.3, requested = prefersRoutine(g.state, side, c.template), actorProfile = scene?.players.find((p4) => p4.id === scene.actorId), personal = actorProfile && actorProfile.side === side ? preferenceMultiplier(actorProfile.preferences?.[c.step?.type === "carry" ? "dribble" : "pass"] || 0, g.DECISION_CONFIG) : 1;
+        let recent = book.filter((q) => q.template === c.template && q.event > event16 - 24).length, side = c.side, actor = g.state.carrier, scene = actor ? g.vNextScene(actor) : null, person = scene?.coachResponses?.[Object.values(c.members || {})[0] || g.teams[side].find((p4) => p4.num !== 1) && id2(g.teams[side].find((p4) => p4.num !== 1))], strength2 = person?.strength || 0, style = g.state.coachOrders[side], styleFit = style === "wing" && ["CA01", "CA02", "RA03", "CA05"].includes(c.template) || style === "possession" && ["RA01", "RA02", "CA03", "CA04"].includes(c.template) || style === "counter" && ["CA06", "RA05", "RD04"].includes(c.template) || ["defend", "attack"].includes(style) && c.template.startsWith("RD") ? 1 + strength2 : 1, base3 = c.single ? 0.9 : c.template.startsWith("CA") ? 2 : 1.3, requested = prefersRoutine(g.state, side, c.template), actorProfile = scene?.players.find((p4) => p4.id === scene.actorId), personal = actorProfile && actorProfile.side === side ? preferenceMultiplier(actorProfile.preferences?.[c.step?.type === "carry" ? "dribble" : "pass"] || 0, g.DECISION_CONFIG) : 1;
         return -Math.log(Math.max(1e-9, hash(fixture.seed, event16, c.template, Object.values(c.members || {}).join(","), "priority"))) * (1 + recent * (requested ? 0.2 : 0.5)) / (base3 * styleFit * personal * (c.preferenceWeight || 1) * (requested ? 6 : 1));
       }, rarity = (c) => {
         if (!c.exp) return 1;
-        let used = book2.filter((q) => q.template === c.template).length;
+        let used = book.filter((q) => q.template === c.template).length;
         return (isRare(c.exp) ? 0.5 : 1) * (used === 0 ? 0.65 : 1 + Math.min(1, used * 0.12));
       }, competition = (c) => c.exp && isRare(c.exp) ? 1 / FREQUENCY.rareCompetitionWeight : 1;
       return score(a) * rarity(a) * competition(a) - score(b2) * rarity(b2) * competition(b2);
@@ -7042,8 +7042,8 @@
     }, requestAnimationFrame: noop, performance: { now: () => 0 }, location: { search: "" }, records: { update: noop, archive: noop, newMatch: noop }, setTimeout: noop, clearTimeout: noop };
   }
   function createRoutineRuntime({ game: g, createGame: createGame2, platform, random: random2, log }) {
-    let shadow = null, match2 = null, queue = [], book2 = [], stats = null, ensure = () => {
-      match2 !== g.state.matchStartedAt && (match2 = g.state.matchStartedAt, queue = [], book2 = [], stats = { version: ROUTINE_POLICY.version, started: 0, covered: 0, rejections: {}, playbackMismatches: [], maxPlanningMs: 0 }, g.state.routineRuntimeStats = stats, g.state.routineMatchSeed = Math.floor(random2("\u534F\u4F5C\u5957\u8DEF\u6BD4\u8D5B\u79CD\u5B50") * 4294967296));
+    let shadow = null, match2 = null, queue = [], book = [], stats = null, ensure = () => {
+      match2 !== g.state.matchStartedAt && (match2 = g.state.matchStartedAt, queue = [], book = [], stats = { version: ROUTINE_POLICY.version, started: 0, covered: 0, rejections: {}, playbackMismatches: [], maxPlanningMs: 0 }, g.state.routineRuntimeStats = stats, g.state.routineMatchSeed = Math.floor(random2("\u534F\u4F5C\u5957\u8DEF\u6BD4\u8D5B\u79CD\u5B50") * 4294967296));
     };
     function play(frame3) {
       let history = g.state.actionHistory, logBefore = g.state.log, roundHistory = g.state.roundHistory, entryPositions = platform.headless ? null : new Map(g.teams.flat().map((p4) => [p4, { x: p4.x, y: p4.y }])), entryBall = platform.headless ? null : { x: g.state.ball.x, y: g.state.ball.y, z: g.state.ballZ, height: g.state.ballHeight }, forms = g.teams.flat().map((p4) => [p4, p4.formTier, p4.formReason, p4.formUntil]);
@@ -7072,7 +7072,7 @@
       let forced = selection?.behaviourDecision?.forced || selection?.selected.clearanceKind || selection?.selected.type === "shoot", cs = forced ? [] : [...simpleRecipeCandidates(g, selection), ...newCandidates(g)];
       !forced && actor && !g.state.pendingAerial && cs.push(...g.vNextCandidates(g.vNextScene(actor))), cs = cs.filter((c) => CURRENT_ROUTINES.has(c.template));
       let remaining = ((g.state.round < 41 ? 41 : 81) - g.state.round) * 2 - g.state.actionsInRound, event16 = g.state.actionHistory.length + 1, fixture = { seed: g.state.routineMatchSeed };
-      cs = rank(g, cs.filter((c) => (c.single ? 1 : CATALOG[c.template].steps) <= remaining), fixture, event16, book2);
+      cs = rank(g, cs.filter((c) => (c.single ? 1 : CATALOG[c.template].steps) <= remaining), fixture, event16, book);
       let ordinarySupport = [], types = /* @__PURE__ */ new Set(), first = [], alternates = [];
       for (let c of cs.filter((c2) => c2.exp))
         types.has(c.exp) ? alternates.push(c) : (types.add(c.exp), first.push(c));
@@ -7115,16 +7115,16 @@
         let { parameters, roll: roll3 } = admission;
         queue = preview.frames.map((f3) => ({ ...queuedStage(f3), totalStages: preview.frames.length }));
         for (let f3 of queue) Object.assign(f3.before.graph.state.event.trace.routine, { parameters, roll: roll3, initialChoice: selection ? { type: selection.selected.type, target: selection.selected.target, finishingWindow: selection.finishingWindow } : null });
-        return stats.started++, book2.push({ event: event16, template: c.template, side: c.side, steps: preview.steps.length }), stats.maxPlanningMs = Math.max(stats.maxPlanningMs, (globalThis.performance?.now?.() || now) - now), play(queue.shift());
+        return stats.started++, book.push({ event: event16, template: c.template, side: c.side, steps: preview.steps.length }), stats.maxPlanningMs = Math.max(stats.maxPlanningMs, (globalThis.performance?.now?.() || now) - now), play(queue.shift());
       }
       return stats.maxPlanningMs = Math.max(stats.maxPlanningMs, (globalThis.performance?.now?.() || now) - now), !1;
     }
     return {
       tryStart,
-      summary: () => ({ book: book2.map((b2) => ({ ...b2 })), stats, queued: queue.length }),
-      exportState: (clone5 = deepClone) => clone5({ match: match2, queue, book: book2, stats }),
+      summary: () => ({ book: book.map((b2) => ({ ...b2 })), stats, queued: queue.length }),
+      exportState: (clone5 = deepClone) => clone5({ match: match2, queue, book, stats }),
       importState: (value) => {
-        match2 = value?.match ?? null, queue = deepClone((value?.queue || []).map(queuedStage)), book2 = deepClone(value?.book || []), stats = deepClone(value?.stats || null), g.state.routineRuntimeStats = stats;
+        match2 = value?.match ?? null, queue = deepClone((value?.queue || []).map(queuedStage)), book = deepClone(value?.book || []), stats = deepClone(value?.stats || null), g.state.routineRuntimeStats = stats;
       }
     };
   }
@@ -7458,7 +7458,7 @@
     return [...legacy2, ...creative, ...rehearsedShotCandidates(c, validateHighlightPlan)].map((q) => (q.experimentHistory = c.history, q.experimentRate = c.simpleRate, q.admissionBlock = c.admissionBlock, c.event.type === "carry" && c.event.contact?.challenger ? q.admissionKey = "carry-contact:" + id3(c.event.actor) + ":" + id3(c.event.contact.challenger) : q.plan.kind === "save" && (q.admissionKey = "save:" + id3(c.event.actor)), q));
   }
   function drawHighlight(candidates2, settings = HIGHLIGHT_DEFAULTS, mode = "normal", chemistry = [3, 3], roll3 = 0.5) {
-    let history = candidates2[0]?.experimentHistory || [], rows3 = [];
+    let history = candidates2[0]?.experimentHistory || [], rows = [];
     for (let q of candidates2) {
       if (q.admissionBlock?.side === q.side) continue;
       let rule = settings.events[q.definition.id];
@@ -7468,16 +7468,16 @@
       let signatures = history.flatMap((e) => e.spectacles || []).filter((s) => s.id.startsWith("S")).length;
       if (q.definition.manga && signatures >= FREQUENCY.maximumMangaPerMatch) continue;
       let configuredMultiplier = rule.baseProbability / Math.max(1e-9, q.definition.baseProbability), competitionMultiplier = isRare(q.definition.id) ? FREQUENCY.rareCompetitionWeight : 1, base3 = (q.definition.manga ? FREQUENCY.mangaWeight : 1) * competitionMultiplier * configuredMultiplier, ability2 = q.people.reduce((n, p4) => n + (p4.ratings?.control || 5), 0) / q.people.length, weight = base3 * (0.8 + ability2 * 0.04) * (1 + settings.coachBuffs[q.definition.group][q.side] / 100) / (1 + count * 0.6);
-      rows3.push({ q, id: q.definition.id, name: q.definition.name, side: q.side, weight });
+      rows.push({ q, id: q.definition.id, name: q.definition.name, side: q.side, weight });
     }
-    for (let r of rows3) {
-      let variants = rows3.filter((v) => v.id === r.id && v.side === r.side).length;
+    for (let r of rows) {
+      let variants = rows.filter((v) => v.id === r.id && v.side === r.side).length;
       r.weight /= variants;
     }
-    let total = rows3.length ? mode === "high" ? 0.96 : candidates2[0]?.experimentRate ?? 0.5 : 0, sum = rows3.reduce((n, r) => n + r.weight, 0), cursor = 0, selected = null;
-    for (let r of rows3)
+    let total = rows.length ? mode === "high" ? 0.96 : candidates2[0]?.experimentRate ?? 0.5 : 0, sum = rows.reduce((n, r) => n + r.weight, 0), cursor = 0, selected = null;
+    for (let r of rows)
       r.probability = sum ? r.weight / sum * total : 0, cursor += r.probability, !selected && roll3 < cursor && (selected = r.q);
-    return { selected, trace: { version: "isolated-simple-entry", mode, roll: roll3, triggerProbability: total, selectedId: selected?.definition.id || null, selectedProbability: rows3.find((r) => r.q === selected)?.probability || 0, rows: rows3.map(({ q, ...r }) => r), preSettled: !0, successRerolled: !1 } };
+    return { selected, trace: { version: "isolated-simple-entry", mode, roll: roll3, triggerProbability: total, selectedId: selected?.definition.id || null, selectedProbability: rows.find((r) => r.q === selected)?.probability || 0, rows: rows.map(({ q, ...r }) => r), preSettled: !0, successRerolled: !1 } };
   }
 
   // src/game/motion-directions.js
@@ -7795,9 +7795,9 @@
     beat(1.25, "\u7A33\u4F4F", "\u63A7\u7403=\u84DD\u961F9\u53F7\uFF1B\u7403\u4E0D\u6362\u4E3B\u4EBA", "\u7EA2\u961F4\u53F7:\u4FDD\u6301\u5C01\u7EBF\uFF1B\u84DD\u961F9\u53F7:\u4FDD\u6301\u63A7\u7403", "\u7B49\u5F85\u4E0B\u4E00\u6B21\u6BD4\u8D5B\u51B3\u7B56")
   ]), clamp14 = (x) => Math.max(0, Math.min(1, x)), ease = (x) => (x = clamp14(x), x * x * (3 - 2 * x)), lerp = (a, b2, q) => a + (b2 - a) * ease(q);
   function samplePressScene(time) {
-    let t = Math.max(0, Math.min(1.25, time)), start = PRESS_BEATS[0].time, approach = PRESS_BEATS[1].time, settle2 = PRESS_BEATS[2].time, defenderX = t < start ? 61.5 : t < approach ? lerp(61.5, 57.5, (t - start) / (approach - start)) : t < settle2 ? lerp(57.5, 57.1, (t - approach) / (settle2 - approach)) : 57.1, defenderPose = t < start ? "start" : t < approach ? (t - start) % 0.24 < 0.12 ? "sprintLow" : "sprintHigh" : t < settle2 ? "brake" : "defend";
+    let t = Math.max(0, Math.min(1.25, time)), start = PRESS_BEATS[0].time, approach = PRESS_BEATS[1].time, settle = PRESS_BEATS[2].time, defenderX = t < start ? 61.5 : t < approach ? lerp(61.5, 57.5, (t - start) / (approach - start)) : t < settle ? lerp(57.5, 57.1, (t - approach) / (settle - approach)) : 57.1, defenderPose = t < start ? "start" : t < approach ? (t - start) % 0.24 < 0.12 ? "sprintLow" : "sprintHigh" : t < settle ? "brake" : "defend";
     return { actors: [
-      { x: 54, y: 34, pose: t < approach ? "stand" : t < settle2 ? "shield" : "stand", dir: 1, num: "9", color: "#1e6fff" },
+      { x: 54, y: 34, pose: t < approach ? "stand" : t < settle ? "shield" : "stand", dir: 1, num: "9", color: "#1e6fff" },
       { x: defenderX, y: 34, pose: defenderPose, dir: -1, num: "4", color: "#e53935" }
     ], ball: { x: 55.1, y: 34, z: 0 }, label: "\u903C\u62A2\u5230\u4F4D \xB7 \u5C1A\u672A\u62A2\u65AD \xB7 9\u53F7\u4ECD\u63A7\u5236\u7403", legacy: !0, beat: PRESS_BEATS.findIndex((b2) => t < b2.time) };
   }
@@ -9448,8 +9448,8 @@
     return c.col + "," + c.row;
   }, P5 = (c) => ({ x: (c.col + 0.5) * PITCH_CW, y: (c.row + 0.5) * PITCH_CH }), S = (p4) => P5(C2(p4)), D10 = (a, b2) => Math.hypot(a.x - b2.x, a.y - b2.y), G6 = (a, b2) => Math.max(Math.abs(C2(a).col - C2(b2).col), Math.abs(C2(a).row - C2(b2).row)), pid3 = (p4) => p4.side + "-" + p4.num, clamp25 = (x, a, b2) => Math.max(a, Math.min(b2, x)), CHAIN_NAMES = { CA01: "\u76F4\u585E\u8FB9\u8DEF\u2014\u4F20\u4E2D\u63A5\u5E94\u6216\u8FD1\u95E8\u5934\u7403", CA02: "\u8FB9\u8DEF\u63A5\u5E94\u2014\u4E2D\u8DEF\u62A2\u70B9", CA03: "\u505A\u5899\u2014\u56DE\u505A\u7A81\u7834", CA04: "\u56DE\u63A5\u2014\u7B2C\u4E09\u4EBA\u659C\u63D2", CA05: "\u5F3A\u4FA7\u63A5\u5E94\u2014\u5F31\u4FA7\u8FDB\u653B", CA06: "\u53CD\u51FB\u51FA\u7403\u2014\u659C\u63D2\u63A8\u8FDB", CD01: "\u534F\u9632\u593A\u7403\u2014\u4FDD\u62A4\u540E\u51FA\u7403", CD02: "\u56DE\u8FFD\u8865\u4F4D\u2014\u65AD\u7403\u8854\u63A5", CD03: "\u9884\u5224\u65AD\u7403\u6216\u62A2\u5148\u63A7\u5236\u2014\u5FEB\u901F\u6446\u8131", CD04: "\u957F\u7403\u7834\u574F\u6216\u4E89\u9876\u2014\u63A5\u5E94\u51FA\u7403", CD05: "\u5C04\u95E8\u5C01\u5835\u2014\u53CD\u5F39\u7403\u8F6C\u79FB", CD06: "\u6251\u6551\u2014\u5E03\u9635\u89E3\u538B\u51FA\u7403" };
   function createRollingChains(api) {
-    let lastRefusal = null, match2 = null, active = [null, null], book2 = [], serial = 0, offers = {}, refusals = {}, eligible = {}, policy = () => ({ admission: 1, startProbability: 0.94, proposalProbability: 0.92, maxAge: 7, futureBudget: 3, weights: { CA01: 2, CA02: 3.5, CA03: 2, CA04: 0.9, CA05: 0.4, CA06: 1.5, CD01: 1.1, CD02: 0.8, CD03: 2.5, CD04: 0.4, CD05: 1.8, CD06: 1.8 }, rates: { CA01: 0.65, CA02: 0.65, CA03: 0.65, CA04: 0.65, CA05: 0.65, CA06: 0.65, CD01: 0.18, CD02: 0.3, CD03: 0.08, CD04: 0.65, CD05: 0.4, CD06: 0.35 }, ...api.state.rollingPolicy || {} }), ensure = () => {
-      match2 !== api.state.matchStartedAt && (match2 = api.state.matchStartedAt, active = [null, null], book2 = [], serial = 0, offers = {}, refusals = {}, eligible = {});
+    let lastRefusal = null, match2 = null, active = [null, null], book = [], serial = 0, offers = {}, refusals = {}, eligible = {}, policy = () => ({ admission: 1, startProbability: 0.94, proposalProbability: 0.92, maxAge: 7, futureBudget: 3, weights: { CA01: 2, CA02: 3.5, CA03: 2, CA04: 0.9, CA05: 0.4, CA06: 1.5, CD01: 1.1, CD02: 0.8, CD03: 2.5, CD04: 0.4, CD05: 1.8, CD06: 1.8 }, rates: { CA01: 0.65, CA02: 0.65, CA03: 0.65, CA04: 0.65, CA05: 0.65, CA06: 0.65, CD01: 0.18, CD02: 0.3, CD03: 0.08, CD04: 0.65, CD05: 0.4, CD06: 0.35 }, ...api.state.rollingPolicy || {} }), ensure = () => {
+      match2 !== api.state.matchStartedAt && (match2 = api.state.matchStartedAt, active = [null, null], book = [], serial = 0, offers = {}, refusals = {}, eligible = {});
     }, stop = (a, why) => {
       a && a.status === "active" && (a.status = "interrupted", a.reason = why, active[a.side] = null);
     }, snapPlayers = (s) => s.players.map((p4) => ({ ...p4 })), by = (s, id5) => s.players.find((p4) => p4.id === id5), own = (p4, side) => side === 0 ? p4.x : 116.052631578947 - p4.x, far = (p4) => Math.abs(p4.y - 40.1818181818182), dir9 = (side) => side === 0 ? 1 : -1;
@@ -9606,7 +9606,7 @@
         draws = { ...draws, method: draws.method / admission };
         let cs = starters(s);
         if (!cs.length || draws.method >= policy().proposalProbability) return ordinary;
-        let weights = cs.map((c) => (policy().weights[c.template] ?? 1) * intentWeight(s, c) * (prefersRoutine(api.state, c.side, c.template) ? 5 : 1) / (1 + book2.filter((b2) => b2.template === c.template && b2.startedEvent > api.state.actionHistory.length - 16).length * 0.6)), total = weights.reduce((a2, b2) => a2 + b2, 0), cursor = draws.method / policy().proposalProbability * total;
+        let weights = cs.map((c) => (policy().weights[c.template] ?? 1) * intentWeight(s, c) * (prefersRoutine(api.state, c.side, c.template) ? 5 : 1) / (1 + book.filter((b2) => b2.template === c.template && b2.startedEvent > api.state.actionHistory.length - 16).length * 0.6)), total = weights.reduce((a2, b2) => a2 + b2, 0), cursor = draws.method / policy().proposalProbability * total;
         proposal = cs.at(-1);
         for (let i = 0; i < cs.length; i++)
           if (cursor -= weights[i], cursor <= 0) {
@@ -9762,7 +9762,7 @@
         if (!options.length) return null;
         roll3 = api.random("\u6EDA\u52A8\u914D\u5408\u94FE\u53D1\u8D77\u653E\u884C", e);
         let weighted = options.map((o) => {
-          let skill2 = o.people.reduce((v, p4) => v + (p4.ratings?.passing ?? 5) + (p4.ratings?.awareness ?? 5), 0) / Math.max(1, o.people.length * 2), fam = api.coaching().familiarity[o.side], buff = api.tuning().highlights?.coachBuffs?.[o.template.startsWith("CD") ? "defence" : "team"]?.[o.side] ?? 50, repeat = book2.filter((b2) => b2.template === o.template && b2.startedEvent > c.history.length - 16).length;
+          let skill2 = o.people.reduce((v, p4) => v + (p4.ratings?.passing ?? 5) + (p4.ratings?.awareness ?? 5), 0) / Math.max(1, o.people.length * 2), fam = api.coaching().familiarity[o.side], buff = api.tuning().highlights?.coachBuffs?.[o.template.startsWith("CD") ? "defence" : "team"]?.[o.side] ?? 50, repeat = book.filter((b2) => b2.template === o.template && b2.startedEvent > c.history.length - 16).length;
           return (policy().rates[o.template] ?? 0.2) * (policy().weights[o.template] ?? 1) * (0.8 + (skill2 - 5) * 0.06) * (0.75 + fam * 0.1) * (1 + buff / 100) / (1 + repeat * 0.6);
         }), rawTotal = weighted.reduce((n, v) => n + v, 0), scaled = weighted.map((v, i) => v * (options[i].template.startsWith("CD") ? policy().admission : 1)), total = scaled.reduce((n, v) => n + v, 0);
         if (probability2 = rawTotal ? Math.min(0.85, rawTotal) * total / rawTotal : 0, roll3 >= probability2)
@@ -9791,7 +9791,7 @@
         record2.eventId - a2.lastEvent > policy().maxAge && stop(a2, "\u6B63\u5E38\u69FD\u95F4\u9694\u8FC7\u957F"), e.rules?.verdict && e.rules.verdict.kind !== "goal" && stop(a2, "\u89C4\u5219\u5439\u505C"), side != null && side !== a2.side && !(e.type === "shoot" && e.side === a2.side) && stop(a2, "\u5B9E\u9645\u7403\u6743\u5DF2\u8F6C\u79FB");
       if (entry) {
         let a2 = active[entry.side];
-        entry.newStart && (a2 && stop(a2, "\u88AB\u65B0\u914D\u5408\u66FF\u4EE3"), a2 = { id: entry.id, template: entry.template, side: entry.side, members: entry.members, forecast: entry.forecast, status: "active", startedEvent: record2.eventId, lastEvent: record2.eventId, stage: 0, startPoint: { ...e.start }, steps: [] }, book2.push(a2), active[a2.side] = a2), a2 && (a2.stage = entry.stage, a2.members = entry.members, a2.forecast = entry.forecast, a2.lastEvent = record2.eventId, a2.steps.push({ event: record2.eventId, action: e.type, outcome: e.result.outcome, guaranteed: !0 }));
+        entry.newStart && (a2 && stop(a2, "\u88AB\u65B0\u914D\u5408\u66FF\u4EE3"), a2 = { id: entry.id, template: entry.template, side: entry.side, members: entry.members, forecast: entry.forecast, status: "active", startedEvent: record2.eventId, lastEvent: record2.eventId, stage: 0, startPoint: { ...e.start }, steps: [] }, book.push(a2), active[a2.side] = a2), a2 && (a2.stage = entry.stage, a2.members = entry.members, a2.forecast = entry.forecast, a2.lastEvent = record2.eventId, a2.steps.push({ event: record2.eventId, action: e.type, outcome: e.result.outcome, guaranteed: !0 }));
       }
       if (!entry && e.type === "scramble" && owner) {
         let chain = active[owner.side];
@@ -9813,7 +9813,7 @@
       record2.rollingChain = entry || null;
     }
     function summary() {
-      return ensure(), { book: JSON.parse(JSON.stringify(book2)), offers, eligible, refusals, policy: policy(), active: active.filter(Boolean).map((a) => a.id) };
+      return ensure(), { book: JSON.parse(JSON.stringify(book)), offers, eligible, refusals, policy: policy(), active: active.filter(Boolean).map((a) => a.id) };
     }
     function guaranteed(c, validate) {
       let ci = c.event.decision?.chainIntent;
@@ -9838,9 +9838,9 @@
       hash3 = Math.imul(hash3 ^ char.charCodeAt(0), 16777619) >>> 0;
     return hash3 / 4294967296;
   }
-  function fitOrdinaryCadence(rows3, duration) {
-    let sorted = [...rows3.filter((row5) => row5.length > 1e-3)].sort((a, b2) => seedOf(a.id) - seedOf(b2.id) || String(a.id).localeCompare(String(b2.id))), rankMap = new Map(sorted.map((row5, index) => [row5.id, (index + 0.5) / Math.max(1, sorted.length)]));
-    return rows3.map((row5) => {
+  function fitOrdinaryCadence(rows, duration) {
+    let sorted = [...rows.filter((row5) => row5.length > 1e-3)].sort((a, b2) => seedOf(a.id) - seedOf(b2.id) || String(a.id).localeCompare(String(b2.id))), rankMap = new Map(sorted.map((row5, index) => [row5.id, (index + 0.5) / Math.max(1, sorted.length)]));
+    return rows.map((row5) => {
       if (row5.length <= 1e-3) return { ...row5, start: 0, arrival: 0, seconds: 0 };
       let earliest = clamp26(row5.earliest, 0, Math.max(0, duration - 0.015)), original = Math.max(0.01, row5.length / Math.max(0.01, row5.speed));
       if (row5.ballCritical) {
@@ -10205,12 +10205,12 @@
       let defenders = [...new Set([c.challenger, c.helper].filter(Boolean))], participants = [c.carrier, ...defenders], attackUpper = upper(c.carrier, "dribble"), tuning = runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side] ?? 0, individualScales = new Map(defenders.map((p4) => {
         let slide = p4 === c.challenger ? e.result.slide : c.helperSlide, sector = p4 === c.challenger ? e.trace.tackleStyle.sector : c.helperSector, points = Math.round(100 * tackleRates(slide, sector).win) - 50;
         return [p4, rescaleDefenders(attackUpper, [upper(p4, "tackle")], points).scale];
-      })), adjustment = rescaleDefenders(attackUpper, defenders.map((p4) => upper(p4, "tackle") * individualScales.get(p4)), tuning), rows3 = participants.map((p4) => {
+      })), adjustment = rescaleDefenders(attackUpper, defenders.map((p4) => upper(p4, "tackle") * individualScales.get(p4)), tuning), rows = participants.map((p4) => {
         let kind = p4 === c.carrier ? "dribble" : "tackle", die = once(e, kind + ":" + p4.side + "-" + p4.num, upper(p4, kind), runtime.randomFor, { kind, player: runtime.nameOf(p4) }), score = p4 === c.carrier ? die.score : die.score * individualScales.get(p4) * adjustment.scale;
         return adjustment.desired === 0 && p4 === c.carrier && (score = -1), adjustment.desired === 1 && p4 !== c.carrier && (score = -1), { player: p4, score, die };
-      }).sort((a, b2) => b2.score - a.score), winner = rows3[0].player, carrierDie = rows3.find((x) => x.player === c.carrier).die, defenderDice = rows3.filter((x) => x.player !== c.carrier).map((x) => x.die), probability2 = winProbability(carrierDie.upper, defenderDice.map((d) => d.upper)), margin = 5.01 + Math.abs(rows3[0].score - rows3[1].score), ranked = rows3.map((x) => ({ player: x.player, score: x.score }));
+      }).sort((a, b2) => b2.score - a.score), winner = rows[0].player, carrierDie = rows.find((x) => x.player === c.carrier).die, defenderDice = rows.filter((x) => x.player !== c.carrier).map((x) => x.die), probability2 = winProbability(carrierDie.upper, defenderDice.map((d) => d.upper)), margin = 5.01 + Math.abs(rows[0].score - rows[1].score), ranked = rows.map((x) => ({ player: x.player, score: x.score }));
       e.trace.contests.push({ type, point: point6, ranking: ranked.map((x) => ({ player: runtime.nameOf(x.player), score: x.score })), winner: runtime.nameOf(winner), probability: probability2, model: "continuous-uniform-dice", margin }), e.trace.diceTackle = { carrier: runtime.nameOf(c.carrier), winner: runtime.nameOf(winner), carrierWin: adjustment.desired, baseCarrierWin: probability2, defenderAdjustment: adjustment, defenders: defenderDice, carrierDie }, e.trace.abilityContests ??= [];
-      for (let x of rows3) e.trace.abilityContests.push({ type, player: runtime.nameOf(x.player), ability: x.die.upper, roll: x.die.u, score: x.score, model: "one-execution-die" });
+      for (let x of rows) e.trace.abilityContests.push({ type, player: runtime.nameOf(x.player), ability: x.die.upper, roll: x.die.u, score: x.score, model: "one-execution-die" });
       return { winner, ranked, margin };
     }
     function planControlRecoveryStage3(e, winner) {
@@ -10780,11 +10780,11 @@
     return value;
   }
   function validatePlayerData(d) {
-    let errors = [], rating7 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
+    let errors = [], rating6 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
     if (!d || typeof d != "object") return { valid: !1, errors: ["\u7403\u5458\u6570\u636E\u5FC5\u987B\u662F\u5BF9\u8C61"] };
-    for (let [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) (!Array.isArray(d[field]) || !d[field].length || d[field].some((row5) => !Array.isArray(row5) || row5.length !== width || row5.some((v) => !rating7(v, min, max)))) && errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
+    for (let [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) (!Array.isArray(d[field]) || !d[field].length || d[field].some((row5) => !Array.isArray(row5) || row5.length !== width || row5.some((v) => !rating6(v, min, max)))) && errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
     for (let field of ["tendencies", "benchTendencies"]) (!Array.isArray(d[field]) || d[field].some((t) => !["balanced", "pass", "shoot", "dribble"].includes(t?.habit) || !["attack", "protect", "spread"].includes(t?.leading) || !Number.isFinite(t?.coachability) || t.coachability < 0 || t.coachability > 1)) && errors.push(field + ": \u504F\u597D\u6216\u670D\u4ECE\u6BD4\u4F8B\u65E0\u6548");
-    let formation = (cells, roles) => Array.isArray(cells) && Array.isArray(roles) && cells.length === 11 && roles.length === 11 && roles.every((x) => typeof x == "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating7(c[0], 0, 14) && rating7(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
+    let formation = (cells, roles) => Array.isArray(cells) && Array.isArray(roles) && cells.length === 11 && roles.length === 11 && roles.every((x) => typeof x == "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating6(c[0], 0, 14) && rating6(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
     return formation(d.initialFormation, d.initialRoles) || errors.push("\u521D\u59CB\u9635\u5BB9\u987B\u4E3A11\u4E2A\u5408\u6CD5\u4E14\u4E0D\u91CD\u53E0\u7684\u683C\u5B50"), (!Array.isArray(d.formations) || d.formations.length !== 10 || d.formations.some((f3) => {
       if (typeof f3.name != "string" || !formation(f3.cells, f3.roles)) return !0;
       let counts = f3.name.split("-").map(Number), actual = [0, 0, 0];
@@ -10811,8 +10811,8 @@
     return base3 * (BALANCE.ability.fitness.floor + BALANCE.ability.fitness.share * fitness3) * formMultiplier(p4);
   }
   function movementPerformance(p4, mode, tierRoll, stepRoll, variationRoll, pressure = 0) {
-    let key13 = mode === "carry" ? "carrying" : "running", rating7 = clamp27(p4[key13] ?? 5, 1, 10), fitness3 = EXECUTION_DICE.fatigueEnabled ? clamp27((p4.currentStamina ?? 100) / 100, 0, 1) : 1, factors = fitness(p4), highChance = factors.high * clamp27(BALANCE.ability.movement.highBase + BALANCE.ability.movement.highAbility * (rating7 - 1) / 9 - BALANCE.ability.movement.highFatigue * (1 - fitness3) - BALANCE.ability.movement.highPressure * pressure, BALANCE.ability.movement.minChance, BALANCE.ability.movement.maxChance), high = tierRoll < highChance, maxSteps = MOVEMENT_PROFILE.bonusSteps + (high ? 2 : 1) + (stepRoll < BALANCE.ability.movement.extraStepChance ? 1 : 0), speed = factors.speed * (BALANCE.ability.movement.speedBase + BALANCE.ability.movement.speedRating * rating7) * (BALANCE.ability.movement.speedFitnessBase + BALANCE.ability.movement.speedFitnessShare * fitness3) * (BALANCE.ability.movement.speedVariationBase + BALANCE.ability.movement.speedVariationShare * variationRoll) * (1 - BALANCE.ability.movement.speedPressure * pressure);
-    return { mode, attribute: key13, rating: rating7, fitness: Number(fitness3.toFixed(3)), highChance: Number(highChance.toFixed(4)), tier: high ? MOVEMENT_PROFILE.highTier : MOVEMENT_PROFILE.lowTier, maxSteps, speed: Number(speed.toFixed(4)), playbackSpeed: Number((speed * BALANCE.ability.movement.playbackFactor).toFixed(4)), rolls: { tier: tierRoll, steps: stepRoll, variation: variationRoll }, pressure };
+    let key13 = mode === "carry" ? "carrying" : "running", rating6 = clamp27(p4[key13] ?? 5, 1, 10), fitness3 = EXECUTION_DICE.fatigueEnabled ? clamp27((p4.currentStamina ?? 100) / 100, 0, 1) : 1, factors = fitness(p4), highChance = factors.high * clamp27(BALANCE.ability.movement.highBase + BALANCE.ability.movement.highAbility * (rating6 - 1) / 9 - BALANCE.ability.movement.highFatigue * (1 - fitness3) - BALANCE.ability.movement.highPressure * pressure, BALANCE.ability.movement.minChance, BALANCE.ability.movement.maxChance), high = tierRoll < highChance, maxSteps = MOVEMENT_PROFILE.bonusSteps + (high ? 2 : 1) + (stepRoll < BALANCE.ability.movement.extraStepChance ? 1 : 0), speed = factors.speed * (BALANCE.ability.movement.speedBase + BALANCE.ability.movement.speedRating * rating6) * (BALANCE.ability.movement.speedFitnessBase + BALANCE.ability.movement.speedFitnessShare * fitness3) * (BALANCE.ability.movement.speedVariationBase + BALANCE.ability.movement.speedVariationShare * variationRoll) * (1 - BALANCE.ability.movement.speedPressure * pressure);
+    return { mode, attribute: key13, rating: rating6, fitness: Number(fitness3.toFixed(3)), highChance: Number(highChance.toFixed(4)), tier: high ? MOVEMENT_PROFILE.highTier : MOVEMENT_PROFILE.lowTier, maxSteps, speed: Number(speed.toFixed(4)), playbackSpeed: Number((speed * BALANCE.ability.movement.playbackFactor).toFixed(4)), rolls: { tier: tierRoll, steps: stepRoll, variation: variationRoll }, pressure };
   }
   function executionQuality(p4, kind, { pressure = 0, distance: distance7 = 0, roll: roll3 = 0.5, aerial = !1 } = {}) {
     let r = (k) => effectiveRating(p4, k) / 10, weights = kind === "pass" ? BALANCE.ability.quality.weights.pass : kind === "receive" ? BALANCE.ability.quality.weights.receive : kind === "header" ? BALANCE.ability.quality.weights.header : kind === "shot" ? BALANCE.ability.quality.weights.shot : BALANCE.ability.quality.weights.carry, ability2 = Object.entries(weights).reduce((sum, [k, w]) => sum + r(k) * w, 0), difficulty = pressure * BALANCE.ability.quality.pressure + (kind === "pass" ? Math.max(0, distance7 - BALANCE.ability.quality.passDistance) * BALANCE.ability.quality.passDistanceCost : kind === "shot" ? Math.max(0, distance7 - BALANCE.ability.quality.shotDistance) * BALANCE.ability.quality.shotDistanceCost : 0) + (aerial && kind !== "header" ? BALANCE.ability.quality.aerialCost : 0), quality = clamp27(ability2 - difficulty + (roll3 - 0.5) * BALANCE.ability.quality.variation, BALANCE.ability.quality.min, BALANCE.ability.quality.max);
@@ -11251,8 +11251,8 @@
       for (let p4 of order) {
         let normalSpeed = (3.6 + 0.62 * p4.running) * 1.8, normalTime = D14(p4.from, p4.to) / normalSpeed, speedFactor = Math.min(3, 1.3 + normalTime * 0.35), speed = normalSpeed * speedFactor, chosen = null, bestCost = 1 / 0;
         for (let path2 of paths(p4.from, p4.to)) {
-          let len = pathLength(path2), direct2 = D14(p4.from, p4.to);
-          if (!(len > direct2 + Math.max(0.8, 0.7 * direct2)))
+          let len = pathLength(path2), direct = D14(p4.from, p4.to);
+          if (!(len > direct + Math.max(0.8, 0.7 * direct)))
             for (let delay = 0; delay <= 4.8 + 1e-3; delay += 0.2) {
               let startTime = +delay.toFixed(2), m = { ...p4, path: path2, speed, startTime, endTime: startTime + len / speed, length: len };
               m.endTime + len * 0.01 >= bestCost || done.some((q) => conflict(m, q)) || (chosen = m, bestCost = m.endTime + len * 0.01);
@@ -11768,7 +11768,7 @@
   function paidRunAvailable({ completedSlots, slotsPerRound, comboPlanned = !1, aerialPlanned = !1, deadBall = !1 }) {
     return !comboPlanned && !aerialPlanned && !deadBall && completedSlots + 2 <= slotsPerRound;
   }
-  var RUN_PRIORITY = { FORWARD_RUN: 8, SUPPORT: 7, SUPPORT_WIDE: 7, COUNTER: 7, APPROACH: 7, CUT_LANE: 6, MARK: 5, COVER: 5, REST_DEFENCE: 4, SHAPE: 1 }, best = (rows3) => rows3.sort((a, b2) => (RUN_PRIORITY[b2.kind] || 2) - (RUN_PRIORITY[a.kind] || 2) || b2.targetGap - a.targetGap || a.id.localeCompare(b2.id))[0]?.id || null, choosePaidRunner = (candidates2, attackSide) => best(candidates2.filter((c) => c.side === attackSide && c.mayMove && !c.hasSkill)), chooseSkilledRunners = (candidates2) => [0, 1].map((side) => best(candidates2.filter((c) => c.side === side && c.mayMove && c.hasSkill && !c.skillUsed))).filter(Boolean);
+  var RUN_PRIORITY = { FORWARD_RUN: 8, SUPPORT: 7, SUPPORT_WIDE: 7, COUNTER: 7, APPROACH: 7, CUT_LANE: 6, MARK: 5, COVER: 5, REST_DEFENCE: 4, SHAPE: 1 }, best = (rows) => rows.sort((a, b2) => (RUN_PRIORITY[b2.kind] || 2) - (RUN_PRIORITY[a.kind] || 2) || b2.targetGap - a.targetGap || a.id.localeCompare(b2.id))[0]?.id || null, choosePaidRunner = (candidates2, attackSide) => best(candidates2.filter((c) => c.side === attackSide && c.mayMove && !c.hasSkill)), chooseSkilledRunners = (candidates2) => [0, 1].map((side) => best(candidates2.filter((c) => c.side === side && c.mayMove && c.hasSkill && !c.skillUsed))).filter(Boolean);
   function chooseWidthRunners(candidates2, attackSide, occupiedFlanks, excludedIds = []) {
     let excluded = new Set(excludedIds), selected = [];
     for (let flank of [0, 1]) {
@@ -12933,8 +12933,8 @@
       let col2 = preset.cells[slot][0], last = groups.at(-1);
       last && col2 - last.col <= 1 ? last.slots.push(slot) : groups.push({ col: col2, slots: [slot] });
     }
-    let rows3 = groups.length === 1 ? [48] : groups.length === 2 ? [56, 38] : [62, 48, 34];
-    return groups.forEach((group4, index) => line(group4.slots.sort((a, b2) => a - b2), rows3[index] || 34)), positions;
+    let rows = groups.length === 1 ? [48] : groups.length === 2 ? [56, 38] : [62, 48, 34];
+    return groups.forEach((group4, index) => line(group4.slots.sort((a, b2) => a - b2), rows[index] || 34)), positions;
   }
   function createFormationPanel({ document: document2, presets, state, players, benchPlayers, commands, abilityLabels, getPreferences }) {
     let dialog = document2.getElementById("formation-dialog"), board = document2.getElementById("formation-board"), choices = document2.getElementById("formation-presets"), bench = document2.getElementById("formation-bench"), status = document2.getElementById("formation-status"), confirm = document2.getElementById("formation-confirm");
@@ -13118,7 +13118,7 @@
       let relevant = att.map((p4) => ({ p: p4, c: attackerCells.get(p4) })).filter((t) => own(t.c, side) >= 0 && own(t.c, side) <= 9), priority = (t) => {
         let depth4 = own(t.c, side), central = Math.max(0, 4 - Math.abs(t.c.row - MID_ROW3)), reachable = ch(t.c, ballStart) <= 8 ? 3 : 0, forward = t.p.role.includes("\u950B") ? 3 : 0, unguarded = backs.every((p4) => !cover(positions.get(p4), t.c, side, 2)) ? 5 : 0;
         return (10 - depth4) * 2 + central * 1.5 + reachable + forward + unguarded + (marks.has(t.p.num) ? 2 : 0) + (t.p === carrier ? 32 : 0);
-      }, ranked = [...relevant].sort((a, b2) => priority(b2) - priority(a) || a.p.num - b2.p.num), primary = ranked[0], far = ranked.find((t) => t !== primary && Math.abs(t.c.row - primary.c.row) >= 3), direct2 = ranked.find((t) => t !== primary && ch(t.c, ballTarget) <= 3), threats = [primary, far || direct2].filter(Boolean), used = /* @__PURE__ */ new Set(), result = [];
+      }, ranked = [...relevant].sort((a, b2) => priority(b2) - priority(a) || a.p.num - b2.p.num), primary = ranked[0], far = ranked.find((t) => t !== primary && Math.abs(t.c.row - primary.c.row) >= 3), direct = ranked.find((t) => t !== primary && ch(t.c, ballTarget) <= 3), threats = [primary, far || direct].filter(Boolean), used = /* @__PURE__ */ new Set(), result = [];
       for (let t of threats) {
         let cost = (p4) => {
           let q = positions.get(p4);
@@ -14029,14 +14029,14 @@
       return metrics().workerAvailable = !1, null;
     }
     metrics().workerAvailable = !0;
-    let serial = 0, pending = null, ready2 = null, failedEvent = null, finished = null, buffered = null, waiting2 = !1, waitStarted = 0, waitTimer = null, available = !0, restartAttempts = 0, now = () => clock2.now();
+    let serial = 0, pending = null, ready2 = null, failedEvent = null, finished = null, buffered = null, waiting = !1, waitStarted = 0, waitTimer = null, available = !0, restartAttempts = 0, now = () => clock2.now();
     function endWait() {
-      if (!waiting2) return;
+      if (!waiting) return;
       let ms = Math.max(0, now() - waitStarted), m = metrics();
-      m.totalWaitMs += ms, m.maxWaitMs = Math.max(m.maxWaitMs, ms), waiting2 = !1, clearTimeout(waitTimer), waitTimer = null;
+      m.totalWaitMs += ms, m.maxWaitMs = Math.max(m.maxWaitMs, ms), waiting = !1, clearTimeout(waitTimer), waitTimer = null;
     }
     function resumeWithoutPlan(reason) {
-      let wasWaiting = waiting2;
+      let wasWaiting = waiting;
       failedEvent = pending?.event || failedEvent, endWait(), pending = null, ready2 = null, buffered = null, finished = null;
       let m = metrics();
       m.fallbacks++, m.lastFallback = reason, wasWaiting && (game.state.phase === "tactics" && game.advanceRound(), game.state.phase === "autoWait" && (game.state.timer = 0), onReady());
@@ -14084,11 +14084,11 @@
         let applied = apply();
         return applied ? metrics().readyAtBoundary++ : resumeWithoutPlan("signature-mismatch"), applied;
       }
-      return waiting2 = !0, waitStarted = now(), metrics().waits++, game.state.timer = 1 / 0, armTimeout(event16), !0;
+      return waiting = !0, waitStarted = now(), metrics().waits++, game.state.timer = 1 / 0, armTimeout(event16), !0;
     }
     function armTimeout(event16) {
       waitTimer = setTimeout(() => {
-        !waiting2 || pending?.event !== event16 || (metrics().timeouts++, available = !1, metrics().workerAvailable = !1, worker?.terminate(), worker = null, resumeWithoutPlan("worker-timeout"));
+        !waiting || pending?.event !== event16 || (metrics().timeouts++, available = !1, metrics().workerAvailable = !1, worker?.terminate(), worker = null, resumeWithoutPlan("worker-timeout"));
       }, WAIT_TIMEOUT_MS);
     }
     function receive({ data: data3 }) {
@@ -14108,7 +14108,7 @@
       }
       if ((data3.step || 0) === pending.step) {
         if (data3.error || !data3.plan?.graph) {
-          data3.error && m.workerErrors++, waiting2 ? resumeWithoutPlan(data3.error ? "worker-error" : data3.plan?.stoppage ? "stoppage" : "empty-plan") : (failedEvent = pending.event, pending = null, ready2 = null);
+          data3.error && m.workerErrors++, waiting ? resumeWithoutPlan(data3.error ? "worker-error" : data3.plan?.stoppage ? "stoppage" : "empty-plan") : (failedEvent = pending.event, pending = null, ready2 = null);
           return;
         }
         try {
@@ -14118,7 +14118,7 @@
           m.workerErrors++, resumeWithoutPlan("invalid-transfer");
           return;
         }
-        waiting2 && (apply() ? onReady() : resumeWithoutPlan("signature-mismatch"));
+        waiting && (apply() ? onReady() : resumeWithoutPlan("signature-mismatch"));
       }
     }
     let pausedAt = null, queued = [];
@@ -14136,9 +14136,9 @@
       if (value && pausedAt === null)
         pausedAt = now(), clearTimeout(waitTimer);
       else if (!value && pausedAt !== null) {
-        waiting2 && (waitStarted += now() - pausedAt), pausedAt = null;
+        waiting && (waitStarted += now() - pausedAt), pausedAt = null;
         let tasks = queued;
-        queued = [], tasks.forEach((fn) => fn()), waiting2 && armTimeout(pending.event);
+        queued = [], tasks.forEach((fn) => fn()), waiting && armTimeout(pending.event);
       }
     }, reset: () => {
       queued = [], endWait(), pending = null, ready2 = null, buffered = null, failedEvent = null, finished = null, serial++;
@@ -14544,8 +14544,8 @@
       return p4 && typeof p4 == "object" && labelCache.set(p4, { role, num, side, value }), value;
     }
     function randomFor(label, event16 = state.event, opts = null) {
-      let value = state.routineRandomState == null ? Math2.random() : (state.routineRandomState = Math2.imul(state.routineRandomState, 1664525) + 1013904223 >>> 0) / 4294967296, draw3 = { label, value: Number(value.toFixed(6)) };
-      return opts && Number.isFinite(opts.threshold) && (draw3.threshold = Number(opts.threshold.toFixed(4)), draw3.comparison = opts.compare || "lt", draw3.pass = draw3.comparison === "gt" ? value > draw3.threshold : value < draw3.threshold), event16?.trace?.randomDraws ? event16.trace.randomDraws.push(draw3) : state.pendingRandomDraws.push(draw3), value;
+      let value = state.routineRandomState == null ? Math2.random() : (state.routineRandomState = Math2.imul(state.routineRandomState, 1664525) + 1013904223 >>> 0) / 4294967296, draw2 = { label, value: Number(value.toFixed(6)) };
+      return opts && Number.isFinite(opts.threshold) && (draw2.threshold = Number(opts.threshold.toFixed(4)), draw2.comparison = opts.compare || "lt", draw2.pass = draw2.comparison === "gt" ? value > draw2.threshold : value < draw2.threshold), event16?.trace?.randomDraws ? event16.trace.randomDraws.push(draw2) : state.pendingRandomDraws.push(draw2), value;
     }
     function skill2(player, key13) {
       return player ? (key13 === "movement" && (key13 = "running"), key13 === "goalkeeping" && !isGoalkeeper(player) ? 0 : key13 === "stamina" ? clamp42(player.currentStamina ?? 100, 0, 100) : effectiveRating(player, key13) * 10) : 50;
@@ -16540,8 +16540,8 @@
       return c.col + "," + c.row;
     }
     function v45Movement(e, p4) {
-      let rows3 = e?.trace.movements.filter((m) => m.player === nameOf(p4)) || [];
-      return rows3.findLast((m) => m.pathSteps > 0) || rows3[0];
+      let rows = e?.trace.movements.filter((m) => m.player === nameOf(p4)) || [];
+      return rows.findLast((m) => m.pathSteps > 0) || rows[0];
     }
     function v45Ensure(e) {
       e._performances ??= /* @__PURE__ */ new Map(), e.trace.performance ??= [], e.trace.quality ??= [], e.trace.abilityContests ??= [], e.trace.reachability ??= [];
@@ -17316,17 +17316,17 @@
     }
     function v415ApplyCard(p4, card) {
       if (!card) return null;
-      let rules = v415Rules(), change2 = cardResult(p4.yellowCards || 0, card);
-      if (p4.yellowCards = change2.yellows, rules.cards[p4.side][card === "yellow" ? "yellow" : "red"]++, change2.sentOff) {
+      let rules = v415Rules(), change = cardResult(p4.yellowCards || 0, card);
+      if (p4.yellowCards = change.yellows, rules.cards[p4.side][card === "yellow" ? "yellow" : "red"]++, change.sentOff) {
         p4.sentOff = !0;
         let index = teams[p4.side].indexOf(p4);
-        if (teams[p4.side].splice(index, 1), rules.sentOff.push({ ...playerExportSnapshot(p4), reason: change2.reason, round: state.round }), card === "yellow" && rules.cards[p4.side].red++, isGoalkeeper(p4)) {
+        if (teams[p4.side].splice(index, 1), rules.sentOff.push({ ...playerExportSnapshot(p4), reason: change.reason, round: state.round }), card === "yellow" && rules.cards[p4.side].red++, isGoalkeeper(p4)) {
           let replacement = teams[p4.side].slice().sort((a, b2) => effectiveRating(b2, "goalkeeping") - effectiveRating(a, "goalkeeping"))[0];
           replacement.emergencyKeeper = !0, replacement.role = "\u4E34\u65F6\u95E8\u5C06", replacement.positionInstruction = positionInstructionFor(FORMATION_PRESETS[0], 0);
         }
         state.selectedPlayer === p4 && (state.selectedPlayer = teams[p4.side][0]), state.carrier === p4 && (state.carrier = null, state.possession = -1), addLog(nameOf(p4) + "\u88AB\u7F5A\u4E0B\uFF0C" + (p4.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B") + "\u5269" + teams[p4.side].length + "\u4EBA\u3002");
       } else addLog(nameOf(p4) + "\u88AB\u51FA\u793A\u9EC4\u724C\u3002");
-      return { player: nameOf(p4), card, ...change2 };
+      return { player: nameOf(p4), card, ...change };
     }
     function v415ChargeEventStage0(e) {
       state.event = null, state.actionsInRound += 1 + (e.v510PaidRunCount || 0), state.nextSide = v415Rules().pending?.side ?? 1 - e.side, state.actionsInRound >= 3 ? (state.actionsInRound = 0, finishRound()) : (state.phase = "autoWait", state.timer = 0.25), queueMicrotask(() => projectRecords.update());
@@ -17461,7 +17461,7 @@
     function v410PlanTeamMovementStage3(e) {
       if (e.v410TeamPlanned) return;
       e.v410TeamPlanned = !0, v413SettleContact(e), v430ConfirmIntents(e);
-      let all = teams.flat(), byId = new Map(all.map((p4) => [v416PlayerId(p4), p4])), fixed = new Set([e.actor, ...e.responses.map((r) => r.player), e.motion.initialCarrier, e.motion.owner, e.contact?.carrier, e.contact?.challenger, e.contact?.helper].filter(Boolean)), plan = e.v430Confirmed, confirmed = new Map(plan.tasks.map((t) => [t.id, t])), initialSide = e.v430InitialSide, changed = !!(e.motion.owner && initialSide != null && e.motion.owner.side !== initialSide), rows3 = [], actors = [], stationary = [], owner = e.gridPickup?.owner || e.motion?.owner || e.result?.winner || e.result?.intercepter || e.result?.turnoverPlayer, comboPotential = e.type === "pass" && combinationSkills(e.result?.receiver).some((skill3) => skill3.startsWith("receive_")) || e.type === "carry" && combinationSkills(e.actor).some((skill3) => skill3 === "escape_follow" || skill3 === "dribble_follow") || e.responses.some((r) => combinationSkills(r.player).includes("defence_follow")), comboPlanned = !!eligibleCombinationSkill(e, owner, state.round) || !!state.v500ComboStarting || comboPotential, buyRun = paidRunAvailable({ completedSlots: state.actionsInRound, slotsPerRound: 3, comboPlanned, aerialPlanned: !!(e.v4Aerial || e.chainShot || e.result?.aerial || e.result?.outcome === "aerial_pending"), deadBall: !!e.result?.restart }), defendingSide = initialSide == null || e.type === "scramble" ? null : 1 - initialSide, defensiveBudget = defendingSide == null ? null : state.v530AttackSeries?.id === e.v530SeriesId ? state.v530AttackSeries : null, runCandidates = all.filter((p4) => !fixed.has(p4) && !isGoalkeeper(p4)).map((p4) => {
+      let all = teams.flat(), byId = new Map(all.map((p4) => [v416PlayerId(p4), p4])), fixed = new Set([e.actor, ...e.responses.map((r) => r.player), e.motion.initialCarrier, e.motion.owner, e.contact?.carrier, e.contact?.challenger, e.contact?.helper].filter(Boolean)), plan = e.v430Confirmed, confirmed = new Map(plan.tasks.map((t) => [t.id, t])), initialSide = e.v430InitialSide, changed = !!(e.motion.owner && initialSide != null && e.motion.owner.side !== initialSide), rows = [], actors = [], stationary = [], owner = e.gridPickup?.owner || e.motion?.owner || e.result?.winner || e.result?.intercepter || e.result?.turnoverPlayer, comboPotential = e.type === "pass" && combinationSkills(e.result?.receiver).some((skill3) => skill3.startsWith("receive_")) || e.type === "carry" && combinationSkills(e.actor).some((skill3) => skill3 === "escape_follow" || skill3 === "dribble_follow") || e.responses.some((r) => combinationSkills(r.player).includes("defence_follow")), comboPlanned = !!eligibleCombinationSkill(e, owner, state.round) || !!state.v500ComboStarting || comboPotential, buyRun = paidRunAvailable({ completedSlots: state.actionsInRound, slotsPerRound: 3, comboPlanned, aerialPlanned: !!(e.v4Aerial || e.chainShot || e.result?.aerial || e.result?.outcome === "aerial_pending"), deadBall: !!e.result?.restart }), defendingSide = initialSide == null || e.type === "scramble" ? null : 1 - initialSide, defensiveBudget = defendingSide == null ? null : state.v530AttackSeries?.id === e.v530SeriesId ? state.v530AttackSeries : null, runCandidates = all.filter((p4) => !fixed.has(p4) && !isGoalkeeper(p4)).map((p4) => {
         let id5 = v416PlayerId(p4), task = confirmed.get(id5), from = e.initialPositions.get(p4);
         return { id: id5, side: p4.side, kind: task?.kind, widthFlank: task?.widthFlank, targetGap: task?.target && from ? dist(from, task.target) : 0, mayMove: !changed && !!task?.target && !!from && dist(from, task.target) > 0.5, hasSkill: hasOffballRunSkill(p4), skillUsed: p4.v510RunRound === state.round };
       }), paidRunnerId = buyRun ? choosePaidRunner(runCandidates.filter((c) => !["SUPPORT", "SUPPORT_WIDE", "MARK", "COVER", "REST_DEFENCE", "SHAPE"].includes(c.kind)), initialSide) : null, skilledRunnerIds = new Set(chooseSkilledRunners(runCandidates).filter((id5) => byId.get(id5)?.side === initialSide)), occupiedFlanks = [0, 1].map((flank) => all.some((p4) => p4.side === initialSide && !isGoalkeeper(p4) && widthFlank(e.initialPositions.get(p4)) === flank && isOuterWidth(e.initialPositions.get(p4)))), widthRunnerIds = new Set(e.v530SeriesAction >= 1 && !e.decision?.scene?.justWonPossession && !e.result?.restart ? chooseWidthRunners(runCandidates, initialSide, occupiedFlanks, [paidRunnerId, ...skilledRunnerIds]) : []), liveShift = !changed && !e.result?.restart && !e.v445Static && ["pass", "carry", "shoot"].includes(e.type) && initialSide != null, defShiftIds = /* @__PURE__ */ new Set(), attShiftIds = /* @__PURE__ */ new Set();
@@ -17477,22 +17477,22 @@
       for (let p4 of all) {
         let id5 = v416PlayerId(p4), from = { ...e.initialPositions.get(p4) }, task = confirmed.get(id5), primary = fixed.has(p4) || !!v45Movement(e, p4);
         if (isGoalkeeper(p4) || primary) {
-          stationary.push({ id: id5, ...playerPoint(p4) }), isGoalkeeper(p4) || rows3.push({ id: id5, player: nameOf(p4), side: p4.side, primary: !0, kind: e.responses.find((r) => r.player === p4)?.kind || "ACTIVE_ACTION", intent: task || null, reason: "\u6267\u884C\u672C\u69FD\u5DF2\u786E\u8BA4\u7684\u7403\u76F8\u5173\u52A8\u4F5C\u6216\u73B0\u573A\u54CD\u5E94" });
+          stationary.push({ id: id5, ...playerPoint(p4) }), isGoalkeeper(p4) || rows.push({ id: id5, player: nameOf(p4), side: p4.side, primary: !0, kind: e.responses.find((r) => r.player === p4)?.kind || "ACTIVE_ACTION", intent: task || null, reason: "\u6267\u884C\u672C\u69FD\u5DF2\u786E\u8BA4\u7684\u7403\u76F8\u5173\u52A8\u4F5C\u6216\u73B0\u573A\u54CD\u5E94" });
           continue;
         }
         let perf = v45Performance(e, p4, "run"), stunned = !1, intent = task || { id: id5, kind: "SHAPE", purpose: "shape", target: from, shape: from, phaseSide: initialSide, reason: "\u65E0\u4EBA\u63A7\u7403\u65F6\u4E0D\u9884\u8BBE\u4E89\u62A2\u7ED3\u679C" }, activePress = e.responses.some((r) => r.player.side === p4.side && ["PRESS", "DOUBLE_PRESS"].includes(r.kind)), disabled = stunned || changed || intent.kind === "APPROACH" && activePress, runOpportunity = id5 === paidRunnerId ? "paid" : skilledRunnerIds.has(id5) ? "skill" : widthRunnerIds.has(id5) ? "width" : defShiftIds.has(id5) ? "defensive-shift" : attShiftIds.has(id5) ? "support-shift" : null;
         if (!runOpportunity || disabled) {
-          stationary.push({ id: id5, ...playerPoint(p4) }), rows3.push({ id: id5, player: nameOf(p4), side: p4.side, primary: !1, ...intent, from, to: from, pathSteps: 0, decision: "hold", runOpportunity: null, executionStatus: "held", taskCompleted: !1, interrupted: !0, interruptionReason: disabled ? "\u672C\u69FD\u54CD\u5E94\u6216\u7403\u6743\u53D8\u5316" : "\u6CA1\u6709\u672C\u69FD\u8DD1\u4F4D\u8D44\u683C\u6216\u7AD9\u4F4D\u65E0\u9700\u6A2A\u79FB", reason: "\u672C\u69FD\u7559\u5728\u539F\u4F4D\uFF1B" + (disabled ? "\u54CD\u5E94\u6216\u7403\u6743\u53D8\u5316" : "\u72EC\u7ACB\u8DD1\u4F4D\u53D7\u884C\u52A8\u69FD\u3001\u6280\u80FD\u6216\u968F\u7403\u5FAE\u8C03\u9608\u503C\u7EA6\u675F") });
+          stationary.push({ id: id5, ...playerPoint(p4) }), rows.push({ id: id5, player: nameOf(p4), side: p4.side, primary: !1, ...intent, from, to: from, pathSteps: 0, decision: "hold", runOpportunity: null, executionStatus: "held", taskCompleted: !1, interrupted: !0, interruptionReason: disabled ? "\u672C\u69FD\u54CD\u5E94\u6216\u7403\u6743\u53D8\u5316" : "\u6CA1\u6709\u672C\u69FD\u8DD1\u4F4D\u8D44\u683C\u6216\u7AD9\u4F4D\u65E0\u9700\u6A2A\u79FB", reason: "\u672C\u69FD\u7559\u5728\u539F\u4F4D\uFF1B" + (disabled ? "\u54CD\u5E94\u6216\u7403\u6743\u53D8\u5316" : "\u72EC\u7ACB\u8DD1\u4F4D\u53D7\u884C\u52A8\u69FD\u3001\u6280\u80FD\u6216\u968F\u7403\u5FAE\u8C03\u9608\u503C\u7EA6\u675F") });
           continue;
         }
         let budget = disabled ? 0 : runOpportunity === "width" || (runOpportunity === "defensive-shift" || runOpportunity === "support-shift") ? Math2.min(1, perf.maxSteps) : runOpportunity === "burst" ? Math2.min(2, perf.maxSteps) : perf.maxSteps;
-        actors.push({ id: id5, side: p4.side, from, maxSteps: budget, intent: { ...intent, shapeWeight: DECISION_CONFIG2.duties.shapeWeight * ((DECISION_CONFIG2.shapeAdherence?.[p4.side] ?? 50) / 50) * v446Response(p4, e).strength } }), rows3.push({ id: id5, player: nameOf(p4), side: p4.side, primary: !1, ...intent, from, phaseSide: initialSide, kind: stunned ? "STUN" : intent.kind, confirmedKind: intent.kind, maxSteps: perf.maxSteps, executionBudget: budget, speed: perf.speed, runOpportunity, abilityUsedOnlyForExecution: !0, decisionConfirmationCount: 1, interrupted: !1, interruptionReason: null });
+        actors.push({ id: id5, side: p4.side, from, maxSteps: budget, intent: { ...intent, shapeWeight: DECISION_CONFIG2.duties.shapeWeight * ((DECISION_CONFIG2.shapeAdherence?.[p4.side] ?? 50) / 50) * v446Response(p4, e).strength } }), rows.push({ id: id5, player: nameOf(p4), side: p4.side, primary: !1, ...intent, from, phaseSide: initialSide, kind: stunned ? "STUN" : intent.kind, confirmedKind: intent.kind, maxSteps: perf.maxSteps, executionBudget: budget, speed: perf.speed, runOpportunity, abilityUsedOnlyForExecution: !0, decisionConfirmationCount: 1, interrupted: !1, interruptionReason: null });
       }
       let forbidden = [];
       !e.motion.owner && e.type === "scramble" && forbidden.push(e.start);
       let settlement = resolveTurnExecution({ actors, stationary, forbidden, orderOffset: state.round * 3 + e.actionSlot, maxIterations: 4 });
       for (let solved of settlement.movements) {
-        let p4 = byId.get(solved.id), row5 = rows3.find((r) => r.id === solved.id), task = confirmed.get(solved.id) || solved.intent, steps = solved.pathSteps;
+        let p4 = byId.get(solved.id), row5 = rows.find((r) => r.id === solved.id), task = confirmed.get(solved.id) || solved.intent, steps = solved.pathSteps;
         if (Object.assign(row5, { target: task.target, intentTarget: task.target, intentPath: solved.path, to: solved.to, pathSteps: steps, decision: steps ? "move" : "hold", executionStatus: row5.interrupted ? "interrupted" : solved.status, taskCompleted: !row5.interrupted && solved.reached, executionOrder: solved.order, solverPass: solved.pass, reason: (task.reason || "\u672C\u69FD\u5DF2\u786E\u8BA4\u610F\u56FE") + "\uFF1B" + (row5.interrupted ? row5.interruptionReason : solved.reason), timeBudget: null, consumesResponseSlot: !1 }), !steps) continue;
         let isShift = row5.runOpportunity === "defensive-shift" || row5.runOpportunity === "support-shift";
         row5.runOpportunity === "paid" ? (e.v510PaidRunCount = 1, e.trace.offballRunPolicy.paidRunner = solved.id, e.trace.offballRunPolicy.chargedSlots = 1) : row5.runOpportunity === "skill" ? (p4.v510RunRound = state.round, e.trace.offballRunPolicy.skillRunners.push(solved.id)) : row5.runOpportunity === "width" || row5.runOpportunity === "support-shift" ? (row5.runOpportunity === "width" && e.trace.offballRunPolicy.widthRunners.push(solved.id), e.trace.offballRunPolicy.ordinaryFreeRuns++) : row5.runOpportunity === "defensive-shift" && e.trace.offballRunPolicy.defensiveTeamRunners.push(solved.id);
@@ -17501,7 +17501,7 @@
       }
       e.trace.offballRunPolicy.defensiveTeamUsedAfter = e.trace.offballRunPolicy.defensiveTeamRunners.length;
       let afterSide = e.motion.owner?.side ?? initialSide, ball = e.motion.owner ? playerPoint(e.motion.owner) : e.end || e.start;
-      e.trace.turnExecution = { ...settlement, confirmedUnit: "normal-action-slot", primaryResolvedFirst: !0, decisionsConfirmedOnce: !0, completionReassigned: !1, renderTimeUsedForMovement: !1 }, e.trace.teamMovement = { policy: plan.policy, context: plan.context, defensiveContext: plan.defensiveContext, attackProtection: plan.attackProtection, responsibilities: plan.responsibilities || [], playersEvaluated: all.length, outfieldExpected: all.filter((p4) => !isGoalkeeper(p4)).length, outfieldEvaluated: rows3.length, decisions: rows3, ordinaryMovers: rows3.filter((r) => !r.primary && r.pathSteps > 0).length, ordinaryHolders: rows3.filter((r) => !r.primary && !r.pathSteps).length, ballResponders: e.responses.length, durationBefore: e.duration, durationAfter: e.duration, postContactSide: afterSide, postContactBall: ball, preContactBall: e.start, postContactStart: 0, assignmentAfterControl: !1, gridPickupTasksDeferred: !1, abilitiesOnlyExecute: !0, oneDecisionPerActionSlot: !0 }, e.trace.dutyMemory = plan.tasks.map((t) => ({ ...t, lastExecution: rows3.find((r) => r.id === t.id)?.executionStatus || "primary-response" })), e.trace.tasks.push(...plan.tasks.map((t) => ({ side: byId.get(t.id)?.side, duty: t.kind, target: t.target, selected: byId.has(t.id) ? nameOf(byId.get(t.id)) : t.id, reason: t.reason, source: "V4.33 confirmed before execution", assigned: !0, arrived: !1 }))), v430FitPresentation(e);
+      e.trace.turnExecution = { ...settlement, confirmedUnit: "normal-action-slot", primaryResolvedFirst: !0, decisionsConfirmedOnce: !0, completionReassigned: !1, renderTimeUsedForMovement: !1 }, e.trace.teamMovement = { policy: plan.policy, context: plan.context, defensiveContext: plan.defensiveContext, attackProtection: plan.attackProtection, responsibilities: plan.responsibilities || [], playersEvaluated: all.length, outfieldExpected: all.filter((p4) => !isGoalkeeper(p4)).length, outfieldEvaluated: rows.length, decisions: rows, ordinaryMovers: rows.filter((r) => !r.primary && r.pathSteps > 0).length, ordinaryHolders: rows.filter((r) => !r.primary && !r.pathSteps).length, ballResponders: e.responses.length, durationBefore: e.duration, durationAfter: e.duration, postContactSide: afterSide, postContactBall: ball, preContactBall: e.start, postContactStart: 0, assignmentAfterControl: !1, gridPickupTasksDeferred: !1, abilitiesOnlyExecute: !0, oneDecisionPerActionSlot: !0 }, e.trace.dutyMemory = plan.tasks.map((t) => ({ ...t, lastExecution: rows.find((r) => r.id === t.id)?.executionStatus || "primary-response" })), e.trace.tasks.push(...plan.tasks.map((t) => ({ side: byId.get(t.id)?.side, duty: t.kind, target: t.target, selected: byId.has(t.id) ? nameOf(byId.get(t.id)) : t.id, reason: t.reason, source: "V4.33 confirmed before execution", assigned: !0, arrived: !1 }))), v430FitPresentation(e);
       for (let m of e.trace.movements.filter((m2) => m2.ordinaryOffBall && m2.pathSteps)) {
         let p4 = byId.get(m.playerId);
         registerMotion(e, 2, p4, m.startTime, m.arrivalTime, "\u6309\u683C\u7ED3\u7B97\u540E\u5C55\u793A\u8DD1\u52A8");
@@ -17666,9 +17666,9 @@
     }
     let v418Settings;
     function v418BindSettings() {
-      v418Settings = bindPlayerSettings(state, (change2) => {
-        change2.key === "rounds" && (TOTAL_ROUNDS = change2.value, HALFTIME_ROUND = TOTAL_ROUNDS / 2 + 1);
-      }), state.configurationInitial = v418Settings.snapshot(), state.configurationChanges = [], v418Settings.onChange((change2) => state.configurationChanges.push({ ...change2, round: state.round, actionSlot: state.actionsInRound + 1, phase: state.phase }));
+      v418Settings = bindPlayerSettings(state, (change) => {
+        change.key === "rounds" && (TOTAL_ROUNDS = change.value, HALFTIME_ROUND = TOTAL_ROUNDS / 2 + 1);
+      }), state.configurationInitial = v418Settings.snapshot(), state.configurationChanges = [], v418Settings.onChange((change) => state.configurationChanges.push({ ...change, round: state.round, actionSlot: state.actionsInRound + 1, phase: state.phase }));
     }
     v418BindSettings();
     let v418Start = startMatchStage3;
@@ -17806,7 +17806,7 @@
         return restart.kind === "goal_kick" && isGoalkeeper(a) !== isGoalkeeper(b2) ? isGoalkeeper(a) ? -1 : 1 : (v419Prefs(b2)[key13] - v419Prefs(a)[key13]) * 10 + dist(playerPoint(a), restart.point) - dist(playerPoint(b2), restart.point);
       })[0], before = snapshotAllPositions(), setup2 = restart.v529Staged ? [] : v415SetupRestart(restart, taker);
       restart.v529Staged && (setPossession(taker), state.ball.x = state.ball.tx = restart.point.x, state.ball.y = state.ball.ty = restart.point.y, state.ballZ = restart.kind === "throw_in" ? 2.05 : 0), rules.pending = null, rules.ballState = "live", rules.restartCounts[restart.kind] = (rules.restartCounts[restart.kind] || 0) + 1, rules.secondTouch = null, rules.indirect = null;
-      let point6 = restart.point, goal = { x: goalX(side), y: 40.1818181818182 }, direct2 = restart.kind === "penalty" || restart.kind === "direct_free" && dist(point6, goal) < 29 && Math2.abs(point6.y - 40.1818181818182) < 20 && randomFor("\u4EFB\u610F\u7403\u76F4\u63A5\u5C04\u95E8\u503E\u5411") < 0.25 * DECISION_CONFIG2.preferenceMultipliers[v419Prefs(taker).shoot], type = direct2 ? "shoot" : "pass", target = direct2 ? goal : null, result = { restart: { ...restart, setup: setup2, positionsBeforeSetup: before } };
+      let point6 = restart.point, goal = { x: goalX(side), y: 40.1818181818182 }, direct = restart.kind === "penalty" || restart.kind === "direct_free" && dist(point6, goal) < 29 && Math2.abs(point6.y - 40.1818181818182) < 20 && randomFor("\u4EFB\u610F\u7403\u76F4\u63A5\u5C04\u95E8\u503E\u5411") < 0.25 * DECISION_CONFIG2.preferenceMultipliers[v419Prefs(taker).shoot], type = direct ? "shoot" : "pass", target = direct ? goal : null, result = { restart: { ...restart, setup: setup2, positionsBeforeSetup: before } };
       if (type === "pass") {
         let mates = teams[side].filter((p4) => p4 !== taker), enemies = teams[1 - side].filter((p4) => !isGoalkeeper(p4)).map(playerPoint);
         if (restart.kind === "goal_kick") {
@@ -18214,8 +18214,8 @@
     }
     let v430ChecksBefore = checkCompletedEventStage11;
     function checkCompletedEventStage12(e) {
-      let c = v430ChecksBefore(e), settlement = e.trace.turnExecution, rows3 = e.trace.teamMovement?.decisions || [], confirmed = new Map((e.trace.confirmedDecisions?.tasks || []).map((t) => [t.id, t]));
-      c.oneDecisionPerActionSlot = e.trace.confirmedDecisions?.confirmationCount === 1, c.confirmedDutyIntentPreserved = rows3.filter((r) => !r.primary && confirmed.has(r.id)).every((r) => {
+      let c = v430ChecksBefore(e), settlement = e.trace.turnExecution, rows = e.trace.teamMovement?.decisions || [], confirmed = new Map((e.trace.confirmedDecisions?.tasks || []).map((t) => [t.id, t]));
+      c.oneDecisionPerActionSlot = e.trace.confirmedDecisions?.confirmationCount === 1, c.confirmedDutyIntentPreserved = rows.filter((r) => !r.primary && confirmed.has(r.id)).every((r) => {
         let t = confirmed.get(r.id);
         return (r.confirmedKind || r.kind) === t.kind && r.purpose === t.purpose && dist(r.target, t.target) < 1e-3;
       }), c.gridExecutionWithinBudget = e.trace.movements.filter((m) => m.turnExecution).every((m) => m.pathSteps <= m.maxSteps && m.path.slice(1).every((p4, i) => cellDistance(cellOf(p4), cellOf(m.path[i])) <= 1)), c.noSecondDutyAssignment = !e.trace.ownershipTaskHistory || e.trace.ownershipTaskHistory.noSecondAssignment === !0, c.executionDidNotReroll = settlement?.checks.noRandomReroll === !0, c.animationDoesNotLimitGridMovement = settlement?.checks.noAnimationTimeInput === !0, c.gridSolverFinalCellsUnique = settlement?.checks.finalCellsUnique === !0 || !!e.trace.keeperLandingCorrection && new Set(teams.flat().map((p4) => v45CellKey(cellOf(playerPoint(p4))))).size === teams.flat().length, c.keeperLandingRepairLegal = !e.trace.keeperLandingCorrection || !!e.trace.movements.find((m) => m.player === e.trace.keeperLandingCorrection.player && m.pathSteps <= m.maxSteps) && new Set(teams.flat().map((p4) => v45CellKey(cellOf(playerPoint(p4))))).size === teams.flat().length;
@@ -18243,9 +18243,9 @@
     function v434PrepareState() {
       return state.v434Preparation || null;
     }
-    function v531Weighted(rows3, label, temperature = 8) {
-      if (!rows3.length) return null;
-      let best2 = Math2.max(...rows3.map((r) => r.utility)), pool = rows3.filter((r) => r.utility >= best2 - 24), weights = pool.map((r) => Math2.exp((r.utility - best2) / temperature)), total = weights.reduce((a, b2) => a + b2, 0), roll3 = randomFor(label) * total;
+    function v531Weighted(rows, label, temperature = 8) {
+      if (!rows.length) return null;
+      let best2 = Math2.max(...rows.map((r) => r.utility)), pool = rows.filter((r) => r.utility >= best2 - 24), weights = pool.map((r) => Math2.exp((r.utility - best2) / temperature)), total = weights.reduce((a, b2) => a + b2, 0), roll3 = randomFor(label) * total;
       for (let i = 0; i < pool.length; i++)
         if (roll3 -= weights[i], roll3 <= 0) return pool[i];
       return pool.at(-1);
@@ -18253,8 +18253,8 @@
     function v434Taker(restart) {
       let pool = teams[restart.side], out = pool.filter((p4) => !isGoalkeeper(p4));
       if (restart.kind === "goal_kick") return pool.find(isGoalkeeper) || pool[0];
-      let key13 = restart.kind === "penalty" ? "shoot" : "pass", rows3 = (out.length ? out : pool).map((p4) => ({ p: p4, utility: v419Prefs(p4)[key13] * 4 - dist(playerPoint(p4), restart.point) * 0.2 }));
-      return v531Weighted(rows3, "\u5B9A\u4F4D\u7403\u4E3B\u7F5A\u7403\u5458", 7)?.p;
+      let key13 = restart.kind === "penalty" ? "shoot" : "pass", rows = (out.length ? out : pool).map((p4) => ({ p: p4, utility: v419Prefs(p4)[key13] * 4 - dist(playerPoint(p4), restart.point) * 0.2 }));
+      return v531Weighted(rows, "\u5B9A\u4F4D\u7403\u4E3B\u7F5A\u7403\u5458", 7)?.p;
     }
     function v529StartRestartMovement(prep) {
       let all = teams.flat(), points = new Map(all.map((p4) => [p4, { ...playerPoint(p4) }])), players = all.map((p4) => ({ id: v416PlayerId(p4), num: p4.num, side: p4.side, role: p4.role, keeper: isGoalkeeper(p4), ...points.get(p4), hx: p4.hx, hy: p4.hy, running: p4.running, preferences: v419Prefs(p4), coachResponse: v446Response(p4) })), seed = Math2.floor(randomFor("\u5B9A\u4F4D\u7403\u7AD9\u4F4D\u79CD\u5B50") * 4294967296) >>> 0, scene = { kind: prep.kind, side: prep.side, point: { ...prep.restart.point }, takerId: v416PlayerId(prep.holder), round: state.round, late: 90 * (state.round - 1) / TOTAL_ROUNDS >= 85, mustChase: state.mustNotLoseSide === prep.side && state.score[1 - prep.side] - state.score[prep.side] === 1, players, seed, orders: [...state.coachOrders] }, module = eventVersion(scene.kind, state.eventVersions || pinnedEventVersions), plan, scheduled;
@@ -18353,8 +18353,8 @@
         let m = v45Movement(e, p4), from = points.get(p4), to = { ...playerPoint(p4) };
         e.motion.tracks.set(p4, { from, to, anchor: to, approach: to, moving: !!m?.pathSteps });
       }
-      let rows3 = solved.movements.map((m) => ({ id: m.id, player: nameOf(all.find((p4) => v416PlayerId(p4) === m.id)), side: m.side, ...m.intent, confirmedKind: m.intent.kind, from: m.from, target: m.intent.target, to: m.to, pathSteps: m.pathSteps, maxSteps: m.maxSteps, executionBudget: m.maxSteps, decision: m.pathSteps ? "move" : "hold", executionStatus: m.status }));
-      e.trace.teamMovement = { context: "preparation-" + prep.kind, decisions: rows3, playersEvaluated: all.length, ordinaryMovers: rows3.filter((r) => r.pathSteps).length }, e.trace.turnExecution = solved, e.trace.positionsPlanned = snapshotAllPositions(), e.teamCoaching = validateCoaching(v446Coaching()), e.coachContext = v446Slot(), state.event = e, state.phase = "resolving", updateEventMotion(e), addLog(`${prep.kind === "keeper_hold" ? "\u95E8\u5C06\u4FDD\u62A4\u6301\u7403" : RESTART_NAMES[prep.kind]}\u51C6\u5907 ${prep.completed + 1}/${prep.total}\uFF0C\u53CC\u65B9\u8DD1\u4F4D\uFF0C\u4E0D\u8BA1\u6BD4\u8D5B\u56DE\u5408\u3002`);
+      let rows = solved.movements.map((m) => ({ id: m.id, player: nameOf(all.find((p4) => v416PlayerId(p4) === m.id)), side: m.side, ...m.intent, confirmedKind: m.intent.kind, from: m.from, target: m.intent.target, to: m.to, pathSteps: m.pathSteps, maxSteps: m.maxSteps, executionBudget: m.maxSteps, decision: m.pathSteps ? "move" : "hold", executionStatus: m.status }));
+      e.trace.teamMovement = { context: "preparation-" + prep.kind, decisions: rows, playersEvaluated: all.length, ordinaryMovers: rows.filter((r) => r.pathSteps).length }, e.trace.turnExecution = solved, e.trace.positionsPlanned = snapshotAllPositions(), e.teamCoaching = validateCoaching(v446Coaching()), e.coachContext = v446Slot(), state.event = e, state.phase = "resolving", updateEventMotion(e), addLog(`${prep.kind === "keeper_hold" ? "\u95E8\u5C06\u4FDD\u62A4\u6301\u7403" : RESTART_NAMES[prep.kind]}\u51C6\u5907 ${prep.completed + 1}/${prep.total}\uFF0C\u53CC\u65B9\u8DD1\u4F4D\uFF0C\u4E0D\u8BA1\u6BD4\u8D5B\u56DE\u5408\u3002`);
     }
     let v434Sample = samplePlayerMotionStage15;
     function samplePlayerMotionStage16(e, p4, time) {
@@ -18807,11 +18807,11 @@
     function v530ChooseDefensiveRun(e, defendingSide, ledger, { carrierOnly = !1, maxThreatDistance = 2 } = {}) {
       let owner = e.gridPickup?.owner || e.motion?.owner || e.actor;
       if (!owner || owner.side !== e.side || isGoalkeeper(owner)) return null;
-      let all = teams.flat(), points = new Map(all.map((p4) => [p4, { ...playerPoint(p4) }])), fixed = /* @__PURE__ */ new Set([owner, ...e.responses.map((r) => r.player)]), plan = v416DutyPlan(e, e.side, playerPoint(owner), points, fixed, null, 1, !1), tasks = new Map(plan.tasks.map((t) => [t.id, t])), attackers = carrierOnly ? [owner] : all.filter((p4) => p4.side === e.side && !isGoalkeeper(p4)), rows3 = all.filter((p4) => p4.side === defendingSide && !isGoalkeeper(p4) && !fixed.has(p4) && p4.v530DefRunSeries !== ledger.id && dist(points.get(p4), e.initialPositions.get(p4)) < 0.05).map((p4) => {
+      let all = teams.flat(), points = new Map(all.map((p4) => [p4, { ...playerPoint(p4) }])), fixed = /* @__PURE__ */ new Set([owner, ...e.responses.map((r) => r.player)]), plan = v416DutyPlan(e, e.side, playerPoint(owner), points, fixed, null, 1, !1), tasks = new Map(plan.tasks.map((t) => [t.id, t])), attackers = carrierOnly ? [owner] : all.filter((p4) => p4.side === e.side && !isGoalkeeper(p4)), rows = all.filter((p4) => p4.side === defendingSide && !isGoalkeeper(p4) && !fixed.has(p4) && p4.v530DefRunSeries !== ledger.id && dist(points.get(p4), e.initialPositions.get(p4)) < 0.05).map((p4) => {
         let id5 = v416PlayerId(p4), task = tasks.get(id5), from = points.get(p4), threatDistance = Math2.min(...attackers.map((q) => cellDistance(cellOf(from), cellOf(points.get(q)))));
         return { id: id5, side: p4.side, kind: task?.kind, targetGap: task?.target ? dist(from, task.target) : 0, mayMove: !!task?.target && dist(from, task.target) > 0.5, burstSkill: hasDefensiveBurstSkill(p4), threatDistance, targetThreatDistance: task?.target ? Math2.min(...attackers.map((q) => cellDistance(cellOf(task.target), cellOf(points.get(q))))) : 1 / 0 };
       }), byId = new Map(all.map((p4) => [v416PlayerId(p4), p4]));
-      for (let pool = rows3; pool.length; ) {
+      for (let pool = rows; pool.length; ) {
         let chosen = chooseDefensiveRunners(pool, { defendingSide, remaining: 1, burstUsed: ledger.burstUsed, maxThreatDistance })[0];
         if (!chosen) break;
         let p4 = byId.get(chosen.id), intent = tasks.get(chosen.id), from = points.get(p4), perf = v45Performance(e, p4, "run"), maxSteps = chosen.kind === "burst" ? Math2.min(2, perf.maxSteps) : perf.maxSteps, solved = resolveTurnExecution({ actors: [{ id: chosen.id, side: defendingSide, from, maxSteps, intent }], stationary: all.filter((q) => q !== p4).map((q) => ({ id: v416PlayerId(q), ...points.get(q) })), orderOffset: state.round * 3 + e.actionSlot, maxIterations: 4 }).movements[0];
@@ -18916,8 +18916,8 @@
       if (!m) return;
       let key13 = (point6) => v45CellKey(cellOf(point6)), path2 = [...run.path.map((q) => ({ ...q }))];
       e.contact?.challenger === p4 && e.result.contactOccurred && key13(path2.at(-1)) !== key13(e.contact.a) && path2.push({ ...e.contact.a }), key13(path2.at(-1)) !== key13(m.to) ? path2.push({ ...m.to }) : path2[path2.length - 1] = { ...m.to };
-      let direct2 = path2.length - 1 <= m.maxSteps && path2.slice(1).every((q, i) => cellDistance(cellOf(q), cellOf(path2[i])) <= 1) ? path2 : findGridPath(cellOf(m.from), cellOf(m.to), /* @__PURE__ */ new Set(), m.maxSteps)?.map((c, i, route) => i === 0 ? { ...m.from } : i === route.length - 1 ? { ...m.to } : cellPoint(c.col, c.row));
-      direct2 && (m.path = direct2, m.pathSteps = direct2.length - 1, e.trace.concurrentDefencePath = { playerId: run.playerId, steps: m.pathSteps, withinBudget: m.pathSteps <= m.maxSteps, contact: e.contact?.challenger === p4 && e.result.contactOccurred });
+      let direct = path2.length - 1 <= m.maxSteps && path2.slice(1).every((q, i) => cellDistance(cellOf(q), cellOf(path2[i])) <= 1) ? path2 : findGridPath(cellOf(m.from), cellOf(m.to), /* @__PURE__ */ new Set(), m.maxSteps)?.map((c, i, route) => i === 0 ? { ...m.from } : i === route.length - 1 ? { ...m.to } : cellPoint(c.col, c.row));
+      direct && (m.path = direct, m.pathSteps = direct.length - 1, e.trace.concurrentDefencePath = { playerId: run.playerId, steps: m.pathSteps, withinBudget: m.pathSteps <= m.maxSteps, contact: e.contact?.challenger === p4 && e.result.contactOccurred });
     }
     function v530PlanSettledDefensiveRun(e) {
     }
@@ -19094,8 +19094,8 @@
       let reachEnd = Math2.max(0, ...(e.trace.reachability || []).filter((r) => r.eligible).map((r) => r.contactTime || 0)), contactEnd = Math2.max(impact, reachEnd, e.contact && e.result.contactOccurred ? impact + 0.16 : 0), kind, touchEnd;
       if (c) {
         kind = e.type === "scramble" ? "loose-won" : owner.side !== e.side ? "turnover" : e.contact ? "duel" : "reception";
-        let collectedPass = e.type === "pass" && e.ballFlight && ["complete", "intercept"].includes(e.result.outcome), settle2 = dist(c.point, c.finalBall) / 14, actualContactEnd = e.contact && e.result.contactOccurred ? impact + 0.16 : impact;
-        touchEnd = collectedPass ? Math2.max(actualContactEnd, c.touchAt + settle2) : Math2.max(contactEnd, c.touchAt) + Math2.max(0.1, settle2);
+        let collectedPass = e.type === "pass" && e.ballFlight && ["complete", "intercept"].includes(e.result.outcome), settle = dist(c.point, c.finalBall) / 14, actualContactEnd = e.contact && e.result.contactOccurred ? impact + 0.16 : impact;
+        touchEnd = collectedPass ? Math2.max(actualContactEnd, c.touchAt + settle) : Math2.max(contactEnd, c.touchAt) + Math2.max(0.1, settle);
       } else if (directControl)
         kind = e.contact ? "duel" : "carry", touchEnd = Math2.max(
           contactEnd,
@@ -19396,156 +19396,6 @@
     }
     return { goals, counts: [counts[home], counts[1 - home]] };
   }
-
-  // src/game/competition/life-assets.js
-  var rows = [
-    ["\u751C\u70B9", "\u9910", "\u751F\u65E5\u86CB\u7CD5 \u63D0\u62C9\u7C73\u82CF \u6842\u82B1\u7CD5 \u8349\u8393\u5854 \u5DF4\u65AF\u514B\u86CB\u7CD5 \u5DE7\u514B\u529B\u6D3E \u674F\u4EC1\u997C \u6817\u5B50\u5377 \u8292\u679C\u5E03\u4E01 \u6843\u9165", "\u4E00\u53E3\u6CA1\u52A8\u5C31\u53EA\u5269\u4E2A\u7A7A\u76D2\u4E86", "\u4E0A\u9762\u6CA1\u5199\u540D\u5B57\uFF0C\u6211\u4EE5\u4E3A\u662F\u7ED9\u5168\u961F\u7684", "\u7167\u539F\u6837\u8BA2\u4E86\u4E00\u4EFD", "\u90A3\u662F\u6211\u4E13\u95E8\u7559\u7ED9\u5BB6\u91CC\u4EBA\u7684"],
-    ["\u591C\u5BB5", "\u9910", "\u725B\u8089\u5377 \u5BFF\u53F8\u62FC\u76D8 \u70E4\u9E21 \u4E09\u660E\u6CBB \u53C9\u70E7\u5305 \u9E21\u8089\u996D \u624B\u5DE5\u62AB\u8428 \u725B\u8089\u9985\u997C \u867E\u997A \u70E4\u8089\u62CC\u996D", "\u88AB\u4EBA\u62FF\u53BB\u5206\u7ED9\u4E86\u5168\u961F", "\u6211\u6536\u9519\u4E86\u5916\u5356\uFF0C\u6253\u5F00\u7684\u65F6\u5019\u786E\u5B9E\u6CA1\u770B\u5355\u5B50", "\u628A\u665A\u996D\u7684\u94B1\u9000\u4E86\uFF0C\u8FD8\u8BF7\u4E86\u987F\u5BB5\u591C", "\u7B49\u6211\u5FD9\u5B8C\u8FDE\u665A\u996D\u90FD\u6CA1\u4E86"],
-    ["\u996E\u54C1", "\u9910", "\u51B0\u7F8E\u5F0F \u4F4E\u7CD6\u5976\u8336 \u9C9C\u69A8\u6A59\u6C41 \u9178\u6885\u6C64 \u8C46\u5976 \u70ED\u53EF\u53EF \u624B\u51B2\u5496\u5561 \u8702\u871C\u6C34 \u7535\u89E3\u8D28\u996E\u6599 \u51B0\u67E0\u6AAC\u8336", "\u88AB\u6362\u6210\u4E86\u767D\u5F00\u6C34", "\u6211\u53EA\u60F3\u770B\u770B\u4ED6\u559D\u7B2C\u4E00\u53E3\u7684\u8868\u60C5", "\u628A\u539F\u6765\u90A3\u676F\u9001\u4E86\u56DE\u6765", "\u62FF\u6211\u7684\u996E\u6599\u505A\u624B\u811A\uFF0C\u8FD9\u73A9\u7B11\u6211\u5F00\u4E0D\u8D77"],
-    ["\u7EAA\u5FF5", "\u5BA4", "\u7B7E\u540D\u7403\u8863 \u5408\u5F71\u518C \u65E7\u961F\u65D7 \u7EAA\u5FF5\u56F4\u5DFE \u7EDD\u7248\u6D77\u62A5 \u7B7E\u540D\u5E3D \u5FBD\u7AE0\u518C \u9996\u79C0\u95E8\u7968 \u624B\u5199\u8D3A\u5361 \u7403\u661F\u5361\u518C", "\u51FA\u73B0\u5728\u4E86\u4E49\u5356\u6E05\u5355\u4E0A", "\u6211\u770B\u4E1C\u897F\u6446\u5728\u6350\u8D60\u7BB1\u65C1\u8FB9\uFF0C\u4EE5\u4E3A\u4ED6\u540C\u610F\u4E86", "\u8D76\u5728\u5F00\u5356\u524D\u628A\u4E1C\u897F\u64A4\u4E86\u4E0B\u6765", "\u6211\u53EF\u6CA1\u540C\u610F\u628A\u5B83\u9001\u4EBA"],
-    ["\u5956\u54C1", "\u5BA4", "\u7EAA\u5FF5\u94F6\u76D8 \u5C0F\u91D1\u9774 \u6C34\u6676\u5956\u676F \u7EAA\u5FF5\u5956\u724C \u6700\u4F73\u7403\u5458\u5956\u5EA7 \u7EAA\u5FF5\u74F7\u76D8 \u7EAA\u5FF5\u96D5\u50CF \u73BB\u7483\u6446\u4EF6 \u91D1\u5C5E\u7EAA\u5FF5\u724C \u7EAA\u5FF5\u5956\u7AE0", "\u88AB\u62FF\u53BB\u5F53\u5408\u5F71\u9053\u5177\uFF0C\u78D5\u4E86\u4E2A\u89D2", "\u6211\u5C31\u60F3\u8BA9\u5B69\u5B50\u4EEC\u62CD\u5F20\u7167\u7247", "\u81EA\u5DF1\u8054\u7CFB\u4E86\u4FEE\u590D\u5E08", "\u78D5\u574F\u7684\u5730\u65B9\u8FD8\u80FD\u4FEE\u597D\u5417"],
-    ["\u978B", "\u8BAD", "\u767D\u8272\u7403\u978B \u65E7\u6218\u9774 \u65B0\u9489\u978B \u5B9A\u5236\u8DD1\u978B \u91D1\u8272\u7403\u978B \u5BA4\u5185\u978B \u8BAD\u7EC3\u978B \u9650\u91CF\u7403\u978B \u590D\u53E4\u7403\u978B \u8D8A\u91CE\u978B", "\u88AB\u7A7F\u53BB\u8E22\u91CE\u7403\uFF0C\u978B\u5E95\u5168\u662F\u6CE5", "\u6211\u4EEC\u7A7F\u4E00\u4E2A\u7801\uFF0C\u6211\u771F\u4EE5\u4E3A\u62FF\u7684\u662F\u81EA\u5DF1\u7684", "\u4EB2\u81EA\u628A\u978B\u5237\u5E72\u51C0\u9001\u4E86\u56DE\u6765", "\u6211\u4E0D\u4ECB\u610F\u501F\uFF0C\u53EF\u603B\u8BE5\u8BF4\u4E00\u58F0"],
-    ["\u88C5\u5907", "\u8BAD", "\u62A4\u817F\u677F \u53D1\u5E26 \u62A4\u8155 \u62A4\u819D \u62A4\u8E1D \u8BAD\u7EC3\u80CC\u5FC3 \u4FDD\u6696\u624B\u5957 \u901F\u5E72\u8863 \u8FD0\u52A8\u5934\u5E26 \u538B\u7F29\u88E4", "\u88AB\u4EBA\u85CF\u4E86\u8D77\u6765", "\u6211\u672C\u6765\u51C6\u5907\u7B49\u4ED6\u7B11\u4E86\u5C31\u62FF\u51FA\u6765", "\u5F53\u7740\u5927\u5BB6\u7684\u9762\u628A\u4E1C\u897F\u8FD8\u4E86", "\u6211\u627E\u4E86\u534A\u5C0F\u65F6\uFF0C\u6CA1\u89C9\u5F97\u597D\u7B11"],
-    ["\u8863\u7269", "\u8BAD", "\u767D\u886C\u886B \u8FDE\u5E3D\u886B \u7F8A\u6BDB\u886B \u4F11\u95F2\u88E4 \u5939\u514B \u7EAA\u5FF5\u886B \u98CE\u8863 \u8FD0\u52A8\u5916\u5957 \u56F4\u8116 \u65C5\u884C\u5E3D", "\u9001\u6D17\u56DE\u6765\u53D8\u6210\u4E86\u7C89\u8272", "\u7EA2\u889C\u5B50\u662F\u6211\u7684\uFF0C\u6211\u613F\u610F\u8D54", "\u4E70\u4E86\u540C\u6B3E\uFF0C\u8FD8\u9644\u4E86\u4E00\u888B\u5206\u8272\u6D17\u8863\u7247", "\u6211\u660E\u5929\u5C31\u8981\u7A7F\u7684"],
-    ["\u6570\u7801", "\u5BA4", "\u624B\u673A \u5E73\u677F\u7535\u8111 \u6E38\u620F\u673A \u76F8\u673A \u7535\u5B50\u4E66\u9605\u8BFB\u5668 \u84DD\u7259\u97F3\u7BB1 \u7B14\u8BB0\u672C\u7535\u8111 \u6295\u5F71\u4EEA \u8FD0\u52A8\u76F8\u673A \u638C\u4E0A\u5F55\u97F3\u673A", "\u88AB\u501F\u8D70\u540E\u6454\u88C2\u4E86\u5916\u58F3", "\u662F\u6211\u6454\u7684\uFF0C\u53EF\u90A3\u9053\u65E7\u5212\u75D5\u4E0D\u7B97\u6211\u7684\u5427", "\u4E3B\u52A8\u627F\u62C5\u4E86\u7EF4\u4FEE\u8D39", "\u8D54\u94B1\u4E5F\u5F97\u5148\u8BF4\u53E5\u5BF9\u4E0D\u8D77\u5427"],
-    ["\u968F\u8EAB", "\u65C5", "\u624B\u8868 \u6212\u6307 \u94A5\u5319\u4E32 \u94F6\u624B\u94FE \u8BC1\u4EF6\u5305 \u7EAA\u5FF5\u94A2\u7B14 \u76AE\u5939 \u773C\u955C\u76D2 \u9879\u94FE \u540A\u5760", "\u88AB\u88C5\u8FDB\u4E86\u522B\u4EBA\u7684\u884C\u674E\uFF0C\u5DEE\u70B9\u62A5\u5931", "\u6536\u62FE\u684C\u5B50\u65F6\u6211\u5168\u626B\u8FDB\u5305\u91CC\u4E86", "\u7FFB\u904D\u6240\u6709\u5939\u5C42\u624D\u628A\u4E1C\u897F\u4EA4\u8FD8", "\u6211\u6025\u5F97\u8FDE\u6302\u5931\u7535\u8BDD\u90FD\u62E8\u4E86"],
-    ["\u884C\u674E", "\u65C5", "\u767B\u673A\u7BB1 \u8FD0\u52A8\u5305 \u978B\u888B \u5355\u80A9\u5305 \u80CC\u5305 \u624B\u63D0\u888B \u53CC\u80A9\u5305 \u6D17\u6F31\u5305 \u65C5\u884C\u888B \u76F8\u673A\u5305", "\u88AB\u5E26\u4E0A\u4E86\u53E6\u4E00\u8F86\u8F66", "\u8F66\u4E0A\u6709\u4E24\u4E2A\u4E00\u6A21\u4E00\u6837\u7684\u5305", "\u81EA\u638F\u8170\u5305\u53EB\u8F66\u8FFD\u56DE\u4E86\u884C\u674E", "\u4ED6\u8FDE\u884C\u674E\u724C\u90FD\u6CA1\u770B"],
-    ["\u6536\u85CF", "\u5BA4", "\u624B\u529E \u6A21\u578B\u8F66 \u8FF7\u4F60\u7403\u573A \u62FC\u88C5\u98DE\u673A \u9650\u91CF\u73A9\u5076 \u6728\u96D5 \u76F8\u6846 \u9676\u74F7\u676F \u97F3\u4E50\u76D2 \u79EF\u6728\u57CE\u5821", "\u88AB\u62FF\u53BB\u62CD\u641E\u7B11\u89C6\u9891\uFF0C\u6454\u6389\u4E86\u4E00\u5757", "\u672C\u6765\u60F3\u9017\u7403\u8FF7\u5F00\u5FC3\u7684", "\u8BF7\u4EBA\u8865\u597D\u4E86\u7F3A\u53E3\uFF0C\u5220\u4E86\u89C6\u9891", "\u6211\u4E0D\u60F3\u770B\u5B83\u88AB\u5168\u7F51\u53D6\u7B11"],
-    ["\u4E50\u5668", "\u5BA4", "\u53E3\u7434 \u5409\u4ED6 \u5C24\u514B\u91CC\u91CC \u5C0F\u63D0\u7434 \u624B\u9F13 \u6728\u7B1B \u7535\u5B50\u7434 \u53E3\u98CE\u7434 \u6C99\u9524 \u5361\u6797\u5DF4\u7434", "\u88AB\u4EBA\u5077\u5077\u62FF\u53BB\u7ED9\u805A\u4F1A\u4F34\u594F", "\u6211\u4EE5\u4E3A\u4ED6\u4F1A\u559C\u6B22\u8FD9\u4E2A\u60CA\u559C", "\u628A\u4E50\u5668\u653E\u56DE\u539F\u5904\uFF0C\u8865\u4E86\u4E00\u5F20\u9053\u6B49\u5361", "\u501F\u53BB\u6F14\u51FA\u4E4B\u524D\u80FD\u4E0D\u80FD\u5148\u95EE\u6211"],
-    ["\u9910\u5177", "\u9910", "\u4FDD\u6E29\u676F \u5496\u5561\u676F \u9910\u76D2 \u968F\u884C\u676F \u642A\u74F7\u7F38 \u9A6C\u514B\u676F \u73BB\u7483\u676F \u6C34\u58F6 \u4FBF\u5F53\u76D2 \u8336\u676F", "\u88AB\u8D34\u4E0A\u4E86\u4E00\u4E2A\u96BE\u542C\u7684\u5916\u53F7", "\u6211\u4EE5\u4E3A\u4ED6\u4E5F\u559C\u6B22\u8FD9\u4E2A\u7EF0\u53F7", "\u628A\u8D34\u7EB8\u6495\u5E72\u51C0\uFF0C\u5411\u5927\u5BB6\u89E3\u91CA\u4E86\u6765\u7531", "\u6211\u5DF2\u7ECF\u8BF4\u8FC7\u4E0D\u559C\u6B22\u90A3\u4E2A\u79F0\u547C\u4E86"],
-    ["\u7167\u7247", "\u5BA4", "\u7AE5\u5E74\u7167 \u6BD5\u4E1A\u7167 \u5BB6\u5EAD\u5408\u5F71 \u8BC1\u4EF6\u7167 \u5A74\u513F\u7167 \u65C5\u884C\u7167 \u5A5A\u793C\u5408\u5F71 \u5165\u961F\u7167 \u65E7\u6821\u7167 \u7EC3\u7403\u65E7\u7167", "\u88AB\u505A\u6210\u4E86\u7FA4\u91CC\u7684\u8868\u60C5\u5305", "\u6211\u53EA\u53D1\u5728\u961F\u91CC\uFF0C\u6CA1\u6253\u7B97\u4F20\u51FA\u53BB", "\u5728\u7FA4\u91CC\u9010\u4E2A\u8054\u7CFB\u6536\u56FE\u7684\u4EBA\u5220\u9664\u526F\u672C", "\u6211\u5BB6\u4EBA\u4E0D\u60F3\u88AB\u4EBA\u8BAE\u8BBA"],
-    ["\u793C\u7269", "\u65C5", "\u9999\u6C34 \u793C\u76D2 \u4E1D\u5DFE \u624B\u5957 \u9886\u5E26 \u80F8\u9488 \u76AE\u5E26 \u6728\u68B3 \u53D1\u5939 \u9526\u76D2", "\u88AB\u4EBA\u5F53\u4F5C\u62BD\u5956\u793C\u54C1\u62C6\u5F00\u4E86", "\u5305\u88C5\u548C\u6D3B\u52A8\u5956\u54C1\u4E00\u6A21\u4E00\u6837", "\u627E\u6765\u793C\u54C1\u5E97\u91CD\u65B0\u5305\u597D", "\u6211\u8FD8\u600E\u4E48\u62FF\u5B83\u53BB\u9001\u4EBA"],
-    ["\u6218\u672F", "\u8BAD", "\u8BAD\u7EC3\u672C \u6218\u672F\u5939 \u8BB0\u53F7\u7B14 \u8BB0\u5206\u677F \u8BA1\u65F6\u5668 \u6807\u5FD7\u789F \u8BAD\u7EC3\u7403 \u53F7\u7801\u80CC\u5FC3 \u8BAD\u7EC3\u68AF \u5F39\u529B\u5E26", "\u88AB\u62FF\u53BB\u7ED9\u670B\u53CB\u529E\u6BD4\u8D5B\uFF0C\u6CA1\u6309\u65F6\u8FD8", "\u670B\u53CB\u7684\u6BD4\u8D5B\u62D6\u5230\u73B0\u5728\u8FD8\u6CA1\u7ED3\u675F", "\u9A6C\u4E0A\u53EB\u670B\u53CB\u628A\u5668\u6750\u9001\u56DE", "\u6211\u81EA\u5DF1\u7684\u52A0\u7EC3\u600E\u4E48\u529E"],
-    ["\u8BFB\u7269", "\u5BA4", "\u6F2B\u753B\u518C \u63A8\u7406\u5C0F\u8BF4 \u8DB3\u7403\u5E74\u9274 \u65C5\u884C\u65E5\u8BB0 \u753B\u518C \u98DF\u8C31 \u6444\u5F71\u96C6 \u81EA\u4F20 \u624B\u8D26 \u8BD7\u96C6", "\u88AB\u7FFB\u5F97\u6EE1\u662F\u6298\u89D2\uFF0C\u8FD8\u5199\u4E86\u6279\u6CE8", "\u6211\u4EE5\u4E3A\u90A3\u662F\u5927\u5BB6\u4F20\u770B\u7684\u526F\u672C", "\u4E70\u6765\u4E00\u672C\u65B0\u7684\uFF0C\u628A\u65E7\u672C\u4E5F\u8FD8\u4E86", "\u90A3\u672C\u91CC\u9762\u5939\u7740\u6211\u81EA\u5DF1\u7684\u7B14\u8BB0"],
-    ["\u62A4\u8EAB\u7B26", "\u8BAD", "\u5E78\u8FD0\u889C \u62A4\u8EAB\u7B26 \u65E7\u978B\u5E26 \u5E78\u8FD0\u786C\u5E01 \u7F16\u7EC7\u624B\u73AF \u7EA2\u7EF3 \u65E7\u53F7\u7801\u5E03 \u7EAA\u5FF5\u53D1\u5E26 \u5C0F\u5E03\u5076 \u6728\u724C", "\u88AB\u85CF\u8FDB\u4E86\u6559\u7EC3\u7684\u62BD\u5C49", "\u6211\u60F3\u770B\u770B\u4ED6\u662F\u4E0D\u662F\u771F\u90A3\u4E48\u8FF7\u4FE1", "\u966A\u4ED6\u53BB\u6559\u7EC3\u90A3\u513F\u53D6\u56DE\u4E86\u4E1C\u897F", "\u4ED6\u660E\u77E5\u9053\u8FD9\u5BF9\u6211\u6709\u591A\u91CD\u8981"],
-    ["\u624B\u5DE5", "\u5BA4", "\u7D20\u63CF \u6C34\u5F69\u753B \u526A\u7EB8 \u624B\u7ED8\u5730\u56FE \u6F2B\u753B\u539F\u7A3F \u4E66\u6CD5\u4F5C\u54C1 \u62FC\u8D34\u753B \u6D77\u62A5\u8349\u56FE \u7403\u8863\u8BBE\u8BA1\u56FE \u5F69\u94C5\u753B", "\u88AB\u5F53\u6210\u5E9F\u7EB8\u62FF\u53BB\u57AB\u684C\u811A", "\u6211\u53EA\u770B\u4E86\u80CC\u9762\u90A3\u4E00\u5806\u6F14\u7B97\u7EB8", "\u53D6\u51FA\u539F\u7A3F\uFF0C\u5E2E\u5FD9\u538B\u5E73\u88C5\u88F1", "\u6211\u753B\u4E86\u597D\u51E0\u4E2A\u665A\u4E0A"]
-  ], zones = {
-    \u9910: "\u961F\u5185\u98DF\u5802 \u8336\u6C34\u95F4 \u9910\u5385\u5305\u95F4 \u9152\u5E97\u9910\u5385 \u7403\u573A\u5496\u5561\u5385 \u5BBF\u820D\u53A8\u623F \u4FF1\u4E50\u90E8\u9910\u5427 \u8BAD\u7EC3\u57FA\u5730\u9910\u5385 \u98DF\u5802\u9732\u53F0 \u4F11\u606F\u5BA4\u9910\u684C\u65C1",
-    \u8BAD: "\u4E3B\u573A\u66F4\u8863\u5BA4 \u8BAD\u7EC3\u573A\u8FB9 \u5668\u6750\u5BA4 \u66F4\u8863\u5BA4\u8D70\u5ECA \u7406\u7597\u5BA4\u95E8\u53E3 \u5065\u8EAB\u623F \u5BA4\u5185\u8BAD\u7EC3\u9986 \u57FA\u5730\u6D17\u8863\u623F \u7403\u5458\u50A8\u7269\u533A \u8BAD\u7EC3\u9986\u8D70\u5ECA",
-    \u65C5: "\u5927\u5DF4\u8F66\u65C1 \u9152\u5E97\u524D\u53F0 \u673A\u573A\u5019\u8F66\u533A \u8F66\u7AD9\u5927\u5385 \u9152\u5E97\u5927\u5802 \u7403\u961F\u505C\u8F66\u573A \u4FF1\u4E50\u90E8\u5927\u95E8\u53E3 \u9152\u5E97\u7535\u68AF\u53E3 \u706B\u8F66\u7AD9\u68C0\u7968\u53E3 \u5927\u5DF4\u884C\u674E\u8231\u65C1",
-    \u5BA4: "\u961F\u5458\u4F11\u606F\u5BA4 \u6D3B\u52A8\u5BA4 \u5BBF\u820D\u5927\u5385 \u4FF1\u4E50\u90E8\u4F1A\u5BA2\u5385 \u7403\u961F\u653E\u6620\u5BA4 \u7403\u5458\u516C\u5BD3 \u8BBF\u5BA2\u4F11\u606F\u533A \u4FF1\u4E50\u90E8\u5C55\u5385 \u57FA\u5730\u4F11\u95F2\u533A \u4F1A\u8BAE\u5BA4",
-    \u5BB4: "\u793E\u533A\u793C\u5802 \u7403\u8FF7\u9152\u9986 \u6CB3\u8FB9\u9910\u5385 \u8001\u8857\u8336\u697C \u79C1\u623F\u83DC\u9986 \u9732\u5929\u82B1\u56ED \u5C0F\u5267\u573A \u4F1A\u6240\u9910\u5385 \u5C4B\u9876\u82B1\u56ED \u6D77\u9C9C\u9910\u9986",
-    \u5584: "\u793E\u533A\u7403\u573A \u5C0F\u5B66\u64CD\u573A \u5C11\u5E74\u5BAB \u5E02\u56FE\u4E66\u9986 \u4F53\u80B2\u516C\u56ED \u798F\u5229\u4E2D\u5FC3 \u5B66\u6821\u793C\u5802 \u8001\u7403\u573A \u57CE\u5E02\u5E7F\u573A \u516C\u76CA\u96C6\u5E02",
-    \u5174: "\u6D3B\u52A8\u4E2D\u5FC3 \u7403\u5458\u4FF1\u4E50\u90E8 \u6587\u5316\u9986 \u793E\u533A\u6D3B\u52A8\u5BA4 \u90BB\u91CC\u4F1A\u9986 \u9752\u5E74\u4E2D\u5FC3 \u57FA\u5730\u5C0F\u793C\u5802 \u521B\u610F\u5DE5\u574A \u4F11\u95F2\u4F1A\u6240 \u8857\u9053\u6587\u5316\u7AD9",
-    \u5A92: "\u65B0\u95FB\u53D1\u5E03\u5385 \u91C7\u8BBF\u533A \u4FF1\u4E50\u90E8\u76F4\u64AD\u95F4 \u6DF7\u5408\u91C7\u8BBF\u533A \u7535\u53F0\u5F55\u97F3\u5BA4 \u7535\u89C6\u6F14\u64AD\u5385 \u7403\u5458\u901A\u9053 \u4F53\u80B2\u9891\u9053\u76F4\u64AD\u95F4 \u65B0\u95FB\u4E2D\u5FC3 \u8F6C\u64AD\u8F66\u65C1"
-  }, vocab = {
-    hobby: "\u56F4\u68CB \u8C61\u68CB \u98DE\u9556 \u684C\u4E0A\u8DB3\u7403 \u62FC\u56FE \u98DE\u884C\u68CB \u56FD\u9645\u8C61\u68CB \u53E3\u7434 \u6298\u7EB8 \u4E66\u6CD5 \u526A\u7EB8 \u624B\u5DE5\u6728\u96D5 \u63D2\u82B1 \u7D20\u63CF \u6C34\u5F69 \u6A21\u578B\u62FC\u88C5 \u65E7\u8863\u6539\u9020 \u62FC\u5E03 \u4E66\u7C4D\u88C5\u5E27 \u5373\u5174\u559C\u5267 \u9B54\u672F \u8C1C\u8BED \u8BD7\u6B4C\u6717\u8BF5 \u6570\u72EC \u6444\u5F71 \u624B\u51B2\u5496\u5561 \u8336\u827A \u8131\u53E3\u79C0 \u5409\u4ED6 \u5F39\u5531 \u4E50\u9AD8\u79EF\u6728 \u7535\u5F71\u914D\u97F3 \u7EB8\u724C\u620F\u6CD5 \u6CB9\u753B \u5FEB\u677F \u76F8\u58F0 \u9752\u82B1\u7ED8\u5236 \u6C99\u753B \u6F2B\u753B \u7C98\u571F\u5851\u5F62 \u7ED8\u672C\u521B\u4F5C \u8F6F\u7B14\u5B57 \u6728\u5076\u620F \u7AF9\u7F16 \u65E7\u7269\u4FEE\u8865 \u73E0\u7B97 \u5FC3\u7B97 \u901F\u5199 \u9EA6\u79C6\u753B \u76AE\u5F71\u620F \u62FC\u8C46 \u8F6F\u9676 \u9676\u827A \u7F16\u66F2 \u7AF9\u7B1B \u53E4\u5178\u97F3\u4E50\u9274\u8D4F \u53E3\u6280 \u6253\u51FB\u4E50 \u76AE\u5177\u5236\u4F5C \u56FD\u753B",
-    fans: "\u5C0F\u7403\u8FF7\u770B\u53F0\u5F00\u653E\u65E5 \u65E7\u7403\u8863\u4E49\u5356 \u76F2\u4EBA\u8DB3\u7403\u4F53\u9A8C\u65E5 \u6821\u56ED\u8BFB\u4E66\u4F1A \u5C11\u5E74\u8054\u961F\u9881\u5956\u793C \u9000\u5F79\u7403\u5458\u52DF\u6350\u4F1A \u793E\u533A\u6148\u5584\u62CD\u5356 \u5C11\u5E74\u5B88\u95E8\u5458\u89C1\u9762\u4F1A \u516C\u76CA\u732E\u4E66\u6D3B\u52A8 \u513F\u7AE5\u7ED8\u753B\u5C55 \u7403\u8FF7\u6444\u5F71\u5C55 \u793E\u533A\u6025\u6551\u8BFE\u5802 \u65E7\u7403\u573A\u4FEE\u7F2E\u52DF\u6B3E \u6B8B\u969C\u7403\u8FF7\u89C2\u8D5B\u4F53\u9A8C \u5931\u7269\u8BA4\u9886\u6D3B\u52A8 \u9752\u5C11\u5E74\u53CD\u9738\u51CC\u8BB2\u5EA7 \u4E49\u5DE5\u8868\u5F70\u4F1A \u6821\u56ED\u4F53\u80B2\u8282 \u513F\u7AE5\u8282\u76EE\u5F55\u5236 \u516C\u76CA\u914D\u97F3\u4F1A \u7403\u8FF7\u6545\u4E8B\u5206\u4EAB\u4F1A \u793E\u533A\u8054\u8D5B\u62BD\u7B7E \u7403\u573A\u5386\u53F2\u5C55\u89C8 \u8D5B\u5B63\u76F8\u518C\u7B7E\u552E\u4F1A \u8001\u7403\u8FF7\u8336\u8BDD\u4F1A \u5C0F\u8BB0\u8005\u63D0\u95EE\u4F1A \u5C0F\u7403\u7AE5\u9009\u62D4\u65E5 \u793E\u533A\u7403\u8863\u4FEE\u8865\u65E5 \u65B0\u4EBA\u6B22\u8FCE\u4F1A \u6148\u5584\u5408\u5531\u6392\u7EC3",
-    gather: "\u751F\u65E5\u5BB4 \u7403\u573A\u7FFB\u65B0\u7B54\u8C22\u5BB4 \u4E54\u8FC1\u5BB4 \u8001\u8857\u574A\u805A\u9910 \u8001\u53CB\u91CD\u805A \u5BB6\u5EAD\u805A\u4F1A \u65B0\u5E97\u5F00\u4E1A\u5BB4 \u7403\u8FF7\u4F1A\u5468\u5E74\u5BB4 \u5BB6\u4E61\u83DC\u54C1\u9274\u4F1A \u540C\u5B66\u4F1A \u65B0\u4E66\u9996\u53D1\u5BB4 \u7403\u8FF7\u520A\u7269\u521B\u520A\u5BB4 \u6444\u5F71\u5C55\u7B54\u8C22\u4F1A \u4E50\u961F\u9996\u6F14\u5E86\u529F\u5BB4 \u4E49\u5356\u7B54\u8C22\u4F1A \u4E2A\u4EBA\u753B\u5C55\u5F00\u5E55\u9152\u4F1A \u7403\u8FF7\u5408\u5531\u56E2\u805A\u4F1A \u5BB6\u4EBA\u5BFF\u5BB4 \u65B0\u4EBA\u6B22\u8FCE\u5BB4 \u793E\u533A\u5FD7\u613F\u8005\u805A\u9910",
-    food: "\u9C7C\u4E38\u6C64 \u70E4\u9C7C \u83E0\u841D\u996D \u7117\u571F\u8C46 \u8611\u83C7\u6C64 \u70E4\u7389\u7C73 \u5976\u6CB9\u7096\u83DC \u84B8\u997A \u9762\u5305\u5E03\u4E01 \u6D77\u9C9C\u996D \u8471\u6CB9\u9762 \u624B\u64C0\u9762 \u571F\u8C46\u6CE5 \u756A\u8304\u725B\u8169 \u7C9F\u7C73\u7FB9 \u6E05\u84B8\u9C7C \u725B\u8089\u9762 \u86CB\u5305\u996D \u5496\u55B1\u996D \u70E4\u7F8A\u6392 \u6C34\u679C\u8336 \u7CEF\u7C73\u7CD5 \u829D\u58EB\u5377 \u7EA2\u7CD6\u7CCD\u7C91 \u9999\u8349\u5E03\u4E01 \u6842\u82B1\u51BB \u7CD6\u6C34 \u51B0\u7C89 \u7126\u7CD6\u5E03\u4E01 \u9E21\u86CB\u4ED4 \u67E0\u6AAC\u631E \u871C\u8C46\u51B0 \u9EBB\u85AF \u8C46\u82B1 \u70E4\u82F9\u679C \u8292\u679C\u51B0 \u5976\u6CB9\u6CE1\u8299 \u70ED\u725B\u5976 \u5976\u6CB9\u86CB\u7CD5 \u674F\u4EC1\u8336",
-    night: "\u8F66\u94A5\u5319\u843D\u5728\u4E86\u5305\u95F4\u91CC \u672B\u73ED\u8F66\u63D0\u524D\u6536\u4E86 \u4E24\u4E2A\u4EBA\u90FD\u8BB0\u9519\u4E86\u96C6\u5408\u5730\u70B9 \u8F66\u5728\u534A\u9053\u629B\u951A\u4E86 \u53EB\u6765\u7684\u8F66\u5F00\u5230\u4E86\u540C\u540D\u7684\u53E6\u4E00\u5BB6\u5E97 \u4ED6\u7559\u4E0B\u6765\u5E2E\u5FD9\u6E05\u573A \u4ED6\u88AB\u4E00\u7FA4\u8981\u5408\u5F71\u7684\u7403\u8FF7\u56F4\u4F4F\u4E86 \u56DE\u7A0B\u78B0\u4E0A\u4E86\u5927\u5835\u8F66 \u4ED6\u7B54\u5E94\u7ED9\u6BCF\u4E2A\u5B69\u5B50\u90FD\u7B7E\u540D \u4ED6\u628A\u5916\u5957\u843D\u5728\u4E86\u5EA7\u4F4D\u4E0A\u53C8\u6298\u56DE\u53BB\u53D6",
-    family: "\u966A\u5BB6\u4EBA\u505A\u68C0\u67E5 \u53C2\u52A0\u4EB2\u59D0\u59D0\u7684\u5A5A\u793C \u56DE\u8001\u5BB6\u53C2\u52A0\u5BB6\u5EAD\u805A\u4F1A \u5E2E\u7236\u6BCD\u642C\u5BB6 \u53BB\u673A\u573A\u63A5\u591A\u5E74\u672A\u89C1\u7684\u4EB2\u4EBA \u966A\u5BB6\u4EBA\u529E\u8BC1\u4EF6 \u966A\u7236\u4EB2\u53C2\u52A0\u9000\u4F11\u4EEA\u5F0F \u5E2E\u6BCD\u4EB2\u7167\u6599\u65B0\u5E97 \u53C2\u52A0\u5F1F\u5F1F\u7684\u6BD5\u4E1A\u5178\u793C \u56DE\u5BB6\u4FEE\u6F0F\u6C34\u7684\u623F\u5B50",
-    media: "\u66F4\u8863\u5BA4\u91CC\u8C01\u8BF4\u4E86\u7B97 \u8C01\u7684\u85AA\u6C34\u6700\u503C\u5F97\u6DA8 \u4FF1\u4E50\u90E8\u8BE5\u628A\u94B1\u82B1\u5728\u54EA\u513F \u8C01\u8BE5\u591A\u8E22\u51E0\u573A \u4E3B\u6559\u7EC3\u6700\u4FE1\u4EFB\u8C01 \u8D5B\u524D\u8C01\u6700\u7D27\u5F20 \u8C01\u8BE5\u4EE3\u8868\u7403\u961F\u53D1\u8A00 \u4ECA\u5E74\u8C01\u6700\u8BA9\u4EBA\u610F\u5916 \u8C01\u7684\u8BAD\u7EC3\u6700\u8BA4\u771F \u8C01\u662F\u66F4\u8863\u5BA4\u91CC\u6700\u6709\u8DA3\u7684\u4EBA"
-  };
-  for (let d of [zones, vocab]) for (let k in d) d[k] = d[k].split(" ");
-  var assets = { zones, vocab, rows: rows.map(([key13, z, items, incident, excuse, fix, why]) => ({ key: key13, z, items: items.split(" "), incident, excuse, fix, why })) };
-
-  // src/game/competition/life.js
-  var { zones: zones2, vocab: vocab2, rows: rows2 } = assets;
-
-  // src/game/competition/director-events.js
-  var proposals = [
-    ["age regular", "visibility", "\u8C01\u5728\u558A\u6211", "audio", "\u6211\u60F3\u8C03\u4E00\u4E0B\u4ECA\u5929\u7684\u573A\u8FB9\u5F55\u97F3\u3002\u70ED\u8EAB\u65F6\u6709\u4EBA\u4E00\u76F4\u558A\u6211\u7684\u5168\u540D\uFF0C\u8FDE\u6211\u5C0F\u540D\u90FD\u77E5\u9053\u3002"],
-    ["age regular", "visibility", "\u66F4\u8863\u5BA4\u7684\u56DE\u58F0", "audio", "\u6211\u5728\u66F4\u8863\u5BA4\u8BD5\u5531\u4E86\u4E24\u53E5\uFF0C\u600E\u4E48\u521A\u624D\u7403\u8FF7\u5728\u901A\u9053\u91CC\u63A5\u7740\u5531\u4E86\u4E0B\u53BB\uFF1F\u80FD\u67E5\u67E5\u9EA6\u514B\u98CE\u5417\uFF1F"],
-    ["regular age", "credit", "\u978B\u5E95\u7684\u7B7E\u540D", "auction", "\u6211\u60F3\u628A\u4ECA\u5929\u7A7F\u7684\u978B\u62CD\u5356\u505A\u516C\u76CA\u3002\u7403\u8FF7\u8981\u6211\u7B7E\u5728\u978B\u5E95\uFF0C\u8BF4\u6015\u522B\u4EBA\u7A7F\u3002"],
-    ["age regular", "visibility", "\u5168\u961F\u7684\u8868\u60C5\u5305", "auction", "\u6709\u4EBA\u60F3\u4E70\u6211\u4ECA\u5929\u90A3\u5F20\u6253\u54C8\u6B20\u7684\u7167\u7247\u505A\u8868\u60C5\u5305\u3002\u6211\u80FD\u62FF\u5B83\u7ED9\u7403\u8FF7\u4F1A\u7B79\u70B9\u94B1\u5417\uFF1F"],
-    ["regular age", "rest", "\u4E00\u8DEF\u65E0\u58F0", "trip", "\u4ECA\u5929\u56DE\u7A0B\u5927\u5DF4\u8BA9\u6211\u9009\u4E00\u6B21\u97F3\u4E50\u884C\u5417\uFF1F\u6211\u51C6\u5907\u4E86\u4E00\u5F20\u4E13\u8F91\uFF0C\u5168\u662F\u96E8\u58F0\u3002"],
-    ["age regular", "rest", "\u8F66\u7A97\u4E0A\u7684\u8DEF\u7EBF", "trip", "\u56DE\u7A0B\u60F3\u8BF7\u53F8\u673A\u7ED5\u4E00\u4E0B\u8DEF\u3002\u76F4\u8D70\u662F\u5BF9\u624B\u7684\u7403\u8FF7\u9152\u5427\uFF0C\u6211\u7A7F\u8FD9\u8EAB\u8863\u670D\u8FC7\u53BB\u4E0D\u592A\u65B9\u4FBF\u3002"],
-    ["age regular", "repair", "\u955C\u5B50\u91CC\u7684\u53F7\u7801", "print", "\u6211\u60F3\u7ED9\u81EA\u5DF1\u7684\u8BAD\u7EC3\u80CC\u5FC3\u5370\u4E2A\u53CD\u8FC7\u6765\u7684\u53F7\u7801\uFF0C\u8FD9\u6837\u770B\u955C\u5B50\u7EC3\u52A8\u4F5C\u624D\u987A\u773C\u3002"],
-    ["regular age", "credit", "\u8D70\u4E22\u7684\u6D17\u8863\u888B", "print", "\u80FD\u5728\u6211\u7684\u6D17\u8863\u888B\u4E0A\u5370\u4E2A\u5927\u5934\u50CF\u5417\uFF1F\u4ECA\u5929\u7B2C\u4E09\u4E2A\u4EBA\u8DDF\u6211\u8BF4\u4ED6\u62FF\u9519\u4E86\u3002"],
-    ["age regular", "visibility", "\u5C0F\u53F7\u7403\u8863", "gift", "\u80FD\u628A\u4ECA\u5929\u7684\u7403\u8863\u7ED9\u573A\u5916\u90A3\u4E2A\u4E3E\u724C\u7684\u5C0F\u5B69\u5417\uFF1F\u4ED6\u7684\u724C\u5B50\u6BD4\u4ED6\u672C\u4EBA\u8FD8\u9AD8\u3002"],
-    ["regular age", "rest", "\u88AB\u76EF\u4E0A\u7684\u9760\u6795", "gift", "\u6211\u60F3\u62FF\u4E00\u53EA\u5927\u5DF4\u4E0A\u7684\u961F\u5FBD\u9760\u6795\u56DE\u5BB6\u3002\u8D5B\u540E\u6211\u5728\u8F66\u4E0A\u6BD4\u5728\u5BB6\u91CC\u7761\u5F97\u719F\u3002"],
-    ["age regular", "visibility", "\u8BA4\u9519\u4EBA", "correction", "\u573A\u5916\u6709\u7403\u8FF7\u7BA1\u6211\u53EB\u961F\u53CB\u7684\u540D\u5B57\uFF0C\u8FD8\u8981\u6211\u7B7E\u5728\u4ED6\u7167\u7247\u4E0A\u3002\u80FD\u5E2E\u6211\u6F84\u6E05\u4E00\u4E0B\u5417\uFF1F"],
-    ["age regular", "visibility", "\u6211\u6CA1\u9000\u5F79", "correction", "\u4ECA\u5929\u7403\u8FF7\u95EE\u6211\u9000\u5F79\u540E\u7684\u751F\u6D3B\u600E\u4E48\u6837\u3002\u6211\u624D\u53D1\u73B0\u5C55\u9986\u628A\u6211\u653E\u8FDB\u4E86\u540D\u5BBF\u5899\u3002\u80FD\u628A\u6211\u6458\u4E0B\u6765\u5417\uFF1F"],
-    ["pass", "credit", "\u52A9\u653B\u6536\u636E", "print", "\u6BCF\u9001\u4E00\u6B21\u52A9\u653B\u5C31\u7ED9\u6211\u5370\u5F20\u6536\u636E\u5427\u3002\u4E0B\u6B21\u5C04\u624B\u8BF4\u6CA1\u4EBA\u7ED9\u4ED6\u4F20\u7403\uFF0C\u6211\u597D\u62FF\u7ED9\u4ED6\u770B\u3002"],
-    ["missing dropped", "minutes", "\u9690\u5F62\u4EBA", "correction", "\u6211\u4ECA\u5929\u53C8\u6CA1\u4E0A\u573A\uFF0C\u53EF\u7403\u8FF7\u7ED9\u6211\u7684\u8D5B\u540E\u8BC4\u5206\u6392\u8FDB\u4E86\u524D\u4E09\u3002\u80FD\u544A\u8BC9\u4ED6\u4EEC\u6211\u4E00\u76F4\u5750\u5728\u573A\u8FB9\u5417\uFF1F"],
-    ["leak", "repair", "\u5230\u5E95\u8C01\u558A\u7684", "audio", "\u4ECA\u5929\u5B88\u95E8\u65F6\u6211\u542C\u89C1\u6709\u4EBA\u5728\u558A\u201C\u51FA\u6765\u201D\uFF0C\u8FD8\u4EE5\u4E3A\u662F\u81EA\u5BB6\u540E\u536B\u3002\u6211\u80FD\u542C\u4E00\u4E0B\u5F53\u65F6\u7684\u5F55\u97F3\u5417\uFF1F"],
-    ["clean", "credit", "\u4E00\u573A\u6CA1\u7528\u4E0A\u7684\u4E1C\u897F", "auction", "\u6211\u60F3\u628A\u521A\u624D\u6CA1\u6D3E\u4E0A\u7528\u573A\u7684\u5907\u7528\u624B\u5957\u62FF\u53BB\u4E49\u5356\u3002\u4F60\u8BF4\u80FD\u4E0D\u80FD\u5199\u201C\u96F6\u5C01\u7EAA\u5FF5\uFF0C\u4E5D\u6210\u4E5D\u65B0\u201D\uFF1F"],
-    ["missing dropped", "visibility", "\u6CA1\u7A7F\u810F\u7684\u7403\u8863", "gift", "\u4ECA\u5929\u6CA1\u8F6E\u5230\u6211\u4E0A\u573A\u3002\u90A3\u4EF6\u6CA1\u7A7F\u7684\u6BD4\u8D5B\u7403\u8863\u80FD\u4E0D\u80FD\u7ED9\u4E00\u76F4\u5728\u66FF\u8865\u5E2D\u540E\u9762\u7ED9\u6211\u52A0\u6CB9\u7684\u7403\u8FF7\uFF1F"],
-    ["striker", "escape", "\u8D8A\u8D70\u8D8A\u8FDC", "trip", "\u4ECA\u5929\u56DE\u7A0B\u80FD\u4E0D\u80FD\u4ECE\u53E6\u4E00\u9053\u95E8\u4E0A\u8F66\uFF1F\u6BCF\u56DE\u8D70\u6B63\u95E8\u90FD\u6709\u4EBA\u95EE\u6211\u4E0B\u4E00\u7403\u662F\u54EA\u5E74\u3002"],
-    ["many first dry score nemesis", "credit", "\u7B7E\u540D\u7403\u53BB\u54EA\u4E86", "auction", "\u6211\u60F3\u628A\u4E00\u9897\u5168\u961F\u7B7E\u540D\u7684\u7403\u62FF\u53BB\u4E49\u5356\u3002\u4ECA\u5929\u6211\u8FDB\u4E86\u7403\uFF0C\u603B\u7B97\u53EF\u4EE5\u628A\u540D\u5B57\u7B7E\u5728\u6B63\u9762\u4E86\u5427\uFF1F"],
-    // Required evidence, goal, distinctive action, resources, first-person request.
-    ["missing dropped promise", "minutes", "\u501F\u6211\u4E00\u4EF6\u80CC\u5FC3", "review bench", "\u961F\u5185\u5BF9\u6297\u8D5B\u8BA9\u6211\u7A7F\u4E3B\u529B\u80CC\u5FC3\u8E22\u4E00\u8282\u5427\u3002\u6211\u5230\u5E95\u8DDF\u4E0D\u8DDF\u5F97\u4E0A\u4ED6\u4EEC\uFF0C\u8BD5\u4E00\u6B21\u5C31\u77E5\u9053\u4E86\u3002"],
-    ["missing dropped promise", "minutes", "\u66FF\u8865\u5E2D\u7684\u8003\u9898", "review bench", "\u7ED9\u6211\u4E00\u4EFD\u548C\u4E3B\u529B\u4E00\u6837\u7684\u6218\u672F\u8003\u9898\uFF0C\u540D\u5B57\u7CCA\u4E0A\u518D\u6253\u5206\u3002"],
-    ["missing dropped", "visibility", "\u6BD4\u8D5B\u65E5\u7B2C\u4E8C\u73B0\u573A", "screen bench", "\u8D5B\u524D\u62CD\u4E00\u6BB5\u66FF\u8865\u70ED\u8EAB\u5427\u3002\u6211\u5988\u6BCF\u5468\u90FD\u770B\u76F4\u64AD\uFF0C\u4EE5\u4E3A\u6211\u5DF2\u7ECF\u8F9E\u804C\u4E86\u3002"],
-    ["missing dropped", "minutes", "\u6211\u8981\u8E22\u5BF9\u9762", "bench review", "\u4E0B\u6B21\u6F14\u7EC3\u5BF9\u624B\u7684\u6253\u6CD5\u8BA9\u6211\u5E26\u90A3\u4E00\u7EC4\u3002\u8981\u662F\u4E3B\u529B\u8F93\u4E86\uFF0C\u80FD\u542C\u6211\u8BF4\u4E94\u5206\u949F\u5417\uFF1F"],
-    ["promise", "account", "\u767D\u7EB8\u9ED1\u5B57", "office", "\u4EE5\u540E\u8C08\u51FA\u573A\u80FD\u7559\u4E2A\u53CC\u65B9\u7B7E\u5B57\u7684\u526F\u672C\u5417\uFF1F\u4E0A\u56DE\u60A8\u8BF4\u8FC7\u7684\u8BDD\uFF0C\u6211\u6CA1\u6CD5\u62FF\u51FA\u6765\u3002"],
-    ["draft", "account", "\u9009\u79C0\u90A3\u4E00\u9875", "office screen", "\u80FD\u628A\u5F53\u5E74\u9009\u6211\u7684\u90A3\u6BB5\u7403\u63A2\u8BC4\u8BED\u627E\u51FA\u6765\u5417\uFF1F\u6211\u60F3\u77E5\u9053\uFF0C\u60A8\u5F53\u65F6\u770B\u4E2D\u4E86\u6211\u54EA\u4E00\u70B9\u3002"],
-    ["draft", "proof", "\u540C\u4E00\u5C4A\u7684\u4E24\u4E2A\u4EBA", "review", "\u628A\u6211\u4FE9\u4ECA\u5929\u7684\u5F55\u50CF\u653E\u5728\u4E00\u8D77\u770B\u5427\u3002\u4ED6\u8FDB\u4E86\u7403\uFF0C\u6211\u60F3\u77E5\u9053\u9664\u4E86\u90A3\u4E00\u811A\u8FD8\u5DEE\u5728\u54EA\u513F\u3002"],
-    ["grudge resent", "boundary", "\u4E24\u628A\u94A5\u5319", "kit bench", "\u7ED9\u6211\u6362\u4E2A\u67DC\u5B50\u5427\u3002\u6211\u4E0D\u60F3\u518D\u8DDF\u4ED6\u78B0\u9762\u65F6\u8FD8\u5F97\u8BA9\u4ED6\u632A\u4E00\u4E0B\u80F3\u818A\u3002"],
-    ["grudge resent", "account", "\u7B7E\u6536\u7C3F", "office kit", "\u4EE5\u540E\u6211\u4FE9\u501F\u4E1C\u897F\u90FD\u5F97\u7B7E\u5B57\uFF0C\u53E3\u5934\u8BF4\u7684\u4E0D\u7B97\u3002\u8FD9\u56DE\u8FDE\u7B14\u6211\u4E5F\u81EA\u5DF1\u5E26\u3002"],
-    ["striker", "proof", "\u95E8\u524D\u7684\u6700\u540E\u4E00\u811A", "review", "\u628A\u6211\u6700\u8FD1\u51E0\u573A\u5728\u7981\u533A\u91CC\u7684\u8DD1\u4F4D\u526A\u51FA\u6765\u3002\u771F\u662F\u6211\u8DD1\u4E0D\u5230\u70B9\u4E0A\uFF0C\u6211\u8BA4\u3002"],
-    ["striker", "escape", "\u522B\u518D\u6570\u4E86", "screen office", "\u80FD\u8BA9\u961F\u520A\u522B\u518D\u5199\u6211\u591A\u4E45\u6CA1\u8FDB\u7403\u4E86\u5417\uFF1F\u6211\u7238\u4E00\u770B\u6807\u9898\u5C31\u77E5\u9053\u4ECA\u5929\u8BE5\u4E0D\u8BE5\u7ED9\u6211\u6253\u7535\u8BDD\u3002"],
-    ["striker", "luck", "\u90A3\u53CC\u9000\u5F79\u7684\u978B", "kit ritual", "\u6211\u60F3\u628A\u65E7\u7403\u978B\u4ECE\u4FF1\u4E50\u90E8\u5C55\u67DC\u91CC\u62FF\u56DE\u6765\u3002\u54EA\u6015\u5C31\u7A7F\u7740\u70ED\u8EAB\uFF0C\u6211\u4E5F\u60F3\u6362\u6362\u8FD0\u6C14\u3002"],
-    ["striker", "proof", "\u8FDB\u7403\u624D\u5F00\u5F20", "meal pledge", "\u6211\u51FA\u94B1\u8BA2\u4E2A\u86CB\u7CD5\uFF0C\u4E0B\u4E00\u573A\u6211\u8FDB\u4E86\u7403\u624D\u80FD\u5207\u3002\u5148\u522B\u5199\u65E5\u671F\uFF0C\u62DC\u6258\u4E86\u3002"],
-    ["leak", "repair", "\u95E8\u540E\u90A3\u53F0\u673A\u5668", "review kit", "\u4E0B\u573A\u70ED\u8EAB\u65F6\u628A\u8BAD\u7EC3\u6444\u50CF\u673A\u67B6\u5230\u95E8\u540E\u5427\u3002\u6211\u60F3\u770B\u6E05\u695A\u81EA\u5DF1\u5F80\u54EA\u8FB9\u591A\u8FC8\u4E86\u90A3\u4E00\u6B65\u3002"],
-    ["leak", "repair", "\u5899\u4ECE\u54EA\u513F\u6F0F\u7684", "review", "\u6211\u60F3\u628A\u540E\u9632\u7EBF\u53EB\u6765\u590D\u76D8\u4E22\u7403\u3002\u6211\u8981\u662F\u558A\u9519\u4E86\uFF0C\u5927\u5BB6\u90FD\u80FD\u542C\u89C1\u3002"],
-    ["leak", "proof", "\u96F6\u5C01\u624D\u4E0B\u9505", "meal pledge", "\u4E0B\u573A\u6211\u5B88\u95E8\u4E0D\u4E22\u7403\uFF0C\u6211\u4EB2\u81EA\u7ED9\u540E\u9632\u7EBF\u505A\u5BB5\u591C\u3002\u8C01\u5E2E\u6211\u628A\u98DF\u5802\u501F\u4E0B\u6765\uFF1F"],
-    ["leak", "escape", "\u7403\u95E8\u91CC\u7684\u9EA6\u514B\u98CE", "screen", "\u628A\u7403\u95E8\u540E\u90A3\u8DEF\u6536\u97F3\u4ECE\u82B1\u7D6E\u91CC\u5173\u6389\u884C\u5417\uFF1F\u6211\u558A\u7684\u662F\u4EBA\u540D\uFF0C\u542C\u7740\u50CF\u5728\u9A82\u4EBA\u3002"],
-    ["clean", "credit", "\u6CA1\u4EBA\u4E0A\u955C\u7684\u90A3\u534A\u8FB9", "screen", "\u8FD9\u6B21\u96F6\u5C01\u80FD\u7ED9\u540E\u536B\u4EEC\u505A\u4E2A\u96C6\u9526\u5417\uFF1F\u6BCF\u6B21\u90FD\u4ECE\u6211\u6251\u7403\u90A3\u4E00\u79D2\u5F00\u59CB\u526A\uFF0C\u4ED6\u4EEC\u767D\u8DD1\u4E86\u3002"],
-    ["clean", "credit", "\u624B\u5957\u4E0A\u8FD8\u6709\u4F4D\u7F6E", "kit", "\u80FD\u628A\u4ECA\u5929\u8FD9\u526F\u624B\u5957\u9001\u8FDB\u5C55\u67DC\u5417\uFF1F\u540E\u536B\u4EEC\u90FD\u5F97\u7B7E\u540D\uFF0C\u5730\u65B9\u4E0D\u591F\u6211\u5C31\u53EA\u7B7E\u59D3\u3002"],
-    ["clean", "luck", "\u95E8\u5C06\u7684\u6D17\u8863\u888B", "kit ritual", "\u8FD9\u4EF6\u96F6\u5C01\u7684\u7403\u8863\u8BA9\u6211\u5355\u72EC\u4FDD\u7BA1\u5230\u4E0B\u6B21\u70ED\u8EAB\u884C\u5417\uFF1F\u6D17\u80AF\u5B9A\u6D17\uFF0C\u6211\u81EA\u5DF1\u76EF\u7740\u6D17\u3002"],
-    ["clean", "credit", "\u540E\u536B\u4E13\u684C", "meal", "\u6211\u60F3\u5728\u9910\u5385\u8BF7\u4ECA\u5929\u5E2E\u6211\u96F6\u5C01\u7684\u961F\u53CB\u5403\u996D\u3002\u524D\u950B\u95FB\u7740\u5473\u6765\u4E86\u4E5F\u5F97\u81EA\u5DF1\u638F\u94B1\u3002"],
-    ["new", "visibility", "\u7B2C\u4E00\u6B21\u70B9\u540D", "screen", "\u4E0B\u671F\u961F\u520A\u80FD\u628A\u6211\u7684\u540D\u5B57\u6807\u4E2A\u8BFB\u97F3\u5417\uFF1F\u770B\u53F0\u4E0A\u81F3\u5C11\u558A\u51FA\u4E86\u4E09\u4E2A\u7248\u672C\u3002"],
-    ["new", "credit", "\u7B2C\u4E00\u6B21\u68C0\u7968", "kit", "\u4ECA\u5929\u90A3\u5F20\u51FA\u573A\u540D\u5355\u7684\u539F\u4EF6\u80FD\u5F52\u6211\u5417\uFF1F\u6211\u60F3\u88F1\u8D77\u6765\uFF0C\u5C31\u6302\u5728\u95F9\u949F\u4E0A\u9762\u3002"],
-    ["return new", "minutes", "\u518D\u8E22\u4E00\u904D", "review", "\u4ECA\u5929\u4E0A\u573A\u65F6\uFF0C\u6211\u603B\u62C5\u5FC3\u81EA\u5DF1\u8DD1\u9519\u5730\u65B9\u3002\u80FD\u628A\u6211\u4ECA\u5929\u8DD1\u8FC7\u7684\u8DEF\u7EBF\u6295\u5230\u6218\u672F\u677F\u4E0A\u5417\uFF1F"],
-    ["new", "visibility", "\u66FF\u6211\u4ECB\u7ECD\u4E00\u4E0B", "bench ritual", "\u80FD\u8BA9\u6211\u5728\u66F4\u8863\u5BA4\u6B63\u5F0F\u4ECB\u7ECD\u4E00\u4E0B\u81EA\u5DF1\u5417\uFF1F\u521A\u624D\u5927\u5BB6\u53EB\u6211\u65B0\u6765\u7684\uFF0C\u8FDE\u6211\u81EA\u5DF1\u90FD\u5FEB\u4E60\u60EF\u4E86\u3002"],
-    ["dry", "luck", "\u539F\u5C01\u4E0D\u52A8", "ritual kit", "\u4E0B\u573A\u70ED\u8EAB\u80FD\u7167\u4ECA\u5929\u7684\u987A\u5E8F\u6446\u8BAD\u7EC3\u5668\u6750\u5417\uFF1F\u597D\u4E0D\u5BB9\u6613\u8FDB\u4E86\u4E00\u4E2A\uFF0C\u6211\u60F3\u5C11\u6539\u4E00\u6837\u7B97\u4E00\u6837\u3002"],
-    ["dry", "credit", "\u53D6\u6D88\u5012\u8BA1\u65F6", "screen", "\u4ECA\u5929\u7EC8\u4E8E\u8FDB\u7403\u4E86\u3002\u961F\u520A\u80FD\u628A\u6211\u7684\u8FDB\u7403\u8352\u4E13\u680F\u6362\u6210\u8FDB\u7403\u96C6\u9526\u5417\uFF1F\u54EA\u6015\u53EA\u591F\u653E\u4E00\u904D\u6162\u52A8\u4F5C\u3002"],
-    ["first many dry score nemesis", "credit", "\u7403\u8863\u4E0A\u7684\u8349\u5370", "kit", "\u6211\u60F3\u628A\u4ECA\u5929\u8FD9\u4EF6\u8FDB\u7403\u7403\u8863\u9001\u7ED9\u770B\u53F0\u4E0A\u7684\u5C0F\u7403\u8FF7\u3002\u6D17\u6389\u8349\u5370\u4ED6\u53EF\u80FD\u5C31\u4E0D\u4FE1\u662F\u8FD9\u4EF6\u4E86\u3002"],
-    ["first many dry score nemesis", "credit", "\u8C01\u5148\u62B1\u5230\u6211", "screen", "\u8FDB\u7403\u90A3\u6BB5\u5F55\u50CF\u80FD\u591A\u7559\u4E94\u79D2\u5417\uFF1F\u6211\u7B54\u5E94\u628A\u7B2C\u4E00\u4E2A\u51B2\u8FC7\u6765\u62B1\u6211\u7684\u961F\u53CB\u4E5F\u653E\u8FDB\u6D77\u62A5\u91CC\u3002"],
-    ["first many dry score nemesis", "visibility", "\u5E7F\u64AD\u5458\u6B47\u4E00\u8F6E", "screen ritual", "\u4E0B\u6B21\u6211\u8FDB\u7403\uFF0C\u73B0\u573A\u5E7F\u64AD\u80FD\u8BA9\u6211\u81EA\u5DF1\u6765\u558A\u540D\u5B57\u5417\uFF1F\u6211\u5DF2\u7ECF\u5F55\u597D\u4E09\u79CD\u957F\u5EA6\u4E86\u3002"],
-    ["first many dry score nemesis", "credit", "\u8FDB\u7403\u83DC\u5355", "meal", "\u4ECA\u5929\u8FDB\u7403\u6211\u8BF7\u5BA2\uFF0C\u80FD\u501F\u98DF\u5802\u5F00\u4E00\u684C\u5417\uFF1F\u5927\u5BB6\u70B9\u83DC\u7684\u65F6\u5019\u522B\u6309\u6211\u7684\u7A0E\u524D\u5DE5\u8D44\u7B97\u3002"],
-    ["first many dry score nemesis", "proof", "\u518D\u6765\u4E00\u4E2A", "pledge kit", "\u8FD9\u53CC\u8FDB\u7403\u7684\u978B\u5148\u522B\u6536\u8FDB\u7EAA\u5FF5\u67DC\u3002\u4E0B\u4E00\u573A\u6211\u518D\u8FDB\u4E00\u4E2A\uFF0C\u5C31\u628A\u5B83\u6350\u7ED9\u7403\u8FF7\u4F1A\u3002"],
-    ["pass", "credit", "\u63D0\u524D\u4E09\u79D2", "screen review", "\u56DE\u653E\u80FD\u4ECE\u6211\u4F20\u7403\u65F6\u5F00\u59CB\u5417\uFF1F\u6BCF\u6B21\u770B\u96C6\u9526\uFF0C\u6211\u90FD\u50CF\u662F\u8DD1\u6765\u548C\u5C04\u624B\u5408\u5F71\u7684\u3002"],
-    ["pass", "credit", "\u6700\u540E\u4E00\u4F20\u4E5F\u6709\u4EFD", "kit office", "\u8FDB\u7403\u7EAA\u5FF5\u7403\u4E0A\u80FD\u7559\u4E2A\u52A9\u653B\u8005\u7684\u7B7E\u540D\u4F4D\u5417\uFF1F\u6211\u4E0D\u60F3\u518D\u7B7E\u5728\u6C14\u5634\u4E0A\u4E86\u3002"],
-    ["pass", "credit", "\u7ED9\u4F20\u7403\u4EBA\u7684\u8336", "meal", "\u6211\u60F3\u8BF7\u4ECA\u5929\u7ED9\u961F\u53CB\u505A\u7403\u7684\u4EBA\u559D\u4E0B\u5348\u8336\u3002\u80FD\u501F\u9910\u5385\u7684\u5305\u95F4\u5417\uFF1F\u4E0D\u8BB8\u53EA\u770B\u8FDB\u7403\u699C\u53D1\u8BF7\u5E16\u3002"],
-    ["pass", "proof", "\u518D\u5582\u4E00\u811A", "review pledge", "\u4E0B\u573A\u6211\u518D\u52A9\u653B\u4E00\u6B21\uFF0C\u5C31\u7ED9\u5C0F\u961F\u5458\u8BB2\u4E00\u5802\u4F20\u7403\u8BFE\u3002\u80FD\u5148\u501F\u5757\u6218\u672F\u677F\u5907\u8BFE\u5417\uFF1F"],
-    ["regular record", "rest", "\u514D\u6253\u6270\u7684\u5EA7\u4F4D", "bench", "\u8DDF\u961F\u8DD1\u4E86\u8FD9\u4E48\u591A\u8D9F\uFF0C\u80FD\u5728\u5927\u5DF4\u4E0A\u7559\u4E2A\u5B89\u9759\u7684\u5EA7\u4F4D\u5417\uFF1F\u6211\u6BCF\u56DE\u7761\u7740\u90FD\u5F97\u88AB\u53EB\u8D77\u6765\u5531\u6B4C\u3002"],
-    ["regular record", "rest", "\u4E00\u987F\u6E05\u51C0\u996D", "meal", "\u6700\u8FD1\u6BD4\u8D5B\u591A\uFF0C\u6211\u60F3\u5728\u9910\u5385\u5212\u4E00\u5F20\u4E0D\u8C08\u8DB3\u7403\u7684\u684C\u5B50\u3002\u8FDE\u76D0\u7F50\u90FD\u522B\u62FF\u6765\u6392\u9635\u3002"],
-    ["regular record", "rest", "\u8033\u673A\u516C\u7EA6", "office bench", "\u8DDF\u961F\u8FD9\u4E48\u591A\u573A\uFF0C\u6211\u5C31\u6C42\u4E00\u4E2A\u89C4\u5B9A\u3002\u56DE\u7A0B\u5927\u5DF4\u4E0A\uFF0C\u60F3\u542C\u81EA\u5DF1\u8FDB\u7403\u89E3\u8BF4\u7684\u5FC5\u987B\u6234\u8033\u673A\u3002"],
-    ["regular record", "rest", "\u628A\u51B0\u6876\u501F\u6211", "kit", "\u6211\u60F3\u501F\u4E2A\u6298\u53E0\u51B0\u6876\u505A\u6062\u590D\u3002\u516C\u7528\u7684\u90A3\u4E2A\u6BCF\u6B21\u6392\u5230\u6211\u65F6\uFF0C\u90A3\u6876\u6C34\u5DF2\u7ECF\u9002\u5408\u517B\u9C7C\u4E86\u3002"],
-    ["regular record", "credit", "\u51FA\u52E4\u5956", "office", "\u7ED9\u7ECF\u5E38\u4E0A\u573A\u7684\u4EBA\u7559\u4E00\u4EFD\u76D6\u7AE0\u7684\u51FA\u52E4\u8BB0\u5F55\u884C\u5417\uFF1F\u5BB6\u91CC\u4EBA\u8FD8\u4EE5\u4E3A\u6211\u6BCF\u5468\u5C31\u4E0A\u4E5D\u5341\u5206\u949F\u73ED\u3002"],
-    ["record", "credit", "\u4E00\u5F20\u957F\u7968", "screen kit", "\u80FD\u628A\u6211\u8FD9\u4E9B\u573A\u6B21\u7684\u6BD4\u8D5B\u7968\u62FC\u6210\u4E00\u5F20\u6D77\u62A5\u5417\uFF1F\u7559\u70B9\u7A7A\uFF0C\u6211\u8FD8\u6253\u7B97\u7EE7\u7EED\u8E22\u3002"],
-    ["new age", "visibility", "\u6211\u6709\u540D\u5B57", "bench office", "\u80FD\u7ED9\u66F4\u8863\u5BA4\u6BCF\u4E2A\u67DC\u5B50\u8D34\u4E0A\u540D\u5B57\u5417\uFF1F\u4ECA\u5929\u53C8\u6709\u4EBA\u628A\u6211\u53EB\u6210\u4E86\u6211\u7684\u53F7\u7801\u3002"],
-    ["age regular", "repair", "\u8BAD\u7EC3\u573A\u7684\u523B\u5EA6", "review kit", "\u6211\u60F3\u501F\u51E0\u53EA\u6807\u5FD7\u6876\u590D\u76D8\u4ECA\u5929\u7684\u8DD1\u4F4D\u3002\u521A\u624D\u7528\u77FF\u6CC9\u6C34\u74F6\u6392\u4E86\u4E00\u904D\uFF0C\u6392\u5230\u4E00\u534A\u8BA9\u4EBA\u559D\u4E86\u3002"],
-    ["age regular", "repair", "\u4ECE\u770B\u53F0\u518D\u770B\u4E00\u6B21", "review screen", "\u6211\u60F3\u542C\u4E00\u904D\u4ECA\u5929\u7684\u770B\u53F0\u5F55\u97F3\u3002\u573A\u4E0A\u542C\u4E0D\u6E05\u961F\u53CB\u558A\u8BDD\uFF0C\u60F3\u77E5\u9053\u662F\u54EA\u4E00\u6BB5\u52A9\u5A01\u58F0\u76D6\u8FC7\u53BB\u7684\u3002"],
-    ["age regular", "visibility", "\u7403\u661F\u5361\u4E0A\u7684\u8EAB\u9AD8", "office screen", "\u80FD\u7ED9\u6211\u66F4\u65B0\u4E00\u4E0B\u5B98\u7F51\u8D44\u6599\u5417\uFF1F\u4ECA\u5929\u8D5B\u524D\u4ECB\u7ECD\u6211\u7684\u8EAB\u9AD8\uFF0C\u6BD4\u961F\u533B\u521A\u91CF\u7684\u591A\u4E86\u534A\u4E2A\u5934\u3002"],
-    ["age regular", "rest", "\u7ED9\u817F\u7559\u4E2A\u4F4D\u7F6E", "bench kit", "\u8E22\u5B8C\u8FD9\u573A\u6211\u53EA\u60F3\u4F38\u76F4\u817F\u5750\u4E00\u4F1A\u513F\u3002\u80FD\u628A\u5927\u5DF4\u524D\u6392\u90A3\u4E24\u7BB1\u996E\u6599\u642C\u8D70\u5417\uFF1F"],
-    ["age regular", "rest", "\u6563\u573A\u4E4B\u540E", "meal", "\u80FD\u7ED9\u8D5B\u540E\u7559\u4E0B\u6765\u505A\u6062\u590D\u7684\u4EBA\u7559\u4E00\u9505\u70ED\u996D\u5417\uFF1F\u4ECA\u5929\u6211\u56DE\u6765\u65F6\u53EA\u5269\u83DC\u5355\u4E86\u3002"],
-    ["age regular", "repair", "\u6162\u4E00\u70B9\u7684\u590D\u76D8", "review", "\u6211\u60F3\u628A\u4ECA\u5929\u7684\u6BD4\u8D5B\u6162\u653E\u770B\u4E00\u904D\u3002\u4E0A\u56DE\u52A9\u6559\u6309\u4E24\u500D\u901F\u653E\uFF0C\u8BF4\u8FD9\u6837\u770B\u6211\u542F\u52A8\u5FEB\u591A\u4E86\u3002"],
-    ["age regular", "visibility", "\u7403\u5458\u901A\u9053\u5408\u7167", "screen", "\u8D5B\u524D\u7403\u5458\u901A\u9053\u7684\u7167\u7247\u80FD\u91CD\u9009\u4E00\u5F20\u5417\uFF1F\u8FD9\u5F20\u6211\u7684\u8138\u521A\u597D\u88AB\u88C1\u5224\u7684\u65D7\u5B50\u6321\u4F4F\u4E86\u3002"],
-    ["age regular", "rest", "\u6700\u540E\u4E00\u73ED\u8F66", "office", "\u8D5B\u540E\u73ED\u8F66\u53D1\u8F66\u65F6\u95F4\u80FD\u5199\u5728\u767D\u677F\u4E0A\u5417\uFF1F\u6211\u4ECA\u5929\u521A\u6D17\u5B8C\u5934\uFF0C\u53F8\u673A\u5DF2\u7ECF\u6309\u4E86\u4E09\u904D\u5587\u53ED\u3002"],
-    ["age regular", "repair", "\u53E6\u4E00\u53EA\u811A", "kit review", "\u6211\u60F3\u501F\u8BAD\u7EC3\u7528\u7684\u5F39\u529B\u7EF3\u7EC3\u7EC3\u5F31\u4FA7\u811A\u3002\u4ECA\u5929\u4E24\u53EA\u811A\u50CF\u662F\u4E34\u65F6\u7EC4\u7684\u961F\u3002"],
-    ["age regular", "rest", "\u8D5B\u540E\u50A8\u7269\u67DC", "kit", "\u80FD\u7ED9\u6211\u7684\u6E7F\u7403\u8863\u627E\u4E2A\u5355\u72EC\u7684\u667E\u8863\u67B6\u5417\uFF1F\u4ECA\u5929\u6536\u5305\u7684\u65F6\u5019\u6211\u7684\u5E72\u8863\u670D\u4E5F\u80FD\u62E7\u51FA\u6C34\u3002"]
-  ].map(([facts, goal, id5, tags, ask]) => ({ facts: facts.split(" "), goal, id: id5, tags: tags.split(" "), ask })), obstacles = [
-    ["audio", "audio", "assistant", "care"],
-    ["auction", "auction", "fan", "aim"],
-    ["trip", "trip", "assistant", "direct"],
-    ["print", "print", "chair", "aim"],
-    ["gift", "gift", "assistant", "duty"],
-    ["correction", "correction", "fan", "care"],
-    ["consent", "screen", "assistant", "duty"],
-    ["sponsor", "screen", "chair", "aim"],
-    ["voice", "screen", "fan", "direct"],
-    ["cut", "screen review", "assistant", "firm"],
-    ["schedule", "review", "assistant", "duty"],
-    ["blind", "review", "assistant", "firm"],
-    ["custody", "kit", "assistant", "duty"],
-    ["rent", "kit", "chair", "aim"],
-    ["service", "meal", "chair", "duty"],
-    ["bill", "meal", "chair", "aim"],
-    ["queue", "meal bench", "assistant", "care"],
-    ["vote", "bench ritual", "assistant", "direct"],
-    ["exception", "office bench", "chair", "firm"],
-    ["minutes", "office", "assistant", "duty"],
-    ["trial", "office ritual", "assistant", "care"],
-    ["pledge", "pledge", "assistant", "firm"],
-    ["ritual", "ritual", "assistant", "duty"],
-    ["swap", "review bench", "assistant", "care"],
-    ["tag", "kit", "assistant", "direct"],
-    ["partner", "review ritual", "assistant", "care"]
-  ].map(([id5, tags, job, trait]) => ({ id: id5, tags: tags.split(" "), job, trait }));
 
   // src/game/competition/calendar.js
   var matchDay = (w) => w.kind === "league" ? (w.round - 1) * 7 : ([2, 6, 12, 18][w.round] - 1) * 7 + 3;

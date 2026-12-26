@@ -28,18 +28,18 @@ function restAtHalf(p4) {
 var hardRuns = /* @__PURE__ */ new Set(["PRESS", "DOUBLE_PRESS", "FORWARD_RUN", "WALL_RUN", "OVERLAP", "PENETRATE", "CHALLENGE", "INTERCEPT", "CHASE", "RECOVERY_RUN", "BREAKAWAY", "DRIBBLE", "SECOND_BALL", "REBOUND_READY", "AERIAL_ATTACK", "AERIAL_DEFEND"]), id = (p4) => p4.side + "-" + p4.num;
 function chargeEvent(e, ps, sample3, name2) {
   if (e.v417FatigueApplied || (e.v417FatigueApplied = !0, e.v434Preparation || e.v445Static || e.type === "preparation")) return;
-  let pos3 = [], d = ps.map(() => 0), ticks = [0, e.duration];
+  let pos2 = [], d = ps.map(() => 0), ticks = [0, e.duration];
   for (let i = 1; i < 8; i++) ticks.push(e.duration * i / 8);
   for (let t of [e.releaseTime, e.impactTime, e.v437Collection?.touchAt, e.rules?.stop?.at]) t > 0 && t < e.duration && ticks.push(t);
   for (let t of [...new Set(ticks)].sort((a, b2) => a - b2))
     ps.forEach((p4, i) => {
       let { x, y } = sample3(e, p4, t).point;
-      t > 0 && (d[i] += Math.max(Math.abs(x - pos3[i].x) / PITCH_CW, Math.abs(y - pos3[i].y) / PITCH_CH)), pos3[i] = { x, y };
+      t > 0 && (d[i] += Math.max(Math.abs(x - pos2[i].x) / PITCH_CW, Math.abs(y - pos2[i].y) / PITCH_CH)), pos2[i] = { x, y };
     });
-  let touched = /* @__PURE__ */ new Map(), mark2 = (p4, v) => {
+  let touched = /* @__PURE__ */ new Map(), mark = (p4, v) => {
     p4 && touched.set(p4, Math.max(touched.get(p4) || 0, v));
   }, executed = !e.rules?.stop || e.rules.stop.at >= (e.releaseTime || 0) - 1e-4;
-  executed && e.type === "pass" && mark2(e.actor, 1), executed && e.type === "shoot" && mark2(e.actor, 2), e.result.contactOccurred && e.contact && (mark2(e.contact.carrier, 2), mark2(e.contact.challenger, 2), e.contact.helper && e.trace?.tackleAllowance?.attempts?.some((x) => x.player === e.contact.helper.displayName) && mark2(e.contact.helper, 2)), e.rules?.verdict || mark2(e.v437Collection?.owner || e.gridPickup?.owner, e.result.aerial ? 2 : 1), e.type === "shoot" && e.result.outcome === "saved" && mark2(ps.find((p4) => p4.side !== e.side && p4.role.includes("\u95E8\u5C06")), 2), e.result.aerial && executed && mark2(e.actor, 2);
+  executed && e.type === "pass" && mark(e.actor, 1), executed && e.type === "shoot" && mark(e.actor, 2), e.result.contactOccurred && e.contact && (mark(e.contact.carrier, 2), mark(e.contact.challenger, 2), e.contact.helper && e.trace?.tackleAllowance?.attempts?.some((x) => x.player === e.contact.helper.displayName) && mark(e.contact.helper, 2)), e.rules?.verdict || mark(e.v437Collection?.owner || e.gridPickup?.owner, e.result.aerial ? 2 : 1), e.type === "shoot" && e.result.outcome === "saved" && mark(ps.find((p4) => p4.side !== e.side && p4.role.includes("\u95E8\u5C06")), 2), e.result.aerial && executed && mark(e.actor, 2);
   let moves = e.trace?.movements || [];
   for (let [i, p4] of ps.entries()) {
     let m = moves.findLast((m2) => m2.playerId === id(p4) && m2.pathSteps > 0) || moves.find((m2) => m2.playerId === id(p4)), resp = (e.responses || []).find((r) => r.player === p4)?.kind, fast = !e.v513FormationReset && d[i] >= 1.95 && (m?.defensiveBurst || hardRuns.has(m?.duty) || hardRuns.has(resp) || e.type === "carry" && p4 === e.actor), movement = d[i] * (fast ? 0.3 : 0.195), action = touched.has(p4) ? touched.get(p4) === 2 ? 0.3 : 0.12 : 0;
@@ -93,9 +93,9 @@ var empty = () => ({
   danger: {},
   failures: {}
 });
-function summarize(rows3, round, minutes2 = 15) {
+function summarize(rows, round, minutes2 = 15) {
   let teams = [empty(), empty()], run = 0, team = null, counter = !1;
-  for (let a of rows3) {
+  for (let a of rows) {
     if ((round - a.round) * 90 / 80 > minutes2) continue;
     let t = teams[a.side];
     (a.restart || a.side !== team) && (counter = !a.restart && team !== null && team !== a.side && !a.high, run = 0, team = a.side), run++, t.plays++, a.high && t.high++, a.shot && (t.shots++, a.close && t.close++, counter && run <= 5 && t.counters++, counter = !1), a.loss && (t.loss++, a.direct && t.directLoss++, t.failures[a.number] = (t.failures[a.number] || 0) + 1), (a.high || a.shot) && (t.lanes[a.lane] += a.shot ? 3 : 1, t.danger[a.number] = (t.danger[a.number] || 0) + (a.shot ? 3 : 1));
@@ -971,11 +971,11 @@ function freeze(value) {
   return value;
 }
 function validatePlayerData(d) {
-  let errors = [], rating7 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
+  let errors = [], rating6 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
   if (!d || typeof d != "object") return { valid: !1, errors: ["\u7403\u5458\u6570\u636E\u5FC5\u987B\u662F\u5BF9\u8C61"] };
-  for (let [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) (!Array.isArray(d[field]) || !d[field].length || d[field].some((row5) => !Array.isArray(row5) || row5.length !== width || row5.some((v) => !rating7(v, min, max)))) && errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
+  for (let [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) (!Array.isArray(d[field]) || !d[field].length || d[field].some((row5) => !Array.isArray(row5) || row5.length !== width || row5.some((v) => !rating6(v, min, max)))) && errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
   for (let field of ["tendencies", "benchTendencies"]) (!Array.isArray(d[field]) || d[field].some((t) => !["balanced", "pass", "shoot", "dribble"].includes(t?.habit) || !["attack", "protect", "spread"].includes(t?.leading) || !Number.isFinite(t?.coachability) || t.coachability < 0 || t.coachability > 1)) && errors.push(field + ": \u504F\u597D\u6216\u670D\u4ECE\u6BD4\u4F8B\u65E0\u6548");
-  let formation = (cells, roles2) => Array.isArray(cells) && Array.isArray(roles2) && cells.length === 11 && roles2.length === 11 && roles2.every((x) => typeof x == "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating7(c[0], 0, 14) && rating7(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
+  let formation = (cells, roles2) => Array.isArray(cells) && Array.isArray(roles2) && cells.length === 11 && roles2.length === 11 && roles2.every((x) => typeof x == "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating6(c[0], 0, 14) && rating6(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
   return formation(d.initialFormation, d.initialRoles) || errors.push("\u521D\u59CB\u9635\u5BB9\u987B\u4E3A11\u4E2A\u5408\u6CD5\u4E14\u4E0D\u91CD\u53E0\u7684\u683C\u5B50"), (!Array.isArray(d.formations) || d.formations.length !== 10 || d.formations.some((f3) => {
     if (typeof f3.name != "string" || !formation(f3.cells, f3.roles)) return !0;
     let counts = f3.name.split("-").map(Number), actual = [0, 0, 0];
@@ -1144,23 +1144,23 @@ var PATCH_LEVELS = { always: 1, veryLikely: 0.96, likely: 0.85 }, PATCH_DEFINITI
 function patchDefaults() {
   return Object.fromEntries(PATCH_DEFINITIONS.map((d) => [d.key, { enabled: [!0, !0], level: [d.level, d.level] }]));
 }
-function patchDecision(config2, key14, side, roll4) {
+function patchDecision(config2, key14, side, roll3) {
   let rule = config2.behaviourRules?.[key14], enabled = rule?.enabled?.[side] === !0, level = rule?.level?.[side], probability2 = PATCH_LEVELS[level] ?? 0;
-  return { rule: key14, side, enabled, level, probability: probability2, roll: roll4, selected: enabled && roll4 < probability2, abilityUsed: !1 };
+  return { rule: key14, side, enabled, level, probability: probability2, roll: roll3, selected: enabled && roll3 < probability2, abilityUsed: !1 };
 }
-function partitionPatch({ key: key14, side, preferred, others, original, roll: roll4, targetRoll, config: config2, evidence: evidence2 = {} }) {
+function partitionPatch({ key: key14, side, preferred, others, original, roll: roll3, targetRoll, config: config2, evidence = {} }) {
   if (!preferred.length) return null;
-  let row5 = patchDecision(config2, key14, side, roll4);
+  let row5 = patchDecision(config2, key14, side, roll3);
   if (!row5.enabled) return null;
-  if (!row5.selected) return { selected: original ? { ...original } : null, probabilities: null, decision: { ...row5, applicable: !0, forced: !1, keptBase: !0, preferredCount: preferred.length, otherCount: others.length, pool: [], targetRoll, evidence: evidence2, reason: "\u8865\u4E01\u672A\u547D\u4E2D\uFF0C\u4FDD\u7559\u539F\u59CB\u51B3\u7B56" } };
-  let total = preferred.reduce((n, a) => n + (a.weight ?? 1), 0), draw3 = targetRoll * total, selected = preferred.at(-1);
+  if (!row5.selected) return { selected: original ? { ...original } : null, probabilities: null, decision: { ...row5, applicable: !0, forced: !1, keptBase: !0, preferredCount: preferred.length, otherCount: others.length, pool: [], targetRoll, evidence, reason: "\u8865\u4E01\u672A\u547D\u4E2D\uFF0C\u4FDD\u7559\u539F\u59CB\u51B3\u7B56" } };
+  let total = preferred.reduce((n, a) => n + (a.weight ?? 1), 0), draw2 = targetRoll * total, selected = preferred.at(-1);
   for (let a of preferred)
-    if (draw3 -= a.weight ?? 1, draw3 < 0) {
+    if (draw2 -= a.weight ?? 1, draw2 < 0) {
       selected = a;
       break;
     }
   let pool = preferred.map((a) => ({ id: a.id, category: a.category, weight: a.weight ?? 1, conditionalProbability: total ? (a.weight ?? 1) / total : 0 }));
-  return { selected: { ...selected }, probabilities: null, decision: { ...row5, applicable: !0, forced: !0, keptBase: !1, preferredCount: preferred.length, otherCount: others.length, onlyLegalPreferred: !others.length, pool, targetRoll, evidence: evidence2, reason: "\u4EC5\u5728\u57FA\u7840\u52A8\u4F5C\u4E0D\u6EE1\u8DB3\u573A\u666F\u8981\u6C42\u65F6\u7EA0\u6B63\uFF1B\u76EE\u6807\u6CBF\u7528\u539F\u968F\u673A\u6570" } };
+  return { selected: { ...selected }, probabilities: null, decision: { ...row5, applicable: !0, forced: !0, keptBase: !1, preferredCount: preferred.length, otherCount: others.length, onlyLegalPreferred: !others.length, pool, targetRoll, evidence, reason: "\u4EC5\u5728\u57FA\u7840\u52A8\u4F5C\u4E0D\u6EE1\u8DB3\u573A\u666F\u8981\u6C42\u65F6\u7EA0\u6B63\uFF1B\u76EE\u6807\u6CBF\u7528\u539F\u968F\u673A\u6570" } };
 }
 function choosePossessionPatch({ built, selected, config: config2, draws }) {
   let { actor, scene: s, start, shotScene, zone, pressure } = built, all = built.candidates, side = actor.side, dir9 = side === 0 ? 1 : -1, c = (p4) => ({ x: Math.floor(p4.x / PITCH_CW), y: Math.floor(p4.y / (80.3636363636364 / PITCH_ROWS)) }), neighbour = (a, b2) => Math.max(Math.abs(c(a).x - c(b2).x), Math.abs(c(a).y - c(b2).y)) <= 1, opponents = s.players.filter((p4) => p4.side !== side && !p4.keeper), front = (a) => dir9 * (a.target.x - start.x) > 3.5, passSafe = (a) => a.type === "pass" && !a.clearanceKind && (a.passRisk?.risk ?? 1 / 0) < 0.65 && (a.pressure ?? 0) <= 1 && (a.passRisk?.outlet.hasExit ?? ((a.passRisk?.outlet.openExits || 0) > 0 || a.passRisk?.outlet.directShot)), usable = (a) => passSafe(a) || a.type === "carry" && a.category !== "protect" && front(a) && (a.keeperEncounter || 0) === 0 && (a.routeRisk || 0) < 0.65, ownBox = inGridPenaltyArea(side, start), oppBox = inGridPenaltyArea(1 - side, start), late = s.round / s.totalRounds >= config2.lateFraction, isBadBack = (a) => a.type === "pass" && !a.clearanceKind && (a.backpass?.retreatMetres ?? 0) > 14 && !(a.backpass?.reasons || []).length && !(late && s.score[side] > s.score[1 - side]) && !a.oneOnOneChoice?.benefits?.length, rules = [
@@ -1294,9 +1294,9 @@ window.openCoachTuning = ({ active: active2, pending, defaults, queue, round, ph
 
 // src/game/coach/squad.js
 var group = (role) => /门将/.test(role) ? "GK" : /前卫|边锋|翼卫|[左右]攻击中场/.test(role) ? "W" : /中卫|后卫/.test(role) ? "D" : /锋/.test(role) ? "F" : "M";
-function suitability(pos3, role) {
-  let a = group(pos3), b2 = group(role);
-  return a === "GK" || b2 === "GK" ? a === b2 ? 5 : 0 : pos3.replace("\u66FF\u8865", "") === role.replace(/[AB]/g, "") ? 5 : a === b2 ? 4 : a === "W" && b2 === "F" || a === "F" && b2 === "W" || a === "M" && b2 === "W" || a === "W" && b2 === "M" || a === "D" && /后腰|翼卫/.test(role) || /后腰/.test(pos3) && b2 === "D" ? 2 : 0;
+function suitability(pos2, role) {
+  let a = group(pos2), b2 = group(role);
+  return a === "GK" || b2 === "GK" ? a === b2 ? 5 : 0 : pos2.replace("\u66FF\u8865", "") === role.replace(/[AB]/g, "") ? 5 : a === b2 ? 4 : a === "W" && b2 === "F" || a === "F" && b2 === "W" || a === "M" && b2 === "W" || a === "W" && b2 === "M" || a === "D" && /后腰|翼卫/.test(role) || /后腰/.test(pos2) && b2 === "D" ? 2 : 0;
 }
 var fit = (p4, role) => Math.max(suitability(p4.primaryPos || p4.role, role), p4.secondaryPos && p4.secondaryPos !== "\u2014" ? Math.max(0, suitability(p4.secondaryPos, role) - 1) : 0), ability = (p4, group5) => group5 === "D" ? p4.pressing + p4.strength : group5 === "W" ? p4.carrying + p4.dribbling : group5 === "M" ? p4.passing + p4.control : p4.shooting + p4.running;
 function assignRoles(players, preset, live = !1) {
@@ -1671,9 +1671,9 @@ function draw(mem, kind) {
 function response(m, first2, behind) {
   return { rise: behind ? rally[m] * (first2 ? 1 : 0.25) : 0, drop: down[m] };
 }
-function formDelta(tier, kind, pUp, pDown, roll4, dropStart = pUp) {
+function formDelta(tier, kind, pUp, pDown, roll3, dropStart = pUp) {
   let rise = tier === 1 && kind !== "scorer" ? pUp * 0.6 : pUp;
-  return roll4 < rise ? 1 : roll4 >= dropStart && roll4 < dropStart + pDown ? -1 : 0;
+  return roll3 < rise ? 1 : roll3 >= dropStart && roll3 < dropStart + pDown ? -1 : 0;
 }
 var dis = (p4, s) => p4 ? Math.hypot((s === 0 ? 116.052631578947 - p4.x : p4.x) / 5.52631579, (p4.y - 40.18181818) / 6.18181818) : 999, homeDepth = (side, q) => (side === 0 ? q.x : 116.052631578947 - q.x) / 5.52631579;
 function shotStop(game2, e) {
@@ -1697,7 +1697,7 @@ function observe2(game2, e, scored, tag, now) {
   let mem = game2.state.matchForm, runs = mem.runs, err = mem.error;
   mem.error = null;
   let feed = mem.feed;
-  function change3(p4, kind, pUp, pDown) {
+  function change2(p4, kind, pUp, pDown) {
     if (!p4?.num || p4.sentOff) return;
     let start = kind === "concede" ? Math.max(pUp, up[mental(p4)]) : pUp, delta2 = formDelta(p4.formTier, kind, pUp, pDown, draw(mem, kind), start);
     if (!delta2) return;
@@ -1713,10 +1713,10 @@ function observe2(game2, e, scored, tag, now) {
   }
   let r = e.result, a = e.actor, o = r.outcome, dist = dis;
   function good(p4, kind, chance) {
-    p4 && change3(p4, kind, chance, 0);
+    p4 && change2(p4, kind, chance, 0);
   }
   function bad(p4, kind, k) {
-    p4 && change3(p4, kind, up[mental(p4)] * k * 0.4, down[mental(p4)] * k);
+    p4 && change2(p4, kind, up[mental(p4)] * k * 0.4, down[mental(p4)] * k);
   }
   if (scored >= 0) {
     let side = 1 - scored, diff = game2.state.score[scored] - game2.state.score[side], first2 = diff === 1 && !mem.trailed[side];
@@ -1725,12 +1725,12 @@ function observe2(game2, e, scored, tag, now) {
       let m = mental(p4);
       if (p4.side !== scored)
         if (err?.player === key(p4) && e.type === "shoot" && a.side === scored)
-          err.dropped || change3(p4, "error", 0, Math.min(95, 40 + down[m]));
+          err.dropped || change2(p4, "error", 0, Math.min(95, 40 + down[m]));
         else {
           let { rise, drop } = response(m, first2, diff > 0);
-          change3(p4, "concede", rise, drop);
+          change2(p4, "concede", rise, drop);
         }
-      else p4 === a ? good(p4, "scorer", p4.formTier === 1 ? 55 : 100) : key(p4) === feed?.passer && key(a) === feed?.receiver && p4.side === scored ? good(p4, "assist", 40) : change3(p4, "mate", 6, 0);
+      else p4 === a ? good(p4, "scorer", p4.formTier === 1 ? 55 : 100) : key(p4) === feed?.passer && key(a) === feed?.receiver && p4.side === scored ? good(p4, "assist", 40) : change2(p4, "mate", 6, 0);
     }
     mem.runs = {}, mem.feed = null;
     return;
@@ -1758,8 +1758,8 @@ function observe2(game2, e, scored, tag, now) {
   }
   if (e.type === "pass") {
     if (mem.feed = o === "complete" ? { passer: key(a), receiver: key(r.winner || r.receiver) } : null, o === "intercept" && r.intercepter) {
-      let pos3 = r.impactPoint || e.initialPositions.get(r.intercepter), cross = r.tacticalIntent === "cross" && (inGridPenaltyArea(1 - e.side, pos3) || inGridPenaltyArea(1 - e.side, e.target));
-      if (keeper2(r.intercepter) ? dist(pos3, e.side) <= 4 && good(r.intercepter, "intercept", 38) : reward(r.intercepter, cross ? "cross" : dist(pos3, e.side) <= 4 ? "intercept" : "", cross ? 55 : 38, pos3), dist(pos3, 1 - e.side) <= 4) {
+      let pos2 = r.impactPoint || e.initialPositions.get(r.intercepter), cross = r.tacticalIntent === "cross" && (inGridPenaltyArea(1 - e.side, pos2) || inGridPenaltyArea(1 - e.side, e.target));
+      if (keeper2(r.intercepter) ? dist(pos2, e.side) <= 4 && good(r.intercepter, "intercept", 38) : reward(r.intercepter, cross ? "cross" : dist(pos2, e.side) <= 4 ? "intercept" : "", cross ? 55 : 38, pos2), dist(pos2, 1 - e.side) <= 4) {
         let prior = a.formTier;
         bad(a, "giveaway", 1), game2.state.carrier?.side === 1 - e.side && (mem.error = { player: key(a), dropped: a.formTier < prior });
       }
@@ -1774,10 +1774,10 @@ function observe2(game2, e, scored, tag, now) {
     r.contactOccurred && t?.winner && t.winner.side !== carrier.side ? (mem.feed = null, tag ? reward(t.winner, tag, tag === "openLane" ? 85 : 75, point6) : keeper2(t.winner) ? near && good(t.winner, "stop", 48) : reward(t.winner, near ? "stop" : "", 48, point6), dist(e.initialPositions.get(carrier), carrier.side) <= 4 && ["won", "tackled"].includes(o) && bad(carrier, "lost", 0.8), inGridPenaltyArea(carrier.side, point6) && t.branch === "control" && game2.state.carrier?.side === t.winner.side && (mem.error = { player: key(carrier), dropped: !1 })) : (o === "beaten" || o === "kept" && r.contactOccurred && def3) && (delete runs[key(def3)], dist(e.initialPositions.get(carrier), carrier.side) <= 4 && (good(carrier, "beat", 28), bad(def3, "beaten", 0.8)));
   } else mem.feed = null;
 }
-function settleForm(game2, settle2) {
+function settleForm(game2, settle) {
   let { state, teams } = game2, e = state.event, mem = state.matchForm;
-  if (!e || !mem || state.wholeFlowRehearsal) return settle2();
-  let now = state.round, score = [...state.score], half = now === 40 ? new Map(teams.flat().map((p4) => [p4, p4.formTier])) : null, tag = e.v437TackleResult ? shotStop(game2, e) : "", result = settle2();
+  if (!e || !mem || state.wholeFlowRehearsal) return settle();
+  let now = state.round, score = [...state.score], half = now === 40 ? new Map(teams.flat().map((p4) => [p4, p4.formTier])) : null, tag = e.v437TackleResult ? shotStop(game2, e) : "", result = settle();
   if (half && state.phase === "halftime")
     for (let p4 of teams.flat()) half.get(p4) !== p4.formTier && arm(p4, now);
   let scored = state.score.findIndex((n, i) => n > score[i]);
@@ -1846,8 +1846,8 @@ function recoverRestart({ state, rules, award, random: random2, log, width, heig
     y: Math.min(height - 0.12, Math.max(0.12, point6.y))
   } };
   if (!restart.coachIncident) {
-    let coach = random2("\u88C1\u5224\u515C\u5E95\uFF1A\u9886\u9EC4\u724C\u6559\u7EC3") < 0.5 ? 0 : 1, incident2 = { round: state.round, slot: state.actionsInRound + 1, coach, card: "yellow", restart: restart.kind, restartSide: restart.side, point: { ...restart.point }, reason };
-    (rules.coachCautions ??= []).push(incident2), restart.coachIncident = incident2, log("\u573A\u4E0A\u7A81\u53D1\u60C5\u51B5\uFF0C\u88C1\u5224\u5411" + (coach === 0 ? "\u6211\u65B9" : "\u5BF9\u65B9") + "\u6559\u7EC3\u51FA\u793A\u9EC4\u724C\uFF0C\u7531" + (restart.side === 0 ? "\u6211\u65B9" : "\u5BF9\u65B9") + "\u6062\u590D\u6BD4\u8D5B\u3002");
+    let coach = random2("\u88C1\u5224\u515C\u5E95\uFF1A\u9886\u9EC4\u724C\u6559\u7EC3") < 0.5 ? 0 : 1, incident = { round: state.round, slot: state.actionsInRound + 1, coach, card: "yellow", restart: restart.kind, restartSide: restart.side, point: { ...restart.point }, reason };
+    (rules.coachCautions ??= []).push(incident), restart.coachIncident = incident, log("\u573A\u4E0A\u7A81\u53D1\u60C5\u51B5\uFF0C\u88C1\u5224\u5411" + (coach === 0 ? "\u6211\u65B9" : "\u5BF9\u65B9") + "\u6559\u7EC3\u51FA\u793A\u9EC4\u724C\uFF0C\u7531" + (restart.side === 0 ? "\u6211\u65B9" : "\u5BF9\u65B9") + "\u6062\u590D\u6BD4\u8D5B\u3002");
   }
   return state.v434Preparation = null, state.v419NextIntent = null, state.nextSide = restart.side, award(restart, reason), rules.pending;
 }
@@ -1890,13 +1890,13 @@ function technicalPass({ upper: upper2, distance: distance7, pressure = 0, loft 
   let c = CALIBRATION.pass, difficulty = 2 * (c.base + Math.max(0, distance7 - c.freeMetres) * c.perMetre + c.pressure * pressure + (loft ? c.loft : 0)), baseChance = winProbability(upper2, [difficulty]), chance = clamp2(baseChance + points / 100, 0, 1);
   return { upper: upper2, difficulty, baseChance, chance, threshold: upper2 * (1 - chance), points };
 }
-function targetCellEdge(target2, angle, cols = PITCH_COLS, rows3 = PITCH_ROWS) {
-  let dx = Math.cos(angle), dy = Math.sin(angle), cw = PITCH.width / cols, ch = PITCH.height / rows3, cx = clamp2(Math.floor(target2.x / cw), 0, cols - 1), cy = clamp2(Math.floor(target2.y / ch), 0, rows3 - 1), edge = 1 / 0;
+function targetCellEdge(target2, angle, cols = PITCH_COLS, rows = PITCH_ROWS) {
+  let dx = Math.cos(angle), dy = Math.sin(angle), cw = PITCH.width / cols, ch = PITCH.height / rows, cx = clamp2(Math.floor(target2.x / cw), 0, cols - 1), cy = clamp2(Math.floor(target2.y / ch), 0, rows - 1), edge = 1 / 0;
   return Math.abs(dx) > 1e-9 && (edge = Math.min(edge, ((dx > 0 ? (cx + 1) * cw : cx * cw) - target2.x) / dx)), Math.abs(dy) > 1e-9 && (edge = Math.min(edge, ((dy > 0 ? (cy + 1) * ch : cy * ch) - target2.y) / dy)), Math.max(0, edge);
 }
 function passScatter({ target: target2, angle, die, distance: distance7, pressure = 0, loft = !1, points = 0 }) {
-  let profile3 = technicalPass({ upper: die.upper, distance: distance7, pressure, loft, points }), accurate = die.score >= profile3.threshold && profile3.chance > 0, edge = targetCellEdge(target2, angle), c = CALIBRATION.pass, margin = accurate ? (die.score - profile3.threshold) / Math.max(1e-9, die.upper - profile3.threshold) : 0, radius = accurate ? edge * (c.insideBase + c.insideShare * (1 - margin) ** 2) : edge + c.missBase + c.missRange * Math.min(1, (profile3.threshold - die.score) / Math.max(1e-9, profile3.threshold));
-  return { ...profile3, radius, accurate, edge, roll: 1 - die.u, model: "single-execution-die-technical-accuracy" };
+  let profile2 = technicalPass({ upper: die.upper, distance: distance7, pressure, loft, points }), accurate = die.score >= profile2.threshold && profile2.chance > 0, edge = targetCellEdge(target2, angle), c = CALIBRATION.pass, margin = accurate ? (die.score - profile2.threshold) / Math.max(1e-9, die.upper - profile2.threshold) : 0, radius = accurate ? edge * (c.insideBase + c.insideShare * (1 - margin) ** 2) : edge + c.missBase + c.missRange * Math.min(1, (profile2.threshold - die.score) / Math.max(1e-9, profile2.threshold));
+  return { ...profile2, radius, accurate, edge, roll: 1 - die.u, model: "single-execution-die-technical-accuracy" };
 }
 function inverseWin(attack, p4) {
   return p4 <= 0 ? 1e12 : p4 >= 1 ? 0 : p4 >= 0.5 ? 2 * attack * (1 - p4) : attack / (2 * p4);
@@ -5433,8 +5433,8 @@ function tryTriggerShotSpecial(event16, { state, playerPoint, isGoalkeeper, rand
   if (!spec.eligibleNums.includes(actor.num) || (actor.currentStamina ?? 100) < spec.minStamina) return null;
   let pt2 = event16.result?.aerial?.contactPoint || event16.start || playerPoint(actor), depth4 = event16.side === 0 ? PITCH.width - pt2.x : pt2.x;
   if (depth4 > spec.maxDepth || depth4 <= 0 || !canPlayerTrigger(state, actor, halftimeRound)) return null;
-  let policy = activePolicy(state), roll4 = randomFor(`\u5FC5\u6740\u5C04\u95E8\u89E6\u53D1:${actor.side}-${actor.num}`, event16);
-  if (roll4 >= policy.shotProbability) return null;
+  let policy = activePolicy(state), roll3 = randomFor(`\u5FC5\u6740\u5C04\u95E8\u89E6\u53D1:${actor.side}-${actor.num}`, event16);
+  if (roll3 >= policy.shotProbability) return null;
   recordPlayerTrigger(state, actor, spec.id, halftimeRound);
   let entry = {
     id: spec.id,
@@ -5451,7 +5451,7 @@ function tryTriggerShotSpecial(event16, { state, playerPoint, isGoalkeeper, rand
     shotOnTargetPoints: spec.shotOnTargetPoints,
     beatKeeperPoints: spec.beatKeeperPoints,
     shotBlockAttackMultiplier: spec.shotBlockAttackMultiplier,
-    triggerRoll: Number(roll4.toFixed(4)),
+    triggerRoll: Number(roll3.toFixed(4)),
     succeeded: null
   };
   event16.specialMoves ??= [], event16.specialMoves.push(entry), event16.trace.specialMoves ??= [], event16.trace.specialMoves.push(entry);
@@ -5475,8 +5475,8 @@ function tryTriggerSaveSpecial(event16, keeper4, { state, isGoalkeeper, randomFo
   if ((keeper4.currentStamina ?? 100) < spec.minStamina || !canPlayerTrigger(state, keeper4, halftimeRound)) return null;
   let policy = activePolicy(state), shotSpecial = (event16.specialMoves || []).find((m) => m.kind === "shot"), danger = event16.result?.positionShotModel?.goalGivenOnTarget ?? 0;
   if (!shotSpecial && danger < policy.dangerThreshold) return null;
-  let threshold = shotSpecial ? policy.saveVsSpecialProbability : policy.saveVsDangerProbability, roll4 = randomFor(`\u95E8\u5C06\u5FC5\u6740\u89E6\u53D1:${keeper4.side}-${keeper4.num}`, event16);
-  if (roll4 >= threshold) return null;
+  let threshold = shotSpecial ? policy.saveVsSpecialProbability : policy.saveVsDangerProbability, roll3 = randomFor(`\u95E8\u5C06\u5FC5\u6740\u89E6\u53D1:${keeper4.side}-${keeper4.num}`, event16);
+  if (roll3 >= threshold) return null;
   recordPlayerTrigger(state, keeper4, spec.id, halftimeRound);
   let entry = {
     id: spec.id,
@@ -5493,7 +5493,7 @@ function tryTriggerSaveSpecial(event16, keeper4, { state, isGoalkeeper, randomFo
     keeperSavePoints: spec.keeperSavePoints,
     catchBonus: spec.catchBonus,
     counteredShotId: shotSpecial ? shotSpecial.id : null,
-    triggerRoll: Number(roll4.toFixed(4)),
+    triggerRoll: Number(roll3.toFixed(4)),
     succeeded: null
   };
   return event16.specialMoves ??= [], event16.specialMoves.push(entry), event16.trace.specialMoves ??= [], event16.trace.specialMoves.push(entry), shotSpecial && (event16.specialDuel = !0), entry;
@@ -5647,14 +5647,14 @@ var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]
 function reachableGridPaths(start, occupied, budget, options) {
   return search(start, occupied, budget, null, options);
 }
-function search(start, occupied, budget, goal, { cols = PITCH_COLS, rows: rows3 = PITCH_ROWS, cellWidth = PITCH_CW, cellHeight = 80.3636363636364 / PITCH_ROWS } = {}) {
-  let limit2 = Math.max(0, Math.floor(budget)), total = cols * rows3, occ = new Uint8Array(total);
+function search(start, occupied, budget, goal, { cols = PITCH_COLS, rows = PITCH_ROWS, cellWidth = PITCH_CW, cellHeight = 80.3636363636364 / PITCH_ROWS } = {}) {
+  let limit2 = Math.max(0, Math.floor(budget)), total = cols * rows, occ = new Uint8Array(total);
   if (occupied?.size)
     for (let k of occupied) {
       let comma = k.indexOf(",");
       if (comma > 0) {
         let c = +k.slice(0, comma), r = +k.slice(comma + 1);
-        c >= 0 && c < cols && r >= 0 && r < rows3 && (occ[c * rows3 + r] = 1);
+        c >= 0 && c < cols && r >= 0 && r < rows && (occ[c * rows + r] = 1);
       }
     }
   let diag = Math.hypot(cellWidth, cellHeight), stepDist = [cellWidth, cellWidth, cellHeight, cellHeight, diag, diag, diag, diag], bestArr = new Array(total), visited = [], buckets = Array.from({ length: limit2 + 1 }, () => []), seq = 0, compare = (a, b2) => a.steps - b2.steps || a.distance - b2.distance || a.turns - b2.turns, bucketSort = (a, b2) => a.distance - b2.distance || a.turns - b2.turns || a.seq - b2.seq;
@@ -5664,7 +5664,7 @@ function search(start, occupied, budget, goal, { cols = PITCH_COLS, rows: rows3 
     if (layer.length) {
       layer.length > 1 && layer.sort(bucketSort);
       for (let i = 0; i < layer.length; i++) {
-        let a = layer[i], idx = a.col * rows3 + a.row, prior = bestArr[idx];
+        let a = layer[i], idx = a.col * rows + a.row, prior = bestArr[idx];
         if (prior && compare(prior, a) <= 0) continue;
         if (prior || visited.push(idx), bestArr[idx] = a, goal && a.col === goal.col && a.row === goal.row) {
           let path2 = new Array(s + 1), node = a;
@@ -5676,9 +5676,9 @@ function search(start, occupied, budget, goal, { cols = PITCH_COLS, rows: rows3 
         let nextBucket = buckets[s + 1];
         for (let d = 0; d < 8; d++) {
           let [dc, dr] = DIRS[d], nc = a.col + dc, nr = a.row + dr;
-          if (nc < 0 || nc >= cols || nr < 0 || nr >= rows3) continue;
-          let nIdx = nc * rows3 + nr;
-          if (occ[nIdx] || dc && dr && occ[nc * rows3 + a.row] && occ[a.col * rows3 + nr]) continue;
+          if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+          let nIdx = nc * rows + nr;
+          if (occ[nIdx] || dc && dr && occ[nc * rows + a.row] && occ[a.col * rows + nr]) continue;
           let row5 = { col: nc, row: nr, prev: a, steps: s + 1, distance: a.distance + stepDist[d], turns: a.turns + (s && (dc !== a.dc || dr !== a.dr) ? 1 : 0), dc, dr, seq: seq++ }, old = bestArr[nIdx];
           (!old || compare(row5, old) < 0) && nextBucket.push(row5);
         }
@@ -5699,8 +5699,8 @@ function search(start, occupied, budget, goal, { cols = PITCH_COLS, rows: rows3 
 function shortestGridPath(start, target2, occupied, budget, options = {}) {
   let limit2 = Math.max(0, Math.floor(budget));
   if (Math.max(Math.abs(start.col - target2.col), Math.abs(start.row - target2.row)) > limit2) return null;
-  let cols = options.cols ?? PITCH_COLS, rows3 = options.rows ?? PITCH_ROWS;
-  if (target2.col < 0 || target2.col >= cols || target2.row < 0 || target2.row >= rows3) return null;
+  let cols = options.cols ?? PITCH_COLS, rows = options.rows ?? PITCH_ROWS;
+  if (target2.col < 0 || target2.col >= cols || target2.row < 0 || target2.row >= rows) return null;
   let tk = cellKey(target2);
   return tk !== cellKey(start) && occupied?.has(tk) ? null : start.col === target2.col && start.row === target2.row ? [start] : search(start, occupied, limit2, target2, options);
 }
@@ -5787,15 +5787,15 @@ function contactOnRoute(point6, route, { reachX = 3.85, reachY = 4.128, minT = 0
     if (b2.t < minT || a.t > maxT) continue;
     let cut = clippedInterval(a, b2, point6.x - reachX, point6.y - reachY, point6.x + reachX, point6.y + reachY);
     if (!cut) continue;
-    let make2 = (u) => ({ x: mix(a.x, b2.x, u), y: mix(a.y, b2.y, u), z: mix(a.z, b2.z, u), t: mix(a.t, b2.t, u) }), begin2 = Math.max(cut[0], (minT - a.t) / (b2.t - a.t)), end = Math.min(cut[1], (maxT - a.t) / (b2.t - a.t));
-    if (begin2 > end) continue;
-    let p4 = nearestOnPiece(point6, make2(begin2), make2(end));
+    let make2 = (u) => ({ x: mix(a.x, b2.x, u), y: mix(a.y, b2.y, u), z: mix(a.z, b2.z, u), t: mix(a.t, b2.t, u) }), begin = Math.max(cut[0], (minT - a.t) / (b2.t - a.t)), end = Math.min(cut[1], (maxT - a.t) / (b2.t - a.t));
+    if (begin > end) continue;
+    let p4 = nearestOnPiece(point6, make2(begin), make2(end));
     p4.z > maxHeight || (!best2 || p4.distance < best2.distance) && (best2 = p4);
   }
   return best2 ? { ...best2, point: routePoint(route, best2.t), timeFraction: routeTimeAtT(route, best2.t) } : null;
 }
-function crossedRouteCells(route, { cols = PITCH_COLS, rows: rows3 = PITCH_ROWS, width = 116.052631578947, height = 80.3636363636364 } = {}) {
-  let entries = [], cw = width / cols, ch = height / rows3, xs = route.table.map((p4) => p4.x), ys = route.table.map((p4) => p4.y), epsilon = 1e-8, colMin = Math.max(0, Math.floor((Math.min(...xs) - epsilon) / cw)), colMax = Math.min(cols - 1, Math.floor((Math.max(...xs) + epsilon) / cw)), rowMin = Math.max(0, Math.floor((Math.min(...ys) - epsilon) / ch)), rowMax = Math.min(rows3 - 1, Math.floor((Math.max(...ys) + epsilon) / ch));
+function crossedRouteCells(route, { cols = PITCH_COLS, rows = PITCH_ROWS, width = 116.052631578947, height = 80.3636363636364 } = {}) {
+  let entries = [], cw = width / cols, ch = height / rows, xs = route.table.map((p4) => p4.x), ys = route.table.map((p4) => p4.y), epsilon = 1e-8, colMin = Math.max(0, Math.floor((Math.min(...xs) - epsilon) / cw)), colMax = Math.min(cols - 1, Math.floor((Math.max(...xs) + epsilon) / cw)), rowMin = Math.max(0, Math.floor((Math.min(...ys) - epsilon) / ch)), rowMax = Math.min(rows - 1, Math.floor((Math.max(...ys) + epsilon) / ch));
   for (let row5 = rowMin; row5 <= rowMax; row5++) for (let col2 = colMin; col2 <= colMax; col2++) {
     let first2 = 1 / 0, last = -1 / 0;
     for (let i = 1; i < route.table.length; i++) {
@@ -5861,8 +5861,8 @@ function tacticalSlotBonus(player, slot, transition = !1) {
   return c.order === "counter" && transition && ["forward-development", "depth-outlet"].includes(purpose) && (bonus += 20), c.strength * bonus;
 }
 function attackingArrangements(scene, actor) {
-  let dir9 = actor.side === 0 ? 1 : -1, ball = actor, proposals2 = [];
-  for (let p4 of scene.players.filter((p6) => p6.side === actor.side && p6.id !== actor.id && !p6.keeper)) {
+  let dir9 = actor.side === 0 ? 1 : -1, ball = actor, proposals = [];
+  for (let p4 of scene.players.filter((p5) => p5.side === actor.side && p5.id !== actor.id && !p5.keeper)) {
     let c = scene.coachResponses?.[p4.id] || p4.coachResponse;
     if (!c?.strength) continue;
     let role = /锋/.test(p4.role) ? "forward" : /中场|前腰|后腰|前卫/.test(p4.role) ? "midfield" : "defender", lane2 = c.focus === "right" ? p4.side === 0 ? 61.4545454545455 : 18.9090909090909 : c.focus === "left" ? p4.side === 0 ? 18.9090909090909 : 61.4545454545455 : ball.y >= 40.1818181818182 ? 62.6363636363636 : 17.7272727272727, target2, purpose;
@@ -5875,14 +5875,14 @@ function attackingArrangements(scene, actor) {
     } else if ((c.order === "attack" || c.order === "counter" && scene.justWonPossession) && role !== "defender")
       target2 = { x: p4.x + dir9 * PITCH_CW * 2, y: p4.y }, purpose = "attack-space";
     else continue;
-    target2 = snap(target2), !(D2(p4, target2) < PITCH_CW * 0.5 || Math.max(Math.abs(target2.x - p4.x) / PITCH_CW, Math.abs(target2.y - p4.y) / PITCH_CH) > 4.01) && proposals2.push({ playerId: p4.id, target: target2, purpose, strength: c.strength, unconfirmed: !0 });
+    target2 = snap(target2), !(D2(p4, target2) < PITCH_CW * 0.5 || Math.max(Math.abs(target2.x - p4.x) / PITCH_CW, Math.abs(target2.y - p4.y) / PITCH_CH) > 4.01) && proposals.push({ playerId: p4.id, target: target2, purpose, strength: c.strength, unconfirmed: !0 });
   }
-  return proposals2;
+  return proposals;
 }
-function plannedConnectionValue(scene, actor, candidate, proposals2) {
+function plannedConnectionValue(scene, actor, candidate, proposals) {
   let strength2 = scene.coachResponses?.[actor.id]?.strength || 0;
   if (!strength2 || candidate.type !== "pass" || candidate.clearanceKind) return { bonus: 0, available: 0 };
-  let side = actor.side, opponents = scene.players.filter((p4) => p4.side !== side), target2 = candidate.target, usable = proposals2.filter((p4) => p4.playerId !== candidate.receiverId && D2(target2, p4.target) >= 6 && D2(target2, p4.target) <= 23).filter((p4) => {
+  let side = actor.side, opponents = scene.players.filter((p4) => p4.side !== side), target2 = candidate.target, usable = proposals.filter((p4) => p4.playerId !== candidate.receiverId && D2(target2, p4.target) >= 6 && D2(target2, p4.target) <= 23).filter((p4) => {
     let dx = p4.target.x - target2.x, dy = p4.target.y - target2.y, dd = dx * dx + dy * dy;
     return !opponents.some((q) => {
       let t = ((q.x - target2.x) * dx + (q.y - target2.y) * dy) / dd;
@@ -5936,12 +5936,12 @@ function tacticalActionFeature(built, a) {
 function actionTacticalInfluence(built, a, coach) {
   let strength2 = clamp6(coach.strength || 0, 0, 1), transition = !!built.scene.justWonPossession, closeChance = built.shotScene?.oneOnOne && built.shotScene.centralWindow && built.location.depth <= 21, base3 = { version: TACTICAL_VERSION, order: coach.order, transition };
   if (!strength2 || a.type === "shoot" || a.category === "protect" || closeChance) return { ...base3, multiplier: 1, reason: closeChance ? "preserve-current-clear-chance" : strength2 ? "terminal or protection choice unchanged" : "no coach influence" };
-  let profile3 = TACTICAL_POLICY.profiles[coach.order];
-  if (!profile3) return { ...base3, multiplier: 1, reason: "unknown tactical profile" };
-  let feature = tacticalActionFeature(built, a), forward = (a.progress || 0) > 3.5, factor = profile3.actions[feature] ?? 1;
-  coach.order === "counter" && !transition && ["highLong", "groundLong", "carryForward", "dribbleForward", "through"].includes(feature) && (factor = 1 + (factor - 1) * 0.4), transition && forward && !a.clearanceKind && (factor *= profile3.transitionGain);
+  let profile2 = TACTICAL_POLICY.profiles[coach.order];
+  if (!profile2) return { ...base3, multiplier: 1, reason: "unknown tactical profile" };
+  let feature = tacticalActionFeature(built, a), forward = (a.progress || 0) > 3.5, factor = profile2.actions[feature] ?? 1;
+  coach.order === "counter" && !transition && ["highLong", "groundLong", "carryForward", "dribbleForward", "through"].includes(feature) && (factor = 1 + (factor - 1) * 0.4), transition && forward && !a.clearanceKind && (factor *= profile2.transitionGain);
   let multiplier = 1 + strength2 * (factor - 1);
-  return { ...base3, feature, styleFactor: factor, strength: strength2, multiplier, reason: profile3.label + "\uFF1A" + feature + "\uFF1B\u6309\u542C\u4EE4\u4E0E\u719F\u6089\u7A0B\u5EA6\u52A0\u6743\uFF0C\u4FDD\u7559\u5176\u4ED6\u9009\u62E9" };
+  return { ...base3, feature, styleFactor: factor, strength: strength2, multiplier, reason: profile2.label + "\uFF1A" + feature + "\uFF1B\u6309\u542C\u4EE4\u4E0E\u719F\u6089\u7A0B\u5EA6\u52A0\u6743\uFF0C\u4FDD\u7559\u5176\u4ED6\u9009\u62E9" };
 }
 function dutyTacticalInfluence(p4, slot, { attacking, transition, emergency, ball, target: target2 }) {
   let c = p4.coachResponse;
@@ -5956,11 +5956,11 @@ function dutyTacticalInfluence(p4, slot, { attacking, transition, emergency, bal
   return c.strength * bonus;
 }
 function tacticalDutyTargets(p4, slot, targets2, { attacking, ball }) {
-  let c = p4.coachResponse, profile3 = c?.strength && TACTICAL_POLICY.profiles[c.order];
-  if (!profile3 || !attacking || slot.extra.crossingRun || slot.extra.attackCover || slot.extra.attackMark) return targets2;
+  let c = p4.coachResponse, profile2 = c?.strength && TACTICAL_POLICY.profiles[c.order];
+  if (!profile2 || !attacking || slot.extra.crossingRun || slot.extra.attackCover || slot.extra.attackMark) return targets2;
   let dir9 = p4.side === 0 ? 1 : -1, anchor = slot.extra.supportAnchor || ball, out = [...targets2], step2 = TACTICAL_POLICY.actionThresholds.runStep, n = TACTICAL_POLICY.dutyShape;
-  if (slot.kind === "SUPPORT") for (let dx of profile3.supportDistances) for (let dy of [-n.supportLateral, n.supportLateral]) out.push({ x: anchor.x + dir9 * dx, y: anchor.y + dy });
-  if (slot.kind === "FORWARD_RUN") for (let dx of profile3.runDistances) for (let dy of [-step2, 0, step2]) out.push({ x: p4.x + dir9 * dx, y: p4.y + dy });
+  if (slot.kind === "SUPPORT") for (let dx of profile2.supportDistances) for (let dy of [-n.supportLateral, n.supportLateral]) out.push({ x: anchor.x + dir9 * dx, y: anchor.y + dy });
+  if (slot.kind === "FORWARD_RUN") for (let dx of profile2.runDistances) for (let dy of [-step2, 0, step2]) out.push({ x: p4.x + dir9 * dx, y: p4.y + dy });
   return out;
 }
 
@@ -5983,9 +5983,9 @@ function coordinationLevels(settings) {
 
 // src/game/coach-influence.js
 var clamp7 = (v, a, b2) => Math.max(a, Math.min(b2, v)), FIVE_TIER_OBEDIENCE = Object.freeze({ "-2": 0.15, "-1": 0.35, 0: 0.55, 1: 0.75, 2: 0.92 });
-function coachResponse({ settings = COACHING_DEFAULTS, side = 0, order = "attack", focus = "balanced", roll: roll4 = 0.5, personal = 0, prestige = null, hasPersona = !1 } = {}) {
-  let familiarity = settings.familiarity[side], discipline = settings.discipline[side], baseImpl = COACHING_NUMBERS.familiarity[familiarity], baseTier = clamp7(Math.round(Number(personal) || 0), -2, 2), obeyTier = clamp7(baseTier + (prestige == null ? 0 : (prestige - 30) / 50), -2, 2), lo = Math.floor(obeyTier), hi = Math.ceil(obeyTier), chance = FIVE_TIER_OBEDIENCE[lo] + (obeyTier - lo) * (FIVE_TIER_OBEDIENCE[hi] - FIVE_TIER_OBEDIENCE[lo]), teamShift = (COACHING_NUMBERS.discipline[discipline] - 0.6) * 0.45, probability2 = prestige != null ? chance : hasPersona ? clamp7((FIVE_TIER_OBEDIENCE[String(obeyTier)] ?? 0.55) + teamShift, 0.03, 0.98) : clamp7(COACHING_NUMBERS.discipline[discipline] + 0.15 * personal, 0.02, 0.98), heard = roll4 < probability2, implementation = hasPersona && baseImpl > 0 ? clamp7(baseImpl + Math.max(0, baseTier) * 0.12, 0, 1) : baseImpl;
-  return { order, focus, familiarity, discipline, personalDisciplineTier: obeyTier, probability: probability2, roll: roll4, heard, implementation, strength: heard ? implementation : 0, unit: "one response per player per action slot", personalObedienceUsed: !0 };
+function coachResponse({ settings = COACHING_DEFAULTS, side = 0, order = "attack", focus = "balanced", roll: roll3 = 0.5, personal = 0, prestige = null, hasPersona = !1 } = {}) {
+  let familiarity = settings.familiarity[side], discipline = settings.discipline[side], baseImpl = COACHING_NUMBERS.familiarity[familiarity], baseTier = clamp7(Math.round(Number(personal) || 0), -2, 2), obeyTier = clamp7(baseTier + (prestige == null ? 0 : (prestige - 30) / 50), -2, 2), lo = Math.floor(obeyTier), hi = Math.ceil(obeyTier), chance = FIVE_TIER_OBEDIENCE[lo] + (obeyTier - lo) * (FIVE_TIER_OBEDIENCE[hi] - FIVE_TIER_OBEDIENCE[lo]), teamShift = (COACHING_NUMBERS.discipline[discipline] - 0.6) * 0.45, probability2 = prestige != null ? chance : hasPersona ? clamp7((FIVE_TIER_OBEDIENCE[String(obeyTier)] ?? 0.55) + teamShift, 0.03, 0.98) : clamp7(COACHING_NUMBERS.discipline[discipline] + 0.15 * personal, 0.02, 0.98), heard = roll3 < probability2, implementation = hasPersona && baseImpl > 0 ? clamp7(baseImpl + Math.max(0, baseTier) * 0.12, 0, 1) : baseImpl;
+  return { order, focus, familiarity, discipline, personalDisciplineTier: obeyTier, probability: probability2, roll: roll3, heard, implementation, strength: heard ? implementation : 0, unit: "one response per player per action slot", personalObedienceUsed: !0 };
 }
 function preferenceMultiplier(value, config2) {
   let v = clamp7(value || 0, -2, 2), lo = Math.floor(v), hi = Math.ceil(v), table2 = config2.preferenceMultipliers;
@@ -6149,14 +6149,14 @@ function geometryLine(a, b2, opponents, radius = 2) {
   });
 }
 function geometryTransitRisk(a, b2, opponents, { loft = !1, config: config2 } = {}) {
-  let dx = b2.x - a.x, dy = b2.y - a.y, dd = dx * dx + dy * dy || 1, length2 = Math.sqrt(dd), rows3 = [];
+  let dx = b2.x - a.x, dy = b2.y - a.y, dd = dx * dx + dy * dy || 1, length2 = Math.sqrt(dd), rows = [];
   for (let p4 of opponents) {
     let t = ((p4.x - a.x) * dx + (p4.y - a.y) * dy) / dd;
     if (t <= 0.06 || t >= 0.96 || loft && t > 0.12 && t < 0.82) continue;
     let perpendicular = Math.hypot(p4.x - a.x - t * dx, p4.y - a.y - t * dy), reach = 2 + Math.min(config2.risk.maxReach, Math.max(0, length2 * t / config2.risk.nominalBallSpeed - config2.risk.reaction) * config2.risk.nominalRunSpeed), risk = Math.max(0, 1 - perpendicular / reach);
-    risk > 0 && rows3.push({ id: p4.id || p4.name, t, perpendicular, reach, risk });
+    risk > 0 && rows.push({ id: p4.id || p4.name, t, perpendicular, reach, risk });
   }
-  return { risk: rows3.reduce((n, p4) => n + p4.risk, 0), threats: rows3 };
+  return { risk: rows.reduce((n, p4) => n + p4.risk, 0), threats: rows };
 }
 function createOutletQualityCache(mates, opponents, side) {
   let direction = side === 0 ? 1 : -1, defenders = opponents.map((p4) => direction * p4.x).sort((a, b2) => b2 - a), cellOccupants = /* @__PURE__ */ new Map();
@@ -6218,10 +6218,10 @@ function normalise(options) {
   let sum = options.reduce((n, x) => n + x.weight, 0);
   return options.map((o) => ({ ...o, probability: sum ? o.weight / sum : 0 }));
 }
-function sample(options, draw3) {
+function sample(options, draw2) {
   let sum = 0;
   for (let o of options)
-    if (sum += o.probability, draw3 < sum) return o;
+    if (sum += o.probability, draw2 < sum) return o;
   return options.at(-1);
 }
 function safeKeeperOutlet(candidate, scene, actor, cfg) {
@@ -6305,8 +6305,8 @@ function buildIntentCandidates(input, cfg) {
       add3({ type: "carry", category, target: target2, path: path2, tacticalIntent: wideRun ? "wing-run" : null, moveIntent: contact ? "dribble" : "advance", utility, progress, pressure: tc, reason: "\u8BC4\u4EF7\u63A8\u8FDB\u76EE\u7684\u3001\u89D2\u5EA6\u53D8\u5316\u548C\u5F80\u8FD4\uFF1B\u524D\u573A\u4E0D\u5956\u52B1\u66F4\u5B89\u5168\u7684\u7A7A\u5F53" });
     }
   }
-  let waiting3 = s.waitingSupport === !0 || (s.previousDuties || []).some((t) => t.phaseSide === side && t.purpose === "short-support" && t.lastExecution !== "arrived"), manage = s.round / s.totalRounds >= cfg.lateFraction && s.score[side] > s.score[1 - side];
-  if (add3({ type: "carry", category: "protect", target: start, moveIntent: "protect", utility: pressure >= 2 ? -38 : waiting3 || manage ? 8 : -cfg.outlet.unpressuredProtectCost, progress: 0, reason: waiting3 || manage ? "\u7B49\u5F85\u63A5\u5E94\u6216\u672B\u6BB5\u9886\u5148\u63A7\u5C40\uFF0C\u4FDD\u7559\u539F\u5730\u62A4\u7403" : "\u6CA1\u6709\u660E\u786E\u7B49\u5F85\u6216\u63A7\u5C40\u76EE\u7684\uFF0C\u57FA\u7840\u8BC4\u4EF7\u964D\u4F4E\u539F\u5730\u62A4\u7403\u610F\u613F" }), actor.keeper || (side === 0 ? start.x : 116.052631578947 - start.x) < 58.0263157894737) {
+  let waiting2 = s.waitingSupport === !0 || (s.previousDuties || []).some((t) => t.phaseSide === side && t.purpose === "short-support" && t.lastExecution !== "arrived"), manage = s.round / s.totalRounds >= cfg.lateFraction && s.score[side] > s.score[1 - side];
+  if (add3({ type: "carry", category: "protect", target: start, moveIntent: "protect", utility: pressure >= 2 ? -38 : waiting2 || manage ? 8 : -cfg.outlet.unpressuredProtectCost, progress: 0, reason: waiting2 || manage ? "\u7B49\u5F85\u63A5\u5E94\u6216\u672B\u6BB5\u9886\u5148\u63A7\u5C40\uFF0C\u4FDD\u7559\u539F\u5730\u62A4\u7403" : "\u6CA1\u6709\u660E\u786E\u7B49\u5F85\u6216\u63A7\u5C40\u76EE\u7684\uFF0C\u57FA\u7840\u8BC4\u4EF7\u964D\u4F4E\u539F\u5730\u62A4\u7403\u610F\u613F" }), actor.keeper || (side === 0 ? start.x : 116.052631578947 - start.x) < 58.0263157894737) {
     let ownBox = inGridPenaltyArea(side, start), intent = outletIntent({ ownDepth: ownDepth2, ownBox, pressure: kickPressure, nearThreat: ownDepth2 <= 21 && tacticalPressure(start, opponents, side, 2).count > 0 });
     if (actor.keeper) {
       let nearPressers = opponents.filter((p4) => G(p4, start) <= 2);
@@ -6358,14 +6358,14 @@ function buildIntentCandidates(input, cfg) {
   }
   let ordinary = all.filter((a) => a.type === "pass" && !a.clearanceKind), bp = cfg.backpass;
   if (bp) {
-    let safe = (a) => a.pressure <= 1 && (a.passRisk?.risk ?? 1 / 0) < bp.riskLimit && a.passRisk?.outlet.hasExit, shortExit = ordinary.some((a) => D3(start, a.target) <= bp.shortOutletMax && dir9 * (C(a.target).col - C(start).col) * PITCH_CW >= -bp.freeRetreat && safe(a)), direct2 = new Set(ordinary.filter((a) => safe(a)).map((a) => a.receiverId));
+    let safe = (a) => a.pressure <= 1 && (a.passRisk?.risk ?? 1 / 0) < bp.riskLimit && a.passRisk?.outlet.hasExit, shortExit = ordinary.some((a) => D3(start, a.target) <= bp.shortOutletMax && dir9 * (C(a.target).col - C(start).col) * PITCH_CW >= -bp.freeRetreat && safe(a)), direct = new Set(ordinary.filter((a) => safe(a)).map((a) => a.receiverId));
     for (let a of ordinary) {
       let retreat = Math.max(0, -dir9 * (C(a.target).col - C(start).col) * PITCH_CW), excess = Math.max(0, retreat - bp.freeRetreat), raw = excess * bp.costPerMetre[zone] * (cfg.longBackpassMultipliers?.[side] ?? 1);
       if (!excess) {
         a.backpass = { retreatMetres: retreat, excessMetres: 0, rawCost: 0, reduction: 0, netCost: 0, reasons: [] };
         continue;
       }
-      let receiver = mates.find((p4) => p4.id === a.receiverId), line2 = Math.max(dir9 * a.target.x, ...passOpponents.map((p4) => dir9 * p4.x).sort((x, y) => y - x).slice(1, 2), dir9 * 58.0263157894737), exits = mates.filter((p4) => p4.id !== a.receiverId && !p4.stunned && dir9 * (p4.x - a.target.x) >= bp.forwardProgress && D3(a.target, p4) <= 28 && dir9 * p4.x <= line2 + 0.01 && crowd(p4) <= 1 && geometryTransitRisk(a.target, p4, passOpponents, { config: cfg }).risk < bp.riskLimit), newExits = exits.filter((p4) => !direct2.has(p4.id) && dir9 * (p4.x - start.x) >= -bp.freeRetreat), reasons = [], reduction = 0, landingSafe = receiver && !receiver.stunned && a.pressure <= 1 && (a.passRisk?.risk ?? 1 / 0) < bp.riskLimit;
+      let receiver = mates.find((p4) => p4.id === a.receiverId), line2 = Math.max(dir9 * a.target.x, ...passOpponents.map((p4) => dir9 * p4.x).sort((x, y) => y - x).slice(1, 2), dir9 * 58.0263157894737), exits = mates.filter((p4) => p4.id !== a.receiverId && !p4.stunned && dir9 * (p4.x - a.target.x) >= bp.forwardProgress && D3(a.target, p4) <= 28 && dir9 * p4.x <= line2 + 0.01 && crowd(p4) <= 1 && geometryTransitRisk(a.target, p4, passOpponents, { config: cfg }).risk < bp.riskLimit), newExits = exits.filter((p4) => !direct.has(p4.id) && dir9 * (p4.x - start.x) >= -bp.freeRetreat), reasons = [], reduction = 0, landingSafe = receiver && !receiver.stunned && a.pressure <= 1 && (a.passRisk?.risk ?? 1 / 0) < bp.riskLimit;
       landingSafe && pressure >= bp.pressureMinimum && !shortExit && (reduction += bp.escapeReduction, reasons.push("\u5305\u5939\u4E0B\u65E0\u53EF\u7528\u77ED\u51FA\u53E3\uFF0C\u957F\u56DE\u4F20\u89E3\u9664\u56F0\u5883")), landingSafe && newExits.length && (reduction += bp.newOutletReduction, reasons.push("\u63A5\u7403\u540E\u53EF\u8FDE\u63A5\u6B64\u524D\u4E0D\u53EF\u76F4\u8FBE\u7684\u5411\u524D\u63A5\u5E94\u70B9")), landingSafe && Math.abs(a.target.y - start.y) >= bp.switchWidth && newExits.length && (reduction += bp.switchReduction, reasons.push("\u8DE8\u4FA7\u8F6C\u79FB\u540E\u5B58\u5728\u5B9E\u9645\u5411\u524D\u51FA\u53E3")), landingSafe && s.round / s.totalRounds >= cfg.lateFraction && s.score[side] > s.score[1 - side] && (reduction += bp.lateLeadReduction, reasons.push("\u9886\u5148\u672B\u6BB5\u6709\u63A7\u7403\u7BA1\u7406\u6536\u76CA")), reduction = Math.min(bp.maxReduction, reduction);
       let net = raw * (1 - reduction);
       a.utility -= net, a.backpass = { retreatMetres: retreat, excessMetres: excess, zone, rate: bp.costPerMetre[zone], rawCost: raw, reduction, netCost: net, shortExitAvailable: shortExit, forwardExitIds: exits.map((p4) => p4.id), newForwardExitIds: newExits.map((p4) => p4.id), reasons }, a.reason += "\uFF1B\u957F\u56DE\u64A4\u6309\u533A\u57DF\u627F\u62C5\u573A\u5730\u635F\u5931\uFF0C\u771F\u5B9E\u8131\u56F0/\u65B0\u51FA\u53E3/\u63A7\u5C40\u6536\u76CA\u53EA\u51CF\u514D\u90E8\u5206\u6210\u672C";
@@ -6448,8 +6448,8 @@ function chooseIntent(input, cfg, draws = { coach: 0.5, category: 0.5, target: 0
   let passFamilies = normalisePassFamilies(built.candidates), categories = [];
   for (let [category2, options] of groups) {
     if (!options.length) continue;
-    let sorted = options.slice().sort((a, b2) => b2.contextUtility - a.contextUtility), base3 = options.reduce((n, a) => n + a.weight, 0) / (category2 === "pass" ? passFamilies : options.length), weight2 = base3 * preferenceMultiplier(prefs[category2], cfg);
-    category2 === "shoot" && (weight2 = Math.max(...options.map((a) => a.shotWeight)) * shotPreference(prefs.xFinish)), categories.push({ category: category2, weight: weight2, baseWeight: base3, options: normalise(options) });
+    let sorted = options.slice().sort((a, b2) => b2.contextUtility - a.contextUtility), base3 = options.reduce((n, a) => n + a.weight, 0) / (category2 === "pass" ? passFamilies : options.length), weight = base3 * preferenceMultiplier(prefs[category2], cfg);
+    category2 === "shoot" && (weight = Math.max(...options.map((a) => a.shotWeight)) * shotPreference(prefs.xFinish)), categories.push({ category: category2, weight, baseWeight: base3, options: normalise(options) });
   }
   let shot = categories.find((c) => c.category === "shoot"), cont = categories.filter((c) => c.category !== "shoot"), clear = shot?.options.some((a) => a.clearSmallBox), reference = cfg.choice.continueReference, bestPass = Math.max(0, ...cont.filter((c) => c.category === "pass").flatMap((c) => c.options.map((a) => a.shotReferenceUtility ?? a.utility))), bestCarry = Math.max(0, ...cont.filter((c) => ["carry", "dribble"].includes(c.category)).flatMap((c) => c.options.map((a) => a.shotReferenceUtility ?? a.utility))), bestContinuation = Math.max(bestPass, bestCarry), alternativeCost = clear ? 1 : 1 + clip2((bestPass - cfg.shoot.alternativeReference) / cfg.shoot.alternativeScale, 0, cfg.shoot.alternativeMaximum) + 0.35 * clip2((bestCarry - 80) / 80, 0, 1), windowCost = built.shotScene.freeAdvance ? 1 + Math.min(cfg.shootScene.advanceCostMaximum, built.shotScene.advanceGain * cfg.shootScene.advanceCostGain) : 1, pShot = shot ? shot.weight / windowCost / (shot.weight / windowCost + cfg.choice.continueReference * shotPreference(-prefs.xFinish) * alternativeCost) : 0;
   clear && (pShot = Math.max(pShot, cfg.shoot.clearSmallBoxMinimum));
@@ -6562,8 +6562,8 @@ function finishWindow(scene) {
     gain >= cfg.materialAdvanceGain && geometricPath(a, target2, scene.players, { side, maxSteps: 1 }) && !opponents.some((p4) => Math.max(Math.abs(p4.x - target2.x) / PITCH_CW, Math.abs(p4.y - target2.y) / PITCH_CH) <= 1) && improve.push({ target: target2, gain });
   }
   if (improve.length && !loc.smallBox && !keeperClosing && !chasers) return { active: !1, reason: "one-step-materially-improves-angle", improve, grid: base3 };
-  let preference2 = a.preferences?.shoot || 0, minimumProbability = Math.max(0.85, Math.min(cfg.maximumProbability, cfg.minimumProbability + preference2 * cfg.preferenceStep));
-  return { active: !0, reason: loc.smallBox ? "clear-close-range-window" : keeperClosing ? "keeper-closing-shoot-now" : chasers ? "finish-before-recovery" : "clear-box-finishing-window", depth: loc.depth, grid: base3, preference: preference2, minimumProbability, targets: open.map((s) => s.target), abilityUsed: !1 };
+  let preference = a.preferences?.shoot || 0, minimumProbability = Math.max(0.85, Math.min(cfg.maximumProbability, cfg.minimumProbability + preference * cfg.preferenceStep));
+  return { active: !0, reason: loc.smallBox ? "clear-close-range-window" : keeperClosing ? "keeper-closing-shoot-now" : chasers ? "finish-before-recovery" : "clear-box-finishing-window", depth: loc.depth, grid: base3, preference, minimumProbability, targets: open.map((s) => s.target), abilityUsed: !1 };
 }
 
 // src/game/config/contact.default.js
@@ -6782,8 +6782,8 @@ function simpleCandidates(c, validate) {
       if (Object.assign(plan, { kind: "pass", ownerId: b2.id, receiverId: b2.id, landing: plan.positions[b2.id], route }), mode) {
         let options = [];
         for (let i = 70; i <= 98; i++) {
-          let t2 = i / 100, p6 = routePoint(route, t2);
-          p6.z < (mode === "header" ? 1.35 : 0.4) || p6.z > (mode === "header" ? 2.7 : 1.3) || G2(plan.positions[b2.id], p6) > 1 || D4(plan.positions[b2.id], p6) > 8.2 || options.push({ t: t2, p: p6 });
+          let t2 = i / 100, p5 = routePoint(route, t2);
+          p5.z < (mode === "header" ? 1.35 : 0.4) || p5.z > (mode === "header" ? 2.7 : 1.3) || G2(plan.positions[b2.id], p5) > 1 || D4(plan.positions[b2.id], p5) > 8.2 || options.push({ t: t2, p: p5 });
         }
         if (!options.length)
           return record(c, requested, "rejected", "aerial-contact-height"), result;
@@ -6812,7 +6812,7 @@ function simpleCandidates(c, validate) {
       let to = e.target, plan = clone2(original), bp = path(b2, to, plan.positions, c.players);
       if (bp) {
         plan.positions[b2.id] = bp.at(-1), plan.paths[b2.id] = bp;
-        let straight = buildBallRoute(e.start, to, { apex: 0 }), direct2 = crossedRouteCells(straight), marked = opponents.filter((p4) => direct2.some((v) => key2(p4.to) === v.col + "," + v.row) && closestOnRoute(p4.to, straight).distance < 3);
+        let straight = buildBallRoute(e.start, to, { apex: 0 }), direct = crossedRouteCells(straight), marked = opponents.filter((p4) => direct.some((v) => key2(p4.to) === v.col + "," + v.row) && closestOnRoute(p4.to, straight).distance < 3);
         if (marked.length) for (let bend of [-8, 8, -6, 6, -10, 10]) {
           let length2 = D4(e.start, to);
           if (Math.abs(bend) > length2 * 0.45) continue;
@@ -6859,7 +6859,7 @@ function simpleGuaranteed(c, validate) {
 function simpleRecipeCandidates(g, selection) {
   let a = g.state.carrier;
   if (!a || g.state.pendingAerial || g.state.event || g.v415Rules().pending || g.state.v434Preparation) return [];
-  let s = g.vNextScene(a), p4 = s.players.find((p6) => p6.id === pid(a)), mates = s.players.filter((q) => q.side === a.side && !q.keeper && q.id !== p4.id), enemies = s.players.filter((q) => q.side !== a.side && !q.keeper), front = enemies.filter((d) => G2(p4, d) <= 1 && dir3(a.side) * (d.x - p4.x) >= -CW * 0.15), out = [], skills2 = a.spectacleSkills || [], offer = (id6, step2, members = {}, extra2 = {}) => {
+  let s = g.vNextScene(a), p4 = s.players.find((p5) => p5.id === pid(a)), mates = s.players.filter((q) => q.side === a.side && !q.keeper && q.id !== p4.id), enemies = s.players.filter((q) => q.side !== a.side && !q.keeper), front = enemies.filter((d) => G2(p4, d) <= 1 && dir3(a.side) * (d.x - p4.x) >= -CW * 0.15), out = [], skills2 = a.spectacleSkills || [], offer = (id6, step2, members = {}, extra2 = {}) => {
     if (!["C01", "A01", "C02"].includes(id6)) return;
     let performerId = p4.id, qualified = !0;
     g.state.simpleEntryInputLog ??= [], g.state.simpleEntryInputLog.push({ event: g.state.actionHistory.length + 1, actor: p4.id, performer: performerId, id: id6, skill: qualified });
@@ -7099,7 +7099,7 @@ var CW2 = PITCH_CW, CH2 = PITCH_CH, pt = (c, r) => ({ x: (c + 0.5) * CW2, y: (r 
   return Math.max(Math.abs(c.c - d.c), Math.abs(c.r - d.r));
 }, offset = (p4) => Math.abs(p4.y - 40.1818181818182);
 var pass = (receiver, target2, extra2 = {}) => ({ type: "pass", mode: "space", receiverId: receiver.id, target: snap2(target2), loft: !1, ...extra2 });
-function rolesFor(g, c, stage2 = 0) {
+function rolesFor(g, c, stage = 0) {
   let actor = g.state.carrier || g.state.pendingAerial?.receiver, side = c.side, s = actor ? g.vNextScene(actor) : { players: g.teams.flat().map((p4) => ({ id: id2(p4), side: p4.side, keeper: p4.num === 1, ...snap2(g.playerPoint(p4)) })) }, players = s.players, ball = snap2(actor ? g.playerPoint(actor) : { x: g.state.ball.tx, y: g.state.ball.ty }), reserved = new Set(players.map(key4)), roles2 = [], mates = players.filter((p4) => p4.side === side && !p4.keeper && p4.id !== s.actorId), add3 = (pool, purpose, kind, label2, partner = null) => {
     let options = pool.filter((p4) => !roles2.some((r3) => r3.id === p4.id)).flatMap((p4) => relationshipTargets(s, p4, { purpose, ball, partner, reserved, config: g.DECISION_CONFIG }).map((q) => ({ ...q, p: p4 }))).sort((a, b2) => b2.score - a.score), best2 = options[0];
     if (!best2) return null;
@@ -7112,8 +7112,8 @@ function rolesFor(g, c, stage2 = 0) {
       let near = mates.slice().sort((a, b2) => D5(a, ball) - D5(b2, ball)), support = add3(near.slice(1, 5), "outlet", "SUPPORT", "second-ball-outlet");
       add3(mates, "cover", "COVER", "protect-after-loose-ball", support);
     } else if (c.template === "RD03") {
-      let receiver = players.filter((p4) => p4.side !== side && !p4.keeper && p4.id !== s.actorId && D5(p4, ball) < 32).sort((a, b2) => dep(b2, 1 - side) - dep(a, 1 - side))[0], mark2 = receiver && add3(mates, "mark", "MARK", "close-forward-outlet", receiver);
-      add3(mates, "cover", "COVER", "protect-behind-pressure", mark2);
+      let receiver = players.filter((p4) => p4.side !== side && !p4.keeper && p4.id !== s.actorId && D5(p4, ball) < 32).sort((a, b2) => dep(b2, 1 - side) - dep(a, 1 - side))[0], mark = receiver && add3(mates, "mark", "MARK", "close-forward-outlet", receiver);
+      add3(mates, "cover", "COVER", "protect-behind-pressure", mark);
     } else {
       let press = add3(mates, "press", "APPROACH", c.template === "RD02" ? "press-from-inside" : "front-pressure");
       add3(mates, "cover", "COVER", "protect-behind-pressure", press);
@@ -7127,7 +7127,7 @@ function rolesFor(g, c, stage2 = 0) {
 function newCandidates(g) {
   let a = g.state.carrier;
   if (!a || g.state.event || g.state.pendingAerial || g.v415Rules().pending || g.state.v434Preparation) return [];
-  let s = g.vNextScene(a), p4 = s.players.find((p6) => p6.id === id2(a)), side = a.side, ds = dir5(side), depth4 = dep(p4, side), mates = s.players.filter((q) => q.side === side && !q.keeper && q.id !== p4.id), near = mates.filter((q) => D5(p4, q) >= 6 && D5(p4, q) <= 26).sort((a2, b2) => D5(p4, a2) - D5(p4, b2)), enemies = s.players.filter((q) => q.side !== side && !q.keeper), pressure = enemies.some((q) => G3(p4, q) <= 2 && ds * (q.x - p4.x) >= -1), forward = mates.filter((q) => dep(q, side) > depth4 && D5(p4, q) < 40).sort((a2, b2) => D5(p4, a2) - D5(p4, b2)), wide2 = near.find((q) => offset(q) >= 14), support = near[0], out = [], offer = (template, step2, members = {}) => {
+  let s = g.vNextScene(a), p4 = s.players.find((p5) => p5.id === id2(a)), side = a.side, ds = dir5(side), depth4 = dep(p4, side), mates = s.players.filter((q) => q.side === side && !q.keeper && q.id !== p4.id), near = mates.filter((q) => D5(p4, q) >= 6 && D5(p4, q) <= 26).sort((a2, b2) => D5(p4, a2) - D5(p4, b2)), enemies = s.players.filter((q) => q.side !== side && !q.keeper), pressure = enemies.some((q) => G3(p4, q) <= 2 && ds * (q.x - p4.x) >= -1), forward = mates.filter((q) => dep(q, side) > depth4 && D5(p4, q) < 40).sort((a2, b2) => D5(p4, a2) - D5(p4, b2)), wide2 = near.find((q) => offset(q) >= 14), support = near[0], out = [], offer = (template, step2, members = {}) => {
     if (!step2) return;
     let receiver = s.players.find((q) => q.id === step2.receiverId);
     if (step2.type === "pass" && (!receiver || !allowsAttackingPass(side, p4, step2.target, { cutback: step2.tacticalIntent === "cutback" }))) return;
@@ -7156,10 +7156,10 @@ function newCandidates(g) {
   }
   return out;
 }
-function nextAction(g, c, stage2) {
+function nextAction(g, c, stage) {
   let a = g.state.carrier;
   if (!a) return null;
-  let s = g.vNextScene(a), p4 = s.players.find((p6) => p6.id === id2(a)), side = a.side, mates = s.players.filter((q) => q.side === side && !q.keeper && q.id !== p4.id), forward = mates.filter((q) => dep(q, side) > dep(p4, side) + CW2 * 0.3 && D5(p4, q) >= 6 && D5(p4, q) < 40).sort((a2, b2) => D5(p4, a2) - D5(p4, b2));
+  let s = g.vNextScene(a), p4 = s.players.find((p5) => p5.id === id2(a)), side = a.side, mates = s.players.filter((q) => q.side === side && !q.keeper && q.id !== p4.id), forward = mates.filter((q) => dep(q, side) > dep(p4, side) + CW2 * 0.3 && D5(p4, q) >= 6 && D5(p4, q) < 40).sort((a2, b2) => D5(p4, a2) - D5(p4, b2));
   if (finishWindow(s).active) return { type: "shoot", target: { x: side ? 0 : 116.052631578947, y: 40.1818181818182 }, terminal: !0 };
   let receiver = forward.find((q) => q.id === c.members.runner) || forward[0];
   if (receiver) return { ...pass(receiver, receiver, { tacticalIntent: dep(receiver, side) > dep(p4, side) + CW2 ? "through-pass" : void 0 }), terminal: !0 };
@@ -7167,14 +7167,14 @@ function nextAction(g, c, stage2) {
   let run = relationshipTargets(s, p4, { purpose: "run", ball: p4, config: g.DECISION_CONFIG })[0];
   return run ? { type: "carry", moveIntent: "dribble", target: run.target, terminal: !0 } : null;
 }
-function rank(g, cs, fixture, event16, book2) {
+function rank(g, cs, fixture, event16, book) {
   return cs.sort((a, b2) => {
     let score = (c) => {
-      let recent = book2.filter((q) => q.template === c.template && q.event > event16 - 24).length, side = c.side, actor = g.state.carrier, scene = actor ? g.vNextScene(actor) : null, person = scene?.coachResponses?.[Object.values(c.members || {})[0] || g.teams[side].find((p4) => p4.num !== 1) && id2(g.teams[side].find((p4) => p4.num !== 1))], strength2 = person?.strength || 0, style = g.state.coachOrders[side], styleFit = style === "wing" && ["CA01", "CA02", "RA03", "CA05"].includes(c.template) || style === "possession" && ["RA01", "RA02", "CA03", "CA04"].includes(c.template) || style === "counter" && ["CA06", "RA05", "RD04"].includes(c.template) || ["defend", "attack"].includes(style) && c.template.startsWith("RD") ? 1 + strength2 : 1, base3 = c.single ? 0.9 : c.template.startsWith("CA") ? 2 : 1.3, requested = prefersRoutine(g.state, side, c.template), actorProfile = scene?.players.find((p4) => p4.id === scene.actorId), personal = actorProfile && actorProfile.side === side ? preferenceMultiplier(actorProfile.preferences?.[c.step?.type === "carry" ? "dribble" : "pass"] || 0, g.DECISION_CONFIG) : 1;
+      let recent = book.filter((q) => q.template === c.template && q.event > event16 - 24).length, side = c.side, actor = g.state.carrier, scene = actor ? g.vNextScene(actor) : null, person = scene?.coachResponses?.[Object.values(c.members || {})[0] || g.teams[side].find((p4) => p4.num !== 1) && id2(g.teams[side].find((p4) => p4.num !== 1))], strength2 = person?.strength || 0, style = g.state.coachOrders[side], styleFit = style === "wing" && ["CA01", "CA02", "RA03", "CA05"].includes(c.template) || style === "possession" && ["RA01", "RA02", "CA03", "CA04"].includes(c.template) || style === "counter" && ["CA06", "RA05", "RD04"].includes(c.template) || ["defend", "attack"].includes(style) && c.template.startsWith("RD") ? 1 + strength2 : 1, base3 = c.single ? 0.9 : c.template.startsWith("CA") ? 2 : 1.3, requested = prefersRoutine(g.state, side, c.template), actorProfile = scene?.players.find((p4) => p4.id === scene.actorId), personal = actorProfile && actorProfile.side === side ? preferenceMultiplier(actorProfile.preferences?.[c.step?.type === "carry" ? "dribble" : "pass"] || 0, g.DECISION_CONFIG) : 1;
       return -Math.log(Math.max(1e-9, hash(fixture.seed, event16, c.template, Object.values(c.members || {}).join(","), "priority"))) * (1 + recent * (requested ? 0.2 : 0.5)) / (base3 * styleFit * personal * (c.preferenceWeight || 1) * (requested ? 6 : 1));
     }, rarity = (c) => {
       if (!c.exp) return 1;
-      let used = book2.filter((q) => q.template === c.template).length;
+      let used = book.filter((q) => q.template === c.template).length;
       return (isRare(c.exp) ? 0.5 : 1) * (used === 0 ? 0.65 : 1 + Math.min(1, used * 0.12));
     }, competition = (c) => c.exp && isRare(c.exp) ? 1 / FREQUENCY.rareCompetitionWeight : 1;
     return score(a) * rarity(a) * competition(a) - score(b2) * rarity(b2) * competition(b2);
@@ -7194,23 +7194,23 @@ function rehearseSimple(g, c, fixture, event16) {
   try {
     g.state.routinePlan = { id: c.template, side: c.side, roles: [] };
     let count = c.bottom || ["C19", "C18", "C12", "N01", "A05", "A08", "N03"].includes(c.exp) ? 2 : 1;
-    for (let stage2 = 0; stage2 < count; stage2++) {
+    for (let stage = 0; stage < count; stage++) {
       if (["halftime", "end"].includes(g.state.phase)) throw Error("phase-boundary");
       if (g.state.phase === "tactics" && g.advanceRound(), g.state.event) throw Error("unexpected-event");
       let native = !1, step2;
-      if (stage2 === 1 && !g.state.pendingAerial && g.state.carrier && finishWindow(g.vNextScene(g.state.carrier)).active && !c.finishAfter)
+      if (stage === 1 && !g.state.pendingAerial && g.state.carrier && finishWindow(g.vNextScene(g.state.carrier)).active && !c.finishAfter)
         g.state.routineTerminal = !0, g.chooseAutoAction(g.state.nextSide), native = !0;
-      else if (stage2 === 1 && c.finishAfter) {
+      else if (stage === 1 && c.finishAfter) {
         let actor = g.state.carrier;
         if (!actor || actor.side !== c.side) throw Error("finish-possession");
         g.state.routineTerminal = !0, g.vNextBegin({ side: c.side, actor, type: "shoot", target: { x: c.side ? 0 : 116.052631578947, y: 40.1818181818182 }, result: {}, description: "\u9884\u6F14\u7EC8\u7ED3", decision: { type: "simple-native-finish", wholeFlowTerminal: !0 } }), native = !0;
-      } else if (stage2 === 1 && ["C18", "C19"].includes(c.exp)) {
+      } else if (stage === 1 && ["C18", "C19"].includes(c.exp)) {
         if (!g.state.pendingAerial) throw Error("missing-aerial-continuation");
         g.state.simpleCommittedFinish = { id: c.exp, side: c.side, event: g.state.actionHistory.length + 1 }, g.state.routineTerminal = !0, g.chooseAutoAction(g.state.nextSide), native = !0;
       } else {
         let actor = g.state.carrier;
         if (!actor || actor.side !== c.side) throw Error("possession-changed");
-        if (stage2 === 0) step2 = c.step;
+        if (stage === 0) step2 = c.step;
         else if (c.bottom) {
           let b2 = g.teams.flat().find((p4) => id2(p4) === c.members.finisher), at2 = g.playerPoint(actor), feet = g.playerPoint(b2);
           step2 = { type: "pass", receiverId: id2(b2), target: c.finishTarget || { x: feet.x, y: feet.y }, mode: "space", tacticalIntent: "cutback" };
@@ -7218,7 +7218,7 @@ function rehearseSimple(g, c, fixture, event16) {
           let b2 = g.teams.flat().find((p4) => id2(p4) === (c.exp === "N01" ? c.members.finisher : c.members.origin));
           step2 = { type: "pass", receiverId: id2(b2), target: g.playerPoint(b2), mode: "feet" };
         }
-        let receiver = step2.receiverId && g.teams.flat().find((p4) => id2(p4) === step2.receiverId), ci = { template: c.template, sceneId: c.exp, stage: stage2, members: c.members, forecast: { preparation: [] }, action: step2, aerialMode: step2.aerialMode, runTarget: c.runTarget };
+        let receiver = step2.receiverId && g.teams.flat().find((p4) => id2(p4) === step2.receiverId), ci = { template: c.template, sceneId: c.exp, stage, members: c.members, forecast: { preparation: [] }, action: step2, aerialMode: step2.aerialMode, runTarget: c.runTarget };
         g.vNextBegin({ side: c.side, actor, type: step2.type, target: step2.target, result: step2.type === "pass" ? { receiver, receiveSpot: step2.target, mode: step2.mode || "space", loft: !!step2.loft, aerialMode: step2.aerialMode, tacticalIntent: step2.tacticalIntent } : { moveIntent: "dribble", requestedTarget: step2.target }, description: "\u9694\u79BB\u9884\u6F14 \xB7 " + c.exp, decision: { type: "simple-entry-experiment", chainIntent: ci, wholeFlowTerminal: !1 } });
       }
       let e = g.state.event;
@@ -7234,13 +7234,13 @@ function rehearseSimple(g, c, fixture, event16) {
         let d = HIGHLIGHT_CATALOG.find((d2) => d2.id === c.exp);
         e.trace.spectacles ??= [], e.trace.spectacles.some((s) => s.side === c.side) || e.trace.spectacles.push({ id: c.exp, name: d.name, side: c.side, participants: [id2(e.actor)], participantNames: [name(e.actor)], nativeOnly: !0, verifiedOutcome: e.result.outcome, scope: "\u672C\u6B21\u6280\u672F\u653B\u95E8\uFF0C\u8FDB\u7403\u6309\u539F\u751F\u7ED3\u7B97", phases: ["\u524D\u7F6E\u914D\u5408\u5DF2\u5B8C\u6210", "\u7ACB\u5373\u7EC8\u7ED3", "\u5C04\u95E8\u539F\u751F\u7ED3\u7B97"] });
       }
-      e.trace.routine = { version: "simple-entry-experiment", id: c.template, name: HIGHLIGHT_CATALOG.find((d) => d.id === c.exp)?.name, side: c.side, startEvent: event16, stage: stage2 + 1, wholeFlowPrecomputed: !0, finalContestNative: native, guaranteedIntermediate: !native, relativePositions: !0, members: c.members, preparation: [], roles: [], simpleEntry: c.exp }, frames.push({ before: checkpoint(g), expected: null });
+      e.trace.routine = { version: "simple-entry-experiment", id: c.template, name: HIGHLIGHT_CATALOG.find((d) => d.id === c.exp)?.name, side: c.side, startEvent: event16, stage: stage + 1, wholeFlowPrecomputed: !0, finalContestNative: native, guaranteedIntermediate: !native, relativePositions: !0, members: c.members, preparation: [], roles: [], simpleEntry: c.exp }, frames.push({ before: checkpoint(g), expected: null });
       for (let t of [0, 0.5, 1])
         e.elapsed = e.duration * t, g.updateEventMotion(e);
       g.finishEvent();
       let r = g.state.actionHistory.at(-1), bad = Object.entries(r.checks || {}).filter(([k, v]) => v === !1 && k !== "samplesTruncated");
       if (bad.length) throw Error("native-check:" + bad.map((q) => q[0]).join(","));
-      if (steps.push({ event: r.eventId, action: r.action, outcome: r.result.outcome, side: r.side, start: { ...r.start }, landing: { ...r.result.landing }, actualShot: r.result.aerialAttempt?.actualShot, aerialMode: r.result.aerialAttempt?.mode }), frames.at(-1).expected = { action: r.action, outcome: r.result.outcome, side: r.side, actorId: id2(e.actor), positions: g.teams.flat().map((p4) => ({ id: id2(p4), x: p4.tx, y: p4.ty })), score: [...g.state.score] }, native ? terminal = { outcome: r.result.outcome, action: r.action, actualShot: r.action === "shoot" && r.result.aerialAttempt?.actualShot !== !1 } : (count === 1 || stage2 === 1) && (terminal = { outcome: r.result.outcome, action: r.action }), stage2 === 0 && count > 1 && r.result.outcome !== "aerial_pending" && g.state.carrier?.side !== c.side) throw Error("intermediate-possession");
+      if (steps.push({ event: r.eventId, action: r.action, outcome: r.result.outcome, side: r.side, start: { ...r.start }, landing: { ...r.result.landing }, actualShot: r.result.aerialAttempt?.actualShot, aerialMode: r.result.aerialAttempt?.mode }), frames.at(-1).expected = { action: r.action, outcome: r.result.outcome, side: r.side, actorId: id2(e.actor), positions: g.teams.flat().map((p4) => ({ id: id2(p4), x: p4.tx, y: p4.ty })), score: [...g.state.score] }, native ? terminal = { outcome: r.result.outcome, action: r.action, actualShot: r.action === "shoot" && r.result.aerialAttempt?.actualShot !== !1 } : (count === 1 || stage === 1) && (terminal = { outcome: r.result.outcome, action: r.action }), stage === 0 && count > 1 && r.result.outcome !== "aerial_pending" && g.state.carrier?.side !== c.side) throw Error("intermediate-possession");
     }
     if (!terminal) throw Error("no-terminal");
     return { ok: !0, frames, steps, terminal };
@@ -7267,25 +7267,25 @@ function rehearse(g, c, fixture, event16, captureAfter = !0) {
   let terminal = null;
   try {
     let selected = clone3(c), limit2 = c.single ? 1 : 3;
-    for (let stage2 = 0; stage2 < limit2; stage2++) {
+    for (let stage = 0; stage < limit2; stage++) {
       if (g.state.phase === "halftime" || g.state.phase === "end") throw Error("phase-boundary");
       if (boundary(g), g.state.event) throw Error("unscheduled-event");
-      let legacy2 = c.template.startsWith("CA"), roles2 = legacy2 ? [] : rolesFor(g, selected, stage2);
+      let legacy2 = c.template.startsWith("CA"), roles2 = legacy2 ? [] : rolesFor(g, selected, stage);
       if (!legacy2 && roles2.length < 2) throw Error("less-than-two-support-duties");
       c.roles = roles2;
       let recipe = { id: c.template, name: CATALOG[c.template].name, side: c.side, roles: roles2 };
       g.state.routinePlan = recipe;
       let step2, nativeFinal = !1;
-      if (c.single || stage2 > 0 && g.state.carrier && finishWindow(g.vNextScene(g.state.carrier)).active)
+      if (c.single || stage > 0 && g.state.carrier && finishWindow(g.vNextScene(g.state.carrier)).active)
         g.state.routineTerminal = !0, g.chooseAutoAction(g.state.nextSide), nativeFinal = !0, step2 = { terminal: !0 };
       else if (g.state.pendingAerial)
         g.state.routineTerminal = !0, g.chooseAutoAction(g.state.nextSide), nativeFinal = !0, step2 = { terminal: !0 };
       else {
         let actor = g.state.carrier;
         if (!actor || actor.side !== c.side) throw Error("intermediate-control");
-        if (step2 = stage2 === 0 ? selected.step : c.template.startsWith("RA") ? nextAction(g, selected, stage2) : g.vNextStep(g.vNextScene(actor), selected, stage2), !step2) throw Error("no-next-step");
-        nativeFinal = step2.type === "shoot" || c.template.startsWith("RA") && stage2 > 0, g.state.routineTerminal = nativeFinal;
-        let receiver = step2.receiverId && g.teams.flat().find((p4) => id2(p4) === step2.receiverId), target2 = step2.type === "shoot" ? { x: c.side === 0 ? 116.052631578947 : 0, y: 40.1818181818182 } : step2.target, forecast = { ...selected.forecast, preparation: [...selected.forecast?.preparation || [], ...roles2.map((r3) => ({ id: r3.id, target: r3.target, purpose: r3.purpose }))] }, ci = { template: c.template, side: c.side, stage: stage2, members: selected.members, forecast, continuing: !0, action: clone3(step2) }, result = step2.type === "pass" ? { receiver, receiveSpot: target2, mode: step2.mode || "space", loft: !!step2.loft, aerialMode: step2.aerialMode === "header" ? "receive" : step2.aerialMode, tacticalIntent: step2.tacticalIntent, deliveryKind: step2.deliveryKind } : { moveIntent: step2.moveIntent, requestedTarget: target2 };
+        if (step2 = stage === 0 ? selected.step : c.template.startsWith("RA") ? nextAction(g, selected, stage) : g.vNextStep(g.vNextScene(actor), selected, stage), !step2) throw Error("no-next-step");
+        nativeFinal = step2.type === "shoot" || c.template.startsWith("RA") && stage > 0, g.state.routineTerminal = nativeFinal;
+        let receiver = step2.receiverId && g.teams.flat().find((p4) => id2(p4) === step2.receiverId), target2 = step2.type === "shoot" ? { x: c.side === 0 ? 116.052631578947 : 0, y: 40.1818181818182 } : step2.target, forecast = { ...selected.forecast, preparation: [...selected.forecast?.preparation || [], ...roles2.map((r3) => ({ id: r3.id, target: r3.target, purpose: r3.purpose }))] }, ci = { template: c.template, side: c.side, stage, members: selected.members, forecast, continuing: !0, action: clone3(step2) }, result = step2.type === "pass" ? { receiver, receiveSpot: target2, mode: step2.mode || "space", loft: !!step2.loft, aerialMode: step2.aerialMode === "header" ? "receive" : step2.aerialMode, tacticalIntent: step2.tacticalIntent, deliveryKind: step2.deliveryKind } : { moveIntent: step2.moveIntent, requestedTarget: target2 };
         g.vNextBegin({ side: c.side, actor, type: step2.type, target: target2, result, description: "\u534F\u4F5C\u5957\u8DEF \xB7 " + CATALOG[c.template].name, decision: { type: "routine-whole-flow", wholeFlowTerminal: nativeFinal, chainIntent: nativeFinal ? null : ci } });
       }
       let e = g.state.event;
@@ -7296,7 +7296,7 @@ function rehearse(g, c, fixture, event16, captureAfter = !0) {
       if (!nativeFinal && !e.trace.highlight?.guaranteedIntermediate) throw Error("intermediate-geometry:" + (e.trace.wholeFlowRejection || "native-constraint"));
       if (nativeFinal && e.trace.highlight?.selectedId) throw Error("final-overwritten");
       let roleMoves = roles2.map((r3) => {
-        let p4 = g.teams.flat().find((p6) => id2(p6) === r3.id), m = e.trace.movements.find((m2) => m2.playerId === r3.id || m2.player === (p4.side ? "\u5BF9\u624B" : "\u6211\u65B9") + p4.num + "\u53F7" + p4.role), to = m?.to || { x: p4.tx, y: p4.ty };
+        let p4 = g.teams.flat().find((p5) => id2(p5) === r3.id), m = e.trace.movements.find((m2) => m2.playerId === r3.id || m2.player === (p4.side ? "\u5BF9\u624B" : "\u6211\u65B9") + p4.num + "\u53F7" + p4.role), to = m?.to || { x: p4.tx, y: p4.ty };
         return { ...r3, to, intendedTarget: r3.target, target: r3.executionTarget || r3.target, used: m?.pathSteps || 0, budget: m?.maxSteps, arrived: (r3.options || [r3.target]).some((q) => key4(to) === key4(q)), isActor: p4 === e.actor };
       }), completed = roleMoves.filter((r3) => r3.arrived && !r3.isActor);
       if (!legacy2 && (completed.length < 2 || !completed.some((r3) => r3.used > 0))) throw Error("support-duties-not-arrived");
@@ -7344,10 +7344,10 @@ function rehearse(g, c, fixture, event16, captureAfter = !0) {
 
 // src/game/routines/runtime.js
 var CURRENT_ROUTINES = /* @__PURE__ */ new Set(["CA07", "CA03", "CA01", "CA04", "EX_C01", "EX_A01", "EX_C02"]), LIVE_KEYS = ["matchForm", "simpleAdmissionBlock", "simpleEntryInputLog", "actionHistory", "roundHistory", "preparationHistory", "log", "autoPlay", "selectedPlayer", "draggingPlayer", "dragOffset", "benchSelection", "coachOrders", "focusLane", "highlightMode", "highlightModeChanges", "roleTuning", "pendingRoleTuning", "roleTuningChanges", "teamCoaching", "pendingTeamCoaching", "teamCoachingChanges", "teamChemistry", "pendingChemistry", "chemistryChanges", "routinePreferences", "routinePreferenceChanges", "routineMatchSeed", "routineRuntimeStats", "motionClock", "exportFeedback", "exportFeedbackTimer"];
-function queuedStage(frame4) {
-  let state = { ...frame4.before.graph.state };
+function queuedStage(frame3) {
+  let state = { ...frame3.before.graph.state };
   for (let field of LIVE_KEYS) delete state[field];
-  return { ...frame4, before: { graph: { ...frame4.before.graph, state }, history: [] } };
+  return { ...frame3, before: { graph: { ...frame3.before.graph, state }, history: [] } };
 }
 function shadowPlatform() {
   let noop = () => {
@@ -7360,15 +7360,15 @@ function shadowPlatform() {
   }, requestAnimationFrame: noop, performance: { now: () => 0 }, location: { search: "" }, records: { update: noop, archive: noop, newMatch: noop }, setTimeout: noop, clearTimeout: noop };
 }
 function createRoutineRuntime({ game: g, createGame: createGame2, platform, random: random2, log }) {
-  let shadow = null, match2 = null, queue = [], book2 = [], stats = null, ensure = () => {
-    match2 !== g.state.matchStartedAt && (match2 = g.state.matchStartedAt, queue = [], book2 = [], stats = { version: ROUTINE_POLICY.version, started: 0, covered: 0, rejections: {}, playbackMismatches: [], maxPlanningMs: 0 }, g.state.routineRuntimeStats = stats, g.state.routineMatchSeed = Math.floor(random2("\u534F\u4F5C\u5957\u8DEF\u6BD4\u8D5B\u79CD\u5B50") * 4294967296));
+  let shadow = null, match2 = null, queue = [], book = [], stats = null, ensure = () => {
+    match2 !== g.state.matchStartedAt && (match2 = g.state.matchStartedAt, queue = [], book = [], stats = { version: ROUTINE_POLICY.version, started: 0, covered: 0, rejections: {}, playbackMismatches: [], maxPlanningMs: 0 }, g.state.routineRuntimeStats = stats, g.state.routineMatchSeed = Math.floor(random2("\u534F\u4F5C\u5957\u8DEF\u6BD4\u8D5B\u79CD\u5B50") * 4294967296));
   };
-  function play(frame4) {
+  function play(frame3) {
     let history = g.state.actionHistory, logBefore = g.state.log, roundHistory = g.state.roundHistory, entryPositions = platform.headless ? null : new Map(g.teams.flat().map((p4) => [p4, { x: p4.x, y: p4.y }])), entryBall = platform.headless ? null : { x: g.state.ball.x, y: g.state.ball.y, z: g.state.ballZ, height: g.state.ballHeight }, forms = g.teams.flat().map((p4) => [p4, p4.formTier, p4.formReason, p4.formUntil]);
-    restore(g, frame4.before, { history, preserve: LIVE_KEYS });
+    restore(g, frame3.before, { history, preserve: LIVE_KEYS });
     for (let [p4, tier, reason, until] of forms)
       p4.formTier = tier, p4.formReason = reason, p4.formUntil = until;
-    return g.state.roundHistory = roundHistory, g.state.log = logBefore, delete g.state.wholeFlowRehearsal, delete g.state.routinePlan, delete g.state.routineTerminal, g.state.event.elapsed = 0, g.state.event.trace.motionSamples = [], g.state.event.trace.routine.expectedSettlement = frame4.expected, g.state.event.trace.routine.playbackVerified = !1, g.state.event.trace.routine.totalStages = frame4.totalStages, entryPositions && g.state.event && (g.state.event.playbackBasePositions = new Map(g.teams.flat().map((p4) => [p4, { x: p4.x, y: p4.y }])), g.state.event.playbackBaseBall = { x: g.state.ball.x, y: g.state.ball.y, z: g.state.ballZ, height: g.state.ballHeight }, g.installPlaybackSeam?.(entryPositions, entryBall)), g.updateEventMotion(g.state.event), stats.covered++, log("\u5957\u8DEF \xB7 " + g.state.event.trace.routine.name + "\uFF08" + g.state.event.trace.routine.stage + "/" + frame4.totalStages + "\uFF09"), !0;
+    return g.state.roundHistory = roundHistory, g.state.log = logBefore, delete g.state.wholeFlowRehearsal, delete g.state.routinePlan, delete g.state.routineTerminal, g.state.event.elapsed = 0, g.state.event.trace.motionSamples = [], g.state.event.trace.routine.expectedSettlement = frame3.expected, g.state.event.trace.routine.playbackVerified = !1, g.state.event.trace.routine.totalStages = frame3.totalStages, entryPositions && g.state.event && (g.state.event.playbackBasePositions = new Map(g.teams.flat().map((p4) => [p4, { x: p4.x, y: p4.y }])), g.state.event.playbackBaseBall = { x: g.state.ball.x, y: g.state.ball.y, z: g.state.ballZ, height: g.state.ballHeight }, g.installPlaybackSeam?.(entryPositions, entryBall)), g.updateEventMotion(g.state.event), stats.covered++, log("\u5957\u8DEF \xB7 " + g.state.event.trace.routine.name + "\uFF08" + g.state.event.trace.routine.stage + "/" + frame3.totalStages + "\uFF09"), !0;
   }
   function tryStart() {
     if (platform.disableRoutines || g.state.event || ["setup", "end", "halftime"].includes(g.state.phase)) return !1;
@@ -7390,7 +7390,7 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
     let forced = selection?.behaviourDecision?.forced || selection?.selected.clearanceKind || selection?.selected.type === "shoot", cs = forced ? [] : [...simpleRecipeCandidates(g, selection), ...newCandidates(g)];
     !forced && actor && !g.state.pendingAerial && cs.push(...g.vNextCandidates(g.vNextScene(actor))), cs = cs.filter((c) => CURRENT_ROUTINES.has(c.template));
     let remaining = ((g.state.round < 41 ? 41 : 81) - g.state.round) * 2 - g.state.actionsInRound, event16 = g.state.actionHistory.length + 1, fixture = { seed: g.state.routineMatchSeed };
-    cs = rank(g, cs.filter((c) => (c.single ? 1 : CATALOG[c.template].steps) <= remaining), fixture, event16, book2);
+    cs = rank(g, cs.filter((c) => (c.single ? 1 : CATALOG[c.template].steps) <= remaining), fixture, event16, book);
     let ordinarySupport = [], types = /* @__PURE__ */ new Set(), first2 = [], alternates = [];
     for (let c of cs.filter((c2) => c2.exp))
       types.has(c.exp) ? alternates.push(c) : (types.add(c.exp), first2.push(c));
@@ -7399,14 +7399,14 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
     let checkAdmission = (c) => {
       let repetition = ESCAPES.has(c.exp) ? repeatAdmission(g.state, c.side, id2(actor)) : null, parameters = probability(g, c);
       repetition && (parameters.repetition = repetition, parameters.probability *= repetition.factor);
-      let roll4 = hash(fixture.seed, event16, c.template, c.side, "admission");
-      return { repetition, parameters, roll: roll4, admitted: roll4 < parameters.probability };
+      let roll3 = hash(fixture.seed, event16, c.template, c.side, "admission");
+      return { repetition, parameters, roll: roll3, admitted: roll3 < parameters.probability };
     }, evaluated = cs.map((c) => ({ c, admission: checkAdmission(c) }));
     if (!evaluated.some((x) => x.admission.admitted)) {
       let firstRejected = evaluated[0];
       if (firstRejected) {
-        let { c, admission: { repetition, roll: roll4 } } = firstRejected;
-        repetition && (g.state.highlightAdmissionSuppression = { event: event16, side: c.side, proposal: c.exp, repetition, roll: roll4 }, stats.repetitionFallbacks ??= [], stats.repetitionFallbacks.push({ ...g.state.highlightAdmissionSuppression, originalIntent: selection?.selected.type })), c.exp && (g.state.simpleAdmissionBlock = { event: event16, side: c.side, id: c.exp });
+        let { c, admission: { repetition, roll: roll3 } } = firstRejected;
+        repetition && (g.state.highlightAdmissionSuppression = { event: event16, side: c.side, proposal: c.exp, repetition, roll: roll3 }, stats.repetitionFallbacks ??= [], stats.repetitionFallbacks.push({ ...g.state.highlightAdmissionSuppression, originalIntent: selection?.selected.type })), c.exp && (g.state.simpleAdmissionBlock = { event: event16, side: c.side, id: c.exp });
       }
       return !1;
     }
@@ -7415,8 +7415,8 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
     original.graph.state.roundHistory = [], original.graph.state.preparationHistory = [], restore(shadow, original), shadow.v453SyncConfiguration();
     for (let { c, admission } of evaluated) {
       if (!admission.admitted) {
-        let { repetition, roll: roll5 } = admission;
-        return repetition && (g.state.highlightAdmissionSuppression = { event: event16, side: c.side, proposal: c.exp, repetition, roll: roll5 }, stats.repetitionFallbacks ??= [], stats.repetitionFallbacks.push({ ...g.state.highlightAdmissionSuppression, originalIntent: selection?.selected.type })), c.exp && (g.state.simpleAdmissionBlock = { event: event16, side: c.side, id: c.exp }), !1;
+        let { repetition, roll: roll4 } = admission;
+        return repetition && (g.state.highlightAdmissionSuppression = { event: event16, side: c.side, proposal: c.exp, repetition, roll: roll4 }, stats.repetitionFallbacks ??= [], stats.repetitionFallbacks.push({ ...g.state.highlightAdmissionSuppression, originalIntent: selection?.selected.type })), c.exp && (g.state.simpleAdmissionBlock = { event: event16, side: c.side, id: c.exp }), !1;
       }
       let preview = rehearse(shadow, c, fixture, event16, !1);
       if (c.exp && (stats.simpleTrials ??= [], stats.simpleTrials.push({ event: event16, id: c.exp, ok: preview.ok, reason: preview.reason || null, terminal: preview.terminal || null, steps: preview.steps })), !preview.ok) {
@@ -7430,19 +7430,19 @@ function createRoutineRuntime({ game: g, createGame: createGame2, platform, rand
         stats.intentRejections ??= [], stats.intentRejections.push({ event: event16, id: c.template, ...compatibility });
         continue;
       }
-      let { parameters, roll: roll4 } = admission;
+      let { parameters, roll: roll3 } = admission;
       queue = preview.frames.map((f3) => ({ ...queuedStage(f3), totalStages: preview.frames.length }));
-      for (let f3 of queue) Object.assign(f3.before.graph.state.event.trace.routine, { parameters, roll: roll4, initialChoice: selection ? { type: selection.selected.type, target: selection.selected.target, finishingWindow: selection.finishingWindow } : null });
-      return stats.started++, book2.push({ event: event16, template: c.template, side: c.side, steps: preview.steps.length }), stats.maxPlanningMs = Math.max(stats.maxPlanningMs, (globalThis.performance?.now?.() || now) - now), play(queue.shift());
+      for (let f3 of queue) Object.assign(f3.before.graph.state.event.trace.routine, { parameters, roll: roll3, initialChoice: selection ? { type: selection.selected.type, target: selection.selected.target, finishingWindow: selection.finishingWindow } : null });
+      return stats.started++, book.push({ event: event16, template: c.template, side: c.side, steps: preview.steps.length }), stats.maxPlanningMs = Math.max(stats.maxPlanningMs, (globalThis.performance?.now?.() || now) - now), play(queue.shift());
     }
     return stats.maxPlanningMs = Math.max(stats.maxPlanningMs, (globalThis.performance?.now?.() || now) - now), !1;
   }
   return {
     tryStart,
-    summary: () => ({ book: book2.map((b2) => ({ ...b2 })), stats, queued: queue.length }),
-    exportState: (clone5 = deepClone) => clone5({ match: match2, queue, book: book2, stats }),
+    summary: () => ({ book: book.map((b2) => ({ ...b2 })), stats, queued: queue.length }),
+    exportState: (clone5 = deepClone) => clone5({ match: match2, queue, book, stats }),
     importState: (value) => {
-      match2 = value?.match ?? null, queue = deepClone((value?.queue || []).map(queuedStage)), book2 = deepClone(value?.book || []), stats = deepClone(value?.stats || null), g.state.routineRuntimeStats = stats;
+      match2 = value?.match ?? null, queue = deepClone((value?.queue || []).map(queuedStage)), book = deepClone(value?.book || []), stats = deepClone(value?.stats || null), g.state.routineRuntimeStats = stats;
     }
   };
 }
@@ -7563,8 +7563,8 @@ function nativeSceneCandidates(c) {
       d && Math.abs(hit.x - (a.side ? 0 : 116.052631578947)) <= PITCH_CW * 1.3 && dir6(a.side) * (hit.x - keeper4.to.x) > 0 && offer("C15", [d], a, { impact: hit, keeper: keeper4.to, phases: ["\u7403\u8DEF\u5DF2\u7ECF\u8D8A\u8FC7\u95E8\u5C06", "\u9632\u5B88\u8005\u8D76\u5230\u95E8\u7EBF", "\u5B9E\u9645\u5C01\u5835\u6551\u9669"] });
     }
     if (r.outcome === "saved" && keeper4) {
-      let impact = r.impactPoint || r.controlPoint, move2 = D7(keeper4.from, keeper4.to), reach = impact ? D7(keeper4.to, impact) : 1 / 0, difficult = move2 > PITCH_CH * 0.7 || reach > 2.1;
-      impact && difficult && reach <= 3.8 && depth4 < 32 && offer("C16", [keeper4], a, { keeperFrom: keeper4.from, keeperTo: keeper4.to, impact, move: move2, reach, phases: ["\u771F\u5B9E\u5C04\u6B63", "\u95E8\u5C06\u5B8C\u6210\u56F0\u96BE\u79FB\u52A8\u6216\u4F38\u5C55", "\u6251\u51FA\u5F53\u524D\u5C04\u95E8"] });
+      let impact = r.impactPoint || r.controlPoint, move = D7(keeper4.from, keeper4.to), reach = impact ? D7(keeper4.to, impact) : 1 / 0, difficult = move > PITCH_CH * 0.7 || reach > 2.1;
+      impact && difficult && reach <= 3.8 && depth4 < 32 && offer("C16", [keeper4], a, { keeperFrom: keeper4.from, keeperTo: keeper4.to, impact, move, reach, phases: ["\u771F\u5B9E\u5C04\u6B63", "\u95E8\u5C06\u5B8C\u6210\u56F0\u96BE\u79FB\u52A8\u6216\u4F38\u5C55", "\u6251\u51FA\u5F53\u524D\u5C04\u95E8"] });
       let lastFrom = previous?.positionsBefore?.[keeper4.side]?.find((p4) => p4.num === keeper4.num), momentum = lastFrom ? keeper4.from.y - lastFrom.y : 0;
       impact && (impact.y - keeper4.from.y) * momentum < 0 && reach <= 3.8 && Math.abs(momentum) > 0.6 && Math.abs(impact.y - keeper4.from.y) > 0.6 && offer("C23", [keeper4], a, { sourceEvent: previous.eventId, previousFrom: lastFrom, keeperFrom: keeper4.from, impact, phases: ["\u95E8\u5C06\u539F\u5411\u4E00\u4FA7\u79FB\u52A8", "\u5F53\u524D\u5C04\u95E8\u53BB\u5411\u53E6\u4E00\u4FA7", "\u53CD\u5411\u8C03\u6574\u5B8C\u6210\u6251\u6551"] });
     }
@@ -7683,7 +7683,7 @@ function highlightCandidates(c) {
         catchPlan && Object.assign(catchPlan, { defenderId: keeper4.id, caught: !0, impact: hit.point, route: desiredRoute }), offer("D10", parryPlan || catchPlan, [keeper4], actor), offer("S09", catchPlan, [keeper4], actor);
       }
     }
-    if (r.aerial && aerialPoint?.z >= 1.35 && aerialPoint.z <= 2.7) for (let p4 of opponents.filter((p6) => !p6.keeper && G5(p6.to, aerialPoint) <= 1 && D8(p6.to, aerialPoint) < 8.2)) {
+    if (r.aerial && aerialPoint?.z >= 1.35 && aerialPoint.z <= 2.7) for (let p4 of opponents.filter((p5) => !p5.keeper && G5(p5.to, aerialPoint) <= 1 && D8(p5.to, aerialPoint) < 8.2)) {
       let landing = P3({ col: clamp8(hc(aerialPoint).col - dir9 * 2, 0, PITCH_COLS - 1), row: hc(aerialPoint).row });
       offer("D05", newPlan("header-clear", null, landing, { defenderId: p4.id, impact: aerialPoint }), [p4], actor);
     }
@@ -7731,7 +7731,7 @@ function highlightCandidates(c) {
   }
   if (c.justWon && carryPlan && dir9 * (target2.x - e.start.x) > 0 && offer("T10", carryPlan, [actor]), e.type === "pass" && desiredRoute) {
     let cells = crossedRouteCells(desiredRoute);
-    for (let p4 of opponents.filter((p6) => !p6.keeper)) {
+    for (let p4 of opponents.filter((p5) => !p5.keeper)) {
       let hit = cells.find((q) => q.col === hc(p4.to).col && q.row === hc(p4.to).row);
       if (!hit) continue;
       let t = (hit.enter + hit.exit) / 2, point6 = routePoint(desiredRoute, t);
@@ -7775,8 +7775,8 @@ function highlightCandidates(c) {
   let legacy2 = [...found.filter((q) => !replaced.has(q.definition.id)), ...joint].filter((q) => meaningfulLegacy(q, c)), creative = creativeCandidates(c, validateHighlightPlan);
   return [...legacy2, ...creative, ...rehearsedShotCandidates(c, validateHighlightPlan)].map((q) => (q.experimentHistory = c.history, q.experimentRate = c.simpleRate, q.admissionBlock = c.admissionBlock, c.event.type === "carry" && c.event.contact?.challenger ? q.admissionKey = "carry-contact:" + id3(c.event.actor) + ":" + id3(c.event.contact.challenger) : q.plan.kind === "save" && (q.admissionKey = "save:" + id3(c.event.actor)), q));
 }
-function drawHighlight(candidates2, settings = HIGHLIGHT_DEFAULTS, mode = "normal", chemistry = [3, 3], roll4 = 0.5) {
-  let history = candidates2[0]?.experimentHistory || [], rows3 = [];
+function drawHighlight(candidates2, settings = HIGHLIGHT_DEFAULTS, mode = "normal", chemistry = [3, 3], roll3 = 0.5) {
+  let history = candidates2[0]?.experimentHistory || [], rows = [];
   for (let q of candidates2) {
     if (q.admissionBlock?.side === q.side) continue;
     let rule = settings.events[q.definition.id];
@@ -7785,17 +7785,17 @@ function drawHighlight(candidates2, settings = HIGHLIGHT_DEFAULTS, mode = "norma
     if (count >= 6 || history.slice(-2).some((e) => e.spectacles?.some((s) => s.id === q.definition.id))) continue;
     let signatures = history.flatMap((e) => e.spectacles || []).filter((s) => s.id.startsWith("S")).length;
     if (q.definition.manga && signatures >= FREQUENCY.maximumMangaPerMatch) continue;
-    let configuredMultiplier = rule.baseProbability / Math.max(1e-9, q.definition.baseProbability), competitionMultiplier = isRare(q.definition.id) ? FREQUENCY.rareCompetitionWeight : 1, base3 = (q.definition.manga ? FREQUENCY.mangaWeight : 1) * competitionMultiplier * configuredMultiplier, ability2 = q.people.reduce((n, p4) => n + (p4.ratings?.control || 5), 0) / q.people.length, weight2 = base3 * (0.8 + ability2 * 0.04) * (1 + settings.coachBuffs[q.definition.group][q.side] / 100) / (1 + count * 0.6);
-    rows3.push({ q, id: q.definition.id, name: q.definition.name, side: q.side, weight: weight2 });
+    let configuredMultiplier = rule.baseProbability / Math.max(1e-9, q.definition.baseProbability), competitionMultiplier = isRare(q.definition.id) ? FREQUENCY.rareCompetitionWeight : 1, base3 = (q.definition.manga ? FREQUENCY.mangaWeight : 1) * competitionMultiplier * configuredMultiplier, ability2 = q.people.reduce((n, p4) => n + (p4.ratings?.control || 5), 0) / q.people.length, weight = base3 * (0.8 + ability2 * 0.04) * (1 + settings.coachBuffs[q.definition.group][q.side] / 100) / (1 + count * 0.6);
+    rows.push({ q, id: q.definition.id, name: q.definition.name, side: q.side, weight });
   }
-  for (let r of rows3) {
-    let variants = rows3.filter((v) => v.id === r.id && v.side === r.side).length;
+  for (let r of rows) {
+    let variants = rows.filter((v) => v.id === r.id && v.side === r.side).length;
     r.weight /= variants;
   }
-  let total = rows3.length ? mode === "high" ? 0.96 : candidates2[0]?.experimentRate ?? 0.5 : 0, sum = rows3.reduce((n, r) => n + r.weight, 0), cursor = 0, selected = null;
-  for (let r of rows3)
-    r.probability = sum ? r.weight / sum * total : 0, cursor += r.probability, !selected && roll4 < cursor && (selected = r.q);
-  return { selected, trace: { version: "isolated-simple-entry", mode, roll: roll4, triggerProbability: total, selectedId: selected?.definition.id || null, selectedProbability: rows3.find((r) => r.q === selected)?.probability || 0, rows: rows3.map(({ q, ...r }) => r), preSettled: !0, successRerolled: !1 } };
+  let total = rows.length ? mode === "high" ? 0.96 : candidates2[0]?.experimentRate ?? 0.5 : 0, sum = rows.reduce((n, r) => n + r.weight, 0), cursor = 0, selected = null;
+  for (let r of rows)
+    r.probability = sum ? r.weight / sum * total : 0, cursor += r.probability, !selected && roll3 < cursor && (selected = r.q);
+  return { selected, trace: { version: "isolated-simple-entry", mode, roll: roll3, triggerProbability: total, selectedId: selected?.definition.id || null, selectedProbability: rows.find((r) => r.q === selected)?.probability || 0, rows: rows.map(({ q, ...r }) => r), preSettled: !0, successRerolled: !1 } };
 }
 
 // src/game/motion-directions.js
@@ -7844,8 +7844,8 @@ function firstWholeCrossing(points, options = {}) {
     if (!boundary2) continue;
     let lo = 0, hi = 1;
     for (let n = 0; n < 32; n++) {
-      let q2 = (lo + hi) / 2, p6 = { x: a.x + (b2.x - a.x) * q2, y: a.y + (b2.y - a.y) * q2 };
-      wholeBallBoundary(p6, options) ? hi = q2 : lo = q2;
+      let q2 = (lo + hi) / 2, p5 = { x: a.x + (b2.x - a.x) * q2, y: a.y + (b2.y - a.y) * q2 };
+      wholeBallBoundary(p5, options) ? hi = q2 : lo = q2;
     }
     let q = hi;
     return { ...{ x: a.x + (b2.x - a.x) * q, y: a.y + (b2.y - a.y) * q, z: (a.z || 0) + ((b2.z || 0) - (a.z || 0)) * q }, boundary: boundary2, t: (a.t ?? (i - 1) / (points.length - 1)) + ((b2.t ?? i / (points.length - 1)) - (a.t ?? (i - 1) / (points.length - 1))) * q };
@@ -7866,9 +7866,9 @@ function offsideSnapshot(side, ball, attackers, opponents, { length: length2 = 1
   let dir9 = side === 0 ? 1 : -1, sorted = opponents.map((p4) => dir9 * p4.x).sort((a, b2) => b2 - a), secondLast = sorted[1] ?? (side === 0 ? length2 : 0), ballLine = dir9 * ball.x;
   return { side, ball: { ...ball }, secondLastX: secondLast / dir9, exempt, players: attackers.map((p4) => ({ ...p4, offside: !exempt && dir9 * (p4.x - length2 / 2) > 1e-5 && dir9 * p4.x > ballLine + 1e-5 && dir9 * p4.x > secondLast + 1e-5 })) };
 }
-function classifyCombinedFoul({ roll: roll4, chance, inOwnPenaltyArea = !1, dogso = !1, promising = !1, attemptBall = !0 } = {}) {
-  if (!(roll4 < chance)) return { foul: !1 };
-  let severity = roll4 / Math.max(1e-5, chance), violent = severity < BALANCE.rules.card.excessive, reckless = severity < BALANCE.rules.card.reckless;
+function classifyCombinedFoul({ roll: roll3, chance, inOwnPenaltyArea = !1, dogso = !1, promising = !1, attemptBall = !0 } = {}) {
+  if (!(roll3 < chance)) return { foul: !1 };
+  let severity = roll3 / Math.max(1e-5, chance), violent = severity < BALANCE.rules.card.excessive, reckless = severity < BALANCE.rules.card.reckless;
   return { foul: !0, category: "body_contact", severity: violent ? "excessive" : reckless ? "reckless" : "careless", card: violent || dogso && (!inOwnPenaltyArea || !attemptBall) ? "red" : reckless || dogso || promising ? "yellow" : null, restart: inOwnPenaltyArea ? "penalty" : "direct_free", dogso, promising };
 }
 function cardResult(yellows, card) {
@@ -8027,8 +8027,8 @@ function sampleActionPose(action, seconds, { duration = 1.3, contactAt = null, t
     if (time < contact) return kick2(time, contact, end);
     let land = Math.min(end * 0.69, contact + 0.52), air = clamp12((time - contact) / Math.max(1e-3, land - contact));
     if (time < land) {
-      let p6 = blend(kick2(contact, contact, end), stride(time - contact), air);
-      return p6.lift = Math.max(p6.lift || 0, 0.16 + 0.2 * Math.sin(Math.PI * air)), p6.head = (p6.head || 0) - 0.09, p6;
+      let p5 = blend(kick2(contact, contact, end), stride(time - contact), air);
+      return p5.lift = Math.max(p5.lift || 0, 0.16 + 0.2 * Math.sin(Math.PI * air)), p5.head = (p5.head || 0) - 0.09, p5;
     }
     let p4 = stride(time - land), q = clamp12((time - land) / (end - land));
     return outcome === "lost" ? blend(p4, sampleFootballPose("feint_lost", q), q) : p4;
@@ -8113,9 +8113,9 @@ var beat = (time, atom, ball, people2, end) => ({ until: time / 1.25, atom, ball
   beat(1.25, "\u7A33\u4F4F", "\u63A7\u7403=\u84DD\u961F9\u53F7\uFF1B\u7403\u4E0D\u6362\u4E3B\u4EBA", "\u7EA2\u961F4\u53F7:\u4FDD\u6301\u5C01\u7EBF\uFF1B\u84DD\u961F9\u53F7:\u4FDD\u6301\u63A7\u7403", "\u7B49\u5F85\u4E0B\u4E00\u6B21\u6BD4\u8D5B\u51B3\u7B56")
 ]), clamp14 = (x) => Math.max(0, Math.min(1, x)), ease = (x) => (x = clamp14(x), x * x * (3 - 2 * x)), lerp = (a, b2, q) => a + (b2 - a) * ease(q);
 function samplePressScene(time) {
-  let t = Math.max(0, Math.min(1.25, time)), start = PRESS_BEATS[0].time, approach = PRESS_BEATS[1].time, settle2 = PRESS_BEATS[2].time, defenderX = t < start ? 61.5 : t < approach ? lerp(61.5, 57.5, (t - start) / (approach - start)) : t < settle2 ? lerp(57.5, 57.1, (t - approach) / (settle2 - approach)) : 57.1, defenderPose = t < start ? "start" : t < approach ? (t - start) % 0.24 < 0.12 ? "sprintLow" : "sprintHigh" : t < settle2 ? "brake" : "defend";
+  let t = Math.max(0, Math.min(1.25, time)), start = PRESS_BEATS[0].time, approach = PRESS_BEATS[1].time, settle = PRESS_BEATS[2].time, defenderX = t < start ? 61.5 : t < approach ? lerp(61.5, 57.5, (t - start) / (approach - start)) : t < settle ? lerp(57.5, 57.1, (t - approach) / (settle - approach)) : 57.1, defenderPose = t < start ? "start" : t < approach ? (t - start) % 0.24 < 0.12 ? "sprintLow" : "sprintHigh" : t < settle ? "brake" : "defend";
   return { actors: [
-    { x: 54, y: 34, pose: t < approach ? "stand" : t < settle2 ? "shield" : "stand", dir: 1, num: "9", color: "#1e6fff" },
+    { x: 54, y: 34, pose: t < approach ? "stand" : t < settle ? "shield" : "stand", dir: 1, num: "9", color: "#1e6fff" },
     { x: defenderX, y: 34, pose: defenderPose, dir: -1, num: "4", color: "#e53935" }
   ], ball: { x: 55.1, y: 34, z: 0 }, label: "\u903C\u62A2\u5230\u4F4D \xB7 \u5C1A\u672A\u62A2\u65AD \xB7 9\u53F7\u4ECD\u63A7\u5236\u7403", legacy: !0, beat: PRESS_BEATS.findIndex((b2) => t < b2.time) };
 }
@@ -8324,8 +8324,8 @@ function sampleKickMotion(time, { contact, end, kind = "pass", windup, volley = 
   return volley && (p4.lift += 0.08 * Math.sin(Math.PI * clamp17(phase2 / 0.7)), p4.lean -= 3), { ...p4, lag: 0, sway: 0, slideFoot: 0, squash: [1, 1], shiftX: p4.shift, shiftY: p4.lift, headX: p4.head, kick: !0 };
 }
 function sampleKickCue(time, { contact, point: point6, kind = "pass" }) {
-  let interval = kind === "shoot" ? 0.075 : 0.065, weight2 = 1 - Math.abs(time - contact) / interval;
-  return weight2 > 0 ? { point: point6, weight: weight2 * weight2, kind } : null;
+  let interval = kind === "shoot" ? 0.075 : 0.065, weight = 1 - Math.abs(time - contact) / interval;
+  return weight > 0 ? { point: point6, weight: weight * weight, kind } : null;
 }
 
 // src/animation-atomic/facing.js
@@ -9365,11 +9365,11 @@ function sampleAtomicClip(action, outcome = "kept", q = 0, direction = "E") {
 
 // src/game/presentation/match-atomic.js
 var clamp23 = (x) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0)), keeper3 = (p4) => !!p4?.role?.includes("\u95E8\u5C06"), moving = (p4, m) => Math.hypot((m.point?.x ?? p4.x) - (p4.tx ?? p4.x), (m.point?.y ?? p4.y) - (p4.ty ?? p4.y)) > 0.05 || ["run", "carry_a", "carry_b"].includes(m.pose);
-function blendRunPose(a, b2, weight2) {
+function blendRunPose(a, b2, weight) {
   let result = { ...a };
   for (let key14 of ["lean", "shift", "lift", "lag", "head", "sway", "slideFoot", "shiftX", "shiftY", "headX"])
-    (Number.isFinite(a?.[key14]) || Number.isFinite(b2?.[key14])) && (result[key14] = (a?.[key14] || 0) * (1 - weight2) + (b2?.[key14] || 0) * weight2);
-  return (a?.squash || b2?.squash) && (result.squash = [0, 1].map((i) => (a?.squash?.[i] ?? 1) * (1 - weight2) + (b2?.squash?.[i] ?? 1) * weight2)), result;
+    (Number.isFinite(a?.[key14]) || Number.isFinite(b2?.[key14])) && (result[key14] = (a?.[key14] || 0) * (1 - weight) + (b2?.[key14] || 0) * weight);
+  return (a?.squash || b2?.squash) && (result.squash = [0, 1].map((i) => (a?.squash?.[i] ?? 1) * (1 - weight) + (b2?.squash?.[i] ?? 1) * weight)), result;
 }
 function clock(time, event16, contactFraction = 0.46, contactAt = event16.releaseTime) {
   let duration = Math.max(0.01, event16.duration || 1), contact = contactAt;
@@ -9422,10 +9422,10 @@ function getFocalJockeyId(event16) {
   return focalJockeyCache.set(event16, bestId), bestId;
 }
 function estimateLiveBallPoint(event16, time, fallback) {
-  let rel2 = event16.releaseTime || 0, imp = event16.impactTime || 0;
-  if (time < rel2) return event16.start || fallback;
+  let rel = event16.releaseTime || 0, imp = event16.impactTime || 0;
+  if (time < rel) return event16.start || fallback;
   if (time < imp && event16.ballRoute?.from && event16.ballRoute?.to) {
-    let u = clamp23((time - rel2) / Math.max(0.05, imp - rel2));
+    let u = clamp23((time - rel) / Math.max(0.05, imp - rel));
     return { x: event16.ballRoute.from.x + (event16.ballRoute.to.x - event16.ballRoute.from.x) * u, y: event16.ballRoute.from.y + (event16.ballRoute.to.y - event16.ballRoute.from.y) * u };
   }
   return event16.result?.landing || event16.end || event16.target || fallback;
@@ -9455,13 +9455,13 @@ function applyMatchAtomicPose(event16, player, time, motion) {
       keeperHands: keeper3(player) ? "open" : null
     };
   }
-  let [action, outcome, role = "actor"] = selection, atImpact = ["receive", "leadReceive", "aerialReceive", "intercept", "block", "poke", "slide", "tackle", "looseBall", "keeperHands"].includes(action) || action === "header" && player !== event16.actor, contactFraction = action === "shoot" ? 0.49 : action === "pass" || action === "receive" ? 0.4 : 0.46, run = action === "run" && event16.trace?.movements?.find((m) => m.playerId === player.side + "-" + player.num && m.ordinaryOffBall && m.pathSteps), runProgress = run ? clamp23((time - (run.startTime || 0)) / Math.max(0.01, (run.arrivalTime || 0) - (run.startTime || 0))) : 0, q = run ? (0.48 + runProgress * 1.3) / 2.16 : ["run", "carry", "press", "turn", "feint", "rainbow", "splitDribble", "jumpSlide"].includes(action) ? clamp23(time / Math.max(0.01, event16.duration || 1)) : clock(time, event16, contactFraction, atImpact ? event16.impactTime : event16.releaseTime), frame4 = sampleAtomicClip(action, outcome, q, "E"), sampledPose = role === "defender" ? frame4.defenderPose : frame4.actors?.[0]?.pose || frame4.actorPose || frame4.defenderPose, basePose = typeof sampledPose == "string" ? POSES[sampledPose] || POSES.stand : sampledPose;
+  let [action, outcome, role = "actor"] = selection, atImpact = ["receive", "leadReceive", "aerialReceive", "intercept", "block", "poke", "slide", "tackle", "looseBall", "keeperHands"].includes(action) || action === "header" && player !== event16.actor, contactFraction = action === "shoot" ? 0.49 : action === "pass" || action === "receive" ? 0.4 : 0.46, run = action === "run" && event16.trace?.movements?.find((m) => m.playerId === player.side + "-" + player.num && m.ordinaryOffBall && m.pathSteps), runProgress = run ? clamp23((time - (run.startTime || 0)) / Math.max(0.01, (run.arrivalTime || 0) - (run.startTime || 0))) : 0, q = run ? (0.48 + runProgress * 1.3) / 2.16 : ["run", "carry", "press", "turn", "feint", "rainbow", "splitDribble", "jumpSlide"].includes(action) ? clamp23(time / Math.max(0.01, event16.duration || 1)) : clock(time, event16, contactFraction, atImpact ? event16.impactTime : event16.releaseTime), frame3 = sampleAtomicClip(action, outcome, q, "E"), sampledPose = role === "defender" ? frame3.defenderPose : frame3.actors?.[0]?.pose || frame3.actorPose || frame3.defenderPose, basePose = typeof sampledPose == "string" ? POSES[sampledPose] || POSES.stand : sampledPose;
   if (run && basePose && (event16.playbackTempo ?? 1) < 0.995 && runProgress > 0 && runProgress < 1) {
-    let screenSeconds = (time - (run.startTime || 0)) / event16.playbackTempo, stride3 = sampleFootballPose("forward_run", screenSeconds / STRIDE_SECONDS % 1 / 3), weight2 = clamp23(Math.min(runProgress / 0.18, (1 - runProgress) / 0.18));
-    basePose = blendRunPose(basePose, stride3, weight2);
+    let screenSeconds = (time - (run.startTime || 0)) / event16.playbackTempo, stride3 = sampleFootballPose("forward_run", screenSeconds / STRIDE_SECONDS % 1 / 3), weight = clamp23(Math.min(runProgress / 0.18, (1 - runProgress) / 0.18));
+    basePose = blendRunPose(basePose, stride3, weight);
   }
   let dx = motion.screenDirection?.x ?? motion.direction?.x ?? (player.side === 0 ? 1 : -1), entryFace = event16.playbackEntryDirections?.get(player)?.x, pose2 = basePose && { ...basePose, bodyFaceX: action === "turn" ? basePose.bodyFaceX : Math.abs(dx) > 0.08 ? Math.sign(dx) : Math.abs(entryFace || 0) > 0.08 ? Math.sign(entryFace) : player.side === 0 ? 1 : -1 };
-  return pose2 ? { ...motion, pose: pose2, activeAnimation: `basic:${action}`, clip: null, atomicAction: action, atomicOutcome: outcome, atomicClipQ: q, keeperHands: keeper3(player) ? action === "keeperHands" ? outcome : "open" : null, keeperReach: frame4.keeperMotion?.reach || 0 } : { ...motion, activeAnimation: null, clip: null };
+  return pose2 ? { ...motion, pose: pose2, activeAnimation: `basic:${action}`, clip: null, atomicAction: action, atomicOutcome: outcome, atomicClipQ: q, keeperHands: keeper3(player) ? action === "keeperHands" ? outcome : "open" : null, keeperReach: frame3.keeperMotion?.reach || 0 } : { ...motion, activeAnimation: null, clip: null };
 }
 
 // src/game/presentation/smooth-path.js
@@ -9546,7 +9546,7 @@ function interceptionBallAfterTouch(u, contact, control, passStart) {
 }
 function technicalBallPoint(scene, u, start, end, actorPoint, actorFrom, actorTo, attackDirection = 1, defenderFrom = null) {
   if (u = clamp24(u), u >= 0.94) return end;
-  let { f: f3, s } = scene === "C07" ? { f: { x: attackDirection, y: 0 }, s: { x: 0, y: attackDirection } } : frame2(actorFrom, actorTo), foot = (p6) => add2(p6, f3, 0.62);
+  let { f: f3, s } = scene === "C07" ? { f: { x: attackDirection, y: 0 }, s: { x: 0, y: attackDirection } } : frame2(actorFrom, actorTo), foot = (p5) => add2(p5, f3, 0.62);
   if (scene === "C04") {
     let radial = defenderFrom ? frame2(defenderFrom, actorPoint).f : f3, near = add2(actorPoint, radial, 0.72);
     return u < 0.12 ? mix6(start, near, u / 0.12) : u > 0.88 ? mix6(near, end, ease7((u - 0.88) / 0.06)) : near;
@@ -9606,8 +9606,8 @@ function createHighlightRuntime(api) {
     }
     let scripted = !!e.decision?.chainIntent, technical = scripted ? [] : highlightCandidates(ctx).filter((q2) => !q2.joint && validateHighlightPlan(q2.plan, players) && (!q2.plan.controlPlan || validateHighlightPlan(q2.plan.controlPlan, players))), candidates2 = scripted ? [] : [...technical, ...nativeSceneCandidates(ctx).filter((q2) => !technical.some((t) => t.definition.id === q2.definition.id))], selected = scripted ? api.chains.guaranteed(ctx, validateHighlightPlan) : drawHighlight(candidates2, settings, api.mode(), api.chemistry(), api.random("\u7CBE\u5F69\u4E8B\u4EF6\u7EDF\u4E00\u62BD\u7B7E", e));
     if (selected?.selected && !scripted && ESCAPES.has(selected.selected.definition.id) && !selected.selected.nativeOnly) {
-      let rep = repeatAdmission(api.state, e.side, id4(e.actor)), roll4 = hash(api.state.routineMatchSeed || 0, api.state.actionHistory.length + 1, e.side, "ordinary-escape-admission");
-      e.trace.highlightAdmission = { repetition: rep, roll: roll4, suppressed: isSuppressed(api.state, api.state.actionHistory.length + 1, e.side) || roll4 >= rep.factor }, e.trace.highlightAdmission.suppressed && (selected = { selected: null, trace: { selectedId: null, preSettled: !0, nativeContestRetained: !0 } });
+      let rep = repeatAdmission(api.state, e.side, id4(e.actor)), roll3 = hash(api.state.routineMatchSeed || 0, api.state.actionHistory.length + 1, e.side, "ordinary-escape-admission");
+      e.trace.highlightAdmission = { repetition: rep, roll: roll3, suppressed: isSuppressed(api.state, api.state.actionHistory.length + 1, e.side) || roll3 >= rep.factor }, e.trace.highlightAdmission.suppressed && (selected = { selected: null, trace: { selectedId: null, preSettled: !0, nativeContestRetained: !0 } });
     }
     if (!selected) {
       e.trace.highlight = { selectedId: null, scriptRejected: !0, preSettled: !0 };
@@ -9656,23 +9656,23 @@ function createHighlightRuntime(api) {
       r.outcome = "loose", r.intercepter = null, r.passInterceptDeflected = !0, r.landing = { ...bounce.target }, e.end = { ...r.landing }, e.motion.owner = null, e.v444LongPassBlocker = defender, e.trace.longPassBlock = { cells: bounce.steps, landing: r.landing, point: plan.impact, blocker: api.name(defender), guaranteedHighlight: !0 };
     }
     if (plan.kind === "tackle") {
-      let point6 = plan.contactPoint, roll4 = api.random("\u7CBE\u5F69\u62A2\u65AD\u540E40/60\u5F52\u5C5E", e), cell14 = hc(point6), options = [];
+      let point6 = plan.contactPoint, roll3 = api.random("\u7CBE\u5F69\u62A2\u65AD\u540E40/60\u5F52\u5C5E", e), cell14 = hc(point6), options = [];
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
         let col2 = cell14.col + dx, row5 = cell14.row + dy;
         col2 >= 0 && col2 < PITCH_COLS && row5 >= 0 && row5 < PITCH_ROWS && options.push(P4({ col: col2, row: row5 }));
       }
       let control = plan.controlPlan;
-      if (roll4 < 0.4 && control) {
+      if (roll3 < 0.4 && control) {
         if (!validateHighlightPlan(control, players)) throw Error("Invalid preflighted tackle control branch");
         Object.assign(plan.positions, control.positions), Object.assign(plan.paths, control.paths), r.landing = { ...control.landing }, e.motion.owner = defender, r.outcome = "tackled", r.turnoverPlayer = defender;
       } else
         r.landing = options[Math.floor(api.random("\u7CBE\u5F69\u62A2\u65AD\u5F39\u7403\u843D\u70B9", e) * options.length)], e.motion.owner = null, r.outcome = "loose";
-      e.end = { ...r.landing }, r.contactOccurred = !0, r.contactPoint = { ...point6 }, defender.v437TackleRound = api.state.round, e.contact = { carrier: e.actor, challenger: defender, point: { ...point6 }, a: { ...e.initialPositions.get(e.actor) }, b: { ...e.initialPositions.get(defender) }, time: 0.9 }, e.trace.tackleAllowance.attempts = [{ player: api.name(defender), side: defender.side, round: api.state.round, actionSlot: e.actionSlot, before: 0, after: 1 }], e.trace.tackleOutcome = { winner: api.name(defender), success: !0, roll: roll4, controlChance: 0.4, reboundChance: 0.6, branch: roll4 < 0.4 ? "control" : "rebound", point: point6, landing: r.landing, guaranteedHighlight: !0 };
+      e.end = { ...r.landing }, r.contactOccurred = !0, r.contactPoint = { ...point6 }, defender.v437TackleRound = api.state.round, e.contact = { carrier: e.actor, challenger: defender, point: { ...point6 }, a: { ...e.initialPositions.get(e.actor) }, b: { ...e.initialPositions.get(defender) }, time: 0.9 }, e.trace.tackleAllowance.attempts = [{ player: api.name(defender), side: defender.side, round: api.state.round, actionSlot: e.actionSlot, before: 0, after: 1 }], e.trace.tackleOutcome = { winner: api.name(defender), success: !0, roll: roll3, controlChance: 0.4, reboundChance: 0.6, branch: roll3 < 0.4 ? "control" : "rebound", point: point6, landing: r.landing, guaranteedHighlight: !0 };
     }
     if (e.trace.movements = players.map((p4) => {
       let ref = refs.get(p4.id), path2 = plan.paths[p4.id], to = plan.positions[p4.id], old = e.trace.movements.find((m) => m.player === api.name(ref));
-      return ref.tx = to.x, ref.ty = to.y, e.motion.tracks.set(ref, { from: p4.from, to, approach: to, anchor: to, moving: !1 }), { ...old, player: api.name(ref), playerId: p4.id, from: p4.from, to, path: path2, pathSteps: path2.length - 1, maxSteps: p4.budget, turnExecution: !0, ordinaryOffBall: ref !== e.actor && !q.people.some((p6) => p6.id === id4(ref)), highlightPreSettled: !0, startTime: 0, arrivalTime: 0, presentationSpeed: 0 };
+      return ref.tx = to.x, ref.ty = to.y, e.motion.tracks.set(ref, { from: p4.from, to, approach: to, anchor: to, moving: !1 }), { ...old, player: api.name(ref), playerId: p4.id, from: p4.from, to, path: path2, pathSteps: path2.length - 1, maxSteps: p4.budget, turnExecution: !0, ordinaryOffBall: ref !== e.actor && !q.people.some((p5) => p5.id === id4(ref)), highlightPreSettled: !0, startTime: 0, arrivalTime: 0, presentationSpeed: 0 };
     }), plan.stagedSequence?.kind === "double-save" && (e.duration = 2.8), e.timeline.total = e.duration, r.landing.x < 0 || r.landing.x > 116.052631578947 || r.landing.y < 0 || r.landing.y > 80.3636363636364) {
       let crossing = firstWholeCrossing([plan.impact || e.start, r.landing]), restart = boundaryRestart(crossing, e.rules.lastTouch);
       restart && (e.rules.verdict = { ...restart, kind: restart.kind === "goal" ? "goal" : "out", restart: restart.kind, point: crossing, restartPoint: restart.point, reason: "\u7CBE\u5F69\u4E8B\u4EF6\u7834\u574F\u7403\u6574\u4F53\u51FA\u754C\uFF0C\u6CBF\u7528\u539F\u91CD\u542F\u89C4\u5219" }, restart.kind === "goal" && (r.outcome = "goal"));
@@ -9766,8 +9766,8 @@ var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / 
   return c.col + "," + c.row;
 }, P5 = (c) => ({ x: (c.col + 0.5) * PITCH_CW, y: (c.row + 0.5) * PITCH_CH }), S = (p4) => P5(C2(p4)), D10 = (a, b2) => Math.hypot(a.x - b2.x, a.y - b2.y), G6 = (a, b2) => Math.max(Math.abs(C2(a).col - C2(b2).col), Math.abs(C2(a).row - C2(b2).row)), pid3 = (p4) => p4.side + "-" + p4.num, clamp25 = (x, a, b2) => Math.max(a, Math.min(b2, x)), CHAIN_NAMES = { CA01: "\u76F4\u585E\u8FB9\u8DEF\u2014\u4F20\u4E2D\u63A5\u5E94\u6216\u8FD1\u95E8\u5934\u7403", CA02: "\u8FB9\u8DEF\u63A5\u5E94\u2014\u4E2D\u8DEF\u62A2\u70B9", CA03: "\u505A\u5899\u2014\u56DE\u505A\u7A81\u7834", CA04: "\u56DE\u63A5\u2014\u7B2C\u4E09\u4EBA\u659C\u63D2", CA05: "\u5F3A\u4FA7\u63A5\u5E94\u2014\u5F31\u4FA7\u8FDB\u653B", CA06: "\u53CD\u51FB\u51FA\u7403\u2014\u659C\u63D2\u63A8\u8FDB", CD01: "\u534F\u9632\u593A\u7403\u2014\u4FDD\u62A4\u540E\u51FA\u7403", CD02: "\u56DE\u8FFD\u8865\u4F4D\u2014\u65AD\u7403\u8854\u63A5", CD03: "\u9884\u5224\u65AD\u7403\u6216\u62A2\u5148\u63A7\u5236\u2014\u5FEB\u901F\u6446\u8131", CD04: "\u957F\u7403\u7834\u574F\u6216\u4E89\u9876\u2014\u63A5\u5E94\u51FA\u7403", CD05: "\u5C04\u95E8\u5C01\u5835\u2014\u53CD\u5F39\u7403\u8F6C\u79FB", CD06: "\u6251\u6551\u2014\u5E03\u9635\u89E3\u538B\u51FA\u7403" };
 function createRollingChains(api) {
-  let lastRefusal = null, match2 = null, active2 = [null, null], book2 = [], serial = 0, offers = {}, refusals = {}, eligible2 = {}, policy = () => ({ admission: 1, startProbability: 0.94, proposalProbability: 0.92, maxAge: 7, futureBudget: 3, weights: { CA01: 2, CA02: 3.5, CA03: 2, CA04: 0.9, CA05: 0.4, CA06: 1.5, CD01: 1.1, CD02: 0.8, CD03: 2.5, CD04: 0.4, CD05: 1.8, CD06: 1.8 }, rates: { CA01: 0.65, CA02: 0.65, CA03: 0.65, CA04: 0.65, CA05: 0.65, CA06: 0.65, CD01: 0.18, CD02: 0.3, CD03: 0.08, CD04: 0.65, CD05: 0.4, CD06: 0.35 }, ...api.state.rollingPolicy || {} }), ensure = () => {
-    match2 !== api.state.matchStartedAt && (match2 = api.state.matchStartedAt, active2 = [null, null], book2 = [], serial = 0, offers = {}, refusals = {}, eligible2 = {});
+  let lastRefusal = null, match2 = null, active2 = [null, null], book = [], serial = 0, offers = {}, refusals = {}, eligible2 = {}, policy = () => ({ admission: 1, startProbability: 0.94, proposalProbability: 0.92, maxAge: 7, futureBudget: 3, weights: { CA01: 2, CA02: 3.5, CA03: 2, CA04: 0.9, CA05: 0.4, CA06: 1.5, CD01: 1.1, CD02: 0.8, CD03: 2.5, CD04: 0.4, CD05: 1.8, CD06: 1.8 }, rates: { CA01: 0.65, CA02: 0.65, CA03: 0.65, CA04: 0.65, CA05: 0.65, CA06: 0.65, CD01: 0.18, CD02: 0.3, CD03: 0.08, CD04: 0.65, CD05: 0.4, CD06: 0.35 }, ...api.state.rollingPolicy || {} }), ensure = () => {
+    match2 !== api.state.matchStartedAt && (match2 = api.state.matchStartedAt, active2 = [null, null], book = [], serial = 0, offers = {}, refusals = {}, eligible2 = {});
   }, stop = (a, why) => {
     a && a.status === "active" && (a.status = "interrupted", a.reason = why, active2[a.side] = null);
   }, snapPlayers = (s) => s.players.map((p4) => ({ ...p4 })), by = (s, id6) => s.players.find((p4) => p4.id === id6), own = (p4, side) => side === 0 ? p4.x : 116.052631578947 - p4.x, far = (p4) => Math.abs(p4.y - 40.1818181818182), dir9 = (side) => side === 0 ? 1 : -1;
@@ -9779,12 +9779,12 @@ function createRollingChains(api) {
     return !enemies.some((p4) => cells.some((c) => c.enter > 0.025 && c.enter < 0.995 && K2(p4) === c.col + "," + c.row && (!loft || routePoint(route, (c.enter + c.exit) / 2).z <= 1.35)));
   }
   let pass2 = (a, b2, target2, extra2 = {}) => ({ type: "pass", category: "pass", mode: "space", receiverId: b2.id, target: S(target2), loft: !1, ...extra2 }), lead = (s, p4, partner, wide2 = !1) => relationshipTargets(s, p4, { purpose: wide2 ? "wing-run" : "run", ball: partner || p4, partner, config: api.decisionConfig() }).find((q) => !wide2 || far(q.target) >= 14)?.target || S(p4), advance = (a, { inward = !1, scene = null } = {}) => ({ type: "carry", category: "dribble", moveIntent: "dribble", target: scene ? lead(scene, a, a) : S({ x: a.x + dir9(a.side) * PITCH_CW, y: inward ? a.y + Math.sign(40.1818181818182 - a.y) * PITCH_CH : a.y }) });
-  function currentStep(s, c, stage2) {
+  function currentStep(s, c, stage) {
     let a = by(s, s.actorId), m = c.members, find = (id6) => by(s, id6), b2 = find(m.support), f3 = find(m.finisher), w = find(m.wing), v = find(m.weak);
     if (!a) return null;
     let endShot = () => own(a, a.side) >= 84 && far(a) <= 16 ? { type: "shoot", category: "shoot", target: { x: a.side === 0 ? 116.052631578947 : 0, y: 40.1818181818182 }, terminal: !0 } : { ...advance(a, { inward: !0, scene: s }), terminal: !0 };
     if (c.template.startsWith("CD")) {
-      if (stage2 === 1) {
+      if (stage === 1) {
         if (c.template === "CD03" && s.players.some((p4) => p4.side !== a.side && G6(a, p4) <= 1))
           for (let dy of [0, -PITCH_CH, PITCH_CH]) {
             let target2 = S({ x: a.x + dir9(a.side) * PITCH_CW, y: a.y + dy });
@@ -9796,10 +9796,10 @@ function createRollingChains(api) {
       }
       return a.keeper ? null : { ...advance(a, { scene: s }), terminal: !0 };
     }
-    if (stage2 === 2) return endShot();
+    if (stage === 2) return endShot();
     if (c.template === "CA01") {
-      if (stage2 === 0 && w) return pass2(a, w, lead(s, w, a, !0), { tacticalIntent: "through-pass" });
-      if (stage2 === 1) {
+      if (stage === 0 && w) return pass2(a, w, lead(s, w, a, !0), { tacticalIntent: "through-pass" });
+      if (stage === 1) {
         let enemies = s.players.filter((p4) => p4.side !== a.side).map((p4) => own(p4, a.side)).sort((a2, b3) => b3 - a2), limit2 = 116.052631578947, finishers = s.players.filter((p4) => p4.side === a.side && p4.id !== a.id && !p4.keeper && far(p4) <= 20 && own(p4, a.side) >= 80.3636363636364).sort((p4, q) => (p4.id === m.finisher ? -100 : 0) - (q.id === m.finisher ? -100 : 0) || D10(a, p4) - D10(a, q));
         for (let receiver of finishers) for (let preferredHeader of [!0, !1]) for (let dy of [0, -PITCH_CH, PITCH_CH]) {
           let depth4 = Math.min(94, limit2 - PITCH_CW * 0.6, preferredHeader ? Math.max(91, own(receiver, a.side) + PITCH_CW) : own(receiver, a.side) + PITCH_CW), target2 = S({ x: a.side === 0 ? depth4 : 116.052631578947 - depth4, y: clamp25(receiver.y + dy, 22, 46) });
@@ -9814,7 +9814,7 @@ function createRollingChains(api) {
       }
     }
     if (c.template === "CA02") {
-      if (stage2 === 0) return w && w.id !== a.id ? pass2(a, w, lead(s, w, a, !0), { tacticalIntent: "through-pass" }) : advance(a, { scene: s });
+      if (stage === 0) return w && w.id !== a.id ? pass2(a, w, lead(s, w, a, !0), { tacticalIntent: "through-pass" }) : advance(a, { scene: s });
       let fs = s.players.filter((p4) => p4.side === a.side && p4.id !== a.id && !p4.keeper && far(p4) < far(a) && own(p4, a.side) >= 67).sort((p4, q) => (p4.id === m.finisher ? -100 : 0) - (q.id === m.finisher ? -100 : 0) || D10(a, p4) - D10(a, q));
       for (let receiver of fs) for (let dx of [dir9(a.side) * PITCH_CW * 2, dir9(a.side) * PITCH_CW, 0, -dir9(a.side) * PITCH_CW]) {
         let target2 = S({ x: receiver.x + dx, y: clamp25(receiver.y, 22, 46) }), back = dir9(a.side) * (target2.x - a.x) < -0.01, cutback = back && own(a, a.side) >= 91 && far(a) >= 11;
@@ -9824,7 +9824,7 @@ function createRollingChains(api) {
       return null;
     }
     if (c.template === "CA03") {
-      if (stage2 === 0 && b2) return pass2(a, b2, b2);
+      if (stage === 0 && b2) return pass2(a, b2, b2);
       let origin = find(m.origin), defender = find(m.defender);
       if (origin) {
         let targets2 = relationshipTargets(s, origin, { purpose: "wall-bypass", ball: origin, partner: a, defender, config: api.decisionConfig() });
@@ -9833,16 +9833,16 @@ function createRollingChains(api) {
       }
     }
     if (c.template === "CA04") {
-      if (stage2 === 0 && b2) return pass2(a, b2, b2);
+      if (stage === 0 && b2) return pass2(a, b2, b2);
       if (f3) return pass2(a, f3, lead(s, f3, a), { tacticalIntent: "through-pass", terminal: !0 });
     }
     if (c.template === "CA05") {
-      if (stage2 === 0 && b2) return pass2(a, b2, b2);
+      if (stage === 0 && b2) return pass2(a, b2, b2);
       if (v) return pass2(a, v, v, { loft: !0, aerialMode: "receive", deliveryKind: "long-pass", tacticalIntent: "switch", terminal: !0 });
     }
     if (c.template === "CA06") {
-      if (stage2 === 0 && f3) return pass2(a, f3, lead(s, f3, a), { tacticalIntent: "through-pass" });
-      if (stage2 === 1) return { ...advance(a, { scene: s }), terminal: !0 };
+      if (stage === 0 && f3) return pass2(a, f3, lead(s, f3, a), { tacticalIntent: "through-pass" });
+      if (stage === 1) return { ...advance(a, { scene: s }), terminal: !0 };
     }
     return null;
   }
@@ -9913,9 +9913,9 @@ function createRollingChains(api) {
     let a = by(s, s.actorId), chain = a && active2[a.side];
     if (!a || a.keeper && !chain || ordinary.behaviourDecision?.forced || ordinary.selected.clearanceKind || ordinary.selected.type === "shoot" && !(ordinary.selected.blockers || []).length && (ordinary.shotScene?.centralWindow || own(a, a.side) >= 84 && far(a) <= 14 && !ordinary.shotScene?.freeAdvance))
       return ordinary;
-    let proposal = null, stage2 = 0, continuing = !1;
-    if (chain && (stage2 = chain.stage + 1, !(stage2 >= 3))) {
-      let step2 = currentStep(s, chain, stage2);
+    let proposal = null, stage = 0, continuing = !1;
+    if (chain && (stage = chain.stage + 1, !(stage >= 3))) {
+      let step2 = currentStep(s, chain, stage);
       step2 && (step2.type !== "pass" || allowsAttackingPass(a.side, a, step2.target, { cutback: step2.tacticalIntent === "cutback" })) && (proposal = { ...chain, step: step2, forecast: freshPreparation(s, chain) }, continuing = !0);
     }
     if (!proposal) {
@@ -9924,7 +9924,7 @@ function createRollingChains(api) {
       draws = { ...draws, method: draws.method / admission };
       let cs = starters(s);
       if (!cs.length || draws.method >= policy().proposalProbability) return ordinary;
-      let weights = cs.map((c) => (policy().weights[c.template] ?? 1) * intentWeight(s, c) * (prefersRoutine(api.state, c.side, c.template) ? 5 : 1) / (1 + book2.filter((b2) => b2.template === c.template && b2.startedEvent > api.state.actionHistory.length - 16).length * 0.6)), total = weights.reduce((a2, b2) => a2 + b2, 0), cursor = draws.method / policy().proposalProbability * total;
+      let weights = cs.map((c) => (policy().weights[c.template] ?? 1) * intentWeight(s, c) * (prefersRoutine(api.state, c.side, c.template) ? 5 : 1) / (1 + book.filter((b2) => b2.template === c.template && b2.startedEvent > api.state.actionHistory.length - 16).length * 0.6)), total = weights.reduce((a2, b2) => a2 + b2, 0), cursor = draws.method / policy().proposalProbability * total;
       proposal = cs.at(-1);
       for (let i = 0; i < cs.length; i++)
         if (cursor -= weights[i], cursor <= 0) {
@@ -9933,7 +9933,7 @@ function createRollingChains(api) {
         }
     }
     if (!continuing && proposal.template === "CA04" && ordinary.selected.type === "pass" && ordinary.selected.receiverId === proposal.members.finisher) return ordinary;
-    let action = { ...proposal.step, target: proposal.step.type === "shoot" ? ordinary.selected.type === "shoot" ? ordinary.selected.target : api.shotTarget(a.side) : proposal.step.target, id: "chain-" + proposal.template, contextUtility: ordinary.selected.contextUtility, utility: ordinary.selected.utility ?? 0, reason: "\u5411\u540E\u770B\u914D\u5408\u94FE\uFF1A" + CHAIN_NAMES[proposal.template], weight: 1, zone: ordinary.zone }, chainIntent = { template: proposal.template, chainId: continuing ? proposal.id : null, stage: stage2, side: a.side, members: proposal.members, forecast: proposal.forecast, continuing, action: JSON.parse(JSON.stringify({ ...proposal.step, target: action.target })) };
+    let action = { ...proposal.step, target: proposal.step.type === "shoot" ? ordinary.selected.type === "shoot" ? ordinary.selected.target : api.shotTarget(a.side) : proposal.step.target, id: "chain-" + proposal.template, contextUtility: ordinary.selected.contextUtility, utility: ordinary.selected.utility ?? 0, reason: "\u5411\u540E\u770B\u914D\u5408\u94FE\uFF1A" + CHAIN_NAMES[proposal.template], weight: 1, zone: ordinary.zone }, chainIntent = { template: proposal.template, chainId: continuing ? proposal.id : null, stage, side: a.side, members: proposal.members, forecast: proposal.forecast, continuing, action: JSON.parse(JSON.stringify({ ...proposal.step, target: action.target })) };
     return { ...ordinary, selected: action, candidates: [...ordinary.candidates, action], chainIntent, choiceTrace: { ...ordinary.choiceTrace, finalCandidateId: action.id, chainProposal: !0, originalCandidateId: ordinary.selected.id } };
   }
   function tasks(e, plan) {
@@ -10057,7 +10057,7 @@ function createRollingChains(api) {
       }
     }
     let helper = (q) => c.players.find((p4) => p4.side === q.side && !p4.keeper && p4.id !== q.plan.defenderId && G6(p4.to, e.start) <= 1 && dir9(e.side) * (p4.to.x - e.start.x) >= -0.1), recovery = (q) => {
-      let p4 = c.players.find((p6) => p6.id === q.plan.defenderId);
+      let p4 = c.players.find((p5) => p5.id === q.plan.defenderId);
       return p4 && G6(p4.from, p4.to) > 0 && dir9(q.side) * (p4.to.x - p4.from.x) < -PITCH_CW * 0.4;
     }, longBall = e.type === "pass" && D10(e.start, e.target) >= 28;
     for (let [template, ids] of Object.entries(map2)) {
@@ -10075,17 +10075,17 @@ function createRollingChains(api) {
       }
     }
     for (let o of options) eligible2[o.template] = (eligible2[o.template] || 0) + 1;
-    let chosen = options.find((o) => o.intent?.continuing), roll4 = null, probability2 = 1;
+    let chosen = options.find((o) => o.intent?.continuing), roll3 = null, probability2 = 1;
     if (!chosen) {
       if (!options.length) return null;
-      roll4 = api.random("\u6EDA\u52A8\u914D\u5408\u94FE\u53D1\u8D77\u653E\u884C", e);
+      roll3 = api.random("\u6EDA\u52A8\u914D\u5408\u94FE\u53D1\u8D77\u653E\u884C", e);
       let weighted = options.map((o) => {
-        let skill2 = o.people.reduce((v, p4) => v + (p4.ratings?.passing ?? 5) + (p4.ratings?.awareness ?? 5), 0) / Math.max(1, o.people.length * 2), fam = api.coaching().familiarity[o.side], buff = api.tuning().highlights?.coachBuffs?.[o.template.startsWith("CD") ? "defence" : "team"]?.[o.side] ?? 50, repeat = book2.filter((b2) => b2.template === o.template && b2.startedEvent > c.history.length - 16).length;
+        let skill2 = o.people.reduce((v, p4) => v + (p4.ratings?.passing ?? 5) + (p4.ratings?.awareness ?? 5), 0) / Math.max(1, o.people.length * 2), fam = api.coaching().familiarity[o.side], buff = api.tuning().highlights?.coachBuffs?.[o.template.startsWith("CD") ? "defence" : "team"]?.[o.side] ?? 50, repeat = book.filter((b2) => b2.template === o.template && b2.startedEvent > c.history.length - 16).length;
         return (policy().rates[o.template] ?? 0.2) * (policy().weights[o.template] ?? 1) * (0.8 + (skill2 - 5) * 0.06) * (0.75 + fam * 0.1) * (1 + buff / 100) / (1 + repeat * 0.6);
       }), rawTotal = weighted.reduce((n, v) => n + v, 0), scaled = weighted.map((v, i) => v * (options[i].template.startsWith("CD") ? policy().admission : 1)), total = scaled.reduce((n, v) => n + v, 0);
-      if (probability2 = rawTotal ? Math.min(0.85, rawTotal) * total / rawTotal : 0, roll4 >= probability2)
+      if (probability2 = rawTotal ? Math.min(0.85, rawTotal) * total / rawTotal : 0, roll3 >= probability2)
         return refusals["global-admission"] = (refusals["global-admission"] || 0) + 1, null;
-      let u = roll4 / probability2 * total;
+      let u = roll3 / probability2 * total;
       chosen = options.at(-1);
       for (let i = 0; i < options.length; i++)
         if (u -= scaled[i], u <= 0) {
@@ -10093,7 +10093,7 @@ function createRollingChains(api) {
           break;
         }
     }
-    let continuing = !!chosen.intent?.continuing, existing = continuing ? active2[chosen.side] : null, id6 = existing?.id || "chain-" + ++serial, stage2 = continuing ? chosen.intent.stage : 0, scope = chosen.template.startsWith("CD") ? "\u53EA\u4FDD\u8BC1\u5F53\u524D\u9632\u5B88\u52A8\u4F5C\uFF0C\u540E\u7EED\u4E8C\u70B9\u4E0E\u51FA\u7403\u9010\u69FD\u590D\u6838" : "\u53EA\u4FDD\u8BC1\u5F53\u524D\u4F20\u63A5/\u63A8\u8FDB\uFF0C\u540E\u7EED\u4F20\u4E2D\u4E0E\u7EC8\u7ED3\u9010\u69FD\u590D\u6838", entry = { id: id6, template: chosen.template, name: CHAIN_NAMES[chosen.template], side: chosen.side, stage: stage2, newStart: !continuing, terminal: !!chosen.intent?.action?.terminal, members: chosen.intent?.members || chosen.chainMembers || {}, forecast: chosen.intent?.forecast || chosen.forecast || null, scope, guaranteedCurrent: !0, supportReceiverId: chosen.plan.supportReceiverId || null, definitionId: chosen.definition?.id || null, executionAdjustment: chosen.plan.executionAdjustment || null, probability: probability2, roll: roll4, admission: policy().admission, options: options.map((o) => o.template) };
+    let continuing = !!chosen.intent?.continuing, existing = continuing ? active2[chosen.side] : null, id6 = existing?.id || "chain-" + ++serial, stage = continuing ? chosen.intent.stage : 0, scope = chosen.template.startsWith("CD") ? "\u53EA\u4FDD\u8BC1\u5F53\u524D\u9632\u5B88\u52A8\u4F5C\uFF0C\u540E\u7EED\u4E8C\u70B9\u4E0E\u51FA\u7403\u9010\u69FD\u590D\u6838" : "\u53EA\u4FDD\u8BC1\u5F53\u524D\u4F20\u63A5/\u63A8\u8FDB\uFF0C\u540E\u7EED\u4F20\u4E2D\u4E0E\u7EC8\u7ED3\u9010\u69FD\u590D\u6838", entry = { id: id6, template: chosen.template, name: CHAIN_NAMES[chosen.template], side: chosen.side, stage, newStart: !continuing, terminal: !!chosen.intent?.action?.terminal, members: chosen.intent?.members || chosen.chainMembers || {}, forecast: chosen.intent?.forecast || chosen.forecast || null, scope, guaranteedCurrent: !0, supportReceiverId: chosen.plan.supportReceiverId || null, definitionId: chosen.definition?.id || null, executionAdjustment: chosen.plan.executionAdjustment || null, probability: probability2, roll: roll3, admission: policy().admission, options: options.map((o) => o.template) };
     e.trace.rollingChain = entry, chosen.plan.joint = { version: "isolated-rolling-chains", scope, participants: chosen.people.map((p4) => p4.id), passes: e.type === "pass" && chosen.side === e.side ? [{ fromId: pid3(e.actor), toId: chosen.plan.receiverId }] : [], steps: Object.fromEntries(chosen.people.map((p4) => [p4.id, { used: chosen.plan.paths[p4.id].length - 1, budget: p4.budget }])), extraSlots: 0, includesShot: !1, rolling: !0 };
     let definition = { id: chosen.template, name: (continuing ? "\u914D\u5408\u5EF6\u7EED \xB7 " : "\u914D\u5408\u5C55\u5F00 \xB7 ") + CHAIN_NAMES[chosen.template], group: chosen.template.startsWith("CD") ? "defence" : "team", manga: !1, result: scope, condition: "\u771F\u5B9E\u5F53\u524D\u5408\u6CD5\u52A8\u4F5C\u4E0E\u540E\u7EED\u9884\u6D4B\u6210\u7ACB" };
     return { selected: { ...chosen, definition, quality: 1, cooperative: !0 }, trace: { version: "isolated-rolling-chains", selectedId: chosen.template, selectedProbability: probability2, triggerProbability: probability2, rows: [{ id: chosen.template, name: definition.name, group: definition.group, probability: probability2 }], preSettled: !0, successRerolled: !1, createsFutureActions: !1 } };
@@ -10109,7 +10109,7 @@ function createRollingChains(api) {
       record2.eventId - a2.lastEvent > policy().maxAge && stop(a2, "\u6B63\u5E38\u69FD\u95F4\u9694\u8FC7\u957F"), e.rules?.verdict && e.rules.verdict.kind !== "goal" && stop(a2, "\u89C4\u5219\u5439\u505C"), side != null && side !== a2.side && !(e.type === "shoot" && e.side === a2.side) && stop(a2, "\u5B9E\u9645\u7403\u6743\u5DF2\u8F6C\u79FB");
     if (entry) {
       let a2 = active2[entry.side];
-      entry.newStart && (a2 && stop(a2, "\u88AB\u65B0\u914D\u5408\u66FF\u4EE3"), a2 = { id: entry.id, template: entry.template, side: entry.side, members: entry.members, forecast: entry.forecast, status: "active", startedEvent: record2.eventId, lastEvent: record2.eventId, stage: 0, startPoint: { ...e.start }, steps: [] }, book2.push(a2), active2[a2.side] = a2), a2 && (a2.stage = entry.stage, a2.members = entry.members, a2.forecast = entry.forecast, a2.lastEvent = record2.eventId, a2.steps.push({ event: record2.eventId, action: e.type, outcome: e.result.outcome, guaranteed: !0 }));
+      entry.newStart && (a2 && stop(a2, "\u88AB\u65B0\u914D\u5408\u66FF\u4EE3"), a2 = { id: entry.id, template: entry.template, side: entry.side, members: entry.members, forecast: entry.forecast, status: "active", startedEvent: record2.eventId, lastEvent: record2.eventId, stage: 0, startPoint: { ...e.start }, steps: [] }, book.push(a2), active2[a2.side] = a2), a2 && (a2.stage = entry.stage, a2.members = entry.members, a2.forecast = entry.forecast, a2.lastEvent = record2.eventId, a2.steps.push({ event: record2.eventId, action: e.type, outcome: e.result.outcome, guaranteed: !0 }));
     }
     if (!entry && e.type === "scramble" && owner) {
       let chain = active2[owner.side];
@@ -10131,7 +10131,7 @@ function createRollingChains(api) {
     record2.rollingChain = entry || null;
   }
   function summary() {
-    return ensure(), { book: JSON.parse(JSON.stringify(book2)), offers, eligible: eligible2, refusals, policy: policy(), active: active2.filter(Boolean).map((a) => a.id) };
+    return ensure(), { book: JSON.parse(JSON.stringify(book)), offers, eligible: eligible2, refusals, policy: policy(), active: active2.filter(Boolean).map((a) => a.id) };
   }
   function guaranteed(c, validate) {
     let ci = c.event.decision?.chainIntent;
@@ -10156,9 +10156,9 @@ function seedOf(value) {
     hash3 = Math.imul(hash3 ^ char.charCodeAt(0), 16777619) >>> 0;
   return hash3 / 4294967296;
 }
-function fitOrdinaryCadence(rows3, duration) {
-  let sorted = [...rows3.filter((row5) => row5.length > 1e-3)].sort((a, b2) => seedOf(a.id) - seedOf(b2.id) || String(a.id).localeCompare(String(b2.id))), rankMap = new Map(sorted.map((row5, index) => [row5.id, (index + 0.5) / Math.max(1, sorted.length)]));
-  return rows3.map((row5) => {
+function fitOrdinaryCadence(rows, duration) {
+  let sorted = [...rows.filter((row5) => row5.length > 1e-3)].sort((a, b2) => seedOf(a.id) - seedOf(b2.id) || String(a.id).localeCompare(String(b2.id))), rankMap = new Map(sorted.map((row5, index) => [row5.id, (index + 0.5) / Math.max(1, sorted.length)]));
+  return rows.map((row5) => {
     if (row5.length <= 1e-3) return { ...row5, start: 0, arrival: 0, seconds: 0 };
     let earliest = clamp26(row5.earliest, 0, Math.max(0, duration - 0.015)), original = Math.max(0.01, row5.length / Math.max(0.01, row5.speed));
     if (row5.ballCritical) {
@@ -10261,7 +10261,7 @@ function createTeamExecution(runtime) {
     let all = runtime.teams.flat(), owner = e.gridPickup?.owner || e.motion.owner, ball = owner ? runtime.playerPoint(owner) : e.end, actual = [];
     for (let row5 of e.trace.teamMovement?.decisions || []) {
       if (row5.primary) continue;
-      let p4 = all.find((p6) => runtime.v416PlayerId(p6) === row5.id);
+      let p4 = all.find((p5) => runtime.v416PlayerId(p5) === row5.id);
       if (!p4) continue;
       let root = runtime.playerPoint(p4), arrived = runtime.executionIntentSatisfied(row5, root, p4.side, new Map(all.map((q) => [runtime.v416PlayerId(q), runtime.playerPoint(q)]))), samePhase = owner && owner.side === row5.phaseSide, opponents = all.filter((q) => q.side !== p4.side), lineOpen = !!owner && !runtime.geometryLine(runtime.playerPoint(owner), root, opponents.map(runtime.playerPoint)).length;
       row5.outletEstablished = !!row5.normalDefenceOutlet && !row5.interrupted && !0 && !!owner && owner.side !== p4.side && (p4.side === 0 ? root.x : 116.052631578947 - root.x) > 58.0263157894737, row5.actualTo = { ...root }, row5.taskCompleted = !row5.interrupted && arrived, row5.supportArrived = !!samePhase && p4.side === owner.side && ["SUPPORT", "SUPPORT_WIDE", "FORWARD_RUN", "COUNTER"].includes(row5.confirmedKind || row5.kind) && runtime.dist(root, ball) >= 5 && runtime.dist(root, ball) <= 28 && lineOpen;
@@ -10270,12 +10270,12 @@ function createTeamExecution(runtime) {
     }
     let joint = e.trace.confirmedDecisions?.coordination;
     if (joint) {
-      let p4 = all.find((p6) => runtime.v416PlayerId(p6) === joint.receiverId), move2 = p4 && e.trace.movements.find((m) => m.player === runtime.nameOf(p4));
-      e.trace.passRunCoordination = { intent: joint, actual: p4 ? { root: { ...runtime.playerPoint(p4) }, pathSteps: move2?.pathSteps ?? 0, maxSteps: move2?.maxSteps ?? null, reached: runtime.dist(runtime.playerPoint(p4), joint.target) < 1 } : null, ballControlledByIntendedReceiver: !!p4 && owner === p4, completionGuaranteed: !1 };
+      let p4 = all.find((p5) => runtime.v416PlayerId(p5) === joint.receiverId), move = p4 && e.trace.movements.find((m) => m.player === runtime.nameOf(p4));
+      e.trace.passRunCoordination = { intent: joint, actual: p4 ? { root: { ...runtime.playerPoint(p4) }, pathSteps: move?.pathSteps ?? 0, maxSteps: move?.maxSteps ?? null, reached: runtime.dist(runtime.playerPoint(p4), joint.target) < 1 } : null, ballControlledByIntendedReceiver: !!p4 && owner === p4, completionGuaranteed: !1 };
     }
     let scene = e.trace.highlight?.joint;
     if (scene) for (let id6 of scene.participants) {
-      let p4 = all.find((p6) => runtime.v416PlayerId(p6) === id6);
+      let p4 = all.find((p5) => runtime.v416PlayerId(p5) === id6);
       p4 && actual.push({ id: id6, kind: "JOINT_SCENE", purpose: e.trace.highlight.selectedId, target: e.trace.highlight.finalPositions[id6], actualTo: { ...runtime.playerPoint(p4) }, status: "arrived", arrived: !0, guaranteedScope: scene.scope, steps: scene.steps[id6] });
     }
     scene && e.trace.passRunCoordination && (e.trace.passRunCoordination = { ...e.trace.passRunCoordination, supersededByJoint: !0, reason: "\u666E\u901A\u63A5\u5E94\u5019\u9009\u7531\u672C\u69FD\u5DF2\u786E\u8BA4\u7684\u8054\u5408\u65B9\u6848\u66FF\u4EE3\uFF0C\u6700\u7EC8\u53C2\u4E0E\u8005\u4E0E\u843D\u70B9\u89C1highlight.joint" }), e.trace.turnExecution && (e.trace.turnExecution.actualResults = actual);
@@ -10409,8 +10409,8 @@ function createEventResolution(runtime) {
   function resolveShotStage1(event16) {
     let r = event16.result, a = r.aerial;
     if (a) {
-      let point6 = a.contactPoint, attack = event16.actor, defenders = event16.responses.filter((q) => q.kind === "AERIAL_DEFEND").map((q) => q.player), attackCan = runtime.v4CanAerial(attack, point6, a.mode), defence = defenders.filter((p4) => runtime.canReachBall(p4, point6) && point6.z >= 0.4 && point6.z <= 2.7), participants = [...attackCan ? [attack] : [], ...defence], committed = a.mode === "volley" && attackCan && runtime.state.simpleCommittedFinish?.id === "C19" && runtime.state.simpleCommittedFinish.event === runtime.state.actionHistory.length + 1, contest = committed ? { winner: attack } : runtime.resolveContest(participants, point6, a.mode === "header" ? "HEADER" : "VOLLEY", event16.side), success = contest.winner === attack, roll4 = committed ? 0 : success ? runtime.randomFor(`${a.mode}\u63A5\u89E6\u51C6\u786E\u6027:${runtime.nameOf(attack)}`, event16) : null, contactChance = committed ? 1 : runtime.clamp(0.3 + runtime.skill(attack, a.mode === "header" ? "heading" : "shooting") * 55e-4 + runtime.skill(attack, "awareness") * 1e-3, 0.32, 0.95);
-      if (r.aerialAttempt = { committedTechnicalContact: committed, mode: a.mode, point: point6, participants: (event16.trace.adjacentReactions?.findLast((q) => q.phase === "aerial")?.participants || participants.map((p4) => ({ player: runtime.nameOf(p4) }))).map((q) => q.player), winner: contest.winner ? runtime.nameOf(contest.winner) : null, attackCan, contactChance, contactRoll: roll4, sourceEventId: a.sourceEventId }, !success || roll4 >= contactChance) {
+      let point6 = a.contactPoint, attack = event16.actor, defenders = event16.responses.filter((q) => q.kind === "AERIAL_DEFEND").map((q) => q.player), attackCan = runtime.v4CanAerial(attack, point6, a.mode), defence = defenders.filter((p4) => runtime.canReachBall(p4, point6) && point6.z >= 0.4 && point6.z <= 2.7), participants = [...attackCan ? [attack] : [], ...defence], committed = a.mode === "volley" && attackCan && runtime.state.simpleCommittedFinish?.id === "C19" && runtime.state.simpleCommittedFinish.event === runtime.state.actionHistory.length + 1, contest = committed ? { winner: attack } : runtime.resolveContest(participants, point6, a.mode === "header" ? "HEADER" : "VOLLEY", event16.side), success = contest.winner === attack, roll3 = committed ? 0 : success ? runtime.randomFor(`${a.mode}\u63A5\u89E6\u51C6\u786E\u6027:${runtime.nameOf(attack)}`, event16) : null, contactChance = committed ? 1 : runtime.clamp(0.3 + runtime.skill(attack, a.mode === "header" ? "heading" : "shooting") * 55e-4 + runtime.skill(attack, "awareness") * 1e-3, 0.32, 0.95);
+      if (r.aerialAttempt = { committedTechnicalContact: committed, mode: a.mode, point: point6, participants: (event16.trace.adjacentReactions?.findLast((q) => q.phase === "aerial")?.participants || participants.map((p4) => ({ player: runtime.nameOf(p4) }))).map((q) => q.player), winner: contest.winner ? runtime.nameOf(contest.winner) : null, attackCan, contactChance, contactRoll: roll3, sourceEventId: a.sourceEventId }, !success || roll3 >= contactChance) {
         r.outcome = contest.winner && contest.winner !== attack ? contest.winner.side === event16.side ? "aerial_redirected" : "aerial_defended" : "aerial_missed", r.aerialAttempt.actualShot = !1, r.impactPoint = { ...point6 }, r.impactT = 0, r.impactFraction = 0, r.landing = ["aerial_defended", "aerial_redirected"].includes(r.outcome) ? runtime.deflectionSpot(event16, point6, "block") : { ...a.incomingRoute.to, z: 0 }, event16.end = { ...r.landing };
         return;
       }
@@ -10425,8 +10425,8 @@ function createEventResolution(runtime) {
       e.result.receiveQuality = { ...q, incomingSpeed: incoming, chance: 1, controlled: !0, automatic: !0, reason: "\u843D\u5730\u7403\u5728\u81EA\u5DF1\u7684\u683C\u5185\uFF0C\u76F4\u63A5\u63A7\u5236" };
       return;
     }
-    let chance = runtime.clamp(0.42 + q.quality * 0.6 - runtime.Math.max(0, incoming - 23) * 8e-3, 0.35, 0.985), roll4 = runtime.randomFor("\u505C\u7403\u68C0\u5B9A:" + runtime.nameOf(p4), e, { threshold: chance });
-    e.result.receiveQuality = { ...q, incomingSpeed: incoming, chance, roll: roll4, controlled: roll4 < chance }, roll4 >= chance && (e.result.outcome = "loose", e.result.winner = null, e.result.landing = groundPoint(e.result.impactPoint), e.result.receiveFailure = "\u6765\u7403\u5DF2\u5230\uFF0C\u505C\u7403\u672A\u5F62\u6210\u6709\u6548\u63A7\u5236", e.end = { ...e.result.landing });
+    let chance = runtime.clamp(0.42 + q.quality * 0.6 - runtime.Math.max(0, incoming - 23) * 8e-3, 0.35, 0.985), roll3 = runtime.randomFor("\u505C\u7403\u68C0\u5B9A:" + runtime.nameOf(p4), e, { threshold: chance });
+    e.result.receiveQuality = { ...q, incomingSpeed: incoming, chance, roll: roll3, controlled: roll3 < chance }, roll3 >= chance && (e.result.outcome = "loose", e.result.winner = null, e.result.landing = groundPoint(e.result.impactPoint), e.result.receiveFailure = "\u6765\u7403\u5DF2\u5230\uFF0C\u505C\u7403\u672A\u5F62\u6210\u6709\u6548\u63A7\u5236", e.end = { ...e.result.landing });
   }
   function resolveEventStage1(e) {
     if (runtime.v47Resolve(e), e.type === "carry" && e.result.moveIntent === "dribble" && !e.result.contactOccurred && e.v47RequestedMove && !e.v428BlockedEncounter) {
@@ -10444,8 +10444,8 @@ function createEventResolution(runtime) {
     if (type !== "SAVE" || e?.type !== "shoot" || !e.result.positionShotModel || e.result.positionShotModel.diceModel) return runtime.v411Contest(players, point6, type, side, distanceOverride);
     let keeper4 = players.find((p4) => p4.side !== e.side && runtime.isGoalkeeper(p4)), shooter = players.find((p4) => p4.side === e.side), model = e.result.positionShotModel;
     if (!keeper4 || !shooter) return runtime.v411Contest(players, point6, type, side, distanceOverride);
-    let roll4 = runtime.randomFor("\u4F4D\u7F6E\u4E0E\u80FD\u529B\u6251\u6551\u68C0\u5B9A:" + runtime.nameOf(keeper4), e, { threshold: model.saveChance, compare: "lt" }), saved = roll4 < model.saveChance, ranked = [{ player: saved ? keeper4 : shooter, score: 1 }, { player: saved ? shooter : keeper4, score: 0 }];
-    return e.trace.contests.push({ type, point: point6, ranking: ranked.map((r) => ({ player: runtime.nameOf(r.player), score: r.score })), winner: runtime.nameOf(ranked[0].player), probability: model.saveChance, roll: roll4, model: "position-and-ability-calibration", physicalContactRequired: !0 }), e.trace.abilityContests.push({ type, player: runtime.nameOf(keeper4), model, roll: roll4, saved }), { winner: ranked[0].player, ranked, margin: 1 };
+    let roll3 = runtime.randomFor("\u4F4D\u7F6E\u4E0E\u80FD\u529B\u6251\u6551\u68C0\u5B9A:" + runtime.nameOf(keeper4), e, { threshold: model.saveChance, compare: "lt" }), saved = roll3 < model.saveChance, ranked = [{ player: saved ? keeper4 : shooter, score: 1 }, { player: saved ? shooter : keeper4, score: 0 }];
+    return e.trace.contests.push({ type, point: point6, ranking: ranked.map((r) => ({ player: runtime.nameOf(r.player), score: r.score })), winner: runtime.nameOf(ranked[0].player), probability: model.saveChance, roll: roll3, model: "position-and-ability-calibration", physicalContactRequired: !0 }), e.trace.abilityContests.push({ type, player: runtime.nameOf(keeper4), model, roll: roll3, saved }), { winner: ranked[0].player, ranked, margin: 1 };
   }
   function planControlRecoveryStage2(e, winner2) {
     if (!winner2) return;
@@ -10485,7 +10485,7 @@ function createEventResolution(runtime) {
       let flag = touch && snapshot.players.find((p4) => p4.num === touch.num && p4.offside), interference = null;
       if (!flag && e.type === "shoot" && r.aerialAttempt?.actualShot !== !1) {
         let keeper4 = runtime.teams[1 - e.side].find(runtime.isGoalkeeper), kp = keeper4 && runtime.v45PointAt(e, keeper4, runtime.v45Release(e));
-        if (kp) for (let p4 of snapshot.players.filter((p6) => p6.offside)) {
+        if (kp) for (let p4 of snapshot.players.filter((p5) => p5.offside)) {
           let actual = runtime.teams[e.side].find((q) => q.num === p4.num), root = runtime.v45PointAt(e, actual, runtime.v45Release(e)), line = runtime.closestOnSegment(root, e.physicalStart, kp);
           if (line.distance < 0.85 && runtime.dist(root, kp) < 5 && line.t > 0.3 && line.t < 1) {
             flag = p4, interference = "\u906E\u6321\u95E8\u5C06\u89C6\u7EBF";
@@ -10523,12 +10523,12 @@ function createEventResolution(runtime) {
     let defenders = [...new Set([c.challenger, c.helper].filter(Boolean))], participants = [c.carrier, ...defenders], attackUpper = upper(c.carrier, "dribble"), tuning = runtime.state.roleTuning?.executionAdjustments?.tackle?.[defenders[0].side] ?? 0, individualScales = new Map(defenders.map((p4) => {
       let slide = p4 === c.challenger ? e.result.slide : c.helperSlide, sector = p4 === c.challenger ? e.trace.tackleStyle.sector : c.helperSector, points = Math.round(100 * tackleRates(slide, sector).win) - 50;
       return [p4, rescaleDefenders(attackUpper, [upper(p4, "tackle")], points).scale];
-    })), adjustment = rescaleDefenders(attackUpper, defenders.map((p4) => upper(p4, "tackle") * individualScales.get(p4)), tuning), rows3 = participants.map((p4) => {
+    })), adjustment = rescaleDefenders(attackUpper, defenders.map((p4) => upper(p4, "tackle") * individualScales.get(p4)), tuning), rows = participants.map((p4) => {
       let kind = p4 === c.carrier ? "dribble" : "tackle", die = once(e, kind + ":" + p4.side + "-" + p4.num, upper(p4, kind), runtime.randomFor, { kind, player: runtime.nameOf(p4) }), score = p4 === c.carrier ? die.score : die.score * individualScales.get(p4) * adjustment.scale;
       return adjustment.desired === 0 && p4 === c.carrier && (score = -1), adjustment.desired === 1 && p4 !== c.carrier && (score = -1), { player: p4, score, die };
-    }).sort((a, b2) => b2.score - a.score), winner2 = rows3[0].player, carrierDie = rows3.find((x) => x.player === c.carrier).die, defenderDice = rows3.filter((x) => x.player !== c.carrier).map((x) => x.die), probability2 = winProbability(carrierDie.upper, defenderDice.map((d) => d.upper)), margin = 5.01 + Math.abs(rows3[0].score - rows3[1].score), ranked = rows3.map((x) => ({ player: x.player, score: x.score }));
+    }).sort((a, b2) => b2.score - a.score), winner2 = rows[0].player, carrierDie = rows.find((x) => x.player === c.carrier).die, defenderDice = rows.filter((x) => x.player !== c.carrier).map((x) => x.die), probability2 = winProbability(carrierDie.upper, defenderDice.map((d) => d.upper)), margin = 5.01 + Math.abs(rows[0].score - rows[1].score), ranked = rows.map((x) => ({ player: x.player, score: x.score }));
     e.trace.contests.push({ type, point: point6, ranking: ranked.map((x) => ({ player: runtime.nameOf(x.player), score: x.score })), winner: runtime.nameOf(winner2), probability: probability2, model: "continuous-uniform-dice", margin }), e.trace.diceTackle = { carrier: runtime.nameOf(c.carrier), winner: runtime.nameOf(winner2), carrierWin: adjustment.desired, baseCarrierWin: probability2, defenderAdjustment: adjustment, defenders: defenderDice, carrierDie }, e.trace.abilityContests ??= [];
-    for (let x of rows3) e.trace.abilityContests.push({ type, player: runtime.nameOf(x.player), ability: x.die.upper, roll: x.die.u, score: x.score, model: "one-execution-die" });
+    for (let x of rows) e.trace.abilityContests.push({ type, player: runtime.nameOf(x.player), ability: x.die.upper, roll: x.die.u, score: x.score, model: "one-execution-die" });
     return { winner: winner2, ranked, margin };
   }
   function planControlRecoveryStage3(e, winner2) {
@@ -10617,13 +10617,13 @@ function createEventResolution(runtime) {
     if (type !== "TACKLE" || !c) return runtime.v437ContestBefore(players, point6, type, side, distanceOverride);
     if (!runtime.v437CanTackle(c.challenger)) return { winner: c.carrier, ranked: [{ player: c.carrier, score: 1 }], margin: 10 };
     if (!e.trace.tackleStyle) {
-      let approach = runtime.tackleApproachChoice(e, c.challenger, c), pref = c.challenger.preferences?.xTough || 0, chance = approach.rear ? 1 : [0.1, 0.2, 0.35, 0.5, 0.65][pref + 2] ?? 0.35, roll4 = approach.rear ? null : runtime.randomFor("\u9632\u5B88\u65B9\u5F0F\u9009\u62E9:" + runtime.nameOf(c.challenger), e);
-      e.result.slide = !runtime.isGoalkeeper(c.challenger) && (approach.rear || roll4 < chance), e.trace.tackleStyle = { player: runtime.nameOf(c.challenger), sector: approach.sector, preference: pref, probability: chance, roll: roll4, slide: e.result.slide, chosenBeforeContest: !0 };
+      let approach = runtime.tackleApproachChoice(e, c.challenger, c), pref = c.challenger.preferences?.xTough || 0, chance = approach.rear ? 1 : [0.1, 0.2, 0.35, 0.5, 0.65][pref + 2] ?? 0.35, roll3 = approach.rear ? null : runtime.randomFor("\u9632\u5B88\u65B9\u5F0F\u9009\u62E9:" + runtime.nameOf(c.challenger), e);
+      e.result.slide = !runtime.isGoalkeeper(c.challenger) && (approach.rear || roll3 < chance), e.trace.tackleStyle = { player: runtime.nameOf(c.challenger), sector: approach.sector, preference: pref, probability: chance, roll: roll3, slide: e.result.slide, chosenBeforeContest: !0 };
     }
     let result = runtime.v437ContestBefore(players, point6, type, side, distanceOverride);
     if (e.v437AttemptPlayers = [...new Set([c.challenger, c.helper].filter((p4) => p4 && p4.side !== c.carrier.side && runtime.v437CanTackle(p4)))], result.winner && result.winner.side !== c.carrier.side) {
-      let roll4 = runtime.randomFor("\u6210\u529F\u62A2\u65AD\u540E\u7684\u63A7\u7403\u6216\u5F39\u7403", e, { threshold: 0.4, compare: "lt" });
-      e.v437TackleResult = { winner: result.winner, roll: roll4, branch: roll4 < 0.4 ? "control" : "rebound", point: { ...point6 } };
+      let roll3 = runtime.randomFor("\u6210\u529F\u62A2\u65AD\u540E\u7684\u63A7\u7403\u6216\u5F39\u7403", e, { threshold: 0.4, compare: "lt" });
+      e.v437TackleResult = { winner: result.winner, roll: roll3, branch: roll3 < 0.4 ? "control" : "rebound", point: { ...point6 } };
     }
     return result;
   }
@@ -10643,8 +10643,8 @@ function createEventResolution(runtime) {
       let col2 = center.col + dx, row5 = center.row + dy;
       (dx || dy) && col2 >= 0 && col2 < runtime.GRID_COLS && row5 >= 0 && row5 < runtime.GRID_ROWS && cells.push({ col: col2, row: row5 });
     }
-    let roll4 = runtime.randomFor("\u62A2\u65AD\u6345\u7403\u968F\u673A\u90BB\u683C", e), cell14 = cells[runtime.Math.min(cells.length - 1, runtime.Math.floor(roll4 * cells.length))];
-    t.cell = cell14, t.landing = runtime.cellPoint(cell14.col, cell14.row), t.directionRoll = roll4, t.validNeighbours = cells, Object.assign(e.result, { outcome: "loose", turnoverPlayer: null, winner: null, landing: { ...t.landing }, controlPoint: null, retentionMode: "poke" }), e.end = { ...t.landing }, e.chainShot = !1;
+    let roll3 = runtime.randomFor("\u62A2\u65AD\u6345\u7403\u968F\u673A\u90BB\u683C", e), cell14 = cells[runtime.Math.min(cells.length - 1, runtime.Math.floor(roll3 * cells.length))];
+    t.cell = cell14, t.landing = runtime.cellPoint(cell14.col, cell14.row), t.directionRoll = roll3, t.validNeighbours = cells, Object.assign(e.result, { outcome: "loose", turnoverPlayer: null, winner: null, landing: { ...t.landing }, controlPoint: null, retentionMode: "poke" }), e.end = { ...t.landing }, e.chainShot = !1;
   }
   return { resolveContestStage0, resolveDuelStage0, resolveCarryStage0, resolveTackleStage0, resolveShotStage0, resolveEventStage0, resolveDuelStage1, resolveCarryStage1, resolveTackleStage1, resolveShotStage1, resolvePassStage2, resolveEventStage1, resolveContestStage1, planControlRecoveryStage2, resolveCarryStage2, resolveEventStage2, resolveEventStage3, resolveContestStage2, planControlRecoveryStage3, resolveContestStage3, v434ApplyPassWinner, v434ResolvePass, resolveLooseContestStage2, resolveContestStage4, planControlRecoveryStage4, resolveEventStage4 };
 }
@@ -10812,28 +10812,28 @@ function createEventSettlement(runtime) {
   function settleRulesOrLiveEvent() {
     let e = runtime.state.event;
     if (!e) return;
-    let rules = runtime.v415Rules(), verdict2 = e.rules?.verdict;
-    if (verdict2?.restart === "indirect_free" && (verdict2.restart = "direct_free"), verdict2 && verdict2.kind !== "goal") {
-      let point6 = verdict2.restart === "penalty" ? runtime.penaltySpot(1 - verdict2.side) : verdict2.restartPoint || verdict2.point;
-      runtime.v415Award({ kind: verdict2.restart, side: verdict2.side, point: { x: point6.x, y: point6.y } }, verdict2.reason || "\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4"), rules.lastTouch = e.rules.lastTouch;
+    let rules = runtime.v415Rules(), verdict = e.rules?.verdict;
+    if (verdict?.restart === "indirect_free" && (verdict.restart = "direct_free"), verdict && verdict.kind !== "goal") {
+      let point6 = verdict.restart === "penalty" ? runtime.penaltySpot(1 - verdict.side) : verdict.restartPoint || verdict.point;
+      runtime.v415Award({ kind: verdict.restart, side: verdict.side, point: { x: point6.x, y: point6.y } }, verdict.reason || "\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4"), rules.lastTouch = e.rules.lastTouch;
       for (let p4 of runtime.teams.flat())
         p4.x = p4.tx, p4.y = p4.ty, p4.motionPose = null, p4.anim = null, p4.reaction = "";
-      Object.assign(runtime.state.ball, { x: e.end.x, y: e.end.y, tx: e.end.x, ty: e.end.y }), runtime.state.ballZ = e.end.z || 0, verdict2.offender && (e.rules.card = runtime.v415ApplyCard(verdict2.offender, verdict2.card)), runtime.state.whistleCue = {
+      Object.assign(runtime.state.ball, { x: e.end.x, y: e.end.y, tx: e.end.x, ty: e.end.y }), runtime.state.ballZ = e.end.z || 0, verdict.offender && (e.rules.card = runtime.v415ApplyCard(verdict.offender, verdict.card)), runtime.state.whistleCue = {
         startedAt: runtime.state.motionClock || 0,
         duration: 0.62,
-        kind: verdict2.kind,
-        restart: verdict2.restart,
-        restartLabel: runtime.RESTART_NAMES[verdict2.restart] || "\u5B9A\u4F4D\u7403",
-        side: verdict2.side,
-        spot: { x: verdict2.point?.x ?? e.end.x, y: verdict2.point?.y ?? e.end.y },
-        offenderId: verdict2.offender ? `${verdict2.offender.side}-${verdict2.offender.num}` : null,
-        victimId: verdict2.kind === "foul" && e.actor && e.actor !== verdict2.offender ? `${e.actor.side}-${e.actor.num}` : null,
-        card: verdict2.card || null
-      }, runtime.addLog((verdict2.kind === "offside" ? verdict2.player + "\u8D8A\u4F4D\uFF1B" : verdict2.kind === "foul" ? runtime.nameOf(verdict2.offender) + "\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\uFF1B" : "\u7403\u51FA\u754C\uFF1B") + (verdict2.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B") + "\u83B7\u5F97" + runtime.RESTART_NAMES[verdict2.restart] + "\u3002"), e.v47Committed = !0, runtime.recordCompletedEvent(e), rules.decisions.push({ eventId: runtime.state.actionHistory.length, kind: verdict2.kind, restart: verdict2.restart, side: verdict2.side }), runtime.v415ChargeEvent(e);
+        kind: verdict.kind,
+        restart: verdict.restart,
+        restartLabel: runtime.RESTART_NAMES[verdict.restart] || "\u5B9A\u4F4D\u7403",
+        side: verdict.side,
+        spot: { x: verdict.point?.x ?? e.end.x, y: verdict.point?.y ?? e.end.y },
+        offenderId: verdict.offender ? `${verdict.offender.side}-${verdict.offender.num}` : null,
+        victimId: verdict.kind === "foul" && e.actor && e.actor !== verdict.offender ? `${e.actor.side}-${e.actor.num}` : null,
+        card: verdict.card || null
+      }, runtime.addLog((verdict.kind === "offside" ? verdict.player + "\u8D8A\u4F4D\uFF1B" : verdict.kind === "foul" ? runtime.nameOf(verdict.offender) + "\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\uFF1B" : "\u7403\u51FA\u754C\uFF1B") + (verdict.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B") + "\u83B7\u5F97" + runtime.RESTART_NAMES[verdict.restart] + "\u3002"), e.v47Committed = !0, runtime.recordCompletedEvent(e), rules.decisions.push({ eventId: runtime.state.actionHistory.length, kind: verdict.kind, restart: verdict.restart, side: verdict.side }), runtime.v415ChargeEvent(e);
       return;
     }
-    if (verdict2?.kind === "goal" && (e.type !== "shoot" || e.result.outcome !== "goal" || verdict2.side !== e.side)) {
-      runtime.state.score[verdict2.side]++, runtime.state.flash = 2.2, runtime.resetAfterGoal(1 - verdict2.side);
+    if (verdict?.kind === "goal" && (e.type !== "shoot" || e.result.outcome !== "goal" || verdict.side !== e.side)) {
+      runtime.state.score[verdict.side]++, runtime.state.flash = 2.2, runtime.resetAfterGoal(1 - verdict.side);
       for (let p4 of runtime.teams.flat())
         p4.x = p4.tx, p4.y = p4.ty;
       runtime.syncControlledBall(), e.result.outcome = "goal", e.v47Committed = !0, runtime.recordCompletedEvent(e), runtime.v415ChargeEvent(e);
@@ -10851,7 +10851,7 @@ function createEventSettlement(runtime) {
       if (expected && actual) {
         (actual.action !== expected.action || actual.result.outcome !== expected.outcome) && mismatches.push("outcome");
         for (let q of expected.positions) {
-          let p4 = runtime.teams.flat().find((p6) => p6.side + "-" + p6.num === q.id);
+          let p4 = runtime.teams.flat().find((p5) => p5.side + "-" + p5.num === q.id);
           (!p4 || Math.hypot(p4.tx - q.x, p4.ty - q.y) > 0.01) && mismatches.push("position:" + q.id);
         }
         runtime.state.score.some((v, i) => v !== expected.score[i]) && mismatches.push("score");
@@ -10924,8 +10924,8 @@ function tackleApproach(defender, holder, facing) {
   let dot = (dx * facing.x + dy * facing.y) / length2;
   return dot <= -Math.cos(Math.PI / 8) ? "rear" : dot < -Math.sin(Math.PI / 8) ? "rear-side" : "front";
 }
-function approachAttemptChance(sector, preference2) {
-  return sector === "rear" ? Math.min(0.15, 0.05 * preference2) : sector === "rear-side" ? Math.min(0.3, 0.15 * preference2) : 1;
+function approachAttemptChance(sector, preference) {
+  return sector === "rear" ? Math.min(0.15, 0.05 * preference) : sector === "rear-side" ? Math.min(0.3, 0.15 * preference) : 1;
 }
 function preparationMoveLegal(point6, constraint) {
   return !constraint || !constraint.opponent ? !0 : !(Math.hypot(point6.x - constraint.ball.x, point6.y - constraint.ball.y) < constraint.minimum - 1e-3 || constraint.kind === "goal_kick" && (constraint.side === 0 ? point6.x <= 21 : point6.x >= 95.0526315789474) && point6.y >= 21.292929292929312 && point6.y <= 59.07070707070709);
@@ -11020,12 +11020,12 @@ function effectiveRating(p4, key14) {
   return base3 * (BALANCE.ability.fitness.floor + BALANCE.ability.fitness.share * fitness3) * formMultiplier(p4);
 }
 function movementPerformance(p4, mode, tierRoll, stepRoll, variationRoll, pressure = 0) {
-  let key14 = mode === "carry" ? "carrying" : "running", rating7 = clamp27(p4[key14] ?? 5, 1, 10), fitness3 = EXECUTION_DICE.fatigueEnabled ? clamp27((p4.currentStamina ?? 100) / 100, 0, 1) : 1, factors = fitness(p4), highChance = factors.high * clamp27(BALANCE.ability.movement.highBase + BALANCE.ability.movement.highAbility * (rating7 - 1) / 9 - BALANCE.ability.movement.highFatigue * (1 - fitness3) - BALANCE.ability.movement.highPressure * pressure, BALANCE.ability.movement.minChance, BALANCE.ability.movement.maxChance), high = tierRoll < highChance, maxSteps = MOVEMENT_PROFILE.bonusSteps + (high ? 2 : 1) + (stepRoll < BALANCE.ability.movement.extraStepChance ? 1 : 0), speed = factors.speed * (BALANCE.ability.movement.speedBase + BALANCE.ability.movement.speedRating * rating7) * (BALANCE.ability.movement.speedFitnessBase + BALANCE.ability.movement.speedFitnessShare * fitness3) * (BALANCE.ability.movement.speedVariationBase + BALANCE.ability.movement.speedVariationShare * variationRoll) * (1 - BALANCE.ability.movement.speedPressure * pressure);
-  return { mode, attribute: key14, rating: rating7, fitness: Number(fitness3.toFixed(3)), highChance: Number(highChance.toFixed(4)), tier: high ? MOVEMENT_PROFILE.highTier : MOVEMENT_PROFILE.lowTier, maxSteps, speed: Number(speed.toFixed(4)), playbackSpeed: Number((speed * BALANCE.ability.movement.playbackFactor).toFixed(4)), rolls: { tier: tierRoll, steps: stepRoll, variation: variationRoll }, pressure };
+  let key14 = mode === "carry" ? "carrying" : "running", rating6 = clamp27(p4[key14] ?? 5, 1, 10), fitness3 = EXECUTION_DICE.fatigueEnabled ? clamp27((p4.currentStamina ?? 100) / 100, 0, 1) : 1, factors = fitness(p4), highChance = factors.high * clamp27(BALANCE.ability.movement.highBase + BALANCE.ability.movement.highAbility * (rating6 - 1) / 9 - BALANCE.ability.movement.highFatigue * (1 - fitness3) - BALANCE.ability.movement.highPressure * pressure, BALANCE.ability.movement.minChance, BALANCE.ability.movement.maxChance), high = tierRoll < highChance, maxSteps = MOVEMENT_PROFILE.bonusSteps + (high ? 2 : 1) + (stepRoll < BALANCE.ability.movement.extraStepChance ? 1 : 0), speed = factors.speed * (BALANCE.ability.movement.speedBase + BALANCE.ability.movement.speedRating * rating6) * (BALANCE.ability.movement.speedFitnessBase + BALANCE.ability.movement.speedFitnessShare * fitness3) * (BALANCE.ability.movement.speedVariationBase + BALANCE.ability.movement.speedVariationShare * variationRoll) * (1 - BALANCE.ability.movement.speedPressure * pressure);
+  return { mode, attribute: key14, rating: rating6, fitness: Number(fitness3.toFixed(3)), highChance: Number(highChance.toFixed(4)), tier: high ? MOVEMENT_PROFILE.highTier : MOVEMENT_PROFILE.lowTier, maxSteps, speed: Number(speed.toFixed(4)), playbackSpeed: Number((speed * BALANCE.ability.movement.playbackFactor).toFixed(4)), rolls: { tier: tierRoll, steps: stepRoll, variation: variationRoll }, pressure };
 }
-function executionQuality(p4, kind, { pressure = 0, distance: distance7 = 0, roll: roll4 = 0.5, aerial = !1 } = {}) {
-  let r = (k) => effectiveRating(p4, k) / 10, weights = kind === "pass" ? BALANCE.ability.quality.weights.pass : kind === "receive" ? BALANCE.ability.quality.weights.receive : kind === "header" ? BALANCE.ability.quality.weights.header : kind === "shot" ? BALANCE.ability.quality.weights.shot : BALANCE.ability.quality.weights.carry, ability2 = Object.entries(weights).reduce((sum, [k, w]) => sum + r(k) * w, 0), difficulty = pressure * BALANCE.ability.quality.pressure + (kind === "pass" ? Math.max(0, distance7 - BALANCE.ability.quality.passDistance) * BALANCE.ability.quality.passDistanceCost : kind === "shot" ? Math.max(0, distance7 - BALANCE.ability.quality.shotDistance) * BALANCE.ability.quality.shotDistanceCost : 0) + (aerial && kind !== "header" ? BALANCE.ability.quality.aerialCost : 0), quality = clamp27(ability2 - difficulty + (roll4 - 0.5) * BALANCE.ability.quality.variation, BALANCE.ability.quality.min, BALANCE.ability.quality.max);
-  return { kind, weights, ability: Number(ability2.toFixed(4)), pressure: Number(pressure.toFixed(3)), distance: Number(distance7.toFixed(3)), difficulty: Number(difficulty.toFixed(4)), roll: roll4, quality: Number(quality.toFixed(4)) };
+function executionQuality(p4, kind, { pressure = 0, distance: distance7 = 0, roll: roll3 = 0.5, aerial = !1 } = {}) {
+  let r = (k) => effectiveRating(p4, k) / 10, weights = kind === "pass" ? BALANCE.ability.quality.weights.pass : kind === "receive" ? BALANCE.ability.quality.weights.receive : kind === "header" ? BALANCE.ability.quality.weights.header : kind === "shot" ? BALANCE.ability.quality.weights.shot : BALANCE.ability.quality.weights.carry, ability2 = Object.entries(weights).reduce((sum, [k, w]) => sum + r(k) * w, 0), difficulty = pressure * BALANCE.ability.quality.pressure + (kind === "pass" ? Math.max(0, distance7 - BALANCE.ability.quality.passDistance) * BALANCE.ability.quality.passDistanceCost : kind === "shot" ? Math.max(0, distance7 - BALANCE.ability.quality.shotDistance) * BALANCE.ability.quality.shotDistanceCost : 0) + (aerial && kind !== "header" ? BALANCE.ability.quality.aerialCost : 0), quality = clamp27(ability2 - difficulty + (roll3 - 0.5) * BALANCE.ability.quality.variation, BALANCE.ability.quality.min, BALANCE.ability.quality.max);
+  return { kind, weights, ability: Number(ability2.toFixed(4)), pressure: Number(pressure.toFixed(3)), distance: Number(distance7.toFixed(3)), difficulty: Number(difficulty.toFixed(4)), roll: roll3, quality: Number(quality.toFixed(4)) };
 }
 function gridSteps(a, b2) {
   return Math.max(Math.abs(a.col - b2.col), Math.abs(a.row - b2.row));
@@ -11102,8 +11102,8 @@ function assignRestartTargets(case_) {
     }
     return used.add(key8(t)), assigned.set(pl.id, t), assignments.push({ id: pl.id, task, target: t, side: pl.side }), (exact || goalie && kind === "penalty") && fixedExceptions.push(pl.id), !0;
   }, kp = p4.filter((x) => x.keeper), candidate = p4.filter((x) => x.side === side && !x.keeper), ownKeeper = kp.find((x) => x.side === side), oppKeeper = kp.find((x) => x.side !== side), taker = case_.takerId && p4.find((q) => q.id === case_.takerId) || (kind === "goal_kick" && ownKeeper ? ownKeeper : candidate.slice().sort((a, b2) => {
-    let weight2 = (k) => kind === "penalty" ? k.preferences?.xFinish || 0 : -(k.preferences?.xBall || 0);
-    return weight2(b2) * 10 - D11(b2, ball) - (weight2(a) * 10 - D11(a, ball));
+    let weight = (k) => kind === "penalty" ? k.preferences?.xFinish || 0 : -(k.preferences?.xBall || 0);
+    return weight(b2) * 10 - D11(b2, ball) - (weight(a) * 10 - D11(a, ball));
   })[0]);
   if (!taker) throw Error("no kicker");
   assign2(taker, ball, "\u4E3B\u7F5A", { kicker: !0, exact: ball });
@@ -11115,8 +11115,8 @@ function assignRestartTargets(case_) {
     let s = attack ? side : 1 - side, available = p4.filter((x) => x.side === s && !x.keeper && x !== taker && !assigned.has(x.id));
     for (let [i, raw] of anchors({ ...case_, kind }, attack).entries()) {
       if (!available.length) break;
-      let mark2 = !attack && kind === "corner" && i < 4 ? assignments.filter((a) => a.side === side && a.task.startsWith("\u8FDB\u653B\u4EFB\u52A1"))[i] : null, planned = mark2 ? { x: mark2.target.x + dir7(side) * PITCH_CW, y: mark2.target.y } : raw, aim = { x: clamp28(planned.x, 0.1, W - 0.1), y: clamp28(planned.y, 0.1, H - 0.1) }, chosen = available.slice().sort((a, b2) => D11(a, aim) - D11(b2, aim) || a.num - b2.num)[0];
-      assign2(chosen, aim, mark2 ? "\u76EF\u9632 " + mark2.id : (attack ? "\u8FDB\u653B" : "\u9632\u5B88") + "\u4EFB\u52A1" + (i + 1), mark2 ? { filter: (q) => dir7(side) * (q.x - mark2.target.x) >= 0 && D11(q, mark2.target) < 14 } : {}) && available.splice(available.indexOf(chosen), 1);
+      let mark = !attack && kind === "corner" && i < 4 ? assignments.filter((a) => a.side === side && a.task.startsWith("\u8FDB\u653B\u4EFB\u52A1"))[i] : null, planned = mark ? { x: mark.target.x + dir7(side) * PITCH_CW, y: mark.target.y } : raw, aim = { x: clamp28(planned.x, 0.1, W - 0.1), y: clamp28(planned.y, 0.1, H - 0.1) }, chosen = available.slice().sort((a, b2) => D11(a, aim) - D11(b2, aim) || a.num - b2.num)[0];
+      assign2(chosen, aim, mark ? "\u76EF\u9632 " + mark.id : (attack ? "\u8FDB\u653B" : "\u9632\u5B88") + "\u4EFB\u52A1" + (i + 1), mark ? { filter: (q) => dir7(side) * (q.x - mark.target.x) >= 0 && D11(q, mark.target) < 14 } : {}) && available.splice(available.indexOf(chosen), 1);
     }
     for (let q of available) {
       let aim = kind === "kickoff" ? { x: q.hx, y: q.hy } : { x: q.x, y: q.y };
@@ -11197,8 +11197,8 @@ function assignRestartTargets2(case_) {
     }
     return used.add(key9(t)), assigned.set(pl.id, t), assignments.push({ id: pl.id, task, target: t, side: pl.side }), (exact || goalie && kind === "penalty") && fixedExceptions.push(pl.id), !0;
   }, kp = p4.filter((x) => x.keeper), candidate = p4.filter((x) => x.side === side && !x.keeper), ownKeeper = kp.find((x) => x.side === side), oppKeeper = kp.find((x) => x.side !== side), taker = case_.takerId && p4.find((q) => q.id === case_.takerId) || (kind === "goal_kick" && ownKeeper ? ownKeeper : candidate.slice().sort((a, b2) => {
-    let weight2 = (k) => kind === "penalty" ? k.preferences?.xFinish || 0 : -(k.preferences?.xBall || 0);
-    return weight2(b2) * 10 - D12(b2, ball) - (weight2(a) * 10 - D12(a, ball));
+    let weight = (k) => kind === "penalty" ? k.preferences?.xFinish || 0 : -(k.preferences?.xBall || 0);
+    return weight(b2) * 10 - D12(b2, ball) - (weight(a) * 10 - D12(a, ball));
   })[0]);
   if (!taker) throw Error("no kicker");
   assign2(taker, ball, "\u4E3B\u7F5A", { kicker: !0, exact: ball });
@@ -11210,9 +11210,9 @@ function assignRestartTargets2(case_) {
     let ranked = available.map((q) => {
       let pref = q.preferences || {}, role = q.role || "", front = /锋|前腰|前卫/.test(role), back = /后卫|中卫|边卫|后腰/.test(role), want = task === "\u53CD\u51FB" ? front ? 9 : 0 : task === "\u4FDD\u62A4" ? back ? 9 : 0 : attack ? front ? 4 : back ? -3 : 0 : back ? 4 : 0, personal = attack ? (pref.forwardRun || 0) * 1.5 : (pref.press || 0) * 1.2, coach = case_.orders?.[q.side], strength2 = q.coachResponse?.strength ?? 1, bonus = (coach === "attack" && front || coach === "defend" && back ? 2 : 0) * strength2;
       return { q, weight: Math.exp(Math.max(-12, Math.min(12, (-D12(q, aim) + want + personal + bonus) / 14))) };
-    }), sum = ranked.reduce((a, b2) => a + b2.weight, 0), roll4 = random2() * sum;
+    }), sum = ranked.reduce((a, b2) => a + b2.weight, 0), roll3 = random2() * sum;
     for (let item of ranked)
-      if (roll4 -= item.weight, roll4 <= 0) return item.q;
+      if (roll3 -= item.weight, roll3 <= 0) return item.q;
     return ranked.at(-1)?.q;
   };
   if (kind === "penalty") for (let attack of [!0, !1]) {
@@ -11238,8 +11238,8 @@ function assignRestartTargets2(case_) {
     }
     for (let [i, raw] of goals.entries()) {
       if (!available.length) break;
-      let mark2 = !attack && kind === "corner" && i < 4 ? assignments.filter((a) => a.side === side && a.task.startsWith("\u8FDB\u653B\u4EFB\u52A1"))[i] : null, planned = mark2 ? { x: mark2.target.x + dir8(side) * PITCH_CW, y: mark2.target.y } : raw, aim = { x: clamp29(planned.x, 0.1, W2 - 0.1), y: clamp29(planned.y, 0.1, H2 - 0.1) }, chosen = pick(available, aim, attack, "\u4EFB\u52A1");
-      assign2(chosen, aim, mark2 ? "\u76EF\u9632 " + mark2.id : (attack ? "\u8FDB\u653B" : "\u9632\u5B88") + "\u4EFB\u52A1" + (i + 1), mark2 ? { filter: (q) => dir8(side) * (q.x - mark2.target.x) >= 0 && D12(q, mark2.target) < 14 } : {}) && available.splice(available.indexOf(chosen), 1);
+      let mark = !attack && kind === "corner" && i < 4 ? assignments.filter((a) => a.side === side && a.task.startsWith("\u8FDB\u653B\u4EFB\u52A1"))[i] : null, planned = mark ? { x: mark.target.x + dir8(side) * PITCH_CW, y: mark.target.y } : raw, aim = { x: clamp29(planned.x, 0.1, W2 - 0.1), y: clamp29(planned.y, 0.1, H2 - 0.1) }, chosen = pick(available, aim, attack, "\u4EFB\u52A1");
+      assign2(chosen, aim, mark ? "\u76EF\u9632 " + mark.id : (attack ? "\u8FDB\u653B" : "\u9632\u5B88") + "\u4EFB\u52A1" + (i + 1), mark ? { filter: (q) => dir8(side) * (q.x - mark.target.x) >= 0 && D12(q, mark.target) < 14 } : {}) && available.splice(available.indexOf(chosen), 1);
     }
     for (let q of available) {
       let aim = kind === "kickoff" ? { x: q.hx, y: q.hy } : { x: q.x, y: q.y };
@@ -11315,7 +11315,7 @@ var event14 = Object.freeze({ kind: "penalty", label: "\u70B9\u7403", version: "
 var { width: W5, height: H5, columns: C7, rows: R5 } = PITCH, cellKey4 = (p4) => Math.min(C7 - 1, Math.floor(p4.x * C7 / W5)) + "," + Math.min(R5 - 1, Math.floor(p4.y * R5 / H5));
 function assign(scene) {
   let plan = assignRestartTargets2(scene), up2 = scene.side === 0 ? 1 : -1, goalX = up2 === 1 ? W5 : 0, owned = plan.assignments.filter((a) => a.side === scene.side && a.id !== plan.taker), opponent = plan.assignments.filter((a) => a.side !== scene.side), person = (id6) => plan.players.find((p4) => p4.id === id6), keeper4 = owned.find((a) => person(a.id).keeper), field = owned.filter((a) => a !== keeper4);
-  function move2(assignment, aim, task) {
+  function move(assignment, aim, task) {
     let occupied = new Set(plan.assignments.filter((other) => other !== assignment).map((a) => cellKey4(a.target))), grid = [];
     for (let r = 0; r < R5; r++) for (let c = 0; c < C7; c++) grid.push({ x: (c + 0.5) * W5 / C7, y: (r + 0.5) * H5 / R5 });
     let choices = grid.filter((p4) => !occupied.has(cellKey4(p4)) && plan.legal(person(assignment.id), p4));
@@ -11325,18 +11325,18 @@ function assign(scene) {
     let short = plan.strategy === "\u77ED\u89D2\u7403", keeperUp = !!(scene.late && scene.mustChase && (Math.imul(scene.seed ^ 1103515245, 2654435761) >>> 0) / 4294967296 < 0.5);
     if (short) {
       let nearby = field.slice().sort((a, b2) => Math.hypot(a.target.x - scene.point.x, a.target.y - scene.point.y) - Math.hypot(b2.target.x - scene.point.x, b2.target.y - scene.point.y))[0];
-      move2(nearby, { x: goalX - 9 * up2, y: scene.point.y < H5 / 2 ? 7 : H5 - 7 }, "\u77ED\u89D2\u7403\u63A5\u5E94");
+      move(nearby, { x: goalX - 9 * up2, y: scene.point.y < H5 / 2 ? 7 : H5 - 7 }, "\u77ED\u89D2\u7403\u63A5\u5E94");
     }
     if (keeperUp) {
       let cover = field.filter((a) => a.task !== "\u77ED\u89D2\u7403\u63A5\u5E94").sort((a, b2) => up2 * (a.target.x - b2.target.x))[0];
-      move2(cover, { x: W5 / 2 - 20 * up2, y: H5 / 2 }, "\u7559\u540E\u4FDD\u62A4"), move2(keeper4, { x: goalX - 10 * up2, y: H5 / 2 + (scene.point.y < H5 / 2 ? 7 : -7) }, "\u95E8\u5C06\u4E89\u9876");
+      move(cover, { x: W5 / 2 - 20 * up2, y: H5 / 2 }, "\u7559\u540E\u4FDD\u62A4"), move(keeper4, { x: goalX - 10 * up2, y: H5 / 2 + (scene.point.y < H5 / 2 ? 7 : -7) }, "\u95E8\u5C06\u4E89\u9876");
     }
     plan.cornerPlan = { tactic: short ? "\u77ED\u89D2\u7403" : "\u76F4\u63A5\u5F00\u5165\u7981\u533A", keeperUp }, plan.strategy = plan.cornerPlan.tactic + (keeperUp ? " \xB7 \u95E8\u5C06\u4E0A\u524D" : " \xB7 \u95E8\u5C06\u7559\u540E");
   } else {
     let depth4 = Math.abs(goalX - scene.point.x), offset3 = Math.abs(scene.point.y - H5 / 2), wall = depth4 > 38 ? 0 : offset3 > 19 ? 1 : 3, defenders = opponent.filter((a) => !person(a.id).keeper), dx = goalX - scene.point.x, dy = H5 / 2 - scene.point.y, d = Math.hypot(dx, dy) || 1;
     for (let i = 0; i < wall; i++) {
       let t = (i - (wall - 1) / 2) * W5 / C7;
-      move2(defenders[i], { x: scene.point.x + dx / d * 12 - dy / d * t, y: scene.point.y + dy / d * 12 + dx / d * t }, "\u4EBA\u5899");
+      move(defenders[i], { x: scene.point.x + dx / d * 12 - dy / d * t, y: scene.point.y + dy / d * 12 + dx / d * t }, "\u4EBA\u5899");
     }
     if (wall === 3) {
       let members = defenders.slice(0, 3), occupied = new Set(plan.assignments.filter((a) => !members.includes(a)).map((a) => cellKey4(a.target))), aim = { x: scene.point.x + 10.6 * dx / d, y: scene.point.y + 10.6 * dy / d }, best2 = null;
@@ -11350,9 +11350,9 @@ function assign(scene) {
         a.target = best2.line[i];
       });
     }
-    if (wall === 1) for (let i = 1; i < 3; i++) move2(defenders[i], { x: goalX - up2 * (8 + 4 * i), y: H5 / 2 + (i === 1 ? -8 : 8) }, "\u7981\u533A\u4FDD\u62A4");
+    if (wall === 1) for (let i = 1; i < 3; i++) move(defenders[i], { x: goalX - up2 * (8 + 4 * i), y: H5 / 2 + (i === 1 ? -8 : 8) }, "\u7981\u533A\u4FDD\u62A4");
     let goalie = opponent.find((a) => person(a.id).keeper);
-    move2(goalie, { x: goalX - up2 * 2, y: H5 / 2 + (dy === 0 ? 2 : Math.sign(dy) * 2) }, "\u95E8\u7EBF\u4FDD\u62A4"), plan.strategy = wall === 0 ? "\u540E\u573A\u7EC4\u7EC7 \xB7 \u65E0\u4EBA\u5899" : wall === 1 ? "\u8FB9\u8DEF\u4EFB\u610F\u7403 \xB7 \u4E00\u4EBA\u5C01\u8FD1\u4FA7" : "\u6B63\u9762\u4EFB\u610F\u7403 \xB7 \u4E09\u4EBA\u4EBA\u5899";
+    move(goalie, { x: goalX - up2 * 2, y: H5 / 2 + (dy === 0 ? 2 : Math.sign(dy) * 2) }, "\u95E8\u7EBF\u4FDD\u62A4"), plan.strategy = wall === 0 ? "\u540E\u573A\u7EC4\u7EC7 \xB7 \u65E0\u4EBA\u5899" : wall === 1 ? "\u8FB9\u8DEF\u4EFB\u610F\u7403 \xB7 \u4E00\u4EBA\u5C01\u8FD1\u4FA7" : "\u6B63\u9762\u4EFB\u610F\u7403 \xB7 \u4E09\u4EBA\u4EBA\u5899";
   }
   return plan;
 }
@@ -11361,29 +11361,29 @@ var corner = Object.freeze({ kind: "corner", label: "\u89D2\u7403", version: "0.
 // src/game/events/positioning-v04.js
 var { width: W6, height: H6, columns: C8, rows: R6 } = PITCH, col = W6 / C8, row4 = H6 / R6, key10 = (p4) => Math.min(C8 - 1, Math.max(0, Math.floor(p4.x / col))) + "," + Math.min(R6 - 1, Math.max(0, Math.floor(p4.y / row4))), D13 = (a, b2) => Math.hypot(a.x - b2.x, a.y - b2.y);
 function arrange(scene) {
-  let plan = assignRestartTargets2(scene), side = scene.side, dir9 = side === 0 ? 1 : -1, gx = side === 0 ? W6 : 0, ball = scene.point, person = (id6) => plan.players.find((p4) => p4.id === id6), all = plan.assignments, field = (s) => all.filter((a) => a.side === s && !person(a.id).keeper && a.id !== plan.taker), grid = Array.from({ length: C8 * R6 }, (_, i) => ({ x: (i % C8 + 0.5) * col, y: (Math.floor(i / C8) + 0.5) * row4 })), reserved = /* @__PURE__ */ new Set(), move2 = (a, aim, task, filter = () => !0) => {
+  let plan = assignRestartTargets2(scene), side = scene.side, dir9 = side === 0 ? 1 : -1, gx = side === 0 ? W6 : 0, ball = scene.point, person = (id6) => plan.players.find((p4) => p4.id === id6), all = plan.assignments, field = (s) => all.filter((a) => a.side === s && !person(a.id).keeper && a.id !== plan.taker), grid = Array.from({ length: C8 * R6 }, (_, i) => ({ x: (i % C8 + 0.5) * col, y: (Math.floor(i / C8) + 0.5) * row4 })), reserved = /* @__PURE__ */ new Set(), move = (a, aim, task, filter = () => !0) => {
     let occupied = new Set(all.filter((b2) => b2 !== a).map((b2) => key10(b2.target))), cells = grid.filter((p4) => !occupied.has(key10(p4)) && plan.legal(person(a.id), p4) && filter(p4) && all.every((b2) => b2 === a || D13(b2.target, p4) >= 3.8));
     return cells.sort((p4, q) => D13(p4, aim) - D13(q, aim)), cells.length ? (a.target = cells[0], a.task = task, reserved.add(a.id), !0) : !1;
   }, nearest = (pool, p4) => pool.filter((a) => !reserved.has(a.id)).sort((a, b2) => D13(person(a.id), p4) - D13(person(b2.id), p4))[0];
   if (scene.kind === "penalty")
     for (let s of [side, 1 - side]) for (let sign2 of [-1, 1]) {
       let aim = { x: gx - dir9 * 21, y: H6 / 2 + sign2 * (s === side ? 8 : 14) }, a = nearest(field(s), aim);
-      move2(a, aim, s === side ? "\u7B49\u5F85\u8865\u5C04" : "\u7B49\u5F85\u89E3\u56F4");
+      move(a, aim, s === side ? "\u7B49\u5F85\u8865\u5C04" : "\u7B49\u5F85\u89E3\u56F4");
     }
   else {
     let depth4 = Math.abs(gx - ball.x), offset3 = Math.abs(ball.y - H6 / 2), wall = depth4 > 38 ? 0 : offset3 > 19 ? 1 : 3, defense = field(1 - side), keeper4 = all.find((a) => a.side !== side && person(a.id).keeper), dx = gx - ball.x, dy = H6 / 2 - ball.y, d = Math.hypot(dx, dy) || 1, nearY = ball.y <= H6 / 2 ? -1 : 1;
     for (let i = 0; i < wall; i++) {
       let flank = i - (wall - 1) / 2, aim = { x: ball.x + dx / d * 12 - dy / d * flank * col, y: ball.y + dy / d * 12 + dx / d * flank * row4 };
-      move2(nearest(defense, aim), aim, "\u4EBA\u5899", (p4) => dir9 * (p4.x - ball.x) > 0);
+      move(nearest(defense, aim), aim, "\u4EBA\u5899", (p4) => dir9 * (p4.x - ball.x) > 0);
     }
     let lineX = depth4 > 38 ? Math.min(W6 * 0.8, Math.abs(ball.x - (side === 0 ? 0 : W6)) + 28) : W6 - 12, fromOwn3 = (x) => side === 0 ? x : W6 - x, threats = field(side).sort((a, b2) => dir9 * (b2.target.x - a.target.x));
     for (let i = 0; i < Math.min(4, threats.length); i++) {
       let target2 = threats[i].target, aim = { x: fromOwn3(Math.min(W6 - 5, Math.max(lineX - 12, Math.min(lineX + 6, (side === 0 ? target2.x : W6 - target2.x) + col)))), y: target2.y };
-      move2(nearest(defense, aim), aim, "\u7403\u95E8\u4FA7\u76EF\u4EBA", (p4) => depth4 > 38 || dir9 * (p4.x - ball.x) > 0);
+      move(nearest(defense, aim), aim, "\u7403\u95E8\u4FA7\u76EF\u4EBA", (p4) => depth4 > 38 || dir9 * (p4.x - ball.x) > 0);
     }
     let rest2 = defense.filter((a) => !reserved.has(a.id)).sort((a, b2) => a.target.y - b2.target.y);
-    rest2.forEach((a, i) => move2(a, { x: fromOwn3(lineX - (i % 2 ? 8 : 15)), y: H6 * (i + 1) / (rest2.length + 1) }, depth4 > 38 ? "\u4E2D\u573A\u4FDD\u62A4" : "\u5C01\u5835\u7B2C\u4E8C\u70B9")), move2(keeper4, { x: gx - dir9 * (depth4 > 38 ? 8 : 2), y: H6 / 2 + (wall === 3 ? -nearY * 2 : nearY * 2) }, "\u95E8\u7EBF\u4FDD\u62A4");
-    for (let a of field(side)) D13(a.target, ball) < 3.8 && move2(a, a.target, "\u62C9\u5F00\u63A5\u5E94");
+    rest2.forEach((a, i) => move(a, { x: fromOwn3(lineX - (i % 2 ? 8 : 15)), y: H6 * (i + 1) / (rest2.length + 1) }, depth4 > 38 ? "\u4E2D\u573A\u4FDD\u62A4" : "\u5C01\u5835\u7B2C\u4E8C\u70B9")), move(keeper4, { x: gx - dir9 * (depth4 > 38 ? 8 : 2), y: H6 / 2 + (wall === 3 ? -nearY * 2 : nearY * 2) }, "\u95E8\u7EBF\u4FDD\u62A4");
+    for (let a of field(side)) D13(a.target, ball) < 3.8 && move(a, a.target, "\u62C9\u5F00\u63A5\u5E94");
     plan.strategy = wall === 0 ? "\u540E\u573A\u4EFB\u610F\u7403 \xB7 \u4E2D\u573A\u9632\u7EBF" : wall === 1 ? "\u8FB9\u8DEF\u4EFB\u610F\u7403 \xB7 \u5C01\u8FD1\u4FA7\u4E0E\u76EF\u4EBA" : "\u7981\u533A\u524D\u4EFB\u610F\u7403 \xB7 \u4E09\u4EBA\u5206\u683C\u6392\u5899";
   }
   return plan;
@@ -11460,8 +11460,8 @@ function scheduleRestartPaths(players, assignments) {
     for (let p4 of order) {
       let normalSpeed = (3.6 + 0.62 * p4.running) * 1.8, normalTime = D14(p4.from, p4.to) / normalSpeed, speedFactor = Math.min(3, 1.3 + normalTime * 0.35), speed = normalSpeed * speedFactor, chosen = null, bestCost = 1 / 0;
       for (let path2 of paths(p4.from, p4.to)) {
-        let len = pathLength(path2), direct2 = D14(p4.from, p4.to);
-        if (!(len > direct2 + Math.max(0.8, 0.7 * direct2)))
+        let len = pathLength(path2), direct = D14(p4.from, p4.to);
+        if (!(len > direct + Math.max(0.8, 0.7 * direct)))
           for (let delay = 0; delay <= 4.8 + 1e-3; delay += 0.2) {
             let startTime = +delay.toFixed(2), m = { ...p4, path: path2, speed, startTime, endTime: startTime + len / speed, length: len };
             m.endTime + len * 0.01 >= bestCost || done.some((q) => conflict(m, q)) || (chosen = m, bestCost = m.endTime + len * 0.01);
@@ -11538,8 +11538,8 @@ function keeperContactMode(e, keeper4, insideBox) {
   return z >= 1.35 && distance7 >= 4 ? "fist" : "punch";
 }
 function liveDive({ mode, time, release: release2, impact, end, origin, pivot, contact, live, r, facing }) {
-  let caught = mode === "save", single = !caught, after = time >= impact, lateral2 = contact.x - origin.x, side = Math.abs(lateral2) > r * 0.45 ? Math.sign(lateral2) : facing, span = Math.max(2e-3, impact - release2), flight = clamp31((time - release2) / span), approach = ease8(1 - Math.pow(1 - flight, 1.25)), gather = ease8((time - impact) / Math.max(0.08, end - impact)), recover = caught ? gather : ease8((time - impact) / Math.max(0.08, Math.min(0.52, end - impact))), distant = clamp31((Math.abs(lateral2) / r - 0.65) / 3.8), angle = side * (8 + (mode === "fist" ? 38 : 63) * distant) * approach * (1 - recover), theta = angle * Math.PI / 180, lock2 = ease8((time - impact + Math.min(0.065, span * 0.25)) / Math.max(1e-3, Math.min(0.065, span * 0.25))), aim = after && single ? contact : { x: contact.x + (live.x - contact.x) * lock2, y: contact.y + (live.y - contact.y) * lock2 }, bodyWeight = approach * (1 - recover), shoulderX = Math.sin(theta) * 1.68 + (single ? side * 0.66 * Math.cos(theta) : 0), shoulderY = -Math.cos(theta) * 1.68 + (single ? side * 0.66 * Math.sin(theta) : 0), aimX = aim.x - r * (shoulderX + (single ? side * 1.22 : 0)), aimY = aim.y - r * (shoulderY + (mode === "fist" ? -0.75 : 0.12)), dx = aimX - pivot.x, dy = aimY - pivot.y, budget = r * Math.min(5, span * 18 * 1.25), weight2 = bodyWeight * Math.min(1, budget / Math.max(1e-4, Math.hypot(dx, dy))), armStart = mode === "fist" ? 0.62 : 0.44, reach = ease8(((time - release2) / span - armStart) / (1 - armStart)) * (caught ? 1 : 1 - recover);
-  return { mode, angle, x: dx * weight2, y: dy * weight2, motion: { target: aim, lead: side, reach } };
+  let caught = mode === "save", single = !caught, after = time >= impact, lateral2 = contact.x - origin.x, side = Math.abs(lateral2) > r * 0.45 ? Math.sign(lateral2) : facing, span = Math.max(2e-3, impact - release2), flight = clamp31((time - release2) / span), approach = ease8(1 - Math.pow(1 - flight, 1.25)), gather = ease8((time - impact) / Math.max(0.08, end - impact)), recover = caught ? gather : ease8((time - impact) / Math.max(0.08, Math.min(0.52, end - impact))), distant = clamp31((Math.abs(lateral2) / r - 0.65) / 3.8), angle = side * (8 + (mode === "fist" ? 38 : 63) * distant) * approach * (1 - recover), theta = angle * Math.PI / 180, lock2 = ease8((time - impact + Math.min(0.065, span * 0.25)) / Math.max(1e-3, Math.min(0.065, span * 0.25))), aim = after && single ? contact : { x: contact.x + (live.x - contact.x) * lock2, y: contact.y + (live.y - contact.y) * lock2 }, bodyWeight = approach * (1 - recover), shoulderX = Math.sin(theta) * 1.68 + (single ? side * 0.66 * Math.cos(theta) : 0), shoulderY = -Math.cos(theta) * 1.68 + (single ? side * 0.66 * Math.sin(theta) : 0), aimX = aim.x - r * (shoulderX + (single ? side * 1.22 : 0)), aimY = aim.y - r * (shoulderY + (mode === "fist" ? -0.75 : 0.12)), dx = aimX - pivot.x, dy = aimY - pivot.y, budget = r * Math.min(5, span * 18 * 1.25), weight = bodyWeight * Math.min(1, budget / Math.max(1e-4, Math.hypot(dx, dy))), armStart = mode === "fist" ? 0.62 : 0.44, reach = ease8(((time - release2) / span - armStart) / (1 - armStart)) * (caught ? 1 : 1 - recover);
+  return { mode, angle, x: dx * weight, y: dy * weight, motion: { target: aim, lead: side, reach } };
 }
 
 // src/game/presentation/keeper-arms.js
@@ -11995,7 +11995,7 @@ var RUN_SKILL_NUMBERS = Object.freeze([7, 9, 10]), hasOffballRunSkill = (player)
 function paidRunAvailable({ completedSlots, slotsPerRound, comboPlanned = !1, aerialPlanned = !1, deadBall = !1 }) {
   return !comboPlanned && !aerialPlanned && !deadBall && completedSlots + 2 <= slotsPerRound;
 }
-var RUN_PRIORITY = { FORWARD_RUN: 8, SUPPORT: 7, SUPPORT_WIDE: 7, COUNTER: 7, APPROACH: 7, CUT_LANE: 6, MARK: 5, COVER: 5, REST_DEFENCE: 4, SHAPE: 1 }, best = (rows3) => rows3.sort((a, b2) => (RUN_PRIORITY[b2.kind] || 2) - (RUN_PRIORITY[a.kind] || 2) || b2.targetGap - a.targetGap || a.id.localeCompare(b2.id))[0]?.id || null, choosePaidRunner = (candidates2, attackSide) => best(candidates2.filter((c) => c.side === attackSide && c.mayMove && !c.hasSkill)), chooseSkilledRunners = (candidates2) => [0, 1].map((side) => best(candidates2.filter((c) => c.side === side && c.mayMove && c.hasSkill && !c.skillUsed))).filter(Boolean);
+var RUN_PRIORITY = { FORWARD_RUN: 8, SUPPORT: 7, SUPPORT_WIDE: 7, COUNTER: 7, APPROACH: 7, CUT_LANE: 6, MARK: 5, COVER: 5, REST_DEFENCE: 4, SHAPE: 1 }, best = (rows) => rows.sort((a, b2) => (RUN_PRIORITY[b2.kind] || 2) - (RUN_PRIORITY[a.kind] || 2) || b2.targetGap - a.targetGap || a.id.localeCompare(b2.id))[0]?.id || null, choosePaidRunner = (candidates2, attackSide) => best(candidates2.filter((c) => c.side === attackSide && c.mayMove && !c.hasSkill)), chooseSkilledRunners = (candidates2) => [0, 1].map((side) => best(candidates2.filter((c) => c.side === side && c.mayMove && c.hasSkill && !c.skillUsed))).filter(Boolean);
 function chooseWidthRunners(candidates2, attackSide, occupiedFlanks, excludedIds = []) {
   let excluded = new Set(excludedIds), selected = [];
   for (let flank of [0, 1]) {
@@ -12022,7 +12022,7 @@ function chooseDefensiveRunners(candidates2, { defendingSide, remaining, burstUs
 var MATCH_OBJECT_SCALE = 0.925;
 function createRenderer(runtime) {
   function drawMotionFigureStage0(player, s, r, poseName, facing) {
-    let raw = poseName && typeof poseName == "object" ? poseName : runtime.MOTION_POSES[poseName] || runtime.MOTION_POSES.stand, d = player.motionDirection || { x: facing || runtime.attackDir(player.side), y: 0 }, figure = prepareFootballFigure(s, r, raw, d, { slide: !!raw.slideFoot, q: player.motionSample?.clipQ || 0 }), a = figure.anchors, dx = 0, dy = 0, e = runtime.state.event, clip3 = player.motionSample?.clip, q = player.motionSample?.clipQ || 0, weight2 = Math.sin(Math.PI * runtime.clamp(q / 0.9, 0, 1)), hands = (player.motionSample || {}).keeperHands || "open", handMotion = null;
+    let raw = poseName && typeof poseName == "object" ? poseName : runtime.MOTION_POSES[poseName] || runtime.MOTION_POSES.stand, d = player.motionDirection || { x: facing || runtime.attackDir(player.side), y: 0 }, figure = prepareFootballFigure(s, r, raw, d, { slide: !!raw.slideFoot, q: player.motionSample?.clipQ || 0 }), a = figure.anchors, dx = 0, dy = 0, e = runtime.state.event, clip3 = player.motionSample?.clip, q = player.motionSample?.clipQ || 0, weight = Math.sin(Math.PI * runtime.clamp(q / 0.9, 0, 1)), hands = (player.motionSample || {}).keeperHands || "open", handMotion = null;
     if (runtime.isGoalkeeper(player)) {
       let ball = runtime.project(runtime.state.ball.x, runtime.state.ball.y), figureScale = r / (14 * MATCH_OBJECT_SCALE), live = { x: ball.x, y: ball.y - 6 * figureScale - runtime.state.ballHeight * 0.8461538461538461 }, hit = e?.result?.impactPoint || e?.ballFlight?.end, box = runtime.gridPenaltyBox(player.side), inside4 = hit && hit.x >= box.xMin && hit.x <= box.xMax && hit.y >= box.yMin && hit.y <= box.yMax, mode = keeperContactMode(e, player, inside4);
       if (mode && hit) {
@@ -12210,7 +12210,7 @@ function createRenderer(runtime) {
     }
     runtime.ctx.fillStyle = "#fff", runtime.ctx.strokeStyle = "#161616", runtime.ctx.lineWidth = 2, runtime.ctx.beginPath(), runtime.ctx.arc(thrownBall?.x ?? ball.x, thrownBall?.y ?? ballScreenY, 8 * objectScale, 0, Math.PI * 2), runtime.ctx.fill(), runtime.ctx.stroke();
   }
-  function drawSpecialBannerCard(ctx, move2, event16, { x, y, w, h, alignRight, enterProgress, settled, isWinner, isDuel }) {
+  function drawSpecialBannerCard(ctx, move, event16, { x, y, w, h, alignRight, enterProgress, settled, isWinner, isDuel }) {
     let slideOffset = (1 - enterProgress) * (alignRight ? 170 : -170), bx = x + slideOffset, dim = settled && isDuel && !isWinner ? 0.62 : 1;
     ctx.save(), ctx.globalAlpha *= enterProgress * dim;
     let tracePoly = () => {
@@ -12218,19 +12218,19 @@ function createRenderer(runtime) {
     };
     ctx.save(), tracePoly(), ctx.clip();
     let bg = ctx.createLinearGradient(bx, y, bx + w, y + h);
-    move2.side === 0 ? (bg.addColorStop(0, "rgba(9,25,54,0.95)"), bg.addColorStop(0.6, "rgba(18,54,108,0.93)"), bg.addColorStop(1, "rgba(12,32,68,0.95)")) : (bg.addColorStop(0, "rgba(54,12,20,0.95)"), bg.addColorStop(0.6, "rgba(104,22,34,0.93)"), bg.addColorStop(1, "rgba(58,14,22,0.95)")), ctx.fillStyle = bg, ctx.fillRect(bx - 10, y - 4, w + 20, h + 8), ctx.strokeStyle = move2.kind === "shot" ? "rgba(255,190,72,0.16)" : "rgba(92,242,255,0.16)", ctx.lineWidth = 2;
+    move.side === 0 ? (bg.addColorStop(0, "rgba(9,25,54,0.95)"), bg.addColorStop(0.6, "rgba(18,54,108,0.93)"), bg.addColorStop(1, "rgba(12,32,68,0.95)")) : (bg.addColorStop(0, "rgba(54,12,20,0.95)"), bg.addColorStop(0.6, "rgba(104,22,34,0.93)"), bg.addColorStop(1, "rgba(58,14,22,0.95)")), ctx.fillStyle = bg, ctx.fillRect(bx - 10, y - 4, w + 20, h + 8), ctx.strokeStyle = move.kind === "shot" ? "rgba(255,190,72,0.16)" : "rgba(92,242,255,0.16)", ctx.lineWidth = 2;
     for (let i = 0; i < 9; i++) {
       let ly = y + 8 + i * 10;
       ctx.beginPath(), ctx.moveTo(bx + i % 2 * 28, ly), ctx.lineTo(bx + w - (i + 1) % 3 * 32, ly - 5), ctx.stroke();
     }
-    let pSize = 84, px = alignRight ? bx + w - 18 - pSize - 8 : bx + 18 + 6, py = y + 2, cell14 = getMangaPortraitCell(move2.side, move2.num), fallback = cell14 ? null : getGamePortrait(move2.side, move2.num);
-    cell14?.image ? (ctx.save(), alignRight ? (ctx.translate(px + pSize, py), ctx.scale(-1, 1), ctx.drawImage(cell14.image, cell14.sx, cell14.sy, cell14.sw, cell14.sh, 0, 0, pSize, pSize)) : ctx.drawImage(cell14.image, cell14.sx, cell14.sy, cell14.sw, cell14.sh, px, py, pSize, pSize), ctx.restore()) : fallback?.image ? (ctx.save(), alignRight ? (ctx.translate(px + pSize, py), ctx.scale(-1, 1), ctx.drawImage(fallback.image, fallback.sx, fallback.sy, fallback.sw, fallback.sh, 4, 4, pSize - 8, pSize - 8)) : ctx.drawImage(fallback.image, fallback.sx, fallback.sy, fallback.sw, fallback.sh, px + 4, py + 4, pSize - 8, pSize - 8), ctx.restore()) : (ctx.fillStyle = move2.side === 0 ? "#1e6fff" : "#e53935", ctx.beginPath(), ctx.arc(px + pSize / 2, py + pSize / 2, 30, 0, Math.PI * 2), ctx.fill(), ctx.fillStyle = "#fff", ctx.font = "bold 24px Inter, system-ui, sans-serif", ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.fillText(String(move2.num), px + pSize / 2, py + pSize / 2 + 1)), ctx.restore(), tracePoly(), ctx.strokeStyle = settled && isWinner ? "#ffe97a" : move2.color, ctx.lineWidth = settled && isWinner ? 3.4 : 2.5, ctx.stroke();
+    let pSize = 84, px = alignRight ? bx + w - 18 - pSize - 8 : bx + 18 + 6, py = y + 2, cell14 = getMangaPortraitCell(move.side, move.num), fallback = cell14 ? null : getGamePortrait(move.side, move.num);
+    cell14?.image ? (ctx.save(), alignRight ? (ctx.translate(px + pSize, py), ctx.scale(-1, 1), ctx.drawImage(cell14.image, cell14.sx, cell14.sy, cell14.sw, cell14.sh, 0, 0, pSize, pSize)) : ctx.drawImage(cell14.image, cell14.sx, cell14.sy, cell14.sw, cell14.sh, px, py, pSize, pSize), ctx.restore()) : fallback?.image ? (ctx.save(), alignRight ? (ctx.translate(px + pSize, py), ctx.scale(-1, 1), ctx.drawImage(fallback.image, fallback.sx, fallback.sy, fallback.sw, fallback.sh, 4, 4, pSize - 8, pSize - 8)) : ctx.drawImage(fallback.image, fallback.sx, fallback.sy, fallback.sw, fallback.sh, px + 4, py + 4, pSize - 8, pSize - 8), ctx.restore()) : (ctx.fillStyle = move.side === 0 ? "#1e6fff" : "#e53935", ctx.beginPath(), ctx.arc(px + pSize / 2, py + pSize / 2, 30, 0, Math.PI * 2), ctx.fill(), ctx.fillStyle = "#fff", ctx.font = "bold 24px Inter, system-ui, sans-serif", ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.fillText(String(move.num), px + pSize / 2, py + pSize / 2 + 1)), ctx.restore(), tracePoly(), ctx.strokeStyle = settled && isWinner ? "#ffe97a" : move.color, ctx.lineWidth = settled && isWinner ? 3.4 : 2.5, ctx.stroke();
     let textX = alignRight ? bx + w - 18 - pSize - 20 : bx + 18 + pSize + 18;
     ctx.textAlign = alignRight ? "right" : "left", ctx.textBaseline = "alphabetic";
-    let who = `${move2.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B"} ${move2.num}\u53F7 ${move2.displayName || move2.role}`;
-    if (ctx.font = "bold 14px system-ui, Inter, sans-serif", ctx.fillStyle = move2.color, ctx.fillText(`\u3010${move2.badge}\u3011 ${who}`, textX, y + 27), ctx.font = "900 30px system-ui, Inter, sans-serif", ctx.lineWidth = 4, ctx.strokeStyle = "rgba(5,10,20,0.92)", ctx.strokeText(move2.name, textX, y + 66), ctx.fillStyle = settled && isWinner ? "#fff7b2" : "#ffffff", ctx.fillText(move2.name, textX, y + 66), settled) {
+    let who = `${move.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B"} ${move.num}\u53F7 ${move.displayName || move.role}`;
+    if (ctx.font = "bold 14px system-ui, Inter, sans-serif", ctx.fillStyle = move.color, ctx.fillText(`\u3010${move.badge}\u3011 ${who}`, textX, y + 27), ctx.font = "900 30px system-ui, Inter, sans-serif", ctx.lineWidth = 4, ctx.strokeStyle = "rgba(5,10,20,0.92)", ctx.strokeText(move.name, textX, y + 66), ctx.fillStyle = settled && isWinner ? "#fff7b2" : "#ffffff", ctx.fillText(move.name, textX, y + 66), settled) {
       let outcome = event16.result?.outcome, stamp2 = "", stampColor = "#ffd54f";
-      if (move2.kind === "shot" ? outcome === "goal" ? (stamp2 = isDuel ? "\u2605 \u62FC\u70B9\u80DC\u51FA\xB7\u7834\u95E8" : "\u2605 \u8F70\u5165\u7403\u95E8", stampColor = "#ffe566") : outcome === "saved" ? (stamp2 = "\u88AB\u95E8\u5C06\u5316\u89E3", stampColor = "#b0c4de") : outcome === "blocked" ? (stamp2 = "\u88AB\u540E\u536B\u5C01\u5835", stampColor = "#ffc878") : (stamp2 = "\u64E6\u67F1\u504F\u51FA", stampColor = "#b0c4de") : outcome === "saved" ? (stamp2 = event16.result?.caught ? "\u2605 \u795E\u6251\u7A33\u7A33\u6458\u4E0B" : "\u2605 \u62FC\u70B9\u795E\u6251\u6321\u51FA", stampColor = "#6ef7ff") : (stamp2 = "\u672A\u80FD\u62E6\u4E0B", stampColor = "#ffb0ab"), stamp2) {
+      if (move.kind === "shot" ? outcome === "goal" ? (stamp2 = isDuel ? "\u2605 \u62FC\u70B9\u80DC\u51FA\xB7\u7834\u95E8" : "\u2605 \u8F70\u5165\u7403\u95E8", stampColor = "#ffe566") : outcome === "saved" ? (stamp2 = "\u88AB\u95E8\u5C06\u5316\u89E3", stampColor = "#b0c4de") : outcome === "blocked" ? (stamp2 = "\u88AB\u540E\u536B\u5C01\u5835", stampColor = "#ffc878") : (stamp2 = "\u64E6\u67F1\u504F\u51FA", stampColor = "#b0c4de") : outcome === "saved" ? (stamp2 = event16.result?.caught ? "\u2605 \u795E\u6251\u7A33\u7A33\u6458\u4E0B" : "\u2605 \u62FC\u70B9\u795E\u6251\u6321\u51FA", stampColor = "#6ef7ff") : (stamp2 = "\u672A\u80FD\u62E6\u4E0B", stampColor = "#ffb0ab"), stamp2) {
         ctx.font = "bold 13px system-ui, Inter, sans-serif";
         let sw = ctx.measureText(stamp2).width + 16, sx = alignRight ? bx + 22 : bx + w - 18 - sw - 10, sy = y + 10;
         ctx.fillStyle = "rgba(6,14,26,0.88)", roundRect(sx, sy, sw, 22, 11), ctx.fill(), ctx.strokeStyle = stampColor, ctx.lineWidth = 1.4, roundRect(sx, sy, sw, 22, 11), ctx.stroke(), ctx.fillStyle = stampColor, ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.fillText(stamp2, sx + sw / 2, sy + 11.5);
@@ -12527,7 +12527,7 @@ function createRenderer(runtime) {
     let rules = runtime.v415Rules();
     if (runtime.state.phase === "setup") return;
     runtime.ctx.save(), runtime.ctx.font = "bold 16px system-ui", runtime.ctx.textAlign = "center", runtime.ctx.fillStyle = "#ffe7a1";
-    let e = runtime.state.event, verdict2 = e?.rules?.verdict, visible = verdict2 && (!e.rules.stop || e.elapsed >= e.rules.stop.at), text = visible ? verdict2.kind === "foul" ? "\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4 \xB7 " + runtime.RESTART_NAMES[verdict2.restart] : verdict2.kind === "offside" ? "\u8D8A\u4F4D \xB7 \u76F4\u63A5\u4EFB\u610F\u7403" : verdict2.kind === "out" ? "\u51FA\u754C \xB7 " + runtime.RESTART_NAMES[verdict2.restart] : null : rules.pending ? runtime.RESTART_NAMES[rules.pending.kind] + " \xB7 " + (rules.pending.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B") : e?.result.restart ? runtime.RESTART_NAMES[e.result.restart.kind] : null;
+    let e = runtime.state.event, verdict = e?.rules?.verdict, visible = verdict && (!e.rules.stop || e.elapsed >= e.rules.stop.at), text = visible ? verdict.kind === "foul" ? "\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4 \xB7 " + runtime.RESTART_NAMES[verdict.restart] : verdict.kind === "offside" ? "\u8D8A\u4F4D \xB7 \u76F4\u63A5\u4EFB\u610F\u7403" : verdict.kind === "out" ? "\u51FA\u754C \xB7 " + runtime.RESTART_NAMES[verdict.restart] : null : rules.pending ? runtime.RESTART_NAMES[rules.pending.kind] + " \xB7 " + (rules.pending.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B") : e?.result.restart ? runtime.RESTART_NAMES[e.result.restart.kind] : null;
     text && runtime.ctx.fillText(text, 960, 156), runtime.ctx.font = "14px system-ui", runtime.ctx.fillStyle = "#d5e4e7", runtime.ctx.fillText(`\u4EBA\u6570 ${runtime.teams[0].length} : ${runtime.teams[1].length}  \xB7  \u9EC4\u724C ${rules.cards[0].yellow} : ${rules.cards[1].yellow}  \xB7  \u7EA2\u724C ${rules.cards[0].red} : ${rules.cards[1].red}`, 960, 180), runtime.ctx.restore();
   }
   function drawHUDStage2() {
@@ -13160,13 +13160,13 @@ function displayLayout(preset) {
     let col2 = preset.cells[slot][0], last = groups.at(-1);
     last && col2 - last.col <= 1 ? last.slots.push(slot) : groups.push({ col: col2, slots: [slot] });
   }
-  let rows3 = groups.length === 1 ? [48] : groups.length === 2 ? [56, 38] : [62, 48, 34];
-  return groups.forEach((group5, index) => line(group5.slots.sort((a, b2) => a - b2), rows3[index] || 34)), positions;
+  let rows = groups.length === 1 ? [48] : groups.length === 2 ? [56, 38] : [62, 48, 34];
+  return groups.forEach((group5, index) => line(group5.slots.sort((a, b2) => a - b2), rows[index] || 34)), positions;
 }
 function createFormationPanel({ document: document2, presets, state, players, benchPlayers, commands, abilityLabels, getPreferences }) {
   let dialog = document2.getElementById("formation-dialog"), board = document2.getElementById("formation-board"), choices = document2.getElementById("formation-presets"), bench = document2.getElementById("formation-bench"), status = document2.getElementById("formation-status"), confirm2 = document2.getElementById("formation-confirm");
   if (!dialog || !board || !choices || !bench || !status || !confirm2) return;
-  let selected = null, pending = null, editable = commands.editable, preset = () => presets[state.formationIndex] || presets[0], occupied = commands.at, person = (ref) => ref?.kind === "field" ? occupied(ref.index) : benchPlayers()?.[ref?.index], name2 = (p4) => p4.num + "\u53F7 " + (p4.displayName || "\u672A\u547D\u540D\u7403\u5458"), say2 = (message2) => {
+  let selected = null, pending = null, editable = commands.editable, preset = () => presets[state.formationIndex] || presets[0], occupied = commands.at, person = (ref) => ref?.kind === "field" ? occupied(ref.index) : benchPlayers()?.[ref?.index], name2 = (p4) => p4.num + "\u53F7 " + (p4.displayName || "\u672A\u547D\u540D\u7403\u5458"), say = (message2) => {
     status.textContent = message2;
   };
   function choose3(ref) {
@@ -13177,11 +13177,11 @@ function createFormationPanel({ document: document2, presets, state, players, be
     if (selected && editable()) {
       let a = person(selected), b2 = person(ref);
       if (selected.kind === "field" && ref.kind === "field" && (selected.index === 0 || ref.index === 0)) {
-        selected = ref, pending = null, render(), say2("\u95E8\u5C06\u4F4D\u7F6E\u56FA\u5B9A\uFF1B\u53EF\u7528\u66FF\u8865\u95E8\u5C06\u66F4\u6362\u95E8\u5C06\u3002");
+        selected = ref, pending = null, render(), say("\u95E8\u5C06\u4F4D\u7F6E\u56FA\u5B9A\uFF1B\u53EF\u7528\u66FF\u8865\u95E8\u5C06\u66F4\u6362\u95E8\u5C06\u3002");
         return;
       }
       if (selected.kind !== ref.kind && !!a?.role?.includes("\u95E8\u5C06") != !!b2?.role?.includes("\u95E8\u5C06")) {
-        selected = ref, pending = null, render(), say2("\u66FF\u8865\u95E8\u5C06\u53EA\u80FD\u66F4\u6362\u95E8\u5C06\uFF1B\u5916\u573A\u66FF\u8865\u53EF\u7ADE\u4E89\u5916\u573A\u4F4D\u7F6E\u3002");
+        selected = ref, pending = null, render(), say("\u66FF\u8865\u95E8\u5C06\u53EA\u80FD\u66F4\u6362\u95E8\u5C06\uFF1B\u5916\u573A\u66FF\u8865\u53EF\u7ADE\u4E89\u5916\u573A\u4F4D\u7F6E\u3002");
         return;
       }
       if (selected.kind === "bench" && ref.kind === "bench") {
@@ -13199,15 +13199,15 @@ function createFormationPanel({ document: document2, presets, state, players, be
     if (!a || !b2) return;
     if (first2.kind === "field" && second.kind === "field") {
       if (!commands.exchange(first2, second)) return;
-      selected = null, pending = null, render(), say2(name2(a) + "\uFF08" + (a.archetypeLabel || "") + "\uFF09\u4E0E" + name2(b2) + "\uFF08" + (b2.archetypeLabel || "") + "\uFF09\u5DF2\u6362\u4F4D\uFF1B\u7403\u98CE\u968F\u4EBA\u8D70\uFF01");
+      selected = null, pending = null, render(), say(name2(a) + "\uFF08" + (a.archetypeLabel || "") + "\uFF09\u4E0E" + name2(b2) + "\uFF08" + (b2.archetypeLabel || "") + "\uFF09\u5DF2\u6362\u4F4D\uFF1B\u7403\u98CE\u968F\u4EBA\u8D70\uFF01");
       return;
     }
     let field = first2.kind === "field" ? first2 : second, sub = first2.kind === "bench" ? first2 : second, incoming = person(sub);
     if (!commands.exchange(first2, second)) {
-      pending = null, render(), say2("\u65E0\u6CD5\u5B8C\u6210\u6362\u4EBA\uFF1A\u8BF7\u68C0\u67E5\u95E8\u5C06\u8D44\u683C\u548C\u5269\u4F59\u540D\u989D\u3002");
+      pending = null, render(), say("\u65E0\u6CD5\u5B8C\u6210\u6362\u4EBA\uFF1A\u8BF7\u68C0\u67E5\u95E8\u5C06\u8D44\u683C\u548C\u5269\u4F59\u540D\u989D\u3002");
       return;
     }
-    selected = null, pending = null, render(), say2(state.phase === "setup" ? name2(incoming) + "\uFF08" + (incoming.archetypeLabel || "") + "\uFF09\u8FDB\u5165\u9996\u53D1\uFF0C\u4E0D\u5360\u6BD4\u8D5B\u6362\u4EBA\u540D\u989D\u3002" : name2(incoming) + "\uFF08" + (incoming.archetypeLabel || "") + "\uFF09\u767B\u573A\uFF1B\u672C\u573A\u5DF2\u6362 " + (state.subsUsed?.[0] || 0) + " \u4EBA\u3002");
+    selected = null, pending = null, render(), say(state.phase === "setup" ? name2(incoming) + "\uFF08" + (incoming.archetypeLabel || "") + "\uFF09\u8FDB\u5165\u9996\u53D1\uFF0C\u4E0D\u5360\u6BD4\u8D5B\u6362\u4EBA\u540D\u989D\u3002" : name2(incoming) + "\uFF08" + (incoming.archetypeLabel || "") + "\uFF09\u767B\u573A\uFF1B\u672C\u573A\u5DF2\u6362 " + (state.subsUsed?.[0] || 0) + " \u4EBA\u3002");
   }
   function card(ref, role, player) {
     let button = document2.createElement("button");
@@ -13235,7 +13235,7 @@ function createFormationPanel({ document: document2, presets, state, players, be
       for (let [index, value] of presets.entries()) if (Number(value.name.split("-")[0]) === backs) {
         let button = document2.createElement("button");
         button.type = "button", button.textContent = value.name, button.className = index === state.formationIndex ? "active" : "", button.disabled = !editable(), button.onclick = () => {
-          commands.chooseFormation(index) && (selected = null, pending = null, render(), say2("\u5DF2\u9009 " + value.name + "\uFF1B\u7403\u98CE\u4E0E\u7EAA\u5F8B\u7EDF\u4E00\u4E94\u6863\uFF0C\u7CBE\u795E\u6297\u538B\u51B3\u5B9A\u72B6\u6001\u4E94\u6863\uFF08\u53EA\u4FEE\u6B63\u6267\u884C\u6210\u529F\u7387\uFF09\u3002"));
+          commands.chooseFormation(index) && (selected = null, pending = null, render(), say("\u5DF2\u9009 " + value.name + "\uFF1B\u7403\u98CE\u4E0E\u7EAA\u5F8B\u7EDF\u4E00\u4E94\u6863\uFF0C\u7CBE\u795E\u6297\u538B\u51B3\u5B9A\u72B6\u6001\u4E94\u6863\uFF08\u53EA\u4FEE\u6B63\u6267\u884C\u6210\u529F\u7387\uFF09\u3002"));
         }, group5.append(button);
       }
       choices.append(group5);
@@ -13260,10 +13260,10 @@ function createFormationPanel({ document: document2, presets, state, players, be
       let cancel = document2.createElement("button");
       cancel.type = "button", cancel.textContent = "\u53D6\u6D88", cancel.onclick = () => {
         selected = null, pending = null, render();
-      }, confirm2.append(cancel), say2(`\u5BF9\u6BD4\uFF1A${pa?.displayName}\uFF08\u7CBE${pa?.mental}\xB7${describePersonaAxes(getPreferences(pa), 2)}\uFF09 \u21C4 ${pb?.displayName}\uFF08\u7CBE${pb?.mental}\xB7${describePersonaAxes(getPreferences(pb), 2)}\uFF09`);
+      }, confirm2.append(cancel), say(`\u5BF9\u6BD4\uFF1A${pa?.displayName}\uFF08\u7CBE${pa?.mental}\xB7${describePersonaAxes(getPreferences(pa), 2)}\uFF09 \u21C4 ${pb?.displayName}\uFF08\u7CBE${pb?.mental}\xB7${describePersonaAxes(getPreferences(pb), 2)}\uFF09`);
     } else if (selected) {
       let chosen = person(selected), prefs = getPreferences(chosen), disc = obeyBadge(prefs?.xObey ?? 0), fm = getFormMeta(chosen?.formTier || 0);
-      message2.textContent = `${name2(chosen)} [${chosen?.archetypeLabel || ""} \xB7 \u20AC${chosen?.marketValueM ?? 30}M]\uFF5C${disc.label}\uFF5C\u7CBE\u795E ${chosen?.mental ?? 5} \xB7 \u72B6\u6001 ${fm.label}`, confirm2.append(message2), say2((chosen?.personaSummary || disc.detail) + (editable() ? "\uFF08\u70B9\u7B2C\u4E8C\u540D\u7403\u5458\u53EF\u9884\u89C8\u6362\u4F4D/\u6362\u4EBA\uFF09" : ""));
+      message2.textContent = `${name2(chosen)} [${chosen?.archetypeLabel || ""} \xB7 \u20AC${chosen?.marketValueM ?? 30}M]\uFF5C${disc.label}\uFF5C\u7CBE\u795E ${chosen?.mental ?? 5} \xB7 \u72B6\u6001 ${fm.label}`, confirm2.append(message2), say((chosen?.personaSummary || disc.detail) + (editable() ? "\uFF08\u70B9\u7B2C\u4E8C\u540D\u7403\u5458\u53EF\u9884\u89C8\u6362\u4F4D/\u6362\u4EBA\uFF09" : ""));
     } else
       message2.textContent = editable() ? "\u70B9\u51FB\u7403\u5458\u67E5\u770B\u4E94\u6863\u7403\u98CE/\u7EAA\u5F8B\u3001\u7CBE\u795E\u6297\u538B\u4E0E\u5F53\u524D\u72B6\u6001\uFF1B\u72B6\u6001\u4F4E\u8FF7\u7403\u5458\u53EA\u964D\u6267\u884C\u6210\u529F\u7387\u4E0D\u6539\u8E22\u6CD5\uFF0C\u8BF7\u53CA\u65F6\u6362\u4EBA\u3002" : "\u6BD4\u8D5B\u8FDB\u884C\u4E2D\uFF1A\u53EF\u67E5\u770B\u573A\u4E0A\u4E0E\u66FF\u8865\u72B6\u6001\u7BAD\u5934\u4E0E\u7403\u98CE\u6863\u6848\uFF0C\u4E2D\u573A\u4F11\u606F\u53EF\u6362\u4EBA\u3002", confirm2.append(message2);
   }
@@ -13279,8 +13279,8 @@ function defensiveExposure(defenders, attackers, side) {
   for (let threat of attackers) {
     let cell14 = threat.cell, level = depth2(cell14, side);
     if (level > 11) continue;
-    let weight2 = (level <= 5 ? 3 : level <= 8 ? 2 : 1) * (0.45 + 0.55 * centrality(cell14)) * (threat.receiver ? 1.8 : 1), near = defenders.some((d) => distance3(d, cell14) <= 1), goalSide = defenders.some((d) => depth2(d, side) < level && distance3(d, cell14) <= 2 && Math.abs(d.row - cell14.row) <= 1);
-    total += weight2 * (near ? 0.08 : goalSide ? 0.28 : 1);
+    let weight = (level <= 5 ? 3 : level <= 8 ? 2 : 1) * (0.45 + 0.55 * centrality(cell14)) * (threat.receiver ? 1.8 : 1), near = defenders.some((d) => distance3(d, cell14) <= 1), goalSide = defenders.some((d) => depth2(d, side) < level && distance3(d, cell14) <= 2 && Math.abs(d.row - cell14.row) <= 1);
+    total += weight * (near ? 0.08 : goalSide ? 0.28 : 1);
   }
   let front = defenders.filter((d) => depth2(d, side) <= 5 && Math.abs(d.row - MID_ROW) <= 2);
   return front.length === 0 ? total += 5 : front.length === 1 && (total += 1.5), total;
@@ -13345,7 +13345,7 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = !0, su
     let relevant = att.map((p4) => ({ p: p4, c: attackerCells.get(p4) })).filter((t) => own(t.c, side) >= 0 && own(t.c, side) <= 9), priority = (t) => {
       let depth4 = own(t.c, side), central = Math.max(0, 4 - Math.abs(t.c.row - MID_ROW3)), reachable = ch(t.c, ballStart) <= 8 ? 3 : 0, forward = t.p.role.includes("\u950B") ? 3 : 0, unguarded = backs.every((p4) => !cover(positions.get(p4), t.c, side, 2)) ? 5 : 0;
       return (10 - depth4) * 2 + central * 1.5 + reachable + forward + unguarded + (marks.has(t.p.num) ? 2 : 0) + (t.p === carrier ? 32 : 0);
-    }, ranked = [...relevant].sort((a, b2) => priority(b2) - priority(a) || a.p.num - b2.p.num), primary = ranked[0], far = ranked.find((t) => t !== primary && Math.abs(t.c.row - primary.c.row) >= 3), direct2 = ranked.find((t) => t !== primary && ch(t.c, ballTarget) <= 3), threats = [primary, far || direct2].filter(Boolean), used = /* @__PURE__ */ new Set(), result = [];
+    }, ranked = [...relevant].sort((a, b2) => priority(b2) - priority(a) || a.p.num - b2.p.num), primary = ranked[0], far = ranked.find((t) => t !== primary && Math.abs(t.c.row - primary.c.row) >= 3), direct = ranked.find((t) => t !== primary && ch(t.c, ballTarget) <= 3), threats = [primary, far || direct].filter(Boolean), used = /* @__PURE__ */ new Set(), result = [];
     for (let t of threats) {
       let cost = (p4) => {
         let q = positions.get(p4);
@@ -13372,12 +13372,12 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = !0, su
       d >= 4 && !rear.some((b2) => own(b2, side) < own(ahead, side) && ch(b2, ahead) <= 3 && Math.abs(b2.row - ahead.row) <= 1) && (penalty2 += 14 * threatWeight(a, attackers, side));
     }
     for (let t of assigned) {
-      let c = t.c, near = rear.some((d) => cover(d, c, side, 2)), weight2 = threatWeight(c, attackers, side);
-      near || (penalty2 += (t.kind === "primary" ? 43 : t.kind === "far" ? 50 : 25) * weight2);
+      let c = t.c, near = rear.some((d) => cover(d, c, side, 2)), weight = threatWeight(c, attackers, side);
+      near || (penalty2 += (t.kind === "primary" ? 43 : t.kind === "far" ? 50 : 25) * weight);
       let forward = { col: clamp42(c.col + (side === 0 ? -2 : 2), 0, PITCH_COLS - 1), row: c.row };
-      own(c, side) >= 4 && !rear.some((d) => cover(d, forward, side, 3)) && (penalty2 += (t.kind === "primary" ? 20 : 10) * weight2);
+      own(c, side) >= 4 && !rear.some((d) => cover(d, forward, side, 3)) && (penalty2 += (t.kind === "primary" ? 20 : 10) * weight);
       let marker = positions.get(t.defender);
-      marker && !cover(marker, c, side, 2) && (penalty2 += (t.kind === "primary" ? 42 : t.kind === "far" ? 32 : 9) * weight2), t.kind === "primary" && own(c, side) >= 4 && (rear.some((d, i) => backs[i] !== t.defender && own(d, side) < own(c, side) - 1 && ch(d, c) <= 3 && Math.abs(d.row - c.row) <= 1) || (penalty2 += 42 * weight2));
+      marker && !cover(marker, c, side, 2) && (penalty2 += (t.kind === "primary" ? 42 : t.kind === "far" ? 32 : 9) * weight), t.kind === "primary" && own(c, side) >= 4 && (rear.some((d, i) => backs[i] !== t.defender && own(d, side) < own(c, side) - 1 && ch(d, c) <= 3 && Math.abs(d.row - c.row) <= 1) || (penalty2 += 42 * weight));
     }
     for (let i = 0; i < front.length; i++) {
       let f3 = front[i], idealDepth = clamp42(lineDepth + 2, 3, 11), idealRow = clamp42(ball.row + (i ? 2 : -2), MID_ROW3 - 4, MID_ROW3 + 4);
@@ -13390,12 +13390,12 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = !0, su
     let ball = e.type === "carry" ? cell14(point6(e.actor)) : cell14(e.target), flight = new Set(e.type === "pass" && e.ballRoute ? routeCells(e.ballRoute).map(key14) : []), moved = [];
     for (let side of [e.side, 1 - e.side]) {
       if (memory2.remoteUsed[side] >= 1) continue;
-      let attacking = side === e.side, occupied = new Set(teams.flat().map((p6) => key14(cell14(point6(p6))))), best2 = null;
-      for (let p6 of teams[side]) {
-        if (p6.role.includes("\u95E8\u5C06") || e.actor === p6 || e.result.receiver === p6 || e.responses.some((r) => r.player === p6) || e.trace.movements.some((m) => m.playerId === `${side}-${p6.num}`) || (attacking ? !/后卫|后腰/.test(p6.role) : !/锋|前腰|前卫/.test(p6.role))) continue;
-        let row5 = e.v430Confirmed?.tasks.find((r) => r.id === `${side}-${p6.num}`), task2 = row5?.kind;
+      let attacking = side === e.side, occupied = new Set(teams.flat().map((p5) => key14(cell14(point6(p5))))), best2 = null;
+      for (let p5 of teams[side]) {
+        if (p5.role.includes("\u95E8\u5C06") || e.actor === p5 || e.result.receiver === p5 || e.responses.some((r) => r.player === p5) || e.trace.movements.some((m) => m.playerId === `${side}-${p5.num}`) || (attacking ? !/后卫|后腰/.test(p5.role) : !/锋|前腰|前卫/.test(p5.role))) continue;
+        let row5 = e.v430Confirmed?.tasks.find((r) => r.id === `${side}-${p5.num}`), task2 = row5?.kind;
         if (attacking ? !["REST_DEFENCE", "SUPPORT", "SUPPORT_WIDE", "SHAPE"].includes(task2) : task2 !== "COUNTER") continue;
-        let from2 = e.initialPositions.get(p6), origin = cell14(from2), desired = row5?.target && cell14(row5.target), perf2 = performance2(e, p6, "run"), steps = Math.min(2, perf2.maxSteps);
+        let from2 = e.initialPositions.get(p5), origin = cell14(from2), desired = row5?.target && cell14(row5.target), perf2 = performance2(e, p5, "run"), steps = Math.min(2, perf2.maxSteps);
         if (!desired || !steps || ch(origin, desired) < (attacking ? 4 : 2) || ch(origin, ball) < 3 || attacking && own(origin, side) > own(ball, side) - 3) continue;
         let blocked2 = new Set(occupied);
         blocked2.delete(key14(origin));
@@ -13403,7 +13403,7 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = !0, su
           let target2 = route2.cell;
           if (!route2.steps || occupied.has(key14(target2)) || flight.has(key14(target2)) || target2.col < 1 || target2.col > PITCH_COLS - 2 || ch(target2, ball) < 2 || attacking && own(target2, side) > own(ball, side) - 3) continue;
           let gain = ch(origin, desired) - ch(target2, desired), score = gain * 10 - route2.steps * 2;
-          gain < 1 || score <= 0 || (!best2 || score > best2.score || score === best2.score && p6.num < best2.p.num) && (best2 = { p: p6, from: from2, route: route2, perf: perf2, score, task: task2 });
+          gain < 1 || score <= 0 || (!best2 || score > best2.score || score === best2.score && p5.num < best2.p.num) && (best2 = { p: p5, from: from2, route: route2, perf: perf2, score, task: task2 });
         }
       }
       if (!best2) continue;
@@ -13431,20 +13431,20 @@ function createNetPlanner({ maxMovers = 4, longMove = 3, dangerWeighted = !0, su
     let boxThreat = reachableCarrier && carriedIntoOwnBox(ball, side) ? ball : null, assigned = chooseMarks(backs.filter((p4) => !counterIds.has(`${side}-${p4.num}`)), att, positions, attackerCells, cell14(e.start), ball, side, boxThreat ? e.actor : null, marks), already = new Set(members.filter((p4) => ch(initial(p4), now(p4)) > 0 || e.trace.movements.some((m) => m.playerId === `${side}-${p4.num}`))), remaining = Math.max(0, maxMovers - already.size), current = objective(positions, backs, screens, attackers, ball, side, assigned, boxThreat), moved = [];
     for (let turn2 = 0; turn2 < remaining; turn2++) {
       let best2 = null;
-      for (let p6 of members) {
-        if (already.has(p6) || moved.includes(p6) || counterIds.has(`${side}-${p6.num}`) || e.responses.some((r) => r.player === p6)) continue;
-        let start2 = initial(p6), perf2 = performance2(e, p6, "run"), steps = Math.min(limit2, perf2.maxSteps);
+      for (let p5 of members) {
+        if (already.has(p5) || moved.includes(p5) || counterIds.has(`${side}-${p5.num}`) || e.responses.some((r) => r.player === p5)) continue;
+        let start2 = initial(p5), perf2 = performance2(e, p5, "run"), steps = Math.min(limit2, perf2.maxSteps);
         if (!steps) continue;
         let blocked2 = new Set(occupied);
         blocked2.delete(key14(start2));
         let routes = reachableGridPaths2(start2, blocked2, steps);
         for (let route2 of routes.values()) {
           if (!route2.steps || occupied.has(key14(route2.cell)) || e.type === "pass" && route2.path.slice(1).some((c) => activeFlight.has(key14(c))) || e.type === "carry" && route2.path.slice(1).some((c) => carrierCells.some((a) => boxThreat ? key14(c) === key14(a) : ch(c, a) <= 2))) continue;
-          positions.set(p6, route2.cell);
+          positions.set(p5, route2.cell);
           let afterBox = boxThreat ? boxCoverage(positions, boxThreat, side) : null, score = objective(positions, backs, screens, attackers, ball, side, assigned, boxThreat) + route2.steps * 0.45;
-          if (positions.set(p6, now(p6)), boxThreat && vacatesBoxThreat(boxCoverage(positions, boxThreat, side), afterBox) || score >= current - 0.25) continue;
+          if (positions.set(p5, now(p5)), boxThreat && vacatesBoxThreat(boxCoverage(positions, boxThreat, side), afterBox) || score >= current - 0.25) continue;
           let gain = current - score;
-          (!best2 || gain > best2.gain + 1e-4 || Math.abs(gain - best2.gain) < 1e-4 && p6.num < best2.p.num) && (best2 = { p: p6, route: route2, perf: perf2, gain, score });
+          (!best2 || gain > best2.gain + 1e-4 || Math.abs(gain - best2.gain) < 1e-4 && p5.num < best2.p.num) && (best2 = { p: p5, route: route2, perf: perf2, gain, score });
         }
       }
       if (!best2) break;
@@ -13484,16 +13484,16 @@ function classifyBallReaction(e) {
   return cells.length >= 3 && (e.result.loft || e.result.clearanceKind === "long" || e.ballRoute.apex >= 1.35) ? "long-air" : cells.length >= 5 && e.ballRoute.length >= 28 && !e.result.clearanceKind ? "long-ground" : null;
 }
 function chooseRun(e, side, deps, { center, steps = 1, landing = !1, exclude = [], allowExisting = !1, role, goalSide = !0, onlyMoved = !1 }) {
-  let { teams, point: point6, cell: cell14, cellPoint, reachableGridPaths: reachableGridPaths2, performance: performance2, pathLength: pathLength4, isGoalkeeper, nameOf, release: release2 } = deps, all = teams.flat(), avoid = new Set(exclude), used = e.trace.movements.filter((m) => m.pathSteps > 0), moved = new Set(used.map((m) => m.playerId)), occupied = new Set(all.map((p6) => key11(cell14(point6(p6))))), fixed = new Set(all.map((p6) => key11(cell14(e.initialPositions.get(p6))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key11));
-  for (let m of used) for (let p6 of m.path || []) fixed.add(key11(cell14(p6)));
+  let { teams, point: point6, cell: cell14, cellPoint, reachableGridPaths: reachableGridPaths2, performance: performance2, pathLength: pathLength4, isGoalkeeper, nameOf, release: release2 } = deps, all = teams.flat(), avoid = new Set(exclude), used = e.trace.movements.filter((m) => m.pathSteps > 0), moved = new Set(used.map((m) => m.playerId)), occupied = new Set(all.map((p5) => key11(cell14(point6(p5))))), fixed = new Set(all.map((p5) => key11(cell14(e.initialPositions.get(p5))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key11));
+  for (let m of used) for (let p5 of m.path || []) fixed.add(key11(cell14(p5)));
   let destination = cell14(center), candidates2 = [];
-  for (let p6 of teams[side]) {
-    if (isGoalkeeper(p6) || p6 === e.actor || avoid.has(p6) || e.responses.some((r3) => r3.player === p6)) continue;
-    let id7 = `${side}-${p6.num}`, wasMoved = moved.has(id7), origin = cell14(e.initialPositions.get(p6)), now = cell14(point6(p6));
+  for (let p5 of teams[side]) {
+    if (isGoalkeeper(p5) || p5 === e.actor || avoid.has(p5) || e.responses.some((r3) => r3.player === p5)) continue;
+    let id7 = `${side}-${p5.num}`, wasMoved = moved.has(id7), origin = cell14(e.initialPositions.get(p5)), now = cell14(point6(p5));
     if (onlyMoved && !wasMoved || wasMoved && !allowExisting || gap2(origin, destination) > 5) continue;
-    let perf2 = performance2(e, p6, "run"), maxSteps = Math.min(steps, perf2.maxSteps);
+    let perf2 = performance2(e, p5, "run"), maxSteps = Math.min(steps, perf2.maxSteps);
     if (wasMoved) {
-      gap2(now, destination) === 1 && candidates2.push({ p: p6, id: id7, from: e.initialPositions.get(p6), route: null, perf: perf2, score: 50 - gap2(origin, destination) * 2, existing: !0 });
+      gap2(now, destination) === 1 && candidates2.push({ p: p5, id: id7, from: e.initialPositions.get(p5), route: null, perf: perf2, score: 50 - gap2(origin, destination) * 2, existing: !0 });
       continue;
     }
     if (!maxSteps) continue;
@@ -13503,10 +13503,10 @@ function chooseRun(e, side, deps, { center, steps = 1, landing = !1, exclude = [
       if (!r3.steps || occupied.has(key11(r3.cell)) || r3.cell.col < 1 || r3.cell.col > PITCH_COLS - 2) continue;
       let distance7 = gap2(r3.cell, destination);
       if ((landing ? distance7 > 1 : distance7 !== 1) || !landing && (route.has(key11(r3.cell)) || r3.path.slice(1).some((c) => route.has(key11(c))))) continue;
-      let towardGoal = side === 0 ? r3.cell.col <= destination.col : r3.cell.col >= destination.col, arrival = release2(e) + 0.025 + pathLength4(r3.path.map((c, i) => i ? cellPoint(c.col, c.row) : e.initialPositions.get(p6))) / Math.max(1, perf2.playbackSpeed), extra2 = role === "FOLLOW_SHOT" || role === "REBOUND_COVER" ? 0.22 : 0.08;
+      let towardGoal = side === 0 ? r3.cell.col <= destination.col : r3.cell.col >= destination.col, arrival = release2(e) + 0.025 + pathLength4(r3.path.map((c, i) => i ? cellPoint(c.col, c.row) : e.initialPositions.get(p5))) / Math.max(1, perf2.playbackSpeed), extra2 = role === "FOLLOW_SHOT" || role === "REBOUND_COVER" ? 0.22 : 0.08;
       if (e.ballRoute && arrival > release2(e) + e.ballRoute.duration + extra2) continue;
       let score = 35 - r3.steps * 3 - gap2(origin, destination) * 2 + (goalSide && towardGoal ? 3 : 0) + (distance7 === 0 ? 4 : 0);
-      candidates2.push({ p: p6, id: id7, from: e.initialPositions.get(p6), route: r3, perf: perf2, score, existing: !1 });
+      candidates2.push({ p: p5, id: id7, from: e.initialPositions.get(p5), route: r3, perf: perf2, score, existing: !1 });
     }
   }
   candidates2.sort((a, b2) => b2.score - a.score || a.p.num - b2.p.num);
@@ -13535,10 +13535,10 @@ function planSecondBall(e, deps) {
 }
 function planFormationReaction(e, deps) {
   if (e.v590Flight !== "long-air" || e.result.restart || e.v580RemoteShape?.some((r3) => r3.side === e.side)) return;
-  let { teams, point: point6, cell: cell14, cellPoint, reachableGridPaths: reachableGridPaths2, performance: performance2, pathLength: pathLength4, nameOf, release: release2, isGoalkeeper } = deps, occupied = new Set(teams.flat().map((p6) => key11(cell14(point6(p6))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key11)), landing = cell14(e.flightTarget), delta2 = { col: landing.col - cell14(e.start).col, row: landing.row - cell14(e.start).row }, best2 = null;
-  for (let p6 of teams[e.side]) {
-    if (isGoalkeeper(p6) || p6 === e.actor || p6 === e.result.receiver || e.responses.some((r3) => r3.player === p6) || e.trace.movements.some((m) => m.playerId === `${p6.side}-${p6.num}`)) continue;
-    let task2 = e.v430Confirmed?.tasks.find((t) => t.id === `${p6.side}-${p6.num}`), from2 = e.initialPositions.get(p6), origin = cell14(from2), perf2 = performance2(e, p6, "run");
+  let { teams, point: point6, cell: cell14, cellPoint, reachableGridPaths: reachableGridPaths2, performance: performance2, pathLength: pathLength4, nameOf, release: release2, isGoalkeeper } = deps, occupied = new Set(teams.flat().map((p5) => key11(cell14(point6(p5))))), route = new Set((e.trace.ballRoute?.actual?.cells || []).map(key11)), landing = cell14(e.flightTarget), delta2 = { col: landing.col - cell14(e.start).col, row: landing.row - cell14(e.start).row }, best2 = null;
+  for (let p5 of teams[e.side]) {
+    if (isGoalkeeper(p5) || p5 === e.actor || p5 === e.result.receiver || e.responses.some((r3) => r3.player === p5) || e.trace.movements.some((m) => m.playerId === `${p5.side}-${p5.num}`)) continue;
+    let task2 = e.v430Confirmed?.tasks.find((t) => t.id === `${p5.side}-${p5.num}`), from2 = e.initialPositions.get(p5), origin = cell14(from2), perf2 = performance2(e, p5, "run");
     if (!task2?.target || !["REST_DEFENCE", "SHAPE", "SUPPORT", "SUPPORT_WIDE", "COUNTER", "FORWARD_RUN"].includes(task2.kind) || !perf2.maxSteps || gap2(origin, landing) < 3) continue;
     let base3 = cell14(task2.target), desired = { col: Math.max(1, Math.min(PITCH_COLS - 2, Math.round(base3.col + delta2.col * 0.35))), row: Math.max(1, Math.min(PITCH_ROWS - 2, Math.round(base3.row + delta2.row * 0.35))) };
     if (gap2(origin, desired) < 2) continue;
@@ -13547,7 +13547,7 @@ function planFormationReaction(e, deps) {
     for (let r3 of reachableGridPaths2(origin, blocked2, 1).values()) {
       if (r3.steps !== 1 || occupied.has(key11(r3.cell)) || route.has(key11(r3.cell)) || gap2(r3.cell, landing) < 2) continue;
       let gain = gap2(origin, desired) - gap2(r3.cell, desired), score = gain * 10 - gap2(r3.cell, landing) * 0.2;
-      gain < 1 || (!best2 || score > best2.score) && (best2 = { p: p6, from: from2, r: r3, perf: perf2, task: task2, score });
+      gain < 1 || (!best2 || score > best2.score) && (best2 = { p: p5, from: from2, r: r3, perf: perf2, task: task2, score });
     }
   }
   if (!best2) return;
@@ -13613,11 +13613,11 @@ function tackleModel(carrier, defenders, params = BALANCE.tackle) {
   let attack = carrier.dribbling * params.attackWeights.dribbling + carrier.control * params.attackWeights.control + carrier.strength * params.attackWeights.strength + carrier.awareness * params.attackWeights.awareness, scores = defenders.map((p4) => p4.pressing * params.defenceWeights.pressing + p4.awareness * params.defenceWeights.awareness + p4.strength * params.defenceWeights.strength), support = defenders.length > 1 ? clamp32((Math.min(...scores) - params.support.reference) / params.support.divisor + params.support.base, params.support.min, params.support.max) : 0, defence = Math.max(...scores) + support, carrierWin = clamp32(1 / (1 + Math.exp(-(attack - defence) / params.temperature)), params.minProbability, params.maxProbability);
   return { version: 1, scale: "1\u201310 effective ratings", attack, defence, defenders: scores, support, carrierWin, defenderWin: 1 - carrierWin, temperature: params.temperature };
 }
-function deflectionVector({ point: point6, incoming, speed = BALANCE.deflection.defaultSpeed, kind = "block", roll: roll4 = 0.5, rangeRoll = 0.5 }, params = BALANCE.deflection) {
+function deflectionVector({ point: point6, incoming, speed = BALANCE.deflection.defaultSpeed, kind = "block", roll: roll3 = 0.5, rangeRoll = 0.5 }, params = BALANCE.deflection) {
   let norm2 = Math.hypot(incoming.x, incoming.y) || 1, heading = Math.atan2(incoming.y / norm2, incoming.x / norm2), outward = point6.y >= 40.1818181818182 ? 1 : -1, forwardX = incoming.x >= 0 ? 1 : -1, side = outward * forwardX, family, turn2, retention;
-  roll4 < params.backShare ? (family = "back", turn2 = Math.PI + (roll4 / params.backShare - 0.5) * params.backSpread, retention = params.retention.back) : roll4 < params.lateralUpper ? (family = "lateral", turn2 = side * (params.angle.lateralBase + (roll4 - params.backShare) / params.lateralShare * params.angle.lateralSpread) * Math.PI / 180, retention = kind === "parry" ? params.retention.lateralParry : params.retention.lateralBlock) : (family = "glancing", turn2 = side * (params.angle.glancingBase + (roll4 - params.lateralUpper) / params.glancingShare * params.angle.glancingSpread) * Math.PI / 180, retention = kind === "parry" ? params.retention.glancingParry : params.retention.glancingBlock);
+  roll3 < params.backShare ? (family = "back", turn2 = Math.PI + (roll3 / params.backShare - 0.5) * params.backSpread, retention = params.retention.back) : roll3 < params.lateralUpper ? (family = "lateral", turn2 = side * (params.angle.lateralBase + (roll3 - params.backShare) / params.lateralShare * params.angle.lateralSpread) * Math.PI / 180, retention = kind === "parry" ? params.retention.lateralParry : params.retention.lateralBlock) : (family = "glancing", turn2 = side * (params.angle.glancingBase + (roll3 - params.lateralUpper) / params.glancingShare * params.angle.glancingSpread) * Math.PI / 180, retention = kind === "parry" ? params.retention.glancingParry : params.retention.glancingBlock);
   let length2 = clamp32(speed * retention * (params.range.base + params.range.spread * rangeRoll), params.range.min, params.range.max), direction = { x: Math.cos(heading + turn2), y: Math.sin(heading + turn2) }, target2 = { x: point6.x + direction.x * length2, y: point6.y + direction.y * length2, z: 0 };
-  return { kind, family, point: { ...point6 }, incoming: { ...incoming }, speed, direction, length: length2, roll: roll4, rangeRoll, target: target2, source: "incoming tangent and contact deflection; unclipped endpoint" };
+  return { kind, family, point: { ...point6 }, incoming: { ...incoming }, speed, direction, length: length2, roll: roll3, rangeRoll, target: target2, source: "incoming tangent and contact deflection; unclipped endpoint" };
 }
 function shiftProbability(base3, points = 0) {
   return Math.max(0, Math.min(1, base3 + points / 100));
@@ -13835,9 +13835,9 @@ function assignTeamDuties({ players, side, ball, fixed = [], approach = null, ac
     if (patchChoices.has(p4.id)) return patchChoices.get(p4.id);
     let keys2 = [], sole = attackProtection.centralCover.length === 1 && attackProtection.centralCover[0] === p4.id || attackProtection.outlets.some((t) => t.covering.length === 1 && t.covering[0] === p4.id);
     actionType !== "preparation" && (p4.side === side && sole && keys2.push("keepLastCover"), p4.id === shortAgent?.id && keys2.push("pressureSupport"), p4.id === crossAgent?.id && keys2.push("crossReception"), p4.side === defending && activePress && !counterReserved.has(p4.id) && distance5(p4, ball) <= 28 && keys2.push("secondCover"), p4.id === lateAgent?.id && keys2.push("lateForward"));
-    let result = null, roll4 = draws["patch:" + p4.id] ?? 0.5;
+    let result = null, roll3 = draws["patch:" + p4.id] ?? 0.5;
     for (let key14 of keys2) {
-      let choice = patchDecision(config2, key14, p4.side, roll4);
+      let choice = patchDecision(config2, key14, p4.side, roll3);
       if (choice.enabled) {
         result = choice;
         break;
@@ -13863,7 +13863,7 @@ function assignTeamDuties({ players, side, ball, fixed = [], approach = null, ac
     if (!lastCover && !patchAllows(p4, slot, target2) || advances && p4.side === side && slot.kind === "SUPPORT_WIDE" && dir9 * (target2.x - p4.x) < -TACTICAL_POLICY.wideRetreatAllowance || slot.extra.weakWidth && (target2.y - 40.1818181818182) * (ball.y - 40.1818181818182) > 0) return null;
     let progress = dir9 * (target2.x - p4.x);
     if (p4.side === side && slot.kind === "FORWARD_RUN" && progress <= 3.5) return null;
-    let preference2 = slot.kind === "REST_DEFENCE" || ["MARK", "COVER"].includes(slot.kind) ? "cover" : slot.kind === "APPROACH" ? "press" : slot.kind === "FORWARD_RUN" || slot.kind === "COUNTER" ? "forwardRun" : slot.kind === "SUPPORT_WIDE" ? "width" : "support", activityKey = ["cover", "press"].includes(preference2) ? "defence" : ["support", "width"].includes(preference2) ? "support" : "attack", role = positionCategory(p4.role), same = old.get(p4.id), continued = same?.purpose === slot.purpose && (same.purposeAge || 0) < config2.purpose.maxAge, ep = effOf(p4), regional = responsibilityScore(p4, slot, target2, regions.get(p4.id), { attacking: p4.side === side, emergency: emergencyDefence, ball, effPrefs: ep }, TEAM_PLAN.responsibility), score2 = slot.priority - distance5(p4, target2) * TEAM_PLAN.distanceCost + Math.log(preferenceMultiplier(pref(p4, preference2), config2) * roleDecisionFactor(p4, activityKey, config2)) * TEAM_PLAN.preferenceGain + (slot.extra.preferredRole === role ? 10 : 0) + (continued ? TEAM_PLAN.continuityGain : 0) + regional.total, xRun = Number(ep.xRun) || 0, xWidth = Number(ep.xWidth) || 0, xDef = Number(ep.xDefense) || 0;
+    let preference = slot.kind === "REST_DEFENCE" || ["MARK", "COVER"].includes(slot.kind) ? "cover" : slot.kind === "APPROACH" ? "press" : slot.kind === "FORWARD_RUN" || slot.kind === "COUNTER" ? "forwardRun" : slot.kind === "SUPPORT_WIDE" ? "width" : "support", activityKey = ["cover", "press"].includes(preference) ? "defence" : ["support", "width"].includes(preference) ? "support" : "attack", role = positionCategory(p4.role), same = old.get(p4.id), continued = same?.purpose === slot.purpose && (same.purposeAge || 0) < config2.purpose.maxAge, ep = effOf(p4), regional = responsibilityScore(p4, slot, target2, regions.get(p4.id), { attacking: p4.side === side, emergency: emergencyDefence, ball, effPrefs: ep }, TEAM_PLAN.responsibility), score2 = slot.priority - distance5(p4, target2) * TEAM_PLAN.distanceCost + Math.log(preferenceMultiplier(pref(p4, preference), config2) * roleDecisionFactor(p4, activityKey, config2)) * TEAM_PLAN.preferenceGain + (slot.extra.preferredRole === role ? 10 : 0) + (continued ? TEAM_PLAN.continuityGain : 0) + regional.total, xRun = Number(ep.xRun) || 0, xWidth = Number(ep.xWidth) || 0, xDef = Number(ep.xDefense) || 0;
     if (slot.kind === "FORWARD_RUN" || slot.kind === "COUNTER" ? score2 += xRun * 10 : slot.kind === "SUPPORT" ? score2 += -xRun * 8 + (role === "forward" && xRun <= -1 ? 14 : 0) : slot.kind === "REST_DEFENCE" ? score2 += -xRun * 7 + -xDef * 5 : slot.kind === "APPROACH" ? score2 += xDef * 9 : slot.kind === "SUPPORT_WIDE" && (score2 += xWidth * 11 + formationWidthRank(p4, slot.extra.widthFlank) * 4), p4.side === side && ["FORWARD_RUN", "SUPPORT"].includes(slot.kind) && Math.abs(xWidth) > 0.2) {
       let centerDist = Math.abs(target2.y - 40.1818181818182);
       score2 += xWidth * ((centerDist - 18) * 0.55);
@@ -13908,10 +13908,10 @@ function assignTeamDuties({ players, side, ball, fixed = [], approach = null, ac
   for (; remaining.size; ) {
     let best2 = null, protection = protectionRemaining();
     for (let base3 of candidates2) {
-      let { p: p6, slot: slot2, original } = base3;
-      if (completedSlots.has(slot2.id) || !remaining.has(p6.id)) continue;
+      let { p: p5, slot: slot2, original } = base3;
+      if (completedSlots.has(slot2.id) || !remaining.has(p5.id)) continue;
       let rank2 = scoreWithClaims(base3, protection);
-      rank2 && (!best2 || rank2.score > best2.score || rank2.score === best2.score && (p6.id + "|" + slot2.id + "|" + key12(original)).localeCompare(best2.p.id + "|" + best2.slot.id + "|" + key12(best2.target)) < 0) && (best2 = { ...base3, ...rank2 });
+      rank2 && (!best2 || rank2.score > best2.score || rank2.score === best2.score && (p5.id + "|" + slot2.id + "|" + key12(original)).localeCompare(best2.p.id + "|" + best2.slot.id + "|" + key12(best2.target)) < 0) && (best2 = { ...base3, ...rank2 });
     }
     if (!best2) break;
     let { p: p4, slot, target: target2, continued, same, departure, regional } = best2;
@@ -13981,10 +13981,10 @@ function throwBallPoint(root, target2, q) {
 }
 
 // src/game/shot-aim.js
-function chooseShotAim({ goal, onTargetChance, roll: roll4, distance: distance7 = 20, technique = 5, pressure = 0, mode = "foot" }) {
+function chooseShotAim({ goal, onTargetChance, roll: roll3, distance: distance7 = 20, technique = 5, pressure = 0, mode = "foot" }) {
   let chance = Math.max(0, Math.min(1, onTargetChance)), highShare = Math.max(BALANCE.shotAim.highMin, Math.min(BALANCE.shotAim.highMax, BALANCE.shotAim.highBase + Math.max(0, distance7 - BALANCE.shotAim.farDistance) * BALANCE.shotAim.distanceShare + pressure * BALANCE.shotAim.pressureShare - (technique - BALANCE.shotAim.techniqueReference) * BALANCE.shotAim.techniqueShare + (mode === "volley" ? BALANCE.shotAim.volleyShare : 0)));
-  if (roll4 < chance) return { kind: "on_target", label: "\u6253\u6B63", onTarget: !0, target: { ...goal, z: BALANCE.shotAim.onTargetHeight }, highShare, conditionalMissRoll: null };
-  let miss = Math.max(0, Math.min(0.999999, (roll4 - chance) / (1 - chance)));
+  if (roll3 < chance) return { kind: "on_target", label: "\u6253\u6B63", onTarget: !0, target: { ...goal, z: BALANCE.shotAim.onTargetHeight }, highShare, conditionalMissRoll: null };
+  let miss = Math.max(0, Math.min(0.999999, (roll3 - chance) / (1 - chance)));
   if (miss < highShare) {
     let severity2 = miss / highShare;
     return { kind: "high", label: "\u6253\u9AD8", onTarget: !1, target: { ...goal, z: 2.44 + BALANCE.shotAim.highClearance + severity2 * (BALANCE.shotAim.highSeverity + distance7 * BALANCE.shotAim.highDistance) }, highShare, conditionalMissRoll: miss };
@@ -14013,8 +14013,8 @@ function clearShotLine(from, target2, opponents, reach = BALANCE.shooting.lineRe
   }) : [];
 }
 function shotChoiceProfile(player, point6, target2, opponents) {
-  let location2 = shotLocation(point6, player.side), role = shotRole(player.role), preference2 = shotPreference2(player.habit), blockers = clearShotLine(point6, target2, opponents), clearSmallBox = location2.smallBox && blockers.length === 0, situationBonus = clearSmallBox ? BALANCE.shooting.smallBoxBonus : location2.locationBias;
-  return { location: location2, role, preference: preference2, clearSmallBox, situationBonus, blockers: blockers.map((p4) => p4.name || p4.num), abilityIsIndependent: !0 };
+  let location2 = shotLocation(point6, player.side), role = shotRole(player.role), preference = shotPreference2(player.habit), blockers = clearShotLine(point6, target2, opponents), clearSmallBox = location2.smallBox && blockers.length === 0, situationBonus = clearSmallBox ? BALANCE.shooting.smallBoxBonus : location2.locationBias;
+  return { location: location2, role, preference, clearSmallBox, situationBonus, blockers: blockers.map((p4) => p4.name || p4.num), abilityIsIndependent: !0 };
 }
 function calibratedShot(point6, side, { shooting = 5, heading = 5, control = 5, awareness = 5, keeper: keeper4 = 5, pressure = 0, mode = "foot" } = {}) {
   let location2 = shotLocation(point6, side), technique = mode === "header" ? heading : shooting, aerial = mode === "header" ? BALANCE.shooting.calibration.header : mode === "volley" ? BALANCE.shooting.calibration.volley : 0, shotShift = BALANCE.shooting.calibration.technique * (technique - BALANCE.shooting.calibration.reference) + BALANCE.shooting.calibration.control * (control - BALANCE.shooting.calibration.reference) + BALANCE.shooting.calibration.awareness * (awareness - BALANCE.shooting.calibration.reference) - BALANCE.shooting.calibration.pressure * pressure + aerial, onTarget = sigmoid(logit(location2.onTarget) + BALANCE.shooting.calibration.onTargetTechnique * (technique - BALANCE.shooting.calibration.reference) + BALANCE.shooting.calibration.onTargetControl * (control - BALANCE.shooting.calibration.reference) - BALANCE.shooting.calibration.onTargetPressure * pressure + aerial), goalWithReferenceKeeper = sigmoid(logit(location2.baseGoal) + shotShift), goalWithKeeper = sigmoid(logit(location2.baseGoal) + shotShift - BALANCE.shooting.calibration.keeper * (keeper4 - BALANCE.shooting.calibration.reference)), goalGivenOnTarget = clamp38(goalWithKeeper / onTarget, BALANCE.shooting.calibration.minGivenTarget, BALANCE.shooting.calibration.maxGivenTarget);
@@ -14256,14 +14256,14 @@ function createContinuousController({ game: game2, WorkerClass, makeWorker, onRe
     return metrics().workerAvailable = !1, null;
   }
   metrics().workerAvailable = !0;
-  let serial = 0, pending = null, ready3 = null, failedEvent = null, finished = null, buffered = null, waiting3 = !1, waitStarted = 0, waitTimer = null, available = !0, restartAttempts = 0, now = () => clock2.now();
+  let serial = 0, pending = null, ready3 = null, failedEvent = null, finished = null, buffered = null, waiting2 = !1, waitStarted = 0, waitTimer = null, available = !0, restartAttempts = 0, now = () => clock2.now();
   function endWait() {
-    if (!waiting3) return;
+    if (!waiting2) return;
     let ms = Math.max(0, now() - waitStarted), m = metrics();
-    m.totalWaitMs += ms, m.maxWaitMs = Math.max(m.maxWaitMs, ms), waiting3 = !1, clearTimeout(waitTimer), waitTimer = null;
+    m.totalWaitMs += ms, m.maxWaitMs = Math.max(m.maxWaitMs, ms), waiting2 = !1, clearTimeout(waitTimer), waitTimer = null;
   }
   function resumeWithoutPlan(reason) {
-    let wasWaiting = waiting3;
+    let wasWaiting = waiting2;
     failedEvent = pending?.event || failedEvent, endWait(), pending = null, ready3 = null, buffered = null, finished = null;
     let m = metrics();
     m.fallbacks++, m.lastFallback = reason, wasWaiting && (game2.state.phase === "tactics" && game2.advanceRound(), game2.state.phase === "autoWait" && (game2.state.timer = 0), onReady());
@@ -14311,11 +14311,11 @@ function createContinuousController({ game: game2, WorkerClass, makeWorker, onRe
       let applied = apply();
       return applied ? metrics().readyAtBoundary++ : resumeWithoutPlan("signature-mismatch"), applied;
     }
-    return waiting3 = !0, waitStarted = now(), metrics().waits++, game2.state.timer = 1 / 0, armTimeout(event16), !0;
+    return waiting2 = !0, waitStarted = now(), metrics().waits++, game2.state.timer = 1 / 0, armTimeout(event16), !0;
   }
   function armTimeout(event16) {
     waitTimer = setTimeout(() => {
-      !waiting3 || pending?.event !== event16 || (metrics().timeouts++, available = !1, metrics().workerAvailable = !1, worker?.terminate(), worker = null, resumeWithoutPlan("worker-timeout"));
+      !waiting2 || pending?.event !== event16 || (metrics().timeouts++, available = !1, metrics().workerAvailable = !1, worker?.terminate(), worker = null, resumeWithoutPlan("worker-timeout"));
     }, WAIT_TIMEOUT_MS);
   }
   function receive({ data: data3 }) {
@@ -14335,7 +14335,7 @@ function createContinuousController({ game: game2, WorkerClass, makeWorker, onRe
     }
     if ((data3.step || 0) === pending.step) {
       if (data3.error || !data3.plan?.graph) {
-        data3.error && m.workerErrors++, waiting3 ? resumeWithoutPlan(data3.error ? "worker-error" : data3.plan?.stoppage ? "stoppage" : "empty-plan") : (failedEvent = pending.event, pending = null, ready3 = null);
+        data3.error && m.workerErrors++, waiting2 ? resumeWithoutPlan(data3.error ? "worker-error" : data3.plan?.stoppage ? "stoppage" : "empty-plan") : (failedEvent = pending.event, pending = null, ready3 = null);
         return;
       }
       try {
@@ -14345,7 +14345,7 @@ function createContinuousController({ game: game2, WorkerClass, makeWorker, onRe
         m.workerErrors++, resumeWithoutPlan("invalid-transfer");
         return;
       }
-      waiting3 && (apply() ? onReady() : resumeWithoutPlan("signature-mismatch"));
+      waiting2 && (apply() ? onReady() : resumeWithoutPlan("signature-mismatch"));
     }
   }
   let pausedAt = null, queued = [];
@@ -14363,9 +14363,9 @@ function createContinuousController({ game: game2, WorkerClass, makeWorker, onRe
     if (value && pausedAt === null)
       pausedAt = now(), clearTimeout(waitTimer);
     else if (!value && pausedAt !== null) {
-      waiting3 && (waitStarted += now() - pausedAt), pausedAt = null;
+      waiting2 && (waitStarted += now() - pausedAt), pausedAt = null;
       let tasks = queued;
-      queued = [], tasks.forEach((fn) => fn()), waiting3 && armTimeout(pending.event);
+      queued = [], tasks.forEach((fn) => fn()), waiting2 && armTimeout(pending.event);
     }
   }, reset: () => {
     queued = [], endWait(), pending = null, ready3 = null, buffered = null, failedEvent = null, finished = null, serial++;
@@ -14659,7 +14659,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     });
   }
   function makeBench(side) {
-    return SUB_PROFILES.map((profile3, i) => initialiseAttributes({
+    return SUB_PROFILES.map((profile2, i) => initialiseAttributes({
       side,
       num: 12 + i,
       displayName: PLAYER_DATA.names[side][11 + i],
@@ -14771,8 +14771,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     return p4 && typeof p4 == "object" && labelCache.set(p4, { role, num, side, value }), value;
   }
   function randomFor(label2, event16 = state.event, opts = null) {
-    let value = state.routineRandomState == null ? Math2.random() : (state.routineRandomState = Math2.imul(state.routineRandomState, 1664525) + 1013904223 >>> 0) / 4294967296, draw3 = { label: label2, value: Number(value.toFixed(6)) };
-    return opts && Number.isFinite(opts.threshold) && (draw3.threshold = Number(opts.threshold.toFixed(4)), draw3.comparison = opts.compare || "lt", draw3.pass = draw3.comparison === "gt" ? value > draw3.threshold : value < draw3.threshold), event16?.trace?.randomDraws ? event16.trace.randomDraws.push(draw3) : state.pendingRandomDraws.push(draw3), value;
+    let value = state.routineRandomState == null ? Math2.random() : (state.routineRandomState = Math2.imul(state.routineRandomState, 1664525) + 1013904223 >>> 0) / 4294967296, draw2 = { label: label2, value: Number(value.toFixed(6)) };
+    return opts && Number.isFinite(opts.threshold) && (draw2.threshold = Number(opts.threshold.toFixed(4)), draw2.comparison = opts.compare || "lt", draw2.pass = draw2.comparison === "gt" ? value > draw2.threshold : value < draw2.threshold), event16?.trace?.randomDraws ? event16.trace.randomDraws.push(draw2) : state.pendingRandomDraws.push(draw2), value;
   }
   function skill2(player, key14) {
     return player ? (key14 === "movement" && (key14 = "running"), key14 === "goalkeeping" && !isGoalkeeper(player) ? 0 : key14 === "stamina" ? clamp42(player.currentStamina ?? 100, 0, 100) : effectiveRating(player, key14) * 10) : 50;
@@ -14871,9 +14871,9 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     } else {
       let goal = { x: goalX(event16.side), y: event16.target.y }, quality = event16.trace.quality.find((q) => q.kind === "shot"), calibration = v411ShotCalibration(event16);
       result.positionShotModel = calibration, event16.trace.shootingChoiceAtStart = v411Profile(actor, event16.result.aerial?.contactPoint || playerPoint(actor), event16.target);
-      let chance = calibration.onTarget, roll4 = Math2.min(1 - Number.EPSILON, 1 - quality.executionDie.u);
-      result.onTargetChance = Number(chance.toFixed(4)), result.onTargetRoll = Number(roll4.toFixed(4)), result.onTarget = roll4 < chance;
-      let aim = chooseShotAim({ goal, onTargetChance: chance, roll: roll4, distance: calibration.location.distance, technique: calibration.ratings.technique, pressure: calibration.pressure, mode: calibration.mode });
+      let chance = calibration.onTarget, roll3 = Math2.min(1 - Number.EPSILON, 1 - quality.executionDie.u);
+      result.onTargetChance = Number(chance.toFixed(4)), result.onTargetRoll = Number(roll3.toFixed(4)), result.onTarget = roll3 < chance;
+      let aim = chooseShotAim({ goal, onTargetChance: chance, roll: roll3, distance: calibration.location.distance, technique: calibration.ratings.technique, pressure: calibration.pressure, mode: calibration.mode });
       result.shotAim = aim, event16.flightTarget = { ...aim.target }, result.onTarget = aim.onTarget, result.reboundSpot = snapped(inBounds({ x: goalX(event16.side) - attackDir(event16.side) * CELL_X, y: event16.target.y + (randomFor(`\u5C04\u95E8\u53CD\u5F39\u843D\u70B9:${nameOf(actor)}`) - 0.5) * 10 }));
     }
     if (event16.ballRoute = routeForEvent(event16, event16.flightTarget, event16.routeKind, event16.routeBend), event16.type === "pass") for (let i = 0; i < 3 && event16.ballRoute.length > maxPassRange(actor) + 1e-3; i++)
@@ -15117,7 +15117,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     }
     let attacker = player.side === attackingSide, e = state.event, w;
     type === "TACKLE" ? w = attacker ? BALANCE.main.contest.weights.tackleAttack : BALANCE.main.contest.weights.tackleDefence : type === "HEADER" ? w = BALANCE.main.contest.weights.header : type === "VOLLEY" ? w = BALANCE.main.contest.weights.volley : type === "PASS" ? w = player.num === 0 ? BALANCE.main.contest.weights.passer : attacker ? BALANCE.main.contest.weights.receiver : isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperPass : BALANCE.main.contest.weights.intercept : type === "SAVE" ? w = isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperSave : e?.result.aerial?.mode === "header" ? BALANCE.main.contest.weights.headerShot : BALANCE.main.contest.weights.footShot : type === "SHOT_BLOCK" ? w = attacker ? e?.result.aerial?.mode === "header" ? BALANCE.main.contest.weights.headerShot : BALANCE.main.contest.weights.footShot : BALANCE.main.contest.weights.block : type === "LOOSE" && isGoalkeeper(player) ? w = BALANCE.main.contest.weights.keeperLoose : type === "CLAIM" ? w = isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperClaim : BALANCE.main.contest.weights.claim : w = BALANCE.main.contest.weights.loose;
-    let components = Object.entries(w).map(([key14, weight2]) => ({ key: key14, rating: player[key14], effective: skill2(player, key14), weight: weight2 })), defFactor = player.num !== 0 && (attackingSide === 0 || attackingSide === 1) && !attacker && ["TACKLE", "PASS", "CLAIM", "SAVE", "SHOT_BLOCK", "HEADER", "VOLLEY"].includes(type) ? fitness(player).defence : 1, ability2 = components.reduce((n, c) => n + c.effective * c.weight, 0) * defFactor, roll4 = randomFor("\u6267\u884C\u53D1\u6325:" + type + ":" + nameOf(player), e), variation = (roll4 - 0.5) * BALANCE.main.contest.variation + (roll4 < BALANCE.main.contest.badRollChance ? -BALANCE.main.contest.badRollCost : 0), context = 0;
+    let components = Object.entries(w).map(([key14, weight]) => ({ key: key14, rating: player[key14], effective: skill2(player, key14), weight })), defFactor = player.num !== 0 && (attackingSide === 0 || attackingSide === 1) && !attacker && ["TACKLE", "PASS", "CLAIM", "SAVE", "SHOT_BLOCK", "HEADER", "VOLLEY"].includes(type) ? fitness(player).defence : 1, ability2 = components.reduce((n, c) => n + c.effective * c.weight, 0) * defFactor, roll3 = randomFor("\u6267\u884C\u53D1\u6325:" + type + ":" + nameOf(player), e), variation = (roll3 - 0.5) * BALANCE.main.contest.variation + (roll3 < BALANCE.main.contest.badRollChance ? -BALANCE.main.contest.badRollCost : 0), context = 0;
     if (player.num === 0 && e?.trace.quality) {
       let q = e.trace.quality.find((x) => x.kind === (e.type === "shoot" ? "shot" : "pass"));
       q && (context = -q.difficulty * 100);
@@ -15127,7 +15127,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
       arrival && (context -= Math2.max(0, arrival.arrivalTime - e.looseEarliest) * BALANCE.main.contest.arrivalCost);
     }
     let score = ability2 + variation + context;
-    return e?.trace.abilityContests?.push({ type, player: nameOf(player), components, ability: Number(ability2.toFixed(3)), roll: roll4, variation: Number(variation.toFixed(3)), context: Number(context.toFixed(3)), score: Number(score.toFixed(3)) }), score;
+    return e?.trace.abilityContests?.push({ type, player: nameOf(player), components, ability: Number(ability2.toFixed(3)), roll: roll3, variation: Number(variation.toFixed(3)), context: Number(context.toFixed(3)), score: Number(score.toFixed(3)) }), score;
   }
   function contestProxy(source, point6) {
     return { ...source, num: 0, tx: point6.x, ty: point6.y };
@@ -15331,7 +15331,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
       }
       result.outcome === "intercept" && registerMotion(event16, 11, owner, event16.impactTime - 0.1, event16.duration, "\u7403\u5230\u8FBE\u5B9E\u9645\u62E6\u622A\u70B9\uFF0C\u7ED3\u679C\u4E3A intercept");
       for (let attempt of result.interceptAttempts || []) if (attempt.result === "failed") {
-        let p4 = teams.flat().find((p6) => nameOf(p6) === attempt.player), when = event16.releaseTime + t.nominalFlight * (attempt.timeFraction ?? attempt.t);
+        let p4 = teams.flat().find((p5) => nameOf(p5) === attempt.player), when = event16.releaseTime + t.nominalFlight * (attempt.timeFraction ?? attempt.t);
         if (when > event16.impactTime + 1e-3) continue;
         registerMotion(event16, 11, p4, when - 0.08, Math2.min(when + 0.16, event16.duration), "\u5B9E\u9645\u53C2\u4E0E\u7EBF\u8DEF\u62E6\u622A\u4F46\u672A\u6210\u529F");
       }
@@ -15489,8 +15489,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     if (!samples) return;
     let last2 = samples.at(-1), elapsed = Math2.min(event16.elapsed, event16.duration), phase2 = phaseAt(event16, elapsed);
     if (last2 && elapsed - last2.elapsed < 0.2 && last2.phase === phase2 && elapsed < event16.duration) return;
-    let frame4 = motionFrame(event16);
-    samples.length < 80 ? samples.push(frame4) : event16.trace.motionSamplesTruncated = !0, diagnostics.frame({ round: state.round, actionSlot: event16.actionSlot, type: event16.type, ...frame4 });
+    let frame3 = motionFrame(event16);
+    samples.length < 80 ? samples.push(frame3) : event16.trace.motionSamplesTruncated = !0, diagnostics.frame({ round: state.round, actionSlot: event16.actionSlot, type: event16.type, ...frame3 });
   }
   function checkCompletedEventStage0(event16) {
     let players = teams.flat(), cells = players.map((p4) => {
@@ -16546,7 +16546,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }
   let v4OldResolveDuel = resolveDuelStage0, v4OldResolveCarry = resolveCarryStage0, v4OldResolveTackle = resolveTackleStage0, v4OldResolveShot = resolveShotStage0;
   function v4IncomingTail(a) {
-    let r = a.incomingRoute, t = a.contactT, remaining = r.duration * (1 - a.contactFraction), begin2 = sampleBallRoute(r, a.contactFraction), speed = begin2.speed, tail = buildBallRoute(a.contactPoint, r.to, { kind: "unchanged_incoming", apex: r.apex * (1 - t) ** 2, ratio: r.speed * r.ratio / (speed || 1), speed, duration: remaining });
+    let r = a.incomingRoute, t = a.contactT, remaining = r.duration * (1 - a.contactFraction), begin = sampleBallRoute(r, a.contactFraction), speed = begin.speed, tail = buildBallRoute(a.contactPoint, r.to, { kind: "unchanged_incoming", apex: r.apex * (1 - t) ** 2, ratio: r.speed * r.ratio / (speed || 1), speed, duration: remaining });
     r.control && (tail.control = { x: (1 - t) * r.control.x + t * r.to.x, y: (1 - t) * r.control.y + t * r.to.y }), tail.table = [];
     let length2 = 0, previous = routePoint(tail, 0);
     for (let i = 0; i <= 256; i++) {
@@ -16605,7 +16605,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     }
     if (event16.type === "pass" && (r.receiver !== event16.motion.owner && r.outcome !== "aerial_pending" && (r.receiver, event16.impactTime, void 0), event16.v4KeeperRelease && (event16.actor, event16.releaseTime, event16.releaseTime + 0.08, void 0), r.wallPhase && (r.wallPhase, event16.actor, event16.releaseTime, event16.releaseTime + 0.14, void 0), r.wallPhase === "first" && (event16.actor, event16.releaseTime, event16.duration, void 0)), event16.type === "shoot") {
       for (let attempt of r.blockAttempts || []) if (attempt.result === "failed" && attempt.timeFraction <= (r.impactFraction ?? 1)) {
-        let p4 = teams.flat().find((p6) => nameOf(p6) === attempt.player);
+        let p4 = teams.flat().find((p5) => nameOf(p5) === attempt.player);
         event16.releaseTime + event16.timeline.nominalFlight * attempt.timeFraction;
       }
       r.outcome === "blocked" && r.controlled && (r.blocker, event16.impactTime, void 0);
@@ -16767,8 +16767,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     return c.col + "," + c.row;
   }
   function v45Movement(e, p4) {
-    let rows3 = e?.trace.movements.filter((m) => m.player === nameOf(p4)) || [];
-    return rows3.findLast((m) => m.pathSteps > 0) || rows3[0];
+    let rows = e?.trace.movements.filter((m) => m.player === nameOf(p4)) || [];
+    return rows.findLast((m) => m.pathSteps > 0) || rows[0];
   }
   function v45Ensure(e) {
     e._performances ??= /* @__PURE__ */ new Map(), e.trace.performance ??= [], e.trace.quality ??= [], e.trace.abilityContests ??= [], e.trace.reachability ??= [];
@@ -16855,7 +16855,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     let last2 = Math2.max(0, ...e.trace.movements.filter((m) => !(e.chainShot && e.type === "carry")).map((m) => m.arrivalTime || 0));
     last2 > e.duration && e.result.outcome !== "aerial_pending" && (e.duration = last2 + 0.025, e.timeline.total = e.duration);
     for (let m of e.trace.movements) {
-      let p4 = teams.flat().find((p6) => nameOf(p6) === m.player);
+      let p4 = teams.flat().find((p5) => nameOf(p5) === m.player);
       p4 && m.pathSteps > 0 && p4 !== e.motion.initialCarrier && !isGoalkeeper(p4) && registerMotion(e, 2, p4, 0, Math2.min(e.duration, m.arrivalTime || e.impactTime), "\u4E2A\u4EBA\u65E0\u7403\u901F\u5EA6\u4E0E\u8DEF\u5F84\u51B3\u5B9A\u62B5\u8FBE\u65F6\u95F4");
     }
     if (e.type === "scramble") for (let x of e.trace.looseBallRace.participants) {
@@ -17000,7 +17000,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
       }
       return !1;
     }
-    for (let p4 of [pickup.owner, ...players.filter((p6) => p6 !== pickup.owner)]) if (!place(p4, /* @__PURE__ */ new Set())) return !1;
+    for (let p4 of [pickup.owner, ...players.filter((p5) => p5 !== pickup.owner)]) if (!place(p4, /* @__PURE__ */ new Set())) return !1;
     e.gridPickup = pickup, pickup.frozenRoots = /* @__PURE__ */ new Map();
     for (let p4 of players) {
       let from = visibleAtPickup.get(p4), to = { ...chosen.get(p4) };
@@ -17402,7 +17402,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }
   function v415LastTouch(e) {
     let r = e.result, p4 = e.actor, kind = e.type;
-    return e.v444LongPassBlocker && r.outcome === "loose" ? p4 = e.v444LongPassBlocker : r.outcome === "intercept" ? p4 = r.intercepter : r.outcome === "complete" ? p4 = r.winner : r.outcome === "saved" ? p4 = teams[1 - e.side].find(isGoalkeeper) : r.outcome === "blocked" ? p4 = r.blocker : ["aerial_defended", "aerial_redirected"].includes(r.outcome) ? p4 = teams.flat().find((p6) => nameOf(p6) === r.aerialAttempt?.winner) : e.contact ? p4 = e.motion?.owner || r.turnoverPlayer || e.contact.carrier : e.type === "scramble" && (p4 = r.winner || null), r.outcome === "aerial_missed" ? v415Rules().lastTouch : v415Touch(p4, kind);
+    return e.v444LongPassBlocker && r.outcome === "loose" ? p4 = e.v444LongPassBlocker : r.outcome === "intercept" ? p4 = r.intercepter : r.outcome === "complete" ? p4 = r.winner : r.outcome === "saved" ? p4 = teams[1 - e.side].find(isGoalkeeper) : r.outcome === "blocked" ? p4 = r.blocker : ["aerial_defended", "aerial_redirected"].includes(r.outcome) ? p4 = teams.flat().find((p5) => nameOf(p5) === r.aerialAttempt?.winner) : e.contact ? p4 = e.motion?.owner || r.turnoverPlayer || e.contact.carrier : e.type === "scramble" && (p4 = r.winner || null), r.outcome === "aerial_missed" ? v415Rules().lastTouch : v415Touch(p4, kind);
   }
   let v415Route = prepareActualBallRouteStage2;
   function prepareActualBallRouteStage3(e) {
@@ -17431,9 +17431,9 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     if (!c || !e.result.contactOccurred) return null;
     let candidates2 = [c.challenger, c.helper].filter(Boolean), checks = [];
     for (let p4 of candidates2) {
-      let from = e.initialPositions.get(p4), holderFrom = e.initialPositions.get(c.carrier), wonBall = motionResultOwner(e) === p4, behind = attackDir(c.carrier.side) * (from.x - holderFrom.x) < -1.5, slide = p4 === c.challenger ? e.result.slide : c.helperSlide, sector = p4 === c.challenger ? e.trace.tackleStyle?.sector : c.helperSector, risk = tackleRates(slide, sector).foul, ball = c.point, depth4 = Math2.abs(goalX(c.carrier.side) - ball.x), goalSide = teams[p4.side].filter((q) => q !== p4 && !isGoalkeeper(q) && attackDir(c.carrier.side) * (playerPoint(q).x - ball.x) > 1), dogso = depth4 < 23 && Math2.abs(ball.y - 40.1818181818182) < 12 && goalSide.length === 0, promising = !dogso && depth4 < 38 && goalSide.length <= 1, roll4 = randomFor("\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\u68C0\u5B9A:" + nameOf(p4), e, { threshold: risk, compare: "lt" }), verdict2 = classifyCombinedFoul({ roll: roll4, chance: risk, inOwnPenaltyArea: isInPenaltyArea(p4.side, ball), dogso, promising, attemptBall: !0 });
-      if (checks.push({ player: nameOf(p4), risk, roll: roll4, behind, wonBall, ...verdict2 }), verdict2.foul)
-        return e.rules.foulChecks = checks, { ...verdict2, kind: "foul", side: c.carrier.side, offender: p4, victim: c.carrier, point: { ...ball }, restart: verdict2.restart };
+      let from = e.initialPositions.get(p4), holderFrom = e.initialPositions.get(c.carrier), wonBall = motionResultOwner(e) === p4, behind = attackDir(c.carrier.side) * (from.x - holderFrom.x) < -1.5, slide = p4 === c.challenger ? e.result.slide : c.helperSlide, sector = p4 === c.challenger ? e.trace.tackleStyle?.sector : c.helperSector, risk = tackleRates(slide, sector).foul, ball = c.point, depth4 = Math2.abs(goalX(c.carrier.side) - ball.x), goalSide = teams[p4.side].filter((q) => q !== p4 && !isGoalkeeper(q) && attackDir(c.carrier.side) * (playerPoint(q).x - ball.x) > 1), dogso = depth4 < 23 && Math2.abs(ball.y - 40.1818181818182) < 12 && goalSide.length === 0, promising = !dogso && depth4 < 38 && goalSide.length <= 1, roll3 = randomFor("\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\u68C0\u5B9A:" + nameOf(p4), e, { threshold: risk, compare: "lt" }), verdict = classifyCombinedFoul({ roll: roll3, chance: risk, inOwnPenaltyArea: isInPenaltyArea(p4.side, ball), dogso, promising, attemptBall: !0 });
+      if (checks.push({ player: nameOf(p4), risk, roll: roll3, behind, wonBall, ...verdict }), verdict.foul)
+        return e.rules.foulChecks = checks, { ...verdict, kind: "foul", side: c.carrier.side, offender: p4, victim: c.carrier, point: { ...ball }, restart: verdict.restart };
     }
     return e.rules.foulChecks = checks, null;
   }
@@ -17455,7 +17455,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
       used.add(key14), roots.set(p4, { from, to: point6 }), p4.tx = point6.x, p4.ty = point6.y;
     }
     e.rules.stop = { at: at2, ball: { ...ball }, roots, before: { movements: e.trace.movements.map((m) => ({ ...m, path: m.path?.map((q) => ({ ...q })), segments: m.segments?.map((a) => ({ ...a, path: a.path.map((q) => ({ ...q })) })) })), owner: e.motion.owner, originalOwner: e.v46OriginalOwner, pickup: e.gridPickup } }, e.duration = at2 + 0.16, e.timeline.total = e.duration, e.timeline.flightEnd = Math2.min(e.timeline.flightEnd, at2), e.timeline.config.recover = 0.16, e.trace.timing && (e.trace.timing = { ...e.trace.timing, whistle: at2, duration: e.duration }), e.chainShot = !1, e.gridPickup = null, e.motion.owner = null, e.v46OriginalOwner = null, e.motion.recoveryDribble = null, e.motion.bufferEnd = at2, e.ballAfter = [], e.v4UncontactedIncoming = null, e.trace.movements.forEach((m) => {
-      let p4 = teams.flat().find((p6) => nameOf(p6) === m.player), root = roots.get(p4);
+      let p4 = teams.flat().find((p5) => nameOf(p5) === m.player), root = roots.get(p4);
       if (root) {
         if (m.plannedTo = m.to, m.to = { ...root.to }, m.interruptedAt = at2, m.recoveryPath = null, m.recoverySteps = 0, m.returnSteps = 0, m.contactSteps = 0, m.turnExecution) {
           let i = m.path.findIndex((q) => v46CellEqual(q, root.to));
@@ -17476,25 +17476,25 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   let v415Prepare = prepareEventMotionStage9;
   function prepareEventMotionStage10(e) {
     if (v415Prepare(e), !e.rules.verdict && !e.motion.owner) {
-      let begin2 = e.impactTime;
+      let begin = e.impactTime;
       for (let leg of e.ballAfter || []) {
         let cross = firstWholeCrossing(leg.table);
         if (cross) {
           let restart = boundaryRestart(cross, e.rules.lastTouch);
-          e.rules.verdict = { kind: restart.kind === "goal" ? "goal" : "out", restart: restart.kind, side: restart.side, point: { ...cross }, restartPoint: restart.point, reason: "\u6700\u540E\u4E00\u6B21\u89E6\u7403\u540E\u7684\u53CD\u5F39\u6574\u4F53\u51FA\u754C", at: begin2 + leg.duration * routeTimeAtT(leg, cross.t) }, e.outBoundaryRoute = { route: leg, begin: begin2 };
+          e.rules.verdict = { kind: restart.kind === "goal" ? "goal" : "out", restart: restart.kind, side: restart.side, point: { ...cross }, restartPoint: restart.point, reason: "\u6700\u540E\u4E00\u6B21\u89E6\u7403\u540E\u7684\u53CD\u5F39\u6574\u4F53\u51FA\u754C", at: begin + leg.duration * routeTimeAtT(leg, cross.t) }, e.outBoundaryRoute = { route: leg, begin };
           break;
         }
-        begin2 += leg.duration;
+        begin += leg.duration;
       }
     }
     if (!e.rules.verdict && e.gridPickup?.owner?.side === e.side) {
       let flag = e.rules.offside?.players.find((p4) => p4.num === e.gridPickup.owner.num && p4.offside);
       flag && (e.rules.verdict = { kind: "offside", side: 1 - e.side, player: flag.player, point: { ...e.gridPickup.point }, at: e.gridPickup.time, reason: "\u51FA\u7403\u65F6\u8D8A\u4F4D\uFF0C\u843D\u5730\u7403\u5B9E\u9645\u53D6\u5F97\u63A7\u5236", restart: "direct_free" });
     }
-    let verdict2 = e.rules.verdict;
-    if (verdict2 && verdict2.kind !== "goal") {
-      let at2 = verdict2.at ?? (verdict2.kind === "foul" ? e.impactTime : verdict2.kind === "offside" && e.result.aerial ? e.releaseTime : verdict2.routeT != null ? e.releaseTime + e.ballRoute.duration * routeTimeAtT(e.ballRoute, verdict2.routeT) : e.impactTime);
-      v415Freeze(e, Math2.max(0.01, at2), verdict2.point);
+    let verdict = e.rules.verdict;
+    if (verdict && verdict.kind !== "goal") {
+      let at2 = verdict.at ?? (verdict.kind === "foul" ? e.impactTime : verdict.kind === "offside" && e.result.aerial ? e.releaseTime : verdict.routeT != null ? e.releaseTime + e.ballRoute.duration * routeTimeAtT(e.ballRoute, verdict.routeT) : e.impactTime);
+      v415Freeze(e, Math2.max(0.01, at2), verdict.point);
     }
     if (e.result.restart) {
       let id6 = { throw_in: 112, goal_kick: 113, corner: 114, direct_free: 115, indirect_free: 115, penalty: 116, kickoff: 3 }[e.result.restart.kind];
@@ -17543,17 +17543,17 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }
   function v415ApplyCard(p4, card) {
     if (!card) return null;
-    let rules = v415Rules(), change3 = cardResult(p4.yellowCards || 0, card);
-    if (p4.yellowCards = change3.yellows, rules.cards[p4.side][card === "yellow" ? "yellow" : "red"]++, change3.sentOff) {
+    let rules = v415Rules(), change2 = cardResult(p4.yellowCards || 0, card);
+    if (p4.yellowCards = change2.yellows, rules.cards[p4.side][card === "yellow" ? "yellow" : "red"]++, change2.sentOff) {
       p4.sentOff = !0;
       let index = teams[p4.side].indexOf(p4);
-      if (teams[p4.side].splice(index, 1), rules.sentOff.push({ ...playerExportSnapshot(p4), reason: change3.reason, round: state.round }), card === "yellow" && rules.cards[p4.side].red++, isGoalkeeper(p4)) {
+      if (teams[p4.side].splice(index, 1), rules.sentOff.push({ ...playerExportSnapshot(p4), reason: change2.reason, round: state.round }), card === "yellow" && rules.cards[p4.side].red++, isGoalkeeper(p4)) {
         let replacement = teams[p4.side].slice().sort((a, b2) => effectiveRating(b2, "goalkeeping") - effectiveRating(a, "goalkeeping"))[0];
         replacement.emergencyKeeper = !0, replacement.role = "\u4E34\u65F6\u95E8\u5C06", replacement.positionInstruction = positionInstructionFor(FORMATION_PRESETS[0], 0);
       }
       state.selectedPlayer === p4 && (state.selectedPlayer = teams[p4.side][0]), state.carrier === p4 && (state.carrier = null, state.possession = -1), addLog(nameOf(p4) + "\u88AB\u7F5A\u4E0B\uFF0C" + (p4.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B") + "\u5269" + teams[p4.side].length + "\u4EBA\u3002");
     } else addLog(nameOf(p4) + "\u88AB\u51FA\u793A\u9EC4\u724C\u3002");
-    return { player: nameOf(p4), card, ...change3 };
+    return { player: nameOf(p4), card, ...change2 };
   }
   function v415ChargeEventStage0(e) {
     state.event = null, state.actionsInRound += 1 + (e.v510PaidRunCount || 0), state.nextSide = v415Rules().pending?.side ?? 1 - e.side, state.actionsInRound >= 3 ? (state.actionsInRound = 0, finishRound()) : (state.phase = "autoWait", state.timer = 0.25), queueMicrotask(() => projectRecords.update());
@@ -17688,7 +17688,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   function v410PlanTeamMovementStage3(e) {
     if (e.v410TeamPlanned) return;
     e.v410TeamPlanned = !0, v413SettleContact(e), v430ConfirmIntents(e);
-    let all = teams.flat(), byId = new Map(all.map((p4) => [v416PlayerId(p4), p4])), fixed = new Set([e.actor, ...e.responses.map((r) => r.player), e.motion.initialCarrier, e.motion.owner, e.contact?.carrier, e.contact?.challenger, e.contact?.helper].filter(Boolean)), plan = e.v430Confirmed, confirmed = new Map(plan.tasks.map((t) => [t.id, t])), initialSide = e.v430InitialSide, changed = !!(e.motion.owner && initialSide != null && e.motion.owner.side !== initialSide), rows3 = [], actors = [], stationary = [], owner = e.gridPickup?.owner || e.motion?.owner || e.result?.winner || e.result?.intercepter || e.result?.turnoverPlayer, comboPotential = e.type === "pass" && combinationSkills(e.result?.receiver).some((skill3) => skill3.startsWith("receive_")) || e.type === "carry" && combinationSkills(e.actor).some((skill3) => skill3 === "escape_follow" || skill3 === "dribble_follow") || e.responses.some((r) => combinationSkills(r.player).includes("defence_follow")), comboPlanned = !!eligibleCombinationSkill(e, owner, state.round) || !!state.v500ComboStarting || comboPotential, buyRun = paidRunAvailable({ completedSlots: state.actionsInRound, slotsPerRound: 3, comboPlanned, aerialPlanned: !!(e.v4Aerial || e.chainShot || e.result?.aerial || e.result?.outcome === "aerial_pending"), deadBall: !!e.result?.restart }), defendingSide = initialSide == null || e.type === "scramble" ? null : 1 - initialSide, defensiveBudget = defendingSide == null ? null : state.v530AttackSeries?.id === e.v530SeriesId ? state.v530AttackSeries : null, runCandidates = all.filter((p4) => !fixed.has(p4) && !isGoalkeeper(p4)).map((p4) => {
+    let all = teams.flat(), byId = new Map(all.map((p4) => [v416PlayerId(p4), p4])), fixed = new Set([e.actor, ...e.responses.map((r) => r.player), e.motion.initialCarrier, e.motion.owner, e.contact?.carrier, e.contact?.challenger, e.contact?.helper].filter(Boolean)), plan = e.v430Confirmed, confirmed = new Map(plan.tasks.map((t) => [t.id, t])), initialSide = e.v430InitialSide, changed = !!(e.motion.owner && initialSide != null && e.motion.owner.side !== initialSide), rows = [], actors = [], stationary = [], owner = e.gridPickup?.owner || e.motion?.owner || e.result?.winner || e.result?.intercepter || e.result?.turnoverPlayer, comboPotential = e.type === "pass" && combinationSkills(e.result?.receiver).some((skill3) => skill3.startsWith("receive_")) || e.type === "carry" && combinationSkills(e.actor).some((skill3) => skill3 === "escape_follow" || skill3 === "dribble_follow") || e.responses.some((r) => combinationSkills(r.player).includes("defence_follow")), comboPlanned = !!eligibleCombinationSkill(e, owner, state.round) || !!state.v500ComboStarting || comboPotential, buyRun = paidRunAvailable({ completedSlots: state.actionsInRound, slotsPerRound: 3, comboPlanned, aerialPlanned: !!(e.v4Aerial || e.chainShot || e.result?.aerial || e.result?.outcome === "aerial_pending"), deadBall: !!e.result?.restart }), defendingSide = initialSide == null || e.type === "scramble" ? null : 1 - initialSide, defensiveBudget = defendingSide == null ? null : state.v530AttackSeries?.id === e.v530SeriesId ? state.v530AttackSeries : null, runCandidates = all.filter((p4) => !fixed.has(p4) && !isGoalkeeper(p4)).map((p4) => {
       let id6 = v416PlayerId(p4), task = confirmed.get(id6), from = e.initialPositions.get(p4);
       return { id: id6, side: p4.side, kind: task?.kind, widthFlank: task?.widthFlank, targetGap: task?.target && from ? dist(from, task.target) : 0, mayMove: !changed && !!task?.target && !!from && dist(from, task.target) > 0.5, hasSkill: hasOffballRunSkill(p4), skillUsed: p4.v510RunRound === state.round };
     }), paidRunnerId = buyRun ? choosePaidRunner(runCandidates.filter((c) => !["SUPPORT", "SUPPORT_WIDE", "MARK", "COVER", "REST_DEFENCE", "SHAPE"].includes(c.kind)), initialSide) : null, skilledRunnerIds = new Set(chooseSkilledRunners(runCandidates).filter((id6) => byId.get(id6)?.side === initialSide)), occupiedFlanks = [0, 1].map((flank) => all.some((p4) => p4.side === initialSide && !isGoalkeeper(p4) && widthFlank(e.initialPositions.get(p4)) === flank && isOuterWidth(e.initialPositions.get(p4)))), widthRunnerIds = new Set(e.v530SeriesAction >= 1 && !e.decision?.scene?.justWonPossession && !e.result?.restart ? chooseWidthRunners(runCandidates, initialSide, occupiedFlanks, [paidRunnerId, ...skilledRunnerIds]) : []), liveShift = !changed && !e.result?.restart && !e.v445Static && ["pass", "carry", "shoot"].includes(e.type) && initialSide != null, defShiftIds = /* @__PURE__ */ new Set(), attShiftIds = /* @__PURE__ */ new Set();
@@ -17704,22 +17704,22 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     for (let p4 of all) {
       let id6 = v416PlayerId(p4), from = { ...e.initialPositions.get(p4) }, task = confirmed.get(id6), primary = fixed.has(p4) || !!v45Movement(e, p4);
       if (isGoalkeeper(p4) || primary) {
-        stationary.push({ id: id6, ...playerPoint(p4) }), isGoalkeeper(p4) || rows3.push({ id: id6, player: nameOf(p4), side: p4.side, primary: !0, kind: e.responses.find((r) => r.player === p4)?.kind || "ACTIVE_ACTION", intent: task || null, reason: "\u6267\u884C\u672C\u69FD\u5DF2\u786E\u8BA4\u7684\u7403\u76F8\u5173\u52A8\u4F5C\u6216\u73B0\u573A\u54CD\u5E94" });
+        stationary.push({ id: id6, ...playerPoint(p4) }), isGoalkeeper(p4) || rows.push({ id: id6, player: nameOf(p4), side: p4.side, primary: !0, kind: e.responses.find((r) => r.player === p4)?.kind || "ACTIVE_ACTION", intent: task || null, reason: "\u6267\u884C\u672C\u69FD\u5DF2\u786E\u8BA4\u7684\u7403\u76F8\u5173\u52A8\u4F5C\u6216\u73B0\u573A\u54CD\u5E94" });
         continue;
       }
       let perf = v45Performance(e, p4, "run"), stunned = !1, intent = task || { id: id6, kind: "SHAPE", purpose: "shape", target: from, shape: from, phaseSide: initialSide, reason: "\u65E0\u4EBA\u63A7\u7403\u65F6\u4E0D\u9884\u8BBE\u4E89\u62A2\u7ED3\u679C" }, activePress = e.responses.some((r) => r.player.side === p4.side && ["PRESS", "DOUBLE_PRESS"].includes(r.kind)), disabled = stunned || changed || intent.kind === "APPROACH" && activePress, runOpportunity = id6 === paidRunnerId ? "paid" : skilledRunnerIds.has(id6) ? "skill" : widthRunnerIds.has(id6) ? "width" : defShiftIds.has(id6) ? "defensive-shift" : attShiftIds.has(id6) ? "support-shift" : null;
       if (!runOpportunity || disabled) {
-        stationary.push({ id: id6, ...playerPoint(p4) }), rows3.push({ id: id6, player: nameOf(p4), side: p4.side, primary: !1, ...intent, from, to: from, pathSteps: 0, decision: "hold", runOpportunity: null, executionStatus: "held", taskCompleted: !1, interrupted: !0, interruptionReason: disabled ? "\u672C\u69FD\u54CD\u5E94\u6216\u7403\u6743\u53D8\u5316" : "\u6CA1\u6709\u672C\u69FD\u8DD1\u4F4D\u8D44\u683C\u6216\u7AD9\u4F4D\u65E0\u9700\u6A2A\u79FB", reason: "\u672C\u69FD\u7559\u5728\u539F\u4F4D\uFF1B" + (disabled ? "\u54CD\u5E94\u6216\u7403\u6743\u53D8\u5316" : "\u72EC\u7ACB\u8DD1\u4F4D\u53D7\u884C\u52A8\u69FD\u3001\u6280\u80FD\u6216\u968F\u7403\u5FAE\u8C03\u9608\u503C\u7EA6\u675F") });
+        stationary.push({ id: id6, ...playerPoint(p4) }), rows.push({ id: id6, player: nameOf(p4), side: p4.side, primary: !1, ...intent, from, to: from, pathSteps: 0, decision: "hold", runOpportunity: null, executionStatus: "held", taskCompleted: !1, interrupted: !0, interruptionReason: disabled ? "\u672C\u69FD\u54CD\u5E94\u6216\u7403\u6743\u53D8\u5316" : "\u6CA1\u6709\u672C\u69FD\u8DD1\u4F4D\u8D44\u683C\u6216\u7AD9\u4F4D\u65E0\u9700\u6A2A\u79FB", reason: "\u672C\u69FD\u7559\u5728\u539F\u4F4D\uFF1B" + (disabled ? "\u54CD\u5E94\u6216\u7403\u6743\u53D8\u5316" : "\u72EC\u7ACB\u8DD1\u4F4D\u53D7\u884C\u52A8\u69FD\u3001\u6280\u80FD\u6216\u968F\u7403\u5FAE\u8C03\u9608\u503C\u7EA6\u675F") });
         continue;
       }
       let budget = disabled ? 0 : runOpportunity === "width" || (runOpportunity === "defensive-shift" || runOpportunity === "support-shift") ? Math2.min(1, perf.maxSteps) : runOpportunity === "burst" ? Math2.min(2, perf.maxSteps) : perf.maxSteps;
-      actors.push({ id: id6, side: p4.side, from, maxSteps: budget, intent: { ...intent, shapeWeight: DECISION_CONFIG2.duties.shapeWeight * ((DECISION_CONFIG2.shapeAdherence?.[p4.side] ?? 50) / 50) * v446Response(p4, e).strength } }), rows3.push({ id: id6, player: nameOf(p4), side: p4.side, primary: !1, ...intent, from, phaseSide: initialSide, kind: stunned ? "STUN" : intent.kind, confirmedKind: intent.kind, maxSteps: perf.maxSteps, executionBudget: budget, speed: perf.speed, runOpportunity, abilityUsedOnlyForExecution: !0, decisionConfirmationCount: 1, interrupted: !1, interruptionReason: null });
+      actors.push({ id: id6, side: p4.side, from, maxSteps: budget, intent: { ...intent, shapeWeight: DECISION_CONFIG2.duties.shapeWeight * ((DECISION_CONFIG2.shapeAdherence?.[p4.side] ?? 50) / 50) * v446Response(p4, e).strength } }), rows.push({ id: id6, player: nameOf(p4), side: p4.side, primary: !1, ...intent, from, phaseSide: initialSide, kind: stunned ? "STUN" : intent.kind, confirmedKind: intent.kind, maxSteps: perf.maxSteps, executionBudget: budget, speed: perf.speed, runOpportunity, abilityUsedOnlyForExecution: !0, decisionConfirmationCount: 1, interrupted: !1, interruptionReason: null });
     }
     let forbidden = [];
     !e.motion.owner && e.type === "scramble" && forbidden.push(e.start);
     let settlement = resolveTurnExecution({ actors, stationary, forbidden, orderOffset: state.round * 3 + e.actionSlot, maxIterations: 4 });
     for (let solved of settlement.movements) {
-      let p4 = byId.get(solved.id), row5 = rows3.find((r) => r.id === solved.id), task = confirmed.get(solved.id) || solved.intent, steps = solved.pathSteps;
+      let p4 = byId.get(solved.id), row5 = rows.find((r) => r.id === solved.id), task = confirmed.get(solved.id) || solved.intent, steps = solved.pathSteps;
       if (Object.assign(row5, { target: task.target, intentTarget: task.target, intentPath: solved.path, to: solved.to, pathSteps: steps, decision: steps ? "move" : "hold", executionStatus: row5.interrupted ? "interrupted" : solved.status, taskCompleted: !row5.interrupted && solved.reached, executionOrder: solved.order, solverPass: solved.pass, reason: (task.reason || "\u672C\u69FD\u5DF2\u786E\u8BA4\u610F\u56FE") + "\uFF1B" + (row5.interrupted ? row5.interruptionReason : solved.reason), timeBudget: null, consumesResponseSlot: !1 }), !steps) continue;
       let isShift = row5.runOpportunity === "defensive-shift" || row5.runOpportunity === "support-shift";
       row5.runOpportunity === "paid" ? (e.v510PaidRunCount = 1, e.trace.offballRunPolicy.paidRunner = solved.id, e.trace.offballRunPolicy.chargedSlots = 1) : row5.runOpportunity === "skill" ? (p4.v510RunRound = state.round, e.trace.offballRunPolicy.skillRunners.push(solved.id)) : row5.runOpportunity === "width" || row5.runOpportunity === "support-shift" ? (row5.runOpportunity === "width" && e.trace.offballRunPolicy.widthRunners.push(solved.id), e.trace.offballRunPolicy.ordinaryFreeRuns++) : row5.runOpportunity === "defensive-shift" && e.trace.offballRunPolicy.defensiveTeamRunners.push(solved.id);
@@ -17728,7 +17728,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     }
     e.trace.offballRunPolicy.defensiveTeamUsedAfter = e.trace.offballRunPolicy.defensiveTeamRunners.length;
     let afterSide = e.motion.owner?.side ?? initialSide, ball = e.motion.owner ? playerPoint(e.motion.owner) : e.end || e.start;
-    e.trace.turnExecution = { ...settlement, confirmedUnit: "normal-action-slot", primaryResolvedFirst: !0, decisionsConfirmedOnce: !0, completionReassigned: !1, renderTimeUsedForMovement: !1 }, e.trace.teamMovement = { policy: plan.policy, context: plan.context, defensiveContext: plan.defensiveContext, attackProtection: plan.attackProtection, responsibilities: plan.responsibilities || [], playersEvaluated: all.length, outfieldExpected: all.filter((p4) => !isGoalkeeper(p4)).length, outfieldEvaluated: rows3.length, decisions: rows3, ordinaryMovers: rows3.filter((r) => !r.primary && r.pathSteps > 0).length, ordinaryHolders: rows3.filter((r) => !r.primary && !r.pathSteps).length, ballResponders: e.responses.length, durationBefore: e.duration, durationAfter: e.duration, postContactSide: afterSide, postContactBall: ball, preContactBall: e.start, postContactStart: 0, assignmentAfterControl: !1, gridPickupTasksDeferred: !1, abilitiesOnlyExecute: !0, oneDecisionPerActionSlot: !0 }, e.trace.dutyMemory = plan.tasks.map((t) => ({ ...t, lastExecution: rows3.find((r) => r.id === t.id)?.executionStatus || "primary-response" })), e.trace.tasks.push(...plan.tasks.map((t) => ({ side: byId.get(t.id)?.side, duty: t.kind, target: t.target, selected: byId.has(t.id) ? nameOf(byId.get(t.id)) : t.id, reason: t.reason, source: "V4.33 confirmed before execution", assigned: !0, arrived: !1 }))), v430FitPresentation(e);
+    e.trace.turnExecution = { ...settlement, confirmedUnit: "normal-action-slot", primaryResolvedFirst: !0, decisionsConfirmedOnce: !0, completionReassigned: !1, renderTimeUsedForMovement: !1 }, e.trace.teamMovement = { policy: plan.policy, context: plan.context, defensiveContext: plan.defensiveContext, attackProtection: plan.attackProtection, responsibilities: plan.responsibilities || [], playersEvaluated: all.length, outfieldExpected: all.filter((p4) => !isGoalkeeper(p4)).length, outfieldEvaluated: rows.length, decisions: rows, ordinaryMovers: rows.filter((r) => !r.primary && r.pathSteps > 0).length, ordinaryHolders: rows.filter((r) => !r.primary && !r.pathSteps).length, ballResponders: e.responses.length, durationBefore: e.duration, durationAfter: e.duration, postContactSide: afterSide, postContactBall: ball, preContactBall: e.start, postContactStart: 0, assignmentAfterControl: !1, gridPickupTasksDeferred: !1, abilitiesOnlyExecute: !0, oneDecisionPerActionSlot: !0 }, e.trace.dutyMemory = plan.tasks.map((t) => ({ ...t, lastExecution: rows.find((r) => r.id === t.id)?.executionStatus || "primary-response" })), e.trace.tasks.push(...plan.tasks.map((t) => ({ side: byId.get(t.id)?.side, duty: t.kind, target: t.target, selected: byId.has(t.id) ? nameOf(byId.get(t.id)) : t.id, reason: t.reason, source: "V4.33 confirmed before execution", assigned: !0, arrived: !1 }))), v430FitPresentation(e);
     for (let m of e.trace.movements.filter((m2) => m2.ordinaryOffBall && m2.pathSteps)) {
       let p4 = byId.get(m.playerId);
       registerMotion(e, 2, p4, m.startTime, m.arrivalTime, "\u6309\u683C\u7ED3\u7B97\u540E\u5C55\u793A\u8DD1\u52A8");
@@ -17768,7 +17768,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     if (r.aerial?.mode === "header") {
       for (let s of new Set((r.aerialAttempt?.participants || []).map((name2) => teams.flat().find((p4) => nameOf(p4) === name2)?.side).filter((s2) => s2 === 0 || s2 === 1))) add3(s, "headerDuels");
       if (!cancelled && (r.aerialAttempt?.actualShot || ["aerial_defended", "aerial_redirected"].includes(base3))) {
-        let p4 = teams.flat().find((p6) => nameOf(p6) === r.aerialAttempt?.winner);
+        let p4 = teams.flat().find((p5) => nameOf(p5) === r.aerialAttempt?.winner);
         p4 && add3(p4.side, "headerTouches");
       }
     }
@@ -17854,7 +17854,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     if (v417TeamMovement(e), e.result.restart?.kind === "penalty")
       for (let m of e.trace.movements.filter((m2) => m2.ordinaryOffBall)) {
         if (m.turnExecution) continue;
-        let p4 = teams.flat().find((p6) => nameOf(p6) === m.player), perf = v45Performance(e, p4, "run");
+        let p4 = teams.flat().find((p5) => nameOf(p5) === m.player), perf = v45Performance(e, p4, "run");
         if (m.startTime = e.releaseTime, m.segments) for (let segment of m.segments) segment.startTime += e.releaseTime;
         if (m.arrivalTime += e.releaseTime, m.arrivalTime > e.duration) {
           m.interruptedAt = e.duration;
@@ -17874,7 +17874,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     return v417Sample(e, p4, time);
   }
   function deflectionSpotStage2(e, point6, kind) {
-    let route = e.result.aerial?.incomingRoute || e.ballRoute, t = e.result.impactT ?? closestOnRoute(point6, route).t, a = routePoint(route, Math2.max(0, t - 0.01)), b2 = routePoint(route, Math2.min(1, t + 0.01)), incoming = { x: b2.x - a.x, y: b2.y - a.y }, speed = sampleBallRoute(route, e.result.impactFraction ?? routeTimeAtT(route, t)).speed, roll4 = randomFor("\u53CD\u5F39\u65B9\u5411:" + kind, e), rangeRoll = randomFor("\u53CD\u5F39\u8DDD\u79BB:" + kind, e), model = deflectionVector({ point: point6, incoming, speed, kind, roll: roll4, rangeRoll });
+    let route = e.result.aerial?.incomingRoute || e.ballRoute, t = e.result.impactT ?? closestOnRoute(point6, route).t, a = routePoint(route, Math2.max(0, t - 0.01)), b2 = routePoint(route, Math2.min(1, t + 0.01)), incoming = { x: b2.x - a.x, y: b2.y - a.y }, speed = sampleBallRoute(route, e.result.impactFraction ?? routeTimeAtT(route, t)).speed, roll3 = randomFor("\u53CD\u5F39\u65B9\u5411:" + kind, e), rangeRoll = randomFor("\u53CD\u5F39\u8DDD\u79BB:" + kind, e), model = deflectionVector({ point: point6, incoming, speed, kind, roll: roll3, rangeRoll });
     return e.trace.deflections ??= [], e.trace.deflections.push(model), { ...model.target };
   }
   let v417Pickup = v46FreezeAtPickupStage0;
@@ -17893,9 +17893,9 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }
   let v418Settings;
   function v418BindSettings() {
-    v418Settings = bindPlayerSettings(state, (change3) => {
-      change3.key === "rounds" && (TOTAL_ROUNDS = change3.value, HALFTIME_ROUND = TOTAL_ROUNDS / 2 + 1);
-    }), state.configurationInitial = v418Settings.snapshot(), state.configurationChanges = [], v418Settings.onChange((change3) => state.configurationChanges.push({ ...change3, round: state.round, actionSlot: state.actionsInRound + 1, phase: state.phase }));
+    v418Settings = bindPlayerSettings(state, (change2) => {
+      change2.key === "rounds" && (TOTAL_ROUNDS = change2.value, HALFTIME_ROUND = TOTAL_ROUNDS / 2 + 1);
+    }), state.configurationInitial = v418Settings.snapshot(), state.configurationChanges = [], v418Settings.onChange((change2) => state.configurationChanges.push({ ...change2, round: state.round, actionSlot: state.actionsInRound + 1, phase: state.phase }));
   }
   v418BindSettings();
   let v418Start = startMatchStage3;
@@ -17910,7 +17910,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   function v419SceneStage0(actor, point6 = null) {
     let players = v419Players();
     if (point6) {
-      let p4 = players.find((p6) => p6.id === v416PlayerId(actor));
+      let p4 = players.find((p5) => p5.id === v416PlayerId(actor));
       Object.assign(p4, point6);
     }
     return { players, actorId: v416PlayerId(actor), round: state.round, totalRounds: TOTAL_ROUNDS, score: [...state.score], actionSlot: state.actionsInRound + 1, orders: [...state.coachOrders], focus: [...state.focusLane], teamCoaching: validateCoaching(v446Coaching()), coachResponses: v446Responses(), pair: state.wallPair && state.actionHistory.length <= state.wallPair.expires ? { aId: v416PlayerId(state.wallPair.a), bId: v416PlayerId(state.wallPair.b), sourceEventId: state.wallPair.sourceEventId, sourcePoint: state.wallPair.sourcePoint, defenderFrom: state.wallPair.defenderFrom, defenderId: state.wallPair.defenderId } : null, previousDuties: state.dutyMemory || [], transitionContext: counterOpportunity(state.actionHistory, players, players.find((p4) => p4.id === v416PlayerId(actor))), justWonPossession: counterOpportunity(state.actionHistory, players, players.find((p4) => p4.id === v416PlayerId(actor))).active, history: state.actionHistory.slice(-10).map((h) => ({ actorId: (h.side ?? 0) + "-" + (h.actorProfile?.number ?? teams[h.side]?.find((p4) => nameOf(p4) === h.actor)?.num), type: h.action, start: h.start, target: h.intendedTarget, moveIntent: h.moveIntent, retained: h.ballStateAfter?.carrier === h.actor })) };
@@ -18017,8 +18017,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }
   document2.getElementById("show-preferences")?.addEventListener("click", v419PreferencesUI);
   function v413TackleChoiceStage3(e, p4) {
-    let from = e.initialPositions.get(p4), ball = e.initialPositions.get(e.actor), prefs = v419Prefs(p4), coach = v446Response(p4, e), press = clamp42(prefs.press + (coach.order === "attack" ? coach.strength : 0), -2, 2), danger = clamp42(1 - dist(ball, { x: goalX(1 - p4.side), y: 40.1818181818182 }) / 45, 0, 1), behind = teams[p4.side].filter((q) => q !== p4 && !isGoalkeeper(q) && attackDir(e.side) * (playerPoint(q).x - from.x) > 0).length, exposure = behind ? 0 : 7, weight2 = (0.7 + danger) * preferenceMultiplier(press, DECISION_CONFIG2) * roleDecisionFactor2(p4, "defence"), probability2 = weight2 / (weight2 + 1 + exposure * 0.12), roll4 = randomFor("\u62A2\u65AD\u610F\u613F:" + nameOf(p4), e), eligible2 = !0;
-    return { player: nameOf(p4), eligible: eligible2, selected: eligible2 && roll4 < probability2, utility: probability2 - roll4, probability: probability2, roll: roll4, preference: press, exposure, abilityUsed: !1, reason: eligible2 ? "\u6309\u5C40\u52BF\u3001\u65BD\u538B\u504F\u597D\u4E0E\u6559\u7EC3\u9009\u62E9\u662F\u5426\u4E0A\u62A2\uFF1B\u89E6\u7403\u6761\u4EF6\u548C\u80DC\u8D1F\u4EA4\u6267\u884C\u5C42" : "\u786C\u76F4\u4E2D\u7981\u6B62\u4E3B\u52A8\u4E0A\u62A2" };
+    let from = e.initialPositions.get(p4), ball = e.initialPositions.get(e.actor), prefs = v419Prefs(p4), coach = v446Response(p4, e), press = clamp42(prefs.press + (coach.order === "attack" ? coach.strength : 0), -2, 2), danger = clamp42(1 - dist(ball, { x: goalX(1 - p4.side), y: 40.1818181818182 }) / 45, 0, 1), behind = teams[p4.side].filter((q) => q !== p4 && !isGoalkeeper(q) && attackDir(e.side) * (playerPoint(q).x - from.x) > 0).length, exposure = behind ? 0 : 7, weight = (0.7 + danger) * preferenceMultiplier(press, DECISION_CONFIG2) * roleDecisionFactor2(p4, "defence"), probability2 = weight / (weight + 1 + exposure * 0.12), roll3 = randomFor("\u62A2\u65AD\u610F\u613F:" + nameOf(p4), e), eligible2 = !0;
+    return { player: nameOf(p4), eligible: eligible2, selected: eligible2 && roll3 < probability2, utility: probability2 - roll3, probability: probability2, roll: roll3, preference: press, exposure, abilityUsed: !1, reason: eligible2 ? "\u6309\u5C40\u52BF\u3001\u65BD\u538B\u504F\u597D\u4E0E\u6559\u7EC3\u9009\u62E9\u662F\u5426\u4E0A\u62A2\uFF1B\u89E6\u7403\u6761\u4EF6\u548C\u80DC\u8D1F\u4EA4\u6267\u884C\u5C42" : "\u786C\u76F4\u4E2D\u7981\u6B62\u4E3B\u52A8\u4E0A\u62A2" };
   }
   function taskResponseScoreStage2(p4, kind, target2, e, need = 0) {
     let prefs = v419Prefs(p4), key14 = ["PRESS", "DOUBLE_PRESS", "SECOND_BALL"].includes(kind) ? "press" : ["SUPPORT", "RECEIVE"].includes(kind) ? "support" : kind === "FORWARD_RUN" ? "forwardRun" : "cover", distance7 = dist(playerPoint(p4), target2), coach = v446Response(p4, e).order === "attack" && ["PRESS", "BLOCK", "COVER"].includes(kind) ? v446Response(p4, e).strength : 0;
@@ -18033,7 +18033,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
       return restart.kind === "goal_kick" && isGoalkeeper(a) !== isGoalkeeper(b2) ? isGoalkeeper(a) ? -1 : 1 : (v419Prefs(b2)[key14] - v419Prefs(a)[key14]) * 10 + dist(playerPoint(a), restart.point) - dist(playerPoint(b2), restart.point);
     })[0], before = snapshotAllPositions(), setup2 = restart.v529Staged ? [] : v415SetupRestart(restart, taker);
     restart.v529Staged && (setPossession(taker), state.ball.x = state.ball.tx = restart.point.x, state.ball.y = state.ball.ty = restart.point.y, state.ballZ = restart.kind === "throw_in" ? 2.05 : 0), rules.pending = null, rules.ballState = "live", rules.restartCounts[restart.kind] = (rules.restartCounts[restart.kind] || 0) + 1, rules.secondTouch = null, rules.indirect = null;
-    let point6 = restart.point, goal = { x: goalX(side), y: 40.1818181818182 }, direct2 = restart.kind === "penalty" || restart.kind === "direct_free" && dist(point6, goal) < 29 && Math2.abs(point6.y - 40.1818181818182) < 20 && randomFor("\u4EFB\u610F\u7403\u76F4\u63A5\u5C04\u95E8\u503E\u5411") < 0.25 * DECISION_CONFIG2.preferenceMultipliers[v419Prefs(taker).shoot], type = direct2 ? "shoot" : "pass", target2 = direct2 ? goal : null, result = { restart: { ...restart, setup: setup2, positionsBeforeSetup: before } };
+    let point6 = restart.point, goal = { x: goalX(side), y: 40.1818181818182 }, direct = restart.kind === "penalty" || restart.kind === "direct_free" && dist(point6, goal) < 29 && Math2.abs(point6.y - 40.1818181818182) < 20 && randomFor("\u4EFB\u610F\u7403\u76F4\u63A5\u5C04\u95E8\u503E\u5411") < 0.25 * DECISION_CONFIG2.preferenceMultipliers[v419Prefs(taker).shoot], type = direct ? "shoot" : "pass", target2 = direct ? goal : null, result = { restart: { ...restart, setup: setup2, positionsBeforeSetup: before } };
     if (type === "pass") {
       let mates = teams[side].filter((p4) => p4 !== taker), enemies = teams[1 - side].filter((p4) => !isGoalkeeper(p4)).map(playerPoint);
       if (restart.kind === "goal_kick") {
@@ -18124,7 +18124,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     e.v422StoppedChases = /* @__PURE__ */ new Map();
     let at2 = e.impactTime, owner = e.motion.owner, ownerRoot = e.v422KeeperHold?.root || playerPoint(owner), reserved = /* @__PURE__ */ new Set([v45CellKey(cellOf(ownerRoot)), ...e.trace.movements.filter((m) => !m.ordinaryOffBall && (m.arrivalTime ?? 0) <= at2).map((m) => v45CellKey(cellOf(m.to)))]);
     for (let movement of e.trace.movements.filter((m) => !m.ordinaryOffBall)) {
-      let p4 = teams.flat().find((p6) => nameOf(p6) === movement.player), a = e.looseArrivals?.find((a2) => a2.player === p4), path2 = a?.path || movement.path;
+      let p4 = teams.flat().find((p5) => nameOf(p5) === movement.player), a = e.looseArrivals?.find((a2) => a2.player === p4), path2 = a?.path || movement.path;
       if (!p4 || p4 === owner || !path2?.length || (a?.arrivalTime ?? movement.arrivalTime ?? 0) <= at2) continue;
       let stopAt = at2, root = pathPosition(path2, Math2.max(0, at2 - (movement.startTime || 0)), v45Performance(e, p4).playbackSpeed), key14 = v45CellKey(cellOf(root)), blocked2 = !1;
       if (reserved.has(key14)) {
@@ -18344,8 +18344,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }
   let v426Checks = checkCompletedEventStage9;
   function checkCompletedEventStage10(e) {
-    let c = v426Checks(e), decisions2 = e.trace.tackleDecisions || [], mandatory = e.type === "carry" && e.result.moveIntent === "dribble";
-    return c.mandatoryDribbleIntent = !mandatory || decisions2.filter((d) => d.eligible && !d.rear).every((d) => d.attemptRequested && d.probability === 1) && (!decisions2.some((d) => d.eligible && d.attemptRequested) || decisions2.some((d) => d.selected)), c.pressuredKeeperPolicy = !e.decision?.keeperDecision?.forcedClearance || e.result.clearanceKind === "long", c.deferredTaskNotArrived = (e.trace.teamMovement?.decisions || []).filter((m) => m.taskDeferred).every((m) => m.supportArrived === !1), e.trace.checks = c, c;
+    let c = v426Checks(e), decisions = e.trace.tackleDecisions || [], mandatory = e.type === "carry" && e.result.moveIntent === "dribble";
+    return c.mandatoryDribbleIntent = !mandatory || decisions.filter((d) => d.eligible && !d.rear).every((d) => d.attemptRequested && d.probability === 1) && (!decisions.some((d) => d.eligible && d.attemptRequested) || decisions.some((d) => d.selected)), c.pressuredKeeperPolicy = !e.decision?.keeperDecision?.forcedClearance || e.result.clearanceKind === "long", c.deferredTaskNotArrived = (e.trace.teamMovement?.decisions || []).filter((m) => m.taskDeferred).every((m) => m.supportArrived === !1), e.trace.checks = c, c;
   }
   function v46StopAtEncounterStage3(e, c) {
     e.v47RequestedMove = { ...c, path: c.path.map((p4) => ({ ...p4 })), point: { ...c.point } };
@@ -18441,8 +18441,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }
   let v430ChecksBefore = checkCompletedEventStage11;
   function checkCompletedEventStage12(e) {
-    let c = v430ChecksBefore(e), settlement = e.trace.turnExecution, rows3 = e.trace.teamMovement?.decisions || [], confirmed = new Map((e.trace.confirmedDecisions?.tasks || []).map((t) => [t.id, t]));
-    c.oneDecisionPerActionSlot = e.trace.confirmedDecisions?.confirmationCount === 1, c.confirmedDutyIntentPreserved = rows3.filter((r) => !r.primary && confirmed.has(r.id)).every((r) => {
+    let c = v430ChecksBefore(e), settlement = e.trace.turnExecution, rows = e.trace.teamMovement?.decisions || [], confirmed = new Map((e.trace.confirmedDecisions?.tasks || []).map((t) => [t.id, t]));
+    c.oneDecisionPerActionSlot = e.trace.confirmedDecisions?.confirmationCount === 1, c.confirmedDutyIntentPreserved = rows.filter((r) => !r.primary && confirmed.has(r.id)).every((r) => {
       let t = confirmed.get(r.id);
       return (r.confirmedKind || r.kind) === t.kind && r.purpose === t.purpose && dist(r.target, t.target) < 1e-3;
     }), c.gridExecutionWithinBudget = e.trace.movements.filter((m) => m.turnExecution).every((m) => m.pathSteps <= m.maxSteps && m.path.slice(1).every((p4, i) => cellDistance(cellOf(p4), cellOf(m.path[i])) <= 1)), c.noSecondDutyAssignment = !e.trace.ownershipTaskHistory || e.trace.ownershipTaskHistory.noSecondAssignment === !0, c.executionDidNotReroll = settlement?.checks.noRandomReroll === !0, c.animationDoesNotLimitGridMovement = settlement?.checks.noAnimationTimeInput === !0, c.gridSolverFinalCellsUnique = settlement?.checks.finalCellsUnique === !0 || !!e.trace.keeperLandingCorrection && new Set(teams.flat().map((p4) => v45CellKey(cellOf(playerPoint(p4))))).size === teams.flat().length, c.keeperLandingRepairLegal = !e.trace.keeperLandingCorrection || !!e.trace.movements.find((m) => m.player === e.trace.keeperLandingCorrection.player && m.pathSteps <= m.maxSteps) && new Set(teams.flat().map((p4) => v45CellKey(cellOf(playerPoint(p4))))).size === teams.flat().length;
@@ -18459,8 +18459,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   function v434RearChoiceStage0(e, p4, contact = null) {
     let carrier = e.type === "carry" ? e.actor : e.contact?.carrier || e.result.carrier || e.result.opponent || e.actor, start = e.initialPositions.get(carrier), planned = e.type === "carry" ? e.result.requestedTarget || e.target : start, delta2 = { x: planned.x - start.x, y: planned.y - start.y }, facing = Math2.hypot(delta2.x, delta2.y) > 0.1 ? delta2 : carrier.lastLogicalFacing || { x: attackDir(carrier.side), y: 0 }, path2 = e.type === "carry" && contact ? v45Movement(e, carrier)?.path : null, last2 = path2?.at(-1), previous = path2?.at(-2), heading = last2 && previous && dist(last2, previous) > 0.1 ? { x: last2.x - previous.x, y: last2.y - previous.y } : facing, sector = tackleApproach(contact?.b || e.initialPositions.get(p4), contact?.a || start, contact?.facing || heading), pref = v419Prefs(p4), coach = v446Response(p4, e), press = clamp42(pref.press + (coach.order === "attack" ? coach.strength : 0), -2, 2), probability2 = approachAttemptChance(sector, preferenceMultiplier(press, DECISION_CONFIG2) * roleDecisionFactor2(p4, "defence")), rear = sector !== "front";
     e.rearAttemptRolls ??= /* @__PURE__ */ new Map(), rear && !e.rearAttemptRolls.has(p4) && e.rearAttemptRolls.set(p4, randomFor("\u8EAB\u540E\u4E0A\u62A2\u610F\u613F:" + nameOf(p4), e));
-    let roll4 = rear ? e.rearAttemptRolls.get(p4) : null;
-    return { player: nameOf(p4), coach: { ...coach }, sector, rear, probability: probability2, roll: roll4, attemptRequested: !rear || roll4 < probability2, facing, abilityUsed: !1 };
+    let roll3 = rear ? e.rearAttemptRolls.get(p4) : null;
+    return { player: nameOf(p4), coach: { ...coach }, sector, rear, probability: probability2, roll: roll3, attemptRequested: !rear || roll3 < probability2, facing, abilityUsed: !1 };
   }
   let v434Tackle = v413TackleChoiceStage4;
   function v413TackleChoiceStage5(e, p4) {
@@ -18470,18 +18470,18 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   function v434PrepareState() {
     return state.v434Preparation || null;
   }
-  function v531Weighted(rows3, label2, temperature = 8) {
-    if (!rows3.length) return null;
-    let best2 = Math2.max(...rows3.map((r) => r.utility)), pool = rows3.filter((r) => r.utility >= best2 - 24), weights = pool.map((r) => Math2.exp((r.utility - best2) / temperature)), total = weights.reduce((a, b2) => a + b2, 0), roll4 = randomFor(label2) * total;
+  function v531Weighted(rows, label2, temperature = 8) {
+    if (!rows.length) return null;
+    let best2 = Math2.max(...rows.map((r) => r.utility)), pool = rows.filter((r) => r.utility >= best2 - 24), weights = pool.map((r) => Math2.exp((r.utility - best2) / temperature)), total = weights.reduce((a, b2) => a + b2, 0), roll3 = randomFor(label2) * total;
     for (let i = 0; i < pool.length; i++)
-      if (roll4 -= weights[i], roll4 <= 0) return pool[i];
+      if (roll3 -= weights[i], roll3 <= 0) return pool[i];
     return pool.at(-1);
   }
   function v434Taker(restart) {
     let pool = teams[restart.side], out = pool.filter((p4) => !isGoalkeeper(p4));
     if (restart.kind === "goal_kick") return pool.find(isGoalkeeper) || pool[0];
-    let key14 = restart.kind === "penalty" ? "shoot" : "pass", rows3 = (out.length ? out : pool).map((p4) => ({ p: p4, utility: v419Prefs(p4)[key14] * 4 - dist(playerPoint(p4), restart.point) * 0.2 }));
-    return v531Weighted(rows3, "\u5B9A\u4F4D\u7403\u4E3B\u7F5A\u7403\u5458", 7)?.p;
+    let key14 = restart.kind === "penalty" ? "shoot" : "pass", rows = (out.length ? out : pool).map((p4) => ({ p: p4, utility: v419Prefs(p4)[key14] * 4 - dist(playerPoint(p4), restart.point) * 0.2 }));
+    return v531Weighted(rows, "\u5B9A\u4F4D\u7403\u4E3B\u7F5A\u7403\u5458", 7)?.p;
   }
   function v529StartRestartMovement(prep) {
     let all = teams.flat(), points = new Map(all.map((p4) => [p4, { ...playerPoint(p4) }])), players = all.map((p4) => ({ id: v416PlayerId(p4), num: p4.num, side: p4.side, role: p4.role, keeper: isGoalkeeper(p4), ...points.get(p4), hx: p4.hx, hy: p4.hy, running: p4.running, preferences: v419Prefs(p4), coachResponse: v446Response(p4) })), seed = Math2.floor(randomFor("\u5B9A\u4F4D\u7403\u7AD9\u4F4D\u79CD\u5B50") * 4294967296) >>> 0, scene = { kind: prep.kind, side: prep.side, point: { ...prep.restart.point }, takerId: v416PlayerId(prep.holder), round: state.round, late: 90 * (state.round - 1) / TOTAL_ROUNDS >= 85, mustChase: state.mustNotLoseSide === prep.side && state.score[1 - prep.side] - state.score[prep.side] === 1, players, seed, orders: [...state.coachOrders] }, module = eventVersion(scene.kind, state.eventVersions || pinnedEventVersions), plan, scheduled;
@@ -18560,7 +18560,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
         let p4 = pool.shift(), pid4 = v416PlayerId(p4);
         tasks.set(pid4, { id: pid4, kind: "SUPPORT_WIDE", target: target2, shape: target2, reason: "\u95E8\u5C06\u7B49\u5F85\u51FA\u7403\uFF0C\u4E24\u4FA7\u5404\u6709\u4E00\u4E2A\u540E\u573A\u63A5\u5E94\u70B9" });
       }
-      if (prep.retreatedBlock ??= rearThirdClear(holder.side) && state.coachOrders[1 - holder.side] !== "press", prep.retreatedBlock) for (let p4 of teams[1 - holder.side].filter((p6) => !isGoalkeeper(p6))) {
+      if (prep.retreatedBlock ??= rearThirdClear(holder.side) && state.coachOrders[1 - holder.side] !== "press", prep.retreatedBlock) for (let p4 of teams[1 - holder.side].filter((p5) => !isGoalkeeper(p5))) {
         let pid4 = v416PlayerId(p4), from = points.get(p4), depth4 = holder.side === 0 ? from.x : FIELD_L - from.x, target2 = { x: holder.side === 0 ? Math2.max(depth4, FIELD_L * 0.45) : FIELD_L - Math2.max(depth4, FIELD_L * 0.45), y: from.y };
         tasks.set(pid4, { id: pid4, kind: "SHAPE", target: target2, shape: target2, reason: "\u5DF2\u7ECF\u9000\u5B88\u7684\u9632\u7EBF\u4FDD\u6301\u7EB5\u6DF1" });
       }
@@ -18573,15 +18573,15 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     e.trace.preparationConfirmed = JSON.parse(JSON.stringify(actors.map((a) => ({ id: a.id, side: a.side, intent: a.intent, maxSteps: a.maxSteps }))));
     let solved = resolveTurnExecution({ actors, stationary, orderOffset: state.round + prep.completed, maxIterations: 4 });
     for (let m of solved.movements) {
-      let p4 = all.find((p6) => v416PlayerId(p6) === m.id);
+      let p4 = all.find((p5) => v416PlayerId(p5) === m.id);
       p4.tx = m.to.x, p4.ty = m.to.y, e.trace.movements.push({ ...m, playerId: m.id, player: nameOf(p4), duty: m.intent.kind, ordinaryOffBall: !0, turnExecution: !0, startTime: 0, arrivalTime: e.duration, presentationSpeed: pathLength(m.path) / e.duration }), m.pathSteps && registerMotion(e, 2, p4, 0, e.duration, "\u51C6\u5907\u56DE\u5408\u8DD1\u4F4D\uFF0C\u4E0D\u5360\u6B63\u5E38\u884C\u52A8\u69FD");
     }
     for (let p4 of all) {
       let m = v45Movement(e, p4), from = points.get(p4), to = { ...playerPoint(p4) };
       e.motion.tracks.set(p4, { from, to, anchor: to, approach: to, moving: !!m?.pathSteps });
     }
-    let rows3 = solved.movements.map((m) => ({ id: m.id, player: nameOf(all.find((p4) => v416PlayerId(p4) === m.id)), side: m.side, ...m.intent, confirmedKind: m.intent.kind, from: m.from, target: m.intent.target, to: m.to, pathSteps: m.pathSteps, maxSteps: m.maxSteps, executionBudget: m.maxSteps, decision: m.pathSteps ? "move" : "hold", executionStatus: m.status }));
-    e.trace.teamMovement = { context: "preparation-" + prep.kind, decisions: rows3, playersEvaluated: all.length, ordinaryMovers: rows3.filter((r) => r.pathSteps).length }, e.trace.turnExecution = solved, e.trace.positionsPlanned = snapshotAllPositions(), e.teamCoaching = validateCoaching(v446Coaching()), e.coachContext = v446Slot(), state.event = e, state.phase = "resolving", updateEventMotion(e), addLog(`${prep.kind === "keeper_hold" ? "\u95E8\u5C06\u4FDD\u62A4\u6301\u7403" : RESTART_NAMES[prep.kind]}\u51C6\u5907 ${prep.completed + 1}/${prep.total}\uFF0C\u53CC\u65B9\u8DD1\u4F4D\uFF0C\u4E0D\u8BA1\u6BD4\u8D5B\u56DE\u5408\u3002`);
+    let rows = solved.movements.map((m) => ({ id: m.id, player: nameOf(all.find((p4) => v416PlayerId(p4) === m.id)), side: m.side, ...m.intent, confirmedKind: m.intent.kind, from: m.from, target: m.intent.target, to: m.to, pathSteps: m.pathSteps, maxSteps: m.maxSteps, executionBudget: m.maxSteps, decision: m.pathSteps ? "move" : "hold", executionStatus: m.status }));
+    e.trace.teamMovement = { context: "preparation-" + prep.kind, decisions: rows, playersEvaluated: all.length, ordinaryMovers: rows.filter((r) => r.pathSteps).length }, e.trace.turnExecution = solved, e.trace.positionsPlanned = snapshotAllPositions(), e.teamCoaching = validateCoaching(v446Coaching()), e.coachContext = v446Slot(), state.event = e, state.phase = "resolving", updateEventMotion(e), addLog(`${prep.kind === "keeper_hold" ? "\u95E8\u5C06\u4FDD\u62A4\u6301\u7403" : RESTART_NAMES[prep.kind]}\u51C6\u5907 ${prep.completed + 1}/${prep.total}\uFF0C\u53CC\u65B9\u8DD1\u4F4D\uFF0C\u4E0D\u8BA1\u6BD4\u8D5B\u56DE\u5408\u3002`);
   }
   let v434Sample = samplePlayerMotionStage15;
   function samplePlayerMotionStage16(e, p4, time) {
@@ -18630,7 +18630,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     e.v434Willing ??= /* @__PURE__ */ new Map();
     let key14 = v416PlayerId(p4) + ":" + phase2;
     if (e.v434Willing.has(key14)) return e.v434Willing.get(key14);
-    let prefs = v419Prefs(p4), keyPref = phase2 === "loose" ? "press" : p4.side === e.side ? "support" : "press", coach = v446Response(p4, e), n = clamp42(prefs[keyPref] + (coach.order === "attack" && p4.side !== e.side ? coach.strength : 0), -2, 2), base3 = p4 === e.result.receiver || p4 === e.actor && e.type === "scramble" ? 0.98 : isGoalkeeper(p4) ? 0.94 : p4.side === e.side && e.type === "pass" ? 0.32 : 0.72, weight2 = preferenceMultiplier(n, DECISION_CONFIG2), probability2 = clamp42(base3 * weight2, 0.08, 0.99), roll4 = randomFor("\u90BB\u683C\u53C2\u4E0E\u610F\u613F:" + key14, e), patch = e.type === "shoot" && phase2 === "flight" && p4.side !== e.side && !isGoalkeeper(p4) ? patchDecision(DECISION_CONFIG2, "emergencyBlock", p4.side, roll4) : null, row5 = { coach: { ...coach }, player: nameOf(p4), side: p4.side, phase: phase2, probability: patch?.enabled ? patch.probability : probability2, roll: roll4, selected: patch?.enabled ? patch.selected : roll4 < probability2, abilityUsed: !1, ...patch?.enabled ? { behaviourPatch: { ...patch, applicable: !0, applied: patch.selected } } : {} };
+    let prefs = v419Prefs(p4), keyPref = phase2 === "loose" ? "press" : p4.side === e.side ? "support" : "press", coach = v446Response(p4, e), n = clamp42(prefs[keyPref] + (coach.order === "attack" && p4.side !== e.side ? coach.strength : 0), -2, 2), base3 = p4 === e.result.receiver || p4 === e.actor && e.type === "scramble" ? 0.98 : isGoalkeeper(p4) ? 0.94 : p4.side === e.side && e.type === "pass" ? 0.32 : 0.72, weight = preferenceMultiplier(n, DECISION_CONFIG2), probability2 = clamp42(base3 * weight, 0.08, 0.99), roll3 = randomFor("\u90BB\u683C\u53C2\u4E0E\u610F\u613F:" + key14, e), patch = e.type === "shoot" && phase2 === "flight" && p4.side !== e.side && !isGoalkeeper(p4) ? patchDecision(DECISION_CONFIG2, "emergencyBlock", p4.side, roll3) : null, row5 = { coach: { ...coach }, player: nameOf(p4), side: p4.side, phase: phase2, probability: patch?.enabled ? patch.probability : probability2, roll: roll3, selected: patch?.enabled ? patch.selected : roll3 < probability2, abilityUsed: !1, ...patch?.enabled ? { behaviourPatch: { ...patch, applicable: !0, applied: patch.selected } } : {} };
     return e.v434Willing.set(key14, row5), row5;
   }
   function v435PassRole(e, p4, point6, phase2 = "flight") {
@@ -19034,11 +19034,11 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   function v530ChooseDefensiveRun(e, defendingSide, ledger, { carrierOnly = !1, maxThreatDistance = 2 } = {}) {
     let owner = e.gridPickup?.owner || e.motion?.owner || e.actor;
     if (!owner || owner.side !== e.side || isGoalkeeper(owner)) return null;
-    let all = teams.flat(), points = new Map(all.map((p4) => [p4, { ...playerPoint(p4) }])), fixed = /* @__PURE__ */ new Set([owner, ...e.responses.map((r) => r.player)]), plan = v416DutyPlan(e, e.side, playerPoint(owner), points, fixed, null, 1, !1), tasks = new Map(plan.tasks.map((t) => [t.id, t])), attackers = carrierOnly ? [owner] : all.filter((p4) => p4.side === e.side && !isGoalkeeper(p4)), rows3 = all.filter((p4) => p4.side === defendingSide && !isGoalkeeper(p4) && !fixed.has(p4) && p4.v530DefRunSeries !== ledger.id && dist(points.get(p4), e.initialPositions.get(p4)) < 0.05).map((p4) => {
+    let all = teams.flat(), points = new Map(all.map((p4) => [p4, { ...playerPoint(p4) }])), fixed = /* @__PURE__ */ new Set([owner, ...e.responses.map((r) => r.player)]), plan = v416DutyPlan(e, e.side, playerPoint(owner), points, fixed, null, 1, !1), tasks = new Map(plan.tasks.map((t) => [t.id, t])), attackers = carrierOnly ? [owner] : all.filter((p4) => p4.side === e.side && !isGoalkeeper(p4)), rows = all.filter((p4) => p4.side === defendingSide && !isGoalkeeper(p4) && !fixed.has(p4) && p4.v530DefRunSeries !== ledger.id && dist(points.get(p4), e.initialPositions.get(p4)) < 0.05).map((p4) => {
       let id6 = v416PlayerId(p4), task = tasks.get(id6), from = points.get(p4), threatDistance = Math2.min(...attackers.map((q) => cellDistance(cellOf(from), cellOf(points.get(q)))));
       return { id: id6, side: p4.side, kind: task?.kind, targetGap: task?.target ? dist(from, task.target) : 0, mayMove: !!task?.target && dist(from, task.target) > 0.5, burstSkill: hasDefensiveBurstSkill(p4), threatDistance, targetThreatDistance: task?.target ? Math2.min(...attackers.map((q) => cellDistance(cellOf(task.target), cellOf(points.get(q))))) : 1 / 0 };
     }), byId = new Map(all.map((p4) => [v416PlayerId(p4), p4]));
-    for (let pool = rows3; pool.length; ) {
+    for (let pool = rows; pool.length; ) {
       let chosen = chooseDefensiveRunners(pool, { defendingSide, remaining: 1, burstUsed: ledger.burstUsed, maxThreatDistance })[0];
       if (!chosen) break;
       let p4 = byId.get(chosen.id), intent = tasks.get(chosen.id), from = points.get(p4), perf = v45Performance(e, p4, "run"), maxSteps = chosen.kind === "burst" ? Math2.min(2, perf.maxSteps) : perf.maxSteps, solved = resolveTurnExecution({ actors: [{ id: chosen.id, side: defendingSide, from, maxSteps, intent }], stationary: all.filter((q) => q !== p4).map((q) => ({ id: v416PlayerId(q), ...points.get(q) })), orderOffset: state.round * 3 + e.actionSlot, maxIterations: 4 }).movements[0];
@@ -19074,11 +19074,11 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   function v540PlanConcurrentPassDefence(e) {
     let ledger = state.v530AttackSeries;
     if (e.v530SeriesAction <= 1 && e.v590Flight !== "long-air" || !ledger || ledger.id !== e.v530SeriesId || ledger.defensiveRuns >= DEFENSIVE_RUN_SLOTS || e.v500PlannedSkill || e.result.restart || !e.ballRoute) return;
-    let firstFlight = e.v530SeriesAction <= 1, flightStart = firstFlight ? v45Release(e) + 0.025 : 0, all = teams.flat(), occupied = new Set(all.map((p6) => v45CellKey(cellOf(playerPoint(p6))))), flight = crossedRouteCells(e.ballRoute).filter((c) => c.enter > 0.08 && c.enter < 0.94), end = cellOf(e.flightTarget || e.target), choices = [], defendingSide = 1 - e.side, defenders = teams[defendingSide].filter((p6) => !isGoalkeeper(p6)), before = defenders.map((p6) => cellOf(playerPoint(p6))), duties = new Map((e.v430Confirmed?.tasks || []).map((t) => [t.id, t])), attackers = teams[e.side].filter((p6) => !isGoalkeeper(p6) && p6 !== e.actor).map((p6) => ({ cell: cellOf(playerPoint(p6)), receiver: !1 }));
+    let firstFlight = e.v530SeriesAction <= 1, flightStart = firstFlight ? v45Release(e) + 0.025 : 0, all = teams.flat(), occupied = new Set(all.map((p5) => v45CellKey(cellOf(playerPoint(p5))))), flight = crossedRouteCells(e.ballRoute).filter((c) => c.enter > 0.08 && c.enter < 0.94), end = cellOf(e.flightTarget || e.target), choices = [], defendingSide = 1 - e.side, defenders = teams[defendingSide].filter((p5) => !isGoalkeeper(p5)), before = defenders.map((p5) => cellOf(playerPoint(p5))), duties = new Map((e.v430Confirmed?.tasks || []).map((t) => [t.id, t])), attackers = teams[e.side].filter((p5) => !isGoalkeeper(p5) && p5 !== e.actor).map((p5) => ({ cell: cellOf(playerPoint(p5)), receiver: !1 }));
     attackers.push({ cell: end, receiver: !0 });
-    for (let p6 of teams[1 - e.side]) {
-      if (isGoalkeeper(p6) || p6.v530DefRunSeries === ledger.id || e.responses.some((r) => r.player === p6) || v45Movement(e, p6)) continue;
-      let from2 = e.initialPositions.get(p6), start = cellOf(from2), perf2 = v45Performance(e, p6, "run"), blocked2 = new Set(occupied), ownGoal = { x: goalX(e.side), y: 40.1818181818182 };
+    for (let p5 of teams[1 - e.side]) {
+      if (isGoalkeeper(p5) || p5.v530DefRunSeries === ledger.id || e.responses.some((r) => r.player === p5) || v45Movement(e, p5)) continue;
+      let from2 = e.initialPositions.get(p5), start = cellOf(from2), perf2 = v45Performance(e, p5, "run"), blocked2 = new Set(occupied), ownGoal = { x: goalX(e.side), y: 40.1818181818182 };
       blocked2.delete(v45CellKey(start));
       let targets2 = [...flight.map((c) => ({ col: c.col, row: c.row, enter: c.enter, intercept: !0 })), ...[-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ col: end.col + dx, row: end.row + dy, intercept: !1, aerial: e.v590Flight === "long-air" && (dx !== 0 || dy !== 0) })))];
       for (let target2 of targets2) {
@@ -19086,11 +19086,11 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
         let route = findGridPath(start, target2, blocked2, Math2.min(2, perf2.maxSteps));
         if (!route || route.length < 2) continue;
         let path3 = route.map((c, i) => i ? cellPoint(c.col, c.row) : { ...from2 }), steps2 = route.length - 1, arrival = flightStart + pathLength(path3) / perf2.playbackSpeed, to2 = path3.at(-1);
-        if (dist(from2, ownGoal) < 42 && dist(to2, ownGoal) > dist(from2, ownGoal) + CELL_X * 0.75 && !teams[1 - e.side].some((q) => q !== p6 && !isGoalkeeper(q) && dist(playerPoint(q), ownGoal) < dist(from2, ownGoal) && Math2.abs(playerPoint(q).y - to2.y) <= 2 * CELL_Y)) continue;
+        if (dist(from2, ownGoal) < 42 && dist(to2, ownGoal) > dist(from2, ownGoal) + CELL_X * 0.75 && !teams[1 - e.side].some((q) => q !== p5 && !isGoalkeeper(q) && dist(playerPoint(q), ownGoal) < dist(from2, ownGoal) && Math2.abs(playerPoint(q).y - to2.y) <= 2 * CELL_Y)) continue;
         let ballArrival = target2.intercept ? v45Release(e) + e.ballRoute.duration * routeTimeAtT(e.ballRoute, target2.enter) : target2.aerial ? v45Release(e) + e.ballRoute.duration : 1 / 0, intercept2 = target2.intercept && arrival <= ballArrival + 0.01 && routePoint(e.ballRoute, target2.enter).z <= 1.35, aerial2 = target2.aerial && arrival <= ballArrival + 0.01;
         if (target2.intercept && !intercept2) continue;
-        let after = defenders.map((q) => q === p6 ? target2 : cellOf(playerPoint(q))), value = defensiveMoveValue({ before, after, attackers, side: defendingSide, intercept: intercept2, target: target2 }), duty = duties.get(v416PlayerId(p6)), dutyBonus = duty?.kind === "COUNTER" ? -30 : duty?.kind === "MARK" && e.result.receiver && duty.markedPlayer === v416PlayerId(e.result.receiver) ? 9 : duty?.kind === "CUT_LANE" ? 7 : duty?.kind === "APPROACH" ? 4 : 0, score = value - steps2 * 7 + (target2.intercept ? 8 * (1 - target2.enter) : 0) + (aerial2 ? 46 : 0) - cellDistance(target2, end) * 1.5 + dutyBonus;
-        score <= 0 || choices.push({ p: p6, from: from2, perf: perf2, path: path3, steps: steps2, to: to2, intercept: intercept2, aerial: aerial2, score, coverageGain: value - (intercept2 ? 100 : 0) });
+        let after = defenders.map((q) => q === p5 ? target2 : cellOf(playerPoint(q))), value = defensiveMoveValue({ before, after, attackers, side: defendingSide, intercept: intercept2, target: target2 }), duty = duties.get(v416PlayerId(p5)), dutyBonus = duty?.kind === "COUNTER" ? -30 : duty?.kind === "MARK" && e.result.receiver && duty.markedPlayer === v416PlayerId(e.result.receiver) ? 9 : duty?.kind === "CUT_LANE" ? 7 : duty?.kind === "APPROACH" ? 4 : 0, score = value - steps2 * 7 + (target2.intercept ? 8 * (1 - target2.enter) : 0) + (aerial2 ? 46 : 0) - cellDistance(target2, end) * 1.5 + dutyBonus;
+        score <= 0 || choices.push({ p: p5, from: from2, perf: perf2, path: path3, steps: steps2, to: to2, intercept: intercept2, aerial: aerial2, score, coverageGain: value - (intercept2 ? 100 : 0) });
       }
     }
     choices.sort((a, b2) => b2.score - a.score || a.p.num - b2.p.num);
@@ -19104,11 +19104,11 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     if (e.type !== "carry" || e.v530SeriesAction <= 1 || !ledger || ledger.id !== e.v530SeriesId || ledger.defensiveRuns >= DEFENSIVE_RUN_SLOTS || e.v500PlannedSkill || e.result.moveIntent === "protect" || e.tackleTrigger || e.v428BlockedEncounter) return;
     let carrierMove = v45Movement(e, e.actor);
     if (!carrierMove?.pathSteps || e.responses.some((r) => r.kind === "PRESS" && r.player.side !== e.side)) return;
-    let destination = cellOf(carrierMove.to), travelled = carrierMove.path.map(cellOf), occupied = new Set(teams.flat().filter((p6) => p6 !== e.actor).map((p6) => v45CellKey(cellOf(e.initialPositions.get(p6))))), choices = [], defendingSide = 1 - e.side, defenders = teams[defendingSide].filter((p6) => !isGoalkeeper(p6)), before = defenders.map((p6) => cellOf(e.initialPositions.get(p6))), duties = new Map((e.v430Confirmed?.tasks || []).map((t) => [t.id, t])), attackers = teams[e.side].filter((p6) => !isGoalkeeper(p6) && p6 !== e.actor).map((p6) => ({ cell: cellOf(e.initialPositions.get(p6)), receiver: !1 }));
+    let destination = cellOf(carrierMove.to), travelled = carrierMove.path.map(cellOf), occupied = new Set(teams.flat().filter((p5) => p5 !== e.actor).map((p5) => v45CellKey(cellOf(e.initialPositions.get(p5))))), choices = [], defendingSide = 1 - e.side, defenders = teams[defendingSide].filter((p5) => !isGoalkeeper(p5)), before = defenders.map((p5) => cellOf(e.initialPositions.get(p5))), duties = new Map((e.v430Confirmed?.tasks || []).map((t) => [t.id, t])), attackers = teams[e.side].filter((p5) => !isGoalkeeper(p5) && p5 !== e.actor).map((p5) => ({ cell: cellOf(e.initialPositions.get(p5)), receiver: !1 }));
     attackers.push({ cell: destination, receiver: !0 });
-    for (let p6 of teams[1 - e.side]) {
-      if (isGoalkeeper(p6) || p6.v530DefRunSeries === ledger.id || e.responses.some((r) => r.player === p6) || v45Movement(e, p6)) continue;
-      let from2 = e.initialPositions.get(p6), start = cellOf(from2), perf2 = v45Performance(e, p6, "run"), blocked2 = new Set(occupied);
+    for (let p5 of teams[1 - e.side]) {
+      if (isGoalkeeper(p5) || p5.v530DefRunSeries === ledger.id || e.responses.some((r) => r.player === p5) || v45Movement(e, p5)) continue;
+      let from2 = e.initialPositions.get(p5), start = cellOf(from2), perf2 = v45Performance(e, p5, "run"), blocked2 = new Set(occupied);
       if (blocked2.delete(v45CellKey(start)), !(Math2.min(...travelled.map((c) => cellDistance(start, c))) > 3))
         for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
           if (!dx && !dy) continue;
@@ -19116,8 +19116,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
           if (target2.col < 0 || target2.col >= GRID_COLS || target2.row < 0 || target2.row >= GRID_ROWS || attackDir(e.side) * dx < 0 || occupied.has(v45CellKey(target2))) continue;
           let route2 = findGridPath(start, target2, blocked2, perf2.maxSteps);
           if (!route2 || route2.length < 2 || route2.slice(1).some((step2, i) => travelled.slice(0, i + 2).some((c) => v45CellKey(c) === v45CellKey(step2)))) continue;
-          let steps2 = route2.length - 1, canChallenge2 = v437CanTackle(p6) && steps2 + 2 <= perf2.maxSteps && v434RearChoice(e, p6, { a: carrierMove.to, b: cellPoint(target2.col, target2.row) }).attemptRequested, after = defenders.map((q) => q === p6 ? target2 : cellOf(e.initialPositions.get(q))), value = defensiveMoveValue({ before, after, attackers, side: defendingSide, challenge: canChallenge2, target: target2 }), duty = duties.get(v416PlayerId(p6)), dutyBonus = duty?.kind === "COUNTER" ? -30 : duty?.kind === "APPROACH" ? 9 : duty?.kind === "MARK" ? 4 : duty?.kind === "COVER" ? 3 : 0, score = value + (e.side === 0 ? target2.col : -target2.col) * 0.5 - steps2 * 8 - Math2.abs(target2.row - destination.row) * 2 + dutyBonus;
-          score <= 0 || choices.push({ p: p6, from: from2, perf: perf2, route: route2, steps: steps2, canChallenge: canChallenge2, target: target2, score, coverageGain: value - (canChallenge2 ? 100 : 0) });
+          let steps2 = route2.length - 1, canChallenge2 = v437CanTackle(p5) && steps2 + 2 <= perf2.maxSteps && v434RearChoice(e, p5, { a: carrierMove.to, b: cellPoint(target2.col, target2.row) }).attemptRequested, after = defenders.map((q) => q === p5 ? target2 : cellOf(e.initialPositions.get(q))), value = defensiveMoveValue({ before, after, attackers, side: defendingSide, challenge: canChallenge2, target: target2 }), duty = duties.get(v416PlayerId(p5)), dutyBonus = duty?.kind === "COUNTER" ? -30 : duty?.kind === "APPROACH" ? 9 : duty?.kind === "MARK" ? 4 : duty?.kind === "COVER" ? 3 : 0, score = value + (e.side === 0 ? target2.col : -target2.col) * 0.5 - steps2 * 8 - Math2.abs(target2.row - destination.row) * 2 + dutyBonus;
+          score <= 0 || choices.push({ p: p5, from: from2, perf: perf2, route: route2, steps: steps2, canChallenge: canChallenge2, target: target2, score, coverageGain: value - (canChallenge2 ? 100 : 0) });
         }
     }
     choices.sort((a, b2) => b2.score - a.score || a.p.num - b2.p.num);
@@ -19143,8 +19143,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     if (!m) return;
     let key14 = (point6) => v45CellKey(cellOf(point6)), path2 = [...run.path.map((q) => ({ ...q }))];
     e.contact?.challenger === p4 && e.result.contactOccurred && key14(path2.at(-1)) !== key14(e.contact.a) && path2.push({ ...e.contact.a }), key14(path2.at(-1)) !== key14(m.to) ? path2.push({ ...m.to }) : path2[path2.length - 1] = { ...m.to };
-    let direct2 = path2.length - 1 <= m.maxSteps && path2.slice(1).every((q, i) => cellDistance(cellOf(q), cellOf(path2[i])) <= 1) ? path2 : findGridPath(cellOf(m.from), cellOf(m.to), /* @__PURE__ */ new Set(), m.maxSteps)?.map((c, i, route) => i === 0 ? { ...m.from } : i === route.length - 1 ? { ...m.to } : cellPoint(c.col, c.row));
-    direct2 && (m.path = direct2, m.pathSteps = direct2.length - 1, e.trace.concurrentDefencePath = { playerId: run.playerId, steps: m.pathSteps, withinBudget: m.pathSteps <= m.maxSteps, contact: e.contact?.challenger === p4 && e.result.contactOccurred });
+    let direct = path2.length - 1 <= m.maxSteps && path2.slice(1).every((q, i) => cellDistance(cellOf(q), cellOf(path2[i])) <= 1) ? path2 : findGridPath(cellOf(m.from), cellOf(m.to), /* @__PURE__ */ new Set(), m.maxSteps)?.map((c, i, route) => i === 0 ? { ...m.from } : i === route.length - 1 ? { ...m.to } : cellPoint(c.col, c.row));
+    direct && (m.path = direct, m.pathSteps = direct.length - 1, e.trace.concurrentDefencePath = { playerId: run.playerId, steps: m.pathSteps, withinBudget: m.pathSteps <= m.maxSteps, contact: e.contact?.challenger === p4 && e.result.contactOccurred });
   }
   function v530PlanSettledDefensiveRun(e) {
   }
@@ -19321,8 +19321,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     let reachEnd = Math2.max(0, ...(e.trace.reachability || []).filter((r) => r.eligible).map((r) => r.contactTime || 0)), contactEnd = Math2.max(impact, reachEnd, e.contact && e.result.contactOccurred ? impact + 0.16 : 0), kind, touchEnd;
     if (c) {
       kind = e.type === "scramble" ? "loose-won" : owner.side !== e.side ? "turnover" : e.contact ? "duel" : "reception";
-      let collectedPass = e.type === "pass" && e.ballFlight && ["complete", "intercept"].includes(e.result.outcome), settle2 = dist(c.point, c.finalBall) / 14, actualContactEnd = e.contact && e.result.contactOccurred ? impact + 0.16 : impact;
-      touchEnd = collectedPass ? Math2.max(actualContactEnd, c.touchAt + settle2) : Math2.max(contactEnd, c.touchAt) + Math2.max(0.1, settle2);
+      let collectedPass = e.type === "pass" && e.ballFlight && ["complete", "intercept"].includes(e.result.outcome), settle = dist(c.point, c.finalBall) / 14, actualContactEnd = e.contact && e.result.contactOccurred ? impact + 0.16 : impact;
+      touchEnd = collectedPass ? Math2.max(actualContactEnd, c.touchAt + settle) : Math2.max(contactEnd, c.touchAt) + Math2.max(0.1, settle);
     } else if (directControl)
       kind = e.contact ? "duel" : "carry", touchEnd = Math2.max(
         contactEnd,
@@ -19417,18 +19417,18 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     e.v445Static ? v445Highlights.update(e) : updateEventMotionStage7(e), applyPlaybackSeam(e);
     let stop = e.rules?.stop;
     if (stop?.ball && e.outBoundaryRoute) {
-      let t = Math2.min(e.elapsed, e.duration), tail = e.outBoundaryRoute, crossT = e.rules?.verdict?.point?.t ?? 1, begin2 = Math2.min(tail.begin, stop.at - 0.04);
-      if (t >= begin2) {
-        let u2 = t >= stop.at ? 1 : clamp42((t - begin2) / Math2.max(0.03, stop.at - begin2), 0, 1), ball = t >= stop.at ? stop.ball : sampleBallRoute(tail.route, u2 * crossT);
+      let t = Math2.min(e.elapsed, e.duration), tail = e.outBoundaryRoute, crossT = e.rules?.verdict?.point?.t ?? 1, begin = Math2.min(tail.begin, stop.at - 0.04);
+      if (t >= begin) {
+        let u2 = t >= stop.at ? 1 : clamp42((t - begin) / Math2.max(0.03, stop.at - begin), 0, 1), ball = t >= stop.at ? stop.ball : sampleBallRoute(tail.route, u2 * crossT);
         ball && (state.ball.x = ball.x, state.ball.y = ball.y, state.ballZ = ball.z || 0, state.ballHeight = state.ballZ * 22 * project(ball.x, ball.y).s);
       } else if (e.ballFlight && t >= (e.releaseTime || 0)) {
-        let u2 = clamp42((t - (e.releaseTime || 0)) / Math2.max(0.03, begin2 - (e.releaseTime || 0)), 0, 1), impactT = e.result?.impactT ?? 1, ball = sampleBallRoute(e.ballRoute, u2 * impactT);
+        let u2 = clamp42((t - (e.releaseTime || 0)) / Math2.max(0.03, begin - (e.releaseTime || 0)), 0, 1), impactT = e.result?.impactT ?? 1, ball = sampleBallRoute(e.ballRoute, u2 * impactT);
         ball && (state.ball.x = ball.x, state.ball.y = ball.y, state.ballZ = ball.z || 0, state.ballHeight = state.ballZ * 22 * project(ball.x, ball.y).s);
       }
     } else if (stop?.ball && e.ballFlight && e.rules?.verdict?.routeT != null) {
-      let t = Math2.min(e.elapsed, e.duration), rel2 = e.releaseTime || 0;
-      if (t >= rel2) {
-        let u2 = t >= stop.at ? 1 : clamp42((t - rel2) / Math2.max(0.02, stop.at - rel2), 0, 1), ball = t >= stop.at ? stop.ball : sampleBallRoute(e.ballRoute, u2 * e.rules.verdict.routeT);
+      let t = Math2.min(e.elapsed, e.duration), rel = e.releaseTime || 0;
+      if (t >= rel) {
+        let u2 = t >= stop.at ? 1 : clamp42((t - rel) / Math2.max(0.02, stop.at - rel), 0, 1), ball = t >= stop.at ? stop.ball : sampleBallRoute(e.ballRoute, u2 * e.rules.verdict.routeT);
         ball && (state.ball.x = ball.x, state.ball.y = ball.y, state.ballZ = ball.z || 0, state.ballHeight = state.ballZ * 22 * project(ball.x, ball.y).s);
       }
     }
@@ -19471,7 +19471,7 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   }, vNextBudget: (e, p4) => v45Performance(e, p4).maxSteps, vNextScene: (actor) => {
     let scene = v419Scene(actor);
     return { ...scene, players: scene.players.map((p4) => ({ ...p4, ...snapped(p4) })) };
-  }, vNextCandidates: (scene) => v453Chains.candidates(scene), vNextStep: (scene, chain, stage2) => v453Chains.step(scene, chain, stage2), vNextBegin: (spec) => beginEvent(spec), v453ChainStats: () => v453Chains.summary(), setRoutinePreference: (side, id6, enabled) => {
+  }, vNextCandidates: (scene) => v453Chains.candidates(scene), vNextStep: (scene, chain, stage) => v453Chains.step(scene, chain, stage), vNextBegin: (spec) => beginEvent(spec), v453ChainStats: () => v453Chains.summary(), setRoutinePreference: (side, id6, enabled) => {
     let next = setRoutinePreference(state, side, id6, enabled);
     return projectRecords.update(), next;
   }, state, teams, benches, buildMatchRecord, startMatch, chooseAutoAction, advanceRound, finishEvent, updateEventMotion, resumeSecondHalf, applyFormation, v416SelectRounds, restartSavedMatch, setPossession, v415Rules, v434Eligible, v416PlayerId, playerPoint, v437CanTackle, v437CollectRoot, v429QueueTuning, v429Tuning, v424Chemistry, v424QueueChemistry, v446Coaching, v446QueueCoaching, v446Response, v446Responses, projectRecords, samplePlayerMotion, render, update, v445SetMode, DECISION_CONFIG: DECISION_CONFIG2, TUNING_DEFAULTS };
@@ -19778,49 +19778,6 @@ function mountTempoPanel(game2) {
   }), refresh();
 }
 
-// src/game/competition/life-assets.js
-var rows = [
-  ["\u751C\u70B9", "\u9910", "\u751F\u65E5\u86CB\u7CD5 \u63D0\u62C9\u7C73\u82CF \u6842\u82B1\u7CD5 \u8349\u8393\u5854 \u5DF4\u65AF\u514B\u86CB\u7CD5 \u5DE7\u514B\u529B\u6D3E \u674F\u4EC1\u997C \u6817\u5B50\u5377 \u8292\u679C\u5E03\u4E01 \u6843\u9165", "\u4E00\u53E3\u6CA1\u52A8\u5C31\u53EA\u5269\u4E2A\u7A7A\u76D2\u4E86", "\u4E0A\u9762\u6CA1\u5199\u540D\u5B57\uFF0C\u6211\u4EE5\u4E3A\u662F\u7ED9\u5168\u961F\u7684", "\u7167\u539F\u6837\u8BA2\u4E86\u4E00\u4EFD", "\u90A3\u662F\u6211\u4E13\u95E8\u7559\u7ED9\u5BB6\u91CC\u4EBA\u7684"],
-  ["\u591C\u5BB5", "\u9910", "\u725B\u8089\u5377 \u5BFF\u53F8\u62FC\u76D8 \u70E4\u9E21 \u4E09\u660E\u6CBB \u53C9\u70E7\u5305 \u9E21\u8089\u996D \u624B\u5DE5\u62AB\u8428 \u725B\u8089\u9985\u997C \u867E\u997A \u70E4\u8089\u62CC\u996D", "\u88AB\u4EBA\u62FF\u53BB\u5206\u7ED9\u4E86\u5168\u961F", "\u6211\u6536\u9519\u4E86\u5916\u5356\uFF0C\u6253\u5F00\u7684\u65F6\u5019\u786E\u5B9E\u6CA1\u770B\u5355\u5B50", "\u628A\u665A\u996D\u7684\u94B1\u9000\u4E86\uFF0C\u8FD8\u8BF7\u4E86\u987F\u5BB5\u591C", "\u7B49\u6211\u5FD9\u5B8C\u8FDE\u665A\u996D\u90FD\u6CA1\u4E86"],
-  ["\u996E\u54C1", "\u9910", "\u51B0\u7F8E\u5F0F \u4F4E\u7CD6\u5976\u8336 \u9C9C\u69A8\u6A59\u6C41 \u9178\u6885\u6C64 \u8C46\u5976 \u70ED\u53EF\u53EF \u624B\u51B2\u5496\u5561 \u8702\u871C\u6C34 \u7535\u89E3\u8D28\u996E\u6599 \u51B0\u67E0\u6AAC\u8336", "\u88AB\u6362\u6210\u4E86\u767D\u5F00\u6C34", "\u6211\u53EA\u60F3\u770B\u770B\u4ED6\u559D\u7B2C\u4E00\u53E3\u7684\u8868\u60C5", "\u628A\u539F\u6765\u90A3\u676F\u9001\u4E86\u56DE\u6765", "\u62FF\u6211\u7684\u996E\u6599\u505A\u624B\u811A\uFF0C\u8FD9\u73A9\u7B11\u6211\u5F00\u4E0D\u8D77"],
-  ["\u7EAA\u5FF5", "\u5BA4", "\u7B7E\u540D\u7403\u8863 \u5408\u5F71\u518C \u65E7\u961F\u65D7 \u7EAA\u5FF5\u56F4\u5DFE \u7EDD\u7248\u6D77\u62A5 \u7B7E\u540D\u5E3D \u5FBD\u7AE0\u518C \u9996\u79C0\u95E8\u7968 \u624B\u5199\u8D3A\u5361 \u7403\u661F\u5361\u518C", "\u51FA\u73B0\u5728\u4E86\u4E49\u5356\u6E05\u5355\u4E0A", "\u6211\u770B\u4E1C\u897F\u6446\u5728\u6350\u8D60\u7BB1\u65C1\u8FB9\uFF0C\u4EE5\u4E3A\u4ED6\u540C\u610F\u4E86", "\u8D76\u5728\u5F00\u5356\u524D\u628A\u4E1C\u897F\u64A4\u4E86\u4E0B\u6765", "\u6211\u53EF\u6CA1\u540C\u610F\u628A\u5B83\u9001\u4EBA"],
-  ["\u5956\u54C1", "\u5BA4", "\u7EAA\u5FF5\u94F6\u76D8 \u5C0F\u91D1\u9774 \u6C34\u6676\u5956\u676F \u7EAA\u5FF5\u5956\u724C \u6700\u4F73\u7403\u5458\u5956\u5EA7 \u7EAA\u5FF5\u74F7\u76D8 \u7EAA\u5FF5\u96D5\u50CF \u73BB\u7483\u6446\u4EF6 \u91D1\u5C5E\u7EAA\u5FF5\u724C \u7EAA\u5FF5\u5956\u7AE0", "\u88AB\u62FF\u53BB\u5F53\u5408\u5F71\u9053\u5177\uFF0C\u78D5\u4E86\u4E2A\u89D2", "\u6211\u5C31\u60F3\u8BA9\u5B69\u5B50\u4EEC\u62CD\u5F20\u7167\u7247", "\u81EA\u5DF1\u8054\u7CFB\u4E86\u4FEE\u590D\u5E08", "\u78D5\u574F\u7684\u5730\u65B9\u8FD8\u80FD\u4FEE\u597D\u5417"],
-  ["\u978B", "\u8BAD", "\u767D\u8272\u7403\u978B \u65E7\u6218\u9774 \u65B0\u9489\u978B \u5B9A\u5236\u8DD1\u978B \u91D1\u8272\u7403\u978B \u5BA4\u5185\u978B \u8BAD\u7EC3\u978B \u9650\u91CF\u7403\u978B \u590D\u53E4\u7403\u978B \u8D8A\u91CE\u978B", "\u88AB\u7A7F\u53BB\u8E22\u91CE\u7403\uFF0C\u978B\u5E95\u5168\u662F\u6CE5", "\u6211\u4EEC\u7A7F\u4E00\u4E2A\u7801\uFF0C\u6211\u771F\u4EE5\u4E3A\u62FF\u7684\u662F\u81EA\u5DF1\u7684", "\u4EB2\u81EA\u628A\u978B\u5237\u5E72\u51C0\u9001\u4E86\u56DE\u6765", "\u6211\u4E0D\u4ECB\u610F\u501F\uFF0C\u53EF\u603B\u8BE5\u8BF4\u4E00\u58F0"],
-  ["\u88C5\u5907", "\u8BAD", "\u62A4\u817F\u677F \u53D1\u5E26 \u62A4\u8155 \u62A4\u819D \u62A4\u8E1D \u8BAD\u7EC3\u80CC\u5FC3 \u4FDD\u6696\u624B\u5957 \u901F\u5E72\u8863 \u8FD0\u52A8\u5934\u5E26 \u538B\u7F29\u88E4", "\u88AB\u4EBA\u85CF\u4E86\u8D77\u6765", "\u6211\u672C\u6765\u51C6\u5907\u7B49\u4ED6\u7B11\u4E86\u5C31\u62FF\u51FA\u6765", "\u5F53\u7740\u5927\u5BB6\u7684\u9762\u628A\u4E1C\u897F\u8FD8\u4E86", "\u6211\u627E\u4E86\u534A\u5C0F\u65F6\uFF0C\u6CA1\u89C9\u5F97\u597D\u7B11"],
-  ["\u8863\u7269", "\u8BAD", "\u767D\u886C\u886B \u8FDE\u5E3D\u886B \u7F8A\u6BDB\u886B \u4F11\u95F2\u88E4 \u5939\u514B \u7EAA\u5FF5\u886B \u98CE\u8863 \u8FD0\u52A8\u5916\u5957 \u56F4\u8116 \u65C5\u884C\u5E3D", "\u9001\u6D17\u56DE\u6765\u53D8\u6210\u4E86\u7C89\u8272", "\u7EA2\u889C\u5B50\u662F\u6211\u7684\uFF0C\u6211\u613F\u610F\u8D54", "\u4E70\u4E86\u540C\u6B3E\uFF0C\u8FD8\u9644\u4E86\u4E00\u888B\u5206\u8272\u6D17\u8863\u7247", "\u6211\u660E\u5929\u5C31\u8981\u7A7F\u7684"],
-  ["\u6570\u7801", "\u5BA4", "\u624B\u673A \u5E73\u677F\u7535\u8111 \u6E38\u620F\u673A \u76F8\u673A \u7535\u5B50\u4E66\u9605\u8BFB\u5668 \u84DD\u7259\u97F3\u7BB1 \u7B14\u8BB0\u672C\u7535\u8111 \u6295\u5F71\u4EEA \u8FD0\u52A8\u76F8\u673A \u638C\u4E0A\u5F55\u97F3\u673A", "\u88AB\u501F\u8D70\u540E\u6454\u88C2\u4E86\u5916\u58F3", "\u662F\u6211\u6454\u7684\uFF0C\u53EF\u90A3\u9053\u65E7\u5212\u75D5\u4E0D\u7B97\u6211\u7684\u5427", "\u4E3B\u52A8\u627F\u62C5\u4E86\u7EF4\u4FEE\u8D39", "\u8D54\u94B1\u4E5F\u5F97\u5148\u8BF4\u53E5\u5BF9\u4E0D\u8D77\u5427"],
-  ["\u968F\u8EAB", "\u65C5", "\u624B\u8868 \u6212\u6307 \u94A5\u5319\u4E32 \u94F6\u624B\u94FE \u8BC1\u4EF6\u5305 \u7EAA\u5FF5\u94A2\u7B14 \u76AE\u5939 \u773C\u955C\u76D2 \u9879\u94FE \u540A\u5760", "\u88AB\u88C5\u8FDB\u4E86\u522B\u4EBA\u7684\u884C\u674E\uFF0C\u5DEE\u70B9\u62A5\u5931", "\u6536\u62FE\u684C\u5B50\u65F6\u6211\u5168\u626B\u8FDB\u5305\u91CC\u4E86", "\u7FFB\u904D\u6240\u6709\u5939\u5C42\u624D\u628A\u4E1C\u897F\u4EA4\u8FD8", "\u6211\u6025\u5F97\u8FDE\u6302\u5931\u7535\u8BDD\u90FD\u62E8\u4E86"],
-  ["\u884C\u674E", "\u65C5", "\u767B\u673A\u7BB1 \u8FD0\u52A8\u5305 \u978B\u888B \u5355\u80A9\u5305 \u80CC\u5305 \u624B\u63D0\u888B \u53CC\u80A9\u5305 \u6D17\u6F31\u5305 \u65C5\u884C\u888B \u76F8\u673A\u5305", "\u88AB\u5E26\u4E0A\u4E86\u53E6\u4E00\u8F86\u8F66", "\u8F66\u4E0A\u6709\u4E24\u4E2A\u4E00\u6A21\u4E00\u6837\u7684\u5305", "\u81EA\u638F\u8170\u5305\u53EB\u8F66\u8FFD\u56DE\u4E86\u884C\u674E", "\u4ED6\u8FDE\u884C\u674E\u724C\u90FD\u6CA1\u770B"],
-  ["\u6536\u85CF", "\u5BA4", "\u624B\u529E \u6A21\u578B\u8F66 \u8FF7\u4F60\u7403\u573A \u62FC\u88C5\u98DE\u673A \u9650\u91CF\u73A9\u5076 \u6728\u96D5 \u76F8\u6846 \u9676\u74F7\u676F \u97F3\u4E50\u76D2 \u79EF\u6728\u57CE\u5821", "\u88AB\u62FF\u53BB\u62CD\u641E\u7B11\u89C6\u9891\uFF0C\u6454\u6389\u4E86\u4E00\u5757", "\u672C\u6765\u60F3\u9017\u7403\u8FF7\u5F00\u5FC3\u7684", "\u8BF7\u4EBA\u8865\u597D\u4E86\u7F3A\u53E3\uFF0C\u5220\u4E86\u89C6\u9891", "\u6211\u4E0D\u60F3\u770B\u5B83\u88AB\u5168\u7F51\u53D6\u7B11"],
-  ["\u4E50\u5668", "\u5BA4", "\u53E3\u7434 \u5409\u4ED6 \u5C24\u514B\u91CC\u91CC \u5C0F\u63D0\u7434 \u624B\u9F13 \u6728\u7B1B \u7535\u5B50\u7434 \u53E3\u98CE\u7434 \u6C99\u9524 \u5361\u6797\u5DF4\u7434", "\u88AB\u4EBA\u5077\u5077\u62FF\u53BB\u7ED9\u805A\u4F1A\u4F34\u594F", "\u6211\u4EE5\u4E3A\u4ED6\u4F1A\u559C\u6B22\u8FD9\u4E2A\u60CA\u559C", "\u628A\u4E50\u5668\u653E\u56DE\u539F\u5904\uFF0C\u8865\u4E86\u4E00\u5F20\u9053\u6B49\u5361", "\u501F\u53BB\u6F14\u51FA\u4E4B\u524D\u80FD\u4E0D\u80FD\u5148\u95EE\u6211"],
-  ["\u9910\u5177", "\u9910", "\u4FDD\u6E29\u676F \u5496\u5561\u676F \u9910\u76D2 \u968F\u884C\u676F \u642A\u74F7\u7F38 \u9A6C\u514B\u676F \u73BB\u7483\u676F \u6C34\u58F6 \u4FBF\u5F53\u76D2 \u8336\u676F", "\u88AB\u8D34\u4E0A\u4E86\u4E00\u4E2A\u96BE\u542C\u7684\u5916\u53F7", "\u6211\u4EE5\u4E3A\u4ED6\u4E5F\u559C\u6B22\u8FD9\u4E2A\u7EF0\u53F7", "\u628A\u8D34\u7EB8\u6495\u5E72\u51C0\uFF0C\u5411\u5927\u5BB6\u89E3\u91CA\u4E86\u6765\u7531", "\u6211\u5DF2\u7ECF\u8BF4\u8FC7\u4E0D\u559C\u6B22\u90A3\u4E2A\u79F0\u547C\u4E86"],
-  ["\u7167\u7247", "\u5BA4", "\u7AE5\u5E74\u7167 \u6BD5\u4E1A\u7167 \u5BB6\u5EAD\u5408\u5F71 \u8BC1\u4EF6\u7167 \u5A74\u513F\u7167 \u65C5\u884C\u7167 \u5A5A\u793C\u5408\u5F71 \u5165\u961F\u7167 \u65E7\u6821\u7167 \u7EC3\u7403\u65E7\u7167", "\u88AB\u505A\u6210\u4E86\u7FA4\u91CC\u7684\u8868\u60C5\u5305", "\u6211\u53EA\u53D1\u5728\u961F\u91CC\uFF0C\u6CA1\u6253\u7B97\u4F20\u51FA\u53BB", "\u5728\u7FA4\u91CC\u9010\u4E2A\u8054\u7CFB\u6536\u56FE\u7684\u4EBA\u5220\u9664\u526F\u672C", "\u6211\u5BB6\u4EBA\u4E0D\u60F3\u88AB\u4EBA\u8BAE\u8BBA"],
-  ["\u793C\u7269", "\u65C5", "\u9999\u6C34 \u793C\u76D2 \u4E1D\u5DFE \u624B\u5957 \u9886\u5E26 \u80F8\u9488 \u76AE\u5E26 \u6728\u68B3 \u53D1\u5939 \u9526\u76D2", "\u88AB\u4EBA\u5F53\u4F5C\u62BD\u5956\u793C\u54C1\u62C6\u5F00\u4E86", "\u5305\u88C5\u548C\u6D3B\u52A8\u5956\u54C1\u4E00\u6A21\u4E00\u6837", "\u627E\u6765\u793C\u54C1\u5E97\u91CD\u65B0\u5305\u597D", "\u6211\u8FD8\u600E\u4E48\u62FF\u5B83\u53BB\u9001\u4EBA"],
-  ["\u6218\u672F", "\u8BAD", "\u8BAD\u7EC3\u672C \u6218\u672F\u5939 \u8BB0\u53F7\u7B14 \u8BB0\u5206\u677F \u8BA1\u65F6\u5668 \u6807\u5FD7\u789F \u8BAD\u7EC3\u7403 \u53F7\u7801\u80CC\u5FC3 \u8BAD\u7EC3\u68AF \u5F39\u529B\u5E26", "\u88AB\u62FF\u53BB\u7ED9\u670B\u53CB\u529E\u6BD4\u8D5B\uFF0C\u6CA1\u6309\u65F6\u8FD8", "\u670B\u53CB\u7684\u6BD4\u8D5B\u62D6\u5230\u73B0\u5728\u8FD8\u6CA1\u7ED3\u675F", "\u9A6C\u4E0A\u53EB\u670B\u53CB\u628A\u5668\u6750\u9001\u56DE", "\u6211\u81EA\u5DF1\u7684\u52A0\u7EC3\u600E\u4E48\u529E"],
-  ["\u8BFB\u7269", "\u5BA4", "\u6F2B\u753B\u518C \u63A8\u7406\u5C0F\u8BF4 \u8DB3\u7403\u5E74\u9274 \u65C5\u884C\u65E5\u8BB0 \u753B\u518C \u98DF\u8C31 \u6444\u5F71\u96C6 \u81EA\u4F20 \u624B\u8D26 \u8BD7\u96C6", "\u88AB\u7FFB\u5F97\u6EE1\u662F\u6298\u89D2\uFF0C\u8FD8\u5199\u4E86\u6279\u6CE8", "\u6211\u4EE5\u4E3A\u90A3\u662F\u5927\u5BB6\u4F20\u770B\u7684\u526F\u672C", "\u4E70\u6765\u4E00\u672C\u65B0\u7684\uFF0C\u628A\u65E7\u672C\u4E5F\u8FD8\u4E86", "\u90A3\u672C\u91CC\u9762\u5939\u7740\u6211\u81EA\u5DF1\u7684\u7B14\u8BB0"],
-  ["\u62A4\u8EAB\u7B26", "\u8BAD", "\u5E78\u8FD0\u889C \u62A4\u8EAB\u7B26 \u65E7\u978B\u5E26 \u5E78\u8FD0\u786C\u5E01 \u7F16\u7EC7\u624B\u73AF \u7EA2\u7EF3 \u65E7\u53F7\u7801\u5E03 \u7EAA\u5FF5\u53D1\u5E26 \u5C0F\u5E03\u5076 \u6728\u724C", "\u88AB\u85CF\u8FDB\u4E86\u6559\u7EC3\u7684\u62BD\u5C49", "\u6211\u60F3\u770B\u770B\u4ED6\u662F\u4E0D\u662F\u771F\u90A3\u4E48\u8FF7\u4FE1", "\u966A\u4ED6\u53BB\u6559\u7EC3\u90A3\u513F\u53D6\u56DE\u4E86\u4E1C\u897F", "\u4ED6\u660E\u77E5\u9053\u8FD9\u5BF9\u6211\u6709\u591A\u91CD\u8981"],
-  ["\u624B\u5DE5", "\u5BA4", "\u7D20\u63CF \u6C34\u5F69\u753B \u526A\u7EB8 \u624B\u7ED8\u5730\u56FE \u6F2B\u753B\u539F\u7A3F \u4E66\u6CD5\u4F5C\u54C1 \u62FC\u8D34\u753B \u6D77\u62A5\u8349\u56FE \u7403\u8863\u8BBE\u8BA1\u56FE \u5F69\u94C5\u753B", "\u88AB\u5F53\u6210\u5E9F\u7EB8\u62FF\u53BB\u57AB\u684C\u811A", "\u6211\u53EA\u770B\u4E86\u80CC\u9762\u90A3\u4E00\u5806\u6F14\u7B97\u7EB8", "\u53D6\u51FA\u539F\u7A3F\uFF0C\u5E2E\u5FD9\u538B\u5E73\u88C5\u88F1", "\u6211\u753B\u4E86\u597D\u51E0\u4E2A\u665A\u4E0A"]
-], zones = {
-  \u9910: "\u961F\u5185\u98DF\u5802 \u8336\u6C34\u95F4 \u9910\u5385\u5305\u95F4 \u9152\u5E97\u9910\u5385 \u7403\u573A\u5496\u5561\u5385 \u5BBF\u820D\u53A8\u623F \u4FF1\u4E50\u90E8\u9910\u5427 \u8BAD\u7EC3\u57FA\u5730\u9910\u5385 \u98DF\u5802\u9732\u53F0 \u4F11\u606F\u5BA4\u9910\u684C\u65C1",
-  \u8BAD: "\u4E3B\u573A\u66F4\u8863\u5BA4 \u8BAD\u7EC3\u573A\u8FB9 \u5668\u6750\u5BA4 \u66F4\u8863\u5BA4\u8D70\u5ECA \u7406\u7597\u5BA4\u95E8\u53E3 \u5065\u8EAB\u623F \u5BA4\u5185\u8BAD\u7EC3\u9986 \u57FA\u5730\u6D17\u8863\u623F \u7403\u5458\u50A8\u7269\u533A \u8BAD\u7EC3\u9986\u8D70\u5ECA",
-  \u65C5: "\u5927\u5DF4\u8F66\u65C1 \u9152\u5E97\u524D\u53F0 \u673A\u573A\u5019\u8F66\u533A \u8F66\u7AD9\u5927\u5385 \u9152\u5E97\u5927\u5802 \u7403\u961F\u505C\u8F66\u573A \u4FF1\u4E50\u90E8\u5927\u95E8\u53E3 \u9152\u5E97\u7535\u68AF\u53E3 \u706B\u8F66\u7AD9\u68C0\u7968\u53E3 \u5927\u5DF4\u884C\u674E\u8231\u65C1",
-  \u5BA4: "\u961F\u5458\u4F11\u606F\u5BA4 \u6D3B\u52A8\u5BA4 \u5BBF\u820D\u5927\u5385 \u4FF1\u4E50\u90E8\u4F1A\u5BA2\u5385 \u7403\u961F\u653E\u6620\u5BA4 \u7403\u5458\u516C\u5BD3 \u8BBF\u5BA2\u4F11\u606F\u533A \u4FF1\u4E50\u90E8\u5C55\u5385 \u57FA\u5730\u4F11\u95F2\u533A \u4F1A\u8BAE\u5BA4",
-  \u5BB4: "\u793E\u533A\u793C\u5802 \u7403\u8FF7\u9152\u9986 \u6CB3\u8FB9\u9910\u5385 \u8001\u8857\u8336\u697C \u79C1\u623F\u83DC\u9986 \u9732\u5929\u82B1\u56ED \u5C0F\u5267\u573A \u4F1A\u6240\u9910\u5385 \u5C4B\u9876\u82B1\u56ED \u6D77\u9C9C\u9910\u9986",
-  \u5584: "\u793E\u533A\u7403\u573A \u5C0F\u5B66\u64CD\u573A \u5C11\u5E74\u5BAB \u5E02\u56FE\u4E66\u9986 \u4F53\u80B2\u516C\u56ED \u798F\u5229\u4E2D\u5FC3 \u5B66\u6821\u793C\u5802 \u8001\u7403\u573A \u57CE\u5E02\u5E7F\u573A \u516C\u76CA\u96C6\u5E02",
-  \u5174: "\u6D3B\u52A8\u4E2D\u5FC3 \u7403\u5458\u4FF1\u4E50\u90E8 \u6587\u5316\u9986 \u793E\u533A\u6D3B\u52A8\u5BA4 \u90BB\u91CC\u4F1A\u9986 \u9752\u5E74\u4E2D\u5FC3 \u57FA\u5730\u5C0F\u793C\u5802 \u521B\u610F\u5DE5\u574A \u4F11\u95F2\u4F1A\u6240 \u8857\u9053\u6587\u5316\u7AD9",
-  \u5A92: "\u65B0\u95FB\u53D1\u5E03\u5385 \u91C7\u8BBF\u533A \u4FF1\u4E50\u90E8\u76F4\u64AD\u95F4 \u6DF7\u5408\u91C7\u8BBF\u533A \u7535\u53F0\u5F55\u97F3\u5BA4 \u7535\u89C6\u6F14\u64AD\u5385 \u7403\u5458\u901A\u9053 \u4F53\u80B2\u9891\u9053\u76F4\u64AD\u95F4 \u65B0\u95FB\u4E2D\u5FC3 \u8F6C\u64AD\u8F66\u65C1"
-}, vocab = {
-  hobby: "\u56F4\u68CB \u8C61\u68CB \u98DE\u9556 \u684C\u4E0A\u8DB3\u7403 \u62FC\u56FE \u98DE\u884C\u68CB \u56FD\u9645\u8C61\u68CB \u53E3\u7434 \u6298\u7EB8 \u4E66\u6CD5 \u526A\u7EB8 \u624B\u5DE5\u6728\u96D5 \u63D2\u82B1 \u7D20\u63CF \u6C34\u5F69 \u6A21\u578B\u62FC\u88C5 \u65E7\u8863\u6539\u9020 \u62FC\u5E03 \u4E66\u7C4D\u88C5\u5E27 \u5373\u5174\u559C\u5267 \u9B54\u672F \u8C1C\u8BED \u8BD7\u6B4C\u6717\u8BF5 \u6570\u72EC \u6444\u5F71 \u624B\u51B2\u5496\u5561 \u8336\u827A \u8131\u53E3\u79C0 \u5409\u4ED6 \u5F39\u5531 \u4E50\u9AD8\u79EF\u6728 \u7535\u5F71\u914D\u97F3 \u7EB8\u724C\u620F\u6CD5 \u6CB9\u753B \u5FEB\u677F \u76F8\u58F0 \u9752\u82B1\u7ED8\u5236 \u6C99\u753B \u6F2B\u753B \u7C98\u571F\u5851\u5F62 \u7ED8\u672C\u521B\u4F5C \u8F6F\u7B14\u5B57 \u6728\u5076\u620F \u7AF9\u7F16 \u65E7\u7269\u4FEE\u8865 \u73E0\u7B97 \u5FC3\u7B97 \u901F\u5199 \u9EA6\u79C6\u753B \u76AE\u5F71\u620F \u62FC\u8C46 \u8F6F\u9676 \u9676\u827A \u7F16\u66F2 \u7AF9\u7B1B \u53E4\u5178\u97F3\u4E50\u9274\u8D4F \u53E3\u6280 \u6253\u51FB\u4E50 \u76AE\u5177\u5236\u4F5C \u56FD\u753B",
-  fans: "\u5C0F\u7403\u8FF7\u770B\u53F0\u5F00\u653E\u65E5 \u65E7\u7403\u8863\u4E49\u5356 \u76F2\u4EBA\u8DB3\u7403\u4F53\u9A8C\u65E5 \u6821\u56ED\u8BFB\u4E66\u4F1A \u5C11\u5E74\u8054\u961F\u9881\u5956\u793C \u9000\u5F79\u7403\u5458\u52DF\u6350\u4F1A \u793E\u533A\u6148\u5584\u62CD\u5356 \u5C11\u5E74\u5B88\u95E8\u5458\u89C1\u9762\u4F1A \u516C\u76CA\u732E\u4E66\u6D3B\u52A8 \u513F\u7AE5\u7ED8\u753B\u5C55 \u7403\u8FF7\u6444\u5F71\u5C55 \u793E\u533A\u6025\u6551\u8BFE\u5802 \u65E7\u7403\u573A\u4FEE\u7F2E\u52DF\u6B3E \u6B8B\u969C\u7403\u8FF7\u89C2\u8D5B\u4F53\u9A8C \u5931\u7269\u8BA4\u9886\u6D3B\u52A8 \u9752\u5C11\u5E74\u53CD\u9738\u51CC\u8BB2\u5EA7 \u4E49\u5DE5\u8868\u5F70\u4F1A \u6821\u56ED\u4F53\u80B2\u8282 \u513F\u7AE5\u8282\u76EE\u5F55\u5236 \u516C\u76CA\u914D\u97F3\u4F1A \u7403\u8FF7\u6545\u4E8B\u5206\u4EAB\u4F1A \u793E\u533A\u8054\u8D5B\u62BD\u7B7E \u7403\u573A\u5386\u53F2\u5C55\u89C8 \u8D5B\u5B63\u76F8\u518C\u7B7E\u552E\u4F1A \u8001\u7403\u8FF7\u8336\u8BDD\u4F1A \u5C0F\u8BB0\u8005\u63D0\u95EE\u4F1A \u5C0F\u7403\u7AE5\u9009\u62D4\u65E5 \u793E\u533A\u7403\u8863\u4FEE\u8865\u65E5 \u65B0\u4EBA\u6B22\u8FCE\u4F1A \u6148\u5584\u5408\u5531\u6392\u7EC3",
-  gather: "\u751F\u65E5\u5BB4 \u7403\u573A\u7FFB\u65B0\u7B54\u8C22\u5BB4 \u4E54\u8FC1\u5BB4 \u8001\u8857\u574A\u805A\u9910 \u8001\u53CB\u91CD\u805A \u5BB6\u5EAD\u805A\u4F1A \u65B0\u5E97\u5F00\u4E1A\u5BB4 \u7403\u8FF7\u4F1A\u5468\u5E74\u5BB4 \u5BB6\u4E61\u83DC\u54C1\u9274\u4F1A \u540C\u5B66\u4F1A \u65B0\u4E66\u9996\u53D1\u5BB4 \u7403\u8FF7\u520A\u7269\u521B\u520A\u5BB4 \u6444\u5F71\u5C55\u7B54\u8C22\u4F1A \u4E50\u961F\u9996\u6F14\u5E86\u529F\u5BB4 \u4E49\u5356\u7B54\u8C22\u4F1A \u4E2A\u4EBA\u753B\u5C55\u5F00\u5E55\u9152\u4F1A \u7403\u8FF7\u5408\u5531\u56E2\u805A\u4F1A \u5BB6\u4EBA\u5BFF\u5BB4 \u65B0\u4EBA\u6B22\u8FCE\u5BB4 \u793E\u533A\u5FD7\u613F\u8005\u805A\u9910",
-  food: "\u9C7C\u4E38\u6C64 \u70E4\u9C7C \u83E0\u841D\u996D \u7117\u571F\u8C46 \u8611\u83C7\u6C64 \u70E4\u7389\u7C73 \u5976\u6CB9\u7096\u83DC \u84B8\u997A \u9762\u5305\u5E03\u4E01 \u6D77\u9C9C\u996D \u8471\u6CB9\u9762 \u624B\u64C0\u9762 \u571F\u8C46\u6CE5 \u756A\u8304\u725B\u8169 \u7C9F\u7C73\u7FB9 \u6E05\u84B8\u9C7C \u725B\u8089\u9762 \u86CB\u5305\u996D \u5496\u55B1\u996D \u70E4\u7F8A\u6392 \u6C34\u679C\u8336 \u7CEF\u7C73\u7CD5 \u829D\u58EB\u5377 \u7EA2\u7CD6\u7CCD\u7C91 \u9999\u8349\u5E03\u4E01 \u6842\u82B1\u51BB \u7CD6\u6C34 \u51B0\u7C89 \u7126\u7CD6\u5E03\u4E01 \u9E21\u86CB\u4ED4 \u67E0\u6AAC\u631E \u871C\u8C46\u51B0 \u9EBB\u85AF \u8C46\u82B1 \u70E4\u82F9\u679C \u8292\u679C\u51B0 \u5976\u6CB9\u6CE1\u8299 \u70ED\u725B\u5976 \u5976\u6CB9\u86CB\u7CD5 \u674F\u4EC1\u8336",
-  night: "\u8F66\u94A5\u5319\u843D\u5728\u4E86\u5305\u95F4\u91CC \u672B\u73ED\u8F66\u63D0\u524D\u6536\u4E86 \u4E24\u4E2A\u4EBA\u90FD\u8BB0\u9519\u4E86\u96C6\u5408\u5730\u70B9 \u8F66\u5728\u534A\u9053\u629B\u951A\u4E86 \u53EB\u6765\u7684\u8F66\u5F00\u5230\u4E86\u540C\u540D\u7684\u53E6\u4E00\u5BB6\u5E97 \u4ED6\u7559\u4E0B\u6765\u5E2E\u5FD9\u6E05\u573A \u4ED6\u88AB\u4E00\u7FA4\u8981\u5408\u5F71\u7684\u7403\u8FF7\u56F4\u4F4F\u4E86 \u56DE\u7A0B\u78B0\u4E0A\u4E86\u5927\u5835\u8F66 \u4ED6\u7B54\u5E94\u7ED9\u6BCF\u4E2A\u5B69\u5B50\u90FD\u7B7E\u540D \u4ED6\u628A\u5916\u5957\u843D\u5728\u4E86\u5EA7\u4F4D\u4E0A\u53C8\u6298\u56DE\u53BB\u53D6",
-  family: "\u966A\u5BB6\u4EBA\u505A\u68C0\u67E5 \u53C2\u52A0\u4EB2\u59D0\u59D0\u7684\u5A5A\u793C \u56DE\u8001\u5BB6\u53C2\u52A0\u5BB6\u5EAD\u805A\u4F1A \u5E2E\u7236\u6BCD\u642C\u5BB6 \u53BB\u673A\u573A\u63A5\u591A\u5E74\u672A\u89C1\u7684\u4EB2\u4EBA \u966A\u5BB6\u4EBA\u529E\u8BC1\u4EF6 \u966A\u7236\u4EB2\u53C2\u52A0\u9000\u4F11\u4EEA\u5F0F \u5E2E\u6BCD\u4EB2\u7167\u6599\u65B0\u5E97 \u53C2\u52A0\u5F1F\u5F1F\u7684\u6BD5\u4E1A\u5178\u793C \u56DE\u5BB6\u4FEE\u6F0F\u6C34\u7684\u623F\u5B50",
-  media: "\u66F4\u8863\u5BA4\u91CC\u8C01\u8BF4\u4E86\u7B97 \u8C01\u7684\u85AA\u6C34\u6700\u503C\u5F97\u6DA8 \u4FF1\u4E50\u90E8\u8BE5\u628A\u94B1\u82B1\u5728\u54EA\u513F \u8C01\u8BE5\u591A\u8E22\u51E0\u573A \u4E3B\u6559\u7EC3\u6700\u4FE1\u4EFB\u8C01 \u8D5B\u524D\u8C01\u6700\u7D27\u5F20 \u8C01\u8BE5\u4EE3\u8868\u7403\u961F\u53D1\u8A00 \u4ECA\u5E74\u8C01\u6700\u8BA9\u4EBA\u610F\u5916 \u8C01\u7684\u8BAD\u7EC3\u6700\u8BA4\u771F \u8C01\u662F\u66F4\u8863\u5BA4\u91CC\u6700\u6709\u8DA3\u7684\u4EBA"
-};
-for (let d of [zones, vocab]) for (let k in d) d[k] = d[k].split(" ");
-var assets = { zones, vocab, rows: rows.map(([key14, z, items, incident2, excuse, fix, why]) => ({ key: key14, z, items: items.split(" "), incident: incident2, excuse, fix, why })) };
-
 // src/game/competition/roster.js
 var mentalById = new Map([
   [8, 5, 9, 6, 5, 10, 8, 7, 7, 8, 4, 8, 8, 8, 9, 6],
@@ -19894,9 +19851,9 @@ function strength(s, club2) {
   return (rank2(!0)[0] || 0) + rank2(!1).slice(0, 10).reduce((a, b2) => a + b2, 0);
 }
 function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, mode = "classic", worldId = id5() } = {}) {
-  let rng2 = seeded(seed), people2 = {}, contracts = {}, clubs2 = [], random2 = mode === "random", levels2 = [-1, 0, 0, -1, 1, 0, 1, -1, 0, 1];
+  let rng = seeded(seed), people2 = {}, contracts = {}, clubs2 = [], random2 = mode === "random", levels2 = [-1, 0, 0, -1, 1, 0, 1, -1, 0, 1];
   if (random2) for (let i = 9; i; i--) {
-    let j = Math.floor(rng2() * (i + 1));
+    let j = Math.floor(rng() * (i + 1));
     [levels2[i], levels2[j]] = [levels2[j], levels2[i]];
   }
   for (let c = 0; c < names.length; c++) {
@@ -19907,7 +19864,7 @@ function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, 
     for (let n = 1; n <= 18; n++) {
       let reserve = n > 16, tmpl = reserve ? [2, 4][n - 17] : n, src = clubPlayer(c, tmpl), { side, num, wageK, age: years3, ...raw } = src, uid = reserve ? "reserve-" + c + "-" + n : src.entityId, attributes = src.attributes.map((x, i) => {
         if (i === 9) return x;
-        let variation = random2 ? levels2[c] + Math.floor(rng2() * 3) - 1 : 0;
+        let variation = random2 ? levels2[c] + Math.floor(rng() * 3) - 1 : 0;
         return Math.max(1, Math.min(10, x + variation - (reserve ? 1 : 0)));
       }), birth = 2026 - (reserve ? 18 + (n + c) % 4 : years3);
       people2[uid] = {
@@ -20007,11 +19964,11 @@ function initPlayer(s, p4, c, i) {
   p4.aim ??= seed % 5, p4.life ??= [], p4.special ??= hash2("star" + seed) % 9 === 0 ? signature(p4) : null, contract.since ??= c == null ? s.season : s.season - Math.min(Math.max(0, years(s, p4) - 18), seed % 7), contract.until ??= s.season + seed % 3;
 }
 function scout(s, g, kind = "market", bonus = 0) {
-  let world2 = s.world, n = ++world2.sequence, rng2 = random(s, kind + "/" + n), y = kind === "draft" || kind === "youth", num = [[1, 16], [2, 3, 4, 5, 15], [6, 7, 8, 13], [9, 10, 11, 12, 14]][g], pick = (a) => a[Math.floor(rng2() * a.length)], tmpl = pick(num), base3 = clubPlayer(Math.floor(rng2() * 10), tmpl), ageNow = y ? 17 + Math.floor(rng2() * 3) : 20 + Math.floor(rng2() * 11), name2;
+  let world2 = s.world, n = ++world2.sequence, rng = random(s, kind + "/" + n), y = kind === "draft" || kind === "youth", num = [[1, 16], [2, 3, 4, 5, 15], [6, 7, 8, 13], [9, 10, 11, 12, 14]][g], pick = (a) => a[Math.floor(rng() * a.length)], tmpl = pick(num), base3 = clubPlayer(Math.floor(rng() * 10), tmpl), ageNow = y ? 17 + Math.floor(rng() * 3) : 20 + Math.floor(rng() * 11), name2;
   do
     name2 = pick(familyNames) + pick(first) + pick(final);
-  while (Object.values(world2.people).some((p6) => p6.name === name2));
-  let id6 = "gen-" + n, attrs = base3.attributes.map((x, i) => clamp41(i === 9 ? x + pick([-1, 0, 0, 1]) : x + pick([-1, -1, 0, 0, 1]) - (y ? 1 : 0) + (rng2() < bonus * 0.1 ? 1 : 0), 1, 10)), style = Object.fromEntries(Object.entries(base3.preferences).map(([k, x]) => [k, clamp41(x + pick([-1, 0, 0, 1]), -2, 2)])), p4 = {
+  while (Object.values(world2.people).some((p5) => p5.name === name2));
+  let id6 = "gen-" + n, attrs = base3.attributes.map((x, i) => clamp41(i === 9 ? x + pick([-1, 0, 0, 1]) : x + pick([-1, -1, 0, 0, 1]) - (y ? 1 : 0) + (rng() < bonus * 0.1 ? 1 : 0), 1, 10)), style = Object.fromEntries(Object.entries(base3.preferences).map(([k, x]) => [k, clamp41(x + pick([-1, 0, 0, 1]), -2, 2)])), p4 = {
     ...base3,
     id: id6,
     entityId: id6,
@@ -20023,21 +19980,21 @@ function scout(s, g, kind = "market", bonus = 0) {
     preferences: style,
     portrait: [pick([0, 1]), pick(num)],
     skills: defaultPlayerSkills(tmpl, g === 0),
-    aim: Math.floor(rng2() * 5)
+    aim: Math.floor(rng() * 5)
   };
   return p4.primaryPos = p4.primaryPos.replace("\u66FF\u8865", ""), delete p4.side, delete p4.num, delete p4.age, delete p4.wageK, p4.tendency = { ...p4.tendency, coachability: [0.15, 0.35, 0.55, 0.75, 0.92][style.xObey + 2] }, world2.people[id6] = p4, world2.contracts[id6] = { club: null, job: "player", wageK: y ? 22 : fairWage(s, p4), until: s.season }, initPlayer(s, p4, null, 0), p4;
 }
 function breakthrough(s, p4, c, why, force = !1) {
   if (p4.breakYear === s.season || !why) return !1;
-  let rng2 = random(s, "turn/" + p4.id + "/" + why), peak = 19 + hash2("bloom/" + p4.id) % 7, chance = (Math.abs(years(s, p4) - peak) <= 2 ? 0.64 : years(s, p4) < 29 ? 0.29 : 0.1) + club(s, c).staff[2].level * 0.025;
-  if (!force && rng2() > chance) return !1;
+  let rng = random(s, "turn/" + p4.id + "/" + why), peak = 19 + hash2("bloom/" + p4.id) % 7, chance = (Math.abs(years(s, p4) - peak) <= 2 ? 0.64 : years(s, p4) < 29 ? 0.29 : 0.1) + club(s, c).staff[2].level * 0.025;
+  if (!force && rng() > chance) return !1;
   let detail, item = signature(p4);
-  if (p4.special == null && item != null && rng2() < 0.28)
+  if (p4.special == null && item != null && rng() < 0.28)
     p4.special = item, detail = "\u9886\u609F\u300C" + talentNames[item] + "\u300D";
   else {
     let options = keys[group2(p4)].filter((i2) => p4.attributes[i2] < (p4.special === i2 ? 9 : 10));
     if (!options.length) return !1;
-    let i = options[Math.floor(rng2() * options.length)];
+    let i = options[Math.floor(rng() * options.length)];
     p4.attributes[i]++, detail = skills[i] + "\u63D0\u5347\u5230 " + p4.attributes[i];
   }
   return p4.breakYear = s.season, memory(s, p4.id, why + "\uFF0C" + detail), eventLog(s, c, "\u7A81\u7834", p4.id, why + "\uFF0C" + detail), c === s.club && note(s, "break-" + p4.id, p4.name + " \xB7 " + detail, why + "\u3002" + (p4.special != null ? "\u62DB\u724C\u6280\u80FD\u5728\u4E0A\u573A\u65F6\u751F\u6548\u3002" : ""), null, { uid: p4.id }), !0;
@@ -20061,1240 +20018,244 @@ function cleanPool(s) {
   w.free = valid;
 }
 
-// src/game/competition/life.js
-var { zones: zones2, vocab: vocab2, rows: rows2 } = assets, rng = (...a) => seeded(hash2(a.join("|"))), take = (a, R7) => a[Math.floor(R7() * a.length)], p5 = (x) => clamp41(Math.round((x - 50) / 20), -2, 2) || 0, rel = (s, a, b2) => p5(bond(s, a, b2));
-function createLife() {
-  return { people: {}, history: [], open: [], seen: {}, last: {}, pair: {}, calls: [], used: {}, stats: {}, serial: 0 };
+// src/game/competition/agenda-engine.js
+var BOARD_NAMES = ["\u9AD8\u6587\u7965", "\u5434\u4E91\u6749", "\u91D1\u656C\u4E4B", "\u7AE5\u5353\u5BD2", "\u859B\u9773", "\u827E\u5357", "\u5B89\u6B63\u5CA9", "\u6797\u51E1\u6C5F", "\u4E01\u53EF\u4E00", "\u6E29\u5C11\u4E91"], FAN_NAMES = ["\u5B8B\u84C9", "\u738B\u5C0F\u6EE1", "\u5F20\u5411\u9633", "\u6C5F\u60A6", "\u4E01\u53CC", "\u5B5F\u826F", "\u9648\u6B4C", "\u9646\u9F50", "\u65B9\u7F07", "\u9AD8\u6210"];
+function rel5(s, a, b2) {
+  return clamp41(Math.round((bond(s, a, b2) - 50) / 20), -2, 2) || 0;
 }
-function profile2(L, s, id6) {
-  if (L.people[id6]) return L.people[id6];
-  let p4 = s.world.people[id6], R7 = rng("persona", id6, s.world.seed), f3 = () => Math.floor(R7() * 5) - 2, attitude = p4.preferences?.xObey;
-  return L.people[id6] = { name: p4.name, firm: f3(), direct: f3(), care: f3(), aim: p4.aim != null ? p4.aim - 2 : f3(), duty: Number.isFinite(attitude) ? clamp41(Math.round(attitude), -2, 2) : f3(), hobby: take(vocab2.hobby, R7), scars: {}, gear: [], weddings: 0, rest: 0, meet: [], lastAction: -99 };
+function pName(s, id6) {
+  return s.world.people[id6]?.name || id6;
 }
-function prepareLife(L, s) {
-  for (let t of s.world.clubs)
-    if (!(L.focus != null && L.focus !== t.id)) {
-      for (let [id6, role, name2] of [["board", "\u8463\u4E8B\u957F", ["\u9AD8\u6587\u7965", "\u5434\u4E91\u6749", "\u91D1\u656C\u4E4B", "\u7AE5\u5353\u5BD2", "\u859B\u9773", "\u827E\u5357", "\u5B89\u6B63\u5CA9", "\u6797\u51E1\u6C5F", "\u4E01\u53EF\u4E00", "\u6E29\u5C11\u4E91"][t.id]], ["fans", "\u7403\u8FF7\u4F1A\u4EE3\u8868", ["\u5B8B\u84C9", "\u738B\u5C0F\u6EE1", "\u5F20\u5411\u9633", "\u6C5F\u60A6", "\u4E01\u53CC", "\u5B5F\u826F", "\u9648\u6B4C", "\u9646\u9F50", "\u65B9\u7F07", "\u9AD8\u6210"][t.id]]]) {
-        let key14 = id6 + t.id;
-        s.world.people[key14] ??= { id: key14, job: role, name: name2 };
-      }
-      for (let id6 of [...t.shirts, t.boss, ...t.staff.map((x) => x.id), "board" + t.id, "fans" + t.id]) profile2(L, s, id6);
-    }
+function shiftRel(L, s, e, a, b2, delta2) {
+  if (!a || !b2 || a === b2 || !delta2) return;
+  let was = rel5(s, a, b2), now = clamp41(was + delta2, -2, 2);
+  now !== was && (link(s, a, b2, now * 20 + 50 - bond(s, a, b2), e.title), e.effects.push({ a, b: b2, aName: pName(s, a), bName: pName(s, b2), was, now }));
 }
-function change(L, s, e, a, b2, by) {
-  let was = rel(s, a, b2), now = clamp41(was + by, -2, 2);
-  now !== was && (link(s, a, b2, now * 20 + 50 - bond(s, a, b2), e.title), e.effects.push({ a, b: b2, was, now }));
-}
-function afterMatch(L, s, c, f3, yearDay) {
-  let eligible2 = s.world.clubs[c].shirts, players = f3.lineups[c];
-  for (let a of eligible2) {
-    let q = L.people[a];
-    q && (q.out === f3.id && delete q.out, q.rest && (q.rest = 0));
-  }
-  L.open = L.open.filter((id6) => {
-    let e = L.history[id6 - 1];
-    if (e.c !== c) return !0;
-    let a = e.a, A = L.people[a], row5 = players.find((u) => u[0] === a);
-    if (e.k === "\u5A5A\u793C") {
-      if (e.fixture.id !== f3.id) throw Error("different wedding day");
-      if (e.leave && row5) throw Error("player on leave played");
-      let home2 = c === f3.home, score = home2 ? [f3.result.home, f3.result.away] : [f3.result.away, f3.result.home];
-      e.follow = s.world.clubs[c].name + " " + score.join("\u6BD4") + " " + e.fixture.other + "\u3002" + A.name + (row5 ? "\u51FA\u573A\u3002" : e.leave ? "\u5728\u529E\u5A5A\u793C\u3002" : "\u6CA1\u6709\u51FA\u573A\u3002");
-    } else {
-      if (!eligible2.includes(a) || L.elig[a] === !1) return !0;
-      if (e.k === "\u673A\u4F1A") {
-        if ((e.checks ??= []).push([yearDay, !!row5]), !row5 && --e.left > 0) return !0;
-        delete A.chance, row5 ? delete A.scars[e.coach] : A.scars[e.coach] = e.id, change(L, s, e, a, e.coach, row5 ? 1 : -1), e.follow = A.name + "\u5728\u7EA6\u5B9A\u7684\u7B2C" + e.checks.length + "\u573A" + (row5 ? "\u51FA\u573A\uFF0C\u6559\u7EC3\u5151\u73B0\u627F\u8BFA\u3002" : "\u4ECD\u672A\u51FA\u573A\uFF0C\u6559\u7EC3\u5931\u7EA6\u3002"), !row5 && yearDay < 120 && L.calls.push({ due: yearDay + 1, k: "\u5151\u73B0", parent: id6 });
-      } else {
-        if (!row5) return !0;
-        e.follow = A.name + "\u4E0B\u4E00\u6B21\u51FA\u573A" + (row5[1] ? "\u6253\u8FDB" + row5[1] + "\u7403\u3002" : "\u4ECD\u6CA1\u6709\u8FDB\u7403\u3002");
-      }
-    }
-    return e.followDay = yearDay, !1;
-  });
-}
-function closeLife(L, s) {
-  for (let id6 of L.open) {
-    let e = L.history[id6 - 1];
-    if (e.k === "\u5A5A\u793C") throw Error("missing fixture");
-    e.follow = "\u8D5B\u5B63\u7ED3\u675F\u524D\u6CA1\u6709\u8DB3\u591F\u7684\u540E\u7EED\u51FA\u573A\u8BB0\u5F55\uFF0C\u4E0D\u5224\u5931\u7EA6\u3002", delete L.people[e.a].chance;
-  }
-  if (L.open = [], L.calls.length) throw Error("lost callback");
-  for (let p4 of Object.values(L.people))
-    p4.rest = 0, delete p4.out;
-}
-function reviewLife(L, s) {
-  for (let e of L.history) if (e.review && !e.follow && e.year < s.season) {
-    let dest = s.world.clubs.find((t) => t.shirts.includes(e.a)), ct = s.world.contracts[e.a];
-    if (dest?.id === e.c && e.k === "\u8F6C\u4F1A" && ct?.until >= s.season && L.people[e.a].release?.end >= s.season) continue;
-    e.follow = dest?.id === e.c ? "\u65B0\u5B63\u4ECD\u5728\u539F\u961F\uFF0C\u5408\u540C\u81F3\u7B2C" + ct.until + "\u5B63\u3002" : dest ? "\u65B0\u5B63\u6CE8\u518C\u5728" + dest.name + "\u3002" : "\u65B0\u8D5B\u5B63\u672A\u5728\u8054\u8D5B\u540D\u5355\u4E2D\u3002", e.reviewYear = s.season;
-  }
-}
-
-// src/game/competition/director-events.js
-function draw2(key14) {
-  let z = 2166136261;
-  for (let c of String(key14)) z = Math.imul(z ^ c.charCodeAt(0), 16777619);
-  return z ^= z >>> 16, z = Math.imul(z, 2146121005), z ^= z >>> 15, z = Math.imul(z, 2221713035), z ^= z >>> 16, (z >>> 0) / 4294967296;
-}
-var say = (id6, text) => ({ id: id6, text }), move = (code, text, result) => ({ code, text, result }), weight = (a, score) => {
-  let win, n = -1 / 0;
-  for (let v of a) {
-    let s = score(v);
-    s > n && (win = v, n = s);
-  }
-  return win;
-}, bound2 = (v) => Math.min(0.94, Math.max(0.07, v));
-function room(b2, F, date) {
-  let { seed, team, y, people: people2, coach, squad } = F, ids = Object.keys(squad).filter((i) => squad[i][0] === team && people2[i] && !people2[i].out), D15 = b2.stagecraft ??= { used: {}, ties: {}, log: [], serial: 0 };
-  if (D15.year !== y) {
-    D15.year = y, D15.series = [], D15.briefs = [], D15.warm = 0, D15.cast = [], D15.medium = [], D15.recent = [], D15.log = D15.log.filter((x) => y - x.y < 5);
-    for (let [k, v] of Object.entries(D15.used)) y - v > 12 && delete D15.used[k];
-  }
-  let rnd = (k) => draw2([seed, y, team, date, k].join("|")), name2 = (i) => people2[i]?.name || F.names[i] || b2.people[i]?.name, rel2 = (i, j) => F.rel(i, j) || 0, age2 = (i) => squad[i]?.[2], role = (i) => squad[i]?.[1], last = (k) => y - (D15.used[k] ?? -99), take2 = (list2, key14, f3 = (v) => v[0], gap3 = 5) => weight(list2, (v) => rnd(key14 + ":" + f3(v)) * 2 - Math.max(0, gap3 - last(key14 + "/" + f3(v))) * 3), remember2 = (k, v) => D15.used[k + "/" + v] = y, castScore = (i, k) => rnd(k + i) * 3 - (D15.cast.slice(-3).includes(i) ? 6 : 0) - D15.cast.filter((x) => x === i).length * 1.25, side = (a, goal = "rival", except = []) => weight(ids.filter((i) => i !== a && !except.includes(i)), (i) => {
-    let p4 = people2[i], same = role(i) === role(a);
-    return castScore(i, goal + a) + (goal === "ally" ? rel2(a, i) * 1.6 + p4.care * 0.33 : goal === "rival" ? -rel2(a, i) + (same ? 1 : 0) + p4.firm * 0.36 : p4.direct * 0.33);
-  }), staff = [F.fan, F.assistant, F.chair, F.doctor];
-  return { D: D15, F, b: b2, ids, staff, coach, rnd, name: name2, rel: rel2, age: age2, role, last, take: take2, remember: remember2, castScore, side, P: (id6) => people2[id6], date };
-}
-function mark(C9, key14, a, z) {
-  let { D: D15, remember: remember2 } = C9;
-  D15.serial++, D15.cast.push(a, z), D15.recent.push(key14), remember2("story", key14);
-}
-function evidence(C9, m) {
-  let { b: b2, F, ids, D: D15, age: age2, role, name: N, rnd, castScore, last } = C9, at2 = (i) => m.us.find((r) => r[0] === i), ns = [], add3 = (i, k, text, base3, goals, who = null, source = null) => {
-    if (!ids.includes(i)) return;
-    let A = C9.P(i), urgency = base3 + castScore(i, "case") + rnd(k + i) * 2.4 - (D15.series.some((v) => v.a === i) ? 10 : 0) - (D15.series.some((v) => v.fact === k) ? 7 : 0) - (last("lead/" + k) < 2 ? 2.2 : 0);
-    ns.push({ i, k, text, urgency, goals, who, source });
-  };
-  for (let a of ids) {
-    let p4 = b2.people[a], n = N(a), r = at2(a), q = b2.inYear[a], g = r?.[1] || 0;
-    !r && p4.apps.length >= 3 && p4.apps.slice(-3).every((v) => !v) && add3(a, "missing", n + "\u8FDE\u7EED\u4E09\u573A\u6CA1\u51FA\u573A\u3002", 4.8, ["attention", "proof", "defy"]), !r && q.matches > 0 && add3(a, "dropped", n + "\u672C\u5B63\u5DF2\u7ECF\u8E22\u4E86" + q.matches + "\u573A\uFF0C\u8FD9\u573A\u6CA1\u4E0A\u3002", 3, ["proof", "defy", "freedom"]), r && p4.apps.length >= 3 && p4.apps.slice(-3, -1).every((v) => !v) && add3(a, "return", n + "\u8FDE\u7740\u4E24\u573A\u6CA1\u4E0A\uFF0C\u4ECA\u5929\u7EC8\u4E8E\u8E22\u4E0A\u4E86\u3002", 5, ["attention", "proof", "luck"]), g && role(a) === 3 && p4.priorDry >= 4 && add3(a, "dry", n + "\u6B64\u524D\u8FDE\u7EED" + p4.priorDry + "\u6B21\u51FA\u573A\u6CA1\u8FDB\u7403\uFF0C\u4ECA\u5929\u6253\u7834\u4E86\u8FDB\u7403\u8352\u3002", 6, ["luck", "defy", "credit"]), g && p4.oldOpp?.[m.op] && add3(a, "nemesis", n + "\u53C8\u653B\u7834\u4E86" + F.clubs[m.op] + "\u7684\u7403\u95E8\uFF0C\u4E0A\u56DE\u662F\u5728\u7B2C" + p4.oldOpp[m.op].y + "\u5B63\u3002", 5, ["attention", "defy", "credit"]), g && p4.g === g && add3(a, "first", n + "\u4ECA\u5929\u7B2C\u4E00\u6B21\u5728\u4F60\u624B\u4E0B\u8FDB\u7403\u3002", 5.5, ["credit", "luck", "attention"]), g >= 2 && add3(a, "many", n + "\u4ECA\u5929\u4E00\u573A\u8FDB\u4E86" + g + "\u4E2A\u3002", 5.4, ["credit", "attention", "luck"]), g && add3(a, "score", n + "\u4ECA\u5929\u4E3A\u7403\u961F\u8FDB\u4E86" + g + "\u7403\u3002", 3.9, ["attention", "credit", "freedom"]), r?.[2] && add3(a, "pass", n + "\u4ECA\u5929\u9001\u51FA\u4E86" + r[2] + "\u6B21\u52A9\u653B\u3002", 4.2, ["credit", "proof", "freedom"]), r && role(a) === 3 && p4.dry >= 4 && add3(a, "striker", n + "\u5DF2\u7ECF\u8FDE\u7EED" + p4.dry + "\u6B21\u51FA\u573A\u6CA1\u8FDB\u7403\u4E86\u3002", 4.9, ["proof", "defy", "luck"]), r && role(a) === 0 && add3(a, m.g[1] ? "leak" : "clean", n + "\u4ECA\u5929\u5B88\u95E8\uFF0C\u7403\u961F" + (m.g[1] ? "\u4E22\u4E86" + m.g[1] + "\u7403\u3002" : "\u4E00\u7403\u6CA1\u4E22\u3002"), 4, m.g[1] ? ["proof", "luck", "defy"] : ["credit", "luck", "freedom"]), r && p4.matches % 25 === 0 && add3(a, "record", "\u8FD9\u662F" + n + "\u5728\u4F60\u624B\u4E0B\u7B2C" + p4.matches + "\u6B21\u51FA\u573A\u3002", 7, ["credit", "attention", "freedom"]), r && p4.matches === 1 && add3(a, "new", age2(a) + "\u5C81\u7684" + n + "\u7B2C\u4E00\u6B21\u4E3A\u4F60\u51FA\u573A\u3002", 4.5, ["attention", "proof", "luck"]), r && q.matches >= 4 && q.matches >= b2.games.length * 0.65 && add3(a, "regular", n + "\u5DF2\u7ECF\u51FA\u573A" + q.matches + "\u6B21\uFF0C\u672C\u8D5B\u5B63\u7403\u961F\u4E00\u5171\u8E22\u4E86" + b2.games.length + "\u573A\u3002", 2, ["freedom", "credit", "attention"]), r && add3(a, "age", n + "\u5728\u4ECA\u5929\u7684\u8D5B\u540E\u627E\u5230\u4E86\u4F60\u3002", 0.25, ["freedom", "proof", "attention"]);
-  }
-  for (let d of b2.draft) {
-    let g = m.them.find((r) => r[0] === d.id)?.[1];
-    d.y >= F.y || !g || !at2(d.a) || add3(d.a, "draft", "\u7B2C" + d.y + "\u5B63\u9009\u79C0\u65F6\uFF0C\u4F60\u9009\u4E86" + N(d.a) + "\uFF0C\u540C\u8F6E\u6CA1\u9009" + N(d.id) + "\u3002\u4ECA\u5929" + N(d.id) + "\u66FF\u5BF9\u624B\u8FDB\u4E86" + g + "\u7403\u3002", 11, ["defy", "proof"]);
-  }
-  for (let v of F.acts.slice(-30))
-    v.k === "\u673A\u4F1A" && last("promise/" + v.y + "-" + v.a) > 10 && v.fo?.includes("\u6559\u7EC3\u5931\u7EA6") && at2(v.a) && add3(v.a, "promise", "\u7B2C" + v.y + "\u5B63\uFF0C\u4F60\u6CA1\u5151\u73B0\u7ED9" + N(v.a) + "\u7684\u51FA\u573A\u627F\u8BFA\u3002\u4ECA\u5929\u4ED6\u4E0A\u573A\u4E86\u3002", 7, ["defy", "proof"], null, v.y), v.k === "\u7269\u54C1" && last("resent/" + v.y + "-" + v.a) > 10 && v.fight && ids.includes(v.b) && ids.includes(v.a) && v.a !== v.b && C9.rel(v.a, v.b) <= 0 && add3(v.a, "resent", "\u7B2C" + v.y + "\u5B63\uFF0C" + N(v.a) + "\u548C" + N(v.b) + "\u66FE\u4E3A" + (v.item || "\u4E00\u4EF6\u79C1\u4EBA\u7269\u54C1") + "\u52A8\u8FC7\u624B\u3002\u4E24\u4EBA\u5230\u73B0\u5728\u90FD\u4E0D\u4EB2\u8FD1\u3002", 6, ["defy", "proof"], v.b, v.y);
-  for (let u of D15.log.filter((v) => !v.spent && v.y < F.y && ids.includes(v.loser) && ids.includes(v.winner)))
-    C9.rel(u.loser, u.winner) > 0 || !at2(u.loser) || add3(u.loser, "grudge", "\u7B2C" + u.y + "\u5B63\uFF0C" + N(u.loser) + "\u8F93\u7ED9" + N(u.winner) + "\uFF0C\u6309\u7EA6" + u.penalty + "\u3002\u4ECA\u5929\u4E24\u4EBA\u53C8\u5728\u66F4\u8863\u5BA4\u78B0\u4E0A\u4E86\u3002", 7.7, ["defy", "proof"], u.winner);
-  return ns;
-}
-var proposals = [
-  ["age regular", "visibility", "\u8C01\u5728\u558A\u6211", "audio", "\u6211\u60F3\u8C03\u4E00\u4E0B\u4ECA\u5929\u7684\u573A\u8FB9\u5F55\u97F3\u3002\u70ED\u8EAB\u65F6\u6709\u4EBA\u4E00\u76F4\u558A\u6211\u7684\u5168\u540D\uFF0C\u8FDE\u6211\u5C0F\u540D\u90FD\u77E5\u9053\u3002"],
-  ["age regular", "visibility", "\u66F4\u8863\u5BA4\u7684\u56DE\u58F0", "audio", "\u6211\u5728\u66F4\u8863\u5BA4\u8BD5\u5531\u4E86\u4E24\u53E5\uFF0C\u600E\u4E48\u521A\u624D\u7403\u8FF7\u5728\u901A\u9053\u91CC\u63A5\u7740\u5531\u4E86\u4E0B\u53BB\uFF1F\u80FD\u67E5\u67E5\u9EA6\u514B\u98CE\u5417\uFF1F"],
-  ["regular age", "credit", "\u978B\u5E95\u7684\u7B7E\u540D", "auction", "\u6211\u60F3\u628A\u4ECA\u5929\u7A7F\u7684\u978B\u62CD\u5356\u505A\u516C\u76CA\u3002\u7403\u8FF7\u8981\u6211\u7B7E\u5728\u978B\u5E95\uFF0C\u8BF4\u6015\u522B\u4EBA\u7A7F\u3002"],
-  ["age regular", "visibility", "\u5168\u961F\u7684\u8868\u60C5\u5305", "auction", "\u6709\u4EBA\u60F3\u4E70\u6211\u4ECA\u5929\u90A3\u5F20\u6253\u54C8\u6B20\u7684\u7167\u7247\u505A\u8868\u60C5\u5305\u3002\u6211\u80FD\u62FF\u5B83\u7ED9\u7403\u8FF7\u4F1A\u7B79\u70B9\u94B1\u5417\uFF1F"],
-  ["regular age", "rest", "\u4E00\u8DEF\u65E0\u58F0", "trip", "\u4ECA\u5929\u56DE\u7A0B\u5927\u5DF4\u8BA9\u6211\u9009\u4E00\u6B21\u97F3\u4E50\u884C\u5417\uFF1F\u6211\u51C6\u5907\u4E86\u4E00\u5F20\u4E13\u8F91\uFF0C\u5168\u662F\u96E8\u58F0\u3002"],
-  ["age regular", "rest", "\u8F66\u7A97\u4E0A\u7684\u8DEF\u7EBF", "trip", "\u56DE\u7A0B\u60F3\u8BF7\u53F8\u673A\u7ED5\u4E00\u4E0B\u8DEF\u3002\u76F4\u8D70\u662F\u5BF9\u624B\u7684\u7403\u8FF7\u9152\u5427\uFF0C\u6211\u7A7F\u8FD9\u8EAB\u8863\u670D\u8FC7\u53BB\u4E0D\u592A\u65B9\u4FBF\u3002"],
-  ["age regular", "repair", "\u955C\u5B50\u91CC\u7684\u53F7\u7801", "print", "\u6211\u60F3\u7ED9\u81EA\u5DF1\u7684\u8BAD\u7EC3\u80CC\u5FC3\u5370\u4E2A\u53CD\u8FC7\u6765\u7684\u53F7\u7801\uFF0C\u8FD9\u6837\u770B\u955C\u5B50\u7EC3\u52A8\u4F5C\u624D\u987A\u773C\u3002"],
-  ["regular age", "credit", "\u8D70\u4E22\u7684\u6D17\u8863\u888B", "print", "\u80FD\u5728\u6211\u7684\u6D17\u8863\u888B\u4E0A\u5370\u4E2A\u5927\u5934\u50CF\u5417\uFF1F\u4ECA\u5929\u7B2C\u4E09\u4E2A\u4EBA\u8DDF\u6211\u8BF4\u4ED6\u62FF\u9519\u4E86\u3002"],
-  ["age regular", "visibility", "\u5C0F\u53F7\u7403\u8863", "gift", "\u80FD\u628A\u4ECA\u5929\u7684\u7403\u8863\u7ED9\u573A\u5916\u90A3\u4E2A\u4E3E\u724C\u7684\u5C0F\u5B69\u5417\uFF1F\u4ED6\u7684\u724C\u5B50\u6BD4\u4ED6\u672C\u4EBA\u8FD8\u9AD8\u3002"],
-  ["regular age", "rest", "\u88AB\u76EF\u4E0A\u7684\u9760\u6795", "gift", "\u6211\u60F3\u62FF\u4E00\u53EA\u5927\u5DF4\u4E0A\u7684\u961F\u5FBD\u9760\u6795\u56DE\u5BB6\u3002\u8D5B\u540E\u6211\u5728\u8F66\u4E0A\u6BD4\u5728\u5BB6\u91CC\u7761\u5F97\u719F\u3002"],
-  ["age regular", "visibility", "\u8BA4\u9519\u4EBA", "correction", "\u573A\u5916\u6709\u7403\u8FF7\u7BA1\u6211\u53EB\u961F\u53CB\u7684\u540D\u5B57\uFF0C\u8FD8\u8981\u6211\u7B7E\u5728\u4ED6\u7167\u7247\u4E0A\u3002\u80FD\u5E2E\u6211\u6F84\u6E05\u4E00\u4E0B\u5417\uFF1F"],
-  ["age regular", "visibility", "\u6211\u6CA1\u9000\u5F79", "correction", "\u4ECA\u5929\u7403\u8FF7\u95EE\u6211\u9000\u5F79\u540E\u7684\u751F\u6D3B\u600E\u4E48\u6837\u3002\u6211\u624D\u53D1\u73B0\u5C55\u9986\u628A\u6211\u653E\u8FDB\u4E86\u540D\u5BBF\u5899\u3002\u80FD\u628A\u6211\u6458\u4E0B\u6765\u5417\uFF1F"],
-  ["pass", "credit", "\u52A9\u653B\u6536\u636E", "print", "\u6BCF\u9001\u4E00\u6B21\u52A9\u653B\u5C31\u7ED9\u6211\u5370\u5F20\u6536\u636E\u5427\u3002\u4E0B\u6B21\u5C04\u624B\u8BF4\u6CA1\u4EBA\u7ED9\u4ED6\u4F20\u7403\uFF0C\u6211\u597D\u62FF\u7ED9\u4ED6\u770B\u3002"],
-  ["missing dropped", "minutes", "\u9690\u5F62\u4EBA", "correction", "\u6211\u4ECA\u5929\u53C8\u6CA1\u4E0A\u573A\uFF0C\u53EF\u7403\u8FF7\u7ED9\u6211\u7684\u8D5B\u540E\u8BC4\u5206\u6392\u8FDB\u4E86\u524D\u4E09\u3002\u80FD\u544A\u8BC9\u4ED6\u4EEC\u6211\u4E00\u76F4\u5750\u5728\u573A\u8FB9\u5417\uFF1F"],
-  ["leak", "repair", "\u5230\u5E95\u8C01\u558A\u7684", "audio", "\u4ECA\u5929\u5B88\u95E8\u65F6\u6211\u542C\u89C1\u6709\u4EBA\u5728\u558A\u201C\u51FA\u6765\u201D\uFF0C\u8FD8\u4EE5\u4E3A\u662F\u81EA\u5BB6\u540E\u536B\u3002\u6211\u80FD\u542C\u4E00\u4E0B\u5F53\u65F6\u7684\u5F55\u97F3\u5417\uFF1F"],
-  ["clean", "credit", "\u4E00\u573A\u6CA1\u7528\u4E0A\u7684\u4E1C\u897F", "auction", "\u6211\u60F3\u628A\u521A\u624D\u6CA1\u6D3E\u4E0A\u7528\u573A\u7684\u5907\u7528\u624B\u5957\u62FF\u53BB\u4E49\u5356\u3002\u4F60\u8BF4\u80FD\u4E0D\u80FD\u5199\u201C\u96F6\u5C01\u7EAA\u5FF5\uFF0C\u4E5D\u6210\u4E5D\u65B0\u201D\uFF1F"],
-  ["missing dropped", "visibility", "\u6CA1\u7A7F\u810F\u7684\u7403\u8863", "gift", "\u4ECA\u5929\u6CA1\u8F6E\u5230\u6211\u4E0A\u573A\u3002\u90A3\u4EF6\u6CA1\u7A7F\u7684\u6BD4\u8D5B\u7403\u8863\u80FD\u4E0D\u80FD\u7ED9\u4E00\u76F4\u5728\u66FF\u8865\u5E2D\u540E\u9762\u7ED9\u6211\u52A0\u6CB9\u7684\u7403\u8FF7\uFF1F"],
-  ["striker", "escape", "\u8D8A\u8D70\u8D8A\u8FDC", "trip", "\u4ECA\u5929\u56DE\u7A0B\u80FD\u4E0D\u80FD\u4ECE\u53E6\u4E00\u9053\u95E8\u4E0A\u8F66\uFF1F\u6BCF\u56DE\u8D70\u6B63\u95E8\u90FD\u6709\u4EBA\u95EE\u6211\u4E0B\u4E00\u7403\u662F\u54EA\u5E74\u3002"],
-  ["many first dry score nemesis", "credit", "\u7B7E\u540D\u7403\u53BB\u54EA\u4E86", "auction", "\u6211\u60F3\u628A\u4E00\u9897\u5168\u961F\u7B7E\u540D\u7684\u7403\u62FF\u53BB\u4E49\u5356\u3002\u4ECA\u5929\u6211\u8FDB\u4E86\u7403\uFF0C\u603B\u7B97\u53EF\u4EE5\u628A\u540D\u5B57\u7B7E\u5728\u6B63\u9762\u4E86\u5427\uFF1F"],
-  // Required evidence, goal, distinctive action, resources, first-person request.
-  ["missing dropped promise", "minutes", "\u501F\u6211\u4E00\u4EF6\u80CC\u5FC3", "review bench", "\u961F\u5185\u5BF9\u6297\u8D5B\u8BA9\u6211\u7A7F\u4E3B\u529B\u80CC\u5FC3\u8E22\u4E00\u8282\u5427\u3002\u6211\u5230\u5E95\u8DDF\u4E0D\u8DDF\u5F97\u4E0A\u4ED6\u4EEC\uFF0C\u8BD5\u4E00\u6B21\u5C31\u77E5\u9053\u4E86\u3002"],
-  ["missing dropped promise", "minutes", "\u66FF\u8865\u5E2D\u7684\u8003\u9898", "review bench", "\u7ED9\u6211\u4E00\u4EFD\u548C\u4E3B\u529B\u4E00\u6837\u7684\u6218\u672F\u8003\u9898\uFF0C\u540D\u5B57\u7CCA\u4E0A\u518D\u6253\u5206\u3002"],
-  ["missing dropped", "visibility", "\u6BD4\u8D5B\u65E5\u7B2C\u4E8C\u73B0\u573A", "screen bench", "\u8D5B\u524D\u62CD\u4E00\u6BB5\u66FF\u8865\u70ED\u8EAB\u5427\u3002\u6211\u5988\u6BCF\u5468\u90FD\u770B\u76F4\u64AD\uFF0C\u4EE5\u4E3A\u6211\u5DF2\u7ECF\u8F9E\u804C\u4E86\u3002"],
-  ["missing dropped", "minutes", "\u6211\u8981\u8E22\u5BF9\u9762", "bench review", "\u4E0B\u6B21\u6F14\u7EC3\u5BF9\u624B\u7684\u6253\u6CD5\u8BA9\u6211\u5E26\u90A3\u4E00\u7EC4\u3002\u8981\u662F\u4E3B\u529B\u8F93\u4E86\uFF0C\u80FD\u542C\u6211\u8BF4\u4E94\u5206\u949F\u5417\uFF1F"],
-  ["promise", "account", "\u767D\u7EB8\u9ED1\u5B57", "office", "\u4EE5\u540E\u8C08\u51FA\u573A\u80FD\u7559\u4E2A\u53CC\u65B9\u7B7E\u5B57\u7684\u526F\u672C\u5417\uFF1F\u4E0A\u56DE\u60A8\u8BF4\u8FC7\u7684\u8BDD\uFF0C\u6211\u6CA1\u6CD5\u62FF\u51FA\u6765\u3002"],
-  ["draft", "account", "\u9009\u79C0\u90A3\u4E00\u9875", "office screen", "\u80FD\u628A\u5F53\u5E74\u9009\u6211\u7684\u90A3\u6BB5\u7403\u63A2\u8BC4\u8BED\u627E\u51FA\u6765\u5417\uFF1F\u6211\u60F3\u77E5\u9053\uFF0C\u60A8\u5F53\u65F6\u770B\u4E2D\u4E86\u6211\u54EA\u4E00\u70B9\u3002"],
-  ["draft", "proof", "\u540C\u4E00\u5C4A\u7684\u4E24\u4E2A\u4EBA", "review", "\u628A\u6211\u4FE9\u4ECA\u5929\u7684\u5F55\u50CF\u653E\u5728\u4E00\u8D77\u770B\u5427\u3002\u4ED6\u8FDB\u4E86\u7403\uFF0C\u6211\u60F3\u77E5\u9053\u9664\u4E86\u90A3\u4E00\u811A\u8FD8\u5DEE\u5728\u54EA\u513F\u3002"],
-  ["grudge resent", "boundary", "\u4E24\u628A\u94A5\u5319", "kit bench", "\u7ED9\u6211\u6362\u4E2A\u67DC\u5B50\u5427\u3002\u6211\u4E0D\u60F3\u518D\u8DDF\u4ED6\u78B0\u9762\u65F6\u8FD8\u5F97\u8BA9\u4ED6\u632A\u4E00\u4E0B\u80F3\u818A\u3002"],
-  ["grudge resent", "account", "\u7B7E\u6536\u7C3F", "office kit", "\u4EE5\u540E\u6211\u4FE9\u501F\u4E1C\u897F\u90FD\u5F97\u7B7E\u5B57\uFF0C\u53E3\u5934\u8BF4\u7684\u4E0D\u7B97\u3002\u8FD9\u56DE\u8FDE\u7B14\u6211\u4E5F\u81EA\u5DF1\u5E26\u3002"],
-  ["striker", "proof", "\u95E8\u524D\u7684\u6700\u540E\u4E00\u811A", "review", "\u628A\u6211\u6700\u8FD1\u51E0\u573A\u5728\u7981\u533A\u91CC\u7684\u8DD1\u4F4D\u526A\u51FA\u6765\u3002\u771F\u662F\u6211\u8DD1\u4E0D\u5230\u70B9\u4E0A\uFF0C\u6211\u8BA4\u3002"],
-  ["striker", "escape", "\u522B\u518D\u6570\u4E86", "screen office", "\u80FD\u8BA9\u961F\u520A\u522B\u518D\u5199\u6211\u591A\u4E45\u6CA1\u8FDB\u7403\u4E86\u5417\uFF1F\u6211\u7238\u4E00\u770B\u6807\u9898\u5C31\u77E5\u9053\u4ECA\u5929\u8BE5\u4E0D\u8BE5\u7ED9\u6211\u6253\u7535\u8BDD\u3002"],
-  ["striker", "luck", "\u90A3\u53CC\u9000\u5F79\u7684\u978B", "kit ritual", "\u6211\u60F3\u628A\u65E7\u7403\u978B\u4ECE\u4FF1\u4E50\u90E8\u5C55\u67DC\u91CC\u62FF\u56DE\u6765\u3002\u54EA\u6015\u5C31\u7A7F\u7740\u70ED\u8EAB\uFF0C\u6211\u4E5F\u60F3\u6362\u6362\u8FD0\u6C14\u3002"],
-  ["striker", "proof", "\u8FDB\u7403\u624D\u5F00\u5F20", "meal pledge", "\u6211\u51FA\u94B1\u8BA2\u4E2A\u86CB\u7CD5\uFF0C\u4E0B\u4E00\u573A\u6211\u8FDB\u4E86\u7403\u624D\u80FD\u5207\u3002\u5148\u522B\u5199\u65E5\u671F\uFF0C\u62DC\u6258\u4E86\u3002"],
-  ["leak", "repair", "\u95E8\u540E\u90A3\u53F0\u673A\u5668", "review kit", "\u4E0B\u573A\u70ED\u8EAB\u65F6\u628A\u8BAD\u7EC3\u6444\u50CF\u673A\u67B6\u5230\u95E8\u540E\u5427\u3002\u6211\u60F3\u770B\u6E05\u695A\u81EA\u5DF1\u5F80\u54EA\u8FB9\u591A\u8FC8\u4E86\u90A3\u4E00\u6B65\u3002"],
-  ["leak", "repair", "\u5899\u4ECE\u54EA\u513F\u6F0F\u7684", "review", "\u6211\u60F3\u628A\u540E\u9632\u7EBF\u53EB\u6765\u590D\u76D8\u4E22\u7403\u3002\u6211\u8981\u662F\u558A\u9519\u4E86\uFF0C\u5927\u5BB6\u90FD\u80FD\u542C\u89C1\u3002"],
-  ["leak", "proof", "\u96F6\u5C01\u624D\u4E0B\u9505", "meal pledge", "\u4E0B\u573A\u6211\u5B88\u95E8\u4E0D\u4E22\u7403\uFF0C\u6211\u4EB2\u81EA\u7ED9\u540E\u9632\u7EBF\u505A\u5BB5\u591C\u3002\u8C01\u5E2E\u6211\u628A\u98DF\u5802\u501F\u4E0B\u6765\uFF1F"],
-  ["leak", "escape", "\u7403\u95E8\u91CC\u7684\u9EA6\u514B\u98CE", "screen", "\u628A\u7403\u95E8\u540E\u90A3\u8DEF\u6536\u97F3\u4ECE\u82B1\u7D6E\u91CC\u5173\u6389\u884C\u5417\uFF1F\u6211\u558A\u7684\u662F\u4EBA\u540D\uFF0C\u542C\u7740\u50CF\u5728\u9A82\u4EBA\u3002"],
-  ["clean", "credit", "\u6CA1\u4EBA\u4E0A\u955C\u7684\u90A3\u534A\u8FB9", "screen", "\u8FD9\u6B21\u96F6\u5C01\u80FD\u7ED9\u540E\u536B\u4EEC\u505A\u4E2A\u96C6\u9526\u5417\uFF1F\u6BCF\u6B21\u90FD\u4ECE\u6211\u6251\u7403\u90A3\u4E00\u79D2\u5F00\u59CB\u526A\uFF0C\u4ED6\u4EEC\u767D\u8DD1\u4E86\u3002"],
-  ["clean", "credit", "\u624B\u5957\u4E0A\u8FD8\u6709\u4F4D\u7F6E", "kit", "\u80FD\u628A\u4ECA\u5929\u8FD9\u526F\u624B\u5957\u9001\u8FDB\u5C55\u67DC\u5417\uFF1F\u540E\u536B\u4EEC\u90FD\u5F97\u7B7E\u540D\uFF0C\u5730\u65B9\u4E0D\u591F\u6211\u5C31\u53EA\u7B7E\u59D3\u3002"],
-  ["clean", "luck", "\u95E8\u5C06\u7684\u6D17\u8863\u888B", "kit ritual", "\u8FD9\u4EF6\u96F6\u5C01\u7684\u7403\u8863\u8BA9\u6211\u5355\u72EC\u4FDD\u7BA1\u5230\u4E0B\u6B21\u70ED\u8EAB\u884C\u5417\uFF1F\u6D17\u80AF\u5B9A\u6D17\uFF0C\u6211\u81EA\u5DF1\u76EF\u7740\u6D17\u3002"],
-  ["clean", "credit", "\u540E\u536B\u4E13\u684C", "meal", "\u6211\u60F3\u5728\u9910\u5385\u8BF7\u4ECA\u5929\u5E2E\u6211\u96F6\u5C01\u7684\u961F\u53CB\u5403\u996D\u3002\u524D\u950B\u95FB\u7740\u5473\u6765\u4E86\u4E5F\u5F97\u81EA\u5DF1\u638F\u94B1\u3002"],
-  ["new", "visibility", "\u7B2C\u4E00\u6B21\u70B9\u540D", "screen", "\u4E0B\u671F\u961F\u520A\u80FD\u628A\u6211\u7684\u540D\u5B57\u6807\u4E2A\u8BFB\u97F3\u5417\uFF1F\u770B\u53F0\u4E0A\u81F3\u5C11\u558A\u51FA\u4E86\u4E09\u4E2A\u7248\u672C\u3002"],
-  ["new", "credit", "\u7B2C\u4E00\u6B21\u68C0\u7968", "kit", "\u4ECA\u5929\u90A3\u5F20\u51FA\u573A\u540D\u5355\u7684\u539F\u4EF6\u80FD\u5F52\u6211\u5417\uFF1F\u6211\u60F3\u88F1\u8D77\u6765\uFF0C\u5C31\u6302\u5728\u95F9\u949F\u4E0A\u9762\u3002"],
-  ["return new", "minutes", "\u518D\u8E22\u4E00\u904D", "review", "\u4ECA\u5929\u4E0A\u573A\u65F6\uFF0C\u6211\u603B\u62C5\u5FC3\u81EA\u5DF1\u8DD1\u9519\u5730\u65B9\u3002\u80FD\u628A\u6211\u4ECA\u5929\u8DD1\u8FC7\u7684\u8DEF\u7EBF\u6295\u5230\u6218\u672F\u677F\u4E0A\u5417\uFF1F"],
-  ["new", "visibility", "\u66FF\u6211\u4ECB\u7ECD\u4E00\u4E0B", "bench ritual", "\u80FD\u8BA9\u6211\u5728\u66F4\u8863\u5BA4\u6B63\u5F0F\u4ECB\u7ECD\u4E00\u4E0B\u81EA\u5DF1\u5417\uFF1F\u521A\u624D\u5927\u5BB6\u53EB\u6211\u65B0\u6765\u7684\uFF0C\u8FDE\u6211\u81EA\u5DF1\u90FD\u5FEB\u4E60\u60EF\u4E86\u3002"],
-  ["dry", "luck", "\u539F\u5C01\u4E0D\u52A8", "ritual kit", "\u4E0B\u573A\u70ED\u8EAB\u80FD\u7167\u4ECA\u5929\u7684\u987A\u5E8F\u6446\u8BAD\u7EC3\u5668\u6750\u5417\uFF1F\u597D\u4E0D\u5BB9\u6613\u8FDB\u4E86\u4E00\u4E2A\uFF0C\u6211\u60F3\u5C11\u6539\u4E00\u6837\u7B97\u4E00\u6837\u3002"],
-  ["dry", "credit", "\u53D6\u6D88\u5012\u8BA1\u65F6", "screen", "\u4ECA\u5929\u7EC8\u4E8E\u8FDB\u7403\u4E86\u3002\u961F\u520A\u80FD\u628A\u6211\u7684\u8FDB\u7403\u8352\u4E13\u680F\u6362\u6210\u8FDB\u7403\u96C6\u9526\u5417\uFF1F\u54EA\u6015\u53EA\u591F\u653E\u4E00\u904D\u6162\u52A8\u4F5C\u3002"],
-  ["first many dry score nemesis", "credit", "\u7403\u8863\u4E0A\u7684\u8349\u5370", "kit", "\u6211\u60F3\u628A\u4ECA\u5929\u8FD9\u4EF6\u8FDB\u7403\u7403\u8863\u9001\u7ED9\u770B\u53F0\u4E0A\u7684\u5C0F\u7403\u8FF7\u3002\u6D17\u6389\u8349\u5370\u4ED6\u53EF\u80FD\u5C31\u4E0D\u4FE1\u662F\u8FD9\u4EF6\u4E86\u3002"],
-  ["first many dry score nemesis", "credit", "\u8C01\u5148\u62B1\u5230\u6211", "screen", "\u8FDB\u7403\u90A3\u6BB5\u5F55\u50CF\u80FD\u591A\u7559\u4E94\u79D2\u5417\uFF1F\u6211\u7B54\u5E94\u628A\u7B2C\u4E00\u4E2A\u51B2\u8FC7\u6765\u62B1\u6211\u7684\u961F\u53CB\u4E5F\u653E\u8FDB\u6D77\u62A5\u91CC\u3002"],
-  ["first many dry score nemesis", "visibility", "\u5E7F\u64AD\u5458\u6B47\u4E00\u8F6E", "screen ritual", "\u4E0B\u6B21\u6211\u8FDB\u7403\uFF0C\u73B0\u573A\u5E7F\u64AD\u80FD\u8BA9\u6211\u81EA\u5DF1\u6765\u558A\u540D\u5B57\u5417\uFF1F\u6211\u5DF2\u7ECF\u5F55\u597D\u4E09\u79CD\u957F\u5EA6\u4E86\u3002"],
-  ["first many dry score nemesis", "credit", "\u8FDB\u7403\u83DC\u5355", "meal", "\u4ECA\u5929\u8FDB\u7403\u6211\u8BF7\u5BA2\uFF0C\u80FD\u501F\u98DF\u5802\u5F00\u4E00\u684C\u5417\uFF1F\u5927\u5BB6\u70B9\u83DC\u7684\u65F6\u5019\u522B\u6309\u6211\u7684\u7A0E\u524D\u5DE5\u8D44\u7B97\u3002"],
-  ["first many dry score nemesis", "proof", "\u518D\u6765\u4E00\u4E2A", "pledge kit", "\u8FD9\u53CC\u8FDB\u7403\u7684\u978B\u5148\u522B\u6536\u8FDB\u7EAA\u5FF5\u67DC\u3002\u4E0B\u4E00\u573A\u6211\u518D\u8FDB\u4E00\u4E2A\uFF0C\u5C31\u628A\u5B83\u6350\u7ED9\u7403\u8FF7\u4F1A\u3002"],
-  ["pass", "credit", "\u63D0\u524D\u4E09\u79D2", "screen review", "\u56DE\u653E\u80FD\u4ECE\u6211\u4F20\u7403\u65F6\u5F00\u59CB\u5417\uFF1F\u6BCF\u6B21\u770B\u96C6\u9526\uFF0C\u6211\u90FD\u50CF\u662F\u8DD1\u6765\u548C\u5C04\u624B\u5408\u5F71\u7684\u3002"],
-  ["pass", "credit", "\u6700\u540E\u4E00\u4F20\u4E5F\u6709\u4EFD", "kit office", "\u8FDB\u7403\u7EAA\u5FF5\u7403\u4E0A\u80FD\u7559\u4E2A\u52A9\u653B\u8005\u7684\u7B7E\u540D\u4F4D\u5417\uFF1F\u6211\u4E0D\u60F3\u518D\u7B7E\u5728\u6C14\u5634\u4E0A\u4E86\u3002"],
-  ["pass", "credit", "\u7ED9\u4F20\u7403\u4EBA\u7684\u8336", "meal", "\u6211\u60F3\u8BF7\u4ECA\u5929\u7ED9\u961F\u53CB\u505A\u7403\u7684\u4EBA\u559D\u4E0B\u5348\u8336\u3002\u80FD\u501F\u9910\u5385\u7684\u5305\u95F4\u5417\uFF1F\u4E0D\u8BB8\u53EA\u770B\u8FDB\u7403\u699C\u53D1\u8BF7\u5E16\u3002"],
-  ["pass", "proof", "\u518D\u5582\u4E00\u811A", "review pledge", "\u4E0B\u573A\u6211\u518D\u52A9\u653B\u4E00\u6B21\uFF0C\u5C31\u7ED9\u5C0F\u961F\u5458\u8BB2\u4E00\u5802\u4F20\u7403\u8BFE\u3002\u80FD\u5148\u501F\u5757\u6218\u672F\u677F\u5907\u8BFE\u5417\uFF1F"],
-  ["regular record", "rest", "\u514D\u6253\u6270\u7684\u5EA7\u4F4D", "bench", "\u8DDF\u961F\u8DD1\u4E86\u8FD9\u4E48\u591A\u8D9F\uFF0C\u80FD\u5728\u5927\u5DF4\u4E0A\u7559\u4E2A\u5B89\u9759\u7684\u5EA7\u4F4D\u5417\uFF1F\u6211\u6BCF\u56DE\u7761\u7740\u90FD\u5F97\u88AB\u53EB\u8D77\u6765\u5531\u6B4C\u3002"],
-  ["regular record", "rest", "\u4E00\u987F\u6E05\u51C0\u996D", "meal", "\u6700\u8FD1\u6BD4\u8D5B\u591A\uFF0C\u6211\u60F3\u5728\u9910\u5385\u5212\u4E00\u5F20\u4E0D\u8C08\u8DB3\u7403\u7684\u684C\u5B50\u3002\u8FDE\u76D0\u7F50\u90FD\u522B\u62FF\u6765\u6392\u9635\u3002"],
-  ["regular record", "rest", "\u8033\u673A\u516C\u7EA6", "office bench", "\u8DDF\u961F\u8FD9\u4E48\u591A\u573A\uFF0C\u6211\u5C31\u6C42\u4E00\u4E2A\u89C4\u5B9A\u3002\u56DE\u7A0B\u5927\u5DF4\u4E0A\uFF0C\u60F3\u542C\u81EA\u5DF1\u8FDB\u7403\u89E3\u8BF4\u7684\u5FC5\u987B\u6234\u8033\u673A\u3002"],
-  ["regular record", "rest", "\u628A\u51B0\u6876\u501F\u6211", "kit", "\u6211\u60F3\u501F\u4E2A\u6298\u53E0\u51B0\u6876\u505A\u6062\u590D\u3002\u516C\u7528\u7684\u90A3\u4E2A\u6BCF\u6B21\u6392\u5230\u6211\u65F6\uFF0C\u90A3\u6876\u6C34\u5DF2\u7ECF\u9002\u5408\u517B\u9C7C\u4E86\u3002"],
-  ["regular record", "credit", "\u51FA\u52E4\u5956", "office", "\u7ED9\u7ECF\u5E38\u4E0A\u573A\u7684\u4EBA\u7559\u4E00\u4EFD\u76D6\u7AE0\u7684\u51FA\u52E4\u8BB0\u5F55\u884C\u5417\uFF1F\u5BB6\u91CC\u4EBA\u8FD8\u4EE5\u4E3A\u6211\u6BCF\u5468\u5C31\u4E0A\u4E5D\u5341\u5206\u949F\u73ED\u3002"],
-  ["record", "credit", "\u4E00\u5F20\u957F\u7968", "screen kit", "\u80FD\u628A\u6211\u8FD9\u4E9B\u573A\u6B21\u7684\u6BD4\u8D5B\u7968\u62FC\u6210\u4E00\u5F20\u6D77\u62A5\u5417\uFF1F\u7559\u70B9\u7A7A\uFF0C\u6211\u8FD8\u6253\u7B97\u7EE7\u7EED\u8E22\u3002"],
-  ["new age", "visibility", "\u6211\u6709\u540D\u5B57", "bench office", "\u80FD\u7ED9\u66F4\u8863\u5BA4\u6BCF\u4E2A\u67DC\u5B50\u8D34\u4E0A\u540D\u5B57\u5417\uFF1F\u4ECA\u5929\u53C8\u6709\u4EBA\u628A\u6211\u53EB\u6210\u4E86\u6211\u7684\u53F7\u7801\u3002"],
-  ["age regular", "repair", "\u8BAD\u7EC3\u573A\u7684\u523B\u5EA6", "review kit", "\u6211\u60F3\u501F\u51E0\u53EA\u6807\u5FD7\u6876\u590D\u76D8\u4ECA\u5929\u7684\u8DD1\u4F4D\u3002\u521A\u624D\u7528\u77FF\u6CC9\u6C34\u74F6\u6392\u4E86\u4E00\u904D\uFF0C\u6392\u5230\u4E00\u534A\u8BA9\u4EBA\u559D\u4E86\u3002"],
-  ["age regular", "repair", "\u4ECE\u770B\u53F0\u518D\u770B\u4E00\u6B21", "review screen", "\u6211\u60F3\u542C\u4E00\u904D\u4ECA\u5929\u7684\u770B\u53F0\u5F55\u97F3\u3002\u573A\u4E0A\u542C\u4E0D\u6E05\u961F\u53CB\u558A\u8BDD\uFF0C\u60F3\u77E5\u9053\u662F\u54EA\u4E00\u6BB5\u52A9\u5A01\u58F0\u76D6\u8FC7\u53BB\u7684\u3002"],
-  ["age regular", "visibility", "\u7403\u661F\u5361\u4E0A\u7684\u8EAB\u9AD8", "office screen", "\u80FD\u7ED9\u6211\u66F4\u65B0\u4E00\u4E0B\u5B98\u7F51\u8D44\u6599\u5417\uFF1F\u4ECA\u5929\u8D5B\u524D\u4ECB\u7ECD\u6211\u7684\u8EAB\u9AD8\uFF0C\u6BD4\u961F\u533B\u521A\u91CF\u7684\u591A\u4E86\u534A\u4E2A\u5934\u3002"],
-  ["age regular", "rest", "\u7ED9\u817F\u7559\u4E2A\u4F4D\u7F6E", "bench kit", "\u8E22\u5B8C\u8FD9\u573A\u6211\u53EA\u60F3\u4F38\u76F4\u817F\u5750\u4E00\u4F1A\u513F\u3002\u80FD\u628A\u5927\u5DF4\u524D\u6392\u90A3\u4E24\u7BB1\u996E\u6599\u642C\u8D70\u5417\uFF1F"],
-  ["age regular", "rest", "\u6563\u573A\u4E4B\u540E", "meal", "\u80FD\u7ED9\u8D5B\u540E\u7559\u4E0B\u6765\u505A\u6062\u590D\u7684\u4EBA\u7559\u4E00\u9505\u70ED\u996D\u5417\uFF1F\u4ECA\u5929\u6211\u56DE\u6765\u65F6\u53EA\u5269\u83DC\u5355\u4E86\u3002"],
-  ["age regular", "repair", "\u6162\u4E00\u70B9\u7684\u590D\u76D8", "review", "\u6211\u60F3\u628A\u4ECA\u5929\u7684\u6BD4\u8D5B\u6162\u653E\u770B\u4E00\u904D\u3002\u4E0A\u56DE\u52A9\u6559\u6309\u4E24\u500D\u901F\u653E\uFF0C\u8BF4\u8FD9\u6837\u770B\u6211\u542F\u52A8\u5FEB\u591A\u4E86\u3002"],
-  ["age regular", "visibility", "\u7403\u5458\u901A\u9053\u5408\u7167", "screen", "\u8D5B\u524D\u7403\u5458\u901A\u9053\u7684\u7167\u7247\u80FD\u91CD\u9009\u4E00\u5F20\u5417\uFF1F\u8FD9\u5F20\u6211\u7684\u8138\u521A\u597D\u88AB\u88C1\u5224\u7684\u65D7\u5B50\u6321\u4F4F\u4E86\u3002"],
-  ["age regular", "rest", "\u6700\u540E\u4E00\u73ED\u8F66", "office", "\u8D5B\u540E\u73ED\u8F66\u53D1\u8F66\u65F6\u95F4\u80FD\u5199\u5728\u767D\u677F\u4E0A\u5417\uFF1F\u6211\u4ECA\u5929\u521A\u6D17\u5B8C\u5934\uFF0C\u53F8\u673A\u5DF2\u7ECF\u6309\u4E86\u4E09\u904D\u5587\u53ED\u3002"],
-  ["age regular", "repair", "\u53E6\u4E00\u53EA\u811A", "kit review", "\u6211\u60F3\u501F\u8BAD\u7EC3\u7528\u7684\u5F39\u529B\u7EF3\u7EC3\u7EC3\u5F31\u4FA7\u811A\u3002\u4ECA\u5929\u4E24\u53EA\u811A\u50CF\u662F\u4E34\u65F6\u7EC4\u7684\u961F\u3002"],
-  ["age regular", "rest", "\u8D5B\u540E\u50A8\u7269\u67DC", "kit", "\u80FD\u7ED9\u6211\u7684\u6E7F\u7403\u8863\u627E\u4E2A\u5355\u72EC\u7684\u667E\u8863\u67B6\u5417\uFF1F\u4ECA\u5929\u6536\u5305\u7684\u65F6\u5019\u6211\u7684\u5E72\u8863\u670D\u4E5F\u80FD\u62E7\u51FA\u6C34\u3002"]
-].map(([facts, goal, id6, tags, ask]) => ({ facts: facts.split(" "), goal, id: id6, tags: tags.split(" "), ask })), obstacles = [
-  ["audio", "audio", "assistant", "care"],
-  ["auction", "auction", "fan", "aim"],
-  ["trip", "trip", "assistant", "direct"],
-  ["print", "print", "chair", "aim"],
-  ["gift", "gift", "assistant", "duty"],
-  ["correction", "correction", "fan", "care"],
-  ["consent", "screen", "assistant", "duty"],
-  ["sponsor", "screen", "chair", "aim"],
-  ["voice", "screen", "fan", "direct"],
-  ["cut", "screen review", "assistant", "firm"],
-  ["schedule", "review", "assistant", "duty"],
-  ["blind", "review", "assistant", "firm"],
-  ["custody", "kit", "assistant", "duty"],
-  ["rent", "kit", "chair", "aim"],
-  ["service", "meal", "chair", "duty"],
-  ["bill", "meal", "chair", "aim"],
-  ["queue", "meal bench", "assistant", "care"],
-  ["vote", "bench ritual", "assistant", "direct"],
-  ["exception", "office bench", "chair", "firm"],
-  ["minutes", "office", "assistant", "duty"],
-  ["trial", "office ritual", "assistant", "care"],
-  ["pledge", "pledge", "assistant", "firm"],
-  ["ritual", "ritual", "assistant", "duty"],
-  ["swap", "review bench", "assistant", "care"],
-  ["tag", "kit", "assistant", "direct"],
-  ["partner", "review ritual", "assistant", "care"]
-].map(([id6, tags, job, trait]) => ({ id: id6, tags: tags.split(" "), job, trait })), narrow = {
-  \u8FDB\u7403\u624D\u5F00\u5F20: "pledge",
-  \u96F6\u5C01\u624D\u4E0B\u9505: "pledge",
-  \u518D\u6765\u4E00\u4E2A: "pledge",
-  \u518D\u5582\u4E00\u811A: "pledge",
-  \u4E24\u628A\u94A5\u5319: "exception vote",
-  \u7B7E\u6536\u7C3F: "exception minutes",
-  \u9009\u79C0\u90A3\u4E00\u9875: "minutes",
-  \u540C\u4E00\u5C4A\u7684\u4E24\u4E2A\u4EBA: "schedule cut",
-  \u6BD4\u8D5B\u65E5\u7B2C\u4E8C\u73B0\u573A: "sponsor voice",
-  \u6CA1\u4EBA\u4E0A\u955C\u7684\u90A3\u534A\u8FB9: "cut voice sponsor",
-  \u4E00\u5F20\u957F\u7968: "sponsor voice",
-  \u522B\u518D\u6570\u4E86: "voice minutes",
-  \u7403\u95E8\u91CC\u7684\u9EA6\u514B\u98CE: "consent minutes",
-  \u628A\u51B0\u6876\u501F\u6211: "custody",
-  \u7ED9\u817F\u7559\u4E2A\u4F4D\u7F6E: "vote",
-  \u8D5B\u540E\u50A8\u7269\u67DC: "custody rent",
-  \u7B2C\u4E00\u6B21\u68C0\u7968: "custody",
-  \u90A3\u53CC\u9000\u5F79\u7684\u978B: "custody",
-  \u7403\u8863\u4E0A\u7684\u8349\u5370: "custody",
-  \u624B\u5957\u4E0A\u8FD8\u6709\u4F4D\u7F6E: "tag custody",
-  \u539F\u5C01\u4E0D\u52A8: "ritual",
-  \u5E7F\u64AD\u5458\u6B47\u4E00\u8F6E: "voice sponsor",
-  \u66FF\u6211\u4ECB\u7ECD\u4E00\u4E0B: "vote",
-  \u6700\u540E\u4E00\u4F20\u4E5F\u6709\u4EFD: "minutes exception",
-  \u514D\u6253\u6270\u7684\u5EA7\u4F4D: "vote queue",
-  \u4ECE\u770B\u53F0\u518D\u770B\u4E00\u6B21: "schedule cut",
-  \u7B2C\u4E00\u6B21\u70B9\u540D: "voice minutes",
-  \u7403\u661F\u5361\u4E0A\u7684\u8EAB\u9AD8: "minutes",
-  \u95E8\u540E\u90A3\u53F0\u673A\u5668: "custody rent",
-  \u7ED9\u4F20\u7403\u4EBA\u7684\u8336: "bill",
-  \u8FDB\u7403\u83DC\u5355: "bill service",
-  \u540E\u536B\u4E13\u684C: "bill service",
-  \u6700\u540E\u4E00\u73ED\u8F66: "trial minutes",
-  \u63D0\u524D\u4E09\u79D2: "cut voice sponsor",
-  \u53D6\u6D88\u5012\u8BA1\u65F6: "voice sponsor cut",
-  \u8C01\u5148\u62B1\u5230\u6211: "consent cut sponsor",
-  \u767D\u7EB8\u9ED1\u5B57: "minutes exception",
-  \u8BAD\u7EC3\u573A\u7684\u523B\u5EA6: "custody schedule partner",
-  \u53E6\u4E00\u53EA\u811A: "custody partner rent",
-  \u6211\u6709\u540D\u5B57: "trial minutes vote",
-  \u51FA\u52E4\u5956: "minutes exception",
-  \u7403\u5458\u901A\u9053\u5408\u7167: "consent voice sponsor",
-  \u6563\u573A\u4E4B\u540E: "service",
-  \u8033\u673A\u516C\u7EA6: "vote trial",
-  \u4E00\u987F\u6E05\u51C0\u996D: "vote trial",
-  \u95E8\u5C06\u7684\u6D17\u8863\u888B: "custody ritual",
-  \u501F\u6211\u4E00\u4EF6\u80CC\u5FC3: "schedule swap",
-  \u66FF\u8865\u5E2D\u7684\u8003\u9898: "blind schedule",
-  \u6211\u8981\u8E22\u5BF9\u9762: "schedule swap",
-  \u518D\u8E22\u4E00\u904D: "schedule cut",
-  \u5899\u4ECE\u54EA\u513F\u6F0F\u7684: "cut schedule",
-  \u95E8\u524D\u7684\u6700\u540E\u4E00\u811A: "cut schedule",
-  \u6162\u4E00\u70B9\u7684\u590D\u76D8: "schedule cut"
-};
-function compatible(p4, r) {
-  return narrow[p4.id] ? narrow[p4.id].split(" ").includes(r.id) : r.tags.some((t) => p4.tags.includes(t));
-}
-var preference = { credit: "aim", proof: "firm", rest: "care", repair: "duty", account: "firm", boundary: "firm", visibility: "direct", minutes: "aim", escape: "direct", luck: "duty" }, errands = [
-  ["\u5BA2\u4E32", "\u53BB\u7403\u8FF7\u4F1A\u626E\u5409\u7965\u7269", "\u7403\u8FF7\u4F1A", "\u670D\u88C5\u6309\u4ED6\u7684\u8EAB\u9AD8\u8BA2\u597D\u4E86", "\u5149\u662F\u90A3\u4E2A\u5934\u5957\u5C31\u5F97\u5355\u4E70\u4E00\u5F20\u8F66\u7968"],
-  ["\u770B\u5E97", "\u66FF\u7403\u8FF7\u5546\u5E97\u503C\u4E00\u6B21\u665A\u73ED", "\u5E97\u957F", "\u6536\u94F6\u5458\u8FD8\u6CA1\u6559\u4ED6\u600E\u4E48\u627E\u96F6", "\u8FDB\u5E97\u7684\u7B2C\u4E00\u4F4D\u987E\u5BA2\u8981\u6C42\u4ED6\u7ED9\u627E\u56DE\u6765\u7684\u96F6\u94B1\u7B7E\u540D"],
-  ["\u966A\u7EC3", "\u7ED9\u793E\u533A\u70B9\u7403\u8D5B\u5F53\u95E8\u5C06", "\u4E3B\u529E\u65B9", "\u5BF9\u9762\u6392\u4E86\u4E8C\u5341\u4E2A\u5C0F\u5B66\u751F", "\u6BD4\u8D5B\u8E22\u5B8C\uFF0C\u5C0F\u5B66\u751F\u7ED9\u95E8\u5C06\u9881\u4E86\u4E00\u5F20\u5168\u52E4\u5956"],
-  ["\u4E3B\u6301", "\u4E3B\u6301\u7403\u8FF7\u4F1A\u7684\u8D5B\u540E\u7ADE\u731C", "\u7403\u8FF7\u4F1A", "\u7B54\u6848\u5F97\u63D0\u524D\u9501\u8FDB\u4FDD\u9669\u7BB1", "\u7B2C\u4E00\u9898\u662F\u731C\u4ECA\u665A\u7684\u4E3B\u6301\u4EBA\u662F\u8C01"],
-  ["\u5F55\u97F3", "\u5F55\u4E00\u6BB5\u7403\u8FF7\u4E13\u7EBF\u7684\u7B49\u5019\u97F3", "\u7535\u53F0", "\u4E00\u53E5\u8BDD\u5F97\u5F55\u516D\u79CD\u5FC3\u60C5", "\u5BFC\u6F14\u6700\u6EE1\u610F\u7684\u4E00\u6761\u662F\u201C\u60A8\u5230\u5E95\u8FD8\u8981\u7B49\u591A\u4E45\u201D"],
-  ["\u7B7E\u552E", "\u53BB\u65E7\u7403\u8863\u4E49\u5356\u644A\u7B7E\u540D", "\u644A\u4E3B", "\u644A\u4E0A\u5168\u662F\u522B\u4EBA\u7684\u7403\u8863", "\u4E70\u4E3B\u8FFD\u7740\u95EE\u80FD\u4E0D\u80FD\u64E6\u6389\u7B7E\u540D\u4FBF\u5B9C\u70B9"],
-  ["\u88C1\u5224", "\u5F53\u5458\u5DE5\u98DF\u5802\u5305\u997A\u5B50\u5927\u8D5B\u7684\u88C1\u5224", "\u53A8\u5E08\u957F", "\u5F97\u628A\u6BCF\u4E00\u76D8\u90FD\u5C1D\u4E00\u904D", "\u6700\u540E\u7AEF\u4E0A\u6765\u7684\u662F\u996E\u6C34\u673A\u65C1\u4E34\u65F6\u6210\u7ACB\u7684\u4EE3\u8868\u961F"],
-  ["\u53EB\u9192", "\u53BB\u7ED9\u513F\u7AE5\u590F\u4EE4\u8425\u5439\u8D77\u5E8A\u54E8", "\u8425\u957F", "\u51CC\u6668\u4E94\u70B9\u534A\u5C31\u5F97\u62A5\u5230", "\u8425\u957F\u5148\u6536\u5230\u4E00\u5F20\u4E3E\u62A5\u54E8\u58F0\u6270\u6C11\u7684\u7EB8\u6761"],
-  ["\u9886\u5531", "\u7AD9\u5728\u770B\u53F0\u6700\u524D\u9762\u9886\u5531\u65B0\u961F\u6B4C", "\u7403\u8FF7\u4F1A", "\u6B4C\u8BCD\u91CC\u6709\u56DB\u4E2A\u7ED5\u53E3\u4EE4", "\u770B\u53F0\u4E0A\u5B66\u5F97\u6700\u5FEB\u7684\u662F\u4ED6\u5531\u9519\u7684\u90A3\u53E5"],
-  ["\u4E0A\u955C", "\u7ED9\u65B0\u6B3E\u96E8\u8863\u62CD\u6DCB\u96E8\u5E7F\u544A", "\u5BFC\u6F14", "\u6C34\u8F66\u53EA\u80FD\u501F\u5230\u4E00\u5C0F\u65F6", "\u62CD\u5B8C\u4EE5\u540E\u5929\u6C14\u9884\u62A5\u7EC8\u4E8E\u51C6\u4E86\u4E00\u56DE\uFF0C\u51FA\u4E86\u592A\u9633"]
-], stock = [
-  [
-    "\u66FF\u8865\u5E2D\u540E\u9762",
-    "\u6BD4\u8D5B\u65E5\u901A\u9053\u7684\u4E00\u5F20\u5BB6\u5C5E\u5165\u573A\u5238",
-    "\u6BCF\u4EBA\u534A\u573A\uFF0C\u8FDB\u51FA\u65F6\u91CD\u65B0\u9A8C\u7968",
-    "chair",
-    ["care", "\u5E26\u6211\u7238\u53BB\u770B\u770B\u6211\u5E73\u65F6\u5750\u54EA\u513F", "\u4ED6\u4E00\u76F4\u60F3\u8BD5\u8BD5\u90A3\u5F20\u6905\u5B50\u6709\u6CA1\u6709\u52A0\u70ED\u3002"],
-    ["firm", "\u8BF7\u6211\u54E5\u8FD1\u8DDD\u79BB\u542C\u6559\u7EC3\u6307\u6325", "\u4ED6\u603B\u89C9\u5F97\u81EA\u5DF1\u5728\u5BB6\u558A\u6218\u672F\u4E5F\u7BA1\u7528\u3002"],
-    ["direct", "\u5E26\u6211\u59D0\u6765\u53C2\u89C2\u7403\u5458\u901A\u9053", "\u5979\u8FD9\u6B21\u4FDD\u8BC1\u4E0D\u628A\u6211\u7684\u5C0F\u540D\u558A\u51FA\u6765\u3002"],
-    ["aim", "\u8BF7\u6211\u8205\u8205\u6765\u62CD\u5F20\u7167", "\u4ED6\u8981\u6302\u5728\u81EA\u5BB6\u5E97\u91CC\uFF0C\u7167\u7247\u4E0B\u9762\u5199\u672C\u5E97\u8D5E\u52A9\u8FC7\u6211\u7684\u7B2C\u4E00\u53CC\u7403\u978B\u3002"]
-  ],
-  [
-    "\u96E8\u68DA\u4E0B",
-    "\u7403\u573A\u96E8\u68DA\u4E0B\u6700\u540E\u4E00\u5757\u7A7A\u5730",
-    "\u5404\u7528\u534A\u5757\u5730",
-    "assistant",
-    ["care", "\u7ED9\u7B49\u7B7E\u540D\u7684\u5B69\u5B50\u642D\u4E2A\u7B7E\u540D\u53F0", "\u4ED6\u4EEC\u90FD\u5E26\u4E86\u7B14\uFF0C\u552F\u72EC\u6CA1\u5E26\u7EB8\u3002"],
-    ["firm", "\u7ED9\u65B0\u7403\u978B\u55B7\u9632\u6C34\u5242", "\u74F6\u5B50\u4E0A\u5199\u7740\u4E0D\u80FD\u6DCB\u96E8\uFF0C\u6211\u4E5F\u60F3\u95EE\u95EE\u5382\u5BB6\u3002"],
-    ["direct", "\u7ED9\u7403\u8FF7\u5F55\u4E00\u6BB5\u62A5\u5929\u6C14\u7684\u89C6\u9891", "\u6211\u5F97\u627E\u4E2A\u80CC\u9634\u7684\u5730\u65B9\uFF0C\u624B\u673A\u5C4F\u5E55\u4EAE\u5EA6\u8C03\u6EE1\u4E86\u3002"],
-    ["duty", "\u4E34\u65F6\u667E\u4E00\u4E0B\u961F\u91CC\u7684\u8BAD\u7EC3\u6807\u5FD7\u886B", "\u6211\u7B54\u5E94\u961F\u52A1\u4ECA\u5929\u4E00\u5B9A\u8FD8\u4ED6\u5E72\u7684\u3002"]
-  ],
-  [
-    "\u961F\u520A\u7684\u6444\u5F71\u68DA",
-    "\u6444\u5F71\u68DA\u4ECA\u5929\u6700\u540E\u4E00\u4E2A\u65F6\u6BB5",
-    "\u4E00\u4EBA\u62CD\u5341\u5206\u949F",
-    "fan",
-    ["care", "\u66FF\u961F\u91CC\u7684\u5C0F\u7403\u7AE5\u62CD\u4E00\u5957\u8BC1\u4EF6\u7167", "\u4E0A\u6B21\u4ED6\u4EEC\u5168\u7A7F\u540C\u4E00\u4E2A\u53F7\u7801\uFF0C\u8BA4\u4E0D\u51FA\u6765\u3002"],
-    ["firm", "\u91CD\u62CD\u6211\u7684\u8D5B\u5B63\u5B9A\u5986\u7167", "\u5927\u5C4F\u5E55\u4E0A\u90A3\u5F20\u8138\u6BD4\u8F93\u4E86\u6BD4\u8D5B\u8FD8\u96BE\u8FC7\u3002"],
-    ["direct", "\u7ED9\u4FF1\u4E50\u90E8\u62CD\u4E00\u5957\u8868\u60C5\u5305", "\u6444\u5F71\u5E08\u8BF4\u6211\u6B63\u5E38\u53D1\u6325\u5C31\u591F\u4E86\u3002"],
-    ["aim", "\u7ED9\u6211\u81EA\u5DF1\u7684\u4E8C\u624B\u7403\u978B\u62CD\u51E0\u5F20\u7167\u7247", "\u8F6C\u5356\u5E73\u53F0\u975E\u8BA9\u6211\u8BC1\u660E\u978B\u5B50\u548C\u811A\u90FD\u5C5E\u4E8E\u6211\u3002"]
-  ],
-  [
-    "\u672B\u73ED\u8F66",
-    "\u7403\u961F\u5927\u5DF4\u6700\u540E\u4E24\u4E2A\u7A7A\u5EA7",
-    "\u4E24\u4E2A\u4EBA\u5F97\u5404\u81EA\u817E\u51FA\u4E00\u4E2A\u5EA7\u4F4D",
-    "chair",
-    ["care", "\u63A5\u521A\u4E0B\u591C\u73ED\u7684\u7236\u6BCD", "\u4ED6\u4EEC\u628A\u6211\u5C0F\u65F6\u5019\u5750\u8FC7\u7684\u6298\u53E0\u51F3\u90FD\u5E26\u6765\u4E86\u3002"],
-    ["aim", "\u634E\u4E0A\u4E3A\u6211\u62CD\u7EAA\u5F55\u7247\u7684\u4E24\u540D\u6444\u5F71\u5E08", "\u4ED6\u4EEC\u8BF4\u8981\u62CD\u5230\u6211\u6700\u81EA\u7136\u7684\u4E00\u9762\uFF0C\u73B0\u5728\u8BA9\u6211\u91CD\u65B0\u4E0A\u8F66\u4E09\u904D\u3002"],
-    ["duty", "\u5E26\u4E24\u540D\u9519\u8FC7\u63A5\u9A73\u8F66\u7684\u7403\u7AE5\u56DE\u53BB", "\u4ED6\u4EEC\u7ED9\u53F8\u673A\u753B\u4E86\u5F20\u5730\u56FE\uFF0C\u7403\u573A\u6BD4\u6574\u4E2A\u57CE\u8FD8\u5927\u3002"],
-    ["direct", "\u5E26\u7ED9\u6211\u52A9\u5A01\u7684\u4E24\u4E2A\u8001\u540C\u5B66\u53C2\u89C2", "\u6211\u8BF4\u5168\u961F\u90FD\u8BA4\u8BC6\u4ED6\u4FE9\u3002\u6559\u7EC3\uFF0C\u7B49\u4F1A\u513F\u9EBB\u70E6\u60A8\u88C5\u4E00\u4E0B\u3002"]
-  ],
-  [
-    "\u7A7A\u7403\u95E8",
-    "\u8BAD\u7EC3\u7ED3\u675F\u540E\u552F\u4E00\u6CA1\u6536\u8D70\u7684\u7403\u95E8",
-    "\u6BCF\u4EBA\u53EA\u7528\u534A\u6BB5\u65F6\u95F4",
-    "assistant",
-    ["firm", "\u8DDF\u4E00\u53F0\u53D1\u7403\u673A\u6BD4\u547D\u4E2D\u7387", "\u6211\u5411\u5382\u5BB6\u6295\u8BC9\u5B83\u4E0D\u51C6\uFF0C\u5382\u5BB6\u8BA9\u6211\u5148\u8BC1\u660E\u81EA\u5DF1\u51C6\u3002"],
-    ["care", "\u966A\u653E\u5B66\u8D76\u6765\u7684\u5C0F\u670B\u53CB\u7EC3\u70B9\u7403", "\u5B69\u5B50\u81EA\u5E26\u88C1\u5224\uFF0C\u5C31\u662F\u4ED6\u4EB2\u54E5\u3002"],
-    ["direct", "\u8865\u62CD\u4E00\u6761\u5012\u94A9\u6559\u5B66\u89C6\u9891", "\u5F00\u5934\u548C\u7ED3\u5C3E\u90FD\u5F55\u597D\u4E86\uFF0C\u5C31\u5DEE\u5012\u94A9\u3002"],
-    ["duty", "\u66FF\u88C5\u5907\u7EC4\u6D4B\u4E00\u5F20\u65B0\u7403\u7F51", "\u5382\u5546\u8BF4\u4E0D\u6302\u8863\u670D\u5C31\u884C\u3002"]
-  ],
-  [
-    "\u7A7A\u7248\u9762",
-    "\u660E\u5929\u961F\u62A5\u6700\u540E\u534A\u9875",
-    "\u4E24\u7BC7\u5404\u780D\u4E00\u534A",
-    "fan",
-    ["aim", "\u767B\u4E00\u5F20\u81EA\u5DF1\u8BBE\u8BA1\u7684\u7403\u661F\u5361", "\u6211\u628A\u7F3A\u70B9\u4E5F\u5199\u4E0A\u4E86\u3002\u5B57\u4F53\u6709\u70B9\u5C0F\u3002"],
-    ["care", "\u767B\u4E00\u4EFD\u7403\u8FF7\u5931\u7269\u62DB\u9886", "\u4E00\u53EA\u5DE6\u811A\u978B\u3002\u53F3\u811A\u90A3\u4F4D\u8BF4\u4ED6\u6025\u7740\u56DE\u5BB6\u3002"],
-    ["direct", "\u767B\u4E00\u7BC7\u66F4\u8863\u5BA4\u6F2B\u753B", "\u6211\u6CA1\u753B\u540D\u5B57\u3002\u753B\u4E86\u53D1\u9645\u7EBF\u3002"],
-    ["firm", "\u516C\u5F00\u56DE\u5E94\u7403\u8FF7\u7ED9\u81EA\u5DF1\u7684\u5916\u53F7", "\u5C31\u4E00\u4E2A\u8981\u6C42\uFF0C\u522B\u628A\u90A3\u4E2A\u5916\u53F7\u653E\u5728\u6807\u9898\u91CC\u3002"]
-  ],
-  [
-    "\u53A8\u5E08\u4E0B\u73ED\u524D",
-    "\u53A8\u5E08\u6536\u5DE5\u524D\u6700\u540E\u4E00\u9505\u70ED\u6C34",
-    "\u4E24\u4E2A\u4EBA\u5404\u5206\u534A\u9505",
-    "assistant",
-    ["care", "\u7ED9\u6765\u5E2E\u5FD9\u7684\u5FD7\u613F\u8005\u716E\u9762", "\u4ED6\u4EEC\u5728\u5916\u9762\u7AD9\u4E86\u4E00\u5929\uFF0C\u95EE\u6211\u80FD\u4E0D\u80FD\u591A\u4E0B\u4E00\u4E2A\u86CB\u3002"],
-    ["duty", "\u7ED9\u5168\u961F\u6CE1\u4E00\u58F6\u59DC\u8336", "\u611F\u5192\u6211\u6CBB\u4E0D\u4E86\uFF0C\u81F3\u5C11\u628A\u55D3\u5B50\u8FA3\u901A\u3002"],
-    ["direct", "\u716E\u4E00\u888B\u4ECE\u8001\u5BB6\u5E26\u6765\u7684\u997A\u5B50", "\u91CC\u9762\u6709\u4E00\u9897\u5305\u4E86\u8FA3\u6912\u3002\u6211\u4E5F\u4E0D\u77E5\u9053\u662F\u54EA\u9897\u3002"],
-    ["aim", "\u8BD5\u505A\u81EA\u5DF1\u4EE3\u8A00\u7684\u901F\u98DF\u6C64", "\u6807\u7B7E\u5199\u4E09\u5206\u949F\uFF0C\u6211\u90A3\u6761\u5E7F\u544A\u90FD\u64AD\u5B8C\u56DB\u904D\u4E86\u3002"]
-  ],
-  [
-    "\u6700\u540E\u4E00\u5F20\u901A\u884C\u8BC1",
-    "\u4ECA\u665A\u552F\u4E00\u8FD8\u53EF\u5206\u914D\u7684\u573A\u8FB9\u6444\u5F71\u8BC1",
-    "\u4E24\u4F4D\u6444\u5F71\u5E08\u5206\u65F6\u6BB5\u5165\u573A",
-    "chair",
-    ["care", "\u8BA9\u62CD\u4E86\u5341\u5E74\u7403\u961F\u7684\u8001\u7403\u8FF7\u8FDB\u573A", "\u4ED6\u62CD\u8FC7\u6211\u7B2C\u4E00\u573A\u6BD4\u8D5B\uFF0C\u955C\u5934\u76D6\u5FD8\u4E86\u6458\u3002"],
-    ["aim", "\u8BF7\u7ECF\u7EAA\u516C\u53F8\u6765\u62CD\u4E2A\u4EBA\u5BA3\u4F20\u7167", "\u4ED6\u4EEC\u8981\u6C42\u6211\u770B\u8D77\u6765\u5F88\u5FD9\u3002\u6240\u4EE5\u6211\u51C6\u5907\u62FF\u4E24\u90E8\u7535\u8BDD\u3002"],
-    ["direct", "\u8BA9\u59B9\u59B9\u4EA4\u4E00\u4EFD\u6444\u5F71\u8BFE\u4F5C\u4E1A", "\u9898\u76EE\u53EB\u300A\u52B3\u52A8\u7684\u4EBA\u300B\u3002\u6211\u5F97\u5148\u5411\u5979\u8BC1\u660E\u8FD9\u662F\u4EFD\u5DE5\u4F5C\u3002"],
-    ["firm", "\u8BF7\u4E00\u76F4\u6279\u8BC4\u81EA\u5DF1\u7684\u8BB0\u8005\u8FD1\u8DDD\u79BB\u770B\u770B", "\u4ED6\u6BCF\u6B21\u8BF4\u6211\u7AD9\u7740\u4E0D\u52A8\u3002\u4E0A\u6B21\u7ED9\u6211\u914D\u4E86\u5F20\u7167\u7247\uFF0C\u5F53\u7136\u4E0D\u52A8\u3002"]
-  ],
-  [
-    "\u6D17\u8863\u623F",
-    "\u4ECA\u665A\u6700\u540E\u4E00\u4E2A\u6D17\u8863\u65F6\u6BB5",
-    "\u4E24\u4E2A\u4EBA\u7684\u4E1C\u897F\u5206\u888B\u540C\u6D17",
-    "assistant",
-    ["care", "\u5E2E\u7403\u7AE5\u6D17\u4E00\u6279\u6DCB\u6E7F\u7684\u80CC\u5FC3", "\u6211\u8BF4\u8FD9\u4E8B\u6211\u5305\u4E86\u3002\u4ED6\u4EEC\u53C8\u642C\u6765\u4E24\u888B\u3002"],
-    ["firm", "\u628A\u81EA\u5DF1\u7684\u8BAD\u7EC3\u670D\u518D\u6D17\u4E00\u6B21", "\u961F\u53CB\u8BF4\u6211\u4ECA\u5929\u8DD1\u5F97\u5C11\uFF0C\u8863\u670D\u95FB\u8D77\u6765\u4E0D\u8D5E\u6210\u3002"],
-    ["direct", "\u6D17\u81EA\u5DF1\u5E26\u6765\u7684\u5409\u7965\u7269\u5916\u5957", "\u4E0A\u6B21\u7A7F\u5B83\u7684\u4EBA\u597D\u50CF\u5728\u91CC\u9762\u5403\u8FC7\u706B\u9505\u3002"],
-    ["duty", "\u6E05\u6D17\u660E\u5929\u8BAD\u7EC3\u8981\u7528\u7684\u5206\u961F\u670D", "\u6211\u7FFB\u4E86\u4E09\u904D\u6D17\u8863\u8BF4\u660E\uFF0C\u6CA1\u627E\u5230\u201C\u6DF7\u7740\u6CE5\u201D\u7684\u9009\u9879\u3002"]
-  ],
-  [
-    "\u7403\u573A\u5E7F\u64AD",
-    "\u4E0B\u4E00\u6B21\u7403\u8FF7\u65E5\u5E7F\u64AD\u5269\u4E0B\u7684\u4E09\u5341\u79D2",
-    "\u6BCF\u4EBA\u5341\u4E94\u79D2",
-    "fan",
-    ["care", "\u611F\u8C22\u4E13\u7A0B\u8D76\u6765\u7684\u8001\u7403\u8FF7", "\u4ED6\u4EEC\u8BF4\u542C\u5B8C\u518D\u8D70\u3002\u53F8\u673A\u4E5F\u5728\u542C\u3002"],
-    ["aim", "\u5BA3\u4F20\u81EA\u5DF1\u7684\u6148\u5584\u4E49\u5356", "\u6211\u8FDE\u8FD0\u8D39\u90FD\u80FD\u80CC\u51FA\u6765\u4E86\u3002"],
-    ["direct", "\u5411\u770B\u53F0\u4E0A\u7684\u5BB6\u4EBA\u62A5\u5E73\u5B89", "\u6211\u5988\u603B\u4EE5\u4E3A\u6211\u8E22\u7403\u53D7\u4F24\u3002\u60F3\u8BA9\u5979\u542C\u6211\u558A\u4E00\u55D3\u5B50\u3002"],
-    ["duty", "\u66FF\u961F\u52A1\u62DB\u52DF\u5FD7\u613F\u53F8\u673A", "\u4E0A\u6B21\u62A5\u540D\u7684\u4EBA\u5F88\u591A\u3002\u53EA\u6709\u4E00\u4E2A\u5E26\u4E86\u9A7E\u7167\u3002"]
-  ]
-];
-function clash(C9, m) {
-  let { D: D15, ids, F, name: N, P: P6, rel: rel2, rnd, last, remember: remember2 } = C9, pool = [];
-  for (let [site2, item2, split2, job2, ...wants] of stock) {
-    if (last("site/" + site2) < 3) continue;
-    let free = wants.filter((w) => last("want/" + w[1]) >= 10);
-    if (free.length < 2) continue;
-    let cast = ids.filter((i) => m.us.some((v) => v[0] === i)), pairs = free.flatMap((w) => cast.map((i) => ({ i, w, rank: P6(i)[w[0]] * 0.48 + C9.castScore(i, site2) * 0.35 + rnd(w[1] + i) }))), first2 = weight(pairs, (v) => v.rank);
-    if (!first2) continue;
-    let second2 = weight(pairs.filter((v) => v.i !== first2.i && v.w !== first2.w), (v) => v.rank - 0.18 * rel2(v.i, first2.i));
-    second2 && pool.push({ site: site2, item: item2, split: split2, job: job2, first: first2, second: second2 });
-  }
-  let q = weight(pool, (v) => v.first.rank + v.second.rank + 2 * rnd(v.site));
-  if (!q) return;
-  let { site, item, split, job, first: { i: a, w: X }, second: { i: z, w: Y } } = q, u = F[job], j = F.jobs[u] + N(u), x = N(a), y = N(z), lines = [say(a, "\u6211\u60F3" + X[1] + "\u3002" + X[2]), say(z, "\u6211\u5F97" + Y[1] + "\u3002" + Y[2])], modes = ["order", "error", "draw", "relay", "claim", "voteRoom", "clock", "relinquish", "delegate", "buddy"].filter((k) => last("booking/" + k) >= 3), mode = weight(modes.filter((k) => last("matchup/" + site + "/" + k) >= 10), (k) => Math.min(10, last("booking/" + k)) + rnd("rule/" + k) * 3);
-  if (!mode) return;
-  let choice = rnd("coin") < 0.5 ? a : z, second = choice === a ? z : a, account2 = {
-    order: N(choice) + "\u5148\u767B\u8BB0\uFF0C" + N(second) + "\u665A\u4E86\u4E24\u5206\u949F\u3002",
-    error: "\u7EB8\u4E0A\u5199\u7740" + N(choice) + "\uFF0C\u624B\u673A\u4E0A\u767B\u8BB0\u7684\u5374\u662F" + N(second) + "\u3002\u4E24\u4EBA\u90FD\u6536\u5230\u4E86\u786E\u8BA4\u901A\u77E5\u3002",
-    draw: "\u4E24\u4EBA\u767B\u8BB0\u65F6\u95F4\u76F8\u540C\u3002" + N(choice) + "\u63D0\u8BAE\u7528\u62BD\u7B7E\u6765\u51B3\u5B9A\uFF0C\u53E6\u4E00\u4EBA\u8981\u6C42\u5F53\u9762\u62BD\u3002",
-    relay: N(choice) + "\u60F3\u8F6C\u7ED9" + N(second) + "\uFF0C\u6761\u4EF6\u662F\u5BF9\u65B9\u4E0B\u56DE\u5F97\u5E2E\u5FD9\u3002\u4E24\u4EBA\u4E89\u8BBA\u8FD9\u79CD\u4E8B\u5230\u5E95\u80FD\u4E0D\u80FD\u6709\u6761\u4EF6\u3002",
-    claim: N(choice) + "\u5148\u53D6\u5F97\u4E86\u53E3\u5934\u540C\u610F\uFF0C\u4F46" + N(second) + "\u62FF\u7740\u552F\u4E00\u4E00\u5F20\u76D6\u7AE0\u7684\u51ED\u8BC1\u3002",
-    clock: "\u767B\u8BB0\u622A\u6B62\u524D\uFF0C\u7CFB\u7EDF\u91CC\u53EA\u6709\u4E00\u4EFD\u7533\u8BF7\u3002\u53E6\u4E00\u4EFD\u662F\u8865\u4EA4\u7684\uFF0C\u8865\u4EA4\u7684\u4EBA\u575A\u6301\u81EA\u5DF1\u53D1\u8FC7\u6D88\u606F\u3002",
-    relinquish: "\u4E24\u4EBA\u4E89\u4E86\u534A\u5929\uFF0C\u5404\u81EA\u5BA3\u5E03\u9000\u51FA\u3002\u7B49\u65C1\u4EBA\u8D70\u5149\uFF0C\u4E24\u4EBA\u53C8\u5206\u522B\u6765\u95EE\u4F60\u8FD8\u6765\u4E0D\u6765\u5F97\u53CA\u3002",
-    delegate: "\u7ECF\u529E\u4EBA\u60F3\u6309\u5B9E\u9645\u9700\u8981\u6311\u4E00\u4E2A\uFF0C\u53CC\u65B9\u90FD\u62C5\u5FC3\u79C1\u4E0B\u51B3\u5B9A\u4E0D\u516C\u5E73\u3002",
-    buddy: N(choice) + "\u66FF" + N(second) + "\u62A5\u4E86\u540D\uFF0C\u4EA4\u5B8C\u624D\u60F3\u8D77\u81EA\u5DF1\u4E5F\u9700\u8981\u3002\u4E24\u4EBA\u73B0\u5728\u4E89\u7740\u8BF4\u5E94\u8BE5\u8BA9\u7ED9\u5BF9\u65B9\u3002",
-    voteRoom: "\u4E24\u4EBA\u90FD\u6CA1\u9884\u7EA6\u3002\u961F\u53CB\u63D0\u8BAE\u7531\u66F4\u8863\u5BA4\u6295\u7968\uFF0C" + N(second) + "\u62C5\u5FC3\u4F1A\u53D8\u6210\u6BD4\u4EBA\u7F18\u3002"
-  }[mode], descriptions = { clock: "\u8FDF\u5230\u7684\u6D88\u606F", relinquish: "\u8C01\u4E5F\u4E0D\u8981\u4E86", delegate: "\u8C01\u6765\u9009", buddy: "\u4F60\u5148\u8BF7", order: "\u4E24\u4EFD\u9884\u7EA6", error: "\u8C01\u767B\u9519\u4E86\u540D\u5B57", draw: "\u540C\u4E00\u79D2", relay: "\u6709\u6761\u4EF6\u7684\u8BA9\u6B65", claim: "\u53E3\u5934\u7EA6\u5B9A", voteRoom: "\u6BD4\u4EBA\u7F18\u5417" };
-  remember2("booking", mode), remember2("matchup", site + "/" + mode);
-  let choices = [
-    move("split", "\u8BD5\u7740\u534F\u8C03\uFF0C" + split, "\u4E24\u4EBA\u548C\u73B0\u573A\u8D1F\u8D23\u4EBA\u90FD\u540C\u610F\u624D\u884C\uFF0C\u5426\u5219\u7EF4\u6301\u5148\u540E\u987A\u5E8F\u3002"),
-    move("first", "\u7167\u767B\u8BB0\u987A\u5E8F\uFF0C\u4F18\u5148\u7ED9" + N(choice), "\u4F60\u8BA9" + j + "\u7167\u767B\u8BB0\u987A\u5E8F\u5904\u7406\uFF0C\u4E0D\u80FD\u4E34\u65F6\u63D2\u961F\u3002")
-  ];
-  if (mode !== "order") {
-    let alternative = {
-      clock: move("deadline", "\u6838\u5BF9\u622A\u6B62\u524D\u7684\u767B\u8BB0\uFF0C\u53EA\u8BA4\u7CFB\u7EDF\u65F6\u95F4", "\u8BF7\u7ECF\u529E\u4EBA\u8C03\u51FA\u539F\u59CB\u8BB0\u5F55\u3002"),
-      relinquish: move("exit", "\u5C0A\u91CD\u4E24\u4EBA\u5F53\u4F17\u9000\u51FA\u7684\u51B3\u5B9A", "\u5F53\u573A\u901A\u77E5\u4E24\u4EBA\uFF0C\u540D\u989D\u4E0D\u518D\u4FDD\u7559\u3002"),
-      delegate: move("judge", "\u59D4\u6258\u7ECF\u529E\u4EBA\u8BC4\u4F30\uFF0C\u4E8B\u540E\u8BF4\u660E\u7406\u7531", "\u53EA\u542C\u53D6\u5F53\u4E8B\u4EBA\u7684\u9700\u6C42\uFF0C\u4E0D\u8BB8\u627E\u4EBA\u6E38\u8BF4\u3002"),
-      buddy: move("reserve", "\u5C0A\u91CD\u6700\u65E9\u4EE3\u4E3A\u767B\u8BB0\u7684\u90A3\u4E00\u4EFD", "\u8FD9\u6B21\u4E0D\u66F4\u6539\u767B\u8BB0\u4EBA\u3002"),
-      error: move("check", "\u8BF7\u7ECF\u529E\u4EBA\u6838\u5BF9\u6700\u521D\u7684\u767B\u8BB0", "\u82E5\u65E0\u6CD5\u6838\u5B9E\u5C31\u53D6\u6D88\u8FD9\u6B21\u5206\u914D\u3002"),
-      draw: move("draw", "\u8BA9\u4E24\u4EBA\u5F53\u9762\u62BD\u7B7E\uFF0C\u7ED3\u679C\u5F53\u573A\u516C\u793A", "\u53EA\u6709\u4E24\u4EBA\u90FD\u63A5\u53D7\u624D\u62BD\u7B7E\u3002"),
-      relay: move("owe", "\u5141\u8BB8\u5F53\u9762\u5546\u91CF\uFF0C\u4E0D\u80FD\u5F3A\u8FEB\u8FD8\u4EBA\u60C5", "\u53CC\u65B9\u540C\u610F\u624D\u8BB0\u4E0B\u8FD9\u7B14\u4EBA\u60C5\u3002"),
-      claim: move("stamp", "\u4EE5\u76D6\u7AE0\u7684\u51ED\u8BC1\u4E3A\u51C6", "\u7531\u7ECF\u529E\u4EBA\u5411\u5148\u53D6\u5F97\u53E3\u5934\u540C\u610F\u7684\u4EBA\u89E3\u91CA\u3002"),
-      voteRoom: move("ballot", "\u8BF7\u5176\u4ED6\u961F\u5458\u533F\u540D\u8868\u51B3", "\u5F53\u4E8B\u4EBA\u4E0D\u6295\u7968\uFF0C\u7968\u6570\u76F8\u540C\u5C31\u6682\u4E0D\u5206\u914D\u3002")
-    };
-    choices[1] = alternative[mode], choices[0] = move("split", "\u8BA9\u53CC\u65B9\u8BD5\u8BD5\u8FD9\u4E2A\u529E\u6CD5\uFF0C" + split, "\u8C08\u4E0D\u62E2\u5C31\u6682\u505C\u8FD9\u6B21\u5206\u914D\u3002");
-  }
-  let audit = { a, z, mode, fact: "capacity", base: "clash", shape: "clash/" + mode, official: u, motive: X[0] + "/" + Y[0], action: X[1] + " / " + Y[1] }, title = site + " \xB7 " + descriptions[mode];
-  return remember2("site", site), remember2("want", X[1]), remember2("want", Y[1]), mark(C9, audit.shape, a, z), D15.series.push(audit), {
-    a,
-    b: z,
-    key: audit.action,
-    family: "clash",
-    participants: [u],
-    later: !0,
-    title,
-    audit,
-    lines,
-    choices,
-    recall: item + "\uFF0C" + x + "\u548C" + y + "\u90FD\u60F3\u8981\u3002" + j + "\u6765\u627E\u4F60\u505A\u51B3\u5B9A\u3002" + account2,
-    plan: { ...audit, site, choiceId: choice, first: ["clock", "error"].includes(mode) ? rnd("ledger") < 0.5 ? a : z : choice, split, item, X: X[1].replaceAll("\u6211", "\u4ED6"), Y: Y[1].replaceAll("\u6211", "\u4ED6"), reminder: x + "\u60F3" + X[1].replaceAll("\u6211", "\u4ED6") + "\uFF0C" + y + "\u60F3" + Y[1].replaceAll("\u6211", "\u4ED6") + "\u3002" }
-  };
-}
-function allocate(C9, o) {
-  let { F, P: P6, rel: rel2, rnd, name: N, D: D15 } = C9, { a, z, official: u, choiceId: w, policy: k } = o, loser = w === a ? z : a, path2 = [o.mode, k], effects = [], chances = [], lines = [], end = (text) => ({ text, lines: [text], path: path2, chances, effects });
-  if (!C9.ids.includes(a) || !C9.ids.includes(z) || !C9.staff.includes(u)) return end("\u7533\u8BF7\u4EBA\u6216\u7ECF\u529E\u4EBA\u5DF2\u4E0D\u5728\u961F\uFF0C\u9884\u7EA6\u9000\u56DE\u3002");
-  let check = (i, p4) => {
-    let odds = bound2(p4), ok = rnd("allow/" + i + o.id) < odds;
-    return chances.push([i, Math.round(odds * 100), ok]), ok;
-  };
-  if (k === "split") {
-    let refusal = [a, z, u].find((i) => !check(i, 0.74 + 0.06 * P6(i).care + 0.07 * rel2(i, F.coach) + (i === u ? 0 : 0.07 * rel2(i, i === a ? z : a))));
-    if (!refusal)
-      return path2.push("share"), effects.push([a, z, 1]), end(N(u) + "\u534F\u8C03\u6210\u529F\uFF0C" + o.split + "\u3002" + N(a) + "\u548C" + N(z) + "\u628A\u4E24\u5F20\u7533\u8BF7\u8BA2\u5728\u4E00\u8D77\uFF0C\u4E24\u4E2A\u4EBA\u7684\u4E8B\u90FD\u529E\u4E86\u3002");
-    path2.push("blocked"), lines.push(N(refusal) + "\u4E0D\u540C\u610F\u8FD9\u4E2A\u6298\u4E2D\u529E\u6CD5\u3002");
-  }
-  if (k === "split" && o.mode !== "order") return end(lines.join("") + "\u53CC\u65B9\u6CA1\u80FD\u5171\u7528\uFF0C\u8FD9\u6B21\u6682\u4E0D\u5206\u914D\u3002");
-  if (k === "exit")
-    return path2.push("withdraw"), effects.push([a, z, P6(a).care + P6(z).care >= 0 ? 1 : -1]), end("\u540D\u989D\u53D6\u6D88\u4E86\u3002\u4E24\u4EBA\u8FD9\u624D\u53D1\u73B0\uFF0C\u5BF9\u65B9\u540E\u6765\u4E5F\u5077\u5077\u627E\u8FC7\u4F60\u3002");
-  if (["deadline", "judge", "reserve", "ballot", "draw", "stamp", "check"].includes(k)) {
-    let winner2;
-    if (k === "judge")
-      winner2 = check(u, 0.5 + 0.08 * (P6(a).duty - P6(z).duty)) ? a : z, lines.push(N(u) + "\u6BD4\u8F83\u4E86\u53CC\u65B9\u7684\u51C6\u5907\u60C5\u51B5\uFF0C\u628A\u8BC4\u8BED\u540C\u65F6\u4EA4\u7ED9\u4E24\u4EBA\u3002");
-    else if (k === "reserve") winner2 = loser;
-    else if (k === "deadline")
-      winner2 = o.first, lines.push("\u7CFB\u7EDF\u91CC\u53EA\u6709" + N(winner2) + "\u53CA\u65F6\u767B\u8BB0\u3002");
-    else if (k === "ballot") {
-      let voters = C9.ids.filter((i) => i !== a && i !== z), n = voters.filter((i) => check(i, 0.5 + 0.11 * (rel2(i, a) - rel2(i, z)))).length;
-      if (lines.push(N(a) + "\u62FF\u5230" + n + "\u7968\uFF0C" + N(z) + "\u62FF\u5230" + (voters.length - n) + "\u7968\u3002"), n * 2 === voters.length)
-        return path2.push("tie"), end(lines.join("") + "\u5E73\u7968\uFF0C\u8FD9\u6B21\u8C01\u4E5F\u6CA1\u62FF\u5230\u3002");
-      winner2 = n * 2 > voters.length ? a : z;
-    } else if (k === "draw") {
-      if (![a, z].every((i) => check(i, 0.84 + 0.05 * P6(i).duty)))
-        return path2.push("decline"), end("\u4E34\u5230\u62BD\u7B7E\u6709\u4EBA\u53CD\u6094\uFF0C\u4E24\u4EBA\u90FD\u6CA1\u6709\u62FF\u5230\u540D\u989D\u3002");
-      winner2 = check(a, 0.5) ? a : z;
-    } else if (k === "stamp") winner2 = loser;
-    else {
-      if (!check(u, 0.86))
-        return path2.push("missing"), end("\u6CA1\u627E\u5230\u539F\u59CB\u8BB0\u5F55\u3002\u4E24\u4EFD\u901A\u77E5\u4E00\u5E76\u64A4\u56DE\u3002");
-      lines.push("\u767B\u8BB0\u7C3F\u7684\u5E95\u8054\u4E0A\u6709" + N(o.first) + "\u7684\u7B7E\u5B57\u3002"), winner2 = o.first;
-    }
-    return path2.push(winner2 === a ? "a" : "z"), effects.push([winner2, F.coach, 1]), k === "stamp" && effects.push([w, F.coach, -1]), end(lines.join("") + N(winner2) + "\u62FF\u5230\u4E86\u540D\u989D\uFF0C\u53EF\u4EE5" + (winner2 === a ? o.X : o.Y) + "\u4E86\u3002");
-  }
-  let help = (k !== "owe" || check(loser, 0.68 + 0.09 * rel2(w, loser))) && check(w, 0.42 + 0.12 * rel2(w, loser) + 0.08 * P6(w).care);
-  return path2.push(help ? "yield" : "queue"), help ? (D15.log.push({ type: "favor", creditor: w, debtor: loser, y: F.y, what: o.site + "\u8BA9\u4F4D" }), effects.push([w, loser, 1]), lines.push(N(w) + "\u6709\u4F18\u5148\u6743\uFF0C\u5374\u4E3B\u52A8\u8BA9\u4E86\u51FA\u6765\u3002" + N(loser) + "\u5F97\u4EE5" + (loser === a ? o.X : o.Y) + "\uFF0C\u6B20\u4E86\u4ED6\u4E00\u6B21\u4EBA\u60C5\u3002")) : (lines.push(N(w) + "\u6309\u767B\u8BB0\u8BA1\u5212\u529E\u6210\u4E86\u81EA\u5DF1\u7684\u4E8B\uFF0C\u5F97\u4EE5" + (w === a ? o.X : o.Y) + "\u3002" + N(loser) + "\u53EA\u80FD\u53E6\u60F3\u529E\u6CD5\u3002"), P6(loser).firm > 0 && effects.push([loser, F.coach, -1])), end(lines.join(""));
-}
-function speakOnce(C9, key14, id6, words, summary) {
-  let last = C9.last("quote/" + key14);
-  return C9.remember("quote", key14), last >= 10 ? say(id6, words) : summary;
-}
-function collect(C9, m) {
-  let { D: D15, F, P: P6, ids, name: N, rel: rel2, rnd, last } = C9, debts = D15.log.filter((v) => v.type === "favor" && !v.spent && !v.called && !v.tried && ids.includes(v.debtor) && ids.includes(v.creditor) && v.y < F.y), row5 = weight(debts, (v) => P6(v.creditor).firm * 0.18 + rnd(v.what + v.creditor));
-  if (!row5) return;
-  let a = row5.creditor, z = row5.debtor, x = N(a), y = N(z), h = C9.side(z, "ally", [a]), w = N(h);
-  if (!h) return;
-  let job = C9.take(errands.filter((v) => last("errand2/" + v[0]) >= 10), "errand2");
-  if (!job) return;
-  let [noun, task, host, catch0] = job, played = m.us.some((l) => l[0] === z), options = [
-    ["proxy", P6(h).care + rel2(h, z), rel2(h, z) >= 0],
-    ["terms", P6(z).firm - rel2(a, z), !0],
-    ["doubleDebt", P6(a).direct, D15.log.some((v) => v.type === "favor" && v.creditor === z && v.debtor === a && !v.spent && !v.called)],
-    ["witness", P6(h).direct - rel2(z, a), !0],
-    ["splitBill", P6(z).care + P6(a).duty, played]
-  ].filter(([k, , yes]) => yes && last("core/" + k) >= 3);
-  if (!options.length) return;
-  let mode = weight(options, ([k, n]) => n * 0.4 + rnd(k) * 2)[0], recall = "\u7B2C" + row5.y + "\u5B63\u90A3\u6B21\u201C" + row5.what + "\u201D\uFF0C" + x + "\u5E2E\u4E86" + y + "\u7684\u5FD9\u3002" + y + "\u8FD8\u6B20\u4ED6\u4E00\u6B21\u4EBA\u60C5\u3002", lines = [x + "\u539F\u5B9A" + task + "\uFF0C\u73B0\u5728\u624D\u77E5\u9053\uFF0C" + catch0 + "\u3002", speakOnce(C9, "ask-back", a, y + "\uFF0C\u4E0A\u56DE\u90A3\u4EF6\u4E8B\uFF0C\u54B1\u4EEC\u4ECA\u5929\u7ED3\u8D26\u600E\u4E48\u6837\uFF1F", x + "\u60F3\u8BF7" + y + "\u66FF\u81EA\u5DF1" + task + "\uFF0C\u7528\u8FD9\u4EF6\u4E8B\u8FD8\u6389\u5F53\u5E74\u7684\u4EBA\u60C5\u3002")], choices = [], offer = (...q) => choices.push(move(...q)), assistant = F.assistant, alt;
-  mode === "proxy" ? (lines.push(speakOnce(C9, "third", z, "\u6211\u95EE\u8FC7" + w + "\u4E86\uFF0C\u4ED6\u613F\u610F\u66FF\u6211\u53BB\u3002", y + "\u79C1\u4E0B\u8054\u7CFB\u4E86" + w + "\uFF0C\u5546\u91CF\u7531\u4ED6\u4EE3\u4E3A\u51FA\u5E2D\u3002"), speakOnce(C9, "transfer", h, "\u6211\u662F\u7B54\u5E94\u4E86\u3002\u53EF\u505A\u5B8C\u4EE5\u540E\uFF0C\u4F60\u4FE9\u8C01\u6B20\u6211\uFF1F", w + "\u80AF\u63A5\u4E0B\u8FD9\u4EF6\u5DEE\u4E8B\uFF0C\u6761\u4EF6\u662F" + y + "\u4E0B\u6B21\u4E5F\u5F97\u5E2E\u4ED6\u4E00\u6B21\u3002")), offer("pass", "\u4E09\u4EBA\u90FD\u540C\u610F\u624D\u80FD\u8F6C\u624B\uFF0C\u7531" + y + "\u6B20" + w + "\u4E00\u6B21", "\u5148\u7531\u672C\u4EBA\u548C\u4E3B\u529E\u4EBA\u786E\u8BA4\uFF0C\u518D\u7B97\u8FD9\u7B14\u8D26\u3002")) : mode === "terms" ? (lines.push(say(z, "\u6211\u7B54\u5E94\u7684\u65F6\u5019\u53EF\u6CA1\u542C\u8BF4\u8FC7\u201C" + catch0 + "\u201D\u3002"), N(assistant) + "\u62FF\u51FA\u5F53\u521D\u7684\u8BB0\u5F55\uFF0C\u53EA\u5199\u4E86\u56DB\u4E2A\u5B57\u3002\u201C\u4E0B\u56DE\u5E2E\u5FD9\u201D\u3002"), offer("release", "\u539F\u7EA6\u5B9A\u4E0D\u542B\u8FD9\u4EF6\u5DEE\u4E8B\uFF0C\u5141\u8BB8\u62D2\u7EDD", "\u8BA9\u4E24\u4E2A\u4EBA\u4EB2\u81EA\u8C08\uFF0C\u62D2\u7EDD\u4E5F\u4E0D\u5F3A\u884C\u9500\u8D26\u3002")) : mode === "doubleDebt" ? (alt = D15.log.find((v) => v.type === "favor" && v.creditor === z && v.debtor === a && !v.spent && !v.called), lines.push(say(z, "\u7B2C" + alt.y + "\u5B63\u201C" + alt.what + "\u201D\u90A3\u56DE\u5462\uFF1F\u662F\u4F60\u6B20\u6211\uFF01"), N(assistant) + "\u628A\u4E24\u6761\u8BB0\u5F55\u5E76\u6392\u5199\u5728\u4E86\u6218\u672F\u677F\u4E0A\u3002"), offer("cancel", "\u5F81\u6C42\u53CC\u65B9\u540C\u610F\uFF0C\u4E24\u7B14\u62B5\u6D88", "\u540C\u610F\u62B5\u6D88\u5C31\u5404\u81EA\u8D1F\u8D23\u539F\u6765\u7684\u5B89\u6392\u3002")) : mode === "witness" ? (lines.push(y + "\u628A\u8FD9\u6BB5\u8BF7\u6C42\u8F6C\u53D1\u7ED9\u4E86" + w + "\uFF0C\u8BF7\u4ED6\u8BC4\u7406\u3002", speakOnce(C9, "charge", h, "\u6211\u5C31\u95EE\u4E00\u4E0B\uFF0C\u501F\u4ED6\u4E00\u5929\uFF0C\u8981\u7B97\u5229\u606F\u5417\uFF1F", w + "\u62FF\u4E0D\u51C6\u8FD9\u6B21\u5E2E\u5FD9\u80FD\u4E0D\u80FD\u62B5\u6389\u5F53\u5E74\u90A3\u4E00\u7B14\uFF0C\u628A\u4E24\u4EBA\u53C8\u5E26\u56DE\u4E86\u4F60\u9762\u524D\u3002")), offer("witness", "\u8BF7" + w + "\u5F53\u9762\u8C03\u89E3\uFF0C\u4E0D\u516C\u5F00\u7EC6\u8282", "\u7531\u5F53\u4E8B\u4EBA\u51B3\u5B9A\u662F\u5426\u63A5\u53D7\u8C03\u89E3\u3002")) : (lines.push(speakOnce(C9, "share-job", z, "\u6211\u521A\u8E22\u5B8C\u4E00\u573A\uFF0C\u80FD\u4E0D\u80FD\u4E24\u4E2A\u4EBA\u4E00\u5757\u513F\u53BB\uFF1F", y + "\u60F3\u548C" + x + "\u4E00\u8D77\u53BB\uFF0C\u4E00\u4E2A\u4EBA\u6050\u6015\u5E94\u4ED8\u4E0D\u6765\u3002"), N(assistant) + "\u8BF4\u5F97\u5148\u548C" + host + "\u786E\u8BA4\uFF0C\u540D\u5355\u4E0A\u53EA\u6709\u4E00\u4E2A\u540D\u989D\u3002"), offer("share", "\u7533\u8BF7\u4E24\u4EBA\u540C\u53BB\uFF0C\u529E\u5B8C\u5C31\u7B97\u4E24\u6E05", "\u4EFB\u4F55\u4E00\u65B9\u4E0D\u540C\u610F\uFF0C\u5C31\u6309\u539F\u540D\u5355\u529E\u3002")), offer("keep", "\u7EF4\u6301\u539F\u540D\u5355\uFF0C\u8FD9\u6B21\u4E0D\u8FD8\u4EBA\u60C5", "\u4F60\u8BA9" + x + "\u5C65\u884C\u81EA\u5DF1\u63A5\u4E0B\u7684\u5DEE\u4E8B\u3002"), rnd("first") < 0.5 && choices.reverse();
-  let audit = { mode, a, z, base: "favor", fact: "debt", source: row5.y, shape: "favor/" + mode, motive: "repay", action: noun };
-  return mark(C9, audit.shape, a, z), D15.series.push(audit), C9.remember("core", mode), C9.remember("errand2", noun), row5.called = F.y, {
-    a,
-    b: z,
-    title: "\u4EBA\u60C5\u8D26 \xB7 " + noun,
-    key: audit.shape + "/" + noun,
-    recall,
-    lines,
-    choices,
-    later: !0,
-    family: "favor",
-    audit,
-    participants: ["proxy", "witness"].includes(mode) ? [h] : [assistant],
-    plan: { ...audit, h, job, what: row5.what, alt: alt && [alt.y, alt.what], reminder: x + "\u8BF7" + y + "\u66FF\u4ED6" + task + "\u3002" }
-  };
-}
-function repay(C9, o) {
-  let { F, D: D15, P: P6, name: N, rel: rel2, rnd } = C9, { a, z, h, policy: k, mode, job: [noun, task, host, , surprise] } = o, row5 = D15.log.find((r) => r.type === "favor" && r.creditor === a && r.debtor === z && r.y === o.source && r.what === o.what && !r.spent), alt = o.alt && D15.log.find((r) => r.type === "favor" && r.creditor === z && r.debtor === a && r.y === o.alt[0] && r.what === o.alt[1] && !r.spent), people2 = k === "pass" || k === "witness" ? [a, z, h] : [a, z], path2 = [mode, k], effects = [], chances = [], x = N(a), y = N(z), w = N(h), end = (text) => ({ text, lines: [text], path: path2, effects, chances });
-  if (!row5 || !people2.every((i) => C9.ids.includes(i)) || k === "cancel" && !alt)
-    return row5 && (delete row5.called, row5.tried = F.y), end("\u540D\u5355\u6216\u4EBA\u60C5\u8D26\u6709\u4E86\u53D8\u5316\u3002\u8FD9\u4E00\u6B21\u4E0D\u627E\u4EBA\u9876\u66FF\uFF0C\u4E5F\u4E0D\u6539\u8D26\u3002");
-  let agrees = people2.every((i) => {
-    let odds = bound2(0.67 + 0.07 * P6(i).care + 0.09 * rel2(i, i === a ? z : a) + 0.05 * rel2(i, F.coach)), yes = rnd("debt/" + i + o.id) < odds;
-    return chances.push([i, Math.round(100 * odds), yes]), yes;
-  }), accept = agrees && rnd("host/" + o.id) < 0.85;
-  if (k === "keep" || !agrees || !accept && k !== "cancel")
-    return path2.push(k === "keep" ? "kept" : agrees ? "refused" : "declined"), delete row5.called, row5.tried = F.y, k !== "keep" && !agrees && effects.push([a, z, -1]), end((k === "keep" ? "\u540D\u5355\u6CA1\u6539\u3002" : agrees ? host + "\u4E0D\u613F\u610F\u6539\u540D\u5355\u3002" : "\u51E0\u4E2A\u4EBA\u6CA1\u8C08\u62E2\u3002") + x + "\u4EB2\u81EA" + task + "\u3002" + surprise + "\u3002\u8FD9\u7B14\u4EBA\u60C5\u8FD8\u5728\u3002");
-  if (row5.spent = !0, path2.push("settled"), effects.push([a, z, 1]), k === "cancel")
-    return alt.spent = !0, end("\u4E24\u4EBA\u5F53\u573A\u628A\u4E24\u7B14\u8D26\u90FD\u5212\u6389\u4E86\u3002" + x + "\u81EA\u5DF1" + task + "\u3002" + surprise + "\u3002");
-  k === "pass" && (D15.log.push({ type: "favor", y: F.y, what: noun + "\u9876\u73ED", debtor: z, creditor: h }), effects.push([z, h, 1]));
-  let person = k === "pass" ? w : k === "share" ? x + "\u548C" + y : y;
-  return end(person + task + "\u3002" + surprise + "\u3002" + x + "\u548C" + y + "\u4E24\u6E05\u4E86\u3002" + (k === "pass" ? "\u73B0\u5728\u8F6E\u5230" + y + "\u6B20" + w + "\u4E00\u6B21\u3002" : ""));
-}
-function propose(C9, m) {
-  let { F, D: D15, name: N, rel: rel2, P: P6, rnd, remember: remember2, last } = C9, facts = evidence(C9, m), pool = [];
-  for (let p6 of proposals) {
-    if (last("ask/" + p6.id) < 10) continue;
-    let candidates2 = facts.filter((t) => p6.facts.includes(t.k));
-    if (!candidates2.length) continue;
-    let f4 = weight(candidates2, (t) => t.urgency + P6(t.i)[preference[p6.goal]] * (p6.goal === "escape" || p6.goal === "luck" ? -0.65 : 0.65)), a2 = f4.i;
-    for (let r3 of obstacles) {
-      if (!compatible(p6, r3) || last("core/" + r3.id) < (["audio", "auction", "trip", "print", "gift", "correction", "sponsor", "voice", "tag", "blind"].includes(r3.id) ? 10 : 3)) continue;
-      let u2 = F[r3.job];
-      if (!P6(u2)) continue;
-      let need = P6(a2)[preference[p6.goal]] * (["escape", "luck"].includes(p6.goal) ? -0.65 : 0.65), recency = D15.series.some((t) => t.motive === p6.goal) ? 5 : 0, equity = Math.min(6, last("core/" + r3.id)) * 0.27, score = f4.urgency + need + P6(u2)[r3.trait] * 0.48 + equity - recency + rnd(p6.id + r3.id) * 3.2;
-      pool.push({ p: p6, f: f4, r: r3, u: u2, score });
-    }
-  }
-  let chosen = weight(pool, (o) => o.score);
-  if (!chosen) return;
-  let { p: p4, f: f3, r, u } = chosen, a = f3.i, x = N(a), j = F.jobs[u] + N(u), mode = r.id, second = ["audio", "trip", "gift", "swap", "partner", "queue", "vote", "blind", "consent", "service", "ritual"].includes(mode) || f3.who, z = f3.who || (second ? C9.side(a, ["partner", "service", "ritual"].includes(mode) ? "ally" : "rival") : u), y = N(z), lines = [say(a, p4.ask)], choices = [], line = (who, s) => lines.push(say(who, s)), pick = (code, s, result) => choices.push(move(code, s, result)), precedent = D15.rulings?.[mode], inStock = mode === "gift" ? rnd("supply/" + p4.id) < 0.54 : void 0, predicate = f3.k === "leak" ? "guard" : f3.k === "pass" ? "assist" : "score", target2 = { guard: "\u51FA\u573A\u5B88\u95E8\u5E76\u4E14\u7403\u961F\u96F6\u5C01", assist: "\u9001\u51FA\u52A9\u653B", score: "\u8FDB\u7403" }[predicate], prior = D15.log.find((v) => v.type === "favor" && !v.called && !v.spent && v.debtor === z && v.creditor === a), conflict2 = rel2(a, z) < 0;
-  switch (f3.who && line(z, conflict2 ? "\u4E0A\u56DE\u5C31\u5404\u8BF4\u5404\u7684\u3002\u8FD9\u6B21\u89C4\u77E9\u5F97\u5F53\u9762\u8BB2\u3002" : "\u522B\u53EA\u542C\u4ED6\u90A3\u4E00\u534A\u3002\u6211\u4E5F\u5F97\u6709\u4E00\u4EFD\u3002"), mode) {
-    case "audio": {
-      let from = z, near = N(from);
-      lines.push(j + "\u67E5\u5230\u4E00\u6761\u73B0\u573A\u5F55\u97F3\uFF0C\u91CC\u9762\u8FD8\u6709" + near + "\u5728\u8DDF\u5BB6\u91CC\u6253\u7535\u8BDD\u3002"), line(from, "\u8981\u67E5\u53EF\u4EE5\u3002\u5148\u628A\u6211\u8DDF\u6211\u5988\u8BF4\u6211\u5728\u961F\u91CC\u5F53\u961F\u957F\u90A3\u6BB5\u526A\u6389\u3002"), pick("listen", "\u8BA9\u52A9\u6559\u6234\u8033\u673A\u6838\u5B9E\uFF0C\u53EA\u8BB2\u7ED3\u8BBA", "\u4E0D\u516C\u5F00\u5F55\u97F3\uFF0C\u52A9\u6559\u8D1F\u8D23\u8FA8\u8BA4\u3002"), pick("mute", "\u8BF7\u5F53\u4E8B\u4EBA\u5230\u573A\uFF0C\u4E00\u8D77\u786E\u8BA4\u5220\u9664\u8303\u56F4", "\u5168\u4F53\u540C\u610F\u624D\u56DE\u653E\uFF0C\u4E0D\u4FDD\u7559\u526F\u672C\u3002");
-      break;
-    }
-    case "auction":
-      lines.push(j + "\u627E\u6765\u4E24\u4EFD\u7ADE\u4EF7\u3002\u6700\u9AD8\u4EF7\u7684\u4EBA\u8981\u6C42\u7403\u5458\u4EB2\u81EA\u9001\u8D27\uFF0C\u5730\u5740\u5728\u8001\u5BF9\u624B\u7684\u7403\u8FF7\u9152\u5427\u3002"), line(a, "\u6211\u80FD\u4E0D\u80FD\u53EB\u51E0\u4E2A\u4EBA\u4E00\u8D77\u53BB\uFF1F"), pick("deliver", "\u7403\u5458\u613F\u610F\u5C31\u5B89\u6392\u4EBA\u966A\u540C\u9001\u53BB", "\u884C\u7A0B\u5148\u4EA4\u7531\u4FF1\u4E50\u90E8\u786E\u8BA4\u3002"), pick("post", "\u575A\u6301\u53EA\u5BC4\u9001\uFF0C\u5141\u8BB8\u5BF9\u65B9\u64A4\u56DE\u62A5\u4EF7", "\u6539\u7528\u90AE\u5BC4\uFF0C\u7B49\u65B0\u62A5\u4EF7\u3002");
-      break;
-    case "trip":
-      lines.push(j + "\u6253\u5F00\u4E86\u8F66\u961F\u7684\u5B89\u6392\u8868\u3002" + y + "\u6B63\u51C6\u5907\u5728\u8F66\u4E0A\u8DDF\u5168\u961F\u89C6\u9891\u8FDE\u7EBF\uFF0C\u7ED9\u4ED6\u7238\u5E86\u751F\u3002"), line(z, "\u6211\u7238\u8FD8\u5728\u7B49\u3002\u80FD\u4E0D\u80FD\u8BA9\u6211\u5148\u6253\u5B8C\u8FD9\u4E2A\u7535\u8BDD\uFF1F"), pick("call", "\u5148\u8BA9\u5168\u8F66\u4EBA\u4E00\u8D77\u795D\u5BFF\uFF0C\u518D\u534F\u8C03\u4ED6\u7684\u8981\u6C42", "\u5148\u5411\u53F8\u673A\u786E\u8BA4\u53D1\u8F66\u5B89\u6392\u3002"), pick("leave", "\u6309\u539F\u8BA1\u5212\u53D1\u8F66\uFF0C\u4E24\u4EBA\u81EA\u5DF1\u5546\u91CF", "\u4E0D\u5F97\u5F71\u54CD\u53F8\u673A\u548C\u5176\u4ED6\u961F\u53CB\u3002");
-      break;
-    case "print":
-      lines.push(j + "\u8054\u7CFB\u4E86\u5370\u5237\u5382\u3002\u5BF9\u65B9\u8BF4\u6700\u5C11\u5370\u4E00\u767E\u5F20\uFF0C\u95EE\u5269\u4E0B\u4E5D\u5341\u4E5D\u5F20\u600E\u4E48\u529E\u3002"), line(a, "\u5176\u5B9E\u6211\u521A\u624D\u95EE\u7684\u662F\u80FD\u4E0D\u80FD\u624B\u5199\u3002"), pick("sample", "\u8BF7\u5382\u5546\u53EA\u505A\u4E00\u4EFD\u6837\u54C1", "\u5148\u770B\u5BF9\u65B9\u80AF\u4E0D\u80AF\u7834\u4F8B\u3002"), pick("pen", "\u501F\u4ED6\u4E00\u652F\u7B14\uFF0C\u81EA\u5DF1\u89E3\u51B3", "\u53EA\u8BB8\u5728\u4E2A\u4EBA\u7528\u54C1\u4E0A\u5199\u3002");
-      break;
-    case "gift":
-      lines.push(j + "\u67E5\u5230\u8FD9\u4EF6\u4E1C\u897F\u5DF2\u7ECF\u88AB" + y + "\u5217\u8FDB\u4E86\u7403\u8FF7\u65E5\u7684\u62BD\u5956\u6E05\u5355\u3002"), line(z, "\u7B49\u7B49\uFF0C\u6211\u767B\u8BB0\u7684\u65F6\u5019\u660E\u660E\u8FD8\u6709\u4E24\u4EFD\u3002"), pick("list", "\u6838\u5BF9\u7269\u8D44\uFF0C\u771F\u6709\u591A\u7684\u624D\u7B54\u5E94", "\u4EE5\u5B9E\u7269\u6E05\u70B9\u7ED3\u679C\u4E3A\u51C6\u3002"), pick("replace", "\u8BF7\u767B\u8BB0\u7684\u4EBA\u534F\u5546\u6362\u4E00\u4EFD\u5956\u54C1", "\u7403\u8FF7\u4F1A\u540C\u610F\u624D\u6539\u6E05\u5355\u3002");
-      break;
-    case "correction":
-      line(u, "\u6211\u4EEC\u53EF\u4EE5\u5728\u770B\u53F0\u4E0A\u516C\u5F00\u66F4\u6B63\u3002\u4E0D\u8FC7\u4E0A\u6B21\u66F4\u6B63\u4E00\u4E2A\u540D\u5B57\uFF0C\u5927\u5BB6\u53CD\u5012\u628A\u9519\u7684\u90A3\u4E2A\u8BB0\u4F4F\u4E86\u3002"), pick("announce", "\u672C\u4EBA\u540C\u610F\u624D\u516C\u5F00\u6F84\u6E05", "\u8BF7\u4ED6\u5148\u8BFB\u4E00\u904D\u7A3F\u5B50\u3002"), pick("discreet", "\u53EA\u8054\u7CFB\u8D1F\u8D23\u8FD9\u4EF6\u4E8B\u7684\u4EBA", "\u4E0D\u505A\u516C\u5F00\u8BF4\u660E\u3002");
-      break;
-    case "consent":
-      lines.push(j + "\u6838\u5BF9\u540E\u53D1\u73B0\uFF0C\u539F\u59CB\u6750\u6599\u91CC\u4E5F\u6709" + y + "\u7684\u4E2A\u4EBA\u4FE1\u606F\u3002"), line(z, conflict2 ? "\u4ED6\u53EF\u4EE5\u66FF\u6211\u51B3\u5B9A\uFF1F" : "\u7ED9\u4ED6\u770B\u53EF\u4EE5\uFF0C\u4F20\u5230\u961F\u7FA4\u91CC\u53EF\u5C31\u6536\u4E0D\u56DE\u6765\u4E86\u3002"), pick("redact", "\u9690\u53BB\u5176\u4ED6\u4EBA\u7684\u90E8\u5206\u518D\u4EA4\u7ED9\u672C\u4EBA", "\u52A9\u6559\u53EA\u4FDD\u7559\u4E0E\u672C\u4EBA\u6709\u5173\u7684\u90E8\u5206\u3002"), pick("joint", "\u8BF7\u4E24\u4E2A\u4EBA\u4E00\u8D77\u5BA1\uFF0C\u7F3A\u4E00\u4EBA\u540C\u610F\u5C31\u5C01\u5B58", "\u4E24\u4EBA\u90FD\u53EF\u4EE5\u53EB\u505C\u3002");
-      break;
-    case "sponsor":
-      line(u, "\u8D5E\u52A9\u5546\u613F\u610F\u51FA\u5236\u4F5C\u8D39\u3002\u6761\u4EF6\u662F\u6BCF\u6B21\u51FA\u73B0\u7403\u5458\u540D\u5B57\uFF0C\u90FD\u5F97\u5E26\u4E0A\u4ED6\u4EEC\u7684\u65B0\u6D17\u8863\u6DB2\u3002"), line(a, "\u6211\u7684\u540D\u5B57\u4E00\u53E3\u6C14\u5C31\u5FF5\u5B8C\u4E86\u3002\u4ED6\u4EEC\u90A3\u4E00\u74F6\u5F97\u5FF5\u5230\u4E0B\u534A\u573A\u5427\uFF1F"), pick("ad", "\u8BA9\u4ED6\u81EA\u5DF1\u51B3\u5B9A\u63A5\u4E0D\u63A5\u53D7\u51A0\u540D", "\u7403\u5458\u770B\u5B8C\u6837\u7A3F\u518D\u7B7E\u5B57\u3002"), pick("plain", "\u4E0D\u63A5\u5E7F\u544A\uFF0C\u95EE\u4FF1\u4E50\u90E8\u80FD\u5426\u81EA\u5DF1\u5236\u4F5C", "\u8463\u4E8B\u957F\u91CD\u65B0\u6838\u7B97\u5236\u4F5C\u8D39\u7528\u3002");
-      break;
-    case "voice":
-      lines.push(x + "\u8BF7\u7403\u8FF7\u4F1A\u5E2E\u5FD9\u4F20\u8BDD\u3002" + j + "\u8BF4\u770B\u53F0\u4E0A\u4E5F\u6709\u4E2A\u6761\u4EF6\u3002"), line(u, "\u60F3\u8BA9\u6211\u4EEC\u5E2E\u5FD9\uFF0C\u6765\u4E00\u8D9F\u7403\u8FF7\u7535\u53F0\u5427\u3002\u6700\u540E\u4E94\u5206\u949F\u4E0D\u8BB8\u5FF5\u7A3F\u3002"), pick("radio", "\u8BA9\u4ED6\u51B3\u5B9A\u662F\u5426\u4EB2\u81EA\u4E0A\u8282\u76EE\u89E3\u91CA", "\u4ED6\u5F97\u5148\u770B\u8FC7\u8282\u76EE\u5355\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u63A5\u53D7\u3002"), pick("quiet", "\u8C22\u7EDD\u8282\u76EE\uFF0C\u7531\u4FF1\u4E50\u90E8\u79C1\u4E0B\u5904\u7406", "\u4E0D\u501F\u7403\u8FF7\u4F1A\u9020\u52BF\u3002");
-      break;
-    case "cut":
-      line(u, "\u526A\u51FA\u6765\u6CA1\u95EE\u9898\u3002\u4F46\u524D\u56E0\u540E\u679C\u90FD\u5F97\u7559\u7740\uFF0C\u4E0D\u80FD\u5149\u6311\u4ED6\u60F3\u770B\u7684\u90A3\u51E0\u79D2\u3002"), line(a, "\u90A3\u80FD\u5148\u7ED9\u6211\u4E00\u4E2A\u4EBA\u770B\u5417\uFF1F"), pick("whole", "\u653E\u5B8C\u6574\u7247\u6BB5\uFF0C\u961F\u5185\u4E00\u8D77\u770B", "\u52A9\u6559\u4FDD\u7559\u4E0A\u4E0B\u6587\uFF0C\u5148\u5728\u961F\u5185\u653E\u6620\u3002"), pick("private", "\u53EA\u7ED9\u4ED6\u672C\u4EBA\u770B\uFF0C\u7981\u6B62\u8F6C\u53D1", "\u52A9\u6559\u51C6\u5907\u5355\u72EC\u653E\u6620\u3002");
-      break;
-    case "schedule":
-      line(u, "\u8BAD\u7EC3\u573A\u548C\u5F55\u50CF\u5BA4\u7684\u65F6\u95F4\u6392\u6EE1\u4E86\u3002\u53EA\u6709\u6211\u5348\u4F11\u90A3\u534A\u5C0F\u65F6\u8FD8\u7A7A\u7740\u3002"), pick("lunch", "\u95EE\u52A9\u6559\u613F\u4E0D\u613F\u610F\u8BA9\u51FA\u534A\u5C0F\u65F6", "\u4E0D\u5F3A\u8FEB\u52A0\u73ED\uFF0C\u4E24\u4EBA\u81EA\u5DF1\u7EA6\u65F6\u95F4\u3002"), pick("rotate", "\u632A\u51FA\u4E00\u6B21\u96C6\u4F53\u590D\u76D8\uFF0C\u5F81\u6C42\u5168\u961F\u540C\u610F", "\u8981\u7528\u5927\u5BB6\u7684\u65F6\u95F4\uFF0C\u5C31\u8BA9\u5927\u5BB6\u4E00\u8D77\u51B3\u5B9A\u3002");
-      break;
-    case "blind":
-      lines.push(j + "\u6253\u7B97\u9690\u53BB\u53F7\u7801\uFF0C\u8BF7\u961F\u53CB\u4E92\u8BC4\u3002" + y + "\u770B\u4E86\u4E00\u773C\u8868\u683C\u3002"), line(z, "\u4E0D\u5199\u540D\u5B57\u5C31\u8BA4\u4E0D\u51FA\u6765\uFF1F\u4ED6\u8FDE\u753B\u7BAD\u5934\u90FD\u8981\u5148\u5F80\u53F3\u5E26\u4E24\u6B65\u3002"), pick("peer", "\u8BA9\u4E24\u540D\u961F\u53CB\u72EC\u7ACB\u6253\u5206\uFF0C\u518D\u516C\u5F00\u7F72\u540D", "\u4E24\u4EFD\u8BC4\u5206\u5206\u5F00\u63D0\u4EA4\uFF0C\u8C01\u4E5F\u770B\u4E0D\u89C1\u5BF9\u65B9\u5199\u4E86\u4EC0\u4E48\u3002"), pick("expert", "\u4EA4\u7ED9\u52A9\u6559\u72EC\u81EA\u8BC4\uFF0C\u5199\u6E05\u5224\u65AD\u7406\u7531", "\u52A9\u6559\u987B\u628A\u7406\u7531\u4EA4\u7ED9\u672C\u4EBA\u3002");
-      break;
-    case "custody":
-      line(u, "\u4E1C\u897F\u8FDB\u51FA\u90FD\u8981\u6709\u4EBA\u7B7E\u6536\u3002\u4E0A\u6B21\u4E22\u4E86\u4E00\u4E2A\u8BAD\u7EC3\u6876\uFF0C\u76D8\u70B9\u5230\u6700\u540E\uFF0C\u6211\u81EA\u5DF1\u8D54\u4E86\u4E24\u4E2A\u3002"), pick("owner", "\u8BA9\u7533\u8BF7\u4EBA\u8D1F\u8D23\u767B\u8BB0\u548C\u4EA4\u63A5", "\u52A9\u6559\u628A\u7B7E\u6536\u5355\u4EA4\u7ED9\u672C\u4EBA\uFF0C\u7B7E\u4E86\u624D\u53EF\u4EE5\u52A8\u3002"), pick("staff", "\u7531\u52A9\u6559\u4EE3\u7BA1\uFF0C\u7403\u5458\u53EA\u80FD\u5728\u573A\u65F6\u4F7F\u7528", "\u4E0D\u5141\u8BB8\u79C1\u81EA\u5E26\u8D70\u3002");
-      break;
-    case "rent":
-      line(u, "\u73B0\u6709\u5668\u6750\u90FD\u6392\u4E86\u73ED\u3002\u53E6\u79DF\u4E00\u5957\u7684\u94B1\uFF0C\u8C01\u51FA\uFF1F"), pick("personal", "\u613F\u610F\u81EA\u8D39\u5C31\u5E2E\u4ED6\u8054\u7CFB\u79DF\u501F", "\u7403\u5458\u5148\u770B\u62A5\u4EF7\u3002"), pick("shared", "\u7533\u8BF7\u5168\u961F\u5171\u7528\uFF0C\u4EA4\u7ED9\u8463\u4E8B\u4F1A\u51B3\u5B9A", "\u8463\u4E8B\u4F1A\u53EA\u5BA1\u5171\u7528\u65B9\u6848\u3002");
-      break;
-    case "service":
-      lines.push(j + "\u540C\u610F\u501F\u9910\u5385\uFF0C\u53A8\u623F\u5374\u5DF2\u7ECF\u4E0B\u73ED\u4E86\u3002" + y + "\u62FF\u5230\u4E86\u540E\u95E8\u94A5\u5319\u3002"), line(z, "\u6211\u80FD\u5E2E\u5FD9\u5F00\u95E8\u3002\u6D17\u7897\u8FD9\u4E8B\uFF0C\u6211\u521A\u624D\u6CA1\u542C\u89C1\u3002"), pick("help", "\u4E24\u4EBA\u5206\u5DE5\u505A\u996D\u548C\u6536\u62FE\uFF0C\u81EA\u613F\u624D\u5F00\u95E8", "\u8C01\u6D17\u7897\u5F97\u5148\u5B9A\u4E0B\u6765\u3002"), pick("box", "\u6539\u95EE\u53A8\u623F\u80FD\u5426\u63D0\u524D\u505A\u597D\u76D2\u996D", "\u4E0D\u8BA9\u7403\u5458\u8FDB\u53A8\u623F\u3002");
-      break;
-    case "bill":
-      line(u, "\u4E0A\u56DE\u7403\u5458\u8BF4\u8BF7\u5BA2\uFF0C\u6700\u540E\u8D26\u5355\u5199\u7684\u662F\u6211\u7684\u540D\u5B57\u3002\u8FD9\u56DE\u5148\u628A\u8D26\u8BF4\u6E05\u695A\u3002"), pick("limit", "\u5148\u770B\u83DC\u5355\u548C\u4EBA\u6570\uFF0C\u7531\u4ED6\u81EA\u5DF1\u786E\u8BA4\u662F\u5426\u8BF7\u5BA2", "\u62A5\u4EF7\u4EA4\u7ED9\u672C\u4EBA\uFF0C\u786E\u8BA4\u540E\u5F00\u5E2D\u3002"), pick("normal", "\u53EA\u63D0\u4F9B\u6B63\u5E38\u961F\u9910\uFF0C\u4E0D\u53E6\u5F00\u5E2D", "\u7403\u961F\u6309\u539F\u5B89\u6392\u4F9B\u9910\u3002");
-      break;
-    case "queue":
-      lines.push(j + "\u7FFB\u5F00\u9884\u7EA6\u672C\u3002\u65F6\u95F4\u6700\u5408\u9002\u7684\u90A3\u4E00\u680F\u5DF2\u7ECF\u5199\u7740" + y + "\u7684\u540D\u5B57\u3002"), line(z, conflict2 ? "\u53C8\u8981\u6211\u8BA9\uFF1F" : "\u6211\u4E5F\u7B49\u4E86\u597D\u51E0\u5929\u3002\u80FD\u7ED9\u6211\u7559\u4E0B\u4E00\u6B21\u5417\uFF1F"), pick("trade", "\u8BA9\u4E24\u4EBA\u534F\u5546\u5148\u540E\uFF0C\u613F\u610F\u8BA9\u4F4D\u5C31\u8BB0\u4E2A\u4EBA\u60C5", "\u4E0D\u51C6\u76F4\u63A5\u6D82\u6389\u539F\u6765\u7684\u540D\u5B57\u3002"), pick("first", "\u5148\u5230\u5148\u5F97\uFF0C\u7EF4\u6301\u539F\u9884\u7EA6", "\u52A9\u6559\u4FDD\u7559\u539F\u987A\u5E8F\u3002");
-      break;
-    case "vote":
-      line(z, "\u7275\u6D89\u5230\u5927\u5BB6\uFF0C\u8BA9\u5927\u5BB6\u6765\u5B9A\u3002\u6CA1\u610F\u89C1\u7684\u4EBA\u4E5F\u5F97\u6709\u4E2A\u5730\u65B9\u5199\u6CA1\u610F\u89C1\u3002"), lines.push(j + "\u5E26\u6765\u4E86\u6295\u7968\u7BB1\u3002"), pick("poll", "\u5168\u961F\u533F\u540D\u8868\u51B3\uFF0C\u8FC7\u534A\u624D\u8BD5\u884C", "\u6BCF\u540D\u5728\u961F\u7403\u5458\u4E00\u7968\uFF0C\u5E73\u7968\u7EF4\u6301\u539F\u72B6\u3002"), pick("veto", "\u4E0D\u6539\u96C6\u4F53\u5B89\u6392\uFF0C\u79C1\u4E0B\u534F\u5546", "\u4EFB\u4F55\u4EBA\u90FD\u4E0D\u80FD\u88AB\u5F3A\u5236\u53C2\u52A0\u3002");
-      break;
-    case "exception":
-      line(u, "\u6211\u53EF\u4EE5\u4E3A\u4ED6\u5F00\u8FD9\u4E2A\u53E3\u5B50\u3002\u660E\u5929\u5176\u4F59\u4EBA\u6392\u961F\u6765\u627E\u6211\uFF0C\u60A8\u4E5F\u5F97\u5728\u573A\u3002"), pick("all", "\u540C\u6837\u6761\u4EF6\u5BF9\u5168\u961F\u5F00\u653E\uFF0C\u4EA4\u4FF1\u4E50\u90E8\u8BC4\u4F30", "\u8463\u4E8B\u4F1A\u5148\u7B97\u9700\u8981\u591A\u5C11\u4EBA\u624B\u3002"), pick("one", "\u53EA\u53D7\u7406\u8FD9\u6B21\u7533\u8BF7\uFF0C\u4E0D\u6539\u5168\u961F\u89C4\u5219", "\u53EA\u7814\u7A76\u8FD9\u4E00\u6B21\u7684\u5B9E\u9645\u60C5\u51B5\u3002");
-      break;
-    case "minutes":
-      line(u, "\u53EF\u4EE5\u7ED9\u4ED6\u4E00\u4E2A\u4E66\u9762\u7B54\u590D\u3002\u9700\u8981\u628A\u60A8\u7684\u610F\u89C1\u4E00\u8D77\u5199\u8FDB\u53BB\u5417\uFF1F"), pick("sign", "\u5B9E\u540D\u652F\u6301\uFF0C\u7559\u4E0B\u53EF\u8FFD\u67E5\u7684\u7B7E\u5B57\u8BB0\u5F55", "\u52A9\u6559\u628A\u4F60\u7684\u610F\u89C1\u5199\u8FDB\u7533\u8BF7\u3002"), pick("talk", "\u5148\u7EA6\u5F53\u4E8B\u4EBA\u9762\u8C08\uFF0C\u4E0D\u4EE3\u4ED6\u7B7E\u5B57", "\u4ED6\u53EF\u4EE5\u5728\u8C08\u5B8C\u540E\u81EA\u5DF1\u51B3\u5B9A\u8981\u4E0D\u8981\u9012\u4EA4\u3002");
-      break;
-    case "trial":
-      line(u, "\u5148\u8BD5\u5230\u4E0B\u4E00\u573A\u8D5B\u540E\uFF1F\u771F\u4E0D\u5408\u9002\uFF0C\u5230\u65F6\u5019\u60A8\u5F97\u8D1F\u8D23\u53EB\u505C\u3002"), pick("pilot", "\u53EA\u8BD5\u5230\u4E0B\u573A\u8D5B\u540E\uFF0C\u5230\u671F\u542C\u53D6\u53CD\u9988", "\u52A9\u6559\u8BB0\u4E0B\u8BD5\u884C\u622A\u6B62\u65E5\u3002"), pick("paper", "\u6682\u4E0D\u8BD5\u884C\uFF0C\u5148\u5F81\u96C6\u961F\u5185\u610F\u89C1", "\u6709\u652F\u6301\u518D\u5F80\u4E0B\u529E\u3002");
-      break;
-    case "pledge":
-      line(u, { \u8FDB\u7403\u624D\u5F00\u5F20: "\u4ED6\u8981\u662F\u6CA1\u4E0A\u573A\uFF0C\u86CB\u7CD5\u8FD8\u5F97\u5728\u51B0\u7BB1\u91CC\u5360\u591A\u4E45\uFF1F", \u518D\u5582\u4E00\u811A: "\u5F97\u8DDF\u5B69\u5B50\u4EEC\u8BF4\u6E05\u695A\u3002\u4E0B\u573A\u8981\u662F\u6CA1\u4E0A\uFF0C\u8BFE\u8FD8\u5F00\u4E0D\u5F00\uFF1F", \u96F6\u5C01\u624D\u4E0B\u9505: "\u4E07\u4E00\u662F\u66FF\u8865\u95E8\u5C06\u96F6\u5C01\uFF0C\u8FD9\u987F\u5BB5\u591C\u8FD8\u7B97\u4E0D\u7B97\uFF1F", \u518D\u6765\u4E00\u4E2A: "\u7403\u8FF7\u4F1A\u7B49\u7740\u56DE\u4FE1\u5462\u3002\u4ED6\u5982\u679C\u6CA1\u4E0A\u573A\uFF0C\u90A3\u53CC\u978B\u5F52\u8C01\uFF1F" }[p4.id]), pick("play", "\u53EA\u7B97\u4E0B\u4E00\u573A\uFF0C\u6CA1\u4E0A\u573A\u5C31\u53D6\u6D88\u7EA6\u5B9A", "\u52A9\u6559\u5199\u660E\u6761\u4EF6\u3002\u4E0B\u4E00\u573A" + target2 + "\u624D\u5C65\u7EA6\uFF0C\u672A\u51FA\u573A\u4F5C\u5E9F\u3002"), pick("gift", "\u4E0D\u62BC\u6210\u7EE9\uFF0C\u95EE\u4ED6\u662F\u5426\u613F\u610F\u65E0\u6761\u4EF6\u5151\u73B0", "\u7403\u5458\u6709\u6743\u6536\u56DE\u627F\u8BFA\u3002");
-      break;
-    case "ritual":
-      lines.push(j + "\u63D0\u9192\uFF0C\u66F4\u6539\u51C6\u5907\u6D41\u7A0B\u8FD8\u5F97\u6709\u4EBA\u63D0\u524D\u5230\u573A\u3002"), line(z, "\u6211\u5E2E\u4ED6\u4E00\u6B21\u53EF\u4EE5\u3002\u4E0B\u573A\u8981\u662F\u8D62\u4E86\uFF0C\u4EE5\u540E\u6211\u662F\u4E0D\u662F\u90FD\u5F97\u65E9\u8D77\uFF1F"), pick("once", "\u53EA\u8BD5\u4E00\u6B21\uFF0C\u63D0\u524D\u8BF4\u597D\u4E0D\u518D\u7EED\u671F", "\u52A9\u6559\u5728\u6D41\u7A0B\u8868\u4E0A\u5199\u4E86\u201C\u4EC5\u9650\u672C\u573A\u201D\u3002"), pick("same", "\u7EF4\u6301\u539F\u6D41\u7A0B\uFF0C\u4E0D\u8BA9\u961F\u53CB\u8FC1\u5C31", "\u4E0D\u5360\u5927\u5BB6\u7684\u51C6\u5907\u65F6\u95F4\u3002");
-      break;
-    case "swap":
-      line(u, "\u53EA\u6709\u4E00\u7EC4\u540D\u989D\u3002" + y + "\u5DF2\u7ECF\u7EA6\u597D\u4E86\u3002"), line(z, "\u8BA9\u7ED9\u4ED6\u53EF\u4EE5\u3002\u90A3\u6211\u7EC3\u4EC0\u4E48\uFF1F"), pick("yield", "\u8BA9\u672C\u4EBA\u53BB\u8C08\uFF0C\u961F\u53CB\u53EF\u4EE5\u62D2\u7EDD", "\u52A9\u6559\u7B49\u4E24\u4EBA\u5171\u540C\u786E\u8BA4\u3002"), pick("split", "\u628A\u8FD9\u6BB5\u65F6\u95F4\u5206\u6210\u4E24\u534A", "\u4E24\u4EBA\u5404\u7528\u534A\u6BB5\uFF0C\u539F\u672C\u7684\u8BA1\u5212\u5F97\u538B\u7F29\u3002");
-      break;
-    case "tag":
-      line(u, "\u4FF1\u4E50\u90E8\u8981\u5148\u7559\u4E2A\u5C55\u54C1\u6863\u6848\u3002\u4ED6\u5199\u7684\u8BF4\u660E\u91CC\uFF0C\u81EA\u5DF1\u7684\u540D\u5B57\u5360\u4E86\u4E09\u884C\u3002"), pick("write", "\u8BA9\u672C\u4EBA\u7F72\u540D\uFF0C\u4EA4\u7531\u961F\u53F2\u9986\u5BA1\u6838", "\u9986\u65B9\u53EF\u4EE5\u9000\u7A3F\uFF0C\u4E0D\u80FD\u66FF\u4ED6\u6539\u5B57\u3002"), pick("neutral", "\u53EA\u7559\u6BD4\u8D5B\u65E5\u671F\u548C\u7269\u54C1\u540D\u79F0", "\u4E0D\u7528\u7403\u5458\u81EA\u5DF1\u5199\u7684\u8BF4\u660E\u3002");
-      break;
-    case "partner":
-      lines.push(j + "\u8981\u6C42\u627E\u4E2A\u961F\u53CB\u966A\u7EC3\u3002" + y + "\u770B\u5B8C\u5B89\u6392\uFF0C\u6307\u4E86\u6307\u81EA\u5DF1\u3002"), line(z, "\u5230\u5E95\u662F\u966A\u4ED6\u7EC3\uFF0C\u8FD8\u662F\u7559\u4E0B\u6765\u5E2E\u4ED6\u6536\u5668\u6750\uFF1F"), pick("pair", "\u4E24\u4EBA\u81EA\u613F\u7ED3\u4F34\uFF0C\u8F6E\u6D41\u6536\u62FE", "\u52A9\u6559\u7B49\u5BF9\u65B9\u4EB2\u81EA\u7B54\u590D\u3002"), pick("solo", "\u6279\u51C6\u4E2A\u4EBA\u7EC3\u4E60\uFF0C\u81EA\u5DF1\u8D1F\u8D23\u6536\u62FE", "\u4E0D\u5360\u961F\u53CB\u65F6\u95F4\u3002");
-      break;
-  }
-  if (prior && ["partner", "ritual", "swap", "service", "queue"].includes(mode) && lines.unshift("\u7B2C" + prior.y + "\u5B63\u90A3\u6B21\u201C" + prior.what + "\u201D\uFF0C" + x + "\u5E2E\u8FC7" + y + "\u3002\u4ECA\u5929\u4ED6\u63D0\u8D77\u4E86\u90A3\u4E2A\u4EBA\u60C5\u3002"), precedent && mode !== "pledge") {
-    let then = "\u7B2C" + precedent.y + "\u5B63\u5904\u7406" + precedent.name + "\u7684\u201C" + precedent.title + "\u201D\u65F6\uFF0C\u4F60\u9009\u4E86\u201C" + precedent.choice + "\u201D\u3002", subject = {
-      consent: y + "\u4E5F\u51FA\u73B0\u5728\u539F\u59CB\u8D44\u6599\u91CC\uFF0C\u60F3\u5148\u786E\u8BA4\u81EA\u5DF1\u7684\u90E8\u5206\u80FD\u4E0D\u80FD\u516C\u5F00\u3002",
-      sponsor: "\u8D5E\u52A9\u5546\u63D0\u51FA\u4EA4\u6362\u6761\u4EF6\u3002\u505A\u8FD9\u4EF6\u4E8B\uFF0C\u5C31\u5F97\u8BA9\u4ED6\u4EEC\u5728\u6210\u54C1\u91CC\u63D2\u4E00\u6BB5\u5E7F\u544A\u3002",
-      voice: "\u7403\u8FF7\u4F1A\u613F\u610F\u5E2E\u5FD9\uFF0C\u6761\u4EF6\u662F" + x + "\u81EA\u5DF1\u4E0A\u4E00\u6B21\u7403\u8FF7\u7535\u53F0\u3002",
-      cut: "\u52A9\u6559\u6015\u526A\u8F91\u9020\u6210\u8BEF\u89E3\uFF0C\u8981\u6C42\u5728\u961F\u5185\u653E\u539F\u7247\u3002" + x + "\u66F4\u613F\u610F\u81EA\u5DF1\u5148\u770B\u3002",
-      schedule: "\u73B0\u6709\u7684\u65F6\u95F4\u90FD\u6392\u6EE1\u4E86\u3002\u53EA\u5269\u5348\u4F11\u548C\u96C6\u4F53\u590D\u76D8\u4E24\u4E2A\u65F6\u6BB5\u3002",
-      blind: "\u52A9\u6559\u60F3\u8BF7\u961F\u53CB\u533F\u540D\u6253\u5206\u3002" + y + "\u89C9\u5F97\u8FD9\u6837\u5F88\u5BB9\u6613\u731C\u5230\u662F\u8C01\u3002",
-      custody: "\u52A9\u6559\u62FF\u6765\u4E00\u5F20\u7B7E\u6536\u5355\uFF0C\u8981\u6C42\u4E8B\u5148\u5B9A\u597D\u4FDD\u7BA1\u4EBA\u3002",
-      rent: "\u73B0\u6709\u5668\u6750\u4E0D\u591F\u7528\u3002\u53E6\u79DF\u4E00\u5957\uFF0C\u8D39\u7528\u8BE5\u7531\u8C01\u627F\u62C5\uFF1F",
-      service: "\u53A8\u623F\u5DF2\u7ECF\u4E0B\u73ED\u3002" + y + "\u613F\u610F\u5E2E\u5FD9\uFF0C\u4F46\u5F97\u5148\u5B9A\u597D\u8C01\u6536\u5C3E\u3002",
-      bill: "\u8463\u4E8B\u957F\u8981\u6C42\u5E2D\u95F4\u7684\u5F00\u9500\u4E8B\u5148\u8BF4\u6E05\uFF0C\u4ED6\u4E0D\u60F3\u518D\u6536\u5230\u4E00\u5F20\u610F\u5916\u8D26\u5355\u3002",
-      queue: y + "\u5DF2\u7ECF\u9884\u8BA2\u4E86\u8FD9\u4E2A\u4F4D\u7F6E\uFF0C\u6B63\u7B49\u7740\u542C\u4F60\u600E\u4E48\u5B89\u6392\u3002",
-      vote: y + "\u8BA4\u4E3A\u5168\u961F\u90FD\u6709\u53D1\u8A00\u6743\uFF0C\u5DF2\u7ECF\u53BB\u501F\u6295\u7968\u7BB1\u4E86\u3002",
-      exception: "\u8463\u4E8B\u957F\u62C5\u5FC3\u5176\u4ED6\u4EBA\u4E5F\u4F1A\u8981\u6C42\u540C\u7B49\u5F85\u9047\u3002",
-      minutes: "\u52A9\u6559\u60F3\u77E5\u9053\u8FD9\u56DE\u4F60\u4F1A\u4E0D\u4F1A\u5728\u7533\u8BF7\u4E0A\u7B7E\u5B57\u3002",
-      trial: "\u52A9\u6559\u62C5\u5FC3\u76F4\u63A5\u5B9A\u4E0B\u6765\u4F1A\u6709\u4EBA\u4E0D\u670D\uFF0C\u5EFA\u8BAE\u53EA\u8BD5\u4E00\u573A\u3002",
-      ritual: y + "\u5F97\u63D0\u65E9\u5230\u573A\u624D\u80FD\u914D\u5408\uFF0C\u62C5\u5FC3\u4ECE\u6B64\u6BCF\u5929\u90FD\u8981\u65E9\u8D77\u3002",
-      swap: y + "\u5DF2\u7ECF\u7EA6\u4E86\u8FD9\u6BB5\u65F6\u95F4\u3002\u4E24\u4E2A\u4EBA\u90FD\u4E0D\u60F3\u5C11\u7EC3\u3002",
-      tag: "\u961F\u53F2\u9986\u9700\u8981\u4E00\u6BB5\u8BF4\u660E\uFF0C\u7403\u5458\u60F3\u81EA\u5DF1\u6267\u7B14\u3002",
-      partner: y + "\u613F\u610F\u966A\u7EC3\uFF0C\u524D\u63D0\u662F\u6709\u4EBA\u5E2E\u5FD9\u6536\u62FE\u3002"
-    }[mode];
-    lines.splice(1, lines.length - 1, ...precedent.goal === p4.goal || precedent.a === a ? [then] : [], j + "\u770B\u5B8C\u4E86\u8FD9\u6B21\u7684\u8981\u6C42\u3002" + subject);
-  }
-  let audit = { mode, base: "request", shape: "request/" + mode, a, z, official: u, fact: f3.k, motive: p4.goal, action: p4.id, source: f3.source }, key14 = "request/" + p4.id;
-  if (remember2("core", mode), remember2("ask", p4.id), remember2("lead", f3.k), f3.source && remember2(f3.k, f3.source + "-" + a), f3.k === "grudge") for (let v of D15.log) v.loser === a && v.winner === z && (v.spent = !0);
-  return D15.series.push(audit), mark(C9, key14, a, z), rnd("order") < 0.5 && choices.reverse(), {
-    a,
-    b: z,
-    participants: [u],
-    title: p4.id,
-    recall: f3.text,
-    lines,
-    choices,
-    key: key14,
-    family: "request",
-    later: !0,
-    audit,
-    plan: { ...audit, inStock, precedent: precedent && (precedent.goal === p4.goal || precedent.a === a) ? precedent.code : void 0, predicate, reminder: x + "\u5F53\u65F6\u8BF4\uFF1A\u201C" + p4.ask + "\u201D", collect: !!prior && ["partner", "ritual", "swap", "service", "queue"].includes(mode) }
-  };
-}
-var decisions = {
-  listen: ["\u52A9\u6559\u542C\u5B8C\u5F55\u97F3\uFF0C\u5355\u72EC\u544A\u8BC9\u4E86\u4ED6\u7B54\u6848\u3002\u5173\u4E8E\u961F\u957F\u7684\u4E8B\uFF0C\u52A9\u6559\u53EA\u5B57\u6CA1\u63D0\u3002", "\u80CC\u666F\u58F0\u592A\u5927\uFF0C\u52A9\u6559\u542C\u4E86\u4E09\u904D\uFF0C\u53EA\u8BA4\u51FA\u5356\u6C34\u7684\u5C0F\u8D29\u3002"],
-  mute: ["\u4E24\u4EBA\u4E00\u8D77\u526A\u6389\u4E86\u79C1\u4EBA\u901A\u8BDD\uFF0C\u7EC8\u4E8E\u80FD\u542C\u6E05\u4E8B\u60C5\u7684\u6765\u9F99\u53BB\u8109\u3002", "\u4E24\u4EBA\u5BF9\u54EA\u53E5\u8BDD\u7B97\u79C1\u4EBA\u901A\u8BDD\u4E89\u4E86\u534A\u5929\uFF0C\u6700\u540E\u76F4\u63A5\u5220\u4E86\u5F55\u97F3\u3002"],
-  deliver: ["\u4EA4\u63A5\u987A\u5229\u3002\u9152\u5427\u8001\u677F\u8BF7\u4ED6\u7B7E\u540D\uFF0C\u7279\u610F\u628A\u7B14\u62F4\u5728\u684C\u4E0A\u3002", "\u4FF1\u4E50\u90E8\u6CA1\u6279\u51C6\u8FD9\u8D9F\u884C\u7A0B\uFF0C\u6700\u9AD8\u62A5\u4EF7\u4F5C\u5E9F\u3002"],
-  post: ["\u5BC4\u9001\u6210\u4EA4\u3002\u4E70\u5BB6\u8981\u6C42\u628A\u5FEB\u9012\u5355\u4E5F\u7B7E\u4E0A\u540D\u3002", "\u6700\u9AD8\u62A5\u4EF7\u64A4\u56DE\uFF0C\u4F59\u4E0B\u7684\u94B1\u521A\u597D\u591F\u4ED8\u90AE\u8D39\uFF0C\u4E49\u5356\u53EA\u597D\u6539\u671F\u3002"],
-  call: ["\u53F8\u673A\u540C\u610F\u4E86\u3002\u5168\u8F66\u5531\u5B8C\u751F\u65E5\u6B4C\uFF0C\u5BFF\u661F\u628A\u955C\u5934\u8F6C\u5411\u7535\u89C6\uFF0C\u6B63\u5728\u770B\u53E6\u4E00\u961F\u7684\u6BD4\u8D5B\u3002", "\u53F8\u673A\u50AC\u7740\u53D1\u8F66\uFF0C\u4E24\u4EF6\u4E8B\u90FD\u6CA1\u529E\u6210\u3002"],
-  leave: ["\u4E24\u4EBA\u5546\u91CF\u597D\u4E86\u5148\u540E\uFF0C\u53F8\u673A\u51C6\u65F6\u51FA\u53D1\u3002", "\u4E24\u4EBA\u6CA1\u5546\u91CF\u597D\u3002\u53F8\u673A\u6309\u539F\u8BA1\u5212\u53D1\u8F66\u3002"],
-  sample: ["\u5DE5\u5382\u540C\u610F\u505A\u6837\u54C1\uFF0C\u5305\u88F9\u91CC\u9644\u4E86\u4E5D\u5341\u4E5D\u4EFD\u8BA2\u8D27\u5355\u3002", "\u5382\u5BB6\u575A\u6301\u8D77\u8BA2\u91CF\uFF0C\u4ED6\u51B3\u5B9A\u81EA\u5DF1\u60F3\u529E\u6CD5\u3002"],
-  pen: ["\u4ED6\u81EA\u5DF1\u5199\u5B8C\u4E86\uFF0C\u8FD8\u7279\u610F\u52A0\u4E86\u4E00\u884C\u201C\u4EC5\u6B64\u4E00\u4EFD\u201D\u3002", "\u58A8\u6C34\u8FD8\u6CA1\u5E72\u5C31\u8E6D\u82B1\u4E86\u3002\u4ED6\u653E\u5F03\u4E86\u8FD9\u4E2A\u4E3B\u610F\u3002"],
-  list: ["\u786E\u5B9E\u6709\u4E24\u4EFD\u3002\u52A9\u6559\u62CD\u4E86\u5F20\u5408\u7167\uFF0C\u514D\u5F97\u4E0B\u6B21\u53C8\u5BF9\u4E0D\u4E0A\u6570\u3002", "\u540C\u4E00\u4EF6\u4E1C\u897F\u767B\u8BB0\u4E86\u4E24\u904D\u3002\u62BD\u5956\u6E05\u5355\u4FDD\u7559\uFF0C\u7533\u8BF7\u6CA1\u901A\u8FC7\u3002"],
-  replace: ["\u7403\u8FF7\u4F1A\u63A5\u53D7\u66FF\u4EE3\u54C1\uFF0C\u539F\u7269\u4EA4\u7ED9\u4E86\u7533\u8BF7\u4EBA\u3002", "\u62BD\u5956\u6D77\u62A5\u90FD\u5370\u597D\u4E86\u3002\u7403\u8FF7\u4F1A\u4E0D\u80AF\u6362\uFF0C\u539F\u7269\u7559\u7ED9\u62BD\u5956\u3002"],
-  announce: ["\u672C\u4EBA\u540C\u610F\u4E86\u3002\u66F4\u6B63\u5FF5\u5B8C\uFF0C\u770B\u53F0\u4E0A\u6709\u4EBA\u8981\u6C42\u4ECE\u5934\u518D\u542C\u4E00\u904D\u3002", "\u7A3F\u5B50\u6BD4\u539F\u6765\u7684\u8BEF\u4F1A\u8FD8\u7ED5\uFF0C\u4ED6\u8C22\u7EDD\u4E86\u516C\u5F00\u6F84\u6E05\u3002"],
-  discreet: ["\u8BEF\u4F1A\u79C1\u4E0B\u6F84\u6E05\uFF0C\u6CA1\u6709\u518D\u60CA\u52A8\u770B\u53F0\u3002", "\u6D88\u606F\u6CA1\u4F20\u5230\u5F53\u4E8B\u4EBA\u90A3\u91CC\uFF0C\u8BEF\u4F1A\u6682\u65F6\u6CA1\u89E3\u5F00\u3002"],
-  redact: ["\u4ED6\u62FF\u5230\u4E00\u4EFD\u5220\u8282\u7248\uFF0C\u5176\u4ED6\u4EBA\u7684\u8D44\u6599\u5168\u90E8\u906E\u4F4F\u4E86\u3002", "\u5220\u5B8C\u53EA\u5269\u65E5\u671F\u3002\u4ED6\u628A\u6750\u6599\u8FD8\u4E86\u56DE\u6765\u3002"],
-  joint: ["\u4E24\u4EBA\u9010\u6761\u770B\u8FC7\uFF0C\u5212\u6389\u4E00\u5904\u540E\u4E00\u8D77\u7B7E\u4E86\u5B57\u3002", "\u7B2C\u4E8C\u652F\u7B14\u4E00\u76F4\u6CA1\u52A8\uFF0C\u6750\u6599\u5C01\u5B58\u3002"],
-  ad: ["\u4ED6\u63A5\u53D7\u4E86\u51A0\u540D\u3002\u8D5E\u52A9\u5546\u628A\u4ED6\u7684\u540D\u5B57\u5FF5\u9519\u4E86\uFF0C\u4EA7\u54C1\u540D\u5012\u4E00\u5B57\u4E0D\u5DEE\u3002", "\u4ED6\u5FF5\u5230\u7B2C\u4E09\u79CD\u9999\u578B\u5C31\u653E\u5F03\u4E86\u3002\u5408\u4F5C\u53D6\u6D88\u3002"],
-  plain: ["\u4FF1\u4E50\u90E8\u627E\u4E86\u5185\u90E8\u4EBA\u624B\uFF0C\u6210\u54C1\u6CA1\u5E7F\u544A\uFF0C\u4E5F\u6CA1\u7279\u6548\u3002", "\u9884\u7B97\u6CA1\u6279\u4E0B\u6765\u3002\u7403\u5458\u51B3\u5B9A\u5148\u628A\u8FD9\u4E3B\u610F\u6536\u8D77\u6765\u3002"],
-  radio: ["\u4ED6\u5728\u7535\u53F0\u628A\u4E8B\u60C5\u8BB2\u6E05\u4E86\u3002\u6700\u540E\u4E00\u4E2A\u95EE\u9898\u662F\uFF0C\u80FD\u4E0D\u80FD\u5E2E\u542C\u4F17\u50AC\u4E00\u4E0B\u5B63\u7968\u9000\u6B3E\u3002", "\u770B\u5230\u201C\u542C\u4F17\u81EA\u7531\u63D0\u95EE\u201D\uFF0C\u4ED6\u628A\u8282\u76EE\u5355\u63A8\u4E86\u56DE\u53BB\u3002"],
-  quiet: ["\u4FF1\u4E50\u90E8\u79C1\u4E0B\u529E\u59A5\uFF0C\u7403\u8FF7\u4F1A\u4E5F\u6CA1\u5F80\u5916\u4F20\u3002", "\u7F3A\u5C11\u7403\u8FF7\u4F1A\u652F\u6301\uFF0C\u7533\u8BF7\u6401\u7F6E\u4E86\u3002"],
-  whole: ["\u961F\u91CC\u770B\u5B8C\u539F\u7247\uFF0C\u7EC8\u4E8E\u542C\u660E\u767D\u4ED6\u4E3A\u4EC0\u4E48\u63D0\u8FD9\u4E2A\u8981\u6C42\u3002", "\u5168\u961F\u770B\u5B8C\u5404\u6267\u4E00\u8BCD\uFF0C\u52A9\u6559\u628A\u9065\u63A7\u5668\u6536\u4E86\u56DE\u53BB\u3002"],
-  private: ["\u52A9\u6559\u5355\u72EC\u653E\u7ED9\u4ED6\u770B\u3002\u4ED6\u53C8\u7533\u8BF7\u5012\u56DE\u53BB\u770B\u4E86\u4E24\u904D\u3002", "\u7D20\u6750\u91CC\u627E\u4E0D\u5230\u4ED6\u8981\u7684\u7EC6\u8282\uFF0C\u4E24\u4EBA\u767D\u5FD9\u4E00\u573A\u3002"],
-  lunch: ["\u52A9\u6559\u5E26\u4E86\u4E24\u4E2A\u996D\u76D2\u3002\u4E24\u4EBA\u8FB9\u5403\u8FB9\u628A\u4E8B\u60C5\u529E\u4E86\u3002", "\u52A9\u6559\u4FDD\u4F4F\u4E86\u81EA\u5DF1\u7684\u5348\u4F11\u3002\u8BA1\u5212\u6682\u65F6\u6401\u7F6E\u3002"],
-  rotate: ["\u961F\u53CB\u540C\u610F\u4E86\u3002\u8F6E\u5230\u4ED6\u8BB2\u7684\u65F6\u5019\uFF0C\u7B2C\u4E00\u6392\u5C45\u7136\u6709\u4EBA\u638F\u51FA\u4E86\u7B14\u8BB0\u672C\u3002", "\u961F\u53CB\u60F3\u4FDD\u7559\u6B63\u5E38\u590D\u76D8\uFF0C\u53EA\u597D\u53E6\u627E\u65F6\u95F4\u3002"],
-  peer: ["\u4E24\u4EBA\u7ED9\u51FA\u7684\u610F\u89C1\u51FA\u5947\u4E00\u81F4\uFF0C\u8FDE\u6700\u540E\u4E00\u4E2A\u9519\u5B57\u90FD\u4E00\u6837\u3002\u52A9\u6559\u51B3\u5B9A\u81EA\u5DF1\u518D\u770B\u4E00\u904D\u3002", "\u4E24\u4E2A\u8BC4\u5206\u4E00\u4E2A\u6700\u9AD8\u4E00\u4E2A\u6700\u4F4E\uFF0C\u52A9\u6559\u62D2\u7EDD\u91C7\u7EB3\u3002"],
-  expert: ["\u52A9\u6559\u4EA4\u56DE\u4E86\u6574\u6574\u4E09\u9875\u610F\u89C1\u3002\u7403\u5458\u539F\u672C\u53EA\u5E26\u4E86\u4E00\u652F\u7B14\uFF0C\u6CA1\u5E26\u773C\u955C\u3002", "\u52A9\u6559\u8981\u6C42\u8865\u4E00\u6B21\u6D4B\u8BD5\uFF0C\u73B0\u6709\u6750\u6599\u6CA1\u6CD5\u4E0B\u7ED3\u8BBA\u3002"],
-  owner: ["\u4ED6\u7B7E\u5B8C\u5B57\u63A5\u8FC7\u4E1C\u897F\uFF0C\u53C8\u7ED9\u7B7E\u6536\u5355\u62CD\u4E86\u5F20\u7167\u3002", "\u770B\u5230\u9057\u5931\u8D54\u507F\u90A3\u4E00\u680F\uFF0C\u4ED6\u628A\u7B14\u5E3D\u76D6\u4E86\u56DE\u53BB\u3002"],
-  staff: ["\u52A9\u6559\u5168\u7A0B\u76EF\u7740\uFF0C\u8FDE\u653E\u56DE\u539F\u5904\u7684\u65F6\u95F4\u90FD\u8BB0\u5230\u4E86\u79D2\u3002", "\u52A9\u6559\u817E\u4E0D\u51FA\u624B\u6765\uFF0C\u4E1C\u897F\u6682\u65F6\u6CA1\u6709\u51FA\u5E93\u3002"],
-  personal: ["\u4ED6\u81EA\u5DF1\u79DF\u4E0B\u5668\u6750\uFF0C\u7279\u610F\u628A\u53D1\u7968\u62AC\u5934\u5199\u6210\u4E86\u81EA\u5DF1\u7684\u540D\u5B57\u3002", "\u4ED6\u628A\u65E5\u79DF\u91D1\u770B\u6210\u4E86\u6708\u79DF\u91D1\u3002\u95EE\u6E05\u695A\u540E\u51B3\u5B9A\u4E0D\u79DF\u4E86\u3002"],
-  shared: ["\u4FF1\u4E50\u90E8\u6279\u4E86\u5171\u7528\uFF0C\u9884\u7EA6\u8868\u5F53\u5929\u5C31\u5199\u6EE1\u4E86\u3002", "\u8463\u4E8B\u4F1A\u6CA1\u6279\u3002\u73B0\u6709\u5668\u6750\u7EE7\u7EED\u8F6E\u7528\u3002"],
-  help: ["\u4E24\u4E2A\u4EBA\u4E00\u8D77\u628A\u996D\u505A\u5B8C\u4E86\u3002\u6700\u540E\u4E00\u4E2A\u7897\u8C01\u90FD\u6CA1\u78B0\uFF0C\u5404\u81EA\u7B49\u7740\u5BF9\u65B9\u5148\u8D70\u3002", "\u6CA1\u4EBA\u80AF\u8D1F\u8D23\u6536\u5C3E\uFF0C\u94A5\u5319\u9000\u56DE\u53BB\u4E86\u3002"],
-  box: ["\u53A8\u623F\u7559\u4E86\u76D2\u996D\u3002\u5728\u76D6\u5B50\u4E0A\u5199\u540D\u5B57\u7684\u4EBA\u5148\u7ED9\u81EA\u5DF1\u7559\u4E86\u4E24\u4EFD\u3002", "\u53A8\u623F\u5DF2\u7ECF\u5C01\u7076\uFF0C\u53EA\u597D\u53D6\u6D88\u8FD9\u987F\u52A0\u9910\u3002"],
-  limit: ["\u4ED6\u770B\u5B8C\u603B\u4EF7\uFF0C\u4EB2\u624B\u628A\u83DC\u5355\u4E0A\u7684\u201C\u968F\u4FBF\u70B9\u201D\u5212\u6389\uFF0C\u8FD8\u662F\u8BF7\u4E86\u8FD9\u987F\u3002", "\u4ED6\u4E00\u770B\u62A5\u4EF7\u6539\u4E86\u4E3B\u610F\u3002\u996D\u6CA1\u5403\u6210\uFF0C\u83DC\u5355\u5012\u662F\u4F20\u904D\u4E86\u5168\u961F\u3002"],
-  normal: ["\u5927\u5BB6\u5403\u4E86\u6B63\u5E38\u961F\u9910\u3002\u4ED6\u628A\u81EA\u5DF1\u7684\u751C\u70B9\u4E5F\u5206\u4E86\u51FA\u53BB\u3002", "\u4ED6\u770B\u4E86\u4E00\u773C\u539F\u6765\u7684\u961F\u9910\uFF0C\u6CA1\u518D\u63D0\u8FD9\u4EF6\u4E8B\u3002"],
-  trade: ["\u5BF9\u65B9\u628A\u9884\u7EA6\u8BA9\u4E86\u51FA\u6765\uFF0C\u7279\u610F\u62CD\u4E0B\u90A3\u4E00\u680F\u4F5C\u8BC1\u3002", "\u5BF9\u65B9\u4E0D\u80AF\u6362\uFF0C\u539F\u9884\u7EA6\u4FDD\u7559\u3002"],
-  first: ["\u539F\u6765\u7684\u9884\u7EA6\u6CA1\u52A8\u3002\u4ED6\u81EA\u5DF1\u627E\u5230\u4E86\u53E6\u4E00\u4E2A\u7A7A\u5F53\u3002", "\u9884\u7EA6\u6392\u6EE1\u4E86\uFF0C\u4ED6\u53EA\u597D\u4F5C\u7F62\u3002"],
-  veto: ["\u51E0\u4E2A\u4EBA\u81EA\u5DF1\u5546\u91CF\u51FA\u4E86\u529E\u6CD5\uFF0C\u6CA1\u52A8\u96C6\u4F53\u5B89\u6392\u3002", "\u8C01\u4E5F\u4E0D\u80AF\u8BA9\u6B65\uFF0C\u539F\u5B89\u6392\u4E0D\u53D8\u3002"],
-  all: ["\u4FF1\u4E50\u90E8\u540C\u610F\u4E00\u89C6\u540C\u4EC1\u3002\u7B2C\u4E8C\u5929\u7533\u8BF7\u8868\u5C31\u7528\u5B8C\u4E86\u3002", "\u4E00\u7B97\u5168\u961F\u7684\u4EBA\u6570\uFF0C\u8463\u4E8B\u957F\u628A\u6279\u793A\u6539\u6210\u4E86\u201C\u518D\u8BAE\u201D\u3002"],
-  one: ["\u7533\u8BF7\u5355\u72EC\u901A\u8FC7\u3002\u8463\u4E8B\u957F\u63D0\u9192\u4ED6\u522B\u628A\u6279\u590D\u5F53\u6210\u961F\u89C4\u3002", "\u8463\u4E8B\u957F\u62C5\u5FC3\u5F00\u5148\u4F8B\uFF0C\u6CA1\u7ED9\u7279\u6279\u3002"],
-  sign: ["\u4ED6\u62FF\u5230\u4E86\u6709\u4F60\u7B7E\u540D\u7684\u6B63\u5F0F\u7B54\u590D\uFF0C\u90D1\u91CD\u5730\u6536\u8FDB\u4E86\u8BC1\u4EF6\u888B\u3002", "\u7533\u8BF7\u88AB\u9000\u56DE\u3002\u4ED6\u6307\u7740\u4F60\u7684\u7B7E\u5B57\uFF0C\u95EE\u4E0B\u4E00\u6B21\u8BE5\u627E\u8C01\u3002"],
-  talk: ["\u8C08\u5B8C\u4ED6\u81EA\u5DF1\u9012\u4E86\u7533\u8BF7\uFF0C\u8FD8\u628A\u5176\u4E2D\u4E00\u6761\u63AA\u8F9E\u6539\u5F97\u66F4\u786C\u4E86\u3002", "\u4ED6\u9009\u62E9\u4E0D\u9012\u4EA4\u3002\u6587\u4EF6\u5939\u91CC\u53EA\u7559\u4E0B\u4E86\u7A7A\u767D\u8868\u683C\u3002"],
-  pilot: ["\u8BD5\u884C\u7ED3\u675F\uFF0C\u961F\u53CB\u613F\u610F\u4FDD\u7559\u8FD9\u9879\u5B89\u6392\u3002", "\u8BD5\u884C\u5230\u671F\uFF0C\u7B2C\u4E00\u4F4D\u8981\u6C42\u6062\u590D\u539F\u6837\u7684\u6B63\u662F\u7533\u8BF7\u4EBA\u3002"],
-  paper: ["\u52A9\u6559\u6536\u9F50\u4E86\u652F\u6301\u610F\u89C1\uFF0C\u5F00\u59CB\u5B89\u6392\u8BD5\u884C\u3002", "\u5F81\u96C6\u7BB1\u91CC\u53EA\u6709\u4E00\u5F20\u7EB8\uFF0C\u4E0A\u9762\u5199\u7740\u201C\u5EFA\u8BAE\u6362\u4E2A\u7BB1\u5B50\u201D\u3002"],
-  once: ["\u961F\u53CB\u63D0\u524D\u5230\u4E86\u3002\u52A9\u6559\u5728\u6D41\u7A0B\u8868\u4E0A\u628A\u201C\u4EC5\u9650\u672C\u573A\u201D\u5708\u4E86\u4E09\u904D\u3002", "\u961F\u53CB\u6CA1\u80FD\u65E9\u5230\uFF0C\u6700\u540E\u4ECD\u6309\u539F\u6D41\u7A0B\u51C6\u5907\u3002"],
-  same: ["\u4ED6\u81EA\u5DF1\u60F3\u529E\u6CD5\u89E3\u51B3\u4E86\uFF0C\u961F\u53CB\u4E0D\u7528\u65E9\u5230\u3002", "\u4ED6\u6CA1\u518D\u6298\u817E\uFF0C\u53EA\u662F\u628A\u7533\u8BF7\u5939\u8FDB\u4E86\u81EA\u5DF1\u7684\u8D5B\u7A0B\u8868\u3002"],
-  yield: ["\u961F\u53CB\u8BA9\u51FA\u540D\u989D\u3002\u52A9\u6559\u628A\u539F\u9884\u7EA6\u4FDD\u7559\u4E0B\u6765\u5F53\u4F5C\u51ED\u636E\u3002", "\u961F\u53CB\u4E0D\u613F\u9000\u8BA9\uFF0C\u539F\u540D\u989D\u6CA1\u52A8\u3002"],
-  split: ["\u4E24\u4E2A\u4EBA\u5404\u7528\u4E00\u534A\u65F6\u95F4\uFF0C\u90FD\u6BD4\u539F\u8BA1\u5212\u66F4\u51C6\u65F6\u3002", "\u8F6E\u5230\u7B2C\u4E8C\u4E2A\u4EBA\u65F6\u53EA\u5269\u4E94\u5206\u949F\u3002\u4E24\u4EBA\u4E89\u8D77\u4E86\u8BA1\u65F6\u5668\u3002"],
-  write: ["\u961F\u53F2\u9986\u7167\u539F\u6587\u6536\u5F55\u4E86\u8BF4\u660E\uFF0C\u628A\u4ED6\u7684\u540D\u5B57\u53E6\u8D77\u4E86\u4E00\u9875\u3002", "\u9986\u65B9\u9000\u56DE\u4E86\u8BF4\u660E\uFF0C\u6279\u6CE8\u53EA\u6709\u4E09\u4E2A\u5B57\u3002\u201C\u518D\u77ED\u70B9\u3002\u201D"],
-  neutral: ["\u5F52\u6863\u987A\u5229\u3002\u7403\u5458\u7AD9\u5728\u6807\u7B7E\u524D\uFF0C\u9ED8\u9ED8\u8BFB\u4E86\u4E24\u904D\u3002", "\u4ED6\u5ACC\u8BF4\u660E\u592A\u77ED\uFF0C\u51B3\u5B9A\u6682\u4E0D\u529E\u7406\u3002"],
-  pair: ["\u961F\u53CB\u7B54\u5E94\u966A\u7EC3\u3002\u6536\u62FE\u5668\u6750\u65F6\uFF0C\u4E24\u4EBA\u5404\u62AC\u4E86\u7BB1\u5B50\u7684\u4E00\u5934\u3002", "\u961F\u53CB\u6CA1\u7A7A\uFF0C\u7ED3\u4F34\u7EC3\u4E60\u53D6\u6D88\u3002"],
-  solo: ["\u4ED6\u7EC3\u5B8C\u72EC\u81EA\u6536\u597D\u5668\u6750\uFF0C\u52A9\u6559\u6E05\u70B9\u540E\u4E00\u4EF6\u4E5F\u4E0D\u5C11\u3002", "\u6CA1\u4EBA\u642D\u624B\uFF0C\u4ED6\u8BD5\u4E86\u51E0\u5206\u949F\u5C31\u653E\u5F03\u4E86\u3002"]
-};
-function payoff(C9, o, m) {
-  let { D: D15, F, rnd, rel: rel2, P: P6, name: N } = C9, { a, z, official: u, policy: k, mode, action } = o, path2 = [mode, k], chances = [], effects = [], lines = [], tell = (t) => lines.push(t), change3 = (i, j, d) => {
-    i !== j && P6(i) && P6(j) && effects.push([i, j, d]);
-  }, done = () => ({ text: lines.join(" "), lines, path: path2, chances, effects });
-  if (!C9.ids.includes(a) || !C9.ids.includes(z) && z !== u || !C9.staff.includes(u))
-    return path2.push("unavailable"), tell("\u539F\u6765\u53C2\u4E0E\u8FD9\u4EF6\u4E8B\u7684\u4EBA\u6CA1\u80FD\u5230\u9F50\uFF0C\u201C" + action + "\u201D\u6682\u65F6\u6401\u7F6E\u3002"), done();
-  (D15.rulings ??= {})[mode] = { a, goal: o.motive, name: N(a), title: action, code: k, choice: o.choice || action, y: F.y };
-  let who = ["call", "leave", "replace", "mute", "help", "trade", "yield", "pair", "once", "joint", "peer", "split"].includes(k) ? z : ["announce", "deliver", "pen", "limit", "owner", "gift", "ad", "personal", "radio", "talk", "normal", "same", "solo", "write", "neutral"].includes(k) ? a : u, R7 = (i, j) => rel2(i, j) * 0.075, debt = o.collect && D15.log.find((v) => v.type === "favor" && !v.spent && !v.called && v.debtor === z && v.creditor === a), roll4 = (tag, p4) => {
-    let prob = bound2(p4), yes = rnd("pay/" + o.id + "/" + tag) < prob;
-    return chances.push([tag, Math.round(prob * 100), yes]), yes;
-  }, ok;
-  if (k === "play") {
-    let row5 = m.us.find((l) => l[0] === a);
-    if (!row5)
-      return tell(N(a) + "\u6CA1\u6709\u51FA\u573A\uFF0C\u6309\u7EA6\u4F5C\u5E9F\uFF0C\u8C01\u4E5F\u4E0D\u6B20\u8C01\u3002"), path2.push("absent"), done();
-    ok = o.predicate === "guard" ? m.g[1] === 0 : o.predicate === "assist" ? row5[2] > 0 : row5[1] > 0, tell(N(a) + (o.predicate === "guard" ? "\u51FA\u573A\u5B88\u95E8\uFF0C\u7403\u961F\u4E22\u4E86" + m.g[1] + "\u7403\u3002" : "\u672C\u573A\u8FDB\u7403" + row5[1] + "\u4E2A\uFF0C\u52A9\u653B" + row5[2] + "\u6B21\u3002"));
-  } else if (k === "poll") {
-    let count = C9.ids.reduce((n, i) => n + Number(i === a || roll4("vote/" + i, 0.45 + R7(i, a) + P6(i).care * 0.055)), 0);
-    ok = count > C9.ids.length / 2, tell(C9.ids.length + "\u4EBA\u4E2D\u6709" + count + "\u7968\u8D5E\u6210\u3002" + (ok ? "\u901A\u8FC7\uFF0C\u5F00\u59CB\u8BD5\u884C\u3002" : "\u6CA1\u8FC7\u534A\uFF0C\u539F\u5B89\u6392\u4E0D\u52A8\u3002"));
-  } else {
-    let chance = 0.59 + (o.precedent ? o.precedent === k ? 0.07 : -0.04 : 0) + R7(who, F.coach) + (who !== a ? R7(who, a) : 0) + P6(who).care * 0.06 + P6(who).duty * 0.04 + (debt && who === z ? 0.18 : 0);
-    if (ok = k === "list" ? o.inStock : roll4(k, chance), k !== "gift") {
-      let ending = decisions[k][ok ? 0 : 1], repeat = C9.last("ending/" + k + ok) < 10;
-      C9.remember("ending", k + ok), tell(repeat ? N(a) + "\u7684\u201C" + action + "\u201D\u6709\u4E86\u4E0B\u6587\u3002" + ending.split(/[。！]/)[0] + "\u3002" : ending);
-    }
-  }
-  return mode === "pledge" && (k === "gift" && tell(N(a) + (ok ? "\u51B3\u5B9A\u4E0D\u770B\u6210\u7EE9\uFF0C\u7167\u6837\u5151\u73B0\u3002" : "\u4E0D\u613F\u6539\u6210\u65E0\u6761\u4EF6\u627F\u8BFA\uFF0C\u7EA6\u5B9A\u53D6\u6D88\u3002")), ok ? tell({ \u8FDB\u7403\u624D\u5F00\u5F20: "\u86CB\u7CD5\u7AEF\u4E0A\u684C\uFF0C\u53A8\u5E08\u95EE\u4E86\u4E00\u53E5\uFF1A\u201C\u8FD9\u56DE\u53EF\u4EE5\u5199\u65E5\u671F\u4E86\u5427\uFF1F\u201D", \u96F6\u5C01\u624D\u4E0B\u9505: "\u540E\u9632\u7EBF\u5403\u4E0A\u4E86\u4ED6\u505A\u7684\u5BB5\u591C\u3002\u961F\u53CB\u575A\u6301\u95E8\u5C06\u7684\u53CC\u624B\u8FD8\u662F\u53EA\u9002\u5408\u6234\u624B\u5957\u3002", \u518D\u6765\u4E00\u4E2A: "\u7403\u8FF7\u4F1A\u6536\u5230\u90A3\u53CC\u978B\uFF0C\u53C8\u6253\u6765\u7535\u8BDD\u786E\u8BA4\u5DE6\u53F3\u811A\u662F\u4E0D\u662F\u540C\u4E00\u4E2A\u5C3A\u7801\u3002", \u518D\u5582\u4E00\u811A: "\u4F20\u7403\u8BFE\u5F00\u8BB2\u4E86\u3002\u7B2C\u4E00\u6392\u5C0F\u7403\u5458\u95EE\uFF1A\u201C\u63A5\u7403\u7684\u4EBA\u8E22\u98DE\u4E86\uFF0C\u4E5F\u7B97\u4F60\u6559\u5F97\u4E0D\u597D\u5417\uFF1F\u201D" }[action]) : k === "play" && tell("\u6CA1\u6709\u8FBE\u5230\u7EA6\u5B9A\u7684\u6761\u4EF6\uFF0C\u8FD9\u6B21\u4E0D\u7528\u5151\u73B0\u3002")), path2.push(ok ? "accepted" : "refused"), who === z && z !== u ? (debt && (debt.called = F.y), ok && debt ? (debt.spent = !0, tell("\u4E24\u4EBA\u8BF4\u597D\uFF0C\u4E0A\u56DE\u7684\u4EBA\u60C5\u8FD9\u6B21\u7B97\u8FD8\u6E05\u4E86\u3002")) : ok && ["trade", "yield", "pair", "help", "once"].includes(k) && (D15.log.push({ type: "favor", y: F.y, creditor: z, debtor: a, what: action }), tell(N(a) + "\u8BB0\u4E0B\u4E86\u8FD9\u6B21\u5E2E\u5FD9\uFF0C\u6B20" + N(z) + "\u4E00\u4E2A\u4EBA\u60C5\u3002")), change3(a, z, ok ? 1 : -1)) : (k !== "play" || ok) && change3(a, F.coach, ok ? 1 : -1), done();
-}
-function verdict(t, m, o) {
-  let { a, z } = o, arow = m.us.find((v2) => v2[0] === a), brow = m.us.find((v2) => v2[0] === z), [u, v] = m.g, win = u > v || u === v && m.pen === o.team, lose = u < v || u === v && m.pen != null && m.pen !== o.team, pass2 = { win, two: u >= 2, clean: !v, lead: u - v >= 2, draw: !lose, both: arow && brow, play: arow, score: arow?.[1], use: arow && (arow[1] || arow[2]), guard: arow && !v, rival: (arow?.[1] || 0) > (brow?.[1] || 0) }[t.kind], desc = ["score", "use", "guard", "rival", "play", "both"].includes(t.kind) ? o.x + (arow ? "\u4E0A\u573A\uFF0C\u8FDB\u7403" + arow[1] + "\u3001\u52A9\u653B" + arow[2] : "\u6CA1\u51FA\u573A") + (["both", "rival"].includes(t.kind) ? "\uFF0C" + o.y + (brow ? "\u4E0A\u573A\uFF0C\u8FDB\u7403" + brow[1] : "\u6CA1\u51FA\u573A") : "") + "\u3002" : m.pen != null && u === v ? "\u70B9\u7403\u5927\u6218" + (win ? "\u8D62\u4E86\u3002" : "\u8F93\u4E86\u3002") : "";
-  return { pass: !!pass2, desc };
-}
-function resolve(C9, o, m) {
-  let { F, D: D15, P: P6, rnd, rel: rel2, name: N, b: b2 } = C9, { a, z, official: u, helper: h, claim: q, test, other: p4, policy: rule, mode } = o, x = N(a), y = N(z), who = N(u), j = F.jobs[u] + who, f3 = F.coach;
-  if (!C9.ids.includes(a) || !C9.ids.includes(z)) {
-    let active2 = (i) => F.squad[i]?.[0] === F.team;
-    if (!active2(a) || !active2(z)) return { text: "\u4EBA\u5458\u53D8\u52A8\u540E\uFF0C" + j + "\u9000\u56DE\u4E86\u539F\u7533\u8BF7\u3002\u53CC\u65B9\u7684\u7EA6\u5B9A\u4F5C\u5E9F\uFF0C\u6CA1\u6709\u4EBA\u9700\u8981\u4EE3\u66FF\u79BB\u961F\u7684\u4EBA\u5C65\u7EA6\u3002", effects: [], path: ["departed"] };
-  }
-  let chances = [], effects = [], path2 = [mode, rule], lines = [], tell = (str) => lines.push(str), act = (id6, str) => lines.push(say(id6, str)), adjust = (i, k, d) => {
-    i !== k && P6(i) && P6(k) && effects.push([i, k, d]);
-  }, attempt = (tag, score) => {
-    let r = rnd("follow/" + o.id + "/" + tag), p6 = bound2(score), ok = r < p6;
-    return chances.push([tag, Math.round(100 * p6), ok]), path2.push(tag + (ok ? "+" : "-")), ok;
-  }, willing = (i, k, tag, offset3 = 0) => attempt(tag, 0.52 + 0.11 * rel2(i, k) + 0.07 * P6(i).care + 0.045 * P6(i).duty + offset3), team = F.team, { pass: pass2, desc } = verdict(test, m, { ...o, team, x, y });
-  ["duel", "warrant", "release", "solo", "back", "double", "match", "safe", "coach"].includes(rule) && (path2.push(pass2 ? "qualified" : "missed"), tell(desc + (pass2 ? "\u6761\u4EF6\u8FBE\u6210\u3002" : "\u6CA1\u8FBE\u5230\u7EA6\u5B9A\u6761\u4EF6\u3002")));
-  let award = (i, alt = !1) => {
-    let action = alt ? q.second : q.first;
-    path2.push(alt ? "counterproposal" : "original"), q.kind === "chore" ? tell(N(i) + "\u8FD9\u56DE\u514D\u4E86\u503C\u65E5\u3002" + q.detail) : tell(N(i) + "\u62FF\u5230\u4E86\u51B3\u5B9A\u6743\uFF0C\u53EF\u4EE5" + action + "\u3002" + q.detail);
-  }, owed = (debtor, creditor, what) => {
-    D15.log.push({ type: "favor", y: F.y, debtor, creditor, what }), path2.push("favor");
-  }, pay2 = (i, against, plural = !1) => {
-    let n = i === f3 ? "\u4F60" : N(i);
-    if (i !== f3 && !plural && against !== f3 && P6(i).firm > 0 && attempt("bargain", 0.2 + 0.09 * P6(i).firm + 0.06 * rel2(i, against))) {
-      if (willing(against, i, "letOff", -0.12)) {
-        tell(n + "\u8DD1\u53BB\u6C42\u60C5\uFF0C" + N(against) + "\u628A\u201C" + p4.do + "\u201D\u6539\u6210\u4E86\u6B20\u81EA\u5DF1\u4E00\u4E2A\u4EBA\u60C5\u3002"), owed(i, against, p4.do), adjust(i, against, 1);
-        return;
-      }
-      act(against, "\u4E0A\u56DE\u8BF4\u597D\u4E86\u7684\u3002\u522B\u60F3\u4E34\u65F6\u6539\u3002");
-    }
-    tell(n + (plural ? "\u548C" + y : "") + "\u6309\u7EA6" + p4.do + "\u3002" + p4.detail), path2.push("paid"), i !== f3 && against !== f3 && !plural && (D15.log.push({ type: "rival", y: F.y, loser: i, winner: against, penalty: p4.do }), P6(i).firm > 0 && rel2(i, against) < 1 && adjust(i, against, -1));
-  }, vote = () => {
-    let voters = F.jobs[u] === "\u7403\u8FF7\u4F1A\u4EE3\u8868" ? [u, ...C9.ids.filter((i) => i !== a && i !== z)] : [u, ...C9.staff.filter((i) => i !== u).slice(0, 2)], votes = voters.filter((i) => rnd("voter/" + i) < bound2(0.5 + (rel2(i, a) - rel2(i, z)) * 0.105 + P6(i).direct * 0.05 + (P6(a).aim - P6(z).aim) * 0.035)), answer = votes.length * 2 === voters.length ? votes.includes(u) : votes.length * 2 > voters.length;
-    return path2.push("poll" + (answer ? "A" : "B")), tell(j + "\u516C\u5E03\u7968\u6570\u3002" + votes.length + "\u7968\u7ED9" + x + "\uFF0C" + (voters.length - votes.length) + "\u7968\u7ED9" + y + "\u3002" + (votes.length * 2 === voters.length ? "\u540C\u7968\uFF0C\u7531" + who + "\u6295\u7684\u90A3\u4E00\u7968\u51B3\u5B9A\u3002" : "")), answer;
-  };
-  if (rule === "ballot" || rule === "vote" || rule === "duel") {
-    let first2 = rule === "duel" ? pass2 : vote(), i = first2 ? a : z, k = first2 ? z : a;
-    mode === "ruse" && !first2 && act(z, "\u6211\u5C31\u662F\u968F\u624B\u5199\u7684\uFF0C\u600E\u4E48\u8FD8\u5F97\u6211\u81EA\u5DF1\u4E0A\uFF1F"), award(i, !first2), P6(k).firm > 0 && rel2(k, i) < 1 ? (adjust(k, i, -1), path2.push("resent")) : P6(k).care > 0 && (adjust(k, i, 1), path2.push("support"));
-  } else if (rule === "joint")
-    willing(z, a, "join", -0.04) ? (tell(y + "\u7B54\u5E94\u66FF" + x + "\u51FA\u955C\uFF0C\u4E24\u4EBA\u5408\u4F5C\u7684\u5185\u5BB9\u662F" + q.first + "\u3002" + q.detail), adjust(a, z, 1)) : (act(z, "\u8BF4\u597D\u4E24\u4E2A\u4EBA\u505A\uFF0C\u600E\u4E48\u4E3B\u610F\u5168\u662F\u4ED6\u7684\uFF1F"), tell("\u4E24\u4EBA\u6CA1\u4EA4\u51FA\u8054\u5408\u65B9\u6848\uFF0C" + who + "\u6536\u56DE\u4E86\u8FD9\u6B21\u673A\u4F1A\u3002"), adjust(z, f3, -1));
-  else if (rule === "lock" || rule === "consent" || rule === "shield")
-    rule === "shield" ? willing(z, f3, "replace") ? (tell(y + "\u5E26\u7740\u81EA\u5DF1\u505A\u7684\u7248\u672C\u56DE\u6765\uFF0C\u5185\u5BB9\u53D8\u6210\u4E86\u7531\u4ED6\u6765" + q.second + "\u3002" + x + "\u7684\u539F\u4EF6\u88AB\u9000\u4E86\u56DE\u6765\u3002"), adjust(a, z, 1)) : (tell(y + "\u62D2\u7EDD\u51FA\u9762\u3002" + who + "\u64A4\u4E0B\u4E86\u6574\u9879\u5B89\u6392\uFF0C\u539F\u4EF6\u4E5F\u9000\u56DE\u4E86\u3002"), adjust(z, f3, -1), adjust(a, z, -1)) : rule === "consent" && willing(z, a, "apologize") ? (act(z, "\u6CA1\u95EE\u8FC7\u4F60\u5C31\u628A\u4E1C\u897F\u7ED9\u4EBA\u770B\u4E86\uFF0C\u662F\u6211\u4E0D\u5BF9\u3002"), adjust(a, z, 1), attempt("authorize", 0.5 + P6(a).direct * 0.12 + rel2(a, z) * 0.12) ? (tell(x + "\u575A\u6301\u81EA\u5DF1\u6309\u53D1\u9001\u952E\u3002" + q.detail), adjust(a, f3, 1)) : act(a, "\u9053\u6B49\u6211\u63A5\u53D7\u3002\u516C\u5F00\u5C31\u514D\u4E86\u3002")) : (rule === "consent" && (tell(y + "\u6CA1\u80AF\u4F4E\u5934\u3002" + who + "\u5F00\u59CB\u8FFD\u67E5\u6750\u6599\u7684\u53BB\u5411\u3002"), adjust(a, z, -1)), attempt("retrieve", 0.71 + 0.09 * P6(u).duty + 0.06 * rel2(u, f3)) ? (tell(who + "\u62FF\u5230\u4E86\u6BCF\u4E00\u4F4D\u6536\u4EF6\u4EBA\u7684\u5220\u9664\u786E\u8BA4\u3002" + x + "\u4EB2\u624B\u6536\u597D\u539F\u4EF6\u3002"), adjust(a, f3, 1)) : (tell("\u5916\u9762\u5DF2\u7ECF\u6709\u4EBA\u770B\u8FC7\u4E86\u3002" + who + "\u64A4\u56DE\u4E86\u80FD\u627E\u5230\u7684\u526F\u672C\uFF0C\u6CA1\u80FD\u62E6\u4F4F\u6700\u540E\u4E00\u6B21\u8F6C\u53D1\u3002"), P6(a).firm > 0 ? (act(a, "\u4F60\u4EEC\u4E0B\u6B21\u8981\u662F\u8FD8\u60F3\u62CD\u6211\uFF0C\u5148\u8BA9\u4ED6\u628A\u624B\u673A\u653E\u4E0B\u3002"), adjust(a, z, -1)) : (act(a, "\u65E2\u7136\u5927\u5BB6\u90FD\u77E5\u9053\u4E86\uFF0C\u81F3\u5C11\u522B\u544A\u8BC9\u6211\u64AD\u653E\u91CF\u3002"), adjust(a, u, -1))));
-  else if (rule === "audit" || rule === "own") {
-    let pool = C9.ids.filter((i) => i !== a && i !== z), supporters = pool.filter((i) => rnd("petition/" + i) < bound2(0.43 + 0.1 * rel2(i, a) - 0.075 * rel2(i, z) + 0.055 * P6(i).care)), ok = rule === "audit" ? supporters.length >= pool.length / 2 : supporters.length > 0;
-    if (path2.push(ok ? "support" : "oppose"), rule === "audit")
-      tell("\u9664\u53BB\u5F53\u4E8B\u4EBA\uFF0C" + pool.length + "\u4EBA\u91CC\u6709" + (pool.length - supporters.length) + "\u4EBA\u53CD\u5BF9\u3002" + (supporters.length ? "\u201C\u5168\u4F53\u961F\u5458\u201D\u7684\u843D\u6B3E\u88AB\u5F53\u573A\u5212\u6389\u4E86\u3002" : "\u8FD9\u56DE\u8FD8\u771F\u662F\u5168\u7968\u3002")), supporters.length && adjust(z, u, -1);
-    else if (ok) {
-      let first2 = weight(supporters, (i) => P6(i).care + rel2(i, a) + rnd("ally" + i));
-      tell(N(first2) + "\u7B2C\u4E00\u4E2A\u7B7E\u4E86\u540D\u3002" + y + "\u68C0\u67E5\u4E86\u4E24\u6B21\uFF0C\u786E\u8BA4\u6CA1\u4EBA\u4EE3\u7B7E\u3002"), adjust(a, first2, 1), owed(a, first2, q.asset);
-    } else tell("\u62A5\u540D\u8868\u5728\u66F4\u8863\u5BA4\u8F6C\u4E86\u4E00\u5708\uFF0C\u8FD8\u662F\u7A7A\u767D\u3002");
-    ok ? award(a) : (tell("\u7167\u65E7\u6267\u884C\u3002" + x + "\u628A\u7533\u8BF7\u63C9\u6210\u4E00\u56E2\u3002"), adjust(a, z, -1));
-  } else if (rule === "reverse")
-    willing(z, f3, "ownPrank", 0.13) ? (tell(y + "\u4EB2\u81EA\u53BB" + q.second + "\u3002" + q.detail), adjust(a, f3, 1)) : (tell(y + "\u53EA\u80AF\u5F53\u4F17\u66F4\u6B63\u901A\u77E5\uFF0C\u4E0D\u80AF\u7167\u505A\u3002" + who + "\u628A\u4E24\u4EFD\u901A\u77E5\u90FD\u64A4\u4E86\u3002"), adjust(z, f3, -1));
-  else if (rule === "restore")
-    willing(u, a, "approve", 0.1) ? (award(a), adjust(a, f3, 1)) : (tell(j + "\u8BF4\uFF0C\u51C6\u5907\u5DE5\u4F5C\u5DF2\u7ECF\u53D6\u6D88\uFF0C\u73B0\u5728\u91CD\u529E\u4E5F\u6765\u4E0D\u53CA\u3002"), adjust(a, z, -1));
-  else if (rule === "accept" || rule === "friend") {
-    let k = rule === "friend" ? h : z;
-    !C9.ids.includes(k) || !willing(k, a, "assist", 0.16) ? (tell(N(k) + "\u6CA1\u80FD\u529E\u6210\u3002" + x + "\u7684\u8981\u6C42\u88AB\u9000\u56DE\uFF0C\u4EA4\u6362\u4E5F\u968F\u4E4B\u53D6\u6D88\u3002"), adjust(k, a, -1)) : (award(a), k === h ? (owed(a, h, q.asset), adjust(a, k, 1), act(h, "\u4E0B\u6B21\u6211\u5F00\u53E3\uFF0C\u4F60\u53EF\u4E0D\u80FD\u88C5\u6CA1\u542C\u89C1\u3002")) : pay2(a, z));
-  } else rule === "back" || rule === "double" ? (award(a), pass2 ? (act(z, rule === "double" ? "\u4EE5\u540E\u54B1\u4FE9\u518D\u4E00\u8D77\u62C5\u4FDD\uFF0C\u8BB0\u5F97\u8BA9\u6211\u5148\u770B\u4E00\u773C\u8D4C\u6CE8\u3002" : "\u6211\u8FD9\u56DE\u662F\u4E00\u4E2A\u4EBA\u66FF\u4F60\u625B\u7684\u3002\u8BB0\u4F4F\u554A\u3002"), adjust(a, z, 1)) : rule === "back" ? (pay2(z, a), owed(a, z, p4.do), adjust(a, z, 1)) : (pay2(a, z, !0), adjust(a, z, 1))) : (pass2 ? (award(a), adjust(a, f3, 1)) : tell(x + "\u7684\u7533\u8BF7\u4F5C\u5E9F\u3002"), rule === "coach" && pass2 && willing(a, f3, "thanks", 0.05) && act(a, "\u6559\u7EC3\uFF0C\u521A\u624D\u6211\u53EF\u6BD4\u4F60\u66F4\u6015\u4F60\u8F93\u3002"), rule === "match" || rule === "coach" ? pay2(pass2 ? z : rule === "coach" ? f3 : a, pass2 ? a : z) : !pass2 && P6(a).firm > 0 && rel2(a, f3) < 0 && adjust(a, f3, -1));
-  return { lines, text: lines.map((v) => typeof v == "string" ? v : N(v.id) + "\uFF1A\u201C" + v.text + "\u201D").join(" "), effects, path: path2, chances };
-}
-var things = [
-  ["\u90A3\u53CC\u9540\u91D1\u7684\u65E7\u978B", "\u4E00\u53CC\u55B7\u4E86\u91D1\u6F06\u7684\u65E7\u7403\u978B", "\u91D1\u6F06\u8FD8\u6CA1\u5E72", "\u91D1\u8272\u811A\u5370\u4E00\u76F4\u901A\u5230\u98DF\u5802"],
-  ["\u624B\u529E\u957F\u5F97\u50CF\u8C01", "\u4E00\u4E2A\u7167\u7740\u81EA\u5DF1\u505A\u7684\u7B49\u8EAB\u7ACB\u724C", "\u5E95\u5EA7\u4E0A\u8FD8\u5370\u7740\u65E7\u8EAB\u9AD8", "\u4EBA\u8138\u6253\u5361\u673A\u7ADF\u66FF\u7ACB\u724C\u6253\u4E86\u4E00\u6B21\u5361"],
-  ["\u4E0D\u8981\u78B0\u90A3\u4E2A\u7BB1\u5B50", "\u4E00\u7BB1\u81EA\u5236\u7684\u8FA3\u6912\u9171", "\u74F6\u8EAB\u5370\u7740\u672C\u4EBA\u7684\u5927\u5934\u7167", "\u961F\u533B\u5C1D\u4E86\u4E00\u6EF4\u5C31\u5F00\u59CB\u627E\u725B\u5976"],
-  ["\u7B7E\u540D\u53EA\u503C\u4E09\u5757\u94B1", "\u4E00\u645E\u81EA\u5DF1\u7684\u7B7E\u540D\u7167", "\u4E0A\u9762\u6709\u4E24\u5F20\u628A\u540D\u5B57\u7B7E\u9519\u4E86", "\u961F\u53CB\u5F00\u4EF7\u4E09\u5757\uFF0C\u8FD8\u95EE\u5305\u4E0D\u5305\u90AE"],
-  ["\u5927\u53F7\u5409\u7965\u7269", "\u4E00\u4EF6\u81EA\u5DF1\u7F1D\u7684\u5409\u7965\u7269\u670D", "\u5C3E\u5DF4\u4E0A\u8FD8\u6302\u7740\u4EF7\u7B7E", "\u539F\u6765\u7684\u5409\u7965\u7269\u53D1\u6765\u4E00\u5C01\u63AA\u8F9E\u4E25\u5389\u7684\u4FE1"],
-  ["\u6536\u97F3\u673A\u7684\u79D8\u5BC6", "\u4E00\u53F0\u53EA\u80FD\u6536\u5230\u4F53\u80B2\u53F0\u7684\u8001\u6536\u97F3\u673A", "\u65CB\u94AE\u5361\u5728\u4E86\u6700\u5927\u97F3\u91CF", "\u9694\u58C1\u5C0F\u533A\u4E5F\u542C\u6E05\u4E86\u8D5B\u540E\u70B9\u8BC4"],
-  ["\u4F1A\u8BF4\u8BDD\u7684\u62B1\u6795", "\u4E00\u53EA\u6309\u4E00\u4E0B\u5C31\u4F1A\u558A\u8D8A\u4F4D\u7684\u62B1\u6795", "\u5F00\u5173\u574F\u4E86", "\u5B89\u4FDD\u4EBA\u5458\u5DF2\u7ECF\u628A\u5B83\u79FB\u5230\u4E86\u9694\u97F3\u5BA4"],
-  ["\u501F\u6765\u7684\u8DD1\u8F66", "\u4E00\u8F86\u9650\u91CF\u7248\u9065\u63A7\u8DD1\u8F66", "\u9065\u63A7\u5668\u53EA\u6709\u4E00\u4E2A\u6309\u952E", "\u8BD5\u8F66\u7684\u4EBA\u4E00\u8DEF\u5C0F\u8DD1\u7740\u8FFD\u5230\u4E86\u95E8\u536B\u5BA4"],
-  ["\u79C1\u4EBA\u73CD\u85CF", "\u4E00\u7BB1\u6CA1\u62C6\u5C01\u7684\u7EDD\u7248\u7403\u661F\u5361", "\u5C01\u6761\u4E0A\u5199\u7740\u201C\u4E0D\u8BB8\u62BD\u201D", "\u5F00\u4EF7\u6700\u9AD8\u7684\u662F\u4FF1\u4E50\u90E8\u7684\u4F1A\u8BA1"],
-  ["\u53E6\u4E00\u5EA7\u5956\u676F", "\u4E00\u5EA7\u81EA\u5DF1\u8BA2\u505A\u7684\u91D1\u9774\u5956\u676F", "\u5E95\u5EA7\u4E0A\u6CA1\u523B\u5E74\u4EFD", "\u771F\u62FF\u8FC7\u5956\u7684\u51E0\u4E2A\u4EBA\u8F6E\u6D41\u8FC7\u6765\u6382\u4E86\u4E00\u4E0B"],
-  ["\u7403\u8863\u4E0A\u7684\u4E8C\u7EF4\u7801", "\u4E00\u4EF6\u5370\u7740\u4E8C\u7EF4\u7801\u7684\u7403\u8863", "\u626B\u51FA\u6765\u662F\u81EA\u5BB6\u9762\u9986\u7684\u70B9\u5355\u9875", "\u534A\u5C0F\u65F6\u5185\u591A\u4E86\u4E8C\u5341\u4EFD\u5916\u5356\u8BA2\u5355"],
-  ["\u5907\u7528\u7684\u90A3\u9897\u5934", "\u4E00\u4E2A\u6309\u81EA\u5DF1\u8111\u888B\u5927\u5C0F\u505A\u7684\u9762\u5177", "\u7709\u6BDB\u4E00\u9AD8\u4E00\u4F4E", "\u4FDD\u5B89\u8BF4\u8FD9\u4E2A\u7248\u672C\u770B\u7740\u53CD\u5012\u66F4\u7CBE\u795E"],
-  ["\u8C01\u8BA2\u7684\u86CB\u7CD5", "\u4E00\u4E2A\u7403\u573A\u5F62\u72B6\u7684\u7FFB\u7CD6\u86CB\u7CD5", "\u4E24\u6247\u7403\u95E8\u90FD\u662F\u997C\u5E72\u505A\u7684", "\u53A8\u5E08\u575A\u6301\u4E24\u8FB9\u7684\u7403\u95E8\u4E00\u6837\u5BBD"],
-  ["\u5BA2\u573A\u795E\u5668", "\u4E00\u628A\u5E26\u6269\u97F3\u5668\u7684\u6298\u53E0\u6905", "\u6276\u624B\u4E0A\u88C5\u4E86\u4E09\u4E2A\u676F\u67B6", "\u961F\u957F\u95EE\u80FD\u4E0D\u80FD\u628A\u66FF\u8865\u5E2D\u4E5F\u6539\u6210\u8FD9\u6837"],
-  ["\u6218\u672F\u677F\u7684\u80CC\u9762", "\u4E00\u5757\u4F1A\u4EAE\u706F\u7684\u78C1\u529B\u6218\u672F\u677F", "\u80CC\u540E\u8D34\u7740\u4E00\u5F20\u6E38\u620F\u5385\u7684\u79EF\u5206\u5151\u6362\u5355", "\u52A9\u6559\u6B63\u5728\u6253\u542C\u8FD8\u5DEE\u591A\u5C11\u5206\u80FD\u518D\u6362\u4E00\u4E2A"],
-  ["\u684C\u4E0A\u5FB7\u6BD4", "\u4E00\u53F0\u684C\u4E0A\u8DB3\u7403\u673A", "\u4E24\u8FB9\u5168\u662F\u540C\u4E00\u4E2A\u4EBA\u7684\u8138", "\u770B\u70ED\u95F9\u7684\u4EBA\u60F3\u4E86\u534A\u5929\u624D\u51B3\u5B9A\u652F\u6301\u54EA\u4E00\u8FB9"],
-  ["\u9650\u91CF\u7248\u9999\u6C34", "\u4E00\u74F6\u81EA\u5DF1\u8C03\u7684\u8349\u76AE\u5473\u9999\u6C34", "\u74F6\u76D6\u62E7\u4E0D\u7D27", "\u56ED\u4E01\u95EE\u4ECA\u5929\u662F\u4E0D\u662F\u6709\u4EBA\u5077\u5077\u5272\u8FC7\u8349"],
-  ["\u7389\u7C73\u5927\u70AE", "\u4E00\u53F0\u8FF7\u4F60\u7206\u7C73\u82B1\u673A", "\u5916\u58F3\u9177\u4F3C\u4E00\u95E8\u793C\u70AE", "\u54CD\u7B2C\u4E00\u58F0\u7684\u65F6\u5019\u4FDD\u5B89\u5148\u8DB4\u4E0B\u4E86"],
-  ["\u6709\u4EBA\u5728\u5F55\u97F3", "\u4E00\u4E2A\u4F1A\u6A21\u4EFF\u4EBA\u58F0\u7684\u73A9\u5177\u9E66\u9E49", "\u53EA\u5B66\u4F1A\u4E86\u4E00\u53E5\u201C\u518D\u6765\u4E00\u904D\u201D", "\u52A9\u6559\u95EE\u80FD\u4E0D\u80FD\u628A\u5B83\u5E26\u8FDB\u8BAD\u7EC3\u573A"],
-  ["\u5927\u5DF4\u4E13\u5EA7", "\u4E00\u628A\u5370\u7740\u81EA\u5DF1\u80CC\u53F7\u7684\u6309\u6469\u6905", "\u9707\u52A8\u6863\u5173\u4E0D\u6389", "\u5750\u4E0A\u53BB\u91C7\u8BBF\u7684\u8BB0\u8005\u4E00\u53E5\u6574\u8BDD\u4E5F\u6CA1\u8BF4\u51FA\u6765"],
-  ["\u5E78\u8FD0\u624B\u5957", "\u4E00\u526F\u5927\u5F97\u80FD\u88C5\u8FDB\u8DB3\u7403\u7684\u624B\u5957", "\u7F1D\u4E86\u516D\u6839\u624B\u6307", "\u5B88\u95E8\u5458\u6559\u7EC3\u8981\u6C42\u5148\u91CF\u4E00\u91CF\u7403\u95E8"],
-  ["\u7403\u961F\u76F2\u76D2", "\u4E00\u5957\u5168\u961F\u7684\u76F2\u76D2", "\u6559\u7EC3\u88AB\u505A\u6210\u4E86\u9690\u85CF\u6B3E", "\u5DF2\u7ECF\u6709\u4EBA\u95EE\u80FD\u4E0D\u80FD\u53EA\u4E70\u76D2\u5B50"],
-  ["\u9ED1\u80F6\u5531\u7247", "\u4E00\u5F20\u81EA\u5DF1\u704C\u5F55\u7684\u7403\u8FF7\u6B4C\u66F2\u5531\u7247", "\u5C01\u9762\u4E0A\u5199\u7740\u5168\u7403\u9650\u91CF\u4E00\u5F20", "\u97F3\u54CD\u5E08\u8BF4\u4E00\u5F20\u4E5F\u6709\u70B9\u591A"],
-  ["\u4E94\u7C73\u957F\u7684\u56F4\u5DFE", "\u4E00\u6761\u4E94\u7C73\u957F\u7684\u7403\u961F\u56F4\u5DFE", "\u4E24\u7AEF\u5370\u7684\u662F\u4E0D\u540C\u8D5B\u5B63\u7684\u961F\u5FBD", "\u961F\u52A1\u6298\u5230\u7B2C\u4E94\u6B21\u8FD8\u5728\u627E\u53E6\u4E00\u5934"]
-], excursions = [
-  ["\u5A5A\u5BB4", "\u7ED9\u670B\u53CB\u7684\u5A5A\u793C\u5F53\u4F34\u90CE", "\u65B0\u90CE\u8BF4\u81EA\u5DF1\u5DF2\u7ECF\u627E\u4E86\u4E24\u540D\u66FF\u8865\u4F34\u90CE", "\u5408\u5F71\u65F6\u8FD8\u5F97\u6309\u8EAB\u9AD8\u7AD9\u4F4D"],
-  ["\u751F\u65E5\u6D3E\u5BF9", "\u53BB\u7403\u8FF7\u4F1A\u7684\u751F\u65E5\u5BB4\u5531\u538B\u8F74", "\u5BFF\u661F\u575A\u6301\u628A\u5F00\u573A\u65F6\u95F4\u5199\u6210\u5F00\u7403\u65F6\u95F4", "\u4E3B\u6301\u4EBA\u624B\u91CC\u6709\u4E00\u5F20\u9EC4\u724C"],
-  ["\u5E97\u94FA\u5F00\u5F20", "\u53BB\u8868\u54E5\u7684\u65B0\u5E97\u526A\u5F69", "\u5E97\u4E3B\u5DF2\u7ECF\u628A\u526A\u5200\u6362\u6210\u4E86\u91D1\u8272\u7684", "\u95E8\u53E3\u8FD8\u8D34\u7740\u4ED6\u7684\u6BD4\u8D5B\u7167"],
-  ["\u7535\u7ADE\u51B3\u8D5B", "\u53C2\u52A0\u8857\u574A\u529E\u7684\u8DB3\u7403\u6E38\u620F\u51B3\u8D5B", "\u5BF9\u624B\u662F\u4E2A\u53EA\u4F1A\u7528\u4E00\u5957\u9635\u578B\u7684\u7406\u53D1\u5E08", "\u8D62\u7684\u4EBA\u80FD\u514D\u8D39\u7406\u53D1\u4E00\u5E74"],
-  ["\u53A8\u623F\u6551\u706B", "\u66FF\u4EB2\u621A\u53BB\u591C\u5E02\u5356\u4E00\u665A\u7092\u996D", "\u644A\u4F4D\u62DB\u724C\u5DF2\u7ECF\u6539\u6210\u4E86\u201C\u8D8A\u7092\u8D8A\u6709\u201D", "\u5BA2\u4EBA\u53EF\u4EE5\u51ED\u7403\u7968\u52A0\u86CB"],
-  ["\u62A2\u4EBA\u5927\u6218", "\u53BB\u53C2\u52A0\u672C\u5730\u6454\u8DE4\u8282\u7684\u5F00\u5E55\u8868\u6F14", "\u4E3B\u6301\u4EBA\u4EE5\u4E3A\u6765\u7684\u662F\u4E2A\u91CD\u91CF\u7EA7\u9009\u624B", "\u6D77\u62A5\u753B\u5F97\u50CF\u8981\u53C2\u52A0\u51B3\u8D5B"],
-  ["\u540C\u5B66\u805A\u4F1A", "\u53BB\u53C2\u52A0\u540C\u5B66\u805A\u4F1A", "\u4EE5\u524D\u7684\u4F53\u80B2\u8001\u5E08\u4E5F\u53BB", "\u73ED\u957F\u51C6\u5907\u4E86\u4E00\u5F20\u5F53\u5E74\u7684\u66FF\u8865\u540D\u5355"],
-  ["\u793E\u533A\u8BC4\u59D4", "\u7ED9\u793E\u533A\u5BA0\u7269\u8FD0\u52A8\u4F1A\u5F53\u88C1\u5224", "\u90BB\u5C45\u5DF2\u7ECF\u4E3A\u4E86\u81EA\u5BB6\u7684\u72D7\u6765\u6253\u542C\u89C4\u5219", "\u6700\u96BE\u5224\u7684\u662F\u72D7\u5148\u5230\u8FD8\u662F\u4E3B\u4EBA\u5148\u5230"],
-  ["\u5F55\u8282\u76EE", "\u53C2\u52A0\u4E00\u6863\u8499\u9762\u5531\u6B4C\u8282\u76EE", "\u5BFC\u6F14\u62C5\u5FC3\u7403\u8FF7\u542C\u53E3\u97F3\u5C31\u80FD\u8BA4\u51FA\u4EBA\u6765", "\u8282\u76EE\u7EC4\u8FDE\u5B57\u5E55\u90FD\u8981\u53D8\u58F0"],
-  ["\u5192\u540D\u4E0A\u8BFE", "\u56DE\u5B66\u6821\u7ED9\u5B69\u5B50\u4EEC\u4E0A\u4F53\u80B2\u8BFE", "\u8001\u5E08\u8981\u6C42\u8FD9\u6B21\u522B\u518D\u548C\u5B69\u5B50\u4EEC\u8BA1\u8F83\u6BD4\u5206", "\u6821\u5DE5\u7279\u610F\u6362\u4E86\u5C0F\u4E00\u53F7\u7684\u7403\u95E8"],
-  ["\u76F4\u64AD\u62CD\u5356", "\u5E2E\u7403\u8FF7\u4F1A\u4E3B\u6301\u4E00\u573A\u6148\u5584\u62CD\u5356", "\u5E95\u4EF7\u6700\u4F4E\u7684\u4E00\u4EF6\u662F\u6559\u7EC3\u7B7E\u540D\u7684\u56F4\u5DFE", "\u62CD\u5356\u5E08\u95EE\u80FD\u4E0D\u80FD\u628A\u5E95\u4EF7\u4FDD\u5BC6"],
-  ["\u620F\u4EFD\u5F88\u91CD", "\u53BB\u672C\u5730\u5267\u7EC4\u5BA2\u4E32\u5B88\u95E8\u5458", "\u8981\u6C42\u662F\u9762\u5BF9\u70B9\u7403\u7EB9\u4E1D\u4E0D\u52A8", "\u5BFC\u6F14\u628A\u8FD9\u4E00\u5E55\u53EB\u4F5C\u5185\u5FC3\u620F"],
-  ["\u8131\u53E3\u79C0", "\u53BB\u8BB2\u4E00\u573A\u5F00\u653E\u9EA6", "\u8282\u76EE\u5355\u628A\u4E3B\u6559\u7EC3\u5199\u6210\u4E86\u521B\u4F5C\u7D20\u6750", "\u7B2C\u4E00\u6392\u5DF2\u7ECF\u88AB\u7403\u961F\u5DE5\u4F5C\u4EBA\u5458\u5305\u4E86"],
-  ["\u5BB6\u957F\u65E5", "\u66FF\u4EB2\u621A\u53BB\u53C2\u52A0\u4EB2\u5B50\u8FD0\u52A8\u4F1A", "\u5B66\u6821\u6B63\u5728\u7814\u7A76\u804C\u4E1A\u7403\u5458\u8981\u4E0D\u8981\u8BA9\u4E09\u79D2", "\u62D4\u6CB3\u90A3\u7EC4\u62A2\u5148\u62A5\u4E86\u4ED6\u7684\u540D\u5B57"]
-];
-function incident(C9, m, kind) {
-  let { D: D15, ids, F, name: N, rnd, side, rel: rel2, P: P6, take: take2, remember: remember2, castScore } = C9, a = weight(ids, (i) => castScore(i, "prop") + P6(i).direct * 0.26 - (D15.series.some((e) => e.a === i) ? 10 : 0)), z = side(a, rnd("partner") < 0.45 ? "ally" : "joker");
-  if (!z) return;
-  let x = N(a), y = N(z), A = P6(a), B = P6(z), bond2 = rel2(a, z), h = side(z, "ally", [a]), w = N(h), u = kind === "visit" ? F.assistant : F.chair, j = F.jobs[u] + N(u), lines = [], choices = [], mode, recall, title, item, goal, offer = (...v) => choices.push(move(...v));
-  if (kind === "visit") {
-    let [event16, task, note2, extra2] = take2(excursions, "errand", (v) => v[0], 12);
-    title = event16, remember2("errand", title), item = { event: event16, task, note: note2, extra: extra2 };
-    let [session] = take2([["\u65B0\u7403\u8863\u5E7F\u544A\u7684\u7B2C\u4E00\u6B21\u5408\u7167"], ["\u8D5E\u52A9\u5546\u7684\u7403\u661F\u5361\u62CD\u6444"], ["\u7403\u961F\u5168\u5BB6\u798F\u8865\u62CD"], ["\u5BA2\u573A\u5BA3\u4F20\u6D77\u62A5\u7684\u62CD\u6444"], ["\u516C\u76CA\u65E5\u5386\u7684\u5C01\u9762\u62CD\u6444"], ["\u7403\u961F\u65B0\u5927\u5DF4\u7684\u63ED\u5E55\u5408\u5F71"], ["\u8D5E\u52A9\u5546\u5E74\u4F1A\u7684\u5168\u961F\u5408\u5F71"], ["\u65B0\u6B3E\u7403\u978B\u5E7F\u544A\u7684\u96C6\u4F53\u62CD\u6444"]], "shoot", (v) => v[0], 8);
-    remember2("shoot", session), recall = x + "\u65E9\u5C31\u7B54\u5E94" + task + "\uFF0C\u504F\u504F\u8DDF" + session + "\u649E\u4E86\u65F6\u95F4\u3002", goal = A.duty > 0 ? "compromise" : A.direct > 0 ? "leave" : "escape", mode = weight(["double", "cover", "invite", "argue"], (g) => rnd("v" + g) * 2 + (g === "cover" ? B.care * 0.4 + bond2 * 0.25 : g === "argue" ? B.firm * 0.32 - bond2 * 0.3 : g === "double" ? B.direct * 0.4 : P6(u).aim * 0.4) - (C9.last("mode/" + g) < 10 ? 20 : 0)), lines.push(note2 + "\u3002" + extra2 + "\u3002"), lines.push(speakOnce(C9, "visit-" + goal, a, goal === "leave" ? "\u4EBA\u5BB6\u7B49\u7740\u6211\u5462\u3002\u80FD\u4E0D\u80FD\u8BA9\u6211\u5148\u8D70\uFF1F" : goal === "escape" ? "\u7167\u7247\u91CC\u5C11\u4E00\u4E2A\u4EBA\uFF0C\u6709\u4EBA\u770B\u5F97\u51FA\u6765\u5417\uFF1F" : "\u4E24\u8FB9\u90FD\u7B54\u5E94\u4E86\uFF0C\u6211\u4E0D\u60F3\u653E\u8C01\u9E3D\u5B50\u3002", x + (goal === "leave" ? "\u60F3\u5148\u53BB\u5C65\u7EA6\uFF0C\u56DE\u6765\u518D\u8865\u62CD\u3002" : goal === "escape" ? "\u6253\u542C\u8D77\u4E86\u8FD9\u573A\u5408\u7167\u80FD\u4E0D\u80FD\u7F3A\u5E2D\u3002" : "\u644A\u5F00\u4E24\u5F20\u65F6\u95F4\u8868\uFF0C\u95EE\u4F60\u80FD\u4E0D\u80FD\u628A\u62CD\u6444\u632A\u4E00\u632A\u3002"))), mode === "double" ? (lines.push(say(z, "\u6211\u5F00\u8F66\u9001\u4F60\uFF0C\u62CD\u5B8C\u5C31\u8D70\u3002\u524D\u63D0\u662F\u6444\u5F71\u5E08\u522B\u8BA9\u54B1\u4EEC\u518D\u6765\u4E8C\u5341\u904D\u3002")), offer("dash", "\u62CD\u5B8C\u7B2C\u4E00\u5F20\u5C31\u8BA9\u4E24\u4EBA\u8D70", j + "\u628A\u4E24\u4EBA\u6392\u5728\u7B2C\u4E00\u7EC4\uFF0C\u8F66\u5728\u95E8\u5916\u7B49\u3002")) : mode === "invite" ? (lines.push(j + "\u63D0\u8BAE\uFF0C\u5E72\u8106\u5E26\u4E0A\u6444\u5F71\u5E08\u4E00\u8D77\u53BB\uFF0C\u628A\u82B1\u7D6E\u4E5F\u62CD\u4E86\u3002", say(z, "\u8FD9\u5C31\u4ECE\u8BF7\u5047\u53D8\u6210\u51FA\u5DEE\u4E86\uFF1F")), offer("film", "\u8BA9\u4E3B\u529E\u4EBA\u51B3\u5B9A\u63A5\u4E0D\u63A5\u53D7\u6444\u5F71\u5E08", "\u4F60\u8BA9" + y + "\u53BB\u8DDF\u4E3B\u529E\u4EBA\u8C08\uFF0C\u8C08\u4E0D\u6210\u4ECD\u4EE5\u7403\u961F\u5B89\u6392\u4E3A\u5148\u3002")) : mode === "argue" ? (lines.push(say(z, "\u4ED6\u80FD\u8BF7\u5047\uFF0C\u6211\u4E0B\u6B21\u662F\u4E0D\u662F\u4E5F\u80FD\u8D70\uFF1F"), j + "\u95EE\u80FD\u4E0D\u80FD\u7ED9\u6240\u6709\u4EBA\u4E00\u4E2A\u51C6\u8BDD\u3002"), offer("equal", "\u4E24\u4EBA\u90FD\u53E6\u7EA6\u65F6\u95F4\u8865\u62CD", j + "\u53BB\u627E\u6444\u5F71\u5E08\u6539\u7EA6\uFF0C\u8D39\u7528\u548C\u6863\u671F\u90FD\u8FD8\u8981\u8C08\u3002")) : (lines.push(say(z, "\u6211\u66FF\u4F60\u53BB\u4E00\u8D9F\u5427\uFF0C\u5C31\u662F\u4E0D\u77E5\u9053\u4ED6\u4EEC\u8981\u7684\u662F\u54B1\u4EEC\u961F\uFF0C\u8FD8\u662F\u4F60\u672C\u4EBA\u3002")), offer("sub", "\u8BA9" + y + "\u4EE3\u4E3A\u51FA\u5E2D\u6D3B\u52A8", "\u5148\u8BA9\u4E3B\u529E\u4EBA\u786E\u8BA4\u6362\u4EBA\uFF0C" + x + "\u7167\u5E38\u62CD\u7167\u3002")), goal === "compromise" || rnd("backup") < 0.5 ? offer("reschedule", "\u66FF\u4ED6\u5411\u4E3B\u529E\u4EBA\u7533\u8BF7\u6539\u65F6\u95F4", "\u4F60\u8BA9" + j + "\u51FA\u9762\u534F\u8C03\uFF0C\u6CA1\u8C08\u59A5\u5C31\u4F18\u5148\u62CD\u7167\u3002") : offer("excuse", "\u51C6\u5047\uFF0C\u53E6\u7EA6\u4ED6\u5355\u72EC\u8865\u62CD", "\u7403\u961F\u8FD9\u8FB9\u6279\u4E86\u5047\uFF0C\u62CD\u6444\u65B9\u90A3\u8FB9\u7531\u4F60\u89E3\u91CA\u3002");
-  } else {
-    let [title0, thing, marking, gag] = take2(things, "object", (v) => v[0], 11);
-    item = { thing, marking, gag }, title = title0, goal = weight(C9.last("mode/price") >= 10 ? ["show", "sell"] : ["show", "keep", "share", "sell"], (g) => rnd("a" + g) * 2 + { show: A.direct, keep: A.firm, share: A.care, sell: A.aim }[g] * 0.43);
-    let why = { show: "\u6253\u7B97\u5728\u4E0B\u4E00\u6B21\u7403\u8FF7\u89C1\u9762\u4F1A\u4E0A\u62FF\u51FA\u6765\u663E\u6446", keep: "\u7279\u610F\u53EE\u5631\u522B\u4EBA\u522B\u78B0", share: "\u60F3\u62BD\u5956\u9001\u7ED9\u4E00\u540D\u7403\u8FF7", sell: "\u6253\u7B97\u7B7E\u4E0A\u540D\u62CD\u5356" }[goal];
-    recall = x + "\u5E26\u6765" + thing + "\uFF0C" + why + "\u3002" + marking + "\u3002";
-    let fresh = [
-      ["replica", B.aim * 0.34 + B.direct * 0.2],
-      ["price", B.firm * 0.21 + A.direct * 0.12, goal === "sell" || goal === "show"],
-      ["rights", B.care * 0.2 + P6(u).aim * 0.24],
-      ["customs", B.duty * 0.35],
-      ["lucky", -B.duty * 0.3, goal !== "sell"],
-      ["loan", B.care * 0.2 + bond2 * 0.2],
-      ["flip", B.aim * 0.37, goal !== "sell"],
-      ["fake", B.direct * 0.32],
-      ["public", B.direct * 0.3 + P6(u).care * 0.2, goal !== "share"],
-      ["hide", -bond2 * 0.4 + B.firm * 0.28]
-    ].filter((v) => v[2] !== !1 && C9.last("mode/" + v[0]) >= 10);
-    if (!fresh.length) return;
-    mode = weight(fresh, ([g, t]) => rnd("mode" + g) * 1.8 + t)[0], remember2("object", title0), mode === "customs" && (item.movedBy = rnd("custody/" + a + "/" + z) < bound2(0.44 + 0.08 * A.duty) ? z : a), mode === "replica" ? (lines.push(y + "\u628A\u7167\u7247\u505A\u6210\u4E86\u4E00\u5957\u8D34\u7EB8\uFF0C\u5DF2\u7ECF\u6536\u4E86\u7B2C\u4E00\u7B14\u8BA2\u91D1\u3002", say(a, "\u4ED6\u8FD8\u628A\u6211\u540D\u5B57\u4E5F\u5370\u4E0A\u53BB\u4E86\u3002\u8FD9\u751F\u610F\u5230\u5E95\u7B97\u8C01\u7684\uFF1F")), offer("license", "\u8BA9\u4E24\u4EBA\u8C08\u5206\u6210\uFF0C\u8C08\u4E0D\u62E2\u5C31\u9000\u8BA2", "\u4F60\u8981\u6C42\u5148\u628A\u8BA2\u91D1\u5C01\u5B58\u3002\u4E24\u4E2A\u4EBA\u5F97\u5750\u5230\u4E00\u8D77\u8C08\u3002")) : mode === "price" ? (lines.push(y + "\u66FF\u5B83\u5F00\u4E86\u4E2A\u4EF7\u3002" + w + "\u5F53\u573A\u628A\u94B1\u8F6C\u4E86\u8FC7\u6765\u3002", say(a, "\u6211\u4E0D\u662F\u4E0D\u5356\u3002\u53EF\u4ED6\u628A\u6570\u5B57\u540E\u9762\u90A3\u4E2A\u201C\u4E07\u201D\u5B57\u6F0F\u4E86\u3002")), offer("price", "\u8BA9" + w + "\u81EA\u5DF1\u51B3\u5B9A\u662F\u5426\u6309\u539F\u4EF7\u4E70", "\u4F60\u9000\u56DE\u4E86\u90A3\u7B14\u96F6\u94B1\uFF0C\u628A\u7269\u4E3B\u7684\u771F\u5B9E\u8981\u4EF7\u544A\u8BC9\u4E86\u4ED6\u3002")) : mode === "rights" ? (lines.push(y + "\u8BF7" + w + "\u6765\u62CD\u4E86\u6BB5\u5F00\u7BB1\u89C6\u9891\u3002", say(a, "\u6211\u81EA\u5DF1\u8FD8\u6CA1\u53D1\u8FC7\u7167\u7247\uFF0C\u4ED6\u5012\u5148\u7ED9\u5168\u7F51\u770B\u5B8C\u4E86\u3002"), j + "\u5DF2\u7ECF\u63A5\u5230\u4E86\u8D5E\u52A9\u5546\u7684\u5408\u4F5C\u9080\u8BF7\u3002"), offer("edit", "\u7531\u7269\u4E3B\u51B3\u5B9A\u89C6\u9891\u53BB\u7559\u548C\u662F\u5426\u63A5\u5E7F\u544A", "\u539F\u89C6\u9891\u6682\u65F6\u4E0B\u67B6\u3002" + x + "\u4EB2\u81EA\u8DDF\u8D5E\u52A9\u5546\u8C08\u6761\u4EF6\u3002")) : mode === "customs" ? (lines.push(y + "\u5728\u5E2E\u4FF1\u4E50\u90E8\u6E05\u70B9\u6350\u8D60\u54C1\uFF0C\u7ED9\u5B83\u8D34\u4E86\u4E00\u5F20\u201C\u4FF1\u4E50\u90E8\u8D44\u4EA7\u201D\u7684\u6807\u7B7E\u3002" + j + "\u5728\u6350\u8D60\u6E05\u5355\u4E0A\u7B7E\u4E86\u5B57\u3002", say(z, "\u8C01\u8BA9\u4F60\u6446\u5728\u90A3\u5806\u6350\u8D60\u54C1\u91CC\uFF1F")), offer("proof", "\u8BF7" + N(u) + "\u8C03\u51FA\u5165\u5E93\u5F55\u50CF", "\u4F60\u8BA9\u53CC\u65B9\u90FD\u5148\u522B\u52A8\u4E1C\u897F\uFF0C\u770B\u662F\u8C01\u628A\u5B83\u653E\u8FC7\u53BB\u7684\u3002")) : mode === "lucky" ? (lines.push(y + "\u8BA4\u5B9A\u8FD9\u662F\u7403\u961F\u7684\u5409\u7965\u7269\uFF0C\u63D0\u8BAE\u5728\u4E0B\u573A\u6BD4\u8D5B\u65F6\u628A\u5B83\u6446\u8FDB\u66F4\u8863\u5BA4\u3002", say(a, "\u8981\u662F\u8F93\u4E86\uFF0C\u8C01\u8D1F\u8D23\u62E6\u7740\u4ED6\u4EEC\u522B\u5F80\u5783\u573E\u6876\u91CC\u6254\uFF1F")), offer("charm", "\u501F\u7403\u961F\u4E00\u573A\uFF0C\u5148\u627E\u7269\u4E3B\u5F81\u6C42\u540C\u610F", "\u4F60\u8BA9" + y + "\u7B7E\u6536\u4FDD\u7BA1\uFF0C\u8D62\u4E86\u4E5F\u5F97\u5F52\u8FD8\u3002")) : mode === "loan" ? (lines.push(say(z, "\u6211\u53EA\u662F\u501F\u7ED9" + w + "\u7528\u4E00\u4E0B\uFF0C\u4ED6\u8BF4\u4ED6\u8DDF\u4F60\u8BF4\u597D\u4E86\u3002"), say(h, "\u6211\u8BF4\u7684\u662F\uFF0C\u89C1\u4E86\u9762\u6211\u4F1A\u8DDF\u4ED6\u8BF4\u3002")), offer("fetch", "\u8BA9" + w + "\u76F4\u63A5\u5F52\u8FD8\uFF0C\u5E76\u89E3\u91CA\u6E05\u695A", w + "\u7B54\u5E94\u4E0B\u6B21\u89C1\u9762\u5E26\u56DE\u6765\u3002")) : mode === "flip" ? (lines.push(y + "\u6CA1\u95EE\u7269\u4E3B\u5C31\u628A\u4E1C\u897F\u6302\u5230\u4E86\u4E8C\u624B\u5E73\u53F0\u3002" + j + "\u5DF2\u7ECF\u6536\u5230\u4E00\u5F20\u6210\u4EA4\u622A\u56FE\u3002", say(z, "\u6211\u628A\u4EF7\u683C\u591A\u5199\u4E86\u4E24\u4E2A\u96F6\uFF0C\u8C01\u77E5\u9053\u771F\u6709\u4EBA\u4E70\uFF01")), offer("sell", "\u95EE\u7269\u4E3B\u613F\u4E0D\u613F\u610F\u6309\u8FD9\u4E2A\u4EF7\u683C\u6210\u4EA4", "\u94B1\u5F52\u7269\u4E3B\u3002" + x + "\u4E0D\u70B9\u5934\u5C31\u7531" + y + "\u5411\u4E70\u5BB6\u9000\u6B3E\u3002")) : mode === "fake" ? (lines.push(y + "\u62CD\u4E86\u5F20\u7167\u7247\u53D1\u5230\u961F\u7FA4\uFF0C\u8BF4\u62BD\u5956\u5C31\u80FD\u8D62\u8FD9\u4E2A\u3002" + w + "\u5DF2\u7ECF\u622A\u4E86\u56FE\u3002", say(h, "\u6211\u4E2D\u4E86\u3002\u4F60\u4EEC\u73B0\u5728\u544A\u8BC9\u6211\u662F\u5F00\u73A9\u7B11\u7684\uFF1F")), offer("make", "\u8BA9" + y + "\u81EA\u5DF1\u627E\u4E00\u6837\u7684\u4E1C\u897F\u5151\u4ED8", "\u539F\u4EF6\u5F52" + x + "\u3002" + y + "\u5F97\u81EA\u5DF1\u53BB\u627E\u7B2C\u4E8C\u4EF6\uFF0C\u627E\u4E0D\u5230\u5C31\u5F53\u9762\u8BF4\u660E\u3002")) : mode === "public" ? (lines.push(y + "\u64C5\u81EA\u628A\u4E1C\u897F\u501F\u7ED9\u4E86" + j + "\u3002\u4FF1\u4E50\u90E8\u5DF2\u7ECF\u628A\u5B83\u5217\u4E3A\u4E0B\u4E00\u573A\u7684\u62BD\u5956\u5956\u54C1\u3002", say(a, "\u4F60\u4EEC\u8FDE\u5151\u5956\u65F6\u95F4\u90FD\u5B9A\u4E86\uFF0C\u6CA1\u4EBA\u8BB0\u5F97\u95EE\u6211\uFF1F")), offer("ask", "\u8BF7" + N(u) + "\u5F53\u9762\u5F81\u6C42\u540C\u610F", "\u53EA\u6709\u7269\u4E3B\u70B9\u5934\uFF0C\u4FF1\u4E50\u90E8\u624D\u80FD\u7EE7\u7EED\u62BD\u5956\u3002")) : (lines.push(y + "\u628A\u4E1C\u897F\u85CF\u4E86\u8D77\u6765\uFF0C\u540E\u6765\u53D1\u73B0\u85CF\u4E1C\u897F\u7684\u7EB8\u7BB1\u5DF2\u88AB\u8FD0\u8D70\u3002", say(z, "\u6211\u8BB0\u5F97\u7BB1\u5B50\u4E0A\u5199\u7740\u66F4\u8863\u5BA4\u3002"), j + "\u6307\u7740\u5355\u5B50\u8BF4\uFF1A\u201C\u5BA2\u961F\u66F4\u8863\u5BA4\u3002\u201D"), offer("rival", "\u8BF7\u4FF1\u4E50\u90E8\u8054\u7CFB\u5BA2\u961F", j + "\u5E26\u7740\u7269\u4E3B\u63D0\u4F9B\u7684\u7167\u7247\u53BB\u95EE\u5BF9\u65B9\u961F\u52A1\u3002"));
-    let stop = {
-      replica: ["\u7ACB\u5373\u505C\u5370\uFF0C\u9000\u8FD8\u8BA2\u91D1", "\u8D34\u7EB8\u5168\u90E8\u6536\u56DE\uFF0C\u8C01\u4E5F\u4E0D\u80FD\u79C1\u4E0B\u62FF\u7403\u5458\u7684\u540D\u5B57\u505A\u751F\u610F\u3002"],
-      price: ["\u9000\u94B1\uFF0C\u4E0D\u518D\u8BAE\u4EF7", "\u4F60\u8BA9\u4E24\u540D\u961F\u53CB\u5F53\u9762\u8BF4\u6E05\uFF0C\u8FD9\u7B14\u4E70\u5356\u53D6\u6D88\u3002"],
-      rights: ["\u5220\u9664\u89C6\u9891\uFF0C\u8C22\u7EDD\u5E7F\u544A", "\u4F60\u8BA9\u62CD\u89C6\u9891\u7684\u4E24\u4EBA\u4EB2\u81EA\u5411\u7269\u4E3B\u89E3\u91CA\u3002"],
-      customs: ["\u5148\u8FD8\u7ED9\u7269\u4E3B\uFF0C\u518D\u8865\u624B\u7EED", "\u4F60\u8981\u6C42\u64A4\u9500\u5165\u5E93\u8BB0\u5F55\uFF0C\u8C01\u8D34\u7684\u6807\u7B7E\u8C01\u53BB\u8BF4\u660E\u3002"],
-      lucky: ["\u4E1C\u897F\u5F52\u7269\u4E3B\uFF0C\u8BA9\u4ED6\u81EA\u5DF1\u6536\u597D", "\u4F60\u62D2\u7EDD\u628A\u79C1\u4EBA\u8D22\u7269\u53D8\u6210\u5168\u961F\u7684\u62A4\u8EAB\u7B26\u3002"],
-      fake: ["\u53D6\u6D88\u62BD\u5956\uFF0C\u5411\u4E2D\u5956\u4EBA\u9053\u6B49", "\u4F60\u8BA9" + y + "\u4EB2\u81EA\u53BB\u8DDF" + w + "\u89E3\u91CA\u3002"],
-      flip: ["\u53D6\u6D88\u8BA2\u5355\uFF0C\u7ED9\u4E70\u5BB6\u9000\u6B3E", "\u4F60\u8BA9" + y + "\u6536\u62FE\u6B8B\u5C40\uFF0C\u4E0D\u80FD\u62FF\u961F\u53CB\u7684\u4E1C\u897F\u5F00\u4EF7\u3002"],
-      public: ["\u64A4\u4E0B\u5956\u54C1\uFF0C\u53E6\u627E\u66FF\u4EE3", "\u4F60\u628A\u6362\u5956\u54C1\u7684\u5DEE\u4E8B\u4EA4\u7ED9\u4E86" + y + "\u3002"],
-      loan: ["\u8C01\u501F\u51FA\u53BB\u8C01\u53D6\u56DE", "\u4F60\u8BA9" + y + "\u8DD1\u4E00\u8D9F\uFF0C\u4EB2\u81EA\u628A\u4E1C\u897F\u62FF\u56DE\u6765\u3002"],
-      hide: ["\u8BA9" + y + "\u8D1F\u8D23\u8FFD\u56DE\uFF0C\u8FFD\u4E0D\u56DE\u5C31\u7167\u4EF7\u8D54", "\u4F60\u8BA9" + y + "\u81EA\u5DF1\u8054\u7CFB\u5BA2\u961F\uFF0C\u4E5F\u7ED9\u4E86\u4ED6\u4E00\u6B21\u5F53\u9762\u9053\u6B49\u7684\u673A\u4F1A\u3002"]
-    };
-    offer("undo", ...stop[mode]);
-  }
-  remember2("mode", mode);
-  let shape = [kind, goal, mode].join("/"), key14 = kind + "/" + title + "/" + mode, arc = { mode, fact: kind, motive: goal, a, z, official: u, shape, base: kind };
-  return D15.series.push(arc), mark(C9, key14, a, z), rnd("first") < 0.5 && choices.reverse(), {
-    a,
-    b: z,
-    key: key14,
-    title,
-    recall,
-    lines,
-    choices,
-    later: !0,
-    family: kind,
-    participants: [.../* @__PURE__ */ new Set([...lines.some((v) => typeof v == "string" && v.includes(j)) || choices.some((v) => v.result.includes(j)) ? [u] : [], ...["rights", "loan", "price", "fake"].includes(mode) ? [h] : []])],
-    audit: arc,
-    plan: { a, z, official: u, helper: h, item, mode, goal, shape, family: kind }
-  };
-}
-function settleIncident(C9, o, m) {
-  let { D: D15, F, P: P6, name: N, rnd, rel: rel2 } = C9, { a, z, official: u, helper: h, item, mode, policy: k } = o, x = N(a), y = N(z), w = N(h), j = F.jobs[u] + N(u), f3 = F.coach, path2 = [mode, k], effects = [], lines = [], chances = [], tell = (t) => lines.push(t), speak = (id6, t) => lines.push(say(id6, t)), tryFor = (name2, p4) => {
-    let score = bound2(p4), ok = rnd(o.id + name2) < score;
-    return path2.push(name2 + (ok ? "+" : "-")), chances.push([name2, Math.round(score * 100), ok]), ok;
-  }, friend = (i, v, d) => effects.push([i, v, d]), favor = (who, by, what) => D15.log.push({ type: "favor", y: F.y, debtor: who, creditor: by, what }), social = 0.09 * rel2(a, z) + 0.05 * P6(z).care;
-  if (o.family === "visit") {
-    let ok = !1, player = a;
-    if (k === "dash")
-      ok = tryFor("traffic", 0.59 + social + 0.04 * P6(z).duty), ok ? (tell(y + "\u63D0\u524D\u628A\u8F66\u5934\u8C03\u4E86\u8FC7\u6765\u3002\u62CD\u5B8C\u7B2C\u4E00\u5F20\uFF0C\u4E24\u4EBA\u5C31\u8D76\u4E0A\u4E86\u6D3B\u52A8\u3002"), favor(a, z, item.event + "\u63A5\u9001"), friend(a, z, 1)) : (tell("\u7B2C\u4E00\u5F20\u7167\u7247\u91CC\uFF0C" + x + "\u95ED\u7740\u773C\u3002\u7B49\u5230\u6444\u5F71\u5E08\u6EE1\u610F\uFF0C\u6D3B\u52A8\u5DF2\u7ECF\u6563\u4E86\u3002"), speak(z, "\u7B2C\u4E00\u6B21\u89C1\u6709\u4EBA\u95ED\u7740\u773C\u90FD\u80FD\u628A\u8DEF\u5835\u6B7B\u3002"));
-    else if (k === "film")
-      ok = tryFor("host", 0.49 + 0.06 * P6(u).direct + social), ok ? (tell("\u4E3B\u529E\u4EBA\u540C\u610F\u4E86\uFF0C" + j + "\u5E26\u7740\u6444\u5F71\u5E08\u4E00\u8D77\u8D76\u5230\u3002"), friend(a, u, 1)) : tell("\u4E3B\u529E\u4EBA\u542C\u8BF4\u8FD8\u6709\u6444\u5F71\u5E08\uFF0C\u5A49\u62D2\u4E86\u3002" + x + "\u7559\u4E0B\u6765\u62CD\u5408\u7167\u3002");
-    else if (k === "sub")
-      ok = tryFor("standin", 0.58 + social + 0.05 * P6(z).direct), player = z, ok ? (tell(y + "\u4EE3\u66FF" + x + "\u53BB\u4E86\u73B0\u573A\uFF0C" + x + "\u7559\u5728\u961F\u91CC\u62CD\u7167\u3002"), friend(a, z, 1), favor(a, z, item.event + "\u9876\u73ED")) : (tell("\u4E3B\u529E\u4EBA\u53EA\u80AF\u7B49" + x + "\u672C\u4EBA\u3002" + y + "\u521A\u6362\u597D\u8863\u670D\u5C31\u88AB\u53EB\u4E86\u56DE\u6765\u3002\u4E24\u4EBA\u90FD\u7559\u4E0B\u62CD\u7167\u3002"), P6(z).firm > 0 && friend(z, f3, -1));
-    else if (k === "reschedule" || k === "equal") {
-      let contact = k === "equal" ? "\u6444\u5F71\u5E08" : "\u4E3B\u529E\u4EBA";
-      ok = tryFor("schedule", 0.54 + 0.05 * P6(u).care + 0.05 * rel2(a, u)), tell(ok ? contact + "\u613F\u610F\u53E6\u7EA6\u65F6\u95F4\uFF0C" + x + "\u4E24\u5934\u90FD\u6CA1\u803D\u8BEF\u3002" : contact + "\u6CA1\u80FD\u6539\u671F\u3002" + x + "\u7559\u961F\u62CD\u7167\uFF0C\u4EB2\u81EA\u6253\u7535\u8BDD\u5411\u6D3B\u52A8\u90A3\u8FB9\u9053\u6B49\u3002"), ok && friend(a, u, 1);
-    } else
-      ok = !0, tell(x + "\u83B7\u51C6\u79BB\u5F00\u3002"), tryFor("edit", 0.56 + 0.07 * P6(u).care) ? tell("\u6444\u5F71\u5E08\u628A\u8865\u62CD\u7684\u4EBA\u50CF\u653E\u8FDB\u4E86\u5408\u7167\u3002\u6CA1\u4EBA\u53D1\u73B0\u591A\u51FA\u6765\u7684\u90A3\u53EA\u624B\uFF0C\u76F4\u5230\u961F\u533B\u5F00\u59CB\u6570\u3002") : (tell("\u6444\u5F71\u5E08\u62BD\u4E0D\u51FA\u65F6\u95F4\u8865\u62CD\uFF0C" + j + "\u53EA\u597D\u628A\u5408\u7167\u6539\u6210\u4E86\u534A\u8EAB\u62FC\u56FE\u3002"), friend(u, f3, -1)), mode === "argue" && friend(z, f3, -1);
-    if (ok) {
-      let tag = sides[item.event];
-      tell(N(player) + "\u56DE\u6765\u7684\u65F6\u5019\uFF0C" + tag), friend(a, f3, 1);
-    } else P6(a).firm >= 1 && !tryFor("accept", 0.55 + 0.1 * rel2(a, f3)) ? (friend(a, f3, -1), speak(a, "\u4EE5\u540E\u6709\u96C6\u4F53\u5B89\u6392\uFF0C\u80FD\u4E0D\u80FD\u63D0\u524D\u544A\u8BC9\u6211\uFF1F")) : speak(a, "\u81F3\u5C11\u7167\u7247\u91CC\u6211\u5F97\u7AD9\u524D\u6392\u5427\u3002");
-  } else {
-    let value = 0.54 + 0.1 * rel2(a, f3) + 0.06 * P6(a).care - 0.06 * P6(a).firm, back = !0, peace = !1, publicity = !1;
-    if (["replica", "rights", "customs", "lucky", "price"].includes(mode)) {
-      let win = m.g[0] > m.g[1] || m.g[0] === m.g[1] && m.pen === F.team, who = mode === "rights" ? h : z;
-      if (k === "undo") {
-        let done = tryFor("makeRight", 0.75 + 0.09 * P6(who).duty + 0.06 * rel2(who, f3));
-        tell(done ? { replica: "\u4E70\u5BB6\u5168\u90E8\u62FF\u5230\u4E86\u9000\u6B3E\u3002\u6709\u4EBA\u4E13\u95E8\u95EE\uFF0C\u90A3\u5F20\u901A\u77E5\u80FD\u4E0D\u80FD\u4E5F\u505A\u6210\u8D34\u7EB8\u3002", price: w + "\u62FF\u5230\u9000\u6B3E\u540E\uFF0C\u8BA4\u771F\u6570\u4E86\u4E00\u904D\u5C0F\u6570\u70B9\u3002", customs: y + "\u4EB2\u624B\u6495\u4E0B\u6807\u7B7E\uFF0C\u53D1\u73B0\u5E95\u4E0B\u8FD8\u8D34\u7740\u4E00\u5F20\u53BB\u5E74\u7684\u3002", rights: w + "\u5220\u4E86\u89C6\u9891\u3002\u8D5E\u52A9\u5546\u6700\u540E\u51B3\u5B9A\u53EA\u62CD\u4E00\u4E2A\u7A7A\u7BB1\u5B50\u3002", lucky: y + "\u6084\u6084\u5728\u67DC\u95E8\u4E0A\u753B\u4E86\u4E2A\u7F29\u5C0F\u7248\uFF0C\u8BF4\u753B\u51FA\u6765\u4E5F\u7B97\u3002" }[mode] : who === h ? w + "\u5220\u6389\u4E86\u89C6\u9891\uFF0C\u5374\u6CA1\u5411\u7269\u4E3B\u9053\u6B49\u3002" : y + "\u7167\u529E\u4E86\uFF0C\u4F46\u4E0D\u80AF\u627F\u8BA4\u81EA\u5DF1\u6709\u9519\u3002"), done ? friend(a, f3, 1) : friend(a, who, -1);
-      } else if (k === "license") {
-        let deal = tryFor("bargain", value + social);
-        tell(deal ? x + "\u8981\u8D70\u4E86\u516D\u6210\u3002" + y + "\u8BF4\u597D\uFF0C\u8F6C\u5934\u628A\u4ED6\u8BA8\u4EF7\u8FD8\u4EF7\u7684\u8868\u60C5\u4E5F\u5370\u8FDB\u4E86\u4E0B\u4E00\u7248\u3002" : "\u53CC\u65B9\u90FD\u8981\u4E03\u6210\u3002" + j + "\u62FF\u6765\u4E00\u53F0\u8BA1\u7B97\u5668\uFF0C\u6CA1\u80FD\u8BF4\u670D\u4EFB\u4F55\u4EBA\u3002\u8BA2\u91D1\u539F\u8DEF\u9000\u56DE\u3002"), friend(a, z, deal ? 1 : -1);
-      } else if (k === "price") {
-        let bid = tryFor("buy", 0.18 + 0.07 * P6(h).aim);
-        tell(bid ? w + "\u771F\u4ED8\u4E86\u94B1\u3002" + x + "\u62B1\u7740\u6536\u6B3E\u8BB0\u5F55\u770B\u4E86\u597D\u51E0\u904D\uFF0C\u5F00\u59CB\u540E\u6094\u5356\u4FBF\u5B9C\u4E86\u3002" : w + "\u8BA4\u771F\u770B\u4E86\u770B\u62A5\u4EF7\uFF0C\u95EE\u80FD\u4E0D\u80FD\u5148\u4E70\u4E2A\u5305\u88C5\u76D2\u3002\u4E1C\u897F\u7559\u5728\u4E86" + x + "\u624B\u91CC\u3002"), bid && friend(a, h, 1);
-      } else if (k === "proof") {
-        let mix10 = item.movedBy ? item.movedBy === z : draw2([F.seed, o.id, a, z, "legacy-custody"].join("/")) < 0.5;
-        tell(mix10 ? "\u5F55\u50CF\u91CC\uFF0C" + y + "\u4E3A\u4E86\u817E\u5730\u65B9\uFF0C\u628A\u4E1C\u897F\u642C\u8FDB\u4E86\u6350\u8D60\u533A\u3002\u968F\u540E\u4ED6\u81EA\u5DF1\u6765\u8D34\u4E86\u6807\u7B7E\u3002" : "\u753B\u9762\u91CC\u662F" + x + "\u4EB2\u624B\u653E\u8FDB\u53BB\u7684\u3002" + y + "\u8981\u6C42\u4ED6\u5012\u56DE\u53BB\u518D\u770B\u4E00\u6B21\u3002"), tell("\u66F4\u6B63\u4E86\u767B\u8BB0\u540E\uFF0C\u4E1C\u897F\u5F52\u8FD8\u7269\u4E3B\u3002"), friend(a, z, mix10 ? -1 : 1), path2.push(mix10 ? "labeler" : "owner");
-      } else if (k === "edit") {
-        let agree = tryFor("edit", value + 0.07 * P6(a).aim);
-        tell(agree ? x + "\u540C\u610F\u63A5\u5E7F\u544A\uFF0C\u6761\u4EF6\u662F" + y + "\u548C" + w + "\u6309\u539F\u6837\u628A\u4E1C\u897F\u88C5\u56DE\u53BB\uFF0C\u8BA9\u4ED6\u518D\u62C6\u4E00\u6B21\u3002" : "\u89C6\u9891\u5220\u4E86\u3002" + x + "\u62D2\u7EDD\u4E86\u5E7F\u544A\uFF0C\u8BF7\u4E24\u4EBA\u5F53\u9762\u628A\u4E1C\u897F\u88C5\u56DE\u539F\u6837\u3002"), friend(a, f3, 1), friend(a, z, agree ? 1 : -1);
-      } else {
-        let lent = tryFor("lend", value + 0.09 * rel2(a, z));
-        tell(lent ? win ? "\u7403\u961F\u8D62\u4E86\u3002" + y + "\u6309\u7EA6\u628A\u4E1C\u897F\u8FD8\u56DE\u53BB\uFF0C\u968F\u540E\u62B1\u7740\u7A7A\u76D2\u5B50\u95EE\u80FD\u4E0D\u80FD\u53EA\u501F\u5305\u88C5\u3002" : "\u7403\u961F\u6CA1\u8D62\u3002" + y + "\u628A\u4E1C\u897F\u5B8C\u597D\u4EA4\u8FD8\uFF0C\u6084\u6084\u5212\u6389\u4E86\u81EA\u5DF1\u5199\u7684\u4F7F\u7528\u8BF4\u660E\u3002" : x + "\u6CA1\u540C\u610F\u3002" + y + "\u53EA\u80FD\u5BF9\u7740\u7167\u7247\u8BB8\u613F\u3002"), lent && friend(a, z, 1);
-      }
-    } else
-      k === "sell" || k === "ask" ? tryFor("consent", value + (o.goal === "keep" ? -0.25 : 0.08)) ? (tell(x + "\u70B9\u4E86\u5934\u3002" + (k === "sell" ? "\u4E70\u5BB6\u4ED8\u6E05\u4E86\u6B3E\uFF0C\u94B1\u4E00\u5206\u4E0D\u5C11\u4EA4\u7ED9\u4E86\u4ED6\u3002" : "\u7403\u8FF7\u4F1A\u7167\u5E38\u5F00\u5956\uFF0C\u4E2D\u5956\u8005\u9886\u8D70\u4E86\u5956\u54C1\u3002")), back = !1, peace = !0, publicity = !0) : tell(x + "\u4E0D\u540C\u610F\uFF0C" + (k === "sell" ? y + "\u7ED9\u4E70\u5BB6\u9000\u4E86\u6B3E\u3002" : j + "\u4E34\u65F6\u6362\u4E86\u4E00\u4EFD\u5956\u54C1\u3002")) : k === "make" ? tryFor("duplicate", 0.47 + social) ? (tell(y + "\u8FD8\u771F\u505A\u51FA\u4E86\u7B2C\u4E8C\u4EF6\u3002" + w + "\u62B1\u7740\u65B0\u505A\u7684\u90A3\u4EFD\u8D70\u4E86\u3002"), friend(z, h, 1), peace = !0, publicity = !0) : (tell(y + "\u6CA1\u627E\u5230\u7B2C\u4E8C\u4EF6\uFF0C\u5411" + w + "\u627F\u8BA4\u62BD\u5956\u662F\u81EA\u5DF1\u7F16\u7684\u3002"), friend(z, h, -1)) : k === "fetch" ? (tell(w + "\u4EB2\u624B\u628A\u4E1C\u897F\u4EA4\u8FD8\u7ED9" + x + "\u3002"), peace = tryFor("trust", value + 0.08 * rel2(a, h)), peace ? friend(a, h, 1) : friend(a, h, -1)) : mode === "hide" ? (back = tryFor("parcel", k === "rival" ? 0.85 : 0.52 + social), tell(back ? k === "rival" ? "\u5BA2\u961F\u56DE\u4E86\u4FE1\u3002\u201C\u4E1C\u897F\u5DF2\u7ECF\u5BC4\u56DE\u3002\u4E0B\u6B21\u60F3\u4EA4\u6362\uFF0C\u9001\u7403\u8863\u5C31\u884C\u3002\u201D" : y + "\u628A\u5FEB\u9012\u8D39\u7684\u8D26\u5355\u585E\u8FDB\u4E86\u81EA\u5DF1\u7684\u978B\u91CC\uFF0C\u5047\u88C5\u8FD9\u8D9F\u4EC0\u4E48\u4E5F\u6CA1\u82B1\u3002" : y + "\u6CA1\u627E\u56DE\u6765\uFF0C\u53EA\u80FD\u81EA\u5DF1\u638F\u94B1\u8D54\u4E86\u3002"), !back && k === "rival" && tell("\u4E22\u4E1C\u897F\u7684\u8D23\u4EFB\u4ECD\u5728\u4ED6\u3002")) : tell({ public: j + "\u64A4\u4E86\u62BD\u5956\u9884\u544A\u3002", flip: y + "\u53D6\u6D88\u4E86\u8BA2\u5355\u5E76\u5168\u989D\u9000\u6B3E\u3002", fake: y + "\u627F\u8BA4\u62BD\u5956\u662F\u5047\u7684\uFF0C" + w + "\u628A\u622A\u56FE\u8D34\u5728\u4E86\u4ED6\u67DC\u95E8\u4E0A\u3002", loan: w + "\u628A\u4E1C\u897F\u8FD8\u7ED9\u4E86" + y + "\u3002" }[mode]), back && k !== "fetch" && mode !== "fake" && mode !== "flip" && tell("\u4E1C\u897F\u56DE\u5230\u4E86" + x + "\u624B\u91CC\u3002"), !peace && k !== "fetch" && (peace = tryFor("apology", value + social + (back ? 0 : -0.24))), peace ? (friend(a, z, 1), !publicity && P6(a).direct > 0 && speak(a, mode === "loan" ? "\u4E0B\u56DE\u501F\u4E1C\u897F\uFF0C\u4E09\u4E2A\u4EBA\u540C\u65F6\u5728\u573A\u3002" : mode === "hide" ? "\u518D\u85CF\u4E00\u6B21\uFF0C\u8FDE\u4F60\u4E5F\u4E00\u8D77\u5BC4\u8D70\u3002" : "\u4E0B\u6B21\u5148\u95EE\u3002\u6211\u7684\u7535\u8BDD\u4F60\u603B\u6709\u5427\u3002")) : (friend(a, z, -1), speak(a, mode === "hide" ? "\u4E0B\u573A\u522B\u5750\u6211\u65C1\u8FB9\uFF0C\u6211\u4ECA\u5929\u4E0D\u60F3\u518D\u542C\u4F60\u89E3\u91CA\u4E86\u3002" : mode === "loan" ? "\u6211\u5230\u5E95\u5F97\u7ED9\u51E0\u4E2A\u4EBA\u6253\u7535\u8BDD\u624D\u80FD\u627E\u56DE\u81EA\u5DF1\u7684\u4E1C\u897F\uFF1F" : "\u4F60\u4EEC\u5168\u90FD\u5546\u91CF\u597D\u4E86\u3002\u552F\u72EC\u5FD8\u4E86\u8DDF\u6211\u5546\u91CF\u3002")), (publicity || back && peace) && tell(item.gag + "\u3002");
-  }
-  return { lines, text: lines.map((v) => typeof v == "string" ? v : N(v.id) + "\uFF1A\u201C" + v.text + "\u201D").join(" "), effects, path: path2, chances };
-}
-var sides = {
-  \u5A5A\u5BB4: "\u6000\u91CC\u591A\u4E86\u4E00\u675F\u6367\u82B1\u3002\u65B0\u90CE\u95EE\u4ED6\u6709\u6CA1\u6709\u5174\u8DA3\u76F4\u63A5\u7EED\u7EA6\u5230\u4E0B\u4E00\u573A\u5A5A\u793C\u3002",
-  \u751F\u65E5\u6D3E\u5BF9: "\u58F0\u97F3\u6BD4\u5531\u5B8C\u961F\u6B4C\u8FD8\u54D1\u3002\u5BFF\u661F\u5766\u767D\uFF0C\u8BA2\u5305\u95F4\u65F6\u628A\u4ED6\u7B97\u8FDB\u4E86\u6F14\u51FA\u9884\u7B97\u3002",
-  \u5E97\u94FA\u5F00\u5F20: "\u624B\u91CC\u8FD8\u62CE\u7740\u534A\u622A\u5F69\u5E26\u3002\u5E97\u4E3B\u8BF4\u53E6\u4E00\u534A\u7B49\u4ED6\u4E0B\u56DE\u8FDB\u7403\u518D\u526A\u3002",
-  \u7535\u7ADE\u51B3\u8D5B: "\u5934\u53D1\u77ED\u4E86\u4E00\u622A\u3002\u6CA1\u4EBA\u6562\u95EE\u662F\u8D62\u4E86\u514D\u8D39\u526A\u7684\uFF0C\u8FD8\u662F\u8F93\u4E86\u4ED8\u7684\u94B1\u3002",
-  \u53A8\u623F\u6551\u706B: "\u8863\u670D\u4E0A\u4E00\u80A1\u8471\u82B1\u5473\u3002\u684C\u4E0A\u591A\u4E86\u5341\u51E0\u4EFD\u5199\u7740\u961F\u53CB\u540D\u5B57\u7684\u5916\u5356\u3002",
-  \u62A2\u4EBA\u5927\u6218: "\u80F3\u818A\u4E0B\u9762\u5939\u7740\u4E00\u6761\u5145\u6C14\u91D1\u8170\u5E26\uFF0C\u975E\u8BF4\u8FD9\u4E5F\u7B97\u672C\u5B63\u51A0\u519B\u3002",
-  \u540C\u5B66\u805A\u4F1A: "\u5E26\u56DE\u4E86\u4E00\u5F20\u5C0F\u5B66\u6BD4\u8D5B\u540D\u5355\u3002\u4ED6\u7684\u540D\u5B57\u8FD8\u771F\u5728\u4E0A\u9762\uFF0C\u5199\u5728\u201C\u642C\u7403\u95E8\u201D\u90A3\u680F\u3002",
-  \u793E\u533A\u8BC4\u59D4: "\u88E4\u817F\u4E0A\u591A\u4E86\u4E00\u6392\u7259\u5370\u3002\u4ED6\u575A\u6301\u8BF4\u90A3\u53EA\u72D7\u8D8A\u4F4D\u5728\u5148\u3002",
-  \u5F55\u8282\u76EE: "\u62FF\u56DE\u4E86\u9762\u5177\u3002\u8282\u76EE\u8FD8\u6CA1\u64AD\uFF0C\u7406\u53D1\u5E08\u5DF2\u7ECF\u4ECE\u540E\u8111\u52FA\u8BA4\u51FA\u4E86\u4ED6\u3002",
-  \u5192\u540D\u4E0A\u8BFE: "\u7403\u978B\u4E0A\u591A\u4E86\u4E00\u9897\u5C0F\u7EA2\u82B1\u3002\u5B69\u5B50\u4EEC\u6295\u7968\u9009\u4ED6\u5F53\u4E86\u6700\u4F73\u9632\u5B88\u961F\u5458\u3002",
-  \u76F4\u64AD\u62CD\u5356: "\u56F4\u7740\u90A3\u6761\u56F4\u5DFE\u3002\u4ED6\u8BF4\u51FA\u4EF7\u592A\u5FEB\uFF0C\u6CA1\u6536\u4F4F\u624B\u3002",
-  \u620F\u4EFD\u5F88\u91CD: "\u63A5\u5230\u4E86\u5BFC\u6F14\u7684\u7535\u8BDD\u3002\u7B2C\u4E00\u6B21\u62CD\u5F97\u592A\u50CF\u771F\u6251\uFF0C\u660E\u5929\u8FD8\u5F97\u8865\u4E00\u4E2A\u4E0D\u52A8\u7684\u955C\u5934\u3002",
-  \u8131\u53E3\u79C0: "\u8BD5\u56FE\u62A2\u8D70\u52A9\u6559\u7684\u624B\u673A\u3002\u524D\u6392\u5DF2\u7ECF\u628A\u5168\u7A0B\u5F55\u4E0B\u6765\u4E86\u3002",
-  \u5BB6\u957F\u65E5: "\u8FD8\u5728\u5598\u6C14\u3002\u5BB6\u957F\u4EEC\u8BA4\u771F\u7ED9\u4ED6\u5E03\u7F6E\u4E86\u4E00\u5957\u4E0B\u5C4A\u6BD4\u8D5B\u7684\u4F53\u80FD\u8BA1\u5212\u3002"
-};
-function produce(b2, F, m, fixture, stamp2) {
-  let C9 = room(b2, F, m.date), { D: D15 } = C9, o = b2.pending;
-  if (o) {
-    b2.pending = null;
-    let v = o.family === "clash" ? allocate(C9, o) : o.family === "favor" ? repay(C9, o) : o.family === "request" ? payoff(C9, o, m) : o.family === "network" ? account(C9, o) : o.family === "forecast" ? reveal(C9, o, m) : o.family === "conflict" ? resolve(C9, o, m) : settleIncident(C9, o, m);
-    return { follow: o.id, fixture, stamp: stamp2, date: m.date, ...v };
-  }
-  if (C9.ids.length < 3 || m.kind !== "league" || m.r > 17) return;
-  if (!D15.calendar || D15.calendar.year !== F.y) {
-    let R7 = (tag) => draw2([F.seed, F.team, F.y, "window", tag].join("/")), size = 6 + Math.floor(2 * R7("busy")), slack = 17 - (size * 2 - 1), gaps = Array(size + 1).fill(0);
-    for (let i = 0; i < slack; i++) gaps[Math.floor(R7(i) * (size + 1))]++;
-    let r = -1;
-    D15.calendar = { year: F.y, days: gaps.slice(0, -1).map((g) => r += 2 + g) }, D15.calendar.days.at(-1) > 17 && (D15.calendar.days = D15.calendar.days.map((d) => d - 1));
-  }
-  if (!D15.calendar.days.includes(m.r)) return;
-  let fresh = (key14) => C9.last("format/" + key14), has = (k) => D15.series.some((v) => v.base === k), obligation = D15.log.some((v) => v.type === "favor" && !v.spent && !v.called && !v.tried && C9.ids.includes(v.creditor) && C9.ids.includes(v.debtor)), kinds2 = ["request"];
-  !has("clash") && fresh("clash") >= 2 && kinds2.push("clash"), has("object") || kinds2.push("object"), !has("favor") && !has("network") && fresh("favor") >= 2 && obligation && kinds2.push("favor"), !has("forecast") && (fresh("forecast") > 1 || C9.rnd("predictYear") < 0.55) && kinds2.push("forecast"), !has("network") && !has("visit") && !has("favor") && (fresh("network") >= 3 && fresh("visit") >= 2 && obligation && kinds2.push("network"), fresh("visit") >= 3 && fresh("network") >= 2 && kinds2.push("visit"));
-  let score = (k) => C9.rnd("start" + k) * 3 + (k === "request" ? 0 : 1.6) + (k === "favor" ? 3 : k === "network" ? 1.8 : k === "clash" ? -0.7 : 0) - (D15.lastFamily === k ? 1 : 0);
-  kinds2.sort((a, b3) => score(b3) - score(a));
-  let e;
-  for (let family of kinds2) {
-    if (e = family === "clash" ? clash(C9, m) : family === "favor" ? collect(C9, m) : family === "request" ? propose(C9, m) : family === "network" ? network(C9, m) : family === "forecast" ? prediction(C9, m) : incident(C9, m, family), e && e.family !== family) throw Error("\u4E8B\u4EF6\u7C7B\u578B\u4E0D\u5339\u914D");
-    if (e) break;
-  }
-  if (e || (e = clash(C9, m)), !!e)
-    return C9.remember("format", e.family), D15.lastFamily = e.family, b2.leads.push(e.a), b2.count++, { ...e, fixture, stamp: stamp2, date: m.date };
-}
-function prediction(C9, m) {
-  let { D: D15, F, remember: remember2, side, rel: rel2, name: N, P: P6, rnd, role } = C9, fact = weight(evidence(C9, m).filter((t2) => !["grudge", "resent", "draft", "promise", "age", "regular", "record"].includes(t2.k)), (t2) => t2.urgency);
-  if (!fact) return;
-  let a = fact.i, x = N(a), ally = !fact.who && rnd("stance") < 0.44, z = fact.who || side(a, ally ? "ally" : "rival"), y = N(z), A = P6(a), Z = P6(z), friend = rel2(a, z) > 0 || rel2(a, z) === 0 && ally, u = F.assistant, j = F.jobs[u] + N(u), list2 = [];
-  function add3(id6, belief, setup2, line, cond = 1) {
-    cond && list2.push({ id: id6, belief, setup: setup2, line });
-  }
-  let idle = !m.us.some((l) => l[0] === a);
-  add3("bench", "\u4E0B\u4E00\u573A\u8FDE\u4E00\u5206\u949F\u90FD\u8E22\u4E0D\u4E0A", "\u5728\u961F\u7FA4\u91CC\u53D1\u8D77\u4E86\u4E00\u6B21\u6295\u7968", "\u4F60\u628A\u7403\u978B\u501F\u6211\u4E00\u5929\u5427\u3002\u53CD\u6B63\u4F60\u4E5F\u7528\u4E0D\u4E0A\u3002", idle || fact.k === "promise"), add3("return", "\u4E0B\u4E00\u573A\u4F1A\u91CD\u65B0\u4E0A\u573A", "\u7279\u610F\u66FF\u4ED6\u7559\u4E86\u4E00\u4EFD\u8D5B\u524D\u9910", "\u4F60\u90A3\u4EFD\u6211\u66FF\u4F60\u8BA2\u4E86\u3002\u5403\u5B8C\u4E0A\u573A\u3002", idle), add3("finish", "\u4E0B\u4E00\u573A\u4F1A\u8FDB\u7403", "\u7ED9\u7403\u8FF7\u4F1A\u5199\u597D\u4E86\u4E00\u6BB5\u8FDB\u7403\u64AD\u62A5", "\u6211\u628A\u4F60\u540D\u5B57\u5F55\u597D\u4E86\u3002\u5230\u65F6\u5019\u53EF\u522B\u8BA9\u6211\u767D\u7B49\u3002", role(a) !== 0), add3("zero", "\u4E0B\u4E00\u573A\u4E00\u4E2A\u7403\u4E5F\u8FDB\u4E0D\u4E86", "\u628A\u4ED6\u5E86\u795D\u8FDB\u7403\u7684\u52A8\u4F5C\u62CD\u4E0B\u6765\u505A\u6210\u4E86\u6162\u653E", "\u4E0D\u5982\u4ECA\u5929\u5148\u5E86\u795D\u5427\u3002\u4E0B\u56DE\u7528\u5F97\u4E0A\u8FD8\u4E0D\u77E5\u9053\u662F\u54EA\u5929\u3002", role(a) !== 0), add3("pass", "\u4E0B\u4E00\u573A\u4F1A\u6709\u52A9\u653B", "\u63D0\u524D\u628A\u4E00\u6761\u611F\u8C22\u8BCD\u5199\u5728\u62A4\u817F\u677F\u4E0A", "\u4E0B\u4E00\u573A\u4F60\u7ED9\u6211\u5582\u7403\u3002\u6211\u4E07\u4E00\u6CA1\u5403\u7740\uFF0C\u4F60\u5C31\u6362\u4E2A\u4EBA\u5582\u3002", role(a) > 0), add3("more", "\u4E0B\u4E00\u573A\u8FDB\u7403\u6570\u4F1A\u8D85\u8FC7" + y, "\u4ECE\u684C\u4E0A\u62FF\u8D70\u4E24\u679A\u7B79\u7801\uFF0C\u4E00\u4EBA\u5206\u4E86\u4E00\u679A", "\u4F60\u6562\u4E0D\u6562\u8DDF\u6211\u6BD4\u8FDB\u7403\uFF1F\u6211\u62BC\u4F60\u8D62\u3002", role(a) > 0 && role(z) > 0), add3("better", "\u4E0B\u4E00\u573A\u8FDB\u7403\u6570\u4F1A\u5C11\u4E8E" + y, "\u628A\u81EA\u5DF1\u7684\u5C04\u95E8\u96C6\u9526\u63A8\u5230\u4E86\u4ED6\u9762\u524D", "\u4E0B\u573A\u6211\u8FDB\u7684\u7403\u8981\u662F\u6CA1\u8D85\u8FC7\u4F60\uFF0C\u6211\u81EA\u5DF1\u628A\u8FD9\u6BB5\u5220\u6389\u3002", role(a) > 0 && role(z) > 0), add3("pair", "\u4E0B\u4E00\u573A\u80FD\u548C" + y + "\u4E00\u8D77\u51FA\u573A", "\u5728\u5E73\u677F\u4E0A\u6392\u51FA\u4E86\u4E00\u5957\u9635\u5BB9", "\u4F60\u5728\u8FD9\u513F\uFF0C\u6211\u5728\u8FD9\u513F\u3002\u6559\u7EC3\u4E0D\u8FD9\u4E48\u6392\uFF0C\u771F\u662F\u53EF\u60DC\u4E86\u6211\u8FD9\u5757\u5E73\u677F\u3002"), add3("guard", "\u4E0B\u4E00\u573A\u4F1A\u51FA\u573A\u4E14\u7403\u961F\u80FD\u96F6\u5C01", "\u8DDF\u7403\u8FF7\u4F1A\u9884\u8BA2\u4E86\u4E00\u5757\u96F6\u5C01\u7EAA\u5FF5\u724C", "\u6211\u8BA2\u7684\u65F6\u5019\u6CA1\u523B\u65E5\u671F\u3002\u4F60\u4E89\u53D6\u522B\u8BA9\u6211\u7B49\u5230\u4E0B\u8D5B\u5B63\u3002", role(a) === 0), add3("win", "\u4E0B\u4E00\u573A\u4F1A\u4E0A\u573A\uFF0C\u7403\u961F\u4E5F\u4F1A\u8D62", "\u628A\u4ED6\u5217\u4E3A\u7403\u961F\u7684\u5FC5\u80DC\u6761\u4EF6", "\u6211\u7FFB\u5B8C\u5F55\u50CF\u4E86\u3002\u54B1\u4EEC\u73B0\u5728\u7F3A\u7684\u5C31\u662F\u4F60\u3002"), add3("scoreline", "\u4F1A\u5728\u7403\u961F\u8FDB\u4E24\u4E2A\u7403\u4EE5\u4E0A\u7684\u6BD4\u8D5B\u91CC\u51FA\u573A", "\u4ECE\u961F\u52A1\u90A3\u91CC\u62FF\u4E86\u4E24\u5F20\u8FDB\u7403\u5956\u52B1\u5238", "\u4E0B\u573A\u54B1\u4EEC\u8D77\u7801\u8FDB\u4FE9\uFF0C\u573A\u4E0A\u80AF\u5B9A\u6709\u4F60\u3002\u522B\u8F9C\u8D1F\u6211\u8FD9\u4E24\u5F20\u5238\u3002"), add3("lose", "\u5C31\u7B97\u4E0A\u573A\u4E5F\u5E2E\u4E0D\u4E86\u7403\u961F\u53D6\u80DC", "\u628A\u4E0B\u573A\u6BD4\u8D5B\u5212\u8FDB\u4E86\u81EA\u5DF1\u7684\u4F11\u5047\u65E5\u5386", "\u4F60\u4E0A\u4E0D\u4E0A\u90FD\u4E00\u6837\u3002\u4E0B\u4E00\u573A\u8D62\u4E0D\u4E86\u3002", !friend), add3("tie", "\u4E0B\u573A\u8981\u8E22\u6210\u5E73\u5C40", "\u4ECE\u5305\u91CC\u638F\u51FA\u4E00\u4EF6\u5370\u7740\u96F6\u6BD4\u96F6\u7684\u7403\u8863", "\u4E0B\u573A\u54B1\u4EEC\u4E5D\u5341\u5206\u949F\u8E22\u5B8C\u662F\u5E73\u5C40\u3002\u4F60\u4E0D\u4FE1\u5C31\u8BA9\u4ED6\u4EEC\u8BB0\u4E0B\u6765\u3002", m.g[0] === m.g[1]), add3("safe", "\u4E0B\u573A\u4F1A\u8DDF\u7403\u961F\u4E00\u8D77\u96F6\u5C01\u5BF9\u624B", "\u7ED9\u81EA\u5DF1\u7684\u7403\u978B\u8D34\u4E86\u4E24\u9053\u5C01\u6761", "\u4E0B\u56DE\u54B1\u4EEC\u4E00\u4E2A\u90FD\u4E0D\u4F1A\u4E22\uFF0C\u4F60\u4E5F\u5F97\u5728\u573A\u4E0A\u51FA\u4EFD\u529B\u3002", role(a) === 1), add3("pairgoal", "\u4F1A\u548C" + y + "\u4E00\u8D77\u4E3A\u8FDB\u7403\u51FA\u529B\uFF0C\u4E24\u4EBA\u90FD\u5F97\u6709\u8FDB\u7403\u6216\u52A9\u653B", "\u628A\u4E24\u4E2A\u4EBA\u7684\u7403\u661F\u5361\u7C98\u5230\u4E86\u4E00\u8D77", "\u4E0B\u573A\u54B1\u4FE9\u90FD\u5F97\u6709\u8FDB\u7403\u6216\u8005\u52A9\u653B\u3002\u8FD9\u4E1C\u897F\u5206\u5F00\u5C31\u4E0D\u7075\u4E86\u3002", role(a) > 0 && role(z) > 0);
-  let allowed = { missing: ["bench", "return", "pair"], dropped: ["bench", "return", "pair"], leak: ["guard", "win"], clean: ["guard", "win"], pass: ["pass", "pairgoal", "scoreline"], new: ["pair", "win", "finish"], return: ["pair", "win", "return"], striker: ["finish", "zero", "better", "more"], dry: ["finish", "zero", "more"], nemesis: ["finish", "more", "pairgoal"], many: ["better", "more", "pairgoal", "scoreline"], score: ["finish", "more", "pairgoal", "scoreline", "zero"], first: ["finish", "more", "pairgoal", "zero"] }, candidates2 = list2.filter((v) => C9.last("bet/" + v.id) >= 10 && (allowed[fact.k]?.includes(v.id) || v.id === "safe" && role(a) === 1 || v.id === "tie" && m.g[0] === m.g[1]));
-  if (!candidates2.length) return;
-  let t = weight(candidates2, (v) => rnd("bet" + v.id) * 2.2 + (friend === !["bench", "zero", "better"].includes(v.id) ? 0.8 : 0) + (idle && ["return", "bench"].includes(v.id) ? 0.9 : 0));
-  remember2("bet", t.id);
-  let lines = [y + t.setup + "\u3002", say(z, t.line)], label2 = (t.id === "lose" ? "\u4E0B\u4E00\u573A\u5C31\u7B97" + x + "\u4E0A\u573A\u6211\u4EEC\u4E5F\u8D62\u4E0D\u4E86" : t.id === "tie" ? "\u4E0B\u573A\u4E5D\u5341\u5206\u949F\u662F\u5E73\u5C40" : x + t.belief) + "\u3002", issues = [
-    ["broadcast", "\u60F3\u628A\u8FD9\u6761\u9884\u6D4B\u53D1\u7ED9\u7403\u8FF7\u3002", P6(u).aim * 0.32 + Z.direct * 0.21],
-    ["edit", "\u60F3\u628A\u5B83\u5199\u8FDB\u8D5B\u524D\u4E13\u9898\uFF0C\u6807\u9898\u5DF2\u7ECF\u5199\u6210\u4E86\u201C\u6559\u7EC3\u7684\u51B3\u5B9A\u201D\u3002", P6(u).direct * 0.32 - P6(u).care * 0.15],
-    ["agent", "\u628A\u8FD9\u4E8B\u544A\u8BC9\u4E86" + x + "\u3002" + x + "\u62C5\u5FC3\u8FD9\u4F1A\u5F71\u54CD\u4F60\u9009\u4EBA\u3002", A.firm * 0.36 - P6(u).direct * 0.2],
-    ["cabinet", "\u63D0\u8BAE\u628A\u8FD9\u53E5\u8BDD\u5C01\u8FDB\u67DC\u5B50\uFF0C\u4E0B\u573A\u8E22\u5B8C\u518D\u62FF\u51FA\u6765\u3002", P6(u).care * 0.36 + Z.duty * 0.16]
-  ], [mode, incident2] = weight(issues.filter(([k]) => C9.last("trial/" + k) >= 3), ([k, , t2]) => rnd("issue" + k) * 1.7 + t2 + Math.min(C9.last("trial/" + k), 4));
-  remember2("trial", mode), lines.push(j + "\u5728\u66F4\u8863\u5BA4\u542C\u89C1\u4E86\u8FD9\u6BB5\u8BDD\uFF0C\u8BB0\u4E0B\u4E86" + y + "\u7684\u9884\u6D4B\u3002\u201C" + label2 + "\u201D" + incident2.replace(/^想|^提议|^把/, (s) => N(u) + s));
-  let options = [], option = (...args) => options.push(move(...args));
-  mode === "edit" ? option("correct", "\u628A\u6807\u9898\u6539\u6210\u201C" + y + "\u7684\u9884\u6D4B\u201D\uFF0C\u8981\u6C42\u7F72\u540D", "\u4F60\u5212\u6389\u4E86\u81EA\u5DF1\u7684\u540D\u5B57\u3002\u613F\u4E0D\u613F\u610F\u516C\u5F00\uFF0C\u7531" + y + "\u7B7E\u5B57\u3002") : mode === "agent" ? option("witness", "\u8BA9\u4E24\u4E2A\u4EBA\u5F53\u9762\u8BF4\u6E05\uFF0C\u7981\u6B62\u62FF\u5B83\u5E72\u6D89\u6392\u5175\u5E03\u9635", x + "\u548C" + y + "\u77E5\u9053\u4E86\u4F60\u7684\u6001\u5EA6\u3002" + j + "\u4FDD\u7559\u4E86\u539F\u8BDD\u3002") : mode === "broadcast" ? option("authorize", "\u4E24\u4EBA\u90FD\u540C\u610F\u624D\u516C\u5F00\uFF0C\u6CE8\u660E\u4E0E\u6559\u7EC3\u65E0\u5173", "\u8981\u6536\u9F50\u4E24\u4E2A\u4EBA\u7684\u7B7E\u540D\u624D\u80FD\u53D1\uFF0C\u5C11\u4E00\u4E2A\u5C31\u53EA\u5728\u961F\u5185\u6838\u5BF9\u3002") : option("seal", "\u5C01\u597D\uFF0C\u7B49\u4E0B\u4E00\u573A\u7ED3\u675F\u518D\u770B", N(u) + "\u5728\u5C01\u53E3\u5904\u7B7E\u5B57\u3002\u4E0B\u4E00\u573A\u8D5B\u540E\u5F53\u7740\u4E24\u4EBA\u62C6\u5F00\u3002"), rnd("voiceAlt") < 0.57 ? option("right", "\u7ED9" + x + "\u56DE\u5E94\u7684\u6743\u5229\uFF0C\u8BA9\u4ED6\u4E5F\u9884\u6D4B\u4E00\u6B21", "\u4F60\u53EA\u7ED9\u5F53\u4E8B\u4EBA\u770B\u3002" + x + "\u5728\u80CC\u9762\u5199\u4E86\u81EA\u5DF1\u7684\u5224\u65AD\u3002\u201C\u6211\u62BC\u4ED6" + (A.firm > 0 || !friend ? "\u731C\u9519" : "\u731C\u5BF9") + "\u3002\u201D") : option("private", "\u8BA9" + y + "\u79C1\u4E0B\u5BF9\u672C\u4EBA\u8D1F\u8D23\uFF0C\u8C22\u7EDD\u5916\u4F20", "\u4F60\u8BA9" + y + "\u628A\u8FD9\u53E5\u8BDD\u5199\u7ED9" + x + "\uFF0C\u8D5B\u540E\u4E24\u4E2A\u4EBA\u81EA\u5DF1\u5BF9\u3002"), rnd("flip") < 0.5 && options.reverse();
-  let shape = ["forecast", t.id, mode].join("/"), arc = { a, z, base: "forecast", mode, shape, fact: fact.k, official: u };
-  if (D15.series.push(arc), remember2("lead", fact.k), mark(C9, shape, a, z), fact.k === "grudge") for (let r of D15.log) r.loser === a && r.winner === z && (r.spent = !0);
+function createAgendaLife() {
   return {
-    a,
-    b: z,
-    family: "forecast",
-    title: { scoreline: "\u591A\u9886\u4E86\u4E24\u5F20\u5238", lose: "\u63D0\u524D\u653E\u5047", tie: "\u7403\u8863\u6709\u9884\u8A00\u529F\u80FD", safe: "\u5C01\u6761\u7075\u4E0D\u7075", pairgoal: "\u4E0D\u80FD\u5206\u5F00\u7684\u4E24\u5F20\u5361", bench: "\u7403\u978B\u80FD\u4E0D\u80FD\u5916\u501F", return: "\u591A\u8BA2\u7684\u90A3\u4EFD\u996D", finish: "\u63D0\u524D\u5F55\u597D\u7684\u8FDB\u7403\u64AD\u62A5", zero: "\u63D0\u524D\u5E86\u795D", pass: "\u62A4\u817F\u677F\u4E0A\u7684\u8C22\u8BCD", more: "\u6211\u62BC\u4F60\u8D62", better: "\u96C6\u9526\u7559\u4E0D\u7559", pair: "\u5E73\u677F\u4E0A\u7684\u9996\u53D1", guard: "\u7A7A\u7740\u65E5\u671F\u7684\u5956\u724C", win: "\u6240\u8C13\u5FC5\u80DC\u6761\u4EF6" }[t.id],
-    key: shape,
-    lines,
-    recall: fact.text,
-    choices: options,
-    participants: [u],
-    later: !0,
-    audit: arc,
-    plan: { a, z, official: u, mode, bet: t.id, against: A.firm > 0 || !friend, label: label2, shape }
+    v: 2,
+    serial: 0,
+    year: 0,
+    today: -1,
+    focus: null,
+    queue: [],
+    // pending interactive decisions (serialized cleanly in save)
+    stage: null,
+    // pending no-choice short or narrative echo
+    note: null,
+    // event id whose immediate result card is displayed
+    badges: [],
+    // post-match follow-up alert banners
+    people: {},
+    // lightweight name cache for history rendering
+    history: [],
+    // resolved events
+    ledger: {},
+    // playerId -> concrete cross-season memory entries
+    agendas: [],
+    // active multi-step arcs
+    agendaLastYear: {},
+    usedJokes: [],
+    usedSpecials: [],
+    usedTopicsYear: {},
+    stats: {},
+    prevSquad: [],
+    leftLastSeason: [],
+    recentMatches: [],
+    seasonDecisions: 0,
+    seasonShorts: 0,
+    lastEventDay: -10,
+    lastDecisionDay: -10,
+    lastShortDay: -10,
+    outForMatch: {},
+    pendingBets: [],
+    currentElig: {}
   };
 }
-function reveal(C9, o, m) {
-  let { name: N, rel: rel2, P: P6, rnd, D: D15, F } = C9, { a, z, official: u, policy: k, bet: t } = o, x = N(a), y = N(z), w = N(u), left = m.us.find((l) => l[0] === a), right = m.us.find((l) => l[0] === z), [gf, ga] = m.g, g = left?.[1] || 0, n = right?.[1] || 0, won = gf > ga || gf === ga && m.pen === F.team, correct = !!{ scoreline: left && gf >= 2, lose: !won, tie: gf === ga, safe: left && !ga, pairgoal: (g || left?.[2]) && (n || right?.[2]), bench: !left, return: left, finish: g, zero: left && !g, pass: left?.[2], more: g > n, better: g < n, pair: left && right, guard: left && !ga, win: left && won }[t], lines = [], path2 = [o.mode, k], effects = [], chances = [], test = (i, r, p4) => {
-    let odds = bound2(p4 + rel2(i, r) * 0.1 + P6(i).direct * 0.055), yes = rnd("speak" + o.id + i) < odds;
-    return chances.push([i, Math.round(odds * 100), yes]), yes;
-  }, known2 = k === "correct" ? test(z, F.coach, 0.62) : k === "authorize" ? test(z, a, 0.68) && test(a, z, 0.59) : !1, supervised = k === "witness", mediated = supervised && test(z, F.coach, 0.65 + rel2(z, a) * 0.08), leaked = !known2 && !mediated && k !== "seal" && k !== "right" && P6(z).direct > 0 && test(z, u, 0.12 - P6(z).duty * 0.05), publicClaim = leaked || known2;
-  path2.push(leaked ? "leak" : known2 ? "public" : "private"), supervised ? mediated ? (lines.push(y + "\u5F53\u9762\u786E\u8BA4\uFF0C\u9884\u6D4B\u53EA\u662F\u81EA\u5DF1\u7684\u731C\u6D4B\uFF0C\u6CA1\u8DDF\u6559\u7EC3\u6253\u8FC7\u62DB\u547C\u3002" + x + "\u8BF7\u4ED6\u4E0B\u6B21\u5148\u6765\u95EE\u81EA\u5DF1\u3002"), effects.push([a, F.coach, 1]), path2.push("settled")) : (lines.push(y + "\u5F53\u7740\u6559\u7EC3\u7684\u9762\u4E0D\u80AF\u91CD\u590D\u539F\u8BDD\u3002" + w + "\u628A\u8BB0\u5F55\u9012\u7ED9\u4E86" + x + "\u3002"), P6(z).firm > 0 && effects.push([z, F.coach, -1]), path2.push("resisted")) : k === "private" && !leaked && (rel2(a, z) < 0 || P6(a).firm > 1 ? (lines.push(x + "\u628A\u7EB8\u6761\u539F\u5C01\u4E0D\u52A8\u9000\u4E86\u56DE\u6765\u3002\u4ED6\u4E0D\u559C\u6B22\u522B\u4EBA\u62FF\u81EA\u5DF1\u7684\u8868\u73B0\u6253\u8D4C\u3002"), effects.push([a, z, -1]), path2.push("rejected")) : (lines.push("\u4E24\u4EBA\u627E\u4E86\u4E2A\u6CA1\u4EBA\u7684\u5730\u65B9\uFF0C\u628A\u539F\u8BDD\u5BF9\u4E86\u4E00\u904D\u3002"), path2.push("kept"))), leaked ? (lines.push(y + "\u81EA\u5DF1\u628A\u539F\u8BDD\u8BF4\u6F0F\u4E86\u3002\u7403\u8FF7\u5728\u6563\u573A\u7684\u901A\u9053\u53E3\u7B49\u7740\u542C\u4E0B\u6587\u3002"), effects.push([z, F.coach, -1])) : known2 ? lines.push("\u8D5B\u524D\u83B7\u51C6\u516C\u5F00\u7684\u90A3\u6761\u9884\u6D4B\u88AB\u7403\u8FF7\u4E3E\u5230\u4E86\u770B\u53F0\u4E0A\u3002") : k === "seal" ? lines.push(w + "\u5F53\u7740\u4E24\u4EBA\u7684\u9762\u62C6\u5F00\u4E86\u4FE1\u5C01\u3002") : (k === "correct" || k === "authorize") && lines.push(k === "correct" ? y + "\u6CA1\u6562\u7F72\u540D\uFF0C\u4E13\u9898\u64A4\u4E0B\u4E86\u3002" : "\u7B7E\u540D\u6CA1\u6536\u9F50\u3002\u53EA\u6709\u5F53\u4E8B\u4EBA\u77E5\u9053\u8FD9\u6761\u9884\u6D4B\u3002");
-  let status = t === "tie" ? "\u4E5D\u5341\u5206\u949F\u7ED3\u675F\uFF0C\u6BD4\u5206\u662F" + gf + "\u6BD4" + ga : left ? x + "\u4E0A\u573A\u4E86" + (["finish", "zero", "more", "better", "pairgoal"].includes(t) ? "\uFF0C\u8FDB\u4E86" + g + "\u7403" + (t === "pairgoal" ? "\uFF0C\u52A9\u653B" + left[2] + "\u6B21" : "") : t === "pass" ? "\uFF0C\u6709" + left[2] + "\u6B21\u52A9\u653B" : "") : x + "\u6CA1\u6709\u51FA\u573A";
-  lines.push(status + (["pair", "more", "better", "pairgoal"].includes(t) ? "\uFF0C" + y + (right ? "\u51FA\u573A" + (t === "pair" ? "" : "\u8FDB\u4E86" + n + "\u7403" + (t === "pairgoal" ? "\uFF0C\u52A9\u653B" + right[2] + "\u6B21" : "")) : "\u6CA1\u4E0A") : "") + "\u3002" + (["win", "lose"].includes(t) && gf === ga && m.pen != null ? "\u70B9\u7403\u5927\u6218" + (won ? "\u8D62\u4E86\u3002" : "\u8F93\u4E86\u3002") : "") + y + (correct ? "\u731C\u4E2D\u4E86\u3002" : "\u731C\u9519\u4E86\u3002")), path2.push(correct ? "hit" : "miss"), k === "right" && lines.push("\u7FFB\u5230\u80CC\u9762\uFF0C" + x + (correct === o.against ? "\u8F93\u4E86\u8FD9\u6B21\u5224\u65AD\u3002" : "\u53CD\u5012\u62BC\u4E2D\u4E86\u3002"));
-  let barbs = {
-    scoreline: ["\u5238\u5462\uFF1F\u6211\u66FF\u7403\u961F\u4FDD\u7BA1\uFF0C\u5148\u66FF\u81EA\u5DF1\u9886\u4E00\u5F20\u3002", "\u4E00\u5F20\u80FD\u9000\u5417\uFF1F\u4E24\u5F20\u90FD\u9000\u5462\uFF1F"],
-    lose: ["\u4F60\u5C31\u90A3\u4E48\u60F3\u8D62\u8FD9\u4E2A\u8D4C\uFF1F", "\u53EF\u60DC\u3002\u4F60\u8FD9\u5047\u5F97\u6539\u6210\u5E86\u529F\u5BB4\u4E86\u3002"],
-    tie: ["\u7403\u8863\u501F\u6211\uFF0C\u6211\u60F3\u770B\u770B\u660E\u5929\u51E0\u70B9\u4E0B\u96E8\u3002", "\u6D17\u4E00\u4E0B\u5427\uFF0C\u8FD9\u4EF6\u8863\u670D\u6709\u70B9\u4E0D\u51C6\u3002"],
-    safe: ["\u4E0B\u573A\u6362\u80F6\u5E26\uFF0C\u522B\u6D6A\u8D39\u978B\u3002", "\u978B\u4F60\u5C01\u4F4F\u4E86\u3002\u7403\u95E8\u5462\uFF1F"],
-    pairgoal: ["\u5148\u8BF4\u597D\uFF0C\u65B0\u5361\u5356\u7684\u94B1\u4E94\u4E94\u5206\u3002", "\u62FF\u5439\u98CE\u673A\u6765\u3002\u54B1\u4EEC\u8FD8\u662F\u62C6\u5F00\u5355\u5356\u5427\u3002"],
-    bench: ["\u6211\u6CA1\u4E0A\u573A\uFF0C\u53EF\u6211\u5F97\u7528\u978B\u8D70\u56DE\u53BB\u3002", "\u6211\u53EA\u5E26\u4E86\u4E00\u53CC\u978B\uFF0C\u4F60\u5F97\u7A7A\u7740\u811A\u56DE\u53BB\u4E86\u3002"],
-    return: ["\u4E0B\u56DE\u518D\u70B9\uFF0C\u66FF\u6211\u52A0\u4E2A\u86CB\u3002", "\u996D\u5012\u662F\u6CA1\u6D6A\u8D39\u3002\u66FF\u8865\u5E2D\u4E0A\u6211\u4E00\u4E2A\u4EBA\u5403\u5B8C\u7684\u3002"],
-    finish: ["\u5F55\u5F97\u633A\u597D\u3002\u6211\u5988\u60F3\u62FF\u8FD9\u6BB5\u5F53\u6765\u7535\u94C3\u58F0\u3002", "\u5148\u522B\u5220\u3002\u5F55\u97F3\u603B\u6CA1\u6709\u4FDD\u8D28\u671F\u5427\uFF1F"],
-    zero: ["\u884C\uFF0C\u521A\u624D\u90A3\u6BB5\u7B97\u6211\u8FD9\u4E2A\u793C\u62DC\u552F\u4E00\u7684\u5E86\u795D\u3002", "\u5E86\u795D\u52A8\u4F5C\u6362\u4E86\u3002\u521A\u624D\u90A3\u4E00\u7248\uFF0C\u662F\u4E13\u95E8\u505A\u7ED9\u4F60\u770B\u7684\u3002"],
-    pass: ["\u8C22\u8BCD\u4E0A\u7684\u5B57\u5199\u5927\u70B9\uFF0C\u6211\u9694\u8FD9\u4E48\u8FDC\u770B\u4E0D\u6E05\u3002", "\u4F60\u5148\u522B\u64E6\u3002\u5199\u5728\u62A4\u817F\u677F\u4E0A\u603B\u6BD4\u5199\u5728\u51B0\u5757\u4E0A\u597D\u3002"],
-    more: ["\u4F60\u62BC\u6211\u8D62\uFF0C\u4F60\u8FD8\u771F\u8D62\u4E86\u3002\u6211\u7B97\u534A\u4E2A\u5E84\u5BB6\u5417\uFF1F", "\u7B79\u7801\u5148\u6536\u597D\u3002\u54B1\u4EEC\u4FE9\u8FD9\u7B97\u8C01\u8D54\u8C01\uFF1F"],
-    better: ["\u884C\uFF0C\u89C6\u9891\u7559\u4E0B\u3002\u6211\u60F3\u770B\u770B\u4F60\u5230\u5E95\u526A\u6389\u4E86\u591A\u5C11\u811A\u3002", "\u8BF4\u597D\u8981\u5220\u3002\u522B\u5FD8\u4E86\u6E05\u7A7A\u56DE\u6536\u7AD9\u3002"],
-    pair: ["\u731C\u4E2D\u6211\u4EEC\u90FD\u4E0A\u4E86\u3002\u81F3\u4E8E\u662F\u4E0D\u662F\u7167\u4F60\u6392\u7684\uFF0C\u5148\u522B\u95EE\u3002", "\u5E73\u677F\u8FD8\u5728\u5417\uFF1F\u4F60\u53BB\u8BBE\u7F6E\u91CC\u627E\u627E\u6709\u6CA1\u6709\u6062\u590D\u51FA\u5382\u3002"],
-    guard: ["\u65E5\u671F\u80FD\u523B\u4E86\u3002\u8BB0\u5F97\u5148\u770B\u597D\u4ECA\u5929\u51E0\u53F7\u3002", "\u5148\u522B\u523B\u3002\u4F60\u8BF4\u5F97\u5BF9\uFF0C\u7559\u767D\u4E5F\u597D\u770B\u3002"],
-    win: ["\u6211\u4E0A\u573A\uFF0C\u7403\u961F\u4E5F\u8D62\u4E86\uFF1F\u90A3\u4F60\u66FF\u6211\u8DDF\u6559\u7EC3\u8BF4\u8BF4\u8F6E\u4F11\u7684\u4E8B\u3002", "\u4F60\u518D\u7FFB\u7FFB\u5F55\u50CF\uFF0C\u54B1\u4EEC\u53EF\u80FD\u8FD8\u7F3A\u70B9\u522B\u7684\u3002"]
-  }, harsh = ["bench", "zero", "better", "lose"].includes(t), shaky = rel2(a, z) < 0 && P6(a).firm > 0;
-  if (path2.includes("rejected") ? lines.push(y + "\u628A\u90A3\u5F20\u7EB8\u6298\u8D77\u6765\uFF0C\u6CA1\u518D\u8FFD\u95EE\u3002") : shaky && harsh && correct ? (lines.push(say(a, "\u62FF\u6211\u7684\u51FA\u573A\u548C\u8FDB\u7403\u5F53\u7B11\u8BDD\uFF0C\u8FD9\u56DE\u4F60\u6EE1\u610F\u4E86\uFF1F")), effects.push([a, z, -1]), path2.push("offended")) : (lines.push(say(a, barbs[t][correct ? 0 : 1])), path2.push("reply"), !harsh && correct && effects.push([a, z, 1]), harsh && !correct && publicClaim && P6(z).firm > 0 && effects.push([z, a, -1])), !correct && publicClaim) {
-    let retort = C9.take([["\u7403\u8FF7\u4F1A\u628A\u539F\u8BDD\u5370\u5728\u4E86\u4E0B\u4E00\u671F\u7684\u7ADE\u731C\u5238\u80CC\u9762\uFF0C\u6807\u9898\u662F\u201C\u4E0A\u671F\u9519\u8BEF\u793A\u8303\u201D\u3002"], ["\u6563\u573A\u524D\u6709\u4EBA\u4E3E\u4E86\u5757\u7EB8\u677F\u3002\u201C\u9EBB\u70E6\u4F60\u9884\u6D4B\u4E00\u4E0B\u6211\u4EEC\u7684\u5BF9\u624B\u80FD\u593A\u51A0\u3002\u201D"], ["\u7403\u8FF7\u4F1A\u7ED9\u4ED6\u5BC4\u6765\u4E00\u652F\u80FD\u64E6\u6389\u7684\u7B14\u3002"], ["\u4FF1\u4E50\u90E8\u5B98\u53F7\u7F6E\u9876\u4E86\u4E00\u6761\u7559\u8A00\u3002\u201C\u4E0B\u6B21\u4EC0\u4E48\u65F6\u5019\u731C\uFF1F\u6211\u51C6\u5907\u53CD\u7740\u586B\u3002\u201D"], ["\u4E3B\u6301\u4EBA\u9012\u6765\u8BDD\u7B52\u3002\u201C\u8BF7\u95EE\u60A8\u8FD8\u770B\u597D\u54EA\u652F\u7403\u961F\uFF1F\u66FF\u4ED6\u4EEC\u95EE\u7684\u3002\u201D"]], "laugh", (v) => v[0], 5)[0];
-    C9.remember("laugh", retort), lines.push(retort);
-  }
-  return { lines, text: lines.map((v) => typeof v == "string" ? v : N(v.id) + "\uFF1A\u201C" + v.text + "\u201D").join(" "), path: path2, effects, chances };
-}
-var jobs = [
-  ["\u7403\u8FF7\u89C1\u9762\u4F1A", "\u66FF\u7403\u961F\u53BB\u7403\u8FF7\u89C1\u9762\u4F1A\u7B7E\u540D", "\u7B7E\u5230\u6700\u540E\uFF0C\u8FDE\u684C\u5E03\u90FD\u88AB\u62FF\u53BB\u62CD\u5356\u4E86\u3002"],
-  ["\u88C1\u5224\u57F9\u8BAD", "\u7ED9\u65B0\u88C1\u5224\u793A\u8303\u4EC0\u4E48\u53EB\u5047\u6454", "\u4ED6\u8FD8\u6CA1\u5F00\u59CB\u5012\uFF0C\u524D\u6392\u5C31\u9F50\u5237\u5237\u4EAE\u4E86\u9EC4\u724C\u3002"],
-  ["\u8BD5\u5403", "\u66FF\u5168\u961F\u8BD5\u5403\u8FD0\u52A8\u9910", "\u4ED6\u4EA4\u56DE\u6765\u4E00\u5F20\u95EE\u5377\u3002\u6BCF\u4E00\u680F\u90FD\u586B\u4E86\u201C\u518D\u6765\u70B9\u76D0\u201D\u3002"],
-  ["\u535A\u7269\u9986", "\u5230\u4FF1\u4E50\u90E8\u5C55\u9986\u5F53\u8BB2\u89E3\u5458", "\u8BB2\u5230\u81EA\u5DF1\u7684\u7167\u7247\u65F6\uFF0C\u4ED6\u8BA9\u53C2\u89C2\u56E2\u81EA\u7531\u6D3B\u52A8\u4E86\u4E8C\u5341\u5206\u949F\u3002"],
-  ["\u8D5E\u52A9\u5546\u76F4\u64AD", "\u53BB\u76F4\u64AD\u95F4\u5356\u7403\u961F\u5468\u8FB9", "\u5356\u5F97\u6700\u5FEB\u7684\u662F\u90A3\u5957\u636E\u8BF4\u80FD\u8BA9\u6559\u7EC3\u95ED\u5634\u7684\u6218\u672F\u677F\u3002"],
-  ["\u5E7C\u513F\u56ED\u8BAD\u7EC3\u8BFE", "\u7ED9\u5E7C\u513F\u56ED\u5927\u73ED\u6559\u505C\u7403", "\u8BFE\u540E\u4ED6\u7ED9\u52A9\u6559\u53D1\u4E86\u6761\u8BED\u97F3\u3002\u201C\u54B1\u4EEC\u961F\u7684\u7EAA\u5F8B\u771F\u597D\u3002\u201D"],
-  ["\u5409\u7965\u7269\u4F53\u68C0", "\u966A\u5409\u7965\u7269\u53BB\u8BD5\u65B0\u670D\u88C5", "\u56DE\u6765\u65F6\u4ED6\u62FF\u7740\u4E00\u6761\u5C3E\u5DF4\uFF0C\u8BF4\u5C11\u53D1\u4E86\u4E00\u9897\u6263\u5B50\u3002"],
-  ["\u6218\u672F\u8BB2\u5EA7", "\u7ED9\u7403\u8FF7\u8BB2\u4EC0\u4E48\u662F\u8D8A\u4F4D", "\u56DE\u6765\u4EE5\u540E\uFF0C\u4ED6\u81EA\u5DF1\u4E5F\u5F00\u59CB\u4E0D\u786E\u5B9A\u4E86\u3002"],
-  ["\u65B0\u7403\u8863\u8BD5\u88C5", "\u66FF\u7403\u961F\u53BB\u8BD5\u7A7F\u65B0\u7403\u8863", "\u5382\u5546\u8BF4\u53F7\u7801\u53EF\u4EE5\u6539\uFF0C\u80A9\u8180\u5F97\u9760\u4ED6\u81EA\u5DF1\u7EC3\u3002"],
-  ["\u6E05\u6668\u7535\u53F0", "\u53BB\u7535\u53F0\u4E0A\u65E9\u95F4\u8282\u76EE", "\u4E3B\u6301\u4EBA\u95EE\u4ED6\u5E73\u5E38\u51E0\u70B9\u8D77\u3002\u4ED6\u7B54\uFF0C\u8282\u76EE\u7ED3\u675F\u4EE5\u540E\u3002"],
-  ["\u7814\u7A76\u5BF9\u624B", "\u966A\u52A9\u6559\u770B\u4E24\u5C0F\u65F6\u5BF9\u624B\u7684\u5F55\u50CF", "\u4ED6\u770B\u5F97\u5F88\u8BA4\u771F\uFF0C\u8FDE\u5BF9\u65B9\u66FF\u8865\u5E2D\u4E0A\u559D\u4EC0\u4E48\u53E3\u5473\u7684\u6C34\u90FD\u8BB0\u4E86\u4E0B\u6765\u3002"],
-  ["\u62DB\u52DF\u7403\u7AE5", "\u5E2E\u5FD9\u6311\u9009\u4E0B\u4E00\u6279\u7403\u7AE5", "\u6700\u540E\u53D8\u6210\u5B69\u5B50\u4EEC\u4E3E\u624B\u8868\u51B3\uFF0C\u4E0B\u6B21\u60F3\u7275\u8C01\u7684\u624B\u3002"],
-  ["\u5E7F\u544A\u914D\u97F3", "\u4E3A\u4FF1\u4E50\u90E8\u7684\u5E7F\u544A\u914D\u97F3", "\u5F55\u4E86\u5341\u904D\u3002\u5BFC\u6F14\u6700\u540E\u7528\u4E86\u4ED6\u8BD5\u97F3\u65F6\u90A3\u53E5\u201C\u8FD9\u4E1C\u897F\u771F\u6709\u4EBA\u4E70\u5417\u201D\u3002"],
-  ["\u793E\u533A\u8054\u8D5B", "\u53BB\u793E\u533A\u8054\u8D5B\u505A\u73B0\u573A\u89E3\u8BF4", "\u4E2D\u573A\u4F11\u606F\u65F6\uFF0C\u4E24\u961F\u90FD\u9080\u8BF7\u4ED6\u4E0B\u53BB\u8E22\u4E24\u811A\u8BD5\u8BD5\u3002"],
-  ["\u770B\u53F0\u503C\u73ED", "\u966A\u7403\u8FF7\u4F1A\u6E05\u70B9\u52A9\u5A01\u65D7", "\u4ED6\u4ECE\u4E00\u5806\u65D7\u5B50\u4E0B\u9762\u7FFB\u51FA\u4E86\u4E0A\u8D5B\u5B63\u5931\u8E2A\u7684\u5927\u9F13\u3002"]
-];
-function network(C9, m) {
-  let { D: D15, ids, F, name: N, rel: rel2, P: P6, rnd, take: take2, remember: remember2 } = C9, all = D15.log.filter((v) => v.type === "favor" && !v.spent && v.called == null && !v.tried && ids.includes(v.debtor) && ids.includes(v.creditor) && v.creditor !== v.debtor), favors = (i, k) => all.find((d2) => d2.creditor === i && d2.debtor === k), e = take2(excursions, "errand", (v) => v[0], 12), d = take2(jobs, "work", (v) => v[0], 12), a = weight(all, (v) => rnd("collector" + v.creditor) + P6(v.creditor).firm * 0.12 - (D15.series.some((s) => s.a === v.creditor) ? 1.4 : 0))?.creditor || weight(ids, (i) => C9.castScore(i, "urgent") + P6(i).direct * 0.3 - (D15.series.some((s) => s.a === i) ? 4 : 0)), x = N(a), pool = ids.filter((i) => i !== a), off = F.assistant, chief = F.jobs[off] + N(off), willingness = (from, to) => 0.43 + 0.14 * rel2(from, to) + 0.085 * P6(to).care + 0.048 * P6(to).duty - 0.04 * P6(to).aim + (favors(from, to) ? 0.33 : 0), rank2 = (from, i) => willingness(from, i) + rnd("mood" + from + i) * 0.55 + (favors(from, i) ? 0.43 : 0), edges = [], cast = [a];
-  for (let step2 = 0; step2 < 3; step2++) {
-    let from = cast.at(-1), to = weight(pool.filter((i) => !cast.includes(i)), (i) => rank2(from, i));
-    if (!to) break;
-    let prior = favors(from, to), appeal = prior ? "collect" : rel2(from, to) > 0 ? "friend" : from === a && P6(from).aim > 0 ? "bribe" : "ask", willingnessHere = willingness(from, to) + (appeal === "bribe" ? 0.1 : 0), accepted = rnd("accept" + from + to) < bound2(willingnessHere - 0.31), go = step2 < 2 && cast.length < ids.length - 1 && !accepted && (step2 === 0 || P6(to).direct > 0 || rnd("chain") < 0.6), act = accepted ? "help" : go ? "relay" : "decline";
-    if (edges.push({ from, to, appeal, prior: prior ? { y: prior.y, what: prior.what } : null, act }), cast.push(to), !go) break;
-  }
-  if (!edges.length) return;
-  let shape = edges.map((v) => v.appeal + "." + v.act).join("/");
-  if (C9.last("chain/" + shape) < 3 || C9.last("relay/" + edges.at(-1).act + "/" + edges.length) < 10) return;
-  remember2("relay", edges.at(-1).act + "/" + edges.length), remember2("chain", shape);
-  let z = cast[1], y = N(z), final2 = cast.at(-1), end = N(final2), last = edges.at(-1), distance7 = d[0] === "\u6E05\u6668\u7535\u53F0" || e[0] === "\u53A8\u623F\u6551\u706B" || e[0] === "\u8131\u53E3\u79C0", recall = x + "\u7B54\u5E94" + e[1] + "\u3002" + (distance7 ? "\u7403\u961F\u540C\u4E00\u5929\u8981\u6D3E\u4ED6\u968F\u56E2\u53BB\u5916\u5730\uFF0C\u4EFB\u52A1\u662F" + d[1] + "\u3002\u5F53\u5929\u8D76\u4E0D\u56DE\u6765\u3002" : "\u4ED6\u7FFB\u4E86\u904D\u65E5\u7A0B\uFF0C\u624D\u53D1\u73B0\u90A3\u4E2A\u65F6\u95F4\u8FD8\u5F97" + d[1] + "\u3002") + e[2] + "\u3002", lines = [];
-  for (let edge of edges) {
-    let { from, to, appeal, prior, act } = edge;
-    if (prior) {
-      let row5 = favors(from, to);
-      row5.called = F.y, lines.push("\u7B2C" + prior.y + "\u5B63\uFF0C" + N(to) + "\u6B20\u4E86" + N(from) + "\u4E00\u6B21\u4EBA\u60C5\uFF0C\u8D77\u56E0\u662F\u201C" + prior.what + "\u201D\u3002\u8FD9\u6B21" + N(from) + "\u8BF7\u4ED6\u63A5\u73ED\u3002");
-    } else from === a ? lines.push(say(from, { friend: N(to) + "\uFF0C\u8FD9\u4E8B\u513F\u6211\u53EA\u597D\u627E\u4F60\u4E86\u3002\u80FD\u66FF\u6211\u53BB\u4E00\u8D9F\u5417\uFF1F", bribe: N(to) + "\uFF0C\u5E2E\u6211\u628A\u961F\u91CC\u7684\u6D3B\u63A5\u8FC7\u53BB\uFF0C\u665A\u996D\u6211\u5305\u4E00\u5468\u3002", ask: N(to) + "\uFF0C\u80FD\u66FF\u6211\u628A\u7403\u961F\u7684\u5DEE\u4E8B\u529E\u4E86\u5417\uFF1F" }[appeal])) : lines.push(N(from) + "\u8F6C\u5934\u53BB\u627E" + N(to) + (appeal === "bribe" ? "\uFF0C\u8FD8\u5F00\u51FA\u4E00\u5468\u665A\u996D\u7684\u4EF7\u7801\u3002" : "\u5E2E\u5FD9\u3002"));
-    if (act === "relay") {
-      let line = from === a ? P6(to).care > 0 ? "\u6211\u4E0D\u4E00\u5B9A\u8D76\u5F97\u4E0A\uFF0C\u6211\u66FF\u4F60\u518D\u627E\u4E2A\u4EBA\u3002" : "\u7B49\u7B49\uFF0C\u6211\u77E5\u9053\u8C01\u6709\u7A7A\u3002" : P6(to).care > 0 ? "\u4F60\u4FE9\u90FD\u8D70\u4E0D\u5F00\uFF1F\u5148\u522B\u6025\uFF0C\u6211\u624B\u5934\u8FD8\u6709\u4E2A\u53F7\u7801\u3002" : "\u8FD9\u4E8B\u90FD\u4F20\u5230\u6211\u8FD9\u513F\u4E86\uFF1F\u6211\u518D\u95EE\u6700\u540E\u4E00\u4E2A\u4EBA\u3002";
-      lines.push(speakOnce(C9, "relay/" + (from === a) + "/" + (P6(to).care > 0), to, line, N(to) + "\u4E5F\u6CA1\u7B54\u5E94\uFF0C\u6253\u7B97\u518D\u66FF" + x + "\u627E\u4EBA\u63A5\u73ED\u3002"));
-    } else if (act === "decline") lines.push(speakOnce(C9, "decline/" + (from === a) + "/" + !!prior, to, prior ? "\u4EBA\u60C5\u6211\u8BA4\u3002\u4F46\u4E0D\u662F\u8FD9\u4E48\u8FD8\u7684\u3002" : from === a ? "\u90A3\u5929\u6211\u4E5F\u6709\u4E8B\uFF0C\u522B\u66FF\u6211\u7B54\u5E94\u3002" : "\u5148\u544A\u8BC9\u6211\uFF0C\u8C01\u624D\u662F\u6700\u521D\u63A5\u4E0B\u8FD9\u4EF6\u4E8B\u7684\u4EBA\uFF1F", N(to) + "\u542C\u5B8C\u624D\u77E5\u9053\u8981" + d[1] + "\uFF0C\u5F53\u573A\u56DE\u7EDD\u4E86\u3002"));
-    else {
-      let answer = take2((cast.length > 2 ? ["\u884C\uFF0C\u6211\u53BB\u3002\u4E0D\u8FC7\u6700\u540E\u5230\u5E95\u7B97\u8C01\u6B20\u6211\u7684\uFF1F", "\u6211\u80FD\u53BB\u3002\u5148\u7ED9\u6211\u8BB2\u8BB2\uFF0C\u8FD9\u4E8B\u513F\u7ED5\u51E0\u4E2A\u4EBA\u4E86\uFF1F", "\u884C\uFF0C\u522B\u518D\u5F80\u4E0B\u4F20\u4E86\u3002\u8C01\u628A\u5730\u5740\u7ED9\u6211\uFF1F"] : ["\u66FF\u4F60\u53BB\u53EF\u4EE5\uFF0C\u522B\u4E0B\u6B21\u53C8\u5FD8\u4E86\u3002", "\u53D1\u6211\u4E00\u4EFD\u65E5\u7A0B\u3002\u6211\u53EF\u4E0D\u60F3\u518D\u627E\u4E00\u6B21\u66FF\u73ED\u3002", "\u884C\u3002\u6211\u53EA\u7BA1\u8FD9\u4E00\u6B21\u3002", "\u6211\u53BB\u5427\u3002\u8863\u670D\u7A7F\u54EA\u5957\uFF1F", "\u6210\uFF0C\u4F60\u5F97\u4EB2\u81EA\u8DDF\u6559\u7EC3\u8BF4\u6E05\u695A\u3002", "\u6B63\u597D\u6211\u6709\u7A7A\u3002\u4F60\u73B0\u5728\u5C31\u628A\u8FD9\u4E8B\u4ECE\u65E5\u5386\u4E0A\u5212\u4E86\u5427\u3002", "\u7B97\u6211\u4E00\u4E2A\u3002\u4E0B\u56DE\u522B\u62D6\u5230\u6700\u540E\u624D\u8BF4\u3002", "\u6211\u770B\u770B\u2026\u2026\u53BB\u5012\u662F\u80FD\u53BB\u3002\u4F60\u786E\u8BA4\u65F6\u95F4\u4E86\u5417\uFF1F"]).map((t) => [t]), "accept", (v) => v[0], 8)[0];
-      remember2("accept", answer), lines.push(say(to, answer));
-    }
-  }
-  let choices = [], duty = d[1], mode = last.act === "help" ? "accept" : last.prior ? "refuse" : "stalled";
-  mode === "accept" ? choices.push(move("confirm", "\u8BA9" + end + "\u63A5\u73ED\uFF0C" + x + "\u8DDF\u4ED6\u5F53\u9762\u7B97\u6E05\u4EBA\u60C5", chief + "\u53BB\u6838\u5B9E\u63A5\u73ED\u8D44\u683C\u3002\u5FC5\u987B\u5F97\u5230\u5BF9\u65B9\u8BA4\u53EF\u624D\u80FD\u6362\u4EBA\u3002")) : choices.push(move("request", "\u8BF7" + chief + "\u66FF" + x + "\u8DDF" + y + "\u518D\u8C08\u4E00\u6B21", "\u53EA\u6709" + y + "\u81EA\u613F\u63A5\u624B\uFF0C" + x + "\u624D\u80FD\u53BB\u53C2\u52A0\u79C1\u4EBA\u6D3B\u52A8\u3002")), edges.length > 1 && rnd("pair") > 0.48 ? choices.push(move("together", "\u8BA9" + y + "\u548C" + end + "\u7ED3\u4F34\u53BB\uFF0C\u8C01\u90FD\u4E0D\u5355\u72EC\u9876\u73ED", "\u4E24\u4EBA\u5F97\u5148\u540C\u610F\uFF0C\u518D\u7531" + chief + "\u786E\u8BA4\u540D\u5355\u3002")) : rnd("personal") < 0.55 ? choices.push(move("boss", "\u6211\u4EB2\u81EA\u66FF" + x + "\u53BB\uFF0C\u5176\u4ED6\u4EBA\u4E0D\u7528\u63A5\u73ED", "\u4F60\u51FA\u9762\u7533\u8BF7\u4EE3\u73ED\u3002\u4E3B\u529E\u4EBA\u4E0D\u540C\u610F\u7684\u8BDD\uFF0C\u4ECD\u7531" + x + "\u5C65\u884C\u539F\u5B9A\u5B89\u6392\u3002")) : choices.push(move("deny", "\u4E0D\u8BB8\u79C1\u4E0B\u8F6C\u624B\uFF0C" + x + "\u81EA\u5DF1\u53BB", "\u7403\u961F\u5B89\u6392\u4F18\u5148\u3002" + x + "\u8981\u4EB2\u81EA\u53D6\u6D88\u53E6\u4E00\u8FB9\u7684\u7EA6\u5B9A\u3002"));
-  let arc = { a, z, base: "network", mode, shape, fact: edges.some((v) => v.prior) ? "debt" : "calendar", official: off };
-  return D15.series.push(arc), mark(C9, shape, a, z), remember2("work", d[0]), remember2("errand", e[0]), rnd("coin") > 0.5 && choices.reverse(), {
-    family: "network",
-    a,
-    b: z,
-    participants: [...cast, off],
-    title: d[0] + "\u649E\u4E0A\u4E86" + e[0],
-    lines,
-    recall,
-    choices,
-    later: !0,
-    audit: arc,
-    key: shape + "/" + d[0],
-    plan: { a, z, official: off, edges, cast, job: d, event: e, mode, shape }
+function ensureStaffEntities(s, L) {
+  let c = s.club, boardId = "board" + c, fanId = "fans" + c;
+  s.world.people[boardId] ??= { id: boardId, job: "\u8463\u4E8B\u957F", name: BOARD_NAMES[c] }, s.world.people[fanId] ??= { id: fanId, job: "\u7403\u8FF7\u4EE3\u8868", name: FAN_NAMES[c] };
+  let t = s.world.clubs[c], staff = {
+    coach: t.boss,
+    assistant: t.staff[0]?.id,
+    doctor: t.staff[3]?.id,
+    board: boardId,
+    fan: fanId
   };
-}
-function account(C9, o) {
-  let { P: P6, rel: rel2, F, D: D15, rnd, name: N } = C9, { a, z, official: u, edges, cast, policy: k, job: d, event: e } = o, effects = [], lines = [], path2 = [o.shape, k], chances = [], last = cast.at(-1), x = N(a), y = N(z), candidates2 = k === "boss" ? [F.coach] : k === "deny" ? [] : k === "together" ? [z, last] : [k === "request" ? z : last], agreed = [];
-  for (let i of candidates2) {
-    let prior = D15.log.find((v) => v.type === "favor" && !v.spent && v.debtor === i && v.creditor === a), odds = bound2(0.48 + P6(i).care * 0.07 + rel2(i, a) * 0.1 + rel2(i, F.coach) * 0.07 + (prior ? 0.23 : 0) - (edges.find((v) => v.to === i)?.act === "decline" ? 0.18 : 0)), ok2 = i === F.coach || edges.find((v) => v.to === i)?.act === "help" || rnd("helper" + o.id + i) < odds;
-    chances.push([i, ok2]), ok2 && agreed.push(i);
-  }
-  let ok = candidates2.length > 0 && agreed.length === candidates2.length;
-  if (!(ok && rnd("terms" + o.id) < bound2(0.82 + P6(u).care * 0.04 + 0.06 * rel2(u, F.coach) - (k === "together" ? 0.1 : 0))))
-    path2.push(ok ? "denied" : k === "deny" ? "coachVeto" : "withdrew"), ok ? lines.push(N(u) + "\u95EE\u8FC7\u4E86\uFF0C" + (k === "boss" ? "\u4E3B\u529E\u4EBA\u8BF4\u6559\u7EC3\u4E5F\u4E0D\u80FD\u66FF\u7403\u5458\u7B7E\u5230\u3002" : "\u4E3B\u529E\u4EBA\u53EA\u8BA4\u539F\u540D\u5355\u3002")) : k !== "deny" && lines.push(N(candidates2.find((i) => !agreed.includes(i))) + (k === "together" ? "\u62D2\u7EDD\u4E86\u4E24\u4E2A\u4EBA\u642D\u73ED\u7684\u63D0\u8BAE\u3002" : "\u6700\u540E\u8FD8\u662F\u62D2\u7EDD\u4E86\u3002")), lines.push(x + "\u63A8\u6389\u4E86\u79C1\u4EBA\u5B89\u6392\uFF0C\u6309\u65F6" + d[1] + "\u3002" + d[2]), k === "deny" && P6(a).firm > 0 && effects.push([a, F.coach, -1]), edges[0].prior && edges[0].act === "decline" && effects.push([a, z, -1]);
-  else {
-    path2.push("handoff");
-    let who = candidates2.map((i) => i === F.coach ? "\u4F60" : N(i)).join("\u548C");
-    lines.push(who + "\u63A5\u4E86" + x + "\u7684\u73ED\uFF0C\u8D1F\u8D23" + d[1].replace(/^替球队去|^替全队|^去/, "") + "\u3002" + (k === "boss" && d[0] === "\u5E7C\u513F\u56ED\u8BAD\u7EC3\u8BFE" ? "\u8BFE\u540E\u4F60\u7ED9\u52A9\u6559\u53D1\u4E86\u6761\u8BED\u97F3\u3002\u201C\u54B1\u4EEC\u961F\u7684\u7EAA\u5F8B\u771F\u597D\u3002\u201D" : d[2].replaceAll("\u4ED6", k === "boss" ? "\u4F60" : candidates2.length > 1 ? "\u4ED6\u4EEC" : "\u4ED6"))), k === "boss" && effects.push([a, F.coach, 1]);
-    for (let i of candidates2.filter((i2) => i2 !== F.coach)) {
-      let row5 = D15.log.find((v) => v.type === "favor" && !v.spent && v.debtor === i && v.creditor === a);
-      row5 ? (row5.spent = !0, path2.push("repaid"), lines.push(say(i, "\u4E0A\u56DE\u6B20\u4F60\u7684\uFF0C\u4ECA\u5929\u54B1\u4EEC\u4E24\u6E05\u4E86\u3002"))) : edges[0].appeal === "bribe" && i === z ? (lines.push(say(i, "\u665A\u996D\u4ECE\u4ECA\u5929\u7B97\u3002\u83DC\u5355\u53D1\u4F60\u4E86\u3002")), path2.push("dinner")) : (D15.log.push({ y: F.y, type: "favor", debtor: a, creditor: i, what: d[0] + "\u4EE3\u73ED" }), lines.push(x + "\u6B20\u4E0B\u4E86" + N(i) + "\u4E00\u6B21\u4EBA\u60C5\u3002"), path2.push("newDebt")), effects.push([a, i, 1]);
+  if (L)
+    for (let id6 of [...t.shirts, ...t.youth || [], t.boss, ...t.staff.map((x) => x.id), boardId, fanId]) {
+      let p4 = s.world.people[id6];
+      p4 && (L.people[id6] = { name: p4.name });
     }
-    lines.push(x + "\u4ECE\u53E6\u4E00\u8FB9\u56DE\u6765\u65F6\uFF0C" + sides[e[0]]);
-  }
-  return { effects, path: path2, chances, lines, text: lines.map((v) => typeof v == "string" ? v : N(v.id) + "\uFF1A\u201C" + v.text + "\u201D").join(" ") };
+  return staff;
 }
-
-// src/game/competition/chapters.js
-function roll3(s) {
-  let z = 2166136261;
-  for (let c of s) z = Math.imul(z ^ c.charCodeAt(0), 16777619);
-  return (z >>> 0) / 4294967296;
+function addLedger(L, pid4, entry) {
+  let list2 = L.ledger[pid4] ??= [];
+  list2.push(entry), list2.length > 6 && list2.shift();
 }
-function book() {
-  return { round: 0, people: {}, seen: {}, role: {}, draft: [], year: 0 };
+function repairLedger(L, pid4, tag) {
+  for (let it of L.ledger[pid4] || []) it.tag === tag && (it.repaired = !0);
 }
-var pos2 = ["\u95E8\u5C06", "\u540E\u536B", "\u4E2D\u573A", "\u524D\u950B"];
-function begin(b2, F) {
-  let { y, team, squad, drafts, names } = F;
-  if (b2.year !== y) {
-    b2.year = y, b2.count = 0, b2.tones = [], b2.leads = [], b2.games = [], b2.lastYear = b2.inYear || {}, b2.inYear = {}, b2.lastPick = -9;
-    for (let [id6, row5] of Object.entries(squad)) {
-      let p4 = b2.people[id6] ??= { name: names[id6], years: [], matches: 0, g: 0, a: 0, finals: [], dry: 0, apps: [], last: 0 };
-      p4.name = names[id6], p4.lastYearApps = p4.last === y - 1 ? b2.lastYear[id6]?.matches : 0, p4.lastYearGoals = b2.lastYear[id6]?.g, row5[0] === team && (p4.last !== y - 1 && (p4.apps = [], p4.dry = 0), p4.last = y, p4.years.push(y), b2.inYear[id6] = { matches: 0, g: 0, a: 0 });
+function startSeasonLife(L, s) {
+  let c = s.club;
+  L.focus = c, ensureStaffEntities(s, L);
+  let ids = s.world.clubs[c].shirts.slice(), leftLastSeason = (L.prevSquad || []).filter((id6) => !ids.includes(id6));
+  L.year = s.season, L.today = Math.max(-1, s.day), s.day === 0 && !s.prepared && (L.today = -1), L.badges = [], L.seasonDecisions = 0, L.seasonShorts = 0, L.lastEventDay = -10, L.lastDecisionDay = -10, L.lastShortDay = -10, L.usedTopicsYear = {}, L.outForMatch = {}, L.pendingBets = [], L.agendas = [], L.stats = {};
+  for (let id6 of ids)
+    L.stats[id6] = {
+      played: 0,
+      goals: 0,
+      assists: 0,
+      dry: 0,
+      streak: 0,
+      last5: [],
+      lastMatchDay: -99,
+      lastGoals: 0,
+      lastAssists: 0,
+      lastOpp: "",
+      cleanSheets: 0,
+      concededLast: 0
+    };
+  L.leftLastSeason = leftLastSeason, L.recentMatches = [], L.prevSquad = ids;
+  for (let e of L.history)
+    if (e.reviewContract && !e.follow && e.year < s.season) {
+      let dest = s.world.clubs.find((t) => t.shirts.includes(e.a)), ct = s.world.contracts[e.a];
+      e.follow = dest?.id === c ? `\u65B0\u5B63\u7559\u961F\uFF0C\u5408\u540C\u5EF6\u81F3\u7B2C ${ct?.until ?? s.season} \u5B63\u3002` : dest ? `\u5B63\u672B\u79BB\u961F\uFF0C\u5DF2\u52A0\u76DF${dest.name}\u3002` : "\u5B63\u672B\u79BB\u961F\uFF0C\u6682\u79BB\u8054\u8D5B\u4E00\u7EBF\u961F\u3002", e.followSeason = s.season;
     }
-    for (let [a, ...other] of drafts) for (let id6 of other)
-      squad[a]?.[0] === team && squad[id6] && squad[id6][0] !== team && squad[id6][1] === squad[a][1] && b2.draft.push({ y, a, id: id6, to: squad[id6][0], role: pos2[squad[a][1]] });
-    b2.draft = b2.draft.filter((q) => y - q.y <= 12);
-  }
+  for (let e of L.history)
+    s.season - e.year > 10 && !e.compacted && (e.compacted = !0, e.lines = e.lines.slice(0, 1), delete e.choiceCodes, delete e.payload, e.choices?.length && (e.choices = []));
+  for (let pid4 of Object.keys(L.ledger))
+    s.world.people[pid4] || delete L.ledger[pid4];
 }
-function readDate(b2, F, m) {
-  begin(b2, F);
-  let { y, team, squad, names, clubs: clubs2, seed, assistant, chair, fan, acts } = F, { r, kind, date, g: [gf, ga], op, us, them } = m, league = kind === "league", final2 = !league && r === 3, P6 = (id6) => b2.people[id6], N = (id6) => P6(id6)?.name || names[id6], club2 = clubs2[team], rival = clubs2[op], fixture = club2 + " " + gf + "\u6BD4" + ga + " " + rival, stamp2 = "\u7B2C" + y + "\u5B63 \xB7 " + (league ? "\u8054\u8D5B\u7B2C" + r + "\u8F6E" : ["\u676F\u8D5B\u8D44\u683C\u8D5B", "\u676F\u8D5B\u516B\u5F3A", "\u676F\u8D5B\u534A\u51B3\u8D5B", "\u676F\u8D5B\u51B3\u8D5B"][r]), g = (id6) => us.find((t) => t[0] === id6)?.[1] || 0, played = (id6) => us.some((t) => t[0] === id6), people2 = Object.keys(squad).filter((a) => squad[a][0] === team), age2 = (a) => squad[a][2], role = (a) => squad[a][1], I = (id6) => b2.inYear[id6] ??= { matches: 0, g: 0, a: 0 }, random2 = (key14) => roll3([key14, y, team, seed].join("/"));
-  b2.round++;
-  for (let id6 of people2) {
-    let p4 = P6(id6), line = us.find((t) => t[0] === id6);
-    if (p4.apps = p4.apps.slice(-6).concat(!!line), !!line) {
-      for (let item of [p4, I(id6)])
-        item.matches++, item.g += line[1], item.a += line[2];
-      p4.priorDry = p4.dry, p4.dry = line[1] ? 0 : p4.dry + 1;
+function endSeasonLife(L, s) {
+  for (let ag of L.agendas || [])
+    if (!ag.done) {
+      if (ag.type === "seat_fight" && ag.policy === "promise" && ag.stage === 1 && !ag.settledDay) {
+        let ev = L.history[ag.stage1EventId - 1];
+        ev && !ev.follow && (ev.follow = "\u8D5B\u5B63\u7ED3\u675F\u524D\u6709\u6548\u573A\u6B21\u4E0D\u8DB3\uFF0C\u4E0D\u5224\u5931\u7EA6\u3002", L.badges.push(ev.id));
+      }
+      ag.done = !0;
+    }
+  L.agendas = [];
+  for (let id6 of Object.keys(L.outForMatch || {}))
+    L.people[id6] && delete L.people[id6].out;
+  L.outForMatch = {}, L.pendingBets = [];
+}
+function onBeforeMatch(L, s, w, f3) {
+  let c = s.club;
+  if (f3.home !== c && f3.away !== c) return;
+  let ids = s.world.clubs[c].shirts;
+  L.currentElig = Object.fromEntries(ids.map((id6) => [id6, !banById(s, w.kind, id6)]));
+}
+function onAfterMatch(L, s, w, f3, rows) {
+  let c = s.club;
+  if (f3.home !== c && f3.away !== c) return;
+  let day = matchDay(w), oppId = f3.home === c ? f3.away : f3.home, oppName = s.world.clubs[oppId].name, gf = f3.home === c ? f3.result.home : f3.result.away, ga = f3.home === c ? f3.result.away : f3.result.home, playedRows = f3.lineups[c] || [], rank2 = rows ? rows.findIndex((r) => r.club === c) + 1 : 5;
+  L.recentMatches.push({
+    id: f3.id,
+    day,
+    kind: w.kind,
+    round: w.round,
+    oppId,
+    oppName,
+    gf,
+    ga,
+    won: gf > ga,
+    lost: gf < ga,
+    rank: rank2,
+    lineup: playedRows
+  }), L.recentMatches.length > 10 && L.recentMatches.shift();
+  let ids = s.world.clubs[c].shirts;
+  for (let id6 of ids) {
+    let st = L.stats[id6];
+    if (!st) continue;
+    let row5 = playedRows.find((r) => r[0] === id6), elig = L.currentElig?.[id6] ?? !0;
+    L.outForMatch[id6] === f3.id && (delete L.outForMatch[id6], L.people[id6] && delete L.people[id6].out), row5 ? (st.played++, st.goals += row5[1], st.assists += row5[2], st.lastGoals = row5[1], st.lastAssists = row5[2], st.lastMatchDay = day, st.lastOpp = oppName, st.streak++, st.dry = row5[1] > 0 ? 0 : st.dry + 1, group2(s.world.people[id6]) === 0 && (st.concededLast = ga, ga === 0 && st.cleanSheets++)) : (st.streak = 0, st.lastGoals = 0, st.lastAssists = 0), elig && (st.last5 = [...st.last5, { played: !!row5, day, opp: oppName, goals: row5?.[1] || 0, assists: row5?.[2] || 0 }].slice(-5));
+  }
+  let pushBadge = (evId) => {
+    evId && !L.badges.includes(evId) && L.badges.push(evId);
+  };
+  for (let ag of L.agendas) {
+    if (ag.done || ag.settledDay != null) continue;
+    if (!ids.includes(ag.a)) {
+      ag.done = !0;
+      continue;
+    }
+    let row5 = playedRows.find((r) => r[0] === ag.a), elig = L.currentElig?.[ag.a] ?? !0;
+    if (ag.type === "seat_fight" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (!elig) continue;
+      ag.checks.push({ day, opp: oppName, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0 }), ag.awaitingMatches--;
+      let ev = L.history[ag.stage1EventId - 1];
+      if (ag.policy === "promise" && row5)
+        ag.outcome = "kept", ag.settledDay = day, ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u5B9E\u9645\u767B\u573A\uFF0C\u6559\u7EC3\u5151\u73B0\u4E86\u51FA\u573A\u627F\u8BFA\u3002`, ev.followDay = day, pushBadge(ev.id), shiftRel(L, s, ev, ag.a, s.world.clubs[c].boss, 1)), repairLedger(L, ag.a, "broken_promise"), addLedger(L, ag.a, { year: s.season, day, tag: "kept_promise", who: ag.b, detail: `\u7B2C ${s.season} \u5B63\u6559\u7EC3\u627F\u8BFA\u4E24\u573A\u5185\u51FA\u573A\u5E76\u5151\u73B0`, eventId: ag.stage1EventId });
+      else if (ag.awaitingMatches === 0)
+        if (ag.policy === "promise")
+          ag.outcome = "broken", ag.settledDay = day, ev && (ev.follow = `\u7EA6\u5B9A\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\u7ED3\u675F\uFF08\u672B\u6218\u5BF9${oppName}\uFF09\uFF0C${pName(s, ag.a)}\u5747\u672A\u767B\u573A\u2014\u2014\u6559\u7EC3\u5931\u7EA6\u3002`, ev.followDay = day, pushBadge(ev.id), shiftRel(L, s, ev, ag.a, s.world.clubs[c].boss, -1)), addLedger(L, ag.a, { year: s.season, day, tag: "broken_promise", who: ag.b, detail: `\u7B2C ${s.season} \u5B63\u627F\u8BFA\u4E24\u573A\u5185\u51FA\u573A\u5374\u8FDE\u5750\u677F\u51F3\uFF08\u5931\u7EA6\uFF09`, eventId: ag.stage1EventId });
+        else {
+          let playedCount = ag.checks.filter((x) => x.played).length;
+          ag.outcome = playedCount > 0 ? "earned_minute" : "still_benched", ag.settledDay = day, ev && (ev.follow = `\u968F\u540E\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\uFF08\u81F3\u5BF9${oppName}\uFF09\uFF0C${pName(s, ag.a)}\u5B9E\u9645\u51FA\u573A ${playedCount} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
+        }
+    } else if (ag.type === "staff_clash" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (ag.checks.push({ day, opp: oppName, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0, gf, ga }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
+        ag.settledDay = day;
+        let good = row5 && (row5[1] > 0 || row5[2] > 0 || group2(s.world.people[ag.a]) <= 1 && ga === 0 || gf > ga);
+        ag.outcome = row5 ? good ? "player_proved" : "staff_proved" : "sat_out";
+      }
+    } else if (ag.type === "recruit_push" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      let bRow = playedRows.find((r) => r[0] === ag.b);
+      if (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, lost: gf < ga, bPlayed: !!bRow, bGoals: bRow?.[1] || 0, bAssists: bRow?.[2] || 0 }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
+        ag.settledDay = day;
+        let bShone = ag.checks.some((x) => x.bGoals > 0 || x.bAssists > 0 || ag.weakGroup <= 1 && x.bPlayed && x.ga === 0), teamStruggled = ag.checks.filter((x) => x.lost || ag.weakGroup === 3 && x.gf === 0 || ag.weakGroup <= 1 && x.ga >= 2).length >= 2;
+        ag.outcome = bShone ? "target_proved" : teamStruggled ? "weakness_exposed" : "mixed";
+      }
+    } else if (ag.type === "drought_pact" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (!row5) continue;
+      ag.checks.push({ day, opp: oppName, goals: row5[1], assists: row5[2] }), ag.awaitingMatches--;
+      let scored = row5[1] > 0, assisted = row5[2] > 0;
+      if (scored || ag.policy === "assist_metric" && assisted || ag.awaitingMatches === 0) {
+        ag.settledDay = day, ag.outcome = scored ? "scored" : ag.policy === "assist_metric" && assisted ? "assist_hit" : "still_dry";
+        let ev = L.history[ag.stage1EventId - 1];
+        ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u8FDB ${row5[1]} \u7403\u3001\u52A9\u653B ${row5[2]} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
+      }
+    } else if (ag.type === "veteran_crossroad" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      let bRow = playedRows.find((r) => r[0] === ag.b);
+      if (ag.checks.push({ day, opp: oppName, vetPlayed: !!row5, kidPlayed: !!bRow }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
+        ag.settledDay = day;
+        let kp = ag.checks.filter((x) => x.kidPlayed).length, vp = ag.checks.filter((x) => x.vetPlayed).length;
+        ag.outcome = kp > vp ? "kid_rose" : vp > 0 ? "vet_held" : "both_quiet";
+      }
+    } else if (ag.type === "selfish_clash" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (!row5) continue;
+      if (ag.checks.push({ day, opp: oppName, goals: row5[1], assists: row5[2], gf, ga }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
+        ag.settledDay = day, ag.outcome = row5[2] > 0 ? "shared_ball" : row5[1] > 0 ? "scored_solo" : "blanked";
+        let ev = L.history[ag.stage1EventId - 1];
+        ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u8FDB ${row5[1]} \u7403\u3001\u52A9\u653B ${row5[2]} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
+      }
+    } else if (["captain_split", "pos_switch", "press_leak", "cup_priority", "youth_challenge", "bonus_dispute"].includes(ag.type) && ag.stage === 1 && ag.awaitingMatches > 0 && (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, lost: gf < ga, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0 }), ag.awaitingMatches--, ag.awaitingMatches === 0)) {
+      ag.settledDay = day;
+      let wonAny = ag.checks.some((x) => x.won), cleanAny = ag.checks.some((x) => x.ga === 0), contributed = ag.checks.some((x) => x.goals > 0 || x.assists > 0);
+      ag.outcome = ag.type === "bonus_dispute" ? cleanAny ? "clean_sheet" : "conceded" : ag.type === "pos_switch" ? contributed ? "experiment_hit" : "experiment_flat" : wonAny ? "rebound_win" : "still_rough";
     }
   }
-  let past = b2.games.slice();
-  b2.games.push({ r, kind, op, gf, ga, date, keeper: us.find((t) => squad[t[0]]?.[1] === 0)?.[0] });
-  let won = gf > ga || gf === ga && m.pen === team, loss = gf < ga || gf === ga && m.pen != null && m.pen !== team, firstKeeper = b2.games.at(-1).keeper, recent = acts.filter((e) => e.y === y && e.d <= date);
-  final2 && loss && firstKeeper && P6(firstKeeper).finals.push(y);
-  for (let [a, n] of us) if (n && P6(a)) {
-    let p4 = P6(a);
-    p4.lastGoal = p4.goalRound, p4.goalRound = b2.round, p4.oldOpp = p4.opponents || {}, p4.opponents = { ...p4.oldOpp, [op]: { y } };
+  for (let bet of L.pendingBets) {
+    if (bet.done) continue;
+    bet.done = !0;
+    let ev = L.history[bet.eventId - 1];
+    if (!ev) continue;
+    let row5 = playedRows.find((r) => r[0] === bet.a);
+    if (bet.kind === "noodle_eggs")
+      row5 ? ga === 0 ? (ev.follow = `\u5BF9${oppName}\u96F6\u5C01\uFF01\u9762\u9986\u771F\u7ED9\u5168\u8857\u591A\u52A0\u4E86\u4E00\u4E2A\u86CB\uFF0C\u8001\u677F\u628A${pName(s, bet.a)}\u7684\u7167\u7247\u8D34\u5728\u6536\u94F6\u53F0\u6B63\u4E2D\uFF1A\u201C\u4ECA\u5929\u4E00\u4E2A\u6CA1\u6F0F\u3002\u201D`, shiftRel(L, s, ev, bet.a, s.world.clubs[c].boss, 1)) : ev.follow = `\u5BF9${oppName}\u4E22\u4E86 ${ga} \u7403\u3002\u9762\u9986\u6CA1\u6302\u514D\u8D39\u724C\uFF0C\u4F46\u8001\u677F\u7ED9${pName(s, bet.a)}\u7897\u91CC\u5077\u5077\u5367\u4E86\u4FE9\u86CB\uFF1A\u201C\u4E00\u4E2A\u7B97\u6211\u7684\uFF0C\u4E00\u4E2A\u7B97\u6559\u7EC3\u538B\u60CA\u3002\u201D` : ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, bet.a)}\u6CA1\u4E0A\u573A\u3002\u9762\u9986\u8001\u677F\u628A\u9E21\u86CB\u7559\u7ED9\u4E86\u4E0A\u573A\u95E8\u5C06\uFF1A\u201C\u8C01\u5B88\u7684\u7B97\u8C01\u7684\u3002\u201D`;
+    else if (bet.kind === "barber_bet")
+      row5 ? row5[1] > 0 ? (ev.follow = `\u5BF9${oppName}\u8FDB\u4E86 ${row5[1]} \u7403\uFF01${pName(s, bet.a)}\u8D5B\u540E\u771F\u5E26\u7740\u5168\u961F\u53BB\u7406\u53D1\u5E97\u5151\u73B0\u4E86\u514D\u5355\uFF0C\u8001\u677F\u8FB9\u526A\u8FB9\u558A\u201C\u4E0B\u573A\u522B\u518D\u8FDB\u4E86\u201D\u3002`, shiftRel(L, s, ev, bet.a, s.world.clubs[c].boss, 1)) : ev.follow = `\u5BF9${oppName}\u6CA1\u8FDB\u7403\u3002${pName(s, bet.a)}\u6234\u7740\u68D2\u7403\u5E3D\u8FDB\u7684\u66F4\u8863\u5BA4\uFF0C\u961F\u53CB\u95EE\u53D1\u578B\u600E\u4E48\u6837\uFF0C\u4ED6\u8BF4\u201C\u81F3\u5C11\u7701\u4E86\u53D1\u80F6\u94B1\u201D\u3002` : ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, bet.a)}\u6CA1\u4E0A\u573A\u3002\u7406\u53D1\u5E08\u628A\u9884\u7EA6\u5355\u6298\u6210\u7EB8\u98DE\u673A\uFF1A\u201C\u5750\u677F\u51F3\u4E0D\u7B97\u8F93\uFF0C\u4E0B\u56DE\u518D\u6765\u3002\u201D`;
+    else if (bet.kind === "rain_umbrella")
+      gf > ga ? (ev.follow = `\u5BF9${oppName} ${gf}\u2013${ga} \u8D62\u7403\uFF01\u7EC8\u573A\u540E\u5C0F\u7403\u8FF7\u5728\u901A\u9053\u53E3\u63A5\u8FC7\u7B7E\u6EE1\u540D\u7684\u9EC4\u96E8\u4F1E\uFF0C\u4ED6\u7238\u7B11\u7740\u8BF4\uFF1A\u201C\u4E0B\u573A\u4E3B\u573A\u7684\u7968\u5DF2\u7ECF\u4E70\u597D\u4E86\u3002\u201D`, shiftRel(L, s, ev, bet.a, s.world.clubs[c].boss, 1)) : ev.follow = `\u5BF9${oppName} ${gf}\u2013${ga} \u6CA1\u8D62\u3002${pName(s, bet.a)}\u51FA\u53BB\u8FD8\u4F1E\uFF0C\u5C0F\u5B69\u6446\u6446\u624B\uFF1A\u201C\u518D\u501F\u4F60\u4E00\u573A\uFF0C\u4E0B\u56DE\u8D62\u4E86\u518D\u8FD8\uFF01\u201D`;
+    else if (bet.kind === "wedding_match") {
+      let scoreText = `${s.world.clubs[c].name} ${gf}\u2013${ga} ${oppName}`;
+      ev.follow = row5 ? `${scoreText}\u3002${pName(s, bet.a)}\u8D76\u4E0A\u4E86\u6BD4\u8D5B\u5E76\u767B\u573A\u3002` : `${scoreText}\u3002${pName(s, bet.a)}\u7559\u5728\u5BB6\u4E2D\u529E\u5A5A\u793C\uFF0C\u7F3A\u5E2D\u672C\u573A\u3002`;
+    }
+    ev.followDay = day, pushBadge(ev.id);
   }
-  let payoff2 = b2.open;
-  if (b2.open = null, payoff2) {
-    let { key: key14, a, j } = payoff2, x = N(a), text = "", sign2 = 0;
-    if (key14 === "console") {
-      let [u, v] = payoff2.pred;
-      text = "\u52A9\u6559\u62C6\u5F00\u7EB8\u6761\u3002\u6E38\u620F\u91CC\u662F" + u + "\u6BD4" + v + "\uFF0C\u672C\u573A\u662F" + gf + "\u6BD4" + ga + "\u3002", u === gf && v === ga ? text += x + "\u6838\u4E86\u4E24\u904D\uFF0C\u62AC\u5934\u95EE\u4F60\uFF1A\u201C\u90A3\u2026\u2026\u6211\u80FD\u9886\u4E24\u4EFD\u5DE5\u8D44\u5417\uFF1F\u201D" : j === 1 && g(a) ? text += x + "\u4ECA\u5929\u8FDB\u4E86" + g(a) + "\u7403\u3002\u4ED6\u628A\u638C\u673A\u5012\u6263\u5728\u684C\u4E0A\uFF1A\u201C\u6559\u7EC3\uFF0C\u60A8\u6BD4\u6211\u4F1A\u7528\u6211\u3002\u201D" : !played(a) && j === 1 ? text += "\u6E38\u620F\u548C\u73B0\u5B9E\u90FD\u6CA1\u8BA9\u4ED6\u4E0A\u573A\u3002" + x + "\u628A\u638C\u673A\u63A8\u7ED9\u4F60\uFF1A\u201C\u8981\u4E0D\uFF0C\u60A8\u66FF\u6211\u8DDF\u90A3\u4E2A\u6559\u7EC3\u8C08\u8C08\uFF1F\u201D" : played(a) ? g(a) ? text += x + "\u5728\u81EA\u5DF1\u7684\u8FDB\u7403\u6570\u4E0B\u9762\u753B\u4E86\u4E2A\u5708\uFF1A\u201C\u6BD4\u5206\u662F\u731C\u9519\u4E86\u3002\u7528\u4EBA\u6CA1\u9519\u5427\uFF1F\u201D" : text += x + "\u9ED8\u9ED8\u6309\u4E86\u91CD\u5F00\u3002" + assistant + "\u62E6\u4F4F\u4ED6\uFF1A\u201C\u5148\u628A\u4E3B\u6559\u7EC3\u8058\u56DE\u6765\u3002\u201D" : text += "\u73B0\u5B9E\u91CC\u4ED6\u6CA1\u4E0A\u573A\u3002\u6E38\u620F\u91CC\u4ED6\u8FDE\u591C\u7ED9\u81EA\u5DF1\u529E\u4E86\u8F6C\u4F1A\uFF1A\u201C\u6559\u7EC3\uFF0C\u73B0\u5728\u60A8\u8981\u4E0D\u8981\u8BFB\u6863\uFF1F\u201D", sign2 = played(a) ? 1 : 0;
-    } else key14 === "barber" ? text = g(a) ? j === 0 ? "\u4ED6\u8FDB\u4E86" + g(a) + "\u4E2A\u3002\u4F60\u521A\u5750\u4E0A\u7406\u53D1\u6905\uFF0C" + x + "\u5C31\u6458\u4E86\u5E3D\u5B50\u3002\u7406\u53D1\u5E08\u770B\u4E00\u773C\u4ED6\u7684\u5149\u5934\uFF1A\u201C\u548C\u4ED6\u4E00\u6837\uFF1F\u90A3\u6211\u628A\u955C\u5B50\u4E5F\u8F6C\u8FC7\u53BB\u5427\u3002\u201D" : "\u4ED6\u8FDB\u4E86" + g(a) + "\u4E2A\u3002\u7406\u53D1\u5E97\u521A\u5F00\u95E8\uFF0C\u961F\u53CB\u5DF2\u7ECF\u62FF\u7740\u6BD4\u8D5B\u8BB0\u5F55\uFF0C\u6765\u6570\u4F60\u5934\u4E0A\u8BE5\u5243\u51E0\u9053\u6760\u4E86\u3002" : played(a) ? "\u4F60\u4FDD\u4F4F\u4E86\u5934\u53D1\u3002" + x + "\u628A\u9884\u7EA6\u5355\u63E3\u8FDB\u515C\u91CC\uFF1A\u201C\u6559\u7EC3\uFF0C\u4E0B\u6B21\u6211\u518D\u62FF\u8FD9\u5F20\u5355\u5B50\u627E\u60A8\uFF0C\u522B\u88C5\u4E0D\u8BA4\u8BC6\u6211\u554A\u3002\u201D" : "\u8FD9\u573A" + x + "\u6CA1\u4E0A\u3002\u7406\u53D1\u5E08\u628A\u4E24\u5F20\u9884\u7EA6\u5355\u6495\u4E86\uFF1A\u201C\u8E22\u4E0D\u4E0A\u53EF\u4E0D\u80FD\u7B97\u4F60\u8F93\u3002\u201D" : key14 === "eggs" ? text = ga === 0 ? j === 0 ? "\u9762\u9986\u8001\u677F\u6253\u6765\u7535\u8BDD\uFF1A\u201C\u60A8\u8BF4\u9E21\u86CB\u7B97\u60A8\u7684\u3002\u521A\u624D\u5BA2\u961F\u7403\u8FF7\u4E5F\u62FF\u7740\u4F1A\u5458\u8BC1\u6765\u4E86\uFF0C\u54B1\u4EEC\u8BA4\u5417\uFF1F\u201D" : "\u9762\u9986\u7684\u6D77\u62A5\u4E0A\uFF0C\u95E8\u5C06\u62B1\u7740\u7403\uFF0C\u8001\u677F\u62B1\u7740\u4E00\u7B50\u9E21\u86CB\u3002\u4E24\u4E2A\u4EBA\u5934\u9876\u540C\u4E00\u884C\u5B57\u2014\u2014\u4ECA\u5929\u4E00\u4E2A\u90FD\u6CA1\u6F0F\u3002" : "\u7403\u961F\u4E22\u4E86" + ga + "\u7403\u3002\u9762\u9986\u6CA1\u6302\u5E86\u795D\u6D77\u62A5\u3002\u95E8\u5C06\u7897\u91CC\u5374\u6709\u4E24\u4E2A\u86CB\uFF0C\u8001\u677F\u8BF4\uFF1A\u201C\u4E00\u4E2A\u7B97\u6211\u7684\uFF0C\u4E00\u4E2A\u7B97\u4F60\u6559\u7EC3\u7684\u3002\u201D" : key14 === "mascot" ? text = m.rank === 1 ? j === 0 ? "\u8463\u4E8B\u957F" + chair + "\u6458\u4E0B\u5409\u7965\u7269\u5934\u5957\uFF0C\u773C\u955C\u5168\u662F\u96FE\u3002\u201C\u8FD8\u6709\u591A\u8FDC\uFF1F\u201D\u4F60\u6CA1\u544A\u8BC9\u4ED6\uFF0C\u961F\u5458\u4EEC\u5DF2\u7ECF\u628A\u7EC8\u70B9\u7EBF\u5F80\u540E\u632A\u4E86\u4E24\u6B21\u3002" : "\u51A0\u519B\u5E86\u5178\u4E0A\uFF0C\u8463\u4E8B\u957F\u8001\u8001\u5B9E\u5B9E\u7A7F\u4E0A\u4E86\u5409\u7965\u7269\u670D\u3002\u4F60\u521A\u62FF\u8D77\u8BDD\u7B52\uFF0C\u91CC\u9762\u4F20\u6765\u4E00\u53E5\uFF1A\u201C\u5148\u5E2E\u6211\u62C9\u4E00\u4E0B\u80CC\u540E\u7684\u62C9\u94FE\u3002\u201D" : "\u8054\u8D5B\u6700\u7EC8\u7B2C" + m.rank + "\u3002\u8463\u4E8B\u957F\u628A\u5409\u7965\u7269\u670D\u8FD8\u7ED9\u4E86\u961F\u52A1\u3002\u7B2C\u4E8C\u5929\uFF0C\u8863\u67B6\u4E0A\u591A\u4E86\u4E00\u5F20\u5E72\u6D17\u5355\uFF0C\u80CC\u9762\u662F\u4ED6\u7684\u5B57\uFF1A\u201C\u522B\u9000\uFF0C\u7559\u7740\u3002\u201D" : key14 === "voice" ? text = g(a) ? j === 0 ? "\u8FDB\u7403\u540E\uFF0C\u5988\u5988\u63E1\u4F4F\u8BDD\u7B52\uFF0C\u558A\u4E86\u4E00\u58F0\u4ED6\u7684\u5C0F\u540D\u3002\u6EE1\u573A\u7403\u8FF7\u5934\u4E00\u56DE\u77E5\u9053\uFF0C\u539F\u6765" + x + "\u8FD8\u53EB\u201C\u5C0F\u6EE1\u201D\u3002" : "\u4ED6\u8FDB\u7403\u4E86\u3002\u8BDD\u7B52\u9012\u5230\u624B\u91CC\uFF0C\u8001\u961F\u53CB\u53EA\u5FF5\u4E86\u4ED6\u7684\u59D3\u3002\u5269\u4E0B\u7684\u5B57\uFF0C\u5168\u8BA9\u770B\u53F0\u558A\u5B8C\u4E86\u3002" : "\u4ED6\u6CA1\u8FDB\u7403\u3002\u6563\u573A\u4EE5\u540E\uFF0C" + (j === 0 ? "\u5988\u5988" : "\u8001\u961F\u53CB") + "\u4E00\u4E2A\u4EBA\u8D70\u8FDB\u5E7F\u64AD\u5BA4\u3002\u7A7A\u8361\u8361\u7684\u770B\u53F0\u542C\u89C1\u4E86\u4E00\u6B21\u8FDF\u5230\u7684\u62A5\u5E55\uFF1A\u201C\u8C22\u8C22\u4F60\uFF0C" + x + "\u3002\u201D" : key14 === "rain" ? text = won ? "\u5B69\u5B50\u5728\u8F66\u95E8\u53E3\u63A5\u8FC7" + (j ? "\u7B7E\u6EE1\u540D\u5B57\u7684" : "\u90A3\u628A\u9EC4\u8272\u7684") + "\u4F1E\u3002\u7238\u7238\u8BF4\u8FD9\u6B21\u4E0D\u7528\u7B49\u4E0B\u96E8\u4E86\u3002\u201C\u4ED6\u628A\u4E0B\u573A\u7968\u4E5F\u4E70\u4E86\u3002\u201D" : "\u7EC8\u573A\u540E\uFF0C" + x + "\u8D70\u51FA\u53BB\u8FD8\u4F1E\u3002\u5C0F\u7403\u8FF7\u6446\u6446\u624B\uFF1A\u201C\u518D\u501F\u4F60\u4E00\u573A\u3002\u4E0B\u56DE\u8D62\u4E86\u4F60\u518D\u8FD8\u3002\u201D" : key14 === "bus" ? text = gf > 0 ? j ? "\u961F\u6B4C\u6309\u7EA6\u5B9A\u653E\u4E86" + gf + "\u904D\u3002\u53F8\u673A\u628A\u97F3\u91CF\u8C03\u5230\u6700\u5C0F\uFF0C\u540E\u6392\u8FD8\u662F\u9F50\u58F0\u5531\u5B8C\u4E86\u6700\u540E\u4E00\u53E5\u3002" : "\u5927\u5DF4\u8FD8\u6CA1\u53D1\u52A8\uFF0C\u53F8\u673A\u5DF2\u7ECF\u628A\u6B4C\u5531\u5B8C\u4E86\u3002" + x + "\u62B1\u7740\u5409\u4ED6\u95EE\uFF1A\u201C\u60A8\u628A\u6211\u4EEC\u90A3\u6BB5\u4E5F\u5531\u4E86\uFF0C\u6211\u4EEC\u5E72\u4EC0\u4E48\uFF1F\u201D" : "\u7403\u961F\u6CA1\u8FDB\u7403\u3002\u56DE\u7A0B\u8F66\u91CC\u6CA1\u4EBA\u5F00\u53E3\uFF0C\u53F8\u673A\u8F7B\u8F7B\u54FC\u4E86\u4E00\u53E5\u3002\u6700\u540E\u4E00\u6392\u5148\u63A5\u4E0A\u4E86\u7B2C\u4E8C\u53E5\u3002" : key14 === "gloves" && (text = firstKeeper === a ? ga === 0 ? "\u4ED6\u628A\u624B\u5957\u7FFB\u8FC7\u6765\uFF0C\u638C\u5FC3\u5199\u7740\u961F\u53CB\u7684\u540D\u5B57\u3002\u201C\u7B97\u4ED6\u4E5F\u5B88\u4E86\u4E00\u573A\u3002\u201D" : "\u4ED6\u628A\u624B\u5957\u6D17\u5E72\u51C0\u8FD8\u4E86\u56DE\u53BB\u3002\u201C\u7403\u662F\u6211\u4E22\u7684\uFF0C\u624B\u5957\u6CA1\u95EE\u9898\u3002\u201D" : x + "\u8FD9\u573A\u6CA1\u4E0A\u3002\u4ED6\u628A\u624B\u5957\u8FD8\u56DE\u53BB\uFF0C\u76D2\u5B50\u91CC\u591A\u4E86\u4E00\u5F20\u5B57\u6761\u3002\u201C\u4ECA\u5929\u5750\u5728\u4E0B\u9762\uFF0C\u6211\u624D\u77E5\u9053\u4F60\u6BCF\u6B21\u770B\u7740\u6211\u5B88\u95E8\u6709\u591A\u7740\u6025\u3002\u201D");
-    if (!text) throw Error("Missing outcome " + key14);
-    return { follow: payoff2.id, fixture, stamp: stamp2, date, text, sign: sign2 };
-  }
-  return produce(b2, F, m, fixture, stamp2);
+  L.pendingBets = L.pendingBets.filter((b2) => !b2.done);
 }
 
 // src/game/competition/life-game.js
@@ -21302,134 +20263,48 @@ function blocked(s) {
   return !!(s.life?.stage || s.life?.queue?.length || s.life?.note);
 }
 function ready2(s) {
-  let L = s.life ??= createLife();
-  L.focus = s.club, L.queue ??= [], L.H ??= {}, L.badges ??= [], prepareLife(L, s);
-  let ids = s.world.clubs[s.club].shirts;
-  for (let p4 of roster(s, s.club)) {
-    let h = L.H[p4.id];
-    if (!h || h.year !== s.season) {
-      let gone = h?.year === s.season - 1 ? h.friends?.find((id6) => !ids.includes(id6)) : null;
-      L.H[p4.id] = { year: s.season, gone, last: [], prevGoals: 0, latest: -99, streak: 0, dry: 0, now: { played: 0, goals: 0 } };
-    }
-  }
-  return L.year !== s.season && (L.badges = [], L.year = s.season, L.today = Math.max(-1, s.day), s.day === 0 && !s.prepared && (L.today = -1), reviewLife(L, s)), L;
+  let L = s.life;
+  return (!L || L.v !== 2) && (L = s.life = createAgendaLife()), ensureStaffEntities(s, L), L.year !== s.season && startSeasonLife(L, s), L;
 }
 function checkEligible(s, w, f3) {
-  if (!s.life || ![f3.home, f3.away].includes(s.club)) return;
+  if (![f3.home, f3.away].includes(s.club)) return;
   let L = ready2(s);
-  L.elig = Object.fromEntries(s.world.clubs[s.club].shirts.map((a) => [a, !banById(s, w.kind, a)]));
+  onBeforeMatch(L, s, w, f3);
 }
 function finishFixture(s, w, f3) {
-  if (!s.life || ![f3.home, f3.away].includes(s.club)) return;
-  let L = s.life, c = s.club, played = f3.lineups[c], opponent = s.world.clubs[f3.home === c ? f3.away : f3.home].name;
-  for (let p4 of roster(s, c)) {
-    let a = p4.id, h = L.H[a], row5 = played.find((v) => v[0] === a);
-    h && (row5 ? (h.now.played++, h.now.goals += row5[1], h.prevGoals = row5[1], h.latest = matchDay(w), h.oppo = opponent, h.lastScoringGap = h.dry, h.dry = row5[1] ? 0 : h.dry + 1, h.streak++) : h.streak = 0, L.elig[a] && (h.last = [...h.last, { g: !!row5 }].slice(-5)));
-  }
-  let watch = [...L.open];
-  afterMatch(L, s, c, f3, matchDay(w)), L.badges = watch.filter((id6) => !L.open.includes(id6));
+  if (![f3.home, f3.away].includes(s.club)) return;
+  let L = ready2(s);
+  onAfterMatch(L, s, w, f3, null);
+}
+function chapters(s, w, rows) {
+  let L = s.life;
+  if (!L || L.v !== 2 || s.trialLife) return;
+  let c = s.club, f3 = w.games.find((g) => g.away !== null && g.result && [g.home, g.away].includes(c));
+  if (!f3 || !L.recentMatches?.length) return;
+  let last = L.recentMatches.at(-1);
+  last && last.id === f3.id && rows && (last.rank = rows.findIndex((v) => v.club === c) + 1);
 }
 function endLifeYear(s) {
   let L = s.life;
-  if (!L) return;
-  let ids = s.world.clubs[s.club].shirts;
-  L.badges.push(...L.open), closeLife(L, s);
-  for (let a of ids) {
-    let A = L.people[a];
-    L.H[a] && (L.H[a].friends = friends(s, a, s.club).map((p4) => p4.id)), A?.release?.club === s.club && A.release.end <= s.season && (s.world.contracts[a].leaveAtEnd = !0, delete A.release);
-  }
+  !L || L.v !== 2 || endSeasonLife(L, s);
 }
 function validateLife(s) {
   let L = s.life;
-  if (L) {
-    if (!Array.isArray(L.history) || !Array.isArray(L.queue) || !Array.isArray(L.open) || !L.people || !Array.isArray(L.calls) || L.serial !== L.history.length + L.queue.length) throw Error("\u4E8B\u4EF6\u8BB0\u5F55\u4E0D\u5B8C\u6574");
-    if (L.open.some((id6) => !L.history[id6 - 1]?.track) || L.history.some((e, i) => e.id !== i + 1 || !e.answer || !e.result) || L.queue.some((e, i) => e.id !== L.history.length + i + 1 || !Array.isArray(e.choices) || e.choices.length !== 3 || !e.actors.every((id6) => L.people[id6]))) throw Error("\u4E8B\u4EF6\u8FDB\u5EA6\u4E0D\u5B8C\u6574");
+  if (L && L.v === 2) {
+    if (!Array.isArray(L.history) || !Array.isArray(L.queue) || !L.people || typeof L.serial != "number")
+      throw Error("\u4E8B\u4EF6\u8BB0\u5F55\u4E0D\u5B8C\u6574");
+    if (L.history.length !== L.serial) throw Error("\u4E8B\u4EF6\u6D41\u6C34\u53F7\u4E0D\u5B8C\u6574");
+    if (L.history.some((e, i) => e.id !== i + 1 || !e.answer || !e.result))
+      throw Error("\u4E8B\u4EF6\u5386\u53F2\u4E0D\u5B8C\u6574");
+    if (L.queue.some((e) => !Array.isArray(e.choices) || !e.choices.length))
+      throw Error("\u5F85\u51B3\u4E8B\u4EF6\u4E0D\u5B8C\u6574");
   }
-}
-function frame3(s) {
-  let L = s.life, c = s.club, t = s.world.clubs[c], squad = {}, names = {};
-  for (let team of s.world.clubs) for (let id6 of team.shirts) {
-    let p4 = s.world.people[id6];
-    p4 && (names[id6] = p4.name, squad[id6] = [team.id, group2(p4), years(s, p4), 0, retiring(s, p4) ? 1 : 0]);
-  }
-  let assistant = t.staff[0].id, doctor = t.staff[3].id, chair = "board" + c, fan = "fans" + c;
-  return {
-    y: s.season,
-    team: c,
-    seed: s.world.seed,
-    clubs: s.world.clubs.map((v) => v.name),
-    squad,
-    names,
-    people: L.people,
-    coach: t.boss,
-    assistant,
-    doctor,
-    chair,
-    fan,
-    jobs: { [assistant]: "\u52A9\u6559", [doctor]: "\u961F\u533B", [chair]: "\u8463\u4E8B\u957F", [fan]: "\u7403\u8FF7\u4F1A\u4EE3\u8868" },
-    rel: (i, k) => Math.max(-2, Math.min(2, Math.round((bond(s, i, k) - 50) / 20))),
-    drafts: s.draftMemory || [],
-    acts: L.history.filter((v) => ["\u673A\u4F1A", "\u7269\u54C1"].includes(v.k)).map((v) => ({ y: v.year, d: v.day, k: v.k, a: v.a, b: v.b, fo: v.follow, item: v.item, fight: v.fight }))
-  };
-}
-function chapters(s, w, rows3) {
-  let L = s.life, c = s.club, f3 = w.games.find((g) => g.away !== null && g.result && [g.home, g.away].includes(c));
-  if (!L || s.trialLife || !f3) return;
-  let op = f3.home === c ? f3.away : f3.home, rank2 = rows3.findIndex((v) => v.club === c) + 1, { home: home2, away, penaltyWinner: pen } = f3.result, b2 = L.book ??= book(), F = frame3(s), date = matchDay(w), e = readDate(b2, F, {
-    date,
-    r: w.round,
-    kind: w.kind,
-    g: f3.home === c ? [home2, away] : [away, home2],
-    op,
-    pen,
-    rank: rank2,
-    gap: rows3[0].pts - rows3[rank2 - 1].pts,
-    us: f3.lineups[c],
-    them: f3.lineups[op]
-  });
-  e && stage(s, F, e);
-}
-function stage(s, F, e) {
-  let L = s.life, c = s.club, t = s.world.clubs[c], { squad, names } = F, paras = (e.lines || []).map((v) => {
-    if (typeof v == "string") return v;
-    let p4 = s.world.people[v.id];
-    return { ...v, job: F.jobs[v.id], name: p4?.name || L.people[v.id]?.name || names[v.id], portrait: squad[v.id] ? p4?.portrait : null };
-  });
-  if (e.follow) {
-    let q = L.history[e.follow - 1];
-    q.follow = e.fixture + "\u3002" + e.text, q.followDay = e.date, q.outcome = e.path, q.checksStory = e.chances, e.sign && change(L, s, q, q.a, t.boss, e.sign);
-    for (let [i, k, by] of e.effects || [])
-      q.actors.includes(i) || q.actors.push(i), q.actors.includes(k) || q.actors.push(k), change(L, s, q, i, k, by);
-    e.effects?.some(([a, b2, d]) => d < 0 && [q.a, q.b].includes(a) && [q.a, q.b].includes(b2)) && e.date < 115 && F.rel(q.a, q.b) <= -1 && t.shirts.includes(q.a) && t.shirts.includes(q.b) && L.calls.push({ due: e.date + 2, k: "\u7834\u51B0", parent: q.id }), L.stage = { ...e, paras };
-    return;
-  }
-  (L.lastChapter ??= {})[e.a] = s.season * 130 + e.date;
-  let reminder = e.plan?.reminder || (e.plan?.claim ? L.people[e.a].name + "\u60F3" + e.plan.claim.first + "\u3002" + (["stake", "rescue", "swap"].includes(e.plan.mode) ? "\u5F53\u65F6\u63D0\u5230\u7684\u6761\u4EF6\u662F\u201C" + e.plan.other.do + "\u201D\u3002" : "") : e.plan?.label ? "\u9884\u6D4B\u662F\u201C" + e.plan.label + "\u201D" : e.family === "object" ? e.lines.map((v) => typeof v == "string" ? v : L.people[v.id].name + "\u8BF4\u201C" + v.text + "\u201D").slice(0, 1).join("") : ""), actors = [...new Set([e.a, e.b, t.boss, ...e.participants || [], ...e.lines.map((v) => v.id)].filter((id6) => id6 && L.people[id6]))], lines = paras.map((v) => typeof v == "string" ? v : v.name + "\uFF1A\u201C" + v.text + "\u201D");
-  L.stage = {
-    ...e,
-    reminder,
-    id: L.serial + 1,
-    k: "\u624B\u8BB0",
-    year: s.season,
-    c,
-    day: e.date,
-    coach: t.boss,
-    actors,
-    paras,
-    lines,
-    contextText: e.recall,
-    effects: [],
-    role: "\u573A\u5916",
-    u: t.staff[0].id,
-    options: e.choices,
-    choices: e.choices.map((v) => v.text)
-  };
 }
 
 // src/game/competition/people.js
 var staffRoles = [["\u52A9\u6559", "\u63D0\u4F9B\u9002\u5408\u672C\u8F6E\u7684\u9996\u53D1\u5EFA\u8BAE\uFF0C\u6C34\u5E73\u8D8A\u9AD8\u8D8A\u80FD\u517C\u987E\u4F53\u80FD\u548C\u4F4D\u7F6E"], ["\u7403\u63A2", "\u63D0\u4F9B\u66F4\u591A\u7B26\u5408\u7403\u961F\u9700\u8981\u7684\u5F15\u63F4\u5EFA\u8BAE"], ["\u57F9\u517B\u5E08", "\u91CD\u8981\u7ECF\u5386\u66F4\u5BB9\u6613\u5E26\u6765\u7A81\u7834"], ["\u961F\u533B", "\u75B2\u60EB\u7403\u5458\u66F4\u5BB9\u6613\u5728\u4F11\u6574\u4E8B\u4EF6\u4E2D\u6062\u590D"], ["\u4F53\u80FD\u6559\u7EC3", "\u964D\u4F4E\u8FDE\u7EED\u4F5C\u6218\u540E\u51FA\u73B0\u989D\u5916\u75B2\u52B3\u7684\u98CE\u9669"]];
 function staffMember(s, c, i, level) {
-  let id6 = "staff-" + c + "-" + i + "-" + s.season + "-" + (s.requests?.length || 0), h = hash2(id6 + s.world.seed), names = new Set(Object.values(s.world.people).map((p6) => p6.name)), name2;
+  let id6 = "staff-" + c + "-" + i + "-" + s.season + "-" + (s.requests?.length || 0), h = hash2(id6 + s.world.seed), names = new Set(Object.values(s.world.people).map((p5) => p5.name)), name2;
   for (let n = 0; !name2 || names.has(name2); n++) {
     let k = h + n;
     name2 = "\u5F90\u5415\u5434\u6BB7\u8C22\u90D1\u9648\u7AE5\u9A6C\u5218\u675C\u94B1\u6C88\u5468\u9F50"[k % 15] + ["\u7ACB", "\u96E8\u65B0", "\u97E6", "\u742A", "\u5EB7", "\u821F", "\u6BC5", "\u5929\u5B87", "\u96E8", "\u4E50", "\u598D", "\u5411\u5317", "\u5C0F\u677E"][Math.floor(k / 15) % 13] + (n >= 195 ? String(n) : "");
@@ -21455,15 +20330,15 @@ function teamCare(s, c, ids) {
     !p4 || p4.debut || (p4.debut = s.season, memory(s, id6, "\u9996\u6B21\u4EE3\u8868" + club(s, c).name + "\u51FA\u6218\u672C\u751F\u6DAF\u7684\u6B63\u5F0F\u6BD4\u8D5B"));
   }
 }
-function seasonEnd(s, rows3) {
+function seasonEnd(s, rows) {
   let all = s.world.clubs;
-  for (let [i, r] of rows3.entries()) {
+  for (let [i, r] of rows.entries()) {
     let t = all[r.club];
     if (t.id === s.club || i + 1 < t.target + 3) continue;
     let old = s.world.people[t.boss];
     if (random(s, "dismiss" + r.club)() > 0.55) continue;
-    let id6 = "coach-" + s.season + "-" + t.id + "-new", rng2 = random(s, id6), name2 = "\u5ED6\u6B27\u96F7\u6881\u9646\u6D2A\u5EB7\u4E01\u7530\u718A"[t.id] + ["\u77E5\u884C", "\u4E50\u5B89", "\u5B63\u5E73", "\u5C11\u950B", "\u5353", "\u7693", "\u6EE8", "\u65B0\u5B87"][Math.floor(rng2() * 8)], profile3 = { ...old.profile, style: (old.profile.style + 1 + Math.floor(rng2() * 5)) % 6 };
-    s.world.people[id6] = { ...old, id: id6, name: name2, born: 1984 + s.season + "-01-01", profile: profile3 }, s.world.contracts[id6] = { ...s.world.contracts[t.boss] }, old.job = "retired", delete s.world.contracts[t.boss], t.boss = id6, s.world.changes.push({ season: s.season, c: t.id, prior: old.id, name: old.name, detail: t.name + " \u7531" + name2 + "\u63A5\u66FF" + old.name }), s.world.changes = s.world.changes.slice(-30), eventLog(s, t.id, "\u6362\u5E05", null, "\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D\uFF0C" + name2 + " \u63A5\u66FF " + old.name);
+    let id6 = "coach-" + s.season + "-" + t.id + "-new", rng = random(s, id6), name2 = "\u5ED6\u6B27\u96F7\u6881\u9646\u6D2A\u5EB7\u4E01\u7530\u718A"[t.id] + ["\u77E5\u884C", "\u4E50\u5B89", "\u5B63\u5E73", "\u5C11\u950B", "\u5353", "\u7693", "\u6EE8", "\u65B0\u5B87"][Math.floor(rng() * 8)], profile2 = { ...old.profile, style: (old.profile.style + 1 + Math.floor(rng() * 5)) % 6 };
+    s.world.people[id6] = { ...old, id: id6, name: name2, born: 1984 + s.season + "-01-01", profile: profile2 }, s.world.contracts[id6] = { ...s.world.contracts[t.boss] }, old.job = "retired", delete s.world.contracts[t.boss], t.boss = id6, s.world.changes.push({ season: s.season, c: t.id, prior: old.id, name: old.name, detail: t.name + " \u7531" + name2 + "\u63A5\u66FF" + old.name }), s.world.changes = s.world.changes.slice(-30), eventLog(s, t.id, "\u6362\u5E05", null, "\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D\uFF0C" + name2 + " \u63A5\u66FF " + old.name);
   }
 }
 
@@ -21500,8 +20375,8 @@ function remember(s, id6, detail = "", fixture = "") {
   return !0;
 }
 var powerRank = (s, club2) => 1 + s.strength.filter((x) => x > s.strength[club2]).length;
-function coachOfYear(s, rows3) {
-  return rows3.slice(0, 3).map((r, i) => ({ club: r.club, gain: powerRank(s, r.club) - i - 1 })).reduce((best2, r) => r.gain > best2.gain ? r : best2).club;
+function coachOfYear(s, rows) {
+  return rows.slice(0, 3).map((r, i) => ({ club: r.club, gain: powerRank(s, r.club) - i - 1 })).reduce((best2, r) => r.gain > best2.gain ? r : best2).club;
 }
 
 // src/game/competition/director.js
@@ -21530,12 +20405,12 @@ function beginCareer(s, previous) {
         initPlayer(s, p4, c, i + 1), i >= 16 && missing.push({ out: p4.id, keeper: isKeeper(p4), num: shirtOf(s, c, p4.id) });
         continue;
       }
-      let rng2 = random(s, "contract/" + p4.id);
-      if (a.leaveAtEnd === !0 || retiring(s, p4) || a.until < s.season && rng2() > stay(s, p4, c).chance) {
+      let rng = random(s, "contract/" + p4.id);
+      if (a.leaveAtEnd === !0 || retiring(s, p4) || a.until < s.season && rng() > stay(s, p4, c).chance) {
         missing.push({ out: p4.id, keeper: isKeeper(p4), num: shirtOf(s, c, p4.id) });
         continue;
       }
-      if (a.until < s.season && (a.until = s.season + 1, a.wageK = fairWage(s, p4), memory(s, p4.id, "\u4E0E" + t.name + "\u7EED\u7EA6\u4E24\u5E74")), years(s, p4) >= 32 && rng2() < 0.56) {
+      if (a.until < s.season && (a.until = s.season + 1, a.wageK = fairWage(s, p4), memory(s, p4.id, "\u4E0E" + t.name + "\u7EED\u7EA6\u4E24\u5E74")), years(s, p4) >= 32 && rng() < 0.56) {
         let j = [0, 1, 2, 8].filter((k) => p4.attributes[k] > 1)[0];
         j != null && (p4.attributes[j]--, memory(s, p4.id, "\u5C81\u6708\u7559\u4E0B\u75D5\u8FF9\uFF0C" + skills[j] + "\u964D\u5230 " + p4.attributes[j]));
       }
@@ -21611,8 +20486,8 @@ function experience(s, c, ids) {
     let p4 = s.world.people[id6], v = s.stats[id6];
     if (!v) continue;
     v.goals && !p4.firstGoal && (p4.firstGoal = s.season, memory(s, id6, "\u751F\u6DAF\u9996\u7403 \xB7 " + club(s, c).name));
-    let mark2 = v.goals >= 7 ? "\u5355\u5B63\u6253\u5165\u4E03\u7403" : v.assists >= 5 ? "\u5355\u5B63\u4E94\u6B21\u52A9\u653B" : null;
-    mark2 && p4.mark !== s.season && (p4.mark = s.season, breakthrough(s, p4, c, mark2));
+    let mark = v.goals >= 7 ? "\u5355\u5B63\u6253\u5165\u4E03\u7403" : v.assists >= 5 ? "\u5355\u5B63\u4E94\u6B21\u52A9\u653B" : null;
+    mark && p4.mark !== s.season && (p4.mark = s.season, breakthrough(s, p4, c, mark));
   }
 }
 function closeRound(s, w) {
@@ -21631,14 +20506,14 @@ function rebuildOpponents(s) {
   let w = s.world;
   for (let c of s.draft.order) {
     if (c === s.club) continue;
-    let t = club(s, c), rng2 = random(s, "recruit/" + c);
-    if (rng2() > 0.62) continue;
+    let t = club(s, c), rng = random(s, "recruit/" + c);
+    if (rng() > 0.62) continue;
     let incumbents = roster(s, c).filter((p4) => w.contracts[p4.id].since < s.season && stay(s, p4, c).close < 2).sort((a, b2) => rating3(a) - rating3(b2));
     for (let old of incumbents) {
-      let p4 = w.free.map((id6) => w.people[id6]).filter((p6) => group2(p6) === group2(old) && !retiring(s, p6) && rating3(p6) > rating3(old) + 5).sort((a, b2) => rating3(b2) - rating3(a))[0];
+      let p4 = w.free.map((id6) => w.people[id6]).filter((p5) => group2(p5) === group2(old) && !retiring(s, p5) && rating3(p5) > rating3(old) + 5).sort((a, b2) => rating3(b2) - rating3(a))[0];
       if (!p4) continue;
       let salary = fairWage(s, p4), cost = Math.max(0, salary - w.contracts[old.id].wageK) * 18;
-      if (cost > t.budget - t.spent || rng2() > 0.76 - 0.013 * p4.aim * (t.target - 4)) break;
+      if (cost > t.budget - t.spent || rng() > 0.76 - 0.013 * p4.aim * (t.target - 4)) break;
       let oldNum = shirtOf(s, c, old.id);
       release(s, old), sign(s, c, old.id, p4, salary, 2, oldNum), t.spent += cost, memory(s, old.id, "\u4E0E" + t.name + "\u534F\u5546\u79BB\u961F"), memory(s, p4.id, "\u81EA\u7531\u52A0\u76DF" + t.name, old.id), eventLog(s, c, "\u7B7E\u7EA6", p4.id, "\u81EA\u7531\u52A0\u76DF\uFF0C\u63A5\u66FF" + old.name);
       break;
@@ -21670,7 +20545,7 @@ function prompt(s, q, back, body) {
   note(s, "story-" + q.k + "-" + i, row5[i], body, [["a", row5[i + 1]], ["b", row5[i + 2]]], { story: "people", arc: q.k, uid: q.ids[0], back });
 }
 function revisit(s, q) {
-  let [a, b2] = get(s, q.ids), t = club(s), played = games(s, a.id) - q.before, yes = q.first === "a", rng2 = random(s, "ending/" + q.k), report = a.name + "\u5728\u8FD9\u6BB5\u65F6\u95F4\u51FA\u573A " + played + " \u6B21\u3002", line;
+  let [a, b2] = get(s, q.ids), t = club(s), played = games(s, a.id) - q.before, yes = q.first === "a", rng = random(s, "ending/" + q.k), report = a.name + "\u5728\u8FD9\u6BB5\u65F6\u95F4\u51FA\u573A " + played + " \u6B21\u3002", line;
   if (q.left) {
     q.returnText = q.leftName + "\u5DF2\u7ECF\u79BB\u5F00\u4FF1\u4E50\u90E8\u3002\u8FD8\u8BB0\u5F97\u5F53\u65F6\u90A3\u6B21\u8C08\u8BDD\u5417\uFF1F\u7559\u4E0B\u7684\u4EBA\u60F3\u77E5\u9053\u4F60\u600E\u4E48\u60F3\u3002";
     let survivor = q.ids.find((id6) => id6 !== q.left);
@@ -21681,12 +20556,12 @@ function revisit(s, q) {
     line = played ? "\u8001\u961F\u5458" + b2.name + "\u5728\u8D5B\u540E\u7559\u4E0B\u6765\uFF0C\u548C\u4ED6\u590D\u76D8\u4E86\u7B2C\u4E00\u811A\u89E6\u7403\u3002" : "\u4ED6\u8FD8\u6CA1\u6709\u7B49\u5230\u673A\u4F1A\u3002" + b2.name + "\u628A\u6BD4\u8D5B\u7B14\u8BB0\u9012\u7ED9\u4E86\u4ED6\u3002", played && yes && (link(s, a.id, b2.id, 16, "\u7B2C\u4E00\u6B21\u4E00\u8D77\u590D\u76D8"), breakthrough(s, a, s.club, "\u5F97\u5230\u8001\u961F\u5458\u70B9\u62E8\u5E76\u5728\u6B63\u5F0F\u6BD4\u8D5B\u4E2D\u5B9E\u8DF5"));
   else if (q.k === 1) {
     if (line = yes ? played ? "\u4F60\u5151\u73B0\u4E86\u51FA\u573A\u627F\u8BFA\u3002" : "\u4F60\u6CA1\u6709\u5151\u73B0\u51FA\u573A\u627F\u8BFA\u3002" : "\u4F60\u5F53\u65F6\u6CA1\u6709\u627F\u8BFA\u51FA\u573A\u3002", yes && (link(s, t.boss, a.id, played ? 10 : -17, line), !played))
-      for (let f3 of friends(s, a.id)) rng2() < 0.68 && link(s, t.boss, f3.id, -5, "\u66FF" + a.name + "\u7684\u843D\u7A7A\u627F\u8BFA\u611F\u5230\u5931\u671B");
+      for (let f3 of friends(s, a.id)) rng() < 0.68 && link(s, t.boss, f3.id, -5, "\u66FF" + a.name + "\u7684\u843D\u7A7A\u627F\u8BFA\u611F\u5230\u5931\u671B");
     q.broken = yes && !played;
   } else if (q.k === 2)
     line = yes ? b2.name + "\u8BF4\u4ED6\u6CA1\u6709\u542C\u5230\u81EA\u5DF1\u7684\u540D\u5B57\u3002" : "\u7403\u8FF7\u8BB0\u4F4F\u4E86\u8FD9\u5BF9\u642D\u6863\u3002";
   else if (q.k === 3) {
-    let rest2 = played < 2, advice = t.staff[3], fit2 = t.staff[4], ok = rest2 || rng2() < 0.23 + 0.04 * (advice.level + fit2.level);
+    let rest2 = played < 2, advice = t.staff[3], fit2 = t.staff[4], ok = rest2 || rng() < 0.23 + 0.04 * (advice.level + fit2.level);
     line = (rest2 ? "\u4ED6\u5F97\u5230\u4E86\u4F11\u606F\u3002" : "\u4ED6\u7EE7\u7EED\u53C2\u52A0\u6BD4\u8D5B\u3002") + "\u961F\u533B" + advice.name + "\u548C\u4F53\u80FD\u6559\u7EC3" + fit2.name + (ok ? "\u786E\u8BA4\u4ED6\u6062\u590D\u5F97\u4E0D\u9519\u3002" : "\u63D0\u9192\u4F60\uFF0C\u4ED6\u4ECD\u5F88\u75B2\u60EB\u3002"), s.energy?.[a.id] && (s.energy[a.id].value = Math.max(0, Math.min(100, s.energy[a.id].value + (ok ? 6 : -5)))), memory(s, a.id, line);
   } else if (q.k === 4) {
     let joined = t.shirts.includes(q.other);
@@ -21703,7 +20578,7 @@ function storyRound(s, w) {
 // src/game/competition/calendar.js
 var matchDay = (w) => w.kind === "league" ? (w.round - 1) * 7 : ([2, 6, 12, 18][w.round] - 1) * 7 + 3;
 var wages = (s, t) => t.shirts.reduce((n, p4) => n + s.world.contracts[p4].wageK, 0), firstOpen = (s) => s.weeks.find((w) => w.games.some((f3) => f3.away !== null && !f3.result));
-var waiting2 = (s) => s.inbox.find((m) => m.choices && !m.answer);
+var waiting = (s) => s.inbox.find((m) => m.choices && !m.answer);
 function message(s, id6, title, body, choices = null) {
   s.inbox.some((m) => m.id === id6) || s.inbox.unshift({ day: s.day, id: id6, title, body, choices, read: !1 });
 }
@@ -21748,8 +20623,8 @@ function afterGame(s, w, f3, table2, next) {
   }
   if (w.games.every((g) => g.away === null || g.result)) {
     if (w.kind === "league" && w.round === 18) {
-      let rows3 = table2(s);
-      rows3.forEach((row5, i) => {
+      let rows = table2(s);
+      rows.forEach((row5, i) => {
         let t = s.world.clubs[row5.club];
         if (pay(t, s.day, "\u8054\u8D5B\u6392\u540D\u5956\u91D1", (10 - i) * 250), i < t.target && pay(t, s.day, "\u8FBE\u6210\u8D5B\u5B63\u76EE\u6807", t.operations === "push" ? 5e3 : 2e3), t.debt > 0 && t.balance > 3e3) {
           let due = Math.min(t.balance - 3e3, t.debt);
@@ -21757,7 +20632,7 @@ function afterGame(s, w, f3, table2, next) {
         }
         t.balance > 32e3 && pay(t, s.day, "\u8463\u4E8B\u4F1A\u63D0\u53D6\u8D85\u989D\u7ED3\u4F59\u7684 60%", -Math.floor((t.balance - 32e3) * 0.6));
       });
-      let place = rows3.findIndex((t) => t.club === self) + 1;
+      let place = rows.findIndex((t) => t.club === self) + 1;
       message(s, "summary", "\u8463\u4E8B\u4F1A\u8D5B\u5B63\u8BC4\u4F30", "\u8054\u8D5B\u7B2C " + place + " \u540D\uFF0C" + (place <= s.world.clubs[self].target ? "\u5DF2\u8FBE\u6210\u76EE\u6807\uFF0C\u5956\u91D1\u5DF2\u5165\u8D26\u3002" : "\u672A\u5B8C\u6210\u672C\u8D5B\u5B63\u76EE\u6807\u3002") + " \u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u6765\u81EA" + s.world.clubs[s.best].name + "\u3002");
     }
     next || message(s, "end", "\u672C\u8D5B\u5B63\u7ED3\u675F", "\u6210\u7EE9\u548C\u6536\u652F\u5DF2\u7ED3\u7B97\u3002\u8FDB\u5165\u65B0\u8D5B\u5B63\u540E\uFF0C\u4ECD\u5C06\u6267\u6559\u5F53\u524D\u7403\u961F\u3002");
@@ -21769,11 +20644,11 @@ function restoreCover(s, w) {
 
 // src/game/competition/fast.js
 function solve(worker, season, week, fixture) {
-  return new Promise((resolve2, reject) => {
+  return new Promise((resolve, reject) => {
     let finish2 = (fn, msg) => {
       clearTimeout(timeout), worker.onerror = worker.onmessage = null, fn(msg);
     }, timeout = setTimeout(() => finish2(reject, Error("\u5355\u573A\u8BA1\u7B97\u8D85\u65F6\uFF0C\u5DF2\u5B8C\u6210\u7684\u573A\u6B21\u4F1A\u4FDD\u7559\u3002")), 18e4);
-    worker.onerror = (e) => finish2(reject, Error(e.message || "\u5355\u573A\u8BA1\u7B97\u4E2D\u65AD")), worker.onmessage = (e) => e.data.error ? finish2(reject, Error(e.data.error)) : finish2(resolve2, e.data.result);
+    worker.onerror = (e) => finish2(reject, Error(e.message || "\u5355\u573A\u8BA1\u7B97\u4E2D\u65AD")), worker.onmessage = (e) => e.data.error ? finish2(reject, Error(e.data.error)) : finish2(resolve, e.data.result);
     try {
       worker.postMessage({ season, week, fixture });
     } catch (e) {
@@ -21817,13 +20692,13 @@ function warm(s, w, token = null) {
     cancelWarm();
     return;
   }
-  let jobs2 = w.games.filter((f3) => eligible(s, f3)), keys2 = jobs2.map((f3) => stamp(s, w, f3)), version = JSON.stringify([token, keys2]);
+  let jobs = w.games.filter((f3) => eligible(s, f3)), keys2 = jobs.map((f3) => stamp(s, w, f3)), version = JSON.stringify([token, keys2]);
   if (work?.version === version) {
     let el2 = document.querySelector("[data-warm]");
     el2 && work.message && (el2.textContent = work.message);
     return;
   }
-  if (cancelWarm(), !jobs2.length) return;
+  if (cancelWarm(), !jobs.length) return;
   let old = readCache(), cache2 = { token, season: s.season, session: s.session, entries: {} }, save = () => {
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(cache2));
@@ -21831,9 +20706,9 @@ function warm(s, w, token = null) {
     }
   }, state = work = { version, pending: /* @__PURE__ */ new Map(), workers: [], stopped: !1 }, update = () => {
     let el2 = document.querySelector("[data-warm]");
-    state.message = "\u5176\u4ED6\u573A\u6B21\u5DF2\u6F14\u7B97 " + Object.keys(cache2.entries).length + " / " + jobs2.length + " \xB7 \u786E\u8BA4\u540E\u624D\u4FDD\u5B58", el2 && (el2.textContent = state.message);
+    state.message = "\u5176\u4ED6\u573A\u6B21\u5DF2\u6F14\u7B97 " + Object.keys(cache2.entries).length + " / " + jobs.length + " \xB7 \u786E\u8BA4\u540E\u624D\u4FDD\u5B58", el2 && (el2.textContent = state.message);
   }, open = [];
-  jobs2.forEach((f3, i) => {
+  jobs.forEach((f3, i) => {
     let entry = old?.entries?.[f3.id];
     entry?.key === keys2[i] && (!old.token || old.token === token || old.token === s.warmToken) ? cache2.entries[f3.id] = entry : open.push(i);
   }), save(), update();
@@ -21842,7 +20717,7 @@ function warm(s, w, token = null) {
     let worker;
     try {
       for (; !state.stopped && open.length; ) {
-        let i = open.shift(), f3 = jobs2[i];
+        let i = open.shift(), f3 = jobs[i];
         worker ??= new Worker(globalThis.careerEngineURL || "./career-worker.js"), state.workers.includes(worker) || state.workers.push(worker);
         let pending = solve(worker, thin, w, f3).catch(() => null);
         state.pending.set(f3.id, pending);
@@ -21914,9 +20789,9 @@ function appearances(game2, ids) {
   return out;
 }
 function enterStats(s, f3, result) {
-  for (let [c, rows3] of Object.entries(result.appearances || {}))
+  for (let [c, rows] of Object.entries(result.appearances || {}))
     if ([f3.home, f3.away].includes(+c))
-      for (let [key14, [goals, assists, shirtOnDay]] of Object.entries(rows3)) {
+      for (let [key14, [goals, assists, shirtOnDay]] of Object.entries(rows)) {
         let uid = personId(s, +c, key14);
         if (!uid) continue;
         let no = validShirt(shirtOnDay) ? shirtOnDay : shirtOf(s, +c, uid) || Number(key14) || 1, row5 = s.stats[uid] ??= { games: 0, goals: 0, assists: 0, teams: {} }, stint = row5.teams[c] ??= { games: 0, goals: 0, assists: 0, no };
@@ -21925,15 +20800,15 @@ function enterStats(s, f3, result) {
           item.games++, item.goals += goals, item.assists += assists;
       }
 }
-function archive(s, rows3, champion) {
+function archive(s, rows, champion) {
   let stats = Object.entries(s.stats).flatMap(([id6, v]) => Object.entries(v.teams).map(([c, t]) => [id6, +c, t.no, t.games, t.goals, t.assists])), matches = s.weeks.flatMap((w) => w.games.filter((g) => g.result).map((g) => [g.id, g.home, g.away, g.result.home, g.result.away, g.result.penaltyWinner ?? null]));
   return {
     season: s.season,
-    rank: rows3.findIndex((t) => t.club === s.club) + 1,
-    league: rows3[0].club,
+    rank: rows.findIndex((t) => t.club === s.club) + 1,
+    league: rows[0].club,
     cup: champion,
     best: s.best,
-    table: rows3,
+    table: rows,
     matches,
     stats,
     news: s.news.filter((n) => n.c === s.club),
@@ -21965,10 +20840,10 @@ function createSeasonSchedule(clubs2, random2) {
   let cupOpening = cupOpeningDraw(clubs2, random2), seats = [...clubs2];
   return shuffle(seats, random2), { leagueRounds: leagueSchedule(seats), cupOpening };
 }
-function shuffle(draw3, random2) {
-  for (let i = draw3.length - 1; i > 0; i--) {
+function shuffle(draw2, random2) {
+  for (let i = draw2.length - 1; i > 0; i--) {
     let j = Math.floor(random2() * (i + 1));
-    [draw3[i], draw3[j]] = [draw3[j], draw3[i]];
+    [draw2[i], draw2[j]] = [draw2[j], draw2[i]];
   }
 }
 var home = [
@@ -21996,11 +20871,11 @@ function leagueSchedule(clubs2) {
   return firstLeg.concat(firstLeg.map((round) => round.map(([home2, away]) => [away, home2])));
 }
 function cupOpeningDraw(clubs2, random2) {
-  let draw3 = [...clubs2];
-  shuffle(draw3, random2);
-  let byes = 2 ** Math.ceil(Math.log2(draw3.length)) - draw3.length, opening = [];
-  for (let i = 0; i < byes; i++) opening.push([draw3.pop(), null]);
-  for (; draw3.length; ) opening.push([draw3.pop(), draw3.pop()]);
+  let draw2 = [...clubs2];
+  shuffle(draw2, random2);
+  let byes = 2 ** Math.ceil(Math.log2(draw2.length)) - draw2.length, opening = [];
+  for (let i = 0; i < byes; i++) opening.push([draw2.pop(), null]);
+  for (; draw2.length; ) opening.push([draw2.pop(), draw2.pop()]);
   return shuffle(opening, random2), opening;
 }
 
@@ -22012,10 +20887,10 @@ var defaultPlan = (world2, club2) => {
 }, cupDates = /* @__PURE__ */ new Map([[2, 0], [6, 1], [12, 2], [18, 3]]);
 function createSeason(club2, random2 = Math.random, previous = null, options = {}) {
   if (!Number.isInteger(club2) || !CLUBS[club2] || previous && (previous.club !== club2 || currentWeek(previous))) throw Error("\u6559\u7EC3\u4E0E\u7403\u961F\u7ED1\u5B9A");
-  if (previous && (blocked(previous) || waiting2(ensureCareer(previous)))) throw Error("\u8BF7\u5148\u5904\u7406\u6536\u4EF6\u7BB1");
-  let draw3 = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make2 = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home2, away], i) => ({ id: kind + "-" + round + "-" + i, home: home2, away, result: null })) });
-  draw3.leagueRounds.forEach((pairs, i) => {
-    weeks.push(make2("league", i + 1, pairs)), cupDates.has(i + 1) && weeks.push(make2("cup", cupDates.get(i + 1), i === 1 ? draw3.cupOpening : []));
+  if (previous && (blocked(previous) || waiting(ensureCareer(previous)))) throw Error("\u8BF7\u5148\u5904\u7406\u6536\u4EF6\u7BB1");
+  let draw2 = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make2 = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home2, away], i) => ({ id: kind + "-" + round + "-" + i, home: home2, away, result: null })) });
+  draw2.leagueRounds.forEach((pairs, i) => {
+    weeks.push(make2("league", i + 1, pairs)), cupDates.has(i + 1) && weeks.push(make2("cup", cupDates.get(i + 1), i === 1 ? draw2.cupOpening : []));
   });
   let world2 = previous ? structuredClone(previous.world) : buildWorld(CLUBS, club2, options), s = {
     schema: 6,
@@ -22050,15 +20925,15 @@ function compareRecord(a, b2) {
   return b2.pts - a.pts || b2.gf - b2.ga - (a.gf - a.ga) || b2.gf - a.gf;
 }
 function table(s) {
-  let played = s.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f3) => f3.result)), rows3 = CLUBS.map((_, club2) => standingsRow(club2));
+  let played = s.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f3) => f3.result)), rows = CLUBS.map((_, club2) => standingsRow(club2));
   for (let { home: home2, away, result } of played)
-    tally(rows3[home2], result.home, result.away), tally(rows3[away], result.away, result.home);
-  rows3.sort(compareRecord);
+    tally(rows[home2], result.home, result.away), tally(rows[away], result.away, result.home);
+  rows.sort(compareRecord);
   let ranked = [];
-  for (let start = 0; start < rows3.length; ) {
+  for (let start = 0; start < rows.length; ) {
     let end = start + 1;
-    for (; end < rows3.length && compareRecord(rows3[start], rows3[end]) === 0; ) end++;
-    let group5 = rows3.slice(start, end);
+    for (; end < rows.length && compareRecord(rows[start], rows[end]) === 0; ) end++;
+    let group5 = rows.slice(start, end);
     if (group5.length > 1) {
       let peers = new Map(group5.map((r) => [r.club, standingsRow(r.club)]));
       for (let { home: home2, away, result } of played)
@@ -22071,7 +20946,7 @@ function table(s) {
 }
 function recordResult(s, id6, result) {
   let w = currentWeek(s), f3 = w?.games.find((g) => g.id === id6);
-  if (blocked(s) || waiting2(s) || s.draft?.active || !f3 || f3.away === null || f3.result) return !1;
+  if (blocked(s) || waiting(s) || s.draft?.active || !f3 || f3.away === null || f3.result) return !1;
   if (![result.home, result.away].every((n) => Number.isInteger(n) && n >= 0)) throw Error("\u6BD4\u5206\u65E0\u6548");
   if (w.kind === "cup" && result.home === result.away && ![f3.home, f3.away].includes(result.penaltyWinner)) throw Error("\u676F\u8D5B\u9700\u8981\u51B3\u51FA\u80DC\u8D1F");
   ensureCareer(s), checkEligible(s, w, f3);
@@ -22126,10 +21001,10 @@ function noteMatch(s, w, f3) {
   );
 }
 function closeLeague(s) {
-  let rows3 = table(s);
-  if (rows3.some((r) => r.played !== 18)) return;
-  let i = rows3.findIndex((r) => r.club === s.club), me = rows3[i], rank2 = powerRank(s, s.club), mid = table({ weeks: s.weeks.filter((w) => w.kind === "league" && w.round <= 9) }).findIndex((r) => r.club === s.club) + 1;
-  mid >= 9 && i < 5 && remember(s, "recovery", "\u534A\u7A0B\u7B2C " + mid + " \u540D\uFF0C\u6700\u7EC8\u5347\u81F3\u7B2C " + (i + 1) + " \u540D"), i === 0 && (remember(s, "champ", me.pts + " \u5206\uFF0C" + me.w + " \u80DC " + me.d + " \u5E73 " + me.l + " \u8D1F"), rank2 >= 8 && remember(s, "dark", "\u5F00\u5B63\u9635\u5BB9\u5B9E\u529B\u7B2C " + rank2 + " \u540D\uFF0C\u8D5B\u5B63\u672B\u767B\u9876"), me.l || remember(s, "unbeaten", "18 \u8F6E\u8054\u8D5B\u4FDD\u6301\u4E0D\u8D25")), s.best = coachOfYear(s, rows3), s.bestName = s.world.people[s.world.clubs[s.best].boss].name, s.best === s.club && remember(s, "best", "\u5F00\u5B63\u5B9E\u529B\u7B2C " + rank2 + " \u540D\uFF0C\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D");
+  let rows = table(s);
+  if (rows.some((r) => r.played !== 18)) return;
+  let i = rows.findIndex((r) => r.club === s.club), me = rows[i], rank2 = powerRank(s, s.club), mid = table({ weeks: s.weeks.filter((w) => w.kind === "league" && w.round <= 9) }).findIndex((r) => r.club === s.club) + 1;
+  mid >= 9 && i < 5 && remember(s, "recovery", "\u534A\u7A0B\u7B2C " + mid + " \u540D\uFF0C\u6700\u7EC8\u5347\u81F3\u7B2C " + (i + 1) + " \u540D"), i === 0 && (remember(s, "champ", me.pts + " \u5206\uFF0C" + me.w + " \u80DC " + me.d + " \u5E73 " + me.l + " \u8D1F"), rank2 >= 8 && remember(s, "dark", "\u5F00\u5B63\u9635\u5BB9\u5B9E\u529B\u7B2C " + rank2 + " \u540D\uFF0C\u8D5B\u5B63\u672B\u767B\u9876"), me.l || remember(s, "unbeaten", "18 \u8F6E\u8054\u8D5B\u4FDD\u6301\u4E0D\u8D25")), s.best = coachOfYear(s, rows), s.bestName = s.world.people[s.world.clubs[s.best].boss].name, s.best === s.club && remember(s, "best", "\u5F00\u5B63\u5B9E\u529B\u7B2C " + rank2 + " \u540D\uFF0C\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D");
 }
 function closeCup(s) {
   if (cupWinner(s) !== s.club) return;
@@ -22330,7 +21205,7 @@ function persist(s, n) {
   return s;
 }
 var lock = (n, fn) => globalThis.navigator?.locks ? navigator.locks.request(key13(n), fn) : Promise.resolve().then(fn);
-function change2(edit, n = active(), expected = null, match2 = !1) {
+function change(edit, n = active(), expected = null, match2 = !1) {
   return lock(n, () => {
     let before = read(n);
     if (expected && (!before || expected.session !== before.session || expected.revision !== before.revision)) throw Error("\u53E6\u4E00\u9875\u9762\u5DF2\u4FEE\u6539\u6B64\u5B58\u6863\uFF0C\u8BF7\u5237\u65B0\u540E\u7EE7\u7EED");
@@ -22474,7 +21349,7 @@ function mountCareerMatch(game2) {
     let prev = last;
     last = next, ended && (finalized = !0);
     let result = ended ? fixtureResult(game2, ids, w, f3) : null;
-    return queue = queue.then(() => change2((live) => {
+    return queue = queue.then(() => change((live) => {
       if (!live || live.matchToken !== token || live.session !== s.session || live.season !== s.season || live.club !== s.club || currentWeek(live)?.games.find((x) => x.id === f3.id)?.result !== null) return;
       let key14 = w.kind + "-" + w.round, starters = (live.matchday?.key === key14 ? live.matchday : { key: key14, ...structuredClone(live.plan) }).starters.slice();
       if (next.starters.forEach((uid, i) => {

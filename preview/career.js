@@ -1,46 +1,3 @@
-// src/game/competition/life-assets.js
-var rows = [
-  ["\u751C\u70B9", "\u9910", "\u751F\u65E5\u86CB\u7CD5 \u63D0\u62C9\u7C73\u82CF \u6842\u82B1\u7CD5 \u8349\u8393\u5854 \u5DF4\u65AF\u514B\u86CB\u7CD5 \u5DE7\u514B\u529B\u6D3E \u674F\u4EC1\u997C \u6817\u5B50\u5377 \u8292\u679C\u5E03\u4E01 \u6843\u9165", "\u4E00\u53E3\u6CA1\u52A8\u5C31\u53EA\u5269\u4E2A\u7A7A\u76D2\u4E86", "\u4E0A\u9762\u6CA1\u5199\u540D\u5B57\uFF0C\u6211\u4EE5\u4E3A\u662F\u7ED9\u5168\u961F\u7684", "\u7167\u539F\u6837\u8BA2\u4E86\u4E00\u4EFD", "\u90A3\u662F\u6211\u4E13\u95E8\u7559\u7ED9\u5BB6\u91CC\u4EBA\u7684"],
-  ["\u591C\u5BB5", "\u9910", "\u725B\u8089\u5377 \u5BFF\u53F8\u62FC\u76D8 \u70E4\u9E21 \u4E09\u660E\u6CBB \u53C9\u70E7\u5305 \u9E21\u8089\u996D \u624B\u5DE5\u62AB\u8428 \u725B\u8089\u9985\u997C \u867E\u997A \u70E4\u8089\u62CC\u996D", "\u88AB\u4EBA\u62FF\u53BB\u5206\u7ED9\u4E86\u5168\u961F", "\u6211\u6536\u9519\u4E86\u5916\u5356\uFF0C\u6253\u5F00\u7684\u65F6\u5019\u786E\u5B9E\u6CA1\u770B\u5355\u5B50", "\u628A\u665A\u996D\u7684\u94B1\u9000\u4E86\uFF0C\u8FD8\u8BF7\u4E86\u987F\u5BB5\u591C", "\u7B49\u6211\u5FD9\u5B8C\u8FDE\u665A\u996D\u90FD\u6CA1\u4E86"],
-  ["\u996E\u54C1", "\u9910", "\u51B0\u7F8E\u5F0F \u4F4E\u7CD6\u5976\u8336 \u9C9C\u69A8\u6A59\u6C41 \u9178\u6885\u6C64 \u8C46\u5976 \u70ED\u53EF\u53EF \u624B\u51B2\u5496\u5561 \u8702\u871C\u6C34 \u7535\u89E3\u8D28\u996E\u6599 \u51B0\u67E0\u6AAC\u8336", "\u88AB\u6362\u6210\u4E86\u767D\u5F00\u6C34", "\u6211\u53EA\u60F3\u770B\u770B\u4ED6\u559D\u7B2C\u4E00\u53E3\u7684\u8868\u60C5", "\u628A\u539F\u6765\u90A3\u676F\u9001\u4E86\u56DE\u6765", "\u62FF\u6211\u7684\u996E\u6599\u505A\u624B\u811A\uFF0C\u8FD9\u73A9\u7B11\u6211\u5F00\u4E0D\u8D77"],
-  ["\u7EAA\u5FF5", "\u5BA4", "\u7B7E\u540D\u7403\u8863 \u5408\u5F71\u518C \u65E7\u961F\u65D7 \u7EAA\u5FF5\u56F4\u5DFE \u7EDD\u7248\u6D77\u62A5 \u7B7E\u540D\u5E3D \u5FBD\u7AE0\u518C \u9996\u79C0\u95E8\u7968 \u624B\u5199\u8D3A\u5361 \u7403\u661F\u5361\u518C", "\u51FA\u73B0\u5728\u4E86\u4E49\u5356\u6E05\u5355\u4E0A", "\u6211\u770B\u4E1C\u897F\u6446\u5728\u6350\u8D60\u7BB1\u65C1\u8FB9\uFF0C\u4EE5\u4E3A\u4ED6\u540C\u610F\u4E86", "\u8D76\u5728\u5F00\u5356\u524D\u628A\u4E1C\u897F\u64A4\u4E86\u4E0B\u6765", "\u6211\u53EF\u6CA1\u540C\u610F\u628A\u5B83\u9001\u4EBA"],
-  ["\u5956\u54C1", "\u5BA4", "\u7EAA\u5FF5\u94F6\u76D8 \u5C0F\u91D1\u9774 \u6C34\u6676\u5956\u676F \u7EAA\u5FF5\u5956\u724C \u6700\u4F73\u7403\u5458\u5956\u5EA7 \u7EAA\u5FF5\u74F7\u76D8 \u7EAA\u5FF5\u96D5\u50CF \u73BB\u7483\u6446\u4EF6 \u91D1\u5C5E\u7EAA\u5FF5\u724C \u7EAA\u5FF5\u5956\u7AE0", "\u88AB\u62FF\u53BB\u5F53\u5408\u5F71\u9053\u5177\uFF0C\u78D5\u4E86\u4E2A\u89D2", "\u6211\u5C31\u60F3\u8BA9\u5B69\u5B50\u4EEC\u62CD\u5F20\u7167\u7247", "\u81EA\u5DF1\u8054\u7CFB\u4E86\u4FEE\u590D\u5E08", "\u78D5\u574F\u7684\u5730\u65B9\u8FD8\u80FD\u4FEE\u597D\u5417"],
-  ["\u978B", "\u8BAD", "\u767D\u8272\u7403\u978B \u65E7\u6218\u9774 \u65B0\u9489\u978B \u5B9A\u5236\u8DD1\u978B \u91D1\u8272\u7403\u978B \u5BA4\u5185\u978B \u8BAD\u7EC3\u978B \u9650\u91CF\u7403\u978B \u590D\u53E4\u7403\u978B \u8D8A\u91CE\u978B", "\u88AB\u7A7F\u53BB\u8E22\u91CE\u7403\uFF0C\u978B\u5E95\u5168\u662F\u6CE5", "\u6211\u4EEC\u7A7F\u4E00\u4E2A\u7801\uFF0C\u6211\u771F\u4EE5\u4E3A\u62FF\u7684\u662F\u81EA\u5DF1\u7684", "\u4EB2\u81EA\u628A\u978B\u5237\u5E72\u51C0\u9001\u4E86\u56DE\u6765", "\u6211\u4E0D\u4ECB\u610F\u501F\uFF0C\u53EF\u603B\u8BE5\u8BF4\u4E00\u58F0"],
-  ["\u88C5\u5907", "\u8BAD", "\u62A4\u817F\u677F \u53D1\u5E26 \u62A4\u8155 \u62A4\u819D \u62A4\u8E1D \u8BAD\u7EC3\u80CC\u5FC3 \u4FDD\u6696\u624B\u5957 \u901F\u5E72\u8863 \u8FD0\u52A8\u5934\u5E26 \u538B\u7F29\u88E4", "\u88AB\u4EBA\u85CF\u4E86\u8D77\u6765", "\u6211\u672C\u6765\u51C6\u5907\u7B49\u4ED6\u7B11\u4E86\u5C31\u62FF\u51FA\u6765", "\u5F53\u7740\u5927\u5BB6\u7684\u9762\u628A\u4E1C\u897F\u8FD8\u4E86", "\u6211\u627E\u4E86\u534A\u5C0F\u65F6\uFF0C\u6CA1\u89C9\u5F97\u597D\u7B11"],
-  ["\u8863\u7269", "\u8BAD", "\u767D\u886C\u886B \u8FDE\u5E3D\u886B \u7F8A\u6BDB\u886B \u4F11\u95F2\u88E4 \u5939\u514B \u7EAA\u5FF5\u886B \u98CE\u8863 \u8FD0\u52A8\u5916\u5957 \u56F4\u8116 \u65C5\u884C\u5E3D", "\u9001\u6D17\u56DE\u6765\u53D8\u6210\u4E86\u7C89\u8272", "\u7EA2\u889C\u5B50\u662F\u6211\u7684\uFF0C\u6211\u613F\u610F\u8D54", "\u4E70\u4E86\u540C\u6B3E\uFF0C\u8FD8\u9644\u4E86\u4E00\u888B\u5206\u8272\u6D17\u8863\u7247", "\u6211\u660E\u5929\u5C31\u8981\u7A7F\u7684"],
-  ["\u6570\u7801", "\u5BA4", "\u624B\u673A \u5E73\u677F\u7535\u8111 \u6E38\u620F\u673A \u76F8\u673A \u7535\u5B50\u4E66\u9605\u8BFB\u5668 \u84DD\u7259\u97F3\u7BB1 \u7B14\u8BB0\u672C\u7535\u8111 \u6295\u5F71\u4EEA \u8FD0\u52A8\u76F8\u673A \u638C\u4E0A\u5F55\u97F3\u673A", "\u88AB\u501F\u8D70\u540E\u6454\u88C2\u4E86\u5916\u58F3", "\u662F\u6211\u6454\u7684\uFF0C\u53EF\u90A3\u9053\u65E7\u5212\u75D5\u4E0D\u7B97\u6211\u7684\u5427", "\u4E3B\u52A8\u627F\u62C5\u4E86\u7EF4\u4FEE\u8D39", "\u8D54\u94B1\u4E5F\u5F97\u5148\u8BF4\u53E5\u5BF9\u4E0D\u8D77\u5427"],
-  ["\u968F\u8EAB", "\u65C5", "\u624B\u8868 \u6212\u6307 \u94A5\u5319\u4E32 \u94F6\u624B\u94FE \u8BC1\u4EF6\u5305 \u7EAA\u5FF5\u94A2\u7B14 \u76AE\u5939 \u773C\u955C\u76D2 \u9879\u94FE \u540A\u5760", "\u88AB\u88C5\u8FDB\u4E86\u522B\u4EBA\u7684\u884C\u674E\uFF0C\u5DEE\u70B9\u62A5\u5931", "\u6536\u62FE\u684C\u5B50\u65F6\u6211\u5168\u626B\u8FDB\u5305\u91CC\u4E86", "\u7FFB\u904D\u6240\u6709\u5939\u5C42\u624D\u628A\u4E1C\u897F\u4EA4\u8FD8", "\u6211\u6025\u5F97\u8FDE\u6302\u5931\u7535\u8BDD\u90FD\u62E8\u4E86"],
-  ["\u884C\u674E", "\u65C5", "\u767B\u673A\u7BB1 \u8FD0\u52A8\u5305 \u978B\u888B \u5355\u80A9\u5305 \u80CC\u5305 \u624B\u63D0\u888B \u53CC\u80A9\u5305 \u6D17\u6F31\u5305 \u65C5\u884C\u888B \u76F8\u673A\u5305", "\u88AB\u5E26\u4E0A\u4E86\u53E6\u4E00\u8F86\u8F66", "\u8F66\u4E0A\u6709\u4E24\u4E2A\u4E00\u6A21\u4E00\u6837\u7684\u5305", "\u81EA\u638F\u8170\u5305\u53EB\u8F66\u8FFD\u56DE\u4E86\u884C\u674E", "\u4ED6\u8FDE\u884C\u674E\u724C\u90FD\u6CA1\u770B"],
-  ["\u6536\u85CF", "\u5BA4", "\u624B\u529E \u6A21\u578B\u8F66 \u8FF7\u4F60\u7403\u573A \u62FC\u88C5\u98DE\u673A \u9650\u91CF\u73A9\u5076 \u6728\u96D5 \u76F8\u6846 \u9676\u74F7\u676F \u97F3\u4E50\u76D2 \u79EF\u6728\u57CE\u5821", "\u88AB\u62FF\u53BB\u62CD\u641E\u7B11\u89C6\u9891\uFF0C\u6454\u6389\u4E86\u4E00\u5757", "\u672C\u6765\u60F3\u9017\u7403\u8FF7\u5F00\u5FC3\u7684", "\u8BF7\u4EBA\u8865\u597D\u4E86\u7F3A\u53E3\uFF0C\u5220\u4E86\u89C6\u9891", "\u6211\u4E0D\u60F3\u770B\u5B83\u88AB\u5168\u7F51\u53D6\u7B11"],
-  ["\u4E50\u5668", "\u5BA4", "\u53E3\u7434 \u5409\u4ED6 \u5C24\u514B\u91CC\u91CC \u5C0F\u63D0\u7434 \u624B\u9F13 \u6728\u7B1B \u7535\u5B50\u7434 \u53E3\u98CE\u7434 \u6C99\u9524 \u5361\u6797\u5DF4\u7434", "\u88AB\u4EBA\u5077\u5077\u62FF\u53BB\u7ED9\u805A\u4F1A\u4F34\u594F", "\u6211\u4EE5\u4E3A\u4ED6\u4F1A\u559C\u6B22\u8FD9\u4E2A\u60CA\u559C", "\u628A\u4E50\u5668\u653E\u56DE\u539F\u5904\uFF0C\u8865\u4E86\u4E00\u5F20\u9053\u6B49\u5361", "\u501F\u53BB\u6F14\u51FA\u4E4B\u524D\u80FD\u4E0D\u80FD\u5148\u95EE\u6211"],
-  ["\u9910\u5177", "\u9910", "\u4FDD\u6E29\u676F \u5496\u5561\u676F \u9910\u76D2 \u968F\u884C\u676F \u642A\u74F7\u7F38 \u9A6C\u514B\u676F \u73BB\u7483\u676F \u6C34\u58F6 \u4FBF\u5F53\u76D2 \u8336\u676F", "\u88AB\u8D34\u4E0A\u4E86\u4E00\u4E2A\u96BE\u542C\u7684\u5916\u53F7", "\u6211\u4EE5\u4E3A\u4ED6\u4E5F\u559C\u6B22\u8FD9\u4E2A\u7EF0\u53F7", "\u628A\u8D34\u7EB8\u6495\u5E72\u51C0\uFF0C\u5411\u5927\u5BB6\u89E3\u91CA\u4E86\u6765\u7531", "\u6211\u5DF2\u7ECF\u8BF4\u8FC7\u4E0D\u559C\u6B22\u90A3\u4E2A\u79F0\u547C\u4E86"],
-  ["\u7167\u7247", "\u5BA4", "\u7AE5\u5E74\u7167 \u6BD5\u4E1A\u7167 \u5BB6\u5EAD\u5408\u5F71 \u8BC1\u4EF6\u7167 \u5A74\u513F\u7167 \u65C5\u884C\u7167 \u5A5A\u793C\u5408\u5F71 \u5165\u961F\u7167 \u65E7\u6821\u7167 \u7EC3\u7403\u65E7\u7167", "\u88AB\u505A\u6210\u4E86\u7FA4\u91CC\u7684\u8868\u60C5\u5305", "\u6211\u53EA\u53D1\u5728\u961F\u91CC\uFF0C\u6CA1\u6253\u7B97\u4F20\u51FA\u53BB", "\u5728\u7FA4\u91CC\u9010\u4E2A\u8054\u7CFB\u6536\u56FE\u7684\u4EBA\u5220\u9664\u526F\u672C", "\u6211\u5BB6\u4EBA\u4E0D\u60F3\u88AB\u4EBA\u8BAE\u8BBA"],
-  ["\u793C\u7269", "\u65C5", "\u9999\u6C34 \u793C\u76D2 \u4E1D\u5DFE \u624B\u5957 \u9886\u5E26 \u80F8\u9488 \u76AE\u5E26 \u6728\u68B3 \u53D1\u5939 \u9526\u76D2", "\u88AB\u4EBA\u5F53\u4F5C\u62BD\u5956\u793C\u54C1\u62C6\u5F00\u4E86", "\u5305\u88C5\u548C\u6D3B\u52A8\u5956\u54C1\u4E00\u6A21\u4E00\u6837", "\u627E\u6765\u793C\u54C1\u5E97\u91CD\u65B0\u5305\u597D", "\u6211\u8FD8\u600E\u4E48\u62FF\u5B83\u53BB\u9001\u4EBA"],
-  ["\u6218\u672F", "\u8BAD", "\u8BAD\u7EC3\u672C \u6218\u672F\u5939 \u8BB0\u53F7\u7B14 \u8BB0\u5206\u677F \u8BA1\u65F6\u5668 \u6807\u5FD7\u789F \u8BAD\u7EC3\u7403 \u53F7\u7801\u80CC\u5FC3 \u8BAD\u7EC3\u68AF \u5F39\u529B\u5E26", "\u88AB\u62FF\u53BB\u7ED9\u670B\u53CB\u529E\u6BD4\u8D5B\uFF0C\u6CA1\u6309\u65F6\u8FD8", "\u670B\u53CB\u7684\u6BD4\u8D5B\u62D6\u5230\u73B0\u5728\u8FD8\u6CA1\u7ED3\u675F", "\u9A6C\u4E0A\u53EB\u670B\u53CB\u628A\u5668\u6750\u9001\u56DE", "\u6211\u81EA\u5DF1\u7684\u52A0\u7EC3\u600E\u4E48\u529E"],
-  ["\u8BFB\u7269", "\u5BA4", "\u6F2B\u753B\u518C \u63A8\u7406\u5C0F\u8BF4 \u8DB3\u7403\u5E74\u9274 \u65C5\u884C\u65E5\u8BB0 \u753B\u518C \u98DF\u8C31 \u6444\u5F71\u96C6 \u81EA\u4F20 \u624B\u8D26 \u8BD7\u96C6", "\u88AB\u7FFB\u5F97\u6EE1\u662F\u6298\u89D2\uFF0C\u8FD8\u5199\u4E86\u6279\u6CE8", "\u6211\u4EE5\u4E3A\u90A3\u662F\u5927\u5BB6\u4F20\u770B\u7684\u526F\u672C", "\u4E70\u6765\u4E00\u672C\u65B0\u7684\uFF0C\u628A\u65E7\u672C\u4E5F\u8FD8\u4E86", "\u90A3\u672C\u91CC\u9762\u5939\u7740\u6211\u81EA\u5DF1\u7684\u7B14\u8BB0"],
-  ["\u62A4\u8EAB\u7B26", "\u8BAD", "\u5E78\u8FD0\u889C \u62A4\u8EAB\u7B26 \u65E7\u978B\u5E26 \u5E78\u8FD0\u786C\u5E01 \u7F16\u7EC7\u624B\u73AF \u7EA2\u7EF3 \u65E7\u53F7\u7801\u5E03 \u7EAA\u5FF5\u53D1\u5E26 \u5C0F\u5E03\u5076 \u6728\u724C", "\u88AB\u85CF\u8FDB\u4E86\u6559\u7EC3\u7684\u62BD\u5C49", "\u6211\u60F3\u770B\u770B\u4ED6\u662F\u4E0D\u662F\u771F\u90A3\u4E48\u8FF7\u4FE1", "\u966A\u4ED6\u53BB\u6559\u7EC3\u90A3\u513F\u53D6\u56DE\u4E86\u4E1C\u897F", "\u4ED6\u660E\u77E5\u9053\u8FD9\u5BF9\u6211\u6709\u591A\u91CD\u8981"],
-  ["\u624B\u5DE5", "\u5BA4", "\u7D20\u63CF \u6C34\u5F69\u753B \u526A\u7EB8 \u624B\u7ED8\u5730\u56FE \u6F2B\u753B\u539F\u7A3F \u4E66\u6CD5\u4F5C\u54C1 \u62FC\u8D34\u753B \u6D77\u62A5\u8349\u56FE \u7403\u8863\u8BBE\u8BA1\u56FE \u5F69\u94C5\u753B", "\u88AB\u5F53\u6210\u5E9F\u7EB8\u62FF\u53BB\u57AB\u684C\u811A", "\u6211\u53EA\u770B\u4E86\u80CC\u9762\u90A3\u4E00\u5806\u6F14\u7B97\u7EB8", "\u53D6\u51FA\u539F\u7A3F\uFF0C\u5E2E\u5FD9\u538B\u5E73\u88C5\u88F1", "\u6211\u753B\u4E86\u597D\u51E0\u4E2A\u665A\u4E0A"]
-], zones = {
-  \u9910: "\u961F\u5185\u98DF\u5802 \u8336\u6C34\u95F4 \u9910\u5385\u5305\u95F4 \u9152\u5E97\u9910\u5385 \u7403\u573A\u5496\u5561\u5385 \u5BBF\u820D\u53A8\u623F \u4FF1\u4E50\u90E8\u9910\u5427 \u8BAD\u7EC3\u57FA\u5730\u9910\u5385 \u98DF\u5802\u9732\u53F0 \u4F11\u606F\u5BA4\u9910\u684C\u65C1",
-  \u8BAD: "\u4E3B\u573A\u66F4\u8863\u5BA4 \u8BAD\u7EC3\u573A\u8FB9 \u5668\u6750\u5BA4 \u66F4\u8863\u5BA4\u8D70\u5ECA \u7406\u7597\u5BA4\u95E8\u53E3 \u5065\u8EAB\u623F \u5BA4\u5185\u8BAD\u7EC3\u9986 \u57FA\u5730\u6D17\u8863\u623F \u7403\u5458\u50A8\u7269\u533A \u8BAD\u7EC3\u9986\u8D70\u5ECA",
-  \u65C5: "\u5927\u5DF4\u8F66\u65C1 \u9152\u5E97\u524D\u53F0 \u673A\u573A\u5019\u8F66\u533A \u8F66\u7AD9\u5927\u5385 \u9152\u5E97\u5927\u5802 \u7403\u961F\u505C\u8F66\u573A \u4FF1\u4E50\u90E8\u5927\u95E8\u53E3 \u9152\u5E97\u7535\u68AF\u53E3 \u706B\u8F66\u7AD9\u68C0\u7968\u53E3 \u5927\u5DF4\u884C\u674E\u8231\u65C1",
-  \u5BA4: "\u961F\u5458\u4F11\u606F\u5BA4 \u6D3B\u52A8\u5BA4 \u5BBF\u820D\u5927\u5385 \u4FF1\u4E50\u90E8\u4F1A\u5BA2\u5385 \u7403\u961F\u653E\u6620\u5BA4 \u7403\u5458\u516C\u5BD3 \u8BBF\u5BA2\u4F11\u606F\u533A \u4FF1\u4E50\u90E8\u5C55\u5385 \u57FA\u5730\u4F11\u95F2\u533A \u4F1A\u8BAE\u5BA4",
-  \u5BB4: "\u793E\u533A\u793C\u5802 \u7403\u8FF7\u9152\u9986 \u6CB3\u8FB9\u9910\u5385 \u8001\u8857\u8336\u697C \u79C1\u623F\u83DC\u9986 \u9732\u5929\u82B1\u56ED \u5C0F\u5267\u573A \u4F1A\u6240\u9910\u5385 \u5C4B\u9876\u82B1\u56ED \u6D77\u9C9C\u9910\u9986",
-  \u5584: "\u793E\u533A\u7403\u573A \u5C0F\u5B66\u64CD\u573A \u5C11\u5E74\u5BAB \u5E02\u56FE\u4E66\u9986 \u4F53\u80B2\u516C\u56ED \u798F\u5229\u4E2D\u5FC3 \u5B66\u6821\u793C\u5802 \u8001\u7403\u573A \u57CE\u5E02\u5E7F\u573A \u516C\u76CA\u96C6\u5E02",
-  \u5174: "\u6D3B\u52A8\u4E2D\u5FC3 \u7403\u5458\u4FF1\u4E50\u90E8 \u6587\u5316\u9986 \u793E\u533A\u6D3B\u52A8\u5BA4 \u90BB\u91CC\u4F1A\u9986 \u9752\u5E74\u4E2D\u5FC3 \u57FA\u5730\u5C0F\u793C\u5802 \u521B\u610F\u5DE5\u574A \u4F11\u95F2\u4F1A\u6240 \u8857\u9053\u6587\u5316\u7AD9",
-  \u5A92: "\u65B0\u95FB\u53D1\u5E03\u5385 \u91C7\u8BBF\u533A \u4FF1\u4E50\u90E8\u76F4\u64AD\u95F4 \u6DF7\u5408\u91C7\u8BBF\u533A \u7535\u53F0\u5F55\u97F3\u5BA4 \u7535\u89C6\u6F14\u64AD\u5385 \u7403\u5458\u901A\u9053 \u4F53\u80B2\u9891\u9053\u76F4\u64AD\u95F4 \u65B0\u95FB\u4E2D\u5FC3 \u8F6C\u64AD\u8F66\u65C1"
-}, vocab = {
-  hobby: "\u56F4\u68CB \u8C61\u68CB \u98DE\u9556 \u684C\u4E0A\u8DB3\u7403 \u62FC\u56FE \u98DE\u884C\u68CB \u56FD\u9645\u8C61\u68CB \u53E3\u7434 \u6298\u7EB8 \u4E66\u6CD5 \u526A\u7EB8 \u624B\u5DE5\u6728\u96D5 \u63D2\u82B1 \u7D20\u63CF \u6C34\u5F69 \u6A21\u578B\u62FC\u88C5 \u65E7\u8863\u6539\u9020 \u62FC\u5E03 \u4E66\u7C4D\u88C5\u5E27 \u5373\u5174\u559C\u5267 \u9B54\u672F \u8C1C\u8BED \u8BD7\u6B4C\u6717\u8BF5 \u6570\u72EC \u6444\u5F71 \u624B\u51B2\u5496\u5561 \u8336\u827A \u8131\u53E3\u79C0 \u5409\u4ED6 \u5F39\u5531 \u4E50\u9AD8\u79EF\u6728 \u7535\u5F71\u914D\u97F3 \u7EB8\u724C\u620F\u6CD5 \u6CB9\u753B \u5FEB\u677F \u76F8\u58F0 \u9752\u82B1\u7ED8\u5236 \u6C99\u753B \u6F2B\u753B \u7C98\u571F\u5851\u5F62 \u7ED8\u672C\u521B\u4F5C \u8F6F\u7B14\u5B57 \u6728\u5076\u620F \u7AF9\u7F16 \u65E7\u7269\u4FEE\u8865 \u73E0\u7B97 \u5FC3\u7B97 \u901F\u5199 \u9EA6\u79C6\u753B \u76AE\u5F71\u620F \u62FC\u8C46 \u8F6F\u9676 \u9676\u827A \u7F16\u66F2 \u7AF9\u7B1B \u53E4\u5178\u97F3\u4E50\u9274\u8D4F \u53E3\u6280 \u6253\u51FB\u4E50 \u76AE\u5177\u5236\u4F5C \u56FD\u753B",
-  fans: "\u5C0F\u7403\u8FF7\u770B\u53F0\u5F00\u653E\u65E5 \u65E7\u7403\u8863\u4E49\u5356 \u76F2\u4EBA\u8DB3\u7403\u4F53\u9A8C\u65E5 \u6821\u56ED\u8BFB\u4E66\u4F1A \u5C11\u5E74\u8054\u961F\u9881\u5956\u793C \u9000\u5F79\u7403\u5458\u52DF\u6350\u4F1A \u793E\u533A\u6148\u5584\u62CD\u5356 \u5C11\u5E74\u5B88\u95E8\u5458\u89C1\u9762\u4F1A \u516C\u76CA\u732E\u4E66\u6D3B\u52A8 \u513F\u7AE5\u7ED8\u753B\u5C55 \u7403\u8FF7\u6444\u5F71\u5C55 \u793E\u533A\u6025\u6551\u8BFE\u5802 \u65E7\u7403\u573A\u4FEE\u7F2E\u52DF\u6B3E \u6B8B\u969C\u7403\u8FF7\u89C2\u8D5B\u4F53\u9A8C \u5931\u7269\u8BA4\u9886\u6D3B\u52A8 \u9752\u5C11\u5E74\u53CD\u9738\u51CC\u8BB2\u5EA7 \u4E49\u5DE5\u8868\u5F70\u4F1A \u6821\u56ED\u4F53\u80B2\u8282 \u513F\u7AE5\u8282\u76EE\u5F55\u5236 \u516C\u76CA\u914D\u97F3\u4F1A \u7403\u8FF7\u6545\u4E8B\u5206\u4EAB\u4F1A \u793E\u533A\u8054\u8D5B\u62BD\u7B7E \u7403\u573A\u5386\u53F2\u5C55\u89C8 \u8D5B\u5B63\u76F8\u518C\u7B7E\u552E\u4F1A \u8001\u7403\u8FF7\u8336\u8BDD\u4F1A \u5C0F\u8BB0\u8005\u63D0\u95EE\u4F1A \u5C0F\u7403\u7AE5\u9009\u62D4\u65E5 \u793E\u533A\u7403\u8863\u4FEE\u8865\u65E5 \u65B0\u4EBA\u6B22\u8FCE\u4F1A \u6148\u5584\u5408\u5531\u6392\u7EC3",
-  gather: "\u751F\u65E5\u5BB4 \u7403\u573A\u7FFB\u65B0\u7B54\u8C22\u5BB4 \u4E54\u8FC1\u5BB4 \u8001\u8857\u574A\u805A\u9910 \u8001\u53CB\u91CD\u805A \u5BB6\u5EAD\u805A\u4F1A \u65B0\u5E97\u5F00\u4E1A\u5BB4 \u7403\u8FF7\u4F1A\u5468\u5E74\u5BB4 \u5BB6\u4E61\u83DC\u54C1\u9274\u4F1A \u540C\u5B66\u4F1A \u65B0\u4E66\u9996\u53D1\u5BB4 \u7403\u8FF7\u520A\u7269\u521B\u520A\u5BB4 \u6444\u5F71\u5C55\u7B54\u8C22\u4F1A \u4E50\u961F\u9996\u6F14\u5E86\u529F\u5BB4 \u4E49\u5356\u7B54\u8C22\u4F1A \u4E2A\u4EBA\u753B\u5C55\u5F00\u5E55\u9152\u4F1A \u7403\u8FF7\u5408\u5531\u56E2\u805A\u4F1A \u5BB6\u4EBA\u5BFF\u5BB4 \u65B0\u4EBA\u6B22\u8FCE\u5BB4 \u793E\u533A\u5FD7\u613F\u8005\u805A\u9910",
-  food: "\u9C7C\u4E38\u6C64 \u70E4\u9C7C \u83E0\u841D\u996D \u7117\u571F\u8C46 \u8611\u83C7\u6C64 \u70E4\u7389\u7C73 \u5976\u6CB9\u7096\u83DC \u84B8\u997A \u9762\u5305\u5E03\u4E01 \u6D77\u9C9C\u996D \u8471\u6CB9\u9762 \u624B\u64C0\u9762 \u571F\u8C46\u6CE5 \u756A\u8304\u725B\u8169 \u7C9F\u7C73\u7FB9 \u6E05\u84B8\u9C7C \u725B\u8089\u9762 \u86CB\u5305\u996D \u5496\u55B1\u996D \u70E4\u7F8A\u6392 \u6C34\u679C\u8336 \u7CEF\u7C73\u7CD5 \u829D\u58EB\u5377 \u7EA2\u7CD6\u7CCD\u7C91 \u9999\u8349\u5E03\u4E01 \u6842\u82B1\u51BB \u7CD6\u6C34 \u51B0\u7C89 \u7126\u7CD6\u5E03\u4E01 \u9E21\u86CB\u4ED4 \u67E0\u6AAC\u631E \u871C\u8C46\u51B0 \u9EBB\u85AF \u8C46\u82B1 \u70E4\u82F9\u679C \u8292\u679C\u51B0 \u5976\u6CB9\u6CE1\u8299 \u70ED\u725B\u5976 \u5976\u6CB9\u86CB\u7CD5 \u674F\u4EC1\u8336",
-  night: "\u8F66\u94A5\u5319\u843D\u5728\u4E86\u5305\u95F4\u91CC \u672B\u73ED\u8F66\u63D0\u524D\u6536\u4E86 \u4E24\u4E2A\u4EBA\u90FD\u8BB0\u9519\u4E86\u96C6\u5408\u5730\u70B9 \u8F66\u5728\u534A\u9053\u629B\u951A\u4E86 \u53EB\u6765\u7684\u8F66\u5F00\u5230\u4E86\u540C\u540D\u7684\u53E6\u4E00\u5BB6\u5E97 \u4ED6\u7559\u4E0B\u6765\u5E2E\u5FD9\u6E05\u573A \u4ED6\u88AB\u4E00\u7FA4\u8981\u5408\u5F71\u7684\u7403\u8FF7\u56F4\u4F4F\u4E86 \u56DE\u7A0B\u78B0\u4E0A\u4E86\u5927\u5835\u8F66 \u4ED6\u7B54\u5E94\u7ED9\u6BCF\u4E2A\u5B69\u5B50\u90FD\u7B7E\u540D \u4ED6\u628A\u5916\u5957\u843D\u5728\u4E86\u5EA7\u4F4D\u4E0A\u53C8\u6298\u56DE\u53BB\u53D6",
-  family: "\u966A\u5BB6\u4EBA\u505A\u68C0\u67E5 \u53C2\u52A0\u4EB2\u59D0\u59D0\u7684\u5A5A\u793C \u56DE\u8001\u5BB6\u53C2\u52A0\u5BB6\u5EAD\u805A\u4F1A \u5E2E\u7236\u6BCD\u642C\u5BB6 \u53BB\u673A\u573A\u63A5\u591A\u5E74\u672A\u89C1\u7684\u4EB2\u4EBA \u966A\u5BB6\u4EBA\u529E\u8BC1\u4EF6 \u966A\u7236\u4EB2\u53C2\u52A0\u9000\u4F11\u4EEA\u5F0F \u5E2E\u6BCD\u4EB2\u7167\u6599\u65B0\u5E97 \u53C2\u52A0\u5F1F\u5F1F\u7684\u6BD5\u4E1A\u5178\u793C \u56DE\u5BB6\u4FEE\u6F0F\u6C34\u7684\u623F\u5B50",
-  media: "\u66F4\u8863\u5BA4\u91CC\u8C01\u8BF4\u4E86\u7B97 \u8C01\u7684\u85AA\u6C34\u6700\u503C\u5F97\u6DA8 \u4FF1\u4E50\u90E8\u8BE5\u628A\u94B1\u82B1\u5728\u54EA\u513F \u8C01\u8BE5\u591A\u8E22\u51E0\u573A \u4E3B\u6559\u7EC3\u6700\u4FE1\u4EFB\u8C01 \u8D5B\u524D\u8C01\u6700\u7D27\u5F20 \u8C01\u8BE5\u4EE3\u8868\u7403\u961F\u53D1\u8A00 \u4ECA\u5E74\u8C01\u6700\u8BA9\u4EBA\u610F\u5916 \u8C01\u7684\u8BAD\u7EC3\u6700\u8BA4\u771F \u8C01\u662F\u66F4\u8863\u5BA4\u91CC\u6700\u6709\u8DA3\u7684\u4EBA"
-};
-for (let d of [zones, vocab]) for (let k in d) d[k] = d[k].split(" ");
-var assets = { zones, vocab, rows: rows.map(([key2, z, items, incident2, excuse, fix, why]) => ({ key: key2, z, items: items.split(" "), incident: incident2, excuse, fix, why })) };
-
 // src/game/data/player-entities.js
 var OBEY_COACHABILITY = Object.freeze({ "-2": 0.15, "-1": 0.35, 0: 0.55, 1: 0.75, 2: 0.92 });
 function entity({
@@ -815,16 +772,16 @@ function strength(s2, club2) {
   }).sort((a, b) => b - a);
   return (rank(!0)[0] || 0) + rank(!1).slice(0, 10).reduce((a, b) => a + b, 0);
 }
-function buildWorld(names2, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, mode = "classic", worldId = id() } = {}) {
+function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, mode = "classic", worldId = id() } = {}) {
   let rng2 = seeded(seed), people = {}, contracts = {}, clubs2 = [], random2 = mode === "random", levels2 = [-1, 0, 0, -1, 1, 0, 1, -1, 0, 1];
   if (random2) for (let i = 9; i; i--) {
     let j = Math.floor(rng2() * (i + 1));
     [levels2[i], levels2[j]] = [levels2[j], levels2[i]];
   }
-  for (let c = 0; c < names2.length; c++) {
+  for (let c = 0; c < names.length; c++) {
     let boss = "coach-" + c, shirts = [], numbers = {};
     people[boss] = { id: boss, job: "coach", name: c === club2 ? coach.trim().slice(0, 18) || "\u6797\u6559\u7EC3" : ["\u987E\u950B", "\u848B\u6850", "\u9646\u5B81", "\u6C88\u6BC5", "\u90B1\u96E8", "\u5E84\u94ED", "\u5B8B\u51E1", "\u90ED\u777F", "\u6C6A\u6D69", "\u65B9\u54F2"][c], born: 1980 - c + "-01-01", nationality: "\u4E2D\u56FD", profile: profile(c), human: c === club2 }, contracts[boss] = { club: c, wageK: 0, job: "coach" };
-    let team2 = { id: c, name: names2[c], boss, shirts, numbers, youth: [], balance: 3e4, ledger: [], staff: [], target: 5, operations: "normal" };
+    let team2 = { id: c, name: names[c], boss, shirts, numbers, youth: [], balance: 3e4, ledger: [], staff: [], target: 5, operations: "normal" };
     clubs2.push(team2);
     for (let n = 1; n <= 18; n++) {
       let reserve = n > 16, tmpl = reserve ? [2, 4][n - 17] : n, src = clubPlayer(c, tmpl), { side, num, wageK, age: years4, ...raw } = src, uid = reserve ? "reserve-" + c + "-" + n : src.entityId, attributes2 = src.attributes.map((x, i) => {
@@ -923,11 +880,11 @@ function initPlayer(s2, p, c, i) {
   p.aim ??= seed % 5, p.life ??= [], p.special ??= hash("star" + seed) % 9 === 0 ? signature(p) : null, contract.since ??= c == null ? s2.season : s2.season - Math.min(Math.max(0, years(s2, p) - 18), seed % 7), contract.until ??= s2.season + seed % 3;
 }
 function scout(s2, g, kind = "market", bonus = 0) {
-  let world = s2.world, n = ++world.sequence, rng2 = random(s2, kind + "/" + n), y = kind === "draft" || kind === "youth", num = [[1, 16], [2, 3, 4, 5, 15], [6, 7, 8, 13], [9, 10, 11, 12, 14]][g], pick2 = (a) => a[Math.floor(rng2() * a.length)], tmpl = pick2(num), base = clubPlayer(Math.floor(rng2() * 10), tmpl), ageNow = y ? 17 + Math.floor(rng2() * 3) : 20 + Math.floor(rng2() * 11), name;
+  let world = s2.world, n = ++world.sequence, rng2 = random(s2, kind + "/" + n), y = kind === "draft" || kind === "youth", num = [[1, 16], [2, 3, 4, 5, 15], [6, 7, 8, 13], [9, 10, 11, 12, 14]][g], pick3 = (a) => a[Math.floor(rng2() * a.length)], tmpl = pick3(num), base = clubPlayer(Math.floor(rng2() * 10), tmpl), ageNow = y ? 17 + Math.floor(rng2() * 3) : 20 + Math.floor(rng2() * 11), name;
   do
-    name = pick2(familyNames) + pick2(first) + pick2(final);
+    name = pick3(familyNames) + pick3(first) + pick3(final);
   while (Object.values(world.people).some((p2) => p2.name === name));
-  let id2 = "gen-" + n, attrs = base.attributes.map((x, i) => clamp(i === 9 ? x + pick2([-1, 0, 0, 1]) : x + pick2([-1, -1, 0, 0, 1]) - (y ? 1 : 0) + (rng2() < bonus * 0.1 ? 1 : 0), 1, 10)), style = Object.fromEntries(Object.entries(base.preferences).map(([k, x]) => [k, clamp(x + pick2([-1, 0, 0, 1]), -2, 2)])), p = {
+  let id2 = "gen-" + n, attrs = base.attributes.map((x, i) => clamp(i === 9 ? x + pick3([-1, 0, 0, 1]) : x + pick3([-1, -1, 0, 0, 1]) - (y ? 1 : 0) + (rng2() < bonus * 0.1 ? 1 : 0), 1, 10)), style = Object.fromEntries(Object.entries(base.preferences).map(([k, x]) => [k, clamp(x + pick3([-1, 0, 0, 1]), -2, 2)])), p = {
     ...base,
     id: id2,
     entityId: id2,
@@ -937,7 +894,7 @@ function scout(s2, g, kind = "market", bonus = 0) {
     nationality: "\u4E2D\u56FD",
     attributes: attrs,
     preferences: style,
-    portrait: [pick2([0, 1]), pick2(num)],
+    portrait: [pick3([0, 1]), pick3(num)],
     skills: defaultPlayerSkills(tmpl, g === 0),
     aim: Math.floor(rng2() * 5)
   };
@@ -980,8 +937,8 @@ function cleanPool(s2) {
 // src/game/competition/people.js
 var staffRoles = [["\u52A9\u6559", "\u63D0\u4F9B\u9002\u5408\u672C\u8F6E\u7684\u9996\u53D1\u5EFA\u8BAE\uFF0C\u6C34\u5E73\u8D8A\u9AD8\u8D8A\u80FD\u517C\u987E\u4F53\u80FD\u548C\u4F4D\u7F6E"], ["\u7403\u63A2", "\u63D0\u4F9B\u66F4\u591A\u7B26\u5408\u7403\u961F\u9700\u8981\u7684\u5F15\u63F4\u5EFA\u8BAE"], ["\u57F9\u517B\u5E08", "\u91CD\u8981\u7ECF\u5386\u66F4\u5BB9\u6613\u5E26\u6765\u7A81\u7834"], ["\u961F\u533B", "\u75B2\u60EB\u7403\u5458\u66F4\u5BB9\u6613\u5728\u4F11\u6574\u4E8B\u4EF6\u4E2D\u6062\u590D"], ["\u4F53\u80FD\u6559\u7EC3", "\u964D\u4F4E\u8FDE\u7EED\u4F5C\u6218\u540E\u51FA\u73B0\u989D\u5916\u75B2\u52B3\u7684\u98CE\u9669"]];
 function staffMember(s2, c, i, level) {
-  let id2 = "staff-" + c + "-" + i + "-" + s2.season + "-" + (s2.requests?.length || 0), h = hash(id2 + s2.world.seed), names2 = new Set(Object.values(s2.world.people).map((p2) => p2.name)), name;
-  for (let n = 0; !name || names2.has(name); n++) {
+  let id2 = "staff-" + c + "-" + i + "-" + s2.season + "-" + (s2.requests?.length || 0), h = hash(id2 + s2.world.seed), names = new Set(Object.values(s2.world.people).map((p2) => p2.name)), name;
+  for (let n = 0; !name || names.has(name); n++) {
     let k = h + n;
     name = "\u5F90\u5415\u5434\u6BB7\u8C22\u90D1\u9648\u7AE5\u9A6C\u5218\u675C\u94B1\u6C88\u5468\u9F50"[k % 15] + ["\u7ACB", "\u96E8\u65B0", "\u97E6", "\u742A", "\u5EB7", "\u821F", "\u6BC5", "\u5929\u5B87", "\u96E8", "\u4E50", "\u598D", "\u5411\u5317", "\u5C0F\u677E"][Math.floor(k / 15) % 13] + (n >= 195 ? String(n) : "");
   }
@@ -1006,15 +963,15 @@ function teamCare(s2, c, ids) {
     !p || p.debut || (p.debut = s2.season, memory(s2, id2, "\u9996\u6B21\u4EE3\u8868" + club(s2, c).name + "\u51FA\u6218\u672C\u751F\u6DAF\u7684\u6B63\u5F0F\u6BD4\u8D5B"));
   }
 }
-function seasonEnd(s2, rows3) {
+function seasonEnd(s2, rows) {
   let all = s2.world.clubs;
-  for (let [i, r] of rows3.entries()) {
+  for (let [i, r] of rows.entries()) {
     let t = all[r.club];
     if (t.id === s2.club || i + 1 < t.target + 3) continue;
     let old = s2.world.people[t.boss];
     if (random(s2, "dismiss" + r.club)() > 0.55) continue;
-    let id2 = "coach-" + s2.season + "-" + t.id + "-new", rng2 = random(s2, id2), name = "\u5ED6\u6B27\u96F7\u6881\u9646\u6D2A\u5EB7\u4E01\u7530\u718A"[t.id] + ["\u77E5\u884C", "\u4E50\u5B89", "\u5B63\u5E73", "\u5C11\u950B", "\u5353", "\u7693", "\u6EE8", "\u65B0\u5B87"][Math.floor(rng2() * 8)], profile3 = { ...old.profile, style: (old.profile.style + 1 + Math.floor(rng2() * 5)) % 6 };
-    s2.world.people[id2] = { ...old, id: id2, name, born: 1984 + s2.season + "-01-01", profile: profile3 }, s2.world.contracts[id2] = { ...s2.world.contracts[t.boss] }, old.job = "retired", delete s2.world.contracts[t.boss], t.boss = id2, s2.world.changes.push({ season: s2.season, c: t.id, prior: old.id, name: old.name, detail: t.name + " \u7531" + name + "\u63A5\u66FF" + old.name }), s2.world.changes = s2.world.changes.slice(-30), eventLog(s2, t.id, "\u6362\u5E05", null, "\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D\uFF0C" + name + " \u63A5\u66FF " + old.name);
+    let id2 = "coach-" + s2.season + "-" + t.id + "-new", rng2 = random(s2, id2), name = "\u5ED6\u6B27\u96F7\u6881\u9646\u6D2A\u5EB7\u4E01\u7530\u718A"[t.id] + ["\u77E5\u884C", "\u4E50\u5B89", "\u5B63\u5E73", "\u5C11\u950B", "\u5353", "\u7693", "\u6EE8", "\u65B0\u5B87"][Math.floor(rng2() * 8)], profile2 = { ...old.profile, style: (old.profile.style + 1 + Math.floor(rng2() * 5)) % 6 };
+    s2.world.people[id2] = { ...old, id: id2, name, born: 1984 + s2.season + "-01-01", profile: profile2 }, s2.world.contracts[id2] = { ...s2.world.contracts[t.boss] }, old.job = "retired", delete s2.world.contracts[t.boss], t.boss = id2, s2.world.changes.push({ season: s2.season, c: t.id, prior: old.id, name: old.name, detail: t.name + " \u7531" + name + "\u63A5\u66FF" + old.name }), s2.world.changes = s2.world.changes.slice(-30), eventLog(s2, t.id, "\u6362\u5E05", null, "\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D\uFF0C" + name + " \u63A5\u66FF " + old.name);
   }
 }
 
@@ -1051,8 +1008,8 @@ function remember(s2, id2, detail = "", fixture = "") {
   return !0;
 }
 var powerRank = (s2, club2) => 1 + s2.strength.filter((x) => x > s2.strength[club2]).length;
-function coachOfYear(s2, rows3) {
-  return rows3.slice(0, 3).map((r, i) => ({ club: r.club, gain: powerRank(s2, r.club) - i - 1 })).reduce((best, r) => r.gain > best.gain ? r : best).club;
+function coachOfYear(s2, rows) {
+  return rows.slice(0, 3).map((r, i) => ({ club: r.club, gain: powerRank(s2, r.club) - i - 1 })).reduce((best, r) => r.gain > best.gain ? r : best).club;
 }
 
 // src/game/competition/director.js
@@ -1170,8 +1127,8 @@ function experience(s2, c, ids) {
     let p = s2.world.people[id2], v = s2.stats[id2];
     if (!v) continue;
     v.goals && !p.firstGoal && (p.firstGoal = s2.season, memory(s2, id2, "\u751F\u6DAF\u9996\u7403 \xB7 " + club(s2, c).name));
-    let mark4 = v.goals >= 7 ? "\u5355\u5B63\u6253\u5165\u4E03\u7403" : v.assists >= 5 ? "\u5355\u5B63\u4E94\u6B21\u52A9\u653B" : null;
-    mark4 && p.mark !== s2.season && (p.mark = s2.season, breakthrough(s2, p, c, mark4));
+    let mark3 = v.goals >= 7 ? "\u5355\u5B63\u6253\u5165\u4E03\u7403" : v.assists >= 5 ? "\u5355\u5B63\u4E94\u6B21\u52A9\u653B" : null;
+    mark3 && p.mark !== s2.season && (p.mark = s2.season, breakthrough(s2, p, c, mark3));
   }
 }
 function closeRound(s2, w) {
@@ -1317,15 +1274,11 @@ function availableEnergyById(s2, w, uid) {
 function banById(s2, kind, uid) {
   return uid ? s2.life?.people?.[uid]?.out && s2.weeks.some((w) => w.kind === kind && w.games.some((g) => g.id === s2.life.people[uid].out && !g.result)) ? 1 : s2.discipline[kind + "/" + uid]?.ban || 0 : 0;
 }
-function ban(s2, kind, club2, numOrUid) {
-  let uid = personId(s2, club2, numOrUid);
-  return banById(s2, kind, uid);
-}
 function buildMatchdayStarters(s2, w, club2, preferred) {
   let t = s2.world.clubs[club2], people = s2.world.people, covers = (s2.cover || []).filter((x) => x.c === club2).map((x) => x.uid), available = [...t.shirts, ...covers].filter((uid) => !banById(s2, w.kind, uid)), picked = [];
   for (let slot2 = 0; slot2 < 11; slot2++) {
-    let choices = available.filter((uid) => !picked.includes(uid)), wantGk = slot2 === 0, pick2 = choices.find((uid) => uid === preferred[slot2] && isKeeper(people[uid]) === wantGk) ?? choices.filter((uid) => isKeeper(people[uid]) === wantGk && !preferred.includes(uid)).sort((a, b) => availableEnergyById(s2, w, b) - availableEnergyById(s2, w, a))[0] ?? choices.find((uid) => isKeeper(people[uid]) === wantGk) ?? choices[0];
-    pick2 != null && picked.push(pick2);
+    let choices = available.filter((uid) => !picked.includes(uid)), wantGk = slot2 === 0, pick3 = choices.find((uid) => uid === preferred[slot2] && isKeeper(people[uid]) === wantGk) ?? choices.filter((uid) => isKeeper(people[uid]) === wantGk && !preferred.includes(uid)).sort((a, b) => availableEnergyById(s2, w, b) - availableEnergyById(s2, w, a))[0] ?? choices.find((uid) => isKeeper(people[uid]) === wantGk) ?? choices[0];
+    pick3 != null && picked.push(pick3);
   }
   return picked;
 }
@@ -1373,7 +1326,7 @@ function prepare(s2, w) {
       }
   syncMatchday(s2, w), s2.prepared = w.kind + "-" + w.round;
 }
-function advanceDate(s2, rows3) {
+function advanceDate(s2, rows) {
   let w = firstOpen(s2);
   return !w || waiting(s2) || s2.draft.active || blocked(s2) || !s2.trialLife && !advanceLife(s2, w) ? !1 : (s2.day = matchDay(w), s2.prepared !== w.kind + "-" + w.round && prepare(s2, w), !0);
 }
@@ -1390,8 +1343,8 @@ function afterGame(s2, w, f, table3, next2) {
   }
   if (w.games.every((g) => g.away === null || g.result)) {
     if (w.kind === "league" && w.round === 18) {
-      let rows3 = table3(s2);
-      rows3.forEach((row2, i) => {
+      let rows = table3(s2);
+      rows.forEach((row2, i) => {
         let t = s2.world.clubs[row2.club];
         if (pay2(t, s2.day, "\u8054\u8D5B\u6392\u540D\u5956\u91D1", (10 - i) * 250), i < t.target && pay2(t, s2.day, "\u8FBE\u6210\u8D5B\u5B63\u76EE\u6807", t.operations === "push" ? 5e3 : 2e3), t.debt > 0 && t.balance > 3e3) {
           let due = Math.min(t.balance - 3e3, t.debt);
@@ -1399,7 +1352,7 @@ function afterGame(s2, w, f, table3, next2) {
         }
         t.balance > 32e3 && pay2(t, s2.day, "\u8463\u4E8B\u4F1A\u63D0\u53D6\u8D85\u989D\u7ED3\u4F59\u7684 60%", -Math.floor((t.balance - 32e3) * 0.6));
       });
-      let place = rows3.findIndex((t) => t.club === self) + 1;
+      let place = rows.findIndex((t) => t.club === self) + 1;
       message(s2, "summary", "\u8463\u4E8B\u4F1A\u8D5B\u5B63\u8BC4\u4F30", "\u8054\u8D5B\u7B2C " + place + " \u540D\uFF0C" + (place <= s2.world.clubs[self].target ? "\u5DF2\u8FBE\u6210\u76EE\u6807\uFF0C\u5956\u91D1\u5DF2\u5165\u8D26\u3002" : "\u672A\u5B8C\u6210\u672C\u8D5B\u5B63\u76EE\u6807\u3002") + " \u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u6765\u81EA" + s2.world.clubs[s2.best].name + "\u3002");
     }
     next2 || message(s2, "end", "\u672C\u8D5B\u5B63\u7ED3\u675F", "\u6210\u7EE9\u548C\u6536\u652F\u5DF2\u7ED3\u7B97\u3002\u8FDB\u5165\u65B0\u8D5B\u5B63\u540E\uFF0C\u4ECD\u5C06\u6267\u6559\u5F53\u524D\u7403\u961F\u3002");
@@ -1409,1921 +1362,2500 @@ function restoreCover(s2, w) {
   s2.cover = [], s2.matchday = null;
 }
 
-// src/game/competition/life.js
-var { zones: zones2, vocab: vocab2, rows: rows2 } = assets, rng = (...a) => seeded(hash(a.join("|"))), take = (a, R) => a[Math.floor(R() * a.length)], p5 = (x) => clamp(Math.round((x - 50) / 20), -2, 2) || 0, rel = (s2, a, b) => p5(bond(s2, a, b));
-function createLife() {
-  return { people: {}, history: [], open: [], seen: {}, last: {}, pair: {}, calls: [], used: {}, stats: {}, serial: 0 };
-}
-function profile2(L, s2, id2) {
-  if (L.people[id2]) return L.people[id2];
-  let p = s2.world.people[id2], R = rng("persona", id2, s2.world.seed), f = () => Math.floor(R() * 5) - 2, attitude = p.preferences?.xObey;
-  return L.people[id2] = { name: p.name, firm: f(), direct: f(), care: f(), aim: p.aim != null ? p.aim - 2 : f(), duty: Number.isFinite(attitude) ? clamp(Math.round(attitude), -2, 2) : f(), hobby: take(vocab2.hobby, R), scars: {}, gear: [], weddings: 0, rest: 0, meet: [], lastAction: -99 };
-}
-function prepareLife(L, s2) {
-  for (let t of s2.world.clubs)
-    if (!(L.focus != null && L.focus !== t.id)) {
-      for (let [id2, role, name] of [["board", "\u8463\u4E8B\u957F", ["\u9AD8\u6587\u7965", "\u5434\u4E91\u6749", "\u91D1\u656C\u4E4B", "\u7AE5\u5353\u5BD2", "\u859B\u9773", "\u827E\u5357", "\u5B89\u6B63\u5CA9", "\u6797\u51E1\u6C5F", "\u4E01\u53EF\u4E00", "\u6E29\u5C11\u4E91"][t.id]], ["fans", "\u7403\u8FF7\u4F1A\u4EE3\u8868", ["\u5B8B\u84C9", "\u738B\u5C0F\u6EE1", "\u5F20\u5411\u9633", "\u6C5F\u60A6", "\u4E01\u53CC", "\u5B5F\u826F", "\u9648\u6B4C", "\u9646\u9F50", "\u65B9\u7F07", "\u9AD8\u6210"][t.id]]]) {
-        let key2 = id2 + t.id;
-        s2.world.people[key2] ??= { id: key2, job: role, name };
-      }
-      for (let id2 of [...t.shirts, t.boss, ...t.staff.map((x) => x.id), "board" + t.id, "fans" + t.id]) profile2(L, s2, id2);
-    }
-}
-function change(L, s2, e, a, b, by) {
-  let was = rel(s2, a, b), now = clamp(was + by, -2, 2);
-  now !== was && (link(s2, a, b, now * 20 + 50 - bond(s2, a, b), e.title), e.effects.push({ a, b, was, now }));
-}
-var responses = {
-  \u7269\u54C1: ["\u5F53\u9762\u628A\u4E8B\u60C5\u8BF4\u6E05\u695A\uFF0C\u8BF7\u5F53\u4E8B\u4EBA\u8865\u6551", "\u5148\u542C\u53CC\u65B9\u5355\u72EC\u89E3\u91CA\uFF0C\u4EA4\u7ED9\u52A9\u6559\u534F\u8C03", "\u8BA9\u4E24\u4E2A\u4EBA\u81EA\u5DF1\u5904\u7406"],
-  \u805A\u9910: ["\u4E24\u4EBA\u90FD\u53BB\uFF0C\u7EA6\u597D\u56DE\u7A0B\u65F6\u95F4", "\u8BF7\u7403\u8FF7\u4F1A\u628A\u6D3B\u52A8\u6539\u6210\u5348\u9910", "\u6211\u53BB\u89C1\u7403\u8FF7\uFF0C\u4E24\u540D\u7403\u5458\u7559\u961F"],
-  \u516C\u76CA: ["\u8BA9\u4E24\u4EBA\u81EA\u5DF1\u5B89\u6392\u5206\u5DE5", "\u628A\u4E3B\u8BB2\u673A\u4F1A\u4EA4\u7ED9\u540E\u8005", "\u6539\u8BF7\u52A9\u6559\u5E26\u961F\u53C2\u52A0"],
-  \u5174\u8DA3: ["\u8BA9\u4E24\u4EBA\u4E00\u8D77\u4E3B\u6301", "\u7531\u53D1\u8D77\u4EBA\u6765\u4E3B\u6301", "\u8BF7\u4E24\u4E2A\u4EBA\u8F6E\u6D41\u5E26\u4E00\u573A"],
-  \u91C7\u8BBF: ["\u4E00\u8D77\u51FA\u9762\u89E3\u91CA", "\u8BA9\u5F53\u4E8B\u4EBA\u81EA\u5DF1\u6F84\u6E05", "\u8BF7\u52A9\u6559\u51FA\u9762\u4FDD\u62A4\u961F\u5458"],
-  \u5BB6\u4E8B: ["\u6279\u51C6\u8BF7\u5047\uFF0C\u5B89\u6392\u961F\u53CB\u9876\u73ED", "\u5148\u8BF7\u961F\u53CB\u534F\u8C03\u65F6\u95F4", "\u4E0D\u540C\u610F\u7F3A\u5E2D\uFF0C\u8BF7\u672C\u4EBA\u51B3\u5B9A"],
-  \u5A5A\u793C: ["\u51C6\u5047\uFF0C\u4E0D\u7528\u8D76\u56DE\u6765", "\u5B89\u6392\u8F66\u63A5\u9001\uFF0C\u4E89\u53D6\u4E24\u5934\u517C\u987E", "\u5E0C\u671B\u4ED6\u8C03\u6574\u5A5A\u671F\uFF0C\u4E0D\u5F3A\u8FEB"],
-  \u8EAB\u4F53: ["\u91C7\u7EB3\u961F\u533B\u5EFA\u8BAE\uFF0C\u51CF\u91CF\u8BAD\u7EC3", "\u5148\u590D\u67E5\u518D\u51B3\u5B9A", "\u6309\u7167\u5E73\u65F6\u7684\u5B89\u6392\u8BAD\u7EC3"],
-  \u673A\u4F1A: ["\u627F\u8BFA\u4E0B\u4E00\u6B21\u6709\u8D44\u683C\u53C2\u8D5B\u65F6\u8BA9\u4ED6\u51FA\u573A", "\u627F\u8BFA\u63A5\u4E0B\u6765\u4E24\u6B21\u6709\u8D44\u683C\u53C2\u8D5B\u65F6\u81F3\u5C11\u51FA\u573A\u4E00\u6B21", "\u5766\u767D\u8BF4\u76EE\u524D\u65E0\u6CD5\u4FDD\u8BC1\u4E0A\u573A"],
-  \u7EED\u7EA6: ["\u4ECA\u5929\u5C31\u5411\u8463\u4E8B\u957F\u4E3E\u8350", "\u8BF7\u8463\u4E8B\u957F\u548C\u672C\u4EBA\u9762\u8C08", "\u4E0D\u4E88\u4E3E\u8350\uFF0C\u4FDD\u7559\u6B63\u5E38\u7EED\u7EA6\u7A0B\u5E8F"],
-  \u544A\u522B: ["\u8BA9\u4E24\u4E2A\u961F\u53CB\u4E00\u8D77\u6253\u4E2A\u7535\u8BDD", "\u9080\u8BF7\u4ED6\u804A\u804A\u63A5\u4E0B\u6765\u7684\u5206\u5DE5", "\u8BA9\u4ED6\u81EA\u5DF1\u6D88\u5316"],
-  \u95EA\u5149: ["\u8BA9\u7403\u5458\u81EA\u5DF1\u9009\u4E00\u4EF6\u4E1C\u897F\u7559\u4F5C\u7EAA\u5FF5", "\u8BF7\u642D\u6863\u4E00\u8D77\u63A5\u53D7\u91C7\u8BBF", "\u7ED9\u5E55\u540E\u961F\u53CB\u4E00\u6B21\u516C\u5F00\u81F4\u8C22"],
-  \u4F4E\u8C37: ["\u7ED9\u4ED6\u5355\u72EC\u770B\u5F55\u50CF", "\u8BF7\u961F\u53CB\u966A\u4ED6\u52A0\u7EC3", "\u7ED9\u4ED6\u4E00\u5929\u65F6\u95F4\u72EC\u5904"],
-  \u7834\u51B0: ["\u540C\u610F\u961F\u957F\u7EC4\u7EC7\u548C\u89E3", "\u6211\u5355\u72EC\u5411\u4E24\u4EBA\u89E3\u91CA", "\u6682\u65F6\u5206\u5F00\u5B89\u6392"],
-  \u8F6C\u4F1A: ["\u628A\u8BF7\u6C42\u9012\u4EA4\u8463\u4E8B\u957F", "\u8BF7\u4ED6\u7ED9\u7403\u961F\u4E00\u6B21\u633D\u7559\u673A\u4F1A", "\u660E\u786E\u5E0C\u671B\u4ED6\u7559\u4E0B"],
-  \u56DE\u793C: ["\u8BA9\u4E24\u4EBA\u4E00\u540C\u8D74\u7EA6", "\u8BA9\u53D7\u9080\u8005\u81EA\u5DF1\u51B3\u5B9A", "\u9080\u8BF7\u5BF9\u65B9\u6765\u57FA\u5730\u89C1\u9762"],
-  \u5151\u73B0: ["\u8BF4\u660E\u4E0A\u6B21\u6CA1\u529E\u6210\u7684\u539F\u56E0", "\u8BF7\u961F\u957F\u966A\u540C\u8C08\u8BDD", "\u627F\u8BA4\u81EA\u5DF1\u5931\u7EA6\u5E76\u9053\u6B49"],
-  \u4EA4\u68D2: ["\u5B89\u6392\u4E24\u4E2A\u4EBA\u5408\u4F5C", "\u8BF7\u672C\u4EBA\u81EA\u5DF1\u9009\u62E9\u642D\u6863", "\u5148\u8BA9\u52A9\u6559\u8003\u5BDF"]
-}, quotes = {
-  \u673A\u4F1A: ["\u6211\u6CA1\u8981\u60A8\u4FDD\u6211\u9996\u53D1\uFF0C\u66FF\u8865\u4E0A\u53BB\u4E5F\u884C\u3002", "\u81F3\u5C11\u544A\u8BC9\u6211\u4EC0\u4E48\u65F6\u5019\u80FD\u518D\u8E22\u4E00\u573A\u3002", "\u6211\u8981\u505A\u70B9\u4EC0\u4E48\uFF0C\u624D\u80FD\u4ECE\u770B\u53F0\u56DE\u5230\u573A\u4E0A\uFF1F", "\u60A8\u80FD\u7559\u4E00\u573A\u7ED9\u6211\u5417\uFF1F"],
-  \u544A\u522B: ["\u8FDE\u8F66\u4E0A\u5750\u54EA\u513F\u6211\u90FD\u5F97\u91CD\u65B0\u60F3\u4E86\u3002", "\u6211\u8FD8\u7559\u7740\u4ED6\u5728\u961F\u91CC\u7528\u7684\u676F\u5B50\u3002", "\u6211\u4EE5\u4E3A\u8D70\u7684\u4F1A\u662F\u6211\u3002", "\u60F3\u542C\u4ED6\u4EB2\u53E3\u8DDF\u6211\u9053\u58F0\u522B\u3002"],
-  \u95EA\u5149: ["\u6211\u60F3\u8BA9\u5BB6\u91CC\u4EBA\u4E5F\u9AD8\u5174\u4E00\u6B21\u3002", "\u90A3\u665A\u966A\u6211\u52A0\u7EC3\u7684\u4EBA\uFF0C\u5F97\u628A\u4ED6\u4E5F\u53EB\u6765\u3002", "\u91C7\u8BBF\u80FD\u4E0D\u80FD\u5E26\u4E0A\u961F\u53CB\uFF1F", "\u6211\u4E0D\u60F3\u4E00\u4E2A\u4EBA\u7AD9\u5728\u955C\u5934\u524D\u3002"],
-  \u4F4E\u8C37: ["\u6211\u6709\u70B9\u6015\u518D\u62FF\u5230\u90A3\u79CD\u673A\u4F1A\u3002", "\u662F\u4E0D\u662F\u8BE5\u6362\u4E2A\u529E\u6CD5\u7EC3\u4E86\uFF1F", "\u6211\u77E5\u9053\u5927\u5BB6\u90FD\u76EF\u7740\u6211\u3002", "\u518D\u4E0D\u8FDB\u7403\u6211\u90FD\u5FEB\u5FD8\u4E86\u600E\u4E48\u5E86\u795D\u4E86\u3002"],
-  \u7EED\u7EA6: ["\u6211\u8BE5\u628A\u623F\u5B50\u591A\u79DF\u4E00\u5E74\u5417\uFF1F", "\u5BB6\u91CC\u95EE\u6211\u660E\u5E74\u642C\u4E0D\u642C\uFF0C\u6211\u7B54\u4E0D\u4E0A\u6765\u3002", "\u6211\u60F3\u5148\u542C\u542C\u60A8\u5BF9\u6211\u7684\u5B89\u6392\u3002", "\u6211\u4E0D\u60F3\u4ECE\u522B\u4EBA\u5634\u91CC\u77E5\u9053\u81EA\u5DF1\u8981\u8D70\u3002"],
-  \u8EAB\u4F53: ["\u6211\u4E0D\u60F3\u628A\u4F4D\u7F6E\u8BA9\u51FA\u53BB\u3002", "\u8BA9\u6211\u81EA\u5DF1\u8BD5\u4E00\u8BD5\u5427\u3002", "\u6211\u4E0D\u60F3\u56E0\u4E3A\u7D2F\u88AB\u6362\u6389\u3002", "\u4ECA\u5929\u6211\u5230\u5E95\u8BE5\u8DDF\u54EA\u7EC4\u7EC3\uFF1F"],
-  \u8F6C\u4F1A: ["\u6211\u60F3\u6362\u4E2A\u5730\u65B9\u8E22\u7403\u3002", "\u5E2E\u6211\u628A\u8F6C\u4F1A\u7533\u8BF7\u9012\u4E0A\u53BB\u5427\u3002", "\u79BB\u5F00\u5BF9\u5927\u5BB6\u90FD\u597D\u3002", "\u80FD\u4E0D\u80FD\u8BA9\u6211\u53BB\u522B\u5904\u8BD5\u8BD5\uFF1F"]
-}, pool = (L, c, kind, options, R) => {
-  let key2 = c + "/" + kind, a = L.used[key2] ??= [];
-  a.length >= options.length && (a = L.used[key2] = []);
-  let idx = take(options.map((_, i) => i).filter((i) => !a.includes(i)), R);
-  return a.push(idx), options[idx];
-};
-function scene(L, s2, c, k, a, b, d, h, R, prev) {
-  let t = s2.world.clubs[c], P = (id2) => profile2(L, s2, id2), A = P(a), B = P(b), p = s2.world.people[a], x = A.name, y = B.name, bag = (key2, list3) => pool(L, c, key2, list3, R), one = (key2) => bag(key2, vocab2[key2]), at = (z2) => bag(z2, zones2[z2]), say2 = (who2, line2) => who2 + "\uFF1A\u201C" + line2 + "\u201D", cast = { \u52A9\u6559: t.staff[0].id, \u961F\u533B: t.staff[3].id, \u8463\u4E8B\u957F: "board" + c, \u7403\u8FF7\u4F1A\u4EE3\u8868: "fans" + c, \u57F9\u517B\u5E08: t.staff[2].id }, role = { \u805A\u9910: "\u7403\u8FF7\u4F1A\u4EE3\u8868", \u516C\u76CA: "\u7403\u8FF7\u4F1A\u4EE3\u8868", \u56DE\u793C: "\u7403\u8FF7\u4F1A\u4EE3\u8868", \u7EED\u7EA6: "\u8463\u4E8B\u957F", \u8F6C\u4F1A: "\u8463\u4E8B\u957F", \u8EAB\u4F53: "\u961F\u533B", \u4F4E\u8C37: "\u57F9\u517B\u5E08", \u4EA4\u68D2: "\u57F9\u517B\u5E08" }[k] || "\u52A9\u6559", u = cast[role], z = role + P(u).name, e = { id: ++L.serial, year: s2.season, day: d, c, k, a, b, u, coach: t.boss, role, title: k, effects: [], choices: [...responses[k]], prev: prev?.id, lines: [], actors: [a, b, u, t.boss] }, line = (...l) => e.lines.push(...l), comment = () => bag("q" + k, quotes[k]), aged = years(s2, p) >= 30, last = h.last.slice(-5), games3 = last.filter((g) => g.g).length;
-  switch (k) {
-    case "\u7269\u54C1": {
-      let old = A.gear.find((g) => !g.used), row2 = old && R() < 0.65 ? rows2[3] : bag("incident", rows2), prior = row2 === rows2[3] ? old : null;
-      prior && (prior.used = !0, e.prev = prior.id), e.item = prior?.item || bag(row2.key, row2.items), e.row = row2.key;
-      let value = prior ? "\u7B2C" + prior.year + "\u5B63\u7279\u610F\u7559\u4E0B\u7684" : "";
-      e.place = at(row2.z), e.title = e.item + "\u98CE\u6CE2", line(e.place + "\uFF0C" + x + "\u7684" + value + e.item + row2.incident + "\u3002", say2(x, row2.why + "\u3002"), say2(y, row2.excuse + "\u3002")), prior && line("\u90A3\u6B21\u6BD4\u8D5B\u540E\uFF0C\u662F\u6559\u7EC3\u8BA9\u4ED6\u6311\u4E00\u4EF6\u4E1C\u897F\u7559\u5FF5\u7684\u3002"), rel(s2, a, b) < 0 && A.firm > 0 && (line(z + "\u8D76\u5230\u65F6\uFF0C\u4E24\u4EBA\u5DF2\u7ECF\u52A8\u4E86\u624B\u3002"), e.fight = !0);
-      break;
-    }
-    case "\u805A\u9910": {
-      e.item = one("gather"), e.place = at("\u5BB4"), e.title = P(u).name + "\u7684" + e.item, line(say2(z, "\u6211\u5728" + e.place + "\u529E" + e.item + "\uFF0C\u60F3\u8BF7" + x + "\u548C" + y + "\u5750\u4E00\u684C\u3002"), say2(y, "\u542C\u8BF4\u6709" + one("food") + "\uFF0C\u80FD\u7ED9\u6211\u7559\u4E2A\u4F4D\u7F6E\u5417\uFF1F"), say2(x, A.duty > 0 ? "\u6211\u5F97\u5148\u628A\u56DE\u6765\u7684\u65F6\u95F4\u5B9A\u597D\u3002" : "\u8981\u662F\u804A\u5F97\u6295\u673A\uFF0C\u665A\u70B9\u56DE\u6765\u884C\u5417\uFF1F"));
-      break;
-    }
-    case "\u516C\u76CA":
-      e.item = one("fans"), e.place = at("\u5584"), e.title = e.item, line(say2(z, e.place + "\u7684" + e.item + "\u60F3\u8BF7\u4E24\u540D\u7403\u5458\u51FA\u5E2D\u3002"), say2(x, "\u6211\u80FD\u628A" + y + "\u4E5F\u5E26\u4E0A\u5417\uFF1F"), say2(y, B.direct > 0 ? "\u8BA9\u6211\u4E5F\u4E0A\u53F0\u8BB2\u4E24\u53E5\u3002" : "\u6211\u613F\u610F\u5E2E\u5FD9\uFF0C\u80FD\u522B\u8BA9\u6211\u62FF\u8BDD\u7B52\u5417\uFF1F"));
-      break;
-    case "\u5174\u8DA3":
-      e.item = A.hobby, e.place = at("\u5174"), e.title = "\u573A\u5916\u7684" + e.item + "\u8BFE", line(say2(x, "\u6211\u60F3\u5728" + e.place + "\u529E\u4E00\u6B21" + e.item + "\u4F53\u9A8C\u8BFE\u3002"), say2(y, B.firm > 0 ? "\u80FD\u4E0D\u80FD\u8BA9\u6211\u4E5F\u5F53\u56DE\u4E3B\u6301\u4EBA\uFF1F" : "\u6211\u66FF\u4F60\u62DB\u4EBA\uFF0C\u4E0D\u8FC7\u4F60\u5F97\u6559\u4F1A\u6211\u3002"), say2(z, "\u4E24\u4EBA\u8FDE\u8C01\u5148\u5F00\u573A\u90FD\u6CA1\u5546\u91CF\u597D\u3002"));
-      break;
-    case "\u91C7\u8BBF":
-      e.item = one("media"), e.place = at("\u5A92"), e.title = "\u88AB\u622A\u53BB\u7684\u534A\u53E5\u8BDD", line(e.place + "\uFF0C\u88AB\u95EE\u5230\u201C" + e.item + "\u201D\uFF0C" + x + "\u521A\u63D0\u5230" + y + "\uFF0C\u77ED\u89C6\u9891\u5C31\u65AD\u5728\u8FD9\u91CC\u3002", say2(y, "\u8BC4\u8BBA\u91CC\u90FD\u8BF4\u4F60\u5728\u6324\u5151\u6211\u3002"), say2(x, "\u540E\u9762\u90A3\u53E5\u600E\u4E48\u6CA1\u4EBA\u653E\uFF1F"));
-      break;
-    case "\u5BB6\u4E8B":
-      e.item = one("family"), e.title = "\u660E\u5929\u8BF7\u534A\u5929\u5047", line(say2(x, "\u660E\u5929\u6211\u5F97" + e.item + "\uFF0C\u80FD\u4E0D\u80FD\u8BF7\u534A\u5929\u5047\uFF1F"), say2(y, "\u4ED6\u503C\u7684\u90A3\u73ED\u793E\u533A\u670D\u52A1\uFF0C\u6211\u53EF\u4EE5\u66FF\u4ED6\u3002"));
-      break;
-    case "\u5A5A\u793C":
-      A.weddings++, e.title = "\u5A5A\u5BB4\u548C\u6BD4\u8D5B\u649E\u671F", e.fixture = h.next, line(say2(x, "\u660E\u5929\u662F\u6211\u7684\u5A5A\u793C\uFF0C\u8FD8\u6709\u5BF9" + h.next.other + "\u7684" + h.next.name + "\u3002\u5A5A\u5BB4\u5DF2\u7ECF\u8BA2\u4E86\uFF0C\u6211\u60F3\u8BF7\u5047\u3002"), say2(y, "\u6211\u80FD\u53BB\u63A5\u4ED6\u3002\u53EF\u5835\u5728\u8DEF\u4E0A\u5C31\u96BE\u8BF4\u4E86\u3002"));
-      break;
-    case "\u8EAB\u4F53":
-      e.title = "\u989D\u5916\u7684\u4F11\u606F\u65E5", line(say2(z, x + "\u6700\u8FD1\u8FDE\u7EED\u51FA\u573A" + h.streak + "\u6B21\u3002\u6211\u60F3\u7ED9\u4ED6\u51CF\u4E00\u70B9\u91CF\u3002"), say2(x, comment()), say2(y, "\u8981\u5206\u7EC4\u7684\u8BDD\uFF0C\u6211\u66FF\u4ED6\u8DD1\u4E00\u8D9F\u3002"));
-      break;
-    case "\u673A\u4F1A":
-      e.title = aged ? "\u8001\u5C06\u95EE\u540D\u5355" : "\u4E0B\u4E00\u6B21\u673A\u4F1A", e.facts = { games: games3 }, line(say2(x, "\u6700\u8FD1\u4E94\u573A\u6709\u8D44\u683C\u8E22\u7684\u6BD4\u8D5B\uFF0C\u6211" + (games3 ? "\u53EA\u4E0A\u4E86" + games3 + "\u573A" : "\u4E00\u573A\u90FD\u6CA1\u8E22") + "\u3002" + comment()), say2(z, y + "\u4E5F\u5728\u7ADE\u4E89\u8FD9\u4E2A\u4F4D\u7F6E\u3002")), A.scars[t.boss] && line(say2(x, "\u4E0A\u56DE\u60A8\u7ED9\u4E86\u51C6\u8BDD\uFF0C\u540E\u6765\u6211\u8FD8\u662F\u6CA1\u8E22\u4E0A\u3002"));
-      break;
-    case "\u7EED\u7EA6":
-      e.title = "\u5230\u671F\u524D\u7684\u8C08\u8BDD", line(say2(x, "\u6211\u7684\u5408\u540C\u8FD9\u5B63\u5230\u671F\u3002" + comment()), say2(z, "\u5148\u542C\u542C\u6559\u7EC3\u7684\u610F\u89C1\u3002"));
-      break;
-    case "\u544A\u522B":
-      e.title = "\u7A7A\u51FA\u6765\u7684\u4F4D\u7F6E", e.absent = h.gone, h.gone = null, line(say2(x, P(e.absent).name + "\u79BB\u961F\u4E86\u3002" + comment()), say2(y, "\u8981\u4E0D\u6211\u966A\u4F60\u8054\u7CFB\u4ED6\uFF1F"));
-      break;
-    case "\u95EA\u5149":
-      e.opponent = h.oppo, e.title = h.prevGoals >= 3 ? "\u5E3D\u5B50\u620F\u6CD5\u4E4B\u540E" : h.now.goals === 1 ? "\u8D5B\u5B63\u9996\u7403" : "\u8D5B\u540E\u7559\u5FF5", line("\u5BF9" + h.oppo + "\u4E00\u6218\uFF0C" + x + "\u6253\u8FDB" + h.prevGoals + "\u7403\u3002", say2(x, comment()), say2(y, "\u522B\u5149\u987E\u7740\u62CD\u7167\uFF0C\u7ED9\u6211\u7559\u4E2A\u7B7E\u540D\u3002"));
-      break;
-    case "\u4F4E\u8C37":
-      e.title = "\u627E\u4E0D\u5230\u5C04\u95E8\u7684\u611F\u89C9", line(say2(x, "\u6211\u51FA\u573A\u7684\u6700\u8FD1" + h.dry + "\u573A\u4E00\u4E2A\u90FD\u6CA1\u8FDB\u3002" + comment()), say2(y, "\u8BAD\u7EC3\u5B8C\u6211\u966A\u4F60\u518D\u7EC3\u4E00\u4F1A\u513F\u3002"));
-      break;
-    case "\u4EA4\u68D2":
-      e.title = "\u4E24\u4EE3\u4EBA\u4E00\u8D77\u5907\u6218", line(say2(x, "\u6211" + years(s2, p) + "\u5C81\u4E86\uFF0C\u60F3\u8D81\u8FD8\u5728\u961F\u91CC\uFF0C\u628A\u6211\u7684\u7ECF\u9A8C\u7559\u7ED9" + y + "\u3002"), say2(y, "\u6211\u4EEC\u80FD\u4E0D\u80FD\u4E00\u8D77\u590D\u76D8\uFF1F"));
-      break;
-    case "\u56DE\u793C":
-      e.title = "\u4E00\u4EFD\u8FDF\u6765\u7684\u56DE\u793C", line(say2(z, "\u4E0A\u6B21" + prev.item + "\u90A3\u4EF6\u4E8B\uFF0C\u5927\u5BB6\u8FD8\u8BB0\u5F97" + x + "\u3002\u8FD9\u6B21\u60F3\u8BF7\u4ED6\u6765\u9886\u7EAA\u5FF5\u518C\u3002"), say2(x, "\u4E5F\u7ED9" + y + "\u7559\u4E00\u672C\u5427\u3002"));
-      break;
-    case "\u7834\u51B0":
-      e.title = "\u4E24\u4EBA\u8FD8\u5728\u51B7\u6218", line(say2(z, "\u4E0A\u6B21\u95F9\u5F97\u4E0D\u6109\u5FEB\uFF0C" + x + "\u548C" + y + "\u5230\u73B0\u5728\u90FD\u4E0D\u613F\u610F\u540C\u7EC4\u3002"), say2(y, "\u6211\u60F3\u518D\u627E\u4ED6\u8C08\u4E00\u6B21\u3002")), e.choices[0] = "\u540C\u610F\u52A9\u6559\u7EC4\u7EC7\u548C\u89E3";
-      break;
-    case "\u8F6C\u4F1A":
-      e.title = "\u8981\u6C42\u8F6C\u4F1A", line(say2(x, "\u8DDF" + y + "\u7684\u4E8B\u5230\u73B0\u5728\u4E5F\u6CA1\u89E3\u51B3\u3002" + comment()), say2(z, "\u6211\u9700\u8981\u542C\u542C\u4F60\u4EEC\u7684\u610F\u89C1\u3002"));
-      break;
-    case "\u5151\u73B0":
-      e.title = "\u843D\u7A7A\u7684\u627F\u8BFA", line(say2(x, "\u8BF4\u597D\u7684\u51FA\u573A\u673A\u4F1A\uFF0C\u5230\u6700\u540E\u4E5F\u6CA1\u7B49\u5230\u3002"), say2(y, "\u60A8\u5F53\u65F6\u600E\u4E48\u5B89\u6392\u7684\uFF1F")), e.choices[1] = "\u8BF7\u52A9\u6559\u966A\u540C\u8C08\u8BDD";
-      break;
+// src/game/competition/agenda-shorts.js
+var SHORT_BANK = [
+  // ---- 赛后失利 / 丢球 / 没进球触发（真实赛果锚定） ----
+  {
+    id: "mom_lineup",
+    cond: (L) => L.recentMatches.at(-1)?.lost,
+    build: (x, y, m) => ({
+      title: "\u5BB6\u91CC\u4EBA\u90FD\u61C2\u7403",
+      lines: [
+        `${x}\u6B63\u770B\u8F93\u7ED9${m.oppName}\u7684\u5F55\u50CF\uFF0C\u5BB6\u5EAD\u7FA4\u53D1\u6765\u4E86\u624B\u7ED8\u6218\u672F\u56FE\u3002`,
+        `${y}\uFF1A\u201C\u5206\u6790\u5F97\u600E\u4E48\u6837\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u5168\u5BB6\u90FD\u4E3B\u5F20\u4E2D\u573A\u6362\u4EBA\uFF0C\u5C31\u6211\u5988\u6B7B\u6D3B\u4E0D\u540C\u610F\u6362\u6211\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "delivery_box",
+    cond: (L) => L.recentMatches.at(-1)?.gf === 0,
+    build: (x, y, m) => ({
+      title: "\u603B\u7B97\u6709\u4EBA\u9001\u5230\u4E86",
+      lines: [
+        `\u4E0A\u573A\u5BF9${m.oppName}\u7403\u961F\u4E00\u7403\u672A\u8FDB\u3002\u6062\u590D\u8BAD\u7EC3\u540E${x}\u70B9\u4E86\u4E2A\u5916\u5356\u3002`,
+        `\u9A91\u624B\u6765\u7535\uFF1A\u201C\u60A8\u5728\u7403\u573A\u54EA\u513F\uFF1F\u201D\u3000${x}\uFF1A\u201C\u95E8\u524D\u3002\u201D`,
+        `${y}\u8DEF\u8FC7\u53F9\u4E86\u53E3\u6C14\uFF1A\u201C\u597D\u6B79\u4ECA\u5929\u6709\u4EBA\u80FD\u9001\u5230\u95E8\u524D\u4E86\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "shut_comments",
+    cond: (L) => (L.recentMatches.at(-1)?.ga ?? 0) >= 2,
+    needGkA: !0,
+    build: (x, y, m) => ({
+      title: "\u5173\u8BC4\u8BBA",
+      lines: [
+        `\u5BF9${m.oppName}\u4E22\u4E86 ${m.ga} \u7403\uFF0C\u95E8\u5C06${x}\u628A\u793E\u4EA4\u5A92\u4F53\u8BC4\u8BBA\u5173\u4E86\u3002\u4E94\u5206\u949F\u540E\u4ED6\u53C8\u6253\u5F00\u4E86\u3002`,
+        `${y}\uFF1A\u201C\u4E0D\u662F\u8BF4\u4E0D\u770B\u5417\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u6709\u4E2A\u4EBA\u8BF4\u7B2C\u4E8C\u4E2A\u7403\u4ED6\u7AD9\u95E8\u7EBF\u90FD\u80FD\u6251\u3002\u6211\u5F97\u95EE\u95EE\u4ED6\u5E73\u65F6\u5B88\u7684\u662F\u591A\u5C0F\u7684\u95E8\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "two_magnets",
+    cond: (L) => (L.recentMatches.at(-1)?.ga ?? 0) >= 2,
+    build: (x, y, m) => ({
+      title: "\u4E24\u5757\u78C1\u94C1",
+      lines: [
+        `\u590D\u76D8\u5BF9${m.oppName}\u7684\u4E22\u7403\uFF0C\u52A9\u6559\u8BA9\u4E24\u4EBA\u628A\u4E22\u7403\u524D\u8BE5\u7AD9\u7684\u4F4D\u7F6E\u6446\u4E0A\u6218\u672F\u677F\u3002${x}\u548C${y}\u628A\u78C1\u94C1\u556A\u5730\u6309\u5728\u540C\u4E00\u4E2A\u70B9\u4E0A\u3002`,
+        `${x}\uFF1A\u201C\u4F60\u4E5F\u89C9\u5F97\u90A3\u513F\u7F3A\u4EBA\uFF1F\u201D\u3000${y}\uFF1A\u201C\u6211\u5F53\u65F6\u4EE5\u4E3A\u90A3\u513F\u7AD9\u7740\u4F60\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "wider_goal",
+    cond: (L) => L.recentMatches.at(-1)?.gf === 0,
+    build: (x, y, m) => ({
+      title: "\u5DEE\u4E00\u70B9",
+      lines: [
+        `\u5BF9${m.oppName}\u6CA1\u8FDB\u7403\uFF0C\u7403\u8FF7\u7ED9${x}\u53D1\u6765\u4E00\u5F20\u628A\u7403\u95E8 P \u5BBD\u4E24\u7C73\u7684\u7167\u7247\u3002`,
+        `${x}\uFF1A\u201C${y}\uFF0C\u4F60\u80FD\u4E0D\u80FD\u522B\u5728\u5E95\u4E0B\u70B9\u8D5E\uFF1F\u201D`,
+        `${y}\uFF1A\u201C\u6211\u624B\u5FEB\uFF0C\u8FD8\u4EE5\u4E3A\u662F\u4F60\u81EA\u5DF1\u53D1\u7684\u5462\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "quiet_canteen",
+    cond: (L) => L.recentMatches.at(-1)?.lost,
+    build: (x, y, m) => ({
+      title: "\u534A\u4EF7\u62DB\u724C\u83DC",
+      lines: [
+        `\u8F93\u7ED9${m.oppName}\u7B2C\u4E8C\u5929\uFF0C\u57FA\u5730\u5916\u5C0F\u9986\u628A${x}\u7684\u540D\u5B57\u5199\u4E0A\u4E86\u9ED1\u677F\u3002`,
+        "\u83DC\u540D\u540E\u9762\u6807\u7740\u4E00\u884C\u5C0F\u5B57\uFF1A\u201C\u4ECA\u65E5\u72B6\u6001\u4E00\u822C\uFF0C\u5168\u573A\u516B\u6298\u3002\u201D",
+        `${y}\u62CD\u4E86\u5F20\u7167\uFF1A\u201C\u8D70\uFF0C\u8D81\u4F60\u6253\u6298\uFF0C\u4ECA\u5929\u53BB\u591A\u70B9\u4E24\u4E2A\u83DC\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "replay_mute",
+    cond: (L) => L.recentMatches.at(-1)?.lost,
+    build: (x, y, m) => ({
+      title: "\u9759\u97F3\u770B\u5F55\u50CF",
+      lines: [
+        `\u590D\u76D8\u8F93\u7ED9${m.oppName}\u90A3\u573A\uFF0C${x}\u7279\u610F\u628A\u89E3\u8BF4\u58F0\u97F3\u5173\u6389\u4E86\u3002`,
+        `${y}\uFF1A\u201C\u6015\u542C\u89C1\u89E3\u8BF4\u9A82\u54B1\u4EEC\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u6015\u542C\u89C1\u4ED6\u5728\u7B2C 70 \u5206\u949F\u8FD8\u5938\u54B1\u4EEC\u9632\u7EBF\u56FA\u82E5\u91D1\u6C64\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "rain_slip_alert",
+    cond: (L) => L.recentMatches.length >= 2,
+    build: (x) => ({
+      title: "\u66B4\u96E8\u9884\u8B66",
+      lines: [
+        `${x}\u624B\u673A\u5F39\u51FA\u4E00\u6761\u672C\u5730\u66B4\u96E8\u9884\u8B66\u3002`,
+        "\u70B9\u5F00\u914D\u56FE\uFF0C\u7ADF\u7136\u662F\u4ED6\u4E0A\u56DE\u5728\u96E8\u6218\u91CC\u6ED1\u5012\u94F2\u98DE\u8349\u76AE\u7684\u65B0\u95FB\u7167\u3002"
+      ]
+    })
+  },
+  // ---- 赢球 / 进球 / 助攻 / 零封触发 ----
+  {
+    id: "clean_sheet_dinner",
+    cond: (L) => L.recentMatches.at(-1)?.ga === 0,
+    needGkA: !0,
+    build: (x, y, m) => ({
+      title: "\u524D\u950B\u7B97\u5417",
+      lines: [
+        `\u96F6\u5C01${m.oppName}\u540E\uFF0C${x}\u8C6A\u6C14\u5730\u8BF4\u8981\u8BF7\u6574\u6761\u540E\u9632\u7EBF\u5403\u5BB5\u591C\u3002`,
+        `${y}\uFF1A\u201C\u524D\u950B\u7B97\u5417\uFF1F\u201D\u3000${x}\uFF1A\u201C\u4F60\u9632\u4F4F\u8C01\u4E86\uFF1F\u201D`,
+        `${y}\uFF1A\u201C\u6211\u5728\u961F\u7FA4\u91CC\u5E2E\u4F60\u62E6\u4F4F\u4E86\u4E09\u4E2A\u60F3\u8E6D\u996D\u7684\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "ten_out_of_ten",
+    cond: (L) => L.recentMatches.at(-1)?.ga === 0,
+    needGkA: !0,
+    build: (x, y, m) => ({
+      title: "\u81EA\u6253\u5341\u5206",
+      lines: [
+        `\u96F6\u5C01${m.oppName}\u540E\uFF0C\u95E8\u5C06${x}\u5728\u8D5B\u540E\u7FA4\u91CC\u7ED9\u81EA\u5DF1\u6253\u4E86\u5341\u5206\u3002`,
+        `${y}\uFF1A\u201C\u4F60\u4E0D\u662F\u8BF4\u8BC4\u5206\u4EA4\u7ED9\u7403\u8FF7\u5417\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u6211\u4ECE\u5C0F\u5C31\u662F\u81EA\u5DF1\u7684\u5934\u53F7\u7403\u8FF7\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "lucky_gloves_smell",
+    cond: (L) => L.recentMatches.at(-1)?.ga === 0,
+    needGkA: !0,
+    build: (x, y, m) => ({
+      title: "\u4E0D\u8BB8\u6D17\u7684\u624B\u5957",
+      lines: [
+        `\u96F6\u5C01${m.oppName}\u540E\uFF0C\u95E8\u5C06${x}\u5BA3\u5E03\u4E0B\u573A\u7167\u65E7\u7528\u8FD9\u526F\u624B\u5957\u3002`,
+        `${y}\uFF1A\u201C\u7528\u54EA\u526F\u90FD\u884C\uFF0C\u4F60\u5148\u4ECE\u6211\u50A8\u7269\u67DC\u91CC\u62FF\u51FA\u53BB\u3002\u201D`,
+        `${x}\uFF1A\u201C\u6211\u8BF4\u63A5\u7740\u7528\uFF0C\u53C8\u6CA1\u8BF4\u4E0D\u6D17\uFF01\u201D`
+      ]
+    })
+  },
+  {
+    id: "sign_valve",
+    cond: (L) => (L.recentMatches.at(-1)?.gf ?? 0) >= 2,
+    build: (x, y, m) => ({
+      title: "\u7B7E\u54EA\u513F",
+      lines: [
+        `\u5BF9${m.oppName}\u8D62\u7403\u540E\uFF0C\u4E00\u4E2A\u5C0F\u7403\u8FF7\u6367\u7740\u8DB3\u7403\u8BF7${x}\u7B7E\u540D\u3002`,
+        `${x}\uFF1A\u201C\u7B7E\u54EA\u513F\uFF1F\u201D`,
+        "\u5C0F\u5B69\u8BA4\u771F\u5730\u6307\u4E86\u6307\uFF1A\u201C\u522B\u7B7E\u5728\u6C14\u5634\u4E0A\uFF0C\u4E0A\u56DE\u4E00\u6253\u6C14\u540D\u5B57\u5C31\u6CA1\u4E86\u3002\u201D"
+      ]
+    })
+  },
+  {
+    id: "dad_shoelace",
+    cond: (L) => (L.recentMatches.at(-1)?.gf ?? 0) >= 1,
+    build: (x, y, m) => ({
+      title: "\u5BB6\u957F\u70B9\u8BC4",
+      lines: [
+        `${x}\u5F97\u610F\u5730\u628A\u5BF9${m.oppName}\u7684\u8FDB\u7403\u89C6\u9891\u53D1\u7ED9\u4E86\u8001\u7238\u3002`,
+        "\u5341\u5206\u949F\u540E\u8001\u7238\u53D1\u56DE\u4E00\u5F20\u653E\u5927\u622A\u56FE\uFF0C\u7EA2\u5708\u5708\u51FA\u4E86\u4ED6\u677E\u5F00\u7684\u978B\u5E26\u3002"
+      ]
+    })
+  },
+  {
+    id: "eight_angles",
+    cond: (L) => (L.recentMatches.at(-1)?.gf ?? 0) >= 1,
+    build: (x, y) => ({
+      title: "\u516B\u4E2A\u673A\u4F4D",
+      lines: [
+        `${x}\u628A\u81EA\u5DF1\u521A\u8FDB\u7684\u7403\u526A\u6210\u4E86\u4E00\u6761\u4E24\u5206\u949F\u7684\u4E2A\u4EBA\u96C6\u9526\u3002`,
+        `${y}\uFF1A\u201C\u4E00\u4E2A\u7403\u600E\u4E48\u526A\u51FA\u4E24\u5206\u949F\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u8F6C\u64AD\u7EC4\u7ED9\u4E86\u516B\u4E2A\u673A\u4F4D\uFF0C\u5916\u52A0\u6211\u70ED\u8EAB\u538B\u817F\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "scroll_up_99",
+    cond: (L) => (L.recentMatches.at(-1)?.gf ?? 0) >= 1,
+    build: (x, y, m) => ({
+      title: "\u5173\u6389\u901A\u77E5",
+      lines: [
+        `\u5BF9${m.oppName}\u8FDB\u7403\u540E\uFF0C${x}\u5728\u961F\u7FA4\u95EE\uFF1A\u201C\u770B\u53F0\u4E0A\u558A\u6211\u540D\u5B57\u90A3\u6BB5\u8C01\u5F55\u4E86\uFF1F\u201D`,
+        `${y}\uFF1A\u201C\u4F60\u5F80\u4E0A\u7FFB\u3002\u201D\u3000${x}\uFF1A\u201C\u4E0A\u9762\u4E5D\u5341\u4E5D\u6761\u672A\u8BFB\u90FD\u662F\u5565\uFF1F\u201D`,
+        `${y}\uFF1A\u201C\u4F60\u81EA\u5DF1\u53D1\u7684\u8FDB\u7403\u6162\u653E\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "mom_behind_goal",
+    cond: (L) => (L.recentMatches.at(-1)?.gf ?? 0) >= 1,
+    build: (x, y, m) => ({
+      title: "\u6700\u4F73\u89D2\u5EA6",
+      lines: [
+        `${x}\u53D1\u6765\u5BF9${m.oppName}\u7684\u8FDB\u7403\u9AD8\u6E05\u56FE\uFF0C${y}\u7ACB\u523B\u95EE\u80FD\u4E0D\u80FD\u8981\u539F\u56FE\u3002`,
+        `${x}\uFF1A\u201C\u4F60\u4E5F\u5165\u955C\u4E86\uFF1F\u201D`,
+        `${y}\uFF1A\u201C\u7403\u95E8\u540E\u9762\u7B2C\u4E09\u6392\uFF0C\u4E3E\u7740\u56F4\u5DFE\u558A\u5F97\u6700\u6B22\u90A3\u4F4D\u662F\u6211\u5988\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "assist_water",
+    cond: (L) => L.recentMatches.at(-1)?.lineup?.some((r) => r[2] > 0),
+    build: (x, y) => ({
+      title: "\u9001\u5230\u811A\u4E0B",
+      lines: [
+        `\u6628\u5929\u521A\u9001\u51FA\u6F02\u4EAE\u52A9\u653B\uFF0C\u4ECA\u5929\u6062\u590D\u8BFE${x}\u8BA9${y}\u9012\u74F6\u6C34\u3002`,
+        `${y}\u6382\u4E86\u6382\u6C34\u74F6\uFF1A\u201C\u76F4\u63A5\u4F20\u811A\u4E0B\uFF0C\u8FD8\u662F\u7ED9\u4F60\u6254\u4E24\u7C73\u63D0\u524D\u91CF\uFF1F\u201D`
+      ]
+    })
+  },
+  {
+    id: "poster_hotline",
+    cond: (L) => L.recentMatches.at(-1)?.lineup?.some((r) => r[2] > 0),
+    build: (x, y) => ({
+      title: "\u8C01\u5582\u7684\u7403",
+      lines: [
+        `\u6628\u5929\u9001\u51FA\u52A9\u653B\u7684${x}\u76EF\u7740\u8D5B\u540E\u8D62\u7403\u6D77\u62A5\u770B\u4E86\u534A\u5929\uFF0C\u4E0A\u9762\u53EA\u5370\u4E86\u8FDB\u7403\u961F\u53CB\u7684\u5927\u5B57\u3002`,
+        `${x}\uFF1A\u201C\u5C31\u6CA1\u6211\u4EC0\u4E48\u4E8B\uFF1F\u201D\u3000${y}\uFF1A\u201C\u4F60\u770B\u53F3\u4E0B\u89D2\u90A3\u884C\u5C0F\u5B57\u3002\u201D`,
+        `${x}\u51D1\u8FD1\u4E00\u770B\uFF1A\u201C\u90A3\u662F\u7403\u573A\u5916\u5356\u70ED\u7EBF\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "check_linesman",
+    cond: (L) => L.recentMatches.at(-1)?.lineup?.some((r) => r[2] > 0),
+    build: (x, y) => ({
+      title: "\u628A\u955C\u5934\u5F80\u524D\u5012",
+      lines: [
+        `\u6062\u590D\u5BA4\u91CC\uFF0C${y}\u628A\u6628\u5929\u90A3\u6B21\u52A9\u653B\u56DE\u653E\u6682\u505C\u5728${x}\u51FA\u811A\u524D\u4E00\u79D2\u3002`,
+        `${y}\uFF1A\u201C\u4F60\u62AC\u5934\u5728\u770B\u54EA\u513F\u5462\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u770B\u8FB9\u88C1\u3002\u7403\u4F20\u5F97\u592A\u8212\u670D\uFF0C\u6211\u5F97\u5148\u786E\u8BA4\u65D7\u5B50\u6CA1\u4E3E\u8D77\u6765\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "didnt_look_back",
+    cond: (L) => L.recentMatches.at(-1)?.won,
+    build: (x, y) => ({
+      title: "\u6F0F\u6389\u7684\u4E00\u79D2",
+      lines: [
+        `\u5F55\u50CF\u56DE\u653E\u521A\u64AD\u5230${x}\u8F6C\u8EAB\u76F4\u585E\u90A3\u4E00\u811A\uFF0C${x}\u558A\u505C\uFF1A\u201C\u5F80\u524D\u5012\u4E00\u79D2\u3002\u201D`,
+        `${y}\uFF1A\u201C\u60F3\u8BA9\u5927\u5BB6\u770B\u4F60\u600E\u4E48\u89C2\u5BDF\u5168\u5C40\u7684\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u4E0D\u662F\uFF0C\u6211\u60F3\u770B\u770B\u5F53\u65F6\u8EAB\u540E\u5230\u5E95\u6709\u6CA1\u6709\u4EBA\u2014\u2014\u90A3\u4E00\u811A\u6211\u662F\u771F\u6CA1\u6562\u56DE\u5934\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "family_group_vip",
+    cond: (L) => (L.recentMatches.at(-1)?.gf ?? 0) >= 1,
+    build: (x) => ({
+      title: "\u5BB6\u5EAD\u7FA4\u7684\u7126\u70B9",
+      lines: [
+        `${x}\u8FDB\u7403\u540E\u7F8E\u6ECB\u6ECB\u70B9\u5F00\u5BB6\u5EAD\u7FA4\uFF0C\u51C6\u5907\u8FCE\u63A5\u8868\u626C\u3002`,
+        "\u7FA4\u91CC\u7F6E\u9876\u6295\u7968\u662F\u8868\u59B9\u53D1\u7684\uFF1A\u201C\u5230\u5E95\u662F\u8C01\u628A\u6211\u5916\u5A46\u7684\u89C6\u9891\u4F1A\u5458\u8D26\u53F7\u6324\u4E0B\u7EBF\u4E86\uFF1F\u201D"
+      ]
+    })
+  },
+  // ---- 训练场 / 更衣室 / 战术会 / 客场日常（高密度不重样） ----
+  {
+    id: "band_nap",
+    cond: (L) => L.recentMatches.length >= 2,
+    build: (x, y, m, s2, staff, pName2) => ({
+      title: "\u8FD9\u4E5F\u7B97\u5348\u7761\uFF1F",
+      lines: [
+        `\u961F\u533B${pName2(s2, staff.doctor)}\u68C0\u67E5\u8FD0\u52A8\u624B\u73AF\u8BB0\u5F55\uFF0C\u628A\u5C4F\u5E55\u9012\u7ED9\u65C1\u8FB9\u7684${y}\u3002`,
+        `\u961F\u533B\uFF1A\u201C\u624B\u73AF\u663E\u793A${x}\u6628\u5929\u4E0B\u5348\u4E09\u70B9\u6DF1\u5EA6\u7761\u7720\u56DB\u5341\u5206\u949F\u3002\u90A3\u4F1A\u513F\u4F60\u4EEC\u5728\u5E72\u5417\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u5F00\u6218\u672F\u4F1A\u3002\u201D\u3000${y}\u9ED8\u9ED8\u628A\u81EA\u5DF1\u7684\u624B\u73AF\u4E5F\u6458\u4E86\u4E0B\u6765\u3002`
+      ]
+    })
+  },
+  {
+    id: "auto_pick_game",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u81EA\u52A8\u6392\u9635",
+      lines: [
+        `\u4F11\u606F\u65E5${x}\u548C${y}\u73A9\u8DB3\u7403\u6E38\u620F\uFF0C${x}\u9009\u4E86\u81EA\u5DF1\u6240\u5728\u7684\u961F\uFF0C\u968F\u624B\u70B9\u4E86\u4E00\u4E0B\u201C\u81EA\u52A8\u6392\u9635\u201D\u3002`,
+        `${y}\uFF1A\u201C\u770B\u770B\u66FF\u8865\u5E2D\u6700\u53F3\u8FB9\u3002\u201D\u3000${x}\uFF1A\u201C\u6211\u8FDE\u5728\u81EA\u5DF1\u624B\u67C4\u91CC\u90FD\u8E22\u4E0D\u4E0A\u9996\u53D1\uFF1F\u201D`,
+        `${y}\u628A${x}\u62D6\u8FDB\u9996\u53D1\u53C8\u70B9\u4E86\u4E00\u6B21\u81EA\u52A8\u6392\u9635\uFF0C${x}\u53C8\u5F39\u56DE\u4E86\u66FF\u8865\u5E2D\u3002`
+      ]
+    })
+  },
+  {
+    id: "six_last_words",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u6700\u540E\u4E00\u4E2A\u95EE\u9898",
+      lines: [
+        `${x}\u8D5B\u524D\u7EC3\u4E60\u63A5\u53D7\u91C7\u8BBF\uFF0C\u62C9\u7740${y}\u5047\u626E\u8BB0\u8005\u3002`,
+        `${y}\uFF1A\u201C\u6700\u540E\u4E00\u4E2A\u95EE\u9898\u3002\u201D\u3000${x}\uFF1A\u201C\u8FD9\u4E48\u5FEB\uFF1F\u201D`,
+        `${y}\uFF1A\u201C\u4F60\u521A\u624D\u5DF2\u7ECF\u8BF4\u4E86\u516D\u6B21\u2018\u6700\u540E\u6211\u518D\u8865\u5145\u4E00\u70B9\u2019\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "crop_avatar",
+    cond: (L) => L.recentMatches.length >= 1,
+    build: (x, y) => ({
+      title: "\u8FD9\u5F20\u80FD\u7528",
+      lines: [
+        `${x}\u6362\u4E86\u5F20\u4E0A\u573A\u6BD4\u8D5B\u7684\u6293\u62CD\u5F53\u5934\u50CF\u3002`,
+        `${y}\uFF1A\u201C\u600E\u4E48\u7279\u610F\u88C1\u6210\u4E00\u6761\u7AD6\u6761\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u518D\u5F80\u53F3\u5BBD\u4E24\u5398\u7C73\uFF0C\u5C31\u80FD\u770B\u6E05\u6211\u88AB\u5BF9\u9762\u8FC7\u5E72\u51C0\u4E86\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "local_specialty",
+    cond: (L) => L.recentMatches.length >= 1,
+    build: (x, y, m) => ({
+      title: "\u5BA2\u573A\u7279\u4EA7",
+      lines: [
+        `${x}\u4ECE${m.oppName}\u5BA2\u573A\u56DE\u6765\uFF0C\u884C\u674E\u7BB1\u585E\u6EE1\u5F53\u5730\u70B9\u5FC3\u3002`,
+        `${y}\uFF1A\u201C\u597D\u5403\u5417\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u6CA1\u62C6\u3002\u521A\u770B\u914D\u6599\u8868\uFF0C\u5382\u5740\u5C31\u5728\u54B1\u4EEC\u57FA\u5730\u5BF9\u9762\u9A6C\u8DEF\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "wall_too_left",
+    cond: () => !0,
+    needGkB: !0,
+    build: (x, y) => ({
+      title: "\u4EBA\u5899\u5F80\u5DE6",
+      lines: [
+        `\u4EFB\u610F\u7403\u8BAD\u7EC3\uFF0C\u95E8\u5C06${y}\u628A\u4EBA\u5899\u4E00\u8FDE\u5F80\u5DE6\u632A\u4E86\u56DB\u6B21\u3002`,
+        `${x}\uFF1A\u201C\u8FD8\u5F80\u5DE6\uFF1F\u201D\u3000${y}\uFF1A\u201C\u518D\u534A\u6B65\u3002\u201D`,
+        `${x}\uFF1A\u201C\u6211\u5DF2\u7ECF\u80FD\u770B\u89C1\u9694\u58C1\u573A\u5730\u7684\u7403\u95E8\u4E86\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "menu_formation",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u83DC\u5355\u80CC\u9762",
+      lines: [
+        `${x}\u5411${y}\u6253\u542C\u54EA\u5BB6\u5C0F\u9986\u4E0D\u5BB9\u6613\u88AB\u7403\u8FF7\u8BA4\u51FA\u6765\u3002`,
+        `${y}\uFF1A\u201C\u4E0A\u6B21\u8857\u89D2\u90A3\u5BB6\u4E0D\u884C\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u521A\u5750\u4E0B\uFF0C\u670D\u52A1\u5458\u5C31\u628A\u83DC\u5355\u7FFB\u8FC7\u6765\u7ED9\u6211\u753B\u4E86\u5957 4-4-2 \u83F1\u5F62\u4E2D\u573A\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "parking_lot",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u505C\u8F66\u573A\u9ED8\u5951",
+      lines: [
+        `\u4F11\u606F\u65E5\u901B\u5B8C\u5546\u573A\uFF0C${x}\u5728\u5730\u4E0B\u8F66\u5E93\u7ED5\u4E86\u5341\u5206\u949F\u627E\u8F66\u3002`,
+        `${x}\uFF1A\u201C\u4F60\u65E9\u77E5\u9053\u505C\u5728\u54EA\u513F\u600E\u4E48\u4E0D\u542D\u58F0\uFF1F\u201D`,
+        `${y}\uFF1A\u201C\u6211\u4EE5\u4E3A\u4F60\u8BB0\u5F97\u4ECA\u5929\u54B1\u4FE9\u5F00\u7684\u662F\u6211\u7684\u8F66\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "bench_vest",
+    cond: (L) => L.recentMatches.length >= 2,
+    build: (x, y) => ({
+      title: "\u6700\u719F\u7684\u90A3\u4EF6\u80CC\u5FC3",
+      lines: [
+        `\u961F\u52A1\u6536\u70ED\u8EAB\u80CC\u5FC3\uFF0C\u66FF\u8865\u767B\u573A\u8FC7\u7684${x}\u820D\u4E0D\u5F97\u4EA4\u3002`,
+        `${y}\uFF1A\u201C\u6BD4\u8D5B\u7403\u8863\u4E0D\u7559\uFF0C\u7559\u4EF6\u80CC\u5FC3\u5E72\u5417\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u8FD9\u4EF6\u6211\u672C\u5B63\u7A7F\u7684\u65F6\u95F4\u6BD4\u7403\u8863\u957F\u591A\u4E86\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "shower_song",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u7701\u6C34\u63D0\u8BAE",
+      lines: [
+        `${x}\u63D0\u8BAE\u4EE5\u540E\u66F4\u8863\u5BA4\u6D17\u6FA1\u6BCF\u4EBA\u53EA\u80FD\u5531\u5B8C\u4E00\u9996\u6B4C\uFF0C\u7701\u6C34\u7701\u7535\u3002`,
+        "\u7B2C\u4E8C\u5929\u961F\u91CC\u5F00\u59CB\u6D41\u884C\u4E8C\u5341\u5206\u949F\u7684\u6F14\u5531\u4F1A\u73B0\u573A\u7248\u3002"
+      ]
+    })
+  },
+  {
+    id: "clock_fast",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u9632\u8FDF\u5230\u5999\u62DB",
+      lines: [
+        `${x}\u63D0\u8BAE\u628A\u66F4\u8863\u5BA4\u6302\u949F\u62E8\u5FEB\u5341\u5206\u949F\uFF0C\u9632\u6B62\u6709\u4EBA\u5F00\u4F1A\u8E29\u70B9\u3002`,
+        "\u961F\u52A1\u9ED8\u9ED8\u770B\u4E86\u4ED6\u4E00\u773C\uFF1A\u201C\u90A3\u53EA\u949F\u524D\u5E74\u5C31\u8C03\u5FEB\u4E86\u5341\u4E94\u5206\u949F\u3002\u201D"
+      ]
+    })
+  },
+  {
+    id: "fan_drawing",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u753B\u4E86\u4E24\u6B21",
+      lines: [
+        `${x}\u6536\u5230\u4E86\u7403\u8FF7\u5BC4\u6765\u7684\u5168\u961F\u624B\u7ED8\u5927\u5408\u7167\u3002`,
+        "\u4ED6\u4ED4\u7EC6\u6570\u4E86\u4E00\u904D\uFF0C\u53D1\u73B0\u753B\u91CC\u4ED6\u7AD9\u4E86\u4E24\u6B21\uFF1A\u4E00\u6B21\u5728\u573A\u4E0A\u94F2\u7403\uFF0C\u4E00\u6B21\u5728\u66FF\u8865\u5E2D\u751F\u6C14\u3002"
+      ]
+    })
+  },
+  {
+    id: "elevator_match",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u7535\u68AF\u91CC\u7684\u4E00\u573A\u7403",
+      lines: [
+        `\u5BA2\u573A\u9152\u5E97\u7B49\u7535\u68AF\uFF0C${x}\u548C${y}\u62FF\u7EB8\u56E2\u5F53\u7403\u3001\u62FF\u4E24\u53EA\u978B\u6446\u4E86\u4E2A\u5C0F\u95E8\u8E22\u5F97\u6B63\u8D77\u52B2\u3002`,
+        "\u53EE\u7684\u4E00\u58F0\u95E8\u5F00\u4E86\uFF0C\u7EB8\u56E2\u7B14\u76F4\u6EDA\u8FDB\u4E86\u7535\u68AF\uFF0C\u5BF9\u9762\u7AD9\u7740\u521A\u8981\u4E0B\u697C\u7684\u4E3B\u88C1\u5224\u3002"
+      ]
+    })
+  },
+  {
+    id: "shoe_size_swap",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u65B0\u54C1\u8BD5\u7A7F",
+      lines: [
+        `${x}\u5174\u51B2\u51B2\u62C6\u5F00\u8D5E\u52A9\u5546\u5BC4\u6765\u7684\u5B9A\u5236\u65B0\u7403\u978B\u3002`,
+        "\u4F4E\u5934\u4E00\u770B\uFF0C\u5382\u5BB6\u628A\u4ED6\u7684\u978B\u7801\u548C\u7403\u8863\u80CC\u53F7\u586B\u53CD\u4E86\u3002"
+      ]
+    })
+  },
+  {
+    id: "light_packing",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u8F7B\u88C5\u4E0A\u9635",
+      lines: [
+        `${x}\u63D0\u8BAE\u5BA2\u573A\u8FDC\u5F81\u6BCF\u4EBA\u6700\u591A\u53EA\u5E26\u4E00\u53CC\u6218\u9774\uFF0C\u7ED9\u5927\u5DF4\u817E\u5730\u65B9\u3002`,
+        "\u7B2C\u4E8C\u5929\u5668\u6750\u5458\u5728\u8D70\u5ECA\u91CC\u6392\u51FA\u4E86\u5341\u4E8C\u53CC\u8D34\u7740\u4ED6\u540D\u5B57\u7684\u5907\u7528\u978B\u3002"
+      ]
+    })
+  },
+  {
+    id: "qr_code_table",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u9910\u5385\u6697\u53F7",
+      lines: [
+        `\u4F11\u606F\u65E5${x}\u5728\u5916\u5403\u996D\uFF0C\u90BB\u684C\u7A81\u7136\u4E3E\u8D77\u624B\u673A\u5BF9\u51C6\u8FD9\u8FB9\uFF0C\u4ED6\u8B66\u89C9\u5730\u7ACB\u523B\u6362\u4E86\u684C\u3002`,
+        `${y}\uFF1A\u201C\u88AB\u72D7\u4ED4\u62CD\u5230\u4E86\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u4EBA\u5BB6\u53EA\u662F\u626B\u684C\u89D2\u4E8C\u7EF4\u7801\u70B9\u83DC\u3002\u6211\u6362\u5B8C\u684C\u624D\u53D1\u73B0\uFF0C\u521A\u624D\u70B9\u7684\u83DC\u5168\u7AEF\u7ED9\u4E0A\u4E00\u684C\u4E86\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "old_newspaper",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u65E7\u62A5\u7EB8\u9884\u8A00",
+      lines: [
+        `${x}\u5728\u7406\u53D1\u5E97\u7FFB\u5230\u4E94\u5E74\u524D\u7684\u4E00\u4EFD\u4F53\u80B2\u65E7\u62A5\uFF0C\u4E0A\u9762\u6709\u5BF9\u81EA\u5DF1\u7684\u9752\u8BAD\u7403\u63A2\u62A5\u544A\u3002`,
+        "\u4F5C\u8005\u65A9\u9489\u622A\u94C1\u5730\u9884\u8A00\uFF1A\u8FD9\u5B69\u5B50\u5C06\u6765\u6700\u9002\u5408\u8F6C\u884C\u5F53\u8FB9\u88C1\u3002"
+      ]
+    })
+  },
+  {
+    id: "exact_score_predict",
+    cond: (L) => L.recentMatches.length >= 1,
+    build: (x, y, m) => ({
+      title: "\u7CBE\u51C6\u9884\u8A00\u5BB6",
+      lines: [
+        `${x}\u5728\u961F\u7FA4\u6652\u51FA\u8D5B\u524D\u5C31\u7CBE\u51C6\u731C\u4E2D ${m.gf}\u2013${m.ga} \u6BD4\u5206\u7684\u804A\u5929\u622A\u56FE\u3002`,
+        `${y}\uFF1A\u201C\u6562\u4E0D\u6562\u628A\u4E0A\u9762\u90A3\u5341\u51E0\u6761\u6D88\u606F\u4E5F\u622A\u8FDB\u6765\uFF1F\u201D`,
+        `${x}\u9ED8\u9ED8\u64A4\u56DE\u4E86\u622A\u56FE\u3002`
+      ]
+    })
+  },
+  {
+    id: "last_sentence_timer",
+    cond: () => !0,
+    build: (x, y, m, s2, staff, pName2) => ({
+      title: "\u65B0\u961F\u89C4",
+      lines: [
+        `${x}\u63D0\u8BAE\u4EE5\u540E\u961F\u5185\u5F00\u4F1A\uFF0C\u53EA\u8981\u6709\u4EBA\u8BF4\u201C\u6211\u6700\u540E\u8BB2\u4E00\u53E5\u201D\u5C31\u7ACB\u523B\u5F00\u59CB\u6390\u8868\u3002`,
+        `\u4F1A\u8BAE\u5BA4\u91CC\u5341\u516B\u53CC\u773C\u775B\u9F50\u5237\u5237\u8F6C\u5411\u4E86\u52A9\u6559${pName2(s2, staff.assistant)}\u3002`
+      ]
+    })
+  },
+  {
+    id: "stroke_order_lunch",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u516C\u5E73\u6253\u996D",
+      lines: [
+        `${x}\u63D0\u8BAE\u98DF\u5802\u4EE5\u540E\u6309\u59D3\u6C0F\u7B14\u753B\u4ECE\u5C11\u5230\u591A\u6392\u961F\u6253\u996D\u3002`,
+        "\u5F53\u5929\u4E0B\u5348\u5C31\u6709\u4E09\u540D\u59D3\u6C0F\u7B14\u753B\u4E8C\u5341\u591A\u5212\u7684\u961F\u53CB\u53BB\u95E8\u536B\u5BA4\u6253\u542C\u6539\u540D\u6D41\u7A0B\u3002"
+      ]
+    })
+  },
+  {
+    id: "balloon_chandelier",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u7A7A\u4E2D\u5BF9\u6297",
+      lines: [
+        `\u4F11\u606F\u5BA4\u91CC${x}\u548C${y}\u95F2\u5F97\u53D1\u614C\uFF0C\u6BD4\u8D5B\u7528\u5934\u9876\u4E00\u53EA\u6C14\u7403\u4E0D\u8BB8\u843D\u5730\u3002`,
+        "\u4E09\u5206\u949F\u540E\u6C14\u7403\u5361\u8FDB\u4E86\u56DB\u7C73\u9AD8\u7684\u540A\u706F\u91CC\uFF0C\u4E24\u4EBA\u5047\u88C5\u8DEF\u8FC7\u6E9C\u4E86\u51FA\u6765\u3002"
+      ]
+    })
+  },
+  {
+    id: "wait_for_elevator",
+    cond: (L) => L.recentMatches.length >= 2,
+    build: (x, y) => ({
+      title: "\u6062\u590D\u65E5\u7684\u5014\u5F3A",
+      lines: [
+        `\u6628\u5929\u8E22\u6EE1\u5168\u573A\uFF0C\u4ECA\u5929${x}\u7AD9\u5728\u4E8C\u697C\u697C\u68AF\u53E3\u4E00\u52A8\u4E0D\u52A8\u3002`,
+        `${y}\uFF1A\u201C\u7AD9\u8FD9\u513F\u5E72\u5417\uFF1F\u201D`,
+        `${x}\uFF1A\u201C\u7B49\u7535\u68AF\u3002\u6628\u5929\u8DDF\u5BF9\u624B\u540E\u536B\u8F83\u5B8C\u52B2\u4E86\uFF0C\u4ECA\u5929\u7EDD\u4E0D\u8DDF\u53F0\u9636\u8F83\u52B2\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "bench_chair_note",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u6905\u5B50\u5E95\u4E0B\u7684\u5B57\u6761",
+      lines: [
+        `\u7403\u573A\u66FF\u8865\u5E2D\u6362\u4E86\u4E00\u6279\u65B0\u5EA7\u6905\uFF0C${x}\u8E72\u4E0B\u6478\u4E86\u6478\u6905\u5B50\u5E95\uFF0C\u53D1\u73B0\u961F\u52A1\u628A\u65E7\u6905\u5B50\u5E95\u4E0B\u7684\u7EB8\u6761\u4E5F\u539F\u5C01\u4E0D\u52A8\u8D34\u4E86\u8FC7\u6765\u3002`,
+        "\u4E0A\u9762\u53EA\u6709\u4E94\u4E2A\u5B57\uFF1A\u201C\u70ED\u8EAB\u5148\u7CFB\u978B\u5E26\u3002\u201D"
+      ]
+    })
+  },
+  {
+    id: "head_coach_lineup_fan",
+    cond: () => !0,
+    build: (x) => ({
+      title: "\u73B0\u573A\u6362\u5E05",
+      lines: [
+        `${x}\u5728\u7403\u8FF7\u5BC4\u6765\u7684\u8D5B\u5B63\u6700\u4F73\u9635\u578B\u56FE\u4E0A\u627E\u4E86\u4E24\u904D\u81EA\u5DF1\u7684\u540D\u5B57\u90FD\u6CA1\u627E\u5230\u3002`,
+        "\u6700\u540E\u5728\u5E95\u4E0B\u4E00\u884C\u201C\u4E3B\u6559\u7EC3\u201D\u7684\u4F4D\u7F6E\u4E0A\u770B\u89C1\u4E86\u81EA\u5DF1\u3002"
+      ]
+    })
+  },
+  {
+    id: "running_gait_courier",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u8BC6\u4EBA\u7EDD\u6D3B",
+      lines: [
+        `${x}\u8DDF${y}\u62CD\u80F8\u812F\u5439\u725B\uFF0C\u8BF4\u53EA\u770B\u8DD1\u6B65\u59FF\u52BF\u5C31\u80FD\u8BA4\u51FA\u961F\u91CC\u6BCF\u4E2A\u4EBA\u3002`,
+        "\u4ED6\u81EA\u4FE1\u70B9\u51FA\u7684\u7B2C\u4E00\u4F4D\u961F\u53CB\uFF0C\u5176\u5B9E\u662F\u521A\u8DEF\u8FC7\u573A\u8FB9\u7684\u5FEB\u9012\u5458\u3002"
+      ]
+    })
+  },
+  {
+    id: "three_minute_feast",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u7956\u4F20\u53A8\u827A",
+      lines: [
+        `${x}\u8DDF${y}\u5938\u4E0B\u6D77\u53E3\uFF0C\u8BF4\u53EA\u8981\u6750\u6599\u9F50\u5168\uFF0C\u4E09\u5206\u949F\u5C31\u80FD\u53D8\u51FA\u4E00\u6574\u684C\u786C\u83DC\u3002`,
+        "\u4ED6\u4ECE\u5305\u91CC\u638F\u51FA\u7684\u6838\u5FC3\u6750\u6599\u662F\u4E00\u5F20\u6EE1\u51CF\u5916\u5356\u5238\u3002"
+      ]
+    })
+  },
+  {
+    id: "perfect_attendance",
+    cond: () => !0,
+    build: (x, y, m, s2, staff, pName2) => ({
+      title: "\u5168\u52E4\u8BB0\u5F55",
+      lines: [
+        `${x}\u8DDF${y}\u5439\u5618\u81EA\u5DF1\u52A0\u76DF\u4EE5\u6765\u961F\u5185\u4F1A\u8BAE\u4ECE\u672A\u8FDF\u5230\u8FC7\u4E00\u6B21\u3002`,
+        `\u52A9\u6559${pName2(s2, staff.assistant)}\u7FFB\u51FA\u624B\u673A\uFF1A\u90A3\u662F\u90A3\u5929\u4ED6\u5728\u505C\u8F66\u573A\u4E00\u8FB9\u9501\u8F66\u4E00\u8FB9\u8FDE\u7EBF\u4E0A\u7EBF\u7684\u5F55\u5C4F\u3002`
+      ]
+    })
+  },
+  {
+    id: "last_game_midnight",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u6700\u540E\u4E00\u5C40",
+      lines: [
+        `\u4F11\u606F\u65E5\u665A\u4E0A${x}\u548C${y}\u8054\u673A\u6253\u5408\u4F5C\u6E38\u620F\uFF0C\u5341\u4E00\u70B9\u5C31\u558A\u7740\u201C\u8D62\u5B8C\u8FD9\u628A\u5C31\u7761\u201D\u3002`,
+        `\u4E00\u70B9\u534A${x}\u95EE\uFF1A\u201C\u4E0D\u662F\u8BF4\u4ECA\u665A\u6700\u540E\u4E00\u5C40\u5417\uFF1F\u201D\u3000${y}\uFF1A\u201C\u8FC7\u4E86\u5341\u4E8C\u70B9\u5C31\u7B97\u660E\u5929\u4E86\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "foam_bus_wash",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u6D77\u7EF5\u6295\u7BEE",
+      lines: [
+        `${x}\u548C${y}\u7B49\u53D1\u8F66\u6CA1\u4E8B\u5E72\uFF0C\u62FF\u6D17\u8F66\u6D77\u7EF5\u5F80\u5341\u7C73\u5916\u7684\u6C34\u6876\u91CC\u7EC3\u6295\u7BEE\u3002`,
+        "\u5927\u5DF4\u53F8\u673A\u9ED8\u9ED8\u628A\u8F66\u5012\u4E86\u8FC7\u6765\uFF1A\u201C\u4E24\u4F4D\u70ED\u8EAB\u5B8C\u4EC0\u4E48\u65F6\u5019\u6B63\u5F0F\u5F00\u5DE5\uFF1F\u201D"
+      ]
+    })
+  },
+  {
+    id: "monster_sneeze",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u7761\u524D\u6545\u4E8B",
+      lines: [
+        `\u5BA2\u573A\u9152\u5E97\u91CC${x}\u6B63\u7ED9\u5BB6\u91CC\u5C0F\u5B69\u5F55\u7761\u524D\u6545\u4E8B\uFF0C\u5BA4\u53CB${y}\u6D17\u5B8C\u6FA1\u51FA\u6765\u6253\u4E86\u4E2A\u60CA\u5929\u52A8\u5730\u7684\u55B7\u568F\u3002`,
+        `${y}\uFF1A\u201C\u7CDF\u4E86\uFF0C\u6211\u51FA\u53BB\u4F60\u91CD\u5F55\u5427\u3002\u201D`,
+        `${x}\u770B\u4E86\u773C\u624B\u673A\uFF1A\u201C\u522B\u8D70\uFF0C\u5C0F\u5B69\u56DE\u8BED\u97F3\u8BF4\u53EA\u60F3\u542C\u521A\u624D\u602A\u517D\u6253\u55B7\u568F\u90A3\u6BB5\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "paper_cup_gk",
+    cond: () => !0,
+    build: (x, y, m, s2, staff, pName2) => ({
+      title: "\u7EB8\u676F\u95E8\u5C06",
+      lines: [
+        `\u8BAD\u7EC3\u95F4\u9699${x}\u548C${y}\u62FF\u7740\u4E00\u6B21\u6027\u7EB8\u676F\u63A5\u5F39\u5730\u7F51\u7403\u73A9\u5F97\u6EE1\u5934\u5927\u6C57\u3002`,
+        `\u52A9\u6559${pName2(s2, staff.assistant)}\u8DEF\u8FC7\u770B\u5446\u4E86\uFF1A\u201C\u6211\u5199\u8BAD\u7EC3\u65E5\u5FD7\u8BE5\u600E\u4E48\u5F52\u7C7B\u8FD9\u9879\u76EE\uFF1F\u201D`
+      ]
+    })
+  },
+  {
+    id: "umbrella_pinecones",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u96E8\u5929\u65B0\u9879\u76EE",
+      lines: [
+        `\u4E0B\u96E8\u5BA4\u5185\u52A0\u7EC3\u524D\uFF0C${x}\u548C${y}\u628A\u4F1E\u5012\u6263\u5728\u8D70\u5ECA\u4E0A\u6BD4\u8D5B\u5F80\u91CC\u4E22\u677E\u679C\u3002`,
+        "\u57FA\u5730\u56ED\u4E01\u9762\u65E0\u8868\u60C5\u8D70\u8FC7\u6765\uFF0C\u8FDE\u4F1E\u5E26\u677E\u679C\u4E00\u5757\u7AEF\u8D70\u4E86\u3002"
+      ]
+    })
+  },
+  {
+    id: "fake_reservation",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u501F\u540D\u8BA2\u5EA7",
+      lines: [
+        `\u4F11\u606F\u65E5${x}\u6015\u88AB\u8BA4\u51FA\uFF0C\u501F${y}\u7684\u540D\u5B57\u8BA2\u4E86\u5BB6\u9910\u5385\uFF0C\u7ED3\u679C\u5E97\u5BB6\u628A\u5408\u5F71\u53D1\u540C\u57CE\u914D\u6587\u201C\u5076\u9047${y}\u7EA6\u4F1A\u201D\u3002`,
+        `${y}\u7ACB\u523B\u5728\u81EA\u5B85\u6652\u51FA\u4E00\u7897\u52A0\u4FE9\u86CB\u7684\u6CE1\u9762\uFF1A\u201C\u4ECA\u665A\u7684\u53E6\u4E00\u534A\u5728\u6B64\uFF0C\u5927\u5BB6\u522B\u8BA4\u9519\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "memory_friendly",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u8D85\u5F3A\u8BB0\u5FC6",
+      lines: [
+        `${x}\u62CD\u80F8\u812F\u8BF4\u81EA\u5DF1\u8BB0\u5F97\u804C\u4E1A\u751F\u6DAF\u8E22\u8FC7\u7684\u6BCF\u4E00\u573A\u6BD4\u8D5B\u6BD4\u5206\u3002`,
+        `${y}\u521A\u95EE\u5230\u7B2C\u4E8C\u573A\uFF0C${x}\u7ACB\u523B\u8865\u4E86\u6761\u89C4\u77E9\uFF1A\u201C\u70ED\u8EAB\u8D5B\u548C\u8F93\u4E09\u4E2A\u4EE5\u4E0A\u7684\u5355\u5217\u4E0D\u7B97\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "foreign_toothpicks",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u5916\u8BED\u5929\u8D4B",
+      lines: [
+        `${x}\u8DDF${y}\u70AB\u8000\u81EA\u5DF1\u53BB\u5916\u5730\u7279\u8272\u9986\u5B50\u70B9\u83DC\u4ECE\u4E0D\u7528\u7FFB\u8BD1\u8F6F\u4EF6\u3002`,
+        `${y}\u63ED\u4E86\u8001\u5E95\uFF1A\u201C\u4E0A\u56DE\u4F60\u6307\u7740\u83DC\u5355\u6700\u4E0B\u9762\u90A3\u884C\u70B9\u5355\uFF0C\u670D\u52A1\u5458\u7AEF\u4E0A\u6765\u4E09\u76D2\u7259\u7B7E\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "weight_mystery",
+    cond: () => !0,
+    build: (x, y, m, s2, staff, pName2) => ({
+      title: "\u4F53\u91CD\u4E4B\u8C1C",
+      lines: [
+        `\u6668\u68C0\u79F0\u91CD\uFF0C${x}\u6BD4\u4E0A\u5468\u91CD\u4E86\u6574\u6574\u4E24\u516C\u65A4\uFF0C\u961F\u533B${pName2(s2, staff.doctor)}\u521A\u8981\u76B1\u7709\u3002`,
+        `\u65C1\u8FB9\u7684${y}\u9ED8\u9ED8\u628A\u8E29\u5728\u79E4\u540E\u89D2\u7684\u90A3\u53EA\u811A\u6536\u4E86\u56DE\u53BB\u3002`
+      ]
+    })
+  },
+  {
+    id: "sign_wrong_place",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u7B7E\u9519\u5730\u65B9",
+      lines: [
+        `\u7403\u8FF7\u89C1\u9762\u4F1A${x}\u4E00\u53E3\u6C14\u7B7E\u4E86\u4E94\u5341\u5F20\u5361\u7247\uFF0C\u624B\u90FD\u9178\u4E86\u3002`,
+        `${y}\u9012\u8FC7\u6700\u540E\u4E00\u53E0\u5FEB\u9012\u5355\uFF1A\u201C\u8F9B\u82E6\u4E86\uFF0C\u987A\u624B\u628A\u6211\u7684\u5305\u88F9\u4E5F\u5168\u7B7E\u6536\u4E86\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "train_ticket_kid",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u4E00\u5F20\u624B\u7ED8\u5730\u56FE",
+      lines: [
+        `\u4F11\u606F\u65E5${x}\u5728\u9AD8\u94C1\u7AD9\u8D76\u8F66\u88AB\u4E00\u5BB6\u5C0F\u7403\u8FF7\u8BA4\u51FA\uFF0C\u5C0F\u5B69\u9012\u6765\u4E00\u5F20\u6298\u597D\u7684\u7EB8\u3002`,
+        `${y}\uFF1A\u201C\u53C8\u6C42\u7B7E\u540D\uFF1F\u201D`,
+        `${x}\u5C55\u5F00\u7B11\u4E86\uFF1A\u201C\u4E0D\u662F\uFF0C\u4ED6\u628A\u68C0\u7968\u53E3\u548C\u6362\u4E58\u8FD1\u9053\u753B\u7ED9\u6211\u4E86\uFF0C\u6015\u6211\u8BEF\u8F66\u3002\u201D`
+      ]
+    })
+  },
+  {
+    id: "cone_tower",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u53E0\u6807\u5FD7\u789F\u5927\u8D5B",
+      lines: [
+        `\u8BAD\u7EC3\u540E${x}\u548C${y}\u6BD4\u8C01\u80FD\u628A\u6807\u5FD7\u789F\u53E0\u6700\u9AD8\uFF0C\u8D62\u5BB6\u6311\u66F4\u8863\u5BA4\u6700\u5BBD\u90A3\u4E2A\u67DC\u5B50\u3002`,
+        `${x}\u8D62\u4E86\u4E4B\u540E\u5174\u51B2\u51B2\u6253\u5F00\u67DC\u95E8\uFF0C\u53D1\u73B0\u91CC\u9762\u6A2A\u7740\u4E00\u6839\u4E0D\u80FD\u62C6\u7684\u627F\u91CD\u67F1\u3002`
+      ]
+    })
+  },
+  {
+    id: "folding_table",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u884C\u674E\u7BB1\u9910\u684C",
+      lines: [
+        `${x}\u521A\u642C\u65B0\u5BB6\u8FD8\u6CA1\u4E70\u9910\u684C\uFF0C\u628A\u5916\u5356\u6446\u5728\u4E24\u4E2A\u884C\u674E\u7BB1\u4E0A\u8BF7${y}\u5403\u996D\u3002`,
+        `${y}\uFF1A\u201C\u623F\u4E1C\u662F\u4E0D\u662F\u770B\u4F60\u5408\u540C\u8FD8\u5269\u51E0\u5E74\u624D\u51B3\u5B9A\u9001\u51E0\u628A\u6905\u5B50\uFF1F\u201D\u8BF4\u5B8C\u8F6C\u8EAB\u56DE\u5BBF\u820D\u625B\u4E86\u5F20\u6298\u53E0\u684C\u8FC7\u6765\u3002`
+      ]
+    })
+  },
+  {
+    id: "accent_test",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u53E3\u97F3\u9274\u5B9A",
+      lines: [
+        `${x}\u5439\u5618\u81EA\u5DF1\u542C\u4E09\u53E5\u8BDD\u5C31\u80FD\u8FA8\u51FA\u5BF9\u65B9\u8001\u5BB6\u5728\u54EA\u513F\u3002`,
+        `${y}\u7528\u5BB6\u4E61\u8BDD\u5FF5\u4E86\u6BB5\u6218\u672F\u7EAA\u5F8B\uFF0C${x}\u81EA\u4FE1\u731C\u4E86\u4E09\u4E2A\u7701\uFF0C\u7ED3\u679C\u5168\u662F\u961F\u53CB\u7F16\u7684\u6697\u53F7\u3002`
+      ]
+    })
+  },
+  {
+    id: "toy_car_security",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u5012\u5E93\u8BAD\u7EC3",
+      lines: [
+        `${x}\u548C${y}\u5728\u57FA\u5730\u7A7A\u5730\u7528\u7EB8\u7BB1\u642D\u4E86\u4E2A\u8F66\u5E93\uFF0C\u8DB4\u5728\u5730\u4E0A\u7ED9\u9065\u63A7\u8F66\u7EC3\u4FA7\u65B9\u505C\u8F66\u3002`,
+        "\u4FDD\u5B89\u8D70\u8FC7\u6765\u62FF\u672C\u5B50\u8BA4\u771F\u8BB0\u4E86\u4E00\u7B14\uFF1A\u201C\u8FDB\u51FA\u57FA\u5730\u7684\u8F66\u8F86\u90FD\u5F97\u767B\u8BB0\u3002\u201D"
+      ]
+    })
+  },
+  {
+    id: "group_ticket_trap",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u5E2E\u62FF\u51E0\u5F20\u7968",
+      lines: [
+        `${x}\u8BA9${y}\u987A\u624B\u5E2E\u4ED6\u5206\u4E00\u4E0B\u201C\u51E0\u5F20\u7403\u8FF7\u4EB2\u53CB\u7968\u201D\u3002`,
+        `${y}\u62CE\u7740\u4E00\u9EBB\u888B\u6309\u59D3\u6C0F\u5B57\u6BCD\u6392\u5E8F\u7684\u4E24\u767E\u5F20\u7968\uFF0C\u5F53\u573A\u6253\u7535\u8BDD\u628A${x}\u8585\u56DE\u529E\u516C\u5BA4\u4E00\u8D77\u5E72\u6D3B\u3002`
+      ]
+    })
+  },
+  {
+    id: "elementary_squad",
+    cond: () => !0,
+    build: (x, y) => ({
+      title: "\u5341\u5206\u949F\u966A\u7EC3",
+      lines: [
+        `${x}\u8BF7${y}\u4E0B\u697C\u5E2E\u4EB2\u621A\u5C0F\u5B69\u5F53\u5341\u5206\u949F\u966A\u7EC3\u3002`,
+        `${y}\u5230\u4E86\u793E\u533A\u7403\u573A\u624D\u53D1\u73B0\uFF0C\u8349\u76AE\u4E0A\u6574\u6574\u9F50\u9F50\u7AD9\u7740\u4E00\u652F\u5341\u4E00\u4EBA\u5236\u5C0F\u5B66\u4EE3\u8868\u961F\u3002`
+      ]
+    })
   }
-  return contextualise(L, s2, e, h, prev), e;
-}
-function contextualise(L, s2, e, h, prev) {
-  let { a, b, k, c, u, role } = e, A = L.people[a], B = L.people[b], U = L.people[u], x = A.name, y = B.name, z = role + U.name, R = rng("words", a, e.year, e.day, b), pair2 = rel(s2, a, b), p = s2.world.people[a], young = years(s2, p) < 22, back = group(p) < 2, choose2 = (key2, list3) => pool(L, c, "dialogue:" + key2, list3, R), say2 = (n, l) => n + "\uFF1A\u201C" + l + "\u201D", oldest = A.meet.slice().reverse().map((id2) => L.history[id2 - 1]).find((q) => q.a === a && q.b === b || q.b === a && q.a === b), next2 = s2.weeks.flatMap((w) => w.games.filter((g) => g.away != null && [g.home, g.away].includes(c) && !g.result).map((g) => ({ other: s2.world.clubs[c === g.home ? g.away : g.home].name, in: matchDay(w) - e.day })))[0]?.other || "\u4E0B\u4E00\u4E2A\u5BF9\u624B";
-  oldest && e.day + e.year * 130 - oldest.day - oldest.year * 130 > 6 && oldest.id !== e.prev && R() < 0.55 && (e.context = oldest.id, e.contextText = "\u4E24\u4EBA\u4E0A\u4E00\u6B21\u4E00\u8D77\u5377\u5165\u7684\u4E8B\u662F\u7B2C" + oldest.year + "\u5B63\u7684\u201C" + oldest.title + "\u201D\u3002");
-  let tier = (D, soft, plain, strong) => D < 0 ? soft : D > 0 ? strong : plain, mate = (arr, who2 = y) => {
-    e.lines[e.lines.length - 1] = say2(who2, choose2(k, arr));
+];
+function trySpecialLifeEvent(L, s2, day, staff, R, helpers) {
+  let { ids, pName: pName2, playerTraits: playerTraits2, rel5: rel52, shiftRel: shiftRel2, addLedger: addLedger2, recordEvent, chooseFn } = helpers, memCount = L.usedTopicsYear.memCount || 0;
+  if (memCount >= 2 || day < 14 || day > 106 || R() > 0.3) return null;
+  let pool = [
+    "brawl_food",
+    "brawl_photo",
+    "bus_playlist",
+    "noodle_eggs",
+    "barber_bet",
+    "fan_birthday",
+    "rain_umbrella",
+    "pet_referee",
+    "rival_shirt",
+    "mystery_scout",
+    "penalty_duel",
+    "lucky_boots",
+    "fire_alarm",
+    "banner_typo",
+    "charity_gk",
+    "jersey_swap"
+  ].filter((k) => !L.usedSpecials.slice(-14).includes(k));
+  if (!pool.length) return null;
+  let kind = pool[Math.floor(R() * pool.length)], astName = pName2(s2, staff.assistant), docName = pName2(s2, staff.doctor), boardName = pName2(s2, staff.board), fanName = pName2(s2, staff.fan), sortedTough = [...ids].sort((u, v) => playerTraits2(s2, v).tough - playerTraits2(s2, u).tough), outfield = ids.filter((id2) => group(s2.world.people[id2]) !== 0), pickOut = () => outfield[Math.floor(R() * outfield.length)] || ids[0], markUsed = () => {
+    L.usedTopicsYear.memCount = memCount + 1, L.usedSpecials.push(kind), L.usedSpecials.length > 20 && L.usedSpecials.shift();
   };
-  switch (k) {
-    case "\u673A\u4F1A":
-      A.scars[e.coach] && e.lines.pop(), mate([x + "\u60F3\u4E0A\uFF0C\u6211\u4E5F\u60F3\u4E0A\u3002\u8981\u4E0D\u4ECA\u5929\u54B1\u4FE9\u90FD\u542C\u4E2A\u51C6\u8BDD\uFF1F", "\u8981\u662F\u6211\u53BB\u8E22\u522B\u7684\u4F4D\u7F6E\uFF0C\u80FD\u7ED9\u4ED6\u817E\u4E2A\u7A7A\u5417\uFF1F", "\u5BF9\u4E0A" + next2 + "\uFF0C\u6211\u4FE9\u603B\u5F97\u6709\u4E2A\u4EBA\u5148\u7B49\u7740\u3002", "\u8F6E\u5230\u4ED6\u7684\u65F6\u5019\uFF0C\u80FD\u63D0\u524D\u901A\u77E5\u6211\u5417\uFF1F", "\u60A8\u8981\u662F\u6362\u4E86\u6211\uFF0C\u6211\u60F3\u77E5\u9053\u81EA\u5DF1\u5DEE\u5728\u54EA\u513F\u3002", "\u80FD\u4E0D\u80FD\u5148\u628A\u8F6E\u6362\u6392\u51FA\u6765\uFF1F\u6211\u4E5F\u60F3\u51C6\u5907\u3002", "\u60A8\u8981\u8C03\u540D\u5355\u6211\u6CA1\u610F\u89C1\uFF0C\u522B\u5230\u70ED\u8EAB\u624D\u8BF4\u3002", "\u6211\u4EEC\u8E22\u7684\u4F4D\u7F6E\u5DEE\u4E0D\u591A\uFF0C\u6211\u61C2\u4ED6\u3002"]), A.scars[e.coach] && e.lines.push(say2(x, "\u4E0A\u6B21\u90A3\u53E5\u8BDD\uFF0C\u6211\u8BB0\u5230\u540D\u5355\u51FA\u6765\u624D\u6B7B\u5FC3\u3002"));
-      break;
-    case "\u7EED\u7EA6":
-      mate(["\u6211\u5F97\u7ED9\u9635\u5BB9\u91CC\u7684\u65B0\u4EBA\u7559\u51FA\u9884\u7B97\u3002", "\u7EED\u7EA6\u8FD9\u4EF6\u4E8B\uFF0C\u60A8\u89C9\u5F97\u503C\u5F97\u4F18\u5148\u529E\u5417\uFF1F", "\u5148\u8BF4\u597D\uFF0C\u6211\u4E0D\u4F1A\u4E3A\u4E86\u62A2\u7B7E\u5B57\u628A\u5DE5\u8D44\u5F00\u5230\u9884\u7B97\u5916\u3002", "\u4E0B\u8D5B\u5B63\u8FD8\u7528\u5F97\u7740\u4ED6\u5417\uFF1F\u6211\u4EEC\u5F97\u65E9\u70B9\u77E5\u9053\u3002", "\u6211\u80FD\u5750\u4E0B\u6765\u542C\u542C\u4ED6\u7684\u6761\u4EF6\uFF0C\u4F46\u4ECA\u5929\u5B9A\u4E0D\u4E86\u85AA\u6C34\u3002", "\u8981\u7EE7\u7EED\u8C08\uFF0C\u6559\u7EC3\u7EC4\u5F97\u5148\u7ED9\u4E2A\u7528\u4EBA\u6253\u7B97\u3002", "\u5176\u4ED6\u4EBA\u7684\u5408\u540C\u4E5F\u5728\u8C08\uFF0C\u4ED6\u6392\u5728\u524D\u9762\u8FD8\u662F\u540E\u9762\uFF1F", "\u6211\u60F3\u77E5\u9053\uFF0C\u66F4\u8863\u5BA4\u91CC\u6709\u591A\u5C11\u4EBA\u5E0C\u671B\u4ED6\u7559\u4E0B\u3002"], z), pair2 > 0 && e.lines.splice(1, 0, say2(y, "\u4ED6\u60F3\u7559\uFF0C\u6211\u53EF\u4EE5\u966A\u4ED6\u53BB\u8C08\u3002"));
-      break;
-    case "\u95EA\u5149":
-      mate(["\u5148\u522B\u56DE\u66F4\u8863\u5BA4\uFF0C\u5916\u9762\u6709\u4E2A\u5B69\u5B50\u4E00\u76F4\u558A\u4F60\u7684\u540D\u5B57\u3002", "\u7535\u8BDD\u7ED9\u4F60\uFF0C\u5BB6\u91CC\u4EBA\u8FD8\u6CA1\u770B\u591F\u56DE\u653E\u5462\u3002", "\u4F60\u51C6\u5907\u628A\u4ECA\u5929\u7684\u7403\u8863\u9001\u7ED9\u8C01\uFF1F", "\u4F60\u662F\u4E0D\u662F\u8FD8\u6B20\u5927\u5BB6\u4E00\u987F\u5BB5\u591C\uFF1F", "\u7ED9\u4ED6\u4EEC\u8BB2\u8BB2\u4F60\u7EC3\u8FD9\u4E00\u4E0B\u7EC3\u4E86\u591A\u4E45\u3002", "\u6211\u66FF\u5927\u5BB6\u62CD\u5F20\u5408\u5F71\uFF0C\u4F60\u6765\u7AD9\u4E2D\u95F4\u3002", "\u8FD8\u6709\u4E2A\u5C0F\u8BB0\u8005\u7B49\u7740\u4F60\u5462\u3002", "\u8FD9\u573A\u5F55\u50CF\u4F60\u53EF\u5F97\u5B58\u597D\u4E86\u3002", "\u56DE\u53BB\u7684\u5927\u5DF4\u4E0A\uFF0C\u4F60\u6765\u9009\u6B4C\u3002", "\u521A\u624D\u6211\u5DEE\u70B9\u628A\u55D3\u5B50\u558A\u54D1\u4E86\u3002"]), h.lastScoringGap >= 5 && (e.lines[0] += " \u6B64\u524D\u4ED6\u8FDE\u7EED" + h.lastScoringGap + "\u6B21\u51FA\u573A\u6CA1\u8FDB\u7403\u3002");
-      break;
-    case "\u8EAB\u4F53":
-      mate(["\u6211\u66FF\u4ED6\u8DD1\u4E00\u7EC4\u3002", "\u628A\u4ED6\u7684\u52A0\u7EC3\u632A\u7ED9\u6211\u5427\u3002", "\u4E0B\u4E00\u573A\u6211\u80FD\u5E2E\u4ED6\u5206\u62C5\u70B9\u3002", "\u6211\u4E0D\u60F3\u4ED6\u786C\u6491\u5230\u6700\u540E\u3002", "\u8FD9\u4E8B\u5148\u95EE\u95EE\u961F\u533B\uFF0C\u4ED6\u81EA\u5DF1\u80AF\u5B9A\u8BF4\u8FD8\u80FD\u8E22\u3002", "\u4ED6\u613F\u610F\u4F11\u606F\u7684\u8BDD\uFF0C\u6211\u968F\u65F6\u80FD\u8865\u4E0A\u3002", "\u6211\u770B\u4ED6\u8FDE\u6C34\u90FD\u6CA1\u987E\u5F97\u4E0A\u559D\u3002", "\u8BA9\u4ED6\u6B47\u4E00\u6B47\uFF0C\u522B\u628A\u8BAD\u7EC3\u4E5F\u5F53\u6210\u62A2\u4F4D\u7F6E\u3002"]), e.lines[0] = say2(z, x + "\u8FDE\u7740\u8E22\u4E86" + h.streak + "\u573A\u3002" + tier(U.firm, "\u6211\u5EFA\u8BAE\u5C11\u7EC3\u4E00\u7EC4\u3002", "\u4ECA\u5929\u7684\u8BAD\u7EC3\u91CF\u80FD\u5546\u91CF\u4E00\u4E0B\u5417\uFF1F", "\u6211\u5E0C\u671B\u4ED6\u4ECA\u5929\u53EA\u505A\u6062\u590D\u3002"));
-      break;
-    case "\u4F4E\u8C37":
-      mate(["\u7B49\u5176\u4ED6\u4EBA\u8D70\u4E86\uFF0C\u6211\u966A\u4F60\u7EC3\u4E00\u7EC4\u3002", "\u6211\u6765\u7ED9\u4F60\u5582\u7403\uFF0C\u5148\u4ECE\u6700\u7B80\u5355\u7684\u7EC3\u3002", "\u4F60\u603B\u60F3\u7740\u4E0A\u56DE\u6CA1\u8FDB\u7684\u90A3\u4E2A\u7403\u5427\uFF1F", "\u6211\u4EE5\u524D\u4E5F\u6709\u8FC7\u8FD9\u79CD\u65F6\u5019\u3002", "\u54B1\u4EEC\u56DE\u53BB\u628A\u51E0\u573A\u6BD4\u8D5B\u4E00\u8D77\u770B\u4E00\u904D\u3002", "\u522B\u4E00\u8FDB\u66F4\u8863\u5BA4\u5C31\u628A\u624B\u673A\u7FFB\u5230\u8BC4\u5206\u90A3\u4E00\u9875\u3002", "\u4E0B\u573A\u8981\u4E0D\u8981\u8BD5\u8BD5\u6362\u4E2A\u8DD1\u6CD5\uFF1F", "\u665A\u4E0A\u51FA\u53BB\u5403\u70B9\u4E1C\u897F\uFF1F\u522B\u8001\u4E00\u4E2A\u4EBA\u5F85\u7740\u3002"]);
-      break;
-    case "\u5BB6\u4E8B":
-      mate(["\u793E\u533A\u6D3B\u52A8\u90A3\u73ED\uFF0C\u6211\u53EF\u4EE5\u66FF\u4ED6\u53BB\u3002", "\u6211\u7684\u5B89\u6392\u53EF\u4EE5\u5F80\u540E\u632A\u4E00\u632A\u3002", "\u4ED6\u53BB\u5FD9\u5BB6\u91CC\u7684\u4E8B\uFF0C\u6211\u9876\u534A\u5929\u3002", "\u80FD\u628A\u503C\u73ED\u8868\u62FF\u8FC7\u6765\u770B\u770B\u5417\uFF1F", "\u8BA9\u6211\u4FE9\u6362\u4E00\u5929\u503C\u73ED\u884C\u4E0D\u884C\uFF1F", "\u8981\u662F\u80FD\u8D76\u4E0A\u672B\u73ED\u8F66\uFF0C\u6211\u5C31\u80FD\u66FF\u4ED6\u3002", "\u6211\u6765\u9001\u4ED6\u51FA\u95E8\uFF0C\u56DE\u6765\u8FD8\u80FD\u503C\u73ED\u3002", "\u5BB6\u91CC\u7684\u4E8B\u66F4\u8981\u7D27\uFF0C\u522B\u62C5\u5FC3\u6211\u8FD9\u8FB9\u3002"]);
-      break;
-    case "\u4EA4\u68D2":
-      mate(["\u6211\u80FD\u628A\u60A8\u7684\u7B14\u8BB0\u501F\u8D70\u4E00\u665A\u5417\uFF1F", "\u5148\u6559\u6211\u600E\u4E48\u51C6\u5907\u5BF9" + next2 + "\u7684\u6BD4\u8D5B\u5427\u3002", "\u6211\u60F3\u8DDF\u4F60\u5750\u4E00\u8D9F\u5927\u5DF4\uFF0C\u8DEF\u4E0A\u6162\u6162\u804A\u3002", "\u60A8\u5F53\u5E74\u7B2C\u4E00\u573A\u4E5F\u7D27\u5F20\u5417\uFF1F", "\u4E0B\u6B21\u590D\u76D8\uFF0C\u6211\u80FD\u5750\u4F60\u65C1\u8FB9\u5417\uFF1F", "\u53EF\u6211\u6015\u95EE\u591A\u4E86\u803D\u8BEF\u4F60\u8BAD\u7EC3\u3002"]);
-      break;
-    case "\u91C7\u8BBF":
-      mate(["\u540E\u534A\u6BB5\u88AB\u526A\u6389\u4E86\uFF0C\u80FD\u4E0D\u80FD\u627E\u4EBA\u62FF\u5230\u539F\u7247\uFF1F", "\u6211\u660E\u660E\u8BF4\u4E86\u53E5\u597D\u8BDD\uFF0C\u600E\u4E48\u4F20\u6210\u8FD9\u6837\u4E86\uFF1F", "\u6211\u60F3\u518D\u627E\u90A3\u4E2A\u8BB0\u8005\u8BF4\u6E05\u695A\u3002", "\u8C01\u6709\u73B0\u573A\u7684\u5F55\u97F3\uFF1F", "\u8FD9\u56DE\u6211\u771F\u4E0D\u77E5\u9053\u8BE5\u600E\u4E48\u89E3\u91CA\u3002", "\u6211\u4E0D\u60F3\u66FF\u526A\u7247\u5B50\u7684\u4EBA\u80CC\u9505\u3002", "\u6211\u81EA\u5DF1\u53D1\u6BB5\u89C6\u9891\u884C\u4E0D\u884C\uFF1F", "\u60A8\u542C\u542C\u5B8C\u6574\u7684\u90A3\u6BB5\u518D\u8BF4\u3002"], x);
-      break;
-    case "\u544A\u522B": {
-      let n = L.people[e.absent].name;
-      mate(["\u8981\u4E0D\u54B1\u4FE9\u7ED9" + n + "\u62E8\u4E2A\u7535\u8BDD\uFF1F", "\u6211\u8FD8\u7559\u7740\u4ED6\u7684\u53F7\u7801\u3002", "\u522B\u4E00\u4E2A\u4EBA\u5750\u7740\u4E86\uFF0C\u8DDF\u6211\u53BB\u5403\u996D\u5427\u3002", "\u4ED6\u8D70\u4E4B\u540E\uFF0C\u65C1\u8FB9\u90A3\u4E2A\u67DC\u5B50\u8FD8\u7A7A\u7740\u3002", "\u4E0B\u6B21\u5BA2\u573A\uFF0C\u4F60\u5750\u6211\u65C1\u8FB9\u5427\u3002", "\u6253\u7ED9\u4ED6\u5427\uFF0C\u8BF4\u4E0D\u5B9A\u4ED6\u4E5F\u7B49\u7740\u5462\u3002", "\u8981\u4E0D\u8981\u66FF\u4ED6\u6536\u597D\u843D\u4E0B\u7684\u4E1C\u897F\uFF1F", "\u6211\u4EEC\u8FD8\u80FD\u7EA6\u4ED6\u4E00\u8D77\u5403\u987F\u996D\u3002", "\u6362\u642D\u6863\u633A\u96BE\uFF0C\u6211\u4E5F\u7ECF\u5386\u8FC7\u3002", "\u4ED6\u8D70\u4E86\uFF0C\u4F60\u6709\u4EC0\u4E48\u4E8B\u4E5F\u53EF\u4EE5\u627E\u6211\u3002"]);
-      break;
-    }
-    case "\u7834\u51B0": {
-      let what = prev.item || prev.title || "\u90A3\u6BB5\u91C7\u8BBF";
-      e.title = prev.title + "\u4E4B\u540E", e.lines[0] = say2(z, "\u56E0\u4E3A\u2018" + what + "\u2019\u7684\u4E8B\uFF0C" + x + "\u548C" + y + "\u4ECA\u5929\u53C8\u5206\u5F00\u7EC3\u4E86\u3002"), mate(["\u6211\u60F3\u518D\u627E\u4ED6\u8C08\u4E00\u6B21\u3002", "\u6211\u8981\u662F\u8FC7\u53BB\uFF0C\u4ED6\u80FD\u542C\u6211\u8BF4\u5B8C\u5417\uFF1F", "\u6211\u5199\u4E86\u6761\u6D88\u606F\uFF0C\u5220\u4E86\u4E09\u56DE\u3002", "\u8FD9\u4E8B\u4F20\u5F97\u5168\u961F\u90FD\u77E5\u9053\u4E86\u3002", "\u4ED6\u8FDE\u6211\u7684\u8BAD\u7EC3\u642D\u6863\u7533\u8BF7\u90FD\u9000\u56DE\u6765\u4E86\u3002", "\u6211\u80FD\u5F53\u7740\u60A8\u7684\u9762\u548C\u4ED6\u8BF4\u6E05\u695A\u5417\uFF1F", "\u6211\u4E0D\u60F3\u4EE5\u540E\u6BCF\u6B21\u90FD\u5F97\u7ED5\u7740\u8D70\u3002", "\u51B7\u7740\u8138\u4E5F\u4E0D\u662F\u529E\u6CD5\u3002"]);
-      break;
-    }
-    case "\u56DE\u793C":
-      e.title = prev.item + "\u7684\u56DE\u793C", mate(["\u7ED9" + y + "\u4E5F\u7559\u4E00\u672C\uFF0C\u597D\u5417\uFF1F", "\u4ED6\u90A3\u4EFD\u6211\u66FF\u4ED6\u62FF\u5427\u3002", "\u90A3\u5929" + y + "\u4E5F\u5728\uFF0C\u6211\u4E0D\u80FD\u4E00\u4E2A\u4EBA\u9886\u3002", "\u80FD\u4E0D\u80FD\u628A\u6211\u4EEC\u4E24\u4E2A\u7684\u540D\u5B57\u90FD\u5199\u4E0A\uFF1F", "\u6211\u60F3\u62C9" + y + "\u4E00\u8D77\u53BB\u3002", "\u8FD8\u6709\u4E00\u672C\u5417\uFF1F\u6211\u60F3\u7ED9" + y + "\u3002", "\u7ED9\u961F\u53CB\u90A3\u672C\u80FD\u7B7E\u4E2A\u540D\u5417\uFF1F", "\u8FD8\u6709\u4EBA\u8BB0\u5F97\u6211\u4EEC\u4FE9\u554A\u3002"], x);
-      break;
-    case "\u516C\u76CA":
-      mate(["\u8BA9\u6211\u8BD5\u8BD5\u4E3B\u6301\uFF1F", "\u5206\u7ED9\u6211\u4E00\u4EF6\u5177\u4F53\u7684\u6D3B\u513F\u5427\u3002", "\u6211\u80FD\u5E26\u4E2A\u76F8\u673A\u53BB\u5417\uFF1F", "\u5148\u8DDF\u6211\u8BF4\u8BF4\u6709\u591A\u5C11\u89C2\u4F17\u3002", "\u80FD\u8BA9\u6211\u81EA\u5DF1\u6311\u4E2A\u642D\u6863\u5417\uFF1F", "\u8981\u63D0\u524D\u51C6\u5907\u53D1\u8A00\u7A3F\u5417\uFF1F", "\u6211\u60F3\u7ED9\u73B0\u573A\u7684\u4EBA\u5E26\u70B9\u5C0F\u793C\u7269\u3002", "\u522B\u5230\u6700\u540E\u53EA\u5269\u7B7E\u540D\u62CD\u7167\u5C31\u597D\u3002"]);
-      break;
-    case "\u5174\u8DA3":
-      e.lines.splice(1, 1), mate(["\u6211\u4E5F\u60F3\u8BD5\u8BD5\uFF0C\u7B2C\u4E00\u8282\u8BA9\u6211\u6765\u4ECB\u7ECD\uFF1F", "\u4F60\u8981\u662F\u80AF\u6559\uFF0C\u6211\u5C31\u5E2E\u4F60\u62DB\u4EBA\u3002", "\u628A\u7B2C\u4E00\u6392\u7ED9\u6211\u7559\u7740\u3002", "\u6211\u8FDE\u6750\u6599\u90FD\u5907\u597D\u4E86\uFF0C\u80FD\u4E00\u8D77\u4E3B\u6301\u5417\uFF1F", "\u6211\u53EF\u4EE5\u66FF\u4F60\u5148\u505A\u4E00\u904D\u793A\u8303\u3002", "\u6211\u62DB\u4E86\u51E0\u4E2A\u4EBA\uFF0C\u80FD\u8BA9\u6211\u5148\u6311\u4E2A\u9898\u5417\uFF1F", "\u8BA9\u6211\u7BA1\u7B7E\u5230\uFF0C\u6211\u6015\u81EA\u5DF1\u5B66\u4E0D\u4F1A\u3002", "\u5927\u5BB6\u5728\u95EE\u7B2C\u4E00\u5802\u8BFE\u51E0\u70B9\u5F00\u59CB\u3002"]);
-      break;
-    case "\u805A\u9910":
-      mate(["\u600E\u4E48\u56DE\u53BB\uFF0C\u60A8\u5B9A\u4E2A\u65F6\u95F4\u3002", "\u660E\u65E9\u8FD8\u6709\u5B89\u6392\u5417\uFF1F\u6211\u6015\u56DE\u6765\u592A\u665A\u3002", "\u80FD\u4E0D\u80FD\u628A\u805A\u4F1A\u7A0D\u5FAE\u63D0\u524D\u4E00\u70B9\uFF1F", "\u6211\u6015\u53BB\u4E86\u5C31\u8D70\u4E0D\u5F00\u4E86\u3002", "\u80FD\u8DDF\u7403\u8FF7\u5750\u4E00\u684C\u7684\u673A\u4F1A\u633A\u96BE\u5F97\u3002", "\u80FD\u5148\u6253\u542C\u4E00\u4E0B\u6563\u5E2D\u65F6\u95F4\u5417\uFF1F", "\u8981\u662F\u5F97\u65E9\u8D70\uFF0C\u6211\u81EA\u5DF1\u8DDF\u4E3B\u4EBA\u89E3\u91CA\u3002", "\u6211\u60F3\u53BB\uFF0C\u5C31\u662F\u4E0D\u60F3\u803D\u8BEF\u4F11\u606F\u3002"], x);
-      break;
-    case "\u5A5A\u793C":
-      mate(["\u8F66\u6211\u6765\u5F00\uFF0C\u8DEF\u4E0A\u5F97\u9884\u7559\u4E00\u5C0F\u65F6\u3002", "\u6211\u53BB\u63A5\u4ED6\uFF0C\u4F46\u4ED6\u5BB6\u91CC\u4EBA\u540C\u610F\u5417\uFF1F", "\u6211\u6709\u8F66\uFF0C\u80FD\u8DD1\u4E00\u8D9F\u3002", "\u6211\u613F\u610F\u966A\u4ED6\u4E0B\u4E86\u5A5A\u8F66\u5C31\u53BB\u96C6\u5408\u3002", "\u6211\u6765\u63A5\u4ED6\uFF0C\u5C31\u6015\u5A5A\u5BB4\u62D6\u592A\u4E45\u3002"]);
-      break;
+  if (kind === "brawl_food" || kind === "brawl_photo" || kind === "bus_playlist") {
+    let a2 = sortedTough[0], b2 = ids.find((id2) => id2 !== a2 && rel52(s2, a2, id2) <= 0) || sortedTough[1];
+    if (!a2 || !b2) return null;
+    markUsed();
+    let x2 = pName2(s2, a2), y2 = pName2(s2, b2), cfg = kind === "brawl_food" ? {
+      title: "\u534A\u76D2\u9E21\u80F8\u8089\u5F15\u53D1\u7684\u6DF7\u6218",
+      lines: [
+        `\u66F4\u8863\u5BA4\u7A81\u7136\u4F20\u6765\u6454\u8863\u67DC\u7684\u5DE8\u54CD\u3002\u52A9\u6559${astName}\u51B2\u8FDB\u53BB\u624D\u628A${x2}\u548C${y2}\u62C9\u5F00\u3002`,
+        `${x2}\uFF1A\u201C\u6211\u7279\u610F\u8BA9\u98DF\u5802\u7559\u7684\u8D5B\u524D\u52A0\u9910\uFF0C\u5199\u7740\u5927\u540D\u5462\uFF01\u8F6C\u8EAB\u7CFB\u4E2A\u978B\u5E26\uFF0C\u4ED6\u628A\u9E21\u80F8\u8089\u5168\u5403\u5149\u4E86\uFF0C\u8FD8\u7ED9\u6211\u7559\u4E86\u4E24\u6839\u897F\u5170\u82B1\uFF01\u201D`,
+        `${y2}\uFF1A\u201C\u6211\u770B\u684C\u4E0A\u6CA1\u52A8\u4EE5\u4E3A\u6CA1\u4EBA\u8981\uFF0C\u518D\u8BF4\u521A\u624D\u8BAD\u7EC3\u4F60\u628A\u6211\u94F2\u98DE\u4E24\u6B21\u8FD8\u6CA1\u9053\u6B49\u5462\uFF01\u201D`
+      ]
+    } : kind === "brawl_photo" ? {
+      title: "\u662F\u8C01\u628A\u7761\u59FF\u53D1\u8FDB\u4E86\u7403\u8FF7\u7FA4",
+      lines: [
+        `\u5BA2\u573A\u5927\u5DF4\u4E0A\uFF0C${y2}\u62CD\u4E86\u5F20${x2}\u5F20\u5634\u6253\u76F9\u7684\u4E11\u7167\uFF0C\u672C\u60F3\u53D1\u961F\u7FA4\uFF0C\u624B\u4E00\u6ED1\u53D1\u8FDB\u4E86\u4E09\u5343\u4EBA\u7684\u7403\u8FF7\u5927\u7FA4\uFF0C\u4E24\u5206\u949F\u5C31\u88AB\u505A\u6210\u4E86\u8868\u60C5\u5305\u3002`,
+        `${x2}\u6C14\u5F97\u5DEE\u70B9\u628A\u624B\u673A\u6254\u51FA\u7A97\u5916\uFF1A\u201C\u6211\u73B0\u5728\u8FDE\u6211\u5988\u90FD\u5728\u7528\u6211\u8FD9\u5F20\u56FE\u56DE\u5FAE\u4FE1\uFF01\u201D`,
+        `${y2}\u7F29\u5728\u540E\u6392\uFF1A\u201C\u6211\u64A4\u665A\u4E86\u5341\u79D2\uFF0C\u5927\u4E0D\u4E86\u6211\u660E\u5929\u8BF7\u5168\u961F\u559D\u5496\u5561\u2026\u2026\u201D`
+      ]
+    } : {
+      title: "\u56DE\u7A0B\u5927\u5DF4\u7684\u97F3\u54CD\u653F\u53D8",
+      lines: [
+        `\u5BA2\u573A\u8E22\u5B8C\u56DE\u57FA\u5730\uFF0C\u5927\u5DF4\u91CC\u672C\u6765\u5B89\u9759\u5F97\u6CA1\u4EBA\u8BF4\u8BDD\uFF0C${y2}\u7A81\u7136\u8FDE\u4E0A\u84DD\u7259\u628A\u82E6\u60C5\u8001\u6B4C\u5F00\u5230\u6700\u5927\u58F0\uFF0C${x2}\u5F53\u573A\u51B2\u8FC7\u53BB\u62D4\u4E86\u7EBF\uFF0C\u4E24\u4EBA\u5DEE\u70B9\u5728\u8FC7\u9053\u626D\u6253\u8D77\u6765\u3002`,
+        `${x2}\uFF1A\u201C\u7D2F\u5F97\u8981\u547D\u8C01\u60F3\u542C\u4ED6\u5FAA\u73AF\u64AD\u653E\u300A\u5206\u624B\u5FEB\u4E50\u300B\uFF1F\u6211\u521A\u7761\u7740\u5C31\u5413\u9192\u4E86\uFF01\u201D`,
+        `${y2}\uFF1A\u201C\u5168\u8F66\u6B7B\u6C14\u6C89\u6C89\u7684\uFF0C\u6211\u5C31\u60F3\u6D3B\u8DC3\u4E0B\u6C14\u6C1B\uFF0C\u81F3\u4E8E\u628A\u624B\u673A\u6454\u6211\u5EA7\u4F4D\u4E0A\u5417\uFF1F\u201D`
+      ]
+    };
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: kind,
+      title: cfg.title,
+      a: a2,
+      b: b2,
+      actors: [a2, b2, staff.assistant, staff.coach],
+      lines: cfg.lines,
+      choices: [
+        { code: "fine_both", text: "\u5404\u6253\u4E94\u5341\u5927\u677F\uFF1A\u6309\u961F\u89C4\u7F5A\u6B3E\u8BF7\u5168\u961F\u5403\u987F\u996D\uFF0C\u4E0B\u8F6E\u8BAD\u7EC3\u5206\u7EC4\u5FC5\u987B\u540C\u961F" },
+        { code: "side_victim", text: `\u529B\u633A${x2}\uFF0C\u7F5A${y2}\u516C\u5F00\u9053\u6B49\u5E76\u627F\u62C5\u5584\u540E` },
+        { code: "pitch_settle", text: "\u7B11\u800C\u4E0D\u7F5A\uFF1A\u660E\u5929\u8BAD\u7EC3\u52A0\u4E00\u573A 1 \u5BF9 1 \u62A2\u5708\uFF0C\u8D62\u7684\u8BF4\u8BDD\u3001\u8F93\u7684\u8BF7\u5168\u961F\u559D\u996E\u6599" }
+      ],
+      resolve: (e, code) => code === "fine_both" ? (shiftRel2(L, s2, e, a2, b2, -1), "\u4E24\u4EBA\u9ED1\u7740\u8138\u5404\u638F\u4E86\u94B1\uFF0C\u4F46\u665A\u4E0A\u805A\u9910\u65F6\u4E0D\u77E5\u8C01\u8BB2\u4E86\u4E2A\u51B7\u7B11\u8BDD\uFF0C\u6C14\u6C1B\u603B\u7B97\u677E\u4E86\u4E9B\u3002") : code === "side_victim" ? (shiftRel2(L, s2, e, a2, staff.coach, 1), shiftRel2(L, s2, e, a2, b2, -1), addLedger2(L, b2, { year: s2.season, day, tag: "brawl_partner", who: a2, detail: `\u56E0\u66F4\u8863\u5BA4\u51B2\u7A81\u88AB\u7F5A\u9053\u6B49\uFF0C\u4E0E${x2}\u7ED3\u4E0B\u6881\u5B50`, eventId: e.id }), `${y2}\u786C\u7740\u5934\u76AE\u9053\u4E86\u6B49\uFF0C\u4F46\u4E4B\u540E\u6574\u6574\u4E00\u5468\u5728\u66F4\u8863\u5BA4\u90FD\u7ED5\u7740${x2}\u8D70\u3002`) : (shiftRel2(L, s2, e, a2, b2, 1), `\u7B2C\u4E8C\u5929\u62A2\u5708\u56F4\u4E86\u5168\u961F\u770B\u70ED\u95F9\uFF0C\u4E24\u4EBA\u8E22\u5B8C\u7B11\u6210\u4E00\u56E2\uFF0C${y2}\u613F\u8D4C\u670D\u8F93\u4E70\u4E86\u4E00\u5927\u7BB1\u51B0\u7F8E\u5F0F\uFF0C\u8FD9\u573A\u8352\u8BDE\u67B6\u53CD\u5012\u628A\u4E24\u4EBA\u6253\u719F\u4E86\u3002`)
+    }, chooseFn);
   }
-  e.k === "\u7269\u54C1" && e.fight && (e.choices = ["\u628A\u4E24\u4EBA\u5206\u5F00\uFF0C\u5206\u522B\u8C03\u67E5\u5E76\u8981\u6C42\u8865\u6551", "\u4EA4\u7531\u52A9\u6559\u7ACB\u5373\u9694\u79BB\u53CC\u65B9\u5E76\u7EA6\u8C08", "\u6682\u505C\u4E24\u4EBA\u7684\u5408\u7EC3\uFF0C\u5206\u522B\u542C\u53D6\u8BF4\u660E"]);
+  if (kind === "noodle_eggs") {
+    let gk = ids.find((id2) => group(s2.world.people[id2]) === 0 && (L.stats[id2]?.played || 0) >= 1);
+    if (!gk) return null;
+    markUsed();
+    let x2 = pName2(s2, gk);
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "noodle_eggs",
+      title: "\u96F6\u5C01\u5C31\u5168\u8857\u52A0\u86CB",
+      a: gk,
+      b: staff.fan,
+      actors: [gk, staff.fan, staff.coach],
+      lines: [
+        `\u57FA\u5730\u5BF9\u9762\u9762\u9986\u8D34\u4E86\u5F20\u5927\u7EA2\u7EB8\uFF1A\u201C\u4E0B\u573A\u53EA\u8981\u95E8\u5C06${x2}\u96F6\u5C01\uFF0C\u5168\u8857\u7403\u8FF7\u5403\u9762\u514D\u8D39\u52A0\u5364\u86CB\uFF01\u201D`,
+        `\u7403\u8FF7\u4EE3\u8868${fanName}\u4E50\u5F97\u4E0D\u884C\uFF1A\u201C\u8001\u677F\u95EE\u6559\u7EC3\u6562\u4E0D\u6562\u63A5\u832C\u2014\u2014\u8981\u662F\u771F\u96F6\u5C01\u4E86\uFF0C\u60A8\u53BB\u4E0D\u53BB\u5E2E\u4ED6\u7AEF\u7B2C\u4E00\u7897\uFF1F\u201D`,
+        `${x2}\u6478\u7740\u624B\u5957\u5600\u5495\uFF1A\u201C\u538B\u529B\u4E00\u4E0B\u5B50\u6BD4\u8E22\u51B3\u8D5B\u8FD8\u5927\uFF0C\u4E07\u4E00\u4E22\u4E00\u7403\uFF0C\u5168\u8857\u65E9\u996D\u90FD\u5F97\u9A82\u6211\u3002\u201D`
+      ],
+      choices: [
+        { code: "accept_fun", text: "\u63A5\u4E0B\u8FD9\u832C\uFF1A\u201C\u771F\u96F6\u5C01\uFF0C\u6211\u81EA\u638F\u8170\u5305\u518D\u7ED9\u5168\u8857\u591A\u52A0\u4E00\u4E2A\u86CB\uFF01\u201D" },
+        { code: "shield_gk", text: "\u5E2E\u95E8\u5C06\u51CF\u538B\uFF1A\u201C\u8D5B\u524D\u522B\u7ED9\u7403\u5458\u6302\u989D\u5916\u5305\u88B1\uFF0C\u96F6\u5C01\u5956\u91D1\u4FF1\u4E50\u90E8\u81EA\u5DF1\u53D1\u201D" }
+      ],
+      resolve: (e, code) => (L.pendingBets.push({ eventId: e.id, kind: "noodle_eggs", a: gk }), code === "accept_fun" ? `\u9762\u9986\u8001\u677F\u5F53\u573A\u5728\u7EA2\u7EB8\u5E95\u4E0B\u8865\u4E86\u4E00\u884C\u201C\u6559\u7EC3\u52A0\u7801\u53CC\u9EC4\u86CB\u201D\uFF0C${x2}\u7B11\u9A82\uFF1A\u201C\u8FD9\u4E0B\u540E\u536B\u8C01\u6F0F\u4EBA\u6211\u8DDF\u8C01\u6025\u3002\u201D` : `${x2}\u677E\u4E86\u53E3\u6C14\uFF1A\u201C\u8FD8\u662F\u6559\u7EC3\u61C2\u6211\uFF0C\u8BA9\u6211\u5B89\u5B89\u9759\u9759\u6251\u7403\u6BD4\u5565\u90FD\u5F3A\u3002\u201D`)
+    }, chooseFn);
+  }
+  if (kind === "barber_bet") {
+    let fwd = ids.find((id2) => group(s2.world.people[id2]) === 3 && (L.stats[id2]?.played || 0) >= 1);
+    if (!fwd) return null;
+    markUsed();
+    let x2 = pName2(s2, fwd);
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "barber_bet",
+      title: "\u7406\u53D1\u5E97\u7684\u72C2\u8A00",
+      a: fwd,
+      b: staff.assistant,
+      actors: [fwd, staff.assistant, staff.coach],
+      lines: [
+        `${x2}\u53BB\u7406\u53D1\uFF0C\u7406\u53D1\u5E08\u6B63\u597D\u662F\u6B7B\u654C\u7403\u8FF7\uFF0C\u4E24\u4EBA\u6760\u4E0A\u4E86\uFF1A\u4E0B\u573A\u53EA\u8981${x2}\u8FDB\u7403\uFF0C\u5168\u961F\u7406\u53D1\u514D\u5355\uFF1B\u8FDB\u4E0D\u4E86\uFF0C${x2}\u5F97\u5243\u4E2A\u590D\u53E4\u9505\u76D6\u5934\u3002`,
+        `${x2}\u5174\u51B2\u51B2\u8DD1\u6765\u95EE\u4F60\uFF1A\u201C\u6559\u7EC3\uFF0C\u60A8\u653E\u5FC3\uFF0C\u6211\u7EDD\u4E0D\u662F\u501F\u8FD9\u4E8B\u903C\u60A8\u8BA9\u6211\u9996\u53D1\u2014\u2014\u53EF\u60A8\u89C9\u5F97\u6211\u914D\u5F97\u4E0A\u90A3\u5F20\u514D\u5355\u5238\u5417\uFF1F\u201D`
+      ],
+      choices: [
+        { code: "join_bet", text: "\u987A\u6C34\u63A8\u821F\uFF1A\u201C\u4F60\u771F\u8FDB\u4E86\uFF0C\u6211\u966A\u4F60\u4E00\u5757\u53BB\u526A\u540C\u6B3E\uFF01\u201D" },
+        { code: "stay_cool", text: "\u6CFC\u70B9\u51B7\u6C34\uFF1A\u201C\u514D\u5355\u5238\u5F52\u4F60\uFF0C\u4F46\u9996\u53D1\u8FD8\u662F\u6309\u8BAD\u7EC3\u72B6\u6001\u5B9A\uFF0C\u522B\u5206\u5FC3\u201D" }
+      ],
+      resolve: (e, code) => (L.pendingBets.push({ eventId: e.id, kind: "barber_bet", a: fwd }), code === "join_bet" ? `\u66F4\u8863\u5BA4\u77AC\u95F4\u6CB8\u817E\uFF0C\u961F\u53CB\u4EEC\u7EB7\u7EB7\u628A\u81EA\u5DF1\u7684\u5934\u53D1\u4EAE\u51FA\u6765\u8BA9${x2}\u4E00\u5B9A\u4E89\u6C14\u3002` : `${x2}\u5410\u5410\u820C\u5934\uFF1A\u201C\u660E\u767D\uFF0C\u6211\u5148\u628A\u5C04\u95E8\u7EC3\u51C6\uFF0C\u4FDD\u4F4F\u5934\u53D1\u8981\u7D27\u3002\u201D`)
+    }, chooseFn);
+  }
+  if (kind === "fan_birthday" || kind === "rain_umbrella") {
+    let hero = ids.find((id2) => (L.stats[id2]?.goals || 0) >= 1) || pickOut(), mate = ids.find((id2) => id2 !== hero && rel52(s2, hero, id2) >= 0) || ids.find((id2) => id2 !== hero);
+    markUsed();
+    let x2 = pName2(s2, hero), y2 = pName2(s2, mate);
+    return kind === "fan_birthday" ? recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "fan_birthday",
+      title: "\u516B\u5C81\u5C0F\u7403\u8FF7\u7684\u751F\u65E5\u8BF7\u67EC",
+      a: hero,
+      b: mate,
+      actors: [hero, mate, staff.fan, staff.coach],
+      lines: [
+        `\u7403\u8FF7\u4EE3\u8868${fanName}\u8F6C\u6765\u4E00\u5C01\u8721\u7B14\u753B\u7684\u8BF7\u67EC\uFF1A\u4E00\u4E2A\u516B\u5C81\u5C0F\u5B69\u521A\u505A\u5B8C\u5C0F\u624B\u672F\uFF0C\u751F\u65E5\u613F\u671B\u662F\u8BF7${x2}\u5468\u672B\u4F11\u606F\u65E5\u53BB\u5403\u5757\u86CB\u7CD5\u3002`,
+        `${x2}\uFF1A\u201C\u6211\u672C\u6765\u6253\u7B97\u4F11\u606F\u65E5\u7A9D\u5BB6\u91CC\u6253\u6E38\u620F\uFF0C\u4F46\u8FD9\u753B\u4E0A\u8FDE\u6211\u7684\u7403\u8863\u53F7\u90FD\u753B\u6B6A\u4E86\uFF0C\u4E0D\u53BB\u5FC3\u91CC\u771F\u8FC7\u610F\u4E0D\u53BB\u3002\u201D`,
+        `${y2}\u63A2\u5934\u770B\u4E86\u4E00\u773C\uFF1A\u201C\u8981\u4E0D\u6211\u5F00\u8F66\u634E\u4F60\u53BB\uFF1F\u987A\u4FBF\u7ED9\u4ED6\u5E26\u4E2A\u5168\u961F\u7B7E\u540D\u7684\u7403\u3002\u201D`
+      ],
+      choices: [
+        { code: "send_both", text: "\u6279\u51C6\u4E24\u4EBA\u4F11\u606F\u65E5\u8F7B\u88C5\u8D74\u7EA6\uFF0C\u4FF1\u4E50\u90E8\u6084\u6084\u628A\u7B7E\u540D\u7403\u8863\u51C6\u5907\u597D" },
+        { code: "video_call", text: "\u8D5B\u7A0B\u592A\u5BC6\uFF0C\u6539\u4E3A\u5168\u961F\u8BAD\u7EC3\u540E\u4E00\u8D77\u5F55\u4E00\u6BB5\u751F\u65E5\u89C6\u9891\u5BC4\u8FC7\u53BB" }
+      ],
+      resolve: (e, code) => code === "send_both" ? (shiftRel2(L, s2, e, hero, mate, 1), shiftRel2(L, s2, e, hero, staff.fan, 1), "\u5468\u672B\u90A3\u5929\u5C0F\u5B69\u770B\u89C1\u4E24\u4EBA\u5728\u95E8\u5916\u62CE\u7740\u86CB\u7CD5\uFF0C\u6FC0\u52A8\u5F97\u628A\u521A\u80CC\u597D\u7684\u53F0\u8BCD\u5168\u5FD8\u4E86\uFF0C\u53EA\u618B\u51FA\u4E00\u53E5\u201C\u4F60\u4EEC\u6BD4\u7535\u89C6\u91CC\u9AD8\u591A\u4E86\u201D\u3002") : (shiftRel2(L, s2, e, hero, staff.coach, 1), "\u5168\u961F\u56F4\u7740\u955C\u5934\u5531\u8DD1\u8C03\u4E86\u4E09\u56DE\uFF0C\u5C0F\u5B69\u5988\u5988\u56DE\u4FE1\u8BF4\u5B69\u5B50\u628A\u89C6\u9891\u53CD\u590D\u770B\u4E86\u4E8C\u5341\u904D\u3002")
+    }, chooseFn) : recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "rain_umbrella",
+      title: "\u501F\u4E00\u628A\u9EC4\u96E8\u4F1E",
+      a: hero,
+      b: staff.fan,
+      actors: [hero, staff.fan, staff.coach],
+      lines: [
+        `\u66B4\u96E8\u5929\u8BAD\u7EC3\u7ED3\u675F\uFF0C\u4E00\u4E2A\u7AD9\u5728\u57FA\u5730\u5916\u7684\u5C0F\u7403\u8FF7\u628A\u81EA\u5DF1\u7684\u5C0F\u9EC4\u4F1E\u585E\u7ED9\u4E86\u6CA1\u5E26\u4F1E\u7684${x2}\uFF1A\u201C\u53D4\u53D4\uFF0C\u4E0B\u573A\u8D62\u4E86\u518D\u8FD8\u6211\uFF01\u201D`,
+        `${x2}\u4E3E\u7740\u521A\u591F\u906E\u4F4F\u5934\u9876\u7684\u5C0F\u9EC4\u4F1E\u7B11\u4E2A\u4E0D\u505C\uFF1A\u201C\u6559\u7EC3\uFF0C\u8FD9\u628A\u4F1E\u6211\u53EF\u4E0D\u80FD\u5F04\u4E22\uFF0C\u4E0B\u573A\u600E\u4E48\u7740\u4E5F\u5F97\u8D62\u4E0B\u6765\u5427\uFF1F\u201D`
+      ],
+      choices: [
+        { code: "sign_umbrella", text: "\u8BA9\u5168\u961F\u5728\u4F1E\u5185\u4FA7\u7B7E\u6EE1\u540D\u5B57\uFF0C\u8D62\u4E86\u4EB2\u624B\u628A\u7B7E\u540D\u4F1E\u8FD8\u7ED9\u5B69\u5B50" },
+        { code: "gift_shirt", text: "\u8BA9\u7403\u8FF7\u4EE3\u8868\u987A\u4FBF\u5907\u4E00\u4EF6\u513F\u7AE5\u53F7\u7403\u8863\uFF0C\u4E0D\u8BBA\u8F93\u8D62\u90FD\u8C22\u4EBA\u5BB6\u4E00\u628A\u4F1E" }
+      ],
+      resolve: (e) => (L.pendingBets.push({ eventId: e.id, kind: "rain_umbrella", a: hero }), "\u5927\u5BB6\u628A\u90A3\u628A\u4EAE\u9EC4\u8272\u5C0F\u4F1E\u7ACB\u5728\u66F4\u8863\u5BA4\u6B63\u4E2D\uFF0C\u5168\u961F\u770B\u7740\u5B83\u7B11\u4E86\u534A\u5929\u3002")
+    }, chooseFn);
+  }
+  let a = pickOut(), b = ids.find((id2) => id2 !== a) || ids[0], x = pName2(s2, a), y = pName2(s2, b);
+  if (markUsed(), kind === "pet_referee")
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "pet_referee",
+      title: "\u793E\u533A\u5BA0\u7269\u8FD0\u52A8\u4F1A\u4E3B\u88C1",
+      a,
+      b,
+      actors: [a, b, staff.coach],
+      lines: [
+        `\u4F11\u606F\u65E5${x}\u65E9\u7B54\u5E94\u7ED9\u793E\u533A\u5BA0\u7269\u8FD0\u52A8\u4F1A\u5F53\u88C1\u5224\uFF0C\u504F\u504F\u649E\u4E0A\u7403\u961F\u8865\u62CD\u534A\u5C0F\u65F6\u7684\u5BA3\u4F20\u5B9A\u5986\u7167\u3002`,
+        `${x}\uFF1A\u201C\u90BB\u5C45\u4E3A\u4E86\u81EA\u5BB6\u67EF\u57FA\u80FD\u4E0D\u80FD\u62A2\u8DD1\uFF0C\u6628\u665A\u8FD8\u6765\u95EE\u6211\u89C4\u5219\u5462\u3002\u6211\u8981\u662F\u653E\u9E3D\u5B50\uFF0C\u56DE\u5BB6\u7535\u68AF\u90FD\u4E0D\u6562\u5750\u3002\u201D`,
+        `${y}\u4E50\u5475\u5475\u4E3E\u624B\uFF1A\u201C\u8981\u4E0D\u6211\u66FF\u4ED6\u53BB\u5439\u72D7\u8D5B\uFF1F\u6211\u5BF9\u8D8A\u4F4D\u5224\u7F5A\u5F88\u6709\u5FC3\u5F97\u3002\u201D`
+      ],
+      choices: [
+        { code: "adjust_shoot", text: `\u628A\u5B9A\u5986\u7167\u63D0\u524D\u534A\u5C0F\u65F6\u62CD\u5B8C\uFF0C\u8BA9${x}\u4E24\u5934\u90FD\u4E0D\u803D\u8BEF` },
+        { code: "send_sub", text: `\u8BA9${y}\u66FF\u4ED6\u53BB\u5F53\u5BA0\u7269\u88C1\u5224\uFF0C${x}\u7559\u961F\u62CD\u5B8C\u7167\u7247\u518D\u8D76\u8FC7\u53BB` }
+      ],
+      resolve: (e, code) => (shiftRel2(L, s2, e, a, code === "adjust_shoot" ? staff.coach : b, 1), code === "adjust_shoot" ? `${x}\u4E24\u5934\u90FD\u6CA1\u803D\u8BEF\u3002\u56DE\u6765\u65F6\u88E4\u817F\u4E0A\u591A\u4E86\u4E00\u6392\u7259\u5370\uFF0C\u4F46\u4ED6\u575A\u6301\u8BF4\u201C\u90A3\u53EA\u91D1\u6BDB\u786E\u5B9E\u8D8A\u4F4D\u5728\u5148\u201D\u3002` : `${y}\u5439\u5F97\u6781\u8BA4\u771F\uFF0C\u5C45\u7136\u7ED9\u4E00\u53EA\u4E0D\u80AF\u8D77\u8DD1\u7684\u6CD5\u6597\u638F\u4E86\u5F20\u9EC4\u724C\uFF0C\u73B0\u573A\u89C6\u9891\u5728\u540C\u57CE\u706B\u4E86\u4E00\u6574\u5929\u3002`)
+    }, chooseFn);
+  if (kind === "rival_shirt") {
+    let oppName2 = s2.world.clubs[(s2.club + 1) % 10].name;
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "rival_shirt",
+      title: "\u60F9\u7978\u7684\u7EAA\u5FF5\u886B",
+      a,
+      b: staff.fan,
+      actors: [a, staff.fan, staff.coach],
+      lines: [
+        `\u4F11\u606F\u65E5${x}\u7A7F\u7740\u8001\u540C\u5B66\u9001\u7684\u4E00\u4EF6\u5370\u7740${oppName2}\u57CE\u5E02\u5730\u6807\u7684\u590D\u53E4T\u6064\u53BB\u4E70\u83DC\uFF0C\u88AB\u8DEF\u4EBA\u62CD\u4E0A\u7F51\uFF0C\u8BC4\u8BBA\u533A\u77AC\u95F4\u70B8\u4E86\uFF1A\u201C\u8FD9\u662F\u8981\u8F6C\u4F1A\u6295\u654C\uFF1F\u201D`,
+        `${x}\u54ED\u7B11\u4E0D\u5F97\uFF1A\u201C\u90A3\u662F\u6211\u5927\u5B66\u5BA4\u53CB\u5BC4\u7684\u7279\u4EA7\u7761\u8863\uFF0C\u4E0A\u9762\u8FDE\u961F\u5FBD\u90FD\u6CA1\u6709\uFF01\u201D`,
+        `\u7403\u8FF7\u4EE3\u8868${fanName}\u63D0\u9192\uFF1A\u201C\u8981\u4E0D\u8981\u53D1\u4E2A\u58F0\u660E\uFF0C\u8FD8\u662F\u51B7\u5904\u7406\uFF1F\u201D`
+      ],
+      choices: [
+        { code: "humor_reply", text: `\u8BA9${x}\u76F4\u63A5\u5E7D\u9ED8\u81EA\u9ED1\u4E00\u53E5\u6652\u51FA\u672C\u961F\u7403\u8863\uFF0C\u628A\u8282\u594F\u5316\u7B11\u8C08` },
+        { code: "ignore_noise", text: "\u4E0D\u642D\u7406\u7F51\u4E0A\u4F20\u8A00\uFF1A\u201C\u4E0B\u4E00\u573A\u7528\u7403\u573A\u8868\u73B0\u5835\u4F4F\u5634\u6700\u7701\u4E8B\u201D" }
+      ],
+      resolve: (e, code) => (shiftRel2(L, s2, e, a, staff.coach, 1), code === "humor_reply" ? `${x}\u53D1\u4E86\u5F20\u7A7F\u7740\u672C\u961F\u5916\u5957\u62CE\u4E24\u6346\u5927\u8471\u7684\u7167\u7247\uFF0C\u914D\u6587\u201C\u4E70\u83DC\u4E13\u7528\uFF0C\u7EDD\u4E0D\u8F6C\u4F1A\u201D\uFF0C\u8BC4\u8BBA\u533A\u77AC\u95F4\u7B11\u6210\u4E00\u7247\u3002` : `\u4E24\u5929\u540E\u98CE\u6CE2\u81EA\u5DF1\u6563\u4E86\uFF0C\u4F46\u961F\u53CB\u4EEC\u6574\u5468\u90FD\u6545\u610F\u7BA1${x}\u53EB\u201C\u7279\u4EA7\u4EE3\u8D2D\u201D\u3002`)
+    }, chooseFn);
+  }
+  if (kind === "mystery_scout")
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "mystery_scout",
+      title: "\u770B\u53F0\u4E0A\u7684\u58A8\u955C\u7403\u63A2",
+      a,
+      b,
+      actors: [a, b, staff.board, staff.coach],
+      lines: [
+        `\u4E0A\u573A\u70ED\u8EAB\u65F6\uFF0C\u770B\u53F0\u5305\u53A2\u5750\u7740\u4E00\u540D\u6234\u58A8\u955C\u8BB0\u7B14\u8BB0\u7684\u7403\u63A2\u3002${x}\u6574\u573A\u8E22\u5F97\u683C\u5916\u5356\u529B\uFF0C\u8D5B\u540E\u5374\u542C\u8BF4\u4EBA\u5BB6\u5176\u5B9E\u662F\u6765\u8003\u5BDF\u66FF\u8865${y}\u7684\u3002`,
+        `${x}\u618B\u7740\u5634\u6765\u627E\u4F60\uFF1A\u201C\u6559\u7EC3\uFF0C\u5916\u5934\u4FF1\u4E50\u90E8\u662F\u4E0D\u662F\u771F\u5728\u6253\u542C\u6211\u4EEC\u961F\u7684\u4EBA\uFF1F\u6211\u8FD9\u5FC3\u91CC\u4E03\u4E0A\u516B\u4E0B\u7684\u3002\u201D`
+      ],
+      choices: [
+        { code: "laugh_it_off", text: "\u8C03\u4F83\u4E24\u53E5\u7A33\u519B\u5FC3\uFF1A\u201C\u522B\u4EBA\u6765\u6316\u8BF4\u660E\u54B1\u4EEC\u961F\u8E22\u5F97\u597D\uFF0C\u5148\u4E13\u5FC3\u628A\u8FD9\u5B63\u6253\u5B8C\u201D" },
+        { code: "tell_truth", text: `\u5766\u767D\u8BF4\u5DF2\u548C\u8463\u4E8B\u957F${boardName}\u6C9F\u901A\u8FC7\uFF0C\u672C\u5B63\u6838\u5FC3\u6846\u67B6\u8C01\u4E5F\u4E0D\u5356` }
+      ],
+      resolve: (e, code) => (shiftRel2(L, s2, e, a, staff.coach, 1), code === "tell_truth" ? `${x}\u957F\u8212\u4E00\u53E3\u6C14\uFF0C\u8F6C\u5934\u9017${y}\uFF1A\u201C\u884C\u554A\u5C0F\u5B50\uFF0C\u4E0B\u6B21\u4EBA\u5BB6\u518D\u6765\u8BB0\u5F97\u628A\u978B\u64E6\u4EAE\u3002\u201D` : `${x}\u88AB\u4F60\u9017\u7B11\u4E86\uFF1A\u201C\u884C\uFF0C\u4E0B\u6B21\u4ED6\u518D\u6765\uFF0C\u6211\u4E89\u53D6\u8FDE\u4ED6\u7B14\u8BB0\u90FD\u5199\u6EE1\u3002\u201D`)
+    }, chooseFn);
+  if (kind === "penalty_duel")
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "penalty_duel",
+      title: "\u70B9\u7403\u8BE5\u5F52\u8C01\u7F5A",
+      a,
+      b,
+      actors: [a, b, staff.coach],
+      lines: [
+        `\u5B9A\u4F4D\u7403\u52A0\u7EC3\uFF0C${x}\u548C${y}\u4E00\u8FDE\u8E22\u4E86\u5341\u8F6E\u70B9\u7403\u5206\u4E0D\u51FA\u80DC\u8D1F\uFF0C\u5E72\u8106\u8DD1\u5230\u4F60\u9762\u524D\u8981\u4E00\u4E2A\u660E\u786E\u987A\u4F4D\u3002`,
+        `${x}\uFF1A\u201C\u4E0B\u573A\u771F\u8981\u5224\u70B9\u7403\uFF0C\u6211\u7AD9\u7F5A\u7403\u70B9\u6700\u7A33\uFF01\u201D`,
+        `${y}\uFF1A\u201C\u6211\u521A\u624D\u8FDE\u7EED\u4E94\u811A\u6B7B\u89D2\uFF0C\u5B88\u95E8\u5458\u8FDE\u65B9\u5411\u90FD\u6CA1\u731C\u5BF9\uFF0C\u8BE5\u6211\u7B2C\u4E00\u987A\u4F4D\uFF01\u201D`
+      ],
+      choices: [
+        { code: "pick_a", text: `\u5B9A${x}\u4E3A\u7B2C\u4E00\u70B9\u7403\u624B\uFF0C\u573A\u4E0A\u4E0D\u8BB8\u518D\u62A2\u7403` },
+        { code: "pick_b", text: `\u5B9A${y}\u4E3A\u7B2C\u4E00\u70B9\u7403\u624B\uFF0C${x}\u505A\u597D\u8865\u5C04\u51C6\u5907` },
+        { code: "who_earned", text: "\u5B9A\u4E2A\u89C4\u77E9\uFF1A\u8C01\u9020\u7684\u70B9\u7403\u6216\u5F53\u5929\u811A\u611F\u6700\u70ED\u8C01\u6765\u7F5A\uFF0C\u7EDD\u4E0D\u8BB8\u5728\u7981\u533A\u91CC\u4E89" }
+      ],
+      resolve: (e, code) => code === "pick_a" ? (shiftRel2(L, s2, e, a, staff.coach, 1), `${x}\u5F97\u610F\u5730\u51B2${y}\u626C\u4E86\u626C\u7709\u6BDB\uFF1A\u201C\u542C\u89C1\u6CA1\uFF0C\u8001\u8001\u5B9E\u5B9E\u7ED9\u6211\u51B2\u7981\u533A\u8865\u5C04\u3002\u201D`) : code === "pick_b" ? (shiftRel2(L, s2, e, b, staff.coach, 1), `${y}\u7ACB\u523B\u53BB\u52A0\u7EC3\u4E86\u4E00\u7EC4\u52FA\u5B50\u70B9\u7403\uFF0C\u88AB\u95E8\u5C06\u76F4\u63A5\u6CA1\u6536\uFF0C\u7B11\u7FFB\u5168\u573A\u3002`) : (shiftRel2(L, s2, e, a, b, 1), "\u4E24\u4EBA\u90FD\u670D\u6C14\u8FD9\u4E2A\u89C4\u77E9\uFF0C\u4E92\u76F8\u62CD\u4E86\u62CD\u624B\uFF1A\u201C\u884C\uFF0C\u5230\u65F6\u5019\u8C01\u9020\u7684\u8C01\u4E3B\u7F5A\uFF0C\u522B\u6002\uFF01\u201D")
+    }, chooseFn);
+  if (kind === "lucky_boots")
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "lucky_boots",
+      title: "\u53D1\u81ED\u7684\u5E78\u8FD0\u6218\u9774",
+      a,
+      b,
+      actors: [a, b, staff.assistant, staff.coach],
+      lines: [
+        `${x}\u81EA\u4ECE\u8D62\u7403\u540E\u8FF7\u4FE1\u5F97\u5389\u5BB3\uFF0C\u8FDE\u7EED\u4E09\u5468\u4E0D\u6D17\u90A3\u53CC\u5E78\u8FD0\u7403\u978B\u548C\u62A4\u817F\u677F\uFF0C\u66F4\u8863\u5BA4\u901A\u98CE\u6247\u5F00\u6700\u5927\u90FD\u538B\u4E0D\u4F4F\u5473\u513F\u3002`,
+        `\u90BB\u67DC\u7684${y}\u6234\u7740\u53E3\u7F69\u51B2\u8FDB\u529E\u516C\u5BA4\uFF1A\u201C\u6559\u7EC3\uFF0C\u518D\u4E0D\u8BA9\u4ED6\u6D17\uFF0C\u6211\u660E\u5929\u5C31\u642C\u53BB\u5668\u6750\u5BA4\u6362\u8863\u670D\uFF01\u201D`,
+        `${x}\u62B1\u7740\u978B\u6B7B\u4E0D\u677E\u624B\uFF1A\u201C\u6D17\u5B8C\u7384\u5B66\u6563\u4E86\u600E\u4E48\u529E\uFF1F\u8F93\u7403\u60A8\u8D54\u6211\u811A\u611F\u554A\uFF1F\u201D`
+      ],
+      choices: [
+        { code: "force_wash", text: "\u7ACB\u536B\u751F\u7EA2\u7EBF\uFF1A\u5FC5\u987B\u6D17\u5E72\u51C0\uFF0C\u8D62\u7403\u9760\u5B9E\u529B\u4E0D\u9760\u751F\u5316\u6B66\u5668" },
+        { code: "balcony_box", text: "\u6298\u4E2D\uFF1A\u7ED9\u4ED6\u5728\u8D70\u5ECA\u9633\u53F0\u5355\u8BBE\u4E2A\u900F\u6C14\u978B\u67DC\uFF0C\u4E0D\u8BB8\u8FDB\u66F4\u8863\u5BA4" }
+      ],
+      resolve: (e, code) => code === "force_wash" ? (shiftRel2(L, s2, e, b, staff.coach, 1), `${x}\u542B\u6CEA\u628A\u978B\u9001\u53BB\u6E05\u6D17\uFF0C\u5634\u91CC\u5FF5\u5FF5\u6709\u8BCD\u3002\u7B2C\u4E8C\u5929\u66F4\u8863\u5BA4\u7EC8\u4E8E\u80FD\u6B63\u5E38\u547C\u5438\u4E86\uFF0C\u5168\u961F\u96C6\u4F53\u8D77\u7ACB\u9F13\u638C\u3002`) : (shiftRel2(L, s2, e, a, staff.coach, 1), `\u8D70\u5ECA\u9633\u53F0\u4E0A\u591A\u4E86\u4E00\u4E2A\u8D34\u7740\u201C\u5371\u9669\u54C1\u52FF\u52A8\u201D\u7684\u978B\u7BB1\uFF0C${y}\u7EC8\u4E8E\u6458\u4E0B\u4E86\u53E3\u7F69\u3002`)
+    }, chooseFn);
+  if (kind === "fire_alarm")
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "fire_alarm",
+      title: "\u51CC\u6668\u4E09\u70B9\u7684\u9152\u5E97\u706B\u8B66",
+      a,
+      b,
+      actors: [a, b, staff.assistant, staff.coach],
+      lines: [
+        `\u5BA2\u573A\u9152\u5E97\u51CC\u6668\u4E09\u70B9\u7A81\u7136\u62C9\u54CD\u8BEF\u62A5\u706B\u8B66\uFF0C\u5168\u961F\u88F9\u7740\u88AB\u5B50\u51B2\u5230\u5927\u5385\u3002\u70B9\u540D\u65F6\u53D1\u73B0${x}\u6000\u91CC\u6B7B\u6B7B\u62B1\u7740\u7403\u961F\u6218\u672F\u767D\u677F\uFF0C${y}\u5374\u987A\u624B\u62CE\u4E86\u4E00\u6574\u7BB1\u77FF\u6CC9\u6C34\u3002`,
+        `\u6298\u817E\u5B8C\u56DE\u623F\u5DF2\u7ECF\u56DB\u70B9\u534A\uFF0C\u52A9\u6559${astName}\u95EE\u660E\u5929\u4E0A\u5348\u7684\u8D5B\u524D\u6218\u672F\u8BFE\u8FD8\u6309\u539F\u65F6\u95F4\u5F00\u4E0D\u5F00\u3002`
+      ],
+      choices: [
+        { code: "sleep_in", text: "\u53D6\u6D88\u65E9\u8BFE\u8BA9\u5168\u961F\u8865\u89C9\uFF1A\u201C\u7761\u9971\u4E86\u6BD4\u591A\u770B\u4E8C\u5341\u5206\u949F\u5F55\u50CF\u7BA1\u7528\u201D" },
+        { code: "short_brief", text: "\u63A8\u8FDF\u4E24\u5C0F\u65F6\u3001\u7CBE\u7B80\u6210\u5341\u5206\u949F\u6838\u5FC3\u90E8\u7F72\uFF0C\u7167\u5E38\u4FDD\u6301\u6BD4\u8D5B\u8282\u594F" }
+      ],
+      resolve: (e, code) => (shiftRel2(L, s2, e, a, staff.coach, 1), code === "sleep_in" ? `\u5168\u961F\u6B22\u547C\u7740\u6563\u56DE\u623F\u95F4\u3002\u53EA\u6709${x}\u5600\u5495\uFF1A\u201C\u90A3\u6211\u767D\u62B1\u7740\u6218\u672F\u677F\u4E0B\u5341\u5C42\u697C\u4E86\uFF1F\u201D` : `\u5927\u5BB6\u7761\u591F\u4E86\u56DE\u795E\u6781\u5FEB\uFF0C${y}\u4E00\u8FB9\u53D1\u6C34\u4E00\u8FB9\u8BF4\uFF1A\u201C\u4E0B\u6B21\u518D\u8BEF\u62A5\uFF0C\u6211\u6539\u62B1\u5496\u5561\u673A\u4E0B\u6765\u3002\u201D`)
+    }, chooseFn);
+  if (kind === "banner_typo")
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "banner_typo",
+      title: "\u770B\u53F0\u6A2A\u5E45\u5370\u9519\u4E86\u5B57",
+      a,
+      b: staff.fan,
+      actors: [a, staff.fan, staff.coach],
+      lines: [
+        `\u7403\u8FF7\u4F1A\u8D76\u5236\u4E86\u4E00\u6761\u5341\u7C73\u957F\u7684\u52A9\u5A01\u6A2A\u5E45\uFF0C\u4E0D\u5C0F\u5FC3\u628A${x}\u540D\u5B57\u91CC\u4E00\u4E2A\u5B57\u5370\u6210\u4E86\u641E\u7B11\u8C10\u97F3\uFF0C\u5DF2\u7ECF\u6302\u4E0A\u4E86\u5317\u770B\u53F0\u3002`,
+        `${x}\u7EA2\u7740\u8138\u6765\u95EE\u4F60\uFF1A\u201C\u5168\u961F\u73B0\u5728\u90FD\u62FF\u90A3\u4E2A\u5916\u53F7\u53EB\u6211\u4E86\uFF0C\u80FD\u8BA9\u7403\u8FF7\u4EE3\u8868${fanName}\u6362\u4E00\u6761\u5417\uFF1F\u201D`,
+        `\u7403\u8FF7\u4EE3\u8868${fanName}\u633A\u4E0D\u597D\u610F\u601D\uFF1A\u201C\u91CD\u5370\u6765\u5F97\u53CA\uFF0C\u4E0D\u8FC7\u8001\u7403\u8FF7\u8BF4\u8FD9\u4E2A\u5916\u53F7\u987A\u53E3\uFF0C\u6539\u4E86\u53CD\u5012\u6CA1\u6897\u4E86\u3002\u201D`
+      ],
+      choices: [
+        { code: "fix_it", text: `\u5C0A\u91CD\u7403\u5458\u611F\u53D7\uFF0C\u8BF7${fanName}\u7ACB\u523B\u6362\u56DE\u6B63\u786E\u540D\u5B57` },
+        { code: "embrace_meme", text: `\u529D${x}\u5927\u65B9\u8BA4\u9886\u8FD9\u4E2A\u5916\u53F7\uFF1A\u201C\u6709\u4E13\u5C5E\u6897\u8BF4\u660E\u770B\u53F0\u771F\u628A\u4F60\u5F53\u81EA\u5DF1\u4EBA\u201D` }
+      ],
+      resolve: (e, code) => (shiftRel2(L, s2, e, a, code === "fix_it" ? staff.coach : staff.fan, 1), code === "fix_it" ? `\u7B2C\u4E8C\u5929\u65B0\u6A2A\u5E45\u6302\u4E86\u51FA\u6765\uFF0C\u5B57\u8FF9\u7AEF\u6B63\u5F97\u50CF\u5B57\u5E16\u3002${x}\u6084\u6084\u677E\u4E86\u53E3\u6C14\u3002` : `${x}\u54AC\u54AC\u7259\u8BA4\u4E86\u65B0\u5916\u53F7\uFF0C\u4E0B\u573A\u70ED\u8EAB\u671D\u5317\u770B\u53F0\u6325\u624B\u65F6\uFF0C\u5168\u573A\u9F50\u58F0\u558A\u5F97\u9707\u5929\u54CD\uFF0C\u4ED6\u81EA\u5DF1\u4E5F\u4E50\u4E86\u3002`)
+    }, chooseFn);
+  if (kind === "charity_gk") {
+    let gk = ids.find((id2) => group(s2.world.people[id2]) === 0) || b, gkName = pName2(s2, gk);
+    return recordEvent(L, s2, {
+      day,
+      kind: "life",
+      arc: "charity_gk",
+      title: "\u524D\u950B\u975E\u8981\u53BB\u5B88\u95E8",
+      a,
+      b: gk,
+      actors: [a, gk, staff.doctor, staff.coach],
+      lines: [
+        `\u4F11\u606F\u65E5\u793E\u533A\u516C\u76CA\u8DA3\u5473\u8D5B\uFF0C\u573A\u4E0A\u7403\u5458${x}\u4E0D\u77E5\u54EA\u6765\u7684\u5174\u81F4\uFF0C\u975E\u8981\u8DDF\u95E8\u5C06${gkName}\u6362\u624B\u5957\u5BA2\u4E32\u5B88\u95E8\u5458\uFF0C\u8FD8\u653E\u8BDD\u8981\u6251\u70B9\u7403\u3002`,
+        `\u961F\u533B${docName}\u76F4\u6447\u5934\uFF1A\u201C\u5916\u884C\u6251\u7403\u6700\u5BB9\u6613\u6233\u4F24\u624B\u6307\uFF01\u201D`,
+        `${gkName}\u5728\u4E00\u65C1\u8D77\u54C4\uFF1A\u201C\u8BA9\u4ED6\u5B88\uFF01\u6B63\u597D\u8BA9\u4ED6\u5C1D\u5C1D\u540E\u536B\u6F0F\u4EBA\u65F6\u95E8\u5C06\u662F\u4EC0\u4E48\u5FC3\u60C5\uFF01\u201D`
+      ],
+      choices: [
+        { code: "allow_safe", text: "\u51C6\u4ED6\u5BA2\u4E32\u5341\u5206\u949F\u4F46\u4E25\u7981\u5012\u5730\u786C\u6251\uFF0C\u56FE\u4E2A\u4E50\u5475\u522B\u53D7\u4F24" },
+        { code: "veto_it", text: `\u542C\u961F\u533B${docName}\u7684\uFF0C\u62E6\u4F4F\u4ED6\u8001\u8001\u5B9E\u5B9E\u8E22\u811A\u4E0B\u7403` }
+      ],
+      resolve: (e, code) => code === "allow_safe" ? (shiftRel2(L, s2, e, a, gk, 1), `${x}\u771F\u7528\u5C0F\u817F\u809A\u6321\u51FA\u4E00\u4E2A\u70B9\u7403\uFF0C\u561A\u745F\u4E86\u4E00\u6574\u5468\uFF1B${gkName}\u56DE\u656C\uFF1A\u201C\u4E0B\u56DE\u6211\u5BA2\u4E32\u524D\u950B\u62A2\u4F60\u5C04\u95E8\u3002\u201D`) : (shiftRel2(L, s2, e, staff.doctor, staff.coach, 1), `${x}\u5600\u5495\u7740\u6458\u4E0B\u624B\u5957\uFF1A\u201C\u884C\u5427\uFF0C\u7701\u5F97\u624B\u6307\u6233\u4F24\u5BB3\u60A8\u5C11\u4E00\u4E2A\u8F6E\u6362\u3002\u201D`)
+    }, chooseFn);
+  }
+  let oppName = L.recentMatches.at(-1)?.oppName || s2.world.clubs[(s2.club + 2) % 10].name;
+  return recordEvent(L, s2, {
+    day,
+    kind: "life",
+    arc: "jersey_swap",
+    title: "\u4E2D\u573A\u6362\u7403\u8863\u60F9\u7684\u98CE\u6CE2",
+    a,
+    b: staff.fan,
+    actors: [a, staff.fan, staff.coach],
+    lines: [
+      `\u5BF9${oppName}\u8D5B\u540E\uFF0C${x}\u548C\u5BF9\u65B9\u9635\u4E2D\u7684\u53D1\u5C0F\u4EA4\u6362\u4E86\u7403\u8863\uFF0C\u4E00\u8DEF\u62AB\u5728\u80A9\u4E0A\u8D70\u8FDB\u901A\u9053\uFF0C\u88AB\u51E0\u4E2A\u6C14\u5934\u4E0A\u7684\u6781\u7AEF\u7403\u8FF7\u62CD\u4E0A\u7F51\u75DB\u9A82\u201C\u6CA1\u8363\u8A89\u611F\u201D\u3002`,
+      `${x}\u618B\u5C48\u6781\u4E86\uFF1A\u201C\u90A3\u662F\u6211\u4ECE\u5C0F\u4E00\u8D77\u8E22\u4F53\u6821\u7684\u53D1\u5C0F\uFF0C\u7403\u573A\u4E0A\u6211\u4E00\u811A\u6CA1\u6536\u7740\uFF0C\u8D5B\u540E\u6362\u4EF6\u8863\u670D\u600E\u4E48\u4E86\uFF1F\u201D`
+    ],
+    choices: [
+      { code: "back_publicly", text: "\u516C\u5F00\u66FF\u5F1F\u5B50\u6491\u8170\uFF1A\u201C\u573A\u4E0A\u62FC\u5C3D\u5168\u529B\uFF0C\u573A\u4E0B\u5C0A\u91CD\u8001\u53CB\uFF0C\u8FD9\u6B63\u662F\u804C\u4E1A\u8DB3\u7403\u201D" },
+      { code: "advise_discreet", text: "\u79C1\u4E0B\u5B89\u629A\u4ED6\uFF0C\u540C\u65F6\u63D0\u9192\u4EE5\u540E\u8F93\u7403\u6216\u50F5\u6301\u65F6\u8FDB\u901A\u9053\u518D\u6362\uFF0C\u5C11\u60F9\u6CA1\u5FC5\u8981\u7684\u9EBB\u70E6" }
+    ],
+    resolve: (e, code) => (shiftRel2(L, s2, e, a, staff.coach, 1), code === "back_publicly" ? `\u4F60\u7684\u8BDD\u88AB\u7403\u8FF7\u4EE3\u8868${fanName}\u8F6C\u8FDB\u5927\u7FA4\uFF0C\u5927\u90E8\u5206\u7406\u6027\u7403\u8FF7\u7ACB\u523B\u5012\u6208\u58F0\u63F4\u3002${x}\u611F\u52A8\u5730\u8BF4\uFF1A\u201C\u6709\u60A8\u8FD9\u53E5\u8BDD\uFF0C\u573A\u4E0A\u6211\u62FC\u547D\u90FD\u503C\u3002\u201D` : `${x}\u70B9\u70B9\u5934\uFF1A\u201C\u660E\u767D\uFF0C\u4E0B\u6B21\u6211\u62C9\u4ED6\u8FDB\u901A\u9053\u518D\u6362\uFF0C\u4E0D\u8BA9\u770B\u53F0\u6DFB\u5835\u3002\u201D`)
+  }, chooseFn);
 }
-function answerLife(L, s2, e, j) {
-  return decide(L, s2, e, () => j);
+
+// src/game/competition/agenda-engine.js
+var POS_NAME = ["\u95E8\u5C06", "\u540E\u536B", "\u4E2D\u573A", "\u524D\u950B"], BOARD_NAMES = ["\u9AD8\u6587\u7965", "\u5434\u4E91\u6749", "\u91D1\u656C\u4E4B", "\u7AE5\u5353\u5BD2", "\u859B\u9773", "\u827E\u5357", "\u5B89\u6B63\u5CA9", "\u6797\u51E1\u6C5F", "\u4E01\u53EF\u4E00", "\u6E29\u5C11\u4E91"], FAN_NAMES = ["\u5B8B\u84C9", "\u738B\u5C0F\u6EE1", "\u5F20\u5411\u9633", "\u6C5F\u60A6", "\u4E01\u53CC", "\u5B5F\u826F", "\u9648\u6B4C", "\u9646\u9F50", "\u65B9\u7F07", "\u9AD8\u6210"];
+function rng(...parts) {
+  return seeded(hash(parts.join("|")));
 }
-function decide(L, s2, e, choose2) {
-  if (!choose2) {
-    L.queue.push(e), L.people[e.a].lastAction = L.people[e.b].lastAction = s2.season * 130 + e.day, L.last[e.a + "@" + e.k] = s2.season * 130 + e.day;
-    return;
-  }
-  let P = (i) => L.people[i], { a, b, c, u, k, coach: m, day: d } = e, A = P(a), B = P(b), U = P(u), x = A.name, y = B.name, z = U.name, t = s2.world.clubs[c], callback = choose2({ id: e.id, lines: e.lines.slice(), choices: e.choices.slice(), k, c, a, day: d, title: e.title, coach: m });
-  if (!Number.isInteger(callback) || !e.choices[callback]) throw Error("A decision is required");
-  let j = e.j = callback;
-  e.answer = e.choices[j];
-  let rr = rng("resolution", s2.world.seed, e.id, d, a, b), chance = (p2) => rr() < clamp(p2, 0.06, 0.94), trust = rel(s2, a, m), pair2 = rel(s2, a, b), p = 0.54 + 0.07 * trust + 0.07 * pair2 - 0.04 * A.firm + 0.03 * B.care + 0.025 * U.care, ok = chance(p + [0.18, 0.07, -0.14][j]), f = "", again, friends2 = (n) => change(L, s2, e, a, b, n), boss = (n) => change(L, s2, e, a, m, n), official = (n) => change(L, s2, e, a, u, n);
-  switch (k) {
-    case "\u7269\u54C1": {
-      let row2 = rows2.find((w) => w.key === e.row);
-      ok ? (f = y + row2.fix + "\u3002" + take([x + "\u6536\u4E0B\u4E86\u8FD9\u4EFD\u6B49\u610F\u3002", x + "\u8BF4\u4E0B\u6B21\u53EF\u4EE5\u5148\u95EE\u4ED6\u3002", "\u4E24\u4E2A\u4EBA\u7EC8\u4E8E\u613F\u610F\u5750\u5230\u4E00\u8D77\u4E86\u3002"], rr), (pair2 < 0 || chance(0.4)) && friends2(1), j === 0 && chance(0.3) && boss(1)) : (f = take([y + "\u575A\u6301\u81EA\u5DF1\u6CA1\u6709\u6076\u610F\u3002", x + "\u4E0D\u63A5\u53D7\u8FD9\u4E2A\u89E3\u91CA\u3002", "\u4E24\u4E2A\u4EBA\u5404\u6267\u4E00\u8BCD\u3002"], rr), friends2(-1), (e.fight || pair2 < 0 || chance(0.49 + 0.1 * A.firm)) && (again = e.fight ? "\u8F6C\u4F1A" : "\u7834\u51B0"));
-      break;
-    }
-    case "\u805A\u9910":
-      if (j === 2) {
-        f = ok ? z + "\u7ED9\u6559\u7EC3\u4E5F\u7559\u4E86\u5EA7\uFF0C\u4E24\u540D\u7403\u5458\u7167\u5E38\u4F11\u606F\u3002" : z + "\u5ACC\u5B89\u6392\u592A\u8FDF\uFF0C\u9000\u6389\u4E86\u7ED9\u7403\u961F\u7559\u7684\u90A3\u684C\u3002", change(L, s2, e, m, u, ok ? 1 : -1);
-        break;
-      }
-      if (j === 1 && !ok) {
-        f = z + "\u6539\u4E0D\u4E86\u9884\u8BA2\uFF0C\u4E24\u4EBA\u6CA1\u53BB\u3002", change(L, s2, e, m, u, -1);
-        break;
-      }
-      ok ? (f = z + "\u548C\u4E24\u4EBA\u5408\u4E86\u5F71\uFF0C" + x + "\u8FD8\u5E2E\u5FD9\u7B7E\u4E86\u4E00\u645E\u7403\u8863\u3002", official(1), again = "\u56DE\u793C") : (f = take(vocab2.night, rr).replaceAll("\u4ED6", x) + "\uFF0C" + x + "\u56DE\u5230\u4F4F\u5904\u5DF2\u662F\u6DF1\u591C\u3002", A.rest = 1, boss(-1));
-      break;
-    case "\u516C\u76CA":
-      j === 2 ? (f = ok ? "\u52A9\u6559\u5E26\u56DE\u4E86\u4E00\u6C93\u5199\u7ED9\u961F\u5458\u7684\u611F\u8C22\u4FE1\u3002" : z + "\u4E34\u65F6\u53E6\u8BF7\u4E86\u5609\u5BBE\u3002", change(L, s2, e, m, u, ok ? 1 : -1)) : ok ? (f = y + "\u987A\u5229\u63A5\u8FC7\u8BDD\u7B52\uFF0C" + x + "\u5E2E\u5FD9\u7167\u987E\u53F0\u4E0B\u7684\u5C0F\u7403\u8FF7\u3002", official(1), again = "\u56DE\u793C") : (f = y + "\u4E34\u65F6\u602F\u573A\uFF0C" + x + "\u72EC\u81EA\u5B8C\u6210\u4E86\u6D3B\u52A8\u3002", change(L, s2, e, b, u, -1));
-      break;
-    case "\u5174\u8DA3":
-      f = ok ? x + "\u6559\u4F1A\u4E86" + y + "\u5165\u95E8\uFF0C\u4E24\u4EBA\u7EA6\u597D\u4EE5\u540E\u4E00\u8D77\u73A9\u3002" : y + "\u4E2D\u9014\u9000\u51FA\uFF0C" + x + "\u53EA\u5F97\u81EA\u5DF1\u6536\u62FE\u573A\u5730\u3002", friends2(ok ? 1 : -1);
-      break;
-    case "\u91C7\u8BBF":
-      f = ok ? "\u5B8C\u6574\u7248\u653E\u51FA\u6765\u4E86\u3002" + y + "\u8FD9\u624D\u77E5\u9053\uFF0C\u540E\u534A\u53E5\u662F\u5728\u5938\u81EA\u5DF1\u3002" : "\u5B8C\u6574\u7248\u6CA1\u627E\u5230\uFF0C" + y + "\u628A\u7FA4\u804A\u9759\u97F3\u4E86\u3002", friends2(ok ? 1 : -1), ok || (again = "\u7834\u51B0");
-      break;
-    case "\u5BB6\u4E8B":
-      f = j === 0 ? y + "\u63A5\u4E0B\u4E86\u503C\u73ED\u3002" + (ok ? x + "\u56DE\u6765\u540E\u4E3B\u52A8\u66FF\u4ED6\u591A\u503C\u4E00\u6B21\u3002" : x + "\u4E34\u65F6\u8FD8\u8981\u591A\u7559\u534A\u5929\u3002") : ok ? x + "\u6362\u597D\u4E86\u503C\u73ED\u65F6\u95F4\u3002" : x + "\u6CA1\u80FD\u8C03\u5F00\u65F6\u95F4\uFF0C\u8BF7\u5BB6\u4EBA\u53E6\u60F3\u529E\u6CD5\u3002", j ? boss(ok ? 1 : -1) : friends2(ok ? 1 : -1);
-      break;
-    case "\u5A5A\u793C":
-      e.leave = j === 0 || !ok, f = e.leave ? x + "\u51B3\u5B9A\u6309\u539F\u8BA1\u5212\u53C2\u52A0\u5A5A\u793C\u3002" : j === 1 ? y + "\u7B54\u5E94\u5F00\u8F66\u63A5\u4ED6\uFF0C\u80FD\u5426\u51FA\u573A\u7B49\u8D5B\u540E\u6838\u5BF9\u3002" : x + "\u548C\u5BB6\u4EBA\u6539\u4E86\u5A5A\u5BB4\u7684\u65F6\u95F4\u3002", e.leave && (A.out = e.fixture.id), boss(j === 0 ? 1 : ok ? 0 : -1), e.track = !0;
-      break;
-    case "\u8EAB\u4F53":
-      f = j === 0 ? x + "\u6539\u505A\u6062\u590D\u8BAD\u7EC3\u3002" : ok ? x + "\u987A\u5229\u5B8C\u6210\u4E86\u8BAD\u7EC3\u3002" : x + "\u6CA1\u80FD\u8DDF\u5B8C\u6700\u540E\u4E00\u7EC4\uFF0C\u961F\u533B\u5EFA\u8BAE\u4E0B\u573A\u5C11\u7528\u4ED6\u3002", !ok && j !== 0 && (A.rest = 1), change(L, s2, e, m, u, j === 0 ? 1 : ok ? 0 : -1);
-      break;
-    case "\u673A\u4F1A":
-      j === 2 ? (f = ok ? x + "\u63A5\u53D7\u4E86\u6559\u7EC3\u7684\u89E3\u91CA\u3002" : x + "\u89C9\u5F97\u673A\u4F1A\u5206\u5F97\u4E0D\u516C\u5E73\u3002", ok || boss(-1)) : (f = "\u7EA6\u5B9A\u6309\u6B63\u5F0F\u6BD4\u8D5B\u51FA\u573A\u8BB0\u5F55\u6838\u5BF9\uFF0C\u505C\u8D5B\u987A\u5EF6\u3002", e.left = j + 1, e.track = !0, A.chance = e.id);
-      break;
-    case "\u7EED\u7EA6": {
-      let ct = s2.world.contracts[a];
-      j !== 2 && chance(0.53 + 0.05 * rel(s2, m, u) + 0.03 * U.care + (j === 0 ? 0.08 : 0)) && chance(0.72 + 0.08 * trust + 0.04 * A.care) ? (ct.until = s2.season + 1, f = z + "\u548C" + x + "\u8C08\u59A5\u539F\u85AA\u7EED\u7EA6\u4E00\u5E74\u3002", boss(1)) : (f = j === 2 ? "\u672A\u83B7\u6559\u7EC3\u63A8\u8350\uFF0C\u5408\u540C\u5230\u671F\u518D\u8C08\u3002" : "\u53CC\u65B9\u6682\u65F6\u6CA1\u8C08\u62E2\uFF0C\u7559\u5230\u5B63\u672B\u518D\u8BAE\u3002", j === 2 && !ok && boss(-1), e.review = !0);
-      break;
-    }
-    case "\u544A\u522B":
-      f = j === 0 ? ok ? x + "\u7EC8\u4E8E\u62E8\u901A\u4E86\u7535\u8BDD\uFF0C\u628A\u624B\u673A\u4E5F\u9012\u7ED9\u4E86" + y + "\u3002" : "\u7535\u8BDD\u6CA1\u4EBA\u63A5\uFF0C" + y + "\u966A\u4ED6\u5728\u95E8\u53E3\u5750\u4E86\u4E00\u4F1A\u513F\u3002" : j === 1 ? ok ? x + "\u548C" + y + "\u7EA6\u597D\u4E0B\u6B21\u4E00\u8D77\u770B\u6BD4\u8D5B\u5F55\u50CF\u3002" : x + "\u60F3\u5148\u81EA\u5DF1\u9759\u4E00\u9759\u3002" : ok ? x + "\u5199\u4E86\u4E00\u5C01\u544A\u522B\u4FE1\u3002" : x + "\u89C9\u5F97\u6CA1\u4EBA\u5173\u5FC3\u8FD9\u4EF6\u4E8B\u3002", (j === 0 || j === 1 && ok) && friends2(1), j > 0 && boss(ok ? 1 : -1);
-      break;
-    case "\u95EA\u5149":
-      if (j === 0) {
-        let item = pool(L, c, "\u7EAA\u5FF5", rows2[3].items, rr);
-        A.gear.push({ item, id: e.id, year: e.year }), f = x + "\u9009\u4E86" + item + "\uFF0C\u8BF4\u8981\u597D\u597D\u7559\u7740\u3002", ok && boss(1);
-      } else
-        f = j === 1 ? ok ? y + "\u4E5F\u8D70\u5230\u955C\u5934\u524D\uFF0C\u548C" + x + "\u4E00\u4EBA\u56DE\u7B54\u4E86\u4E00\u4E2A\u95EE\u9898\u3002" : y + "\u8C22\u7EDD\u51FA\u955C\uFF0C\u7559\u5728\u901A\u9053\u91CC\u7B49\u961F\u53CB\u3002" : ok ? x + "\u7279\u610F\u70B9\u540D\u611F\u8C22\u4E86" + y + "\u3002" : x + "\u53EA\u8BF4\u4E86\u53E5\u611F\u8C22\u5168\u961F\uFF0C\u6CA1\u63D0\u5177\u4F53\u540D\u5B57\u3002", ok && friends2(1);
-      break;
-    case "\u4F4E\u8C37":
-      f = [x + "\u770B\u5B8C\u4E86\u81EA\u5DF1\u51E0\u6B21\u6CA1\u80FD\u5F97\u5206\u7684\u5F55\u50CF\u3002", y + "\u7559\u4E0B\u6765\u966A" + x + "\u7EC3\u5C04\u95E8\u3002", x + "\u72EC\u81EA\u5F85\u4E86\u4E00\u5929\u3002"][j], j === 1 ? friends2(ok ? 1 : 0) : ok && boss(1), e.track = !0;
-      break;
-    case "\u7834\u51B0":
-      f = ok ? y + "\u5148\u5F00\u53E3\u9053\u4E86\u6B49\uFF0C" + x + "\u7B54\u5E94\u56DE\u5230\u540C\u4E00\u7EC4\u3002" : x + "\u4F9D\u7136\u62D2\u7EDD\u548C" + y + "\u540C\u7EC4\u3002", ok ? friends2(1) : rel(s2, a, b) <= -1 && chance(0.16 + 0.08 * A.firm - 0.05 * A.care) && !A.release && (again = "\u8F6C\u4F1A");
-      break;
-    case "\u8F6C\u4F1A":
-      j === 0 && chance(0.56 - 0.05 * U.care) ? (f = z + "\u63A5\u53D7\u4E86\u7533\u8BF7\uFF0C\u540C\u610F\u5728\u5408\u540C\u5C4A\u6EE1\u65F6\u653E\u4EBA\u3002", A.release = { club: c, end: s2.world.contracts[a].until }, boss(1), e.review = !0) : (f = ok ? x + "\u540C\u610F\u6682\u65F6\u7559\u4E0B\u518D\u770B\u770B\u3002" : x + (j === 0 ? "\u4ECD\u7136\u575A\u6301\u79BB\u961F\uFF0C\u8463\u4E8B\u4F1A\u6CA1\u6709\u540C\u610F\u3002" : "\u6CA1\u6709\u64A4\u56DE\u7533\u8BF7\uFF0C\u53CC\u65B9\u8FD8\u6CA1\u8C08\u59A5\u3002"), boss(ok ? 1 : -1));
-      break;
-    case "\u56DE\u793C":
-      f = ok ? x + "\u5E26\u56DE\u4E24\u672C\u7B7E\u540D\u7EAA\u5FF5\u518C\uFF0C\u7ED9\u4E86" + y + "\u4E00\u672C\u3002" : z + "\u53EA\u51C6\u5907\u4E86\u4E00\u672C\uFF0C" + x + "\u628A\u81EA\u5DF1\u7684\u90A3\u672C\u8BA9\u7ED9\u4E86" + y + "\u3002", friends2(1), ok && official(1);
-      break;
-    case "\u5151\u73B0":
-      f = ok ? x + "\u613F\u610F\u518D\u76F8\u4FE1\u6559\u7EC3\u4E00\u6B21\u3002" : x + "\u8BF4\u4EE5\u540E\u53EA\u770B\u6BD4\u8D5B\u540D\u5355\u3002", ok && (boss(1), delete A.scars[m]);
-      break;
-    case "\u4EA4\u68D2":
-      f = ok ? x + "\u628A\u81EA\u5DF1\u505A\u7684\u6BD4\u8D5B\u7B14\u8BB0\u4EA4\u7ED9\u4E86" + y + "\u3002" : x + "\u548C" + y + "\u6CA1\u80FD\u51D1\u5230\u4E00\u4E2A\u5408\u9002\u7684\u65F6\u95F4\u3002", ok && friends2(1);
-      break;
-  }
-  if (k === "\u7269\u54C1" && !ok && again && (f += x + "\u63D0\u51FA\u4E0B\u6B21\u522B\u628A\u4ED6\u4FE9\u5206\u5728\u4E00\u7EC4\u3002"), !f) throw Error("unresolved " + k);
-  e.result = f;
-  let comb = (id2, M, options) => pool(L, c, "result:" + id2 + ":" + M, options, rng("var", e.id, s2.world.seed));
-  k === "\u673A\u4F1A" && e.track && (e.result = j === 0 ? x + "\u8981\u7B49\u4E0B\u4E00\u573A\u540D\u5355\uFF0C\u505C\u8D5B\u987A\u5EF6\u3002" : x + "\u63A5\u53D7\u4E24\u573A\u5185\u51FA\u6218\u4E00\u6B21\u7684\u7EA6\u5B9A\uFF0C\u505C\u8D5B\u4E0D\u7B97\u3002"), k === "\u7269\u54C1" && !ok && (e.result = "\u5173\u4E8E" + e.item + "\u7684\u4E89\u6267\u8FD8\u6CA1\u7ED3\u675F\u3002" + f), k === "\u7834\u51B0" && ok && (e.result = comb(k, 1, [x + "\u91CD\u65B0\u548C" + y + "\u5206\u5230\u4E00\u7EC4\u3002", x + "\u62C9\u5F00\u6905\u5B50\uFF0C\u8BA9" + y + "\u5750\u8FC7\u6765\u3002", y + "\u5148\u8BF4\u4E86\u53E5\u5BF9\u4E0D\u8D77\uFF0C" + x + "\u603B\u7B97\u70B9\u5934\u3002", y + "\u4E3B\u52A8\u548C" + x + "\u642D\u6863\u5B8C\u6210\u4E86\u8BAD\u7EC3\u3002", "\u4E24\u4EBA\u628A\u8BEF\u4F1A\u8BB2\u5F00\uFF0C\u6563\u573A\u65F6" + x + "\u7B49\u4E86" + y + "\u4E00\u4F1A\u513F\u3002"])), k === "\u544A\u522B" && ok && (e.result += comb(k, j, ["\u63D0\u8D77" + L.people[e.absent].name + "\u65F6\uFF0C\u4ED6\u7EC8\u4E8E\u7B11\u4E86\u3002", "\u4ED6\u8FD9\u624D\u80AF\u628A\u544A\u522B\u7684\u8BDD\u53D1\u7ED9" + L.people[e.absent].name + "\u3002", "\u4E34\u8D70\u65F6\uFF0C\u4ED6\u628A\u65E7\u5408\u5F71\u7FFB\u51FA\u6765\u770B\u4E86\u4E00\u6B21\u3002", "\u4ED6\u95EE\u8D77\u4E86\u4E0B\u6B21\u89C1\u9762\u7684\u53EF\u80FD\u3002"])), k === "\u4F4E\u8C37" && j === 1 && (e.result = comb(k, j, [f, x + "\u548C" + y + "\u7EC3\u5230\u6700\u540E\u4E00\u76CF\u706F\u7184\u706D\u3002", y + "\u7ED9" + x + "\u5582\u4E86\u534A\u7B50\u7403\u3002", x + "\u7559\u4E0B" + y + "\u91CD\u7EC3\u4E86\u4E00\u904D\u5C04\u95E8\u52A8\u4F5C\u3002"])), k === "\u5BB6\u4E8B" && j === 0 && ok && (e.result = comb(k, j, [f, x + "\u628A" + y + "\u7684\u540D\u5B57\u8865\u8FDB\u503C\u73ED\u8868\uFF0C\u5199\u4E86\u53E5\u201C\u4E0B\u6B21\u6211\u6765\u201D\u3002", y + "\u503C\u4E86\u534A\u5929\u73ED\uFF0C" + x + "\u56DE\u6765\u65F6\u7ED9\u4ED6\u634E\u4E86\u4E00\u4EFD\u591C\u5BB5\u3002", "\u793E\u533A\u89C1\u5230\u4E86\u66FF\u73ED\u7684" + y + "\u3002" + x + "\u6253\u7535\u8BDD\u9053\u4E86\u8C22\u3002"])), k === "\u8EAB\u4F53" && j === 0 && (e.result = comb(k, j, [f, x + "\u63D0\u524D\u7ED3\u675F\u4E86\u5408\u7EC3\u3002", "\u961F\u533B\u7ED9" + x + "\u6539\u4E86\u4ECA\u5929\u7684\u8BA1\u5212\uFF0C\u53EA\u7559\u4E0B\u62C9\u4F38\u3002", x + "\u5728\u573A\u8FB9\u6162\u8D70\uFF0C\u6CA1\u8DDF\u6700\u540E\u4E00\u7EC4\u3002", "\u961F\u533B\u628A" + x + "\u5E26\u53BB\u4E86\u7406\u7597\u5BA4\u3002"])), k === "\u7EED\u7EA6" && e.review && (e.result += U.firm > 0 ? "\u8463\u4E8B\u957F\u628A\u7B54\u590D\u7559\u5230\u5408\u540C\u7ED3\u675F\u65F6\u3002" : "\u4FF1\u4E50\u90E8\u4ECD\u4FDD\u7559\u8C08\u5224\u4F59\u5730\u3002"), k === "\u56DE\u793C" && ok && (e.result = "\u201C" + L.history[e.prev - 1].item + "\u201D\u7684\u7EAA\u5FF5\u518C\u5230\u4E86\u3002" + f), k === "\u805A\u9910" && ok && j !== 2 && (e.result = "\u5728" + e.place + "\uFF0C" + f), k === "\u5174\u8DA3" && (e.result = e.item + "\u4F53\u9A8C\u8BFE\u7ED3\u675F\u4E86\u3002" + f), k === "\u516C\u76CA" && (e.result = e.item + "\u5F53\u5929\uFF0C" + f), k === "\u91C7\u8BBF" && (e.result = "\u5173\u4E8E\u201C" + e.item + "\u201D\u7684\u91C7\u8BBF\u6709\u4E86\u4E0B\u6587\u3002" + f), k === "\u95EA\u5149" && j > 0 && (e.result = "\u5BF9" + e.opponent + "\u7684\u8FDB\u7403\u4E0A\u4E86\u961F\u5185\u7B80\u62A5\u3002" + f), again && d < 118 && L.calls.push({ due: d + 1 + Math.floor(rr() * 3), parent: e.id, k: again }), e.track && L.open.push(e.id), A.lastAction = s2.season * 130 + d, B.lastAction = A.lastAction, L.last[a + "@" + k] = A.lastAction;
-  for (let id2 of [a, b]) P(id2).meet.push(e.id);
-  L.history.push(e);
+function pick(arr, r) {
+  return arr[Math.floor(r() * arr.length)];
 }
-function afterMatch(L, s2, c, f, yearDay) {
-  let eligible2 = s2.world.clubs[c].shirts, players = f.lineups[c];
-  for (let a of eligible2) {
-    let q = L.people[a];
-    q && (q.out === f.id && delete q.out, q.rest && (q.rest = 0));
+function rel5(s2, a, b) {
+  return clamp(Math.round((bond(s2, a, b) - 50) / 20), -2, 2) || 0;
+}
+function pName(s2, id2) {
+  return s2.world.people[id2]?.name || id2;
+}
+function shiftRel(L, s2, e, a, b, delta) {
+  if (!a || !b || a === b || !delta) return;
+  let was = rel5(s2, a, b), now = clamp(was + delta, -2, 2);
+  now !== was && (link(s2, a, b, now * 20 + 50 - bond(s2, a, b), e.title), e.effects.push({ a, b, aName: pName(s2, a), bName: pName(s2, b), was, now }));
+}
+function playerTraits(s2, id2) {
+  let p = s2.world.people[id2], pr = p?.preferences || {}, mental = p?.attributes?.[9] ?? 5;
+  return {
+    obey: pr.xObey ?? 0,
+    tough: pr.xTough ?? 0,
+    risk: pr.xRisk ?? 0,
+    ball: pr.xBall ?? 0,
+    mental,
+    proud: (pr.xObey ?? 0) <= -1 || (pr.xTough ?? 0) >= 1,
+    calm: (pr.xObey ?? 0) >= 1 && mental >= 6
+  };
+}
+function createAgendaLife() {
+  return {
+    v: 2,
+    serial: 0,
+    year: 0,
+    today: -1,
+    focus: null,
+    queue: [],
+    // pending interactive decisions (serialized cleanly in save)
+    stage: null,
+    // pending no-choice short or narrative echo
+    note: null,
+    // event id whose immediate result card is displayed
+    badges: [],
+    // post-match follow-up alert banners
+    people: {},
+    // lightweight name cache for history rendering
+    history: [],
+    // resolved events
+    ledger: {},
+    // playerId -> concrete cross-season memory entries
+    agendas: [],
+    // active multi-step arcs
+    agendaLastYear: {},
+    usedJokes: [],
+    usedSpecials: [],
+    usedTopicsYear: {},
+    stats: {},
+    prevSquad: [],
+    leftLastSeason: [],
+    recentMatches: [],
+    seasonDecisions: 0,
+    seasonShorts: 0,
+    lastEventDay: -10,
+    lastDecisionDay: -10,
+    lastShortDay: -10,
+    outForMatch: {},
+    pendingBets: [],
+    currentElig: {}
+  };
+}
+function ensureStaffEntities(s2, L) {
+  let c = s2.club, boardId = "board" + c, fanId = "fans" + c;
+  s2.world.people[boardId] ??= { id: boardId, job: "\u8463\u4E8B\u957F", name: BOARD_NAMES[c] }, s2.world.people[fanId] ??= { id: fanId, job: "\u7403\u8FF7\u4EE3\u8868", name: FAN_NAMES[c] };
+  let t = s2.world.clubs[c], staff = {
+    coach: t.boss,
+    assistant: t.staff[0]?.id,
+    doctor: t.staff[3]?.id,
+    board: boardId,
+    fan: fanId
+  };
+  if (L)
+    for (let id2 of [...t.shirts, ...t.youth || [], t.boss, ...t.staff.map((x) => x.id), boardId, fanId]) {
+      let p = s2.world.people[id2];
+      p && (L.people[id2] = { name: p.name });
+    }
+  return staff;
+}
+function addLedger(L, pid, entry) {
+  let list3 = L.ledger[pid] ??= [];
+  list3.push(entry), list3.length > 6 && list3.shift();
+}
+function findLedger(L, pid, tag, activeOnly = !0) {
+  let list3 = L.ledger[pid] || [];
+  for (let i = list3.length - 1; i >= 0; i--) {
+    let it = list3[i];
+    if (it.tag === tag && (!activeOnly || !it.repaired)) return it;
   }
-  L.open = L.open.filter((id2) => {
-    let e = L.history[id2 - 1];
-    if (e.c !== c) return !0;
-    let a = e.a, A = L.people[a], row2 = players.find((u) => u[0] === a);
-    if (e.k === "\u5A5A\u793C") {
-      if (e.fixture.id !== f.id) throw Error("different wedding day");
-      if (e.leave && row2) throw Error("player on leave played");
-      let home3 = c === f.home, score2 = home3 ? [f.result.home, f.result.away] : [f.result.away, f.result.home];
-      e.follow = s2.world.clubs[c].name + " " + score2.join("\u6BD4") + " " + e.fixture.other + "\u3002" + A.name + (row2 ? "\u51FA\u573A\u3002" : e.leave ? "\u5728\u529E\u5A5A\u793C\u3002" : "\u6CA1\u6709\u51FA\u573A\u3002");
-    } else {
-      if (!eligible2.includes(a) || L.elig[a] === !1) return !0;
-      if (e.k === "\u673A\u4F1A") {
-        if ((e.checks ??= []).push([yearDay, !!row2]), !row2 && --e.left > 0) return !0;
-        delete A.chance, row2 ? delete A.scars[e.coach] : A.scars[e.coach] = e.id, change(L, s2, e, a, e.coach, row2 ? 1 : -1), e.follow = A.name + "\u5728\u7EA6\u5B9A\u7684\u7B2C" + e.checks.length + "\u573A" + (row2 ? "\u51FA\u573A\uFF0C\u6559\u7EC3\u5151\u73B0\u627F\u8BFA\u3002" : "\u4ECD\u672A\u51FA\u573A\uFF0C\u6559\u7EC3\u5931\u7EA6\u3002"), !row2 && yearDay < 120 && L.calls.push({ due: yearDay + 1, k: "\u5151\u73B0", parent: id2 });
-      } else {
-        if (!row2) return !0;
-        e.follow = A.name + "\u4E0B\u4E00\u6B21\u51FA\u573A" + (row2[1] ? "\u6253\u8FDB" + row2[1] + "\u7403\u3002" : "\u4ECD\u6CA1\u6709\u8FDB\u7403\u3002");
+  return null;
+}
+function hasLedger(L, pid, tag, activeOnly = !0) {
+  return !!findLedger(L, pid, tag, activeOnly);
+}
+function repairLedger(L, pid, tag) {
+  for (let it of L.ledger[pid] || []) it.tag === tag && (it.repaired = !0);
+}
+function startSeasonLife(L, s2) {
+  let c = s2.club;
+  L.focus = c, ensureStaffEntities(s2, L);
+  let ids = s2.world.clubs[c].shirts.slice(), leftLastSeason = (L.prevSquad || []).filter((id2) => !ids.includes(id2));
+  L.year = s2.season, L.today = Math.max(-1, s2.day), s2.day === 0 && !s2.prepared && (L.today = -1), L.badges = [], L.seasonDecisions = 0, L.seasonShorts = 0, L.lastEventDay = -10, L.lastDecisionDay = -10, L.lastShortDay = -10, L.usedTopicsYear = {}, L.outForMatch = {}, L.pendingBets = [], L.agendas = [], L.stats = {};
+  for (let id2 of ids)
+    L.stats[id2] = {
+      played: 0,
+      goals: 0,
+      assists: 0,
+      dry: 0,
+      streak: 0,
+      last5: [],
+      lastMatchDay: -99,
+      lastGoals: 0,
+      lastAssists: 0,
+      lastOpp: "",
+      cleanSheets: 0,
+      concededLast: 0
+    };
+  L.leftLastSeason = leftLastSeason, L.recentMatches = [], L.prevSquad = ids;
+  for (let e of L.history)
+    if (e.reviewContract && !e.follow && e.year < s2.season) {
+      let dest = s2.world.clubs.find((t) => t.shirts.includes(e.a)), ct = s2.world.contracts[e.a];
+      e.follow = dest?.id === c ? `\u65B0\u5B63\u7559\u961F\uFF0C\u5408\u540C\u5EF6\u81F3\u7B2C ${ct?.until ?? s2.season} \u5B63\u3002` : dest ? `\u5B63\u672B\u79BB\u961F\uFF0C\u5DF2\u52A0\u76DF${dest.name}\u3002` : "\u5B63\u672B\u79BB\u961F\uFF0C\u6682\u79BB\u8054\u8D5B\u4E00\u7EBF\u961F\u3002", e.followSeason = s2.season;
+    }
+  for (let e of L.history)
+    s2.season - e.year > 10 && !e.compacted && (e.compacted = !0, e.lines = e.lines.slice(0, 1), delete e.choiceCodes, delete e.payload, e.choices?.length && (e.choices = []));
+  for (let pid of Object.keys(L.ledger))
+    s2.world.people[pid] || delete L.ledger[pid];
+}
+function endSeasonLife(L, s2) {
+  for (let ag of L.agendas || [])
+    if (!ag.done) {
+      if (ag.type === "seat_fight" && ag.policy === "promise" && ag.stage === 1 && !ag.settledDay) {
+        let ev = L.history[ag.stage1EventId - 1];
+        ev && !ev.follow && (ev.follow = "\u8D5B\u5B63\u7ED3\u675F\u524D\u6709\u6548\u573A\u6B21\u4E0D\u8DB3\uFF0C\u4E0D\u5224\u5931\u7EA6\u3002", L.badges.push(ev.id));
+      }
+      ag.done = !0;
+    }
+  L.agendas = [];
+  for (let id2 of Object.keys(L.outForMatch || {}))
+    L.people[id2] && delete L.people[id2].out;
+  L.outForMatch = {}, L.pendingBets = [];
+}
+function onBeforeMatch(L, s2, w, f) {
+  let c = s2.club;
+  if (f.home !== c && f.away !== c) return;
+  let ids = s2.world.clubs[c].shirts;
+  L.currentElig = Object.fromEntries(ids.map((id2) => [id2, !banById(s2, w.kind, id2)]));
+}
+function onAfterMatch(L, s2, w, f, rows) {
+  let c = s2.club;
+  if (f.home !== c && f.away !== c) return;
+  let day = matchDay(w), oppId = f.home === c ? f.away : f.home, oppName = s2.world.clubs[oppId].name, gf = f.home === c ? f.result.home : f.result.away, ga = f.home === c ? f.result.away : f.result.home, playedRows = f.lineups[c] || [], rank = rows ? rows.findIndex((r) => r.club === c) + 1 : 5;
+  L.recentMatches.push({
+    id: f.id,
+    day,
+    kind: w.kind,
+    round: w.round,
+    oppId,
+    oppName,
+    gf,
+    ga,
+    won: gf > ga,
+    lost: gf < ga,
+    rank,
+    lineup: playedRows
+  }), L.recentMatches.length > 10 && L.recentMatches.shift();
+  let ids = s2.world.clubs[c].shirts;
+  for (let id2 of ids) {
+    let st = L.stats[id2];
+    if (!st) continue;
+    let row2 = playedRows.find((r) => r[0] === id2), elig = L.currentElig?.[id2] ?? !0;
+    L.outForMatch[id2] === f.id && (delete L.outForMatch[id2], L.people[id2] && delete L.people[id2].out), row2 ? (st.played++, st.goals += row2[1], st.assists += row2[2], st.lastGoals = row2[1], st.lastAssists = row2[2], st.lastMatchDay = day, st.lastOpp = oppName, st.streak++, st.dry = row2[1] > 0 ? 0 : st.dry + 1, group(s2.world.people[id2]) === 0 && (st.concededLast = ga, ga === 0 && st.cleanSheets++)) : (st.streak = 0, st.lastGoals = 0, st.lastAssists = 0), elig && (st.last5 = [...st.last5, { played: !!row2, day, opp: oppName, goals: row2?.[1] || 0, assists: row2?.[2] || 0 }].slice(-5));
+  }
+  let pushBadge = (evId) => {
+    evId && !L.badges.includes(evId) && L.badges.push(evId);
+  };
+  for (let ag of L.agendas) {
+    if (ag.done || ag.settledDay != null) continue;
+    if (!ids.includes(ag.a)) {
+      ag.done = !0;
+      continue;
+    }
+    let row2 = playedRows.find((r) => r[0] === ag.a), elig = L.currentElig?.[ag.a] ?? !0;
+    if (ag.type === "seat_fight" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (!elig) continue;
+      ag.checks.push({ day, opp: oppName, played: !!row2, goals: row2?.[1] || 0, assists: row2?.[2] || 0 }), ag.awaitingMatches--;
+      let ev = L.history[ag.stage1EventId - 1];
+      if (ag.policy === "promise" && row2)
+        ag.outcome = "kept", ag.settledDay = day, ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s2, ag.a)}\u5B9E\u9645\u767B\u573A\uFF0C\u6559\u7EC3\u5151\u73B0\u4E86\u51FA\u573A\u627F\u8BFA\u3002`, ev.followDay = day, pushBadge(ev.id), shiftRel(L, s2, ev, ag.a, s2.world.clubs[c].boss, 1)), repairLedger(L, ag.a, "broken_promise"), addLedger(L, ag.a, { year: s2.season, day, tag: "kept_promise", who: ag.b, detail: `\u7B2C ${s2.season} \u5B63\u6559\u7EC3\u627F\u8BFA\u4E24\u573A\u5185\u51FA\u573A\u5E76\u5151\u73B0`, eventId: ag.stage1EventId });
+      else if (ag.awaitingMatches === 0)
+        if (ag.policy === "promise")
+          ag.outcome = "broken", ag.settledDay = day, ev && (ev.follow = `\u7EA6\u5B9A\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\u7ED3\u675F\uFF08\u672B\u6218\u5BF9${oppName}\uFF09\uFF0C${pName(s2, ag.a)}\u5747\u672A\u767B\u573A\u2014\u2014\u6559\u7EC3\u5931\u7EA6\u3002`, ev.followDay = day, pushBadge(ev.id), shiftRel(L, s2, ev, ag.a, s2.world.clubs[c].boss, -1)), addLedger(L, ag.a, { year: s2.season, day, tag: "broken_promise", who: ag.b, detail: `\u7B2C ${s2.season} \u5B63\u627F\u8BFA\u4E24\u573A\u5185\u51FA\u573A\u5374\u8FDE\u5750\u677F\u51F3\uFF08\u5931\u7EA6\uFF09`, eventId: ag.stage1EventId });
+        else {
+          let playedCount = ag.checks.filter((x) => x.played).length;
+          ag.outcome = playedCount > 0 ? "earned_minute" : "still_benched", ag.settledDay = day, ev && (ev.follow = `\u968F\u540E\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\uFF08\u81F3\u5BF9${oppName}\uFF09\uFF0C${pName(s2, ag.a)}\u5B9E\u9645\u51FA\u573A ${playedCount} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
+        }
+    } else if (ag.type === "staff_clash" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (ag.checks.push({ day, opp: oppName, played: !!row2, goals: row2?.[1] || 0, assists: row2?.[2] || 0, gf, ga }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
+        ag.settledDay = day;
+        let good = row2 && (row2[1] > 0 || row2[2] > 0 || group(s2.world.people[ag.a]) <= 1 && ga === 0 || gf > ga);
+        ag.outcome = row2 ? good ? "player_proved" : "staff_proved" : "sat_out";
+      }
+    } else if (ag.type === "recruit_push" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      let bRow = playedRows.find((r) => r[0] === ag.b);
+      if (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, lost: gf < ga, bPlayed: !!bRow, bGoals: bRow?.[1] || 0, bAssists: bRow?.[2] || 0 }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
+        ag.settledDay = day;
+        let bShone = ag.checks.some((x) => x.bGoals > 0 || x.bAssists > 0 || ag.weakGroup <= 1 && x.bPlayed && x.ga === 0), teamStruggled = ag.checks.filter((x) => x.lost || ag.weakGroup === 3 && x.gf === 0 || ag.weakGroup <= 1 && x.ga >= 2).length >= 2;
+        ag.outcome = bShone ? "target_proved" : teamStruggled ? "weakness_exposed" : "mixed";
+      }
+    } else if (ag.type === "drought_pact" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (!row2) continue;
+      ag.checks.push({ day, opp: oppName, goals: row2[1], assists: row2[2] }), ag.awaitingMatches--;
+      let scored = row2[1] > 0, assisted = row2[2] > 0;
+      if (scored || ag.policy === "assist_metric" && assisted || ag.awaitingMatches === 0) {
+        ag.settledDay = day, ag.outcome = scored ? "scored" : ag.policy === "assist_metric" && assisted ? "assist_hit" : "still_dry";
+        let ev = L.history[ag.stage1EventId - 1];
+        ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s2, ag.a)}\u8FDB ${row2[1]} \u7403\u3001\u52A9\u653B ${row2[2]} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
+      }
+    } else if (ag.type === "veteran_crossroad" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      let bRow = playedRows.find((r) => r[0] === ag.b);
+      if (ag.checks.push({ day, opp: oppName, vetPlayed: !!row2, kidPlayed: !!bRow }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
+        ag.settledDay = day;
+        let kp = ag.checks.filter((x) => x.kidPlayed).length, vp = ag.checks.filter((x) => x.vetPlayed).length;
+        ag.outcome = kp > vp ? "kid_rose" : vp > 0 ? "vet_held" : "both_quiet";
+      }
+    } else if (ag.type === "selfish_clash" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (!row2) continue;
+      if (ag.checks.push({ day, opp: oppName, goals: row2[1], assists: row2[2], gf, ga }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
+        ag.settledDay = day, ag.outcome = row2[2] > 0 ? "shared_ball" : row2[1] > 0 ? "scored_solo" : "blanked";
+        let ev = L.history[ag.stage1EventId - 1];
+        ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s2, ag.a)}\u8FDB ${row2[1]} \u7403\u3001\u52A9\u653B ${row2[2]} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
+      }
+    } else if (["captain_split", "pos_switch", "press_leak", "cup_priority", "youth_challenge", "bonus_dispute"].includes(ag.type) && ag.stage === 1 && ag.awaitingMatches > 0 && (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, lost: gf < ga, played: !!row2, goals: row2?.[1] || 0, assists: row2?.[2] || 0 }), ag.awaitingMatches--, ag.awaitingMatches === 0)) {
+      ag.settledDay = day;
+      let wonAny = ag.checks.some((x) => x.won), cleanAny = ag.checks.some((x) => x.ga === 0), contributed = ag.checks.some((x) => x.goals > 0 || x.assists > 0);
+      ag.outcome = ag.type === "bonus_dispute" ? cleanAny ? "clean_sheet" : "conceded" : ag.type === "pos_switch" ? contributed ? "experiment_hit" : "experiment_flat" : wonAny ? "rebound_win" : "still_rough";
+    }
+  }
+  for (let bet of L.pendingBets) {
+    if (bet.done) continue;
+    bet.done = !0;
+    let ev = L.history[bet.eventId - 1];
+    if (!ev) continue;
+    let row2 = playedRows.find((r) => r[0] === bet.a);
+    if (bet.kind === "noodle_eggs")
+      row2 ? ga === 0 ? (ev.follow = `\u5BF9${oppName}\u96F6\u5C01\uFF01\u9762\u9986\u771F\u7ED9\u5168\u8857\u591A\u52A0\u4E86\u4E00\u4E2A\u86CB\uFF0C\u8001\u677F\u628A${pName(s2, bet.a)}\u7684\u7167\u7247\u8D34\u5728\u6536\u94F6\u53F0\u6B63\u4E2D\uFF1A\u201C\u4ECA\u5929\u4E00\u4E2A\u6CA1\u6F0F\u3002\u201D`, shiftRel(L, s2, ev, bet.a, s2.world.clubs[c].boss, 1)) : ev.follow = `\u5BF9${oppName}\u4E22\u4E86 ${ga} \u7403\u3002\u9762\u9986\u6CA1\u6302\u514D\u8D39\u724C\uFF0C\u4F46\u8001\u677F\u7ED9${pName(s2, bet.a)}\u7897\u91CC\u5077\u5077\u5367\u4E86\u4FE9\u86CB\uFF1A\u201C\u4E00\u4E2A\u7B97\u6211\u7684\uFF0C\u4E00\u4E2A\u7B97\u6559\u7EC3\u538B\u60CA\u3002\u201D` : ev.follow = `\u5BF9${oppName}\uFF0C${pName(s2, bet.a)}\u6CA1\u4E0A\u573A\u3002\u9762\u9986\u8001\u677F\u628A\u9E21\u86CB\u7559\u7ED9\u4E86\u4E0A\u573A\u95E8\u5C06\uFF1A\u201C\u8C01\u5B88\u7684\u7B97\u8C01\u7684\u3002\u201D`;
+    else if (bet.kind === "barber_bet")
+      row2 ? row2[1] > 0 ? (ev.follow = `\u5BF9${oppName}\u8FDB\u4E86 ${row2[1]} \u7403\uFF01${pName(s2, bet.a)}\u8D5B\u540E\u771F\u5E26\u7740\u5168\u961F\u53BB\u7406\u53D1\u5E97\u5151\u73B0\u4E86\u514D\u5355\uFF0C\u8001\u677F\u8FB9\u526A\u8FB9\u558A\u201C\u4E0B\u573A\u522B\u518D\u8FDB\u4E86\u201D\u3002`, shiftRel(L, s2, ev, bet.a, s2.world.clubs[c].boss, 1)) : ev.follow = `\u5BF9${oppName}\u6CA1\u8FDB\u7403\u3002${pName(s2, bet.a)}\u6234\u7740\u68D2\u7403\u5E3D\u8FDB\u7684\u66F4\u8863\u5BA4\uFF0C\u961F\u53CB\u95EE\u53D1\u578B\u600E\u4E48\u6837\uFF0C\u4ED6\u8BF4\u201C\u81F3\u5C11\u7701\u4E86\u53D1\u80F6\u94B1\u201D\u3002` : ev.follow = `\u5BF9${oppName}\uFF0C${pName(s2, bet.a)}\u6CA1\u4E0A\u573A\u3002\u7406\u53D1\u5E08\u628A\u9884\u7EA6\u5355\u6298\u6210\u7EB8\u98DE\u673A\uFF1A\u201C\u5750\u677F\u51F3\u4E0D\u7B97\u8F93\uFF0C\u4E0B\u56DE\u518D\u6765\u3002\u201D`;
+    else if (bet.kind === "rain_umbrella")
+      gf > ga ? (ev.follow = `\u5BF9${oppName} ${gf}\u2013${ga} \u8D62\u7403\uFF01\u7EC8\u573A\u540E\u5C0F\u7403\u8FF7\u5728\u901A\u9053\u53E3\u63A5\u8FC7\u7B7E\u6EE1\u540D\u7684\u9EC4\u96E8\u4F1E\uFF0C\u4ED6\u7238\u7B11\u7740\u8BF4\uFF1A\u201C\u4E0B\u573A\u4E3B\u573A\u7684\u7968\u5DF2\u7ECF\u4E70\u597D\u4E86\u3002\u201D`, shiftRel(L, s2, ev, bet.a, s2.world.clubs[c].boss, 1)) : ev.follow = `\u5BF9${oppName} ${gf}\u2013${ga} \u6CA1\u8D62\u3002${pName(s2, bet.a)}\u51FA\u53BB\u8FD8\u4F1E\uFF0C\u5C0F\u5B69\u6446\u6446\u624B\uFF1A\u201C\u518D\u501F\u4F60\u4E00\u573A\uFF0C\u4E0B\u56DE\u8D62\u4E86\u518D\u8FD8\uFF01\u201D`;
+    else if (bet.kind === "wedding_match") {
+      let scoreText = `${s2.world.clubs[c].name} ${gf}\u2013${ga} ${oppName}`;
+      ev.follow = row2 ? `${scoreText}\u3002${pName(s2, bet.a)}\u8D76\u4E0A\u4E86\u6BD4\u8D5B\u5E76\u767B\u573A\u3002` : `${scoreText}\u3002${pName(s2, bet.a)}\u7559\u5728\u5BB6\u4E2D\u529E\u5A5A\u793C\uFF0C\u7F3A\u5E2D\u672C\u573A\u3002`;
+    }
+    ev.followDay = day, pushBadge(ev.id);
+  }
+  L.pendingBets = L.pendingBets.filter((b) => !b.done);
+}
+function weakestPositionGroup(s2, club2) {
+  let squad = roster(s2, club2), best = { grp: 2, avg: 999, worstStarter: null };
+  for (let grp of [1, 2, 3]) {
+    let members = squad.filter((p) => group(p) === grp);
+    if (!members.length) continue;
+    let avg = members.reduce((acc, p) => acc + rating(p), 0) / members.length;
+    if (avg < best.avg) {
+      let sorted = [...members].sort((x, y) => rating(x) - rating(y));
+      best = { grp, avg, worstStarter: sorted[0] };
+    }
+  }
+  return best;
+}
+function emitEvent(L, s2, spec) {
+  let full2 = {
+    id: L.serial + 1,
+    year: s2.season,
+    day: spec.day,
+    c: s2.club,
+    k: spec.k || (spec.choices?.length ? "\u51B3\u5B9A" : "\u624B\u8BB0"),
+    kind: spec.kind,
+    arc: spec.arc || null,
+    title: spec.title,
+    recall: spec.recall || "",
+    contextText: spec.recall || "",
+    a: spec.a,
+    aName: pName(s2, spec.a),
+    b: spec.b || null,
+    bName: spec.b ? pName(s2, spec.b) : null,
+    u: spec.u || s2.world.clubs[s2.club].staff[0]?.id,
+    role: spec.role || "\u66F4\u8863\u5BA4",
+    actors: (spec.actors || [spec.a, spec.b]).filter(Boolean),
+    lines: spec.lines,
+    choices: (spec.choices || []).map((c) => typeof c == "string" ? c : c.text),
+    choiceCodes: (spec.choices || []).map((c) => typeof c == "string" ? c : c.code),
+    payload: spec.payload || null,
+    effects: [],
+    answer: null,
+    answerIndex: null,
+    result: "",
+    follow: "",
+    followDay: null,
+    reviewContract: !!spec.reviewContract,
+    stamp: `\u7B2C ${s2.season} \u5B63 \xB7 ${spec.role || "\u7403\u961F\u65E5\u5E38"}`,
+    fixture: s2.world.clubs[s2.club].name
+  };
+  for (let pid of full2.actors)
+    s2.world.people[pid] && (L.people[pid] = { name: s2.world.people[pid].name });
+  return L.lastEventDay = spec.day, full2.choices.length > 0 ? (L.queue.push(full2), L.seasonDecisions++, L.lastDecisionDay = spec.day) : (L.stage = full2, L.seasonShorts++, L.lastShortDay = spec.day), full2;
+}
+function applyChoice(L, s2, e, idx) {
+  let staff = ensureStaffEntities(s2, L), code = e.choiceCodes?.[idx] || "", x = e.aName || pName(s2, e.a), y = e.bName || (e.b ? pName(s2, e.b) : "\u961F\u53CB"), tA = playerTraits(s2, e.a), R = rng(s2.world.seed, "res", e.year, e.day, e.id, code), pl = e.payload || {}, boardName = pName(s2, staff.board), docName = pName(s2, staff.doctor), fanName = pName(s2, staff.fan), a = e.a, b = e.b;
+  if (!e.choices.length) {
+    for (let [u, v, d] of pl.autoRel || []) shiftRel(L, s2, e, u, v, d);
+    return pl.autoLedger && addLedger(L, pl.autoLedger.pid, { year: s2.season, day: e.day, ...pl.autoLedger.entry, eventId: e.id }), "\u5DF2\u6536\u5F55\u5728\u6267\u6559\u624B\u8BB0\u3002";
+  }
+  switch (e.arc) {
+    case "seat_fight:s1":
+    case "seat_fight:s1_scarred":
+      return code === "let_exit" ? (s2.world.contracts[a] && (s2.world.contracts[a].leaveAtEnd = !0), `${x}\u51B7\u7740\u8138\u70B9\u5934\uFF1A\u201C\u597D\uFF0C\u4E0D\u7528\u518D\u4E92\u76F8\u6F14\u620F\u4E86\uFF0C\u5B63\u672B\u6211\u8D70\u3002\u201D`) : code === "hard_dismiss" ? (shiftRel(L, s2, e, a, staff.coach, -1), addLedger(L, a, { year: s2.season, day: e.day, tag: "want_out", who: staff.coach, detail: "\u518D\u6B21\u8BA8\u51FA\u573A\u88AB\u5F3A\u786C\u56DE\u7EDD", eventId: e.id }), s2.world.contracts[a] && (s2.world.contracts[a].leaveAtEnd = !0), `${x}\u6454\u95E8\u79BB\u5F00\uFF0C\u4E0B\u5348\u5C31\u8BA9\u7ECF\u7EAA\u4EBA\u7ED9\u4FF1\u4E50\u90E8\u53D1\u4E86\u5B63\u672B\u79BB\u961F\u51FD\u3002`) : (L.agendas.push({
+        type: "seat_fight",
+        stage: 1,
+        a,
+        b,
+        startDay: e.day,
+        policy: code,
+        policyLabel: e.answer,
+        stage1EventId: e.id,
+        awaitingMatches: 2,
+        checks: [],
+        outcome: null,
+        settledDay: null,
+        done: !1
+      }), code === "promise" ? `${x}\u8BB0\u4E0B\u4E86\u7EA6\u5B9A\uFF1A\u201C\u4E24\u573A\u4E4B\u5185\uFF0C\u66FF\u8865\u4E5F\u7B97\u2014\u2014\u6211\u76EF\u7740\u540D\u5355\u7B49\u60A8\u3002\u201D` : code === "honest_no" ? (addLedger(L, a, { year: s2.season, day: e.day, tag: "honest_no", who: b, detail: `\u7B2C ${s2.season} \u5B63\u6559\u7EC3\u5766\u767D\u4E0D\u753B\u51FA\u573A\u5927\u997C\uFF0C\u8BB2\u6E05\u4E86\u8F6E\u6362\u6807\u51C6`, eventId: e.id }), `${x}\u76B1\u4E86\u76B1\u7709\uFF0C\u4F46\u8FD8\u662F\u63A5\u53D7\u4E86\u76F4\u767D\u8BDD\uFF1A\u201C\u884C\uFF0C\u60A8\u4E0D\u54C4\u6211\uFF0C\u6211\u62FF\u8BAD\u7EC3\u8868\u73B0\u8BF4\u8BDD\u3002\u201D`) : code === "confront_apology" ? (repairLedger(L, a, "broken_promise"), `${x}\u6CA1\u518D\u62CD\u684C\u5B50\uFF1A\u201C\u884C\uFF0C\u770B\u63A5\u4E0B\u6765\u4E24\u573A\u600E\u4E48\u6392\u5427\u3002\u201D`) : `${x}\u548C${y}\u4E00\u5757\u53BB\u4E86\u5F55\u50CF\u5BA4\uFF0C\u4E24\u4EBA\u7EA6\u5B9A\u8C01\u4E5F\u4E0D\u85CF\u79C1\u3002`);
+    case "seat_fight:broken_confront": {
+      let ally = pl.ally, allyName = ally ? pName(s2, ally) : null;
+      return code === "own_mistake" ? tA.obey >= 0 || rel5(s2, a, staff.coach) >= 0 ? (repairLedger(L, a, "broken_promise"), addLedger(L, a, { year: s2.season, day: e.day, tag: "apology_noted", who: staff.coach, detail: "\u6559\u7EC3\u5F53\u9762\u627F\u8BA4\u5931\u7EA6\uFF0C\u6682\u672A\u5F7B\u5E95\u7FFB\u8138", eventId: e.id }), shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u76EF\u7740\u4F60\u770B\u4E86\u51E0\u79D2\uFF0C\u628A\u540D\u5355\u6298\u8D77\u6765\u585E\u56DE\u53E3\u888B\uFF1A\u201C\u884C\uFF0C\u81F3\u5C11\u60A8\u6CA1\u62FF\u8BDD\u6577\u884D\u6211\u3002\u4F46\u4E0B\u56DE\u6211\u53EA\u770B\u5B9E\u9645\u540D\u5355\u3002\u201D`) : `${x}\u6CA1\u63A5\u4F60\u7684\u53F0\u9636\uFF1A\u201C\u9053\u6B49\u6211\u6536\u4E0B\uFF0C\u53EF\u6211\u8FD8\u662F\u8BB0\u7740\u8FD9\u7B14\u8D26\u3002\u201D\u4ED6\u63A8\u95E8\u8D70\u4E86\u51FA\u53BB\u3002` : code === "hardline" ? (shiftRel(L, s2, e, a, staff.coach, -1), ally && shiftRel(L, s2, e, ally, staff.coach, -1), addLedger(L, a, { year: s2.season, day: e.day, tag: "want_out", who: staff.coach, detail: "\u5931\u7EA6\u540E\u6559\u7EC3\u5F3A\u786C\u538B\u4E0B\uFF0C\u5F7B\u5E95\u52A8\u4E86\u79BB\u961F\u5FC3\u601D", eventId: e.id }), s2.world.contracts[a] && (s2.world.contracts[a].leaveAtEnd = !0), `${x}\u51B7\u7B11\u4E00\u58F0\uFF1A\u201C\u660E\u767D\u4E86\uFF0C\u539F\u6765\u627F\u8BFA\u53EA\u662F\u5BA2\u5957\u8BDD\u3002\u201D\u5F53\u5929\u4E0B\u5348\uFF0C\u4ED6\u901A\u8FC7\u7ECF\u7EAA\u4EBA\u5411\u8463\u4E8B\u957F${boardName}\u9012\u4E86\u5B63\u672B\u79BB\u961F\u610F\u5411\u3002${allyName ? `\u8FDE${allyName}\u8FD9\u4E24\u5929\u8BAD\u7EC3\u4E5F\u6C89\u9ED8\u4E86\u4E0D\u5C11\u3002` : ""}`) : (addLedger(L, a, { year: s2.season, day: e.day, tag: "exit_agreed", who: staff.coach, detail: "\u5931\u7EA6\u540E\u53CC\u65B9\u8C08\u59A5\u5B63\u672B\u653E\u884C", eventId: e.id }), s2.world.contracts[a] && (s2.world.contracts[a].leaveAtEnd = !0), `${x}\u53CD\u800C\u677E\u4E86\u53E3\u6C14\uFF1A\u201C\u597D\uFF0C\u75DB\u5FEB\u3002\u5269\u4E0B\u8FD9\u51E0\u8F6E\u6211\u804C\u4E1A\u8E22\u5B8C\uFF0C\u590F\u5929\u54B1\u4EEC\u597D\u805A\u597D\u6563\u3002\u201D`);
+    }
+    case "seat_fight:kept_one":
+      return code === "real_review" ? (shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u628A\u4F60\u6307\u51FA\u7684\u4E24\u4E2A\u753B\u9762\u8BB0\u5728\u624B\u673A\u91CC\uFF1A\u201C\u884C\uFF0C\u6709\u5177\u4F53\u6BDB\u75C5\u5C31\u597D\u529E\uFF0C\u4E0B\u56DE\u6211\u6539\u7ED9\u60A8\u770B\u3002\u201D`) : (shiftRel(L, s2, e, a, b, tA.tough > 0 ? -1 : 1), `\u8BAD\u7EC3\u52A0\u8D5B\u706B\u836F\u5473\u5341\u8DB3\uFF0C\u8FDE\u573A\u8FB9\u66FF\u8865\u90FD\u56F4\u8FC7\u6765\u770B\u3002${x}\u4E0B\u573A\u65F6\u5598\u7740\u6C14\u5BF9\u4F60\u8BF4\uFF1A\u201C\u8FD9\u6837\u8F93\u4E86\u6211\u4E5F\u670D\u6C14\u3002\u201D`);
+    case "seat_fight:honest_pushback":
+      return code === "explain_tactics" ? (shiftRel(L, s2, e, a, staff.coach, 1), addLedger(L, a, { year: s2.season, day: e.day, tag: "respected_standard", who: b, detail: "\u6559\u7EC3\u4E0D\u753B\u997C\u4F46\u8BB2\u6E05\u6218\u672F\u6807\u51C6\uFF0C\u670D\u6C14\u63A5\u53D7\u8F6E\u6362", eventId: e.id }), `${x}\u70B9\u70B9\u5934\uFF1A\u201C\u539F\u6765\u60A8\u770B\u7684\u662F\u51FA\u7403\u548C\u7AD9\u4F4D\u9009\u62E9\u3002\u884C\uFF0C\u6211\u5FC3\u91CC\u6709\u5E95\u4E86\uFF0C\u4E0D\u767D\u7EC3\u3002\u201D`) : (b && shiftRel(L, s2, e, a, b, 1), `${x}\u548C${y}\u5728\u8BAD\u7EC3\u91CC\u8F83\u8DB3\u4E86\u52B2\uFF0C\u8E22\u5B8C\u53CD\u5012\u52FE\u7740\u80A9\u53BB\u559D\u6C34\u3002${x}\u51B2\u4F60\u6446\u6446\u624B\uFF1A\u201C\u4E0D\u7BA1\u4E0B\u573A\u8C01\u4E0A\uFF0C\u81F3\u5C11\u8FD9\u56DE\u516C\u5E73\u3002\u201D`);
+    case "recruit_push:s1":
+      return L.agendas.push({
+        type: "recruit_push",
+        stage: 1,
+        a,
+        b,
+        weakGroup: pl.weakGroup,
+        startDay: e.day,
+        policy: code,
+        policyLabel: e.answer,
+        stage1EventId: e.id,
+        awaitingMatches: 2,
+        checks: [],
+        outcome: null,
+        settledDay: null,
+        done: !1
+      }), code === "back_recruit" ? (shiftRel(L, s2, e, a, staff.coach, 1), shiftRel(L, s2, e, a, b, -1), `${x}\u677E\u4E86\u53E3\u6C14\uFF1A\u201C\u6211\u5C31\u6015\u4FF1\u4E50\u90E8\u6EE1\u8DB3\u73B0\u72B6\u3002\u201D\u4F46\u6CA1\u8FC7\u534A\u5929\uFF0C\u98CE\u58F0\u8FD8\u662F\u98D8\u8FDB\u4E86${y}\u8033\u6735\u91CC\u3002`) : code === "protect_mate" ? (shiftRel(L, s2, e, b, staff.coach, 1), addLedger(L, b, { year: s2.season, day: e.day, tag: "backed_by_coach", who: a, detail: `\u961F\u53CB\u8981\u6C42\u8865\u5F3A${POS_NAME[pl.weakGroup]}\u65F6\u4E3B\u6559\u7EC3\u5F53\u9762\u62A4\u4F4F\u4E86\u81EA\u5DF1`, eventId: e.id }), `${x}\u6487\u4E86\u6487\u5634\uFF1A\u201C\u884C\uFF0C\u60A8\u62A4\u77ED\u6211\u7406\u89E3\u3002\u63A5\u4E0B\u6765\u4E24\u573A\u54B1\u4EEC\u770B\u79EF\u5206\u699C\u8BF4\u8BDD\u3002\u201D`) : `${x}\u548C${y}\u5728\u6218\u672F\u677F\u524D\u5435\u4E86\u5341\u5206\u949F\uFF0C\u6700\u540E\u771F\u627E\u51FA\u4E24\u6761\u534F\u9632\u8865\u4F4D\u7684\u529E\u6CD5\u3002`;
+    case "recruit_push:target_confronts":
+      return code === "reassure_compete" ? (shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u547C\u4E86\u53E3\u6C14\uFF1A\u201C\u53EA\u8981\u4E0D\u662F\u63D0\u524D\u628A\u6211\u5224\u6B7B\u5211\uFF0C\u6765\u8C01\u6211\u90FD\u6562\u8DDF\u4ED6\u62A2\u4E3B\u529B\u3002\u201D`) : (shiftRel(L, s2, e, a, staff.coach, -1), addLedger(L, a, { year: s2.season, day: e.day, tag: "felt_replaceable", who: b, detail: `\u4E3B\u6559\u7EC3\u516C\u5F00\u8BA4\u53EF\u8865\u5F3A${POS_NAME[pl.weakGroup]}\uFF0C\u611F\u5230\u968F\u65F6\u4F1A\u88AB\u66FF\u4EE3`, eventId: e.id }), `${x}\u51B7\u51B7\u70B9\u5934\uFF1A\u201C\u884C\uFF0C\u8BDD\u8BF4\u5230\u8FD9\u4EFD\u4E0A\u6211\u4E5F\u660E\u767D\u4E86\u3002\u5408\u540C\u5230\u671F\u65F6\u5927\u5BB6\u5404\u81EA\u9009\u8DEF\u3002\u201D`);
+    case "recruit_push:board_pressure":
+      return code === "defend_authority" ? (shiftRel(L, s2, e, a, staff.coach, -1), addLedger(L, a, { year: s2.season, day: e.day, tag: "recruit_dismissed", who: staff.board, detail: "\u5EFA\u8A00\u5F15\u63F4\u5E76\u8D8A\u7EA7\u53CD\u6620\u540E\u88AB\u4E3B\u6559\u7EC3\u5F3A\u786C\u9876\u56DE", eventId: e.id }), `${boardName}\u6743\u8861\u4E86\u4E00\u4E0B\uFF1A\u201C\u884C\uFF0C\u7528\u4EBA\u6211\u542C\u4E3B\u6559\u7EC3\u7684\u3002\u201D\u4F46${x}\u5F97\u77E5\u540E\uFF0C\u5728\u66F4\u8863\u5BA4\u5F7B\u5E95\u6536\u8D77\u4E86\u8BDD\u5934\u3002`) : (shiftRel(L, s2, e, a, staff.coach, 1), `${boardName}\u8BB0\u4E0B\u4E86\u4F4D\u7F6E\u9700\u6C42\u3002${x}\u79C1\u4E0B\u7ED9\u4F60\u53D1\u4E86\u6761\u6D88\u606F\uFF1A\u201C\u6211\u4E0D\u662F\u9488\u5BF9\u961F\u53CB\uFF0C\u53EA\u662F\u771F\u60F3\u5E2E\u7403\u961F\u5F80\u4E0A\u51B2\u3002\u201D`);
+    case "staff_clash:s1":
+      return L.agendas.push({
+        type: "staff_clash",
+        stage: 1,
+        sub: pl.sub,
+        a,
+        b,
+        startDay: e.day,
+        policy: code,
+        policyLabel: e.answer,
+        stage1EventId: e.id,
+        awaitingMatches: 1,
+        checks: [],
+        outcome: null,
+        settledDay: null,
+        done: !1
+      }), code === "back_staff" ? (shiftRel(L, s2, e, b, staff.coach, 1), shiftRel(L, s2, e, a, staff.coach, -1), `${x}\u6C14\u9F13\u9F13\u5730\u62CE\u7740\u978B\u53BB\u4E86\u573A\u8FB9\uFF0C\u4E34\u8D70\u4E22\u4E0B\u4E00\u53E5\uFF1A\u201C\u884C\uFF0C\u4F60\u4EEC\u4E13\u4E1A\uFF0C\u90A3\u4E0B\u573A\u8F93\u4E86\u522B\u627E\u6211\u3002\u201D`) : code === "back_player" ? (shiftRel(L, s2, e, a, staff.coach, 1), shiftRel(L, s2, e, b, staff.coach, -1), addLedger(L, a, { year: s2.season, day: e.day, tag: "backed_vs_staff", who: b, detail: `\u4E0E${pl.sub === "doctor" ? "\u961F\u533B" : "\u52A9\u6559"}\u51B2\u7A81\u65F6\u6559\u7EC3\u7AD9\u4E86\u81EA\u5DF1\u8FD9\u8FB9`, eventId: e.id }), `${y}\u6CA1\u518D\u591A\u8BF4\uFF0C\u53EA\u5728\u8BB0\u5F55\u672C\u4E0A\u753B\u4E86\u4E2A\u5708\uFF1A\u201C\u884C\uFF0C\u4E0B\u573A\u8E22\u5B8C\u54B1\u4EEC\u770B\u7ED3\u679C\u3002\u201D`) : `${x}\u4E00\u53E3\u7B54\u5E94\uFF1A\u201C\u6210\u4EA4\uFF01\u4E0B\u573A\u6211\u8981\u662F\u6389\u94FE\u5B50\uFF0C\u961F\u91CC\u600E\u4E48\u7F5A\u6211\u90FD\u8BA4\u3002\u201D`;
+    case "staff_clash:staff_vindicated":
+      return code === "restore_staff" ? (shiftRel(L, s2, e, b, staff.coach, 1), shiftRel(L, s2, e, a, b, tA.obey >= 0 ? 1 : -1), `${y}\u795E\u8272\u7F13\u548C\u4E86\u4E9B\u3002${x}\u70B9\u70B9\u5934\uFF1A\u201C\u884C\uFF0C\u4E0B\u56DE\u8F6E\u5230\u8BE5\u542C\u4ED6\u7684\uFF0C\u6211\u95ED\u5634\u7167\u505A\u3002\u201D`) : (shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u62AC\u5934\u770B\u4E86\u4F60\u4E00\u773C\uFF0C\u4E3B\u52A8\u53BB\u627E${y}\u62FF\u4E86\u65B9\u6848\uFF1A\u201C\u521A\u624D\u7B97\u6211\u51B2\u52A8\uFF0C\u522B\u8DDF\u6559\u7EC3\u7F6E\u6C14\u4E86\u3002\u201D`);
+    case "drought_pact:s1":
+      return L.agendas.push({
+        type: "drought_pact",
+        stage: 1,
+        a,
+        b,
+        startDay: e.day,
+        policy: code,
+        policyLabel: e.answer,
+        stage1EventId: e.id,
+        awaitingMatches: 2,
+        checks: [],
+        outcome: null,
+        settledDay: null,
+        done: !1
+      }), code === "assist_metric" ? `${x}\u773C\u775B\u4EAE\u4E86\u4E00\u4E0B\uFF1A\u201C\u52A9\u653B\u4E5F\u7B97\u6570\uFF1F\u884C\uFF0C\u90A3\u60A8\u8BF4\u8BDD\u7B97\u8BDD\uFF0C\u6211\u5148\u628A\u7403\u5582\u8212\u670D\u4E86\u3002\u201D` : code === "goal_metric" ? `${x}\u54AC\u4E86\u54AC\u7259\uFF1A\u201C\u884C\uFF0C\u6211\u81EA\u5DF1\u625B\uFF0C\u8FDB\u4E0D\u4E86\u7403\u6211\u8BA4\u9A82\u3002\u201D` : (shiftRel(L, s2, e, a, b, 1), `${y}\u62C9\u7740${x}\u76F4\u63A5\u5954\u4E86\u7403\u573A\uFF1A\u201C\u8D70\uFF0C\u5148\u7ED9\u4F60\u5582\u5341\u4E2A\u7A7A\u95E8\u627E\u627E\u542C\u7F51\u54CD\u7684\u611F\u89C9\u3002\u201D`);
+    case "drought_pact:still_dry":
+      return code === "trust_him" ? (shiftRel(L, s2, e, a, staff.coach, tA.mental >= 6 ? 1 : 0), `${x}\u6DF1\u5438\u4E00\u53E3\u6C14\uFF1A\u201C\u884C\uFF0C\u60A8\u6562\u63A5\u7740\u8D4C\u6211\uFF0C\u6211\u5C31\u6562\u63A5\u7740\u8981\u7403\u3002\u201D`) : (shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u660E\u663E\u677E\u5F1B\u4E86\u4E0B\u6765\uFF1A\u201C\u8C22\u8C22\u6559\u7EC3\u6CA1\u903C\u6211\u786C\u625B\uFF0C\u6211\u5148\u628A\u4F20\u7403\u548C\u8DD1\u4F4D\u627E\u56DE\u6765\u3002\u201D`);
+    case "veteran_crossroad:s1":
+      return L.agendas.push({
+        type: "veteran_crossroad",
+        stage: 1,
+        a,
+        b,
+        startDay: e.day,
+        policy: code,
+        policyLabel: e.answer,
+        stage1EventId: e.id,
+        awaitingMatches: 2,
+        checks: [],
+        outcome: null,
+        settledDay: null,
+        done: !1
+      }), code === "back_vet" ? (shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u62CD\u4E86\u62CD\u80F8\u53E3\uFF1A\u201C\u653E\u5FC3\uFF0C\u53EA\u8981\u6211\u8FD8\u5728\u573A\u4E0A\uFF0C\u8FD9\u6761\u7EBF\u584C\u4E0D\u4E86\u3002\u201D`) : code === "pair_handover" ? (shiftRel(L, s2, e, a, b, 1), `${x}\u51B2${y}\u62DB\u4E86\u62DB\u624B\uFF1A\u201C\u8D70\u5427\uFF0C\u5148\u53BB\u628A\u4E0B\u573A\u5BF9\u624B\u7684\u4E2D\u8DEF\u4E60\u60EF\u753B\u4E00\u904D\u3002\u201D`) : (shiftRel(L, s2, e, a, staff.coach, pl.proudVet ? -1 : 0), shiftRel(L, s2, e, b, staff.coach, 1), pl.proudVet ? `${x}\u772F\u4E86\u772F\u773C\uFF1A\u201C\u884C\uFF0C\u90A3\u54B1\u5C31\u770B\u770B\u5E74\u8F7B\u4EBA\u80FD\u4E0D\u80FD\u625B\u4F4F\u771F\u5200\u771F\u67AA\u3002\u201D` : `${x}\u7B11\u7740\u70B9\u70B9\u5934\uFF1A\u201C\u5E94\u8BE5\u7684\uFF0C\u6211\u5728\u66FF\u8865\u5E2D\u7ED9\u4ED6\u538B\u9635\u3002\u201D`);
+    case "selfish_clash:s1":
+      return L.agendas.push({
+        type: "selfish_clash",
+        stage: 1,
+        a,
+        b,
+        startDay: e.day,
+        policy: code,
+        policyLabel: e.answer,
+        stage1EventId: e.id,
+        awaitingMatches: 1,
+        checks: [],
+        outcome: null,
+        settledDay: null,
+        done: !1
+      }), code === "force_pass" ? (shiftRel(L, s2, e, b, staff.coach, 1), shiftRel(L, s2, e, a, staff.coach, -1), `${x}\u95F7\u58F0\u8BF4\u4E86\u53E5\u201C\u884C\uFF0C\u4E0B\u573A\u6211\u4F20\u7ED9\u4F60\u4EEC\u770B\u201D\uFF0C\u8F6C\u8EAB\u8FDB\u4E86\u66F4\u8863\u5BA4\u3002`) : code === "back_instinct" ? (shiftRel(L, s2, e, a, staff.coach, 1), shiftRel(L, s2, e, a, b, -1), `${y}\u6447\u4E86\u6447\u5934\u6CA1\u518D\u4E89\u8FA9\uFF1A\u201C\u884C\uFF0C\u90A3\u4E0B\u573A\u6211\u8D1F\u8D23\u7ED9\u4ED6\u6361\u7BEE\u677F\u7403\u3002\u201D`) : (shiftRel(L, s2, e, a, b, 1), "\u7B2C\u4E8C\u5929\u4E24\u4EBA\u4E92\u5582\u4E86\u4E94\u5341\u811A\u649E\u5899\u914D\u5408\uFF0C\u8E22\u5B8C\u4E92\u76F8\u5410\u69FD\u5BF9\u65B9\u4F20\u5F97\u592A\u8F7B\uFF0C\u5012\u4E5F\u6CA1\u518D\u7EA2\u8138\u3002");
+    case "captain_split:s1":
+      return L.agendas.push({ type: "captain_split", stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: !1 }), code === "hard_camp" ? (shiftRel(L, s2, e, a, staff.coach, 1), shiftRel(L, s2, e, b, staff.coach, -1), `${x}\u5927\u58F0\u628A\u5168\u961F\u53EB\u56DE\u8349\u576A\u52A0\u7EC3\u903C\u62A2\uFF0C${y}\u76B1\u7740\u7709\u8DDF\u5728\u961F\u5C3E\u3002`) : code === "relax_reset" ? (shiftRel(L, s2, e, b, staff.coach, 1), shiftRel(L, s2, e, a, staff.coach, -1), `\u4E0B\u5348\u53D6\u6D88\u5BF9\u6297\u6539\u653E\u534A\u5929\u5047\uFF0C${y}\u677E\u4E86\u53E3\u6C14\uFF0C${x}\u72EC\u81EA\u7559\u4E0B\u6765\u5BF9\u7740\u5899\u7EC3\u4E86\u534A\u5C0F\u65F6\u4F20\u7403\u3002`) : (shiftRel(L, s2, e, a, b, 1), "\u4E24\u4EBA\u88AB\u4F60\u6307\u5B9A\u7275\u5934\u5F00\u4E8C\u5341\u5206\u949F\u7403\u5458\u95ED\u95E8\u4F1A\uFF0C\u51FA\u6765\u65F6\u5C45\u7136\u7EDF\u4E00\u4E86\u53E3\u98CE\uFF1A\u201C\u4E0B\u573A\u5148\u62FC\u9632\u5B88\uFF0C\u8C01\u4E5F\u4E0D\u8BB8\u4E92\u76F8\u57CB\u6028\u3002\u201D");
+    case "pos_switch:s1":
+      return L.agendas.push({ type: "pos_switch", stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: !1 }), code === "try_it" ? (shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u5174\u594B\u5F97\u50CF\u521A\u8FDB\u4E00\u7EBF\u961F\u7684\u5C0F\u5B69\uFF1A\u201C\u8C22\u6559\u7EC3\uFF01\u4E0B\u573A\u53EA\u8981\u60A8\u7ED9\u6211\u81EA\u7531\u5EA6\uFF0C\u6211\u4E00\u5B9A\u8E22\u51FA\u65B0\u82B1\u6837\uFF01\u201D`) : (shiftRel(L, s2, e, a, staff.coach, tA.obey >= 0 ? 0 : -1), `${x}\u867D\u7136\u6709\u70B9\u9057\u61BE\uFF0C\u8FD8\u662F\u628A\u8BAD\u7EC3\u80CC\u5FC3\u5957\u56DE\u4E86\u539F\u4F4D\u7F6E\uFF1A\u201C\u884C\uFF0C\u5148\u628A\u672C\u804C\u5B88\u7A33\uFF0C\u4EE5\u540E\u6709\u673A\u4F1A\u60A8\u518D\u8BA9\u6211\u8BD5\u8BD5\u3002\u201D`);
+    case "press_leak:s1":
+      return L.agendas.push({ type: "press_leak", stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: !1 }), code === "lock_down" ? (shiftRel(L, s2, e, a, staff.coach, -1), "\u4F60\u6536\u7D27\u4E86\u8BAD\u7EC3\u573A\u8FB9\u624B\u673A\u7BA1\u7406\uFF0C\u961F\u91CC\u77AC\u95F4\u5B89\u9759\u4E86\u4E0D\u5C11\uFF0C\u4F46\u79C1\u4E0B\u8BAE\u8BBA\u53CD\u800C\u66F4\u9690\u853D\u4E86\u3002") : code === "smoke_screen" ? (shiftRel(L, s2, e, a, staff.coach, 1), "\u4F60\u7B11\u7740\u8BA9\u52A9\u6559\u6545\u610F\u5728\u5F00\u653E\u8BAD\u7EC3\u91CC\u6446\u4E86\u5957\u5047\u9635\u578B\uFF0C\u7ED3\u679C\u7B2C\u4E8C\u5929\u5C0F\u62A5\u679C\u7136\u4E0A\u5F53\u5199\u4E86\u4E00\u5927\u7BC7\uFF0C\u66F4\u8863\u5BA4\u7B11\u7FFB\u4E86\u5929\u3002") : "\u4F60\u5728\u961F\u4F1A\u4E0A\u53EA\u8BF4\u4E86\u4E00\u53E5\u201C\u573A\u4E0A\u8868\u73B0\u624D\u662F\u771F\u6D88\u606F\u201D\uFF0C\u6CA1\u6293\u5185\u9B3C\uFF0C\u53CD\u800C\u8BA9\u51E0\u4E2A\u672C\u6765\u7D27\u5F20\u7684\u5E74\u8F7B\u4EBA\u677E\u4E86\u53E3\u6C14\u3002";
+    case "cup_priority:s1":
+      return L.agendas.push({ type: "cup_priority", stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: !1 }), code === "go_cup" ? (shiftRel(L, s2, e, a, staff.coach, 1), shiftRel(L, s2, e, staff.board, staff.coach, -1), `${x}\u548C\u51E0\u4E2A\u6838\u5FC3\u62CD\u684C\u53EB\u597D\uFF1A\u201C\u5956\u676F\u624D\u662F\u5199\u8FDB\u5386\u53F2\u7684\u4E1C\u897F\uFF01\u201D\u8463\u4E8B\u957F${boardName}\u5728\u7535\u8BDD\u90A3\u5934\u53F9\u4E86\u53E3\u6C14\uFF1A\u201C\u8054\u8D5B\u6392\u540D\u522B\u6389\u94FE\u5B50\u5C31\u884C\u3002\u201D`) : (shiftRel(L, s2, e, staff.board, staff.coach, 1), `\u4F60\u628A\u8054\u8D5B\u79EF\u5206\u76EE\u6807\u644A\u5728\u767D\u677F\u4E0A\uFF0C${x}\u867D\u6709\u4E0D\u7518\uFF0C\u4F46\u8FD8\u662F\u8BA4\u540C\u5148\u7A33\u4F4F\u8054\u8D5B\u6839\u57FA\u3002`);
+    case "youth_challenge:s1":
+      return L.agendas.push({ type: "youth_challenge", stage: 1, a, b, youthName: pl.youthName, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: !1 }), code === "praise_kid" ? (shiftRel(L, s2, e, a, staff.coach, -1), `\u4F60\u5F53\u4F17\u8868\u626C\u4E86\u9752\u5E74\u961F\u7684${pl.youthName}\uFF0C${x}\u8138\u4E0A\u4E00\u9635\u7EA2\u4E00\u9635\u767D\uFF0C\u6563\u573A\u540E\u4E00\u4E2A\u4EBA\u591A\u52A0\u7EC3\u4E86\u534A\u5C0F\u65F6\u6298\u8FD4\u8DD1\u3002`) : (shiftRel(L, s2, e, a, staff.coach, 1), `\u4F60\u7B11\u7740\u7ED9${x}\u7559\u4E86\u9762\u5B50\uFF1A\u201C\u961F\u5185\u70ED\u8EAB\u4E0D\u7B97\u6570\uFF0C\u6B63\u5F0F\u8054\u8D5B\u89C1\u771F\u7AE0\u3002\u201D${x}\u6697\u5730\u677E\u4E86\u53E3\u6C14\uFF0C\u56DE\u5934\u5374\u6084\u6084\u628A${pl.youthName}\u7684\u540D\u5B57\u8BB0\u5728\u4E86\u624B\u673A\u91CC\u3002`);
+    case "bonus_dispute:s1":
+      return L.agendas.push({ type: "bonus_dispute", stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: !1 }), code === "feature_def" ? (shiftRel(L, s2, e, a, staff.coach, 1), `\u4F60\u62CD\u677F\u4EE5\u540E\u8D62\u7403\u590D\u76D8\u5148\u653E\u6700\u4F73\u89E3\u56F4\u4E0E\u96F6\u5C01\u914D\u5408\uFF0C\u540E\u9632\u7EBF\u51E0\u4E2A\u4EBA\u4E50\u5F00\u4E86\u82B1\uFF0C\u524D\u950B${y}\u6253\u8DA3\uFF1A\u201C\u90A3\u4E0B\u56DE\u6211\u8FDB\u7403\u662F\u4E0D\u662F\u5F97\u6392\u7247\u5C3E\u5F69\u86CB\uFF1F\u201D`) : (shiftRel(L, s2, e, a, b, 1), "\u4F60\u8BA9\u524D\u540E\u573A\u4E92\u76F8\u7ED9\u5BF9\u65B9\u6311\u201C\u672C\u573A\u6700\u786C\u4E00\u7403\u201D\uFF0C\u4E24\u4EBA\u6311\u7740\u6311\u7740\u53CD\u5012\u4E92\u76F8\u5439\u8D77\u6765\u4E86\u3002");
+    case "wedding": {
+      let fid = pl.fixtureId, oppName = pl.oppName, isAway = pl.isAway, setOut = () => {
+        L.outForMatch[a] = fid, (L.people[a] ??= { name: x }).out = fid;
+      };
+      if (code === "grant")
+        return setOut(), L.pendingBets.push({ eventId: e.id, kind: "wedding_match", a }), shiftRel(L, s2, e, a, staff.coach, 1), addLedger(L, a, { year: s2.season, day: e.day, tag: "wedding_granted", who: staff.coach, detail: `\u7B2C ${s2.season} \u5B63\u5BF9${oppName}\u524D\u6559\u7EC3\u75DB\u5FEB\u6279\u4E86\u5A5A\u5047`, eventId: e.id }), `${x}\u8FDE\u58F0\u9053\u8C22\uFF0C\u585E\u7ED9\u4F60\u4E00\u76D2\u559C\u7CD6\uFF1A\u201C\u6559\u7EC3\uFF0C\u8FD9\u4EFD\u4EBA\u60C5\u6211\u8BB0\u7740\uFF0C\u56DE\u6765\u6211\u52A0\u500D\u8DD1\u56DE\u6765\uFF01\u201D`;
+      if (code === "push_back") {
+        let stays = isAway || tA.proud || R() < 0.65;
+        return L.pendingBets.push({ eventId: e.id, kind: "wedding_match", a }), stays ? (setOut(), shiftRel(L, s2, e, a, staff.coach, -1), addLedger(L, a, { year: s2.season, day: e.day, tag: "wedding_friction", who: staff.coach, detail: `\u7B2C ${s2.season} \u5B63\u8BF7\u5A5A\u5047\u65F6\u6559\u7EC3\u8981\u6C42\u6539\u671F\uFF0C\u95F9\u5F97\u4E0D\u75DB\u5FEB`, eventId: e.id }), `${x}\u7ED9\u5BB6\u91CC\u6253\u5B8C\u7535\u8BDD\uFF0C\u8138\u8272\u6C89\u4E86\u4E0B\u6765\uFF1A\u201C\u4EB2\u621A\u90FD\u5750\u4E86\u4E00\u5C4B\u5B50\uFF0C\u6CA1\u6CD5\u6539\u3002\u8FD9\u573A\u6211\u8FD8\u662F\u5F97\u8BF7\u5047\uFF0C\u56DE\u5934\u8BA4\u7F5A\u3002\u201D`) : `${x}\u8DDF\u5BB6\u91CC\u5546\u91CF\u4E86\u534A\u5C0F\u65F6\uFF0C\u628A\u8FCE\u5BBE\u63A8\u8FDF\u5230\u4E86\u8D5B\u540E\uFF1A\u201C\u884C\uFF0C\u6211\u5148\u4E0A\u573A\uFF0C\u8E22\u5B8C\u6362\u8EAB\u897F\u88C5\u76F4\u5954\u9152\u5E97\uFF01\u201D`;
+      }
+      return L.pendingBets.push({ eventId: e.id, kind: "wedding_match", a }), tA.obey <= 0 ? (setOut(), shiftRel(L, s2, e, a, staff.coach, -2), addLedger(L, a, { year: s2.season, day: e.day, tag: "wedding_friction", who: staff.coach, detail: `\u7B2C ${s2.season} \u5B63\u6559\u7EC3\u62D2\u7EDD\u5A5A\u5047\uFF0C\u64C5\u81EA\u7559\u5BB6\u529E\u5A5A\u793C\u5F7B\u5E95\u7ED3\u6028`, eventId: e.id }), `${x}\u6C89\u9ED8\u4E86\u5341\u79D2\uFF0C\u628A\u8BAD\u7EC3\u888B\u653E\u56DE\u5730\u4E0A\uFF1A\u201C\u5BF9\u4E0D\u4F4F\uFF0C\u6559\u7EC3\u3002\u7F5A\u6B3E\u505C\u8D5B\u6211\u90FD\u8BA4\uFF0C\u4F46\u8FD9\u5A5A\u6211\u660E\u5929\u5FC5\u987B\u53BB\u7ED3\u3002\u201D\u8BF4\u5B8C\u8F6C\u8EAB\u79BB\u5F00\u3002`) : (shiftRel(L, s2, e, a, staff.coach, -1), addLedger(L, a, { year: s2.season, day: e.day, tag: "wedding_friction", who: staff.coach, detail: `\u7B2C ${s2.season} \u5B63\u88AB\u8FEB\u4E3A\u6BD4\u8D5B\u63A8\u8FDF\u5A5A\u5BB4\uFF0C\u5FC3\u91CC\u4E00\u76F4\u6709\u7599\u7629`, eventId: e.id }), `${x}\u773C\u5708\u6709\u70B9\u7EA2\uFF0C\u4F4E\u5934\u7ED9\u672A\u5A5A\u59BB\u53D1\u4E86\u6761\u8BED\u97F3\u3002\u4ED6\u7559\u5728\u4E86\u5927\u540D\u5355\u91CC\uFF0C\u4F46\u66F4\u8863\u5BA4\u6C14\u6C1B\u4E00\u4E0B\u51B7\u4E86\u534A\u622A\u3002`);
+    }
+    case "farewell": {
+      let oldName = pl.oldName || "\u8001\u961F\u53CB";
+      return code === "pair_up" ? (shiftRel(L, s2, e, a, b, 1), `${x}\u7B11\u7740\u628A\u67DC\u5B50\u540D\u724C\u9012\u7ED9\u961F\u52A1\uFF1A\u201C\u884C\uFF0C${y}\uFF0C\u5148\u8BF4\u597D\uFF0C\u4F60\u53EF\u522B\u50CF${oldName}\u90A3\u6837\u8001\u62A2\u6211\u6C34\u559D\u3002\u201D`) : (shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u542C\u5B8C\u4F60\u7684\u6253\u7B97\uFF0C\u628A${oldName}\u7559\u4E0B\u7684\u62A4\u8155\u6536\u8FDB\u5305\u91CC\uFF1A\u201C\u660E\u767D\uFF0C\u8001\u4F19\u8BA1\u8D70\u4E86\uFF0C\u8FD9\u644A\u5B50\u5F97\u6709\u4EBA\u63A5\u7740\u625B\u3002\u201D`);
+    }
+    case "contract:grudge":
+    case "contract:loyal":
+    case "contract:standard": {
+      let trust = rel5(s2, a, staff.coach), ct = s2.world.contracts[a];
+      return code === "let_go" ? (ct && (ct.leaveAtEnd = !0), `${x}\u5B89\u9759\u5730\u5408\u4E0A\u6587\u4EF6\u5939\uFF1A\u201C\u63D0\u524D\u544A\u8BC9\u6211\u603B\u6BD4\u6700\u540E\u4E00\u5929\u901A\u77E5\u5F3A\u3002\u5269\u4E0B\u51E0\u8F6E\u6211\u7167\u6837\u62FC\u5B8C\u3002\u201D`) : code === "repair_renew" ? trust >= -1 && R() < 0.65 ? (pl.scarTag && repairLedger(L, a, pl.scarTag), ct && (ct.until = s2.season + 1), shiftRel(L, s2, e, a, staff.coach, 1), `${x}\u6C89\u9ED8\u4E86\u4E00\u4F1A\u513F\uFF0C\u628A\u7B14\u62E7\u5F00\uFF1A\u201C\u884C\uFF0C\u5C31\u51B2\u60A8\u4ECA\u5929\u80AF\u628A\u8BDD\u8BF4\u900F\uFF0C\u6211\u518D\u7559\u4E00\u5E74\u3002\u65E7\u8D26\u7FFB\u7BC7\u3002\u201D`) : (ct && (ct.leaveAtEnd = !0), `${x}\u6447\u4E86\u6447\u5934\uFF1A\u201C\u88C2\u8FC7\u7684\u676F\u5B50\u7C98\u56DE\u53BB\u8FD8\u662F\u6709\u7F1D\u3002\u8C22\u60A8\u5766\u767D\uFF0C\u4F46\u590F\u5929\u6211\u8FD8\u662F\u60F3\u6362\u4E2A\u73AF\u5883\u3002\u201D`) : code === "board_decide" ? (shiftRel(L, s2, e, a, staff.coach, -1), ct && (ct.leaveAtEnd = !0), `${x}\u770B\u90FD\u6CA1\u770B\u62A5\u4EF7\u5355\u5C31\u9000\u4E86\u51FA\u6765\uFF1A\u201C\u90A3\u6CA1\u4EC0\u4E48\u597D\u8C08\u7684\u4E86\uFF0C\u5B63\u672B\u6211\u8D70\u4EBA\u3002\u201D`) : code === "sign_now" ? e.arc === "contract:loyal" || trust >= 0 || R() < 0.72 ? (ct && (ct.until = s2.season + 1), shiftRel(L, s2, e, a, staff.coach, 1), `\u5408\u540C\u5F53\u5929\u843D\u5B9A\uFF0C${x}\u539F\u85AA\u7EED\u7EA6\u81F3\u7B2C ${s2.season + 1} \u5B63\u3002\u4ED6\u7B11\u7740\u8BF4\uFF1A\u201C\u8FD9\u4E0B\u53EF\u4EE5\u5B89\u5FC3\u79DF\u4E0B\u4E00\u5E74\u623F\u4E86\u3002\u201D`) : "\u8463\u4E8B\u4F1A\u5BA1\u6838\u540E\u5E0C\u671B\u518D\u89C2\u671B\u51E0\u8F6E\uFF0C\u5408\u540C\u6682\u7559\u5B63\u672B\u6572\u5B9A\u3002" : code === "compete_renew" ? R() < 0.6 + 0.08 * trust ? (ct && (ct.until = s2.season + 1), `${x}\u70B9\u70B9\u5934\uFF1A\u201C\u8E22\u804C\u4E1A\u8DB3\u7403\u54EA\u6709\u94C1\u996D\u7897\uFF0C\u53EA\u8981\u516C\u5E73\u7ADE\u4E89\u6211\u5C31\u7B7E\u3002\u201D\u539F\u85AA\u7EED\u7EA6\u4E00\u5E74\u3002`) : `${x}\u60F3\u4E86\u60F3\uFF1A\u201C\u6211\u60F3\u53BB\u652F\u80FD\u7A33\u8E22\u4E3B\u529B\u7684\u961F\u3002\u201D\u6682\u65F6\u6401\u7F6E\u7EED\u7EA6\uFF0C\u7559\u5230\u5B63\u672B\u770B\u53BB\u5411\u3002` : `${x}\u70B9\u70B9\u5934\uFF0C\u8868\u793A\u7406\u89E3\u4FF1\u4E50\u90E8\u8282\u594F\uFF0C\u613F\u610F\u7B49\u5230\u8D5B\u5B63\u672B\u518D\u8C08\u3002`;
+    }
+    default: {
+      let fn = SPECIAL_RESOLVERS[e.arc];
+      return fn ? fn({ L, s: s2, e, code, a, b, x, y, staff, shiftRel, addLedger, docName, fanName }) : "\u51B3\u5B9A\u5DF2\u8BB0\u5F55\u5728\u6267\u6559\u624B\u8BB0\u3002";
+    }
+  }
+}
+var SPECIAL_RESOLVERS = {
+  brawl_food: ({ L, s: s2, e, code, a, b, x, y, staff, shiftRel: shiftRel2, addLedger: addLedger2 }) => code === "fine_both" ? (shiftRel2(L, s2, e, a, b, -1), "\u4E24\u4EBA\u9ED1\u7740\u8138\u5404\u638F\u4E86\u94B1\uFF0C\u4F46\u665A\u4E0A\u805A\u9910\u65F6\u4E0D\u77E5\u8C01\u8BB2\u4E86\u4E2A\u51B7\u7B11\u8BDD\uFF0C\u6C14\u6C1B\u603B\u7B97\u677E\u4E86\u4E9B\u3002") : code === "side_victim" ? (shiftRel2(L, s2, e, a, staff.coach, 1), shiftRel2(L, s2, e, a, b, -1), addLedger2(L, b, { year: s2.season, day: e.day, tag: "brawl_partner", who: a, detail: `\u56E0\u66F4\u8863\u5BA4\u51B2\u7A81\u88AB\u7F5A\u9053\u6B49\uFF0C\u4E0E${x}\u7ED3\u4E0B\u6881\u5B50`, eventId: e.id }), `${y}\u786C\u7740\u5934\u76AE\u9053\u4E86\u6B49\uFF0C\u4F46\u4E4B\u540E\u6574\u6574\u4E00\u5468\u5728\u66F4\u8863\u5BA4\u90FD\u7ED5\u7740${x}\u8D70\u3002`) : (shiftRel2(L, s2, e, a, b, 1), `\u7B2C\u4E8C\u5929\u62A2\u5708\u56F4\u4E86\u5168\u961F\u770B\u70ED\u95F9\uFF0C\u4E24\u4EBA\u8E22\u5B8C\u7B11\u6210\u4E00\u56E2\uFF0C${y}\u613F\u8D4C\u670D\u8F93\u4E70\u4E86\u4E00\u5927\u7BB1\u51B0\u7F8E\u5F0F\uFF0C\u8FD9\u573A\u8352\u8BDE\u67B6\u53CD\u5012\u628A\u4E24\u4EBA\u6253\u719F\u4E86\u3002`),
+  brawl_photo: (ctx) => SPECIAL_RESOLVERS.brawl_food(ctx),
+  bus_playlist: (ctx) => SPECIAL_RESOLVERS.brawl_food(ctx),
+  noodle_eggs: ({ L, e, code, a, x }) => (L.pendingBets.push({ eventId: e.id, kind: "noodle_eggs", a }), code === "accept_fun" ? `\u9762\u9986\u8001\u677F\u5F53\u573A\u5728\u7EA2\u7EB8\u5E95\u4E0B\u8865\u4E86\u4E00\u884C\u201C\u6559\u7EC3\u52A0\u7801\u53CC\u9EC4\u86CB\u201D\uFF0C${x}\u7B11\u9A82\uFF1A\u201C\u8FD9\u4E0B\u540E\u536B\u8C01\u6F0F\u4EBA\u6211\u8DDF\u8C01\u6025\u3002\u201D` : `${x}\u677E\u4E86\u53E3\u6C14\uFF1A\u201C\u8FD8\u662F\u6559\u7EC3\u61C2\u6211\uFF0C\u8BA9\u6211\u5B89\u5B89\u9759\u9759\u6251\u7403\u6BD4\u5565\u90FD\u5F3A\u3002\u201D`),
+  barber_bet: ({ L, e, code, a, x }) => (L.pendingBets.push({ eventId: e.id, kind: "barber_bet", a }), code === "join_bet" ? `\u66F4\u8863\u5BA4\u77AC\u95F4\u6CB8\u817E\uFF0C\u961F\u53CB\u4EEC\u7EB7\u7EB7\u628A\u81EA\u5DF1\u7684\u5934\u53D1\u4EAE\u51FA\u6765\u8BA9${x}\u4E00\u5B9A\u4E89\u6C14\u3002` : `${x}\u5410\u5410\u820C\u5934\uFF1A\u201C\u660E\u767D\uFF0C\u6211\u5148\u628A\u5C04\u95E8\u7EC3\u51C6\uFF0C\u4FDD\u4F4F\u5934\u53D1\u8981\u7D27\u3002\u201D`),
+  fan_birthday: ({ L, s: s2, e, code, a, b, staff, shiftRel: shiftRel2 }) => code === "send_both" ? (shiftRel2(L, s2, e, a, b, 1), shiftRel2(L, s2, e, a, staff.fan, 1), "\u5468\u672B\u90A3\u5929\u5C0F\u5B69\u770B\u89C1\u4E24\u4EBA\u5728\u95E8\u5916\u62CE\u7740\u86CB\u7CD5\uFF0C\u6FC0\u52A8\u5F97\u628A\u521A\u80CC\u597D\u7684\u53F0\u8BCD\u5168\u5FD8\u4E86\uFF0C\u53EA\u618B\u51FA\u4E00\u53E5\u201C\u4F60\u4EEC\u6BD4\u7535\u89C6\u91CC\u9AD8\u591A\u4E86\u201D\u3002") : (shiftRel2(L, s2, e, a, staff.coach, 1), "\u5168\u961F\u56F4\u7740\u955C\u5934\u5531\u8DD1\u8C03\u4E86\u4E09\u56DE\uFF0C\u5C0F\u5B69\u5988\u5988\u56DE\u4FE1\u8BF4\u5B69\u5B50\u628A\u89C6\u9891\u53CD\u590D\u770B\u4E86\u4E8C\u5341\u904D\u3002"),
+  rain_umbrella: ({ L, e, a }) => (L.pendingBets.push({ eventId: e.id, kind: "rain_umbrella", a }), "\u5927\u5BB6\u628A\u90A3\u628A\u4EAE\u9EC4\u8272\u5C0F\u4F1E\u7ACB\u5728\u66F4\u8863\u5BA4\u6B63\u4E2D\uFF0C\u5168\u961F\u770B\u7740\u5B83\u7B11\u4E86\u534A\u5929\u3002"),
+  pet_referee: ({ L, s: s2, e, code, a, b, x, y, staff, shiftRel: shiftRel2 }) => (shiftRel2(L, s2, e, a, code === "adjust_shoot" ? staff.coach : b, 1), code === "adjust_shoot" ? `${x}\u4E24\u5934\u90FD\u6CA1\u803D\u8BEF\u3002\u56DE\u6765\u65F6\u88E4\u817F\u4E0A\u591A\u4E86\u4E00\u6392\u7259\u5370\uFF0C\u4F46\u4ED6\u575A\u6301\u8BF4\u201C\u90A3\u53EA\u91D1\u6BDB\u786E\u5B9E\u8D8A\u4F4D\u5728\u5148\u201D\u3002` : `${y}\u5439\u5F97\u6781\u8BA4\u771F\uFF0C\u5C45\u7136\u7ED9\u4E00\u53EA\u4E0D\u80AF\u8D77\u8DD1\u7684\u6CD5\u6597\u638F\u4E86\u5F20\u9EC4\u724C\uFF0C\u73B0\u573A\u89C6\u9891\u5728\u540C\u57CE\u706B\u4E86\u4E00\u6574\u5929\u3002`),
+  rival_shirt: ({ L, s: s2, e, code, a, x, staff, shiftRel: shiftRel2 }) => (shiftRel2(L, s2, e, a, staff.coach, 1), code === "humor_reply" ? `${x}\u53D1\u4E86\u5F20\u7A7F\u7740\u672C\u961F\u5916\u5957\u62CE\u4E24\u6346\u5927\u8471\u7684\u7167\u7247\uFF0C\u914D\u6587\u201C\u4E70\u83DC\u4E13\u7528\uFF0C\u7EDD\u4E0D\u8F6C\u4F1A\u201D\uFF0C\u8BC4\u8BBA\u533A\u77AC\u95F4\u7B11\u6210\u4E00\u7247\u3002` : `\u4E24\u5929\u540E\u98CE\u6CE2\u81EA\u5DF1\u6563\u4E86\uFF0C\u4F46\u961F\u53CB\u4EEC\u6574\u5468\u90FD\u6545\u610F\u7BA1${x}\u53EB\u201C\u7279\u4EA7\u4EE3\u8D2D\u201D\u3002`),
+  mystery_scout: ({ L, s: s2, e, code, a, x, y, staff, shiftRel: shiftRel2 }) => (shiftRel2(L, s2, e, a, staff.coach, 1), code === "tell_truth" ? `${x}\u957F\u8212\u4E00\u53E3\u6C14\uFF0C\u8F6C\u5934\u9017${y}\uFF1A\u201C\u884C\u554A\u5C0F\u5B50\uFF0C\u4E0B\u6B21\u4EBA\u5BB6\u518D\u6765\u8BB0\u5F97\u628A\u978B\u64E6\u4EAE\u3002\u201D` : `${x}\u88AB\u4F60\u9017\u7B11\u4E86\uFF1A\u201C\u884C\uFF0C\u4E0B\u6B21\u4ED6\u518D\u6765\uFF0C\u6211\u4E89\u53D6\u8FDE\u4ED6\u7B14\u8BB0\u90FD\u5199\u6EE1\u3002\u201D`),
+  penalty_duel: ({ L, s: s2, e, code, a, b, x, y, staff, shiftRel: shiftRel2 }) => code === "pick_a" ? (shiftRel2(L, s2, e, a, staff.coach, 1), `${x}\u5F97\u610F\u5730\u51B2${y}\u626C\u4E86\u626C\u7709\u6BDB\uFF1A\u201C\u542C\u89C1\u6CA1\uFF0C\u8001\u8001\u5B9E\u5B9E\u7ED9\u6211\u51B2\u7981\u533A\u8865\u5C04\u3002\u201D`) : code === "pick_b" ? (shiftRel2(L, s2, e, b, staff.coach, 1), `${y}\u7ACB\u523B\u53BB\u52A0\u7EC3\u4E86\u4E00\u7EC4\u52FA\u5B50\u70B9\u7403\uFF0C\u88AB\u95E8\u5C06\u76F4\u63A5\u6CA1\u6536\uFF0C\u7B11\u7FFB\u5168\u573A\u3002`) : (shiftRel2(L, s2, e, a, b, 1), "\u4E24\u4EBA\u90FD\u670D\u6C14\u8FD9\u4E2A\u89C4\u77E9\uFF0C\u4E92\u76F8\u62CD\u4E86\u62CD\u624B\uFF1A\u201C\u884C\uFF0C\u5230\u65F6\u5019\u8C01\u9020\u7684\u8C01\u4E3B\u7F5A\uFF0C\u522B\u6002\uFF01\u201D"),
+  lucky_boots: ({ L, s: s2, e, code, a, b, x, y, staff, shiftRel: shiftRel2 }) => code === "force_wash" ? (shiftRel2(L, s2, e, b, staff.coach, 1), `${x}\u542B\u6CEA\u628A\u978B\u9001\u53BB\u6E05\u6D17\uFF0C\u5634\u91CC\u5FF5\u5FF5\u6709\u8BCD\u3002\u7B2C\u4E8C\u5929\u66F4\u8863\u5BA4\u7EC8\u4E8E\u80FD\u6B63\u5E38\u547C\u5438\u4E86\uFF0C\u5168\u961F\u96C6\u4F53\u8D77\u7ACB\u9F13\u638C\u3002`) : (shiftRel2(L, s2, e, a, staff.coach, 1), `\u8D70\u5ECA\u9633\u53F0\u4E0A\u591A\u4E86\u4E00\u4E2A\u8D34\u7740\u201C\u5371\u9669\u54C1\u52FF\u52A8\u201D\u7684\u978B\u7BB1\uFF0C${y}\u7EC8\u4E8E\u6458\u4E0B\u4E86\u53E3\u7F69\u3002`),
+  fire_alarm: ({ L, s: s2, e, code, a, x, y, staff, shiftRel: shiftRel2 }) => (shiftRel2(L, s2, e, a, staff.coach, 1), code === "sleep_in" ? `\u5168\u961F\u6B22\u547C\u7740\u6563\u56DE\u623F\u95F4\u3002\u53EA\u6709${x}\u5600\u5495\uFF1A\u201C\u90A3\u6211\u767D\u62B1\u7740\u6218\u672F\u677F\u4E0B\u5341\u5C42\u697C\u4E86\uFF1F\u201D` : `\u5927\u5BB6\u7761\u591F\u4E86\u56DE\u795E\u6781\u5FEB\uFF0C${y}\u4E00\u8FB9\u53D1\u6C34\u4E00\u8FB9\u8BF4\uFF1A\u201C\u4E0B\u6B21\u518D\u8BEF\u62A5\uFF0C\u6211\u6539\u62B1\u5496\u5561\u673A\u4E0B\u6765\u3002\u201D`),
+  banner_typo: ({ L, s: s2, e, code, a, x, staff, shiftRel: shiftRel2 }) => (shiftRel2(L, s2, e, a, code === "fix_it" ? staff.coach : staff.fan, 1), code === "fix_it" ? `\u7B2C\u4E8C\u5929\u65B0\u6A2A\u5E45\u6302\u4E86\u51FA\u6765\uFF0C\u5B57\u8FF9\u7AEF\u6B63\u5F97\u50CF\u5B57\u5E16\u3002${x}\u6084\u6084\u677E\u4E86\u53E3\u6C14\u3002` : `${x}\u54AC\u54AC\u7259\u8BA4\u4E86\u65B0\u5916\u53F7\uFF0C\u4E0B\u573A\u70ED\u8EAB\u671D\u5317\u770B\u53F0\u6325\u624B\u65F6\uFF0C\u5168\u573A\u9F50\u58F0\u558A\u5F97\u9707\u5929\u54CD\uFF0C\u4ED6\u81EA\u5DF1\u4E5F\u4E50\u4E86\u3002`),
+  charity_gk: ({ L, s: s2, e, code, a, b, x, y, staff, shiftRel: shiftRel2 }) => code === "allow_safe" ? (shiftRel2(L, s2, e, a, b, 1), `${x}\u771F\u7528\u5C0F\u817F\u809A\u6321\u51FA\u4E00\u4E2A\u70B9\u7403\uFF0C\u561A\u745F\u4E86\u4E00\u6574\u5468\uFF1B${y}\u56DE\u656C\uFF1A\u201C\u4E0B\u56DE\u6211\u5BA2\u4E32\u524D\u950B\u62A2\u4F60\u5C04\u95E8\u3002\u201D`) : (shiftRel2(L, s2, e, staff.doctor, staff.coach, 1), `${x}\u5600\u5495\u7740\u6458\u4E0B\u624B\u5957\uFF1A\u201C\u884C\u5427\uFF0C\u7701\u5F97\u624B\u6307\u6233\u4F24\u5BB3\u60A8\u5C11\u4E00\u4E2A\u8F6E\u6362\u3002\u201D`),
+  jersey_swap: ({ L, s: s2, e, code, a, x, staff, shiftRel: shiftRel2, fanName }) => (shiftRel2(L, s2, e, a, staff.coach, 1), code === "back_publicly" ? `\u4F60\u7684\u8BDD\u88AB\u7403\u8FF7\u4EE3\u8868${fanName}\u8F6C\u8FDB\u5927\u7FA4\uFF0C\u5927\u90E8\u5206\u7406\u6027\u7403\u8FF7\u7ACB\u523B\u5012\u6208\u58F0\u63F4\u3002${x}\u611F\u52A8\u5730\u8BF4\uFF1A\u201C\u6709\u60A8\u8FD9\u53E5\u8BDD\uFF0C\u573A\u4E0A\u6211\u62FC\u547D\u90FD\u503C\u3002\u201D` : `${x}\u70B9\u70B9\u5934\uFF1A\u201C\u660E\u767D\uFF0C\u4E0B\u6B21\u6211\u62C9\u4ED6\u8FDB\u901A\u9053\u518D\u6362\uFF0C\u4E0D\u8BA9\u770B\u53F0\u6DFB\u5835\u3002\u201D`)
+};
+function tryAgendaFollowUp(L, s2, day, staff) {
+  let c = s2.club, ids = s2.world.clubs[c].shirts, astName = pName(s2, staff.assistant), docName = pName(s2, staff.doctor), boardName = pName(s2, staff.board);
+  for (let ag of L.agendas) {
+    if (ag.done || ag.settledDay == null || day < ag.settledDay + 2) continue;
+    if (!ids.includes(ag.a)) {
+      ag.done = !0;
+      continue;
+    }
+    let A = s2.world.people[ag.a], x = A.name, tA = playerTraits(s2, ag.a), isGk = group(A) === 0, bAlive = ag.b && ids.includes(ag.b), y = bAlive ? pName(s2, ag.b) : "\u961F\u53CB";
+    if (ag.type === "seat_fight" && ag.stage === 1) {
+      if (ag.stage = 2, ag.done = !0, ag.outcome === "broken") {
+        let ally = ids.find((id2) => id2 !== ag.a && id2 !== ag.b && (L.stats[id2]?.last5.filter((m) => m.played).length ?? 5) <= 2), recall = `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929\u4F60\u7B54\u5E94${x}\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\u5185\u81F3\u5C11\u51FA\u573A\u4E00\u6B21\uFF0C\u7ED3\u679C\u4E24\u573A\u90FD\u6CA1\u8BA9\u4ED6\u4E0A\u3002`, lines = [
+          `${x}\u7ED5\u8FC7\u52A9\u6559${astName}\uFF0C\u76F4\u63A5\u628A\u6700\u8FD1\u4E24\u573A\u7684\u51FA\u573A\u540D\u5355\u62CD\u5728\u684C\u4E0A\u3002`,
+          `${x}\uFF1A\u201C\u6211\u6570\u5F97\u5F88\u6E05\u695A\uFF0C\u4E24\u573A\u6211\u90FD\u6CA1\u505C\u8D5B\uFF0C\u4E00\u5206\u949F\u6CA1\u4E0A\u3002\u65E2\u7136\u5F53\u521D\u7B54\u5E94\u4E86\u4E0D\u7B97\u6570\uFF0C\u4EE5\u540E\u6211\u8BF4\u7684\u8BDD\u60A8\u4E5F\u4E0D\u5FC5\u542C\u4E86\u3002\u201D`
+        ];
+        return ally && lines.push(`\u52A9\u6559${astName}\u4F4E\u58F0\u8865\u4E86\u4E00\u53E5\uFF1A\u201C${pName(s2, ally)}\u521A\u624D\u4E5F\u5728\u95E8\u5916\uFF0C\u961F\u91CC\u51E0\u4E2A\u66FF\u8865\u90FD\u5728\u770B\u60A8\u600E\u4E48\u6536\u573A\u3002\u201D`), emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          k: "\u5151\u73B0",
+          arc: "seat_fight:broken_confront",
+          title: "\u5931\u7EA6\u540E\u7684\u644A\u724C",
+          recall,
+          a: ag.a,
+          b: ally || ag.b,
+          role: "\u66F4\u8863\u5BA4\u51B2\u7A81",
+          actors: [ag.a, ally || ag.b, staff.assistant, staff.coach],
+          lines,
+          payload: { ally },
+          choices: [
+            { code: "own_mistake", text: "\u5F53\u9762\u627F\u8BA4\u5931\u7EA6\uFF0C\u89E3\u91CA\u4E34\u573A\u8003\u91CF\uFF0C\u4E0D\u518D\u753B\u65B0\u997C\u4F46\u7ED9\u4ED6\u7559\u4E2A\u4EA4\u4EE3" },
+            { code: "hardline", text: "\u5F3A\u786C\u538B\u4E0B\uFF1A\u9996\u53D1\u540D\u5355\u4E3B\u6559\u7EC3\u8BF4\u4E86\u7B97\uFF0C\u4E0D\u63A5\u53D7\u7528\u65E7\u8D26\u65BD\u538B" },
+            { code: "open_exit", text: "\u5E72\u8106\u644A\u724C\uFF1A\u5982\u679C\u4F60\u89C9\u5F97\u8FD9\u91CC\u6CA1\u673A\u4F1A\uFF0C\u5B63\u672B\u6211\u5411\u8463\u4E8B\u4F1A\u653E\u884C" }
+          ]
+        });
+      }
+      if (ag.outcome === "kept") {
+        let recentPlayed = L.stats[ag.a]?.last5.filter((m) => m.played).length || 0, bPlayed = bAlive ? L.stats[ag.b]?.last5.filter((m) => m.played).length || 0 : 5;
+        return recentPlayed >= 2 && bAlive ? emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "seat_fight:kept_shift",
+          title: "\u4E24\u4E2A\u4EBA\u7684\u51FA\u573A\u8868",
+          recall: `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929\u4F60\u5151\u73B0\u627F\u8BFA\u7ED9\u4E86${x}\u51FA\u573A\uFF0C\u968F\u540E\u4E94\u573A\u4ED6\u8E22\u4E86 ${recentPlayed} \u573A\uFF0C\u540C\u4F4D\u7F6E\u7684${y}\u8E22\u4E86 ${bPlayed} \u573A\u3002`,
+          a: ag.a,
+          b: ag.b,
+          role: "\u8BAD\u7EC3\u573A",
+          lines: [
+            `\u8BAD\u7EC3\u7ED3\u675F\uFF0C${y}\u53D1\u73B0${x}\u7684\u7B14\u8BB0\u672C\u4E0A\u4E0D\u5149\u8BB0\u7740\u81EA\u5DF1\u7684\u51FA\u573A\u65F6\u95F4\uFF0C\u8FDE${y}\u7684\u4E5F\u6309\u8F6E\u6B21\u6807\u597D\u4E86\u3002`,
+            `${y}\uFF1A\u201C\u4F60\u628A\u6211\u7684\u51FA\u573A\u4E5F\u8BB0\u7740\u5462\uFF1F\u201D`,
+            `${x}\uFF1A\u201C\u5F53\u7136\u3002\u6559\u7EC3\u4E0A\u6B21\u8BF4\u5230\u505A\u5230\uFF0C\u4E0B\u56DE\u8F6E\u6362\u6211\u5F97\u7B97\u6E05\u8BE5\u8F6E\u5230\u8C01\u3002\u201D`
+          ],
+          payload: { autoRel: rel5(s2, ag.a, ag.b) >= 0 ? [[ag.a, ag.b, 1]] : [] }
+        }) : emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "seat_fight:kept_one",
+          title: "\u90A3\u4E00\u573A\u7B97\u4EA4\u5DEE\u5417",
+          recall: `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929\u4F60\u5151\u73B0\u627F\u8BFA\u8BA9${x}\u4E0A\u4E86\u4E00\u573A\uFF0C\u4F46\u4E4B\u540E\u4ED6\u5E76\u6CA1\u5750\u7A33\u4F4D\u7F6E\u3002`,
+          a: ag.a,
+          b: ag.b,
+          role: "\u529E\u516C\u5BA4",
+          lines: [
+            `${x}\u62FF\u7740\u90A3\u573A\u51FA\u573A\u7684\u5F55\u50CF\u622A\u56FE\u6765\u627E\u4F60\u3002`,
+            `${x}\uFF1A\u201C\u6211\u77E5\u9053\u60A8\u6CA1\u98DF\u8A00\uFF0C\u786E\u5B9E\u7ED9\u4E86\u6211\u90A3\u4E00\u573A\u3002\u53EF\u6211\u5C31\u60F3\u95EE\u4E00\u53E5\u5B9E\u8BDD\uFF1A\u90A3\u573A\u662F\u8BA9\u6211\u771F\u7ADE\u4E89\u4E3B\u529B\uFF0C\u8FD8\u662F\u5E94\u4ED8\u5B8C\u5C31\u8BA9\u6211\u56DE\u677F\u51F3\uFF1F\u201D`
+          ],
+          choices: [
+            { code: "real_review", text: "\u5F53\u573A\u6307\u660E\u4ED6\u90A3\u573A\u54EA\u4E24\u4E2A\u56DE\u5408\u8E22\u5F97\u4E0D\u591F\u575A\u51B3\uFF0C\u7ED9\u51FA\u660E\u786E\u6539\u8FDB\u70B9" },
+            { code: "pair_drill", text: isGk ? `\u8BA9\u4ED6\u548C${y}\u52A0\u7EC3\u4E00\u7EC4\u6251\u6551\u4E0E\u51FA\u7403\u5BF9\u6297\uFF0C\u51ED\u8868\u73B0\u5B9A\u4E0B\u8F6E\u95E8\u5C06` : `\u8BA9\u4ED6\u548C${y}\u5728\u5206\u7EC4\u5BF9\u6297\u76F4\u63A5\u5BF9\u4F4D\uFF0C\u8D62\u7684\u4E00\u65B9\u4F18\u5148\u8FDB\u4E0B\u8F6E\u5E38\u7528\u9996\u53D1` }
+          ]
+        });
+      }
+      if (ag.policy === "honest_no" || ag.policy === "film_race") {
+        let playedCount = ag.checks.filter((m) => m.played).length, recall = `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929\u4F60\u6CA1\u7ED9${x}\u753B\u51FA\u573A\u5927\u997C\uFF0C\u8BB2\u660E\u4E86\u6309\u72B6\u6001\u548C\u8F6E\u6362\u6807\u51C6\u7528\u4EBA\uFF1B\u968F\u540E\u4E24\u573A\u4ED6\u51FA\u573A ${playedCount} \u6B21\u3002`;
+        if (playedCount === 0 && tA.proud)
+          return emitEvent(L, s2, {
+            day,
+            kind: "agenda",
+            arc: "seat_fight:honest_pushback",
+            title: "\u62FF\u6570\u636E\u6765\u5BF9\u8D26",
+            recall,
+            a: ag.a,
+            b: ag.b,
+            role: "\u529E\u516C\u5BA4",
+            lines: [
+              `${x}\u8FD9\u4E24\u573A\u7167\u6837\u6CA1\u4E0A\uFF0C\u4F46\u4ED6\u6CA1\u53D1\u706B\uFF0C\u800C\u662F\u628A\u52A9\u6559${astName}\u7684\u8BAD\u7EC3\u7EDF\u8BA1\u6253\u5370\u4E86\u51FA\u6765\u3002`,
+              `${x}\uFF1A\u201C\u60A8\u4E0A\u6B21\u8BF4\u4E0D\u753B\u997C\u3001\u6309\u72B6\u6001\u7528\u4EBA\uFF0C\u6211\u8BA4\u3002\u53EF\u6211\u8FD9\u5468\u8BAD\u7EC3\u4E09\u9879\u6307\u6807\u90FD\u5728${y}\u524D\u5934\uFF0C\u60A8\u603B\u5F97\u544A\u8BC9\u6211\u5DEE\u5728\u54EA\u513F\u3002\u201D`,
+              bAlive ? `${y}\u5728\u65C1\u8FB9\u542C\u89C1\u4E86\uFF1A\u201C\u8BAD\u7EC3\u6211\u786E\u5B9E\u6CA1\u4ED6\u62FC\uFF0C\u8981\u4E0D\u54B1\u4EEC\u771F\u5200\u771F\u67AA\u52A0\u7EC3\u4E00\u7EC4\uFF1F\u201D` : `\u52A9\u6559${astName}\u770B\u4E86\u4E00\u773C\u8868\uFF1A\u201C\u4ED6\u7684\u8BAD\u7EC3\u6295\u5165\u786E\u5B9E\u6CA1\u5F97\u8BF4\u3002\u201D`
+            ],
+            choices: [
+              { code: "explain_tactics", text: "\u8BB2\u6E05\u6218\u672F\u5206\u5DE5\u5DEE\u5F02\uFF0C\u80AF\u5B9A\u4ED6\u7684\u6570\u636E\u5E76\u8BF4\u660E\u5BF9\u9635\u54EA\u7C7B\u5BF9\u624B\u4F1A\u4F18\u5148\u7528\u4ED6" },
+              { code: "accept_challenge", text: `\u51C6\u4E86\uFF01\u8BA9${x}\u548C${y}\u5728\u961F\u5185\u8D5B\u76F4\u63A5\u7ADE\u4F4D\uFF0C\u770B\u8C01\u66F4\u9002\u5408\u4E0B\u8F6E\u5BF9\u624B` }
+            ]
+          });
+        let notesTopic = isGk ? "\u5BF9\u624B\u5C04\u624B\u7684\u7F5A\u7403\u548C\u5C04\u95E8\u4E60\u60EF\u7B14\u8BB0" : "\u5BF9\u624B\u8FB9\u8DEF\u7684\u9632\u7EBF\u4E60\u60EF\u7B14\u8BB0";
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "seat_fight:honest_earned",
+          title: "\u4E0D\u753B\u997C\u53CD\u800C\u8E0F\u5B9E",
+          recall,
+          a: ag.a,
+          b: ag.b,
+          role: "\u66F4\u8863\u5BA4",
+          lines: playedCount > 0 ? [`${x}\u9760\u81EA\u5DF1\u8E22\u4E0A\u4E86\u573A\u3002\u8D5B\u540E\u4ED6\u5728\u5F55\u50CF\u5BA4\u628A${y}\u53EB\u8FC7\u6765\u4E00\u8D77\u590D\u76D8\u3002`, `${y}\uFF1A\u201C\u4F60\u4E0A\u56DE\u6CA1\u62FF\u5230\u4FDD\u8BC1\uFF0C\u8FD8\u771F\u6CA1\u6CC4\u6C14\u554A\uFF1F\u201D`, `${x}\uFF1A\u201C\u6559\u7EC3\u628A\u4E11\u8BDD\u8BF4\u5728\u524D\u5934\uFF0C\u603B\u6BD4\u5634\u4E0A\u7B54\u5E94\u3001\u540D\u5355\u4E0A\u6CA1\u6211\u5F3A\u3002\u201D`] : [`${x}\u867D\u7136\u8FD9\u4E24\u573A\u4ECD\u6CA1\u767B\u573A\uFF0C\u4F46\u5728\u66F4\u8863\u5BA4\u91CC\u4E3B\u52A8\u627E${y}\u8981\u4E86${notesTopic}\u3002`, `${y}\uFF1A\u201C\u4F60\u771F\u4E0D\u6025\uFF1F\u201D`, `${x}\uFF1A\u201C\u6559\u7EC3\u8BF4\u4E86\u6309\u72B6\u6001\u6392\uFF0C\u6211\u5148\u628A\u529F\u8BFE\u505A\u8DB3\uFF0C\u8F6E\u5230\u6211\u65F6\u522B\u6389\u94FE\u5B50\u3002\u201D`],
+          payload: {
+            autoRel: [[ag.a, staff.coach, 1], ...bAlive ? [[ag.a, ag.b, 1]] : []],
+            autoLedger: { pid: ag.a, entry: { tag: "respected_standard", who: ag.b, detail: "\u8BA4\u53EF\u6559\u7EC3\u4E0D\u753B\u997C\u7684\u8F6E\u6362\u6001\u5EA6" } }
+          }
+        });
+      }
+      continue;
+    }
+    if (ag.type === "staff_clash" && ag.stage === 1) {
+      ag.stage = 2, ag.done = !0;
+      let isDoc = ag.sub === "doctor", staffId = isDoc ? staff.doctor : staff.assistant, staffTitle = isDoc ? `\u961F\u533B${docName}` : `\u52A9\u6559${astName}`, lastCk = ag.checks.at(-1), recall = `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929${x}\u516C\u5F00\u9876\u649E${staffTitle}\uFF0C\u4F60\u9009\u62E9\u4E86\u300C${ag.policyLabel}\u300D\u3002`;
+      return ag.policy === "back_player" ? ag.outcome === "player_proved" ? emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: "staff_clash:player_vindicated",
+        title: "\u7528\u573A\u4E0A\u8868\u73B0\u56DE\u656C",
+        recall,
+        a: ag.a,
+        b: staffId,
+        role: "\u8D5B\u540E\u901A\u9053",
+        lines: [
+          `\u5BF9${lastCk.opp}\u4E00\u6218\uFF0C${x}\u7528\u5B9E\u6253\u5B9E\u7684\u8868\u73B0\u5E2E\u7403\u961F\u9876\u4E86\u4E0B\u6765\u3002`,
+          `${x}\u8DEF\u8FC7\u529E\u516C\u5BA4\u65F6\u671D${staffTitle}\u7728\u4E86\u7728\u773C\uFF1A\u201C\u6211\u65E9\u8BF4\u72B6\u6001\u5728\u7EBF\uFF0C\u8C22\u6559\u7EC3\u4FE1\u6211\u4E00\u56DE\u3002\u201D`,
+          `${staffTitle}\u5408\u4E0A\u8BB0\u5F55\u672C\uFF1A\u201C\u8FD9\u573A\u7B97\u4F60\u770B\u51C6\u4E86\uFF0C\u4F46\u4E0B\u56DE\u6570\u636E\u4EAE\u7EA2\u706F\u6211\u8FD8\u662F\u4F1A\u7167\u8BF4\u3002\u201D`
+        ],
+        payload: { autoRel: [[ag.a, staff.coach, 1]] }
+      }) : emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: "staff_clash:staff_vindicated",
+        title: "\u590D\u76D8\u684C\u4E0A\u7684\u6C89\u9ED8",
+        recall,
+        a: ag.a,
+        b: staffId,
+        role: "\u5F55\u50CF\u5BA4",
+        lines: [
+          `\u5BF9${lastCk.opp}\uFF08${lastCk.gf}\u2013${lastCk.ga}\uFF09\uFF0C${x}\u5728\u573A\u4E0A\u660E\u663E\u6162\u4E86\u534A\u62CD\u3002`,
+          `${staffTitle}\u628A\u6BD4\u8D5B\u7EDF\u8BA1\u653E\u56DE\u4F60\u9762\u524D\uFF1A\u201C\u6211\u8D5B\u524D\u63D0\u9192\u8FC7\u3002\u60A8\u62A4\u7740\u7403\u5458\u6211\u7406\u89E3\uFF0C\u4F46\u4E0B\u6B21\u80FD\u4E0D\u80FD\u5148\u542C\u5B8C\u4E13\u4E1A\u5224\u65AD\uFF1F\u201D`,
+          `${x}\u4F4E\u7740\u5934\u6CA1\u518D\u5634\u786C\uFF1A\u201C\u8FD9\u573A\u662F\u6211\u6CA1\u8E22\u597D\u3002\u201D`
+        ],
+        choices: [
+          { code: "restore_staff", text: `\u5F53\u7740${x}\u7684\u9762\u8868\u6001\uFF1A\u4EE5\u540E\u4E13\u4E1A\u8BC4\u4F30\u4EE5${staffTitle}\u4E3A\u51C6` },
+          { code: "split_blame", text: "\u628A\u9505\u81EA\u5DF1\u625B\u4E0B\u6765\uFF0C\u7F13\u548C\u7403\u5458\u548C\u804C\u5458\u4E4B\u95F4\u7684\u706B\u836F\u5473" }
+        ]
+      }) : emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: "staff_clash:after_discipline",
+        title: "\u98CE\u66B4\u8FC7\u540E",
+        recall,
+        a: ag.a,
+        b: staffId,
+        role: "\u57FA\u5730",
+        lines: ag.outcome === "sat_out" ? [`\u6309${staffTitle}\u7684\u5EFA\u8BAE\uFF0C${x}\u8FD9\u573A\u6CA1\u786C\u6491\u3002\u8D5B\u540E\u68C0\u67E5\u62A5\u544A\u786E\u5B9E\u663E\u793A\u4ED6\u808C\u8089\u7D27\u7EF7\u3002`, `${x}\uFF1A\u201C\u884C\u5427\uFF0C\u770B\u6765${staffTitle}\u4E0D\u662F\u6545\u610F\u8DDF\u6211\u8FC7\u4E0D\u53BB\u3002\u4E0B\u8F6E\u6211\u6EE1\u8840\u56DE\u6765\u3002\u201D`] : [`\u5BF9${lastCk.opp}\u8E22\u5B8C\uFF0C${staffTitle}\u4E3B\u52A8\u628A\u6574\u7406\u597D\u7684\u4E2A\u4EBA\u955C\u5934\u53D1\u7ED9\u4E86${x}\u3002`, `${x}\uFF1A\u201C\u53EA\u8981\u4E0D\u662F\u5728\u5168\u961F\u9762\u524D\u70B9\u540D\u7F9E\u8FB1\uFF0C\u4F60\u4EEC\u6307\u51FA\u6BDB\u75C5\u6211\u90FD\u80FD\u542C\u3002\u201D`],
+        payload: { autoRel: [[ag.a, staffId, 1]] }
+      });
+    }
+    if (ag.type === "recruit_push" && ag.stage === 1) {
+      ag.stage = 2, ag.done = !0;
+      let posLabel = POS_NAME[ag.weakGroup], recall = `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929${x}\u70B9\u540D\u8981\u6C42\u8865\u5F3A${posLabel}\uFF0C\u4F60\u9009\u62E9\u4E86\u300C${ag.policyLabel}\u300D\u3002`;
+      if (ag.policy === "back_recruit" && bAlive)
+        return ag.outcome === "target_proved" ? emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "recruit_push:target_answers",
+          title: "\u628A\u4F4D\u7F6E\u8E22\u56DE\u81EA\u5DF1\u624B\u91CC",
+          recall,
+          a: ag.b,
+          b: ag.a,
+          role: "\u66F4\u8863\u5BA4",
+          lines: [
+            `\u542C\u8BF4\u4F60\u628A${posLabel}\u5217\u8FDB\u5F15\u63F4\u610F\u5411\u540E\uFF0C\u539F\u672C\u9996\u53D1\u7684${y}\u618B\u7740\u4E00\u80A1\u52B2\uFF0C\u8FD1\u4E24\u573A\u8E22\u51FA\u4E86\u9AD8\u6C34\u51C6\u3002`,
+            `${y}\u628A\u8D5B\u540E\u6280\u672F\u7EDF\u8BA1\u9012\u7ED9\u8DEF\u8FC7\u7684${x}\uFF1A\u201C\u542C\u8BF4\u6709\u4EBA\u89C9\u5F97\u6211\u8FD9\u4F4D\u7F6E\u5F97\u4E70\u4EBA\uFF1F\u8981\u4E0D\u60A8\u5148\u5E2E\u6211\u770B\u770B\u8FD9\u4E24\u573A\u6570\u636E\uFF1F\u201D`,
+            `${x}\u6320\u4E86\u6320\u5934\uFF1A\u201C\u4F60\u573A\u573A\u8FD9\u4E48\u8E22\uFF0C\u6211\u7B2C\u4E00\u4E2A\u53BB\u529D\u8463\u4E8B\u4F1A\u7701\u4E0B\u8FD9\u7B14\u94B1\u3002\u201D`
+          ],
+          payload: { autoRel: [[ag.a, ag.b, 1]] }
+        }) : emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "recruit_push:target_confronts",
+          title: "\u4F60\u8981\u628A\u6211\u6362\u6389\u5417",
+          recall,
+          a: ag.b,
+          b: ag.a,
+          role: "\u529E\u516C\u5BA4",
+          payload: { weakGroup: ag.weakGroup },
+          lines: [
+            `${y}\u63A8\u5F00\u529E\u516C\u5BA4\u95E8\uFF0C\u8138\u8272\u5F88\u96BE\u770B\u3002`,
+            `${y}\uFF1A\u201C\u5168\u961F\u90FD\u4F20\u5F00\u4E86\uFF0C${x}\u4E00\u63D0\u8BAE\uFF0C\u60A8\u5C31\u8DDF\u8463\u4E8B\u957F${boardName}\u62A5\u4E86\u8981\u4E70\u65B0${posLabel}\u3002\u6211\u5728\u961F\u91CC\u62FC\u4E86\u8FD9\u4E48\u4E45\uFF0C\u5C31\u503C\u4ED6\u4E00\u53E5\u8BDD\uFF1F\u201D`
+          ],
+          choices: [
+            { code: "reassure_compete", text: "\u5766\u767D\u8BB2\uFF1A\u5F15\u63F4\u662F\u4E3A\u4E86\u8865\u539A\u5EA6\uFF0C\u8C01\u72B6\u6001\u597D\u8C01\u9996\u53D1\uFF0C\u7EDD\u4E0D\u76F4\u63A5\u5BA3\u5224\u4F60\u51FA\u5C40" },
+            { code: "stand_by_plan", text: "\u4E0D\u7ED5\u5F2F\u5B50\uFF1A\u7403\u961F\u77ED\u677F\u6446\u5728\u79EF\u5206\u699C\u4E0A\uFF0C\u6BCF\u4E2A\u4F4D\u7F6E\u90FD\u5FC5\u987B\u63A5\u53D7\u5347\u7EA7\u7ADE\u4E89" }
+          ]
+        });
+      if (ag.policy === "protect_mate" && ag.outcome === "weakness_exposed")
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "recruit_push:board_pressure",
+          title: "\u8463\u4E8B\u957F\u7684\u6765\u7535",
+          recall,
+          a: ag.a,
+          b: staff.board,
+          role: "\u8463\u4E8B\u4F1A",
+          lines: [
+            `\u8FD1\u4E24\u573A${posLabel}\u4F4D\u7F6E\u53C8\u66B4\u9732\u4E86\u8001\u6BDB\u75C5\u3002\u8463\u4E8B\u957F${boardName}\u628A\u4F60\u53EB\u5230\u7535\u8BDD\u65C1\u3002`,
+            `\u8463\u4E8B\u957F${boardName}\uFF1A\u201C${x}\u79C1\u4E0B\u627E\u6211\u804A\u8FC7\uFF0C\u8BF4\u4ED6\u65E9\u5C31\u63D0\u9192\u8FC7\u60A8\u8865\u5F3A${posLabel}\uFF0C\u60A8\u5374\u4E00\u53E3\u56DE\u7EDD\u4E86\u3002\u6211\u5F97\u542C\u542C\u60A8\u7684\u5224\u65AD\u3002\u201D`
+          ],
+          choices: [
+            { code: "defend_authority", text: "\u660E\u786E\u544A\u77E5\u8463\u4E8B\u957F\uFF1A\u5F15\u63F4\u540D\u5355\u7531\u6559\u7EC3\u7EC4\u7EFC\u5408\u9884\u7B97\u5B9A\uFF0C\u4E0D\u5141\u8BB8\u7403\u5458\u8D8A\u7EA7\u65BD\u538B" },
+            { code: "admit_need", text: "\u627F\u8BA4\u77ED\u677F\u786E\u5B9E\u8D85\u9884\u671F\uFF0C\u540C\u610F\u590F\u5929\u628A\u8BE5\u4F4D\u7F6E\u63D0\u4E0A\u4F18\u5148\u5F15\u63F4\u6E05\u5355" }
+          ]
+        });
+      continue;
+    }
+    if (ag.type === "drought_pact" && ag.stage === 1) {
+      ag.stage = 2, ag.done = !0;
+      let lastCk = ag.checks.at(-1), recall = `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929${x}\u56E0\u8FDB\u7403\u8352\u627E\u4F60\u8C08\u8FC7\uFF0C\u4F60\u9009\u62E9\u4E86\u300C${ag.policyLabel}\u300D\u3002`;
+      return ag.outcome === "assist_hit" ? emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: "drought_pact:assist_payoff",
+        title: "\u7EDF\u8BA1\u8868\u80FD\u62CD\u7167\u5417",
+        recall,
+        a: ag.a,
+        b: ag.b,
+        role: "\u66F4\u8863\u5BA4",
+        lines: [
+          `\u5BF9${lastCk.opp}\uFF0C${x}\u8FD8\u662F\u6CA1\u8FDB\u7403\uFF0C\u4F46\u5B9E\u6253\u5B9E\u9001\u51FA\u4E86 ${lastCk.assists} \u6B21\u52A9\u653B\u3002`,
+          `${x}\uFF1A\u201C\u6559\u7EC3\uFF0C\u4ECA\u5929\u8FD9\u5F20\u7EDF\u8BA1\u8868\u6211\u80FD\u62CD\u5F20\u7167\u5417\uFF1F\u201D`,
+          `${y}\uFF1A\u201C\u4F60\u53C8\u6CA1\u8FDB\u3002\u201D`,
+          `${x}\uFF1A\u201C\u6240\u4EE5\u5F97\u8D81\u6559\u7EC3\u8FD8\u6CA1\u6539\u53E3\u554A\uFF01\u201D`
+        ],
+        payload: {
+          autoRel: [[ag.a, staff.coach, 1]],
+          autoLedger: { pid: ag.a, entry: { tag: "drought_supported", who: staff.coach, detail: "\u7403\u8352\u65F6\u6559\u7EC3\u6539\u770B\u52A9\u653B\u5E76\u5151\u73B0\u8BA4\u53EF" } }
+        }
+      }) : ag.outcome === "scored" ? emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: "drought_pact:broke_drought",
+        title: "\u5F55\u50CF\u5148\u522B\u505C",
+        recall,
+        a: ag.a,
+        b: ag.b,
+        role: "\u5F55\u50CF\u5BA4",
+        lines: [
+          `\u5BF9${lastCk.opp}\uFF0C${x}\u7EC8\u4E8E\u6253\u7834\u8FDB\u7403\u8352\u3002\u8D5B\u540E\u590D\u76D8\u65F6\u4ED6\u53EB\u505C\u4E86\u52A9\u6559\u624B\u91CC\u7684\u9065\u63A7\u5668\u3002`,
+          `${y}\uFF1A\u201C\u7403\u90FD\u8FDB\u4E86\uFF0C\u8FD8\u770B\u5565\uFF1F\u201D`,
+          `${x}\uFF1A\u201C\u6211\u60F3\u6570\u6570\u81EA\u5DF1\u8DD1\u4E86\u51E0\u6B65\uFF0C\u624D\u60F3\u8D77\u6765\u600E\u4E48\u5E86\u795D\u3002\u201D`
+        ],
+        payload: { autoRel: [[ag.a, staff.coach, 1]] }
+      }) : emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: "drought_pact:still_dry",
+        title: "\u6362\u4E2A\u6D3B\u6CD5\u8E22\u7403",
+        recall,
+        a: ag.a,
+        b: ag.b,
+        role: "\u529E\u516C\u5BA4",
+        lines: [
+          `\u4E24\u573A\u8FC7\u53BB\uFF0C${x}\u4F9D\u65E7\u6CA1\u80FD\u7834\u95E8\u3002\u4ED6\u4E3B\u52A8\u628A\u7403\u8863\u6298\u6574\u9F50\uFF0C\u5750\u5230\u4F60\u5BF9\u9762\u3002`,
+          `${x}\uFF1A\u201C\u6211\u4E0D\u60F3\u518D\u786C\u7740\u5934\u76AE\u62A2\u70B9\u6253\u95E8\u4E86\u3002\u4E0B\u573A\u60A8\u8981\u662F\u7528\u6211\uFF0C\u80FD\u4E0D\u80FD\u8BA9\u6211\u64A4\u56DE\u6765\u5E2E${y}\u505A\u7403\uFF0C\u6216\u8005\u5E72\u8106\u5148\u5750\u4E00\u8F6E\u66FF\u8865\u9192\u9192\u8111\uFF1F\u201D`
+        ],
+        choices: [
+          { code: "trust_him", text: "\u7EE7\u7EED\u4FE1\u4EFB\u4ED6\u6253\u4E3B\u529B\uFF1A\u201C\u5C04\u624B\u90FD\u6709\u574E\uFF0C\u8EB2\u8FC7\u53BB\u53CD\u5012\u4E0D\u6562\u8D77\u811A\u4E86\u201D" },
+          { code: "reset_role", text: "\u91C7\u7EB3\u4ED6\u7684\u60F3\u6CD5\uFF0C\u8BA9\u4ED6\u6682\u65F6\u9000\u4E00\u6B65\u6362\u6362\u8282\u594F\u3001\u5E2E\u961F\u53CB\u505A\u7403" }
+        ]
+      });
+    }
+    if (ag.type === "veteran_crossroad" && ag.stage === 1)
+      return ag.stage = 2, ag.done = !0, emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: "veteran_crossroad:s2",
+        title: ag.outcome === "kid_rose" ? "\u4EA4\u51FA\u53BB\u7684\u8896\u6807" : "\u59DC\u8FD8\u662F\u8001\u7684\u8FA3",
+        recall: `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929\u8001\u5C06${x}\u5C31\u4E0E\u65B0\u4EBA${y}\u7684\u4EA4\u63A5\u627E\u4F60\u8C08\u8FC7\uFF0C\u4F60\u9009\u62E9\u4E86\u300C${ag.policyLabel}\u300D\u3002`,
+        a: ag.a,
+        b: ag.b,
+        role: "\u8BAD\u7EC3\u573A",
+        lines: ag.outcome === "kid_rose" ? [`\u6700\u8FD1\u4E24\u573A\uFF0C\u5E74\u8F7B\u7684${y}\u83B7\u5F97\u4E86\u6BD4${x}\u66F4\u591A\u7684\u51FA\u573A\u65F6\u95F4\u3002`, `${x}\u628A\u4E00\u53E0\u624B\u5199\u7684\u5BF9\u624B\u4E60\u60EF\u7B14\u8BB0\u9012\u7ED9${y}\uFF1A\u201C\u522B\u5BA2\u6C14\uFF0C\u5F53\u5E74\u6211\u63A5\u73ED\u7684\u65F6\u5019\uFF0C\u8001\u961F\u957F\u4E5F\u9A82\u4E86\u6211\u534A\u5E74\u3002\u201D`, `${y}\uFF1A\u201C\u54E5\uFF0C\u90A3\u60A8\u4E0B\u573A\u8FD8\u5E2E\u6211\u5728\u573A\u8FB9\u558A\u5417\uFF1F\u201D\u3000${x}\uFF1A\u201C\u558A\uFF0C\u558A\u54D1\u4E86\u6211\u7B97\u4F60\u8BF7\u5BA2\u3002\u201D`] : [`\u8FD9\u4E24\u573A\u8001\u5C06${x}\u4F9D\u65E7\u7A33\u5750\u4E3B\u529B\u3002\u8D5B\u540E\u62C9\u4F38\u65F6\u4ED6\u51B2${y}\u626C\u4E86\u626C\u4E0B\u5DF4\u3002`, `${x}\uFF1A\u201C\u60F3\u62A2\u6211\u7684\u9996\u53D1\uFF0C\u5149\u8DD1\u5F97\u5FEB\u4E0D\u591F\uFF0C\u8FD8\u5F97\u5B66\u4F1A\u4EC0\u4E48\u65F6\u5019\u6162\u534A\u62CD\u3002\u201D`, `${y}\uFF1A\u201C\u660E\u767D\u4E86\uFF0C\u4E0B\u5468\u8BAD\u7EC3\u6211\u76EF\u7740\u60A8\u5B66\u3002\u201D`],
+        payload: { autoRel: bAlive ? [[ag.a, ag.b, 1]] : [] }
+      });
+    if (ag.type === "selfish_clash" && ag.stage === 1) {
+      ag.stage = 2, ag.done = !0;
+      let lastCk = ag.checks.at(-1);
+      return emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: "selfish_clash:s2",
+        title: ag.outcome === "shared_ball" ? "\u90A3\u4E00\u811A\u4F20\u5F97\u771F\u9999" : ag.outcome === "scored_solo" ? "\u8FDB\u4E86\u7403\u8C01\u4E5F\u4E0D\u8BF4\u8BDD" : "\u8FD8\u662F\u6CA1\u4F20\u51FA\u6765",
+        recall: `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929${y}\u62B1\u6028${x}\u573A\u4E0A\u592A\u72EC\u4E0D\u4F20\u7403\uFF0C\u4F60\u9009\u62E9\u4E86\u300C${ag.policyLabel}\u300D\u3002`,
+        a: ag.a,
+        b: ag.b,
+        role: "\u66F4\u8863\u5BA4",
+        lines: ag.outcome === "shared_ball" ? [`\u5BF9${lastCk.opp}\uFF0C${x}\u7279\u610F\u628A\u673A\u4F1A\u5206\u4E86\u51FA\u6765\uFF0C\u5B9E\u6253\u5B9E\u9001\u51FA ${lastCk.assists} \u6B21\u52A9\u653B\u3002`, `${y}\u5728\u66F4\u8863\u5BA4\u5927\u58F0\u558A\uFF1A\u201C\u4ECA\u5929\u8C01\u518D\u8BF4${x}\u72EC\uFF0C\u6211\u7B2C\u4E00\u4E2A\u4E0D\u7B54\u5E94\uFF01\u201D`, `${x}\u7B11\u7740\u56DE\u656C\uFF1A\u201C\u4E0B\u6B21\u4F60\u8DD1\u6162\u534A\u6B65\uFF0C\u6211\u7167\u6837\u81EA\u5DF1\u6253\u3002\u201D`] : ag.outcome === "scored_solo" ? [`\u5BF9${lastCk.opp}\uFF0C${x}\u8FD8\u662F\u81EA\u5DF1\u95F7\u5934\u6253\u95E8\u2014\u2014\u800C\u4E14\u8FDB\u4E86 ${lastCk.goals} \u4E2A\u3002`, `${y}\u65E0\u5948\u5730\u644A\u4E86\u644A\u624B\uFF1A\u201C\u884C\u5427\uFF0C\u8FDB\u4E86\u7403\u4F60\u6700\u5927\uFF0C\u6211\u628A\u5634\u95ED\u4E0A\u3002\u201D`] : [`\u5BF9${lastCk.opp}\uFF0C${x}\u65E2\u6CA1\u8FDB\u7403\u4E5F\u6CA1\u52A9\u653B\u3002\u8D5B\u540E\u66F4\u8863\u5BA4\u5B89\u9759\u5F97\u80FD\u542C\u89C1\u6EF4\u6C34\u58F0\u3002`, `${x}\u4E3B\u52A8\u6572\u4E86\u6572${y}\u7684\u67DC\u95E8\uFF1A\u201C\u4ECA\u5929\u4E0B\u534A\u573A\u53F3\u8DEF\u90A3\u7403\u6211\u770B\u89C1\u4F60\u4E86\uFF0C\u6CA1\u4F20\u662F\u6211\u7684\u95EE\u9898\u3002\u201D`],
+        payload: { autoRel: bAlive ? [[ag.a, ag.b, ag.outcome === "blanked" ? -1 : 1]] : [] }
+      });
+    }
+    if (["captain_split", "pos_switch", "press_leak", "cup_priority", "youth_challenge", "bonus_dispute"].includes(ag.type) && ag.stage === 1) {
+      ag.stage = 2, ag.done = !0;
+      let lastCk = ag.checks.at(-1), recall = `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929\u5173\u4E8E\u300C${L.history[ag.stage1EventId - 1]?.title || ""}\u300D\uFF0C\u4F60\u9009\u62E9\u4E86\u300C${ag.policyLabel}\u300D\u3002`, cfg = {
+        captain_split: ag.outcome === "rebound_win" ? { title: "\u8D62\u7403\u6CBB\u767E\u75C5", lines: [`\u5BF9${lastCk.opp}\u62FF\u4E0B\u80DC\u5229\uFF0C\u66F4\u8863\u5BA4\u521A\u624D\u8FD8\u5251\u62D4\u5F29\u5F20\u7684\u4E24\u62E8\u4EBA\u77AC\u95F4\u62B1\u6210\u4E00\u56E2\u3002`, `${x}\u671D${y}\u4E3E\u8D77\u8FD0\u52A8\u996E\u6599\uFF1A\u201C\u884C\uFF0C\u4E0D\u7BA1\u52A0\u7EC3\u8FD8\u662F\u653E\u5047\uFF0C\u8D62\u7403\u8FD9\u5957\u65B9\u6848\u54B1\u4FE9\u90FD\u8BA4\uFF01\u201D`], rel: bAlive ? [[ag.a, ag.b, 1]] : [] } : { title: "\u4F4E\u8C37\u91CC\u7684\u80CC\u5F71", lines: [`\u5BF9${lastCk.opp}\u4ECD\u6CA1\u8D62\u4E0B\u6765\u3002\u8D5B\u540E\u5927\u5DF4\u6CA1\u4EBA\u8BF4\u8BDD\uFF0C${x}\u548C${y}\u5404\u81EA\u6234\u4E0A\u8033\u673A\u5750\u5230\u4E86\u4E00\u5934\u4E00\u5C3E\u3002`, "\u4F60\u77E5\u9053\u8FD9\u652F\u7403\u961F\u7684\u66F4\u8863\u5BA4\uFF0C\u6025\u9700\u4E00\u573A\u5B9E\u6253\u5B9E\u7684\u80DC\u5229\u6765\u89E3\u51BB\u3002"], rel: [] },
+        pos_switch: ag.outcome === "experiment_hit" ? { title: "\u6B6A\u6253\u6B63\u7740\u7684\u7075\u5149", lines: [`\u5BF9${lastCk.opp}\uFF0C${x}\u8E22\u5F97\u6E38\u5203\u6709\u4F59\uFF0C\u76F4\u63A5\u4EA4\u51FA\u4E86\u8FDB\u7403\u6216\u52A9\u653B\uFF01`, `${x}\u54A7\u7740\u5634\u51B2\u52A9\u6559\u558A\uFF1A\u201C\u6211\u8BF4\u6211\u80FD\u8E22\u8FD9\u4F4D\u7F6E\u5427\uFF1F\u4E0B\u6B21\u6218\u672F\u677F\u8BB0\u5F97\u7ED9\u6211\u7559\u4E2A\u7BAD\u5934\uFF01\u201D`], rel: [[ag.a, staff.coach, 1]] } : { title: "\u8FD8\u662F\u8001\u672C\u884C\u8E0F\u5B9E", lines: [`\u5BF9${lastCk.opp}\u8E22\u5B8C\uFF0C${x}\u64E6\u7740\u6C57\u81EA\u5DF1\u5148\u7B11\u4E86\uFF1A\u201C\u6559\u7EC3\uFF0C\u770B\u6765\u8DE8\u884C\u771F\u4E0D\u5BB9\u6613\uFF0C\u6211\u8FD8\u662F\u8001\u8001\u5B9E\u5B9E\u5E72\u56DE\u8001\u672C\u884C\u5427\u3002\u201D`], rel: [] },
+        press_leak: { title: "\u98CE\u6CE2\u5E73\u606F\u4E4B\u540E", lines: [`\u5BF9${lastCk.opp}\u54E8\u54CD\uFF0C\u5A92\u4F53\u6CE8\u610F\u529B\u5168\u8F6C\u56DE\u5230\u4E86\u6BD4\u5206\u672C\u8EAB\uFF0C\u5C0F\u62A5\u7684\u516B\u5366\u518D\u6CA1\u4EBA\u63D0\u3002`, `${x}\u62CD\u62CD\u80F8\u53E3\uFF1A\u201C\u65E9\u77E5\u9053\u7403\u573A\u58F0\u97F3\u6BD4\u516B\u5366\u54CD\uFF0C\u4E0A\u5468\u54B1\u767D\u7D27\u5F20\u4E00\u573A\u3002\u201D`], rel: [] },
+        cup_priority: ag.outcome === "rebound_win" ? { title: "\u6C14\u52BF\u6253\u51FA\u6765\u4E86", lines: [`\u5BF9${lastCk.opp}\u5543\u4E0B\u786C\u9AA8\u5934\uFF0C${x}\u5E26\u7740\u5168\u961F\u7ED5\u573A\u81F4\u610F\uFF0C\u66F4\u8863\u5BA4\u58EB\u6C14\u8089\u773C\u53EF\u89C1\u5730\u6DA8\u4E86\u4E00\u622A\u3002`], rel: [[ag.a, staff.coach, 1]] } : { title: "\u4E24\u5934\u627F\u538B", lines: [`\u5BF9${lastCk.opp}\u6CA1\u80FD\u5168\u53D6\u80DC\u5229\uFF0C${x}\u62B9\u4E86\u628A\u8138\uFF1A\u201C\u8D5B\u7A0B\u7D27\u8D77\u6765\u771F\u662F\u8003\u9A8C\u4EBA\uFF0C\u540E\u9762\u6BCF\u573A\u90FD\u4E0D\u80FD\u677E\u3002\u201D`], rel: [] },
+        youth_challenge: { title: "\u9752\u8BAD\u5C0F\u5B69\u5E26\u6765\u7684\u5371\u673A\u611F", lines: [`\u8FD9\u5468\u8BAD\u7EC3\u660E\u663E\u4E0A\u4E86\u4E00\u4E2A\u5F3A\u5EA6\u3002\u539F\u672C\u88AB\u9752\u5E74\u961F${ag.youthName}\u6643\u8FC7\u7684${x}\uFF0C\u5BF9${lastCk.opp}\u5168\u573A\u98DE\u5954\u6CA1\u6562\u6709\u4E00\u79D2\u677E\u61C8\u3002`, `${x}\u8D5B\u540E\u5598\u7740\u6C14\u7B11\uFF1A\u201C\u518D\u4E0D\u62FC\u547D\uFF0C\u660E\u5E74\u9009\u79C0\u771F\u8981\u88AB\u81EA\u5BB6\u9752\u5E74\u961F\u62A2\u996D\u7897\u4E86\u3002\u201D`], rel: [[ag.a, staff.coach, 1]] },
+        bonus_dispute: ag.outcome === "clean_sheet" ? { title: "\u96F6\u5C01\u7684\u542B\u91D1\u91CF", lines: [`\u5BF9${lastCk.opp}\u771F\u7684\u96F6\u5C01\u5BF9\u624B\uFF01\u8D5B\u540E\u5F55\u50CF\u8BFE\u7B2C\u4E00\u6BB5\u653E\u7684\u5C31\u662F${x}\u5E26\u5934\u5B8C\u6210\u7684\u8FDE\u7EED\u5C01\u5835\uFF0C\u5168\u961F\u7ED9\u540E\u9632\u7EBF\u9F13\u8DB3\u4E86\u534A\u5206\u949F\u638C\u3002`], rel: [[ag.a, staff.coach, 1]] } : { title: "\u9632\u7EBF\u8FD8\u5F97\u62E7\u6210\u7EF3", lines: [`\u5BF9${lastCk.opp}\u4E22\u4E86 ${lastCk.ga} \u7403\uFF0C${x}\u4E3B\u52A8\u5728\u767D\u677F\u524D\u8BA4\u4E86\u9505\uFF1A\u201C\u4E0B\u56DE\u96F6\u5C01\u4E4B\u524D\uFF0C\u6211\u5148\u4E0D\u8DDF\u524D\u950B\u4E89\u955C\u5934\u4E86\u3002\u201D`], rel: [] }
+      }[ag.type];
+      return emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        arc: `${ag.type}:s2`,
+        title: cfg.title,
+        recall,
+        a: ag.a,
+        b: ag.b,
+        role: "\u8D5B\u540E\u56DE\u54CD",
+        lines: cfg.lines,
+        payload: { autoRel: cfg.rel }
+      });
+    }
+  }
+  return null;
+}
+function tryOpenDecisionEvent(L, s2, day, staff) {
+  let c = s2.club, ids = s2.world.clubs[c].shirts, R = rng(s2.world.seed, "open", s2.season, day), astName = pName(s2, staff.assistant), docName = pName(s2, staff.doctor), boardName = pName(s2, staff.board), activeCount = L.agendas.filter((a) => !a.done).length, activeLeads = new Set(L.agendas.filter((a) => !a.done).map((a) => a.a));
+  if (L.seasonDecisions >= 12 || day - L.lastDecisionDay < 6) return null;
+  let tomorrowWeek = s2.weeks.find((w) => matchDay(w) === day + 1), tomorrowGame = tomorrowWeek?.games.find((g) => g.away !== null && !g.result && [g.home, g.away].includes(c));
+  if (tomorrowGame && !L.usedTopicsYear.wedding && s2.season - (L.agendaLastYear.wedding ?? -9) >= 3 && day > 18 && day < 105 && R() < 0.24) {
+    let groom = ids.find((id2) => {
+      let p = s2.world.people[id2], age2 = years(s2, p);
+      return age2 >= 23 && age2 <= 34 && group(p) !== 0 && !activeLeads.has(id2) && !hasLedger(L, id2, "wedding_granted", !1) && !hasLedger(L, id2, "wedding_friction", !1);
+    });
+    if (groom) {
+      L.usedTopicsYear.wedding = !0, L.agendaLastYear.wedding = s2.season;
+      let oppName = s2.world.clubs[tomorrowGame.home === c ? tomorrowGame.away : tomorrowGame.home].name, isAway = tomorrowGame.away === c, x = pName(s2, groom);
+      return emitEvent(L, s2, {
+        day,
+        kind: "life",
+        k: "\u5A5A\u793C",
+        arc: "wedding",
+        title: "\u5A5A\u5BB4\u649E\u4E0A\u6BD4\u8D5B\u65E5",
+        a: groom,
+        b: staff.assistant,
+        role: "\u8BF7\u5047",
+        payload: { fixtureId: tomorrowGame.id, oppName, isAway },
+        actors: [groom, staff.assistant, staff.coach],
+        lines: [
+          `\u660E\u5929${isAway ? "\u5BA2\u573A" : "\u4E3B\u573A"}\u5BF9${oppName}\uFF08${tomorrowWeek.kind === "league" ? "\u8054\u8D5B" : "\u676F\u8D5B"}\uFF09\u3002\u504F\u504F${x}\u7684\u5A5A\u793C\u65E9\u5C31\u5B9A\u5728\u660E\u5929\u3002`,
+          `${x}\uFF1A\u201C\u9152\u5E2D\u548C\u4EB2\u621A\u90FD\u5230\u4E86\uFF0C\u5B9E\u5728\u632A\u4E0D\u5F00\u3002\u6211\u77E5\u9053\u660E\u5929\u6BD4\u8D5B\u8981\u7D27\uFF0C\u4F46\u4E00\u8F88\u5B50\u5C31\u8FD9\u4E00\u6B21\uFF0C\u80FD\u6279\u6211\u4E00\u5929\u5047\u5417\uFF1F\u201D`,
+          `\u52A9\u6559${astName}\u7FFB\u4E86\u773C\u884C\u7A0B\uFF1A\u201C${isAway ? "\u5BA2\u573A\u5927\u5DF4\u660E\u65E9\u53D1\u8F66\uFF0C\u7559\u4E0B\u6765\u529E\u5A5A\u793C\u80AF\u5B9A\u8D76\u4E0D\u4E0A\u8FD9\u573A\u3002" : "\u54EA\u6015\u5C31\u5728\u672C\u5E02\uFF0C\u8E22\u5B8C\u518D\u8D76\u53BB\u8FCE\u5BBE\u4E5F\u60AC\u3002"}\u201D`
+        ],
+        choices: [
+          { code: "grant", text: "\u75DB\u5FEB\u51C6\u5047\uFF1A\u5A5A\u793C\u6BD4\u4E00\u573A\u7403\u5927\uFF0C\u653E\u5FC3\u53BB\u529E\uFF0C\u7403\u961F\u66FF\u4F60\u9876\u7740" },
+          { code: "push_back", text: "\u529D\u4ED6\u5148\u95EE\u95EE\u5BB6\u91CC\u80FD\u4E0D\u80FD\u6539\u5230\u8D5B\u540E\u665A\u5BB4\uFF0C\u5C3D\u91CF\u4E24\u5934\u517C\u987E" },
+          { code: "refuse", text: "\u660E\u786E\u62D2\u5047\uFF1A\u8D5B\u5B63\u671F\u95F4\u6BD4\u8D5B\u7B2C\u4E00\uFF0C\u7403\u961F\u660E\u5929\u9700\u8981\u4F60" }
+        ]
+      });
+    }
+  }
+  if (day >= 2 && day <= 16 && !L.usedTopicsYear.farewell && L.leftLastSeason?.length) {
+    let departed = L.leftLastSeason.find((oldId) => ids.some((id2) => rel5(s2, id2, oldId) >= 1));
+    if (departed) {
+      let grieving = ids.find((id2) => rel5(s2, id2, departed) >= 1), mate = ids.find((id2) => id2 !== grieving && group(s2.world.people[id2]) === group(s2.world.people[grieving])) || ids.find((id2) => id2 !== grieving);
+      if (grieving && mate) {
+        L.usedTopicsYear.farewell = !0;
+        let x = pName(s2, grieving), y = pName(s2, mate), oldName = pName(s2, departed), dest = s2.world.clubs.find((t) => t.shirts.includes(departed));
+        return emitEvent(L, s2, {
+          day,
+          kind: "life",
+          arc: "farewell",
+          title: "\u7A7A\u51FA\u6765\u7684\u50A8\u7269\u67DC",
+          a: grieving,
+          b: mate,
+          role: "\u66F4\u8863\u5BA4",
+          payload: { oldName },
+          actors: [grieving, mate, staff.coach],
+          lines: [
+            `\u65B0\u8D5B\u5B63\u96C6\u8BAD\u7B2C\u4E00\u5468\uFF0C${oldName}\u65C1\u8FB9\u7684\u67DC\u5B50\u7A7A\u4E86\u3002${dest ? `\u4ED6\u590F\u5929\u53BB\u4E86${dest.name}\u3002` : "\u4ED6\u590F\u5929\u79BB\u5F00\u4E86\u7403\u961F\u3002"}`,
+            `${x}\uFF1A\u201C\u6211\u65E9\u4E0A\u4E60\u60EF\u6027\u628A\u6C34\u5F80\u53F3\u8FB9\u9012\uFF0C\u5DEE\u70B9\u6454\u5730\u4E0A\u3002${dest ? `\u7B49\u8054\u8D5B\u78B0\u4E0A${dest.name}\uFF0C\u6211\u90FD\u4E0D\u77E5\u9053\u8BE5\u600E\u4E48\u9632\u4ED6\u3002` : "\u8FD9\u66F4\u8863\u5BA4\u7A81\u7136\u5B89\u9759\u4E86\u4E0D\u5C11\u3002"}\u201D`,
+            `${y}\u8D70\u8FC7\u6765\u62CD\u4E86\u62CD\u67DC\u95E8\uFF1A\u201C\u8981\u4E0D\u8FD9\u5B63\u54B1\u4FE9\u5148\u8BD5\u7740\u642D\u6863\uFF1F\u201D`
+          ],
+          choices: [
+            { code: "pair_up", text: `\u5B89\u6392${x}\u548C${y}\u5206\u7EC4\u642D\u6863\uFF0C\u5E2E\u7403\u961F\u628A\u65B0\u9ED8\u5951\u5EFA\u8D77\u6765` },
+            { code: "talk_role", text: `\u628A${x}\u5355\u72EC\u53EB\u8FDB\u529E\u516C\u5BA4\uFF0C\u804A\u804A\u4ED6\u5728\u65B0\u8D5B\u5B63\u627F\u62C5\u7684\u65B0\u89D2\u8272` }
+          ]
+        });
       }
     }
-    return e.followDay = yearDay, !1;
+  }
+  if (day >= 60 && day <= 102 && !L.usedTopicsYear.contract) {
+    let cand = ids.filter((id2) => s2.world.contracts[id2]?.until === s2.season && !retiring(s2, s2.world.people[id2]) && !s2.world.contracts[id2]?.leaveAtEnd).sort((u, v) => {
+      let sc = (id2) => (hasLedger(L, id2, "broken_promise") ? 25 : 0) + (hasLedger(L, id2, "wedding_friction") ? 18 : 0) + (hasLedger(L, id2, "wedding_granted") ? 14 : 0) + (L.stats[id2]?.played || 0);
+      return sc(v) - sc(u);
+    })[0];
+    if (cand && R() < 0.38) {
+      L.usedTopicsYear.contract = !0;
+      let x = pName(s2, cand), played = L.stats[cand]?.played || 0, scar = findLedger(L, cand, "broken_promise") || findLedger(L, cand, "wedding_friction") || findLedger(L, cand, "recruit_dismissed") || findLedger(L, cand, "felt_replaceable"), warm2 = findLedger(L, cand, "wedding_granted") || findLedger(L, cand, "kept_promise") || findLedger(L, cand, "drought_supported") || findLedger(L, cand, "respected_standard"), recall = scar ? `\u65E7\u8D26\u89E6\u53D1\uFF1A${scar.detail}\u3002` : warm2 ? `\u524D\u60C5\u56DE\u54CD\uFF1A${warm2.detail}\u3002` : "", lines = scar ? [`${x}\u7684\u5408\u540C\u5C06\u5728\u672C\u8D5B\u5B63\u5230\u671F\uFF08\u672C\u5B63\u5DF2\u51FA\u573A ${played} \u6B21\uFF09\u3002\u4ED6\u5E26\u7740\u7ECF\u7EAA\u4EBA\u62DF\u597D\u7684\u610F\u89C1\u8D70\u8FDB\u529E\u516C\u5BA4\u3002`, `${x}\uFF1A\u201C\u54B1\u4EEC\u76F4\u8BF4\u5427\u3002${scar.detail}\u2014\u2014\u8FD9\u4E8B\u6211\u4E00\u76F4\u8BB0\u7740\u3002\u73B0\u5728\u5408\u540C\u5FEB\u5230\u671F\u4E86\uFF0C\u6211\u4E0D\u60F3\u7A00\u91CC\u7CCA\u6D82\u518D\u7B7E\u4E00\u5E74\u3002\u201D`, `\u8463\u4E8B\u957F${boardName}\u5728\u7535\u8BDD\u90A3\u5934\u8868\u6001\uFF1A\u201C\u4FF1\u4E50\u90E8\u53EF\u4EE5\u7ED9\u539F\u85AA\u7EED\u7EA6\uFF0C\u4F46\u524D\u63D0\u662F\u4EBA\u5F97\u5FC3\u7518\u60C5\u613F\u7559\u3002\u201D`] : warm2 ? [`${x}\u7684\u5408\u540C\u5C06\u5728\u672C\u8D5B\u5B63\u5230\u671F\uFF08\u672C\u5B63\u5DF2\u51FA\u573A ${played} \u6B21\uFF09\u3002\u6CA1\u7B49\u7ECF\u7EAA\u4EBA\u5F00\u53E3\uFF0C\u4ED6\u81EA\u5DF1\u5148\u6765\u4E86\u3002`, `${x}\uFF1A\u201C${warm2.detail}\uFF0C\u8FD9\u513F\u8E22\u7403\u5FC3\u91CC\u8E0F\u5B9E\u3002\u53EA\u8981\u4E0B\u8D5B\u5B63\u60A8\u8FD8\u7528\u5F97\u4E0A\u6211\uFF0C\u539F\u85AA\u7EED\u4E00\u5E74\u6211\u6CA1\u4E8C\u8BDD\u3002\u201D`, `\u8463\u4E8B\u957F${boardName}\uFF1A\u201C\u6559\u7EC3\u70B9\u5934\uFF0C\u5408\u540C\u4ECA\u5929\u5C31\u80FD\u76D6\u7AE0\u3002\u201D`] : [`${x}\u7684\u5408\u540C\u672C\u5B63\u5230\u671F\uFF0C\u76EE\u524D\u51FA\u573A ${played} \u6B21\u3002`, `${x}\uFF1A\u201C\u7ECF\u7EAA\u4EBA\u50AC\u6211\u56DE\u8BDD\uFF0C\u5916\u9762\u6709\u4E24\u5BB6\u961F\u5728\u6253\u542C\u3002\u6211\u60F3\u5148\u542C\u542C\u60A8\u7684\u771F\u5B9E\u6253\u7B97\u2014\u2014\u4E0B\u5B63\u6211\u8FD8\u5728\u60A8\u7684\u8BA1\u5212\u91CC\u5417\uFF1F\u201D`, `\u8463\u4E8B\u957F${boardName}\uFF1A\u201C\u9884\u7B97\u6709\u9650\uFF0C\u60A8\u5F97\u51B3\u5B9A\u503C\u4E0D\u503C\u5F97\u4F18\u5148\u7559\u4ED6\u3002\u201D`], choices = scar ? [{ code: "repair_renew", text: "\u628A\u65E7\u8D26\u644A\u5F00\u9053\u6B49\u5E76\u660E\u786E\u4E0B\u5B63\u5B9A\u4F4D\uFF0C\u8BF7\u4ED6\u518D\u7ED9\u5F7C\u6B64\u4E00\u5E74\u673A\u4F1A" }, { code: "board_decide", text: "\u4E0D\u8FC1\u5C31\u60C5\u7EEA\uFF1A\u6309\u539F\u85AA\u62A5\u4EF7\u653E\u684C\u4E0A\uFF0C\u613F\u7559\u5C31\u7B7E\u3001\u4E0D\u613F\u7559\u5B63\u672B\u653E\u884C" }, { code: "let_go", text: "\u597D\u805A\u597D\u6563\uFF1A\u611F\u8C22\u8FD9\u51E0\u5E74\u4ED8\u51FA\uFF0C\u540C\u610F\u8D5B\u5B63\u672B\u81EA\u7531\u79BB\u961F" }] : warm2 ? [{ code: "sign_now", text: "\u5F53\u573A\u62CD\u677F\uFF1A\u5411\u8463\u4E8B\u4F1A\u529B\u8350\u539F\u85AA\u7EED\u7EA6\u4E00\u5E74" }, { code: "wait_end", text: "\u611F\u8C22\u4ED6\u7684\u8BDA\u610F\uFF0C\u4F46\u8BF4\u660E\u8981\u7B49\u8D5B\u5B63\u672B\u770B\u5168\u961F\u9884\u7B97\u548C\u9009\u79C0\u540E\u518D\u5B9A" }] : [{ code: "sign_now", text: "\u5411\u8463\u4E8B\u4F1A\u4E3E\u8350\u539F\u85AA\u7EED\u7EA6\uFF0C\u660E\u786E\u4E0B\u8D5B\u5B63\u7559\u7528" }, { code: "compete_renew", text: "\u5B9E\u8BDD\u5B9E\u8BF4\uFF1A\u7559\u4E0B\u6765\u8FD8\u5F97\u7ADE\u4E89\u4F4D\u7F6E\uFF0C\u80FD\u63A5\u53D7\u518D\u8C08\u539F\u85AA\u7EED\u7EA6" }, { code: "let_go", text: "\u4E0D\u4E88\u4E3E\u8350\uFF0C\u63D0\u524D\u544A\u77E5\u4ED6\u53E6\u5BFB\u4E0B\u5BB6" }];
+      return emitEvent(L, s2, {
+        day,
+        kind: "agenda",
+        k: "\u7EED\u7EA6",
+        arc: scar ? "contract:grudge" : warm2 ? "contract:loyal" : "contract:standard",
+        title: scar ? "\u5408\u540C\u5E74\u7684\u65E7\u8D26" : warm2 ? "\u4E00\u4EFD\u7701\u5FC3\u7684\u7EED\u7EA6" : "\u5230\u671F\u524D\u7684\u8C08\u8BDD",
+        recall,
+        a: cand,
+        b: staff.board,
+        role: "\u5408\u540C\u8C08\u5224",
+        reviewContract: !0,
+        payload: { scarTag: scar?.tag },
+        actors: [cand, staff.board, staff.coach],
+        lines,
+        choices
+      });
+    }
+  }
+  let seasonAgendaCount = Object.keys(L.usedTopicsYear).filter((k) => k.startsWith("ag:")).length;
+  if (activeCount < 2 && seasonAgendaCount < 4 && day >= 20 && day <= 92) {
+    let freshness = (type) => {
+      let gap = s2.season - (L.agendaLastYear[type] ?? -5);
+      return (gap <= 1 ? -8 : Math.min(gap, 5) * 4) + R() * 3;
+    }, candidates = [];
+    if (!L.usedTopicsYear["ag:seat_fight"] && day >= 26 && day <= 86) {
+      let pairs = [];
+      for (let a of ids) {
+        let stA = L.stats[a];
+        if (!stA || activeLeads.has(a) || stA.last5.length < 5) continue;
+        let pa = stA.last5.filter((m) => m.played).length;
+        if (pa > 1) continue;
+        let b = ids.find((id2) => id2 !== a && group(s2.world.people[id2]) === group(s2.world.people[a]) && L.stats[id2]?.last5.length === 5 && L.stats[id2].last5.filter((m) => m.played).length >= 4);
+        b && pairs.push({ a, b, pa, pb: L.stats[b].last5.filter((m) => m.played).length, outfield: group(s2.world.people[a]) !== 0 });
+      }
+      pairs.sort((u, v) => Number(v.outfield) - Number(u.outfield) || Number(hasLedger(L, v.a, "broken_promise")) - Number(hasLedger(L, u.a, "broken_promise"))), pairs.length && candidates.push({ type: "seat_fight", score: freshness("seat_fight") + (hasLedger(L, pairs[0].a, "broken_promise") ? 10 : 1), data: pairs[0] });
+    }
+    if (!L.usedTopicsYear["ag:recruit_push"] && day >= 28 && day <= 84 && L.recentMatches.length >= 4) {
+      let lossesOrDraws = L.recentMatches.slice(-4).filter((m) => !m.won).length;
+      if (lossesOrDraws >= 2) {
+        let weak = weakestPositionGroup(s2, c), vocal = ids.find((id2) => !activeLeads.has(id2) && id2 !== weak.worstStarter?.id && group(s2.world.people[id2]) !== weak.grp && (L.stats[id2]?.played || 0) >= 3);
+        vocal && weak.worstStarter && candidates.push({ type: "recruit_push", score: freshness("recruit_push"), data: { a: vocal, b: weak.worstStarter.id, weak, lossesOrDraws } });
+      }
+    }
+    if (!L.usedTopicsYear["ag:staff_clash"] && day >= 24 && day <= 88) {
+      let ironman = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) !== 0 && (L.stats[id2]?.streak || 0) >= 6), rebel = L.recentMatches.at(-1)?.lost && ids.find((id2) => !activeLeads.has(id2) && (L.stats[id2]?.played || 0) >= 3 && playerTraits(s2, id2).obey <= 0), target2 = s2.season % 2 === 1 ? ironman ? { id: ironman, sub: "doctor" } : rebel ? { id: rebel, sub: "assistant" } : null : rebel ? { id: rebel, sub: "assistant" } : ironman ? { id: ironman, sub: "doctor" } : null;
+      target2 && candidates.push({ type: "staff_clash", score: freshness("staff_clash"), data: target2 });
+    }
+    if (!L.usedTopicsYear["ag:drought_pact"] && day >= 32 && day <= 90) {
+      let dryStriker = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) === 3 && (L.stats[id2]?.dry || 0) >= 5);
+      dryStriker && candidates.push({ type: "drought_pact", score: freshness("drought_pact"), data: { a: dryStriker } });
+    }
+    if (!L.usedTopicsYear["ag:veteran_crossroad"] && day >= 24 && day <= 86) {
+      let vet = ids.find((id2) => !activeLeads.has(id2) && years(s2, s2.world.people[id2]) >= 30), kid = vet && ids.find((id2) => id2 !== vet && !activeLeads.has(id2) && years(s2, s2.world.people[id2]) <= 24 && group(s2.world.people[id2]) === group(s2.world.people[vet]));
+      vet && kid && candidates.push({ type: "veteran_crossroad", score: freshness("veteran_crossroad") + 1.2, data: { a: vet, b: kid } });
+    }
+    if (!L.usedTopicsYear["ag:selfish_clash"] && day >= 28 && day <= 86 && L.recentMatches.length >= 3) {
+      let hog = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) >= 2 && (L.stats[id2]?.played || 0) >= 3 && (L.stats[id2]?.assists || 0) === 0), mate = hog && ids.find((id2) => id2 !== hog && group(s2.world.people[id2]) >= 2 && (L.stats[id2]?.played || 0) >= 3);
+      hog && mate && candidates.push({ type: "selfish_clash", score: freshness("selfish_clash"), data: { a: hog, b: mate } });
+    }
+    if (!L.usedTopicsYear["ag:captain_split"] && day >= 26 && day <= 88 && L.recentMatches.slice(-3).filter((m) => !m.won).length >= 2) {
+      let tough = ids.find((id2) => !activeLeads.has(id2) && (L.stats[id2]?.played || 0) >= 3 && playerTraits(s2, id2).tough >= 0), chill = tough && ids.find((id2) => id2 !== tough && !activeLeads.has(id2) && (L.stats[id2]?.played || 0) >= 3);
+      tough && chill && candidates.push({ type: "captain_split", score: freshness("captain_split"), data: { a: tough, b: chill } });
+    }
+    if (!L.usedTopicsYear["ag:pos_switch"] && day >= 22 && day <= 84) {
+      let daring = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) > 0 && group(s2.world.people[id2]) < 3 && (playerTraits(s2, id2).risk >= 1 || playerTraits(s2, id2).obey <= -1));
+      daring && candidates.push({ type: "pos_switch", score: freshness("pos_switch"), data: { a: daring, b: staff.assistant } });
+    }
+    if (!L.usedTopicsYear["ag:press_leak"] && day >= 25 && day <= 86 && L.recentMatches.length >= 3) {
+      let a = ids.find((id2) => !activeLeads.has(id2) && (L.stats[id2]?.played || 0) >= 2), b = a && ids.find((id2) => id2 !== a && !activeLeads.has(id2));
+      a && b && candidates.push({ type: "press_leak", score: freshness("press_leak"), data: { a, b } });
+    }
+    if (s2.weeks.find((w) => w.kind === "cup" && matchDay(w) > day && matchDay(w) - day <= 14 && w.games.some((g) => g.away !== null && !g.result && [g.home, g.away].includes(c))) && !L.usedTopicsYear["ag:cup_priority"]) {
+      let star = ids.find((id2) => !activeLeads.has(id2) && (L.stats[id2]?.played || 0) >= 2);
+      star && candidates.push({ type: "cup_priority", score: freshness("cup_priority") + 2, data: { a: star, b: staff.board } });
+    }
+    let clubYouth = s2.world.clubs[c].youth || [];
+    if (!L.usedTopicsYear["ag:youth_challenge"] && clubYouth.length && day >= 20 && day <= 84) {
+      let yId = clubYouth.find((id2) => group(s2.world.people[id2]) !== 0) || clubYouth[0], vet = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) === group(s2.world.people[yId])) || ids.find((id2) => !activeLeads.has(id2));
+      yId && vet && candidates.push({ type: "youth_challenge", score: freshness("youth_challenge") + 1.5, data: { a: vet, b: staff.assistant, yId } });
+    }
+    if (!L.usedTopicsYear["ag:bonus_dispute"] && day >= 24 && day <= 88 && L.recentMatches.some((m) => m.won || m.ga === 0)) {
+      let def = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) === 1 && (L.stats[id2]?.played || 0) >= 2), fwd = ids.find((id2) => id2 !== def && group(s2.world.people[id2]) === 3);
+      def && fwd && candidates.push({ type: "bonus_dispute", score: freshness("bonus_dispute"), data: { a: def, b: fwd } });
+    }
+    candidates.sort((u, v) => v.score - u.score);
+    let chosen = candidates[0];
+    if (chosen && (seasonAgendaCount < 2 || chosen.score > 2)) {
+      L.usedTopicsYear["ag:" + chosen.type] = !0, L.agendaLastYear[chosen.type] = s2.season;
+      let d = chosen.data;
+      if (chosen.type === "seat_fight") {
+        let { a, b, pa, pb } = d, x = pName(s2, a), y = pName(s2, b), oldBroken = findLedger(L, a, "broken_promise"), oldRespected = findLedger(L, a, "respected_standard");
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          k: "\u673A\u4F1A",
+          arc: oldBroken ? "seat_fight:s1_scarred" : "seat_fight:s1",
+          title: oldBroken ? "\u65E7\u8D26\u672A\u6D88\u7684\u677F\u51F3\u5E2D" : "\u8FD9\u4E2A\u4F4D\u7F6E\u8F6E\u5230\u8C01",
+          recall: oldBroken ? `\u65E7\u8D26\u5728\u8EAB\uFF1A${oldBroken.detail}\u3002` : oldRespected ? `\u524D\u60C5\uFF1A${oldRespected.detail}\u3002` : "",
+          a,
+          b,
+          role: "\u51FA\u573A\u6C9F\u901A",
+          actors: [a, b, staff.coach],
+          lines: oldBroken ? [`\u540C\u8E22${POS_NAME[group(s2.world.people[a])]}\uFF0C\u6700\u8FD1 5 \u573A\u6709\u8D44\u683C\u4E0A\u7684\u6BD4\u8D5B\uFF0C${x}\u53EA\u4E0A\u4E86 ${pa} \u573A\uFF0C${y}\u4E0A\u4E86 ${pb} \u573A\u3002`, `${x}\uFF1A\u201C\u6211\u4E0D\u662F\u6765\u8981\u60A8\u753B\u5927\u997C\u7684\u2014\u2014\u4E0A\u6B21\u60A8\u627F\u8BFA\u4E86\u4E5F\u6CA1\u5151\u73B0\u3002\u6211\u73B0\u5728\u5C31\u95EE\u4E00\u53E5\uFF0C\u6211\u5728\u961F\u91CC\u8FD8\u6709\u4F4D\u7F6E\u5417\uFF1F\u201D`] : [`\u540C\u8E22${POS_NAME[group(s2.world.people[a])]}\uFF0C\u6700\u8FD1 5 \u573A\u6709\u8D44\u683C\u4E0A\u7684\u6BD4\u8D5B\uFF0C${x}\u53EA\u4E0A\u4E86 ${pa} \u573A\uFF0C${y}\u4E0A\u4E86 ${pb} \u573A\u3002`, `${x}\uFF1A\u201C\u505C\u8D5B\u7684\u4E0D\u7B97\uFF0C\u8BE5\u7B97\u7684\u6211\u90FD\u6570\u4E86\u3002\u6211\u60F3\u77E5\u9053\uFF0C\u4E0B\u4E00\u6B21\u673A\u4F1A\u8FD8\u5F97\u7B49\u591A\u4E45\uFF1F\u201D`, `${y}\u5728\u95E8\u5916\u542C\u89C1\u52A8\u9759\uFF0C\u63A2\u8FDB\u5934\u8BF4\uFF1A\u201C\u6559\u7EC3\uFF0C\u60A8\u8981\u662F\u7B54\u5E94\u8F6E\u6362\uFF0C\u4E5F\u63D0\u524D\u900F\u4E2A\u5E95\uFF0C\u6211\u597D\u8C03\u6574\u8282\u594F\u3002\u201D`],
+          choices: oldBroken ? [{ code: "confront_apology", text: "\u5148\u4E3A\u4E0A\u6B21\u5931\u7EA6\u8BA4\u9519\uFF0C\u4F46\u4E0D\u753B\u65B0\u997C\uFF0C\u6309\u63A5\u4E0B\u6765\u4E24\u573A\u8BAD\u7EC3\u72B6\u6001\u91CD\u65B0\u8BC4" }, { code: "hard_dismiss", text: "\u660E\u786E\u56DE\u7EDD\uFF1A\u9635\u5BB9\u53EA\u770B\u5F53\u4E0B\u8C01\u66F4\u914D\u8D62\u7403\uFF0C\u7FFB\u65E7\u8D26\u6CA1\u7528" }, { code: "let_exit", text: "\u5982\u679C\u5B9E\u5728\u4FE1\u4E0D\u8FC7\uFF0C\u540C\u610F\u8D5B\u5B63\u672B\u5411\u8463\u4E8B\u4F1A\u7533\u8BF7\u653E\u884C" }] : [{ code: "promise", text: `\u627F\u8BFA${x}\u63A5\u4E0B\u6765 2 \u573A\u6709\u6548\u6BD4\u8D5B\u81F3\u5C11\u51FA\u573A 1 \u6B21\uFF08\u66FF\u8865\u4E5F\u7B97\uFF0C\u505C\u8D5B\u987A\u5EF6\uFF09` }, { code: "honest_no", text: "\u5766\u767D\u4E0D\u4FDD\u8BC1\u51FA\u573A\uFF0C\u5F53\u9762\u8BB2\u6E05\u8F6E\u6362\u6807\u51C6\u4E0E\u4E24\u4EBA\u7684\u5B9A\u4F4D" }, { code: "film_race", text: `\u8BA9${x}\u548C${y}\u4E00\u8D77\u590D\u76D8\u8FD1\u4E24\u573A\u4F4D\u7F6E\u5F55\u50CF\uFF0C\u6309\u8BAD\u7EC3\u8868\u73B0\u516C\u5E73\u7ADE\u4E89` }]
+        });
+      }
+      if (chosen.type === "recruit_push") {
+        let { a, b, weak, lossesOrDraws } = d, x = pName(s2, a), y = pName(s2, b), posLabel = POS_NAME[weak.grp], reasonLine = weak.grp === 1 ? "\u540E\u9632\u7EBF\u8FD9\u51E0\u573A\u8F6C\u8EAB\u592A\u6162\uFF0C\u95E8\u524D\u6B21\u6B21\u98CE\u58F0\u9E64\u5533" : weak.grp === 2 ? "\u4E2D\u573A\u62FF\u4E0D\u4F4F\u7403\uFF0C\u524D\u950B\u540E\u536B\u5168\u9760\u957F\u4F20\u78B0\u8FD0\u6C14" : "\u524D\u573A\u673A\u4F1A\u78E8\u51FA\u6765\u534A\u5929\uFF0C\u4E34\u95E8\u4E00\u811A\u603B\u5DEE\u4E00\u53E3\u6C14";
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "recruit_push:s1",
+          title: `\u6838\u5FC3\u70B9\u540D\u8981\u8865${posLabel}`,
+          a,
+          b,
+          role: "\u5F15\u63F4\u5EFA\u8A00",
+          payload: { weakGroup: weak.grp },
+          actors: [a, b, staff.board, staff.coach],
+          lines: [
+            `\u8FD1 4 \u573A\u7403\u961F\u53EA\u8D62\u4E86 ${4 - lossesOrDraws} \u573A\u3002\u4E3B\u529B${x}\u5173\u4E0A\u529E\u516C\u5BA4\u95E8\uFF0C\u76F4\u5954\u4E3B\u9898\u3002`,
+            `${x}\uFF1A\u201C\u6559\u7EC3\uFF0C${reasonLine}\u3002\u590F\u5929\u8F6C\u4F1A\u7A97\u80FD\u4E0D\u80FD\u8BA9\u8463\u4E8B\u957F${boardName}\u771F\u91D1\u767D\u94F6\u8865\u4E2A\u80FD\u6253\u4E3B\u529B\u7684${posLabel}\uFF1F\u201D`,
+            `\u52A9\u6559\u63D0\u9192\u4F60\uFF1A\u8FD9\u8BDD\u8981\u662F\u4F20\u51FA\u53BB\uFF0C\u73B0\u5728\u9876\u5728${posLabel}\u4F4D\u7F6E\u4E0A\u7684${y}\u80AF\u5B9A\u5750\u4E0D\u4F4F\u3002`
+          ],
+          choices: [
+            { code: "back_recruit", text: `\u8BA4\u53EF${x}\u7684\u5224\u65AD\uFF0C\u628A\u8865\u5F3A${posLabel}\u767B\u8BB0\u8FDB\u7403\u961F\u5F15\u63F4\u610F\u5411` },
+            { code: "protect_mate", text: `\u5F53\u9762\u62A4\u4F4F${y}\uFF1A\u201C\u522B\u628A\u9505\u7529\u7ED9\u961F\u53CB\uFF0C\u5148\u628A\u73B0\u6709\u9635\u5BB9\u8E22\u987A\u201D` },
+            { code: "tactical_fix", text: `\u62C9\u4E0A${x}\u548C${y}\u4E00\u8D77\u770B\u8FD1 4 \u573A\u5931\u8BEF\u5F55\u50CF\uFF0C\u5148\u4ECE\u6253\u6CD5\u627E\u89E3\u836F` }
+          ]
+        });
+      }
+      if (chosen.type === "staff_clash") {
+        let { id: a, sub } = d, isDoc = sub === "doctor", staffId = isDoc ? staff.doctor : staff.assistant, x = pName(s2, a), sName = pName(s2, staffId);
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "staff_clash:s1",
+          title: isDoc ? "\u62D2\u7EDD\u961F\u533B\u7684\u8F6E\u4F11\u4EE4" : "\u5F55\u50CF\u5BA4\u9876\u649E\u52A9\u6559",
+          a,
+          b: staffId,
+          role: isDoc ? "\u961F\u533B\u51B2\u7A81" : "\u52A9\u6559\u51B2\u7A81",
+          payload: { sub },
+          actors: [a, staffId, staff.coach],
+          lines: isDoc ? [`${x}\u5DF2\u7ECF\u8FDE\u8E22 ${L.stats[a].streak} \u573A\u3002\u961F\u533B${sName}\u62FF\u7740\u4F53\u80FD\u76D1\u6D4B\u5355\u8981\u6C42\u4ED6\u672C\u5468\u51CF\u91CF\u3001\u4E0B\u573A\u6700\u597D\u8F6E\u4F11\u3002`, `${x}\u76F4\u63A5\u628A\u76D1\u6D4B\u5355\u63A8\u4E86\u56DE\u53BB\uFF1A\u201C\u961F\u533B\u52A8\u4E0D\u52A8\u5C31\u4EAE\u9EC4\u706F\uFF01\u6211\u73B0\u5728\u811A\u611F\u6B63\u70ED\uFF0C\u4E0B\u573A\u6B47\u4E86\u628A\u4E3B\u529B\u4F4D\u6B47\u6CA1\u4E86\uFF0C\u4ED6\u8D1F\u8D23\u5417\uFF1F\u201D`, `\u961F\u533B${sName}\u5BF8\u6B65\u4E0D\u8BA9\uFF1A\u201C\u786C\u6491\u62C9\u4F24\u6B47\u66F4\u4E45\u3002\u6559\u7EC3\uFF0C\u8FD9\u56DE\u542C\u4ED6\u7684\u8FD8\u662F\u542C\u6211\u7684\uFF1F\u201D`] : [`\u4E0A\u8F6E\u8F93\u7ED9${L.recentMatches.at(-1).oppName}\u540E\uFF0C\u52A9\u6559${sName}\u5728\u5F55\u50CF\u8BFE\u4E0A\u70B9\u540D\u6279\u8BC4\u4E86${x}\u4E24\u6B21\u6CA1\u6309\u6218\u672F\u56DE\u9632\u3002`, `${x}\u5F53\u573A\u9876\u4E86\u56DE\u53BB\uFF1A\u201C\u52A9\u6559\u53EA\u76EF\u7740\u6682\u505C\u753B\u9762\u753B\u7BAD\u5934\uFF0C\u6839\u672C\u4E0D\u7BA1\u6211\u5F53\u65F6\u8EAB\u524D\u7AD9\u7740\u4FE9\u4EBA\uFF01\u4EE5\u540E\u8FD9\u5957\u590D\u76D8\u6211\u542C\u4E0D\u8FDB\u53BB\u3002\u201D`, `\u52A9\u6559${sName}\u5408\u4E0A\u7535\u8111\u770B\u5411\u4F60\uFF1A\u201C\u6559\u7EC3\uFF0C\u89C4\u77E9\u7ACB\u4E0D\u7ACB\u5F97\u4F4F\uFF0C\u5168\u961F\u90FD\u5728\u770B\u3002\u201D`],
+          choices: [
+            { code: "back_staff", text: isDoc ? `\u529B\u633A\u961F\u533B${sName}\uFF1A\u5F3A\u5236\u51CF\u91CF\u6062\u590D\uFF0C\u4E13\u4E1A\u7EA2\u7EBF\u4E0D\u80FD\u7834` : `\u529B\u633A\u52A9\u6559${sName}\uFF1A\u7EAA\u5F8B\u95EE\u9898\u5F53\u573A\u8BA4\u8D26\uFF0C\u8BAD\u7EC3\u7167\u5E38\u52A0\u7EC3\u56DE\u9632` },
+            { code: "back_player", text: isDoc ? `\u76F8\u4FE1${x}\u7684\u8EAB\u4F53\u611F\u89C9\uFF0C\u6279\u51C6\u6B63\u5E38\u5408\u7EC3\u5907\u6218\u4E0B\u8F6E` : `\u66FF${x}\u89E3\u56F4\uFF0C\u8BA9\u52A9\u6559\u79C1\u4E0B\u6C9F\u901A\uFF0C\u522B\u5728\u5168\u961F\u9762\u524D\u70B9\u540D` },
+            { code: "conditional", text: "\u6298\u4E2D\u7ACB\u519B\u4EE4\u72B6\uFF1A\u4E0B\u573A\u6309\u4ED6\u7684\u65B9\u5F0F\u8E22\uFF0C\u4F46\u8E22\u4E0D\u597D\u5FC5\u987B\u5F7B\u5E95\u670D\u4ECE\u804C\u5458\u5B89\u6392" }
+          ]
+        });
+      }
+      if (chosen.type === "drought_pact") {
+        let { a } = d, b = ids.find((id2) => id2 !== a && group(s2.world.people[id2]) >= 2) || ids.find((id2) => id2 !== a), x = pName(s2, a), y = pName(s2, b);
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "drought_pact:s1",
+          title: "\u5C04\u95E8\u9774\u627E\u4E0D\u7740\u4E86",
+          a,
+          b,
+          role: "\u5FC3\u7406\u8F85\u5BFC",
+          actors: [a, b, staff.coach],
+          lines: [
+            `\u7B97\u4E0A\u5BF9${L.stats[a].lastOpp}\u90A3\u573A\uFF0C${x}\u5DF2\u7ECF\u8FDE\u7EED ${L.stats[a].dry} \u6B21\u51FA\u573A\u6CA1\u8FDB\u7403\u3002`,
+            `${x}\uFF1A\u201C\u7403\u8FF7\u5728\u6211\u53BB\u5E74\u8FDB\u7403\u7684\u89C6\u9891\u5E95\u4E0B\u95EE\u2018\u8FD9\u56FE\u662F\u54EA\u671D\u62CD\u7684\u2019\u3002\u6559\u7EC3\uFF0C\u6211\u73B0\u5728\u62FF\u7403\u8111\u5B50\u53D1\u6728\uFF0C\u63A5\u4E0B\u6765\u4E24\u573A\u60A8\u6253\u7B97\u600E\u4E48\u770B\u6211\uFF1F\u201D`,
+            `${y}\uFF1A\u201C\u5176\u5B9E\u4ED6\u62C9\u8FB9\u626F\u5F00\u7A7A\u5F53\u633A\u7BA1\u7528\u7684\uFF0C\u5C31\u5DEE\u6700\u540E\u4E00\u811A\u6CA1\u8FDB\u3002\u201D`
+          ],
+          choices: [
+            { code: "assist_metric", text: "\u6539\u53E3\u5F84\u51CF\u538B\uFF1A\u63A5\u4E0B\u6765\u4E24\u573A\u4E0D\u6B7B\u76EF\u8FDB\u7403\uFF0C\u9001\u51FA\u52A9\u653B\u6216\u505A\u7403\u5230\u4F4D\u5C31\u8FC7\u5173" },
+            { code: "goal_metric", text: "\u4E0D\u964D\u6807\u51C6\uFF1A\u524D\u950B\u5C31\u5F97\u9760\u8FDB\u7403\u8BF4\u8BDD\uFF0C\u8FD9\u4E24\u573A\u7167\u65E7\u770B\u7834\u95E8" },
+            { code: "mate_help", text: `\u8BA9${y}\u966A\u4ED6\u4E13\u95E8\u7EC3\u4E24\u5929\u4E8C\u8FC7\u4E00\u914D\u5408\uFF0C\u5148\u4E0D\u8BBE\u8003\u6838\u6307\u6807` }
+          ]
+        });
+      }
+      if (chosen.type === "veteran_crossroad") {
+        let { a, b } = d, x = pName(s2, a), y = pName(s2, b), proudVet = playerTraits(s2, a).proud;
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "veteran_crossroad:s1",
+          title: proudVet ? "\u8001\u5C06\u4E0D\u80AF\u8BA9\u4F4D" : "\u4E24\u4EE3\u4EBA\u7684\u4EA4\u63A5\u73ED",
+          a,
+          b,
+          role: "\u65B0\u8001\u4EA4\u66FF",
+          payload: { proudVet },
+          actors: [a, b, staff.coach],
+          lines: proudVet ? [`${years(s2, s2.world.people[a])}\u5C81\u7684\u8001\u5C06${x}\u6700\u8FD1\u53D1\u73B0\uFF0C\u52A9\u6559\u603B\u5728\u5206\u7EC4\u65F6\u628A${years(s2, s2.world.people[b])}\u5C81\u7684${y}\u6446\u8FDB\u4E3B\u529B\u4E00\u8FB9\u3002`, `${x}\uFF1A\u201C\u6211\u817F\u811A\u4E00\u70B9\u6CA1\u6162\uFF0C\u4F53\u6D4B\u4E5F\u6CA1\u57AB\u5E95\u3002\u60A8\u8981\u662F\u60F3\u7EC3\u65B0\u4EBA\u76F4\u8BF4\uFF0C\u4F46\u522B\u6307\u671B\u6211\u4E3B\u52A8\u628A\u9996\u53D1\u8BA9\u51FA\u6765\uFF01\u201D`, `${y}\u7AD9\u5728\u95E8\u53E3\u633A\u5C34\u5C2C\uFF1A\u201C\u54E5\uFF0C\u6211\u6CA1\u60F3\u62A2\u8C01\u7684\u4F4D\u7F6E\uFF0C\u5C31\u60F3\u591A\u8E22\u51E0\u5206\u949F\u3002\u201D`] : [`${years(s2, s2.world.people[a])}\u5C81\u7684${x}\u4E3B\u52A8\u627E\u4E0A\u4F60\uFF1A\u201C\u6211\u5FC3\u91CC\u6709\u6570\uFF0C\u8FD9\u4E2A\u4F4D\u7F6E\u8FDF\u65E9\u5F97\u4EA4\u7ED9${years(s2, s2.world.people[b])}\u5C81\u7684${y}\u3002\u201D`, `${x}\uFF1A\u201C\u8D81\u6211\u8FD8\u5728\u961F\u91CC\uFF0C\u8981\u4E0D\u8FD9\u6BB5\u65F6\u95F4\u7531\u6211\u5E26\u4ED6\u4E00\u8D77\u770B\u8D5B\u524D\u5F55\u50CF\uFF1F\u4E0D\u8FC7\u771F\u4E0A\u4E86\u573A\uFF0C\u6211\u4FE9\u7167\u6837\u51ED\u72B6\u6001\u4E89\u9996\u53D1\u3002\u201D`],
+          choices: [
+            { code: "back_vet", text: `\u7A33\u4F4F\u8001\u5C06\uFF1A\u660E\u786E\u544A\u8BC9\u4E24\u4EBA\uFF0C\u53EA\u8981${x}\u72B6\u6001\u5728\u7EBF\uFF0C\u4E3B\u529B\u6846\u67B6\u4E0D\u52A8` },
+            { code: "pair_handover", text: "\u5B89\u6392\u4E24\u4EBA\u7ED3\u5BF9\u590D\u76D8\u3001\u8F6E\u6362\u51FA\u573A\uFF0C\u8BA9\u8001\u5C06\u5E2E\u65B0\u4EBA\u628A\u5173\u952E\u4ED7\u9876\u8FC7\u6765" },
+            { code: "push_youth", text: "\u76F4\u8A00\u7403\u961F\u8981\u5F80\u524D\u770B\uFF0C\u63A5\u4E0B\u6765\u4F1A\u7ED9\u5E74\u8F7B\u4EBA\u66F4\u591A\u5B9E\u6218\u68C0\u9A8C\u673A\u4F1A" }
+          ]
+        });
+      }
+      if (chosen.type === "selfish_clash") {
+        let { a, b } = d, x = pName(s2, a), y = pName(s2, b);
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "selfish_clash:s1",
+          title: "\u4ED6\u773C\u91CC\u53EA\u6709\u7403\u95E8",
+          a,
+          b,
+          role: "\u6218\u672F\u6469\u64E6",
+          actors: [a, b, staff.coach],
+          lines: [
+            `\u672C\u8D5B\u5B63${x}\u8E22\u4E86 ${L.stats[a].played} \u573A\uFF0C\u52A9\u653B\u6570\u8FD8\u662F 0\u3002\u8BAD\u7EC3\u521A\u7ED3\u675F\uFF0C${y}\u7EC8\u4E8E\u618B\u4E0D\u4F4F\u4E86\u3002`,
+            `${y}\uFF1A\u201C\u6211\u62C9\u7A7A\u5F53\u8DD1\u4E86\u4E09\u5341\u7C73\uFF0C\u4ED6\u5934\u90FD\u4E0D\u62AC\u76F4\u63A5\u95F7\u4E00\u811A\u8FDC\u5C04\uFF01\u6559\u7EC3\uFF0C\u8FD9\u7403\u8FD8\u600E\u4E48\u914D\u5408\uFF1F\u201D`,
+            `${x}\u64E6\u7740\u6C57\u6BEB\u4E0D\u9000\u8BA9\uFF1A\u201C\u6211\u811A\u4E0B\u6709\u89D2\u5EA6\u5F53\u7136\u81EA\u5DF1\u6253\uFF01\u4F20\u8FC7\u53BB\u4E07\u4E00\u505C\u5927\u4E86\u7B97\u8C01\u7684\uFF1F\u201D`
+          ],
+          choices: [
+            { code: "force_pass", text: `\u5F53\u573A\u6572\u6253${x}\uFF1A\u201C\u4E0B\u573A\u773C\u91CC\u5FC5\u987B\u6709\u961F\u53CB\uFF0C\u53EA\u987E\u81EA\u5DF1\u5237\u5C04\u95E8\u5C31\u53BB\u5750\u677F\u51F3\u201D` },
+            { code: "back_instinct", text: `\u66FF${x}\u8BF4\u8BDD\uFF1A\u201C\u524D\u573A\u9700\u8981\u6562\u62C5\u8D23\u8D77\u811A\u7684\u4EBA\uFF0C${y}\u7EE7\u7EED\u8DD1\u7A7A\u5F53\u673A\u4F1A\u81EA\u7136\u6765\u201D` },
+            { code: "drill_combo", text: "\u4E0D\u5224\u8C01\u5BF9\u8C01\u9519\uFF1A\u660E\u5929\u8BAD\u7EC3\u628A\u4E24\u4EBA\u7ED1\u5728\u4E00\u7EC4\u7EC3\u4E8C\u8FC7\u4E00\uFF0C\u7EC3\u987A\u4E3A\u6B62" }
+          ]
+        });
+      }
+      if (chosen.type === "captain_split") {
+        let { a, b } = d, x = pName(s2, a), y = pName(s2, b);
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "captain_split:s1",
+          title: "\u66F4\u8863\u5BA4\u5206\u6210\u4E24\u6D3E",
+          a,
+          b,
+          role: "\u66F4\u8863\u5BA4\u5B9A\u8C03",
+          actors: [a, b, staff.coach],
+          lines: [
+            "\u7403\u961F\u8FD1\u51E0\u8F6E\u6218\u7EE9\u5403\u7D27\uFF0C\u66F4\u8863\u5BA4\u660E\u663E\u8D77\u4E86\u5206\u6B67\u3002",
+            `${x}\u5E26\u5934\u4E3B\u5F20\u52A0\u7EC3\u903C\u62A2\uFF1A\u201C\u8E22\u6210\u8FD9\u6837\u8FD8\u51C6\u70B9\u4E0B\u73ED\uFF0C\u4E0B\u573A\u600E\u4E48\u89C1\u7403\u8FF7\uFF1F\u201D`,
+            `${y}\u7ACB\u523B\u53CD\u9A73\uFF1A\u201C\u5927\u4F19\u513F\u817F\u90FD\u704C\u94C5\u4E86\uFF0C\u518D\u786C\u7EC3\u53EA\u4F1A\u8D8A\u8E22\u8D8A\u50F5\uFF0C\u4E0D\u5982\u653E\u534A\u5929\u5047\u677E\u677E\u5F26\uFF01\u201D`
+          ],
+          choices: [
+            { code: "hard_camp", text: `\u652F\u6301${x}\uFF1A\u7ACB\u523B\u52A0\u7EC3\u4E00\u7EC4\u9AD8\u5F3A\u5EA6\u903C\u62A2\uFF0C\u628A\u7CBE\u6C14\u795E\u62C9\u8D77\u6765` },
+            { code: "relax_reset", text: `\u652F\u6301${y}\uFF1A\u4E0B\u5348\u6539\u653E\u534A\u5929\u5047\uFF0C\u5168\u961F\u6E05\u7A7A\u8111\u5B50\u8F7B\u88C5\u4E0A\u9635` },
+            { code: "players_meeting", text: `\u8BA9${x}\u548C${y}\u7275\u5934\u5F00\u4E8C\u5341\u5206\u949F\u7403\u5458\u95ED\u95E8\u4F1A\uFF0C\u81EA\u5DF1\u628A\u961F\u5185\u58F0\u97F3\u7EDF\u4E00` }
+          ]
+        });
+      }
+      if (chosen.type === "pos_switch") {
+        let { a, b } = d, x = pName(s2, a), curPos = s2.world.people[a]?.primaryPos || POS_NAME[group(s2.world.people[a])];
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "pos_switch:s1",
+          title: "\u6211\u60F3\u6362\u4E2A\u4F4D\u7F6E\u8E22",
+          a,
+          b,
+          role: "\u4F4D\u7F6E\u8BD5\u9A8C",
+          actors: [a, b, staff.coach],
+          lines: [
+            `\u6253${curPos}\u7684${x}\u8BAD\u7EC3\u5B8C\u9B3C\u9B3C\u795F\u795F\u7559\u4E86\u4E0B\u6765\uFF1A\u201C\u6559\u7EC3\uFF0C\u6211\u618B\u4E86\u597D\u51E0\u573A\uFF0C\u5176\u5B9E\u6211\u89C9\u5F97\u81EA\u5DF1\u524D\u63D2\u548C\u89C6\u91CE\u6BD4\u7EAF\u5B88\u4F4D\u7F6E\u5F3A\u591A\u4E86\u3002\u201D`,
+            `${x}\uFF1A\u201C\u4E0B\u573A\u80FD\u4E0D\u80FD\u653E\u6211\u591A\u5F80\u524D\u63D0\u4E00\u683C\u8BD5\u8BD5\uFF1F\u5B9E\u5728\u4E0D\u884C\u6211\u518D\u4E56\u4E56\u56DE\u6765\u3002\u201D`
+          ],
+          choices: [
+            { code: "try_it", text: "\u51C6\u4E86\uFF01\u8BAD\u7EC3\u5148\u6F14\u7EC3\u4ED6\u524D\u63D2\u5957\u8DEF\uFF0C\u4E0B\u573A\u4E34\u573A\u770B\u5C40\u52BF\u7ED9\u4ED6\u81EA\u7531\u5EA6" },
+            { code: "stay_put", text: "\u6309\u4F4F\u4ED6\u7684\u8111\u6D1E\uFF1A\u201C\u7403\u961F\u73B0\u5728\u6700\u9700\u8981\u4F60\u628A\u672C\u804C\u9489\u6B7B\uFF0C\u522B\u4E71\u8DD1\u4F4D\u201D" }
+          ]
+        });
+      }
+      if (chosen.type === "press_leak") {
+        let { a, b } = d, x = pName(s2, a), y = pName(s2, b);
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "press_leak:s1",
+          title: "\u9996\u53D1\u540D\u5355\u600E\u4E48\u4E0A\u4E86\u62A5\u7EB8",
+          a,
+          b,
+          role: "\u5A92\u4F53\u98CE\u6CE2",
+          actors: [a, b, staff.assistant, staff.coach],
+          lines: [
+            "\u8D5B\u524D\u4E24\u5929\uFF0C\u672C\u5730\u4F53\u80B2\u5C0F\u62A5\u5C45\u7136\u7CBE\u51C6\u767B\u51FA\u4E86\u54B1\u4EEC\u6628\u5929\u95ED\u95E8\u5408\u7EC3\u7684\u5B9A\u4F4D\u7403\u5957\u8DEF\u3002",
+            `${x}\u76B1\u7709\uFF1A\u201C\u8BAD\u7EC3\u573A\u5C31\u54B1\u4EEC\u81EA\u5DF1\u4EBA\uFF0C\u8C01\u5634\u8FD9\u4E48\u677E\uFF1F\u201D\u3000${y}\u8038\u8038\u80A9\uFF1A\u201C\u522B\u770B\u6211\uFF0C\u6211\u8FDE\u6211\u5988\u90FD\u6CA1\u544A\u8BC9\u3002\u201D`,
+            `\u52A9\u6559${astName}\u95EE\u4F60\u8981\u4E0D\u8981\u7ACB\u523B\u8FFD\u67E5\u5230\u5E95\u3002`
+          ],
+          choices: [
+            { code: "lock_down", text: "\u7ACB\u523B\u4E25\u67E5\uFF1A\u8D5B\u524D\u4E24\u5929\u8BAD\u7EC3\u573A\u6536\u624B\u673A\u3001\u52A0\u5F3A\u95ED\u95E8\u7BA1\u7406" },
+            { code: "smoke_screen", text: "\u5C06\u8BA1\u5C31\u8BA1\uFF1A\u660E\u5929\u6545\u610F\u7EC3\u4E00\u5957\u5047\u9635\u578B\u653E\u51FA\u53BB\u6643\u70B9\u5BF9\u624B" },
+            { code: "cool_down", text: "\u6309\u4E0B\u4E0D\u8868\uFF1A\u522B\u5728\u961F\u91CC\u641E\u4E92\u76F8\u731C\u7591\uFF0C\u4E13\u6CE8\u628A\u7403\u8E22\u8D62" }
+          ]
+        });
+      }
+      if (chosen.type === "cup_priority") {
+        let { a, b } = d, x = pName(s2, a);
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "cup_priority:s1",
+          title: "\u676F\u8D5B\u62FC\u4E0D\u62FC\u4E3B\u529B",
+          a,
+          b,
+          role: "\u53CC\u7EBF\u6289\u62E9",
+          actors: [a, b, staff.coach],
+          lines: [
+            `\u676F\u8D5B\u6DD8\u6C70\u8D5B\u5C31\u5728\u773C\u524D\u3002${x}\u4EE3\u8868\u51E0\u4E2A\u4E3B\u529B\u6765\u627E\u4F60\uFF1A\u201C\u6559\u7EC3\uFF0C\u8054\u8D5B\u6F2B\u957F\uFF0C\u676F\u8D5B\u4E00\u5171\u5C31\u51E0\u573A\u5C31\u80FD\u6478\u5230\u51A0\u519B\u5956\u676F\uFF0C\u54B1\u4EEC\u522B\u8F6E\u6362\u4E86\uFF0C\u5168\u4E3B\u529B\u5E72\u5427\uFF01\u201D`,
+            `\u8463\u4E8B\u957F${boardName}\u5374\u53D1\u6765\u5907\u5FD8\uFF1A\u201C\u522B\u5FD8\u4E86\u8463\u4E8B\u4F1A\u8003\u6838\u7684\u662F\u8054\u8D5B\u524D ${s2.world.clubs[c].target} \u540D\uFF0C\u676F\u8D5B\u62FC\u4F24\u4E86\u4E3B\u529B\u8054\u8D5B\u600E\u4E48\u529E\uFF1F\u201D`
+          ],
+          choices: [
+            { code: "go_cup", text: "\u7AD9\u5728\u7403\u5458\u8FD9\u8FB9\uFF1A\u5956\u676F\u673A\u4F1A\u96BE\u5F97\uFF0C\u676F\u8D5B\u7167\u6837\u5168\u4E3B\u529B\u51B2\u5230\u5E95" },
+            { code: "keep_league", text: "\u7A33\u4F4F\u5927\u76D8\uFF1A\u5148\u4FDD\u8054\u8D5B\u4F53\u80FD\u548C\u6392\u540D\uFF0C\u676F\u8D5B\u8BE5\u8F6E\u6362\u8FD8\u5F97\u8F6E\u6362" }
+          ]
+        });
+      }
+      if (chosen.type === "youth_challenge") {
+        let { a, b, yId } = d, x = pName(s2, a), yName = pName(s2, yId);
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "youth_challenge:s1",
+          title: "\u88AB\u9752\u5E74\u961F\u5C0F\u5B69\u8FC7\u9EBB\u4E86",
+          a,
+          b,
+          role: "\u9752\u8BAD\u5BF9\u6297",
+          payload: { youthName: yName },
+          actors: [a, b, staff.coach],
+          lines: [
+            `\u4ECA\u5929\u62C9\u672C\u961F\u9752\u5E74\u961F\u7684 5 \u540D\u5C0F\u5C06\u51D1\u5206\u7EC4\u5BF9\u6297\uFF0C18 \u5C81\u7684${yName}\u5C45\u7136\u8FDE\u7740\u4E24\u6B21\u7A7F\u88C6\u8FC7\u6389\u4E00\u7EBF\u961F\u4E3B\u529B${x}\uFF0C\u8FD8\u515C\u8FDB\u4E00\u811A\u4E16\u754C\u6CE2\uFF01`,
+            `\u573A\u8FB9\u4E00\u7247\u8D77\u54C4\u58F0\uFF0C${x}\u8138\u4E0A\u6302\u4E0D\u4F4F\uFF0C\u4E0B\u573A\u65F6\u51B7\u7740\u8138\u76F4\u5954\u66F4\u8863\u5BA4\u3002\u52A9\u6559${astName}\u95EE\u4F60\u600E\u4E48\u62FF\u634F\u8FD9\u6C14\u6C1B\u3002`
+          ],
+          choices: [
+            { code: "praise_kid", text: `\u5F53\u4F17\u5938\u5956\u9752\u5E74\u961F${yName}\uFF1A\u201C\u660E\u5E74\u9009\u79C0\u8C01\u6562\u8BF4\u4ED6\u4E0D\u884C\uFF1F\u4E00\u7EBF\u961F\u8C01\u677E\u61C8\u5C31\u7B49\u7740\u88AB\u62A2\u4F4D\u7F6E\uFF01\u201D` },
+            { code: "protect_vet", text: `\u7B11\u7740\u6253\u5706\u573A\u7ED9${x}\u7559\u9762\u5B50\uFF1A\u201C\u961F\u5185\u70ED\u8EAB\u4E0D\u8BA1\u5206\uFF0C\u771F\u672C\u4E8B\u7559\u5230\u5468\u672B\u6B63\u5F0F\u8054\u8D5B\u770B\u201D` }
+          ]
+        });
+      }
+      if (chosen.type === "bonus_dispute") {
+        let { a, b } = d, x = pName(s2, a), y = pName(s2, b);
+        return emitEvent(L, s2, {
+          day,
+          kind: "agenda",
+          arc: "bonus_dispute:s1",
+          title: "\u96F6\u5C01\u7684\u529F\u52B3\u5F52\u8C01",
+          a,
+          b,
+          role: "\u66F4\u8863\u5BA4\u516C\u5E73",
+          actors: [a, b, staff.coach],
+          lines: [
+            `\u6700\u8FD1\u8D62\u7403\u6D77\u62A5\u548C\u8D5B\u540E\u96C6\u9526\u91CC\uFF0C\u5341\u5F20\u6709\u4E5D\u5F20\u90FD\u662F\u524D\u950B${y}\u5E86\u795D\u7684\u955C\u5934\u3002\u540E\u536B${x}\u618B\u7740\u5634\u627E\u4E0A\u95E8\u3002`,
+            `${x}\uFF1A\u201C\u6211\u4EEC\u5728\u540E\u9762\u5835\u62A2\u773C\u62FC\u5230\u62BD\u7B4B\uFF0C\u7ED3\u679C\u6BCF\u6B21\u590D\u76D8\u548C\u961F\u62A5\u90FD\u53EA\u5439\u8FDB\u7403\u7684\u3002\u4E0B\u56DE\u662F\u4E0D\u662F\u975E\u5F97\u6211\u4EEC\u540E\u536B\u5012\u94A9\u7834\u95E8\u624D\u80FD\u4E0A\u955C\uFF1F\u201D`
+          ],
+          choices: [
+            { code: "feature_def", text: "\u5F53\u573A\u5B9A\u89C4\u77E9\uFF1A\u4EE5\u540E\u590D\u76D8\u548C\u961F\u62A5\u5934\u7248\u5148\u653E\u5173\u952E\u89E3\u56F4\u548C\u96F6\u5C01\u914D\u5408" },
+            { code: "mutual_pick", text: `\u8BA9\u524D\u950B${y}\u548C\u540E\u536B${x}\u4EE5\u540E\u8D5B\u540E\u4E92\u76F8\u7ED9\u5BF9\u65B9\u9009\u201C\u5168\u573A\u6700\u786C\u4E00\u7403\u201D` }
+          ]
+        });
+      }
+    }
+  }
+  let special = trySpecialLifeEvent(L, s2, day, staff, R, {
+    ids,
+    pName,
+    playerTraits,
+    rel5,
+    shiftRel,
+    addLedger,
+    recordEvent: (life, state, spec) => emitEvent(life, state, { ...spec, role: "\u573A\u5916\u8DA3\u95FB" }),
+    chooseFn: null
+  });
+  return special || null;
+}
+function tryShortMoment(L, s2, day, staff) {
+  if (L.seasonShorts >= 10 || day - L.lastShortDay < 8 || day < 4 || day > 114) return null;
+  let c = s2.club, ids = s2.world.clubs[c].shirts, R = rng(s2.world.seed, "short", s2.season, day);
+  if (R() > 0.48) return null;
+  let lastM = L.recentMatches.at(-1) || { oppName: "\u5BF9\u624B", gf: 1, ga: 1, lost: !1, lineup: [] }, candidates = SHORT_BANK.filter((item) => item.cond(L) && !L.usedJokes.slice(-50).includes(item.id));
+  if (candidates.length || (candidates = SHORT_BANK.filter((item) => item.cond(L) && !L.usedJokes.slice(-16).includes(item.id))), candidates.length || (candidates = SHORT_BANK.filter((item) => item.cond(L))), !candidates.length) return null;
+  let chosen = pick(candidates, R);
+  L.usedJokes.push(chosen.id), L.usedJokes.length > 64 && L.usedJokes.shift();
+  let gks = ids.filter((id2) => group(s2.world.people[id2]) === 0), outfield = ids.filter((id2) => group(s2.world.people[id2]) !== 0), a, b;
+  chosen.needGkA && gks.length ? (a = gks[0], b = pick(outfield, R) || ids.find((id2) => id2 !== a)) : chosen.needGkB && gks.length ? (b = gks[0], a = pick(outfield, R) || ids.find((id2) => id2 !== b)) : (a = pick(outfield.length ? outfield : ids, R), b = pick(ids.filter((id2) => id2 !== a), R));
+  let built = chosen.build(pName(s2, a), pName(s2, b), lastM, s2, staff, pName);
+  return emitEvent(L, s2, {
+    day,
+    kind: "short",
+    arc: "short:" + chosen.id,
+    title: built.title,
+    a,
+    b,
+    role: "\u66F4\u8863\u5BA4\u65E5\u5E38",
+    actors: [a, b],
+    lines: built.lines,
+    choices: []
   });
 }
-function closeLife(L, s2) {
-  for (let id2 of L.open) {
-    let e = L.history[id2 - 1];
-    if (e.k === "\u5A5A\u793C") throw Error("missing fixture");
-    e.follow = "\u8D5B\u5B63\u7ED3\u675F\u524D\u6CA1\u6709\u8DB3\u591F\u7684\u540E\u7EED\u51FA\u573A\u8BB0\u5F55\uFF0C\u4E0D\u5224\u5931\u7EA6\u3002", delete L.people[e.a].chance;
+function stepAgendaDay(L, s2, day) {
+  let staff = ensureStaffEntities(s2, L), follow = tryAgendaFollowUp(L, s2, day, staff);
+  if (follow) return follow;
+  if (day - L.lastEventDay >= 4) {
+    let dec = tryOpenDecisionEvent(L, s2, day, staff);
+    if (dec) return dec;
+    let sh = tryShortMoment(L, s2, day, staff);
+    if (sh) return sh;
   }
-  if (L.open = [], L.calls.length) throw Error("lost callback");
-  for (let p of Object.values(L.people))
-    p.rest = 0, delete p.out;
+  return null;
 }
-function reviewLife(L, s2) {
-  for (let e of L.history) if (e.review && !e.follow && e.year < s2.season) {
-    let dest = s2.world.clubs.find((t) => t.shirts.includes(e.a)), ct = s2.world.contracts[e.a];
-    if (dest?.id === e.c && e.k === "\u8F6C\u4F1A" && ct?.until >= s2.season && L.people[e.a].release?.end >= s2.season) continue;
-    e.follow = dest?.id === e.c ? "\u65B0\u5B63\u4ECD\u5728\u539F\u961F\uFF0C\u5408\u540C\u81F3\u7B2C" + ct.until + "\u5B63\u3002" : dest ? "\u65B0\u5B63\u6CE8\u518C\u5728" + dest.name + "\u3002" : "\u65B0\u8D5B\u5B63\u672A\u5728\u8054\u8D5B\u540D\u5355\u4E2D\u3002", e.reviewYear = s2.season;
-  }
+function answerAgendaEvent(L, s2, id2, j) {
+  if (!L || L.note || L.queue[0]?.id !== id2 || !Number.isInteger(j) || j < 0 || j >= L.queue[0].choices.length)
+    throw Error("\u8BE5\u51B3\u5B9A\u5DF2\u66F4\u65B0");
+  let e = L.queue.shift();
+  return e.answerIndex = j, e.answer = e.choices[j], e.result = applyChoice(L, s2, e, j), delete e.payload, L.serial++, L.history.push(e), L.note = e.id, e;
 }
-function dayLife(L, s2, d, H, choose2) {
-  let T = s2.season * 130 + d;
-  for (let item of L.calls.filter((it) => it.due === d)) {
-    let prev = L.history[item.parent - 1], { a, b, c } = prev;
-    if (!s2.world.clubs[c].shirts.includes(a) || !s2.world.clubs[c].shirts.includes(b) || item.k === "\u5151\u73B0" && !L.people[a].scars[prev.coach]) continue;
-    let k = item.k;
-    k === "\u7834\u51B0" && rel(s2, a, b) > 0 || decide(L, s2, scene(L, s2, c, k, a, b, d, H[a], rng(prev.id, T), prev), choose2);
-  }
-  if (L.calls = L.calls.filter((it) => it.due > d), !(d >= 119))
-    for (let t of s2.world.clubs) {
-      if (L.focus != null && L.focus !== t.id) continue;
-      let c = t.id, team2 = roster(s2, c), R = rng(s2.world.seed, "daily", T, c), booked = t.shirts.some((a) => L.people[a].out), tomorrow = s2.weeks.find((w) => matchDay(w) === d + 1), f = tomorrow?.games.find((g) => g.away != null && [g.home, g.away].includes(c));
-      for (let p of team2) {
-        let a = p.id, A = L.people[a], h = H[a], age2 = years(s2, p);
-        if (L.book?.year === s2.season && L.book.leads.includes(a) && T - (L.lastChapter?.[a] ?? -999) < 8 || A.lastAction > T - 5 || A.chance || A.out || !h) continue;
-        let ok = (k2, n = 180) => T - (L.last[a + "@" + k2] ?? -999) > n, can = (k2) => T - (L.last[c + "#" + k2] ?? -999) > 43 && ok(k2), k, bs = team2.filter((v) => v !== p && L.people[v.id].lastAction < T - 3 && !L.people[v.id].out);
-        if (!bs.length) continue;
-        if (h.gone && d <= 18 && can("\u544A\u522B") && R() < 0.055) k = "\u544A\u522B";
-        else if (h.latest === d - 1 && h.prevGoals > 0 && can("\u95EA\u5149") && R() < (h.prevGoals >= 3 ? 0.34 : h.now.goals === 1 ? 0.09 : 0.032)) k = "\u95EA\u5149";
-        else if (h.latest === d - 1 && group(p) === 3 && h.dry >= 5 && can("\u4F4E\u8C37") && R() < 0.38) k = "\u4F4E\u8C37";
-        else if (h.latest === d - 1 && h.streak >= 6 && can("\u8EAB\u4F53") && R() < 0.072) k = "\u8EAB\u4F53";
-        else if (d > 28 && d < 108 && h.last.length >= 5 && (!L.queue || s2.weeks.filter((w) => w.kind === "league" && matchDay(w) >= d && w.games.some((g) => !g.result && [g.home, g.away].includes(c))).length >= 2) && h.last.slice(-5).filter((r) => r.g).length <= 2 && can("\u673A\u4F1A") && R() < 0.013 + 4e-3 * A.firm) k = "\u673A\u4F1A";
-        else if (d > 63 && s2.world.contracts[a].until === s2.season && !retiring(s2, p) && can("\u7EED\u7EA6") && R() < 0.014 - 2e-3 * A.aim && !A.release) k = "\u7EED\u7EA6";
-        else if (f && d > 0 && !booked && !t.shirts.some((id2) => L.people[id2].out) && !A.weddings && age2 >= 22 && age2 <= 36 && group(p) !== 0 && !ban(s2, tomorrow.kind, c, a) && can("\u5A5A\u793C") && R() < 82e-5) {
-          let dest = f.home === c ? f.away : f.home;
-          h.next = { id: f.id, other: s2.world.clubs[dest].name, name: tomorrow.kind === "league" ? "\u8054\u8D5B" : "\u676F\u8D5B" }, k = "\u5A5A\u793C";
-        } else if (age2 >= 32 && can("\u4EA4\u68D2") && R() < 3e-3) k = "\u4EA4\u68D2";
-        else if (R() < 15e-4 && (k = take(["\u7269\u54C1", "\u7269\u54C1", "\u7269\u54C1", "\u7269\u54C1", "\u805A\u9910", "\u5174\u8DA3", "\u516C\u76CA", "\u5BB6\u4E8B", "\u91C7\u8BBF"], R), !ok(k, k === "\u7269\u54C1" ? 200 : 320) || T - (L.last[c + "#" + k] ?? -999) < (k === "\u7269\u54C1" ? 22 : 45) || k === "\u5BB6\u4E8B" && f || k === "\u805A\u9910" && tomorrow))
-          continue;
-        if (!k || (k === "\u4EA4\u68D2" && (bs = bs.filter((v) => years(s2, v) <= 22 && group(v) === group(p))), k === "\u673A\u4F1A" && (bs = bs.filter((v) => group(v) === group(p))), !bs.length)) continue;
-        let fresh = bs.filter((v) => !A.meet.slice(-4).some((id2) => L.history[id2 - 1].k === k && L.history[id2 - 1].actors.includes(v.id)));
-        fresh.length && (bs = fresh);
-        let b = take(bs, R).id, e = scene(L, s2, c, k, a, b, d, h, R);
-        L.last[c + "#" + k] = T, decide(L, s2, e, choose2);
-      }
-    }
-}
-
-// src/game/competition/director-events.js
-function draw(key2) {
-  let z = 2166136261;
-  for (let c of String(key2)) z = Math.imul(z ^ c.charCodeAt(0), 16777619);
-  return z ^= z >>> 16, z = Math.imul(z, 2146121005), z ^= z >>> 15, z = Math.imul(z, 2221713035), z ^= z >>> 16, (z >>> 0) / 4294967296;
-}
-var say = (id2, text) => ({ id: id2, text }), move = (code, text, result) => ({ code, text, result }), weight = (a, score2) => {
-  let win, n = -1 / 0;
-  for (let v of a) {
-    let s2 = score2(v);
-    s2 > n && (win = v, n = s2);
-  }
-  return win;
-}, bound = (v) => Math.min(0.94, Math.max(0.07, v));
-function room(b, F, date) {
-  let { seed, team: team2, y, people, coach, squad } = F, ids = Object.keys(squad).filter((i) => squad[i][0] === team2 && people[i] && !people[i].out), D = b.stagecraft ??= { used: {}, ties: {}, log: [], serial: 0 };
-  if (D.year !== y) {
-    D.year = y, D.series = [], D.briefs = [], D.warm = 0, D.cast = [], D.medium = [], D.recent = [], D.log = D.log.filter((x) => y - x.y < 5);
-    for (let [k, v] of Object.entries(D.used)) y - v > 12 && delete D.used[k];
-  }
-  let rnd = (k) => draw([seed, y, team2, date, k].join("|")), name = (i) => people[i]?.name || F.names[i] || b.people[i]?.name, rel2 = (i, j) => F.rel(i, j) || 0, age2 = (i) => squad[i]?.[2], role = (i) => squad[i]?.[1], last = (k) => y - (D.used[k] ?? -99), take2 = (list3, key2, f = (v) => v[0], gap = 5) => weight(list3, (v) => rnd(key2 + ":" + f(v)) * 2 - Math.max(0, gap - last(key2 + "/" + f(v))) * 3), remember2 = (k, v) => D.used[k + "/" + v] = y, castScore = (i, k) => rnd(k + i) * 3 - (D.cast.slice(-3).includes(i) ? 6 : 0) - D.cast.filter((x) => x === i).length * 1.25, side = (a, goal = "rival", except = []) => weight(ids.filter((i) => i !== a && !except.includes(i)), (i) => {
-    let p = people[i], same = role(i) === role(a);
-    return castScore(i, goal + a) + (goal === "ally" ? rel2(a, i) * 1.6 + p.care * 0.33 : goal === "rival" ? -rel2(a, i) + (same ? 1 : 0) + p.firm * 0.36 : p.direct * 0.33);
-  }), staff = [F.fan, F.assistant, F.chair, F.doctor];
-  return { D, F, b, ids, staff, coach, rnd, name, rel: rel2, age: age2, role, last, take: take2, remember: remember2, castScore, side, P: (id2) => people[id2], date };
-}
-function mark(C, key2, a, z) {
-  let { D, remember: remember2 } = C;
-  D.serial++, D.cast.push(a, z), D.recent.push(key2), remember2("story", key2);
-}
-function evidence(C, m) {
-  let { b, F, ids, D, age: age2, role, name: N, rnd, castScore, last } = C, at = (i) => m.us.find((r) => r[0] === i), ns = [], add = (i, k, text, base, goals, who2 = null, source = null) => {
-    if (!ids.includes(i)) return;
-    let A = C.P(i), urgency = base + castScore(i, "case") + rnd(k + i) * 2.4 - (D.series.some((v) => v.a === i) ? 10 : 0) - (D.series.some((v) => v.fact === k) ? 7 : 0) - (last("lead/" + k) < 2 ? 2.2 : 0);
-    ns.push({ i, k, text, urgency, goals, who: who2, source });
-  };
-  for (let a of ids) {
-    let p = b.people[a], n = N(a), r = at(a), q = b.inYear[a], g = r?.[1] || 0;
-    !r && p.apps.length >= 3 && p.apps.slice(-3).every((v) => !v) && add(a, "missing", n + "\u8FDE\u7EED\u4E09\u573A\u6CA1\u51FA\u573A\u3002", 4.8, ["attention", "proof", "defy"]), !r && q.matches > 0 && add(a, "dropped", n + "\u672C\u5B63\u5DF2\u7ECF\u8E22\u4E86" + q.matches + "\u573A\uFF0C\u8FD9\u573A\u6CA1\u4E0A\u3002", 3, ["proof", "defy", "freedom"]), r && p.apps.length >= 3 && p.apps.slice(-3, -1).every((v) => !v) && add(a, "return", n + "\u8FDE\u7740\u4E24\u573A\u6CA1\u4E0A\uFF0C\u4ECA\u5929\u7EC8\u4E8E\u8E22\u4E0A\u4E86\u3002", 5, ["attention", "proof", "luck"]), g && role(a) === 3 && p.priorDry >= 4 && add(a, "dry", n + "\u6B64\u524D\u8FDE\u7EED" + p.priorDry + "\u6B21\u51FA\u573A\u6CA1\u8FDB\u7403\uFF0C\u4ECA\u5929\u6253\u7834\u4E86\u8FDB\u7403\u8352\u3002", 6, ["luck", "defy", "credit"]), g && p.oldOpp?.[m.op] && add(a, "nemesis", n + "\u53C8\u653B\u7834\u4E86" + F.clubs[m.op] + "\u7684\u7403\u95E8\uFF0C\u4E0A\u56DE\u662F\u5728\u7B2C" + p.oldOpp[m.op].y + "\u5B63\u3002", 5, ["attention", "defy", "credit"]), g && p.g === g && add(a, "first", n + "\u4ECA\u5929\u7B2C\u4E00\u6B21\u5728\u4F60\u624B\u4E0B\u8FDB\u7403\u3002", 5.5, ["credit", "luck", "attention"]), g >= 2 && add(a, "many", n + "\u4ECA\u5929\u4E00\u573A\u8FDB\u4E86" + g + "\u4E2A\u3002", 5.4, ["credit", "attention", "luck"]), g && add(a, "score", n + "\u4ECA\u5929\u4E3A\u7403\u961F\u8FDB\u4E86" + g + "\u7403\u3002", 3.9, ["attention", "credit", "freedom"]), r?.[2] && add(a, "pass", n + "\u4ECA\u5929\u9001\u51FA\u4E86" + r[2] + "\u6B21\u52A9\u653B\u3002", 4.2, ["credit", "proof", "freedom"]), r && role(a) === 3 && p.dry >= 4 && add(a, "striker", n + "\u5DF2\u7ECF\u8FDE\u7EED" + p.dry + "\u6B21\u51FA\u573A\u6CA1\u8FDB\u7403\u4E86\u3002", 4.9, ["proof", "defy", "luck"]), r && role(a) === 0 && add(a, m.g[1] ? "leak" : "clean", n + "\u4ECA\u5929\u5B88\u95E8\uFF0C\u7403\u961F" + (m.g[1] ? "\u4E22\u4E86" + m.g[1] + "\u7403\u3002" : "\u4E00\u7403\u6CA1\u4E22\u3002"), 4, m.g[1] ? ["proof", "luck", "defy"] : ["credit", "luck", "freedom"]), r && p.matches % 25 === 0 && add(a, "record", "\u8FD9\u662F" + n + "\u5728\u4F60\u624B\u4E0B\u7B2C" + p.matches + "\u6B21\u51FA\u573A\u3002", 7, ["credit", "attention", "freedom"]), r && p.matches === 1 && add(a, "new", age2(a) + "\u5C81\u7684" + n + "\u7B2C\u4E00\u6B21\u4E3A\u4F60\u51FA\u573A\u3002", 4.5, ["attention", "proof", "luck"]), r && q.matches >= 4 && q.matches >= b.games.length * 0.65 && add(a, "regular", n + "\u5DF2\u7ECF\u51FA\u573A" + q.matches + "\u6B21\uFF0C\u672C\u8D5B\u5B63\u7403\u961F\u4E00\u5171\u8E22\u4E86" + b.games.length + "\u573A\u3002", 2, ["freedom", "credit", "attention"]), r && add(a, "age", n + "\u5728\u4ECA\u5929\u7684\u8D5B\u540E\u627E\u5230\u4E86\u4F60\u3002", 0.25, ["freedom", "proof", "attention"]);
-  }
-  for (let d of b.draft) {
-    let g = m.them.find((r) => r[0] === d.id)?.[1];
-    d.y >= F.y || !g || !at(d.a) || add(d.a, "draft", "\u7B2C" + d.y + "\u5B63\u9009\u79C0\u65F6\uFF0C\u4F60\u9009\u4E86" + N(d.a) + "\uFF0C\u540C\u8F6E\u6CA1\u9009" + N(d.id) + "\u3002\u4ECA\u5929" + N(d.id) + "\u66FF\u5BF9\u624B\u8FDB\u4E86" + g + "\u7403\u3002", 11, ["defy", "proof"]);
-  }
-  for (let v of F.acts.slice(-30))
-    v.k === "\u673A\u4F1A" && last("promise/" + v.y + "-" + v.a) > 10 && v.fo?.includes("\u6559\u7EC3\u5931\u7EA6") && at(v.a) && add(v.a, "promise", "\u7B2C" + v.y + "\u5B63\uFF0C\u4F60\u6CA1\u5151\u73B0\u7ED9" + N(v.a) + "\u7684\u51FA\u573A\u627F\u8BFA\u3002\u4ECA\u5929\u4ED6\u4E0A\u573A\u4E86\u3002", 7, ["defy", "proof"], null, v.y), v.k === "\u7269\u54C1" && last("resent/" + v.y + "-" + v.a) > 10 && v.fight && ids.includes(v.b) && ids.includes(v.a) && v.a !== v.b && C.rel(v.a, v.b) <= 0 && add(v.a, "resent", "\u7B2C" + v.y + "\u5B63\uFF0C" + N(v.a) + "\u548C" + N(v.b) + "\u66FE\u4E3A" + (v.item || "\u4E00\u4EF6\u79C1\u4EBA\u7269\u54C1") + "\u52A8\u8FC7\u624B\u3002\u4E24\u4EBA\u5230\u73B0\u5728\u90FD\u4E0D\u4EB2\u8FD1\u3002", 6, ["defy", "proof"], v.b, v.y);
-  for (let u of D.log.filter((v) => !v.spent && v.y < F.y && ids.includes(v.loser) && ids.includes(v.winner)))
-    C.rel(u.loser, u.winner) > 0 || !at(u.loser) || add(u.loser, "grudge", "\u7B2C" + u.y + "\u5B63\uFF0C" + N(u.loser) + "\u8F93\u7ED9" + N(u.winner) + "\uFF0C\u6309\u7EA6" + u.penalty + "\u3002\u4ECA\u5929\u4E24\u4EBA\u53C8\u5728\u66F4\u8863\u5BA4\u78B0\u4E0A\u4E86\u3002", 7.7, ["defy", "proof"], u.winner);
-  return ns;
-}
-var proposals = [
-  ["age regular", "visibility", "\u8C01\u5728\u558A\u6211", "audio", "\u6211\u60F3\u8C03\u4E00\u4E0B\u4ECA\u5929\u7684\u573A\u8FB9\u5F55\u97F3\u3002\u70ED\u8EAB\u65F6\u6709\u4EBA\u4E00\u76F4\u558A\u6211\u7684\u5168\u540D\uFF0C\u8FDE\u6211\u5C0F\u540D\u90FD\u77E5\u9053\u3002"],
-  ["age regular", "visibility", "\u66F4\u8863\u5BA4\u7684\u56DE\u58F0", "audio", "\u6211\u5728\u66F4\u8863\u5BA4\u8BD5\u5531\u4E86\u4E24\u53E5\uFF0C\u600E\u4E48\u521A\u624D\u7403\u8FF7\u5728\u901A\u9053\u91CC\u63A5\u7740\u5531\u4E86\u4E0B\u53BB\uFF1F\u80FD\u67E5\u67E5\u9EA6\u514B\u98CE\u5417\uFF1F"],
-  ["regular age", "credit", "\u978B\u5E95\u7684\u7B7E\u540D", "auction", "\u6211\u60F3\u628A\u4ECA\u5929\u7A7F\u7684\u978B\u62CD\u5356\u505A\u516C\u76CA\u3002\u7403\u8FF7\u8981\u6211\u7B7E\u5728\u978B\u5E95\uFF0C\u8BF4\u6015\u522B\u4EBA\u7A7F\u3002"],
-  ["age regular", "visibility", "\u5168\u961F\u7684\u8868\u60C5\u5305", "auction", "\u6709\u4EBA\u60F3\u4E70\u6211\u4ECA\u5929\u90A3\u5F20\u6253\u54C8\u6B20\u7684\u7167\u7247\u505A\u8868\u60C5\u5305\u3002\u6211\u80FD\u62FF\u5B83\u7ED9\u7403\u8FF7\u4F1A\u7B79\u70B9\u94B1\u5417\uFF1F"],
-  ["regular age", "rest", "\u4E00\u8DEF\u65E0\u58F0", "trip", "\u4ECA\u5929\u56DE\u7A0B\u5927\u5DF4\u8BA9\u6211\u9009\u4E00\u6B21\u97F3\u4E50\u884C\u5417\uFF1F\u6211\u51C6\u5907\u4E86\u4E00\u5F20\u4E13\u8F91\uFF0C\u5168\u662F\u96E8\u58F0\u3002"],
-  ["age regular", "rest", "\u8F66\u7A97\u4E0A\u7684\u8DEF\u7EBF", "trip", "\u56DE\u7A0B\u60F3\u8BF7\u53F8\u673A\u7ED5\u4E00\u4E0B\u8DEF\u3002\u76F4\u8D70\u662F\u5BF9\u624B\u7684\u7403\u8FF7\u9152\u5427\uFF0C\u6211\u7A7F\u8FD9\u8EAB\u8863\u670D\u8FC7\u53BB\u4E0D\u592A\u65B9\u4FBF\u3002"],
-  ["age regular", "repair", "\u955C\u5B50\u91CC\u7684\u53F7\u7801", "print", "\u6211\u60F3\u7ED9\u81EA\u5DF1\u7684\u8BAD\u7EC3\u80CC\u5FC3\u5370\u4E2A\u53CD\u8FC7\u6765\u7684\u53F7\u7801\uFF0C\u8FD9\u6837\u770B\u955C\u5B50\u7EC3\u52A8\u4F5C\u624D\u987A\u773C\u3002"],
-  ["regular age", "credit", "\u8D70\u4E22\u7684\u6D17\u8863\u888B", "print", "\u80FD\u5728\u6211\u7684\u6D17\u8863\u888B\u4E0A\u5370\u4E2A\u5927\u5934\u50CF\u5417\uFF1F\u4ECA\u5929\u7B2C\u4E09\u4E2A\u4EBA\u8DDF\u6211\u8BF4\u4ED6\u62FF\u9519\u4E86\u3002"],
-  ["age regular", "visibility", "\u5C0F\u53F7\u7403\u8863", "gift", "\u80FD\u628A\u4ECA\u5929\u7684\u7403\u8863\u7ED9\u573A\u5916\u90A3\u4E2A\u4E3E\u724C\u7684\u5C0F\u5B69\u5417\uFF1F\u4ED6\u7684\u724C\u5B50\u6BD4\u4ED6\u672C\u4EBA\u8FD8\u9AD8\u3002"],
-  ["regular age", "rest", "\u88AB\u76EF\u4E0A\u7684\u9760\u6795", "gift", "\u6211\u60F3\u62FF\u4E00\u53EA\u5927\u5DF4\u4E0A\u7684\u961F\u5FBD\u9760\u6795\u56DE\u5BB6\u3002\u8D5B\u540E\u6211\u5728\u8F66\u4E0A\u6BD4\u5728\u5BB6\u91CC\u7761\u5F97\u719F\u3002"],
-  ["age regular", "visibility", "\u8BA4\u9519\u4EBA", "correction", "\u573A\u5916\u6709\u7403\u8FF7\u7BA1\u6211\u53EB\u961F\u53CB\u7684\u540D\u5B57\uFF0C\u8FD8\u8981\u6211\u7B7E\u5728\u4ED6\u7167\u7247\u4E0A\u3002\u80FD\u5E2E\u6211\u6F84\u6E05\u4E00\u4E0B\u5417\uFF1F"],
-  ["age regular", "visibility", "\u6211\u6CA1\u9000\u5F79", "correction", "\u4ECA\u5929\u7403\u8FF7\u95EE\u6211\u9000\u5F79\u540E\u7684\u751F\u6D3B\u600E\u4E48\u6837\u3002\u6211\u624D\u53D1\u73B0\u5C55\u9986\u628A\u6211\u653E\u8FDB\u4E86\u540D\u5BBF\u5899\u3002\u80FD\u628A\u6211\u6458\u4E0B\u6765\u5417\uFF1F"],
-  ["pass", "credit", "\u52A9\u653B\u6536\u636E", "print", "\u6BCF\u9001\u4E00\u6B21\u52A9\u653B\u5C31\u7ED9\u6211\u5370\u5F20\u6536\u636E\u5427\u3002\u4E0B\u6B21\u5C04\u624B\u8BF4\u6CA1\u4EBA\u7ED9\u4ED6\u4F20\u7403\uFF0C\u6211\u597D\u62FF\u7ED9\u4ED6\u770B\u3002"],
-  ["missing dropped", "minutes", "\u9690\u5F62\u4EBA", "correction", "\u6211\u4ECA\u5929\u53C8\u6CA1\u4E0A\u573A\uFF0C\u53EF\u7403\u8FF7\u7ED9\u6211\u7684\u8D5B\u540E\u8BC4\u5206\u6392\u8FDB\u4E86\u524D\u4E09\u3002\u80FD\u544A\u8BC9\u4ED6\u4EEC\u6211\u4E00\u76F4\u5750\u5728\u573A\u8FB9\u5417\uFF1F"],
-  ["leak", "repair", "\u5230\u5E95\u8C01\u558A\u7684", "audio", "\u4ECA\u5929\u5B88\u95E8\u65F6\u6211\u542C\u89C1\u6709\u4EBA\u5728\u558A\u201C\u51FA\u6765\u201D\uFF0C\u8FD8\u4EE5\u4E3A\u662F\u81EA\u5BB6\u540E\u536B\u3002\u6211\u80FD\u542C\u4E00\u4E0B\u5F53\u65F6\u7684\u5F55\u97F3\u5417\uFF1F"],
-  ["clean", "credit", "\u4E00\u573A\u6CA1\u7528\u4E0A\u7684\u4E1C\u897F", "auction", "\u6211\u60F3\u628A\u521A\u624D\u6CA1\u6D3E\u4E0A\u7528\u573A\u7684\u5907\u7528\u624B\u5957\u62FF\u53BB\u4E49\u5356\u3002\u4F60\u8BF4\u80FD\u4E0D\u80FD\u5199\u201C\u96F6\u5C01\u7EAA\u5FF5\uFF0C\u4E5D\u6210\u4E5D\u65B0\u201D\uFF1F"],
-  ["missing dropped", "visibility", "\u6CA1\u7A7F\u810F\u7684\u7403\u8863", "gift", "\u4ECA\u5929\u6CA1\u8F6E\u5230\u6211\u4E0A\u573A\u3002\u90A3\u4EF6\u6CA1\u7A7F\u7684\u6BD4\u8D5B\u7403\u8863\u80FD\u4E0D\u80FD\u7ED9\u4E00\u76F4\u5728\u66FF\u8865\u5E2D\u540E\u9762\u7ED9\u6211\u52A0\u6CB9\u7684\u7403\u8FF7\uFF1F"],
-  ["striker", "escape", "\u8D8A\u8D70\u8D8A\u8FDC", "trip", "\u4ECA\u5929\u56DE\u7A0B\u80FD\u4E0D\u80FD\u4ECE\u53E6\u4E00\u9053\u95E8\u4E0A\u8F66\uFF1F\u6BCF\u56DE\u8D70\u6B63\u95E8\u90FD\u6709\u4EBA\u95EE\u6211\u4E0B\u4E00\u7403\u662F\u54EA\u5E74\u3002"],
-  ["many first dry score nemesis", "credit", "\u7B7E\u540D\u7403\u53BB\u54EA\u4E86", "auction", "\u6211\u60F3\u628A\u4E00\u9897\u5168\u961F\u7B7E\u540D\u7684\u7403\u62FF\u53BB\u4E49\u5356\u3002\u4ECA\u5929\u6211\u8FDB\u4E86\u7403\uFF0C\u603B\u7B97\u53EF\u4EE5\u628A\u540D\u5B57\u7B7E\u5728\u6B63\u9762\u4E86\u5427\uFF1F"],
-  // Required evidence, goal, distinctive action, resources, first-person request.
-  ["missing dropped promise", "minutes", "\u501F\u6211\u4E00\u4EF6\u80CC\u5FC3", "review bench", "\u961F\u5185\u5BF9\u6297\u8D5B\u8BA9\u6211\u7A7F\u4E3B\u529B\u80CC\u5FC3\u8E22\u4E00\u8282\u5427\u3002\u6211\u5230\u5E95\u8DDF\u4E0D\u8DDF\u5F97\u4E0A\u4ED6\u4EEC\uFF0C\u8BD5\u4E00\u6B21\u5C31\u77E5\u9053\u4E86\u3002"],
-  ["missing dropped promise", "minutes", "\u66FF\u8865\u5E2D\u7684\u8003\u9898", "review bench", "\u7ED9\u6211\u4E00\u4EFD\u548C\u4E3B\u529B\u4E00\u6837\u7684\u6218\u672F\u8003\u9898\uFF0C\u540D\u5B57\u7CCA\u4E0A\u518D\u6253\u5206\u3002"],
-  ["missing dropped", "visibility", "\u6BD4\u8D5B\u65E5\u7B2C\u4E8C\u73B0\u573A", "screen bench", "\u8D5B\u524D\u62CD\u4E00\u6BB5\u66FF\u8865\u70ED\u8EAB\u5427\u3002\u6211\u5988\u6BCF\u5468\u90FD\u770B\u76F4\u64AD\uFF0C\u4EE5\u4E3A\u6211\u5DF2\u7ECF\u8F9E\u804C\u4E86\u3002"],
-  ["missing dropped", "minutes", "\u6211\u8981\u8E22\u5BF9\u9762", "bench review", "\u4E0B\u6B21\u6F14\u7EC3\u5BF9\u624B\u7684\u6253\u6CD5\u8BA9\u6211\u5E26\u90A3\u4E00\u7EC4\u3002\u8981\u662F\u4E3B\u529B\u8F93\u4E86\uFF0C\u80FD\u542C\u6211\u8BF4\u4E94\u5206\u949F\u5417\uFF1F"],
-  ["promise", "account", "\u767D\u7EB8\u9ED1\u5B57", "office", "\u4EE5\u540E\u8C08\u51FA\u573A\u80FD\u7559\u4E2A\u53CC\u65B9\u7B7E\u5B57\u7684\u526F\u672C\u5417\uFF1F\u4E0A\u56DE\u60A8\u8BF4\u8FC7\u7684\u8BDD\uFF0C\u6211\u6CA1\u6CD5\u62FF\u51FA\u6765\u3002"],
-  ["draft", "account", "\u9009\u79C0\u90A3\u4E00\u9875", "office screen", "\u80FD\u628A\u5F53\u5E74\u9009\u6211\u7684\u90A3\u6BB5\u7403\u63A2\u8BC4\u8BED\u627E\u51FA\u6765\u5417\uFF1F\u6211\u60F3\u77E5\u9053\uFF0C\u60A8\u5F53\u65F6\u770B\u4E2D\u4E86\u6211\u54EA\u4E00\u70B9\u3002"],
-  ["draft", "proof", "\u540C\u4E00\u5C4A\u7684\u4E24\u4E2A\u4EBA", "review", "\u628A\u6211\u4FE9\u4ECA\u5929\u7684\u5F55\u50CF\u653E\u5728\u4E00\u8D77\u770B\u5427\u3002\u4ED6\u8FDB\u4E86\u7403\uFF0C\u6211\u60F3\u77E5\u9053\u9664\u4E86\u90A3\u4E00\u811A\u8FD8\u5DEE\u5728\u54EA\u513F\u3002"],
-  ["grudge resent", "boundary", "\u4E24\u628A\u94A5\u5319", "kit bench", "\u7ED9\u6211\u6362\u4E2A\u67DC\u5B50\u5427\u3002\u6211\u4E0D\u60F3\u518D\u8DDF\u4ED6\u78B0\u9762\u65F6\u8FD8\u5F97\u8BA9\u4ED6\u632A\u4E00\u4E0B\u80F3\u818A\u3002"],
-  ["grudge resent", "account", "\u7B7E\u6536\u7C3F", "office kit", "\u4EE5\u540E\u6211\u4FE9\u501F\u4E1C\u897F\u90FD\u5F97\u7B7E\u5B57\uFF0C\u53E3\u5934\u8BF4\u7684\u4E0D\u7B97\u3002\u8FD9\u56DE\u8FDE\u7B14\u6211\u4E5F\u81EA\u5DF1\u5E26\u3002"],
-  ["striker", "proof", "\u95E8\u524D\u7684\u6700\u540E\u4E00\u811A", "review", "\u628A\u6211\u6700\u8FD1\u51E0\u573A\u5728\u7981\u533A\u91CC\u7684\u8DD1\u4F4D\u526A\u51FA\u6765\u3002\u771F\u662F\u6211\u8DD1\u4E0D\u5230\u70B9\u4E0A\uFF0C\u6211\u8BA4\u3002"],
-  ["striker", "escape", "\u522B\u518D\u6570\u4E86", "screen office", "\u80FD\u8BA9\u961F\u520A\u522B\u518D\u5199\u6211\u591A\u4E45\u6CA1\u8FDB\u7403\u4E86\u5417\uFF1F\u6211\u7238\u4E00\u770B\u6807\u9898\u5C31\u77E5\u9053\u4ECA\u5929\u8BE5\u4E0D\u8BE5\u7ED9\u6211\u6253\u7535\u8BDD\u3002"],
-  ["striker", "luck", "\u90A3\u53CC\u9000\u5F79\u7684\u978B", "kit ritual", "\u6211\u60F3\u628A\u65E7\u7403\u978B\u4ECE\u4FF1\u4E50\u90E8\u5C55\u67DC\u91CC\u62FF\u56DE\u6765\u3002\u54EA\u6015\u5C31\u7A7F\u7740\u70ED\u8EAB\uFF0C\u6211\u4E5F\u60F3\u6362\u6362\u8FD0\u6C14\u3002"],
-  ["striker", "proof", "\u8FDB\u7403\u624D\u5F00\u5F20", "meal pledge", "\u6211\u51FA\u94B1\u8BA2\u4E2A\u86CB\u7CD5\uFF0C\u4E0B\u4E00\u573A\u6211\u8FDB\u4E86\u7403\u624D\u80FD\u5207\u3002\u5148\u522B\u5199\u65E5\u671F\uFF0C\u62DC\u6258\u4E86\u3002"],
-  ["leak", "repair", "\u95E8\u540E\u90A3\u53F0\u673A\u5668", "review kit", "\u4E0B\u573A\u70ED\u8EAB\u65F6\u628A\u8BAD\u7EC3\u6444\u50CF\u673A\u67B6\u5230\u95E8\u540E\u5427\u3002\u6211\u60F3\u770B\u6E05\u695A\u81EA\u5DF1\u5F80\u54EA\u8FB9\u591A\u8FC8\u4E86\u90A3\u4E00\u6B65\u3002"],
-  ["leak", "repair", "\u5899\u4ECE\u54EA\u513F\u6F0F\u7684", "review", "\u6211\u60F3\u628A\u540E\u9632\u7EBF\u53EB\u6765\u590D\u76D8\u4E22\u7403\u3002\u6211\u8981\u662F\u558A\u9519\u4E86\uFF0C\u5927\u5BB6\u90FD\u80FD\u542C\u89C1\u3002"],
-  ["leak", "proof", "\u96F6\u5C01\u624D\u4E0B\u9505", "meal pledge", "\u4E0B\u573A\u6211\u5B88\u95E8\u4E0D\u4E22\u7403\uFF0C\u6211\u4EB2\u81EA\u7ED9\u540E\u9632\u7EBF\u505A\u5BB5\u591C\u3002\u8C01\u5E2E\u6211\u628A\u98DF\u5802\u501F\u4E0B\u6765\uFF1F"],
-  ["leak", "escape", "\u7403\u95E8\u91CC\u7684\u9EA6\u514B\u98CE", "screen", "\u628A\u7403\u95E8\u540E\u90A3\u8DEF\u6536\u97F3\u4ECE\u82B1\u7D6E\u91CC\u5173\u6389\u884C\u5417\uFF1F\u6211\u558A\u7684\u662F\u4EBA\u540D\uFF0C\u542C\u7740\u50CF\u5728\u9A82\u4EBA\u3002"],
-  ["clean", "credit", "\u6CA1\u4EBA\u4E0A\u955C\u7684\u90A3\u534A\u8FB9", "screen", "\u8FD9\u6B21\u96F6\u5C01\u80FD\u7ED9\u540E\u536B\u4EEC\u505A\u4E2A\u96C6\u9526\u5417\uFF1F\u6BCF\u6B21\u90FD\u4ECE\u6211\u6251\u7403\u90A3\u4E00\u79D2\u5F00\u59CB\u526A\uFF0C\u4ED6\u4EEC\u767D\u8DD1\u4E86\u3002"],
-  ["clean", "credit", "\u624B\u5957\u4E0A\u8FD8\u6709\u4F4D\u7F6E", "kit", "\u80FD\u628A\u4ECA\u5929\u8FD9\u526F\u624B\u5957\u9001\u8FDB\u5C55\u67DC\u5417\uFF1F\u540E\u536B\u4EEC\u90FD\u5F97\u7B7E\u540D\uFF0C\u5730\u65B9\u4E0D\u591F\u6211\u5C31\u53EA\u7B7E\u59D3\u3002"],
-  ["clean", "luck", "\u95E8\u5C06\u7684\u6D17\u8863\u888B", "kit ritual", "\u8FD9\u4EF6\u96F6\u5C01\u7684\u7403\u8863\u8BA9\u6211\u5355\u72EC\u4FDD\u7BA1\u5230\u4E0B\u6B21\u70ED\u8EAB\u884C\u5417\uFF1F\u6D17\u80AF\u5B9A\u6D17\uFF0C\u6211\u81EA\u5DF1\u76EF\u7740\u6D17\u3002"],
-  ["clean", "credit", "\u540E\u536B\u4E13\u684C", "meal", "\u6211\u60F3\u5728\u9910\u5385\u8BF7\u4ECA\u5929\u5E2E\u6211\u96F6\u5C01\u7684\u961F\u53CB\u5403\u996D\u3002\u524D\u950B\u95FB\u7740\u5473\u6765\u4E86\u4E5F\u5F97\u81EA\u5DF1\u638F\u94B1\u3002"],
-  ["new", "visibility", "\u7B2C\u4E00\u6B21\u70B9\u540D", "screen", "\u4E0B\u671F\u961F\u520A\u80FD\u628A\u6211\u7684\u540D\u5B57\u6807\u4E2A\u8BFB\u97F3\u5417\uFF1F\u770B\u53F0\u4E0A\u81F3\u5C11\u558A\u51FA\u4E86\u4E09\u4E2A\u7248\u672C\u3002"],
-  ["new", "credit", "\u7B2C\u4E00\u6B21\u68C0\u7968", "kit", "\u4ECA\u5929\u90A3\u5F20\u51FA\u573A\u540D\u5355\u7684\u539F\u4EF6\u80FD\u5F52\u6211\u5417\uFF1F\u6211\u60F3\u88F1\u8D77\u6765\uFF0C\u5C31\u6302\u5728\u95F9\u949F\u4E0A\u9762\u3002"],
-  ["return new", "minutes", "\u518D\u8E22\u4E00\u904D", "review", "\u4ECA\u5929\u4E0A\u573A\u65F6\uFF0C\u6211\u603B\u62C5\u5FC3\u81EA\u5DF1\u8DD1\u9519\u5730\u65B9\u3002\u80FD\u628A\u6211\u4ECA\u5929\u8DD1\u8FC7\u7684\u8DEF\u7EBF\u6295\u5230\u6218\u672F\u677F\u4E0A\u5417\uFF1F"],
-  ["new", "visibility", "\u66FF\u6211\u4ECB\u7ECD\u4E00\u4E0B", "bench ritual", "\u80FD\u8BA9\u6211\u5728\u66F4\u8863\u5BA4\u6B63\u5F0F\u4ECB\u7ECD\u4E00\u4E0B\u81EA\u5DF1\u5417\uFF1F\u521A\u624D\u5927\u5BB6\u53EB\u6211\u65B0\u6765\u7684\uFF0C\u8FDE\u6211\u81EA\u5DF1\u90FD\u5FEB\u4E60\u60EF\u4E86\u3002"],
-  ["dry", "luck", "\u539F\u5C01\u4E0D\u52A8", "ritual kit", "\u4E0B\u573A\u70ED\u8EAB\u80FD\u7167\u4ECA\u5929\u7684\u987A\u5E8F\u6446\u8BAD\u7EC3\u5668\u6750\u5417\uFF1F\u597D\u4E0D\u5BB9\u6613\u8FDB\u4E86\u4E00\u4E2A\uFF0C\u6211\u60F3\u5C11\u6539\u4E00\u6837\u7B97\u4E00\u6837\u3002"],
-  ["dry", "credit", "\u53D6\u6D88\u5012\u8BA1\u65F6", "screen", "\u4ECA\u5929\u7EC8\u4E8E\u8FDB\u7403\u4E86\u3002\u961F\u520A\u80FD\u628A\u6211\u7684\u8FDB\u7403\u8352\u4E13\u680F\u6362\u6210\u8FDB\u7403\u96C6\u9526\u5417\uFF1F\u54EA\u6015\u53EA\u591F\u653E\u4E00\u904D\u6162\u52A8\u4F5C\u3002"],
-  ["first many dry score nemesis", "credit", "\u7403\u8863\u4E0A\u7684\u8349\u5370", "kit", "\u6211\u60F3\u628A\u4ECA\u5929\u8FD9\u4EF6\u8FDB\u7403\u7403\u8863\u9001\u7ED9\u770B\u53F0\u4E0A\u7684\u5C0F\u7403\u8FF7\u3002\u6D17\u6389\u8349\u5370\u4ED6\u53EF\u80FD\u5C31\u4E0D\u4FE1\u662F\u8FD9\u4EF6\u4E86\u3002"],
-  ["first many dry score nemesis", "credit", "\u8C01\u5148\u62B1\u5230\u6211", "screen", "\u8FDB\u7403\u90A3\u6BB5\u5F55\u50CF\u80FD\u591A\u7559\u4E94\u79D2\u5417\uFF1F\u6211\u7B54\u5E94\u628A\u7B2C\u4E00\u4E2A\u51B2\u8FC7\u6765\u62B1\u6211\u7684\u961F\u53CB\u4E5F\u653E\u8FDB\u6D77\u62A5\u91CC\u3002"],
-  ["first many dry score nemesis", "visibility", "\u5E7F\u64AD\u5458\u6B47\u4E00\u8F6E", "screen ritual", "\u4E0B\u6B21\u6211\u8FDB\u7403\uFF0C\u73B0\u573A\u5E7F\u64AD\u80FD\u8BA9\u6211\u81EA\u5DF1\u6765\u558A\u540D\u5B57\u5417\uFF1F\u6211\u5DF2\u7ECF\u5F55\u597D\u4E09\u79CD\u957F\u5EA6\u4E86\u3002"],
-  ["first many dry score nemesis", "credit", "\u8FDB\u7403\u83DC\u5355", "meal", "\u4ECA\u5929\u8FDB\u7403\u6211\u8BF7\u5BA2\uFF0C\u80FD\u501F\u98DF\u5802\u5F00\u4E00\u684C\u5417\uFF1F\u5927\u5BB6\u70B9\u83DC\u7684\u65F6\u5019\u522B\u6309\u6211\u7684\u7A0E\u524D\u5DE5\u8D44\u7B97\u3002"],
-  ["first many dry score nemesis", "proof", "\u518D\u6765\u4E00\u4E2A", "pledge kit", "\u8FD9\u53CC\u8FDB\u7403\u7684\u978B\u5148\u522B\u6536\u8FDB\u7EAA\u5FF5\u67DC\u3002\u4E0B\u4E00\u573A\u6211\u518D\u8FDB\u4E00\u4E2A\uFF0C\u5C31\u628A\u5B83\u6350\u7ED9\u7403\u8FF7\u4F1A\u3002"],
-  ["pass", "credit", "\u63D0\u524D\u4E09\u79D2", "screen review", "\u56DE\u653E\u80FD\u4ECE\u6211\u4F20\u7403\u65F6\u5F00\u59CB\u5417\uFF1F\u6BCF\u6B21\u770B\u96C6\u9526\uFF0C\u6211\u90FD\u50CF\u662F\u8DD1\u6765\u548C\u5C04\u624B\u5408\u5F71\u7684\u3002"],
-  ["pass", "credit", "\u6700\u540E\u4E00\u4F20\u4E5F\u6709\u4EFD", "kit office", "\u8FDB\u7403\u7EAA\u5FF5\u7403\u4E0A\u80FD\u7559\u4E2A\u52A9\u653B\u8005\u7684\u7B7E\u540D\u4F4D\u5417\uFF1F\u6211\u4E0D\u60F3\u518D\u7B7E\u5728\u6C14\u5634\u4E0A\u4E86\u3002"],
-  ["pass", "credit", "\u7ED9\u4F20\u7403\u4EBA\u7684\u8336", "meal", "\u6211\u60F3\u8BF7\u4ECA\u5929\u7ED9\u961F\u53CB\u505A\u7403\u7684\u4EBA\u559D\u4E0B\u5348\u8336\u3002\u80FD\u501F\u9910\u5385\u7684\u5305\u95F4\u5417\uFF1F\u4E0D\u8BB8\u53EA\u770B\u8FDB\u7403\u699C\u53D1\u8BF7\u5E16\u3002"],
-  ["pass", "proof", "\u518D\u5582\u4E00\u811A", "review pledge", "\u4E0B\u573A\u6211\u518D\u52A9\u653B\u4E00\u6B21\uFF0C\u5C31\u7ED9\u5C0F\u961F\u5458\u8BB2\u4E00\u5802\u4F20\u7403\u8BFE\u3002\u80FD\u5148\u501F\u5757\u6218\u672F\u677F\u5907\u8BFE\u5417\uFF1F"],
-  ["regular record", "rest", "\u514D\u6253\u6270\u7684\u5EA7\u4F4D", "bench", "\u8DDF\u961F\u8DD1\u4E86\u8FD9\u4E48\u591A\u8D9F\uFF0C\u80FD\u5728\u5927\u5DF4\u4E0A\u7559\u4E2A\u5B89\u9759\u7684\u5EA7\u4F4D\u5417\uFF1F\u6211\u6BCF\u56DE\u7761\u7740\u90FD\u5F97\u88AB\u53EB\u8D77\u6765\u5531\u6B4C\u3002"],
-  ["regular record", "rest", "\u4E00\u987F\u6E05\u51C0\u996D", "meal", "\u6700\u8FD1\u6BD4\u8D5B\u591A\uFF0C\u6211\u60F3\u5728\u9910\u5385\u5212\u4E00\u5F20\u4E0D\u8C08\u8DB3\u7403\u7684\u684C\u5B50\u3002\u8FDE\u76D0\u7F50\u90FD\u522B\u62FF\u6765\u6392\u9635\u3002"],
-  ["regular record", "rest", "\u8033\u673A\u516C\u7EA6", "office bench", "\u8DDF\u961F\u8FD9\u4E48\u591A\u573A\uFF0C\u6211\u5C31\u6C42\u4E00\u4E2A\u89C4\u5B9A\u3002\u56DE\u7A0B\u5927\u5DF4\u4E0A\uFF0C\u60F3\u542C\u81EA\u5DF1\u8FDB\u7403\u89E3\u8BF4\u7684\u5FC5\u987B\u6234\u8033\u673A\u3002"],
-  ["regular record", "rest", "\u628A\u51B0\u6876\u501F\u6211", "kit", "\u6211\u60F3\u501F\u4E2A\u6298\u53E0\u51B0\u6876\u505A\u6062\u590D\u3002\u516C\u7528\u7684\u90A3\u4E2A\u6BCF\u6B21\u6392\u5230\u6211\u65F6\uFF0C\u90A3\u6876\u6C34\u5DF2\u7ECF\u9002\u5408\u517B\u9C7C\u4E86\u3002"],
-  ["regular record", "credit", "\u51FA\u52E4\u5956", "office", "\u7ED9\u7ECF\u5E38\u4E0A\u573A\u7684\u4EBA\u7559\u4E00\u4EFD\u76D6\u7AE0\u7684\u51FA\u52E4\u8BB0\u5F55\u884C\u5417\uFF1F\u5BB6\u91CC\u4EBA\u8FD8\u4EE5\u4E3A\u6211\u6BCF\u5468\u5C31\u4E0A\u4E5D\u5341\u5206\u949F\u73ED\u3002"],
-  ["record", "credit", "\u4E00\u5F20\u957F\u7968", "screen kit", "\u80FD\u628A\u6211\u8FD9\u4E9B\u573A\u6B21\u7684\u6BD4\u8D5B\u7968\u62FC\u6210\u4E00\u5F20\u6D77\u62A5\u5417\uFF1F\u7559\u70B9\u7A7A\uFF0C\u6211\u8FD8\u6253\u7B97\u7EE7\u7EED\u8E22\u3002"],
-  ["new age", "visibility", "\u6211\u6709\u540D\u5B57", "bench office", "\u80FD\u7ED9\u66F4\u8863\u5BA4\u6BCF\u4E2A\u67DC\u5B50\u8D34\u4E0A\u540D\u5B57\u5417\uFF1F\u4ECA\u5929\u53C8\u6709\u4EBA\u628A\u6211\u53EB\u6210\u4E86\u6211\u7684\u53F7\u7801\u3002"],
-  ["age regular", "repair", "\u8BAD\u7EC3\u573A\u7684\u523B\u5EA6", "review kit", "\u6211\u60F3\u501F\u51E0\u53EA\u6807\u5FD7\u6876\u590D\u76D8\u4ECA\u5929\u7684\u8DD1\u4F4D\u3002\u521A\u624D\u7528\u77FF\u6CC9\u6C34\u74F6\u6392\u4E86\u4E00\u904D\uFF0C\u6392\u5230\u4E00\u534A\u8BA9\u4EBA\u559D\u4E86\u3002"],
-  ["age regular", "repair", "\u4ECE\u770B\u53F0\u518D\u770B\u4E00\u6B21", "review screen", "\u6211\u60F3\u542C\u4E00\u904D\u4ECA\u5929\u7684\u770B\u53F0\u5F55\u97F3\u3002\u573A\u4E0A\u542C\u4E0D\u6E05\u961F\u53CB\u558A\u8BDD\uFF0C\u60F3\u77E5\u9053\u662F\u54EA\u4E00\u6BB5\u52A9\u5A01\u58F0\u76D6\u8FC7\u53BB\u7684\u3002"],
-  ["age regular", "visibility", "\u7403\u661F\u5361\u4E0A\u7684\u8EAB\u9AD8", "office screen", "\u80FD\u7ED9\u6211\u66F4\u65B0\u4E00\u4E0B\u5B98\u7F51\u8D44\u6599\u5417\uFF1F\u4ECA\u5929\u8D5B\u524D\u4ECB\u7ECD\u6211\u7684\u8EAB\u9AD8\uFF0C\u6BD4\u961F\u533B\u521A\u91CF\u7684\u591A\u4E86\u534A\u4E2A\u5934\u3002"],
-  ["age regular", "rest", "\u7ED9\u817F\u7559\u4E2A\u4F4D\u7F6E", "bench kit", "\u8E22\u5B8C\u8FD9\u573A\u6211\u53EA\u60F3\u4F38\u76F4\u817F\u5750\u4E00\u4F1A\u513F\u3002\u80FD\u628A\u5927\u5DF4\u524D\u6392\u90A3\u4E24\u7BB1\u996E\u6599\u642C\u8D70\u5417\uFF1F"],
-  ["age regular", "rest", "\u6563\u573A\u4E4B\u540E", "meal", "\u80FD\u7ED9\u8D5B\u540E\u7559\u4E0B\u6765\u505A\u6062\u590D\u7684\u4EBA\u7559\u4E00\u9505\u70ED\u996D\u5417\uFF1F\u4ECA\u5929\u6211\u56DE\u6765\u65F6\u53EA\u5269\u83DC\u5355\u4E86\u3002"],
-  ["age regular", "repair", "\u6162\u4E00\u70B9\u7684\u590D\u76D8", "review", "\u6211\u60F3\u628A\u4ECA\u5929\u7684\u6BD4\u8D5B\u6162\u653E\u770B\u4E00\u904D\u3002\u4E0A\u56DE\u52A9\u6559\u6309\u4E24\u500D\u901F\u653E\uFF0C\u8BF4\u8FD9\u6837\u770B\u6211\u542F\u52A8\u5FEB\u591A\u4E86\u3002"],
-  ["age regular", "visibility", "\u7403\u5458\u901A\u9053\u5408\u7167", "screen", "\u8D5B\u524D\u7403\u5458\u901A\u9053\u7684\u7167\u7247\u80FD\u91CD\u9009\u4E00\u5F20\u5417\uFF1F\u8FD9\u5F20\u6211\u7684\u8138\u521A\u597D\u88AB\u88C1\u5224\u7684\u65D7\u5B50\u6321\u4F4F\u4E86\u3002"],
-  ["age regular", "rest", "\u6700\u540E\u4E00\u73ED\u8F66", "office", "\u8D5B\u540E\u73ED\u8F66\u53D1\u8F66\u65F6\u95F4\u80FD\u5199\u5728\u767D\u677F\u4E0A\u5417\uFF1F\u6211\u4ECA\u5929\u521A\u6D17\u5B8C\u5934\uFF0C\u53F8\u673A\u5DF2\u7ECF\u6309\u4E86\u4E09\u904D\u5587\u53ED\u3002"],
-  ["age regular", "repair", "\u53E6\u4E00\u53EA\u811A", "kit review", "\u6211\u60F3\u501F\u8BAD\u7EC3\u7528\u7684\u5F39\u529B\u7EF3\u7EC3\u7EC3\u5F31\u4FA7\u811A\u3002\u4ECA\u5929\u4E24\u53EA\u811A\u50CF\u662F\u4E34\u65F6\u7EC4\u7684\u961F\u3002"],
-  ["age regular", "rest", "\u8D5B\u540E\u50A8\u7269\u67DC", "kit", "\u80FD\u7ED9\u6211\u7684\u6E7F\u7403\u8863\u627E\u4E2A\u5355\u72EC\u7684\u667E\u8863\u67B6\u5417\uFF1F\u4ECA\u5929\u6536\u5305\u7684\u65F6\u5019\u6211\u7684\u5E72\u8863\u670D\u4E5F\u80FD\u62E7\u51FA\u6C34\u3002"]
-].map(([facts, goal, id2, tags, ask]) => ({ facts: facts.split(" "), goal, id: id2, tags: tags.split(" "), ask })), obstacles = [
-  ["audio", "audio", "assistant", "care"],
-  ["auction", "auction", "fan", "aim"],
-  ["trip", "trip", "assistant", "direct"],
-  ["print", "print", "chair", "aim"],
-  ["gift", "gift", "assistant", "duty"],
-  ["correction", "correction", "fan", "care"],
-  ["consent", "screen", "assistant", "duty"],
-  ["sponsor", "screen", "chair", "aim"],
-  ["voice", "screen", "fan", "direct"],
-  ["cut", "screen review", "assistant", "firm"],
-  ["schedule", "review", "assistant", "duty"],
-  ["blind", "review", "assistant", "firm"],
-  ["custody", "kit", "assistant", "duty"],
-  ["rent", "kit", "chair", "aim"],
-  ["service", "meal", "chair", "duty"],
-  ["bill", "meal", "chair", "aim"],
-  ["queue", "meal bench", "assistant", "care"],
-  ["vote", "bench ritual", "assistant", "direct"],
-  ["exception", "office bench", "chair", "firm"],
-  ["minutes", "office", "assistant", "duty"],
-  ["trial", "office ritual", "assistant", "care"],
-  ["pledge", "pledge", "assistant", "firm"],
-  ["ritual", "ritual", "assistant", "duty"],
-  ["swap", "review bench", "assistant", "care"],
-  ["tag", "kit", "assistant", "direct"],
-  ["partner", "review ritual", "assistant", "care"]
-].map(([id2, tags, job, trait]) => ({ id: id2, tags: tags.split(" "), job, trait })), narrow = {
-  \u8FDB\u7403\u624D\u5F00\u5F20: "pledge",
-  \u96F6\u5C01\u624D\u4E0B\u9505: "pledge",
-  \u518D\u6765\u4E00\u4E2A: "pledge",
-  \u518D\u5582\u4E00\u811A: "pledge",
-  \u4E24\u628A\u94A5\u5319: "exception vote",
-  \u7B7E\u6536\u7C3F: "exception minutes",
-  \u9009\u79C0\u90A3\u4E00\u9875: "minutes",
-  \u540C\u4E00\u5C4A\u7684\u4E24\u4E2A\u4EBA: "schedule cut",
-  \u6BD4\u8D5B\u65E5\u7B2C\u4E8C\u73B0\u573A: "sponsor voice",
-  \u6CA1\u4EBA\u4E0A\u955C\u7684\u90A3\u534A\u8FB9: "cut voice sponsor",
-  \u4E00\u5F20\u957F\u7968: "sponsor voice",
-  \u522B\u518D\u6570\u4E86: "voice minutes",
-  \u7403\u95E8\u91CC\u7684\u9EA6\u514B\u98CE: "consent minutes",
-  \u628A\u51B0\u6876\u501F\u6211: "custody",
-  \u7ED9\u817F\u7559\u4E2A\u4F4D\u7F6E: "vote",
-  \u8D5B\u540E\u50A8\u7269\u67DC: "custody rent",
-  \u7B2C\u4E00\u6B21\u68C0\u7968: "custody",
-  \u90A3\u53CC\u9000\u5F79\u7684\u978B: "custody",
-  \u7403\u8863\u4E0A\u7684\u8349\u5370: "custody",
-  \u624B\u5957\u4E0A\u8FD8\u6709\u4F4D\u7F6E: "tag custody",
-  \u539F\u5C01\u4E0D\u52A8: "ritual",
-  \u5E7F\u64AD\u5458\u6B47\u4E00\u8F6E: "voice sponsor",
-  \u66FF\u6211\u4ECB\u7ECD\u4E00\u4E0B: "vote",
-  \u6700\u540E\u4E00\u4F20\u4E5F\u6709\u4EFD: "minutes exception",
-  \u514D\u6253\u6270\u7684\u5EA7\u4F4D: "vote queue",
-  \u4ECE\u770B\u53F0\u518D\u770B\u4E00\u6B21: "schedule cut",
-  \u7B2C\u4E00\u6B21\u70B9\u540D: "voice minutes",
-  \u7403\u661F\u5361\u4E0A\u7684\u8EAB\u9AD8: "minutes",
-  \u95E8\u540E\u90A3\u53F0\u673A\u5668: "custody rent",
-  \u7ED9\u4F20\u7403\u4EBA\u7684\u8336: "bill",
-  \u8FDB\u7403\u83DC\u5355: "bill service",
-  \u540E\u536B\u4E13\u684C: "bill service",
-  \u6700\u540E\u4E00\u73ED\u8F66: "trial minutes",
-  \u63D0\u524D\u4E09\u79D2: "cut voice sponsor",
-  \u53D6\u6D88\u5012\u8BA1\u65F6: "voice sponsor cut",
-  \u8C01\u5148\u62B1\u5230\u6211: "consent cut sponsor",
-  \u767D\u7EB8\u9ED1\u5B57: "minutes exception",
-  \u8BAD\u7EC3\u573A\u7684\u523B\u5EA6: "custody schedule partner",
-  \u53E6\u4E00\u53EA\u811A: "custody partner rent",
-  \u6211\u6709\u540D\u5B57: "trial minutes vote",
-  \u51FA\u52E4\u5956: "minutes exception",
-  \u7403\u5458\u901A\u9053\u5408\u7167: "consent voice sponsor",
-  \u6563\u573A\u4E4B\u540E: "service",
-  \u8033\u673A\u516C\u7EA6: "vote trial",
-  \u4E00\u987F\u6E05\u51C0\u996D: "vote trial",
-  \u95E8\u5C06\u7684\u6D17\u8863\u888B: "custody ritual",
-  \u501F\u6211\u4E00\u4EF6\u80CC\u5FC3: "schedule swap",
-  \u66FF\u8865\u5E2D\u7684\u8003\u9898: "blind schedule",
-  \u6211\u8981\u8E22\u5BF9\u9762: "schedule swap",
-  \u518D\u8E22\u4E00\u904D: "schedule cut",
-  \u5899\u4ECE\u54EA\u513F\u6F0F\u7684: "cut schedule",
-  \u95E8\u524D\u7684\u6700\u540E\u4E00\u811A: "cut schedule",
-  \u6162\u4E00\u70B9\u7684\u590D\u76D8: "schedule cut"
-};
-function compatible(p, r) {
-  return narrow[p.id] ? narrow[p.id].split(" ").includes(r.id) : r.tags.some((t) => p.tags.includes(t));
-}
-var preference = { credit: "aim", proof: "firm", rest: "care", repair: "duty", account: "firm", boundary: "firm", visibility: "direct", minutes: "aim", escape: "direct", luck: "duty" }, errands = [
-  ["\u5BA2\u4E32", "\u53BB\u7403\u8FF7\u4F1A\u626E\u5409\u7965\u7269", "\u7403\u8FF7\u4F1A", "\u670D\u88C5\u6309\u4ED6\u7684\u8EAB\u9AD8\u8BA2\u597D\u4E86", "\u5149\u662F\u90A3\u4E2A\u5934\u5957\u5C31\u5F97\u5355\u4E70\u4E00\u5F20\u8F66\u7968"],
-  ["\u770B\u5E97", "\u66FF\u7403\u8FF7\u5546\u5E97\u503C\u4E00\u6B21\u665A\u73ED", "\u5E97\u957F", "\u6536\u94F6\u5458\u8FD8\u6CA1\u6559\u4ED6\u600E\u4E48\u627E\u96F6", "\u8FDB\u5E97\u7684\u7B2C\u4E00\u4F4D\u987E\u5BA2\u8981\u6C42\u4ED6\u7ED9\u627E\u56DE\u6765\u7684\u96F6\u94B1\u7B7E\u540D"],
-  ["\u966A\u7EC3", "\u7ED9\u793E\u533A\u70B9\u7403\u8D5B\u5F53\u95E8\u5C06", "\u4E3B\u529E\u65B9", "\u5BF9\u9762\u6392\u4E86\u4E8C\u5341\u4E2A\u5C0F\u5B66\u751F", "\u6BD4\u8D5B\u8E22\u5B8C\uFF0C\u5C0F\u5B66\u751F\u7ED9\u95E8\u5C06\u9881\u4E86\u4E00\u5F20\u5168\u52E4\u5956"],
-  ["\u4E3B\u6301", "\u4E3B\u6301\u7403\u8FF7\u4F1A\u7684\u8D5B\u540E\u7ADE\u731C", "\u7403\u8FF7\u4F1A", "\u7B54\u6848\u5F97\u63D0\u524D\u9501\u8FDB\u4FDD\u9669\u7BB1", "\u7B2C\u4E00\u9898\u662F\u731C\u4ECA\u665A\u7684\u4E3B\u6301\u4EBA\u662F\u8C01"],
-  ["\u5F55\u97F3", "\u5F55\u4E00\u6BB5\u7403\u8FF7\u4E13\u7EBF\u7684\u7B49\u5019\u97F3", "\u7535\u53F0", "\u4E00\u53E5\u8BDD\u5F97\u5F55\u516D\u79CD\u5FC3\u60C5", "\u5BFC\u6F14\u6700\u6EE1\u610F\u7684\u4E00\u6761\u662F\u201C\u60A8\u5230\u5E95\u8FD8\u8981\u7B49\u591A\u4E45\u201D"],
-  ["\u7B7E\u552E", "\u53BB\u65E7\u7403\u8863\u4E49\u5356\u644A\u7B7E\u540D", "\u644A\u4E3B", "\u644A\u4E0A\u5168\u662F\u522B\u4EBA\u7684\u7403\u8863", "\u4E70\u4E3B\u8FFD\u7740\u95EE\u80FD\u4E0D\u80FD\u64E6\u6389\u7B7E\u540D\u4FBF\u5B9C\u70B9"],
-  ["\u88C1\u5224", "\u5F53\u5458\u5DE5\u98DF\u5802\u5305\u997A\u5B50\u5927\u8D5B\u7684\u88C1\u5224", "\u53A8\u5E08\u957F", "\u5F97\u628A\u6BCF\u4E00\u76D8\u90FD\u5C1D\u4E00\u904D", "\u6700\u540E\u7AEF\u4E0A\u6765\u7684\u662F\u996E\u6C34\u673A\u65C1\u4E34\u65F6\u6210\u7ACB\u7684\u4EE3\u8868\u961F"],
-  ["\u53EB\u9192", "\u53BB\u7ED9\u513F\u7AE5\u590F\u4EE4\u8425\u5439\u8D77\u5E8A\u54E8", "\u8425\u957F", "\u51CC\u6668\u4E94\u70B9\u534A\u5C31\u5F97\u62A5\u5230", "\u8425\u957F\u5148\u6536\u5230\u4E00\u5F20\u4E3E\u62A5\u54E8\u58F0\u6270\u6C11\u7684\u7EB8\u6761"],
-  ["\u9886\u5531", "\u7AD9\u5728\u770B\u53F0\u6700\u524D\u9762\u9886\u5531\u65B0\u961F\u6B4C", "\u7403\u8FF7\u4F1A", "\u6B4C\u8BCD\u91CC\u6709\u56DB\u4E2A\u7ED5\u53E3\u4EE4", "\u770B\u53F0\u4E0A\u5B66\u5F97\u6700\u5FEB\u7684\u662F\u4ED6\u5531\u9519\u7684\u90A3\u53E5"],
-  ["\u4E0A\u955C", "\u7ED9\u65B0\u6B3E\u96E8\u8863\u62CD\u6DCB\u96E8\u5E7F\u544A", "\u5BFC\u6F14", "\u6C34\u8F66\u53EA\u80FD\u501F\u5230\u4E00\u5C0F\u65F6", "\u62CD\u5B8C\u4EE5\u540E\u5929\u6C14\u9884\u62A5\u7EC8\u4E8E\u51C6\u4E86\u4E00\u56DE\uFF0C\u51FA\u4E86\u592A\u9633"]
-], stock = [
-  [
-    "\u66FF\u8865\u5E2D\u540E\u9762",
-    "\u6BD4\u8D5B\u65E5\u901A\u9053\u7684\u4E00\u5F20\u5BB6\u5C5E\u5165\u573A\u5238",
-    "\u6BCF\u4EBA\u534A\u573A\uFF0C\u8FDB\u51FA\u65F6\u91CD\u65B0\u9A8C\u7968",
-    "chair",
-    ["care", "\u5E26\u6211\u7238\u53BB\u770B\u770B\u6211\u5E73\u65F6\u5750\u54EA\u513F", "\u4ED6\u4E00\u76F4\u60F3\u8BD5\u8BD5\u90A3\u5F20\u6905\u5B50\u6709\u6CA1\u6709\u52A0\u70ED\u3002"],
-    ["firm", "\u8BF7\u6211\u54E5\u8FD1\u8DDD\u79BB\u542C\u6559\u7EC3\u6307\u6325", "\u4ED6\u603B\u89C9\u5F97\u81EA\u5DF1\u5728\u5BB6\u558A\u6218\u672F\u4E5F\u7BA1\u7528\u3002"],
-    ["direct", "\u5E26\u6211\u59D0\u6765\u53C2\u89C2\u7403\u5458\u901A\u9053", "\u5979\u8FD9\u6B21\u4FDD\u8BC1\u4E0D\u628A\u6211\u7684\u5C0F\u540D\u558A\u51FA\u6765\u3002"],
-    ["aim", "\u8BF7\u6211\u8205\u8205\u6765\u62CD\u5F20\u7167", "\u4ED6\u8981\u6302\u5728\u81EA\u5BB6\u5E97\u91CC\uFF0C\u7167\u7247\u4E0B\u9762\u5199\u672C\u5E97\u8D5E\u52A9\u8FC7\u6211\u7684\u7B2C\u4E00\u53CC\u7403\u978B\u3002"]
-  ],
-  [
-    "\u96E8\u68DA\u4E0B",
-    "\u7403\u573A\u96E8\u68DA\u4E0B\u6700\u540E\u4E00\u5757\u7A7A\u5730",
-    "\u5404\u7528\u534A\u5757\u5730",
-    "assistant",
-    ["care", "\u7ED9\u7B49\u7B7E\u540D\u7684\u5B69\u5B50\u642D\u4E2A\u7B7E\u540D\u53F0", "\u4ED6\u4EEC\u90FD\u5E26\u4E86\u7B14\uFF0C\u552F\u72EC\u6CA1\u5E26\u7EB8\u3002"],
-    ["firm", "\u7ED9\u65B0\u7403\u978B\u55B7\u9632\u6C34\u5242", "\u74F6\u5B50\u4E0A\u5199\u7740\u4E0D\u80FD\u6DCB\u96E8\uFF0C\u6211\u4E5F\u60F3\u95EE\u95EE\u5382\u5BB6\u3002"],
-    ["direct", "\u7ED9\u7403\u8FF7\u5F55\u4E00\u6BB5\u62A5\u5929\u6C14\u7684\u89C6\u9891", "\u6211\u5F97\u627E\u4E2A\u80CC\u9634\u7684\u5730\u65B9\uFF0C\u624B\u673A\u5C4F\u5E55\u4EAE\u5EA6\u8C03\u6EE1\u4E86\u3002"],
-    ["duty", "\u4E34\u65F6\u667E\u4E00\u4E0B\u961F\u91CC\u7684\u8BAD\u7EC3\u6807\u5FD7\u886B", "\u6211\u7B54\u5E94\u961F\u52A1\u4ECA\u5929\u4E00\u5B9A\u8FD8\u4ED6\u5E72\u7684\u3002"]
-  ],
-  [
-    "\u961F\u520A\u7684\u6444\u5F71\u68DA",
-    "\u6444\u5F71\u68DA\u4ECA\u5929\u6700\u540E\u4E00\u4E2A\u65F6\u6BB5",
-    "\u4E00\u4EBA\u62CD\u5341\u5206\u949F",
-    "fan",
-    ["care", "\u66FF\u961F\u91CC\u7684\u5C0F\u7403\u7AE5\u62CD\u4E00\u5957\u8BC1\u4EF6\u7167", "\u4E0A\u6B21\u4ED6\u4EEC\u5168\u7A7F\u540C\u4E00\u4E2A\u53F7\u7801\uFF0C\u8BA4\u4E0D\u51FA\u6765\u3002"],
-    ["firm", "\u91CD\u62CD\u6211\u7684\u8D5B\u5B63\u5B9A\u5986\u7167", "\u5927\u5C4F\u5E55\u4E0A\u90A3\u5F20\u8138\u6BD4\u8F93\u4E86\u6BD4\u8D5B\u8FD8\u96BE\u8FC7\u3002"],
-    ["direct", "\u7ED9\u4FF1\u4E50\u90E8\u62CD\u4E00\u5957\u8868\u60C5\u5305", "\u6444\u5F71\u5E08\u8BF4\u6211\u6B63\u5E38\u53D1\u6325\u5C31\u591F\u4E86\u3002"],
-    ["aim", "\u7ED9\u6211\u81EA\u5DF1\u7684\u4E8C\u624B\u7403\u978B\u62CD\u51E0\u5F20\u7167\u7247", "\u8F6C\u5356\u5E73\u53F0\u975E\u8BA9\u6211\u8BC1\u660E\u978B\u5B50\u548C\u811A\u90FD\u5C5E\u4E8E\u6211\u3002"]
-  ],
-  [
-    "\u672B\u73ED\u8F66",
-    "\u7403\u961F\u5927\u5DF4\u6700\u540E\u4E24\u4E2A\u7A7A\u5EA7",
-    "\u4E24\u4E2A\u4EBA\u5F97\u5404\u81EA\u817E\u51FA\u4E00\u4E2A\u5EA7\u4F4D",
-    "chair",
-    ["care", "\u63A5\u521A\u4E0B\u591C\u73ED\u7684\u7236\u6BCD", "\u4ED6\u4EEC\u628A\u6211\u5C0F\u65F6\u5019\u5750\u8FC7\u7684\u6298\u53E0\u51F3\u90FD\u5E26\u6765\u4E86\u3002"],
-    ["aim", "\u634E\u4E0A\u4E3A\u6211\u62CD\u7EAA\u5F55\u7247\u7684\u4E24\u540D\u6444\u5F71\u5E08", "\u4ED6\u4EEC\u8BF4\u8981\u62CD\u5230\u6211\u6700\u81EA\u7136\u7684\u4E00\u9762\uFF0C\u73B0\u5728\u8BA9\u6211\u91CD\u65B0\u4E0A\u8F66\u4E09\u904D\u3002"],
-    ["duty", "\u5E26\u4E24\u540D\u9519\u8FC7\u63A5\u9A73\u8F66\u7684\u7403\u7AE5\u56DE\u53BB", "\u4ED6\u4EEC\u7ED9\u53F8\u673A\u753B\u4E86\u5F20\u5730\u56FE\uFF0C\u7403\u573A\u6BD4\u6574\u4E2A\u57CE\u8FD8\u5927\u3002"],
-    ["direct", "\u5E26\u7ED9\u6211\u52A9\u5A01\u7684\u4E24\u4E2A\u8001\u540C\u5B66\u53C2\u89C2", "\u6211\u8BF4\u5168\u961F\u90FD\u8BA4\u8BC6\u4ED6\u4FE9\u3002\u6559\u7EC3\uFF0C\u7B49\u4F1A\u513F\u9EBB\u70E6\u60A8\u88C5\u4E00\u4E0B\u3002"]
-  ],
-  [
-    "\u7A7A\u7403\u95E8",
-    "\u8BAD\u7EC3\u7ED3\u675F\u540E\u552F\u4E00\u6CA1\u6536\u8D70\u7684\u7403\u95E8",
-    "\u6BCF\u4EBA\u53EA\u7528\u534A\u6BB5\u65F6\u95F4",
-    "assistant",
-    ["firm", "\u8DDF\u4E00\u53F0\u53D1\u7403\u673A\u6BD4\u547D\u4E2D\u7387", "\u6211\u5411\u5382\u5BB6\u6295\u8BC9\u5B83\u4E0D\u51C6\uFF0C\u5382\u5BB6\u8BA9\u6211\u5148\u8BC1\u660E\u81EA\u5DF1\u51C6\u3002"],
-    ["care", "\u966A\u653E\u5B66\u8D76\u6765\u7684\u5C0F\u670B\u53CB\u7EC3\u70B9\u7403", "\u5B69\u5B50\u81EA\u5E26\u88C1\u5224\uFF0C\u5C31\u662F\u4ED6\u4EB2\u54E5\u3002"],
-    ["direct", "\u8865\u62CD\u4E00\u6761\u5012\u94A9\u6559\u5B66\u89C6\u9891", "\u5F00\u5934\u548C\u7ED3\u5C3E\u90FD\u5F55\u597D\u4E86\uFF0C\u5C31\u5DEE\u5012\u94A9\u3002"],
-    ["duty", "\u66FF\u88C5\u5907\u7EC4\u6D4B\u4E00\u5F20\u65B0\u7403\u7F51", "\u5382\u5546\u8BF4\u4E0D\u6302\u8863\u670D\u5C31\u884C\u3002"]
-  ],
-  [
-    "\u7A7A\u7248\u9762",
-    "\u660E\u5929\u961F\u62A5\u6700\u540E\u534A\u9875",
-    "\u4E24\u7BC7\u5404\u780D\u4E00\u534A",
-    "fan",
-    ["aim", "\u767B\u4E00\u5F20\u81EA\u5DF1\u8BBE\u8BA1\u7684\u7403\u661F\u5361", "\u6211\u628A\u7F3A\u70B9\u4E5F\u5199\u4E0A\u4E86\u3002\u5B57\u4F53\u6709\u70B9\u5C0F\u3002"],
-    ["care", "\u767B\u4E00\u4EFD\u7403\u8FF7\u5931\u7269\u62DB\u9886", "\u4E00\u53EA\u5DE6\u811A\u978B\u3002\u53F3\u811A\u90A3\u4F4D\u8BF4\u4ED6\u6025\u7740\u56DE\u5BB6\u3002"],
-    ["direct", "\u767B\u4E00\u7BC7\u66F4\u8863\u5BA4\u6F2B\u753B", "\u6211\u6CA1\u753B\u540D\u5B57\u3002\u753B\u4E86\u53D1\u9645\u7EBF\u3002"],
-    ["firm", "\u516C\u5F00\u56DE\u5E94\u7403\u8FF7\u7ED9\u81EA\u5DF1\u7684\u5916\u53F7", "\u5C31\u4E00\u4E2A\u8981\u6C42\uFF0C\u522B\u628A\u90A3\u4E2A\u5916\u53F7\u653E\u5728\u6807\u9898\u91CC\u3002"]
-  ],
-  [
-    "\u53A8\u5E08\u4E0B\u73ED\u524D",
-    "\u53A8\u5E08\u6536\u5DE5\u524D\u6700\u540E\u4E00\u9505\u70ED\u6C34",
-    "\u4E24\u4E2A\u4EBA\u5404\u5206\u534A\u9505",
-    "assistant",
-    ["care", "\u7ED9\u6765\u5E2E\u5FD9\u7684\u5FD7\u613F\u8005\u716E\u9762", "\u4ED6\u4EEC\u5728\u5916\u9762\u7AD9\u4E86\u4E00\u5929\uFF0C\u95EE\u6211\u80FD\u4E0D\u80FD\u591A\u4E0B\u4E00\u4E2A\u86CB\u3002"],
-    ["duty", "\u7ED9\u5168\u961F\u6CE1\u4E00\u58F6\u59DC\u8336", "\u611F\u5192\u6211\u6CBB\u4E0D\u4E86\uFF0C\u81F3\u5C11\u628A\u55D3\u5B50\u8FA3\u901A\u3002"],
-    ["direct", "\u716E\u4E00\u888B\u4ECE\u8001\u5BB6\u5E26\u6765\u7684\u997A\u5B50", "\u91CC\u9762\u6709\u4E00\u9897\u5305\u4E86\u8FA3\u6912\u3002\u6211\u4E5F\u4E0D\u77E5\u9053\u662F\u54EA\u9897\u3002"],
-    ["aim", "\u8BD5\u505A\u81EA\u5DF1\u4EE3\u8A00\u7684\u901F\u98DF\u6C64", "\u6807\u7B7E\u5199\u4E09\u5206\u949F\uFF0C\u6211\u90A3\u6761\u5E7F\u544A\u90FD\u64AD\u5B8C\u56DB\u904D\u4E86\u3002"]
-  ],
-  [
-    "\u6700\u540E\u4E00\u5F20\u901A\u884C\u8BC1",
-    "\u4ECA\u665A\u552F\u4E00\u8FD8\u53EF\u5206\u914D\u7684\u573A\u8FB9\u6444\u5F71\u8BC1",
-    "\u4E24\u4F4D\u6444\u5F71\u5E08\u5206\u65F6\u6BB5\u5165\u573A",
-    "chair",
-    ["care", "\u8BA9\u62CD\u4E86\u5341\u5E74\u7403\u961F\u7684\u8001\u7403\u8FF7\u8FDB\u573A", "\u4ED6\u62CD\u8FC7\u6211\u7B2C\u4E00\u573A\u6BD4\u8D5B\uFF0C\u955C\u5934\u76D6\u5FD8\u4E86\u6458\u3002"],
-    ["aim", "\u8BF7\u7ECF\u7EAA\u516C\u53F8\u6765\u62CD\u4E2A\u4EBA\u5BA3\u4F20\u7167", "\u4ED6\u4EEC\u8981\u6C42\u6211\u770B\u8D77\u6765\u5F88\u5FD9\u3002\u6240\u4EE5\u6211\u51C6\u5907\u62FF\u4E24\u90E8\u7535\u8BDD\u3002"],
-    ["direct", "\u8BA9\u59B9\u59B9\u4EA4\u4E00\u4EFD\u6444\u5F71\u8BFE\u4F5C\u4E1A", "\u9898\u76EE\u53EB\u300A\u52B3\u52A8\u7684\u4EBA\u300B\u3002\u6211\u5F97\u5148\u5411\u5979\u8BC1\u660E\u8FD9\u662F\u4EFD\u5DE5\u4F5C\u3002"],
-    ["firm", "\u8BF7\u4E00\u76F4\u6279\u8BC4\u81EA\u5DF1\u7684\u8BB0\u8005\u8FD1\u8DDD\u79BB\u770B\u770B", "\u4ED6\u6BCF\u6B21\u8BF4\u6211\u7AD9\u7740\u4E0D\u52A8\u3002\u4E0A\u6B21\u7ED9\u6211\u914D\u4E86\u5F20\u7167\u7247\uFF0C\u5F53\u7136\u4E0D\u52A8\u3002"]
-  ],
-  [
-    "\u6D17\u8863\u623F",
-    "\u4ECA\u665A\u6700\u540E\u4E00\u4E2A\u6D17\u8863\u65F6\u6BB5",
-    "\u4E24\u4E2A\u4EBA\u7684\u4E1C\u897F\u5206\u888B\u540C\u6D17",
-    "assistant",
-    ["care", "\u5E2E\u7403\u7AE5\u6D17\u4E00\u6279\u6DCB\u6E7F\u7684\u80CC\u5FC3", "\u6211\u8BF4\u8FD9\u4E8B\u6211\u5305\u4E86\u3002\u4ED6\u4EEC\u53C8\u642C\u6765\u4E24\u888B\u3002"],
-    ["firm", "\u628A\u81EA\u5DF1\u7684\u8BAD\u7EC3\u670D\u518D\u6D17\u4E00\u6B21", "\u961F\u53CB\u8BF4\u6211\u4ECA\u5929\u8DD1\u5F97\u5C11\uFF0C\u8863\u670D\u95FB\u8D77\u6765\u4E0D\u8D5E\u6210\u3002"],
-    ["direct", "\u6D17\u81EA\u5DF1\u5E26\u6765\u7684\u5409\u7965\u7269\u5916\u5957", "\u4E0A\u6B21\u7A7F\u5B83\u7684\u4EBA\u597D\u50CF\u5728\u91CC\u9762\u5403\u8FC7\u706B\u9505\u3002"],
-    ["duty", "\u6E05\u6D17\u660E\u5929\u8BAD\u7EC3\u8981\u7528\u7684\u5206\u961F\u670D", "\u6211\u7FFB\u4E86\u4E09\u904D\u6D17\u8863\u8BF4\u660E\uFF0C\u6CA1\u627E\u5230\u201C\u6DF7\u7740\u6CE5\u201D\u7684\u9009\u9879\u3002"]
-  ],
-  [
-    "\u7403\u573A\u5E7F\u64AD",
-    "\u4E0B\u4E00\u6B21\u7403\u8FF7\u65E5\u5E7F\u64AD\u5269\u4E0B\u7684\u4E09\u5341\u79D2",
-    "\u6BCF\u4EBA\u5341\u4E94\u79D2",
-    "fan",
-    ["care", "\u611F\u8C22\u4E13\u7A0B\u8D76\u6765\u7684\u8001\u7403\u8FF7", "\u4ED6\u4EEC\u8BF4\u542C\u5B8C\u518D\u8D70\u3002\u53F8\u673A\u4E5F\u5728\u542C\u3002"],
-    ["aim", "\u5BA3\u4F20\u81EA\u5DF1\u7684\u6148\u5584\u4E49\u5356", "\u6211\u8FDE\u8FD0\u8D39\u90FD\u80FD\u80CC\u51FA\u6765\u4E86\u3002"],
-    ["direct", "\u5411\u770B\u53F0\u4E0A\u7684\u5BB6\u4EBA\u62A5\u5E73\u5B89", "\u6211\u5988\u603B\u4EE5\u4E3A\u6211\u8E22\u7403\u53D7\u4F24\u3002\u60F3\u8BA9\u5979\u542C\u6211\u558A\u4E00\u55D3\u5B50\u3002"],
-    ["duty", "\u66FF\u961F\u52A1\u62DB\u52DF\u5FD7\u613F\u53F8\u673A", "\u4E0A\u6B21\u62A5\u540D\u7684\u4EBA\u5F88\u591A\u3002\u53EA\u6709\u4E00\u4E2A\u5E26\u4E86\u9A7E\u7167\u3002"]
-  ]
-];
-function clash(C, m) {
-  let { D, ids, F, name: N, P, rel: rel2, rnd, last, remember: remember2 } = C, pool2 = [];
-  for (let [site2, item2, split2, job2, ...wants] of stock) {
-    if (last("site/" + site2) < 3) continue;
-    let free2 = wants.filter((w) => last("want/" + w[1]) >= 10);
-    if (free2.length < 2) continue;
-    let cast = ids.filter((i) => m.us.some((v) => v[0] === i)), pairs = free2.flatMap((w) => cast.map((i) => ({ i, w, rank: P(i)[w[0]] * 0.48 + C.castScore(i, site2) * 0.35 + rnd(w[1] + i) }))), first2 = weight(pairs, (v) => v.rank);
-    if (!first2) continue;
-    let second2 = weight(pairs.filter((v) => v.i !== first2.i && v.w !== first2.w), (v) => v.rank - 0.18 * rel2(v.i, first2.i));
-    second2 && pool2.push({ site: site2, item: item2, split: split2, job: job2, first: first2, second: second2 });
-  }
-  let q = weight(pool2, (v) => v.first.rank + v.second.rank + 2 * rnd(v.site));
-  if (!q) return;
-  let { site, item, split, job, first: { i: a, w: X }, second: { i: z, w: Y } } = q, u = F[job], j = F.jobs[u] + N(u), x = N(a), y = N(z), lines = [say(a, "\u6211\u60F3" + X[1] + "\u3002" + X[2]), say(z, "\u6211\u5F97" + Y[1] + "\u3002" + Y[2])], modes = ["order", "error", "draw", "relay", "claim", "voteRoom", "clock", "relinquish", "delegate", "buddy"].filter((k) => last("booking/" + k) >= 3), mode = weight(modes.filter((k) => last("matchup/" + site + "/" + k) >= 10), (k) => Math.min(10, last("booking/" + k)) + rnd("rule/" + k) * 3);
-  if (!mode) return;
-  let choice = rnd("coin") < 0.5 ? a : z, second = choice === a ? z : a, account2 = {
-    order: N(choice) + "\u5148\u767B\u8BB0\uFF0C" + N(second) + "\u665A\u4E86\u4E24\u5206\u949F\u3002",
-    error: "\u7EB8\u4E0A\u5199\u7740" + N(choice) + "\uFF0C\u624B\u673A\u4E0A\u767B\u8BB0\u7684\u5374\u662F" + N(second) + "\u3002\u4E24\u4EBA\u90FD\u6536\u5230\u4E86\u786E\u8BA4\u901A\u77E5\u3002",
-    draw: "\u4E24\u4EBA\u767B\u8BB0\u65F6\u95F4\u76F8\u540C\u3002" + N(choice) + "\u63D0\u8BAE\u7528\u62BD\u7B7E\u6765\u51B3\u5B9A\uFF0C\u53E6\u4E00\u4EBA\u8981\u6C42\u5F53\u9762\u62BD\u3002",
-    relay: N(choice) + "\u60F3\u8F6C\u7ED9" + N(second) + "\uFF0C\u6761\u4EF6\u662F\u5BF9\u65B9\u4E0B\u56DE\u5F97\u5E2E\u5FD9\u3002\u4E24\u4EBA\u4E89\u8BBA\u8FD9\u79CD\u4E8B\u5230\u5E95\u80FD\u4E0D\u80FD\u6709\u6761\u4EF6\u3002",
-    claim: N(choice) + "\u5148\u53D6\u5F97\u4E86\u53E3\u5934\u540C\u610F\uFF0C\u4F46" + N(second) + "\u62FF\u7740\u552F\u4E00\u4E00\u5F20\u76D6\u7AE0\u7684\u51ED\u8BC1\u3002",
-    clock: "\u767B\u8BB0\u622A\u6B62\u524D\uFF0C\u7CFB\u7EDF\u91CC\u53EA\u6709\u4E00\u4EFD\u7533\u8BF7\u3002\u53E6\u4E00\u4EFD\u662F\u8865\u4EA4\u7684\uFF0C\u8865\u4EA4\u7684\u4EBA\u575A\u6301\u81EA\u5DF1\u53D1\u8FC7\u6D88\u606F\u3002",
-    relinquish: "\u4E24\u4EBA\u4E89\u4E86\u534A\u5929\uFF0C\u5404\u81EA\u5BA3\u5E03\u9000\u51FA\u3002\u7B49\u65C1\u4EBA\u8D70\u5149\uFF0C\u4E24\u4EBA\u53C8\u5206\u522B\u6765\u95EE\u4F60\u8FD8\u6765\u4E0D\u6765\u5F97\u53CA\u3002",
-    delegate: "\u7ECF\u529E\u4EBA\u60F3\u6309\u5B9E\u9645\u9700\u8981\u6311\u4E00\u4E2A\uFF0C\u53CC\u65B9\u90FD\u62C5\u5FC3\u79C1\u4E0B\u51B3\u5B9A\u4E0D\u516C\u5E73\u3002",
-    buddy: N(choice) + "\u66FF" + N(second) + "\u62A5\u4E86\u540D\uFF0C\u4EA4\u5B8C\u624D\u60F3\u8D77\u81EA\u5DF1\u4E5F\u9700\u8981\u3002\u4E24\u4EBA\u73B0\u5728\u4E89\u7740\u8BF4\u5E94\u8BE5\u8BA9\u7ED9\u5BF9\u65B9\u3002",
-    voteRoom: "\u4E24\u4EBA\u90FD\u6CA1\u9884\u7EA6\u3002\u961F\u53CB\u63D0\u8BAE\u7531\u66F4\u8863\u5BA4\u6295\u7968\uFF0C" + N(second) + "\u62C5\u5FC3\u4F1A\u53D8\u6210\u6BD4\u4EBA\u7F18\u3002"
-  }[mode], descriptions = { clock: "\u8FDF\u5230\u7684\u6D88\u606F", relinquish: "\u8C01\u4E5F\u4E0D\u8981\u4E86", delegate: "\u8C01\u6765\u9009", buddy: "\u4F60\u5148\u8BF7", order: "\u4E24\u4EFD\u9884\u7EA6", error: "\u8C01\u767B\u9519\u4E86\u540D\u5B57", draw: "\u540C\u4E00\u79D2", relay: "\u6709\u6761\u4EF6\u7684\u8BA9\u6B65", claim: "\u53E3\u5934\u7EA6\u5B9A", voteRoom: "\u6BD4\u4EBA\u7F18\u5417" };
-  remember2("booking", mode), remember2("matchup", site + "/" + mode);
-  let choices = [
-    move("split", "\u8BD5\u7740\u534F\u8C03\uFF0C" + split, "\u4E24\u4EBA\u548C\u73B0\u573A\u8D1F\u8D23\u4EBA\u90FD\u540C\u610F\u624D\u884C\uFF0C\u5426\u5219\u7EF4\u6301\u5148\u540E\u987A\u5E8F\u3002"),
-    move("first", "\u7167\u767B\u8BB0\u987A\u5E8F\uFF0C\u4F18\u5148\u7ED9" + N(choice), "\u4F60\u8BA9" + j + "\u7167\u767B\u8BB0\u987A\u5E8F\u5904\u7406\uFF0C\u4E0D\u80FD\u4E34\u65F6\u63D2\u961F\u3002")
-  ];
-  if (mode !== "order") {
-    let alternative = {
-      clock: move("deadline", "\u6838\u5BF9\u622A\u6B62\u524D\u7684\u767B\u8BB0\uFF0C\u53EA\u8BA4\u7CFB\u7EDF\u65F6\u95F4", "\u8BF7\u7ECF\u529E\u4EBA\u8C03\u51FA\u539F\u59CB\u8BB0\u5F55\u3002"),
-      relinquish: move("exit", "\u5C0A\u91CD\u4E24\u4EBA\u5F53\u4F17\u9000\u51FA\u7684\u51B3\u5B9A", "\u5F53\u573A\u901A\u77E5\u4E24\u4EBA\uFF0C\u540D\u989D\u4E0D\u518D\u4FDD\u7559\u3002"),
-      delegate: move("judge", "\u59D4\u6258\u7ECF\u529E\u4EBA\u8BC4\u4F30\uFF0C\u4E8B\u540E\u8BF4\u660E\u7406\u7531", "\u53EA\u542C\u53D6\u5F53\u4E8B\u4EBA\u7684\u9700\u6C42\uFF0C\u4E0D\u8BB8\u627E\u4EBA\u6E38\u8BF4\u3002"),
-      buddy: move("reserve", "\u5C0A\u91CD\u6700\u65E9\u4EE3\u4E3A\u767B\u8BB0\u7684\u90A3\u4E00\u4EFD", "\u8FD9\u6B21\u4E0D\u66F4\u6539\u767B\u8BB0\u4EBA\u3002"),
-      error: move("check", "\u8BF7\u7ECF\u529E\u4EBA\u6838\u5BF9\u6700\u521D\u7684\u767B\u8BB0", "\u82E5\u65E0\u6CD5\u6838\u5B9E\u5C31\u53D6\u6D88\u8FD9\u6B21\u5206\u914D\u3002"),
-      draw: move("draw", "\u8BA9\u4E24\u4EBA\u5F53\u9762\u62BD\u7B7E\uFF0C\u7ED3\u679C\u5F53\u573A\u516C\u793A", "\u53EA\u6709\u4E24\u4EBA\u90FD\u63A5\u53D7\u624D\u62BD\u7B7E\u3002"),
-      relay: move("owe", "\u5141\u8BB8\u5F53\u9762\u5546\u91CF\uFF0C\u4E0D\u80FD\u5F3A\u8FEB\u8FD8\u4EBA\u60C5", "\u53CC\u65B9\u540C\u610F\u624D\u8BB0\u4E0B\u8FD9\u7B14\u4EBA\u60C5\u3002"),
-      claim: move("stamp", "\u4EE5\u76D6\u7AE0\u7684\u51ED\u8BC1\u4E3A\u51C6", "\u7531\u7ECF\u529E\u4EBA\u5411\u5148\u53D6\u5F97\u53E3\u5934\u540C\u610F\u7684\u4EBA\u89E3\u91CA\u3002"),
-      voteRoom: move("ballot", "\u8BF7\u5176\u4ED6\u961F\u5458\u533F\u540D\u8868\u51B3", "\u5F53\u4E8B\u4EBA\u4E0D\u6295\u7968\uFF0C\u7968\u6570\u76F8\u540C\u5C31\u6682\u4E0D\u5206\u914D\u3002")
-    };
-    choices[1] = alternative[mode], choices[0] = move("split", "\u8BA9\u53CC\u65B9\u8BD5\u8BD5\u8FD9\u4E2A\u529E\u6CD5\uFF0C" + split, "\u8C08\u4E0D\u62E2\u5C31\u6682\u505C\u8FD9\u6B21\u5206\u914D\u3002");
-  }
-  let audit = { a, z, mode, fact: "capacity", base: "clash", shape: "clash/" + mode, official: u, motive: X[0] + "/" + Y[0], action: X[1] + " / " + Y[1] }, title = site + " \xB7 " + descriptions[mode];
-  return remember2("site", site), remember2("want", X[1]), remember2("want", Y[1]), mark(C, audit.shape, a, z), D.series.push(audit), {
-    a,
-    b: z,
-    key: audit.action,
-    family: "clash",
-    participants: [u],
-    later: !0,
-    title,
-    audit,
-    lines,
-    choices,
-    recall: item + "\uFF0C" + x + "\u548C" + y + "\u90FD\u60F3\u8981\u3002" + j + "\u6765\u627E\u4F60\u505A\u51B3\u5B9A\u3002" + account2,
-    plan: { ...audit, site, choiceId: choice, first: ["clock", "error"].includes(mode) ? rnd("ledger") < 0.5 ? a : z : choice, split, item, X: X[1].replaceAll("\u6211", "\u4ED6"), Y: Y[1].replaceAll("\u6211", "\u4ED6"), reminder: x + "\u60F3" + X[1].replaceAll("\u6211", "\u4ED6") + "\uFF0C" + y + "\u60F3" + Y[1].replaceAll("\u6211", "\u4ED6") + "\u3002" }
-  };
-}
-function allocate(C, o) {
-  let { F, P, rel: rel2, rnd, name: N, D } = C, { a, z, official: u, choiceId: w, policy: k } = o, loser = w === a ? z : a, path = [o.mode, k], effects2 = [], chances = [], lines = [], end = (text) => ({ text, lines: [text], path, chances, effects: effects2 });
-  if (!C.ids.includes(a) || !C.ids.includes(z) || !C.staff.includes(u)) return end("\u7533\u8BF7\u4EBA\u6216\u7ECF\u529E\u4EBA\u5DF2\u4E0D\u5728\u961F\uFF0C\u9884\u7EA6\u9000\u56DE\u3002");
-  let check = (i, p) => {
-    let odds = bound(p), ok = rnd("allow/" + i + o.id) < odds;
-    return chances.push([i, Math.round(odds * 100), ok]), ok;
-  };
-  if (k === "split") {
-    let refusal = [a, z, u].find((i) => !check(i, 0.74 + 0.06 * P(i).care + 0.07 * rel2(i, F.coach) + (i === u ? 0 : 0.07 * rel2(i, i === a ? z : a))));
-    if (!refusal)
-      return path.push("share"), effects2.push([a, z, 1]), end(N(u) + "\u534F\u8C03\u6210\u529F\uFF0C" + o.split + "\u3002" + N(a) + "\u548C" + N(z) + "\u628A\u4E24\u5F20\u7533\u8BF7\u8BA2\u5728\u4E00\u8D77\uFF0C\u4E24\u4E2A\u4EBA\u7684\u4E8B\u90FD\u529E\u4E86\u3002");
-    path.push("blocked"), lines.push(N(refusal) + "\u4E0D\u540C\u610F\u8FD9\u4E2A\u6298\u4E2D\u529E\u6CD5\u3002");
-  }
-  if (k === "split" && o.mode !== "order") return end(lines.join("") + "\u53CC\u65B9\u6CA1\u80FD\u5171\u7528\uFF0C\u8FD9\u6B21\u6682\u4E0D\u5206\u914D\u3002");
-  if (k === "exit")
-    return path.push("withdraw"), effects2.push([a, z, P(a).care + P(z).care >= 0 ? 1 : -1]), end("\u540D\u989D\u53D6\u6D88\u4E86\u3002\u4E24\u4EBA\u8FD9\u624D\u53D1\u73B0\uFF0C\u5BF9\u65B9\u540E\u6765\u4E5F\u5077\u5077\u627E\u8FC7\u4F60\u3002");
-  if (["deadline", "judge", "reserve", "ballot", "draw", "stamp", "check"].includes(k)) {
-    let winner2;
-    if (k === "judge")
-      winner2 = check(u, 0.5 + 0.08 * (P(a).duty - P(z).duty)) ? a : z, lines.push(N(u) + "\u6BD4\u8F83\u4E86\u53CC\u65B9\u7684\u51C6\u5907\u60C5\u51B5\uFF0C\u628A\u8BC4\u8BED\u540C\u65F6\u4EA4\u7ED9\u4E24\u4EBA\u3002");
-    else if (k === "reserve") winner2 = loser;
-    else if (k === "deadline")
-      winner2 = o.first, lines.push("\u7CFB\u7EDF\u91CC\u53EA\u6709" + N(winner2) + "\u53CA\u65F6\u767B\u8BB0\u3002");
-    else if (k === "ballot") {
-      let voters = C.ids.filter((i) => i !== a && i !== z), n = voters.filter((i) => check(i, 0.5 + 0.11 * (rel2(i, a) - rel2(i, z)))).length;
-      if (lines.push(N(a) + "\u62FF\u5230" + n + "\u7968\uFF0C" + N(z) + "\u62FF\u5230" + (voters.length - n) + "\u7968\u3002"), n * 2 === voters.length)
-        return path.push("tie"), end(lines.join("") + "\u5E73\u7968\uFF0C\u8FD9\u6B21\u8C01\u4E5F\u6CA1\u62FF\u5230\u3002");
-      winner2 = n * 2 > voters.length ? a : z;
-    } else if (k === "draw") {
-      if (![a, z].every((i) => check(i, 0.84 + 0.05 * P(i).duty)))
-        return path.push("decline"), end("\u4E34\u5230\u62BD\u7B7E\u6709\u4EBA\u53CD\u6094\uFF0C\u4E24\u4EBA\u90FD\u6CA1\u6709\u62FF\u5230\u540D\u989D\u3002");
-      winner2 = check(a, 0.5) ? a : z;
-    } else if (k === "stamp") winner2 = loser;
-    else {
-      if (!check(u, 0.86))
-        return path.push("missing"), end("\u6CA1\u627E\u5230\u539F\u59CB\u8BB0\u5F55\u3002\u4E24\u4EFD\u901A\u77E5\u4E00\u5E76\u64A4\u56DE\u3002");
-      lines.push("\u767B\u8BB0\u7C3F\u7684\u5E95\u8054\u4E0A\u6709" + N(o.first) + "\u7684\u7B7E\u5B57\u3002"), winner2 = o.first;
-    }
-    return path.push(winner2 === a ? "a" : "z"), effects2.push([winner2, F.coach, 1]), k === "stamp" && effects2.push([w, F.coach, -1]), end(lines.join("") + N(winner2) + "\u62FF\u5230\u4E86\u540D\u989D\uFF0C\u53EF\u4EE5" + (winner2 === a ? o.X : o.Y) + "\u4E86\u3002");
-  }
-  let help = (k !== "owe" || check(loser, 0.68 + 0.09 * rel2(w, loser))) && check(w, 0.42 + 0.12 * rel2(w, loser) + 0.08 * P(w).care);
-  return path.push(help ? "yield" : "queue"), help ? (D.log.push({ type: "favor", creditor: w, debtor: loser, y: F.y, what: o.site + "\u8BA9\u4F4D" }), effects2.push([w, loser, 1]), lines.push(N(w) + "\u6709\u4F18\u5148\u6743\uFF0C\u5374\u4E3B\u52A8\u8BA9\u4E86\u51FA\u6765\u3002" + N(loser) + "\u5F97\u4EE5" + (loser === a ? o.X : o.Y) + "\uFF0C\u6B20\u4E86\u4ED6\u4E00\u6B21\u4EBA\u60C5\u3002")) : (lines.push(N(w) + "\u6309\u767B\u8BB0\u8BA1\u5212\u529E\u6210\u4E86\u81EA\u5DF1\u7684\u4E8B\uFF0C\u5F97\u4EE5" + (w === a ? o.X : o.Y) + "\u3002" + N(loser) + "\u53EA\u80FD\u53E6\u60F3\u529E\u6CD5\u3002"), P(loser).firm > 0 && effects2.push([loser, F.coach, -1])), end(lines.join(""));
-}
-function speakOnce(C, key2, id2, words, summary) {
-  let last = C.last("quote/" + key2);
-  return C.remember("quote", key2), last >= 10 ? say(id2, words) : summary;
-}
-function collect(C, m) {
-  let { D, F, P, ids, name: N, rel: rel2, rnd, last } = C, debts = D.log.filter((v) => v.type === "favor" && !v.spent && !v.called && !v.tried && ids.includes(v.debtor) && ids.includes(v.creditor) && v.y < F.y), row2 = weight(debts, (v) => P(v.creditor).firm * 0.18 + rnd(v.what + v.creditor));
-  if (!row2) return;
-  let a = row2.creditor, z = row2.debtor, x = N(a), y = N(z), h = C.side(z, "ally", [a]), w = N(h);
-  if (!h) return;
-  let job = C.take(errands.filter((v) => last("errand2/" + v[0]) >= 10), "errand2");
-  if (!job) return;
-  let [noun, task, host, catch0] = job, played = m.us.some((l) => l[0] === z), options = [
-    ["proxy", P(h).care + rel2(h, z), rel2(h, z) >= 0],
-    ["terms", P(z).firm - rel2(a, z), !0],
-    ["doubleDebt", P(a).direct, D.log.some((v) => v.type === "favor" && v.creditor === z && v.debtor === a && !v.spent && !v.called)],
-    ["witness", P(h).direct - rel2(z, a), !0],
-    ["splitBill", P(z).care + P(a).duty, played]
-  ].filter(([k, , yes]) => yes && last("core/" + k) >= 3);
-  if (!options.length) return;
-  let mode = weight(options, ([k, n]) => n * 0.4 + rnd(k) * 2)[0], recall = "\u7B2C" + row2.y + "\u5B63\u90A3\u6B21\u201C" + row2.what + "\u201D\uFF0C" + x + "\u5E2E\u4E86" + y + "\u7684\u5FD9\u3002" + y + "\u8FD8\u6B20\u4ED6\u4E00\u6B21\u4EBA\u60C5\u3002", lines = [x + "\u539F\u5B9A" + task + "\uFF0C\u73B0\u5728\u624D\u77E5\u9053\uFF0C" + catch0 + "\u3002", speakOnce(C, "ask-back", a, y + "\uFF0C\u4E0A\u56DE\u90A3\u4EF6\u4E8B\uFF0C\u54B1\u4EEC\u4ECA\u5929\u7ED3\u8D26\u600E\u4E48\u6837\uFF1F", x + "\u60F3\u8BF7" + y + "\u66FF\u81EA\u5DF1" + task + "\uFF0C\u7528\u8FD9\u4EF6\u4E8B\u8FD8\u6389\u5F53\u5E74\u7684\u4EBA\u60C5\u3002")], choices = [], offer = (...q) => choices.push(move(...q)), assistant = F.assistant, alt;
-  mode === "proxy" ? (lines.push(speakOnce(C, "third", z, "\u6211\u95EE\u8FC7" + w + "\u4E86\uFF0C\u4ED6\u613F\u610F\u66FF\u6211\u53BB\u3002", y + "\u79C1\u4E0B\u8054\u7CFB\u4E86" + w + "\uFF0C\u5546\u91CF\u7531\u4ED6\u4EE3\u4E3A\u51FA\u5E2D\u3002"), speakOnce(C, "transfer", h, "\u6211\u662F\u7B54\u5E94\u4E86\u3002\u53EF\u505A\u5B8C\u4EE5\u540E\uFF0C\u4F60\u4FE9\u8C01\u6B20\u6211\uFF1F", w + "\u80AF\u63A5\u4E0B\u8FD9\u4EF6\u5DEE\u4E8B\uFF0C\u6761\u4EF6\u662F" + y + "\u4E0B\u6B21\u4E5F\u5F97\u5E2E\u4ED6\u4E00\u6B21\u3002")), offer("pass", "\u4E09\u4EBA\u90FD\u540C\u610F\u624D\u80FD\u8F6C\u624B\uFF0C\u7531" + y + "\u6B20" + w + "\u4E00\u6B21", "\u5148\u7531\u672C\u4EBA\u548C\u4E3B\u529E\u4EBA\u786E\u8BA4\uFF0C\u518D\u7B97\u8FD9\u7B14\u8D26\u3002")) : mode === "terms" ? (lines.push(say(z, "\u6211\u7B54\u5E94\u7684\u65F6\u5019\u53EF\u6CA1\u542C\u8BF4\u8FC7\u201C" + catch0 + "\u201D\u3002"), N(assistant) + "\u62FF\u51FA\u5F53\u521D\u7684\u8BB0\u5F55\uFF0C\u53EA\u5199\u4E86\u56DB\u4E2A\u5B57\u3002\u201C\u4E0B\u56DE\u5E2E\u5FD9\u201D\u3002"), offer("release", "\u539F\u7EA6\u5B9A\u4E0D\u542B\u8FD9\u4EF6\u5DEE\u4E8B\uFF0C\u5141\u8BB8\u62D2\u7EDD", "\u8BA9\u4E24\u4E2A\u4EBA\u4EB2\u81EA\u8C08\uFF0C\u62D2\u7EDD\u4E5F\u4E0D\u5F3A\u884C\u9500\u8D26\u3002")) : mode === "doubleDebt" ? (alt = D.log.find((v) => v.type === "favor" && v.creditor === z && v.debtor === a && !v.spent && !v.called), lines.push(say(z, "\u7B2C" + alt.y + "\u5B63\u201C" + alt.what + "\u201D\u90A3\u56DE\u5462\uFF1F\u662F\u4F60\u6B20\u6211\uFF01"), N(assistant) + "\u628A\u4E24\u6761\u8BB0\u5F55\u5E76\u6392\u5199\u5728\u4E86\u6218\u672F\u677F\u4E0A\u3002"), offer("cancel", "\u5F81\u6C42\u53CC\u65B9\u540C\u610F\uFF0C\u4E24\u7B14\u62B5\u6D88", "\u540C\u610F\u62B5\u6D88\u5C31\u5404\u81EA\u8D1F\u8D23\u539F\u6765\u7684\u5B89\u6392\u3002")) : mode === "witness" ? (lines.push(y + "\u628A\u8FD9\u6BB5\u8BF7\u6C42\u8F6C\u53D1\u7ED9\u4E86" + w + "\uFF0C\u8BF7\u4ED6\u8BC4\u7406\u3002", speakOnce(C, "charge", h, "\u6211\u5C31\u95EE\u4E00\u4E0B\uFF0C\u501F\u4ED6\u4E00\u5929\uFF0C\u8981\u7B97\u5229\u606F\u5417\uFF1F", w + "\u62FF\u4E0D\u51C6\u8FD9\u6B21\u5E2E\u5FD9\u80FD\u4E0D\u80FD\u62B5\u6389\u5F53\u5E74\u90A3\u4E00\u7B14\uFF0C\u628A\u4E24\u4EBA\u53C8\u5E26\u56DE\u4E86\u4F60\u9762\u524D\u3002")), offer("witness", "\u8BF7" + w + "\u5F53\u9762\u8C03\u89E3\uFF0C\u4E0D\u516C\u5F00\u7EC6\u8282", "\u7531\u5F53\u4E8B\u4EBA\u51B3\u5B9A\u662F\u5426\u63A5\u53D7\u8C03\u89E3\u3002")) : (lines.push(speakOnce(C, "share-job", z, "\u6211\u521A\u8E22\u5B8C\u4E00\u573A\uFF0C\u80FD\u4E0D\u80FD\u4E24\u4E2A\u4EBA\u4E00\u5757\u513F\u53BB\uFF1F", y + "\u60F3\u548C" + x + "\u4E00\u8D77\u53BB\uFF0C\u4E00\u4E2A\u4EBA\u6050\u6015\u5E94\u4ED8\u4E0D\u6765\u3002"), N(assistant) + "\u8BF4\u5F97\u5148\u548C" + host + "\u786E\u8BA4\uFF0C\u540D\u5355\u4E0A\u53EA\u6709\u4E00\u4E2A\u540D\u989D\u3002"), offer("share", "\u7533\u8BF7\u4E24\u4EBA\u540C\u53BB\uFF0C\u529E\u5B8C\u5C31\u7B97\u4E24\u6E05", "\u4EFB\u4F55\u4E00\u65B9\u4E0D\u540C\u610F\uFF0C\u5C31\u6309\u539F\u540D\u5355\u529E\u3002")), offer("keep", "\u7EF4\u6301\u539F\u540D\u5355\uFF0C\u8FD9\u6B21\u4E0D\u8FD8\u4EBA\u60C5", "\u4F60\u8BA9" + x + "\u5C65\u884C\u81EA\u5DF1\u63A5\u4E0B\u7684\u5DEE\u4E8B\u3002"), rnd("first") < 0.5 && choices.reverse();
-  let audit = { mode, a, z, base: "favor", fact: "debt", source: row2.y, shape: "favor/" + mode, motive: "repay", action: noun };
-  return mark(C, audit.shape, a, z), D.series.push(audit), C.remember("core", mode), C.remember("errand2", noun), row2.called = F.y, {
-    a,
-    b: z,
-    title: "\u4EBA\u60C5\u8D26 \xB7 " + noun,
-    key: audit.shape + "/" + noun,
-    recall,
-    lines,
-    choices,
-    later: !0,
-    family: "favor",
-    audit,
-    participants: ["proxy", "witness"].includes(mode) ? [h] : [assistant],
-    plan: { ...audit, h, job, what: row2.what, alt: alt && [alt.y, alt.what], reminder: x + "\u8BF7" + y + "\u66FF\u4ED6" + task + "\u3002" }
-  };
-}
-function repay(C, o) {
-  let { F, D, P, name: N, rel: rel2, rnd } = C, { a, z, h, policy: k, mode, job: [noun, task, host, , surprise] } = o, row2 = D.log.find((r) => r.type === "favor" && r.creditor === a && r.debtor === z && r.y === o.source && r.what === o.what && !r.spent), alt = o.alt && D.log.find((r) => r.type === "favor" && r.creditor === z && r.debtor === a && r.y === o.alt[0] && r.what === o.alt[1] && !r.spent), people = k === "pass" || k === "witness" ? [a, z, h] : [a, z], path = [mode, k], effects2 = [], chances = [], x = N(a), y = N(z), w = N(h), end = (text) => ({ text, lines: [text], path, effects: effects2, chances });
-  if (!row2 || !people.every((i) => C.ids.includes(i)) || k === "cancel" && !alt)
-    return row2 && (delete row2.called, row2.tried = F.y), end("\u540D\u5355\u6216\u4EBA\u60C5\u8D26\u6709\u4E86\u53D8\u5316\u3002\u8FD9\u4E00\u6B21\u4E0D\u627E\u4EBA\u9876\u66FF\uFF0C\u4E5F\u4E0D\u6539\u8D26\u3002");
-  let agrees = people.every((i) => {
-    let odds = bound(0.67 + 0.07 * P(i).care + 0.09 * rel2(i, i === a ? z : a) + 0.05 * rel2(i, F.coach)), yes = rnd("debt/" + i + o.id) < odds;
-    return chances.push([i, Math.round(100 * odds), yes]), yes;
-  }), accept = agrees && rnd("host/" + o.id) < 0.85;
-  if (k === "keep" || !agrees || !accept && k !== "cancel")
-    return path.push(k === "keep" ? "kept" : agrees ? "refused" : "declined"), delete row2.called, row2.tried = F.y, k !== "keep" && !agrees && effects2.push([a, z, -1]), end((k === "keep" ? "\u540D\u5355\u6CA1\u6539\u3002" : agrees ? host + "\u4E0D\u613F\u610F\u6539\u540D\u5355\u3002" : "\u51E0\u4E2A\u4EBA\u6CA1\u8C08\u62E2\u3002") + x + "\u4EB2\u81EA" + task + "\u3002" + surprise + "\u3002\u8FD9\u7B14\u4EBA\u60C5\u8FD8\u5728\u3002");
-  if (row2.spent = !0, path.push("settled"), effects2.push([a, z, 1]), k === "cancel")
-    return alt.spent = !0, end("\u4E24\u4EBA\u5F53\u573A\u628A\u4E24\u7B14\u8D26\u90FD\u5212\u6389\u4E86\u3002" + x + "\u81EA\u5DF1" + task + "\u3002" + surprise + "\u3002");
-  k === "pass" && (D.log.push({ type: "favor", y: F.y, what: noun + "\u9876\u73ED", debtor: z, creditor: h }), effects2.push([z, h, 1]));
-  let person = k === "pass" ? w : k === "share" ? x + "\u548C" + y : y;
-  return end(person + task + "\u3002" + surprise + "\u3002" + x + "\u548C" + y + "\u4E24\u6E05\u4E86\u3002" + (k === "pass" ? "\u73B0\u5728\u8F6E\u5230" + y + "\u6B20" + w + "\u4E00\u6B21\u3002" : ""));
-}
-function propose(C, m) {
-  let { F, D, name: N, rel: rel2, P, rnd, remember: remember2, last } = C, facts = evidence(C, m), pool2 = [];
-  for (let p2 of proposals) {
-    if (last("ask/" + p2.id) < 10) continue;
-    let candidates = facts.filter((t) => p2.facts.includes(t.k));
-    if (!candidates.length) continue;
-    let f2 = weight(candidates, (t) => t.urgency + P(t.i)[preference[p2.goal]] * (p2.goal === "escape" || p2.goal === "luck" ? -0.65 : 0.65)), a2 = f2.i;
-    for (let r2 of obstacles) {
-      if (!compatible(p2, r2) || last("core/" + r2.id) < (["audio", "auction", "trip", "print", "gift", "correction", "sponsor", "voice", "tag", "blind"].includes(r2.id) ? 10 : 3)) continue;
-      let u2 = F[r2.job];
-      if (!P(u2)) continue;
-      let need = P(a2)[preference[p2.goal]] * (["escape", "luck"].includes(p2.goal) ? -0.65 : 0.65), recency = D.series.some((t) => t.motive === p2.goal) ? 5 : 0, equity = Math.min(6, last("core/" + r2.id)) * 0.27, score2 = f2.urgency + need + P(u2)[r2.trait] * 0.48 + equity - recency + rnd(p2.id + r2.id) * 3.2;
-      pool2.push({ p: p2, f: f2, r: r2, u: u2, score: score2 });
-    }
-  }
-  let chosen = weight(pool2, (o) => o.score);
-  if (!chosen) return;
-  let { p, f, r, u } = chosen, a = f.i, x = N(a), j = F.jobs[u] + N(u), mode = r.id, second = ["audio", "trip", "gift", "swap", "partner", "queue", "vote", "blind", "consent", "service", "ritual"].includes(mode) || f.who, z = f.who || (second ? C.side(a, ["partner", "service", "ritual"].includes(mode) ? "ally" : "rival") : u), y = N(z), lines = [say(a, p.ask)], choices = [], line = (who2, s2) => lines.push(say(who2, s2)), pick2 = (code, s2, result) => choices.push(move(code, s2, result)), precedent = D.rulings?.[mode], inStock = mode === "gift" ? rnd("supply/" + p.id) < 0.54 : void 0, predicate = f.k === "leak" ? "guard" : f.k === "pass" ? "assist" : "score", target2 = { guard: "\u51FA\u573A\u5B88\u95E8\u5E76\u4E14\u7403\u961F\u96F6\u5C01", assist: "\u9001\u51FA\u52A9\u653B", score: "\u8FDB\u7403" }[predicate], prior = D.log.find((v) => v.type === "favor" && !v.called && !v.spent && v.debtor === z && v.creditor === a), conflict = rel2(a, z) < 0;
-  switch (f.who && line(z, conflict ? "\u4E0A\u56DE\u5C31\u5404\u8BF4\u5404\u7684\u3002\u8FD9\u6B21\u89C4\u77E9\u5F97\u5F53\u9762\u8BB2\u3002" : "\u522B\u53EA\u542C\u4ED6\u90A3\u4E00\u534A\u3002\u6211\u4E5F\u5F97\u6709\u4E00\u4EFD\u3002"), mode) {
-    case "audio": {
-      let from = z, near = N(from);
-      lines.push(j + "\u67E5\u5230\u4E00\u6761\u73B0\u573A\u5F55\u97F3\uFF0C\u91CC\u9762\u8FD8\u6709" + near + "\u5728\u8DDF\u5BB6\u91CC\u6253\u7535\u8BDD\u3002"), line(from, "\u8981\u67E5\u53EF\u4EE5\u3002\u5148\u628A\u6211\u8DDF\u6211\u5988\u8BF4\u6211\u5728\u961F\u91CC\u5F53\u961F\u957F\u90A3\u6BB5\u526A\u6389\u3002"), pick2("listen", "\u8BA9\u52A9\u6559\u6234\u8033\u673A\u6838\u5B9E\uFF0C\u53EA\u8BB2\u7ED3\u8BBA", "\u4E0D\u516C\u5F00\u5F55\u97F3\uFF0C\u52A9\u6559\u8D1F\u8D23\u8FA8\u8BA4\u3002"), pick2("mute", "\u8BF7\u5F53\u4E8B\u4EBA\u5230\u573A\uFF0C\u4E00\u8D77\u786E\u8BA4\u5220\u9664\u8303\u56F4", "\u5168\u4F53\u540C\u610F\u624D\u56DE\u653E\uFF0C\u4E0D\u4FDD\u7559\u526F\u672C\u3002");
-      break;
-    }
-    case "auction":
-      lines.push(j + "\u627E\u6765\u4E24\u4EFD\u7ADE\u4EF7\u3002\u6700\u9AD8\u4EF7\u7684\u4EBA\u8981\u6C42\u7403\u5458\u4EB2\u81EA\u9001\u8D27\uFF0C\u5730\u5740\u5728\u8001\u5BF9\u624B\u7684\u7403\u8FF7\u9152\u5427\u3002"), line(a, "\u6211\u80FD\u4E0D\u80FD\u53EB\u51E0\u4E2A\u4EBA\u4E00\u8D77\u53BB\uFF1F"), pick2("deliver", "\u7403\u5458\u613F\u610F\u5C31\u5B89\u6392\u4EBA\u966A\u540C\u9001\u53BB", "\u884C\u7A0B\u5148\u4EA4\u7531\u4FF1\u4E50\u90E8\u786E\u8BA4\u3002"), pick2("post", "\u575A\u6301\u53EA\u5BC4\u9001\uFF0C\u5141\u8BB8\u5BF9\u65B9\u64A4\u56DE\u62A5\u4EF7", "\u6539\u7528\u90AE\u5BC4\uFF0C\u7B49\u65B0\u62A5\u4EF7\u3002");
-      break;
-    case "trip":
-      lines.push(j + "\u6253\u5F00\u4E86\u8F66\u961F\u7684\u5B89\u6392\u8868\u3002" + y + "\u6B63\u51C6\u5907\u5728\u8F66\u4E0A\u8DDF\u5168\u961F\u89C6\u9891\u8FDE\u7EBF\uFF0C\u7ED9\u4ED6\u7238\u5E86\u751F\u3002"), line(z, "\u6211\u7238\u8FD8\u5728\u7B49\u3002\u80FD\u4E0D\u80FD\u8BA9\u6211\u5148\u6253\u5B8C\u8FD9\u4E2A\u7535\u8BDD\uFF1F"), pick2("call", "\u5148\u8BA9\u5168\u8F66\u4EBA\u4E00\u8D77\u795D\u5BFF\uFF0C\u518D\u534F\u8C03\u4ED6\u7684\u8981\u6C42", "\u5148\u5411\u53F8\u673A\u786E\u8BA4\u53D1\u8F66\u5B89\u6392\u3002"), pick2("leave", "\u6309\u539F\u8BA1\u5212\u53D1\u8F66\uFF0C\u4E24\u4EBA\u81EA\u5DF1\u5546\u91CF", "\u4E0D\u5F97\u5F71\u54CD\u53F8\u673A\u548C\u5176\u4ED6\u961F\u53CB\u3002");
-      break;
-    case "print":
-      lines.push(j + "\u8054\u7CFB\u4E86\u5370\u5237\u5382\u3002\u5BF9\u65B9\u8BF4\u6700\u5C11\u5370\u4E00\u767E\u5F20\uFF0C\u95EE\u5269\u4E0B\u4E5D\u5341\u4E5D\u5F20\u600E\u4E48\u529E\u3002"), line(a, "\u5176\u5B9E\u6211\u521A\u624D\u95EE\u7684\u662F\u80FD\u4E0D\u80FD\u624B\u5199\u3002"), pick2("sample", "\u8BF7\u5382\u5546\u53EA\u505A\u4E00\u4EFD\u6837\u54C1", "\u5148\u770B\u5BF9\u65B9\u80AF\u4E0D\u80AF\u7834\u4F8B\u3002"), pick2("pen", "\u501F\u4ED6\u4E00\u652F\u7B14\uFF0C\u81EA\u5DF1\u89E3\u51B3", "\u53EA\u8BB8\u5728\u4E2A\u4EBA\u7528\u54C1\u4E0A\u5199\u3002");
-      break;
-    case "gift":
-      lines.push(j + "\u67E5\u5230\u8FD9\u4EF6\u4E1C\u897F\u5DF2\u7ECF\u88AB" + y + "\u5217\u8FDB\u4E86\u7403\u8FF7\u65E5\u7684\u62BD\u5956\u6E05\u5355\u3002"), line(z, "\u7B49\u7B49\uFF0C\u6211\u767B\u8BB0\u7684\u65F6\u5019\u660E\u660E\u8FD8\u6709\u4E24\u4EFD\u3002"), pick2("list", "\u6838\u5BF9\u7269\u8D44\uFF0C\u771F\u6709\u591A\u7684\u624D\u7B54\u5E94", "\u4EE5\u5B9E\u7269\u6E05\u70B9\u7ED3\u679C\u4E3A\u51C6\u3002"), pick2("replace", "\u8BF7\u767B\u8BB0\u7684\u4EBA\u534F\u5546\u6362\u4E00\u4EFD\u5956\u54C1", "\u7403\u8FF7\u4F1A\u540C\u610F\u624D\u6539\u6E05\u5355\u3002");
-      break;
-    case "correction":
-      line(u, "\u6211\u4EEC\u53EF\u4EE5\u5728\u770B\u53F0\u4E0A\u516C\u5F00\u66F4\u6B63\u3002\u4E0D\u8FC7\u4E0A\u6B21\u66F4\u6B63\u4E00\u4E2A\u540D\u5B57\uFF0C\u5927\u5BB6\u53CD\u5012\u628A\u9519\u7684\u90A3\u4E2A\u8BB0\u4F4F\u4E86\u3002"), pick2("announce", "\u672C\u4EBA\u540C\u610F\u624D\u516C\u5F00\u6F84\u6E05", "\u8BF7\u4ED6\u5148\u8BFB\u4E00\u904D\u7A3F\u5B50\u3002"), pick2("discreet", "\u53EA\u8054\u7CFB\u8D1F\u8D23\u8FD9\u4EF6\u4E8B\u7684\u4EBA", "\u4E0D\u505A\u516C\u5F00\u8BF4\u660E\u3002");
-      break;
-    case "consent":
-      lines.push(j + "\u6838\u5BF9\u540E\u53D1\u73B0\uFF0C\u539F\u59CB\u6750\u6599\u91CC\u4E5F\u6709" + y + "\u7684\u4E2A\u4EBA\u4FE1\u606F\u3002"), line(z, conflict ? "\u4ED6\u53EF\u4EE5\u66FF\u6211\u51B3\u5B9A\uFF1F" : "\u7ED9\u4ED6\u770B\u53EF\u4EE5\uFF0C\u4F20\u5230\u961F\u7FA4\u91CC\u53EF\u5C31\u6536\u4E0D\u56DE\u6765\u4E86\u3002"), pick2("redact", "\u9690\u53BB\u5176\u4ED6\u4EBA\u7684\u90E8\u5206\u518D\u4EA4\u7ED9\u672C\u4EBA", "\u52A9\u6559\u53EA\u4FDD\u7559\u4E0E\u672C\u4EBA\u6709\u5173\u7684\u90E8\u5206\u3002"), pick2("joint", "\u8BF7\u4E24\u4E2A\u4EBA\u4E00\u8D77\u5BA1\uFF0C\u7F3A\u4E00\u4EBA\u540C\u610F\u5C31\u5C01\u5B58", "\u4E24\u4EBA\u90FD\u53EF\u4EE5\u53EB\u505C\u3002");
-      break;
-    case "sponsor":
-      line(u, "\u8D5E\u52A9\u5546\u613F\u610F\u51FA\u5236\u4F5C\u8D39\u3002\u6761\u4EF6\u662F\u6BCF\u6B21\u51FA\u73B0\u7403\u5458\u540D\u5B57\uFF0C\u90FD\u5F97\u5E26\u4E0A\u4ED6\u4EEC\u7684\u65B0\u6D17\u8863\u6DB2\u3002"), line(a, "\u6211\u7684\u540D\u5B57\u4E00\u53E3\u6C14\u5C31\u5FF5\u5B8C\u4E86\u3002\u4ED6\u4EEC\u90A3\u4E00\u74F6\u5F97\u5FF5\u5230\u4E0B\u534A\u573A\u5427\uFF1F"), pick2("ad", "\u8BA9\u4ED6\u81EA\u5DF1\u51B3\u5B9A\u63A5\u4E0D\u63A5\u53D7\u51A0\u540D", "\u7403\u5458\u770B\u5B8C\u6837\u7A3F\u518D\u7B7E\u5B57\u3002"), pick2("plain", "\u4E0D\u63A5\u5E7F\u544A\uFF0C\u95EE\u4FF1\u4E50\u90E8\u80FD\u5426\u81EA\u5DF1\u5236\u4F5C", "\u8463\u4E8B\u957F\u91CD\u65B0\u6838\u7B97\u5236\u4F5C\u8D39\u7528\u3002");
-      break;
-    case "voice":
-      lines.push(x + "\u8BF7\u7403\u8FF7\u4F1A\u5E2E\u5FD9\u4F20\u8BDD\u3002" + j + "\u8BF4\u770B\u53F0\u4E0A\u4E5F\u6709\u4E2A\u6761\u4EF6\u3002"), line(u, "\u60F3\u8BA9\u6211\u4EEC\u5E2E\u5FD9\uFF0C\u6765\u4E00\u8D9F\u7403\u8FF7\u7535\u53F0\u5427\u3002\u6700\u540E\u4E94\u5206\u949F\u4E0D\u8BB8\u5FF5\u7A3F\u3002"), pick2("radio", "\u8BA9\u4ED6\u51B3\u5B9A\u662F\u5426\u4EB2\u81EA\u4E0A\u8282\u76EE\u89E3\u91CA", "\u4ED6\u5F97\u5148\u770B\u8FC7\u8282\u76EE\u5355\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u63A5\u53D7\u3002"), pick2("quiet", "\u8C22\u7EDD\u8282\u76EE\uFF0C\u7531\u4FF1\u4E50\u90E8\u79C1\u4E0B\u5904\u7406", "\u4E0D\u501F\u7403\u8FF7\u4F1A\u9020\u52BF\u3002");
-      break;
-    case "cut":
-      line(u, "\u526A\u51FA\u6765\u6CA1\u95EE\u9898\u3002\u4F46\u524D\u56E0\u540E\u679C\u90FD\u5F97\u7559\u7740\uFF0C\u4E0D\u80FD\u5149\u6311\u4ED6\u60F3\u770B\u7684\u90A3\u51E0\u79D2\u3002"), line(a, "\u90A3\u80FD\u5148\u7ED9\u6211\u4E00\u4E2A\u4EBA\u770B\u5417\uFF1F"), pick2("whole", "\u653E\u5B8C\u6574\u7247\u6BB5\uFF0C\u961F\u5185\u4E00\u8D77\u770B", "\u52A9\u6559\u4FDD\u7559\u4E0A\u4E0B\u6587\uFF0C\u5148\u5728\u961F\u5185\u653E\u6620\u3002"), pick2("private", "\u53EA\u7ED9\u4ED6\u672C\u4EBA\u770B\uFF0C\u7981\u6B62\u8F6C\u53D1", "\u52A9\u6559\u51C6\u5907\u5355\u72EC\u653E\u6620\u3002");
-      break;
-    case "schedule":
-      line(u, "\u8BAD\u7EC3\u573A\u548C\u5F55\u50CF\u5BA4\u7684\u65F6\u95F4\u6392\u6EE1\u4E86\u3002\u53EA\u6709\u6211\u5348\u4F11\u90A3\u534A\u5C0F\u65F6\u8FD8\u7A7A\u7740\u3002"), pick2("lunch", "\u95EE\u52A9\u6559\u613F\u4E0D\u613F\u610F\u8BA9\u51FA\u534A\u5C0F\u65F6", "\u4E0D\u5F3A\u8FEB\u52A0\u73ED\uFF0C\u4E24\u4EBA\u81EA\u5DF1\u7EA6\u65F6\u95F4\u3002"), pick2("rotate", "\u632A\u51FA\u4E00\u6B21\u96C6\u4F53\u590D\u76D8\uFF0C\u5F81\u6C42\u5168\u961F\u540C\u610F", "\u8981\u7528\u5927\u5BB6\u7684\u65F6\u95F4\uFF0C\u5C31\u8BA9\u5927\u5BB6\u4E00\u8D77\u51B3\u5B9A\u3002");
-      break;
-    case "blind":
-      lines.push(j + "\u6253\u7B97\u9690\u53BB\u53F7\u7801\uFF0C\u8BF7\u961F\u53CB\u4E92\u8BC4\u3002" + y + "\u770B\u4E86\u4E00\u773C\u8868\u683C\u3002"), line(z, "\u4E0D\u5199\u540D\u5B57\u5C31\u8BA4\u4E0D\u51FA\u6765\uFF1F\u4ED6\u8FDE\u753B\u7BAD\u5934\u90FD\u8981\u5148\u5F80\u53F3\u5E26\u4E24\u6B65\u3002"), pick2("peer", "\u8BA9\u4E24\u540D\u961F\u53CB\u72EC\u7ACB\u6253\u5206\uFF0C\u518D\u516C\u5F00\u7F72\u540D", "\u4E24\u4EFD\u8BC4\u5206\u5206\u5F00\u63D0\u4EA4\uFF0C\u8C01\u4E5F\u770B\u4E0D\u89C1\u5BF9\u65B9\u5199\u4E86\u4EC0\u4E48\u3002"), pick2("expert", "\u4EA4\u7ED9\u52A9\u6559\u72EC\u81EA\u8BC4\uFF0C\u5199\u6E05\u5224\u65AD\u7406\u7531", "\u52A9\u6559\u987B\u628A\u7406\u7531\u4EA4\u7ED9\u672C\u4EBA\u3002");
-      break;
-    case "custody":
-      line(u, "\u4E1C\u897F\u8FDB\u51FA\u90FD\u8981\u6709\u4EBA\u7B7E\u6536\u3002\u4E0A\u6B21\u4E22\u4E86\u4E00\u4E2A\u8BAD\u7EC3\u6876\uFF0C\u76D8\u70B9\u5230\u6700\u540E\uFF0C\u6211\u81EA\u5DF1\u8D54\u4E86\u4E24\u4E2A\u3002"), pick2("owner", "\u8BA9\u7533\u8BF7\u4EBA\u8D1F\u8D23\u767B\u8BB0\u548C\u4EA4\u63A5", "\u52A9\u6559\u628A\u7B7E\u6536\u5355\u4EA4\u7ED9\u672C\u4EBA\uFF0C\u7B7E\u4E86\u624D\u53EF\u4EE5\u52A8\u3002"), pick2("staff", "\u7531\u52A9\u6559\u4EE3\u7BA1\uFF0C\u7403\u5458\u53EA\u80FD\u5728\u573A\u65F6\u4F7F\u7528", "\u4E0D\u5141\u8BB8\u79C1\u81EA\u5E26\u8D70\u3002");
-      break;
-    case "rent":
-      line(u, "\u73B0\u6709\u5668\u6750\u90FD\u6392\u4E86\u73ED\u3002\u53E6\u79DF\u4E00\u5957\u7684\u94B1\uFF0C\u8C01\u51FA\uFF1F"), pick2("personal", "\u613F\u610F\u81EA\u8D39\u5C31\u5E2E\u4ED6\u8054\u7CFB\u79DF\u501F", "\u7403\u5458\u5148\u770B\u62A5\u4EF7\u3002"), pick2("shared", "\u7533\u8BF7\u5168\u961F\u5171\u7528\uFF0C\u4EA4\u7ED9\u8463\u4E8B\u4F1A\u51B3\u5B9A", "\u8463\u4E8B\u4F1A\u53EA\u5BA1\u5171\u7528\u65B9\u6848\u3002");
-      break;
-    case "service":
-      lines.push(j + "\u540C\u610F\u501F\u9910\u5385\uFF0C\u53A8\u623F\u5374\u5DF2\u7ECF\u4E0B\u73ED\u4E86\u3002" + y + "\u62FF\u5230\u4E86\u540E\u95E8\u94A5\u5319\u3002"), line(z, "\u6211\u80FD\u5E2E\u5FD9\u5F00\u95E8\u3002\u6D17\u7897\u8FD9\u4E8B\uFF0C\u6211\u521A\u624D\u6CA1\u542C\u89C1\u3002"), pick2("help", "\u4E24\u4EBA\u5206\u5DE5\u505A\u996D\u548C\u6536\u62FE\uFF0C\u81EA\u613F\u624D\u5F00\u95E8", "\u8C01\u6D17\u7897\u5F97\u5148\u5B9A\u4E0B\u6765\u3002"), pick2("box", "\u6539\u95EE\u53A8\u623F\u80FD\u5426\u63D0\u524D\u505A\u597D\u76D2\u996D", "\u4E0D\u8BA9\u7403\u5458\u8FDB\u53A8\u623F\u3002");
-      break;
-    case "bill":
-      line(u, "\u4E0A\u56DE\u7403\u5458\u8BF4\u8BF7\u5BA2\uFF0C\u6700\u540E\u8D26\u5355\u5199\u7684\u662F\u6211\u7684\u540D\u5B57\u3002\u8FD9\u56DE\u5148\u628A\u8D26\u8BF4\u6E05\u695A\u3002"), pick2("limit", "\u5148\u770B\u83DC\u5355\u548C\u4EBA\u6570\uFF0C\u7531\u4ED6\u81EA\u5DF1\u786E\u8BA4\u662F\u5426\u8BF7\u5BA2", "\u62A5\u4EF7\u4EA4\u7ED9\u672C\u4EBA\uFF0C\u786E\u8BA4\u540E\u5F00\u5E2D\u3002"), pick2("normal", "\u53EA\u63D0\u4F9B\u6B63\u5E38\u961F\u9910\uFF0C\u4E0D\u53E6\u5F00\u5E2D", "\u7403\u961F\u6309\u539F\u5B89\u6392\u4F9B\u9910\u3002");
-      break;
-    case "queue":
-      lines.push(j + "\u7FFB\u5F00\u9884\u7EA6\u672C\u3002\u65F6\u95F4\u6700\u5408\u9002\u7684\u90A3\u4E00\u680F\u5DF2\u7ECF\u5199\u7740" + y + "\u7684\u540D\u5B57\u3002"), line(z, conflict ? "\u53C8\u8981\u6211\u8BA9\uFF1F" : "\u6211\u4E5F\u7B49\u4E86\u597D\u51E0\u5929\u3002\u80FD\u7ED9\u6211\u7559\u4E0B\u4E00\u6B21\u5417\uFF1F"), pick2("trade", "\u8BA9\u4E24\u4EBA\u534F\u5546\u5148\u540E\uFF0C\u613F\u610F\u8BA9\u4F4D\u5C31\u8BB0\u4E2A\u4EBA\u60C5", "\u4E0D\u51C6\u76F4\u63A5\u6D82\u6389\u539F\u6765\u7684\u540D\u5B57\u3002"), pick2("first", "\u5148\u5230\u5148\u5F97\uFF0C\u7EF4\u6301\u539F\u9884\u7EA6", "\u52A9\u6559\u4FDD\u7559\u539F\u987A\u5E8F\u3002");
-      break;
-    case "vote":
-      line(z, "\u7275\u6D89\u5230\u5927\u5BB6\uFF0C\u8BA9\u5927\u5BB6\u6765\u5B9A\u3002\u6CA1\u610F\u89C1\u7684\u4EBA\u4E5F\u5F97\u6709\u4E2A\u5730\u65B9\u5199\u6CA1\u610F\u89C1\u3002"), lines.push(j + "\u5E26\u6765\u4E86\u6295\u7968\u7BB1\u3002"), pick2("poll", "\u5168\u961F\u533F\u540D\u8868\u51B3\uFF0C\u8FC7\u534A\u624D\u8BD5\u884C", "\u6BCF\u540D\u5728\u961F\u7403\u5458\u4E00\u7968\uFF0C\u5E73\u7968\u7EF4\u6301\u539F\u72B6\u3002"), pick2("veto", "\u4E0D\u6539\u96C6\u4F53\u5B89\u6392\uFF0C\u79C1\u4E0B\u534F\u5546", "\u4EFB\u4F55\u4EBA\u90FD\u4E0D\u80FD\u88AB\u5F3A\u5236\u53C2\u52A0\u3002");
-      break;
-    case "exception":
-      line(u, "\u6211\u53EF\u4EE5\u4E3A\u4ED6\u5F00\u8FD9\u4E2A\u53E3\u5B50\u3002\u660E\u5929\u5176\u4F59\u4EBA\u6392\u961F\u6765\u627E\u6211\uFF0C\u60A8\u4E5F\u5F97\u5728\u573A\u3002"), pick2("all", "\u540C\u6837\u6761\u4EF6\u5BF9\u5168\u961F\u5F00\u653E\uFF0C\u4EA4\u4FF1\u4E50\u90E8\u8BC4\u4F30", "\u8463\u4E8B\u4F1A\u5148\u7B97\u9700\u8981\u591A\u5C11\u4EBA\u624B\u3002"), pick2("one", "\u53EA\u53D7\u7406\u8FD9\u6B21\u7533\u8BF7\uFF0C\u4E0D\u6539\u5168\u961F\u89C4\u5219", "\u53EA\u7814\u7A76\u8FD9\u4E00\u6B21\u7684\u5B9E\u9645\u60C5\u51B5\u3002");
-      break;
-    case "minutes":
-      line(u, "\u53EF\u4EE5\u7ED9\u4ED6\u4E00\u4E2A\u4E66\u9762\u7B54\u590D\u3002\u9700\u8981\u628A\u60A8\u7684\u610F\u89C1\u4E00\u8D77\u5199\u8FDB\u53BB\u5417\uFF1F"), pick2("sign", "\u5B9E\u540D\u652F\u6301\uFF0C\u7559\u4E0B\u53EF\u8FFD\u67E5\u7684\u7B7E\u5B57\u8BB0\u5F55", "\u52A9\u6559\u628A\u4F60\u7684\u610F\u89C1\u5199\u8FDB\u7533\u8BF7\u3002"), pick2("talk", "\u5148\u7EA6\u5F53\u4E8B\u4EBA\u9762\u8C08\uFF0C\u4E0D\u4EE3\u4ED6\u7B7E\u5B57", "\u4ED6\u53EF\u4EE5\u5728\u8C08\u5B8C\u540E\u81EA\u5DF1\u51B3\u5B9A\u8981\u4E0D\u8981\u9012\u4EA4\u3002");
-      break;
-    case "trial":
-      line(u, "\u5148\u8BD5\u5230\u4E0B\u4E00\u573A\u8D5B\u540E\uFF1F\u771F\u4E0D\u5408\u9002\uFF0C\u5230\u65F6\u5019\u60A8\u5F97\u8D1F\u8D23\u53EB\u505C\u3002"), pick2("pilot", "\u53EA\u8BD5\u5230\u4E0B\u573A\u8D5B\u540E\uFF0C\u5230\u671F\u542C\u53D6\u53CD\u9988", "\u52A9\u6559\u8BB0\u4E0B\u8BD5\u884C\u622A\u6B62\u65E5\u3002"), pick2("paper", "\u6682\u4E0D\u8BD5\u884C\uFF0C\u5148\u5F81\u96C6\u961F\u5185\u610F\u89C1", "\u6709\u652F\u6301\u518D\u5F80\u4E0B\u529E\u3002");
-      break;
-    case "pledge":
-      line(u, { \u8FDB\u7403\u624D\u5F00\u5F20: "\u4ED6\u8981\u662F\u6CA1\u4E0A\u573A\uFF0C\u86CB\u7CD5\u8FD8\u5F97\u5728\u51B0\u7BB1\u91CC\u5360\u591A\u4E45\uFF1F", \u518D\u5582\u4E00\u811A: "\u5F97\u8DDF\u5B69\u5B50\u4EEC\u8BF4\u6E05\u695A\u3002\u4E0B\u573A\u8981\u662F\u6CA1\u4E0A\uFF0C\u8BFE\u8FD8\u5F00\u4E0D\u5F00\uFF1F", \u96F6\u5C01\u624D\u4E0B\u9505: "\u4E07\u4E00\u662F\u66FF\u8865\u95E8\u5C06\u96F6\u5C01\uFF0C\u8FD9\u987F\u5BB5\u591C\u8FD8\u7B97\u4E0D\u7B97\uFF1F", \u518D\u6765\u4E00\u4E2A: "\u7403\u8FF7\u4F1A\u7B49\u7740\u56DE\u4FE1\u5462\u3002\u4ED6\u5982\u679C\u6CA1\u4E0A\u573A\uFF0C\u90A3\u53CC\u978B\u5F52\u8C01\uFF1F" }[p.id]), pick2("play", "\u53EA\u7B97\u4E0B\u4E00\u573A\uFF0C\u6CA1\u4E0A\u573A\u5C31\u53D6\u6D88\u7EA6\u5B9A", "\u52A9\u6559\u5199\u660E\u6761\u4EF6\u3002\u4E0B\u4E00\u573A" + target2 + "\u624D\u5C65\u7EA6\uFF0C\u672A\u51FA\u573A\u4F5C\u5E9F\u3002"), pick2("gift", "\u4E0D\u62BC\u6210\u7EE9\uFF0C\u95EE\u4ED6\u662F\u5426\u613F\u610F\u65E0\u6761\u4EF6\u5151\u73B0", "\u7403\u5458\u6709\u6743\u6536\u56DE\u627F\u8BFA\u3002");
-      break;
-    case "ritual":
-      lines.push(j + "\u63D0\u9192\uFF0C\u66F4\u6539\u51C6\u5907\u6D41\u7A0B\u8FD8\u5F97\u6709\u4EBA\u63D0\u524D\u5230\u573A\u3002"), line(z, "\u6211\u5E2E\u4ED6\u4E00\u6B21\u53EF\u4EE5\u3002\u4E0B\u573A\u8981\u662F\u8D62\u4E86\uFF0C\u4EE5\u540E\u6211\u662F\u4E0D\u662F\u90FD\u5F97\u65E9\u8D77\uFF1F"), pick2("once", "\u53EA\u8BD5\u4E00\u6B21\uFF0C\u63D0\u524D\u8BF4\u597D\u4E0D\u518D\u7EED\u671F", "\u52A9\u6559\u5728\u6D41\u7A0B\u8868\u4E0A\u5199\u4E86\u201C\u4EC5\u9650\u672C\u573A\u201D\u3002"), pick2("same", "\u7EF4\u6301\u539F\u6D41\u7A0B\uFF0C\u4E0D\u8BA9\u961F\u53CB\u8FC1\u5C31", "\u4E0D\u5360\u5927\u5BB6\u7684\u51C6\u5907\u65F6\u95F4\u3002");
-      break;
-    case "swap":
-      line(u, "\u53EA\u6709\u4E00\u7EC4\u540D\u989D\u3002" + y + "\u5DF2\u7ECF\u7EA6\u597D\u4E86\u3002"), line(z, "\u8BA9\u7ED9\u4ED6\u53EF\u4EE5\u3002\u90A3\u6211\u7EC3\u4EC0\u4E48\uFF1F"), pick2("yield", "\u8BA9\u672C\u4EBA\u53BB\u8C08\uFF0C\u961F\u53CB\u53EF\u4EE5\u62D2\u7EDD", "\u52A9\u6559\u7B49\u4E24\u4EBA\u5171\u540C\u786E\u8BA4\u3002"), pick2("split", "\u628A\u8FD9\u6BB5\u65F6\u95F4\u5206\u6210\u4E24\u534A", "\u4E24\u4EBA\u5404\u7528\u534A\u6BB5\uFF0C\u539F\u672C\u7684\u8BA1\u5212\u5F97\u538B\u7F29\u3002");
-      break;
-    case "tag":
-      line(u, "\u4FF1\u4E50\u90E8\u8981\u5148\u7559\u4E2A\u5C55\u54C1\u6863\u6848\u3002\u4ED6\u5199\u7684\u8BF4\u660E\u91CC\uFF0C\u81EA\u5DF1\u7684\u540D\u5B57\u5360\u4E86\u4E09\u884C\u3002"), pick2("write", "\u8BA9\u672C\u4EBA\u7F72\u540D\uFF0C\u4EA4\u7531\u961F\u53F2\u9986\u5BA1\u6838", "\u9986\u65B9\u53EF\u4EE5\u9000\u7A3F\uFF0C\u4E0D\u80FD\u66FF\u4ED6\u6539\u5B57\u3002"), pick2("neutral", "\u53EA\u7559\u6BD4\u8D5B\u65E5\u671F\u548C\u7269\u54C1\u540D\u79F0", "\u4E0D\u7528\u7403\u5458\u81EA\u5DF1\u5199\u7684\u8BF4\u660E\u3002");
-      break;
-    case "partner":
-      lines.push(j + "\u8981\u6C42\u627E\u4E2A\u961F\u53CB\u966A\u7EC3\u3002" + y + "\u770B\u5B8C\u5B89\u6392\uFF0C\u6307\u4E86\u6307\u81EA\u5DF1\u3002"), line(z, "\u5230\u5E95\u662F\u966A\u4ED6\u7EC3\uFF0C\u8FD8\u662F\u7559\u4E0B\u6765\u5E2E\u4ED6\u6536\u5668\u6750\uFF1F"), pick2("pair", "\u4E24\u4EBA\u81EA\u613F\u7ED3\u4F34\uFF0C\u8F6E\u6D41\u6536\u62FE", "\u52A9\u6559\u7B49\u5BF9\u65B9\u4EB2\u81EA\u7B54\u590D\u3002"), pick2("solo", "\u6279\u51C6\u4E2A\u4EBA\u7EC3\u4E60\uFF0C\u81EA\u5DF1\u8D1F\u8D23\u6536\u62FE", "\u4E0D\u5360\u961F\u53CB\u65F6\u95F4\u3002");
-      break;
-  }
-  if (prior && ["partner", "ritual", "swap", "service", "queue"].includes(mode) && lines.unshift("\u7B2C" + prior.y + "\u5B63\u90A3\u6B21\u201C" + prior.what + "\u201D\uFF0C" + x + "\u5E2E\u8FC7" + y + "\u3002\u4ECA\u5929\u4ED6\u63D0\u8D77\u4E86\u90A3\u4E2A\u4EBA\u60C5\u3002"), precedent && mode !== "pledge") {
-    let then = "\u7B2C" + precedent.y + "\u5B63\u5904\u7406" + precedent.name + "\u7684\u201C" + precedent.title + "\u201D\u65F6\uFF0C\u4F60\u9009\u4E86\u201C" + precedent.choice + "\u201D\u3002", subject = {
-      consent: y + "\u4E5F\u51FA\u73B0\u5728\u539F\u59CB\u8D44\u6599\u91CC\uFF0C\u60F3\u5148\u786E\u8BA4\u81EA\u5DF1\u7684\u90E8\u5206\u80FD\u4E0D\u80FD\u516C\u5F00\u3002",
-      sponsor: "\u8D5E\u52A9\u5546\u63D0\u51FA\u4EA4\u6362\u6761\u4EF6\u3002\u505A\u8FD9\u4EF6\u4E8B\uFF0C\u5C31\u5F97\u8BA9\u4ED6\u4EEC\u5728\u6210\u54C1\u91CC\u63D2\u4E00\u6BB5\u5E7F\u544A\u3002",
-      voice: "\u7403\u8FF7\u4F1A\u613F\u610F\u5E2E\u5FD9\uFF0C\u6761\u4EF6\u662F" + x + "\u81EA\u5DF1\u4E0A\u4E00\u6B21\u7403\u8FF7\u7535\u53F0\u3002",
-      cut: "\u52A9\u6559\u6015\u526A\u8F91\u9020\u6210\u8BEF\u89E3\uFF0C\u8981\u6C42\u5728\u961F\u5185\u653E\u539F\u7247\u3002" + x + "\u66F4\u613F\u610F\u81EA\u5DF1\u5148\u770B\u3002",
-      schedule: "\u73B0\u6709\u7684\u65F6\u95F4\u90FD\u6392\u6EE1\u4E86\u3002\u53EA\u5269\u5348\u4F11\u548C\u96C6\u4F53\u590D\u76D8\u4E24\u4E2A\u65F6\u6BB5\u3002",
-      blind: "\u52A9\u6559\u60F3\u8BF7\u961F\u53CB\u533F\u540D\u6253\u5206\u3002" + y + "\u89C9\u5F97\u8FD9\u6837\u5F88\u5BB9\u6613\u731C\u5230\u662F\u8C01\u3002",
-      custody: "\u52A9\u6559\u62FF\u6765\u4E00\u5F20\u7B7E\u6536\u5355\uFF0C\u8981\u6C42\u4E8B\u5148\u5B9A\u597D\u4FDD\u7BA1\u4EBA\u3002",
-      rent: "\u73B0\u6709\u5668\u6750\u4E0D\u591F\u7528\u3002\u53E6\u79DF\u4E00\u5957\uFF0C\u8D39\u7528\u8BE5\u7531\u8C01\u627F\u62C5\uFF1F",
-      service: "\u53A8\u623F\u5DF2\u7ECF\u4E0B\u73ED\u3002" + y + "\u613F\u610F\u5E2E\u5FD9\uFF0C\u4F46\u5F97\u5148\u5B9A\u597D\u8C01\u6536\u5C3E\u3002",
-      bill: "\u8463\u4E8B\u957F\u8981\u6C42\u5E2D\u95F4\u7684\u5F00\u9500\u4E8B\u5148\u8BF4\u6E05\uFF0C\u4ED6\u4E0D\u60F3\u518D\u6536\u5230\u4E00\u5F20\u610F\u5916\u8D26\u5355\u3002",
-      queue: y + "\u5DF2\u7ECF\u9884\u8BA2\u4E86\u8FD9\u4E2A\u4F4D\u7F6E\uFF0C\u6B63\u7B49\u7740\u542C\u4F60\u600E\u4E48\u5B89\u6392\u3002",
-      vote: y + "\u8BA4\u4E3A\u5168\u961F\u90FD\u6709\u53D1\u8A00\u6743\uFF0C\u5DF2\u7ECF\u53BB\u501F\u6295\u7968\u7BB1\u4E86\u3002",
-      exception: "\u8463\u4E8B\u957F\u62C5\u5FC3\u5176\u4ED6\u4EBA\u4E5F\u4F1A\u8981\u6C42\u540C\u7B49\u5F85\u9047\u3002",
-      minutes: "\u52A9\u6559\u60F3\u77E5\u9053\u8FD9\u56DE\u4F60\u4F1A\u4E0D\u4F1A\u5728\u7533\u8BF7\u4E0A\u7B7E\u5B57\u3002",
-      trial: "\u52A9\u6559\u62C5\u5FC3\u76F4\u63A5\u5B9A\u4E0B\u6765\u4F1A\u6709\u4EBA\u4E0D\u670D\uFF0C\u5EFA\u8BAE\u53EA\u8BD5\u4E00\u573A\u3002",
-      ritual: y + "\u5F97\u63D0\u65E9\u5230\u573A\u624D\u80FD\u914D\u5408\uFF0C\u62C5\u5FC3\u4ECE\u6B64\u6BCF\u5929\u90FD\u8981\u65E9\u8D77\u3002",
-      swap: y + "\u5DF2\u7ECF\u7EA6\u4E86\u8FD9\u6BB5\u65F6\u95F4\u3002\u4E24\u4E2A\u4EBA\u90FD\u4E0D\u60F3\u5C11\u7EC3\u3002",
-      tag: "\u961F\u53F2\u9986\u9700\u8981\u4E00\u6BB5\u8BF4\u660E\uFF0C\u7403\u5458\u60F3\u81EA\u5DF1\u6267\u7B14\u3002",
-      partner: y + "\u613F\u610F\u966A\u7EC3\uFF0C\u524D\u63D0\u662F\u6709\u4EBA\u5E2E\u5FD9\u6536\u62FE\u3002"
-    }[mode];
-    lines.splice(1, lines.length - 1, ...precedent.goal === p.goal || precedent.a === a ? [then] : [], j + "\u770B\u5B8C\u4E86\u8FD9\u6B21\u7684\u8981\u6C42\u3002" + subject);
-  }
-  let audit = { mode, base: "request", shape: "request/" + mode, a, z, official: u, fact: f.k, motive: p.goal, action: p.id, source: f.source }, key2 = "request/" + p.id;
-  if (remember2("core", mode), remember2("ask", p.id), remember2("lead", f.k), f.source && remember2(f.k, f.source + "-" + a), f.k === "grudge") for (let v of D.log) v.loser === a && v.winner === z && (v.spent = !0);
-  return D.series.push(audit), mark(C, key2, a, z), rnd("order") < 0.5 && choices.reverse(), {
-    a,
-    b: z,
-    participants: [u],
-    title: p.id,
-    recall: f.text,
-    lines,
-    choices,
-    key: key2,
-    family: "request",
-    later: !0,
-    audit,
-    plan: { ...audit, inStock, precedent: precedent && (precedent.goal === p.goal || precedent.a === a) ? precedent.code : void 0, predicate, reminder: x + "\u5F53\u65F6\u8BF4\uFF1A\u201C" + p.ask + "\u201D", collect: !!prior && ["partner", "ritual", "swap", "service", "queue"].includes(mode) }
-  };
-}
-var decisions = {
-  listen: ["\u52A9\u6559\u542C\u5B8C\u5F55\u97F3\uFF0C\u5355\u72EC\u544A\u8BC9\u4E86\u4ED6\u7B54\u6848\u3002\u5173\u4E8E\u961F\u957F\u7684\u4E8B\uFF0C\u52A9\u6559\u53EA\u5B57\u6CA1\u63D0\u3002", "\u80CC\u666F\u58F0\u592A\u5927\uFF0C\u52A9\u6559\u542C\u4E86\u4E09\u904D\uFF0C\u53EA\u8BA4\u51FA\u5356\u6C34\u7684\u5C0F\u8D29\u3002"],
-  mute: ["\u4E24\u4EBA\u4E00\u8D77\u526A\u6389\u4E86\u79C1\u4EBA\u901A\u8BDD\uFF0C\u7EC8\u4E8E\u80FD\u542C\u6E05\u4E8B\u60C5\u7684\u6765\u9F99\u53BB\u8109\u3002", "\u4E24\u4EBA\u5BF9\u54EA\u53E5\u8BDD\u7B97\u79C1\u4EBA\u901A\u8BDD\u4E89\u4E86\u534A\u5929\uFF0C\u6700\u540E\u76F4\u63A5\u5220\u4E86\u5F55\u97F3\u3002"],
-  deliver: ["\u4EA4\u63A5\u987A\u5229\u3002\u9152\u5427\u8001\u677F\u8BF7\u4ED6\u7B7E\u540D\uFF0C\u7279\u610F\u628A\u7B14\u62F4\u5728\u684C\u4E0A\u3002", "\u4FF1\u4E50\u90E8\u6CA1\u6279\u51C6\u8FD9\u8D9F\u884C\u7A0B\uFF0C\u6700\u9AD8\u62A5\u4EF7\u4F5C\u5E9F\u3002"],
-  post: ["\u5BC4\u9001\u6210\u4EA4\u3002\u4E70\u5BB6\u8981\u6C42\u628A\u5FEB\u9012\u5355\u4E5F\u7B7E\u4E0A\u540D\u3002", "\u6700\u9AD8\u62A5\u4EF7\u64A4\u56DE\uFF0C\u4F59\u4E0B\u7684\u94B1\u521A\u597D\u591F\u4ED8\u90AE\u8D39\uFF0C\u4E49\u5356\u53EA\u597D\u6539\u671F\u3002"],
-  call: ["\u53F8\u673A\u540C\u610F\u4E86\u3002\u5168\u8F66\u5531\u5B8C\u751F\u65E5\u6B4C\uFF0C\u5BFF\u661F\u628A\u955C\u5934\u8F6C\u5411\u7535\u89C6\uFF0C\u6B63\u5728\u770B\u53E6\u4E00\u961F\u7684\u6BD4\u8D5B\u3002", "\u53F8\u673A\u50AC\u7740\u53D1\u8F66\uFF0C\u4E24\u4EF6\u4E8B\u90FD\u6CA1\u529E\u6210\u3002"],
-  leave: ["\u4E24\u4EBA\u5546\u91CF\u597D\u4E86\u5148\u540E\uFF0C\u53F8\u673A\u51C6\u65F6\u51FA\u53D1\u3002", "\u4E24\u4EBA\u6CA1\u5546\u91CF\u597D\u3002\u53F8\u673A\u6309\u539F\u8BA1\u5212\u53D1\u8F66\u3002"],
-  sample: ["\u5DE5\u5382\u540C\u610F\u505A\u6837\u54C1\uFF0C\u5305\u88F9\u91CC\u9644\u4E86\u4E5D\u5341\u4E5D\u4EFD\u8BA2\u8D27\u5355\u3002", "\u5382\u5BB6\u575A\u6301\u8D77\u8BA2\u91CF\uFF0C\u4ED6\u51B3\u5B9A\u81EA\u5DF1\u60F3\u529E\u6CD5\u3002"],
-  pen: ["\u4ED6\u81EA\u5DF1\u5199\u5B8C\u4E86\uFF0C\u8FD8\u7279\u610F\u52A0\u4E86\u4E00\u884C\u201C\u4EC5\u6B64\u4E00\u4EFD\u201D\u3002", "\u58A8\u6C34\u8FD8\u6CA1\u5E72\u5C31\u8E6D\u82B1\u4E86\u3002\u4ED6\u653E\u5F03\u4E86\u8FD9\u4E2A\u4E3B\u610F\u3002"],
-  list: ["\u786E\u5B9E\u6709\u4E24\u4EFD\u3002\u52A9\u6559\u62CD\u4E86\u5F20\u5408\u7167\uFF0C\u514D\u5F97\u4E0B\u6B21\u53C8\u5BF9\u4E0D\u4E0A\u6570\u3002", "\u540C\u4E00\u4EF6\u4E1C\u897F\u767B\u8BB0\u4E86\u4E24\u904D\u3002\u62BD\u5956\u6E05\u5355\u4FDD\u7559\uFF0C\u7533\u8BF7\u6CA1\u901A\u8FC7\u3002"],
-  replace: ["\u7403\u8FF7\u4F1A\u63A5\u53D7\u66FF\u4EE3\u54C1\uFF0C\u539F\u7269\u4EA4\u7ED9\u4E86\u7533\u8BF7\u4EBA\u3002", "\u62BD\u5956\u6D77\u62A5\u90FD\u5370\u597D\u4E86\u3002\u7403\u8FF7\u4F1A\u4E0D\u80AF\u6362\uFF0C\u539F\u7269\u7559\u7ED9\u62BD\u5956\u3002"],
-  announce: ["\u672C\u4EBA\u540C\u610F\u4E86\u3002\u66F4\u6B63\u5FF5\u5B8C\uFF0C\u770B\u53F0\u4E0A\u6709\u4EBA\u8981\u6C42\u4ECE\u5934\u518D\u542C\u4E00\u904D\u3002", "\u7A3F\u5B50\u6BD4\u539F\u6765\u7684\u8BEF\u4F1A\u8FD8\u7ED5\uFF0C\u4ED6\u8C22\u7EDD\u4E86\u516C\u5F00\u6F84\u6E05\u3002"],
-  discreet: ["\u8BEF\u4F1A\u79C1\u4E0B\u6F84\u6E05\uFF0C\u6CA1\u6709\u518D\u60CA\u52A8\u770B\u53F0\u3002", "\u6D88\u606F\u6CA1\u4F20\u5230\u5F53\u4E8B\u4EBA\u90A3\u91CC\uFF0C\u8BEF\u4F1A\u6682\u65F6\u6CA1\u89E3\u5F00\u3002"],
-  redact: ["\u4ED6\u62FF\u5230\u4E00\u4EFD\u5220\u8282\u7248\uFF0C\u5176\u4ED6\u4EBA\u7684\u8D44\u6599\u5168\u90E8\u906E\u4F4F\u4E86\u3002", "\u5220\u5B8C\u53EA\u5269\u65E5\u671F\u3002\u4ED6\u628A\u6750\u6599\u8FD8\u4E86\u56DE\u6765\u3002"],
-  joint: ["\u4E24\u4EBA\u9010\u6761\u770B\u8FC7\uFF0C\u5212\u6389\u4E00\u5904\u540E\u4E00\u8D77\u7B7E\u4E86\u5B57\u3002", "\u7B2C\u4E8C\u652F\u7B14\u4E00\u76F4\u6CA1\u52A8\uFF0C\u6750\u6599\u5C01\u5B58\u3002"],
-  ad: ["\u4ED6\u63A5\u53D7\u4E86\u51A0\u540D\u3002\u8D5E\u52A9\u5546\u628A\u4ED6\u7684\u540D\u5B57\u5FF5\u9519\u4E86\uFF0C\u4EA7\u54C1\u540D\u5012\u4E00\u5B57\u4E0D\u5DEE\u3002", "\u4ED6\u5FF5\u5230\u7B2C\u4E09\u79CD\u9999\u578B\u5C31\u653E\u5F03\u4E86\u3002\u5408\u4F5C\u53D6\u6D88\u3002"],
-  plain: ["\u4FF1\u4E50\u90E8\u627E\u4E86\u5185\u90E8\u4EBA\u624B\uFF0C\u6210\u54C1\u6CA1\u5E7F\u544A\uFF0C\u4E5F\u6CA1\u7279\u6548\u3002", "\u9884\u7B97\u6CA1\u6279\u4E0B\u6765\u3002\u7403\u5458\u51B3\u5B9A\u5148\u628A\u8FD9\u4E3B\u610F\u6536\u8D77\u6765\u3002"],
-  radio: ["\u4ED6\u5728\u7535\u53F0\u628A\u4E8B\u60C5\u8BB2\u6E05\u4E86\u3002\u6700\u540E\u4E00\u4E2A\u95EE\u9898\u662F\uFF0C\u80FD\u4E0D\u80FD\u5E2E\u542C\u4F17\u50AC\u4E00\u4E0B\u5B63\u7968\u9000\u6B3E\u3002", "\u770B\u5230\u201C\u542C\u4F17\u81EA\u7531\u63D0\u95EE\u201D\uFF0C\u4ED6\u628A\u8282\u76EE\u5355\u63A8\u4E86\u56DE\u53BB\u3002"],
-  quiet: ["\u4FF1\u4E50\u90E8\u79C1\u4E0B\u529E\u59A5\uFF0C\u7403\u8FF7\u4F1A\u4E5F\u6CA1\u5F80\u5916\u4F20\u3002", "\u7F3A\u5C11\u7403\u8FF7\u4F1A\u652F\u6301\uFF0C\u7533\u8BF7\u6401\u7F6E\u4E86\u3002"],
-  whole: ["\u961F\u91CC\u770B\u5B8C\u539F\u7247\uFF0C\u7EC8\u4E8E\u542C\u660E\u767D\u4ED6\u4E3A\u4EC0\u4E48\u63D0\u8FD9\u4E2A\u8981\u6C42\u3002", "\u5168\u961F\u770B\u5B8C\u5404\u6267\u4E00\u8BCD\uFF0C\u52A9\u6559\u628A\u9065\u63A7\u5668\u6536\u4E86\u56DE\u53BB\u3002"],
-  private: ["\u52A9\u6559\u5355\u72EC\u653E\u7ED9\u4ED6\u770B\u3002\u4ED6\u53C8\u7533\u8BF7\u5012\u56DE\u53BB\u770B\u4E86\u4E24\u904D\u3002", "\u7D20\u6750\u91CC\u627E\u4E0D\u5230\u4ED6\u8981\u7684\u7EC6\u8282\uFF0C\u4E24\u4EBA\u767D\u5FD9\u4E00\u573A\u3002"],
-  lunch: ["\u52A9\u6559\u5E26\u4E86\u4E24\u4E2A\u996D\u76D2\u3002\u4E24\u4EBA\u8FB9\u5403\u8FB9\u628A\u4E8B\u60C5\u529E\u4E86\u3002", "\u52A9\u6559\u4FDD\u4F4F\u4E86\u81EA\u5DF1\u7684\u5348\u4F11\u3002\u8BA1\u5212\u6682\u65F6\u6401\u7F6E\u3002"],
-  rotate: ["\u961F\u53CB\u540C\u610F\u4E86\u3002\u8F6E\u5230\u4ED6\u8BB2\u7684\u65F6\u5019\uFF0C\u7B2C\u4E00\u6392\u5C45\u7136\u6709\u4EBA\u638F\u51FA\u4E86\u7B14\u8BB0\u672C\u3002", "\u961F\u53CB\u60F3\u4FDD\u7559\u6B63\u5E38\u590D\u76D8\uFF0C\u53EA\u597D\u53E6\u627E\u65F6\u95F4\u3002"],
-  peer: ["\u4E24\u4EBA\u7ED9\u51FA\u7684\u610F\u89C1\u51FA\u5947\u4E00\u81F4\uFF0C\u8FDE\u6700\u540E\u4E00\u4E2A\u9519\u5B57\u90FD\u4E00\u6837\u3002\u52A9\u6559\u51B3\u5B9A\u81EA\u5DF1\u518D\u770B\u4E00\u904D\u3002", "\u4E24\u4E2A\u8BC4\u5206\u4E00\u4E2A\u6700\u9AD8\u4E00\u4E2A\u6700\u4F4E\uFF0C\u52A9\u6559\u62D2\u7EDD\u91C7\u7EB3\u3002"],
-  expert: ["\u52A9\u6559\u4EA4\u56DE\u4E86\u6574\u6574\u4E09\u9875\u610F\u89C1\u3002\u7403\u5458\u539F\u672C\u53EA\u5E26\u4E86\u4E00\u652F\u7B14\uFF0C\u6CA1\u5E26\u773C\u955C\u3002", "\u52A9\u6559\u8981\u6C42\u8865\u4E00\u6B21\u6D4B\u8BD5\uFF0C\u73B0\u6709\u6750\u6599\u6CA1\u6CD5\u4E0B\u7ED3\u8BBA\u3002"],
-  owner: ["\u4ED6\u7B7E\u5B8C\u5B57\u63A5\u8FC7\u4E1C\u897F\uFF0C\u53C8\u7ED9\u7B7E\u6536\u5355\u62CD\u4E86\u5F20\u7167\u3002", "\u770B\u5230\u9057\u5931\u8D54\u507F\u90A3\u4E00\u680F\uFF0C\u4ED6\u628A\u7B14\u5E3D\u76D6\u4E86\u56DE\u53BB\u3002"],
-  staff: ["\u52A9\u6559\u5168\u7A0B\u76EF\u7740\uFF0C\u8FDE\u653E\u56DE\u539F\u5904\u7684\u65F6\u95F4\u90FD\u8BB0\u5230\u4E86\u79D2\u3002", "\u52A9\u6559\u817E\u4E0D\u51FA\u624B\u6765\uFF0C\u4E1C\u897F\u6682\u65F6\u6CA1\u6709\u51FA\u5E93\u3002"],
-  personal: ["\u4ED6\u81EA\u5DF1\u79DF\u4E0B\u5668\u6750\uFF0C\u7279\u610F\u628A\u53D1\u7968\u62AC\u5934\u5199\u6210\u4E86\u81EA\u5DF1\u7684\u540D\u5B57\u3002", "\u4ED6\u628A\u65E5\u79DF\u91D1\u770B\u6210\u4E86\u6708\u79DF\u91D1\u3002\u95EE\u6E05\u695A\u540E\u51B3\u5B9A\u4E0D\u79DF\u4E86\u3002"],
-  shared: ["\u4FF1\u4E50\u90E8\u6279\u4E86\u5171\u7528\uFF0C\u9884\u7EA6\u8868\u5F53\u5929\u5C31\u5199\u6EE1\u4E86\u3002", "\u8463\u4E8B\u4F1A\u6CA1\u6279\u3002\u73B0\u6709\u5668\u6750\u7EE7\u7EED\u8F6E\u7528\u3002"],
-  help: ["\u4E24\u4E2A\u4EBA\u4E00\u8D77\u628A\u996D\u505A\u5B8C\u4E86\u3002\u6700\u540E\u4E00\u4E2A\u7897\u8C01\u90FD\u6CA1\u78B0\uFF0C\u5404\u81EA\u7B49\u7740\u5BF9\u65B9\u5148\u8D70\u3002", "\u6CA1\u4EBA\u80AF\u8D1F\u8D23\u6536\u5C3E\uFF0C\u94A5\u5319\u9000\u56DE\u53BB\u4E86\u3002"],
-  box: ["\u53A8\u623F\u7559\u4E86\u76D2\u996D\u3002\u5728\u76D6\u5B50\u4E0A\u5199\u540D\u5B57\u7684\u4EBA\u5148\u7ED9\u81EA\u5DF1\u7559\u4E86\u4E24\u4EFD\u3002", "\u53A8\u623F\u5DF2\u7ECF\u5C01\u7076\uFF0C\u53EA\u597D\u53D6\u6D88\u8FD9\u987F\u52A0\u9910\u3002"],
-  limit: ["\u4ED6\u770B\u5B8C\u603B\u4EF7\uFF0C\u4EB2\u624B\u628A\u83DC\u5355\u4E0A\u7684\u201C\u968F\u4FBF\u70B9\u201D\u5212\u6389\uFF0C\u8FD8\u662F\u8BF7\u4E86\u8FD9\u987F\u3002", "\u4ED6\u4E00\u770B\u62A5\u4EF7\u6539\u4E86\u4E3B\u610F\u3002\u996D\u6CA1\u5403\u6210\uFF0C\u83DC\u5355\u5012\u662F\u4F20\u904D\u4E86\u5168\u961F\u3002"],
-  normal: ["\u5927\u5BB6\u5403\u4E86\u6B63\u5E38\u961F\u9910\u3002\u4ED6\u628A\u81EA\u5DF1\u7684\u751C\u70B9\u4E5F\u5206\u4E86\u51FA\u53BB\u3002", "\u4ED6\u770B\u4E86\u4E00\u773C\u539F\u6765\u7684\u961F\u9910\uFF0C\u6CA1\u518D\u63D0\u8FD9\u4EF6\u4E8B\u3002"],
-  trade: ["\u5BF9\u65B9\u628A\u9884\u7EA6\u8BA9\u4E86\u51FA\u6765\uFF0C\u7279\u610F\u62CD\u4E0B\u90A3\u4E00\u680F\u4F5C\u8BC1\u3002", "\u5BF9\u65B9\u4E0D\u80AF\u6362\uFF0C\u539F\u9884\u7EA6\u4FDD\u7559\u3002"],
-  first: ["\u539F\u6765\u7684\u9884\u7EA6\u6CA1\u52A8\u3002\u4ED6\u81EA\u5DF1\u627E\u5230\u4E86\u53E6\u4E00\u4E2A\u7A7A\u5F53\u3002", "\u9884\u7EA6\u6392\u6EE1\u4E86\uFF0C\u4ED6\u53EA\u597D\u4F5C\u7F62\u3002"],
-  veto: ["\u51E0\u4E2A\u4EBA\u81EA\u5DF1\u5546\u91CF\u51FA\u4E86\u529E\u6CD5\uFF0C\u6CA1\u52A8\u96C6\u4F53\u5B89\u6392\u3002", "\u8C01\u4E5F\u4E0D\u80AF\u8BA9\u6B65\uFF0C\u539F\u5B89\u6392\u4E0D\u53D8\u3002"],
-  all: ["\u4FF1\u4E50\u90E8\u540C\u610F\u4E00\u89C6\u540C\u4EC1\u3002\u7B2C\u4E8C\u5929\u7533\u8BF7\u8868\u5C31\u7528\u5B8C\u4E86\u3002", "\u4E00\u7B97\u5168\u961F\u7684\u4EBA\u6570\uFF0C\u8463\u4E8B\u957F\u628A\u6279\u793A\u6539\u6210\u4E86\u201C\u518D\u8BAE\u201D\u3002"],
-  one: ["\u7533\u8BF7\u5355\u72EC\u901A\u8FC7\u3002\u8463\u4E8B\u957F\u63D0\u9192\u4ED6\u522B\u628A\u6279\u590D\u5F53\u6210\u961F\u89C4\u3002", "\u8463\u4E8B\u957F\u62C5\u5FC3\u5F00\u5148\u4F8B\uFF0C\u6CA1\u7ED9\u7279\u6279\u3002"],
-  sign: ["\u4ED6\u62FF\u5230\u4E86\u6709\u4F60\u7B7E\u540D\u7684\u6B63\u5F0F\u7B54\u590D\uFF0C\u90D1\u91CD\u5730\u6536\u8FDB\u4E86\u8BC1\u4EF6\u888B\u3002", "\u7533\u8BF7\u88AB\u9000\u56DE\u3002\u4ED6\u6307\u7740\u4F60\u7684\u7B7E\u5B57\uFF0C\u95EE\u4E0B\u4E00\u6B21\u8BE5\u627E\u8C01\u3002"],
-  talk: ["\u8C08\u5B8C\u4ED6\u81EA\u5DF1\u9012\u4E86\u7533\u8BF7\uFF0C\u8FD8\u628A\u5176\u4E2D\u4E00\u6761\u63AA\u8F9E\u6539\u5F97\u66F4\u786C\u4E86\u3002", "\u4ED6\u9009\u62E9\u4E0D\u9012\u4EA4\u3002\u6587\u4EF6\u5939\u91CC\u53EA\u7559\u4E0B\u4E86\u7A7A\u767D\u8868\u683C\u3002"],
-  pilot: ["\u8BD5\u884C\u7ED3\u675F\uFF0C\u961F\u53CB\u613F\u610F\u4FDD\u7559\u8FD9\u9879\u5B89\u6392\u3002", "\u8BD5\u884C\u5230\u671F\uFF0C\u7B2C\u4E00\u4F4D\u8981\u6C42\u6062\u590D\u539F\u6837\u7684\u6B63\u662F\u7533\u8BF7\u4EBA\u3002"],
-  paper: ["\u52A9\u6559\u6536\u9F50\u4E86\u652F\u6301\u610F\u89C1\uFF0C\u5F00\u59CB\u5B89\u6392\u8BD5\u884C\u3002", "\u5F81\u96C6\u7BB1\u91CC\u53EA\u6709\u4E00\u5F20\u7EB8\uFF0C\u4E0A\u9762\u5199\u7740\u201C\u5EFA\u8BAE\u6362\u4E2A\u7BB1\u5B50\u201D\u3002"],
-  once: ["\u961F\u53CB\u63D0\u524D\u5230\u4E86\u3002\u52A9\u6559\u5728\u6D41\u7A0B\u8868\u4E0A\u628A\u201C\u4EC5\u9650\u672C\u573A\u201D\u5708\u4E86\u4E09\u904D\u3002", "\u961F\u53CB\u6CA1\u80FD\u65E9\u5230\uFF0C\u6700\u540E\u4ECD\u6309\u539F\u6D41\u7A0B\u51C6\u5907\u3002"],
-  same: ["\u4ED6\u81EA\u5DF1\u60F3\u529E\u6CD5\u89E3\u51B3\u4E86\uFF0C\u961F\u53CB\u4E0D\u7528\u65E9\u5230\u3002", "\u4ED6\u6CA1\u518D\u6298\u817E\uFF0C\u53EA\u662F\u628A\u7533\u8BF7\u5939\u8FDB\u4E86\u81EA\u5DF1\u7684\u8D5B\u7A0B\u8868\u3002"],
-  yield: ["\u961F\u53CB\u8BA9\u51FA\u540D\u989D\u3002\u52A9\u6559\u628A\u539F\u9884\u7EA6\u4FDD\u7559\u4E0B\u6765\u5F53\u4F5C\u51ED\u636E\u3002", "\u961F\u53CB\u4E0D\u613F\u9000\u8BA9\uFF0C\u539F\u540D\u989D\u6CA1\u52A8\u3002"],
-  split: ["\u4E24\u4E2A\u4EBA\u5404\u7528\u4E00\u534A\u65F6\u95F4\uFF0C\u90FD\u6BD4\u539F\u8BA1\u5212\u66F4\u51C6\u65F6\u3002", "\u8F6E\u5230\u7B2C\u4E8C\u4E2A\u4EBA\u65F6\u53EA\u5269\u4E94\u5206\u949F\u3002\u4E24\u4EBA\u4E89\u8D77\u4E86\u8BA1\u65F6\u5668\u3002"],
-  write: ["\u961F\u53F2\u9986\u7167\u539F\u6587\u6536\u5F55\u4E86\u8BF4\u660E\uFF0C\u628A\u4ED6\u7684\u540D\u5B57\u53E6\u8D77\u4E86\u4E00\u9875\u3002", "\u9986\u65B9\u9000\u56DE\u4E86\u8BF4\u660E\uFF0C\u6279\u6CE8\u53EA\u6709\u4E09\u4E2A\u5B57\u3002\u201C\u518D\u77ED\u70B9\u3002\u201D"],
-  neutral: ["\u5F52\u6863\u987A\u5229\u3002\u7403\u5458\u7AD9\u5728\u6807\u7B7E\u524D\uFF0C\u9ED8\u9ED8\u8BFB\u4E86\u4E24\u904D\u3002", "\u4ED6\u5ACC\u8BF4\u660E\u592A\u77ED\uFF0C\u51B3\u5B9A\u6682\u4E0D\u529E\u7406\u3002"],
-  pair: ["\u961F\u53CB\u7B54\u5E94\u966A\u7EC3\u3002\u6536\u62FE\u5668\u6750\u65F6\uFF0C\u4E24\u4EBA\u5404\u62AC\u4E86\u7BB1\u5B50\u7684\u4E00\u5934\u3002", "\u961F\u53CB\u6CA1\u7A7A\uFF0C\u7ED3\u4F34\u7EC3\u4E60\u53D6\u6D88\u3002"],
-  solo: ["\u4ED6\u7EC3\u5B8C\u72EC\u81EA\u6536\u597D\u5668\u6750\uFF0C\u52A9\u6559\u6E05\u70B9\u540E\u4E00\u4EF6\u4E5F\u4E0D\u5C11\u3002", "\u6CA1\u4EBA\u642D\u624B\uFF0C\u4ED6\u8BD5\u4E86\u51E0\u5206\u949F\u5C31\u653E\u5F03\u4E86\u3002"]
-};
-function payoff(C, o, m) {
-  let { D, F, rnd, rel: rel2, P, name: N } = C, { a, z, official: u, policy: k, mode, action } = o, path = [mode, k], chances = [], effects2 = [], lines = [], tell2 = (t) => lines.push(t), change3 = (i, j, d) => {
-    i !== j && P(i) && P(j) && effects2.push([i, j, d]);
-  }, done = () => ({ text: lines.join(" "), lines, path, chances, effects: effects2 });
-  if (!C.ids.includes(a) || !C.ids.includes(z) && z !== u || !C.staff.includes(u))
-    return path.push("unavailable"), tell2("\u539F\u6765\u53C2\u4E0E\u8FD9\u4EF6\u4E8B\u7684\u4EBA\u6CA1\u80FD\u5230\u9F50\uFF0C\u201C" + action + "\u201D\u6682\u65F6\u6401\u7F6E\u3002"), done();
-  (D.rulings ??= {})[mode] = { a, goal: o.motive, name: N(a), title: action, code: k, choice: o.choice || action, y: F.y };
-  let who2 = ["call", "leave", "replace", "mute", "help", "trade", "yield", "pair", "once", "joint", "peer", "split"].includes(k) ? z : ["announce", "deliver", "pen", "limit", "owner", "gift", "ad", "personal", "radio", "talk", "normal", "same", "solo", "write", "neutral"].includes(k) ? a : u, R = (i, j) => rel2(i, j) * 0.075, debt = o.collect && D.log.find((v) => v.type === "favor" && !v.spent && !v.called && v.debtor === z && v.creditor === a), roll2 = (tag, p) => {
-    let prob = bound(p), yes = rnd("pay/" + o.id + "/" + tag) < prob;
-    return chances.push([tag, Math.round(prob * 100), yes]), yes;
-  }, ok;
-  if (k === "play") {
-    let row2 = m.us.find((l) => l[0] === a);
-    if (!row2)
-      return tell2(N(a) + "\u6CA1\u6709\u51FA\u573A\uFF0C\u6309\u7EA6\u4F5C\u5E9F\uFF0C\u8C01\u4E5F\u4E0D\u6B20\u8C01\u3002"), path.push("absent"), done();
-    ok = o.predicate === "guard" ? m.g[1] === 0 : o.predicate === "assist" ? row2[2] > 0 : row2[1] > 0, tell2(N(a) + (o.predicate === "guard" ? "\u51FA\u573A\u5B88\u95E8\uFF0C\u7403\u961F\u4E22\u4E86" + m.g[1] + "\u7403\u3002" : "\u672C\u573A\u8FDB\u7403" + row2[1] + "\u4E2A\uFF0C\u52A9\u653B" + row2[2] + "\u6B21\u3002"));
-  } else if (k === "poll") {
-    let count = C.ids.reduce((n, i) => n + Number(i === a || roll2("vote/" + i, 0.45 + R(i, a) + P(i).care * 0.055)), 0);
-    ok = count > C.ids.length / 2, tell2(C.ids.length + "\u4EBA\u4E2D\u6709" + count + "\u7968\u8D5E\u6210\u3002" + (ok ? "\u901A\u8FC7\uFF0C\u5F00\u59CB\u8BD5\u884C\u3002" : "\u6CA1\u8FC7\u534A\uFF0C\u539F\u5B89\u6392\u4E0D\u52A8\u3002"));
-  } else {
-    let chance = 0.59 + (o.precedent ? o.precedent === k ? 0.07 : -0.04 : 0) + R(who2, F.coach) + (who2 !== a ? R(who2, a) : 0) + P(who2).care * 0.06 + P(who2).duty * 0.04 + (debt && who2 === z ? 0.18 : 0);
-    if (ok = k === "list" ? o.inStock : roll2(k, chance), k !== "gift") {
-      let ending = decisions[k][ok ? 0 : 1], repeat = C.last("ending/" + k + ok) < 10;
-      C.remember("ending", k + ok), tell2(repeat ? N(a) + "\u7684\u201C" + action + "\u201D\u6709\u4E86\u4E0B\u6587\u3002" + ending.split(/[。！]/)[0] + "\u3002" : ending);
-    }
-  }
-  return mode === "pledge" && (k === "gift" && tell2(N(a) + (ok ? "\u51B3\u5B9A\u4E0D\u770B\u6210\u7EE9\uFF0C\u7167\u6837\u5151\u73B0\u3002" : "\u4E0D\u613F\u6539\u6210\u65E0\u6761\u4EF6\u627F\u8BFA\uFF0C\u7EA6\u5B9A\u53D6\u6D88\u3002")), ok ? tell2({ \u8FDB\u7403\u624D\u5F00\u5F20: "\u86CB\u7CD5\u7AEF\u4E0A\u684C\uFF0C\u53A8\u5E08\u95EE\u4E86\u4E00\u53E5\uFF1A\u201C\u8FD9\u56DE\u53EF\u4EE5\u5199\u65E5\u671F\u4E86\u5427\uFF1F\u201D", \u96F6\u5C01\u624D\u4E0B\u9505: "\u540E\u9632\u7EBF\u5403\u4E0A\u4E86\u4ED6\u505A\u7684\u5BB5\u591C\u3002\u961F\u53CB\u575A\u6301\u95E8\u5C06\u7684\u53CC\u624B\u8FD8\u662F\u53EA\u9002\u5408\u6234\u624B\u5957\u3002", \u518D\u6765\u4E00\u4E2A: "\u7403\u8FF7\u4F1A\u6536\u5230\u90A3\u53CC\u978B\uFF0C\u53C8\u6253\u6765\u7535\u8BDD\u786E\u8BA4\u5DE6\u53F3\u811A\u662F\u4E0D\u662F\u540C\u4E00\u4E2A\u5C3A\u7801\u3002", \u518D\u5582\u4E00\u811A: "\u4F20\u7403\u8BFE\u5F00\u8BB2\u4E86\u3002\u7B2C\u4E00\u6392\u5C0F\u7403\u5458\u95EE\uFF1A\u201C\u63A5\u7403\u7684\u4EBA\u8E22\u98DE\u4E86\uFF0C\u4E5F\u7B97\u4F60\u6559\u5F97\u4E0D\u597D\u5417\uFF1F\u201D" }[action]) : k === "play" && tell2("\u6CA1\u6709\u8FBE\u5230\u7EA6\u5B9A\u7684\u6761\u4EF6\uFF0C\u8FD9\u6B21\u4E0D\u7528\u5151\u73B0\u3002")), path.push(ok ? "accepted" : "refused"), who2 === z && z !== u ? (debt && (debt.called = F.y), ok && debt ? (debt.spent = !0, tell2("\u4E24\u4EBA\u8BF4\u597D\uFF0C\u4E0A\u56DE\u7684\u4EBA\u60C5\u8FD9\u6B21\u7B97\u8FD8\u6E05\u4E86\u3002")) : ok && ["trade", "yield", "pair", "help", "once"].includes(k) && (D.log.push({ type: "favor", y: F.y, creditor: z, debtor: a, what: action }), tell2(N(a) + "\u8BB0\u4E0B\u4E86\u8FD9\u6B21\u5E2E\u5FD9\uFF0C\u6B20" + N(z) + "\u4E00\u4E2A\u4EBA\u60C5\u3002")), change3(a, z, ok ? 1 : -1)) : (k !== "play" || ok) && change3(a, F.coach, ok ? 1 : -1), done();
-}
-function verdict(t, m, o) {
-  let { a, z } = o, arow = m.us.find((v2) => v2[0] === a), brow = m.us.find((v2) => v2[0] === z), [u, v] = m.g, win = u > v || u === v && m.pen === o.team, lose = u < v || u === v && m.pen != null && m.pen !== o.team, pass = { win, two: u >= 2, clean: !v, lead: u - v >= 2, draw: !lose, both: arow && brow, play: arow, score: arow?.[1], use: arow && (arow[1] || arow[2]), guard: arow && !v, rival: (arow?.[1] || 0) > (brow?.[1] || 0) }[t.kind], desc = ["score", "use", "guard", "rival", "play", "both"].includes(t.kind) ? o.x + (arow ? "\u4E0A\u573A\uFF0C\u8FDB\u7403" + arow[1] + "\u3001\u52A9\u653B" + arow[2] : "\u6CA1\u51FA\u573A") + (["both", "rival"].includes(t.kind) ? "\uFF0C" + o.y + (brow ? "\u4E0A\u573A\uFF0C\u8FDB\u7403" + brow[1] : "\u6CA1\u51FA\u573A") : "") + "\u3002" : m.pen != null && u === v ? "\u70B9\u7403\u5927\u6218" + (win ? "\u8D62\u4E86\u3002" : "\u8F93\u4E86\u3002") : "";
-  return { pass: !!pass, desc };
-}
-function resolve(C, o, m) {
-  let { F, D, P, rnd, rel: rel2, name: N, b } = C, { a, z, official: u, helper: h, claim: q, test, other: p, policy: rule, mode } = o, x = N(a), y = N(z), who2 = N(u), j = F.jobs[u] + who2, f = F.coach;
-  if (!C.ids.includes(a) || !C.ids.includes(z)) {
-    let active2 = (i) => F.squad[i]?.[0] === F.team;
-    if (!active2(a) || !active2(z)) return { text: "\u4EBA\u5458\u53D8\u52A8\u540E\uFF0C" + j + "\u9000\u56DE\u4E86\u539F\u7533\u8BF7\u3002\u53CC\u65B9\u7684\u7EA6\u5B9A\u4F5C\u5E9F\uFF0C\u6CA1\u6709\u4EBA\u9700\u8981\u4EE3\u66FF\u79BB\u961F\u7684\u4EBA\u5C65\u7EA6\u3002", effects: [], path: ["departed"] };
-  }
-  let chances = [], effects2 = [], path = [mode, rule], lines = [], tell2 = (str) => lines.push(str), act = (id2, str) => lines.push(say(id2, str)), adjust = (i, k, d) => {
-    i !== k && P(i) && P(k) && effects2.push([i, k, d]);
-  }, attempt = (tag, score2) => {
-    let r = rnd("follow/" + o.id + "/" + tag), p2 = bound(score2), ok = r < p2;
-    return chances.push([tag, Math.round(100 * p2), ok]), path.push(tag + (ok ? "+" : "-")), ok;
-  }, willing = (i, k, tag, offset = 0) => attempt(tag, 0.52 + 0.11 * rel2(i, k) + 0.07 * P(i).care + 0.045 * P(i).duty + offset), team2 = F.team, { pass, desc } = verdict(test, m, { ...o, team: team2, x, y });
-  ["duel", "warrant", "release", "solo", "back", "double", "match", "safe", "coach"].includes(rule) && (path.push(pass ? "qualified" : "missed"), tell2(desc + (pass ? "\u6761\u4EF6\u8FBE\u6210\u3002" : "\u6CA1\u8FBE\u5230\u7EA6\u5B9A\u6761\u4EF6\u3002")));
-  let award = (i, alt = !1) => {
-    let action = alt ? q.second : q.first;
-    path.push(alt ? "counterproposal" : "original"), q.kind === "chore" ? tell2(N(i) + "\u8FD9\u56DE\u514D\u4E86\u503C\u65E5\u3002" + q.detail) : tell2(N(i) + "\u62FF\u5230\u4E86\u51B3\u5B9A\u6743\uFF0C\u53EF\u4EE5" + action + "\u3002" + q.detail);
-  }, owed = (debtor, creditor, what) => {
-    D.log.push({ type: "favor", y: F.y, debtor, creditor, what }), path.push("favor");
-  }, pay3 = (i, against, plural = !1) => {
-    let n = i === f ? "\u4F60" : N(i);
-    if (i !== f && !plural && against !== f && P(i).firm > 0 && attempt("bargain", 0.2 + 0.09 * P(i).firm + 0.06 * rel2(i, against))) {
-      if (willing(against, i, "letOff", -0.12)) {
-        tell2(n + "\u8DD1\u53BB\u6C42\u60C5\uFF0C" + N(against) + "\u628A\u201C" + p.do + "\u201D\u6539\u6210\u4E86\u6B20\u81EA\u5DF1\u4E00\u4E2A\u4EBA\u60C5\u3002"), owed(i, against, p.do), adjust(i, against, 1);
-        return;
-      }
-      act(against, "\u4E0A\u56DE\u8BF4\u597D\u4E86\u7684\u3002\u522B\u60F3\u4E34\u65F6\u6539\u3002");
-    }
-    tell2(n + (plural ? "\u548C" + y : "") + "\u6309\u7EA6" + p.do + "\u3002" + p.detail), path.push("paid"), i !== f && against !== f && !plural && (D.log.push({ type: "rival", y: F.y, loser: i, winner: against, penalty: p.do }), P(i).firm > 0 && rel2(i, against) < 1 && adjust(i, against, -1));
-  }, vote = () => {
-    let voters = F.jobs[u] === "\u7403\u8FF7\u4F1A\u4EE3\u8868" ? [u, ...C.ids.filter((i) => i !== a && i !== z)] : [u, ...C.staff.filter((i) => i !== u).slice(0, 2)], votes = voters.filter((i) => rnd("voter/" + i) < bound(0.5 + (rel2(i, a) - rel2(i, z)) * 0.105 + P(i).direct * 0.05 + (P(a).aim - P(z).aim) * 0.035)), answer2 = votes.length * 2 === voters.length ? votes.includes(u) : votes.length * 2 > voters.length;
-    return path.push("poll" + (answer2 ? "A" : "B")), tell2(j + "\u516C\u5E03\u7968\u6570\u3002" + votes.length + "\u7968\u7ED9" + x + "\uFF0C" + (voters.length - votes.length) + "\u7968\u7ED9" + y + "\u3002" + (votes.length * 2 === voters.length ? "\u540C\u7968\uFF0C\u7531" + who2 + "\u6295\u7684\u90A3\u4E00\u7968\u51B3\u5B9A\u3002" : "")), answer2;
-  };
-  if (rule === "ballot" || rule === "vote" || rule === "duel") {
-    let first2 = rule === "duel" ? pass : vote(), i = first2 ? a : z, k = first2 ? z : a;
-    mode === "ruse" && !first2 && act(z, "\u6211\u5C31\u662F\u968F\u624B\u5199\u7684\uFF0C\u600E\u4E48\u8FD8\u5F97\u6211\u81EA\u5DF1\u4E0A\uFF1F"), award(i, !first2), P(k).firm > 0 && rel2(k, i) < 1 ? (adjust(k, i, -1), path.push("resent")) : P(k).care > 0 && (adjust(k, i, 1), path.push("support"));
-  } else if (rule === "joint")
-    willing(z, a, "join", -0.04) ? (tell2(y + "\u7B54\u5E94\u66FF" + x + "\u51FA\u955C\uFF0C\u4E24\u4EBA\u5408\u4F5C\u7684\u5185\u5BB9\u662F" + q.first + "\u3002" + q.detail), adjust(a, z, 1)) : (act(z, "\u8BF4\u597D\u4E24\u4E2A\u4EBA\u505A\uFF0C\u600E\u4E48\u4E3B\u610F\u5168\u662F\u4ED6\u7684\uFF1F"), tell2("\u4E24\u4EBA\u6CA1\u4EA4\u51FA\u8054\u5408\u65B9\u6848\uFF0C" + who2 + "\u6536\u56DE\u4E86\u8FD9\u6B21\u673A\u4F1A\u3002"), adjust(z, f, -1));
-  else if (rule === "lock" || rule === "consent" || rule === "shield")
-    rule === "shield" ? willing(z, f, "replace") ? (tell2(y + "\u5E26\u7740\u81EA\u5DF1\u505A\u7684\u7248\u672C\u56DE\u6765\uFF0C\u5185\u5BB9\u53D8\u6210\u4E86\u7531\u4ED6\u6765" + q.second + "\u3002" + x + "\u7684\u539F\u4EF6\u88AB\u9000\u4E86\u56DE\u6765\u3002"), adjust(a, z, 1)) : (tell2(y + "\u62D2\u7EDD\u51FA\u9762\u3002" + who2 + "\u64A4\u4E0B\u4E86\u6574\u9879\u5B89\u6392\uFF0C\u539F\u4EF6\u4E5F\u9000\u56DE\u4E86\u3002"), adjust(z, f, -1), adjust(a, z, -1)) : rule === "consent" && willing(z, a, "apologize") ? (act(z, "\u6CA1\u95EE\u8FC7\u4F60\u5C31\u628A\u4E1C\u897F\u7ED9\u4EBA\u770B\u4E86\uFF0C\u662F\u6211\u4E0D\u5BF9\u3002"), adjust(a, z, 1), attempt("authorize", 0.5 + P(a).direct * 0.12 + rel2(a, z) * 0.12) ? (tell2(x + "\u575A\u6301\u81EA\u5DF1\u6309\u53D1\u9001\u952E\u3002" + q.detail), adjust(a, f, 1)) : act(a, "\u9053\u6B49\u6211\u63A5\u53D7\u3002\u516C\u5F00\u5C31\u514D\u4E86\u3002")) : (rule === "consent" && (tell2(y + "\u6CA1\u80AF\u4F4E\u5934\u3002" + who2 + "\u5F00\u59CB\u8FFD\u67E5\u6750\u6599\u7684\u53BB\u5411\u3002"), adjust(a, z, -1)), attempt("retrieve", 0.71 + 0.09 * P(u).duty + 0.06 * rel2(u, f)) ? (tell2(who2 + "\u62FF\u5230\u4E86\u6BCF\u4E00\u4F4D\u6536\u4EF6\u4EBA\u7684\u5220\u9664\u786E\u8BA4\u3002" + x + "\u4EB2\u624B\u6536\u597D\u539F\u4EF6\u3002"), adjust(a, f, 1)) : (tell2("\u5916\u9762\u5DF2\u7ECF\u6709\u4EBA\u770B\u8FC7\u4E86\u3002" + who2 + "\u64A4\u56DE\u4E86\u80FD\u627E\u5230\u7684\u526F\u672C\uFF0C\u6CA1\u80FD\u62E6\u4F4F\u6700\u540E\u4E00\u6B21\u8F6C\u53D1\u3002"), P(a).firm > 0 ? (act(a, "\u4F60\u4EEC\u4E0B\u6B21\u8981\u662F\u8FD8\u60F3\u62CD\u6211\uFF0C\u5148\u8BA9\u4ED6\u628A\u624B\u673A\u653E\u4E0B\u3002"), adjust(a, z, -1)) : (act(a, "\u65E2\u7136\u5927\u5BB6\u90FD\u77E5\u9053\u4E86\uFF0C\u81F3\u5C11\u522B\u544A\u8BC9\u6211\u64AD\u653E\u91CF\u3002"), adjust(a, u, -1))));
-  else if (rule === "audit" || rule === "own") {
-    let pool2 = C.ids.filter((i) => i !== a && i !== z), supporters = pool2.filter((i) => rnd("petition/" + i) < bound(0.43 + 0.1 * rel2(i, a) - 0.075 * rel2(i, z) + 0.055 * P(i).care)), ok = rule === "audit" ? supporters.length >= pool2.length / 2 : supporters.length > 0;
-    if (path.push(ok ? "support" : "oppose"), rule === "audit")
-      tell2("\u9664\u53BB\u5F53\u4E8B\u4EBA\uFF0C" + pool2.length + "\u4EBA\u91CC\u6709" + (pool2.length - supporters.length) + "\u4EBA\u53CD\u5BF9\u3002" + (supporters.length ? "\u201C\u5168\u4F53\u961F\u5458\u201D\u7684\u843D\u6B3E\u88AB\u5F53\u573A\u5212\u6389\u4E86\u3002" : "\u8FD9\u56DE\u8FD8\u771F\u662F\u5168\u7968\u3002")), supporters.length && adjust(z, u, -1);
-    else if (ok) {
-      let first2 = weight(supporters, (i) => P(i).care + rel2(i, a) + rnd("ally" + i));
-      tell2(N(first2) + "\u7B2C\u4E00\u4E2A\u7B7E\u4E86\u540D\u3002" + y + "\u68C0\u67E5\u4E86\u4E24\u6B21\uFF0C\u786E\u8BA4\u6CA1\u4EBA\u4EE3\u7B7E\u3002"), adjust(a, first2, 1), owed(a, first2, q.asset);
-    } else tell2("\u62A5\u540D\u8868\u5728\u66F4\u8863\u5BA4\u8F6C\u4E86\u4E00\u5708\uFF0C\u8FD8\u662F\u7A7A\u767D\u3002");
-    ok ? award(a) : (tell2("\u7167\u65E7\u6267\u884C\u3002" + x + "\u628A\u7533\u8BF7\u63C9\u6210\u4E00\u56E2\u3002"), adjust(a, z, -1));
-  } else if (rule === "reverse")
-    willing(z, f, "ownPrank", 0.13) ? (tell2(y + "\u4EB2\u81EA\u53BB" + q.second + "\u3002" + q.detail), adjust(a, f, 1)) : (tell2(y + "\u53EA\u80AF\u5F53\u4F17\u66F4\u6B63\u901A\u77E5\uFF0C\u4E0D\u80AF\u7167\u505A\u3002" + who2 + "\u628A\u4E24\u4EFD\u901A\u77E5\u90FD\u64A4\u4E86\u3002"), adjust(z, f, -1));
-  else if (rule === "restore")
-    willing(u, a, "approve", 0.1) ? (award(a), adjust(a, f, 1)) : (tell2(j + "\u8BF4\uFF0C\u51C6\u5907\u5DE5\u4F5C\u5DF2\u7ECF\u53D6\u6D88\uFF0C\u73B0\u5728\u91CD\u529E\u4E5F\u6765\u4E0D\u53CA\u3002"), adjust(a, z, -1));
-  else if (rule === "accept" || rule === "friend") {
-    let k = rule === "friend" ? h : z;
-    !C.ids.includes(k) || !willing(k, a, "assist", 0.16) ? (tell2(N(k) + "\u6CA1\u80FD\u529E\u6210\u3002" + x + "\u7684\u8981\u6C42\u88AB\u9000\u56DE\uFF0C\u4EA4\u6362\u4E5F\u968F\u4E4B\u53D6\u6D88\u3002"), adjust(k, a, -1)) : (award(a), k === h ? (owed(a, h, q.asset), adjust(a, k, 1), act(h, "\u4E0B\u6B21\u6211\u5F00\u53E3\uFF0C\u4F60\u53EF\u4E0D\u80FD\u88C5\u6CA1\u542C\u89C1\u3002")) : pay3(a, z));
-  } else rule === "back" || rule === "double" ? (award(a), pass ? (act(z, rule === "double" ? "\u4EE5\u540E\u54B1\u4FE9\u518D\u4E00\u8D77\u62C5\u4FDD\uFF0C\u8BB0\u5F97\u8BA9\u6211\u5148\u770B\u4E00\u773C\u8D4C\u6CE8\u3002" : "\u6211\u8FD9\u56DE\u662F\u4E00\u4E2A\u4EBA\u66FF\u4F60\u625B\u7684\u3002\u8BB0\u4F4F\u554A\u3002"), adjust(a, z, 1)) : rule === "back" ? (pay3(z, a), owed(a, z, p.do), adjust(a, z, 1)) : (pay3(a, z, !0), adjust(a, z, 1))) : (pass ? (award(a), adjust(a, f, 1)) : tell2(x + "\u7684\u7533\u8BF7\u4F5C\u5E9F\u3002"), rule === "coach" && pass && willing(a, f, "thanks", 0.05) && act(a, "\u6559\u7EC3\uFF0C\u521A\u624D\u6211\u53EF\u6BD4\u4F60\u66F4\u6015\u4F60\u8F93\u3002"), rule === "match" || rule === "coach" ? pay3(pass ? z : rule === "coach" ? f : a, pass ? a : z) : !pass && P(a).firm > 0 && rel2(a, f) < 0 && adjust(a, f, -1));
-  return { lines, text: lines.map((v) => typeof v == "string" ? v : N(v.id) + "\uFF1A\u201C" + v.text + "\u201D").join(" "), effects: effects2, path, chances };
-}
-var things = [
-  ["\u90A3\u53CC\u9540\u91D1\u7684\u65E7\u978B", "\u4E00\u53CC\u55B7\u4E86\u91D1\u6F06\u7684\u65E7\u7403\u978B", "\u91D1\u6F06\u8FD8\u6CA1\u5E72", "\u91D1\u8272\u811A\u5370\u4E00\u76F4\u901A\u5230\u98DF\u5802"],
-  ["\u624B\u529E\u957F\u5F97\u50CF\u8C01", "\u4E00\u4E2A\u7167\u7740\u81EA\u5DF1\u505A\u7684\u7B49\u8EAB\u7ACB\u724C", "\u5E95\u5EA7\u4E0A\u8FD8\u5370\u7740\u65E7\u8EAB\u9AD8", "\u4EBA\u8138\u6253\u5361\u673A\u7ADF\u66FF\u7ACB\u724C\u6253\u4E86\u4E00\u6B21\u5361"],
-  ["\u4E0D\u8981\u78B0\u90A3\u4E2A\u7BB1\u5B50", "\u4E00\u7BB1\u81EA\u5236\u7684\u8FA3\u6912\u9171", "\u74F6\u8EAB\u5370\u7740\u672C\u4EBA\u7684\u5927\u5934\u7167", "\u961F\u533B\u5C1D\u4E86\u4E00\u6EF4\u5C31\u5F00\u59CB\u627E\u725B\u5976"],
-  ["\u7B7E\u540D\u53EA\u503C\u4E09\u5757\u94B1", "\u4E00\u645E\u81EA\u5DF1\u7684\u7B7E\u540D\u7167", "\u4E0A\u9762\u6709\u4E24\u5F20\u628A\u540D\u5B57\u7B7E\u9519\u4E86", "\u961F\u53CB\u5F00\u4EF7\u4E09\u5757\uFF0C\u8FD8\u95EE\u5305\u4E0D\u5305\u90AE"],
-  ["\u5927\u53F7\u5409\u7965\u7269", "\u4E00\u4EF6\u81EA\u5DF1\u7F1D\u7684\u5409\u7965\u7269\u670D", "\u5C3E\u5DF4\u4E0A\u8FD8\u6302\u7740\u4EF7\u7B7E", "\u539F\u6765\u7684\u5409\u7965\u7269\u53D1\u6765\u4E00\u5C01\u63AA\u8F9E\u4E25\u5389\u7684\u4FE1"],
-  ["\u6536\u97F3\u673A\u7684\u79D8\u5BC6", "\u4E00\u53F0\u53EA\u80FD\u6536\u5230\u4F53\u80B2\u53F0\u7684\u8001\u6536\u97F3\u673A", "\u65CB\u94AE\u5361\u5728\u4E86\u6700\u5927\u97F3\u91CF", "\u9694\u58C1\u5C0F\u533A\u4E5F\u542C\u6E05\u4E86\u8D5B\u540E\u70B9\u8BC4"],
-  ["\u4F1A\u8BF4\u8BDD\u7684\u62B1\u6795", "\u4E00\u53EA\u6309\u4E00\u4E0B\u5C31\u4F1A\u558A\u8D8A\u4F4D\u7684\u62B1\u6795", "\u5F00\u5173\u574F\u4E86", "\u5B89\u4FDD\u4EBA\u5458\u5DF2\u7ECF\u628A\u5B83\u79FB\u5230\u4E86\u9694\u97F3\u5BA4"],
-  ["\u501F\u6765\u7684\u8DD1\u8F66", "\u4E00\u8F86\u9650\u91CF\u7248\u9065\u63A7\u8DD1\u8F66", "\u9065\u63A7\u5668\u53EA\u6709\u4E00\u4E2A\u6309\u952E", "\u8BD5\u8F66\u7684\u4EBA\u4E00\u8DEF\u5C0F\u8DD1\u7740\u8FFD\u5230\u4E86\u95E8\u536B\u5BA4"],
-  ["\u79C1\u4EBA\u73CD\u85CF", "\u4E00\u7BB1\u6CA1\u62C6\u5C01\u7684\u7EDD\u7248\u7403\u661F\u5361", "\u5C01\u6761\u4E0A\u5199\u7740\u201C\u4E0D\u8BB8\u62BD\u201D", "\u5F00\u4EF7\u6700\u9AD8\u7684\u662F\u4FF1\u4E50\u90E8\u7684\u4F1A\u8BA1"],
-  ["\u53E6\u4E00\u5EA7\u5956\u676F", "\u4E00\u5EA7\u81EA\u5DF1\u8BA2\u505A\u7684\u91D1\u9774\u5956\u676F", "\u5E95\u5EA7\u4E0A\u6CA1\u523B\u5E74\u4EFD", "\u771F\u62FF\u8FC7\u5956\u7684\u51E0\u4E2A\u4EBA\u8F6E\u6D41\u8FC7\u6765\u6382\u4E86\u4E00\u4E0B"],
-  ["\u7403\u8863\u4E0A\u7684\u4E8C\u7EF4\u7801", "\u4E00\u4EF6\u5370\u7740\u4E8C\u7EF4\u7801\u7684\u7403\u8863", "\u626B\u51FA\u6765\u662F\u81EA\u5BB6\u9762\u9986\u7684\u70B9\u5355\u9875", "\u534A\u5C0F\u65F6\u5185\u591A\u4E86\u4E8C\u5341\u4EFD\u5916\u5356\u8BA2\u5355"],
-  ["\u5907\u7528\u7684\u90A3\u9897\u5934", "\u4E00\u4E2A\u6309\u81EA\u5DF1\u8111\u888B\u5927\u5C0F\u505A\u7684\u9762\u5177", "\u7709\u6BDB\u4E00\u9AD8\u4E00\u4F4E", "\u4FDD\u5B89\u8BF4\u8FD9\u4E2A\u7248\u672C\u770B\u7740\u53CD\u5012\u66F4\u7CBE\u795E"],
-  ["\u8C01\u8BA2\u7684\u86CB\u7CD5", "\u4E00\u4E2A\u7403\u573A\u5F62\u72B6\u7684\u7FFB\u7CD6\u86CB\u7CD5", "\u4E24\u6247\u7403\u95E8\u90FD\u662F\u997C\u5E72\u505A\u7684", "\u53A8\u5E08\u575A\u6301\u4E24\u8FB9\u7684\u7403\u95E8\u4E00\u6837\u5BBD"],
-  ["\u5BA2\u573A\u795E\u5668", "\u4E00\u628A\u5E26\u6269\u97F3\u5668\u7684\u6298\u53E0\u6905", "\u6276\u624B\u4E0A\u88C5\u4E86\u4E09\u4E2A\u676F\u67B6", "\u961F\u957F\u95EE\u80FD\u4E0D\u80FD\u628A\u66FF\u8865\u5E2D\u4E5F\u6539\u6210\u8FD9\u6837"],
-  ["\u6218\u672F\u677F\u7684\u80CC\u9762", "\u4E00\u5757\u4F1A\u4EAE\u706F\u7684\u78C1\u529B\u6218\u672F\u677F", "\u80CC\u540E\u8D34\u7740\u4E00\u5F20\u6E38\u620F\u5385\u7684\u79EF\u5206\u5151\u6362\u5355", "\u52A9\u6559\u6B63\u5728\u6253\u542C\u8FD8\u5DEE\u591A\u5C11\u5206\u80FD\u518D\u6362\u4E00\u4E2A"],
-  ["\u684C\u4E0A\u5FB7\u6BD4", "\u4E00\u53F0\u684C\u4E0A\u8DB3\u7403\u673A", "\u4E24\u8FB9\u5168\u662F\u540C\u4E00\u4E2A\u4EBA\u7684\u8138", "\u770B\u70ED\u95F9\u7684\u4EBA\u60F3\u4E86\u534A\u5929\u624D\u51B3\u5B9A\u652F\u6301\u54EA\u4E00\u8FB9"],
-  ["\u9650\u91CF\u7248\u9999\u6C34", "\u4E00\u74F6\u81EA\u5DF1\u8C03\u7684\u8349\u76AE\u5473\u9999\u6C34", "\u74F6\u76D6\u62E7\u4E0D\u7D27", "\u56ED\u4E01\u95EE\u4ECA\u5929\u662F\u4E0D\u662F\u6709\u4EBA\u5077\u5077\u5272\u8FC7\u8349"],
-  ["\u7389\u7C73\u5927\u70AE", "\u4E00\u53F0\u8FF7\u4F60\u7206\u7C73\u82B1\u673A", "\u5916\u58F3\u9177\u4F3C\u4E00\u95E8\u793C\u70AE", "\u54CD\u7B2C\u4E00\u58F0\u7684\u65F6\u5019\u4FDD\u5B89\u5148\u8DB4\u4E0B\u4E86"],
-  ["\u6709\u4EBA\u5728\u5F55\u97F3", "\u4E00\u4E2A\u4F1A\u6A21\u4EFF\u4EBA\u58F0\u7684\u73A9\u5177\u9E66\u9E49", "\u53EA\u5B66\u4F1A\u4E86\u4E00\u53E5\u201C\u518D\u6765\u4E00\u904D\u201D", "\u52A9\u6559\u95EE\u80FD\u4E0D\u80FD\u628A\u5B83\u5E26\u8FDB\u8BAD\u7EC3\u573A"],
-  ["\u5927\u5DF4\u4E13\u5EA7", "\u4E00\u628A\u5370\u7740\u81EA\u5DF1\u80CC\u53F7\u7684\u6309\u6469\u6905", "\u9707\u52A8\u6863\u5173\u4E0D\u6389", "\u5750\u4E0A\u53BB\u91C7\u8BBF\u7684\u8BB0\u8005\u4E00\u53E5\u6574\u8BDD\u4E5F\u6CA1\u8BF4\u51FA\u6765"],
-  ["\u5E78\u8FD0\u624B\u5957", "\u4E00\u526F\u5927\u5F97\u80FD\u88C5\u8FDB\u8DB3\u7403\u7684\u624B\u5957", "\u7F1D\u4E86\u516D\u6839\u624B\u6307", "\u5B88\u95E8\u5458\u6559\u7EC3\u8981\u6C42\u5148\u91CF\u4E00\u91CF\u7403\u95E8"],
-  ["\u7403\u961F\u76F2\u76D2", "\u4E00\u5957\u5168\u961F\u7684\u76F2\u76D2", "\u6559\u7EC3\u88AB\u505A\u6210\u4E86\u9690\u85CF\u6B3E", "\u5DF2\u7ECF\u6709\u4EBA\u95EE\u80FD\u4E0D\u80FD\u53EA\u4E70\u76D2\u5B50"],
-  ["\u9ED1\u80F6\u5531\u7247", "\u4E00\u5F20\u81EA\u5DF1\u704C\u5F55\u7684\u7403\u8FF7\u6B4C\u66F2\u5531\u7247", "\u5C01\u9762\u4E0A\u5199\u7740\u5168\u7403\u9650\u91CF\u4E00\u5F20", "\u97F3\u54CD\u5E08\u8BF4\u4E00\u5F20\u4E5F\u6709\u70B9\u591A"],
-  ["\u4E94\u7C73\u957F\u7684\u56F4\u5DFE", "\u4E00\u6761\u4E94\u7C73\u957F\u7684\u7403\u961F\u56F4\u5DFE", "\u4E24\u7AEF\u5370\u7684\u662F\u4E0D\u540C\u8D5B\u5B63\u7684\u961F\u5FBD", "\u961F\u52A1\u6298\u5230\u7B2C\u4E94\u6B21\u8FD8\u5728\u627E\u53E6\u4E00\u5934"]
-], excursions = [
-  ["\u5A5A\u5BB4", "\u7ED9\u670B\u53CB\u7684\u5A5A\u793C\u5F53\u4F34\u90CE", "\u65B0\u90CE\u8BF4\u81EA\u5DF1\u5DF2\u7ECF\u627E\u4E86\u4E24\u540D\u66FF\u8865\u4F34\u90CE", "\u5408\u5F71\u65F6\u8FD8\u5F97\u6309\u8EAB\u9AD8\u7AD9\u4F4D"],
-  ["\u751F\u65E5\u6D3E\u5BF9", "\u53BB\u7403\u8FF7\u4F1A\u7684\u751F\u65E5\u5BB4\u5531\u538B\u8F74", "\u5BFF\u661F\u575A\u6301\u628A\u5F00\u573A\u65F6\u95F4\u5199\u6210\u5F00\u7403\u65F6\u95F4", "\u4E3B\u6301\u4EBA\u624B\u91CC\u6709\u4E00\u5F20\u9EC4\u724C"],
-  ["\u5E97\u94FA\u5F00\u5F20", "\u53BB\u8868\u54E5\u7684\u65B0\u5E97\u526A\u5F69", "\u5E97\u4E3B\u5DF2\u7ECF\u628A\u526A\u5200\u6362\u6210\u4E86\u91D1\u8272\u7684", "\u95E8\u53E3\u8FD8\u8D34\u7740\u4ED6\u7684\u6BD4\u8D5B\u7167"],
-  ["\u7535\u7ADE\u51B3\u8D5B", "\u53C2\u52A0\u8857\u574A\u529E\u7684\u8DB3\u7403\u6E38\u620F\u51B3\u8D5B", "\u5BF9\u624B\u662F\u4E2A\u53EA\u4F1A\u7528\u4E00\u5957\u9635\u578B\u7684\u7406\u53D1\u5E08", "\u8D62\u7684\u4EBA\u80FD\u514D\u8D39\u7406\u53D1\u4E00\u5E74"],
-  ["\u53A8\u623F\u6551\u706B", "\u66FF\u4EB2\u621A\u53BB\u591C\u5E02\u5356\u4E00\u665A\u7092\u996D", "\u644A\u4F4D\u62DB\u724C\u5DF2\u7ECF\u6539\u6210\u4E86\u201C\u8D8A\u7092\u8D8A\u6709\u201D", "\u5BA2\u4EBA\u53EF\u4EE5\u51ED\u7403\u7968\u52A0\u86CB"],
-  ["\u62A2\u4EBA\u5927\u6218", "\u53BB\u53C2\u52A0\u672C\u5730\u6454\u8DE4\u8282\u7684\u5F00\u5E55\u8868\u6F14", "\u4E3B\u6301\u4EBA\u4EE5\u4E3A\u6765\u7684\u662F\u4E2A\u91CD\u91CF\u7EA7\u9009\u624B", "\u6D77\u62A5\u753B\u5F97\u50CF\u8981\u53C2\u52A0\u51B3\u8D5B"],
-  ["\u540C\u5B66\u805A\u4F1A", "\u53BB\u53C2\u52A0\u540C\u5B66\u805A\u4F1A", "\u4EE5\u524D\u7684\u4F53\u80B2\u8001\u5E08\u4E5F\u53BB", "\u73ED\u957F\u51C6\u5907\u4E86\u4E00\u5F20\u5F53\u5E74\u7684\u66FF\u8865\u540D\u5355"],
-  ["\u793E\u533A\u8BC4\u59D4", "\u7ED9\u793E\u533A\u5BA0\u7269\u8FD0\u52A8\u4F1A\u5F53\u88C1\u5224", "\u90BB\u5C45\u5DF2\u7ECF\u4E3A\u4E86\u81EA\u5BB6\u7684\u72D7\u6765\u6253\u542C\u89C4\u5219", "\u6700\u96BE\u5224\u7684\u662F\u72D7\u5148\u5230\u8FD8\u662F\u4E3B\u4EBA\u5148\u5230"],
-  ["\u5F55\u8282\u76EE", "\u53C2\u52A0\u4E00\u6863\u8499\u9762\u5531\u6B4C\u8282\u76EE", "\u5BFC\u6F14\u62C5\u5FC3\u7403\u8FF7\u542C\u53E3\u97F3\u5C31\u80FD\u8BA4\u51FA\u4EBA\u6765", "\u8282\u76EE\u7EC4\u8FDE\u5B57\u5E55\u90FD\u8981\u53D8\u58F0"],
-  ["\u5192\u540D\u4E0A\u8BFE", "\u56DE\u5B66\u6821\u7ED9\u5B69\u5B50\u4EEC\u4E0A\u4F53\u80B2\u8BFE", "\u8001\u5E08\u8981\u6C42\u8FD9\u6B21\u522B\u518D\u548C\u5B69\u5B50\u4EEC\u8BA1\u8F83\u6BD4\u5206", "\u6821\u5DE5\u7279\u610F\u6362\u4E86\u5C0F\u4E00\u53F7\u7684\u7403\u95E8"],
-  ["\u76F4\u64AD\u62CD\u5356", "\u5E2E\u7403\u8FF7\u4F1A\u4E3B\u6301\u4E00\u573A\u6148\u5584\u62CD\u5356", "\u5E95\u4EF7\u6700\u4F4E\u7684\u4E00\u4EF6\u662F\u6559\u7EC3\u7B7E\u540D\u7684\u56F4\u5DFE", "\u62CD\u5356\u5E08\u95EE\u80FD\u4E0D\u80FD\u628A\u5E95\u4EF7\u4FDD\u5BC6"],
-  ["\u620F\u4EFD\u5F88\u91CD", "\u53BB\u672C\u5730\u5267\u7EC4\u5BA2\u4E32\u5B88\u95E8\u5458", "\u8981\u6C42\u662F\u9762\u5BF9\u70B9\u7403\u7EB9\u4E1D\u4E0D\u52A8", "\u5BFC\u6F14\u628A\u8FD9\u4E00\u5E55\u53EB\u4F5C\u5185\u5FC3\u620F"],
-  ["\u8131\u53E3\u79C0", "\u53BB\u8BB2\u4E00\u573A\u5F00\u653E\u9EA6", "\u8282\u76EE\u5355\u628A\u4E3B\u6559\u7EC3\u5199\u6210\u4E86\u521B\u4F5C\u7D20\u6750", "\u7B2C\u4E00\u6392\u5DF2\u7ECF\u88AB\u7403\u961F\u5DE5\u4F5C\u4EBA\u5458\u5305\u4E86"],
-  ["\u5BB6\u957F\u65E5", "\u66FF\u4EB2\u621A\u53BB\u53C2\u52A0\u4EB2\u5B50\u8FD0\u52A8\u4F1A", "\u5B66\u6821\u6B63\u5728\u7814\u7A76\u804C\u4E1A\u7403\u5458\u8981\u4E0D\u8981\u8BA9\u4E09\u79D2", "\u62D4\u6CB3\u90A3\u7EC4\u62A2\u5148\u62A5\u4E86\u4ED6\u7684\u540D\u5B57"]
-];
-function incident(C, m, kind) {
-  let { D, ids, F, name: N, rnd, side, rel: rel2, P, take: take2, remember: remember2, castScore } = C, a = weight(ids, (i) => castScore(i, "prop") + P(i).direct * 0.26 - (D.series.some((e) => e.a === i) ? 10 : 0)), z = side(a, rnd("partner") < 0.45 ? "ally" : "joker");
-  if (!z) return;
-  let x = N(a), y = N(z), A = P(a), B = P(z), bond3 = rel2(a, z), h = side(z, "ally", [a]), w = N(h), u = kind === "visit" ? F.assistant : F.chair, j = F.jobs[u] + N(u), lines = [], choices = [], mode, recall, title, item, goal, offer = (...v) => choices.push(move(...v));
-  if (kind === "visit") {
-    let [event, task, note2, extra] = take2(excursions, "errand", (v) => v[0], 12);
-    title = event, remember2("errand", title), item = { event, task, note: note2, extra };
-    let [session] = take2([["\u65B0\u7403\u8863\u5E7F\u544A\u7684\u7B2C\u4E00\u6B21\u5408\u7167"], ["\u8D5E\u52A9\u5546\u7684\u7403\u661F\u5361\u62CD\u6444"], ["\u7403\u961F\u5168\u5BB6\u798F\u8865\u62CD"], ["\u5BA2\u573A\u5BA3\u4F20\u6D77\u62A5\u7684\u62CD\u6444"], ["\u516C\u76CA\u65E5\u5386\u7684\u5C01\u9762\u62CD\u6444"], ["\u7403\u961F\u65B0\u5927\u5DF4\u7684\u63ED\u5E55\u5408\u5F71"], ["\u8D5E\u52A9\u5546\u5E74\u4F1A\u7684\u5168\u961F\u5408\u5F71"], ["\u65B0\u6B3E\u7403\u978B\u5E7F\u544A\u7684\u96C6\u4F53\u62CD\u6444"]], "shoot", (v) => v[0], 8);
-    remember2("shoot", session), recall = x + "\u65E9\u5C31\u7B54\u5E94" + task + "\uFF0C\u504F\u504F\u8DDF" + session + "\u649E\u4E86\u65F6\u95F4\u3002", goal = A.duty > 0 ? "compromise" : A.direct > 0 ? "leave" : "escape", mode = weight(["double", "cover", "invite", "argue"], (g) => rnd("v" + g) * 2 + (g === "cover" ? B.care * 0.4 + bond3 * 0.25 : g === "argue" ? B.firm * 0.32 - bond3 * 0.3 : g === "double" ? B.direct * 0.4 : P(u).aim * 0.4) - (C.last("mode/" + g) < 10 ? 20 : 0)), lines.push(note2 + "\u3002" + extra + "\u3002"), lines.push(speakOnce(C, "visit-" + goal, a, goal === "leave" ? "\u4EBA\u5BB6\u7B49\u7740\u6211\u5462\u3002\u80FD\u4E0D\u80FD\u8BA9\u6211\u5148\u8D70\uFF1F" : goal === "escape" ? "\u7167\u7247\u91CC\u5C11\u4E00\u4E2A\u4EBA\uFF0C\u6709\u4EBA\u770B\u5F97\u51FA\u6765\u5417\uFF1F" : "\u4E24\u8FB9\u90FD\u7B54\u5E94\u4E86\uFF0C\u6211\u4E0D\u60F3\u653E\u8C01\u9E3D\u5B50\u3002", x + (goal === "leave" ? "\u60F3\u5148\u53BB\u5C65\u7EA6\uFF0C\u56DE\u6765\u518D\u8865\u62CD\u3002" : goal === "escape" ? "\u6253\u542C\u8D77\u4E86\u8FD9\u573A\u5408\u7167\u80FD\u4E0D\u80FD\u7F3A\u5E2D\u3002" : "\u644A\u5F00\u4E24\u5F20\u65F6\u95F4\u8868\uFF0C\u95EE\u4F60\u80FD\u4E0D\u80FD\u628A\u62CD\u6444\u632A\u4E00\u632A\u3002"))), mode === "double" ? (lines.push(say(z, "\u6211\u5F00\u8F66\u9001\u4F60\uFF0C\u62CD\u5B8C\u5C31\u8D70\u3002\u524D\u63D0\u662F\u6444\u5F71\u5E08\u522B\u8BA9\u54B1\u4EEC\u518D\u6765\u4E8C\u5341\u904D\u3002")), offer("dash", "\u62CD\u5B8C\u7B2C\u4E00\u5F20\u5C31\u8BA9\u4E24\u4EBA\u8D70", j + "\u628A\u4E24\u4EBA\u6392\u5728\u7B2C\u4E00\u7EC4\uFF0C\u8F66\u5728\u95E8\u5916\u7B49\u3002")) : mode === "invite" ? (lines.push(j + "\u63D0\u8BAE\uFF0C\u5E72\u8106\u5E26\u4E0A\u6444\u5F71\u5E08\u4E00\u8D77\u53BB\uFF0C\u628A\u82B1\u7D6E\u4E5F\u62CD\u4E86\u3002", say(z, "\u8FD9\u5C31\u4ECE\u8BF7\u5047\u53D8\u6210\u51FA\u5DEE\u4E86\uFF1F")), offer("film", "\u8BA9\u4E3B\u529E\u4EBA\u51B3\u5B9A\u63A5\u4E0D\u63A5\u53D7\u6444\u5F71\u5E08", "\u4F60\u8BA9" + y + "\u53BB\u8DDF\u4E3B\u529E\u4EBA\u8C08\uFF0C\u8C08\u4E0D\u6210\u4ECD\u4EE5\u7403\u961F\u5B89\u6392\u4E3A\u5148\u3002")) : mode === "argue" ? (lines.push(say(z, "\u4ED6\u80FD\u8BF7\u5047\uFF0C\u6211\u4E0B\u6B21\u662F\u4E0D\u662F\u4E5F\u80FD\u8D70\uFF1F"), j + "\u95EE\u80FD\u4E0D\u80FD\u7ED9\u6240\u6709\u4EBA\u4E00\u4E2A\u51C6\u8BDD\u3002"), offer("equal", "\u4E24\u4EBA\u90FD\u53E6\u7EA6\u65F6\u95F4\u8865\u62CD", j + "\u53BB\u627E\u6444\u5F71\u5E08\u6539\u7EA6\uFF0C\u8D39\u7528\u548C\u6863\u671F\u90FD\u8FD8\u8981\u8C08\u3002")) : (lines.push(say(z, "\u6211\u66FF\u4F60\u53BB\u4E00\u8D9F\u5427\uFF0C\u5C31\u662F\u4E0D\u77E5\u9053\u4ED6\u4EEC\u8981\u7684\u662F\u54B1\u4EEC\u961F\uFF0C\u8FD8\u662F\u4F60\u672C\u4EBA\u3002")), offer("sub", "\u8BA9" + y + "\u4EE3\u4E3A\u51FA\u5E2D\u6D3B\u52A8", "\u5148\u8BA9\u4E3B\u529E\u4EBA\u786E\u8BA4\u6362\u4EBA\uFF0C" + x + "\u7167\u5E38\u62CD\u7167\u3002")), goal === "compromise" || rnd("backup") < 0.5 ? offer("reschedule", "\u66FF\u4ED6\u5411\u4E3B\u529E\u4EBA\u7533\u8BF7\u6539\u65F6\u95F4", "\u4F60\u8BA9" + j + "\u51FA\u9762\u534F\u8C03\uFF0C\u6CA1\u8C08\u59A5\u5C31\u4F18\u5148\u62CD\u7167\u3002") : offer("excuse", "\u51C6\u5047\uFF0C\u53E6\u7EA6\u4ED6\u5355\u72EC\u8865\u62CD", "\u7403\u961F\u8FD9\u8FB9\u6279\u4E86\u5047\uFF0C\u62CD\u6444\u65B9\u90A3\u8FB9\u7531\u4F60\u89E3\u91CA\u3002");
-  } else {
-    let [title0, thing, marking, gag] = take2(things, "object", (v) => v[0], 11);
-    item = { thing, marking, gag }, title = title0, goal = weight(C.last("mode/price") >= 10 ? ["show", "sell"] : ["show", "keep", "share", "sell"], (g) => rnd("a" + g) * 2 + { show: A.direct, keep: A.firm, share: A.care, sell: A.aim }[g] * 0.43);
-    let why = { show: "\u6253\u7B97\u5728\u4E0B\u4E00\u6B21\u7403\u8FF7\u89C1\u9762\u4F1A\u4E0A\u62FF\u51FA\u6765\u663E\u6446", keep: "\u7279\u610F\u53EE\u5631\u522B\u4EBA\u522B\u78B0", share: "\u60F3\u62BD\u5956\u9001\u7ED9\u4E00\u540D\u7403\u8FF7", sell: "\u6253\u7B97\u7B7E\u4E0A\u540D\u62CD\u5356" }[goal];
-    recall = x + "\u5E26\u6765" + thing + "\uFF0C" + why + "\u3002" + marking + "\u3002";
-    let fresh = [
-      ["replica", B.aim * 0.34 + B.direct * 0.2],
-      ["price", B.firm * 0.21 + A.direct * 0.12, goal === "sell" || goal === "show"],
-      ["rights", B.care * 0.2 + P(u).aim * 0.24],
-      ["customs", B.duty * 0.35],
-      ["lucky", -B.duty * 0.3, goal !== "sell"],
-      ["loan", B.care * 0.2 + bond3 * 0.2],
-      ["flip", B.aim * 0.37, goal !== "sell"],
-      ["fake", B.direct * 0.32],
-      ["public", B.direct * 0.3 + P(u).care * 0.2, goal !== "share"],
-      ["hide", -bond3 * 0.4 + B.firm * 0.28]
-    ].filter((v) => v[2] !== !1 && C.last("mode/" + v[0]) >= 10);
-    if (!fresh.length) return;
-    mode = weight(fresh, ([g, t]) => rnd("mode" + g) * 1.8 + t)[0], remember2("object", title0), mode === "customs" && (item.movedBy = rnd("custody/" + a + "/" + z) < bound(0.44 + 0.08 * A.duty) ? z : a), mode === "replica" ? (lines.push(y + "\u628A\u7167\u7247\u505A\u6210\u4E86\u4E00\u5957\u8D34\u7EB8\uFF0C\u5DF2\u7ECF\u6536\u4E86\u7B2C\u4E00\u7B14\u8BA2\u91D1\u3002", say(a, "\u4ED6\u8FD8\u628A\u6211\u540D\u5B57\u4E5F\u5370\u4E0A\u53BB\u4E86\u3002\u8FD9\u751F\u610F\u5230\u5E95\u7B97\u8C01\u7684\uFF1F")), offer("license", "\u8BA9\u4E24\u4EBA\u8C08\u5206\u6210\uFF0C\u8C08\u4E0D\u62E2\u5C31\u9000\u8BA2", "\u4F60\u8981\u6C42\u5148\u628A\u8BA2\u91D1\u5C01\u5B58\u3002\u4E24\u4E2A\u4EBA\u5F97\u5750\u5230\u4E00\u8D77\u8C08\u3002")) : mode === "price" ? (lines.push(y + "\u66FF\u5B83\u5F00\u4E86\u4E2A\u4EF7\u3002" + w + "\u5F53\u573A\u628A\u94B1\u8F6C\u4E86\u8FC7\u6765\u3002", say(a, "\u6211\u4E0D\u662F\u4E0D\u5356\u3002\u53EF\u4ED6\u628A\u6570\u5B57\u540E\u9762\u90A3\u4E2A\u201C\u4E07\u201D\u5B57\u6F0F\u4E86\u3002")), offer("price", "\u8BA9" + w + "\u81EA\u5DF1\u51B3\u5B9A\u662F\u5426\u6309\u539F\u4EF7\u4E70", "\u4F60\u9000\u56DE\u4E86\u90A3\u7B14\u96F6\u94B1\uFF0C\u628A\u7269\u4E3B\u7684\u771F\u5B9E\u8981\u4EF7\u544A\u8BC9\u4E86\u4ED6\u3002")) : mode === "rights" ? (lines.push(y + "\u8BF7" + w + "\u6765\u62CD\u4E86\u6BB5\u5F00\u7BB1\u89C6\u9891\u3002", say(a, "\u6211\u81EA\u5DF1\u8FD8\u6CA1\u53D1\u8FC7\u7167\u7247\uFF0C\u4ED6\u5012\u5148\u7ED9\u5168\u7F51\u770B\u5B8C\u4E86\u3002"), j + "\u5DF2\u7ECF\u63A5\u5230\u4E86\u8D5E\u52A9\u5546\u7684\u5408\u4F5C\u9080\u8BF7\u3002"), offer("edit", "\u7531\u7269\u4E3B\u51B3\u5B9A\u89C6\u9891\u53BB\u7559\u548C\u662F\u5426\u63A5\u5E7F\u544A", "\u539F\u89C6\u9891\u6682\u65F6\u4E0B\u67B6\u3002" + x + "\u4EB2\u81EA\u8DDF\u8D5E\u52A9\u5546\u8C08\u6761\u4EF6\u3002")) : mode === "customs" ? (lines.push(y + "\u5728\u5E2E\u4FF1\u4E50\u90E8\u6E05\u70B9\u6350\u8D60\u54C1\uFF0C\u7ED9\u5B83\u8D34\u4E86\u4E00\u5F20\u201C\u4FF1\u4E50\u90E8\u8D44\u4EA7\u201D\u7684\u6807\u7B7E\u3002" + j + "\u5728\u6350\u8D60\u6E05\u5355\u4E0A\u7B7E\u4E86\u5B57\u3002", say(z, "\u8C01\u8BA9\u4F60\u6446\u5728\u90A3\u5806\u6350\u8D60\u54C1\u91CC\uFF1F")), offer("proof", "\u8BF7" + N(u) + "\u8C03\u51FA\u5165\u5E93\u5F55\u50CF", "\u4F60\u8BA9\u53CC\u65B9\u90FD\u5148\u522B\u52A8\u4E1C\u897F\uFF0C\u770B\u662F\u8C01\u628A\u5B83\u653E\u8FC7\u53BB\u7684\u3002")) : mode === "lucky" ? (lines.push(y + "\u8BA4\u5B9A\u8FD9\u662F\u7403\u961F\u7684\u5409\u7965\u7269\uFF0C\u63D0\u8BAE\u5728\u4E0B\u573A\u6BD4\u8D5B\u65F6\u628A\u5B83\u6446\u8FDB\u66F4\u8863\u5BA4\u3002", say(a, "\u8981\u662F\u8F93\u4E86\uFF0C\u8C01\u8D1F\u8D23\u62E6\u7740\u4ED6\u4EEC\u522B\u5F80\u5783\u573E\u6876\u91CC\u6254\uFF1F")), offer("charm", "\u501F\u7403\u961F\u4E00\u573A\uFF0C\u5148\u627E\u7269\u4E3B\u5F81\u6C42\u540C\u610F", "\u4F60\u8BA9" + y + "\u7B7E\u6536\u4FDD\u7BA1\uFF0C\u8D62\u4E86\u4E5F\u5F97\u5F52\u8FD8\u3002")) : mode === "loan" ? (lines.push(say(z, "\u6211\u53EA\u662F\u501F\u7ED9" + w + "\u7528\u4E00\u4E0B\uFF0C\u4ED6\u8BF4\u4ED6\u8DDF\u4F60\u8BF4\u597D\u4E86\u3002"), say(h, "\u6211\u8BF4\u7684\u662F\uFF0C\u89C1\u4E86\u9762\u6211\u4F1A\u8DDF\u4ED6\u8BF4\u3002")), offer("fetch", "\u8BA9" + w + "\u76F4\u63A5\u5F52\u8FD8\uFF0C\u5E76\u89E3\u91CA\u6E05\u695A", w + "\u7B54\u5E94\u4E0B\u6B21\u89C1\u9762\u5E26\u56DE\u6765\u3002")) : mode === "flip" ? (lines.push(y + "\u6CA1\u95EE\u7269\u4E3B\u5C31\u628A\u4E1C\u897F\u6302\u5230\u4E86\u4E8C\u624B\u5E73\u53F0\u3002" + j + "\u5DF2\u7ECF\u6536\u5230\u4E00\u5F20\u6210\u4EA4\u622A\u56FE\u3002", say(z, "\u6211\u628A\u4EF7\u683C\u591A\u5199\u4E86\u4E24\u4E2A\u96F6\uFF0C\u8C01\u77E5\u9053\u771F\u6709\u4EBA\u4E70\uFF01")), offer("sell", "\u95EE\u7269\u4E3B\u613F\u4E0D\u613F\u610F\u6309\u8FD9\u4E2A\u4EF7\u683C\u6210\u4EA4", "\u94B1\u5F52\u7269\u4E3B\u3002" + x + "\u4E0D\u70B9\u5934\u5C31\u7531" + y + "\u5411\u4E70\u5BB6\u9000\u6B3E\u3002")) : mode === "fake" ? (lines.push(y + "\u62CD\u4E86\u5F20\u7167\u7247\u53D1\u5230\u961F\u7FA4\uFF0C\u8BF4\u62BD\u5956\u5C31\u80FD\u8D62\u8FD9\u4E2A\u3002" + w + "\u5DF2\u7ECF\u622A\u4E86\u56FE\u3002", say(h, "\u6211\u4E2D\u4E86\u3002\u4F60\u4EEC\u73B0\u5728\u544A\u8BC9\u6211\u662F\u5F00\u73A9\u7B11\u7684\uFF1F")), offer("make", "\u8BA9" + y + "\u81EA\u5DF1\u627E\u4E00\u6837\u7684\u4E1C\u897F\u5151\u4ED8", "\u539F\u4EF6\u5F52" + x + "\u3002" + y + "\u5F97\u81EA\u5DF1\u53BB\u627E\u7B2C\u4E8C\u4EF6\uFF0C\u627E\u4E0D\u5230\u5C31\u5F53\u9762\u8BF4\u660E\u3002")) : mode === "public" ? (lines.push(y + "\u64C5\u81EA\u628A\u4E1C\u897F\u501F\u7ED9\u4E86" + j + "\u3002\u4FF1\u4E50\u90E8\u5DF2\u7ECF\u628A\u5B83\u5217\u4E3A\u4E0B\u4E00\u573A\u7684\u62BD\u5956\u5956\u54C1\u3002", say(a, "\u4F60\u4EEC\u8FDE\u5151\u5956\u65F6\u95F4\u90FD\u5B9A\u4E86\uFF0C\u6CA1\u4EBA\u8BB0\u5F97\u95EE\u6211\uFF1F")), offer("ask", "\u8BF7" + N(u) + "\u5F53\u9762\u5F81\u6C42\u540C\u610F", "\u53EA\u6709\u7269\u4E3B\u70B9\u5934\uFF0C\u4FF1\u4E50\u90E8\u624D\u80FD\u7EE7\u7EED\u62BD\u5956\u3002")) : (lines.push(y + "\u628A\u4E1C\u897F\u85CF\u4E86\u8D77\u6765\uFF0C\u540E\u6765\u53D1\u73B0\u85CF\u4E1C\u897F\u7684\u7EB8\u7BB1\u5DF2\u88AB\u8FD0\u8D70\u3002", say(z, "\u6211\u8BB0\u5F97\u7BB1\u5B50\u4E0A\u5199\u7740\u66F4\u8863\u5BA4\u3002"), j + "\u6307\u7740\u5355\u5B50\u8BF4\uFF1A\u201C\u5BA2\u961F\u66F4\u8863\u5BA4\u3002\u201D"), offer("rival", "\u8BF7\u4FF1\u4E50\u90E8\u8054\u7CFB\u5BA2\u961F", j + "\u5E26\u7740\u7269\u4E3B\u63D0\u4F9B\u7684\u7167\u7247\u53BB\u95EE\u5BF9\u65B9\u961F\u52A1\u3002"));
-    let stop2 = {
-      replica: ["\u7ACB\u5373\u505C\u5370\uFF0C\u9000\u8FD8\u8BA2\u91D1", "\u8D34\u7EB8\u5168\u90E8\u6536\u56DE\uFF0C\u8C01\u4E5F\u4E0D\u80FD\u79C1\u4E0B\u62FF\u7403\u5458\u7684\u540D\u5B57\u505A\u751F\u610F\u3002"],
-      price: ["\u9000\u94B1\uFF0C\u4E0D\u518D\u8BAE\u4EF7", "\u4F60\u8BA9\u4E24\u540D\u961F\u53CB\u5F53\u9762\u8BF4\u6E05\uFF0C\u8FD9\u7B14\u4E70\u5356\u53D6\u6D88\u3002"],
-      rights: ["\u5220\u9664\u89C6\u9891\uFF0C\u8C22\u7EDD\u5E7F\u544A", "\u4F60\u8BA9\u62CD\u89C6\u9891\u7684\u4E24\u4EBA\u4EB2\u81EA\u5411\u7269\u4E3B\u89E3\u91CA\u3002"],
-      customs: ["\u5148\u8FD8\u7ED9\u7269\u4E3B\uFF0C\u518D\u8865\u624B\u7EED", "\u4F60\u8981\u6C42\u64A4\u9500\u5165\u5E93\u8BB0\u5F55\uFF0C\u8C01\u8D34\u7684\u6807\u7B7E\u8C01\u53BB\u8BF4\u660E\u3002"],
-      lucky: ["\u4E1C\u897F\u5F52\u7269\u4E3B\uFF0C\u8BA9\u4ED6\u81EA\u5DF1\u6536\u597D", "\u4F60\u62D2\u7EDD\u628A\u79C1\u4EBA\u8D22\u7269\u53D8\u6210\u5168\u961F\u7684\u62A4\u8EAB\u7B26\u3002"],
-      fake: ["\u53D6\u6D88\u62BD\u5956\uFF0C\u5411\u4E2D\u5956\u4EBA\u9053\u6B49", "\u4F60\u8BA9" + y + "\u4EB2\u81EA\u53BB\u8DDF" + w + "\u89E3\u91CA\u3002"],
-      flip: ["\u53D6\u6D88\u8BA2\u5355\uFF0C\u7ED9\u4E70\u5BB6\u9000\u6B3E", "\u4F60\u8BA9" + y + "\u6536\u62FE\u6B8B\u5C40\uFF0C\u4E0D\u80FD\u62FF\u961F\u53CB\u7684\u4E1C\u897F\u5F00\u4EF7\u3002"],
-      public: ["\u64A4\u4E0B\u5956\u54C1\uFF0C\u53E6\u627E\u66FF\u4EE3", "\u4F60\u628A\u6362\u5956\u54C1\u7684\u5DEE\u4E8B\u4EA4\u7ED9\u4E86" + y + "\u3002"],
-      loan: ["\u8C01\u501F\u51FA\u53BB\u8C01\u53D6\u56DE", "\u4F60\u8BA9" + y + "\u8DD1\u4E00\u8D9F\uFF0C\u4EB2\u81EA\u628A\u4E1C\u897F\u62FF\u56DE\u6765\u3002"],
-      hide: ["\u8BA9" + y + "\u8D1F\u8D23\u8FFD\u56DE\uFF0C\u8FFD\u4E0D\u56DE\u5C31\u7167\u4EF7\u8D54", "\u4F60\u8BA9" + y + "\u81EA\u5DF1\u8054\u7CFB\u5BA2\u961F\uFF0C\u4E5F\u7ED9\u4E86\u4ED6\u4E00\u6B21\u5F53\u9762\u9053\u6B49\u7684\u673A\u4F1A\u3002"]
-    };
-    offer("undo", ...stop2[mode]);
-  }
-  remember2("mode", mode);
-  let shape = [kind, goal, mode].join("/"), key2 = kind + "/" + title + "/" + mode, arc = { mode, fact: kind, motive: goal, a, z, official: u, shape, base: kind };
-  return D.series.push(arc), mark(C, key2, a, z), rnd("first") < 0.5 && choices.reverse(), {
-    a,
-    b: z,
-    key: key2,
-    title,
-    recall,
-    lines,
-    choices,
-    later: !0,
-    family: kind,
-    participants: [.../* @__PURE__ */ new Set([...lines.some((v) => typeof v == "string" && v.includes(j)) || choices.some((v) => v.result.includes(j)) ? [u] : [], ...["rights", "loan", "price", "fake"].includes(mode) ? [h] : []])],
-    audit: arc,
-    plan: { a, z, official: u, helper: h, item, mode, goal, shape, family: kind }
-  };
-}
-function settleIncident(C, o, m) {
-  let { D, F, P, name: N, rnd, rel: rel2 } = C, { a, z, official: u, helper: h, item, mode, policy: k } = o, x = N(a), y = N(z), w = N(h), j = F.jobs[u] + N(u), f = F.coach, path = [mode, k], effects2 = [], lines = [], chances = [], tell2 = (t) => lines.push(t), speak = (id2, t) => lines.push(say(id2, t)), tryFor = (name, p) => {
-    let score2 = bound(p), ok = rnd(o.id + name) < score2;
-    return path.push(name + (ok ? "+" : "-")), chances.push([name, Math.round(score2 * 100), ok]), ok;
-  }, friend = (i, v, d) => effects2.push([i, v, d]), favor = (who2, by, what) => D.log.push({ type: "favor", y: F.y, debtor: who2, creditor: by, what }), social = 0.09 * rel2(a, z) + 0.05 * P(z).care;
-  if (o.family === "visit") {
-    let ok = !1, player = a;
-    if (k === "dash")
-      ok = tryFor("traffic", 0.59 + social + 0.04 * P(z).duty), ok ? (tell2(y + "\u63D0\u524D\u628A\u8F66\u5934\u8C03\u4E86\u8FC7\u6765\u3002\u62CD\u5B8C\u7B2C\u4E00\u5F20\uFF0C\u4E24\u4EBA\u5C31\u8D76\u4E0A\u4E86\u6D3B\u52A8\u3002"), favor(a, z, item.event + "\u63A5\u9001"), friend(a, z, 1)) : (tell2("\u7B2C\u4E00\u5F20\u7167\u7247\u91CC\uFF0C" + x + "\u95ED\u7740\u773C\u3002\u7B49\u5230\u6444\u5F71\u5E08\u6EE1\u610F\uFF0C\u6D3B\u52A8\u5DF2\u7ECF\u6563\u4E86\u3002"), speak(z, "\u7B2C\u4E00\u6B21\u89C1\u6709\u4EBA\u95ED\u7740\u773C\u90FD\u80FD\u628A\u8DEF\u5835\u6B7B\u3002"));
-    else if (k === "film")
-      ok = tryFor("host", 0.49 + 0.06 * P(u).direct + social), ok ? (tell2("\u4E3B\u529E\u4EBA\u540C\u610F\u4E86\uFF0C" + j + "\u5E26\u7740\u6444\u5F71\u5E08\u4E00\u8D77\u8D76\u5230\u3002"), friend(a, u, 1)) : tell2("\u4E3B\u529E\u4EBA\u542C\u8BF4\u8FD8\u6709\u6444\u5F71\u5E08\uFF0C\u5A49\u62D2\u4E86\u3002" + x + "\u7559\u4E0B\u6765\u62CD\u5408\u7167\u3002");
-    else if (k === "sub")
-      ok = tryFor("standin", 0.58 + social + 0.05 * P(z).direct), player = z, ok ? (tell2(y + "\u4EE3\u66FF" + x + "\u53BB\u4E86\u73B0\u573A\uFF0C" + x + "\u7559\u5728\u961F\u91CC\u62CD\u7167\u3002"), friend(a, z, 1), favor(a, z, item.event + "\u9876\u73ED")) : (tell2("\u4E3B\u529E\u4EBA\u53EA\u80AF\u7B49" + x + "\u672C\u4EBA\u3002" + y + "\u521A\u6362\u597D\u8863\u670D\u5C31\u88AB\u53EB\u4E86\u56DE\u6765\u3002\u4E24\u4EBA\u90FD\u7559\u4E0B\u62CD\u7167\u3002"), P(z).firm > 0 && friend(z, f, -1));
-    else if (k === "reschedule" || k === "equal") {
-      let contact = k === "equal" ? "\u6444\u5F71\u5E08" : "\u4E3B\u529E\u4EBA";
-      ok = tryFor("schedule", 0.54 + 0.05 * P(u).care + 0.05 * rel2(a, u)), tell2(ok ? contact + "\u613F\u610F\u53E6\u7EA6\u65F6\u95F4\uFF0C" + x + "\u4E24\u5934\u90FD\u6CA1\u803D\u8BEF\u3002" : contact + "\u6CA1\u80FD\u6539\u671F\u3002" + x + "\u7559\u961F\u62CD\u7167\uFF0C\u4EB2\u81EA\u6253\u7535\u8BDD\u5411\u6D3B\u52A8\u90A3\u8FB9\u9053\u6B49\u3002"), ok && friend(a, u, 1);
-    } else
-      ok = !0, tell2(x + "\u83B7\u51C6\u79BB\u5F00\u3002"), tryFor("edit", 0.56 + 0.07 * P(u).care) ? tell2("\u6444\u5F71\u5E08\u628A\u8865\u62CD\u7684\u4EBA\u50CF\u653E\u8FDB\u4E86\u5408\u7167\u3002\u6CA1\u4EBA\u53D1\u73B0\u591A\u51FA\u6765\u7684\u90A3\u53EA\u624B\uFF0C\u76F4\u5230\u961F\u533B\u5F00\u59CB\u6570\u3002") : (tell2("\u6444\u5F71\u5E08\u62BD\u4E0D\u51FA\u65F6\u95F4\u8865\u62CD\uFF0C" + j + "\u53EA\u597D\u628A\u5408\u7167\u6539\u6210\u4E86\u534A\u8EAB\u62FC\u56FE\u3002"), friend(u, f, -1)), mode === "argue" && friend(z, f, -1);
-    if (ok) {
-      let tag = sides[item.event];
-      tell2(N(player) + "\u56DE\u6765\u7684\u65F6\u5019\uFF0C" + tag), friend(a, f, 1);
-    } else P(a).firm >= 1 && !tryFor("accept", 0.55 + 0.1 * rel2(a, f)) ? (friend(a, f, -1), speak(a, "\u4EE5\u540E\u6709\u96C6\u4F53\u5B89\u6392\uFF0C\u80FD\u4E0D\u80FD\u63D0\u524D\u544A\u8BC9\u6211\uFF1F")) : speak(a, "\u81F3\u5C11\u7167\u7247\u91CC\u6211\u5F97\u7AD9\u524D\u6392\u5427\u3002");
-  } else {
-    let value = 0.54 + 0.1 * rel2(a, f) + 0.06 * P(a).care - 0.06 * P(a).firm, back = !0, peace = !1, publicity = !1;
-    if (["replica", "rights", "customs", "lucky", "price"].includes(mode)) {
-      let win = m.g[0] > m.g[1] || m.g[0] === m.g[1] && m.pen === F.team, who2 = mode === "rights" ? h : z;
-      if (k === "undo") {
-        let done = tryFor("makeRight", 0.75 + 0.09 * P(who2).duty + 0.06 * rel2(who2, f));
-        tell2(done ? { replica: "\u4E70\u5BB6\u5168\u90E8\u62FF\u5230\u4E86\u9000\u6B3E\u3002\u6709\u4EBA\u4E13\u95E8\u95EE\uFF0C\u90A3\u5F20\u901A\u77E5\u80FD\u4E0D\u80FD\u4E5F\u505A\u6210\u8D34\u7EB8\u3002", price: w + "\u62FF\u5230\u9000\u6B3E\u540E\uFF0C\u8BA4\u771F\u6570\u4E86\u4E00\u904D\u5C0F\u6570\u70B9\u3002", customs: y + "\u4EB2\u624B\u6495\u4E0B\u6807\u7B7E\uFF0C\u53D1\u73B0\u5E95\u4E0B\u8FD8\u8D34\u7740\u4E00\u5F20\u53BB\u5E74\u7684\u3002", rights: w + "\u5220\u4E86\u89C6\u9891\u3002\u8D5E\u52A9\u5546\u6700\u540E\u51B3\u5B9A\u53EA\u62CD\u4E00\u4E2A\u7A7A\u7BB1\u5B50\u3002", lucky: y + "\u6084\u6084\u5728\u67DC\u95E8\u4E0A\u753B\u4E86\u4E2A\u7F29\u5C0F\u7248\uFF0C\u8BF4\u753B\u51FA\u6765\u4E5F\u7B97\u3002" }[mode] : who2 === h ? w + "\u5220\u6389\u4E86\u89C6\u9891\uFF0C\u5374\u6CA1\u5411\u7269\u4E3B\u9053\u6B49\u3002" : y + "\u7167\u529E\u4E86\uFF0C\u4F46\u4E0D\u80AF\u627F\u8BA4\u81EA\u5DF1\u6709\u9519\u3002"), done ? friend(a, f, 1) : friend(a, who2, -1);
-      } else if (k === "license") {
-        let deal = tryFor("bargain", value + social);
-        tell2(deal ? x + "\u8981\u8D70\u4E86\u516D\u6210\u3002" + y + "\u8BF4\u597D\uFF0C\u8F6C\u5934\u628A\u4ED6\u8BA8\u4EF7\u8FD8\u4EF7\u7684\u8868\u60C5\u4E5F\u5370\u8FDB\u4E86\u4E0B\u4E00\u7248\u3002" : "\u53CC\u65B9\u90FD\u8981\u4E03\u6210\u3002" + j + "\u62FF\u6765\u4E00\u53F0\u8BA1\u7B97\u5668\uFF0C\u6CA1\u80FD\u8BF4\u670D\u4EFB\u4F55\u4EBA\u3002\u8BA2\u91D1\u539F\u8DEF\u9000\u56DE\u3002"), friend(a, z, deal ? 1 : -1);
-      } else if (k === "price") {
-        let bid = tryFor("buy", 0.18 + 0.07 * P(h).aim);
-        tell2(bid ? w + "\u771F\u4ED8\u4E86\u94B1\u3002" + x + "\u62B1\u7740\u6536\u6B3E\u8BB0\u5F55\u770B\u4E86\u597D\u51E0\u904D\uFF0C\u5F00\u59CB\u540E\u6094\u5356\u4FBF\u5B9C\u4E86\u3002" : w + "\u8BA4\u771F\u770B\u4E86\u770B\u62A5\u4EF7\uFF0C\u95EE\u80FD\u4E0D\u80FD\u5148\u4E70\u4E2A\u5305\u88C5\u76D2\u3002\u4E1C\u897F\u7559\u5728\u4E86" + x + "\u624B\u91CC\u3002"), bid && friend(a, h, 1);
-      } else if (k === "proof") {
-        let mix = item.movedBy ? item.movedBy === z : draw([F.seed, o.id, a, z, "legacy-custody"].join("/")) < 0.5;
-        tell2(mix ? "\u5F55\u50CF\u91CC\uFF0C" + y + "\u4E3A\u4E86\u817E\u5730\u65B9\uFF0C\u628A\u4E1C\u897F\u642C\u8FDB\u4E86\u6350\u8D60\u533A\u3002\u968F\u540E\u4ED6\u81EA\u5DF1\u6765\u8D34\u4E86\u6807\u7B7E\u3002" : "\u753B\u9762\u91CC\u662F" + x + "\u4EB2\u624B\u653E\u8FDB\u53BB\u7684\u3002" + y + "\u8981\u6C42\u4ED6\u5012\u56DE\u53BB\u518D\u770B\u4E00\u6B21\u3002"), tell2("\u66F4\u6B63\u4E86\u767B\u8BB0\u540E\uFF0C\u4E1C\u897F\u5F52\u8FD8\u7269\u4E3B\u3002"), friend(a, z, mix ? -1 : 1), path.push(mix ? "labeler" : "owner");
-      } else if (k === "edit") {
-        let agree = tryFor("edit", value + 0.07 * P(a).aim);
-        tell2(agree ? x + "\u540C\u610F\u63A5\u5E7F\u544A\uFF0C\u6761\u4EF6\u662F" + y + "\u548C" + w + "\u6309\u539F\u6837\u628A\u4E1C\u897F\u88C5\u56DE\u53BB\uFF0C\u8BA9\u4ED6\u518D\u62C6\u4E00\u6B21\u3002" : "\u89C6\u9891\u5220\u4E86\u3002" + x + "\u62D2\u7EDD\u4E86\u5E7F\u544A\uFF0C\u8BF7\u4E24\u4EBA\u5F53\u9762\u628A\u4E1C\u897F\u88C5\u56DE\u539F\u6837\u3002"), friend(a, f, 1), friend(a, z, agree ? 1 : -1);
-      } else {
-        let lent = tryFor("lend", value + 0.09 * rel2(a, z));
-        tell2(lent ? win ? "\u7403\u961F\u8D62\u4E86\u3002" + y + "\u6309\u7EA6\u628A\u4E1C\u897F\u8FD8\u56DE\u53BB\uFF0C\u968F\u540E\u62B1\u7740\u7A7A\u76D2\u5B50\u95EE\u80FD\u4E0D\u80FD\u53EA\u501F\u5305\u88C5\u3002" : "\u7403\u961F\u6CA1\u8D62\u3002" + y + "\u628A\u4E1C\u897F\u5B8C\u597D\u4EA4\u8FD8\uFF0C\u6084\u6084\u5212\u6389\u4E86\u81EA\u5DF1\u5199\u7684\u4F7F\u7528\u8BF4\u660E\u3002" : x + "\u6CA1\u540C\u610F\u3002" + y + "\u53EA\u80FD\u5BF9\u7740\u7167\u7247\u8BB8\u613F\u3002"), lent && friend(a, z, 1);
-      }
-    } else
-      k === "sell" || k === "ask" ? tryFor("consent", value + (o.goal === "keep" ? -0.25 : 0.08)) ? (tell2(x + "\u70B9\u4E86\u5934\u3002" + (k === "sell" ? "\u4E70\u5BB6\u4ED8\u6E05\u4E86\u6B3E\uFF0C\u94B1\u4E00\u5206\u4E0D\u5C11\u4EA4\u7ED9\u4E86\u4ED6\u3002" : "\u7403\u8FF7\u4F1A\u7167\u5E38\u5F00\u5956\uFF0C\u4E2D\u5956\u8005\u9886\u8D70\u4E86\u5956\u54C1\u3002")), back = !1, peace = !0, publicity = !0) : tell2(x + "\u4E0D\u540C\u610F\uFF0C" + (k === "sell" ? y + "\u7ED9\u4E70\u5BB6\u9000\u4E86\u6B3E\u3002" : j + "\u4E34\u65F6\u6362\u4E86\u4E00\u4EFD\u5956\u54C1\u3002")) : k === "make" ? tryFor("duplicate", 0.47 + social) ? (tell2(y + "\u8FD8\u771F\u505A\u51FA\u4E86\u7B2C\u4E8C\u4EF6\u3002" + w + "\u62B1\u7740\u65B0\u505A\u7684\u90A3\u4EFD\u8D70\u4E86\u3002"), friend(z, h, 1), peace = !0, publicity = !0) : (tell2(y + "\u6CA1\u627E\u5230\u7B2C\u4E8C\u4EF6\uFF0C\u5411" + w + "\u627F\u8BA4\u62BD\u5956\u662F\u81EA\u5DF1\u7F16\u7684\u3002"), friend(z, h, -1)) : k === "fetch" ? (tell2(w + "\u4EB2\u624B\u628A\u4E1C\u897F\u4EA4\u8FD8\u7ED9" + x + "\u3002"), peace = tryFor("trust", value + 0.08 * rel2(a, h)), peace ? friend(a, h, 1) : friend(a, h, -1)) : mode === "hide" ? (back = tryFor("parcel", k === "rival" ? 0.85 : 0.52 + social), tell2(back ? k === "rival" ? "\u5BA2\u961F\u56DE\u4E86\u4FE1\u3002\u201C\u4E1C\u897F\u5DF2\u7ECF\u5BC4\u56DE\u3002\u4E0B\u6B21\u60F3\u4EA4\u6362\uFF0C\u9001\u7403\u8863\u5C31\u884C\u3002\u201D" : y + "\u628A\u5FEB\u9012\u8D39\u7684\u8D26\u5355\u585E\u8FDB\u4E86\u81EA\u5DF1\u7684\u978B\u91CC\uFF0C\u5047\u88C5\u8FD9\u8D9F\u4EC0\u4E48\u4E5F\u6CA1\u82B1\u3002" : y + "\u6CA1\u627E\u56DE\u6765\uFF0C\u53EA\u80FD\u81EA\u5DF1\u638F\u94B1\u8D54\u4E86\u3002"), !back && k === "rival" && tell2("\u4E22\u4E1C\u897F\u7684\u8D23\u4EFB\u4ECD\u5728\u4ED6\u3002")) : tell2({ public: j + "\u64A4\u4E86\u62BD\u5956\u9884\u544A\u3002", flip: y + "\u53D6\u6D88\u4E86\u8BA2\u5355\u5E76\u5168\u989D\u9000\u6B3E\u3002", fake: y + "\u627F\u8BA4\u62BD\u5956\u662F\u5047\u7684\uFF0C" + w + "\u628A\u622A\u56FE\u8D34\u5728\u4E86\u4ED6\u67DC\u95E8\u4E0A\u3002", loan: w + "\u628A\u4E1C\u897F\u8FD8\u7ED9\u4E86" + y + "\u3002" }[mode]), back && k !== "fetch" && mode !== "fake" && mode !== "flip" && tell2("\u4E1C\u897F\u56DE\u5230\u4E86" + x + "\u624B\u91CC\u3002"), !peace && k !== "fetch" && (peace = tryFor("apology", value + social + (back ? 0 : -0.24))), peace ? (friend(a, z, 1), !publicity && P(a).direct > 0 && speak(a, mode === "loan" ? "\u4E0B\u56DE\u501F\u4E1C\u897F\uFF0C\u4E09\u4E2A\u4EBA\u540C\u65F6\u5728\u573A\u3002" : mode === "hide" ? "\u518D\u85CF\u4E00\u6B21\uFF0C\u8FDE\u4F60\u4E5F\u4E00\u8D77\u5BC4\u8D70\u3002" : "\u4E0B\u6B21\u5148\u95EE\u3002\u6211\u7684\u7535\u8BDD\u4F60\u603B\u6709\u5427\u3002")) : (friend(a, z, -1), speak(a, mode === "hide" ? "\u4E0B\u573A\u522B\u5750\u6211\u65C1\u8FB9\uFF0C\u6211\u4ECA\u5929\u4E0D\u60F3\u518D\u542C\u4F60\u89E3\u91CA\u4E86\u3002" : mode === "loan" ? "\u6211\u5230\u5E95\u5F97\u7ED9\u51E0\u4E2A\u4EBA\u6253\u7535\u8BDD\u624D\u80FD\u627E\u56DE\u81EA\u5DF1\u7684\u4E1C\u897F\uFF1F" : "\u4F60\u4EEC\u5168\u90FD\u5546\u91CF\u597D\u4E86\u3002\u552F\u72EC\u5FD8\u4E86\u8DDF\u6211\u5546\u91CF\u3002")), (publicity || back && peace) && tell2(item.gag + "\u3002");
-  }
-  return { lines, text: lines.map((v) => typeof v == "string" ? v : N(v.id) + "\uFF1A\u201C" + v.text + "\u201D").join(" "), effects: effects2, path, chances };
-}
-var sides = {
-  \u5A5A\u5BB4: "\u6000\u91CC\u591A\u4E86\u4E00\u675F\u6367\u82B1\u3002\u65B0\u90CE\u95EE\u4ED6\u6709\u6CA1\u6709\u5174\u8DA3\u76F4\u63A5\u7EED\u7EA6\u5230\u4E0B\u4E00\u573A\u5A5A\u793C\u3002",
-  \u751F\u65E5\u6D3E\u5BF9: "\u58F0\u97F3\u6BD4\u5531\u5B8C\u961F\u6B4C\u8FD8\u54D1\u3002\u5BFF\u661F\u5766\u767D\uFF0C\u8BA2\u5305\u95F4\u65F6\u628A\u4ED6\u7B97\u8FDB\u4E86\u6F14\u51FA\u9884\u7B97\u3002",
-  \u5E97\u94FA\u5F00\u5F20: "\u624B\u91CC\u8FD8\u62CE\u7740\u534A\u622A\u5F69\u5E26\u3002\u5E97\u4E3B\u8BF4\u53E6\u4E00\u534A\u7B49\u4ED6\u4E0B\u56DE\u8FDB\u7403\u518D\u526A\u3002",
-  \u7535\u7ADE\u51B3\u8D5B: "\u5934\u53D1\u77ED\u4E86\u4E00\u622A\u3002\u6CA1\u4EBA\u6562\u95EE\u662F\u8D62\u4E86\u514D\u8D39\u526A\u7684\uFF0C\u8FD8\u662F\u8F93\u4E86\u4ED8\u7684\u94B1\u3002",
-  \u53A8\u623F\u6551\u706B: "\u8863\u670D\u4E0A\u4E00\u80A1\u8471\u82B1\u5473\u3002\u684C\u4E0A\u591A\u4E86\u5341\u51E0\u4EFD\u5199\u7740\u961F\u53CB\u540D\u5B57\u7684\u5916\u5356\u3002",
-  \u62A2\u4EBA\u5927\u6218: "\u80F3\u818A\u4E0B\u9762\u5939\u7740\u4E00\u6761\u5145\u6C14\u91D1\u8170\u5E26\uFF0C\u975E\u8BF4\u8FD9\u4E5F\u7B97\u672C\u5B63\u51A0\u519B\u3002",
-  \u540C\u5B66\u805A\u4F1A: "\u5E26\u56DE\u4E86\u4E00\u5F20\u5C0F\u5B66\u6BD4\u8D5B\u540D\u5355\u3002\u4ED6\u7684\u540D\u5B57\u8FD8\u771F\u5728\u4E0A\u9762\uFF0C\u5199\u5728\u201C\u642C\u7403\u95E8\u201D\u90A3\u680F\u3002",
-  \u793E\u533A\u8BC4\u59D4: "\u88E4\u817F\u4E0A\u591A\u4E86\u4E00\u6392\u7259\u5370\u3002\u4ED6\u575A\u6301\u8BF4\u90A3\u53EA\u72D7\u8D8A\u4F4D\u5728\u5148\u3002",
-  \u5F55\u8282\u76EE: "\u62FF\u56DE\u4E86\u9762\u5177\u3002\u8282\u76EE\u8FD8\u6CA1\u64AD\uFF0C\u7406\u53D1\u5E08\u5DF2\u7ECF\u4ECE\u540E\u8111\u52FA\u8BA4\u51FA\u4E86\u4ED6\u3002",
-  \u5192\u540D\u4E0A\u8BFE: "\u7403\u978B\u4E0A\u591A\u4E86\u4E00\u9897\u5C0F\u7EA2\u82B1\u3002\u5B69\u5B50\u4EEC\u6295\u7968\u9009\u4ED6\u5F53\u4E86\u6700\u4F73\u9632\u5B88\u961F\u5458\u3002",
-  \u76F4\u64AD\u62CD\u5356: "\u56F4\u7740\u90A3\u6761\u56F4\u5DFE\u3002\u4ED6\u8BF4\u51FA\u4EF7\u592A\u5FEB\uFF0C\u6CA1\u6536\u4F4F\u624B\u3002",
-  \u620F\u4EFD\u5F88\u91CD: "\u63A5\u5230\u4E86\u5BFC\u6F14\u7684\u7535\u8BDD\u3002\u7B2C\u4E00\u6B21\u62CD\u5F97\u592A\u50CF\u771F\u6251\uFF0C\u660E\u5929\u8FD8\u5F97\u8865\u4E00\u4E2A\u4E0D\u52A8\u7684\u955C\u5934\u3002",
-  \u8131\u53E3\u79C0: "\u8BD5\u56FE\u62A2\u8D70\u52A9\u6559\u7684\u624B\u673A\u3002\u524D\u6392\u5DF2\u7ECF\u628A\u5168\u7A0B\u5F55\u4E0B\u6765\u4E86\u3002",
-  \u5BB6\u957F\u65E5: "\u8FD8\u5728\u5598\u6C14\u3002\u5BB6\u957F\u4EEC\u8BA4\u771F\u7ED9\u4ED6\u5E03\u7F6E\u4E86\u4E00\u5957\u4E0B\u5C4A\u6BD4\u8D5B\u7684\u4F53\u80FD\u8BA1\u5212\u3002"
-}, daily = {
-  match: [
-    ["\u7535\u68AF\u91CC\u7684\u4E00\u573A\u7403", "\u7B49\u7535\u68AF\u65F6\u62FF\u7EB8\u56E2\u5F53\u7403\uFF0C\u62FF\u4E24\u53EA\u978B\u6446\u4E86\u4E2A\u7403\u95E8", "\u7535\u68AF\u5230\u4E86\uFF0C\u95E8\u4E00\u5F00\uFF0C\u7EB8\u56E2\u6EDA\u4E86\u8FDB\u53BB"],
-    ["\u4E52\u4E53\u7403\u62CD", "\u5728\u9910\u5385\u62FF\u9505\u94F2\u6253\u8D77\u4E86\u4E52\u4E53\u7403", "\u53A8\u5E08\u628A\u7403\u62CD\u6536\u56DE\u53BB\u7092\u83DC\u4E86"],
-    ["\u8FF7\u4F60\u9AD8\u5C14\u592B", "\u7528\u5438\u7BA1\u628A\u7CD6\u7403\u5F80\u7A7A\u676F\u5B50\u91CC\u5439", "\u9694\u58C1\u684C\u4EE5\u4E3A\u662F\u9910\u5385\u7684\u65B0\u8282\u76EE"],
-    ["\u62A2\u8F66\u4F4D", "\u628A\u4E24\u4E2A\u7EB8\u7BB1\u6446\u6210\u8F66\u5E93\uFF0C\u7ED9\u73A9\u5177\u8F66\u7EC3\u5012\u5E93", "\u4FDD\u5B89\u8BF4\u73A9\u5177\u8F66\u4E5F\u5F97\u767B\u8BB0"],
-    ["\u5976\u8336\u676F\u8D5B", "\u628A\u559D\u7A7A\u7684\u5976\u8336\u676F\u6446\u6210\u4E00\u6392\uFF0C\u7EC3\u4E60\u6295\u74F6\u76D6", "\u4FDD\u6D01\u963F\u59E8\u8FC7\u6765\u76F4\u63A5\u6536\u8D70\u4E86\u6574\u6392\u7403\u95E8"],
-    ["\u6CE1\u6CAB\u5927\u6218", "\u628A\u6D17\u8F66\u7528\u7684\u6D77\u7EF5\u6254\u8FDB\u8FDC\u5904\u7684\u6876\u91CC", "\u53F8\u673A\u628A\u8F66\u5012\u4E86\u8FC7\u6765\uFF0C\u95EE\u4ED6\u4EEC\u4EC0\u4E48\u65F6\u5019\u6B63\u5F0F\u5F00\u5DE5"],
-    ["\u70B9\u7403\u7814\u7A76", "\u7528\u684C\u4E0A\u7684\u7B77\u5B50\u642D\u7403\u95E8\uFF0C\u62FF\u9E4C\u9E51\u86CB\u7F5A\u70B9\u7403", "\u6700\u540E\u4E00\u9897\u7403\u88AB\u961F\u533B\u5403\u4E86"],
-    ["\u95E8\u5C06\u70ED\u8EAB", "\u628A\u914D\u9910\u7684\u9762\u5305\u6254\u8D77\u6765\uFF0C\u7EC3\u4E60\u5355\u624B\u63A5\u7403", "\u53A8\u5E08\u770B\u4E86\u4E09\u8F6E\uFF0C\u7ED9\u9762\u5305\u6DA8\u4E86\u8EAB\u4EF7"],
-    ["\u96E8\u5929\u65B0\u9879\u76EE", "\u628A\u4F1E\u5012\u8FC7\u6765\u653E\u5728\u5730\u4E0A\uFF0C\u5F80\u91CC\u4E22\u677E\u679C", "\u56ED\u4E01\u628A\u90A3\u628A\u4F1E\u8FDE\u540C\u677E\u679C\u4E00\u5757\u62FF\u8D70\u4E86"],
-    ["\u811A\u6CD5\u5927\u8D5B", "\u7AD9\u5728\u8D70\u5ECA\u53E6\u4E00\u5934\uFF0C\u60F3\u4E00\u811A\u628A\u62D6\u978B\u8E22\u8FDB\u81EA\u5DF1\u5C4B", "\u5BF9\u9762\u5BA2\u623F\u5148\u628A\u95E8\u5173\u4E0A\u4E86"],
-    ["\u9876\u7EA7\u8054\u8D5B", "\u8BD5\u7740\u7528\u5934\u9876\u4F4F\u4E00\u53EA\u6C14\u7403\u4E0D\u8BA9\u5B83\u843D\u5730", "\u6C14\u7403\u98D8\u5230\u4E86\u540A\u706F\u4E0A"],
-    ["\u7EB8\u676F\u95E8\u5C06", "\u5728\u8BAD\u7EC3\u573A\u7528\u7EB8\u676F\u63A5\u5F39\u8D77\u6765\u7684\u7F51\u7403", "\u52A9\u6559\u8FC7\u6765\u95EE\u8FD9\u7B97\u54EA\u95E8\u5B50\u4E13\u9879\u8BAD\u7EC3"]
-  ],
-  boast: [
-    ["\u5BFC\u822A\u5931\u7075", "\u81EA\u5DF1\u95ED\u7740\u773C\u775B\u90FD\u80FD\u4ECE\u7403\u573A\u8D70\u56DE\u57FA\u5730", "\u624B\u673A\u91CC\u7684\u6B65\u884C\u5BFC\u822A\u8FD8\u5F00\u7740"],
-    ["\u53E3\u97F3\u9274\u5B9A", "\u5149\u542C\u4E24\u58F0\u54B3\u55FD\u5C31\u77E5\u9053\u662F\u54EA\u4F4D\u6559\u7EC3", "\u8FDE\u52A9\u6559\u90FD\u6CA1\u542C\u51FA\u90A3\u662F\u4ED6\u81EA\u5DF1\u4E0A\u5468\u7684\u5F55\u97F3"],
-    ["\u8BC6\u4EBA\u7EDD\u6D3B", "\u53EA\u770B\u8DD1\u6B65\u59FF\u52BF\u5C31\u80FD\u8BA4\u51FA\u6BCF\u4F4D\u961F\u53CB", "\u8BA4\u9519\u7684\u7B2C\u4E00\u4E2A\u4EBA\u662F\u521A\u8DD1\u8FC7\u7684\u5FEB\u9012\u5458"],
-    ["\u5929\u751F\u9002\u5408", "\u81EA\u5DF1\u8981\u662F\u8E22\u95E8\u5C06\uFF0C\u80AF\u5B9A\u80FD\u6251\u51FA\u961F\u91CC\u4E00\u534A\u7684\u70B9\u7403", "\u5B88\u95E8\u5458\u5DF2\u7ECF\u628A\u624B\u5957\u548C\u4E00\u4EFD\u514D\u8D23\u4E66\u653E\u5728\u684C\u4E0A"],
-    ["\u7956\u4F20\u624B\u827A", "\u53EA\u8981\u6750\u6599\u9F50\u5168\uFF0C\u4E09\u5206\u949F\u5C31\u80FD\u505A\u51FA\u4E00\u684C\u83DC", "\u4ED6\u5E26\u6765\u7684\u6750\u6599\u662F\u4E00\u5F20\u5916\u5356\u5238"],
-    ["\u8D85\u5F3A\u8BB0\u5FC6", "\u8BB0\u5F97\u81EA\u5DF1\u8E22\u8FC7\u7684\u6BCF\u4E00\u573A\u6BD4\u8D5B\u7684\u6BD4\u5206", "\u63D0\u95EE\u521A\u5230\u7B2C\u4E8C\u573A\uFF0C\u4ED6\u5C31\u8981\u6C42\u628A\u53CB\u8C0A\u8D5B\u5355\u5217"],
-    ["\u4F53\u91CD\u4E4B\u8C1C", "\u521A\u521A\u8F7B\u4E86\u6574\u6574\u4E24\u516C\u65A4", "\u811A\u8FB9\u653E\u7740\u521A\u8131\u4E0B\u6765\u7684\u52A0\u91CD\u80CC\u5FC3"],
-    ["\u8282\u594F\u611F", "\u81EA\u5DF1\u80FD\u542C\u811A\u6B65\u58F0\u5224\u65AD\u961F\u53CB\u5728\u60F3\u4EC0\u4E48", "\u4ED6\u8BF4\u5B8C\u5C31\u542C\u89C1\u4E86\u5341\u51E0\u53CC\u811A\u540C\u65F6\u5F80\u5916\u8D70"],
-    ["\u7761\u7720\u51A0\u519B", "\u81EA\u5DF1\u4ECE\u6765\u4E0D\u6253\u547C\u565C", "\u5BA4\u53CB\u6709\u4E00\u4E2A\u4EE5\u4ED6\u540D\u5B57\u547D\u540D\u7684\u5F55\u97F3\u6587\u4EF6\u5939"],
-    ["\u6570\u5B66\u5929\u624D", "\u8111\u5B50\u8F6C\u5F97\u6BD4\u8BA1\u7B97\u5668\u8FD8\u5FEB", "\u521A\u624D\u5206\u644A\u996D\u94B1\uFF0C\u4ED6\u4E00\u4E2A\u4EBA\u4ED8\u4E86\u4E09\u6B21"],
-    ["\u5168\u52E4\u5956", "\u81EA\u5DF1\u4ECE\u6765\u6CA1\u8FDF\u5230\u8FC7", "\u52A9\u6559\u7FFB\u51FA\u90A3\u5929\u4ED6\u5728\u505C\u8F66\u573A\u8FDE\u4E0A\u4F1A\u8BAE\u7684\u89C6\u9891"],
-    ["\u5916\u8BED\u5929\u8D4B", "\u5728\u56FD\u5916\u9910\u5385\u70B9\u83DC\u4ECE\u6765\u4E0D\u7528\u7FFB\u8BD1", "\u4E0A\u6B21\u4ED6\u70B9\u4E86\u4E09\u4EFD\u7259\u7B7E"]
-  ],
-  favors: [
-    ["\u4EE3\u6536\u5FEB\u9012", "\u4EE3\u6536\u51E0\u4E2A\u5FEB\u9012", "\u4E00\u4E2A\u5C0F\u5305\u88F9\uFF0C\u5916\u52A0\u4E00\u53F0\u8DD1\u6B65\u673A"],
-    ["\u5E2E\u5FD9\u905B\u72D7", "\u4E0B\u697C\u5E2E\u5FD9\u905B\u72D7", "\u4E24\u6761\u72D7\u548C\u4E00\u5F20\u6309\u516C\u91CC\u8BA1\u7684\u8DEF\u7EBF\u56FE"],
-    ["\u501F\u6761\u6BDB\u5DFE", "\u501F\u6761\u5E72\u6BDB\u5DFE", "\u4E00\u53EA\u521A\u4ECE\u6CE5\u5751\u91CC\u722C\u51FA\u6765\u7684\u5927\u72D7"],
-    ["\u884C\u674E\u4E92\u52A9", "\u5206\u4E00\u70B9\u884C\u674E\u91CD\u91CF", "\u516D\u7F50\u86CB\u767D\u7C89\u548C\u4E00\u526F\u54D1\u94C3"],
-    ["\u8BD5\u83DC\u5458", "\u5E2E\u5FD9\u8BD5\u4E00\u53E3\u65B0\u83DC", "\u4E00\u9505\u8FD8\u5728\u5192\u70DF\u7684\u5DE7\u514B\u529B\u7096\u725B\u8089"],
-    ["\u95E8\u7968\u8C01\u62FF", "\u4FDD\u7BA1\u51E0\u5F20\u7968", "\u4E00\u5927\u645E\u9700\u8981\u6309\u59D3\u6C0F\u6392\u597D\u987A\u5E8F\u7684\u56E2\u4F53\u7968"],
-    ["\u7B7E\u540D\u4EFB\u52A1", "\u5E2E\u5FD9\u7ED9\u4EB2\u621A\u7B7E\u51E0\u4E2A\u540D", "\u88C5\u6EE1\u6574\u8F86\u5C0F\u63A8\u8F66\u7684\u8DB3\u7403"],
-    ["\u62FC\u8F66", "\u987A\u8DEF\u634E\u4E0A\u4E00\u4EF6\u5C0F\u4E1C\u897F", "\u4E00\u4EBA\u9AD8\u7684\u62DB\u8D22\u732B"],
-    ["\u770B\u5E97\u5341\u5206\u949F", "\u66FF\u4EB2\u621A\u770B\u5341\u5206\u949F\u5E97", "\u6B63\u5728\u6392\u961F\u7684\u4E24\u8F86\u65C5\u6E38\u5927\u5DF4"],
-    ["\u62CD\u4E2A\u89C6\u9891", "\u5BA2\u4E32\u4E00\u4E0B\u81EA\u5DF1\u62CD\u7684\u77ED\u7247", "\u4E00\u672C\u88C5\u8BA2\u597D\u7684\u5267\u672C\u548C\u4E24\u5957\u6253\u6597\u62A4\u5177"],
-    ["\u966A\u7EC3", "\u53BB\u697C\u4E0B\u7ED9\u5B69\u5B50\u5F53\u5341\u5206\u949F\u966A\u7EC3", "\u6574\u652F\u5C0F\u5B66\u4EE3\u8868\u961F"],
-    ["\u4EE3\u4E70\u793C\u7269", "\u987A\u8DEF\u4E70\u4E2A\u793C\u7269", "\u5217\u7740\u4E8C\u5341\u591A\u4E2A\u6536\u8D27\u5730\u5740\u7684\u6E05\u5355"]
-  ],
-  sale: [
-    ["\u79C1\u4EBA\u6559\u7EC3", "\u4E00\u8282\u5982\u4F55\u5728\u955C\u5934\u626B\u8FC7\u524D\u6574\u7406\u597D\u53D1\u578B\u7684\u8BFE", "\u5DF2\u7ECF\u6709\u6559\u7EC3\u6765\u95EE\u56E2\u8D2D\u4EF7\u4E86"],
-    ["\u6709\u507F\u53EB\u65E9", "\u65E9\u4E0A\u51C6\u70B9\u628A\u4EBA\u62C9\u51FA\u88AB\u7A9D\u7684\u670D\u52A1", "\u62A5\u4EF7\u5355\u6700\u540E\u4E00\u680F\u8FD8\u8981\u53E6\u6536\u697C\u5C42\u8D39"],
-    ["\u7403\u573A\u4EE3\u8DD1", "\u5E2E\u961F\u53CB\u5728\u5BB6\u957F\u8FD0\u52A8\u4F1A\u4E0A\u8DD1\u63A5\u529B\u7684\u670D\u52A1", "\u6821\u957F\u6253\u6765\u7535\u8BDD\u8BF4\u9700\u8981\u51FA\u793A\u6237\u53E3\u672C"],
-    ["\u7AD9\u4F4D\u6307\u5357", "\u4E00\u672C\u5408\u5F71\u65F6\u600E\u6837\u7AD9\u5728\u6B63\u4E2D\u95F4\u7684\u5C0F\u518C\u5B50", "\u5C01\u9762\u4E0A\u4F5C\u8005\u88AB\u6324\u5728\u6700\u8FB9\u4E0A"],
-    ["\u6218\u672F\u7B14\u8BB0", "\u4E00\u4EFD\u58F0\u79F0\u80FD\u770B\u61C2\u6559\u7EC3\u6BCF\u4E2A\u624B\u52BF\u7684\u56FE\u89E3", "\u7FFB\u5230\u6700\u540E\u4E00\u9875\uFF0C\u5199\u7684\u662F\u201C\u770B\u4E0D\u61C2\u5C31\u56DE\u9632\u201D"],
-    ["\u4EE3\u5199\u68C0\u8BA8", "\u5E2E\u961F\u53CB\u628A\u9053\u6B49\u4FE1\u5199\u5230\u4E24\u5343\u5B57\u7684\u670D\u52A1", "\u7B2C\u4E00\u4EFD\u6837\u7A3F\u8FDE\u540D\u5B57\u90FD\u5FD8\u4E86\u6539"],
-    ["\u72EC\u5BB6\u8DEF\u7EBF", "\u4E00\u5F20\u4ECE\u505C\u8F66\u573A\u7ED5\u8FC7\u6240\u6709\u8BB0\u8005\u7684\u8DEF\u7EBF\u56FE", "\u5356\u51FA\u53BB\u7684\u7B2C\u4E00\u5F20\u5C31\u5230\u4E86\u8BB0\u8005\u624B\u91CC"],
-    ["\u79C1\u4EBA\u94C3\u58F0", "\u7528\u81EA\u5DF1\u7684\u58F0\u97F3\u5F55\u4E00\u6BB5\u53EB\u8D77\u5E8A\u7684\u670D\u52A1", "\u6F14\u793A\u7684\u65F6\u5019\u9694\u58C1\u623F\u95F4\u7684\u706F\u4EAE\u4E86"],
-    ["\u7B7E\u540D\u9274\u5B9A", "\u4E00\u5802\u5206\u8FA8\u5047\u7B7E\u540D\u7684\u8BFE", "\u6837\u672C\u91CC\u552F\u4E00\u4E00\u4E2A\u771F\u7B7E\u540D\u662F\u961F\u533B\u5F00\u7684\u5047\u6761"],
-    ["\u7C89\u4E1D\u798F\u5229", "\u4E00\u5F20\u53EF\u4EE5\u8DDF\u672C\u4EBA\u5171\u8FDB\u5348\u9910\u7684\u9910\u5238", "\u5C0F\u5B57\u5199\u7740\u4E24\u4E2A\u4EBA\u7684\u996D\u94B1\u90FD\u7531\u6301\u5238\u4EBA\u51FA"],
-    ["\u5E78\u8FD0\u8349\u76AE", "\u4E00\u5C0F\u888B\u521A\u526A\u4E0B\u6765\u7684\u5E78\u8FD0\u8349\u76AE", "\u56ED\u4E01\u63A8\u6765\u4E00\u8F66\u540C\u6B3E"],
-    ["\u79C1\u4EBA\u5B9A\u5236", "\u4E00\u6B21\u66FF\u961F\u53CB\u8D77\u7EF0\u53F7\u7684\u670D\u52A1", "\u4E0D\u6EE1\u610F\u53EF\u4EE5\u91CD\u8D77\uFF0C\u524D\u4E00\u4E2A\u7EF0\u53F7\u6982\u4E0D\u6536\u56DE"]
-  ],
-  rule: [
-    ["\u9632\u6B62\u8FDF\u5230", "\u628A\u66F4\u8863\u5BA4\u7684\u949F\u62E8\u5FEB\u5341\u5206\u949F", "\u961F\u52A1\u8BF4\u90A3\u53EA\u949F\u672C\u6765\u5C31\u5FEB\u4E86\u5341\u4E94\u5206\u949F"],
-    ["\u624B\u673A\u4FDD\u7BA1", "\u5403\u996D\u65F6\u6240\u6709\u624B\u673A\u4EA4\u7ED9\u7B2C\u4E00\u4E2A\u5403\u5B8C\u7684\u4EBA", "\u5E73\u65F6\u5403\u5F97\u6700\u5FEB\u7684\u95E8\u5C06\u5DF2\u7ECF\u5728\u70ED\u8EAB"],
-    ["\u70B9\u6B4C\u6743", "\u8DD1\u5708\u7B2C\u4E00\u7684\u4EBA\u8D1F\u8D23\u9009\u5927\u5DF4\u4E0A\u7684\u97F3\u4E50", "\u97F3\u54CD\u5E08\u628A\u63D2\u5934\u62D4\u4E86"],
-    ["\u96C6\u4F53\u51CF\u8D1F", "\u6240\u6709\u4EBA\u6309\u53D1\u91CF\u8F6E\u6D41\u5E26\u6D17\u53D1\u6C34", "\u6700\u5148\u4E3E\u624B\u7684\u662F\u4E2A\u961F\u52A1"],
-    ["\u7701\u7535\u5EFA\u8BAE", "\u6BCF\u4E2A\u4EBA\u6D17\u6FA1\u65F6\u53EA\u80FD\u5531\u5B8C\u4E00\u9996\u6B4C", "\u961F\u91CC\u7A81\u7136\u5F00\u59CB\u6D41\u884C\u4E8C\u5341\u5206\u949F\u7684\u73B0\u573A\u7248"],
-    ["\u5B89\u9759\u8BAD\u7EC3", "\u5348\u4F11\u65F6\u8C01\u5148\u8BF4\u8BDD\u8C01\u6536\u62FE\u66F4\u8863\u5BA4", "\u961F\u52A1\u5B66\u4F1A\u4E86\u56DB\u79CD\u9A82\u4EBA\u7684\u624B\u52BF"],
-    ["\u516C\u5E73\u6392\u961F", "\u6BCF\u5929\u6309\u59D3\u6C0F\u7B14\u753B\u6392\u961F\u6253\u996D", "\u961F\u53CB\u4EEC\u5F00\u59CB\u5411\u95E8\u536B\u54A8\u8BE2\u6539\u540D\u624B\u7EED"],
-    ["\u65B0\u961F\u89C4", "\u6BCF\u6B21\u6709\u4EBA\u8BF4\u201C\u6211\u6700\u540E\u8BF4\u4E00\u53E5\u201D\u5C31\u5F00\u59CB\u8BA1\u65F6", "\u5F00\u4F1A\u7684\u4EBA\u5168\u90FD\u770B\u5411\u4E86\u52A9\u6559"],
-    ["\u4FDD\u5BC6\u539F\u5219", "\u6218\u672F\u4F1A\u4E0A\u53EA\u7528\u4EE3\u53F7\u79F0\u547C\u7403\u5458", "\u5341\u5206\u949F\u540E\u53EA\u6709\u8D1F\u8D23\u8D77\u4EE3\u53F7\u7684\u4EBA\u77E5\u9053\u8C01\u662F\u8C01"],
-    ["\u8F6E\u503C\u770B\u95E8", "\u6700\u540E\u4E00\u4E2A\u8FDB\u66F4\u8863\u5BA4\u7684\u4EBA\u8D1F\u8D23\u5173\u706F", "\u8BAD\u7EC3\u7ED3\u675F\u534A\u5C0F\u65F6\u4E86\uFF0C\u95E8\u53E3\u8FD8\u7AD9\u7740\u4E09\u4E2A\u4EBA"],
-    ["\u81EA\u52A9\u53D6\u9910", "\u7ED9\u6BCF\u4EFD\u751C\u70B9\u8D34\u4E0A\u540D\u5B57", "\u8D34\u7EB8\u88AB\u8C03\u6362\u4E86\u4E09\u6B21\uFF0C\u5E03\u4E01\u5DF2\u7ECF\u4E0D\u89C1\u4E86"],
-    ["\u8F7B\u88C5\u4E0A\u9635", "\u5BA2\u573A\u6BCF\u4EBA\u53EA\u80FD\u5E26\u4E00\u53CC\u978B", "\u5668\u6750\u5458\u5728\u8D70\u5ECA\u91CC\u6392\u4E86\u5341\u4E8C\u53CC\u5199\u7740\u81EA\u5DF1\u540D\u5B57\u7684\u978B"]
-  ],
-  prop: [
-    ["\u5931\u7269\u62DB\u9886", "\u5728\u66F4\u8863\u5BA4\u6361\u5230\u4E00\u53EA\u5199\u7740\u81EA\u5DF1\u540D\u5B57\u7684\u889C\u5B50", "\u4E0A\u9762\u8FD8\u7EE3\u7740\u201C\u5DE6\u811A\u201D\uFF0C\u504F\u504F\u662F\u53EA\u53F3\u811A\u889C"],
-    ["\u7B7E\u9519\u5730\u65B9", "\u7ED9\u5C0F\u7403\u8FF7\u7B7E\u5B8C\u7403\u8863\uFF0C\u53C8\u53D1\u73B0\u4ED6\u9012\u8FC7\u6765\u4E00\u672C\u4F5C\u4E1A", "\u5BB6\u957F\u7B7E\u5B57\u680F\u5DF2\u7ECF\u7528\u94C5\u7B14\u753B\u4E86\u4E2A\u5708"],
-    ["\u73B0\u573A\u6362\u4EBA", "\u5728\u7403\u8FF7\u5BC4\u6765\u7684\u9635\u578B\u56FE\u4E0A\u627E\u4E86\u4E24\u904D\u81EA\u5DF1\u7684\u540D\u5B57", "\u6700\u540E\u5728\u4E3B\u6559\u7EC3\u7684\u4F4D\u7F6E\u4E0A\u627E\u5230\u4E86"],
-    ["\u4F53\u68C0\u62A5\u544A", "\u5728\u961F\u533B\u684C\u4E0A\u770B\u89C1\u4E00\u4EFD\u81EA\u5DF1\u7684\u4F53\u68C0\u62A5\u544A", "\u5EFA\u8BAE\u8FD0\u52A8\u9879\u76EE\u662F\u201C\u6BCF\u5468\u9002\u91CF\u8E22\u7403\u201D"],
-    ["\u65B0\u54C1\u8BD5\u7A7F", "\u9886\u5230\u4E00\u53CC\u5370\u7740\u81EA\u5DF1\u540D\u5B57\u7684\u65B0\u7403\u978B", "\u5382\u5546\u628A\u978B\u7801\u548C\u80CC\u53F7\u586B\u53CD\u4E86"],
-    ["\u83DC\u5355\u6539\u7248", "\u53D1\u73B0\u9910\u5385\u628A\u81EA\u5DF1\u7684\u540D\u5B57\u5199\u8FDB\u4E86\u83DC\u5355", "\u83DC\u540D\u540E\u9762\u6807\u7740\u201C\u4ECA\u65E5\u72B6\u6001\u4E00\u822C\uFF0C\u534A\u4EF7\u201D"],
-    ["\u7167\u7247\u51FA\u9519", "\u6536\u5230\u4E86\u7403\u8FF7\u753B\u7684\u5168\u961F\u5408\u7167", "\u753B\u91CC\u4ED6\u7AD9\u4E86\u4E24\u6B21\uFF0C\u4E00\u6B21\u5728\u573A\u4E0A\uFF0C\u4E00\u6B21\u5728\u66FF\u8865\u5E2D\u4E0A\u751F\u6C14"],
-    ["\u5047\u671F\u8BA1\u5212", "\u7FFB\u5F00\u9152\u5E97\u9001\u7684\u65C5\u6E38\u6307\u5357", "\u5FC5\u53BB\u666F\u70B9\u7684\u7B2C\u4E00\u9879\u5C31\u662F\u660E\u5929\u8981\u53BB\u7684\u7403\u573A"],
-    ["\u62FC\u9519\u4E86", "\u53D1\u73B0\u81EA\u5DF1\u540D\u5B57\u88AB\u5370\u9519\u4E86\u4E00\u4E2A\u5B57", "\u8D1F\u8D23\u66F4\u6B63\u7684\u4EBA\u62FF\u7740\u9519\u7248\u7403\u8863\u627E\u4E86\u4ED6\u534A\u5929"],
-    ["\u65E7\u62A5\u7EB8", "\u5728\u65E7\u62A5\u7EB8\u91CC\u770B\u89C1\u5BF9\u81EA\u5DF1\u7684\u9884\u6D4B", "\u6587\u7AE0\u7684\u4F5C\u8005\u575A\u4FE1\u4ED6\u6700\u540E\u4F1A\u53BB\u5F53\u88C1\u5224"],
-    ["\u5929\u6C14\u9884\u62A5", "\u6536\u5230\u4E00\u6761\u672C\u5730\u7684\u66B4\u96E8\u9884\u8B66", "\u70B9\u5F00\u914D\u56FE\uFF0C\u662F\u4ED6\u4E0A\u6B21\u6ED1\u5012\u7684\u6BD4\u8D5B\u7167\u7247"],
-    ["\u8BAD\u7EC3\u6253\u5361", "\u53D1\u73B0\u81EA\u5DF1\u7684\u8BAD\u7EC3\u8F6F\u4EF6\u628A\u4ECA\u5929\u8BB0\u6210\u4E86\u6563\u6B65", "\u63A8\u8350\u8DEF\u7EBF\u6B63\u597D\u7ECF\u8FC7\u5BF9\u624B\u7684\u7403\u95E8"]
-  ]
-}, answers = {
-  match: ["\u6CA1\u95EE\u89C4\u5219\u5C31\u6324\u8FDB\u6765\uFF0C\u8BF4\u521A\u624D\u90A3\u5C40\u4E0D\u7B97\u3002", "\u9ED8\u9ED8\u638F\u51FA\u8BB0\u5206\u672C\uFF0C\u628A\u7B2C\u4E00\u5206\u5224\u7ED9\u4E86\u81EA\u5DF1\u3002", "\u5BA3\u5E03\u8FD9\u5C5E\u4E8E\u52A0\u7EC3\uFF0C\u5E94\u8BE5\u53E6\u7B97\u5956\u91D1\u3002", "\u627E\u6765\u7C89\u7B14\u753B\u4E86\u4E2A\u7981\u533A\uFF0C\u8981\u6C42\u91CD\u65B0\u5F00\u59CB\u3002", "\u7AD9\u5230\u65C1\u8FB9\u6536\u8D77\u4E86\u95E8\u7968\uFF0C\u7B2C\u4E00\u6392\u5FC5\u987B\u62FF\u996E\u6599\u6362\u3002", "\u638F\u51FA\u624B\u673A\u70B9\u5F00\u6162\u653E\uFF0C\u8981\u6C42\u67E5\u4E00\u4E0B\u6709\u6CA1\u6709\u72AF\u89C4\u3002", "\u63D0\u8BAE\u8F93\u4E86\u7684\u4EBA\u8D1F\u8D23\u6536\u62FE\u73B0\u573A\u3002", "\u4ECE\u80CC\u5305\u91CC\u6478\u51FA\u4E00\u53EA\u54E8\u5B50\uFF0C\u5BA3\u5E03\u81EA\u5DF1\u6267\u6CD5\u3002", "\u53EB\u6765\u4E86\u521A\u4E0B\u73ED\u7684\u961F\u53CB\uFF0C\u8BF4\u4ECA\u665A\u6709\u51B3\u8D5B\u3002", "\u4F38\u624B\u62E6\u4F4F\u56F4\u89C2\u7684\u4EBA\uFF0C\u4E3B\u52A8\u7ED9\u4ED6\u62C9\u8D77\u4E86\u8B66\u6212\u7EBF\u3002"],
-  boast: ["\u8BF7\u518D\u8BF4\u4E00\u6B21\uFF0C\u6211\u521A\u624D\u5FD8\u6309\u5F55\u97F3\u4E86\u3002", "\u8FD9\u53E5\u80FD\u5199\u8FDB\u4F60\u7684\u5408\u540C\u5417\uFF1F", "\u8981\u4E0D\u7ED9\u4F60\u4E94\u5206\u949F\uFF0C\u73B0\u5728\u5C31\u8BD5\uFF1F", "\u6211\u5C31\u7231\u542C\u4F60\u8FD9\u4E48\u4E00\u672C\u6B63\u7ECF\u5730\u80E1\u8BF4\u3002", "\u4E0B\u6B21\u91C7\u8BBF\u80FD\u4E0D\u80FD\u4E5F\u8FD9\u4E48\u81EA\u4FE1\uFF1F", "\u6211\u6765\u7ED9\u4F60\u4F5C\u8BC1\u3002\u524D\u63D0\u662F\u522B\u8BA9\u6211\u7B7E\u5B57\u3002", "\u5927\u4F19\u90FD\u5728\uFF0C\u4F60\u8FD8\u6709\u6700\u540E\u4E00\u6B21\u4FEE\u6539\u7684\u673A\u4F1A\u3002", "\u8FD9\u4E2A\u6211\u5F97\u8DDF\u961F\u957F\u6838\u5B9E\u4E00\u4E0B\u3002", "\u6211\u4EEC\u8D4C\u74F6\u6C34\u5427\uFF0C\u6211\u5148\u9009\u4E0D\u4FE1\u3002", "\u7B49\u4F1A\u513F\uFF0C\u6211\u7ED9\u4F60\u627E\u4E2A\u89C2\u4F17\u591A\u7684\u5730\u65B9\u3002"],
-  favors: ["\u4ED6\u8FDE\u7EC6\u8282\u90FD\u6CA1\u95EE\u5C31\u7B54\u5E94\u4E86\u3002", "\u4ED6\u60F3\u4E86\u534A\u5929\uFF0C\u53EA\u80AF\u5E2E\u4E00\u534A\u3002", "\u4ED6\u95EE\u80FD\u4E0D\u80FD\u7B97\u4F5C\u4ECA\u5929\u7684\u529B\u91CF\u8BAD\u7EC3\u3002", "\u4ED6\u95EE\u8FD9\u56DE\u80FD\u4E0D\u80FD\u7B97\u4E2A\u4EBA\u60C5\u3002", "\u4ED6\u72B9\u8C6B\u4E86\u4E00\u4E0B\uFF0C\u89C9\u5F97\u4E8B\u60C5\u6CA1\u90A3\u4E48\u7B80\u5355\u3002", "\u4ED6\u7B2C\u4E00\u53CD\u5E94\u662F\u770B\u4E86\u770B\u8868\u3002", "\u4ED6\u5148\u8981\u6C42\u628A\u201C\u5C0F\u4E8B\u201D\u4E24\u4E2A\u5B57\u5199\u4E0B\u6765\u3002", "\u4ED6\u95EE\u8FD8\u6709\u6CA1\u6709\u522B\u4EBA\u80FD\u4E00\u8D77\u5E2E\u5FD9\u3002", "\u4ED6\u7A7F\u5916\u5957\u7684\u624B\u505C\u4E86\u4E00\u4E0B\u3002", "\u4ED6\u521A\u70B9\u5934\u5C31\u540E\u6094\u4E86\u3002"],
-  sale: ["\u6709\u5458\u5DE5\u4EF7\u5417\uFF1F", "\u8FD9\u4E8B\u513F\u7B97\u4E0D\u7B97\u4F60\u5728\u5916\u9762\u63A5\u7684\u7B2C\u4E8C\u4EFD\u5DE5\u4F5C\uFF1F", "\u6559\u7EC3\u77E5\u9053\u4F60\u5728\u5356\u8FD9\u4E2A\u5417\uFF1F", "\u80FD\u5F00\u53D1\u7968\u6211\u5C31\u8003\u8651\u3002", "\u6211\u80FD\u4E0D\u80FD\u7528\u98DF\u5802\u7684\u9910\u5238\u62B5\uFF1F", "\u4F60\u4EE5\u540E\u9000\u5F79\u4E86\u80AF\u5B9A\u997F\u4E0D\u6B7B\u3002", "\u6536\u94B1\u4E4B\u524D\u80FD\u4E0D\u80FD\u5148\u6F14\u793A\u4E00\u4E0B\uFF1F", "\u80FD\u8BD5\u7528\u5230\u8D5B\u5B63\u7ED3\u675F\u518D\u4ED8\u94B1\u5417\uFF1F", "\u4F60\u8FD9\u751F\u610F\u5230\u5E95\u662F\u8C01\u60F3\u51FA\u6765\u7684\uFF1F", "\u5148\u8BF4\u597D\uFF0C\u4E0D\u6EE1\u610F\u627E\u8C01\u9000\u94B1\uFF1F"],
-  rule: ["\u6211\u6295\u53CD\u5BF9\u7968\uFF0C\u987A\u4FBF\u66FF\u660E\u5929\u7684\u6211\u4E5F\u6295\u4E00\u7968\u3002", "\u80FD\u4E0D\u80FD\u4ECE\u660E\u5E74\u5F00\u59CB\uFF1F", "\u6211\u8D5E\u6210\u3002\u4E0D\u8FC7\u4F60\u5F97\u5148\u8BD5\u4E00\u5468\u3002", "\u8FD9\u6761\u4F60\u6562\u5F53\u7740\u961F\u957F\u7684\u9762\u518D\u8BF4\u4E00\u904D\u5417\uFF1F", "\u542C\u7740\u50CF\u6709\u4EBA\u6628\u665A\u8F93\u4E86\u4E2A\u8D4C\u3002", "\u4F60\u6709\u672C\u4E8B\u628A\u5B83\u8D34\u5230\u95E8\u53E3\u53BB\u3002", "\u6211\u60F3\u5148\u770B\u770B\u662F\u8C01\u8D77\u8349\u7684\u3002", "\u4F60\u5148\u5199\u4E0B\u6765\uFF0C\u54B1\u4EEC\u5230\u65F6\u5019\u522B\u8D56\u8D26\u3002", "\u6211\u6765\u6536\u96C6\u610F\u89C1\u3002\u4F60\u5148\u53BB\u5916\u5934\u7B49\u3002", "\u8FD9\u6761\u7B97\u4E0D\u7B97\u53EA\u9488\u5BF9\u67D0\u4E2A\u4EBA\uFF1F"],
-  prop: ["\u8FD9\u8981\u662F\u6211\uFF0C\u6211\u5C31\u628A\u5B83\u88F1\u8D77\u6765\u3002", "\u4F60\u8F6C\u8FC7\u53BB\u4E00\u4E0B\uFF0C\u6211\u5B9E\u5728\u618B\u4E0D\u4F4F\u4E86\u3002", "\u522B\u52A8\uFF0C\u6211\u5F97\u62CD\u4E0B\u6765\u53D1\u7ED9\u961F\u957F\u3002", "\u8981\u4E0D\u8981\u6211\u88C5\u4F5C\u6CA1\u770B\u89C1\uFF0C\u54B1\u4EEC\u91CD\u65B0\u6765\u4E00\u6B21\uFF1F", "\u4E0B\u6B21\u5F00\u4F1A\u6211\u77E5\u9053\u804A\u4EC0\u4E48\u4E86\u3002", "\u5343\u4E07\u522B\u8BA9\u8BB0\u8005\u770B\u89C1\u3002", "\u4F60\u786E\u5B9A\u8FD9\u4E8B\u513F\u8DDF\u52A9\u6559\u6CA1\u5173\u7CFB\uFF1F", "\u6211\u5411\u4F60\u4FDD\u8BC1\uFF0C\u53EA\u544A\u8BC9\u4E00\u4E2A\u4EBA\u3002", "\u8FD9\u4E8B\u4F60\u6253\u7B97\u600E\u4E48\u8DDF\u5BB6\u91CC\u89E3\u91CA\uFF1F", "\u5149\u9760\u6211\u8BF4\uFF0C\u961F\u91CC\u80AF\u5B9A\u6CA1\u4EBA\u4FE1\u3002"]
-}, warm = [
-  ["\u63D0\u524D\u7AD9\u8D77\u6765", "\u5728\u6BD4\u8D5B\u5F55\u50CF\u91CC\u627E\u5230\u4E00\u5E27\u753B\u9762\u3002\u7403\u8FD8\u6CA1\u5230\u4ED6\u811A\u4E0B\uFF0C\u66FF\u8865\u5E2D\u4E0A\u7684\u961F\u53CB\u5DF2\u7ECF\u7AD9\u8D77\u6765\u7B49\u7740\u5E86\u795D\u4E86\u3002", "\u4ED6\u6CA1\u8981\u8FDB\u7403\u96C6\u9526\uFF0C\u53EA\u628A\u8FD9\u4E00\u5E27\u5B58\u5728\u4E86\u624B\u673A\u91CC\u3002"],
-  ["\u591A\u5370\u4E00\u5F20", "\u53D1\u73B0\u7403\u573A\u7684\u5DE5\u4F5C\u4EBA\u5458\u6BCF\u5929\u5077\u5077\u591A\u5370\u4E00\u5F20\u51FA\u573A\u540D\u5355\uFF0C\u4FBF\u53BB\u95EE\u4E86\u539F\u56E0\u3002", "\u95E8\u53E3\u5356\u6C34\u7684\u5927\u7237\u773C\u775B\u4E0D\u597D\u3002\u4E24\u5F20\u540D\u5355\u62FC\u5728\u4E00\u8D77\uFF0C\u624D\u591F\u4ED6\u628A\u5B57\u653E\u5927\u3002"],
-  ["\u540C\u4E00\u5F20\u6905\u5B50", "\u53D1\u73B0\u66FF\u8865\u5E2D\u6362\u4E86\u65B0\u6905\u5B50\uFF0C\u6478\u4E86\u6478\u5E95\u4E0B\u90A3\u5F20\u5199\u7ED9\u540E\u6765\u4EBA\u7684\u7EB8\u6761\u3002", "\u961F\u52A1\u628A\u5B83\u79FB\u5230\u4E86\u65B0\u6905\u5B50\u5E95\u4E0B\u3002\u4E0A\u9762\u53EA\u6709\u4E94\u4E2A\u5B57\uFF0C\u978B\u5E26\u5148\u7CFB\u597D\u3002"],
-  ["\u53EA\u542C\u4E00\u4E2A\u4EBA", "\u6BCF\u6B21\u8D5B\u540E\u90FD\u8981\u501F\u4E00\u4EFD\u5F55\u50CF\uFF0C\u7ED9\u773C\u775B\u4E0D\u597D\u7684\u7237\u7237\u5F55\u89E3\u8BF4\u3002", "\u6574\u6BB5\u89E3\u8BF4\u51E0\u4E4E\u4E0D\u63D0\u8DB3\u7403\u3002\u8001\u7237\u5B50\u8BF4\uFF0C\u7403\u53C8\u4E0D\u662F\u4ED6\u5B59\u5B50\u3002"],
-  ["\u5F00\u95E8\u65F6\u95F4", "\u603B\u662F\u6700\u540E\u4E00\u4E2A\u79BB\u5F00\u7403\u573A\u3002\u6709\u4EBA\u95EE\u4ED6\u662F\u4E0D\u662F\u5728\u52A0\u7EC3\u3002", "\u539F\u6765\u4ED6\u5728\u7B49\u6700\u540E\u4E00\u73ED\u516C\u4EA4\u8F66\u3002\u5F00\u8F66\u7684\u662F\u4ED6\u7238\u3002"],
-  ["\u4E00\u4E2A\u7A7A\u4F4D", "\u6BCF\u6B21\u7B7E\u5B8C\u540D\uFF0C\u603B\u4F1A\u591A\u5199\u4E00\u5F20\u585E\u7ED9\u8D1F\u8D23\u7EF4\u62A4\u79E9\u5E8F\u7684\u4FDD\u5B89\u3002", "\u4FDD\u5B89\u7684\u5C0F\u513F\u5B50\u4E5F\u6765\u8FC7\u51E0\u56DE\uFF0C\u6BCF\u6B21\u90FD\u88AB\u7238\u7238\u5B89\u6392\u5728\u961F\u5C3E\u3002"]
-];
-function quick(b, F, date) {
-  let C = room(b, F, date), { D, rnd, P, ids, side, castScore, take: take2, remember: remember2, rel: rel2, name: N } = C;
-  if (ids.length < 3) return null;
-  let a = weight(ids.filter((i) => !D.briefs.some((v) => v.a === i)), (i) => castScore(i, "daily")) || weight(ids, (i) => castScore(i, "extra")), x = N(a), ego = P(a), pool2 = Object.keys(daily), styles2 = { match: ego.firm, boast: ego.direct, sale: ego.aim, rule: ego.duty, prop: 0, favors: ego.care }, mode = weight(pool2, (g) => rnd("short" + g) * 2.1 + Math.min(10, Math.max(...daily[g].map((v) => C.last("daily/" + v[0])))) * 5 + styles2[g] * 0.27 - D.briefs.filter((v) => v.mode === g).length * 3 - (D.briefs.at(-1)?.mode === g ? 5 : 0)), z = side(a, mode === "favors" ? "ally" : mode === "match" ? "rival" : "joker"), y = N(z), Z = P(z);
-  if (D.briefs.at(-1)?.mode !== "game" && D.briefs.filter((v) => v.mode === "game").length < 3 && (rnd("game") < 0.21 || Math.max(...daily[mode].map((v) => C.last("daily/" + v[0]))) < 10)) return festival(C, a, z);
-  let options = warm.filter(([s2], i) => C.last("daily/" + s2) >= 10 && (i !== 0 || b.inYear?.[a]?.g) && (i !== 2 || b.people[a]?.apps.includes(!1)));
-  !D.warm && rnd("warm") < 0.052 && options.length && (mode = "warm", D.warm++);
-  let [title, l1, l2] = take2(mode === "warm" ? options : daily[mode], "daily", (v) => v[0], 10);
-  remember2("daily", title);
-  let key2 = "brief/" + title, lines = [], effects2 = [], reaction = "", choice = [];
-  if (mode === "warm") lines.push(x + l1, l2);
-  else {
-    let mix = Z.care + rel2(a, z) - Z.firm, replies = answers[mode], t = weight(replies.map((_, i) => i), (i) => rnd("retort" + i) * 1.5 + (i % 2 === 0 ? 1 : -1) * mix * 0.08 - Math.max(0, 10 - C.last("retort/" + mode + i)) * 2);
-    remember2("retort", mode + t), reaction = replies[t], mode === "favors" ? (lines.push(x + "\u8BF7" + y + l1 + "\u3002", y + "\u542C\u5B8C\uFF0C\u5F80\u95E8\u53E3\u770B\u4E86\u4E00\u773C\u3002" + reaction, "\u5230\u4E86\u95E8\u53E3\uFF0C\u7B49\u7740\u4ED6\u7684\u662F" + l2 + "\u3002"), mix > 0 ? (lines.push(y + "\u8FD8\u662F\u5E2E\u4E86\u5FD9\u3002" + x + "\u6B20\u4E0B\u4E00\u4E2A\u4EBA\u60C5\u3002"), effects2.push([a, z, 1]), D.log.push({ type: "favor", y: F.y, debtor: a, creditor: z, what: title })) : (lines.push(y + "\u8F6C\u8EAB\u5C31\u8D70\u3002" + x + "\u53EA\u597D\u81EA\u5DF1\u6765\u3002"), mix < -1 && effects2.push([a, z, -1]))) : mode === "match" ? (lines.push(x + l1 + "\u3002" + y + reaction, l2 + "\u3002"), ego.firm > 0 && Z.firm > 0 && (lines.push("\u4E24\u4EBA\u5BF9\u8C01\u8D62\u4E86\u5404\u6267\u4E00\u8BCD\uFF0C\u56DE\u7A0B\u8DEF\u4E0A\u4E00\u53E5\u8BDD\u90FD\u6CA1\u8BF4\u3002"), effects2.push([a, z, -1]))) : mode === "rule" ? lines.push(x + "\u63D0\u8BAE\uFF0C" + l1 + "\u3002", say(z, reaction), l2 + "\u3002") : mode === "sale" ? lines.push(x + "\u6B63\u5411\u961F\u53CB\u63A8\u9500" + l1 + "\u3002", say(z, reaction), l2 + "\u3002") : mode === "boast" ? lines.push(x + "\u5F53\u7740\u5168\u961F\u7684\u9762\u8BF4\uFF0C" + l1 + "\u3002", say(z, reaction), l2 + "\u3002") : lines.push(x + l1 + "\u3002" + l2 + "\u3002", say(z, reaction));
-  }
-  let shape = mode + "/" + title + "/" + reaction, audit = { mode, a, z, shape, base: title };
-  return D.briefs.push(audit), mark(C, key2, a, z), {
-    a,
-    b: mode === "warm" ? null : z,
-    key: key2,
-    family: "short",
-    title,
-    recall: "",
-    lines,
-    choices: choice,
-    effects0: effects2,
-    audit,
-    fixture: F.clubs[F.team],
-    stamp: "\u7B2C" + F.y + "\u5B63 \xB7 \u573A\u5916",
-    date
-  };
-}
-function produce(b, F, m, fixture, stamp2) {
-  let C = room(b, F, m.date), { D } = C, o = b.pending;
-  if (o) {
-    b.pending = null;
-    let v = o.family === "clash" ? allocate(C, o) : o.family === "favor" ? repay(C, o) : o.family === "request" ? payoff(C, o, m) : o.family === "network" ? account(C, o) : o.family === "forecast" ? reveal(C, o, m) : o.family === "conflict" ? resolve(C, o, m) : settleIncident(C, o, m);
-    return { follow: o.id, fixture, stamp: stamp2, date: m.date, ...v };
-  }
-  if (C.ids.length < 3 || m.kind !== "league" || m.r > 17) return;
-  if (!D.calendar || D.calendar.year !== F.y) {
-    let R = (tag) => draw([F.seed, F.team, F.y, "window", tag].join("/")), size = 6 + Math.floor(2 * R("busy")), slack = 17 - (size * 2 - 1), gaps = Array(size + 1).fill(0);
-    for (let i = 0; i < slack; i++) gaps[Math.floor(R(i) * (size + 1))]++;
-    let r = -1;
-    D.calendar = { year: F.y, days: gaps.slice(0, -1).map((g) => r += 2 + g) }, D.calendar.days.at(-1) > 17 && (D.calendar.days = D.calendar.days.map((d) => d - 1));
-  }
-  if (!D.calendar.days.includes(m.r)) return;
-  let fresh = (key2) => C.last("format/" + key2), has = (k) => D.series.some((v) => v.base === k), obligation = D.log.some((v) => v.type === "favor" && !v.spent && !v.called && !v.tried && C.ids.includes(v.creditor) && C.ids.includes(v.debtor)), kinds = ["request"];
-  !has("clash") && fresh("clash") >= 2 && kinds.push("clash"), has("object") || kinds.push("object"), !has("favor") && !has("network") && fresh("favor") >= 2 && obligation && kinds.push("favor"), !has("forecast") && (fresh("forecast") > 1 || C.rnd("predictYear") < 0.55) && kinds.push("forecast"), !has("network") && !has("visit") && !has("favor") && (fresh("network") >= 3 && fresh("visit") >= 2 && obligation && kinds.push("network"), fresh("visit") >= 3 && fresh("network") >= 2 && kinds.push("visit"));
-  let score2 = (k) => C.rnd("start" + k) * 3 + (k === "request" ? 0 : 1.6) + (k === "favor" ? 3 : k === "network" ? 1.8 : k === "clash" ? -0.7 : 0) - (D.lastFamily === k ? 1 : 0);
-  kinds.sort((a, b2) => score2(b2) - score2(a));
-  let e;
-  for (let family of kinds) {
-    if (e = family === "clash" ? clash(C, m) : family === "favor" ? collect(C, m) : family === "request" ? propose(C, m) : family === "network" ? network(C, m) : family === "forecast" ? prediction(C, m) : incident(C, m, family), e && e.family !== family) throw Error("\u4E8B\u4EF6\u7C7B\u578B\u4E0D\u5339\u914D");
-    if (e) break;
-  }
-  if (e || (e = clash(C, m)), !!e)
-    return C.remember("format", e.family), D.lastFamily = e.family, b.leads.push(e.a), b.count++, { ...e, fixture, stamp: stamp2, date: m.date };
-}
-function direct(b, e, j, id2) {
-  e.plan && (b.pending = { ...e.plan, id: id2, family: e.family, choice: e.options[j].text, policy: e.options[j].code });
-}
-function prediction(C, m) {
-  let { D, F, remember: remember2, side, rel: rel2, name: N, P, rnd, role } = C, fact = weight(evidence(C, m).filter((t2) => !["grudge", "resent", "draft", "promise", "age", "regular", "record"].includes(t2.k)), (t2) => t2.urgency);
-  if (!fact) return;
-  let a = fact.i, x = N(a), ally = !fact.who && rnd("stance") < 0.44, z = fact.who || side(a, ally ? "ally" : "rival"), y = N(z), A = P(a), Z = P(z), friend = rel2(a, z) > 0 || rel2(a, z) === 0 && ally, u = F.assistant, j = F.jobs[u] + N(u), list3 = [];
-  function add(id2, belief, setup2, line, cond = 1) {
-    cond && list3.push({ id: id2, belief, setup: setup2, line });
-  }
-  let idle = !m.us.some((l) => l[0] === a);
-  add("bench", "\u4E0B\u4E00\u573A\u8FDE\u4E00\u5206\u949F\u90FD\u8E22\u4E0D\u4E0A", "\u5728\u961F\u7FA4\u91CC\u53D1\u8D77\u4E86\u4E00\u6B21\u6295\u7968", "\u4F60\u628A\u7403\u978B\u501F\u6211\u4E00\u5929\u5427\u3002\u53CD\u6B63\u4F60\u4E5F\u7528\u4E0D\u4E0A\u3002", idle || fact.k === "promise"), add("return", "\u4E0B\u4E00\u573A\u4F1A\u91CD\u65B0\u4E0A\u573A", "\u7279\u610F\u66FF\u4ED6\u7559\u4E86\u4E00\u4EFD\u8D5B\u524D\u9910", "\u4F60\u90A3\u4EFD\u6211\u66FF\u4F60\u8BA2\u4E86\u3002\u5403\u5B8C\u4E0A\u573A\u3002", idle), add("finish", "\u4E0B\u4E00\u573A\u4F1A\u8FDB\u7403", "\u7ED9\u7403\u8FF7\u4F1A\u5199\u597D\u4E86\u4E00\u6BB5\u8FDB\u7403\u64AD\u62A5", "\u6211\u628A\u4F60\u540D\u5B57\u5F55\u597D\u4E86\u3002\u5230\u65F6\u5019\u53EF\u522B\u8BA9\u6211\u767D\u7B49\u3002", role(a) !== 0), add("zero", "\u4E0B\u4E00\u573A\u4E00\u4E2A\u7403\u4E5F\u8FDB\u4E0D\u4E86", "\u628A\u4ED6\u5E86\u795D\u8FDB\u7403\u7684\u52A8\u4F5C\u62CD\u4E0B\u6765\u505A\u6210\u4E86\u6162\u653E", "\u4E0D\u5982\u4ECA\u5929\u5148\u5E86\u795D\u5427\u3002\u4E0B\u56DE\u7528\u5F97\u4E0A\u8FD8\u4E0D\u77E5\u9053\u662F\u54EA\u5929\u3002", role(a) !== 0), add("pass", "\u4E0B\u4E00\u573A\u4F1A\u6709\u52A9\u653B", "\u63D0\u524D\u628A\u4E00\u6761\u611F\u8C22\u8BCD\u5199\u5728\u62A4\u817F\u677F\u4E0A", "\u4E0B\u4E00\u573A\u4F60\u7ED9\u6211\u5582\u7403\u3002\u6211\u4E07\u4E00\u6CA1\u5403\u7740\uFF0C\u4F60\u5C31\u6362\u4E2A\u4EBA\u5582\u3002", role(a) > 0), add("more", "\u4E0B\u4E00\u573A\u8FDB\u7403\u6570\u4F1A\u8D85\u8FC7" + y, "\u4ECE\u684C\u4E0A\u62FF\u8D70\u4E24\u679A\u7B79\u7801\uFF0C\u4E00\u4EBA\u5206\u4E86\u4E00\u679A", "\u4F60\u6562\u4E0D\u6562\u8DDF\u6211\u6BD4\u8FDB\u7403\uFF1F\u6211\u62BC\u4F60\u8D62\u3002", role(a) > 0 && role(z) > 0), add("better", "\u4E0B\u4E00\u573A\u8FDB\u7403\u6570\u4F1A\u5C11\u4E8E" + y, "\u628A\u81EA\u5DF1\u7684\u5C04\u95E8\u96C6\u9526\u63A8\u5230\u4E86\u4ED6\u9762\u524D", "\u4E0B\u573A\u6211\u8FDB\u7684\u7403\u8981\u662F\u6CA1\u8D85\u8FC7\u4F60\uFF0C\u6211\u81EA\u5DF1\u628A\u8FD9\u6BB5\u5220\u6389\u3002", role(a) > 0 && role(z) > 0), add("pair", "\u4E0B\u4E00\u573A\u80FD\u548C" + y + "\u4E00\u8D77\u51FA\u573A", "\u5728\u5E73\u677F\u4E0A\u6392\u51FA\u4E86\u4E00\u5957\u9635\u5BB9", "\u4F60\u5728\u8FD9\u513F\uFF0C\u6211\u5728\u8FD9\u513F\u3002\u6559\u7EC3\u4E0D\u8FD9\u4E48\u6392\uFF0C\u771F\u662F\u53EF\u60DC\u4E86\u6211\u8FD9\u5757\u5E73\u677F\u3002"), add("guard", "\u4E0B\u4E00\u573A\u4F1A\u51FA\u573A\u4E14\u7403\u961F\u80FD\u96F6\u5C01", "\u8DDF\u7403\u8FF7\u4F1A\u9884\u8BA2\u4E86\u4E00\u5757\u96F6\u5C01\u7EAA\u5FF5\u724C", "\u6211\u8BA2\u7684\u65F6\u5019\u6CA1\u523B\u65E5\u671F\u3002\u4F60\u4E89\u53D6\u522B\u8BA9\u6211\u7B49\u5230\u4E0B\u8D5B\u5B63\u3002", role(a) === 0), add("win", "\u4E0B\u4E00\u573A\u4F1A\u4E0A\u573A\uFF0C\u7403\u961F\u4E5F\u4F1A\u8D62", "\u628A\u4ED6\u5217\u4E3A\u7403\u961F\u7684\u5FC5\u80DC\u6761\u4EF6", "\u6211\u7FFB\u5B8C\u5F55\u50CF\u4E86\u3002\u54B1\u4EEC\u73B0\u5728\u7F3A\u7684\u5C31\u662F\u4F60\u3002"), add("scoreline", "\u4F1A\u5728\u7403\u961F\u8FDB\u4E24\u4E2A\u7403\u4EE5\u4E0A\u7684\u6BD4\u8D5B\u91CC\u51FA\u573A", "\u4ECE\u961F\u52A1\u90A3\u91CC\u62FF\u4E86\u4E24\u5F20\u8FDB\u7403\u5956\u52B1\u5238", "\u4E0B\u573A\u54B1\u4EEC\u8D77\u7801\u8FDB\u4FE9\uFF0C\u573A\u4E0A\u80AF\u5B9A\u6709\u4F60\u3002\u522B\u8F9C\u8D1F\u6211\u8FD9\u4E24\u5F20\u5238\u3002"), add("lose", "\u5C31\u7B97\u4E0A\u573A\u4E5F\u5E2E\u4E0D\u4E86\u7403\u961F\u53D6\u80DC", "\u628A\u4E0B\u573A\u6BD4\u8D5B\u5212\u8FDB\u4E86\u81EA\u5DF1\u7684\u4F11\u5047\u65E5\u5386", "\u4F60\u4E0A\u4E0D\u4E0A\u90FD\u4E00\u6837\u3002\u4E0B\u4E00\u573A\u8D62\u4E0D\u4E86\u3002", !friend), add("tie", "\u4E0B\u573A\u8981\u8E22\u6210\u5E73\u5C40", "\u4ECE\u5305\u91CC\u638F\u51FA\u4E00\u4EF6\u5370\u7740\u96F6\u6BD4\u96F6\u7684\u7403\u8863", "\u4E0B\u573A\u54B1\u4EEC\u4E5D\u5341\u5206\u949F\u8E22\u5B8C\u662F\u5E73\u5C40\u3002\u4F60\u4E0D\u4FE1\u5C31\u8BA9\u4ED6\u4EEC\u8BB0\u4E0B\u6765\u3002", m.g[0] === m.g[1]), add("safe", "\u4E0B\u573A\u4F1A\u8DDF\u7403\u961F\u4E00\u8D77\u96F6\u5C01\u5BF9\u624B", "\u7ED9\u81EA\u5DF1\u7684\u7403\u978B\u8D34\u4E86\u4E24\u9053\u5C01\u6761", "\u4E0B\u56DE\u54B1\u4EEC\u4E00\u4E2A\u90FD\u4E0D\u4F1A\u4E22\uFF0C\u4F60\u4E5F\u5F97\u5728\u573A\u4E0A\u51FA\u4EFD\u529B\u3002", role(a) === 1), add("pairgoal", "\u4F1A\u548C" + y + "\u4E00\u8D77\u4E3A\u8FDB\u7403\u51FA\u529B\uFF0C\u4E24\u4EBA\u90FD\u5F97\u6709\u8FDB\u7403\u6216\u52A9\u653B", "\u628A\u4E24\u4E2A\u4EBA\u7684\u7403\u661F\u5361\u7C98\u5230\u4E86\u4E00\u8D77", "\u4E0B\u573A\u54B1\u4FE9\u90FD\u5F97\u6709\u8FDB\u7403\u6216\u8005\u52A9\u653B\u3002\u8FD9\u4E1C\u897F\u5206\u5F00\u5C31\u4E0D\u7075\u4E86\u3002", role(a) > 0 && role(z) > 0);
-  let allowed = { missing: ["bench", "return", "pair"], dropped: ["bench", "return", "pair"], leak: ["guard", "win"], clean: ["guard", "win"], pass: ["pass", "pairgoal", "scoreline"], new: ["pair", "win", "finish"], return: ["pair", "win", "return"], striker: ["finish", "zero", "better", "more"], dry: ["finish", "zero", "more"], nemesis: ["finish", "more", "pairgoal"], many: ["better", "more", "pairgoal", "scoreline"], score: ["finish", "more", "pairgoal", "scoreline", "zero"], first: ["finish", "more", "pairgoal", "zero"] }, candidates = list3.filter((v) => C.last("bet/" + v.id) >= 10 && (allowed[fact.k]?.includes(v.id) || v.id === "safe" && role(a) === 1 || v.id === "tie" && m.g[0] === m.g[1]));
-  if (!candidates.length) return;
-  let t = weight(candidates, (v) => rnd("bet" + v.id) * 2.2 + (friend === !["bench", "zero", "better"].includes(v.id) ? 0.8 : 0) + (idle && ["return", "bench"].includes(v.id) ? 0.9 : 0));
-  remember2("bet", t.id);
-  let lines = [y + t.setup + "\u3002", say(z, t.line)], label2 = (t.id === "lose" ? "\u4E0B\u4E00\u573A\u5C31\u7B97" + x + "\u4E0A\u573A\u6211\u4EEC\u4E5F\u8D62\u4E0D\u4E86" : t.id === "tie" ? "\u4E0B\u573A\u4E5D\u5341\u5206\u949F\u662F\u5E73\u5C40" : x + t.belief) + "\u3002", issues = [
-    ["broadcast", "\u60F3\u628A\u8FD9\u6761\u9884\u6D4B\u53D1\u7ED9\u7403\u8FF7\u3002", P(u).aim * 0.32 + Z.direct * 0.21],
-    ["edit", "\u60F3\u628A\u5B83\u5199\u8FDB\u8D5B\u524D\u4E13\u9898\uFF0C\u6807\u9898\u5DF2\u7ECF\u5199\u6210\u4E86\u201C\u6559\u7EC3\u7684\u51B3\u5B9A\u201D\u3002", P(u).direct * 0.32 - P(u).care * 0.15],
-    ["agent", "\u628A\u8FD9\u4E8B\u544A\u8BC9\u4E86" + x + "\u3002" + x + "\u62C5\u5FC3\u8FD9\u4F1A\u5F71\u54CD\u4F60\u9009\u4EBA\u3002", A.firm * 0.36 - P(u).direct * 0.2],
-    ["cabinet", "\u63D0\u8BAE\u628A\u8FD9\u53E5\u8BDD\u5C01\u8FDB\u67DC\u5B50\uFF0C\u4E0B\u573A\u8E22\u5B8C\u518D\u62FF\u51FA\u6765\u3002", P(u).care * 0.36 + Z.duty * 0.16]
-  ], [mode, incident2] = weight(issues.filter(([k]) => C.last("trial/" + k) >= 3), ([k, , t2]) => rnd("issue" + k) * 1.7 + t2 + Math.min(C.last("trial/" + k), 4));
-  remember2("trial", mode), lines.push(j + "\u5728\u66F4\u8863\u5BA4\u542C\u89C1\u4E86\u8FD9\u6BB5\u8BDD\uFF0C\u8BB0\u4E0B\u4E86" + y + "\u7684\u9884\u6D4B\u3002\u201C" + label2 + "\u201D" + incident2.replace(/^想|^提议|^把/, (s2) => N(u) + s2));
-  let options = [], option = (...args) => options.push(move(...args));
-  mode === "edit" ? option("correct", "\u628A\u6807\u9898\u6539\u6210\u201C" + y + "\u7684\u9884\u6D4B\u201D\uFF0C\u8981\u6C42\u7F72\u540D", "\u4F60\u5212\u6389\u4E86\u81EA\u5DF1\u7684\u540D\u5B57\u3002\u613F\u4E0D\u613F\u610F\u516C\u5F00\uFF0C\u7531" + y + "\u7B7E\u5B57\u3002") : mode === "agent" ? option("witness", "\u8BA9\u4E24\u4E2A\u4EBA\u5F53\u9762\u8BF4\u6E05\uFF0C\u7981\u6B62\u62FF\u5B83\u5E72\u6D89\u6392\u5175\u5E03\u9635", x + "\u548C" + y + "\u77E5\u9053\u4E86\u4F60\u7684\u6001\u5EA6\u3002" + j + "\u4FDD\u7559\u4E86\u539F\u8BDD\u3002") : mode === "broadcast" ? option("authorize", "\u4E24\u4EBA\u90FD\u540C\u610F\u624D\u516C\u5F00\uFF0C\u6CE8\u660E\u4E0E\u6559\u7EC3\u65E0\u5173", "\u8981\u6536\u9F50\u4E24\u4E2A\u4EBA\u7684\u7B7E\u540D\u624D\u80FD\u53D1\uFF0C\u5C11\u4E00\u4E2A\u5C31\u53EA\u5728\u961F\u5185\u6838\u5BF9\u3002") : option("seal", "\u5C01\u597D\uFF0C\u7B49\u4E0B\u4E00\u573A\u7ED3\u675F\u518D\u770B", N(u) + "\u5728\u5C01\u53E3\u5904\u7B7E\u5B57\u3002\u4E0B\u4E00\u573A\u8D5B\u540E\u5F53\u7740\u4E24\u4EBA\u62C6\u5F00\u3002"), rnd("voiceAlt") < 0.57 ? option("right", "\u7ED9" + x + "\u56DE\u5E94\u7684\u6743\u5229\uFF0C\u8BA9\u4ED6\u4E5F\u9884\u6D4B\u4E00\u6B21", "\u4F60\u53EA\u7ED9\u5F53\u4E8B\u4EBA\u770B\u3002" + x + "\u5728\u80CC\u9762\u5199\u4E86\u81EA\u5DF1\u7684\u5224\u65AD\u3002\u201C\u6211\u62BC\u4ED6" + (A.firm > 0 || !friend ? "\u731C\u9519" : "\u731C\u5BF9") + "\u3002\u201D") : option("private", "\u8BA9" + y + "\u79C1\u4E0B\u5BF9\u672C\u4EBA\u8D1F\u8D23\uFF0C\u8C22\u7EDD\u5916\u4F20", "\u4F60\u8BA9" + y + "\u628A\u8FD9\u53E5\u8BDD\u5199\u7ED9" + x + "\uFF0C\u8D5B\u540E\u4E24\u4E2A\u4EBA\u81EA\u5DF1\u5BF9\u3002"), rnd("flip") < 0.5 && options.reverse();
-  let shape = ["forecast", t.id, mode].join("/"), arc = { a, z, base: "forecast", mode, shape, fact: fact.k, official: u };
-  if (D.series.push(arc), remember2("lead", fact.k), mark(C, shape, a, z), fact.k === "grudge") for (let r of D.log) r.loser === a && r.winner === z && (r.spent = !0);
-  return {
-    a,
-    b: z,
-    family: "forecast",
-    title: { scoreline: "\u591A\u9886\u4E86\u4E24\u5F20\u5238", lose: "\u63D0\u524D\u653E\u5047", tie: "\u7403\u8863\u6709\u9884\u8A00\u529F\u80FD", safe: "\u5C01\u6761\u7075\u4E0D\u7075", pairgoal: "\u4E0D\u80FD\u5206\u5F00\u7684\u4E24\u5F20\u5361", bench: "\u7403\u978B\u80FD\u4E0D\u80FD\u5916\u501F", return: "\u591A\u8BA2\u7684\u90A3\u4EFD\u996D", finish: "\u63D0\u524D\u5F55\u597D\u7684\u8FDB\u7403\u64AD\u62A5", zero: "\u63D0\u524D\u5E86\u795D", pass: "\u62A4\u817F\u677F\u4E0A\u7684\u8C22\u8BCD", more: "\u6211\u62BC\u4F60\u8D62", better: "\u96C6\u9526\u7559\u4E0D\u7559", pair: "\u5E73\u677F\u4E0A\u7684\u9996\u53D1", guard: "\u7A7A\u7740\u65E5\u671F\u7684\u5956\u724C", win: "\u6240\u8C13\u5FC5\u80DC\u6761\u4EF6" }[t.id],
-    key: shape,
-    lines,
-    recall: fact.text,
-    choices: options,
-    participants: [u],
-    later: !0,
-    audit: arc,
-    plan: { a, z, official: u, mode, bet: t.id, against: A.firm > 0 || !friend, label: label2, shape }
-  };
-}
-function reveal(C, o, m) {
-  let { name: N, rel: rel2, P, rnd, D, F } = C, { a, z, official: u, policy: k, bet: t } = o, x = N(a), y = N(z), w = N(u), left = m.us.find((l) => l[0] === a), right = m.us.find((l) => l[0] === z), [gf, ga] = m.g, g = left?.[1] || 0, n = right?.[1] || 0, won = gf > ga || gf === ga && m.pen === F.team, correct = !!{ scoreline: left && gf >= 2, lose: !won, tie: gf === ga, safe: left && !ga, pairgoal: (g || left?.[2]) && (n || right?.[2]), bench: !left, return: left, finish: g, zero: left && !g, pass: left?.[2], more: g > n, better: g < n, pair: left && right, guard: left && !ga, win: left && won }[t], lines = [], path = [o.mode, k], effects2 = [], chances = [], test = (i, r, p) => {
-    let odds = bound(p + rel2(i, r) * 0.1 + P(i).direct * 0.055), yes = rnd("speak" + o.id + i) < odds;
-    return chances.push([i, Math.round(odds * 100), yes]), yes;
-  }, known = k === "correct" ? test(z, F.coach, 0.62) : k === "authorize" ? test(z, a, 0.68) && test(a, z, 0.59) : !1, supervised = k === "witness", mediated = supervised && test(z, F.coach, 0.65 + rel2(z, a) * 0.08), leaked = !known && !mediated && k !== "seal" && k !== "right" && P(z).direct > 0 && test(z, u, 0.12 - P(z).duty * 0.05), publicClaim = leaked || known;
-  path.push(leaked ? "leak" : known ? "public" : "private"), supervised ? mediated ? (lines.push(y + "\u5F53\u9762\u786E\u8BA4\uFF0C\u9884\u6D4B\u53EA\u662F\u81EA\u5DF1\u7684\u731C\u6D4B\uFF0C\u6CA1\u8DDF\u6559\u7EC3\u6253\u8FC7\u62DB\u547C\u3002" + x + "\u8BF7\u4ED6\u4E0B\u6B21\u5148\u6765\u95EE\u81EA\u5DF1\u3002"), effects2.push([a, F.coach, 1]), path.push("settled")) : (lines.push(y + "\u5F53\u7740\u6559\u7EC3\u7684\u9762\u4E0D\u80AF\u91CD\u590D\u539F\u8BDD\u3002" + w + "\u628A\u8BB0\u5F55\u9012\u7ED9\u4E86" + x + "\u3002"), P(z).firm > 0 && effects2.push([z, F.coach, -1]), path.push("resisted")) : k === "private" && !leaked && (rel2(a, z) < 0 || P(a).firm > 1 ? (lines.push(x + "\u628A\u7EB8\u6761\u539F\u5C01\u4E0D\u52A8\u9000\u4E86\u56DE\u6765\u3002\u4ED6\u4E0D\u559C\u6B22\u522B\u4EBA\u62FF\u81EA\u5DF1\u7684\u8868\u73B0\u6253\u8D4C\u3002"), effects2.push([a, z, -1]), path.push("rejected")) : (lines.push("\u4E24\u4EBA\u627E\u4E86\u4E2A\u6CA1\u4EBA\u7684\u5730\u65B9\uFF0C\u628A\u539F\u8BDD\u5BF9\u4E86\u4E00\u904D\u3002"), path.push("kept"))), leaked ? (lines.push(y + "\u81EA\u5DF1\u628A\u539F\u8BDD\u8BF4\u6F0F\u4E86\u3002\u7403\u8FF7\u5728\u6563\u573A\u7684\u901A\u9053\u53E3\u7B49\u7740\u542C\u4E0B\u6587\u3002"), effects2.push([z, F.coach, -1])) : known ? lines.push("\u8D5B\u524D\u83B7\u51C6\u516C\u5F00\u7684\u90A3\u6761\u9884\u6D4B\u88AB\u7403\u8FF7\u4E3E\u5230\u4E86\u770B\u53F0\u4E0A\u3002") : k === "seal" ? lines.push(w + "\u5F53\u7740\u4E24\u4EBA\u7684\u9762\u62C6\u5F00\u4E86\u4FE1\u5C01\u3002") : (k === "correct" || k === "authorize") && lines.push(k === "correct" ? y + "\u6CA1\u6562\u7F72\u540D\uFF0C\u4E13\u9898\u64A4\u4E0B\u4E86\u3002" : "\u7B7E\u540D\u6CA1\u6536\u9F50\u3002\u53EA\u6709\u5F53\u4E8B\u4EBA\u77E5\u9053\u8FD9\u6761\u9884\u6D4B\u3002");
-  let status = t === "tie" ? "\u4E5D\u5341\u5206\u949F\u7ED3\u675F\uFF0C\u6BD4\u5206\u662F" + gf + "\u6BD4" + ga : left ? x + "\u4E0A\u573A\u4E86" + (["finish", "zero", "more", "better", "pairgoal"].includes(t) ? "\uFF0C\u8FDB\u4E86" + g + "\u7403" + (t === "pairgoal" ? "\uFF0C\u52A9\u653B" + left[2] + "\u6B21" : "") : t === "pass" ? "\uFF0C\u6709" + left[2] + "\u6B21\u52A9\u653B" : "") : x + "\u6CA1\u6709\u51FA\u573A";
-  lines.push(status + (["pair", "more", "better", "pairgoal"].includes(t) ? "\uFF0C" + y + (right ? "\u51FA\u573A" + (t === "pair" ? "" : "\u8FDB\u4E86" + n + "\u7403" + (t === "pairgoal" ? "\uFF0C\u52A9\u653B" + right[2] + "\u6B21" : "")) : "\u6CA1\u4E0A") : "") + "\u3002" + (["win", "lose"].includes(t) && gf === ga && m.pen != null ? "\u70B9\u7403\u5927\u6218" + (won ? "\u8D62\u4E86\u3002" : "\u8F93\u4E86\u3002") : "") + y + (correct ? "\u731C\u4E2D\u4E86\u3002" : "\u731C\u9519\u4E86\u3002")), path.push(correct ? "hit" : "miss"), k === "right" && lines.push("\u7FFB\u5230\u80CC\u9762\uFF0C" + x + (correct === o.against ? "\u8F93\u4E86\u8FD9\u6B21\u5224\u65AD\u3002" : "\u53CD\u5012\u62BC\u4E2D\u4E86\u3002"));
-  let barbs = {
-    scoreline: ["\u5238\u5462\uFF1F\u6211\u66FF\u7403\u961F\u4FDD\u7BA1\uFF0C\u5148\u66FF\u81EA\u5DF1\u9886\u4E00\u5F20\u3002", "\u4E00\u5F20\u80FD\u9000\u5417\uFF1F\u4E24\u5F20\u90FD\u9000\u5462\uFF1F"],
-    lose: ["\u4F60\u5C31\u90A3\u4E48\u60F3\u8D62\u8FD9\u4E2A\u8D4C\uFF1F", "\u53EF\u60DC\u3002\u4F60\u8FD9\u5047\u5F97\u6539\u6210\u5E86\u529F\u5BB4\u4E86\u3002"],
-    tie: ["\u7403\u8863\u501F\u6211\uFF0C\u6211\u60F3\u770B\u770B\u660E\u5929\u51E0\u70B9\u4E0B\u96E8\u3002", "\u6D17\u4E00\u4E0B\u5427\uFF0C\u8FD9\u4EF6\u8863\u670D\u6709\u70B9\u4E0D\u51C6\u3002"],
-    safe: ["\u4E0B\u573A\u6362\u80F6\u5E26\uFF0C\u522B\u6D6A\u8D39\u978B\u3002", "\u978B\u4F60\u5C01\u4F4F\u4E86\u3002\u7403\u95E8\u5462\uFF1F"],
-    pairgoal: ["\u5148\u8BF4\u597D\uFF0C\u65B0\u5361\u5356\u7684\u94B1\u4E94\u4E94\u5206\u3002", "\u62FF\u5439\u98CE\u673A\u6765\u3002\u54B1\u4EEC\u8FD8\u662F\u62C6\u5F00\u5355\u5356\u5427\u3002"],
-    bench: ["\u6211\u6CA1\u4E0A\u573A\uFF0C\u53EF\u6211\u5F97\u7528\u978B\u8D70\u56DE\u53BB\u3002", "\u6211\u53EA\u5E26\u4E86\u4E00\u53CC\u978B\uFF0C\u4F60\u5F97\u7A7A\u7740\u811A\u56DE\u53BB\u4E86\u3002"],
-    return: ["\u4E0B\u56DE\u518D\u70B9\uFF0C\u66FF\u6211\u52A0\u4E2A\u86CB\u3002", "\u996D\u5012\u662F\u6CA1\u6D6A\u8D39\u3002\u66FF\u8865\u5E2D\u4E0A\u6211\u4E00\u4E2A\u4EBA\u5403\u5B8C\u7684\u3002"],
-    finish: ["\u5F55\u5F97\u633A\u597D\u3002\u6211\u5988\u60F3\u62FF\u8FD9\u6BB5\u5F53\u6765\u7535\u94C3\u58F0\u3002", "\u5148\u522B\u5220\u3002\u5F55\u97F3\u603B\u6CA1\u6709\u4FDD\u8D28\u671F\u5427\uFF1F"],
-    zero: ["\u884C\uFF0C\u521A\u624D\u90A3\u6BB5\u7B97\u6211\u8FD9\u4E2A\u793C\u62DC\u552F\u4E00\u7684\u5E86\u795D\u3002", "\u5E86\u795D\u52A8\u4F5C\u6362\u4E86\u3002\u521A\u624D\u90A3\u4E00\u7248\uFF0C\u662F\u4E13\u95E8\u505A\u7ED9\u4F60\u770B\u7684\u3002"],
-    pass: ["\u8C22\u8BCD\u4E0A\u7684\u5B57\u5199\u5927\u70B9\uFF0C\u6211\u9694\u8FD9\u4E48\u8FDC\u770B\u4E0D\u6E05\u3002", "\u4F60\u5148\u522B\u64E6\u3002\u5199\u5728\u62A4\u817F\u677F\u4E0A\u603B\u6BD4\u5199\u5728\u51B0\u5757\u4E0A\u597D\u3002"],
-    more: ["\u4F60\u62BC\u6211\u8D62\uFF0C\u4F60\u8FD8\u771F\u8D62\u4E86\u3002\u6211\u7B97\u534A\u4E2A\u5E84\u5BB6\u5417\uFF1F", "\u7B79\u7801\u5148\u6536\u597D\u3002\u54B1\u4EEC\u4FE9\u8FD9\u7B97\u8C01\u8D54\u8C01\uFF1F"],
-    better: ["\u884C\uFF0C\u89C6\u9891\u7559\u4E0B\u3002\u6211\u60F3\u770B\u770B\u4F60\u5230\u5E95\u526A\u6389\u4E86\u591A\u5C11\u811A\u3002", "\u8BF4\u597D\u8981\u5220\u3002\u522B\u5FD8\u4E86\u6E05\u7A7A\u56DE\u6536\u7AD9\u3002"],
-    pair: ["\u731C\u4E2D\u6211\u4EEC\u90FD\u4E0A\u4E86\u3002\u81F3\u4E8E\u662F\u4E0D\u662F\u7167\u4F60\u6392\u7684\uFF0C\u5148\u522B\u95EE\u3002", "\u5E73\u677F\u8FD8\u5728\u5417\uFF1F\u4F60\u53BB\u8BBE\u7F6E\u91CC\u627E\u627E\u6709\u6CA1\u6709\u6062\u590D\u51FA\u5382\u3002"],
-    guard: ["\u65E5\u671F\u80FD\u523B\u4E86\u3002\u8BB0\u5F97\u5148\u770B\u597D\u4ECA\u5929\u51E0\u53F7\u3002", "\u5148\u522B\u523B\u3002\u4F60\u8BF4\u5F97\u5BF9\uFF0C\u7559\u767D\u4E5F\u597D\u770B\u3002"],
-    win: ["\u6211\u4E0A\u573A\uFF0C\u7403\u961F\u4E5F\u8D62\u4E86\uFF1F\u90A3\u4F60\u66FF\u6211\u8DDF\u6559\u7EC3\u8BF4\u8BF4\u8F6E\u4F11\u7684\u4E8B\u3002", "\u4F60\u518D\u7FFB\u7FFB\u5F55\u50CF\uFF0C\u54B1\u4EEC\u53EF\u80FD\u8FD8\u7F3A\u70B9\u522B\u7684\u3002"]
-  }, harsh = ["bench", "zero", "better", "lose"].includes(t), shaky = rel2(a, z) < 0 && P(a).firm > 0;
-  if (path.includes("rejected") ? lines.push(y + "\u628A\u90A3\u5F20\u7EB8\u6298\u8D77\u6765\uFF0C\u6CA1\u518D\u8FFD\u95EE\u3002") : shaky && harsh && correct ? (lines.push(say(a, "\u62FF\u6211\u7684\u51FA\u573A\u548C\u8FDB\u7403\u5F53\u7B11\u8BDD\uFF0C\u8FD9\u56DE\u4F60\u6EE1\u610F\u4E86\uFF1F")), effects2.push([a, z, -1]), path.push("offended")) : (lines.push(say(a, barbs[t][correct ? 0 : 1])), path.push("reply"), !harsh && correct && effects2.push([a, z, 1]), harsh && !correct && publicClaim && P(z).firm > 0 && effects2.push([z, a, -1])), !correct && publicClaim) {
-    let retort = C.take([["\u7403\u8FF7\u4F1A\u628A\u539F\u8BDD\u5370\u5728\u4E86\u4E0B\u4E00\u671F\u7684\u7ADE\u731C\u5238\u80CC\u9762\uFF0C\u6807\u9898\u662F\u201C\u4E0A\u671F\u9519\u8BEF\u793A\u8303\u201D\u3002"], ["\u6563\u573A\u524D\u6709\u4EBA\u4E3E\u4E86\u5757\u7EB8\u677F\u3002\u201C\u9EBB\u70E6\u4F60\u9884\u6D4B\u4E00\u4E0B\u6211\u4EEC\u7684\u5BF9\u624B\u80FD\u593A\u51A0\u3002\u201D"], ["\u7403\u8FF7\u4F1A\u7ED9\u4ED6\u5BC4\u6765\u4E00\u652F\u80FD\u64E6\u6389\u7684\u7B14\u3002"], ["\u4FF1\u4E50\u90E8\u5B98\u53F7\u7F6E\u9876\u4E86\u4E00\u6761\u7559\u8A00\u3002\u201C\u4E0B\u6B21\u4EC0\u4E48\u65F6\u5019\u731C\uFF1F\u6211\u51C6\u5907\u53CD\u7740\u586B\u3002\u201D"], ["\u4E3B\u6301\u4EBA\u9012\u6765\u8BDD\u7B52\u3002\u201C\u8BF7\u95EE\u60A8\u8FD8\u770B\u597D\u54EA\u652F\u7403\u961F\uFF1F\u66FF\u4ED6\u4EEC\u95EE\u7684\u3002\u201D"]], "laugh", (v) => v[0], 5)[0];
-    C.remember("laugh", retort), lines.push(retort);
-  }
-  return { lines, text: lines.map((v) => typeof v == "string" ? v : N(v.id) + "\uFF1A\u201C" + v.text + "\u201D").join(" "), path, effects: effects2, chances };
-}
-var jobs = [
-  ["\u7403\u8FF7\u89C1\u9762\u4F1A", "\u66FF\u7403\u961F\u53BB\u7403\u8FF7\u89C1\u9762\u4F1A\u7B7E\u540D", "\u7B7E\u5230\u6700\u540E\uFF0C\u8FDE\u684C\u5E03\u90FD\u88AB\u62FF\u53BB\u62CD\u5356\u4E86\u3002"],
-  ["\u88C1\u5224\u57F9\u8BAD", "\u7ED9\u65B0\u88C1\u5224\u793A\u8303\u4EC0\u4E48\u53EB\u5047\u6454", "\u4ED6\u8FD8\u6CA1\u5F00\u59CB\u5012\uFF0C\u524D\u6392\u5C31\u9F50\u5237\u5237\u4EAE\u4E86\u9EC4\u724C\u3002"],
-  ["\u8BD5\u5403", "\u66FF\u5168\u961F\u8BD5\u5403\u8FD0\u52A8\u9910", "\u4ED6\u4EA4\u56DE\u6765\u4E00\u5F20\u95EE\u5377\u3002\u6BCF\u4E00\u680F\u90FD\u586B\u4E86\u201C\u518D\u6765\u70B9\u76D0\u201D\u3002"],
-  ["\u535A\u7269\u9986", "\u5230\u4FF1\u4E50\u90E8\u5C55\u9986\u5F53\u8BB2\u89E3\u5458", "\u8BB2\u5230\u81EA\u5DF1\u7684\u7167\u7247\u65F6\uFF0C\u4ED6\u8BA9\u53C2\u89C2\u56E2\u81EA\u7531\u6D3B\u52A8\u4E86\u4E8C\u5341\u5206\u949F\u3002"],
-  ["\u8D5E\u52A9\u5546\u76F4\u64AD", "\u53BB\u76F4\u64AD\u95F4\u5356\u7403\u961F\u5468\u8FB9", "\u5356\u5F97\u6700\u5FEB\u7684\u662F\u90A3\u5957\u636E\u8BF4\u80FD\u8BA9\u6559\u7EC3\u95ED\u5634\u7684\u6218\u672F\u677F\u3002"],
-  ["\u5E7C\u513F\u56ED\u8BAD\u7EC3\u8BFE", "\u7ED9\u5E7C\u513F\u56ED\u5927\u73ED\u6559\u505C\u7403", "\u8BFE\u540E\u4ED6\u7ED9\u52A9\u6559\u53D1\u4E86\u6761\u8BED\u97F3\u3002\u201C\u54B1\u4EEC\u961F\u7684\u7EAA\u5F8B\u771F\u597D\u3002\u201D"],
-  ["\u5409\u7965\u7269\u4F53\u68C0", "\u966A\u5409\u7965\u7269\u53BB\u8BD5\u65B0\u670D\u88C5", "\u56DE\u6765\u65F6\u4ED6\u62FF\u7740\u4E00\u6761\u5C3E\u5DF4\uFF0C\u8BF4\u5C11\u53D1\u4E86\u4E00\u9897\u6263\u5B50\u3002"],
-  ["\u6218\u672F\u8BB2\u5EA7", "\u7ED9\u7403\u8FF7\u8BB2\u4EC0\u4E48\u662F\u8D8A\u4F4D", "\u56DE\u6765\u4EE5\u540E\uFF0C\u4ED6\u81EA\u5DF1\u4E5F\u5F00\u59CB\u4E0D\u786E\u5B9A\u4E86\u3002"],
-  ["\u65B0\u7403\u8863\u8BD5\u88C5", "\u66FF\u7403\u961F\u53BB\u8BD5\u7A7F\u65B0\u7403\u8863", "\u5382\u5546\u8BF4\u53F7\u7801\u53EF\u4EE5\u6539\uFF0C\u80A9\u8180\u5F97\u9760\u4ED6\u81EA\u5DF1\u7EC3\u3002"],
-  ["\u6E05\u6668\u7535\u53F0", "\u53BB\u7535\u53F0\u4E0A\u65E9\u95F4\u8282\u76EE", "\u4E3B\u6301\u4EBA\u95EE\u4ED6\u5E73\u5E38\u51E0\u70B9\u8D77\u3002\u4ED6\u7B54\uFF0C\u8282\u76EE\u7ED3\u675F\u4EE5\u540E\u3002"],
-  ["\u7814\u7A76\u5BF9\u624B", "\u966A\u52A9\u6559\u770B\u4E24\u5C0F\u65F6\u5BF9\u624B\u7684\u5F55\u50CF", "\u4ED6\u770B\u5F97\u5F88\u8BA4\u771F\uFF0C\u8FDE\u5BF9\u65B9\u66FF\u8865\u5E2D\u4E0A\u559D\u4EC0\u4E48\u53E3\u5473\u7684\u6C34\u90FD\u8BB0\u4E86\u4E0B\u6765\u3002"],
-  ["\u62DB\u52DF\u7403\u7AE5", "\u5E2E\u5FD9\u6311\u9009\u4E0B\u4E00\u6279\u7403\u7AE5", "\u6700\u540E\u53D8\u6210\u5B69\u5B50\u4EEC\u4E3E\u624B\u8868\u51B3\uFF0C\u4E0B\u6B21\u60F3\u7275\u8C01\u7684\u624B\u3002"],
-  ["\u5E7F\u544A\u914D\u97F3", "\u4E3A\u4FF1\u4E50\u90E8\u7684\u5E7F\u544A\u914D\u97F3", "\u5F55\u4E86\u5341\u904D\u3002\u5BFC\u6F14\u6700\u540E\u7528\u4E86\u4ED6\u8BD5\u97F3\u65F6\u90A3\u53E5\u201C\u8FD9\u4E1C\u897F\u771F\u6709\u4EBA\u4E70\u5417\u201D\u3002"],
-  ["\u793E\u533A\u8054\u8D5B", "\u53BB\u793E\u533A\u8054\u8D5B\u505A\u73B0\u573A\u89E3\u8BF4", "\u4E2D\u573A\u4F11\u606F\u65F6\uFF0C\u4E24\u961F\u90FD\u9080\u8BF7\u4ED6\u4E0B\u53BB\u8E22\u4E24\u811A\u8BD5\u8BD5\u3002"],
-  ["\u770B\u53F0\u503C\u73ED", "\u966A\u7403\u8FF7\u4F1A\u6E05\u70B9\u52A9\u5A01\u65D7", "\u4ED6\u4ECE\u4E00\u5806\u65D7\u5B50\u4E0B\u9762\u7FFB\u51FA\u4E86\u4E0A\u8D5B\u5B63\u5931\u8E2A\u7684\u5927\u9F13\u3002"]
-];
-function network(C, m) {
-  let { D, ids, F, name: N, rel: rel2, P, rnd, take: take2, remember: remember2 } = C, all = D.log.filter((v) => v.type === "favor" && !v.spent && v.called == null && !v.tried && ids.includes(v.debtor) && ids.includes(v.creditor) && v.creditor !== v.debtor), favors = (i, k) => all.find((d2) => d2.creditor === i && d2.debtor === k), e = take2(excursions, "errand", (v) => v[0], 12), d = take2(jobs, "work", (v) => v[0], 12), a = weight(all, (v) => rnd("collector" + v.creditor) + P(v.creditor).firm * 0.12 - (D.series.some((s2) => s2.a === v.creditor) ? 1.4 : 0))?.creditor || weight(ids, (i) => C.castScore(i, "urgent") + P(i).direct * 0.3 - (D.series.some((s2) => s2.a === i) ? 4 : 0)), x = N(a), pool2 = ids.filter((i) => i !== a), off = F.assistant, chief = F.jobs[off] + N(off), willingness = (from, to) => 0.43 + 0.14 * rel2(from, to) + 0.085 * P(to).care + 0.048 * P(to).duty - 0.04 * P(to).aim + (favors(from, to) ? 0.33 : 0), rank = (from, i) => willingness(from, i) + rnd("mood" + from + i) * 0.55 + (favors(from, i) ? 0.43 : 0), edges = [], cast = [a];
-  for (let step = 0; step < 3; step++) {
-    let from = cast.at(-1), to = weight(pool2.filter((i) => !cast.includes(i)), (i) => rank(from, i));
-    if (!to) break;
-    let prior = favors(from, to), appeal = prior ? "collect" : rel2(from, to) > 0 ? "friend" : from === a && P(from).aim > 0 ? "bribe" : "ask", willingnessHere = willingness(from, to) + (appeal === "bribe" ? 0.1 : 0), accepted = rnd("accept" + from + to) < bound(willingnessHere - 0.31), go = step < 2 && cast.length < ids.length - 1 && !accepted && (step === 0 || P(to).direct > 0 || rnd("chain") < 0.6), act = accepted ? "help" : go ? "relay" : "decline";
-    if (edges.push({ from, to, appeal, prior: prior ? { y: prior.y, what: prior.what } : null, act }), cast.push(to), !go) break;
-  }
-  if (!edges.length) return;
-  let shape = edges.map((v) => v.appeal + "." + v.act).join("/");
-  if (C.last("chain/" + shape) < 3 || C.last("relay/" + edges.at(-1).act + "/" + edges.length) < 10) return;
-  remember2("relay", edges.at(-1).act + "/" + edges.length), remember2("chain", shape);
-  let z = cast[1], y = N(z), final2 = cast.at(-1), end = N(final2), last = edges.at(-1), distance = d[0] === "\u6E05\u6668\u7535\u53F0" || e[0] === "\u53A8\u623F\u6551\u706B" || e[0] === "\u8131\u53E3\u79C0", recall = x + "\u7B54\u5E94" + e[1] + "\u3002" + (distance ? "\u7403\u961F\u540C\u4E00\u5929\u8981\u6D3E\u4ED6\u968F\u56E2\u53BB\u5916\u5730\uFF0C\u4EFB\u52A1\u662F" + d[1] + "\u3002\u5F53\u5929\u8D76\u4E0D\u56DE\u6765\u3002" : "\u4ED6\u7FFB\u4E86\u904D\u65E5\u7A0B\uFF0C\u624D\u53D1\u73B0\u90A3\u4E2A\u65F6\u95F4\u8FD8\u5F97" + d[1] + "\u3002") + e[2] + "\u3002", lines = [];
-  for (let edge of edges) {
-    let { from, to, appeal, prior, act } = edge;
-    if (prior) {
-      let row2 = favors(from, to);
-      row2.called = F.y, lines.push("\u7B2C" + prior.y + "\u5B63\uFF0C" + N(to) + "\u6B20\u4E86" + N(from) + "\u4E00\u6B21\u4EBA\u60C5\uFF0C\u8D77\u56E0\u662F\u201C" + prior.what + "\u201D\u3002\u8FD9\u6B21" + N(from) + "\u8BF7\u4ED6\u63A5\u73ED\u3002");
-    } else from === a ? lines.push(say(from, { friend: N(to) + "\uFF0C\u8FD9\u4E8B\u513F\u6211\u53EA\u597D\u627E\u4F60\u4E86\u3002\u80FD\u66FF\u6211\u53BB\u4E00\u8D9F\u5417\uFF1F", bribe: N(to) + "\uFF0C\u5E2E\u6211\u628A\u961F\u91CC\u7684\u6D3B\u63A5\u8FC7\u53BB\uFF0C\u665A\u996D\u6211\u5305\u4E00\u5468\u3002", ask: N(to) + "\uFF0C\u80FD\u66FF\u6211\u628A\u7403\u961F\u7684\u5DEE\u4E8B\u529E\u4E86\u5417\uFF1F" }[appeal])) : lines.push(N(from) + "\u8F6C\u5934\u53BB\u627E" + N(to) + (appeal === "bribe" ? "\uFF0C\u8FD8\u5F00\u51FA\u4E00\u5468\u665A\u996D\u7684\u4EF7\u7801\u3002" : "\u5E2E\u5FD9\u3002"));
-    if (act === "relay") {
-      let line = from === a ? P(to).care > 0 ? "\u6211\u4E0D\u4E00\u5B9A\u8D76\u5F97\u4E0A\uFF0C\u6211\u66FF\u4F60\u518D\u627E\u4E2A\u4EBA\u3002" : "\u7B49\u7B49\uFF0C\u6211\u77E5\u9053\u8C01\u6709\u7A7A\u3002" : P(to).care > 0 ? "\u4F60\u4FE9\u90FD\u8D70\u4E0D\u5F00\uFF1F\u5148\u522B\u6025\uFF0C\u6211\u624B\u5934\u8FD8\u6709\u4E2A\u53F7\u7801\u3002" : "\u8FD9\u4E8B\u90FD\u4F20\u5230\u6211\u8FD9\u513F\u4E86\uFF1F\u6211\u518D\u95EE\u6700\u540E\u4E00\u4E2A\u4EBA\u3002";
-      lines.push(speakOnce(C, "relay/" + (from === a) + "/" + (P(to).care > 0), to, line, N(to) + "\u4E5F\u6CA1\u7B54\u5E94\uFF0C\u6253\u7B97\u518D\u66FF" + x + "\u627E\u4EBA\u63A5\u73ED\u3002"));
-    } else if (act === "decline") lines.push(speakOnce(C, "decline/" + (from === a) + "/" + !!prior, to, prior ? "\u4EBA\u60C5\u6211\u8BA4\u3002\u4F46\u4E0D\u662F\u8FD9\u4E48\u8FD8\u7684\u3002" : from === a ? "\u90A3\u5929\u6211\u4E5F\u6709\u4E8B\uFF0C\u522B\u66FF\u6211\u7B54\u5E94\u3002" : "\u5148\u544A\u8BC9\u6211\uFF0C\u8C01\u624D\u662F\u6700\u521D\u63A5\u4E0B\u8FD9\u4EF6\u4E8B\u7684\u4EBA\uFF1F", N(to) + "\u542C\u5B8C\u624D\u77E5\u9053\u8981" + d[1] + "\uFF0C\u5F53\u573A\u56DE\u7EDD\u4E86\u3002"));
-    else {
-      let answer2 = take2((cast.length > 2 ? ["\u884C\uFF0C\u6211\u53BB\u3002\u4E0D\u8FC7\u6700\u540E\u5230\u5E95\u7B97\u8C01\u6B20\u6211\u7684\uFF1F", "\u6211\u80FD\u53BB\u3002\u5148\u7ED9\u6211\u8BB2\u8BB2\uFF0C\u8FD9\u4E8B\u513F\u7ED5\u51E0\u4E2A\u4EBA\u4E86\uFF1F", "\u884C\uFF0C\u522B\u518D\u5F80\u4E0B\u4F20\u4E86\u3002\u8C01\u628A\u5730\u5740\u7ED9\u6211\uFF1F"] : ["\u66FF\u4F60\u53BB\u53EF\u4EE5\uFF0C\u522B\u4E0B\u6B21\u53C8\u5FD8\u4E86\u3002", "\u53D1\u6211\u4E00\u4EFD\u65E5\u7A0B\u3002\u6211\u53EF\u4E0D\u60F3\u518D\u627E\u4E00\u6B21\u66FF\u73ED\u3002", "\u884C\u3002\u6211\u53EA\u7BA1\u8FD9\u4E00\u6B21\u3002", "\u6211\u53BB\u5427\u3002\u8863\u670D\u7A7F\u54EA\u5957\uFF1F", "\u6210\uFF0C\u4F60\u5F97\u4EB2\u81EA\u8DDF\u6559\u7EC3\u8BF4\u6E05\u695A\u3002", "\u6B63\u597D\u6211\u6709\u7A7A\u3002\u4F60\u73B0\u5728\u5C31\u628A\u8FD9\u4E8B\u4ECE\u65E5\u5386\u4E0A\u5212\u4E86\u5427\u3002", "\u7B97\u6211\u4E00\u4E2A\u3002\u4E0B\u56DE\u522B\u62D6\u5230\u6700\u540E\u624D\u8BF4\u3002", "\u6211\u770B\u770B\u2026\u2026\u53BB\u5012\u662F\u80FD\u53BB\u3002\u4F60\u786E\u8BA4\u65F6\u95F4\u4E86\u5417\uFF1F"]).map((t) => [t]), "accept", (v) => v[0], 8)[0];
-      remember2("accept", answer2), lines.push(say(to, answer2));
-    }
-  }
-  let choices = [], duty = d[1], mode = last.act === "help" ? "accept" : last.prior ? "refuse" : "stalled";
-  mode === "accept" ? choices.push(move("confirm", "\u8BA9" + end + "\u63A5\u73ED\uFF0C" + x + "\u8DDF\u4ED6\u5F53\u9762\u7B97\u6E05\u4EBA\u60C5", chief + "\u53BB\u6838\u5B9E\u63A5\u73ED\u8D44\u683C\u3002\u5FC5\u987B\u5F97\u5230\u5BF9\u65B9\u8BA4\u53EF\u624D\u80FD\u6362\u4EBA\u3002")) : choices.push(move("request", "\u8BF7" + chief + "\u66FF" + x + "\u8DDF" + y + "\u518D\u8C08\u4E00\u6B21", "\u53EA\u6709" + y + "\u81EA\u613F\u63A5\u624B\uFF0C" + x + "\u624D\u80FD\u53BB\u53C2\u52A0\u79C1\u4EBA\u6D3B\u52A8\u3002")), edges.length > 1 && rnd("pair") > 0.48 ? choices.push(move("together", "\u8BA9" + y + "\u548C" + end + "\u7ED3\u4F34\u53BB\uFF0C\u8C01\u90FD\u4E0D\u5355\u72EC\u9876\u73ED", "\u4E24\u4EBA\u5F97\u5148\u540C\u610F\uFF0C\u518D\u7531" + chief + "\u786E\u8BA4\u540D\u5355\u3002")) : rnd("personal") < 0.55 ? choices.push(move("boss", "\u6211\u4EB2\u81EA\u66FF" + x + "\u53BB\uFF0C\u5176\u4ED6\u4EBA\u4E0D\u7528\u63A5\u73ED", "\u4F60\u51FA\u9762\u7533\u8BF7\u4EE3\u73ED\u3002\u4E3B\u529E\u4EBA\u4E0D\u540C\u610F\u7684\u8BDD\uFF0C\u4ECD\u7531" + x + "\u5C65\u884C\u539F\u5B9A\u5B89\u6392\u3002")) : choices.push(move("deny", "\u4E0D\u8BB8\u79C1\u4E0B\u8F6C\u624B\uFF0C" + x + "\u81EA\u5DF1\u53BB", "\u7403\u961F\u5B89\u6392\u4F18\u5148\u3002" + x + "\u8981\u4EB2\u81EA\u53D6\u6D88\u53E6\u4E00\u8FB9\u7684\u7EA6\u5B9A\u3002"));
-  let arc = { a, z, base: "network", mode, shape, fact: edges.some((v) => v.prior) ? "debt" : "calendar", official: off };
-  return D.series.push(arc), mark(C, shape, a, z), remember2("work", d[0]), remember2("errand", e[0]), rnd("coin") > 0.5 && choices.reverse(), {
-    family: "network",
-    a,
-    b: z,
-    participants: [...cast, off],
-    title: d[0] + "\u649E\u4E0A\u4E86" + e[0],
-    lines,
-    recall,
-    choices,
-    later: !0,
-    audit: arc,
-    key: shape + "/" + d[0],
-    plan: { a, z, official: off, edges, cast, job: d, event: e, mode, shape }
-  };
-}
-function account(C, o) {
-  let { P, rel: rel2, F, D, rnd, name: N } = C, { a, z, official: u, edges, cast, policy: k, job: d, event: e } = o, effects2 = [], lines = [], path = [o.shape, k], chances = [], last = cast.at(-1), x = N(a), y = N(z), candidates = k === "boss" ? [F.coach] : k === "deny" ? [] : k === "together" ? [z, last] : [k === "request" ? z : last], agreed = [];
-  for (let i of candidates) {
-    let prior = D.log.find((v) => v.type === "favor" && !v.spent && v.debtor === i && v.creditor === a), odds = bound(0.48 + P(i).care * 0.07 + rel2(i, a) * 0.1 + rel2(i, F.coach) * 0.07 + (prior ? 0.23 : 0) - (edges.find((v) => v.to === i)?.act === "decline" ? 0.18 : 0)), ok2 = i === F.coach || edges.find((v) => v.to === i)?.act === "help" || rnd("helper" + o.id + i) < odds;
-    chances.push([i, ok2]), ok2 && agreed.push(i);
-  }
-  let ok = candidates.length > 0 && agreed.length === candidates.length;
-  if (!(ok && rnd("terms" + o.id) < bound(0.82 + P(u).care * 0.04 + 0.06 * rel2(u, F.coach) - (k === "together" ? 0.1 : 0))))
-    path.push(ok ? "denied" : k === "deny" ? "coachVeto" : "withdrew"), ok ? lines.push(N(u) + "\u95EE\u8FC7\u4E86\uFF0C" + (k === "boss" ? "\u4E3B\u529E\u4EBA\u8BF4\u6559\u7EC3\u4E5F\u4E0D\u80FD\u66FF\u7403\u5458\u7B7E\u5230\u3002" : "\u4E3B\u529E\u4EBA\u53EA\u8BA4\u539F\u540D\u5355\u3002")) : k !== "deny" && lines.push(N(candidates.find((i) => !agreed.includes(i))) + (k === "together" ? "\u62D2\u7EDD\u4E86\u4E24\u4E2A\u4EBA\u642D\u73ED\u7684\u63D0\u8BAE\u3002" : "\u6700\u540E\u8FD8\u662F\u62D2\u7EDD\u4E86\u3002")), lines.push(x + "\u63A8\u6389\u4E86\u79C1\u4EBA\u5B89\u6392\uFF0C\u6309\u65F6" + d[1] + "\u3002" + d[2]), k === "deny" && P(a).firm > 0 && effects2.push([a, F.coach, -1]), edges[0].prior && edges[0].act === "decline" && effects2.push([a, z, -1]);
-  else {
-    path.push("handoff");
-    let who2 = candidates.map((i) => i === F.coach ? "\u4F60" : N(i)).join("\u548C");
-    lines.push(who2 + "\u63A5\u4E86" + x + "\u7684\u73ED\uFF0C\u8D1F\u8D23" + d[1].replace(/^替球队去|^替全队|^去/, "") + "\u3002" + (k === "boss" && d[0] === "\u5E7C\u513F\u56ED\u8BAD\u7EC3\u8BFE" ? "\u8BFE\u540E\u4F60\u7ED9\u52A9\u6559\u53D1\u4E86\u6761\u8BED\u97F3\u3002\u201C\u54B1\u4EEC\u961F\u7684\u7EAA\u5F8B\u771F\u597D\u3002\u201D" : d[2].replaceAll("\u4ED6", k === "boss" ? "\u4F60" : candidates.length > 1 ? "\u4ED6\u4EEC" : "\u4ED6"))), k === "boss" && effects2.push([a, F.coach, 1]);
-    for (let i of candidates.filter((i2) => i2 !== F.coach)) {
-      let row2 = D.log.find((v) => v.type === "favor" && !v.spent && v.debtor === i && v.creditor === a);
-      row2 ? (row2.spent = !0, path.push("repaid"), lines.push(say(i, "\u4E0A\u56DE\u6B20\u4F60\u7684\uFF0C\u4ECA\u5929\u54B1\u4EEC\u4E24\u6E05\u4E86\u3002"))) : edges[0].appeal === "bribe" && i === z ? (lines.push(say(i, "\u665A\u996D\u4ECE\u4ECA\u5929\u7B97\u3002\u83DC\u5355\u53D1\u4F60\u4E86\u3002")), path.push("dinner")) : (D.log.push({ y: F.y, type: "favor", debtor: a, creditor: i, what: d[0] + "\u4EE3\u73ED" }), lines.push(x + "\u6B20\u4E0B\u4E86" + N(i) + "\u4E00\u6B21\u4EBA\u60C5\u3002"), path.push("newDebt")), effects2.push([a, i, 1]);
-    }
-    lines.push(x + "\u4ECE\u53E6\u4E00\u8FB9\u56DE\u6765\u65F6\uFF0C" + sides[e[0]]);
-  }
-  return { effects: effects2, path, chances, lines, text: lines.map((v) => typeof v == "string" ? v : N(v.id) + "\uFF1A\u201C" + v.text + "\u201D").join(" ") };
-}
-var games2 = [
-  ["\u4E00\u5B57\u4E0D\u5DEE", "\u80CC\u51FA\u6559\u7EC3\u4E0A\u4E00\u6B21\u8BB2\u8BDD", "\u4E2A\u5B57", "\u8BB0\u6027", "\u4E2D\u9014\u8BF4\u201C\u6700\u540E\u6211\u518D\u8865\u5145\u4E24\u53E5\u201D\u4E5F\u5F97\u7B97\u8FDB\u53BB"],
-  ["\u8C01\u80FD\u5FCD\u4F4F", "\u770B\u81EA\u5DF1\u7684\u5931\u8BEF\u96C6\u9526\u4E0D\u7B11", "\u79D2", "\u5B9A\u529B", "\u7B11\u51FA\u58F0\u624D\u7B97\u8F93"],
-  ["\u89E3\u8BF4\u901F\u5EA6", "\u4E00\u53E3\u6C14\u5FF5\u5B8C\u7403\u5458\u540D\u5355", "\u4E2A\u4EBA\u540D", "\u80BA\u6D3B\u91CF", "\u628A\u6559\u7EC3\u5FF5\u6210\u7403\u5458\u5F97\u91CD\u6765"],
-  ["\u76F2\u753B\u6218\u672F", "\u95ED\u773C\u753B\u51FA\u7403\u961F\u9635\u578B", "\u4E2A\u4F4D\u7F6E", "\u8BB0\u6027", "\u4F4D\u7F6E\u91CD\u5408\u53EA\u7B97\u4E00\u4E2A"],
-  ["\u8033\u529B\u6D4B\u8BD5", "\u53EA\u542C\u811A\u6B65\u58F0\u8BA4\u5BF9\u961F\u53CB", "\u4EBA", "\u8033\u529B", "\u4E0D\u8BB8\u558A\u540D\u5B57\u8BD5\u63A2"],
-  ["\u8FA8\u8BA4\u53D1\u578B", "\u53EA\u770B\u540E\u8111\u52FA\u8BA4\u961F\u53CB", "\u4EBA", "\u773C\u529B", "\u4E0D\u6234\u5E3D\u5B50"],
-  ["\u9ED8\u5951\u8003\u8BD5", "\u731C\u4E2D\u961F\u53CB\u7684\u5916\u5356\u8BA2\u5355", "\u4EFD", "\u773C\u529B", "\u731C\u4E2D\u4E3B\u98DF\u624D\u7B97"],
-  ["\u5355\u811A\u5E73\u8861", "\u5355\u811A\u7AD9\u7740\u63A5\u7535\u8BDD", "\u79D2", "\u5B9A\u529B", "\u6CA1\u4FE1\u53F7\u7684\u65F6\u95F4\u4E0D\u7B97"],
-  ["\u7B7E\u540D\u51B2\u523A", "\u5341\u79D2\u949F\u7ED9\u7EB8\u676F\u7B7E\u540D", "\u53EA", "\u624B\u901F", "\u540D\u5B57\u81F3\u5C11\u5F97\u770B\u51FA\u59D3"],
-  ["\u62A2\u7B54\u8D5B", "\u5341\u79D2\u5185\u8BF4\u51FA\u6CA1\u8E22\u8FC7\u7684\u4F4D\u7F6E", "\u4E2A", "\u8BB0\u6027", "\u4E2D\u950B\u548C\u6B63\u4E2D\u950B\u53EA\u80FD\u7B97\u4E00\u4E2A"],
-  ["\u8C01\u662F\u5367\u5E95", "\u5341\u79D2\u5185\u5728\u52A9\u6559\u624B\u673A\u91CC\u627E\u51FA\u81EA\u5DF1\u7684\u8868\u60C5\u5305", "\u4E2A", "\u773C\u529B", "\u91CD\u590D\u7684\u53EA\u7B97\u4E00\u4E2A"],
-  ["\u53E0\u6BDB\u5DFE", "\u5355\u624B\u53E0\u597D\u6BDB\u5DFE", "\u6761", "\u624B\u901F", "\u53E0\u6210\u4E00\u56E2\u7684\u4E0D\u7B97"],
-  ["\u62FC\u56FE", "\u4E24\u5206\u949F\u62FC\u597D\u5168\u961F\u7684\u5408\u5F71", "\u5F20\u8138", "\u773C\u529B", "\u5C11\u534A\u5F20\u8138\u4E5F\u4E0D\u7B97"],
-  ["\u770B\u53F0\u6307\u8DEF", "\u62A5\u51FA\u7403\u573A\u51FA\u53E3\u7684\u4F4D\u7F6E", "\u4E2A", "\u8BB0\u6027", "\u5458\u5DE5\u901A\u9053\u4E0D\u7B97"],
-  ["\u8DF3\u7EF3", "\u7A7F\u5927\u8863\u8DF3\u7EF3", "\u4E0B", "\u80BA\u6D3B\u91CF", "\u8863\u6263\u4E0D\u8BB8\u89E3\u5F00"],
-  ["\u6392\u961F\u827A\u672F", "\u628A\u8BAD\u7EC3\u7528\u7684\u6807\u5FD7\u789F\u645E\u8D77\u6765", "\u5C42", "\u624B\u901F", "\u5012\u4E86\u5C31\u505C"],
-  ["\u5373\u5174\u5E7F\u544A", "\u7ED9\u4E00\u74F6\u6C34\u60F3\u5E7F\u544A\u8BCD", "\u53E5", "\u80BA\u6D3B\u91CF", "\u4E0D\u8BB8\u63D0\u89E3\u6E34"],
-  ["\u5FEB\u95EE\u5FEB\u7B54", "\u7ED9\u6559\u7EC3\u8D77\u7EF0\u53F7", "\u4E2A", "\u8BB0\u6027", "\u6559\u7EC3\u62E5\u6709\u4E00\u7968\u5426\u51B3\u6743"],
-  ["\u961F\u6B4C\u63A5\u9F99", "\u5012\u7740\u5531\u961F\u6B4C", "\u53E5", "\u80BA\u6D3B\u91CF", "\u5531\u56DE\u6B63\u5E8F\u5C31\u505C"],
-  ["\u573A\u8FB9\u6444\u5F71", "\u7528\u65E7\u76F8\u673A\u6293\u62CD\u961F\u53CB\u817E\u7A7A\u7684\u77AC\u95F4", "\u5F20", "\u624B\u901F", "\u4E24\u811A\u90FD\u5F97\u79BB\u5730"],
-  ["\u7403\u8863\u8FA8\u8BA4", "\u8499\u773C\u6478\u7403\u8863\u8BA4\u51FA\u8D5B\u5B63", "\u4EF6", "\u773C\u529B", "\u4E0D\u8BB8\u6478\u6C34\u6D17\u6807\u7B7E"],
-  ["\u5C4F\u4F4F\u547C\u5438", "\u770B\u4E00\u6BB5\u6559\u7EC3\u53D1\u706B\u7684\u5F55\u50CF\u4E0D\u7728\u773C", "\u79D2", "\u5B9A\u529B", "\u5FEB\u8FDB\u4E0D\u7B97"],
-  ["\u65E9\u9910\u5854", "\u7528\u5410\u53F8\u642D\u4E00\u5EA7\u5854", "\u5C42", "\u624B\u901F", "\u4E0D\u8BB8\u7528\u679C\u9171\u7C98"],
-  ["\u52A8\u4F5C\u6355\u6349", "\u9760\u52A8\u4F5C\u6A21\u4EFF\u961F\u91CC\u7684\u4EBA", "\u4EBA", "\u773C\u529B", "\u8981\u6709\u7B2C\u4E09\u4E2A\u4EBA\u8BA4\u51FA\u6765"]
-], prizes = [
-  ["\u4E0B\u6B21\u5927\u5DF4\u7684\u9760\u7A97\u5EA7\u4F4D", "\u53F8\u673A\u63D0\u9192\u4ED6\u4EEC\uFF0C\u90A3\u6247\u7A97\u521A\u8D34\u4E86\u5E7F\u544A\uFF0C\u4EC0\u4E48\u90FD\u770B\u4E0D\u89C1\u3002"],
-  ["\u961F\u957F\u73CD\u85CF\u7684\u96F6\u98DF", "\u961F\u957F\u521A\u521A\u624D\u77E5\u9053\u8FD9\u4EF6\u4E8B\u3002"],
-  ["\u7403\u8FF7\u9001\u7684\u4E00\u7BB1\u6C7D\u6C34", "\u961F\u533B\u5F53\u573A\u6536\u8D70\uFF0C\u5BA3\u5E03\u6309\u6708\u53D1\u653E\u3002"],
-  ["\u4E00\u5F20\u98DF\u5802\u514D\u6392\u961F\u5238", "\u98DF\u5802\u8BF4\u5468\u672B\u624D\u6709\u6548\u3002\u7403\u961F\u5468\u672B\u90FD\u5728\u5916\u9762\u8E22\u7403\u3002"],
-  ["\u52A9\u6559\u7684\u4E00\u5F20\u7B7E\u540D\u7167", "\u52A9\u6559\u8BA4\u771F\u95EE\u4E86\u4E00\u53E5\uFF0C\u80FD\u4E0D\u80FD\u518D\u529E\u4E00\u6B21\u3002"],
-  ["\u91C7\u8BBF\u65F6\u7B2C\u4E00\u4E2A\u56DE\u7B54\u95EE\u9898\u7684\u8D44\u683C", "\u8BB0\u8005\u4EEC\u4E00\u5B57\u6392\u5F00\uFF0C\u7B2C\u4E00\u53E5\u5C31\u662F\u600E\u4E48\u770B\u5F85\u6559\u7EC3\u7684\u7528\u4EBA\u3002"],
-  ["\u4E00\u5F20\u6E38\u620F\u5385\u7684\u5E74\u5361", "\u5361\u80CC\u9762\u8FD8\u5199\u7740\u7981\u6B62\u5728\u4E0A\u73ED\u65F6\u95F4\u4F7F\u7528\u3002"],
-  ["\u7403\u8FF7\u5546\u5E97\u7684\u516B\u6298\u5361", "\u8001\u677F\u8BF4\u7EAA\u5FF5\u7403\u8863\u9664\u5916\u3002\u5E97\u91CC\u76EE\u524D\u53EA\u5356\u7EAA\u5FF5\u7403\u8863\u3002"],
-  ["\u7403\u961F\u552F\u4E00\u4E00\u53F0\u7B4B\u819C\u67AA\u7684\u4F18\u5148\u4F7F\u7528\u6743", "\u961F\u533B\u6B63\u5230\u5904\u627E\u90A3\u53F0\u673A\u5668\u3002"],
-  ["\u9009\u62E9\u8BAD\u7EC3\u7ED3\u675F\u97F3\u4E50\u7684\u6743\u5229", "\u97F3\u54CD\u8FD8\u5728\u7EF4\u4FEE\u3002"],
-  ["\u7403\u961F\u51B0\u7BB1\u6700\u540E\u4E00\u683C", "\u961F\u52A1\u8BF4\u51B0\u7BB1\u660E\u5929\u9664\u971C\u3002"],
-  ["\u95E8\u53E3\u5496\u5561\u8F66\u7684\u4EE3\u91D1\u5238", "\u4EE3\u91D1\u5238\u521A\u597D\u591F\u4ED8\u7EB8\u676F\u7684\u94B1\u3002"],
-  ["\u4FF1\u4E50\u90E8\u9876\u697C\u505C\u8F66\u4F4D", "\u4E0A\u9876\u697C\u7684\u7535\u68AF\u574F\u4E86\u3002"],
-  ["\u65B0\u95FB\u53D1\u5E03\u5385\u7B2C\u4E00\u6392\u7684\u5EA7\u6905", "\u8463\u4E8B\u957F\u8BF4\u53EF\u4EE5\u5750\uFF0C\u4E0D\u80FD\u642C\u8D70\u3002"],
-  ["\u4E00\u5F20\u53CC\u4EBA\u7535\u5F71\u7968", "\u7535\u5F71\u8BB2\u7684\u662F\u52A0\u65F6\u8D5B\uFF0C\u65F6\u957F\u4E09\u4E2A\u5C0F\u65F6\u3002"],
-  ["\u4E00\u5757\u523B\u7740\u7B2C\u4E00\u540D\u7684\u5956\u724C", "\u7FFB\u8FC7\u6765\u624D\u770B\u89C1\u80CC\u9762\u523B\u7740\u201C\u793E\u533A\u4EB2\u5B50\u7EC4\u201D\u3002"],
-  ["\u5927\u5DF4\u4E0A\u7684\u5145\u7535\u63D2\u5EA7", "\u53F8\u673A\u5DF2\u7ECF\u5728\u4E0A\u9762\u63D2\u4E86\u5BFC\u822A\u4EEA\u3002"],
-  ["\u5168\u961F\u5408\u7167\u7684\u6B63\u4E2D\u95F4\u4F4D\u7F6E", "\u6444\u5F71\u5E08\u63D0\u9192\uFF0C\u6B63\u4E2D\u95F4\u901A\u5E38\u8E72\u7740\u5409\u7965\u7269\u3002"],
-  ["\u7403\u7AE5\u4EEC\u6295\u7968\u9009\u51FA\u7684\u795E\u79D8\u5927\u5956", "\u4E00\u5305\u6050\u9F99\u8D34\u7EB8\uFF0C\u8FD8\u662F\u62C6\u8FC7\u5C01\u7684\u3002"],
-  ["\u4E00\u53CC\u5B9A\u5236\u62D6\u978B", "\u978B\u5E95\u5370\u7740\u7403\u961F\u961F\u5FBD\uFF0C\u8D70\u8FC7\u6E7F\u5730\u5168\u662F\u8BC1\u636E\u3002"],
-  ["\u961F\u91CC\u6700\u5BBD\u7684\u8863\u67DC", "\u8863\u67DC\u91CC\u6709\u4E00\u6839\u4E0D\u80FD\u62C6\u7684\u627F\u91CD\u67F1\u3002"],
-  ["\u8FDB\u573A\u97F3\u4E50\u7684\u5341\u79D2\u72EC\u594F", "\u4E50\u5668\u7531\u7403\u8FF7\u4F1A\u63D0\u4F9B\uFF0C\u53EA\u6709\u9523\u3002"],
-  ["\u9910\u5385\u6A71\u7A97\u91CC\u90A3\u53EA\u70E4\u9E21", "\u53A8\u5E08\u8BF4\u90A3\u53EA\u662F\u6A21\u578B\u3002"],
-  ["\u9152\u5E97\u623F\u95F4\u5347\u7EA7\u5238", "\u5347\u7EA7\u4E4B\u540E\u80FD\u6B63\u5BF9\u8BAD\u7EC3\u573A\uFF0C\u6559\u7EC3\u4E5F\u80FD\u770B\u89C1\u7A97\u6237\u3002"]
-];
-function festival(C, a, z) {
-  let { F, name: N, rnd, P, D, rel: rel2, take: take2, remember: remember2 } = C, h = C.side(a, "joker", [z]), judge = weight([F.assistant], (i) => rnd("judge" + i) + P(i).duty * 0.15), [title, task, unit, skill, extra] = take2(games2, "game", (v) => v[0], 10), [prize, tail] = take2(prizes, "prize", (v) => v[0], 10);
-  remember2("game", title), remember2("prize", prize);
-  let field = [a, z];
-  P(h).firm > 0 && rnd("third") < 0.56 && field.push(h);
-  let x = N(a), u = N(judge), j = F.jobs[judge] + u, results = field.map((i) => {
-    let p = P(i), confidence = p.firm + p.direct, n = Math.max(0, Math.min(9, Math.floor(rnd("result" + i) * 7 + 1 + p.duty * 0.33 + confidence * 0.21))), bid = Math.min(10, Math.max(1, Math.round(5 + confidence + 3 * rnd("bid" + i))));
-    return { i, n, bid, show: bid > n + 3 };
-  }).sort((l, r) => r.n - l.n), top = results[0], second = results[1], low = results.at(-1), lines = [], effects2 = [], disputed = top.n === second.n, obsessed = P(low.i).firm > 1;
-  if (lines.push(field.map(N).join("\u3001") + "\u8981\u6BD4" + skill + "\uFF0C\u9879\u76EE\u662F" + task + "\u3002\u5956\u54C1\u662F" + prize + "\u3002"), rnd("rule") > 0.55 && lines.push(say(judge, extra + "\u3002")), results.some((t) => t.show)) {
-    let brag = results.find((t) => t.show);
-    lines.push(N(brag.i) + "\u8D5B\u524D\u8BF4\u81F3\u5C11\u80FD\u62FF\u4E0B" + brag.bid + unit + "\u3002");
-  }
-  lines.push(j + "\u62A5\u51FA\u6210\u7EE9\u3002" + results.map((v) => N(v.i) + " " + v.n + unit).join("\uFF0C") + "\u3002");
-  let result;
-  disputed ? P(judge).firm > 0 ? (result = "withhold", lines.push("\u5E76\u5217\u7B2C\u4E00\u3002" + u + "\u5BA3\u5E03\u62E9\u65E5\u91CD\u8D5B\uFF0C\u5956\u54C1\u5148\u7531\u4ED6\u4FDD\u7BA1\u3002")) : (result = "share", lines.push("\u5E76\u5217\u7B2C\u4E00\u3002\u51E0\u4E2A\u4EBA\u5F97\u81EA\u5DF1\u5546\u91CF\u600E\u4E48\u5206\u3002"), effects2.push([top.i, second.i, 1])) : obsessed && rel2(top.i, low.i) < 0 && rnd("challenge") < 0.6 ? (result = "protest", lines.push(say(low.i, "\u6211\u7533\u8BF7\u91CD\u8D5B\u3002\u88C1\u5224\u8DDF\u4ED6\u8BA4\u8BC6\u3002"), say(judge, "\u6211\u8DDF\u4F60\u4E5F\u8BA4\u8BC6\u3002")), effects2.push([judge, low.i, -1])) : P(top.i).care > 1 && rel2(top.i, low.i) > 0 ? (result = "gift", lines.push(N(top.i) + "\u8D62\u4E86\uFF0C\u5374\u628A\u5956\u54C1\u585E\u7ED9\u4E86\u6700\u540E\u4E00\u540D\u3002"), effects2.push([top.i, low.i, 1])) : (result = "win", lines.push(N(top.i) + "\u62FF\u4E86\u7B2C\u4E00\u3002")), lines.push(tail);
-  let audit = { mode: "game", shape: "play/" + skill + "/" + result, a, z, base: title, official: judge };
-  return D.briefs.push(audit), mark(C, title, a, z), { a, b: z, key: title, title, recall: "", lines, family: "short", effects0: effects2, choices: [], participants: [...field, judge], audit, fixture: F.clubs[F.team], stamp: "\u7B2C" + F.y + "\u5B63 \xB7 \u573A\u5916", date: C.date };
-}
-
-// src/game/competition/chapters.js
-function roll(s2) {
-  let z = 2166136261;
-  for (let c of s2) z = Math.imul(z ^ c.charCodeAt(0), 16777619);
-  return (z >>> 0) / 4294967296;
-}
-function book() {
-  return { round: 0, people: {}, seen: {}, role: {}, draft: [], year: 0 };
-}
-var pos = ["\u95E8\u5C06", "\u540E\u536B", "\u4E2D\u573A", "\u524D\u950B"];
-function begin(b, F) {
-  let { y, team: team2, squad, drafts, names: names2 } = F;
-  if (b.year !== y) {
-    b.year = y, b.count = 0, b.tones = [], b.leads = [], b.games = [], b.lastYear = b.inYear || {}, b.inYear = {}, b.lastPick = -9;
-    for (let [id2, row2] of Object.entries(squad)) {
-      let p = b.people[id2] ??= { name: names2[id2], years: [], matches: 0, g: 0, a: 0, finals: [], dry: 0, apps: [], last: 0 };
-      p.name = names2[id2], p.lastYearApps = p.last === y - 1 ? b.lastYear[id2]?.matches : 0, p.lastYearGoals = b.lastYear[id2]?.g, row2[0] === team2 && (p.last !== y - 1 && (p.apps = [], p.dry = 0), p.last = y, p.years.push(y), b.inYear[id2] = { matches: 0, g: 0, a: 0 });
-    }
-    for (let [a, ...other] of drafts) for (let id2 of other)
-      squad[a]?.[0] === team2 && squad[id2] && squad[id2][0] !== team2 && squad[id2][1] === squad[a][1] && b.draft.push({ y, a, id: id2, to: squad[id2][0], role: pos[squad[a][1]] });
-    b.draft = b.draft.filter((q) => y - q.y <= 12);
-  }
-}
-function readDate(b, F, m) {
-  begin(b, F);
-  let { y, team: team2, squad, names: names2, clubs: clubs2, seed, assistant, chair, fan, acts } = F, { r, kind, date, g: [gf, ga], op, us, them } = m, league2 = kind === "league", final2 = !league2 && r === 3, P = (id2) => b.people[id2], N = (id2) => P(id2)?.name || names2[id2], club2 = clubs2[team2], rival = clubs2[op], fixture = club2 + " " + gf + "\u6BD4" + ga + " " + rival, stamp2 = "\u7B2C" + y + "\u5B63 \xB7 " + (league2 ? "\u8054\u8D5B\u7B2C" + r + "\u8F6E" : ["\u676F\u8D5B\u8D44\u683C\u8D5B", "\u676F\u8D5B\u516B\u5F3A", "\u676F\u8D5B\u534A\u51B3\u8D5B", "\u676F\u8D5B\u51B3\u8D5B"][r]), g = (id2) => us.find((t) => t[0] === id2)?.[1] || 0, played = (id2) => us.some((t) => t[0] === id2), people = Object.keys(squad).filter((a) => squad[a][0] === team2), age2 = (a) => squad[a][2], role = (a) => squad[a][1], I = (id2) => b.inYear[id2] ??= { matches: 0, g: 0, a: 0 }, random2 = (key2) => roll([key2, y, team2, seed].join("/"));
-  b.round++;
-  for (let id2 of people) {
-    let p = P(id2), line = us.find((t) => t[0] === id2);
-    if (p.apps = p.apps.slice(-6).concat(!!line), !!line) {
-      for (let item of [p, I(id2)])
-        item.matches++, item.g += line[1], item.a += line[2];
-      p.priorDry = p.dry, p.dry = line[1] ? 0 : p.dry + 1;
-    }
-  }
-  let past = b.games.slice();
-  b.games.push({ r, kind, op, gf, ga, date, keeper: us.find((t) => squad[t[0]]?.[1] === 0)?.[0] });
-  let won = gf > ga || gf === ga && m.pen === team2, loss = gf < ga || gf === ga && m.pen != null && m.pen !== team2, firstKeeper = b.games.at(-1).keeper, recent = acts.filter((e) => e.y === y && e.d <= date);
-  final2 && loss && firstKeeper && P(firstKeeper).finals.push(y);
-  for (let [a, n] of us) if (n && P(a)) {
-    let p = P(a);
-    p.lastGoal = p.goalRound, p.goalRound = b.round, p.oldOpp = p.opponents || {}, p.opponents = { ...p.oldOpp, [op]: { y } };
-  }
-  let payoff2 = b.open;
-  if (b.open = null, payoff2) {
-    let { key: key2, a, j } = payoff2, x = N(a), text = "", sign2 = 0;
-    if (key2 === "console") {
-      let [u, v] = payoff2.pred;
-      text = "\u52A9\u6559\u62C6\u5F00\u7EB8\u6761\u3002\u6E38\u620F\u91CC\u662F" + u + "\u6BD4" + v + "\uFF0C\u672C\u573A\u662F" + gf + "\u6BD4" + ga + "\u3002", u === gf && v === ga ? text += x + "\u6838\u4E86\u4E24\u904D\uFF0C\u62AC\u5934\u95EE\u4F60\uFF1A\u201C\u90A3\u2026\u2026\u6211\u80FD\u9886\u4E24\u4EFD\u5DE5\u8D44\u5417\uFF1F\u201D" : j === 1 && g(a) ? text += x + "\u4ECA\u5929\u8FDB\u4E86" + g(a) + "\u7403\u3002\u4ED6\u628A\u638C\u673A\u5012\u6263\u5728\u684C\u4E0A\uFF1A\u201C\u6559\u7EC3\uFF0C\u60A8\u6BD4\u6211\u4F1A\u7528\u6211\u3002\u201D" : !played(a) && j === 1 ? text += "\u6E38\u620F\u548C\u73B0\u5B9E\u90FD\u6CA1\u8BA9\u4ED6\u4E0A\u573A\u3002" + x + "\u628A\u638C\u673A\u63A8\u7ED9\u4F60\uFF1A\u201C\u8981\u4E0D\uFF0C\u60A8\u66FF\u6211\u8DDF\u90A3\u4E2A\u6559\u7EC3\u8C08\u8C08\uFF1F\u201D" : played(a) ? g(a) ? text += x + "\u5728\u81EA\u5DF1\u7684\u8FDB\u7403\u6570\u4E0B\u9762\u753B\u4E86\u4E2A\u5708\uFF1A\u201C\u6BD4\u5206\u662F\u731C\u9519\u4E86\u3002\u7528\u4EBA\u6CA1\u9519\u5427\uFF1F\u201D" : text += x + "\u9ED8\u9ED8\u6309\u4E86\u91CD\u5F00\u3002" + assistant + "\u62E6\u4F4F\u4ED6\uFF1A\u201C\u5148\u628A\u4E3B\u6559\u7EC3\u8058\u56DE\u6765\u3002\u201D" : text += "\u73B0\u5B9E\u91CC\u4ED6\u6CA1\u4E0A\u573A\u3002\u6E38\u620F\u91CC\u4ED6\u8FDE\u591C\u7ED9\u81EA\u5DF1\u529E\u4E86\u8F6C\u4F1A\uFF1A\u201C\u6559\u7EC3\uFF0C\u73B0\u5728\u60A8\u8981\u4E0D\u8981\u8BFB\u6863\uFF1F\u201D", sign2 = played(a) ? 1 : 0;
-    } else key2 === "barber" ? text = g(a) ? j === 0 ? "\u4ED6\u8FDB\u4E86" + g(a) + "\u4E2A\u3002\u4F60\u521A\u5750\u4E0A\u7406\u53D1\u6905\uFF0C" + x + "\u5C31\u6458\u4E86\u5E3D\u5B50\u3002\u7406\u53D1\u5E08\u770B\u4E00\u773C\u4ED6\u7684\u5149\u5934\uFF1A\u201C\u548C\u4ED6\u4E00\u6837\uFF1F\u90A3\u6211\u628A\u955C\u5B50\u4E5F\u8F6C\u8FC7\u53BB\u5427\u3002\u201D" : "\u4ED6\u8FDB\u4E86" + g(a) + "\u4E2A\u3002\u7406\u53D1\u5E97\u521A\u5F00\u95E8\uFF0C\u961F\u53CB\u5DF2\u7ECF\u62FF\u7740\u6BD4\u8D5B\u8BB0\u5F55\uFF0C\u6765\u6570\u4F60\u5934\u4E0A\u8BE5\u5243\u51E0\u9053\u6760\u4E86\u3002" : played(a) ? "\u4F60\u4FDD\u4F4F\u4E86\u5934\u53D1\u3002" + x + "\u628A\u9884\u7EA6\u5355\u63E3\u8FDB\u515C\u91CC\uFF1A\u201C\u6559\u7EC3\uFF0C\u4E0B\u6B21\u6211\u518D\u62FF\u8FD9\u5F20\u5355\u5B50\u627E\u60A8\uFF0C\u522B\u88C5\u4E0D\u8BA4\u8BC6\u6211\u554A\u3002\u201D" : "\u8FD9\u573A" + x + "\u6CA1\u4E0A\u3002\u7406\u53D1\u5E08\u628A\u4E24\u5F20\u9884\u7EA6\u5355\u6495\u4E86\uFF1A\u201C\u8E22\u4E0D\u4E0A\u53EF\u4E0D\u80FD\u7B97\u4F60\u8F93\u3002\u201D" : key2 === "eggs" ? text = ga === 0 ? j === 0 ? "\u9762\u9986\u8001\u677F\u6253\u6765\u7535\u8BDD\uFF1A\u201C\u60A8\u8BF4\u9E21\u86CB\u7B97\u60A8\u7684\u3002\u521A\u624D\u5BA2\u961F\u7403\u8FF7\u4E5F\u62FF\u7740\u4F1A\u5458\u8BC1\u6765\u4E86\uFF0C\u54B1\u4EEC\u8BA4\u5417\uFF1F\u201D" : "\u9762\u9986\u7684\u6D77\u62A5\u4E0A\uFF0C\u95E8\u5C06\u62B1\u7740\u7403\uFF0C\u8001\u677F\u62B1\u7740\u4E00\u7B50\u9E21\u86CB\u3002\u4E24\u4E2A\u4EBA\u5934\u9876\u540C\u4E00\u884C\u5B57\u2014\u2014\u4ECA\u5929\u4E00\u4E2A\u90FD\u6CA1\u6F0F\u3002" : "\u7403\u961F\u4E22\u4E86" + ga + "\u7403\u3002\u9762\u9986\u6CA1\u6302\u5E86\u795D\u6D77\u62A5\u3002\u95E8\u5C06\u7897\u91CC\u5374\u6709\u4E24\u4E2A\u86CB\uFF0C\u8001\u677F\u8BF4\uFF1A\u201C\u4E00\u4E2A\u7B97\u6211\u7684\uFF0C\u4E00\u4E2A\u7B97\u4F60\u6559\u7EC3\u7684\u3002\u201D" : key2 === "mascot" ? text = m.rank === 1 ? j === 0 ? "\u8463\u4E8B\u957F" + chair + "\u6458\u4E0B\u5409\u7965\u7269\u5934\u5957\uFF0C\u773C\u955C\u5168\u662F\u96FE\u3002\u201C\u8FD8\u6709\u591A\u8FDC\uFF1F\u201D\u4F60\u6CA1\u544A\u8BC9\u4ED6\uFF0C\u961F\u5458\u4EEC\u5DF2\u7ECF\u628A\u7EC8\u70B9\u7EBF\u5F80\u540E\u632A\u4E86\u4E24\u6B21\u3002" : "\u51A0\u519B\u5E86\u5178\u4E0A\uFF0C\u8463\u4E8B\u957F\u8001\u8001\u5B9E\u5B9E\u7A7F\u4E0A\u4E86\u5409\u7965\u7269\u670D\u3002\u4F60\u521A\u62FF\u8D77\u8BDD\u7B52\uFF0C\u91CC\u9762\u4F20\u6765\u4E00\u53E5\uFF1A\u201C\u5148\u5E2E\u6211\u62C9\u4E00\u4E0B\u80CC\u540E\u7684\u62C9\u94FE\u3002\u201D" : "\u8054\u8D5B\u6700\u7EC8\u7B2C" + m.rank + "\u3002\u8463\u4E8B\u957F\u628A\u5409\u7965\u7269\u670D\u8FD8\u7ED9\u4E86\u961F\u52A1\u3002\u7B2C\u4E8C\u5929\uFF0C\u8863\u67B6\u4E0A\u591A\u4E86\u4E00\u5F20\u5E72\u6D17\u5355\uFF0C\u80CC\u9762\u662F\u4ED6\u7684\u5B57\uFF1A\u201C\u522B\u9000\uFF0C\u7559\u7740\u3002\u201D" : key2 === "voice" ? text = g(a) ? j === 0 ? "\u8FDB\u7403\u540E\uFF0C\u5988\u5988\u63E1\u4F4F\u8BDD\u7B52\uFF0C\u558A\u4E86\u4E00\u58F0\u4ED6\u7684\u5C0F\u540D\u3002\u6EE1\u573A\u7403\u8FF7\u5934\u4E00\u56DE\u77E5\u9053\uFF0C\u539F\u6765" + x + "\u8FD8\u53EB\u201C\u5C0F\u6EE1\u201D\u3002" : "\u4ED6\u8FDB\u7403\u4E86\u3002\u8BDD\u7B52\u9012\u5230\u624B\u91CC\uFF0C\u8001\u961F\u53CB\u53EA\u5FF5\u4E86\u4ED6\u7684\u59D3\u3002\u5269\u4E0B\u7684\u5B57\uFF0C\u5168\u8BA9\u770B\u53F0\u558A\u5B8C\u4E86\u3002" : "\u4ED6\u6CA1\u8FDB\u7403\u3002\u6563\u573A\u4EE5\u540E\uFF0C" + (j === 0 ? "\u5988\u5988" : "\u8001\u961F\u53CB") + "\u4E00\u4E2A\u4EBA\u8D70\u8FDB\u5E7F\u64AD\u5BA4\u3002\u7A7A\u8361\u8361\u7684\u770B\u53F0\u542C\u89C1\u4E86\u4E00\u6B21\u8FDF\u5230\u7684\u62A5\u5E55\uFF1A\u201C\u8C22\u8C22\u4F60\uFF0C" + x + "\u3002\u201D" : key2 === "rain" ? text = won ? "\u5B69\u5B50\u5728\u8F66\u95E8\u53E3\u63A5\u8FC7" + (j ? "\u7B7E\u6EE1\u540D\u5B57\u7684" : "\u90A3\u628A\u9EC4\u8272\u7684") + "\u4F1E\u3002\u7238\u7238\u8BF4\u8FD9\u6B21\u4E0D\u7528\u7B49\u4E0B\u96E8\u4E86\u3002\u201C\u4ED6\u628A\u4E0B\u573A\u7968\u4E5F\u4E70\u4E86\u3002\u201D" : "\u7EC8\u573A\u540E\uFF0C" + x + "\u8D70\u51FA\u53BB\u8FD8\u4F1E\u3002\u5C0F\u7403\u8FF7\u6446\u6446\u624B\uFF1A\u201C\u518D\u501F\u4F60\u4E00\u573A\u3002\u4E0B\u56DE\u8D62\u4E86\u4F60\u518D\u8FD8\u3002\u201D" : key2 === "bus" ? text = gf > 0 ? j ? "\u961F\u6B4C\u6309\u7EA6\u5B9A\u653E\u4E86" + gf + "\u904D\u3002\u53F8\u673A\u628A\u97F3\u91CF\u8C03\u5230\u6700\u5C0F\uFF0C\u540E\u6392\u8FD8\u662F\u9F50\u58F0\u5531\u5B8C\u4E86\u6700\u540E\u4E00\u53E5\u3002" : "\u5927\u5DF4\u8FD8\u6CA1\u53D1\u52A8\uFF0C\u53F8\u673A\u5DF2\u7ECF\u628A\u6B4C\u5531\u5B8C\u4E86\u3002" + x + "\u62B1\u7740\u5409\u4ED6\u95EE\uFF1A\u201C\u60A8\u628A\u6211\u4EEC\u90A3\u6BB5\u4E5F\u5531\u4E86\uFF0C\u6211\u4EEC\u5E72\u4EC0\u4E48\uFF1F\u201D" : "\u7403\u961F\u6CA1\u8FDB\u7403\u3002\u56DE\u7A0B\u8F66\u91CC\u6CA1\u4EBA\u5F00\u53E3\uFF0C\u53F8\u673A\u8F7B\u8F7B\u54FC\u4E86\u4E00\u53E5\u3002\u6700\u540E\u4E00\u6392\u5148\u63A5\u4E0A\u4E86\u7B2C\u4E8C\u53E5\u3002" : key2 === "gloves" && (text = firstKeeper === a ? ga === 0 ? "\u4ED6\u628A\u624B\u5957\u7FFB\u8FC7\u6765\uFF0C\u638C\u5FC3\u5199\u7740\u961F\u53CB\u7684\u540D\u5B57\u3002\u201C\u7B97\u4ED6\u4E5F\u5B88\u4E86\u4E00\u573A\u3002\u201D" : "\u4ED6\u628A\u624B\u5957\u6D17\u5E72\u51C0\u8FD8\u4E86\u56DE\u53BB\u3002\u201C\u7403\u662F\u6211\u4E22\u7684\uFF0C\u624B\u5957\u6CA1\u95EE\u9898\u3002\u201D" : x + "\u8FD9\u573A\u6CA1\u4E0A\u3002\u4ED6\u628A\u624B\u5957\u8FD8\u56DE\u53BB\uFF0C\u76D2\u5B50\u91CC\u591A\u4E86\u4E00\u5F20\u5B57\u6761\u3002\u201C\u4ECA\u5929\u5750\u5728\u4E0B\u9762\uFF0C\u6211\u624D\u77E5\u9053\u4F60\u6BCF\u6B21\u770B\u7740\u6211\u5B88\u95E8\u6709\u591A\u7740\u6025\u3002\u201D");
-    if (!text) throw Error("Missing outcome " + key2);
-    return { follow: payoff2.id, fixture, stamp: stamp2, date, text, sign: sign2 };
-  }
-  return produce(b, F, m, fixture, stamp2);
-}
-function settle(b, e, j, id2, seed) {
-  if (e.family) return direct(b, e, j, id2);
-  e.later && (b.open = { id: id2, key: e.key, a: e.a, j, pred: [0, 1].map((i) => Math.floor(roll([i, seed, e.y, e.date, e.a, j].join("|")) * 4)) });
+function dismissAgendaStage(L, s2, id2) {
+  let e = L?.stage;
+  if (!e || e.id !== id2) throw Error("\u6545\u4E8B\u8FDB\u5EA6\u5DF2\u66F4\u65B0");
+  return e.answer = "\u77E5\u9053\u4E86", e.result = applyChoice(L, s2, e, 0), delete e.payload, L.serial++, L.history.push(e), L.stage = null, e;
 }
 
 // src/game/competition/life-game.js
-var next = (s2) => s2.weeks.find((w) => !w.games.length || w.games.some((f) => f.away !== null && !f.result));
+var next = (s2) => s2.weeks.find((w) => !w.games.length || w.games.some((f) => f.away !== null && !f.result)), mine2 = (s2, w) => w?.games.find((f) => !f.result && f.away !== null && [f.home, f.away].includes(s2.club));
 function blocked(s2) {
   return !!(s2.life?.stage || s2.life?.queue?.length || s2.life?.note);
 }
-var mine2 = (s2, w) => w?.games.find((f) => !f.result && f.away !== null && [f.home, f.away].includes(s2.club));
 function ready(s2) {
-  let L = s2.life ??= createLife();
-  L.focus = s2.club, L.queue ??= [], L.H ??= {}, L.badges ??= [], prepareLife(L, s2);
-  let ids = s2.world.clubs[s2.club].shirts;
-  for (let p of roster(s2, s2.club)) {
-    let h = L.H[p.id];
-    if (!h || h.year !== s2.season) {
-      let gone = h?.year === s2.season - 1 ? h.friends?.find((id2) => !ids.includes(id2)) : null;
-      L.H[p.id] = { year: s2.season, gone, last: [], prevGoals: 0, latest: -99, streak: 0, dry: 0, now: { played: 0, goals: 0 } };
-    }
-  }
-  return L.year !== s2.season && (L.badges = [], L.year = s2.season, L.today = Math.max(-1, s2.day), s2.day === 0 && !s2.prepared && (L.today = -1), reviewLife(L, s2)), L;
+  let L = s2.life;
+  return (!L || L.v !== 2) && (L = s2.life = createAgendaLife()), ensureStaffEntities(s2, L), L.year !== s2.season && startSeasonLife(L, s2), L;
 }
 function advanceLife(s2, w) {
   if (blocked(s2)) return !1;
-  let L = ready(s2);
-  for (let id2 of L.open.slice()) {
-    let e = L.history[id2 - 1];
-    s2.world.clubs[s2.club].shirts.includes(e.a) || (e.follow = "\u7403\u5458\u5DF2\u79BB\u961F\uFF0C\u7EA6\u5B9A\u7EC8\u6B62\u3002", L.open = L.open.filter((v) => v !== id2), delete L.people[e.a].chance);
-  }
+  let L = ready(s2), ids = s2.world.clubs[s2.club].shirts;
+  for (let ag of L.agendas || [])
+    if (!ag.done && !ids.includes(ag.a)) {
+      let ev = L.history[ag.stage1EventId - 1];
+      ev && !ev.follow && (ev.follow = "\u7403\u5458\u5DF2\u79BB\u961F\uFF0C\u7EA6\u5B9A\u7EC8\u6B62\u3002"), ag.done = !0;
+    }
   for (; L.today < matchDay(w); )
-    if (dayLife(L, s2, ++L.today, L.H, null), L.queue.length || brief(s2, L.today))
+    if (L.today++, stepAgendaDay(L, s2, L.today), L.queue.length || L.stage)
       return s2.day = L.today, !1;
   return !0;
 }
 function response(s2, id2, j) {
-  let L = s2.life;
-  if (!L || L.note || L.queue[0]?.id !== id2 || !Number.isInteger(j) || !L.queue[0].choices[j]) throw Error("\u8BE5\u51B3\u5B9A\u5DF2\u66F4\u65B0");
-  let e = L.queue.shift();
-  answerLife(L, s2, e, j), L.note = e.id;
+  let L = ready(s2);
+  answerAgendaEvent(L, s2, id2, j);
+}
+function resolveChapter(s2, id2, j) {
+  let L = ready(s2);
+  dismissAgendaStage(L, s2, id2, j);
 }
 function checkEligible(s2, w, f) {
-  if (!s2.life || ![f.home, f.away].includes(s2.club)) return;
+  if (![f.home, f.away].includes(s2.club)) return;
   let L = ready(s2);
-  L.elig = Object.fromEntries(s2.world.clubs[s2.club].shirts.map((a) => [a, !banById(s2, w.kind, a)]));
+  onBeforeMatch(L, s2, w, f);
 }
 function finishFixture(s2, w, f) {
-  if (!s2.life || ![f.home, f.away].includes(s2.club)) return;
-  let L = s2.life, c = s2.club, played = f.lineups[c], opponent = s2.world.clubs[f.home === c ? f.away : f.home].name;
-  for (let p of roster(s2, c)) {
-    let a = p.id, h = L.H[a], row2 = played.find((v) => v[0] === a);
-    h && (row2 ? (h.now.played++, h.now.goals += row2[1], h.prevGoals = row2[1], h.latest = matchDay(w), h.oppo = opponent, h.lastScoringGap = h.dry, h.dry = row2[1] ? 0 : h.dry + 1, h.streak++) : h.streak = 0, L.elig[a] && (h.last = [...h.last, { g: !!row2 }].slice(-5)));
-  }
-  let watch = [...L.open];
-  afterMatch(L, s2, c, f, matchDay(w)), L.badges = watch.filter((id2) => !L.open.includes(id2));
+  if (![f.home, f.away].includes(s2.club)) return;
+  let L = ready(s2);
+  onAfterMatch(L, s2, w, f, null);
+}
+function chapters(s2, w, rows) {
+  let L = s2.life;
+  if (!L || L.v !== 2 || s2.trialLife) return;
+  let c = s2.club, f = w.games.find((g) => g.away !== null && g.result && [g.home, g.away].includes(c));
+  if (!f || !L.recentMatches?.length) return;
+  let last = L.recentMatches.at(-1);
+  last && last.id === f.id && rows && (last.rank = rows.findIndex((v) => v.club === c) + 1);
 }
 function endLifeYear(s2) {
   let L = s2.life;
-  if (!L) return;
-  let ids = s2.world.clubs[s2.club].shirts;
-  L.badges.push(...L.open), closeLife(L, s2);
-  for (let a of ids) {
-    let A = L.people[a];
-    L.H[a] && (L.H[a].friends = friends(s2, a, s2.club).map((p) => p.id)), A?.release?.club === s2.club && A.release.end <= s2.season && (s2.world.contracts[a].leaveAtEnd = !0, delete A.release);
-  }
+  !L || L.v !== 2 || endSeasonLife(L, s2);
 }
 function plans(s2) {
-  let L = s2.life, w = next(s2), f = mine2(s2, w), t = s2.world.clubs[s2.club];
-  if (!L) return [];
-  let activeStarters = (w && s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.starters : s2.plan.starters) || [];
-  return L.open.map((id2) => L.history[id2 - 1]).filter((e) => e.k === "\u673A\u4F1A" || e.k === "\u5A5A\u793C" && e.leave).map((e) => {
-    let inClub = t.shirts.includes(e.a), n = inClub ? shirtOf(s2, s2.club, e.a) : 0, out = e.k === "\u5A5A\u793C", held = !!(f && inClub && banById(s2, w.kind, e.a)), starter = activeStarters.includes(e.a), can = !!(f && s2.prepared === w.kind + "-" + w.round), message2 = inClub ? out ? "\u5A5A\u793C\u8BF7\u5047\uFF0C\u7F3A\u5E2D\u672C\u573A" : f ? held ? "\u672C\u573A\u4E0D\u53EF\u51FA\u573A\uFF0C\u671F\u9650\u987A\u5EF6" : starter ? "\u5DF2\u6392\u5165\u9996\u53D1\uFF0C\u8D5B\u540E\u6838\u5BF9" : "\u5C1A\u672A\u9996\u53D1\uFF0C\u66FF\u8865\u5B9E\u9645\u767B\u573A\u4E5F\u7B97" : "\u7B49\u5F85\u4E0B\u4E00\u573A\u672C\u961F\u6BD4\u8D5B" : "\u5DF2\u79BB\u961F", final2 = e.left === 1 && !held && !starter && !out && can;
-    return { id: e.id, a: e.a, n, name: L.people[e.a].name, final: final2, out, message: message2, starter, held, left: e.left };
-  });
+  let L = s2.life;
+  if (!L || L.v !== 2) return [];
+  let w = next(s2), f = mine2(s2, w), t = s2.world.clubs[s2.club], activeStarters = (w && s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.starters : s2.plan.starters) || [], can = !!(f && s2.prepared === w.kind + "-" + w.round), out = [];
+  for (let ag of L.agendas || []) {
+    if (ag.done || ag.type !== "seat_fight" || ag.policy !== "promise" || ag.stage !== 1 || ag.settledDay != null) continue;
+    let inClub = t.shirts.includes(ag.a), n = inClub ? shirtOf(s2, s2.club, ag.a) : 0, held = !!(f && inClub && banById(s2, w.kind, ag.a)), starter = activeStarters.includes(ag.a), left = ag.awaitingMatches, message2 = inClub ? f ? held ? "\u672C\u573A\u4E0D\u53EF\u51FA\u573A\uFF0C\u671F\u9650\u987A\u5EF6" : starter ? "\u5DF2\u6392\u5165\u9996\u53D1\uFF0C\u8D5B\u540E\u6838\u5BF9" : "\u5C1A\u672A\u9996\u53D1\uFF0C\u66FF\u8865\u5B9E\u9645\u767B\u573A\u4E5F\u7B97" : "\u7B49\u5F85\u4E0B\u4E00\u573A\u672C\u961F\u6BD4\u8D5B" : "\u5DF2\u79BB\u961F", final2 = left === 1 && !held && !starter && can;
+    out.push({ id: ag.stage1EventId, a: ag.a, n, name: L.people[ag.a]?.name || s2.world.people[ag.a]?.name || ag.a, final: final2, out: !1, message: message2, starter, held, left });
+  }
+  for (let [uid, fid] of Object.entries(L.outForMatch || {}))
+    !f || fid !== f.id || out.push({ id: 0, a: uid, n: shirtOf(s2, s2.club, uid) || 0, name: L.people[uid]?.name || s2.world.people[uid]?.name || uid, final: !1, out: !0, message: "\u5A5A\u793C\u8BF7\u5047\uFF0C\u7F3A\u5E2D\u672C\u573A", starter: !1, held: !0, left: 0 });
+  return out;
 }
 function validateLife(s2) {
   let L = s2.life;
-  if (L) {
-    if (!Array.isArray(L.history) || !Array.isArray(L.queue) || !Array.isArray(L.open) || !L.people || !Array.isArray(L.calls) || L.serial !== L.history.length + L.queue.length) throw Error("\u4E8B\u4EF6\u8BB0\u5F55\u4E0D\u5B8C\u6574");
-    if (L.open.some((id2) => !L.history[id2 - 1]?.track) || L.history.some((e, i) => e.id !== i + 1 || !e.answer || !e.result) || L.queue.some((e, i) => e.id !== L.history.length + i + 1 || !Array.isArray(e.choices) || e.choices.length !== 3 || !e.actors.every((id2) => L.people[id2]))) throw Error("\u4E8B\u4EF6\u8FDB\u5EA6\u4E0D\u5B8C\u6574");
+  if (L && L.v === 2) {
+    if (!Array.isArray(L.history) || !Array.isArray(L.queue) || !L.people || typeof L.serial != "number")
+      throw Error("\u4E8B\u4EF6\u8BB0\u5F55\u4E0D\u5B8C\u6574");
+    if (L.history.length !== L.serial) throw Error("\u4E8B\u4EF6\u6D41\u6C34\u53F7\u4E0D\u5B8C\u6574");
+    if (L.history.some((e, i) => e.id !== i + 1 || !e.answer || !e.result))
+      throw Error("\u4E8B\u4EF6\u5386\u53F2\u4E0D\u5B8C\u6574");
+    if (L.queue.some((e) => !Array.isArray(e.choices) || !e.choices.length))
+      throw Error("\u5F85\u51B3\u4E8B\u4EF6\u4E0D\u5B8C\u6574");
   }
-}
-function frame(s2) {
-  let L = s2.life, c = s2.club, t = s2.world.clubs[c], squad = {}, names2 = {};
-  for (let team2 of s2.world.clubs) for (let id2 of team2.shirts) {
-    let p = s2.world.people[id2];
-    p && (names2[id2] = p.name, squad[id2] = [team2.id, group(p), years(s2, p), 0, retiring(s2, p) ? 1 : 0]);
-  }
-  let assistant = t.staff[0].id, doctor = t.staff[3].id, chair = "board" + c, fan = "fans" + c;
-  return {
-    y: s2.season,
-    team: c,
-    seed: s2.world.seed,
-    clubs: s2.world.clubs.map((v) => v.name),
-    squad,
-    names: names2,
-    people: L.people,
-    coach: t.boss,
-    assistant,
-    doctor,
-    chair,
-    fan,
-    jobs: { [assistant]: "\u52A9\u6559", [doctor]: "\u961F\u533B", [chair]: "\u8463\u4E8B\u957F", [fan]: "\u7403\u8FF7\u4F1A\u4EE3\u8868" },
-    rel: (i, k) => Math.max(-2, Math.min(2, Math.round((bond(s2, i, k) - 50) / 20))),
-    drafts: s2.draftMemory || [],
-    acts: L.history.filter((v) => ["\u673A\u4F1A", "\u7269\u54C1"].includes(v.k)).map((v) => ({ y: v.year, d: v.day, k: v.k, a: v.a, b: v.b, fo: v.follow, item: v.item, fight: v.fight }))
-  };
-}
-function brief(s2, d) {
-  let L = s2.life;
-  if (d < 3 || d > 118 || !L.book || L.queue.length || L.stage) return !1;
-  let base = L.history.filter((v) => v.year === s2.season && !v.prev && !v.later).length, target2 = 16 + Math.floor(draw("count" + s2.world.seed + "/" + s2.season) * 2);
-  if (base >= target2 || d < Math.round((base + 1) * 116 / target2) - Math.floor(draw(s2.world.seed + "starts" + s2.season + base) * 4)) return !1;
-  let F = frame(s2), e = quick(L.book, F, d);
-  return e ? (stage(s2, F, e), !0) : !1;
-}
-function chapters(s2, w, rows3) {
-  let L = s2.life, c = s2.club, f = w.games.find((g) => g.away !== null && g.result && [g.home, g.away].includes(c));
-  if (!L || s2.trialLife || !f) return;
-  let op = f.home === c ? f.away : f.home, rank = rows3.findIndex((v) => v.club === c) + 1, { home: home3, away, penaltyWinner: pen } = f.result, b = L.book ??= book(), F = frame(s2), date = matchDay(w), e = readDate(b, F, {
-    date,
-    r: w.round,
-    kind: w.kind,
-    g: f.home === c ? [home3, away] : [away, home3],
-    op,
-    pen,
-    rank,
-    gap: rows3[0].pts - rows3[rank - 1].pts,
-    us: f.lineups[c],
-    them: f.lineups[op]
-  });
-  e && stage(s2, F, e);
-}
-function stage(s2, F, e) {
-  let L = s2.life, c = s2.club, t = s2.world.clubs[c], { squad, names: names2 } = F, paras = (e.lines || []).map((v) => {
-    if (typeof v == "string") return v;
-    let p = s2.world.people[v.id];
-    return { ...v, job: F.jobs[v.id], name: p?.name || L.people[v.id]?.name || names2[v.id], portrait: squad[v.id] ? p?.portrait : null };
-  });
-  if (e.follow) {
-    let q = L.history[e.follow - 1];
-    q.follow = e.fixture + "\u3002" + e.text, q.followDay = e.date, q.outcome = e.path, q.checksStory = e.chances, e.sign && change(L, s2, q, q.a, t.boss, e.sign);
-    for (let [i, k, by] of e.effects || [])
-      q.actors.includes(i) || q.actors.push(i), q.actors.includes(k) || q.actors.push(k), change(L, s2, q, i, k, by);
-    e.effects?.some(([a, b, d]) => d < 0 && [q.a, q.b].includes(a) && [q.a, q.b].includes(b)) && e.date < 115 && F.rel(q.a, q.b) <= -1 && t.shirts.includes(q.a) && t.shirts.includes(q.b) && L.calls.push({ due: e.date + 2, k: "\u7834\u51B0", parent: q.id }), L.stage = { ...e, paras };
-    return;
-  }
-  (L.lastChapter ??= {})[e.a] = s2.season * 130 + e.date;
-  let reminder = e.plan?.reminder || (e.plan?.claim ? L.people[e.a].name + "\u60F3" + e.plan.claim.first + "\u3002" + (["stake", "rescue", "swap"].includes(e.plan.mode) ? "\u5F53\u65F6\u63D0\u5230\u7684\u6761\u4EF6\u662F\u201C" + e.plan.other.do + "\u201D\u3002" : "") : e.plan?.label ? "\u9884\u6D4B\u662F\u201C" + e.plan.label + "\u201D" : e.family === "object" ? e.lines.map((v) => typeof v == "string" ? v : L.people[v.id].name + "\u8BF4\u201C" + v.text + "\u201D").slice(0, 1).join("") : ""), actors = [...new Set([e.a, e.b, t.boss, ...e.participants || [], ...e.lines.map((v) => v.id)].filter((id2) => id2 && L.people[id2]))], lines = paras.map((v) => typeof v == "string" ? v : v.name + "\uFF1A\u201C" + v.text + "\u201D");
-  L.stage = {
-    ...e,
-    reminder,
-    id: L.serial + 1,
-    k: "\u624B\u8BB0",
-    year: s2.season,
-    c,
-    day: e.date,
-    coach: t.boss,
-    actors,
-    paras,
-    lines,
-    contextText: e.recall,
-    effects: [],
-    role: "\u573A\u5916",
-    u: t.staff[0].id,
-    options: e.choices,
-    choices: e.choices.map((v) => v.text)
-  };
-}
-function resolveChapter(s2, id2, j) {
-  let L = s2.life, e = L?.stage;
-  if (!e || (e.follow || e.id) !== id2 || !Number.isInteger(j) || j < 0 || j >= Math.max(1, e.choices?.length || 0)) throw Error("\u6545\u4E8B\u8FDB\u5EA6\u5DF2\u66F4\u65B0");
-  if (e.follow) {
-    L.stage = null;
-    return;
-  }
-  if (L.queue.length || L.note || e.id !== L.serial + 1) throw Error("\u8BF7\u5148\u5904\u7406\u4E0A\u4E00\u4EF6\u4E8B");
-  let pick2 = e.options[j];
-  e.j = j, e.answer = pick2?.text || "\u8BFB\u5B8C\u4E86", e.result = pick2?.result || "\u5DF2\u6536\u5F55\u5728\u6267\u6559\u624B\u8BB0\u3002", pick2?.sign && change(L, s2, e, e.a, e.coach, pick2.sign), settle(L.book, e, j, id2, s2.world.seed);
-  for (let [i, k, by] of e.effects0 || []) change(L, s2, e, i, k, by);
-  delete e.plan, delete e.effects0, L.serial++, L.history.push(e), L.stage = null, pick2 && (L.note = id2);
 }
 
 // src/game/competition/reports.js
 var validShirt = (n) => Number.isInteger(n) && n >= 1 && n <= 99;
 function enterStats(s2, f, result) {
-  for (let [c, rows3] of Object.entries(result.appearances || {}))
+  for (let [c, rows] of Object.entries(result.appearances || {}))
     if ([f.home, f.away].includes(+c))
-      for (let [key2, [goals, assists, shirtOnDay]] of Object.entries(rows3)) {
+      for (let [key2, [goals, assists, shirtOnDay]] of Object.entries(rows)) {
         let uid = personId(s2, +c, key2);
         if (!uid) continue;
         let no = validShirt(shirtOnDay) ? shirtOnDay : shirtOf(s2, +c, uid) || Number(key2) || 1, row2 = s2.stats[uid] ??= { games: 0, goals: 0, assists: 0, teams: {} }, stint = row2.teams[c] ??= { games: 0, goals: 0, assists: 0, no };
@@ -3332,15 +3864,15 @@ function enterStats(s2, f, result) {
           item.games++, item.goals += goals, item.assists += assists;
       }
 }
-function archive(s2, rows3, champion) {
+function archive(s2, rows, champion) {
   let stats = Object.entries(s2.stats).flatMap(([id2, v]) => Object.entries(v.teams).map(([c, t]) => [id2, +c, t.no, t.games, t.goals, t.assists])), matches = s2.weeks.flatMap((w) => w.games.filter((g) => g.result).map((g) => [g.id, g.home, g.away, g.result.home, g.result.away, g.result.penaltyWinner ?? null]));
   return {
     season: s2.season,
-    rank: rows3.findIndex((t) => t.club === s2.club) + 1,
-    league: rows3[0].club,
+    rank: rows.findIndex((t) => t.club === s2.club) + 1,
+    league: rows[0].club,
     cup: champion,
     best: s2.best,
-    table: rows3,
+    table: rows,
     matches,
     stats,
     news: s2.news.filter((n) => n.c === s2.club),
@@ -3357,10 +3889,10 @@ function createSeasonSchedule(clubs2, random2) {
   let cupOpening = cupOpeningDraw(clubs2, random2), seats = [...clubs2];
   return shuffle(seats, random2), { leagueRounds: leagueSchedule(seats), cupOpening };
 }
-function shuffle(draw2, random2) {
-  for (let i = draw2.length - 1; i > 0; i--) {
+function shuffle(draw, random2) {
+  for (let i = draw.length - 1; i > 0; i--) {
     let j = Math.floor(random2() * (i + 1));
-    [draw2[i], draw2[j]] = [draw2[j], draw2[i]];
+    [draw[i], draw[j]] = [draw[j], draw[i]];
   }
 }
 var home = [
@@ -3388,11 +3920,11 @@ function leagueSchedule(clubs2) {
   return firstLeg.concat(firstLeg.map((round) => round.map(([home3, away]) => [away, home3])));
 }
 function cupOpeningDraw(clubs2, random2) {
-  let draw2 = [...clubs2];
-  shuffle(draw2, random2);
-  let byes = 2 ** Math.ceil(Math.log2(draw2.length)) - draw2.length, opening = [];
-  for (let i = 0; i < byes; i++) opening.push([draw2.pop(), null]);
-  for (; draw2.length; ) opening.push([draw2.pop(), draw2.pop()]);
+  let draw = [...clubs2];
+  shuffle(draw, random2);
+  let byes = 2 ** Math.ceil(Math.log2(draw.length)) - draw.length, opening = [];
+  for (let i = 0; i < byes; i++) opening.push([draw.pop(), null]);
+  for (; draw.length; ) opening.push([draw.pop(), draw.pop()]);
   return shuffle(opening, random2), opening;
 }
 
@@ -3405,9 +3937,9 @@ var defaultPlan = (world, club2) => {
 function createSeason(club2, random2 = Math.random, previous = null, options = {}) {
   if (!Number.isInteger(club2) || !CLUBS[club2] || previous && (previous.club !== club2 || currentWeek(previous))) throw Error("\u6559\u7EC3\u4E0E\u7403\u961F\u7ED1\u5B9A");
   if (previous && (blocked(previous) || waiting(ensureCareer(previous)))) throw Error("\u8BF7\u5148\u5904\u7406\u6536\u4EF6\u7BB1");
-  let draw2 = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home3, away], i) => ({ id: kind + "-" + round + "-" + i, home: home3, away, result: null })) });
-  draw2.leagueRounds.forEach((pairs, i) => {
-    weeks.push(make("league", i + 1, pairs)), cupDates.has(i + 1) && weeks.push(make("cup", cupDates.get(i + 1), i === 1 ? draw2.cupOpening : []));
+  let draw = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home3, away], i) => ({ id: kind + "-" + round + "-" + i, home: home3, away, result: null })) });
+  draw.leagueRounds.forEach((pairs, i) => {
+    weeks.push(make("league", i + 1, pairs)), cupDates.has(i + 1) && weeks.push(make("cup", cupDates.get(i + 1), i === 1 ? draw.cupOpening : []));
   });
   let world = previous ? structuredClone(previous.world) : buildWorld(CLUBS, club2, options), s2 = {
     schema: 6,
@@ -3442,15 +3974,15 @@ function compareRecord(a, b) {
   return b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf;
 }
 function table(s2) {
-  let played = s2.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f) => f.result)), rows3 = CLUBS.map((_, club2) => standingsRow(club2));
+  let played = s2.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f) => f.result)), rows = CLUBS.map((_, club2) => standingsRow(club2));
   for (let { home: home3, away, result } of played)
-    tally(rows3[home3], result.home, result.away), tally(rows3[away], result.away, result.home);
-  rows3.sort(compareRecord);
+    tally(rows[home3], result.home, result.away), tally(rows[away], result.away, result.home);
+  rows.sort(compareRecord);
   let ranked = [];
-  for (let start = 0; start < rows3.length; ) {
+  for (let start = 0; start < rows.length; ) {
     let end = start + 1;
-    for (; end < rows3.length && compareRecord(rows3[start], rows3[end]) === 0; ) end++;
-    let group4 = rows3.slice(start, end);
+    for (; end < rows.length && compareRecord(rows[start], rows[end]) === 0; ) end++;
+    let group4 = rows.slice(start, end);
     if (group4.length > 1) {
       let peers = new Map(group4.map((r) => [r.club, standingsRow(r.club)]));
       for (let { home: home3, away, result } of played)
@@ -3518,10 +4050,10 @@ function noteMatch(s2, w, f) {
   );
 }
 function closeLeague(s2) {
-  let rows3 = table(s2);
-  if (rows3.some((r) => r.played !== 18)) return;
-  let i = rows3.findIndex((r) => r.club === s2.club), me = rows3[i], rank = powerRank(s2, s2.club), mid = table({ weeks: s2.weeks.filter((w) => w.kind === "league" && w.round <= 9) }).findIndex((r) => r.club === s2.club) + 1;
-  mid >= 9 && i < 5 && remember(s2, "recovery", "\u534A\u7A0B\u7B2C " + mid + " \u540D\uFF0C\u6700\u7EC8\u5347\u81F3\u7B2C " + (i + 1) + " \u540D"), i === 0 && (remember(s2, "champ", me.pts + " \u5206\uFF0C" + me.w + " \u80DC " + me.d + " \u5E73 " + me.l + " \u8D1F"), rank >= 8 && remember(s2, "dark", "\u5F00\u5B63\u9635\u5BB9\u5B9E\u529B\u7B2C " + rank + " \u540D\uFF0C\u8D5B\u5B63\u672B\u767B\u9876"), me.l || remember(s2, "unbeaten", "18 \u8F6E\u8054\u8D5B\u4FDD\u6301\u4E0D\u8D25")), s2.best = coachOfYear(s2, rows3), s2.bestName = s2.world.people[s2.world.clubs[s2.best].boss].name, s2.best === s2.club && remember(s2, "best", "\u5F00\u5B63\u5B9E\u529B\u7B2C " + rank + " \u540D\uFF0C\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D");
+  let rows = table(s2);
+  if (rows.some((r) => r.played !== 18)) return;
+  let i = rows.findIndex((r) => r.club === s2.club), me = rows[i], rank = powerRank(s2, s2.club), mid = table({ weeks: s2.weeks.filter((w) => w.kind === "league" && w.round <= 9) }).findIndex((r) => r.club === s2.club) + 1;
+  mid >= 9 && i < 5 && remember(s2, "recovery", "\u534A\u7A0B\u7B2C " + mid + " \u540D\uFF0C\u6700\u7EC8\u5347\u81F3\u7B2C " + (i + 1) + " \u540D"), i === 0 && (remember(s2, "champ", me.pts + " \u5206\uFF0C" + me.w + " \u80DC " + me.d + " \u5E73 " + me.l + " \u8D1F"), rank >= 8 && remember(s2, "dark", "\u5F00\u5B63\u9635\u5BB9\u5B9E\u529B\u7B2C " + rank + " \u540D\uFF0C\u8D5B\u5B63\u672B\u767B\u9876"), me.l || remember(s2, "unbeaten", "18 \u8F6E\u8054\u8D5B\u4FDD\u6301\u4E0D\u8D25")), s2.best = coachOfYear(s2, rows), s2.bestName = s2.world.people[s2.world.clubs[s2.best].boss].name, s2.best === s2.club && remember(s2, "best", "\u5F00\u5B63\u5B9E\u529B\u7B2C " + rank + " \u540D\uFF0C\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D");
 }
 function closeCup(s2) {
   if (cupWinner(s2) !== s2.club) return;
@@ -3534,56 +4066,80 @@ function ensureCareer(s2) {
 }
 
 // src/game/competition/club-dialog.js
-var esc = (v) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), money = (k) => (k / 10).toLocaleString("zh-CN", { maximumFractionDigits: 1 }) + " \u4E07", mark2 = (c, small = "") => '<span class="shield ' + small + '" style="--h:' + ([153, 208, 22, 267, 189, 115, 348, 181, 220, 40][c] ?? 150) + '">' + CLUBS[c].slice(0, 1) + "</span>", orders = { attack: "\u9AD8\u4F4D\u538B\u8FEB", possession: "\u63A7\u7403\u6E17\u900F", wing: "\u8FB9\u8DEF\u8FDB\u653B", counter: "\u9632\u5B88\u53CD\u51FB", defend: "\u4F4E\u4F4D\u56FA\u5B88" }, lanes = { balanced: "\u5E73\u8861", left: "\u5DE6\u8DEF", center: "\u4E2D\u8DEF", right: "\u53F3\u8DEF" }, opts = (items, key2) => Object.entries(items).map(([v, t]) => '<option value="' + v + '" ' + (String(key2) === v ? "selected" : "") + ">" + esc(t) + "</option>").join(""), select = (name, items, key2) => '<select aria-label="' + name + '" data-pick="' + name + '">' + opts(items, key2) + "</select>", btn = (action, title, cls = "", attrs = "") => '<button type="button" data-do="' + action + '" class="' + cls + '" ' + attrs + ">" + title + "</button>", card = (title, body, aside = "") => '<section><div class="line"><h3>' + title + "</h3>" + aside + "</div>" + body + "</section>", grid = (head2, rows3) => '<div class="table"><table><thead><tr>' + head2.map((h) => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" + rows3.join("") + "</tbody></table></div>", row = (values, on) => '<tr class="' + (on ? "mine" : "") + '">' + values.map((v) => "<td>" + v + "</td>").join("") + "</tr>";
+var esc = (v) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), money = (k) => (k / 10).toLocaleString("zh-CN", { maximumFractionDigits: 1 }) + " \u4E07", mark = (c, small = "") => '<span class="shield ' + small + '" style="--h:' + ([153, 208, 22, 267, 189, 115, 348, 181, 220, 40][c] ?? 150) + '">' + CLUBS[c].slice(0, 1) + "</span>", orders = { attack: "\u9AD8\u4F4D\u538B\u8FEB", possession: "\u63A7\u7403\u6E17\u900F", wing: "\u8FB9\u8DEF\u8FDB\u653B", counter: "\u9632\u5B88\u53CD\u51FB", defend: "\u4F4E\u4F4D\u56FA\u5B88" }, lanes = { balanced: "\u5E73\u8861", left: "\u5DE6\u8DEF", center: "\u4E2D\u8DEF", right: "\u53F3\u8DEF" }, opts = (items, key2) => Object.entries(items).map(([v, t]) => '<option value="' + v + '" ' + (String(key2) === v ? "selected" : "") + ">" + esc(t) + "</option>").join(""), select = (name, items, key2) => '<select aria-label="' + name + '" data-pick="' + name + '">' + opts(items, key2) + "</select>", btn = (action, title, cls = "", attrs = "") => '<button type="button" data-do="' + action + '" class="' + cls + '" ' + attrs + ">" + title + "</button>", card = (title, body, aside = "") => '<section><div class="line"><h3>' + title + "</h3>" + aside + "</div>" + body + "</section>", grid = (head2, rows) => '<div class="table"><table><thead><tr>' + head2.map((h) => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>", row = (values, on) => '<tr class="' + (on ? "mine" : "") + '">' + values.map((v) => "<td>" + v + "</td>").join("") + "</tr>";
 
 // src/game/competition/life-view.js
-var clock = (e) => dateLabel({ season: e.year }, e.day), names = (L, a) => esc(L.people[a]?.name);
+var clock = (e) => dateLabel({ season: e.year }, e.day), nameOf = (L, id2, fallback) => esc(fallback || L?.people?.[id2]?.name || id2 || "");
 function effects(L, e) {
-  return e.effects.map((v) => '<span class="life-delta">' + names(L, v.a) + " \xD7 " + names(L, v.b) + "\u3000" + esc(v.was) + " \u2192 " + esc(v.now) + "</span>").join("");
+  return (e.effects || []).map(
+    (v) => '<span class="life-delta">' + nameOf(L, v.a, v.aName) + " \xD7 " + nameOf(L, v.b, v.bName) + "\u3000" + esc(v.was) + " \u2192 " + esc(v.now) + "</span>"
+  ).join("");
 }
-function story(L, e, history = !1) {
-  let heading = e.prev ? '<div class="life-cause">\u524D\u60C5\u3000' + esc([L.history[e.prev - 1]?.title, L.history[e.prev - 1]?.answer, L.history[e.prev - 1]?.follow || L.history[e.prev - 1]?.result].filter(Boolean).join("\u3000\xB7\u3000")) + "</div>" : e.contextText ? '<div class="life-cause">' + esc(e.contextText) + "</div>" : "", lines = e.paras ? spoken(e) : e.lines.map((l) => {
+function renderLines(s2, L, e) {
+  let people = s2?.world?.people || {};
+  return (e.lines || []).flatMap((l) => l.split("\uFF1A\u201C").length > 2 ? l.split("\u3000") : [l]).map((l) => {
     let i = l.indexOf("\uFF1A\u201C");
-    return i < 0 ? "<p>" + esc(l) + "</p>" : '<p class="life-quote"><b>' + esc(l.slice(0, i)) + "</b>" + esc(l.slice(i + 1)) + "</p>";
+    if (i < 0) return "<p>" + esc(l) + "</p>";
+    let speaker = l.slice(0, i), text = l.slice(i + 1), matchId = (e.actors || []).find((id2) => {
+      let nm = people[id2]?.name || L?.people?.[id2]?.name;
+      return nm && (speaker === nm || speaker.endsWith(nm));
+    }), portrait = matchId && people[matchId]?.portrait ? people[matchId].portrait : null;
+    return portrait ? '<div class="speech"><canvas width="112" height="112" data-head="' + esc(portrait) + '" aria-hidden="true"></canvas><div><b>' + esc(speaker) + "</b><p>" + esc(text) + "</p></div></div>" : '<p class="life-quote"><b>' + esc(speaker) + "</b>" + esc(text) + "</p>";
   }).join("");
-  return heading + lines + (history && !e.choices.length ? effects(L, e) : "") + (history && e.choices.length ? '<p class="life-choice">\u4F60\u7684\u51B3\u5B9A\u3000' + esc(e.answer) + "</p><p>" + esc(e.result) + "</p>" + effects(L, e) + (e.follow ? '<p class="life-follow">' + (e.followDay != null ? dateLabel({ season: e.year }, e.followDay) + "\u3000" : "") + esc(e.follow) + "</p>" : "") + "<details><summary>\u5F53\u65F6\u7684\u5176\u4ED6\u9009\u9879</summary>" + e.choices.filter((x) => x !== e.answer).map((x) => "<p>" + esc(x) + "</p>").join("") + "</details>" : "");
+}
+function story(s2, L, e, history = !1) {
+  let recall = e.recall || e.contextText || "", heading = recall ? '<div class="life-cause">' + esc(recall) + "</div>" : "", body = renderLines(s2, L, e), followHtml = e.follow ? '<p class="life-follow">' + (e.followDay != null ? dateLabel({ season: e.year }, e.followDay) + "\u3000" : e.followSeason ? "\u7B2C " + e.followSeason + " \u5B63\u3000" : "") + esc(e.follow) + "</p>" : "";
+  if (!history) return heading + body;
+  if (!e.choices?.length) return heading + body + effects(L, e) + followHtml;
+  let others = e.choices.filter((x) => x !== e.answer);
+  return heading + body + '<p class="life-choice">\u4F60\u7684\u51B3\u5B9A\u3000' + esc(e.answer) + "</p><p>" + esc(e.result) + "</p>" + effects(L, e) + followHtml + (others.length ? "<details><summary>\u5F53\u65F6\u7684\u5176\u4ED6\u9009\u9879</summary>" + others.map((x) => "<p>" + esc(x) + "</p>").join("") + "</details>" : "");
 }
 function lifeLog(s2) {
-  let L = s2.life;
-  return '<section class="life-log"><div class="line"><h3>\u6267\u6559\u624B\u8BB0 \xB7 ' + (L?.history?.length || 0) + " \u4EF6\u5F80\u4E8B</h3>" + btn("exportLife", "\u5BFC\u51FA\u5168\u90E8\u6587\u6848") + "</div>" + (L?.history.length ? L.history.slice().reverse().map((e) => "<details><summary><small>\u7B2C " + e.year + " \u5B63\u3000" + clock(e) + "</small><strong>" + esc(e.title) + "</strong>\u3000" + names(L, e.a) + (L.people[e.b] ? " \xB7 " + names(L, e.b) : "") + "</summary>" + story(L, e, !0) + "</details>").join("") : "<p>\u63A8\u8FDB\u65E5\u5386\u65F6\uFF0C\u7403\u5458\u548C\u4FF1\u4E50\u90E8\u4F1A\u4E3B\u52A8\u6765\u627E\u4F60\u3002\u51B3\u5B9A\u4E0E\u7ED3\u679C\u4F1A\u4FDD\u5B58\u5728\u8FD9\u91CC\u3002</p>") + "</section>";
+  let L = s2.life, activeAgendas = (L?.agendas || []).filter((a) => !a.done), activeBar = activeAgendas.length ? '<div class="life-bar"><div><small>\u8FDB\u884C\u4E2D\u7684\u7403\u961F\u8BAE\u7A0B</small><b>' + activeAgendas.map((a) => esc((L.people[a.a]?.name || "") + " \xB7 " + (L.history[a.stage1EventId - 1]?.title || ""))).join("\u3000\uFF5C\u3000") + "</b></div></div>" : "";
+  return '<section class="life-log"><div class="line"><h3>\u6267\u6559\u624B\u8BB0 \xB7 ' + (L?.history?.length || 0) + " \u4EF6\u5F80\u4E8B</h3>" + btn("exportLife", "\u5BFC\u51FA\u5168\u90E8\u6587\u6848") + "</div>" + activeBar + (L?.history?.length ? L.history.slice().reverse().map(
+    (e) => "<details><summary><small>\u7B2C " + e.year + " \u5B63\u3000" + clock(e) + (e.choices?.length ? " \xB7 \u51B3\u5B9A" : "") + "</small><strong>" + esc(e.title) + "</strong>\u3000" + nameOf(L, e.a, e.aName) + (e.b ? " \xB7 " + nameOf(L, e.b, e.bName) : "") + "</summary>" + story(s2, L, e, !0) + "</details>"
+  ).join("") : "<p>\u63A8\u8FDB\u65E5\u5386\u65F6\uFF0C\u7403\u5458\u3001\u804C\u5458\u548C\u4FF1\u4E50\u90E8\u4F1A\u5E26\u7740\u5404\u81EA\u7684\u4E3B\u610F\u6765\u627E\u4F60\u3002\u91CD\u8981\u51B3\u5B9A\u3001\u65E7\u8D26\u4E0E\u8D5B\u540E\u6838\u5BF9\u90FD\u4F1A\u4FDD\u5B58\u5728\u8FD9\u91CC\u3002</p>") + "</section>";
 }
 function alertBar(s2) {
   let L = s2.life;
-  if (!L || s2.draft.active) return "";
-  let bars = plans(s2).map((v) => '<div class="life-bar ' + (v.final ? "urgent" : "") + '"><div><small>' + (v.out ? "\u4EBA\u5458\u5B89\u6392" : v.final ? "\u6700\u540E\u4E00\u6B21\u673A\u4F1A \xB7 \u5C1A\u672A\u5B89\u6392\u9996\u53D1" : "\u51FA\u573A\u627F\u8BFA \xB7 \u8FD8\u5269 " + v.left + " \u573A\u6709\u6548\u6BD4\u8D5B") + "</small><b>" + esc(v.name) + "\u3000" + esc(v.message) + "</b></div></div>");
+  if (!L || s2.draft?.active) return "";
+  let bars = plans(s2).map(
+    (v) => '<div class="life-bar ' + (v.final ? "urgent" : "") + '"><div><small>' + (v.out ? "\u4EBA\u5458\u5B89\u6392" : v.final ? "\u6700\u540E\u4E00\u6B21\u673A\u4F1A \xB7 \u5C1A\u672A\u5B89\u6392\u9996\u53D1" : "\u51FA\u573A\u627F\u8BFA \xB7 \u8FD8\u5269 " + v.left + " \u573A\u6709\u6548\u6BD4\u8D5B") + "</small><b>" + esc(v.name) + "\u3000" + esc(v.message) + "</b></div></div>"
+  );
   for (let id2 of L.badges || []) {
     let e = L.history[id2 - 1];
-    bars.push('<div class="life-bar"><b>\u8D5B\u540E\u6838\u5BF9\u3000' + esc(e.follow) + "</b>" + btn("ackLife", "\u77E5\u9053\u4E86") + "</div>");
+    e?.follow && bars.push('<div class="life-bar"><b>\u8D5B\u540E\u6838\u5BF9 \xB7 ' + esc(e.title) + "\u3000" + esc(e.follow) + "</b>" + btn("ackLife", "\u77E5\u9053\u4E86") + "</div>");
   }
   return bars.join("");
 }
 function popup(s2) {
   let L = s2.life;
   if (!L) return "";
-  if (L.stage) return chapterView(L, L.stage);
-  let e = L.note ? L.history[L.note - 1] : L.queue[0];
+  if (L.stage) {
+    let e2 = L.stage;
+    return '<dialog id="life-scene" aria-labelledby="life-title"><article class="chapter"><div class="life-top"><small>' + clock(e2) + "\u3000\xB7\u3000" + esc(e2.role || "\u66F4\u8863\u5BA4") + "</small><small>" + esc(e2.fixture || "") + '</small></div><h2 id="life-title">' + esc(e2.title) + "</h2>" + story(s2, L, e2, !1) + '<div class="life-buttons">' + btn("chapter/" + e2.id + "/0", "\u7EE7\u7EED", "primary") + "</div></article></dialog>";
+  }
+  let e = L.note ? L.history[L.note - 1] : L.queue?.[0];
   if (!e) return "";
-  let done = !!L.note, details = e.k === "\u673A\u4F1A" ? "\u4EE5\u5B9E\u9645\u51FA\u573A\u4E3A\u51C6\uFF0C\u9996\u53D1\u548C\u66FF\u8865\u767B\u573A\u5747\u53EF\u3002\u8054\u8D5B\u548C\u676F\u8D5B\u90FD\u7B97\uFF0C\u505C\u8D5B\u548C\u8F6E\u7A7A\u987A\u5EF6\u3002\u4EC5\u8FDB\u5165\u540D\u5355\u4E0D\u7B97\u3002" : e.k === "\u7EED\u7EA6" ? "\u4E3E\u8350\u4F1A\u7ACB\u5373\u9001\u8FBE\u8463\u4E8B\u4F1A\uFF0C\u80FD\u5426\u7EED\u7EA6\u8FD8\u8981\u53CC\u65B9\u540C\u610F\u3002" : e.k === "\u8F6C\u4F1A" ? "\u9012\u4EA4\u8BF7\u6C42\u4F1A\u7ACB\u5373\u5F97\u5230\u8463\u4E8B\u4F1A\u7B54\u590D\u3002\u6279\u51C6\u540E\u7403\u5458\u5728\u5408\u540C\u5C4A\u6EE1\u65F6\u79BB\u961F\u3002" : "";
-  return '<dialog id="life-scene" aria-labelledby="life-title"><article><div class="life-top"><small>' + clock(e) + "\u3000\xB7\u3000" + (done ? "\u5904\u7406\u7ED3\u679C" : "\u9700\u8981\u4F60\u51B3\u5B9A") + "</small><small>" + (e.paras ? esc(e.fixture) : esc(e.role) + "\u3000" + names(L, e.u)) + '</small></div><h2 id="life-title">' + esc(e.title) + "</h2>" + (done ? '<p class="life-choice">\u4F60\u7684\u51B3\u5B9A\u3000' + esc(e.answer) + "</p><p>" + esc(e.result) + "</p>" + effects(L, e) + '<div class="life-buttons">' + btn("lifeOk", L.queue.length ? "\u5904\u7406\u4E0B\u4E00\u4EF6\u4E8B" : "\u8FD4\u56DE\u529E\u516C\u5BA4", "primary") + "</div>" : story(L, e) + (details ? '<p class="life-help">' + details + "</p>" : "") + '<div class="life-buttons">' + e.choices.map((x, i) => btn("lifeReply/" + e.id + "/" + i, "<i>0" + (i + 1) + "</i>" + esc(x))).join("") + "</div>") + "</article></dialog>";
+  let done = !!L.note, details = e.k === "\u673A\u4F1A" ? "\u4EE5\u5B9E\u9645\u51FA\u573A\u4E3A\u51C6\uFF0C\u9996\u53D1\u548C\u66FF\u8865\u767B\u573A\u5747\u53EF\u3002\u8054\u8D5B\u548C\u676F\u8D5B\u90FD\u7B97\uFF0C\u505C\u8D5B\u987A\u5EF6\uFF1B\u4EC5\u5750\u66FF\u8865\u5E2D\u672A\u767B\u573A\u4E0D\u7B97\u3002" : e.k === "\u7EED\u7EA6" ? "\u51B3\u5B9A\u4F1A\u5373\u65F6\u751F\u6548\uFF1A\u82E5\u8FBE\u6210\u539F\u85AA\u7EED\u7EA6\u5C06\u76F4\u63A5\u987A\u5EF6\u5408\u540C\uFF0C\u82E5\u540C\u610F\u653E\u884C\u6216\u8C08\u5D29\u5219\u8D5B\u5B63\u672B\u79BB\u961F\u3002" : "";
+  return '<dialog id="life-scene" aria-labelledby="life-title"><article><div class="life-top"><small>' + clock(e) + "\u3000\xB7\u3000" + (done ? "\u5904\u7406\u7ED3\u679C" : "\u9700\u8981\u4F60\u51B3\u5B9A") + "</small><small>" + esc(e.role || "\u4E3B\u6559\u7EC3\u529E\u516C\u5BA4") + '</small></div><h2 id="life-title">' + esc(e.title) + "</h2>" + (done ? '<p class="life-choice">\u4F60\u7684\u51B3\u5B9A\u3000' + esc(e.answer) + "</p><p>" + esc(e.result) + "</p>" + effects(L, e) + '<div class="life-buttons">' + btn("lifeOk", L.queue?.length ? "\u5904\u7406\u4E0B\u4E00\u4EF6\u4E8B" : "\u8FD4\u56DE\u529E\u516C\u5BA4", "primary") + "</div>" : story(s2, L, e, !1) + (details ? '<p class="life-help">' + details + "</p>" : "") + '<div class="life-buttons">' + e.choices.map((x, i) => btn("lifeReply/" + e.id + "/" + i, "<i>0" + (i + 1) + "</i>" + esc(x))).join("") + "</div>") + "</article></dialog>";
 }
 function exportHistory(s2) {
-  let L = s2.life, lines = (L?.history || []).map((e) => ["\u7B2C" + e.year + "\u5B63\u3000" + clock(e) + "\u3000" + e.title, "\u53C2\u4E0E\u4EBA\u3000" + e.actors.map((a2) => L.people[a2]?.name).join("\u3001"), e.prev ? "\u524D\u60C5\u3000" + L.history[e.prev - 1]?.title : "", e.contextText, ...e.lines, ...e.choices.map((a2, i) => i + 1 + "\u3000" + a2), "\u51B3\u5B9A\u3000" + e.answer, "\u7ED3\u679C\u3000" + e.result, ...e.effects.map((v) => L.people[v.a].name + "\u4E0E" + L.people[v.b].name + "\u3000" + v.was + " \u2192 " + v.now), e.follow, (e.checks || []).map(([d, g]) => dateLabel({ season: e.year }, d) + (g ? " \u5DF2\u51FA\u573A" : " \u672A\u767B\u573A")).join("\u3000")].filter(Boolean).join(`
+  let L = s2.life, lines = (L?.history || []).map((e) => [
+    "\u7B2C" + e.year + "\u5B63\u3000" + clock(e) + "\u3000" + e.title,
+    "\u53C2\u4E0E\u4EBA\u3000" + (e.actors || []).map((a2) => L.people[a2]?.name || a2).join("\u3001"),
+    e.recall || e.contextText || "",
+    ...e.lines || [],
+    ...(e.choices || []).map((a2, i) => i + 1 + "\u3000" + a2),
+    e.choices?.length ? "\u51B3\u5B9A\u3000" + e.answer : "",
+    e.choices?.length ? "\u7ED3\u679C\u3000" + e.result : "",
+    ...(e.effects || []).map((v) => (v.aName || L.people[v.a]?.name || v.a) + "\u4E0E" + (v.bName || L.people[v.b]?.name || v.b) + "\u3000" + v.was + " \u2192 " + v.now),
+    e.follow || ""
+  ].filter(Boolean).join(`
 `)), a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join(`
 
 `)], { type: "text/plain;charset=utf-8" })), a.download = "\u6559\u7EC3\u624B\u8BB0-\u7B2C" + s2.season + "\u5B63.txt", a.click(), setTimeout(() => URL.revokeObjectURL(a.href), 3e3);
-}
-function spoken(e) {
-  return e.paras.map((v) => typeof v == "string" ? "<p>" + esc(v) + "</p>" : '<div class="speech">' + (v.portrait ? '<canvas width="112" height="112" data-head="' + esc(v.portrait) + '" aria-hidden="true"></canvas>' : "") + "<div><b>" + esc(v.job ? v.job + " \xB7 " + v.name : v.name) + "</b><p>" + esc(v.text) + "</p></div></div>").join("");
-}
-function chapterView(L, e) {
-  let q = e.follow ? L.history[e.follow - 1] : e, next2 = btn("chapter/" + q.id + "/0", "\u7EE7\u7EED", "primary");
-  return '<dialog id="life-scene" aria-labelledby="life-title"><article class="chapter"><div class="life-top"><small>' + esc(e.stamp) + "</small><small>" + esc(e.fixture) + '</small></div><h2 id="life-title">' + esc(q.title) + (e.follow ? " \xB7 \u540E\u7EED" : "") + "</h2>" + (e.follow ? '<div class="life-cause">\u4E0A\u6B21\u3000' + esc(q.recall) + (q.reminder ? "<br>" + esc(q.reminder) : "") + "<details><summary>\u56DE\u770B\u5F53\u65F6\u7684\u5BF9\u8BDD</summary>" + spoken(q) + "</details><br>\u4F60\u7684\u51B3\u5B9A\u3000" + esc(q.answer) + "<br>" + esc(q.result) + "</div>" + (e.paras?.length ? spoken(e) : "<p>" + esc(e.text) + "</p>") + effects(L, q) + '<div class="life-buttons">' + next2 + "</div>" : (q.recall ? '<div class="life-cause">' + esc(q.recall) + "</div>" : "") + spoken(q) + '<div class="life-buttons">' + (q.choices.length ? q.choices.map((v, j) => btn("chapter/" + q.id + "/" + j, esc(v))).join("") : next2) + "</div>") + "</article></dialog>";
 }
 
 // src/game/data/player-data.js
@@ -3679,11 +4235,11 @@ function freeze(value) {
   return value;
 }
 function validatePlayerData(d) {
-  let errors = [], rating5 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
+  let errors = [], rating4 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
   if (!d || typeof d != "object") return { valid: !1, errors: ["\u7403\u5458\u6570\u636E\u5FC5\u987B\u662F\u5BF9\u8C61"] };
-  for (let [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) (!Array.isArray(d[field]) || !d[field].length || d[field].some((row2) => !Array.isArray(row2) || row2.length !== width || row2.some((v) => !rating5(v, min, max)))) && errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
+  for (let [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) (!Array.isArray(d[field]) || !d[field].length || d[field].some((row2) => !Array.isArray(row2) || row2.length !== width || row2.some((v) => !rating4(v, min, max)))) && errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
   for (let field of ["tendencies", "benchTendencies"]) (!Array.isArray(d[field]) || d[field].some((t) => !["balanced", "pass", "shoot", "dribble"].includes(t?.habit) || !["attack", "protect", "spread"].includes(t?.leading) || !Number.isFinite(t?.coachability) || t.coachability < 0 || t.coachability > 1)) && errors.push(field + ": \u504F\u597D\u6216\u670D\u4ECE\u6BD4\u4F8B\u65E0\u6548");
-  let formation = (cells, roles) => Array.isArray(cells) && Array.isArray(roles) && cells.length === 11 && roles.length === 11 && roles.every((x) => typeof x == "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating5(c[0], 0, 14) && rating5(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
+  let formation = (cells, roles) => Array.isArray(cells) && Array.isArray(roles) && cells.length === 11 && roles.length === 11 && roles.every((x) => typeof x == "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating4(c[0], 0, 14) && rating4(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
   return formation(d.initialFormation, d.initialRoles) || errors.push("\u521D\u59CB\u9635\u5BB9\u987B\u4E3A11\u4E2A\u5408\u6CD5\u4E14\u4E0D\u91CD\u53E0\u7684\u683C\u5B50"), (!Array.isArray(d.formations) || d.formations.length !== 10 || d.formations.some((f) => {
     if (typeof f.name != "string" || !formation(f.cells, f.roles)) return !0;
     let counts = f.name.split("-").map(Number), actual = [0, 0, 0];
@@ -3698,12 +4254,12 @@ var PLAYER_DATA = freeze(data);
 // src/game/competition/retention.js
 function suggestion(s2, w) {
   if (!w || s2.draft.active) return null;
-  let t = club(s2), level = t.staff[0].level, covers = (s2.cover || []).filter((x) => x.c === s2.club).map((x) => x.uid), pool2 = [...t.shirts, ...covers].filter((uid) => !banById(s2, w.kind, uid)), starters = [], roles = PLAYER_DATA.formations[s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.formation : s2.plan.formation].roles, rng2 = random(s2, "lineup" + w.kind + w.round + level), scores = new Map(pool2.map((uid) => {
+  let t = club(s2), level = t.staff[0].level, covers = (s2.cover || []).filter((x) => x.c === s2.club).map((x) => x.uid), pool = [...t.shirts, ...covers].filter((uid) => !banById(s2, w.kind, uid)), starters = [], roles = PLAYER_DATA.formations[s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.formation : s2.plan.formation].roles, rng2 = random(s2, "lineup" + w.kind + w.round + level), scores = new Map(pool.map((uid) => {
     let p = s2.world.people[uid];
     return [uid, rating(p) + (availableEnergyById(s2, w, uid) - 100) * (0.08 + 0.024 * level) + (rng2() - 0.5) * (11 - level)];
   }));
   for (let i = 0; i < 11; i++) {
-    let g = i === 0 ? 0 : /卫/.test(roles[i]) ? 1 : /锋/.test(roles[i]) ? 3 : 2, options = pool2.filter((uid) => isKeeper(s2.world.people[uid]) === (i === 0) && !starters.includes(uid)), fit = (uid) => scores.get(uid) + (group(s2.world.people[uid]) === g ? 7 + level : 0);
+    let g = i === 0 ? 0 : /卫/.test(roles[i]) ? 1 : /锋/.test(roles[i]) ? 3 : 2, options = pool.filter((uid) => isKeeper(s2.world.people[uid]) === (i === 0) && !starters.includes(uid)), fit = (uid) => scores.get(uid) + (group(s2.world.people[uid]) === g ? 7 + level : 0);
     if (options.sort((a, b) => fit(b) - fit(a)), !options.length) return null;
     starters.push(options[0]);
   }
@@ -4152,10 +4708,10 @@ async function paintHeads() {
 }
 var head = (p) => '<canvas class="avatar" width="112" height="112" data-head="' + esc(p.portrait) + '" aria-hidden="true"></canvas>', peopleName = (s2, k) => esc(s2.world.people[k]?.name || s2.world.alumni[k]?.name || "\u5DF2\u79BB\u961F"), who = (s2, p) => '<div class="person">' + head(p) + "<div><h3>" + esc(p.name) + " <strong>" + rating(p) + "</strong></h3><small>" + esc(p.primaryPos) + " \xB7 " + years(s2, p) + " \u5C81 \xB7 " + ambition(p) + "</small></div></div>", reportLink = (s2, id2) => btn("scout/" + id2, peopleName(s2, id2), "link"), signed = (p) => p.special != null ? '<p class="gold">\u25C6 ' + talentNames[p.special] + " \xB7 \u6BD4\u8D5B\u4E2D" + skills[p.special] + " +1\uFF0C\u6700\u9AD8 10</p>" : "", attributes = (p) => '<div class="attrs">' + p.attributes.map((a, i) => "<div>" + skills[i] + " <b>" + a + "</b></div>").join("") + "</div>";
 function trace(s2, id2) {
-  let rows3 = ((s2.world.people[id2] || s2.world.alumni[id2])?.life || []).slice().reverse();
-  return rows3.length ? '<div class="trace">' + rows3.map(([year, day, line, other]) => "<article><small>\u7B2C " + year + " \u5B63 \xB7 " + dateLabel({ season: year }, day).slice(5, 10) + "</small>" + esc(String(line).replace(/的关系 (\d+) → (\d+)$/, (_, a, b) => "\u7684\u5173\u7CFB " + showBond2(a) + " \u2192 " + showBond2(b))) + (other && s2.world.people[other]?.job === "player" ? reportLink(s2, other) : "") + "</article>").join("") + "</div>" : "<p>\u8FD8\u6CA1\u6709\u7559\u4E0B\u91CD\u8981\u7ECF\u5386\u3002</p>";
+  let rows = ((s2.world.people[id2] || s2.world.alumni[id2])?.life || []).slice().reverse();
+  return rows.length ? '<div class="trace">' + rows.map(([year, day, line, other]) => "<article><small>\u7B2C " + year + " \u5B63 \xB7 " + dateLabel({ season: year }, day).slice(5, 10) + "</small>" + esc(String(line).replace(/的关系 (\d+) → (\d+)$/, (_, a, b) => "\u7684\u5173\u7CFB " + showBond2(a) + " \u2192 " + showBond2(b))) + (other && s2.world.people[other]?.job === "player" ? reportLink(s2, other) : "") + "</article>").join("") + "</div>" : "<p>\u8FD8\u6CA1\u6709\u7559\u4E0B\u91CD\u8981\u7ECF\u5386\u3002</p>";
 }
-function scene2(s2, m) {
+function scene(s2, m) {
   let arc = s2.arcs.find((q) => q.k === m.arc);
   return arc ? '<div class="duo">' + arc.ids.map((id2) => s2.world.people[id2]).map((p) => '<button data-do="scout/' + p.id + '">' + head(p) + "<span>" + esc(p.name) + "<small>" + esc(p.primaryPos) + " \xB7 " + years(s2, p) + " \u5C81</small></span></button>").join("") + "</div>" + (m.back ? "<small>\u4F60\u4E0A\u6B21\u9009\u62E9\u4E86\u300C" + esc(s2.inbox.find((a) => a.arc === arc.k && !a.back)?.answer) + "\u300D</small>" : "") + (arc.other && s2.world.free.includes(arc.other) && !m.back ? btn("compare/" + arc.other, "\u5173\u6CE8 " + peopleName(s2, arc.other), "link") : "") : "";
 }
@@ -4211,11 +4767,11 @@ function draftView(s2, state) {
   return '<section class="draft-title"><small>\u65B0\u79C0\u5927\u4F1A\u3000 /\u3000' + (s2.season === 1 ? "\u9996\u5B63\u6309\u5B9E\u529B\u4ECE\u5F31\u5230\u5F3A" : "\u6309\u4E0A\u5B63\u6392\u540D\u5012\u5E8F") + "\u3000 /\u3000 \u6BCF\u961F\u6BCF\u8F6E\u4E00\u4EBA</small><h2>\u7B2C " + k.round + " \u8F6E\uFF0C\u7B2C " + (d.picks.length + 1) + " \u987A\u4F4D</h2><p>\u672C\u5C4A\u5171 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\uFF08\u5DF2\u5173\u6CE8\u5019\u9009\u4F18\u5148\u7F6E\u9876\uFF09\u3002\u4F60\u8FD8\u6709 " + d.queue.filter((v) => v.c === s2.club).length + " \u4E2A\u7A7A\u7F3A\uFF0C\u8FD9\u6B21\u8865\u5165" + (k.keeper ? "\u95E8\u5C06" : "\u5916\u573A\u7403\u5458") + "\uFF08\u63A5\u66FF " + peopleName(s2, k.out) + "\uFF0C\u9ED8\u8BA4 " + k.n + ' \u53F7\uFF09\u3002\u9009\u79C0\u6743\u4E0D\u80FD\u4EA4\u6613\u3002</p><div class="order">' + d.order.map((c) => '<span class="' + (c === s2.club ? "now" : "") + '">' + CLUBS[c] + "</span>").join("") + '</div></section><div class="cols"><div>' + card("\u53EF\u9009\u7403\u5458 \xB7 " + ids.length, '<div class="actions">' + filterBar + "</div>" + list(s2, ids, state, id2, "draft")) + "</div><div>" + card("\u8003\u5BDF\u62A5\u544A", who(s2, p) + "<p><small>\u51FA\u8EAB\uFF1A" + esc(originLabel(p)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p) + "</small></p>" + (caps ? '<p class="gold">' + esc(caps) + "</p>" : "") + signed(p) + attributes(p) + prefsBlock(p) + '<p>\u5165\u9009\u540E\u81EA\u52A8\u7B7E\u7EA6\u4E09\u5B63\uFF0C\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u6BD4\u8D5B\u540D\u5355\uFF0C\u5165\u961F\u540E\u53EF\u5728\u7403\u961F\u9875\u81EA\u7531\u4FEE\u6539 1\u201399 \u53F7\u3002</p><div class="actions">' + btn("answer/" + m.id + "/" + id2, "\u9009\u4E2D " + esc(p.name), "primary") + watchBtn(s2, id2) + "</div>") + record + "</div></div>";
 }
 function marketView(s2, state) {
-  let t = club(s2), size = 3 + t.staff[1].level, free2 = s2.world.free, pool2 = [...free2, ...s2.world.clubs.flatMap((x) => x === t ? [] : x.shirts)].filter((id3) => !retiring(s2, s2.world.people[id3])), byFit = (id3) => {
+  let t = club(s2), size = 3 + t.staff[1].level, free2 = s2.world.free, pool = [...free2, ...s2.world.clubs.flatMap((x) => x === t ? [] : x.shirts)].filter((id3) => !retiring(s2, s2.world.people[id3])), byFit = (id3) => {
     let p2 = s2.world.people[id3], weak = Math.min(...roster(s2).filter((o) => group(o) === group(p2)).map(rating), 85);
     return rating(p2) - weak + (free2.includes(id3) ? 6 : 0);
-  }, picks = pool2.slice().sort((a, b) => byFit(b) - byFit(a)).slice(0, size), ids = (state.filter === 0 ? picks : pool2.filter((id3) => state.filter === 1 ? free2.includes(id3) : state.filter === 2 ? !free2.includes(id3) : !0)).filter((id3) => state.pos < 0 || group(s2.world.people[id3]) === state.pos);
-  state.uid && pool2.includes(state.uid) && !ids.includes(state.uid) && ids.unshift(state.uid);
+  }, picks = pool.slice().sort((a, b) => byFit(b) - byFit(a)).slice(0, size), ids = (state.filter === 0 ? picks : pool.filter((id3) => state.filter === 1 ? free2.includes(id3) : state.filter === 2 ? !free2.includes(id3) : !0)).filter((id3) => state.pos < 0 || group(s2.world.people[id3]) === state.pos);
+  state.uid && pool.includes(state.uid) && !ids.includes(state.uid) && ids.unshift(state.uid);
   let id2 = ids.includes(state.uid) ? state.uid : ids[0], p = s2.world.people[id2], options = p ? roster(s2).filter((x) => group(x) === 0 == (group(p) === 0)).sort((a, b) => rating(a) - rating(b)) : [], out = options.find((x) => x.id === state.out) || options[0];
   return '<div class="cols"><div>' + card("\u7403\u63A2\u540D\u5355", '<div class="actions">' + select("marketFilter", ["\u7403\u63A2\u63A8\u8350 \xB7 " + size + " \u4EBA", "\u81EA\u7531\u5E02\u573A", "\u5176\u4ED6\u4FF1\u4E50\u90E8", "\u6240\u6709\u4EBA\u9009"], state.filter) + filters(state, !1) + "</div>" + list(s2, ids, state, id2, !1), marketOpen(s2) ? "\u7A97\u53E3\u5DF2\u5F00" : "\u6682\u65F6\u5173\u7A97") + "</div><div>" + card("\u5F15\u63F4\u610F\u5411", p ? who(s2, p) + signed(p) + attributes(p) + relationships(s2, p) + "<p>\u82E5\u7B7E\u4E0B\u4ED6\uFF0C\u8BA9\u8C01\u79BB\u5F00 18 \u4EBA\u540D\u5355\uFF1F</p>" + select("out", Object.fromEntries(options.map((x) => [x.id, x.name + " \xB7 " + x.primaryPos + " \xB7 " + rating(x)])), out.id) + "<p>" + reportLink(s2, out.id) + " \u7684\u6863\u6848\u53EF\u4F9B\u6BD4\u8F83\u3002\u8D39\u7528\u548C\u85AA\u6C34\u7531\u8463\u4E8B\u4F1A\u51B3\u5B9A\u3002</p>" + btn("intent/buy/" + id2 + "/" + out.id, "\u5411\u8463\u4E8B\u4F1A\u63A8\u8350", "primary", marketOpen(s2) ? "" : "disabled") : "<p>\u6B64\u4F4D\u7F6E\u6682\u65E0\u4EBA\u9009\u3002</p>") + card("\u672C\u5E74\u5269\u4F59\u9884\u7B97 \xB7 " + money(budget(s2)), "<p>\u5B63\u524D\u548C\u7B2C\u4E5D\u8F6E\u7ED3\u675F\u540E\u53EF\u529E\u7406\u8F6C\u4F1A\u3002\u5A01\u671B\u70B9\u80FD\u63D0\u9AD8\u8463\u4E8B\u4F1A\u7684\u652F\u6301\u529B\u5EA6\uFF0C\u7403\u5458\u548C\u539F\u4FF1\u4E50\u90E8\u4ECD\u7136\u53EF\u4EE5\u62D2\u7EDD\u3002</p>") + "</div></div>";
 }
@@ -4260,11 +4816,11 @@ function gameNotes(s2, f) {
 
 // src/game/competition/fast.js
 function solve(worker, season, week, fixture) {
-  return new Promise((resolve2, reject) => {
+  return new Promise((resolve, reject) => {
     let finish = (fn, msg) => {
       clearTimeout(timeout2), worker.onerror = worker.onmessage = null, fn(msg);
     }, timeout2 = setTimeout(() => finish(reject, Error("\u5355\u573A\u8BA1\u7B97\u8D85\u65F6\uFF0C\u5DF2\u5B8C\u6210\u7684\u573A\u6B21\u4F1A\u4FDD\u7559\u3002")), 18e4);
-    worker.onerror = (e) => finish(reject, Error(e.message || "\u5355\u573A\u8BA1\u7B97\u4E2D\u65AD")), worker.onmessage = (e) => e.data.error ? finish(reject, Error(e.data.error)) : finish(resolve2, e.data.result);
+    worker.onerror = (e) => finish(reject, Error(e.message || "\u5355\u573A\u8BA1\u7B97\u4E2D\u65AD")), worker.onmessage = (e) => e.data.error ? finish(reject, Error(e.data.error)) : finish(resolve, e.data.result);
     try {
       worker.postMessage({ season, week, fixture });
     } catch (e) {
@@ -4309,18 +4865,18 @@ function cancelWarm() {
     work = null;
   }
 }
-function warm2(s2, w, token = null) {
+function warm(s2, w, token = null) {
   if (!s2?.world.parallel || !w || s2.prepared !== w.kind + "-" + w.round || !s2.session) {
     cancelWarm();
     return;
   }
-  let jobs2 = w.games.filter((f) => eligible(s2, f)), keys2 = jobs2.map((f) => stamp(s2, w, f)), version = JSON.stringify([token, keys2]);
+  let jobs = w.games.filter((f) => eligible(s2, f)), keys2 = jobs.map((f) => stamp(s2, w, f)), version = JSON.stringify([token, keys2]);
   if (work?.version === version) {
     let el = document.querySelector("[data-warm]");
     el && work.message && (el.textContent = work.message);
     return;
   }
-  if (cancelWarm(), !jobs2.length) return;
+  if (cancelWarm(), !jobs.length) return;
   let old = readCache(), cache = { token, season: s2.season, session: s2.session, entries: {} }, save = () => {
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(cache));
@@ -4328,9 +4884,9 @@ function warm2(s2, w, token = null) {
     }
   }, state = work = { version, pending: /* @__PURE__ */ new Map(), workers: [], stopped: !1 }, update = () => {
     let el = document.querySelector("[data-warm]");
-    state.message = "\u5176\u4ED6\u573A\u6B21\u5DF2\u6F14\u7B97 " + Object.keys(cache.entries).length + " / " + jobs2.length + " \xB7 \u786E\u8BA4\u540E\u624D\u4FDD\u5B58", el && (el.textContent = state.message);
+    state.message = "\u5176\u4ED6\u573A\u6B21\u5DF2\u6F14\u7B97 " + Object.keys(cache.entries).length + " / " + jobs.length + " \xB7 \u786E\u8BA4\u540E\u624D\u4FDD\u5B58", el && (el.textContent = state.message);
   }, open = [];
-  jobs2.forEach((f, i) => {
+  jobs.forEach((f, i) => {
     let entry = old?.entries?.[f.id];
     entry?.key === keys2[i] && (!old.token || old.token === token || old.token === s2.warmToken) ? cache.entries[f.id] = entry : open.push(i);
   }), save(), update();
@@ -4339,7 +4895,7 @@ function warm2(s2, w, token = null) {
     let worker;
     try {
       for (; !state.stopped && open.length; ) {
-        let i = open.shift(), f = jobs2[i];
+        let i = open.shift(), f = jobs[i];
         worker ??= new Worker(globalThis.careerEngineURL || "./career-worker.js"), state.workers.includes(worker) || state.workers.push(worker);
         let pending = solve(worker, thin, w, f).catch(() => null);
         state.pending.set(f.id, pending);
@@ -4356,8 +4912,8 @@ function warm2(s2, w, token = null) {
   for (let i = 0; i < lanes2; i++) lane().catch(() => {
   });
 }
-function takeWarm(s2, w, games3) {
-  return work && (work.open.length = 0), games3.map((f) => cached(s2, f, w) || eligible(s2, f) && work?.pending.get(f.id) || null);
+function takeWarm(s2, w, games2) {
+  return work && (work.open.length = 0), games2.map((f) => cached(s2, f, w) || eligible(s2, f) && work?.pending.get(f.id) || null);
 }
 typeof window < "u" && window.addEventListener("pagehide", cancelWarm);
 
@@ -4568,7 +5124,7 @@ function install(n, s2, expected = null) {
     return verify(s2), s2.session = id(), delete s2.matchToken, delete s2.warmToken, protect(old), persist(s2, n), select2(n), s2;
   });
 }
-function change2(edit, n = active(), expected = null, match = !1) {
+function change(edit, n = active(), expected = null, match = !1) {
   return lock(n, () => {
     let before = read(n);
     if (expected && (!before || expected.session !== before.session || expected.revision !== before.revision)) throw Error("\u53E6\u4E00\u9875\u9762\u5DF2\u4FEE\u6539\u6B64\u5B58\u6863\uFF0C\u8BF7\u5237\u65B0\u540E\u7EE7\u7EED");
@@ -4577,7 +5133,7 @@ function change2(edit, n = active(), expected = null, match = !1) {
   });
 }
 function beginFixture(n, s2) {
-  return change2((live) => {
+  return change((live) => {
     if (blocked(live)) throw Error("\u8BF7\u5148\u5904\u7406\u773C\u524D\u7684\u51B3\u5B9A");
     return live.matchToken = id(), live;
   }, n, s2, !0);
@@ -4602,10 +5158,10 @@ function files(open) {
   }).join("");
 }
 function identity(c) {
-  return '<div class="identity">' + mark2(c, "sm") + "<div><b>" + CLUBS[c] + " \xB7 " + "18 \u4EBA\u4E00\u7EBF\u961F + 5 \u4EBA\u9752\u5E74\u961F" + "</b><small>" + "10 \u652F\u4FF1\u4E50\u90E8 \xB7 18 \u8F6E\u8054\u8D5B \xB7 50 \u4EBA\u9752\u5E74\u961F\u76F4\u901A\u9009\u79C0" + "</small></div></div>";
+  return '<div class="identity">' + mark(c, "sm") + "<div><b>" + CLUBS[c] + " \xB7 " + "18 \u4EBA\u4E00\u7EBF\u961F + 5 \u4EBA\u9752\u5E74\u961F" + "</b><small>" + "10 \u652F\u4FF1\u4E50\u90E8 \xB7 18 \u8F6E\u8054\u8D5B \xB7 50 \u4EBA\u9752\u5E74\u961F\u76F4\u901A\u9009\u79C0" + "</small></div></div>";
 }
 function lobby(n) {
-  return '<div class="lobby"><header>' + logo + '<a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></header>' + (n ? '<form id="create"><small>\u65B0\u5EFA\u751F\u6DAF\u3000/\u3000\u5B58\u6863 0' + n + '</small><h1>\u7B7E\u7EA6\u6267\u6559</h1><label>\u4E3B\u6559\u7EC3\u59D3\u540D<input required id="coach" maxlength="18" placeholder="\u8F93\u5165\u59D3\u540D" value="\u6797\u6559\u7EC3"></label><label>\u6267\u6559\u4FF1\u4E50\u90E8<select id="club">' + opts(CLUBS, 0) + '</select></label><div id="club-note">' + identity(0) + '</div><label>\u4E16\u754C\u8BBE\u5B9A<select id="mode"><option value="classic">\u7ECF\u5178 \xB7 \u6CBF\u7528\u539F\u7248\u6BD4\u8D5B\u540D\u5355</option><option value="random">\u968F\u673A \xB7 \u7403\u961F\u5B9E\u529B\u548C\u7403\u5458\u80FD\u529B\u6709\u5DEE\u5F02</option></select></label><label>\u4E16\u754C\u79CD\u5B50<input type="number" min="1" max="4294967295" id="seed" value="' + (1 + Math.floor(Math.random() * 999999)) + '" required></label><p>10 \u652F\u7403\u961F \xB7 18 \u8F6E\u8054\u8D5B \xB7 \u5355\u573A\u6DD8\u6C70\u676F\u8D5B\u3002\u7B7E\u7EA6\u540E\u56FA\u5B9A\u6267\u6559\uFF0C\u5173\u7CFB\u3001\u7ECF\u5386\u3001\u5A01\u671B\u548C\u8363\u8A89\u8DE8\u5B63\u4FDD\u7559\u3002</p><div class="actions"><button class="primary" id="start-league">\u7B7E\u7EA6\u5E76\u53C2\u52A0\u9009\u79C0</button>' + btn("menu", "\u8FD4\u56DE") + "</div></form>" : '<div class="hero"><small>\u4E3B\u6559\u7EC3\u751F\u6DAF\u3000\u3000 10 \u652F\u7403\u961F\u3000/\u300018 \u8F6E\u8054\u8D5B\u3000/\u3000\u6DD8\u6C70\u676F\u8D5B</small><h1>\u4ECE\u7B2C\u4E00\u4EFD\u5408\u540C\u5F00\u59CB</h1><p>\u662F\u8BA9\u8001\u5C06\u518D\u8E22\u4E00\u5E74\uFF0C\u8FD8\u662F\u628A\u9996\u53D1\u7559\u7ED9\u521A\u51FA\u9053\u7684\u5C0F\u5C06\uFF1F<br>\u4ECE\u4F60\u7B7E\u7EA6\u7684\u90A3\u5929\u8D77\uFF0C\u8FD9\u652F\u7403\u961F\u7531\u4F60\u5E26\u3002</p><div class="crests">' + CLUBS.map((n2, c) => mark2(c, "sm")).join("") + '</div></div><div class="slots">' + files(!1) + "</div>" + recover() + "<p>\u672C\u673A\u81EA\u52A8\u5B58\u6863\u3002\u6362\u8BBE\u5907\u524D\u8BF7\u5148\u5BFC\u51FA\u3002</p>") + "</div>";
+  return '<div class="lobby"><header>' + logo + '<a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></header>' + (n ? '<form id="create"><small>\u65B0\u5EFA\u751F\u6DAF\u3000/\u3000\u5B58\u6863 0' + n + '</small><h1>\u7B7E\u7EA6\u6267\u6559</h1><label>\u4E3B\u6559\u7EC3\u59D3\u540D<input required id="coach" maxlength="18" placeholder="\u8F93\u5165\u59D3\u540D" value="\u6797\u6559\u7EC3"></label><label>\u6267\u6559\u4FF1\u4E50\u90E8<select id="club">' + opts(CLUBS, 0) + '</select></label><div id="club-note">' + identity(0) + '</div><label>\u4E16\u754C\u8BBE\u5B9A<select id="mode"><option value="classic">\u7ECF\u5178 \xB7 \u6CBF\u7528\u539F\u7248\u6BD4\u8D5B\u540D\u5355</option><option value="random">\u968F\u673A \xB7 \u7403\u961F\u5B9E\u529B\u548C\u7403\u5458\u80FD\u529B\u6709\u5DEE\u5F02</option></select></label><label>\u4E16\u754C\u79CD\u5B50<input type="number" min="1" max="4294967295" id="seed" value="' + (1 + Math.floor(Math.random() * 999999)) + '" required></label><p>10 \u652F\u7403\u961F \xB7 18 \u8F6E\u8054\u8D5B \xB7 \u5355\u573A\u6DD8\u6C70\u676F\u8D5B\u3002\u7B7E\u7EA6\u540E\u56FA\u5B9A\u6267\u6559\uFF0C\u5173\u7CFB\u3001\u7ECF\u5386\u3001\u5A01\u671B\u548C\u8363\u8A89\u8DE8\u5B63\u4FDD\u7559\u3002</p><div class="actions"><button class="primary" id="start-league">\u7B7E\u7EA6\u5E76\u53C2\u52A0\u9009\u79C0</button>' + btn("menu", "\u8FD4\u56DE") + "</div></form>" : '<div class="hero"><small>\u4E3B\u6559\u7EC3\u751F\u6DAF\u3000\u3000 10 \u652F\u7403\u961F\u3000/\u300018 \u8F6E\u8054\u8D5B\u3000/\u3000\u6DD8\u6C70\u676F\u8D5B</small><h1>\u4ECE\u7B2C\u4E00\u4EFD\u5408\u540C\u5F00\u59CB</h1><p>\u662F\u8BA9\u8001\u5C06\u518D\u8E22\u4E00\u5E74\uFF0C\u8FD8\u662F\u628A\u9996\u53D1\u7559\u7ED9\u521A\u51FA\u9053\u7684\u5C0F\u5C06\uFF1F<br>\u4ECE\u4F60\u7B7E\u7EA6\u7684\u90A3\u5929\u8D77\uFF0C\u8FD9\u652F\u7403\u961F\u7531\u4F60\u5E26\u3002</p><div class="crests">' + CLUBS.map((n2, c) => mark(c, "sm")).join("") + '</div></div><div class="slots">' + files(!1) + "</div>" + recover() + "<p>\u672C\u673A\u81EA\u52A8\u5B58\u6863\u3002\u6362\u8BBE\u5907\u524D\u8BF7\u5148\u5BFC\u51FA\u3002</p>") + "</div>";
 }
 function nextAction(s2) {
   if (s2.draft.active) return btn("go/draft", "\u53C2\u52A0\u9009\u79C0\u3000\u2192", "primary");
@@ -4617,19 +5173,19 @@ function score(f) {
   return f.away === null ? "\u8F6E\u7A7A" : f.result ? f.result.home + " \u2013 " + f.result.away + (f.result.penalties ? "\uFF08\u70B9\u7403 " + f.result.penalties.join("\u2013") + "\uFF09" : "") : "VS";
 }
 function standings(s2, short = !1) {
-  let rows3 = table(s2), pos2 = rows3.findIndex((t) => t.club === s2.club), lo = short ? Math.max(0, Math.min(pos2 - 2, 5)) : 0;
-  return grid(short ? ["#", "\u7403\u961F", "\u8D5B", "\u51C0\u80DC", "\u5206"] : ["#", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u5F97", "\u5931", "\u51C0\u80DC", "\u5206"], rows3.slice(lo, short ? lo + 5 : 10).map((t, i) => row([lo + i + 1, btn("clubNews/" + t.club, CLUBS[t.club], "link"), t.played, ...short ? [] : [t.w, t.d, t.l, t.gf, t.ga], t.gf - t.ga, "<b>" + t.pts + "</b>"], s2.club === t.club)));
+  let rows = table(s2), pos = rows.findIndex((t) => t.club === s2.club), lo = short ? Math.max(0, Math.min(pos - 2, 5)) : 0;
+  return grid(short ? ["#", "\u7403\u961F", "\u8D5B", "\u51C0\u80DC", "\u5206"] : ["#", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u5F97", "\u5931", "\u51C0\u80DC", "\u5206"], rows.slice(lo, short ? lo + 5 : 10).map((t, i) => row([lo + i + 1, btn("clubNews/" + t.club, CLUBS[t.club], "link"), t.played, ...short ? [] : [t.w, t.d, t.l, t.gf, t.ga], t.gf - t.ga, "<b>" + t.pts + "</b>"], s2.club === t.club)));
 }
 function mail(s2, short, only = !1) {
-  return s2.draft.active ? "<p>\u8BF7\u5148\u8865\u9F50\u6CE8\u518C\u540D\u5355\u3002</p>" + nextAction(s2) : [...s2.inbox].sort((a, b) => +!!(b.choices && !b.answer) - +!!(a.choices && !a.answer)).slice(0, only ? 1 : short ? 3 : void 0).map((m) => "<article><small>" + dateLabel(s2, m.day) + "</small><h4>" + esc(m.title) + "</h4><p>" + esc(m.body) + "</p>" + (m.arc != null ? scene2(s2, m) : "") + (m.arc == null && m.uid && s2.world.clubs[s2.club].shirts.includes(m.uid) ? btn("profile/" + m.uid, "\u67E5\u770B\u7403\u5458", "link") : "") + (m.answer ? "<strong>\u5DF2\u9009\u62E9\u3000" + esc(m.answer) + "</strong>" + (m.resolution ? "<p>" + esc(m.resolution) + "</p>" : "") : m.choices && m !== waiting(s2) ? "<small>\u8BF7\u5148\u5904\u7406\u4E0A\u65B9\u7684\u51B3\u5B9A</small>" : m.choices ? '<div class="actions">' + m.choices.map(([k, t]) => btn("answer/" + m.id + "/" + k, esc(t))).join("") + "</div>" : "") + "</article>").join("") || "<p>\u6682\u65E0\u6D88\u606F</p>";
+  return s2.draft.active ? "<p>\u8BF7\u5148\u8865\u9F50\u6CE8\u518C\u540D\u5355\u3002</p>" + nextAction(s2) : [...s2.inbox].sort((a, b) => +!!(b.choices && !b.answer) - +!!(a.choices && !a.answer)).slice(0, only ? 1 : short ? 3 : void 0).map((m) => "<article><small>" + dateLabel(s2, m.day) + "</small><h4>" + esc(m.title) + "</h4><p>" + esc(m.body) + "</p>" + (m.arc != null ? scene(s2, m) : "") + (m.arc == null && m.uid && s2.world.clubs[s2.club].shirts.includes(m.uid) ? btn("profile/" + m.uid, "\u67E5\u770B\u7403\u5458", "link") : "") + (m.answer ? "<strong>\u5DF2\u9009\u62E9\u3000" + esc(m.answer) + "</strong>" + (m.resolution ? "<p>" + esc(m.resolution) + "</p>" : "") : m.choices && m !== waiting(s2) ? "<small>\u8BF7\u5148\u5904\u7406\u4E0A\u65B9\u7684\u51B3\u5B9A</small>" : m.choices ? '<div class="actions">' + m.choices.map(([k, t]) => btn("answer/" + m.id + "/" + k, esc(t))).join("") + "</div>" : "") + "</article>").join("") || "<p>\u6682\u65E0\u6D88\u606F</p>";
 }
 function home2(s2) {
-  let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], rows3 = table(s2), rank = rows3.findIndex((r) => r.club === s2.club), action = s2.prepared === w?.kind + "-" + w?.round, headline = w ? '<div class="line"><small>' + label(w) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark2(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark2(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u8C03\u6574\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E</small><h2>\u8054\u8D5B\u7B2C " + (rank + 1) + " \u540D</h2><p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[rows3[0].club] + "\u3000 /\u3000 \u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + nextAction(s2), games3 = s2.weeks.flatMap((w2) => w2.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse();
-  return '<div class="metrics">' + [["\u8054\u8D5B\u6392\u540D", rows3[rank].played ? rank + 1 + " / 10" : "\u672A\u8D5B"], ["\u8054\u8D5B\u79EF\u5206", rows3[rank].pts], ["\u8D5B\u5B63\u76EE\u6807", "\u524D " + t.target + " \u540D"], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + '</div><div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games3.length ? games3.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
+  let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], rows = table(s2), rank = rows.findIndex((r) => r.club === s2.club), action = s2.prepared === w?.kind + "-" + w?.round, headline = w ? '<div class="line"><small>' + label(w) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u8C03\u6574\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E</small><h2>\u8054\u8D5B\u7B2C " + (rank + 1) + " \u540D</h2><p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[rows[0].club] + "\u3000 /\u3000 \u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + nextAction(s2), games2 = s2.weeks.flatMap((w2) => w2.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse();
+  return '<div class="metrics">' + [["\u8054\u8D5B\u6392\u540D", rows[rank].played ? rank + 1 + " / 10" : "\u672A\u8D5B"], ["\u8054\u8D5B\u79EF\u5206", rows[rank].pts], ["\u8D5B\u5B63\u76EE\u6807", "\u524D " + t.target + " \u540D"], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + '</div><div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games2.length ? games2.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
 }
 function tactics(s2, state) {
-  let w = currentWeek(s2), t = s2.world.clubs[s2.club], people = s2.world.people, hasMatchday = !!(w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round), mode = hasMatchday && state?.lineupMode !== "plan" ? "matchday" : "plan", p = mode === "matchday" ? s2.matchday : s2.plan, formation = PLAYER_DATA.formations[p.formation], covers = mode === "matchday" ? (s2.cover || []).filter((x) => x.c === s2.club).map((x) => x.uid) : [], pool2 = [...t.shirts, ...covers].sort((a, b) => (shirtOf(s2, s2.club, a) || 99) - (shirtOf(s2, s2.club, b) || 99)), roster3 = p.starters.map((uid, i) => {
-    let players = Object.fromEntries(pool2.filter((id2) => isKeeper(people[id2]) === (i === 0)).map((id2) => {
+  let w = currentWeek(s2), t = s2.world.clubs[s2.club], people = s2.world.people, hasMatchday = !!(w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round), mode = hasMatchday && state?.lineupMode !== "plan" ? "matchday" : "plan", p = mode === "matchday" ? s2.matchday : s2.plan, formation = PLAYER_DATA.formations[p.formation], covers = mode === "matchday" ? (s2.cover || []).filter((x) => x.c === s2.club).map((x) => x.uid) : [], pool = [...t.shirts, ...covers].sort((a, b) => (shirtOf(s2, s2.club, a) || 99) - (shirtOf(s2, s2.club, b) || 99)), roster3 = p.starters.map((uid, i) => {
+    let players = Object.fromEntries(pool.filter((id2) => isKeeper(people[id2]) === (i === 0)).map((id2) => {
       let num = shirtOf(s2, s2.club, id2), en = Math.round(availableEnergyById(s2, w, id2)), tag = w && banById(s2, w.kind, id2) ? " \xB7 \u505C\u8D5B" : covers.includes(id2) ? " \xB7 \u9752\u5E74\u961F\u5E94\u6025" : "";
       return [id2, num + "\u53F7 " + people[id2].name + "\uFF08\u4F53" + en + "%\uFF09" + tag];
     }));
@@ -4637,7 +5193,7 @@ function tactics(s2, state) {
   }).join(""), pitch = '<div class="pitch"><div class="circle"></div>' + formation.cells.map(([x, y], i) => {
     let uid = p.starters[i], num = shirtOf(s2, s2.club, uid);
     return '<div class="dot" style="left:' + (10 + y * 10) + "%;top:" + (92 - x * 7.6) + '%"><b>' + num + "</b><small>" + esc(people[uid]?.name || "") + "</small></div>";
-  }).join("") + "</div>", benchIds = pool2.filter((id2) => !p.starters.includes(id2)), benchRows = benchIds.map((id2) => {
+  }).join("") + "</div>", benchIds = pool.filter((id2) => !p.starters.includes(id2)), benchRows = benchIds.map((id2) => {
     let pl = people[id2], num = shirtOf(s2, s2.club, id2), banned = w ? banById(s2, w.kind, id2) : 0, status = s2.life?.people?.[id2]?.out ? "\u8BF7\u5047" : banned ? "\u505C " + banned : covers.includes(id2) ? "\u9752\u5E74\u961F\u5E94\u6025" : "\u66FF\u8865\u53EF\u7528";
     return row([num, btn("profile/" + id2, esc(pl.name), "link"), esc(pl.primaryPos), Math.round(availableEnergyById(s2, w, id2)) + "%", status]);
   }), modeBar = hasMatchday ? '<div class="actions">' + btn("lineupMode/matchday", "\u672C\u573A\u9635\u5BB9\uFF08\u4EC5\u672C\u8F6E\uFF09", mode === "matchday" ? "primary" : "") + btn("lineupMode/plan", "\u5E38\u7528\u9635\u5BB9\uFF08\u9ED8\u8BA4\uFF09", mode === "plan" ? "primary" : "") + (mode === "matchday" ? btn("resetMatchday", "\u6062\u590D\u5E38\u7528\u9635\u5BB9") + btn("saveAsPlan", "\u5B58\u4E3A\u5E38\u7528\u9635\u5BB9") : "") + "</div>" : "<p><small>\u5F53\u524D\u7F16\u8F91\u7684\u662F\u5E38\u7528\u9635\u5BB9\uFF1B\u63A8\u8FDB\u5230\u6BD4\u8D5B\u65E5\u540E\u53EF\u5355\u72EC\u5FAE\u8C03\u672C\u573A\u4E34\u65F6\u9996\u53D1\uFF0C\u4E0B\u8F6E\u81EA\u52A8\u6062\u590D\u5E38\u7528\u9635\u5BB9\u3002</small></p>";
@@ -4647,8 +5203,8 @@ function skillLabels(p) {
   let out = [];
   return p.skills?.combination?.length && out.push("\u8FDE\u8D2F\u63A5\u7EED"), p.skills?.offballRun && out.push("\u65E0\u7403\u8DD1\u4F4D"), p.skills?.defensiveBurst && out.push("\u77AC\u6B65\u8865\u9632"), out.length ? out.join(" \xB7 ") : "\u5E38\u89C4\u6280\u80FD";
 }
-function team(s2, pick2) {
-  let t = s2.world.clubs[s2.club], w = currentWeek(s2), people = s2.world.people, uid = t.shirts.includes(pick2) ? pick2 : t.shirts[0], p = people[uid], curNum = shirtOf(s2, s2.club, uid), activeStarters = (w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.starters : s2.plan.starters) || [], rows3 = [...t.shirts].sort((a, b) => (shirtOf(s2, s2.club, a) || 99) - (shirtOf(s2, s2.club, b) || 99)).map((id2) => {
+function team(s2, pick3) {
+  let t = s2.world.clubs[s2.club], w = currentWeek(s2), people = s2.world.people, uid = t.shirts.includes(pick3) ? pick3 : t.shirts[0], p = people[uid], curNum = shirtOf(s2, s2.club, uid), activeStarters = (w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.starters : s2.plan.starters) || [], rows = [...t.shirts].sort((a, b) => (shirtOf(s2, s2.club, a) || 99) - (shirtOf(s2, s2.club, b) || 99)).map((id2) => {
     let n = shirtOf(s2, s2.club, id2), a = people[id2], stats2 = s2.stats[id2], banCount = w ? banById(s2, w.kind, id2) : 0, roleLabel = s2.life?.people?.[id2]?.out ? "\u8BF7\u5047" : banCount ? "\u505C " + banCount : activeStarters.includes(id2) ? "\u9996\u53D1" : "\u66FF\u8865";
     return row([n, btn("player/" + id2, esc(a.name), "link"), esc(a.primaryPos), age(a, s2.season), Math.round(availableEnergyById(s2, w, id2)) + "%", roleLabel, stats2?.games || 0, stats2?.goals || 0, stats2?.assists || 0], id2 === uid);
   }), ownerByNum = new Map(t.shirts.map((id2) => [shirtOf(s2, s2.club, id2), id2])), numOpts = Object.fromEntries(Array.from({ length: 99 }, (_, i) => {
@@ -4658,7 +5214,7 @@ function team(s2, pick2) {
     let yp = people[yid], star = (s2.draftWatch || []).includes(yid) ? "\u2605 " : "";
     return row([btn("scout/" + yid, star + esc(yp.name), "link"), esc(yp.primaryPos), age(yp, s2.season), rating(yp), isKeeper(yp) ? "\u9752\u5E74\u95E8\u5C06" : "\u9752\u5E74\u5916\u573A"]);
   });
-  return '<div class="teamcols"><div>' + card("\u4E00\u7EBF\u961F\u6CE8\u518C\u540D\u5355\uFF0818 \u4EBA\uFF09", grid(["\u53F7", "\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u4E0B\u573A\u4F53\u80FD", "\u89D2\u8272", "\u573A", "\u7403", "\u52A9"], rows3) + "<p>\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u5165\u6BD4\u8D5B\u5927\u540D\u5355\uFF0811 \u9996\u53D1 + \u6700\u591A 7 \u66FF\u8865\uFF09\u3002\u7403\u8863\u53F7\u7801\uFF081\u201399\uFF09\u4E0E\u6BD4\u8D5B\u62A5\u540D\u5206\u79BB\uFF0C\u4FEE\u6539\u53F7\u7801\u4E0D\u5F71\u54CD\u9996\u53D1/\u66FF\u8865\u4E0E\u4E2A\u4EBA\u6280\u80FD\u3002</p>") + card("\u672C\u961F\u9752\u5E74\u961F\uFF08" + (t.youth?.length || 0) + " \u4EBA \xB7 1 \u95E8\u5C06 + 4 \u5916\u573A\uFF09", grid(["\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u8BC4\u5206", "\u8EAB\u4EFD"], youthRows) + "<p>\u4E00\u7EBF\u961F\u56E0\u505C\u8D5B/\u8BF7\u5047\u7F3A\u5458\u65F6\u81EA\u52A8\u4ECE\u9752\u5E74\u961F\u5E94\u6025\u5F81\u8C03\uFF08\u4E34\u65F6\u7A7F\u7A7A\u53F7\uFF0C\u8D5B\u540E\u5F52\u961F\uFF09\uFF1B\u4E0B\u8D5B\u5B63\u5168\u8054\u76DF 50 \u540D\u9752\u5E74\u961F\u7403\u5458 100% \u516C\u5E73\u8FDB\u5165\u5E74\u5EA6\u9009\u79C0\u6C60\u3002</p>", btn("go/draft", "\u5168\u8054\u76DF 50 \u4EBA\u9009\u79C0\u524D\u77BB \u2197", "link")) + "</div><div>" + card("\u7403\u5458\u6863\u6848 \xB7 " + curNum + " \u53F7", playerCard(s2, p) + "<p><small>\u56FA\u5B9A\u4E2A\u4EBA\u7279\u6027\uFF1A" + skillLabels(p) + '\uFF08\u968F\u7403\u5458\u672C\u4EBA\uFF0C\u6539\u53F7\u6216\u6362\u4F4D\u4E0D\u53D8\uFF09</small></p><div class="attrs">' + p.attributes.map((a, i) => "<div>" + attrs[i] + " <b>" + a + "</b></div>").join("") + "</div><details><summary>\u4E2A\u4EBA\u504F\u597D</summary>" + Object.entries(p.preferences).map(([k, val], i) => "<p>" + prefs[i] + "\u3000" + (val > 0 ? "+" : "") + val + "</p>").join("") + '</details><div class="actions"><select id="jersey-num">' + opts(numOpts, curNum) + "</select>" + btn("jersey", "\u4FEE\u6539\u53F7\u7801\uFF081\u201399\uFF09") + "</div><small>\u9009\u7A7A\u53F7\u76F4\u63A5\u6539\u53F7\uFF1B\u9009\u961F\u53CB\u5DF2\u5360\u53F7\u7801\u5219\u4E0E\u5BF9\u65B9\u4E92\u6362\u7403\u8863\u53F7\uFF0C\u4E0D\u6539\u52A8\u9996\u53D1/\u66FF\u8865\u3002</small>") + (stats.length ? card("\u5386\u5E74\u8868\u73B0", grid(["\u5B63", "\u7403\u961F", "\u53F7", "\u573A", "\u7403", "\u52A9"], stats)) : "") + "</div></div>";
+  return '<div class="teamcols"><div>' + card("\u4E00\u7EBF\u961F\u6CE8\u518C\u540D\u5355\uFF0818 \u4EBA\uFF09", grid(["\u53F7", "\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u4E0B\u573A\u4F53\u80FD", "\u89D2\u8272", "\u573A", "\u7403", "\u52A9"], rows) + "<p>\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u5165\u6BD4\u8D5B\u5927\u540D\u5355\uFF0811 \u9996\u53D1 + \u6700\u591A 7 \u66FF\u8865\uFF09\u3002\u7403\u8863\u53F7\u7801\uFF081\u201399\uFF09\u4E0E\u6BD4\u8D5B\u62A5\u540D\u5206\u79BB\uFF0C\u4FEE\u6539\u53F7\u7801\u4E0D\u5F71\u54CD\u9996\u53D1/\u66FF\u8865\u4E0E\u4E2A\u4EBA\u6280\u80FD\u3002</p>") + card("\u672C\u961F\u9752\u5E74\u961F\uFF08" + (t.youth?.length || 0) + " \u4EBA \xB7 1 \u95E8\u5C06 + 4 \u5916\u573A\uFF09", grid(["\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u8BC4\u5206", "\u8EAB\u4EFD"], youthRows) + "<p>\u4E00\u7EBF\u961F\u56E0\u505C\u8D5B/\u8BF7\u5047\u7F3A\u5458\u65F6\u81EA\u52A8\u4ECE\u9752\u5E74\u961F\u5E94\u6025\u5F81\u8C03\uFF08\u4E34\u65F6\u7A7F\u7A7A\u53F7\uFF0C\u8D5B\u540E\u5F52\u961F\uFF09\uFF1B\u4E0B\u8D5B\u5B63\u5168\u8054\u76DF 50 \u540D\u9752\u5E74\u961F\u7403\u5458 100% \u516C\u5E73\u8FDB\u5165\u5E74\u5EA6\u9009\u79C0\u6C60\u3002</p>", btn("go/draft", "\u5168\u8054\u76DF 50 \u4EBA\u9009\u79C0\u524D\u77BB \u2197", "link")) + "</div><div>" + card("\u7403\u5458\u6863\u6848 \xB7 " + curNum + " \u53F7", playerCard(s2, p) + "<p><small>\u56FA\u5B9A\u4E2A\u4EBA\u7279\u6027\uFF1A" + skillLabels(p) + '\uFF08\u968F\u7403\u5458\u672C\u4EBA\uFF0C\u6539\u53F7\u6216\u6362\u4F4D\u4E0D\u53D8\uFF09</small></p><div class="attrs">' + p.attributes.map((a, i) => "<div>" + attrs[i] + " <b>" + a + "</b></div>").join("") + "</div><details><summary>\u4E2A\u4EBA\u504F\u597D</summary>" + Object.entries(p.preferences).map(([k, val], i) => "<p>" + prefs[i] + "\u3000" + (val > 0 ? "+" : "") + val + "</p>").join("") + '</details><div class="actions"><select id="jersey-num">' + opts(numOpts, curNum) + "</select>" + btn("jersey", "\u4FEE\u6539\u53F7\u7801\uFF081\u201399\uFF09") + "</div><small>\u9009\u7A7A\u53F7\u76F4\u63A5\u6539\u53F7\uFF1B\u9009\u961F\u53CB\u5DF2\u5360\u53F7\u7801\u5219\u4E0E\u5BF9\u65B9\u4E92\u6362\u7403\u8863\u53F7\uFF0C\u4E0D\u6539\u52A8\u9996\u53D1/\u66FF\u8865\u3002</small>") + (stats.length ? card("\u5386\u5E74\u8868\u73B0", grid(["\u5B63", "\u7403\u961F", "\u53F7", "\u573A", "\u7403", "\u52A9"], stats)) : "") + "</div></div>";
 }
 function calendar(s2) {
   let w = currentWeek(s2);
@@ -4671,18 +5227,18 @@ function league(s2) {
   let cups = s2.weeks.filter((w) => w.kind === "cup").map((w) => "<h4>" + label(w) + "</h4>" + w.games.filter((f) => f.away !== null).map((f) => '<div class="result"><span>' + CLUBS[f.home] + "</span><b>" + score(f) + "</b><span>" + CLUBS[f.away] + "</span></div>").join("")).join(""), scorers = Object.entries(s2.stats).sort(([, a], [, b]) => b.goals - a.goals || b.assists - a.assists).slice(0, 8), history = s2.history.slice().reverse().map((h) => "<details><summary>\u7B2C " + h.season + " \u8D5B\u5B63\u3000\u8054\u8D5B " + CLUBS[h.league] + "\u3000\u676F\u8D5B " + CLUBS[h.cup] + "</summary>" + (h.table ? grid(["#", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u5206"], h.table.map((r, i) => row([i + 1, CLUBS[r.club], r.played, r.w, r.d, r.l, r.pts], r.club === s2.club))) : "<p>\u65E7\u7248\u53EA\u4FDD\u7559\u51A0\u519B\u8D44\u6599\u3002</p>") + "</details>").join("");
   return '<div class="cols"><div>' + card("\u8054\u8D5B\u79EF\u5206\u699C", standings(s2)) + card("\u5386\u5C4A\u8D5B\u4E8B", history || "<p>\u7B2C\u4E00\u8D5B\u5B63\u8FDB\u884C\u4E2D</p>") + "</div><div>" + card("\u676F\u8D5B", cups) + card("\u5C04\u624B\u699C \xB7 \u542B\u676F\u8D5B", grid(["\u7403\u5458", "\u7403\u961F", "\u573A", "\u7403", "\u52A9"], scorers.map(([uid, a]) => row([reportLink(s2, uid), Object.keys(a.teams).map((k) => CLUBS[k]).join(" / "), a.games, a.goals, a.assists])))) + "</div></div>" + card("\u8D5B\u5236\u8BF4\u660E", "<p>\u8054\u8D5B\u4E3B\u5BA2\u573A\u5404\u4EA4\u624B\u4E00\u6B21\u3002\u80DC 3 \u5206\uFF0C\u5E73 1 \u5206\u3002\u4F9D\u6B21\u6BD4\u8F83\u79EF\u5206\u3001\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u3001\u540C\u5206\u961F\u4E4B\u95F4\u7684\u79EF\u5206\u3001\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u3001\u603B\u80DC\u573A\u3001\u56FA\u5B9A\u7F16\u53F7\u3002\u676F\u8D5B\u6253\u5E73\u76F4\u63A5\u70B9\u7403\u3002</p><p>\u8054\u8D5B\u7D2F\u8BA1\u4E94\u573A\u9886\u9EC4\u505C\u4E0B\u4E00\u573A\u8054\u8D5B\u3002\u7EA2\u724C\u505C\u4E0B\u4E00\u573A\u540C\u9879\u8D5B\u4E8B\uFF0C\u8F6E\u7A7A\u4E0D\u62B5\u505C\u8D5B\u3002\u4F53\u80FD\u6BCF\u5929\u6062\u590D 7.5\u3002\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u53D6\u524D\u4E09\u540D\u4E2D\u8F83\u5F00\u5B63\u5B9E\u529B\u6392\u540D\u63D0\u5347\u6700\u591A\u8005\uFF0C\u63D0\u5347\u76F8\u540C\u65F6\u53D6\u8054\u8D5B\u540D\u6B21\u8F83\u9AD8\u8005\u3002</p>");
 }
-function office(s2, tab2, slot2, pick2, state) {
-  let me = s2.world.people[s2.world.managerId], t = s2.world.clubs[s2.club], main = () => ({ journal: () => lifeLog(s2), draft: () => draftView(s2, state), board: () => board(s2), market: () => marketView(s2, state), news: () => logView(s2, state), home: () => home2(s2), team: () => team(s2, pick2), mail: () => card("\u6536\u4EF6\u7BB1", mail(s2, !1)), tactics: () => tactics(s2, state), calendar: () => calendar(s2), league: () => league(s2), boss: () => honours(s2), save: () => '<div class="slots">' + files(!0) + "</div>" + recover() + card("\u6F14\u7B97\u8BBE\u7F6E", "<p>\u8FDB\u5165\u6BD4\u8D5B\u65E5\u540E\uFF0C\u7A7A\u95F2\u65F6\u63D0\u524D\u6F14\u7B97\u5176\u4ED6\u7403\u961F\u7684\u6BD4\u8D5B\u3002\u4E0D\u4F1A\u66FF\u4F60\u8E22\u672C\u961F\u6BD4\u8D5B\uFF0C\u70B9\u51FB\u5B8C\u6210\u672C\u8F6E\u540E\u624D\u4FDD\u5B58\u7ED3\u679C\u3002\u82E5\u8BBE\u5907\u53D1\u70ED\u6216\u6BD4\u8D5B\u4E0D\u6D41\u7545\uFF0C\u53EF\u968F\u65F6\u56DE\u5230\u8FD9\u91CC\u5173\u95ED\u3002</p>" + btn("parallel", s2.world.parallel ? "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5F00" : "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5173")) + card("\u672C\u673A\u5B58\u6863", '<p>\u6BCF\u573A\u8D5B\u679C\u548C\u7BA1\u7406\u51B3\u5B9A\u81EA\u52A8\u4FDD\u5B58\u3002\u6BD4\u8D5B\u4E2D\u9000\u51FA\u4F1A\u56DE\u5230\u8D5B\u524D\u3002\u5BFC\u5165\u524D\u53EF\u5148\u5BFC\u51FA\u5F53\u524D\u8FDB\u5EA6\u3002</p><div class="actions">' + btn("copy", "\u53E6\u5B58\u5230\u7A7A\u6863") + btn("menu", "\u8FD4\u56DE\u4E3B\u83DC\u5355") + "</div>") })[tab2]();
+function office(s2, tab2, slot2, pick3, state) {
+  let me = s2.world.people[s2.world.managerId], t = s2.world.clubs[s2.club], main = () => ({ journal: () => lifeLog(s2), draft: () => draftView(s2, state), board: () => board(s2), market: () => marketView(s2, state), news: () => logView(s2, state), home: () => home2(s2), team: () => team(s2, pick3), mail: () => card("\u6536\u4EF6\u7BB1", mail(s2, !1)), tactics: () => tactics(s2, state), calendar: () => calendar(s2), league: () => league(s2), boss: () => honours(s2), save: () => '<div class="slots">' + files(!0) + "</div>" + recover() + card("\u6F14\u7B97\u8BBE\u7F6E", "<p>\u8FDB\u5165\u6BD4\u8D5B\u65E5\u540E\uFF0C\u7A7A\u95F2\u65F6\u63D0\u524D\u6F14\u7B97\u5176\u4ED6\u7403\u961F\u7684\u6BD4\u8D5B\u3002\u4E0D\u4F1A\u66FF\u4F60\u8E22\u672C\u961F\u6BD4\u8D5B\uFF0C\u70B9\u51FB\u5B8C\u6210\u672C\u8F6E\u540E\u624D\u4FDD\u5B58\u7ED3\u679C\u3002\u82E5\u8BBE\u5907\u53D1\u70ED\u6216\u6BD4\u8D5B\u4E0D\u6D41\u7545\uFF0C\u53EF\u968F\u65F6\u56DE\u5230\u8FD9\u91CC\u5173\u95ED\u3002</p>" + btn("parallel", s2.world.parallel ? "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5F00" : "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5173")) + card("\u672C\u673A\u5B58\u6863", '<p>\u6BCF\u573A\u8D5B\u679C\u548C\u7BA1\u7406\u51B3\u5B9A\u81EA\u52A8\u4FDD\u5B58\u3002\u6BD4\u8D5B\u4E2D\u9000\u51FA\u4F1A\u56DE\u5230\u8D5B\u524D\u3002\u5BFC\u5165\u524D\u53EF\u5148\u5BFC\u51FA\u5F53\u524D\u8FDB\u5EA6\u3002</p><div class="actions">' + btn("copy", "\u53E6\u5B58\u5230\u7A7A\u6863") + btn("menu", "\u8FD4\u56DE\u4E3B\u83DC\u5355") + "</div>") })[tab2]();
   s2.draft.active && tab2 !== "save" && (tab2 = "draft");
   let unread = s2.inbox.filter((m) => !m.read || m.choices && !m.answer).length;
   return '<div class="shell"><aside>' + logo + "<nav>" + Object.entries(navs).filter(([k]) => !s2.draft.active || k === "draft" || k === "save").map(([key2, label2]) => {
     let n = key2 === "mail" ? unread : 0;
     return btn("go/" + key2, label2 + (n ? " <em>" + n + "</em>" : ""), tab2 === key2 ? "chosen" : "");
-  }).join("") + '</nav><a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a><small>\u5B58\u6863 0' + slot2 + ' \xB7 \u81EA\u52A8\u4FDD\u5B58</small></aside><main><header><div class="club">' + mark2(s2.club, "sm") + "<div><b>" + esc(t.name) + "</b><small>" + esc(me.name) + " \xB7 \u7B2C " + s2.season + ' \u8D5B\u5B63</small></div></div><div class="actions"><div class="date">' + dateLabel(s2) + "</div>" + (tab2 === "draft" && s2.draft.active ? "" : nextAction(s2)) + "</div></header>" + alertBar(s2) + '<div class="line title"><h2>' + navs[tab2] + '</h2></div><div id="body">' + main() + '</div></main><dialog id="player-info" aria-label="\u7403\u5458\u5C65\u5386"></dialog></div>' + popup(s2);
+  }).join("") + '</nav><a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a><small>\u5B58\u6863 0' + slot2 + ' \xB7 \u81EA\u52A8\u4FDD\u5B58</small></aside><main><header><div class="club">' + mark(s2.club, "sm") + "<div><b>" + esc(t.name) + "</b><small>" + esc(me.name) + " \xB7 \u7B2C " + s2.season + ' \u8D5B\u5B63</small></div></div><div class="actions"><div class="date">' + dateLabel(s2) + "</div>" + (tab2 === "draft" && s2.draft.active ? "" : nextAction(s2)) + "</div></header>" + alertBar(s2) + '<div class="line title"><h2>' + navs[tab2] + '</h2></div><div id="body">' + main() + '</div></main><dialog id="player-info" aria-label="\u7403\u5458\u5C65\u5386"></dialog></div>' + popup(s2);
 }
 
 // src/game/competition/career.js
-var blank = () => ({ filter: 0, pos: -1, uid: "", out: "", newsClub: -1, newsKind: "all", lineupMode: "auto", youthClub: -1, draftFilter: 0 }), view = blank(), app = document.getElementById("app"), notice = document.getElementById("notice"), upload = document.getElementById("upload"), s = null, tab = "home", pick = "", busy = !1, slot = 1, formSlot = 0, importSlot, timeout, stop = !1;
+var blank = () => ({ filter: 0, pos: -1, uid: "", out: "", newsClub: -1, newsKind: "all", lineupMode: "auto", youthClub: -1, draftFilter: 0 }), view = blank(), app = document.getElementById("app"), notice = document.getElementById("notice"), upload = document.getElementById("upload"), s = null, tab = "home", pick2 = "", busy = !1, slot = 1, formSlot = 0, importSlot, timeout, stop = !1;
 function tell(message2, keep2 = !1) {
   clearTimeout(timeout), notice.textContent = message2, keep2 || (timeout = setTimeout(() => {
     notice.textContent = "";
@@ -4690,7 +5246,7 @@ function tell(message2, keep2 = !1) {
 }
 var browsing = !1;
 function render() {
-  app.innerHTML = s ? office(s, tab, slot, pick, view) : lobby(formSlot), paintHeads();
+  app.innerHTML = s ? office(s, tab, slot, pick2, view) : lobby(formSlot), paintHeads();
   let dialog = app.querySelector("#life-scene");
   if (dialog) {
     cancelWarm(), dialog.addEventListener("cancel", (e) => e.preventDefault()), dialog.showModal();
@@ -4700,7 +5256,7 @@ function render() {
     for (let el of app.querySelectorAll("select,input,button,a"))
       /^(go|profile|scout|close|player|clubNews)(\/|$)/.test(el.dataset.do || "") || (el.tagName === "A" ? el.removeAttribute("href") : el.disabled = !0);
   else try {
-    warm2(s, s && currentWeek(s));
+    warm(s, s && currentWeek(s));
   } catch {
     cancelWarm();
   }
@@ -4708,14 +5264,14 @@ function render() {
 function load(n) {
   let value = read(n);
   if (!value) throw Error("\u6B64\u5B58\u6863\u4E0D\u5B58\u5728");
-  select2(n), slot = n, view = blank(), s = value, formSlot = 0, tab = "home", pick = s.world.clubs[s.club].shirts[0], render();
+  select2(n), slot = n, view = blank(), s = value, formSlot = 0, tab = "home", pick2 = s.world.clubs[s.club].shirts[0], render();
 }
 function editingMatchday(live) {
   let w = currentWeek(live);
   return !!(w && live.prepared === w.kind + "-" + w.round && live.matchday?.key === w.kind + "-" + w.round && view.lineupMode !== "plan");
 }
 async function commit(edit) {
-  s = await change2((live) => (edit(live), live), slot, s);
+  s = await change((live) => (edit(live), live), slot, s);
 }
 function free() {
   let n = slots.find((k) => !rawSave(k));
@@ -4745,13 +5301,13 @@ async function run(fn) {
 async function simulate() {
   let w = currentWeek(s);
   if (!w || waiting(s) || s.prepared !== w.kind + "-" + w.round || mine(s, w) && !confirm("\u672C\u573A\u7531\u52A9\u6559\u6309\u5F53\u524D\u9635\u5BB9\u548C\u6218\u672F\u5E26\u961F\uFF0C\u7ED3\u675F\u540E\u81EA\u52A8\u4FDD\u5B58\u3002\u7EE7\u7EED\uFF1F")) return;
-  let games3 = w.games.filter((f) => f.away !== null && !f.result), start = structuredClone(s);
+  let games2 = w.games.filter((f) => f.away !== null && !f.result), start = structuredClone(s);
   start.life && (start.life = { people: Object.fromEntries(Object.entries(start.life.people).filter(([, p]) => p.out).map(([id2, p]) => [id2, { out: p.out }])) }), start.history = [], start.inbox = [], start.stats = {}, stop = !1;
   let cursor = 0, done = 0, failed = null, queue = Promise.resolve();
-  games3.sort((a, b) => Number([b.home, b.away].includes(s.club)) - Number([a.home, a.away].includes(s.club)));
-  let supplied = takeWarm(start, w, games3), box = document.createElement("div");
-  box.className = "working", box.innerHTML = '<div><small>\u6BD4\u8D5B\u65E5</small><h3></h3><progress max="' + games3.length + '"></progress><p>\u6BCF\u573A\u72EC\u7ACB\u4FDD\u5B58\uFF0C\u505C\u6B62\u540E\u53EF\u7EE7\u7EED\u3002</p><button>\u672C\u573A\u7ED3\u675F\u540E\u505C\u6B62</button> <button class="browse">\u8FB9\u7B49\u8FB9\u67E5\u770B\u7403\u961F</button></div>';
-  let lines = games3.map((f) => {
+  games2.sort((a, b) => Number([b.home, b.away].includes(s.club)) - Number([a.home, a.away].includes(s.club)));
+  let supplied = takeWarm(start, w, games2), box = document.createElement("div");
+  box.className = "working", box.innerHTML = '<div><small>\u6BD4\u8D5B\u65E5</small><h3></h3><progress max="' + games2.length + '"></progress><p>\u6BCF\u573A\u72EC\u7ACB\u4FDD\u5B58\uFF0C\u505C\u6B62\u540E\u53EF\u7EE7\u7EED\u3002</p><button>\u672C\u573A\u7ED3\u675F\u540E\u505C\u6B62</button> <button class="browse">\u8FB9\u7B49\u8FB9\u67E5\u770B\u7403\u961F</button></div>';
+  let lines = games2.map((f) => {
     let item = document.createElement("div");
     item.className = "live-line";
     for (let text of [CLUBS[f.home], "\u5F85\u8D5B", CLUBS[f.away]]) {
@@ -4768,14 +5324,14 @@ async function simulate() {
     browsing = !browsing, box.classList.toggle("small", browsing), toggle.textContent = browsing ? "\u67E5\u770B\u8D5B\u51B5" : "\u8FB9\u7B49\u8FB9\u67E5\u770B\u7403\u961F", browsing && (tab = "team", render(), window.scrollTo(0, 0));
   };
   function progress() {
-    box.querySelector("h3").textContent = "\u6B63\u5728\u6F14\u7B97\u3000" + done + " / " + games3.length, box.querySelector("progress").value = done;
+    box.querySelector("h3").textContent = "\u6B63\u5728\u6F14\u7B97\u3000" + done + " / " + games2.length, box.querySelector("progress").value = done;
   }
   progress();
   async function lane() {
     let worker;
     try {
-      for (; !stop && !failed && cursor < games3.length; ) {
-        let i = cursor++, fixture = games3[i];
+      for (; !stop && !failed && cursor < games2.length; ) {
+        let i = cursor++, fixture = games2[i];
         lines[i].textContent = supplied[i]?.then ? "\u6F14\u7B97\u4E2D" : supplied[i] ? "\u540C\u6B65\u4E2D" : "\u6BD4\u8D5B\u4E2D";
         let result = await supplied[i] || await solve(worker ??= new Worker("./career-worker.js"), start, w, fixture);
         queue = queue.then(() => commit((live) => {
@@ -4788,7 +5344,7 @@ async function simulate() {
       worker?.terminate();
     }
   }
-  let concurrency = Math.min(games3.length, (navigator.hardwareConcurrency || 2) >= 6 ? 3 : 2);
+  let concurrency = Math.min(games2.length, (navigator.hardwareConcurrency || 2) >= 6 ? 3 : 2);
   try {
     if (await Promise.all(Array.from({ length: concurrency }, lane)), failed) throw failed;
   } finally {
@@ -4849,7 +5405,7 @@ app.addEventListener("click", (e) => {
     }
     if (cmd === "go") tab = a;
     else if (cmd === "player" || cmd === "profile")
-      tab = "team", pick = a;
+      tab = "team", pick2 = a;
     else if (cmd === "clubNews")
       tab = "news", view.newsClub = +a, view.newsKind = "all";
     else return;
@@ -4954,7 +5510,7 @@ app.addEventListener("click", (e) => {
         return;
       }
       if (cmd === "profile") {
-        pick = a, tab = "team", render(), window.scrollTo(0, 0);
+        pick2 = a, tab = "team", render(), window.scrollTo(0, 0);
         return;
       }
       if (cmd === "go") {
@@ -4962,7 +5518,7 @@ app.addEventListener("click", (e) => {
         return;
       }
       if (cmd === "player") {
-        pick = a, render(), innerWidth < 851 && window.scrollTo(0, 0);
+        pick2 = a, render(), innerWidth < 851 && window.scrollTo(0, 0);
         return;
       }
       if (cmd === "watch") {
@@ -5017,7 +5573,7 @@ app.addEventListener("click", (e) => {
       }
       if (cmd === "next") {
         if (!confirm("\u8463\u4E8B\u4F1A\u5C06\u81EA\u52A8\u534F\u5546\u7EED\u7EA6\uFF0C\u79BB\u961F\u7A7A\u7F3A\u901A\u8FC7\u9009\u79C0\u8865\u9F50\u3002\u672C\u5B63\u672A\u7528\u7684\u5A01\u671B\u70B9\u4E0D\u7ED3\u8F6C\u3002\u7EE7\u7EED\u5417\uFF1F")) return;
-        view = blank(), s = await change2((l) => currentWeek(l) ? null : createSeason(l.club, seeded(l.world.seed + l.season * 7381), l), slot, s), pick = s.world.clubs[s.club].shirts[0], tab = "home", render();
+        view = blank(), s = await change((l) => currentWeek(l) ? null : createSeason(l.club, seeded(l.world.seed + l.season * 7381), l), slot, s), pick2 = s.world.clubs[s.club].shirts[0], tab = "home", render();
         return;
       }
       if (cmd === "suggest") {
@@ -5033,7 +5589,7 @@ app.addEventListener("click", (e) => {
       if (cmd === "jersey") {
         let num = Number(document.querySelector("#jersey-num").value);
         await commit((l) => {
-          if (!setShirtNumber(l, l.club, pick, num)) throw Error("\u65E0\u6CD5\u4FEE\u6539\u4E3A\u6B64\u53F7\u7801\uFF08\u8BF7\u68C0\u67E5\u662F\u5426\u4E0E\u672C\u573A\u5E94\u6025\u53F7\u7801\u51B2\u7A81\uFF09");
+          if (!setShirtNumber(l, l.club, pick2, num)) throw Error("\u65E0\u6CD5\u4FEE\u6539\u4E3A\u6B64\u53F7\u7801\uFF08\u8BF7\u68C0\u67E5\u662F\u5426\u4E0E\u672C\u573A\u5E94\u6025\u53F7\u7801\u51B2\u7A81\uFF09");
         }), tell("\u7403\u8863\u53F7\u7801\u5DF2\u66F4\u65B0\u4E3A " + num + " \u53F7"), render();
         return;
       }
