@@ -34,6 +34,7 @@ function runCareerCheck(seed, club, seasons = 10) {
   let dayAdvances = 0;
   let popupChecks = 0;
   let choiceIdx = 0;
+  let leaveBlocks = 0;
 
   for (let year = 1; year <= seasons; year++) {
     s = createSeason(club, s ? seeded(s.world.seed + year * 7381) : rng, s, { coach: '林教练', seed, mode: 'random' });
@@ -63,7 +64,21 @@ function runCareerCheck(seed, club, seasons = 10) {
       }
       const alertHtml = alertBar(s);
       assert(!/undefined|NaN|\[object Object\]/.test(alertHtml));
-      for (const f of w.games.filter(g => g.away !== null)) playFast(s, w, f, fixtureRng);
+      for (const f of w.games.filter(g => g.away !== null)) {
+        const outIds = (f.home === club || f.away === club)
+          ? Object.entries(s.life.outForMatch || {}).filter(([, fid]) => fid === f.id).map(([id]) => id)
+          : [];
+        for (const oid of outIds) {
+          assert.equal(banById(s, w.kind, oid), 1, `leave player ${oid} must be banned for ${f.id}`);
+        }
+        playFast(s, w, f, fixtureRng);
+        for (const oid of outIds) {
+          assert(!(f.lineups[club] || []).some(r => r[0] === oid), `leave player ${oid} must not appear in ${f.id}`);
+          assert(!s.life.outForMatch[oid], `leave flag for ${oid} should clear after ${f.id}`);
+          assert(!s.life.people[oid]?.out, `people.out for ${oid} should clear after ${f.id}`);
+          leaveBlocks++;
+        }
+      }
       while (waiting(s) || blocked(s)) {
         if (waiting(s)) { const e = waiting(s); assert(answer(s, e.id, e.choices[0][0])); continue; }
         if (s.life.note) { s.life.note = null; continue; }
@@ -101,7 +116,7 @@ function runCareerCheck(seed, club, seasons = 10) {
     uniqueShorts, distinctAgendas, maxAgendaRepeats, uniqueSpecials: specials.size,
     agendaOpeners, eventStepMs: +eventStepMs.toFixed(2),
     msPerAdvance: +(eventStepMs / Math.max(1, dayAdvances)).toFixed(4),
-    popupChecks, lifeBytes: Buffer.byteLength(JSON.stringify(s.life), 'utf8'),
+    popupChecks, leaveBlocks, lifeBytes: Buffer.byteLength(JSON.stringify(s.life), 'utf8'),
   };
 }
 

@@ -87,7 +87,7 @@ export function ensureStaffEntities(s, L) {
   if (L) {
     for (const id of [...t.shirts, ...(t.youth || []), t.boss, ...t.staff.map(x => x.id), boardId, fanId]) {
       const p = s.world.people[id];
-      if (p) L.people[id] = { name: p.name };
+      if (p) L.people[id] = { ...(L.people[id] || {}), name: p.name };
     }
   }
   return staff;
@@ -446,7 +446,7 @@ function emitEvent(L, s, spec) {
     fixture: s.world.clubs[s.club].name,
   };
   for (const pid of full.actors) {
-    if (s.world.people[pid]) L.people[pid] = { name: s.world.people[pid].name };
+    if (s.world.people[pid]) L.people[pid] = { ...(L.people[pid] || {}), name: s.world.people[pid].name };
   }
   L.lastEventDay = spec.day;
   if (full.choices.length > 0) {
@@ -1217,7 +1217,7 @@ function tryOpenDecisionEvent(L, s, day, staff) {
 
   // 3. LEDGER-AWARE CONTRACT SHOWDOWN
   if (day >= 60 && day <= 102 && !L.usedTopicsYear.contract) {
-    const cand = ids.filter(id => s.world.contracts[id]?.until === s.season && !retiring(s, s.world.people[id]) && !s.world.contracts[id]?.leaveAtEnd)
+    const cand = ids.filter(id => s.world.contracts[id]?.until === s.season && !retiring({ season: s.season + 1 }, s.world.people[id]) && !s.world.contracts[id]?.leaveAtEnd)
       .sort((u, v) => {
         const sc = id => (hasLedger(L, id, 'broken_promise') ? 25 : 0) + (hasLedger(L, id, 'wedding_friction') ? 18 : 0) + (hasLedger(L, id, 'wedding_granted') ? 14 : 0) + (L.stats[id]?.played || 0);
         return sc(v) - sc(u);
