@@ -4070,25 +4070,60 @@ var esc = (v) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;"
 
 // src/game/competition/life-view.js
 var clock = (e) => dateLabel({ season: e.year }, e.day), nameOf = (L, id2, fallback) => esc(fallback || L?.people?.[id2]?.name || id2 || "");
-function effects(L, e) {
-  return (e.effects || []).map(
-    (v) => '<span class="life-delta">' + nameOf(L, v.a, v.aName) + " \xD7 " + nameOf(L, v.b, v.bName) + "\u3000" + esc(v.was) + " \u2192 " + esc(v.now) + "</span>"
-  ).join("");
+function accentOf(e, isStage = !1) {
+  return isStage || !e?.choices?.length ? "lime" : e.k === "\u5151\u73B0" || /冲突|风波|摩擦|摊牌/.test(e.role || "") || /broken|clash/.test(e.arc || "") ? "coral" : e.k === "\u7EED\u7EA6" || /合同|董事|请假|婚/.test(e.role || "") ? "gold" : "lime";
 }
-function renderLines(s2, L, e) {
-  let people = s2?.world?.people || {};
-  return (e.lines || []).flatMap((l) => l.split("\uFF1A\u201C").length > 2 ? l.split("\u3000") : [l]).map((l) => {
-    let i = l.indexOf("\uFF1A\u201C");
-    if (i < 0) return "<p>" + esc(l) + "</p>";
-    let speaker = l.slice(0, i), text = l.slice(i + 1), matchId = (e.actors || []).find((id2) => {
-      let nm = people[id2]?.name || L?.people?.[id2]?.name;
-      return nm && (speaker === nm || speaker.endsWith(nm));
-    }), portrait = matchId && people[matchId]?.portrait ? people[matchId].portrait : null;
-    return portrait ? '<div class="speech"><canvas width="112" height="112" data-head="' + esc(portrait) + '" aria-hidden="true"></canvas><div><b>' + esc(speaker) + "</b><p>" + esc(text) + "</p></div></div>" : '<p class="life-quote"><b>' + esc(speaker) + "</b>" + esc(text) + "</p>";
+function effects(L, e) {
+  return (e.effects || []).map((v) => {
+    let w = Number(v.was), n = Number(v.now), cls = n > w ? " good" : n < w ? " bad" : "", arrow = n > w ? "\u25B2 " : n < w ? "\u25BC " : "";
+    return '<span class="life-delta' + cls + '">' + arrow + nameOf(L, v.a, v.aName) + " \xD7 " + nameOf(L, v.b, v.bName) + " " + esc(v.was) + " \u2192 " + esc(v.now) + "</span>";
   }).join("");
 }
+function findPortrait(s2, L, e, speaker) {
+  let people = s2?.world?.people || {}, matchName = (nm) => nm && (speaker === nm || speaker.startsWith(nm) || speaker.endsWith(nm)), matchId = (e.actors || []).find((id2) => matchName(people[id2]?.name || L?.people?.[id2]?.name)) || Object.keys(people).find((id2) => people[id2]?.portrait && matchName(people[id2]?.name));
+  return matchId && people[matchId]?.portrait ? people[matchId].portrait : null;
+}
+function fallbackBadge(speaker) {
+  return /队医|医生|医疗/.test(speaker) ? { ch: "\u533B", cls: " doctor" } : /助教|助理/.test(speaker) ? { ch: "\u52A9", cls: " staff" } : /董事|主席|老板/.test(speaker) ? { ch: "\u8463", cls: " staff" } : /球迷|记者|媒体/.test(speaker) ? { ch: "\u8FF7", cls: " fan" } : { ch: (speaker || "?").trim().slice(0, 1) || "?", cls: "" };
+}
+function avatarNode(portrait, speaker, ring = "") {
+  if (portrait)
+    return '<canvas class="saka-avatar' + (ring ? " " + ring : "") + '" width="112" height="112" data-head="' + esc(portrait) + '" aria-hidden="true"></canvas>';
+  let fb = fallbackBadge(speaker);
+  return '<span class="saka-avatar-fallback' + fb.cls + '" aria-hidden="true">' + esc(fb.ch) + "</span>";
+}
+function cleanQuoteText(text) {
+  return esc(text);
+}
+function renderLines(s2, L, e, ring = "") {
+  let expanded = (e.lines || []).flatMap((l) => l.split("\uFF1A\u201C").length > 2 ? l.split("\u3000") : [l]);
+  if (!expanded.some((l) => l.indexOf("\uFF1A\u201C") >= 0))
+    return expanded.map((l) => '<p class="saka-intro">' + esc(l) + "</p>").join("");
+  let seenDialogue = !1, firstSpeaker = "", lastDialogueIdx = -1;
+  expanded.forEach((l, idx) => {
+    l.indexOf("\uFF1A\u201C") >= 0 && (lastDialogueIdx = idx);
+  });
+  let out = [], bubbles = [], flushBubbles = () => {
+    bubbles.length && (out.push('<div class="saka-bubbles">' + bubbles.join("") + "</div>"), bubbles = []);
+  };
+  return expanded.forEach((l, idx) => {
+    let i = l.indexOf("\uFF1A\u201C");
+    if (i < 0) {
+      seenDialogue ? (flushBubbles(), out.push('<p class="saka-punch">' + esc(l) + "</p>")) : out.push('<p class="saka-intro">' + esc(l) + "</p>");
+      return;
+    }
+    seenDialogue = !0;
+    let speaker = l.slice(0, i), text = l.slice(i + 1);
+    firstSpeaker || (firstSpeaker = speaker);
+    let isRight = speaker !== firstSpeaker, portrait = findPortrait(s2, L, e, speaker), whoCls = (portrait ? null : fallbackBadge(speaker))?.cls || "", av = avatarNode(portrait, speaker, isRight ? "" : ring), bubble = '<div class="saka-bubble' + (isRight ? " right" : "") + '"><div class="saka-who' + whoCls + '">' + esc(speaker) + "</div><div>" + cleanQuoteText(text) + "</div></div>";
+    bubbles.push('<div class="saka-row' + (isRight ? " right" : "") + '">' + (isRight ? bubble + av : av + bubble) + "</div>"), idx === lastDialogueIdx && flushBubbles();
+  }), flushBubbles(), out.join("");
+}
 function story(s2, L, e, history = !1) {
-  let recall = e.recall || e.contextText || "", heading = recall ? '<div class="life-cause">' + esc(recall) + "</div>" : "", body = renderLines(s2, L, e), followHtml = e.follow ? '<p class="life-follow">' + (e.followDay != null ? dateLabel({ season: e.year }, e.followDay) + "\u3000" : e.followSeason ? "\u7B2C " + e.followSeason + " \u5B63\u3000" : "") + esc(e.follow) + "</p>" : "";
+  let recall = e.recall || e.contextText || "", heading = recall ? '<p class="' + (history ? "life-cause" : "saka-grudge") + '">' + (history ? "" : "<b>\u65E7\u8D26</b>") + esc(history ? recall : recall.replace(/^前情[：:]\s*/, "")) + "</p>" : "", accent = accentOf(e, !1), body = history ? (e.lines || []).flatMap((l) => l.split("\uFF1A\u201C").length > 2 ? l.split("\u3000") : [l]).map((l) => {
+    let i = l.indexOf("\uFF1A\u201C");
+    return i < 0 ? "<p>" + esc(l) + "</p>" : '<p class="life-quote"><b>' + esc(l.slice(0, i)) + "</b>" + esc(l.slice(i + 1)) + "</p>";
+  }).join("") : renderLines(s2, L, e, history ? "" : accent === "coral" ? "coral" : accent === "gold" ? "gold" : ""), followHtml = e.follow ? '<p class="life-follow">' + (e.followDay != null ? dateLabel({ season: e.year }, e.followDay) + "\u3000" : e.followSeason ? "\u7B2C " + e.followSeason + " \u5B63\u3000" : "") + esc(e.follow) + "</p>" : "";
   if (!history) return heading + body;
   if (!e.choices?.length) return heading + body + effects(L, e) + followHtml;
   let others = e.choices.filter((x) => x !== e.answer);
@@ -4117,12 +4152,12 @@ function popup(s2) {
   if (!L) return "";
   if (L.stage) {
     let e2 = L.stage;
-    return '<dialog id="life-scene" aria-labelledby="life-title"><article class="chapter"><div class="life-top"><small>' + clock(e2) + "\u3000\xB7\u3000" + esc(e2.role || "\u66F4\u8863\u5BA4") + "</small><small>" + esc(e2.fixture || "") + '</small></div><h2 id="life-title">' + esc(e2.title) + "</h2>" + story(s2, L, e2, !1) + '<div class="life-buttons">' + btn("chapter/" + e2.id + "/0", "\u7EE7\u7EED", "primary") + "</div></article></dialog>";
+    return '<dialog id="life-scene" aria-labelledby="life-title"><article class="saka-modal saka-' + accentOf(e2, !0) + '"><div><div class="saka-meta"><span>' + esc(e2.role || "\u66F4\u8863\u5BA4") + (e2.fixture ? " \xB7 " + esc(e2.fixture) : "") + "</span><span>" + clock(e2) + '</span></div><h2 id="life-title" class="saka-title">' + esc(e2.title) + "</h2></div>" + story(s2, L, e2, !1) + '<div class="saka-foot end">' + btn("chapter/" + e2.id + "/0", "\u7EE7\u7EED \u2192", "primary") + "</div></article></dialog>";
   }
   let e = L.note ? L.history[L.note - 1] : L.queue?.[0];
   if (!e) return "";
-  let done = !!L.note, details = e.k === "\u673A\u4F1A" ? "\u4EE5\u5B9E\u9645\u51FA\u573A\u4E3A\u51C6\uFF0C\u9996\u53D1\u548C\u66FF\u8865\u767B\u573A\u5747\u53EF\u3002\u8054\u8D5B\u548C\u676F\u8D5B\u90FD\u7B97\uFF0C\u505C\u8D5B\u987A\u5EF6\uFF1B\u4EC5\u5750\u66FF\u8865\u5E2D\u672A\u767B\u573A\u4E0D\u7B97\u3002" : e.k === "\u7EED\u7EA6" ? "\u51B3\u5B9A\u4F1A\u5373\u65F6\u751F\u6548\uFF1A\u82E5\u8FBE\u6210\u539F\u85AA\u7EED\u7EA6\u5C06\u76F4\u63A5\u987A\u5EF6\u5408\u540C\uFF0C\u82E5\u540C\u610F\u653E\u884C\u6216\u8C08\u5D29\u5219\u8D5B\u5B63\u672B\u79BB\u961F\u3002" : "";
-  return '<dialog id="life-scene" aria-labelledby="life-title"><article><div class="life-top"><small>' + clock(e) + "\u3000\xB7\u3000" + (done ? "\u5904\u7406\u7ED3\u679C" : "\u9700\u8981\u4F60\u51B3\u5B9A") + "</small><small>" + esc(e.role || "\u4E3B\u6559\u7EC3\u529E\u516C\u5BA4") + '</small></div><h2 id="life-title">' + esc(e.title) + "</h2>" + (done ? '<p class="life-choice">\u4F60\u7684\u51B3\u5B9A\u3000' + esc(e.answer) + "</p><p>" + esc(e.result) + "</p>" + effects(L, e) + '<div class="life-buttons">' + btn("lifeOk", L.queue?.length ? "\u5904\u7406\u4E0B\u4E00\u4EF6\u4E8B" : "\u8FD4\u56DE\u529E\u516C\u5BA4", "primary") + "</div>" : story(s2, L, e, !1) + (details ? '<p class="life-help">' + details + "</p>" : "") + '<div class="life-buttons">' + e.choices.map((x, i) => btn("lifeReply/" + e.id + "/" + i, "<i>0" + (i + 1) + "</i>" + esc(x))).join("") + "</div>") + "</article></dialog>";
+  let done = !!L.note, accent = accentOf(e, !1), ring = accent === "coral" ? "coral" : accent === "gold" ? "gold" : "", details = e.k === "\u673A\u4F1A" ? "\u9996\u53D1\u6216\u66FF\u8865\u767B\u573A\u5747\u7B97\u6570\uFF0C\u505C\u8D5B\u987A\u5EF6\uFF1B\u4EC5\u5750\u66FF\u8865\u5E2D\u4E0D\u7B97\u3002" : e.k === "\u7EED\u7EA6" ? "\u51B3\u5B9A\u5373\u65F6\u751F\u6548\uFF1A\u539F\u85AA\u7EED\u7EA6\u5C06\u987A\u5EF6\u5408\u540C\uFF0C\u653E\u884C\u6216\u8C08\u5D29\u5219\u5B63\u672B\u79BB\u961F\u3002" : "", primaryId = e.a, primaryName = primaryId ? s2?.world?.people?.[primaryId]?.name || L?.people?.[primaryId]?.name || e.aName || "" : e.aName || "", primaryPortrait = primaryId && s2?.world?.people?.[primaryId]?.portrait ? s2.world.people[primaryId].portrait : null, deltasHtml = effects(L, e), recall = e.recall || e.contextText || "", doneHeader = recall ? '<p class="saka-grudge"><b>\u65E7\u8D26</b>' + esc(recall.replace(/^前情[：:]\s*/, "")) + "</p>" : "";
+  return '<dialog id="life-scene" aria-labelledby="life-title"><article class="saka-modal saka-' + accent + '"><div><div class="saka-meta"><span>' + esc(e.role || "\u4E3B\u6559\u7EC3\u529E\u516C\u5BA4") + (done ? " \xB7 \u5904\u7406\u7ED3\u679C" : "") + "</span><span>" + clock(e) + '</span></div><h2 id="life-title" class="saka-title">' + esc(e.title) + "</h2></div>" + (done ? doneHeader + '<div class="saka-outcome"><div class="saka-your-line">\u4F60\u7684\u51B3\u5B9A\uFF1A' + esc(e.answer) + '</div><div class="saka-row">' + avatarNode(primaryPortrait, primaryName, ring) + '<div class="saka-bubble">' + (primaryName ? '<div class="saka-who">' + esc(primaryName) + "</div>" : "") + "<div>" + esc(e.result) + "</div></div></div>" + (deltasHtml ? '<div class="saka-deltas">' + deltasHtml + "</div>" : "") + '<div class="saka-foot end">' + btn("lifeOk", L.queue?.length ? "\u5904\u7406\u4E0B\u4E00\u4EF6\u4E8B \u2192" : "\u8FD4\u56DE\u529E\u516C\u5BA4 \u2192", "primary") + "</div></div>" : story(s2, L, e, !1) + (details ? '<p class="saka-rule">' + esc(details) + "</p>" : "") + '<div class="saka-choices">' + e.choices.map((x, i) => btn("lifeReply/" + e.id + "/" + i, esc(x), "saka-choice-btn")).join("") + "</div>") + "</article></dialog>";
 }
 function exportHistory(s2) {
   let L = s2.life, lines = (L?.history || []).map((e) => [
