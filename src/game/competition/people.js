@@ -1,5 +1,5 @@
 import {clamp,random,hash,eventLog,roster,club,friends,bond,rating,years,memory,link,retiring} from './talent.js';
-export const staffRoles=[['助教','提供适合本轮的首发建议，水平越高越能兼顾体能和位置'],['球探','提供更多符合球队需要的引援建议'],['培养师','重要经历更容易带来突破'],['队医','疲惫球员更容易在休整事件中恢复'],['体能教练','降低连续作战后出现额外疲劳的风险']];
+export const staffRoles=[['助教','提供适合本轮的首发建议，水平越高越能兼顾体能和位置'],['转会主管','协助洽谈转会与薪资评估（全联盟球员名单默认完全公开）'],['培养师','重要经历更容易带来突破'],['队医','疲惫球员更容易在休整事件中恢复'],['体能教练','降低连续作战后出现额外疲劳的风险']];
 export function staffMember(s,c,i,level){
  const id='staff-'+c+'-'+i+'-'+s.season+'-'+(s.requests?.length||0),h=hash(id+s.world.seed);
  const names=new Set(Object.values(s.world.people).map(p=>p.name));

@@ -44,11 +44,20 @@ export function scene(s,m){
  (m.back?'<small>你上次选择了「'+esc(s.inbox.find(a=>a.arc===arc.k&&!a.back)?.answer)+'」</small>':'')+
  (arc.other&&s.world.free.includes(arc.other)&&!m.back?btn('compare/'+arc.other,'关注 '+peopleName(s,arc.other),'link'):'');
 }
+function contractBadge(s,p){
+ const a=s.world.contracts[p.id];
+ if(!a||a.club!==s.club)return '';
+ if(a.leaveAtEnd)return '<span class="contract-badge leave">已定季末离队</span>';
+ if(retiring({season:s.season+1},p)||retiring(s,p))return '<span class="contract-badge exp">本季退役</span>';
+ if(a.until<=s.season)return '<span class="contract-badge exp">合同年</span>';
+ return '';
+}
 function relationships(s,p){
  const t=club(s),a=s.world.contracts[p.id],coach=t.boss;
  const known=t.shirts.filter(uid=>p.id!==uid&&showBond(bond(s,p.id,uid))!==0).sort((a,b)=>bond(s,p.id,b)-bond(s,p.id,a));
+ const ctText=a?.leaveAtEnd?'已定季末离队（谈话确定）':retiring(s,p)||retiring({season:s.season+1},p)?'本季退役':a?.until<=s.season?'合同年（第 '+a.until+' 季到期）':'合同至第 '+a.until+' 季';
  return '<div class="connections"><span>与你（−2 ～ +2） <b>'+showBond(bond(s,p.id,coach))+'</b></span>'+known.map(uid=>'<span>'+reportLink(s,uid)+' '+showBond(bond(s,p.id,uid))+'</span>').join('')+'</div>'+
- (a?.club===s.club?'<small>效力 '+(s.season-a.since+1)+' 季 · 队内好友 '+friends(s,p.id).length+' 人 · '+(retiring(s,p)?'本季退役':'合同至第 '+a.until+' 季')+'</small>':'');
+ (a?.club===s.club?'<small>效力 '+(s.season-a.since+1)+' 季 · 队内好友 '+friends(s,p.id).length+' 人 · '+ctText+'</small>'+contractBadge(s,p):'');
 }
 const PREF_LABELS=['传球 / 带球','稳健 / 冒险','传球 / 射门','留守 / 前插','站位 / 上抢','内收 / 拉边','自主 / 服从','谨慎 / 凶狠'];
 const isWatched=(s,id)=>(s.draftWatch||[]).includes(id);
@@ -84,13 +93,17 @@ export function inspectPlayer(s,id){
  (v?'<p>本季 '+v.games+' 场 · '+v.goals+' 球 · '+v.assists+' 助攻</p>':'')+trace(s,id);
 }
 export function playerCard(s,p){
- return who(s,p)+signed(p)+relationships(s,p)+'<div class="actions">'+btn('intent/keep/'+p.id,'希望留队')+btn('intent/sell/'+p.id,'希望离队')+'</div><details open><summary>他的经历</summary>'+trace(s,p.id)+'</details>';
+ const ct=s.world.contracts[p.id];
+ const leaveLocked=Boolean(ct?.leaveAtEnd);
+ return who(s,p)+signed(p)+relationships(s,p)+'<div class="actions">'+btn('intent/keep/'+p.id,'希望留队','',leaveLocked?'disabled':'')+btn('intent/sell/'+p.id,'希望离队')+'</div>'+(leaveLocked?'<small>已在事件谈话中定下季末离队，无法绕过事件强留。</small>':'')+'<details open><summary>他的经历</summary>'+trace(s,p.id)+'</details>';
 }
 function list(s,ids,state,selectId,mode){
+ const goalGrp=s.life?.recruitGoal&&!s.life.recruitGoal.fulfilled?s.life.recruitGoal.group:-1;
  return '<div class="pick-list">'+ids.map(id=>{
   const p=s.world.people[id],c=s.world.contracts[id]?.club,star=isWatched(s,id)?'★ ':'';
+  const goalTag=goalGrp>=0&&group(p)===goalGrp&&(mode==='market'||mode==='youth'||mode==='draft')?' · ★补强目标':'';
   const caps=youthCapsText(s,p);
-  const tag=mode==='youth'||mode==='draft'?originLabel(p)+(caps?' · 应急出场':''):(CLUBS[c]||'自由球员');
+  const tag=(mode==='youth'||mode==='draft'?originLabel(p)+(caps?' · 应急出场':''):(CLUBS[c]||'自由球员'))+goalTag;
   return '<button class="pick-row '+(id===selectId?'chosen':'')+'" data-do="target/'+id+'">'+head(p)+'<span><b>'+star+esc(p.name)+'</b><small>'+esc(p.primaryPos)+' · '+years(s,p)+' 岁</small></span><span>'+esc(tag)+'</span><strong>'+rating(p)+'</strong></button>';
  }).join('')+'</div>';
 }
@@ -139,21 +152,24 @@ export function draftView(s,state){
  '<div class="cols"><div>'+card('可选球员 · '+ids.length,'<div class="actions">'+filterBar+'</div>'+list(s,ids,state,id,'draft'))+'</div><div>'+card('考察报告',who(s,p)+'<p><small>出身：'+esc(originLabel(p))+' · 固定特性：'+skillSummary(p)+'</small></p>'+(caps?'<p class="gold">'+esc(caps)+'</p>':'')+signed(p)+attributes(p)+prefsBlock(p)+'<p>入选后自动签约三季，全队 18 人均可进比赛名单，入队后可在球队页自由修改 1–99 号。</p><div class="actions">'+btn('answer/'+m.id+'/'+id,'选中 '+esc(p.name),'primary')+watchBtn(s,id)+'</div>')+record+'</div></div>';
 }
 export function marketView(s,state){
- const t=club(s),size=3+t.staff[1].level,free=s.world.free;
+ const t=club(s),free=s.world.free;
  const pool=[...free,...s.world.clubs.flatMap(x=>x===t?[]:x.shirts)].filter(id=>!retiring(s,s.world.people[id]));
- const byFit=id=>{
-  const p=s.world.people[id],weak=Math.min(...roster(s).filter(o=>group(o)===group(p)).map(rating),85);
-  return rating(p)-weak+(free.includes(id)?6:0);
- };
- const picks=pool.slice().sort((a,b)=>byFit(b)-byFit(a)).slice(0,size);
- const ids=(state.filter===0?picks:pool.filter(id=>state.filter===1?free.includes(id):state.filter===2?!free.includes(id):true)).filter(id=>state.pos<0||group(s.world.people[id])===state.pos);
+ const goal=s.life?.recruitGoal&&!s.life.recruitGoal.fulfilled?s.life.recruitGoal:null;
+ const goalGrp=goal?goal.group:-1;
+ const sortedAll=pool.slice().sort((a,b)=>{
+  const ga=goalGrp>=0&&group(s.world.people[a])===goalGrp?1:0;
+  const gb=goalGrp>=0&&group(s.world.people[b])===goalGrp?1:0;
+  return (gb-ga)||rating(s.world.people[b])-rating(s.world.people[a]);
+ });
+ const ids=(state.filter===1?sortedAll.filter(id=>free.includes(id)):state.filter===2?sortedAll.filter(id=>!free.includes(id)):sortedAll).filter(id=>state.pos<0||group(s.world.people[id])===state.pos);
  if(state.uid&&pool.includes(state.uid)&&!ids.includes(state.uid))ids.unshift(state.uid);
  const id=ids.includes(state.uid)?state.uid:ids[0],p=s.world.people[id];
  const options=p?roster(s).filter(x=>(group(x)===0)===(group(p)===0)).sort((a,b)=>rating(a)-rating(b)):[];
  const out=options.find(x=>x.id===state.out)||options[0];
- return '<div class="cols"><div>'+card('球探名单','<div class="actions">'+select('marketFilter',['球探推荐 · '+size+' 人','自由市场','其他俱乐部','所有人选'],state.filter)+filters(state,false)+'</div>'+list(s,ids,state,id,false),marketOpen(s)?'窗口已开':'暂时关窗')+'</div><div>'+
+ const goalBanner=goal?'<p class="gold">★ 当前队内补强承诺：<b>'+esc(goal.posLabel)+'</b>（'+esc(goal.askedByName)+'建言，已为你置顶高亮）</p>':'';
+ return '<div class="cols"><div>'+card('全联盟球员名单（已公开全部 '+pool.length+' 人）',goalBanner+'<div class="actions">'+select('marketFilter',['全部球员 · '+pool.length+' 人','自由市场','其他俱乐部'],state.filter>2?0:state.filter)+filters(state,false)+'</div>'+list(s,ids,state,id,'market'),marketOpen(s)?'窗口已开':'暂时关窗')+'</div><div>'+
  card('引援意向',p?who(s,p)+signed(p)+attributes(p)+relationships(s,p)+'<p>若签下他，让谁离开 18 人名单？</p>'+select('out',Object.fromEntries(options.map(x=>[x.id,x.name+' · '+x.primaryPos+' · '+rating(x)])),out.id)+'<p>'+reportLink(s,out.id)+' 的档案可供比较。费用和薪水由董事会决定。</p>'+btn('intent/buy/'+id+'/'+out.id,'向董事会推荐','primary',marketOpen(s)?'':'disabled'):'<p>此位置暂无人选。</p>')+
- card('本年剩余预算 · '+money(budget(s)),'<p>季前和第九轮结束后可办理转会。威望点能提高董事会的支持力度，球员和原俱乐部仍然可以拒绝。</p>')+'</div></div>';
+ card('本年剩余预算 · '+money(budget(s)),'<p>季前和第九轮结束后可办理转会。全部球员真实属性直接公开，无需球探等待。威望点能提高董事会支持力度。</p>')+'</div></div>';
 }
 const actions={keep:'留住',sell:'送走',buy:'引进',upgrade:'聘请更强的人接替',replace:'更换',retain:'留任'};
 export function petition(s,action,id,out,points=0){

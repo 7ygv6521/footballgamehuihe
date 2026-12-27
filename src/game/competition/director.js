@@ -2,6 +2,7 @@ import {isKeeper,shirtOf,strength} from './world.js';
 import {club,scout,initPlayer,group,retiring,release,sign,roster,hash,link,memory,random,cleanPool,note,eventLog,rating,years,fairWage,breakthrough,skills} from './talent.js';
 import {setup,stay} from './people.js';
 import {remember} from './honours.js';
+import {onPlayerSigned} from './life-game.js';
 const YOUTH_GROUPS=[0,1,2,2,3];
 export function populateYouth(s){
  const w=s.world;
@@ -99,6 +100,7 @@ function register(s,id,extra=false){
  const oldNum=shirtOf(s,c,old.id);
  memory(s,old.id,t.name+' · '+reason);release(s,old,retiring(s,old));
  const num=sign(s,c,old.id,p,extra?fairWage(s,p):22,3,oldNum);p.draftYear=extra?null:s.season;
+ if(c===s.club)onPlayerSigned(s,id);
  d.pool=d.pool.filter(k=>k!==id);d.picks.push({id,c,n:num,round,out:old.id,keeper,extra});
  const detail=(extra?'自由签约':'第 '+round+' 轮选中')+'，接替'+old.name+'（'+reason+'）';
  memory(s,id,t.name+detail,old.id);eventLog(s,c,extra?'签约':'选秀',id,detail);

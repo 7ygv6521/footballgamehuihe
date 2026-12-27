@@ -1,5 +1,6 @@
-import {bond,link,group,years,rating,clamp,hash,roster,retiring} from './talent.js';
-import {matchDay,banById} from './calendar.js';
+import {bond,link,group,years,rating,clamp,hash,roster,retiring,pay} from './talent.js';
+import {matchDay,banById,availableEnergyById} from './calendar.js';
+import {PLAYER_DATA} from '../data/player-data.js';
 import {seeded} from './world.js';
 import {SHORT_BANK,trySpecialLifeEvent} from './agenda-shorts.js';
 
@@ -12,13 +13,43 @@ function pick(arr, r) { return arr[Math.floor(r() * arr.length)]; }
 function rel5(s, a, b) { return clamp(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0; }
 function pName(s, id) { return s.world.people[id]?.name || id; }
 
+export function slotLineGroup(formationIdx, slotIdx) {
+  const role = PLAYER_DATA.formations[formationIdx]?.roles?.[slotIdx] || '';
+  if (/门将/.test(role)) return 0;
+  if (/后卫|中卫/.test(role)) return 1;
+  if (/翼卫|后腰|中场|前卫|前腰/.test(role)) return 2;
+  if (/锋/.test(role)) return 3;
+  return 2;
+}
+
+function shiftEnergy(s, uid, delta) {
+  if (!uid || !delta) return;
+  const cur = availableEnergyById(s, null, uid);
+  (s.energy ??= {})[uid] = { day: s.day, value: clamp(Math.round(cur + delta), 10, 100) };
+}
+
+function shiftSquadEnergy(s, delta) {
+  for (const uid of s.world.clubs[s.club]?.shirts || []) shiftEnergy(s, uid, delta);
+}
+
+function recordClubCash(s, reason, amount) {
+  const t = s.world.clubs[s.club];
+  if (!t || !Number.isInteger(amount) || amount === 0) return;
+  pay(t, s.day, reason, amount);
+}
+
+function addMech(e, label, tone = 'neutral') {
+  if (!e || !label) return;
+  (e.mechNotes ??= []).push({ label, tone });
+}
+
 function shiftRel(L, s, e, a, b, delta) {
   if (!a || !b || a === b || !delta) return;
   const was = rel5(s, a, b);
   const now = clamp(was + delta, -2, 2);
   if (now === was) return;
   link(s, a, b, now * 20 + 50 - bond(s, a, b), e.title);
-  e.effects.push({ a, b, aName: pName(s, a), bName: pName(s, b), was, now });
+  (e.effects ??= []).push({ a, b, aName: pName(s, a), bName: pName(s, b), was, now });
 }
 
 function playerTraits(s, id) {
@@ -158,6 +189,26 @@ export function startSeasonLife(L, s) {
     }
   }
 
+  // Settle unfulfilled recruit goal after offseason draft closes
+  if (L.recruitGoal && !L.recruitGoal.fulfilled && s.season > L.recruitGoal.startSeason) {
+    const goal = L.recruitGoal;
+    const ev = L.history[goal.eventId - 1];
+    if (ids.includes(goal.askedBy)) {
+      const boss = s.world.clubs[c].boss;
+      shiftRel(L, s, ev || { title: '引援承诺失约', effects: [] }, goal.askedBy, boss, -1);
+      addLedger(L, goal.askedBy, {
+        year: s.season, day: 0, tag: 'broken_promise', who: boss,
+        detail: `承诺补强${goal.posLabel}却整个休赛期一兵未补`, eventId: goal.eventId,
+      });
+      if (ev) {
+        ev.follow = `整个休赛期未补进${goal.posLabel}，${goal.askedByName}记下了这笔失约旧账。`;
+        ev.followSeason = s.season;
+        if (!L.badges.includes(ev.id)) L.badges.push(ev.id);
+      }
+    }
+    L.recruitGoal = null;
+  }
+
   // Keep 80-season saves lean: compact old history entries (>10 seasons ago) & prune departed ledgers
   for (const e of L.history) {
     if (s.season - e.year > 10 && !e.compacted) {
@@ -171,6 +222,31 @@ export function startSeasonLife(L, s) {
   for (const pid of Object.keys(L.ledger)) {
     if (!s.world.people[pid]) delete L.ledger[pid];
   }
+}
+
+export function onClubSignedPlayer(L, s, uid) {
+  if (!L || !L.recruitGoal || L.recruitGoal.fulfilled || !uid) return false;
+  const p = s.world.people[uid];
+  if (!p || group(p) !== L.recruitGoal.group) return false;
+  const goal = L.recruitGoal;
+  goal.fulfilled = true;
+  const ev = L.history[goal.eventId - 1];
+  const boss = s.world.clubs[s.club]?.boss;
+  if (s.world.clubs[s.club]?.shirts.includes(goal.askedBy)) {
+    shiftRel(L, s, ev || { title: '兑现引援承诺', effects: [] }, goal.askedBy, boss, 1);
+    addLedger(L, goal.askedBy, {
+      year: s.season, day: Math.max(0, s.day), tag: 'kept_promise', who: boss,
+      detail: `第 ${s.season} 季补进${goal.posLabel}新援${p.name}，兑现引援承诺`, eventId: goal.eventId,
+    });
+  }
+  if (ev) {
+    ev.follow = `已补进${goal.posLabel}新援 ${p.name}，兑现引援承诺！`;
+    ev.followDay = Math.max(0, s.day);
+    addMech(ev, `已补强${goal.posLabel}：${p.name}`, 'good');
+    if (!L.badges.includes(ev.id)) L.badges.push(ev.id);
+  }
+  L.recruitGoal = null;
+  return true;
 }
 
 export function endSeasonLife(L, s) {
@@ -198,6 +274,18 @@ export function onBeforeMatch(L, s, w, f) {
   if (f.home !== c && f.away !== c) return;
   const ids = s.world.clubs[c].shirts;
   L.currentElig = Object.fromEntries(ids.map(id => [id, !banById(s, w.kind, id)]));
+  const activeSetup = (s.matchday?.key === w.kind + '-' + w.round ? s.matchday : s.plan) || { formation: 0, starters: [] };
+  const regularStarters = s.plan?.starters || [];
+  const regularEligible = regularStarters.filter(id => !banById(s, w.kind, id));
+  L.currentMatchSetup = {
+    kind: w.kind,
+    fixtureId: f.id,
+    formation: activeSetup.formation ?? 0,
+    starters: [...(activeSetup.starters || [])],
+    regularStarters: [...regularStarters],
+    regularEligibleCount: regularEligible.length,
+    regularEligibleIds: regularEligible,
+  };
 }
 
 export function onAfterMatch(L, s, w, f, rows) {
@@ -210,6 +298,9 @@ export function onAfterMatch(L, s, w, f, rows) {
   const ga = f.home === c ? f.result.away : f.result.home;
   const playedRows = f.lineups[c] || [];
   const rank = rows ? rows.findIndex(r => r.club === c) + 1 : 5;
+  const staff = ensureStaffEntities(s, L);
+  const coach = staff.coach;
+  const setup = L.currentMatchSetup?.fixtureId === f.id ? L.currentMatchSetup : null;
 
   L.recentMatches.push({
     id: f.id, day, kind: w.kind, round: w.round,
@@ -261,18 +352,18 @@ export function onAfterMatch(L, s, w, f, rows) {
     if (!ids.includes(ag.a)) { ag.done = true; continue; }
     const row = playedRows.find(r => r[0] === ag.a);
     const elig = L.currentElig?.[ag.a] ?? true;
+    const ev = L.history[ag.stage1EventId - 1];
 
     if (ag.type === 'seat_fight' && ag.stage === 1 && ag.awaitingMatches > 0) {
       if (!elig) continue;
       ag.checks.push({ day, opp: oppName, played: Boolean(row), goals: row?.[1] || 0, assists: row?.[2] || 0 });
       ag.awaitingMatches--;
-      const ev = L.history[ag.stage1EventId - 1];
       if (ag.policy === 'promise' && row) {
         ag.outcome = 'kept'; ag.settledDay = day;
         if (ev) {
           ev.follow = `对${oppName}，${pName(s, ag.a)}实际登场，教练兑现了出场承诺。`;
           ev.followDay = day; pushBadge(ev.id);
-          shiftRel(L, s, ev, ag.a, s.world.clubs[c].boss, 1);
+          shiftRel(L, s, ev, ag.a, coach, 1);
         }
         repairLedger(L, ag.a, 'broken_promise');
         addLedger(L, ag.a, { year: s.season, day, tag: 'kept_promise', who: ag.b, detail: `第 ${s.season} 季教练承诺两场内出场并兑现`, eventId: ag.stage1EventId });
@@ -282,7 +373,7 @@ export function onAfterMatch(L, s, w, f, rows) {
           if (ev) {
             ev.follow = `约定两场有效比赛结束（末战对${oppName}），${pName(s, ag.a)}均未登场——教练失约。`;
             ev.followDay = day; pushBadge(ev.id);
-            shiftRel(L, s, ev, ag.a, s.world.clubs[c].boss, -1);
+            shiftRel(L, s, ev, ag.a, coach, -1);
           }
           addLedger(L, ag.a, { year: s.season, day, tag: 'broken_promise', who: ag.b, detail: `第 ${s.season} 季承诺两场内出场却连坐板凳（失约）`, eventId: ag.stage1EventId });
         } else {
@@ -300,8 +391,35 @@ export function onAfterMatch(L, s, w, f, rows) {
       ag.awaitingMatches--;
       if (ag.awaitingMatches === 0) {
         ag.settledDay = day;
-        const good = row && (row[1] > 0 || row[2] > 0 || (group(s.world.people[ag.a]) <= 1 && ga === 0) || gf > ga);
-        ag.outcome = !row ? 'sat_out' : good ? 'player_proved' : 'staff_proved';
+        if (ag.sub === 'doctor' && ag.policy === 'back_staff') {
+          if (!row) {
+            ag.outcome = 'sat_out';
+            shiftEnergy(s, ag.a, 15);
+            if (ev) {
+              ev.follow = `对${oppName}按队医建议轮休 1 场，${pName(s, ag.a)}体能恢复 +15%。`;
+              ev.followDay = day;
+              addMech(ev, `${pName(s, ag.a)} 体能 +15%`, 'good');
+              pushBadge(ev.id);
+            }
+          } else {
+            ag.outcome = 'rest_breached';
+            shiftRel(L, s, ev || { title: '违背队医轮休', effects: [] }, staff.doctor, coach, -1);
+            shiftEnergy(s, ag.a, -12);
+            if (ev) {
+              ev.follow = `答应队医让${pName(s, ag.a)}轮休却仍派上场：队医不满，赛后额外疲劳 -12% 体能。`;
+              ev.followDay = day;
+              addMech(ev, `${pName(s, ag.a)} 额外疲劳 -12%`, 'bad');
+              pushBadge(ev.id);
+            }
+          }
+        } else {
+          const good = row && (row[1] > 0 || row[2] > 0 || (group(s.world.people[ag.a]) <= 1 && ga === 0) || gf > ga);
+          ag.outcome = !row ? 'sat_out' : good ? 'player_proved' : 'staff_proved';
+          if (ag.sub === 'doctor' && ag.policy === 'back_player' && ag.outcome === 'staff_proved') {
+            shiftEnergy(s, ag.a, -8);
+            if (ev) addMech(ev, `${pName(s, ag.a)} 硬撑疲劳 -8%`, 'bad');
+          }
+        }
       }
     } else if (ag.type === 'recruit_push' && ag.stage === 1 && ag.awaitingMatches > 0) {
       const bRow = playedRows.find(r => r[0] === ag.b);
@@ -321,7 +439,6 @@ export function onAfterMatch(L, s, w, f, rows) {
       if (scored || (ag.policy === 'assist_metric' && assisted) || ag.awaitingMatches === 0) {
         ag.settledDay = day;
         ag.outcome = scored ? 'scored' : (ag.policy === 'assist_metric' && assisted) ? 'assist_hit' : 'still_dry';
-        const ev = L.history[ag.stage1EventId - 1];
         if (ev) {
           ev.follow = `对${oppName}，${pName(s, ag.a)}进 ${row[1]} 球、助攻 ${row[2]} 次。`;
           ev.followDay = day; pushBadge(ev.id);
@@ -335,7 +452,33 @@ export function onAfterMatch(L, s, w, f, rows) {
         ag.settledDay = day;
         const kp = ag.checks.filter(x => x.kidPlayed).length;
         const vp = ag.checks.filter(x => x.vetPlayed).length;
-        ag.outcome = kp > vp ? 'kid_rose' : vp > 0 ? 'vet_held' : 'both_quiet';
+        if (ag.policy === 'back_vet') {
+          if (vp === 0 || kp > vp) {
+            ag.outcome = 'vet_breached';
+            if (ev) {
+              shiftRel(L, s, ev, ag.a, coach, -1);
+              ev.follow = `承诺稳住老将${pName(s, ag.a)}主力却连续弃用/让位（老将 ${vp} 场 vs 新人 ${kp} 场）——失约。`;
+              ev.followDay = day; pushBadge(ev.id);
+            }
+            addLedger(L, ag.a, { year: s.season, day, tag: 'broken_promise', who: ag.b, detail: '承诺稳住老将主力却连续弃用（失约）', eventId: ag.stage1EventId });
+          } else {
+            ag.outcome = 'vet_held';
+          }
+        } else if (ag.policy === 'push_youth') {
+          if (kp === 0) {
+            ag.outcome = 'kid_breached';
+            if (ev) {
+              shiftRel(L, s, ev, ag.b, coach, -1);
+              ev.follow = `承诺给年轻的${pName(s, ag.b)}实战机会却两场未上——失约。`;
+              ev.followDay = day; pushBadge(ev.id);
+            }
+            addLedger(L, ag.b, { year: s.season, day, tag: 'broken_promise', who: ag.a, detail: '承诺给年轻人实战机会却两场未上（失约）', eventId: ag.stage1EventId });
+          } else {
+            ag.outcome = 'kid_rose';
+          }
+        } else {
+          ag.outcome = (vp >= 1 && kp >= 1) ? 'pair_kept' : 'pair_uneven';
+        }
       }
     } else if (ag.type === 'selfish_clash' && ag.stage === 1 && ag.awaitingMatches > 0) {
       if (!row) continue;
@@ -344,20 +487,102 @@ export function onAfterMatch(L, s, w, f, rows) {
       if (ag.awaitingMatches === 0) {
         ag.settledDay = day;
         ag.outcome = row[2] > 0 ? 'shared_ball' : row[1] > 0 ? 'scored_solo' : 'blanked';
-        const ev = L.history[ag.stage1EventId - 1];
         if (ev) { ev.follow = `对${oppName}，${pName(s, ag.a)}进 ${row[1]} 球、助攻 ${row[2]} 次。`; ev.followDay = day; pushBadge(ev.id); }
       }
-    } else if (['captain_split', 'pos_switch', 'press_leak', 'cup_priority', 'youth_challenge', 'bonus_dispute'].includes(ag.type) && ag.stage === 1 && ag.awaitingMatches > 0) {
+    } else if (ag.type === 'cup_priority' && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (w.kind !== 'cup') continue;
+      if (ag.cupFixtureId && f.id !== ag.cupFixtureId) continue;
+      const actualStarters = setup?.starters?.length ? setup.starters : playedRows.slice(0, 11).map(r => r[0]);
+      const regElig = setup?.regularEligibleIds?.length ? setup.regularEligibleIds : (s.plan?.starters || []).filter(id => L.currentElig?.[id] ?? true);
+      const overlap = regElig.filter(id => actualStarters.includes(id)).length;
+      const reqFull = Math.min(8, regElig.length);
+      const rotated = Math.max(0, regElig.length - overlap);
+      const cupWon = gf > ga || f.result.penaltyWinner === c;
+      ag.checks.push({ day, opp: oppName, gf, ga, won: cupWon, overlap, rotated, reqFull });
+      ag.awaitingMatches--;
+      ag.settledDay = day;
+      if (ag.policy === 'go_cup') {
+        if (overlap < reqFull) {
+          ag.outcome = 'cup_breached';
+          if (ev) {
+            shiftRel(L, s, ev, ag.a, coach, -1);
+            ev.follow = `杯赛对${oppName}仅上 ${overlap}/${reqFull} 名常用主力——未兑现全主力承诺（失约）。`;
+            ev.followDay = day; pushBadge(ev.id);
+          }
+          addLedger(L, ag.a, { year: s.season, day, tag: 'broken_promise', who: staff.board, detail: '承诺杯赛全主力却大幅轮换（失约）', eventId: ag.stage1EventId });
+        } else {
+          ag.outcome = cupWon ? 'cup_kept_win' : 'cup_kept_loss';
+          if (ev) {
+            ev.follow = `杯赛对${oppName}排出 ${overlap} 名常用主力，${cupWon ? '兑现承诺并晋级！' : '兑现承诺但遗憾出局。'}`;
+            ev.followDay = day; pushBadge(ev.id);
+          }
+        }
+      } else {
+        if (rotated < 3 && regElig.length >= 6) {
+          ag.outcome = 'rotate_breached';
+          if (ev) {
+            shiftRel(L, s, ev, staff.board, coach, -1);
+            ev.follow = `杯赛对${oppName}仅轮换 ${rotated} 名主力——未按承诺保护联赛体能（董事长不满）。`;
+            ev.followDay = day; pushBadge(ev.id);
+          }
+        } else {
+          ag.outcome = 'rotate_kept';
+          if (ev) {
+            shiftRel(L, s, ev, staff.board, coach, 1);
+            ev.follow = `杯赛对${oppName}轮换 ${rotated} 名主力，按承诺稳住了联赛体能。`;
+            ev.followDay = day; pushBadge(ev.id);
+          }
+        }
+      }
+    } else if (ag.type === 'pos_switch' && ag.stage === 1 && ag.awaitingMatches > 0) {
+      const slotIdx = (setup?.starters || []).indexOf(ag.a);
+      const slotGrp = slotIdx >= 0 ? slotLineGroup(setup?.formation ?? 0, slotIdx) : -1;
+      const origGrp = ag.origGroup ?? group(s.world.people[ag.a]);
+      const pushedForward = Boolean(row) && slotIdx >= 0 && slotGrp > origGrp;
+      ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, played: Boolean(row), goals: row?.[1] || 0, assists: row?.[2] || 0, pushedForward });
+      ag.awaitingMatches--;
+      ag.settledDay = day;
+      if (ag.policy === 'try_it') {
+        if (!pushedForward) {
+          ag.outcome = 'switch_breached';
+          if (ev) {
+            shiftRel(L, s, ev, ag.a, coach, -1);
+            ev.follow = `对${oppName}未将${pName(s, ag.a)}排到更靠前位置（${ag.targetLabel || '前场'}）——教练失约。`;
+            ev.followDay = day; pushBadge(ev.id);
+          }
+          addLedger(L, ag.a, { year: s.season, day, tag: 'broken_promise', who: coach, detail: '承诺下场尝试前插位置却未调整站位（失约）', eventId: ag.stage1EventId });
+        } else {
+          const contributed = (row[1] > 0 || row[2] > 0);
+          ag.outcome = contributed ? 'experiment_hit' : 'experiment_flat';
+          if (ev) {
+            ev.follow = `对${oppName}按约前移位置出战，交出 ${row[1]} 球 ${row[2]} 助攻。`;
+            ev.followDay = day; pushBadge(ev.id);
+          }
+        }
+      } else {
+        ag.outcome = 'stayed_put';
+      }
+    } else if (['captain_split', 'press_leak', 'youth_challenge', 'bonus_dispute'].includes(ag.type) && ag.stage === 1 && ag.awaitingMatches > 0) {
       ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, lost: gf < ga, played: Boolean(row), goals: row?.[1] || 0, assists: row?.[2] || 0 });
       ag.awaitingMatches--;
       if (ag.awaitingMatches === 0) {
         ag.settledDay = day;
         const wonAny = ag.checks.some(x => x.won);
         const cleanAny = ag.checks.some(x => x.ga === 0);
-        const contributed = ag.checks.some(x => x.goals > 0 || x.assists > 0);
-        ag.outcome = ag.type === 'bonus_dispute' ? (cleanAny ? 'clean_sheet' : 'conceded')
-          : ag.type === 'pos_switch' ? (contributed ? 'experiment_hit' : 'experiment_flat')
-          : wonAny ? 'rebound_win' : 'still_rough';
+        if (ag.type === 'bonus_dispute') {
+          ag.outcome = cleanAny ? 'clean_sheet' : 'conceded';
+          if (ag.policy === 'feature_def' && ga === 0) {
+            recordClubCash(s, '零封赢球奖', -100);
+            if (ev) {
+              ev.follow = `对${oppName}完成零封，俱乐部发放零封奖 10 万！`;
+              ev.followDay = day;
+              addMech(ev, '零封奖 -10 万', 'neutral');
+              pushBadge(ev.id);
+            }
+          }
+        } else {
+          ag.outcome = wonAny ? 'rebound_win' : 'still_rough';
+        }
       }
     }
   }
@@ -551,11 +776,17 @@ export function applyChoice(L, s, e, idx) {
         awaitingMatches: 2, checks: [], outcome: null, settledDay: null, done: false,
       });
       if (code === 'back_recruit') {
+        L.recruitGoal = {
+          group: pl.weakGroup, posLabel: POS_NAME[pl.weakGroup],
+          askedBy: a, askedByName: x, startSeason: s.season, startDay: e.day,
+          eventId: e.id, fulfilled: false,
+        };
+        addMech(e, `已登记补强目标：${POS_NAME[pl.weakGroup]}`, 'good');
         shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, a, b, -1);
         return `${x}松了口气：“我就怕俱乐部满足现状。”但没过半天，风声还是飘进了${y}耳朵里。`;
       }
       if (code === 'protect_mate') {
-        shiftRel(L, s, e, b, staff.coach, 1);
+        shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1);
         addLedger(L, b, { year: s.season, day: e.day, tag: 'backed_by_coach', who: a, detail: `队友要求补强${POS_NAME[pl.weakGroup]}时主教练当面护住了自己`, eventId: e.id });
         return `${x}撇了撇嘴：“行，您护短我理解。接下来两场咱们看积分榜说话。”`;
       }
@@ -573,6 +804,14 @@ export function applyChoice(L, s, e, idx) {
         addLedger(L, a, { year: s.season, day: e.day, tag: 'recruit_dismissed', who: staff.board, detail: '建言引援并越级反映后被主教练强硬顶回', eventId: e.id });
         return `${boardName}权衡了一下：“行，用人我听主教练的。”但${x}得知后，在更衣室彻底收起了话头。`;
       }
+      if (pl.weakGroup != null) {
+        L.recruitGoal = {
+          group: pl.weakGroup, posLabel: POS_NAME[pl.weakGroup],
+          askedBy: a, askedByName: x, startSeason: s.season, startDay: e.day,
+          eventId: e.id, fulfilled: false,
+        };
+        addMech(e, `已登记补强目标：${POS_NAME[pl.weakGroup]}`, 'good');
+      }
       shiftRel(L, s, e, a, staff.coach, 1);
       return `${boardName}记下了位置需求。${x}私下给你发了条消息：“我不是针对队友，只是真想帮球队往上冲。”`;
     }
@@ -582,7 +821,11 @@ export function applyChoice(L, s, e, idx) {
         policy: code, policyLabel: e.answer, stage1EventId: e.id,
         awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false,
       });
-      if (code === 'back_staff') { shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1); return `${x}气鼓鼓地拎着鞋去了场边，临走丢下一句：“行，你们专业，那下场输了别找我。”`; }
+      if (code === 'back_staff') {
+        shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1);
+        if (pl.sub === 'doctor') addMech(e, `待履约：下场让${x}轮休`, 'neutral');
+        return `${x}气鼓鼓地拎着鞋去了场边，临走丢下一句：“行，你们专业，那下场输了别找我。”`;
+      }
       if (code === 'back_player') {
         shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, b, staff.coach, -1);
         addLedger(L, a, { year: s.season, day: e.day, tag: 'backed_vs_staff', who: b, detail: `与${pl.sub === 'doctor' ? '队医' : '助教'}冲突时教练站了自己这边`, eventId: e.id });
@@ -595,7 +838,6 @@ export function applyChoice(L, s, e, idx) {
         shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, b, tA.obey >= 0 ? 1 : -1);
         return `${y}神色缓和了些。${x}点点头：“行，下回轮到该听他的，我闭嘴照做。”`;
       }
-      shiftRel(L, s, e, a, staff.coach, 1);
       return `${x}抬头看了你一眼，主动去找${y}拿了方案：“刚才算我冲动，别跟教练置气了。”`;
     }
     case 'drought_pact:s1': {
@@ -606,12 +848,10 @@ export function applyChoice(L, s, e, idx) {
       });
       if (code === 'assist_metric') return `${x}眼睛亮了一下：“助攻也算数？行，那您说话算话，我先把球喂舒服了。”`;
       if (code === 'goal_metric') return `${x}咬了咬牙：“行，我自己扛，进不了球我认骂。”`;
-      shiftRel(L, s, e, a, b, 1);
       return `${y}拉着${x}直接奔了球场：“走，先给你喂十个空门找找听网响的感觉。”`;
     }
     case 'drought_pact:still_dry': {
-      if (code === 'trust_him') { shiftRel(L, s, e, a, staff.coach, tA.mental >= 6 ? 1 : 0); return `${x}深吸一口气：“行，您敢接着赌我，我就敢接着要球。”`; }
-      shiftRel(L, s, e, a, staff.coach, 1);
+      if (code === 'trust_him') { shiftRel(L, s, e, a, staff.coach, tA.mental >= 6 ? 1 : -1); return `${x}深吸一口气：“行，您敢接着赌我，我就敢接着要球。”`; }
       return `${x}明显松弛了下来：“谢谢教练没逼我硬扛，我先把传球和跑位找回来。”`;
     }
     case 'veteran_crossroad:s1': {
@@ -620,9 +860,17 @@ export function applyChoice(L, s, e, idx) {
         policy: code, policyLabel: e.answer, stage1EventId: e.id,
         awaitingMatches: 2, checks: [], outcome: null, settledDay: null, done: false,
       });
-      if (code === 'back_vet') { shiftRel(L, s, e, a, staff.coach, 1); return `${x}拍了拍胸口：“放心，只要我还在场上，这条线塌不了。”`; }
-      if (code === 'pair_handover') { shiftRel(L, s, e, a, b, 1); return `${x}冲${y}招了招手：“走吧，先去把下场对手的中路习惯画一遍。”`; }
+      if (code === 'back_vet') {
+        shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, b, staff.coach, -1);
+        addMech(e, `待履约：2 场内保${x}主力`, 'neutral');
+        return `${x}拍了拍胸口：“放心，只要我还在场上，这条线塌不了。”`;
+      }
+      if (code === 'pair_handover') {
+        addMech(e, `待履约：2 场内两人各出场`, 'neutral');
+        return `${x}冲${y}招了招手：“走吧，先去把下场对手的中路习惯画一遍。”`;
+      }
       shiftRel(L, s, e, a, staff.coach, pl.proudVet ? -1 : 0); shiftRel(L, s, e, b, staff.coach, 1);
+      addMech(e, `待履约：2 场内给${y}出场`, 'neutral');
       return pl.proudVet ? `${x}眯了眯眼：“行，那咱就看看年轻人能不能扛住真刀真枪。”` : `${x}笑着点点头：“应该的，我在替补席给他压阵。”`;
     }
     case 'selfish_clash:s1': {
@@ -633,44 +881,74 @@ export function applyChoice(L, s, e, idx) {
       });
       if (code === 'force_pass') { shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1); return `${x}闷声说了句“行，下场我传给你们看”，转身进了更衣室。`; }
       if (code === 'back_instinct') { shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, a, b, -1); return `${y}摇了摇头没再争辩：“行，那下场我负责给他捡篮板球。”`; }
-      shiftRel(L, s, e, a, b, 1);
       return `第二天两人互喂了五十脚撞墙配合，踢完互相吐槽对方传得太轻，倒也没再红脸。`;
     }
     case 'captain_split:s1': {
       L.agendas.push({ type: 'captain_split', stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
-      if (code === 'hard_camp') { shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, b, staff.coach, -1); return `${x}大声把全队叫回草坪加练逼抢，${y}皱着眉跟在队尾。`; }
-      if (code === 'relax_reset') { shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1); return `下午取消对抗改放半天假，${y}松了口气，${x}独自留下来对着墙练了半小时传球。`; }
-      shiftRel(L, s, e, a, b, 1);
+      if (code === 'hard_camp') {
+        shiftSquadEnergy(s, -6);
+        addMech(e, '全队体能 -6%', 'bad');
+        shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, b, staff.coach, -1);
+        return `${x}大声把全队叫回草坪加练逼抢，${y}皱着眉跟在队尾。`;
+      }
+      if (code === 'relax_reset') {
+        shiftSquadEnergy(s, 8);
+        addMech(e, '全队体能 +8%', 'good');
+        shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1);
+        return `下午取消对抗改放半天假，${y}松了口气，${x}独自留下来对着墙练了半小时传球。`;
+      }
       return `两人被你指定牵头开二十分钟球员闭门会，出来时居然统一了口风：“下场先拼防守，谁也不许互相埋怨。”`;
     }
     case 'pos_switch:s1': {
-      L.agendas.push({ type: 'pos_switch', stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
-      if (code === 'try_it') { shiftRel(L, s, e, a, staff.coach, 1); return `${x}兴奋得像刚进一线队的小孩：“谢教练！下场只要您给我自由度，我一定踢出新花样！”`; }
+      const origGroup = group(s.world.people[a]);
+      const targetLabel = origGroup === 1 ? '中场/前锋位' : '前锋位';
+      L.agendas.push({ type: 'pos_switch', stage: 1, a, b, origGroup, targetLabel, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
+      if (code === 'try_it') {
+        shiftRel(L, s, e, a, staff.coach, 1);
+        addMech(e, `待履约：下场排进${targetLabel}`, 'neutral');
+        return `${x}兴奋得像刚进一线队的小孩：“谢教练！下场只要您把我往前提一格，我一定踢出新花样！”`;
+      }
       shiftRel(L, s, e, a, staff.coach, tA.obey >= 0 ? 0 : -1);
       return `${x}虽然有点遗憾，还是把训练背心套回了原位置：“行，先把本职守稳，以后有机会您再让我试试。”`;
     }
     case 'press_leak:s1': {
       L.agendas.push({ type: 'press_leak', stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
       if (code === 'lock_down') { shiftRel(L, s, e, a, staff.coach, -1); return `你收紧了训练场边手机管理，队里瞬间安静了不少，但私下议论反而更隐蔽了。`; }
-      if (code === 'smoke_screen') { shiftRel(L, s, e, a, staff.coach, 1); return `你笑着让助教故意在开放训练里摆了套假阵型，结果第二天小报果然上当写了一大篇，更衣室笑翻了天。`; }
+      if (code === 'smoke_screen') { return `你笑着让助教故意在开放训练里摆了套假阵型，结果第二天小报果然上当写了一大篇，更衣室笑翻了天。`; }
       return `你在队会上只说了一句“场上表现才是真消息”，没抓内鬼，反而让几个本来紧张的年轻人松了口气。`;
     }
     case 'cup_priority:s1': {
-      L.agendas.push({ type: 'cup_priority', stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
-      if (code === 'go_cup') { shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, staff.board, staff.coach, -1); return `${x}和几个核心拍桌叫好：“奖杯才是写进历史的东西！”董事长${boardName}在电话那头叹了口气：“联赛排名别掉链子就行。”`; }
-      shiftRel(L, s, e, staff.board, staff.coach, 1);
+      L.agendas.push({ type: 'cup_priority', stage: 1, a, b, cupFixtureId: pl.cupFixtureId || null, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
+      if (code === 'go_cup') {
+        shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, staff.board, staff.coach, -1);
+        addMech(e, '待履约：杯赛 ≥8 名常用主力', 'neutral');
+        return `${x}和几个核心拍桌叫好：“奖杯才是写进历史的东西！”董事长${boardName}在电话那头叹了口气：“联赛排名别掉链子就行。”`;
+      }
+      if (tA.proud || (L.stats[a]?.played || 0) >= 3) shiftRel(L, s, e, a, staff.coach, -1);
+      addMech(e, '待履约：杯赛至少轮换 3 名主力', 'neutral');
       return `你把联赛积分目标摊在白板上，${x}虽有不甘，但还是认同先稳住联赛根基。`;
     }
     case 'youth_challenge:s1': {
       L.agendas.push({ type: 'youth_challenge', stage: 1, a, b, youthName: pl.youthName, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
-      if (code === 'praise_kid') { shiftRel(L, s, e, a, staff.coach, -1); return `你当众表扬了青年队的${pl.youthName}，${x}脸上一阵红一阵白，散场后一个人多加练了半小时折返跑。`; }
+      if (code === 'praise_kid') {
+        shiftRel(L, s, e, a, staff.coach, -1);
+        if (pl.yId) {
+          const wlist = (s.draftWatch ??= []);
+          if (!wlist.includes(pl.yId)) wlist.push(pl.yId);
+          addMech(e, `★ 已将${pl.youthName}加入选秀关注`, 'good');
+        }
+        return `你当众表扬了青年队的${pl.youthName}，${x}脸上一阵红一阵白，散场后一个人多加练了半小时折返跑。`;
+      }
       shiftRel(L, s, e, a, staff.coach, 1);
       return `你笑着给${x}留了面子：“队内热身不算数，正式联赛见真章。”${x}暗地松了口气，回头却悄悄把${pl.youthName}的名字记在了手机里。`;
     }
     case 'bonus_dispute:s1': {
       L.agendas.push({ type: 'bonus_dispute', stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
-      if (code === 'feature_def') { shiftRel(L, s, e, a, staff.coach, 1); return `你拍板以后赢球复盘先放最佳解围与零封配合，后防线几个人乐开了花，前锋${y}打趣：“那下回我进球是不是得排片尾彩蛋？”`; }
-      shiftRel(L, s, e, a, b, 1);
+      if (code === 'feature_def') {
+        shiftRel(L, s, e, a, staff.coach, 1);
+        addMech(e, '约定：下场零封发奖金 10 万', 'neutral');
+        return `你拍板下场若能零封就发 10 万奖金，且复盘头版先放防守集锦。后防线几个人乐开了花，前锋${y}打趣：“那下回我进球是不是得排片尾彩蛋？”`;
+      }
       return `你让前后场互相给对方挑“本场最硬一球”，两人挑着挑着反倒互相吹起来了。`;
     }
     case 'wedding': {
@@ -680,6 +958,7 @@ export function applyChoice(L, s, e, idx) {
         setOut();
         L.pendingBets.push({ eventId: e.id, kind: 'wedding_match', a });
         shiftRel(L, s, e, a, staff.coach, 1);
+        addMech(e, `${x} 本场请假缺阵`, 'neutral');
         addLedger(L, a, { year: s.season, day: e.day, tag: 'wedding_granted', who: staff.coach, detail: `第 ${s.season} 季对${oppName}前教练痛快批了婚假`, eventId: e.id });
         return `${x}连声道谢，塞给你一盒喜糖：“教练，这份人情我记着，回来我加倍跑回来！”`;
       }
@@ -689,6 +968,7 @@ export function applyChoice(L, s, e, idx) {
         if (stays) {
           setOut();
           shiftRel(L, s, e, a, staff.coach, -1);
+          addMech(e, `${x} 本场请假缺阵`, 'bad');
           addLedger(L, a, { year: s.season, day: e.day, tag: 'wedding_friction', who: staff.coach, detail: `第 ${s.season} 季请婚假时教练要求改期，闹得不痛快`, eventId: e.id });
           return `${x}给家里打完电话，脸色沉了下来：“亲戚都坐了一屋子，没法改。这场我还是得请假，回头认罚。”`;
         }
@@ -698,6 +978,7 @@ export function applyChoice(L, s, e, idx) {
       if (tA.obey <= 0) {
         setOut();
         shiftRel(L, s, e, a, staff.coach, -2);
+        addMech(e, `${x} 抗命缺阵`, 'bad');
         addLedger(L, a, { year: s.season, day: e.day, tag: 'wedding_friction', who: staff.coach, detail: `第 ${s.season} 季教练拒绝婚假，擅自留家办婚礼彻底结怨`, eventId: e.id });
         return `${x}沉默了十秒，把训练袋放回地上：“对不住，教练。罚款停赛我都认，但这婚我明天必须去结。”说完转身离开。`;
       }
@@ -708,7 +989,6 @@ export function applyChoice(L, s, e, idx) {
     case 'farewell': {
       const oldName = pl.oldName || '老队友';
       if (code === 'pair_up') { shiftRel(L, s, e, a, b, 1); return `${x}笑着把柜子名牌递给队务：“行，${y}，先说好，你可别像${oldName}那样老抢我水喝。”`; }
-      shiftRel(L, s, e, a, staff.coach, 1);
       return `${x}听完你的打算，把${oldName}留下的护腕收进包里：“明白，老伙计走了，这摊子得有人接着扛。”`;
     }
     case 'contract:grudge':
@@ -718,6 +998,7 @@ export function applyChoice(L, s, e, idx) {
       const ct = s.world.contracts[a];
       if (code === 'let_go') {
         if (ct) ct.leaveAtEnd = true;
+        addMech(e, '已定季末离队', 'bad');
         return `${x}安静地合上文件夹：“提前告诉我总比最后一天通知强。剩下几轮我照样拼完。”`;
       }
       if (code === 'repair_renew') {
@@ -725,27 +1006,33 @@ export function applyChoice(L, s, e, idx) {
           if (pl.scarTag) repairLedger(L, a, pl.scarTag);
           if (ct) ct.until = s.season + 1;
           shiftRel(L, s, e, a, staff.coach, 1);
+          addMech(e, `合同延至第 ${s.season + 1} 季`, 'good');
           return `${x}沉默了一会儿，把笔拧开：“行，就冲您今天肯把话说透，我再留一年。旧账翻篇。”`;
         }
         if (ct) ct.leaveAtEnd = true;
+        addMech(e, '已定季末离队', 'bad');
         return `${x}摇了摇头：“裂过的杯子粘回去还是有缝。谢您坦白，但夏天我还是想换个环境。”`;
       }
       if (code === 'board_decide') {
         shiftRel(L, s, e, a, staff.coach, -1);
         if (ct) ct.leaveAtEnd = true;
+        addMech(e, '已定季末离队', 'bad');
         return `${x}看都没看报价单就退了出来：“那没什么好谈的了，季末我走人。”`;
       }
       if (code === 'sign_now') {
+        // Deterministic 100% renewal when no grudge and coach trust >= 0
         if (e.arc === 'contract:loyal' || trust >= 0 || R() < 0.72) {
           if (ct) ct.until = s.season + 1;
           shiftRel(L, s, e, a, staff.coach, 1);
+          addMech(e, `合同延至第 ${s.season + 1} 季`, 'good');
           return `合同当天落定，${x}原薪续约至第 ${s.season + 1} 季。他笑着说：“这下可以安心租下一年房了。”`;
         }
-        return `董事会审核后希望再观望几轮，合同暂留季末敲定。`;
+        return `关系尚有疙瘩，${x}希望再观望几轮，合同暂留季末敲定。`;
       }
       if (code === 'compete_renew') {
         if (R() < 0.6 + 0.08 * trust) {
           if (ct) ct.until = s.season + 1;
+          addMech(e, `合同延至第 ${s.season + 1} 季`, 'good');
           return `${x}点点头：“踢职业足球哪有铁饭碗，只要公平竞争我就签。”原薪续约一年。`;
         }
         return `${x}想了想：“我想去支能稳踢主力的队。”暂时搁置续约，留到季末看去向。`;
@@ -763,13 +1050,17 @@ export function applyChoice(L, s, e, idx) {
 
 const SPECIAL_RESOLVERS = {
   brawl_food: ({ L, s, e, code, a, b, x, y, staff, shiftRel, addLedger }) => {
-    if (code === 'fine_both') { shiftRel(L, s, e, a, b, -1); return `两人黑着脸各掏了钱，但晚上聚餐时不知谁讲了个冷笑话，气氛总算松了些。`; }
+    if (code === 'fine_both') {
+      recordClubCash(s, '队规罚金入账', 50);
+      addMech(e, '队规罚金 +5 万', 'neutral');
+      shiftRel(L, s, e, a, b, -1);
+      return `两人黑着脸各掏了钱（罚金 5 万入账），但晚上聚餐时不知谁讲了个冷笑话，气氛总算松了些。`;
+    }
     if (code === 'side_victim') {
-      shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, a, b, -1);
+      shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, b, staff.coach, -1); shiftRel(L, s, e, a, b, -1);
       addLedger(L, b, { year: s.season, day: e.day, tag: 'brawl_partner', who: a, detail: `因更衣室冲突被罚道歉，与${x}结下梁子`, eventId: e.id });
       return `${y}硬着头皮道了歉，但之后整整一周在更衣室都绕着${x}走。`;
     }
-    shiftRel(L, s, e, a, b, 1);
     return `第二天抢圈围了全队看热闹，两人踢完笑成一团，${y}愿赌服输买了一大箱冰美式，这场荒诞架反倒把两人打熟了。`;
   },
   brawl_photo: (ctx) => SPECIAL_RESOLVERS.brawl_food(ctx),
@@ -786,12 +1077,11 @@ const SPECIAL_RESOLVERS = {
       ? `更衣室瞬间沸腾，队友们纷纷把自己的头发亮出来让${x}一定争气。`
       : `${x}吐吐舌头：“明白，我先把射门练准，保住头发要紧。”`;
   },
-  fan_birthday: ({ L, s, e, code, a, b, staff, shiftRel }) => {
+  fan_birthday: ({ L, s, e, code, a, b, shiftRel }) => {
     if (code === 'send_both') {
-      shiftRel(L, s, e, a, b, 1); shiftRel(L, s, e, a, staff.fan, 1);
+      shiftRel(L, s, e, a, b, 1);
       return `周末那天小孩看见两人在门外拎着蛋糕，激动得把刚背好的台词全忘了，只憋出一句“你们比电视里高多了”。`;
     }
-    shiftRel(L, s, e, a, staff.coach, 1);
     return `全队围着镜头唱跑调了三回，小孩妈妈回信说孩子把视频反复看了二十遍。`;
   },
   rain_umbrella: ({ L, e, a }) => {
@@ -799,56 +1089,61 @@ const SPECIAL_RESOLVERS = {
     return `大家把那把亮黄色小伞立在更衣室正中，全队看着它笑了半天。`;
   },
   pet_referee: ({ L, s, e, code, a, b, x, y, staff, shiftRel }) => {
-    shiftRel(L, s, e, a, code === 'adjust_shoot' ? staff.coach : b, 1);
-    return code === 'adjust_shoot'
-      ? `${x}两头都没耽误。回来时裤腿上多了一排牙印，但他坚持说“那只金毛确实越位在先”。`
-      : `${y}吹得极认真，居然给一只不肯起跑的法斗掏了张黄牌，现场视频在同城火了一整天。`;
+    if (code === 'adjust_shoot') {
+      shiftRel(L, s, e, a, staff.coach, 1);
+      return `${x}两头都没耽误。回来时裤腿上多了一排牙印，但他坚持说“那只金毛确实越位在先”。`;
+    }
+    return `${y}吹得极认真，居然给一只不肯起跑的法斗掏了张黄牌，现场视频在同城火了一整天。`;
   },
   rival_shirt: ({ L, s, e, code, a, x, staff, shiftRel }) => {
-    shiftRel(L, s, e, a, staff.coach, 1);
-    return code === 'humor_reply'
-      ? `${x}发了张穿着本队外套拎两捆大葱的照片，配文“买菜专用，绝不转会”，评论区瞬间笑成一片。`
-      : `两天后风波自己散了，但队友们整周都故意管${x}叫“特产代购”。`;
+    if (code === 'humor_reply') {
+      shiftRel(L, s, e, a, staff.coach, 1);
+      return `${x}发了张穿着本队外套拎两捆大葱的照片，配文“买菜专用，绝不转会”，评论区瞬间笑成一片。`;
+    }
+    return `两天后风波自己散了，但队友们整周都故意管${x}叫“特产代购”。`;
   },
   mystery_scout: ({ L, s, e, code, a, x, y, staff, shiftRel }) => {
-    shiftRel(L, s, e, a, staff.coach, 1);
-    return code === 'tell_truth'
-      ? `${x}长舒一口气，转头逗${y}：“行啊小子，下次人家再来记得把鞋擦亮。”`
-      : `${x}被你逗笑了：“行，下次他再来，我争取连他笔记都写满。”`;
+    if (code === 'tell_truth') {
+      shiftRel(L, s, e, a, staff.coach, 1);
+      return `${x}长舒一口气，转头逗${y}：“行啊小子，下次人家再来记得把鞋擦亮。”`;
+    }
+    return `${x}被你逗笑了：“行，下次他再来，我争取连他笔记都写满。”`;
   },
   penalty_duel: ({ L, s, e, code, a, b, x, y, staff, shiftRel }) => {
-    if (code === 'pick_a') { shiftRel(L, s, e, a, staff.coach, 1); return `${x}得意地冲${y}扬了扬眉毛：“听见没，老老实实给我冲禁区补射。”`; }
-    if (code === 'pick_b') { shiftRel(L, s, e, b, staff.coach, 1); return `${y}立刻去加练了一组勺子点球，被门将直接没收，笑翻全场。`; }
-    shiftRel(L, s, e, a, b, 1);
+    if (code === 'pick_a') { shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, b, staff.coach, -1); return `${x}得意地冲${y}扬了扬眉毛：“听见没，老老实实给我冲禁区补射。”`; }
+    if (code === 'pick_b') { shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1); return `${y}立刻去加练了一组勺子点球，被门将直接没收，笑翻全场。`; }
     return `两人都服气这个规矩，互相拍了拍手：“行，到时候谁造的谁主罚，别怂！”`;
   },
   lucky_boots: ({ L, s, e, code, a, b, x, y, staff, shiftRel }) => {
-    if (code === 'force_wash') { shiftRel(L, s, e, b, staff.coach, 1); return `${x}含泪把鞋送去清洗，嘴里念念有词。第二天更衣室终于能正常呼吸了，全队集体起立鼓掌。`; }
-    shiftRel(L, s, e, a, staff.coach, 1);
+    if (code === 'force_wash') { shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1); return `${x}含泪把鞋送去清洗，嘴里念念有词。第二天更衣室终于能正常呼吸了，全队集体起立鼓掌。`; }
     return `走廊阳台上多了一个贴着“危险品勿动”的鞋箱，${y}终于摘下了口罩。`;
   },
-  fire_alarm: ({ L, s, e, code, a, x, y, staff, shiftRel }) => {
-    shiftRel(L, s, e, a, staff.coach, 1);
-    return code === 'sleep_in'
-      ? `全队欢呼着散回房间。只有${x}嘀咕：“那我白抱着战术板下十层楼了？”`
-      : `大家睡够了回神极快，${y}一边发水一边说：“下次再误报，我改抱咖啡机下来。”`;
+  fire_alarm: ({ s, e, code, x, y }) => {
+    if (code === 'sleep_in') {
+      shiftSquadEnergy(s, 5);
+      addMech(e, '全队体能 +5%', 'good');
+      return `全队欢呼着散回房间补觉（全队体能 +5%）。只有${x}嘀咕：“那我白抱着战术板下十层楼了？”`;
+    }
+    return `大家按原定节奏集合，${y}一边发水一边说：“下次再误报，我改抱咖啡机下来。”`;
   },
   banner_typo: ({ L, s, e, code, a, x, staff, shiftRel }) => {
-    shiftRel(L, s, e, a, code === 'fix_it' ? staff.coach : staff.fan, 1);
-    return code === 'fix_it'
-      ? `第二天新横幅挂了出来，字迹端正得像字帖。${x}悄悄松了口气。`
-      : `${x}咬咬牙认了新外号，下场热身朝北看台挥手时，全场齐声喊得震天响，他自己也乐了。`;
+    if (code === 'fix_it') {
+      shiftRel(L, s, e, a, staff.coach, 1);
+      return `第二天新横幅挂了出来，字迹端正得像字帖。${x}悄悄松了口气。`;
+    }
+    return `${x}咬咬牙认了新外号，下场热身朝北看台挥手时，全场齐声喊得震天响，他自己也乐了。`;
   },
   charity_gk: ({ L, s, e, code, a, b, x, y, staff, shiftRel }) => {
     if (code === 'allow_safe') { shiftRel(L, s, e, a, b, 1); return `${x}真用小腿肚挡出一个点球，嘚瑟了一整周；${y}回敬：“下回我客串前锋抢你射门。”`; }
-    shiftRel(L, s, e, staff.doctor, staff.coach, 1);
+    shiftRel(L, s, e, a, staff.coach, -1); shiftRel(L, s, e, staff.doctor, staff.coach, 1);
     return `${x}嘀咕着摘下手套：“行吧，省得手指戳伤害您少一个轮换。”`;
   },
   jersey_swap: ({ L, s, e, code, a, x, staff, shiftRel, fanName }) => {
-    shiftRel(L, s, e, a, staff.coach, 1);
-    return code === 'back_publicly'
-      ? `你的话被球迷代表${fanName}转进大群，大部分理性球迷立刻倒戈声援。${x}感动地说：“有您这句话，场上我拼命都值。”`
-      : `${x}点点头：“明白，下次我拉他进通道再换，不让看台添堵。”`;
+    if (code === 'back_publicly') {
+      shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, a, staff.fan, -1);
+      return `你的话被球迷代表${fanName}转进大群，大部分理性球迷声援，但看台仍有零星吐槽。${x}感动地说：“有您这句话，场上我拼命都值。”`;
+    }
+    return `${x}点点头：“明白，下次我拉他进通道再换，不让看台添堵。”`;
   },
 };
 
@@ -942,7 +1237,7 @@ function tryAgendaFollowUp(L, s, day, staff) {
             ? [`${x}靠自己踢上了场。赛后他在录像室把${y}叫过来一起复盘。`, `${y}：“你上回没拿到保证，还真没泄气啊？”`, `${x}：“教练把丑话说在前头，总比嘴上答应、名单上没我强。”`]
             : [`${x}虽然这两场仍没登场，但在更衣室里主动找${y}要了${notesTopic}。`, `${y}：“你真不急？”`, `${x}：“教练说了按状态排，我先把功课做足，轮到我时别掉链子。”`],
           payload: {
-            autoRel: [[ag.a, staff.coach, 1], ...(bAlive ? [[ag.a, ag.b, 1]] : [])],
+            autoRel: playedCount > 0 ? [[ag.a, staff.coach, 1]] : [],
             autoLedger: { pid: ag.a, entry: { tag: 'respected_standard', who: ag.b, detail: '认可教练不画饼的轮换态度' } },
           },
         });
@@ -956,6 +1251,17 @@ function tryAgendaFollowUp(L, s, day, staff) {
       const staffTitle = isDoc ? `队医${docName}` : `助教${astName}`;
       const lastCk = ag.checks.at(-1);
       const recall = `前情：第 ${ag.startDay} 天${x}公开顶撞${staffTitle}，你选择了「${ag.policyLabel}」。`;
+      if (ag.outcome === 'rest_breached') {
+        return emitEvent(L, s, {
+          day, kind: 'agenda', arc: 'staff_clash:rest_breached', title: '轮休令成了空话',
+          recall, a: staffId, b: ag.a, role: '医务室',
+          lines: [
+            `赛前刚说好让${x}轮休，结果对${lastCk.opp}他照样首发踢完，赛后体能监测直接亮了红灯（额外 -12% 体能）。`,
+            `${staffTitle}把报告放到你桌上：“您要是觉得我的建议碍事，下次直接告诉我，别在球员面前答应了又不算数。”`,
+          ],
+          payload: { autoRel: [] },
+        });
+      }
       if (ag.policy === 'back_player') {
         if (ag.outcome === 'player_proved') {
           return emitEvent(L, s, {
@@ -987,9 +1293,9 @@ function tryAgendaFollowUp(L, s, day, staff) {
         day, kind: 'agenda', arc: 'staff_clash:after_discipline', title: '风暴过后',
         recall, a: ag.a, b: staffId, role: '基地',
         lines: ag.outcome === 'sat_out'
-          ? [`按${staffTitle}的建议，${x}这场没硬撑。赛后检查报告确实显示他肌肉紧绷。`, `${x}：“行吧，看来${staffTitle}不是故意跟我过不去。下轮我满血回来。”`]
+          ? [`按${staffTitle}的建议，${x}这场没硬撑，体能实打实恢复了 +15%。`, `${x}：“行吧，看来${staffTitle}不是故意跟我过不去。下轮我满血回来。”`]
           : [`对${lastCk.opp}踢完，${staffTitle}主动把整理好的个人镜头发给了${x}。`, `${x}：“只要不是在全队面前点名羞辱，你们指出毛病我都能听。”`],
-        payload: { autoRel: [[ag.a, staffId, 1]] },
+        payload: { autoRel: ag.outcome === 'sat_out' ? [[ag.a, staffId, 1]] : [] },
       });
     }
 
@@ -1026,14 +1332,14 @@ function tryAgendaFollowUp(L, s, day, staff) {
       if (ag.policy === 'protect_mate' && ag.outcome === 'weakness_exposed') {
         return emitEvent(L, s, {
           day, kind: 'agenda', arc: 'recruit_push:board_pressure', title: '董事长的来电',
-          recall, a: ag.a, b: staff.board, role: '董事会',
+          recall, a: ag.a, b: staff.board, role: '董事会', payload: { weakGroup: ag.weakGroup },
           lines: [
             `近两场${posLabel}位置又暴露了老毛病。董事长${boardName}把你叫到电话旁。`,
             `董事长${boardName}：“${x}私下找我聊过，说他早就提醒过您补强${posLabel}，您却一口回绝了。我得听听您的判断。”`,
           ],
           choices: [
             { code: 'defend_authority', text: '明确告知董事长：引援名单由教练组综合预算定，不允许球员越级施压' },
-            { code: 'admit_need', text: '承认短板确实超预期，同意夏天把该位置提上优先引援清单' },
+            { code: 'admit_need', text: `承认短板确实超预期，把补强${posLabel}登记进球队引援目标` },
           ],
         });
       }
@@ -1088,15 +1394,27 @@ function tryAgendaFollowUp(L, s, day, staff) {
 
     if (ag.type === 'veteran_crossroad' && ag.stage === 1) {
       ag.stage = 2; ag.done = true;
+      const isBreach = ag.outcome === 'vet_breached' || ag.outcome === 'kid_breached';
+      const title = ag.outcome === 'vet_breached' ? '老将心寒了'
+        : ag.outcome === 'kid_breached' ? '新人白等了两场'
+          : ag.outcome === 'kid_rose' ? '交出去的袖标'
+            : ag.outcome === 'pair_kept' ? '轮换接上了'
+              : '姜还是老的辣';
+      const lines = ag.outcome === 'vet_breached'
+        ? [`明明刚答应稳住主力框架，这两场老将${x}却没得到应有的出场保障。`, `${x}收起训练背心：“教练，下次真想换人直说，没必要先给我吃颗假定心丸。”`]
+        : ag.outcome === 'kid_breached'
+          ? [`两场过去，说好要多练的年轻球员${y}一分钟没上。`, `${y}把护腿板塞回背包：“行，我知道自己还不够格，下次不追问了。”`]
+          : ag.outcome === 'kid_rose'
+            ? [`最近两场，年轻的${y}获得了实打实的出场时间。`, `${x}把一叠手写的对手习惯笔记递给${y}：“别客气，当年我接班的时候，老队长也骂了我半年。”`, `${y}：“哥，那您下场还帮我在场边喊吗？”　${x}：“喊，喊哑了我算你请客。”`]
+            : ag.outcome === 'pair_kept'
+              ? [`这两场${x}和${y}各有出场，节奏接得挺顺。`, `${x}冲${y}扬了扬下巴：“这么轮换下去，我倒省了半口喘气功夫。”`]
+              : [`这两场老将${x}依旧稳坐主力。赛后拉伸时他冲${y}扬了扬下巴。`, `${x}：“想抢我的首发，光跑得快不够，还得学会什么时候慢半拍。”`, `${y}：“明白了，下周训练我盯着您学。”`];
       return emitEvent(L, s, {
-        day, kind: 'agenda', arc: 'veteran_crossroad:s2',
-        title: ag.outcome === 'kid_rose' ? '交出去的袖标' : '姜还是老的辣',
+        day, kind: 'agenda', arc: 'veteran_crossroad:s2', title,
         recall: `前情：第 ${ag.startDay} 天老将${x}就与新人${y}的交接找你谈过，你选择了「${ag.policyLabel}」。`,
-        a: ag.a, b: ag.b, role: '训练场',
-        lines: ag.outcome === 'kid_rose'
-          ? [`最近两场，年轻的${y}获得了比${x}更多的出场时间。`, `${x}把一叠手写的对手习惯笔记递给${y}：“别客气，当年我接班的时候，老队长也骂了我半年。”`, `${y}：“哥，那您下场还帮我在场边喊吗？”　${x}：“喊，喊哑了我算你请客。”`]
-          : [`这两场老将${x}依旧稳坐主力。赛后拉伸时他冲${y}扬了扬下巴。`, `${x}：“想抢我的首发，光跑得快不够，还得学会什么时候慢半拍。”`, `${y}：“明白了，下周训练我盯着您学。”`],
-        payload: { autoRel: bAlive ? [[ag.a, ag.b, 1]] : [] },
+        a: ag.outcome === 'kid_breached' ? ag.b : ag.a, b: ag.outcome === 'kid_breached' ? ag.a : ag.b,
+        role: isBreach ? '更衣室冲突' : '训练场', lines,
+        payload: { autoRel: !isBreach && ag.outcome === 'pair_kept' && bAlive ? [[ag.a, ag.b, 1]] : [] },
       });
     }
 
@@ -1125,21 +1443,31 @@ function tryAgendaFollowUp(L, s, day, staff) {
         captain_split: ag.outcome === 'rebound_win'
           ? { title: '赢球治百病', lines: [`对${lastCk.opp}拿下胜利，更衣室刚才还剑拔弩张的两拨人瞬间抱成一团。`, `${x}朝${y}举起运动饮料：“行，不管加练还是放假，赢球这套方案咱俩都认！”`], rel: bAlive ? [[ag.a, ag.b, 1]] : [] }
           : { title: '低谷里的背影', lines: [`对${lastCk.opp}仍没赢下来。赛后大巴没人说话，${x}和${y}各自戴上耳机坐到了一头一尾。`, `你知道这支球队的更衣室，急需一场实打实的胜利来解冻。`], rel: [] },
-        pos_switch: ag.outcome === 'experiment_hit'
-          ? { title: '歪打正着的灵光', lines: [`对${lastCk.opp}，${x}踢得游刃有余，直接交出了进球或助攻！`, `${x}咧着嘴冲助教喊：“我说我能踢这位置吧？下次战术板记得给我留个箭头！”`], rel: [[ag.a, staff.coach, 1]] }
-          : { title: '还是老本行踏实', lines: [`对${lastCk.opp}踢完，${x}擦着汗自己先笑了：“教练，看来跨行真不容易，我还是老老实实干回老本行吧。”`], rel: [] },
+        pos_switch: ag.outcome === 'switch_breached'
+          ? { title: '说好的往前踢呢', lines: [`对${lastCk.opp}踢完，${x}看着赛后阵型图沉默了很久。`, `${x}：“您上回答应让我往前试试，结果名单出来我还在老地方。下回不想试直说就行。”`], rel: [] }
+          : ag.outcome === 'experiment_hit'
+            ? { title: '歪打正着的灵光', lines: [`对${lastCk.opp}，${x}踢得游刃有余，直接交出了进球或助攻！`, `${x}咧着嘴冲助教喊：“我说我能踢这位置吧？下次战术板记得给我留个箭头！”`], rel: [[ag.a, staff.coach, 1]] }
+            : ag.outcome === 'stayed_put'
+              ? { title: '稳住本职这一关', lines: [`对${lastCk.opp}，${x}老老实实守好了原位置，赛后主动找助教核对了站位回放。`], rel: [] }
+              : { title: '还是老本行踏实', lines: [`对${lastCk.opp}按约前移踢完，${x}擦着汗自己先笑了：“教练，看来跨行真不容易，我还是老老实实干回老本行吧。”`], rel: [] },
         press_leak: { title: '风波平息之后', lines: [`对${lastCk.opp}哨响，媒体注意力全转回到了比分本身，小报的八卦再没人提。`, `${x}拍拍胸口：“早知道球场声音比八卦响，上周咱白紧张一场。”`], rel: [] },
-        cup_priority: ag.outcome === 'rebound_win'
-          ? { title: '气势打出来了', lines: [`对${lastCk.opp}啃下硬骨头，${x}带着全队绕场致意，更衣室士气肉眼可见地涨了一截。`], rel: [[ag.a, staff.coach, 1]] }
-          : { title: '两头承压', lines: [`对${lastCk.opp}没能全取胜利，${x}抹了把脸：“赛程紧起来真是考验人，后面每场都不能松。”`], rel: [] },
-        youth_challenge: { title: '青训小孩带来的危机感', lines: [`这周训练明显上了一个强度。原本被青年队${ag.youthName}晃过的${x}，对${lastCk.opp}全场飞奔没敢有一秒松懈。`, `${x}赛后喘着气笑：“再不拼命，明年选秀真要被自家青年队抢饭碗了。”`], rel: [[ag.a, staff.coach, 1]] },
+        cup_priority: ag.outcome === 'cup_breached'
+          ? { title: '说好的全主力呢', lines: [`杯赛对${lastCk.opp}只上了 ${lastCk.overlap} 名常用主力，${x}赛后脸色铁青：“答应了全主力拼杯赛，临场却还是收着踢。”`], rel: [] }
+          : ag.outcome === 'rotate_breached'
+            ? { title: '董事长的问责', lines: [`杯赛对${lastCk.opp}只轮换了 ${lastCk.rotated} 人，董事长${boardName}打来电话：“明明说好保联赛体能，您怎么又把主力全压上了？”`], rel: [] }
+            : ag.outcome === 'cup_kept_win'
+              ? { title: '气势打出来了', lines: [`杯赛对${lastCk.opp}排出 ${lastCk.overlap} 名主力硬刚晋级，${x}带着全队绕场致意，士气肉眼可见地涨了一截！`], rel: [[ag.a, staff.coach, 1]] }
+              : ag.outcome === 'cup_kept_loss'
+                ? { title: '拼过了不留遗憾', lines: [`杯赛对${lastCk.opp}真按承诺上了全主力，虽然遗憾出局，${x}还是在更衣室拍手：“至少咱没怂着放弃！”`], rel: [] }
+                : { title: '稳住了联赛大盘', lines: [`杯赛对${lastCk.opp}轮换了 ${lastCk.rotated} 名主力，联赛核心得到了喘息。`], rel: [] },
+        youth_challenge: { title: '青训小孩带来的危机感', lines: [`这周训练明显上了一个强度。原本被青年队${ag.youthName}晃过的${x}，对${lastCk.opp}全场飞奔没敢有一秒松懈。`, `${x}赛后喘着气笑：“再不拼命，明年选秀真要被自家青年队抢饭碗了。”`], rel: [] },
         bonus_dispute: ag.outcome === 'clean_sheet'
           ? { title: '零封的含金量', lines: [`对${lastCk.opp}真的零封对手！赛后录像课第一段放的就是${x}带头完成的连续封堵，全队给后防线鼓足了半分钟掌。`], rel: [[ag.a, staff.coach, 1]] }
           : { title: '防线还得拧成绳', lines: [`对${lastCk.opp}丢了 ${lastCk.ga} 球，${x}主动在白板前认了锅：“下回零封之前，我先不跟前锋争镜头了。”`], rel: [] },
       }[ag.type];
       return emitEvent(L, s, {
         day, kind: 'agenda', arc: `${ag.type}:s2`, title: cfg.title,
-        recall, a: ag.a, b: ag.b, role: '赛后回响', lines: cfg.lines,
+        recall, a: ag.a, b: ag.b, role: /breached/.test(ag.outcome || '') ? '更衣室冲突' : '赛后回响', lines: cfg.lines,
         payload: { autoRel: cfg.rel },
       });
     }
@@ -1272,7 +1600,7 @@ function tryOpenDecisionEvent(L, s, day, staff) {
       if (pairs.length) candidates.push({ type: 'seat_fight', score: freshness('seat_fight') + (hasLedger(L, pairs[0].a, 'broken_promise') ? 10 : 1), data: pairs[0] });
     }
     // 2) recruit_push
-    if (!L.usedTopicsYear['ag:recruit_push'] && day >= 28 && day <= 84 && L.recentMatches.length >= 4) {
+    if (!L.usedTopicsYear['ag:recruit_push'] && day >= 28 && day <= 84 && (day <= 52 || day >= 58) && L.recentMatches.length >= 4) {
       const lossesOrDraws = L.recentMatches.slice(-4).filter(m => !m.won).length;
       if (lossesOrDraws >= 2) {
         const weak = weakestPositionGroup(s, c);
@@ -1324,9 +1652,10 @@ function tryOpenDecisionEvent(L, s, day, staff) {
     }
     // 10) cup_priority (before an upcoming cup round)
     const nextCup = s.weeks.find(w => w.kind === 'cup' && matchDay(w) > day && matchDay(w) - day <= 14 && w.games.some(g => g.away !== null && !g.result && [g.home, g.away].includes(c)));
-    if (nextCup && !L.usedTopicsYear['ag:cup_priority']) {
+    const nextCupGame = nextCup?.games.find(g => g.away !== null && !g.result && [g.home, g.away].includes(c));
+    if (nextCup && nextCupGame && !L.usedTopicsYear['ag:cup_priority']) {
       const star = ids.find(id => !activeLeads.has(id) && (L.stats[id]?.played || 0) >= 2);
-      if (star) candidates.push({ type: 'cup_priority', score: freshness('cup_priority') + 2, data: { a: star, b: staff.board } });
+      if (star) candidates.push({ type: 'cup_priority', score: freshness('cup_priority') + 2, data: { a: star, b: staff.board, cupFixtureId: nextCupGame.id } });
     }
     // 11) youth_challenge (real player from our 5-man club youth squad!)
     const clubYouth = s.world.clubs[c].youth || [];
@@ -1500,17 +1829,17 @@ function tryOpenDecisionEvent(L, s, day, staff) {
         });
       }
       if (chosen.type === 'cup_priority') {
-        const { a, b } = d, x = pName(s, a);
+        const { a, b, cupFixtureId } = d, x = pName(s, a);
         return emitEvent(L, s, {
           day, kind: 'agenda', arc: 'cup_priority:s1', title: '杯赛拼不拼主力',
-          a, b, role: '双线抉择', actors: [a, b, staff.coach],
+          a, b, role: '双线抉择', payload: { cupFixtureId }, actors: [a, b, staff.coach],
           lines: [
             `杯赛淘汰赛就在眼前。${x}代表几个主力来找你：“教练，联赛漫长，杯赛一共就几场就能摸到冠军奖杯，咱们别轮换了，全主力干吧！”`,
             `董事长${boardName}却发来备忘：“别忘了董事会考核的是联赛前 ${s.world.clubs[c].target} 名，杯赛拼伤了主力联赛怎么办？”`,
           ],
           choices: [
-            { code: 'go_cup', text: `站在球员这边：奖杯机会难得，杯赛照样全主力冲到底` },
-            { code: 'keep_league', text: `稳住大盘：先保联赛体能和排名，杯赛该轮换还得轮换` },
+            { code: 'go_cup', text: `站在球员这边：杯赛上 ≥8 名常用主力冲到底` },
+            { code: 'keep_league', text: `稳住大盘：杯赛至少轮换 3 名主力保联赛体能` },
           ],
         });
       }
@@ -1518,13 +1847,13 @@ function tryOpenDecisionEvent(L, s, day, staff) {
         const { a, b, yId } = d, x = pName(s, a), yName = pName(s, yId);
         return emitEvent(L, s, {
           day, kind: 'agenda', arc: 'youth_challenge:s1', title: '被青年队小孩过麻了',
-          a, b, role: '青训对抗', payload: { youthName: yName }, actors: [a, b, staff.coach],
+          a, b, role: '青训对抗', payload: { youthName: yName, yId }, actors: [a, b, staff.coach],
           lines: [
             `今天拉本队青年队的 5 名小将凑分组对抗，18 岁的${yName}居然连着两次穿裆过掉一线队主力${x}，还兜进一脚世界波！`,
             `场边一片起哄声，${x}脸上挂不住，下场时冷着脸直奔更衣室。助教${astName}问你怎么拿捏这气氛。`,
           ],
           choices: [
-            { code: 'praise_kid', text: `当众夸奖青年队${yName}：“明年选秀谁敢说他不行？一线队谁松懈就等着被抢位置！”` },
+            { code: 'praise_kid', text: `当众夸奖青年队${yName}（自动加入★选秀关注），敲打一线队` },
             { code: 'protect_vet', text: `笑着打圆场给${x}留面子：“队内热身不计分，真本事留到周末正式联赛看”` },
           ],
         });
@@ -1539,7 +1868,7 @@ function tryOpenDecisionEvent(L, s, day, staff) {
             `${x}：“我们在后面堵抢眼拼到抽筋，结果每次复盘和队报都只吹进球的。下回是不是非得我们后卫倒钩破门才能上镜？”`,
           ],
           choices: [
-            { code: 'feature_def', text: '当场定规矩：以后复盘和队报头版先放关键解围和零封配合' },
+            { code: 'feature_def', text: '拍板设立下场零封小奖（10 万），复盘头版先放防守集锦' },
             { code: 'mutual_pick', text: `让前锋${y}和后卫${x}以后赛后互相给对方选“全场最硬一球”` },
           ],
         });

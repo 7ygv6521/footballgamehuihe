@@ -123,8 +123,10 @@ function team(s,pick){
  const sorted=[...t.shirts].sort((a,b)=>(shirtOf(s,s.club,a)||99)-(shirtOf(s,s.club,b)||99));
  const rows=sorted.map(id=>{
   const n=shirtOf(s,s.club,id),a=people[id],stats=s.stats[id],banCount=w?banById(s,w.kind,id):0;
+  const ct=s.world.contracts[id];
+  const ctBadge=ct?.leaveAtEnd?'<span class="contract-badge leave">季末离队</span>':ct?.until<=s.season?'<span class="contract-badge exp">合同年</span>':'';
   const roleLabel=s.life?.people?.[id]?.out?'请假':banCount?'停 '+banCount:activeStarters.includes(id)?'首发':'替补';
-  return row([n,btn('player/'+id,esc(a.name),'link'),esc(a.primaryPos),age(a,s.season),Math.round(availableEnergyById(s,w,id))+'%',roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);
+  return row([n,btn('player/'+id,esc(a.name),'link')+ctBadge,esc(a.primaryPos),age(a,s.season),Math.round(availableEnergyById(s,w,id))+'%',roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);
  });
  const ownerByNum=new Map(t.shirts.map(id=>[shirtOf(s,s.club,id),id]));
  const numOpts=Object.fromEntries(Array.from({length:99},(_,i)=>{

@@ -1,6 +1,6 @@
 import {
   createAgendaLife, startSeasonLife, endSeasonLife, onBeforeMatch, onAfterMatch,
-  stepAgendaDay, answerAgendaEvent, dismissAgendaStage, ensureStaffEntities,
+  stepAgendaDay, answerAgendaEvent, dismissAgendaStage, ensureStaffEntities, onClubSignedPlayer,
 } from './agenda-engine.js';
 import {matchDay, banById} from './calendar.js';
 import {shirtOf} from './world.js';
@@ -68,6 +68,12 @@ export function finishFixture(s, w, f) {
   onAfterMatch(L, s, w, f, null);
 }
 
+export function onPlayerSigned(s, uid) {
+  const L = s.life;
+  if (!L || L.v !== 2 || !uid) return false;
+  return onClubSignedPlayer(L, s, uid);
+}
+
 export function chapters(s, w, rows) {
   const L = s.life;
   if (!L || L.v !== 2 || s.trialLife) return;
@@ -92,22 +98,46 @@ export function plans(s) {
   const w = next(s), f = mine(s, w), t = s.world.clubs[s.club];
   const activeStarters = (w && s.matchday?.key === w.kind + '-' + w.round ? s.matchday.starters : s.plan.starters) || [];
   const can = Boolean(f && s.prepared === w.kind + '-' + w.round);
+  const nameOf = id => L.people[id]?.name || s.world.people[id]?.name || id;
   const out = [];
 
   for (const ag of L.agendas || []) {
-    if (ag.done || ag.type !== 'seat_fight' || ag.policy !== 'promise' || ag.stage !== 1 || ag.settledDay != null) continue;
+    if (ag.done || ag.stage !== 1 || ag.settledDay != null) continue;
     const inClub = t.shirts.includes(ag.a);
     const n = inClub ? shirtOf(s, s.club, ag.a) : 0;
     const held = Boolean(f && inClub && banById(s, w.kind, ag.a));
     const starter = activeStarters.includes(ag.a);
     const left = ag.awaitingMatches;
-    const message = !inClub ? '已离队' : !f ? '等待下一场本队比赛' : held ? '本场不可出场，期限顺延' : starter ? '已排入首发，赛后核对' : '尚未首发，替补实际登场也算';
-    const final = left === 1 && !held && !starter && can;
-    out.push({ id: ag.stage1EventId, a: ag.a, n, name: L.people[ag.a]?.name || s.world.people[ag.a]?.name || ag.a, final, out: false, message, starter, held, left });
+
+    if (ag.type === 'seat_fight' && ag.policy === 'promise') {
+      const message = !inClub ? '已离队' : !f ? '等待下一场本队比赛' : held ? '本场不可出场，期限顺延' : starter ? '已排入首发，赛后核对' : '尚未首发，替补实际登场也算';
+      const final = left === 1 && !held && !starter && can;
+      out.push({ id: ag.stage1EventId, tag: final ? '最后机会 · 出场承诺' : `出场承诺 · 剩 ${left} 场`, a: ag.a, n, name: nameOf(ag.a), final, out: false, message, starter, held, left });
+    } else if (ag.type === 'cup_priority') {
+      const msg = ag.policy === 'go_cup'
+        ? '下场杯赛需排出 ≥8 名常用主力'
+        : '下场杯赛需至少轮换 3 名常用主力';
+      out.push({ id: ag.stage1EventId, tag: '杯赛承诺', a: ag.a, n, name: nameOf(ag.a), final: Boolean(w?.kind === 'cup' && can), out: false, message: msg, starter, held, left });
+    } else if (ag.type === 'pos_switch' && ag.policy === 'try_it') {
+      out.push({ id: ag.stage1EventId, tag: '站位承诺', a: ag.a, n, name: nameOf(ag.a), final: can, out: false, message: `下场需排进${ag.targetLabel || '前场'}`, starter, held, left });
+    } else if (ag.type === 'veteran_crossroad') {
+      const kidName = nameOf(ag.b);
+      const msg = ag.policy === 'back_vet'
+        ? `近 2 场需保老将${nameOf(ag.a)}出场且不少于${kidName}`
+        : ag.policy === 'push_youth'
+          ? `近 2 场需给新人${kidName}出场机会`
+          : `近 2 场需让${nameOf(ag.a)}和${kidName}各有出场`;
+      out.push({ id: ag.stage1EventId, tag: `轮换承诺 · 剩 ${left} 场`, a: ag.a, n, name: nameOf(ag.a), final: left === 1 && can, out: false, message: msg, starter, held, left });
+    } else if (ag.type === 'staff_clash' && ag.sub === 'doctor' && ag.policy === 'back_staff') {
+      out.push({ id: ag.stage1EventId, tag: '队医轮休', a: ag.a, n, name: nameOf(ag.a), final: starter && can, out: false, message: starter ? '目前仍在首发！请移至替补让其轮休（+15%体能）' : '已安排轮休，赛后恢复 +15% 体能', starter, held, left });
+    }
+  }
+  if (L.recruitGoal && !L.recruitGoal.fulfilled) {
+    out.push({ id: L.recruitGoal.eventId, tag: '引援承诺', a: L.recruitGoal.askedBy, n: 0, name: `补强${L.recruitGoal.posLabel}`, final: false, out: false, message: `${L.recruitGoal.askedByName}建言 · 休赛期结束前须签下或选中 1 名${L.recruitGoal.posLabel}`, starter: false, held: false, left: 0 });
   }
   for (const [uid, fid] of Object.entries(L.outForMatch || {})) {
     if (!f || fid !== f.id) continue;
-    out.push({ id: 0, a: uid, n: shirtOf(s, s.club, uid) || 0, name: L.people[uid]?.name || s.world.people[uid]?.name || uid, final: false, out: true, message: '婚礼请假，缺席本场', starter: false, held: true, left: 0 });
+    out.push({ id: 0, tag: '人员安排', a: uid, n: shirtOf(s, s.club, uid) || 0, name: nameOf(uid), final: false, out: true, message: '婚礼请假，缺席本场', starter: false, held: true, left: 0 });
   }
   return out;
 }

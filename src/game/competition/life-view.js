@@ -13,12 +13,17 @@ function accentOf(e, isStage = false) {
 }
 
 function effects(L, e) {
-  return (e.effects || []).map(v => {
+  const relHtml = (e.effects || []).map(v => {
     const w = Number(v.was), n = Number(v.now);
     const cls = n > w ? ' good' : n < w ? ' bad' : '';
     const arrow = n > w ? '▲ ' : n < w ? '▼ ' : '';
     return '<span class="life-delta' + cls + '">' + arrow + nameOf(L, v.a, v.aName) + ' × ' + nameOf(L, v.b, v.bName) + ' ' + esc(v.was) + ' → ' + esc(v.now) + '</span>';
   }).join('');
+  const mechHtml = (e.mechNotes || []).map(m => {
+    const cls = m.tone === 'good' ? ' good' : m.tone === 'bad' ? ' bad' : ' mech';
+    return '<span class="life-delta' + cls + '">' + esc(m.label) + '</span>';
+  }).join('');
+  return relHtml + mechHtml;
 }
 
 function findPortrait(s, L, e, speaker) {
@@ -147,7 +152,7 @@ export function alertBar(s) {
   const list = plans(s);
   const bars = list.map(v =>
     '<div class="life-bar ' + (v.final ? 'urgent' : '') + '"><div><small>' +
-    (v.out ? '人员安排' : v.final ? '最后一次机会 · 尚未安排首发' : '出场承诺 · 还剩 ' + v.left + ' 场有效比赛') +
+    esc(v.tag || (v.out ? '人员安排' : v.final ? '最后一次机会' : '待履约承诺')) +
     '</small><b>' + esc(v.name) + '　' + esc(v.message) + '</b></div></div>'
   );
   for (const id of L.badges || []) {
@@ -178,7 +183,9 @@ export function popup(s) {
   const details = e.k === '机会'
     ? '首发或替补登场均算数，停赛顺延；仅坐替补席不算。'
     : e.k === '续约'
-      ? '决定即时生效：原薪续约将顺延合同，放行或谈崩则季末离队。'
+      ? (e.arc === 'contract:grudge'
+          ? '有旧账在身：选择道歉续约仍存在谈崩离队风险；放行则季末必走。'
+          : '无旧账且关系 ≥ 0 时同意原薪即 100% 签约；放行则季末必走。')
       : '';
   const primaryId = e.a;
   const primaryName = primaryId ? (s?.world?.people?.[primaryId]?.name || L?.people?.[primaryId]?.name || e.aName || '') : (e.aName || '');

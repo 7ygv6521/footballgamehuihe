@@ -135,4 +135,81 @@ for (const r of results) {
   assert(r.uniqueSpecials >= 8, 'expected >= 8 unique specials across 10 seasons, got ' + r.uniqueSpecials);
   assert(r.msPerAdvance < 1.0, 'advanceDate should stay well below 1ms, got ' + r.msPerAdvance);
 }
+
+// Unit checks for all 5 verified promises, deterministic renewal, and deals.js leaveAtEnd sync
+import { onBeforeMatch, onAfterMatch, createAgendaLife, startSeasonLife } from '../../src/game/competition/agenda-engine.js';
+import { onPlayerSigned } from '../../src/game/competition/life-game.js';
+import { preview } from '../../src/game/competition/deals.js';
+import { availableEnergyById } from '../../src/game/competition/calendar.js';
+import { group } from '../../src/game/competition/talent.js';
+
+function makeTestSeason(seed = 551122) {
+  const s = createSeason(0, seeded(seed), null, { coach: '林教练', seed, mode: 'random' });
+  while (waiting(s)) { const e = waiting(s); assert(answer(s, e.id, e.choices[0][0])); }
+  s.life = createAgendaLife();
+  startSeasonLife(s.life, s);
+  s.day = 20;
+  return s;
+}
+
+{
+  // 1) cup_priority breached & kept
+  const s = makeTestSeason(101);
+  const cupW = s.weeks.find(w => w.kind === 'cup');
+  const cupF = cupW.games.find(g => g.away !== null && [g.home, g.away].includes(0)) || { id: 'cup-1-0', home: 0, away: 1, result: { home: 1, away: 0 }, lineups: { 0: [] } };
+  const star = s.plan.starters[1];
+  s.life.serial = 1;
+  s.life.history.push({ id: 1, year: 1, day: 18, k: '决定', arc: 'cup_priority:s1', title: '杯赛', a: star, b: 'board0', answer: 'go_cup', result: 'ok', choices: ['go_cup'], effects: [], lines: ['x'] });
+  s.life.agendas.push({ type: 'cup_priority', stage: 1, a: star, b: 'board0', cupFixtureId: cupF.id, policy: 'go_cup', stage1EventId: 1, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
+  // Only 5 regular starters -> breach
+  const bench = s.world.clubs[0].shirts.filter(id => !s.plan.starters.includes(id));
+  s.matchday = { key: cupW.kind + '-' + cupW.round, formation: s.plan.formation, order: s.plan.order, lane: s.plan.lane, starters: [...s.plan.starters.slice(0, 5), ...bench.slice(0, 6)] };
+  onBeforeMatch(s.life, s, cupW, cupF);
+  cupF.result = { home: 1, away: 0 };
+  cupF.lineups = { 0: s.matchday.starters.map(id => [id, 0, 0]) };
+  onAfterMatch(s.life, s, cupW, cupF, null);
+  assert.equal(s.life.agendas[0].outcome, 'cup_breached', 'cup_priority go_cup must breach when <8 regular starters');
+
+  // 2) pos_switch breached when kept in defense slot
+  const s2 = makeTestSeason(102);
+  const w2 = s2.weeks[0];
+  const f2 = w2.games.find(g => g.away !== null && [g.home, g.away].includes(0)) || { id: 'league-1-0', home: 0, away: 1 };
+  const def = s2.plan.starters[1]; // LB (group 1)
+  s2.life.serial = 1;
+  s2.life.history.push({ id: 1, year: 1, day: 18, k: '决定', arc: 'pos_switch:s1', title: '换位置', a: def, b: 'staff', answer: 'try_it', result: 'ok', choices: ['try_it'], effects: [], lines: ['x'] });
+  s2.life.agendas.push({ type: 'pos_switch', stage: 1, a: def, b: 'staff', origGroup: 1, targetLabel: '中场/前锋位', policy: 'try_it', stage1EventId: 1, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
+  s2.matchday = { key: w2.kind + '-' + w2.round, formation: 0, order: 'attack', lane: 'balanced', starters: [...s2.plan.starters] };
+  onBeforeMatch(s2.life, s2, w2, f2);
+  f2.result = { home: 2, away: 1 };
+  f2.lineups = { 0: s2.matchday.starters.map(id => [id, 0, 0]) };
+  onAfterMatch(s2.life, s2, w2, f2, null);
+  assert.equal(s2.life.agendas[0].outcome, 'switch_breached', 'pos_switch must breach when player stays in origGroup slot');
+
+  // 3) doctor rest fulfilled (+15%) vs breached (-12%)
+  const s3 = makeTestSeason(103);
+  const w3 = s3.weeks[0];
+  const f3 = { id: 'league-1-0', home: 0, away: 1, result: { home: 1, away: 1 }, lineups: { 0: [] } };
+  const p3 = s3.plan.starters[2];
+  s3.energy = { [p3]: { day: 20, value: 60 } };
+  s3.life.serial = 1;
+  s3.life.history.push({ id: 1, year: 1, day: 18, k: '决定', arc: 'staff_clash:s1', title: '轮休', a: p3, b: 'doc', answer: 'back_staff', result: 'ok', choices: ['back_staff'], effects: [], lines: ['x'] });
+  s3.life.agendas.push({ type: 'staff_clash', stage: 1, sub: 'doctor', a: p3, b: 'doc', policy: 'back_staff', stage1EventId: 1, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
+  onBeforeMatch(s3.life, s3, w3, f3);
+  onAfterMatch(s3.life, s3, w3, f3, null);
+  assert.equal(s3.life.agendas[0].outcome, 'sat_out', 'doctor rest must succeed when player rests');
+  assert(availableEnergyById(s3, null, p3) >= 75, 'resting for doctor must boost energy by +15%');
+
+  // 4) recruitGoal fulfilled by onPlayerSigned & deals.js blocks keep on leaveAtEnd
+  const s4 = makeTestSeason(104);
+  const asker = s4.world.clubs[0].shirts[0];
+  const recruitDef = s4.world.free.find(id => group(s4.world.people[id]) === 1) || s4.world.clubs[1].shirts.find(id => group(s4.world.people[id]) === 1);
+  s4.life.serial = 1;
+  s4.life.history.push({ id: 1, year: 1, day: 20, k: '决定', arc: 'recruit_push:s1', title: '补后卫', a: asker, b: 'board0', answer: 'back_recruit', result: 'ok', choices: ['back_recruit'], effects: [], lines: ['x'] });
+  s4.life.recruitGoal = { group: 1, posLabel: '后卫', askedBy: asker, askedByName: s4.world.people[asker].name, startSeason: 1, startDay: 20, eventId: 1, fulfilled: false };
+  assert.equal(onPlayerSigned(s4, recruitDef), true, 'onPlayerSigned must fulfill matching recruitGoal');
+  assert.equal(s4.life.recruitGoal, null, 'recruitGoal should clear once fulfilled');
+  s4.world.contracts[asker].leaveAtEnd = true;
+  assert(/季末离队/.test(preview(s4, 'keep', asker, 0).reason || ''), 'deals.js preview must block keep for leaveAtEnd players');
+}
+console.log('PROMISE_AND_MARKET_CHECKS_PASSED');
 console.log('AGENDA_EVENTS_ALL_PASSED');

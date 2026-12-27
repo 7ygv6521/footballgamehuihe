@@ -2,6 +2,7 @@ import {fmt} from './honours.js';
 import {isKeeper,shirtOf} from './world.js';
 import {club,price,fairWage,clamp,eventLog,pay,sign,release,group,roster,random,years,bond,memory,link,retiring,note,rating,friends,scout} from './talent.js';
 import {staffMember,staffRoles,stay} from './people.js';
+import {onPlayerSigned} from './life-game.js';
 export {roster};
 export const marketOpen=s=>!s.draft.active&&(s.day<0||s.day===56&&s.weeks[10].games.every(f=>f.result));
 export const budget=s=>club(s).budget-club(s).spent;
@@ -24,6 +25,8 @@ export function preview(s,action,id,points=0,out=''){
   if(action!=='keep'&&!marketOpen(s))return {reason:'季前与第九轮结束后办理转会'};
   if(action==='buy'&&s.requests.some(r=>r.ok&&(r.out===id||r.id===id&&r.action==='sell')))return {reason:'本季刚离队，不会立即回签'};
   if(action==='buy'&&(other===s.club||other==null&&!s.world.free.includes(id)||isKeeper(p)!==isKeeper(outPlayer)))return {reason:'请选择相同门将资格的离队人选'};
+  if(action==='keep'&&a?.leaveAtEnd===true)return {reason:'该球员已在谈话中定下季末离队，无法强留'};
+  if(action==='keep'&&retiring({season:s.season+1},p))return {reason:'该球员下赛季初即将退役'};
   if(action==='keep'&&a.until>=s.season+2)return {reason:'至少还有两个完整赛季'};
  }
  const floor=staff?(action==='retain'?80:450+p.level*75):action==='buy'?(other==null?0:price(s,p)):0;
@@ -93,6 +96,7 @@ export function request(s,action,id,points=0,out=''){
  }
  const oldNum=shirtOf(s,s.club,old.id);
  release(s,old);sign(s,s.club,outId,p,salary,3,oldNum);
+ onPlayerSigned(s,id);
  memory(s,out,'为'+p.name+'腾出名额，离开'+t.name,id);memory(s,id,'主教练点名引进，加盟'+t.name);
  return end('签下'+p.name+'，转会费 '+(amount/10).toFixed(1)+' 万，周薪 '+(salary/10).toFixed(1)+' 万。'+old.name+' 进入自由市场',cost,true);
 }
