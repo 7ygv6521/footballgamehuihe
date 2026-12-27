@@ -14,6 +14,7 @@ export function staffMember(s,c,i,level){
  s.world.people[id]=p;
  return p;
 }
+export const clubBasePool=heat=>Math.max(16000,1500+clamp(Number(heat)||60,25,100)*480);
 export function setup(s,t){
  if(!t.staff.length)t.staff=staffRoles.map((_,i)=>staffMember(s,t.id,i,2+hash(t.id+'s'+i+s.world.seed)%3));
  if(s.season>1)ensureJianghuWorld(s);
@@ -27,7 +28,7 @@ export function setup(s,t){
  const INIT_HEAT=[82,76,70,66,64,60,56,54,72,52];
  t.fanHeat=clamp(Number.isInteger(t.fanHeat)?t.fanHeat:(INIT_HEAT[t.id]??60),25,100);
  t.boardFactor=clamp(Number.isInteger(t.boardFactor)?t.boardFactor:100,80,125);
- const rawBase=13500+t.fanHeat*240;
+ const rawBase=clubBasePool(t.fanHeat);
  t.pool=Math.round(rawBase*t.boardFactor/100);
  const wkWage=t.shirts.reduce((n,uid)=>n+(s.world.contracts[uid]?.wageK||0),0);
  t.wageBill=wkWage*18;
@@ -89,7 +90,7 @@ export function seasonEnd(s,rows,cupChamp=null){
   rank:rows.findIndex(r=>r.club===cid)+1,
   power:powerRank(s,cid),
   fanHeat:all[cid].fanHeat,
-  budget:clamp(Math.round((13500+all[cid].fanHeat*240)*all[cid].boardFactor/100)-all[cid].shirts.reduce((n,uid)=>n+(s.world.contracts[uid]?.wageK||0),0)*18,2500,55000),
+  budget:clamp(Math.round(clubBasePool(all[cid].fanHeat)*all[cid].boardFactor/100)-all[cid].shirts.reduce((n,uid)=>n+(s.world.contracts[uid]?.wageK||0),0)*18,2500,55000),
  });
  const others=rows.map(r=>r.club).filter(cid=>cid!==self);
  const heatText='球市热度 '+as.heatBefore+' → '+as.heatAfter+'（'+(as.heatDelta>=0?'+':'')+as.heatDelta+'），下季董事会拨款系数调整为 '+as.nextFactor+'%。';

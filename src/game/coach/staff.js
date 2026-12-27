@@ -2,15 +2,22 @@ import {levels,styles,minute,reviewMinutes,cooldown,recommend,inspect,profile} f
 import {assignRoles,substitution,fit} from './squad.js';
 
 import {selectXI,liveShape} from './selection.js';
-const blank=({level,style})=>({level,style,label:levels[level]+'·'+styles[style],
+const blank=({level,style,preferredFormation})=>({level,style,preferredFormation:Number.isInteger(preferredFormation)?preferredFormation:null,label:levels[level]+'·'+styles[style],
  changes:0,history:[],lastRound:0,reviews:0,lastChange:-100,lastLane:-100,next:0,
  subs:[],out:[],lastSub:-100,formation:0,formations:[],energy:{},energyAt:0,notes:[]});
 const fitness=team=>Object.fromEntries(team.map(p=>[p.num,p.currentStamina]));
 export function createStaff({state,teams,benches,prepareSwap,swap,apply,log,labels,lanes,presets}){
  function shape(p,side,view,order,half){
-  if(p.level===0||teams[side].length!==11)return;
+  if(teams[side].length!==11)return;
+  if(half&&p.level===0)return;
   let index=p.formation;
-  if(!half)index=({defend:5,attack:0,counter:1,wing:0,possession:3})[order];
+  if(!half){
+   const candidates=[p.preferredFormation,({defend:5,attack:0,counter:1,wing:0,possession:3})[order],0].filter(x=>Number.isInteger(x)&&presets[x]);
+   for(const cand of candidates){
+    if(cand===p.formation){index=cand;break}
+    if(assignRoles(teams[side],presets[cand])){index=cand;break}
+   }
+  }
   else if(p.level===1){
    // Reorganize the front six only. Keep established width, five defenders
    // and productive attacks. Under pressure a counter needs its midfield.
@@ -27,7 +34,7 @@ export function createStaff({state,teams,benches,prepareSwap,swap,apply,log,labe
   else if(view.diff>0&&view.under)index=4;
   else if(view.threat)index=3;
   // Medium managers can keep two natural wingers with possession.
-  if(!half&&p.level===1&&order==='possession'&&teams[side].filter(q=>/边锋/.test(q.primaryPos)).length>=2)index=0;
+  if(!half&&p.level===1&&order==='possession'&&!Number.isInteger(p.preferredFormation)&&teams[side].filter(q=>/边锋/.test(q.primaryPos)).length>=2)index=0;
   if(index===p.formation)return;
   const ids=assignRoles(teams[side],presets[index]);
   if(!ids)return;

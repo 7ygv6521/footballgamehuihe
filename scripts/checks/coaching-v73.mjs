@@ -71,7 +71,7 @@ function drainDialogs(s, sponsorKey = 'steady') {
     assert.ok(!banned.test(tr.summaryText), `prescriptive text leaked: ${tr.summaryText}`);
   }
   const tacticsHtml = office(s, 'tactics', 1, s.world.clubs[0].shirts[0], {});
-  assert.ok(tacticsHtml.includes('特点与处境'), 'tactics bench table shows 特点与处境 column');
+  assert.ok(tacticsHtml.includes('tactic-board') && tacticsHtml.includes('bench-grid') && tacticsHtml.includes('slot-traits'), 'tactics renders click-to-swap board with objective traits');
   const teamHtml = office(s, 'team', 1, s.world.clubs[0].shirts[0], {});
   assert.ok(teamHtml.includes('class="trait-pills"'), 'team view renders trait-pills');
   console.log('TEST_1_OBJECTIVE_TRAITS_OK', {sample: extractPlayerTraits(s.world.people[s.world.clubs[0].shirts[1]]).summaryText});

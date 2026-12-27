@@ -8,6 +8,7 @@ import {validateSeason, validateDirector} from '../../src/game/competition/valid
 import {decode} from '../../src/game/competition/save.js';
 import {preview, request, budget} from '../../src/game/competition/deals.js';
 import {recordRep, isFormerPlayer, settleJianghuReputation, publishRoundBuzz} from '../../src/game/competition/jianghu.js';
+import {clubBasePool} from '../../src/game/competition/people.js';
 import {office} from '../../src/game/competition/office.js';
 
 function drainDialogs(s, sponsorKey = 'steady', focusPick = 0) {
@@ -107,7 +108,7 @@ function leagueAvgRating(s) {
   // Verify Season 2 refreshes cleanly (no carryover of unspent balance)
   const s2 = createSeason(0, seeded(112233 + 7381), s);
   drainDialogs(s2, 'steady');
-  const expectedPool = Math.round((13500 + t0.fanHeat * 240) * t0.boardFactor / 100) + SPONSORS.steady.upfront;
+  const expectedPool = Math.round(clubBasePool(t0.fanHeat) * t0.boardFactor / 100) + SPONSORS.steady.upfront;
   assert.equal(s2.world.clubs[0].pool, expectedPool, 'Season 2 pool refreshes strictly from fanHeat * boardFactor + sponsor');
   assert.equal(s2.world.clubs[0].spent, 0, 'spent resets to 0');
 

@@ -13,11 +13,20 @@ import {squadStrength} from './roster.js';
 import {createSeasonSchedule} from './schedule.js';
 import {retireDisplacedCoach,pickNewHeadCoach,updateClubMatchRecords,settleSeasonHonours} from './legends.js';
 
+import {CLUB_PERSONAS,selectXIForFormation} from './club-personas.js';
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
 export const CUP = ['杯赛资格赛','杯赛八强','杯赛半决赛','杯赛决赛'];
 export const STORE_KEY = 'football-career-v566-preview';
 export const defaultPlan = (world,club) => {
   const t=world.clubs[club],people=world.people;
+  if(world.mode&&world.mode!=='classic'){
+   const persona=t.persona||CLUB_PERSONAS[club]||CLUB_PERSONAS[0];
+   const formation=Number.isInteger(persona.formation)?persona.formation:0;
+   const starters=selectXIForFormation(world,club,formation);
+   if(starters.length===11){
+    return {formation,starters,order:persona.defaultOrder||'attack',lane:persona.defaultLane||'balanced'};
+   }
+  }
   const gks=t.shirts.filter(uid=>isKeeper(people[uid]));
   const out=t.shirts.filter(uid=>!isKeeper(people[uid]));
   return {formation:0,starters:[gks[0],...out.slice(0,10)],order:'attack',lane:'balanced'};

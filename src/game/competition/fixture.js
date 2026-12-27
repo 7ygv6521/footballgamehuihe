@@ -1,7 +1,9 @@
 import {bond,random} from './talent.js';
 import {isKeeper,matchEntityById,shirtOf} from './world.js';
 import {appearances,matchReport} from './reports.js';
-import {profile} from '../coach/policy.js';
+import {profile,preferences as styleOrders,levels,styles} from '../coach/policy.js';
+import {PLAYER_DATA} from '../data/player-data.js';
+import {selectXIForFormation} from './club-personas.js';
 import {clubPlayer} from './roster.js';
 export {clubPlayer};
 import {initialiseAttributes} from '../ability-engine.js';
@@ -54,9 +56,11 @@ export function eligibleXI(s,kind,club,preferred){
 }
 function aiPreferredXI(s,w,club){
  const t=s.world.clubs[club],people=s.world.people;
- const baseGks=t.shirts.filter(uid=>isKeeper(people[uid]));
- const baseOut=t.shirts.filter(uid=>!isKeeper(people[uid]));
- const base=[baseGks[0],...baseOut.slice(0,10)].filter(Boolean);
+ const bossProfile=people[t.boss]?.profile??profile(club);
+ const formIdx=Number.isInteger(bossProfile?.preferredFormation)?bossProfile.preferredFormation:(t.persona?.formation??0);
+ const base=s.world.mode==='classic'
+  ?[...t.shirts.filter(uid=>isKeeper(people[uid])).slice(0,1),...t.shirts.filter(uid=>!isKeeper(people[uid])).slice(0,10)]
+  :selectXIForFormation(s.world,club,formIdx,{banned:uid=>banById(s,w.kind,uid),energyOf:uid=>availableEnergyById(s,w,uid),respectFatigue:false});
  const starters=eligibleXI(s,w.kind,club,base);
  const pool=squadPool(s,club).filter(x=>!banById(s,w.kind,x.uid)&&!x.keeper);
  const energy=uid=>availableEnergyById(s,w,uid);
@@ -68,6 +72,27 @@ function aiPreferredXI(s,w,club){
   if(fresh&&score(fresh.uid)>score(tiredIdx.uid))starters[tiredIdx.slot]=fresh.uid;
  }
  return starters;
+}
+export function predictOpponentSetup(s,w,club){
+ const t=s.world.clubs[club],people=s.world.people;
+ const coach=people[t.boss];
+ const prof=coach?.profile??profile(club);
+ const formationIndex=Number.isInteger(prof?.preferredFormation)?prof.preferredFormation:(t.persona?.formation??0);
+ const preset=PLAYER_DATA.formations[formationIndex]||PLAYER_DATA.formations[0];
+ const order=styleOrders[prof?.style]||'attack';
+ const starters=w?aiPreferredXI(s,w,club):selectXIForFormation(s.world,club,formationIndex);
+ const bannedIds=w?t.shirts.filter(uid=>banById(s,w.kind,uid)):[];
+ const outIds=w?t.shirts.filter(uid=>s.life?.people?.[uid]?.out):[];
+ const rolePlayers=starters.map((uid,slot)=>({
+  slot,uid,num:shirtOf(s,club,uid),player:people[uid],
+  role:preset.roles[slot],cell:preset.cells[slot],
+  energy:w?Math.round(availableEnergyById(s,w,uid)):100,
+ }));
+ const lowEnergyStarters=rolePlayers.filter(x=>x.energy<=82);
+ return {
+  club,team:t,coach,profile:prof,formationIndex,formationName:preset.name,
+  order,starters,rolePlayers,bannedIds,outIds,lowEnergyStarters,
+ };
 }
 export function configureFixture(game,s,w,match){
  const ids=match.away===s.club?[match.away,match.home]:[match.home,match.away];
@@ -133,6 +158,11 @@ export function configureFixture(game,s,w,match){
  if(ids[0]===s.club){
   game.applyFormation(humanLineup.formation);
   game.state.coachOrders[0]=humanLineup.order;game.state.focusLane[0]=humanLineup.lane;
+  const oppProf=game.state.coachProfiles?.[1];
+  if(oppProf){
+   game.state.coachOrders[1]=styleOrders[oppProf.style]||'counter';
+   game.state.preMatchAiPreview={label:levels[oppProf.level]+'·'+styles[oppProf.style],formation:oppProf.preferredFormation??0};
+  }
  }
  if([match.home,match.away].includes(s.club)){
   const activePlans=plans(s);

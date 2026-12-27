@@ -1,4 +1,5 @@
 import {clubPlayer} from './roster.js';
+import {CLUB_PERSONAS,personaPlayerData} from './club-personas.js';
 import {profile} from '../coach/policy.js';
 export const id=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+'-'+Math.floor(performance.now()*1000);
 export const keep=n=>n===1||n===16;
@@ -70,32 +71,39 @@ export function strength(s,club){
  }).sort((a,b)=>b-a);
  return (rank(true)[0]||0)+rank(false).slice(0,10).reduce((a,b)=>a+b,0);
 }
-export function buildWorld(names,club,{coach='林教练',seed=12345,mode='classic',worldId=id()}={}){
- const rng=seeded(seed),people={},contracts={},clubs=[],random=mode==='random';
- const levels=[-1,0,0,-1,1,0,1,-1,0,1];
- if(random)for(let i=9;i;i--){const j=Math.floor(rng()*(i+1));[levels[i],levels[j]]=[levels[j],levels[i]]}
+export function buildWorld(names,club,{coach='林教练',seed=12345,mode='tiered',worldId=id()}={}){
+ const rng=seeded(seed),people={},contracts={},clubs=[],random=mode==='random',classic=mode==='classic';
+ const strengthOrder=Array.from({length:names.length},(_,i)=>i);
+ if(random)for(let i=strengthOrder.length-1;i;i--){const j=Math.floor(rng()*(i+1));[strengthOrder[i],strengthOrder[j]]=[strengthOrder[j],strengthOrder[i]]}
  for(let c=0;c<names.length;c++){
   const boss='coach-'+c,shirts=[],numbers={};
+  const persona=CLUB_PERSONAS[c]||CLUB_PERSONAS[0];
+  const strengthClub=strengthOrder[c];
+  const powerMeta=CLUB_PERSONAS[strengthClub]||persona;
   people[boss]={id:boss,job:'coach',name:c===club?coach.trim().slice(0,18)||'林教练':['顾锋','蒋桐','陆宁','沈毅','邱雨','庄铭','宋凡','郭睿','汪浩','方哲'][c],born:(1980-c)+'-01-01',nationality:'中国',profile:profile(c),human:c===club};
   contracts[boss]={club:c,wageK:0,job:'coach'};
   const INIT_HEAT=[82,76,70,66,64,60,56,54,72,52];
-  const team={id:c,name:names[c],boss,shirts,numbers,youth:[],balance:30000,ledger:[],staff:[],target:5,operations:'normal',fanHeat:INIT_HEAT[c]??60,boardFactor:100,pool:30000,wageBill:18000};
+  const TIERED_HEAT=[86,70,84,57,67,68,54,55,72,46];
+  const heatBase=classic?(INIT_HEAT[c]??60):(TIERED_HEAT[strengthClub]??60);
+  const teamPersona=classic
+   ?{tierKey:'classic',tierLabel:'均衡经典',formation:0,defaultOrder:'attack',defaultLane:'balanced',strengthText:'沿用原版均衡 16 人名单模板',weaknessText:'各队整体实力接近'}
+   :{tierKey:powerMeta.tierKey,tierLabel:powerMeta.tierLabel,formation:persona.formation,defaultOrder:persona.defaultOrder,defaultLane:persona.defaultLane,strengthText:persona.strengthText,weaknessText:persona.weaknessText};
+  const team={id:c,name:names[c],boss,shirts,numbers,youth:[],balance:30000,ledger:[],staff:[],target:5,operations:'normal',fanHeat:heatBase,boardFactor:100,pool:30000,wageBill:18000,persona:teamPersona};
   clubs.push(team);
   for(let n=1;n<=18;n++){
-   const reserve=n>16,tmpl=reserve?[2,4][n-17]:n,src=clubPlayer(c,tmpl);
-   const {side,num,wageK,age:years,...raw}=src;
+   const reserve=n>16;
+   const pd=personaPlayerData(c,strengthClub,n,mode,rng,reserve);
+   const src=pd.src;
+   const {side,num,wageK:_legacyWage,age:_legacyAge,...raw}=src;
    const uid=reserve?'reserve-'+c+'-'+n:src.entityId;
-   const attributes=src.attributes.map((x,i)=>{
-    if(i===9)return x;
-    const variation=random?levels[c]+Math.floor(rng()*3)-1:0;
-    return Math.max(1,Math.min(10,x+variation-(reserve?1:0)));
-   });
-   const birth=2026-(reserve?18+(n+c)%4:years);
-   people[uid]={...raw,id:uid,entityId:uid,job:'player',born:birth+'-01-01',nationality:'中国',attributes,
-    preferences:{...src.preferences},tendency:{...src.tendency},portrait:[c%2,num],
-    skills:defaultPlayerSkills(reserve?0:n,isKeeper(src)),
+   const birth=2026-pd.age;
+   people[uid]={...raw,id:uid,entityId:uid,job:'player',born:birth+'-01-01',nationality:'中国',
+    primaryPos:pd.primaryPos,secondaryPos:pd.secondaryPos,
+    attributes:pd.attributes,
+    preferences:pd.preferences,tendency:{...src.tendency},portrait:[c%2,num],
+    skills:defaultPlayerSkills(reserve?0:n,isKeeper({...src,primaryPos:pd.primaryPos})),
     name:reserve?surnames[c]+given[n-17]:src.name};
-   contracts[uid]={club:c,wageK:reserve?Math.round(wageK*.4):wageK,job:'player'};
+   contracts[uid]={club:c,wageK:pd.wageK,job:'player'};
    shirts.push(uid);
    numbers[uid]=n;
   }

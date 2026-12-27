@@ -8,11 +8,11 @@ import {userHireStaff} from './legends.js';
 import {toggleDraftWatch} from './director.js';
 import {setFocusTraining} from './talent.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
-const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0,jianghuTab:'all'});
+const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0,jianghuTab:'all',swapPick:''});
 let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult,cupWinner} from './season.js';
-import {advanceDate,waiting,answer,mine,syncMatchday} from './calendar.js';
-import {setShirtNumber,seeded} from './world.js';
+import {advanceDate,waiting,answer,mine,syncMatchday,banById} from './calendar.js';
+import {setShirtNumber,seeded,isKeeper} from './world.js';
 import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture,storagePrefix} from './save.js';
 import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
 
@@ -128,7 +128,11 @@ app.addEventListener('submit',e=>{
  });
 });
 app.addEventListener('change',e=>{
- if(e.target.id==='club'){document.getElementById('club-note').innerHTML=identity(+e.target.value);return}
+ if(['club','mode','seed'].includes(e.target.id)){
+  const clubEl=document.getElementById('club'),modeEl=document.getElementById('mode'),seedEl=document.getElementById('seed'),noteEl=document.getElementById('club-note');
+  if(clubEl&&noteEl)noteEl.innerHTML=identity(+clubEl.value,modeEl?.value||'tiered',Number(seedEl?.value)||12345);
+  return;
+ }
  const field=e.target.dataset.pick;if(!field||!s)return;
  const val=e.target.value;
  run(async()=>{
@@ -144,12 +148,17 @@ app.addEventListener('change',e=>{
    render();return;
   }
   await commit(live=>{
+   const w=currentWeek(live);
+   if(editingMatchday(live)&&!live.matchday&&w)syncMatchday(live,w);
    const target=editingMatchday(live)?live.matchday:live.plan;
    if(field.startsWith('starter/')){
     const i=Number(field.split('/')[1]),j=target.starters.indexOf(val);
     if(j>=0)target.starters[j]=target.starters[i];
     target.starters[i]=val;
-   }else if(['formation','order','lane'].includes(field))target[field]=field==='formation'?+val:val;
+   }else if(['formation','order','lane'].includes(field)){
+    target[field]=field==='formation'?+val:val;
+    if(field==='formation')view.swapPick='';
+   }
   });render();
  });
 });
@@ -278,10 +287,49 @@ app.addEventListener('click',e=>{
    if(modalOpen){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();}
    return;
   }
-  if(cmd==='lineupMode'){view.lineupMode=a;render();return}
+  if(cmd==='lineupMode'){view.lineupMode=a;view.swapPick='';render();return}
+  if(cmd==='pickSwap'){
+   const isMd=editingMatchday(s);
+   const w=currentWeek(s);
+   const curTarget=isMd?(s.matchday||s.plan):s.plan;
+   if(!view.swapPick||view.swapPick===a){
+    view.swapPick=view.swapPick===a?'':a;render();return;
+   }
+   const uidA=view.swapPick,uidB=a;
+   const pA=s.world.people[uidA],pB=s.world.people[uidB];
+   if(!pA||!pB){view.swapPick='';render();return}
+   const slotA=curTarget.starters.indexOf(uidA),slotB=curTarget.starters.indexOf(uidB);
+   if(slotA<0&&slotB<0){view.swapPick=uidB;render();return}
+   if(isKeeper(pA)!==isKeeper(pB)){
+    view.swapPick=uidB;render();tell('门将位置仅能与替补门将互换');return;
+   }
+   if(isMd&&w){
+    const incoming=slotA<0?uidA:slotB<0?uidB:null;
+    if(incoming&&(banById(s,w.kind,incoming)||s.life?.people?.[incoming]?.out)){
+     view.swapPick='';render();tell('该球员本场停赛或请假，无法排入首发');return;
+    }
+   }
+   await commit(live=>{
+    const wk=currentWeek(live);
+    if(editingMatchday(live)&&!live.matchday&&wk)syncMatchday(live,wk);
+    const target=editingMatchday(live)?live.matchday:live.plan;
+    const iA=target.starters.indexOf(uidA),iB=target.starters.indexOf(uidB);
+    if(iA>=0&&iB>=0){
+     target.starters[iA]=uidB;target.starters[iB]=uidA;
+    }else if(iA>=0){
+     target.starters[iA]=uidB;
+    }else if(iB>=0){
+     target.starters[iB]=uidA;
+    }
+   });
+   view.swapPick='';
+   render();
+   tell('已互换：'+pA.name+' ↔ '+pB.name);
+   return;
+  }
   if(cmd==='resetMatchday'){
    await commit(l=>{const w=currentWeek(l);if(w)syncMatchday(l,w)});
-   tell('本场阵容已恢复为常用阵容');render();return;
+   view.swapPick='';tell('本场阵容已恢复为常用阵容');render();return;
   }
   if(cmd==='saveAsPlan'){
    await commit(l=>{
@@ -290,11 +338,12 @@ app.addEventListener('click',e=>{
     if(!l.matchday.starters.every(uid=>clubIds.has(uid)))throw Error('本场首发含青年队应急球员，无法存为常用阵容');
     l.plan={formation:l.matchday.formation,order:l.matchday.order,lane:l.matchday.lane,starters:[...l.matchday.starters]};
    });
-   tell('已将本场阵容保存为常用阵容');render();return;
+   view.swapPick='';tell('已将本场阵容保存为常用阵容');render();return;
   }
   if(cmd==='play'){
    const w=currentWeek(s),f=mine(s,w);
    if(!f||waiting(s)||s.prepared!==w.kind+'-'+w.round)return;
+   view.swapPick='';
    s=await beginFixture(slot,s);
    location.assign('./index.html?season='+s.season+'&fixture='+encodeURIComponent(f.id)+'&slot='+slot+'&token='+encodeURIComponent(s.matchToken));return;
   }
@@ -326,7 +375,7 @@ app.addEventListener('click',e=>{
    if(!lineup)throw Error('请先推进到下一场比赛日，补足可用人数');
    const isMd=editingMatchday(s);
    if(!confirm('采用助教推荐的首发'+(isMd?'（仅本场生效）':'（更新常用阵容）')+'？阵型和战术保持不变。'))return;
-   await commit(l=>{if(editingMatchday(l))l.matchday.starters=lineup;else l.plan.starters=lineup});render();return;
+   await commit(l=>{if(editingMatchday(l))l.matchday.starters=lineup;else l.plan.starters=lineup});view.swapPick='';render();return;
   }
   if(cmd==='jersey'){
    const num=Number(document.querySelector('#jersey-num').value);
@@ -341,6 +390,7 @@ app.addEventListener('click',e=>{
   }
   if(cmd==='advance'){
    if(marketOpen(s)&&!confirm('推进日历将关闭当前转会窗口，继续吗？'))return;
+   view.swapPick='';
    await commit(l=>advanceDate(l,table(l)));tab=waiting(s)?'mail':'home';
   }
   render();

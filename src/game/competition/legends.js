@@ -1,7 +1,7 @@
 import {age,isKeeper,seeded} from './world.js';
 import {clamp,hash,group,rating,years,bond,link,memory,note,eventLog} from './talent.js';
 import {powerRank} from './honours.js';
-import {profile} from '../coach/policy.js';
+import {profile,formationForStyle} from '../coach/policy.js';
 
 const CLUB_NAMES=['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
 export const STAFF_TITLES=['助教','转会主管','培养师','队医','体能教练'];
@@ -72,7 +72,7 @@ export function deriveCoachProfile(p,fallbackClub=0){
   else if((pr.xAttack??0)>=1)style=1;
   else if((pr.xBall??0)<=-1)style=3;
   else if((pr.xAttack??0)<=-1)style=4;
-  return {level,style};
+  return {level,style,preferredFormation:formationForStyle(style,hash(p.id||'c'))};
  }
  return profile(fallbackClub);
 }
