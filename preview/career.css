@@ -300,10 +300,21 @@ body:has(.working.small) main{padding-bottom:86px}
 .contract-badge{display:inline-block;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:600;margin-left:4px;vertical-align:middle}
 .contract-badge.leave{background:#3b1f1e;color:#ffb0ac}
 .contract-badge.exp{background:#2d2618;color:#f0cf86}
+.contract-badge.focus{background:#1c3d2c;color:#caf87d;border:1px solid #4d8a5e}
+.focus-box{margin:12px 0;padding:12px 13px;background:#0e221b;border:1px solid #2e5344;border-left:3px solid var(--lime);border-radius:9px}
+.focus-box p{margin:6px 0 8px;font-size:13.5px}
+.focus-box .actions{margin:6px 0;gap:8px}
+.offseason-box{margin-top:14px;padding:14px 16px;background:#0e211a;border:1px solid #355c4a;border-left:4px solid var(--lime);border-radius:11px}
+.offseason-box.fired{border-left-color:#f0807b;border-color:#74413e;background:#1f1615}
+.offseason-box>small{color:var(--gold);font-weight:600}
+.offer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+.offer-card{padding:12px;background:#142921;border:1px solid #355749;border-radius:9px;display:flex;flex-direction:column;gap:8px;justify-content:space-between}
+.offer-card p{margin:0;font-size:13px;color:#c9ded3}
+.offer-card button{width:100%}
 .match-diag{margin:10px 0 6px;padding:10px 13px;background:#0e221b;border:1px solid #2d5142;border-left:3px solid var(--lime);border-radius:8px;font-size:13px;line-height:1.55;color:#dcebe3}
 .match-diag small{display:block;color:var(--gold);font-weight:600;font-size:11.5px;margin-bottom:3px}
 .match-diag p{margin:2px 0}
 .diag-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .diag-pills span{background:#1a362a;border:1px solid #355b4b;color:#cde8d8;font-size:11.5px;padding:2px 8px;border-radius:6px}
 .life-log>details{padding:14px 0;border-top:1px solid var(--edge)}.life-log summary small{display:inline-block;margin-right:16px}
-@media(max-width:650px){.life-bar button{width:100%}.life-log summary small{display:block}#life-scene .saka-modal{padding:15px;gap:11px}.saka-bubble{max-width:84%;font-size:13.5px}#life-scene .saka-choice-btn{font-size:13.5px;padding:10px 12px}}
+@media(max-width:650px){.life-bar button{width:100%}.life-log summary small{display:block}#life-scene .saka-modal{padding:15px;gap:11px}.saka-bubble{max-width:84%;font-size:13.5px}#life-scene .saka-choice-btn{font-size:13.5px;padding:10px 12px}.offer-grid{grid-template-columns:1fr}}
