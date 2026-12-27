@@ -42,10 +42,10 @@ export function validateSeason(s){
 export function validateDirector(s){
  const w=s.world,all=new Set(w.clubs.flatMap(t=>t.shirts)),d=s.draft;
  assert(s.career63&&w.alumni&&w.bonds&&list(w.free)&&list(s.requests)&&list(s.arcs)&&list(s.news)&&list(s.inbox),'生涯版本');
- assert(s.requests.every(r=>validID(r.id)&&int(r.points,0,100)&&int(r.amount,0,15000))&&s.requests.reduce((sum,r)=>sum+r.amount,0)===w.clubs[s.club].spent,'年度预算');
+ assert(s.requests.every(r=>validID(r.id)&&int(r.points,0,100)&&int(r.amount,0,60000))&&s.requests.reduce((sum,r)=>sum+r.amount,0)===w.clubs[s.club].spent,'年度预算');
  assert(int(s.points,0,s.allowance)&&int(s.allowance,30,100)&&s.requests.reduce((a,r)=>a+r.points,0)+s.points===s.allowance,'威望点');
  for(const t of w.clubs){
-  assert(t.staff.every((m,i)=>w.people[m.id]?.level===m.level&&w.people[m.id].role===i)&&int(t.budget,0,15000),'职员档案');
+  assert(t.staff.every((m,i)=>w.people[m.id]?.level===m.level&&w.people[m.id].role===i)&&int(t.budget,0,60000),'职员档案');
   assert(t.staff.length===5&&t.staff.every(m=>validID(m.id)&&int(m.level,1,10))&&int(t.spent,0,t.budget),'董事会');
   let gk=0;
   for(const id of t.shirts){
@@ -81,11 +81,14 @@ export function validateDirector(s){
   assert(typeof s.focusTraining==='object'&&!Array.isArray(s.focusTraining),'重点培养');
   const entries=Object.entries(s.focusTraining);
   const myShirts=new Set(w.clubs[s.club].shirts);
-  assert(entries.length<=3&&entries.every(([uid,v])=>validID(uid)&&myShirts.has(uid)&&v&&typeof v.track==='string'&&int(v.apps||0,0,100)&&int(v.gains||0,0,5)),'重点培养设置');
+  assert(entries.length<=3&&entries.every(([uid,v])=>validID(uid)&&myShirts.has(uid)&&v&&typeof v==='object'&&int(v.apps||0,0,100)&&int(v.events||0,0,5)&&int(v.gains||0,0,5)),'重点培养设置');
  }
  if(s.offseason!=null){
   assert(typeof s.offseason==='object'&&['stay','offers','fired'].includes(s.offseason.status)&&list(s.offseason.offers),'休赛期状态');
   assert(s.offseason.offers.every(o=>o&&int(o.club,0,9)&&o.club!==s.club),'执教邀约');
+ }
+ if(s.buzz!=null){
+  assert(list(s.buzz)&&s.buzz.length<=30,'球圈热议');
  }
  return true;
 }

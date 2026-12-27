@@ -24,6 +24,10 @@ function ready(s) {
   return L;
 }
 
+export function ensureLife(s) {
+  return ready(s);
+}
+
 export function advanceLife(s, w) {
   if (blocked(s)) return false;
   const L = ready(s);

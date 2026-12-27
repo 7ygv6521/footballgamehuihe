@@ -1,12 +1,17 @@
-import {advanceLife,blocked} from './life-game.js';
+import {advanceLife,blocked,ensureLife} from './life-game.js';
 import {choose} from './director.js';
 import {scout,group,clamp} from './talent.js';
 import {resolveStory} from './stories.js';
 import {powerRank} from './honours.js';
 import {matchDiagnosis} from './reports.js';
-import {isKeeper,personId,freeShirtNumber} from './world.js';
+import {isKeeper,personId,freeShirtNumber,age} from './world.js';
+import {settleJianghuReputation,publishRoundBuzz} from './jianghu.js';
 
-export const STANCE_LABELS={safe:'稳健保底',push:'进取争先',title:'豪赌争冠'};
+export const SPONSORS={
+ steady:{key:'steady',label:'稳健固收赞助',upfront:3600,winBonus:0,youthBonus:0,cupBonus:0,desc:'开季一次性拨付 360 万保底经费，赛季中无浮动奖金'},
+ style:{key:'style',label:'球风青春赞助',upfront:1600,winBonus:220,youthBonus:100,cupBonus:0,desc:'开季保底 160 万；赢球或进 ≥2 球 +22 万，有 ≤23 岁登场再 +10 万，实时补进本季活钱'},
+ glory:{key:'glory',label:'争冠对赌赞助',upfront:600,winBonus:0,youthBonus:0,cupBonus:450,desc:'开季保底 60 万；杯赛每赢一轮 +45 万，季末前三或杯赛夺冠额外提升下季球市热度 +8'},
+};
 export const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
 export function dateLabel(s,day=s.day){
  const d=new Date(Date.UTC(2025+s.season,7,8+day));
@@ -25,50 +30,56 @@ function pay(t,day,reason,amount){
 }
 function target(s,c,choice){
  const team=s.world.clubs[c],rank=powerRank(s,c);
- team.target=Math.max(1,Math.min(8,rank+1)-(choice==='push'?2:0));
+ team.target=Math.max(2,Math.min(8,rank+1)-(choice==='push'?1:0));
  team.operations=choice;
 }
-export function goalOptions(s,c=s.club){
- const rank=powerRank(s,c);
- const safeTarget=clamp(rank+1,3,8);
- const pushTarget=safeTarget<=3?2:safeTarget-2;
- const titleTarget=rank<=5?1:Math.max(2,pushTarget-2);
- return {
-  safe:{key:'safe',label:'稳健保底',target:safeTarget,boostRate:0,minBoost:0,bonus:2000,hitTrust:6,missTrust:-8},
-  push:{key:'push',label:'进取争先',target:pushTarget,boostRate:0.15,minBoost:1200,bonus:4500,hitTrust:12,missTrust:-14},
-  title:{key:'title',label:titleTarget===1?'剑指冠军':'黑马冲锋',target:titleTarget,boostRate:0.30,minBoost:2500,bonus:7500,hitTrust:18,missTrust:-22},
- };
+function recalcWageBudgets(s){
+ for(const team of s.world.clubs){
+  team.wageBill=wages(s,team)*18;
+  team.budget=clamp((team.pool||30000)-team.wageBill,2500,55000);
+  if(team.id!==s.club&&!team.sponsor){
+   const rank=powerRank(s,team.id);
+   const key=rank<=3?'glory':rank<=6?'style':'steady';
+   const sp=SPONSORS[key];
+   team.sponsor=key;
+   team.pool=(team.pool||30000)+sp.upfront;
+   team.budget=clamp(team.budget+sp.upfront,team.spent||0,60000);
+   team.sponsorEarned=(team.sponsorEarned||0)+sp.upfront;
+  }
+ }
 }
-export function promptSeasonGoal(s){
- if(s.inbox.some(m=>m.id==='season-goal'))return;
- const t=s.world.clubs[s.club],rank=powerRank(s,s.club),opts=goalOptions(s,s.club);
- const extra=o=>o.boostRate>0?Math.min(15000,t.budget+Math.max(o.minBoost,Math.round(t.budget*o.boostRate)))-t.budget:0;
+export function promptSeasonSponsor(s){
+ recalcWageBudgets(s);
+ ensureLife(s);
+ if(s.inbox.some(m=>m.id==='season-sponsor'))return;
+ const t=s.world.clubs[s.club];
  const choices=[
-  ['safe','稳健保底：联赛前 '+opts.safe.target+' 名（基础预算 · 达标奖 200 万 · 失利风险低）'],
-  ['push','进取争先：联赛前 '+opts.push.target+' 名（预算 +'+Math.round(extra(opts.push)/10)+' 万 · 达标奖 450 万 · 风险中）'],
-  ['title',opts.title.label+'：联赛'+(opts.title.target===1?'夺冠':'前 '+opts.title.target+' 名')+'（预算 +'+Math.round(extra(opts.title)/10)+' 万 · 达标奖 750 万 · 高风险）'],
+  ['steady','稳健固收赞助：保底 +360 万（一次性到账，求稳首选）'],
+  ['style','球风青春赞助：保底 +160 万，赢球或进 ≥2 球 +22 万、派 ≤23 岁新秀再 +10 万'],
+  ['glory','争冠对赌赞助：保底 +60 万，杯赛每赢一轮 +45 万，前三或杯冠下季球市额外 +8'],
  ];
  s.inbox.unshift({
-  day:s.day,id:'season-goal',story:'goal',read:false,choices,
-  title:'董事会 · 确认第 '+s.season+' 季目标策略',
-  body:'开季阵容实力排名第 '+rank+' 名，基础转会预算 '+(t.budget/10).toFixed(1)+' 万。请选择本赛季目标：档位越高，董事会立即追加的转会预算与季末达标奖金越高，但未达标时的信任扣分也更重。',
+  day:s.day,id:'season-sponsor',story:'sponsor',read:false,choices,
+  title:'年度赞助商 · 确认第 '+s.season+' 季商业合约',
+  body:'新赛季总经费盘子 '+(t.pool/10).toFixed(1)+' 万（球市热度 '+(t.fanHeat||60)+' · 董事会系数 '+(t.boardFactor||100)+'%），扣除 18 人全季总薪资 '+(t.wageBill/10).toFixed(1)+' 万后，当前基础活钱为 '+(t.budget/10).toFixed(1)+' 万。请选择本季赞助商（经费不跨季积攒，每季自动刷新；本季董事会常规目标为联赛前 '+t.target+' 名）：',
  });
 }
-function applySeasonGoal(s,item,key){
- const opts=goalOptions(s,s.club),opt=opts[key];
- if(!opt)return false;
+function applySeasonSponsor(s,item,key){
+ const sp=SPONSORS[key];
+ if(!sp)return false;
  const t=s.world.clubs[s.club];
- const extra=opt.boostRate>0?Math.min(15000,t.budget+Math.max(opt.minBoost,Math.round(t.budget*opt.boostRate)))-t.budget:0;
- t.target=opt.target;
- t.operations=key;
- t.budget=clamp(t.budget+extra,0,15000);
- item.resolution='已与董事会敲定「'+opt.label+'」策略：目标联赛'+(opt.target===1?'夺冠':'前 '+opt.target+' 名')+(extra>0?'，本季转会预算立即追加 '+(extra/10).toFixed(1)+' 万（现共 '+(t.budget/10).toFixed(1)+' 万）':'')+'，达标奖金 '+(opt.bonus/10).toFixed(0)+' 万。';
+ t.sponsor=key;
+ t.pool=(t.pool||30000)+sp.upfront;
+ t.budget=clamp(t.budget+sp.upfront,t.spent||0,60000);
+ t.sponsorEarned=(t.sponsorEarned||0)+sp.upfront;
+ pay(t,s.day,sp.label+'（首期保底）',sp.upfront);
+ item.resolution='已签约「'+sp.label+'」：首期保底 '+(sp.upfront/10).toFixed(0)+' 万已补进本季活钱（现共 '+((t.budget-t.spent)/10).toFixed(1)+' 万可用）。'+sp.desc+'。';
  return true;
 }
 export function openYear(s,migrated=false){
  s.day=-7;s.inbox=[];s.prepared=null;s.cover=[];s.matchday=null;s.startBalance=[];
  for(const team of s.world.clubs){
-  s.startBalance.push(team.balance);team.ledger=[];team.moves=0;team.sponsor=null;
+  s.startBalance.push(team.balance);team.ledger=[];team.moves=0;team.sponsor=null;team.sponsorEarned=0;
  }
  if(!migrated)return;
  s.day=firstOpen(s)?matchDay(firstOpen(s)):122;
@@ -78,18 +89,18 @@ export function openYear(s,migrated=false){
 export function refreshGoals(s,migrated=false){
  for(const team of s.world.clubs){
   const rank=powerRank(s,team.id);
-  target(s,team.id,rank>=3&&rank<=6&&team.balance>20000?'push':'safe');
+  target(s,team.id,rank>=3&&rank<=6&&team.fanHeat>=68?'push':'safe');
   if(team.id===s.club)target(s,team.id,'safe');
  }
 }
 export function answer(s,id,key){
  const item=waiting(s);
  if(item?.id!==id||!item.choices.some(([value])=>value===key))return false;
- const ok=item.story==='draft'?choose(s,key):item.story==='goal'?applySeasonGoal(s,item,key):resolveStory(s,item,key);
+ const ok=item.story==='draft'?choose(s,key):item.story==='sponsor'?applySeasonSponsor(s,item,key):resolveStory(s,item,key);
  if(!ok)return false;
  if(item.story==='draft'){
   (s.draftMemory??=[]).push([key,...item.choices.map(v=>v[0]).filter(cid=>cid!==key)]);
-  if(!s.draft.active)promptSeasonGoal(s);
+  if(!s.draft.active)promptSeasonSponsor(s);
  }
  item.answer=item.choices.find(c=>c[0]===key)[1];item.read=true;
  return true;
@@ -196,12 +207,29 @@ export function afterGame(s,w,f,table,next){
  const self=s.club,r=f.result;
  for(const c of [f.home,f.away]){
   const t=s.world.clubs[c],win=c===f.home?r.home>r.away:r.away>r.home;
+  const myGoals=c===f.home?r.home:r.away;
+  const sp=SPONSORS[t.sponsor];
   if(c===f.home)pay(t,s.day,'主场门票',970);
   if(w.kind==='league'){
    pay(t,s.day,'联赛分成',1360);
    pay(t,s.day,'球员周薪',-wages(s,t));
-   if(t.sponsor==='wins'&&win)pay(t,s.day,'胜场赞助',350);
-  }else if(win||r.penaltyWinner===c)pay(t,s.day,'杯赛奖金',300*(w.round+1));
+  }
+  if(t.sponsor==='style'){
+   let bonus=0;
+   if(win||myGoals>=2)bonus+=sp.winBonus;
+   if((f.lineups?.[c]||[]).some(([uid])=>s.world.people[uid]&&age(s.world.people[uid],s.season)<=23))bonus+=sp.youthBonus;
+   if(bonus>0){
+    t.budget=clamp(t.budget+bonus,t.spent||0,60000);
+    t.sponsorEarned=(t.sponsorEarned||0)+bonus;
+    pay(t,s.day,'球风青春赞助激励',bonus);
+   }
+  }
+  if(w.kind==='cup'&&(win||r.penaltyWinner===c)){
+   const cupPrize=250*(w.round+1)+(sp?.cupBonus||0);
+   t.budget=clamp(t.budget+cupPrize,t.spent||0,60000);
+   if(sp?.cupBonus)t.sponsorEarned=(t.sponsorEarned||0)+sp.cupBonus;
+   pay(t,s.day,'杯赛晋级奖金',cupPrize);
+  }
  }
  if([f.home,f.away].includes(self)){
   const teams=s.world.clubs;
@@ -212,20 +240,20 @@ export function afterGame(s,w,f,table,next){
   message(s,f.id,w.kind==='league'?'联赛第 '+w.round+' 轮':'杯赛战报',details+(bans.length?'。下场同项赛事停赛　'+bans.join('、'):'')+diagLine);
  }
  if(!w.games.every(g=>g.away===null||g.result))return;
+ const rows=table(s);
+ publishRoundBuzz(s,w,rows);
+ if(w.kind==='league'&&w.round===9){
+  settleJianghuReputation(s,'mid');
+ }
  if(w.kind==='league'&&w.round===18){
-  const rows=table(s);
   rows.forEach((row,i)=>{
    const t=s.world.clubs[row.club];
    pay(t,s.day,'联赛排名奖金',(10-i)*250);
-   if(i<t.target)pay(t,s.day,'达成赛季目标',t.operations==='title'?7500:t.operations==='push'?4500:2000);
-   if(t.debt>0&&t.balance>3000){
-    const due=Math.min(t.balance-3000,t.debt);
-    t.debt-=due;pay(t,s.day,'归还董事会垫款',-due);
-   }
-   if(t.balance>32000)pay(t,s.day,'董事会提取超额结余的 60%',-Math.floor((t.balance-32000)*.6));
+   if(i<t.target)pay(t,s.day,'达成赛季目标',2000);
   });
+  settleJianghuReputation(s,'end');
   const place=rows.findIndex(t=>t.club===self)+1;
-  message(s,'summary','董事会赛季评估','联赛第 '+place+' 名，'+(place<=s.world.clubs[self].target?'已达成目标，奖金已入账。':'未完成本赛季目标。')+' 年度最佳教练来自'+s.world.clubs[s.best].name+'。');
+  message(s,'summary','董事会赛季评估','联赛第 '+place+' 名，'+(place<=s.world.clubs[self].target?'已达成常规目标，下季经费拨款将更宽裕。':'未完成本季常规目标，下季经费拨款将适度收紧（不会下课）。')+' 年度最佳教练来自'+s.world.clubs[s.best].name+'。');
  }
 }
 

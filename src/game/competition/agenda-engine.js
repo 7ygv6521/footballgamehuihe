@@ -1,8 +1,10 @@
-import {bond,link,group,years,rating,clamp,hash,roster,retiring,pay} from './talent.js';
+import {bond,link,group,years,rating,clamp,hash,roster,retiring,pay,skills,talentNames,memory} from './talent.js';
 import {matchDay,banById,availableEnergyById} from './calendar.js';
 import {PLAYER_DATA} from '../data/player-data.js';
 import {seeded} from './world.js';
 import {SHORT_BANK,trySpecialLifeEvent} from './agenda-shorts.js';
+import {ensureJianghu,recordRep,pushBuzz,isFormerPlayer} from './jianghu.js';
+import {remember} from './honours.js';
 
 const POS_NAME = ['门将', '后卫', '中场', '前锋'];
 const BOARD_NAMES = ['高文祥','吴云杉','金敬之','童卓寒','薛靳','艾南','安正岩','林凡江','丁可一','温少云'];
@@ -36,6 +38,8 @@ function recordClubCash(s, reason, amount) {
   const t = s.world.clubs[s.club];
   if (!t || !Number.isInteger(amount) || amount === 0) return;
   pay(t, s.day, reason, amount);
+  if (amount > 0) t.budget = clamp(t.budget + amount, t.spent || 0, 60000);
+  else t.budget = Math.max(t.spent || 0, t.budget + amount);
 }
 
 function addMech(e, label, tone = 'neutral') {
@@ -156,14 +160,17 @@ export function startSeasonLife(L, s) {
   L.badges = [];
   L.seasonDecisions = 0;
   L.seasonShorts = 0;
+  L.jianghuCountYear = 0;
   L.lastEventDay = -10;
   L.lastDecisionDay = -10;
   L.lastShortDay = -10;
   L.usedTopicsYear = {};
   L.outForMatch = {};
   L.pendingBets = [];
+  L.pendingFocus = [];
   L.agendas = [];
   if (switchedClub) L.recruitGoal = null;
+  ensureJianghu(s);
 
   L.stats = {};
   for (const id of ids) {
@@ -287,6 +294,10 @@ export function onClubDepartedPlayer(L, s, uid) {
     L.recruitGoal = null;
     touched = true;
   }
+  if (Array.isArray(L.pendingFocus) && L.pendingFocus.some(e => e.uid === uid)) {
+    L.pendingFocus = L.pendingFocus.filter(e => e.uid !== uid);
+    touched = true;
+  }
   if (Array.isArray(L.queue) && L.queue.some(e => e.a === uid)) {
     L.queue = L.queue.filter(e => e.a !== uid);
     touched = true;
@@ -312,6 +323,7 @@ export function endSeasonLife(L, s) {
   }
   L.outForMatch = {};
   L.pendingBets = [];
+  L.pendingFocus = [];
 }
 
 export function onBeforeMatch(L, s, w, f) {
@@ -410,6 +422,7 @@ export function onAfterMatch(L, s, w, f, rows) {
           ev.followDay = day; pushBadge(ev.id);
           shiftRel(L, s, ev, ag.a, coach, 1);
         }
+        recordRep(s, { trust: 2, youth: years(s, s.world.people[ag.a]) <= 23 ? 1 : 0 }, { author: '足坛锐评', tag: '言出必行', uid: ag.a, club: c, text: `【说到做到】承诺给${pName(s, ag.a)}出场机会后立刻兑现，全联盟替补球员都在点赞。` });
         repairLedger(L, ag.a, 'broken_promise');
         addLedger(L, ag.a, { year: s.season, day, tag: 'kept_promise', who: ag.b, detail: `第 ${s.season} 季教练承诺两场内出场并兑现`, eventId: ag.stage1EventId });
       } else if (ag.awaitingMatches === 0) {
@@ -420,6 +433,7 @@ export function onAfterMatch(L, s, w, f, rows) {
             ev.followDay = day; pushBadge(ev.id);
             shiftRel(L, s, ev, ag.a, coach, -1);
           }
+          recordRep(s, { trust: -3 }, { author: '更衣室观察', tag: '失约风波', uid: ag.a, club: c, text: `【承诺落空】答应让${pName(s, ag.a)}两场内登场却连坐板凳，主帅口碑明显受损。` });
           addLedger(L, ag.a, { year: s.season, day, tag: 'broken_promise', who: ag.b, detail: `第 ${s.season} 季承诺两场内出场却连坐板凳（失约）`, eventId: ag.stage1EventId });
         } else {
           const playedCount = ag.checks.filter(x => x.played).length;
@@ -663,6 +677,113 @@ export function onAfterMatch(L, s, w, f, rows) {
     pushBadge(ev.id);
   }
   L.pendingBets = L.pendingBets.filter(b => !b.done);
+  tryTriggerFocusEvent(L, s, day, w, f, playedRows, gf, ga, staff);
+}
+
+const FOCUS_MILESTONE_CHOICES = {
+  3: [
+    { code: 'finisher', text: '禁区抢点终结：把射门与头球练狠，踢法更果断射门' },
+    { code: 'linkup', text: '回撤做球串联：提升传停脚法，踢法更倾向团队传球' },
+    { code: 'dribbler', text: '持球突破撕扯：打磨盘带与带球，敢于一对一单挑' },
+  ],
+  2: [
+    { code: 'playmaker', text: '掌控节奏发牌：专注传球与停球，成为中场节拍器' },
+    { code: 'boxrunner', text: '后插上冲击禁区：强化射门与跑动，更积极前插抢点' },
+    { code: 'destroyer', text: '中场扫荡硬拦截：提升抢断与体能，积极上抢压迫' },
+  ],
+  1: [
+    { code: 'stopper', text: '正面单防与制空：练强抢断、身体与头球，踢法更硬朗' },
+    { code: 'ballplay', text: '冷静卡位与出球：打磨传球与停球，减少盲目冒险' },
+    { code: 'wingback', text: '边路往返插上：拉满跑动与体能，助攻前插更坚决' },
+  ],
+  0: [
+    { code: 'shotstop', text: '门线极限扑救：精修守门反应与脚下停球' },
+    { code: 'command', text: '防空统治与抗压：提升身体对抗与大心脏精神' },
+    { code: 'sweep', text: '后场冷静出球：打磨传停能力，出球更稳健' },
+  ],
+};
+
+function emitFocusEvent(L, s, day, uid, kind, ctx, staff) {
+  const p = s.world.people[uid];
+  if (!p) return null;
+  const g = group(p);
+  const id = L.serial + 1;
+  let arc, title, lines, choices;
+  if (kind === 'shine') {
+    arc = 'focus:shine';
+    title = '重点培养 · 高光后的顿悟';
+    const statLine = ctx.goals > 0 ? `进 ${ctx.goals} 球` : ctx.assists > 0 ? `送出 ${ctx.assists} 次助攻` : '零封对手';
+    lines = [
+      `对${ctx.oppName}刚${statLine}，${p.name}赛后加练完主动敲开办公室门，眼里发着光。`,
+      `${p.name}：“教练，这笔专项培养费没白花！我感觉踢球的窗户纸快捅破了，接下来这段您最想让我冲哪一项？”`,
+    ];
+    choices = [
+      { code: 'push_peak', text: '把本位置最拿手的主项再往上顶一格（同步强化对应球风）' },
+      { code: 'allround', text: '趁状态正热补齐基本功（传停与跑动体能稳步提升）' },
+      { code: 'signature', text: '放手冲击个人招牌绝活（高概率领悟本位置招牌特技）' },
+    ];
+  } else if (kind === 'slump') {
+    arc = 'focus:slump';
+    title = '重点培养 · 逆风里的淬炼';
+    lines = [
+      `对${ctx.oppName}（${ctx.gf}–${ctx.ga}）球队失利，被重点培养的${p.name}全场哑火，赛后评论区全是质疑“这钱花值了吗”。`,
+      `他低着头坐在理疗床边没吭声。作为力主培养他的主帅，你怎么表态？`,
+    ];
+    choices = [
+      { code: 'shield', text: '公开护短替他扛雷，明确下场继续信他（抗压精神 +1，风评升温）' },
+      { code: 'tough_love', text: '关起门严厉敲打并加练跑动体能（体能/跑动 +1，树立铁腕口碑）' },
+      { code: 'calm_tape', text: '陪他单独拆解失误录像，先把基本功与纪律稳住' },
+    ];
+  } else {
+    arc = 'focus:milestone';
+    title = '重点培养 · 实战开窍';
+    lines = [
+      `在专项培养保障下，${p.name}本季已实战登场 ${ctx.apps} 场，体格与比赛感觉肉眼可见地不一样了。`,
+      `${p.name}：“教练，现在踢比赛比刚上队时从容多了。我想请您拍板，接下来我重点往哪条路子长？”`,
+    ];
+    choices = FOCUS_MILESTONE_CHOICES[g] || FOCUS_MILESTONE_CHOICES[2];
+  }
+  const full = {
+    id, year: s.season, day, c: s.club, k: '培养', kind: 'focus', arc, title,
+    recall: '', contextText: '', a: uid, aName: p.name, b: staff.coach, bName: pName(s, staff.coach),
+    u: staff.assistant, role: '重点培养 · 专属点拨', actors: [uid, staff.coach],
+    lines, choices: choices.map(x => x.text), choiceCodes: choices.map(x => x.code),
+    payload: { posGroup: g, oppName: ctx.oppName }, effects: [], answer: null, answerIndex: null,
+    result: '', follow: '', followDay: null, reviewContract: false,
+    stamp: `第 ${s.season} 季 · 重点培养`, fixture: s.world.clubs[s.club].name,
+  };
+  L.people[uid] = { ...(L.people[uid] || {}), name: p.name };
+  L.queue.push(full);
+  return full;
+}
+
+function tryTriggerFocusEvent(L, s, day, w, f, playedRows, gf, ga, staff) {
+  const focus = s.focusTraining;
+  if (!focus || !playedRows?.length) return null;
+  const c = s.club, oppId = f.home === c ? f.away : f.home;
+  const oppName = s.world.clubs[oppId]?.name || '对手';
+  const staffLvl = s.world.clubs[c].staff?.[2]?.level || 1;
+  const step1 = staffLvl >= 7 ? 4 : 5;
+  const step2 = staffLvl >= 7 ? 9 : 11;
+  for (const [uid, slot] of Object.entries(focus)) {
+    if (!slot || (slot.events || 0) >= 2) continue;
+    const row = playedRows.find(r => r[0] === uid);
+    if (!row) continue;
+    const p = s.world.people[uid];
+    if (!p) continue;
+    slot.types ??= [];
+    const goals = row[1] || 0, assists = row[2] || 0;
+    const isShine = !slot.types.includes('shine') && (goals > 0 || assists > 0 || (group(p) <= 1 && ga === 0));
+    const isSlump = !slot.types.includes('slump') && (slot.apps || 0) >= 2 && gf < ga && goals === 0 && assists === 0;
+    const isMilestone = (slot.apps || 0) >= ((slot.events || 0) === 0 ? step1 : step2);
+    const kind = isShine ? 'shine' : isSlump ? 'slump' : isMilestone ? 'milestone' : null;
+    if (!kind) continue;
+    slot.events = (slot.events || 0) + 1;
+    slot.types.push(kind);
+    (L.pendingFocus ??= []).push({ uid, kind, ctx: { oppName, gf, ga, goals, assists, apps: slot.apps || 0 }, fireDay: day + 1 });
+    return true;
+  }
+  return null;
 }
 
 function weakestPositionGroup(s, club) {
@@ -907,14 +1028,17 @@ export function applyChoice(L, s, e, idx) {
       });
       if (code === 'back_vet') {
         shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, b, staff.coach, -1);
+        recordRep(s, { youth: -1, kind: 1 }, { author: '更衣室观察', tag: '倚重老将', uid: a, club: s.club, text: `【稳住老臣】面对新老交替，主帅力挺老将${x}坐稳主力。` });
         addMech(e, `待履约：2 场内保${x}主力`, 'neutral');
         return `${x}拍了拍胸口：“放心，只要我还在场上，这条线塌不了。”`;
       }
       if (code === 'pair_handover') {
+        recordRep(s, { trust: 1 });
         addMech(e, `待履约：2 场内两人各出场`, 'neutral');
         return `${x}冲${y}招了招手：“走吧，先去把下场对手的中路习惯画一遍。”`;
       }
       shiftRel(L, s, e, a, staff.coach, pl.proudVet ? -1 : 0); shiftRel(L, s, e, b, staff.coach, 1);
+      recordRep(s, { youth: 2 }, { author: '足坛锐评', tag: '重用新人', uid: b, club: s.club, text: `【青春风暴】${s.world.clubs[s.club].name}主帅拍板提拔新星${y}，全联盟年轻替补都在关注。` });
       addMech(e, `待履约：2 场内给${y}出场`, 'neutral');
       return pl.proudVet ? `${x}眯了眯眼：“行，那咱就看看年轻人能不能扛住真刀真枪。”` : `${x}笑着点点头：“应该的，我在替补席给他压阵。”`;
     }
@@ -934,12 +1058,14 @@ export function applyChoice(L, s, e, idx) {
         shiftSquadEnergy(s, -6);
         addMech(e, '全队体能 -6%', 'bad');
         shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, b, staff.coach, -1);
+        recordRep(s, { kind: -2 });
         return `${x}大声把全队叫回草坪加练逼抢，${y}皱着眉跟在队尾。`;
       }
       if (code === 'relax_reset') {
         shiftSquadEnergy(s, 8);
         addMech(e, '全队体能 +8%', 'good');
         shiftRel(L, s, e, b, staff.coach, 1); shiftRel(L, s, e, a, staff.coach, -1);
+        recordRep(s, { kind: 2 });
         return `下午取消对抗改放半天假，${y}松了口气，${x}独自留下来对着墙练了半小时传球。`;
       }
       return `两人被你指定牵头开二十分钟球员闭门会，出来时居然统一了口风：“下场先拼防守，谁也不许互相埋怨。”`;
@@ -958,7 +1084,7 @@ export function applyChoice(L, s, e, idx) {
     }
     case 'press_leak:s1': {
       L.agendas.push({ type: 'press_leak', stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
-      if (code === 'lock_down') { shiftRel(L, s, e, a, staff.coach, -1); return `你收紧了训练场边手机管理，队里瞬间安静了不少，但私下议论反而更隐蔽了。`; }
+      if (code === 'lock_down') { shiftRel(L, s, e, a, staff.coach, -1); recordRep(s, { kind: -1 }); return `你收紧了训练场边手机管理，队里瞬间安静了不少，但私下议论反而更隐蔽了。`; }
       if (code === 'smoke_screen') { return `你笑着让助教故意在开放训练里摆了套假阵型，结果第二天小报果然上当写了一大篇，更衣室笑翻了天。`; }
       return `你在队会上只说了一句“场上表现才是真消息”，没抓内鬼，反而让几个本来紧张的年轻人松了口气。`;
     }
@@ -966,10 +1092,12 @@ export function applyChoice(L, s, e, idx) {
       L.agendas.push({ type: 'cup_priority', stage: 1, a, b, cupFixtureId: pl.cupFixtureId || null, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
       if (code === 'go_cup') {
         shiftRel(L, s, e, a, staff.coach, 1); shiftRel(L, s, e, staff.board, staff.coach, -1);
+        recordRep(s, { bold: 2 }, { author: '足坛风向标', tag: '杯赛豪言', uid: a, club: s.club, text: `【死磕杯赛】${s.world.clubs[s.club].name}主帅拍板全主力拼杯赛，进取态度圈粉不少争冠心气球星。` });
         addMech(e, '待履约：杯赛 ≥8 名常用主力', 'neutral');
         return `${x}和几个核心拍桌叫好：“奖杯才是写进历史的东西！”董事长${boardName}在电话那头叹了口气：“联赛排名别掉链子就行。”`;
       }
       if (tA.proud || (L.stats[a]?.played || 0) >= 3) shiftRel(L, s, e, a, staff.coach, -1);
+      recordRep(s, { bold: -1 });
       addMech(e, '待履约：杯赛至少轮换 3 名主力', 'neutral');
       return `你把联赛积分目标摊在白板上，${x}虽有不甘，但还是认同先稳住联赛根基。`;
     }
@@ -977,6 +1105,7 @@ export function applyChoice(L, s, e, idx) {
       L.agendas.push({ type: 'youth_challenge', stage: 1, a, b, youthName: pl.youthName, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: false });
       if (code === 'praise_kid') {
         shiftRel(L, s, e, a, staff.coach, -1);
+        recordRep(s, { youth: 1 });
         if (pl.yId) {
           const wlist = (s.draftWatch ??= []);
           if (!wlist.includes(pl.yId)) wlist.push(pl.yId);
@@ -1003,6 +1132,7 @@ export function applyChoice(L, s, e, idx) {
         setOut();
         L.pendingBets.push({ eventId: e.id, kind: 'wedding_match', a });
         shiftRel(L, s, e, a, staff.coach, 1);
+        recordRep(s, { kind: 2 }, { author: '绿茵夜话', tag: '人情味', uid: a, club: s.club, text: `【暖心主帅】婚宴撞赛程，${s.world.clubs[s.club].name}痛快给${x}批假！不少外队老将转发点赞。` });
         addMech(e, `${x} 本场请假缺阵`, 'neutral');
         addLedger(L, a, { year: s.season, day: e.day, tag: 'wedding_granted', who: staff.coach, detail: `第 ${s.season} 季对${oppName}前教练痛快批了婚假`, eventId: e.id });
         return `${x}连声道谢，塞给你一盒喜糖：“教练，这份人情我记着，回来我加倍跑回来！”`;
@@ -1020,6 +1150,7 @@ export function applyChoice(L, s, e, idx) {
         return `${x}跟家里商量了半小时，把迎宾推迟到了赛后：“行，我先上场，踢完换身西装直奔酒店！”`;
       }
       L.pendingBets.push({ eventId: e.id, kind: 'wedding_match', a });
+      recordRep(s, { kind: -2 }, { author: '足坛锐评', tag: '铁腕争议', uid: a, club: s.club, text: `【铁石心肠？】主帅拒绝批婚假要求${x}留队出战，球圈评论两极分化。` });
       if (tA.obey <= 0) {
         setOut();
         shiftRel(L, s, e, a, staff.coach, -2);
@@ -1083,6 +1214,162 @@ export function applyChoice(L, s, e, idx) {
         return `${x}想了想：“我想去支能稳踢主力的队。”暂时搁置续约，留到季末看去向。`;
       }
       return `${x}点点头，表示理解俱乐部节奏，愿意等到赛季末再谈。`;
+    }
+    case 'focus:milestone': {
+      const p = s.world.people[a];
+      const boostAttr = (cands) => {
+        const avail = cands.filter(i => p.attributes[i] < (p.special === i ? 9 : 10)).sort((u, v) => p.attributes[u] - p.attributes[v]);
+        const idx = avail[0] ?? [0,1,2,3,4,5,6,7,8,9,10,11].find(i => p.attributes[i] < 10);
+        if (idx == null) return null;
+        p.attributes[idx]++;
+        if (rating(p) >= 90) remember(s, 'worldClass', '重点培养突破至位置评分 90 分');
+        addMech(e, `${skills[idx]} +1 (→${p.attributes[idx]})`, 'good');
+        memory(s, a, `重点培养实战开窍，${skills[idx]}提升到 ${p.attributes[idx]}`);
+        return skills[idx];
+      };
+      const shiftPref = (k, d, label) => {
+        if (!p.preferences) return;
+        p.preferences[k] = clamp((p.preferences[k] || 0) + d, -2, 2);
+        addMech(e, label, 'mech');
+      };
+      const SPEC = {
+        finisher:  { attrs: [6, 10], pref: ['xShot', 1, '球风：更果断射门'] },
+        linkup:    { attrs: [3, 4],  pref: ['xShot', -1, '球风：更乐意做球'] },
+        dribbler:  { attrs: [5, 1],  pref: ['xPass', 1, '球风：更敢持球突破'] },
+        playmaker: { attrs: [3, 4],  pref: ['xPass', -1, '球风：更擅发牌传导'] },
+        boxrunner: { attrs: [6, 0],  pref: ['xRun', 1, '球风：更积极前插'] },
+        destroyer: { attrs: [7, 2],  pref: ['xPress', 1, '球风：更主动上抢'] },
+        stopper:   { attrs: [7, 8, 10], pref: ['xTough', 1, '球风：对抗更硬朗'] },
+        ballplay:  { attrs: [3, 4],  pref: ['xRisk', -1, '球风：出球更冷静'] },
+        wingback:  { attrs: [0, 2],  pref: ['xRun', 1, '球风：边路前插更坚决'] },
+        shotstop:  { attrs: [11, 4] },
+        command:   { attrs: [8, 9] },
+        sweep:     { attrs: [3, 4],  pref: ['xRisk', -1, '球风：后场出球更稳'] },
+      };
+      const cfg = SPEC[code] || SPEC.playmaker;
+      const gained = boostAttr(cfg.attrs);
+      if (cfg.pref) shiftPref(...cfg.pref);
+      shiftRel(L, s, e, a, staff.coach, 1);
+      recordRep(s, { youth: years(s, p) <= 23 ? 1 : 0 }, { author: '足坛锐评', tag: '成长观察', uid: a, club: s.club, text: `【新星点拨】${s.world.clubs[s.club].name}重点栽培的${x}近来进步明显，主帅亲手调整踢法见成效。` });
+      return gained
+        ? `${x}听完你的点拨眼睛一亮，连着几周加练落实，${gained}成功再上一阶！`
+        : `${x}各项指标已接近顶峰，仍将你的打法要求牢记在心。`;
+    }
+    case 'focus:shine': {
+      const p = s.world.people[a];
+      const g = group(p);
+      const boostAttr = (cands) => {
+        const avail = cands.filter(i => p.attributes[i] < (p.special === i ? 9 : 10)).sort((u, v) => p.attributes[u] - p.attributes[v]);
+        const idx = avail[0] ?? [0,1,2,3,4,5,6,7,8,9,10,11].find(i => p.attributes[i] < 10);
+        if (idx == null) return null;
+        p.attributes[idx]++;
+        if (rating(p) >= 90) remember(s, 'worldClass', '重点培养突破至位置评分 90 分');
+        addMech(e, `${skills[idx]} +1 (→${p.attributes[idx]})`, 'good');
+        memory(s, a, `高光战顿悟，${skills[idx]}提升到 ${p.attributes[idx]}`);
+        return skills[idx];
+      };
+      const mainMap = [[11, 4], [7, 8, 10], [3, 4, 5], [6, 10, 5]];
+      const sigMap = [[11, 4], [7, 8, 10], [3, 5, 4], [6, 10, 5]];
+      if (code === 'signature') {
+        const staffLvl = s.world.clubs[s.club].staff?.[2]?.level || 1;
+        const candSig = sigMap[g].find(i => p.attributes[i] < 10);
+        if (p.special == null && candSig != null && R() < (0.72 + staffLvl * 0.03)) {
+          p.special = candSig;
+          addMech(e, `领悟招牌：${talentNames[candSig]}`, 'good');
+          memory(s, a, `高光顿悟，领悟招牌特技「${talentNames[candSig]}」`);
+          pushBuzz(s, { kind: 'media', author: '绿茵夜话', tag: '高光爆点', uid: a, club: s.club, text: `【绝活觉醒】${x}在重点培养期间领悟「${talentNames[candSig]}」，${s.world.clubs[s.club].name}这笔钱花得太值！` });
+          return `${x}在训练场上彻底打通了任督二脉——正式领悟招牌特技「${talentNames[candSig]}」（上场自动 +1）！`;
+        }
+        const gained = boostAttr(mainMap[g]);
+        return gained ? `距离招牌绝活还差临门一脚，但${x}把${gained}又磨高了一点！` : `${x}状态正盛，保持信心。`;
+      }
+      if (code === 'allround') {
+        const gained = boostAttr([3, 4, 0, 2]);
+        return gained ? `${x}沉下心来打磨基础，${gained}稳稳提升一档！` : `${x}基本功已极为扎实。`;
+      }
+      const gained = boostAttr(mainMap[g]);
+      if (p.preferences) {
+        if (g === 3) { p.preferences.xShot = clamp((p.preferences.xShot || 0) + 1, -2, 2); addMech(e, '球风：更果断终结', 'mech'); }
+        else if (g === 1) { p.preferences.xTough = clamp((p.preferences.xTough || 0) + 1, -2, 2); addMech(e, '球风：更硬朗拦截', 'mech'); }
+      }
+      return gained ? `${x}乘势猛攻长板，${gained}突破至新高度！` : `${x}主项已达顶峰，在队内树立起榜样。`;
+    }
+    case 'focus:slump': {
+      const p = s.world.people[a];
+      const boostIdx = (cands) => {
+        const avail = cands.filter(i => p.attributes[i] < (p.special === i ? 9 : 10)).sort((u, v) => p.attributes[u] - p.attributes[v]);
+        const idx = avail[0];
+        if (idx == null) return null;
+        p.attributes[idx]++;
+        addMech(e, `${skills[idx]} +1 (→${p.attributes[idx]})`, 'good');
+        memory(s, a, `逆风淬炼，${skills[idx]}提升到 ${p.attributes[idx]}`);
+        return skills[idx];
+      };
+      if (code === 'shield') {
+        boostIdx([9]);
+        shiftRel(L, s, e, a, staff.coach, 1);
+        recordRep(s, { youth: 2, kind: 2 }, { author: '足坛锐评', tag: '护短头条', uid: a, club: s.club, text: `【护犊子】输球后主帅力挺重点培养的${x}：“责任在我，下场照样首发！”评论区吵翻了。` });
+        return `${x}红着眼眶点点头：“教练，您敢扛这个雷，我拼了命也不会再让您失望。”`;
+      }
+      if (code === 'tough_love') {
+        boostIdx([2, 0]);
+        if (tA.obey <= -1) shiftRel(L, s, e, a, staff.coach, -1);
+        recordRep(s, { kind: -2 }, { author: '更衣室观察', tag: '铁腕治军', uid: a, club: s.club, text: `【铁腕敲打】哪怕花了专项经费，${s.world.clubs[s.club].name}主帅照样关门加练敲打低迷新星${x}。` });
+        return `${x}咬牙跑完最后一组折返跑，虽累得说不出话，但眼神里的散漫彻底不见了。`;
+      }
+      boostIdx([4, 3, 7]);
+      if (p.preferences) { p.preferences.xObey = clamp((p.preferences.xObey || 0) + 1, -2, 2); addMech(e, '纪律：更服从战术', 'mech'); }
+      return `逐帧看完失误录像后，${x}明显踏实了不少：“原来问题出在接球前那半秒，下场我改。”`;
+    }
+    case 'jianghu:pre_press': {
+      const oppClub = s.world.clubs[pl.oppClub]?.name || '对手';
+      if (code === 'praise_star') {
+        shiftRel(L, s, e, a, staff.coach, 1);
+        recordRep(s, { kind: 1 }, { author: x, tag: oppClub + ' · 社媒互动', uid: a, club: pl.oppClub, text: `感谢${s.world.clubs[s.club].name}主帅的公开称赞！场上各为其主，场下交个朋友。` });
+        return `你的赞赏登上了赛前头版，${oppClub}核心${x}当晚就在社媒点了个赞并回敬一句客气话。`;
+      }
+      if (code === 'fire_back') {
+        shiftRel(L, s, e, a, staff.coach, -1);
+        shiftSquadEnergy(s, 4);
+        addMech(e, '全队体能/劲头 +4%', 'good');
+        recordRep(s, { bold: 2 }, { author: '足坛风向标', tag: '赛前火花', uid: a, club: pl.oppClub, text: `【火药味拉满】赛前发布会隔空喊话${oppClub}的${x}！全队斗志被直接点燃。` });
+        return `你一句硬话直接引爆媒体头条！${x}冷哼回应“场上见”，自家更衣室倒是热血沸腾。`;
+      }
+      recordRep(s, { trust: 1 });
+      return `你把焦点稳稳拉回战术本身，媒体觉得你老成持重，赛前波澜不惊。`;
+    }
+    case 'jianghu:tunnel_hero': {
+      const oppClub = s.world.clubs[pl.oppClub]?.name || '对手';
+      if (code === 'respect_invite') {
+        shiftRel(L, s, e, a, staff.coach, 1);
+        recordRep(s, { kind: 1 }, { author: '绿茵夜话', tag: '通道花絮', uid: a, club: pl.oppClub, text: `赛后通道被拍到！${s.world.clubs[s.club].name}主帅主动揽住${oppClub}功臣${x}聊了半分钟。` });
+        return `${x}愣了一下，随即笑着握住你的手：“谢您赏识，以后真有机会合作就太好了。”`;
+      }
+      shiftRel(L, s, e, a, staff.coach, -1);
+      recordRep(s, { bold: 1 });
+      return `你面无表情擦肩而过，只留下一句“下次不会让你再这么舒服”。${x}回头盯了你两秒，记下了这笔账。`;
+    }
+    case 'jianghu:reunion': {
+      const oppClub = s.world.clubs[pl.oppClub]?.name || '对手';
+      if (code === 'warm_reunion') {
+        shiftRel(L, s, e, a, staff.coach, 1);
+        recordRep(s, { kind: 1, trust: 1 }, { author: x, tag: '旧部 · ' + oppClub, uid: a, club: pl.oppClub, text: `和老帅重逢叙旧真开心，当年在${s.world.clubs[s.club].name}的日子我一直记着。` });
+        return `昔日师徒在通道碰拳拥抱，${x}眼圈微热：“教练，有空随时联系，我欠您一句谢谢。”`;
+      }
+      shiftRel(L, s, e, a, staff.coach, -1);
+      shiftSquadEnergy(s, 3);
+      addMech(e, '全队斗志 +3%', 'good');
+      return `你客套一句就带队进场，${x}咬了咬牙，显然铁了心要在老东家面前证明自己。`;
+    }
+    case 'jianghu:outreach': {
+      const oppClub = s.world.clubs[pl.oppClub]?.name || '对手';
+      if (code === 'warm_encourage') {
+        shiftRel(L, s, e, a, staff.coach, 1);
+        recordRep(s, { youth: 1, kind: 1 }, { author: '体坛风向标', tag: '江湖传闻', uid: a, club: pl.oppClub, text: `据传${s.world.clubs[s.club].name}主帅私下勉励了${oppClub}的${x}，冬夏窗动向引人遐想。` });
+        return `${x}收到你的话明显提了神：“有您这句话我心里有底了，转会窗开的时候咱们保持联系！”`;
+      }
+      recordRep(s, { trust: 1 });
+      return `你礼貌点到为止、严守转会分寸，${x}尊重你的专业态度，没有多余风波。`;
     }
     default: {
       // Special life events from agenda-shorts.js carry declarative resolution via inline replay
@@ -1520,7 +1807,120 @@ function tryAgendaFollowUp(L, s, day, staff) {
   return null;
 }
 
-// ---------- NEW DECISION OPENER (12 AGENDAS + WEDDING + FAREWELL + CONTRACT + 16 SPECIALS) ----------
+function tryOpenJianghuEvent(L, s, day, staff) {
+  const RJ = rng(s.world.seed, 'jianghu', s.season, day);
+  if ((L.jianghuCountYear || 0) >= 3 || day < 10 || day > 115 || RJ() > 0.42) return null;
+  const c = s.club, myName = s.world.clubs[c].name;
+  const nextWeek = s.weeks.find(w => matchDay(w) >= day && matchDay(w) <= day + 3 && w.games.some(g => g.away !== null && !g.result && [g.home, g.away].includes(c)));
+  const nextGame = nextWeek?.games.find(g => g.away !== null && !g.result && [g.home, g.away].includes(c));
+  const lastM = L.recentMatches.at(-1);
+
+  // 1) reunion (former player in upcoming or recent opponent)
+  if (!L.usedTopicsYear['jh:reunion']) {
+    const checkClubs = [];
+    if (nextGame) checkClubs.push(nextGame.home === c ? nextGame.away : nextGame.home);
+    if (lastM && day <= lastM.day + 3) checkClubs.push(lastM.oppId);
+    for (const oppClub of checkClubs) {
+      const exId = s.world.clubs[oppClub]?.shirts.find(uid => isFormerPlayer(s, uid));
+      if (!exId) continue;
+      L.usedTopicsYear['jh:reunion'] = true;
+      L.jianghuCountYear = (L.jianghuCountYear || 0) + 1;
+      const exName = pName(s, exId), oppName = s.world.clubs[oppClub].name;
+      const rel = rel5(s, exId, staff.coach);
+      return emitEvent(L, s, {
+        day, kind: 'jianghu', k: '江湖', arc: 'jianghu:reunion',
+        title: rel >= 0 ? '重逢旧部' : '旧怨重逢',
+        a: exId, b: staff.coach, role: '故人重逢', payload: { oppClub }, actors: [exId, staff.coach],
+        lines: rel >= 0
+          ? [`碰到${oppName}的${exName}——他曾效力于${myName}，离队后一直没忘了旧情。`, `${exName}在通道远远朝你挥手：“教练，好久不见！最近球队踢得挺带劲啊。”`]
+          : [`迎面遇上如今披挂${oppName}球衣的${exName}。当年在${myName}分手并不算愉快。`, `${exName}淡淡打了个招呼：“教练，听说您还在带${myName}，下回球场上可得好好过过招。”`],
+        choices: [
+          { code: 'warm_reunion', text: rel >= 0 ? '笑着拥抱叙旧，约定赛后喝一杯（交情 +1）' : '大方示好、主动释怀旧账（交情 +1，风评升温）' },
+          { code: 'sharp_edge', text: '客套一句各自备战，激发本队斗志（交情 -1，全队斗志 +3%）' },
+        ],
+      });
+    }
+  }
+
+  // 2) tunnel_hero (post-match respect for rival standout)
+  if (!L.usedTopicsYear['jh:tunnel_hero'] && lastM && day <= lastM.day + 3 && lastM.oppId != null && lastM.oppId !== c) {
+    const oppClub = lastM.oppId, oppName = s.world.clubs[oppClub]?.name || '对手';
+    const oppFixture = s.weeks.flatMap(w => w.games).find(g => g.id === lastM.id);
+    const oppRows = oppFixture?.lineups?.[oppClub] || [];
+    const standouts = oppRows.filter(([, g, a]) => g > 0 || a > 0 || lastM.gf === 0).sort((u, v) => (v[1] * 2 + v[2]) - (u[1] * 2 + u[2]));
+    const heroId = standouts[0]?.[0] || s.world.clubs[oppClub]?.shirts.slice().sort((u, v) => rating(s.world.people[v]) - rating(s.world.people[u]))[0];
+    if (heroId && s.world.people[heroId]) {
+      L.usedTopicsYear['jh:tunnel_hero'] = true;
+      L.jianghuCountYear = (L.jianghuCountYear || 0) + 1;
+      const hx = pName(s, heroId);
+      return emitEvent(L, s, {
+        day, kind: 'jianghu', k: '江湖', arc: 'jianghu:tunnel_hero',
+        title: '赛后通道惜英雄', a: heroId, b: staff.coach, role: '球场通道', payload: { oppClub }, actors: [heroId, staff.coach],
+        lines: [
+          `刚踢完${oppName}，对方阵中的${hx}本场表现极为抢眼。`,
+          `赛后在球员通道擦肩而过，他礼貌地冲你点了点头。身边记者举着手机在拍，你打算怎么招呼？`,
+        ],
+        choices: [
+          { code: 'respect_invite', text: `上前夸赞${hx}：“踢得真漂亮，以后有机会合作！”（交情 +1）` },
+          { code: 'cold_pass', text: '冷脸走开并记在战术本上，下回专门盯死他（交情 -1，锐气 +1）' },
+        ],
+      });
+    }
+  }
+
+  // 3) pre_press (media microphone before upcoming match)
+  if (!L.usedTopicsYear['jh:pre_press'] && nextGame) {
+    const oppClub = nextGame.home === c ? nextGame.away : nextGame.home;
+    const oppName = s.world.clubs[oppClub].name;
+    const oppStar = s.world.clubs[oppClub].shirts.map(uid => s.world.people[uid]).filter(Boolean).sort((u, v) => rating(v) - rating(u))[0];
+    if (oppStar) {
+      L.usedTopicsYear['jh:pre_press'] = true;
+      L.jianghuCountYear = (L.jianghuCountYear || 0) + 1;
+      return emitEvent(L, s, {
+        day, kind: 'jianghu', k: '江湖', arc: 'jianghu:pre_press',
+        title: '赛前发布会隔空喊话', a: oppStar.id, b: staff.coach, role: '赛前媒体', payload: { oppClub }, actors: [oppStar.id, staff.coach],
+        lines: [
+          `对阵${oppName}在即，发布会上记者把话筒直接递了过来。`,
+          `“教练，${oppName}头号球星${oppStar.name}（评分 ${rating(oppStar)}）近期风头正盛，您怎么评价他？”`,
+        ],
+        choices: [
+          { code: 'praise_star', text: `公开盛赞${oppStar.name}：“联赛顶级选手，我很欣赏他的球风”（交情 +1）` },
+          { code: 'fire_back', text: `放狠话立势：“名气不等于进球，看我们怎么锁死他！”（交情 -1，全队体能/劲头 +4%）` },
+          { code: 'low_key', text: '低调敷衍：“我们只专注自己的比赛”（稳重口碑 +1）' },
+        ],
+      });
+    }
+  }
+
+  // 4) outreach (off-pitch contact / admiring rival youngster or contract-year player)
+  if (!L.usedTopicsYear['jh:outreach'] && day >= 28 && day <= 105) {
+    const cands = s.world.clubs.filter(t => t.id !== c).flatMap(t => t.shirts.map(uid => ({ uid, club: t.id, p: s.world.people[uid], ct: s.world.contracts[uid] })))
+      .filter(x => x.p && x.ct && !retiring(s, x.p) && (years(s, x.p) <= 22 || x.ct.until <= s.season) && rel5(s, x.uid, staff.coach) < 2)
+      .sort((u, v) => rel5(s, v.uid, staff.coach) - rel5(s, u.uid, staff.coach) || rating(v.p) - rating(u.p));
+    const pickTarget = cands[0];
+    if (pickTarget) {
+      L.usedTopicsYear['jh:outreach'] = true;
+      L.jianghuCountYear = (L.jianghuCountYear || 0) + 1;
+      const tx = pickTarget.p.name, oppName = s.world.clubs[pickTarget.club].name;
+      const why = years(s, pickTarget.p) <= 22 ? '在队里机会不多但很渴望踢球' : '合同即将到期正在打听下家';
+      return emitEvent(L, s, {
+        day, kind: 'jianghu', k: '江湖', arc: 'jianghu:outreach',
+        title: '足坛聚会上的偶遇', a: pickTarget.uid, b: staff.coach, role: '场外社交', payload: { oppClub: pickTarget.club }, actors: [pickTarget.uid, staff.coach],
+        lines: [
+          `休赛间歇的一场足坛晚宴上，${oppName}的${tx}（${years(s, pickTarget.p)} 岁 · ${why}）借着敬酒的机会凑过来聊了两句。`,
+          `${tx}：“早就听说您带队风格鲜明，有机会真想讨教两招。”`,
+        ],
+        choices: [
+          { code: 'warm_encourage', text: `诚恳勉励：“保持好状态，转会窗开的时候说不定有机会合作”（交情 +1）` },
+          { code: 'polite_bound', text: '礼貌寒暄守住规矩，不轻易承诺引援（守信口碑 +1）' },
+        ],
+      });
+    }
+  }
+  return null;
+}
+
+// ---------- NEW DECISION OPENER (12 AGENDAS + WEDDING + FAREWELL + CONTRACT + 16 SPECIALS + JIANGHU) ----------
 function tryOpenDecisionEvent(L, s, day, staff) {
   const c = s.club, ids = s.world.clubs[c].shirts;
   const R = rng(s.world.seed, 'open', s.season, day);
@@ -1921,6 +2321,10 @@ function tryOpenDecisionEvent(L, s, day, staff) {
     }
   }
 
+  // 4.5. CROSS-CLUB JIANGHU EVENTS (uses independent RNG RJ, capped at 3/season)
+  const jh = tryOpenJianghuEvent(L, s, day, staff);
+  if (jh) return jh;
+
   // 5. 16 UNIQUE ABSURD / WARM LIFE EVENTS
   const special = trySpecialLifeEvent(L, s, day, staff, R, {
     ids, pName, playerTraits, rel5, shiftRel, addLedger,
@@ -1966,6 +2370,13 @@ function tryShortMoment(L, s, day, staff) {
 // ---------- SINGLE DAILY ENTRY POINT ----------
 export function stepAgendaDay(L, s, day) {
   const staff = ensureStaffEntities(s, L);
+  if (L.pendingFocus?.length && day >= L.pendingFocus[0].fireDay) {
+    const item = L.pendingFocus.shift();
+    if (item && s.world.clubs[s.club]?.shirts.includes(item.uid) && s.focusTraining?.[item.uid]) {
+      const ev = emitFocusEvent(L, s, day, item.uid, item.kind, item.ctx, staff);
+      if (ev) return ev;
+    }
+  }
   const follow = tryAgendaFollowUp(L, s, day, staff);
   if (follow) return follow;
   if (day - L.lastEventDay >= 4) {

@@ -78,7 +78,8 @@ export function buildWorld(names,club,{coach='林教练',seed=12345,mode='classi
   const boss='coach-'+c,shirts=[],numbers={};
   people[boss]={id:boss,job:'coach',name:c===club?coach.trim().slice(0,18)||'林教练':['顾锋','蒋桐','陆宁','沈毅','邱雨','庄铭','宋凡','郭睿','汪浩','方哲'][c],born:(1980-c)+'-01-01',nationality:'中国',profile:profile(c),human:c===club};
   contracts[boss]={club:c,wageK:0,job:'coach'};
-  const team={id:c,name:names[c],boss,shirts,numbers,youth:[],balance:30000,ledger:[],staff:[],target:5,operations:'normal'};
+  const INIT_HEAT=[82,76,70,66,64,60,56,54,72,52];
+  const team={id:c,name:names[c],boss,shirts,numbers,youth:[],balance:30000,ledger:[],staff:[],target:5,operations:'normal',fanHeat:INIT_HEAT[c]??60,boardFactor:100,pool:30000,wageBill:18000};
   clubs.push(team);
   for(let n=1;n<=18;n++){
    const reserve=n>16,tmpl=reserve?[2,4][n-17]:n,src=clubPlayer(c,tmpl);

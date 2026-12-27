@@ -1,5 +1,5 @@
 import {isKeeper,shirtOf,strength} from './world.js';
-import {club,scout,initPlayer,group,retiring,release,sign,roster,hash,link,memory,random,cleanPool,note,eventLog,rating,years,fairWage,breakthrough,skills,TRAINING_TRACKS,focusRule} from './talent.js';
+import {club,scout,initPlayer,group,retiring,release,sign,roster,hash,link,memory,random,cleanPool,note,eventLog,rating,years,fairWage,breakthrough,skills} from './talent.js';
 import {setup,stay} from './people.js';
 import {remember} from './honours.js';
 import {onPlayerSigned} from './life-game.js';
@@ -125,7 +125,7 @@ function stepDraft(s){
  s.draftWatch=(s.draftWatch||[]).filter(id=>nextYouth.has(id));
  if(s.season>1)rebuildOpponents(s);
  s.strength=w.clubs.map(t=>strength(s,t.id));
- note(s,'draft-end','选秀结束 · 管理层来信','本届 50 名青年队新人已有 '+d.picks.filter(x=>!x.extra).length+' 人入选，未被选中的进入自由市场；新一批 50 人青年队（每队 1 门将 + 4 外场）已就位，可随时在「选秀」页提前考察与关注。请在收件箱向董事会确认本季目标策略。');
+ note(s,'draft-end','选秀结束 · 管理层来信','本届 50 名青年队新人已有 '+d.picks.filter(x=>!x.extra).length+' 人入选，未被选中的进入自由市场；新一批 50 人青年队（每队 1 门将 + 4 外场）已就位，可随时在「选秀」页提前考察与关注。请在收件箱选定本季年度赞助商合约。');
 }
 export function choose(s,id){
  if(!s.draft.active||s.draft.queue[0]?.c!==s.club||!targets(s).includes(id))return false;
@@ -139,22 +139,9 @@ export function experience(s,c,ids){
   const mark=v.goals>=7?'单季打入七球':v.assists>=5?'单季五次助攻':null;
   if(mark&&p.mark!==s.season){p.mark=s.season;breakthrough(s,p,c,mark)}
   if(squad&&s.focusTraining?.[id]&&squad.includes(id)){
-   const slot=s.focusTraining[id],cfg=TRAINING_TRACKS[slot.track];
-   if(!cfg)continue;
-   slot.apps=(slot.apps||0)+1;
-   const {maxGains,stepMatches}=focusRule(s,p);
-   if((slot.gains||0)<maxGains&&slot.apps>=((slot.gains||0)+1)*stepMatches){
-    const avail=cfg.attrs.filter(i=>p.attributes[i]<(p.special===i?9:10)).sort((a,b)=>p.attributes[a]-p.attributes[b]);
-    if(avail.length){
-     const idx=avail[0];
-     p.attributes[idx]++;
-     slot.gains=(slot.gains||0)+1;
-     memory(s,id,'重点培养（'+cfg.label+'）见效，'+skills[idx]+'提升到 '+p.attributes[idx]);
-     eventLog(s,c,'培养',id,cfg.label+'见效，'+skills[idx]+'升至 '+p.attributes[idx]);
-     note(s,'focus-'+id+'-'+slot.gains,p.name+' · 重点培养见效','本季出场已达 '+slot.apps+' 场，在「'+cfg.label+'」方向取得突破，'+skills[idx]+'提升到 '+p.attributes[idx]+'。',null,{uid:id});
-     if(rating(p)>=90)remember(s,'worldClass','通过重点培养达到位置评分 90 分');
-    }
-   }
+   s.focusTraining[id].apps=(s.focusTraining[id].apps||0)+1;
+  }else if(years(s,p)<=21&&v.games===14&&p.breakYear!==s.season){
+   breakthrough(s,p,c,'单季十四场实战历练');
   }
  }
 }

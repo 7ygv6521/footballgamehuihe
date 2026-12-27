@@ -102,36 +102,36 @@ export function breakthrough(s,p,c,why,force=false){
  if(c===s.club)note(s,'break-'+p.id,p.name+' · '+detail,why+'。'+(p.special!=null?'招牌技能在上场时生效。':''),null,{uid:p.id});
  return true;
 }
-export const MAX_FOCUS_SLOTS=3;
-export const TRAINING_TRACKS={
- finish:{label:'终结攻坚',attrs:[6,10,5],desc:'射门 / 头球 / 盘带',gk:false},
- playmake:{label:'传控组织',attrs:[3,4,1],desc:'传球 / 停球 / 带球',gk:false},
- defend:{label:'防守对抗',attrs:[7,8,10],desc:'抢断 / 身体 / 头球',gk:false},
- fitness:{label:'跑动体能',attrs:[0,2,8],desc:'跑动 / 体能 / 身体',gk:false},
- mental:{label:'大局精神',attrs:[9,3,4],desc:'精神 / 传球 / 停球',gk:false,both:true},
- keeper:{label:'门线专精',attrs:[11,4,8],desc:'守门 / 停球 / 身体',gk:true},
-};
-export function focusRule(s,p){
- const ageNow=years(s,p);
- const maxGains=ageNow<=23?2:1;
- const baseStep=ageNow<=23?6:ageNow<=28?8:12;
- const staffLvl=club(s).staff?.[2]?.level||1;
- const reduce=staffLvl>=9?2:staffLvl>=6?1:0;
- const stepMatches=Math.max(4,baseStep-reduce);
- return {maxGains,stepMatches};
-}
-export function setFocusTraining(s,uid,track){
+export const MAX_FOCUS_SLOTS=2;
+export const FOCUS_COST=1600;
+export function setFocusTraining(s,uid){
+ if(s.draft?.active)return {ok:false,reason:'请先完成选秀再开启重点培养'};
  s.focusTraining??={};
- if(!track){delete s.focusTraining[uid];return {ok:true,reason:'已移出重点培养'}}
- const t=club(s),p=s.world.people[uid],cfg=TRAINING_TRACKS[track];
+ const t=club(s),p=s.world.people[uid];
  if(!p||!t.shirts.includes(uid))return {ok:false,reason:'只能重点培养本队一线队球员'};
- if(!cfg)return {ok:false,reason:'培养方向无效'};
- if(isKeeper(p)?!(cfg.gk||cfg.both):cfg.gk)return {ok:false,reason:isKeeper(p)?'门将只能选择门线专精或大局精神':'外场球员不能选择门线专精'};
- const existing=s.focusTraining[uid];
- if(!existing&&Object.keys(s.focusTraining).length>=MAX_FOCUS_SLOTS)return {ok:false,reason:'本季最多同时重点培养 3 名球员，请先移出一位'};
- if(existing){existing.track=track;return {ok:true,reason:'已切换为「'+cfg.label+'」'}}
- s.focusTraining[uid]={track,apps:0,gains:0};
- return {ok:true,reason:'已设为重点培养（'+cfg.label+'）'};
+ if(s.focusTraining[uid])return {ok:false,reason:'该球员本季已在重点培养名单中（本季锁定）'};
+ if(Object.keys(s.focusTraining).length>=MAX_FOCUS_SLOTS)return {ok:false,reason:'本季最多重点培养 2 名球员'};
+ if(t.budget-t.spent<FOCUS_COST)return {ok:false,reason:'当季可用活钱不足（需 '+(FOCUS_COST/10).toFixed(0)+' 万）'};
+ t.spent+=FOCUS_COST;
+ pay(t,s.day,'重点培养 · '+p.name,-FOCUS_COST);
+ s.requests.push({
+  id:uid,action:'focus',points:0,out:'',window:s.day<0?1:2,day:s.day,
+  title:'重点培养 · '+p.name,ok:true,amount:FOCUS_COST,
+  detail:'投入专项培养经费 '+(FOCUS_COST/10).toFixed(0)+' 万，本季实战将触发专属点拨对话',
+ });
+ s.focusTraining[uid]={apps:0,events:0,types:[]};
+ memory(s,uid,'获俱乐部投入专项经费列为本季重点培养对象');
+ eventLog(s,s.club,'培养',uid,'投入 '+(FOCUS_COST/10).toFixed(0)+' 万列为本季重点培养对象');
+ s.buzz??=[];
+ s.buzzSeq=(s.buzzSeq||0)+1;
+ s.buzz.unshift({
+  id:'bz-'+s.season+'-'+s.buzzSeq,day:s.day,kind:'squad',
+  author:p.name,tag:t.name+' · 重点培养',uid,club:s.club,
+  text:'感谢俱乐部和教练砸下专项经费重点培养！今晚先加练两组停传射，用表现说话。',
+ });
+ if(s.buzz.length>24)s.buzz=s.buzz.slice(0,24);
+ if(s.life?.rep&&years(s,p)<=23)s.life.rep.youth=clamp((s.life.rep.youth||0)+1,-10,10);
+ return {ok:true,reason:'已开启重点培养（扣除 '+(FOCUS_COST/10).toFixed(0)+' 万当季活钱）'};
 }
 export function release(s,p,retired=false){
  if(s.focusTraining&&p?.id)delete s.focusTraining[p.id];

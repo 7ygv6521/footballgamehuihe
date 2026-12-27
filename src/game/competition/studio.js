@@ -3,8 +3,10 @@ import {CLUBS,currentWeek,table,availableEnergy} from './season.js';
 import {waiting,dateLabel} from './calendar.js';
 import {targets} from './director.js';
 import {staffRoles,stay} from './people.js';
-import {club,years,group,rating,skills,grades,bond,friends,roster,talentNames,ambition,retiring} from './talent.js';
+import {club,years,group,rating,skills,grades,bond,friends,roster,talentNames,ambition,retiring,clamp} from './talent.js';
 import {marketOpen,budget,preview} from './deals.js';
+import {SPONSORS} from './calendar.js';
+import {isFormerPlayer,repLabels} from './jianghu.js';
 import {events,fmt} from './honours.js';
 import {matchDiagnosis} from './reports.js';
 import {esc,money,mark,opts,select,btn,card,grid,row} from './club-dialog.js';
@@ -53,12 +55,22 @@ function contractBadge(s,p){
  if(a.until<=s.season)return '<span class="contract-badge exp">合同年</span>';
  return '';
 }
+function jianghuBadges(s,uid){
+ const rel=showBond(bond(s,uid,s.world.managerId));
+ const former=isFormerPlayer(s,uid);
+ let out='';
+ if(former)out+='<span class="contract-badge former">旧部</span>';
+ if(rel>=1)out+='<span class="contract-badge warm">交情 +'+rel+'</span>';
+ else if(rel<=-1)out+='<span class="contract-badge cold">梁子 '+rel+'</span>';
+ return out;
+}
 function relationships(s,p){
- const t=club(s),a=s.world.contracts[p.id],coach=t.boss;
- const known=t.shirts.filter(uid=>p.id!==uid&&showBond(bond(s,p.id,uid))!==0).sort((a,b)=>bond(s,p.id,b)-bond(s,p.id,a));
+ const t=club(s),a=s.world.contracts[p.id],coach=s.world.managerId;
+ const allPlayers=s.world.clubs.flatMap(c=>c.shirts).filter(uid=>p.id!==uid&&showBond(bond(s,p.id,uid))!==0).sort((x,y)=>bond(s,p.id,y)-bond(s,p.id,x)).slice(0,6);
+ const myRel=showBond(bond(s,p.id,coach));
  const ctText=a?.leaveAtEnd?'已定季末离队（谈话确定）':retiring(s,p)||retiring({season:s.season+1},p)?'本季退役':a?.until<=s.season?'合同年（第 '+a.until+' 季到期）':'合同至第 '+a.until+' 季';
- return '<div class="connections"><span>与你（−2 ～ +2） <b>'+showBond(bond(s,p.id,coach))+'</b></span>'+known.map(uid=>'<span>'+reportLink(s,uid)+' '+showBond(bond(s,p.id,uid))+'</span>').join('')+'</div>'+
- (a?.club===s.club?'<small>效力 '+(s.season-a.since+1)+' 季 · 队内好友 '+friends(s,p.id).length+' 人 · '+ctText+'</small>'+contractBadge(s,p):'');
+ return '<div class="connections"><span>与你（−2 ～ +2） <b>'+(myRel>0?'+':'')+myRel+'</b></span>'+allPlayers.map(uid=>'<span>'+reportLink(s,uid)+' '+(showBond(bond(s,p.id,uid))>0?'+':'')+showBond(bond(s,p.id,uid))+'</span>').join('')+'</div>'+
+ (a?.club===s.club?'<small>效力 '+(s.season-a.since+1)+' 季 · 队内好友 '+friends(s,p.id).length+' 人 · '+ctText+'</small>'+contractBadge(s,p):'<small>'+esc(CLUBS[a?.club]||'自由球员')+' · '+ctText+'</small>'+jianghuBadges(s,p.id));
 }
 const PREF_LABELS=['传球 / 带球','稳健 / 冒险','传球 / 射门','留守 / 前插','站位 / 上抢','内收 / 拉边','自主 / 服从','谨慎 / 凶狠'];
 const isWatched=(s,id)=>(s.draftWatch||[]).includes(id);
@@ -105,7 +117,8 @@ function list(s,ids,state,selectId,mode){
   const goalTag=goalGrp>=0&&group(p)===goalGrp&&(mode==='market'||mode==='youth'||mode==='draft')?' · ★补强目标':'';
   const caps=youthCapsText(s,p);
   const tag=(mode==='youth'||mode==='draft'?originLabel(p)+(caps?' · 应急出场':''):(CLUBS[c]||'自由球员'))+goalTag;
-  return '<button class="pick-row '+(id===selectId?'chosen':'')+'" data-do="target/'+id+'">'+head(p)+'<span><b>'+star+esc(p.name)+'</b><small>'+esc(p.primaryPos)+' · '+years(s,p)+' 岁</small></span><span>'+esc(tag)+'</span><strong>'+rating(p)+'</strong></button>';
+  const jh=mode==='market'?jianghuBadges(s,id):'';
+  return '<button class="pick-row '+(id===selectId?'chosen':'')+'" data-do="target/'+id+'">'+head(p)+'<span><b>'+star+esc(p.name)+jh+'</b><small>'+esc(p.primaryPos)+' · '+years(s,p)+' 岁</small></span><span>'+esc(tag)+'</span><strong>'+rating(p)+'</strong></button>';
  }).join('')+'</div>';
 }
 const filters=(state,goalie,draft=false)=>goalie?'':select('marketPos',{'-1':'全部位置',1:'后卫',2:'中场',3:'前锋',...(draft?{}:{0:'门将'})},state.pos);
@@ -157,47 +170,75 @@ export function marketView(s,state){
  const pool=[...free,...s.world.clubs.flatMap(x=>x===t?[]:x.shirts)].filter(id=>!retiring(s,s.world.people[id]));
  const goal=s.life?.recruitGoal&&!s.life.recruitGoal.fulfilled?s.life.recruitGoal:null;
  const goalGrp=goal?goal.group:-1;
+ const warmSet=new Set(pool.filter(id=>showBond(bond(s,id,s.world.managerId))!==0||isFormerPlayer(s,id)));
  const sortedAll=pool.slice().sort((a,b)=>{
   const ga=goalGrp>=0&&group(s.world.people[a])===goalGrp?1:0;
   const gb=goalGrp>=0&&group(s.world.people[b])===goalGrp?1:0;
   return (gb-ga)||rating(s.world.people[b])-rating(s.world.people[a]);
  });
- const ids=(state.filter===1?sortedAll.filter(id=>free.includes(id)):state.filter===2?sortedAll.filter(id=>!free.includes(id)):sortedAll).filter(id=>state.pos<0||group(s.world.people[id])===state.pos);
+ const base=state.filter===1?sortedAll.filter(id=>free.includes(id)):state.filter===2?sortedAll.filter(id=>!free.includes(id)):state.filter===3?sortedAll.filter(id=>warmSet.has(id)):sortedAll;
+ const ids=base.filter(id=>state.pos<0||group(s.world.people[id])===state.pos);
  if(state.uid&&pool.includes(state.uid)&&!ids.includes(state.uid))ids.unshift(state.uid);
- const id=ids.includes(state.uid)?state.uid:ids[0],p=s.world.people[id];
+ const id=ids.includes(state.uid)?state.uid:ids[0],p=id?s.world.people[id]:null;
  const options=p?roster(s).filter(x=>(group(x)===0)===(group(p)===0)).sort((a,b)=>rating(a)-rating(b)):[];
  const out=options.find(x=>x.id===state.out)||options[0];
  const goalBanner=goal?'<p class="gold">★ 当前队内补强承诺：<b>'+esc(goal.posLabel)+'</b>（'+esc(goal.askedByName)+'建言，已为你置顶高亮）</p>':'';
- return '<div class="cols"><div>'+card('全联盟球员名单（已公开全部 '+pool.length+' 人）',goalBanner+'<div class="actions">'+select('marketFilter',['全部球员 · '+pool.length+' 人','自由市场','其他俱乐部'],state.filter>2?0:state.filter)+filters(state,false)+'</div>'+list(s,ids,state,id,'market'),marketOpen(s)?'窗口已开':'暂时关窗')+'</div><div>'+
- card('引援意向',p?who(s,p)+signed(p)+attributes(p)+relationships(s,p)+'<p>若签下他，让谁离开 18 人名单？</p>'+select('out',Object.fromEntries(options.map(x=>[x.id,x.name+' · '+x.primaryPos+' · '+rating(x)])),out.id)+'<p>'+reportLink(s,out.id)+' 的档案可供比较。费用和薪水由董事会决定。</p>'+btn('intent/buy/'+id+'/'+out.id,'向董事会推荐','primary',marketOpen(s)?'':'disabled'):'<p>此位置暂无人选。</p>')+
- card('本年剩余预算 · '+money(budget(s)),'<p>季前和第九轮结束后可办理转会。全部球员真实属性直接公开，无需球探等待。威望点能提高董事会支持力度。</p>')+'</div></div>';
+ const filterOpts={0:'全部球员 · '+pool.length+' 人',1:'自由市场',2:'其他俱乐部',3:'★ 与我有交情 / 旧部 · '+warmSet.size+' 人'};
+ return '<div class="cols"><div>'+card('全联盟球员名单（已公开全部 '+pool.length+' 人）',goalBanner+'<div class="actions">'+select('marketFilter',filterOpts,state.filter>3?0:state.filter)+filters(state,false)+'</div>'+(ids.length?list(s,ids,state,id,'market'):'<p>当前筛选下暂无球员。</p>'),marketOpen(s)?'窗口已开':'暂时关窗')+'</div><div>'+
+ card('引援意向',p?who(s,p)+signed(p)+attributes(p)+relationships(s,p)+'<p>若签下他，让谁离开 18 人名单？</p>'+select('out',Object.fromEntries(options.map(x=>[x.id,x.name+' · '+x.primaryPos+' · '+rating(x)])),out.id)+'<p>'+reportLink(s,out.id)+' 的档案可供比较。三道关（董事会/卖方/球员意愿）将在提交时明牌显示。</p>'+btn('intent/buy/'+id+'/'+out.id,'向董事会推荐','primary',marketOpen(s)?'':'disabled'):'<p>此筛选条件暂无人选。</p>')+
+ card('本季剩余活钱 · '+money(budget(s)),'<p>季前和第九轮结束后可办理转会。全联盟球员属性公开，与你有交情的球员愿降薪来投。投入威望点可说服董事会提高报价全力攻关。</p>')+'</div></div>';
 }
 const actions={keep:'留住',sell:'送走',buy:'引进',upgrade:'聘请更强的人接替',replace:'更换',retain:'留任'};
+export function offerSummaryText(q){
+ if(!q||q.reason)return '';
+ const parts=[];
+ if(q.offerFee>0)parts.push('报价转会费 '+money(q.offerFee));
+ if(q.offerWage>0)parts.push('周薪 '+money(q.offerWage)+(q.rel>=1&&q.offerWage<q.baseWage?'（交情降薪）':''));
+ if(q.totalCost>0)parts.push('占用本季活钱 '+money(q.totalCost));
+ else if(q.wageSaved>0)parts.push('预计释放活钱 '+money(q.wageSaved));
+ return parts.join(' · ');
+}
 export function petition(s,action,id,out,points=0){
  const q=preview(s,action,id,points,out),p=s.world.people[id];
- return '<div class="line"><small>提交董事会</small>'+btn('close','取消 ×')+'</div><h2>'+actions[action]+' '+esc(p.name)+'</h2>'+
+ const gateHtml=(label,pct,elId)=>pct==null?'':'<div class="gate-row"><span>'+label+'</span><b id="'+elId+'">'+Math.round(pct*100)+'%</b></div>';
+ return '<div class="line"><small>提交董事会 · 方式 A 威望攻关</small>'+btn('close','取消 ×')+'</div><h2>'+actions[action]+' '+esc(p.name)+'</h2>'+
  (out?'<p>成功后，'+peopleName(s,out)+' 将离队。</p>':'')+
- (q.reason?'<p>'+esc(q.reason)+'</p>':'<p>投入本季威望点　<b id="points-label">'+fmt(points)+'</b> / '+fmt(s.points)+'</p><input id="points" aria-label="投入威望点" type="range" min="0" max="'+s.points+'" value="'+points+'" '+(s.points?'':'disabled')+'>'+
- '<div class="line"><span>不使用</span><span id="support">董事会支持 '+Math.round(q.priority*100)+'%</span></div>'+
- '<p>提交即消耗，失败也不退。长期威望不变。预算剩余 '+money(budget(s))+'。</p>'+
- btn('send/'+action+'/'+id+'/'+out,'确认提交','primary'));
+ (q.reason?'<p class="warn">'+esc(q.reason)+'</p>':
+ '<div class="gate-grid">'+gateHtml('① 自家董事会支持度',q.boardChance,'gate-board')+gateHtml('② 卖方放人意愿',q.sellerChance,'gate-seller')+gateHtml('③ 球员本人意愿',q.playerChance,'gate-player')+'</div>'+
+ '<p id="offer-detail">'+esc(offerSummaryText(q))+'</p>'+
+ '<p>投入本季威望点　<b id="points-label">'+fmt(points)+'</b> / '+fmt(s.points)+'</p>'+
+ '<input id="points" aria-label="投入威望点" type="range" min="0" max="'+s.points+'" value="'+points+'" '+(s.points?'':'disabled')+'>'+
+ '<div class="line"><span>0 点（常规推荐）</span><span>重注砸点（说服董事会溢价强砸）</span></div>'+
+ '<p>提交即消耗威望点（失败不退），长期威望不变。本季剩余活钱 '+money(budget(s))+'。</p>'+
+ btn('send/'+action+'/'+id+'/'+out,'确认提交申请','primary'));
 }
 export function board(s){
- const t=club(s),trust=s.manager.trust??65;
- const trustTag=trust>=75?'稳固':trust>=45?'正常':trust>=25?'警戒':'危急';
- return '<div class="metrics">'+[['赛季目标','前 '+t.target+' 名'],['董事会信任',trust+' / 100 · '+trustTag],['本季威望点',fmt(s.points)+' / '+fmt(s.allowance)],['可用预算',money(budget(s))]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
+ const t=club(s),heat=t.fanHeat??60,stars='★'.repeat(clamp(Math.round(heat/20),1,5));
+ const sp=SPONSORS[t.sponsor];
+ return '<div class="metrics">'+[['球市商业热度',stars+' · '+heat],['本季总经费盘子',money(t.pool||t.balance)],['18人全季总薪资','-'+money(t.wageBill||0)],['剩余可支配活钱',money(budget(s))]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
  '<div class="cols"><div>'+card('俱乐部职员',t.staff.map((m,i)=>'<article><small>'+staffRoles[i][0]+'　 /　水平 '+m.level+'</small><h3>'+esc(m.name)+'</h3><p>'+staffRoles[i][1]+'</p><div class="actions">'+btn('intent/upgrade/'+m.id,'要求升级')+btn('intent/replace/'+m.id,'不想合作')+btn('intent/retain/'+m.id,'希望留任')+'</div></article>').join(''))+'</div><div>'+
- card('你的决定权','<p>当前长期威望 '+fmt(s.manager.prestige)+'。在球队页点名留人或送走球员，在引援页推荐人选。每个请求都可以投入 0 到全部剩余威望点。长期威望靠重要成就提高，在新赛季换成等额点数，不结转。</p><p>季初选择更高目标可获得更多预算与奖金，但未达标时信任扣分更重；连续大幅不达标或信任跌至 20 以下将面临下课换队。董事会同意升级后，一定会找来水平更高的职员。</p><div class="actions">'+btn('go/team','球队')+btn('go/market','引援')+'</div>')+
- card('董事会答复',s.requests.slice().reverse().map(q=>'<article><small>'+dateLabel(s,q.day)+' · '+fmt(q.points)+' 点</small><h4>'+esc(q.title)+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>尚未提交申请</p>')+'</div></div>';
+ card('俱乐部经营与年度经费','<p>本季常规目标：联赛前 <b>'+t.target+'</b> 名（上季考核拨款系数 <b>'+(t.boardFactor||100)+'%</b>）。长期威望 <b>'+fmt(s.manager.prestige)+'</b>，本季威望点 <b>'+fmt(s.points)+' / '+fmt(s.allowance)+'</b>。</p>'+
+ '<p>年度赞助商：<b>'+esc(sp?sp.label:'待签约')+'</b>（本季已到账 '+money(t.sponsorEarned||0)+'）。</p>'+
+ '<p>每季经费按「球市热度 × 考核系数 + 赞助 − 18 人全季薪资」自动刷新，<b>不跨季积攒</b>。送走高薪冗员或凭交情降薪签人可立即腾出活钱；未达标绝不下课，只会让下季经费收紧。</p>'+
+ '<div class="rep-pills"><small>江湖口碑：</small>'+repLabels(s).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
+ '<div class="actions">'+btn('go/team','球队')+btn('go/market','引援')+'</div>')+
+ card('本季经费与董事会记录',s.requests.slice().reverse().map(q=>'<article><small>'+dateLabel(s,q.day)+' · '+fmt(q.points)+' 点'+(q.amount?' · '+money(q.amount):'')+'</small><h4>'+esc(q.title)+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>尚未提交申请</p>')+'</div></div>';
 }
 export function honours(s){
  const c=s.manager,stints=c.stints||[];
  const fromNow=stints.length?stints.at(-1).to+1:1;
- const stintRows=['<article><small>第 '+fromNow+' 季起 · 执教中</small><h4>'+CLUBS[s.club]+'</h4><p>当前董事会信任 '+(c.trust??65)+' / 100</p></article>',...stints.slice().reverse().map(x=>'<article><small>第 '+x.from+'–'+x.to+' 季</small><h4>'+CLUBS[x.club]+'</h4><p>'+esc(x.reason)+'</p></article>')].join('');
+ const stintRows=['<article><small>第 '+fromNow+' 季起 · 执教中</small><h4>'+CLUBS[s.club]+'</h4><p>当前球市热度 '+(club(s).fanHeat??60)+'</p></article>',...stints.slice().reverse().map(x=>'<article><small>第 '+x.from+'–'+x.to+' 季</small><h4>'+CLUBS[x.club]+'</h4><p>'+esc(x.reason)+'</p></article>')].join('');
  return '<div class="cols"><div>'+card('执教履历 · 威望 '+fmt(c.prestige),c.journal.slice().reverse().map(q=>'<article><small>第 '+q.season+' 季</small><h4>'+esc(events[q.id]?.[0])+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>重要时刻会记在这里。</p>')+'</div><div>'+card('执教足迹',stintRows)+card('首次达成奖励','<p>每项自动奖励一次。长期威望最高 10.0。赛季中获得的威望会计入下季额度。</p>'+Object.entries(events).map(([id,[title,n]])=>'<p>'+title+'　'+(c.awards.some(a=>a.id===id)?'已获得':'+'+fmt(n))+'</p>').join(''))+'</div></div>';
 }
 export function logView(s,state){
- return card('足坛动态',s.news.filter(v=>state.newsClub<0||state.newsClub===v.c).map(v=>'<article><small>'+dateLabel(s,v.day)+' · '+CLUBS[v.c]+' · '+esc(v.what)+'</small><h4>'+(v.uid&&s.world.people[v.uid]?.attributes?reportLink(s,v.uid):esc(v.name))+'</h4>'+esc(v.detail)+'</article>').join('')||'<p>暂无消息</p>',select('newsClub',{'-1':'全部球队',...CLUBS},state.newsClub));
+ const buzz=(s.buzz||[]).map(b=>{
+  const p=b.uid?s.world.people[b.uid]:null;
+  const av=p?.portrait?'<canvas class="saka-avatar" width="112" height="112" data-head="'+esc(p.portrait)+'" aria-hidden="true"></canvas>':'<span class="saka-avatar-fallback '+(b.kind==='media'?'staff':'fan')+'" aria-hidden="true">'+(b.kind==='media'?'媒':'圈')+'</span>';
+  const authorHtml=p?.attributes?btn('scout/'+b.uid,esc(b.author),'link'):'<b>'+esc(b.author)+'</b>';
+  return '<div class="buzz-item">'+av+'<div class="buzz-body"><div class="buzz-head">'+authorHtml+'<small>'+dateLabel(s,b.day).slice(5)+' · '+esc(b.tag)+'</small></div><p>'+esc(b.text)+'</p></div></div>';
+ }).join('');
+ return card('球圈热议 · 媒体与球员社媒','<div class="rep-pills"><small>江湖口碑：</small>'+repLabels(s).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+(buzz?'<div class="buzz-list">'+buzz+'</div>':'<p>首轮赛后将刷出媒体锐评与外队球员社媒动态。</p>'))+
+ card('足坛官方动态',s.news.filter(v=>state.newsClub<0||state.newsClub===v.c).map(v=>'<article><small>'+dateLabel(s,v.day)+' · '+CLUBS[v.c]+' · '+esc(v.what)+'</small><h4>'+(v.uid&&s.world.people[v.uid]?.attributes?reportLink(s,v.uid):esc(v.name))+'</h4>'+esc(v.detail)+'</article>').join('')||'<p>暂无消息</p>',select('newsClub',{'-1':'全部球队',...CLUBS},state.newsClub));
 }
 export function desk(s){
  const t=club(s),q=s.arcs.find(q=>!q.done);

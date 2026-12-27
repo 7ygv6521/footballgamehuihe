@@ -3,7 +3,7 @@ import {exportHistory} from './life-view.js';
 import {suggestion} from './retention.js';
 import {request,marketOpen,preview} from './deals.js';
 import {fmt} from './honours.js';
-import {petition} from './studio.js';
+import {petition,offerSummaryText} from './studio.js';
 import {toggleDraftWatch} from './director.js';
 import {setFocusTraining} from './talent.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
@@ -198,8 +198,12 @@ app.addEventListener('click',e=>{
    d.innerHTML=petition(s,a,value,out);d.showModal();
    const input=d.querySelector('#points');
    if(input)input.oninput=()=>{
-    d.querySelector('#points-label').textContent=fmt(+input.value);
-    d.querySelector('#support').textContent='董事会支持 '+Math.round(preview(s,a,value,+input.value,out).priority*100)+'%';
+    const pts=+input.value,q=preview(s,a,value,pts,out);
+    d.querySelector('#points-label').textContent=fmt(pts);
+    if(q.boardChance!=null&&d.querySelector('#gate-board'))d.querySelector('#gate-board').textContent=Math.round(q.boardChance*100)+'%';
+    if(q.sellerChance!=null&&d.querySelector('#gate-seller'))d.querySelector('#gate-seller').textContent=Math.round(q.sellerChance*100)+'%';
+    if(q.playerChance!=null&&d.querySelector('#gate-player'))d.querySelector('#gate-player').textContent=Math.round(q.playerChance*100)+'%';
+    if(d.querySelector('#offer-detail'))d.querySelector('#offer-detail').textContent=offerSummaryText(q);
    };
    return;
   }
@@ -267,14 +271,10 @@ app.addEventListener('click',e=>{
   }
   if(cmd==='simulate'){await simulate();return}
   if(cmd==='focusSet'){
-   const track=document.querySelector('#focus-track')?.value;
+   if(!confirm('消耗 160 万当季活钱，将该球员列为本季重点培养（本季锁定，不可撤回）。确认开启吗？'))return;
    let msg='';
-   await commit(l=>{const r=setFocusTraining(l,a,track);if(!r.ok)throw Error(r.reason);msg=r.reason});
-   tell(msg||'已更新重点培养设置');render();return;
-  }
-  if(cmd==='focusClear'){
-   await commit(l=>setFocusTraining(l,a,null));
-   tell('已移出重点培养名单');render();return;
+   await commit(l=>{const r=setFocusTraining(l,a);if(!r.ok)throw Error(r.reason);msg=r.reason});
+   tell(msg||'已开启重点培养');render();return;
   }
   if(cmd==='nextClub'){
    const targetClub=Number(a);
@@ -284,8 +284,7 @@ app.addEventListener('click',e=>{
    pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
   }
   if(cmd==='next'){
-   if(s.offseason?.status==='fired')throw Error('董事会已解除合同，请先从邀约中选择新下家');
-   if(!confirm('董事会将自动协商续约，离队空缺通过选秀补齐。本季未用的威望点不结转。继续吗？'))return;
+   if(!confirm('董事会将自动协商续约，离队空缺通过选秀补齐，新赛季经费将重新核发（不跨季积攒）。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
    pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
   }

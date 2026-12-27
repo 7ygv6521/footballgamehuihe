@@ -3,7 +3,7 @@ import {seasonEnd,teamCare} from './people.js';
 
 import {beginCareer,experience,closeRound} from './director.js';
 import {waiting,restoreCover} from './calendar.js';
-import {refreshGoals,openYear,afterGame,matchDay,ban,banById,availableEnergy,availableEnergyById,promptSeasonGoal} from './calendar.js';
+import {refreshGoals,openYear,afterGame,matchDay,ban,banById,availableEnergy,availableEnergyById,promptSeasonSponsor} from './calendar.js';
 export {matchDay,ban,banById,availableEnergy,availableEnergyById};
 import {buildWorld,isKeeper,personId,shirtOf,strength,seeded} from './world.js';
 import {profile} from '../coach/policy.js';
@@ -50,33 +50,20 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
     oldTeam.boss=repId;
     newTeam.boss=managerId;
     world.contracts[managerId]={club,wageK:0,job:'coach'};
-    const switchReason=previous.offseason?.status==='fired'?'董事会解雇换队':'接受执教邀约跳槽';
     const fromYear=manager.stints.length?manager.stints.at(-1).to+1:1;
-    manager.stints.push({club:oldClub,from:fromYear,to:previous.season,reason:switchReason});
-    manager.trust=65;manager.failStreak=0;
+    manager.stints.push({club:oldClub,from:fromYear,to:previous.season,reason:'接受执教邀约换队'});
     world.changes=(world.changes||[]).concat([
       {season:previous.season,c:oldClub,prior:managerId,name:world.people[managerId].name,detail:oldTeam.name+' 由'+repName+'接任主帅'},
       {season:previous.season,c:club,prior:displacedId,name:displaced?.name||'',detail:newTeam.name+' 签约'+world.people[managerId].name},
     ]).slice(-30);
-  }else if(previous&&previous.offseason?.status==='fired'){
-    manager.trust=50;manager.failStreak=0;
   }
-  const focusTraining={};
-  if(previous&&!switched&&previous.focusTraining){
-    const curShirts=new Set(world.clubs[club].shirts);
-    for(const [uid,cfg] of Object.entries(previous.focusTraining)){
-      if(curShirts.has(uid)&&cfg?.track)focusTraining[uid]={track:cfg.track,apps:0,gains:0};
-    }
-  }
-  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager,season:(previous?.season||0)+1,club,weeks,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining,offseason:null,
+  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager,season:(previous?.season||0)+1,club,weeks,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,offseason:null,
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
   if(previous?.life)s.life=structuredClone(previous.life);
   openYear(s);refreshGoals(s);beginCareer(s,previous);
-  const validShirts=new Set(s.world.clubs[club].shirts);
-  for(const uid of Object.keys(s.focusTraining))if(!validShirts.has(uid))delete s.focusTraining[uid];
   s.strength=CLUBS.map((_,i)=>strength(s,i));
-  if(!s.draft.active)promptSeasonGoal(s);
+  if(!s.draft.active)promptSeasonSponsor(s);
   return s;
 }
 export const label=w=>w.kind==='cup'?CUP[w.round]:'联赛第 '+w.round+' 轮';
