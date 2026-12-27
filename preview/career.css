@@ -295,6 +295,10 @@ body:has(.working.small) main{padding-bottom:86px}
 .life-delta{display:inline-flex;align-items:center;gap:4px;background:#284635;padding:4px 10px;margin:2px 4px 2px 0;border-radius:7px;font-size:12px;font-weight:600;color:#dcf8bb}
 .life-delta.good{background:#1c3d2c;color:#caf87d}
 .life-delta.bad{background:#3b1f1e;color:#ffb0ac}
+.life-delta.mech{background:#2d2618;color:#f0cf86}
 .saka-deltas .life-delta{margin:0}
+.contract-badge{display:inline-block;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:600;margin-left:4px;vertical-align:middle}
+.contract-badge.leave{background:#3b1f1e;color:#ffb0ac}
+.contract-badge.exp{background:#2d2618;color:#f0cf86}
 .life-log>details{padding:14px 0;border-top:1px solid var(--edge)}.life-log summary small{display:inline-block;margin-right:16px}
 @media(max-width:650px){.life-bar button{width:100%}.life-log summary small{display:block}#life-scene .saka-modal{padding:15px;gap:11px}.saka-bubble{max-width:84%;font-size:13.5px}#life-scene .saka-choice-btn{font-size:13.5px;padding:10px 12px}}

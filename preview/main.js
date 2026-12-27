@@ -9758,7 +9758,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v6.7", recordFormat: 54, directory: "game-v6-7-world", previousDirectory: "game-v5-68-coach", preview: !1 });
+var RELEASE = Object.freeze({ gameVersion: "v6.8", recordFormat: 54, directory: "game-v6-8-events", previousDirectory: "game-v6-7-world", preview: !1 });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {
@@ -19939,6 +19939,10 @@ function random(s, key14) {
 function note(s, code, title, body, choices = null, meta = {}) {
   s.inbox.some((m) => m.id === code) || s.inbox.unshift({ day: s.day, id: code, title, body, choices, read: !1, ...meta });
 }
+function pay(t, day, reason, amount) {
+  if (!Number.isInteger(amount)) throw Error("\u65E0\u6548\u91D1\u989D");
+  t.balance += amount, t.ledger.push({ day, reason, amount });
+}
 function eventLog(s, c, what, uid, detail) {
   s.news.unshift({ day: s.day, c, what, uid, detail, name: s.world.people[uid]?.name || "" });
 }
@@ -20026,10 +20030,26 @@ function rel5(s, a, b2) {
 function pName(s, id6) {
   return s.world.people[id6]?.name || id6;
 }
+function slotLineGroup(formationIdx, slotIdx) {
+  let role = PLAYER_DATA.formations[formationIdx]?.roles?.[slotIdx] || "";
+  return /门将/.test(role) ? 0 : /后卫|中卫/.test(role) ? 1 : /翼卫|后腰|中场|前卫|前腰/.test(role) ? 2 : /锋/.test(role) ? 3 : 2;
+}
+function shiftEnergy(s, uid, delta2) {
+  if (!uid || !delta2) return;
+  let cur = availableEnergyById(s, null, uid);
+  (s.energy ??= {})[uid] = { day: s.day, value: clamp41(Math.round(cur + delta2), 10, 100) };
+}
+function recordClubCash(s, reason, amount) {
+  let t = s.world.clubs[s.club];
+  !t || !Number.isInteger(amount) || amount === 0 || pay(t, s.day, reason, amount);
+}
+function addMech(e, label2, tone = "neutral") {
+  !e || !label2 || (e.mechNotes ??= []).push({ label: label2, tone });
+}
 function shiftRel(L, s, e, a, b2, delta2) {
   if (!a || !b2 || a === b2 || !delta2) return;
   let was = rel5(s, a, b2), now = clamp41(was + delta2, -2, 2);
-  now !== was && (link(s, a, b2, now * 20 + 50 - bond(s, a, b2), e.title), e.effects.push({ a, b: b2, aName: pName(s, a), bName: pName(s, b2), was, now }));
+  now !== was && (link(s, a, b2, now * 20 + 50 - bond(s, a, b2), e.title), (e.effects ??= []).push({ a, b: b2, aName: pName(s, a), bName: pName(s, b2), was, now }));
 }
 function createAgendaLife() {
   return {
@@ -20085,7 +20105,7 @@ function ensureStaffEntities(s, L) {
   if (L)
     for (let id6 of [...t.shirts, ...t.youth || [], t.boss, ...t.staff.map((x) => x.id), boardId, fanId]) {
       let p4 = s.world.people[id6];
-      p4 && (L.people[id6] = { name: p4.name });
+      p4 && (L.people[id6] = { ...L.people[id6] || {}, name: p4.name });
     }
   return staff;
 }
@@ -20122,10 +20142,41 @@ function startSeasonLife(L, s) {
       let dest = s.world.clubs.find((t) => t.shirts.includes(e.a)), ct = s.world.contracts[e.a];
       e.follow = dest?.id === c ? `\u65B0\u5B63\u7559\u961F\uFF0C\u5408\u540C\u5EF6\u81F3\u7B2C ${ct?.until ?? s.season} \u5B63\u3002` : dest ? `\u5B63\u672B\u79BB\u961F\uFF0C\u5DF2\u52A0\u76DF${dest.name}\u3002` : "\u5B63\u672B\u79BB\u961F\uFF0C\u6682\u79BB\u8054\u8D5B\u4E00\u7EBF\u961F\u3002", e.followSeason = s.season;
     }
+  if (L.recruitGoal && !L.recruitGoal.fulfilled && s.season > L.recruitGoal.startSeason) {
+    let goal = L.recruitGoal, ev = L.history[goal.eventId - 1];
+    if (ids.includes(goal.askedBy)) {
+      let boss = s.world.clubs[c].boss;
+      shiftRel(L, s, ev || { title: "\u5F15\u63F4\u627F\u8BFA\u5931\u7EA6", effects: [] }, goal.askedBy, boss, -1), addLedger(L, goal.askedBy, {
+        year: s.season,
+        day: 0,
+        tag: "broken_promise",
+        who: boss,
+        detail: `\u627F\u8BFA\u8865\u5F3A${goal.posLabel}\u5374\u6574\u4E2A\u4F11\u8D5B\u671F\u4E00\u5175\u672A\u8865`,
+        eventId: goal.eventId
+      }), ev && (ev.follow = `\u6574\u4E2A\u4F11\u8D5B\u671F\u672A\u8865\u8FDB${goal.posLabel}\uFF0C${goal.askedByName}\u8BB0\u4E0B\u4E86\u8FD9\u7B14\u5931\u7EA6\u65E7\u8D26\u3002`, ev.followSeason = s.season, L.badges.includes(ev.id) || L.badges.push(ev.id));
+    }
+    L.recruitGoal = null;
+  }
   for (let e of L.history)
     s.season - e.year > 10 && !e.compacted && (e.compacted = !0, e.lines = e.lines.slice(0, 1), delete e.choiceCodes, delete e.payload, e.choices?.length && (e.choices = []));
   for (let pid4 of Object.keys(L.ledger))
     s.world.people[pid4] || delete L.ledger[pid4];
+}
+function onClubSignedPlayer(L, s, uid) {
+  if (!L || !L.recruitGoal || L.recruitGoal.fulfilled || !uid) return !1;
+  let p4 = s.world.people[uid];
+  if (!p4 || group2(p4) !== L.recruitGoal.group) return !1;
+  let goal = L.recruitGoal;
+  goal.fulfilled = !0;
+  let ev = L.history[goal.eventId - 1], boss = s.world.clubs[s.club]?.boss;
+  return s.world.clubs[s.club]?.shirts.includes(goal.askedBy) && (shiftRel(L, s, ev || { title: "\u5151\u73B0\u5F15\u63F4\u627F\u8BFA", effects: [] }, goal.askedBy, boss, 1), addLedger(L, goal.askedBy, {
+    year: s.season,
+    day: Math.max(0, s.day),
+    tag: "kept_promise",
+    who: boss,
+    detail: `\u7B2C ${s.season} \u5B63\u8865\u8FDB${goal.posLabel}\u65B0\u63F4${p4.name}\uFF0C\u5151\u73B0\u5F15\u63F4\u627F\u8BFA`,
+    eventId: goal.eventId
+  })), ev && (ev.follow = `\u5DF2\u8865\u8FDB${goal.posLabel}\u65B0\u63F4 ${p4.name}\uFF0C\u5151\u73B0\u5F15\u63F4\u627F\u8BFA\uFF01`, ev.followDay = Math.max(0, s.day), addMech(ev, `\u5DF2\u8865\u5F3A${goal.posLabel}\uFF1A${p4.name}`, "good"), L.badges.includes(ev.id) || L.badges.push(ev.id)), L.recruitGoal = null, !0;
 }
 function endSeasonLife(L, s) {
   for (let ag of L.agendas || [])
@@ -20146,11 +20197,21 @@ function onBeforeMatch(L, s, w, f3) {
   if (f3.home !== c && f3.away !== c) return;
   let ids = s.world.clubs[c].shirts;
   L.currentElig = Object.fromEntries(ids.map((id6) => [id6, !banById(s, w.kind, id6)]));
+  let activeSetup = (s.matchday?.key === w.kind + "-" + w.round ? s.matchday : s.plan) || { formation: 0, starters: [] }, regularStarters = s.plan?.starters || [], regularEligible = regularStarters.filter((id6) => !banById(s, w.kind, id6));
+  L.currentMatchSetup = {
+    kind: w.kind,
+    fixtureId: f3.id,
+    formation: activeSetup.formation ?? 0,
+    starters: [...activeSetup.starters || []],
+    regularStarters: [...regularStarters],
+    regularEligibleCount: regularEligible.length,
+    regularEligibleIds: regularEligible
+  };
 }
 function onAfterMatch(L, s, w, f3, rows) {
   let c = s.club;
   if (f3.home !== c && f3.away !== c) return;
-  let day = matchDay(w), oppId = f3.home === c ? f3.away : f3.home, oppName = s.world.clubs[oppId].name, gf = f3.home === c ? f3.result.home : f3.result.away, ga = f3.home === c ? f3.result.away : f3.result.home, playedRows = f3.lineups[c] || [], rank2 = rows ? rows.findIndex((r) => r.club === c) + 1 : 5;
+  let day = matchDay(w), oppId = f3.home === c ? f3.away : f3.home, oppName = s.world.clubs[oppId].name, gf = f3.home === c ? f3.result.home : f3.result.away, ga = f3.home === c ? f3.result.away : f3.result.home, playedRows = f3.lineups[c] || [], rank2 = rows ? rows.findIndex((r) => r.club === c) + 1 : 5, staff = ensureStaffEntities(s, L), coach = staff.coach, setup2 = L.currentMatchSetup?.fixtureId === f3.id ? L.currentMatchSetup : null;
   L.recentMatches.push({
     id: f3.id,
     day,
@@ -20181,26 +20242,26 @@ function onAfterMatch(L, s, w, f3, rows) {
       ag.done = !0;
       continue;
     }
-    let row5 = playedRows.find((r) => r[0] === ag.a), elig = L.currentElig?.[ag.a] ?? !0;
+    let row5 = playedRows.find((r) => r[0] === ag.a), elig = L.currentElig?.[ag.a] ?? !0, ev = L.history[ag.stage1EventId - 1];
     if (ag.type === "seat_fight" && ag.stage === 1 && ag.awaitingMatches > 0) {
       if (!elig) continue;
-      ag.checks.push({ day, opp: oppName, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0 }), ag.awaitingMatches--;
-      let ev = L.history[ag.stage1EventId - 1];
-      if (ag.policy === "promise" && row5)
-        ag.outcome = "kept", ag.settledDay = day, ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u5B9E\u9645\u767B\u573A\uFF0C\u6559\u7EC3\u5151\u73B0\u4E86\u51FA\u573A\u627F\u8BFA\u3002`, ev.followDay = day, pushBadge(ev.id), shiftRel(L, s, ev, ag.a, s.world.clubs[c].boss, 1)), repairLedger(L, ag.a, "broken_promise"), addLedger(L, ag.a, { year: s.season, day, tag: "kept_promise", who: ag.b, detail: `\u7B2C ${s.season} \u5B63\u6559\u7EC3\u627F\u8BFA\u4E24\u573A\u5185\u51FA\u573A\u5E76\u5151\u73B0`, eventId: ag.stage1EventId });
+      if (ag.checks.push({ day, opp: oppName, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0 }), ag.awaitingMatches--, ag.policy === "promise" && row5)
+        ag.outcome = "kept", ag.settledDay = day, ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u5B9E\u9645\u767B\u573A\uFF0C\u6559\u7EC3\u5151\u73B0\u4E86\u51FA\u573A\u627F\u8BFA\u3002`, ev.followDay = day, pushBadge(ev.id), shiftRel(L, s, ev, ag.a, coach, 1)), repairLedger(L, ag.a, "broken_promise"), addLedger(L, ag.a, { year: s.season, day, tag: "kept_promise", who: ag.b, detail: `\u7B2C ${s.season} \u5B63\u6559\u7EC3\u627F\u8BFA\u4E24\u573A\u5185\u51FA\u573A\u5E76\u5151\u73B0`, eventId: ag.stage1EventId });
       else if (ag.awaitingMatches === 0)
         if (ag.policy === "promise")
-          ag.outcome = "broken", ag.settledDay = day, ev && (ev.follow = `\u7EA6\u5B9A\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\u7ED3\u675F\uFF08\u672B\u6218\u5BF9${oppName}\uFF09\uFF0C${pName(s, ag.a)}\u5747\u672A\u767B\u573A\u2014\u2014\u6559\u7EC3\u5931\u7EA6\u3002`, ev.followDay = day, pushBadge(ev.id), shiftRel(L, s, ev, ag.a, s.world.clubs[c].boss, -1)), addLedger(L, ag.a, { year: s.season, day, tag: "broken_promise", who: ag.b, detail: `\u7B2C ${s.season} \u5B63\u627F\u8BFA\u4E24\u573A\u5185\u51FA\u573A\u5374\u8FDE\u5750\u677F\u51F3\uFF08\u5931\u7EA6\uFF09`, eventId: ag.stage1EventId });
+          ag.outcome = "broken", ag.settledDay = day, ev && (ev.follow = `\u7EA6\u5B9A\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\u7ED3\u675F\uFF08\u672B\u6218\u5BF9${oppName}\uFF09\uFF0C${pName(s, ag.a)}\u5747\u672A\u767B\u573A\u2014\u2014\u6559\u7EC3\u5931\u7EA6\u3002`, ev.followDay = day, pushBadge(ev.id), shiftRel(L, s, ev, ag.a, coach, -1)), addLedger(L, ag.a, { year: s.season, day, tag: "broken_promise", who: ag.b, detail: `\u7B2C ${s.season} \u5B63\u627F\u8BFA\u4E24\u573A\u5185\u51FA\u573A\u5374\u8FDE\u5750\u677F\u51F3\uFF08\u5931\u7EA6\uFF09`, eventId: ag.stage1EventId });
         else {
           let playedCount = ag.checks.filter((x) => x.played).length;
           ag.outcome = playedCount > 0 ? "earned_minute" : "still_benched", ag.settledDay = day, ev && (ev.follow = `\u968F\u540E\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\uFF08\u81F3\u5BF9${oppName}\uFF09\uFF0C${pName(s, ag.a)}\u5B9E\u9645\u51FA\u573A ${playedCount} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
         }
     } else if (ag.type === "staff_clash" && ag.stage === 1 && ag.awaitingMatches > 0) {
-      if (ag.checks.push({ day, opp: oppName, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0, gf, ga }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
-        ag.settledDay = day;
-        let good = row5 && (row5[1] > 0 || row5[2] > 0 || group2(s.world.people[ag.a]) <= 1 && ga === 0 || gf > ga);
-        ag.outcome = row5 ? good ? "player_proved" : "staff_proved" : "sat_out";
-      }
+      if (ag.checks.push({ day, opp: oppName, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0, gf, ga }), ag.awaitingMatches--, ag.awaitingMatches === 0)
+        if (ag.settledDay = day, ag.sub === "doctor" && ag.policy === "back_staff")
+          row5 ? (ag.outcome = "rest_breached", shiftRel(L, s, ev || { title: "\u8FDD\u80CC\u961F\u533B\u8F6E\u4F11", effects: [] }, staff.doctor, coach, -1), shiftEnergy(s, ag.a, -12), ev && (ev.follow = `\u7B54\u5E94\u961F\u533B\u8BA9${pName(s, ag.a)}\u8F6E\u4F11\u5374\u4ECD\u6D3E\u4E0A\u573A\uFF1A\u961F\u533B\u4E0D\u6EE1\uFF0C\u8D5B\u540E\u989D\u5916\u75B2\u52B3 -12% \u4F53\u80FD\u3002`, ev.followDay = day, addMech(ev, `${pName(s, ag.a)} \u989D\u5916\u75B2\u52B3 -12%`, "bad"), pushBadge(ev.id))) : (ag.outcome = "sat_out", shiftEnergy(s, ag.a, 15), ev && (ev.follow = `\u5BF9${oppName}\u6309\u961F\u533B\u5EFA\u8BAE\u8F6E\u4F11 1 \u573A\uFF0C${pName(s, ag.a)}\u4F53\u80FD\u6062\u590D +15%\u3002`, ev.followDay = day, addMech(ev, `${pName(s, ag.a)} \u4F53\u80FD +15%`, "good"), pushBadge(ev.id)));
+        else {
+          let good = row5 && (row5[1] > 0 || row5[2] > 0 || group2(s.world.people[ag.a]) <= 1 && ga === 0 || gf > ga);
+          ag.outcome = row5 ? good ? "player_proved" : "staff_proved" : "sat_out", ag.sub === "doctor" && ag.policy === "back_player" && ag.outcome === "staff_proved" && (shiftEnergy(s, ag.a, -8), ev && addMech(ev, `${pName(s, ag.a)} \u786C\u6491\u75B2\u52B3 -8%`, "bad"));
+        }
     } else if (ag.type === "recruit_push" && ag.stage === 1 && ag.awaitingMatches > 0) {
       let bRow = playedRows.find((r) => r[0] === ag.b);
       if (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, lost: gf < ga, bPlayed: !!bRow, bGoals: bRow?.[1] || 0, bAssists: bRow?.[2] || 0 }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
@@ -20212,29 +20273,36 @@ function onAfterMatch(L, s, w, f3, rows) {
       if (!row5) continue;
       ag.checks.push({ day, opp: oppName, goals: row5[1], assists: row5[2] }), ag.awaitingMatches--;
       let scored = row5[1] > 0, assisted = row5[2] > 0;
-      if (scored || ag.policy === "assist_metric" && assisted || ag.awaitingMatches === 0) {
-        ag.settledDay = day, ag.outcome = scored ? "scored" : ag.policy === "assist_metric" && assisted ? "assist_hit" : "still_dry";
-        let ev = L.history[ag.stage1EventId - 1];
-        ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u8FDB ${row5[1]} \u7403\u3001\u52A9\u653B ${row5[2]} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
-      }
+      (scored || ag.policy === "assist_metric" && assisted || ag.awaitingMatches === 0) && (ag.settledDay = day, ag.outcome = scored ? "scored" : ag.policy === "assist_metric" && assisted ? "assist_hit" : "still_dry", ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u8FDB ${row5[1]} \u7403\u3001\u52A9\u653B ${row5[2]} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id)));
     } else if (ag.type === "veteran_crossroad" && ag.stage === 1 && ag.awaitingMatches > 0) {
       let bRow = playedRows.find((r) => r[0] === ag.b);
       if (ag.checks.push({ day, opp: oppName, vetPlayed: !!row5, kidPlayed: !!bRow }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
         ag.settledDay = day;
         let kp = ag.checks.filter((x) => x.kidPlayed).length, vp = ag.checks.filter((x) => x.vetPlayed).length;
-        ag.outcome = kp > vp ? "kid_rose" : vp > 0 ? "vet_held" : "both_quiet";
+        ag.policy === "back_vet" ? vp === 0 || kp > vp ? (ag.outcome = "vet_breached", ev && (shiftRel(L, s, ev, ag.a, coach, -1), ev.follow = `\u627F\u8BFA\u7A33\u4F4F\u8001\u5C06${pName(s, ag.a)}\u4E3B\u529B\u5374\u8FDE\u7EED\u5F03\u7528/\u8BA9\u4F4D\uFF08\u8001\u5C06 ${vp} \u573A vs \u65B0\u4EBA ${kp} \u573A\uFF09\u2014\u2014\u5931\u7EA6\u3002`, ev.followDay = day, pushBadge(ev.id)), addLedger(L, ag.a, { year: s.season, day, tag: "broken_promise", who: ag.b, detail: "\u627F\u8BFA\u7A33\u4F4F\u8001\u5C06\u4E3B\u529B\u5374\u8FDE\u7EED\u5F03\u7528\uFF08\u5931\u7EA6\uFF09", eventId: ag.stage1EventId })) : ag.outcome = "vet_held" : ag.policy === "push_youth" ? kp === 0 ? (ag.outcome = "kid_breached", ev && (shiftRel(L, s, ev, ag.b, coach, -1), ev.follow = `\u627F\u8BFA\u7ED9\u5E74\u8F7B\u7684${pName(s, ag.b)}\u5B9E\u6218\u673A\u4F1A\u5374\u4E24\u573A\u672A\u4E0A\u2014\u2014\u5931\u7EA6\u3002`, ev.followDay = day, pushBadge(ev.id)), addLedger(L, ag.b, { year: s.season, day, tag: "broken_promise", who: ag.a, detail: "\u627F\u8BFA\u7ED9\u5E74\u8F7B\u4EBA\u5B9E\u6218\u673A\u4F1A\u5374\u4E24\u573A\u672A\u4E0A\uFF08\u5931\u7EA6\uFF09", eventId: ag.stage1EventId })) : ag.outcome = "kid_rose" : ag.outcome = vp >= 1 && kp >= 1 ? "pair_kept" : "pair_uneven";
       }
     } else if (ag.type === "selfish_clash" && ag.stage === 1 && ag.awaitingMatches > 0) {
       if (!row5) continue;
-      if (ag.checks.push({ day, opp: oppName, goals: row5[1], assists: row5[2], gf, ga }), ag.awaitingMatches--, ag.awaitingMatches === 0) {
-        ag.settledDay = day, ag.outcome = row5[2] > 0 ? "shared_ball" : row5[1] > 0 ? "scored_solo" : "blanked";
-        let ev = L.history[ag.stage1EventId - 1];
-        ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u8FDB ${row5[1]} \u7403\u3001\u52A9\u653B ${row5[2]} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id));
-      }
-    } else if (["captain_split", "pos_switch", "press_leak", "cup_priority", "youth_challenge", "bonus_dispute"].includes(ag.type) && ag.stage === 1 && ag.awaitingMatches > 0 && (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, lost: gf < ga, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0 }), ag.awaitingMatches--, ag.awaitingMatches === 0)) {
+      ag.checks.push({ day, opp: oppName, goals: row5[1], assists: row5[2], gf, ga }), ag.awaitingMatches--, ag.awaitingMatches === 0 && (ag.settledDay = day, ag.outcome = row5[2] > 0 ? "shared_ball" : row5[1] > 0 ? "scored_solo" : "blanked", ev && (ev.follow = `\u5BF9${oppName}\uFF0C${pName(s, ag.a)}\u8FDB ${row5[1]} \u7403\u3001\u52A9\u653B ${row5[2]} \u6B21\u3002`, ev.followDay = day, pushBadge(ev.id)));
+    } else if (ag.type === "cup_priority" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      if (w.kind !== "cup" || ag.cupFixtureId && f3.id !== ag.cupFixtureId) continue;
+      let actualStarters = setup2?.starters?.length ? setup2.starters : playedRows.slice(0, 11).map((r) => r[0]), regElig = setup2?.regularEligibleIds?.length ? setup2.regularEligibleIds : (s.plan?.starters || []).filter((id6) => L.currentElig?.[id6] ?? !0), overlap = regElig.filter((id6) => actualStarters.includes(id6)).length, reqFull = Math.min(8, regElig.length), rotated = Math.max(0, regElig.length - overlap), cupWon = gf > ga || f3.result.penaltyWinner === c;
+      ag.checks.push({ day, opp: oppName, gf, ga, won: cupWon, overlap, rotated, reqFull }), ag.awaitingMatches--, ag.settledDay = day, ag.policy === "go_cup" ? overlap < reqFull ? (ag.outcome = "cup_breached", ev && (shiftRel(L, s, ev, ag.a, coach, -1), ev.follow = `\u676F\u8D5B\u5BF9${oppName}\u4EC5\u4E0A ${overlap}/${reqFull} \u540D\u5E38\u7528\u4E3B\u529B\u2014\u2014\u672A\u5151\u73B0\u5168\u4E3B\u529B\u627F\u8BFA\uFF08\u5931\u7EA6\uFF09\u3002`, ev.followDay = day, pushBadge(ev.id)), addLedger(L, ag.a, { year: s.season, day, tag: "broken_promise", who: staff.board, detail: "\u627F\u8BFA\u676F\u8D5B\u5168\u4E3B\u529B\u5374\u5927\u5E45\u8F6E\u6362\uFF08\u5931\u7EA6\uFF09", eventId: ag.stage1EventId })) : (ag.outcome = cupWon ? "cup_kept_win" : "cup_kept_loss", ev && (ev.follow = `\u676F\u8D5B\u5BF9${oppName}\u6392\u51FA ${overlap} \u540D\u5E38\u7528\u4E3B\u529B\uFF0C${cupWon ? "\u5151\u73B0\u627F\u8BFA\u5E76\u664B\u7EA7\uFF01" : "\u5151\u73B0\u627F\u8BFA\u4F46\u9057\u61BE\u51FA\u5C40\u3002"}`, ev.followDay = day, pushBadge(ev.id))) : rotated < 3 && regElig.length >= 6 ? (ag.outcome = "rotate_breached", ev && (shiftRel(L, s, ev, staff.board, coach, -1), ev.follow = `\u676F\u8D5B\u5BF9${oppName}\u4EC5\u8F6E\u6362 ${rotated} \u540D\u4E3B\u529B\u2014\u2014\u672A\u6309\u627F\u8BFA\u4FDD\u62A4\u8054\u8D5B\u4F53\u80FD\uFF08\u8463\u4E8B\u957F\u4E0D\u6EE1\uFF09\u3002`, ev.followDay = day, pushBadge(ev.id))) : (ag.outcome = "rotate_kept", ev && (shiftRel(L, s, ev, staff.board, coach, 1), ev.follow = `\u676F\u8D5B\u5BF9${oppName}\u8F6E\u6362 ${rotated} \u540D\u4E3B\u529B\uFF0C\u6309\u627F\u8BFA\u7A33\u4F4F\u4E86\u8054\u8D5B\u4F53\u80FD\u3002`, ev.followDay = day, pushBadge(ev.id)));
+    } else if (ag.type === "pos_switch" && ag.stage === 1 && ag.awaitingMatches > 0) {
+      let slotIdx = (setup2?.starters || []).indexOf(ag.a), slotGrp = slotIdx >= 0 ? slotLineGroup(setup2?.formation ?? 0, slotIdx) : -1, origGrp = ag.origGroup ?? group2(s.world.people[ag.a]), pushedForward = !!row5 && slotIdx >= 0 && slotGrp > origGrp;
+      if (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0, pushedForward }), ag.awaitingMatches--, ag.settledDay = day, ag.policy === "try_it")
+        if (!pushedForward)
+          ag.outcome = "switch_breached", ev && (shiftRel(L, s, ev, ag.a, coach, -1), ev.follow = `\u5BF9${oppName}\u672A\u5C06${pName(s, ag.a)}\u6392\u5230\u66F4\u9760\u524D\u4F4D\u7F6E\uFF08${ag.targetLabel || "\u524D\u573A"}\uFF09\u2014\u2014\u6559\u7EC3\u5931\u7EA6\u3002`, ev.followDay = day, pushBadge(ev.id)), addLedger(L, ag.a, { year: s.season, day, tag: "broken_promise", who: coach, detail: "\u627F\u8BFA\u4E0B\u573A\u5C1D\u8BD5\u524D\u63D2\u4F4D\u7F6E\u5374\u672A\u8C03\u6574\u7AD9\u4F4D\uFF08\u5931\u7EA6\uFF09", eventId: ag.stage1EventId });
+        else {
+          let contributed = row5[1] > 0 || row5[2] > 0;
+          ag.outcome = contributed ? "experiment_hit" : "experiment_flat", ev && (ev.follow = `\u5BF9${oppName}\u6309\u7EA6\u524D\u79FB\u4F4D\u7F6E\u51FA\u6218\uFF0C\u4EA4\u51FA ${row5[1]} \u7403 ${row5[2]} \u52A9\u653B\u3002`, ev.followDay = day, pushBadge(ev.id));
+        }
+      else
+        ag.outcome = "stayed_put";
+    } else if (["captain_split", "press_leak", "youth_challenge", "bonus_dispute"].includes(ag.type) && ag.stage === 1 && ag.awaitingMatches > 0 && (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, lost: gf < ga, played: !!row5, goals: row5?.[1] || 0, assists: row5?.[2] || 0 }), ag.awaitingMatches--, ag.awaitingMatches === 0)) {
       ag.settledDay = day;
-      let wonAny = ag.checks.some((x) => x.won), cleanAny = ag.checks.some((x) => x.ga === 0), contributed = ag.checks.some((x) => x.goals > 0 || x.assists > 0);
-      ag.outcome = ag.type === "bonus_dispute" ? cleanAny ? "clean_sheet" : "conceded" : ag.type === "pos_switch" ? contributed ? "experiment_hit" : "experiment_flat" : wonAny ? "rebound_win" : "still_rough";
+      let wonAny = ag.checks.some((x) => x.won), cleanAny = ag.checks.some((x) => x.ga === 0);
+      ag.type === "bonus_dispute" ? (ag.outcome = cleanAny ? "clean_sheet" : "conceded", ag.policy === "feature_def" && ga === 0 && (recordClubCash(s, "\u96F6\u5C01\u8D62\u7403\u5956", -100), ev && (ev.follow = `\u5BF9${oppName}\u5B8C\u6210\u96F6\u5C01\uFF0C\u4FF1\u4E50\u90E8\u53D1\u653E\u96F6\u5C01\u5956 10 \u4E07\uFF01`, ev.followDay = day, addMech(ev, "\u96F6\u5C01\u5956 -10 \u4E07", "neutral"), pushBadge(ev.id)))) : ag.outcome = wonAny ? "rebound_win" : "still_rough";
     }
   }
   for (let bet of L.pendingBets) {
@@ -20276,6 +20344,10 @@ function finishFixture(s, w, f3) {
   let L = ready2(s);
   onAfterMatch(L, s, w, f3, null);
 }
+function onPlayerSigned(s, uid) {
+  let L = s.life;
+  return !L || L.v !== 2 || !uid ? !1 : onClubSignedPlayer(L, s, uid);
+}
 function chapters(s, w, rows) {
   let L = s.life;
   if (!L || L.v !== 2 || s.trialLife) return;
@@ -20302,7 +20374,7 @@ function validateLife(s) {
 }
 
 // src/game/competition/people.js
-var staffRoles = [["\u52A9\u6559", "\u63D0\u4F9B\u9002\u5408\u672C\u8F6E\u7684\u9996\u53D1\u5EFA\u8BAE\uFF0C\u6C34\u5E73\u8D8A\u9AD8\u8D8A\u80FD\u517C\u987E\u4F53\u80FD\u548C\u4F4D\u7F6E"], ["\u7403\u63A2", "\u63D0\u4F9B\u66F4\u591A\u7B26\u5408\u7403\u961F\u9700\u8981\u7684\u5F15\u63F4\u5EFA\u8BAE"], ["\u57F9\u517B\u5E08", "\u91CD\u8981\u7ECF\u5386\u66F4\u5BB9\u6613\u5E26\u6765\u7A81\u7834"], ["\u961F\u533B", "\u75B2\u60EB\u7403\u5458\u66F4\u5BB9\u6613\u5728\u4F11\u6574\u4E8B\u4EF6\u4E2D\u6062\u590D"], ["\u4F53\u80FD\u6559\u7EC3", "\u964D\u4F4E\u8FDE\u7EED\u4F5C\u6218\u540E\u51FA\u73B0\u989D\u5916\u75B2\u52B3\u7684\u98CE\u9669"]];
+var staffRoles = [["\u52A9\u6559", "\u63D0\u4F9B\u9002\u5408\u672C\u8F6E\u7684\u9996\u53D1\u5EFA\u8BAE\uFF0C\u6C34\u5E73\u8D8A\u9AD8\u8D8A\u80FD\u517C\u987E\u4F53\u80FD\u548C\u4F4D\u7F6E"], ["\u8F6C\u4F1A\u4E3B\u7BA1", "\u534F\u52A9\u6D3D\u8C08\u8F6C\u4F1A\u4E0E\u85AA\u8D44\u8BC4\u4F30\uFF08\u5168\u8054\u76DF\u7403\u5458\u540D\u5355\u9ED8\u8BA4\u5B8C\u5168\u516C\u5F00\uFF09"], ["\u57F9\u517B\u5E08", "\u91CD\u8981\u7ECF\u5386\u66F4\u5BB9\u6613\u5E26\u6765\u7A81\u7834"], ["\u961F\u533B", "\u75B2\u60EB\u7403\u5458\u66F4\u5BB9\u6613\u5728\u4F11\u6574\u4E8B\u4EF6\u4E2D\u6062\u590D"], ["\u4F53\u80FD\u6559\u7EC3", "\u964D\u4F4E\u8FDE\u7EED\u4F5C\u6218\u540E\u51FA\u73B0\u989D\u5916\u75B2\u52B3\u7684\u98CE\u9669"]];
 function staffMember(s, c, i, level) {
   let id6 = "staff-" + c + "-" + i + "-" + s.season + "-" + (s.requests?.length || 0), h = hash2(id6 + s.world.seed), names = new Set(Object.values(s.world.people).map((p5) => p5.name)), name2;
   for (let n = 0; !name2 || names.has(name2); n++) {
@@ -20456,7 +20528,7 @@ function register(s, id6, extra2 = !1) {
   let d = s.draft, { c, out, keeper: keeper4, round } = d.queue.shift(), t = club(s, c), p4 = s.world.people[id6], old = s.world.people[out], reason = retiring(s, old) ? "\u9000\u5F79" : "\u5408\u7EA6\u7ED3\u675F", oldNum = shirtOf(s, c, old.id);
   memory(s, old.id, t.name + " \xB7 " + reason), release(s, old, retiring(s, old));
   let num = sign(s, c, old.id, p4, extra2 ? fairWage(s, p4) : 22, 3, oldNum);
-  p4.draftYear = extra2 ? null : s.season, d.pool = d.pool.filter((k) => k !== id6), d.picks.push({ id: id6, c, n: num, round, out: old.id, keeper: keeper4, extra: extra2 });
+  p4.draftYear = extra2 ? null : s.season, c === s.club && onPlayerSigned(s, id6), d.pool = d.pool.filter((k) => k !== id6), d.picks.push({ id: id6, c, n: num, round, out: old.id, keeper: keeper4, extra: extra2 });
   let detail = (extra2 ? "\u81EA\u7531\u7B7E\u7EA6" : "\u7B2C " + round + " \u8F6E\u9009\u4E2D") + "\uFF0C\u63A5\u66FF" + old.name + "\uFF08" + reason + "\uFF09";
   memory(s, id6, t.name + detail, old.id), eventLog(s, c, extra2 ? "\u7B7E\u7EA6" : "\u9009\u79C0", id6, detail);
 }
@@ -20582,7 +20654,7 @@ var waiting = (s) => s.inbox.find((m) => m.choices && !m.answer);
 function message(s, id6, title, body, choices = null) {
   s.inbox.some((m) => m.id === id6) || s.inbox.unshift({ day: s.day, id: id6, title, body, choices, read: !1 });
 }
-function pay(t, day, reason, amount) {
+function pay2(t, day, reason, amount) {
   t.balance += amount, t.ledger.push({ day, reason, amount });
 }
 function target(s, c, choice) {
@@ -20615,7 +20687,7 @@ function afterGame(s, w, f3, table2, next) {
   let self = s.club, r = f3.result;
   for (let c of [f3.home, f3.away]) {
     let t = s.world.clubs[c], win = c === f3.home ? r.home > r.away : r.away > r.home;
-    c === f3.home && pay(t, s.day, "\u4E3B\u573A\u95E8\u7968", 970), w.kind === "league" ? (pay(t, s.day, "\u8054\u8D5B\u5206\u6210", 1360), pay(t, s.day, "\u7403\u5458\u5468\u85AA", -wages(s, t)), t.sponsor === "wins" && win && pay(t, s.day, "\u80DC\u573A\u8D5E\u52A9", 350)) : (win || r.penaltyWinner === c) && pay(t, s.day, "\u676F\u8D5B\u5956\u91D1", 300 * (w.round + 1));
+    c === f3.home && pay2(t, s.day, "\u4E3B\u573A\u95E8\u7968", 970), w.kind === "league" ? (pay2(t, s.day, "\u8054\u8D5B\u5206\u6210", 1360), pay2(t, s.day, "\u7403\u5458\u5468\u85AA", -wages(s, t)), t.sponsor === "wins" && win && pay2(t, s.day, "\u80DC\u573A\u8D5E\u52A9", 350)) : (win || r.penaltyWinner === c) && pay2(t, s.day, "\u676F\u8D5B\u5956\u91D1", 300 * (w.round + 1));
   }
   if ([f3.home, f3.away].includes(self)) {
     let teams = s.world.clubs, details = teams[f3.home].name + " " + r.home + "\u2013" + r.away + " " + teams[f3.away].name + (r.penalties ? "\uFF08\u70B9\u7403 " + r.penalties.join("\u2013") + "\uFF09" : ""), bans = Object.keys(r.cards?.[self] || {}).filter((uid) => banById(s, w.kind, uid)).map((uid) => s.world.people[uid]?.name || uid);
@@ -20626,11 +20698,11 @@ function afterGame(s, w, f3, table2, next) {
       let rows = table2(s);
       rows.forEach((row5, i) => {
         let t = s.world.clubs[row5.club];
-        if (pay(t, s.day, "\u8054\u8D5B\u6392\u540D\u5956\u91D1", (10 - i) * 250), i < t.target && pay(t, s.day, "\u8FBE\u6210\u8D5B\u5B63\u76EE\u6807", t.operations === "push" ? 5e3 : 2e3), t.debt > 0 && t.balance > 3e3) {
+        if (pay2(t, s.day, "\u8054\u8D5B\u6392\u540D\u5956\u91D1", (10 - i) * 250), i < t.target && pay2(t, s.day, "\u8FBE\u6210\u8D5B\u5B63\u76EE\u6807", t.operations === "push" ? 5e3 : 2e3), t.debt > 0 && t.balance > 3e3) {
           let due = Math.min(t.balance - 3e3, t.debt);
-          t.debt -= due, pay(t, s.day, "\u5F52\u8FD8\u8463\u4E8B\u4F1A\u57AB\u6B3E", -due);
+          t.debt -= due, pay2(t, s.day, "\u5F52\u8FD8\u8463\u4E8B\u4F1A\u57AB\u6B3E", -due);
         }
-        t.balance > 32e3 && pay(t, s.day, "\u8463\u4E8B\u4F1A\u63D0\u53D6\u8D85\u989D\u7ED3\u4F59\u7684 60%", -Math.floor((t.balance - 32e3) * 0.6));
+        t.balance > 32e3 && pay2(t, s.day, "\u8463\u4E8B\u4F1A\u63D0\u53D6\u8D85\u989D\u7ED3\u4F59\u7684 60%", -Math.floor((t.balance - 32e3) * 0.6));
       });
       let place = rows.findIndex((t) => t.club === self) + 1;
       message(s, "summary", "\u8463\u4E8B\u4F1A\u8D5B\u5B63\u8BC4\u4F30", "\u8054\u8D5B\u7B2C " + place + " \u540D\uFF0C" + (place <= s.world.clubs[self].target ? "\u5DF2\u8FBE\u6210\u76EE\u6807\uFF0C\u5956\u91D1\u5DF2\u5165\u8D26\u3002" : "\u672A\u5B8C\u6210\u672C\u8D5B\u5B63\u76EE\u6807\u3002") + " \u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u6765\u81EA" + s.world.clubs[s.best].name + "\u3002");
