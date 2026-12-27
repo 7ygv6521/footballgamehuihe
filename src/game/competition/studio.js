@@ -1,6 +1,8 @@
 const showBond=x=>Math.max(-2,Math.min(2,Math.round((Number(x)-50)/20)))||0;
 import {CLUBS,currentWeek,table,availableEnergy} from './season.js';
-import {waiting,dateLabel} from './calendar.js';
+import {waiting,dateLabel,mine} from './calendar.js';
+import {plans} from './life-game.js';
+import {extractPlayerTraits} from '../coach/tactical-feedback.js';
 import {targets} from './director.js';
 import {staffRoles,stay} from './people.js';
 import {club,years,group,rating,skills,grades,bond,friends,roster,talentNames,ambition,retiring,clamp} from './talent.js';
@@ -104,6 +106,31 @@ function honourPillsHtml(p){
  const b=honourBadges(p);
  return b.length?'<div class="honour-pills">'+b.map(x=>'<span>★ '+esc(x.label)+(x.count>1?'×'+x.count:'')+'</span>').join('')+'</div>':'';
 }
+export function careerPlayerContext(s,uid){
+ const p=s.world?.people?.[uid];
+ if(!p||p.job!=='player')return {};
+ const ctx={};
+ const w=currentWeek(s),f=w?mine(s,w):null;
+ const oppClub=f?(f.home===s.club?f.away:f.home):null;
+ if(oppClub!=null&&(p.formerClubs?.includes(oppClub)||s.stats?.[uid]?.teams?.[oppClub]||(s.history||[]).some(h=>(h.stats||[]).some(r=>r[0]===uid&&r[1]===oppClub))))ctx.formerClub=true;
+ if(s.focusTraining?.[uid])ctx.focus=true;
+ const q=plans(s).find(x=>x.a===uid&&!x.out);
+ if(q){
+  if(q.tag.includes('队医轮休'))ctx.promise='rest';
+  else if(q.final&&!q.starter&&q.tag.includes('出场承诺'))ctx.promise='benched_final';
+  else ctx.promise='active';
+ }
+ return ctx;
+}
+export function traitPillsHtml(s,p,ctxOverride=null){
+ if(!p||p.job!=='player')return '';
+ const tr=extractPlayerTraits(p,ctxOverride??careerPlayerContext(s,p.id));
+ return '<div class="trait-pills">'+
+  tr.styleTags.map(t=>'<span>'+esc(t)+'</span>').join('')+
+  tr.mindsetTags.map(t=>'<span class="mind">'+esc(t)+'</span>').join('')+
+  tr.contextTags.map(t=>'<span class="ctx">'+esc(t)+'</span>').join('')+
+  '</div>';
+}
 export function inspectPlayer(s,id){
  const w=s.world,p=w.people[id],alum=w.alumni[id];
  if(!p){
@@ -119,7 +146,7 @@ export function inspectPlayer(s,id){
   const v=s.stats[id],caps=youthCapsText(s,p);
   const youthInfo=p.originYouthClub!=null?'<p><small>出身：'+esc(originLabel(p))+' · 固定特性：'+skillSummary(p)+(caps?' · '+esc(caps):'')+'</small></p>':'';
   const fameLine='<p><small>生涯总威望 <b>'+fmtPrestige(p.fame)+'</b> · '+esc(fameTitle(p))+(orig?' · '+esc(orig):'')+'</small></p>';
-  return '<div class="line"><small>球员档案</small>'+btn('close','关闭 ×')+'</div>'+who(s,p)+honourPillsHtml(p)+fameLine+youthInfo+signed(p)+relationships(s,p)+attributes(p)+prefsBlock(p)+(canWatch(s,id)?'<div class="actions">'+watchBtn(s,id)+'</div>':'')+(v?'<p>本季 '+v.games+' 场 · '+v.goals+' 球 · '+v.assists+' 助攻</p>':'')+trace(s,id);
+  return '<div class="line"><small>球员档案</small>'+btn('close','关闭 ×')+'</div>'+who(s,p)+traitPillsHtml(s,p)+honourPillsHtml(p)+fameLine+youthInfo+signed(p)+relationships(s,p)+attributes(p)+prefsBlock(p)+(canWatch(s,id)?'<div class="actions">'+watchBtn(s,id)+'</div>':'')+(v?'<p>本季 '+v.games+' 场 · '+v.goals+' 球 · '+v.assists+' 助攻</p>':'')+trace(s,id);
  }
  const ageTxt=p.born?' · '+years(s,p)+' 岁':'';
  const jobLabel=p.job==='coach'?(w.contracts[id]?.club!=null?CLUBS[w.contracts[id].club]+'主教练':'待业名帅'):p.job==='pundit'?'电视足球评论员':p.job==='staff'?(p.club!=null?CLUBS[p.club]+STAFF_TITLES[p.role]:'待聘'+STAFF_TITLES[p.role]):p.job==='legend'?'荣休足坛泰斗':'江湖人物';

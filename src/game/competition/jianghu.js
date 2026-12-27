@@ -119,7 +119,8 @@ export function publishRoundBuzz(s, w, rows) {
     const ga = isHome ? myGame.result.away : myGame.result.home;
     const myRank = rows?.findIndex(r => r.club === self) + 1 || 5;
     let text;
-    if (pun && gf < ga && punRel >= 1) text = `“一场球输了别急着否定${coachName}，我看得出${myClub.name}的战术骨架没散，给点时间！”`;
+    if (myGame.report?.turnaround === 1) text = `【临场妙手】${coachName}的临场变阵换人立竿见影！${myClub.name} ${gf}–${ga} 扭转局面面对${oppName}，这手调整赛后被全联盟热议！`;
+    else if (pun && gf < ga && punRel >= 1) text = `“一场球输了别急着否定${coachName}，我看得出${myClub.name}的战术骨架没散，给点时间！”`;
     else if (pun && gf <= ga && punRel <= -1) text = `“我早说过${myClub.name}这套排兵迟早吃亏，${gf}–${ga} 踢完看谁还嘴硬？”`;
     else if (pun && gf > ga && punRel <= -1) text = `“${myClub.name}今天 ${gf}–${ga} 算是拿下了，但碰上真正的硬仗还得再看。”`;
     else if (pun && gf > ga && punRel >= 1) text = `“漂亮！${myClub.name} ${gf}–${ga} 拿下${oppName}，这就是我熟悉的${coachName}式指挥！”`;

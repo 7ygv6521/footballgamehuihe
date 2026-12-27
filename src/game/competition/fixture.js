@@ -6,6 +6,31 @@ import {clubPlayer} from './roster.js';
 export {clubPlayer};
 import {initialiseAttributes} from '../ability-engine.js';
 import {banById,availableEnergyById,matchDay} from './calendar.js';
+import {plans} from './life-game.js';
+import {applyPreMatchContext,shiftPlayerForm} from '../mental-form.js';
+
+function recentStreak(s,club){
+ const past=[];
+ for(const w of s.weeks||[]){
+  for(const f of w.games||[]){
+   if(!f.result||f.away===null||![f.home,f.away].includes(club))continue;
+   const gf=f.home===club?f.result.home:f.result.away;
+   const ga=f.home===club?f.result.away:f.result.home;
+   past.push(gf>ga?'W':gf<ga?'L':'D');
+  }
+ }
+ const last3=past.slice(-3);
+ if(last3.length<3)return 'normal';
+ if(last3.every(x=>x==='W'))return 'winning_streak';
+ if(last3.every(x=>x==='L'))return 'losing_streak';
+ return 'normal';
+}
+function playedForClub(s,uid,clubId){
+ const p=s.world.people[uid];
+ if(p?.formerClubs?.includes(clubId))return true;
+ if(s.stats?.[uid]?.teams?.[clubId])return true;
+ return (s.history||[]).some(h=>(h.stats||[]).some(r=>r[0]===uid&&r[1]===clubId));
+}
 
 function squadPool(s,club){
  const t=s.world.clubs[club];
@@ -108,6 +133,52 @@ export function configureFixture(game,s,w,match){
  if(ids[0]===s.club){
   game.applyFormation(humanLineup.formation);
   game.state.coachOrders[0]=humanLineup.order;game.state.focusLane[0]=humanLineup.lane;
+ }
+ if([match.home,match.away].includes(s.club)){
+  const activePlans=plans(s);
+  const pressBacked=(s.inbox||[]).some(m=>m.answer&&m.day!=null&&(s.day||0)-m.day<=6&&/press|力挺|回应|发布/.test(String(m.story||m.kind||m.title||'')));
+  ids.forEach((club,side)=>{
+   const oppClub=ids[1-side];
+   const allPlayers=[...game.teams[side],...game.benches[side]];
+   const streak=recentStreak(s,club);
+   const rng=random(s,'ctx/'+match.id+'/'+club);
+   applyPreMatchContext(allPlayers,streak,rng);
+   for(const p of allPlayers){
+    const uid=p.entityId;
+    if(!uid)continue;
+    const isStarter=!p.onBench;
+    const cctx={};
+    if(playedForClub(s,uid,oppClub)){
+     cctx.formerClub=true;
+     if((p.mental??5)>=5&&rng()<0.68)shiftPlayerForm(p,1,'反戈旧主战意');
+    }
+    if(club===s.club){
+     const pPlan=activePlans.find(q=>q.a===uid&&!q.out);
+     if(pPlan){
+      if(pPlan.tag.includes('队医轮休')){
+       cctx.promise='rest';
+      }else if(isStarter){
+       cctx.promise='active';
+       if(rng()<0.72)shiftPlayerForm(p,1,'兑现承诺首发');
+      }else if(pPlan.final&&pPlan.tag.includes('出场承诺')){
+       cctx.promise='benched_final';
+       if(rng()<0.60)shiftPlayerForm(p,-1,'承诺未获首发');
+      }
+     }
+     if(s.focusTraining?.[uid]){
+      cctx.focus=true;
+      if(bond(s,s.world.managerId,uid)>=60&&(p.formTier||0)===0&&rng()<0.45){
+       shiftPlayerForm(p,1,'重点培养信任');
+      }
+     }
+     if(pressBacked&&isStarter){
+      cctx.pressBacked=true;
+      if((p.formTier||0)===0&&rng()<0.35)shiftPlayerForm(p,1,'主帅赛前力挺');
+     }
+    }
+    p.careerContext=cctx;
+   }
+  });
  }
  return ids;
 }

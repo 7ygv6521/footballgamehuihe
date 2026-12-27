@@ -31,6 +31,8 @@ export function validateSeason(s){
     assert(g.report.counts?.length===2&&g.report.counts.every(a=>a.length===3&&a.every(v=>int(v,0,5000))),'比赛动作');
     assert(list(g.report.goals)&&g.report.goals.every(([r,c,id,a,b,,shirt])=>int(r,0,300)&&[g.home,g.away].includes(c)&&(!id||validID(id))&&int(a,0,500)&&int(b,0,500)&&(shirt==null||int(shirt,1,99))),'进球时间线');
     assert(g.report.metrics==null||(g.report.metrics.length===2&&g.report.metrics.every(a=>a.length===6&&a.every(v=>int(v,0,5000)))),'比赛诊断');
+    assert(g.report.coachNotes==null||(list(g.report.coachNotes)&&g.report.coachNotes.length<=4&&g.report.coachNotes.every(t=>typeof t==='string'&&t.length<=180)),'执教复盘');
+    assert(g.report.turnaround==null||g.report.turnaround===0||g.report.turnaround===1,'逆转标记');
    }
    if(g.lineups)for(const c of [g.home,g.away])assert(list(g.lineups[c])&&g.lineups[c].every(v=>list(v)&&validID(v[0])&&int(v[1],0,500)&&int(v[2],0,500)&&(v[3]==null||int(v[3],1,99))),'出场记录');
   }

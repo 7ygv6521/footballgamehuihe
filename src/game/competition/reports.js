@@ -117,7 +117,13 @@ export function matchReport(game,ids,f){
   const subs=Number(game.state?.subsUsed?.[side]||0);
   return [onTarget[side],passOk[side],tired,cold,hot,subs];
  });
- return {goals,counts:[counts[home],counts[1-home]],metrics:[metrics[home],metrics[1-home]]};
+ const out={goals,counts:[counts[home],counts[1-home]],metrics:[metrics[home],metrics[1-home]]};
+ if(game.state?.isHumanCoached&&typeof game.getCoachingReview==='function'){
+  const rev=game.getCoachingReview();
+  if(rev?.notes?.length)out.coachNotes=rev.notes.slice(0,3).map(t=>String(t).replaceAll('<','‹').replaceAll('>','›').slice(0,170));
+  if(rev?.turnaround)out.turnaround=1;
+ }
+ return out;
 }
 
 export function matchDiagnosis(s,f,clubId=s.club){
@@ -170,6 +176,11 @@ export function matchDiagnosis(s,f,clubId=s.club){
   pills.push(`换人 ${subs}`);
   if(tired>0)pills.push(`疲惫 ${tired}人`);
   if(cold>0)pills.push(`低迷 ${cold}人`);
+ }
+ if(clubId===s.club&&f.report?.coachNotes?.length){
+  const merged=[...f.report.coachNotes];
+  if(merged.length<3&&lines.length)merged.push(lines[0]);
+  return {lines:merged.slice(0,3),pills:['★ 本场执教手笔',...pills]};
  }
  return {lines:lines.slice(0,2),pills};
 }

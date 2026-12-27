@@ -2,9 +2,9 @@ import {restore} from '../routines/snapshot.js';
 import {compactPlaybackHistory,playbackSignature,playbackCheckpoint,liveArchives} from './continuous-preplan.js';
 import {copyForPlaybackTransfer,unpackPlaybackTransfer} from './continuous-transfer.js';
 
-const liveFields=[...liveArchives,'autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','motionClock','playbackTempo','exportFeedback','exportFeedbackTimer','playbackDiagnostics','whistleCue'];
+const liveFields=[...liveArchives,'autoPlay','selectedPlayer','draggingPlayer','dragOffset','benchSelection','motionClock','playbackTempo','exportFeedback','exportFeedbackTimer','playbackDiagnostics','whistleCue','coachLedger','pendingHumanPlan','shoutSerial','isHumanCoached','halftimeModalShown'];
 const WAIT_TIMEOUT_MS=2000;
-function settingsKey(s){return JSON.stringify([s.coachOrders,s.focusLane,s.roleTuning,s.pendingRoleTuning,s.teamCoaching,s.pendingTeamCoaching,s.teamChemistry,s.pendingChemistry,s.routinePreferences,s.highlightMode]);}
+function settingsKey(s){const discBonus=(s.coachLedger?.disciplineBoost?.untilRound||0)>=(s.round||0)?(s.coachLedger?.disciplineBoost?.bonus||0):0;return JSON.stringify([s.coachOrders,s.focusLane,s.roleTuning,s.pendingRoleTuning,s.teamCoaching,s.pendingTeamCoaching,s.teamChemistry,s.pendingChemistry,s.routinePreferences,s.highlightMode,s.shoutSerial||0,discBonus]);}
 
 export function createContinuousController({game,WorkerClass,makeWorker,onReady,random,clock=globalThis.performance}){
  const metrics=()=>game.state.playbackDiagnostics??={preplans:0,completedPlans:0,readyAtBoundary:0,waits:0,totalWaitMs:0,maxWaitMs:0,workerErrors:0,workerRestarts:0,timeouts:0,fallbacks:0,totalSnapshotMs:0,totalPlanMs:0,lookaheadHits:0,lastTransferMs:0,lastFallback:null};

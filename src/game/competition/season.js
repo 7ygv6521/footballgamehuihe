@@ -138,12 +138,12 @@ export function recordResult(s,id,result) {
     }
   }
   if(matchResult.report){
-    const {goals,counts,metrics}=matchResult.report;
+    const {goals,counts,metrics,coachNotes,turnaround}=matchResult.report;
     f.report={counts,goals:goals.map(([r,c,uidOrNum,a,b,kind,shirtOrActor])=>{
       const uid=typeof uidOrNum==='string'&&s.world.people[uidOrNum]?uidOrNum:(uidOrNum?personId(s,shirtOrActor,uidOrNum):null);
       const shirt=Number.isInteger(shirtOrActor)&&shirtOrActor>=1&&shirtOrActor<=99?shirtOrActor:(uid?shirtOf(s,c,uid):null);
       return [r,c,uid,a,b,kind,shirt];
-    }),...(metrics?{metrics}:{})};
+    }),...(metrics?{metrics}:{}),...(Array.isArray(coachNotes)&&coachNotes.length?{coachNotes}:{}),...(turnaround?{turnaround:1}:{})};
     delete matchResult.report;
   }
   f.result=matchResult;

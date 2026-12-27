@@ -13,6 +13,8 @@ export function mountCareerMatch(game){
    location.replace('./career.html');return;
  }
  const back='./career.html?return='+slot;
+ document.body?.classList?.add('career-match');
+ game.state.isHumanCoached=true;
  const ids=configureFixture(game,s,w,f);
  try{warm(s,w,token)}catch{}
  const nav=document.querySelector('.app-nav'),info=document.createElement('strong');
@@ -50,7 +52,7 @@ export function mountCareerMatch(game){
      return live;
    },slot,null,true)).then(saved=>{
      failed=false;if(!saved){clearInterval(watch);info.textContent=title+' · 此场次已失效，请返回办公室';return}
-     if(ended){clearInterval(watch);info.textContent=title+' · 已结算'+(saved?.manager.awards.some(a=>a.amount&&!a.choice)?' · 返回办公室选择成长':'');}
+     if(ended){clearInterval(watch);info.textContent=title+' · 已结算';}
    }).catch(()=>{failed=true;finalized=false;last=prev;info.textContent=title+' · 存档失败，正在重试'});
    return queue;
  }

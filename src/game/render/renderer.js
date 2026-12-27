@@ -8,6 +8,7 @@ import {combinationSkills,COMBINATION_SKILL_LABELS} from '../config/combination-
 import {hasOffballRunSkill} from '../config/offball-running.js';
 import {obeyBadge,describePersonaAxes} from '../data/player-entities.js';
 import {getFormMeta} from '../mental-form.js';
+import {extractPlayerTraits} from '../coach/tactical-feedback.js';
 
 // Match figures and the ball retain a constant size at every pitch depth.
 // The midpoint of the previous depth scale preserves the familiar size.
@@ -902,22 +903,23 @@ function drawCoachPanel() {
 
   const inspected = runtime.state.selectedPlayer || runtime.v415RolePlayer(0,9);
   const disc = obeyBadge(inspected.preferences?.xObey ?? 0), fm = getFormMeta(inspected.formTier || 0);
+  const objTraits = extractPlayerTraits(inspected);
   runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = 'bold 15px Inter';
-  runtime.ctx.fillText('球员球风与状态 · 点击球员查看', 44, 712);
+  runtime.ctx.fillText('球员特点与状态 · 点击球员查看', 44, 712);
   runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 16px Inter';
-  const titleText = `${inspected.num}号 ${inspected.displayName || ''} · ${inspected.archetypeLabel || inspected.role}`;
+  const titleText = `${inspected.num}号 ${inspected.displayName || ''} · ${inspected.role}`;
   runtime.ctx.fillText(titleText, 44, 733, 266);
   const formColor = fm.tier >= 1 ? '#7dff8e' : fm.tier <= -1 ? '#ff9478' : disc.level === 'high' ? '#8ef5a8' : disc.level === 'low' ? '#ffb399' : '#b9d8e7';
   runtime.ctx.fillStyle = formColor;
   runtime.ctx.font = 'bold 13px Inter';
-  runtime.ctx.fillText(`${disc.short} · 精神${inspected.mental ?? 5} · 状态 ${fm.label}`, 44, 751, 266);
+  runtime.ctx.fillText(`精神${inspected.mental ?? 5} · 状态 ${fm.short}（${inspected.formReason || '平稳开局'}）`, 44, 751, 266);
   runtime.ctx.fillStyle = '#e5f59f'; runtime.ctx.font = '13px Inter';
-  runtime.ctx.fillText(`本能：${describePersonaAxes(inspected.preferences, 3)}`, 44, 768, 266);
+  runtime.ctx.fillText(`特点：${objTraits.summaryText}`, 44, 768, 266);
   runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '13.5px Inter';
   const displayedSkills = runtime.SKILL_KEYS.map(k=>`${runtime.SKILL_LABELS[k]} ${k==='awareness'?inspected.mental:inspected[k]}`);
   displayedSkills.forEach((label,index)=>runtime.ctx.fillText(label,index%2?180:44,786+Math.floor(index/2)*14.5));
   runtime.ctx.fillStyle = '#c9d4e6'; runtime.ctx.font = '13px Inter';
-  const tailText = `体${Math.round(inspected.currentStamina)}% · €${inspected.marketValueM ?? 30}M · ${inspected.formReason || '平稳开局'}`;
+  const tailText = `体${Math.round(inspected.currentStamina)}% · ${disc.short}${inspected.yellowCards?' · 黄牌':''}`;
   runtime.ctx.fillText(tailText, 44, 875, 266);
 
 }
@@ -1023,7 +1025,7 @@ function drawBottomPanel() {
   runtime.ctx.textAlign = 'center';
   if (runtime.state.phase === 'setup') {
     runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '18px Inter';
-    runtime.ctx.fillText('偏好与纪律统一五档(−2～+2) · 「精神」决定逆境抗压状态，状态只影响成功率不改变决策', runtime.W / 2, 904);
+    runtime.ctx.fillText('可随时点顶部「场边喊话」鼓劲，或点「阵型与阵容」排定首发与战术', runtime.W / 2, 904);
     for (const button of runtime.formationButtons) toggleButton(button, runtime.state.formationIndex === button.index, button.name, '#1e6fff');
     primaryButton(runtime.startButton, '开赛', '#1e6fff', 24);
     return;
@@ -1037,11 +1039,12 @@ function drawBottomPanel() {
     return;
   }
   runtime.ctx.fillStyle = '#dce4ef'; runtime.ctx.font = '20px Inter';
-  if (runtime.state.phase === 'end') runtime.ctx.fillText('比赛结束 · 点击下方「重新开始」按钮', runtime.W / 2, 944);
-  else if (runtime.state.phase === 'halftime') runtime.ctx.fillText('中场休息 · 留意状态红箭头（↓↓/↓）球员，及时换上高精神替补稳住执行力', runtime.W / 2, 944);
-  else if (runtime.state.whistleCue) runtime.ctx.fillText('主裁判鸣哨判罚 · 双方球员即将按规则落位重启比赛……', 720, 944);
-  else if (runtime.state.phase === 'resolving') runtime.ctx.fillText('主动球员发起动作 · 多名队友与对手同步响应……', 720, 944);
-  else runtime.ctx.fillText('偏好与纪律五档管意图选择 · 精神抗压与状态五档只管动作成功率', 720, 944);
+  if (runtime.state.phase === 'end') runtime.ctx.fillText('全场比赛结束 · 可查看下方执教复盘与比赛记录', runtime.W / 2, 944);
+  else if (runtime.state.phase === 'halftime') runtime.ctx.fillText('中场休息 · 已打开统一换人 / 战术 / 更衣室训话面板', runtime.W / 2, 944);
+  else if (runtime.state.whistleCue) runtime.ctx.fillText('主裁判鸣哨判罚 · 双方按规则重新落位中……', 720, 944);
+  else if (runtime.state.pendingHumanPlan) runtime.ctx.fillText(`已挂起临场调整（下次死球生效）：${runtime.state.pendingHumanPlan.summary}`, 720, 944);
+  else if (runtime.state.phase === 'resolving') runtime.ctx.fillText('比赛进行中 · 可随时点「临场调整」暂停换人变阵', 720, 944);
+  else runtime.ctx.fillText('比赛进行中 · 场边喊话与临场变阵随时生效', 720, 944);
 }
 
 function drawPlayerRow(player, rect, selected = false) {
@@ -1072,6 +1075,7 @@ function drawPlayerRow(player, rect, selected = false) {
 }
 
 function drawHalftime() {
+  if(typeof document!=='undefined'&&document.getElementById('formation-dialog')?.open)return;
   runtime.ctx.fillStyle = 'rgba(0,0,0,0.76)'; runtime.ctx.fillRect(0, 0, runtime.W, runtime.H);
   panel(240, 106, 1440, 862);
   runtime.ctx.textAlign = 'center';

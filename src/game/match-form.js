@@ -102,7 +102,8 @@ function observe(game,e,scored,tag,now){
           if(!err.dropped)change(p,'error',0,Math.min(95,40+down[m]));
         }else{
           const {rise,drop}=response(m,first,diff>0);
-          change(p,'concede',rise,drop);
+          const agitateExtra=p.side===0&&m<=4&&(game.state.coachLedger?.agitateRiskUntilRound||0)>=clock?15:0;
+          change(p,'concede',rise,Math.min(95,drop+agitateExtra));
         }
       }
       else if(p===a)good(p,'scorer',p.formTier===1?55:100);

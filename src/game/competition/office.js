@@ -1,5 +1,6 @@
 import {lifeLog,popup,alertBar} from './life-view.js';
-import {scene,draftView,board,honours,reportLink,desk,playerCard,marketView,logView,peopleName,gameNotes,paintHeads,inspectPlayer,ceremonyModal} from './studio.js';
+import {scene,draftView,board,honours,reportLink,desk,playerCard,marketView,logView,peopleName,gameNotes,paintHeads,inspectPlayer,ceremonyModal,careerPlayerContext,traitPillsHtml} from './studio.js';
+import {extractPlayerTraits} from '../coach/tactical-feedback.js';
 import {fmt} from './honours.js';
 import {matchDiagnosis} from './reports.js';
 import {CLUBS,table,currentWeek,label,banById,availableEnergyById,cupWinner} from './season.js';
@@ -123,8 +124,9 @@ function tactics(s,state){
  const roster=p.starters.map((uid,i)=>{
   const players=Object.fromEntries(pool.filter(id=>isKeeper(people[id])===(i===0)).map(id=>{
    const num=shirtOf(s,s.club,id),en=Math.round(availableEnergyById(s,w,id));
+   const tr=extractPlayerTraits(people[id],careerPlayerContext(s,id));
    const tag=w&&banById(s,w.kind,id)?' · 停赛':covers.includes(id)?' · 青年队应急':'';
-   return [id,num+'号 '+people[id].name+'（体'+en+'%）'+tag];
+   return [id,num+'号 '+people[id].name+' · '+people[id].primaryPos+'（体'+en+'%｜'+tr.summaryText+'）'+tag];
   }));
   return '<div class="line starter"><small>'+formation.roles[i]+'</small>'+select('starter/'+i,players,uid)+'</div>';
  }).join('');
@@ -135,13 +137,14 @@ function tactics(s,state){
  const benchIds=pool.filter(id=>!p.starters.includes(id));
  const benchRows=benchIds.map(id=>{
   const pl=people[id],num=shirtOf(s,s.club,id),banned=w?banById(s,w.kind,id):0;
+  const tr=extractPlayerTraits(pl,careerPlayerContext(s,id));
   const status=s.life?.people?.[id]?.out?'请假':banned?'停 '+banned:covers.includes(id)?'青年队应急':'替补可用';
-  return row([num,btn('profile/'+id,esc(pl.name),'link'),esc(pl.primaryPos),Math.round(availableEnergyById(s,w,id))+'%',status]);
+  return row([num,btn('profile/'+id,esc(pl.name),'link'),esc(pl.primaryPos),esc(tr.summaryText),Math.round(availableEnergyById(s,w,id))+'%',status]);
  });
  const modeBar=hasMatchday?'<div class="actions">'+btn('lineupMode/matchday','本场阵容（仅本轮）',mode==='matchday'?'primary':'')+btn('lineupMode/plan','常用阵容（默认）',mode==='plan'?'primary':'')+(mode==='matchday'?btn('resetMatchday','恢复常用阵容')+btn('saveAsPlan','存为常用阵容'):'')+'</div>':'<p><small>当前编辑的是常用阵容；推进到比赛日后可单独微调本场临时首发，下轮自动恢复常用阵容。</small></p>';
  return card(mode==='matchday'?'本场战术与名单 · '+label(w):'常用战术与阵容',modeBar+'<div class="actions">阵型 '+select('formation',PLAYER_DATA.formations.map(a=>a.name),p.formation)+' 战术 '+select('order',orders,p.order)+' 方向 '+select('lane',lanes,p.lane)+btn('suggest','采用助教首发')+'</div>')+
- '<div class="cols">'+pitch+card(mode==='matchday'?'本场首发（11人）':'常用首发（11人）',roster+'<p>全队 18 人均可排入首发或替补，调整首发不改变任何人的球衣号码。'+(mode==='matchday'?'本场调整仅本轮有效，下轮自动恢复常用阵容。':'')+'</p>')+'</div>'+
- card((mode==='matchday'?'本场':'常用')+'替补席（'+benchIds.length+' 人 · 全部可用均可登场，单场最多换 5 人）',grid(['号','姓名','位置','体能','状态'],benchRows));
+ '<div class="cols">'+pitch+card(mode==='matchday'?'本场首发（11人）':'常用首发（11人）',roster+'<p>全队 18 人均可排入首发或替补，调整首发不改变任何人的球衣号码。以上特点标签仅客观描述球员风格与当场处境。'+(mode==='matchday'?'本场调整仅本轮有效，下轮自动恢复常用阵容。':'')+'</p>')+'</div>'+
+ card((mode==='matchday'?'本场':'常用')+'替补席（'+benchIds.length+' 人 · 全部可用均可登场，单场最多换 5 人）',grid(['号','姓名','位置','特点与处境','体能','状态'],benchRows));
 }
 
 function skillLabels(p){
@@ -188,7 +191,7 @@ function team(s,pick){
  const focusBox='<div class="focus-box"><div class="line"><b>★ 重点培养（'+focusCount+' / '+MAX_FOCUS_SLOTS+'）</b><small>活钱余 '+money(budget(s))+'</small></div>'+focusBody+'</div>';
  return '<div class="teamcols"><div>'+card('一线队注册名单（18 人）',grid(['号','姓名','位置','年龄','下场体能','角色','场','球','助'],rows)+'<p>全队 18 人均可进入比赛大名单（11 首发 + 最多 7 替补）。球衣号码（1–99）与比赛报名分离，修改号码不影响首发/替补与个人技能。</p>')+
  card('本队青年队（'+(t.youth?.length||0)+' 人 · 1 门将 + 4 外场）',grid(['姓名','位置','年龄','评分','身份'],youthRows)+'<p>一线队因停赛/请假缺员时自动从青年队应急征调（临时穿空号，赛后归队）；下赛季全联盟 50 名青年队球员 100% 公平进入年度选秀池。</p>',btn('go/draft','全联盟 50 人选秀前瞻 ↗','link'))+'</div>'+
- '<div>'+card('球员档案 · '+curNum+' 号',playerCard(s,p)+'<p><small>固定个人特性：'+skillLabels(p)+'（随球员本人，改号或换位不变）</small></p><div class="attrs">'+p.attributes.map((a,i)=>'<div>'+attrs[i]+' <b>'+a+'</b></div>').join('')+'</div>'+
+ '<div>'+card('球员档案 · '+curNum+' 号',playerCard(s,p)+traitPillsHtml(s,p)+'<p><small>固定个人特性：'+skillLabels(p)+'（随球员本人，改号或换位不变）</small></p><div class="attrs">'+p.attributes.map((a,i)=>'<div>'+attrs[i]+' <b>'+a+'</b></div>').join('')+'</div>'+
  focusBox+
  '<details><summary>个人偏好</summary>'+Object.entries(p.preferences).map(([k,val],i)=>'<p>'+prefs[i]+'　'+(val>0?'+':'')+val+'</p>').join('')+'</details>'+
  '<div class="actions"><select id="jersey-num">'+opts(numOpts,curNum)+'</select>'+btn('jersey','修改号码（1–99）')+'</div><small>选空号直接改号；选队友已占号码则与对方互换球衣号，不改动首发/替补。</small>')+

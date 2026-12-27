@@ -335,6 +335,10 @@ body:has(.working.small) main{padding-bottom:86px}
 .life-log>details{padding:14px 0;border-top:1px solid var(--edge)}.life-log summary small{display:inline-block;margin-right:16px}
 .honour-pills{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 .honour-pills span{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:#352b14;border:1px solid #8a6c2a;color:#f5d685}
+.trait-pills{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 8px}
+.trait-pills span{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:#163128;border:1px solid #355e4c;color:#c9ebd8}
+.trait-pills span.mind{background:#182b38;border-color:#3a6178;color:#b2dcf2}
+.trait-pills span.ctx{background:#342914;border-color:#8a6c2a;color:#f7d887}
 .award-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 12px}
 .award-chip{padding:9px 11px;background:#16281f;border:1px solid #4d6a3c;border-top:2px solid var(--gold);border-radius:9px;display:flex;flex-direction:column;gap:2px}
 .award-chip small{color:var(--gold);font-size:11px;font-weight:600}
