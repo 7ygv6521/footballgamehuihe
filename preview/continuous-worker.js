@@ -225,10 +225,10 @@ function summarize(rows, round, minutes2 = 15) {
 }
 
 // src/game/coach/policy.js
-var levels = ["\u521D\u7EA7", "\u4E2D\u7EA7", "\u9AD8\u7EA7"], styles = ["\u5747\u8861", "\u8FDB\u653B", "\u4FDD\u5B88", "\u63A7\u7403", "\u53CD\u51FB", "\u6FC0\u8FDB"], preferences = ["possession", "wing", "defend", "possession", "counter", "attack"], reviewMinutes = [15, 10, 5], cooldown = [15, 10, 8], clubs = [[2, 3], [1, 4], [2, 1], [0, 2], [1, 0], [2, 5], [0, 1], [1, 2], [1, 3], [0, 4]];
+var levels = ["\u521D\u7EA7", "\u4E2D\u7EA7", "\u9AD8\u7EA7"], styles = ["\u5747\u8861", "\u8FDB\u653B", "\u4FDD\u5B88", "\u63A7\u7403", "\u53CD\u51FB", "\u6FC0\u8FDB"], preferences = ["possession", "wing", "defend", "possession", "counter", "attack"], reviewMinutes = [15, 10, 5], cooldown = [15, 10, 8], clubs = [[2, 3, 3], [1, 4, 1], [2, 1, 7], [0, 2, 9], [1, 0, 4], [2, 5, 6], [0, 1, 8], [1, 2, 5], [1, 3, 0], [0, 4, 1]];
 function profile(club) {
-  let [level, style] = clubs[club] || [2, 0];
-  return { level, style };
+  let [level, style, preferredFormation] = clubs[club] || [2, 0, 0];
+  return { level, style, preferredFormation };
 }
 var minute = (r) => (r - 1) * 90 / 80, top = (s) => Object.keys(s).sort((a, b2) => s[b2] - s[a])[0], wide = (p4) => /后卫|翼卫/.test(p4.role);
 function flankMatch(own, op, bench, plan, side) {
@@ -432,9 +432,10 @@ function liveShape(p4, view, field, presets) {
 }
 
 // src/game/coach/staff.js
-var blank = ({ level, style }) => ({
+var blank = ({ level, style, preferredFormation }) => ({
   level,
   style,
+  preferredFormation: Number.isInteger(preferredFormation) ? preferredFormation : null,
   label: levels[level] + "\xB7" + styles[style],
   changes: 0,
   history: [],
@@ -454,15 +455,28 @@ var blank = ({ level, style }) => ({
 }), fitness2 = (team) => Object.fromEntries(team.map((p4) => [p4.num, p4.currentStamina]));
 function createStaff({ state, teams, benches, prepareSwap, swap, apply, log, labels: labels3, lanes: lanes2, presets }) {
   function shape(p4, side, view, order, half) {
-    if (p4.level === 0 || teams[side].length !== 11) return;
+    if (teams[side].length !== 11 || half && p4.level === 0) return;
     let index = p4.formation;
-    if (!half) index = { defend: 5, attack: 0, counter: 1, wing: 0, possession: 3 }[order];
-    else if (p4.level === 1) {
-      let support = order === "attack" || order === "counter" && view.opp.shots < 2;
-      if (index !== 0 || view.diff !== -1 || view.shortHanded || !support || view.t.close >= 2 || view.t.shots >= 3) return;
-      index = 1;
-    } else view.diff <= -2 && view.t.close < 2 && view.t.shots < 3 && !view.shortHanded ? index = 7 : view.diff === -1 && view.opp.shots >= 3 && !view.t.close && view.t.shots < 3 ? index = 3 : view.diff < 0 && view.t.shots < 2 ? index = view.defenders >= 5 ? 7 : 6 : view.diff > 0 && view.under ? index = 4 : view.threat && (index = 3);
-    if (!half && p4.level === 1 && order === "possession" && teams[side].filter((q) => /边锋/.test(q.primaryPos)).length >= 2 && (index = 0), index === p4.formation) return;
+    if (half)
+      if (p4.level === 1) {
+        let support = order === "attack" || order === "counter" && view.opp.shots < 2;
+        if (index !== 0 || view.diff !== -1 || view.shortHanded || !support || view.t.close >= 2 || view.t.shots >= 3) return;
+        index = 1;
+      } else view.diff <= -2 && view.t.close < 2 && view.t.shots < 3 && !view.shortHanded ? index = 7 : view.diff === -1 && view.opp.shots >= 3 && !view.t.close && view.t.shots < 3 ? index = 3 : view.diff < 0 && view.t.shots < 2 ? index = view.defenders >= 5 ? 7 : 6 : view.diff > 0 && view.under ? index = 4 : view.threat && (index = 3);
+    else {
+      let candidates2 = [p4.preferredFormation, { defend: 5, attack: 0, counter: 1, wing: 0, possession: 3 }[order], 0].filter((x) => Number.isInteger(x) && presets[x]);
+      for (let cand of candidates2) {
+        if (cand === p4.formation) {
+          index = cand;
+          break;
+        }
+        if (assignRoles(teams[side], presets[cand])) {
+          index = cand;
+          break;
+        }
+      }
+    }
+    if (!half && p4.level === 1 && order === "possession" && !Number.isInteger(p4.preferredFormation) && teams[side].filter((q) => /边锋/.test(q.primaryPos)).length >= 2 && (index = 0), index === p4.formation) return;
     let ids = assignRoles(teams[side], presets[index]);
     ids && (apply(side, index, ids), p4.formation = index, p4.formations.push({ round: state.round, index }), log(side, p4, "\u8C03\u6574\u4E3A " + presets[index].name));
   }
@@ -12689,7 +12703,9 @@ function createRenderer(runtime) {
         runtime.COACH_LABELS[button.style],
         button.style === "defend" || button.style === "counter" ? "#bd5d38" : "#1e6fff"
       );
-    runtime.ctx.textAlign = "left", runtime.ctx.fillStyle = "#9eabc2", runtime.ctx.font = "14px Inter", runtime.ctx.fillText(runtime.COACH_HINTS[runtime.state.coachOrders[0]], 44, 633), runtime.ctx.fillStyle = "#ffd54f", runtime.ctx.font = "bold 16px Inter", runtime.ctx.fillText("\u5BF9\u624B\u6559\u7EC3 \xB7 " + (runtime.state.aiTacticalPlan?.label || "\u8D5B\u524D\u51C6\u5907"), 44, 660), runtime.ctx.fillStyle = "#ffb0ab", runtime.ctx.font = "17px Inter", runtime.ctx.fillText(`${runtime.COACH_LABELS[runtime.state.coachOrders[1]]} \xB7 ${runtime.LANE_LABELS[runtime.state.focusLane[1]]} \xB7 ${["4-3-3", "4-4-2", "3-5-2", "4-2-3-1", "4-1-4-1", "5-4-1", "4-2-2-2", "3-4-3", "3-4-2-1", "5-3-2"][runtime.state.aiTacticalPlan?.formation || 0]}`, 44, 684);
+    runtime.ctx.textAlign = "left", runtime.ctx.fillStyle = "#9eabc2", runtime.ctx.font = "14px Inter", runtime.ctx.fillText(runtime.COACH_HINTS[runtime.state.coachOrders[0]], 44, 633);
+    let aiPlan = runtime.state.aiTacticalPlan || runtime.state.preMatchAiPreview;
+    runtime.ctx.fillStyle = "#ffd54f", runtime.ctx.font = "bold 16px Inter", runtime.ctx.fillText("\u5BF9\u624B\u6559\u7EC3 \xB7 " + (aiPlan?.label || "\u8D5B\u524D\u51C6\u5907"), 44, 660), runtime.ctx.fillStyle = "#ffb0ab", runtime.ctx.font = "17px Inter", runtime.ctx.fillText(`${runtime.COACH_LABELS[runtime.state.coachOrders[1]]} \xB7 ${runtime.LANE_LABELS[runtime.state.focusLane[1]]} \xB7 ${["4-3-3", "4-4-2", "3-5-2", "4-2-3-1", "4-1-4-1", "5-4-1", "4-2-2-2", "3-4-3", "3-4-2-1", "5-3-2"][aiPlan?.formation || 0]}`, 44, 684);
     let inspected = runtime.state.selectedPlayer || runtime.v415RolePlayer(0, 9), disc = obeyBadge(inspected.preferences?.xObey ?? 0), fm = getFormMeta(inspected.formTier || 0), objTraits = extractPlayerTraits(inspected);
     runtime.ctx.fillStyle = "#ffd54f", runtime.ctx.font = "bold 15px Inter", runtime.ctx.fillText("\u7403\u5458\u7279\u70B9\u4E0E\u72B6\u6001 \xB7 \u70B9\u51FB\u7403\u5458\u67E5\u770B", 44, 712), runtime.ctx.fillStyle = "#fff", runtime.ctx.font = "bold 16px Inter";
     let titleText = `${inspected.num}\u53F7 ${inspected.displayName || ""} \xB7 ${inspected.role}`;

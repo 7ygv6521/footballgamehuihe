@@ -15,11 +15,11 @@ function entity({
   archetypeLabel,
   summary,
   attributes: attributes2,
-  preferences,
+  preferences: preferences2,
   habit,
   leading
 }) {
-  let xObey = Math.max(-2, Math.min(2, Math.round(preferences.xObey ?? 0))), coachability = OBEY_COACHABILITY[String(xObey)] ?? 0.55;
+  let xObey = Math.max(-2, Math.min(2, Math.round(preferences2.xObey ?? 0))), coachability = OBEY_COACHABILITY[String(xObey)] ?? 0.55;
   return Object.freeze({
     entityId,
     side,
@@ -36,14 +36,14 @@ function entity({
     summary,
     attributes: Object.freeze([...attributes2]),
     preferences: Object.freeze({
-      xBall: preferences.xBall ?? 0,
-      xRisk: preferences.xRisk ?? 0,
-      xFinish: preferences.xFinish ?? 0,
-      xRun: preferences.xRun ?? 0,
-      xDefense: preferences.xDefense ?? 0,
-      xWidth: preferences.xWidth ?? 0,
+      xBall: preferences2.xBall ?? 0,
+      xRisk: preferences2.xRisk ?? 0,
+      xFinish: preferences2.xFinish ?? 0,
+      xRun: preferences2.xRun ?? 0,
+      xDefense: preferences2.xDefense ?? 0,
+      xWidth: preferences2.xWidth ?? 0,
       xObey,
-      xTough: preferences.xTough ?? 0
+      xTough: preferences2.xTough ?? 0
     }),
     tendency: Object.freeze({ habit, leading, coachability })
   });
@@ -699,18 +699,453 @@ function clubPlayer(club2, num) {
   return { ...src, entityId, summary, name: surnames[(num - 1 + club2) % 16] + given[(num - 1 + club2 * 3) % 16], attributes: attributes2 };
 }
 
+// src/game/data/player-data.js
+var data = {
+  version: "v553-entities-1",
+  entities: PLAYER_ENTITIES,
+  initialFormation: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [5, 4], [6, 2], [6, 6], [9, 1], [10, 4], [9, 7]],
+  initialRoles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170", "\u5DE6\u4E2D\u573A", "\u53F3\u4E2D\u573A", "\u5DE6\u8FB9\u950B", "\u4E2D\u950B", "\u53F3\u8FB9\u950B"],
+  // Fictional names identify people independently of their shirt number and assigned role.
+  names: PLAYER_ENTITIES.map((team2) => team2.map((e) => e.name)),
+  legacyBenchProfiles: [
+    [89, 72, 75, 80, 50, 10],
+    [85, 82, 77, 56, 72, 10],
+    [84, 74, 85, 66, 56, 10],
+    [82, 66, 66, 36, 79, 10],
+    [86, 56, 56, 34, 45, 82]
+  ],
+  benchRoles: ["\u66FF\u8865\u524D\u950B", "\u66FF\u8865\u4E2D\u573A", "\u66FF\u8865\u8FB9\u950B", "\u66FF\u8865\u540E\u536B", "\u66FF\u8865\u95E8\u5C06"],
+  benchTendencies: PLAYER_ENTITIES[0].slice(11).map((e) => ({ ...e.tendency })),
+  legacySkillProfiles: [
+    [86, 58, 60, 38, 48, 86],
+    [78, 64, 65, 35, 72, 12],
+    [76, 60, 64, 34, 80, 10],
+    [77, 62, 66, 36, 78, 10],
+    [79, 65, 63, 38, 71, 12],
+    [82, 78, 74, 50, 77, 12],
+    [78, 78, 76, 58, 69, 10],
+    [79, 73, 74, 62, 71, 10],
+    [77, 69, 79, 78, 50, 10],
+    [75, 72, 81, 84, 45, 10],
+    [76, 71, 78, 79, 48, 10]
+  ],
+  tendencies: PLAYER_ENTITIES[0].slice(0, 11).map((e) => ({ ...e.tendency })),
+  formations: [
+    {
+      name: "4-3-3",
+      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [5, 4], [6, 2], [6, 6], [9, 1], [10, 4], [9, 7]],
+      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170", "\u5DE6\u4E2D\u573A", "\u53F3\u4E2D\u573A", "\u5DE6\u8FB9\u950B", "\u4E2D\u950B", "\u53F3\u8FB9\u950B"]
+    },
+    {
+      name: "4-4-2",
+      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [5, 2], [5, 4], [5, 6], [6, 4], [9, 3], [9, 5]],
+      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u524D\u950BA", "\u524D\u950BB"]
+    },
+    {
+      name: "3-5-2",
+      cells: [[0, 4], [2, 2], [2, 4], [2, 6], [5, 1], [5, 3], [5, 5], [5, 7], [7, 4], [9, 3], [9, 5]],
+      roles: ["\u95E8\u5C06", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u5DE6\u7FFC\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u7FFC\u536B", "\u524D\u8170", "\u524D\u950BA", "\u524D\u950BB"]
+    },
+    {
+      name: "4-2-3-1",
+      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [4, 3], [4, 5], [7, 2], [7, 4], [7, 6], [10, 4]],
+      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170A", "\u540E\u8170B", "\u5DE6\u653B\u51FB\u4E2D\u573A", "\u524D\u8170", "\u53F3\u653B\u51FB\u4E2D\u573A", "\u4E2D\u950B"]
+    },
+    {
+      name: "4-1-4-1",
+      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [4, 4], [6, 1], [6, 3], [6, 5], [6, 7], [10, 4]],
+      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u4E2D\u950B"]
+    },
+    {
+      name: "5-4-1",
+      cells: [[0, 4], [2, 0], [2, 2], [2, 4], [2, 6], [2, 8], [5, 1], [5, 3], [5, 5], [5, 7], [10, 4]],
+      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u53F3\u540E\u536B", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u4E2D\u950B"]
+    },
+    {
+      name: "4-2-2-2",
+      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [4, 3], [4, 5], [7, 2], [7, 6], [10, 3], [10, 5]],
+      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170A", "\u540E\u8170B", "\u5DE6\u524D\u536B", "\u53F3\u524D\u536B", "\u524D\u950BA", "\u524D\u950BB"]
+    },
+    {
+      name: "3-4-3",
+      cells: [[0, 4], [2, 2], [2, 4], [2, 6], [5, 1], [5, 3], [5, 5], [5, 7], [9, 1], [10, 4], [9, 7]],
+      roles: ["\u95E8\u5C06", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u5DE6\u8FB9\u950B", "\u4E2D\u950B", "\u53F3\u8FB9\u950B"]
+    },
+    {
+      name: "3-4-2-1",
+      cells: [[0, 4], [2, 2], [2, 4], [2, 6], [5, 1], [5, 3], [5, 5], [5, 7], [8, 2], [8, 6], [10, 4]],
+      roles: ["\u95E8\u5C06", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u5DE6\u653B\u51FB\u4E2D\u573A", "\u53F3\u653B\u51FB\u4E2D\u573A", "\u4E2D\u950B"]
+    },
+    {
+      name: "5-3-2",
+      cells: [[0, 4], [2, 0], [2, 2], [2, 4], [2, 6], [2, 8], [5, 2], [5, 4], [5, 6], [9, 3], [9, 5]],
+      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u53F3\u540E\u536B", "\u5DE6\u4E2D\u573A", "\u4E2D\u573A", "\u53F3\u4E2D\u573A", "\u524D\u950BA", "\u524D\u950BB"]
+    }
+  ],
+  attributes: PLAYER_ENTITIES[0].map((e) => [...e.attributes])
+};
+function freeze(value) {
+  if (value && typeof value == "object") {
+    for (let child of Object.values(value)) freeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+function validatePlayerData(d) {
+  let errors = [], rating3 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
+  if (!d || typeof d != "object") return { valid: !1, errors: ["\u7403\u5458\u6570\u636E\u5FC5\u987B\u662F\u5BF9\u8C61"] };
+  for (let [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) (!Array.isArray(d[field]) || !d[field].length || d[field].some((row2) => !Array.isArray(row2) || row2.length !== width || row2.some((v) => !rating3(v, min, max)))) && errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
+  for (let field of ["tendencies", "benchTendencies"]) (!Array.isArray(d[field]) || d[field].some((t) => !["balanced", "pass", "shoot", "dribble"].includes(t?.habit) || !["attack", "protect", "spread"].includes(t?.leading) || !Number.isFinite(t?.coachability) || t.coachability < 0 || t.coachability > 1)) && errors.push(field + ": \u504F\u597D\u6216\u670D\u4ECE\u6BD4\u4F8B\u65E0\u6548");
+  let formation = (cells, roles) => Array.isArray(cells) && Array.isArray(roles) && cells.length === 11 && roles.length === 11 && roles.every((x) => typeof x == "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating3(c[0], 0, 14) && rating3(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
+  return formation(d.initialFormation, d.initialRoles) || errors.push("\u521D\u59CB\u9635\u5BB9\u987B\u4E3A11\u4E2A\u5408\u6CD5\u4E14\u4E0D\u91CD\u53E0\u7684\u683C\u5B50"), (!Array.isArray(d.formations) || d.formations.length !== 10 || d.formations.some((f) => {
+    if (typeof f.name != "string" || !formation(f.cells, f.roles)) return !0;
+    let counts = f.name.split("-").map(Number), actual = [0, 0, 0];
+    for (let role of f.roles.slice(1)) actual[role.includes("\u950B") ? 2 : /后卫|中卫/.test(role) ? 0 : 1]++;
+    return counts.length < 3 || counts.length > 4 || counts[0] !== actual[0] || counts.slice(1, -1).reduce((a, b) => a + b, 0) !== actual[1] || counts.at(-1) !== actual[2];
+  })) && errors.push("\u9635\u578B\u9884\u8BBE\u65E0\u6548\uFF1A\u524D\u4E2D\u540E\u573A\u4EBA\u6570\u5FC5\u987B\u4E0E\u9635\u578B\u540D\u79F0\u4E00\u81F4"), (d.tendencies?.length !== 11 || d.benchTendencies?.length !== 5 || d.benchRoles?.length !== 5 || d.legacyBenchProfiles?.length !== 5 || d.attributes?.length !== 16) && errors.push("\u9996\u53D1\u4E0E\u66FF\u8865\u6570\u636E\u957F\u5EA6\u4E0D\u4E00\u81F4"), (!Array.isArray(d.names) || d.names.length !== 2 || d.names.some((team2) => !Array.isArray(team2) || team2.length !== 16 || team2.some((name) => typeof name != "string" || !name.trim()))) && errors.push("\u4E24\u961F\u7403\u5458\u59D3\u540D\u5FC5\u987B\u5404\u670916\u4E2A"), { valid: errors.length === 0, errors };
+}
+var checkedData = validatePlayerData(data);
+if (!checkedData.valid) throw new TypeError(checkedData.errors.join("; "));
+var PLAYER_DATA = freeze(data);
+
 // src/game/config/pitch.default.js
 var PITCH = Object.freeze({ columns: 21, rows: 13, width: 116.052631578947, height: 80.3636363636364 }), PITCH_COLS = PITCH.columns, PITCH_ROWS = PITCH.rows, PITCH_CW = PITCH.width / PITCH_COLS, PITCH_CH = PITCH.height / PITCH_ROWS;
 
 // src/game/fitness.js
 var full = Object.freeze({ speed: 1, high: 1, attack: 1, defence: 1 });
 
+// src/game/coach/squad.js
+var group = (role) => /门将/.test(role) ? "GK" : /前卫|边锋|翼卫|[左右]攻击中场/.test(role) ? "W" : /中卫|后卫/.test(role) ? "D" : /锋/.test(role) ? "F" : "M";
+function suitability(pos, role) {
+  let a = group(pos), b = group(role);
+  return a === "GK" || b === "GK" ? a === b ? 5 : 0 : pos.replace("\u66FF\u8865", "") === role.replace(/[AB]/g, "") ? 5 : a === b ? 4 : a === "W" && b === "F" || a === "F" && b === "W" || a === "M" && b === "W" || a === "W" && b === "M" || a === "D" && /后腰|翼卫/.test(role) || /后腰/.test(pos) && b === "D" ? 2 : 0;
+}
+var fit = (p, role) => Math.max(suitability(p.primaryPos || p.role, role), p.secondaryPos && p.secondaryPos !== "\u2014" ? Math.max(0, suitability(p.secondaryPos, role) - 1) : 0);
+
+// src/game/competition/club-personas.js
+var CLUB_PERSONAS = Object.freeze([
+  {
+    club: 0,
+    name: "\u6D77\u6E2F\u57CE",
+    tierKey: "giant",
+    tierLabel: "\u4E89\u51A0\u8C6A\u95E8",
+    formation: 3,
+    defaultOrder: "possession",
+    defaultLane: "balanced",
+    strengthText: "\u4F20\u505C\u6280\u672F\u4E0E\u7CBE\u795E\u7A33\u5B9A\uFF0C\u4E2D\u524D\u573A\u53CC\u6838\u63A7\u5236\u529B\u5F3A\uFF0C\u9635\u5BB9\u539A\u5EA6\u9760\u524D",
+    weaknessText: "\u8FB9\u540E\u536B\u524D\u63D2\u504F\u591A\uFF0C\u9632\u9AD8\u7A7A\u5BF9\u6297\u4E00\u822C",
+    tierDelta: 0.15,
+    benchDelta: 0.1,
+    attrBias: [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, -1, 0],
+    ageShift: 0,
+    mentalRange: [6, 10],
+    roleOverrides: {
+      7: { primaryPos: "\u524D\u8170", secondaryPos: "\u4E2D\u573A" },
+      9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u8FB9\u950B" },
+      11: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u53F3\u8FB9\u950B" },
+      13: { primaryPos: "\u4E2D\u573A", secondaryPos: "\u524D\u8170" }
+    },
+    prefOverrides: { all: { xBall: -1 }, def: { xRun: 1 } },
+    starSlot: 7,
+    starBoost: { 3: 1, 4: 1, 9: 1 }
+  },
+  {
+    club: 1,
+    name: "\u6C5F\u5357\u8054",
+    tierKey: "contender",
+    tierLabel: "\u7279\u8272\u52B2\u65C5",
+    formation: 1,
+    defaultOrder: "counter",
+    defaultLane: "balanced",
+    strengthText: "\u4E24\u7FFC\u901F\u5EA6\u4E0E\u5E26\u7403\u51B2\u51FB\u5FEB\uFF0C\u53CC\u524D\u950B\u65E0\u7403\u8DD1\u4F4D\u79EF\u6781",
+    weaknessText: "\u9635\u5730\u77ED\u4F20\u6E17\u900F\u4E0E\u811A\u4E0B\u505C\u63A7\u504F\u666E\u901A",
+    tierDelta: -0.25,
+    benchDelta: -0.1,
+    attrBias: [1, 1, 0, -1, -1, 1, 0, 0, 0, 0, 0, 0],
+    ageShift: -1,
+    mentalRange: [5, 8],
+    roleOverrides: {
+      9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" },
+      11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" },
+      12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" }
+    },
+    prefOverrides: { att: { xRun: 1, xRisk: 1 }, def: { xRun: -1 } },
+    starSlot: 9,
+    starBoost: { 0: 1, 1: 1, 5: 1 }
+  },
+  {
+    club: 2,
+    name: "\u5C71\u57CE\u7ADE\u6280",
+    tierKey: "giant",
+    tierLabel: "\u4E89\u51A0\u8C6A\u95E8",
+    formation: 7,
+    defaultOrder: "attack",
+    defaultLane: "balanced",
+    strengthText: "\u950B\u7EBF\u5C04\u95E8\u4E0E\u524D\u573A\u8DD1\u52A8\u51F6\u608D\uFF0C\u62A2\u65AD\u538B\u8FEB\u5F3A\u5EA6\u9AD8",
+    weaknessText: "\u4E09\u4E2D\u536B\u8FB9\u808B\u7A7A\u95F4\u5927\uFF0C\u51F6\u72E0\u4E0A\u62A2\u8F83\u6613\u9886\u724C",
+    tierDelta: 0.05,
+    benchDelta: 0.05,
+    attrBias: [1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0],
+    ageShift: 0,
+    mentalRange: [5, 9],
+    roleOverrides: {
+      2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" },
+      5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" },
+      9: { primaryPos: "\u5DE6\u8FB9\u950B", secondaryPos: "\u5DE6\u524D\u536B" },
+      11: { primaryPos: "\u53F3\u8FB9\u950B", secondaryPos: "\u53F3\u524D\u536B" },
+      14: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" },
+      15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u524D\u536B" }
+    },
+    prefOverrides: { all: { xDefense: 1, xTough: 1 }, def: { xDefense: 1 } },
+    starSlot: 10,
+    starBoost: { 6: 1, 8: 1, 10: 1 }
+  },
+  {
+    club: 3,
+    name: "\u5317\u5DDD",
+    tierKey: "stubborn",
+    tierLabel: "\u786C\u9AA8\u5934",
+    formation: 9,
+    defaultOrder: "defend",
+    defaultLane: "center",
+    strengthText: "\u95E8\u5C06\u6251\u6551\u7A33\u3001\u4E94\u540E\u536B\u9AD8\u5927\u51F6\u608D\uFF0C\u9AD8\u7A7A\u7403\u5BF9\u6297\u786C",
+    weaknessText: "\u4E2D\u573A\u77ED\u4F20\u51FA\u7403\u504F\u5F31\uFF0C\u4E3B\u5E05\u76D8\u4E2D\u5F88\u5C11\u53D8\u9635",
+    tierDelta: -0.65,
+    benchDelta: -0.2,
+    attrBias: [-1, -1, 0, -1, -1, -1, 0, 1, 1, 0, 1, 1],
+    ageShift: 2,
+    mentalRange: [5, 8],
+    roleOverrides: {
+      12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" },
+      13: { primaryPos: "\u4E2D\u573A", secondaryPos: "\u540E\u8170" },
+      15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }
+    },
+    prefOverrides: { all: { xRisk: -1, xDefense: -1 }, def: { xTough: 1 } },
+    starSlot: 1,
+    starBoost: { 11: 2 }
+  },
+  {
+    club: 4,
+    name: "\u6EE8\u6D77\u84DD\u661F",
+    tierKey: "contender",
+    tierLabel: "\u7279\u8272\u52B2\u65C5",
+    formation: 4,
+    defaultOrder: "possession",
+    defaultLane: "balanced",
+    strengthText: "\u5168\u8054\u76DF\u6700\u5E74\u8F7B\u9635\u5BB9\uFF0C\u8DD1\u52A8\u901F\u5EA6\u4E0E\u4F53\u80FD\u50A8\u5907\u5145\u6C9B",
+    weaknessText: "\u6574\u4F53\u7CBE\u795E\u6570\u503C\u504F\u4F4E\uFF084\u20136\uFF09\uFF0C\u9006\u98CE\u9636\u6BB5\u6613\u6025\u8E81",
+    tierDelta: -0.35,
+    benchDelta: -0.1,
+    attrBias: [1, 1, 1, 0, 0, 1, 0, 0, -1, -1, -1, 0],
+    ageShift: -4,
+    mentalRange: [4, 6],
+    roleOverrides: {
+      9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" },
+      11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" },
+      14: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u53F3\u524D\u536B" }
+    },
+    prefOverrides: { all: { xRun: 1, xObey: 1 } },
+    starSlot: 10,
+    starBoost: { 0: 1, 5: 1, 6: 1 }
+  },
+  {
+    club: 5,
+    name: "\u677E\u6797",
+    tierKey: "contender",
+    tierLabel: "\u7279\u8272\u52B2\u65C5",
+    formation: 6,
+    defaultOrder: "attack",
+    defaultLane: "balanced",
+    strengthText: "\u524D\u573A\u903C\u62A2\u4E0E\u65E0\u7403\u8DD1\u52A8\u6FC0\u8FDB\uFF0C\u9AD8\u7EA7\u4E3B\u5E05\u4E34\u573A\u8C03\u6574\u5FEB",
+    weaknessText: "\u5168\u961F\u57FA\u7840\u4F53\u80FD\u5C5E\u6027\u504F\u8584\uFF0C\u672B\u6BB5\u6389\u901F\u66F4\u660E\u663E",
+    tierDelta: -0.35,
+    benchDelta: -0.15,
+    attrBias: [1, 0, -2, 0, 0, 0, 0, 1, 0, 0, 0, 0],
+    ageShift: 0,
+    mentalRange: [5, 8],
+    roleOverrides: {
+      6: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" },
+      7: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" },
+      9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" },
+      11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" },
+      12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" }
+    },
+    prefOverrides: { all: { xDefense: 2, xRun: 1 } },
+    starSlot: 8,
+    starBoost: { 0: 1, 7: 1, 3: 1 }
+  },
+  {
+    club: 6,
+    name: "\u6CB3\u897F\u8054",
+    tierKey: "stubborn",
+    tierLabel: "\u786C\u9AA8\u5934",
+    formation: 8,
+    defaultOrder: "attack",
+    defaultLane: "balanced",
+    strengthText: "\u524D\u573A\u653B\u51FB\u7EC4\u5C04\u95E8\u4E0E\u76D8\u5E26\u4EAE\u773C\uFF0C\u6562\u4E8E\u5927\u5F00\u5927\u5408\u5BF9\u653B",
+    weaknessText: "\u4E09\u4E2D\u536B\u62A2\u65AD\u4E0E\u8EAB\u4F53\u504F\u5F31\uFF0C\u540E\u573A\u6297\u538B\u5DEE",
+    tierDelta: -0.7,
+    benchDelta: -0.2,
+    attrBias: [0, 1, 0, 0, 0, 1, 1, -1, -1, -1, 0, 0],
+    ageShift: -1,
+    mentalRange: [3, 7],
+    roleOverrides: {
+      2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" },
+      5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" },
+      8: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u4E2D\u573A" },
+      9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u524D\u536B" },
+      11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" },
+      12: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u524D\u950B" },
+      14: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u53F3\u524D\u536B" },
+      15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }
+    },
+    prefOverrides: { att: { xFinish: 1, xRisk: 1 }, def: { xDefense: 1 } },
+    starSlot: 10,
+    starBoost: { 5: 1, 6: 2 }
+  },
+  {
+    club: 7,
+    name: "\u5357\u5CAD",
+    tierKey: "stubborn",
+    tierLabel: "\u786C\u9AA8\u5934",
+    formation: 5,
+    defaultOrder: "defend",
+    defaultLane: "balanced",
+    strengthText: "\u4E94\u540E\u536B\u4F4E\u4F4D\u9632\u7EBF\u8EAB\u4F53\u4E0E\u5934\u7403\u5F3A\u608D\uFF0C\u4E2D\u950B\u5236\u7A7A\u7A81\u51FA",
+    weaknessText: "\u6574\u4F53\u8DD1\u52A8\u4E0E\u5E26\u7403\u8F6C\u8EAB\u504F\u6162\uFF0C\u53CD\u51FB\u63A8\u8FDB\u70B9\u5355\u4E00",
+    tierDelta: -0.6,
+    benchDelta: -0.2,
+    attrBias: [-1, -1, 0, -1, -1, -1, 0, 1, 1, 1, 2, 0],
+    ageShift: 1,
+    mentalRange: [6, 9],
+    roleOverrides: {
+      9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" },
+      11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" },
+      14: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u53F3\u524D\u536B" },
+      15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }
+    },
+    prefOverrides: { all: { xDefense: -2, xRisk: -1 } },
+    starSlot: 3,
+    starBoost: { 7: 1, 8: 1, 10: 1 }
+  },
+  {
+    club: 8,
+    name: "\u4E1C\u6E56\u57CE",
+    tierKey: "contender",
+    tierLabel: "\u7279\u8272\u52B2\u65C5",
+    formation: 0,
+    defaultOrder: "possession",
+    defaultLane: "center",
+    strengthText: "\u4E2D\u573A\u4F20\u63A5\u7403\u4E0E\u811A\u4E0B\u63A7\u5236\u7EC6\u817B\uFF0C\u9635\u5730\u7EC4\u7EC7\u6D41\u7545",
+    weaknessText: "\u6574\u4F53\u8EAB\u4F53\u5BF9\u6297\u504F\u8F6F\uFF0C\u5934\u7403\u4E89\u9876\u5403\u4E8F",
+    tierDelta: -0.35,
+    benchDelta: -0.1,
+    attrBias: [0, 0, 0, 1, 1, 1, 0, 0, -1, 1, -1, 0],
+    ageShift: 1,
+    mentalRange: [6, 9],
+    roleOverrides: {},
+    prefOverrides: { all: { xBall: -1, xWidth: -1 } },
+    starSlot: 7,
+    starBoost: { 3: 1, 4: 1, 5: 1 }
+  },
+  {
+    club: 9,
+    name: "\u897F\u6E7E",
+    tierKey: "underdog",
+    tierLabel: "\u8349\u6839\u9006\u88AD",
+    formation: 1,
+    defaultOrder: "counter",
+    defaultLane: "balanced",
+    strengthText: "\u961F\u5185\u62E5\u6709\u4E00\u540D\u901F\u5EA6\u7A81\u51FA\u950B\u7EBF\u6838\u5FC3\uFF0C\u8001\u5C06\u5E26\u65B0\u4EBA\u62FC\u640F",
+    weaknessText: "\u6574\u4F53\u677F\u51F3\u6700\u8584\u3001\u7ECF\u8D39\u6700\u7D27\uFF0C\u591A\u4F4D\u7F6E\u80FD\u529B\u504F\u4F4E",
+    tierDelta: -0.82,
+    benchDelta: -0.3,
+    attrBias: [-1, -1, 0, -1, -1, -1, -1, 0, 0, 0, 0, -1],
+    ageShift: 1,
+    mentalRange: [4, 7],
+    roleOverrides: {
+      9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" },
+      11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" },
+      12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" }
+    },
+    prefOverrides: { all: { xRisk: -1 } },
+    starSlot: 10,
+    starBoost: { 0: 2, 1: 2, 6: 2 }
+  }
+]);
+function personaPlayerData(personaClub, strengthClub, num, mode = "tiered", rng2 = null, reserve = !1) {
+  let tmpl = reserve ? [2, 4][num - 17] : num, src = clubPlayer(personaClub, tmpl);
+  if (mode === "classic") {
+    let attributes3 = src.attributes.map((x, i) => i === 9 ? x : Math.max(1, Math.min(10, x - (reserve ? 1 : 0))));
+    return {
+      src,
+      tmpl,
+      attributes: attributes3,
+      primaryPos: src.primaryPos,
+      secondaryPos: src.secondaryPos,
+      age: reserve ? 18 + (num + personaClub) % 4 : src.age,
+      preferences: { ...src.preferences },
+      wageK: reserve ? Math.round(src.wageK * 0.4) : src.wageK
+    };
+  }
+  let rolePersona = CLUB_PERSONAS[personaClub] || CLUB_PERSONAS[0], powerPersona = CLUB_PERSONAS[strengthClub] || rolePersona, clamp10 = (v) => Math.max(1, Math.min(10, Math.round(v))), isGk = num === 1 || num === 16, roleOvr = reserve ? null : rolePersona.roleOverrides[num], primaryPos = roleOvr?.primaryPos || src.primaryPos, secondaryPos = roleOvr?.secondaryPos || src.secondaryPos, isDef = !isGk && /卫/.test(primaryPos), isAtt = !isGk && /锋|攻击中场/.test(primaryPos), bias = powerPersona.attrBias || [], starHit = !reserve && num === rolePersona.starSlot, benchHit = !reserve && num >= 12 && num <= 15, noise = (i) => rng2 && (personaClub * 7 + num * 3 + i * 5) % 3 === 0 ? rng2() < 0.5 ? 0 : rng2() < 0.5 ? 1 : -1 : 0, attributes2 = src.attributes.map((base, i) => {
+    let v = base;
+    if (i === 9) {
+      let [lo, hi] = powerPersona.mentalRange || [4, 8];
+      return v = Math.max(lo, Math.min(hi, base + (starHit && powerPersona.starBoost?.[9] ? powerPersona.starBoost[9] : 0))), reserve && (v = Math.max(3, v - 1)), clamp10(v);
+    }
+    if (isGk && i !== 11)
+      return v = base + Math.round(powerPersona.tierDelta * 0.4) + (reserve ? -1 : 0), clamp10(v);
+    if (!isGk && i === 11) return 1;
+    let delta = powerPersona.tierDelta + (reserve ? -0.9 : benchHit && powerPersona.benchDelta || 0);
+    return v = base + delta + (bias[i] || 0) * 0.5 + noise(i) * 0.3, isDef && [6].includes(i) && (v = base + delta * 0.5), isAtt && [7].includes(i) && (v = base + delta * 0.5), starHit && rolePersona.starBoost?.[i] && (v += rolePersona.starBoost[i] * 0.8), clamp10(v);
+  });
+  starHit && powerPersona.tierKey === "underdog" && !isGk && (attributes2[0] = clamp10(Math.max(attributes2[0], 8)), attributes2[6] = clamp10(Math.max(attributes2[6], 8)));
+  let preferences2 = { ...src.preferences }, po = rolePersona.prefOverrides || {};
+  for (let group5 of [po.all, isDef ? po.def : null, isAtt ? po.att : null])
+    if (group5)
+      for (let [k, dv] of Object.entries(group5))
+        preferences2[k] = Math.max(-2, Math.min(2, (preferences2[k] ?? 0) + dv));
+  let rawAge = reserve ? 18 + (num + personaClub) % 4 : src.age + (rolePersona.ageShift || 0), years4 = Math.max(18, Math.min(34, rawAge)), ratingKeys = isGk ? [11, 11, 11, 11, 11, 4, 3, 8] : /卫/.test(primaryPos) ? [7, 8, 0, 7, 10, 3, 2, 4] : /锋/.test(primaryPos) ? [6, 1, 5, 4, 0, 6, 10, 2] : [3, 4, 0, 5, 7, 3, 2, 1], fairBase = 49 + (Math.round(ratingKeys.reduce((sum, k) => sum + attributes2[k], 0) * 10 / 8) - 53) * 2.1 - Math.max(0, years4 - 29) * 2, wageK = reserve ? Math.max(25, Math.round(fairBase * 0.42)) : Math.max(28, Math.min(155, Math.round(fairBase + (starHit ? 10 : 0) + (powerPersona.tierKey === "giant" ? 5 : 0))));
+  return { src, tmpl, attributes: attributes2, primaryPos, secondaryPos, age: years4, preferences: preferences2, wageK };
+}
+function selectXIForFormation(world, club2, formationIndex, { banned = null, energyOf = null, respectFatigue = !1 } = {}) {
+  let t = world.clubs[club2], people = world.people, preset = PLAYER_DATA.formations[formationIndex] || PLAYER_DATA.formations[0], pool = t.shirts.filter((uid) => !banned || !banned(uid)), scorePlayer = (uid, role) => {
+    let p = people[uid];
+    if (!p) return -999;
+    let f = fit(p, role), a = p.attributes, ovr = isKeeper(p) ? a[11] * 10 : a.slice(0, 9).reduce((s2, x) => s2 + x, 0) + a[10], en = energyOf ? energyOf(uid) : 100, fatiguePen = respectFatigue && en < 80 ? (80 - en) * 0.9 : 0;
+    return f * 18 + ovr * 0.85 + en * 0.18 - fatiguePen;
+  }, picked = [], used = /* @__PURE__ */ new Set();
+  for (let slot2 = 0; slot2 < 11; slot2++) {
+    let wantGk = slot2 === 0, role = preset.roles[slot2], candidates = pool.filter((uid) => !used.has(uid) && isKeeper(people[uid]) === wantGk);
+    candidates.sort((a, b) => scorePlayer(b, role) - scorePlayer(a, role));
+    let best = candidates[0] || pool.find((uid) => !used.has(uid));
+    best && (picked.push(best), used.add(best));
+  }
+  return picked;
+}
+function clubDisplayMeta(world, club2) {
+  let meta = world.clubs[club2]?.persona || CLUB_PERSONAS[club2] || CLUB_PERSONAS[0], formationName = PLAYER_DATA.formations[meta.formation]?.name || "4-3-3";
+  return { ...meta, formationName };
+}
+function squadTop11Avg(sOrWorld, club2) {
+  let w = sOrWorld.world || sOrWorld, t = w.clubs[club2], people = w.people, keyFn = (p) => {
+    let ks = isKeeper(p) ? [11, 11, 11, 11, 11, 4, 3, 8] : /卫/.test(p.primaryPos) ? [7, 8, 0, 7, 10, 3, 2, 4] : /锋/.test(p.primaryPos) ? [6, 1, 5, 4, 0, 6, 10, 2] : [3, 4, 0, 5, 7, 3, 2, 1];
+    return Math.round(ks.reduce((sum, i) => sum + p.attributes[i], 0) * 10 / 8);
+  }, gks = t.shirts.filter((id2) => isKeeper(people[id2])).map((id2) => keyFn(people[id2])).sort((a, b) => b - a), out = t.shirts.filter((id2) => !isKeeper(people[id2])).map((id2) => keyFn(people[id2])).sort((a, b) => b - a), vals = [gks[0] || 0, ...out.slice(0, 10)];
+  return Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1));
+}
+
 // src/game/coach/policy.js
-var levels = ["\u521D\u7EA7", "\u4E2D\u7EA7", "\u9AD8\u7EA7"], styles = ["\u5747\u8861", "\u8FDB\u653B", "\u4FDD\u5B88", "\u63A7\u7403", "\u53CD\u51FB", "\u6FC0\u8FDB"];
-var clubs = [[2, 3], [1, 4], [2, 1], [0, 2], [1, 0], [2, 5], [0, 1], [1, 2], [1, 3], [0, 4]];
+var levels = ["\u521D\u7EA7", "\u4E2D\u7EA7", "\u9AD8\u7EA7"], styles = ["\u5747\u8861", "\u8FDB\u653B", "\u4FDD\u5B88", "\u63A7\u7403", "\u53CD\u51FB", "\u6FC0\u8FDB"], preferences = ["possession", "wing", "defend", "possession", "counter", "attack"];
+var clubs = [[2, 3, 3], [1, 4, 1], [2, 1, 7], [0, 2, 9], [1, 0, 4], [2, 5, 6], [0, 1, 8], [1, 2, 5], [1, 3, 0], [0, 4, 1]], styleFormations = [[4, 1, 0], [7, 8, 0], [5, 9, 4], [3, 0, 2], [1, 2, 5], [6, 7, 3]];
+function formationForStyle(style, variant = 0) {
+  let list3 = styleFormations[style] || styleFormations[0];
+  return list3[Math.abs(Math.floor(variant || 0)) % list3.length];
+}
 function profile(club2) {
-  let [level, style] = clubs[club2] || [2, 0];
-  return { level, style };
+  let [level, style, preferredFormation] = clubs[club2] || [2, 0, 0];
+  return { level, style, preferredFormation };
 }
 
 // src/game/competition/world.js
@@ -730,7 +1165,7 @@ function seeded(seed) {
   return () => (v = Math.imul(v, 1664525) + 1013904223 >>> 0) / 4294967296;
 }
 var surnames2 = "\u9676\u9B4F\u79E6\u6F58\u5510\u9AD8\u718A\u66F9\u8BB8\u59DC", given2 = ["\u68EE", "\u6D69\u6668", "\u6CFD", "\u6E05\u6E90", "\u5B50\u8C26", "\u5F66\u9716", "\u665F"];
-function shirtOf(s2, club2, uid) {
+function shirtOf2(s2, club2, uid) {
   let t = s2.world.clubs[club2];
   if (t?.numbers && Number.isInteger(t.numbers[uid])) return t.numbers[uid];
   let cover = s2.cover?.find((x) => x.c === club2 && x.uid === uid);
@@ -773,23 +1208,19 @@ function strength(s2, club2) {
   }).sort((a, b) => b - a);
   return (rank(!0)[0] || 0) + rank(!1).slice(0, 10).reduce((a, b) => a + b, 0);
 }
-function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, mode = "classic", worldId = id() } = {}) {
-  let rng2 = seeded(seed), people = {}, contracts = {}, clubs2 = [], random2 = mode === "random", levels3 = [-1, 0, 0, -1, 1, 0, 1, -1, 0, 1];
-  if (random2) for (let i = 9; i; i--) {
+function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, mode = "tiered", worldId = id() } = {}) {
+  let rng2 = seeded(seed), people = {}, contracts = {}, clubs2 = [], random2 = mode === "random", classic = mode === "classic", strengthOrder = Array.from({ length: names.length }, (_, i) => i);
+  if (random2) for (let i = strengthOrder.length - 1; i; i--) {
     let j = Math.floor(rng2() * (i + 1));
-    [levels3[i], levels3[j]] = [levels3[j], levels3[i]];
+    [strengthOrder[i], strengthOrder[j]] = [strengthOrder[j], strengthOrder[i]];
   }
   for (let c = 0; c < names.length; c++) {
-    let boss = "coach-" + c, shirts = [], numbers = {};
+    let boss = "coach-" + c, shirts = [], numbers = {}, persona = CLUB_PERSONAS[c] || CLUB_PERSONAS[0], strengthClub = strengthOrder[c], powerMeta = CLUB_PERSONAS[strengthClub] || persona;
     people[boss] = { id: boss, job: "coach", name: c === club2 ? coach.trim().slice(0, 18) || "\u6797\u6559\u7EC3" : ["\u987E\u950B", "\u848B\u6850", "\u9646\u5B81", "\u6C88\u6BC5", "\u90B1\u96E8", "\u5E84\u94ED", "\u5B8B\u51E1", "\u90ED\u777F", "\u6C6A\u6D69", "\u65B9\u54F2"][c], born: 1980 - c + "-01-01", nationality: "\u4E2D\u56FD", profile: profile(c), human: c === club2 }, contracts[boss] = { club: c, wageK: 0, job: "coach" };
-    let INIT_HEAT = [82, 76, 70, 66, 64, 60, 56, 54, 72, 52], team2 = { id: c, name: names[c], boss, shirts, numbers, youth: [], balance: 3e4, ledger: [], staff: [], target: 5, operations: "normal", fanHeat: INIT_HEAT[c] ?? 60, boardFactor: 100, pool: 3e4, wageBill: 18e3 };
+    let heatBase = classic ? [82, 76, 70, 66, 64, 60, 56, 54, 72, 52][c] ?? 60 : [86, 70, 84, 57, 67, 68, 54, 55, 72, 46][strengthClub] ?? 60, teamPersona = classic ? { tierKey: "classic", tierLabel: "\u5747\u8861\u7ECF\u5178", formation: 0, defaultOrder: "attack", defaultLane: "balanced", strengthText: "\u6CBF\u7528\u539F\u7248\u5747\u8861 16 \u4EBA\u540D\u5355\u6A21\u677F", weaknessText: "\u5404\u961F\u6574\u4F53\u5B9E\u529B\u63A5\u8FD1" } : { tierKey: powerMeta.tierKey, tierLabel: powerMeta.tierLabel, formation: persona.formation, defaultOrder: persona.defaultOrder, defaultLane: persona.defaultLane, strengthText: persona.strengthText, weaknessText: persona.weaknessText }, team2 = { id: c, name: names[c], boss, shirts, numbers, youth: [], balance: 3e4, ledger: [], staff: [], target: 5, operations: "normal", fanHeat: heatBase, boardFactor: 100, pool: 3e4, wageBill: 18e3, persona: teamPersona };
     clubs2.push(team2);
     for (let n = 1; n <= 18; n++) {
-      let reserve = n > 16, tmpl = reserve ? [2, 4][n - 17] : n, src = clubPlayer(c, tmpl), { side, num, wageK, age: years4, ...raw } = src, uid = reserve ? "reserve-" + c + "-" + n : src.entityId, attributes2 = src.attributes.map((x, i) => {
-        if (i === 9) return x;
-        let variation = random2 ? levels3[c] + Math.floor(rng2() * 3) - 1 : 0;
-        return Math.max(1, Math.min(10, x + variation - (reserve ? 1 : 0)));
-      }), birth = 2026 - (reserve ? 18 + (n + c) % 4 : years4);
+      let reserve = n > 16, pd = personaPlayerData(c, strengthClub, n, mode, rng2, reserve), src = pd.src, { side, num, wageK: _legacyWage, age: _legacyAge, ...raw } = src, uid = reserve ? "reserve-" + c + "-" + n : src.entityId, birth = 2026 - pd.age;
       people[uid] = {
         ...raw,
         id: uid,
@@ -797,13 +1228,15 @@ function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, 
         job: "player",
         born: birth + "-01-01",
         nationality: "\u4E2D\u56FD",
-        attributes: attributes2,
-        preferences: { ...src.preferences },
+        primaryPos: pd.primaryPos,
+        secondaryPos: pd.secondaryPos,
+        attributes: pd.attributes,
+        preferences: pd.preferences,
         tendency: { ...src.tendency },
         portrait: [c % 2, num],
-        skills: defaultPlayerSkills(reserve ? 0 : n, isKeeper(src)),
+        skills: defaultPlayerSkills(reserve ? 0 : n, isKeeper({ ...src, primaryPos: pd.primaryPos })),
         name: reserve ? surnames2[c] + given2[n - 17] : src.name
-      }, contracts[uid] = { club: c, wageK: reserve ? Math.round(wageK * 0.4) : wageK, job: "player" }, shirts.push(uid), numbers[uid] = n;
+      }, contracts[uid] = { club: c, wageK: pd.wageK, job: "player" }, shirts.push(uid), numbers[uid] = n;
     }
   }
   return { id: worldId, mode, seed, people, contracts, clubs: clubs2, managerId: clubs2[club2].boss };
@@ -842,7 +1275,7 @@ function validateWorld(s2) {
 
 // src/game/competition/talent.js
 var clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-var skills = ["\u8DD1\u52A8", "\u5E26\u7403", "\u4F53\u80FD", "\u4F20\u7403", "\u505C\u7403", "\u76D8\u5E26", "\u5C04\u95E8", "\u62A2\u65AD", "\u8EAB\u4F53", "\u7CBE\u795E", "\u5934\u7403", "\u5B88\u95E8"], keys = [[11, 11, 11, 11, 11, 4, 3, 8], [7, 8, 0, 7, 10, 3, 2, 4], [3, 4, 0, 5, 7, 3, 2, 1], [6, 1, 5, 4, 0, 6, 10, 2]], group = (p) => /门将/.test(p.primaryPos) ? 0 : /卫/.test(p.primaryPos) ? 1 : /锋/.test(p.primaryPos) ? 3 : 2, rating = (p) => Math.round(keys[group(p)].reduce((a, i) => a + p.attributes[i], 0) * 10 / 8), years = (s2, p) => age(p, s2.season), club = (s2, n = s2.club) => s2.world.clubs[n];
+var skills = ["\u8DD1\u52A8", "\u5E26\u7403", "\u4F53\u80FD", "\u4F20\u7403", "\u505C\u7403", "\u76D8\u5E26", "\u5C04\u95E8", "\u62A2\u65AD", "\u8EAB\u4F53", "\u7CBE\u795E", "\u5934\u7403", "\u5B88\u95E8"], keys = [[11, 11, 11, 11, 11, 4, 3, 8], [7, 8, 0, 7, 10, 3, 2, 4], [3, 4, 0, 5, 7, 3, 2, 1], [6, 1, 5, 4, 0, 6, 10, 2]], group2 = (p) => /门将/.test(p.primaryPos) ? 0 : /卫/.test(p.primaryPos) ? 1 : /锋/.test(p.primaryPos) ? 3 : 2, rating = (p) => Math.round(keys[group2(p)].reduce((a, i) => a + p.attributes[i], 0) * 10 / 8), years = (s2, p) => age(p, s2.season), club = (s2, n = s2.club) => s2.world.clubs[n];
 function hash(str) {
   let v = 2166136261;
   for (let i = 0; i < str.length; i++) v = Math.imul(v ^ str.charCodeAt(i), 16777619);
@@ -861,7 +1294,7 @@ function pay(t, day, reason, amount) {
 function eventLog(s2, c, what, uid, detail) {
   s2.news.unshift({ day: s2.day, c, what, uid, detail, name: s2.world.people[uid]?.name || "" });
 }
-var familyNames = "\u5F20\u987E\u6797\u9AD8\u5468\u5B59\u8303\u8D3A\u674E\u8D75\u6C60\u8C37\u79E6\u6C5F\u5ED6\u675C\u5F90\u4EFB\u5B89\u83AB\u9646\u7A0B\u66F9\u9648\u6BB5\u59DA\u795D\u738B\u8C2D\u66FE\u5434\u5085\u5B8B\u6768\u9C81\u91D1\u5F6D\u6613\u8BB8\u53EF\u767D\u84DD\u9B4F\u4F59\u7B80\u90D1\u8C22\u8463\u848B\u9ECE", first = "\u4E91\u8FDC\u660E\u7ECD\u601D\u666F\u542F\u5B89\u5B81\u6587\u81F4\u8F69\u4E88\u5B8F\u535A\u677E\u4E4B\u5176\u6E05\u5BB6\u4EA6\u4E00\u6D69\u8FB0\u5353\u661F\u4EF2\u65ED\u4FEE\u5174\u6B63\u5982\u9526\u5BD2\u65B9\u9756\u54F2\u7ACB\u9A8F\u6210\u77E5\u4FCA", final = "\u98DE\u8FDC\u6D0B\u5B81\u6D77\u8BDA\u5C27\u822A\u6587\u5E06\u626C\u9633\u8D85\u5CA9\u677E\u4F26\u98CE\u6668\u4E91\u8F69\u4E1C\u5DDD\u9510\u7EF4\u6E05\u4E50\u6D32\u91CE\u6052\u5149\u6CFD\u8F89\u8302\u7FF0\u7136\u660A\u5143\u6850\u9716\u5EF7", roster = (s2, c = s2.club) => club(s2, c).shirts.map((id2) => s2.world.people[id2]), pair = (a, b) => [a, b].sort().join("/"), bond = (s2, a, b) => s2.world.bonds[pair(a, b)] ?? 50, friends = (s2, id2, c = s2.club) => roster(s2, c).filter((p) => p.id !== id2 && bond(s2, id2, p.id) >= 65), ambition = (p) => ["\u770B\u91CD\u6536\u5165", "\u504F\u5411\u6536\u5165", "\u517C\u987E\u4E24\u8005", "\u504F\u5411\u4E89\u51A0", "\u6E34\u671B\u4E89\u51A0"][p.aim], talentNames = { 11: "\u95E8\u7EBF\u53CD\u5E94", 7: "\u62A2\u65AD\u597D\u624B", 3: "\u7CBE\u51C6\u8F93\u9001", 6: "\u51B7\u9759\u7EC8\u7ED3", 10: "\u5236\u7A7A\u4E13\u5BB6", 5: "\u76D8\u5E26\u80FD\u624B", 4: "\u505C\u7403\u4E13\u5BB6", 8: "\u5BF9\u6297\u9AD8\u624B" }, retireAge = (p) => 34 + hash(p.id) % 4 + (group(p) === 0 ? 2 : 0), retiring = (s2, p) => years(s2, p) >= retireAge(p), price = (s2, p) => clamp(Math.round(((rating(p) - 30) ** 2 * 2.3 + 95 * Math.max(0, 26 - years(s2, p)) - 150 * Math.max(0, years(s2, p) - 28)) / 10) * 10, 450, 12e3), fairWage = (s2, p) => clamp(Math.round(49 + (rating(p) - 53) * 2.1 + 4 * (2 - p.aim) - Math.max(0, years(s2, p) - 29) * 2), 25, 150);
+var familyNames = "\u5F20\u987E\u6797\u9AD8\u5468\u5B59\u8303\u8D3A\u674E\u8D75\u6C60\u8C37\u79E6\u6C5F\u5ED6\u675C\u5F90\u4EFB\u5B89\u83AB\u9646\u7A0B\u66F9\u9648\u6BB5\u59DA\u795D\u738B\u8C2D\u66FE\u5434\u5085\u5B8B\u6768\u9C81\u91D1\u5F6D\u6613\u8BB8\u53EF\u767D\u84DD\u9B4F\u4F59\u7B80\u90D1\u8C22\u8463\u848B\u9ECE", first = "\u4E91\u8FDC\u660E\u7ECD\u601D\u666F\u542F\u5B89\u5B81\u6587\u81F4\u8F69\u4E88\u5B8F\u535A\u677E\u4E4B\u5176\u6E05\u5BB6\u4EA6\u4E00\u6D69\u8FB0\u5353\u661F\u4EF2\u65ED\u4FEE\u5174\u6B63\u5982\u9526\u5BD2\u65B9\u9756\u54F2\u7ACB\u9A8F\u6210\u77E5\u4FCA", final = "\u98DE\u8FDC\u6D0B\u5B81\u6D77\u8BDA\u5C27\u822A\u6587\u5E06\u626C\u9633\u8D85\u5CA9\u677E\u4F26\u98CE\u6668\u4E91\u8F69\u4E1C\u5DDD\u9510\u7EF4\u6E05\u4E50\u6D32\u91CE\u6052\u5149\u6CFD\u8F89\u8302\u7FF0\u7136\u660A\u5143\u6850\u9716\u5EF7", roster = (s2, c = s2.club) => club(s2, c).shirts.map((id2) => s2.world.people[id2]), pair = (a, b) => [a, b].sort().join("/"), bond = (s2, a, b) => s2.world.bonds[pair(a, b)] ?? 50, friends = (s2, id2, c = s2.club) => roster(s2, c).filter((p) => p.id !== id2 && bond(s2, id2, p.id) >= 65), ambition = (p) => ["\u770B\u91CD\u6536\u5165", "\u504F\u5411\u6536\u5165", "\u517C\u987E\u4E24\u8005", "\u504F\u5411\u4E89\u51A0", "\u6E34\u671B\u4E89\u51A0"][p.aim], talentNames = { 11: "\u95E8\u7EBF\u53CD\u5E94", 7: "\u62A2\u65AD\u597D\u624B", 3: "\u7CBE\u51C6\u8F93\u9001", 6: "\u51B7\u9759\u7EC8\u7ED3", 10: "\u5236\u7A7A\u4E13\u5BB6", 5: "\u76D8\u5E26\u80FD\u624B", 4: "\u505C\u7403\u4E13\u5BB6", 8: "\u5BF9\u6297\u9AD8\u624B" }, retireAge = (p) => 34 + hash(p.id) % 4 + (group2(p) === 0 ? 2 : 0), retiring = (s2, p) => years(s2, p) >= retireAge(p), price = (s2, p) => clamp(Math.round(((rating(p) - 30) ** 2 * 2.3 + 95 * Math.max(0, 26 - years(s2, p)) - 150 * Math.max(0, years(s2, p) - 28)) / 10) * 10, 450, 12e3), fairWage = (s2, p) => clamp(Math.round(49 + (rating(p) - 53) * 2.1 + 4 * (2 - p.aim) - Math.max(0, years(s2, p) - 29) * 2), 25, 150);
 function memory(s2, id2, detail, peer = null) {
   let p = s2.world.people[id2];
   p && (p.life ??= []).push([s2.season, s2.day, detail, peer]);
@@ -874,7 +1307,7 @@ function link(s2, a, b, delta, reason) {
   return now;
 }
 function signature(p) {
-  return [[11, 4], [7, 8, 10], [3, 5, 4], [6, 10, 5]][group(p)].find((i) => p.attributes[i] < 10) ?? null;
+  return [[11, 4], [7, 8, 10], [3, 5, 4], [6, 10, 5]][group2(p)].find((i) => p.attributes[i] < 10) ?? null;
 }
 function initPlayer(s2, p, c, i) {
   let seed = hash(p.id + "/" + s2.world.seed), contract = s2.world.contracts[p.id];
@@ -909,7 +1342,7 @@ function breakthrough(s2, p, c, why, force = !1) {
   if (p.special == null && item != null && rng2() < 0.28)
     p.special = item, detail = "\u9886\u609F\u300C" + talentNames[item] + "\u300D";
   else {
-    let options = keys[group(p)].filter((i2) => p.attributes[i2] < (p.special === i2 ? 9 : 10));
+    let options = keys[group2(p)].filter((i2) => p.attributes[i2] < (p.special === i2 ? 9 : 10));
     if (!options.length) return !1;
     let i = options[Math.floor(rng2() * options.length)];
     p.attributes[i]++, detail = skills[i] + "\u63D0\u5347\u5230 " + p.attributes[i];
@@ -1039,7 +1472,7 @@ function originSummary(p) {
 function deriveCoachProfile(p, fallbackClub = 0) {
   if (p?.attributes) {
     let level = (p.attributes[9] ?? 5) >= 8 || (p.fame || 0) >= 75 ? 2 : 1, pr = p.preferences || {}, style = hash(p.id || "c") % 6;
-    return (pr.xRisk ?? 0) >= 1 ? style = 5 : (pr.xAttack ?? 0) >= 1 ? style = 1 : (pr.xBall ?? 0) <= -1 ? style = 3 : (pr.xAttack ?? 0) <= -1 && (style = 4), { level, style };
+    return (pr.xRisk ?? 0) >= 1 ? style = 5 : (pr.xAttack ?? 0) >= 1 ? style = 1 : (pr.xBall ?? 0) <= -1 ? style = 3 : (pr.xAttack ?? 0) <= -1 && (style = 4), { level, style, preferredFormation: formationForStyle(style, hash(p.id || "c")) };
   }
   return profile(fallbackClub);
 }
@@ -1076,10 +1509,10 @@ function pushCeremony(s2, obj) {
 function rollAptitude(id2, seed) {
   return 4 + hash(id2 + "/apt/" + seed) % 7;
 }
-function createCareerStaff(s2, roleIdx, level, keySuffix = "", opts3 = {}) {
+function createCareerStaff(s2, roleIdx, level, keySuffix = "", opts4 = {}) {
   let w = s2.world;
   w.sequence = (w.sequence || 0) + 1;
-  let seq = w.sequence, sid = "staffp-" + roleIdx + "-" + s2.season + "-" + seq + (keySuffix ? "_" + String(keySuffix).replace(/[^A-Za-z0-9_-]/g, "") : ""), rng2 = seeded(hash(sid + "/" + w.seed)), name = uniqueName(w, sid + "/" + w.seed), origin = roleIdx === 3 ? "pro" : opts3.origin || "pro", formerClubs = Array.isArray(opts3.formerClubs) ? opts3.formerClubs.filter((c) => Number.isInteger(c) && c >= 0 && c < 10).slice(-3) : [], trait = opts3.trait || (origin === "player" ? roleIdx === 1 ? "network" : "oldguard" : roleIdx === 1 ? "network" : formerClubs.length ? "exclub" : "academy"), lvl = clamp(Math.round(level || 4), 1, 10), bornYear = 2025 + s2.season - (origin === "player" ? 38 + Math.floor(rng2() * 8) : 32 + Math.floor(rng2() * 20)), p = {
+  let seq = w.sequence, sid = "staffp-" + roleIdx + "-" + s2.season + "-" + seq + (keySuffix ? "_" + String(keySuffix).replace(/[^A-Za-z0-9_-]/g, "") : ""), rng2 = seeded(hash(sid + "/" + w.seed)), name = uniqueName(w, sid + "/" + w.seed), origin = roleIdx === 3 ? "pro" : opts4.origin || "pro", formerClubs = Array.isArray(opts4.formerClubs) ? opts4.formerClubs.filter((c) => Number.isInteger(c) && c >= 0 && c < 10).slice(-3) : [], trait = opts4.trait || (origin === "player" ? roleIdx === 1 ? "network" : "oldguard" : roleIdx === 1 ? "network" : formerClubs.length ? "exclub" : "academy"), lvl = clamp(Math.round(level || 4), 1, 10), bornYear = 2025 + s2.season - (origin === "player" ? 38 + Math.floor(rng2() * 8) : 32 + Math.floor(rng2() * 20)), p = {
     id: sid,
     name,
     job: "staff",
@@ -1092,14 +1525,14 @@ function createCareerStaff(s2, roleIdx, level, keySuffix = "", opts3 = {}) {
     origin,
     formerClubs,
     trait,
-    honours: opts3.honours || [],
-    fame: opts3.fame ?? 26 + lvl * 5 + (origin === "player" ? 12 : 0),
-    careerAptitude: opts3.careerAptitude ?? rollAptitude(sid, w.seed),
-    careerPath: origin === "player" && opts3.formerPos ? [cleanText(opts3.formerPos), STAFF_TITLES[roleIdx]] : [STAFF_TITLES[roleIdx]],
+    honours: opts4.honours || [],
+    fame: opts4.fame ?? 26 + lvl * 5 + (origin === "player" ? 12 : 0),
+    careerAptitude: opts4.careerAptitude ?? rollAptitude(sid, w.seed),
+    careerPath: origin === "player" && opts4.formerPos ? [cleanText(opts4.formerPos), STAFF_TITLES[roleIdx]] : [STAFF_TITLES[roleIdx]],
     careerSwitches: 0,
     life: []
   };
-  if (opts3.formerPos && (p.formerPos = opts3.formerPos), w.people[sid] = p, formerClubs.length) {
+  if (opts4.formerPos && (p.formerPos = opts4.formerPos), w.people[sid] = p, formerClubs.length) {
     let fc = formerClubs[0];
     pushLife(p, Math.max(0, s2.season - 1), 0, "\u66FE\u5728" + clubName(fc) + "\u62C5\u4EFB" + STAFF_TITLES[roleIdx]);
     let vet = w.clubs[fc]?.shirts?.find((uid) => w.people[uid] && !isKeeper(w.people[uid]));
@@ -1420,7 +1853,7 @@ function settleSeasonHonours(s2, rows, cupChamp) {
   for (let t of w.clubs)
     for (let uid of t.shirts) {
       let p = w.people[uid], st = s2.stats[uid];
-      !p || !st || !st.games || candidates.push({ uid, p, grp: group(p), club: t.id, games: st.games, goals: st.goals || 0, assists: st.assists || 0, cs: cs[uid] || 0, rank: rankOf.get(t.id) || 10, ga: gaOf.get(t.id) || 99 });
+      !p || !st || !st.games || candidates.push({ uid, p, grp: group2(p), club: t.id, games: st.games, goals: st.goals || 0, assists: st.assists || 0, cs: cs[uid] || 0, rank: rankOf.get(t.id) || 10, ga: gaOf.get(t.id) || 99 });
     }
   let winners = [], pickTop = (code, label2, list3, cmp, detailFn) => {
     if (!list3.length) return;
@@ -1507,7 +1940,7 @@ function transitionRetiringPlayer(s2, p, lastClubId = null, forceRole = null) {
   if (lastClubId != null && (cApps >= 24 || (p.honours?.length || 0) > 0 || rating(p) >= 79)) {
     let t = w.clubs[lastClubId];
     if (t.legends ??= [], t.legends.some((x) => x.id === p.id) || (t.legends.push({ id: p.id, name: p.name, pos: p.primaryPos, portrait: p.portrait, retired: s2.season, honours: honourText(p), apps: cApps, goals: cGoals }), t.legends.sort((a2, b) => b.honours.length - a2.honours.length || b.apps - a2.apps), t.legends.length > 12 && (t.legends = t.legends.slice(0, 12))), lastClubId === s2.club && rel >= 1) {
-      let recYouth = w.clubs.flatMap((cl) => cl.youth || []).filter((id2) => w.people[id2] && group(w.people[id2]) === group(p)).sort((a2, b) => rating(w.people[b]) - rating(w.people[a2]))[0];
+      let recYouth = w.clubs.flatMap((cl) => cl.youth || []).filter((id2) => w.people[id2] && group2(w.people[id2]) === group2(p)).sort((a2, b) => rating(w.people[b]) - rating(w.people[a2]))[0];
       recYouth && (s2.draftWatch ??= [], s2.draftWatch.includes(recYouth) || s2.draftWatch.push(recYouth)), note(s2, "farewell-" + p.id, p.name + " \xB7 \u529F\u52CB\u6302\u9774\u544A\u522B", p.name + "\u6B63\u5F0F\u7ED3\u675F\u7403\u5458\u751F\u6DAF\uFF0C\u5165\u9009\u672C\u961F\u529F\u52CB\u5802\u3002\u4E34\u522B\u524D\u4ED6\u5411\u4F60\u91CD\u70B9\u4E3E\u8350\u4E86\u9752\u5E74\u961F\u65B0\u82D7" + (recYouth ? "\u300C" + w.people[recYouth].name + "\u300D\uFF08\u5DF2\u81EA\u52A8\u6807 \u2605 \u5173\u6CE8\uFF09" : "") + "\uFF0C\u5E76\u613F\u7EE7\u7EED\u5728\u8DB3\u575B\u6C5F\u6E56\u4E3A\u4F60\u52A9\u5A01\u3002");
     }
   }
@@ -1696,6 +2129,7 @@ function staffMember(s2, c, i, level) {
   let p = { id: id2, name, level, role: i, job: "staff", club: c, origin: "pro", formerClubs: [], trait: i === 1 ? "network" : "academy", honours: [], fame: 26 + level * 5, life: [] };
   return s2.world.people[id2] = p, p;
 }
+var clubBasePool = (heat) => Math.max(16e3, 1500 + clamp(Number(heat) || 60, 25, 100) * 480);
 function setup(s2, t) {
   t.staff.length || (t.staff = staffRoles.map((_, i) => staffMember(s2, t.id, i, 2 + hash(t.id + "s" + i + s2.world.seed) % 3))), s2.season > 1 && ensureJianghuWorld(s2), t.staff = t.staff.map((m, i) => {
     let current = s2.world.people[m.id] || m;
@@ -1705,7 +2139,7 @@ function setup(s2, t) {
   });
   let INIT_HEAT = [82, 76, 70, 66, 64, 60, 56, 54, 72, 52];
   t.fanHeat = clamp(Number.isInteger(t.fanHeat) ? t.fanHeat : INIT_HEAT[t.id] ?? 60, 25, 100), t.boardFactor = clamp(Number.isInteger(t.boardFactor) ? t.boardFactor : 100, 80, 125);
-  let rawBase = 13500 + t.fanHeat * 240;
+  let rawBase = clubBasePool(t.fanHeat);
   t.pool = Math.round(rawBase * t.boardFactor / 100);
   let wkWage = t.shirts.reduce((n, uid) => n + (s2.world.contracts[uid]?.wageK || 0), 0);
   t.wageBill = wkWage * 18, t.spent = 0, t.sponsorEarned = 0, t.budget = clamp(t.pool - t.wageBill, 2500, 55e3), t.balance = t.pool;
@@ -1741,7 +2175,7 @@ function seasonEnd(s2, rows, cupChamp = null) {
     rank: rows.findIndex((r) => r.club === cid) + 1,
     power: powerRank(s2, cid),
     fanHeat: all[cid].fanHeat,
-    budget: clamp(Math.round((13500 + all[cid].fanHeat * 240) * all[cid].boardFactor / 100) - all[cid].shirts.reduce((n, uid) => n + (s2.world.contracts[uid]?.wageK || 0), 0) * 18, 2500, 55e3)
+    budget: clamp(Math.round(clubBasePool(all[cid].fanHeat) * all[cid].boardFactor / 100) - all[cid].shirts.reduce((n, uid) => n + (s2.world.contracts[uid]?.wageK || 0), 0) * 18, 2500, 55e3)
   }), others = rows.map((r) => r.club).filter((cid) => cid !== self), heatText = "\u7403\u5E02\u70ED\u5EA6 " + as.heatBefore + " \u2192 " + as.heatAfter + "\uFF08" + (as.heatDelta >= 0 ? "+" : "") + as.heatDelta + "\uFF09\uFF0C\u4E0B\u5B63\u8463\u4E8B\u4F1A\u62E8\u6B3E\u7CFB\u6570\u8C03\u6574\u4E3A " + as.nextFactor + "%\u3002", baseNote = "\u65B0\u8D5B\u5B63\u603B\u7ECF\u8D39\u5C06\u6309\u7403\u5E02\u70ED\u5EA6\u4E0E\u8003\u6838\u7CFB\u6570\u91CD\u65B0\u6838\u53D1\uFF08\u4E0D\u8DE8\u5B63\u79EF\u6512\uFF09\u3002";
   if (wonLeague || wonCup || myPlace <= 3 || myT.target - myPlace >= 2 || s2.best === self) {
     let offers = others.slice().sort((a, b) => {
@@ -1808,12 +2242,12 @@ function beginCareer(s2, previous) {
     for (let [i, p] of team2.entries()) {
       let a = w.contracts[p.id];
       if (!previous) {
-        initPlayer(s2, p, c, i + 1), i >= 16 && missing.push({ out: p.id, keeper: isKeeper(p), num: shirtOf(s2, c, p.id) });
+        initPlayer(s2, p, c, i + 1), i >= 16 && missing.push({ out: p.id, keeper: isKeeper(p), num: shirtOf2(s2, c, p.id) });
         continue;
       }
       let rng2 = random(s2, "contract/" + p.id);
       if (a.leaveAtEnd === !0 || retiring(s2, p) || a.until < s2.season && rng2() > stay(s2, p, c).chance) {
-        missing.push({ out: p.id, keeper: isKeeper(p), num: shirtOf(s2, c, p.id) });
+        missing.push({ out: p.id, keeper: isKeeper(p), num: shirtOf2(s2, c, p.id) });
         continue;
       }
       if (a.until < s2.season && (a.until = s2.season + 1, a.wageK = fairWage(s2, p), memory(s2, p.id, "\u4E0E" + t.name + "\u7EED\u7EA6\u4E24\u5E74")), years(s2, p) >= 32 && rng2() < 0.56) {
@@ -1856,10 +2290,10 @@ function targets(s2) {
   let d = s2.draft, k = d.queue[0];
   if (!k) return [];
   let watched = new Set(s2.draftWatch || []);
-  return d.pool.filter((id2) => group(s2.world.people[id2]) === 0 == !!k.keeper).sort((a, b) => (k.c === s2.club ? Number(watched.has(b)) - Number(watched.has(a)) : 0) || rating(s2.world.people[b]) - rating(s2.world.people[a]));
+  return d.pool.filter((id2) => group2(s2.world.people[id2]) === 0 == !!k.keeper).sort((a, b) => (k.c === s2.club ? Number(watched.has(b)) - Number(watched.has(a)) : 0) || rating(s2.world.people[b]) - rating(s2.world.people[a]));
 }
 function register(s2, id2, extra = !1) {
-  let d = s2.draft, { c, out, keeper, round } = d.queue.shift(), t = club(s2, c), p = s2.world.people[id2], old = s2.world.people[out], wasRetiring = retiring(s2, old), reason = wasRetiring ? "\u9000\u5F79" : "\u5408\u7EA6\u7ED3\u675F", oldNum = shirtOf(s2, c, old.id);
+  let d = s2.draft, { c, out, keeper, round } = d.queue.shift(), t = club(s2, c), p = s2.world.people[id2], old = s2.world.people[out], wasRetiring = retiring(s2, old), reason = wasRetiring ? "\u9000\u5F79" : "\u5408\u7EA6\u7ED3\u675F", oldNum = shirtOf2(s2, c, old.id);
   memory(s2, old.id, t.name + " \xB7 " + reason), release(s2, old, wasRetiring);
   let num = sign(s2, c, old.id, p, extra ? fairWage(s2, p) : 22, 3, oldNum);
   p.draftYear = extra ? null : s2.season, wasRetiring && transitionRetiringPlayer(s2, old, c), c === s2.club && onPlayerSigned(s2, id2), d.pool = d.pool.filter((k) => k !== id2), d.picks.push({ id: id2, c, n: num, round, out: old.id, keeper, extra });
@@ -1871,7 +2305,7 @@ function stepDraft(s2) {
   for (; d.queue.length; ) {
     let k = d.queue[0], options = targets(s2);
     if (!options.length) {
-      let id2 = w.free.find((id3) => group(w.people[id3]) === 0 == !!k.keeper && !retiring(s2, w.people[id3]) && !d.picks.some((p) => p.id === id3));
+      let id2 = w.free.find((id3) => group2(w.people[id3]) === 0 == !!k.keeper && !retiring(s2, w.people[id3]) && !d.picks.some((p) => p.id === id3));
       register(s2, id2 || scout(s2, k.keeper ? 0 : 1 + k.round % 3).id, !0);
       continue;
     }
@@ -1879,8 +2313,8 @@ function stepDraft(s2) {
       note(s2, "draft-" + d.picks.length, "\u7B2C " + k.round + " \u8F6E \xB7 \u8F6E\u5230\u6211\u4EEC\u9009\u4EBA", "\u6309\u7F3A\u53E3\u8865\u5165" + (k.keeper ? "\u95E8\u5C06" : "\u5916\u573A\u7403\u5458") + "\uFF08\u63A5\u66FF " + w.people[k.out].name + "\uFF0C\u9ED8\u8BA4 " + k.n + " \u53F7\uFF0C\u5165\u961F\u540E\u53EF\u81EA\u7531\u6539 1\u201399 \u53F7\uFF09\u3002\u6BCF\u8F6E\u6BCF\u961F\u4E00\u4EBA\uFF0C\u9009\u79C0\u6743\u4E0D\u80FD\u4EA4\u6613\u3002", options.map((id2) => [id2, w.people[id2].name]), { story: "draft" });
       return;
     }
-    let preferred = group(w.people[k.out]);
-    register(s2, options.slice(0, 7).find((id2) => group(w.people[id2]) === preferred) || options[0]);
+    let preferred = group2(w.people[k.out]);
+    register(s2, options.slice(0, 7).find((id2) => group2(w.people[id2]) === preferred) || options[0]);
   }
   for (let id2 of d.pool) w.free.push(id2);
   d.active = !1, d.pool = [], pruneJianghuFigures(s2);
@@ -1907,7 +2341,7 @@ function closeRound(s2, w) {
         if (!(f.home === c ? f.result.away : f.result.home))
           for (let [id2] of f.lineups[c]) {
             let p = s2.world.people[id2];
-            group(p) > 1 || (p.cleanYear !== s2.season && (p.cleanYear = s2.season, p.clean = 0), ++p.clean === 4 && breakthrough(s2, p, c, "\u56DB\u6B21\u53C2\u4E0E\u96F6\u5C01"));
+            group2(p) > 1 || (p.cleanYear !== s2.season && (p.cleanYear = s2.season, p.clean = 0), ++p.clean === 4 && breakthrough(s2, p, c, "\u56DB\u6B21\u53C2\u4E0E\u96F6\u5C01"));
           }
         c === s2.club && f.lineups[c].some(([id2]) => s2.world.people[id2].breakYear === s2.season && rating(s2.world.people[id2]) >= 90) && remember(s2, "worldClass", "\u5728\u4EFB\u5185\u7A81\u7834\u81F3\u4F4D\u7F6E\u8BC4\u5206 90 \u5206");
       }
@@ -1920,11 +2354,11 @@ function rebuildOpponents(s2) {
     if (rng2() > 0.62) continue;
     let incumbents = roster(s2, c).filter((p) => w.contracts[p.id].since < s2.season && stay(s2, p, c).close < 2).sort((a, b) => rating(a) - rating(b));
     for (let old of incumbents) {
-      let p = w.free.map((id2) => w.people[id2]).filter((p2) => group(p2) === group(old) && !retiring(s2, p2) && rating(p2) > rating(old) + 5).sort((a, b) => rating(b) - rating(a))[0];
+      let p = w.free.map((id2) => w.people[id2]).filter((p2) => group2(p2) === group2(old) && !retiring(s2, p2) && rating(p2) > rating(old) + 5).sort((a, b) => rating(b) - rating(a))[0];
       if (!p) continue;
       let salary = fairWage(s2, p), cost = Math.max(0, salary - w.contracts[old.id].wageK) * 18;
       if (cost > t.budget - t.spent || rng2() > 0.76 - 0.013 * p.aim * (t.target - 4)) break;
-      let oldNum = shirtOf(s2, c, old.id);
+      let oldNum = shirtOf2(s2, c, old.id);
       release(s2, old), sign(s2, c, old.id, p, salary, 2, oldNum), t.spent += cost, memory(s2, old.id, "\u4E0E" + t.name + "\u534F\u5546\u79BB\u961F"), memory(s2, p.id, "\u81EA\u7531\u52A0\u76DF" + t.name, old.id), eventLog(s2, c, "\u7B7E\u7EA6", p.id, "\u81EA\u7531\u52A0\u76DF\uFF0C\u63A5\u66FF" + old.name);
       break;
     }
@@ -1975,7 +2409,7 @@ function enterStats(s2, f, result) {
       for (let [key2, [goals, assists, shirtOnDay]] of Object.entries(rows)) {
         let uid = personId(s2, +c, key2);
         if (!uid) continue;
-        let no = validShirt(shirtOnDay) ? shirtOnDay : shirtOf(s2, +c, uid) || Number(key2) || 1, row2 = s2.stats[uid] ??= { games: 0, goals: 0, assists: 0, teams: {} }, stint = row2.teams[c] ??= { games: 0, goals: 0, assists: 0, no };
+        let no = validShirt(shirtOnDay) ? shirtOnDay : shirtOf2(s2, +c, uid) || Number(key2) || 1, row2 = s2.stats[uid] ??= { games: 0, goals: 0, assists: 0, teams: {} }, stint = row2.teams[c] ??= { games: 0, goals: 0, assists: 0, no };
         stint.no = no;
         for (let item of [row2, stint])
           item.games++, item.goals += goals, item.assists += assists;
@@ -2376,115 +2810,6 @@ function afterGame(s2, w, f, table3, next2) {
 function restoreCover(s2, w) {
   s2.cover = [], s2.matchday = null;
 }
-
-// src/game/data/player-data.js
-var data = {
-  version: "v553-entities-1",
-  entities: PLAYER_ENTITIES,
-  initialFormation: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [5, 4], [6, 2], [6, 6], [9, 1], [10, 4], [9, 7]],
-  initialRoles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170", "\u5DE6\u4E2D\u573A", "\u53F3\u4E2D\u573A", "\u5DE6\u8FB9\u950B", "\u4E2D\u950B", "\u53F3\u8FB9\u950B"],
-  // Fictional names identify people independently of their shirt number and assigned role.
-  names: PLAYER_ENTITIES.map((team2) => team2.map((e) => e.name)),
-  legacyBenchProfiles: [
-    [89, 72, 75, 80, 50, 10],
-    [85, 82, 77, 56, 72, 10],
-    [84, 74, 85, 66, 56, 10],
-    [82, 66, 66, 36, 79, 10],
-    [86, 56, 56, 34, 45, 82]
-  ],
-  benchRoles: ["\u66FF\u8865\u524D\u950B", "\u66FF\u8865\u4E2D\u573A", "\u66FF\u8865\u8FB9\u950B", "\u66FF\u8865\u540E\u536B", "\u66FF\u8865\u95E8\u5C06"],
-  benchTendencies: PLAYER_ENTITIES[0].slice(11).map((e) => ({ ...e.tendency })),
-  legacySkillProfiles: [
-    [86, 58, 60, 38, 48, 86],
-    [78, 64, 65, 35, 72, 12],
-    [76, 60, 64, 34, 80, 10],
-    [77, 62, 66, 36, 78, 10],
-    [79, 65, 63, 38, 71, 12],
-    [82, 78, 74, 50, 77, 12],
-    [78, 78, 76, 58, 69, 10],
-    [79, 73, 74, 62, 71, 10],
-    [77, 69, 79, 78, 50, 10],
-    [75, 72, 81, 84, 45, 10],
-    [76, 71, 78, 79, 48, 10]
-  ],
-  tendencies: PLAYER_ENTITIES[0].slice(0, 11).map((e) => ({ ...e.tendency })),
-  formations: [
-    {
-      name: "4-3-3",
-      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [5, 4], [6, 2], [6, 6], [9, 1], [10, 4], [9, 7]],
-      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170", "\u5DE6\u4E2D\u573A", "\u53F3\u4E2D\u573A", "\u5DE6\u8FB9\u950B", "\u4E2D\u950B", "\u53F3\u8FB9\u950B"]
-    },
-    {
-      name: "4-4-2",
-      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [5, 2], [5, 4], [5, 6], [6, 4], [9, 3], [9, 5]],
-      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u524D\u950BA", "\u524D\u950BB"]
-    },
-    {
-      name: "3-5-2",
-      cells: [[0, 4], [2, 2], [2, 4], [2, 6], [5, 1], [5, 3], [5, 5], [5, 7], [7, 4], [9, 3], [9, 5]],
-      roles: ["\u95E8\u5C06", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u5DE6\u7FFC\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u7FFC\u536B", "\u524D\u8170", "\u524D\u950BA", "\u524D\u950BB"]
-    },
-    {
-      name: "4-2-3-1",
-      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [4, 3], [4, 5], [7, 2], [7, 4], [7, 6], [10, 4]],
-      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170A", "\u540E\u8170B", "\u5DE6\u653B\u51FB\u4E2D\u573A", "\u524D\u8170", "\u53F3\u653B\u51FB\u4E2D\u573A", "\u4E2D\u950B"]
-    },
-    {
-      name: "4-1-4-1",
-      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [4, 4], [6, 1], [6, 3], [6, 5], [6, 7], [10, 4]],
-      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u4E2D\u950B"]
-    },
-    {
-      name: "5-4-1",
-      cells: [[0, 4], [2, 0], [2, 2], [2, 4], [2, 6], [2, 8], [5, 1], [5, 3], [5, 5], [5, 7], [10, 4]],
-      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u53F3\u540E\u536B", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u4E2D\u950B"]
-    },
-    {
-      name: "4-2-2-2",
-      cells: [[0, 4], [2, 1], [2, 3], [2, 5], [2, 7], [4, 3], [4, 5], [7, 2], [7, 6], [10, 3], [10, 5]],
-      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u53F3\u540E\u536B", "\u540E\u8170A", "\u540E\u8170B", "\u5DE6\u524D\u536B", "\u53F3\u524D\u536B", "\u524D\u950BA", "\u524D\u950BB"]
-    },
-    {
-      name: "3-4-3",
-      cells: [[0, 4], [2, 2], [2, 4], [2, 6], [5, 1], [5, 3], [5, 5], [5, 7], [9, 1], [10, 4], [9, 7]],
-      roles: ["\u95E8\u5C06", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u5DE6\u8FB9\u950B", "\u4E2D\u950B", "\u53F3\u8FB9\u950B"]
-    },
-    {
-      name: "3-4-2-1",
-      cells: [[0, 4], [2, 2], [2, 4], [2, 6], [5, 1], [5, 3], [5, 5], [5, 7], [8, 2], [8, 6], [10, 4]],
-      roles: ["\u95E8\u5C06", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u5DE6\u524D\u536B", "\u4E2D\u573AA", "\u4E2D\u573AB", "\u53F3\u524D\u536B", "\u5DE6\u653B\u51FB\u4E2D\u573A", "\u53F3\u653B\u51FB\u4E2D\u573A", "\u4E2D\u950B"]
-    },
-    {
-      name: "5-3-2",
-      cells: [[0, 4], [2, 0], [2, 2], [2, 4], [2, 6], [2, 8], [5, 2], [5, 4], [5, 6], [9, 3], [9, 5]],
-      roles: ["\u95E8\u5C06", "\u5DE6\u540E\u536B", "\u4E2D\u536BA", "\u4E2D\u536BB", "\u4E2D\u536BC", "\u53F3\u540E\u536B", "\u5DE6\u4E2D\u573A", "\u4E2D\u573A", "\u53F3\u4E2D\u573A", "\u524D\u950BA", "\u524D\u950BB"]
-    }
-  ],
-  attributes: PLAYER_ENTITIES[0].map((e) => [...e.attributes])
-};
-function freeze(value) {
-  if (value && typeof value == "object") {
-    for (let child of Object.values(value)) freeze(child);
-    Object.freeze(value);
-  }
-  return value;
-}
-function validatePlayerData(d) {
-  let errors = [], rating3 = (v, min, max) => Number.isFinite(v) && Number.isInteger(v) && v >= min && v <= max;
-  if (!d || typeof d != "object") return { valid: !1, errors: ["\u7403\u5458\u6570\u636E\u5FC5\u987B\u662F\u5BF9\u8C61"] };
-  for (let [field, width, min, max] of [["attributes", 12, 1, 10], ["legacySkillProfiles", 6, 1, 100], ["legacyBenchProfiles", 6, 1, 100]]) (!Array.isArray(d[field]) || !d[field].length || d[field].some((row2) => !Array.isArray(row2) || row2.length !== width || row2.some((v) => !rating3(v, min, max)))) && errors.push(field + ": \u80FD\u529B\u6A21\u677F\u7684\u957F\u5EA6\u6216\u8BC4\u5206\u65E0\u6548");
-  for (let field of ["tendencies", "benchTendencies"]) (!Array.isArray(d[field]) || d[field].some((t) => !["balanced", "pass", "shoot", "dribble"].includes(t?.habit) || !["attack", "protect", "spread"].includes(t?.leading) || !Number.isFinite(t?.coachability) || t.coachability < 0 || t.coachability > 1)) && errors.push(field + ": \u504F\u597D\u6216\u670D\u4ECE\u6BD4\u4F8B\u65E0\u6548");
-  let formation = (cells, roles) => Array.isArray(cells) && Array.isArray(roles) && cells.length === 11 && roles.length === 11 && roles.every((x) => typeof x == "string" && x.length > 0) && cells.every((c) => Array.isArray(c) && c.length === 2 && rating3(c[0], 0, 14) && rating3(c[1], 0, 8)) && new Set(cells.map((c) => c.join(","))).size === 11;
-  return formation(d.initialFormation, d.initialRoles) || errors.push("\u521D\u59CB\u9635\u5BB9\u987B\u4E3A11\u4E2A\u5408\u6CD5\u4E14\u4E0D\u91CD\u53E0\u7684\u683C\u5B50"), (!Array.isArray(d.formations) || d.formations.length !== 10 || d.formations.some((f) => {
-    if (typeof f.name != "string" || !formation(f.cells, f.roles)) return !0;
-    let counts = f.name.split("-").map(Number), actual = [0, 0, 0];
-    for (let role of f.roles.slice(1)) actual[role.includes("\u950B") ? 2 : /后卫|中卫/.test(role) ? 0 : 1]++;
-    return counts.length < 3 || counts.length > 4 || counts[0] !== actual[0] || counts.slice(1, -1).reduce((a, b) => a + b, 0) !== actual[1] || counts.at(-1) !== actual[2];
-  })) && errors.push("\u9635\u578B\u9884\u8BBE\u65E0\u6548\uFF1A\u524D\u4E2D\u540E\u573A\u4EBA\u6570\u5FC5\u987B\u4E0E\u9635\u578B\u540D\u79F0\u4E00\u81F4"), (d.tendencies?.length !== 11 || d.benchTendencies?.length !== 5 || d.benchRoles?.length !== 5 || d.legacyBenchProfiles?.length !== 5 || d.attributes?.length !== 16) && errors.push("\u9996\u53D1\u4E0E\u66FF\u8865\u6570\u636E\u957F\u5EA6\u4E0D\u4E00\u81F4"), (!Array.isArray(d.names) || d.names.length !== 2 || d.names.some((team2) => !Array.isArray(team2) || team2.length !== 16 || team2.some((name) => typeof name != "string" || !name.trim()))) && errors.push("\u4E24\u961F\u7403\u5458\u59D3\u540D\u5FC5\u987B\u5404\u670916\u4E2A"), { valid: errors.length === 0, errors };
-}
-var checkedData = validatePlayerData(data);
-if (!checkedData.valid) throw new TypeError(checkedData.errors.join("; "));
-var PLAYER_DATA = freeze(data);
 
 // src/game/competition/agenda-shorts.js
 var SHORT_BANK = [
@@ -3264,7 +3589,7 @@ function trySpecialLifeEvent(L, s2, day, staff, R, helpers) {
     "jersey_swap"
   ].filter((k) => !L.usedSpecials.slice(-14).includes(k));
   if (!pool.length) return null;
-  let kind = pool[Math.floor(R() * pool.length)], astName = pName2(s2, staff.assistant), docName = pName2(s2, staff.doctor), boardName = pName2(s2, staff.board), fanName = pName2(s2, staff.fan), sortedTough = [...ids].sort((u, v) => playerTraits2(s2, v).tough - playerTraits2(s2, u).tough), outfield = ids.filter((id2) => group(s2.world.people[id2]) !== 0), pickOut = () => outfield[Math.floor(R() * outfield.length)] || ids[0], markUsed = () => {
+  let kind = pool[Math.floor(R() * pool.length)], astName = pName2(s2, staff.assistant), docName = pName2(s2, staff.doctor), boardName = pName2(s2, staff.board), fanName = pName2(s2, staff.fan), sortedTough = [...ids].sort((u, v) => playerTraits2(s2, v).tough - playerTraits2(s2, u).tough), outfield = ids.filter((id2) => group2(s2.world.people[id2]) !== 0), pickOut = () => outfield[Math.floor(R() * outfield.length)] || ids[0], markUsed = () => {
     L.usedTopicsYear.memCount = memCount + 1, L.usedSpecials.push(kind), L.usedSpecials.length > 20 && L.usedSpecials.shift();
   };
   if (kind === "brawl_food" || kind === "brawl_photo" || kind === "bus_playlist") {
@@ -3311,7 +3636,7 @@ function trySpecialLifeEvent(L, s2, day, staff, R, helpers) {
     }, chooseFn);
   }
   if (kind === "noodle_eggs") {
-    let gk = ids.find((id2) => group(s2.world.people[id2]) === 0 && (L.stats[id2]?.played || 0) >= 1);
+    let gk = ids.find((id2) => group2(s2.world.people[id2]) === 0 && (L.stats[id2]?.played || 0) >= 1);
     if (!gk) return null;
     markUsed();
     let x2 = pName2(s2, gk);
@@ -3336,7 +3661,7 @@ function trySpecialLifeEvent(L, s2, day, staff, R, helpers) {
     }, chooseFn);
   }
   if (kind === "barber_bet") {
-    let fwd = ids.find((id2) => group(s2.world.people[id2]) === 3 && (L.stats[id2]?.played || 0) >= 1);
+    let fwd = ids.find((id2) => group2(s2.world.people[id2]) === 3 && (L.stats[id2]?.played || 0) >= 1);
     if (!fwd) return null;
     markUsed();
     let x2 = pName2(s2, fwd);
@@ -3543,7 +3868,7 @@ function trySpecialLifeEvent(L, s2, day, staff, R, helpers) {
       resolve: (e, code) => (shiftRel2(L, s2, e, a, code === "fix_it" ? staff.coach : staff.fan, 1), code === "fix_it" ? `\u7B2C\u4E8C\u5929\u65B0\u6A2A\u5E45\u6302\u4E86\u51FA\u6765\uFF0C\u5B57\u8FF9\u7AEF\u6B63\u5F97\u50CF\u5B57\u5E16\u3002${x}\u6084\u6084\u677E\u4E86\u53E3\u6C14\u3002` : `${x}\u54AC\u54AC\u7259\u8BA4\u4E86\u65B0\u5916\u53F7\uFF0C\u4E0B\u573A\u70ED\u8EAB\u671D\u5317\u770B\u53F0\u6325\u624B\u65F6\uFF0C\u5168\u573A\u9F50\u58F0\u558A\u5F97\u9707\u5929\u54CD\uFF0C\u4ED6\u81EA\u5DF1\u4E5F\u4E50\u4E86\u3002`)
     }, chooseFn);
   if (kind === "charity_gk") {
-    let gk = ids.find((id2) => group(s2.world.people[id2]) === 0) || b, gkName = pName2(s2, gk);
+    let gk = ids.find((id2) => group2(s2.world.people[id2]) === 0) || b, gkName = pName2(s2, gk);
     return recordEvent(L, s2, {
       day,
       kind: "life",
@@ -3760,7 +4085,7 @@ function startSeasonLife(L, s2) {
 function onClubSignedPlayer(L, s2, uid) {
   if (!L || !L.recruitGoal || L.recruitGoal.fulfilled || !uid) return !1;
   let p = s2.world.people[uid];
-  if (!p || group(p) !== L.recruitGoal.group) return !1;
+  if (!p || group2(p) !== L.recruitGoal.group) return !1;
   let goal = L.recruitGoal;
   goal.fulfilled = !0;
   let ev = L.history[goal.eventId - 1], boss = s2.world.clubs[s2.club]?.boss;
@@ -3841,7 +4166,7 @@ function onAfterMatch(L, s2, w, f, rows) {
     let st = L.stats[id2];
     if (!st) continue;
     let row2 = playedRows.find((r) => r[0] === id2), elig = L.currentElig?.[id2] ?? !0;
-    L.outForMatch[id2] === f.id && (delete L.outForMatch[id2], L.people[id2] && delete L.people[id2].out), row2 ? (st.played++, st.goals += row2[1], st.assists += row2[2], st.lastGoals = row2[1], st.lastAssists = row2[2], st.lastMatchDay = day, st.lastOpp = oppName, st.streak++, st.dry = row2[1] > 0 ? 0 : st.dry + 1, group(s2.world.people[id2]) === 0 && (st.concededLast = ga, ga === 0 && st.cleanSheets++)) : (st.streak = 0, st.lastGoals = 0, st.lastAssists = 0), elig && (st.last5 = [...st.last5, { played: !!row2, day, opp: oppName, goals: row2?.[1] || 0, assists: row2?.[2] || 0 }].slice(-5));
+    L.outForMatch[id2] === f.id && (delete L.outForMatch[id2], L.people[id2] && delete L.people[id2].out), row2 ? (st.played++, st.goals += row2[1], st.assists += row2[2], st.lastGoals = row2[1], st.lastAssists = row2[2], st.lastMatchDay = day, st.lastOpp = oppName, st.streak++, st.dry = row2[1] > 0 ? 0 : st.dry + 1, group2(s2.world.people[id2]) === 0 && (st.concededLast = ga, ga === 0 && st.cleanSheets++)) : (st.streak = 0, st.lastGoals = 0, st.lastAssists = 0), elig && (st.last5 = [...st.last5, { played: !!row2, day, opp: oppName, goals: row2?.[1] || 0, assists: row2?.[2] || 0 }].slice(-5));
   }
   let pushBadge = (evId) => {
     evId && !L.badges.includes(evId) && L.badges.push(evId);
@@ -3875,7 +4200,7 @@ function onAfterMatch(L, s2, w, f, rows) {
             shiftEnergy(s2, ag.a, docBonus), ev && (ev.follow = `\u5BF9${oppName}\u6309\u961F\u533B\u5EFA\u8BAE\u8F6E\u4F11 1 \u573A\uFF0C${pName(s2, ag.a)}\u4F53\u80FD\u6062\u590D +${docBonus}%\u3002`, ev.followDay = day, addMech(ev, `${pName(s2, ag.a)} \u4F53\u80FD +${docBonus}%`, "good"), pushBadge(ev.id));
           }
         else {
-          let good = row2 && (row2[1] > 0 || row2[2] > 0 || group(s2.world.people[ag.a]) <= 1 && ga === 0 || gf > ga);
+          let good = row2 && (row2[1] > 0 || row2[2] > 0 || group2(s2.world.people[ag.a]) <= 1 && ga === 0 || gf > ga);
           ag.outcome = row2 ? good ? "player_proved" : "staff_proved" : "sat_out", ag.sub === "doctor" && ag.policy === "back_player" && ag.outcome === "staff_proved" && (shiftEnergy(s2, ag.a, -8), ev && addMech(ev, `${pName(s2, ag.a)} \u786C\u6491\u75B2\u52B3 -8%`, "bad"));
         }
     } else if (ag.type === "recruit_push" && ag.stage === 1 && ag.awaitingMatches > 0) {
@@ -3905,7 +4230,7 @@ function onAfterMatch(L, s2, w, f, rows) {
       let actualStarters = setup2?.starters?.length ? setup2.starters : playedRows.slice(0, 11).map((r) => r[0]), regElig = setup2?.regularEligibleIds?.length ? setup2.regularEligibleIds : (s2.plan?.starters || []).filter((id2) => L.currentElig?.[id2] ?? !0), overlap = regElig.filter((id2) => actualStarters.includes(id2)).length, reqFull = Math.min(8, regElig.length), rotated = Math.max(0, regElig.length - overlap), cupWon = gf > ga || f.result.penaltyWinner === c;
       ag.checks.push({ day, opp: oppName, gf, ga, won: cupWon, overlap, rotated, reqFull }), ag.awaitingMatches--, ag.settledDay = day, ag.policy === "go_cup" ? overlap < reqFull ? (ag.outcome = "cup_breached", ev && (shiftRel(L, s2, ev, ag.a, coach, -1), ev.follow = `\u676F\u8D5B\u5BF9${oppName}\u4EC5\u4E0A ${overlap}/${reqFull} \u540D\u5E38\u7528\u4E3B\u529B\u2014\u2014\u672A\u5151\u73B0\u5168\u4E3B\u529B\u627F\u8BFA\uFF08\u5931\u7EA6\uFF09\u3002`, ev.followDay = day, pushBadge(ev.id)), addLedger(L, ag.a, { year: s2.season, day, tag: "broken_promise", who: staff.board, detail: "\u627F\u8BFA\u676F\u8D5B\u5168\u4E3B\u529B\u5374\u5927\u5E45\u8F6E\u6362\uFF08\u5931\u7EA6\uFF09", eventId: ag.stage1EventId })) : (ag.outcome = cupWon ? "cup_kept_win" : "cup_kept_loss", ev && (ev.follow = `\u676F\u8D5B\u5BF9${oppName}\u6392\u51FA ${overlap} \u540D\u5E38\u7528\u4E3B\u529B\uFF0C${cupWon ? "\u5151\u73B0\u627F\u8BFA\u5E76\u664B\u7EA7\uFF01" : "\u5151\u73B0\u627F\u8BFA\u4F46\u9057\u61BE\u51FA\u5C40\u3002"}`, ev.followDay = day, pushBadge(ev.id))) : rotated < 3 && regElig.length >= 6 ? (ag.outcome = "rotate_breached", ev && (shiftRel(L, s2, ev, staff.board, coach, -1), ev.follow = `\u676F\u8D5B\u5BF9${oppName}\u4EC5\u8F6E\u6362 ${rotated} \u540D\u4E3B\u529B\u2014\u2014\u672A\u6309\u627F\u8BFA\u4FDD\u62A4\u8054\u8D5B\u4F53\u80FD\uFF08\u8463\u4E8B\u957F\u4E0D\u6EE1\uFF09\u3002`, ev.followDay = day, pushBadge(ev.id))) : (ag.outcome = "rotate_kept", ev && (shiftRel(L, s2, ev, staff.board, coach, 1), ev.follow = `\u676F\u8D5B\u5BF9${oppName}\u8F6E\u6362 ${rotated} \u540D\u4E3B\u529B\uFF0C\u6309\u627F\u8BFA\u7A33\u4F4F\u4E86\u8054\u8D5B\u4F53\u80FD\u3002`, ev.followDay = day, pushBadge(ev.id)));
     } else if (ag.type === "pos_switch" && ag.stage === 1 && ag.awaitingMatches > 0) {
-      let slotIdx = (setup2?.starters || []).indexOf(ag.a), slotGrp = slotIdx >= 0 ? slotLineGroup(setup2?.formation ?? 0, slotIdx) : -1, origGrp = ag.origGroup ?? group(s2.world.people[ag.a]), pushedForward = !!row2 && slotIdx >= 0 && slotGrp > origGrp;
+      let slotIdx = (setup2?.starters || []).indexOf(ag.a), slotGrp = slotIdx >= 0 ? slotLineGroup(setup2?.formation ?? 0, slotIdx) : -1, origGrp = ag.origGroup ?? group2(s2.world.people[ag.a]), pushedForward = !!row2 && slotIdx >= 0 && slotGrp > origGrp;
       if (ag.checks.push({ day, opp: oppName, gf, ga, won: gf > ga, played: !!row2, goals: row2?.[1] || 0, assists: row2?.[2] || 0, pushedForward }), ag.awaitingMatches--, ag.settledDay = day, ag.policy === "try_it")
         if (!pushedForward)
           ag.outcome = "switch_breached", ev && (shiftRel(L, s2, ev, ag.a, coach, -1), ev.follow = `\u5BF9${oppName}\u672A\u5C06${pName(s2, ag.a)}\u6392\u5230\u66F4\u9760\u524D\u4F4D\u7F6E\uFF08${ag.targetLabel || "\u524D\u573A"}\uFF09\u2014\u2014\u6559\u7EC3\u5931\u7EA6\u3002`, ev.followDay = day, pushBadge(ev.id)), addLedger(L, ag.a, { year: s2.season, day, tag: "broken_promise", who: coach, detail: "\u627F\u8BFA\u4E0B\u573A\u5C1D\u8BD5\u524D\u63D2\u4F4D\u7F6E\u5374\u672A\u8C03\u6574\u7AD9\u4F4D\uFF08\u5931\u7EA6\uFF09", eventId: ag.stage1EventId });
@@ -3966,7 +4291,7 @@ var FOCUS_MILESTONE_CHOICES = {
 function emitFocusEvent(L, s2, day, uid, kind, ctx, staff) {
   let p = s2.world.people[uid];
   if (!p) return null;
-  let g = group(p), id2 = L.serial + 1, arc, title, lines, choices;
+  let g = group2(p), id2 = L.serial + 1, arc, title, lines, choices;
   if (kind === "shine") {
     arc = "focus:shine", title = "\u91CD\u70B9\u57F9\u517B \xB7 \u9AD8\u5149\u540E\u7684\u987F\u609F";
     let statLine = ctx.goals > 0 ? `\u8FDB ${ctx.goals} \u7403` : ctx.assists > 0 ? `\u9001\u51FA ${ctx.assists} \u6B21\u52A9\u653B` : "\u96F6\u5C01\u5BF9\u624B";
@@ -4034,7 +4359,7 @@ function tryTriggerFocusEvent(L, s2, day, w, f, playedRows, gf, ga, staff) {
     let p = s2.world.people[uid];
     if (!p) continue;
     slot2.types ??= [];
-    let goals = row2[1] || 0, assists = row2[2] || 0, isShine = !slot2.types.includes("shine") && (goals > 0 || assists > 0 || group(p) <= 1 && ga === 0), isSlump = !slot2.types.includes("slump") && (slot2.apps || 0) >= 2 && gf < ga && goals === 0 && assists === 0, isMilestone = (slot2.apps || 0) >= ((slot2.events || 0) === 0 ? step1 : step2), kind = isShine ? "shine" : isSlump ? "slump" : isMilestone ? "milestone" : null;
+    let goals = row2[1] || 0, assists = row2[2] || 0, isShine = !slot2.types.includes("shine") && (goals > 0 || assists > 0 || group2(p) <= 1 && ga === 0), isSlump = !slot2.types.includes("slump") && (slot2.apps || 0) >= 2 && gf < ga && goals === 0 && assists === 0, isMilestone = (slot2.apps || 0) >= ((slot2.events || 0) === 0 ? step1 : step2), kind = isShine ? "shine" : isSlump ? "slump" : isMilestone ? "milestone" : null;
     if (kind)
       return slot2.events = (slot2.events || 0) + 1, slot2.types.push(kind), (L.pendingFocus ??= []).push({ uid, kind, ctx: { oppName, gf, ga, goals, assists, apps: slot2.apps || 0 }, fireDay: day + 1 }), !0;
   }
@@ -4043,7 +4368,7 @@ function tryTriggerFocusEvent(L, s2, day, w, f, playedRows, gf, ga, staff) {
 function weakestPositionGroup(s2, club2) {
   let squad = roster(s2, club2), best = { grp: 2, avg: 999, worstStarter: null };
   for (let grp of [1, 2, 3]) {
-    let members = squad.filter((p) => group(p) === grp);
+    let members = squad.filter((p) => group2(p) === grp);
     if (!members.length) continue;
     let avg = members.reduce((acc, p) => acc + rating(p), 0) / members.length;
     if (avg < best.avg) {
@@ -4233,7 +4558,7 @@ function applyChoice(L, s2, e, idx) {
     case "captain_split:s1":
       return L.agendas.push({ type: "captain_split", stage: 1, a, b, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: !1 }), code === "hard_camp" ? (shiftSquadEnergy(s2, -6), addMech(e, "\u5168\u961F\u4F53\u80FD -6%", "bad"), shiftRel(L, s2, e, a, staff.coach, 1), shiftRel(L, s2, e, b, staff.coach, -1), recordRep(s2, { kind: -2 }), `${x}\u5927\u58F0\u628A\u5168\u961F\u53EB\u56DE\u8349\u576A\u52A0\u7EC3\u903C\u62A2\uFF0C${y}\u76B1\u7740\u7709\u8DDF\u5728\u961F\u5C3E\u3002`) : code === "relax_reset" ? (shiftSquadEnergy(s2, 8), addMech(e, "\u5168\u961F\u4F53\u80FD +8%", "good"), shiftRel(L, s2, e, b, staff.coach, 1), shiftRel(L, s2, e, a, staff.coach, -1), recordRep(s2, { kind: 2 }), `\u4E0B\u5348\u53D6\u6D88\u5BF9\u6297\u6539\u653E\u534A\u5929\u5047\uFF0C${y}\u677E\u4E86\u53E3\u6C14\uFF0C${x}\u72EC\u81EA\u7559\u4E0B\u6765\u5BF9\u7740\u5899\u7EC3\u4E86\u534A\u5C0F\u65F6\u4F20\u7403\u3002`) : "\u4E24\u4EBA\u88AB\u4F60\u6307\u5B9A\u7275\u5934\u5F00\u4E8C\u5341\u5206\u949F\u7403\u5458\u95ED\u95E8\u4F1A\uFF0C\u51FA\u6765\u65F6\u5C45\u7136\u7EDF\u4E00\u4E86\u53E3\u98CE\uFF1A\u201C\u4E0B\u573A\u5148\u62FC\u9632\u5B88\uFF0C\u8C01\u4E5F\u4E0D\u8BB8\u4E92\u76F8\u57CB\u6028\u3002\u201D";
     case "pos_switch:s1": {
-      let origGroup = group(s2.world.people[a]), targetLabel = origGroup === 1 ? "\u4E2D\u573A/\u524D\u950B\u4F4D" : "\u524D\u950B\u4F4D";
+      let origGroup = group2(s2.world.people[a]), targetLabel = origGroup === 1 ? "\u4E2D\u573A/\u524D\u950B\u4F4D" : "\u524D\u950B\u4F4D";
       return L.agendas.push({ type: "pos_switch", stage: 1, a, b, origGroup, targetLabel, startDay: e.day, policy: code, policyLabel: e.answer, stage1EventId: e.id, awaitingMatches: 1, checks: [], outcome: null, settledDay: null, done: !1 }), code === "try_it" ? (shiftRel(L, s2, e, a, staff.coach, 1), addMech(e, `\u5F85\u5C65\u7EA6\uFF1A\u4E0B\u573A\u6392\u8FDB${targetLabel}`, "neutral"), `${x}\u5174\u594B\u5F97\u50CF\u521A\u8FDB\u4E00\u7EBF\u961F\u7684\u5C0F\u5B69\uFF1A\u201C\u8C22\u6559\u7EC3\uFF01\u4E0B\u573A\u53EA\u8981\u60A8\u628A\u6211\u5F80\u524D\u63D0\u4E00\u683C\uFF0C\u6211\u4E00\u5B9A\u8E22\u51FA\u65B0\u82B1\u6837\uFF01\u201D`) : (shiftRel(L, s2, e, a, staff.coach, tA.obey >= 0 ? 0 : -1), `${x}\u867D\u7136\u6709\u70B9\u9057\u61BE\uFF0C\u8FD8\u662F\u628A\u8BAD\u7EC3\u80CC\u5FC3\u5957\u56DE\u4E86\u539F\u4F4D\u7F6E\uFF1A\u201C\u884C\uFF0C\u5148\u628A\u672C\u804C\u5B88\u7A33\uFF0C\u4EE5\u540E\u6709\u673A\u4F1A\u60A8\u518D\u8BA9\u6211\u8BD5\u8BD5\u3002\u201D`);
     }
     case "press_leak:s1":
@@ -4297,7 +4622,7 @@ function applyChoice(L, s2, e, idx) {
       return cfg.pref && shiftPref(...cfg.pref), shiftRel(L, s2, e, a, staff.coach, 1), recordRep(s2, { youth: years(s2, p) <= 23 ? 1 : 0 }, { author: "\u8DB3\u575B\u9510\u8BC4", tag: "\u6210\u957F\u89C2\u5BDF", uid: a, club: s2.club, text: `\u3010\u65B0\u661F\u70B9\u62E8\u3011${s2.world.clubs[s2.club].name}\u91CD\u70B9\u683D\u57F9\u7684${x}\u8FD1\u6765\u8FDB\u6B65\u660E\u663E\uFF0C\u4E3B\u5E05\u4EB2\u624B\u8C03\u6574\u8E22\u6CD5\u89C1\u6210\u6548\u3002` }), gained ? `${x}\u542C\u5B8C\u4F60\u7684\u70B9\u62E8\u773C\u775B\u4E00\u4EAE\uFF0C\u8FDE\u7740\u51E0\u5468\u52A0\u7EC3\u843D\u5B9E\uFF0C${gained}\u6210\u529F\u518D\u4E0A\u4E00\u9636\uFF01` : `${x}\u5404\u9879\u6307\u6807\u5DF2\u63A5\u8FD1\u9876\u5CF0\uFF0C\u4ECD\u5C06\u4F60\u7684\u6253\u6CD5\u8981\u6C42\u7262\u8BB0\u5728\u5FC3\u3002`;
     }
     case "focus:shine": {
-      let p = s2.world.people[a], g = group(p), boostAttr = (cands) => {
+      let p = s2.world.people[a], g = group2(p), boostAttr = (cands) => {
         let idx2 = cands.filter((i) => p.attributes[i] < (p.special === i ? 9 : 10)).sort((u, v) => p.attributes[u] - p.attributes[v])[0] ?? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].find((i) => p.attributes[i] < 10);
         return idx2 == null ? null : (p.attributes[idx2]++, rating(p) >= 90 && remember(s2, "worldClass", "\u91CD\u70B9\u57F9\u517B\u7A81\u7834\u81F3\u4F4D\u7F6E\u8BC4\u5206 90 \u5206"), addMech(e, `${skills[idx2]} +1 (\u2192${p.attributes[idx2]})`, "good"), memory(s2, a, `\u9AD8\u5149\u6218\u987F\u609F\uFF0C${skills[idx2]}\u63D0\u5347\u5230 ${p.attributes[idx2]}`), skills[idx2]);
       }, mainMap = [[11, 4], [7, 8, 10], [3, 4, 5], [6, 10, 5]], sigMap = [[11, 4], [7, 8, 10], [3, 5, 4], [6, 10, 5]];
@@ -4381,7 +4706,7 @@ function tryAgendaFollowUp(L, s2, day, staff) {
       ag.done = !0;
       continue;
     }
-    let A = s2.world.people[ag.a], x = A.name, tA = playerTraits(s2, ag.a), isGk = group(A) === 0, bAlive = ag.b && ids.includes(ag.b), y = bAlive ? pName(s2, ag.b) : "\u961F\u53CB";
+    let A = s2.world.people[ag.a], x = A.name, tA = playerTraits(s2, ag.a), isGk = group2(A) === 0, bAlive = ag.b && ids.includes(ag.b), y = bAlive ? pName(s2, ag.b) : "\u961F\u53CB";
     if (ag.type === "seat_fight" && ag.stage === 1) {
       if (ag.stage = 2, ag.done = !0, ag.outcome === "broken") {
         let ally = ids.find((id2) => id2 !== ag.a && id2 !== ag.b && (L.stats[id2]?.last5.filter((m) => m.played).length ?? 5) <= 2), recall = `\u524D\u60C5\uFF1A\u7B2C ${ag.startDay} \u5929\u4F60\u7B54\u5E94${x}\u4E24\u573A\u6709\u6548\u6BD4\u8D5B\u5185\u81F3\u5C11\u51FA\u573A\u4E00\u6B21\uFF0C\u7ED3\u679C\u4E24\u573A\u90FD\u6CA1\u8BA9\u4ED6\u4E0A\u3002`, lines = [
@@ -4895,7 +5220,7 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
   if (tomorrowGame && !L.usedTopicsYear.wedding && s2.season - (L.agendaLastYear.wedding ?? -9) >= 3 && day > 18 && day < 105 && R() < 0.24) {
     let groom = ids.find((id2) => {
       let p = s2.world.people[id2], age3 = years(s2, p);
-      return age3 >= 23 && age3 <= 34 && group(p) !== 0 && !activeLeads.has(id2) && !hasLedger(L, id2, "wedding_granted", !1) && !hasLedger(L, id2, "wedding_friction", !1);
+      return age3 >= 23 && age3 <= 34 && group2(p) !== 0 && !activeLeads.has(id2) && !hasLedger(L, id2, "wedding_granted", !1) && !hasLedger(L, id2, "wedding_friction", !1);
     });
     if (groom) {
       L.usedTopicsYear.wedding = !0, L.agendaLastYear.wedding = s2.season;
@@ -4927,7 +5252,7 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
   if (day >= 2 && day <= 16 && !L.usedTopicsYear.farewell && L.leftLastSeason?.length) {
     let departed = L.leftLastSeason.find((oldId) => ids.some((id2) => rel53(s2, id2, oldId) >= 1));
     if (departed) {
-      let grieving = ids.find((id2) => rel53(s2, id2, departed) >= 1), mate = ids.find((id2) => id2 !== grieving && group(s2.world.people[id2]) === group(s2.world.people[grieving])) || ids.find((id2) => id2 !== grieving);
+      let grieving = ids.find((id2) => rel53(s2, id2, departed) >= 1), mate = ids.find((id2) => id2 !== grieving && group2(s2.world.people[id2]) === group2(s2.world.people[grieving])) || ids.find((id2) => id2 !== grieving);
       if (grieving && mate) {
         L.usedTopicsYear.farewell = !0;
         let x = pName(s2, grieving), y = pName(s2, mate), oldName = pName(s2, departed), dest = s2.world.clubs.find((t) => t.shirts.includes(departed));
@@ -4993,32 +5318,32 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
         if (!stA || activeLeads.has(a) || stA.last5.length < 5) continue;
         let pa = stA.last5.filter((m) => m.played).length;
         if (pa > 1) continue;
-        let b = ids.find((id2) => id2 !== a && group(s2.world.people[id2]) === group(s2.world.people[a]) && L.stats[id2]?.last5.length === 5 && L.stats[id2].last5.filter((m) => m.played).length >= 4);
-        b && pairs.push({ a, b, pa, pb: L.stats[b].last5.filter((m) => m.played).length, outfield: group(s2.world.people[a]) !== 0 });
+        let b = ids.find((id2) => id2 !== a && group2(s2.world.people[id2]) === group2(s2.world.people[a]) && L.stats[id2]?.last5.length === 5 && L.stats[id2].last5.filter((m) => m.played).length >= 4);
+        b && pairs.push({ a, b, pa, pb: L.stats[b].last5.filter((m) => m.played).length, outfield: group2(s2.world.people[a]) !== 0 });
       }
       pairs.sort((u, v) => Number(v.outfield) - Number(u.outfield) || Number(hasLedger(L, v.a, "broken_promise")) - Number(hasLedger(L, u.a, "broken_promise"))), pairs.length && candidates.push({ type: "seat_fight", score: freshness("seat_fight") + (hasLedger(L, pairs[0].a, "broken_promise") ? 10 : 1), data: pairs[0] });
     }
     if (!L.usedTopicsYear["ag:recruit_push"] && day >= 28 && day <= 84 && (day <= 52 || day >= 58) && L.recentMatches.length >= 4) {
       let lossesOrDraws = L.recentMatches.slice(-4).filter((m) => !m.won).length;
       if (lossesOrDraws >= 2) {
-        let weak = weakestPositionGroup(s2, c), vocal = ids.find((id2) => !activeLeads.has(id2) && id2 !== weak.worstStarter?.id && group(s2.world.people[id2]) !== weak.grp && (L.stats[id2]?.played || 0) >= 3);
+        let weak = weakestPositionGroup(s2, c), vocal = ids.find((id2) => !activeLeads.has(id2) && id2 !== weak.worstStarter?.id && group2(s2.world.people[id2]) !== weak.grp && (L.stats[id2]?.played || 0) >= 3);
         vocal && weak.worstStarter && candidates.push({ type: "recruit_push", score: freshness("recruit_push"), data: { a: vocal, b: weak.worstStarter.id, weak, lossesOrDraws } });
       }
     }
     if (!L.usedTopicsYear["ag:staff_clash"] && day >= 24 && day <= 88) {
-      let ironman = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) !== 0 && (L.stats[id2]?.streak || 0) >= 6), rebel = L.recentMatches.at(-1)?.lost && ids.find((id2) => !activeLeads.has(id2) && (L.stats[id2]?.played || 0) >= 3 && playerTraits(s2, id2).obey <= 0), target2 = s2.season % 2 === 1 ? ironman ? { id: ironman, sub: "doctor" } : rebel ? { id: rebel, sub: "assistant" } : null : rebel ? { id: rebel, sub: "assistant" } : ironman ? { id: ironman, sub: "doctor" } : null;
+      let ironman = ids.find((id2) => !activeLeads.has(id2) && group2(s2.world.people[id2]) !== 0 && (L.stats[id2]?.streak || 0) >= 6), rebel = L.recentMatches.at(-1)?.lost && ids.find((id2) => !activeLeads.has(id2) && (L.stats[id2]?.played || 0) >= 3 && playerTraits(s2, id2).obey <= 0), target2 = s2.season % 2 === 1 ? ironman ? { id: ironman, sub: "doctor" } : rebel ? { id: rebel, sub: "assistant" } : null : rebel ? { id: rebel, sub: "assistant" } : ironman ? { id: ironman, sub: "doctor" } : null;
       target2 && candidates.push({ type: "staff_clash", score: freshness("staff_clash"), data: target2 });
     }
     if (!L.usedTopicsYear["ag:drought_pact"] && day >= 32 && day <= 90) {
-      let dryStriker = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) === 3 && (L.stats[id2]?.dry || 0) >= 5);
+      let dryStriker = ids.find((id2) => !activeLeads.has(id2) && group2(s2.world.people[id2]) === 3 && (L.stats[id2]?.dry || 0) >= 5);
       dryStriker && candidates.push({ type: "drought_pact", score: freshness("drought_pact"), data: { a: dryStriker } });
     }
     if (!L.usedTopicsYear["ag:veteran_crossroad"] && day >= 24 && day <= 86) {
-      let vet = ids.find((id2) => !activeLeads.has(id2) && years(s2, s2.world.people[id2]) >= 30), kid = vet && ids.find((id2) => id2 !== vet && !activeLeads.has(id2) && years(s2, s2.world.people[id2]) <= 24 && group(s2.world.people[id2]) === group(s2.world.people[vet]));
+      let vet = ids.find((id2) => !activeLeads.has(id2) && years(s2, s2.world.people[id2]) >= 30), kid = vet && ids.find((id2) => id2 !== vet && !activeLeads.has(id2) && years(s2, s2.world.people[id2]) <= 24 && group2(s2.world.people[id2]) === group2(s2.world.people[vet]));
       vet && kid && candidates.push({ type: "veteran_crossroad", score: freshness("veteran_crossroad") + 1.2, data: { a: vet, b: kid } });
     }
     if (!L.usedTopicsYear["ag:selfish_clash"] && day >= 28 && day <= 86 && L.recentMatches.length >= 3) {
-      let hog = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) >= 2 && (L.stats[id2]?.played || 0) >= 3 && (L.stats[id2]?.assists || 0) === 0), mate = hog && ids.find((id2) => id2 !== hog && group(s2.world.people[id2]) >= 2 && (L.stats[id2]?.played || 0) >= 3);
+      let hog = ids.find((id2) => !activeLeads.has(id2) && group2(s2.world.people[id2]) >= 2 && (L.stats[id2]?.played || 0) >= 3 && (L.stats[id2]?.assists || 0) === 0), mate = hog && ids.find((id2) => id2 !== hog && group2(s2.world.people[id2]) >= 2 && (L.stats[id2]?.played || 0) >= 3);
       hog && mate && candidates.push({ type: "selfish_clash", score: freshness("selfish_clash"), data: { a: hog, b: mate } });
     }
     if (!L.usedTopicsYear["ag:captain_split"] && day >= 26 && day <= 88 && L.recentMatches.slice(-3).filter((m) => !m.won).length >= 2) {
@@ -5026,7 +5351,7 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
       tough && chill && candidates.push({ type: "captain_split", score: freshness("captain_split"), data: { a: tough, b: chill } });
     }
     if (!L.usedTopicsYear["ag:pos_switch"] && day >= 22 && day <= 84) {
-      let daring = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) > 0 && group(s2.world.people[id2]) < 3 && (playerTraits(s2, id2).risk >= 1 || playerTraits(s2, id2).obey <= -1));
+      let daring = ids.find((id2) => !activeLeads.has(id2) && group2(s2.world.people[id2]) > 0 && group2(s2.world.people[id2]) < 3 && (playerTraits(s2, id2).risk >= 1 || playerTraits(s2, id2).obey <= -1));
       daring && candidates.push({ type: "pos_switch", score: freshness("pos_switch"), data: { a: daring, b: staff.assistant } });
     }
     if (!L.usedTopicsYear["ag:press_leak"] && day >= 25 && day <= 86 && L.recentMatches.length >= 3) {
@@ -5040,11 +5365,11 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
     }
     let clubYouth = s2.world.clubs[c].youth || [];
     if (!L.usedTopicsYear["ag:youth_challenge"] && clubYouth.length && day >= 26 && day <= 84) {
-      let yId = clubYouth.find((id2) => group(s2.world.people[id2]) !== 0) || clubYouth[0], vet = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) === group(s2.world.people[yId])) || ids.find((id2) => !activeLeads.has(id2));
+      let yId = clubYouth.find((id2) => group2(s2.world.people[id2]) !== 0) || clubYouth[0], vet = ids.find((id2) => !activeLeads.has(id2) && group2(s2.world.people[id2]) === group2(s2.world.people[yId])) || ids.find((id2) => !activeLeads.has(id2));
       yId && vet && candidates.push({ type: "youth_challenge", score: freshness("youth_challenge"), data: { a: vet, b: staff.assistant, yId } });
     }
     if (!L.usedTopicsYear["ag:bonus_dispute"] && day >= 24 && day <= 88 && L.recentMatches.some((m) => m.won || m.ga === 0)) {
-      let def = ids.find((id2) => !activeLeads.has(id2) && group(s2.world.people[id2]) === 1 && (L.stats[id2]?.played || 0) >= 2), fwd = ids.find((id2) => id2 !== def && group(s2.world.people[id2]) === 3);
+      let def = ids.find((id2) => !activeLeads.has(id2) && group2(s2.world.people[id2]) === 1 && (L.stats[id2]?.played || 0) >= 2), fwd = ids.find((id2) => id2 !== def && group2(s2.world.people[id2]) === 3);
       def && fwd && candidates.push({ type: "bonus_dispute", score: freshness("bonus_dispute"), data: { a: def, b: fwd } });
     }
     candidates.sort((u, v) => v.score - u.score);
@@ -5065,7 +5390,7 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
           b,
           role: "\u51FA\u573A\u6C9F\u901A",
           actors: [a, b, staff.coach],
-          lines: oldBroken ? [`\u540C\u8E22${POS_NAME[group(s2.world.people[a])]}\uFF0C\u6700\u8FD1 5 \u573A\u6709\u8D44\u683C\u4E0A\u7684\u6BD4\u8D5B\uFF0C${x}\u53EA\u4E0A\u4E86 ${pa} \u573A\uFF0C${y}\u4E0A\u4E86 ${pb} \u573A\u3002`, `${x}\uFF1A\u201C\u6211\u4E0D\u662F\u6765\u8981\u60A8\u753B\u5927\u997C\u7684\u2014\u2014\u4E0A\u6B21\u60A8\u627F\u8BFA\u4E86\u4E5F\u6CA1\u5151\u73B0\u3002\u6211\u73B0\u5728\u5C31\u95EE\u4E00\u53E5\uFF0C\u6211\u5728\u961F\u91CC\u8FD8\u6709\u4F4D\u7F6E\u5417\uFF1F\u201D`] : [`\u540C\u8E22${POS_NAME[group(s2.world.people[a])]}\uFF0C\u6700\u8FD1 5 \u573A\u6709\u8D44\u683C\u4E0A\u7684\u6BD4\u8D5B\uFF0C${x}\u53EA\u4E0A\u4E86 ${pa} \u573A\uFF0C${y}\u4E0A\u4E86 ${pb} \u573A\u3002`, `${x}\uFF1A\u201C\u505C\u8D5B\u7684\u4E0D\u7B97\uFF0C\u8BE5\u7B97\u7684\u6211\u90FD\u6570\u4E86\u3002\u6211\u60F3\u77E5\u9053\uFF0C\u4E0B\u4E00\u6B21\u673A\u4F1A\u8FD8\u5F97\u7B49\u591A\u4E45\uFF1F\u201D`, `${y}\u5728\u95E8\u5916\u542C\u89C1\u52A8\u9759\uFF0C\u63A2\u8FDB\u5934\u8BF4\uFF1A\u201C\u6559\u7EC3\uFF0C\u60A8\u8981\u662F\u7B54\u5E94\u8F6E\u6362\uFF0C\u4E5F\u63D0\u524D\u900F\u4E2A\u5E95\uFF0C\u6211\u597D\u8C03\u6574\u8282\u594F\u3002\u201D`],
+          lines: oldBroken ? [`\u540C\u8E22${POS_NAME[group2(s2.world.people[a])]}\uFF0C\u6700\u8FD1 5 \u573A\u6709\u8D44\u683C\u4E0A\u7684\u6BD4\u8D5B\uFF0C${x}\u53EA\u4E0A\u4E86 ${pa} \u573A\uFF0C${y}\u4E0A\u4E86 ${pb} \u573A\u3002`, `${x}\uFF1A\u201C\u6211\u4E0D\u662F\u6765\u8981\u60A8\u753B\u5927\u997C\u7684\u2014\u2014\u4E0A\u6B21\u60A8\u627F\u8BFA\u4E86\u4E5F\u6CA1\u5151\u73B0\u3002\u6211\u73B0\u5728\u5C31\u95EE\u4E00\u53E5\uFF0C\u6211\u5728\u961F\u91CC\u8FD8\u6709\u4F4D\u7F6E\u5417\uFF1F\u201D`] : [`\u540C\u8E22${POS_NAME[group2(s2.world.people[a])]}\uFF0C\u6700\u8FD1 5 \u573A\u6709\u8D44\u683C\u4E0A\u7684\u6BD4\u8D5B\uFF0C${x}\u53EA\u4E0A\u4E86 ${pa} \u573A\uFF0C${y}\u4E0A\u4E86 ${pb} \u573A\u3002`, `${x}\uFF1A\u201C\u505C\u8D5B\u7684\u4E0D\u7B97\uFF0C\u8BE5\u7B97\u7684\u6211\u90FD\u6570\u4E86\u3002\u6211\u60F3\u77E5\u9053\uFF0C\u4E0B\u4E00\u6B21\u673A\u4F1A\u8FD8\u5F97\u7B49\u591A\u4E45\uFF1F\u201D`, `${y}\u5728\u95E8\u5916\u542C\u89C1\u52A8\u9759\uFF0C\u63A2\u8FDB\u5934\u8BF4\uFF1A\u201C\u6559\u7EC3\uFF0C\u60A8\u8981\u662F\u7B54\u5E94\u8F6E\u6362\uFF0C\u4E5F\u63D0\u524D\u900F\u4E2A\u5E95\uFF0C\u6211\u597D\u8C03\u6574\u8282\u594F\u3002\u201D`],
           choices: oldBroken ? [{ code: "confront_apology", text: "\u5148\u4E3A\u4E0A\u6B21\u5931\u7EA6\u8BA4\u9519\uFF0C\u4F46\u4E0D\u753B\u65B0\u997C\uFF0C\u6309\u63A5\u4E0B\u6765\u4E24\u573A\u8BAD\u7EC3\u72B6\u6001\u91CD\u65B0\u8BC4" }, { code: "hard_dismiss", text: "\u660E\u786E\u56DE\u7EDD\uFF1A\u9635\u5BB9\u53EA\u770B\u5F53\u4E0B\u8C01\u66F4\u914D\u8D62\u7403\uFF0C\u7FFB\u65E7\u8D26\u6CA1\u7528" }, { code: "let_exit", text: "\u5982\u679C\u5B9E\u5728\u4FE1\u4E0D\u8FC7\uFF0C\u540C\u610F\u8D5B\u5B63\u672B\u5411\u8463\u4E8B\u4F1A\u7533\u8BF7\u653E\u884C" }] : [{ code: "promise", text: `\u627F\u8BFA${x}\u63A5\u4E0B\u6765 2 \u573A\u6709\u6548\u6BD4\u8D5B\u81F3\u5C11\u51FA\u573A 1 \u6B21\uFF08\u66FF\u8865\u4E5F\u7B97\uFF0C\u505C\u8D5B\u987A\u5EF6\uFF09` }, { code: "honest_no", text: "\u5766\u767D\u4E0D\u4FDD\u8BC1\u51FA\u573A\uFF0C\u5F53\u9762\u8BB2\u6E05\u8F6E\u6362\u6807\u51C6\u4E0E\u4E24\u4EBA\u7684\u5B9A\u4F4D" }, { code: "film_race", text: `\u8BA9${x}\u548C${y}\u4E00\u8D77\u590D\u76D8\u8FD1\u4E24\u573A\u4F4D\u7F6E\u5F55\u50CF\uFF0C\u6309\u8BAD\u7EC3\u8868\u73B0\u516C\u5E73\u7ADE\u4E89` }]
         });
       }
@@ -5114,7 +5439,7 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
         });
       }
       if (chosen.type === "drought_pact") {
-        let { a } = d, b = ids.find((id2) => id2 !== a && group(s2.world.people[id2]) >= 2) || ids.find((id2) => id2 !== a), x = pName(s2, a), y = pName(s2, b);
+        let { a } = d, b = ids.find((id2) => id2 !== a && group2(s2.world.people[id2]) >= 2) || ids.find((id2) => id2 !== a), x = pName(s2, a), y = pName(s2, b);
         return emitEvent(L, s2, {
           day,
           kind: "agenda",
@@ -5203,7 +5528,7 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
         });
       }
       if (chosen.type === "pos_switch") {
-        let { a, b } = d, x = pName(s2, a), curPos = s2.world.people[a]?.primaryPos || POS_NAME[group(s2.world.people[a])];
+        let { a, b } = d, x = pName(s2, a), curPos = s2.world.people[a]?.primaryPos || POS_NAME[group2(s2.world.people[a])];
         return emitEvent(L, s2, {
           day,
           kind: "agenda",
@@ -5335,7 +5660,7 @@ function tryShortMoment(L, s2, day, staff) {
   if (candidates.length || (candidates = SHORT_BANK.filter((item) => item.cond(L) && !L.usedJokes.slice(-16).includes(item.id))), candidates.length || (candidates = SHORT_BANK.filter((item) => item.cond(L))), !candidates.length) return null;
   let chosen = pick(candidates, R);
   L.usedJokes.push(chosen.id), L.usedJokes.length > 64 && L.usedJokes.shift();
-  let gks = ids.filter((id2) => group(s2.world.people[id2]) === 0), outfield = ids.filter((id2) => group(s2.world.people[id2]) !== 0), a, b;
+  let gks = ids.filter((id2) => group2(s2.world.people[id2]) === 0), outfield = ids.filter((id2) => group2(s2.world.people[id2]) !== 0), a, b;
   chosen.needGkA && gks.length ? (a = gks[0], b = pick(outfield, R) || ids.find((id2) => id2 !== a)) : chosen.needGkB && gks.length ? (b = gks[0], a = pick(outfield, R) || ids.find((id2) => id2 !== b)) : (a = pick(outfield.length ? outfield : ids, R), b = pick(ids.filter((id2) => id2 !== a), R));
   let built = chosen.build(pName(s2, a), pName(s2, b), lastM, s2, staff, pName);
   return emitEvent(L, s2, {
@@ -5451,7 +5776,7 @@ function plans(s2) {
   let w = next(s2), f = mine2(s2, w), t = s2.world.clubs[s2.club], activeStarters = (w && s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.starters : s2.plan.starters) || [], can = !!(f && s2.prepared === w.kind + "-" + w.round), nameOf2 = (id2) => L.people[id2]?.name || s2.world.people[id2]?.name || id2, out = [];
   for (let ag of L.agendas || []) {
     if (ag.done || ag.stage !== 1 || ag.settledDay != null) continue;
-    let inClub = t.shirts.includes(ag.a), n = inClub ? shirtOf(s2, s2.club, ag.a) : 0, held = !!(f && inClub && banById(s2, w.kind, ag.a)), starter = activeStarters.includes(ag.a), left = ag.awaitingMatches;
+    let inClub = t.shirts.includes(ag.a), n = inClub ? shirtOf2(s2, s2.club, ag.a) : 0, held = !!(f && inClub && banById(s2, w.kind, ag.a)), starter = activeStarters.includes(ag.a), left = ag.awaitingMatches;
     if (ag.type === "seat_fight" && ag.policy === "promise") {
       let message2 = inClub ? f ? held ? "\u672C\u573A\u4E0D\u53EF\u51FA\u573A\uFF0C\u671F\u9650\u987A\u5EF6" : starter ? "\u5DF2\u6392\u5165\u9996\u53D1\uFF0C\u8D5B\u540E\u6838\u5BF9" : "\u5C1A\u672A\u9996\u53D1\uFF0C\u66FF\u8865\u5B9E\u9645\u767B\u573A\u4E5F\u7B97" : "\u7B49\u5F85\u4E0B\u4E00\u573A\u672C\u961F\u6BD4\u8D5B" : "\u5DF2\u79BB\u961F", final2 = left === 1 && !held && !starter && can;
       out.push({ id: ag.stage1EventId, tag: final2 ? "\u6700\u540E\u673A\u4F1A \xB7 \u51FA\u573A\u627F\u8BFA" : `\u51FA\u573A\u627F\u8BFA \xB7 \u5269 ${left} \u573A`, a: ag.a, n, name: nameOf2(ag.a), final: final2, out: !1, message: message2, starter, held, left });
@@ -5467,7 +5792,7 @@ function plans(s2) {
   }
   L.recruitGoal && !L.recruitGoal.fulfilled && out.push({ id: L.recruitGoal.eventId, tag: "\u5F15\u63F4\u627F\u8BFA", a: L.recruitGoal.askedBy, n: 0, name: `\u8865\u5F3A${L.recruitGoal.posLabel}`, final: !1, out: !1, message: `${L.recruitGoal.askedByName}\u5EFA\u8A00 \xB7 \u4F11\u8D5B\u671F\u7ED3\u675F\u524D\u987B\u7B7E\u4E0B\u6216\u9009\u4E2D 1 \u540D${L.recruitGoal.posLabel}`, starter: !1, held: !1, left: 0 });
   for (let [uid, fid] of Object.entries(L.outForMatch || {}))
-    !f || fid !== f.id || out.push({ id: 0, tag: "\u4EBA\u5458\u5B89\u6392", a: uid, n: shirtOf(s2, s2.club, uid) || 0, name: nameOf2(uid), final: !1, out: !0, message: "\u5A5A\u793C\u8BF7\u5047\uFF0C\u7F3A\u5E2D\u672C\u573A", starter: !1, held: !0, left: 0 });
+    !f || fid !== f.id || out.push({ id: 0, tag: "\u4EBA\u5458\u5B89\u6392", a: uid, n: shirtOf2(s2, s2.club, uid) || 0, name: nameOf2(uid), final: !1, out: !0, message: "\u5A5A\u793C\u8BF7\u5047\uFF0C\u7F3A\u5E2D\u672C\u573A", starter: !1, held: !0, left: 0 });
   return out;
 }
 function validateLife(s2) {
@@ -5532,7 +5857,13 @@ function cupOpeningDraw(clubs2, random2) {
 // src/game/competition/season.js
 var CLUBS = ["\u6D77\u6E2F\u57CE", "\u6C5F\u5357\u8054", "\u5C71\u57CE\u7ADE\u6280", "\u5317\u5DDD", "\u6EE8\u6D77\u84DD\u661F", "\u677E\u6797", "\u6CB3\u897F\u8054", "\u5357\u5CAD", "\u4E1C\u6E56\u57CE", "\u897F\u6E7E"], CUP = ["\u676F\u8D5B\u8D44\u683C\u8D5B", "\u676F\u8D5B\u516B\u5F3A", "\u676F\u8D5B\u534A\u51B3\u8D5B", "\u676F\u8D5B\u51B3\u8D5B"];
 var defaultPlan = (world, club2) => {
-  let t = world.clubs[club2], people = world.people, gks = t.shirts.filter((uid) => isKeeper(people[uid])), out = t.shirts.filter((uid) => !isKeeper(people[uid]));
+  let t = world.clubs[club2], people = world.people;
+  if (world.mode && world.mode !== "classic") {
+    let persona = t.persona || CLUB_PERSONAS[club2] || CLUB_PERSONAS[0], formation = Number.isInteger(persona.formation) ? persona.formation : 0, starters = selectXIForFormation(world, club2, formation);
+    if (starters.length === 11)
+      return { formation, starters, order: persona.defaultOrder || "attack", lane: persona.defaultLane || "balanced" };
+  }
+  let gks = t.shirts.filter((uid) => isKeeper(people[uid])), out = t.shirts.filter((uid) => !isKeeper(people[uid]));
   return { formation: 0, starters: [gks[0], ...out.slice(0, 10)], order: "attack", lane: "balanced" };
 }, cupDates = /* @__PURE__ */ new Map([[2, 0], [6, 1], [12, 2], [18, 3]]);
 function createSeason(club2, random2 = Math.random, previous = null, options = {}) {
@@ -5598,14 +5929,14 @@ function table(s2) {
   for (let start = 0; start < rows.length; ) {
     let end = start + 1;
     for (; end < rows.length && compareRecord(rows[start], rows[end]) === 0; ) end++;
-    let group4 = rows.slice(start, end);
-    if (group4.length > 1) {
-      let peers = new Map(group4.map((r) => [r.club, standingsRow(r.club)]));
+    let group5 = rows.slice(start, end);
+    if (group5.length > 1) {
+      let peers = new Map(group5.map((r) => [r.club, standingsRow(r.club)]));
       for (let { home: home3, away, result } of played)
         !peers.has(home3) || !peers.has(away) || (tally(peers.get(home3), result.home, result.away), tally(peers.get(away), result.away, result.home));
-      group4.sort((a, b) => compareRecord(peers.get(a.club), peers.get(b.club)) || b.w - a.w || a.club - b.club);
+      group5.sort((a, b) => compareRecord(peers.get(a.club), peers.get(b.club)) || b.w - a.w || a.club - b.club);
     }
-    ranked.push(...group4), start = end;
+    ranked.push(...group5), start = end;
   }
   return ranked;
 }
@@ -5628,7 +5959,7 @@ function recordResult(s2, id2, result) {
       ["red", "secondYellow", "yellowAndRed"].includes(card2) && d.ban++, (card2 === "yellow" || card2 === "yellowAndRed") && w.kind === "league" && ++d.yellow === 5 && (d.ban++, d.yellow = 0);
     }
   }
-  let { energy, appearances, ...matchResult } = result;
+  let { energy, appearances: appearances2, ...matchResult } = result;
   enterStats(s2, f, result);
   for (let club2 of [f.home, f.away])
     for (let [k, value] of Object.entries(energy?.[club2] ?? {})) {
@@ -5638,14 +5969,14 @@ function recordResult(s2, id2, result) {
   if (matchResult.report) {
     let { goals, counts, metrics, coachNotes, turnaround } = matchResult.report;
     f.report = { counts, goals: goals.map(([r, c, uidOrNum, a, b, kind, shirtOrActor]) => {
-      let uid = typeof uidOrNum == "string" && s2.world.people[uidOrNum] ? uidOrNum : uidOrNum ? personId(s2, shirtOrActor, uidOrNum) : null, shirt = Number.isInteger(shirtOrActor) && shirtOrActor >= 1 && shirtOrActor <= 99 ? shirtOrActor : uid ? shirtOf(s2, c, uid) : null;
+      let uid = typeof uidOrNum == "string" && s2.world.people[uidOrNum] ? uidOrNum : uidOrNum ? personId(s2, shirtOrActor, uidOrNum) : null, shirt = Number.isInteger(shirtOrActor) && shirtOrActor >= 1 && shirtOrActor <= 99 ? shirtOrActor : uid ? shirtOf2(s2, c, uid) : null;
       return [r, c, uid, a, b, kind, shirt];
     }), ...metrics ? { metrics } : {}, ...Array.isArray(coachNotes) && coachNotes.length ? { coachNotes } : {}, ...turnaround ? { turnaround: 1 } : {} }, delete matchResult.report;
   }
   f.result = matchResult, f.lineups = {};
   for (let c of [f.home, f.away])
-    f.lineups[c] = Object.entries(appearances?.[c] || {}).map(([k, v]) => {
-      let uid = personId(s2, c, k), shirt = Number.isInteger(v[2]) ? v[2] : shirtOf(s2, c, uid) || null;
+    f.lineups[c] = Object.entries(appearances2?.[c] || {}).map(([k, v]) => {
+      let uid = personId(s2, c, k), shirt = Number.isInteger(v[2]) ? v[2] : shirtOf2(s2, c, uid) || null;
       return [uid, v[0] || 0, v[1] || 0, shirt];
     }).filter((row2) => row2[0]), experience(s2, c, f.lineups[c].map((row2) => row2[0])), teamCare(s2, c, f.lineups[c].map((row2) => row2[0]));
   if (updateClubMatchRecords(s2, w, f), w.kind === "cup" && w.round < 3 && w.games.every((g) => g.away === null || g.result)) {
@@ -5802,8 +6133,8 @@ function suggestion(s2, w) {
     return [uid, rating(p) + (availableEnergyById(s2, w, uid) - 100) * (0.08 + 0.024 * level) + (rng2() - 0.5) * (11 - level)];
   }));
   for (let i = 0; i < 11; i++) {
-    let g = i === 0 ? 0 : /卫/.test(roles[i]) ? 1 : /锋/.test(roles[i]) ? 3 : 2, options = pool.filter((uid) => isKeeper(s2.world.people[uid]) === (i === 0) && !starters.includes(uid)), fit = (uid) => scores.get(uid) + (group(s2.world.people[uid]) === g ? 7 + level : 0);
-    if (options.sort((a, b) => fit(b) - fit(a)), !options.length) return null;
+    let g = i === 0 ? 0 : /卫/.test(roles[i]) ? 1 : /锋/.test(roles[i]) ? 3 : 2, options = pool.filter((uid) => isKeeper(s2.world.people[uid]) === (i === 0) && !starters.includes(uid)), fit2 = (uid) => scores.get(uid) + (group2(s2.world.people[uid]) === g ? 7 + level : 0);
+    if (options.sort((a, b) => fit2(b) - fit2(a)), !options.length) return null;
     starters.push(options[0]);
   }
   return starters;
@@ -5867,11 +6198,11 @@ function request(s2, action, id2, points = 0, out = "") {
   }
   if (action === "sell") {
     if (rng2() > 0.76) return end("\u8463\u4E8B\u4F1A\u5DF2\u6302\u724C\uFF0C\u4F46\u7403\u5458\u6CA1\u8C08\u62E2\u4E0B\u5BB6");
-    let next2 = w.free.map((k) => w.people[k]).filter((v) => group(v) === group(p) && !retiring(s2, v)).sort((x, y) => rating(y) - rating(x))[0];
+    let next2 = w.free.map((k) => w.people[k]).filter((v) => group2(v) === group2(p) && !retiring(s2, v)).sort((x, y) => rating(y) - rating(x))[0];
     if (!next2) return end("\u6CA1\u6709\u5408\u9002\u7684\u66FF\u8865\uFF0C\u8463\u4E8B\u4F1A\u6682\u505C\u653E\u4EBA");
     let oldWage = w.contracts[id2].wageK, salary = fairWage(s2, next2), cost2 = Math.max(0, salary - oldWage) * 18, saved = Math.max(0, oldWage - salary) * 18;
     if (cost2 > budget(s2)) return end("\u66FF\u4EE3\u4EBA\u9009\u7684\u5DE5\u8D44\u8D85\u8FC7\u672C\u5B63\u6D3B\u94B1\uFF0C\u6682\u505C\u529E\u7406");
-    let oldNum2 = shirtOf(s2, s2.club, p.id);
+    let oldNum2 = shirtOf2(s2, s2.club, p.id);
     release(s2, p), sign(s2, s2.club, outId, next2, salary, 2, oldNum2);
     let spaceMsg2 = releaseWageSpace(saved);
     return memory(s2, id2, "\u534F\u5546\u79BB\u5F00" + t.name), memory(s2, next2.id, "\u63A5\u66FF" + p.name + "\u52A0\u5165" + t.name), pushBuzz(s2, { kind: "media", author: "\u4F53\u575B\u98CE\u5411\u6807", tag: "\u8F6C\u4F1A\u52A8\u6001", uid: id2, club: null, text: "\u3010\u5B98\u5BA3\u3011" + t.name + "\u4E0E" + p.name + "\u534F\u5546\u79BB\u961F\uFF0C\u81EA\u7531\u7B7E\u5165" + next2.name + "\u586B\u8865\u7A7A\u7F3A\u3002" }), end("\u53CC\u65B9\u540C\u610F\u89E3\u7EA6\uFF0C" + next2.name + " \u81EA\u7531\u52A0\u76DF\u8865\u7F3A" + spaceMsg2, cost2, !0);
@@ -5889,11 +6220,11 @@ function request(s2, action, id2, points = 0, out = "") {
   if (playerChance != null && rng2() > playerChance) return end(p.name + " \u62D2\u7EDD\u4E86\u5408\u540C\uFF0C" + (rel < 0 ? "\u6B64\u524D\u4E0E\u4F60\u5B58\u6709\u82A5\u8482" : p.aim > 2 ? "\u4ED6\u66F4\u770B\u91CD\u4E89\u51A0\u524D\u666F" : "\u85AA\u8D44\u548C\u53BB\u5411\u6CA1\u8BA9\u4ED6\u5FC3\u52A8"));
   let old = w.people[out];
   if (other != null) {
-    let seller = club(s2, other), sellerNum = shirtOf(s2, other, id2), fill = w.free.map((k) => w.people[k]).find((v) => group(v) === group(p) && !retiring(s2, v));
+    let seller = club(s2, other), sellerNum = shirtOf2(s2, other, id2), fill = w.free.map((k) => w.people[k]).find((v) => group2(v) === group2(p) && !retiring(s2, v));
     if (!fill) return end("\u5356\u65B9\u6CA1\u627E\u5230\u66FF\u4EE3\u4EBA\u9009\uFF0C\u8C08\u5224\u544A\u7EC8");
     sign(s2, other, id2, fill, Math.min(a.wageK, fairWage(s2, fill)), 2, sellerNum), pay(seller, s2.day, "\u8F6C\u51FA " + p.name, offerFee), memory(s2, fill.id, "\u52A0\u76DF" + seller.name + "\u63A5\u66FF" + p.name);
   }
-  let oldNum = shirtOf(s2, s2.club, old.id);
+  let oldNum = shirtOf2(s2, s2.club, old.id);
   release(s2, old), sign(s2, s2.club, outId, p, offerWage, 3, oldNum), offerWage > oldOutWage && (t.wageBill = (t.wageBill || 0) + (offerWage - oldOutWage) * 18);
   let spaceMsg = releaseWageSpace(Math.max(0, oldOutWage - offerWage) * 18), L = ensureJianghu(s2);
   return L && !L.everCoached.includes(id2) && L.everCoached.push(id2), onPlayerSigned(s2, id2), memory(s2, out, "\u4E3A" + p.name + "\u817E\u51FA\u540D\u989D\uFF0C\u79BB\u5F00" + t.name, id2), memory(s2, id2, rel >= 1 ? "\u5FF5\u53CA\u4E0E\u4E3B\u6559\u7EC3\u7684\u4EA4\u60C5\u964D\u85AA\u52A0\u76DF" + t.name : "\u4E3B\u6559\u7EC3\u70B9\u540D\u5F15\u8FDB\uFF0C\u52A0\u76DF" + t.name), pushBuzz(s2, { kind: "media", author: "\u8DB3\u575B\u98CE\u5411\u6807", tag: "\u91CD\u78C5\u8F6C\u4F1A", uid: id2, club: s2.club, text: "\u3010\u5B98\u5BA3\u3011" + t.name + "\u7B7E\u4E0B" + p.name + (rel >= 1 ? "\uFF01\u636E\u79F0\u53CC\u65B9\u4EA4\u60C5\u6DF1\u539A\uFF0C\u7403\u5458\u4E3B\u52A8\u964D\u85AA\u6765\u6295\u3002" : "\uFF0C" + old.name + "\u79BB\u961F\u817E\u51FA\u540D\u989D\u3002") }), end("\u7B7E\u4E0B" + p.name + "\uFF0C\u8F6C\u4F1A\u8D39 " + (offerFee / 10).toFixed(1) + " \u4E07\uFF0C\u5468\u85AA " + (offerWage / 10).toFixed(1) + " \u4E07" + (rel >= 1 ? "\uFF08\u4EA4\u60C5\u964D\u85AA\u751F\u6548\uFF09" : "") + "\u3002" + old.name + " \u8FDB\u5165\u81EA\u7531\u5E02\u573A" + spaceMsg, cost, !0);
@@ -6437,7 +6768,7 @@ function playerCard(s2, p) {
 function list(s2, ids, state, selectId, mode) {
   let goalGrp = s2.life?.recruitGoal && !s2.life.recruitGoal.fulfilled ? s2.life.recruitGoal.group : -1;
   return '<div class="pick-list">' + ids.map((id2) => {
-    let p = s2.world.people[id2], c = s2.world.contracts[id2]?.club, star = isWatched(s2, id2) ? "\u2605 " : "", goalTag = goalGrp >= 0 && group(p) === goalGrp && (mode === "market" || mode === "youth" || mode === "draft") ? " \xB7 \u2605\u8865\u5F3A\u76EE\u6807" : "", caps = youthCapsText(s2, p), tag = (mode === "youth" || mode === "draft" ? originLabel(p) + (caps ? " \xB7 \u5E94\u6025\u51FA\u573A" : "") : CLUBS[c] || "\u81EA\u7531\u7403\u5458") + goalTag, jh = mode === "market" ? jianghuBadges(s2, id2) : "";
+    let p = s2.world.people[id2], c = s2.world.contracts[id2]?.club, star = isWatched(s2, id2) ? "\u2605 " : "", goalTag = goalGrp >= 0 && group2(p) === goalGrp && (mode === "market" || mode === "youth" || mode === "draft") ? " \xB7 \u2605\u8865\u5F3A\u76EE\u6807" : "", caps = youthCapsText(s2, p), tag = (mode === "youth" || mode === "draft" ? originLabel(p) + (caps ? " \xB7 \u5E94\u6025\u51FA\u573A" : "") : CLUBS[c] || "\u81EA\u7531\u7403\u5458") + goalTag, jh = mode === "market" ? jianghuBadges(s2, id2) : "";
     return '<button class="pick-row ' + (id2 === selectId ? "chosen" : "") + '" data-do="target/' + id2 + '">' + head(p) + "<span><b>" + star + esc(p.name) + jh + "</b><small>" + esc(p.primaryPos) + " \xB7 " + years(s2, p) + " \u5C81</small></span><span>" + esc(tag) + "</span><strong>" + rating(p) + "</strong></button>";
   }).join("") + "</div>";
 }
@@ -6447,13 +6778,13 @@ function draftView(s2, state) {
   if (!k) {
     let allYouth = s2.world.clubs.flatMap((t) => t.youth || []), watchedIds = allYouth.filter((id4) => isWatched(s2, id4)), clubVal = state.youthClub ?? -1, ids2 = allYouth.filter((id4) => {
       let p3 = s2.world.people[id4];
-      return !(clubVal === -2 && !isWatched(s2, id4) || clubVal >= 0 && p3.originYouthClub !== clubVal || state.pos >= 0 && group(p3) !== state.pos);
+      return !(clubVal === -2 && !isWatched(s2, id4) || clubVal >= 0 && p3.originYouthClub !== clubVal || state.pos >= 0 && group2(p3) !== state.pos);
     }).sort((a, b) => rating(s2.world.people[b]) - rating(s2.world.people[a])), id3 = ids2.includes(state.uid) ? state.uid : ids2[0], p2 = id3 ? s2.world.people[id3] : null, clubOpts = { "-1": "\u5168\u90E8 50 \u4EBA", "-2": "\u2605 \u5DF2\u5173\u6CE8\uFF08" + watchedIds.length + "\uFF09", ...Object.fromEntries(CLUBS.map((name, i) => [i, name + "\u9752\u5E74\u961F" + (i === s2.club ? "\uFF08\u672C\u961F\uFF09" : "")])) }, caps2 = p2 ? youthCapsText(s2, p2) : "", scoutBody = p2 ? who(s2, p2) + "<p><small>\u6240\u5C5E\uFF1A" + esc(originLabel(p2)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p2) + " \xB7 \u660E\u5E74\uFF08\u7B2C " + (s2.season + 1) + " \u5B63\uFF09\u76F4\u63A5\u8FDB\u5165 50 \u4EBA\u9009\u79C0\u6C60</small></p>" + (caps2 ? '<p class="gold">' + esc(caps2) + "</p>" : "") + signed(p2) + attributes(p2) + prefsBlock(p2) + '<div class="actions">' + watchBtn(s2, id3) + "</div>" : "<p>\u5F53\u524D\u7B5B\u9009\u6761\u4EF6\u4E0B\u6CA1\u6709\u7B26\u5408\u7684\u9752\u5E74\u961F\u7403\u5458\u3002</p>";
     return '<section class="draft-title"><small>\u4E0B\u5C4A\u65B0\u79C0\u524D\u77BB\u3000 /\u3000\u7B2C ' + (s2.season + 1) + " \u5B63\u9009\u79C0\u6C60\uFF08\u5168\u8054\u76DF 50 \u4EBA\u9752\u5E74\u961F\uFF09</small><h2>\u5168\u8054\u76DF 50 \u540D\u9752\u5E74\u961F\u65B0\u82D7</h2><p>10 \u652F\u7403\u961F\u5404 5 \u4EBA\uFF08\u5171 10 \u95E8\u5C06 + 40 \u5916\u573A\uFF09\uFF0C\u5168\u90E8\u51C6\u786E\u5C5E\u6027\u516C\u5F00\u3002\u9752\u5E74\u961F\u4EC5\u5728\u7F3A\u5458\u65F6\u5E94\u6025\u5F81\u8C03\uFF0C\u4F11\u8D5B\u671F 100% \u516C\u5E73\u8FDB\u5165\u4E0B\u5B63\u9009\u79C0\u6C60\u6309\u6218\u7EE9\u5012\u5E8F\u6311\u9009\u3002\u5DF2\u5173\u6CE8 " + watchedIds.length + ' \u4EBA\u3002</p></section><div class="cols"><div>' + card("\u9752\u5E74\u961F\u699C\u5355 \xB7 " + ids2.length + " / " + allYouth.length, '<div class="actions">' + select("youthClub", clubOpts, clubVal) + filters(state, !1, !1) + "</div>" + (ids2.length ? list(s2, ids2, state, id3, "youth") : "<p>\u6682\u65E0\u7B26\u5408\u6761\u4EF6\u7684\u65B0\u82D7</p>")) + "</div><div>" + card("\u65B0\u79C0\u8003\u5BDF\u62A5\u544A", scoutBody) + "<details><summary>\u67E5\u770B\u672C\u5C4A\uFF08\u7B2C " + s2.season + " \u5B63\uFF09\u9009\u79C0\u8BB0\u5F55\uFF08" + d.picks.length + " \u4EBA\uFF09</summary>" + grid(["\u8F6E", "\u7403\u961F", "\u65B0\u63F4", "\u53F7", "\u79BB\u961F"], picks) + "</details></div></div>";
   }
   let all = targets(s2), watchedCount = all.filter((id3) => isWatched(s2, id3)).length, dFilter = state.draftFilter ?? 0, filtered = all.filter((id3) => {
     let p2 = s2.world.people[id3];
-    return dFilter === 1 && !isWatched(s2, id3) || dFilter === 2 && p2.originYouthClub !== s2.club ? !1 : state.pos === -1 || group(p2) === state.pos;
+    return dFilter === 1 && !isWatched(s2, id3) || dFilter === 2 && p2.originYouthClub !== s2.club ? !1 : state.pos === -1 || group2(p2) === state.pos;
   }), ids = filtered.length ? filtered : all, id2 = ids.includes(state.uid) ? state.uid : ids[0], p = s2.world.people[id2];
   filtered.length || (state.pos = -1, state.draftFilter = 0);
   let filterBar = select("draftFilter", { 0: "\u5168\u90E8\u53EF\u9009\uFF08" + all.length + "\uFF09", 1: "\u2605 \u4EC5\u770B\u5DF2\u5173\u6CE8\uFF08" + watchedCount + "\uFF09", 2: "\u672C\u961F\u9752\u5E74\u961F\u51FA\u8EAB" }, state.draftFilter ?? 0) + filters(state, !!k.keeper, !0), caps = youthCapsText(s2, p);
@@ -6461,11 +6792,11 @@ function draftView(s2, state) {
 }
 function marketView(s2, state) {
   let t = club(s2), free2 = s2.world.free, pool = [...free2, ...s2.world.clubs.flatMap((x) => x === t ? [] : x.shirts)].filter((id3) => !retiring(s2, s2.world.people[id3])), goal = s2.life?.recruitGoal && !s2.life.recruitGoal.fulfilled ? s2.life.recruitGoal : null, goalGrp = goal ? goal.group : -1, warmSet = new Set(pool.filter((id3) => showBond2(bond(s2, id3, s2.world.managerId)) !== 0 || isFormerPlayer(s2, id3))), sortedAll = pool.slice().sort((a, b) => {
-    let ga = goalGrp >= 0 && group(s2.world.people[a]) === goalGrp ? 1 : 0;
-    return (goalGrp >= 0 && group(s2.world.people[b]) === goalGrp ? 1 : 0) - ga || rating(s2.world.people[b]) - rating(s2.world.people[a]);
-  }), ids = (state.filter === 1 ? sortedAll.filter((id3) => free2.includes(id3)) : state.filter === 2 ? sortedAll.filter((id3) => !free2.includes(id3)) : state.filter === 3 ? sortedAll.filter((id3) => warmSet.has(id3)) : sortedAll).filter((id3) => state.pos < 0 || group(s2.world.people[id3]) === state.pos);
+    let ga = goalGrp >= 0 && group2(s2.world.people[a]) === goalGrp ? 1 : 0;
+    return (goalGrp >= 0 && group2(s2.world.people[b]) === goalGrp ? 1 : 0) - ga || rating(s2.world.people[b]) - rating(s2.world.people[a]);
+  }), ids = (state.filter === 1 ? sortedAll.filter((id3) => free2.includes(id3)) : state.filter === 2 ? sortedAll.filter((id3) => !free2.includes(id3)) : state.filter === 3 ? sortedAll.filter((id3) => warmSet.has(id3)) : sortedAll).filter((id3) => state.pos < 0 || group2(s2.world.people[id3]) === state.pos);
   state.uid && pool.includes(state.uid) && !ids.includes(state.uid) && ids.unshift(state.uid);
-  let id2 = ids.includes(state.uid) ? state.uid : ids[0], p = id2 ? s2.world.people[id2] : null, options = p ? roster(s2).filter((x) => group(x) === 0 == (group(p) === 0)).sort((a, b) => rating(a) - rating(b)) : [], out = options.find((x) => x.id === state.out) || options[0], goalBanner = goal ? '<p class="gold">\u2605 \u5F53\u524D\u961F\u5185\u8865\u5F3A\u627F\u8BFA\uFF1A<b>' + esc(goal.posLabel) + "</b>\uFF08" + esc(goal.askedByName) + "\u5EFA\u8A00\uFF0C\u5DF2\u4E3A\u4F60\u7F6E\u9876\u9AD8\u4EAE\uFF09</p>" : "", filterOpts = { 0: "\u5168\u90E8\u7403\u5458 \xB7 " + pool.length + " \u4EBA", 1: "\u81EA\u7531\u5E02\u573A", 2: "\u5176\u4ED6\u4FF1\u4E50\u90E8", 3: "\u2605 \u4E0E\u6211\u6709\u4EA4\u60C5 / \u65E7\u90E8 \xB7 " + warmSet.size + " \u4EBA" };
+  let id2 = ids.includes(state.uid) ? state.uid : ids[0], p = id2 ? s2.world.people[id2] : null, options = p ? roster(s2).filter((x) => group2(x) === 0 == (group2(p) === 0)).sort((a, b) => rating(a) - rating(b)) : [], out = options.find((x) => x.id === state.out) || options[0], goalBanner = goal ? '<p class="gold">\u2605 \u5F53\u524D\u961F\u5185\u8865\u5F3A\u627F\u8BFA\uFF1A<b>' + esc(goal.posLabel) + "</b>\uFF08" + esc(goal.askedByName) + "\u5EFA\u8A00\uFF0C\u5DF2\u4E3A\u4F60\u7F6E\u9876\u9AD8\u4EAE\uFF09</p>" : "", filterOpts = { 0: "\u5168\u90E8\u7403\u5458 \xB7 " + pool.length + " \u4EBA", 1: "\u81EA\u7531\u5E02\u573A", 2: "\u5176\u4ED6\u4FF1\u4E50\u90E8", 3: "\u2605 \u4E0E\u6211\u6709\u4EA4\u60C5 / \u65E7\u90E8 \xB7 " + warmSet.size + " \u4EBA" };
   return '<div class="cols"><div>' + card("\u5168\u8054\u76DF\u7403\u5458\u540D\u5355\uFF08\u5DF2\u516C\u5F00\u5168\u90E8 " + pool.length + " \u4EBA\uFF09", goalBanner + '<div class="actions">' + select("marketFilter", filterOpts, state.filter > 3 ? 0 : state.filter) + filters(state, !1) + "</div>" + (ids.length ? list(s2, ids, state, id2, "market") : "<p>\u5F53\u524D\u7B5B\u9009\u4E0B\u6682\u65E0\u7403\u5458\u3002</p>"), marketOpen(s2) ? "\u7A97\u53E3\u5DF2\u5F00" : "\u6682\u65F6\u5173\u7A97") + "</div><div>" + card("\u5F15\u63F4\u610F\u5411", p ? who(s2, p) + honourPillsHtml(p) + signed(p) + attributes(p) + relationships(s2, p) + "<p>\u82E5\u7B7E\u4E0B\u4ED6\uFF0C\u8BA9\u8C01\u79BB\u5F00 18 \u4EBA\u540D\u5355\uFF1F</p>" + select("out", Object.fromEntries(options.map((x) => [x.id, x.name + " \xB7 " + x.primaryPos + " \xB7 " + rating(x)])), out.id) + "<p>" + reportLink(s2, out.id) + " \u7684\u6863\u6848\u53EF\u4F9B\u6BD4\u8F83\u3002\u4E09\u9053\u5173\uFF08\u8463\u4E8B\u4F1A/\u5356\u65B9/\u7403\u5458\u610F\u613F\uFF09\u5C06\u5728\u63D0\u4EA4\u65F6\u660E\u724C\u663E\u793A\u3002</p>" + btn("intent/buy/" + id2 + "/" + out.id, "\u5411\u8463\u4E8B\u4F1A\u63A8\u8350", "primary", marketOpen(s2) ? "" : "disabled") : "<p>\u6B64\u7B5B\u9009\u6761\u4EF6\u6682\u65E0\u4EBA\u9009\u3002</p>") + card("\u672C\u5B63\u5269\u4F59\u6D3B\u94B1 \xB7 " + money(budget(s2)), "<p>\u5B63\u524D\u548C\u7B2C\u4E5D\u8F6E\u7ED3\u675F\u540E\u53EF\u529E\u7406\u8F6C\u4F1A\u3002\u5168\u8054\u76DF\u7403\u5458\u5C5E\u6027\u516C\u5F00\uFF0C\u4E0E\u4F60\u6709\u4EA4\u60C5\u7684\u7403\u5458\u613F\u964D\u85AA\u6765\u6295\uFF1B\u82E5\u8F6C\u4F1A\u4E3B\u7BA1\u4EBA\u8109\u5E7F\u6216\u804C\u5458\u66FE\u5728\u5356\u65B9\u4EFB\u804C\uFF0C\u8FD8\u4F1A\u5E26\u6765\u989D\u5916\u7275\u7EBF\u52A0\u6210\u3002</p>") + "</div></div>";
 }
 var actions = { keep: "\u7559\u4F4F", sell: "\u9001\u8D70", buy: "\u5F15\u8FDB", upgrade: "\u8FDB\u4FEE\u5347\u7EA7", replace: "\u66F4\u6362", retain: "\u7559\u4EFB" };
@@ -6591,7 +6922,7 @@ function stamp(s2, w, f) {
       s2.weeks.some((k) => matchDay(k) > matchDay(w) && matchDay(k) - matchDay(w) <= 4 && k.games.some((g) => g.away !== null && [g.home, g.away].includes(c))),
       ids.map((id2) => {
         let p = s2.world.people[id2];
-        return [id2, shirtOf(s2, c, id2), p.special, p.attributes, p.preferences, p.tendency, banById(s2, w.kind, id2), availableEnergyById(s2, w, id2)];
+        return [id2, shirtOf2(s2, c, id2), p.special, p.attributes, p.preferences, p.tendency, banById(s2, w.kind, id2), availableEnergyById(s2, w, id2)];
       })
     ];
   })]);
@@ -6661,8 +6992,8 @@ function warm(s2, w, token = null) {
     }
   }
   state.open = open;
-  let lanes2 = token ? 1 : (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1;
-  for (let i = 0; i < lanes2; i++) lane().catch(() => {
+  let lanes3 = token ? 1 : (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1;
+  for (let i = 0; i < lanes3; i++) lane().catch(() => {
   });
 }
 function takeWarm(s2, w, games) {
@@ -6901,6 +7232,3492 @@ var rawSave = (n) => localStorage.getItem(key(n));
 // src/game/release.js
 var RELEASE = Object.freeze({ gameVersion: "v6.9", recordFormat: 54, directory: "game-v6-9-promises", previousDirectory: "game-v6-8-events", preview: !1 });
 
+// src/game/config/execution-dice.default.js
+var EXECUTION_DICE = Object.freeze({ version: "v4.56-single-execution-dice", scale: 10, fatigueEnabled: !1 }), EXECUTION_WEIGHTS = Object.freeze({ pass: { passing: 0.8, control: 0.2 }, keeperIntercept: { goalkeeping: 0.8, control: 0.2 }, shot: { shooting: 0.8, control: 0.2 }, headerShot: { heading: 0.8, strength: 0.2 }, block: { pressing: 0.8, awareness: 0.2 }, keeper: { goalkeeping: 0.8, control: 0.2 }, intercept: { pressing: 0.8, awareness: 0.2 }, dribble: { dribbling: 0.8, control: 0.2 }, tackle: { pressing: 0.8, strength: 0.1, awareness: 0.1 } }), EXECUTION_BALANCE = Object.freeze({ groundAccuracy: 3, longAccuracy: 5, passContest: 1.15, adjacentBlock: 0.55, keeper: 1.1 }), CALIBRATION = Object.freeze({ pass: { base: 2.5, freeMetres: 10, perMetre: 0.35, pressure: 8, loft: 2.5, insideBase: 0.08, insideShare: 0.85, missBase: 0.15, missRange: 10 }, block: { sameCell: 1, adjacent: 0.55 }, reference: 50 });
+
+// src/game/config/movement-profile.default.js
+var MOVEMENT_PROFILE = Object.freeze({ version: "v449-pace", bonusSteps: 1, maxSteps: 4, lowTier: "2\u20133\u683C", highTier: "3\u20134\u683C" });
+
+// src/game/config/balance.default.js
+var BALANCE_DEFAULTS = {
+  tackle: {
+    attackWeights: {
+      dribbling: 0.45,
+      control: 0.2,
+      strength: 0.2,
+      awareness: 0.15
+    },
+    defenceWeights: {
+      pressing: 0.55,
+      awareness: 0.25,
+      strength: 0.2
+    },
+    support: {
+      reference: 4,
+      divisor: 12,
+      base: 0.2,
+      min: 0.2,
+      max: 0.6
+    },
+    temperature: 1.5,
+    minProbability: 0.05,
+    maxProbability: 0.95
+  },
+  deflection: {
+    defaultSpeed: 22,
+    backShare: 0.35,
+    lateralUpper: 0.8,
+    backSpread: 0.6,
+    retention: {
+      back: 0.16,
+      lateralParry: 0.32,
+      lateralBlock: 0.24,
+      glancingParry: 0.38,
+      glancingBlock: 0.33
+    },
+    angle: {
+      lateralBase: 75,
+      lateralSpread: 35,
+      glancingBase: 25,
+      glancingSpread: 40
+    },
+    range: {
+      base: 0.8,
+      spread: 0.4,
+      min: 2.5,
+      max: 14
+    },
+    lateralShare: 0.45,
+    glancingShare: 0.2
+  },
+  ability: {
+    fitness: {
+      floor: 0.78,
+      share: 0.22
+    },
+    movement: {
+      highBase: 0.03,
+      highAbility: 0.92,
+      highFatigue: 0.24,
+      highPressure: 0.12,
+      minChance: 0.02,
+      maxChance: 0.96,
+      extraStepChance: 0.55,
+      speedBase: 3.6,
+      speedRating: 0.62,
+      speedFitnessBase: 0.65,
+      speedFitnessShare: 0.35,
+      speedVariationBase: 0.9,
+      speedVariationShare: 0.2,
+      speedPressure: 0.1,
+      playbackFactor: 1.8
+    },
+    quality: {
+      weights: {
+        receive: {
+          control: 0.65,
+          awareness: 0.25,
+          dribbling: 0.1
+        },
+        header: {
+          heading: 0.65,
+          awareness: 0.2,
+          strength: 0.15
+        },
+        shot: {
+          shooting: 0.7,
+          control: 0.15,
+          awareness: 0.15
+        },
+        carry: {
+          dribbling: 0.6,
+          control: 0.25,
+          awareness: 0.15
+        },
+        pass: {
+          passing: 0.7,
+          awareness: 0.2,
+          control: 0.1
+        }
+      },
+      pressure: 0.19,
+      passDistance: 12,
+      passDistanceCost: 35e-4,
+      shotDistance: 10,
+      shotDistanceCost: 6e-3,
+      aerialCost: 0.1,
+      variation: 0.22,
+      min: 0.03,
+      max: 0.98
+    }
+  },
+  shooting: {
+    location: {
+      goalCoefficient: 0.72,
+      distanceDecay: 0.042,
+      visibilityPower: 0.45,
+      maxGoal: 0.95,
+      onTargetBase: 0.96,
+      distanceCost: 98e-4,
+      angleCost: 0.08,
+      minOnTarget: 0.08,
+      maxOnTarget: 0.97,
+      cornerDepth: 14,
+      cornerOffset: 22,
+      arcMinDepth: 16.5,
+      arcMaxDepth: 27,
+      arcOffset: 12,
+      cornerBias: -110,
+      weakChance: 0.015,
+      weakBias: -85,
+      arcBias: 18,
+      longDepth: 30,
+      longBias: -28,
+      mediumDepth: 27,
+      mediumBias: -12,
+      closeDepth: 16.5,
+      closeOffset: 10,
+      closeBias: 12
+    },
+    role: {
+      keeper: -24,
+      wing: 22,
+      centre: 28,
+      holdingMidfield: 2,
+      midfield: 6,
+      centreBack: -10,
+      defender: -6
+    },
+    preference: {
+      shoot: 34,
+      dribble: -4,
+      balanced: 0,
+      pass: -8
+    },
+    lineReach: 1.35,
+    smallBoxBonus: 60,
+    calibration: {
+      reference: 5,
+      header: -0.25,
+      volley: -0.35,
+      technique: 0.22,
+      control: 0.08,
+      awareness: 0.05,
+      pressure: 0.55,
+      onTargetTechnique: 0.16,
+      onTargetControl: 0.08,
+      onTargetPressure: 0.45,
+      keeper: 0.2,
+      minGivenTarget: 1e-5,
+      maxGivenTarget: 0.98
+    }
+  },
+  shotAim: {
+    highMin: 0.18,
+    highMax: 0.55,
+    highBase: 0.26,
+    farDistance: 18,
+    distanceShare: 6e-3,
+    pressureShare: 0.08,
+    techniqueReference: 5,
+    techniqueShare: 8e-3,
+    volleyShare: 0.08,
+    onTargetHeight: 0.45,
+    highClearance: 0.3,
+    highSeverity: 1.6,
+    highDistance: 0.025,
+    wideClearance: 0.5,
+    wideSeverity: 3.5,
+    wideDistance: 0.1
+  },
+  rules: {
+    foul: {
+      base: 0.035,
+      pressing: 9e-3,
+      awareness: 6e-3,
+      stamina: 3e-4,
+      slide: 0.14,
+      late: 0.05,
+      behind: 0.045,
+      wonBallDiscount: 0.045,
+      min: 0.015,
+      max: 0.28
+    },
+    card: {
+      excessive: 0.018,
+      reckless: 0.2
+    }
+  },
+  fatigue: {
+    actionCosts: {
+      shoot: 1.35,
+      carry: 1.55,
+      tackle: 1.3,
+      duel: 1.45,
+      scramble: 1.2,
+      pass: 1.05
+    },
+    fallbackAction: 1,
+    response: 0.5,
+    perCellDistance: 0.32,
+    fitnessBase: 1.55,
+    staminaDiscount: 0.08,
+    minStamina: 25,
+    maxStamina: 100,
+    halftimeRecovery: 16,
+    halftimeCap: 96
+  },
+  offBallMovement: {
+    densityRadiusCells: 1.25,
+    reversalCost: 5,
+    targetWeight: 0.85,
+    approachShapeWeight: 0.05,
+    shapeWeight: 0.3,
+    densityCost: 2,
+    blockedLaneCost: 3.5,
+    stayBonus: 1.5,
+    stepCost: 0.45,
+    fatigueCost: 6e-3,
+    minImprovement: 2.5,
+    reactionBase: 0.055,
+    awarenessDelay: 8e-3,
+    postReaction: 0.04
+  },
+  tackleChoice: {
+    dangerDistance: 60,
+    rewardBase: 14,
+    dangerReward: 18,
+    failureBase: 13,
+    fatigueCost: 8,
+    exposureCost: 5,
+    exposureDistance: 40,
+    defendBonus: 2,
+    minimumUtility: 2,
+    penaltyFoulCost: 24,
+    ordinaryFoulCost: 10,
+    yellowFoulCost: 12
+  },
+  main: {
+    ranges: {
+      passBase: 12,
+      passAbility: 0.48,
+      shotBase: 12,
+      shotAbility: 0.42
+    },
+    choice: {
+      randomBreak: 2.5,
+      laneBonus: 11,
+      otherLaneCost: 0.45
+    },
+    personality: {
+      passBonus: 10,
+      shootLegacyBonus: 14,
+      dribbleBonus: 10,
+      leadingShoot: 9,
+      leadingAdvance: 7,
+      leadingSafePass: 11,
+      leadingSafeCarry: 4,
+      leadingSpreadMax: 14,
+      leadingSpreadWeight: 0.5
+    },
+    shotDecision: {
+      maxDepth: 38,
+      opportunity: 58,
+      central: 10,
+      ability: 0.18,
+      blockerCost: 15
+    },
+    carryDecision: {
+      open: 0.7,
+      dribbling: 0.3,
+      carrying: 0.2,
+      nearbyCost: 14
+    },
+    passDecision: {
+      receiverDribbling: 0.25,
+      receiverRunning: 0.12,
+      receiverOpen: 0.45,
+      passing: 0.35,
+      progress: 1.2,
+      risk: 30,
+      distance: 0.35,
+      spaceOpen: 1,
+      spaceRunning: 0.18,
+      spaceRole: 0.45,
+      spacePassing: 0.3,
+      spaceProgress: 0.65,
+      spaceDistance: 0.3,
+      spacePenalty: 8
+    },
+    protect: {
+      control: 0.35,
+      dribbling: 0.22,
+      strength: 0.12,
+      baseCost: 12,
+      adjacentCost: 3,
+      crowdingCost: 40
+    },
+    process: {
+      shotRisk: 18,
+      passRisk: 16,
+      longShotDistance: 24,
+      longShotCost: 1.3,
+      protectRepeatMax: 60,
+      protectRepeatCost: 18
+    },
+    passScatter: {
+      base: 0.45,
+      quality: 10,
+      distance: 0.025,
+      min: 0.65,
+      max: 11,
+      minShare: 0.12,
+      share: 0.88
+    },
+    keeperCatch: {
+      base: 0.8,
+      reference: 65,
+      goalkeeping: 4e-3,
+      control: 2e-3,
+      fastSpeed: 22,
+      speedCost: 0.026,
+      bendCost: 0.012,
+      min: 0.2,
+      max: 0.94
+    },
+    contactAnimation: {
+      feint: 60,
+      slide: 65,
+      slideAbilityGap: 6
+    },
+    contest: {
+      weights: {
+        tackleAttack: {
+          dribbling: 0.45,
+          control: 0.2,
+          strength: 0.2,
+          awareness: 0.15
+        },
+        tackleDefence: {
+          pressing: 0.55,
+          awareness: 0.25,
+          strength: 0.2
+        },
+        header: {
+          heading: 0.65,
+          strength: 0.2,
+          awareness: 0.15
+        },
+        volley: {
+          shooting: 0.55,
+          control: 0.3,
+          awareness: 0.15
+        },
+        passer: {
+          passing: 0.75,
+          awareness: 0.25
+        },
+        receiver: {
+          control: 0.65,
+          awareness: 0.25,
+          dribbling: 0.1
+        },
+        keeperPass: {
+          goalkeeping: 0.75,
+          awareness: 0.25
+        },
+        intercept: {
+          pressing: 0.55,
+          awareness: 0.35,
+          control: 0.1
+        },
+        keeperSave: {
+          goalkeeping: 0.7,
+          awareness: 0.2,
+          control: 0.1
+        },
+        headerShot: {
+          heading: 0.75,
+          strength: 0.1,
+          awareness: 0.15
+        },
+        footShot: {
+          shooting: 0.75,
+          control: 0.1,
+          awareness: 0.15
+        },
+        block: {
+          pressing: 0.55,
+          awareness: 0.3,
+          strength: 0.15
+        },
+        keeperLoose: {
+          goalkeeping: 0.6,
+          control: 0.25,
+          awareness: 0.15
+        },
+        keeperClaim: {
+          goalkeeping: 0.65,
+          control: 0.25,
+          awareness: 0.1
+        },
+        claim: {
+          control: 0.6,
+          awareness: 0.25,
+          strength: 0.15
+        },
+        loose: {
+          control: 0.45,
+          awareness: 0.3,
+          strength: 0.25
+        }
+      },
+      variation: 14,
+      badRollChance: 0.025,
+      badRollCost: 24,
+      keeperBonus: 3,
+      arrivalCost: 60
+    }
+  }
+};
+
+// src/game/config/balance-schema.js
+var BALANCE_SCHEMA = {
+  "tackle.attackWeights.dribbling": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u63A7\u7403\u80FD\u529B\u6743\u91CD \xB7 \u76D8\u5E26",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.45
+  },
+  "tackle.attackWeights.control": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u63A7\u7403\u80FD\u529B\u6743\u91CD \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.2
+  },
+  "tackle.attackWeights.strength": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u63A7\u7403\u80FD\u529B\u6743\u91CD \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.2
+  },
+  "tackle.attackWeights.awareness": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u63A7\u7403\u80FD\u529B\u6743\u91CD \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.15
+  },
+  "tackle.defenceWeights.pressing": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u9632\u5B88\u80FD\u529B\u6743\u91CD \xB7 \u62A2\u65AD\u80FD\u529B",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.55
+  },
+  "tackle.defenceWeights.awareness": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u9632\u5B88\u80FD\u529B\u6743\u91CD \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.25
+  },
+  "tackle.defenceWeights.strength": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u9632\u5B88\u80FD\u529B\u6743\u91CD \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.2
+  },
+  "tackle.support.reference": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u5939\u62A2\u652F\u63F4 \xB7 \u53C2\u7167\u80FD\u529B",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 4
+  },
+  "tackle.support.divisor": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u5939\u62A2\u652F\u63F4 \xB7 \u652F\u63F4\u6362\u7B97\u9664\u6570",
+    min: 1e-6,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 12
+  },
+  "tackle.support.base": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u5939\u62A2\u652F\u63F4 \xB7 \u57FA\u7840\u503C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.2
+  },
+  "tackle.support.min": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u5939\u62A2\u652F\u63F4 \xB7 \u4E0B\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.2
+  },
+  "tackle.support.max": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u5939\u62A2\u652F\u63F4 \xB7 \u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.6
+  },
+  "tackle.temperature": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u80DC\u7B97\u66F2\u7EBF\u5E73\u7F13\u7A0B\u5EA6",
+    min: 1e-6,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 1.5
+  },
+  "tackle.minProbability": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u6700\u5C0F\u6210\u529F\u6982\u7387",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.05
+  },
+  "tackle.maxProbability": {
+    group: "\u5171\u4EAB\u62A2\u65AD\u80DC\u7B97",
+    meaning: "\u62A2\u65AD \xB7 \u6700\u5927\u6210\u529F\u6982\u7387",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u63A7\u7403\u5BF9\u6297\u7ED3\u7B97",
+    default: 0.95
+  },
+  "deflection.defaultSpeed": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u9ED8\u8BA4\u6765\u7403\u901F\u5EA6",
+    min: 1e-6,
+    max: 1e3,
+    unit: "\u7C73/\u79D2",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 22
+  },
+  "deflection.backShare": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u56DE\u5F39\u5360\u6BD4",
+    min: 1e-6,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.35
+  },
+  "deflection.lateralUpper": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u4FA7\u5F39\u533A\u95F4\u4E0A\u754C",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.8
+  },
+  "deflection.backSpread": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u56DE\u5F39\u65B9\u5411\u5C55\u5F00",
+    min: 0,
+    max: 1e3,
+    unit: "\u5F27\u5EA6",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.6
+  },
+  "deflection.retention.back": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u901F\u5EA6\u4FDD\u7559\u6BD4\u4F8B \xB7 \u56DE\u5F39",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.16
+  },
+  "deflection.retention.lateralParry": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u901F\u5EA6\u4FDD\u7559\u6BD4\u4F8B \xB7 \u95E8\u5C06\u4FA7\u6251",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.32
+  },
+  "deflection.retention.lateralBlock": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u901F\u5EA6\u4FDD\u7559\u6BD4\u4F8B \xB7 \u4FA7\u5411\u5C01\u5835",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.24
+  },
+  "deflection.retention.glancingParry": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u901F\u5EA6\u4FDD\u7559\u6BD4\u4F8B \xB7 \u95E8\u5C06\u987A\u52BF\u6251\u51FA",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.38
+  },
+  "deflection.retention.glancingBlock": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u901F\u5EA6\u4FDD\u7559\u6BD4\u4F8B \xB7 \u987A\u52BF\u5C01\u5835",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.33
+  },
+  "deflection.angle.lateralBase": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u65B9\u5411\u89D2\u5EA6 \xB7 \u4FA7\u5F39\u57FA\u7840\u89D2",
+    min: 0,
+    max: 1e3,
+    unit: "\u5EA6",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 75
+  },
+  "deflection.angle.lateralSpread": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u65B9\u5411\u89D2\u5EA6 \xB7 \u4FA7\u5F39\u89D2\u5EA6\u5C55\u5F00",
+    min: 0,
+    max: 1e3,
+    unit: "\u5EA6",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 35
+  },
+  "deflection.angle.glancingBase": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u65B9\u5411\u89D2\u5EA6 \xB7 \u987A\u52BF\u57FA\u7840\u89D2",
+    min: 0,
+    max: 1e3,
+    unit: "\u5EA6",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 25
+  },
+  "deflection.angle.glancingSpread": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u65B9\u5411\u89D2\u5EA6 \xB7 \u987A\u52BF\u89D2\u5EA6\u5C55\u5F00",
+    min: 0,
+    max: 1e3,
+    unit: "\u5EA6",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 40
+  },
+  "deflection.range.base": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u8DDD\u79BB \xB7 \u57FA\u7840\u503C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.8
+  },
+  "deflection.range.spread": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u8DDD\u79BB \xB7 \u5C55\u5F00\u5E45\u5EA6",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.4
+  },
+  "deflection.range.min": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u8DDD\u79BB \xB7 \u4E0B\u9650",
+    min: 0,
+    max: 1e3,
+    unit: "\u7C73",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 2.5
+  },
+  "deflection.range.max": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u8DDD\u79BB \xB7 \u4E0A\u9650",
+    min: 0,
+    max: 1e3,
+    unit: "\u7C73",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 14
+  },
+  "deflection.lateralShare": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u4FA7\u5F39\u5360\u6BD4",
+    min: 1e-6,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.45
+  },
+  "deflection.glancingShare": {
+    group: "\u53CD\u5F39\u65B9\u5411\u3001\u901F\u5EA6\u4E0E\u8DDD\u79BB",
+    meaning: "\u53CD\u5F39 \xB7 \u987A\u52BF\u5F39\u51FA\u5360\u6BD4",
+    min: 1e-6,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "event-foundations.js / \u53CD\u5F39\u8F68\u8FF9",
+    default: 0.2
+  },
+  "ability.fitness.floor": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u4F53\u529B\u4FEE\u6B63 \xB7 \u6700\u4F4E\u80FD\u529B\u6BD4\u4F8B",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.78
+  },
+  "ability.fitness.share": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u4F53\u529B\u4FEE\u6B63 \xB7 \u6BD4\u4F8B\u7CFB\u6570",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.22
+  },
+  "ability.movement.highBase": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u6253\u9AD8\u57FA\u7840\u6BD4\u4F8B",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.03
+  },
+  "ability.movement.highAbility": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u80FD\u529B\u5BF9\u9AD8\u901F\u6863\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.92
+  },
+  "ability.movement.highFatigue": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u75B2\u52B3\u5BF9\u9AD8\u901F\u6863\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.24
+  },
+  "ability.movement.highPressure": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u538B\u529B\u5BF9\u9AD8\u901F\u6863\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.12
+  },
+  "ability.movement.minChance": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u6982\u7387\u4E0B\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.02
+  },
+  "ability.movement.maxChance": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u6982\u7387\u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.96
+  },
+  "ability.movement.extraStepChance": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u672C\u6863\u989D\u5916\u4E00\u6B65\u6982\u7387",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.55
+  },
+  "ability.movement.speedBase": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u57FA\u7840\u901F\u5EA6",
+    min: 1e-6,
+    max: 1e3,
+    unit: "\u7C73/\u79D2",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 3.6
+  },
+  "ability.movement.speedRating": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u6BCF\u70B9\u80FD\u529B\u7684\u901F\u5EA6\u589E\u91CF",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.62
+  },
+  "ability.movement.speedFitnessBase": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u901F\u5EA6\u4F53\u529B\u57FA\u7840\u9879",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.65
+  },
+  "ability.movement.speedFitnessShare": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u901F\u5EA6\u4F53\u529B\u6BD4\u4F8B\u9879",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.35
+  },
+  "ability.movement.speedVariationBase": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u901F\u5EA6\u53D1\u6325\u57FA\u7840\u9879",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.9
+  },
+  "ability.movement.speedVariationShare": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u901F\u5EA6\u53D1\u6325\u5C55\u5F00\u9879",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.2
+  },
+  "ability.movement.speedPressure": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u901F\u5EA6\u538B\u529B\u6298\u6263",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.1
+  },
+  "ability.movement.playbackFactor": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u79FB\u52A8\u53D1\u6325 \xB7 \u903B\u8F91\u901F\u5EA6\u4E0E\u64AD\u653E\u901F\u5EA6\u500D\u7387",
+    min: 1e-6,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 1.8
+  },
+  "ability.quality.weights.receive.control": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u63A5\u7403 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.65
+  },
+  "ability.quality.weights.receive.awareness": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u63A5\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.25
+  },
+  "ability.quality.weights.receive.dribbling": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u63A5\u7403 \xB7 \u76D8\u5E26",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.1
+  },
+  "ability.quality.weights.header.heading": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403 \xB7 heading",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.65
+  },
+  "ability.quality.weights.header.awareness": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.2
+  },
+  "ability.quality.weights.header.strength": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403 \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.15
+  },
+  "ability.quality.weights.shot.shooting": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5C04\u95E8 \xB7 \u5C04\u95E8\u6A21\u578B",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.7
+  },
+  "ability.quality.weights.shot.control": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5C04\u95E8 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.15
+  },
+  "ability.quality.weights.shot.awareness": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5C04\u95E8 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.15
+  },
+  "ability.quality.weights.carry.dribbling": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5E26\u7403 \xB7 \u76D8\u5E26",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.6
+  },
+  "ability.quality.weights.carry.control": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5E26\u7403 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.25
+  },
+  "ability.quality.weights.carry.awareness": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5E26\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.15
+  },
+  "ability.quality.weights.pass.passing": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u4F20\u7403 \xB7 \u4F20\u7403\u80FD\u529B\u6743\u91CD",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.7
+  },
+  "ability.quality.weights.pass.awareness": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u4F20\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.2
+  },
+  "ability.quality.weights.pass.control": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u4F20\u7403 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.1
+  },
+  "ability.quality.pressure": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u538B\u529B\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.19
+  },
+  "ability.quality.passDistance": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u4F20\u7403\u8DDD\u79BB\u60E9\u7F5A\u8D77\u70B9",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 12
+  },
+  "ability.quality.passDistanceCost": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u4F20\u7403\u6BCF\u7C73\u8D28\u91CF\u635F\u5931",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 35e-4
+  },
+  "ability.quality.shotDistance": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u5C04\u95E8\u8DDD\u79BB\u60E9\u7F5A\u8D77\u70B9",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 10
+  },
+  "ability.quality.shotDistanceCost": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u5C04\u95E8\u6BCF\u7C73\u8D28\u91CF\u635F\u5931",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 6e-3
+  },
+  "ability.quality.aerialCost": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u9AD8\u7403\u96BE\u5EA6\u635F\u5931",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.1
+  },
+  "ability.quality.variation": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u968F\u673A\u53D1\u6325\u5C55\u5F00",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.22
+  },
+  "ability.quality.min": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u4E0B\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.03
+  },
+  "ability.quality.max": {
+    group: "\u6709\u6548\u80FD\u529B\u3001\u79FB\u52A8\u4E0E\u6267\u884C\u8D28\u91CF",
+    meaning: "\u80FD\u529B \xB7 \u6267\u884C\u8D28\u91CF \xB7 \u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "ability-engine.js / \u79FB\u52A8\u548C\u52A8\u4F5C\u6267\u884C",
+    default: 0.98
+  },
+  "shooting.location.goalCoefficient": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u57FA\u7840\u8FDB\u7403\u7CFB\u6570",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.72
+  },
+  "shooting.location.distanceDecay": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u8DDD\u79BB\u8870\u51CF",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.042
+  },
+  "shooting.location.visibilityPower": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u89D2\u5EA6\u53EF\u89C1\u5EA6\u6307\u6570",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.45
+  },
+  "shooting.location.maxGoal": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u57FA\u7840\u8FDB\u7403\u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.95
+  },
+  "shooting.location.onTargetBase": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u57FA\u7840\u5C04\u6B63\u7387",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.96
+  },
+  "shooting.location.distanceCost": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u8DDD\u79BB\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 98e-4
+  },
+  "shooting.location.angleCost": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u89D2\u5EA6\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.08
+  },
+  "shooting.location.minOnTarget": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u5C04\u6B63\u4E0B\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.08
+  },
+  "shooting.location.maxOnTarget": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u5C04\u6B63\u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.97
+  },
+  "shooting.location.cornerDepth": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u89D2\u65D7\u533A\u57DF\u7EB5\u6DF1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 14
+  },
+  "shooting.location.cornerOffset": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u89D2\u65D7\u533A\u57DF\u6A2A\u5411\u504F\u79BB",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 22
+  },
+  "shooting.location.arcMinDepth": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u5F27\u9876\u533A\u57DF\u6700\u8FD1\u7EB5\u6DF1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 16.5
+  },
+  "shooting.location.arcMaxDepth": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u5F27\u9876\u533A\u57DF\u6700\u8FDC\u7EB5\u6DF1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 27
+  },
+  "shooting.location.arcOffset": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u5F27\u9876\u6A2A\u5411\u504F\u79BB",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 12
+  },
+  "shooting.location.cornerBias": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u89D2\u65D7\u5C04\u95E8\u610F\u613F\u4FEE\u6B63",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -110
+  },
+  "shooting.location.weakChance": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u6781\u4F4E\u673A\u4F1A\u5224\u5B9A\u503C",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.015
+  },
+  "shooting.location.weakBias": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u6781\u4F4E\u673A\u4F1A\u610F\u613F\u4FEE\u6B63",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -85
+  },
+  "shooting.location.arcBias": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u5F27\u9876\u5C04\u95E8\u610F\u613F\u4FEE\u6B63",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 18
+  },
+  "shooting.location.longDepth": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u8FDC\u5C04\u7EB5\u6DF1\u8D77\u70B9",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 30
+  },
+  "shooting.location.longBias": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u8FDC\u5C04\u610F\u613F\u4FEE\u6B63",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -28
+  },
+  "shooting.location.mediumDepth": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u4E2D\u8DDD\u79BB\u8D77\u70B9",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 27
+  },
+  "shooting.location.mediumBias": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u4E2D\u8DDD\u79BB\u610F\u613F\u4FEE\u6B63",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -12
+  },
+  "shooting.location.closeDepth": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u8FD1\u5C04\u7EB5\u6DF1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 16.5
+  },
+  "shooting.location.closeOffset": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u8FD1\u5C04\u6A2A\u5411\u504F\u79BB",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 10
+  },
+  "shooting.location.closeBias": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u573A\u5730\u4F4D\u7F6E \xB7 \u8FD1\u5C04\u610F\u613F\u4FEE\u6B63",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 12
+  },
+  "shooting.role.keeper": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4F4D\u7F6E\u503E\u5411 \xB7 \u95E8\u5C06",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -24
+  },
+  "shooting.role.wing": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4F4D\u7F6E\u503E\u5411 \xB7 \u8FB9\u950B",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 22
+  },
+  "shooting.role.centre": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4F4D\u7F6E\u503E\u5411 \xB7 \u4E2D\u950B",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 28
+  },
+  "shooting.role.holdingMidfield": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4F4D\u7F6E\u503E\u5411 \xB7 \u540E\u8170",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 2
+  },
+  "shooting.role.midfield": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4F4D\u7F6E\u503E\u5411 \xB7 \u4E2D\u573A",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 6
+  },
+  "shooting.role.centreBack": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4F4D\u7F6E\u503E\u5411 \xB7 \u4E2D\u536B",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -10
+  },
+  "shooting.role.defender": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4F4D\u7F6E\u503E\u5411 \xB7 \u540E\u536B",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -6
+  },
+  "shooting.preference.shoot": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4E2A\u4EBA\u504F\u597D \xB7 \u559C\u6B22\u5C04\u95E8",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 34
+  },
+  "shooting.preference.dribble": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4E2A\u4EBA\u504F\u597D \xB7 \u559C\u6B22\u5E26\u7403",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -4
+  },
+  "shooting.preference.balanced": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4E2A\u4EBA\u504F\u597D \xB7 \u5747\u8861",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0
+  },
+  "shooting.preference.pass": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u4E2A\u4EBA\u504F\u597D \xB7 \u4F20\u7403",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -8
+  },
+  "shooting.lineReach": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u5916\u573A\u5C01\u5835\u7EBF\u8DEF\u8DDD\u79BB",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 1.35
+  },
+  "shooting.smallBoxBonus": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u5C0F\u7981\u533A\u65E0\u963B\u6321\u7684\u5C04\u95E8\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 60
+  },
+  "shooting.calibration.reference": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u53C2\u7167\u80FD\u529B",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 5
+  },
+  "shooting.calibration.header": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u5934\u7403",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -0.25
+  },
+  "shooting.calibration.volley": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u51CC\u7A7A",
+    min: -1e3,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: -0.35
+  },
+  "shooting.calibration.technique": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u6280\u672F\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.22
+  },
+  "shooting.calibration.control": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.08
+  },
+  "shooting.calibration.awareness": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.05
+  },
+  "shooting.calibration.pressure": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u538B\u529B\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.55
+  },
+  "shooting.calibration.onTargetTechnique": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u6280\u672F\u5BF9\u5C04\u6B63\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.16
+  },
+  "shooting.calibration.onTargetControl": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u505C\u7403\u5BF9\u5C04\u6B63\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.08
+  },
+  "shooting.calibration.onTargetPressure": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u538B\u529B\u5BF9\u5C04\u6B63\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.45
+  },
+  "shooting.calibration.keeper": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u95E8\u5C06",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.2
+  },
+  "shooting.calibration.minGivenTarget": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u5DF2\u5C04\u6B63\u6761\u4EF6\u4E0B\u8FDB\u7403\u4E0B\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 1e-5
+  },
+  "shooting.calibration.maxGivenTarget": {
+    group: "\u9010\u683C\u5C04\u95E8\u4E0E\u5C04\u95E8\u504F\u597D",
+    meaning: "\u5C04\u95E8\u6A21\u578B \xB7 \u80FD\u529B\u548C\u4F4D\u7F6E\u5408\u6210 \xB7 \u5DF2\u5C04\u6B63\u6761\u4EF6\u4E0B\u8FDB\u7403\u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shooting-model.js / \u5C04\u95E8\u9009\u62E9\u4E0E\u7ED3\u7B97",
+    default: 0.98
+  },
+  "shotAim.highMin": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u6253\u9AD8\u5206\u652F\u4E0B\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.18
+  },
+  "shotAim.highMax": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u6253\u9AD8\u5206\u652F\u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.55
+  },
+  "shotAim.highBase": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u6253\u9AD8\u57FA\u7840\u6BD4\u4F8B",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.26
+  },
+  "shotAim.farDistance": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u8FDC\u5C04\u5206\u652F\u8D77\u70B9",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 18
+  },
+  "shotAim.distanceShare": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u8DDD\u79BB\u5BF9\u6253\u9AD8\u6BD4\u4F8B\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 6e-3
+  },
+  "shotAim.pressureShare": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u538B\u529B\u5BF9\u6253\u9AD8\u6BD4\u4F8B\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.08
+  },
+  "shotAim.techniqueReference": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u6280\u672F\u53C2\u7167\u503C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 5
+  },
+  "shotAim.techniqueShare": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u6280\u672F\u5BF9\u6253\u9AD8\u6BD4\u4F8B\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 8e-3
+  },
+  "shotAim.volleyShare": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u51CC\u7A7A\u5BF9\u6253\u9AD8\u6BD4\u4F8B\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.08
+  },
+  "shotAim.onTargetHeight": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u5C04\u6B63\u76EE\u6807\u9AD8\u5EA6",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.45
+  },
+  "shotAim.highClearance": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u9AD8\u51FA\u6A2A\u6881\u57FA\u7840\u9AD8\u5EA6",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.3
+  },
+  "shotAim.highSeverity": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u6253\u9AD8\u8BEF\u5DEE\u5C55\u5F00",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 1.6
+  },
+  "shotAim.highDistance": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u8DDD\u79BB\u5BF9\u6253\u9AD8\u8BEF\u5DEE\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.025
+  },
+  "shotAim.wideClearance": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u504F\u51FA\u7403\u95E8\u57FA\u7840\u5BBD\u5EA6",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.5
+  },
+  "shotAim.wideSeverity": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u5C04\u504F\u8BEF\u5DEE\u5C55\u5F00",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 3.5
+  },
+  "shotAim.wideDistance": {
+    group: "\u5C04\u504F\u548C\u6253\u9AD8",
+    meaning: "\u5C04\u95E8\u843D\u70B9 \xB7 \u8DDD\u79BB\u5BF9\u5C04\u504F\u8BEF\u5DEE\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "shot-aim.js / \u5C04\u95E8\u843D\u70B9",
+    default: 0.1
+  },
+  "rules.foul.base": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u57FA\u7840\u503C",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.035
+  },
+  "rules.foul.pressing": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u62A2\u65AD\u80FD\u529B",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 9e-3
+  },
+  "rules.foul.awareness": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 6e-3
+  },
+  "rules.foul.stamina": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u4F53\u529B\u5F71\u54CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 3e-4
+  },
+  "rules.foul.slide": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u94F2\u7403\u989D\u5916\u98CE\u9669",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.14
+  },
+  "rules.foul.late": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u6765\u8FDF\u989D\u5916\u98CE\u9669",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.05
+  },
+  "rules.foul.behind": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u8EAB\u540E\u63A5\u89E6\u989D\u5916\u98CE\u9669",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.045
+  },
+  "rules.foul.wonBallDiscount": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u5148\u89E6\u7403\u98CE\u9669\u51CF\u514D",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.045
+  },
+  "rules.foul.min": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u4E0B\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.015
+  },
+  "rules.foul.max": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u72AF\u89C4\u98CE\u9669 \xB7 \u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.28
+  },
+  "rules.card.excessive": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u724C \xB7 \u4E25\u91CD\u52A8\u4F5C\u5224\u7EA2\u9608\u503C",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.018
+  },
+  "rules.card.reckless": {
+    group: "\u72AF\u89C4\u4E0E\u724C",
+    meaning: "\u5224\u7F5A \xB7 \u724C \xB7 \u9C81\u83BD\u52A8\u4F5C\u5224\u9EC4\u9608\u503C",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "football-rules.js / \u72AF\u89C4\u5224\u5B9A",
+    default: 0.2
+  },
+  "fatigue.actionCosts.shoot": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u52A8\u4F5C\u57FA\u7840\u6D88\u8017 \xB7 \u559C\u6B22\u5C04\u95E8",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 1.35
+  },
+  "fatigue.actionCosts.carry": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u52A8\u4F5C\u57FA\u7840\u6D88\u8017 \xB7 \u5E26\u7403",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 1.55
+  },
+  "fatigue.actionCosts.tackle": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u52A8\u4F5C\u57FA\u7840\u6D88\u8017 \xB7 \u62A2\u65AD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 1.3
+  },
+  "fatigue.actionCosts.duel": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u52A8\u4F5C\u57FA\u7840\u6D88\u8017 \xB7 \u63A7\u7403\u5BF9\u6297",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 1.45
+  },
+  "fatigue.actionCosts.scramble": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u52A8\u4F5C\u57FA\u7840\u6D88\u8017 \xB7 \u677E\u7403\u4E89\u62A2",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 1.2
+  },
+  "fatigue.actionCosts.pass": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u52A8\u4F5C\u57FA\u7840\u6D88\u8017 \xB7 \u4F20\u7403",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 1.05
+  },
+  "fatigue.fallbackAction": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u5176\u4ED6\u4E3B\u52A8\u52A8\u4F5C\u6D88\u8017",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 1
+  },
+  "fatigue.response": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u54CD\u5E94\u57FA\u7840\u6D88\u8017",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 0.5
+  },
+  "fatigue.perCellDistance": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u6BCF\u683C\u8DEF\u7A0B\u6D88\u8017",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 0.32
+  },
+  "fatigue.fitnessBase": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u4F53\u80FD\u6D88\u8017\u57FA\u7840\u500D\u7387",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 1.55
+  },
+  "fatigue.staminaDiscount": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u6BCF\u70B9\u4F53\u80FD\u7684\u6D88\u8017\u51CF\u514D",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 0.08
+  },
+  "fatigue.minStamina": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u5F53\u524D\u4F53\u529B\u4E0B\u9650",
+    min: 0,
+    max: 100,
+    unit: "\u4F53\u529B\u70B9 / 100",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 25
+  },
+  "fatigue.maxStamina": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u5F53\u524D\u4F53\u529B\u4E0A\u9650",
+    min: 0,
+    max: 100,
+    unit: "\u4F53\u529B\u70B9 / 100",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 100
+  },
+  "fatigue.halftimeRecovery": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u534A\u573A\u6062\u590D",
+    min: 0,
+    max: 1e3,
+    unit: "\u4F53\u529B\u70B9 / 100",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 16
+  },
+  "fatigue.halftimeCap": {
+    group: "\u884C\u52A8\u3001\u8DEF\u7A0B\u4E0E\u534A\u573A\u6062\u590D",
+    meaning: "\u4F53\u529B\u6D88\u8017 \xB7 \u534A\u573A\u6062\u590D\u4E0A\u9650",
+    min: 0,
+    max: 100,
+    unit: "\u4F53\u529B\u70B9 / 100",
+    impact: "main.js / V4.17\u4F53\u529B\u7ED3\u7B97",
+    default: 96
+  },
+  "offBallMovement.densityRadiusCells": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u540C\u961F\u5BC6\u5EA6\u8BA1\u7B97\u534A\u5F84",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 1.25
+  },
+  "offBallMovement.reversalCost": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u539F\u8DEF\u5F80\u8FD4\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 5
+  },
+  "offBallMovement.targetWeight": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u4EFB\u52A1\u76EE\u6807\u8DDD\u79BB\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 0.85
+  },
+  "offBallMovement.approachShapeWeight": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u65BD\u538B\u8005\u7AD9\u4F4D\u8DDD\u79BB\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 0.05
+  },
+  "offBallMovement.shapeWeight": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u7AD9\u4F4D\u8DDD\u79BB\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 0.3
+  },
+  "offBallMovement.densityCost": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u540C\u961F\u62E5\u6324\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 2
+  },
+  "offBallMovement.blockedLaneCost": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u63A5\u5E94\u7EBF\u8DEF\u5C01\u5835\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 3.5
+  },
+  "offBallMovement.stayBonus": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u4FDD\u6301\u4F4D\u7F6E\u6536\u76CA",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 1.5
+  },
+  "offBallMovement.stepCost": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u6BCF\u6B65\u79FB\u52A8\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 0.45
+  },
+  "offBallMovement.fatigueCost": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u75B2\u52B3\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 6e-3
+  },
+  "offBallMovement.minImprovement": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u5F00\u59CB\u79FB\u52A8\u7684\u6700\u5C0F\u6536\u76CA\u63D0\u5347",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 2.5
+  },
+  "offBallMovement.reactionBase": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u8F6C\u6362\u53CD\u5E94\u57FA\u7840\u5EF6\u8FDF",
+    min: 0,
+    max: 1e3,
+    unit: "\u79D2",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 0.055
+  },
+  "offBallMovement.awarenessDelay": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u610F\u8BC6\u4E0D\u8DB3\u7684\u53CD\u5E94\u5EF6\u8FDF",
+    min: 0,
+    max: 1e3,
+    unit: "\u79D2",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 8e-3
+  },
+  "offBallMovement.postReaction": {
+    group: "\u65E0\u7403\u79FB\u52A8\u6536\u76CA\u4E0E\u53CD\u5E94",
+    meaning: "\u65E0\u7403\u8DEF\u5F84\u9009\u62E9 \xB7 \u8F6C\u6362\u540E\u7684\u989D\u5916\u5EF6\u8FDF",
+    min: 0,
+    max: 1e3,
+    unit: "\u79D2",
+    impact: "main.js / V4.16\u5B9E\u9645\u8DEF\u5F84\u9009\u62E9",
+    default: 0.04
+  },
+  "tackleChoice.dangerDistance": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u5371\u9669\u8DDD\u79BB\u53C2\u7167",
+    min: 1e-6,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 60
+  },
+  "tackleChoice.rewardBase": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u65AD\u7403\u57FA\u7840\u6536\u76CA",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 14
+  },
+  "tackleChoice.dangerReward": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u5371\u9669\u533A\u65AD\u7403\u6536\u76CA",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 18
+  },
+  "tackleChoice.failureBase": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u5931\u8D25\u57FA\u7840\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 13
+  },
+  "tackleChoice.fatigueCost": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u75B2\u52B3\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 8
+  },
+  "tackleChoice.exposureCost": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u79BB\u4F4D\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 5
+  },
+  "tackleChoice.exposureDistance": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u79BB\u4F4D\u8DDD\u79BB\u53C2\u7167",
+    min: 1e-6,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 40
+  },
+  "tackleChoice.defendBonus": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u9632\u5B88\u6218\u672F\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 2
+  },
+  "tackleChoice.minimumUtility": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u51B3\u5B9A\u4E0A\u62A2\u7684\u6700\u5C0F\u51C0\u6536\u76CA",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 2
+  },
+  "tackleChoice.penaltyFoulCost": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u7981\u533A\u72AF\u89C4\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 24
+  },
+  "tackleChoice.ordinaryFoulCost": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u666E\u901A\u72AF\u89C4\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 10
+  },
+  "tackleChoice.yellowFoulCost": {
+    group: "\u4E0A\u62A2\u98CE\u9669\u4E0E\u6536\u76CA",
+    meaning: "\u62A2\u65AD\u9009\u62E9 \xB7 \u5DF2\u6709\u9EC4\u724C\u7684\u989D\u5916\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / V4.17\u62A2\u65AD\u51B3\u7B56",
+    default: 12
+  },
+  "main.ranges.passBase": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u884C\u52A8\u8303\u56F4 \xB7 \u4F20\u7403\u57FA\u7840\u8DDD\u79BB",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 12
+  },
+  "main.ranges.passAbility": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u884C\u52A8\u8303\u56F4 \xB7 \u4F20\u7403\u6BCF\u70B9\u80FD\u529B\u8DDD\u79BB\u589E\u91CF",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.48
+  },
+  "main.ranges.shotBase": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u884C\u52A8\u8303\u56F4 \xB7 \u5C04\u95E8\u57FA\u7840\u8DDD\u79BB",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 12
+  },
+  "main.ranges.shotAbility": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u884C\u52A8\u8303\u56F4 \xB7 \u5C04\u95E8\u6BCF\u70B9\u80FD\u529B\u8DDD\u79BB\u589E\u91CF",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.42
+  },
+  "main.choice.randomBreak": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u8BC4\u5206 \xB7 \u540C\u5206\u5019\u9009\u7684\u968F\u673A\u5C55\u5F00",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 2.5
+  },
+  "main.choice.laneBonus": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u8BC4\u5206 \xB7 \u7B26\u5408\u4E3B\u653B\u65B9\u5411\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 11
+  },
+  "main.choice.otherLaneCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u8BC4\u5206 \xB7 \u504F\u79BB\u4E3B\u653B\u65B9\u5411\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.45
+  },
+  "main.personality.passBonus": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u559C\u6B22\u4F20\u7403\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 10
+  },
+  "main.personality.shootLegacyBonus": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u539F\u5C42\u559C\u6B22\u5C04\u95E8\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 14
+  },
+  "main.personality.dribbleBonus": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u559C\u6B22\u5E26\u7403\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 10
+  },
+  "main.personality.leadingShoot": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u9886\u5148\u7EE7\u7EED\u5C04\u95E8\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 9
+  },
+  "main.personality.leadingAdvance": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u9886\u5148\u7EE7\u7EED\u63A8\u8FDB\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 7
+  },
+  "main.personality.leadingSafePass": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u9886\u5148\u5B89\u5168\u4F20\u7403\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 11
+  },
+  "main.personality.leadingSafeCarry": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u9886\u5148\u5B89\u5168\u5E26\u7403\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 4
+  },
+  "main.personality.leadingSpreadMax": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u9886\u5148\u627E\u7A7A\u95F4\u5956\u52B1\u4E0A\u9650",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 14
+  },
+  "main.personality.leadingSpreadWeight": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u504F\u597D\u8BC4\u5206 \xB7 \u9886\u5148\u627E\u7A7A\u95F4\u5956\u52B1\u7CFB\u6570",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.5
+  },
+  "main.shotDecision.maxDepth": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u5C04\u95E8\u5019\u9009\u8BC4\u5206 \xB7 \u5019\u9009\u6700\u8FDC\u7EB5\u6DF1",
+    min: 1e-6,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 38
+  },
+  "main.shotDecision.opportunity": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u5C04\u95E8\u5019\u9009\u8BC4\u5206 \xB7 \u4F4D\u7F6E\u673A\u4F1A\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 58
+  },
+  "main.shotDecision.central": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u5C04\u95E8\u5019\u9009\u8BC4\u5206 \xB7 \u4E2D\u592E\u89D2\u5EA6\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 10
+  },
+  "main.shotDecision.ability": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u5C04\u95E8\u5019\u9009\u8BC4\u5206 \xB7 \u80FD\u529B",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.18
+  },
+  "main.shotDecision.blockerCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u6709\u5C04\u95E8\u5019\u9009\u8BC4\u5206 \xB7 \u6BCF\u540D\u5C01\u5835\u8005\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 15
+  },
+  "main.carryDecision.open": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5E26\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u7A7A\u4F4D\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.7
+  },
+  "main.carryDecision.dribbling": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5E26\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u76D8\u5E26",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.3
+  },
+  "main.carryDecision.carrying": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5E26\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u5E26\u7403\u901F\u5EA6\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.2
+  },
+  "main.carryDecision.nearbyCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5E26\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u9644\u8FD1\u5BF9\u624B\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 14
+  },
+  "main.passDecision.receiverDribbling": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u63A5\u7403\u961F\u5458\u76D8\u5E26\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.passDecision.receiverRunning": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u63A5\u7403\u961F\u5458\u65E0\u7403\u901F\u5EA6\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.12
+  },
+  "main.passDecision.receiverOpen": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u63A5\u7403\u70B9\u7A7A\u4F4D\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.45
+  },
+  "main.passDecision.passing": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u4F20\u7403\u80FD\u529B\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.35
+  },
+  "main.passDecision.progress": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u5411\u524D\u8FDB\u5EA6\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 1.2
+  },
+  "main.passDecision.risk": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u7EBF\u8DEF\u98CE\u9669\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 30
+  },
+  "main.passDecision.distance": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u7EBF\u8DEF\u8DDD\u79BB\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.35
+  },
+  "main.passDecision.spaceOpen": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u4F20\u7A7A\u4F4D\u7684\u7A7A\u95F4\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 1
+  },
+  "main.passDecision.spaceRunning": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u4F20\u7A7A\u4F4D\u7684\u63A5\u7403\u901F\u5EA6\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.18
+  },
+  "main.passDecision.spaceRole": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u4F20\u7A7A\u4F4D\u7684\u4F4D\u7F6E\u503E\u5411\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.45
+  },
+  "main.passDecision.spacePassing": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u4F20\u7A7A\u4F4D\u7684\u4F20\u7403\u80FD\u529B\u6743\u91CD",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.3
+  },
+  "main.passDecision.spaceProgress": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u4F20\u7A7A\u4F4D\u7684\u63A8\u8FDB\u5956\u52B1",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.65
+  },
+  "main.passDecision.spaceDistance": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u4F20\u7A7A\u4F4D\u7684\u8DDD\u79BB\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.3
+  },
+  "main.passDecision.spacePenalty": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u5019\u9009\u8BC4\u5206 \xB7 \u4F20\u7A7A\u4F4D\u7684\u57FA\u7840\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 8
+  },
+  "main.protect.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u5730\u62A4\u7403\u8BC4\u5206 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.35
+  },
+  "main.protect.dribbling": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u5730\u62A4\u7403\u8BC4\u5206 \xB7 \u76D8\u5E26",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.22
+  },
+  "main.protect.strength": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u5730\u62A4\u7403\u8BC4\u5206 \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.12
+  },
+  "main.protect.baseCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u5730\u62A4\u7403\u8BC4\u5206 \xB7 \u57FA\u7840\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 12
+  },
+  "main.protect.adjacentCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u5730\u62A4\u7403\u8BC4\u5206 \xB7 \u76F8\u90BB\u9632\u5B88\u8005\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 3
+  },
+  "main.protect.crowdingCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u539F\u5730\u62A4\u7403\u8BC4\u5206 \xB7 \u4E24\u540D\u76F8\u90BB\u9632\u5B88\u8005\u989D\u5916\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 40
+  },
+  "main.process.shotRisk": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u540E\u5904\u7406 \xB7 \u5C04\u95E8\u98CE\u9669\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 18
+  },
+  "main.process.passRisk": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u540E\u5904\u7406 \xB7 \u4F20\u7403\u98CE\u9669\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 16
+  },
+  "main.process.longShotDistance": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u540E\u5904\u7406 \xB7 \u8FDC\u5C04\u989D\u5916\u6210\u672C\u8D77\u70B9",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 24
+  },
+  "main.process.longShotCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u540E\u5904\u7406 \xB7 \u8FDC\u5C04\u989D\u5916\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 1.3
+  },
+  "main.process.protectRepeatMax": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u540E\u5904\u7406 \xB7 \u8FDE\u7EED\u62A4\u7403\u6263\u5206\u4E0A\u9650",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 60
+  },
+  "main.process.protectRepeatCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u9009\u62E9\u540E\u5904\u7406 \xB7 \u6BCF\u6B21\u8FDE\u7EED\u62A4\u7403\u6263\u5206",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 18
+  },
+  "main.passScatter.base": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u504F\u5DEE \xB7 \u57FA\u7840\u503C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.45
+  },
+  "main.passScatter.quality": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u504F\u5DEE \xB7 \u6267\u884C\u8D28\u91CF",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 10
+  },
+  "main.passScatter.distance": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u504F\u5DEE \xB7 \u7EBF\u8DEF\u8DDD\u79BB\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.025
+  },
+  "main.passScatter.min": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u504F\u5DEE \xB7 \u4E0B\u9650",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.65
+  },
+  "main.passScatter.max": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u504F\u5DEE \xB7 \u4E0A\u9650",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 11
+  },
+  "main.passScatter.minShare": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u504F\u5DEE \xB7 \u504F\u5DEE\u57FA\u7840\u6BD4\u4F8B",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.12
+  },
+  "main.passScatter.share": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u4F20\u7403\u504F\u5DEE \xB7 \u6BD4\u4F8B\u7CFB\u6570",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.88
+  },
+  "main.keeperCatch.base": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u57FA\u7840\u503C",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.8
+  },
+  "main.keeperCatch.reference": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u53C2\u7167\u80FD\u529B",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 65
+  },
+  "main.keeperCatch.goalkeeping": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u5B88\u95E8\u80FD\u529B\u7CFB\u6570",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 4e-3
+  },
+  "main.keeperCatch.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 2e-3
+  },
+  "main.keeperCatch.fastSpeed": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u9AD8\u901F\u7403\u98CE\u9669\u8D77\u70B9",
+    min: 0,
+    max: 1e3,
+    unit: "\u7C73/\u79D2",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 22
+  },
+  "main.keeperCatch.speedCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u6765\u7403\u901F\u5EA6\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.026
+  },
+  "main.keeperCatch.bendCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u66F2\u7EBF\u7403\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.012
+  },
+  "main.keeperCatch.min": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u4E0B\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.2
+  },
+  "main.keeperCatch.max": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u6251\u6551\u540E\u6536\u7403 \xB7 \u4E0A\u9650",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.94
+  },
+  "main.contactAnimation.feint": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u52A8\u4F5C\u5206\u652F\u6761\u4EF6 \xB7 \u542F\u52A8\u5047\u52A8\u4F5C\u7684\u76D8\u5E26\u9608\u503C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 60
+  },
+  "main.contactAnimation.slide": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u52A8\u4F5C\u5206\u652F\u6761\u4EF6 \xB7 \u94F2\u7403\u989D\u5916\u98CE\u9669",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 65
+  },
+  "main.contactAnimation.slideAbilityGap": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u52A8\u4F5C\u5206\u652F\u6761\u4EF6 \xB7 \u94F2\u7403\u80FD\u529B\u5DEE\u6761\u4EF6",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 6
+  },
+  "main.contest.weights.tackleAttack.dribbling": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u65E7\u5F0F\u63A7\u7403\u6743\u91CD \xB7 \u76D8\u5E26",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.45
+  },
+  "main.contest.weights.tackleAttack.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u65E7\u5F0F\u63A7\u7403\u6743\u91CD \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.2
+  },
+  "main.contest.weights.tackleAttack.strength": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u65E7\u5F0F\u63A7\u7403\u6743\u91CD \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.2
+  },
+  "main.contest.weights.tackleAttack.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u65E7\u5F0F\u63A7\u7403\u6743\u91CD \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.15
+  },
+  "main.contest.weights.tackleDefence.pressing": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u65E7\u5F0F\u62A2\u65AD\u6743\u91CD \xB7 \u62A2\u65AD\u80FD\u529B",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.55
+  },
+  "main.contest.weights.tackleDefence.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u65E7\u5F0F\u62A2\u65AD\u6743\u91CD \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.contest.weights.tackleDefence.strength": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u65E7\u5F0F\u62A2\u65AD\u6743\u91CD \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.2
+  },
+  "main.contest.weights.header.heading": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403 \xB7 heading",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.65
+  },
+  "main.contest.weights.header.strength": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403 \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.2
+  },
+  "main.contest.weights.header.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.15
+  },
+  "main.contest.weights.volley.shooting": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u51CC\u7A7A \xB7 \u5C04\u95E8\u6A21\u578B",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.55
+  },
+  "main.contest.weights.volley.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u51CC\u7A7A \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.3
+  },
+  "main.contest.weights.volley.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u51CC\u7A7A \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.15
+  },
+  "main.contest.weights.passer.passing": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u4F20\u7403\u8005 \xB7 \u4F20\u7403\u80FD\u529B\u6743\u91CD",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.75
+  },
+  "main.contest.weights.passer.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u4F20\u7403\u8005 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.contest.weights.receiver.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u63A5\u7403\u8005 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.65
+  },
+  "main.contest.weights.receiver.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u63A5\u7403\u8005 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.contest.weights.receiver.dribbling": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u63A5\u7403\u8005 \xB7 \u76D8\u5E26",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.1
+  },
+  "main.contest.weights.keeperPass.goalkeeping": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u95E8\u5C06\u5904\u7406\u4F20\u7403 \xB7 \u5B88\u95E8\u80FD\u529B\u7CFB\u6570",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.75
+  },
+  "main.contest.weights.keeperPass.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u95E8\u5C06\u5904\u7406\u4F20\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.contest.weights.intercept.pressing": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u62E6\u622A \xB7 \u62A2\u65AD\u80FD\u529B",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.55
+  },
+  "main.contest.weights.intercept.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u62E6\u622A \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.35
+  },
+  "main.contest.weights.intercept.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u62E6\u622A \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.1
+  },
+  "main.contest.weights.keeperSave.goalkeeping": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u6251\u6551 \xB7 \u5B88\u95E8\u80FD\u529B\u7CFB\u6570",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.7
+  },
+  "main.contest.weights.keeperSave.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u6251\u6551 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.2
+  },
+  "main.contest.weights.keeperSave.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u6251\u6551 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.1
+  },
+  "main.contest.weights.headerShot.heading": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403\u653B\u95E8 \xB7 heading",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.75
+  },
+  "main.contest.weights.headerShot.strength": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403\u653B\u95E8 \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.1
+  },
+  "main.contest.weights.headerShot.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5934\u7403\u653B\u95E8 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.15
+  },
+  "main.contest.weights.footShot.shooting": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u811A\u5C04 \xB7 \u5C04\u95E8\u6A21\u578B",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.75
+  },
+  "main.contest.weights.footShot.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u811A\u5C04 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.1
+  },
+  "main.contest.weights.footShot.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u811A\u5C04 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.15
+  },
+  "main.contest.weights.block.pressing": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5C01\u5835 \xB7 \u62A2\u65AD\u80FD\u529B",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.55
+  },
+  "main.contest.weights.block.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5C01\u5835 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.3
+  },
+  "main.contest.weights.block.strength": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u5C01\u5835 \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.15
+  },
+  "main.contest.weights.keeperLoose.goalkeeping": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u95E8\u5C06\u4E89\u677E\u7403 \xB7 \u5B88\u95E8\u80FD\u529B\u7CFB\u6570",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.6
+  },
+  "main.contest.weights.keeperLoose.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u95E8\u5C06\u4E89\u677E\u7403 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.contest.weights.keeperLoose.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u95E8\u5C06\u4E89\u677E\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.15
+  },
+  "main.contest.weights.keeperClaim.goalkeeping": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u95E8\u5C06\u51FA\u51FB\u6536\u7403 \xB7 \u5B88\u95E8\u80FD\u529B\u7CFB\u6570",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.65
+  },
+  "main.contest.weights.keeperClaim.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u95E8\u5C06\u51FA\u51FB\u6536\u7403 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.contest.weights.keeperClaim.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u95E8\u5C06\u51FA\u51FB\u6536\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.1
+  },
+  "main.contest.weights.claim.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u51FA\u51FB\u4E89\u7403 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.6
+  },
+  "main.contest.weights.claim.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u51FA\u51FB\u4E89\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.contest.weights.claim.strength": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u51FA\u51FB\u4E89\u7403 \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.15
+  },
+  "main.contest.weights.loose.control": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u677E\u7403 \xB7 \u505C\u7403",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.45
+  },
+  "main.contest.weights.loose.awareness": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u677E\u7403 \xB7 \u610F\u8BC6",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.3
+  },
+  "main.contest.weights.loose.strength": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u80FD\u529B\u6743\u91CD \xB7 \u677E\u7403 \xB7 \u8EAB\u4F53",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.25
+  },
+  "main.contest.variation": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u968F\u673A\u53D1\u6325\u5C55\u5F00",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 14
+  },
+  "main.contest.badRollChance": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u4E25\u91CD\u5931\u8BEF\u6982\u7387",
+    min: 0,
+    max: 1,
+    unit: "\u6BD4\u4F8B / \u6982\u7387",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 0.025
+  },
+  "main.contest.badRollCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u4E25\u91CD\u5931\u8BEF\u6263\u5206",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 24
+  },
+  "main.contest.keeperBonus": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u95E8\u5C06\u9644\u52A0\u5206",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 3
+  },
+  "main.contest.arrivalCost": {
+    group: "\u73B0\u6709\u9009\u62E9\u3001\u63A7\u7403\u53CA\u5BF9\u6297\u53C2\u6570",
+    meaning: "\u4E3B\u6D41\u7A0B \xB7 \u5176\u4ED6\u65E7\u5F0F\u5BF9\u6297\u8BC4\u5206 \xB7 \u62B5\u8FBE\u65F6\u95F4\u6210\u672C",
+    min: 0,
+    max: 1e3,
+    unit: "\u539F\u516C\u5F0F\u5355\u4F4D",
+    impact: "main.js / \u539F\u6709\u4E8B\u4EF6\u6D41\u7A0B",
+    default: 60
+  }
+};
+
+// src/game/config/balance-config.js
+function deepFreeze(value) {
+  if (value && typeof value == "object") {
+    for (let child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+function copy(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+function validateBalanceConfig(config) {
+  let errors = [];
+  function visit(reference, value, path = "") {
+    if (typeof reference == "number") {
+      let rule = BALANCE_SCHEMA[path];
+      typeof value != "number" || !Number.isFinite(value) ? errors.push(path + ": \u5FC5\u987B\u662F\u6709\u9650\u6570\u503C") : (value < rule.min || value > rule.max) && errors.push(path + ": \u8D85\u51FA\u5408\u6CD5\u8303\u56F4 " + rule.min + "\u2013" + rule.max);
+      return;
+    }
+    if (!value || typeof value != "object" || Array.isArray(value)) {
+      errors.push(path + ": \u5FC5\u987B\u662F\u53C2\u6570\u5BF9\u8C61");
+      return;
+    }
+    for (let key2 of Object.keys(value)) Object.hasOwn(reference, key2) || errors.push((path ? path + "." : "") + key2 + ": \u672A\u77E5\u53C2\u6570");
+    for (let key2 of Object.keys(reference)) visit(reference[key2], value[key2], path ? path + "." + key2 : key2);
+    typeof value.min == "number" && typeof value.max == "number" && value.min > value.max && errors.push(path + ": min \u4E0D\u5F97\u5927\u4E8E max"), Object.values(reference).every((x) => typeof x == "number") && (path.endsWith("Weights") || path.includes(".weights.")) && Math.abs(Object.values(value).reduce((a, b) => a + b, 0) - 1) > 1e-9 && errors.push(path + ": \u80FD\u529B\u6743\u91CD\u4E4B\u548C\u5FC5\u987B\u4E3A1");
+  }
+  visit(BALANCE_DEFAULTS, config), config?.tackle?.minProbability > config?.tackle?.maxProbability && errors.push("tackle: \u6700\u5C0F\u6982\u7387\u5927\u4E8E\u6700\u5927\u6982\u7387"), config?.ability?.movement?.minChance > config?.ability?.movement?.maxChance && errors.push("ability.movement: \u6700\u5C0F\u6982\u7387\u5927\u4E8E\u6700\u5927\u6982\u7387"), config?.shooting?.location?.minOnTarget > config?.shooting?.location?.maxOnTarget && errors.push("shooting.location: \u5C04\u6B63\u6982\u7387\u4E0A\u4E0B\u9650\u98A0\u5012"), config?.shotAim?.highMin > config?.shotAim?.highMax && errors.push("shotAim: \u6253\u9AD8\u6982\u7387\u4E0A\u4E0B\u9650\u98A0\u5012");
+  let d = config?.deflection;
+  return d && (!(d.backShare < d.lateralUpper) || Math.abs(d.lateralUpper - d.backShare - d.lateralShare) > 1e-9 || Math.abs(1 - d.lateralUpper - d.glancingShare) > 1e-9) && errors.push("deflection: \u53CD\u5F39\u533A\u95F4\u4E0E\u5360\u6BD4\u4E0D\u4E00\u81F4"), config?.fatigue?.minStamina > config?.fatigue?.maxStamina && errors.push("fatigue: \u4F53\u529B\u4E0A\u4E0B\u9650\u98A0\u5012"), { valid: errors.length === 0, errors };
+}
+function createBalanceConfig(overrides = {}) {
+  let config = copy(BALANCE_DEFAULTS);
+  function merge(target2, patch, path = "") {
+    if (!patch || typeof patch != "object" || Array.isArray(patch)) throw new TypeError(path + ": \u53C2\u6570\u8986\u76D6\u5FC5\u987B\u662F\u5BF9\u8C61");
+    for (let [key2, value] of Object.entries(patch)) {
+      if (!Object.hasOwn(target2, key2)) throw new TypeError(path + "." + key2 + ": \u672A\u77E5\u53C2\u6570");
+      target2[key2] && typeof target2[key2] == "object" ? merge(target2[key2], value, path ? path + "." + key2 : key2) : target2[key2] = value;
+    }
+  }
+  merge(config, overrides);
+  let result = validateBalanceConfig(config);
+  if (!result.valid) throw new TypeError(result.errors.join("; "));
+  return deepFreeze(config);
+}
+deepFreeze(BALANCE_DEFAULTS);
+var BALANCE = createBalanceConfig();
+
+// src/game/ability-engine.js
+var profiles = PLAYER_DATA.attributes;
+
+// src/game/competition/fixture.js
+function squadPool(s2, club2) {
+  let seniors = s2.world.clubs[club2].shirts.map((uid) => ({ uid, num: shirtOf2(s2, club2, uid), keeper: isKeeper(s2.world.people[uid]), cover: !1 })), covers = (s2.cover || []).filter((x) => x.c === club2).map((x) => ({ uid: x.uid, num: x.num, keeper: isKeeper(s2.world.people[x.uid]), cover: !0 }));
+  return [...seniors, ...covers];
+}
+function eligibleXI(s2, kind, club2, preferred) {
+  let pool = squadPool(s2, club2).filter((x) => !banById(s2, kind, x.uid)), picked = [];
+  for (let slot2 = 0; slot2 < 11; slot2++) {
+    let choices = pool.filter((x) => !picked.includes(x.uid)), wantGk = slot2 === 0, pick3 = choices.find((x) => x.uid === preferred[slot2] && x.keeper === wantGk) ?? choices.find((x) => x.keeper === wantGk && !preferred.includes(x.uid)) ?? choices.find((x) => x.keeper === wantGk) ?? choices[0];
+    pick3 != null && picked.push(pick3.uid);
+  }
+  return picked;
+}
+function aiPreferredXI(s2, w, club2) {
+  let t = s2.world.clubs[club2], people = s2.world.people, bossProfile = people[t.boss]?.profile ?? profile(club2), formIdx = Number.isInteger(bossProfile?.preferredFormation) ? bossProfile.preferredFormation : t.persona?.formation ?? 0, base = s2.world.mode === "classic" ? [...t.shirts.filter((uid) => isKeeper(people[uid])).slice(0, 1), ...t.shirts.filter((uid) => !isKeeper(people[uid])).slice(0, 10)] : selectXIForFormation(s2.world, club2, formIdx, { banned: (uid) => banById(s2, w.kind, uid), energyOf: (uid) => availableEnergyById(s2, w, uid), respectFatigue: !1 }), starters = eligibleXI(s2, w.kind, club2, base), pool = squadPool(s2, club2).filter((x) => !banById(s2, w.kind, x.uid) && !x.keeper), energy = (uid) => availableEnergyById(s2, w, uid), score2 = (uid) => people[uid].attributes.reduce((a, b) => a + b, 0) + energy(uid) * 0.4, threshold = t.operations === "push" ? 45 : 55, tiredIdx = starters.slice(1).map((uid, i) => ({ uid, slot: i + 1, e: energy(uid) })).filter((x) => x.e < threshold).sort((a, b) => a.e - b.e)[0];
+  if (tiredIdx) {
+    let fresh = pool.filter((x) => !starters.includes(x.uid) && energy(x.uid) > 85).sort((a, b) => score2(b.uid) - score2(a.uid))[0];
+    fresh && score2(fresh.uid) > score2(tiredIdx.uid) && (starters[tiredIdx.slot] = fresh.uid);
+  }
+  return starters;
+}
+function predictOpponentSetup(s2, w, club2) {
+  let t = s2.world.clubs[club2], people = s2.world.people, coach = people[t.boss], prof = coach?.profile ?? profile(club2), formationIndex = Number.isInteger(prof?.preferredFormation) ? prof.preferredFormation : t.persona?.formation ?? 0, preset = PLAYER_DATA.formations[formationIndex] || PLAYER_DATA.formations[0], order = preferences[prof?.style] || "attack", starters = w ? aiPreferredXI(s2, w, club2) : selectXIForFormation(s2.world, club2, formationIndex), bannedIds = w ? t.shirts.filter((uid) => banById(s2, w.kind, uid)) : [], outIds = w ? t.shirts.filter((uid) => s2.life?.people?.[uid]?.out) : [], rolePlayers = starters.map((uid, slot2) => ({
+    slot: slot2,
+    uid,
+    num: shirtOf2(s2, club2, uid),
+    player: people[uid],
+    role: preset.roles[slot2],
+    cell: preset.cells[slot2],
+    energy: w ? Math.round(availableEnergyById(s2, w, uid)) : 100
+  })), lowEnergyStarters = rolePlayers.filter((x) => x.energy <= 82);
+  return {
+    club: club2,
+    team: t,
+    coach,
+    profile: prof,
+    formationIndex,
+    formationName: preset.name,
+    order,
+    starters,
+    rolePlayers,
+    bannedIds,
+    outIds,
+    lowEnergyStarters
+  };
+}
+
+// src/game/competition/prematch.js
+var previewCache = /* @__PURE__ */ new Map();
+function getPreviewWorld(mode = "tiered", seed = 12345) {
+  let key2 = mode + ":" + (mode === "random" ? seed : "base");
+  if (previewCache.has(key2)) return previewCache.get(key2);
+  previewCache.size >= 6 && previewCache.delete(previewCache.keys().next().value);
+  let w = buildWorld(CLUBS, 0, { mode, seed });
+  return previewCache.set(key2, w), w;
+}
+function clubIdentityCard(c, mode = "tiered", seed = 12345) {
+  let w = getPreviewWorld(mode, seed), t = w.clubs[c] || w.clubs[0], meta = clubDisplayMeta(w, c), rank = CLUBS.map((_, i) => ({ i, str: strength({ world: w }, i) })).sort((a, b) => b.str - a.str).findIndex((x) => x.i === c) + 1, avg = squadTop11Avg(w, c), boss = w.people[t.boss], bProf = boss?.profile || { level: 1, style: 0 }, star = t.shirts.filter((id2) => w.people[id2]).map((id2) => ({ id: id2, p: w.people[id2], r: rating(w.people[id2]), num: t.numbers[id2] })).sort((a, b) => b.r - a.r)[0], wageBill = t.shirts.reduce((sum, id2) => sum + (w.contracts[id2]?.wageK || 0), 0) * 18, rawPool = clubBasePool(t.fanHeat || 60), baseBudget = clamp(rawPool - wageBill, 2500, 55e3), target2 = Math.max(2, Math.min(8, rank + 1)), tierCls = "tier-" + (meta.tierKey || "contender");
+  return '<div class="identity identity-rich"><div class="identity-head">' + mark(c, "sm") + '<div><div class="identity-title"><b>' + CLUBS[c] + '</b><span class="tier-pill ' + tierCls + '">' + esc(meta.tierLabel) + '</span><span class="rank-pill">\u6218\u529B\u7B2C ' + rank + " / 10</span></div><small>\u4E3B\u529B\u5747\u5206 <b>" + avg + "</b> \xB7 \u4E3B\u5E05 " + esc(boss?.name || "") + "\uFF08" + levels[bProf.level] + "\xB7" + styles[bProf.style] + " \xB7 \u62DB\u724C " + esc(meta.formationName) + '\uFF09</small></div></div><div class="identity-grid"><div><small>\u5934\u724C\u7403\u5458</small><span>' + (star ? star.num + "\u53F7 " + esc(star.p.name) + "\uFF08" + esc(star.p.primaryPos) + " \xB7 " + star.r + "\uFF09" : "\u2014") + "</span></div><div><small>\u9996\u5B63\u76EE\u6807 / \u7403\u5E02</small><span>\u8054\u8D5B\u524D " + target2 + " \u540D \xB7 \u70ED\u5EA6 " + (t.fanHeat || 60) + "</span></div><div><small>\u9884\u4F30\u57FA\u7840\u6D3B\u94B1</small><span>\u7EA6 " + money(baseBudget) + '\uFF08\u7B7E\u7EA6\u8D5E\u52A9\u53E6\u8BA1\uFF09</span></div><div><small>\u9635\u5BB9\u4EBA\u6570</small><span>18 \u4EBA\u4E00\u7EBF\u961F + 5 \u4EBA\u9752\u5E74\u961F</span></div></div><div class="identity-notes"><small>\u957F\u677F\uFF1A' + esc(meta.strengthText) + "</small><small>\u77ED\u677F\uFF1A" + esc(meta.weaknessText) + "</small></div></div>";
+}
+function formationRows(preset) {
+  let backs = Number(preset.name.split("-")[0]), front = Number(preset.name.split("-").at(-1)), frontStart = 11 - front, byLeft = (arr) => arr.slice().sort((a, b) => preset.cells[a][1] - preset.cells[b][1] || a - b), fronts = byLeft(Array.from({ length: front }, (_, i) => frontStart + i)), backSlots = byLeft(Array.from({ length: backs }, (_, i) => i + 1)), midsRaw = Array.from({ length: frontStart - backs - 1 }, (_, i) => backs + 1 + i).sort((a, b) => preset.cells[b][0] - preset.cells[a][0] || a - b), midGroups = [];
+  for (let slot2 of midsRaw) {
+    let col = preset.cells[slot2][0], last = midGroups.at(-1);
+    last && Math.abs(col - last.col) <= 1 ? last.slots.push(slot2) : midGroups.push({ col, slots: [slot2] });
+  }
+  return [fronts, ...midGroups.map((g) => byLeft(g.slots)), backSlots, [0]].filter((r) => r.length);
+}
+function shortTraitTags(tr) {
+  let out = [];
+  for (let t of [...tr.styleTags || [], ...tr.mindsetTags || []])
+    out.length < 2 && out.push(t);
+  return out;
+}
+function contextBadgesHtml(s2, uid, w, covers) {
+  let ctx = careerPlayerContext(s2, uid), out = [], banned = w ? banById(s2, w.kind, uid) : 0;
+  return !!s2.life?.people?.[uid]?.out ? out.push('<span class="ctx-b bad">\u8BF7\u5047</span>') : banned && out.push('<span class="ctx-b bad">\u505C' + banned + "</span>"), covers.includes(uid) && out.push('<span class="ctx-b youth">\u9752\u8C03</span>'), ctx.promise === "benched_final" ? out.push('<span class="ctx-b urgent">\u672B\u9650!</span>') : ctx.promise === "active" ? out.push('<span class="ctx-b gold">\u6709\u7EA6</span>') : ctx.promise === "rest" && out.push('<span class="ctx-b rest">\u8F6E\u4F11</span>'), ctx.formerClub && out.push('<span class="ctx-b sky">\u65E7\u4E3B</span>'), ctx.focus && out.push('<span class="ctx-b focus">\u2605\u57F9\u517B</span>'), out.length ? '<div class="ctx-badges">' + out.join("") + "</div>" : "";
+}
+function energyCls(en) {
+  return en <= 78 ? "en-low" : en <= 86 ? "en-mid" : "en-ok";
+}
+function playerSlotCard(s2, w, covers, uid, role, slotIdx, swapPick, isStarter) {
+  let p = s2.world.people[uid];
+  if (!p) return "";
+  let num = shirtOf2(s2, s2.club, uid), en = Math.round(availableEnergyById(s2, w, uid)), tr = extractPlayerTraits(p, careerPlayerContext(s2, uid)), tags = shortTraitTags(tr), selected = swapPick === uid, unavailable = !!((w ? banById(s2, w.kind, uid) : 0) || s2.life?.people?.[uid]?.out);
+  return '<div class="' + ["slot-card", isStarter ? "is-starter" : "is-bench", slotIdx === 0 ? "is-gk" : "", selected ? "is-selected" : "", unavailable ? "is-unavail" : ""].filter(Boolean).join(" ") + '"><button type="button" class="slot-main" data-do="pickSwap/' + esc(uid) + '"><div class="slot-top"><span class="slot-role">' + esc(isStarter ? role : p.primaryPos) + '</span><span class="slot-en ' + energyCls(en) + '">' + en + '%</span></div><div class="slot-name"><b>' + num + "</b> " + esc(p.name) + "</div>" + (tags.length ? '<div class="slot-traits">' + tags.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") + contextBadgesHtml(s2, uid, w, covers) + '</button><button type="button" class="slot-info" data-do="scout/' + esc(uid) + '" aria-label="\u67E5\u770B ' + esc(p.name) + ' \u5C5E\u6027" title="\u67E5\u770B\u5C5E\u6027">i</button></div>';
+}
+function renderLineupBoard(s2, state, { mode = "plan", showLaunch = !1, fixture = null } = {}) {
+  let w = currentWeek(s2), t = s2.world.clubs[s2.club], people = s2.world.people, p = mode === "matchday" && s2.matchday ? s2.matchday : s2.plan, formation = PLAYER_DATA.formations[p.formation] || PLAYER_DATA.formations[0], covers = mode === "matchday" ? (s2.cover || []).filter((x) => x.c === s2.club).map((x) => x.uid) : [], pool = [...t.shirts, ...covers].sort((a, b) => (shirtOf2(s2, s2.club, a) || 99) - (shirtOf2(s2, s2.club, b) || 99)), benchIds = pool.filter((uid) => !p.starters.includes(uid)), swapPick = state?.swapPick && pool.includes(state.swapPick) ? state.swapPick : "", pickedP = swapPick ? people[swapPick] : null, swapHint = pickedP ? '<div class="swap-hint active">\u5DF2\u9009\u4E2D <b>' + shirtOf2(s2, s2.club, swapPick) + "\u53F7 " + esc(pickedP.name) + "</b>\uFF08" + esc(pickedP.primaryPos) + "\uFF09\xB7 \u518D\u70B9\u53E6\u4E00\u5F20\u5361\u5373\u53EF\u4E92\u6362\uFF08\u95E8\u5C06\u4EC5\u53EF\u4E0E\u95E8\u5C06\u4E92\u6362\uFF1B\u518D\u70B9\u672C\u4EBA\u53D6\u6D88\uFF09</div>" : '<div class="swap-hint">\u70B9\u51FB\u4EFB\u610F\u9996\u53D1\u6216\u66FF\u8865\u5361\u5373\u53EF\u4E92\u6362\u4F4D\u7F6E/\u6362\u4EBA \xB7 \u70B9\u5361\u7247\u53F3\u4E0A\u89D2 <b>i</b> \u5F39\u7A97\u67E5\u770B 12 \u9879\u5B8C\u6574\u5C5E\u6027 \xB7 \u8C03\u6574\u9996\u53D1\u4E0D\u6539\u7403\u8863\u53F7</div>', rows = formationRows(formation), pitchHtml = '<div class="tactic-board"><div class="tactic-board-mark" aria-hidden="true"></div>' + rows.map((slots2, ri) => '<div class="' + (ri === rows.length - 1 ? "tb-row tb-gk" : slots2.length >= 5 ? "tb-row tb-five" : "tb-row") + '">' + slots2.map((slot2) => playerSlotCard(s2, w, covers, p.starters[slot2], formation.roles[slot2], slot2, swapPick, !0)).join("") + "</div>").join("") + "</div>", benchHtml = '<div class="bench-wrap"><div class="bench-head"><b>\u66FF\u8865\u5E2D\uFF08' + benchIds.length + " \u4EBA \xB7 \u5355\u573A\u6700\u591A\u6362 5 \u4EBA\uFF09</b><small>" + (mode === "matchday" ? "\u70B9\u51FB\u66FF\u8865\u4E0E\u9996\u53D1\u4E92\u6362\uFF0C\u4EC5\u672C\u8F6E\u6709\u6548" : "\u8C03\u6574\u5E38\u7528\u9635\u5BB9\uFF0C\u4E0B\u8F6E\u9ED8\u8BA4\u4F7F\u7528") + '</small></div><div class="bench-grid">' + benchIds.map((uid) => playerSlotCard(s2, w, covers, uid, people[uid]?.primaryPos || "", -1, swapPick, !1)).join("") + "</div></div>", launchHtml = "";
+  if (showLaunch && fixture) {
+    let activePlans = plans(s2), warns = [];
+    for (let q of activePlans) {
+      let starting = p.starters.includes(q.a);
+      q.tag.includes("\u51FA\u573A\u627F\u8BFA") && !starting ? warns.push('<div class="launch-warn ' + (q.final ? "urgent" : "") + '">' + (q.final ? "\u672B\u9650\u63D0\u9192\uFF1A" : "\u627F\u8BFA\u63D0\u9192\uFF1A") + "<b>" + esc(q.name) + "</b> " + esc(q.tag) + "\uFF0C\u76EE\u524D\u4E0D\u5728\u9996\u53D1\u4E2D\u3002</div>") : q.tag.includes("\u961F\u533B\u8F6E\u4F11") && starting && warns.push('<div class="launch-warn">\u8F6E\u4F11\u63D0\u9192\uFF1A<b>' + esc(q.name) + "</b> " + esc(q.tag) + "\uFF0C\u76EE\u524D\u4ECD\u5728\u9996\u53D1\u4E2D\u3002</div>");
+    }
+    launchHtml = '<div class="launch-bar">' + (warns.length ? '<div class="launch-warns">' + warns.join("") + "</div>" : "") + '<div class="launch-actions">' + btn("play", "\u25B6 \u6267\u6559\u672C\u573A", "primary") + btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") + (s2.world.parallel ? "<small data-warm></small>" : "") + "</div></div>";
+  }
+  return '<div class="warroom-tactics-inner">' + ('<div class="tac-bar"><label>\u9635\u578B ' + select("formation", PLAYER_DATA.formations.map((a) => a.name), p.formation) + "</label><label>\u6218\u672F " + select("order", orders, p.order) + "</label><label>\u65B9\u5411 " + select("lane", lanes, p.lane) + '</label><div class="tac-btns">' + btn("suggest", "\u52A9\u6559\u63A8\u8350") + (mode === "matchday" ? btn("resetMatchday", "\u6062\u590D\u5E38\u7528") + btn("saveAsPlan", "\u5B58\u4E3A\u5E38\u7528") : "") + "</div></div>") + swapHint + pitchHtml + benchHtml + launchHtml + "</div>";
+}
+function recentResults(s2, club2) {
+  let out = [];
+  for (let w of s2.weeks || [])
+    for (let f of w.games || []) {
+      if (!f.result || f.away === null || ![f.home, f.away].includes(club2)) continue;
+      let gf = f.home === club2 ? f.result.home : f.result.away, ga = f.home === club2 ? f.result.away : f.result.home;
+      out.push(gf > ga ? "W" : gf < ga ? "L" : "D");
+    }
+  return out.slice(-3);
+}
+function avgOf(list3, fn) {
+  return list3.length ? (list3.reduce((sum, x) => sum + fn(x), 0) / list3.length).toFixed(1) : "\u2014";
+}
+function renderMatchdayWarRoom(s2, w, f, state, dailyFoldHtml = "") {
+  let oppClub = f.home === s2.club ? f.away : f.home, opp = predictOpponentSetup(s2, w, oppClub), rows = table(s2), oppRankIdx = rows.findIndex((r) => r.club === oppClub), oppRow = rows[oppRankIdx] || { played: 0, pts: 0 }, oppMeta = clubDisplayMeta(s2.world, oppClub), formArr = recentResults(s2, oppClub), formHtml = formArr.length ? formArr.map((r) => '<span class="form-dot ' + r + '">' + (r === "W" ? "\u80DC" : r === "D" ? "\u5E73" : "\u8D1F") + "</span>").join("") : "<small>\u672C\u5B63\u6682\u672A\u5B8C\u8D5B</small>", cLevel = opp.profile?.level ?? 1, cStyle = opp.profile?.style ?? 0, coachNote = cLevel === 2 ? "\u9AD8\u7EA7\u4E3B\u5E05\uFF1A\u5F00\u573A\u53CA\u76D8\u4E2D\u4F1A\u968F\u6BD4\u5206\u548C\u573A\u4E0A\u6001\u52BF\u8C03\u6574\u9635\u578B\u4E0E\u6253\u6CD5\u3002" : cLevel === 1 ? "\u4E2D\u7EA7\u4E3B\u5E05\uFF1A\u4E2D\u573A\u53CA\u7279\u5B9A\u5C40\u52BF\u4F1A\u8C03\u6574\u9635\u578B\u4E0E\u6253\u6CD5\u3002" : "\u521D\u7EA7\u4E3B\u5E05\uFF1A\u5F00\u573A\u6446\u51FA\u62DB\u724C\u9635\u578B\uFF0C\u76D8\u4E2D\u5F88\u5C11\u53D8\u9635\u3002", orderLabel = orders[opp.order] || opp.order, miniPitch = '<div class="opp-mini-pitch" aria-label="\u5BF9\u624B\u9884\u8BA1\u9996\u53D1\u7AD9\u4F4D"><div class="opp-mini-mid" aria-hidden="true"></div>' + opp.rolePlayers.map((rp) => {
+    let left = (11 + rp.cell[1] * 9.75).toFixed(1), top = (10 + rp.cell[0] * 7.8).toFixed(1), low = rp.energy <= 82;
+    return '<button type="button" class="opp-dot' + (rp.slot === 0 ? " gk" : "") + (low ? " low" : "") + '" style="left:' + left + "%;top:" + top + '%" data-do="scout/' + esc(rp.uid) + '" title="' + esc(rp.num + "\u53F7 " + rp.player.name + " \xB7 " + rp.role + " \xB7 \u4F53\u80FD " + rp.energy + "%") + '"><b>' + rp.num + "</b><small>" + esc(rp.player.name) + "</small></button>";
+  }).join("") + "</div>", threatsHtml = opp.rolePlayers.filter((rp) => rp.slot > 0).map((rp) => {
+    let st = s2.stats?.[rp.uid] || { games: 0, goals: 0, assists: 0 };
+    return { ...rp, r: rating(rp.player), goals: st.goals || 0, assists: st.assists || 0, games: st.games || 0 };
+  }).sort((a, b) => b.goals * 8 + b.assists * 5 + b.r - (a.goals * 8 + a.assists * 5 + a.r)).slice(0, 3).map((th) => {
+    let tr = extractPlayerTraits(th.player, {}), statTxt = th.games ? "\u672C\u5B63 " + th.games + "\u573A " + th.goals + "\u7403 " + th.assists + "\u52A9" : "\u8BC4\u5206 " + th.r;
+    return '<div class="threat-row"><div class="threat-head">' + btn("scout/" + th.uid, th.num + "\u53F7 " + esc(th.player.name), "link") + '<span class="threat-meta">' + esc(th.role) + " \xB7 " + statTxt + "</span></div><small>" + esc(tr.summaryText) + "</small></div>";
+  }).join(""), absIds = [.../* @__PURE__ */ new Set([...opp.bannedIds, ...opp.outIds])], absHtml = absIds.length ? absIds.map((uid) => {
+    let p = s2.world.people[uid], num = shirtOf2(s2, oppClub, uid), why = s2.life?.people?.[uid]?.out ? "\u8BF7\u5047\u7F3A\u9635" : "\u505C\u8D5B\u7F3A\u9635";
+    return '<span class="intel-chip bad">' + num + "\u53F7 " + esc(p?.name || "") + "\uFF08" + esc(p?.primaryPos || "") + " \xB7 " + why + "\uFF09</span>";
+  }).join("") : '<span class="intel-chip ok">\u5168\u5458\u53EF\u51FA\u6218</span>', lowHtml = opp.lowEnergyStarters.length ? opp.lowEnergyStarters.map((x) => '<span class="intel-chip warn">' + x.num + "\u53F7 " + esc(x.player.name) + "\uFF08\u4F53\u80FD " + x.energy + "%\uFF09</span>").join("") : '<span class="intel-chip ok">\u9884\u8BA1\u9996\u53D1\u4F53\u80FD\u5747\u9AD8\u4E8E 82%</span>', defs = opp.rolePlayers.filter((rp) => rp.slot > 0 && /卫/.test(rp.role)), midsAndAtt = opp.rolePlayers.filter((rp) => rp.slot > 0 && !/卫/.test(rp.role)), lowMentalCount = opp.rolePlayers.filter((rp) => (rp.player.attributes[9] ?? 5) <= 4).length, toughCount = opp.rolePlayers.filter((rp) => (rp.player.preferences?.xTough ?? 0) >= 1).length, factStats = '<div class="intel-facts"><div><small>\u9884\u8BA1\u9632\u7EBF\uFF08' + defs.length + " \u4EBA\uFF09</small><b>\u8DD1\u52A8 " + avgOf(defs, (x) => x.player.attributes[0]) + " \xB7 \u62A2\u65AD " + avgOf(defs, (x) => x.player.attributes[7]) + " \xB7 \u5934\u7403 " + avgOf(defs, (x) => x.player.attributes[10]) + "</b></div><div><small>\u9884\u8BA1\u4E2D\u524D\u573A\uFF08" + midsAndAtt.length + " \u4EBA\uFF09</small><b>\u4F20\u7403 " + avgOf(midsAndAtt, (x) => x.player.attributes[3]) + " \xB7 \u5C04\u95E8 " + avgOf(midsAndAtt, (x) => x.player.attributes[6]) + " \xB7 \u4F53\u80FD " + avgOf(midsAndAtt, (x) => x.player.attributes[2]) + "</b></div><div><small>\u9884\u8BA1\u9996\u53D1\u5FC3\u7406\u4E0E\u94F2\u62A2\u5206\u5E03</small><b>\u7CBE\u795E\u22644\uFF1A" + lowMentalCount + " \u4EBA \xB7 \u51F6\u72E0\u62A2\u65AD\uFF1A" + toughCount + " \u4EBA</b></div></div>", venue = s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A", banner = '<div class="warroom-head"><div class="warroom-match-meta"><small>' + label(w) + " \xB7 " + dateLabel(s2, matchDay(w)) + " \xB7 " + venue + '</small></div><div class="warroom-vs"><div>' + mark(f.home, "sm") + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away, "sm") + "<b>" + CLUBS[f.away] + '</b></div></div><div class="warroom-tag">\u540C\u5C4F\u6218\u524D\u5907\u6218\u5BA4</div></div>', intelCol = '<section class="warroom-intel"><div class="intel-head">' + mark(oppClub, "sm") + '<div><div class="identity-title"><h3>\u5BF9\u624B\u6218\u524D\u60C5\u62A5 \xB7 ' + CLUBS[oppClub] + '</h3><span class="tier-pill tier-' + (oppMeta.tierKey || "contender") + '">' + esc(oppMeta.tierLabel) + "</span></div><small>\u6392\u540D\u7B2C " + (oppRankIdx + 1) + " / 10\uFF08" + oppRow.pts + " \u5206\uFF09 \xB7 \u8FD1 3 \u573A\uFF1A" + formHtml + '</small></div></div><div class="intel-coach"><div><b>' + esc(opp.coach?.name || "\u4E3B\u6559\u7EC3") + "</b> \xB7 " + levels[cLevel] + "\xB7" + styles[cStyle] + " \xB7 \u9884\u8BA1 <b>" + esc(opp.formationName) + "</b> \xB7 " + esc(orderLabel) + "</div><small>" + coachNote + "</small></div>" + miniPitch + '<small class="pitch-cap">\u70B9\u51FB\u5BF9\u624B\u5706\u70B9\u53EF\u76F4\u63A5\u67E5\u770B\u7403\u5458 12 \u9879\u5B8C\u6574\u5C5E\u6027\uFF08\u6A59\u8FB9\u8868\u793A\u4F53\u80FD\u226482%\uFF09</small><div class="intel-block"><h4>\u5934\u53F7\u91CD\u70B9\u4EBA\u7269</h4>' + threatsHtml + '</div><div class="intel-block"><h4>\u7F3A\u9635 / \u505C\u8D5B</h4><div class="intel-chips">' + absHtml + '</div></div><div class="intel-block"><h4>\u4F53\u80FD\u4F4E\u4E8E 82% \u9884\u8BA1\u9996\u53D1</h4><div class="intel-chips">' + lowHtml + '</div></div><div class="intel-block"><h4>\u5BA2\u89C2\u6570\u636E\u6458\u8981</h4>' + factStats + "</div></section>", tacticsCol = '<section class="warroom-tactics"><div class="line"><h3>\u6211\u65B9\u672C\u573A\u6392\u9635\u4E0E\u6218\u672F</h3><small>\u4EC5\u672C\u8F6E\u751F\u6548 \xB7 \u4E0B\u8F6E\u6062\u590D\u5E38\u7528</small></div>' + renderLineupBoard(s2, state, { mode: "matchday", showLaunch: !0, fixture: f }) + "</section>";
+  return banner + '<div class="warroom-grid">' + intelCol + tacticsCol + "</div>" + (dailyFoldHtml ? '<details class="daily-fold"><summary>\u5C55\u5F00\u65E5\u5E38\u770B\u677F\uFF08\u7403\u5708\u70ED\u8BAE \xB7 \u79EF\u5206\u699C \xB7 \u4E0A\u573A\u8BCA\u65AD \xB7 \u6700\u65B0\u6D88\u606F\uFF09</summary>' + dailyFoldHtml + "</details>" : "");
+}
+
 // src/game/competition/office.js
 var navs = { home: "\u529E\u516C\u5BA4", journal: "\u6267\u6559\u624B\u8BB0", mail: "\u6536\u4EF6\u7BB1", team: "\u7403\u961F", tactics: "\u6218\u672F", market: "\u5F15\u63F4", board: "\u8463\u4E8B\u4F1A", draft: "\u9009\u79C0", calendar: "\u65E5\u5386", league: "\u8D5B\u4E8B", news: "\u8DB3\u575B", boss: "\u6C5F\u6E56\u8C31", save: "\u5B58\u6863" }, logo = '<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>\u8DB3\u7403\u6218\u672F\u6559\u7EC3<small>\u804C\u4E1A\u751F\u6DAF\u3000/\u3000' + RELEASE.gameVersion.replace(/^v/i, "") + "</small></div></div>";
 function recover() {
@@ -6918,11 +10735,11 @@ function files(open) {
     return '<section class="slot"><small>\u5B58\u6863 0' + n + (open && active() === n ? " \xB7 \u5F53\u524D" : "") + "</small><h3>" + (t ? CLUBS[t.club] : broken ? "\u5B58\u6863\u5F02\u5E38" : "\u7A7A\u5B58\u6863") + "</h3><p>" + (t ? esc(t.world.people[t.world.managerId].name) + " \xB7 \u7B2C " + t.season + " \u8D5B\u5B63<br>" + dateLabel(t) : "\u53EF\u65B0\u5EFA\u751F\u6DAF\u6216\u5BFC\u5165\u5907\u4EFD") + '</p><div class="actions">' + (t ? btn("load/" + n, "\u7EE7\u7EED", "primary") + btn("export/" + n, "\u5BFC\u51FA") : broken ? btn("export/" + n, "\u5BFC\u51FA\u539F\u6587\u4EF6") : "") + btn("new/" + n, t ? "\u91CD\u65B0\u5F00\u6863" : "\u65B0\u5EFA\u751F\u6DAF", t ? "" : n === 1 ? "primary" : "") + btn("import/" + n, "\u5BFC\u5165") + "</div></section>";
   }).join("");
 }
-function identity(c) {
-  return '<div class="identity">' + mark(c, "sm") + "<div><b>" + CLUBS[c] + " \xB7 " + "18 \u4EBA\u4E00\u7EBF\u961F + 5 \u4EBA\u9752\u5E74\u961F" + "</b><small>" + "10 \u652F\u4FF1\u4E50\u90E8 \xB7 18 \u8F6E\u8054\u8D5B \xB7 50 \u4EBA\u9752\u5E74\u961F\u76F4\u901A\u9009\u79C0" + "</small></div></div>";
+function identity(c, mode = "tiered", seed = 12345) {
+  return clubIdentityCard(c, mode, seed);
 }
 function lobby(n) {
-  return '<div class="lobby"><header>' + logo + '<a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></header>' + (n ? '<form id="create"><small>\u65B0\u5EFA\u751F\u6DAF\u3000/\u3000\u5B58\u6863 0' + n + '</small><h1>\u7B7E\u7EA6\u6267\u6559</h1><label>\u4E3B\u6559\u7EC3\u59D3\u540D<input required id="coach" maxlength="18" placeholder="\u8F93\u5165\u59D3\u540D" value="\u6797\u6559\u7EC3"></label><label>\u6267\u6559\u4FF1\u4E50\u90E8<select id="club">' + opts(CLUBS, 0) + '</select></label><div id="club-note">' + identity(0) + '</div><label>\u4E16\u754C\u8BBE\u5B9A<select id="mode"><option value="classic">\u7ECF\u5178 \xB7 \u6CBF\u7528\u539F\u7248\u6BD4\u8D5B\u540D\u5355</option><option value="random">\u968F\u673A \xB7 \u7403\u961F\u5B9E\u529B\u548C\u7403\u5458\u80FD\u529B\u6709\u5DEE\u5F02</option></select></label><label>\u4E16\u754C\u79CD\u5B50<input type="number" min="1" max="4294967295" id="seed" value="' + (1 + Math.floor(Math.random() * 999999)) + '" required></label><p>10 \u652F\u7403\u961F \xB7 18 \u8F6E\u8054\u8D5B \xB7 \u5355\u573A\u6DD8\u6C70\u676F\u8D5B\u3002\u6DF1\u8015\u7403\u5E02\u7ECF\u8425\u4E0E\u8DB3\u575B\u4EBA\u8109\uFF0C\u5173\u7CFB\u4E0E\u58F0\u671B\u7275\u52A8\u5168\u8054\u76DF\uFF1B\u7EDD\u4E0D\u5F3A\u5236\u4E0B\u8BFE\uFF0C\u6210\u7EE9\u51FA\u8272\u4EA6\u53EF\u5E94\u9080\u95EF\u8361\u5176\u4ED6\u7403\u961F\u3002</p><div class="actions"><button class="primary" id="start-league">\u7B7E\u7EA6\u5E76\u53C2\u52A0\u9009\u79C0</button>' + btn("menu", "\u8FD4\u56DE") + "</div></form>" : '<div class="hero"><small>\u4E3B\u6559\u7EC3\u751F\u6DAF\u3000\u3000 10 \u652F\u7403\u961F\u3000/\u300018 \u8F6E\u8054\u8D5B\u3000/\u3000\u6DD8\u6C70\u676F\u8D5B</small><h1>\u4ECE\u7B2C\u4E00\u4EFD\u5408\u540C\u5F00\u59CB</h1><p>\u662F\u8BA9\u8001\u5C06\u518D\u8E22\u4E00\u5E74\uFF0C\u8FD8\u662F\u628A\u9996\u53D1\u7559\u7ED9\u521A\u51FA\u9053\u7684\u5C0F\u5C06\uFF1F<br>\u4ECE\u4F60\u7B7E\u7EA6\u7684\u90A3\u5929\u8D77\uFF0C\u8FD9\u652F\u7403\u961F\u7531\u4F60\u5E26\u3002</p><div class="crests">' + CLUBS.map((n2, c) => mark(c, "sm")).join("") + '</div></div><div class="slots">' + files(!1) + "</div>" + recover() + "<p>\u672C\u673A\u81EA\u52A8\u5B58\u6863\u3002\u6362\u8BBE\u5907\u524D\u8BF7\u5148\u5BFC\u51FA\u3002</p>") + "</div>";
+  return '<div class="lobby"><header>' + logo + '<a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></header>' + (n ? '<form id="create"><small>\u65B0\u5EFA\u751F\u6DAF\u3000/\u3000\u5B58\u6863 0' + n + '</small><h1>\u7B7E\u7EA6\u6267\u6559</h1><label>\u4E3B\u6559\u7EC3\u59D3\u540D<input required id="coach" maxlength="18" placeholder="\u8F93\u5165\u59D3\u540D" value="\u6797\u6559\u7EC3"></label><label>\u6267\u6559\u4FF1\u4E50\u90E8<select id="club">' + opts(CLUBS, 0) + '</select></label><div id="club-note">' + identity(0, "tiered", 12345) + '</div><label>\u4E16\u754C\u8BBE\u5B9A<select id="mode"><option value="tiered">\u771F\u5B9E\u9636\u68AF \xB7 10\u961F\u9C9C\u660E\u98CE\u683C\u4E0E\u82F1\u8D85\u5F0F\u79EF\u5206\u5206\u5E03</option><option value="random">\u968F\u673A\u6D17\u724C \xB7 \u4FDD\u7559\u7403\u98CE\u4EBA\u8BBE\uFF0C\u5F3A\u5F31\u6863\u4F4D\u968F\u673A</option><option value="classic">\u7ECF\u5178\u5747\u8861 \xB7 \u6CBF\u7528\u539F\u7248\u76F8\u8FD1\u5B9E\u529B\u540D\u5355</option></select></label><label>\u4E16\u754C\u79CD\u5B50<input type="number" min="1" max="4294967295" id="seed" value="' + (1 + Math.floor(Math.random() * 999999)) + '" required></label><p>10 \u652F\u7403\u961F \xB7 18 \u8F6E\u8054\u8D5B \xB7 \u5355\u573A\u6DD8\u6C70\u676F\u8D5B\u3002\u6DF1\u8015\u7403\u5E02\u7ECF\u8425\u4E0E\u8DB3\u575B\u4EBA\u8109\uFF0C\u5173\u7CFB\u4E0E\u58F0\u671B\u7275\u52A8\u5168\u8054\u76DF\uFF1B\u7EDD\u4E0D\u5F3A\u5236\u4E0B\u8BFE\uFF0C\u6210\u7EE9\u51FA\u8272\u4EA6\u53EF\u5E94\u9080\u95EF\u8361\u5176\u4ED6\u7403\u961F\u3002</p><div class="actions"><button class="primary" id="start-league">\u7B7E\u7EA6\u5E76\u53C2\u52A0\u9009\u79C0</button>' + btn("menu", "\u8FD4\u56DE") + "</div></form>" : '<div class="hero"><small>\u4E3B\u6559\u7EC3\u751F\u6DAF\u3000\u3000 10 \u652F\u7403\u961F\u3000/\u300018 \u8F6E\u8054\u8D5B\u3000/\u3000\u6DD8\u6C70\u676F\u8D5B</small><h1>\u4ECE\u7B2C\u4E00\u4EFD\u5408\u540C\u5F00\u59CB</h1><p>\u662F\u8BA9\u8001\u5C06\u518D\u8E22\u4E00\u5E74\uFF0C\u8FD8\u662F\u628A\u9996\u53D1\u7559\u7ED9\u521A\u51FA\u9053\u7684\u5C0F\u5C06\uFF1F<br>\u4ECE\u4F60\u7B7E\u7EA6\u7684\u90A3\u5929\u8D77\uFF0C\u8FD9\u652F\u7403\u961F\u7531\u4F60\u5E26\u3002</p><div class="crests">' + CLUBS.map((n2, c) => mark(c, "sm")).join("") + '</div></div><div class="slots">' + files(!1) + "</div>" + recover() + "<p>\u672C\u673A\u81EA\u52A8\u5B58\u6863\u3002\u6362\u8BBE\u5907\u524D\u8BF7\u5148\u5BFC\u51FA\u3002</p>") + "</div>";
 }
 function nextAction(s2) {
   if (s2.draft.active) return btn("go/draft", "\u53C2\u52A0\u9009\u79C0\u3000\u2192", "primary");
@@ -6957,35 +10774,26 @@ function buzzCard(s2) {
   let pills = repLabels(s2).map((x) => "<span>" + esc(x) + "</span>").join("");
   return card("\u7403\u5708\u70ED\u8BAE \xB7 \u672C\u5468\u6C5F\u6E56\u98CE\u58F0", '<div class="rep-pills"><small>\u6C5F\u6E56\u53E3\u7891\uFF1A</small>' + pills + "</div>" + buzzItemsHtml(s2, 4), btn("go/news", "\u8DB3\u575B \u2197", "link"));
 }
-function home2(s2) {
-  let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], rows = table(s2), rank = rows.findIndex((r) => r.club === s2.club), action = s2.prepared === w?.kind + "-" + w?.round, headline = w ? '<div class="line"><small>' + label(w) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u8C03\u6574\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E</small><h2>\u8054\u8D5B\u7B2C " + (rank + 1) + " \u540D</h2><p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[rows[0].club] + "\u3000 /\u3000 \u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + offseasonPanel(s2), games = s2.weeks.flatMap((w2) => w2.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse(), lastDiag = games[0] ? matchDiagnosis(s2, games[0], s2.club) : { lines: [], pills: [] }, diagCard = lastDiag.lines.length ? '<div class="match-diag"><small>\u4E0A\u573A\u6218\u672F\u8BCA\u65AD \xB7 ' + CLUBS[games[0].home] + " " + score(games[0]) + " " + CLUBS[games[0].away] + "</small>" + lastDiag.lines.map((l) => "<p>" + esc(l) + "</p>").join("") + (lastDiag.pills.length ? '<div class="diag-pills">' + lastDiag.pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") + "</div>" : "";
-  return '<div class="metrics">' + [["\u8054\u8D5B\u6392\u540D", rows[rank].played ? rank + 1 + " / 10 \xB7 " + rows[rank].pts + " \u5206" : "\u672A\u8D5B"], ["\u8D5B\u5B63\u76EE\u6807", "\u524D " + t.target + " \u540D"], ["\u672C\u5B63\u53EF\u7528\u6D3B\u94B1", money(budget(s2))], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + '</div><div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + buzzCard(s2) + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games.length ? diagCard + games.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
+function home2(s2, state) {
+  let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], rows = table(s2), rank = rows.findIndex((r) => r.club === s2.club), action = !!(w && s2.prepared === w.kind + "-" + w.round), metricsBar = '<div class="metrics">' + [["\u8054\u8D5B\u6392\u540D", rows[rank].played ? rank + 1 + " / 10 \xB7 " + rows[rank].pts + " \u5206" : "\u672A\u8D5B"], ["\u8D5B\u5B63\u76EE\u6807", "\u524D " + t.target + " \u540D"], ["\u672C\u5B63\u53EF\u7528\u6D3B\u94B1", money(budget(s2))], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + "</div>", games = s2.weeks.flatMap((wk) => wk.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse(), lastDiag = games[0] ? matchDiagnosis(s2, games[0], s2.club) : { lines: [], pills: [] }, diagCard = lastDiag.lines.length ? '<div class="match-diag"><small>\u4E0A\u573A\u6218\u672F\u8BCA\u65AD \xB7 ' + CLUBS[games[0].home] + " " + score(games[0]) + " " + CLUBS[games[0].away] + "</small>" + lastDiag.lines.map((l) => "<p>" + esc(l) + "</p>").join("") + (lastDiag.pills.length ? '<div class="diag-pills">' + lastDiag.pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") + "</div>" : "", dailyCols = '<div class="cols"><div>' + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + buzzCard(s2) + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games.length ? diagCard + games.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
+  if (w && f && action && !waiting(s2))
+    return metricsBar + renderMatchdayWarRoom(s2, w, f, state, dailyCols);
+  let headline = w ? '<div class="line"><small>' + label(w) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u5E38\u7528\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E</small><h2>\u8054\u8D5B\u7B2C " + (rank + 1) + " \u540D</h2><p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[rows[0].club] + "\u3000 /\u3000 \u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + offseasonPanel(s2);
+  return metricsBar + '<div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + buzzCard(s2) + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games.length ? diagCard + games.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
 }
 function tactics(s2, state) {
-  let w = currentWeek(s2), t = s2.world.clubs[s2.club], people = s2.world.people, hasMatchday = !!(w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round), mode = hasMatchday && state?.lineupMode !== "plan" ? "matchday" : "plan", p = mode === "matchday" ? s2.matchday : s2.plan, formation = PLAYER_DATA.formations[p.formation], covers = mode === "matchday" ? (s2.cover || []).filter((x) => x.c === s2.club).map((x) => x.uid) : [], pool = [...t.shirts, ...covers].sort((a, b) => (shirtOf(s2, s2.club, a) || 99) - (shirtOf(s2, s2.club, b) || 99)), roster2 = p.starters.map((uid, i) => {
-    let players = Object.fromEntries(pool.filter((id2) => isKeeper(people[id2]) === (i === 0)).map((id2) => {
-      let num = shirtOf(s2, s2.club, id2), en = Math.round(availableEnergyById(s2, w, id2)), tr = extractPlayerTraits(people[id2], careerPlayerContext(s2, id2)), tag = w && banById(s2, w.kind, id2) ? " \xB7 \u505C\u8D5B" : covers.includes(id2) ? " \xB7 \u9752\u5E74\u961F\u5E94\u6025" : "";
-      return [id2, num + "\u53F7 " + people[id2].name + " \xB7 " + people[id2].primaryPos + "\uFF08\u4F53" + en + "%\uFF5C" + tr.summaryText + "\uFF09" + tag];
-    }));
-    return '<div class="line starter"><small>' + formation.roles[i] + "</small>" + select("starter/" + i, players, uid) + "</div>";
-  }).join(""), pitch = '<div class="pitch"><div class="circle"></div>' + formation.cells.map(([x, y], i) => {
-    let uid = p.starters[i], num = shirtOf(s2, s2.club, uid);
-    return '<div class="dot" style="left:' + (10 + y * 10) + "%;top:" + (92 - x * 7.6) + '%"><b>' + num + "</b><small>" + esc(people[uid]?.name || "") + "</small></div>";
-  }).join("") + "</div>", benchIds = pool.filter((id2) => !p.starters.includes(id2)), benchRows = benchIds.map((id2) => {
-    let pl = people[id2], num = shirtOf(s2, s2.club, id2), banned = w ? banById(s2, w.kind, id2) : 0, tr = extractPlayerTraits(pl, careerPlayerContext(s2, id2)), status = s2.life?.people?.[id2]?.out ? "\u8BF7\u5047" : banned ? "\u505C " + banned : covers.includes(id2) ? "\u9752\u5E74\u961F\u5E94\u6025" : "\u66FF\u8865\u53EF\u7528";
-    return row([num, btn("profile/" + id2, esc(pl.name), "link"), esc(pl.primaryPos), esc(tr.summaryText), Math.round(availableEnergyById(s2, w, id2)) + "%", status]);
-  }), modeBar = hasMatchday ? '<div class="actions">' + btn("lineupMode/matchday", "\u672C\u573A\u9635\u5BB9\uFF08\u4EC5\u672C\u8F6E\uFF09", mode === "matchday" ? "primary" : "") + btn("lineupMode/plan", "\u5E38\u7528\u9635\u5BB9\uFF08\u9ED8\u8BA4\uFF09", mode === "plan" ? "primary" : "") + (mode === "matchday" ? btn("resetMatchday", "\u6062\u590D\u5E38\u7528\u9635\u5BB9") + btn("saveAsPlan", "\u5B58\u4E3A\u5E38\u7528\u9635\u5BB9") : "") + "</div>" : "<p><small>\u5F53\u524D\u7F16\u8F91\u7684\u662F\u5E38\u7528\u9635\u5BB9\uFF1B\u63A8\u8FDB\u5230\u6BD4\u8D5B\u65E5\u540E\u53EF\u5355\u72EC\u5FAE\u8C03\u672C\u573A\u4E34\u65F6\u9996\u53D1\uFF0C\u4E0B\u8F6E\u81EA\u52A8\u6062\u590D\u5E38\u7528\u9635\u5BB9\u3002</small></p>";
-  return card(mode === "matchday" ? "\u672C\u573A\u6218\u672F\u4E0E\u540D\u5355 \xB7 " + label(w) : "\u5E38\u7528\u6218\u672F\u4E0E\u9635\u5BB9", modeBar + '<div class="actions">\u9635\u578B ' + select("formation", PLAYER_DATA.formations.map((a) => a.name), p.formation) + " \u6218\u672F " + select("order", orders, p.order) + " \u65B9\u5411 " + select("lane", lanes, p.lane) + btn("suggest", "\u91C7\u7528\u52A9\u6559\u9996\u53D1") + "</div>") + '<div class="cols">' + pitch + card(mode === "matchday" ? "\u672C\u573A\u9996\u53D1\uFF0811\u4EBA\uFF09" : "\u5E38\u7528\u9996\u53D1\uFF0811\u4EBA\uFF09", roster2 + "<p>\u5168\u961F 18 \u4EBA\u5747\u53EF\u6392\u5165\u9996\u53D1\u6216\u66FF\u8865\uFF0C\u8C03\u6574\u9996\u53D1\u4E0D\u6539\u53D8\u4EFB\u4F55\u4EBA\u7684\u7403\u8863\u53F7\u7801\u3002\u4EE5\u4E0A\u7279\u70B9\u6807\u7B7E\u4EC5\u5BA2\u89C2\u63CF\u8FF0\u7403\u5458\u98CE\u683C\u4E0E\u5F53\u573A\u5904\u5883\u3002" + (mode === "matchday" ? "\u672C\u573A\u8C03\u6574\u4EC5\u672C\u8F6E\u6709\u6548\uFF0C\u4E0B\u8F6E\u81EA\u52A8\u6062\u590D\u5E38\u7528\u9635\u5BB9\u3002" : "") + "</p>") + "</div>" + card((mode === "matchday" ? "\u672C\u573A" : "\u5E38\u7528") + "\u66FF\u8865\u5E2D\uFF08" + benchIds.length + " \u4EBA \xB7 \u5168\u90E8\u53EF\u7528\u5747\u53EF\u767B\u573A\uFF0C\u5355\u573A\u6700\u591A\u6362 5 \u4EBA\uFF09", grid(["\u53F7", "\u59D3\u540D", "\u4F4D\u7F6E", "\u7279\u70B9\u4E0E\u5904\u5883", "\u4F53\u80FD", "\u72B6\u6001"], benchRows));
+  let w = currentWeek(s2), hasMatchday = !!(w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round), mode = hasMatchday && state?.lineupMode !== "plan" ? "matchday" : "plan", modeBar = hasMatchday ? '<div class="actions">' + btn("lineupMode/matchday", "\u672C\u573A\u9635\u5BB9\uFF08\u4EC5\u672C\u8F6E\uFF09", mode === "matchday" ? "primary" : "") + btn("lineupMode/plan", "\u5E38\u7528\u9635\u5BB9\uFF08\u9ED8\u8BA4\uFF09", mode === "plan" ? "primary" : "") + btn("go/home", "\u524D\u5F80\u540C\u5C4F\u5907\u6218\u5BA4 \u2197") + "</div>" : "<p><small>\u5F53\u524D\u7F16\u8F91\u7684\u662F\u5E38\u7528\u9635\u5BB9\uFF1B\u63A8\u8FDB\u5230\u6BD4\u8D5B\u65E5\u540E\uFF0C\u300C\u529E\u516C\u5BA4\u300D\u4F1A\u81EA\u52A8\u5C55\u5F00\u4E3A\u300C\u5BF9\u624B\u60C5\u62A5 + \u6211\u65B9\u6392\u9635 + \u5F00\u7403\u300D\u540C\u5C4F\u5907\u6218\u5BA4\u3002</small></p>";
+  return card(mode === "matchday" ? "\u672C\u573A\u6218\u672F\u4E0E\u540D\u5355 \xB7 " + label(w) : "\u5E38\u7528\u6218\u672F\u4E0E\u9635\u5BB9", modeBar + renderLineupBoard(s2, state, { mode, showLaunch: !1 }));
 }
 function skillLabels(p) {
   let out = [];
   return p.skills?.combination?.length && out.push("\u8FDE\u8D2F\u63A5\u7EED"), p.skills?.offballRun && out.push("\u65E0\u7403\u8DD1\u4F4D"), p.skills?.defensiveBurst && out.push("\u77AC\u6B65\u8865\u9632"), out.length ? out.join(" \xB7 ") : "\u5E38\u89C4\u6280\u80FD";
 }
 function team(s2, pick3) {
-  let t = s2.world.clubs[s2.club], w = currentWeek(s2), people = s2.world.people, uid = t.shirts.includes(pick3) ? pick3 : t.shirts[0], p = people[uid], curNum = shirtOf(s2, s2.club, uid), focusMap = s2.focusTraining || {}, focusCount = Object.keys(focusMap).length, activeStarters = (w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.starters : s2.plan.starters) || [], rows = [...t.shirts].sort((a, b) => (shirtOf(s2, s2.club, a) || 99) - (shirtOf(s2, s2.club, b) || 99)).map((id2) => {
-    let n = shirtOf(s2, s2.club, id2), a = people[id2], stats2 = s2.stats[id2], banCount = w ? banById(s2, w.kind, id2) : 0, ct = s2.world.contracts[id2], ctBadge = ct?.leaveAtEnd ? '<span class="contract-badge leave">\u5B63\u672B\u79BB\u961F</span>' : ct?.until <= s2.season ? '<span class="contract-badge exp">\u5408\u540C\u5E74</span>' : "", focusBadge = focusMap[id2] ? '<span class="contract-badge focus">\u57F9\u517B</span>' : "", roleLabel = s2.life?.people?.[id2]?.out ? "\u8BF7\u5047" : banCount ? "\u505C " + banCount : activeStarters.includes(id2) ? "\u9996\u53D1" : "\u66FF\u8865";
+  let t = s2.world.clubs[s2.club], w = currentWeek(s2), people = s2.world.people, uid = t.shirts.includes(pick3) ? pick3 : t.shirts[0], p = people[uid], curNum = shirtOf2(s2, s2.club, uid), focusMap = s2.focusTraining || {}, focusCount = Object.keys(focusMap).length, activeStarters = (w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.starters : s2.plan.starters) || [], rows = [...t.shirts].sort((a, b) => (shirtOf2(s2, s2.club, a) || 99) - (shirtOf2(s2, s2.club, b) || 99)).map((id2) => {
+    let n = shirtOf2(s2, s2.club, id2), a = people[id2], stats2 = s2.stats[id2], banCount = w ? banById(s2, w.kind, id2) : 0, ct = s2.world.contracts[id2], ctBadge = ct?.leaveAtEnd ? '<span class="contract-badge leave">\u5B63\u672B\u79BB\u961F</span>' : ct?.until <= s2.season ? '<span class="contract-badge exp">\u5408\u540C\u5E74</span>' : "", focusBadge = focusMap[id2] ? '<span class="contract-badge focus">\u57F9\u517B</span>' : "", roleLabel = s2.life?.people?.[id2]?.out ? "\u8BF7\u5047" : banCount ? "\u505C " + banCount : activeStarters.includes(id2) ? "\u9996\u53D1" : "\u66FF\u8865";
     return row([n, btn("player/" + id2, esc(a.name), "link") + focusBadge + ctBadge, esc(a.primaryPos), age(a, s2.season), Math.round(availableEnergyById(s2, w, id2)) + "%", roleLabel, stats2?.games || 0, stats2?.goals || 0, stats2?.assists || 0], id2 === uid);
-  }), ownerByNum = new Map(t.shirts.map((id2) => [shirtOf(s2, s2.club, id2), id2])), numOpts = Object.fromEntries(Array.from({ length: 99 }, (_, i) => {
+  }), ownerByNum = new Map(t.shirts.map((id2) => [shirtOf2(s2, s2.club, id2), id2])), numOpts = Object.fromEntries(Array.from({ length: 99 }, (_, i) => {
     let n = i + 1, holder = ownerByNum.get(n);
     return [n, n + " \u53F7" + (holder === uid ? "\uFF08\u5F53\u524D\uFF09" : holder ? "\uFF08" + people[holder].name + " \xB7 \u4E92\u6362\uFF09" : "\uFF08\u7A7A\u53F7\uFF09")];
   })), attrs = ["\u8DD1\u52A8", "\u5E26\u7403", "\u4F53\u80FD", "\u4F20\u7403", "\u505C\u7403", "\u76D8\u5E26", "\u5C04\u95E8", "\u62A2\u65AD", "\u8EAB\u4F53", "\u7CBE\u795E", "\u5934\u7403", "\u5B88\u95E8"], prefs = ["\u4F20\u7403 / \u5E26\u7403", "\u7A33\u5065 / \u5192\u9669", "\u4F20\u7403 / \u5C04\u95E8", "\u7559\u5B88 / \u524D\u63D2", "\u7AD9\u4F4D / \u4E0A\u62A2", "\u5185\u6536 / \u62C9\u8FB9", "\u81EA\u4E3B / \u670D\u4ECE", "\u8C28\u614E / \u51F6\u72E0"], stats = s2.history.slice().reverse().flatMap((h) => (h.stats || []).filter((a) => a[0] === uid).map(([, c, n, g, go, as]) => row([h.season, CLUBS[c], n, g, go, as]))), youthRows = (t.youth || []).map((yid) => {
@@ -7006,17 +10814,17 @@ function league(s2) {
   return '<div class="cols"><div>' + card("\u8054\u8D5B\u79EF\u5206\u699C", standings(s2)) + recCard + card("\u5386\u5C4A\u8D5B\u4E8B", history || "<p>\u7B2C\u4E00\u8D5B\u5B63\u8FDB\u884C\u4E2D</p>") + "</div><div>" + card("\u676F\u8D5B", cups) + card("\u5C04\u624B\u699C \xB7 \u542B\u676F\u8D5B", grid(["\u7403\u5458", "\u7403\u961F", "\u573A", "\u7403", "\u52A9"], scorers.map(([uid, a]) => row([reportLink(s2, uid), Object.keys(a.teams).map((k) => CLUBS[k]).join(" / "), a.games, a.goals, a.assists])))) + "</div></div>" + card("\u8D5B\u5236\u8BF4\u660E", "<p>\u8054\u8D5B\u4E3B\u5BA2\u573A\u5404\u4EA4\u624B\u4E00\u6B21\u3002\u80DC 3 \u5206\uFF0C\u5E73 1 \u5206\u3002\u4F9D\u6B21\u6BD4\u8F83\u79EF\u5206\u3001\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u3001\u540C\u5206\u961F\u4E4B\u95F4\u7684\u79EF\u5206\u3001\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u3001\u603B\u80DC\u573A\u3001\u56FA\u5B9A\u7F16\u53F7\u3002\u676F\u8D5B\u6253\u5E73\u76F4\u63A5\u70B9\u7403\u3002</p><p>\u8054\u8D5B\u7D2F\u8BA1\u4E94\u573A\u9886\u9EC4\u505C\u4E0B\u4E00\u573A\u8054\u8D5B\u3002\u7EA2\u724C\u505C\u4E0B\u4E00\u573A\u540C\u9879\u8D5B\u4E8B\uFF0C\u8F6E\u7A7A\u4E0D\u62B5\u505C\u8D5B\u3002\u4F53\u80FD\u6BCF\u5929\u6062\u590D 7.5\u3002\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u53D6\u524D\u4E09\u540D\u4E2D\u8F83\u5F00\u5B63\u5B9E\u529B\u6392\u540D\u63D0\u5347\u6700\u591A\u8005\uFF0C\u63D0\u5347\u76F8\u540C\u65F6\u53D6\u8054\u8D5B\u540D\u6B21\u8F83\u9AD8\u8005\u3002</p>");
 }
 function office(s2, tab2, slot2, pick3, state) {
-  let me = s2.world.people[s2.world.managerId], t = s2.world.clubs[s2.club], main = () => ({ journal: () => lifeLog(s2), draft: () => draftView(s2, state), board: () => board(s2), market: () => marketView(s2, state), news: () => logView(s2, state), home: () => home2(s2), team: () => team(s2, pick3), mail: () => card("\u6536\u4EF6\u7BB1", mail(s2, !1)), tactics: () => tactics(s2, state), calendar: () => calendar(s2), league: () => league(s2), boss: () => honours(s2, state), save: () => '<div class="slots">' + files(!0) + "</div>" + recover() + card("\u6F14\u7B97\u8BBE\u7F6E", "<p>\u8FDB\u5165\u6BD4\u8D5B\u65E5\u540E\uFF0C\u7A7A\u95F2\u65F6\u63D0\u524D\u6F14\u7B97\u5176\u4ED6\u7403\u961F\u7684\u6BD4\u8D5B\u3002\u4E0D\u4F1A\u66FF\u4F60\u8E22\u672C\u961F\u6BD4\u8D5B\uFF0C\u70B9\u51FB\u5B8C\u6210\u672C\u8F6E\u540E\u624D\u4FDD\u5B58\u7ED3\u679C\u3002\u82E5\u8BBE\u5907\u53D1\u70ED\u6216\u6BD4\u8D5B\u4E0D\u6D41\u7545\uFF0C\u53EF\u968F\u65F6\u56DE\u5230\u8FD9\u91CC\u5173\u95ED\u3002</p>" + btn("parallel", s2.world.parallel ? "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5F00" : "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5173")) + card("\u672C\u673A\u5B58\u6863", '<p>\u6BCF\u573A\u8D5B\u679C\u548C\u7BA1\u7406\u51B3\u5B9A\u81EA\u52A8\u4FDD\u5B58\u3002\u6BD4\u8D5B\u4E2D\u9000\u51FA\u4F1A\u56DE\u5230\u8D5B\u524D\u3002\u5BFC\u5165\u524D\u53EF\u5148\u5BFC\u51FA\u5F53\u524D\u8FDB\u5EA6\u3002</p><div class="actions">' + btn("copy", "\u53E6\u5B58\u5230\u7A7A\u6863") + btn("menu", "\u8FD4\u56DE\u4E3B\u83DC\u5355") + "</div>") })[tab2]();
+  let me = s2.world.people[s2.world.managerId], t = s2.world.clubs[s2.club], cw = currentWeek(s2), warRoomActive = tab2 === "home" && !!(cw && mine(s2, cw) && !waiting(s2) && s2.prepared === cw.kind + "-" + cw.round), main = () => ({ journal: () => lifeLog(s2), draft: () => draftView(s2, state), board: () => board(s2), market: () => marketView(s2, state), news: () => logView(s2, state), home: () => home2(s2, state), team: () => team(s2, pick3), mail: () => card("\u6536\u4EF6\u7BB1", mail(s2, !1)), tactics: () => tactics(s2, state), calendar: () => calendar(s2), league: () => league(s2), boss: () => honours(s2, state), save: () => '<div class="slots">' + files(!0) + "</div>" + recover() + card("\u6F14\u7B97\u8BBE\u7F6E", "<p>\u8FDB\u5165\u6BD4\u8D5B\u65E5\u540E\uFF0C\u7A7A\u95F2\u65F6\u63D0\u524D\u6F14\u7B97\u5176\u4ED6\u7403\u961F\u7684\u6BD4\u8D5B\u3002\u4E0D\u4F1A\u66FF\u4F60\u8E22\u672C\u961F\u6BD4\u8D5B\uFF0C\u70B9\u51FB\u5B8C\u6210\u672C\u8F6E\u540E\u624D\u4FDD\u5B58\u7ED3\u679C\u3002\u82E5\u8BBE\u5907\u53D1\u70ED\u6216\u6BD4\u8D5B\u4E0D\u6D41\u7545\uFF0C\u53EF\u968F\u65F6\u56DE\u5230\u8FD9\u91CC\u5173\u95ED\u3002</p>" + btn("parallel", s2.world.parallel ? "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5F00" : "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5173")) + card("\u672C\u673A\u5B58\u6863", '<p>\u6BCF\u573A\u8D5B\u679C\u548C\u7BA1\u7406\u51B3\u5B9A\u81EA\u52A8\u4FDD\u5B58\u3002\u6BD4\u8D5B\u4E2D\u9000\u51FA\u4F1A\u56DE\u5230\u8D5B\u524D\u3002\u5BFC\u5165\u524D\u53EF\u5148\u5BFC\u51FA\u5F53\u524D\u8FDB\u5EA6\u3002</p><div class="actions">' + btn("copy", "\u53E6\u5B58\u5230\u7A7A\u6863") + btn("menu", "\u8FD4\u56DE\u4E3B\u83DC\u5355") + "</div>") })[tab2]();
   s2.draft.active && tab2 !== "save" && (tab2 = "draft");
-  let unread = s2.inbox.filter((m) => !m.read || m.choices && !m.answer).length, hideHeaderAction = tab2 === "draft" && s2.draft.active || tab2 === "home" && !currentWeek(s2) && s2.offseason?.status === "offers", pop = popup(s2);
+  let unread = s2.inbox.filter((m) => !m.read || m.choices && !m.answer).length, hideHeaderAction = tab2 === "draft" && s2.draft.active || tab2 === "home" && !cw && s2.offseason?.status === "offers" || warRoomActive, pop = popup(s2);
   return '<div class="shell"><aside>' + logo + "<nav>" + Object.entries(navs).filter(([k]) => !s2.draft.active || k === "draft" || k === "save").map(([key2, label2]) => {
     let n = key2 === "mail" ? unread : 0;
     return btn("go/" + key2, label2 + (n ? " <em>" + n + "</em>" : ""), tab2 === key2 ? "chosen" : "");
-  }).join("") + '</nav><a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a><small>\u5B58\u6863 0' + slot2 + ' \xB7 \u81EA\u52A8\u4FDD\u5B58</small></aside><main><header><div class="club">' + mark(s2.club, "sm") + "<div><b>" + esc(t.name) + "</b><small>" + esc(me.name) + " \xB7 \u7B2C " + s2.season + ' \u8D5B\u5B63</small></div></div><div class="actions"><div class="date">' + dateLabel(s2) + "</div>" + (hideHeaderAction ? "" : nextAction(s2)) + "</div></header>" + alertBar(s2) + '<div class="line title"><h2>' + navs[tab2] + '</h2></div><div id="body">' + main() + '</div></main><dialog id="player-info" aria-label="\u7403\u5458\u5C65\u5386"></dialog></div>' + pop + (pop ? "" : ceremonyModal(s2));
+  }).join("") + '</nav><a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a><small>\u5B58\u6863 0' + slot2 + ' \xB7 \u81EA\u52A8\u4FDD\u5B58</small></aside><main><header><div class="club">' + mark(s2.club, "sm") + "<div><b>" + esc(t.name) + "</b><small>" + esc(me.name) + " \xB7 \u7B2C " + s2.season + ' \u8D5B\u5B63</small></div></div><div class="actions"><div class="date">' + dateLabel(s2) + "</div>" + (hideHeaderAction ? "" : nextAction(s2)) + "</div></header>" + alertBar(s2) + '<div class="line title"><h2>' + (warRoomActive ? "\u529E\u516C\u5BA4 \xB7 \u6218\u524D\u5907\u6218" : navs[tab2]) + '</h2></div><div id="body">' + main() + '</div></main><dialog id="player-info" aria-label="\u7403\u5458\u5C65\u5386"></dialog></div>' + pop + (pop ? "" : ceremonyModal(s2));
 }
 
 // src/game/competition/career.js
-var blank = () => ({ filter: 0, pos: -1, uid: "", out: "", newsClub: -1, newsKind: "all", lineupMode: "auto", youthClub: -1, draftFilter: 0, jianghuTab: "all" }), view = blank(), app = document.getElementById("app"), notice = document.getElementById("notice"), upload = document.getElementById("upload"), s = null, tab = "home", pick2 = "", busy = !1, slot = 1, formSlot = 0, importSlot, timeout, stop = !1;
+var blank = () => ({ filter: 0, pos: -1, uid: "", out: "", newsClub: -1, newsKind: "all", lineupMode: "auto", youthClub: -1, draftFilter: 0, jianghuTab: "all", swapPick: "" }), view = blank(), app = document.getElementById("app"), notice = document.getElementById("notice"), upload = document.getElementById("upload"), s = null, tab = "home", pick2 = "", busy = !1, slot = 1, formSlot = 0, importSlot, timeout, stop = !1;
 function tell(message2, keep2 = !1) {
   clearTimeout(timeout), notice.textContent = message2, keep2 || (timeout = setTimeout(() => {
     notice.textContent = "";
@@ -7144,8 +10952,9 @@ app.addEventListener("submit", (e) => {
   });
 });
 app.addEventListener("change", (e) => {
-  if (e.target.id === "club") {
-    document.getElementById("club-note").innerHTML = identity(+e.target.value);
+  if (["club", "mode", "seed"].includes(e.target.id)) {
+    let clubEl = document.getElementById("club"), modeEl = document.getElementById("mode"), seedEl = document.getElementById("seed"), noteEl = document.getElementById("club-note");
+    clubEl && noteEl && (noteEl.innerHTML = identity(+clubEl.value, modeEl?.value || "tiered", Number(seedEl?.value) || 12345));
     return;
   }
   let field = e.target.dataset.pick;
@@ -7157,11 +10966,13 @@ app.addEventListener("change", (e) => {
       return;
     }
     await commit((live) => {
+      let w = currentWeek(live);
+      editingMatchday(live) && !live.matchday && w && syncMatchday(live, w);
       let target2 = editingMatchday(live) ? live.matchday : live.plan;
       if (field.startsWith("starter/")) {
         let i = Number(field.split("/")[1]), j = target2.starters.indexOf(val);
         j >= 0 && (target2.starters[j] = target2.starters[i]), target2.starters[i] = val;
-      } else ["formation", "order", "lane"].includes(field) && (target2[field] = field === "formation" ? +val : val);
+      } else ["formation", "order", "lane"].includes(field) && (target2[field] = field === "formation" ? +val : val, field === "formation" && (view.swapPick = ""));
     }), render();
   });
 });
@@ -7362,14 +11173,49 @@ app.addEventListener("click", (e) => {
         return;
       }
       if (cmd === "lineupMode") {
-        view.lineupMode = a, render();
+        view.lineupMode = a, view.swapPick = "", render();
+        return;
+      }
+      if (cmd === "pickSwap") {
+        let isMd = editingMatchday(s), w = currentWeek(s), curTarget = isMd && s.matchday || s.plan;
+        if (!view.swapPick || view.swapPick === a) {
+          view.swapPick = view.swapPick === a ? "" : a, render();
+          return;
+        }
+        let uidA = view.swapPick, uidB = a, pA = s.world.people[uidA], pB = s.world.people[uidB];
+        if (!pA || !pB) {
+          view.swapPick = "", render();
+          return;
+        }
+        let slotA = curTarget.starters.indexOf(uidA), slotB = curTarget.starters.indexOf(uidB);
+        if (slotA < 0 && slotB < 0) {
+          view.swapPick = uidB, render();
+          return;
+        }
+        if (isKeeper(pA) !== isKeeper(pB)) {
+          view.swapPick = uidB, render(), tell("\u95E8\u5C06\u4F4D\u7F6E\u4EC5\u80FD\u4E0E\u66FF\u8865\u95E8\u5C06\u4E92\u6362");
+          return;
+        }
+        if (isMd && w) {
+          let incoming = slotA < 0 ? uidA : slotB < 0 ? uidB : null;
+          if (incoming && (banById(s, w.kind, incoming) || s.life?.people?.[incoming]?.out)) {
+            view.swapPick = "", render(), tell("\u8BE5\u7403\u5458\u672C\u573A\u505C\u8D5B\u6216\u8BF7\u5047\uFF0C\u65E0\u6CD5\u6392\u5165\u9996\u53D1");
+            return;
+          }
+        }
+        await commit((live) => {
+          let wk = currentWeek(live);
+          editingMatchday(live) && !live.matchday && wk && syncMatchday(live, wk);
+          let target2 = editingMatchday(live) ? live.matchday : live.plan, iA = target2.starters.indexOf(uidA), iB = target2.starters.indexOf(uidB);
+          iA >= 0 && iB >= 0 ? (target2.starters[iA] = uidB, target2.starters[iB] = uidA) : iA >= 0 ? target2.starters[iA] = uidB : iB >= 0 && (target2.starters[iB] = uidA);
+        }), view.swapPick = "", render(), tell("\u5DF2\u4E92\u6362\uFF1A" + pA.name + " \u2194 " + pB.name);
         return;
       }
       if (cmd === "resetMatchday") {
         await commit((l) => {
           let w = currentWeek(l);
           w && syncMatchday(l, w);
-        }), tell("\u672C\u573A\u9635\u5BB9\u5DF2\u6062\u590D\u4E3A\u5E38\u7528\u9635\u5BB9"), render();
+        }), view.swapPick = "", tell("\u672C\u573A\u9635\u5BB9\u5DF2\u6062\u590D\u4E3A\u5E38\u7528\u9635\u5BB9"), render();
         return;
       }
       if (cmd === "saveAsPlan") {
@@ -7378,13 +11224,13 @@ app.addEventListener("click", (e) => {
           let clubIds = new Set(l.world.clubs[l.club].shirts);
           if (!l.matchday.starters.every((uid) => clubIds.has(uid))) throw Error("\u672C\u573A\u9996\u53D1\u542B\u9752\u5E74\u961F\u5E94\u6025\u7403\u5458\uFF0C\u65E0\u6CD5\u5B58\u4E3A\u5E38\u7528\u9635\u5BB9");
           l.plan = { formation: l.matchday.formation, order: l.matchday.order, lane: l.matchday.lane, starters: [...l.matchday.starters] };
-        }), tell("\u5DF2\u5C06\u672C\u573A\u9635\u5BB9\u4FDD\u5B58\u4E3A\u5E38\u7528\u9635\u5BB9"), render();
+        }), view.swapPick = "", tell("\u5DF2\u5C06\u672C\u573A\u9635\u5BB9\u4FDD\u5B58\u4E3A\u5E38\u7528\u9635\u5BB9"), render();
         return;
       }
       if (cmd === "play") {
         let w = currentWeek(s), f = mine(s, w);
         if (!f || waiting(s) || s.prepared !== w.kind + "-" + w.round) return;
-        s = await beginFixture(slot, s), location.assign("./index.html?season=" + s.season + "&fixture=" + encodeURIComponent(f.id) + "&slot=" + slot + "&token=" + encodeURIComponent(s.matchToken));
+        view.swapPick = "", s = await beginFixture(slot, s), location.assign("./index.html?season=" + s.season + "&fixture=" + encodeURIComponent(f.id) + "&slot=" + slot + "&token=" + encodeURIComponent(s.matchToken));
         return;
       }
       if (cmd === "parallel") {
@@ -7426,7 +11272,7 @@ app.addEventListener("click", (e) => {
         if (!confirm("\u91C7\u7528\u52A9\u6559\u63A8\u8350\u7684\u9996\u53D1" + (isMd ? "\uFF08\u4EC5\u672C\u573A\u751F\u6548\uFF09" : "\uFF08\u66F4\u65B0\u5E38\u7528\u9635\u5BB9\uFF09") + "\uFF1F\u9635\u578B\u548C\u6218\u672F\u4FDD\u6301\u4E0D\u53D8\u3002")) return;
         await commit((l) => {
           editingMatchday(l) ? l.matchday.starters = lineup : l.plan.starters = lineup;
-        }), render();
+        }), view.swapPick = "", render();
         return;
       }
       if (cmd === "jersey") {
@@ -7445,7 +11291,7 @@ app.addEventListener("click", (e) => {
       }
       if (cmd === "advance") {
         if (marketOpen(s) && !confirm("\u63A8\u8FDB\u65E5\u5386\u5C06\u5173\u95ED\u5F53\u524D\u8F6C\u4F1A\u7A97\u53E3\uFF0C\u7EE7\u7EED\u5417\uFF1F")) return;
-        await commit((l) => advanceDate(l, table(l))), tab = waiting(s) ? "mail" : "home";
+        view.swapPick = "", await commit((l) => advanceDate(l, table(l))), tab = waiting(s) ? "mail" : "home";
       }
       render();
     }
