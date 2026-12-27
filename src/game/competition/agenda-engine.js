@@ -249,6 +249,47 @@ export function onClubSignedPlayer(L, s, uid) {
   return true;
 }
 
+export function onClubDepartedPlayer(L, s, uid) {
+  if (!L || !uid) return false;
+  let touched = false;
+  const name = L.people[uid]?.name || pName(s, uid);
+  for (const ag of L.agendas || []) {
+    if (!ag.done && (ag.a === uid || ag.b === uid)) {
+      ag.done = true;
+      touched = true;
+      const ev = L.history[ag.stage1EventId - 1];
+      if (ev && !ev.follow) {
+        ev.follow = `${name}已离队，约定终止。`;
+        ev.followDay = Math.max(0, s.day);
+        if (!L.badges.includes(ev.id)) L.badges.push(ev.id);
+      }
+    }
+  }
+  if (L.outForMatch && L.outForMatch[uid]) {
+    delete L.outForMatch[uid];
+    touched = true;
+  }
+  if (L.people[uid]?.out) {
+    delete L.people[uid].out;
+    touched = true;
+  }
+  if (L.recruitGoal && !L.recruitGoal.fulfilled && L.recruitGoal.askedBy === uid) {
+    const ev = L.history[L.recruitGoal.eventId - 1];
+    if (ev && !ev.follow) {
+      ev.follow = `${name}已离队，补强${L.recruitGoal.posLabel}承诺终止。`;
+      ev.followDay = Math.max(0, s.day);
+      if (!L.badges.includes(ev.id)) L.badges.push(ev.id);
+    }
+    L.recruitGoal = null;
+    touched = true;
+  }
+  if (Array.isArray(L.queue) && L.queue.some(e => e.a === uid)) {
+    L.queue = L.queue.filter(e => e.a !== uid);
+    touched = true;
+  }
+  return touched;
+}
+
 export function endSeasonLife(L, s) {
   for (const ag of L.agendas || []) {
     if (ag.done) continue;

@@ -6,6 +6,7 @@ import {staffRoles,stay} from './people.js';
 import {club,years,group,rating,skills,grades,bond,friends,roster,talentNames,ambition,retiring} from './talent.js';
 import {marketOpen,budget,preview} from './deals.js';
 import {events,fmt} from './honours.js';
+import {matchDiagnosis} from './reports.js';
 import {esc,money,mark,opts,select,btn,card,grid,row} from './club-dialog.js';
 import {loadGamePortraits,getGamePortrait} from '../presentation/portrait-catalog.js';
 
@@ -204,6 +205,8 @@ export function desk(s){
 export function gameNotes(s,f){
  if(!f.lineups)return '';
  const report=f.report;
+ const diag=[f.home,f.away].includes(s.club)?matchDiagnosis(s,f,s.club):{lines:[],pills:[]};
+ const diagHtml=diag.lines.length?'<div class="match-diag"><small>战术诊断</small>'+diag.lines.map(l=>'<p>'+esc(l)+'</p>').join('')+(diag.pills.length?'<div class="diag-pills">'+diag.pills.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+'</div>':'';
  const plays=report?'<div class="plays">'+['射门','带球','传球'].map((name,i)=>{
   const a=report.counts[0][i],b=report.counts[1][i];
   return '<div><span>'+a+'</span><small>'+name+'动作</small><span>'+b+'</span></div>';
@@ -213,7 +216,7 @@ export function gameNotes(s,f){
   const missing=(f.home===c?f.result.home:f.result.away)-(f.lineups[c]||[]).reduce((a,l)=>a+l[1],0);
   return missing>0?'<small>'+CLUBS[c]+' · 旧记录有 '+missing+' 球未归入个人统计</small>':'';
  }).join(''):'';
- return plays+legacy+[f.home,f.away].map(c=>{
+ return diagHtml+plays+legacy+[f.home,f.away].map(c=>{
   const players=f.lineups[c]||[];
   if(!players.length)return '';
   const lines=players.filter(([,g,a])=>g||a).map(([id,g,a,shirt])=>(shirt?shirt+'号 ':'')+peopleName(s,id)+(g?' '+g+'球':'')+(a?' '+a+'助':''));

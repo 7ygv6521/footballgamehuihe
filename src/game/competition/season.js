@@ -2,7 +2,6 @@ import {chapters,checkEligible,finishFixture,endLifeYear,blocked} from './life-g
 import {seasonEnd,teamCare} from './people.js';
 
 import {beginCareer,experience,closeRound} from './director.js';
-import {storyRound} from './stories.js';
 import {waiting,restoreCover} from './calendar.js';
 import {refreshGoals,openYear,afterGame,matchDay,ban,banById,availableEnergy,availableEnergyById} from './calendar.js';
 export {matchDay,ban,banById,availableEnergy,availableEnergyById};
@@ -116,12 +115,12 @@ export function recordResult(s,id,result) {
     }
   }
   if(matchResult.report){
-    const {goals,counts}=matchResult.report;
+    const {goals,counts,metrics}=matchResult.report;
     f.report={counts,goals:goals.map(([r,c,uidOrNum,a,b,kind,shirtOrActor])=>{
       const uid=typeof uidOrNum==='string'&&s.world.people[uidOrNum]?uidOrNum:(uidOrNum?personId(s,shirtOrActor,uidOrNum):null);
       const shirt=Number.isInteger(shirtOrActor)&&shirtOrActor>=1&&shirtOrActor<=99?shirtOrActor:(uid?shirtOf(s,c,uid):null);
       return [r,c,uid,a,b,kind,shirt];
-    })};
+    }),...(metrics?{metrics}:{})};
     delete matchResult.report;
   }
   f.result=matchResult;
@@ -145,7 +144,7 @@ export function recordResult(s,id,result) {
   if(w.kind==='league'&&w.round===18&&w.games.every(g=>g.result))closeLeague(s);
   if(w.kind==='cup'&&w.round===3)closeCup(s);
   finishFixture(s,w,f);afterGame(s,w,f,table,currentWeek(s));
-  if(currentWeek(s)!==w){restoreCover(s,w);closeRound(s,w);storyRound(s,w,table(s));chapters(s,w,table(s))}
+  if(currentWeek(s)!==w){restoreCover(s,w);closeRound(s,w);chapters(s,w,table(s))}
   if(!currentWeek(s)){endLifeYear(s);seasonEnd(s,table(s))}
   return true;
 }

@@ -1,6 +1,6 @@
 import {
   createAgendaLife, startSeasonLife, endSeasonLife, onBeforeMatch, onAfterMatch,
-  stepAgendaDay, answerAgendaEvent, dismissAgendaStage, ensureStaffEntities, onClubSignedPlayer,
+  stepAgendaDay, answerAgendaEvent, dismissAgendaStage, ensureStaffEntities, onClubSignedPlayer, onClubDepartedPlayer,
 } from './agenda-engine.js';
 import {matchDay, banById} from './calendar.js';
 import {shirtOf} from './world.js';
@@ -72,6 +72,12 @@ export function onPlayerSigned(s, uid) {
   const L = s.life;
   if (!L || L.v !== 2 || !uid) return false;
   return onClubSignedPlayer(L, s, uid);
+}
+
+export function onPlayerDeparted(s, uid) {
+  const L = s.life;
+  if (!L || L.v !== 2 || !uid) return false;
+  return onClubDepartedPlayer(L, s, uid);
 }
 
 export function chapters(s, w, rows) {

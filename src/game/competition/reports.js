@@ -86,10 +86,13 @@ export function archive(s,rows,champion){
 // Compact, screen-independent record. Preserves scorer permanent UID and shirt number worn on the day.
 export function matchReport(game,ids,f){
  const goals=[],counts=[[0,0,0],[0,0,0]],score=[0,0];
+ const onTarget=[0,0],passOk=[0,0];
  const home=ids.indexOf(f.home);
  for(const e of game.state?.actionHistory||[]){
   const i=['shoot','carry','pass'].indexOf(e.action);
   if(i>=0&&counts[e.side])counts[e.side][i]++;
+  if(e.action==='shoot'&&onTarget[e.side]!=null&&(e.result?.shotAccuracy==='on_target'||['goal','saved'].includes(e.result?.outcome)))onTarget[e.side]++;
+  if(e.action==='pass'&&passOk[e.side]!=null&&e.passControl?.actualOwner&&!e.passControl?.initialReceptionFailed)passOk[e.side]++;
   if(!e.scoreAfter)continue;
   for(let t=0;t<2;t++){
    if(e.scoreAfter[t]>score[t]){
@@ -100,5 +103,71 @@ export function matchReport(game,ids,f){
    score[t]=e.scoreAfter[t];
   }
  }
- return {goals,counts:[counts[home],counts[1-home]]};
+ const metrics=[0,1].map(side=>{
+  const team=game.teams?.[side]||[];
+  let tired=0,cold=0,hot=0;
+  for(const p of team){
+   if((p.currentStamina??100)<=45)tired++;
+   const tier=Number(p.formTier)||0;
+   if(tier<=-1)cold++;
+   if(tier>=1)hot++;
+  }
+  const subs=Number(game.state?.subsUsed?.[side]||0);
+  return [onTarget[side],passOk[side],tired,cold,hot,subs];
+ });
+ return {goals,counts:[counts[home],counts[1-home]],metrics:[metrics[home],metrics[1-home]]};
+}
+
+export function matchDiagnosis(s,f,clubId=s.club){
+ if(!f?.result||!f.report)return {lines:[],pills:[]};
+ const idx=f.home===clubId?0:f.away===clubId?1:-1;
+ if(idx<0)return {lines:[],pills:[]};
+ const oppIdx=1-idx;
+ const gf=idx===0?f.result.home:f.result.away;
+ const ga=idx===0?f.result.away:f.result.home;
+ const c=f.report.counts?.[idx]||[0,0,0];
+ const oc=f.report.counts?.[oppIdx]||[0,0,0];
+ const m=f.report.metrics?.[idx]||null;
+ const shots=c[0]||0,passes=c[2]||0,oppShots=oc[0]||0;
+ const [onTarget,passOk,tired,cold,hot,subs]=m||[0,0,0,0,0,0];
+ const passPct=passes>0&&m?Math.round(passOk*100/passes):null;
+ const h2Conceded=(f.report.goals||[]).filter(([r,side])=>r>40&&side!==clubId).length;
+ const lines=[];
+ if(m&&tired>=3&&h2Conceded>=1){
+  lines.push(`下半场体能吃紧（终场 ${tired} 人体能 ≤45%），40 回合后丢了 ${h2Conceded} 球；建议下轮适度轮换或更早换人。`);
+ }else if(m&&tired>=4){
+  lines.push(`全队消耗偏大（终场 ${tired} 人体能 ≤45%），下轮注意检查体能与替补轮换。`);
+ }
+ if(shots>=9&&gf<=1&&shots>=oppShots+3){
+  lines.push(`场面占优但转化偏低（${shots} 次射门仅进 ${gf} 球${m?`，射正 ${onTarget} 次`:''}），可调整进攻方向或启用射门/精神更高的前锋。`);
+ }else if(oppShots>=shots+5&&ga>=2){
+  lines.push(`防线承压过重（被对手轰出 ${oppShots} 脚射门、丢 ${ga} 球），建议改稳守/反击阵型或补强防守位。`);
+ }
+ if(m&&cold>=2&&gf<=ga&&lines.length<2){
+  lines.push(`终场有 ${cold} 名场上球员状态低迷（↓/↓↓），逆风下执行打折，遇强敌建议多用高精神球员或半场及时换人。`);
+ }else if(m&&hot>=2&&gf>ga&&lines.length<2){
+  lines.push(`全队士气在线（${hot} 人状态火热 ↑/↑↑），乘势连胜更容易把主力状态延续到下轮。`);
+ }
+ if(!lines.length){
+  if(passPct!==null&&passes>=12&&passPct<65){
+   lines.push(`出球受阻（传球成功率仅 ${passPct}%），建议降低冒险度或调整进攻通道避开对手强侧。`);
+  }else if(gf>ga){
+   lines.push(`攻防节奏把控稳健（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}），保持当前阵型框架即可。`);
+  }else if(gf===ga){
+   lines.push(`双方势均力敌（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}），微调边路主攻或下半场冲刺换人有望破局。`);
+  }else{
+   lines.push(`整体机会略处下风（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}），赛前可针对对手弱侧调整阵型与战术指令。`);
+  }
+ }
+ if(m&&subs===0&&tired>=2&&lines.length<2){
+  lines.push('本场未动用换人名额，体能下滑阶段可善用 5 个换人名额提速。');
+ }
+ const pills=[m?`射门 ${shots}（正 ${onTarget}）`:`射门 ${shots}`];
+ if(passPct!==null)pills.push(`传球 ${passPct}%`);
+ if(m){
+  pills.push(`换人 ${subs}`);
+  if(tired>0)pills.push(`疲惫 ${tired}人`);
+  if(cold>0)pills.push(`低迷 ${cold}人`);
+ }
+ return {lines:lines.slice(0,2),pills};
 }

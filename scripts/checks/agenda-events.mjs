@@ -87,6 +87,7 @@ function runCareerCheck(seed, club, seasons = 10) {
       }
     }
     validateLife(s);
+    assert.equal((s.arcs || []).length, 0, 'legacy s.arcs must stay empty across seasons');
   }
 
   const logHtml = lifeLog(s);
@@ -210,6 +211,45 @@ function makeTestSeason(seed = 551122) {
   assert.equal(s4.life.recruitGoal, null, 'recruitGoal should clear once fulfilled');
   s4.world.contracts[asker].leaveAtEnd = true;
   assert(/季末离队/.test(preview(s4, 'keep', asker, 0).reason || ''), 'deals.js preview must block keep for leaveAtEnd players');
+
+  // 5) S0: legacy s.arcs must stay empty (no dual-run storyRound)
+  assert.equal((s4.arcs || []).length, 0, 'legacy s.arcs must remain empty after retiring storyRound');
+
+  // 6) S0: onPlayerDeparted closes active agenda, clears recruitGoal, and removes pending queue items
+  const s5 = makeTestSeason(105);
+  const dep = s5.world.clubs[0].shirts[2];
+  s5.life.serial = 2;
+  s5.life.history.push(
+    { id: 1, year: 1, day: 20, k: '机会', arc: 'seat_fight:s1', title: '出场沟通', a: dep, b: s5.world.clubs[0].shirts[3], answer: 'promise', result: 'ok', choices: ['promise'], effects: [], lines: ['x'] },
+    { id: 2, year: 1, day: 20, k: '决定', arc: 'recruit_push:s1', title: '补后卫', a: dep, b: 'board0', answer: 'back_recruit', result: 'ok', choices: ['back_recruit'], effects: [], lines: ['x'] },
+  );
+  s5.life.agendas.push({ type: 'seat_fight', stage: 1, a: dep, b: s5.world.clubs[0].shirts[3], policy: 'promise', stage1EventId: 1, awaitingMatches: 2, checks: [], outcome: null, settledDay: null, done: false });
+  s5.life.recruitGoal = { group: 1, posLabel: '后卫', askedBy: dep, askedByName: s5.world.people[dep].name, startSeason: 1, startDay: 20, eventId: 2, fulfilled: false };
+  s5.life.queue.push({ id: 3, a: dep, choices: ['ok'] });
+  assert.equal(onPlayerDeparted(s5, dep), true, 'onPlayerDeparted must handle departing player');
+  assert.equal(s5.life.agendas[0].done, true, 'departing player agenda must close');
+  assert.equal(s5.life.recruitGoal, null, 'departing asker recruitGoal must clear');
+  assert.equal(s5.life.queue.length, 0, 'departing player queue event must clear');
+}
+import { onPlayerDeparted } from '../../src/game/competition/life-game.js';
+import { matchDiagnosis } from '../../src/game/competition/reports.js';
+import { validateSeason, validateDirector } from '../../src/game/competition/validate.js';
+import { simulate } from '../../src/game/competition/simulate.js';
+{
+  // 7) S0: verify real simulated match produces compact 6-int metrics and human-readable diagnosis
+  const sReal = makeTestSeason(202612);
+  const w0 = sReal.weeks[0];
+  const f0 = w0.games.find(g => g.away !== null && [g.home, g.away].includes(0));
+  const res = simulate(sReal, w0, f0);
+  assert(recordResult(sReal, f0.id, res), 'real simulated fixture must record cleanly');
+  validateSeason(sReal);
+  validateDirector(sReal);
+  assert(Array.isArray(f0.report?.metrics) && f0.report.metrics.length === 2, 'f.report.metrics must have 2 team arrays');
+  assert(f0.report.metrics.every(a => a.length === 6 && a.every(n => Number.isInteger(n) && n >= 0)), 'each metrics array must have 6 non-negative ints');
+  const diag = matchDiagnosis(sReal, f0, 0);
+  assert(diag.lines.length >= 1 && diag.pills.length >= 2, 'matchDiagnosis must emit >=1 line and >=2 pills');
+  assert(!/undefined|NaN|\[object Object\]/.test(JSON.stringify(diag)), 'diagnosis must have clean Chinese text');
+  console.log('SAMPLE_DIAGNOSIS', JSON.stringify({ score: [f0.result.home, f0.result.away], metrics: f0.report.metrics, diag }));
 }
 console.log('PROMISE_AND_MARKET_CHECKS_PASSED');
 console.log('AGENDA_EVENTS_ALL_PASSED');

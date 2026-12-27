@@ -2,7 +2,7 @@ import {fmt} from './honours.js';
 import {isKeeper,shirtOf} from './world.js';
 import {club,price,fairWage,clamp,eventLog,pay,sign,release,group,roster,random,years,bond,memory,link,retiring,note,rating,friends,scout} from './talent.js';
 import {staffMember,staffRoles,stay} from './people.js';
-import {onPlayerSigned} from './life-game.js';
+import {onPlayerSigned,onPlayerDeparted} from './life-game.js';
 export {roster};
 export const marketOpen=s=>!s.draft.active&&(s.day<0||s.day===56&&s.weeks[10].games.every(f=>f.result));
 export const budget=s=>club(s).budget-club(s).spent;
@@ -46,6 +46,7 @@ export function request(s,action,id,points=0,out=''){
   if(cost){t.spent+=cost;pay(t,s.day,row.title,-cost)}
   if(ok&&['sell','buy'].includes(action)){
    const leaving=action==='buy'?out:id;
+   onPlayerDeparted(s,leaving);
    for(const arc of s.arcs.filter(q=>!q.done&&q.ids.includes(leaving))){
     arc.left=leaving;arc.leftName=w.people[leaving].name;
     memory(s,leaving,'转会打断了当时的约定');

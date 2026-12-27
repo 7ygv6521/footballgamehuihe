@@ -3,6 +3,7 @@ import {choose} from './director.js';
 import {scout,group} from './talent.js';
 import {resolveStory} from './stories.js';
 import {powerRank} from './honours.js';
+import {matchDiagnosis} from './reports.js';
 import {isKeeper,personId,freeShirtNumber} from './world.js';
 
 export const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
@@ -167,7 +168,9 @@ export function afterGame(s,w,f,table,next){
   const teams=s.world.clubs;
   const details=teams[f.home].name+' '+r.home+'–'+r.away+' '+teams[f.away].name+(r.penalties?'（点球 '+r.penalties.join('–')+'）':'');
   const bans=Object.keys(r.cards?.[self]||{}).filter(uid=>banById(s,w.kind,uid)).map(uid=>s.world.people[uid]?.name||uid);
-  message(s,f.id,w.kind==='league'?'联赛第 '+w.round+' 轮':'杯赛战报',details+(bans.length?'。下场同项赛事停赛　'+bans.join('、'):''));
+  const diag=matchDiagnosis(s,f,self);
+  const diagLine=diag.lines[0]?' 赛后诊断：'+diag.lines[0]:'';
+  message(s,f.id,w.kind==='league'?'联赛第 '+w.round+' 轮':'杯赛战报',details+(bans.length?'。下场同项赛事停赛　'+bans.join('、'):'')+diagLine);
  }
  if(!w.games.every(g=>g.away===null||g.result))return;
  if(w.kind==='league'&&w.round===18){
