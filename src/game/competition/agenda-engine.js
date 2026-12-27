@@ -144,10 +144,11 @@ function repairLedger(L, pid, tag) {
 
 export function startSeasonLife(L, s) {
   const c = s.club;
+  const switchedClub = L.focus != null && L.focus !== c;
   L.focus = c;
   ensureStaffEntities(s, L);
   const ids = s.world.clubs[c].shirts.slice();
-  const leftLastSeason = (L.prevSquad || []).filter(id => !ids.includes(id));
+  const leftLastSeason = switchedClub ? [] : (L.prevSquad || []).filter(id => !ids.includes(id));
 
   L.year = s.season;
   L.today = Math.max(-1, s.day);
@@ -162,6 +163,7 @@ export function startSeasonLife(L, s) {
   L.outForMatch = {};
   L.pendingBets = [];
   L.agendas = [];
+  if (switchedClub) L.recruitGoal = null;
 
   L.stats = {};
   for (const id of ids) {
@@ -180,11 +182,13 @@ export function startSeasonLife(L, s) {
     if (e.reviewContract && !e.follow && e.year < s.season) {
       const dest = s.world.clubs.find(t => t.shirts.includes(e.a));
       const ct = s.world.contracts[e.a];
-      e.follow = dest?.id === c
-        ? `新季留队，合同延至第 ${ct?.until ?? s.season} 季。`
-        : dest
-          ? `季末离队，已加盟${dest.name}。`
-          : `季末离队，暂离联赛一线队。`;
+      e.follow = switchedClub
+        ? (dest ? `新季效力${dest.name}。` : '新季暂离联赛一线队。')
+        : dest?.id === c
+          ? `新季留队，合同延至第 ${ct?.until ?? s.season} 季。`
+          : dest
+            ? `季末离队，已加盟${dest.name}。`
+            : `季末离队，暂离联赛一线队。`;
       e.followSeason = s.season;
     }
   }

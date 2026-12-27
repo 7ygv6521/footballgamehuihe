@@ -46,6 +46,7 @@ export function request(s,action,id,points=0,out=''){
   if(cost){t.spent+=cost;pay(t,s.day,row.title,-cost)}
   if(ok&&['sell','buy'].includes(action)){
    const leaving=action==='buy'?out:id;
+   if(s.focusTraining)delete s.focusTraining[leaving];
    onPlayerDeparted(s,leaving);
    for(const arc of s.arcs.filter(q=>!q.done&&q.ids.includes(leaving))){
     arc.left=leaving;arc.leftName=w.people[leaving].name;

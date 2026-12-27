@@ -7,9 +7,15 @@ export const events={
 };
 export const fmt=n=>(n/10).toFixed(1);
 export function initCoach(previous){
- return {prestige:30,...previous,
+ return {
+  prestige:30,
+  trust:65,
+  failStreak:0,
+  ...previous,
   awards:(previous?.awards||[]).map(a=>({...a})),
-  journal:(previous?.journal||[]).map(e=>({...e}))};
+  journal:(previous?.journal||[]).map(e=>({...e})),
+  stints:(previous?.stints||[]).map(x=>({...x})),
+ };
 }
 export function remember(s,id,detail='',fixture=''){
  if(!Object.hasOwn(events,id))throw Error('未知的教练事件');

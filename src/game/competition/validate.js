@@ -77,5 +77,15 @@ export function validateDirector(s){
  assert(s.inbox.every(m=>validID(m.id)&&(!m.choices||list(m.choices)&&m.choices.every(v=>validID(v[0])))),'信箱');
  assert(s.arcs.every(q=>list(q.ids)&&q.ids.every(validID)&&library[q.index]),'事件');
  assert(s.draftWatch==null||(list(s.draftWatch)&&s.draftWatch.every(validID)),'选秀关注');
+ if(s.focusTraining!=null){
+  assert(typeof s.focusTraining==='object'&&!Array.isArray(s.focusTraining),'重点培养');
+  const entries=Object.entries(s.focusTraining);
+  const myShirts=new Set(w.clubs[s.club].shirts);
+  assert(entries.length<=3&&entries.every(([uid,v])=>validID(uid)&&myShirts.has(uid)&&v&&typeof v.track==='string'&&int(v.apps||0,0,100)&&int(v.gains||0,0,5)),'重点培养设置');
+ }
+ if(s.offseason!=null){
+  assert(typeof s.offseason==='object'&&['stay','offers','fired'].includes(s.offseason.status)&&list(s.offseason.offers),'休赛期状态');
+  assert(s.offseason.offers.every(o=>o&&int(o.club,0,9)&&o.club!==s.club),'执教邀约');
+ }
  return true;
 }

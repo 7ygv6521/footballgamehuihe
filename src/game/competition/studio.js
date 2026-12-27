@@ -183,15 +183,18 @@ export function petition(s,action,id,out,points=0){
  btn('send/'+action+'/'+id+'/'+out,'确认提交','primary'));
 }
 export function board(s){
- const t=club(s);
- return '<div class="metrics">'+[['赛季目标','前 '+t.target+' 名'],['长期威望',fmt(s.manager.prestige)],['本季威望点',fmt(s.points)+' / '+fmt(s.allowance)],['可用预算',money(budget(s))]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
+ const t=club(s),trust=s.manager.trust??65;
+ const trustTag=trust>=75?'稳固':trust>=45?'正常':trust>=25?'警戒':'危急';
+ return '<div class="metrics">'+[['赛季目标','前 '+t.target+' 名'],['董事会信任',trust+' / 100 · '+trustTag],['本季威望点',fmt(s.points)+' / '+fmt(s.allowance)],['可用预算',money(budget(s))]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
  '<div class="cols"><div>'+card('俱乐部职员',t.staff.map((m,i)=>'<article><small>'+staffRoles[i][0]+'　 /　水平 '+m.level+'</small><h3>'+esc(m.name)+'</h3><p>'+staffRoles[i][1]+'</p><div class="actions">'+btn('intent/upgrade/'+m.id,'要求升级')+btn('intent/replace/'+m.id,'不想合作')+btn('intent/retain/'+m.id,'希望留任')+'</div></article>').join(''))+'</div><div>'+
- card('你的决定权','<p>在球队页点名留人或送走球员，在引援页推荐人选。每个请求都可以投入 0 到全部剩余威望点。长期威望靠重要成就提高，在新赛季换成等额点数，不结转。</p><p>董事会同意升级后，一定会找来水平更高的职员。单纯换人则不保证水平。</p><div class="actions">'+btn('go/team','球队')+btn('go/market','引援')+'</div>')+
+ card('你的决定权','<p>当前长期威望 '+fmt(s.manager.prestige)+'。在球队页点名留人或送走球员，在引援页推荐人选。每个请求都可以投入 0 到全部剩余威望点。长期威望靠重要成就提高，在新赛季换成等额点数，不结转。</p><p>季初选择更高目标可获得更多预算与奖金，但未达标时信任扣分更重；连续大幅不达标或信任跌至 20 以下将面临下课换队。董事会同意升级后，一定会找来水平更高的职员。</p><div class="actions">'+btn('go/team','球队')+btn('go/market','引援')+'</div>')+
  card('董事会答复',s.requests.slice().reverse().map(q=>'<article><small>'+dateLabel(s,q.day)+' · '+fmt(q.points)+' 点</small><h4>'+esc(q.title)+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>尚未提交申请</p>')+'</div></div>';
 }
 export function honours(s){
- const c=s.manager;
- return '<div class="cols"><div>'+card('执教履历 · 威望 '+fmt(c.prestige),c.journal.slice().reverse().map(q=>'<article><small>第 '+q.season+' 季</small><h4>'+esc(events[q.id]?.[0])+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>重要时刻会记在这里。</p>')+'</div><div>'+card('首次达成奖励','<p>每项自动奖励一次。长期威望最高 10.0。赛季中获得的威望会计入下季额度。</p>'+Object.entries(events).map(([id,[title,n]])=>'<p>'+title+'　'+(c.awards.some(a=>a.id===id)?'已获得':'+'+fmt(n))+'</p>').join(''))+'</div></div>';
+ const c=s.manager,stints=c.stints||[];
+ const fromNow=stints.length?stints.at(-1).to+1:1;
+ const stintRows=['<article><small>第 '+fromNow+' 季起 · 执教中</small><h4>'+CLUBS[s.club]+'</h4><p>当前董事会信任 '+(c.trust??65)+' / 100</p></article>',...stints.slice().reverse().map(x=>'<article><small>第 '+x.from+'–'+x.to+' 季</small><h4>'+CLUBS[x.club]+'</h4><p>'+esc(x.reason)+'</p></article>')].join('');
+ return '<div class="cols"><div>'+card('执教履历 · 威望 '+fmt(c.prestige),c.journal.slice().reverse().map(q=>'<article><small>第 '+q.season+' 季</small><h4>'+esc(events[q.id]?.[0])+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>重要时刻会记在这里。</p>')+'</div><div>'+card('执教足迹',stintRows)+card('首次达成奖励','<p>每项自动奖励一次。长期威望最高 10.0。赛季中获得的威望会计入下季额度。</p>'+Object.entries(events).map(([id,[title,n]])=>'<p>'+title+'　'+(c.awards.some(a=>a.id===id)?'已获得':'+'+fmt(n))+'</p>').join(''))+'</div></div>';
 }
 export function logView(s,state){
  return card('足坛动态',s.news.filter(v=>state.newsClub<0||state.newsClub===v.c).map(v=>'<article><small>'+dateLabel(s,v.day)+' · '+CLUBS[v.c]+' · '+esc(v.what)+'</small><h4>'+(v.uid&&s.world.people[v.uid]?.attributes?reportLink(s,v.uid):esc(v.name))+'</h4>'+esc(v.detail)+'</article>').join('')||'<p>暂无消息</p>',select('newsClub',{'-1':'全部球队',...CLUBS},state.newsClub));

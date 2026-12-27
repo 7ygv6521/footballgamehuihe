@@ -48,7 +48,8 @@ export function verify(s){
  if(leagues!==18||s.schema===6&&!s.world)throw Error('存档数据不完整');
  validateLife(s);validateSeason(s);ensureCareer(s);validateWorld(s);validateDirector(s);
  if(!Array.isArray(s.inbox)||!s.stats||!Number.isFinite(s.day)||!Array.isArray(s.manager.awards)||
-   ![s.manager.prestige].every(v=>Number.isInteger(v)&&v>=30&&v<=100))throw Error('教练数据不完整');
+   ![s.manager.prestige].every(v=>Number.isInteger(v)&&v>=30&&v<=100)||
+   (s.manager.trust!=null&&!(Number.isInteger(s.manager.trust)&&s.manager.trust>=0&&s.manager.trust<=100)))throw Error('教练数据不完整');
  return s;
 }
 export function decode(raw,allowCopy=false){

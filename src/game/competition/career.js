@@ -5,6 +5,7 @@ import {request,marketOpen,preview} from './deals.js';
 import {fmt} from './honours.js';
 import {petition} from './studio.js';
 import {toggleDraftWatch} from './director.js';
+import {setFocusTraining} from './talent.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
 const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0});
 let view=blank();
@@ -265,7 +266,25 @@ app.addEventListener('click',e=>{
    render();return;
   }
   if(cmd==='simulate'){await simulate();return}
+  if(cmd==='focusSet'){
+   const track=document.querySelector('#focus-track')?.value;
+   let msg='';
+   await commit(l=>{const r=setFocusTraining(l,a,track);if(!r.ok)throw Error(r.reason);msg=r.reason});
+   tell(msg||'已更新重点培养设置');render();return;
+  }
+  if(cmd==='focusClear'){
+   await commit(l=>setFocusTraining(l,a,null));
+   tell('已移出重点培养名单');render();return;
+  }
+  if(cmd==='nextClub'){
+   const targetClub=Number(a);
+   if(!Number.isInteger(targetClub)||!CLUBS[targetClub]||targetClub===s.club)throw Error('目标俱乐部无效');
+   if(!confirm('确定前往 '+CLUBS[targetClub]+' 执教？将接手该队 18 人名单并参加新秀选秀。继续吗？'))return;
+   view=blank();s=await change(l=>currentWeek(l)?null:createSeason(targetClub,seeded(l.world.seed+l.season*7381),l),slot,s);
+   pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
+  }
   if(cmd==='next'){
+   if(s.offseason?.status==='fired')throw Error('董事会已解除合同，请先从邀约中选择新下家');
    if(!confirm('董事会将自动协商续约，离队空缺通过选秀补齐。本季未用的威望点不结转。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
    pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;

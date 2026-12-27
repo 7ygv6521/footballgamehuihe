@@ -102,7 +102,39 @@ export function breakthrough(s,p,c,why,force=false){
  if(c===s.club)note(s,'break-'+p.id,p.name+' · '+detail,why+'。'+(p.special!=null?'招牌技能在上场时生效。':''),null,{uid:p.id});
  return true;
 }
+export const MAX_FOCUS_SLOTS=3;
+export const TRAINING_TRACKS={
+ finish:{label:'终结攻坚',attrs:[6,10,5],desc:'射门 / 头球 / 盘带',gk:false},
+ playmake:{label:'传控组织',attrs:[3,4,1],desc:'传球 / 停球 / 带球',gk:false},
+ defend:{label:'防守对抗',attrs:[7,8,10],desc:'抢断 / 身体 / 头球',gk:false},
+ fitness:{label:'跑动体能',attrs:[0,2,8],desc:'跑动 / 体能 / 身体',gk:false},
+ mental:{label:'大局精神',attrs:[9,3,4],desc:'精神 / 传球 / 停球',gk:false,both:true},
+ keeper:{label:'门线专精',attrs:[11,4,8],desc:'守门 / 停球 / 身体',gk:true},
+};
+export function focusRule(s,p){
+ const ageNow=years(s,p);
+ const maxGains=ageNow<=23?2:1;
+ const baseStep=ageNow<=23?6:ageNow<=28?8:12;
+ const staffLvl=club(s).staff?.[2]?.level||1;
+ const reduce=staffLvl>=9?2:staffLvl>=6?1:0;
+ const stepMatches=Math.max(4,baseStep-reduce);
+ return {maxGains,stepMatches};
+}
+export function setFocusTraining(s,uid,track){
+ s.focusTraining??={};
+ if(!track){delete s.focusTraining[uid];return {ok:true,reason:'已移出重点培养'}}
+ const t=club(s),p=s.world.people[uid],cfg=TRAINING_TRACKS[track];
+ if(!p||!t.shirts.includes(uid))return {ok:false,reason:'只能重点培养本队一线队球员'};
+ if(!cfg)return {ok:false,reason:'培养方向无效'};
+ if(isKeeper(p)?!(cfg.gk||cfg.both):cfg.gk)return {ok:false,reason:isKeeper(p)?'门将只能选择门线专精或大局精神':'外场球员不能选择门线专精'};
+ const existing=s.focusTraining[uid];
+ if(!existing&&Object.keys(s.focusTraining).length>=MAX_FOCUS_SLOTS)return {ok:false,reason:'本季最多同时重点培养 3 名球员，请先移出一位'};
+ if(existing){existing.track=track;return {ok:true,reason:'已切换为「'+cfg.label+'」'}}
+ s.focusTraining[uid]={track,apps:0,gains:0};
+ return {ok:true,reason:'已设为重点培养（'+cfg.label+'）'};
+}
 export function release(s,p,retired=false){
+ if(s.focusTraining&&p?.id)delete s.focusTraining[p.id];
  const a=s.world.contracts[p.id];
  if(a?.club!=null&&s.world.clubs[a.club]?.numbers)delete s.world.clubs[a.club].numbers[p.id];
  if(retired){p.job='retired';p.retired=s.season;delete s.world.contracts[p.id]}
