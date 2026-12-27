@@ -333,4 +333,60 @@ body:has(.working.small) main{padding-bottom:86px}
 .diag-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .diag-pills span{background:#1a362a;border:1px solid #355b4b;color:#cde8d8;font-size:11.5px;padding:2px 8px;border-radius:6px}
 .life-log>details{padding:14px 0;border-top:1px solid var(--edge)}.life-log summary small{display:inline-block;margin-right:16px}
-@media(max-width:650px){.life-bar button{width:100%}.life-log summary small{display:block}#life-scene .saka-modal{padding:15px;gap:11px}.saka-bubble{max-width:84%;font-size:13.5px}#life-scene .saka-choice-btn{font-size:13.5px;padding:10px 12px}.offer-grid{grid-template-columns:1fr}}
+.honour-pills{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.honour-pills span{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:#352b14;border:1px solid #8a6c2a;color:#f5d685}
+.award-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 12px}
+.award-chip{padding:9px 11px;background:#16281f;border:1px solid #4d6a3c;border-top:2px solid var(--gold);border-radius:9px;display:flex;flex-direction:column;gap:2px}
+.award-chip small{color:var(--gold);font-size:11px;font-weight:600}
+.award-chip span{color:var(--muted);font-size:11.5px}
+.fame-list{display:flex;flex-direction:column;gap:8px}
+.fame-row{display:flex;align-items:center;gap:12px;padding:10px 13px;background:#0e211a;border:1px solid #264237;border-radius:10px}
+.fame-row.me{background:#153126;border-color:var(--lime)}
+.fame-rank{width:30px;flex:none;font-size:16px;font-weight:700;color:var(--gold);text-align:center}
+.fame-body{flex:1;min-width:0}
+.fame-body small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.fame-score{text-align:right;flex:none;min-width:84px}
+.fame-score b{display:block;font-size:17px;color:var(--lime)}
+.fame-score small{font-size:11.5px;color:var(--gold)}
+.staff-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.staff-head>div{flex:1;min-width:0}
+.staff-head h3,.staff-head .link{margin:0;font-size:15px}
+.staff-head small{display:block;color:var(--muted);font-size:12px}
+.pool-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.pool-cand{display:flex;align-items:flex-start;gap:11px;padding:12px;background:#0e211a;border:1px solid #2b4b3f;border-radius:10px}
+.pool-cand-body{flex:1;min-width:0}
+.pool-cand-body small{display:block;color:var(--muted);font-size:12px;margin:2px 0}
+.pool-cand-body p{margin:4px 0;font-size:12.5px;color:#cde0d6}
+.record-list{display:flex;flex-direction:column;gap:8px}
+.record-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:#0e211a;border:1px solid #274439;border-radius:8px}
+.record-item small{display:block;color:var(--muted);font-size:11.5px}
+.record-item b{color:var(--lime);font-size:16px}
+.jh-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.jh-metrics b{white-space:nowrap;font-size:clamp(18px,1.65vw,23px)}
+.jh-msub{display:block;margin-top:4px;color:var(--muted);font-size:12px;white-space:nowrap}
+#ceremony-modal{width:min(860px,94vw);max-height:88vh;overflow-y:auto;padding:0;border:1px solid #a68232;border-top:4px solid var(--gold);border-radius:16px;background:linear-gradient(180deg,#181f1a 0%,#0b1712 100%);color:#f3f7f4;box-shadow:0 24px 64px #000000cc}
+#ceremony-modal::backdrop{background:#030d09e6;backdrop-filter:blur(6px)}
+.ceremony-dialog{padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.ceremony-kicker{font-size:12px;color:var(--gold);letter-spacing:.08em;font-weight:700}
+.ceremony-dialog h2{margin:2px 0;font-size:24px;color:#fff}
+.gala-ribbon{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px;background:#241e10;border:1px solid #755b22;border-radius:10px;font-size:13.5px;color:#f5dda0}
+.gala-awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.gala-card{padding:11px;background:#11231c;border:1px solid #2e4e41;border-radius:11px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px}
+.gala-card.mine{background:#1c3120;border-color:var(--gold);box-shadow:0 0 0 1px #e8c07055}
+.gala-card small{color:var(--gold);font-size:11.5px;font-weight:700}
+.gala-card b{font-size:14.5px;color:#fff}
+.gala-card span{font-size:11.5px;color:#c0d4ca}
+.gala-xi{padding:13px 14px;background:radial-gradient(circle at 50% 0%,#1f4230 0%,#0f261c 100%);border:1px solid #35634c;border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.gala-xi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#dcebe3}
+.xi-line{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.xi-pill{min-width:130px;padding:6px 10px;background:#0b1b15e0;border:1px solid #325747;border-radius:9px;display:flex;align-items:center;gap:8px}
+.xi-pill.mine{background:#1f3220;border-color:var(--gold)}
+.xi-pill .saka-avatar,.xi-pill .saka-avatar-fallback{width:30px;height:30px;font-size:12px}
+.xi-pill div{display:flex;flex-direction:column;line-height:1.25}
+.xi-pill b{font-size:12.5px;color:#fff}
+.xi-pill small{font-size:10.5px;color:#bfd3c9}
+.record-hero{display:flex;align-items:center;gap:16px;padding:16px;background:#241d10;border:1px solid #8a6c2a;border-radius:12px}
+.record-hero .saka-avatar{width:64px;height:64px;border:2px solid var(--gold)}
+.record-val{font-size:28px;font-weight:800;color:var(--gold);line-height:1.1}
+.ceremony-foot{display:flex;justify-content:flex-end;gap:10px;padding-top:6px;border-top:1px solid #264237}
+@media(max-width:650px){.life-bar button{width:100%}.life-log summary small{display:block}#life-scene .saka-modal{padding:15px;gap:11px}.saka-bubble{max-width:84%;font-size:13.5px}#life-scene .saka-choice-btn{font-size:13.5px;padding:10px 12px}.offer-grid{grid-template-columns:1fr}.fame-row{flex-wrap:wrap}.pool-cand{flex-direction:column}.ceremony-dialog{padding:16px}.gala-awards{grid-template-columns:repeat(2,1fr)}.xi-pill{min-width:110px}}

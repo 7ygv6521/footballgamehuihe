@@ -4814,17 +4814,17 @@
     return { bonus: Math.min(TACTICAL_POLICY.organization.maximumConnectionBonus, usable.length * TACTICAL_POLICY.organization.connectionBonus) * strength2 * scale, available: usable.length, unconfirmed: !0, completionGuaranteed: !1 };
   }
   function counterOpportunity(history, players, actor) {
-    let side = actor.side, ownName = side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B", otherName = side === 0 ? "\u5BF9\u624B" : "\u6211\u65B9", age2 = null;
+    let side = actor.side, ownName = side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B", otherName = side === 0 ? "\u5BF9\u624B" : "\u6211\u65B9", age3 = null;
     for (let i = history.length - 1; i >= Math.max(0, history.length - 4); i--) {
       let h = history[i], epoch = h.possessionEpoch, after = epoch?.owner || h.actionOutcomeState?.ball?.carrier || h.ballStateAfter?.carrier, before = h.ballStateBefore?.carrier;
       if (after?.startsWith(otherName)) break;
       if (epoch?.changed && epoch.toSide === side && epoch.fromSide === 1 - side || after?.startsWith(ownName) && before?.startsWith(otherName)) {
-        age2 = history.length - 1 - i;
+        age3 = history.length - 1 - i;
         break;
       }
     }
     let dir9 = side === 0 ? 1 : -1, opponents = players.filter((p4) => p4.side !== side && !p4.keeper), goalSide = opponents.filter((p4) => dir9 * (p4.x - actor.x) > 0), depth4 = side === 0 ? actor.x : 116.052631578947 - actor.x, unorganised = goalSide.length <= 5 || opponents.filter((p4) => dir9 * (p4.x - actor.x) < -7).length >= 3;
-    return { active: age2 !== null && age2 <= 2 && unorganised && depth4 < 91, ageSlots: age2, opponentsGoalSide: goalSide.length, unorganised, source: "actual possession boundary plus current geometry; no future outcome" };
+    return { active: age3 !== null && age3 <= 2 && unorganised && depth4 < 91, ageSlots: age3, opponentsGoalSide: goalSide.length, unorganised, source: "actual possession boundary plus current geometry; no future outcome" };
   }
 
   // src/game/config/movement-profile.default.js
@@ -4931,7 +4931,7 @@
     side,
     num,
     name: name2,
-    age: age2,
+    age: age3,
     foot,
     primaryPos,
     secondaryPos,
@@ -4951,7 +4951,7 @@
       side,
       num,
       name: name2,
-      age: age2,
+      age: age3,
       foot,
       primaryPos,
       secondaryPos,
