@@ -834,8 +834,8 @@ var CLUB_PERSONAS = Object.freeze([
     defaultLane: "balanced",
     strengthText: "\u4F20\u505C\u6280\u672F\u4E0E\u7CBE\u795E\u7A33\u5B9A\uFF0C\u4E2D\u524D\u573A\u53CC\u6838\u63A7\u5236\u529B\u5F3A\uFF0C\u9635\u5BB9\u539A\u5EA6\u9760\u524D",
     weaknessText: "\u8FB9\u540E\u536B\u524D\u63D2\u504F\u591A\uFF0C\u9632\u9AD8\u7A7A\u5BF9\u6297\u4E00\u822C",
-    tierDelta: 0.15,
-    benchDelta: 0.1,
+    tierDelta: 0,
+    benchDelta: 0.05,
     attrBias: [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, -1, 0],
     ageShift: 0,
     mentalRange: [6, 10],
@@ -859,9 +859,9 @@ var CLUB_PERSONAS = Object.freeze([
     defaultLane: "balanced",
     strengthText: "\u4E24\u7FFC\u901F\u5EA6\u4E0E\u5E26\u7403\u51B2\u51FB\u5FEB\uFF0C\u53CC\u524D\u950B\u65E0\u7403\u8DD1\u4F4D\u79EF\u6781",
     weaknessText: "\u9635\u5730\u77ED\u4F20\u6E17\u900F\u4E0E\u811A\u4E0B\u505C\u63A7\u504F\u666E\u901A",
-    tierDelta: -0.25,
-    benchDelta: -0.1,
-    attrBias: [1, 1, 0, -1, -1, 1, 0, 0, 0, 0, 0, 0],
+    tierDelta: -0.05,
+    benchDelta: -0.05,
+    attrBias: [1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
     ageShift: -1,
     mentalRange: [5, 8],
     roleOverrides: {
@@ -882,9 +882,9 @@ var CLUB_PERSONAS = Object.freeze([
     defaultOrder: "attack",
     defaultLane: "balanced",
     strengthText: "\u950B\u7EBF\u5C04\u95E8\u4E0E\u524D\u573A\u8DD1\u52A8\u51F6\u608D\uFF0C\u62A2\u65AD\u538B\u8FEB\u5F3A\u5EA6\u9AD8",
-    weaknessText: "\u4E09\u4E2D\u536B\u8FB9\u808B\u7A7A\u95F4\u5927\uFF0C\u51F6\u72E0\u4E0A\u62A2\u8F83\u6613\u9886\u724C",
-    tierDelta: 0.05,
-    benchDelta: 0.05,
+    weaknessText: "\u4E09\u4E2D\u536B\u8FB9\u808B\u7A7A\u95F4\u5927\uFF0C\u51F6\u72E0\u4E0A\u62A2\u6613\u5403\u724C\u4E14\u5BA2\u573A\u5076\u6709\u8D77\u4F0F",
+    tierDelta: -0.05,
+    benchDelta: 0,
     attrBias: [1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0],
     ageShift: 0,
     mentalRange: [5, 9],
@@ -910,8 +910,8 @@ var CLUB_PERSONAS = Object.freeze([
     defaultLane: "center",
     strengthText: "\u95E8\u5C06\u6251\u6551\u7A33\u3001\u4E94\u540E\u536B\u9AD8\u5927\u51F6\u608D\uFF0C\u9AD8\u7A7A\u7403\u5BF9\u6297\u786C",
     weaknessText: "\u4E2D\u573A\u77ED\u4F20\u51FA\u7403\u504F\u5F31\uFF0C\u4E3B\u5E05\u76D8\u4E2D\u5F88\u5C11\u53D8\u9635",
-    tierDelta: -0.65,
-    benchDelta: -0.2,
+    tierDelta: -0.52,
+    benchDelta: -0.18,
     attrBias: [-1, -1, 0, -1, -1, -1, 0, 1, 1, 0, 1, 1],
     ageShift: 2,
     mentalRange: [5, 8],
@@ -933,12 +933,12 @@ var CLUB_PERSONAS = Object.freeze([
     defaultOrder: "possession",
     defaultLane: "balanced",
     strengthText: "\u5168\u8054\u76DF\u6700\u5E74\u8F7B\u9635\u5BB9\uFF0C\u8DD1\u52A8\u901F\u5EA6\u4E0E\u4F53\u80FD\u50A8\u5907\u5145\u6C9B",
-    weaknessText: "\u6574\u4F53\u7CBE\u795E\u6570\u503C\u504F\u4F4E\uFF084\u20136\uFF09\uFF0C\u9006\u98CE\u9636\u6BB5\u6613\u6025\u8E81",
-    tierDelta: -0.35,
-    benchDelta: -0.1,
+    weaknessText: "\u6574\u4F53\u7CBE\u795E\u504F\u5AE9\uFF085\u20137\uFF09\uFF0C\u9006\u98CE\u9636\u6BB5\u8F83\u6613\u6025\u8E81",
+    tierDelta: -0.15,
+    benchDelta: -0.05,
     attrBias: [1, 1, 1, 0, 0, 1, 0, 0, -1, -1, -1, 0],
     ageShift: -4,
-    mentalRange: [4, 6],
+    mentalRange: [5, 7],
     roleOverrides: {
       9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" },
       11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" },
@@ -956,10 +956,10 @@ var CLUB_PERSONAS = Object.freeze([
     formation: 6,
     defaultOrder: "attack",
     defaultLane: "balanced",
-    strengthText: "\u524D\u573A\u903C\u62A2\u4E0E\u65E0\u7403\u8DD1\u52A8\u6FC0\u8FDB\uFF0C\u9AD8\u7EA7\u4E3B\u5E05\u4E34\u573A\u8C03\u6574\u5FEB",
-    weaknessText: "\u5168\u961F\u57FA\u7840\u4F53\u80FD\u5C5E\u6027\u504F\u8584\uFF0C\u672B\u6BB5\u6389\u901F\u66F4\u660E\u663E",
-    tierDelta: -0.35,
-    benchDelta: -0.15,
+    strengthText: "\u9AD8\u7EA7\u540D\u5E05\u4E34\u573A\u53D8\u62DB\u6781\u5FEB\uFF0C\u524D\u573A\u903C\u62A2\u4E0E\u65E0\u7403\u8DD1\u52A8\u6FC0\u8FDB",
+    weaknessText: "\u7EB8\u9762\u5929\u8D4B\u5C45\u4E2D\u4E14\u57FA\u7840\u4F53\u80FD\u504F\u8584\uFF0C\u672B\u6BB5\u6389\u901F\u660E\u663E",
+    tierDelta: -0.51,
+    benchDelta: -0.18,
     attrBias: [1, 0, -2, 0, 0, 0, 0, 1, 0, 0, 0, 0],
     ageShift: 0,
     mentalRange: [5, 8],
@@ -984,8 +984,8 @@ var CLUB_PERSONAS = Object.freeze([
     defaultLane: "balanced",
     strengthText: "\u524D\u573A\u653B\u51FB\u7EC4\u5C04\u95E8\u4E0E\u76D8\u5E26\u4EAE\u773C\uFF0C\u6562\u4E8E\u5927\u5F00\u5927\u5408\u5BF9\u653B",
     weaknessText: "\u4E09\u4E2D\u536B\u62A2\u65AD\u4E0E\u8EAB\u4F53\u504F\u5F31\uFF0C\u540E\u573A\u6297\u538B\u5DEE",
-    tierDelta: -0.7,
-    benchDelta: -0.2,
+    tierDelta: -0.58,
+    benchDelta: -0.18,
     attrBias: [0, 1, 0, 0, 0, 1, 1, -1, -1, -1, 0, 0],
     ageShift: -1,
     mentalRange: [3, 7],
@@ -1013,8 +1013,8 @@ var CLUB_PERSONAS = Object.freeze([
     defaultLane: "balanced",
     strengthText: "\u4E94\u540E\u536B\u4F4E\u4F4D\u9632\u7EBF\u8EAB\u4F53\u4E0E\u5934\u7403\u5F3A\u608D\uFF0C\u4E2D\u950B\u5236\u7A7A\u7A81\u51FA",
     weaknessText: "\u6574\u4F53\u8DD1\u52A8\u4E0E\u5E26\u7403\u8F6C\u8EAB\u504F\u6162\uFF0C\u53CD\u51FB\u63A8\u8FDB\u70B9\u5355\u4E00",
-    tierDelta: -0.6,
-    benchDelta: -0.2,
+    tierDelta: -0.58,
+    benchDelta: -0.18,
     attrBias: [-1, -1, 0, -1, -1, -1, 0, 1, 1, 1, 2, 0],
     ageShift: 1,
     mentalRange: [6, 9],
@@ -1038,8 +1038,8 @@ var CLUB_PERSONAS = Object.freeze([
     defaultLane: "center",
     strengthText: "\u4E2D\u573A\u4F20\u63A5\u7403\u4E0E\u811A\u4E0B\u63A7\u5236\u7EC6\u817B\uFF0C\u9635\u5730\u7EC4\u7EC7\u6D41\u7545",
     weaknessText: "\u6574\u4F53\u8EAB\u4F53\u5BF9\u6297\u504F\u8F6F\uFF0C\u5934\u7403\u4E89\u9876\u5403\u4E8F",
-    tierDelta: -0.35,
-    benchDelta: -0.1,
+    tierDelta: -0.22,
+    benchDelta: -0.05,
     attrBias: [0, 0, 0, 1, 1, 1, 0, 0, -1, 1, -1, 0],
     ageShift: 1,
     mentalRange: [6, 9],
@@ -1056,10 +1056,10 @@ var CLUB_PERSONAS = Object.freeze([
     formation: 1,
     defaultOrder: "counter",
     defaultLane: "balanced",
-    strengthText: "\u961F\u5185\u62E5\u6709\u4E00\u540D\u901F\u5EA6\u7A81\u51FA\u950B\u7EBF\u6838\u5FC3\uFF0C\u8001\u5C06\u5E26\u65B0\u4EBA\u62FC\u640F",
+    strengthText: "\u4FDD\u7EA7\u8001\u5E05\u7CBE\u4E8E\u9632\u53CD\u5468\u65CB\uFF0C\u961F\u5185\u62E5\u6709\u4E00\u540D\u901F\u5EA6\u7A81\u51FA\u950B\u7EBF\u6838\u5FC3",
     weaknessText: "\u6574\u4F53\u677F\u51F3\u6700\u8584\u3001\u7ECF\u8D39\u6700\u7D27\uFF0C\u591A\u4F4D\u7F6E\u80FD\u529B\u504F\u4F4E",
-    tierDelta: -0.82,
-    benchDelta: -0.3,
+    tierDelta: -0.78,
+    benchDelta: -0.28,
     attrBias: [-1, -1, 0, -1, -1, -1, -1, 0, 0, 0, 0, -1],
     ageShift: 1,
     mentalRange: [4, 7],
@@ -1138,7 +1138,7 @@ function squadTop11Avg(sOrWorld, club2) {
 
 // src/game/coach/policy.js
 var levels = ["\u521D\u7EA7", "\u4E2D\u7EA7", "\u9AD8\u7EA7"], styles = ["\u5747\u8861", "\u8FDB\u653B", "\u4FDD\u5B88", "\u63A7\u7403", "\u53CD\u51FB", "\u6FC0\u8FDB"], preferences = ["possession", "wing", "defend", "possession", "counter", "attack"];
-var clubs = [[2, 3, 3], [1, 4, 1], [2, 1, 7], [0, 2, 9], [1, 0, 4], [2, 5, 6], [0, 1, 8], [1, 2, 5], [1, 3, 0], [0, 4, 1]], styleFormations = [[4, 1, 0], [7, 8, 0], [5, 9, 4], [3, 0, 2], [1, 2, 5], [6, 7, 3]];
+var clubs = [[2, 3, 3], [1, 4, 1], [1, 1, 7], [0, 2, 9], [1, 0, 4], [2, 5, 6], [0, 1, 8], [1, 2, 5], [1, 3, 0], [1, 4, 1]], styleFormations = [[4, 1, 0], [7, 8, 0], [5, 9, 4], [3, 0, 2], [1, 2, 5], [6, 7, 3]];
 function formationForStyle(style, variant = 0) {
   let list3 = styleFormations[style] || styleFormations[0];
   return list3[Math.abs(Math.floor(variant || 0)) % list3.length];
@@ -1217,7 +1217,7 @@ function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, 
   for (let c = 0; c < names.length; c++) {
     let boss = "coach-" + c, shirts = [], numbers = {}, persona = CLUB_PERSONAS[c] || CLUB_PERSONAS[0], strengthClub = strengthOrder[c], powerMeta = CLUB_PERSONAS[strengthClub] || persona;
     people[boss] = { id: boss, job: "coach", name: c === club2 ? coach.trim().slice(0, 18) || "\u6797\u6559\u7EC3" : ["\u987E\u950B", "\u848B\u6850", "\u9646\u5B81", "\u6C88\u6BC5", "\u90B1\u96E8", "\u5E84\u94ED", "\u5B8B\u51E1", "\u90ED\u777F", "\u6C6A\u6D69", "\u65B9\u54F2"][c], born: 1980 - c + "-01-01", nationality: "\u4E2D\u56FD", profile: profile(c), human: c === club2 }, contracts[boss] = { club: c, wageK: 0, job: "coach" };
-    let heatBase = classic ? [82, 76, 70, 66, 64, 60, 56, 54, 72, 52][c] ?? 60 : [86, 70, 84, 57, 67, 68, 54, 55, 72, 46][strengthClub] ?? 60, teamPersona = classic ? { tierKey: "classic", tierLabel: "\u5747\u8861\u7ECF\u5178", formation: 0, defaultOrder: "attack", defaultLane: "balanced", strengthText: "\u6CBF\u7528\u539F\u7248\u5747\u8861 16 \u4EBA\u540D\u5355\u6A21\u677F", weaknessText: "\u5404\u961F\u6574\u4F53\u5B9E\u529B\u63A5\u8FD1" } : { tierKey: powerMeta.tierKey, tierLabel: powerMeta.tierLabel, formation: persona.formation, defaultOrder: persona.defaultOrder, defaultLane: persona.defaultLane, strengthText: persona.strengthText, weaknessText: persona.weaknessText }, team2 = { id: c, name: names[c], boss, shirts, numbers, youth: [], balance: 3e4, ledger: [], staff: [], target: 5, operations: "normal", fanHeat: heatBase, boardFactor: 100, pool: 3e4, wageBill: 18e3, persona: teamPersona };
+    let heatBase = classic ? [82, 76, 70, 66, 64, 60, 56, 54, 72, 52][c] ?? 60 : [86, 72, 84, 58, 69, 66, 55, 57, 73, 46][strengthClub] ?? 60, teamPersona = classic ? { tierKey: "classic", tierLabel: "\u5747\u8861\u7ECF\u5178", formation: 0, defaultOrder: "attack", defaultLane: "balanced", strengthText: "\u6CBF\u7528\u539F\u7248\u5747\u8861 16 \u4EBA\u540D\u5355\u6A21\u677F", weaknessText: "\u5404\u961F\u6574\u4F53\u5B9E\u529B\u63A5\u8FD1" } : { tierKey: powerMeta.tierKey, tierLabel: powerMeta.tierLabel, formation: persona.formation, defaultOrder: persona.defaultOrder, defaultLane: persona.defaultLane, strengthText: persona.strengthText, weaknessText: persona.weaknessText }, team2 = { id: c, name: names[c], boss, shirts, numbers, youth: [], balance: 3e4, ledger: [], staff: [], target: 5, operations: "normal", fanHeat: heatBase, boardFactor: 100, pool: 3e4, wageBill: 18e3, persona: teamPersona };
     clubs2.push(team2);
     for (let n = 1; n <= 18; n++) {
       let reserve = n > 16, pd = personaPlayerData(c, strengthClub, n, mode, rng2, reserve), src = pd.src, { side, num, wageK: _legacyWage, age: _legacyAge, ...raw } = src, uid = reserve ? "reserve-" + c + "-" + n : src.entityId, birth = 2026 - pd.age;

@@ -225,7 +225,7 @@ function summarize(rows, round, minutes2 = 15) {
 }
 
 // src/game/coach/policy.js
-var levels = ["\u521D\u7EA7", "\u4E2D\u7EA7", "\u9AD8\u7EA7"], styles = ["\u5747\u8861", "\u8FDB\u653B", "\u4FDD\u5B88", "\u63A7\u7403", "\u53CD\u51FB", "\u6FC0\u8FDB"], preferences = ["possession", "wing", "defend", "possession", "counter", "attack"], reviewMinutes = [15, 10, 5], cooldown = [15, 10, 8], clubs = [[2, 3, 3], [1, 4, 1], [2, 1, 7], [0, 2, 9], [1, 0, 4], [2, 5, 6], [0, 1, 8], [1, 2, 5], [1, 3, 0], [0, 4, 1]];
+var levels = ["\u521D\u7EA7", "\u4E2D\u7EA7", "\u9AD8\u7EA7"], styles = ["\u5747\u8861", "\u8FDB\u653B", "\u4FDD\u5B88", "\u63A7\u7403", "\u53CD\u51FB", "\u6FC0\u8FDB"], preferences = ["possession", "wing", "defend", "possession", "counter", "attack"], reviewMinutes = [15, 10, 5], cooldown = [15, 10, 8], clubs = [[2, 3, 3], [1, 4, 1], [1, 1, 7], [0, 2, 9], [1, 0, 4], [2, 5, 6], [0, 1, 8], [1, 2, 5], [1, 3, 0], [1, 4, 1]];
 function profile(club) {
   let [level, style, preferredFormation] = clubs[club] || [2, 0, 0];
   return { level, style, preferredFormation };
