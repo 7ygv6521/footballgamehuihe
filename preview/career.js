@@ -1179,42 +1179,8 @@ var library = [
 ];
 
 // src/game/competition/stories.js
-var showBond = (x) => Math.max(-2, Math.min(2, Math.round((Number(x) - 50) / 20))) || 0, games = (s2, id2) => s2.stats[id2]?.games || 0;
+var showBond = (x) => Math.max(-2, Math.min(2, Math.round((Number(x) - 50) / 20))) || 0;
 var get = (s2, ids) => ids.map((id2) => s2.world.people[id2]);
-function prompt(s2, q, back, body) {
-  let row2 = library[q.index], i = back ? 3 : 0;
-  note(s2, "story-" + q.k + "-" + i, row2[i], body, [["a", row2[i + 1]], ["b", row2[i + 2]]], { story: "people", arc: q.k, uid: q.ids[0], back });
-}
-function revisit(s2, q) {
-  let [a, b] = get(s2, q.ids), t = club(s2), played = games(s2, a.id) - q.before, yes = q.first === "a", rng2 = random(s2, "ending/" + q.k), report = a.name + "\u5728\u8FD9\u6BB5\u65F6\u95F4\u51FA\u573A " + played + " \u6B21\u3002", line;
-  if (q.left) {
-    q.returnText = q.leftName + "\u5DF2\u7ECF\u79BB\u5F00\u4FF1\u4E50\u90E8\u3002\u8FD8\u8BB0\u5F97\u5F53\u65F6\u90A3\u6B21\u8C08\u8BDD\u5417\uFF1F\u7559\u4E0B\u7684\u4EBA\u60F3\u77E5\u9053\u4F60\u600E\u4E48\u60F3\u3002";
-    let survivor = q.ids.find((id2) => id2 !== q.left);
-    note(s2, "story-" + q.k + "-3", "\u7A7A\u51FA\u6765\u7684\u4F4D\u7F6E", q.returnText, [["a", "\u89E3\u91CA\u79BB\u961F\u539F\u56E0"], ["b", "\u8BA9\u7403\u5458\u76F4\u63A5\u7ADE\u4E89"]], { story: "people", arc: q.k, uid: survivor, back: !0 });
-    return;
-  }
-  if (q.k === 0)
-    line = played ? "\u8001\u961F\u5458" + b.name + "\u5728\u8D5B\u540E\u7559\u4E0B\u6765\uFF0C\u548C\u4ED6\u590D\u76D8\u4E86\u7B2C\u4E00\u811A\u89E6\u7403\u3002" : "\u4ED6\u8FD8\u6CA1\u6709\u7B49\u5230\u673A\u4F1A\u3002" + b.name + "\u628A\u6BD4\u8D5B\u7B14\u8BB0\u9012\u7ED9\u4E86\u4ED6\u3002", played && yes && (link(s2, a.id, b.id, 16, "\u7B2C\u4E00\u6B21\u4E00\u8D77\u590D\u76D8"), breakthrough(s2, a, s2.club, "\u5F97\u5230\u8001\u961F\u5458\u70B9\u62E8\u5E76\u5728\u6B63\u5F0F\u6BD4\u8D5B\u4E2D\u5B9E\u8DF5"));
-  else if (q.k === 1) {
-    if (line = yes ? played ? "\u4F60\u5151\u73B0\u4E86\u51FA\u573A\u627F\u8BFA\u3002" : "\u4F60\u6CA1\u6709\u5151\u73B0\u51FA\u573A\u627F\u8BFA\u3002" : "\u4F60\u5F53\u65F6\u6CA1\u6709\u627F\u8BFA\u51FA\u573A\u3002", yes && (link(s2, t.boss, a.id, played ? 10 : -17, line), !played))
-      for (let f of friends(s2, a.id)) rng2() < 0.68 && link(s2, t.boss, f.id, -5, "\u66FF" + a.name + "\u7684\u843D\u7A7A\u627F\u8BFA\u611F\u5230\u5931\u671B");
-    q.broken = yes && !played;
-  } else if (q.k === 2)
-    line = yes ? b.name + "\u8BF4\u4ED6\u6CA1\u6709\u542C\u5230\u81EA\u5DF1\u7684\u540D\u5B57\u3002" : "\u7403\u8FF7\u8BB0\u4F4F\u4E86\u8FD9\u5BF9\u642D\u6863\u3002";
-  else if (q.k === 3) {
-    let rest = played < 2, advice = t.staff[3], fit = t.staff[4], ok = rest || rng2() < 0.23 + 0.04 * (advice.level + fit.level);
-    line = (rest ? "\u4ED6\u5F97\u5230\u4E86\u4F11\u606F\u3002" : "\u4ED6\u7EE7\u7EED\u53C2\u52A0\u6BD4\u8D5B\u3002") + "\u961F\u533B" + advice.name + "\u548C\u4F53\u80FD\u6559\u7EC3" + fit.name + (ok ? "\u786E\u8BA4\u4ED6\u6062\u590D\u5F97\u4E0D\u9519\u3002" : "\u63D0\u9192\u4F60\uFF0C\u4ED6\u4ECD\u5F88\u75B2\u60EB\u3002"), s2.energy?.[a.id] && (s2.energy[a.id].value = Math.max(0, Math.min(100, s2.energy[a.id].value + (ok ? 6 : -5)))), memory(s2, a.id, line);
-  } else if (q.k === 4) {
-    let joined = t.shirts.includes(q.other);
-    line = joined ? "\u90A3\u4F4D\u8001\u670B\u53CB\u771F\u7684\u6765\u4E86\u3002" + b.name + "\u60F3\u77E5\u9053\u4F60\u5BF9\u81EA\u5DF1\u7684\u5B89\u6392\u3002" : "\u7A97\u53E3\u5DF2\u7ECF\u5173\u95ED\uFF0C\u4ED6\u63A8\u8350\u7684\u4EBA\u6CA1\u6709\u6765\u3002" + b.name + "\u677E\u4E86\u53E3\u6C14\u3002", joined && link(s2, a.id, q.other, 20, "\u91CD\u9022\u5728\u540C\u4E00\u5BB6\u4FF1\u4E50\u90E8");
-  } else line = (yes ? a : b).name + "\u95EE\uFF0C\u8C01\u6765\u66FF\u5168\u961F\u7559\u4E0B\u51E0\u53E5\u8BDD\uFF1F";
-  q.returnText = report + line, prompt(s2, q, !0, q.returnText);
-}
-function storyRound(s2, w) {
-  if (w.kind !== "league") return;
-  let r = w.round;
-  for (let q of s2.arcs) !q.done && q.due === r && revisit(s2, q);
-}
 function resolveStory(s2, m, key2) {
   let q = s2.arcs.find((x) => x.k === m.arc);
   if (!q || q.done) return !1;
@@ -1230,6 +1196,47 @@ function resolveStory(s2, m, key2) {
     link(s2, coach, a.id, q.k === 1 ? yes ? 2 : -3 : favor ? 6 : -2, label2), q.k !== 1 && link(s2, coach, b.id, favor ? -2 : 5, label2), q.k === 4 && q.other && s2.world.people[q.other] && link(s2, a.id, q.other, 16, "\u4E00\u8D77\u8E22\u8FC7\u7403\u7684\u8001\u670B\u53CB");
   }
   return m.resolution = "\u4E0E\u4F60\u7684\u5173\u7CFB\u3000" + a.name + " " + showBond(bond(s2, coach, a.id)) + "\u3000" + b.name + " " + showBond(bond(s2, coach, b.id)) + "\u3002\u4E24\u4EBA\u4E4B\u95F4 " + showBond(bond(s2, a.id, b.id)) + "\u3002", eventLog(s2, s2.club, "\u66F4\u8863\u5BA4", a.id, m.title + " \xB7 " + label2), !0;
+}
+
+// src/game/competition/reports.js
+var validShirt = (n) => Number.isInteger(n) && n >= 1 && n <= 99;
+function enterStats(s2, f, result) {
+  for (let [c, rows] of Object.entries(result.appearances || {}))
+    if ([f.home, f.away].includes(+c))
+      for (let [key2, [goals, assists, shirtOnDay]] of Object.entries(rows)) {
+        let uid = personId(s2, +c, key2);
+        if (!uid) continue;
+        let no = validShirt(shirtOnDay) ? shirtOnDay : shirtOf(s2, +c, uid) || Number(key2) || 1, row2 = s2.stats[uid] ??= { games: 0, goals: 0, assists: 0, teams: {} }, stint = row2.teams[c] ??= { games: 0, goals: 0, assists: 0, no };
+        stint.no = no;
+        for (let item of [row2, stint])
+          item.games++, item.goals += goals, item.assists += assists;
+      }
+}
+function archive(s2, rows, champion) {
+  let stats = Object.entries(s2.stats).flatMap(([id2, v]) => Object.entries(v.teams).map(([c, t]) => [id2, +c, t.no, t.games, t.goals, t.assists])), matches = s2.weeks.flatMap((w) => w.games.filter((g) => g.result).map((g) => [g.id, g.home, g.away, g.result.home, g.result.away, g.result.penaltyWinner ?? null]));
+  return {
+    season: s2.season,
+    rank: rows.findIndex((t) => t.club === s2.club) + 1,
+    league: rows[0].club,
+    cup: champion,
+    best: s2.best,
+    table: rows,
+    matches,
+    stats,
+    news: s2.news.filter((n) => n.c === s2.club),
+    decisions: s2.inbox.filter((m) => m.answer).map((m) => [m.title, m.answer]),
+    coaches: s2.world.clubs.map((t) => s2.world.changes?.find((e) => e.season === s2.season && e.c === t.id)?.prior || t.boss),
+    balances: s2.world.clubs.map((t) => t.balance)
+  };
+}
+function matchDiagnosis(s2, f, clubId = s2.club) {
+  if (!f?.result || !f.report) return { lines: [], pills: [] };
+  let idx = f.home === clubId ? 0 : f.away === clubId ? 1 : -1;
+  if (idx < 0) return { lines: [], pills: [] };
+  let oppIdx = 1 - idx, gf = idx === 0 ? f.result.home : f.result.away, ga = idx === 0 ? f.result.away : f.result.home, c = f.report.counts?.[idx] || [0, 0, 0], oc = f.report.counts?.[oppIdx] || [0, 0, 0], m = f.report.metrics?.[idx] || null, shots = c[0] || 0, passes = c[2] || 0, oppShots = oc[0] || 0, [onTarget, passOk, tired, cold, hot, subs] = m || [0, 0, 0, 0, 0, 0], passPct = passes > 0 && m ? Math.round(passOk * 100 / passes) : null, h2Conceded = (f.report.goals || []).filter(([r, side]) => r > 40 && side !== clubId).length, lines = [];
+  m && tired >= 3 && h2Conceded >= 1 ? lines.push(`\u4E0B\u534A\u573A\u4F53\u80FD\u5403\u7D27\uFF08\u7EC8\u573A ${tired} \u4EBA\u4F53\u80FD \u226445%\uFF09\uFF0C40 \u56DE\u5408\u540E\u4E22\u4E86 ${h2Conceded} \u7403\uFF1B\u5EFA\u8BAE\u4E0B\u8F6E\u9002\u5EA6\u8F6E\u6362\u6216\u66F4\u65E9\u6362\u4EBA\u3002`) : m && tired >= 4 && lines.push(`\u5168\u961F\u6D88\u8017\u504F\u5927\uFF08\u7EC8\u573A ${tired} \u4EBA\u4F53\u80FD \u226445%\uFF09\uFF0C\u4E0B\u8F6E\u6CE8\u610F\u68C0\u67E5\u4F53\u80FD\u4E0E\u66FF\u8865\u8F6E\u6362\u3002`), shots >= 9 && gf <= 1 && shots >= oppShots + 3 ? lines.push(`\u573A\u9762\u5360\u4F18\u4F46\u8F6C\u5316\u504F\u4F4E\uFF08${shots} \u6B21\u5C04\u95E8\u4EC5\u8FDB ${gf} \u7403${m ? `\uFF0C\u5C04\u6B63 ${onTarget} \u6B21` : ""}\uFF09\uFF0C\u53EF\u8C03\u6574\u8FDB\u653B\u65B9\u5411\u6216\u542F\u7528\u5C04\u95E8/\u7CBE\u795E\u66F4\u9AD8\u7684\u524D\u950B\u3002`) : oppShots >= shots + 5 && ga >= 2 && lines.push(`\u9632\u7EBF\u627F\u538B\u8FC7\u91CD\uFF08\u88AB\u5BF9\u624B\u8F70\u51FA ${oppShots} \u811A\u5C04\u95E8\u3001\u4E22 ${ga} \u7403\uFF09\uFF0C\u5EFA\u8BAE\u6539\u7A33\u5B88/\u53CD\u51FB\u9635\u578B\u6216\u8865\u5F3A\u9632\u5B88\u4F4D\u3002`), m && cold >= 2 && gf <= ga && lines.length < 2 ? lines.push(`\u7EC8\u573A\u6709 ${cold} \u540D\u573A\u4E0A\u7403\u5458\u72B6\u6001\u4F4E\u8FF7\uFF08\u2193/\u2193\u2193\uFF09\uFF0C\u9006\u98CE\u4E0B\u6267\u884C\u6253\u6298\uFF0C\u9047\u5F3A\u654C\u5EFA\u8BAE\u591A\u7528\u9AD8\u7CBE\u795E\u7403\u5458\u6216\u534A\u573A\u53CA\u65F6\u6362\u4EBA\u3002`) : m && hot >= 2 && gf > ga && lines.length < 2 && lines.push(`\u5168\u961F\u58EB\u6C14\u5728\u7EBF\uFF08${hot} \u4EBA\u72B6\u6001\u706B\u70ED \u2191/\u2191\u2191\uFF09\uFF0C\u4E58\u52BF\u8FDE\u80DC\u66F4\u5BB9\u6613\u628A\u4E3B\u529B\u72B6\u6001\u5EF6\u7EED\u5230\u4E0B\u8F6E\u3002`), lines.length || (passPct !== null && passes >= 12 && passPct < 65 ? lines.push(`\u51FA\u7403\u53D7\u963B\uFF08\u4F20\u7403\u6210\u529F\u7387\u4EC5 ${passPct}%\uFF09\uFF0C\u5EFA\u8BAE\u964D\u4F4E\u5192\u9669\u5EA6\u6216\u8C03\u6574\u8FDB\u653B\u901A\u9053\u907F\u5F00\u5BF9\u624B\u5F3A\u4FA7\u3002`) : gf > ga ? lines.push(`\u653B\u9632\u8282\u594F\u628A\u63A7\u7A33\u5065\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u4FDD\u6301\u5F53\u524D\u9635\u578B\u6846\u67B6\u5373\u53EF\u3002`) : gf === ga ? lines.push(`\u53CC\u65B9\u52BF\u5747\u529B\u654C\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u5FAE\u8C03\u8FB9\u8DEF\u4E3B\u653B\u6216\u4E0B\u534A\u573A\u51B2\u523A\u6362\u4EBA\u6709\u671B\u7834\u5C40\u3002`) : lines.push(`\u6574\u4F53\u673A\u4F1A\u7565\u5904\u4E0B\u98CE\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u8D5B\u524D\u53EF\u9488\u5BF9\u5BF9\u624B\u5F31\u4FA7\u8C03\u6574\u9635\u578B\u4E0E\u6218\u672F\u6307\u4EE4\u3002`)), m && subs === 0 && tired >= 2 && lines.length < 2 && lines.push("\u672C\u573A\u672A\u52A8\u7528\u6362\u4EBA\u540D\u989D\uFF0C\u4F53\u80FD\u4E0B\u6ED1\u9636\u6BB5\u53EF\u5584\u7528 5 \u4E2A\u6362\u4EBA\u540D\u989D\u63D0\u901F\u3002");
+  let pills = [m ? `\u5C04\u95E8 ${shots}\uFF08\u6B63 ${onTarget}\uFF09` : `\u5C04\u95E8 ${shots}`];
+  return passPct !== null && pills.push(`\u4F20\u7403 ${passPct}%`), m && (pills.push(`\u6362\u4EBA ${subs}`), tired > 0 && pills.push(`\u75B2\u60EB ${tired}\u4EBA`), cold > 0 && pills.push(`\u4F4E\u8FF7 ${cold}\u4EBA`)), { lines: lines.slice(0, 2), pills };
 }
 
 // src/game/competition/calendar.js
@@ -1338,8 +1345,8 @@ function afterGame(s2, w, f, table3, next2) {
     c === f.home && pay2(t, s2.day, "\u4E3B\u573A\u95E8\u7968", 970), w.kind === "league" ? (pay2(t, s2.day, "\u8054\u8D5B\u5206\u6210", 1360), pay2(t, s2.day, "\u7403\u5458\u5468\u85AA", -wages(s2, t)), t.sponsor === "wins" && win && pay2(t, s2.day, "\u80DC\u573A\u8D5E\u52A9", 350)) : (win || r.penaltyWinner === c) && pay2(t, s2.day, "\u676F\u8D5B\u5956\u91D1", 300 * (w.round + 1));
   }
   if ([f.home, f.away].includes(self)) {
-    let teams = s2.world.clubs, details = teams[f.home].name + " " + r.home + "\u2013" + r.away + " " + teams[f.away].name + (r.penalties ? "\uFF08\u70B9\u7403 " + r.penalties.join("\u2013") + "\uFF09" : ""), bans = Object.keys(r.cards?.[self] || {}).filter((uid) => banById(s2, w.kind, uid)).map((uid) => s2.world.people[uid]?.name || uid);
-    message(s2, f.id, w.kind === "league" ? "\u8054\u8D5B\u7B2C " + w.round + " \u8F6E" : "\u676F\u8D5B\u6218\u62A5", details + (bans.length ? "\u3002\u4E0B\u573A\u540C\u9879\u8D5B\u4E8B\u505C\u8D5B\u3000" + bans.join("\u3001") : ""));
+    let teams = s2.world.clubs, details = teams[f.home].name + " " + r.home + "\u2013" + r.away + " " + teams[f.away].name + (r.penalties ? "\uFF08\u70B9\u7403 " + r.penalties.join("\u2013") + "\uFF09" : ""), bans = Object.keys(r.cards?.[self] || {}).filter((uid) => banById(s2, w.kind, uid)).map((uid) => s2.world.people[uid]?.name || uid), diag = matchDiagnosis(s2, f, self), diagLine = diag.lines[0] ? " \u8D5B\u540E\u8BCA\u65AD\uFF1A" + diag.lines[0] : "";
+    message(s2, f.id, w.kind === "league" ? "\u8054\u8D5B\u7B2C " + w.round + " \u8F6E" : "\u676F\u8D5B\u6218\u62A5", details + (bans.length ? "\u3002\u4E0B\u573A\u540C\u9879\u8D5B\u4E8B\u505C\u8D5B\u3000" + bans.join("\u3001") : "") + diagLine);
   }
   if (w.games.every((g) => g.away === null || g.result)) {
     if (w.kind === "league" && w.round === 18) {
@@ -2758,6 +2765,21 @@ function onClubSignedPlayer(L, s2, uid) {
     eventId: goal.eventId
   })), ev && (ev.follow = `\u5DF2\u8865\u8FDB${goal.posLabel}\u65B0\u63F4 ${p.name}\uFF0C\u5151\u73B0\u5F15\u63F4\u627F\u8BFA\uFF01`, ev.followDay = Math.max(0, s2.day), addMech(ev, `\u5DF2\u8865\u5F3A${goal.posLabel}\uFF1A${p.name}`, "good"), L.badges.includes(ev.id) || L.badges.push(ev.id)), L.recruitGoal = null, !0;
 }
+function onClubDepartedPlayer(L, s2, uid) {
+  if (!L || !uid) return !1;
+  let touched = !1, name = L.people[uid]?.name || pName(s2, uid);
+  for (let ag of L.agendas || [])
+    if (!ag.done && (ag.a === uid || ag.b === uid)) {
+      ag.done = !0, touched = !0;
+      let ev = L.history[ag.stage1EventId - 1];
+      ev && !ev.follow && (ev.follow = `${name}\u5DF2\u79BB\u961F\uFF0C\u7EA6\u5B9A\u7EC8\u6B62\u3002`, ev.followDay = Math.max(0, s2.day), L.badges.includes(ev.id) || L.badges.push(ev.id));
+    }
+  if (L.outForMatch && L.outForMatch[uid] && (delete L.outForMatch[uid], touched = !0), L.people[uid]?.out && (delete L.people[uid].out, touched = !0), L.recruitGoal && !L.recruitGoal.fulfilled && L.recruitGoal.askedBy === uid) {
+    let ev = L.history[L.recruitGoal.eventId - 1];
+    ev && !ev.follow && (ev.follow = `${name}\u5DF2\u79BB\u961F\uFF0C\u8865\u5F3A${L.recruitGoal.posLabel}\u627F\u8BFA\u7EC8\u6B62\u3002`, ev.followDay = Math.max(0, s2.day), L.badges.includes(ev.id) || L.badges.push(ev.id)), L.recruitGoal = null, touched = !0;
+  }
+  return Array.isArray(L.queue) && L.queue.some((e) => e.a === uid) && (L.queue = L.queue.filter((e) => e.a !== uid), touched = !0), touched;
+}
 function endSeasonLife(L, s2) {
   for (let ag of L.agendas || [])
     if (!ag.done) {
@@ -4040,6 +4062,10 @@ function onPlayerSigned(s2, uid) {
   let L = s2.life;
   return !L || L.v !== 2 || !uid ? !1 : onClubSignedPlayer(L, s2, uid);
 }
+function onPlayerDeparted(s2, uid) {
+  let L = s2.life;
+  return !L || L.v !== 2 || !uid ? !1 : onClubDepartedPlayer(L, s2, uid);
+}
 function chapters(s2, w, rows) {
   let L = s2.life;
   if (!L || L.v !== 2 || s2.trialLife) return;
@@ -4088,38 +4114,6 @@ function validateLife(s2) {
     if (L.queue.some((e) => !Array.isArray(e.choices) || !e.choices.length))
       throw Error("\u5F85\u51B3\u4E8B\u4EF6\u4E0D\u5B8C\u6574");
   }
-}
-
-// src/game/competition/reports.js
-var validShirt = (n) => Number.isInteger(n) && n >= 1 && n <= 99;
-function enterStats(s2, f, result) {
-  for (let [c, rows] of Object.entries(result.appearances || {}))
-    if ([f.home, f.away].includes(+c))
-      for (let [key2, [goals, assists, shirtOnDay]] of Object.entries(rows)) {
-        let uid = personId(s2, +c, key2);
-        if (!uid) continue;
-        let no = validShirt(shirtOnDay) ? shirtOnDay : shirtOf(s2, +c, uid) || Number(key2) || 1, row2 = s2.stats[uid] ??= { games: 0, goals: 0, assists: 0, teams: {} }, stint = row2.teams[c] ??= { games: 0, goals: 0, assists: 0, no };
-        stint.no = no;
-        for (let item of [row2, stint])
-          item.games++, item.goals += goals, item.assists += assists;
-      }
-}
-function archive(s2, rows, champion) {
-  let stats = Object.entries(s2.stats).flatMap(([id2, v]) => Object.entries(v.teams).map(([c, t]) => [id2, +c, t.no, t.games, t.goals, t.assists])), matches = s2.weeks.flatMap((w) => w.games.filter((g) => g.result).map((g) => [g.id, g.home, g.away, g.result.home, g.result.away, g.result.penaltyWinner ?? null]));
-  return {
-    season: s2.season,
-    rank: rows.findIndex((t) => t.club === s2.club) + 1,
-    league: rows[0].club,
-    cup: champion,
-    best: s2.best,
-    table: rows,
-    matches,
-    stats,
-    news: s2.news.filter((n) => n.c === s2.club),
-    decisions: s2.inbox.filter((m) => m.answer).map((m) => [m.title, m.answer]),
-    coaches: s2.world.clubs.map((t) => s2.world.changes?.find((e) => e.season === s2.season && e.c === t.id)?.prior || t.boss),
-    balances: s2.world.clubs.map((t) => t.balance)
-  };
 }
 
 // src/game/competition/schedule.js
@@ -4260,11 +4254,11 @@ function recordResult(s2, id2, result) {
       uid && Number.isFinite(value) && ((s2.energy ??= {})[uid] = { day: matchDay(w), value: Math.max(0, Math.min(100, value)) });
     }
   if (matchResult.report) {
-    let { goals, counts } = matchResult.report;
+    let { goals, counts, metrics } = matchResult.report;
     f.report = { counts, goals: goals.map(([r, c, uidOrNum, a, b, kind, shirtOrActor]) => {
       let uid = typeof uidOrNum == "string" && s2.world.people[uidOrNum] ? uidOrNum : uidOrNum ? personId(s2, shirtOrActor, uidOrNum) : null, shirt = Number.isInteger(shirtOrActor) && shirtOrActor >= 1 && shirtOrActor <= 99 ? shirtOrActor : uid ? shirtOf(s2, c, uid) : null;
       return [r, c, uid, a, b, kind, shirt];
-    }) }, delete matchResult.report;
+    }), ...metrics ? { metrics } : {} }, delete matchResult.report;
   }
   f.result = matchResult, f.lineups = {};
   for (let c of [f.home, f.away])
@@ -4277,7 +4271,7 @@ function recordResult(s2, id2, result) {
     next2.games = [];
     for (let i = 0; i < entrants.length; i += 2) next2.games.push({ id: "cup-" + next2.round + "-" + i / 2, home: entrants[i], away: entrants[i + 1], result: null });
   }
-  return noteMatch(s2, w, f), w.kind === "league" && w.round === 18 && w.games.every((g) => g.result) && closeLeague(s2), w.kind === "cup" && w.round === 3 && closeCup(s2), finishFixture(s2, w, f), afterGame(s2, w, f, table, currentWeek(s2)), currentWeek(s2) !== w && (restoreCover(s2, w), closeRound(s2, w), storyRound(s2, w, table(s2)), chapters(s2, w, table(s2))), currentWeek(s2) || (endLifeYear(s2), seasonEnd(s2, table(s2))), !0;
+  return noteMatch(s2, w, f), w.kind === "league" && w.round === 18 && w.games.every((g) => g.result) && closeLeague(s2), w.kind === "cup" && w.round === 3 && closeCup(s2), finishFixture(s2, w, f), afterGame(s2, w, f, table, currentWeek(s2)), currentWeek(s2) !== w && (restoreCover(s2, w), closeRound(s2, w), chapters(s2, w, table(s2))), currentWeek(s2) || (endLifeYear(s2), seasonEnd(s2, table(s2))), !0;
 }
 function noteMatch(s2, w, f) {
   if (!f.result || ![f.home, f.away].includes(s2.club)) return;
@@ -4465,6 +4459,7 @@ function request(s2, action, id2, points = 0, out = "") {
   function end(detail, cost2 = 0, ok = !1) {
     if (row2.detail = detail, row2.ok = ok, row2.amount = cost2, cost2 && (t.spent += cost2, pay(t, s2.day, row2.title, -cost2)), ok && ["sell", "buy"].includes(action)) {
       let leaving = action === "buy" ? out : id2;
+      onPlayerDeparted(s2, leaving);
       for (let arc of s2.arcs.filter((q2) => !q2.done && q2.ids.includes(leaving)))
         arc.left = leaving, arc.leftName = w.people[leaving].name, memory(s2, leaving, "\u8F6C\u4F1A\u6253\u65AD\u4E86\u5F53\u65F6\u7684\u7EA6\u5B9A");
     }
@@ -4974,14 +4969,14 @@ function desk(s2) {
 }
 function gameNotes(s2, f) {
   if (!f.lineups) return "";
-  let report = f.report, plays = report ? '<div class="plays">' + ["\u5C04\u95E8", "\u5E26\u7403", "\u4F20\u7403"].map((name, i) => {
+  let report = f.report, diag = [f.home, f.away].includes(s2.club) ? matchDiagnosis(s2, f, s2.club) : { lines: [], pills: [] }, diagHtml = diag.lines.length ? '<div class="match-diag"><small>\u6218\u672F\u8BCA\u65AD</small>' + diag.lines.map((l) => "<p>" + esc(l) + "</p>").join("") + (diag.pills.length ? '<div class="diag-pills">' + diag.pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") + "</div>" : "", plays = report ? '<div class="plays">' + ["\u5C04\u95E8", "\u5E26\u7403", "\u4F20\u7403"].map((name, i) => {
     let a = report.counts[0][i], b = report.counts[1][i];
     return "<div><span>" + a + "</span><small>" + name + "\u52A8\u4F5C</small><span>" + b + "</span></div>";
   }).join("") + "</div>" + report.goals.map(([r, c, id2, a, b, kind, shirt]) => '<div class="goal-line"><small>\u7B2C ' + r + " \u56DE\u5408</small><b>" + a + " \u2013 " + b + "</b><span>" + CLUBS[c] + "\u3000" + (id2 ? (shirt ? shirt + "\u53F7 " : "") + reportLink(s2, id2) + (kind === "own" ? " \u4E4C\u9F99" : "") : "\u672A\u8BB0\u5F55\u5F97\u5206\u8005") + "</span></div>").join("") : "", legacy = report ? "" : [f.home, f.away].map((c) => {
     let missing = (f.home === c ? f.result.home : f.result.away) - (f.lineups[c] || []).reduce((a, l) => a + l[1], 0);
     return missing > 0 ? "<small>" + CLUBS[c] + " \xB7 \u65E7\u8BB0\u5F55\u6709 " + missing + " \u7403\u672A\u5F52\u5165\u4E2A\u4EBA\u7EDF\u8BA1</small>" : "";
   }).join("");
-  return plays + legacy + [f.home, f.away].map((c) => {
+  return diagHtml + plays + legacy + [f.home, f.away].map((c) => {
     let players = f.lineups[c] || [];
     if (!players.length) return "";
     let lines = players.filter(([, g, a]) => g || a).map(([id2, g, a, shirt]) => (shirt ? shirt + "\u53F7 " : "") + peopleName(s2, id2) + (g ? " " + g + "\u7403" : "") + (a ? " " + a + "\u52A9" : ""));
@@ -5087,8 +5082,8 @@ function warm(s2, w, token = null) {
   for (let i = 0; i < lanes2; i++) lane().catch(() => {
   });
 }
-function takeWarm(s2, w, games2) {
-  return work && (work.open.length = 0), games2.map((f) => cached(s2, f, w) || eligible(s2, f) && work?.pending.get(f.id) || null);
+function takeWarm(s2, w, games) {
+  return work && (work.open.length = 0), games.map((f) => cached(s2, f, w) || eligible(s2, f) && work?.pending.get(f.id) || null);
 }
 typeof window < "u" && window.addEventListener("pagehide", cancelWarm);
 
@@ -5112,7 +5107,7 @@ function validateSeason(s2) {
         let win = (f) => f.away === null ? f.home : f.result.home === f.result.away ? f.result.penaltyWinner : f.result.home > f.result.away ? f.home : f.away;
         assert(g.home === win(prior[2 * j]) && g.away === win(prior[2 * j + 1]), "\u676F\u8D5B\u664B\u7EA7");
       }
-      if (g.report && (assert(g.report.counts?.length === 2 && g.report.counts.every((a) => a.length === 3 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u52A8\u4F5C"), assert(list2(g.report.goals) && g.report.goals.every(([r, c, id2, a, b, , shirt]) => int(r, 0, 300) && [g.home, g.away].includes(c) && (!id2 || validID(id2)) && int(a, 0, 500) && int(b, 0, 500) && (shirt == null || int(shirt, 1, 99))), "\u8FDB\u7403\u65F6\u95F4\u7EBF")), g.lineups) for (let c of [g.home, g.away]) assert(list2(g.lineups[c]) && g.lineups[c].every((v) => list2(v) && validID(v[0]) && int(v[1], 0, 500) && int(v[2], 0, 500) && (v[3] == null || int(v[3], 1, 99))), "\u51FA\u573A\u8BB0\u5F55");
+      if (g.report && (assert(g.report.counts?.length === 2 && g.report.counts.every((a) => a.length === 3 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u52A8\u4F5C"), assert(list2(g.report.goals) && g.report.goals.every(([r, c, id2, a, b, , shirt]) => int(r, 0, 300) && [g.home, g.away].includes(c) && (!id2 || validID(id2)) && int(a, 0, 500) && int(b, 0, 500) && (shirt == null || int(shirt, 1, 99))), "\u8FDB\u7403\u65F6\u95F4\u7EBF"), assert(g.report.metrics == null || g.report.metrics.length === 2 && g.report.metrics.every((a) => a.length === 6 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u8BCA\u65AD")), g.lineups) for (let c of [g.home, g.away]) assert(list2(g.lineups[c]) && g.lineups[c].every((v) => list2(v) && validID(v[0]) && int(v[1], 0, 500) && int(v[2], 0, 500) && (v[3] == null || int(v[3], 1, 99))), "\u51FA\u573A\u8BB0\u5F55");
     }
     open ||= w.games.some((g) => g.away !== null && !g.result), cup && (prior = w.games);
   }
@@ -5358,8 +5353,8 @@ function mail(s2, short, only = !1) {
   return s2.draft.active ? "<p>\u8BF7\u5148\u8865\u9F50\u6CE8\u518C\u540D\u5355\u3002</p>" + nextAction(s2) : [...s2.inbox].sort((a, b) => +!!(b.choices && !b.answer) - +!!(a.choices && !a.answer)).slice(0, only ? 1 : short ? 3 : void 0).map((m) => "<article><small>" + dateLabel(s2, m.day) + "</small><h4>" + esc(m.title) + "</h4><p>" + esc(m.body) + "</p>" + (m.arc != null ? scene(s2, m) : "") + (m.arc == null && m.uid && s2.world.clubs[s2.club].shirts.includes(m.uid) ? btn("profile/" + m.uid, "\u67E5\u770B\u7403\u5458", "link") : "") + (m.answer ? "<strong>\u5DF2\u9009\u62E9\u3000" + esc(m.answer) + "</strong>" + (m.resolution ? "<p>" + esc(m.resolution) + "</p>" : "") : m.choices && m !== waiting(s2) ? "<small>\u8BF7\u5148\u5904\u7406\u4E0A\u65B9\u7684\u51B3\u5B9A</small>" : m.choices ? '<div class="actions">' + m.choices.map(([k, t]) => btn("answer/" + m.id + "/" + k, esc(t))).join("") + "</div>" : "") + "</article>").join("") || "<p>\u6682\u65E0\u6D88\u606F</p>";
 }
 function home2(s2) {
-  let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], rows = table(s2), rank = rows.findIndex((r) => r.club === s2.club), action = s2.prepared === w?.kind + "-" + w?.round, headline = w ? '<div class="line"><small>' + label(w) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u8C03\u6574\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E</small><h2>\u8054\u8D5B\u7B2C " + (rank + 1) + " \u540D</h2><p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[rows[0].club] + "\u3000 /\u3000 \u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + nextAction(s2), games2 = s2.weeks.flatMap((w2) => w2.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse();
-  return '<div class="metrics">' + [["\u8054\u8D5B\u6392\u540D", rows[rank].played ? rank + 1 + " / 10" : "\u672A\u8D5B"], ["\u8054\u8D5B\u79EF\u5206", rows[rank].pts], ["\u8D5B\u5B63\u76EE\u6807", "\u524D " + t.target + " \u540D"], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + '</div><div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games2.length ? games2.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
+  let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], rows = table(s2), rank = rows.findIndex((r) => r.club === s2.club), action = s2.prepared === w?.kind + "-" + w?.round, headline = w ? '<div class="line"><small>' + label(w) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u8C03\u6574\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E</small><h2>\u8054\u8D5B\u7B2C " + (rank + 1) + " \u540D</h2><p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[rows[0].club] + "\u3000 /\u3000 \u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + nextAction(s2), games = s2.weeks.flatMap((w2) => w2.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse(), lastDiag = games[0] ? matchDiagnosis(s2, games[0], s2.club) : { lines: [], pills: [] }, diagCard = lastDiag.lines.length ? '<div class="match-diag"><small>\u4E0A\u573A\u6218\u672F\u8BCA\u65AD \xB7 ' + CLUBS[games[0].home] + " " + score(games[0]) + " " + CLUBS[games[0].away] + "</small>" + lastDiag.lines.map((l) => "<p>" + esc(l) + "</p>").join("") + (lastDiag.pills.length ? '<div class="diag-pills">' + lastDiag.pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") + "</div>" : "";
+  return '<div class="metrics">' + [["\u8054\u8D5B\u6392\u540D", rows[rank].played ? rank + 1 + " / 10" : "\u672A\u8D5B"], ["\u8054\u8D5B\u79EF\u5206", rows[rank].pts], ["\u8D5B\u5B63\u76EE\u6807", "\u524D " + t.target + " \u540D"], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + '</div><div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games.length ? diagCard + games.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
 }
 function tactics(s2, state) {
   let w = currentWeek(s2), t = s2.world.clubs[s2.club], people = s2.world.people, hasMatchday = !!(w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round), mode = hasMatchday && state?.lineupMode !== "plan" ? "matchday" : "plan", p = mode === "matchday" ? s2.matchday : s2.plan, formation = PLAYER_DATA.formations[p.formation], covers = mode === "matchday" ? (s2.cover || []).filter((x) => x.c === s2.club).map((x) => x.uid) : [], pool = [...t.shirts, ...covers].sort((a, b) => (shirtOf(s2, s2.club, a) || 99) - (shirtOf(s2, s2.club, b) || 99)), roster3 = p.starters.map((uid, i) => {
@@ -5479,13 +5474,13 @@ async function run(fn) {
 async function simulate() {
   let w = currentWeek(s);
   if (!w || waiting(s) || s.prepared !== w.kind + "-" + w.round || mine(s, w) && !confirm("\u672C\u573A\u7531\u52A9\u6559\u6309\u5F53\u524D\u9635\u5BB9\u548C\u6218\u672F\u5E26\u961F\uFF0C\u7ED3\u675F\u540E\u81EA\u52A8\u4FDD\u5B58\u3002\u7EE7\u7EED\uFF1F")) return;
-  let games2 = w.games.filter((f) => f.away !== null && !f.result), start = structuredClone(s);
+  let games = w.games.filter((f) => f.away !== null && !f.result), start = structuredClone(s);
   start.life && (start.life = { people: Object.fromEntries(Object.entries(start.life.people).filter(([, p]) => p.out).map(([id2, p]) => [id2, { out: p.out }])) }), start.history = [], start.inbox = [], start.stats = {}, stop = !1;
   let cursor = 0, done = 0, failed = null, queue = Promise.resolve();
-  games2.sort((a, b) => Number([b.home, b.away].includes(s.club)) - Number([a.home, a.away].includes(s.club)));
-  let supplied = takeWarm(start, w, games2), box = document.createElement("div");
-  box.className = "working", box.innerHTML = '<div><small>\u6BD4\u8D5B\u65E5</small><h3></h3><progress max="' + games2.length + '"></progress><p>\u6BCF\u573A\u72EC\u7ACB\u4FDD\u5B58\uFF0C\u505C\u6B62\u540E\u53EF\u7EE7\u7EED\u3002</p><button>\u672C\u573A\u7ED3\u675F\u540E\u505C\u6B62</button> <button class="browse">\u8FB9\u7B49\u8FB9\u67E5\u770B\u7403\u961F</button></div>';
-  let lines = games2.map((f) => {
+  games.sort((a, b) => Number([b.home, b.away].includes(s.club)) - Number([a.home, a.away].includes(s.club)));
+  let supplied = takeWarm(start, w, games), box = document.createElement("div");
+  box.className = "working", box.innerHTML = '<div><small>\u6BD4\u8D5B\u65E5</small><h3></h3><progress max="' + games.length + '"></progress><p>\u6BCF\u573A\u72EC\u7ACB\u4FDD\u5B58\uFF0C\u505C\u6B62\u540E\u53EF\u7EE7\u7EED\u3002</p><button>\u672C\u573A\u7ED3\u675F\u540E\u505C\u6B62</button> <button class="browse">\u8FB9\u7B49\u8FB9\u67E5\u770B\u7403\u961F</button></div>';
+  let lines = games.map((f) => {
     let item = document.createElement("div");
     item.className = "live-line";
     for (let text of [CLUBS[f.home], "\u5F85\u8D5B", CLUBS[f.away]]) {
@@ -5502,14 +5497,14 @@ async function simulate() {
     browsing = !browsing, box.classList.toggle("small", browsing), toggle.textContent = browsing ? "\u67E5\u770B\u8D5B\u51B5" : "\u8FB9\u7B49\u8FB9\u67E5\u770B\u7403\u961F", browsing && (tab = "team", render(), window.scrollTo(0, 0));
   };
   function progress() {
-    box.querySelector("h3").textContent = "\u6B63\u5728\u6F14\u7B97\u3000" + done + " / " + games2.length, box.querySelector("progress").value = done;
+    box.querySelector("h3").textContent = "\u6B63\u5728\u6F14\u7B97\u3000" + done + " / " + games.length, box.querySelector("progress").value = done;
   }
   progress();
   async function lane() {
     let worker;
     try {
-      for (; !stop && !failed && cursor < games2.length; ) {
-        let i = cursor++, fixture = games2[i];
+      for (; !stop && !failed && cursor < games.length; ) {
+        let i = cursor++, fixture = games[i];
         lines[i].textContent = supplied[i]?.then ? "\u6F14\u7B97\u4E2D" : supplied[i] ? "\u540C\u6B65\u4E2D" : "\u6BD4\u8D5B\u4E2D";
         let result = await supplied[i] || await solve(worker ??= new Worker("./career-worker.js"), start, w, fixture);
         queue = queue.then(() => commit((live) => {
@@ -5522,7 +5517,7 @@ async function simulate() {
       worker?.terminate();
     }
   }
-  let concurrency = Math.min(games2.length, (navigator.hardwareConcurrency || 2) >= 6 ? 3 : 2);
+  let concurrency = Math.min(games.length, (navigator.hardwareConcurrency || 2) >= 6 ? 3 : 2);
   try {
     if (await Promise.all(Array.from({ length: concurrency }, lane)), failed) throw failed;
   } finally {

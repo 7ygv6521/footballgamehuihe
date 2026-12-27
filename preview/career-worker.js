@@ -19382,10 +19382,10 @@
     return out;
   }
   function matchReport(game, ids, f3) {
-    let goals = [], counts = [[0, 0, 0], [0, 0, 0]], score = [0, 0], home = ids.indexOf(f3.home);
+    let goals = [], counts = [[0, 0, 0], [0, 0, 0]], score = [0, 0], onTarget = [0, 0], passOk = [0, 0], home = ids.indexOf(f3.home);
     for (let e of game.state?.actionHistory || []) {
       let i = ["shoot", "carry", "pass"].indexOf(e.action);
-      if (i >= 0 && counts[e.side] && counts[e.side][i]++, !!e.scoreAfter)
+      if (i >= 0 && counts[e.side] && counts[e.side][i]++, e.action === "shoot" && onTarget[e.side] != null && (e.result?.shotAccuracy === "on_target" || ["goal", "saved"].includes(e.result?.outcome)) && onTarget[e.side]++, e.action === "pass" && passOk[e.side] != null && e.passControl?.actualOwner && !e.passControl?.initialReceptionFailed && passOk[e.side]++, !!e.scoreAfter)
         for (let t = 0; t < 2; t++) {
           if (e.scoreAfter[t] > score[t]) {
             let [actorSide, n, kind] = scorer(e, t), uid = validShirt(n) ? uidFor(game, actorSide, n) : null;
@@ -19394,7 +19394,17 @@
           score[t] = e.scoreAfter[t];
         }
     }
-    return { goals, counts: [counts[home], counts[1 - home]] };
+    let metrics = [0, 1].map((side) => {
+      let team = game.teams?.[side] || [], tired = 0, cold = 0, hot = 0;
+      for (let p4 of team) {
+        (p4.currentStamina ?? 100) <= 45 && tired++;
+        let tier = Number(p4.formTier) || 0;
+        tier <= -1 && cold++, tier >= 1 && hot++;
+      }
+      let subs = Number(game.state?.subsUsed?.[side] || 0);
+      return [onTarget[side], passOk[side], tired, cold, hot, subs];
+    });
+    return { goals, counts: [counts[home], counts[1 - home]], metrics: [metrics[home], metrics[1 - home]] };
   }
 
   // src/game/competition/calendar.js

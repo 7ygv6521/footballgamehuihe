@@ -20609,42 +20609,120 @@ var library = [
   ["\u8D5B\u5B63\u5408\u7167\u7684\u4E2D\u5FC3", "\u8BF7\u8D44\u5386\u6700\u6DF1\u7684\u4EBA\u7AD9\u4E2D\u95F4", "\u8BA9\u65B0\u4E00\u4EE3\u7AD9\u4E2D\u95F4", "\u5199\u7ED9\u4E0B\u4E2A\u8D5B\u5B63", "\u4E24\u4EBA\u4E00\u8D77\u7F72\u540D", "\u7531\u5F53\u521D\u9009\u7684\u4EBA\u6267\u7B14"]
 ];
 
-// src/game/competition/stories.js
-var games = (s, id6) => s.stats[id6]?.games || 0;
-var get = (s, ids) => ids.map((id6) => s.world.people[id6]);
-function prompt(s, q, back, body) {
-  let row5 = library[q.index], i = back ? 3 : 0;
-  note(s, "story-" + q.k + "-" + i, row5[i], body, [["a", row5[i + 1]], ["b", row5[i + 2]]], { story: "people", arc: q.k, uid: q.ids[0], back });
+// src/game/competition/reports.js
+var validShirt = (n) => Number.isInteger(n) && n >= 1 && n <= 99;
+function scorer(e, t) {
+  let n = e.actorProfile?.number;
+  if (e.side === t && validShirt(n)) return [t, n, "goal"];
+  let last = e.rules?.lastTouch, confirmed = e.rules?.verdict?.kind === "goal" && e.rules.verdict.side === t;
+  return confirmed && last?.side === t && validShirt(last.num) ? [t, last.num, "goal"] : confirmed && last?.side === 1 - t && validShirt(last.num) ? [1 - t, last.num, "own"] : [t, null, "unknown"];
 }
-function revisit(s, q) {
-  let [a, b2] = get(s, q.ids), t = club(s), played = games(s, a.id) - q.before, yes = q.first === "a", rng = random(s, "ending/" + q.k), report = a.name + "\u5728\u8FD9\u6BB5\u65F6\u95F4\u51FA\u573A " + played + " \u6B21\u3002", line;
-  if (q.left) {
-    q.returnText = q.leftName + "\u5DF2\u7ECF\u79BB\u5F00\u4FF1\u4E50\u90E8\u3002\u8FD8\u8BB0\u5F97\u5F53\u65F6\u90A3\u6B21\u8C08\u8BDD\u5417\uFF1F\u7559\u4E0B\u7684\u4EBA\u60F3\u77E5\u9053\u4F60\u600E\u4E48\u60F3\u3002";
-    let survivor = q.ids.find((id6) => id6 !== q.left);
-    note(s, "story-" + q.k + "-3", "\u7A7A\u51FA\u6765\u7684\u4F4D\u7F6E", q.returnText, [["a", "\u89E3\u91CA\u79BB\u961F\u539F\u56E0"], ["b", "\u8BA9\u7403\u5458\u76F4\u63A5\u7ADE\u4E89"]], { story: "people", arc: q.k, uid: survivor, back: !0 });
-    return;
+function uidFor(game2, side, num) {
+  let mapped = game2.state?.matchRoster?.[side]?.[num];
+  return mapped || [...game2.teams?.[side] || [], ...game2.benches?.[side] || []].find((p4) => p4.num === num)?.entityId || null;
+}
+function appearances(game2, ids) {
+  let out = {}, state = game2.state, ensure = (side, club2, num) => {
+    if (!validShirt(num) || !out[club2]) return null;
+    let uid = uidFor(game2, side, num);
+    return uid ? (out[club2][uid] ??= [0, 0, num], uid) : null;
+  };
+  for (let [side, club2] of ids.entries()) {
+    out[club2] = {};
+    for (let p4 of game2.teams[side]) ensure(side, club2, p4.num);
+    for (let p4 of state.rules?.sentOff || []) p4.side === side && ensure(side, club2, p4.number ?? p4.num);
+    for (let [team, n] of state.careerChanges || []) team === side && ensure(side, club2, n);
   }
-  if (q.k === 0)
-    line = played ? "\u8001\u961F\u5458" + b2.name + "\u5728\u8D5B\u540E\u7559\u4E0B\u6765\uFF0C\u548C\u4ED6\u590D\u76D8\u4E86\u7B2C\u4E00\u811A\u89E6\u7403\u3002" : "\u4ED6\u8FD8\u6CA1\u6709\u7B49\u5230\u673A\u4F1A\u3002" + b2.name + "\u628A\u6BD4\u8D5B\u7B14\u8BB0\u9012\u7ED9\u4E86\u4ED6\u3002", played && yes && (link(s, a.id, b2.id, 16, "\u7B2C\u4E00\u6B21\u4E00\u8D77\u590D\u76D8"), breakthrough(s, a, s.club, "\u5F97\u5230\u8001\u961F\u5458\u70B9\u62E8\u5E76\u5728\u6B63\u5F0F\u6BD4\u8D5B\u4E2D\u5B9E\u8DF5"));
-  else if (q.k === 1) {
-    if (line = yes ? played ? "\u4F60\u5151\u73B0\u4E86\u51FA\u573A\u627F\u8BFA\u3002" : "\u4F60\u6CA1\u6709\u5151\u73B0\u51FA\u573A\u627F\u8BFA\u3002" : "\u4F60\u5F53\u65F6\u6CA1\u6709\u627F\u8BFA\u51FA\u573A\u3002", yes && (link(s, t.boss, a.id, played ? 10 : -17, line), !played))
-      for (let f3 of friends(s, a.id)) rng() < 0.68 && link(s, t.boss, f3.id, -5, "\u66FF" + a.name + "\u7684\u843D\u7A7A\u627F\u8BFA\u611F\u5230\u5931\u671B");
-    q.broken = yes && !played;
-  } else if (q.k === 2)
-    line = yes ? b2.name + "\u8BF4\u4ED6\u6CA1\u6709\u542C\u5230\u81EA\u5DF1\u7684\u540D\u5B57\u3002" : "\u7403\u8FF7\u8BB0\u4F4F\u4E86\u8FD9\u5BF9\u642D\u6863\u3002";
-  else if (q.k === 3) {
-    let rest2 = played < 2, advice = t.staff[3], fit2 = t.staff[4], ok = rest2 || rng() < 0.23 + 0.04 * (advice.level + fit2.level);
-    line = (rest2 ? "\u4ED6\u5F97\u5230\u4E86\u4F11\u606F\u3002" : "\u4ED6\u7EE7\u7EED\u53C2\u52A0\u6BD4\u8D5B\u3002") + "\u961F\u533B" + advice.name + "\u548C\u4F53\u80FD\u6559\u7EC3" + fit2.name + (ok ? "\u786E\u8BA4\u4ED6\u6062\u590D\u5F97\u4E0D\u9519\u3002" : "\u63D0\u9192\u4F60\uFF0C\u4ED6\u4ECD\u5F88\u75B2\u60EB\u3002"), s.energy?.[a.id] && (s.energy[a.id].value = Math.max(0, Math.min(100, s.energy[a.id].value + (ok ? 6 : -5)))), memory(s, a.id, line);
-  } else if (q.k === 4) {
-    let joined = t.shirts.includes(q.other);
-    line = joined ? "\u90A3\u4F4D\u8001\u670B\u53CB\u771F\u7684\u6765\u4E86\u3002" + b2.name + "\u60F3\u77E5\u9053\u4F60\u5BF9\u81EA\u5DF1\u7684\u5B89\u6392\u3002" : "\u7A97\u53E3\u5DF2\u7ECF\u5173\u95ED\uFF0C\u4ED6\u63A8\u8350\u7684\u4EBA\u6CA1\u6709\u6765\u3002" + b2.name + "\u677E\u4E86\u53E3\u6C14\u3002", joined && link(s, a.id, q.other, 20, "\u91CD\u9022\u5728\u540C\u4E00\u5BB6\u4FF1\u4E50\u90E8");
-  } else line = (yes ? a : b2).name + "\u95EE\uFF0C\u8C01\u6765\u66FF\u5168\u961F\u7559\u4E0B\u51E0\u53E5\u8BDD\uFF1F";
-  q.returnText = report + line, prompt(s, q, !0, q.returnText);
+  for (let e of state.actionHistory || []) {
+    let n = e.actorProfile?.number;
+    ids[e.side] != null && validShirt(n) && ensure(e.side, ids[e.side], n);
+  }
+  let score = [0, 0], pass2;
+  for (let e of state.actionHistory || []) {
+    let side = e.side, num = e.actorProfile?.number;
+    if (e.scoreAfter)
+      for (let t = 0; t < 2; t++) {
+        if (e.scoreAfter[t] > score[t]) {
+          let [, shooterNum, kind] = scorer(e, t);
+          if (kind === "goal" && validShirt(shooterNum)) {
+            let shooterId = ensure(t, ids[t], shooterNum);
+            if (shooterId && (out[ids[t]][shooterId][0]++, side === t && pass2?.side === t && pass2.to === e.actor && pass2.num !== shooterNum)) {
+              let passId = uidFor(game2, t, pass2.num);
+              passId && passId !== shooterId && out[ids[t]][passId] && out[ids[t]][passId][1]++;
+            }
+          }
+        }
+        score[t] = e.scoreAfter[t];
+      }
+    if (e.action === "pass") {
+      let to = e.passControl?.actualOwner || e.result?.receiver;
+      pass2 = to && !e.passControl?.initialReceptionFailed ? { side, num, to } : null;
+    } else (e.action === "shoot" || side !== pass2?.side || pass2?.to !== e.actor) && (pass2 = null);
+  }
+  return out;
 }
-function storyRound(s, w) {
-  if (w.kind !== "league") return;
-  let r = w.round;
-  for (let q of s.arcs) !q.done && q.due === r && revisit(s, q);
+function enterStats(s, f3, result) {
+  for (let [c, rows] of Object.entries(result.appearances || {}))
+    if ([f3.home, f3.away].includes(+c))
+      for (let [key14, [goals, assists, shirtOnDay]] of Object.entries(rows)) {
+        let uid = personId(s, +c, key14);
+        if (!uid) continue;
+        let no = validShirt(shirtOnDay) ? shirtOnDay : shirtOf(s, +c, uid) || Number(key14) || 1, row5 = s.stats[uid] ??= { games: 0, goals: 0, assists: 0, teams: {} }, stint = row5.teams[c] ??= { games: 0, goals: 0, assists: 0, no };
+        stint.no = no;
+        for (let item of [row5, stint])
+          item.games++, item.goals += goals, item.assists += assists;
+      }
+}
+function archive(s, rows, champion) {
+  let stats = Object.entries(s.stats).flatMap(([id6, v]) => Object.entries(v.teams).map(([c, t]) => [id6, +c, t.no, t.games, t.goals, t.assists])), matches = s.weeks.flatMap((w) => w.games.filter((g) => g.result).map((g) => [g.id, g.home, g.away, g.result.home, g.result.away, g.result.penaltyWinner ?? null]));
+  return {
+    season: s.season,
+    rank: rows.findIndex((t) => t.club === s.club) + 1,
+    league: rows[0].club,
+    cup: champion,
+    best: s.best,
+    table: rows,
+    matches,
+    stats,
+    news: s.news.filter((n) => n.c === s.club),
+    decisions: s.inbox.filter((m) => m.answer).map((m) => [m.title, m.answer]),
+    coaches: s.world.clubs.map((t) => s.world.changes?.find((e) => e.season === s.season && e.c === t.id)?.prior || t.boss),
+    balances: s.world.clubs.map((t) => t.balance)
+  };
+}
+function matchReport(game2, ids, f3) {
+  let goals = [], counts = [[0, 0, 0], [0, 0, 0]], score = [0, 0], onTarget = [0, 0], passOk = [0, 0], home2 = ids.indexOf(f3.home);
+  for (let e of game2.state?.actionHistory || []) {
+    let i = ["shoot", "carry", "pass"].indexOf(e.action);
+    if (i >= 0 && counts[e.side] && counts[e.side][i]++, e.action === "shoot" && onTarget[e.side] != null && (e.result?.shotAccuracy === "on_target" || ["goal", "saved"].includes(e.result?.outcome)) && onTarget[e.side]++, e.action === "pass" && passOk[e.side] != null && e.passControl?.actualOwner && !e.passControl?.initialReceptionFailed && passOk[e.side]++, !!e.scoreAfter)
+      for (let t = 0; t < 2; t++) {
+        if (e.scoreAfter[t] > score[t]) {
+          let [actorSide, n, kind] = scorer(e, t), uid = validShirt(n) ? uidFor(game2, actorSide, n) : null;
+          goals.push([e.round || 0, ids[t], uid, e.scoreAfter[home2], e.scoreAfter[1 - home2], kind, validShirt(n) ? n : null]);
+        }
+        score[t] = e.scoreAfter[t];
+      }
+  }
+  let metrics = [0, 1].map((side) => {
+    let team = game2.teams?.[side] || [], tired = 0, cold = 0, hot = 0;
+    for (let p4 of team) {
+      (p4.currentStamina ?? 100) <= 45 && tired++;
+      let tier = Number(p4.formTier) || 0;
+      tier <= -1 && cold++, tier >= 1 && hot++;
+    }
+    let subs = Number(game2.state?.subsUsed?.[side] || 0);
+    return [onTarget[side], passOk[side], tired, cold, hot, subs];
+  });
+  return { goals, counts: [counts[home2], counts[1 - home2]], metrics: [metrics[home2], metrics[1 - home2]] };
+}
+function matchDiagnosis(s, f3, clubId = s.club) {
+  if (!f3?.result || !f3.report) return { lines: [], pills: [] };
+  let idx = f3.home === clubId ? 0 : f3.away === clubId ? 1 : -1;
+  if (idx < 0) return { lines: [], pills: [] };
+  let oppIdx = 1 - idx, gf = idx === 0 ? f3.result.home : f3.result.away, ga = idx === 0 ? f3.result.away : f3.result.home, c = f3.report.counts?.[idx] || [0, 0, 0], oc = f3.report.counts?.[oppIdx] || [0, 0, 0], m = f3.report.metrics?.[idx] || null, shots = c[0] || 0, passes = c[2] || 0, oppShots = oc[0] || 0, [onTarget, passOk, tired, cold, hot, subs] = m || [0, 0, 0, 0, 0, 0], passPct = passes > 0 && m ? Math.round(passOk * 100 / passes) : null, h2Conceded = (f3.report.goals || []).filter(([r, side]) => r > 40 && side !== clubId).length, lines = [];
+  m && tired >= 3 && h2Conceded >= 1 ? lines.push(`\u4E0B\u534A\u573A\u4F53\u80FD\u5403\u7D27\uFF08\u7EC8\u573A ${tired} \u4EBA\u4F53\u80FD \u226445%\uFF09\uFF0C40 \u56DE\u5408\u540E\u4E22\u4E86 ${h2Conceded} \u7403\uFF1B\u5EFA\u8BAE\u4E0B\u8F6E\u9002\u5EA6\u8F6E\u6362\u6216\u66F4\u65E9\u6362\u4EBA\u3002`) : m && tired >= 4 && lines.push(`\u5168\u961F\u6D88\u8017\u504F\u5927\uFF08\u7EC8\u573A ${tired} \u4EBA\u4F53\u80FD \u226445%\uFF09\uFF0C\u4E0B\u8F6E\u6CE8\u610F\u68C0\u67E5\u4F53\u80FD\u4E0E\u66FF\u8865\u8F6E\u6362\u3002`), shots >= 9 && gf <= 1 && shots >= oppShots + 3 ? lines.push(`\u573A\u9762\u5360\u4F18\u4F46\u8F6C\u5316\u504F\u4F4E\uFF08${shots} \u6B21\u5C04\u95E8\u4EC5\u8FDB ${gf} \u7403${m ? `\uFF0C\u5C04\u6B63 ${onTarget} \u6B21` : ""}\uFF09\uFF0C\u53EF\u8C03\u6574\u8FDB\u653B\u65B9\u5411\u6216\u542F\u7528\u5C04\u95E8/\u7CBE\u795E\u66F4\u9AD8\u7684\u524D\u950B\u3002`) : oppShots >= shots + 5 && ga >= 2 && lines.push(`\u9632\u7EBF\u627F\u538B\u8FC7\u91CD\uFF08\u88AB\u5BF9\u624B\u8F70\u51FA ${oppShots} \u811A\u5C04\u95E8\u3001\u4E22 ${ga} \u7403\uFF09\uFF0C\u5EFA\u8BAE\u6539\u7A33\u5B88/\u53CD\u51FB\u9635\u578B\u6216\u8865\u5F3A\u9632\u5B88\u4F4D\u3002`), m && cold >= 2 && gf <= ga && lines.length < 2 ? lines.push(`\u7EC8\u573A\u6709 ${cold} \u540D\u573A\u4E0A\u7403\u5458\u72B6\u6001\u4F4E\u8FF7\uFF08\u2193/\u2193\u2193\uFF09\uFF0C\u9006\u98CE\u4E0B\u6267\u884C\u6253\u6298\uFF0C\u9047\u5F3A\u654C\u5EFA\u8BAE\u591A\u7528\u9AD8\u7CBE\u795E\u7403\u5458\u6216\u534A\u573A\u53CA\u65F6\u6362\u4EBA\u3002`) : m && hot >= 2 && gf > ga && lines.length < 2 && lines.push(`\u5168\u961F\u58EB\u6C14\u5728\u7EBF\uFF08${hot} \u4EBA\u72B6\u6001\u706B\u70ED \u2191/\u2191\u2191\uFF09\uFF0C\u4E58\u52BF\u8FDE\u80DC\u66F4\u5BB9\u6613\u628A\u4E3B\u529B\u72B6\u6001\u5EF6\u7EED\u5230\u4E0B\u8F6E\u3002`), lines.length || (passPct !== null && passes >= 12 && passPct < 65 ? lines.push(`\u51FA\u7403\u53D7\u963B\uFF08\u4F20\u7403\u6210\u529F\u7387\u4EC5 ${passPct}%\uFF09\uFF0C\u5EFA\u8BAE\u964D\u4F4E\u5192\u9669\u5EA6\u6216\u8C03\u6574\u8FDB\u653B\u901A\u9053\u907F\u5F00\u5BF9\u624B\u5F3A\u4FA7\u3002`) : gf > ga ? lines.push(`\u653B\u9632\u8282\u594F\u628A\u63A7\u7A33\u5065\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u4FDD\u6301\u5F53\u524D\u9635\u578B\u6846\u67B6\u5373\u53EF\u3002`) : gf === ga ? lines.push(`\u53CC\u65B9\u52BF\u5747\u529B\u654C\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u5FAE\u8C03\u8FB9\u8DEF\u4E3B\u653B\u6216\u4E0B\u534A\u573A\u51B2\u523A\u6362\u4EBA\u6709\u671B\u7834\u5C40\u3002`) : lines.push(`\u6574\u4F53\u673A\u4F1A\u7565\u5904\u4E0B\u98CE\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u8D5B\u524D\u53EF\u9488\u5BF9\u5BF9\u624B\u5F31\u4FA7\u8C03\u6574\u9635\u578B\u4E0E\u6218\u672F\u6307\u4EE4\u3002`)), m && subs === 0 && tired >= 2 && lines.length < 2 && lines.push("\u672C\u573A\u672A\u52A8\u7528\u6362\u4EBA\u540D\u989D\uFF0C\u4F53\u80FD\u4E0B\u6ED1\u9636\u6BB5\u53EF\u5584\u7528 5 \u4E2A\u6362\u4EBA\u540D\u989D\u63D0\u901F\u3002");
+  let pills = [m ? `\u5C04\u95E8 ${shots}\uFF08\u6B63 ${onTarget}\uFF09` : `\u5C04\u95E8 ${shots}`];
+  return passPct !== null && pills.push(`\u4F20\u7403 ${passPct}%`), m && (pills.push(`\u6362\u4EBA ${subs}`), tired > 0 && pills.push(`\u75B2\u60EB ${tired}\u4EBA`), cold > 0 && pills.push(`\u4F4E\u8FF7 ${cold}\u4EBA`)), { lines: lines.slice(0, 2), pills };
 }
 
 // src/game/competition/calendar.js
@@ -20690,8 +20768,8 @@ function afterGame(s, w, f3, table2, next) {
     c === f3.home && pay2(t, s.day, "\u4E3B\u573A\u95E8\u7968", 970), w.kind === "league" ? (pay2(t, s.day, "\u8054\u8D5B\u5206\u6210", 1360), pay2(t, s.day, "\u7403\u5458\u5468\u85AA", -wages(s, t)), t.sponsor === "wins" && win && pay2(t, s.day, "\u80DC\u573A\u8D5E\u52A9", 350)) : (win || r.penaltyWinner === c) && pay2(t, s.day, "\u676F\u8D5B\u5956\u91D1", 300 * (w.round + 1));
   }
   if ([f3.home, f3.away].includes(self)) {
-    let teams = s.world.clubs, details = teams[f3.home].name + " " + r.home + "\u2013" + r.away + " " + teams[f3.away].name + (r.penalties ? "\uFF08\u70B9\u7403 " + r.penalties.join("\u2013") + "\uFF09" : ""), bans = Object.keys(r.cards?.[self] || {}).filter((uid) => banById(s, w.kind, uid)).map((uid) => s.world.people[uid]?.name || uid);
-    message(s, f3.id, w.kind === "league" ? "\u8054\u8D5B\u7B2C " + w.round + " \u8F6E" : "\u676F\u8D5B\u6218\u62A5", details + (bans.length ? "\u3002\u4E0B\u573A\u540C\u9879\u8D5B\u4E8B\u505C\u8D5B\u3000" + bans.join("\u3001") : ""));
+    let teams = s.world.clubs, details = teams[f3.home].name + " " + r.home + "\u2013" + r.away + " " + teams[f3.away].name + (r.penalties ? "\uFF08\u70B9\u7403 " + r.penalties.join("\u2013") + "\uFF09" : ""), bans = Object.keys(r.cards?.[self] || {}).filter((uid) => banById(s, w.kind, uid)).map((uid) => s.world.people[uid]?.name || uid), diag = matchDiagnosis(s, f3, self), diagLine = diag.lines[0] ? " \u8D5B\u540E\u8BCA\u65AD\uFF1A" + diag.lines[0] : "";
+    message(s, f3.id, w.kind === "league" ? "\u8054\u8D5B\u7B2C " + w.round + " \u8F6E" : "\u676F\u8D5B\u6218\u62A5", details + (bans.length ? "\u3002\u4E0B\u573A\u540C\u9879\u8D5B\u4E8B\u505C\u8D5B\u3000" + bans.join("\u3001") : "") + diagLine);
   }
   if (w.games.every((g) => g.away === null || g.result)) {
     if (w.kind === "league" && w.round === 18) {
@@ -20807,103 +20885,6 @@ function warm(s, w, token = null) {
   });
 }
 typeof window < "u" && window.addEventListener("pagehide", cancelWarm);
-
-// src/game/competition/reports.js
-var validShirt = (n) => Number.isInteger(n) && n >= 1 && n <= 99;
-function scorer(e, t) {
-  let n = e.actorProfile?.number;
-  if (e.side === t && validShirt(n)) return [t, n, "goal"];
-  let last = e.rules?.lastTouch, confirmed = e.rules?.verdict?.kind === "goal" && e.rules.verdict.side === t;
-  return confirmed && last?.side === t && validShirt(last.num) ? [t, last.num, "goal"] : confirmed && last?.side === 1 - t && validShirt(last.num) ? [1 - t, last.num, "own"] : [t, null, "unknown"];
-}
-function uidFor(game2, side, num) {
-  let mapped = game2.state?.matchRoster?.[side]?.[num];
-  return mapped || [...game2.teams?.[side] || [], ...game2.benches?.[side] || []].find((p4) => p4.num === num)?.entityId || null;
-}
-function appearances(game2, ids) {
-  let out = {}, state = game2.state, ensure = (side, club2, num) => {
-    if (!validShirt(num) || !out[club2]) return null;
-    let uid = uidFor(game2, side, num);
-    return uid ? (out[club2][uid] ??= [0, 0, num], uid) : null;
-  };
-  for (let [side, club2] of ids.entries()) {
-    out[club2] = {};
-    for (let p4 of game2.teams[side]) ensure(side, club2, p4.num);
-    for (let p4 of state.rules?.sentOff || []) p4.side === side && ensure(side, club2, p4.number ?? p4.num);
-    for (let [team, n] of state.careerChanges || []) team === side && ensure(side, club2, n);
-  }
-  for (let e of state.actionHistory || []) {
-    let n = e.actorProfile?.number;
-    ids[e.side] != null && validShirt(n) && ensure(e.side, ids[e.side], n);
-  }
-  let score = [0, 0], pass2;
-  for (let e of state.actionHistory || []) {
-    let side = e.side, num = e.actorProfile?.number;
-    if (e.scoreAfter)
-      for (let t = 0; t < 2; t++) {
-        if (e.scoreAfter[t] > score[t]) {
-          let [, shooterNum, kind] = scorer(e, t);
-          if (kind === "goal" && validShirt(shooterNum)) {
-            let shooterId = ensure(t, ids[t], shooterNum);
-            if (shooterId && (out[ids[t]][shooterId][0]++, side === t && pass2?.side === t && pass2.to === e.actor && pass2.num !== shooterNum)) {
-              let passId = uidFor(game2, t, pass2.num);
-              passId && passId !== shooterId && out[ids[t]][passId] && out[ids[t]][passId][1]++;
-            }
-          }
-        }
-        score[t] = e.scoreAfter[t];
-      }
-    if (e.action === "pass") {
-      let to = e.passControl?.actualOwner || e.result?.receiver;
-      pass2 = to && !e.passControl?.initialReceptionFailed ? { side, num, to } : null;
-    } else (e.action === "shoot" || side !== pass2?.side || pass2?.to !== e.actor) && (pass2 = null);
-  }
-  return out;
-}
-function enterStats(s, f3, result) {
-  for (let [c, rows] of Object.entries(result.appearances || {}))
-    if ([f3.home, f3.away].includes(+c))
-      for (let [key14, [goals, assists, shirtOnDay]] of Object.entries(rows)) {
-        let uid = personId(s, +c, key14);
-        if (!uid) continue;
-        let no = validShirt(shirtOnDay) ? shirtOnDay : shirtOf(s, +c, uid) || Number(key14) || 1, row5 = s.stats[uid] ??= { games: 0, goals: 0, assists: 0, teams: {} }, stint = row5.teams[c] ??= { games: 0, goals: 0, assists: 0, no };
-        stint.no = no;
-        for (let item of [row5, stint])
-          item.games++, item.goals += goals, item.assists += assists;
-      }
-}
-function archive(s, rows, champion) {
-  let stats = Object.entries(s.stats).flatMap(([id6, v]) => Object.entries(v.teams).map(([c, t]) => [id6, +c, t.no, t.games, t.goals, t.assists])), matches = s.weeks.flatMap((w) => w.games.filter((g) => g.result).map((g) => [g.id, g.home, g.away, g.result.home, g.result.away, g.result.penaltyWinner ?? null]));
-  return {
-    season: s.season,
-    rank: rows.findIndex((t) => t.club === s.club) + 1,
-    league: rows[0].club,
-    cup: champion,
-    best: s.best,
-    table: rows,
-    matches,
-    stats,
-    news: s.news.filter((n) => n.c === s.club),
-    decisions: s.inbox.filter((m) => m.answer).map((m) => [m.title, m.answer]),
-    coaches: s.world.clubs.map((t) => s.world.changes?.find((e) => e.season === s.season && e.c === t.id)?.prior || t.boss),
-    balances: s.world.clubs.map((t) => t.balance)
-  };
-}
-function matchReport(game2, ids, f3) {
-  let goals = [], counts = [[0, 0, 0], [0, 0, 0]], score = [0, 0], home2 = ids.indexOf(f3.home);
-  for (let e of game2.state?.actionHistory || []) {
-    let i = ["shoot", "carry", "pass"].indexOf(e.action);
-    if (i >= 0 && counts[e.side] && counts[e.side][i]++, !!e.scoreAfter)
-      for (let t = 0; t < 2; t++) {
-        if (e.scoreAfter[t] > score[t]) {
-          let [actorSide, n, kind] = scorer(e, t), uid = validShirt(n) ? uidFor(game2, actorSide, n) : null;
-          goals.push([e.round || 0, ids[t], uid, e.scoreAfter[home2], e.scoreAfter[1 - home2], kind, validShirt(n) ? n : null]);
-        }
-        score[t] = e.scoreAfter[t];
-      }
-  }
-  return { goals, counts: [counts[home2], counts[1 - home2]] };
-}
 
 // src/game/competition/schedule.js
 function createSeasonSchedule(clubs2, random2) {
@@ -21043,11 +21024,11 @@ function recordResult(s, id6, result) {
       uid && Number.isFinite(value) && ((s.energy ??= {})[uid] = { day: matchDay(w), value: Math.max(0, Math.min(100, value)) });
     }
   if (matchResult.report) {
-    let { goals, counts } = matchResult.report;
+    let { goals, counts, metrics } = matchResult.report;
     f3.report = { counts, goals: goals.map(([r, c, uidOrNum, a, b2, kind, shirtOrActor]) => {
       let uid = typeof uidOrNum == "string" && s.world.people[uidOrNum] ? uidOrNum : uidOrNum ? personId(s, shirtOrActor, uidOrNum) : null, shirt = Number.isInteger(shirtOrActor) && shirtOrActor >= 1 && shirtOrActor <= 99 ? shirtOrActor : uid ? shirtOf(s, c, uid) : null;
       return [r, c, uid, a, b2, kind, shirt];
-    }) }, delete matchResult.report;
+    }), ...metrics ? { metrics } : {} }, delete matchResult.report;
   }
   f3.result = matchResult, f3.lineups = {};
   for (let c of [f3.home, f3.away])
@@ -21060,7 +21041,7 @@ function recordResult(s, id6, result) {
     next.games = [];
     for (let i = 0; i < entrants.length; i += 2) next.games.push({ id: "cup-" + next.round + "-" + i / 2, home: entrants[i], away: entrants[i + 1], result: null });
   }
-  return noteMatch(s, w, f3), w.kind === "league" && w.round === 18 && w.games.every((g) => g.result) && closeLeague(s), w.kind === "cup" && w.round === 3 && closeCup(s), finishFixture(s, w, f3), afterGame(s, w, f3, table, currentWeek(s)), currentWeek(s) !== w && (restoreCover(s, w), closeRound(s, w), storyRound(s, w, table(s)), chapters(s, w, table(s))), currentWeek(s) || (endLifeYear(s), seasonEnd(s, table(s))), !0;
+  return noteMatch(s, w, f3), w.kind === "league" && w.round === 18 && w.games.every((g) => g.result) && closeLeague(s), w.kind === "cup" && w.round === 3 && closeCup(s), finishFixture(s, w, f3), afterGame(s, w, f3, table, currentWeek(s)), currentWeek(s) !== w && (restoreCover(s, w), closeRound(s, w), chapters(s, w, table(s))), currentWeek(s) || (endLifeYear(s), seasonEnd(s, table(s))), !0;
 }
 function noteMatch(s, w, f3) {
   if (!f3.result || ![f3.home, f3.away].includes(s.club)) return;
@@ -21108,7 +21089,7 @@ function validateSeason(s) {
         let win = (f3) => f3.away === null ? f3.home : f3.result.home === f3.result.away ? f3.result.penaltyWinner : f3.result.home > f3.result.away ? f3.home : f3.away;
         assert(g.home === win(prior[2 * j]) && g.away === win(prior[2 * j + 1]), "\u676F\u8D5B\u664B\u7EA7");
       }
-      if (g.report && (assert(g.report.counts?.length === 2 && g.report.counts.every((a) => a.length === 3 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u52A8\u4F5C"), assert(list(g.report.goals) && g.report.goals.every(([r, c, id6, a, b2, , shirt]) => int(r, 0, 300) && [g.home, g.away].includes(c) && (!id6 || validID(id6)) && int(a, 0, 500) && int(b2, 0, 500) && (shirt == null || int(shirt, 1, 99))), "\u8FDB\u7403\u65F6\u95F4\u7EBF")), g.lineups) for (let c of [g.home, g.away]) assert(list(g.lineups[c]) && g.lineups[c].every((v) => list(v) && validID(v[0]) && int(v[1], 0, 500) && int(v[2], 0, 500) && (v[3] == null || int(v[3], 1, 99))), "\u51FA\u573A\u8BB0\u5F55");
+      if (g.report && (assert(g.report.counts?.length === 2 && g.report.counts.every((a) => a.length === 3 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u52A8\u4F5C"), assert(list(g.report.goals) && g.report.goals.every(([r, c, id6, a, b2, , shirt]) => int(r, 0, 300) && [g.home, g.away].includes(c) && (!id6 || validID(id6)) && int(a, 0, 500) && int(b2, 0, 500) && (shirt == null || int(shirt, 1, 99))), "\u8FDB\u7403\u65F6\u95F4\u7EBF"), assert(g.report.metrics == null || g.report.metrics.length === 2 && g.report.metrics.every((a) => a.length === 6 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u8BCA\u65AD")), g.lineups) for (let c of [g.home, g.away]) assert(list(g.lineups[c]) && g.lineups[c].every((v) => list(v) && validID(v[0]) && int(v[1], 0, 500) && int(v[2], 0, 500) && (v[3] == null || int(v[3], 1, 99))), "\u51FA\u573A\u8BB0\u5F55");
     }
     open ||= w.games.some((g) => g.away !== null && !g.result), cup && (prior = w.games);
   }
@@ -21455,7 +21436,7 @@ var archive2 = globalThis.matchArchive;
 function showDeviceHistory() {
   document.getElementById("match-records-dialog").showModal(), window.refreshMatchRecords?.();
 }
-var recordFactory = archive2 ? (get2, progress) => createDeviceRecords(get2, progress, archive2, { onShow: showDeviceHistory }) : void 0, game = createGame(globalThis, { recordFactory });
+var recordFactory = archive2 ? (get, progress) => createDeviceRecords(get, progress, archive2, { onShow: showDeviceHistory }) : void 0, game = createGame(globalThis, { recordFactory });
 document.addEventListener("visibilitychange", () => game.setSuspended(document.hidden));
 mountRoutinePanel(game);
 mountTempoPanel(game);
