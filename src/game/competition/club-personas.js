@@ -11,7 +11,7 @@ export const CLUB_PERSONAS=Object.freeze([
   formation:3,defaultOrder:'possession',defaultLane:'balanced',
   strengthText:'传停技术与精神稳定，中前场双核控制力强，阵容厚度靠前',
   weaknessText:'边后卫前插偏多，防高空对抗一般',
-  tierDelta:0.15,benchDelta:0.1,
+  tierDelta:0.0,benchDelta:0.05,
   attrBias:[0,0,0,1,1,1,0,0,0,1,-1,0],
   ageShift:0,mentalRange:[6,10],
   roleOverrides:{
@@ -28,8 +28,8 @@ export const CLUB_PERSONAS=Object.freeze([
   formation:1,defaultOrder:'counter',defaultLane:'balanced',
   strengthText:'两翼速度与带球冲击快，双前锋无球跑位积极',
   weaknessText:'阵地短传渗透与脚下停控偏普通',
-  tierDelta:-0.25,benchDelta:-0.1,
-  attrBias:[1,1,0,-1,-1,1,0,0,0,0,0,0],
+  tierDelta:-0.05,benchDelta:-0.05,
+  attrBias:[1,1,0,0,0,1,0,0,0,0,0,0],
   ageShift:-1,mentalRange:[5,8],
   roleOverrides:{
    9:{primaryPos:'左前卫',secondaryPos:'左边锋'},
@@ -43,8 +43,8 @@ export const CLUB_PERSONAS=Object.freeze([
   club:2,name:'山城竞技',tierKey:'giant',tierLabel:'争冠豪门',
   formation:7,defaultOrder:'attack',defaultLane:'balanced',
   strengthText:'锋线射门与前场跑动凶悍，抢断压迫强度高',
-  weaknessText:'三中卫边肋空间大，凶狠上抢较易领牌',
-  tierDelta:0.05,benchDelta:0.05,
+  weaknessText:'三中卫边肋空间大，凶狠上抢易吃牌且客场偶有起伏',
+  tierDelta:-0.05,benchDelta:0.0,
   attrBias:[1,0,0,0,0,0,1,1,1,0,0,0],
   ageShift:0,mentalRange:[5,9],
   roleOverrides:{
@@ -63,7 +63,7 @@ export const CLUB_PERSONAS=Object.freeze([
   formation:9,defaultOrder:'defend',defaultLane:'center',
   strengthText:'门将扑救稳、五后卫高大凶悍，高空球对抗硬',
   weaknessText:'中场短传出球偏弱，主帅盘中很少变阵',
-  tierDelta:-0.65,benchDelta:-0.2,
+  tierDelta:-0.52,benchDelta:-0.18,
   attrBias:[-1,-1,0,-1,-1,-1,0,1,1,0,1,1],
   ageShift:2,mentalRange:[5,8],
   roleOverrides:{
@@ -78,10 +78,10 @@ export const CLUB_PERSONAS=Object.freeze([
   club:4,name:'滨海蓝星',tierKey:'contender',tierLabel:'特色劲旅',
   formation:4,defaultOrder:'possession',defaultLane:'balanced',
   strengthText:'全联盟最年轻阵容，跑动速度与体能储备充沛',
-  weaknessText:'整体精神数值偏低（4–6），逆风阶段易急躁',
-  tierDelta:-0.35,benchDelta:-0.1,
+  weaknessText:'整体精神偏嫩（5–7），逆风阶段较易急躁',
+  tierDelta:-0.15,benchDelta:-0.05,
   attrBias:[1,1,1,0,0,1,0,0,-1,-1,-1,0],
-  ageShift:-4,mentalRange:[4,6],
+  ageShift:-4,mentalRange:[5,7],
   roleOverrides:{
    9:{primaryPos:'左前卫',secondaryPos:'左边锋'},
    11:{primaryPos:'右前卫',secondaryPos:'右边锋'},
@@ -93,9 +93,9 @@ export const CLUB_PERSONAS=Object.freeze([
  {
   club:5,name:'松林',tierKey:'contender',tierLabel:'特色劲旅',
   formation:6,defaultOrder:'attack',defaultLane:'balanced',
-  strengthText:'前场逼抢与无球跑动激进，高级主帅临场调整快',
-  weaknessText:'全队基础体能属性偏薄，末段掉速更明显',
-  tierDelta:-0.35,benchDelta:-0.15,
+  strengthText:'高级名帅临场变招极快，前场逼抢与无球跑动激进',
+  weaknessText:'纸面天赋居中且基础体能偏薄，末段掉速明显',
+  tierDelta:-0.51,benchDelta:-0.18,
   attrBias:[1,0,-2,0,0,0,0,1,0,0,0,0],
   ageShift:0,mentalRange:[5,8],
   roleOverrides:{
@@ -113,7 +113,7 @@ export const CLUB_PERSONAS=Object.freeze([
   formation:8,defaultOrder:'attack',defaultLane:'balanced',
   strengthText:'前场攻击组射门与盘带亮眼，敢于大开大合对攻',
   weaknessText:'三中卫抢断与身体偏弱，后场抗压差',
-  tierDelta:-0.7,benchDelta:-0.2,
+  tierDelta:-0.58,benchDelta:-0.18,
   attrBias:[0,1,0,0,0,1,1,-1,-1,-1,0,0],
   ageShift:-1,mentalRange:[3,7],
   roleOverrides:{
@@ -134,7 +134,7 @@ export const CLUB_PERSONAS=Object.freeze([
   formation:5,defaultOrder:'defend',defaultLane:'balanced',
   strengthText:'五后卫低位防线身体与头球强悍，中锋制空突出',
   weaknessText:'整体跑动与带球转身偏慢，反击推进点单一',
-  tierDelta:-0.6,benchDelta:-0.2,
+  tierDelta:-0.58,benchDelta:-0.18,
   attrBias:[-1,-1,0,-1,-1,-1,0,1,1,1,2,0],
   ageShift:1,mentalRange:[6,9],
   roleOverrides:{
@@ -151,7 +151,7 @@ export const CLUB_PERSONAS=Object.freeze([
   formation:0,defaultOrder:'possession',defaultLane:'center',
   strengthText:'中场传接球与脚下控制细腻，阵地组织流畅',
   weaknessText:'整体身体对抗偏软，头球争顶吃亏',
-  tierDelta:-0.35,benchDelta:-0.1,
+  tierDelta:-0.22,benchDelta:-0.05,
   attrBias:[0,0,0,1,1,1,0,0,-1,1,-1,0],
   ageShift:1,mentalRange:[6,9],
   roleOverrides:{},
@@ -161,9 +161,9 @@ export const CLUB_PERSONAS=Object.freeze([
  {
   club:9,name:'西湾',tierKey:'underdog',tierLabel:'草根逆袭',
   formation:1,defaultOrder:'counter',defaultLane:'balanced',
-  strengthText:'队内拥有一名速度突出锋线核心，老将带新人拼搏',
+  strengthText:'保级老帅精于防反周旋，队内拥有一名速度突出锋线核心',
   weaknessText:'整体板凳最薄、经费最紧，多位置能力偏低',
-  tierDelta:-0.82,benchDelta:-0.3,
+  tierDelta:-0.78,benchDelta:-0.28,
   attrBias:[-1,-1,0,-1,-1,-1,-1,0,0,0,0,-1],
   ageShift:1,mentalRange:[4,7],
   roleOverrides:{

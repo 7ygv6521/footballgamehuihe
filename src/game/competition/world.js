@@ -83,7 +83,7 @@ export function buildWorld(names,club,{coach='林教练',seed=12345,mode='tiered
   people[boss]={id:boss,job:'coach',name:c===club?coach.trim().slice(0,18)||'林教练':['顾锋','蒋桐','陆宁','沈毅','邱雨','庄铭','宋凡','郭睿','汪浩','方哲'][c],born:(1980-c)+'-01-01',nationality:'中国',profile:profile(c),human:c===club};
   contracts[boss]={club:c,wageK:0,job:'coach'};
   const INIT_HEAT=[82,76,70,66,64,60,56,54,72,52];
-  const TIERED_HEAT=[86,70,84,57,67,68,54,55,72,46];
+  const TIERED_HEAT=[86,72,84,58,69,66,55,57,73,46];
   const heatBase=classic?(INIT_HEAT[c]??60):(TIERED_HEAT[strengthClub]??60);
   const teamPersona=classic
    ?{tierKey:'classic',tierLabel:'均衡经典',formation:0,defaultOrder:'attack',defaultLane:'balanced',strengthText:'沿用原版均衡 16 人名单模板',weaknessText:'各队整体实力接近'}

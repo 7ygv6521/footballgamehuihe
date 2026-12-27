@@ -5,7 +5,7 @@ export const styles=['均衡','进攻','保守','控球','反击','激进'];
 export const preferences=['possession','wing','defend','possession','counter','attack'];
 export const reviewMinutes=[15,10,5],cooldown=[15,10,8];
 // Stable identities independent of fixture and home/away order: [level, style, preferredFormation].
-const clubs=[[2,3,3],[1,4,1],[2,1,7],[0,2,9],[1,0,4],[2,5,6],[0,1,8],[1,2,5],[1,3,0],[0,4,1]];
+const clubs=[[2,3,3],[1,4,1],[1,1,7],[0,2,9],[1,0,4],[2,5,6],[0,1,8],[1,2,5],[1,3,0],[1,4,1]];
 const styleFormations=[[4,1,0],[7,8,0],[5,9,4],[3,0,2],[1,2,5],[6,7,3]];
 export function formationForStyle(style,variant=0){
  const list=styleFormations[style]||styleFormations[0];
