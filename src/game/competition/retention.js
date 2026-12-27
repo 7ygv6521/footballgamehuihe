@@ -5,7 +5,7 @@ import {club,group,rating,random} from './talent.js';
 import {PLAYER_DATA} from '../data/player-data.js';
 export function suggestion(s,w){
  if(!w||s.draft.active)return null;
- const t=club(s),level=t.staff[0].level;
+ const t=club(s),staff0=t.staff[0],level=Math.min(10,(staff0?.level||1)+(staff0?.trait==='academy'?1:0));
  const covers=(s.cover||[]).filter(x=>x.c===s.club).map(x=>x.uid);
  const pool=[...t.shirts,...covers].filter(uid=>!banById(s,w.kind,uid));
  const starters=[],roles=PLAYER_DATA.formations[s.matchday?.key===w.kind+'-'+w.round?s.matchday.formation:s.plan.formation].roles;

@@ -11,6 +11,7 @@ import {archive,enterStats} from './reports.js';
 import {initCoach,remember,powerRank,coachOfYear} from './honours.js';
 import {squadStrength} from './roster.js';
 import {createSeasonSchedule} from './schedule.js';
+import {retireDisplacedCoach,pickNewHeadCoach,updateClubMatchRecords,settleSeasonHonours} from './legends.js';
 
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
 export const CUP = ['杯赛资格赛','杯赛八强','杯赛半决赛','杯赛决赛'];
@@ -36,28 +37,25 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   const world=previous?structuredClone(previous.world):buildWorld(CLUBS,club,options);
   const manager=initCoach(previous?.manager);
   const switched=Boolean(previous&&club!==previous.club);
-  if(switched){
-    const oldClub=previous.club,managerId=world.managerId;
-    const oldTeam=world.clubs[oldClub],newTeam=world.clubs[club];
-    const displacedId=newTeam.boss,displaced=world.people[displacedId];
-    if(displaced&&!displaced.human){displaced.job='retired';delete world.contracts[displacedId]}
-    world.sequence=(world.sequence||0)+1;
-    const repId='coach-'+previous.season+'-'+oldClub+'-rep-'+world.sequence;
-    const rng=seeded(world.seed+previous.season*997+oldClub*31);
-    const repName='廖欧雷梁陆洪康丁田熊'[oldClub]+['知行','乐安','季平','少锋','卓','皓','滨','新宇'][Math.floor(rng()*8)];
-    world.people[repId]={id:repId,job:'coach',name:repName,born:(1984+previous.season)+'-01-01',nationality:'中国',profile:profile(oldClub),human:false};
-    world.contracts[repId]={club:oldClub,wageK:0,job:'coach'};
-    oldTeam.boss=repId;
-    newTeam.boss=managerId;
-    world.contracts[managerId]={club,wageK:0,job:'coach'};
-    const fromYear=manager.stints.length?manager.stints.at(-1).to+1:1;
-    manager.stints.push({club:oldClub,from:fromYear,to:previous.season,reason:'接受执教邀约换队'});
-    world.changes=(world.changes||[]).concat([
-      {season:previous.season,c:oldClub,prior:managerId,name:world.people[managerId].name,detail:oldTeam.name+' 由'+repName+'接任主帅'},
-      {season:previous.season,c:club,prior:displacedId,name:displaced?.name||'',detail:newTeam.name+' 签约'+world.people[managerId].name},
-    ]).slice(-30);
-  }
-  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager,season:(previous?.season||0)+1,club,weeks,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,offseason:null,
+ if(switched){
+  const oldClub=previous.club,managerId=world.managerId;
+  const oldTeam=world.clubs[oldClub],newTeam=world.clubs[club];
+  const displacedId=newTeam.boss,displaced=world.people[displacedId];
+  const tmpS={world,season:previous.season+1,club,day:-7};
+  if(displaced&&!displaced.human)retireDisplacedCoach(tmpS,displacedId,club);
+  newTeam.boss=managerId;
+  world.contracts[managerId]={club,wageK:0,job:'coach'};
+  const repCoach=pickNewHeadCoach(tmpS,oldClub,'switch'+previous.season);
+  const fromYear=manager.stints.length?manager.stints.at(-1).to+1:1;
+  manager.stints.push({club:oldClub,from:fromYear,to:previous.season,reason:'接受执教邀约换队'});
+  manager.clubStreak=0;
+  (world.people[managerId].life??=[]).push([previous.season,125,'接受邀约转投'+newTeam.name,null]);
+  world.changes=(world.changes||[]).concat([
+   {season:previous.season,c:oldClub,prior:managerId,name:world.people[managerId].name,detail:oldTeam.name+' 由'+repCoach.name+'接任主帅'},
+   {season:previous.season,c:club,prior:displacedId,name:displaced?.name||'',detail:newTeam.name+' 签约'+world.people[managerId].name},
+  ]).slice(-30);
+ }
+  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager,season:(previous?.season||0)+1,club,weeks,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,ceremonies:[],offseason:null,
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
   if(previous?.life)s.life=structuredClone(previous.life);
@@ -159,6 +157,7 @@ export function recordResult(s,id,result) {
     experience(s,c,f.lineups[c].map(row=>row[0]));
     teamCare(s,c,f.lineups[c].map(row=>row[0]));
   }
+  updateClubMatchRecords(s,w,f);
   if(w.kind==='cup'&&w.round<3&&w.games.every(g=>g.away===null||g.result)){
     const next=s.weeks.find(n=>n.kind==='cup'&&n.round===w.round+1);
     const entrants=w.games.map(winner);
@@ -170,7 +169,7 @@ export function recordResult(s,id,result) {
   if(w.kind==='cup'&&w.round===3)closeCup(s);
   finishFixture(s,w,f);afterGame(s,w,f,table,currentWeek(s));
   if(currentWeek(s)!==w){restoreCover(s,w);closeRound(s,w);chapters(s,w,table(s))}
-  if(!currentWeek(s)){endLifeYear(s);seasonEnd(s,table(s),cupWinner(s))}
+  if(!currentWeek(s)){endLifeYear(s);settleSeasonHonours(s,table(s),cupWinner(s));seasonEnd(s,table(s),cupWinner(s))}
   return true;
 }
 

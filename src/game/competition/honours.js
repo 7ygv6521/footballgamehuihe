@@ -3,7 +3,7 @@ export const events={
  cup:['杯赛冠军',3],champ:['联赛冠军',5],double:['双冠王',5],
  dark:['带领弱队夺冠',10],unbeaten:['不败夺冠',10],turnaround:['史诗级逆转',5],
  recovery:['走出危机',5],dressingRoom:['化解更衣室危机',3],
- worldClass:['培养出世界级球员',5],best:['年度最佳教练',5]
+ worldClass:['培养出世界级球员',5],best:['年度最佳教练',5],loyalty:['坚守一城',4]
 };
 export const fmt=n=>(n/10).toFixed(1);
 export function initCoach(previous){
@@ -11,6 +11,7 @@ export function initCoach(previous){
   prestige:30,
   trust:65,
   failStreak:0,
+  clubStreak:0,
   ...previous,
   awards:(previous?.awards||[]).map(a=>({...a})),
   journal:(previous?.journal||[]).map(e=>({...e})),
@@ -24,8 +25,9 @@ export function remember(s,id,detail='',fixture=''){
  const first=!c.awards.some(a=>a.id===id);
  c.journal.push({season,id,detail,fixture,first});
  if(first){
-  const amount=Math.min(100-c.prestige,events[id][1]);
+  const amount=events[id][1];
   c.prestige+=amount;c.awards.push({season,id,amount,choice:'prestige'});
+  if(s.world?.people?.[s.world.managerId])s.world.people[s.world.managerId].fame=c.prestige;
  }
  return true;
 }

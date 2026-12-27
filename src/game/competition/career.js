@@ -3,13 +3,14 @@ import {exportHistory} from './life-view.js';
 import {suggestion} from './retention.js';
 import {request,marketOpen,preview} from './deals.js';
 import {fmt} from './honours.js';
-import {petition,offerSummaryText} from './studio.js';
+import {petition,offerSummaryText,staffPoolModal} from './studio.js';
+import {userHireStaff} from './legends.js';
 import {toggleDraftWatch} from './director.js';
 import {setFocusTraining} from './talent.js';
 import {solve,takeWarm,warm,cancelWarm} from './fast.js';
-const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0});
+const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0,jianghuTab:'all'});
 let view=blank();
-import {CLUBS,currentWeek,createSeason,table,recordResult} from './season.js';
+import {CLUBS,currentWeek,createSeason,table,recordResult,cupWinner} from './season.js';
 import {advanceDate,waiting,answer,mine,syncMatchday} from './calendar.js';
 import {setShirtNumber,seeded} from './world.js';
 import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture,storagePrefix} from './save.js';
@@ -26,12 +27,14 @@ function render(){
  app.innerHTML=s?office(s,tab,slot,pick,view):lobby(formSlot);paintHeads();
  const dialog=app.querySelector('#life-scene');
  if(dialog){cancelWarm();dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();return}
+ const gala=app.querySelector('#ceremony-modal');
+ if(gala){cancelWarm();gala.addEventListener('cancel',e=>e.preventDefault());gala.showModal();return}
  if(browsing||document.querySelector('.working')){
   for(const el of app.querySelectorAll('select,input,button,a')){
-   if(/^(go|profile|scout|close|player|clubNews)(\/|$)/.test(el.dataset.do||''))continue;
-   if(el.tagName==='A')el.removeAttribute('href');else el.disabled=true;
-  }
- }else try{warm(s,s&&currentWeek(s))}catch{cancelWarm()}
+  if(/^(go|profile|scout|close|player|clubNews|jianghuTab)(\/|$)/.test(el.dataset.do||''))continue;
+  if(el.tagName==='A')el.removeAttribute('href');else el.disabled=true;
+ }
+}else try{warm(s,s&&currentWeek(s))}catch{cancelWarm()}
 }
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
@@ -64,7 +67,6 @@ async function run(fn){
   tell('操作未完成。'+e.message,true);
  }finally{
   busy=false;app.removeAttribute('aria-busy');
-  if(s&&tab==='boss')render();
  }
 }
 async function simulate(){
@@ -175,6 +177,20 @@ app.addEventListener('click',e=>{
   if(cmd==='lifeReply'){await commit(l=>response(l,+a,+value));render();return}
   if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
   if(cmd==='chapter'){await commit(l=>resolveChapter(l,+a,+value));render();return}
+  if(cmd==='ackCeremony'){await commit(l=>{if(l.ceremonies?.length)l.ceremonies.shift()});render();return}
+  if(cmd==='openGala'){
+   await commit(l=>{
+    if(!l.seasonAwards?.length)return;
+    (l.ceremonies??=[]).unshift({
+     id:'gala-re-'+l.season+'-'+(Date.now()%10000),kind:'awards_gala',season:l.season,
+     leagueChamp:table(l)[0].club,cupChamp:cupWinner(l),
+     bestCoachClub:l.best??0,
+     bestCoachName:l.bestName||l.world.people[l.world.clubs[l.best??0]?.boss]?.name||'',
+     awards:l.seasonAwards,bestXI:l.seasonBestXI||[],
+    });
+   });
+   render();return;
+  }
   if(s&&blocked(s))return;
   if(cmd==='ackLife'){await commit(l=>{l.life.badges=[]});render();return}
   if(cmd==='exportLife'){exportHistory(s);return}
@@ -217,6 +233,23 @@ app.addEventListener('click',e=>{
    const dialog=document.getElementById('player-info');dialog.innerHTML=inspectPlayer(s,a);if(!dialog.open)dialog.showModal();paintHeads();return;
   }
   if(cmd==='close'){document.getElementById('player-info').close();return}
+  if(cmd==='jianghuTab'){view.jianghuTab=a;render();return}
+  if(cmd==='staffPool'){
+   const d=document.getElementById('player-info');
+   d.innerHTML=staffPoolModal(s,+a);
+   if(!d.open)d.showModal();
+   paintHeads();return;
+  }
+  if(cmd==='hireStaff'){
+   const roleIdx=+a,candId=value,cand=s.world.people[candId];
+   if(!cand)throw Error('候选人不存在');
+   const costWan=((350+cand.level*70)/10).toFixed(1);
+   if(!confirm('花费 '+costWan+' 万本季活钱，聘任「'+cand.name+'」接任本队职员（原职员将进入江湖待聘池）？'))return;
+   let res;
+   await commit(l=>{res=userHireStaff(l,roleIdx,candId);if(!res.ok)throw Error(res.reason)});
+   document.getElementById('player-info')?.close();
+   tab='board';render();tell(res.detail);return;
+  }
   if(cmd==='clubNews'){
    view.newsClub=+a;view.newsKind='all';tab='news';render();window.scrollTo(0,0);return;
   }

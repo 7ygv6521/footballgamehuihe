@@ -90,5 +90,14 @@ export function validateDirector(s){
  if(s.buzz!=null){
   assert(list(s.buzz)&&s.buzz.length<=30,'球圈热议');
  }
+ if(w.pundits!=null){
+  assert(list(w.pundits)&&w.pundits.length<=16&&w.pundits.every(id=>validID(id)&&w.people[id]?.job==='pundit'),'评论席');
+ }
+ if(w.staffPool!=null){
+  assert(list(w.staffPool)&&w.staffPool.length<=40&&w.staffPool.every(id=>validID(id)&&w.people[id]?.job==='staff'&&int(w.people[id].level,1,10)&&int(w.people[id].role,0,4)),'待聘职员池');
+ }
+ if(w.coachPool!=null){
+  assert(list(w.coachPool)&&w.coachPool.length<=20&&w.coachPool.every(id=>validID(id)&&w.people[id]?.job==='coach'),'待聘教练池');
+ }
  return true;
 }

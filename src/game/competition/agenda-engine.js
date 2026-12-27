@@ -453,11 +453,13 @@ export function onAfterMatch(L, s, w, f, rows) {
         if (ag.sub === 'doctor' && ag.policy === 'back_staff') {
           if (!row) {
             ag.outcome = 'sat_out';
-            shiftEnergy(s, ag.a, 15);
+            const docTrait = s.world.clubs[c]?.staff?.[3]?.trait;
+            const docBonus = (docTrait === 'exclub' || docTrait === 'academy') ? 18 : 15;
+            shiftEnergy(s, ag.a, docBonus);
             if (ev) {
-              ev.follow = `对${oppName}按队医建议轮休 1 场，${pName(s, ag.a)}体能恢复 +15%。`;
+              ev.follow = `对${oppName}按队医建议轮休 1 场，${pName(s, ag.a)}体能恢复 +${docBonus}%。`;
               ev.followDay = day;
-              addMech(ev, `${pName(s, ag.a)} 体能 +15%`, 'good');
+              addMech(ev, `${pName(s, ag.a)} 体能 +${docBonus}%`, 'good');
               pushBadge(ev.id);
             }
           } else {
@@ -1371,6 +1373,34 @@ export function applyChoice(L, s, e, idx) {
       recordRep(s, { trust: 1 });
       return `你礼貌点到为止、严守转会分寸，${x}尊重你的专业态度，没有多余风波。`;
     }
+    case 'jianghu:coach_reunion': {
+      const oppClub = s.world.clubs[pl.oppClub]?.name || '对手';
+      if (code === 'warm_mentor') {
+        shiftRel(L, s, e, a, staff.coach, 1);
+        recordRep(s, { kind: 1, trust: 1 }, { author: x, tag: oppClub + '主帅 · 师徒重逢', uid: a, club: pl.oppClub, text: `再见当年带我踢球的恩师${pName(s, staff.coach)}，场上各为其主，场下永远敬重！` });
+        return `你笑着拍拍${x}的肩：“当年我就看得出你早晚要拿起教鞭。”昔日弟子一脸动容。`;
+      }
+      shiftSquadEnergy(s, 3);
+      addMech(e, '全队斗志/体能 +3%', 'good');
+      recordRep(s, { bold: 1 });
+      return `你收起私情，点明“今日各为其主，教导留到赛后”，全队精神一振。`;
+    }
+    case 'jianghu:exstaff_tip': {
+      const oppClub = s.world.clubs[pl.oppClub]?.name || '对手';
+      if (code === 'use_tip') {
+        shiftSquadEnergy(s, 4);
+        addMech(e, '针对备战体能 +4%', 'good');
+        return `${x}结合在${oppClub}共事时的经验拆解了对方的习惯套路，全队训练省力又精准。`;
+      }
+      const oppStar = pl.oppStar;
+      if (oppStar && s.world.people[oppStar]) {
+        shiftRel(L, s, e, oppStar, staff.coach, 1);
+        recordRep(s, { kind: 1 });
+        return `你托${x}给前东家老熟人带去问候，${oppClub}头牌${pName(s, oppStar)}听完也对你颇有好感。`;
+      }
+      recordRep(s, { kind: 1 });
+      return `你只笑说踢球讲究堂堂正正，这份风度让${x}心里更加服气。`;
+    }
     default: {
       // Special life events from agenda-shorts.js carry declarative resolution via inline replay
       const fn = SPECIAL_RESOLVERS[e.arc];
@@ -1815,6 +1845,53 @@ function tryOpenJianghuEvent(L, s, day, staff) {
   const nextGame = nextWeek?.games.find(g => g.away !== null && !g.result && [g.home, g.away].includes(c));
   const lastM = L.recentMatches.at(-1);
 
+  // 0) coach_reunion (former player now coaching the upcoming opponent!)
+  if (!L.usedTopicsYear['jh:coach_reunion'] && nextGame) {
+    const oppClub = nextGame.home === c ? nextGame.away : nextGame.home;
+    const oppBossId = s.world.clubs[oppClub]?.boss;
+    if (oppBossId && isFormerPlayer(s, oppBossId) && s.world.people[oppBossId]) {
+      L.usedTopicsYear['jh:coach_reunion'] = true;
+      L.jianghuCountYear = (L.jianghuCountYear || 0) + 1;
+      const exName = pName(s, oppBossId), oppName = s.world.clubs[oppClub].name;
+      return emitEvent(L, s, {
+        day, kind: 'jianghu', k: '江湖', arc: 'jianghu:coach_reunion',
+        title: '昔日弟子执掌对手帅印', a: oppBossId, b: staff.coach, role: '师徒过招', payload: { oppClub }, actors: [oppBossId, staff.coach],
+        lines: [
+          `赛前对阵表一看，${oppName}如今的主教练居然是你当年带过的${exName}！`,
+          `赛前踏勘草皮时，昔日弟子笑着朝你迎了上来：“教练，以前听您在场边喊战术，这回轮到我跟您掰手腕了。”`,
+        ],
+        choices: [
+          { code: 'warm_mentor', text: `笑着鼓励${exName}：“混出名堂了，场上各凭本事”（交情 +1，宽厚/守信口碑 +1）` },
+          { code: 'tactical_duel', text: '保持距离认真备战：“教导留到赛后，今天看球场”（全队体能/斗志 +3%）' },
+        ],
+      });
+    }
+  }
+
+  // 0.5) exstaff_tip (staff member who used to work at upcoming opponent!)
+  if (!L.usedTopicsYear['jh:exstaff_tip'] && nextGame) {
+    const oppClub = nextGame.home === c ? nextGame.away : nextGame.home;
+    const exM = (s.world.clubs[c].staff || []).find(m => m.formerClubs?.includes(oppClub));
+    if (exM && s.world.people[exM.id]) {
+      L.usedTopicsYear['jh:exstaff_tip'] = true;
+      L.jianghuCountYear = (L.jianghuCountYear || 0) + 1;
+      const oppName = s.world.clubs[oppClub].name;
+      const oppStar = s.world.clubs[oppClub].shirts.slice().sort((u, v) => rating(s.world.people[v]) - rating(s.world.people[u]))[0];
+      return emitEvent(L, s, {
+        day, kind: 'jianghu', k: '江湖', arc: 'jianghu:exstaff_tip',
+        title: '前东家故人的赛前情报', a: exM.id, b: staff.coach, role: '江湖人脉', payload: { oppClub, oppStar }, actors: [exM.id, staff.coach],
+        lines: [
+          `本轮碰上${oppName}，队里的${exM.name}（曾在${oppName}任职）主动推门进来。`,
+          `${exM.name}：“那边几位老主力的习惯我闭着眼都摸得清。教练，这情报您打算怎么用？”`,
+        ],
+        choices: [
+          { code: 'use_tip', text: '采纳前东家习惯分析，做针对性备战（全队体能 +4%）' },
+          { code: 'greet_old_friends', text: `托${exM.name}给前东家熟人带声好，堂堂正正切磋（对方头牌交情 +1）` },
+        ],
+      });
+    }
+  }
+
   // 1) reunion (former player in upcoming or recent opponent)
   if (!L.usedTopicsYear['jh:reunion']) {
     const checkClubs = [];
@@ -2104,10 +2181,10 @@ function tryOpenDecisionEvent(L, s, day, staff) {
     }
     // 11) youth_challenge (real player from our 5-man club youth squad!)
     const clubYouth = s.world.clubs[c].youth || [];
-    if (!L.usedTopicsYear['ag:youth_challenge'] && clubYouth.length && day >= 20 && day <= 84) {
+    if (!L.usedTopicsYear['ag:youth_challenge'] && clubYouth.length && day >= 26 && day <= 84) {
       const yId = clubYouth.find(id => group(s.world.people[id]) !== 0) || clubYouth[0];
       const vet = ids.find(id => !activeLeads.has(id) && group(s.world.people[id]) === group(s.world.people[yId])) || ids.find(id => !activeLeads.has(id));
-      if (yId && vet) candidates.push({ type: 'youth_challenge', score: freshness('youth_challenge') + 1.5, data: { a: vet, b: staff.assistant, yId } });
+      if (yId && vet) candidates.push({ type: 'youth_challenge', score: freshness('youth_challenge'), data: { a: vet, b: staff.assistant, yId } });
     }
     // 12) bonus_dispute (defenders want credit after clean sheet / win)
     if (!L.usedTopicsYear['ag:bonus_dispute'] && day >= 24 && day <= 88 && L.recentMatches.some(m => m.won || m.ga === 0)) {

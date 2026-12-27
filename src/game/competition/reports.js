@@ -80,6 +80,8 @@ export function archive(s,rows,champion){
  const stats=Object.entries(s.stats).flatMap(([id,v])=>Object.entries(v.teams).map(([c,t])=>[id,+c,t.no,t.games,t.goals,t.assists]));
  const matches=s.weeks.flatMap(w=>w.games.filter(g=>g.result).map(g=>[g.id,g.home,g.away,g.result.home,g.result.away,g.result.penaltyWinner??null]));
  return {season:s.season,rank:rows.findIndex(t=>t.club===s.club)+1,league:rows[0].club,cup:champion,best:s.best,
+  awards:(s.seasonAwards||[]).map(a=>({...a})),
+  bestXI:(s.seasonBestXI||[]).map(x=>({...x})),
   table:rows,matches,stats,news:s.news.filter(n=>n.c===s.club),decisions:s.inbox.filter(m=>m.answer).map(m=>[m.title,m.answer]),coaches:s.world.clubs.map(t=>s.world.changes?.find(e=>e.season===s.season&&e.c===t.id)?.prior||t.boss),balances:s.world.clubs.map(t=>t.balance)};
 }
 

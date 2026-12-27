@@ -4,6 +4,7 @@ import {club,price,fairWage,clamp,eventLog,pay,sign,release,group,roster,random,
 import {staffMember,staffRoles,stay} from './people.js';
 import {onPlayerSigned,onPlayerDeparted} from './life-game.js';
 import {ensureJianghu,pushBuzz} from './jianghu.js';
+import {hireFromStaffPool} from './legends.js';
 export {roster};
 export const marketOpen=s=>!s.draft.active&&(s.day<0||s.day===56&&s.weeks[10].games.every(f=>f.result));
 export const budget=s=>club(s).budget-club(s).spent;
@@ -49,14 +50,20 @@ export function preview(s,action,id,points=0,out=''){
  }
  const totalCost=staff?floor:action==='sell'?0:offerFee+wageCost;
  const reason=totalCost>budget(s)?'本季剩余活钱不足（需 '+(totalCost/10).toFixed(1)+' 万）':'';
+ const dir=t.staff[1];
+ const dirHit=!staff&&action==='buy'&&dir?.trait==='network'&&((other!=null&&dir.formerClubs?.includes(other))||bond(s,id,dir.id)>=65);
+ const exStaff=(!staff&&action==='buy'&&other!=null)?t.staff.find(m=>m.trait==='exclub'&&m.formerClubs?.includes(other)):null;
+ const staffPlayerBoost=(dirHit?0.12:0)+(!dirHit&&exStaff?0.10:0);
+ const staffSellerBoost=dirHit&&other!=null?0.06:0;
+ const staffBoostNote=dirHit?'转会主管'+dir.name+'动用江湖人脉游说（球员意愿 +12%'+(other!=null?' · 卖方 +6%':'')+'）':exStaff?exStaff.name+'曾任职'+club(s,other).name+'，熟人牵线（球员意愿 +10%）':'';
  const boardBase=staff?0.58:action==='buy'?clamp(0.56+(rating(p)-rating(outPlayer))*0.012,0.25,0.84):action==='sell'?0.62:0.68;
  const boardChance=clamp(boardBase+points*0.032+(rel>=1&&action==='buy'?0.08:0),0.20,1.0);
- const sellerChance=(staff||action!=='buy'||other==null)?null:clamp(0.55+(offerFee-floor)/Math.max(1,floor)*1.2-(rating(p)>=78?0.22:rating(p)>=73?0.10:0),0.15,0.96);
+ const sellerChance=(staff||action!=='buy'||other==null)?null:clamp(0.55+(offerFee-floor)/Math.max(1,floor)*1.2-(rating(p)>=78?0.22:rating(p)>=73?0.10:0)+staffSellerBoost,0.15,0.96);
  const otherTarget=other==null?9:club(s,other).target;
  const playerChance=staff||action==='sell'?null:action==='keep'
   ?clamp(stay(s,p,s.club).chance+(offerWage-baseWage)*0.009,0.12,0.99)
-  :clamp(0.60+(otherTarget-t.target)*p.aim*0.022+(offerWage-baseWage)*(5-p.aim)*0.007+rel*0.22+myAllies*0.08-0.04*(other==null?0:friends(s,id,other).length),0.05,0.99);
- return {reason,priority:boardChance,boardChance,sellerChance,playerChance,floor,offerFee,offerWage,baseWage,totalCost,wageSaved,rel,myAllies,outId,other,staff};
+  :clamp(0.60+(otherTarget-t.target)*p.aim*0.022+(offerWage-baseWage)*(5-p.aim)*0.007+rel*0.22+myAllies*0.08-0.04*(other==null?0:friends(s,id,other).length)+staffPlayerBoost,0.05,0.99);
+ return {reason,priority:boardChance,boardChance,sellerChance,playerChance,floor,offerFee,offerWage,baseWage,totalCost,wageSaved,rel,myAllies,outId,other,staff,staffBoostNote};
 }
 export function request(s,action,id,points=0,out=''){
  const q=preview(s,action,id,points,out);
@@ -93,10 +100,15 @@ export function request(s,action,id,points=0,out=''){
  if(rng()>boardChance)return end('董事会未把这件事列为优先事项（建议提高威望投入说服董事会全力出手）');
  if(staff){
   if(action==='retain'){p.retained=s.season;t.staff[p.role]=p;return end('续留至下赛季，董事会负责合同',floor,true)}
-  const level=action==='upgrade'?Math.min(10,p.level+1+Math.floor(rng()*3)):clamp(p.level+Math.floor(rng()*4)-1,1,10);
-  const next=staffMember(s,s.club,p.role,level);
-  t.staff[p.role]=next;p.job='former';memory(s,id,'董事会同意主教练的调整请求');
-  return end(next.name+' 接任'+staffRoles[p.role][0]+'，水平 '+p.level+' → '+level,floor,true);
+  if(action==='upgrade'){
+   const oldLvl=p.level,level=Math.min(10,p.level+1+Math.floor(rng()*2));
+   p.level=level;p.fame=(p.fame||30)+(level-oldLvl)*4;t.staff[p.role]=p;
+   memory(s,id,'经俱乐部送往深造进修，'+staffRoles[p.role][0]+'水平升至 '+level);
+   return end(p.name+' 完成业务深造，'+staffRoles[p.role][0]+'水平 '+oldLvl+' → '+level,floor,true);
+  }
+  const {cand}=hireFromStaffPool(s,s.club,p.role);
+  memory(s,id,'董事会同意调整，由'+cand.name+'接替');
+  return end(cand.name+' 由江湖待聘池接任'+staffRoles[p.role][0]+'（水平 '+cand.level+'），'+p.name+'进入待聘池',floor,true);
  }
  if(action==='sell'){
   if(rng()>0.76)return end('董事会已挂牌，但球员没谈拢下家');

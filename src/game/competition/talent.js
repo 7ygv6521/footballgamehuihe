@@ -87,7 +87,10 @@ export function scout(s,g,kind='market',bonus=0){
 export function breakthrough(s,p,c,why,force=false){
  if(p.breakYear===s.season||!why)return false;
  const rng=random(s,'turn/'+p.id+'/'+why),peak=19+hash('bloom/'+p.id)%7;
- const chance=(Math.abs(years(s,p)-peak)<=2 ? .64 : years(s,p)<29 ? .29 : .10)+club(s,c).staff[2].level*.025;
+ const trainer=club(s,c).staff[2],asst=club(s,c).staff[0];
+ const effLvl=(trainer?.level||1)+(trainer?.trait==='academy'?1:0);
+ const oldguardBoost=(trainer?.trait==='oldguard'||asst?.trait==='oldguard')?0.035:0;
+ const chance=(Math.abs(years(s,p)-peak)<=2 ? .64 : years(s,p)<29 ? .29 : .10)+effLvl*.025+oldguardBoost;
  if(!force&&rng()>chance)return false;
  let detail;const item=signature(p);
  if(p.special==null&&item!=null&&rng()<.28){
@@ -162,6 +165,11 @@ export function cleanPool(s){
  const valid=w.free.filter(id=>!retiring(s,w.people[id])).slice(-64);
  for(const id of w.free)if(!valid.includes(id)){
   const p=w.people[id];
+  if(retiring(s,p)&&(p.debut||(p.life?.length||0)>0)){
+   p.job='retired_pending';
+   delete w.contracts[id];
+   continue;
+  }
   if(p.life.length||p.debut){w.alumni[id]={name:p.name,position:p.primaryPos,portrait:p.portrait,life:p.life,retired:retiring(s,p)?s.season:null}}
   delete w.people[id];delete w.contracts[id];
  }

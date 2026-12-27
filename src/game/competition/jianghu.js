@@ -1,11 +1,13 @@
 import {clamp,bond,link,rating,years,note,hash} from './talent.js';
 import {seeded} from './world.js';
+import {ensureJianghuWorld} from './legends.js';
 
 const cleanText = v => String(v ?? '').replaceAll('<', '‹').replaceAll('>', '›');
 const rel5 = (s, a, b) => clamp(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0;
 const MEDIA_NAMES = ['足坛锐评', '绿茵夜话', '体坛风向标', '更衣室观察'];
 
 export function ensureJianghu(s) {
+  ensureJianghuWorld(s);
   s.buzz ??= [];
   if (!Array.isArray(s.buzz)) s.buzz = [];
   if (!s.life || typeof s.life !== 'object') return null;
@@ -96,11 +98,19 @@ export function publishRoundBuzz(s, w, rows) {
   const pick = arr => arr[Math.floor(rng() * arr.length)];
   const myGame = w.games.find(g => g.result && g.away !== null && [g.home, g.away].includes(self));
 
-  // 1. Media / pundit headline (prioritizes recent choice reaction, else match result)
+  // 1. Live TV pundit or headline reacting to recent choice / match result (with personal affinity bias!)
+  const activePundits = (s.world.pundits || []).map(id => s.world.people[id]).filter(p => p?.job === 'pundit');
+  const pun = activePundits.length ? pick(activePundits) : null;
+  const punRel = pun ? rel5(s, pun.id, managerId) : 0;
+  const punTag = pun ? ('评论员 · ' + (punRel >= 1 ? '力挺旧识' : punRel <= -1 ? '犀利名嘴' : '解说嘉宾')) : (w.kind === 'cup' ? '杯赛热评' : '联赛热评');
+  if (s._brokenRecords?.length) {
+    const recText = s._brokenRecords.shift();
+    pushBuzz(s, { kind: 'media', author: pun ? pun.name : pick(MEDIA_NAMES), tag: '队史新纪录', uid: pun?.id || null, text: `【破纪录】${recText}` });
+  }
   if (L.lastChoiceHeadline) {
     const h = L.lastChoiceHeadline;
     delete L.lastChoiceHeadline;
-    pushBuzz(s, { kind: 'media', author: h.author, tag: h.tag, text: h.text, uid: h.uid, club: h.club });
+    pushBuzz(s, { kind: 'media', author: pun ? pun.name : h.author, tag: pun ? punTag : h.tag, text: h.text, uid: pun ? pun.id : h.uid, club: h.club });
   } else if (myGame) {
     const isHome = myGame.home === self;
     const oppId = isHome ? myGame.away : myGame.home;
@@ -109,23 +119,37 @@ export function publishRoundBuzz(s, w, rows) {
     const ga = isHome ? myGame.result.away : myGame.result.home;
     const myRank = rows?.findIndex(r => r.club === self) + 1 || 5;
     let text;
-    if (gf - ga >= 3) text = `【焦点战报】${myClub.name} ${gf}–${ga} 横扫${oppName}，${coachName}带队攻势犀利，风头一时无两！`;
+    if (pun && gf < ga && punRel >= 1) text = `“一场球输了别急着否定${coachName}，我看得出${myClub.name}的战术骨架没散，给点时间！”`;
+    else if (pun && gf <= ga && punRel <= -1) text = `“我早说过${myClub.name}这套排兵迟早吃亏，${gf}–${ga} 踢完看谁还嘴硬？”`;
+    else if (pun && gf > ga && punRel <= -1) text = `“${myClub.name}今天 ${gf}–${ga} 算是拿下了，但碰上真正的硬仗还得再看。”`;
+    else if (pun && gf > ga && punRel >= 1) text = `“漂亮！${myClub.name} ${gf}–${ga} 拿下${oppName}，这就是我熟悉的${coachName}式指挥！”`;
+    else if (gf - ga >= 3) text = `【焦点战报】${myClub.name} ${gf}–${ga} 横扫${oppName}，${coachName}带队攻势犀利，风头一时无两！`;
     else if (ga - gf >= 3) text = `【锐评】${myClub.name} ${gf}–${ga} 惨败给${oppName}，赛后舆论直指排兵布阵亟待调整。`;
     else if (gf > ga && myRank <= 3) text = `【积分榜风向】${myClub.name}力克${oppName}稳居前 ${myRank}，争冠气质愈发明显。`;
     else if (gf > ga) text = `【赛后评点】${myClub.name} ${gf}–${ga} 拿下${oppName}，关键三分让队内士气明显回温。`;
     else if (gf === ga) text = `【赛后观察】${myClub.name}与${oppName} ${gf}–${ga} 握手言和，双方各有机会但都差一口气。`;
     else text = `【赛后观察】${myClub.name} ${gf}–${ga} 惜败${oppName}，接下来几轮得赶紧止颓。`;
-    pushBuzz(s, { kind: 'media', author: pick(MEDIA_NAMES), tag: w.kind === 'cup' ? '杯赛热评' : '联赛热评', text });
+    pushBuzz(s, { kind: 'media', author: pun ? pun.name : pick(MEDIA_NAMES), tag: punTag, uid: pun?.id || null, text });
   }
 
-  // 2. Rival player social post reacting to coach's reputation or upcoming clash
+  // 2. Rival coach (if former player) or rival player social post reacting to coach's reputation or upcoming clash
   const rep = L.rep;
   const rivals = s.world.clubs.filter(t => t.id !== self).flatMap(t => t.shirts.map(uid => ({ uid, club: t.id, p: s.world.people[uid] })));
   const nextWeek = s.weeks.find(wk => wk.games.some(g => g.away !== null && !g.result && [g.home, g.away].includes(self)));
   const nextGame = nextWeek?.games.find(g => g.away !== null && !g.result && [g.home, g.away].includes(self));
   const nextOppId = nextGame ? (nextGame.home === self ? nextGame.away : nextGame.home) : null;
+  const nextOppBossId = nextOppId != null ? s.world.clubs[nextOppId]?.boss : null;
 
-  if (rep.youth >= 2) {
+  if (nextOppBossId && isFormerPlayer(s, nextOppBossId) && s.world.people[nextOppBossId]) {
+    const bp = s.world.people[nextOppBossId];
+    const br = rel5(s, nextOppBossId, managerId);
+    pushBuzz(s, {
+      kind: 'former', author: bp.name, tag: s.world.clubs[nextOppId].name + '主帅 · 旧部过招', uid: nextOppBossId, club: nextOppId,
+      text: br >= 0
+        ? `下轮带队碰恩师${coachName}，当年从您那儿学了不少东西，这次轮到我当考官了！`
+        : `下轮对${myClub.name}，如今各为其主，当年留下的遗憾咱们场上见分晓。`,
+    });
+  } else if (rep.youth >= 2) {
     const kids = rivals.filter(x => x.p && years(s, x.p) <= 22 && (s.stats[x.uid]?.games || 0) <= Math.max(2, Math.floor(w.round * 0.4)));
     if (kids.length) {
       const k = pick(kids);

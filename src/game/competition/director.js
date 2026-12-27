@@ -3,6 +3,7 @@ import {club,scout,initPlayer,group,retiring,release,sign,roster,hash,link,memor
 import {setup,stay} from './people.js';
 import {remember} from './honours.js';
 import {onPlayerSigned} from './life-game.js';
+import {ensureJianghuWorld,evolveJianghuCareers,transitionRetiringPlayer,pruneJianghuFigures} from './legends.js';
 const YOUTH_GROUPS=[0,1,2,2,3];
 export function populateYouth(s){
  const w=s.world;
@@ -28,7 +29,7 @@ export function toggleDraftWatch(s,uid){
 export function beginCareer(s,previous){
  const w=s.world;
  s.career63=true;w.free??=[];w.bonds??={};w.changes??=[];w.sequence??=0;w.alumni??={};w.parallel??=true;
- s.requests=[];s.arcs=[];s.news=[];s.points=s.allowance=s.manager.prestige;
+ s.requests=[];s.arcs=[];s.news=[];s.points=s.allowance=Math.min(100,s.manager.prestige);
  const holes=[];
  for(const t of w.clubs){
   const c=t.id,missing=[];holes.push(missing);
@@ -52,7 +53,10 @@ export function beginCareer(s,previous){
   }
   if(!previous)for(const [i,j] of [[8,9],[1,2],[6,10],[5,8]])link(s,team[i].id,team[j].id,16+hash(team[i].id)%8,'曾一起踢过关键比赛');
  }
+ ensureJianghuWorld(s);
+ if(previous)evolveJianghuCareers(s);
  cleanPool(s);
+ pruneJianghuFigures(s);
  const order=previous?s.history.at(-1).table.map(r=>r.club).reverse():w.clubs.map(t=>t.id).sort((a,b)=>s.strength[a]-s.strength[b]||b-a);
  const queue=[];
  for(let i=0;i<18;i++)for(const c of order)if(holes[c][i]){
@@ -96,10 +100,12 @@ export function targets(s){
 }
 function register(s,id,extra=false){
  const d=s.draft,{c,out,keeper,round}=d.queue.shift(),t=club(s,c),p=s.world.people[id],old=s.world.people[out];
- const reason=retiring(s,old)?'退役':'合约结束';
+ const wasRetiring=retiring(s,old);
+ const reason=wasRetiring?'退役':'合约结束';
  const oldNum=shirtOf(s,c,old.id);
- memory(s,old.id,t.name+' · '+reason);release(s,old,retiring(s,old));
+ memory(s,old.id,t.name+' · '+reason);release(s,old,wasRetiring);
  const num=sign(s,c,old.id,p,extra?fairWage(s,p):22,3,oldNum);p.draftYear=extra?null:s.season;
+ if(wasRetiring)transitionRetiringPlayer(s,old,c);
  if(c===s.club)onPlayerSigned(s,id);
  d.pool=d.pool.filter(k=>k!==id);d.picks.push({id,c,n:num,round,out:old.id,keeper,extra});
  const detail=(extra?'自由签约':'第 '+round+' 轮选中')+'，接替'+old.name+'（'+reason+'）';
@@ -121,6 +127,7 @@ function stepDraft(s){
  }
  for(const id of d.pool)w.free.push(id);
  d.active=false;d.pool=[];
+ pruneJianghuFigures(s);
  const nextYouth=new Set(w.clubs.flatMap(t=>t.youth||[]));
  s.draftWatch=(s.draftWatch||[]).filter(id=>nextYouth.has(id));
  if(s.season>1)rebuildOpponents(s);
