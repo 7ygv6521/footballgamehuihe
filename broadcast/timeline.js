@@ -17,7 +17,14 @@ function arc(path){
  return {length,at}
 }
 const boot=(a,d,side=-1)=>[a.x+sin(a.yaw)*d+side*.142*cos(a.yaw),.114,a.z+cos(a.yaw)*d-side*.142*sin(a.yaw)];
+// The current and the next clip use the same code path. Yield between
+// small blocks so the browser can prepare the next run between frames.
 export function compile(record){
+ const job=prepare(record);let q;
+ do q=job.next();while(!q.done);
+ return q.value
+}
+export function* prepare(record){
  const {squad:names,list:actions}=record,ids=Object.keys(names).map(Number);
  const shot=actions.find(a=>a.type==='shoot'),si=actions.indexOf(shot),hero=shot.actor;
  const goal=shot.scoreAfter[shot.side]>shot.score[shot.side];
@@ -116,10 +123,15 @@ export function compile(record){
  const diveSign=abs(goalPoint[2]-34)<.6?Math.sign(attack.paths[keeper].at(1)[1]-34)||1:Math.sign(goalPoint[2]-34);
  const diveStart=max(shotTime+.09,goalTime-.50);
  for(const n of ids){
-  const positions=frames.map(f=>location(n,f.t));
+  const positions=[];
+  for(let j=0;j<=endTick;j++){
+   if((j&255)===0)yield;
+   positions.push(location(n,frames[j].t))
+  }
   const kicks=hits.filter(k=>k.id===n),receives=traps.filter(k=>k.id===n);
   let phase=.137*n,yaw=(n>100)===(hero>100)?PI/2:-PI/2;
   for(let j=0;j<=endTick;j++){
+   if((j&255)===0)yield;
    const f=frames[j],t=f.t,live=t<restartTime,p=choose(t);
    const cut=Math.round(restartTime*hz);
    const pt=d=>positions[clamp(j+d,live?0:cut,live?cut-1:endTick)];
@@ -156,6 +168,7 @@ export function compile(record){
   const cut=Math.round(restartTime*hz),source=frames.map(f=>f.p[n]);
   const rot=source.map(p=>p.yaw),gaze=source.map(p=>p.look);
   for(let j=0;j<=endTick;j++){
+   if((j&255)===0)yield;
    const lo=j<cut?0:cut,hi=j<cut?cut-1:endTick;
    const p=source[j],at=i=>clamp(j+i,lo,hi);
    let y=0,g=0;
@@ -175,6 +188,7 @@ export function compile(record){
  for(const n of ids)if(n%100!==1)for(const s of [-1,1]){
   let anchor=null;
   for(let j=0;j<frames.length;j++){
+   if((j&511)===0)yield;
    const p=frames[j].p[n],phase=p.phase+(s>0?.5:0),cycle=Math.floor(phase);
    const u=phase-cycle,run=clamp(p.speed/6.8),support=.58-.35*run;
    if(j===cut)anchor=null;
