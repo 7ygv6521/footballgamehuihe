@@ -2774,7 +2774,7 @@ function prepareEventMotionStage6(e){
   if(point&&(point.z||0)<=.08){const occupants=teams.flat().filter(p=>{
    if(continuousPitch&&e.type==='pass'&&e.result.receiveFailure&&nameOf(p)===e.result.receiveQuality?.player)return false;
    const q=v47GroundRoot(e,p,current);
-   if(continuousPitch&&e.type==='pass')return Math.hypot((point.x-q.x)*105/FIELD_L,(point.y-q.y)*68/FIELD_W)<=(isGoalkeeper(p)?1.58:1.03);
+   if(continuousPitch)return pitchDistance(point,q)<=(isGoalkeeper(p)?1.58:1.03);
    return v46CellEqual(q,point);
   });if(occupants.length){time=current;ball=point;candidates=occupants;break;}}
   if(current>=e.duration)break;
@@ -4238,7 +4238,7 @@ const v434PrepareMotion=prepareEventMotionStage13;function prepareEventMotionSta
  // Nearby players react from their existing root, without a new running allowance.
  const point={...(e.result.landing||e.end),z:0};if(point.x<0||point.x>116.052631578947||point.y<0||point.y>80.3636363636364)return;
  const candidates=teams.flat().filter(p=>{
-  if(continuousPitch&&e.type==='pass'){
+  if(continuousPitch){
    const root=v47GroundRoot(e,p,e.duration);
    if(Math.hypot((point.x-root.x)*105/FIELD_L,(point.y-root.y)*68/FIELD_W)>(isGoalkeeper(p)?1.58:1.03))return false;
   }
