@@ -20,6 +20,6 @@ node six/offline-check.mjs
 
 - 在 07 的 Index.html 选择版本、整场或秒数。也可以在 02 生成的 Matchday.html 末尾加 ?match=3&seed=5263&t=373.6 。秒数以转播进度轴为准。切勿用不同的种子、阵型或半场长度对比同一球。
 - 先看主镜头能否辨清谁碰球，再看慢放和不同角度。空格暂停，逗号和句号逐帧，R 慢放。不要依据整数秒采样图判断是否完全流畅。
-- 先看 REVIEW.md 和 review-history.json。每轮有观察、修复、复核、待查和版本信息。资料里的代码和渲染记录有不同的提交编号。GitHub 的工作流链接会过期，本地证据以 11 到 16 开头的压缩包为准。
+- 先看 REVIEW.md 和 review-history.json。每轮有观察、修复、复核、待查和版本信息。资料里的代码和渲染记录有不同的提交编号。GitHub 的工作流链接会过期，本地证据以 11 到 17 开头的压缩包为准。
 - 真实比赛从 six/worker.mjs 和 six/rules.mjs 开始。显示以 six/tape.mjs 为桥梁，six/live.js 管转播，six/players.js 管骨架和服装。改画面要保证同一种子的比赛结果和关键触球时间保持一致。若改变比赛规则，请另做对照分支并清楚标注变化。
 - 01 是整个工作分支快照。先解开 ZIP，再解开 PROJECT.tar.xz。若需要给 01 安装同一套前端依赖，复制 02/Source 的 package.json 和 package-lock.json 到单独的 V6 工作副本中，不覆盖已有工程的包配置。源码以 01 为归档，02 的 Source 为精简的可复建工程。

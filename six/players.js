@@ -283,16 +283,18 @@ export function player(id,scene,inGoal){
   if(keeper)tube(fore,shade,[[-.226,.041,.044],[-.181,.045,.045],[-.072,.057,.056],[.017,.047,.047]]);
   if(keeper||side===1)tube(fore,0xefefdf,[[-.27,.04,.04],[-.227,.039,.04]]);
   oval(hand,keeper?0xf5efdd:skin,0,-.047,.008,keeper?.05:.031,keeper?.11:.054,keeper?.078:.046);
+  // Curl the fingers together at the knuckles, leaving the keeper's glove intact.
+  const knuckles=keeper?null:joint(hand,side*.002,-.078,0);
   for(let j=0;j<4;j++){
    const h=keeper?1.22:1;
-   oval(hand,keeper?0xf4f5e8:skin,side*.008,(-.109+j*.003)*h,(.04-j*.021)*h,.013*h,(.041-.003*j)*h,.012*h,.02,0,.17*side)
+   oval(knuckles||hand,keeper?0xf4f5e8:skin,side*(keeper?.008:.006),(-.109+j*.003)*h+(keeper?0:.078),(.04-j*.021)*h,.013*h,(.041-.003*j)*h,.012*h,.02,0,.17*side)
   }
   if(keeper){
    oval(hand,0x142343,side*.041,-.055,.005,.011,.05,.049);
    oval(hand,0x87ebdc,side*.052,-.054,.005,.004,.011,.045,-.32)
   }
   oval(hand,keeper?0x1e3541:skin,-side*.018,-.05,.048,.021,.044,.02,-.58);
-  legs.push({side,thigh,shin,foot});arms.push({side,upper,fore,hand})
+  legs.push({side,thigh,shin,foot});arms.push({side,upper,fore,hand,knuckles})
  }
  const geom=new T.BufferGeometry();
  for(let [key,x] of Object.entries(attr))geom.setAttribute(key,new (key==='skinIndex'?T.Uint16BufferAttribute:T.Float32BufferAttribute)(x,key==='uv'?2:key.startsWith('skin')?4:3));
@@ -598,7 +600,7 @@ export function player(id,scene,inGoal){
    q.premultiply(body.quaternion.clone().slerp(new T.Quaternion(),legRoll));
    foot.rotation.set(toe,side*.09+turn,0);foot.quaternion.premultiply(q.invert())
   }
-  for(const {side,upper,fore,hand} of arms){
+  for(const {side,upper,fore,hand,knuckles} of arms){
    const recovery=keeper?(p.recovery??(t<16?smooth((t-9.98)/.63):0)):0,celebrationTime=p.celebrationTime??(t-10.92);
    const signal=side===(id%2?-1:1);
    const wave=cheer&&!p.scorer?cheer*smooth((celebrationTime-.28-(id*7%9)*.135)/.54)*(id%3===1?.05:id%3===0?.86:1):0;
@@ -643,8 +645,10 @@ export function player(id,scene,inGoal){
    upper.rotation.set(mix(x,-.17,max(up,dive))-.18*stretch,0,side*spread,'ZXY');
    fore.rotation.set(mix(-.35-.89*run-.39*set,-.19-(p.scorer?.31+.15*pump:1.16-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
    if(pull){
-    upper.rotation.x=mix(upper.rotation.x,.12+.44*sin(celebrationTime*8+side*1.57),pull);
-    fore.rotation.x=mix(fore.rotation.x,-1.47-.21*pump,pull)
+    const swing=sin(celebrationTime*8+side*1.57);
+    upper.rotation.x=mix(upper.rotation.x,.08+.62*swing,pull);
+    upper.rotation.z=mix(upper.rotation.z,side*(.28+.064*swing),pull);
+    fore.rotation.x=mix(fore.rotation.x,-1.54+.28*swing-.13*pump,pull)
    }
    if(supportHand)fore.rotation.x=mix(fore.rotation.x,side===diveSign?-.3:-.98,supportHand);
    const protest=(p.question||0)*(side===p.impactSide?.66:1)+(p.protest||0)*(1-(p.slide||0))*.74;
@@ -672,6 +676,12 @@ export function player(id,scene,inGoal){
    if(guard)fore.rotation.x=mix(fore.rotation.x,-1.18,guard);
    if(stretch)fore.rotation.x=mix(fore.rotation.x,-.105,stretch);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
+   if(knuckles){
+    const grip=pull*cheer;
+    knuckles.rotation.z=-side*1.95*grip;
+    hand.rotation.y=side*.28*grip;
+    hand.rotation.z=-side*.15*grip
+   }
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
    // An empty-handed dive uses the same elbow chain as a catch. Keep the
    // lower wrist and the palm above the turf even as the chest rolls down.
