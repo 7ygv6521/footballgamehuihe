@@ -88,14 +88,16 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
     const v=Math.hypot(vx,vz),d=Math.hypot(dx,dz);
     const dir=v>.015?[ -vz/v, vx/v ]: d>.001?[dx/d,dz/d]:[0,1];
     if(dir[0]*dx+dir[1]*dz<0){dir[0]*=-1;dir[1]*=-1}
-    const want=.496-Math.abs(dx*dir[0]+dz*dir[1]);
-    const reach=Math.floor(.48*hz),signs=[];
+    const want=.51-Math.abs(dx*dir[0]+dz*dir[1]);
+    const reach=Math.floor(.62*hz),signs=[];
     const front=Math.max(first,j-9),back=Math.max(j,end);
     for(const [id,T,sign] of [[a,A,1],[b,B,-1]]) {
       // A scheduled contact cannot move. Outside the contact window the
       // runner may yield, including a small lateral step by a standing player.
-      if(id===keeper)continue;
+      const lastShot=parts.find(p=>p.shoot);
+      if(id===keeper&&j/hz>=lastShot.hit-.26&&j/hz<=lastShot.end+.4)continue;
       let l=front-reach,r=back+reach;
+      if(id===keeper&&j/hz<lastShot.hit-.26)r=Math.min(r,Math.floor((lastShot.hit-.26)*hz));
       for(const c of [...hits,...traps])if(c.id===id){
         if(c.time*hz<=j)l=Math.max(l,Math.ceil((c.time+.075)*hz));
         else r=Math.min(r,Math.floor((c.time-.075)*hz))
@@ -117,7 +119,7 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
         if(k===start||Math.abs(dv)<.00001)continue;
         const ux=(px-T[k-1][0])*hz,uz=(pz-T[k-1][1])*hz;
         const c=(ux*dir[0]+uz*dir[1])*dv,spare=Math.max(0,9.65**2-ux*ux-uz*uz);
-        capacity=Math.min(capacity,2.15/Math.abs(dv),(Math.sqrt(c*c+dv*dv*spare)-c)/(dv*dv))
+        capacity=Math.min(capacity,2.3/Math.abs(dv),(Math.sqrt(c*c+dv*dv*spare)-c)/(dv*dv))
       }
       if(capacity>.01)signs.push({T,start,end,envelope,capacity})
     }
