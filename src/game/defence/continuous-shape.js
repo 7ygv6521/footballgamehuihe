@@ -72,18 +72,49 @@ export function readShape(e,teams,point,memory={}){
  if(loose){
   for(const group of teams){
    const peers=group.filter(free).sort((p,q)=>distance(at(p),start)-distance(at(q),start));
-   const near=peers.filter(p=>distance(at(p),start)<15);
+   const watch=new Map(),oldJobs=activeMemory?.jobs||{};
+   const near=peers.filter(p=>{
+    const a=at(p),old=oldJobs[id(p)],runner=old?.mark&&origins.get(old.mark);
+    const own={x:p.side?105:0,y:34};
+    if(runner&&distance(old.at,a)<1.2&&distance(runner,a)<9&&distance(runner,own)<41){
+     watch.set(p,{key:old.mark,to:towards(runner,own,distance(runner,own)<17?1.8:3)});
+     return false
+    }
+    return distance(a,start)<15
+   });
+   const offered=near.some(p=>{
+    const a=at(p),d=distance(a,start);
+    return d>=3.5&&d<8&&Math.abs(a.y-start.y)>2&&
+      !teams[1-p.side].some(q=>distance(at(q),a)<2)
+   });
+   let outlet=!offered,safety=true;
    for(const p of peers){
     const from=at(p),dir=p.side?-1:1,gap=distance(from,start);
     const line=metres(job(p).shape||job(p).target);
     const flank=from.y===start.y?(start.y<34?1:-1):Math.sign(from.y-start.y);
     const before=activeMemory?.jobs?.[id(p)];
     const momentum=before&&distance(before.at,from)<1&&before.speed>.5;
-    if(near[0]===p){
-     put(p,'offer',{x:start.x-dir*3.6,y:start.y+flank*4.2},.84);
-    }else if(near[1]===p){
-     put(p,'insure',{x:start.x-dir*6.7,y:start.y+flank*1.8},.79);
-    }else if(momentum&&distance(before.target,start)>4){
+    const mark=watch.get(p);
+    const resists=q=>momentum&&((q.x-from.x)*before.vx+(q.y-from.y)*before.vy)<-.24*before.speed*distance(from,q);
+    if(mark){
+     put(p,'mark',mark.to,.86,mark.key);
+     const stats=e.pitchProbes??={};stats.looseMark=(stats.looseMark||0)+1;
+     continue
+    }
+    if(near.includes(p)){
+     const depth=clamp(dir*(start.x-from.x),1.4,5.6);
+     const open=inside({x:start.x-dir*depth,y:start.y+flank*clamp(Math.abs(line.y-start.y)*.53,3.9,8)});
+     const own={x:p.side?105:0,y:34},back=towards(start,own,clamp(gap,4,8));
+     const safetyPoint=mix(back,line,.18);
+     if(outlet&&!resists(open)&&distance(open,start)>3.4&&distance(open,from)<9&&
+      !teams[1-p.side].some(q=>distance(at(q),open)<2)){
+       outlet=false;put(p,'offer',open,.84);continue
+     }
+     if(safety&&!resists(safetyPoint)&&distance(safetyPoint,from)<9){
+       safety=false;put(p,'insure',safetyPoint,.79);continue
+     }
+    }
+    if(momentum&&distance(before.target,start)>4){
      put(p,'continue',mix(before.target,line,.16),.65);
     }else{
      const target=mix(from,line,gap>19?.30:.50);
