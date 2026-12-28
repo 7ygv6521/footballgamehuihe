@@ -98,7 +98,11 @@ function blockers(pos,f,clip,postsOnly=false){
  if(abs(z+c*bar-34)<3.73&&(x+a*bar-105)**2+(y+b*bar-2.44)**2<.089**2)return 24;
  for(const pz of [30.34,37.66]){
   const u=clamp(((105-x)*a+(pz-z)*c)/s,0,stop);
-  if(y+b*u<2.52&&(x+a*u-105)**2+(z+c*u-pz)**2<.12**2)return 240;
+  if(y+b*u<2.52){
+   const d2=(x+a*u-105)**2+(z+c*u-pz)**2;
+   if(d2<.071**2)return 4200;
+   if(d2<.12**2)return 180;
+  }
   if(abs(c)>.01){
    const q=(pz-z)/c,h=y+b*q,g=x+a*q-105;
    if(q>0&&q<stop&&g>=0&&g<=2.4&&(h<.088||abs(h-2.46)<.04||abs(g-2.36+.255*h)<.05))return 16
@@ -188,6 +192,15 @@ function choose(clip,c,sample){
    const rig={side,lift,pull:3};
    const cost=inspect(clip,rig,i,frames)+5;
    if(cost<score&&rig.fov<66){best=rig;score=cost}
+  }
+ }
+ if(i===3&&score>80){
+  // Near the end line, align a higher trailing mount with the middle
+  // of the net, leaving an oblique sight line past the near upright.
+  for(const side of [-18,18,-22,22,0,3,-3])for(const lift of [2,6.5,10]){
+   const rig={side,lift,pull:6};
+   const cost=inspect(clip,rig,i,frames)+16;
+   if(cost<score&&rig.fov<59){best=rig;score=cost}
   }
  }
  if(i===4&&score>2){
