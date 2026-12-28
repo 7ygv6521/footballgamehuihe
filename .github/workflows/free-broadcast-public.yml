@@ -1,0 +1,54 @@
+name: Hosted continuous match test
+on:
+  push:
+    branches: ['demo/free-flow']
+    paths: ['.github/workflows/free-broadcast-public.yml']
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: validated
+          ref: 9b18799d816a193a72691bb00626353ef7b0258f
+          sparse-checkout: |
+            arena-flow
+      - name: Check live match records and replay frames
+        run: |
+          set -eu
+          npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/qa/node_modules" node_modules
+          export LIVE_URL=https://7ygv6521.github.io/footballgamehuihe/arena-flow/
+          for n in $(seq 1 20); do
+            if curl --max-time 20 -fsSL "$LIVE_URL" -o site.html && cmp site.html broadcast/live.html; then break; fi
+            sleep 10
+          done
+          cmp site.html broadcast/live.html
+          test "$(find validated/arena-flow -name 'match*.json' | wc -l)" -eq 4
+          for name in validated/arena-flow/{live.js,index.html,font.css,match*.json}; do
+            curl --retry 3 -fsSL "$LIVE_URL$(basename "$name")" -o current.json
+            cmp current.json "$name"
+          done
+          for old in arena-live arena-continuous; do
+            curl --retry 3 -fsSL "https://7ygv6521.github.io/footballgamehuihe/$old/" -o old.html
+            test -s old.html
+            echo PRIOR "$old" $(git hash-object old.html)
+          done
+          node broadcast/live-skeleton.mjs validated/arena-flow/match*.json
+          node broadcast/check-live.mjs
+# production1
