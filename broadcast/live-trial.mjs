@@ -19,6 +19,8 @@ for(const [i,a] of events.entries()){
  if(i)assert.deepEqual(a.score,events[i-1].scoreAfter);
  for(const f of a.samples)assert.ok([...Object.values(f.players),f.ball].flat().every(Number.isFinite));
  add(a.type);
+ if(a.outcome==='aerial_missed'&&a.aerialCount===0)add('emptyAir');
+ if(a.outcome==='loose')add('lost_'+a.type);
  if(a.outcome)add('result_'+a.outcome);
  if(a.type==='shoot'&&a.actual!==false){
    add('attempts');
