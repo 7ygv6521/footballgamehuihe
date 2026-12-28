@@ -4,7 +4,7 @@ on:
     branches: ['demo/arena-season-qa']
     paths: ['.github/workflows/arena-tapes.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   trials:
     runs-on: ubuntu-latest
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          persist-credentials: true
+          persist-credentials: false
           sparse-checkout: |
             src
             broadcast
@@ -24,9 +24,9 @@ jobs:
       - name: Simulate complete fixtures and audit presentation
         run: |
           seq 0 15 | xargs -P 4 -n 1 node broadcast/select-fixtures.mjs
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f --sparse broadcast/fixture-*.json
-          git commit -m 'Extract 16 reproducible sequences from complete engine fixtures'
-          git push origin HEAD:refs/heads/review/fixtures-$GITHUB_SHA
-          echo TAPES $(git rev-parse HEAD)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixture-tapes
+          path: broadcast/fixture-*.json
+          retention-days: 5
+          if-no-files-found: error
