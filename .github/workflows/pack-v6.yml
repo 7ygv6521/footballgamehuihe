@@ -1,4 +1,4 @@
-name: Handoff / log26-28
+name: Handoff / final-video
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -8,40 +8,43 @@ permissions:
 jobs:
   pack:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [1,2,3,4,5,6]
+    env:
+      N: ${{matrix.id}}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: true
-      - name: Preserve reviewed visual material
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Build browser and standalone versions
         run: |
-          mkdir evidence
-          git fetch --no-tags --depth=1 origin b373d403d6c9895713d26b41d91db91fa1f99259 3e4b87b1c679bdafca78d351585b69f2942cef53 df0638e1bf169cbe3454256026f57d5aacc351e6 7edc1edfe3074e99e26064d5f4316ad24ace7f98 ccc457c6eb347cea16a7026e733387200089d5d4 35bbd2886bb0ead1d8b663dfe0331cad50ef220c
-          mkdir -p evidence/26 && git archive b373d403d6c9895713d26b41d91db91fa1f99259 qa | tar -xf - -C evidence/26
-          mkdir -p evidence/27 && git archive 3e4b87b1c679bdafca78d351585b69f2942cef53 qa | tar -xf - -C evidence/27
-          mkdir -p evidence/28 && git archive df0638e1bf169cbe3454256026f57d5aacc351e6 qa | tar -xf - -C evidence/28
-          mkdir -p evidence/25b && git archive 7edc1edfe3074e99e26064d5f4316ad24ace7f98 qa | tar -xf - -C evidence/25b
-          mkdir -p evidence/26b && git archive ccc457c6eb347cea16a7026e733387200089d5d4 qa | tar -xf - -C evidence/26b
-          mkdir -p evidence/26c && git archive 35bbd2886bb0ead1d8b663dfe0331cad50ef220c qa | tar -xf - -C evidence/26c
-          git fetch --no-tags --depth=1 origin f29982085287652b2ead88761bef05337e4b2843 609702014085eab28f2eb7ac77c3c62c4aeef23d ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 ac0ae57c30a0e3ffd409922a4e2116c0f132fff7 0c9b2d2e8892de39a739d8634df042a68a50346e 145d7b470bf83b8d6354bf27ff35ad4b63a89dfb
-          for rev in 26-f29982085287652b2ead88761bef05337e4b2843 27-609702014085eab28f2eb7ac77c3c62c4aeef23d 28-ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 25b-ac0ae57c30a0e3ffd409922a4e2116c0f132fff7 26b-0c9b2d2e8892de39a739d8634df042a68a50346e 26c-145d7b470bf83b8d6354bf27ff35ad4b63a89dfb; do
-            id=${rev%-*}
-            sha=${rev#*-}
-            mkdir "$id"
-            git archive "$sha" six | tar -x -C "$id"
-            cp six/review-log.mjs "$id/six/"
-            for n in 1 2 3;do node "$id/six/review-log.mjs" "evidence/$id/qa/$n" "$n" & done
-            for pid in $(jobs -p);do wait "$pid";done
-            for n in 1 2 3;do test -s "evidence/$id/qa/$n/events.json";done
-          done
-          cp six/{REVIEW.md,review-history.json} evidence/
-          (cd evidence;find . -type f -print0 | sort -z | xargs -0 sha256sum) > evidence.SHA256SUMS
-          cp evidence.SHA256SUMS evidence/
-          (cd evidence;sha256sum --quiet -c evidence.SHA256SUMS)
-          du -sh evidence
+          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          mkdir -p dist/arena dist/arena-live
+          node six/fonts.mjs
+          cp six/index.html dist/arena-live/index.html
+          cp dist/arena/{*.woff2,font.css,OFL.txt} dist/arena-live/
+          node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena-live/live.js --minify
+          node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
+          node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
+          python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
+          npm install --prefix "$RUNNER_TEMP/js" @ffmpeg-installer/linux-x64@4.1.0 --no-audit --no-fund
+          ff=node_modules/@ffmpeg-installer/linux-x64/ffmpeg
+          size=1280
+          if [ "$N" -eq 1 ];then size=1920;fi
+          WIDTH=$size FPS=24 N=$N node six/capture.mjs
+          mkdir clips
+          "$ff" -v warning -framerate 24 -i frames/$N/%05d.jpg -an -vcodec libx264 -preset veryfast -pix_fmt yuv420p -crf 19 -movflags +faststart clips/match$N.mp4
+          cp frames/$N/timeline.json clips/match$N.json
+          "$ff" -v error -xerror -i clips/match$N.mp4 -f null -
       - uses: actions/upload-artifact@v4
         with:
-          name: visual-26-28
-          path: evidence/
-          compression-level: 6
+          path: clips/
+          name: final-video-${{matrix.id}}
           if-no-files-found: error
