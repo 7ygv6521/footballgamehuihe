@@ -68,6 +68,6 @@ if(process.env.STAGE==='live'){
  if(report.alerts.length)console.log('ALERT',seed,JSON.stringify(report.alerts.slice(0,8)));
 }
 console.log('GAME '+JSON.stringify(q));
-if(idx===0&&process.env.EXPORT==='1'){
- writeFileSync('match.json',JSON.stringify(full,(k,v)=>['active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
+if(idx<4&&process.env.EXPORT==='1'){
+ writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
 }
