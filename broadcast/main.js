@@ -118,11 +118,11 @@ function frame(f){
  if(i===0||i===5){
   const [x,z]=focus(t,restartTime),[next]=focus(t+.45,restartTime);
   const push=smooth((x-66)/28);
-  let cx=clamp(x+(next-x)*.35+1.22,13,95.6),cz=mix(z,34.4,push*.43);
-  if(i===5){cx=52.5;cz=34}
+  let cx=clamp(x+(next-x)*.35+1.22,13,95.6)+clamp((x-68)/9)*clamp((91-x)/10)*2.5,cz=mix(z,34.4,push*.43);
+  if(i===5){cx=52.5;cz=34+clamp((t-restartTime-.52)*.55)*.6*(f.ball[2]-34)}
   const near=clamp((cz-34)*view/26);
   pos.set(cx*.73+14.17,23.6-3.18*push+near*5,34+view*42.7);look.set(cx,.7,cz);
-  fov=26.5-3.36*push+near*6.1;
+  fov=27.35-3.55*push+near*7.6;
  }else if(i===1){
   const v=smooth((t-goalTime-1)/4.18);
   pos.set(a.x+2.41+1.66*v,1.45+.16*v,a.z+wing*(4.97-2.72*v));
@@ -239,7 +239,8 @@ if(test)window.lab={
   }
   let identical=0;
   for(let j=0;j<110;j++){
-   const t=shotTime-.54+j*(goalTime-shotTime+.94)/110;
+   const from=Math.max(...chapters.filter(c=>[0,2,3,4].includes(c.index)).map(c=>c.from))+.01;
+   const t=from+j*(goalTime+.39-from)/110;
    const frames=chapters.filter(c=>[0,2,3,4].includes(c.index)).map(c=>moment(c.start+(t-c.from)/c.rate));
    const coords=f=>[...f.ball,...Object.values(f.p).flatMap(a=>[a.x,a.z,a.yaw,a.phase,a.dive])];
    const ref=coords(frames[0]);
