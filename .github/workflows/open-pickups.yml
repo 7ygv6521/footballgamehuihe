@@ -1,4 +1,4 @@
-name: Open play · inspect motion outliers
+name: Open play · race and half-time regression
 on:
   push:
     branches: ['demo/open-play']
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [107]
+        group: [107,207,210]
     runs-on: ubuntu-latest
     timeout-minutes: 24
     steps:
@@ -27,8 +27,6 @@ jobs:
           node-version: '22'
       - name: Confirm that both sides chase from their measured positions
         run: |
-          sed -i '/if(a.reboundTest.owner!==key(state.carrier))throw/i\   if(a.reboundTest.owner!==key(state.carrier))console.log("CHECK transition",JSON.stringify({seed,i,owner:a.reboundTest.owner,next:key(state.carrier),phase:state.phase,outcome:e.result.outcome,turn:state.round,off:a.reboundTest,action:e.type,contact:e.trace.controlExecution?.reason,actor:a.actor,move:key(e.motion.owner)}));' broadcast/full-match.mjs
-          sed -i 's/if(a.reboundTest.owner!==key(state.carrier))throw/if(false)throw/' broadcast/full-match.mjs
           SEED=${{ matrix.group }} node --input-type=module <<'NODE'
           import assert from 'node:assert/strict'
           import {play} from './broadcast/full-match.mjs'
@@ -44,5 +42,11 @@ jobs:
             ++count
           }
           console.log('CHECK recover',seed,count,tight)
-          assert.ok(count>0)
+          assert.ok(count>0&&tight>0)
+          if(seed===107){
+            const a=m.events.find(x=>x.index===161)
+            console.log('CHECK interval',a.index,a.phase,a.reboundTest?.owner,a.next)
+            assert.equal(a.phase,'halftime')
+            assert.equal(a.reboundTest?.owner,109)
+          }
           NODE
