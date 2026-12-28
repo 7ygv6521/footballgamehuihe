@@ -7,7 +7,7 @@ import {reel} from './playlist.js';
 import {overlay,controls} from './tv.js';
 const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a);
 const query=new URLSearchParams(location.search),test=query.has('test');
-const faces=document.fonts.load("700 28px Match",reel.map(q=>Object.values(q.squad).join('')).join('')+'海港城海湾联连续播放单段循环').catch(()=>{});
+const faces=document.fonts.load("700 28px Match",reel.map(q=>Object.values(q.squad).join('')).join('')+'海港城海湾联连续播放单段循环定格射门高位侧面身后门后现场转播进球庆祝回放禁区侧面射手身后球门后方中圈开球').catch(()=>{});
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
 renderer.setSize(1920,1080,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,16/9,.065,240);
