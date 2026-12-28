@@ -176,8 +176,14 @@ export function readShape(e,teams,point,memory={}){
   return q&&Math.abs(q.x-goal.x)<16.5&&Math.abs(q.y-34)<20.16;
  };
  const relief=available.filter(p=>!protectsBox(p)&&distance(at(p),dest)<(close?24:16));
- const pressure=covered||e.type==='shoot'?null:nearest(relief.length?relief:available,p=>
-   distance(at(p),dest)+(job(p).markedPlayer?3:0)-(onDuty(p)?2:0));
+ const engage=e.type==='carry'?mix(start,dest,.58):dest;
+ const pressure=covered||e.type==='shoot'?null:nearest(relief.length?relief:available,p=>{
+   // Someone already protecting the channel can meet a run. A chaser
+   // behind the carrier or still recovering cannot cover the same ground.
+   const q=at(p),behind=sign*(q.x-engage.x)<0;
+   return distance(q,engage)*.67+distance(q,dest)*.33+
+     (p.recoverFor||0)*8+(behind?2:0)+(job(p).markedPlayer?2.2:0)-(onDuty(p)?1:0)
+ });
  const chasing=pressure&&distance(at(pressure),dest)<(close?24:16)?pressure:null;
  const screen=towards(dest,goal,close?3.9:6.2);
  const boxNeedsHelp=[...threats].some(([key,q])=>Math.abs(q.x-goal.x)<16.5&&Math.abs(q.y-34)<20.16&&
@@ -220,7 +226,7 @@ export function readShape(e,teams,point,memory={}){
   if(t.kind==='COUNTER'||t.normalDefenceOutlet){put(p,'outlet',target,.58);continue}
   if(p===chasing){
    // Recover on the inside shoulder. This is a positioning run only.
-   put(p,'close',towards(dest,goal,pass?2.1:1.6),1);
+   put(p,'close',towards(engage,goal,pass?2.1:1.35),1);
   }else if(t.markedPlayer&&threats.has(t.markedPlayer)){
    const runner=threats.get(t.markedPlayer);
    put(p,'mark',towards(runner,goal,distance(runner,goal)<22?1.9:3.1),.95,t.markedPlayer);
@@ -443,9 +449,9 @@ function refreshDuties(e,moves,fixed){
     const own=m.side?{x:105,y:34}:{x:0,y:34};
     target=towards(man,own,distance(man,own)<20?1.65:2.6);
    }else if(press){
-    const seen=forecast(actor,t,.18);
+    const seen=forecast(actor,t,job.task==='close'?.12:.18);
     if(!seen)break;
-    target=towards(seen,goal,job.task==='screen'?4.8:job.task==='close'?1.5:2.9);
+    target=towards(seen,goal,job.task==='screen'?4.1:job.task==='close'?1.2:2.4);
    }
    const need=distance(at,target);
    if(!changed&&(!blocked&&distance(target,job.target)<.75||blocked&&!press&&!mark&&t<r.arrival-.01))continue;
