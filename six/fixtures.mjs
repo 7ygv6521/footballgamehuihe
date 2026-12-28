@@ -1,6 +1,6 @@
 import {match,tick} from './rules.mjs';
 const index=+process.env.OFFSET*+process.env.SIZE+Number(process.argv[2]);
-const seed=5031+index,shapes=[index%10,(index*7+3)%10];
+const seed=+(process.env.BASE||5031)+index,shapes=[index%10,(index*7+3)%10];
 const w=match(seed,{shapes,halfSecs:240});
 while(w.phase!=='end')tick(w);
 const events=w.log.filter(e=>['goal','shot','header','corner','save','setup','offside','tackle','slide','pass','trap'].includes(e.type));
