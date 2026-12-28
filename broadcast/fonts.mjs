@@ -1,7 +1,7 @@
 // Bundle the OFL font ranges needed for this recording, without a runtime network call.
 import {readFileSync,copyFileSync,writeFileSync} from 'node:fs';
 const root='node_modules/@fontsource/noto-sans-sc/',out='dist/arena/';
-const txt=['tv.js','timeline.js','index.html','shot-13.json'].map(s=>readFileSync('broadcast/'+s,'utf8')).join('');
+const txt=['tv.js','timeline.js','index.html','playlist.js','shot-13.json'].map(s=>readFileSync('broadcast/'+s,'utf8')).join('');
 const codes=[...new Set(txt.match(/[\u3400-\u9fff]/g))].map(c=>c.codePointAt(0));
 let css='';
 for(const rule of readFileSync(root+'700.css','utf8').match(/@font-face\s*{[^}]*}/g)){
