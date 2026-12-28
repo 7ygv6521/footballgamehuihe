@@ -7,7 +7,7 @@ const bell=x=>Math.exp(-x*x);
 function cloth(){
  const c=canvas(2048,2048),ctx=c.getContext('2d');
  ctx.fillStyle='white';ctx.fillRect(0,0,128,128);
- const names=['','LIN','ZHOU','QIN','XU','LUO','SHEN','GU','CHEN','HAN','LU','JIANG','','','','','','MAX','LEO','KARL','NOAH','IVAN','PAULO','LEON','MILO','ERIK','ALLEN','OSCAR','LUCA'];
+ const names=['','LIN','ZHOU','QIN','XU','LUO','SHEN','GU','CHEN','HAN','LU','JIANG','','','','','','MAX','LEO','KARL','NOAH','IVAN','PAULO','LEON','MILO','ERIK','ALLEN','OSCAR','LUCA','','','VIKTOR'];
  for(let i=1;i<=32;i++){
   ctx.save();ctx.translate(i%6*340,Math.floor(i/6)*340);
   ctx.fillStyle=i<17?'#112b46':'#fff7df';ctx.textAlign='center';
@@ -325,7 +325,23 @@ export function player(id,scene){
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
    upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
    fore.rotation.x=mix(-.35-.89*run-.39*set,-.15-.5*cheer*smooth((celebrationTime-1.78)/1.5)-.59*recovery,max(up,dive));
-   hand.rotation.x=-.09+.23*dive+.2*cheer*sin(t*4+side)
+   hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
+   // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
+   if(keeper&&p.hold>0){
+    const local=V(side*.12,p.saveY/size+.058,p.saveZ/size);
+    local.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).applyQuaternion(chest.quaternion.clone().invert()).sub(upper.position);
+    const len=clamp(local.length(),.1,.569),aim=local.normalize();
+    const mid=(.316*.316-.254*.254+len*len)/(2*len);
+    const pole=V(side*.53,-1,-.43);
+    pole.addScaledVector(aim,-pole.dot(aim)).normalize();
+    const elbow=aim.clone().multiplyScalar(mid).addScaledVector(pole,sqrt(max(0,.316*.316-mid*mid)));
+    const upQ=new T.Quaternion().setFromUnitVectors(down,elbow.clone().normalize());
+    const foreQ=new T.Quaternion().setFromUnitVectors(down,aim.multiplyScalar(len).sub(elbow).normalize());
+    const handQ=body.quaternion.clone().multiply(chest.quaternion).multiply(foreQ).invert();
+    upper.quaternion.slerp(upQ,p.hold);
+    fore.quaternion.slerp(upQ.clone().invert().multiply(foreQ),p.hold);
+    hand.quaternion.slerp(handQ,p.hold)
+   }
   }
  }
  return {id,root,pose,foot:legs[0].foot,legs,arms,chest,head,mesh}
