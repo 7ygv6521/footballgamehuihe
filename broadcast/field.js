@@ -18,7 +18,7 @@ function turf(){
   for(let i=0;i<c.width;i++){
    const x=i/sw-4,strip=Math.cos((x-52.5)*Math.PI/5.833),mow=strip>0?6:-6;
    const a=mow+scan+Math.sin(x*8+y*.05)*1.1+Math.sin(x*.43+y*1.13)*1.9+Math.cos(x*.92-y*.5)*1.4+(rnd()+rnd()+rnd()-1.5)*24+((j%7===0)?-2:0);
-   const edge=Math.min(1,Math.max(0,Math.min(x,105-x,68-y,y)*.3+.95));
+   const edge=Math.min(1,Math.max(0,Math.min(x,105-x,68-y,y)*.042+.994));
    const wear= Math.max(0,1-Math.hypot(Math.min(x,105-x)*.25,(y-34)*.18))*(.5+rnd());
    p[col++]=(70+a+wear*29)*edge;p[col++]=(137+a*1.21-wear*9)*edge;p[col++]=(62+a*.8-wear*12)*edge;p[col++]=255;
   }
@@ -47,25 +47,36 @@ function ad(){
  });return texture(c,true)
 }
 function fans(home){
- const c=canvas(2048,512),g=c.getContext('2d');
- g.fillStyle='#142130';g.fillRect(0,0,2048,512);
- for(let j=0;j<9;j++)for(let i=-1;i<65;i++){
-  g.save();g.translate(i*32+rnd()*7+(j%2)*14,j*61+31+rnd()*10);
-  g.fillStyle=['#776051','#ad7e53','#d8966a','#f9bb92'][Math.floor(4*rnd())];
-  g.fillRect(-6,-26,12,16);
-  g.fillStyle=rnd()<.7?'#241d23':'#584434';g.fillRect(-7,-30,14,9);
-  const primary=home?(rnd()<.45?'#ce2835':'#ef4542'):(rnd()<.4?'#d4e7ee':'#469ed4');
-  g.fillStyle=rnd()<.57?primary:['#232533','#feebe1','#756e65','#a8b7c0','#141a22'][Math.floor(rnd()*5)];
-  g.beginPath();g.roundRect(-14,-10,28,39,6);g.fill();
-  if(rnd()<.25){g.fillStyle='#f4e8dd';g.fillRect(-10,-10,20,4)}
-  if(rnd()<.24){
-   g.strokeStyle='#cc8c69';g.lineWidth=5;
-   g.beginPath();g.moveTo(-11,-4);g.lineTo(-17,-35);g.moveTo(11,-4);g.lineTo(17,-35);g.stroke();
-   g.fillStyle=rnd()<.6?primary:'#fff';g.fillRect(-19,-40,38,7)
+ // One row of transparent supporters per terrace riser. Each figure has a different
+ // silhouette; the offset changes on each step, so the gaps reveal the next row.
+ const c=canvas(4096,192),g=c.getContext('2d');
+ function ellipse(x,y,w,h,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()}
+ function line(x,y,u,v,w,col){g.strokeStyle=col;g.lineCap='round';g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
+ for(let i=0;i<64;i++){
+  g.save();g.translate(i*64+32+rnd()*9-5,87+rnd()*34);
+  const skin=['#915643','#bc8060','#efb487','#fac79f'][Math.floor(rnd()*4)];
+  const hair=['#42291e','#37201b','#201e27','#b28766'][Math.floor(rnd()*4)];
+  const primary=home?(rnd()<.42?'#be1d32':'#e53741'):(rnd()<.48?'#eaeff2':'#2681d3');
+  const shirt=rnd()<.62?primary:['#121820','#fff4ea','#776765','#929fb0','#1a2331'][Math.floor(rnd()*5)];
+  const raised=rnd()<.39;
+  const lean=(rnd()-.5)*.26;g.rotate(lean);
+  line(-12,52,-15,121,21,'#1b2032');line(12,52,16,121,20,'#131d2c');
+  line(0,0,0,49,43,shirt);
+  for(const s of [-1,1]){
+    const up=raised||rnd()<.18,end=up?-56-rnd()*17:40;
+    line(20*s,1,30*s,end*.48,14,shirt);
+    line(30*s,end*.48,25*s,end,9,skin);
+    ellipse(s*25,end,5,6,skin);
   }
-  g.fillStyle='rgba(6,9,18,'+rnd()*.48+')';g.fillRect(-16,-29,32,60);
+  line(0,-10,0,-19,15,skin);ellipse(0,-28,12.5,16,skin);
+  ellipse(-1,-37,13,9,hair);ellipse(-9,-31,4,8,hair);
+  if(rnd()<.24)line(-11,-37,12,-37,7,primary);
+  if(raised&&rnd()<.4){line(-31,-63,31,-63,10,primary);line(-11,-66,11,-66,3,'#ffe9d4')}
+  if(rnd()<.32)line(-16,3,16,3,4,'#ece6d2');
   g.restore()
  }
+ const fade=g.createLinearGradient(0,0,0,192);fade.addColorStop(0,'rgba(4,8,18,.06)');fade.addColorStop(.5,'rgba(9,12,24,.21)');fade.addColorStop(1,'rgba(1,7,16,.91)');
+ g.globalCompositeOperation='source-atop';g.fillStyle=fade;g.fillRect(0,0,4096,192);
  return texture(c,true)
 }
 export function stadium(scene){
@@ -80,14 +91,14 @@ export function stadium(scene){
  function box(p,size,c,ang=0){addGeo(new T.BoxGeometry(...size),c,p,new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ang))}
  function pole(a,b,r,c){
   let v=new T.Vector3(...b).sub(new T.Vector3(...a));
-  addGeo(new T.CylinderGeometry(r,r,v.length,10),c,a.map((f,i)=>(f+b[i])/2),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()))
+  addGeo(new T.CylinderGeometry(r,r,v.length(),12),c,a.map((f,i)=>(f+b[i])/2),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()))
  }
  function rect(map,a,b,c,d,u=1,v=1,off=0){
   if(!panels.has(map))panels.set(map,{pt:[],uv:[]});
   let q=panels.get(map);q.pt.push(...a,...b,...c,...a,...c,...d);
   q.uv.push(off,0,off+u,0,off+u,v,off,0,off+u,v,off,v)
  }
- box([52.5,-.32,34],[205,.56,160],0x254339);
+ box([52.5,-.32,34],[205,.56,160],0x3d634f);
  const adtex=ad(),fansH=fans(true),fansA=fans(false),banner=canvas(2048,124),bg=banner.getContext('2d');
  bg.fillStyle='#931b2c';bg.fillRect(0,0,2048,124);bg.fillStyle='#ffecdb';bg.font='900 76px Arial';bg.textAlign='center';bg.fillText('★   HARBOUR  CITY   •   EST.  1984   ★',1024,92);
  const ban=texture(banner,true);
@@ -102,10 +113,17 @@ export function stadium(scene){
   }
   const seats=(i===2||i===3||i===6)?fansA:fansH;
   band(.1,-4.7,.99,0,adtex,w/49);
-  band(-.12,0,1.7,0,seats,w/36,.25);
-  band(1.5,0,8.7,17,seats,(w+6)/36,2.9);
+  const rot=-Math.atan2(dz,dx);
+  box(p(w/2,.41,0),[w,.87,.28],0x202839,rot);
+  for(const [base,front,num,inc,step] of [[.69,.27,21,.443,.81],[11.55,17.1,22,.5,.81]]){
+   for(let r=0;r<num;r++){
+    const z=front+r*step,y=base+r*inc,e=z*.414;
+    box(p(w/2,y-.33,z+.31),[w+2*e,.65,.84],r%3===2?0x343944:0x202532,rot);
+    band(y-.06,z,1.84,.09,seats,(w+2*e)/39)
+   }
+  }
   band(10.1,17,1.38,0,i===0||i===4?ban:adtex,(w+10)/34);
-  band(11.48,17,11,18,seats,(w+22)/34,3.3);
+  band(.08,-.24,.95,0,i%2===0?ban:adtex,w/23);
   let n=Math.ceil(w/13);
   for(let j=0;j<=n;j++){
    const e=j/n,mid=e*w;
@@ -134,7 +152,7 @@ export function stadium(scene){
  }
  for(const [map,g] of panels){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(g.pt,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));
-  const m=new T.Mesh(geo,new T.MeshBasicMaterial({map,side:T.DoubleSide,color:map===adtex?0xffffff:0xc3c9d5}));scene.add(m)
+  const m=new T.Mesh(geo,new T.MeshBasicMaterial({map,alphaTest:.48,side:T.DoubleSide,color:map===adtex?0xffffff:0xc3c9d5}));scene.add(m)
  }
  for(const x of [0,105])for(const z of [0,68]){
   pole([x,0,z],[x,1.52,z],.023,0xfff4bb);box([x+.18,1.4,z],[.37,.26,.014],0xff6331)
@@ -164,7 +182,7 @@ export function stadium(scene){
   let obj=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xf9fcff,transparent:true,opacity:.32,depthWrite:false}));
   scene.add(obj);nets.push({x,sign,geo,coords});
  }
- let joined=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(joined);
+ let joined=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(joined);joined.receiveShadow=true;
  return function animate(t,impact,point){
   for(let i=0;i<flags.length;i++){
    const q=flags[i].geometry.attributes.position;
