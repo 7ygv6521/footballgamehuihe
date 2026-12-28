@@ -1,7 +1,7 @@
 name: Hosted 3D match reel test
 on:
   push:
-    branches: ['demo/broadcast-3d-ten']
+    branches: ['demo/arena-season-qa']
     paths: ['.github/workflows/arena-reel-public.yml']
 permissions:
   contents: read
@@ -21,20 +21,29 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: validated
+          ref: 65907d096c6c794a315a50c2784bcabc74159ba8
+          sparse-checkout: arena-3d-matchday
       - name: Check live match records and replay frames
         run: |
           set -eu
+          node broadcast/verify-trials.mjs
+          node broadcast/verify-preview.mjs validated/arena-3d-matchday
           node broadcast/audit.mjs
           npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 three@0.180.0 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/qa/node_modules" node_modules
           node broadcast/motion-check.mjs
-          export PUBLIC_URL=https://7ygv6521.github.io/footballgamehuihe/arena-3d-ten/
+          export PUBLIC_URL=https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/
           for n in $(seq 1 18); do
             if curl --max-time 20 -fsSL "$PUBLIC_URL" -o site.html && cmp site.html broadcast/index.html; then break; fi
             sleep 10
           done
           cmp site.html broadcast/index.html
-          for name in broadcast/reel-*.json; do
+          test "$(find validated/arena-3d-matchday -name 'fixture-*.json' | wc -l)" -eq 16
+          for name in validated/arena-3d-matchday/game.js validated/arena-3d-matchday/fixture-*.json; do
             curl -fsSL "$PUBLIC_URL$(basename "$name")" -o current.json
             cmp current.json "$name"
           done
