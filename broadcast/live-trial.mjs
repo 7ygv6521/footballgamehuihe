@@ -20,6 +20,11 @@ for(const [i,a] of events.entries()){
  if(i)assert.deepEqual(a.score,events[i-1].scoreAfter);
  for(const f of a.samples)assert.ok([...Object.values(f.players),f.ball].flat().every(Number.isFinite));
  add(a.type);
+ if(a.usedLook){
+   assert.equal(a.actor,a.usedLook,'receiver planning belongs to another player');
+   assert.equal(events[i-1]?.next,a.actor,'uncontrolled ball cannot trigger a prepared play');
+   assert.equal(events[i-1]?.look?.id,a.actor,'expired plan');
+ }
  if(a.look){
   add('read');
   const b=events[i+1];
