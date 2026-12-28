@@ -49,8 +49,8 @@ for(let i=0;i<=1120;i++){
 function focus(t){
  let x=0,z=0,w=0;
  for(let k=-30;k<=30;k++){
-  const j=clamp(Math.round(t*60)+k,t>=16*1?960:0,t>=16?1114:928),a=31-Math.abs(k);
-  x+=track[j][0]*a;z+=track[j][1]*a;w+=a
+  const u=clamp(t*60+k,t>=16?960:0,t>=16?1114:928),j=Math.floor(u),a=31-Math.abs(k);
+  x+=mix(track[j][0],track[j+1][0],u-j)*a;z+=mix(track[j][1],track[j+1][1],u-j)*a;w+=a
  }
  return [x/w,z/w]
 }
@@ -66,8 +66,8 @@ function frame(f){
   fov=25.6-3.45*push;
  }else if(i===1){
   const u=smooth((t-10.92)/4.9);
-  pos.set(a.x+2.86-1.99*u,1.39+.24*u,a.z+4.7-1.11*u);
-  look.set(a.x-.19,1.26+.09*u,a.z);fov=24.3-1.2*u;
+  pos.set(a.x+3.51+.37*u,1.39+.24*u,a.z+4.56-2.72*u);
+  look.set(a.x-.48,1.27+.09*u,a.z-.11);fov=24.3+1.6*u;
  }else if(i===2){
   const u=smooth((t-8.78)/1.72);
   pos.set(96.8+u*3.2,2.82,53.7-2.3*u);
@@ -134,11 +134,30 @@ function loop(now){
 }
 if(!test)requestAnimationFrame(loop);
 if(test)window.lab={chapters,duration,seek(at){state.at=at;const f=render();return {time:f.t,index:f.index,ball:f.ball,p:f.p}},audit(){
+ const contacts=[],errors=[],handDistances=[];
+ for(const t of [.28,1.98,2.93,4.55,4.91,6.68,9.38,16.85,17.72]){
+  const f=sample(t),b=V(...f.ball);
+  for(const q of players){
+   const a=f.p[q.id];
+   if(![a.trap,a.hit].some(k=>k&&Math.abs(k.time-t)<.01))continue;
+   q.pose(a,t);q.root.updateMatrixWorld(true);
+   const side=a.trap?.time===t?a.trap.side:-1,foot=q.legs.find(l=>l.side===side).foot;
+   const dist=foot.localToWorld(V(0,-.024,.061)).distanceTo(b);
+   contacts.push([t,q.id,+dist.toFixed(3)])
+  }
+ }
+ const goalie=players.find(q=>q.id===1);
+ for(let i=0;i<=50;i++){
+  const t=9.5+i/100,f=sample(t),b=V(...f.ball);
+  goalie.pose(f.p[1],t);goalie.root.updateMatrixWorld(true);
+  for(let j of goalie.arms)handDistances.push(j.hand.localToWorld(V(0,-.067,0)).distanceTo(b))
+ }
+ scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(arr?.some(v=>!Number.isFinite(v)))errors.push(o.geometry.type)});
  let visible=0,checked=0;const missing=[];
  for(let t=0;t<duration;t+=.04){
   let f=moment(t);frame(f);const pt=V(...f.ball).project(cam);
   if(f.index===1)continue;
   checked++;if(Math.abs(pt.x)<1&&Math.abs(pt.y)<1&&pt.z<1)visible++;else missing.push([f.index,t.toFixed(2)])
  }
- return {visible,checked,missing:[missing[0],missing.at(-1)],res:[renderer.domElement.width,renderer.domElement.height]}
+ return {visible,checked,contacts,glove:Math.min(...handDistances),errors,missing:[missing[0],missing.at(-1)],res:[renderer.domElement.width,renderer.domElement.height]}
 }};
