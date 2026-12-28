@@ -62,7 +62,7 @@ for(const [i,a] of events.entries()){
     if(d(a.previous[j],a.end[j])<.25){
      add('idleNearest');add('near_'+a.duties[j]);
      if(Math.max(...a.samples.map(f=>d(f.players[j],a.previous[j])))<.25){
-      add('frozen_'+a.duties[j]);add('frozen')
+      add('frozen_'+a.duties[j]);add('frozen');if(a.stillCause)add('cause_'+a.stillCause[j]);
      }
     }
     if(d(a.end[j],v)>d(a.previous[j],s)+5&&Math.abs(a.end[j][1]-34)>Math.abs(a.previous[j][1]-34)+3)add('away');
@@ -140,5 +140,5 @@ if(process.env.STAGE==='live'){
  assert.ok(q.pickups===q.scramble,'loose-ball ownership');
 }
 if(idx<4&&process.env.EXPORT==='1'){
- writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['exactContact','exactPickup','duties','entered','ordinary','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
+ writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['stillCause','exactContact','exactPickup','duties','entered','ordinary','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
 }
