@@ -429,12 +429,14 @@ export function player(id,scene,inGoal){
    const recovery=keeper?(p.recovery??(t<16?smooth((t-9.98)/.63):0)):0,celebrationTime=p.celebrationTime??(t-10.92);
    const signal=side===(id%2?-1:1);
    const wave=cheer&&!p.scorer?cheer*smooth((celebrationTime-.28-(id*7%9)*.135)/.54)*(id%3===1?.05:id%3===0?.86:1):0;
-   const up=p.scorer?cheer*(.96+.035*sin(t*4+side*1.7)):wave*(signal?.99:.05);
+   const style=(id+Math.floor(t-celebrationTime+.001))%3;
+   const saluteArm=style===0?1:style===1?(signal?1:.08):.89;
+   const up=p.scorer?cheer*saluteArm*(.96+.035*sin(t*4+side*1.7)):wave*(signal?.99:.05);
    const pump=.5+.5*sin(7.1*celebrationTime+id*2.4);
    let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
    x=mix(x,-.36,brace);spread=mix(spread,.48+.18*recoil,brace);
-   const salute=p.scorer?2.19+.21*side+.75*smooth((celebrationTime-.83)/1.24)+.12*sin(t*6+side):2.81+.27*pump;
+   const salute=p.scorer?(style===2?1.65+.12*sin(5*t+side):2.19+.21*side+.75*smooth((celebrationTime-.83)/1.24)+.12*sin(t*6+side)):2.81+.27*pump;
    spread=mix(spread,salute,up);
    if(wave&&signal)spread+=wave*.48;
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);

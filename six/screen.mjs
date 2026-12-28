@@ -9,7 +9,8 @@ try{
 const page=await browser.newPage({viewport:{width:960,height:540}});
 page.on('pageerror',e=>console.error(e.message));
 await page.goto('http://localhost:8153/arena-live/?test&match='+n+(seed?'&seed='+seed:''),{waitUntil:'domcontentloaded'});
-await page.waitForFunction(()=>!!window.liveTest,null,{timeout:90000});
+await page.waitForFunction(()=>!!window.liveTest||document.getElementById("message").textContent.includes("加载失败"),null,{timeout:90000});
+   if(!await page.evaluate(()=>!!window.liveTest))throw Error("liveTest boot failed")
 let info=await page.evaluate(()=>{
  const l=liveTest,r=l.renderer,gl=r.getContext();
  r.setSize(352,198,false);

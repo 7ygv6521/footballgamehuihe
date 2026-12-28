@@ -54,10 +54,14 @@ function outside(w,x,z,y){
    const id=w.last?.s===s?w.last:w.deflected?.s===s?w.deflected:null;
    w.score[s]++;note(w,'goal',id,{team:s,ownGoal:!id,score:[...w.score]});
    stop(w,'kickoff',1-s,52.5,34,3.15);w.celebrate=w.t;
+   // Small recovery walks only after the goal. Kickoff resets both teams.
+   for(const q of w.teams[1-s])if(q.i&&!q.out&&q.i%3!==0){
+    target(q,q.x-dir(w,s)*(1.7+(q.i%4)*.83),q.z+(34-q.z)*.13,.62+.14*(q.i%5),'reset')
+   }
    if(id){
     const to=pos(w,s,99,id.z>34?58:10);target(id,to.x,to.z,5.8,'celebrate');
     for(const q of w.teams[s])if(q!==id&&!q.out&&q.i&&gap(q,id)<26)
-      target(q,to.x+(q.i%3-1)*1.8,to.z+(q.z>34?-3:3),5.3,'celebrate')
+      target(q,to.x+(q.i%3-1)*1.8,to.z+(q.z>34?-3:3),4.9+.28*(q.i%5),'celebrate')
    }
    return true
  }

@@ -268,7 +268,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   ball.rotation.set(bz/.112,0,-bx/.112,'XZY');
   patch(count++,bx,bz,.49+.16*Math.min(2,by));
   shadow.count=count;shadow.instanceMatrix.needsUpdate=true;
-  animate(t,goal?t-goal.finish-.102:-1,goal?.point);
+  animate(t,goal?t-goal.finish-.102:-1,goal?.point,goal?.team);
   renderer.render(scene,cam)
  }
  return {cam,scene,renderer,players,draw,budget}
@@ -456,7 +456,12 @@ function mount(clip){
  seek(offset);
  if(goal&&!event&&!params.has('t'))selected=goal;
  $('loading').hidden=true;
- window.liveTest={clip,seek,play,pause,render,camera:rig.cam,scene:rig.scene,renderer:rig.renderer,
+ window.liveTest={clip,seek,play,pause,render,
+  review(sec,view=1){
+   t=clamp(sec,0,duration);
+   replay={back:Math.min(t+4,duration),stay:true,view,goal:goals.find(g=>g.finish>=t-.95&&g.time<=t+3)};
+   return render()
+  },camera:rig.cam,scene:rig.scene,renderer:rig.renderer,
   players:rig.players,jump,again,get time(){return t},get paused(){return paused},get replay(){return !!replay}};
  if(!test)show();
  last=performance.now();requestAnimationFrame(tick)

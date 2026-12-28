@@ -82,3 +82,16 @@
  - 04 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/cd141c711301882e5c206be4d5c09861ce80e0ef) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d2c92d0defc60346574fc7c7d03fd0edb8f9ee1c/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52319766025)
  - 05 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/71ef04dc4e067fbc0132256e330b952909c3be68) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/f0981b9a34a9e2df8bc7c407c827a20be3db8f00/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52320593639)
  - 05b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/20d252ea8509c9f6fb5f0bfa8c752b02131e430e) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/943695070633b89dc2f571a64486b0060e5af063/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52321138776)
+
+## 第 6 轮
+
+红5拦截被标成接球，信息条压住庆祝者的脚，地图盖住无球跑位。三段丢球的球员站姿近乎一致。
+
+保留拦截等动作的语义，按跑位和球位置渐隐地图，进球条移至左下，增加垂头、叹气和摊手。第一版 20b7132 骨骼变量同名导致无法启动，修正后重做全场。
+
+5181、5182、5113三场已审看。补看5178 第389.37秒已显示拦截，地图后能看见人。5113 第337.55秒进球者脚无遮挡，红队站姿已有差别。
+
+复看后发现 红色看台仍在为白队进球举手，两段不同进球都是同一姿势。5102 跟跑动作同步，5126 丢球者在原地不挪步。5182 第426～430秒拥挤需复查。
+
+ - 05b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/20d252ea8509c9f6fb5f0bfa8c752b02131e430e) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/943695070633b89dc2f571a64486b0060e5af063/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52321138776)
+ - 06b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/98c8db96ef5d13a331ba40459cbdfcbf67841444) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4c4b911e280bcdfcf2eca044e30c1867bdf1acba/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52321966553)

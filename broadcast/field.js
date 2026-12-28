@@ -81,7 +81,9 @@ function ad(){
   g.fillStyle=i===4?'#0d2a44':'#fff';g.textAlign='center';g.font='italic 900 57px Arial';g.fillText(s,x+256,68,464)
  });return texture(c,true)
 }
-function fans(home){
+function fans(home,chant=false){
+ let local=home?81818:60906;
+ const rnd=()=>((local=(Math.imul(local,1664525)+1013904223)>>>0)/4294967296);
  // One row of transparent supporters per terrace riser. Each figure has a different
  // silhouette; the offset changes on each step, so the gaps reveal the next row.
  const c=canvas(4096,192),g=c.getContext('2d');
@@ -93,12 +95,12 @@ function fans(home){
   const hair=['#42291e','#37201b','#201e27','#b28766'][Math.floor(rnd()*4)];
   const primary=home?(rnd()<.42?'#be1d32':'#e53741'):(rnd()<.48?'#eaeff2':'#2681d3');
   const shirt=rnd()<.62?primary:['#121820','#fff4ea','#776765','#929fb0','#1a2331'][Math.floor(rnd()*5)];
-  const raised=rnd()<.39;
+  const raised=rnd()<(chant?.73:.052);
   const lean=(rnd()-.5)*.26;g.rotate(lean);
   line(-12,52,-15,121,21,'#1b2032');line(12,52,16,121,20,'#131d2c');
   line(0,0,0,49,43,shirt);
   for(const s of [-1,1]){
-    const up=raised||rnd()<.18,end=up?-56-rnd()*17:40;
+    const wave=rnd(),endY=-56-rnd()*17,up=raised||wave<(chant?.31:.048),end=up?endY:40;
     line(20*s,1,30*s,end*.48,14,shirt);
     line(30*s,end*.48,25*s,end,9,skin);
     ellipse(s*25,end,5,6,skin);
@@ -106,7 +108,7 @@ function fans(home){
   line(0,-10,0,-19,15,skin);ellipse(0,-28,12.5,16,skin);
   ellipse(-1,-37,13,9,hair);ellipse(-9,-31,4,8,hair);
   if(rnd()<.24)line(-11,-37,12,-37,7,primary);
-  if(raised&&rnd()<.4){line(-31,-63,31,-63,10,primary);line(-11,-66,11,-66,3,'#ffe9d4')}
+  if(rnd()<.4&&raised){line(-31,-63,31,-63,10,primary);line(-11,-66,11,-66,3,'#ffe9d4')}
   if(rnd()<.32)line(-16,3,16,3,4,'#ece6d2');
   g.restore()
  }
@@ -117,7 +119,7 @@ function fans(home){
 export function stadium(scene,{openCameraBay=false}={}){
  const ground=new T.Mesh(new T.PlaneGeometry(113,76),pitchMaterial());
  ground.rotation.x=-Math.PI/2;ground.position.set(52.5,0,34);ground.receiveShadow=true;scene.add(ground);
- const pieces=[],panels=new Map(),flags=[],standTime={value:new T.Vector2()};
+ const pieces=[],panels=new Map(),flags=[],redTime={value:new T.Vector2()},blueTime={value:new T.Vector2()};
  function addGeo(geo,color,pos,rot){
   if(geo.index)geo=geo.toNonIndexed();geo.deleteAttribute('uv');geo.applyQuaternion(rot||new T.Quaternion());geo.translate(...pos);
   const rgb=new T.Color(color),a=[];for(let i=0;i<geo.attributes.position.count;i++)a.push(rgb.r,rgb.g,rgb.b);
@@ -134,7 +136,7 @@ export function stadium(scene,{openCameraBay=false}={}){
   q.uv.push(off,0,off+u,0,off+u,v,off,0,off+u,v,off,v)
  }
  box([52.5,-.32,34],[205,.56,160],0x3d634f);
- const adtex=ad(),fansH=fans(true),fansA=fans(false),banner=canvas(2048,124),bg=banner.getContext('2d');
+ const adtex=ad(),fansH=fans(true),fansA=fans(false),redCheer=fans(true,true),blueCheer=fans(false,true),banner=canvas(2048,124),bg=banner.getContext('2d');
  bg.fillStyle='#931b2c';bg.fillRect(0,0,2048,124);bg.fillStyle='#ffecdb';bg.font='900 76px Arial';bg.textAlign='center';bg.fillText('★   HARBOUR  CITY   •   EST.  1984   ★',1024,92);
  const ban=texture(banner,true);
  const away=canvas(2048,124),ab=away.getContext('2d');
@@ -209,7 +211,7 @@ export function stadium(scene,{openCameraBay=false}={}){
     pole(p(x,h,z),p(x,h+2.55,z),.022,0x444455);
     const a=p(x,h+2.5,z),b=p(x+2,h+2.5,z);
     const flag=new T.Mesh(new T.PlaneGeometry(2,1.22,9,2),new T.MeshBasicMaterial({map:pennants[seats===fansA?2:j%2],side:T.DoubleSide}));
-    flag.position.set((a[0]+b[0])/2,h+1.92,(a[2]+b[2])/2);flag.rotation.y=-Math.atan2(dz,dx);scene.add(flag);flags.push(flag)
+    flag.position.set((a[0]+b[0])/2,h+1.92,(a[2]+b[2])/2);flag.rotation.y=-Math.atan2(dz,dx);flag.userData.red=seats===fansH;scene.add(flag);flags.push(flag)
    }
   }
   for(let u=0;u<2;u++)pole(p(0,1.12+u*.12,-4.7),p(w,1.12+u*.12,-4.7),.045,0x121d29)
@@ -225,7 +227,14 @@ export function stadium(scene,{openCameraBay=false}={}){
    }
    geo.setAttribute('color',new T.Float32BufferAttribute(col,3));material.vertexColors=true;
    material.onBeforeCompile=s=>{
-    s.uniforms.terraceTime=standTime;
+    s.uniforms.terraceTime=map===fansH?redTime:blueTime;
+    s.uniforms.chantMap={value:map===fansH?redCheer:blueCheer};
+    s.fragmentShader='uniform sampler2D chantMap;uniform vec2 terraceTime;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      vec4 watching=texture2D(map,vMapUv);
+      float delay=.14*fract(sin(floor(vMapUv.x*64.)*12.47)*211.);
+      float response=smoothstep(delay,.84+delay,terraceTime.y);
+      diffuseColor*=mix(watching,texture2D(chantMap,vMapUv),response);
+    `);
     s.vertexShader='uniform vec2 terraceTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
      #include <begin_vertex>
      float phase=dot(position,vec3(.79,9.31,.97));
@@ -278,12 +287,13 @@ export function stadium(scene,{openCameraBay=false}={}){
   scene.add(obj);nets.push({x,sign,geo,coords});
  }
  let joined=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));joined.name='structure';scene.add(joined);joined.receiveShadow=true;
- return function animate(t,impact,point){
+ return function animate(t,impact,point,team){
   const roar=impact>0?Math.min(1,impact*3.2)*Math.exp(-Math.max(0,impact-2)*.48):0;
-  standTime.value.set(t,roar);
+  redTime.value.set(t,team===0?0:roar);
+  blueTime.value.set(t,team===1?0:roar);
   for(let i=0;i<flags.length;i++){
    const q=flags[i].geometry.attributes.position;
-   for(let j=0;j<q.count;j++)q.setZ(j,(.16+roar*.065)*(q.getX(j)+1)*Math.sin(q.getX(j)*4+t*4+i+q.getY(j)*.7));
+   for(let j=0;j<q.count;j++)q.setZ(j,(.16+(flags[i].userData.red?redTime:blueTime).value.y*.105)*(q.getX(j)+1)*Math.sin(q.getX(j)*4+t*4+i+q.getY(j)*.7));
    q.needsUpdate=true
   }
   // Evaluate both ends analytically. A seek, replay cut or clip swap must

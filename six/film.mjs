@@ -8,10 +8,11 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:720}});
  page.on('pageerror',err=>console.error(err.message));
  let fixture;
- for(const [n,start,hz,count,actor,zoom,name,cols=4,seed=0] of shots){
+ for(const [n,start,hz,count,actor,zoom,name,cols=4,seed=0,view=0] of shots){
   if(n+'-'+seed!==fixture){
    await page.goto('http://localhost:8153/arena-live/?test&match='+n+(seed?'&seed='+seed:''),{waitUntil:'domcontentloaded'});
-   await page.waitForFunction(()=>!!window.liveTest,null,{timeout:120000});
+   await page.waitForFunction(()=>!!window.liveTest||document.getElementById("message").textContent.includes("加载失败"),null,{timeout:120000});
+   if(!await page.evaluate(()=>!!window.liveTest))throw Error("liveTest boot failed")
    fixture=n+'-'+seed
   }
   // Include the composited player interface as well as the WebGL sequence.
@@ -24,7 +25,7 @@ try{
    await page.screenshot({path:dir+'/'+name+'.jpg',quality:94});
    continue
   }
-  const grid=await page.evaluate(({start,hz,count,actor,zoom,cols})=>{
+  const grid=await page.evaluate(({start,hz,count,actor,zoom,cols,view})=>{
    const l=liveTest,r=l.renderer,el=r.domElement;
    for(const li of l.scene.children) if(li.isDirectionalLight&&li.castShadow){li.shadow.mapSize.set(1024,1024);li.shadow.map?.dispose();li.shadow.map=null}
    r.setSize(640,360,false);
@@ -36,7 +37,7 @@ try{
    for(let i=0;i<count;i++){
     const draw=r.render;
     if(actor)r.render=()=>{};
-    const t=start+i/hz,f=l.seek(t);
+    const t=start+i/hz,f=view?l.review(t,view):l.seek(t);
     r.render=draw;
     const q=f.p[actor===-1?f.focus:actor];
     let w=960,h=540,x=0,y=0;
@@ -59,7 +60,7 @@ try{
     frames.push([+t.toFixed(3),f.focus,f.label]);
    }
    return {jpg:c.toDataURL('image/jpeg',.9).split(',')[1],frames};
-  },{start,hz,count,actor,zoom,cols});
+  },{start,hz,count,actor,zoom,cols,view});
   writeFileSync(dir+'/'+name+'.jpg',Buffer.from(grid.jpg,'base64'));
   console.log('FILM',name,grid.jpg.length,JSON.stringify(grid.frames))
  }
