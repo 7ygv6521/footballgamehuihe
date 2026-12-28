@@ -1,4 +1,4 @@
-name: Six / looseF
+name: Six / samplesF
 on:
   push:
     branches: ['demo/v6-realtime']
@@ -22,8 +22,8 @@ jobs:
       with:
         node-version: '22'
     - run: |
-        seq 0 3 | xargs -n1 -P 4 node six/long.mjs
+        seq 0 3 | xargs -n1 -P 4 node six/fixtures.mjs
       env:
         OFFSET: ${{ matrix.group }}
         SIZE: '4'
-        SUITE: 'looseF'
+        SUITE: 'samplesF'
