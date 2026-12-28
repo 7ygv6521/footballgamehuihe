@@ -1,4 +1,4 @@
-import {ids,names,chapters,duration,clamp,goalTime} from './timeline.js';
+import {clamp} from './timeline.js';
 const $=id=>document.getElementById(id),hud=$('hud'),g=hud.getContext('2d'),rad=Math.PI*2;
 function rect(x,y,w,h,c,r=0){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()}
 function text(s,x,y,size,col='#fff',align='left',weight=700){
@@ -18,23 +18,24 @@ function map(f){
  g.strokeStyle='#efefefd6';g.lineWidth=1.5;g.strokeRect(x,y,w,h);g.strokeRect(x+w/2,y,0,h);
  g.beginPath();g.arc(x+w/2,y+h/2,w*.084,0,rad);g.stroke();
  g.strokeRect(x,y+h*.21,w*.156,h*.58);g.strokeRect(x+w*.844,y+h*.21,w*.156,h*.58);
- for(const n of ids){
-  const q=f.p[n],px=x+q.x*w/105,py=y+q.z*h/68;
+ for(const n of f.clip.ids){
+  const q=f.p[n],px=x+(f.clip.view>0?q.x:105-q.x)*w/105,py=y+(f.clip.view>0?q.z:68-q.z)*h/68;
   if(n===f.focus)dot(px,py,9,'#7effbb');
   dot(px,py,6.3,'#101727');dot(px,py,4.6,n>100?'#ff4156':'#fff')
  }
- dot(x+f.ball[0]*w/105,y+f.ball[2]*h/68,4,'#ffdc42');g.restore()
+ dot(x+(f.clip.view>0?f.ball[0]:105-f.ball[0])*w/105,y+(f.clip.view>0?f.ball[2]:68-f.ball[2])*h/68,4,'#ffdc42');g.restore()
 }
 export function overlay(f,marker){
  g.clearRect(0,0,1920,1080);
- let replay=f.index>=2&&f.index<=4,score=(f.t>=goalTime||f.index>0)?1:0;
+ const {hero,names,goalTime,restartTime,before,after,minute,goal,finish}=f.clip;
+ const replay=f.index>=2&&f.index<=4,score=(f.t>=goalTime||f.index>0)?after:before;
  g.save();g.translate(70,53);g.shadowColor='#00112640';g.shadowBlur=12;g.shadowOffsetY=5;
  rect(0,0,425,58,base,5);g.shadowColor='transparent';
  rect(0,0,107,58,mint,[5,0,0,5]);rect(107,0,6,58,'#ff3549');rect(419,0,6,58,'#e7efff');
- let seconds=2285+Math.min(10,f.t)+(f.index===5?f.t-15:0);
+ let seconds=finish+Math.min(0,f.t-goalTime)+(f.index===5?f.t-restartTime+1:0);
  text(clock(seconds),53,39,29,base,'center',800);
  crest(144,29,true,.89);text('HBC',191,39,25,'#fff','center',800);
- rect(230,0,76,58,'#fafbff');text(score+'–0',268,40,32,base,'center',900);
+ rect(230,0,76,58,'#fafbff');text(score,268,40,32,base,'center',900);
  text('BAY',349,39,25,'#fff','center',800);crest(395,29,false,.89);
  if(replay){rect(0,58,213,39,base);text('REPLAY   /   0'+(f.index-1),17,85,20,mint)}
  g.restore();
@@ -51,26 +52,42 @@ export function overlay(f,marker){
   crest(112,983,id>100,1.05);text(String(id%100).padStart(2,'0'),155,986,31,mint);text(names[id],211,985,28);
   rect(155,1001,178,5,'#445365');rect(155,1001,178*f.energy/100,5,mint)
  }
- if(!replay&&f.t>=goalTime&&f.index!==5){
-  const a=clamp((f.t-goalTime)*4)*clamp((15.94-f.t)*3);
+ if(goal&&!replay&&f.t>=goalTime&&f.index!==5){
+  const a=clamp((f.t-goalTime)*4)*clamp((restartTime-.06-f.t)*3);
   g.save();g.globalAlpha=a;g.translate(630,884+30*(1-a));
-  rect(0,0,660,105,base,7);rect(0,0,130,105,mint,[7,0,0,7]);text('GOAL',65,51,30,base,'center',900);text("39′",65,83,24,base,'center');
-  crest(184,54,true,1.38);text('10   阿伦',237,53,35);text('HARBOUR CITY   /   海港城',238,83,19,'#becdde');
-  rect(516,0,144,105,'#f9faff',[0,7,7,0]);text('1 – 0',588,68,44,base,'center',900);
+  rect(0,0,660,105,base,7);rect(0,0,130,105,mint,[7,0,0,7]);text('GOAL',65,51,30,base,'center',900);text(minute+"′",65,83,24,base,'center');
+  crest(184,54,hero>100,1.38);text(hero%100+'   '+names[hero],237,53,35);text(hero>100?'HARBOUR CITY   /   海港城':'BAY UNITED   /   海湾联',238,83,19,'#becdde');
+  rect(516,0,144,105,'#f9faff',[0,7,7,0]);text(after.replace('–',' – '),588,68,44,base,'center',900);
   g.restore()
  }
  const d=Math.min(f.clock-f.chapter.start,f.chapter.end-f.clock);
  if(d<.125&&f.index!==0&&f.index!==1){g.save();g.globalAlpha=1-clamp(d*8);rect(0,0,1920,1080,'#10243b');g.restore()}
 }
-export function controls(state,render){
+export function controls(state,render,reel,select){
+ let {chapters,duration}=state.clip,choice=$('clips');
+ reel.forEach((c,i)=>choice.add(new Option(c.title,i)));
+ function switchTo(i){
+  select((i+reel.length)%reel.length);
+  refresh();render();active()
+ }
+ function refresh(){
+  chapters=state.clip.chapters;duration=state.clip.duration;
+  $('number').textContent=String(state.index+1).padStart(2,'0')+' / '+String(reel.length).padStart(2,'0');
+  choice.selectedIndex=state.index;
+  opts.replaceChildren();
+  seek.max=duration;chapters.forEach((c,i)=>opts.add(new Option(c.name,i)))
+ }
+ $('prev').onclick=()=>switchTo(state.index-1);$('next').onclick=()=>switchTo(state.index+1);
+ choice.onchange=()=>{switchTo(+choice.value);choice.blur()};
+ $('cycle').onclick=()=>{state.cycle=!state.cycle;$('cycle').setAttribute('aria-pressed',state.cycle);$('cycle').textContent=state.cycle?'连续播放':'单段循环'};
  const panel=$('stage'),p=$('play'),seek=$('seek'),opts=$('chapters');
- seek.max=duration;chapters.forEach((c,i)=>opts.add(new Option(c.name,i)));
- let timeout;function active(){panel.classList.add('active');clearTimeout(timeout);timeout=setTimeout(()=>panel.classList.remove('active'),2200)}
- function button(){p.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(state.paused?'M6 3L21 12 6 21Z':'M5 3h5v18H5zM14 3h5v18h-5z')+'"/></svg>'}
+ refresh();state.refresh=refresh;
+ let timeout;function active(){panel.classList.add('active');clearTimeout(timeout);timeout=setTimeout(()=>panel.classList.remove('active'),2900)}
+ function button(){panel.classList.toggle('paused',state.paused);p.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(state.paused?'M6 3L21 12 6 21Z':'M5 3h5v18H5zM14 3h5v18h-5z')+'"/></svg>'}
  function toggle(){state.paused=!state.paused;button();active()}
  function jump(t){state.at=clamp(t,0,duration-.01);render();active()}
  panel.addEventListener('pointermove',active);panel.addEventListener('pointerdown',active);
- panel.onclick=e=>{if(!e.target.closest('#tools'))toggle()};
+ panel.onclick=e=>{if(!e.target.closest('#tools,#picker'))toggle()};
  p.onclick=toggle;button();
  $('restart').onclick=()=>{state.paused=false;button();jump(0)};
  seek.oninput=()=>jump(+seek.value);
@@ -81,8 +98,9 @@ export function controls(state,render){
   if(['INPUT','BUTTON','SELECT'].includes(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();toggle()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight')jump(state.at+(e.key==='ArrowLeft'?-1:1));
-  if(+e.key>=1&&+e.key<=6)jump(chapters[+e.key-1].start+.17)
+  if(e.key==='['||e.key===']')switchTo(state.index+(e.key===']'?1:-1));
+  if(chapters[+e.key-1])jump(chapters[+e.key-1].start+.17)
  });
- return f=>{seek.value=f.clock;$('track').style.setProperty('--p',100*f.clock/duration+'%');if(document.activeElement!==opts)opts.value=f.index;
+ active();return f=>{seek.value=f.clock;$('track').style.setProperty('--p',100*f.clock/duration+'%');if(document.activeElement!==opts)opts.value=chapters.indexOf(f.chapter);
   $('timer').textContent=clock(f.clock)+' / '+clock(duration)}
 }
