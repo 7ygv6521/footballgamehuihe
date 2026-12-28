@@ -77,6 +77,97 @@ function routes(data){
  }
  return list
 }
+// In a continuous passage every new action starts at the actual final body
+// locations. Keep the ball stationary when the previous action left it loose.
+// Retain actor identity, winner, call, team and score from the engine.
+function anchorRuns(c,prev){
+ const a=c.a,n=a.next,id=c.carrier;
+ const adjust=(who,k,dest)=>{
+  const path=c.paths[who];if(!path)return;
+  const diff=[dest[0]-path[k][0],dest[1]-path[k][1]];
+  for(let j=0;j<=size;j++){
+   const v=k?smooth(j/size):1-smooth(j/size);
+   path[j][0]+=diff[0]*v;path[j][1]+=diff[1]*v
+  }
+ };
+ if(!c.hard&&prev){
+  for(const who of c.ids)if(prev.paths[who])adjust(who,0,prev.paths[who][size])
+ }
+ const origin=prev&&!c.hard?prev.final:atBall(c,0);
+ // A player may hold at his plant point but must not depart for his
+ // follow-through before the release.
+ if(c.strike&&!c.header){
+  const path=c.paths[id],p=path[0],fraction=c.delay/(c.delay+c.flight+c.tail);
+  const at=clamp(Math.ceil(fraction*size),1,22);
+  const raw=path.map(p=>p.slice());
+  for(let j=1;j<size;j++){
+   let k=max(0,(j-at)*size/(size-at)),l=floor(k);
+   path[j]=line(raw[l],raw[l+1],k-l)
+  }
+ }
+ if(c.race&&n&&c.paths[n]){
+  const q=flat(origin),p=c.paths[n][0],yaw=aim(p,q,home(n));
+  const foot=strikePoint([0,0],yaw,.47,-1);
+  adjust(n,size,[q[0]-foot[0],q[1]-foot[2]]);
+  c.pickupYaw=yaw
+ }
+ if(c.run&&n&&n!==id&&c.paths[n]){
+  const target=c.paths[id][size],start=c.paths[n][0];
+  const dir=aim(target,start,home(id));
+  adjust(n,size,[target[0]+1.14*sin(dir),target[1]+1.14*cos(dir)]);
+  c.duel=dir
+ }
+ // The first time slice is inherited. If an engine path includes a
+ // settlement correction at the end, reserve time for the resulting run.
+ let far=0;
+ for(const who of c.ids){
+  const path=c.paths[who];let len=0;
+  for(let j=1;j<=size;j++)len+=d(path[j-1],path[j]);
+  far=max(far,len)
+ }
+ if(!c.prep){
+  c.span=max(c.span,far/8.65);c.stop=c.start+c.span;c.end=c.stop+c.hold
+ }
+}
+// Plan lateral clearance for crossing runs. Use a single side for each pair
+// through the entire crossing, so the two bodies do not swap through one
+// another simply because their nearest samples lie on opposite sides.
+function spaceRuns(c){
+ if(c.prep)return;
+ const {paths,ids}=c;
+ const priority=n=>n===c.carrier||n===c.a.next||n===c.block||n===c.save;
+ for(let pass=0;pass<3;pass++){
+  let changed=false;
+  for(let k=0;k<ids.length;k++)for(let h=0;h<k;h++){
+   const n=ids[k],m=ids[h],p=paths[n],q=paths[m];
+   const mul=priority(n)===priority(m)?.5:priority(n)?0:1;
+   let nearest=.48,ix=-1,delta=0,offX=0,offZ=0;
+   for(let j=1;j<=size;j++){
+    const x=p[j-1][0]-q[j-1][0],z=p[j-1][1]-q[j-1][1];
+    const dx=p[j][0]-q[j][0]-x,dz=p[j][1]-q[j][1]-z;
+    const u=clamp(-(x*dx+z*dz)/(dx*dx+dz*dz+.000001));
+    const X=x+dx*u,Z=z+dz*u,sep=X*X+Z*Z;
+    if(sep>=nearest*nearest)continue;
+    nearest=Math.sqrt(sep);ix=j-1+u;delta=.59-nearest;
+    if(nearest>.002){offX=X/nearest;offZ=Z/nearest}
+    else{const l=hypot(dx,dz)||1;offX=-dz/l;offZ=dx/l;if(!offX&&!offZ)offX=1}
+   }
+   if(ix<0)continue;
+   for(let j=1;j<=size;j++){
+    const gain=smooth(1-abs(j-ix)/max(4,min(14,10/c.span)))*delta;
+    if(gain<=0)continue;
+    p[j][0]+=gain*offX*mul;p[j][1]+=gain*offZ*mul;
+    q[j][0]-=gain*offX*(1-mul);q[j][1]-=gain*offZ*(1-mul);
+    changed=true
+   }
+  }
+  if(!changed)break;
+  for(const n of ids)c.span=max(c.span,d(paths[n][0],paths[n][size])/9.26);
+  c.stop=c.start+c.span;c.end=c.stop+c.hold;
+  velocityControl(c)
+ }
+}
+
 function velocityControl(row){
  // Each knot has one time for the ball and every player. Redistribute small
  // pauses to absorb discontinuities. Preserve endpoints and achievable runs.
@@ -145,7 +236,7 @@ function contacts(row,prev){
   for(let j=1;j<size-1;j++){
    gap+=d(path[j-1],path[j]);
    const angle=abs(wrap(aim(path[j],path[j+1])-aim(path[j-1],path[j])));
-   if(gap>2.75||angle>.41&&gap>1.08){steps.push(j);gap=0}
+   if(gap>1.95||angle>.41&&gap>1.08){steps.push(j);gap=0}
   }
   const initial=prev?.a.next===id&&prev?.run;
   const front=initial?0:min(.16,span*.29);
@@ -158,12 +249,17 @@ function contacts(row,prev){
   const loser=a.next&&a.next!==id&&on(a.next);
   const receiver=loser?a.next:id;
   const face=loser?aim(row.paths[receiver][size],path[size],home(receiver)):aim(path[18],path[size],direct(id));
-  if(a.next||!a.stoppage)contact(receiver,stop,loser?'trap':'drive',face,.025,.18);
-  else node(stop,out,.025,.18);
+  if(a.next)contact(receiver,stop,loser?'trap':'drive',face,.025,.18);
+  else if(a.outcome==='loose'||a.stoppage){
+   const when=stop-min(.16,.28*span);
+   while(nodes.length>1&&nodes.at(-1).time>when-.06){nodes.pop();row.touches.pop()}
+   contact(id,when,'drive',aim(knot(row,id,when),flat(out),direct(id)),.025,.16);
+   node(stop,out,.025,.24,'spill');row.spill=when
+  }else contact(id,stop,'drive',face,.025,.18);
  }else if(race){
   // A settled loose ball stays put until a challenger reaches it.
   if(on(a.next)){
-   const id=a.next,face=aim(row.paths[id][size],flat(startBall),home(id));
+   const id=a.next,face=row.pickupYaw;
    const last=gate(row,id,stop,'trap',face);
    const travel=distance(startBall,last.point);
    if(travel<.96)node(stop-min(.19,span*.48),startBall);
@@ -233,7 +329,7 @@ function timeMap(row,base){
  };
  row.original=original;row.baseSpan=span;row.map=intervals;
  for(const n of [...row.nodes,...row.touches])n.time=toClock(n.time);
- row.kick=toClock(row.kick??original);
+ if(row.spill)row.spill=toClock(row.spill);row.kick=toClock(row.kick??original);
  row.stop=toClock(original+span);row.end=toClock(rawEnd);row.start=base;
  row.span=row.stop-row.start;row.impact=toClock(row.impact??original+span)
 }
@@ -311,14 +407,14 @@ export function createLive(data){
  const rows=routes(data),names={},markers=[],touches=[];
  let previous=null;
  for(const c of rows){
-  Object.assign(names,c.a.squad);velocityControl(c);
+  Object.assign(names,c.a.squad);anchorRuns(c,previous);velocityControl(c);spaceRuns(c);
   contacts(c,previous);
   previous=c
  }
  let duration=0;
  for(const c of rows){
   timeMap(c,duration);duration=c.end;touches.push(...c.touches);
-  if(c.shot||c.goal)markers.push({time:c.kick,finish:c.stop,actor:c.carrier,goal:c.goal,index:c.index})
+  if(c.shot&&!c.miss||c.goal)markers.push({time:c.kick,finish:c.stop,actor:c.carrier,goal:c.goal,index:c.index})
  }
  const bins={};
  for(const c of rows){const r=c.a.round;const b=bins[r]??={first:c.start};b.last=c.end}
