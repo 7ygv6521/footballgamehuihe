@@ -58,6 +58,18 @@ export function commitTouch(e){
 export function syncTouch(e){
  commitTouch(e);
  const m=e.pitchContact;if(!m)return;
+ // A pass can have two physical anchors: the defender who deflects it
+ // and a different runner who collects it. Preserve both clocks.
+ const second=e.gridPickup;
+ if(e.v444LongPassBlocker&&second&&second.owner!==m.p){
+  const q=second.owner,root=second.frozenRoots.get(q).to;
+  const t=e.elapsed,at=second.time;
+  // The legality check used this pre-baked point, not the refitted
+  // terminal animation. Rejoin it continuously through the rebound.
+  const k=clamp((t-m.time)/Math.max(.001,at-m.time),0,1);
+  const f=k*k*(3-2*k)*clamp(1-(t-at)/Math.max(.08,e.duration-at),0,1);
+  q.x+=(root.x-q.x)*f;q.y+=(root.y-q.y)*f;
+ }
  const {p,goal,from,start,time}=m,t=e.elapsed;
  if(m.followed&&t<=time){
   const at=shapeAt(m.followed,t),end=shapeAt(m.followed,time),u=clamp((t-time+.16)/Math.min(.16,Math.max(.001,time)),0,1);
