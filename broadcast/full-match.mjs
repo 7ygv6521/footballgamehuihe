@@ -147,6 +147,11 @@ const game = createGame({
   }
   if(continuousPitch&&e.continuousShape&&e.v510PaidRunCount)throw Error('Free positioning charged an action');
   if(continuousPitch&&e.sharedExits?.size)throw Error('Legacy grid exit in open play');
+  if(continuousPitch&&a.reboundTest&&!e.rules?.verdict){
+   if(a.reboundTest.owner!==key(state.carrier))throw Error('Rebound has a different owner after settlement '+seed+' '+i);
+  }
+  if(continuousPitch&&a.outcome==='loose'&&state.carrier&&!e.rules?.verdict)
+    throw Error('Unclaimed ball became controlled after settlement '+seed+' '+i);
   a.next=key(state.carrier);a.after=pose();events.push(a);a.scoreAfter=state.score.slice();a.phase=state.phase;
 
  }
