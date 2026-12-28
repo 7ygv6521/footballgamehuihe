@@ -1,1 +1,1 @@
-export const fixtures=[{"seed":5038,"shapes":[7,2],"halfSecs":240},{"seed":5042,"shapes":[1,0],"halfSecs":240},{"seed":5033,"shapes":[2,7],"halfSecs":240},{"seed":5046,"shapes":[5,8],"halfSecs":240},{"seed":721,"shapes":[0,3],"halfSecs":2700}];
+export const fixtures=[{"seed":5102,"shapes":[1,0],"halfSecs":240},{"seed":5126,"shapes":[5,8],"halfSecs":240},{"seed":5113,"shapes":[2,7],"halfSecs":240},{"seed":5114,"shapes":[3,4],"halfSecs":240},{"seed":727,"shapes":[6,1],"halfSecs":2700}];

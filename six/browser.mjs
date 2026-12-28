@@ -38,11 +38,13 @@ try{
    const {clip:c,seek,renderer,camera}=window.liveTest;
    const goal=c.goals[0],f=seek(goal?goal.time-.07:16);
    return {score:c.score,seed:c.seed,duration:c.duration,events:c.events.length,size:[renderer.domElement.width,renderer.domElement.height],
-     current:f.seconds,clockDiff:Math.abs(f.seconds-window.liveTest.time),goals:c.goals,ball:f.ball,ok:localStorage.getItem('career-canary')==='unchanged'&&!storageMutations.length}
+     end:c.sample(c.duration).seconds,current:f.seconds,clockDiff:Math.abs(f.seconds-window.liveTest.time),goals:c.goals,ball:f.ball,ok:localStorage.getItem('career-canary')==='unchanged'&&!storageMutations.length}
   });
   console.log('BROWSER6',JSON.stringify({n,ms:Date.now()-t0,...result}));
   assert.ok((n===5||result.clockDiff<10)&&result.ok&&result.size.join()==='1920,1080');
   assert.ok(n===5?result.duration>=2000:result.duration>=480);
+  assert.ok(result.end>=(n===5?5400:480));
+  assert.deepEqual(result.score,[[2,0],[0,1],[1,0],[0,1],[3,3]][n-1]);
   if(n<=2)await shots('fixture'+n);
   if(n===1){
    await page.evaluate(()=>liveTest.seek(6.4));await shots('open');

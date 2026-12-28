@@ -31,10 +31,19 @@ jobs:
           node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
           node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
+          (
+            set -eo pipefail
+            for i in 1 2 3 4 5 6 8; do
+              node "six/test$i.mjs" | tee "check$i.json"
+              node -e "if(!require('./check$i.json').ok)process.exit(1)"
+            done
+          ) &
+          checks=$!
           node six/check3d.mjs &
           sim=$!
           node six/browser.mjs
           wait $sim
+          wait $checks
       - name: Store isolated review files
         if: always()
         run: |
@@ -65,4 +74,4 @@ jobs:
           git -C "$site" commit -m 'Add isolated arena-v6 with the independent match engine'
           git -C "$site" push origin HEAD:refs/heads/build/six-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
-# studioF
+# finalStudio
