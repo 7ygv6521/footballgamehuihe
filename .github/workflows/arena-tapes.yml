@@ -1,0 +1,32 @@
+name: Broadcast full-match trials
+on:
+  push:
+    branches: ['demo/arena-season-qa']
+    paths: ['.github/workflows/arena-tapes.yml']
+permissions:
+  contents: write
+jobs:
+  trials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Simulate complete fixtures and audit presentation
+        run: |
+          seq 0 15 | xargs -P 4 -n 1 node broadcast/select-fixtures.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f --sparse broadcast/fixture-*.json
+          git commit -m 'Extract 16 reproducible sequences from complete engine fixtures'
+          git push origin HEAD:refs/heads/review/fixtures-$GITHUB_SHA
+          echo TAPES $(git rev-parse HEAD)
