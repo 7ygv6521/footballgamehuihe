@@ -1,4 +1,4 @@
-name: Animation review / mv30
+name: Animation review / mv30b
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -44,7 +44,7 @@ jobs:
           node six/screen.mjs
           if [ "$PART" == "3" ];then CLOCK_GROUP=$N node six/clock-test.mjs;fi
           if [ "$PART" != "3" ]; then
-             TESTS='[[1,42.76,1,1,0,1,"uiWhite",1,5102],[1,42.535,8,17,0,1,"crowd",4,5102],[1,193.33,1,1,0,1,"uiFollow",1,5102],[1,349.405,1,1,0,1,"uiWait",1,5291],[2,70.99,1,1,0,1,"uiRed",1,5126],[2,70.5,9,19,0,1,"mates",4,5126],[2,291.43,1,1,0,1,"uiThrow",1,5262],[3,213.31,1,1,0,1,"uiCall",1,5233],[3,419.98,1,1,0,1,"uiHero",1,5253],[3,336.45,1,1,0,1,"uiLate",1,5113],[3,335.89,9,18,0,1,"lift",4,5113],[3,374.84,1,1,0,1,"uiBreak",1,5263,2]]'
+             TESTS='[[1,42.76,1,1,0,1,"uiWhite",1,5102],[1,42.535,8,17,0,1,"crowd",4,5102],[1,193.33,1,1,0,1,"uiFollow",1,5102],[1,349.405,1,1,0,1,"uiWait",1,5291],[2,70.99,1,1,0,1,"uiRed",1,5126],[2,70.5,9,19,0,1,"mates",4,5126],[2,291.43,1,1,0,1,"uiThrow",1,5262],[3,213.31,1,1,0,1,"uiCall",1,5233],[3,419.98,1,1,0,1,"uiHero",1,5253],[3,336.45,1,1,0,1,"uiLate",1,5113],[3,335.89,9,18,0,1,"lift",4,5113],[3,374.84,1,1,0,1,"uiBreak",1,5263,2],[2,70.52,1,1,0,1,"uiStart",1,5126],[3,337.25,1,1,0,1,"uiMate",1,5113]]'
              export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N).filter((a,i)=>i%4===(+process.env.PART===4?3:+process.env.PART)))")
              if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
           fi

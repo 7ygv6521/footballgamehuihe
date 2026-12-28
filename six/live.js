@@ -122,8 +122,8 @@ function celebrationAngle(clip,goal){
   if(f.p[goal.actor])frames.push(f.p)
  }
  let choice=[0,6.8],best=-Infinity;
- for(let i=0;i<64;i++){
-   const dx=6.8*Math.sin(i*Math.PI/32),dz=6.8*Math.cos(i*Math.PI/32);
+ for(let i=0;i<128;i++){
+   const dx=6.8*Math.sin(i*Math.PI/64),dz=6.8*Math.cos(i*Math.PI/64);
    let penalty=0,alignment=0,closest=2,company=0;
    for(const row of frames){
      const p=row[goal.actor],x=p.x+dx,z=p.z+dz;
@@ -135,9 +135,9 @@ function celebrationAngle(clip,goal){
        if(+id===goal.actor)continue;
        const q=row[id],a=q.x-p.x,b=q.z-p.z,v=(a*dx+b*dz)/46.24;
        // Reward a clear supporting run over either shoulder in the background.
-       if(v<-.08&&v>-2.7&&((+id>100)===(goal.actor>100))){
+       if(v<-.08&&v>-3.85&&((+id>100)===(goal.actor>100))){
         const lateral=Math.abs(a*dz-b*dx)/6.8, offset=lateral/(1-v);
-        company+=smooth((offset-.42)/.44)*smooth((2.86-offset)/.65)*(1+.28*v)
+        company+=smooth((offset-.42)/.44)*smooth((2.86-offset)/.65)*(1+.17*v)
        }
        if(v<0){
         // Perspective divide the signed distance on the camera plane.
@@ -150,9 +150,9 @@ function celebrationAngle(clip,goal){
            const gap=Math.abs(side-other.side);
            const threshold=(scale+other.scale)*.248;
            const depth=smooth((.305-Math.abs(scale-other.scale))/.255);
-           penalty+=4.7*depth*depth*smooth((threshold-gap)/(.83*threshold))*(scale+other.scale)*.5
+           penalty+=(4.7*depth*depth+((+id>100)===(goal.actor>100)&&other.mate ? 1.24 : 0))*smooth((threshold-gap)/(.83*threshold))*(scale+other.scale)*.5
           }
-          behind.push({side,scale})
+          behind.push({side,scale,mate:(+id>100)===(goal.actor>100)})
          }
         }
        }
@@ -162,7 +162,8 @@ function celebrationAngle(clip,goal){
        penalty+=Math.max(0,.9-gap)**2*5+Math.max(0,1.38-gap)*v
      }
    }
-   const score=alignment*.65+Math.min(company,frames.length*1.5)*.48+Math.min(1.1,closest)*4-penalty-30*Math.max(0,.71-closest);
+   const score=Math.min(company,frames.length*.68)*.46+alignment*.65+Math.min(company,frames.length*1.5)*.50+Math.min(1.1,closest)*4-penalty-30*Math.max(0,.71-closest);
+   if(alignment<.3*frames.length)continue;
    if(score>best){best=score;choice=[dx,dz]}
  }
  return choice

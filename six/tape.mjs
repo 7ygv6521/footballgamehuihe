@@ -3,7 +3,7 @@ import {DT,wrap,clamp,len,advance,dir,target} from './world.mjs';
 // Ball positions are floats. Each player uses 12 bytes per physics sample,
 // with positions resolved to two millimetres. Never quantize AI inputs.
 const S=6,P=22,T=Math.PI*2, steps=1/DT;
-const labels={pass:'传球',clear:'解围',trap:'接球',recover:'控制落点',header:'头球攻门',drive:'带球',shot:'射门',intercept:'拦截',block:'封堵',save:'扑救',catch:'抱球',slide:'铲球',tackle:'上抢',goal:'进球',foul:'犯规',offside:'越位',post:'中柱',poke:'断球',won:'抢断',nod:'争顶',deflect:'折射',loose:'争抢',red:'红牌',yellow:'黄牌',cushion:'停球',setup:'准备开球',complete:'接应'};
+const labels={touchline:'出边线',behind:'出底线',pass:'传球',clear:'解围',trap:'接球',recover:'控制落点',header:'头球攻门',drive:'带球',shot:'射门',intercept:'拦截',block:'封堵',save:'扑救',catch:'抱球',slide:'铲球',tackle:'上抢',goal:'进球',foul:'犯规',offside:'越位',post:'中柱',poke:'断球',won:'抢断',nod:'争顶',deflect:'折射',loose:'争抢',red:'红牌',yellow:'黄牌',cushion:'停球',setup:'准备开球',complete:'接应'};
 const restartNames={penalty:'点球',free:'任意球',throw:'界外球',goalKick:'球门球',kickoff:'中圈开球',corner:'角球'};
 export function record(seed,options={},progress){
  const w=match(seed,options),cap=Math.ceil((w.halfSecs*2+140)*steps);

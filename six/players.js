@@ -165,11 +165,20 @@ export function player(id,scene,inGoal){
   [.051,.085*w,.086,.022],[.072,.09*w,.099,.011],[.088,.092*w,.104,.007],[.106,.092*w,.102,.006],
   [.119,.092*w,.105,.004],[.132,.093*w,.108,.003],[.159,.091*w,.104,-.001],[.178,.09*w,.098,-.003],
   [.213,.057,.066,-.014],[.225,.02,.02,-.018]];
+ const faceFirst=attr.position.length/3;
  tube(head,skin,face,28,(x,y,z)=>{
   const cheek=abs(x)/.092;
   let stubble=1-beard*smooth((.04+.036*cheek-y)/.026);
   return stubble*(.78+.22*smooth((z+.005)/.08))*(1-.18*bell((y-.106)/.01)-.12*bell((y-.056)/.011))
  });
+ // Skin beneath the hairline should never shine through the tapered nape.
+ const under=new T.Color(hair).toArray();
+ for(let k=0;k<face.length*28;k++){
+  const i=(faceFirst+k)*3,v=cos(k%28*2*PI/28);
+  const seam=.069+.054*smooth((v+.65)/.8)+.057*smooth((v-.11)/.64);
+  const tint=smooth((attr.position[i+1]-seam+.016)/.018);
+  for(let q=0;q<3;q++)attr.color[i+q]=mix(attr.color[i+q],under[q],tint)
+ }
  // Nasal bridge blended into the bottom of the brow.
  oval(head,skin,0,.093,.11,.012,.032,.013,-.29,0,0,true);
  oval(head,skin,0,.076,.123,.011,.008,.009);
@@ -207,7 +216,7 @@ export function player(id,scene,inGoal){
    const radius=(j===0?.885:1+.017*cos(8*a+f*3))*cos(f**taper*PI/2);
    const y=mix(line,.231+mix(lift,height*.53,smooth((f-.6)/.39)),sin(f*PI/2));
    const x=w*.098*radius*u+direction*height*f*f*.39;
-   const z=-.009+.119*radius*v*(v>=0?1:.52+.48*smooth((y-.05)/.08))+(short?0:.012)*f*f;
+   const z=-.009+.119*radius*v*(v>=0?1:.64+.36*smooth((y-.05)/.08))+(short?0:.012)*f*f;
    points.push(x,y,z);
    tones.push((.86+.17*cos(a*16-4*f)+.14*sin(7*a+f*2))*(.82+.5*f));
    if(j){let m=j*sectors+i,q=j*sectors+(i+1)%sectors;ix.push(m-sectors,q-sectors,m,q-sectors,q,m)}
