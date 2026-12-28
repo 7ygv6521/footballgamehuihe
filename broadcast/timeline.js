@@ -184,7 +184,7 @@ export function sample(t){
   const x=a.p[n],y=b.p[n],v=p[n]={hit:x.hit,trap:x.trap};
   for(const k of channels)v[k]=mix(x[k],y[k],u)
  }
- const i=actionAt(t),act=actions[i],focus=t>goalTime&&t<16?hero:(t>17.72?8:act.actor);
+ const i=actionAt(t),act=actions[i],focus=t>=16?(t>17.25?8:10):t>5.73?110:t>3.74?107:t>1.02?106:104;
  return {t,p,ball:ballAt(t,p),focus,index:act.index,energy:act.stamina[focus]||95}
 }
 // Slow motion and all replays sample the exact same film time.
