@@ -57,6 +57,7 @@ const game = createGame({
  for(let i=0;i<3500&&state.phase!=='end';i++){
   if(state.phase==='halftime'){halves++;game.resumeSecondHalf();continue}
   if(state.phase==='tactics')game.advanceRound();
+  const tag=state.v419NextIntent?.selection?.readBy;
   if(!state.event)game.chooseAutoAction(state.nextSide);
   const e=state.event;if(!e)continue;
   const info=e.result||{},rules=e.rules||{};
@@ -79,6 +80,7 @@ const game = createGame({
       change:e.continuousDecisions,probes:e.pitchProbes,
       roles:e.trace?.teamMovement?.decisions?.filter(d=>d.kind||d.intent?.kind).map(d=>[d.id,d.kind||d.intent?.kind,d.decision]),
       look:e.trace.firstLook?{...e.trace.firstLook,target:pt(e.trace.firstLook.target)}:null,
+      entered:tag,ordinary:e.decision?.freshness?.policy||e.decision?.type||"replacement",
       usedLook:e.decision?.freshness?.readBy,
       active:e.responses?.map(r=>[key(r.player),r.kind]),
       restartSide:rules?.verdict?.side
