@@ -77,7 +77,7 @@ function frame(f){
   pos.set(77.6+u*8.15,2.58,44.3-6.78*u);
   look.set(mix(a.x+1.1,102,smooth((t-9.18)/.94)),1.11,mix(a.z,35.15,u));fov=29;
  }else{
-  pos.set(108.78,1.68,29.02+.37*(t-8.59));look.set(99.54,1.01,34.89);fov=43
+  pos.set(110.16,1.95,39.45-.3*(t-8.59));look.set(99.14,.83-1.89*smooth((t-9.6)/.55),34.45);fov=45
  }
  cam.fov=fov;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
  sun.target.position.set(look.x,0,look.z);sun.position.copy(sun.target.position).add(V(30,41,17));
@@ -107,6 +107,7 @@ const lens=new T.ShaderMaterial({uniforms:{rgb:{value:rt.texture},dep:{value:rt.
  #include <colorspace_fragment>
  }`});
 quad.add(new T.Mesh(new T.PlaneGeometry(2,2),lens));
+if(test)scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(arr?.some(v=>!Number.isFinite(v)))console.log('CHECK invalid',o.type,o.geometry.type,arr.length,arr.findIndex(v=>!Number.isFinite(v)))});
 let state={at:0,paused:test,speed:1},ui;
 function render(){
  const f=moment(state.at),t=f.t;
