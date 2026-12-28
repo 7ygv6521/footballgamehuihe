@@ -161,8 +161,18 @@ try{
   await page.locator('#next').click();
   assert.ok(Number.isFinite(await at()))
  }
- for(let i=2;i<=4;i++){
-  await open({match:i});
+ await page.setViewportSize({width:1280,height:720});
+ for(let i=1;i<=4;i++){
+  const start=[206,213,291,42][i-1];
+  await open({match:i,t:start});close(await at(),start);
+  const contact=await page.evaluate(start=>{
+   const h=window.liveTest,c=h.clip,targets=c.events.filter(e=>e.start>=start&&e.start<start+5);
+   const pick=targets.find(e=>e.block||e.a.mode==='volley');
+   if(!pick)return null;
+   return [pick.index,pick.a.outcome,pick.block?pick.impact:pick.kick];
+  },start);
+  if(contact){await inspect(contact[2],null);console.log('SHARE',i,start,...contact)}
+  if(i===1)continue;
   const row=await page.evaluate(()=>{const h=window.liveTest,c=h.clip,f=h.seek(c.duration);return [c.events.length,c.markers.length,f.seconds,...f.score]});
   console.log('ALTERNATE',i,...row);
   assert.ok(row[0]>=80&&row[1]>=1&&row[2]===5400)
