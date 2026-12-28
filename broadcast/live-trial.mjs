@@ -99,6 +99,19 @@ if(process.env.STAGE==='live'){
  const {out,facts}=tempo(c);
  Object.assign(q,report.stats,out);
  for(const w of c.events){
+  if(!w.hard&&!w.a.restart&&!w.prep){
+    let still=0,eligible=0,near=0,active=0;
+    for(const id of w.ids){
+      if(id%100===1||w.touches.some(t=>id===t.id)||id===w.carrier||id===w.a.next)continue;
+      const p=w.paths[id],max=Math.max(...p.map(v=>d(v,p[0]))),dist=d(w.a.previous[id],w.a.samples[0].ball);
+      eligible++;
+      if(max<.25)still++;else active++;
+      if(max<.25&&dist<10)near++;
+      if(max<.25&&w.span>=1.5)add('holdLong');
+    }
+    add('spotAll',eligible);add('spotHeld',still);add('spotNear',near);
+    if(w.race){add('spotRace',eligible);add('spotWaiting',still);if(still>=16)add('spotTeam');}
+  }
   if(w.deferred)add('independent',w.deferred);
   if(w.pass&&w.a.outcome==='complete'&&w.baseSpan>w.active+.21)add('extraPassTime');
  }
