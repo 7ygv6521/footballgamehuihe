@@ -62,11 +62,14 @@ export const along=(perf,a,b)=>runRate(perf)*Math.hypot(b.x-a.x,b.y-a.y)/Math.ma
 export function meetAt(p,root,q,time,perf,ready=p.recoverFor||0){
  const dx=(root.x-q.x)*X,dy=(root.y-q.y)*Y,d=Math.hypot(dx,dy);
  if(d<.001||time<.055)return null;
- const body=Math.min(d,1.46),cost=d-body;
+ const body=Math.min(d,1.26),cost=d-body;
  const h=p.runHeading;
  const dot=h?clamp(-(dx*h.x+dy*h.y)/d,-1,1):0;
- const delay=Math.max(ready,cost<.18?.05:.118+(1-dot)*.068);
- const arrival=delay+cost/(.87*runRate(perf));
+ // Only an already aligned runner has full approach speed. A defender
+ // starting from rest must first react and plant the lead foot.
+ const delay=Math.max(ready,cost<.16?.09:.16+(1-dot)*.105);
+ const pace=h?.68+.20*dot:.61;
+ const arrival=delay+cost/(pace*runRate(perf));
  if(arrival>time+.0001)return null;
  const at=r=>({x:q.x+dx*r/(d*X),y:q.y+dy*r/(d*Y)});
  const b=at(body);
