@@ -109,6 +109,7 @@ const game = createGame({
   a.lastOutcome=e.result?.outcome;
   a.lastTouch=e.rules?.lastTouch?.num!=null?key(e.rules.lastTouch):0;
   game.finishEvent();
+  if(a.look)a.heldRead=state.v419NextIntent?.selection?.readBy||0;
   a.next=key(state.carrier);a.after=pose();events.push(a);a.scoreAfter=state.score.slice();a.phase=state.phase;
 
  }
