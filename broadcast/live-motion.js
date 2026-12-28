@@ -68,11 +68,11 @@ function routes(data){
   const flight=strike?max(.34,(gap+1)/(shot?23:a.loft?17:15)):0;
   const second=block||save&&!a.caught;
   const tail=second?max(.36,(d(target,a.next&&a.end[a.next]||pos)+.6)/11):0;
-  const active=run?max(.43,travel[carrier].at(-1)/6.55):race?max(.31,longest/8.3):strike?delay+flight+tail:miss?max(.56,d(incoming,pos)/12):.64;
-  let span=prep?clamp(longest/10,.65,2.65):max(active,longest/8.6,.3);
+  const active=run?max(.43,travel[carrier].at(-1)/6.55):race?max(.31,(travel[a.next]?.at(-1)??0)/8.3):strike?delay+flight+tail:miss?max(.56,d(incoming,pos)/12):.64;
+  let span=prep?clamp(longest/10,.65,2.65):max(active,.3);
   const previous=list.at(-1),start=previous?.end||0;
   const hold=goal?1.65:0;
-  const row={a,ids,paths,travel,hard,prep,goal,save,header,block,pass,run,shot,race,miss,carrier,second,strike,xg,index:a.index,pos,target,delay,tail,flight,span,start,hold,stop:start+span,end:start+span+hold};
+  const row={active,a,ids,paths,travel,hard,prep,goal,save,header,block,pass,run,shot,race,miss,carrier,second,strike,xg,index:a.index,pos,target,delay,tail,flight,span,start,hold,stop:start+span,end:start+span+hold};
   list.push(row)
  }
  return list
@@ -80,6 +80,9 @@ function routes(data){
 // In a continuous passage every new action starts at the actual final body
 // locations. Keep the ball stationary when the previous action left it loose.
 // Retain actor identity, winner, call, team and score from the engine.
+function essential(c,n){
+ return n===c.a.next||n===c.block||n===c.save||n===c.a.aerialWinner||n===c.carrier&&!c.pass
+}
 function anchorRuns(c,prev){
  const a=c.a,n=a.next,id=c.carrier;
  const adjust=(who,k,dest)=>{
@@ -115,7 +118,7 @@ function anchorRuns(c,prev){
     const t=shift*(j<=at?smooth(j/max(1,at-1)):1-smooth((j-at)/(size-at)));
     path[j][0]+=(origin[0]-reach[0])*t;path[j][1]+=(origin[2]-reach[2])*t
    }
-   c.span=max(c.span,d(path[at],path[size])/(max(.05,1-fraction)*8.75),d(path[at],p)/(fraction*8.2))
+   c.span=max(c.span,d(path[at],p)/(fraction*8.2))
   }
  }
  if(c.race&&n&&c.paths[n]){
@@ -136,10 +139,20 @@ function anchorRuns(c,prev){
  for(const who of c.ids){
   const path=c.paths[who];let len=0;
   for(let j=1;j<=size;j++)len+=d(path[j-1],path[j]);
-  far=max(far,len)
+  if(essential(c,who))far=max(far,len)
  }
  if(!c.prep){
-  c.span=max(c.span,far/8.65);c.stop=c.start+c.span;c.end=c.stop+c.hold
+  c.span=max(c.span,far/8.65);c.stop=c.start+c.span;c.end=c.stop+c.hold;
+  // A distant run can continue across the next ball event. Do not
+  // stretch the pass to make a third player reach an unrelated endpoint.
+  for(const who of c.ids){
+   if(essential(c,who))continue;
+   const path=c.paths[who],limit=c.span*8.45;
+   const len=d(path[0],path[size]);
+   if(len<=limit)continue;
+   c.deferred=(c.deferred||0)+1;
+   for(let j=1;j<=size;j++)path[j]=line(path[0],path[j],limit/len)
+  }
  }
 }
 // Plan lateral clearance for crossing runs. Use a single side for each pair
