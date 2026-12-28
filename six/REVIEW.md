@@ -404,3 +404,17 @@
 
  - 27 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/609702014085eab28f2eb7ac77c3c62c4aeef23d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/3e4b87b1c679bdafca78d351585b69f2942cef53/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52342935896)
  - 28 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/df0638e1bf169cbe3454256026f57d5aacc351e6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52343518583)
+
+## 第 29 轮
+
+越位时进度条盖住足球，后排多人动作相同。复看 5301 第 36.84–37.28 秒，白 11 双脚不挪动，先回摆再大幅转身。
+
+重新设置越位特写，停步时分开支撑脚，改变重心、手肘和视线。由哨响当时最近的合适后卫举手。补修让越位球员收步、交替换脚转身。
+
+5291 两个近景都完整收进球，第一处球底离进度条约 55 像素。5301 第 36.93 秒与 37.28 秒可见抬脚换步，37.4 秒站稳。5283 的红 3 示意，白 10 摊手。
+
+复看后发现 5233 第 213.31 秒后卫伸手超出画面。5126 第 70.99 秒红 11 庆祝时衣领翘边，左后方两名白衣队员重叠。
+
+ - 28 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/df0638e1bf169cbe3454256026f57d5aacc351e6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52343518583)
+ - 29 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/5e6f776cef45e6d76d76247c9989de3891d36af6) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4b1aa9d7b6e07313800a0735430a0cc39b014e3d/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52344121652)
+ - 29b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/525f767479d227c2775e1b7fa477a767d01d6396) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/2ddd81496c7400e03b2ee1c37b23db4b2e2e8b35/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52344807064)

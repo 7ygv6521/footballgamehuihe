@@ -122,14 +122,15 @@ function celebrationAngle(clip,goal){
   if(f.p[goal.actor])frames.push(f.p)
  }
  let choice=[0,6.8],best=-Infinity;
- for(let i=0;i<32;i++){
-   const dx=6.8*Math.sin(i*Math.PI/16),dz=6.8*Math.cos(i*Math.PI/16);
+ for(let i=0;i<64;i++){
+   const dx=6.8*Math.sin(i*Math.PI/32),dz=6.8*Math.cos(i*Math.PI/32);
    let penalty=0,alignment=0,closest=2,company=0;
    for(const row of frames){
      const p=row[goal.actor],x=p.x+dx,z=p.z+dz;
      if((x<.7||x>104.3)&&Math.abs(z-34)<5)penalty+=30;
      if(x< -1.7||x>106.7||z< -1.6||z>69.6)penalty+=4;
      alignment+=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/6.8;
+     const behind=[];
      for(const id in row){
        if(+id===goal.actor)continue;
        const q=row[id],a=q.x-p.x,b=q.z-p.z,v=(a*dx+b*dz)/46.24;
@@ -137,6 +138,23 @@ function celebrationAngle(clip,goal){
        if(v<-.08&&v>-2.7&&((+id>100)===(goal.actor>100))){
         const lateral=Math.abs(a*dz-b*dx)/6.8, offset=lateral/(1-v);
         company+=smooth((offset-.42)/.44)*smooth((2.86-offset)/.65)*(1+.28*v)
+       }
+       if(v<0){
+        // Perspective divide the signed distance on the camera plane.
+        // Protect both the scorer's outline and distinct support runners.
+        const side=(a*dz-b*dx)/(6.8*(1-v)),scale=1/(1-v);
+        if(Math.abs(side)<2.85){
+         penalty+=smooth((.51-Math.abs(side))/.35)*(.11+scale*1.12);
+         if(scale>.276){
+          for(const other of behind){
+           const gap=Math.abs(side-other.side);
+           const threshold=(scale+other.scale)*.248;
+           const depth=smooth((.305-Math.abs(scale-other.scale))/.255);
+           penalty+=4.7*depth*depth*smooth((threshold-gap)/(.83*threshold))*(scale+other.scale)*.5
+          }
+          behind.push({side,scale})
+         }
+        }
        }
        if(v<=0||v>1.06)continue;
        const gap=Math.hypot(a-v*dx,b-v*dz);
@@ -175,7 +193,19 @@ function reactionLens(clip,e){
   }
   if(-cost>best){best=-cost;offset=[dx*8,dz*8]}
  }
- return offset
+ // One horizontal adjustment for the entire reaction, including the
+ // signalling hand. Do not let it pull the lens away from the forward.
+ const [dx,dz]=offset,ux=dz/8,uz=-dx/8;
+ let shift=0;
+ for(const row of rows){
+  const d=Object.values(row).find(q=>q.flag>.18),p=row[e.id];
+  if(!d||!p)continue;
+  const x=d.x-p.x,z=d.z-p.z;
+  const along=8-(x*dx+z*dz)/8,lateral=x*ux+z*uz;
+  const excess=Math.abs(lateral)+.96-.446*along;
+  if(along>4.6&&excess>Math.abs(shift)&&excess<1.67)shift=Math.sign(lateral)*Math.min(.94,excess)
+ }
+ return [dx,dz,shift]
 }
 function sideLens(clip,g,x,z,dist,dir){
  if(g.sidePos)return g.sidePos;
@@ -401,9 +431,10 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
    if(p){
     const e=f.offside;
     if(!reactions.has(e.time))reactions.set(e.time,reactionLens(clip,e));
-    const [dx,dz]=reactions.get(e.time);
-    cam.position.set(p.x+dx,1.925,p.z+dz);
-    cam.lookAt(p.x,.80,p.z);cam.fov=28.5;
+    const [dx,dz,shift]=reactions.get(e.time);
+    const cx=p.x+dz*shift/8,cz=p.z-dx*shift/8;
+    cam.position.set(cx+dx,1.925,cz+dz);
+    cam.lookAt(cx,.80,cz);cam.fov=28.5+2.4*Math.abs(shift);
     cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
    }
   }
@@ -412,6 +443,9 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
     // Fixed side of the line of action. Keep the sideline in the background.
     if(!goal.close)goal.close=celebrationAngle(clip,goal);
     const [dx,dz]=goal.close;
+    const toward=Math.atan2(dx,dz)-p.yaw;
+    const glance=smooth((t-goal.finish-.84)/.27)*(1-smooth((t-goal.finish-2.18)/.72));
+    p.look+=glance*(clamp(Math.atan2(Math.sin(toward),Math.cos(toward)),-.91,.91)-p.look);
     cam.position.set(p.x+dx,1.59,p.z+dz);cam.fov=25+4*smooth((t-goal.finish-1.25)/1.6);
     cam.lookAt(p.x,1.08,p.z);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
     sun.target.position.set(p.x,0,p.z);sun.position.set(p.x+30,41,p.z+17)

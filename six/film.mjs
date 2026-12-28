@@ -5,7 +5,7 @@ const shots=JSON.parse(process.env.SHOTS||'[]'),dir=process.env.DIR||'qa';
 mkdirSync(dir,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
- const page=await browser.newPage({viewport:{width:1280,height:720}});
+ const page=await browser.newPage({viewport:{width:1920,height:1080}});
  page.on('pageerror',err=>console.error(err.message));
  let fixture;
  for(const [n,start,hz,count,actor,zoom,name,cols=4,seed=0,view=0] of shots){
@@ -18,7 +18,7 @@ try{
   // Include the composited player interface as well as the WebGL sequence.
   if(name.startsWith("ui")){
    await page.evaluate(async ([t,view])=>{
-    liveTest.renderer.setSize(1280,720,false);
+    liveTest.renderer.setSize(1920,1080,false);
     if(view)liveTest.review(t,view);else liveTest.seek(t);
     await document.fonts.ready;
    },[start,view]);

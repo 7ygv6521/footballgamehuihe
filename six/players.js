@@ -108,7 +108,7 @@ export function player(id,scene,inGoal){
  oval(body,shorts,0,.006,-.008,.177,.116,.127);
  tube(body,shorts,[[-.062,.174,.125],[-.023,.181,.133],[.012,.177,.126]],28);
  const jerseyStart=attr.position.length/3,jerseyFaces=indices.length;
- const jersey=[[.018,.19,.143],[.056,.19,.14],[.092,.173,.124],[.119,.18,.13],[.154,.167,.12],[.225,.158,.117],[.31,.182,.13],[.415,.211,.147,.008],[.485,.215,.13],[.521,.189,.112],[.556,.102,.089]];tube(chest,shade,jersey,32,(x,y,z,k)=>{
+ const jersey=[[.018,.19,.143],[.056,.19,.14],[.092,.173,.124],[.119,.18,.13],[.154,.167,.12],[.225,.158,.117],[.31,.182,.13],[.415,.211,.147,.008],[.485,.215,.13],[.521,.189,.112],[.54,.143,.101],[.543,.136,.099],[.548,.122,.096],[.552,.113,.093],[.562,.088,.084]];tube(chest,shade,jersey,32,(x,y,z,k)=>{
   // Across the ribs a darker side panel flows into the armpit.
   const seam=abs(k%16-8);
   return (seam<2?.66:seam===2?.9:1)*(.969+.045*cos(k*4.6+y*31))*(.88+.12*smooth((y-.04)/.24))
@@ -137,8 +137,13 @@ export function player(id,scene,inGoal){
   }
  }
  tube(chest,skin,[[.515,.08,.079],[.603,.075,.073,.009],[.643,.071,.07,.018]],18,(x,y,z)=>.91-.28*smooth((y-.57)/.05));
- tube(chest,trim,[[.531,.168,.111],[.545,.136,.103],[.56,.092,.086]],24);
- tube(chest,red?0x7e1629:0x0c3271,[[.535,.161,.111],[.543,.143,.106]],24);
+ // The collar shares the shirt rings, including their tangents. There
+ // are no interpenetrating front caps when a raised arm rolls the shirt.
+ const piping=new T.Color(red?0x7e1629:0x0c3271),band=new T.Color(trim);
+ for(let k=jerseyStart+11*32;k<jerseyStart+jersey.length*32;k++){
+  const c=k<jerseyStart+13*32?piping:band;
+  attr.color[k*3]=c.r;attr.color[k*3+1]=c.g;attr.color[k*3+2]=c.b
+ }
  tube(chest,trim,[[.026,.193,.146],[.039,.193,.146]],32);
  function print(back,patch,tint){
   const surf=new T.PlaneGeometry(1,1,14,20),{position,uv}=surf.attributes;
