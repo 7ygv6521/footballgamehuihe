@@ -39,6 +39,13 @@ function location(n,t){
  let u=clamp((t-start)/span);
  if(i===5&&n===1)u=clamp((t-9.09)/1.37);
  const point=runner(n,i,u);
+ // The grid puts a carrier and ball on the same point. Place his feet behind
+ // the centre spot at the restart, fading the offset as the kick is taken.
+ if(i===7&&n===10){
+  const w=1-smooth((t-16.95)/.62);
+  point[0]-=w*(.615*sin(3.068)-.142*cos(3.068));
+  point[1]-=w*(.615*cos(3.068)+.142*sin(3.068))
+ }
  if(i===5&&t>10.08){
   // Once play is dead, celebration blocking is presentation only.
   if(n===110){
@@ -47,7 +54,7 @@ function location(n,t){
   }
   if(n===107||n===112){
    const k=clamp((t-10.1)/5.9);
-   return lerp(point,n===107?[99.45,50.75]:[90,47],n===107?1-Math.pow(1-k,1.3):k*k*(2-k))
+   return lerp(point,n===107?[99.15,51.22]:[90,47],n===107?1-Math.pow(1-k*smooth(k/.34),1.3):k*k*(2-k))
   }
  }
  return point
@@ -155,7 +162,7 @@ function ballAt(t,p){
  if(t<.28)return flights[0](0);
  if(t<2.93){
    const a=p[106],u=clamp((t-1.98)/.95);
-   return lerp(boot(a,.47+.33*sin(PI*u),-1),flights[2](0),smooth((u-.55)/.44))
+   return lerp(boot(a,.47+.24*sin(PI*u),-1),flights[2](0),smooth((u-.55)/.44))
  }
  if(t<4.91)return lerp(flights[2](1),flights[3](0),smooth((t-4.55)/.35));
  if(t<shotTime){
