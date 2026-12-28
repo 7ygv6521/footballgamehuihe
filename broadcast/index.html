@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><link rel="stylesheet" href="./font.css"><title>比赛精选 · 多机位转播 | 3D</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><link rel="stylesheet" href="./font.css"><title>十六场比赛精选 · 多机位转播 | 3D</title>
 <style>
 *{box-sizing:border-box}html,body{background:#03070d;margin:0;width:100%;height:100%;overflow:hidden;color:#fff;font-family:Inter,"Arial Narrow",Arial,Match,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
 body{display:grid;place-items:center}#stage{isolation:isolate;position:relative;aspect-ratio:16/9;width:min(100vw,177.77778vh);container-type:inline-size;overflow:hidden;background:#0a1823}
@@ -8,7 +8,7 @@ body{display:grid;place-items:center}#stage{isolation:isolate;position:relative;
 #stage.active #tools,#tools:focus-within{opacity:1;pointer-events:auto}#stage:fullscreen{background:black}
 .row{display:flex;align-items:center;gap:.5cqw}button,select{display:flex;align-items:center;justify-content:center;font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;height:2.6cqw;padding:0 .65cqw;border-radius:.34cqw}button:hover,select:hover{background:#ffffff28}button:focus-visible,select:focus-visible{outline:2px solid #70ffcf}option{background:#151e2c}button svg{width:1.5cqw;fill:currentColor}#timer{opacity:.93;font-size:.96cqw;letter-spacing:.05em;margin-left:.25cqw}
 #track{position:relative;display:flex;align-items:center;height:1.15cqw}#track:before{content:"";position:absolute;inset:41% 0;background:linear-gradient(90deg,#73fbc3 var(--p,0%),#ffffff59 var(--p,0%))}input{width:100%;margin:0;height:100%;appearance:none;background:none;position:relative;cursor:pointer}input::-webkit-slider-thumb{appearance:none;width:.75cqw;height:.75cqw;border-radius:50%;background:#fff}input::-moz-range-thumb{border:0;width:.75cqw;height:.75cqw;border-radius:50%;background:#fff}
-#waiting{position:absolute;inset:0;z-index:7;display:grid;place-content:center;background:#081524;text-align:center;font-size:1.25cqw;letter-spacing:.07em}#waiting:before{content:"MATCHDAY   /   01";font-size:1cqw;color:#74f4c5;letter-spacing:.19em;margin-bottom:1em;font-weight:bold}#waiting[hidden]{display:none}
+#waiting{position:absolute;inset:0;z-index:7;display:grid;place-content:center;background:#081524;text-align:center;font-size:1.25cqw;letter-spacing:.07em}#waiting:before{content:"MATCHDAY   /   16";font-size:1cqw;color:#74f4c5;letter-spacing:.19em;margin-bottom:1em;font-weight:bold}#waiting[hidden]{display:none}
 #picker{position:absolute;top:4.8%;left:50%;transform:translateX(-50%);display:flex;align-items:center;z-index:5;color:white;padding:0 .23cqw;border-radius:.38cqw;background:#081427ee;box-shadow:0 .28cqw .8cqw #00182724;font:700 1.16cqw Arial,Match,sans-serif;transition:opacity .22s}
 #picker button{height:3.1cqw;min-width:2.6cqw}
 #picker svg{width:1.25cqw;stroke:#f3faf9;fill:none;stroke-width:2}
