@@ -85,7 +85,7 @@ const game = createGame({
       duties:e.type==='carry'?Object.fromEntries(game.teams[1-e.side].map(p=>{
        const id=p.side+'-'+p.num,row=e.trace.movements.find(x=>x.playerId===id||x.player===p.name);
        const plan=e.shapePaths?.get(id);
-       return [key(p),e.tackleTrigger?.defender===p?e.contact?'contact':'press':row?.duty||plan?.continuousRun?.task||e.continuousShape?.get(id)?.task||'none']
+       return [key(p),e.tackleTrigger?.defender===p?e.contact?'contact':'press':row?.duty||plan?.continuousRun?.task||e.continuousShape?.get(id)?.task||e.responses.find(r=>r.player===p)?.kind||(!e.continuousShape?'noShape':!e.v430Confirmed?.tasks.find(q=>q.id===id)?.target?'noTask':'none')]
       })):null,
       active:e.responses?.map(r=>[key(r.player),r.kind]),
       restartSide:rules?.verdict?.side
