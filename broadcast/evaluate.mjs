@@ -46,6 +46,8 @@ export async function evaluate(dir,records){
      const t=ch.from+j/30,f=sample(t);
      f.index=ch.index;frame(f);
      const b=V(...f.ball).project(cam);
+     if(ch.index===5&&j===0&&hypot(f.ball[0]-52.5,f.ball[2]-34)>.15)bad('kickoffBall');
+     if(ch.index===5&&j===0&&hypot(f.p[f.focus].x-52.5,f.p[f.focus].z-34)>1)bad('kickoffActor');
      if(!Number.isFinite(b.x+b.y+b.z+cam.fov))throw Error('invalid projection');
      if(ch.index!==1){
       if(abs(b.x)>1||abs(b.y)>1||abs(b.z)>1)bad('off'+ch.index);
@@ -63,12 +65,12 @@ export async function evaluate(dir,records){
       if(abs(focal.x)>.96||abs(focal.y)>.94)bad('focus');
       if(last){
        const speed=30*hypot(...f.ball.map((v,i)=>v-last.ball[i]));
-       peak('maxBall',speed);if(speed>35)bad('ballFast');
+       peak('maxBall',speed);if(speed>35){if(!q.ballFast)details.push([a.index,'flight',ch.index,+t.toFixed(3),+speed.toFixed(2),+kick.toFixed(3)]);bad('ballFast')}
        for(const n of ids){
         const d=30*hypot(f.p[n].x-last.p[n].x,f.p[n].z-last.p[n].z);
         if(!Number.isFinite(d))throw Error('invalid pose '+n);
         peak('maxRun',d);
-        if(d>10)bad('runFast');
+        if(d>10){if(!q.runFast)details.push([a.index,'speed',ch.index,n,+t.toFixed(3),+d.toFixed(2)]);bad('runFast')}
        }
       }
       if(t<=finish){
