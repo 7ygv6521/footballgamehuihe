@@ -1,1 +1,1 @@
-export const RELEASE=Object.freeze({gameVersion:'v8.0',recordFormat:54,directory:'game-v8-0-career',previousDirectory:'game-v6-9-promises',preview:false});
+export const RELEASE=Object.freeze({gameVersion:'v8.1',recordFormat:55,directory:'game-v8-1-pyramid',previousDirectory:'game-v8-0-career',preview:false});
