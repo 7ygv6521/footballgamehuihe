@@ -74,4 +74,4 @@ jobs:
           git -C "$site" commit -m 'Add isolated arena-v6 with the independent match engine'
           git -C "$site" push origin HEAD:refs/heads/build/six-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
-# finalStudio
+# stableStudio

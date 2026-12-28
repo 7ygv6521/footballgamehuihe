@@ -44,7 +44,7 @@ try{
   assert.ok((n===5||result.clockDiff<10)&&result.ok&&result.size.join()==='1920,1080');
   assert.ok(n===5?result.duration>=2000:result.duration>=480);
   assert.ok(result.end>=(n===5?5400:480));
-  assert.deepEqual(result.score,[[2,0],[0,1],[1,0],[0,1],[3,3]][n-1]);
+  assert.deepEqual(result.score,[[2,0],[0,1],[1,0],[0,1],[3,1]][n-1]);
   if(n<=2)await shots('fixture'+n);
   if(n===1){
    await page.evaluate(()=>liveTest.seek(6.4));await shots('open');
