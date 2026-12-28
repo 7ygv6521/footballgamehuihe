@@ -124,6 +124,8 @@ if(process.env.STAGE==='live'){
    const delta=d(h.point,[t.point[0],t.point[2]]);
    add('boundPass');add('targetCM',Math.round(100*delta));
    if(delta>.1)add('offsetPass');
+   q.maxTargetCM=Math.max(q.maxTargetCM||0,Math.round(100*delta));
+   if(delta>.32)console.log('ANCHOR LIMIT',seed,w.index,h.id,delta,h.point,t.point);
   }
   if(!w.prep&&!w.hard&&!a.stoppage&&!w.goal&&!a.restart&&!a.reset&&w.span>=.75){
    const involved=new Set([a.actor,a.first,a.receiver,a.touch,a.next,a.blockedBy,a.aerialWinner,a.claimed,...(a.chasers||[]),...a.keepers,...w.touches.map(n=>n.id)]);
@@ -185,6 +187,6 @@ if(process.env.STAGE==='live'){
  for(const flag of ['unclaimed_post','unclaimed_control','unclaimed_noWinner','missGate','farBlock','farIntercept','missingShape'])assert.ok(!q[flag],flag+' in '+seed);
  assert.ok(q.pickups===q.scramble,'loose-ball ownership');
 }
-if(idx<4&&process.env.EXPORT==='1'){
+if(process.env.EXPORT==='1'){
  writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['reboundTest','stillCause','exactContact','exactPickup','duties','entered','ordinary','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
 }
