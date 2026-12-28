@@ -784,7 +784,7 @@ function adjacentContact(a,b,event=state.event){
  const blockers=new Set(teams.flat().filter(p=>p!==a&&p!==b).map(p=>v45CellKey(cellOf(playerPoint(p)))));
  if(!findGridPath(cellOf(pb),cellOf(pa),blockers,1))return null;
  const m=event?.trace.movements.find(x=>x.player===nameOf(b)),spent=m?.pathSteps||0,budget=v45Performance(event,b).maxSteps;
- if(spent+2>budget)return null;
+ if(spent+2>budget&&!(continuousPitch&&event.tackleTrigger?.timed))return null;
  const nx=(pb.x-pa.x)/gap,ny=(pb.y-pa.y)/gap,anchor={x:pa.x+nx*1.7,y:pa.y+ny*1.7};
  const arrival=(m?.arrivalTime||0)+dist(pb,anchor)/v45Performance(event,b).playbackSpeed;
  const carrierArrival=v45Movement(event,a)?.arrivalTime||0;
@@ -794,6 +794,7 @@ function adjacentContact(a,b,event=state.event){
 function recordContactExcursion(event){
  const c=event.contact,p=c.challenger;let m=v45Movement(event,p);
  if(!m){m={player:nameOf(p),duty:'CHALLENGE',from:{...event.initialPositions.get(p)},to:{...playerPoint(p)},path:[{...event.initialPositions.get(p)}],pathSteps:0,maxSteps:v45Performance(event,p).maxSteps};event.trace.movements.push(m);}
+ if(continuousPitch&&event.tackleTrigger?.timed)m.maxSteps=Math.max(m.maxSteps||0,m.pathSteps+2);
  m.approachSteps=m.pathSteps;m.via={...playerPoint(c.carrier)};m.pathSteps+=2;m.contactSteps=1;m.returnSteps=1;
 }
 function canReachBallStage0(player,point){
@@ -835,7 +836,8 @@ function planSimultaneousMovementStage0(event,responses){
  };
  const assign=(p,kind,c)=>{if(!c||moved.has(p))return;const perf=v45Performance(event,p);
   if(kind==='SAVE'){const target=responses.find(r=>r.player===p&&r.kind==='SAVE')?.target;if(target){const mid=cellPoint(c.col,c.row),guard={x:clamp(target.x,mid.x-CELL_X/2+.12,mid.x+CELL_X/2-.12),y:clamp(target.y,mid.y-CELL_Y/2+.12,mid.y+CELL_Y/2-.12)};c={...c,point:guard,path:[...c.path,...(dist(c.path.at(-1),guard)>.01?[guard]:[])]};}}
-  if(event.type==='carry'&&p===event.actor&&event.result.moveIntent==='dribble')c=v46StopAtEncounter(event,c);
+  if(continuousPitch&&event.type==='carry'&&p===event.actor&&event.result.moveIntent!=='protect'&&!event.decision?.wholeFlowTerminal)c=oncomingChallenge(event,c);
+  else if(event.type==='carry'&&p===event.actor&&event.result.moveIntent==='dribble')c=v46StopAtEncounter(event,c);
   const arrival=pathLength(c.path)/perf.playbackSpeed;
   const startTime=kind==='KEEPER_RETURN'&&p===event.actor&&event.type==='pass'?v45Release(event)+.03:event.type==='shoot'&&['BLOCK','SAVE'].includes(kind)?v45Release(event)+.025+(10-p.awareness)*.006:0;
   event.trace.movements.push({player:nameOf(p),duty:kind,startTime,from:{...event.initialPositions.get(p)},to:c.point,path:c.path,score:Number((c.score||0).toFixed(2)),maxSteps:c.advanceTime?Math.ceil(c.advanceTime*perf.playbackSpeed/Math.min(CELL_X,CELL_Y)):perf.maxSteps,pathSteps:c.steps,arrivalTime:Number((arrival+startTime).toFixed(4)),speed:perf.speed,performance:perf});
@@ -856,7 +858,7 @@ function planSimultaneousMovementStage0(event,responses){
  }
  for(const intent of intents.sort((a,b)=>b.priority-a.priority)){
   const p=intent.player;if(moved.has(p))continue;
-  if(continuousPitch&&event.type==='carry'&&p===event.actor&&event.result.moveIntent==='advance'&&!event.decision?.wholeFlowTerminal){
+  if(continuousPitch&&event.type==='carry'&&p===event.actor&&['advance','dribble'].includes(event.result.moveIntent)&&!event.decision?.wholeFlowTerminal){
    const a=event.initialPositions.get(p),b=event.result.requestedTarget||intent.target,perf=v45Performance(event,p,'carry');
    const u=cellOf(a),v=cellOf(b),x=(v.col-u.col)*CELL_X,y=(v.row-u.row)*CELL_Y,l=Math.hypot(x,y);
    if(l>.1){
@@ -866,7 +868,7 @@ function planSimultaneousMovementStage0(event,responses){
     let len=Math.min(seconds*perf.playbackSpeed,edge(a.x,dx,FIELD_L),edge(a.y,dy,FIELD_W));
     if(len>.35){
      const cells=crossedRouteCells({table:[{...a,t:0},{...at(len),t:1}]});
-     const hit=cells.find(c=>c.exit>c.enter&&cellDistance(c,u)>0&&(occupied.has(v45CellKey(c))||reserved.has(v45CellKey(c))||teams[1-p.side].some(o=>dist(event.initialPositions.get(o),at(len*c.enter))<3.5)));
+     const hit=cells.find(c=>c.exit>c.enter&&cellDistance(c,u)>0&&(occupied.has(v45CellKey(c))||reserved.has(v45CellKey(c))));
      if(hit)len=len*hit.enter-.12;
      if(len>.8){
       const point=at(len),steps=Math.max(1,cellDistance(u,cellOf(point))),path=Array.from({length:steps+1},(_,i)=>at(len*i/steps));
@@ -1050,6 +1052,16 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
   const reactionDeps={teams,point:playerPoint,cell:cellOf,cellPoint,reachableGridPaths,performance:v45Performance,pathLength,nameOf,isGoalkeeper,release:v45Release};
   planFirstBall(event,reactionDeps);
   v540PlanConcurrentDefence(event);
+  if(continuousPitch&&event.type==='carry'&&event.result.moveIntent!=='protect'){
+   // A distant press that cannot meet this carry is still a recovery duty.
+   // Remove the empty assignment, not the runner.
+   const failed=event.responses.filter(r=>['PRESS','DOUBLE_PRESS'].includes(r.kind)&&event.tackleTrigger?.defender!==r.player&&!v45Movement(event,r.player)?.pathSteps);
+   if(failed.length){
+    event.responses=event.responses.filter(r=>!failed.includes(r));
+    event.trace.movements=event.trace.movements.filter(m=>!failed.some(r=>nameOf(r.player)===m.player));
+    (event.pitchProbes??={}).recovering=failed.length;
+   }
+  }
   planSecondBall(event,reactionDeps);
   netPlanner.plan(event,{memory:state.netMemory??={},teams,point:playerPoint,cell:cellOf,cellPoint,reachableGridPaths,performance:v45Performance,pathLength,routeCells:crossedRouteCells});
   planFormationReaction(event,reactionDeps);
@@ -2704,6 +2716,7 @@ function laneDefendersStage1(side,from,to,radius=5){
 
 
 function v47ClearCarryChoice(e,c){
+ if(continuousPitch&&c.advanceTime)return c;
  const from=e.initialPositions.get(e.actor),blocked=new Set(teams.flat().filter(p=>p!==e.actor).map(p=>v45CellKey(cellOf(playerPoint(p))))),budget=v45Performance(e,e.actor).maxSteps;
  let path=findGridPath(cellOf(from),cellOf(c.point),blocked,budget);
  if(!path){const cells=[];for(let row=0;row<GRID_ROWS;row++)for(let col=0;col<GRID_COLS;col++){const next=findGridPath(cellOf(from),{col,row},blocked,budget);if(next&&next.length>1)cells.push({path:next,score:dist(cellPoint(col,row),c.point)});}cells.sort((a,b)=>a.score-b.score);path=cells[0]?.path;}
@@ -3727,6 +3740,48 @@ function checkCompletedEventStage10(e){const c=v426Checks(e),decisions=e.trace.t
 }
 
 // V4.28: execute the first legal intersection, and record why an intended challenge cannot occur.
+// Query simultaneous arrivals along the intended route. An adjacent cell
+// by itself is neither a successful tackle nor grounds for stopping play.
+function oncomingChallenge(e,c){
+ const from=e.initialPositions.get(e.actor),pace=v45Performance(e,e.actor).playbackSpeed;
+ const length=pathLength(c.path),candidates=[],times=new Map();
+ if(length<.4)return c;
+ const budget=length/pace;
+ for(const p of teams[1-e.side]){
+  if(isGoalkeeper(p)||!v437CanTackle(p))continue;
+  const root=e.initialPositions.get(p);
+  if(dist(root,from)>length+budget*16+2)continue;
+  const speed=v45Performance(e,p,'run').playbackSpeed;
+  let covered=0;
+  for(let i=1;i<c.path.length&&!times.has(p);i++){
+   const a=c.path[i-1],b=c.path[i],ds=dist(a,b),n=Math.ceil(ds/.82);
+   for(let j=1;j<=n;j++){
+    const q={x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n};
+    const at=(covered+ds*j/n)/pace,travel=Math.max(0,dist(q,root)-1.7);
+    if(at<.08||travel/speed+.075>at+.035||cellDistance(cellOf(root),cellOf(q))!==1)continue;
+    if(teams.flat().some(d=>d!==e.actor&&d!==p&&dist(e.initialPositions.get(d),q)<1.05))continue;
+    const facing={x:b.x-a.x,y:b.y-a.y};
+    times.set(p,at);
+    const choice=v434RearChoice(e,p,{a:q,b:root,facing});
+    if(choice.attemptRequested)candidates.push({p,at,i,q,choice,path:c.path.slice(0,i).concat([q])});
+    break
+   }
+   covered+=ds
+  }
+ }
+ candidates.sort((a,b)=>a.at-b.at||a.p.num-b.p.num);
+ const hit=candidates[0];if(!hit)return c;
+ const {p,q,path,at}=hit,cell=cellOf(q);
+ const old=e.responses.find(r=>r.kind==='PRESS');
+ if(old){old.player=p;old.target=q}else e.responses.push({kind:'PRESS',player:p,target:q,priority:150});
+ e.responses=e.responses.filter(r=>r.kind==='PRESS'||r.player!==p);
+ e.result.moveIntent='dribble';
+ e.tackleTrigger={intent:'dribble',defender:p,pathIndex:hit.i,cell,path:c.path,initialDefenderCell:cellOf(e.initialPositions.get(p)),stopBeforeContact:true,timed:true};
+ e.trace.dribbleEncounter={policy:'timed',resolution:'contact',selected:nameOf(p),candidates:candidates.map(h=>({player:nameOf(h.p),point:h.q,at:h.at,legal:true,attemptRequested:true}))};
+ const probes=e.pitchProbes??={};probes.timed=1;
+ e.v47RequestedMove=c;
+ return {...c,...cell,point:q,path,steps:path.length-1,advanceTime:at};
+}
 function v46StopAtEncounterStage3(e,c){
  e.v47RequestedMove={...c,path:c.path.map(p=>({...p})),point:{...c.point}};
  const carrierBudget=v45Performance(e,e.actor).maxSteps,opponents=teams[1-e.side].filter(p=>!isGoalkeeper(p)&&v437CanTackle(p)),candidates=[];
