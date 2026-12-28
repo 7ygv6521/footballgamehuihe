@@ -123,7 +123,8 @@ export function* prepare(record){
   if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)>.6)point[1]-=1.06*diveSign*smooth((t-p.st)/.48)*smooth((p.end+.74-t)/.63);
   if(p.reset&&n===p.a.actor){
    const w=1-smooth((t-p.hit-.035)/.6),yaw=p.strike.yaw;
-   point[0]-=w*(.615*sin(yaw)-.142*cos(yaw));point[1]-=w*(.615*cos(yaw)+.142*sin(yaw))
+   point[0]=mix(point[0],52.5-.615*sin(yaw)+.142*cos(yaw),w);
+   point[1]=mix(point[1],34-.615*cos(yaw)-.142*sin(yaw),w)
   }
   if(p.shoot&&goal&&t>goalTime+.15){
    const dt=t-goalTime-.15,k=dt*smooth(dt/.67);
@@ -175,7 +176,7 @@ export function* prepare(record){
    const trap=receives.find(k=>near(t,k.time)<.45);
    if(trap)face=angle(face,trap.yaw,smooth((.45-near(t,trap.time))/.33));
    if(hit)face=angle(face,hit.yaw,smooth((.53-near(t,hit.time))/.34));
-   if(p.reset&&n===p.a.actor&&t<p.hit)face=p.strike.yaw;
+   if(p.reset&&n===p.a.actor&&t<p.hit+.16)face=p.strike.yaw;
    if(!j||j===cut)yaw=face;
    yaw+=clamp(atan2(sin(face-yaw),cos(face-yaw)),-.079,.079);
    const prev=j&&j!==cut?frames[j-1].p[n]:null;
@@ -312,7 +313,8 @@ export function* prepare(record){
     v[key]={x:mix(lo.x,hi.x,u),z:mix(lo.z,hi.z,u),turn:mix(lo.turn,hi.turn,u),weight:mix(c?.weight||0,d?.weight||0,u)}
    }
   }
-  const part=choose(t),act=part.a,focus=part.trap&&t>mix(part.hit,part.end,.49)?act.next:act.actor;
+  const part=choose(t),act=part.a,focus=part.trap&&t>mix(part.hit,part.end,
+     .44-.30*smooth(((part.src[1]-34)*view-12)/11)+.22*smooth(((part.dest[1]-34)*view-15)/12))?act.next:act.actor;
   return {t,p,ball:ballAt(t,p),focus,energy:act.stamina[focus]||95,clip}
  }
  const previous=parts[parts.indexOf(attack)-1];
