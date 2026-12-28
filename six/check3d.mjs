@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {fixtures} from './menu.mjs';
 import {record,createTape} from './tape.mjs';
 import {player} from './players.js';
 import assert from 'node:assert/strict';
@@ -7,9 +8,12 @@ globalThis.document={createElement:()=>({getContext:()=>paint})};
 const scene=new T.Scene(),players=new Map(),hits={},worst={};
 const v=(...p)=>new T.Vector3(...p);
 let seeks=0,goals=0,contacts=0,frames=0,changed=0;
-for(let n=0;n<16;n++){
- const opts={halfSecs:240,shapes:[n%10,(n*7+3)%10]},seed=5031+n,rec=record(seed,opts),c=createTape(rec);
- const intKey=t=>Math.round(t*50);
+const tests=process.env.GALLERY?fixtures:Array.from({length:16},(_,n)=>({seed:5031+n,halfSecs:240,shapes:[n%10,(n*7+3)%10]}));
+for(const opts of tests){
+ const seed=opts.seed,rec=record(seed,opts),c=createTape(rec);
+ const end=c.sample(c.duration);
+ assert(end.seconds>=opts.halfSecs*2&&end.half===2);
+ console.log('MATCH6',seed,JSON.stringify({score:c.score,goals:c.goals,events:c.events.length,duration:c.duration}));
  assert(c.score[0]+c.score[1]===c.goals.length);goals+=c.goals.length;
  frames+=rec.count;
  for(let i=0;i<rec.count;i++){
@@ -20,7 +24,8 @@ for(let n=0;n<16;n++){
  }
  for(let i=0;i<50;i++){
   const t=c.duration*(i+.5)/50,one=c.sample(t);c.sample(t*.35);
-  assert.deepEqual(c.sample(t),one);assert.ok(Math.abs(one.seconds-t)<9);seeks++;
+  assert.deepEqual(c.sample(t),one);assert.ok(one.seconds>=t-.001&&one.seconds<=end.seconds);
+  if(opts.halfSecs===240)assert.ok(Math.abs(one.seconds-t)<.001);seeks++;
   for(const p of Object.values(one.p))assert(Number.isFinite(p.x+p.z+p.yaw+p.phase+p.energy+p.speed))
  }
  for(const e of c.events){
@@ -47,4 +52,4 @@ console.log("SWEEP6",JSON.stringify({frames,goals,seeks,changed,contacts,quality
 console.log("WORST6",JSON.stringify(worst));
 for(const tag of ['pass','shot','drive'])if(quality[tag])assert.ok(quality[tag][2]<.16,tag+' p95');
 for(const tag of ['trap','throw','save','catch','header','nod'])if(quality[tag])assert.ok(quality[tag][2]<.27,tag+' p95');
-assert.equal(changed,0);assert.ok(contacts>3000&&seeks===800);
+assert.equal(changed,0);assert.ok(contacts>3000&&seeks===tests.length*50);
