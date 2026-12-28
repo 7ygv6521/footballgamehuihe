@@ -46,7 +46,8 @@ for(const [i,a] of events.entries()){
    touch.push([i,n,+gap.toFixed(2),a.impactPoint,a.change?.block?.gap]);
  }
  if(a.type==='pass'&&a.outcome==='intercept'&&a.first&&a.impactPoint){
-   const j=Math.min(23,Math.round(24*a.impact/a.duration)),gap=d(a.samples[j].players[a.first],a.impactPoint);
+   const x=Math.min(24,24*a.impact/a.duration),j=Math.floor(x),A=a.samples[j]?.players[a.first]||a.end[a.first],B=a.samples[j+1]?.players[a.first]||a.end[a.first],gap=d(A.map((v,k)=>v+(B[k]-v)*(x-j)),a.impactPoint);
+   if(gap>2)console.log('CONTACT',seed,i,'intercept',gap,a.pitch?.gap,a.impact,a.duration);
    if(gap>2)add('farIntercept')
  }
  if(a.change?.moves)add('shift',a.change.moves);
@@ -64,5 +65,5 @@ if(process.env.STAGE==='live'){
 }
 console.log('GAME '+JSON.stringify(q));
 if(idx===0&&process.env.EXPORT==='1'){
- writeFileSync('match.json',JSON.stringify(full))
+ writeFileSync('match.json',JSON.stringify(full,(k,v)=>['active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
 }
