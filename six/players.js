@@ -310,7 +310,7 @@ export function player(id,scene,inGoal){
   const set=keeper?p.ready||0:0;
   const brake=p.brake||0,bank=p.bank||0;
   const hip=.909-.042*max(0,brake)-.018*abs(bank)-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
-  root.position.set(x,0,z);root.rotation.y=yaw;
+  root.position.set(x,p.wallLift||0,z);root.rotation.y=yaw;
   body.position.set(-.024*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+air*(.072+.42*(p.lift||0)),0);
   body.rotation.set(.025+run*.09+landed*.14,+.105*stride*move+.15*(follow-back),-dive*1.535*diveSign-.028*move*swing);
   chest.rotation.set(.036+.16*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow-.172*bank);
@@ -400,6 +400,7 @@ export function player(id,scene,inGoal){
    if(d>range)body.position.addScaledVector(delta,alpha*(d-range)/d)
   };
   if(heading)reachBody(p.hit.point,heading,0,.77,.115,.136);
+  if(p.gather)body.position.y-=.077*p.gather;
   if(brace&&block.point)reachBody(block.point,brace,0,.31,.13,.115);
   if(p.throwing){
    // A legal throw requires both feet down. Move clavicles, never lift the whole player.
@@ -596,6 +597,13 @@ export function player(id,scene,inGoal){
    upper.rotation.z+=side*(.8*(p.stumble||0)+.89*protest);
    upper.rotation.x-=.33*protest;fore.rotation.x-=.74*protest;
    if(appeal){upper.rotation.z+=side*appeal*(signal?.87:.38);fore.rotation.x-=.65*appeal}
+   if(p.wall){
+    const fold=p.wall*(1-.41*recoil);
+    upper.rotation.x=mix(upper.rotation.x,-.36,fold);
+    upper.rotation.z=mix(upper.rotation.z,-side*.095,fold);
+    fore.rotation.x=mix(fore.rotation.x,-.34,fold);
+    fore.rotation.z=-side*.55*fold
+   }
    if(guard)fore.rotation.x=mix(fore.rotation.x,-1.18,guard);
    if(stretch)fore.rotation.x=mix(fore.rotation.x,-.105,stretch);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);

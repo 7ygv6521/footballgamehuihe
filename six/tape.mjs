@@ -170,6 +170,25 @@ export function createTape(rec){
   const span=Math.max(.145,Math.min(.64,next?next.time-e.time-.03:.64));
   starts.set(e,{px,pz,face,dx,dz,len,bend,point,span})
  }
+ // Only animate a wall where the recorded restart actually put defenders in one.
+ const walls=new Map();
+ for(const e of starts.keys()){
+  if(e.restart!=='free'||e.type!=='shot')continue;
+  const dx=(e.x<52.5?0:105)-e.x,dz=34-e.z,d=Math.hypot(dx,dz);
+  if(d<9||d>29)continue;
+  const line=[];
+  ids.forEach((id,k)=>{
+   if((id>100)===(e.id>100))return;
+   const a=(e.frame*P+k)*S,x=M[a]/500-2-e.x,z=M[a+1]/500-2-e.z;
+   if(Math.abs(x-9.3*dx/d)>.25||Math.abs(z-9.3*dz/d)>1.17)return;
+   const end=(Math.min(count-1,e.frame+37)*P+k)*S;
+   line.push({id,time:e.time,cut:e.cut,face:Math.atan2(-x,-z),out:M[end+2]/10000-Math.PI})
+  });
+  if(line.length>=2)for(const wall of line){
+   if(!walls.has(wall.id))walls.set(wall.id,[]);
+   walls.get(wall.id).push(wall)
+  }
+ }
  const throws=events.filter(e=>e.type==='pass'&&e.restart==='throw');
  for(const e of throws){
   const a=e.frame*4,b=Math.min(count-1,e.frame+2)*4,near=e.z>34;
@@ -458,7 +477,7 @@ export function createTape(rec){
        p.hit.meet=clamp(from,-2.49,2.49)
       }
     }
-    if(age<.22&&age<best&&['pass','clear','shot','drive','trap','block','poke','tackle','slide','deflect','cushion'].includes(e.type)){
+    if(age<(e.y>.92?.35:.22)&&age<best&&['pass','clear','shot','drive','trap','block','poke','tackle','slide','deflect','cushion'].includes(e.type)){
       const c=(e.frame*P+k)*S,off=runUp?.point??turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI);
       if(e.y>.92){p.block={time:e.time,limb:'chest',point:{...off,y:e.y}};continue}
       p.contact={...off,y:e.y,weight:1-ease(age/(e.type==='drive'?.117:.16)),side:off.x>.045?1:-1};
@@ -479,7 +498,25 @@ export function createTape(rec){
       best=age
     }
    }
-   if(!p.slide&&!p.hit&&!p.block){
+   if(!p.slide&&!p.hit)for(const wall of walls.get(id)||[]){
+    const dt=t-wall.time;
+    if(cut!==wall.cut||dt<-.84||dt>.74)continue;
+    const lag=(id%3)*.026;
+    const release=ease((dt-.345-lag)/(.395-lag));
+    const yaw0=p.yaw;
+    p.yaw=wall.face+wrap(wall.out-wall.face)*release+wrap(yaw0-wall.out)*ease((dt-.6)/.14);
+    p.wall=ease((dt+.78)/.43)*(1-release);
+    p.wallLift=(.115+.035*(id%3))*Math.sin(Math.PI*clamp((dt-.114-lag)/.37));
+    p.gather=ease((dt+.11-lag)/.13)*(1-ease((dt-.032-lag)/.09));
+    p.speed*=release;p.bank*=release;p.brake*=release;
+    p.look*=.1+.9*release;
+    const point=p.block?.point||p.contact;
+    if(point){
+     Object.assign(point,turn(point.x,point.z,p.yaw-yaw0));
+     point.y-=p.wallLift
+    }
+   }
+   if(!p.slide&&!p.hit&&!p.block&&!p.wall){
     for(const q of pressure.get(id)||[]){
      const dt=t-q.time;
      if(q.cut!==cut||dt<-.22||dt>.4)continue;
