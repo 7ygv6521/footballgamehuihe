@@ -117,6 +117,7 @@ const game = createGame({
   a.lastTouch=e.rules?.lastTouch?.num!=null?key(e.rules.lastTouch):0;
   game.finishEvent();
   if(a.look)a.heldRead=state.v419NextIntent?.selection?.readBy||0;
+  if(continuousPitch&&e.continuousShape&&e.v510PaidRunCount)throw Error('Free positioning charged an action');
   if(continuousPitch&&e.sharedExits?.size)throw Error('Legacy grid exit in open play');
   a.next=key(state.carrier);a.after=pose();events.push(a);a.scoreAfter=state.score.slice();a.phase=state.phase;
 
