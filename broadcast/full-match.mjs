@@ -4,7 +4,7 @@ import {createGame} from '../src/game/runtime.js';
 
 const round=x=>+x.toFixed(3);
 const pt=p=>!p?null:[round(p.x*105/116.052631578947),round(p.y*68/80.3636363636364)];
-export function play(seed,detail=true){
+export function play(seed,detail=true,continuousPitch=false){
  let rand=seed,calls=0;
  const draw=()=>(calls++,(rand=(Math.imul(rand,1664525)+1013904223)>>>0)/4294967296);
  const originalRandom=Math.random;
@@ -23,7 +23,7 @@ const node = {
   setAttribute: noop,
 };
 const game = createGame({
-  headless: true,
+  headless: true, continuousPitch,
   Math,
   crypto: globalThis.crypto,
   document: { createElement: () => ({ ...node }), getElementById: () => ({ ...node }) },
@@ -61,6 +61,19 @@ const game = createGame({
   const e=state.event;if(!e)continue;
   const info=e.result||{},rules=e.rules||{};
   const a={offset:events.length,origin:rules.previousOutcome,outcome:info.outcome,caught:info.caught,actual:info.aerialAttempt?.actualShot,impactPoint:pt(info.impactPoint),touch:rules.lastTouch?.num!=null?key(rules.lastTouch):0,keepers:game.teams.map(team=>key(team.find(p=>p.role?.includes('门将')))),squad:Object.fromEntries(game.teams.flat().map(p=>[key(p),p.displayName||p.name||String(p.num)])),index:i,type:e.type,actor:key(e.actor),side:e.side,start:pt(e.start),target:pt(e.target),round:state.round,duration:round(e.duration),score:state.score.slice(),carrier:key(state.carrier),previous:pose(),release:e.releaseTime,impact:e.impactTime,desc:e.description};
+  if(continuousPitch||process.env.CAPTURE_LIVE){
+    const owner=e.motion?.owner;
+    Object.assign(a,{
+      first: key(info.blocker||info.intercepter||info.winner), claimed:key(owner),
+      receiver:key(info.receiver),mode:info.aerial?.mode,reset:info.restart?.kind||rules?.verdict?.restart?.kind, stoppage:!!rules.verdict,
+      atRest:!!e.gridPickup,held:!!info.controlled,loft:!!info.loft,
+      flight:e.ballRoute?.duration,contactT:info.impactFraction,impactZ:info.impactPoint?.z,
+      change:e.continuousDecisions,probes:e.pitchProbes,
+      roles:e.trace?.teamMovement?.decisions?.filter(d=>d.kind||d.intent?.kind).map(d=>[d.id,d.kind||d.intent?.kind,d.decision]),
+      active:e.responses?.map(r=>[key(r.player),r.kind]),
+      restartSide:rules?.verdict?.side
+    });
+  }
   a.path=e.ballRoute?{keys:Object.keys(e.ballRoute),type:e.ballRoute.kind,arc:e.ballRoute.arc,height:e.ballRoute.height}:null;
   a.time=state.round;
   a.stamina=Object.fromEntries(game.teams.flat().map(p=>[key(p),Math.round(p.currentStamina??100)]));
