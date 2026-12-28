@@ -42,15 +42,16 @@ export function overlay(f,marker){
  g.save();g.globalAlpha=.91;g.shadowColor='#00112277';g.shadowBlur=8;
  g.font='italic 900 30px Arial';g.textAlign='right';g.fillStyle='#fff';g.fillText('MATCHDAY',1786,83);
  rect(1799,57,51,32,'#ffffff',3);text('TV',1824,81,23,base,'center',900);
- text(replay?'REPLAY':'LIVE',1847,112,17,'#ffffffdd','right',900);g.restore();
+ text((replay?'REPLAY':'LIVE')+'    /    '+$('number').textContent,1847,112,17,'#ffffffdd','right',900);g.restore();
  if((f.index===0&&f.t<goalTime)||f.index===5){
   if(marker){
     g.save();g.translate(marker[0],marker[1]);g.beginPath();g.moveTo(-10,-16);g.lineTo(10,-16);g.lineTo(0,0);g.closePath();g.fillStyle=mint;g.fill();g.lineWidth=2;g.strokeStyle='#042532aa';g.stroke();g.restore()
   }
+  g.save();if($('stage').matches('.active,.paused,:focus-within'))g.translate(0,-68);
   map(f);
   let id=f.focus;rect(70,944,290,78,'#081427ec',5);rect(70,945,6,76,id>100?'#ff334f':'#fcfcfc');
   crest(112,983,id>100,1.05);text(String(id%100).padStart(2,'0'),155,986,31,mint);text(names[id],211,985,28);
-  rect(155,1001,178,5,'#445365');rect(155,1001,178*f.energy/100,5,mint)
+  rect(155,1001,178,5,'#445365');rect(155,1001,178*f.energy/100,5,mint);g.restore()
  }
  if(goal&&!replay&&f.t>=goalTime&&f.index!==5){
   const a=clamp((f.t-goalTime)*4)*clamp((restartTime-.06-f.t)*3);
@@ -79,9 +80,10 @@ export function controls(state,render,reel,select){
  }
  $('prev').onclick=()=>switchTo(state.index-1);$('next').onclick=()=>switchTo(state.index+1);
  choice.onchange=()=>{switchTo(+choice.value);choice.blur()};
- $('cycle').onclick=()=>{state.cycle=!state.cycle;$('cycle').setAttribute('aria-pressed',state.cycle);$('cycle').textContent=state.cycle?'连续播放':'单段循环'};
+ function cycleLabel(){$('cycle').setAttribute('aria-pressed',state.cycle);$('cycle').textContent=state.cycle?'连续播放':'单段循环'}
+ cycleLabel();$('cycle').onclick=()=>{state.cycle=!state.cycle;cycleLabel()};
  const panel=$('stage'),p=$('play'),seek=$('seek'),opts=$('chapters');
- refresh();state.refresh=refresh;
+ refresh();state.refresh=()=>{refresh();active()};
  let timeout;function active(){panel.classList.add('active');clearTimeout(timeout);timeout=setTimeout(()=>panel.classList.remove('active'),2900)}
  function button(){panel.classList.toggle('paused',state.paused);p.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(state.paused?'M6 3L21 12 6 21Z':'M5 3h5v18H5zM14 3h5v18h-5z')+'"/></svg>'}
  function toggle(){state.paused=!state.paused;button();active()}
