@@ -1,4 +1,4 @@
-name: Animation review / mv16
+name: Animation review / mv17
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -16,7 +16,7 @@ jobs:
     env:
       N: ${{matrix.game}}
       PART: ${{matrix.part}}
-      SEEDS: '[5231,5232,5233]'
+      SEEDS: '[5241,5242,5243]'
       LIBGL_ALWAYS_SOFTWARE: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 24
@@ -44,7 +44,7 @@ jobs:
           node six/screen.mjs
           if [ "$PART" == "3" ];then CLOCK_GROUP=$N node six/clock-test.mjs;fi
           if [ "$PART" != "3" ]; then
-             TESTS='[[1,66.24,27,14,8,10,"strike",4,5231],[1,380.96,7,13,0,1,"reset",4,5231],[2,287.33,4,18,0,1,"rebound",4,5232,1],[2,289.08,1,1,0,1,"uiPost",1,5232,1],[2,290.6,16,12,0,1,"finish",4,5232,2],[3,212.45,9,14,0,1,"reset",4,5233],[3,213.48,1,1,0,1,"uiPre",1,5233],[3,213.54,1,1,0,1,"uiPost",1,5233]]'
+             TESTS='[[1,381.42,11,10,0,1,"side",4,5231],[1,449.28,14,16,101,7,"save",4,5241],[1,450.05,1,1,0,1,"uiPost",1,5241],[2,290.54,13,16,0,1,"finish",4,5232,2],[2,291.02,1,1,0,1,"uiReach",1,5232,2],[2,69.29,9,9,0,1,"original",3,5126,2],[3,212.64,10,11,0,1,"side",4,5233],[3,336.77,15,14,107,8,"cut",4,5243]]'
              export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N).filter((a,i)=>i%4===(+process.env.PART===4?3:+process.env.PART)))")
              if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
           fi
@@ -68,7 +68,7 @@ jobs:
       - run: |
           npm install --prefix "$RUNNER_TEMP/js" three@0.180.0 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
-          EXTRA_SEED=128 node six/check3d.mjs
+          EXTRA_SEED=136 node six/check3d.mjs
           node six/broadcast-regression.mjs
   review:
     runs-on: ubuntu-latest

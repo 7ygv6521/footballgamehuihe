@@ -22,6 +22,8 @@
 - 历史版本请在回放包中先打开 Index.html。一个版本的三个按钮对应三组阵型，括号里的种子决定该场比赛。同一轮的额外特写可能用了另一组种子，点对应秒数。08 是发现会改变后续比赛的试验，使用 08b 复核修复。第 6 轮构建失败的初次尝试没有可用画面，仅提供 06b。
 - 画面证据包中按版本号查 qa/1、qa/2、qa/3。s0.jpg 到 s4.jpg 每行按从左到右阅读。info.json 记录渲染设备、种子及比分。events.json 由当时版本重建，记录动作时间与位置，positions.csv 是每秒快照。红衣队员引擎编号为 101 到 111。片段索引每条依次为场次、起始秒、采样频率、帧数、跟踪球员、取景放大倍数、文件名、列数、另用种子、慢放机位。没有指定种子或为 0 时用 menu.mjs 对应场次的原始种子。
 - 旧 README 和 VALIDATION 的链接指向开工前预览。新版本以本包为准。长期保留的资料以本地归档为准，GitHub Actions 缓存文件可能到期。
+- 第 11～15 轮新增可定位片段。?match=1&seed=5201&t=50.4 看白 5 红牌与重开，?match=2&seed=5212&t=440.7 看远侧界外球，?match=3&seed=5213&t=442.8 看角球和第二张牌。?match=2&seed=5232&t=286.9 是封堵、中柱和补射。?match=3&seed=5233&t=212 看越位。固定种子、阵型、比赛长度、代码版本才能复现。
+- 红牌判罚不用等镜头，出示期间保留场上模型，到重开镜头才移除。界外球在转播中从持球准备开始，调整离手前的球高和持球人的站位，离手时使用记录的出球点。头球迎球、张臂和举牌只影响转播。
 
 ## 第 1 轮
 
@@ -222,3 +224,16 @@
  - 14 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/73c1bc161e15b33c8ed0e2490604c780fa23d430) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/2fc05e0a05057a90bdda9458acedf9be17b745b7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52328516587)
  - 15 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/de9c4fc87fe6d57d31c52f2b8d9317b942f02d88) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/551a99118cd769e86de7aae4e8443a87ba432cc0/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52329190360)
  - 15b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/610c90d2bf1a78f69cfb7e99a409219bb54df055) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/588a275ed6f3a6710ea92de6db8bc0c16dd5785e/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52329862106)
+
+## 第 16 轮
+
+补射前看不到封堵、中柱。越位后同一画面里的球员位置突变。
+
+连射第一机位从上一次射门开始，前段按 0.85 倍速，补射回到半速。越位哨后先给球员一个反应镜头，切回全场再发任意球。
+
+三场各 481 帧。287.33～291.58 秒完整看到第一次起脚、中柱、追球补射。越位切镜在重置站位前，另拍白 8 的 66.536 秒随摆，鞋和大腿有间距。
+
+复看后发现 第一场越位特写背向镜头且两人重叠。290.975～291.1 秒门将在落地前出框。289.08 秒球似乎有些嵌进门柱。
+
+ - 15b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/610c90d2bf1a78f69cfb7e99a409219bb54df055) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/588a275ed6f3a6710ea92de6db8bc0c16dd5785e/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52329862106)
+ - 16 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ac9ac0a7b894ce01d2e786bd3a89f73660998593) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/72c87b7b6227ef67e95212c14035402863cc30c6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52330427812)

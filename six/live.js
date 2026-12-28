@@ -148,6 +148,31 @@ function celebrationAngle(clip,goal){
 // The three replays share all world samples. Only the optical centre and lens differ.
 // Score possible touchline cameras once per shot. Don't cross the TV axis or
 // switch cameras mid-kick just because two bodies overlap for a frame.
+function reactionLens(clip,e){
+ // Decide once at the whistle. Check possible foreground occluders at the
+ // beginning, middle and end of the reaction. Never spin around the player.
+ const rows=[.15,.34,.55,.75].filter(u=>!clip.cutBetween(e.time,e.time+u)).map(u=>clip.sample(e.time+u).p);
+ let best=-Infinity,offset=[0,8];
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI/12,dx=Math.sin(a),dz=Math.cos(a);
+  let cost=0;
+  for(const row of rows){
+   const p=row[e.id];if(!p)continue;
+   const x=p.x+8*dx,z=p.z+8*dz;
+   if(x<-.5||x>105.5||z<-.5||z>68.5)cost+=7;
+   cost+=1-Math.cos(p.yaw+p.look*.28-a);
+   for(const [id,q] of Object.entries(row)){
+    if(+id===e.id)continue;
+    const rx=q.x-p.x,rz=q.z-p.z,k=rx*dx+rz*dz;
+    if(k< -2||k>8)continue;
+    const lateral=Math.abs(rx*dz-rz*dx);
+    cost+=(k>=0?3:1.2)*Math.max(0,1.15-lateral)*(k>5?.55:1)
+   }
+  }
+  if(-cost>best){best=-cost;offset=[dx*8,dz*8]}
+ }
+ return offset
+}
 function sideLens(clip,g,x,z,dist,dir){
  if(g.sidePos)return g.sidePos;
  const contact=[-.16,-.08,-.02,0,.055,.14].map(u=>clip.sample(Math.max(0,g.time+u)));
@@ -194,13 +219,17 @@ function replayLens(clip,t,cam,view,g){
   tx=x*weight+(start[0]+dx*(.34+.34*u))*(1-weight);
   tz=z*weight+(start[2]+dz*(.34+.34*u))*(1-weight)
  }else if(view===2){
-  cam.position.set(start[0]-dir*6.9,2.55,start[2]+side*4.2);
-  cam.fov=34-9*u;
+  const acute=smooth((Math.abs(dz)-Math.abs(dx)*.4)/4.3);
+  const flank=side*4.2*(1-acute)-Math.sign(dz)*5.55*acute;
+  cam.position.set(start[0]-dir*(6.9+1.5*acute),2.55+acute*1.37,start[2]+flank);
+  cam.fov=34-9*u+7*u*acute;
+  tx=x+(start[0]+dx*.5-x)*acute*.3;
+  tz=z+(start[2]+dz*.5-z)*acute*.3;
   const keeper=Object.values(clip.sample(g.finish).p).find(p=>p.keeper&&Number(p.x<52.5)===Number(dir<0));
   // A pan straight to the far post can lose a keeper diving from outside the shot line.
   if(keeper){
-   const k=.34*u;
-   tx+=(keeper.x-x)*k;tz+=(keeper.z-z)*k
+   const k=(.34+.08*acute)*u;
+   tx+=(keeper.x-tx)*k;tz+=(keeper.z-tz)*k
   }
   ty=.90;
  }else{
@@ -224,7 +253,7 @@ function sceneView(clip){
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;
  scene.add(new T.HemisphereLight(0xe4f3ff,0x9baf8b,1.61));
  const rim=new T.DirectionalLight(0xfff5de,1);rim.position.set(-8,6,-5);scene.add(rim);
- const animate=stadium(scene,{openCameraBay:true}),lens=follow(clip);
+ const animate=stadium(scene,{openCameraBay:true}),lens=follow(clip),reactions=new Map();
 function football(){
  // Truncate the twelve corners of an icosahedron into true pentagonal panels.
  const ico=new T.IcosahedronGeometry(1,0).attributes.position;
@@ -319,9 +348,11 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   if(f.offside&&!replay&&!goal&&t>=f.offside.time+.115){
    const p=f.p[f.offside.id];
    if(p){
-    const x=p.x,z=p.z,s=x<52.5?1:-1;
-    cam.position.set(x+s*5.3,3.75,z+(z<59?8:-8));
-    cam.lookAt(x,.99,z);cam.fov=19.5;
+    const e=f.offside;
+    if(!reactions.has(e.time))reactions.set(e.time,reactionLens(clip,e));
+    const [dx,dz]=reactions.get(e.time);
+    cam.position.set(p.x+dx,2.08,p.z+dz);
+    cam.lookAt(p.x,1.014,p.z);cam.fov=18.5;
     cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
    }
   }
