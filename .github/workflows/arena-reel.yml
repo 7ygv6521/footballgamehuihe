@@ -33,6 +33,7 @@ jobs:
           node broadcast/motion-check.mjs
           node broadcast/audit.mjs
           node broadcast/showcase.mjs
+          node broadcast/verify-direction.mjs
           node broadcast/fonts.mjs
           cp broadcast/index.html dist/arena/
           node_modules/.bin/esbuild broadcast/main.js --bundle --format=esm --outfile=dist/arena/game.js --minify
@@ -66,5 +67,3 @@ jobs:
           echo STAGE $(git -C "$site" rev-parse HEAD)
 
 # Verify regenerated recordings, goal-line deflections and camera labels
-
-# Recheck sprint crossings with independent fixture generation
