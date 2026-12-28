@@ -4128,7 +4128,11 @@ function v543PathToContact(path,root){
 function v437BakeCollection(e,owner,point,at){
  // A terminal grid address cannot overrule a contested continuous pass.
  const liveReception=continuousPitch&&e.type==='pass';
- const occupant=liveReception?null:teams.flat().find(p=>v46CellEqual(playerPoint(p),point));
+ // Once the actual loose-ball race has selected a winner, another runner's
+ // planned final cell cannot take the ball away or cancel the collection.
+ // Stage17 keeps the ball still until the final approach is complete.
+ const arrival=continuousPitch&&e.type==='scramble'&&e.looseArrivals?.find(a=>a.player===owner);
+ const occupant=liveReception||arrival?null:teams.flat().find(p=>v46CellEqual(playerPoint(p),point));
  if(occupant&&occupant!==owner){
   owner=occupant;e.motion.owner=owner;e.v46OriginalOwner=owner;if(e.gridPickup){e.gridPickup.owner=owner;e.gridPickup.cause='settled-occupied-cell';}if(e.trace.passReception){Object.assign(e.trace.passReception,{actualReceiver:nameOf(owner),sameTeam:owner.side===e.side,reason:'settled-occupied-cell'});}
   if(e.type==='pass'){e.result.outcome=owner.side===e.side?'complete':'intercept';e.result.winner=owner.side===e.side?owner:null;e.result.intercepter=owner.side!==e.side?owner:null;}
@@ -4140,6 +4144,14 @@ function v437BakeCollection(e,owner,point,at){
  }
  const root=liveReception&&!e.gridPickup?v434ReactionRoot(e,owner,at):{...playerPoint(owner)};
  let collection=(liveReception&&collectionAtTouch(e,owner,point))||v437CollectRoot(owner,root,point),collectionPath=null;
+ if(arrival){
+  const a=arrival.anchor||arrival.from||root;
+  const dx=(a.x-point.x)*105/FIELD_L,dy=(a.y-point.y)*68/FIELD_W;
+  const d=Math.hypot(dx,dy),offset=.49;
+  const x=point.x+offset*(d>.01?dx/d:-attackDir(owner.side))*FIELD_L/105;
+  const y=point.y+offset*(d>.01?dy/d:0)*FIELD_W/68;
+  collection={root:{x:clamp(x,.04,FIELD_L-.04),y:clamp(y,.04,FIELD_W-.04)},reachable:true,distance:offset};
+ }
  if(!collection.reachable&&!liveReception){
   const m=v45Movement(e,owner),spent=m?.pathSteps||0;
   const allowance=Math.min(v45Performance(e,owner,'run').maxSteps,m?.maxSteps??Infinity);
