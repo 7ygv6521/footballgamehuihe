@@ -117,6 +117,14 @@ const game = createGame({
   a.lastTouch=e.rules?.lastTouch?.num!=null?key(e.rules.lastTouch):0;
   game.finishEvent();
   if(a.look)a.heldRead=state.v419NextIntent?.selection?.readBy||0;
+  if(continuousPitch&&e.type==='scramble'){
+   const racers=e.v546Race.chases;
+   if(!e.continuousShape||!e.shapePaths||racers.length!==2||racers[0].player.side===racers[1].player.side)throw Error('Missing two-sided neutral race');
+   const [first,second]=racers.slice().sort((a,b)=>a.arrivalTime-b.arrivalTime);
+   if(!state.carrier||!racers.some(c=>c.player===state.carrier)||second.arrivalTime-first.arrivalTime>.25&&first.player!==state.carrier)
+     throw Error('Wrong chaser or arrival order');
+   if(racers.some(c=>e.shapePaths.has(c.player.side+'-'+c.player.num)))throw Error('Chaser also got support duty');
+  }
   if(continuousPitch&&e.continuousShape&&e.v510PaidRunCount)throw Error('Free positioning charged an action');
   if(continuousPitch&&e.sharedExits?.size)throw Error('Legacy grid exit in open play');
   a.next=key(state.carrier);a.after=pose();events.push(a);a.scoreAfter=state.score.slice();a.phase=state.phase;
