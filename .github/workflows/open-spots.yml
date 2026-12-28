@@ -1,4 +1,4 @@
-name: Open play · audit motion
+name: Open play · inspect motion outliers
 on:
   push:
     branches: ['demo/open-play']
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [205,101,108,106]
+        group: [0]
     runs-on: ubuntu-latest
     timeout-minutes: 24
     steps:
@@ -25,24 +25,34 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Read previous position, intent and actual arrival
+      - name: Inspect the two worst windows without modifying physics
         run: |
-          cat > broadcast/profile.cjs <<'EOF'
-          const fs=require('node:fs');
-          let f='broadcast/full-match.mjs';
-          let read=fs.readFileSync(f,'utf8');
-          const insert=`
-          for(const [n,first,last] of ({205:[[7,134,136],[115,271,272],[102,62,63]],101:[[11,297,300],[115,242,244]],108:[[9,76,77]],106:[[103,36,37],[4,151,151]]})[seed]){
-           if(i<first||i>last)continue;
-           const p=game.teams.flat().find(p=>key(p)===n);if(!p)continue;
-           const id=p.side+'-'+p.num;
-           const r=e.responses.find(x=>x.player===p);
-           const m=e.trace.movements.find(m=>m.playerId===id||m.player===(p.side?'对手':'我方')+p.num+'号'+p.role);
-           const duty=e.v430Confirmed?.tasks?.find(t=>t.id===id);
-           const plan=e.continuousShape?.get(id);
-           console.log('CHECK issue',seed,i,n,e.type,e.result.outcome,JSON.stringify({duty:duty?.kind,started:a.previous[n],end:a.end[n],r:r?.kind,m:m?.duty,steps:m?.pathSteps,rc:p.recoverFor,marked:duty?.markedPlayer,task:plan?.task,target:plan?.target,shape:e.shapePaths?.get(id)?.continuousRun,role:e.trace?.teamMovement?.decisions.find(d=>d.id===id)?.runOpportunity,ball:a.start,goal:a.target,owner:key(e.motion?.owner)}))
-          }`
-          fs.writeFileSync(f,read.replace('  game.finishEvent();',insert+'\n  game.finishEvent();'))
-          EOF
-          node broadcast/profile.cjs
-          node --input-type=module -e "import {play} from './broadcast/full-match.mjs';play(${{ matrix.group }},true,true)"
+          node --input-type=module <<'NODE'
+          import {play} from './broadcast/full-match.mjs'
+          import {createLive} from './broadcast/live-motion.js'
+          import {createHash} from 'node:crypto'
+          import assert from 'node:assert/strict'
+          const d=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+          for (const [seed,hash] of [[326,'1dc6c537bf1c437dc0']]){
+           const full=play(seed,true,true),c=createLive(full)
+           assert.equal(createHash('sha256').update(JSON.stringify(full.events.map(a=>[a.round,a.type,a.actor,a.next,a.ball,a.end,a.scoreAfter]))).digest('hex').slice(0,18),hash)
+           const count=(ids,t,u,min)=>{
+             const a=c.sample(t),b=c.sample(u)
+             return ids.filter(id=>a.p[id]&&b.p[id]&&d(a.p[id],b.p[id])>min).length
+           }
+           for (const [i,e] of c.events.entries()){
+            const b=c.events[i+1],a=e.a
+            if(seed===326&&e.race&&!e.hard){
+             const ids=e.ids.filter(id=>id%100!==1&&!a.chasers.includes(id))
+             const peak=id=>Math.max(...e.paths[id].map(v=>Math.hypot(v[0]-e.paths[id][0][0],v[1]-e.paths[id][0][1])))
+             const moves=[0,1].map(side=>ids.filter(id=>Number(id>100)===side&&peak(id)>=.25).length)
+             if(Math.min(...moves)===0||moves[0]+moves[1]<4)console.log('CHECK race',e.index,'start',e.start,'duration',e.span,'next',a.next,'moving',moves,'before',count(ids,e.start-.22,e.start,.18),'after',count(ids,e.stop,e.stop+.22,.18),'plan',a.probes.prepared)
+            }
+            if(seed===325&&b&&!e.hard&&!b.hard&&!e.prep&&!b.prep&&!a.stoppage&&a.next===b.carrier&&['complete','kept'].includes(a.outcome)&&!b.a.restart&&(!c.events[i-1]?.prep)){
+             const ids=e.ids.filter(id=>id%100!==1&&id!==a.next&&id!==e.carrier&&id!==b.a.next&&b.ids.includes(id))
+             const t=e.end,n=count(ids,t-.05,t+.05,.1)
+             if(n<3)console.log('CHECK seam',e.index,a.type,b.a.type,e.span,b.span,n,'before',count(ids,t-.22,t,.18),'after',count(ids,t,t+.22,.18),'next',a.next)
+            }
+           }
+          }
+          NODE
