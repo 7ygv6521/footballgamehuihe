@@ -1,5 +1,6 @@
 // Eligibility is decided in pitch metres before the contest die is drawn.
 // There is no information about the winner in this module.
+import {shapeAt} from './defence/continuous-shape.js';
 import {PITCH} from './config/pitch.default.js';
 const X=105/PITCH.width,Y=68/PITCH.height;
 const distance=(p,q)=>Math.hypot((p.x-q.x)*X,(p.y-q.y)*Y);
@@ -48,13 +49,19 @@ export function commitTouch(e){
  const key=p.side*100+p.num;
  const time=Math.min(t,e.duration);
  const interval=Math.min(time,Math.max(.16,distance(from,goal)/Math.max(9,e._performances?.get(p)?.playbackSpeed||12)));
- e.pitchContact={from,goal,time,p,start:Math.max(0,time-interval)};
+ const planned=e.shapePaths?.get(p.side+'-'+p.num);
+ const followed=planned&&distance(shapeAt(planned,time),q)<=1.04?planned:null;
+ e.pitchContact={from,goal,time,p,start:Math.max(0,time-interval),followed};
  e.pitchTrace={player:key,at:time,x:goal.x*X,z:goal.y*Y,point:[q.x*X,q.y*Y],gap:distance(goal,q),kind:r.outcome};
 }
 export function syncTouch(e){
  commitTouch(e);
  const m=e.pitchContact;if(!m)return;
  const {p,goal,from,start,time}=m,t=e.elapsed;
+ if(m.followed&&t<=time){
+  const at=shapeAt(m.followed,t),end=shapeAt(m.followed,time),u=clamp((t-time+.16)/Math.min(.16,Math.max(.001,time)),0,1);
+  p.x=at.x+(goal.x-end.x)*u;p.y=at.y+(goal.y-end.y)*u;return
+ }
  const u=clamp((t-start)/Math.max(.001,time-start),0,1);
  // Blend through the recorded planned direction up to approach, without
  // waiting for unrelated players. At contact the anchor is exact.
