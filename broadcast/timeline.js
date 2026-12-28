@@ -138,7 +138,7 @@ export function compile(record){
    const dribble=p.carry&&p.a.actor===n?smooth((t-p.st)/.29)*smooth((p.end-t)/.33):0;
    const hold=!goal&&n===keeper?smooth((t-goalTime+.32)/.27):0;
    const saveZ=.526-.17*smooth((t-goalTime)/.34),saveY=.938+.16*smooth((t-goalTime)/.51);
-   f.p[n]={x,z,hold,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),retreat:n===keeper&&pt(7)[0]>pt(-7)[0]+.05,celebrationTime:max(0,t-goalTime)}
+   f.p[n]={x,z,hold,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),backstep:n===keeper?smooth((pt(7)[0]-pt(-7)[0]+.025)/.175):0,celebrationTime:max(0,t-goalTime)}
   }
  }
  // Lock each stance to its own pitch-space contact. Resolve it once on the
@@ -201,7 +201,7 @@ export function compile(record){
   const d=prev&&!prev.carry?.47:.615;
   return lerp(boot(a,mix(d,.615,smooth((t-p.st)/.25))),dr,a.dribble)
  }
- const channels=['x','z','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','saveZ','saveY'];
+ const channels=['x','z','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','saveZ','saveY','backstep'];
  function sample(t){
   t=clamp(t,0,stop);const q=t*hz,j=Math.floor(q),a=frames[j],b=frames[min(j+1,endTick)],p={};
   const u=b.t===restartTime?0:q-j;
