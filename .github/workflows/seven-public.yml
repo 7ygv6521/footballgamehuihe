@@ -1,0 +1,101 @@
+name: Seven · verify public files and Chrome playback
+on:
+  push:
+    branches: ['demo/continuous-seven']
+    paths: ['.github/workflows/seven-public.yml']
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: validated
+          ref: 388fdf113dc60b8bc8464e95b6cd0a344485bd98
+          sparse-checkout: |
+            arena-seven
+            arena-open
+      - name: Check live match records and replay frames
+        run: |
+          set -eu
+          npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/qa/node_modules" node_modules
+          export LIVE_URL=https://7ygv6521.github.io/footballgamehuihe/arena-seven/
+          for n in $(seq 1 20); do
+            if curl --max-time 20 -fsSL "$LIVE_URL" -o site.html && cmp site.html broadcast/live.html; then break; fi
+            sleep 10
+          done
+          cmp site.html broadcast/live.html
+          test "$(find validated/arena-seven -name 'match*.json' | wc -l)" -eq 4
+          for name in validated/arena-seven/{live.js,index.html,font.css,match*.json}; do
+            for attempt in $(seq 1 42); do
+              if curl --max-time 30 --retry 2 -fsSL "$LIVE_URL$(basename "$name")" -o current.json && cmp -s current.json "$name"; then break; fi
+              echo "Waiting for $(basename "$name") on the public CDN, try $attempt"
+              sleep 15
+            done
+            cmp current.json "$name"
+            echo VERIFIED $(basename "$name") $(git hash-object current.json)
+          done
+          for name in validated/arena-open/{live.js,index.html,match*.json}; do
+            curl --retry 3 -fsSL "https://7ygv6521.github.io/footballgamehuihe/arena-open/$(basename "$name")" -o old.html
+            cmp old.html "$name"
+            echo PRIOR "$name" $(git hash-object old.html)
+          done
+          for old in arena-flow arena-live arena-continuous; do
+            curl --retry 3 -fsSL "https://7ygv6521.github.io/footballgamehuihe/$old/" -o old.html
+            test -s old.html
+            case "$old" in
+              arena-flow) expected=fb0be3982fca20e685ccbb1818d1b7067aa9880e ;;
+              arena-live) expected=91da100152924f4fbf4fe52d5943908a5d8307d9 ;;
+              arena-continuous) expected=70eb945f6e8a8169e18035bf9977ed1b953d96e6 ;;
+            esac
+            test "$(git hash-object old.html)" = "$expected"
+            echo PRIOR "$old" $(git hash-object old.html)
+          done
+          node broadcast/live-skeleton.mjs validated/arena-seven/match*.json
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright-core'
+          import {readFileSync} from 'node:fs'
+          import assert from 'node:assert/strict'
+          const base=process.env.LIVE_URL
+          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+          try {
+            for(const [match,t] of [[1,88],[2,355],[3,276],[4,100]]){
+              const page=await browser.newPage({viewport:{width:1280,height:720}})
+              const name=match===1?'match.json':'match-'+match+'.json', target=base+'?match='+match+'&t='+t
+              const errors=[]
+              page.on('pageerror',e=>errors.push(e.message))
+              const received=page.waitForResponse(r=>r.url()===base+name,{timeout:50000})
+              await page.goto(target,{waitUntil:'domcontentloaded',timeout:50000})
+              const body=await (await received).body()
+              assert.ok(body.equals(readFileSync('validated/arena-seven/'+name)),name+' stale preview data')
+              await page.waitForFunction(()=>window.liveTest&&document.getElementById('loading').hidden,null,{timeout:60000})
+              const before=await page.evaluate(()=>window.liveTest.time)
+              assert.ok(before>=t&&before<t+3,'incorrect initial offset')
+              await page.waitForFunction(b=>window.liveTest.time>b+.12,before,{timeout:50000})
+              const status=await page.evaluate(()=>[window.liveTest.time,window.liveTest.paused,document.getElementById('fixture').value])
+              assert.equal(status[1],false)
+              assert.equal(+status[2],match)
+              assert.deepEqual(errors,[])
+              console.log('CHECK public',target,before,JSON.stringify(status),body.length)
+              await page.close()
+            }
+          }finally{await browser.close()}
+          NODE
+
+          node broadcast/check-live.mjs
+# public
