@@ -1,0 +1,65 @@
+name: Public 3D match excerpts · browser entry
+on:
+  push:
+    branches: ['demo/open-play']
+    paths: ['.github/workflows/open-deeplinks.yml']
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: validated
+          ref: 9d8a8514ca7f42b4e1e9e9ecf2d2f9bc5caf78e9
+          sparse-checkout: |
+            arena-open
+      - name: Check live match records and replay frames
+        run: |
+          set -eu
+          npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/qa/node_modules" node_modules
+          export LIVE_URL=https://7ygv6521.github.io/footballgamehuihe/arena-open/
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright-core'
+          import {readFileSync} from 'node:fs'
+          import assert from 'node:assert/strict'
+          const base=process.env.LIVE_URL
+          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+          try {
+            for(const [match,t] of [[1,111],[2,131],[3,160],[4,408]]){
+              const page=await browser.newPage({viewport:{width:1280,height:720}})
+              const name=match===1?'match.json':'match-'+match+'.json', target=base+'?match='+match+'&t='+t
+              const errors=[]
+              page.on('pageerror',e=>errors.push(e.message))
+              const received=page.waitForResponse(r=>r.url()===base+name,{timeout:50000})
+              await page.goto(target,{waitUntil:'domcontentloaded',timeout:50000})
+              const body=await (await received).body()
+              assert.ok(body.equals(readFileSync('validated/arena-open/'+name)),name+' stale preview data')
+              await page.waitForFunction(()=>window.liveTest&&document.getElementById('loading').hidden,null,{timeout:60000})
+              const before=await page.evaluate(()=>window.liveTest.time)
+              assert.ok(before>=t&&before<t+3,'incorrect initial offset')
+              await page.waitForFunction(b=>window.liveTest.time>b+.12,before,{timeout:50000})
+              const status=await page.evaluate(()=>[window.liveTest.time,window.liveTest.paused,document.getElementById('fixture').value])
+              assert.equal(status[1],false)
+              assert.equal(+status[2],match)
+              assert.deepEqual(errors,[])
+              console.log('CHECK public',target,before,JSON.stringify(status),body.length)
+              await page.close()
+            }
+          }finally{await browser.close()}
+          NODE
