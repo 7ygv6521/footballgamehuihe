@@ -1,6 +1,6 @@
-# 比赛精选 · 3D 转播第二版
+# 比赛精选 · 3D 转播 · 十轮优化版
 
-[连续观看](https://7ygv6521.github.io/footballgamehuihe/arena-3d-reel/) · [原版单球演示](https://7ygv6521.github.io/footballgamehuihe/arena-3d-v67/)
+[多机位预览](https://7ygv6521.github.io/footballgamehuihe/arena-3d-ten/) · [十轮复查记录](TEN-ROUNDS.md) · [上版连播](https://7ygv6521.github.io/footballgamehuihe/arena-3d-reel/) · [原版单球演示](https://7ygv6521.github.io/footballgamehuihe/arena-3d-v67/)
 
 影片由浏览器的 WebGL 2 场景实时渲染。本目录是独立演示，不读写生涯存档。所有传球、跑动、射门选择与赛果均取自同一版 V6.7 原引擎的无界面友谊赛（基线 77eb3b492244006d3a78b21ce95f9592f50feaed）。六段取自不同比赛，计时与比分各自独立。固定队名、队徽、球衣、广告和外观用于演示。
 
@@ -15,7 +15,7 @@
 
 ## 使用
 
-触摸或移动指针后使用顶部切换器，或按 [ 和 ] 切换进攻。底部支持连播与循环、慢速、选机位、全屏和定位。空格暂停，方向键调整一秒，数字键跳至当前列表中的段落。查询参数支持 `?clip=3&loop&fixed`，分别指定起始段、单段循环和固定 1080p。默认使用自适应分辨率。
+触摸或移动指针后使用顶部切换器，或按 [ 和 ] 切换进攻。底部支持连播与循环、慢速、选机位、全屏和定位。空格暂停，方向键调整一秒，数字键选择对应段落。按 F 定格射门，四个机位按钮可以在回放覆盖时间内保持同一时刻，逗号和句号逐帧查看。现场声默认关闭。查询参数支持 `?clip=3&loop&fixed`，分别指定起始段、单段循环和固定 1080p。默认使用自适应分辨率。
 
 ## 复现与维护
 
@@ -28,7 +28,7 @@ git diff --exit-code -- 'broadcast/reel-*.json'
 node broadcast/audit.mjs
 ```
 
-reel.mjs 固定随机序列，依次调用比赛原有的 chooseAutoAction、updateEventMotion 和 finishEvent。begin 是从零开始的已记录事件偏移量，shot 和 end 是引擎循环的序号。保留 24 次动作采样和每条球路的 61 个路径样本。capture.mjs 与 shot-13.json 只用于复现原版首段，第二版的顺序由 playlist.js 决定。
+reel.mjs 固定随机序列，依次调用比赛原有的 chooseAutoAction、updateEventMotion 和 finishEvent。begin 是从零开始的已记录事件偏移量，shot 和 end 是引擎循环的序号。保留 24 次动作采样和每条球路的 61 个路径样本。capture.mjs 与 shot-13.json 只用于复现原版首段，本版的顺序由 playlist.js 决定。
 
 构建和验收参见 [工作流](../.github/workflows/arena-reel.yml)。开发时使用 esbuild 打包 main.js 到 dist/arena/game.js，运行 fonts.mjs 复制所需中文字体和 OFL 许可。通过 HTTP 提供 dist，在 8153 端口运行时可执行 node broadcast/check.mjs。PUBLIC_URL 可以指向已部署页面。
 
