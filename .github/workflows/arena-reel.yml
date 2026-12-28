@@ -1,7 +1,7 @@
 name: 3D match reel
 on:
   push:
-    branches: ['demo/broadcast-3d-reel']
+    branches: ['demo/broadcast-3d-ten']
     paths: ['.github/workflows/arena-reel.yml']
 permissions:
   contents: write
@@ -25,6 +25,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           mkdir -p dist/arena
+          node broadcast/audit.mjs
           node broadcast/fonts.mjs
           cp broadcast/index.html dist/arena/
           node_modules/.bin/esbuild broadcast/main.js --bundle --format=esm --outfile=dist/arena/game.js --minify
@@ -47,7 +48,7 @@ jobs:
           echo BASE $(git rev-parse origin/gh-pages)
           site="$RUNNER_TEMP/site"
           git worktree add --detach "$site" origin/gh-pages
-          dir=arena-3d-reel
+          dir=arena-3d-ten
           git -C "$site" sparse-checkout add "$dir"
           mkdir -p "$site/$dir"
           cp -r dist/arena/. "$site/$dir/"
