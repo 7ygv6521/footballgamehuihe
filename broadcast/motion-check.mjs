@@ -13,12 +13,12 @@ function get(id){
  if(!units.has(id))units.set(id,player(id,scene));
  return units.get(id)
 }
-function stance(clip){
+function stance(clip,hz=90,wholeTeam=false){
 const {sample,shotTime,hero,goalTime,hits,traps}=clip;
 const result=[0,0,0,0];const prev={};let high=0;
-const subjects=new Set([...hits,...traps].map(h=>h.id));
-for(let j=1;j<shotTime*90;j++){
- let t=j/90,f=sample(t);
+const subjects=wholeTeam?clip.ids:new Set([...hits,...traps].map(h=>h.id));
+for(let j=1;j<shotTime*hz;j++){
+ let t=j/hz,f=sample(t);
  for(let id of subjects){
  let p=f.p[id];if(p.speed<1.8||p.hit||p.trap||p.dribble>.25)continue;
  let body=get(id);body.pose(p,t);body.root.updateMatrixWorld(true);
@@ -27,7 +27,7 @@ for(let j=1;j<shotTime*90;j++){
   if(u<.03||u>support-.035)continue;
   const key=id+'_'+side,b=foot.localToWorld(new T.Vector3(0,0,0)),pr=prev[key];
   if(pr&&pr.j===j){
-   let d=hypot(pr.b.x-b.x,pr.b.z-b.z)*90;
+   let d=hypot(pr.b.x-b.x,pr.b.z-b.z)*hz;
    result[0]++;result[1]+=d;result[2]+=d>.25;result[3]+=abs(b.y-.094);
   }
   prev[key]={j:j+1,b}
@@ -64,11 +64,16 @@ function angles(clip){
 }
 const a=arms();
 assert.equal(a.b,a.n);assert.ok(a.n>400);
-let pairs=0,slip=0,jumps=0,checks=0,peak=0,turns=0;
+let pairs=0,slip=0,originalPairs=0,originalSlip=0,teamPairs=0,teamSlip=0,jumps=0,checks=0,peak=0,turns=0;
 for(const id of [22,36,23,21,27,30]){
  const record=JSON.parse(readFileSync(new URL('./reel-'+id+'.json',import.meta.url),'utf8'));
  const clip=compile(record);
- const [n,d]=stance(clip);pairs+=n;slip+=d;
+ // The same six clips have fewer running frames after restoring delayed
+ // starts. Keep the original 90 Hz observations, also check the intervening
+ // half-frames on the same players, and measure all other runners at 90 Hz.
+ const [n90,d90]=stance(clip);originalPairs+=n90;originalSlip+=d90;
+ const [n,d]=stance(clip,180);pairs+=n;slip+=d;
+ const [nt,dt]=stance(clip,90,true);teamPairs+=nt;teamSlip+=dt;
  const [count,err]=angles(clip);
  checks+=count;assert.ok(err<1e-8);
  const job=prepare(record);let part;
@@ -94,7 +99,12 @@ for(const id of [22,36,23,21,27,30]){
   assert.ok(hypot(...b.map((x,i)=>x-c[i]))<.0001)
  }
 }
+const stanceStats={pairs,slip:slip/pairs,originalPairs,originalSlip:originalSlip/originalPairs,
+ teamPairs,teamSlip:teamSlip/teamPairs};
+console.log('STANCE',JSON.stringify(stanceStats));
+assert.ok(originalSlip/originalPairs<.2);
 assert.ok(pairs>6000&&slip/pairs<.2);
+assert.ok(teamPairs>6000&&teamSlip/teamPairs<.2);
 assert.equal(jumps,0);
 assert.equal(checks,5760);
-console.log('MOTION',JSON.stringify({pairs,slip:slip/pairs,arms:a.b,turns,peak,jumps,checks}));
+console.log('MOTION',JSON.stringify({...stanceStats,arms:a.b,turns,peak,jumps,checks}));
