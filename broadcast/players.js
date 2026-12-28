@@ -20,8 +20,8 @@ function cloth(){
   ctx.save();ctx.translate(tile%6*340,1700);
   const ink=tile===33?'#fff3cc':'#102846',field=tile===33?'#a81130':tile===34?'#1558a2':'#172835';
   if(tile!==35){
-   ctx.fillStyle=tile===33?'#bb1d2e':'#dce6ec';
-   for(let k=0;k<13;k++)ctx.fillRect(k*27+5,0,2,336)
+   ctx.fillStyle=tile===33?'#b31a30':'#e2e9ef';
+   for(let k=0;k<13;k++)ctx.fillRect(k*27+5,0,6,336)
   }
   ctx.textAlign='center';ctx.fillStyle=ink;
   ctx.font='italic 900 57px Arial';ctx.fillText('VANTA',168,167,235);
@@ -96,14 +96,15 @@ export function player(id,scene){
  }
  // Pelvis and shaped jersey, tapered collar, shoulder tapes and chest badges.
  oval(body,shorts,0,.006,-.008,.177,.116,.127);
+ tube(body,shorts,[[-.062,.174,.125],[-.023,.181,.133],[.012,.177,.126]],28);
  const jersey=[[.018,.19,.143],[.056,.19,.14],[.092,.173,.124],[.119,.18,.13],[.154,.167,.12],[.225,.158,.117],[.31,.182,.13],[.415,.211,.147,.008],[.485,.215,.13],[.521,.189,.112],[.556,.102,.089]];tube(chest,shade,jersey,32,(x,y,z,k)=>{
   // Across the ribs a darker side panel flows into the armpit.
   const seam=abs(k%16-8);
   return (seam<2?.66:seam===2?.9:1)*(.969+.045*cos(k*4.6+y*31))*(.88+.12*smooth((y-.04)/.24))
  });
- tube(chest,skin,[[.515,.08,.079],[.643,.071,.07,.018]]);
- tube(chest,trim,[[.526,.129,.104],[.545,.113,.096],[.562,.09,.084]],24);
- tube(chest,red?0x7e1629:0x0c3271,[[.536,.124,.103],[.544,.117,.1]],24);
+ tube(chest,skin,[[.515,.08,.079],[.603,.075,.073,.009],[.643,.071,.07,.018]],18,(x,y,z)=>.91-.28*smooth((y-.57)/.05));
+ tube(chest,trim,[[.532,.176,.111],[.548,.133,.101],[.562,.09,.084]],24);
+ tube(chest,red?0x7e1629:0x0c3271,[[.536,.167,.11],[.544,.147,.107]],24);
  tube(chest,trim,[[.026,.193,.146],[.039,.193,.146]],32);
  function print(back,patch,tint){
   const surf=new T.PlaneGeometry(1,1,14,20),{position,uv}=surf.attributes;
@@ -196,7 +197,7 @@ export function player(id,scene){
  for(const side of [-1,1]){
   let thigh=joint(body,.092*side,0,0),shin=joint(thigh,0,-.439),foot=joint(shin,0,-.434);
   tube(thigh,skin,[[-.47,.058,.061],[-.373,.071,.078],[-.226,.087,.092],[-.1,.089,.098]]);
-  tube(thigh,shorts,[[-.284,.101,.105],[-.252,.099,.105],[-.23,.098,.102],[-.17,.096,.11],[-.07,.102,.12],[.037,.084,.11]],18,
+  tube(thigh,shorts,[[-.284,.101,.105],[-.252,.099,.105],[-.23,.098,.102],[-.17,.096,.11],[-.09,.1,.11],[-.032,.089,.083],[.012,.073,.059]],18,
     (x,y,z)=>side*x>.091?.79:.97+.04*sin(x*124+y*5));
   tube(thigh,keeper||red?shade:0xe5ecfd,[[-.281,.104,.108],[-.27,.103,.107]],18);
   tube(thigh,keeper?trim:red?0x901229:0x9cbbe4,[[-.269,.102,.107],[-.264,.101,.107]],18);
@@ -268,9 +269,10 @@ export function player(id,scene){
   chest.rotation.set(.036+.16*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow-.172*bank);
   const blink=bell(sin(t*1.056+id*2.25)/.066);
   eyeLine.scale.y=(1-.91*blink)*(1-.15*cheer);
-  jaw.scale.y=.28+.14*run+cheer*(.82+.25*sin(t*8+id));jaw.position.y=.047-.005*cheer;
+  const shout=cheer*(p.scorer?1:.64)*(.7+.3*sin(t*5.3+id*2.2));
+  jaw.scale.y=.28+.14*run+.99*shout;jaw.position.y=.047-.005*shout;
   jaw.scale.x=1+.09*cheer;
-  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.25*sin(t*3),-.5*chest.rotation.z);
+  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
    const support=.58-.35*run,length=mix(1.38,3.93,run);
@@ -326,13 +328,16 @@ export function player(id,scene){
   }
   for(const {side,upper,fore,hand} of arms){
    const recovery=keeper?(p.recovery??(t<16?smooth((t-9.98)/.63):0)):0,celebrationTime=p.celebrationTime??(t-10.92);
-   const up=cheer*(.92+.06*Math.sin(t*4+side*1.7));
+   const signal=side===(id%2?-1:1);
+   const up=cheer*(p.scorer?.96+.035*sin(t*4+side*1.7):signal?.96:.14);
+   const pump=.5+.5*sin(7.1*celebrationTime+id*2.4);
    let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
-   spread=mix(spread,2.19+.24*side+.48*smooth((celebrationTime-1.38)/1.8)+.12*sin(t*6),up);
+   const salute=p.scorer?2.02+.14*side+.87*smooth((celebrationTime-1.38)/1.8)+.09*sin(t*6):2.51+.39*pump;
+   spread=mix(spread,salute,up);
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
    upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
-   fore.rotation.set(mix(-.35-.89*run-.39*set,-.15-.5*cheer*smooth((celebrationTime-1.78)/1.5)-.59*recovery,max(up,dive)),0,0);
+   fore.rotation.set(mix(-.35-.89*run-.39*set,-.15-(p.scorer?.25*smooth((celebrationTime-1.78)/1.5):1.26-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
    if(keeper&&p.hold>0){
