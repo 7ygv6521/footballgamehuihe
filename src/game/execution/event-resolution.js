@@ -1,3 +1,4 @@
+import {pitchDistance} from '../open-play.js';
 import {tackleRates} from '../config/tackle-rates.js';
 import {rescaleDefenders} from '../calibration-model.js';
 import {once as executionDie,upper as diceUpper,winProbability} from '../dice-model.js';
@@ -352,7 +353,7 @@ function v434ResolvePass(e){
 }
 
 function resolveLooseContestStage2(point){
- const e=runtime.state.event,race=e.v546Race,chases=race.chases,arrived=chases.filter(c=>c.reachesBall).sort((a,b)=>a.arrivalTime-b.arrivalTime),first=arrived[0],second=arrived[1],close=!!second&&second.arrivalTime-first.arrivalTime<=race.simultaneousWindow;
+ const e=runtime.state.event,race=e.v546Race,chases=race.chases,arrived=chases.filter(c=>c.reachesBall).sort((a,b)=>a.arrivalTime-b.arrivalTime),first=arrived[0],second=arrived[1],close=!!second&&second.arrivalTime-first.arrivalTime<=race.simultaneousWindow+(first.continuous?1e-9:0);
  let contest={winner:first?.player||null,ranked:first?[{player:first.player,score:1}]:[]};
  if(close)contest=runtime.v434Contest([first.player,second.player],point,'LOOSE',-1,0);
  const winner=contest.winner,controlTime=close?second.arrivalTime:first?.arrivalTime??Math.max(.3,...chases.map(c=>runtime.Math.min(1.1,Number.isFinite(c.arrivalTime)?c.arrivalTime:runtime.dist(c.from,c.plannedEnd)/c.playbackSpeed)));
@@ -367,9 +368,9 @@ function resolveLooseContestStage2(point){
    const end={x:c.from.x+(c.plannedEnd.x-c.from.x)*u,y:c.from.y+(c.plannedEnd.y-c.from.y)*u};
    if(!isWinner){
     const w=chases.find(q=>q.player===winner)?.plannedEnd;
-    if(w&&runtime.dist(w,end)<.84){
-     const d=runtime.Math.max(.001,runtime.dist(c.from,w));
-     const t=runtime.Math.min(1,.91/d);
+    if(w&&pitchDistance(w,end)<.74){
+     const d=runtime.Math.max(.001,pitchDistance(c.from,w));
+     const t=runtime.Math.min(1,.81/d);
      end.x=w.x+(c.from.x-w.x)*t;end.y=w.y+(c.from.y-w.y)*t;
     }
    }

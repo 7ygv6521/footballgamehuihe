@@ -51,7 +51,7 @@ import {createFormationPanel} from './formation/formation-panel.js';
 import {positionInstructionFor} from './formation/position-instructions.js';
 import {defensiveMoveValue} from './defence/coverage.js';
 import {carriedIntoOwnBox,boxCoverage,vacatesBoxThreat} from './defence/box-guard.js';
-import {clearBodies,clearLane,runRate,along,pitchDistance,meetAt,advanceDefence} from './open-play.js';
+import {clearBodies,clearLane,chaseSeconds,runRate,along,pitchDistance,meetAt,advanceDefence} from './open-play.js';
 import {runShape,fitShapeTiming,planShape,shapeAt,finishShape} from './defence/continuous-shape.js';
 import {createNetPlanner,sanitizeNetPresentation} from './defence/net-planner.js';
 import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction} from './reactions/flight-planner.js';
@@ -2496,7 +2496,7 @@ function prepareEventMotionStage4(e){
   track.v45Path=m.path;
   if(e.ballFlight&&p!==e.motion.owner){track.anchor=v45PointAt(e,p,e.impactTime);}
  }
- if(e.type==='scramble')for(const a of e.looseArrivals){const t=e.motion.tracks.get(a.player);t.v45Approach=a.path;if(a.arrivalTime>e.impactTime)t.anchor=pathPosition(a.path,e.impactTime,v45Performance(e,a.player).playbackSpeed);}
+ if(e.type==='scramble')for(const a of e.looseArrivals){const t=e.motion.tracks.get(a.player);t.v45Approach=a.path;if(a.arrivalTime>e.impactTime&&!continuousPitch)t.anchor=pathPosition(a.path,e.impactTime,v45Performance(e,a.player).playbackSpeed);}
  const owner=e.motion.owner;
  if(e.ballFlight&&owner){
   const track=e.motion.tracks.get(owner),root=v45PointAt(e,owner,e.impactTime),ball=e.result.impactPoint;
@@ -2547,7 +2547,7 @@ function samplePlayerMotionStage5(e,p,elapsed){
   // its complete approach up to the actual control instant; otherwise the
   // short loose-ball impact window shows only the first metres and the
   // pickup sampler snaps the winner into the ball cell.
-  if(elapsed<e.impactTime)point=pathPosition(a.path,elapsed,a.player===e.motion.owner?pathLength(a.path)/Math.max(.01,e.impactTime):v45Performance(e,p).playbackSpeed);
+  if(elapsed<e.impactTime)point=pathPosition(a.path,elapsed,continuousPitch?pathLength(a.path)/Math.max(.01,Math.min(e.impactTime,a.arrivalTime)):a.player===e.motion.owner?pathLength(a.path)/Math.max(.01,e.impactTime):v45Performance(e,p).playbackSpeed);
  }else if(e.contact&&[e.contact.challenger,e.contact.helper].includes(p)){
   if(elapsed<e.impactTime){const to=p===e.contact.challenger?e.contact.b:e.contact.helperAnchor;
    const path=[...(m?.path||[e.initialPositions.get(p)])];if(to&&dist(path.at(-1),to)>.01)path.push(to);
@@ -4218,7 +4218,13 @@ const v434PlanMovement=planSimultaneousMovementStage3;function planSimultaneousM
    const d=Math.hypot(dx,dy),radius=Math.min(d,.49);
    const to={x:clamp(e.start.x+dx/Math.max(.001,d)*radius*FIELD_L/105,.04,FIELD_L-.04),
     y:clamp(e.start.y+dy/Math.max(.001,d)*radius*FIELD_W/68,.04,FIELD_W-.04)};
-   const seconds=Math.max(.12,dist(c.from,to)/Math.max(1,c.playbackSpeed));
+   const perf=v45Performance(e,c.player,'run');
+   const seconds=chaseSeconds(c.from,to,perf);
+   c.pitchRate=runRate(perf);
+   // Legacy track samplers use world distance. Convert back along this
+   // path only, keeping the already drawn per-player rate unchanged.
+   c.playbackSpeed=perf.playbackSpeed=dist(c.from,to)/seconds;
+   if(c.playbackSpeed<.001)c.playbackSpeed=perf.playbackSpeed=c.pitchRate/Math.min(105/FIELD_L,68/FIELD_W);
    Object.assign(c,{continuous:true,reachesBall:true,arrivalTime:seconds,path:[c.from,to],plannedEnd:to});
    const p=c.player;
    p.tx=to.x;p.ty=to.y;

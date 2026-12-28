@@ -1,8 +1,15 @@
 // Run with node broadcast/test-open-play.mjs
-import {meetAt,advanceDefence} from '../src/game/open-play.js';
+import {PITCH} from '../src/game/config/pitch.default.js';
+import {chaseSeconds,meetAt,advanceDefence} from '../src/game/open-play.js';
 import {availableLength as length} from '../src/game/defence/continuous-shape.js';
 const from={x:0,y:0},perf={pitchRate:10};
 let tests=[];const check=(flag,label)=>{if(!flag)throw Error(label);tests.push(label)};
+for(const deg of [0,30,45,60,90,180,270]){
+ const at=m=>({x:PITCH.width*(.5+Math.cos(deg*Math.PI/180)*m/105),y:PITCH.height*(.5+Math.sin(deg*Math.PI/180)*m/68)});
+ const t=(m,speed=14)=>chaseSeconds(at(m),at(.49),{playbackSpeed:speed});
+ check(t(8)-t(5)>.25&&Math.abs(t(8)-t(5)-.253246753)<1e-7,'rotation '+deg);
+ check(t(7.9)-t(5)<.25&&t(8,20)<t(5,10),'inside window and faster chaser '+deg);
+}
 const touch=(p,x,time)=>meetAt(p,{x,y:0},from,time,perf)
 check(touch({},.85,.22)&&!touch({},.85,.01),"same-cell physical reach, no instant tackle");
 check(!touch({recoverFor:.61},1,.56)&&touch({recoverFor:.61},1,.65),"recovery vs arrival");

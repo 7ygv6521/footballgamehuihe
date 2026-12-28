@@ -165,7 +165,7 @@ const game = createGame({
    const racers=e.v546Race.chases;
    if(!e.continuousShape||!e.shapePaths||racers.length!==2||racers[0].player.side===racers[1].player.side)throw Error('Missing two-sided neutral race');
    const [first,second]=racers.slice().sort((a,b)=>a.arrivalTime-b.arrivalTime);
-   if(!state.carrier||!racers.some(c=>c.player===state.carrier)||second.arrivalTime-first.arrivalTime>.25&&first.player!==state.carrier)
+   if(!state.carrier||!racers.some(c=>c.player===state.carrier)||second.arrivalTime-first.arrivalTime>.25+1e-9&&first.player!==state.carrier)
      throw Error('Wrong chaser or arrival order');
    if(racers.some(c=>e.shapePaths.has(c.player.side+'-'+c.player.num)))throw Error('Chaser also got support duty');
   }

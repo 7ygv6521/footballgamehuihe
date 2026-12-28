@@ -55,6 +55,13 @@ export function clearLane(e,teams,p,a,dx,dy,limit){
 // Work in metres per event-second until the renderer retimes the entire play.
 export const pitchDistance=(a,b)=>Math.hypot((b.x-a.x)*X,(b.y-a.y)*Y);
 export const runRate=perf=>perf.pitchRate??perf.playbackSpeed*Math.min(X,Y);
+// Same units for selecting, moving and settling either loose-ball chaser.
+// Quantize only below simulation accuracy so exact quarter-second ties
+// are invariant under rotations of the same play.
+export function chaseSeconds(from,end,perf){
+ const t=pitchDistance(from,end)/Math.max(.001,runRate(perf));
+ return Math.max(.12,Math.round(t*1e8)/1e8);
+}
 export const along=(perf,a,b)=>runRate(perf)*Math.hypot(b.x-a.x,b.y-a.y)/Math.max(.000001,pitchDistance(a,b));
 
 // Contact in metres at the time the carrier is there. A challenge never
