@@ -102,7 +102,8 @@ function anchorRuns(c,prev){
  if(c.strike&&!c.header&&a.mode!=='volley'){
   const path=c.paths[id],p=path[0],fraction=c.delay/(c.delay+c.flight+c.tail);
   const at=clamp(Math.ceil(fraction*size),1,22);
-  const raw=path.map(p=>p.slice());
+  c.plant=at;
+   const raw=path.map(p=>p.slice());
   for(let j=1;j<size;j++){
    let k=max(0,(j-at)*size/(size-at)),l=floor(k);
    path[j]=line(raw[l],raw[l+1],k-l)
@@ -113,7 +114,7 @@ function anchorRuns(c,prev){
    const yaw=aim(p,c.block||c.save?c.target:n&&c.paths[n]?c.paths[n][size]:c.pos,home(id));
    const reach=strikePoint(p,yaw,.615);
    const gap=d(flat(reach),flat(origin));
-   const shift=clamp((gap-.52)/max(.01,gap));
+   const shift=clamp((gap-.20)/max(.01,gap));
    for(let j=1;j<size;j++){
     const t=shift*(j<=at?smooth(j/max(1,at-1)):1-smooth((j-at)/(size-at)));
     path[j][0]+=(origin[0]-reach[0])*t;path[j][1]+=(origin[2]-reach[2])*t
@@ -147,11 +148,11 @@ function anchorRuns(c,prev){
   // stretch the pass to make a third player reach an unrelated endpoint.
   for(const who of c.ids){
    if(essential(c,who))continue;
-   const path=c.paths[who],limit=c.span*8.45;
-   const len=d(path[0],path[size]);
+   const path=c.paths[who],at=who===id&&c.plant||0,limit=c.span*8.45*(size-at)/size;
+   const len=d(path[at],path[size]);
    if(len<=limit)continue;
    c.deferred=(c.deferred||0)+1;
-   for(let j=1;j<=size;j++)path[j]=line(path[0],path[j],limit/len)
+   for(let j=at+1;j<=size;j++)path[j]=line(path[at],path[j],limit/len)
   }
  }
 }
@@ -450,7 +451,14 @@ function preparePoses(rows){
    let phase=last[n]?.dist??n*.137,face=last[n]?.yaw??home(n);
    for(let j=0;j<=size;j++){
     const a=path[max(0,j-2)],b=path[min(size,j+2)];
-    if(j)phase+=d(path[j],path[j-1])/mix(1.40,3.93,clamp(d(path[j],path[j-1])*size/c.span/6.8));
+    if(j){
+     const ds=d(path[j],path[j-1]);
+     // Use local travel time. A pause for a turn elsewhere in this action
+     // must not shorten this stride or cause a burst of high cadence.
+     const at=x=>{const u=c.original+c.baseSpan*x/size,l=locate(c.map,u,'at'),a=c.map[l],b=c.map[l+1];return b?mix(a.t,b.t,clamp((u-a.at)/(b.at-a.at))):a.t};
+     const dt=max(.00001,at(j)-at(j-1));
+     phase+=ds/mix(1.40,3.93,clamp(ds/dt/6.8));
+    }
     const inPlay=flat(c.nodes.at(-1).point);
     const to=keeper(n)?home(n):d(a,b)>.12?aim(a,b,face):aim(path[j],inPlay,face);
     const yaw=c.hard&&j===0?to:face+clamp(wrap(to-face),-5.8*c.span/size,5.8*c.span/size);
