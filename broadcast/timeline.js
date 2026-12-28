@@ -57,9 +57,10 @@ export function* prepare(record){
   const from=orient(a.previous[a.actor]),to=orient(a.ball),meters=delta(from,to);
   const carry=a.type==='carry';
   const air=shoot&&typeof a.actual==='boolean',header=air&&a.actual;
-  const first=a.samples[0].ball;
+  // Distances must use a single coordinate frame even when attacking left.
+  const first=orient(a.samples[0].ball);
   const meet=air?clamp(Math.round(24*a.release/a.duration)||4,1,22):0;
-  const wind=air?max(.42,delta(first,a.start)/12,header?(delta(first,from)+3)/17:.42):carry?0:reset?.73:shoot?.35:i===0?.43:.39;
+  const wind=air?max(.42,delta(first,orient(a.start))/12,header?(delta(first,from)+3)/17:.42):carry?0:reset?.73:shoot?.35:i===0?.43:.39;
   let span=carry?max(.65,paths[a.actor].length/6.25,longest/8.52):max(wind+meters/(shoot?23:a.curve?.some(v=>v[2]>1)?16.6:14.3),wind+.42,longest/8.7);
   if(shoot)span=wind+clamp(meters/22.4,.47,1.27);
   const deflected=shoot&&ownGoal;
@@ -73,7 +74,7 @@ export function* prepare(record){
   if(physical){
    // The turning point is part of the distance, even if the ball comes back
    // to the shooter. A lost header cannot leave at the pace of a full strike.
-   const travel=arc(route).length+(header?delta(from,route[0])+wind*8.5+2:0);
+   const travel=arc(route).length+(header?delta(from,orient(route[0]))+wind*8.5+2:0);
    span=max(span,wind+(travel+1.0)/(result==='duel'?13.5:23.5));
    if(result==='parried'){
     const k=paths[keeper];
