@@ -1,7 +1,7 @@
 // Node 22. Run from the repository root with node broadcast/audit.mjs
 import {readFileSync,readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {compile} from './timeline.js';
+import {compile,matchAngle} from './timeline.js';
 const folder=new URL('./',import.meta.url);
 for(const name of readdirSync(folder).filter(s=>/^reel-\d+\.json$/.test(s))){
  const record=JSON.parse(readFileSync(new URL(name,folder),'utf8'));
@@ -35,6 +35,11 @@ for(const name of readdirSync(folder).filter(s=>/^reel-\d+\.json$/.test(s))){
   const coords=f=>[...f.ball,...ids.flatMap(n=>[f.p[n].x,f.p[n].z,f.p[n].yaw,f.p[n].phase,f.p[n].dive])];
   const ref=coords(shots[0]);
   assert.ok(shots.every(f=>coords(f).every((v,k)=>Math.abs(ref[k]-v)<1e-6)));
+ }
+ for(const a of views)for(const b of views)for(let j=-30;j<30;j++){
+  const t=clip.shotTime+j/60;
+  const frame=moment(matchAngle(clip,a.start+(t-a.from)/a.rate,b));
+  assert.equal(frame.index,b.index);assert.ok(Math.abs(t-frame.t)<1e-8)
  }
  console.log(record.title,record.seed,clip.before,clip.after,vMax.toFixed(2),vBall.toFixed(2));
 }
