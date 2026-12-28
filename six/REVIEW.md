@@ -24,6 +24,10 @@
 - 旧 README 和 VALIDATION 的链接指向开工前预览。新版本以本包为准。长期保留的资料以本地归档为准，GitHub Actions 缓存文件可能到期。
 - 第 11～15 轮新增可定位片段。?match=1&seed=5201&t=50.4 看白 5 红牌与重开，?match=2&seed=5212&t=440.7 看远侧界外球，?match=3&seed=5213&t=442.8 看角球和第二张牌。?match=2&seed=5232&t=286.9 是封堵、中柱和补射。?match=3&seed=5233&t=212 看越位。固定种子、阵型、比赛长度、代码版本才能复现。
 - 红牌判罚不用等镜头，出示期间保留场上模型，到重开镜头才移除。界外球在转播中从持球准备开始，调整离手前的球高和持球人的站位，离手时使用记录的出球点。头球迎球、张臂和举牌只影响转播。
+- 第 25～30 轮的复看入口包括 ?match=3&seed=5283&t=116.8 看门将漏球，?match=3&seed=5263&t=373.8 看任意球人墙与折射，?match=2&seed=5262&t=182.4 看近柱扑出，?match=1&seed=5301&t=36.3 看越位后的换脚与举手，?match=2&t=69 看庆祝。转播秒数和比赛钟在长赛中可能不同。
+- 阅读交接材料时先看 six/LOCAL.md。02 的 Source 是可独立构建的 V6 工作目录，01 是包含其余工程与素材的分支快照。07 的历史回放只收录有可复查画面的版本，含对照用的未采用版本。09 为各次视觉审看时的源码和工作流。旧页面入口不是本轮发布地址。
+- 21～26 为六段便于查看的浏览器录制，场次依次为 1、2、3、2、3、3，种子依次为 5102、5126、5113、5232、5253、5263。它们附带时间轴，便于找出何时进入慢放。界面和比赛本体仍从代码绘制。文件名中的 Match4～Match6 是片段编号，与菜单中的第 4、5 场无关。
+- 整场审看图、特写和事件位置档案分在 11～17。不要仅凭进球、抢断数量验收动作。多角度都可以出现短暂的自然遮挡。画面为程序化建模和骨骼动画，不能保证任何角度、任意随机种子都不存在穿插或滑步。离线构建成功也不能证明每台机器都达到同一帧率。
 
 ## 第 1 轮
 
@@ -418,3 +422,19 @@
  - 28 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/df0638e1bf169cbe3454256026f57d5aacc351e6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52343518583)
  - 29 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/5e6f776cef45e6d76d76247c9989de3891d36af6) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4b1aa9d7b6e07313800a0735430a0cc39b014e3d/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52344121652)
  - 29b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/525f767479d227c2775e1b7fa477a767d01d6396) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/2ddd81496c7400e03b2ee1c37b23db4b2e2e8b35/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52344807064)
+
+## 第 30 轮
+
+5126 第 70.99 秒红 11 号衣领翘起，后排白 9 与白 11 叠在一起。5233 第 213.31 秒越位示意手臂出画。
+
+衣领改用球衣同一圈网格，庆祝机位兼顾不同排球员，越位反应镜头向举手人留空间。首次 1080p 复看发现低头时后脑露肤、出界仍显示带球，30b 调整发网与底色，出界按实际事件标注。30c 双臂高举后错开收臂，露出脸部。复看发现双掌平摊，30d 用指关节收拳、屈肘，双臂跟随步态摆动。
+
+5102 第 43.16～44.41 秒先单臂收至胸前，再双臂交替摆动。5126 第 70.99 秒红 11 衣领平整，跟跑队友可辨。5113 第 337.25 秒双手握拳、脸与队徽可见，339 秒回到中圈。5262 第 291.43 秒显示出边线。5233 第 213.31 秒右侧举手完整。
+
+复看后发现 拥挤场景里背景球员仍会有短时轮廓交叠。审看覆盖这批比赛的整秒画面和重点特写，随机新场次、整秒之间的短动作和不同设备帧率需要另测。
+
+ - 29b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/525f767479d227c2775e1b7fa477a767d01d6396) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/2ddd81496c7400e03b2ee1c37b23db4b2e2e8b35/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52344807064)
+ - 30 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/e1d661e0c9cc5113a9b669b814dcf4477a7c142e) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/23a13b87694b6aeaa41d90e8e4af701ccc02721a/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52345354575)
+ - 30b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/c2daa6514984e54585c1caeb840d318436b8211b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/dca3529c5ded2978dffe61ec9aa3e2bba6f5ce8f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52345999990)
+ - 30c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/1757ff2a245cdd91dc79627841f8c8e834b0aa99/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52346573228)
+ - 30d · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/8eb1888fa9340fd5576e16e29d231e3974431a38) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/79ad6e01824b28cd660b27085dca4f85abe374b6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52347309334)
