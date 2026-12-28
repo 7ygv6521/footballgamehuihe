@@ -1,0 +1,35 @@
+name: Contact diagnostic
+on:
+  push:
+    branches: ['demo/continuous-pitch']
+    paths: ['.github/workflows/arena-bones.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-match
+          run-id: 52265538942
+          github-token: ${{ github.token }}
+          path: dist/arena-live
+      - name: Inspect body and ball contacts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/js" three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          node broadcast/live-skeleton.mjs dist/arena-live/match*.json
+# bonesCheck
