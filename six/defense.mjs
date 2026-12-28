@@ -1,9 +1,9 @@
-import {gap,dir,depth,clamp,pos,len} from './world.mjs';
+import {topSpeed,gap,dir,depth,clamp,pos,len} from './world.mjs';
 import {go,read} from './support.mjs';
 export function arrival(p,q){
  const g=gap(p,q),r=Math.max(g,.001);
  const v=clamp((p.vx*(q.x-p.x)+p.vz*(q.z-p.z))/r,-5,8);
- return g/(5.86+.255*p.run)+Math.min(.46,g*.29)*clamp(1-v*.138,0,1.9)
+ return g/(.918*topSpeed(p))+Math.min(.46,g*.29)*clamp(1-v*.138,0,1.9)
 }
 export function defend(w,s){
  const b=w.ball,d=dir(w,s),X=depth(w,s,b.x),z=b.z;

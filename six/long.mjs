@@ -35,5 +35,14 @@ while(w.phase!=='end'){
  }
 }
 if(w.n!==270000||w.stats.half!==1||w.stats.end!==1||w.stats.goal!==undefined&&w.stats.goal!==w.score[0]+w.score[1])fail('full time');
+const field=w.players.filter(p=>!p.out&&p.i);
+const energy=field.reduce((v,p)=>v+p.energy,0)/field.length;
+const km=field.reduce((v,p)=>v+p.distance,0)/field.length/1000;
+const dead=field.filter(p=>p.energy<.03).length;
+const attempts=w.log.filter(a=>a.type==='shot');
+if(index===0)console.log('ANATOMY',JSON.stringify(attempts.slice(0,14).map(e=>{
+ const before=w.log.filter(q=>q.t<e.t&&['pass','catch','complete','intercept','won','deflect','shot','setup','save'].includes(q.type)).slice(-4);
+ return [Math.round(e.t),e.id,Math.round(e.x),Math.round(e.z),before.map(q=>q.type+q.id)]
+})));
 const hash=createHash('sha256').update(JSON.stringify(w.log)).digest('hex').slice(0,16);
-console.log("SIM6 "+JSON.stringify({seed,shapes,delta,hash,score:w.score,ms:Math.round(performance.now()-start),stale,maxLead,maxJump,maxRun,wide,inside,open,stuck,...w.stats}));
+console.log("SIM6 "+JSON.stringify({seed,shapes,delta,hash,energy,km,dead,score:w.score,ms:Math.round(performance.now()-start),stale,maxLead,maxJump,maxRun,wide,inside,open,stuck,...w.stats}));

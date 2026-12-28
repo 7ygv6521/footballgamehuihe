@@ -1,4 +1,4 @@
-import {clamp,len,gap,wrap,dir,depth,pos,target,note,strike,R} from './world.mjs';
+import {topSpeed,clamp,len,gap,wrap,dir,depth,pos,target,note,strike,R} from './world.mjs';
 export function aimLine(a,b,q){
  const dx=b.x-a.x,dz=b.z-a.z;
  const t=clamp(((q.x-a.x)*dx+(q.z-a.z)*dz)/Math.max(.01,dx*dx+dz*dz));
@@ -147,7 +147,7 @@ export function control(w,p){
    if(r<.76&&w.t>=p.touch&&b.y<.35){
     const speed=len(p.vx,p.vz),dt=.195+.018*speed;
     const scale=1/Math.max(.05,gap(a,p)),ux=(a.x-p.x)*scale,uz=(a.z-p.z)*scale;
-    const lead=.55+.022*speed, pace=Math.min(v,speed+.4,6.06+p.run*.29);
+    const lead=.55+.022*speed, pace=Math.min(v,speed+.4,topSpeed(p));
     const x=p.x+(p.vx*.78+ux*pace*.22)*dt+ux*lead;
     const z=p.z+(p.vz*.78+uz*pace*.22)*dt+uz*lead;
     const drive=clamp(gap(b,{x,z})/dt+.23,0,9);

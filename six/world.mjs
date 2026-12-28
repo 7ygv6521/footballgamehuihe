@@ -45,13 +45,13 @@ export function roll(b,h=DT){
   if(b.y<=R){b.y=R;b.vy=b.vy< -1.4?-b.vy*.46:0;b.vx*=.83;b.vz*=.83}
  }else{b.y=R;b.vy=0}
 }
+export function topSpeed(p){return (6.06+p.run*.29)*(.72+.28*Math.min(1,p.energy*1.65))}
 export function advance(w){
  w.t=(++w.n)*DT;
  for(const p of w.players){
   if(p.out)continue;
   const dx=p.tx-p.x,dz=p.tz-p.z,r=len(dx,dz),speed=len(p.vx,p.vz);
-  const fatigue=.72+.28*Math.min(1,p.energy*1.65);
-  const top=(6.06+p.run*.29)*fatigue;
+  const top=topSpeed(p);
   const want=Math.min(p.pace,top,Math.sqrt(Math.max(0,r-.04)*14.2),r*5);
   const scale=want/Math.max(.01,r);
   let ax=dx*scale-p.vx,az=dz*scale-p.vz;
@@ -63,7 +63,8 @@ export function advance(w){
   p.yaw+=clamp(wrap(yaw-p.yaw),-DT*(7.6-speed*.34),DT*(7.6-speed*.34));
   p.x+=p.vx*DT;p.z+=p.vz*DT;
   p.stride+=DT*speed/(1.38+2.55*clamp(speed/6.8));
-  if(w.phase==='open')p.energy=clamp(p.energy+DT*(.00004-.000024*speed*speed*(1.42-.071*p.stamina)),0,1)
+  if(w.phase==='open')p.distance=(p.distance||0)+DT*speed;
+  if(w.phase==='open')p.energy=clamp(p.energy+DT*(.000038-.000010*speed*speed*(1.5-.082*p.stamina)),0,1)
  }
  // Contact pairs respond to local separation, never to a reserved destination.
  const a=w.players;
@@ -80,7 +81,7 @@ export function advance(w){
   }
  }
  for(const p of a){
-  const v=len(p.vx,p.vz),limit=6.06+p.run*.29;
+  const v=len(p.vx,p.vz),limit=topSpeed(p);
   if(v>limit){p.vx*=limit/v;p.vz*=limit/v}
   if(p.x<.12||p.x>104.88){p.x=clamp(p.x,.12,104.88);p.vx=0}
   if(p.z<.12||p.z>67.88){p.z=clamp(p.z,.12,67.88);p.vz=0}
