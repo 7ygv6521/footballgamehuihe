@@ -1,4 +1,4 @@
-name: Handoff / baselineZip
+name: Handoff / startingBundle
 on:
   push:
     branches: ['demo/v6-fifteen']
@@ -21,15 +21,24 @@ jobs:
           sparse-checkout: |
             arena-v6
             arena-seven
+      - uses: actions/checkout@v6
+        with:
+          ref: baf1194e19e703317c580b0b166ffeb5cac6a8c9
+          path: start
+          persist-credentials: false
+          sparse-checkout: |
+            six
+            broadcast
       - name: Preserve the starting point before fifteen revisions
         run: |
           mkdir -p backup
-          git archive baf1194e19e703317c580b0b166ffeb5cac6a8c9 six broadcast | tar -xf - -C backup
+          git -C start archive HEAD six broadcast | tar -xf - -C backup
           cp -r site/{arena-v6,arena-seven} backup/
           du -sh backup/*
-          echo "V6.0 初版对照。此文件只用于回看改动之前的比赛。运行 python3 -m http.server 8080，在浏览器打开 http://127.0.0.1:8080/arena-v6/ 即可。完整工程另见主压缩包。" > backup/说明.txt
+          echo "V6.0 首轮对照。此文件只用于回看改动之前的比赛。运行 python3 -m http.server 8080，在浏览器打开 http://127.0.0.1:8080/arena-v6/ 即可。完整工程另见主压缩包。" > backup/说明.txt
       - uses: actions/upload-artifact@v4
         with:
           name: original-v6
           path: backup/
           retention-days: 5
+
