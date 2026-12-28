@@ -1,4 +1,4 @@
-name: Handoff / replay-test
+name: Handoff / log01-05
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -13,74 +13,37 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: true
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-      - name: Build browser and standalone versions
+      - name: Preserve reviewed visual material
         run: |
-          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
-          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
-          mkdir replays
-          git fetch --no-tags --depth=1 origin baf1194e19e703317c580b0b166ffeb5cac6a8c9 cbd0cd9225bec72be68aa9be2a8b746c05dd5470 185249e60d847f16039b8e5f17f2c56b46d21dc9 ddbb44d05a43219f50df7c7d6d575af4963afb5a 45332388016788cb4fa633fea9c6e21c564f7d78
-          for rev in start-baf1194e19e703317c580b0b166ffeb5cac6a8c9 01-cbd0cd9225bec72be68aa9be2a8b746c05dd5470 01b-185249e60d847f16039b8e5f17f2c56b46d21dc9 02-ddbb44d05a43219f50df7c7d6d575af4963afb5a 03-45332388016788cb4fa633fea9c6e21c564f7d78; do
+          mkdir evidence
+          git fetch --no-tags --depth=1 origin b38a28bd74b4f4b2ee16094bf346e8f5c32fbcf6 7d840790f34ef8246cecbe3bbe31cd996daa9dc5 9d616d2a4ebfb056fbcd9b9ec571fdb2645bc1ea e9e5e745dca0ae474496f8aaf605991fddb952a8 166ac7c8a9baf3d070e4df644ed3355d6de4e3f6 d2c92d0defc60346574fc7c7d03fd0edb8f9ee1c f0981b9a34a9e2df8bc7c407c827a20be3db8f00 943695070633b89dc2f571a64486b0060e5af063
+          mkdir -p evidence/start && git archive b38a28bd74b4f4b2ee16094bf346e8f5c32fbcf6 qa | tar -xf - -C evidence/start
+          mkdir -p evidence/01 && git archive 7d840790f34ef8246cecbe3bbe31cd996daa9dc5 qa | tar -xf - -C evidence/01
+          mkdir -p evidence/01b && git archive 9d616d2a4ebfb056fbcd9b9ec571fdb2645bc1ea qa | tar -xf - -C evidence/01b
+          mkdir -p evidence/02 && git archive e9e5e745dca0ae474496f8aaf605991fddb952a8 qa | tar -xf - -C evidence/02
+          mkdir -p evidence/03 && git archive 166ac7c8a9baf3d070e4df644ed3355d6de4e3f6 qa | tar -xf - -C evidence/03
+          mkdir -p evidence/04 && git archive d2c92d0defc60346574fc7c7d03fd0edb8f9ee1c qa | tar -xf - -C evidence/04
+          mkdir -p evidence/05 && git archive f0981b9a34a9e2df8bc7c407c827a20be3db8f00 qa | tar -xf - -C evidence/05
+          mkdir -p evidence/05b && git archive 943695070633b89dc2f571a64486b0060e5af063 qa | tar -xf - -C evidence/05b
+          git fetch --no-tags --depth=1 origin baf1194e19e703317c580b0b166ffeb5cac6a8c9 cbd0cd9225bec72be68aa9be2a8b746c05dd5470 185249e60d847f16039b8e5f17f2c56b46d21dc9 ddbb44d05a43219f50df7c7d6d575af4963afb5a 45332388016788cb4fa633fea9c6e21c564f7d78 cd141c711301882e5c206be4d5c09861ce80e0ef 71ef04dc4e067fbc0132256e330b952909c3be68 20d252ea8509c9f6fb5f0bfa8c752b02131e430e
+          for rev in start-baf1194e19e703317c580b0b166ffeb5cac6a8c9 01-cbd0cd9225bec72be68aa9be2a8b746c05dd5470 01b-185249e60d847f16039b8e5f17f2c56b46d21dc9 02-ddbb44d05a43219f50df7c7d6d575af4963afb5a 03-45332388016788cb4fa633fea9c6e21c564f7d78 04-cd141c711301882e5c206be4d5c09861ce80e0ef 05-71ef04dc4e067fbc0132256e330b952909c3be68 05b-20d252ea8509c9f6fb5f0bfa8c752b02131e430e; do
             id=${rev%-*}
             sha=${rev#*-}
-            out="replays/$id"
-            mkdir -p "$out/dist/arena"
-            git archive "$sha" six broadcast | tar -x -C "$out"
-            (
-              cd "$out"
-              ln -s "$RUNNER_TEMP/js/node_modules" node_modules
-              node six/fonts.mjs
-              cp six/index.html dist/arena/
-              node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena/live.js --minify
-              node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena/pitch.js --minify
-              node ../../six/portable.mjs dist/arena
-              test -s Matchday.html
-              cp dist/arena/OFL.txt ../OFL.txt
-              unlink node_modules
-              rm -r dist six broadcast
-            )
+            mkdir "$id"
+            git archive "$sha" six | tar -x -C "$id"
+            cp six/review-log.mjs "$id/six/"
+            for n in 1 2 3;do node "$id/six/review-log.mjs" "evidence/$id/qa/$n" "$n" & done
+            for pid in $(jobs -p);do wait "$pid";done
+            for n in 1 2 3;do test -s "evidence/$id/qa/$n/events.json";done
           done
-          cp node_modules/three/LICENSE replays/THREE-LICENSE.txt
-          node six/replay-index.mjs
-          cp six/REVIEW.md six/review-history.json replays/
-          (cd replays; find . -type f -print0|sort -z|xargs -0 sha256sum) > checksum
-          mv checksum replays/SHA256SUMS
-          du -sh replays
+          cp six/{REVIEW.md,review-history.json} evidence/
+          (cd evidence;find . -type f -print0 | sort -z | xargs -0 sha256sum) > evidence.SHA256SUMS
+          cp evidence.SHA256SUMS evidence/
+          (cd evidence;sha256sum --quiet -c evidence.SHA256SUMS)
+          du -sh evidence
       - uses: actions/upload-artifact@v4
         with:
-          path: replays/
-          name: replays-trial
-          if-no-files-found: error
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-      - name: Build browser and standalone versions
-        run: |
-          node -v
-          test -d node_modules
-          mkdir -p dist/arena dist/arena-live
-          node six/fonts.mjs
-          cp six/index.html dist/arena-live/index.html
-          cp dist/arena/{*.woff2,font.css,OFL.txt} dist/arena-live/
-          node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena-live/live.js --minify
-          node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
-          node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
-          node six/portable.mjs
-          node six/offline-check.mjs
-          mkdir -p delivery/Source delivery/Ready
-          cp Matchday.html six/REVIEW.md six/review-history.json delivery/
-          cp -r six broadcast "$RUNNER_TEMP/js/package-lock.json" "$RUNNER_TEMP/js/package.json" delivery/Source/
-          cp -r dist/arena-live delivery/Ready/
-          cp dist/arena-live/OFL.txt delivery/
-          cp node_modules/three/LICENSE delivery/THREE-LICENSE.txt
-          git rev-parse HEAD > delivery/COMMIT
-          (cd delivery;find . -type f -print0 | sort -z | xargs -0 sha256sum) > sha256
-          mv sha256 delivery/SHA256SUMS
-          (cd delivery;sha256sum --quiet -c SHA256SUMS)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: v6-portable-beta
-          path: delivery/
+          name: visual-1-5
+          path: evidence/
+          compression-level: 6
           if-no-files-found: error
