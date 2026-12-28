@@ -22,7 +22,7 @@ export function nearest(w,s,b,fieldOnly=false){
 }
 export function gain(w,p){
  if(gap(p,w.ball)>.8)throw Error('control beyond reach');
- w.own=p;w.last=p;w.flight=null;p.since=w.t;p.next=w.t+.045+w.rand()*.045;
+ w.deflected=null;w.own=p;w.last=p;w.flight=null;p.since=w.t;p.next=w.t+.045+w.rand()*.045;
  p.lastContact=w.t;p.touch=w.t+.08;p.pending=null;p.idea=null;w.claimUntil=w.t+.12;
  const b=w.ball;b.vx=p.vx*.56;b.vz=p.vz*.56;b.vy=0;
  note(w,'trap',p)
@@ -130,8 +130,35 @@ export function release(w,p,a){
  return true
 }
 function aShort(w,p,plan){return gap(plan,p)<17&&depth(w,p.s,p.x)<66}
+function reposition(w,p,b){
+ // A blocked plant is a football decision. Touch away from the bodies
+ // preventing the turn, then read the new situation with both sides free.
+ let best=-Infinity,point;
+ const bearing=Math.atan2(b.z-p.z,b.x-p.x);
+ for(let i=0;i<16;i++){
+   const a=bearing+i*Math.PI/8,dx=Math.cos(a),dz=Math.sin(a);
+   const q={x:b.x+dx*2.9,z:b.z+dz*2.9};
+   if(q.x<.25||q.x>104.75||q.z<.25||q.z>67.75)continue;
+   let room=6;
+   for(const f of w.players)if(f!==p&&!f.out){
+    const [t,h]=aimLine(b,q,f);
+    if(t>.025)room=Math.min(room,h+(1-t)*.2)
+   }
+   const rank=Math.min(3,room)+.48*Math.cos(a-bearing)+.35*dx*dir(w,p.s);
+   if(rank>best){best=rank;point=q}
+ }
+ if(!point)return;
+ strike(b,point.x,point.z,clamp(2.6+best*.47,2.5,4.25));
+ p.lastContact=w.t;p.touch=w.t+.26;p.pending=null;p.idea=null;p.faceUntil=0;p.next=w.t+.21;
+ target(p,point.x,point.z,4.65,'escape');note(w,'drive',p,{escape:true});
+ w.stats.escapes=(w.stats.escapes||0)+1
+}
 export function control(w,p){
  const b=w.ball;
+ if(w.t-(p.lastContact??p.since)>1.18&&gap(b,p)<=.78&&len(b.vx,b.vz)<.68&&b.y<.35&&!(p.hands&&w.t<p.hands+.65)){
+   reposition(w,p,b);return
+ }
+ if(p.job==='escape'&&w.t<p.next)return;
  if(w.t>=p.next){
    const chosen=value(w,p);
    const prev=p.idea;
@@ -151,7 +178,7 @@ export function control(w,p){
  if(p.pending){
    p.faceUntil=w.t+.1;p.face=Math.atan2(a.x-p.x,a.z-p.z);
    if(r<.77&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
-    const keep=w.t-p.since<.35?.61:.4;
+    const keep=w.t-p.since<.35?.61:.18;
     b.vx*=keep;b.vz*=keep;p.lastContact=w.t;note(w,'cushion',p)
    }
    // Set the support foot behind the moving ball. If the runner

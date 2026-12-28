@@ -21,6 +21,7 @@ while(w.phase!=='end'){
   const step=Math.hypot(b.x-x,b.z-z,b.y-y);maxJump=Math.max(maxJump,step);
   if(step>.84)fail("point discontinuity")
  }
+ if(w.phase!=='open')hold=freeze=still=0;
  if(w.n%10===0&&w.phase==='open'){
   let runners=0;
   for(const p of w.players)if(!p.out){
@@ -34,10 +35,11 @@ while(w.phase!=='end'){
   still=!w.own&&len(b.vx,b.vz)<.14?still+.2:0;
   maxStill=Math.max(maxStill,still);
   if(w.own){
+   if(w.own!==previousCarrier)hold=0;previousCarrier=w.own;
    maxLead=Math.max(maxLead,gap(w.own,b));if(maxLead>1.65)fail('lead');
    if(Math.abs(b.z-34)>20)wide++;inside++;
    if(gap(w.own,b)<.85&&len(b.vx,b.vz)<.18)hold+=.2;else hold=0;
-   maxHold=Math.max(maxHold,hold);if(hold>3.4)stuck++;
+   maxHold=Math.max(maxHold,hold);if(hold>3.4)stuck++;if(hold>5.8||freeze>1.5)fail('static possession');
   }else hold=0;
   open++
  }

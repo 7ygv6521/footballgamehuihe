@@ -146,6 +146,7 @@ export function freeContact(w){
    const vx=h*b.vx+dir(w,p.s)*(opposing?3:1)*(1-h);
    const vz=h*b.vz+side*(glancing?23:12);
    strike(b,b.x+vx,b.z+vz,v*(glancing?.51+w.rand()*.25:.14+w.rand()*.34),b.y>.5?2:.38);
+   if(shot&&opposing)w.deflected=w.by[f.from];
    note(w,shot?'block':'deflect',p,{from:f.from});
    if(!opposing)w.onRelease?.(w,p,{type:'deflect'});
    p.ready=w.t+.19;w.last=p;w.flight=null;spur(w);return
@@ -179,7 +180,7 @@ export function liveStep(w){
  if(w.own){
   const lead=gap(w.own,b),age=w.t-(w.own.lastContact??w.t);
   const closing=((b.x-w.own.x)*(w.own.vx-b.vx)+(b.z-w.own.z)*(w.own.vz-b.vz))/Math.max(.01,lead);
-  const beyond=lead>.78&&age>.80&&len(b.vx,b.vz)<1.5&&closing<.45;
+  const beyond=lead>.78&&age>.95&&len(b.vx,b.vz)<1.5&&closing<.45;
   const challenged=lead>.83&&age>.34&&w.teams[1-w.own.s].some(q=>!q.out&&gap(q,b)<.68);
   if(lead>1.63||beyond||challenged){
    note(w,'loose',w.own);lose(w,w.own)

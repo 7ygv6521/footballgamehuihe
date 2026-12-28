@@ -50,10 +50,10 @@ function outside(w,x,z,y){
  const s=ex===105+R?(w.orientation>0?0:1):(w.orientation>0?1:0);
  const cross=z+tx*dz,h=y+tx*(b.y-y),width=Math.abs(cross-34);
  if(width<3.66-R&&h<2.44-R&&w.flight?.hit?.restart!=='throw'&&!(w.flight?.hit?.restart&&last!==s)){
-   const id=w.last?.s===s?w.last:w.attacker?.s===s?w.attacker:null;
-   w.score[s]++;note(w,'goal',id,{team:s,ownGoal:w.last?.s!==s,score:[...w.score]});
+   const id=w.last?.s===s?w.last:w.deflected?.s===s?w.deflected:null;
+   w.score[s]++;note(w,'goal',id,{team:s,ownGoal:!id,score:[...w.score]});
    stop(w,'kickoff',1-s,52.5,34,3.15);w.celebrate=w.t;
-   if(id&&w.last.s===s){
+   if(id){
     const to=pos(w,s,99,id.z>34?58:10);target(id,to.x,to.z,5.8,'celebrate');
     for(const q of w.teams[s])if(q!==id&&!q.out&&q.i&&gap(q,id)<26)
       target(q,to.x+(q.i%3-1)*1.8,to.z+(q.z>34?-3:3),5.3,'celebrate')
@@ -134,6 +134,7 @@ function keeperTouch(w){
   }else{
    // A glancing touch retains some of the incoming velocity. A square
    // palm can push it clear of the six-yard area.
+   if(w.flight?.type==="shot")w.deflected=w.by[w.flight.from];
    const side=b.z<g.z?-1:1;
    const stretch=clamp(Math.abs(b.z-g.z)/1.55+.17*Math.abs(b.y-1.15)+.035*Math.max(0,v-18));
    const edge=shot&&w.rand()<.21+.71*stretch;
@@ -202,7 +203,7 @@ export function setup(w,r){
   target(p,p.x,p.z,0,'restart')
  }
  pick.yaw=kind==='throw'?(z<34?0:Math.PI):Math.atan2(d,0);
- w.last=pick;w.own=null;w.phase='set';w.resume={...r,pick,at:w.t+.8};w.flight=null;
+ w.deflected=null;w.last=pick;w.own=null;w.phase='set';w.resume={...r,pick,at:w.t+.8};w.flight=null;
  w.center={x,z};w.cut=w.t;note(w,'setup',pick,{kind})
 }
 function restart(w){
