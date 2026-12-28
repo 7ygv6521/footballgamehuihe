@@ -25,6 +25,7 @@ for(const [i,a] of events.entries()){
    assert.equal(events[i-1]?.next,a.actor,'uncontrolled ball cannot trigger a prepared play');
    assert.equal(events[i-1]?.look?.id,a.actor,'expired plan');
  }
+ if(a.type==='carry'&&!a.restart&&!(a.probes?.prepared>=0))add("missingShape");
  if(a.look){
   add('read');
   const b=events[i+1];
