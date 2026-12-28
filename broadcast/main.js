@@ -265,6 +265,26 @@ if(test)window.lab={
    const foot=actor.legs.find(l=>l.side===(h.side||-1)).foot;
    contacts.push(+foot.localToWorld(V(0,-.024,.061)).distanceTo(b).toFixed(3))
   }
+  // Test the render skeleton, not the synthetic contact anchor in the tape.
+  const record=reel[state.index],source=record.list.find(e=>e.index===record.shot);
+  const block=state.clip.block,recovery=state.clip.recovery;
+  const checkTouch=(q,kind)=>{
+   if(!q)return null;
+   const {actor,b,f}=pose(q.id,q.time),p=f.p[q.id];
+   const chest=q.limb==='chest';
+   const surface=chest?actor.chest.localToWorld(V(0,.31,.13)):
+    actor.legs.find(l=>l.side===q.side).foot.localToWorld(V(0,-.024,.061));
+   const ballAt=dt=>V(...sample(q.time+dt).ball);
+   const incoming=b.clone().sub(ballAt(-.04)),outgoing=ballAt(.04).sub(b);
+   const later=sample(q.time+.16),body=later.p[q.id];
+   return {id:q.id,time:q.time,limb:chest?'chest':'foot',gap:surface.distanceTo(b),
+    posed:kind==='block'?p.block?.id===q.id:p.trap?.kind==='recovery',
+    discontinuity:ballAt(-.0001).distanceTo(ballAt(.0001)),
+    turn:incoming.angleTo(outgoing)*180/Math.PI,
+    nextFocus:later.focus,nextRange:Math.hypot(body.x-later.ball[0],body.z-later.ball[2])}
+  };
+  const touch={event:record.shot,outcome:source.outcome,defender:source.lastTouch,next:source.next,
+   block:checkTouch(block,'block'),recovery:checkTouch(recovery,'recovery')};
   let identical=0;
   for(let j=0;j<110;j++){
    const from=Math.max(...chapters.filter(c=>[0,2,3,4].includes(c.index)).map(c=>c.from))+.01;
@@ -285,6 +305,6 @@ if(test)window.lab={
    if(ray.intersectObject(structure,false).length)blocked.push([f.index,f.t.toFixed(2)]);
    checked++;if(Math.abs(pt.x)>1||Math.abs(pt.y)>1||pt.z>=1)missing.push([f.index,f.t.toFixed(2)])
   }
-  return {checked,heads,blocked:[blocked.length,blocked[0]],missing:[missing.length,missing[0]],contacts,identical,floor:Math.min(...floor),glove:Math.min(...handDistances),errors,res:[renderer.domElement.width,renderer.domElement.height]}
+  return {checked,heads,touch,blocked:[blocked.length,blocked[0]],missing:[missing.length,missing[0]],contacts,identical,floor:Math.min(...floor),glove:Math.min(...handDistances),errors,res:[renderer.domElement.width,renderer.domElement.height]}
  }
 };
