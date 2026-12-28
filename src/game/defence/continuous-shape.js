@@ -109,8 +109,17 @@ export function readShape(e,teams,point,memory={}){
   put(p,'track',towards(runner,goal,close?1.8:3),.91,key);
  }
  for(const p of defenders.filter(free)){
-  if(choices.has(id(p)))continue;
   const t=job(p),from=at(p),target=metres(t.target);
+  // A nearby opponent who escapes this defender still has to be followed.
+  // Keep an existing mark when someone else has closed down the ball.
+  if(e.type==='carry'&&p!==chasing&&distance(from,start)<8&&distance(start,dest)>2.8&&
+     distance(from,dest)>3.6&&!t.markedPlayer&&!choices.has(id(p))&&
+     (distance(from,goal)<32||t.kind!=='COUNTER')){
+   const back=towards(dest,goal,close?2.2:3.4);
+   const shade=clamp((from.y-dest.y)*.4,-2.5,2.5);
+   put(p,'recover',{x:back.x,y:back.y+shade},.95);continue;
+  }
+  if(choices.has(id(p)))continue;
   if(t.kind==='COUNTER'||t.normalDefenceOutlet){put(p,'outlet',target,.58);continue}
   if(p===chasing){
    // Recover on the inside shoulder. This is a positioning run only.
