@@ -142,7 +142,7 @@ export function compile(record){
    if(prev)phase+=hypot(x-prev.x,z-prev.z)/mix(1.38,3.93,clamp(v/6.8));
    const dive=goal&&n===keeper&&live?smooth((t-diveStart)/.395):0;
    const ready=n===keeper&&live?smooth((t-shotTime+2.66)/1.45)*(1-dive):0;
-   const cheer=goal&&live?(n===hero?smooth((t-goalTime-.48)/.72):friends.includes(n)?.83*smooth((t-goalTime-2)/1.3):0):0;
+   const cheer=goal&&live?(n===hero?smooth((t-goalTime-.48)/.72):friends.includes(n)?.94*smooth((t-goalTime-1.08-.64*friends.indexOf(n)-.049*(n%5))/.91):0):0;
    const look=clamp(atan2(sin(toward-yaw),cos(toward-yaw)),-.88,.88)*(1-cheer);
    const dribble=p.carry&&p.a.actor===n?smooth((t-p.runStart)/.29)*smooth((p.runEnd-t)/.33):0;
    const hold=!goal&&n===keeper?smooth((t-goalTime+.32)/.27):0;
@@ -243,7 +243,7 @@ export function compile(record){
   t=clamp(t,0,stop);const q=t*hz,j=Math.floor(q),a=frames[j],b=frames[min(j+1,endTick)],p={};
   const u=b.t===restartTime?0:q-j;
   for(const n of ids){
-   const x=a.p[n],y=b.p[n],v=p[n]={hit:x.hit,trap:x.trap,diveSign,retreat:x.retreat};
+   const x=a.p[n],y=b.p[n],v=p[n]={scorer:n===hero,hit:x.hit,trap:x.trap,diveSign,retreat:x.retreat};
    for(const k of channels)v[k]=mix(x[k],y[k],u);
    for(const key of ['leftPlant','rightPlant']){
     const c=x[key],d=y[key];if(!c&&!d)continue;
