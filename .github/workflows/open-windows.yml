@@ -1,0 +1,48 @@
+name: Open play · short-race continuity
+on:
+  push:
+    branches: ['demo/open-play']
+    paths: ['.github/workflows/open-windows.yml']
+permissions:
+  contents: read
+jobs:
+  simulation:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [319,322,409,101]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Measure running through the longest low-activity chase and brief pickups
+        run: |
+          SEED=${{ matrix.group }} node --input-type=module <<'NODE'
+          import {play} from './broadcast/full-match.mjs'
+          import {createLive} from './broadcast/live-motion.js'
+          import assert from 'node:assert/strict'
+          const seed=+process.env.SEED, c=createLive(play(seed,true,true))
+          for(const [idx,e] of c.events.entries()){
+            if(!e.race||e.hard)continue
+            const a=e.a,others=e.ids.filter(id=>id%100!==1&&!a.chasers.includes(id))
+            const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+            const count=(t,u,cut=.18)=>{const x=c.sample(t).p,y=c.sample(u).p;return others.filter(id=>x[id]&&y[id]&&gap(x[id],y[id])>=cut).length}
+            const n=count(e.start,e.stop,.25)
+            if(n>2)continue
+            const before=count(e.start-.22,e.start),after=count(e.stop,e.stop+.22)
+            const p=c.sample(e.start).p,q=c.sample(e.stop).p
+            const peaks=others.map(id=>gap(p[id],q[id])).sort((a,b)=>b-a)
+            console.log('CHECK window',JSON.stringify({seed,i:a.index,span:e.span,before,n,after,over5cm:count(e.start,e.stop,.05),prior:c.events[idx-1]?.a.type,following:c.events[idx+1]?.a.type,chasers:a.chasers.map(id=>[id,gap(p[id],q[id])]),peaks:peaks.slice(0,5),tasks:a.probes?.prepared,raw:a.duration}))
+            assert.ok(a.next&&a.chasers.includes(a.next)&&a.probes.prepared>0)
+          }
+          NODE
