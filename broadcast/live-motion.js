@@ -217,7 +217,7 @@ function strideRuns(c,prev,next){
    const k=arc.findIndex(x=>x>=s);
    return k<1?path[k<0?size:0]:line(path[k-1],path[k],(s-arc[k-1])/max(.00001,arc[k]-arc[k-1]))
   };
-  const from=path[0],p=before&&before[size-3],target=point(min(1.8,len));
+  const from=path[0],p=before&&before[size-3],target=point(min(len,max(1.8,len*.25)));
   const entering=p?d(from,p)*8/prev.span:0;
   const turn=entering>.25?wrap(aim(p,from)-aim(from,target)):0;
   const coasting=entering>.6&&abs(turn)<2.18;
@@ -231,9 +231,10 @@ function strideRuns(c,prev,next){
   // BEFORE the pivot. Only the actor's own new direction is relevant.
   let braking=0;
   if(onBall&&next?.run&&next.carrier===id&&!next.hard&&c.a.next===id){
-   const exit=path[size],newLine=next.paths[id].find(p=>d(exit,p)>.65);
+   const exit=path[size],look=next.paths[id],probe=max(1.7,.28*d(exit,look[size]));
+   const newLine=look.find(p=>d(exit,p)>probe)||look[size];
    if(newLine){
-    const angle=abs(wrap(aim(point(max(0,len-2)),exit)-aim(exit,newLine)));
+    const angle=abs(wrap(aim(point(len*.72),exit)-aim(exit,newLine)));
     braking=clamp((angle-1.1)/1.30)*.89;
    }
   }
@@ -242,6 +243,14 @@ function strideRuns(c,prev,next){
    const u=clamp((j/size-reaction)/(1-reaction));
    const q=u+(entry-1)*u*(1-u)**3+braking*u**max(3,c.span*2.6)*(1-u);
    const base=line(point(q*len),line(from,path[size],q),blend);
+   if(onBall&&len>3.5){
+    // A correcting sample at a grid handover can point backwards even
+    // though the run is continuous. Merge it into the approaching stride.
+    const cut=.24;
+    const interp=q<cut?line(from,point(len*cut),q/cut):
+     q>1-cut?line(point(len*(1-cut)),path[size],1-(1-q)/cut):null;
+    if(interp)for(let k=0;k<2;k++)base[k]=mix(interp[k],line(from,path[size],q)[k],blend);
+   }
    if(coasting){
     const prior=aim(p,from),next=aim(from,target);
     const gain=change*(1-Math.exp(-u*c.span/.14))*(1-smooth(u));
