@@ -57,7 +57,7 @@ export async function evaluate(dir,records){
       const c=cam.position,v=V(...f.ball).sub(c),stop=1-.11/v.length();
       for(const z of [30.34,37.66]){
        const frac=clamp(((105-c.x)*v.x+(z-c.z)*v.z)/max(.001,v.x*v.x+v.z*v.z),0,stop);
-       if(c.y+frac*v.y<2.5&&hypot(c.x+frac*v.x-105,c.z+frac*v.z-z)<.064)bad('post')
+       if(c.y+frac*v.y<2.5&&hypot(c.x+frac*v.x-105,c.z+frac*v.z-z)<.064){bad('post');if(q.post===1)details.push([a.index,'post',ch.index,t-finish,f.ball])}
       }
      }
      if(ch.index!==1){
@@ -72,6 +72,7 @@ export async function evaluate(dir,records){
       if(abs(head.x)>.94||abs(head.y)>.94)bad('head')
      }
      if(ch.index===0||ch.index===5){
+      peak('maxLive',cam.fov);if(cam.fov>60)bad('liveWide');
       const p=f.p[f.focus],focal=V(p.x,1,p.z).project(cam);
       if(abs(focal.x)>.96||abs(focal.y)>.94)bad('focus');
       if(last){
