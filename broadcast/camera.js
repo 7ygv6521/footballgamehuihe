@@ -98,7 +98,7 @@ function blockers(pos,f,clip,postsOnly=false){
  if(abs(z+c*bar-34)<3.73&&(x+a*bar-105)**2+(y+b*bar-2.44)**2<.089**2)return 24;
  for(const pz of [30.34,37.66]){
   const u=clamp(((105-x)*a+(pz-z)*c)/s,0,stop);
-  if(y+b*u<2.52&&(x+a*u-105)**2+(z+c*u-pz)**2<.108**2)return 120;
+  if(y+b*u<2.52&&(x+a*u-105)**2+(z+c*u-pz)**2<.12**2)return 240;
   if(abs(c)>.01){
    const q=(pz-z)/c,h=y+b*q,g=x+a*q-105;
    if(q>0&&q<stop&&g>=0&&g<=2.4&&(h<.088||abs(h-2.46)<.04||abs(g-2.36+.255*h)<.05))return 16
@@ -179,6 +179,15 @@ function choose(clip,c,sample){
    if(score<.01)return best
   }
   if(score<1.5)break
+ }
+ if(i===4&&score>2){
+  // An incoming ball can be outside the upright before coming back inside.
+  // Try the raised reverse mount only when both low mounts are obscured.
+  for(const side of [1.9,-1.9,.1])for(const lift of [5.4,8.4,11]){
+   const rig={side,lift,pull:0};
+   const cost=inspect(clip,rig,i,frames)+3;
+   if(cost<score){best=rig;score=cost}
+  }
  }
  if(i===2&&score>2){
   for(const side of sides)for(const retreat of [5,10,15]){
