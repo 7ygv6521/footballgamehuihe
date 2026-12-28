@@ -1,0 +1,35 @@
+// Run with node broadcast/test-open-play.mjs
+import {meetAt,advanceDefence} from '../src/game/open-play.js';
+import {availableLength as length} from '../src/game/defence/continuous-shape.js';
+const from={x:0,y:0},perf={pitchRate:10};
+let tests=[];const check=(flag,label)=>{if(!flag)throw Error(label);tests.push(label)};
+const touch=(p,x,time)=>meetAt(p,{x,y:0},from,time,perf)
+check(touch({},.85,.22)&&!touch({},.85,.01),"same-cell physical reach, no instant tackle");
+check(!touch({recoverFor:.61},1,.56)&&touch({recoverFor:.61},1,.65),"recovery vs arrival");
+check(touch({runHeading:{x:-1,y:0}},4,.55)&&!touch({runHeading:{x:1,y:0}},4,.55),"reverse costs time");
+let q={num:2,side:0,x:1,y:0},e={duration:.55,contact:{time:.4},trace:{tackleAllowance:{attempts:[{side:0,num:2,slide:true}]}},initialPositions:new Map([[q,from]])};
+advanceDefence(e,[[q]],13);check(Math.abs(q.recoverFor-.74)<.001,"slide debt 0.74");
+e.trace={};e.duration=.4;advanceDefence(e,[[q]],14);check(Math.abs(q.recoverFor-.34)<.001,"debt crosses round");
+e.result={restart:{}};advanceDefence(e,[[q]],14);check(!q.recoverFor,"restart clears debt");
+let walk=p=>length(p,from,1,0,5,0,10);
+check(Math.abs(walk({x:4,y:0})-3.19)<.001,"stationary obstruction");
+check(walk({x:4,y:0,begin:0,until:1,dest:{x:4,y:5}})===10,"vacated position");
+check(walk({x:4,y:-4,begin:0,until:1.6,dest:{x:4,y:4}})<4,"simultaneous crossing");
+check(walk({x:4,y:-4,begin:.75,until:2.35,dest:{x:4,y:4}})===10,"same route at different times");
+check(walk({x:4,y:-4,begin:0,until:.3,dest:{x:4,y:0}})<4,"early arrival waits");
+let seed=29182,rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296),over=0,under=0,cl=0;
+// Fixed-seed reference check against a 2 ms time step on a 10 m route.
+for(let i=0;i<12000;i++){
+ const u=rand(),v=u+rand()*2+.1,p={x:rand()*14-2,y:rand()*9-4.5,begin:u,until:v,dest:{x:rand()*14-2,y:rand()*9-4.5}};
+ if(Math.hypot(p.x,p.y)<.82)continue;
+ const len=walk(p);cl++;
+ let hit=10;
+ for(let j=0;j<1000;j++){
+ const t=.002*j,k=Math.min(1,Math.max(0,(t-u)/(v-u)));
+ if(Math.hypot(p.x+(p.dest.x-p.x)*k-5*t,p.y+(p.dest.y-p.y)*k)<.81){hit=5*t;break}
+ }
+ if(len>hit+.011)over++;if(hit-len>.021)under++;
+}
+
+check(over===0&&under===0,'relative-velocity solver vs reference');
+console.log('CHECK geometry',cl,over,under,tests);
