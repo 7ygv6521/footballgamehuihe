@@ -96,7 +96,7 @@ function value(w,p){
 }
 export function release(w,p,a){
  const b=w.ball;
- if(gap(p,b)>.81||b.y>.84)return false;
+ if(gap(p,b)>.81||b.y>.84&&!a.throw)return false;
  const dist=gap(b,a),shot=a.type==='shot',loft=a.loft;
  const err=shot?(.56+.13*(10-p.shoot))*(.48+dist/23):(.13+.061*(10-p.pass))*Math.min(2.1,dist/15);
  const noise=()=>w.rand()+w.rand()+w.rand()-1.5;
@@ -106,7 +106,7 @@ export function release(w,p,a){
  strike(b,x,z,strength,vy);
  w.own=null;w.last=p;p.pending=null;p.idea=null;p.lock=w.t+.16;p.next=w.t+.06;
  p.face=Math.atan2(x-b.x,z-b.z);p.faceUntil=w.t+.13;
- const hit=note(w,a.type,p,{to:a.to||0,loft:!!loft,cross:!!a.cross});
+ const hit=note(w,a.type,p,{restart:a.restart||null,to:a.to||0,loft:!!loft,cross:!!a.cross});
  w.flight={type:a.type,from:p.id,s:p.s,to:a.to||0,time:w.t,hit,loft,ignore:w.t+.23};
  if(w.onRelease)w.onRelease(w,p,a);
  return true

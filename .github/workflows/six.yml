@@ -1,0 +1,29 @@
+name: Six / rulesA
+on:
+  push:
+    branches: ['demo/v6-realtime']
+    paths: ['.github/workflows/six.yml']
+permissions:
+  contents: read
+jobs:
+  field:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,2,3]
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        persist-credentials: false
+        sparse-checkout: six
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '22'
+    - run: |
+        seq 0 3 | xargs -n1 -P 4 node six/long.mjs
+      env:
+        OFFSET: ${{ matrix.group }}
+        SIZE: '4'
+        SUITE: 'rulesA'

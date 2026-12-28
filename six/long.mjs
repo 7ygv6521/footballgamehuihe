@@ -1,0 +1,39 @@
+import {match,tick} from './rules.mjs';
+import {gap,DT,len} from './world.mjs';
+import {createHash} from 'node:crypto';
+const index=+process.env.OFFSET*+process.env.SIZE+Number(process.argv[2]);
+const seed=721+index;
+const shapes=[index%10,(index*3+3+Math.floor(index/10))%10];
+const delta=index>=60?index%2?1:-1:0;
+const w=match(seed,{shapes,delta}),start=performance.now();
+let stale=0,at=0,last=-1,maxLead=0,maxJump=0,maxRun=0,closed=0,open=0,wide=0,inside=0,stuck=0;
+const b=w.ball;
+let pausedAt=-1,hold=0,retained=0;
+const fail=why=>{console.log('FAULT6',JSON.stringify({why,seed,t:w.t,phase:w.phase,own:w.own?.id,b,job:w.own?.job,flight:w.flight?.type,last:w.last?.id,events:w.log.slice(-4)}));throw Error(why+' '+seed)};
+while(w.phase!=='end'){
+ const x=b.x,z=b.z,y=b.y,phase=w.phase;tick(w);
+ if(w.n>270000||!Number.isFinite(b.x+b.z+b.y))fail("bad clock or ball");
+ if(w.log.length!==last){at=w.t;last=w.log.length}
+ stale=Math.max(stale,w.t-at);
+ if(w.t-at>10)fail("no contact");
+ if(w.cut!==w.t&&phase==='open'){
+  const step=Math.hypot(b.x-x,b.z-z,b.y-y);maxJump=Math.max(maxJump,step);
+  if(step>.84)fail("point discontinuity")
+ }
+ if(w.n%10===0&&w.phase==='open'){
+  for(const p of w.players)if(!p.out){
+   if(!Number.isFinite(p.x+p.z+p.vx+p.vz))fail("player");
+   maxRun=Math.max(maxRun,len(p.vx,p.vz))
+  }
+  if(w.own){
+   maxLead=Math.max(maxLead,gap(w.own,b));if(maxLead>1.65)fail('lead');
+   if(Math.abs(b.z-34)>20)wide++;inside++;
+   if(gap(w.own,b)<.85&&len(b.vx,b.vz)<.18)hold+=.2;else hold=0;
+   if(hold>3.4)stuck++;
+  }else hold=0;
+  open++
+ }
+}
+if(w.n!==270000||w.stats.half!==1||w.stats.end!==1||w.stats.goal!==undefined&&w.stats.goal!==w.score[0]+w.score[1])fail('full time');
+const hash=createHash('sha256').update(JSON.stringify(w.log)).digest('hex').slice(0,16);
+console.log("SIM6 "+JSON.stringify({seed,shapes,delta,hash,score:w.score,ms:Math.round(performance.now()-start),stale,maxLead,maxJump,maxRun,wide,inside,open,stuck,...w.stats}));
