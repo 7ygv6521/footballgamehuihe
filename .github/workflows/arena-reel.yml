@@ -58,6 +58,4 @@ jobs:
           git -C "$site" push origin HEAD:refs/heads/build/reel-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
 
-# revision 7
-
-# build third
+# Ten-pass browser verification
