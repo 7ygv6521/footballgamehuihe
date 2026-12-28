@@ -79,6 +79,55 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
     }
   }
 
+  // Short, overlapping encounters can start before the edit's first frame.
+  // A lateral shoulder step may already be under way when that camera cuts in.
+  function shoulder(a,b,j,lo,hi) {
+    const A=tracks[a],B=tracks[b],f=Math.max(lo,j-5),t=Math.min(hi,j+5);
+    const dx=A[j][0]-B[j][0],dz=A[j][1]-B[j][1];
+    const vx=A[t][0]-A[f][0]-B[t][0]+B[f][0],vz=A[t][1]-A[f][1]-B[t][1]+B[f][1];
+    const v=Math.hypot(vx,vz),d=Math.hypot(dx,dz);
+    const dir=v>.015?[ -vz/v, vx/v ]: d>.001?[dx/d,dz/d]:[0,1];
+    if(dir[0]*dx+dir[1]*dz<0){dir[0]*=-1;dir[1]*=-1}
+    const want=.496-Math.abs(dx*dir[0]+dz*dir[1]);
+    const reach=Math.floor(.48*hz),signs=[];
+    for(const [id,T,sign] of [[a,A,1],[b,B,-1]]) {
+      // A scheduled contact cannot move. Outside the contact window the
+      // runner may yield, including a small lateral step by a standing player.
+      if(id===keeper)continue;
+      let l=j-reach,r=j+reach;
+      for(const c of [...hits,...traps])if(c.id===id){
+        if(c.time*hz<=j)l=Math.max(l,Math.ceil((c.time+.075)*hz));
+        else r=Math.min(r,Math.floor((c.time-.075)*hz))
+      }
+      for(const p of parts)if(p.carry&&p.a.actor===id){
+        if(p.st*hz<=j)l=Math.max(l,Math.ceil(p.end*hz)+4);
+        else r=Math.min(r,Math.floor(p.st*hz)-4)
+      }
+      if(l>=j||r<=j)continue;
+      const envelope=k=>sign*ease(k<=j?(k-l)/(j-l):(r-k)/(r-j));
+      const start=Math.max(lo,l),end=Math.min(hi,r);
+      let capacity=want,prev=envelope(start);
+      for(let k=start;k<=end;k++){
+        const w=envelope(k),dv=(w-prev)*hz;
+        prev=w;
+        const px=T[k][0],pz=T[k][1];
+        if(px<.6||px>104.4||pz<.6||pz>67.4)capacity=Math.min(capacity,Math.max(0,Math.min(px,105-px,pz,68-pz)));
+        if(k===start||Math.abs(dv)<.00001)continue;
+        const ux=(px-T[k-1][0])*hz,uz=(pz-T[k-1][1])*hz;
+        const c=(ux*dir[0]+uz*dir[1])*dv,spare=Math.max(0,9.65**2-ux*ux-uz*uz);
+        capacity=Math.min(capacity,2.15/Math.abs(dv),(Math.sqrt(c*c+dv*dv*spare)-c)/(dv*dv))
+      }
+      if(capacity>.01)signs.push({T,start,end,envelope,capacity})
+    }
+    const sum=signs.reduce((s,q)=>s+q.capacity,0);
+    for(const {T,start,end,envelope,capacity} of signs){
+      const portion=capacity*Math.min(1,want/sum);
+      for(let k=start;k<=end;k++){
+        const w=portion*envelope(k);
+        T[k]=[T[k][0]+dir[0]*w,T[k][1]+dir[1]*w]
+      }
+    }
+  }
   // Conservative block bounds skip distant pairs. They include one full
   // avoidance margin since earlier pairs can already have moved a runner.
   for (const [lo,hi] of [[0,cut-1],[cut,last]]) {
@@ -96,7 +145,7 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
       }
       return out;
     });
-    for (let i=0; i<ids.length-1; i++) for (let k=i+1; k<ids.length; k++) {
+    for(let pass=0;pass<3;pass++)for (let i=0; i<ids.length-1; i++) for (let k=i+1; k<ids.length; k++) {
       const A=tracks[ids[i]], B=tracks[ids[k]];
       let j=lo;
       for (let m=0; m<bounds[i].length; m++) {
@@ -105,12 +154,14 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
         const until=Math.min(hi+1,lo+(m+1)*step);
         j=Math.max(j,lo+m*step);
         while (j<until) {
-          if (dist2(A[j],B[j])>=radius*radius) { j++; continue; }
+          const threshold=pass?.433:radius;
+          if (dist2(A[j],B[j])>=threshold*threshold) { j++; continue; }
           const first=j;
           let near=j;
-          while (++j<=hi && dist2(A[j],B[j])<radius*radius)
+          while (++j<=hi && dist2(A[j],B[j])<threshold*threshold)
             if (dist2(A[j],B[j])<dist2(A[near],B[near])) near=j;
-          avoid(ids[i],ids[k],first,near,j-1,lo,hi);
+          if(pass)shoulder(ids[i],ids[k],near,lo,hi);
+          else avoid(ids[i],ids[k],first,near,j-1,lo,hi);
           j+=pad; // one lateral move per crossing, including slow exits
         }
       }
