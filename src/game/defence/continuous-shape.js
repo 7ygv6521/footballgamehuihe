@@ -25,6 +25,13 @@ export function readShape(e,teams,point,memory={}){
  const jobs=new Map(e.v430Confirmed.tasks.map(t=>[t.id,t]));
  const fixed=new Set([e.actor,e.result.receiver,...e.responses.map(r=>r.player)]);
  const booked=new Set(e.trace.movements.filter(m=>m.pathSteps).map(m=>m.playerId));
+ // A primary press can be cancelled after the tactical roles were
+ // assigned. The released defender has no task in that initial list.
+ if(e.type==='carry')for(const p of teams[side]){
+  const key=id(p);
+  if(!outfield(p)||fixed.has(p)||booked.has(key)||jobs.get(key)?.target)continue;
+  jobs.set(key,{id:key,kind:'APPROACH',purpose:'recover',target:{...point(e.actor)}});
+ }
  const free=p=>outfield(p)&&!fixed.has(p)&&!booked.has(id(p))&&jobs.get(id(p))?.target;
  const choices=new Map(),at=p=>origins.get(id(p)),job=p=>jobs.get(id(p));
  const start=metres(e.start),pass=e.type==='pass';
