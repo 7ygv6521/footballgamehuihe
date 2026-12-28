@@ -73,7 +73,7 @@ export function player(id,scene){
  tube(chest,skin,[[.515,.08,.079],[.643,.071,.07,.018]]);
  tube(chest,trim,[[.523,.122,.1],[.545,.109,.093],[.563,.086,.08]]);
  tube(chest,trim,[[.041,.183,.132],[.054,.188,.136]]);
- shape(chest,plane,0xffffff,0,.33,-.144,.287,.34,-.1,PI,0,red?n+16:n);
+ shape(chest,plane,0xffffff,0,.33,-.144,.286,.341,1,-.065,PI,0,red?n+16:n);
  shape(chest,plane,red?0xffffff:0x103467,0,.348,.155,.285,.258,1,.13,0,0,35);
  oval(chest,trim,.098,.451,.142,.031,.038,.007);
  oval(chest,shorts,.098,.459,.149,.018,.014,.004);
