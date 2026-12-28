@@ -233,7 +233,10 @@ export function createTape(rec){
     if(wh.victim===id){
      const other=ids.indexOf(wh.id),idx=(wh.frame*P+other)*S,base=(wh.frame*P+k)*S;
      p.impactSide=Math.sign(turn(M[idx]-M[base],M[idx+1]-M[base+1],M[base+2]/10000-Math.PI).x)||1;
-     p.stumble=ease(age/.15)*(1-ease((age-.19)/.55));
+     p.stumble=ease(age/.13)*(1-ease((age-.22)/.55));
+     // Lift the trailing boot over the defender and catch the weight on the other leg.
+     p.hurdle=(listOfSlides.has(wh.frame)?1:.38)*ease(age/.118)*(1-ease((age-.14)/.216));
+     p.catchStep=ease((age-.076)/.15)*(1-ease((age-.339)/.34));
      p.question=ease((age-.24)/.3)*(1-ease((age-.83)/.34))
     }else if(wh.id===id){
      p.protest=ease((age-.29)/.36)*(1-ease((age-.85)/.35));
@@ -332,7 +335,7 @@ export function createTape(rec){
       p.saveX=side.x;p.saveY=e.y;p.saveZ=side.z
      }
     }
-    if(e.type==='slide'&&dt>=-.29&&dt<.94){
+    if(e.type==='slide'&&dt>=-.47&&dt<.94){
      const stopped=wh?.id===id&&wh.cut===cut&&Math.abs(wh.time-e.time)<.025;
      const span=stopped?.91:.68;
      const recovery=ease((dt-.14)/(span-.14));
@@ -346,8 +349,13 @@ export function createTape(rec){
      p.fold=ease((dt-.13)/.24)*(1-ease((dt-span*.64)/(span*.36)))*free;
      const yaw0=M[a+2]/10000-Math.PI;
      const offset=clamp(Math.atan2(contact.x,contact.z)-p.leadLeg*.19,-1.56,1.56);
-     const rotate=ease((dt+.274)/.26)*fade;
-     p.yaw+=(wrap(yaw0-p.yaw)+offset)*rotate;
+     const rotate=ease((dt+.46)/.452)*fade;
+     // Reference the approach direction so crossing ±pi cannot reverse the turn.
+     const approach=(Math.max(0,e.frame-23)*P+k)*S;
+     const start=M[approach+2]/10000-Math.PI;
+     const yawEnd=yaw0+offset;
+     const rotateBy=dt<0?wrap(yawEnd-start)-wrap(p.yaw-start):wrap(yawEnd-p.yaw);
+     p.yaw+=rotateBy*rotate;
      p.look*=1-rotate;
      p.slideTurn=offset*rotate;
      if(dt>0)p.speed*=1-fade

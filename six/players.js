@@ -308,7 +308,10 @@ export function player(id,scene,inGoal){
   if(p.stumble){
    chest.rotation.x+=p.stumble*.38;
    chest.rotation.z+=p.stumble*p.impactSide*.24;
-   body.position.y-=.119*p.stumble;
+   body.position.y+=.093*p.hurdle-.164*p.catchStep;
+   body.position.x-=.098*p.catchStep*p.impactSide;
+   chest.rotation.x+=.17*p.catchStep;
+   chest.rotation.y-=.27*p.hurdle*p.impactSide;
    head.rotation.x+=.19*p.stumble
   }
   if(gather){
@@ -440,6 +443,14 @@ export function player(id,scene,inGoal){
     const w=supportHand*(1-dive);
     az=mix(az,side===diveSign?.18:-.38,w);
     ax=mix(ax,side*.199,w);ay=mix(ay,.1,w)
+   }
+   if(p.stumble){
+    const clipped=side===p.impactSide;
+    const step=clipped?p.hurdle:p.catchStep;
+    az=mix(az,clipped?-.275:.247,step);
+    ax=mix(ax,side*(clipped?.123:.21),step);
+    ay=mix(ay,clipped?.413:.104,step);
+    toe=mix(toe,clipped?.54:0,step)
    }
    if(p.slide){
     const extended=side===p.leadLeg,fold=p.fold||0;

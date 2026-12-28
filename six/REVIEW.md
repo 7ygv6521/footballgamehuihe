@@ -264,3 +264,17 @@
 
  - 17b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/9f7f00d4ca67a43999a3d00dd8b122ea52e5411b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d482cc07129b041cfea63a4df9671b1a84494f44/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52331521799)
  - 18 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/39453d0ae3d9ed25dac900dc8f2757f371f54a93) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/92966b0b4e8c7e61f412a9acff17e6a92b2621d9/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52332044293)
+
+## 第 19 轮
+
+338.25～338.45 秒滑铲后瞬间站直。
+
+加入撑地、屈膝、起身和被吹停时的慢起。首轮复拍 76.13 秒发现白 9 横向出脚时腿被身子遮没，第二版把髋部转向触点，同步换算局部鞋尖。
+
+三场各复看两版。5243 的 338.197～338.911 秒红 7 收腿，5232 的 75.96～76.6 秒白 9 横铲，5241 的 213.23 秒红 6 动作可辨。450.08 秒中柱字幕正常。
+
+复看后发现 275.25 秒红 9 转身过急。76 秒被铲的红 2 站得太稳。
+
+ - 18 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/39453d0ae3d9ed25dac900dc8f2757f371f54a93) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/92966b0b4e8c7e61f412a9acff17e6a92b2621d9/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52332044293)
+ - 19 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/3557974e8d30f67d0578ce673a94de11e67f936f) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/31398f60a2fd3b609f3ea4ad1de098ac4d06331e/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52332604966)
+ - 19b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/1eaea2bc2290d69978038d70e862e929c4402ed9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/01c72b273151b714adfdb4c255bd7dca1b747e1a/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52333176993)
