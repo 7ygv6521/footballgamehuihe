@@ -26,9 +26,14 @@ export function compile(record){
 }
 export function* prepare(record){
  const {squad:names,list:actions}=record,ids=Object.keys(names).map(Number);
- const shot=actions.find(a=>a.type==='shoot'),si=actions.indexOf(shot),hero=shot.actor;
- const goal=shot.scoreAfter[shot.side]>shot.score[shot.side];
- const keeper=hero>100?1:101,flip=shot.target[0]<52.5;
+ const shot=actions.find(a=>a.index===record.shot);
+ if(!shot)throw Error('Missing chosen finish '+record.shot);
+ const si=actions.indexOf(shot),hero=shot.actor;
+ const scoring=shot.scoreAfter.findIndex((v,i)=>v>shot.score[i]),goal=scoring>=0;
+ const keeper=shot.keepers?.[1-shot.side]||(hero>100?1:101),flip=(goal?scoring:shot.side)===1;
+ const caught=!goal&&(shot.outcome?shot.outcome==='saved'&&shot.caught===true:shot.next===keeper);
+ const result=goal?'goal':shot.actual===false?'duel':caught?'caught':shot.outcome==='saved'||shot.origin==='saved'?'parried':shot.outcome||'loose';
+ const resetPresent=goal&&actions.at(-1).index!==shot.index;
  const orient=a=>flip?[105-a[0],68-a[1]]:a.slice(0,2);
  // Stage the high camera opposite the finish so the near upright stays clear of the net.
  const view=goal?(orient(shot.ball)[1]>34?-1:1):(hero>100?1:-1);
@@ -55,7 +60,10 @@ export function* prepare(record){
   const st=clock,hit=clock+wind,end=clock+span;
   const part={a,st,hit,end,paths,carry,shoot,reset,span,longest};
   if(!carry){
-   const curve=a.curve.map(v=>[...orient(v),v[2]]);
+   // Preserve the resolved route of a deflection, miss or a lost header.
+   const physical=shoot&&!goal&&!caught;
+   const route=physical||!a.curve?[...a.samples.map(f=>f.ball),[...a.ball,a.height]]:a.curve;
+   const curve=route.map(v=>[...orient(v),v[2]]);
    const src=curve[0],dest=curve.at(-1),tap=curve[8];
    const yaw=atan2(tap[0]-src[0],tap[1]-src[1]);
    const strike={time:hit,id:a.actor,yaw,power:shoot?1:clamp(meters/33+.26,.48,.89)};
@@ -80,7 +88,7 @@ export function* prepare(record){
   p.runStart=parts[first].st;p.runEnd=parts[last].end
  }
  const attack=parts.find(p=>p.shoot),last=parts.at(-1),shotTime=attack.hit,goalTime=attack.end;
- const restartTime=goal?last.st:clock,stop=goal?last.end+.58:clock;
+ const restartTime=resetPresent?last.st:clock,stop=resetPresent?last.end+.58:clock;
  const goalPoint=[105,clamp(shot.height,.116,2.28),orient(shot.ball)[1]];
  const choose=t=>parts.find(p=>t<p.end||p.shoot&&t<restartTime)||last;
  const heroPos=attack.paths[hero].at(1);
@@ -157,7 +165,7 @@ export function* prepare(record){
    const cheer=goal&&live?(n===hero?smooth((t-goalTime-.48)/.72):friends.includes(n)?.94*smooth((t-goalTime-1.08-.64*friends.indexOf(n)-.049*(n%5))/.91):0):0;
    const look=clamp(atan2(sin(toward-yaw),cos(toward-yaw)),-.88,.88)*(1-cheer);
    const dribble=p.carry&&p.a.actor===n?smooth((t-p.runStart)/.29)*smooth((p.runEnd-t)/.33):0;
-   const hold=!goal&&n===keeper?smooth((t-goalTime+.32)/.27):0;
+   const hold=caught&&n===keeper?smooth((t-goalTime+.32)/.27):0;
    const saveZ=.526-.17*smooth((t-goalTime)/.34),saveY=.938+.16*smooth((t-goalTime)/.51);
    f.p[n]={x,z,hold,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),backstep:n===keeper?smooth((pt(7)[0]-pt(-7)[0]+.025)/.175):0,celebrationTime:max(0,t-goalTime)}
   }
@@ -217,7 +225,7 @@ export function* prepare(record){
  for(const p of parts){
   if(p.carry)continue;
   const start=boot(actor(p.a.actor,p.hit),.615),tr=p.trap;
-  const end=p.shoot?(goal?goalPoint:held(actor(keeper,p.end))):boot(actor(tr.id,p.end),.47,tr.side);
+  const end=p.shoot?(goal?goalPoint:caught?held(actor(keeper,p.end)):[p.dest[0],max(.112,p.dest[2]),p.dest[1]]):boot(actor(tr.id,p.end),.47,tr.side);
   const curve=arc(p.curve);
   p.flight=u=>{
    const w=u+(p.shoot?.04:.124)*u*(1-u),q=curve.at(w),v=lerp(start,end,w);
@@ -230,7 +238,7 @@ export function* prepare(record){
  function ballAt(t,players){
   const p=choose(t);
   if(t>=goalTime&&t<restartTime){
-   if(!goal)return held(players[keeper]);
+   if(!goal)return caught?held(players[keeper]):attack.flight(1);
    const d=t-goalTime;
    const depth=d<.126?d*18.5:2.331-1.12*(1-Math.exp(-(d-.126)*4.1));
    const fall=Math.sqrt((goalPoint[1]-.111)/4.9);
@@ -269,7 +277,7 @@ export function* prepare(record){
   return {t,p,ball:ballAt(t,p),focus,energy:act.stamina[focus]||95,clip}
  }
  const previous=parts[parts.indexOf(attack)-1];
- const start=previous.carry?max(.01,shotTime-1.45):max(.01,attack.st-.18);
+ const start=previous?.carry?max(.01,shotTime-1.45):max(.01,attack.st-.18);
  const chapters=[
   {name:'现场转播',from:0,to:goalTime+1,rate:1,index:0},
   {name:'进球庆祝',from:goalTime+1,to:restartTime-.02,rate:1,index:1},
@@ -277,14 +285,14 @@ export function* prepare(record){
   {name:'回放 · 射手身后',from:max(start,shotTime-1.13),to:goalTime+.59,rate:.58,index:3},
   {name:'回放 · 球门后方',from:max(.01,shotTime-.67),to:goalTime+.7,rate:.49,index:4},
   {name:'中圈开球',from:restartTime,to:stop,rate:1,index:5}
- ].filter(c=>goal||c.index!==1&&c.index!==5);
+ ].filter(c=>c.index===1?goal:c.index===5?resetPresent:true);
  let duration=0;
  for(let c of chapters){c.start=duration;duration+=(c.to-c.from)/c.rate;c.end=duration}
  function moment(time){
   const c=chapters.find(c=>time<c.end)||chapters.at(-1);
   return {...sample(c.from+(clamp(time,c.start,c.end)-c.start)*c.rate),index:c.index,chapter:c,clock:time}
  }
- const clip={chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
+ const clip={result,caught,scoring,chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
  return clip
 }
 
