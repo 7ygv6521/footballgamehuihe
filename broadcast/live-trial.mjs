@@ -30,7 +30,7 @@ for(const [i,a] of events.entries()){
   const b=events[i+1];
   if(a.next===a.look.id&&b?.actor===a.look.id&&!a.stoppage){
     add('controlledRead');
-    if(b.usedLook)add("usedPlan");
+    if(b.usedLook)add("usedPlan");else add(a.heldRead?"droppedAtSlot":"notSettled");
     if(a.look.action!==b.type)add("newDecision")
   }else add("discard")
  }
