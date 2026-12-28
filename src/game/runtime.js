@@ -1,4 +1,4 @@
-import {planReception,approachWindow,collectionAtTouch} from './continuous-reception.js';
+import {sizePassLead,planReception,approachWindow,followLanding,collectionAtTouch} from './continuous-reception.js';
 import {canTouch,syncTouch} from './continuous-touch.js';
 import {createStaff} from './coach/staff.js';
 import {startForm,settleForm} from './match-form.js';
@@ -985,6 +985,10 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
   event.v530SeriesId=attackSeries?.id??null;
   event.flightTarget = type === 'shoot' ? { x: goalX(side), y: eventTarget.y } : eventTarget;
   state.event = event;
+  if(continuousPitch&&type==='pass'&&result.receiver&&!result.restart&&!result.clearanceKind&&!result.secureOutlet){
+    v45PrepareTiming(event);
+    sizePassLead(event,v45Release(event),movementPerformance(result.receiver,'run',.5,.5,.5,0).playbackSpeed);
+  }
   if(type==='pass'||type==='shoot')prepareActualBallRoute(event);
   actor.reaction = `主动·${type}`;
   // duel：在球员开始移动前先记录"真实起始间距"。
@@ -1061,7 +1065,7 @@ function registerMotion(event,id,player,start,end,reason) {
 function prepareEventMotionStage0(event) {
   // Bake the verdict once, using planned positions. Rendering never rolls or changes possession.
   v45PrepareTiming(event);
-  if(continuousPitch)planReception(event,{movement:v45Movement,performance:v45Performance,nameOf,release:v45Release,lastSlot:isLastNormalSlot(state.actionsInRound)});
+  if(continuousPitch)planReception(event,{movement:v45Movement,willing:v434Willing,performance:v45Performance,nameOf,release:v45Release,lastSlot:isLastNormalSlot(state.actionsInRound)});
   resolveEvent(event);
   finalizeSpecialMoveOutcome(event);
   event.verdictPrepared=true;
@@ -2375,6 +2379,10 @@ function v45PointAtStage0(e,p,time){
  return pathPosition(m.presentationPath||m.path,Math.max(0,time-(m.startTime||0)),m.presentationSpeed||v45Performance(e,p).playbackSpeed);
 }
 function v45BallTime(e,point){
+ if(continuousPitch&&e.type==='pass'){
+  if(e.v434ReactionPhase==='rebound')return e.duration;
+  if(e.v434ReactionPhase==='landing')return v45Release(e)+e.ballRoute.duration;
+ }
  if(e.result.aerial&&dist(point,e.result.aerial.contactPoint)<.1)return v45Release(e);
  return v45Release(e)+e.ballRoute.duration*routeTimeAtT(e.ballRoute,closestOnRoute(point,e.ballRoute).t);
 }
@@ -2582,8 +2590,17 @@ function v46UncontrolledBall(e,time){
 // A deterministic matching chooses distinct final cells at an interrupted flight.
 // Each option is the reached cell or an earlier point on that player's own path.
 function v46FreezeAtPickupStage0(e,pickup){
- const players=teams.flat(),points=new Map(players.map(p=>[p,v45Movement(e,p)?.turnExecution?{...v45Movement(e,p).to}:samplePlayerMotion(e,p,pickup.time).point]));
+ const livePickup=continuousPitch&&e.type==='pass';
+ const players=teams.flat(),points=new Map(players.map(p=>[p,livePickup?v47GroundRoot(e,p,pickup.time):v45Movement(e,p)?.turnExecution?{...v45Movement(e,p).to}:samplePlayerMotion(e,p,pickup.time).point]));
  const visibleAtPickup=new Map(players.map(p=>[p,{...samplePlayerMotion(e,p,Math.max(0,pickup.time-.0001)).point}]));
+ const chosen=new Map();
+ if(livePickup){
+  // Overlapping grid addresses at the stop cannot invalidate a real touch.
+  for(const p of players)chosen.set(p,{...points.get(p)});
+  // The pickup is later than the original impact. Playback uses its own
+  // frozen roots, not the contact anchor from that earlier flight.
+  if(!e.v444LongPassBlocker)e.pitchContact=null;
+ }else{
  const options=new Map(players.map(p=>{
   const root=points.get(p),m=v45Movement(e,p),from=e.initialPositions.get(p),path=m?.path||[from];
   const reached=cellOf(root),limit=m?.maxSteps??v45Performance(e,p).maxSteps;
@@ -2594,9 +2611,10 @@ function v46FreezeAtPickupStage0(e,pickup){
  // The recipient keeps the cell which acquired the ball.
  const ownerMove=v45Movement(e,pickup.owner);
  if(false /* V4.23: owner stays at the control root */){const exits=[points.get(pickup.owner),playerPoint(pickup.owner),e.initialPositions.get(pickup.owner)];options.set(pickup.owner,exits);}else options.set(pickup.owner,[points.get(pickup.owner)]);
- const assignment=new Map(),chosen=new Map();
+ const assignment=new Map();
  function place(p,visited){for(const point of options.get(p)){const key=v45CellKey(cellOf(point));if(visited.has(key))continue;visited.add(key);const other=assignment.get(key);if(!other||place(other,visited)){assignment.set(key,p);chosen.set(p,point);return true;}}return false;}
  for(const p of [pickup.owner,...players.filter(p=>p!==pickup.owner)])if(!place(p,new Set()))return false;
+ }
  e.gridPickup=pickup;pickup.frozenRoots=new Map();
  for(const p of players){const from=visibleAtPickup.get(p),to={...chosen.get(p)};pickup.frozenRoots.set(p,{from:{...from},to});p.tx=to.x;p.ty=to.y;const m=v45Movement(e,p);if(m){m.interruptedAt=pickup.time;m.plannedTo=m.to;m.to={...to};}}
  e.duration=pickup.time+.08;e.timeline.total=e.duration;e.timeline.interruptedAt=pickup.time;e.timeline.config.recover=Math.max(0,e.duration-e.impactTime);
@@ -2671,6 +2689,7 @@ function prepareEventMotionStage6(e){
  e.trace.tackleTrigger=e.tackleTrigger?{...e.tackleTrigger,defender:nameOf(e.tackleTrigger.defender)}:null;
  v410PlanTeamMovement(e);
  if(e.motion.owner||e.result.outcome==='goal'||e.result.outcome==='aerial_pending'||e.rules?.verdict)return;
+ if(continuousPitch)followLanding(e,{movement:v45Movement,pointAt:v45PointAt});
  // Whole-cell ownership starts only when the actual moved ball has settled.
  const tail=e.v4UncontactedIncoming?.duration??(e.ballAfter||[]).reduce((n,leg)=>n+leg.duration,0);
  const at=e.ballFlight?(e.v4UncontactedIncoming?e.releaseTime+tail:e.impactTime+tail):e.quickContact?e.impactTime+.08:e.duration;
@@ -2678,6 +2697,7 @@ function prepareEventMotionStage6(e){
  for(let current=time;current<=e.duration+.0001;current=Math.min(e.duration,current+.012)){
   const point=v46UncontrolledBall(e,current);
   if(point&&(point.z||0)<=.08){const occupants=teams.flat().filter(p=>{
+   if(continuousPitch&&e.type==='pass'&&e.result.receiveFailure&&nameOf(p)===e.result.receiveQuality?.player)return false;
    const q=v47GroundRoot(e,p,current);
    if(continuousPitch&&e.type==='pass')return Math.hypot((point.x-q.x)*105/FIELD_L,(point.y-q.y)*68/FIELD_W)<=(isGoalkeeper(p)?1.58:1.03);
    return v46CellEqual(q,point);
@@ -2897,9 +2917,12 @@ function v413SettleContact(e){
 }
 
 const v413Point=v45PointAtStage0;
-function v45PointAtStage1(e,p,time){const m=v45Movement(e,p);if(!m?.segments)return v413Point(e,p,time);let point=m.from;for(const segment of m.segments){if(time<segment.startTime)return point;const seconds=Math.max(0,segment.seconds||0),elapsed=Math.min(seconds,Math.max(0,time-segment.startTime)),curve=segment.path===m.path?m.presentationCurve:null;point=seconds<=.0001?segment.path.at(-1):curve?sampleSmoothPath(curve,curve.length*elapsed/seconds):pathPosition(segment.path,elapsed,pathLength(segment.path)/seconds);if(time<segment.startTime+seconds)return point;}return point;}
+function v45PointAtStage1(e,p,time){const m=v45Movement(e,p);
+ const run=m?.landingRun;
+ if(run&&time>=run.start)return motionLerp(run.from,run.to,clamp((time-run.start)/(run.arrival-run.start),0,1));
+ if(!m?.segments)return v413Point(e,p,time);let point=m.from;for(const segment of m.segments){if(time<segment.startTime)return point;const seconds=Math.max(0,segment.seconds||0),elapsed=Math.min(seconds,Math.max(0,time-segment.startTime)),curve=segment.path===m.path?m.presentationCurve:null;point=seconds<=.0001?segment.path.at(-1):curve?sampleSmoothPath(curve,curve.length*elapsed/seconds):pathPosition(segment.path,elapsed,pathLength(segment.path)/seconds);if(time<segment.startTime+seconds)return point;}return point;}
 const v413Sample=samplePlayerMotionStage9;
-function samplePlayerMotionStage10(e,p,time){const sample=v413Sample(e,p,time),m=v45Movement(e,p),responseEnd=e.v437Collection?.owner===p?e.v437Collection.at:e.impactTime,responseBeforeContact=!!m?.path?.length&&!m.ordinaryOffBall&&p!==e.actor&&e.ballFlight&&time<responseEnd;if((m?.segments||responseBeforeContact)&&!(e.gridPickup&&time>=e.gridPickup.time)){const point=v45PointAt(e,p,time),next=v45PointAt(e,p,time+.012),moving=dist(point,next)>.01;sample.point=point;if(!moving||!sample.clip){sample.pose=quickLoosePose(moving,false,false);sample.activeAnimation=moving?2:null;sample.clip=null;}sample.direction=chooseMotionDirection({type:moving?'move':'observe',player:point,movement:moving?{from:point,to:next}:null,target:e.end,fallback:{x:attackDir(p.side),y:0}});sample.screenDirection=projectWorldDirection(project,point,sample.direction);}return sample;}
+function samplePlayerMotionStage10(e,p,time){const sample=v413Sample(e,p,time),m=v45Movement(e,p),responseEnd=e.v437Collection?.owner===p?e.v437Collection.at:e.impactTime,responseBeforeContact=!!m?.path?.length&&!m.ordinaryOffBall&&p!==e.actor&&e.ballFlight&&time<responseEnd;if((m?.segments||responseBeforeContact||m?.landingRun&&time>=m.landingRun.start)&&!(e.gridPickup&&time>=e.gridPickup.time)){const point=v45PointAt(e,p,time),next=v45PointAt(e,p,time+.012),moving=dist(point,next)>.01;sample.point=point;if(!moving||!sample.clip){sample.pose=quickLoosePose(moving,false,false);sample.activeAnimation=moving?2:null;sample.clip=null;}sample.direction=chooseMotionDirection({type:moving?'move':'observe',player:point,movement:moving?{from:point,to:next}:null,target:e.end,fallback:{x:attackDir(p.side),y:0}});sample.screenDirection=projectWorldDirection(project,point,sample.direction);}return sample;}
 const v413Export=playerExportSnapshotStage0;
 function playerExportSnapshotStage1(p){return {...v413Export(p),stun:{active:false,untilRound:p.stunUntilRound||0,reason:p.stunReason||null,cell:p.stunCell||null}};}
 
@@ -3929,6 +3952,10 @@ const v434HUD=drawHUDStage1;
 
 function v434ReactionRoot(e,p,time){return e.type==='scramble'?{...playerPoint(p)}:v45PointAt(e,p,time);}
 function v434Willing(e,p,phase='flight'){
+ if(continuousPitch&&phase==='aerial'){
+  const intent=e.result.aerial?.approach?.[v416PlayerId(p)]?.intent;
+  if(intent)return intent;
+ }
  // A goalkeeper's ordinary save/catch duty is independent from outfield pressing preference.
  // Position, height, penalty-area and ball-route qualification remain in v434Eligible.
  if(e.type==='shoot'&&p.side!==e.side&&isGoalkeeper(p)&&['flight','claim'].includes(phase)){
@@ -3969,6 +3996,10 @@ function v434Eligible(e,p,point,time,phase='flight',maxHeight=null){
  if(isGoalkeeper(p)&&!inGridPenaltyArea(p.side,point))return false;
  const root=v434ReactionRoot(e,p,time);
  if(continuousPitch&&e.type!=='scramble'){
+  if(e.type==='pass'&&phase==='rebound'){
+   if(e.result.receiveFailure&&nameOf(p)===e.result.receiveQuality?.player)return false;
+   if(e.trace.landingRuns&&Math.hypot((point.x-root.x)*105/FIELD_L,(point.y-root.y)*68/FIELD_W)>(isGoalkeeper(p)?1.58:1.03))return false;
+  }
   if(!canTouch(e,p,point,root,time,phase,isGoalkeeper(p)))return false;
  }else if(!neighbouringBall(root,point))return false;
  if(e.type==='shoot'&&p.side!==e.side&&isGoalkeeper(p)&&['flight','claim'].includes(phase)&&
@@ -4038,7 +4069,10 @@ const v434PrepareMotion=prepareEventMotionStage13;function prepareEventMotionSta
  const point={...(e.result.landing||e.end),z:0};if(point.x<0||point.x>116.052631578947||point.y<0||point.y>80.3636363636364)return;
  const candidates=teams.flat().filter(p=>v434Eligible(e,p,point,e.duration,'rebound'));
  if(!candidates.length)return;e.v434ReactionPhase='rebound';const contest=resolveContest(candidates,point,'CLAIM',e.side,0);e.v434ReactionPhase=null;if(!contest.winner)return;
- const winner=contest.winner;v46FreezeAtPickup(e,{owner:winner,point,time:e.duration,cushion:.08,settleTimes:new Map(),cause:'eight-neighbour-rebound',frozenRoots:new Map()});e.motion.owner=winner;e.result.retentionMode='stay';if(e.type==='scramble'){e.result.winner=winner;e.result.outcome='won';}else if(e.type==='pass'){e.result.outcome=winner.side===e.side?'complete':'intercept';e.result.winner=winner.side===e.side?winner:null;e.result.intercepter=winner.side!==e.side?winner:null;}v422HoldKeeper(e);
+ const winner=contest.winner;
+ const frozen=v46FreezeAtPickup(e,{owner:winner,point,time:e.duration,cushion:.08,settleTimes:new Map(),cause:'eight-neighbour-rebound',frozenRoots:new Map()});
+ if(continuousPitch&&e.type==='pass'&&!frozen)return;
+ e.motion.owner=winner;e.result.retentionMode='stay';if(e.type==='scramble'){e.result.winner=winner;e.result.outcome='won';}else if(e.type==='pass'){e.result.outcome=winner.side===e.side?'complete':'intercept';e.result.winner=winner.side===e.side?winner:null;e.result.intercepter=winner.side!==e.side?winner:null;}v422HoldKeeper(e);
 }
 
 const v434ContactAnchor=ballContactAnchorStage0;function ballContactAnchorStage1(p,point){const e=state.event;if(e?.initialPositions&&['pass','shoot','scramble'].includes(e.type)){const time=e.ballRoute?v45BallTime(e,point):0,root=v434ReactionRoot(e,p,time);if(neighbouringBall(root,point))return {...root};}return v434ContactAnchor(p,point);}
@@ -4105,7 +4139,7 @@ function v437BakeCollection(e,owner,point,at){
   if(e.trace.teamMovement){e.trace.teamMovement.postContactSide=owner.side;e.trace.teamMovement.postContactBall={...point};}
  }
  const root=liveReception&&!e.gridPickup?v434ReactionRoot(e,owner,at):{...playerPoint(owner)};
- let collection=(liveReception&&collectionAtTouch(e,owner,point,at,v434ReactionRoot,canTouch))||v437CollectRoot(owner,root,point),collectionPath=null;
+ let collection=(liveReception&&collectionAtTouch(e,owner,point))||v437CollectRoot(owner,root,point),collectionPath=null;
  if(!collection.reachable&&!liveReception){
   const m=v45Movement(e,owner),spent=m?.pathSteps||0;
   const allowance=Math.min(v45Performance(e,owner,'run').maxSteps,m?.maxSteps??Infinity);
@@ -4307,7 +4341,7 @@ function prepareEventMotionStage16(e){
   for(const p of teams.flat()){
    if(p===e.motion.owner||p===e.v437Collection?.owner||p===e.v422KeeperHold?.player||p===e.v423LooseHold?.owner||contactSet.has(p))continue;
    const m=v45Movement(e,p);
-   if(!m||m.ordinaryOffBall||m.segments||!m.path?.length)continue;
+   if(!m||m.ordinaryOffBall||m.segments||m.landingRun||!m.path?.length)continue;
    const endTarget={x:p.tx,y:p.ty},shownEnd=v45PointAt(e,p,e.duration);
    if(dist(shownEnd,endTarget)<=.04)continue;
    const reachTimes=(e.trace?.reachability||[]).filter(r=>r.eligible&&r.player===m.player&&Number.isFinite(r.contactTime)).map(r=>r.contactTime);
