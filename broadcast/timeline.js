@@ -141,6 +141,30 @@ export function compile(record){
    f.p[n]={x,z,hold,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),retreat:n===keeper&&pt(7)[0]>pt(-7)[0]+.05,celebrationTime:max(0,t-goalTime)}
   }
  }
+ // Lock each stance to its own pitch-space contact. Resolve it once on the
+ // sampled track, independent of playback speed, seeks and camera order.
+ const cut=Math.round(restartTime*hz);
+ for(const n of ids)if(n%100!==1)for(const s of [-1,1]){
+  let anchor=null;
+  for(let j=0;j<frames.length;j++){
+   const p=frames[j].p[n],phase=p.phase+(s>0?.5:0),cycle=Math.floor(phase);
+   const u=phase-cycle,run=clamp(p.speed/6.8),support=.58-.35*run;
+   if(j===cut)anchor=null;
+   if(u>support||p.speed<.85)continue;
+   if(!anchor||anchor.cycle!==cycle){
+    const target=cycle+support*.5-(s>0?.5:0);
+    let k=j;const lo=j<cut?0:cut,hi=j<cut?cut-1:endTick;
+    while(k>lo&&frames[k].p[n].phase>target&&k>j-20)k--;
+    while(k<hi&&frames[k].p[n].phase<target&&k<j+20)k++;
+    const q=frames[k].p[n];
+    anchor={cycle,x:q.x+s*.107*cos(q.yaw),z:q.z-s*.107*sin(q.yaw),yaw:q.yaw}
+   }
+   const w=smooth((p.speed-.85)/.62)*smooth(u/.039)*smooth((support-u)/.041);
+   const dx=anchor.x-p.x,dz=anchor.z-p.z;
+   const a=dx*cos(p.yaw)-dz*sin(p.yaw),b=dx*sin(p.yaw)+dz*cos(p.yaw);
+   p[s<0?'leftPlant':'rightPlant']={x:clamp(a,-.24,.24),z:clamp(b,-.48,.48),turn:clamp(angle(p.yaw,anchor.yaw,1)-p.yaw,-.42,.42),weight:w}
+  }
+ }
  const held=k=>[k.x-k.saveZ,k.saveY,k.z];
  const actor=(n,t)=>frames[Math.round(t*hz)].p[n];
  for(const p of parts){
@@ -183,7 +207,12 @@ export function compile(record){
   const u=b.t===restartTime?0:q-j;
   for(const n of ids){
    const x=a.p[n],y=b.p[n],v=p[n]={hit:x.hit,trap:x.trap,diveSign,retreat:x.retreat};
-   for(const k of channels)v[k]=mix(x[k],y[k],u)
+   for(const k of channels)v[k]=mix(x[k],y[k],u);
+   for(const key of ['leftPlant','rightPlant']){
+    const c=x[key],d=y[key];if(!c&&!d)continue;
+    const lo=c||d,hi=d||c;
+    v[key]={x:mix(lo.x,hi.x,u),z:mix(lo.z,hi.z,u),turn:mix(lo.turn,hi.turn,u),weight:mix(c?.weight||0,d?.weight||0,u)}
+   }
   }
   const part=choose(t),act=part.a,focus=part.trap&&t>mix(part.hit,part.end,.47)?act.next:act.actor;
   return {t,p,ball:ballAt(t,p),focus,energy:act.stamina[focus]||95,clip}
