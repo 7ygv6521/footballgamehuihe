@@ -4,7 +4,7 @@ on:
     branches: ['demo/broadcast-3d-reel']
     paths: ['.github/workflows/arena-reel.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   studio:
     runs-on: ubuntu-latest
@@ -20,5 +20,19 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Inspect unmodified matches
-        run: SCOUT=yes node broadcast/reel.mjs
+      - name: Capture chosen sequences with original engine
+        run: |
+          mkdir -p qa
+          export PICKS='[{"seed":26,"begin":98,"shot":103,"end":105,"title":"边路套上"},{"seed":22,"begin":172,"shot":179,"end":181,"title":"禁区前的短传"},{"seed":36,"begin":86,"shot":89,"end":89,"title":"门将的考验"},{"seed":23,"begin":93,"shot":99,"end":101,"title":"下底传中"},{"seed":21,"begin":69,"shot":73,"end":75,"title":"中场转移"},{"seed":30,"begin":157,"shot":161,"end":163,"title":"斜传抢点"},{"seed":27,"begin":86,"shot":90,"end":90,"title":"长传单刀"}]'
+          node broadcast/reel.mjs
+          cp broadcast/reel-*.json qa/
+      - name: Store isolated review files
+        if: always()
+        run: |
+          if ! test -d qa; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f --sparse qa
+          git commit -m 'Review broadcast reel'
+          git push origin HEAD:refs/heads/review/reel-$GITHUB_SHA
+          echo QA $(git rev-parse HEAD)
