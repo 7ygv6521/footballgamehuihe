@@ -21,7 +21,7 @@ button,select{border:0}
 #stage:fullscreen #picture{width:min(100vw,177.778vh);container-type:inline-size}
 #pitch{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
 #glass{position:absolute;inset:0;background:linear-gradient(#040e1d26,transparent 17%,transparent 76%,#02091932);pointer-events:none}
-#score,#station,#focus,#map,#goal,#target,#detail{position:absolute;pointer-events:none}
+#score,#station,#focus,#map,#goal,#detail{position:absolute;pointer-events:none}
 #score,#focus,#goal{display:flex;align-items:center;background:var(--ink);border-radius:.26cqw;overflow:hidden;box-shadow:0 .35cqw 1cqw #0003}
 #score{left:3.2%;top:5%;height:3.36cqw;font-size:1.47cqw;letter-spacing:.045em}
 #minute,#result,#goalScore,#goalTag{height:100%;display:grid;place-items:center;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -45,7 +45,7 @@ svg{fill:currentColor;display:block;width:1.38em;height:1.38em}
 #who{font-size:1.5cqw;line-height:1.24}
 #event{display:block;font-size:.98cqw;color:#bfd7e8;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:16cqw;margin-top:.16cqw}
 #map{left:50%;transform:translateX(-50%);width:16cqw;height:auto;opacity:.91}
-#target{width:1.18cqw;height:.86cqw;background:var(--mint);clip-path:polygon(0 0,100% 0,50% 100%);transform:translate(-50%,-100%)}
+
 #goal{left:50%;transform:translateX(-50%);height:5.2cqw;white-space:nowrap;gap:1.25cqw;font-size:1.76cqw}
 #goal .badge{width:2.52cqw;height:3cqw}
 #goalTag{background:var(--mint);padding:0 1.5cqw;font:900 italic 1.78cqw Arial}
@@ -125,7 +125,7 @@ svg{fill:currentColor;display:block;width:1.38em;height:1.38em}
 <span class="club away" title="海港城">HBC<svg class="badge"><use href="#shield"/></svg></span></div>
 <div id="detail" hidden></div>
 <div id="station">V6.0 <b>TV</b><small><i id="lamp"></i><span id="status">整场转播</span></small></div>
-<div id="target" hidden></div>
+
 <canvas id="map" width="352" height="234" aria-label="双方球员位置"></canvas>
 <div id="focus"><svg class="badge"><use href="#shield"/></svg><span id="number"></span><div id="who"><span id="name"></span><span id="event"></span><i id="energy"></i></div></div>
 <div id="goal" hidden><span id="goalTag">GOAL</span><svg class="badge"><use href="#shield"/></svg><div id="goalBy"><span id="scorer"></span><small id="team"></small></div><span id="goalScore"></span></div>

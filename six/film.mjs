@@ -14,6 +14,16 @@ try{
    await page.waitForFunction(()=>!!window.liveTest,null,{timeout:120000});
    fixture=n+'-'+seed
   }
+  // Include the composited player interface as well as the WebGL sequence.
+  if(name.startsWith("ui")){
+   await page.evaluate(async t=>{
+    liveTest.renderer.setSize(1280,720,false);
+    liveTest.seek(t);
+    await document.fonts.ready;
+   },start);
+   await page.screenshot({path:dir+'/'+name+'.jpg',quality:94});
+   continue
+  }
   const grid=await page.evaluate(({start,hz,count,actor,zoom,cols})=>{
    const l=liveTest,r=l.renderer,el=r.domElement;
    for(const li of l.scene.children) if(li.isDirectionalLight&&li.castShadow){li.shadow.mapSize.set(1024,1024);li.shadow.map?.dispose();li.shadow.map=null}

@@ -79,7 +79,7 @@ function follow(clip){
   const cz=z+(34-z)*(.17*box+(1-.17*box)*(.13+.18*flank))+.88*far;
   const cy=.78+Math.min(2.45,Math.max(0,high-.35))*.42;
   const ax=52.5+(cx-52.5)*(replay?.75:.57+.11*close);
-  const ay=replay?11.8+close*6:23.8-2.15*box+close*5.8;
+  const ay=replay?11.8+close*6:23.8-2.15*box+close*5.8+5.3*far;
   const az=replay?76+7*close:79+9*close;
   cam.position.set(ax,ay,az);
   cam.lookAt(cx,cy,cz);
@@ -261,8 +261,9 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   marker.visible=!!owner&&!goal&&!replay&&!params.has('clean')&&Math.hypot(owner.x-bx,owner.z-bz)<2.4;
   if(marker.visible){
    marker.quaternion.copy(cam.quaternion);
-   marker.position.set(owner.x,2.36,owner.z);
-   marker.scale.setScalar(clamp(cam.position.distanceTo(marker.position)/57,.8,1.25));
+   marker.position.set(owner.x,2.42,owner.z);
+   marker.children[1].material.color.set(f.own>100?0xff756b:0x93f5ff);
+   marker.scale.setScalar(clamp(cam.position.distanceTo(marker.position)/57,.95,1.45));
   }
   ball.rotation.set(bz/.112,0,-bx/.112,'XZY');
   patch(count++,bx,bz,.49+.16*Math.min(2,by));
@@ -280,7 +281,7 @@ function mount(clip){
  const shots=clip.markers.map(m=>({...m,finish:m.finish??m.time+.55})).sort((a,b)=>a.time-b.time);
  const goals=shots.filter(m=>m.goal),viewport=$('stage');
  let t=0,paused=test,speed=1,replay=null,last=performance.now(),hide,selected=null;
- const target=$('target'),bar=$('seek');
+ const bar=$('seek');
  const list=()=>$('kind').value==='shot'?shots:goals;
  const locate=m=>Math.max(0,m.time-5.4);
  function show(){
@@ -354,7 +355,6 @@ function mount(clip){
   $('goal').hidden=!g;
   $('map').hidden=!!g;
   $('focus').hidden=!!g||!q;
-  target.hidden=true;
   if(g){
    put('goalScore',g.result);put('team',(g.red?'海港城':'海湾联')+'   ·   '+g.minute+'′');
    put('scorer',!g.ownGoal&&g.actor?g.actor%100+'  '+clip.names[g.actor]:'乌龙球');
@@ -366,10 +366,7 @@ function mount(clip){
     put('name',clip.names[index]??'');
     put('event',f.label||'');$('energy').style.transform='scaleX('+q.energy+')';
     $('focus').classList.toggle('red',red);badges[0].classList.toggle('red',red);
-    const pos=V(q.x,2.13,q.z).project(rig.cam);
-    if(Math.abs(pos.x)<.98&&Math.abs(pos.y)<.95&&pos.z<1){
-     target.style.left=(1+pos.x)*50+'%';target.style.top=(1-pos.y)*50+'%';target.hidden=false
-    }
+
    }
   }
   bar.value=t;$('progress').style.setProperty('--at',t/duration*100+'%');
