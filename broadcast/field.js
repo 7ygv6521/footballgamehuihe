@@ -102,6 +102,15 @@ export function stadium(scene){
  const adtex=ad(),fansH=fans(true),fansA=fans(false),banner=canvas(2048,124),bg=banner.getContext('2d');
  bg.fillStyle='#931b2c';bg.fillRect(0,0,2048,124);bg.fillStyle='#ffecdb';bg.font='900 76px Arial';bg.textAlign='center';bg.fillText('★   HARBOUR  CITY   •   EST.  1984   ★',1024,92);
  const ban=texture(banner,true);
+ function flagMap(color,reverse){
+  const flag=canvas(256,156),ctx=flag.getContext('2d');
+  ctx.fillStyle=color;ctx.fillRect(0,0,256,156);
+  ctx.fillStyle=reverse?'#c92532':'#fff3eb';
+  ctx.fillRect(0,10,256,7);ctx.fillRect(0,139,256,7);
+  ctx.font='900 82px Arial';ctx.textAlign='center';ctx.fillText('★',128,105);
+  return texture(flag)
+ }
+ const pennants=[flagMap('#c91e32'),flagMap('#fff4ea',true),flagMap('#287ac9')];
  // Tiered terraces in an octagonal bowl. Every stand is built in local metres.
  const outline=[[-2,-9],[107,-9],[115,-1],[115,69],[107,77],[-2,77],[-10,69],[-10,-1]];
  for(let i=0;i<8;i++){
@@ -144,7 +153,7 @@ export function stadium(scene){
     let x=mid+2+rnd()*4,z=3+rnd()*5,h=2+z*.51;
     pole(p(x,h,z),p(x,h+2.55,z),.022,0x444455);
     const a=p(x,h+2.5,z),b=p(x+2,h+2.5,z);
-    const flag=new T.Mesh(new T.PlaneGeometry(2,1.22,9,2),new T.MeshBasicMaterial({color:seats===fansA?0x49a6de:(j%2?0xf03236:0xffede5),side:T.DoubleSide}));
+    const flag=new T.Mesh(new T.PlaneGeometry(2,1.22,9,2),new T.MeshBasicMaterial({map:pennants[seats===fansA?2:j%2],side:T.DoubleSide}));
     flag.position.set((a[0]+b[0])/2,h+1.92,(a[2]+b[2])/2);flag.rotation.y=-Math.atan2(dz,dx);scene.add(flag);flags.push(flag)
    }
   }
