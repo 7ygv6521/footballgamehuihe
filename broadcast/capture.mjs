@@ -1,4 +1,5 @@
 // Run the maintained headless friendly. Never edit player positions or force an outcome.
+import {sampleBallRoute} from '../src/game/ball-routes.js';
 import {createGame} from '../src/game/runtime.js';
 import {writeFileSync} from 'node:fs';
 const round=x=>+x.toFixed(3);
@@ -59,6 +60,14 @@ const game = createGame({
   a.path=e.ballRoute?{keys:Object.keys(e.ballRoute),type:e.ballRoute.kind,arc:e.ballRoute.arc,height:e.ballRoute.height}:null;
   a.time=state.round;
   a.stamina=Object.fromEntries(game.teams.flat().map(p=>[key(p),Math.round(p.currentStamina??100)]));
+  if(i>=115&&i<=122){
+    a.samples=[];
+    a.curve=e.ballRoute?Array.from({length:61},(_,j)=>{let p=sampleBallRoute(e.ballRoute,j/60);return [...pt(p),round(p.z||0)]}):null;
+    for(let j=0;j<24;j++){
+      e.elapsed=e.duration*j/24;game.updateEventMotion(e);
+      a.samples.push({players:pose(),ball:[...pt(state.ball),round(state.ballZ||0)]})
+    }
+  }
   e.elapsed=e.duration;game.updateEventMotion(e);
   a.ball=pt(state.ball);a.height=state.ballZ||0;a.end=pose();
   game.finishEvent();
@@ -66,7 +75,7 @@ const game = createGame({
   if(scored&&i>=scored+2){
     const list=events.slice(-13);
     const squad=Object.fromEntries(game.teams.flat().map(p=>[key(p),p.displayName||p.name||p.num]));
-    if(process.env.PICK===seed+'-'+scored){writeFileSync('broadcast/shot-'+seed+'.json',JSON.stringify({seed,scored,squad,list}));return;};
+    if((process.env.PICK||'13-120')===seed+'-'+scored){writeFileSync('broadcast/shot-'+seed+'.json',JSON.stringify({seed,scored,squad,list:list.slice(-8)}));return;};
     if(!process.env.PICK)console.log('PLAY',seed+'-'+scored,list.slice(-10).map(u=>u.actor+u.type.slice(0,2)+'('+u.start.map(Math.round)+'>'+u.ball.map(Math.round)+')').join(' '));
     scored=0;
   }
@@ -74,4 +83,4 @@ const game = createGame({
  }
 }
 if(process.env.PICK)play(+process.env.PICK.split('-')[0]);
-else for(let i=11;i<=18;i++)play(i);
+else play(13);
