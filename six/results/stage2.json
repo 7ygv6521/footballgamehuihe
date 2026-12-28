@@ -1,0 +1,10 @@
+{
+  "seeds": 20,
+  "open": 20,
+  "pass": 20,
+  "shoot": 20,
+  "firstTouch": 40,
+  "maxLead": 0.7596795467903092,
+  "cancelled": 20,
+  "ok": true
+}
