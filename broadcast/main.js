@@ -1,3 +1,4 @@
+import {createSound} from './sound.js';
 import * as T from 'three';
 import {stadium,canvas,texture} from './field.js';
 import {player} from './players.js';
@@ -76,9 +77,12 @@ const dummy=new T.Object3D();dummy.rotation.x=-Math.PI/2;
 function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);dummy.updateMatrix();shadow.setMatrixAt(i,dummy.matrix)}
 // The broadcast head follows a symmetric time filter, independent of frame rate and scrubbing.
 const track=[],spins=[],roster=new Map();
-const state={at:0,paused:test,speed:1,index:0,cycle:!query.has('loop')};
+const audio=createSound();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.suspend()});
+const state={audio,at:0,paused:test,speed:1,index:0,cycle:!query.has('loop')};
 let ui,players;
 function select(index){
+ audio.suspend();
  const r=reel[index];
  const clip=state.clip=compile(r);
  const shooter=clip.sample(clip.shotTime).p[clip.hero];
@@ -203,6 +207,7 @@ function render(){
  renderer.render(scene,cam);
  if(close){renderer.setRenderTarget(null);lens.uniforms.focus.value=lensDistance;renderer.render(quad,ortho)}
  const a=f.p[f.focus],pt=V(a.x,2.17,a.z).project(cam);
+ audio.update(f,state.paused,state.speed);
  overlay(f,[(pt.x+1)*960,(1-pt.y)*540]);ui?.(f);
  $('waiting').hidden=true;
  return f
