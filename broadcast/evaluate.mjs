@@ -51,6 +51,15 @@ export async function evaluate(dir,records){
      if(ch.index===5&&j===0&&hypot(f.ball[0]-52.5,f.ball[2]-34)>.15)bad('kickoffBall');
      if(ch.index===5&&j===0&&hypot(f.p[f.focus].x-52.5,f.p[f.focus].z-34)>1)bad('kickoffActor');
      if(!Number.isFinite(b.x+b.y+b.z+cam.fov))throw Error('invalid projection');
+     if(ch.index>=2&&ch.index<=4){
+      peak('maxLens',cam.fov);
+      if(cam.fov>72)bad('wide');
+      const c=cam.position,v=V(...f.ball).sub(c),stop=1-.11/v.length();
+      for(const z of [30.34,37.66]){
+       const frac=clamp(((105-c.x)*v.x+(z-c.z)*v.z)/max(.001,v.x*v.x+v.z*v.z),0,stop);
+       if(c.y+frac*v.y<2.5&&hypot(c.x+frac*v.x-105,c.z+frac*v.z-z)<.064)bad('post')
+      }
+     }
      if(ch.index!==1){
       if(abs(b.x)>1||abs(b.y)>1||abs(b.z)>1)bad('off'+ch.index);
       if(abs(b.x)>.95||abs(b.y)>.93||abs(b.z)>1)bad('edge'+ch.index);
