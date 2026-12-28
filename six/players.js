@@ -516,9 +516,24 @@ export function player(id,scene,inGoal){
     ay=mix(ay,max(.096,c.y/size-.008),w);turn=mix(turn,angle,w);toe=mix(toe,-.025,w)
    }
    // Knee pole in front of the thigh, with the ankle held in ground space during stance.
+   const legRoll=keeper?smooth((dive-.31)/.61):dive;
    delta.set(ax,ay-body.position.y,az);
    q.setFromEuler(body.rotation).invert();
-   delta.applyQuaternion(q.clone().slerp(new T.Quaternion(),dive));delta.x-=side*.092;
+   if(keeper&&dive){
+    // Limit the heel and toe in world space after rotating a diving leg.
+    // During a low block keep the studs planted and bend at the knee.
+    const frame=new T.Quaternion().slerp(body.quaternion,legRoll);
+    const boot=frame.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(toe,side*.09+turn,0)));
+    delta.applyQuaternion(frame);
+    const low=Math.min(...[-.05,.155].map(z=>V(0,-.087,z).applyQuaternion(boot).y));
+    const minY=max(.056,-low+.009)-body.position.y;
+    if(delta.y<minY){
+     delta.y=minY;
+     delta.z+=.115*(1-legRoll)*(side===diveSign?-1:1)
+    }
+    delta.applyQuaternion(q)
+   }else delta.applyQuaternion(q.clone().slerp(new T.Quaternion(),legRoll));
+   delta.x-=side*.092;
    const d=clamp(delta.length(),.13,.872);dir.copy(delta).normalize();
    const along=(.439*.439-.434*.434+d*d)/(2*d);
    axis.set(0,0,1).addScaledVector(dir,-dir.z).normalize();
@@ -527,7 +542,7 @@ export function player(id,scene,inGoal){
    delta.copy(dir).multiplyScalar(d).addScaledVector(knee,-.439).normalize();
    shin.quaternion.setFromUnitVectors(down,delta).premultiply(q.copy(thigh.quaternion).invert());
    q.copy(thigh.quaternion).multiply(shin.quaternion);
-   q.premultiply(body.quaternion.clone().slerp(new T.Quaternion(),dive));
+   q.premultiply(body.quaternion.clone().slerp(new T.Quaternion(),legRoll));
    foot.rotation.set(toe,side*.09+turn,0);foot.quaternion.premultiply(q.invert())
   }
   for(const {side,upper,fore,hand} of arms){

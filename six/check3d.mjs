@@ -45,6 +45,23 @@ for(const opts of tests){
   if(!worst[tag]||worst[tag][0]<d)worst[tag]=[+d.toFixed(3),seed,e.time,e.id,e.y,p.contact||[p.saveX,p.saveY,p.saveZ]]
  }
 }
+// The hand can reach the ball even when the boots disappear. Test the
+// actual skeleton on both sides of contact, including landing and recovery.
+for(const [n,seed,time,id] of [[1,5261,15.52,1],[2,5262,186.72,1],[3,5253,418.8,1],[1,5251,268.44,101]]){
+ const c=createTape(record(seed,fixtures[n-1])),obj=player(id,scene,true);
+ let lowest=1,when;
+ for(let i=-13;i<=39;i++){
+  const t=time+i*.02,p=c.sample(t).p[id];
+  if(!p.dive)continue;
+  obj.pose(p,t);obj.root.updateMatrixWorld(true);
+  for(const l of obj.legs)for(const z of [-.05,.155]){
+    const y=l.foot.localToWorld(v(0,-.087,z)).y;
+    if(y<lowest){lowest=y;when=t}
+  }
+ }
+ console.log('STUDS',seed,time,lowest,when);
+ assert(when&&lowest>-.019,'boot through turf '+seed+' '+lowest);
+}
 let quality={};
 for(const [tag,row] of Object.entries(hits)){
  row.sort((a,b)=>a-b);quality[tag]=[row.length,...[.5,.95,.99,1].map(q=>+row[Math.floor((row.length-1)*q)].toFixed(3))]

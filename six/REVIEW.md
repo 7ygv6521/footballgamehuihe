@@ -322,3 +322,16 @@
  - 22 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/56fb9f3999564f0e28f2b5bd798df6686244e8da) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/21a3c24f5a8ce56ef292036fd6c8b6ae1b884553/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52336649907)
  - 22b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/42c2d1aa3aaef780045dc8b6abcf4356c26c2880) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/fe9f52b52e804e88d68253f348f36ddde2c646c2/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52337216991)
  - 22c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/de21fb5b6328fece178027cab6532715e37cdf9f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52337760725)
+
+## 第 23 轮
+
+418.79 秒点球门将像用额头挡球。
+
+高而远的拨球用上侧手臂领扑。肩膀向后留出上臂和前臂长度，另一手分开准备撑地。调试裁图拉远以容纳横向伸展。
+
+5253 418.8 秒球与伸出的手套接触，头和球分离。5262 第 179、182、186 秒上挡、侧拨和低扑有区分，三次都是角球。
+
+复看后发现 5261 的 15.44～15.64 秒低扑双脚没入地面。5262 近柱外侧的球在投影中像入网。5263 的任意球被人墙遮挡。
+
+ - 22c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/de21fb5b6328fece178027cab6532715e37cdf9f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52337760725)
+ - 23 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/95ff673ed8b258ca6b590d7d247ef851de6177c7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52338286669)
