@@ -18,6 +18,11 @@ const same=(n,m)=>n>100===m>100;
 let worst=[],touch=[],order=[],over=[];
 for(const [i,a] of events.entries()){
  if(i)assert.deepEqual(a.score,events[i-1].scoreAfter);
+ if(enabled&&i&&events[i-1].outcome==='loose'&&!events[i-1].next&&
+    events[i-1].phase!=='halftime'&&!events[i-1].stoppage&&!a.restart&&a.type!=='preparation'){
+   assert.equal(a.type,'scramble','Unclaimed ball skipped the chase at '+seed+' '+i);
+   add('checkedLoose');
+ }
  for(const f of a.samples)assert.ok([...Object.values(f.players),f.ball].flat().every(Number.isFinite));
  add(a.type);
  if(a.usedLook){
