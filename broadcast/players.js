@@ -256,15 +256,15 @@ export function player(id,scene){
  const q=new T.Quaternion(),down=V(0,-1,0),delta=V(),dir=V(),knee=V(),axis=V();
  function pose(p,t){
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
-  const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive),swing=sin(phase*PI*2),stride=cos(phase*PI*2);
+  const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
   const hit=p.hit,dt=hit?t-hit.time:100,weight=hit?.power||0;
   const back=bell((dt+.17)/.115)*weight,follow=bell((dt-.117)/.141)*weight;
   const set=keeper?p.ready||0:0;
   const hip=.909-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
   root.position.set(x,0,z);root.rotation.y=yaw;
   body.position.set(-.024*swing*move,mix(hip,.208,dive)+.21*sin(PI*dive),0);
-  body.rotation.set(.025+run*.09,-.125*stride*move+.15*(follow-back),-dive*1.52*diveSign-.028*move*swing);
-  chest.rotation.set(.036+.16*run+.21*set+back*.16-.27*follow-.2*cheer,.29*stride*move+.48*(back-follow),-.03*swing*move-.105*follow);
+  body.rotation.set(.025+run*.09,+.105*stride*move+.15*(follow-back),-dive*1.52*diveSign-.028*move*swing);
+  chest.rotation.set(.036+.16*run+.21*set+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow);
   const blink=bell(sin(t*1.056+id*2.25)/.066);
   eyeLine.scale.y=(1-.91*blink)*(1-.15*cheer);
   jaw.scale.y=.28+.14*run+cheer*(.82+.25*sin(t*8+id));jaw.position.y=.047-.005*cheer;
@@ -276,7 +276,7 @@ export function player(id,scene){
    let a=clamp((u-support)/(1-support)),amp=length*support*.5;
    let f=(u<support?amp-length*u:-amp+2*amp*smooth(a)-.14*run*sin(a*2*PI));
    let lift=Math.sin(a*PI)*(.1+.35*run*(1-a)*1.6);
-   if(keeper&&p.retreat){f*=-.74;lift*=.66}
+   if(keeper&&p.backstep){f*=1-1.74*p.backstep;lift*=1-.34*p.backstep}
    let ax=side*(.112+.135*set)-body.position.x;
    let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
    const plant=side<0?p.leftPlant:p.rightPlant;
@@ -326,7 +326,7 @@ export function player(id,scene){
   for(const {side,upper,fore,hand} of arms){
    const recovery=keeper?(p.recovery??(t<16?smooth((t-9.98)/.63):0)):0,celebrationTime=p.celebrationTime??(t-10.92);
    const up=cheer*(.92+.06*Math.sin(t*4+side*1.7));
-   let x=side*.78*move*stride*(keeper&&speed>1?-.72:1)+.22*run+.12-.34*set-side*.28*back;
+   let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
    spread=mix(spread,2.19+.24*side+.48*smooth((celebrationTime-1.38)/1.8)+.12*sin(t*6),up);
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
