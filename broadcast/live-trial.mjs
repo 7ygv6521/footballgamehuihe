@@ -58,7 +58,12 @@ for(const [i,a] of events.entries()){
     add('danger');
     const close=ids.filter(n=>d(a.previous[n],s)<8);
     if(close.some(n=>d(a.previous[n],a.end[n])<.25))add('idle');
-    if(d(a.previous[j],a.end[j])<.25)add('idleNearest');
+    if(d(a.previous[j],a.end[j])<.25){
+     add('idleNearest');add('near_'+a.duties[j]);
+     if(Math.max(...a.samples.map(f=>d(f.players[j],a.previous[j])))<.25){
+      add('frozen_'+a.duties[j]);add('frozen')
+     }
+    }
     if(d(a.end[j],v)>d(a.previous[j],s)+5&&Math.abs(a.end[j][1]-34)>Math.abs(a.previous[j][1]-34)+3)add('away');
     if(seed===205)order.push([i,j,a.previous[j],a.end[j],s,v]);
    }
@@ -101,5 +106,5 @@ if(process.env.STAGE==='live'){
 }
 console.log('GAME '+JSON.stringify(q));
 if(idx<4&&process.env.EXPORT==='1'){
- writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['exactContact','exactPickup','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
+ writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['exactContact','exactPickup','duties','entered','ordinary','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
 }
