@@ -125,6 +125,14 @@ export async function evaluate(dir,records){
     const gap=hypot(...sample(h.time-.00001).ball.map((x,i)=>x-sample(h.time+.00001).ball[i]));
     if(gap>.01)bad('snap')
    }
+   if(result==='parried'){
+    if(!(clip.parry>kick&&clip.parry<finish))bad('noParry');
+    else{
+     const f=sample(clip.parry),k=get(keeper);k.pose(f.p[keeper],clip.parry);k.root.updateMatrixWorld(true);
+     const gap=min(...k.arms.map(a=>a.hand.localToWorld(V(0,-.083,0)).distanceTo(V(...f.ball))));
+     if(gap>.215||!Number.isFinite(gap))bad('badGlove')
+    }
+   }
    const frames=chapters.filter(ch=>[0,2,3,4].includes(ch.index));
    for(const ch of frames)for(const dest of frames){
     const clock=matchAngle(clip,ch.start+(kick-ch.from)/ch.rate,dest),g=clip.moment(clock);
