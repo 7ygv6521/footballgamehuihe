@@ -241,12 +241,12 @@ if(test)window.lab={
  get index(){return state.index},
  get frame(){const f=state.clip.moment(state.at);return [f.index,f.t,...f.ball,...state.clip.ids.flatMap(n=>[f.p[n].x,f.p[n].z,f.p[n].yaw,f.p[n].phase])]},
  get count(){return reel.length},
- get info(){const {title,goalTime,shotTime,goal,hero,keeper,chapters,duration}=state.clip;return {title,goalTime,shotTime,goal,hero,keeper,chapters,duration}},
+ get info(){const {title,goalTime,shotTime,goal,hero,keeper,chapters,duration}=state.clip;return {title,goalTime,shotTime,goal,hero,keeper,chapters,duration,parry:state.clip.parry,header:state.clip.header,seed:state.clip.seed}},
  choose(i){select(i);render()},
  seek(t){state.at=t;const f=render();return [f.ball,f.p]},
  audit(){
   const {sample,moment,duration,goalTime,shotTime,keeper,hits,traps,chapters}=state.clip;
-  const contacts=[],errors=[],handDistances=[],floor=[],pose=(id,t)=>{
+  const heads=[],contacts=[],errors=[],handDistances=[],floor=[],pose=(id,t)=>{
    const actor=roster.get(id),f=sample(t);
    actor.pose(f.p[id],t);actor.root.updateMatrixWorld(true);
    return {actor,f,b:V(...f.ball)}
@@ -261,6 +261,7 @@ if(test)window.lab={
   }
   for(const h of [...hits,...traps]){
    const {actor,b}=pose(h.id,h.time);
+   if(h.header){heads.push(+actor.head.localToWorld(V(0,.14,.096)).distanceTo(b).toFixed(3));continue}
    const foot=actor.legs.find(l=>l.side===(h.side||-1)).foot;
    contacts.push(+foot.localToWorld(V(0,-.024,.061)).distanceTo(b).toFixed(3))
   }
@@ -284,6 +285,6 @@ if(test)window.lab={
    if(ray.intersectObject(structure,false).length)blocked.push([f.index,f.t.toFixed(2)]);
    checked++;if(Math.abs(pt.x)>1||Math.abs(pt.y)>1||pt.z>=1)missing.push([f.index,f.t.toFixed(2)])
   }
-  return {checked,blocked:[blocked.length,blocked[0]],missing:[missing.length,missing[0]],contacts,identical,floor:Math.min(...floor),glove:Math.min(...handDistances),errors,res:[renderer.domElement.width,renderer.domElement.height]}
+  return {checked,heads,blocked:[blocked.length,blocked[0]],missing:[missing.length,missing[0]],contacts,identical,floor:Math.min(...floor),glove:Math.min(...handDistances),errors,res:[renderer.domElement.width,renderer.domElement.height]}
  }
 };
