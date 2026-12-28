@@ -312,6 +312,18 @@ function contacts(row,prev){
    const face=aim(body,flat(release.point),home(target));
    const hand=contact(target,when,kind,face,kind==='glove'?min(.15,lift):lift,.045);
    row.impact=when;
+   // A parry follows the keeper's existing lateral run. A standing catch
+   // stays at chest level. Shift the glove target as well as the pose.
+   if(save&&!a.caught){
+    const old=row.paths[target][0];
+    const lateral=(body[0]-old[0])*cos(face)-(body[1]-old[1])*sin(face);
+    if(abs(lateral)>.63){
+     hand.lean=Math.sign(lateral);
+     hand.point[0]=body[0]+sin(face)*.384+hand.lean*cos(face)*.494;
+     hand.point[2]=body[1]+cos(face)*.384-hand.lean*sin(face)*.494;
+     hand.point[1]=.94
+    }
+   }
    if(row.second){
     if(on(a.next)&&!goal){
      contact(a.next,stop,'trap',aim(end,flat(hand.point),home(a.next)),.24,.21)
@@ -465,14 +477,17 @@ function pose(c,u,id,t,q,h,inPlay){
   if(h.kind==='throw')throwing=ease;
   if(h.kind==='glove'){if(c.a.caught)hold=ease;else punch=ease}
  }
- const diveSign=(c.pos[1]-z)*Math.sign(sin(home(id)))>=0?1:-1;
- const dive=c.goal&&id===c.a.keepers[1-c.a.side]?smooth((t-c.stop+.43)/.47)*(1-smooth((t-c.stop-.5)/.83)):0;
+ const lean=h?.lean||0;
+ const diveSign=lean||((c.pos[1]-z)*Math.sign(sin(home(id)))<=0?1:-1);
+ const meet=c.saveWindow||c.stop;
+ const dive=lean?.66*smooth((t-h.time+.32)/.32)*(1-smooth((t-h.time-.05)/.44)):
+  c.goal&&id===c.a.keepers[1-c.a.side]?smooth((t-meet+.38)/.45)*(1-smooth((t-meet-.5)/.83)):0;
  const cheer=c.goal&&id===c.carrier&&c.a.scoreAfter[c.a.side]>c.a.score[c.a.side]?smooth((t-c.stop-.08)/.58):0;
  const ready=keeperHere&&!hit&&!trap?clamp((24-d([x,z],inPlay))/14)*(1-dive):0;
  const look=clamp(wrap(aim([x,z],inPlay,yaw)-yaw),-.92,.92)*(1-cheer);
  const bank=power*clamp(wrap(data.yaw[min(size,j+1)]-data.yaw[max(0,j-1)])*.4,-1,1);
  const leftPlant=plant(data.plants,x,z,yaw,speed,phase,-1),rightPlant=plant(data.plants,x,z,yaw,speed,phase,1);
- return {x,z,speed,yaw,phase,leftPlant,rightPlant,hit,trap,block,hold,punch,throwing,saveY:.938,saveZ:.526,dribble,ready,dive,diveSign,recovery:smooth((t-c.stop)/.7),cheer,celebrationTime:max(0,t-c.stop),scorer:id===c.carrier,look,bank,brake:0,backstep:keeperHere&&speed>.1?clamp((left[0]-right[0])*sin(home(id))*3):0,energy:c.a.stamina[id]??100}
+ return {x,z,speed,yaw,phase,leftPlant,rightPlant,hit,trap,block,hold,punch,throwing,saveX:lean*.494,saveY:lean?.94:.938,saveZ:lean?.384:.526,dribble,ready,dive,diveSign,recovery:smooth((t-c.stop)/.7),cheer,celebrationTime:max(0,t-c.stop),scorer:id===c.carrier,look,bank,brake:0,backstep:keeperHere&&speed>.1?clamp((left[0]-right[0])*sin(home(id))*3):0,energy:c.a.stamina[id]??100}
 }
 export function createLive(data){
  const rows=routes(data),names={},markers=[],touches=[];
@@ -486,6 +501,13 @@ export function createLive(data){
  let duration=0;
  for(const c of rows){
   timeMap(c,duration);duration=c.end;touches.push(...c.touches);
+  if(c.goal&&c.strike){
+   const who=c.a.keepers[1-c.a.side];let best=Infinity;
+   if(c.paths[who])for(let j=0;j<=32;j++){
+    const t=mix(c.kick,c.stop,j/32),gap=d(xy(c,progress(c,t),who),flat(trajectory(c,t)));
+    if(gap<best){best=gap;c.saveWindow=max(c.kick+.16,t)}
+   }
+  }
   if(c.shot&&!c.miss||c.goal)markers.push({time:c.kick,finish:c.stop,actor:c.carrier,goal:c.goal,index:c.index})
  }
  const bins={};
