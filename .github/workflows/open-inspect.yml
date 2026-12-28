@@ -1,4 +1,4 @@
-name: Audit active challenge accounting
+name: Open play · two touches regression
 on:
   push:
     branches: ['demo/open-play']
@@ -22,4 +22,28 @@ jobs:
             broadcast
             scripts
             public/animation-v4
-      - run: git grep -nE 'scriptedResponse|v437TackleRound|tackleAllowance' -- src/game | cut -c 1-360
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v6
+        with:
+          ref: 6a3e05225aff4c3fc511a7f15daec4ffef3fb3be
+          persist-credentials: false
+          path: control
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - name: Reproduce deflection and later pickup using original decisions
+        env:
+          GROUP: 2
+          LIVE: yes
+          STAGE: live
+          CAPTURE_LIVE: '1'
+        run: |
+          cp src/game/continuous-touch.js control/src/game/
+          cd control
+          sed -i "/if(gap>2)console.log('CONTACT'/i\    if(i===180){console.log('CHECK double',a.blockedBy,owner,gap);assert.equal(a.blockedBy,112);assert.equal(owner,105);assert.ok(gap<=1.03)}" broadcast/live-trial.mjs
+          node broadcast/live-trial.mjs 3
+# rep103
