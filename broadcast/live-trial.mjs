@@ -7,8 +7,12 @@ import assert from 'node:assert/strict';
 const initial=[205,101,108,106,104,210,107,207,201,202,206,103,102,105,211,244];
 const idx=+process.env.GROUP*4+Number(process.argv[2]),seed=initial[idx]??(300+idx);
 const enabled=process.env.LIVE==='yes';
+const stage=process.env.PASS||'';
+const j=idx%50,variant=Math.floor(j/10);
+const fixture=stage.startsWith('varied')?{formation:j%10,order:['attack','possession','wing','counter','defend'][variant],
+ lane:['balanced','left','center','right'][(j+variant)%4],delta:idx<50?1:-1}:undefined;
 const start=performance.now();
-const full=play(seed,true,enabled),ms=Math.round(performance.now()-start);
+const full=play(seed,true,enabled,fixture),ms=Math.round(performance.now()-start);
 const {events,score}=full;
 assert.equal(full.round,80);assert.equal(full.phase,'end');assert.equal(full.halves,1);
 const hash=createHash('sha256').update(JSON.stringify(events.map(a=>[a.round,a.type,a.actor,a.next,a.ball,a.end,a.scoreAfter]))).digest('hex').slice(0,18);
@@ -16,7 +20,15 @@ if(['R1','R2'].includes(process.env.PASS?.slice(0,2))){
  const prev=JSON.parse(readFileSync('broadcast/open-play-evidence.json','utf8')).tests.o12.perSeed.find(r=>r.seed===seed);
  assert.equal(hash,prev.hash,'presentation must not change match');
 }
-const q={seed,hash,score:score.join('-'),ms,events:events.length,goals:score[0]+score[1]};
+if(stage.startsWith('classic')){
+ const base=JSON.parse(readFileSync('broadcast/open-play-evidence.json','utf8')).tests.baseo12.perSeed;
+ assert.equal(hash,base.find(a=>a.seed===seed).hash,'classic match changed');
+}
+if(stage==='R7'){
+ const before=JSON.parse(readFileSync('broadcast/paired-seven.json','utf8'));
+ assert.equal(hash,before[seed],'optimization changed match '+seed);
+}
+const q={seed,fixture,hash,score:score.join('-'),ms,events:events.length,goals:score[0]+score[1]};
 const add=(k,n=1)=>q[k]=(q[k]||0)+n;
 const d=(p,b)=>Math.hypot(p[0]-b[0],p[1]-b[1]);
 const same=(n,m)=>n>100===m>100;

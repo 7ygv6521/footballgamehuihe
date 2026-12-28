@@ -4,7 +4,7 @@ import {createGame} from '../src/game/runtime.js';
 
 const round=x=>+x.toFixed(3);
 const pt=p=>!p?null:[round(p.x*105/116.052631578947),round(p.y*68/80.3636363636364)];
-export function play(seed,detail=true,continuousPitch=false){
+export function play(seed,detail=true,continuousPitch=false,fixture=null){
  let rand=seed,calls=0;
  const draw=()=>(calls++,(rand=(Math.imul(rand,1664525)+1013904223)>>>0)/4294967296);
  const originalRandom=Math.random;
@@ -53,7 +53,23 @@ const game = createGame({
  }
  let events=[],halves=0;
 
+ // The matrix changes only the pre-match sheet of a fresh headless friendly.
+ if(fixture){
+   game.applyFormation(fixture.formation);
+   if(state.formationIndex!==fixture.formation||!game.setOrder(fixture.order)||!game.setLane(fixture.lane))throw Error('Invalid fixture '+JSON.stringify(fixture));
+   for(let side=0;side<2;side++){
+     const delta=side?-fixture.delta:fixture.delta;
+     for(const player of [...game.teams[side],...game.benches[side]]){
+      for(const k of Object.keys(game.abilityLabels)){
+        if(k==='awareness'||k==='mental')continue;
+        if(!Number.isFinite(player[k]))throw Error('Unknown ability '+k);
+        player[k]=Math.min(10,Math.max(1,player[k]+delta));
+      }
+     }
+   }
+ }
  game.startMatch();
+ if(fixture&&(state.formationIndex!==fixture.formation||state.focusLane[0]!==fixture.lane||state.coachOrders[0]!==fixture.order))throw Error('Fixture overwritten at kick-off');
  for(let i=0;i<3500&&state.phase!=='end';i++){
   if(state.phase==='halftime'){halves++;game.resumeSecondHalf();continue}
   if(state.phase==='tactics')game.advanceRound();

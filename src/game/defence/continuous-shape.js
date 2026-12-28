@@ -484,8 +484,8 @@ function refreshDuties(e,moves,fixed){
  };
  const actor=id(e.actor),origin=metres(e.start),goal={x:e.side===0?105:0,y:34};
  const horizon=Math.min(4,Math.max(e.duration||0,(e.plannedRelease||0)+(e.ballRoute?.duration||0)+.24,1.2));
- const forecast=(key,at,lead)=>{
-  const here=observe(key,at),prior=observe(key,Math.max(0,at-.10));
+ const forecast=(key,at,lead,here=observe(key,at))=>{
+  const prior=observe(key,Math.max(0,at-.10));
   if(!here||!prior)return here;
   const k=Math.min(lead/.10,2.1/Math.max(.001,distance(here,prior)));
   return inside({x:here.x+(here.x-prior.x)*k,y:here.y+(here.y-prior.y)*k});
@@ -532,12 +532,14 @@ function refreshDuties(e,moves,fixed){
    if(need>.3){
     const span=Math.min(need,r.speed*seconds),ux=(target.x-at.x)/need,uy=(target.y-at.y)/need;
     let travel=span;
+    const range=span+seconds*19+1;
     for(const key of roster){
      if(key===m.id)continue;
      const other=observe(key,t);
-     if(!other||distance(other,at)>span+seconds*19+1)continue;
-     const predicted=forecast(key,t,seconds);
+     if(!other||Math.abs(other.x-at.x)>range||Math.abs(other.y-at.y)>range||distance(other,at)>range)continue;
+     const predicted=forecast(key,t,seconds,other);
      travel=availableLength({...other,begin:t,until:t+seconds,dest:predicted},at,ux,uy,r.speed,t,travel);
+     if(travel<=.025)break;
     }
     if(travel>.025)next=inside({x:at.x+ux*travel,y:at.y+uy*travel})
    }
