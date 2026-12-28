@@ -187,10 +187,30 @@ try{
     }
    }
    const slide=c.events.find(e=>e.outFlight&&e.run),pass=c.events.find(e=>e.a.look&&e.a.next===e.a.look.id&&e.pass);
-   return {samples:c.events.length*3,errors,carry:slide?.stop,pass:pass?.stop,security:[localStorage.getItem('career-canary'),window.storageMutations]}
+   const races=c.events.filter(e=>e.race&&!e.hard&&e.a.next&&e.a.next%100!==1&&e.span>.44);
+   const race=races.sort((a,b)=>b.span-a.span)[0];
+   const meet=c.events.find(e=>e.run&&e.a.next&&e.a.next!==e.a.actor&&!e.a.stoppage&&e.span>.5);
+   const best=c.events.filter(e=>e.run&&!e.hard&&!e.a.stoppage).sort((a,b)=>b.travel[b.carrier].at(-1)-a.travel[a.carrier].at(-1))[0];
+   const raceTest=()=>{
+    const x=c.sample(race.start+.01),y=c.sample(race.stop-.01),active=[0,0];
+    const runners=new Set([race.a.next,race.a.actor,...race.a.chasers]);
+    for(const id of race.ids){
+     if(id%100===1||runners.has(id))continue;
+     if(Math.hypot(x.p[id].x-y.p[id].x,x.p[id].z-y.p[id].z)>.32)active[Number(id>100)]++
+    }
+    return {index:race.index,t:race.start,dt:race.span,next:race.a.next,active}
+   };
+   return {race:race&&raceTest(),meet:meet&&[meet.index,meet.start,meet.stop],best:best&&[best.index,best.start,best.stop],samples:c.events.length*3,errors,carry:slide?.stop,pass:pass?.stop,security:[localStorage.getItem('career-canary'),window.storageMutations]}
   });
   console.log("SWEEP",i,JSON.stringify(info));
   assert.deepEqual(info.errors,[]);assert.deepEqual(info.security,['unchanged',[]]);
+  if(info.race){
+   const {t,dt,active}=info.race;
+   assert.ok(active.every(n=>n>0),'Neither side may freeze through a long loose-ball race');
+   await inspect(t+dt*.47,'loose-'+i);
+  }
+  if(info.meet)await inspect(info.meet[2]-.08,'challenge-'+i);
+  if(info.best)await inspect((info.best[1]+info.best[2])*.5,'advance-'+i);
   if(info.carry>0)await inspect(info.carry,'run-'+i);
   if(info.pass>0)await inspect(info.pass-.14,'receive-'+i);
   const contact=await page.evaluate(start=>{
