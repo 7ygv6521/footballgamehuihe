@@ -65,7 +65,7 @@ const game = createGame({
     const owner=e.motion?.owner;
     Object.assign(a,{
       first: key(info.blocker||info.intercepter||info.winner), claimed:key(owner),
-      receiver:key(info.receiver),mode:info.aerial?.mode,reset:info.restart?.kind||rules?.verdict?.restart?.kind, stoppage:!!rules.verdict,
+      receiver:key(info.receiver),mode:info.aerial?.mode,aerialCount:info.aerialAttempt?.participants?.length,reset:info.restart?.kind||rules?.verdict?.restart?.kind, stoppage:!!rules.verdict,
       atRest:!!e.gridPickup,held:!!info.controlled,loft:!!info.loft,
       flight:e.ballRoute?.duration,contactT:info.impactFraction,impactZ:info.impactPoint?.z,
       change:e.continuousDecisions,probes:e.pitchProbes,
