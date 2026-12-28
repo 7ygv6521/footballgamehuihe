@@ -152,7 +152,7 @@ try{
   const layout=await page.evaluate(()=>{
    const box=id=>document.getElementById(id).getBoundingClientRect();
    const s=box('picture');
-   return {ratio:s.width/s.height,buttons:['play','prev','kind','next','speed','again'].filter(id=>{
+   return {ratio:s.width/s.height,buttons:['play','prev','kind','next','speed','again','fixture','full'].filter(id=>{
     const b=box(id);return b.width<1||b.height<1||b.x<-.5||b.right>innerWidth+.5||b.bottom>innerHeight+.5
    })}
   });
@@ -160,6 +160,12 @@ try{
   assert.deepEqual(layout.buttons,[],'Clipped controls at '+width);
   await page.locator('#next').click();
   assert.ok(Number.isFinite(await at()))
+ }
+ for(let i=2;i<=4;i++){
+  await open({match:i});
+  const row=await page.evaluate(()=>{const h=window.liveTest,c=h.clip,f=h.seek(c.duration);return [c.events.length,c.markers.length,f.seconds,...f.score]});
+  console.log('ALTERNATE',i,...row);
+  assert.ok(row[0]>=80&&row[1]>=1&&row[2]===5400)
  }
  assert.deepEqual(errors,[]);
  console.log('LIVE PASS',data.checked,'recorded instants,',shots.length,'shots,',goals.length,'goals, replay, event URL, mobile, seek and full time')
