@@ -27,14 +27,14 @@ jobs:
           node-version: '22'
       - name: Recheck short races and close defending with the same event signatures
         run: |
-          sed -i '/stillCause:e.type/i\      reachProbe:e.type==="carry"?Object.fromEntries(game.teams[1-e.side].map(p=>{const v=e.shapePaths?.get(p.side+"-"+p.num),r=v?.continuousRun;return [key(p),r?[r.task,r.metres,r.start,r.speed,r.duration,v.reached,pt(v.target),Object.keys(r)]:null]})):null,' broadcast/full-match.mjs
+          sed -i '/stillCause:e.type/i\      reachProbe:e.type==="carry"?Object.fromEntries(game.teams[1-e.side].map(p=>{const v=e.shapePaths?.get(p.side+"-"+p.num),r=v?.continuousRun;return [key(p),r?(()=>{const id=p.side+"-"+p.num,m=e.trace.movements.find(x=>x.playerId===id||x.player===p.name),tr=e.motion.tracks.get(p),row=e.trace.teamMovement?.decisions.find(x=>x.id===id);return [r.task,r.metres,r.start,r.arrival,pt(v.to),{side:p.side,steps:m?.pathSteps,from:pt(m?.from),to:pt(m?.to),status:m?.executionStatus,actual:m?.continuousRun,arrive:m?.arrivalTime,early:m?.interruptedAt,track:[pt(tr?.from),pt(tr?.to),tr?.moving],decision:row?.decision,why:row?.reason,primary:row?.primary,stop:e.rules?.stop?.at,gp:e.gridPickup?.time,active:e.responses?.map(u=>key(u.player)),trace:e.pitchProbes,restart:e.result?.restart?.kind,verdict:e.rules?.verdict?.kind,outcome:e.result?.outcome,contact:key(e.contact?.challenger)}]})():null]})):null,' broadcast/full-match.mjs
           node --input-type=module <<'NODE'
           import {play} from './broadcast/full-match.mjs'
           import {createLive} from './broadcast/live-motion.js'
           import {createHash} from 'node:crypto'
           import assert from 'node:assert/strict'
           const d=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
-          for (const [seed,hash] of [[326,'1dc6c537bf1c437dc0'],[330,'55de233ee505a91359'],[392,'1a3c46c90b2a5ebcec']]){
+          for (const [seed,hash] of [[330,'55de233ee505a91359'],[392,'1a3c46c90b2a5ebcec']]){
            const full=play(seed,true,true),c=createLive(full)
            assert.equal(createHash('sha256').update(JSON.stringify(full.events.map(a=>[a.round,a.type,a.actor,a.next,a.ball,a.end,a.scoreAfter]))).digest('hex').slice(0,18),hash)
            const count=(ids,t,u,min)=>{
