@@ -1,3 +1,4 @@
+import {tempo} from './tempo.mjs';
 import {play} from './full-match.mjs';
 import {writeFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -75,7 +76,13 @@ if(process.env.STAGE==='live'){
  const {createLive}=await import('./live-motion.js');
  const {audit}=await import('./live-audit.mjs');
  const c=createLive(full);const report=audit(c,full);
- Object.assign(q,report.stats);
+ const {out,facts}=tempo(c);
+ Object.assign(q,report.stats,out);
+ for(const w of c.events){
+  if(w.deferred)add('independent',w.deferred);
+  if(w.pass&&w.a.outcome==='complete'&&w.baseSpan>w.active+.21)add('extraPassTime');
+ }
+ if(facts.length&&idx<4)console.log("TEMPO",seed,JSON.stringify(facts));
  if(report.alerts.length)console.log('ALERT',seed,JSON.stringify(report.alerts.slice(0,8)));
 }
 console.log('GAME '+JSON.stringify(q));
