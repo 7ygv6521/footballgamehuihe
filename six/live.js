@@ -262,13 +262,24 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   if(marker.visible){
    marker.quaternion.copy(cam.quaternion);
    marker.position.set(owner.x,2.42,owner.z);
+   // Avoid drawing a possession cue over a second player's head.
+   const pos=marker.position.clone().project(cam),temp=V();
+   let raise=0;
+   for(const q of Object.values(f.p)){
+    if(q===owner||Math.abs(q.x-owner.x)+Math.abs(q.z-owner.z)>6)continue;
+    temp.set(q.x,1.84,q.z).project(cam);
+    const dy=temp.y-pos.y;
+    const proximity=smooth((.048-Math.abs(temp.x-pos.x))/.023)*smooth((.082-dy)/.043);
+    raise=Math.max(raise,proximity*Math.max(0,dy+.045))
+   }
+   if(raise>0)marker.position.copy(pos.setY(pos.y+raise).unproject(cam));
    marker.children[1].material.color.set(f.own>100?0xff756b:0x93f5ff);
    marker.scale.setScalar(clamp(cam.position.distanceTo(marker.position)/57,.95,1.45));
   }
   ball.rotation.set(bz/.112,0,-bx/.112,'XZY');
   patch(count++,bx,bz,.49+.16*Math.min(2,by));
   shadow.count=count;shadow.instanceMatrix.needsUpdate=true;
-  animate(t,goal?t-goal.finish-.102:-1,goal?.point,goal?.team);
+  animate(t,goal?t-goal.finish-.102:-1,goal?.point,goal?.team,!!goal&&!replay&&t>goal.finish+.84);
   renderer.render(scene,cam)
  }
  return {cam,scene,renderer,players,draw,budget}
@@ -344,10 +355,12 @@ function mount(clip){
   g.result=after.score.join(' – ')
  }
  function hud(f,g){
-  const index=f.focus,q=f.p[index],red=index>100;
+  const subject=replay?.goal;
+  if(subject)describe(subject);
+  const index=subject&&!subject.ownGoal?subject.actor:f.focus,q=f.p[index],red=index>100;
   const end=t>=duration;
   put('minute',clock(f.seconds));
-  put('result',f.score.join(' – '));
+  put('result',subject?.result??f.score.join(' – '));
   put('status',replay?'慢动作回放':end?'全场结束':(clip.half===240?'8 分钟短赛':'90 分钟')+' · '+(f.half===2?'下半场':'上半场'));
   $('lamp').style.background=replay||end?'var(--mint)':'#ff445c';
   $('speed').disabled=!!replay;
@@ -355,7 +368,7 @@ function mount(clip){
   $('detail').hidden=!replay&&!end;
   if(replay||end)put('detail',replay?'REPLAY   /   0.5×':'全场结束');
   $('goal').hidden=!g;
-  $('map').hidden=!!g;
+  $('map').hidden=!!g||!!subject;
   $('focus').hidden=!!g||!q;
   if(g){
    put('goalScore',g.result);put('team',(g.red?'海港城':'海湾联')+'   ·   '+g.minute+'′');
@@ -376,7 +389,7 @@ function mount(clip){
    if(q){
     put('number',String(index%100).padStart(2,'0'));
     put('name',clip.names[index]??'');
-    put('event',f.label||'');$('energy').style.transform='scaleX('+q.energy+')';
+    put('event',subject?'进球回放':f.label||'');$('energy').style.transform='scaleX('+q.energy+')';
     $('focus').classList.toggle('red',red);badges[0].classList.toggle('red',red);
 
    }
@@ -406,7 +419,7 @@ function mount(clip){
    }else if(speed<=1&&!params.has('noreplay')){
     const g=goals.find(q=>q.finish+.84>old&&q.finish+.84<=t&&!clip.cutBetween(q.finish,t));
     if(g){
-     replay={back:t,stay:false};
+     replay={back:t,stay:false,goal:g,view:1};
      t=Math.max(0,g.time-2.5)
     }
    }

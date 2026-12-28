@@ -108,3 +108,17 @@
 
  - 06b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/98c8db96ef5d13a331ba40459cbdfcbf67841444) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4c4b911e280bcdfcf2eca044e30c1867bdf1acba/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52321966553)
  - 07 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/08954f13dd76a9ef8a9e4cec00c307a7996facca) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9b84dee05715639a336268217849ab2d8b534902/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52322710602)
+
+## 第 8 轮
+
+第427.3秒犯规后挤成一团，滑铲后被铲者缺少失衡反应。
+
+加入失衡、退步和摊手。初版08把退步写进实际站位，5182 和5113同一时刻变成不同比赛，5102少了一球。作废，撤回计算改动，移至哨响后表现层。增加四组时间回归。
+
+补修后重看5102、5182、5191。37.19～38.36秒可看清滑铲、前倾、站稳与分离。427.3秒犯规复现。5102 恢复两球，5113 恢复335.02秒进球。慢放不再同时显示两种速度。
+
+复看后发现 近侧广告背面出现镜像字。贴身标记会压到对手头上。慢放显示的球员是封堵者，看台与庆祝者一样清楚。
+
+ - 07 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/08954f13dd76a9ef8a9e4cec00c307a7996facca) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9b84dee05715639a336268217849ab2d8b534902/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52322710602)
+ - 08 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/21ed71908b11755ac68af4350a6802a5f5877aa2) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/cf82f3793c5f4d0b2d5bb12e25a2437e41f943d0/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52323325946)
+ - 08b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/360f30582b5818a0e6ef5db369067f17af7b548d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d32c2f3f5161d8ef720019dc3c13b1d63c583a5f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52323900509)

@@ -119,7 +119,7 @@ function fans(home,chant=false){
 export function stadium(scene,{openCameraBay=false}={}){
  const ground=new T.Mesh(new T.PlaneGeometry(113,76),pitchMaterial());
  ground.rotation.x=-Math.PI/2;ground.position.set(52.5,0,34);ground.receiveShadow=true;scene.add(ground);
- const pieces=[],panels=new Map(),flags=[],redTime={value:new T.Vector2()},blueTime={value:new T.Vector2()};
+ const pieces=[],panels=new Map(),flags=[],redTime={value:new T.Vector3()},blueTime={value:new T.Vector3()};
  function addGeo(geo,color,pos,rot){
   if(geo.index)geo=geo.toNonIndexed();geo.deleteAttribute('uv');geo.applyQuaternion(rot||new T.Quaternion());geo.translate(...pos);
   const rgb=new T.Color(color),a=[];for(let i=0;i<geo.attributes.position.count;i++)a.push(rgb.r,rgb.g,rgb.b);
@@ -219,6 +219,14 @@ export function stadium(scene,{openCameraBay=false}={}){
  for(const [map,g] of panels){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(g.pt,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));
   const material=new T.MeshBasicMaterial({map,alphaTest:.48,side:T.DoubleSide,color:map===adtex?0xffffff:0xc3c9d5});
+  if(map===adtex){
+   material.onBeforeCompile=s=>{
+    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+     #include <map_fragment>
+     if(!gl_FrontFacing)diffuseColor=vec4(.014,.023,.032,1.);
+    `)
+   }
+  }
   if(map===fansH||map===fansA){
    const col=[];
    for(let j=0;j<g.pt.length;j+=3){
@@ -229,13 +237,13 @@ export function stadium(scene,{openCameraBay=false}={}){
    material.onBeforeCompile=s=>{
     s.uniforms.terraceTime=map===fansH?redTime:blueTime;
     s.uniforms.chantMap={value:map===fansH?redCheer:blueCheer};
-    s.fragmentShader='uniform sampler2D chantMap;uniform vec2 terraceTime;\n'+s.fragmentShader.replace('#include <map_fragment>',`
-      vec4 watching=texture2D(map,vMapUv);
+    s.fragmentShader='uniform sampler2D chantMap;uniform vec3 terraceTime;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      vec4 watching=texture2D(map,vMapUv,terraceTime.z);
       float delay=.14*fract(sin(floor(vMapUv.x*64.)*12.47)*211.);
       float response=smoothstep(delay,.84+delay,terraceTime.y);
-      diffuseColor*=mix(watching,texture2D(chantMap,vMapUv),response);
+      diffuseColor*=mix(watching,texture2D(chantMap,vMapUv,terraceTime.z),response);
     `);
-    s.vertexShader='uniform vec2 terraceTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    s.vertexShader='uniform vec3 terraceTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
      #include <begin_vertex>
      float phase=dot(position,vec3(.79,9.31,.97));
      float amount=.045+terraceTime.y*.20;
@@ -287,10 +295,10 @@ export function stadium(scene,{openCameraBay=false}={}){
   scene.add(obj);nets.push({x,sign,geo,coords});
  }
  let joined=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));joined.name='structure';scene.add(joined);joined.receiveShadow=true;
- return function animate(t,impact,point,team){
+ return function animate(t,impact,point,team,close=false){
   const roar=impact>0?Math.min(1,impact*3.2)*Math.exp(-Math.max(0,impact-2)*.48):0;
-  redTime.value.set(t,team===0?0:roar);
-  blueTime.value.set(t,team===1?0:roar);
+  redTime.value.set(t,team===0?0:roar,close?2.6:0);
+  blueTime.value.set(t,team===1?0:roar,close?2.6:0);
   for(let i=0;i<flags.length;i++){
    const q=flags[i].geometry.attributes.position;
    for(let j=0;j<q.count;j++)q.setZ(j,(.16+(flags[i].userData.red?redTime:blueTime).value.y*.105)*(q.getX(j)+1)*Math.sin(q.getX(j)*4+t*4+i+q.getY(j)*.7));

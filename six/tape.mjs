@@ -1,5 +1,5 @@
 import {match,tick} from './rules.mjs';
-import {DT,wrap,clamp,len} from './world.mjs';
+import {DT,wrap,clamp,len,advance,dir,target} from './world.mjs';
 // Ball positions are floats. Each player uses 12 bytes per physics sample,
 // with positions resolved to two millimetres. Never quantize AI inputs.
 const S=6,P=22,T=Math.PI*2, steps=1/DT;
@@ -9,7 +9,7 @@ export function record(seed,options={},progress){
  const w=match(seed,options),cap=Math.ceil((w.halfSecs*2+140)*steps);
  const motion=new Uint16Array(cap*P*S),balls=new Float32Array(cap*4),info=new Uint16Array(cap*5);
  const ids=w.players.map(p=>p.id),names=Object.fromEntries(w.players.map(p=>[p.id,p.name]));
- let index=0,cursor=0,dead=0,cut=0;
+ let index=0,cursor=0,dead=0,cut=0,walk=null;
  do{
   if(w.phase!=='dead')dead=w.t;
   // TV elides the idle middle of long stoppages. The next sample is a hard cut.
@@ -17,14 +17,24 @@ export function record(seed,options={},progress){
    if(index>=cap)throw Error('record capacity');
    if(index&&w.t-balls[(index-1)*4+3]>DT*1.5&&w.cut!==w.t)cut++;
    while(cursor<w.log.length){
-    const e=w.log[cursor++];e.frame=Math.max(0,index-(e.t<w.t?1:0));e.time=e.frame*DT;
+    const e=w.log[cursor++];
+    // Run post-goal walks on copies: even an unused velocity can change who takes a restart.
+    if(e.type==='goal'){
+     walk={n:w.n,t:w.t,phase:'dead',players:w.players.map(p=>({...p})),ball:{...w.ball}};
+     for(const q of walk.players){
+      if(q.out||!q.i)continue;
+      if(q.s!==e.team&&q.i%3!==0)target(q,q.x-dir(w,e.team)*(1.7+(q.i%4)*.83),q.z+(34-q.z)*.13,.62+.14*(q.i%5),'reset');
+      else if(q.job==='celebrate'&&q.id!==e.id)q.pace=4.9+.28*(q.i%5)
+     }
+    }
+    if(e.type==='setup')walk=null;e.frame=Math.max(0,index-(e.t<w.t?1:0));e.time=e.frame*DT;
     if(e.type==='setup')cut++
    }
    const b=w.ball;
    let j=index*4;balls[j]=b.x;balls[j+1]=b.y;balls[j+2]=b.z;balls[j+3]=w.t;
    j=index*5;info[j]=cut;info[j+1]=w.own?.id||0;info[j+2]=w.score[0];info[j+3]=w.score[1];info[j+4]=w.half;
    j=index*P*S;
-   for(const p of w.players){
+   for(const p of walk?.players??w.players){
     motion[j++]=p.out?65535:Math.round((p.x+2)*500);
     motion[j++]=Math.round((p.z+2)*500);
     motion[j++]=Math.round((wrap(p.yaw)+Math.PI)*10000);
@@ -35,6 +45,7 @@ export function record(seed,options={},progress){
    index++
   }
   if(w.phase==='end')break;
+  if(walk&&w.t-w.celebrate<3.24){walk.ball={...w.ball};advance(walk)}else walk=null;
   tick(w);
   if(progress&&w.n%3000===0)progress(clamp(w.t/(2*w.halfSecs)))
  }while(true);
