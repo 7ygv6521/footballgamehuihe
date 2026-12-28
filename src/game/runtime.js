@@ -4055,6 +4055,23 @@ const v434PlanMovement=planSimultaneousMovementStage3;function planSimultaneousM
   chases.push({player:p,from,path,reachesBall,arrivalTime,maxSteps:budget,playbackSpeed:perf.playbackSpeed});
  }
  e.v546Race={chases,simultaneousWindow:.25};
+ if(continuousPitch){
+  // Both assigned runners stay on this loose ball until the first arrival
+  // (or the original simultaneous contest). A cell edge cannot make a new race.
+  for(const c of chases){
+   const dx=(c.from.x-e.start.x)*105/FIELD_L,dy=(c.from.y-e.start.y)*68/FIELD_W;
+   const d=Math.hypot(dx,dy),radius=Math.min(d,.49);
+   const to={x:clamp(e.start.x+dx/Math.max(.001,d)*radius*FIELD_L/105,.04,FIELD_L-.04),
+    y:clamp(e.start.y+dy/Math.max(.001,d)*radius*FIELD_W/68,.04,FIELD_W-.04)};
+   const seconds=Math.max(.12,dist(c.from,to)/Math.max(1,c.playbackSpeed));
+   Object.assign(c,{continuous:true,reachesBall:true,arrivalTime:seconds,path:[c.from,to],plannedEnd:to});
+   const p=c.player;
+   p.tx=to.x;p.ty=to.y;
+   e.trace.movements.push({player:nameOf(p),duty:p===e.actor?'SCRAMBLE':'SECOND_BALL',
+    from:{...c.from},to:{...to},path:c.path,pathSteps:1,maxSteps:c.maxSteps,arrivalTime:seconds});
+  }
+  return;
+ }
  const reserved=new Set(teams.flat().filter(p=>!selected.includes(p)).map(p=>v45CellKey(cellOf(e.initialPositions.get(p)))));
  for(const chase of chases){const p=chase.player,preferred=chase.path.at(-1),options=[preferred,...chase.path.slice().reverse(),chase.from],to=options.find(q=>!reserved.has(v45CellKey(cellOf(q))))||chase.from;chase.plannedEnd={...to};reserved.add(v45CellKey(cellOf(to)));p.tx=to.x;p.ty=to.y;e.trace.movements.push({player:nameOf(p),duty:p===e.actor?'SCRAMBLE':'SECOND_BALL',from:{...chase.from},to:{...to},path:chase.path.slice(0,chase.path.findIndex(q=>v45CellKey(cellOf(q))===v45CellKey(cellOf(to)))+1),pathSteps:cellDistance(cellOf(chase.from),cellOf(to)),maxSteps:chase.maxSteps,arrivalTime:Number.isFinite(chase.arrivalTime)?chase.arrivalTime:pathLength(chase.path)/chase.playbackSpeed});}
 }
