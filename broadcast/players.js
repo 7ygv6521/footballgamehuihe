@@ -319,9 +319,10 @@ export function player(id,scene){
    }
    if(side===-1&&hit){
     const bind=smooth((dt+.35)/.19)*(1-smooth((dt-.16)/.25));
-    const strike=.615/size-.298;
+    const volley=hit.kind==='volley';
+    const strike=(volley?.79:.615)/size-.298;
     const drive=dt<0?mix(-.57*weight,strike,smooth((dt+.16)/.16)):mix(strike,.63*weight,smooth(dt/.14));
-    const arc=dt<0?.4*back*(1-smooth((dt+.14)/.14)):.62*weight*smooth(dt/.16);
+    const arc=volley?mix(.515,.61,smooth(dt/.17))*smooth((dt+.22)/.22):dt<0?.4*back*(1-smooth((dt+.14)/.14)):.62*weight*smooth(dt/.16);
     az=mix(az,drive,bind);ay=mix(ay,.115+arc,bind);toe=mix(toe,.25*back-.37*follow,bind);ax=mix(ax,-.132/size-body.position.x,bind)
    }else if(side===1&&hit){
     let a=smooth((dt+.24)/.17)*(1-smooth((dt-.1)/.25));
