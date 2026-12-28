@@ -121,7 +121,7 @@ const game = createGame({
    const attempts=e.trace?.tackleAllowance?.attempts||[];
    const meet=e.tackleTrigger?.meet;
    if(new Set(attempts.map(p=>p.side+'-'+p.num)).size!==attempts.length||
-     attempts.some(p=>p.ready>p.at+.001))throw Error('Duplicate tackle or player still recovering');
+     attempts.some(p=>p.ready>p.at+.001))throw Error('Recovery mismatch '+JSON.stringify({seed,i,type:e.type,attempts,meet,impact:e.impactTime,at:e.contact?.time,duration:e.duration}));
    if(meet&&(meet.arrival>meet.time+.001||meet.distance>1.76||
      e.contact&&Math.abs(meet.time-e.contact.time)>.002))throw Error('Mistimed approach');
   }
