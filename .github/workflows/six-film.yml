@@ -1,4 +1,4 @@
-name: Animation review / mv08
+name: Animation review / mv08b
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -16,7 +16,7 @@ jobs:
     env:
       N: ${{matrix.game}}
       PART: ${{matrix.part}}
-      SEEDS: '[0,5182,5191]'
+      SEEDS: '[5102,5182,5191]'
       LIBGL_ALWAYS_SOFTWARE: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 24
@@ -68,6 +68,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/js" three@0.180.0 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           EXTRA_SEED=64 node six/check3d.mjs
+          node six/broadcast-regression.mjs
   review:
     runs-on: ubuntu-latest
     needs: studio

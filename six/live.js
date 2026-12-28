@@ -277,7 +277,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
 // Replay seeks the identical recording at a lower angle. The live clock stays
 // parked at the hand-off and resumes from that precise instant.
 function mount(clip){
- const rig=sceneView(clip), duration=clip.duration;
+ const rig=sceneView(clip), duration=clip.duration,manualClock=test&&params.has('step');
  const shots=clip.markers.map(m=>({...m,finish:m.finish??m.time+.55})).sort((a,b)=>a.time-b.time);
  const goals=shots.filter(m=>m.goal),viewport=$('stage');
  let t=0,paused=test,speed=1,replay=null,last=performance.now(),hide,selected=null;
@@ -350,6 +350,8 @@ function mount(clip){
   put('result',f.score.join(' – '));
   put('status',replay?'慢动作回放':end?'全场结束':(clip.half===240?'8 分钟短赛':'90 分钟')+' · '+(f.half===2?'下半场':'上半场'));
   $('lamp').style.background=replay||end?'var(--mint)':'#ff445c';
+  $('speed').disabled=!!replay;
+  $('speed').hidden=!!replay;
   $('detail').hidden=!replay&&!end;
   if(replay||end)put('detail',replay?'REPLAY   /   0.5×':'全场结束');
   $('goal').hidden=!g;
@@ -411,7 +413,7 @@ function mount(clip){
    if(t>=duration)pause();
    render()
   }
-  requestAnimationFrame(tick)
+  if(!manualClock)requestAnimationFrame(tick)
  }
  async function full(){
   try{
@@ -462,9 +464,10 @@ function mount(clip){
    replay={back:Math.min(t+4,duration),stay:true,view,goal:goals.find(g=>g.finish>=t-.95&&g.time<=t+3)};
    return render()
   },camera:rig.cam,scene:rig.scene,renderer:rig.renderer,
+  frame:manualClock?(dt=>tick(last+dt)):undefined,
   players:rig.players,jump,again,get time(){return t},get paused(){return paused},get replay(){return !!replay}};
  if(!test)show();
- last=performance.now();requestAnimationFrame(tick)
+ last=performance.now();if(!manualClock)requestAnimationFrame(tick)
 }
 
 async function start(){

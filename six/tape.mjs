@@ -158,11 +158,21 @@ export function createTape(rec){
    if(wh&&wh.cut===cut&&t-wh.time<1.2){
     const age=t-wh.time;
     if(wh.victim===id){
-     const other=ids.indexOf(wh.id),idx=(wh.frame*P+other)*S;
-     p.impactSide=Math.sign(turn(M[idx]/500-2-x,M[idx+1]/500-2-z,yaw).x)||1;
+     const other=ids.indexOf(wh.id),idx=(wh.frame*P+other)*S,base=(wh.frame*P+k)*S;
+     p.impactSide=Math.sign(turn(M[idx]-M[base],M[idx+1]-M[base+1],M[base+2]/10000-Math.PI).x)||1;
      p.stumble=ease(age/.15)*(1-ease((age-.19)/.55));
      p.question=ease((age-.24)/.3)*(1-ease((age-.83)/.34))
-    }else if(wh.id===id)p.protest=ease((age-.29)/.36)*(1-ease((age-.85)/.35))
+    }else if(wh.id===id){
+     p.protest=ease((age-.29)/.36)*(1-ease((age-.85)/.35));
+     // Back off in the TV interval only. The restart taker and setup use untouched simulation positions.
+     const victim=(wh.frame*P+ids.indexOf(wh.victim))*S,base=(wh.frame*P+k)*S;
+     const dx=M[base]-M[victim],dz=M[base+1]-M[victim+1],norm=Math.max(1,len(dx,dz));
+     const step=clamp((age-.31)/.88),dist=.98*ease(step);
+     p.x=clamp(x+dist*(dx+dz*.56)/norm,0,105);
+     p.z=clamp(z+dist*(dz-dx*.56)/norm,0,68);
+     p.speed=Math.max(p.speed,step*(1-step)*7.1);
+     p.phase+=dist*.67;p.withdraw=ease((age-.21)/.18)
+    }
    }
    const rel=turn(ball[0]-x,ball[2]-z,yaw);
    if(p.keeper){

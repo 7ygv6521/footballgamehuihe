@@ -37,10 +37,6 @@ function foul(w,p,v,slide,rear){
   }else note(w,'yellow',p)
  }
  stop(w,penalty?'penalty':'free',v.s,penalty?depth(w,v.s,94):w.ball.x,penalty?34:w.ball.z,1.2)
- // Only the two participants separate after the whistle. Never change a live challenge.
- const d=Math.max(.01,gap(p,v)),dx=(p.x-v.x)/d,dz=(p.z-v.z)/d;
- if(!p.out)target(p,p.x+dx*1.55+dz*.69,p.z+dz*1.55-dx*.69,1.73,'withdraw');
- target(v,v.x-dx*.58-dz*.34,v.z-dz*.58+dx*.34,1.22,'balance')
 }
 function outside(w,x,z,y){
  const b=w.ball;

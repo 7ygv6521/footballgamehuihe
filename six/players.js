@@ -350,6 +350,7 @@ export function player(id,scene,inGoal){
    let a=clamp((u-support)/(1-support)),amp=length*support*.5;
    let f=(u<support?amp-length*u:-amp+2*amp*smooth(a)-.14*run*sin(a*2*PI));
    let lift=Math.sin(a*PI)*(.1+.35*run*(1-a)*1.6);
+   if(p.withdraw){f*=1-1.77*p.withdraw;lift*=1-.56*p.withdraw}
    if(keeper&&p.backstep){f*=1-1.74*p.backstep;lift*=1-.34*p.backstep}
    let ax=side*(.112+.135*set)-body.position.x;
    let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
