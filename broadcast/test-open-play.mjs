@@ -1,7 +1,7 @@
 // Run with node broadcast/test-open-play.mjs
 import {PITCH} from '../src/game/config/pitch.default.js';
 import {compareApproach,pitchDistance,chaseSeconds,meetAt,advanceDefence} from '../src/game/open-play.js';
-import {availableLength as length} from '../src/game/defence/continuous-shape.js';
+import {availableLength as length,readShape} from '../src/game/defence/continuous-shape.js';
 const from={x:0,y:0},perf={pitchRate:10};
 let tests=[];const check=(flag,label)=>{if(!flag)throw Error(label);tests.push(label)};
 for(const deg of [0,30,45,60,90,180,270]){
@@ -41,3 +41,13 @@ for(let i=0;i<12000;i++){
 
 check(over===0&&under===0,'relative-velocity solver vs reference');
 console.log('CHECK geometry',cl,over,under,tests);
+
+{
+ const carrier={side:0,num:6,x:44,y:19,role:'中场'},back={side:1,num:2,x:73,y:39,role:'中卫'};
+ const event={type:'scramble',side:0,start:{x:44,y:19},initialPositions:new Map([[carrier,carrier],[back,back]]),
+  v430Confirmed:{tasks:[{id:'1-2',kind:'COVER',target:{x:76,y:40}}]},actor:carrier,responses:[],trace:{movements:[]},result:{}};
+ const memory={flow:{jobs:{},side:1,motion:{'1-2':{at:{x:73*105/PITCH.width,y:39*68/PITCH.height},speed:5,vx:4,vy:3}}}};
+ readShape(event,[[carrier],[back]],p=>p,memory);
+ const duty=event.continuousShape.get('1-2');
+ check(duty.task==='reshape'&&duty.entry>0,'ball actor keeps velocity without obsolete target');
+}

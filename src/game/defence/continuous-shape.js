@@ -166,11 +166,20 @@ export function readShape(e,teams,point,memory={}){
  // Existing pressure has priority. A second runner screens the inside lane
  // instead of doubling up on the ball or being frozen outside a grid radius.
  const covered=defenders.some(p=>(fixed.has(p)||booked.has(id(p)))&&distance(metres(point(p)),dest)<4);
- const pressure=covered||e.type==='shoot'?null:nearest(available,p=>
+ // Keep an assigned box marker with a dangerous runner while another
+ // defender still has a viable approach.
+ const protectsBox=p=>{
+  const q=threats.get(job(p).markedPlayer);
+  return q&&Math.abs(q.x-goal.x)<16.5&&Math.abs(q.y-34)<20.16;
+ };
+ const relief=available.filter(p=>!protectsBox(p)&&distance(at(p),dest)<(close?24:16));
+ const pressure=covered||e.type==='shoot'?null:nearest(relief.length?relief:available,p=>
    distance(at(p),dest)+(job(p).markedPlayer?3:0)-(onDuty(p)?2:0));
  const chasing=pressure&&distance(at(pressure),dest)<(close?24:16)?pressure:null;
  const screen=towards(dest,goal,close?3.9:6.2);
- const central=nearest(available.filter(p=>p!==chasing&&!job(p).markedPlayer),
+ const boxNeedsHelp=[...threats].some(([key,q])=>Math.abs(q.x-goal.x)<16.5&&Math.abs(q.y-34)<20.16&&
+  key!==id(e.actor)&&!available.some(p=>p!==chasing&&job(p).markedPlayer===key));
+ const central=boxNeedsHelp?null:nearest(available.filter(p=>p!==chasing&&!job(p).markedPlayer),
   p=>distance(at(p),screen)+(sign*(dest.x-at(p).x)>0?4:0)-(job(p).kind==='COVER'?2:0));
  // Maintain valid pairs before handing an unmarked runner to a free
  // defender. A central emergency or a switch of possession takes priority.
@@ -267,15 +276,19 @@ export function runShape(e,actors,stationary,cell){
   const frozen=e.shapePaths?.get(a.id);
   if(frozen){
    const r=frozen.continuousRun,arrival=Math.min(stop,r.arrival),start=Math.min(stop,r.start);
-   const to=shapeAt(frozen,stop),metresRun=distance(metres(a.from),metres(to)),steps=Math.ceil(metresRun/4);
-   const path=[a.from];for(let j=1;j<=steps;j++)path.push(mix(a.from,to,j/steps));
+   const to=shapeAt(frozen,stop);
+   const local=frozen.local?trimLocal(frozen,stop):null;
+   const metresRun=local?local.reduce((n,s)=>n+s.seconds*r.speed,0):distance(metres(a.from),metres(to));
+   const steps=local?local.length:Math.ceil(metresRun/4);
+   const path=local?[a.from,...local.map(s=>s.path[1])]:[a.from];
+   if(!local)for(let j=1;j<=steps;j++)path.push(mix(a.from,to,j/steps));
    if(arrival>e.shapeWindow+.1){
     const stats=e.pitchProbes??={};
     stats.beyond=(stats.beyond||0)+1
    }
    const reached=frozen.reached&&arrival>=r.arrival;
-   moves.push({...frozen,intent:a.intent,path,pathSteps:steps,to,reached,status:reached?'arrived':steps?'partial':'held',
-     continuousRun:{...r,arrival,start,limit:(stop-start)*r.speed,metres:metresRun}});
+   moves.push({...frozen,local,maxSteps:Math.max(steps,frozen.maxSteps),intent:a.intent,path,pathSteps:steps,to,reached,status:reached?'arrived':steps?'partial':'held',
+     continuousRun:{...r,local,arrival,start,limit:(stop-start)*r.speed,metres:metresRun}});
    occupied.set(a.id,metres(to));continue
   }
   const goal=plan.get(a.id),from=metres(a.from),d=distance(from,goal.target);
@@ -346,7 +359,7 @@ export function fitShapeTiming(e){
   m.presentationCurve=null;
   m.startTime=start;m.arrivalTime=arrival;
   m.presentationSpeed=length/seconds;
-  m.segments=[{startTime:start,path:m.path,seconds}];
+  m.segments=r.local?.length?r.local:[{startTime:start,path:m.path,seconds}];
   const row=e.trace.teamMovement?.decisions.find(q=>q.id===m.playerId);
   if(row)Object.assign(row,{startTime:start,arrivalTime:arrival,segments:m.segments});
  }
@@ -374,13 +387,124 @@ export function planShape(e,teams,movement,performance,cell){
  coverLane(e,actors,teams,e.continuousShape);
  e.shapeWindow=e.duration;
  const {movements}=runShape(e,actors,fixed,cell);
+ refreshDuties(e,movements,fixed);
  e.shapePaths=new Map(movements.map(m=>[m.id,m]));
  const probes=e.pitchProbes??={};
  probes.prepared=actors.length;
  probes.coasting=actors.filter(a=>e.continuousShape.get(a.id).retain).length;
  probes.marking=actors.filter(a=>e.continuousShape.get(a.id).mark).length;
 }
+// Reconsider only unfinished work. Inputs are positions at the current
+// decision instant and earlier; the random contest has not been resolved.
+function refreshDuties(e,moves,fixed){
+ if(e.type!=='pass'&&e.type!=='carry')return;
+ const plans=e.continuousShape,stats=e.pitchProbes??={};
+ const roots=new Map(fixed.map(a=>[a.id,a.track||metres(a)]));
+ const runs=new Map(moves.map(m=>[m.id,m]));
+ const observe=(key,t)=>{
+  const m=runs.get(key);
+  if(m)return metres(shapeAt(m,t));
+  const b=roots.get(key);
+  if(!b?.dest)return b;
+  return mix(b,b.dest,clamp((t-b.begin)/Math.max(.001,b.until-b.begin),0,1))
+ };
+ const actor=id(e.actor),origin=metres(e.start),goal={x:e.side===0?105:0,y:34};
+ const horizon=Math.min(4,Math.max(e.duration||0,(e.plannedRelease||0)+(e.ballRoute?.duration||0)+.24,1.2));
+ const forecast=(key,at,lead)=>{
+  const here=observe(key,at),prior=observe(key,Math.max(0,at-.10));
+  if(!here||!prior)return here;
+  const k=Math.min(lead/.10,2.1/Math.max(.001,distance(here,prior)));
+  return inside({x:here.x+(here.x-prior.x)*k,y:here.y+(here.y-prior.y)*k});
+ };
+ // The first plan provides visible motion until the first individual read.
+ // Only an amended run gets a segment list. A later player may see its
+ // history, never a destination selected after the observation time.
+ for(const m of moves){
+  const job=plans.get(m.id),r=m.continuousRun;
+  const mark=job.mark&&['track','mark','MARK'].includes(job.task)?job.mark:null;
+  const press=e.type==='carry'&&['close','screen','recover'].includes(job.task);
+  const blocked=!m.reached&&r.metres+1<r.limit&&distance(metres(m.to),job.target)>1;
+  if(!mark&&!press&&!blocked)continue;
+  const near=distance(metres(m.from),origin);
+  const period=press&&near<6?.10:near<12?.20:mark||near<24?.30:.60;
+  const first=Math.max(r.start,period+Number(m.id.split('-')[1])%4*.014);
+  const segments=[];
+  let changed=false;
+  for(let t=first;t<horizon-.015;t+=period){
+   const at=observe(m.id,t);
+   let target=job.target;
+   if(mark){
+    const man=forecast(mark,t,.18);
+    if(!man)break;
+    const own=m.side?{x:105,y:34}:{x:0,y:34};
+    target=towards(man,own,distance(man,own)<20?1.65:2.6);
+   }else if(press){
+    const seen=forecast(actor,t,.18);
+    if(!seen)break;
+    target=towards(seen,goal,job.task==='screen'?4.8:job.task==='close'?1.5:2.9);
+   }
+   const need=distance(at,target);
+   if(!changed&&(!blocked&&distance(target,job.target)<.75||blocked&&!press&&!mark&&t<r.arrival-.01))continue;
+   if(!changed){
+    const stop=Math.min(t,r.arrival);
+    if(stop>r.start)segments.push({startTime:r.start,seconds:stop-r.start,path:[m.from,shapeAt(m,stop)]});
+    if(mark)stats.retrack=(stats.retrack||0)+1;
+    if(press)stats.repress=(stats.repress||0)+1;
+    if(blocked)stats.recheck=(stats.recheck||0)+1;
+    changed=true
+   }
+   const seconds=Math.min(period,horizon-t);
+   let next=at;
+   if(need>.3){
+    const span=Math.min(need,r.speed*seconds),ux=(target.x-at.x)/need,uy=(target.y-at.y)/need;
+    let travel=span;
+    for(const key of [...roots.keys(),...runs.keys()]){
+     if(key===m.id)continue;
+     const other=observe(key,t);
+     if(!other||distance(other,at)>span+seconds*19+1)continue;
+     const predicted=forecast(key,t,seconds);
+     travel=availableLength({...other,begin:t,until:t+seconds,dest:predicted},at,ux,uy,r.speed,t,travel);
+    }
+    if(travel>.025)next=inside({x:at.x+ux*travel,y:at.y+uy*travel})
+   }
+   const length=distance(at,next);
+   if(length>.001&&length<=r.speed*seconds+.00001){
+    const dt=length/r.speed;
+    segments.push({startTime:t,seconds:dt,path:[world(at),world(next)]})
+   }
+   m.local=segments;
+   if(!press&&!mark&&length>=need-.3)break
+  }
+  if(changed){
+   m.to=segments.at(-1)?.path[1]||m.from;
+   r.arrival=segments.length?segments.at(-1).startTime+segments.at(-1).seconds:r.start;
+   r.metres=segments.reduce((sum,s)=>sum+s.seconds*r.speed,0);
+   m.reached=distance(metres(m.to),job.target)<.65;
+  }
+ }
+}
+
+function localPoint(m,time){
+ const list=m.local;let p=m.from;
+ for(const s of list){
+  if(time<=s.startTime)return p;
+  if(time<s.startTime+s.seconds)return mix(s.path[0],s.path[1],(time-s.startTime)/s.seconds);
+  p=s.path[1]
+ }
+ return p
+}
+function trimLocal(m,stop){
+ const a=[];
+ for(const s of m.local){
+  if(s.startTime>=stop)break;
+  const seconds=Math.min(stop-s.startTime,s.seconds);
+  a.push({startTime:s.startTime,seconds,path:seconds>=s.seconds?s.path:[s.path[0],localPoint(m,stop)]});
+ }
+ return a
+}
+
 export function shapeAt(m,t){
+ if(m.local)return localPoint(m,t);
  const r=m.continuousRun;
  return mix(m.from,m.to,clamp((t-r.start)/Math.max(.00001,r.arrival-r.start),0,1))
 }
