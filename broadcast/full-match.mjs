@@ -92,6 +92,7 @@ const game = createGame({
         return [key(p),p.recoverFor>.05?'recovery':e.contact?.challenger===p?'contact':!plan?'fixed':
          run.metres<.25?plan.reached?'arrived':'blocked':run.start+.05>e.duration?'brief':'other']
       })):null,
+      chasers:e.v546Race?.chases.map(c=>key(c.player)),
       active:e.responses?.map(r=>[key(r.player),r.kind]),
       restartSide:rules?.verdict?.side
     });
