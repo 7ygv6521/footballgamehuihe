@@ -15,7 +15,7 @@ try{
  console.log('CHECK',len,JSON.stringify(report));
  const at=(i,t)=>cs[i].start+(t-cs[i].from)/cs[i].rate;
  const seen={};
- for(const [name,i,t] of [['open',0,1.5],['trap',0,6.68],['hold',0,4.53],['catch',0,1.97],['cross',0,5.8],['run',0,7.87],['live',0,9.38],['net',0,10.06],['portrait',1,12.45],['finale',1,15.23],['side',2,9.38],['chase',3,9.38],['dive',4,9.82],['post',4,9.38],['stop',4,10.38],['start',5,16.56]]){
+ for(const [name,i,t] of [['open',0,1.5],['trap',0,6.68],['hold',0,4.53],['catch',0,1.97],['cross',0,5.8],['run',0,7.87],['live',0,9.38],['net',0,10.06],['portrait',1,12.45],['finale',1,15.23],['side',2,9.38],['chase',3,9.38],['boot',3,8.32],['dive',4,9.82],['post',4,9.38],['stop',4,10.38],['start',5,16.56]]){
   let frame=await page.evaluate(t=>lab.seek(t),at(i,t));
   if(t===9.38){
     const state=JSON.stringify([frame.p,frame.ball],(k,v)=>typeof v==='number'?v.toFixed(4):v);
@@ -24,7 +24,7 @@ try{
   await page.screenshot({path:'qa/'+name+'.jpg',type:'jpeg',quality:90,timeout:70000});
   console.log('CHECK',name,frame.index,frame.time);
  }
- assert.equal(report.errors.length,0);assert.equal(report.contacts.length,9);assert.equal(report.res[0],1920);assert.equal(report.visible,report.checked);
+ assert.equal(report.errors.length,0);assert.equal(report.contacts.length,12);assert.equal(report.blocked[0],0);assert.ok(report.minHandY>.04&&report.glove>.16);assert.ok(report.contacts.every(([, ,d])=>d>.193&&d<.281));assert.equal(report.res[0],1920);assert.equal(report.visible,report.checked);
  console.log('SUCCESS same shot in all four views');
  await page.goto('http://127.0.0.1:8153/arena/');
  page.setDefaultTimeout(100000);
