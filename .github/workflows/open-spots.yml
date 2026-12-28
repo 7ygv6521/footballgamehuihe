@@ -25,43 +25,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Recheck short races and close defending with the same event signatures
+      - name: Check interruption paths in the match engine
         run: |
-          sed -i '/stillCause:e.type/i\      reachProbe:e.type==="carry"?Object.fromEntries(game.teams[1-e.side].map(p=>{const v=e.shapePaths?.get(p.side+"-"+p.num),r=v?.continuousRun;return [key(p),r?(()=>{const id=p.side+"-"+p.num,m=e.trace.movements.find(x=>x.playerId===id||x.player===p.name),tr=e.motion.tracks.get(p),row=e.trace.teamMovement?.decisions.find(x=>x.id===id);return [r.task,r.metres,r.start,r.arrival,pt(v.to),{side:p.side,steps:m?.pathSteps,from:pt(m?.from),to:pt(m?.to),status:m?.executionStatus,actual:m?.continuousRun,arrive:m?.arrivalTime,early:m?.interruptedAt,track:[pt(tr?.from),pt(tr?.to),tr?.moving],decision:row?.decision,why:row?.reason,primary:row?.primary,stop:e.rules?.stop?.at,gp:e.gridPickup?.time,active:e.responses?.map(u=>key(u.player)),trace:e.pitchProbes,restart:e.result?.restart?.kind,verdict:e.rules?.verdict?.kind,outcome:e.result?.outcome,contact:key(e.contact?.challenger)}]})():null]})):null,' broadcast/full-match.mjs
-          node --input-type=module <<'NODE'
-          import {play} from './broadcast/full-match.mjs'
-          import {createLive} from './broadcast/live-motion.js'
-          import {createHash} from 'node:crypto'
-          import assert from 'node:assert/strict'
-          const d=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
-          for (const [seed,hash] of [[330,'55de233ee505a91359'],[392,'1a3c46c90b2a5ebcec']]){
-           const full=play(seed,true,true),c=createLive(full)
-           assert.equal(createHash('sha256').update(JSON.stringify(full.events.map(a=>[a.round,a.type,a.actor,a.next,a.ball,a.end,a.scoreAfter]))).digest('hex').slice(0,18),hash)
-           const count=(ids,t,u,min)=>{
-             const a=c.sample(t),b=c.sample(u)
-             return ids.filter(id=>a.p[id]&&b.p[id]&&d(a.p[id],b.p[id])>min).length
-           }
-           for (const [i,e] of c.events.entries()){
-            const b=c.events[i+1],a=e.a
-            if(a.type==='carry'&&seed!==326){
-             const gap=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),p=a.previous[a.actor],q=a.end[a.actor]
-             const j=Object.keys(a.previous).map(Number).filter(k=>Number(k>100)!==a.side&&k%100!==1).sort((x,y)=>gap(a.previous[x],p)-gap(a.previous[y],p))[0]
-             const origin=a.previous[j],max=Math.max(...a.samples.map(f=>gap(f.players[j],origin)),gap(origin,a.end[j]))
-             if((p[0]-q[0])*(a.side?1:-1)>=4&&gap(origin,p)<8&&max<.25){
-              console.log('CHECK area',JSON.stringify({seed,i:a.index,j,duty:a.duties[j],why:a.stillCause[j],a:a.duration,md:max,origin,finish:a.end[j],p,q,probe:a.reachProbe[j],previous:c.events[i-1]?.a.type,after:c.events[i+1]?.a.type,follows:b?.a.end[j],movedAfter:count([j],e.stop,e.stop+.32,.18)}))
-             }
-            }
-            if(seed===326&&e.race&&!e.hard){
-             const ids=e.ids.filter(id=>id%100!==1&&!a.chasers.includes(id))
-             const peak=id=>Math.max(...e.paths[id].map(v=>Math.hypot(v[0]-e.paths[id][0][0],v[1]-e.paths[id][0][1])))
-             const moves=[0,1].map(side=>ids.filter(id=>Number(id>100)===side&&peak(id)>=.25).length)
-             if(Math.min(...moves)===0||moves[0]+moves[1]<4)console.log('CHECK race',e.index,'start',e.start,'duration',e.span,'next',a.next,'moving',moves,'before',count(ids,e.start-.22,e.start,.18),'after',count(ids,e.stop,e.stop+.22,.18),'plan',a.probes.prepared)
-            }
-            if(seed===325&&b&&!e.hard&&!b.hard&&!e.prep&&!b.prep&&!a.stoppage&&a.next===b.carrier&&['complete','kept'].includes(a.outcome)&&!b.a.restart&&(!c.events[i-1]?.prep)){
-             const ids=e.ids.filter(id=>id%100!==1&&id!==a.next&&id!==e.carrier&&id!==b.a.next&&b.ids.includes(id))
-             const t=e.end,n=count(ids,t-.05,t+.05,.1)
-             if(n<3)console.log('CHECK seam',e.index,a.type,b.a.type,e.span,b.span,n,'before',count(ids,t-.22,t,.18),'after',count(ids,t,t+.22,.18),'next',a.next)
-            }
-           }
-          }
-          NODE
+          git grep -n -e 'interruptedAt' -e 'interrupted.*[aA]t:' -- 'src/game/*.js' | cut -c1-290 | sed 's/^/CHECK point /'
