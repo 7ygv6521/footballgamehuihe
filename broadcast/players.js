@@ -369,13 +369,13 @@ export function player(id,scene){
    fore.rotation.set(mix(-.35-.89*run-.39*set,-.15-(p.scorer?.25*smooth((celebrationTime-1.78)/1.5):1.26-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
-   const reach=max(p.hold||0,p.punch||0);
-   if(keeper&&reach>0){
-    const local=V(side*.12,p.saveY/size+.058,p.saveZ/size);
+   const reach=max(p.hold||0,p.punch||0,p.throwing||0);
+   if((keeper||p.throwing)&&reach>0){
+    const local=p.throwing?V(side*.12,1.925,.207/size):V(side*.12,p.saveY/size+.058,p.saveZ/size);
     local.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).applyQuaternion(chest.quaternion.clone().invert()).sub(upper.position);
     const len=clamp(local.length(),.1,.569),aim=local.normalize();
     const mid=(.316*.316-.254*.254+len*len)/(2*len);
-    const pole=V(side*.53,-1,-.43);
+    const pole=p.throwing?V(side*.63,.36,-.61):V(side*.53,-1,-.43);
     pole.addScaledVector(aim,-pole.dot(aim)).normalize();
     const elbow=aim.clone().multiplyScalar(mid).addScaledVector(pole,sqrt(max(0,.316*.316-mid*mid)));
     const upQ=new T.Quaternion().setFromUnitVectors(down,elbow.clone().normalize());
@@ -383,6 +383,7 @@ export function player(id,scene){
     const handQ=body.quaternion.clone().multiply(chest.quaternion).multiply(foreQ).invert();
     upper.quaternion.slerp(upQ,reach);
     fore.quaternion.slerp(upQ.clone().invert().multiply(foreQ),reach);
+    if(p.throwing)handQ.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-3.06));
     hand.quaternion.slerp(handQ,reach)
    }
   }
