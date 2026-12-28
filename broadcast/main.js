@@ -1,3 +1,4 @@
+import {plan,frame} from './camera.js';
 import {createSound} from './sound.js';
 import * as T from 'three';
 import {stadium,canvas,texture} from './field.js';
@@ -93,6 +94,10 @@ function* build(index){
   spins.push(rotation.clone());track.push([b[0],b[2]])
  }
 
+ const shooter=clip.sample(clip.shotTime).p[clip.hero];
+ clip.offset=(105-shooter.x>10&&Math.abs(shooter.z-clip.goalPoint[2])<1)?-5:5;
+ yield;
+ plan(clip,track);
  return {clip,track,spins}
 }
 function take(job){
@@ -132,8 +137,7 @@ function select(index){
  pending=null;
  const clip=state.clip=data.clip;track=data.track;spins=data.spins;
  if(!test&&reel.length>1)warm((index+1)%reel.length);
- const shooter=clip.sample(clip.shotTime).p[clip.hero];
- clip.offset=(105-shooter.x>10&&Math.abs(shooter.z-clip.goalPoint[2])<1)?-5:5;
+
  // Each clip has one immutable light rig, including during reverse and slow motion.
  const evening=[1,4].includes(index),gold=[3,5].includes(index);
  scene.background.setHex(evening?0x192e54:gold?0xfcc89d:0x9ec9ec);
@@ -152,57 +156,6 @@ function select(index){
  });
  const url=new URL(location.href);url.searchParams.set('clip',index+1);
  history.replaceState(null,'',url);state.refresh?.();
-}
-// Ease into tracking limits instead of clipping the dolly speed at either end.
-function rail(x,lo,hi,r){
- const knee=t=>t<=-r?0:t>=r?t:(t+r)**2/(4*r);
- return lo+knee(x-lo)-knee(x-hi)
-}
-function focus(t,end){
- let x=0,z=0,w=0;
- for(let k=-31;k<=31;k++){
-  const u=clamp(t*60+k,0,end*60-1),j=Math.floor(u),a=32-Math.abs(k);
-  x+=mix(track[j][0],track[j+1][0],u-j)*a;z+=mix(track[j][1],track[j+1][1],u-j)*a;w+=a
- }
- return [x/w,z/w]
-}
-function frame(f){
- const {t,p,index:i,clip}=f;
- const {hero,keeper,view,wing,shotTime,goalTime,restartTime,goalPoint}=clip;
- const a=p[hero],pos=cam.position,look=V(),u=smooth((t-shotTime+.2)/(goalTime-shotTime+.29));
- const z0=goalPoint[2],sign=z0>34?1:-1;
- let fov;
- if(i===0||i===5){
-  const [x,z]=focus(t,restartTime),[next]=focus(t+.45,restartTime);
-  const push=i===5?0:smooth((x-66)/28);
-  let cx=rail(x+(next-x)*.35+1.22,13,95.6,4)+rail((x-68)/9,0,1,.3)*rail((91-x)/10,0,1,.3)*2.5,cz=mix(z,34.4,push*.43*smooth((Math.min(z,68-z)-3)/12));
-  if(i===5){cx=52.5;cz=34+clamp((t-restartTime-.52)*.55)*.6*(f.ball[2]-34)}
-  const near=rail((cz-34)*view/26,0,1,.1);
-  pos.set(cx*.53+24.67,23.6-3.18*push+near*5,34+view*42.7);look.set(cx,.7,cz);
-  fov=27.35-3.55*push+near*15;
- }else if(i===1){
-  const v=smooth((t-goalTime-1)/4.18);
-  pos.set(a.x+2.41+1.66*v,1.45+.16*v,a.z+wing*(4.97-2.72*v));
-  look.set(a.x-.25,1.24+.19*v,a.z-.12*wing);fov=25.5-3.25*v;
- }else if(i===2){
-  // Across the penalty area, stay on the side with the widest unobstructed angle.
-  const range=clamp(105-a.x,8,29),zOffset=(a.z+z0)*.5;
-  const side=-sign;
-  pos.set(105-range*.82-2.86+u*.72,2.17+range*.054,zOffset+side*(Math.max(15.4,range*.93+6)+Math.abs(z0-a.z)*.52-u*1.8));
-  look.set(mix(a.x+range*.27,104.1,u),1.03,mix(a.z,z0,.24+.74*u));fov=33.5;
- }else if(i===3){
-  const v=smooth((t-shotTime+1.21)/1.85),r=Math.atan2(105-a.x,z0-a.z);
-  const d=10.4-4.3*v;
-  pos.set(a.x-d*Math.sin(r)+clip.offset*Math.cos(r),3.25+.38*u,a.z-d*Math.cos(r)-clip.offset*Math.sin(r));
-  look.set(mix(a.x,105,.24+.69*u),1.06,mix(a.z,z0,.24+.69*u));fov=30.5;
- }else{
-  const v=smooth((t-shotTime+.68)/(goalTime-shotTime+1.38));
-  pos.set(110.9,1.72,34+sign*(2.95-.82*v));
-  look.set(mix(a.x,103.8,.56+.44*u),mix(1.05,-.17,u),mix(a.z,z0,.67+.33*u));fov=42
- }
- cam.near=i===0||i===5?8:.065;cam.fov=fov;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
- sun.target.position.set(look.x,0,look.z);sun.position.copy(sun.target.position).add(clip.sun);
- return pos.distanceTo(look)
 }
 // Depth-aware portrait lens for the live celebration only.
 const rt=new T.WebGLRenderTarget(1920,1080,{samples:2,depthTexture:new T.DepthTexture(1920,1080)});
@@ -233,7 +186,7 @@ if(test)scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(a
 const frustum=new T.Frustum(),bound=new T.Sphere(V(),3.6),pv=new T.Matrix4();
 function render(){
  const f=state.clip.moment(state.at),t=f.t;const {goalTime,goalPoint,goal,restartTime}=state.clip;
- const lensDistance=frame(f);
+ const lensDistance=frame(f,cam,sun,track);
  frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  const light=f.clip.sun;
  players.forEach(({pose,id,root},i)=>{
@@ -324,7 +277,7 @@ if(test)window.lab={
   let checked=0;const missing=[],blocked=[];
   const structure=scene.getObjectByName('structure'),ray=new T.Raycaster();
   for(let t=0;t<duration;t+=.05){
-   const f=moment(t);frame(f);const pt=V(...f.ball).project(cam);
+   const f=moment(t);frame(f,cam,sun,track);const pt=V(...f.ball).project(cam);
    if(f.index===1)continue;
    const dst=V(...f.ball).sub(cam.position);
    ray.near=cam.near;ray.far=dst.length()-.11;ray.set(cam.position,dst.normalize());
