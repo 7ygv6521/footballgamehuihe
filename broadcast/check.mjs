@@ -19,6 +19,23 @@ try{
  for(let i=0;i<count;i++){
   const [clip,q]=await page.evaluate(i=>{if(i)lab.choose(i);return [lab.info,lab.audit()]},i);
   reports.push(q);console.log('CHECK',i+1,clip.title,JSON.stringify(q));
+  if(!i){
+   await page.keyboard.press('f');
+   const a=await page.evaluate(()=>lab.frame);
+   assert.ok(Math.abs(a[1]-clip.shotTime)<1e-8);
+   for(const index of [2,3,4,0]){
+    await page.evaluate(index=>document.querySelector('[data-angle="'+index+'"]').click(),index);
+    const b=await page.evaluate(()=>lab.frame);
+    assert.equal(b[0],index);
+    assert.ok(a.every((v,i)=>!i||Math.abs(v-b[i])<1e-8),'Same instant, different camera');
+    if(!publicUrl&&index===3)await page.screenshot({path:'qa/1-frame.jpg',type:'jpeg',quality:89,timeout:90000})
+   }
+   await page.keyboard.press('.');
+   const step=await page.evaluate(()=>lab.frame[1]);
+   assert.ok(Math.abs(step-clip.shotTime-1/60)<1e-8);
+   await page.keyboard.press(',');
+   console.log('CHECK same-instant angle and frame controls passed')
+  }
   if(publicUrl)continue;
   const at=(index,t)=>{const c=clip.chapters.find(c=>c.index===index);return c.start+(t-c.from)/c.rate};
   const frames=[['live',0,clip.shotTime],['side',2,clip.goalTime-.08],['dive',4,clip.goalTime-.12],['face',1,clip.goalTime+3.43]];
