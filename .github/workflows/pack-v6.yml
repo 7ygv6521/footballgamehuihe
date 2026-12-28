@@ -1,4 +1,4 @@
-name: Handoff / startingBundle
+name: Handoff / v81snapshot
 on:
   push:
     branches: ['demo/v6-fifteen']
@@ -15,30 +15,23 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: ad4e92a7bac88ef29ef8f20f7c907c873902a5cc
-          path: site
+          ref: 5dbc1638d6704bc39a4c818a0cd923709ae8d2c2
+          path: live
           persist-credentials: false
           sparse-checkout: |
-            arena-v6
-            arena-seven
-      - uses: actions/checkout@v6
-        with:
-          ref: baf1194e19e703317c580b0b166ffeb5cac6a8c9
-          path: start
-          persist-credentials: false
-          sparse-checkout: |
-            six
-            broadcast
-      - name: Preserve the starting point before fifteen revisions
+            game-v8-1-pyramid
+      - name: Preserve the separate live career release without local user data
         run: |
-          mkdir -p backup
-          git -C start archive HEAD six broadcast | tar -xf - -C backup
-          cp -r site/{arena-v6,arena-seven} backup/
-          du -sh backup/*
-          echo "V6.0 首轮对照。此文件只用于回看改动之前的比赛。运行 python3 -m http.server 8080，在浏览器打开 http://127.0.0.1:8080/arena-v6/ 即可。完整工程另见主压缩包。" > backup/说明.txt
+          mkdir copy
+          git -C live archive HEAD index.html game-v8-1-pyramid | tar -xf - -C copy
+          test "$(find copy -type f | wc -l)" -eq 32
+          cd copy
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > ../MANIFEST
+          sha256sum -c ../MANIFEST
+          mv ../MANIFEST ./SHA256SUMS.txt
+          echo "此包是独立的生涯正式站点静态文件，来自 gh-pages 提交 5dbc1638d6704bc39a4c818a0cd923709ae8d2c2。没有确认对应的 V8.1 开发源码。不含云端数据库和玩家存档。不要用 V6.0 3D 实验代码覆盖它，也不要把本包解压到 3D 工程内。可在本目录运行 python3 -m http.server 8080 查看前端。" > 说明.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: original-v6
-          path: backup/
+          name: v81-release-only
+          path: copy/
           retention-days: 5
-
