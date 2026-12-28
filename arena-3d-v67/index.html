@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><link rel="stylesheet" href="./font.css"><title>现场转播 · 足球战术教练 | V6.7</title>
+<style>
+*{box-sizing:border-box}html,body{background:#03070d;margin:0;width:100%;height:100%;overflow:hidden;color:#fff;font-family:Inter,"Arial Narrow",Arial,Match,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+body{display:grid;place-items:center}#stage{isolation:isolate;position:relative;aspect-ratio:16/9;width:min(100vw,177.77778vh);container-type:inline-size;overflow:hidden;background:#0a1823}
+#stage>canvas,#glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#glass{background:radial-gradient(ellipse at 50% 42%,transparent 48%,rgba(4,8,25,.19)),linear-gradient(0deg,#030a172b,transparent 18%,transparent 85%,#020e2318)}
+#hud{z-index:2}#tools{position:absolute;z-index:5;bottom:0;width:100%;padding:2.3cqw 2.6cqw .8cqw;background:linear-gradient(transparent,#020916dd);opacity:0;transition:opacity .25s;font-size:1.08cqw;pointer-events:none}
+#stage.active #tools,#tools:focus-within{opacity:1;pointer-events:auto}#stage:fullscreen{background:black}
+.row{display:flex;align-items:center;gap:.5cqw}button,select{display:flex;align-items:center;justify-content:center;font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;height:2.6cqw;padding:0 .65cqw;border-radius:.34cqw}button:hover,select:hover{background:#ffffff28}button:focus-visible,select:focus-visible{outline:2px solid #70ffcf}option{background:#151e2c}button svg{width:1.5cqw;fill:currentColor}#timer{opacity:.93;font-size:.96cqw;letter-spacing:.05em;margin-left:.25cqw}
+#track{position:relative;display:flex;align-items:center;height:1.15cqw}#track:before{content:"";position:absolute;inset:41% 0;background:linear-gradient(90deg,#73fbc3 var(--p,0%),#ffffff59 var(--p,0%))}input{width:100%;margin:0;height:100%;appearance:none;background:none;position:relative;cursor:pointer}input::-webkit-slider-thumb{appearance:none;width:.75cqw;height:.75cqw;border-radius:50%;background:#fff}input::-moz-range-thumb{border:0;width:.75cqw;height:.75cqw;border-radius:50%;background:#fff}
+#waiting{position:absolute;inset:0;z-index:7;display:grid;place-content:center;background:#081524;text-align:center;font-size:1.25cqw;letter-spacing:.07em}#waiting:before{content:"MATCHDAY   /   01";font-size:1cqw;color:#74f4c5;letter-spacing:.19em;margin-bottom:1em;font-weight:bold}#waiting[hidden]{display:none}
+</style></head><body><main id="stage" aria-label="三维转播 实时渲染">
+<div id="waiting">正在进入球场</div><div id="glass"></div><canvas width="1920" height="1080" id="hud"></canvas>
+<section id="tools"><div id="track"><input id="seek" type="range" min="0" step=".01" value="0" aria-label="转播进度"></div><div class="row">
+<button id="play" aria-label="播放或暂停"></button><button id="restart" aria-label="从头播放"><svg viewBox="0 0 24 24"><path d="M3 11V3l3 3a9 9 0 1 1-2 11l2-1a6.7 6.7 0 1 0 2-8l3 3Z"/></svg></button><span id="timer"></span><div style="flex:1"></div>
+<select id="chapters" aria-label="选择比赛段落"></select>
+<select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select>
+<button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm18 0v7h-2V5h-5V3zM3 21v-7h2v5h5v2zm18 0h-7v-2h5v-5h2z"/></svg></button></div></section></main>
+<script type="module">
+import('./game.js').catch(e=>{
+ console.error(e);
+ document.getElementById('waiting').textContent='球场载入失败，请使用支持 WebGL 2 的浏览器，开启硬件加速后刷新。'
+})
+</script></body></html>
