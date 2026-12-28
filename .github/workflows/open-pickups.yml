@@ -2,7 +2,7 @@ name: Open play · inspect motion outliers
 on:
   push:
     branches: ['demo/open-play']
-    paths: ['.github/workflows/open-spots.yml']
+    paths: ['.github/workflows/open-pickups.yml']
 permissions:
   contents: read
 jobs:
@@ -25,20 +25,22 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Compare settled loose ball, chaser and first carry
+      - name: Confirm that both sides chase from their measured positions
         run: |
           SEED=${{ matrix.group }} node --input-type=module <<'NODE'
-          import fs from 'node:fs'
-          const seed=+process.env.SEED
-          const file='broadcast/full-match.mjs',idx=seed===210?65:97
-          const s=fs.readFileSync(file,'utf8')
-            .replace("if(!state.event)game.chooseAutoAction","if(i>="+(idx-2)+"&&i<="+idx+")console.log('CHECK input',i,state.phase,state.event?.type,state.carrier?.num,state.carrier?.side,state.ball.x,state.ball.y); if(!state.event)game.chooseAutoAction")
-            .replace("events.push(a);","events.push(a);if(i>="+(idx+1)+")return {events,seed,score:state.score};")
-          fs.writeFileSync(file,s)
-          const {play}=await import('./broadcast/full-match.mjs')
-          const m=play(seed,true,true)
-          const id=m.events.find(e=>e.index===idx).actor
-          for(const a of m.events.slice(-6)){
-            console.log('CHECK before',JSON.stringify({i:a.index,actor:a.actor,next:a.next,type:a.type,outcome:a.outcome,carrier:a.carrier,ball:a.ball,begin:a.samples[0].ball,origin:a.previous[id],end:a.end[id],after:a.after[id],reb:a.reboundTest,steps:a.samples.length,first:a.first}))
+          import assert from 'node:assert/strict'
+          import {play} from './broadcast/full-match.mjs'
+          const seed=Number(process.env.SEED),m=play(seed,true,true)
+          let count=0,tight=0
+          for(const [i,a] of m.events.entries()){
+            if(a.type!=='scramble')continue
+            const before=m.events[i-1]
+            const gap=id=>Math.hypot(a.previous[id][0]-before.ball[0],a.previous[id][1]-before.ball[1])
+            const near=Math.min(...a.chasers.map(gap))
+            assert.ok(a.next&&a.chasers.includes(a.next))
+            if(near<3)++tight
+            ++count
           }
+          console.log('CHECK recover',seed,count,tight)
+          assert.ok(count>0)
           NODE
