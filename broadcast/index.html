@@ -11,6 +11,11 @@ body{display:grid;place-items:center}#stage{isolation:isolate;position:relative;
 #waiting{position:absolute;inset:0;z-index:7;display:grid;place-content:center;background:#081524;text-align:center;font-size:1.25cqw;letter-spacing:.07em}#waiting:before{content:"MATCHDAY   /   16";font-size:1cqw;color:#74f4c5;letter-spacing:.19em;margin-bottom:1em;font-weight:bold}#waiting[hidden]{display:none}
 #picker{position:absolute;top:4.8%;left:50%;transform:translateX(-50%);display:flex;align-items:center;z-index:5;color:white;padding:0 .23cqw;border-radius:.38cqw;background:#081427ee;box-shadow:0 .28cqw .8cqw #00182724;font:700 1.16cqw Arial,Match,sans-serif;transition:opacity .22s}
 #picker button{height:3.1cqw;min-width:2.6cqw}
+#picker #live-link{display:flex;align-items:center;gap:.36cqw;align-self:stretch;color:#8ff9d3;border-left:1px solid #ffffff33;padding:0 .84cqw;text-decoration:none;white-space:nowrap;font-size:1.09cqw}
+#picker #live-link:hover,#picker #live-link:focus-visible{background:#ffffff18;color:white}
+#picker #live-link:focus-visible{outline:2px solid #70ffcf}
+#picker #live-link svg{width:1.02cqw;stroke:currentColor}
+@container(max-width:760px){#picker #live-link{font-size:1.45cqw}#picker #live-link svg{width:1.42cqw}}
 #picker svg{width:1.25cqw;stroke:#f3faf9;fill:none;stroke-width:2}
 #picker select{padding:0 1cqw 0 .8cqw;appearance:none;font-size:1.17cqw;letter-spacing:.06em}
 #picker b{color:#69f4c1;border-left:1px solid #ffffff33;margin-left:.15cqw;padding-left:.9cqw;letter-spacing:.08em}
@@ -35,7 +40,7 @@ body{display:grid;place-items:center}#stage{isolation:isolate;position:relative;
 #audio[aria-pressed=true]{color:#67f5bf}
 </style></head><body><main id="stage" aria-label="三维转播 实时渲染">
 <div id="waiting">正在进入球场</div><div id="glass"></div><canvas width="1920" height="1080" id="hud"></canvas>
-<div id="picker" role="group" aria-label="切换进攻片段"><button id="prev" aria-label="上一段"><svg viewBox="0 0 20 20"><path d="M13 4l-6 6 6 6"/></svg></button><b id="number"></b><select id="clips" aria-label="选择进攻片段"></select><button id="next" aria-label="下一段"><svg viewBox="0 0 20 20"><path d="M7 4l6 6-6 6"/></svg></button></div>
+<div id="picker" role="group" aria-label="切换进攻片段"><button id="prev" aria-label="上一段"><svg viewBox="0 0 20 20"><path d="M13 4l-6 6 6 6"/></svg></button><b id="number"></b><select id="clips" aria-label="选择进攻片段"></select><button id="next" aria-label="下一段"><svg viewBox="0 0 20 20"><path d="M7 4l6 6-6 6"/></svg></button><a id="live-link" href="../arena-live/" target="_blank" rel="noopener" aria-label="在新标签页观看全场比赛">看全场<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a></div>
 <section id="tools"><div id="track"><input id="seek" type="range" min="0" step=".01" value="0" aria-label="转播进度"></div><div class="row">
 <button id="play" aria-label="播放或暂停"></button><button id="restart" aria-label="从头播放"><svg viewBox="0 0 24 24"><path d="M3 11V3l3 3a9 9 0 1 1-2 11l2-1a6.7 6.7 0 1 0 2-8l3 3Z"/></svg></button><span id="timer"></span>
 <button id="freeze" title="暂停在出脚的一刻（F）"><svg viewBox="0 0 24 24"><path d="M2 2h7v2H4v5H2zm13 0h7v7h-2V4h-5zM2 15h2v5h5v2H2zm18 0h2v7h-7v-2h5zM9 8h2v8H9zm4 0h2v8h-2z"/></svg><span>定格射门</span></button>
