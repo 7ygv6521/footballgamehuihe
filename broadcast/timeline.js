@@ -62,8 +62,14 @@ export function* prepare(record){
   const wind=air?max(.42,delta(first,a.start)/12,header?(delta(first,from)+3)/17:.42):carry?0:reset?.73:shoot?.35:i===0?.43:.39;
   let span=carry?max(.65,paths[a.actor].length/6.25,longest/8.52):max(wind+meters/(shoot?23:a.curve?.some(v=>v[2]>1)?16.6:14.3),wind+.42,longest/8.7);
   if(shoot)span=wind+clamp(meters/22.4,.47,1.27);
+  const deflected=shoot&&ownGoal;
   const physical=shoot&&!goal&&!caught;
-  const route=carry?null:physical||!a.curve?[...a.samples.slice(meet).map(f=>f.ball),[...a.ball,a.height]]:a.curve;
+  const route=carry?null:physical||deflected||!a.curve?[...a.samples.slice(meet).map(f=>f.ball),[...a.ball,a.height]]:a.curve;
+  if(deflected){
+   // The original clearance curve aims upfield. Use the resolved bounce
+   // after the opponent's touch instead of warping that curve into the net.
+   span=max(span,wind+(arc(route).length+1.5)/18)
+  }
   if(physical){
    // The turning point is part of the distance, even if the ball comes back
    // to the shooter. A lost header cannot leave at the pace of a full strike.
@@ -180,7 +186,7 @@ export function* prepare(record){
   }
  }
  yield;
- separate(tracks,ids,Math.round(restartTime*hz),hz,parts,keeper,hits,traps);
+ separate(tracks,ids,Math.round(restartTime*hz),hz,parts,keeper,hits,traps,caught||result==='parried');
  yield;
  for(const n of ids){
   const positions=tracks[n];
@@ -209,7 +215,10 @@ export function* prepare(record){
    const prev=j&&j!==cut?frames[j-1].p[n]:null;
    if(prev)phase+=hypot(x-prev.x,z-prev.z)/mix(1.38,3.93,clamp(v/6.8));
    const dive=goal&&!ownGoal&&n===keeper&&live?smooth((t-diveStart)/.395):0;
-   const ready=n===keeper&&live?smooth((t-shotTime+2.66)/1.45)*(1-dive):0;
+   // Keep the saving stance out of a clearance. Its spread feet would
+   // otherwise retract the striking boot just as it reaches the ball.
+   const handling=hit||trap;
+   const ready=n===keeper&&live?smooth((t-shotTime+2.66)/1.45)*(1-dive)*(handling?smooth((abs(t-handling.time)-.19)/.26):1):0;
    const cheer=goal&&!ownGoal&&live?(n===hero?smooth((t-goalTime-.48)/.72):friends.includes(n)?.94*smooth((t-goalTime-1.08-.64*friends.indexOf(n)-.049*(n%5))/.91):0):0;
    const look=clamp(atan2(sin(toward-yaw),cos(toward-yaw)),-.88,.88)*(1-cheer);
    const dribble=p.carry&&p.a.actor===n?smooth((t-p.runStart)/.29)*smooth((p.runEnd-t)/.33):0;
@@ -284,6 +293,18 @@ export function* prepare(record){
    p.arrival=u=>{const point=incoming.at(u);if(p.header)point[1]+=.28*sin(PI*u);return point}
   }
   const end=p.shoot?(goal?goalPoint:caught?held(actor(keeper,p.end)):[p.dest[0],max(.112,p.dest[2]),p.dest[1]]):boot(actor(tr.id,p.end),.47,tr.side);
+  if(p.shoot&&ownGoal){
+   const points=[start];
+   for(const [x,z,y] of p.curve){
+    if(x>=105)break;
+    if(points.length===1&&hypot(x-start[0],z-start[2])<.95)continue;
+    points.push([x,max(.112,y),z])
+   }
+   points.push(end);
+   const travel=arc(points);
+   p.flight=u=>travel.at(u+.1*u*(1-u));
+   continue
+  }
   if(p.shoot&&!goal&&!caught){
    // Re-anchor once at the boot. Retain all later sampled deflections.
    const points=p.curve.map(q=>[q[0],max(.112,q[2]),q[1]]);
