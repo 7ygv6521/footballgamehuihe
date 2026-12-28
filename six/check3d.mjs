@@ -36,7 +36,7 @@ for(let n=0;n<16;n++){
      obj.head.localToWorld(v(0,.16,.097)).distanceTo(ball),obj.chest.localToWorld(v(0,.31,.13)).distanceTo(ball));
   assert(Number.isFinite(d));contacts++;
   (hits[tag]??=[]).push(d);
-  if(!worst[tag]||worst[tag][0]<d)worst[tag]=[+d.toFixed(3),seed,e.time,e.id,e.y,p.contact]
+  if(!worst[tag]||worst[tag][0]<d)worst[tag]=[+d.toFixed(3),seed,e.time,e.id,e.y,p.contact||[p.saveX,p.saveY,p.saveZ]]
  }
 }
 let quality={};

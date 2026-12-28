@@ -150,7 +150,7 @@ export function control(w,p){
  const a=p.idea,r=gap(b,p);
  if(p.pending){
    p.faceUntil=w.t+.1;p.face=Math.atan2(a.x-p.x,a.z-p.z);
-   if(r<.77&&len(b.vx,b.vz)>2.7&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
+   if(r<.77&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
     b.vx*=.22;b.vz*=.22;note(w,'cushion',p)
    }
    // Set the support foot behind the moving ball. If the runner
@@ -161,7 +161,7 @@ export function control(w,p){
    const close=r<1.02;
    const lead=close?.16:.36;
    target(p,b.x+b.vx*lead-.45*fx,b.z+b.vz*lead-.45*fz,close?4.2:8.7,'windup');
-   const aligned=forward>.16&&Math.abs(side)<.54&&Math.abs(wrap(Math.atan2(fx,fz)-p.yaw))<.85;
+   const aligned=forward>.16&&Math.abs(side)<.69&&Math.abs(wrap(Math.atan2(fx,fz)-p.yaw))<.85;
    if(w.t>=p.pending.at&&aligned){
     if(p.pending.type==='pass'&&p.i&&w.t-p.since<2.7&&!stepClear(w,p,p.pending)){
       const f=nearest(w,1-p.s,p)[0];

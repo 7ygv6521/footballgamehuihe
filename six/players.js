@@ -304,6 +304,18 @@ export function player(id,scene,inGoal){
    body.position.y-=clamp((r-.46)*.32,0,.16)*c.weight
   }
   if(intercept){body.position.y-=.048*intercept;chest.rotation.x+=.13*intercept}
+  const reachBody=(c,alpha,ox,oy,oz,range)=>{
+   const delta=V(c.x/size,c.y/size,c.z/size).sub(body.position)
+     .sub(V(ox,oy,oz).applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion));
+   const d=delta.length();
+   if(d>range)body.position.addScaledVector(delta,alpha*(d-range)/d)
+  };
+  if(heading)reachBody(p.hit.point,heading,0,.77,.115,.136);
+  if(brace&&block.point)reachBody(block.point,brace,0,.31,.13,.115);
+  if(p.punch||p.hold||p.throwing){
+    const a=max(p.punch||0,p.hold||0,p.throwing||0);
+    reachBody({x:p.saveX,y:p.saveY,z:p.saveZ},a,0,.461,0,.528)
+  }
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
    const support=.58-.35*run,length=mix(1.38,3.93,run);
@@ -392,7 +404,7 @@ export function player(id,scene,inGoal){
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
    const reach=max(p.hold||0,p.punch||0,p.throwing||0);
    if((keeper||p.throwing)&&reach>0){
-    const local=p.throwing?V(side*.12,1.925,.207/size):V((p.saveX||0)/size+side*.12,p.saveY/size+.058,p.saveZ/size);
+    const local=V((p.saveX||0)/size+side*.12,p.saveY/size+.058,p.saveZ/size);
     local.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).applyQuaternion(chest.quaternion.clone().invert()).sub(upper.position);
     const len=clamp(local.length(),.1,.569),aim=local.normalize();
     const mid=(.316*.316-.254*.254+len*len)/(2*len);

@@ -112,11 +112,11 @@ export function createTape(rec){
     const e=list[q],dt=t-e.time,age=Math.abs(dt);
     if(dt>1.34)break;if(e.cut!==cut)continue;
     if(e.type==='pass'&&e.restart==='throw'){
-      p.throwing=ease((dt+.79)/.36)*(1-ease(dt/.36));continue
+      p.throwing=ease((dt+.79)/.36)*(1-ease(dt/.36));p.saveX=0;p.saveZ=.45;p.saveY=dt>0?2.15:ball[1];continue
     }
     if(e.type==='save'||e.type==='catch'||e.type==='dive'){
      const side=turn(e.dx,e.dz,M[(e.frame*P+k)*S+2]/10000-Math.PI);
-     const amount=clamp((Math.abs(side.x)-.33)*1.07+(e.y<.55?.47:0));
+     const amount=clamp((Math.abs(side.x)-.25)*.79+Math.max(0,.88-e.y)*.72-Math.max(0,e.y-1.25)*.56);
      p.diveSign=Math.sign(side.x)||1;
      p.dive=ease((dt+.29)/.34)*(1-ease((dt-.34)/.51))*amount;
      p.recovery=ease((dt-.22)/.53);
@@ -127,11 +127,12 @@ export function createTape(rec){
     }
     if(e.type==='slide')p.slide=ease((dt+.18)/.23)*(1-ease((dt-.12)/.48));
     if((e.type==='pass'||e.type==='shot'||e.type==='clear'||e.type==='nod'||e.type==='header')&&age<.39){
-      p.hit={time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
+      const c=(e.frame*P+k)*S;
+      p.hit={point:{...turn(e.x-M[c]/500,e.z-M[c+1]/500,M[c+2]/10000-Math.PI),y:e.y},time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
     }
     if(age<.22&&age<best&&['pass','clear','shot','drive','trap','block','poke','tackle','slide','deflect','cushion'].includes(e.type)){
       const c=(e.frame*P+k)*S,off=turn(e.x-M[c]/500,e.z-M[c+1]/500,M[c+2]/10000-Math.PI);
-      if(e.y>.92){p.block={time:e.time,limb:'chest'};continue}
+      if(e.y>.92){p.block={time:e.time,limb:'chest',point:{...off,y:e.y}};continue}
       p.contact={...off,y:e.y,weight:1-ease(age/(e.type==='drive'?.117:.16)),side:off.x>.045?1:-1};
       if(e.type==='trap')p.trap={time:e.time,kind:e.type,side:p.contact.side};
       best=age

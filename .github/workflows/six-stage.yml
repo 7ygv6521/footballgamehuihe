@@ -32,4 +32,4 @@ jobs:
           node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
           node six/check3d.mjs
-# motionB
+# motionC

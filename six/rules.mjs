@@ -104,6 +104,15 @@ function keeperTouch(w){
   const dist=gap(g,b),v=len(b.vx,b.vz),shot=w.flight?.type==='shot',reach=shot?1.48+.046*g.keep:1.02;
   if(dist>reach||b.y>2.36+.042*g.keep)continue;
   if(dist>.79&&v<6)continue;
+  if(shot){
+   const dx=b.x-g.x,dz=b.z-g.z,rvx=b.vx-g.vx,rvz=b.vz-g.vz;
+   const speed=Math.max(1,len(rvx,rvz)),along=-(dx*rvx+dz*rvz)/speed;
+   // Let the ball reach the plane of the moving hands. A wide dive
+   // requires the body to travel laterally and cannot also reach the bar.
+   if(along>.27+speed*DT*.68&&depth(w,g.s,b.x)>speed*DT)continue;
+   const lateral=Math.abs(dx*rvz-dz*rvx)/speed;
+   if(lateral>reach-.66*Math.max(0,b.y-1.57)-.12*Math.max(0,.6-b.y)||b.y>2.46)continue
+  }
   if(shot&&dist>.59&&g.testShot!==w.flight){
     g.testShot=w.flight;
     g.missed=w.rand()>clamp(.82+.044*g.keep-.25*dist-.017*Math.max(0,v-16),.16,.96)
@@ -182,7 +191,7 @@ export function setup(w,r){
   p.yaw=Math.atan2(x-p.x,z-p.z);p.lock=p.ready=p.faceUntil=0;p.vx=p.vz=0;
   target(p,p.x,p.z,0,'restart')
  }
- pick.yaw=Math.atan2(d,0);
+ pick.yaw=kind==='throw'?(z<34?0:Math.PI):Math.atan2(d,0);
  w.last=pick;w.own=null;w.phase='set';w.resume={...r,pick,at:w.t+.8};w.flight=null;
  w.center={x,z};w.cut=w.t;note(w,'setup',pick,{kind})
 }
