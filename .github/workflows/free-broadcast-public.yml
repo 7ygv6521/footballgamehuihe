@@ -41,8 +41,13 @@ jobs:
           cmp site.html broadcast/live.html
           test "$(find validated/arena-open -name 'match*.json' | wc -l)" -eq 4
           for name in validated/arena-open/{live.js,index.html,font.css,match*.json}; do
-            curl --retry 3 -fsSL "$LIVE_URL$(basename "$name")" -o current.json
+            for attempt in $(seq 1 42); do
+              if curl --max-time 30 --retry 2 -fsSL "$LIVE_URL$(basename "$name")" -o current.json && cmp -s current.json "$name"; then break; fi
+              echo "Waiting for $(basename "$name") on the public CDN, try $attempt"
+              sleep 15
+            done
             cmp current.json "$name"
+            echo VERIFIED $(basename "$name") $(git hash-object current.json)
           done
           for old in arena-flow arena-live arena-continuous; do
             curl --retry 3 -fsSL "https://7ygv6521.github.io/footballgamehuihe/$old/" -o old.html
@@ -57,4 +62,4 @@ jobs:
           done
           node broadcast/live-skeleton.mjs validated/arena-open/match*.json
           node broadcast/check-live.mjs
-# gameHost
+# gameHostFinal
