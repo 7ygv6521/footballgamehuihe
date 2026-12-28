@@ -77,7 +77,7 @@ function frame(f){
   pos.set(77.6+u*8.15,2.58,44.3-6.78*u);
   look.set(mix(a.x+1.1,102,smooth((t-9.18)/.94)),1.11,mix(a.z,35.15,u));fov=29;
  }else{
-  pos.set(110.16,1.95,39.45-.3*(t-8.59));look.set(99.14,.83-1.89*smooth((t-9.6)/.55),34.45);fov=45
+  pos.set(110.6,1.74,37.19-.48*(t-8.59));look.set(99.14,.83-1.89*smooth((t-9.6)/.55),35.12);fov=42
  }
  cam.fov=fov;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
  sun.target.position.set(look.x,0,look.z);sun.position.copy(sun.target.position).add(V(30,41,17));
@@ -134,7 +134,11 @@ function loop(now){
 }
 if(!test)requestAnimationFrame(loop);
 if(test)window.lab={chapters,duration,seek(at){state.at=at;const f=render();return {time:f.t,index:f.index,ball:f.ball,p:f.p}},audit(){
- const contacts=[],errors=[],handDistances=[];
+ const contacts=[],errors=[],handDistances=[],floor=[];
+ for(let j=0;j<=500;j++){
+  let t=9.5+j/500,keeper=players.find(q=>q.id===1);keeper.pose(sample(t).p[1],t);keeper.root.updateMatrixWorld(true);
+  for(const arm of keeper.arms)floor.push(arm.hand.localToWorld(V(0,-.095,0)).y);
+ }
  for(const t of [.28,1.98,2.93,4.55,4.91,6.68,9.38,16.85,17.72]){
   const f=sample(t),b=V(...f.ball);
   for(const q of players){
@@ -159,5 +163,5 @@ if(test)window.lab={chapters,duration,seek(at){state.at=at;const f=render();retu
   if(f.index===1)continue;
   checked++;if(Math.abs(pt.x)<1&&Math.abs(pt.y)<1&&pt.z<1)visible++;else missing.push([f.index,t.toFixed(2)])
  }
- return {visible,checked,contacts,glove:Math.min(...handDistances),errors,missing:[missing[0],missing.at(-1)],res:[renderer.domElement.width,renderer.domElement.height]}
+ return {visible,checked,contacts,minHandY:Math.min(...floor),glove:Math.min(...handDistances),errors,missing:[missing[0],missing.at(-1)],res:[renderer.domElement.width,renderer.domElement.height]}
 }};
