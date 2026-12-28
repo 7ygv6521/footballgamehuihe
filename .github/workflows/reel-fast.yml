@@ -1,0 +1,29 @@
+name: 3D match reel
+on:
+  push:
+    branches: ['demo/broadcast-3d-reel']
+    paths: ['.github/workflows/reel-fast.yml']
+permissions:
+  contents: read
+jobs:
+  studio:
+    strategy:
+      matrix:
+        start: [49, 52]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Check alternative attacking sequences
+        run: |
+          sed 's/let n=21;n<=47/let n=${{ matrix.start }};n<${{ matrix.start }}+3/' broadcast/reel.mjs > broadcast/three-games.mjs
+          SCOUT=yes node broadcast/three-games.mjs
