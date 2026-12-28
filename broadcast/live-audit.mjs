@@ -15,7 +15,7 @@ export function audit(c,full){
   if(a.outcome==='saved'&&!e.touches.some(t=>t.kind==='glove'))issue('noSave',e);
   if(e.pass&&a.next&&!e.touches.some(t=>t.id===a.next))issue('noRec',e,a.outcome,a.next);
   if(e.race&&a.next){
-   count('pickups');const drift=length(e.nodes[0].point,e.nodes.at(-1).point);
+   count('pickups');const drift=length(e.nodes[0].point,e.nodes.at(-1).point);if(drift>.02)issue('raceSlip',e,a.outcome,drift,prior?.a.outcome);
    high('maxRaceDrift',drift);if(drift>.8)issue('movingPickup',e,+drift.toFixed(2),a.outcome)
   }
   if(e.strike&&!e.header){
@@ -28,6 +28,14 @@ export function audit(c,full){
    count('anchors');
    const frame=c.sample(Math.max(e.start,t.time-.00001)),v=frame.p[t.id];
    if(!v||flat(v,t.point)>.76||length(frame.ball,t.point)>.001)issue('badAnchor',e,t.kind,t.id);
+  }
+  for(let k=0;k<e.ids.length;k++)for(let h=0;h<k;h++){
+   const A=e.paths[e.ids[k]],B=e.paths[e.ids[h]];
+   for(let j=1;j<A.length;j++){
+    const x=A[j-1][0]-B[j-1][0],z=A[j-1][1]-B[j-1][1],dx=A[j][0]-B[j][0]-x,dz=A[j][1]-B[j][1]-z;
+    const u=Math.max(0,Math.min(1,-(x*dx+z*dz)/(dx*dx+dz*dz+.00000001)));
+    if((x+dx*u)**2+(z+dz*u)**2<.3*.3){issue('crossing',e,e.ids[k],e.ids[h],j,a.outcome);break}
+   }
   }
   const steps=Math.ceil((e.end-e.start)*18);
   let clash=false;
