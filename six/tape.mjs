@@ -149,6 +149,24 @@ export function createTape(rec){
   const base=near?Math.PI:0;
   e.throwYaw=base+clamp(wrap(Math.atan2(B[b]-B[a],B[b+2]-B[a+2])-base),-.94,.94)
  }
+ // Reconstruct only the recorded woodwork ricochets. The simulation
+ // detects the ball crossing the goal plane, while the visible surfaces
+ // touch sooner. Both halves of the arc meet on the pitch side of the post.
+ const posts=events.filter(e=>e.type==='post').map(e=>{
+  const side=e.x<52.5?1:-1,face=side===1?0:105;
+  const bar=Math.abs(e.z-34)<3.49&&Math.abs(e.y-2.44)<.39;
+  const span=(dir)=>{
+   let n=0;
+   for(;n<5;n++){
+    const i=e.frame+(n+1)*dir;
+    if(i<0||i>=count||I[i*5]!==e.cut)break;
+    if(events.some(q=>q.frame===i&&q.id&&q.type!=='post'))break
+   }
+   return n
+  };
+  const pre=span(-1),post=span(1);
+  return {...e,bar,face,side,pre,post}
+ });
  function ballAt(t){
   let [i,j,h]=at(t);i*=4;j*=4;
   const delivery=throws[upper(throws,'time',t-1e-7)];
@@ -157,7 +175,22 @@ export function createTape(rec){
    const path=.22*(1-ease((dt+.54)/.22))-.345*ease((dt+.47)/.22)*(1-ease((dt+.19)/.19));
    return [e.x+path*Math.sin(e.throwYaw),1.275+.802*ease((dt+.72)/.39)+(e.y-2.077)*ease((dt+.16)/.16),e.z+path*Math.cos(e.throwYaw)]
   }
-  return [B[i]+h*(B[j]-B[i]),B[i+1]+h*(B[j+1]-B[i+1]),B[i+2]+h*(B[j+2]-B[i+2])]
+  const b=[B[i]+h*(B[j]-B[i]),B[i+1]+h*(B[j+1]-B[i+1]),B[i+2]+h*(B[j+2]-B[i+2])];
+  if(posts.length){
+   const e=posts[upper(posts,'time',t+.105)-1];
+   if(e&&I[5*i/4]===e.cut){
+    const d=t-e.time,n=d<0?-e.pre:e.post;
+    if(n&&Math.abs(d)<Math.abs(n)*DT){
+     const u=Math.abs(d/(n*DT)),edge=(e.frame+n)*4;
+     const rad=e.bar?.178:.1765;
+     const r=rad+u*(Math.max(rad,e.side*(B[edge]-e.face))-rad);
+     b[0]=e.face+e.side*r;
+     const k=e.bar?1:2,mid=e.bar?2.44:(e.z<34?30.34:37.66);
+     b[k]+=(mid-B[4*e.frame+k])*(1-ease(u))
+    }
+   }
+  }
+  return b
  }
  function cutBetween(t,u){return I[5*at(t)[0]]!==I[5*at(u)[0]]}
  function sample(t){
@@ -169,7 +202,7 @@ export function createTape(rec){
   const offside=last?.type==='offside'&&last.cut===cut&&t-last.time<1.4?last:null;
   const card=last?.cut===cut&&(last.type==='red'||last.type==='yellow')?last.type:null;
   let focus=card?last.id:own||last?.id;
-  const label=last?.type==='setup'?restartNames[last.kind]:labels[last?.type]||'';
+  const label=last?.type==='post'&&last.id%100===1?'扑救后中柱':last?.type==='setup'?restartNames[last.kind]:labels[last?.type]||'';
   for(let k=0;k<P;k++){
    const id=ids[k],l=(i*P+k)*S,r=M[(j*P+k)*S]===65535?l:(j*P+k)*S;
    if(M[l]===65535)continue;
@@ -277,6 +310,21 @@ export function createTape(rec){
      p.diveSign=Math.sign(side.x)||1;
      p.dive=ease((dt+.29)/.34)*(1-ease((dt-.34)/.51))*amount;
      p.recovery=ease((dt-.22)/.53);
+     if(dt>0&&amount>.23&&!p.hold){
+      const next=list.find(q=>q.time>e.time&&q.cut===cut&&['catch','save','dive','pass','clear'].includes(q.type));
+      const free=next?ease((next.time-t)/.34):1;
+      const rise=ease((dt-.39)/.69),settle=amount*free;
+      p.dive=(1-rise)*settle;
+      p.recovery=rise;
+      p.landed=ease(dt/.23)*(1-rise)*settle;
+      p.getUp=ease((dt-.23)/.31)*(1-ease((dt-.76)/.45))*settle;
+      // Keep the landing shoulder in the original dive plane until the
+      // keeper can turn on his hands and knees.
+      const facing=M[(e.frame*P+k)*S+2]/10000-Math.PI;
+      const anchor=(1-ease((dt-.43)/.82))*free;
+      p.yaw+=wrap(facing-p.yaw)*anchor;
+      p.look*=1-anchor;p.speed*=1-anchor
+     }
      if(!p.hold&&e.type!=='dive'){
       p.punch=ease((dt+.28)/.25)*(1-ease((dt-.02)/.26));
       p.saveX=side.x;p.saveY=e.y;p.saveZ=side.z

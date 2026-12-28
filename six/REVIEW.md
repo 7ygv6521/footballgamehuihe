@@ -237,3 +237,17 @@
 
  - 15b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/610c90d2bf1a78f69cfb7e99a409219bb54df055) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/588a275ed6f3a6710ea92de6db8bc0c16dd5785e/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52329862106)
  - 16 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ac9ac0a7b894ce01d2e786bd3a89f73660998593) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/72c87b7b6227ef67e95212c14035402863cc30c6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52330427812)
+
+## 第 17 轮
+
+越位特写从背后拍到被挡住的球员。补射第二机位太急，初修的 17 版中射手反而挡住门将。
+
+越位前先根据前后景位置挑一个固定方向。急角度射门比较四组肩后机位，给门将落地留足空间。
+
+两次均看三场 481 帧。17b 的 291.02 秒能看到射手、扑救和球，越位特写的球留在进度条上方。
+
+复看后发现 放大后确定 289.079 和 450.033 秒中柱时球体进入立柱。449.71～449.92 秒扑救门将躺着转身。越位特写发型后部过方、球衣细纹断续。
+
+ - 16 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ac9ac0a7b894ce01d2e786bd3a89f73660998593) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/72c87b7b6227ef67e95212c14035402863cc30c6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52330427812)
+ - 17 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/a2de8abd243d8fcb631e098ee4acf727537ab314) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/ca3ae9e0fa928f935d15ca748075b567c7efd750/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52331027727)
+ - 17b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/9f7f00d4ca67a43999a3d00dd8b122ea52e5411b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d482cc07129b041cfea63a4df9671b1a84494f44/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52331521799)
