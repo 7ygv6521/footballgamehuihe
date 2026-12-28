@@ -81,7 +81,7 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps, save 
 
   // Short, overlapping encounters can start before the edit's first frame.
   // A lateral shoulder step may already be under way when that camera cuts in.
-  function shoulder(a,b,j,lo,hi,first,end) {
+  function shoulder(a,b,j,lo,hi,first,end,flexible) {
     const A=tracks[a],B=tracks[b],f=Math.max(lo,j-5),t=Math.min(hi,j+5);
     const dx=A[j][0]-B[j][0],dz=A[j][1]-B[j][1];
     const vx=A[t][0]-A[f][0]-B[t][0]+B[f][0],vz=A[t][1]-A[f][1]-B[t][1]+B[f][1];
@@ -89,7 +89,7 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps, save 
     const dir=v>.015?[ -vz/v, vx/v ]: d>.001?[dx/d,dz/d]:[0,1];
     if(dir[0]*dx+dir[1]*dz<0){dir[0]*=-1;dir[1]*=-1}
     const want=.535-Math.abs(dx*dir[0]+dz*dir[1]);
-    const reach=Math.floor(.78*hz),signs=[];
+    const reach=Math.floor((flexible?1.13:.78)*hz),signs=[];
     const front=Math.max(first,j-9),back=Math.max(j,end);
     for(const [id,T,sign] of [[a,A,1],[b,B,-1]]) {
       // A scheduled contact cannot move. Outside the contact window the
@@ -108,6 +108,39 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps, save 
       }
       if(l>=j||r<=j)continue;
       const begin=Math.max(front,l+1),finish=Math.min(back,r-1);
+      // In a sprint, a single frame at full speed should not preclude
+      // yielding earlier. Integrate each segment's available lateral speed.
+      if(flexible){
+        const start=Math.max(lo,l),end=Math.min(hi,r);
+        const distance=[0];
+        let capacity=want;
+        for(let k=start;k<=end;k++){
+          const [x,z]=T[k];
+          for(const [coord,shift,extent] of [[x,dir[0]*sign,105],[z,dir[1]*sign,68]]){
+            if(Math.abs(shift)>.00001)capacity=Math.min(capacity,(shift>0?extent-coord:coord)/Math.abs(shift))
+          }
+          if(k===start)continue;
+          const vx=(x-T[k-1][0])*hz,vz=(z-T[k-1][1])*hz;
+          const projection=(vx*dir[0]+vz*dir[1])*sign*(k<=j?1:-1);
+          const spare=Math.max(0,9.65**2-vx*vx-vz*vz);
+          const limit=Math.sqrt(projection*projection+spare)-projection;
+          distance.push(distance.at(-1)+Math.min(limit,2.16)/hz)
+        }
+        // Ease in distance-space. The ramp's peak derivative is 1.875.
+        const up=distance[begin-start],down=distance.at(-1)-distance[finish-start];
+        if(l>=lo)capacity=Math.min(capacity,up/1.88);
+        if(r<=hi)capacity=Math.min(capacity,down/1.88);
+        if(capacity>.01){
+          const envelope=k=>{
+            const at=distance[k-start];
+            if(k<begin&&l>=lo)return sign*ease(at/up);
+            if(k>finish&&r<=hi)return sign*ease((distance.at(-1)-at)/down);
+            return sign
+          };
+          signs.push({T,start,end,envelope,capacity})
+        }
+        continue
+      }
       const envelope=k=>sign*ease(k<begin?(k-l)/(begin-l):k>finish?(r-k)/(r-finish):1);
       const start=Math.max(lo,l),end=Math.min(hi,r);
       let capacity=want,prev=envelope(start);
@@ -149,7 +182,7 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps, save 
       }
       return out;
     });
-    for(let pass=0;pass<3;pass++)for (let i=0; i<ids.length-1; i++) for (let k=i+1; k<ids.length; k++) {
+    for(let pass=0;pass<4;pass++)for (let i=0; i<ids.length-1; i++) for (let k=i+1; k<ids.length; k++) {
       const A=tracks[ids[i]], B=tracks[ids[k]];
       let j=lo;
       for (let m=0; m<bounds[i].length; m++) {
@@ -158,13 +191,13 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps, save 
         const until=Math.min(hi+1,lo+(m+1)*step);
         j=Math.max(j,lo+m*step);
         while (j<until) {
-          const threshold=pass?.433:radius;
+          const threshold=pass===3?.409:pass?.433:radius;
           if (dist2(A[j],B[j])>=threshold*threshold) { j++; continue; }
           const first=j;
           let near=j;
           while (++j<=hi && dist2(A[j],B[j])<threshold*threshold)
             if (dist2(A[j],B[j])<dist2(A[near],B[near])) near=j;
-          if(pass)shoulder(ids[i],ids[k],near,lo,hi,first,j-1);
+          if(pass)shoulder(ids[i],ids[k],near,lo,hi,first,j-1,pass===3);
           else avoid(ids[i],ids[k],first,near,j-1,lo,hi);
           j+=pass?Math.floor(.13*hz):pad; // keep short, successive encounters in view
         }
