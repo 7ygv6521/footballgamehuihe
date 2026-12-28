@@ -2,7 +2,33 @@ import {squad} from './roster.mjs';
 // One physical clock, metres and seconds. X runs goal to goal, Z touchline to touchline.
 export const DT=.02, R=.112, PI=Math.PI;
 export const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
-export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+// Cross-runtime math for simulation ONLY. Browser Math.sin/atan2 and
+// Node versions may differ in their last bits. Use identical elementary
+// operations for the small interval polynomial expansions on every host.
+export function angle(x){
+ let a=x%(2*PI);return a>PI?a-2*PI:a< -PI?a+2*PI:a
+}
+export function sine(x){
+ let t=angle(x);
+ if(t>PI/2)t=PI-t;else if(t< -PI/2)t=-PI-t;
+ const q=t*t;
+ return t*(1-q*(1-q*(1-q*(1-q*(1-q*(1-q*(1-q*(1-q*(1-q*(1-q*1/420)/342)/272)/210)/156)/110)/72)/42)/20)/6)
+}
+export function cosine(x){return sine(x+PI/2)}
+export function bearing(y,x){
+ if(y===0)return x<0?PI:0;
+ if(x===0)return y<0?-PI/2:PI/2;
+ const a=Math.abs(x),b=Math.abs(y),swap=b>a;
+ let t=swap?a/b:b/a;
+ const fold=t>.414213562373095;
+ if(fold)t=(t-1)/(t+1);
+ const q=t*t;
+ let v=t*(1/1-q*(1/3-q*(1/5-q*(1/7-q*(1/9-q*(1/11-q*(1/13-q*(1/15-q*(1/17-q*(1/19-q*(1/21-q*(1/23-q*(1/25-q*(1/27-q*(1/29-q*(1/31-q*(1/33-q*(1/35))))))))))))))))))+(fold?PI/4:0);
+ if(swap)v=PI/2-v;
+ if(x<0)v=PI-v;
+ return y<0?-v:v
+}
+export const wrap=angle;
 export const len=(x,z)=>Math.sqrt(x*x+z*z);
 export const gap=(a,b)=>len(a.x-b.x,a.z-b.z);
 export const dir=(w,s)=>(s===0?1:-1)*w.orientation;
@@ -58,7 +84,7 @@ export function advance(w){
   const brake=ax*p.vx+az*p.vz<0;
   const t=Math.min(1,(brake?9.4:4.8+p.run*.32)*DT/Math.max(.00001,len(ax,az)));
   p.vx+=t*ax;p.vz+=t*az;
-  let yaw=speed>.75?Math.atan2(p.vx,p.vz):r>.7&&want>.2?Math.atan2(dx,dz):Math.atan2(w.ball.x-p.x,w.ball.z-p.z);
+  let yaw=speed>.75?bearing(p.vx,p.vz):r>.7&&want>.2?bearing(dx,dz):bearing(w.ball.x-p.x,w.ball.z-p.z);
   if(p.faceUntil>w.t)yaw=p.face;
   p.yaw+=clamp(wrap(yaw-p.yaw),-DT*(7.6-speed*.34),DT*(7.6-speed*.34));
   p.x+=p.vx*DT;p.z+=p.vz*DT;

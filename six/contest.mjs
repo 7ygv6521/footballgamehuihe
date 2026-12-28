@@ -1,3 +1,4 @@
+import {bearing,sine,cosine} from './world.mjs';
 import {advance,roll,strike,note,clamp,len,gap,dir,depth,pos,target,DT,R} from './world.mjs';
 import {support,read,go,roles} from './support.mjs';
 import {arrival,defend} from './defense.mjs';
@@ -69,7 +70,7 @@ function challenge(w,p){
  for(const q of w.teams[1-p.s]){
    if(q.out||q.lock>w.t||q.ready>w.t||q.tryAt>w.t||!q.i&&(!w.rules||depth(w,q.s,q.x)>16.5||Math.abs(q.z-34)>20))continue;
    const toBall=gap(q,b);if(toBall>1.13)continue;
-   const body=gap(p,q),ahead=((q.x-p.x)*Math.sin(p.yaw)+(q.z-p.z)*Math.cos(p.yaw))/Math.max(.01,body);
+   const body=gap(p,q),ahead=((q.x-p.x)*sine(p.yaw)+(q.z-p.z)*cosine(p.yaw))/Math.max(.01,body);
    const rear=ahead<-.34;
    const exposed=gap(b,p)>.68||len(p.vx,p.vz)>5.7;
    const slide=rear||toBall>.82&&exposed&&q.pref.xTough>=0;
@@ -171,7 +172,7 @@ export function liveStep(w){
  const b=w.ball,ox=b.x,oz=b.z,oy=b.y;
  advance(w);
  if(p&&p.hands>w.t){
-   const t=p.hands-w.t,a=1-Math.exp(-DT*14);
+   const t=p.hands-w.t,a=0.24421625854427453;
    b.x+=(p.x+dir(w,p.s)*.39-b.x)*a;b.z+=(p.z-b.z)*a;
    b.y+=(R+1.02*clamp((t-.06)/.27)-b.y)*a;
    b.vx=b.vz=b.vy=0

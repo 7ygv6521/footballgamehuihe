@@ -1,3 +1,4 @@
+import {bearing,sine,cosine} from './world.mjs';
 import {DT,R,clamp,world,pos,gap,depth,len,note,dir,strike,advance,roll,target} from './world.mjs';
 import {gain,release,offLine,nearest,aimLine} from './onball.mjs';
 import {liveStep,spur} from './contest.mjs';
@@ -74,7 +75,7 @@ function keepers(w){
   const g=squad.find(p=>!p.out&&!p.i);if(!g||g===w.own||w.t<g.lock||w.t<g.next)continue;
   const b=w.ball,s=g.s,d=dir(w,s),x=depth(w,s,b.x),dist=gap(g,b);
   read(w,g,x<30?.11:.25);
-  if(x<31){g.face=Math.atan2(b.x-g.x,b.z-g.z);g.faceUntil=w.t+.26}
+  if(x<31){g.face=bearing(b.x-g.x,b.z-g.z);g.faceUntil=w.t+.26}
   let to=pos(w,s,clamp(x*.155,1.45,12),34+clamp((b.z-34)*Math.min(.21,5/Math.max(8,x)),-4.2,4.2));
   let job='keeper';
   if(!w.own&&w.flight?.to===g.id){
@@ -196,13 +197,13 @@ export function setup(w,r){
   const radius=p.s===s?2:kind==='throw'?2.5:kind==='goalKick'?11:kind==='penalty'&&!p.i?0:9.15;
   const sep=gap(p,b);
   if(sep<radius){
-    const u=Math.atan2(p.z-b.z,p.x-b.x);moveTo(p,{x:b.x+Math.cos(u)*radius,z:b.z+Math.sin(u)*radius});
+    const u=bearing(p.z-b.z,p.x-b.x);moveTo(p,{x:b.x+cosine(u)*radius,z:b.z+sine(u)*radius});
     if(gap(p,b)<radius-.2)moveTo(p,{x:b.x+(x>52.5?-radius:radius),z:b.z+(p.i-5)*1.1})
   }
-  p.yaw=Math.atan2(x-p.x,z-p.z);p.lock=p.ready=p.faceUntil=0;p.vx=p.vz=0;
+  p.yaw=bearing(x-p.x,z-p.z);p.lock=p.ready=p.faceUntil=0;p.vx=p.vz=0;
   target(p,p.x,p.z,0,'restart')
  }
- pick.yaw=kind==='throw'?(z<34?0:Math.PI):Math.atan2(d,0);
+ pick.yaw=kind==='throw'?(z<34?0:Math.PI):bearing(d,0);
  w.deflected=null;w.last=pick;w.own=null;w.phase='set';w.resume={...r,pick,at:w.t+.8};w.flight=null;
  w.center={x,z};w.cut=w.t;note(w,'setup',pick,{kind})
 }

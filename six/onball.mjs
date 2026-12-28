@@ -1,3 +1,4 @@
+import {bearing,sine,cosine} from './world.mjs';
 import {topSpeed,clamp,len,gap,wrap,dir,depth,pos,target,note,strike,R} from './world.mjs';
 export function aimLine(a,b,q){
  const dx=b.x-a.x,dz=b.z-a.z;
@@ -40,23 +41,23 @@ function value(w,p){
  let inBox=0;
  for(const f of w.teams[p.s])if(!f.out&&p!==f&&depth(w,p.s,f.x)>86&&Math.abs(f.z-34)<17)inBox++;
  // Compare available directions on the pitch. Never reserve the test point.
- const forward=deep?Math.atan2(34-p.z,Math.max(.2,g-5)):Math.atan2((34-p.z)*.64,Math.max(3,g-1));
+ const forward=deep?bearing(34-p.z,Math.max(.2,g-5)):bearing((34-p.z)*.64,Math.max(3,g-1));
  for(const turn of [0,.42,-.42,.86,-.86,1.33,-1.33,2.08,-2.08]){
-  const a=forward+turn,x=p.x+d*5.1*Math.cos(a),z=p.z+5.1*Math.sin(a);
+  const a=forward+turn,x=p.x+d*5.1*cosine(a),z=p.z+5.1*sine(a);
   if(x<.55||x>104.45||z<.6||z>67.4)continue;
   let room=8;
   for(const q of opposing)if(!q.out){
    const [t,h]=aimLine(p,{x,z},{x:q.x+q.vx*.27,z:q.z+q.vz*.27});
    room=Math.min(room,h+(1-t)*.45)
   }
-  const merit=1.8+Math.min(4.8,room)*1.08+Math.cos(turn)*3.6-3.4*Math.max(0,2.1-room)
+  const merit=1.8+Math.min(4.8,room)*1.08+cosine(turn)*3.6-3.4*Math.max(0,2.1-room)
       +1.05+.45*p.pref.xBall-.57*carryTime-1.35*Math.max(0,3-pressure)+(deep&&!inBox?-3:0)
       +.16*(p.dribble-5)+(p.i===0?-14:0);
   offer('carry',x,z,merit,{pace:clamp((D<63?2.65:3.8)+.43*room+.1*p.carry,3,7.7)})
  }
  if(p.i&&pressure<2.3&&carryTime<.85){
-   const f=nearest(w,1-p.s,p)[0],a=Math.atan2(p.z-f.z,p.x-f.x);
-   offer("shield",clamp(p.x+Math.cos(a)*1.8,.3,104.7),clamp(p.z+Math.sin(a)*1.8,.3,67.7),5.5-carryTime*3,{pace:2.4})
+   const f=nearest(w,1-p.s,p)[0],a=bearing(p.z-f.z,p.x-f.x);
+   offer("shield",clamp(p.x+cosine(a)*1.8,.3,104.7),clamp(p.z+sine(a)*1.8,.3,67.7),5.5-carryTime*3,{pace:2.4})
  }
  if(deep&&!inBox&&pressure>3)offer('hold',p.x-d*1.8,p.z+(34-p.z)*.08,9-carryTime*.5,{pace:1.25});
  for(const q of w.teams[p.s]){
@@ -123,7 +124,7 @@ export function release(w,p,a){
  const x=a.x+noise()*err,z=a.z+noise()*err*(shot?2.95:1.25);
  strike(b,x,z,strength,vy);
  w.own=null;w.last=p;p.pending=null;p.idea=null;p.lock=w.t+.16;p.next=w.t+.06;
- p.face=Math.atan2(x-b.x,z-b.z);p.faceUntil=w.t+.13;
+ p.face=bearing(x-b.x,z-b.z);p.faceUntil=w.t+.13;
  const hit=note(w,a.type,p,{restart:a.restart||null,to:a.to||0,loft:!!loft,cross:!!a.cross});
  w.flight={type:a.type,from:p.id,s:p.s,to:a.to||0,time:w.t,hit,loft,ignore:w.t+.23};
  if(w.onRelease)w.onRelease(w,p,a);
@@ -134,9 +135,9 @@ function reposition(w,p,b){
  // A blocked plant is a football decision. Touch away from the bodies
  // preventing the turn, then read the new situation with both sides free.
  let best=-Infinity,point;
- const bearing=Math.atan2(b.z-p.z,b.x-p.x);
+ const bearing=bearing(b.z-p.z,b.x-p.x);
  for(let i=0;i<16;i++){
-   const a=bearing+i*Math.PI/8,dx=Math.cos(a),dz=Math.sin(a);
+   const a=bearing+i*Math.PI/8,dx=cosine(a),dz=sine(a);
    const q={x:b.x+dx*2.9,z:b.z+dz*2.9};
    if(q.x<.25||q.x>104.75||q.z<.25||q.z>67.75)continue;
    let room=6;
@@ -144,7 +145,7 @@ function reposition(w,p,b){
     const [t,h]=aimLine(b,q,f);
     if(t>.025)room=Math.min(room,h+(1-t)*.2)
    }
-   const rank=Math.min(3,room)+.48*Math.cos(a-bearing)+.35*dx*dir(w,p.s);
+   const rank=Math.min(3,room)+.48*cosine(a-bearing)+.35*dx*dir(w,p.s);
    if(rank>best){best=rank;point=q}
  }
  if(!point)return;
@@ -168,7 +169,7 @@ export function control(w,p){
     const fire=['shot','pass','clear'].includes(chosen.type);
     if(fire){
      const scan=chosen.type==='pass'&&nearest(w,1-p.s,p)[1]>5.5&&aShort(w,p,chosen)?.21:0;
-     const delay=.21+scan+.03*(10-p.control)+.036*Math.abs(wrap(Math.atan2(chosen.x-p.x,chosen.z-p.z)-p.yaw));
+     const delay=.21+scan+.03*(10-p.control)+.036*Math.abs(wrap(bearing(chosen.x-p.x,chosen.z-p.z)-p.yaw));
      p.pending={...chosen,at:p.pending?.type===chosen.type?w.t+Math.max(.03,p.pending.at-w.t):w.t+delay};
     }else p.pending=null;
    }
@@ -176,7 +177,7 @@ export function control(w,p){
  }
  const a=p.idea,r=gap(b,p);
  if(p.pending){
-   p.faceUntil=w.t+.1;p.face=Math.atan2(a.x-p.x,a.z-p.z);
+   p.faceUntil=w.t+.1;p.face=bearing(a.x-p.x,a.z-p.z);
    if(r<.77&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
     const keep=w.t-p.since<.35?.61:.18;
     b.vx*=keep;b.vz*=keep;p.lastContact=w.t;note(w,'cushion',p)
@@ -189,7 +190,7 @@ export function control(w,p){
    const close=r<1.02;
    const lead=close?.16:.36;
    target(p,b.x+b.vx*lead-.45*fx,b.z+b.vz*lead-.45*fz,close?4.2:8.7,'windup');
-   const aligned=forward>.16&&Math.abs(side)<.69&&Math.abs(wrap(Math.atan2(fx,fz)-p.yaw))<.85;
+   const aligned=forward>.16&&Math.abs(side)<.69&&Math.abs(wrap(bearing(fx,fz)-p.yaw))<.85;
    if(w.t>=p.pending.at&&aligned){
     if(p.pending.type==='pass'&&p.i&&w.t-p.since<2.7&&!stepClear(w,p,p.pending)){
       const f=nearest(w,1-p.s,p)[0];
