@@ -1,0 +1,68 @@
+import {play} from './full-match.mjs';
+import {writeFileSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import assert from 'node:assert/strict';
+const initial=[205,101,108,106,104,210,107,207,201,202,206,103,102,105,211,244];
+const idx=+process.env.GROUP*4+Number(process.argv[2]),seed=initial[idx]??(300+idx);
+const enabled=process.env.LIVE==='yes';
+const start=performance.now();
+const full=play(seed,true,enabled),ms=Math.round(performance.now()-start);
+const {events,score}=full;
+assert.equal(full.round,80);assert.equal(full.phase,'end');assert.equal(full.halves,1);
+const hash=createHash('sha256').update(JSON.stringify(events.map(a=>[a.round,a.type,a.actor,a.next,a.ball,a.end,a.scoreAfter]))).digest('hex').slice(0,18);
+const q={seed,hash,score:score.join('-'),ms,events:events.length,goals:score[0]+score[1]};
+const add=(k,n=1)=>q[k]=(q[k]||0)+n;
+const d=(p,b)=>Math.hypot(p[0]-b[0],p[1]-b[1]);
+const same=(n,m)=>n>100===m>100;
+let worst=[],touch=[],order=[],over=[];
+for(const [i,a] of events.entries()){
+ if(i)assert.deepEqual(a.score,events[i-1].scoreAfter);
+ for(const f of a.samples)assert.ok([...Object.values(f.players),f.ball].flat().every(Number.isFinite));
+ add(a.type);
+ if(a.outcome)add('result_'+a.outcome);
+ if(a.type==='shoot'&&a.actual!==false){
+   add('attempts');
+   let p=a.previous[a.actor],dx=a.side?p[0]:105-p[0];
+   if(dx<25&&Math.abs(p[1]-34)<18&&!Object.entries(a.previous).some(([n,x])=>!same(+n,a.actor)&&n%100!==1&&(a.side?x[0]:105-x[0])<dx&&Math.abs(x[1]-p[1])<6))add('oneOnOne')
+ }
+ if(a.type==='pass'&&a.next&&same(a.actor,a.next))add('passTeam');
+ if(a.type==='carry'){
+   const s=a.previous[a.actor],v=a.end[a.actor],g=(s[0]-v[0])*(a.side?1:-1);
+   const ids=Object.keys(a.previous).map(Number).filter(n=>!same(n,a.actor)&&n%100!==1).sort((j,k)=>d(a.previous[j],s)-d(a.previous[k],s));
+   let j=ids[0];
+   if(j&&g>=4&&d(a.previous[j],s)<8){
+    add('danger');
+    const close=ids.filter(n=>d(a.previous[n],s)<8);
+    if(close.some(n=>d(a.previous[n],a.end[n])<.25))add('idle');
+    if(d(a.previous[j],a.end[j])<.25)add('idleNearest');
+    if(d(a.end[j],v)>d(a.previous[j],s)+5&&Math.abs(a.end[j][1]-34)>Math.abs(a.previous[j][1]-34)+3)add('away');
+    if(seed===205)order.push([i,j,a.previous[j],a.end[j],s,v]);
+   }
+ }
+ if(a.outcome==='blocked'&&a.first){
+   const n=a.first,x=Math.min(24,24*a.impact/a.duration),j=Math.floor(x),A=a.samples[j]?.players[n]||a.end[n],B=a.samples[j+1]?.players[n]||a.end[n];
+   const gap=d(A.map((v,k)=>v+(B[k]-v)*(x-j)),a.impactPoint);
+   if(gap>1.45)add('farBlock');
+   touch.push([i,n,+gap.toFixed(2),a.impactPoint,a.change?.block?.gap]);
+ }
+ if(a.type==='pass'&&a.outcome==='intercept'&&a.first&&a.impactPoint){
+   const j=Math.min(23,Math.round(24*a.impact/a.duration)),gap=d(a.samples[j].players[a.first],a.impactPoint);
+   if(gap>2)add('farIntercept')
+ }
+ if(a.change?.moves)add('shift',a.change.moves);
+ if(a.probes)for(const [k,n] of Object.entries(a.probes))if(Number.isFinite(n))add('probe_'+k,n)
+}
+if(seed===205||seed===101||seed===108){
+ console.log('EXAMPLE',seed,JSON.stringify({order,touch,info:events.slice(0,3).map(a=>[a.type,a.outcome,a.active,a.change,a.roles?.slice(0,3)])}).slice(0,2300));
+}
+if(process.env.STAGE==='live'){
+ const {createLive}=await import('./live-motion.js');
+ const {audit}=await import('./live-audit.mjs');
+ const c=createLive(full);const report=audit(c,full);
+ Object.assign(q,report.stats);
+ if(report.alerts.length)console.log('ALERT',seed,JSON.stringify(report.alerts.slice(0,8)));
+}
+console.log('GAME '+JSON.stringify(q));
+if(idx===0&&process.env.EXPORT==='1'){
+ writeFileSync('match.json',JSON.stringify(full))
+}
