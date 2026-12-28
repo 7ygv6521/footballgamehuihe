@@ -18,7 +18,10 @@ export function tempo(c){
   if(key==='pp'&&b.kick-t<.3)add('fastPass');
   if(key==='cc'&&pace(n,left,left+.08)>3&&pace(n,right,right+.08)>3){
    add('through');
-   if(pace(n,-.1,0)<1||pace(n,0,.1)<1)add('stutter');
+   const p=a.paths[n],q=b.paths[n],angle=(p,q)=>Math.atan2(q[0]-p[0],q[1]-p[1]);
+   const turn=Math.acos(Math.cos(angle(p[18],p[24])-angle(q[0],q[6])));
+   if(turn<Math.PI/3)add("forward");
+   if(pace(n,-.1,0)<1||pace(n,0,.1)<1){add('stutter');add(turn<Math.PI/3?'forwardBrake':turn>Math.PI/2?'pivotBrake':'cutBrake')}
    if(pace(n,-.1,0)<1&&pace(n,0,.1)<1)add('stopped');
   }
   if((a.index===26||a.index===99||a.index===243)&&a.a.round)facts.push([a.index,key,n,+t.toFixed(3),before,at,after,+pace(n,-.1,0).toFixed(2),+pace(n,0,.1).toFixed(2)]);
