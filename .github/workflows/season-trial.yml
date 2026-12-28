@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           path: control
-          ref: 98dd51b0a75a89030c7ef0b34133010d6c67a448
+          ref: 5cec5826eeb5431cde1a2fd63dd91e9256f8119f
           persist-credentials: false
           sparse-checkout: |
             broadcast
@@ -41,4 +41,4 @@ jobs:
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           seq 0 7 | xargs -P 4 -n 1 node broadcast/trial.mjs
 
-# trial10e
+# trial10f
