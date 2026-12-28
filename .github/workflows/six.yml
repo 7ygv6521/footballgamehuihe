@@ -1,4 +1,4 @@
-name: Six / loop02
+name: Six / loop03
 on:
   push:
     branches: ['demo/v6-fifteen']
@@ -26,4 +26,4 @@ jobs:
       env:
         OFFSET: ${{ matrix.group }}
         SIZE: '4'
-        SUITE: 'loop02'
+        SUITE: 'loop03'

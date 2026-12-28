@@ -104,12 +104,18 @@ function value(w,p){
   offer('clear',p.x+d*39,clamp(34+(p.z-34)*1.3,3,65),20,{loft:true});
  return plan
 }
+const passSpeed=(length,high)=>high?clamp(length*.55+3,12,25):clamp(10+length*.48,11,25);
 function stepClear(w,p,a){
  const b=w.ball,dx=a.x-b.x,dz=a.z-b.z,L=Math.max(.01,len(dx,dz));
  for(const q of w.teams[1-p.s]){
   if(q.out||q.lock>w.t||gap(q,b)>2.4)continue;
-  const x=q.x-b.x,z=q.z-b.z,proj=(x*dx+z*dz)/L;
-  if(proj>-.06&&proj<1.85&&Math.abs(x*dz-z*dx)<L*.73)return false
+  // Only extrapolate velocities already visible to the passer.
+  const speed=passSpeed(L,a.loft),vx=speed*dx/L-q.vx,vz=speed*dz/L-q.vz;
+  for(const dt of [.02,.04,.06]){
+   const x=b.x-q.x+dt*vx,z=b.z-q.z+dt*vz,d=len(x,z);
+   if(q.ready>w.t+dt||d>.795||d>.24&&x*vx+z*vz>0)continue;
+   return false
+  }
  }
  return true
 }
@@ -119,7 +125,7 @@ export function release(w,p,a){
  const dist=gap(b,a),shot=a.type==='shot',loft=a.loft;
  const err=shot?(.56+.13*(10-p.shoot))*(.48+dist/23):(.13+.061*(10-p.pass))*Math.min(2.1,dist/15);
  const noise=()=>w.rand()+w.rand()+w.rand()-1.5;
- const strength=shot?21+p.shoot*.62+w.rand()*2.5:loft?clamp(dist*.55+3,12,25):clamp(10+dist*.48,11,25);
+ const strength=shot?21+p.shoot*.62+w.rand()*2.5:passSpeed(dist,loft);
  const vy=shot?(a.penalty?2:1.1)+dist*.192+noise()*2.1:loft?clamp(dist/strength*4.9-1,3,9.4):0;
  const x=a.x+noise()*err,z=a.z+noise()*err*(shot?2.95:1.25);
  strike(b,x,z,strength,vy);
@@ -193,7 +199,7 @@ export function control(w,p){
    const aligned=forward>.16&&Math.abs(side)<.69&&Math.abs(wrap(bearing(fx,fz)-p.yaw))<.85;
    const canHit=aligned&&r<=.81&&b.y<=.84;
    if(w.t>=p.pending.at&&canHit){
-    if(p.pending.type==='pass'&&p.i&&w.t-p.since<2.7&&!stepClear(w,p,p.pending)){
+    if(p.pending.type==='pass'&&!stepClear(w,p,p.pending)){
       const f=nearest(w,1-p.s,p)[0];
       p.idea={type:'shield',x:p.x+(p.x-f.x)*1.6,z:p.z+(p.z-f.z)*1.6,pace:2.85};
       p.pending=null;p.next=w.t+.24;p.faceUntil=0;
