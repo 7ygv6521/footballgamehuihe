@@ -1,0 +1,73 @@
+name: Seven · isolated 3D preview and Chrome QA
+on:
+  push:
+    branches: ['demo/continuous-seven']
+    paths: ['.github/workflows/seven-stage.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-match
+          run-id: 52299285367
+          github-token: ${{ github.token }}
+          path: dist/arena-live
+      - name: Build local dependencies and replay
+        run: |
+          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          mkdir -p dist/arena
+          node broadcast/fonts.mjs
+          cp broadcast/live.html dist/arena-live/index.html
+          cp dist/arena/{*.woff2,font.css,OFL.txt} dist/arena-live/
+          node_modules/.bin/esbuild broadcast/live.js --bundle --format=esm --outfile=dist/arena-live/live.js --minify
+          du -h dist/arena-live/{live.js,match.json}
+          python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
+          node broadcast/live-skeleton.mjs dist/arena-live/match*.json
+          node broadcast/check-live.mjs
+      - name: Store isolated review files
+        if: always()
+        run: |
+          if ! test -d qa; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          review="$RUNNER_TEMP/snapshots"
+          git worktree add --detach "$review" origin/gh-pages
+          git -C "$review" sparse-checkout add qa
+          cp -r qa "$review/"
+          git -C "$review" add -f --sparse qa
+          git -C "$review" commit -m 'Only browser screenshots for review'
+          git -C "$review" push origin HEAD:refs/heads/review/seven-$GITHUB_SHA
+          echo QA $(git -C "$review" rev-parse HEAD)
+      - name: Preserve site and add isolated demo path
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          echo BASE $(git rev-parse origin/gh-pages)
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          dir=arena-seven
+          git -C "$site" sparse-checkout add "$dir"
+          mkdir -p "$site/$dir"
+          cp -r dist/arena-live/. "$site/$dir/"
+          git -C "$site" add -f --sparse -- "$dir"
+          git -C "$site" commit -m 'Add isolated arena-seven with four tested 3D matches'
+          git -C "$site" push origin HEAD:refs/heads/build/seven-$GITHUB_SHA
+          echo STAGE $(git -C "$site" rev-parse HEAD)
+# stage
