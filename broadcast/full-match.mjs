@@ -5,9 +5,11 @@ import {createGame} from '../src/game/runtime.js';
 const round=x=>+x.toFixed(3);
 const pt=p=>!p?null:[round(p.x*105/116.052631578947),round(p.y*68/80.3636363636364)];
 export function play(seed,detail=true){
- let rand=seed;
- const draw=()=>((rand=(Math.imul(rand,1664525)+1013904223)>>>0)/4294967296);
+ let rand=seed,calls=0;
+ const draw=()=>(calls++,(rand=(Math.imul(rand,1664525)+1013904223)>>>0)/4294967296);
+ const originalRandom=Math.random;
  Math.random=draw;
+ try{
 
 const noop=()=>{};
 const node = {
@@ -50,13 +52,15 @@ const game = createGame({
   return Object.fromEntries(game.teams.flat().map(p=>[key(p),pt(p)]))
  }
  let events=[],halves=0;
+
  game.startMatch();
- for(let i=0;i<800&&state.phase!=='end';i++){
+ for(let i=0;i<3500&&state.phase!=='end';i++){
   if(state.phase==='halftime'){halves++;game.resumeSecondHalf();continue}
   if(state.phase==='tactics')game.advanceRound();
   if(!state.event)game.chooseAutoAction(state.nextSide);
   const e=state.event;if(!e)continue;
-  const a={squad:Object.fromEntries(game.teams.flat().map(p=>[key(p),p.displayName||p.name||String(p.num)])),index:i,type:e.type,actor:key(e.actor),side:e.side,start:pt(e.start),target:pt(e.target),round:state.round,duration:round(e.duration),score:state.score.slice(),carrier:key(state.carrier),previous:pose(),release:e.releaseTime,impact:e.impactTime,desc:e.description};
+  const info=e.result||{},rules=e.rules||{};
+  const a={offset:events.length,origin:rules.previousOutcome,outcome:info.outcome,caught:info.caught,actual:info.aerialAttempt?.actualShot,impactPoint:pt(info.impactPoint),touch:rules.lastTouch?.num!=null?key(rules.lastTouch):0,keepers:game.teams.map(team=>key(team.find(p=>p.role?.includes('门将')))),squad:Object.fromEntries(game.teams.flat().map(p=>[key(p),p.displayName||p.name||String(p.num)])),index:i,type:e.type,actor:key(e.actor),side:e.side,start:pt(e.start),target:pt(e.target),round:state.round,duration:round(e.duration),score:state.score.slice(),carrier:key(state.carrier),previous:pose(),release:e.releaseTime,impact:e.impactTime,desc:e.description};
   a.path=e.ballRoute?{keys:Object.keys(e.ballRoute),type:e.ballRoute.kind,arc:e.ballRoute.arc,height:e.ballRoute.height}:null;
   a.time=state.round;
   a.stamina=Object.fromEntries(game.teams.flat().map(p=>[key(p),Math.round(p.currentStamina??100)]));
@@ -70,10 +74,13 @@ const game = createGame({
   }
   e.elapsed=e.duration;game.updateEventMotion(e);
   a.ball=pt(state.ball);a.height=state.ballZ||0;a.end=pose();
+  a.lastOutcome=e.result?.outcome;
+  a.lastTouch=e.rules?.lastTouch?.num!=null?key(e.rules.lastTouch):0;
   game.finishEvent();
   a.next=key(state.carrier);a.after=pose();events.push(a);a.scoreAfter=state.score.slice();a.phase=state.phase;
 
  }
  if(state.phase!=='end'||!events.length)throw Error('No final whistle '+seed+' '+state.phase+' '+state.round);
- return {seed,halves,score:state.score.slice(),round:state.round,phase:state.phase,events}
+ return {seed,calls,halves,score:state.score.slice(),round:state.round,phase:state.phase,events}
+ }finally{Math.random=originalRandom}
 }
