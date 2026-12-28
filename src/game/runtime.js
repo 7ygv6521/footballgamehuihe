@@ -832,7 +832,7 @@ function planSimultaneousMovementStage0(event,responses){
    if(event.v49ReturningKeepers?.has(p)&&event.type==='carry'){const actorTime=v45Movement(event,event.actor)?.arrivalTime||event.duration;if(pathLength(points)/v45Performance(event,p).playbackSpeed>actorTime+.02)continue;}
    if(event.type==='pass'&&event.v4Aerial&&pathLength(points)/v45Performance(event,p).playbackSpeed>v45Release(event)+event.ballRoute.duration*event.v4Aerial.handoffFraction)continue;
    if(event.type==='carry'&&p!==event.actor&&!event.v49ReturningKeepers?.has(p)){const actorTime=v45Movement(event,event.actor)?.arrivalTime;if(actorTime!=null&&pathLength(points)/v45Performance(event,p).playbackSpeed>actorTime+.045)continue;}
-   cells.push({...c,steps:path.length-1,point:cellPoint(col,row),path:points});
+   cells.push({...c,steps:path.length-1,point:continuousPitch?points.at(-1):cellPoint(col,row),path:points});
   }return cells;
  };
  const assign=(p,kind,c)=>{if(!c||moved.has(p))return;const perf=v45Performance(event,p);
@@ -2954,7 +2954,14 @@ function v413SettleContact(e){
  const owner=e.motion.owner,oldCell=cellOf(e.contact.a),losers=[e.contact.carrier,e.contact.challenger,e.contact.helper].filter(p=>p&&p!==owner);
  const used=new Set(teams.flat().filter(p=>!losers.includes(p)).map(p=>v45CellKey(cellOf(playerPoint(p)))));
  for(let i=0;i<losers.length;i++){
-  const p=losers[i],track=e.motion.tracks.get(p),anchor=track.anchor;let point=i===0?{x:clamp(anchor.x,oldCell.col*CELL_X+.12,(oldCell.col+1)*CELL_X-.12),y:clamp(anchor.y,oldCell.row*CELL_Y+.12,(oldCell.row+1)*CELL_Y-.12)}:{...anchor};
+  const p=losers[i],track=e.motion.tracks.get(p),anchor=track.anchor;
+  if(continuousPitch){
+   track.to={...anchor};p.tx=anchor.x;p.ty=anchor.y;
+   const m=v45Movement(e,p);
+   if(m){m.to={...anchor};m.returnSteps=0;m.settleOnly=true}
+   continue;
+  }
+  let point=i===0?{x:clamp(anchor.x,oldCell.col*CELL_X+.12,(oldCell.col+1)*CELL_X-.12),y:clamp(anchor.y,oldCell.row*CELL_Y+.12,(oldCell.row+1)*CELL_Y-.12)}:{...anchor};
   if(i>0||used.has(v45CellKey(cellOf(point)))){const options=[];
    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(dx||dy){const c={col:oldCell.col+dx,row:oldCell.row+dy};if(c.col<0||c.col>=GRID_COLS||c.row<0||c.row>=GRID_ROWS||used.has(v45CellKey(c)))continue;
     const next={x:clamp(anchor.x,c.col*CELL_X+.12,(c.col+1)*CELL_X-.12),y:clamp(anchor.y,c.row*CELL_Y+.12,(c.row+1)*CELL_Y-.12)};options.push({point:next,score:dist(anchor,next)});
@@ -3051,7 +3058,7 @@ function v415ContactFoul(e){
 const v415Resolve=resolveEventStage1;
 
 function v415Freeze(e,at,ball){
- const startRoots=new Map(teams.flat().map(p=>[p,{...(v45Movement(e,p)?.turnExecution?v45Movement(e,p).to:samplePlayerMotion(e,p,at).point)}])),roots=new Map(),used=new Set();
+ const startRoots=new Map(teams.flat().map(p=>[p,{...(!continuousPitch&&v45Movement(e,p)?.turnExecution?v45Movement(e,p).to:samplePlayerMotion(e,p,at).point)}])),roots=new Map(),used=new Set();
  // First retain everyone's actual in-cell location; only contact collisions
  // require an adjacent recovery cell after the whistle.
  const priority=p=>p===e.contact?.carrier?0:false||!v45Movement(e,p)?1:2;const ordered=[...teams.flat()].sort((a,b)=>priority(a)-priority(b));
@@ -4528,7 +4535,7 @@ function prepareEventMotionStage16(e){
  }
 }
 function v530KeepGoalkeeperLandingFree(e){
- if(e.rules?.verdict)return;
+ if(continuousPitch||e.rules?.verdict)return;
  for(const keeper of teams.flat().filter(isGoalkeeper)){
   const occupied=teams.flat().some(p=>p!==keeper&&v46CellEqual(playerPoint(p),playerPoint(keeper)));
   if(!occupied)continue;
