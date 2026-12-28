@@ -208,3 +208,17 @@
 
  - 13 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/6023023f06645f438fb5136432756741a7289a13) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4bd9cfb52bc94911abcb63159359083f2f1e84e7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52327910053)
  - 14 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/73c1bc161e15b33c8ed0e2490604c780fa23d430) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/2fc05e0a05057a90bdda9458acedf9be17b745b7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52328516587)
+
+## 第 15 轮
+
+界外球举球带起脚、出手方向不对。修复后回查发现 355 秒白 11 跳了半步，掷球者放下手臂过快。
+
+从胸前把球带过头，出手保持真实球路。双脚踏地，锁骨和肩臂随动，掷完迈回场内，补齐整周期后交还跑步动作。把护栏收至广告边界。
+
+两版分别复核三场 481 帧。远侧黄鞋未离地，近侧斜掷甩臂方向一致。354.987 到 355.014 秒在同一条腿上接续。
+
+复看后发现 5232 的补射回放漏掉 289.08 秒中柱。5233 越位后主镜头 213.468 到 213.53 秒有站位跳变。第 1 场 66.537 秒随摆腿和后卫投影重叠。
+
+ - 14 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/73c1bc161e15b33c8ed0e2490604c780fa23d430) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/2fc05e0a05057a90bdda9458acedf9be17b745b7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52328516587)
+ - 15 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/de9c4fc87fe6d57d31c52f2b8d9317b942f02d88) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/551a99118cd769e86de7aae4e8443a87ba432cc0/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52329190360)
+ - 15b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/610c90d2bf1a78f69cfb7e99a409219bb54df055) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/588a275ed6f3a6710ea92de6db8bc0c16dd5785e/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52329862106)
