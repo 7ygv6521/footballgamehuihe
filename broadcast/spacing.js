@@ -81,7 +81,7 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
 
   // Short, overlapping encounters can start before the edit's first frame.
   // A lateral shoulder step may already be under way when that camera cuts in.
-  function shoulder(a,b,j,lo,hi) {
+  function shoulder(a,b,j,lo,hi,first,end) {
     const A=tracks[a],B=tracks[b],f=Math.max(lo,j-5),t=Math.min(hi,j+5);
     const dx=A[j][0]-B[j][0],dz=A[j][1]-B[j][1];
     const vx=A[t][0]-A[f][0]-B[t][0]+B[f][0],vz=A[t][1]-A[f][1]-B[t][1]+B[f][1];
@@ -90,11 +90,12 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
     if(dir[0]*dx+dir[1]*dz<0){dir[0]*=-1;dir[1]*=-1}
     const want=.496-Math.abs(dx*dir[0]+dz*dir[1]);
     const reach=Math.floor(.48*hz),signs=[];
+    const front=Math.max(first,j-9),back=Math.max(j,end);
     for(const [id,T,sign] of [[a,A,1],[b,B,-1]]) {
       // A scheduled contact cannot move. Outside the contact window the
       // runner may yield, including a small lateral step by a standing player.
       if(id===keeper)continue;
-      let l=j-reach,r=j+reach;
+      let l=front-reach,r=back+reach;
       for(const c of [...hits,...traps])if(c.id===id){
         if(c.time*hz<=j)l=Math.max(l,Math.ceil((c.time+.075)*hz));
         else r=Math.min(r,Math.floor((c.time-.075)*hz))
@@ -104,7 +105,8 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
         else r=Math.min(r,Math.floor(p.st*hz)-4)
       }
       if(l>=j||r<=j)continue;
-      const envelope=k=>sign*ease(k<=j?(k-l)/(j-l):(r-k)/(r-j));
+      const begin=Math.max(front,l+1),finish=Math.min(back,r-1);
+      const envelope=k=>sign*ease(k<begin?(k-l)/(begin-l):k>finish?(r-k)/(r-finish):1);
       const start=Math.max(lo,l),end=Math.min(hi,r);
       let capacity=want,prev=envelope(start);
       for(let k=start;k<=end;k++){
@@ -160,7 +162,7 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
           let near=j;
           while (++j<=hi && dist2(A[j],B[j])<threshold*threshold)
             if (dist2(A[j],B[j])<dist2(A[near],B[near])) near=j;
-          if(pass)shoulder(ids[i],ids[k],near,lo,hi);
+          if(pass)shoulder(ids[i],ids[k],near,lo,hi,first,j-1);
           else avoid(ids[i],ids[k],first,near,j-1,lo,hi);
           j+=pad; // one lateral move per crossing, including slow exits
         }
