@@ -16,4 +16,9 @@ body{display:grid;place-items:center}#stage{isolation:isolate;position:relative;
 <select id="chapters" aria-label="选择比赛段落"></select>
 <select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm18 0v7h-2V5h-5V3zM3 21v-7h2v5h5v2zm18 0h-7v-2h5v-5h2z"/></svg></button></div></section></main>
-<script type="module" src="./game.js"></script></body></html>
+<script type="module">
+import('./game.js').catch(e=>{
+ console.error(e);
+ document.getElementById('waiting').textContent='球场载入失败，请使用支持 WebGL 2 的浏览器，开启硬件加速后刷新。'
+})
+</script></body></html>
