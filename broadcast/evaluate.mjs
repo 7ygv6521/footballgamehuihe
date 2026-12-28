@@ -94,7 +94,8 @@ export async function evaluate(dir,records){
         if(dx*dx+dz*dz<.36*.36){
          pair.add(n+'-'+m);
          if(!close||close[0]>hypot(dx,dz))close=[+hypot(dx,dz).toFixed(3),n,m,+t.toFixed(3)];
-         bad('overlap')
+         bad('overlap');
+         if(dx*dx+dz*dz<.16*.16)bad('crossing')
         }
        }
       }
@@ -104,7 +105,11 @@ export async function evaluate(dir,records){
     }
    }
    if(pair.size)bad('pairs',pair.size);
-   if(close)details.push([a.index,'overlap',...close]);
+   if(close){
+    const [d,n,m,t]=close;
+    const f=sample(t),info=n=>[n,+(f.p[n].speed).toFixed(2),n===keeper?'keeper':f.p[n].hit?'hit':f.p[n].trap?'trap':f.p[n].dribble>.01?'drib':''];
+    details.push([a.index,'overlap',d,t,info(n),info(m)])
+   }
    for(const h of [...hits,...traps]){
     const f=sample(h.time),actor=get(h.id);actor.pose(f.p[h.id],h.time);actor.root.updateMatrixWorld(true);
     if(h.header){
