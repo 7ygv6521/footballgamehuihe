@@ -275,7 +275,7 @@ export function runShape(e,actors,stationary,cell){
   const start=Math.min(goal.delay,stop),time=Math.max(0,stop-start);
   const speed=a.speed*goal.pace,limit=speed*time;
   let to=from,walked=0;
-  const tolerance=['cut','recover','close','mark','screen','track'].includes(goal.task)?.23:
+  const tolerance=['cut','recover','close','mark','screen','track','follow'].includes(goal.task)?.23:
    goal.pace>=.57?.64:1.1;
   if(d>tolerance&&limit>.1){
    const span=Math.min(d,limit),ux=(goal.target.x-from.x)/d,uy=(goal.target.y-from.y)/d;
@@ -347,6 +347,7 @@ export function fitShapeTiming(e){
 // independent map cannot steal an on-ball role or grant a reaction slot.
 export function planShape(e,teams,movement,performance,cell){
  if(!e.continuousShape)return;
+ releaseLaneWatch(e,movement);
  const actors=[],fixed=[];
  for(const p of teams.flat()){
   const key=id(p),from=e.initialPositions.get(p),plan=e.continuousShape.get(key);
@@ -429,4 +430,44 @@ function coverLane(e,actors,teams,plans){
  if(!best)return;
  Object.assign(plans.get(best.id),{task:'cut',target:inside(best.target),delay:best.delay,pace:best.pace,retain:false});
  (e.pitchProbes??={}).cut=1;
+}
+
+// A nominated interceptor can already be in the intended *cell*. Keep the
+// lane covered until the pass crosses it, then follow the receiver's inside
+// shoulder. This is one preplanned route, not a second interception roll.
+function releaseLaneWatch(e,movement){
+ if(!e.continuousShape||e.type!=='pass'||!e.ballRoute||e.result.restart||e.result.aerial)return;
+ const a=metres(e.start),b=metres(e.result.receiveSpot||e.target),dx=b.x-a.x,dy=b.y-a.y;
+ const l2=dx*dx+dy*dy;
+ if(l2<5)return;
+ const kick=e.plannedRelease||0,flight=Math.sqrt(l2)/(e.result.loft?21:e.result.mode==='space'?25:18);
+ const changed=new Set();
+ for(const r of e.responses){
+  const p=r.player;
+  if(r.kind!=='INTERCEPT'||p.side===e.side||!outfield(p)||p===e.result.receiver)continue;
+  const m=movement(e,p);
+  if(!m||m.pathSteps||m.receivingRun||m.segments||m.landingRun)continue;
+  const from=metres(e.initialPositions.get(p));
+  const u=clamp(((from.x-a.x)*dx+(from.y-a.y)*dy)/l2,0,1);
+  const lane=mix(a,b,u),gap=distance(from,lane);
+  const foot=!e.result.loft||u<.06||u>.93;
+  const holding=foot&&gap<=1.08;
+  const delay=Math.max(p.recoverFor||0,kick+(holding?flight*u+.04:.1));
+  if(delay>=kick+flight-.055)continue;
+  const goal={x:p.side?105:0,y:34};
+  const protect=towards(b,goal,2);
+  // Slide across a playable ground lane. If the ball is above reach,
+  // recover towards the drop without abandoning the entire line.
+  const chase=foot&&!holding&&gap<3.8&&flight*u>.18?lane:protect;
+  const target=towards(from,chase,foot?4.2:5.6);
+  if(distance(from,target)<.4)continue;
+  e.continuousShape.set(id(p),{task:'follow',target:inside(target),pace:.74,delay,
+    mark:null,until:0,retain:false});
+  changed.add(r);
+  e.trace.movements=e.trace.movements.filter(q=>q!==m);
+ }
+ if(changed.size){
+  e.responses=e.responses.filter(q=>!changed.has(q));
+  (e.pitchProbes??={}).follow=changed.size;
+ }
 }
