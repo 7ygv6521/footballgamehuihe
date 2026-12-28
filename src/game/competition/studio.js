@@ -337,22 +337,26 @@ export function marketView(s,state){
  const bosEst=isRivalExpiring&&out?preview(s,'bosman',id,0,out.id,{ignoreWindow:true}):null;
  let estHtml='';
  if(est){
-  const wObj=est.willingness||{status:'willing',label:'—',requiredBump:0};
-  const wCls=wObj.status==='willing'?'ok':wObj.status==='refuse'?'bad':'warn';
-  const bTier=est.baseTier||contractTier(est.baseWage);
-  estHtml='<div class="deal-quote-box">'+
-   '<small>极简一口价明账（0 签字费 · 三档死薪 · '+(openNow?'窗口已开，满足条件即刻成交':'关窗期亦可提前预估')+'）</small>'+
-   '<div class="deal-quote-grid">'+
-    '<div><small>一口价转会费</small><b>'+(est.fee>0?money(est.fee)+(est.sellerListed?'（8折）':''):'0 万（自由身）')+'</b></div>'+
-    '<div><small>腾位解约赔偿（'+esc(out.name)+'）</small><b class="'+(est.buyout>0?'warn':'ok')+'">'+money(est.buyout)+'（剩'+est.remRounds+'轮）</b></div>'+
-    '<div><small>球员加盟意愿</small><b class="'+wCls+'">'+esc(wObj.label)+'</b></div>'+
-   '</div>'+
-   (est.staffBoostNote?'<p class="gold">★ '+esc(est.staffBoostNote)+'</p>':'')+
-   '<p>基准薪档 <span class="tier-chip t'+bTier+'">'+tierLabel(bTier)+'</span> <b>'+money(est.baseWage)+'/轮</b>'+(est.rel>=2&&rating(p)<84?'（深交降一档）':'')+' · 即时买断共需 <b>'+money(est.totalCost)+'</b>（优先扣卖人留存）</p>'+
-   (est.buyout>0?'<small>提示：不想赔付 '+money(est.buyout)+' 解约金，可先在「阵容与战术」把 '+esc(out.name)+' 挂牌卖给外队套现（转会费存入跨季留存），或改选合同快到期的队友腾位。</small>':'')+
-   (isRivalExpiring&&bosEst?'<small class="gold">⏳ 该球员处于合同年：'+(winterNow?'冬窗可 0 转会费预签下季（下季初接替 '+esc(out.name)+'，赔偿 '+money(bosEst.nextSeasonCost)+'）':'第 9 轮后冬窗开放 0 转会费预签下季')+'</small>':'')+
-   (est.reason&&wObj.status==='refuse'?'<p class="warn">'+esc(est.reason)+'</p>':'')+
-  '</div>';
+  if(est.baseWage==null){
+   estHtml='<div class="deal-quote-box"><small>极简一口价明账</small><p class="warn">'+esc(est.reason||'当前阶段暂不能办理引援')+'</p></div>';
+  }else{
+   const wObj=est.willingness||{status:'willing',label:'—',requiredBump:0};
+   const wCls=wObj.status==='willing'?'ok':wObj.status==='refuse'?'bad':'warn';
+   const bTier=est.baseTier||contractTier(est.baseWage);
+   estHtml='<div class="deal-quote-box">'+
+    '<small>极简一口价明账（0 签字费 · 三档死薪 · '+(openNow?'窗口已开，满足条件即刻成交':'关窗期亦可提前预估')+'）</small>'+
+    '<div class="deal-quote-grid">'+
+     '<div><small>一口价转会费</small><b>'+(est.fee>0?money(est.fee)+(est.sellerListed?'（8折）':''):'0 万（自由身）')+'</b></div>'+
+     '<div><small>腾位解约赔偿（'+esc(out.name)+'）</small><b class="'+(est.buyout>0?'warn':'ok')+'">'+money(est.buyout)+'（剩'+(est.remRounds??0)+'轮）</b></div>'+
+     '<div><small>球员加盟意愿</small><b class="'+wCls+'">'+esc(wObj.label)+'</b></div>'+
+    '</div>'+
+    (est.staffBoostNote?'<p class="gold">★ '+esc(est.staffBoostNote)+'</p>':'')+
+    '<p>基准薪档 <span class="tier-chip t'+bTier+'">'+tierLabel(bTier)+'</span> <b>'+money(est.baseWage)+'/轮</b>'+(est.rel>=2&&rating(p)<84?'（深交降一档）':'')+' · 即时买断共需 <b>'+money(est.totalCost)+'</b>（优先扣卖人留存）</p>'+
+    (est.buyout>0?'<small>提示：不想赔付 '+money(est.buyout)+' 解约金，可先在「阵容与战术」把 '+esc(out.name)+' 挂牌卖给外队套现（转会费存入跨季留存），或改选合同快到期的队友腾位。</small>':'')+
+    (isRivalExpiring&&bosEst&&bosEst.nextSeasonCost!=null?'<small class="gold">⏳ 该球员处于合同年：'+(winterNow?'冬窗可 0 转会费预签下季（下季初接替 '+esc(out.name)+'，赔偿 '+money(bosEst.nextSeasonCost)+'）':'第 9 轮后冬窗开放 0 转会费预签下季')+'</small>':'')+
+    (est.reason&&wObj.status==='refuse'?'<p class="warn">'+esc(est.reason)+'</p>':'')+
+   '</div>';
+  }
  }
 
  const goalBanner=goal?'<p class="gold">★ 当前队内补强承诺：<b>'+esc(goal.posLabel)+'</b>（'+esc(goal.askedByName)+'建言，已为你置顶高亮）</p>':'';
@@ -365,8 +369,8 @@ export function marketView(s,state){
   5:'⏳ 合同年 / 可免签 · '+expSet.size+' 人',
   6:'🏷️ 对手挂牌（8 折） · '+aiListedSet.size+' 人',
  };
- const canBuyNow=openNow&&est&&est.willingness?.status!=='refuse';
- const canBosmanNow=winterNow&&isRivalExpiring&&bosEst&&bosEst.willingness?.status!=='refuse'&&!(s.preContracts||[]).some(x=>x.id===id);
+ const canBuyNow=openNow&&est&&est.baseWage!=null&&est.willingness?.status!=='refuse';
+ const canBosmanNow=winterNow&&isRivalExpiring&&bosEst&&bosEst.baseWage!=null&&bosEst.willingness?.status!=='refuse'&&!(s.preContracts||[]).some(x=>x.id===id);
  const baseP=t.basePool||clubBasePoolFixed(t),midP=t.midPool||Math.round(LEAGUE_MID_POOL/10);
  const midPct=((midP*100)/LEAGUE_MID_POOL).toFixed(1);
  return offersHtml+bosmanStrip+'<div class="cols"><div>'+card('全联盟球员名单（已公开全部 '+pool.length+' 人）',goalBanner+'<div class="actions">'+select('marketFilter',filterOpts,state.filter>6?0:state.filter)+filters(state,false)+'</div>'+(ids.length?list(s,ids,state,id,'market'):state.filter===4?'<p>引援目标清单暂无球员。可在「全部球员」或任意外队球员弹窗点「☆ 加入引援目标」。</p>':'<p>当前筛选下暂无球员。</p>'),openNow?(winterNow?'冬窗已开':'夏窗已开'):'暂时关窗')+'</div><div>'+
@@ -386,7 +390,7 @@ export function offerSummaryText(q){
 export function petition(s,action,id,out,tierBump=0){
  const q=preview(s,action,id,tierBump,out),p=s.world.people[id];
  const boostLine=q.staffBoostNote?'<p class="gold">★ '+esc(q.staffBoostNote)+'</p>':'';
- const isWageAction=['buy','bosman','keep'].includes(action)&&q.willingness&&q.willingness.status!=='refuse';
+ const isWageAction=['buy','bosman','keep'].includes(action)&&q.baseWage!=null&&q.willingness&&q.willingness.status!=='refuse';
  const bTier=q.baseTier||contractTier(q.baseWage||20);
  const reqBump=q.willingness?.requiredBump||0;
  const wageOpts={
@@ -396,10 +400,12 @@ export function petition(s,action,id,out,tierBump=0){
   wageOpts[1]='跨档打动：'+tierLabel(bTier-1)+'（'+money(playerTierWage(bTier-1))+'/轮） · ✅ 达标';
  }
  let body='';
- if(q.staff){
+ if(!q.staff&&q.baseWage==null){
+  body='';
+ }else if(q.staff){
   body='<p>办理费用：<b>'+money(q.fee)+'</b>（优先扣卖人留存再扣日常余额，100% 即刻生效）。</p>';
  }else if(action==='sell'){
-  body='<p class="warn">直接解约须按合同全额支付 '+esc(p.name)+' 剩余 '+q.remRounds+' 轮薪资赔偿金：<b>'+money(q.buyout)+'</b>，并自由签入 '+esc(q.fillName||'替补')+' 补齐 18 人。</p><p><small>建议：若想免赔且把转会费存入跨季卖人留存，请点「取消」改用「🏷️ 挂牌出售」等外队报价。</small></p>';
+  body='<p class="warn">直接解约须按合同全额支付 '+esc(p.name)+' 剩余 '+(q.remRounds??0)+' 轮薪资赔偿金：<b>'+money(q.buyout)+'</b>，并自由签入 '+esc(q.fillName||'替补')+' 补齐 18 人。</p><p><small>建议：若想免赔且把转会费存入跨季卖人留存，请点「取消」改用「🏷️ 挂牌出售」等外队报价。</small></p>';
  }else if(action==='keep'){
   body='<p><b>0 签字费 · 三档死薪</b>，直接续约两年至第 '+Math.max(s.season+2,(s.world.contracts[id]?.until||s.season)+2)+' 季。</p>'+
    '<p>球员意愿：<b>'+esc(q.willingness?.label||'')+'</b> · 新合同 <span class="tier-chip t'+(q.offerTier||bTier)+'">'+tierLabel(q.offerTier||bTier)+'</span> <b>'+money(q.offerWage)+'/轮</b></p>';
@@ -516,7 +522,7 @@ export function board(s){
   '<p><small>威望专用于向股东争取本季应急加拨，资金划入<b>本季日常余额</b>（季末未用完同日常余额清零，绝不造成长期通胀）。额度由球市热度（'+heat+'）与考核系数（'+(t.boardFactor||100)+'%）核定。</small></p>'+
   (pvInj.remCap>0&&s.points>0
    ?'<div class="line"><span>投入本季威望：<b id="inject-pts-label">'+fmt(pvInj.points)+'</b> / '+fmt(s.points)+' 点</span><span>立即拨入日常余额：<b id="inject-amt-label">'+money(pvInj.amount)+'</b></span></div>'+
-    '<input id="inject-points" aria-label="申请注资威望点" type="range" min="0" max="'+pvInj.maxPoints+'" value="'+pvInj.points+'">'+
+    '<input id="inject-points" aria-label="申请本季股东加拨威望点" type="range" min="0" max="'+pvInj.maxPoints+'" value="'+pvInj.points+'">'+
     '<div class="actions"><button type="button" id="inject-submit" class="primary" data-do="boardInject"'+(pvInj.amount<=0?' disabled':'')+'>确认说服股东本季加拨 →</button></div>'
    :'<p><small>'+(pvInj.remCap<=0?'本季股东加拨额度已全部用完，下季按战绩与球市刷新。':'本季可用威望点已用完。')+'</small></p>')+
  '</div>';
@@ -605,7 +611,7 @@ export function honours(s,state={}){
    '<div class="record-item"><div><small>队史最大比分胜利</small>对 '+esc(rec.biggestWin.opp)+'（第 '+rec.biggestWin.season+' 季）</div><b>'+esc(rec.biggestWin.score)+'</b></div>'+
    '<div class="record-item"><div><small>最长联赛连胜</small>第 '+rec.winStreak.season+' 季</div><b>'+rec.winStreak.val+' 连胜</b></div>'+
    '</div>':'';
-  return metrics+tabs+'<div class="cols"><div>'+card('执教大事记',c.journal.slice().reverse().map(q=>'<article><small>第 '+q.season+' 季</small><h4>'+esc(events[q.id]?.[0])+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>重要时刻会记在这里。</p>')+card('执教足迹',stintRows)+card('本队功勋名人堂',legRows?'<div class="fame-list">'+legRows+'</div>':'<p>功勋老将退役后将刻名于此。</p>')+'</div><div>'+card('本队队史五大纪录',recHtml)+card('里程碑威望（总威望 '+fmtPrestige(c.prestige)+' · 无限累加）','<p>每季董事会可用攻关额度封顶 10.0；同一队每连续执教满 3 季额外 +0.4 威望，夺冠/卫冕/带出大奖与最佳阵容均可持续叠加。</p>'+Object.entries(events).map(([id,[title,n]])=>'<p>'+title+'　'+(c.awards.some(a=>a.id===id)?'已达成':'+'+fmt(n))+'</p>').join(''))+'</div></div>';
+  return metrics+tabs+'<div class="cols"><div>'+card('执教大事记',c.journal.slice().reverse().map(q=>'<article><small>第 '+q.season+' 季</small><h4>'+esc(events[q.id]?.[0])+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>重要时刻会记在这里。</p>')+card('执教足迹',stintRows)+card('本队功勋名人堂',legRows?'<div class="fame-list">'+legRows+'</div>':'<p>功勋老将退役后将刻名于此。</p>')+'</div><div>'+card('本队队史五大纪录',recHtml)+card('里程碑威望（总威望 '+fmtPrestige(c.prestige)+' · 无限累加）','<p>每季可用威望点封顶 10.0（专用于向股东申请本季应急加拨）；同一队每连续执教满 3 季额外 +0.4 威望，夺冠/卫冕/带出大奖与最佳阵容均可持续叠加。</p>'+Object.entries(events).map(([id,[title,n]])=>'<p>'+title+'　'+(c.awards.some(a=>a.id===id)?'已达成':'+'+fmt(n))+'</p>').join(''))+'</div></div>';
  }
  const listRows=rankData.list.slice(0,40).map((item,idx)=>{
   const p=item.p,isMe=item.id===w.managerId;

@@ -1,6 +1,6 @@
 import {CLUBS} from './season.js';
 export const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
-export const money=k=>(k/10).toLocaleString('zh-CN',{maximumFractionDigits:1})+' 万';
+export const money=k=>(Number.isFinite(Number(k))?Number(k)/10:0).toLocaleString('zh-CN',{maximumFractionDigits:1})+' 万';
 export const mark=(c,small='')=>'<span class="shield '+small+'" style="--h:'+([153,208,22,267,189,115,348,181,220,40][c]??150)+'">'+CLUBS[c].slice(0,1)+'</span>';
 export const orders={attack:'高位压迫',possession:'控球渗透',wing:'边路进攻',counter:'防守反击',defend:'低位固守'};
 export const lanes={balanced:'平衡',left:'左路',center:'中路',right:'右路'};

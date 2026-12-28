@@ -55,7 +55,7 @@ function render(){
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
  select(n);slot=n;view=blank();s=value;formSlot=0;tab='home';pick=s.world.clubs[s.club].shirts[0];render();
- if(value[MIGRATED_SAVE])tell('已为旧版本存档自动补全江湖、成长与周期数据（原进度完全保留）',true);
+ if(value[MIGRATED_SAVE])tell('已为旧版本存档自动兼容并补全 V8.0 固定大盘、三档薪制、江湖与周期数据（原进度完全保留）',true);
 }
 function editingMatchday(live){
  const w=currentWeek(live);
@@ -75,7 +75,7 @@ async function write(n,value){
  if(raw&&!confirm('将覆盖存档 0'+n+'。可读的旧进度将成为唯一的回退点，确认覆盖？'))return;
  const migrated=Boolean(value?.[MIGRATED_SAVE]);
  await install(n,value,raw);load(n);
- if(migrated)tell('导入成功：已自动兼容并补全 V7.6 江湖、成长与周期数据',true);
+ if(migrated)tell('导入成功：已自动兼容并补全 V8.0 固定大盘、三档薪制、江湖与周期数据',true);
 }
 async function run(fn){
  if(busy)return;
@@ -255,13 +255,13 @@ app.addEventListener('submit',e=>{
    if(cmd==='export'||cmd==='rescue'){
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
-    link.download=cmd==='rescue'?'Football-V63-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+    link.download=cmd==='rescue'?'Football-V8-previous.json':'Football-V8-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
    }
    if(cmd==='boardInject'){
     const slider=app.querySelector('#inject-points');
     const pts=slider?+slider.value:0;
     const pv=previewBoardInject(s,pts);
-    if(pv.reason||pv.amount<=0)throw Error(pv.reason||'请选择注资威望点');
+    if(pv.reason||pv.amount<=0)throw Error(pv.reason||'请选择本季加拨威望点');
     if(!confirm('投入 '+fmt(pv.points)+' 点威望，立即从年度股东加拨池划入 '+(pv.amount/10).toFixed(1)+' 万到本季日常余额（季末未用部分归股东清零）？'))return;
     let res;
     await commit(l=>{res=requestBoardInject(l,pts);if(!res.ok)throw Error(res.reason)});

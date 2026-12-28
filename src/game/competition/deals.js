@@ -248,19 +248,19 @@ export function preview(s,action,id,bumpOrPts=0,out='',opts={}){
 
 export function requestBoardInject(s,points=0){
  const pv=previewBoardInject(s,points);
- if(pv.reason||pv.amount<=0||pv.points<=0)return {ok:false,reason:pv.reason||'注资条件无效'};
+ if(pv.reason||pv.amount<=0||pv.points<=0)return {ok:false,reason:pv.reason||'加拨条件无效'};
  const t=ensureClubVault(s,s.club);
  s.points-=pv.points;
  t.boardInjectUsed+=pv.amount;
- creditClubCash(s,s.club,'inject','董事会股东专项注资（威望 '+fmt(pv.points)+' 点）',pv.amount);
+ creditClubCash(s,s.club,'inject','股东本季威望加拨（威望 '+fmt(pv.points)+' 点）',pv.amount);
  const row={
   id:s.world.managerId,action:'inject',points:pv.points,out:'',window:s.day<0?1:2,day:s.day,
-  title:'股东专项注资',ok:true,amount:0,
-  detail:'投入 '+fmt(pv.points)+' 点威望说服股东拨付 '+(pv.amount/10).toFixed(1)+' 万进入俱乐部金库（本季剩余注资池 '+((t.boardInjectCap-t.boardInjectUsed)/10).toFixed(1)+' 万）',
+  title:'股东本季威望加拨',ok:true,amount:0,
+  detail:'投入 '+fmt(pv.points)+' 点威望说服股东加拨 '+(pv.amount/10).toFixed(1)+' 万进入本季日常余额（剩余加拨额度 '+((t.boardInjectCap-t.boardInjectUsed)/10).toFixed(1)+' 万，季末清零）',
  };
  s.requests.push(row);
  note(s,'inject-'+s.requests.length,row.title,row.detail+'。本季剩余威望 '+fmt(s.points)+' 点。');
- eventLog(s,s.club,'财务',s.world.managerId,'说服董事会注资 '+(pv.amount/10).toFixed(1)+' 万');
+ eventLog(s,s.club,'财务',s.world.managerId,'说服股东本季加拨 '+(pv.amount/10).toFixed(1)+' 万');
  return {ok:true,amount:pv.amount,points:pv.points,detail:row.detail,row};
 }
 

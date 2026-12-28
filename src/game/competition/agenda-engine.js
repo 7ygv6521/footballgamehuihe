@@ -6,7 +6,7 @@ import {SHORT_BANK,trySpecialLifeEvent} from './agenda-shorts.js';
 import {ensureJianghu,recordRep,pushBuzz,isFormerPlayer} from './jianghu.js';
 import {remember} from './honours.js';
 import {computeLifecycle,agedResistChance,grantEventXp,playerXp} from './progression.js';
-import {creditClubCash,spendClubCash,spendableCash} from './economy.js';
+import {creditClubCash,spendClubCash,spendableCash,contractTier,playerTierWage} from './economy.js';
 
 const POS_NAME = ['门将', '后卫', '中场', '前锋'];
 const BOARD_NAMES = ['高文祥','吴云杉','金敬之','童卓寒','薛靳','艾南','安正岩','林凡江','丁可一','温少云'];
@@ -1187,6 +1187,15 @@ export function applyChoice(L, s, e, idx) {
     case 'contract:standard': {
       const trust = rel5(s, a, staff.coach);
       const ct = s.world.contracts[a];
+      const applyEventRenew = () => {
+        if (!ct) return;
+        ct.until = Math.max(ct.until || s.season, s.season + 1);
+        ct.tier = contractTier(ct.wageK);
+        ct.wageK = playerTierWage(ct.tier);
+        ct.signedSeason = s.season;
+        delete ct.wageUnhappy;
+        delete ct.wagePactSeason;
+      };
       if (code === 'let_go') {
         if (ct) ct.leaveAtEnd = true;
         addMech(e, '已定季末离队', 'bad');
@@ -1195,7 +1204,7 @@ export function applyChoice(L, s, e, idx) {
       if (code === 'repair_renew') {
         if (trust >= -1 && R() < 0.65) {
           if (pl.scarTag) repairLedger(L, a, pl.scarTag);
-          if (ct) ct.until = s.season + 1;
+          applyEventRenew();
           shiftRel(L, s, e, a, staff.coach, 1);
           addMech(e, `合同延至第 ${s.season + 1} 季`, 'good');
           return `${x}沉默了一会儿，把笔拧开：“行，就冲您今天肯把话说透，我再留一年。旧账翻篇。”`;
@@ -1213,7 +1222,7 @@ export function applyChoice(L, s, e, idx) {
       if (code === 'sign_now') {
         // Deterministic 100% renewal when no grudge and coach trust >= 0
         if (e.arc === 'contract:loyal' || trust >= 0 || R() < 0.72) {
-          if (ct) ct.until = s.season + 1;
+          applyEventRenew();
           shiftRel(L, s, e, a, staff.coach, 1);
           addMech(e, `合同延至第 ${s.season + 1} 季`, 'good');
           return `合同当天落定，${x}原薪续约至第 ${s.season + 1} 季。他笑着说：“这下可以安心租下一年房了。”`;
@@ -1222,7 +1231,7 @@ export function applyChoice(L, s, e, idx) {
       }
       if (code === 'compete_renew') {
         if (R() < 0.6 + 0.08 * trust) {
-          if (ct) ct.until = s.season + 1;
+          applyEventRenew();
           addMech(e, `合同延至第 ${s.season + 1} 季`, 'good');
           return `${x}点点头：“踢职业足球哪有铁饭碗，只要公平竞争我就签。”原薪续约一年。`;
         }
@@ -2228,7 +2237,7 @@ function tryOpenDecisionEvent(L, s, day, staff) {
 
   // 3. LEDGER-AWARE CONTRACT SHOWDOWN
   if (day >= 60 && day <= 102 && !L.usedTopicsYear.contract) {
-    const cand = ids.filter(id => s.world.contracts[id]?.until === s.season && !retiring({ season: s.season + 1 }, s.world.people[id]) && !s.world.contracts[id]?.leaveAtEnd)
+    const cand = ids.filter(id => s.world.contracts[id]?.until === s.season && !retiring({ season: s.season + 1 }, s.world.people[id]) && !s.world.contracts[id]?.leaveAtEnd && !s.world.contracts[id]?.wageUnhappy)
       .sort((u, v) => {
         const sc = id => (hasLedger(L, id, 'broken_promise') ? 25 : 0) + (hasLedger(L, id, 'wedding_friction') ? 18 : 0) + (hasLedger(L, id, 'wedding_granted') ? 14 : 0) + (L.stats[id]?.played || 0);
         return sc(v) - sc(u);

@@ -138,3 +138,26 @@ body.career-match .preview-label{display:none!important}
 .audio-pill[aria-pressed="true"]{border-color:#d8ed91!important;color:#d8ed91!important;background:#1e3f2d!important}
 .audio-pill:hover{border-color:#e8c775!important}
 
+/* V8.0 RC: Mobile Portrait Polish for Matchday Nav, Shouts & Unified Live/Halftime Modal */
+@media(max-width:760px){
+ .app-nav{gap:5px;padding:6px 8px}
+ .app-nav>a,.app-nav button{padding:6px 9px;font-size:12px}
+ .tactical-live-status{max-width:100%;font-size:11px;padding:4px 8px}
+ .formation-dialog{width:96vw;height:auto;max-height:94dvh;overflow-y:auto;padding:12px}
+ .formation-dialog[open]{display:flex;flex-direction:column;gap:8px}
+ .formation-workspace{display:flex;flex-direction:column;gap:10px;min-height:auto}
+ .formation-presets{display:grid;grid-template-columns:1fr;gap:6px;padding:8px;overflow:visible}
+ .formation-preset-group{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .formation-pitch-column{display:flex;flex-direction:column;gap:6px}
+ .formation-board{min-height:360px;height:380px;aspect-ratio:auto}
+ .formation-player-card{width:clamp(68px,19.5vw,84px);padding:3px 4px!important;font-size:9px!important}
+ .formation-player-card strong{font-size:10.5px}
+ .formation-bench-pane{padding:8px}
+ .formation-bench{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:220px}
+ .formation-bench .formation-player-card{width:100%}
+ .formation-tactics-strip{gap:7px;padding:6px 8px}
+ .formation-halftime-shout{gap:5px;padding:7px 8px}
+ .ht-shout-fb{margin-left:0;width:100%}
+ .end-review-card{padding:10px 12px;font-size:12.5px}
+}
+
