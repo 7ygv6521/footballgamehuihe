@@ -1,0 +1,186 @@
+import {PITCH} from '../config/pitch.default.js';
+
+// Coordinates in the engine are slightly wider and longer than a 105 x 68 m pitch.
+// Decision targets, personal space and running budgets below use metres.
+const sx=105/PITCH.width,sy=68/PITCH.height;
+const metres=p=>({x:p.x*sx,y:p.y*sy}),world=p=>({x:p.x/sx,y:p.y/sy});
+const id=p=>p.side+'-'+p.num;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+const mix=(p,q,k)=>({x:p.x+(q.x-p.x)*k,y:p.y+(q.y-p.y)*k});
+const towards=(p,q,m)=>mix(p,q,Math.min(1,m/Math.max(.001,distance(p,q))));
+const inside=p=>({x:clamp(p.x,.65,104.35),y:clamp(p.y,.65,67.35)});
+const outfield=p=>!p.role?.includes('门将');
+
+// Called before the contest. Only the announced play, assignments and starting
+// positions are available here. No scores, challenge rolls or eventual owner.
+export function readShape(e,teams,point,memory={}){
+ if(!['pass','carry','shoot'].includes(e.type)||e.result.restart||e.v434Preparation||e.v445Static)return;
+ const side=1-e.side,sign=side?1:-1,goal={x:side?105:0,y:34};
+ const players=teams.flat(),origins=new Map(players.map(p=>[id(p),metres(e.initialPositions.get(p))]));
+ const last=memory.previousStarts;
+ memory.previousStarts=origins;
+ const jobs=new Map(e.v430Confirmed.tasks.map(t=>[t.id,t]));
+ const fixed=new Set([e.actor,e.result.receiver,...e.responses.map(r=>r.player)]);
+ const booked=new Set(e.trace.movements.filter(m=>m.pathSteps).map(m=>m.playerId));
+ const free=p=>outfield(p)&&!fixed.has(p)&&!booked.has(id(p))&&jobs.get(id(p))?.target;
+ const choices=new Map(),at=p=>origins.get(id(p)),job=p=>jobs.get(id(p));
+ const start=metres(e.start),pass=e.type==='pass';
+ const dest=pass?metres(e.result.receiveSpot||e.target):e.type==='carry'?metres(point(e.actor)):start;
+ const put=(p,task,to,pace,mark=null)=>{
+  const from=at(p),gap=distance(from,dest);
+  // Local runners can react earlier than the far side. Do not use wall time.
+  const old=last?.get(id(p)),prior=old?distance(old,from):0;
+  const continuing=prior>.3&&prior<16&&
+   (from.x-old.x)*(to.x-from.x)+(from.y-old.y)*(to.y-from.y)>.5*prior*distance(from,to);
+  const delay=continuing?0:0.045+Math.min(.19,gap*.004)+(p.num%4)*.016;
+  choices.set(id(p),{task,target:inside(to),pace,delay,mark});
+ };
+ const threats=new Map();
+ for(const p of teams[e.side].filter(outfield)){
+  const t=job(p),target=t?.target?metres(t.target):at(p);
+  const run=p===e.result.receiver||p===e.actor&&!pass?dest:
+   booked.has(id(p))?metres(point(p)):towards(at(p),target,2.4);
+  threats.set(id(p),run);
+  if(!free(p))continue;
+  const depth=t.kind==='FORWARD_RUN'||t.kind==='COUNTER';
+  const cover=t.kind==='REST_DEFENCE'||t.kind==='MARK'||t.kind==='COVER';
+  let to=target;
+  if(t.markedPlayer&&origins.has(t.markedPlayer)){
+   const own={x:105-goal.x,y:34};
+   to=towards(origins.get(t.markedPlayer),own,3.5);
+  }
+  if(cover&&t.protectionAnchor){
+   const limit=metres(t.protectionAnchor).x+sign*2;
+   if(sign*(to.x-limit)>0)to={...to,x:limit};
+  }
+  put(p,t.kind,to,depth?0.94:cover?0.62:0.75,t.markedPlayer);
+ }
+ const defenders=teams[side].filter(outfield);
+ const available=defenders.filter(p=>free(p)&&job(p).kind!=='COUNTER'&&!job(p).normalDefenceOutlet);
+ const close=distance(dest,goal)<24;
+ const onDuty=p=>job(p).kind==='APPROACH';
+ const nearest=(pool,cost)=>pool.reduce((best,p)=>!best||cost(p)<cost(best)?p:best,null);
+ // Existing pressure has priority. A second runner screens the inside lane
+ // instead of doubling up on the ball or being frozen outside a grid radius.
+ const covered=defenders.some(p=>(fixed.has(p)||booked.has(id(p)))&&distance(metres(point(p)),dest)<4);
+ const pressure=covered||e.type==='shoot'?null:nearest(available,p=>
+   distance(at(p),dest)+(job(p).markedPlayer?3:0)-(onDuty(p)?2:0));
+ const chasing=pressure&&distance(at(pressure),dest)<(close?24:16)?pressure:null;
+ const screen=towards(dest,goal,close?3.9:6.2);
+ const central=nearest(available.filter(p=>p!==chasing&&!job(p).markedPlayer),
+  p=>distance(at(p),screen)+(sign*(dest.x-at(p).x)>0?4:0)-(job(p).kind==='COVER'?2:0));
+ const occupied=new Set([e.result.receiver&&id(e.result.receiver),!pass&&id(e.actor)]);
+ for(const p of available)if(p!==chasing&&job(p).markedPlayer)occupied.add(job(p).markedPlayer);
+ const unmarked=[...threats].filter(([key,p])=>!occupied.has(key)&&distance(goal,p)<30)
+  .sort((a,b)=>distance(goal,a[1])-distance(goal,b[1]));
+ const coverPool=available.filter(p=>p!==chasing&&p!==central&&!job(p).markedPlayer);
+ for(const [key,runner] of unmarked){
+  const p=nearest(coverPool,d=>distance(at(d),runner));
+  if(!p||distance(at(p),runner)>13)continue;
+  coverPool.splice(coverPool.indexOf(p),1);
+  put(p,'track',towards(runner,goal,close?1.8:3),.91,key);
+ }
+ for(const p of defenders.filter(free)){
+  if(choices.has(id(p)))continue;
+  const t=job(p),from=at(p),target=metres(t.target);
+  if(t.kind==='COUNTER'||t.normalDefenceOutlet){put(p,'outlet',target,.58);continue}
+  if(p===chasing){
+   // Recover on the inside shoulder. This is a positioning run only.
+   put(p,'close',towards(dest,goal,pass?2.1:1.6),1);
+  }else if(t.markedPlayer&&threats.has(t.markedPlayer)){
+   const runner=threats.get(t.markedPlayer);
+   put(p,'mark',towards(runner,goal,distance(runner,goal)<22?1.9:3.1),.95,t.markedPlayer);
+  }else if(p===central&&distance(from,screen)<19){
+   put(p,'screen',screen,.91);
+  }else{
+   // Shift once with the play. Preserve the weak side and the coach's line.
+   const cover=t.kind==='COVER'||t.kind==='CUT_LANE'||onDuty(p);
+   const line=cover?mix(target,screen,.31):target;
+   const y=line.y+clamp((dest.y-start.y)*.26,-3.5,3.5);
+   const x=line.x+sign*clamp(sign*(dest.x-start.x)*.24,-1.9,3.5);
+   put(p,'balance',{x,y},close?0.8:0.64);
+  }
+ }
+ e.continuousShape=choices;
+}
+
+// Calculate legal progress along the intended direction in one logical time
+// window. Physical clearance is checked against bodies, never a strip of
+// empty cells along the ball path. This function cannot award a touch.
+export function runShape(e,actors,stationary,cell){
+ const moves=[],occupied=new Map(stationary.map(p=>[p.id,metres(p)]));
+ for(const a of actors)occupied.set(a.id,metres(a.from));
+ const stop=Math.min(e.duration,e.rules?.stop?.at??Infinity,e.gridPickup?.time??Infinity,
+  e.impactTime>0?e.impactTime+.07:Infinity);
+ const plan=e.continuousShape;
+ const order=actors.slice().sort((a,b)=>plan.get(b.id).pace-plan.get(a.id).pace);
+ for(const a of order){
+  const goal=plan.get(a.id),from=metres(a.from),d=distance(from,goal.target);
+  const start=Math.min(goal.delay,stop),time=Math.max(0,stop-start);
+  const speed=clamp(a.speed,2.2,9.8)*goal.pace,limit=speed*time;
+  let to=from,walked=0;
+  const tolerance=goal.pace>=.9?0.27:goal.pace>=.7?0.85:1.45;
+  if(d>tolerance&&limit>.1){
+   const span=Math.min(d,limit),ux=(goal.target.x-from.x)/d,uy=(goal.target.y-from.y)/d;
+   // Find a small lateral adjustment or slow down if another body is there.
+   // Avoid waypoints through bodies; nearest approach uses a continuous segment.
+   occupied.delete(a.id);
+   let best=0;
+   for(const turn of [0,.37,-.37,.72,-.72]){
+    const c=Math.cos(turn),s=Math.sin(turn),dx=c*ux-s*uy,dy=s*ux+c*uy;
+    let travel=span;
+    for(const p of occupied.values()){
+     const x=p.x-from.x,y=p.y-from.y,along=x*dx+y*dy;
+     if(along<=0||along>travel+1)continue;
+     const lateral=Math.abs(x*dy-y*dx);
+     if(lateral<.97)travel=Math.min(travel,Math.max(0,along-Math.sqrt(.97*.97-lateral*lateral)));
+    }
+    if(travel<.1)continue;
+    const q=inside({x:from.x+dx*travel,y:from.y+dy*travel});
+    const length=distance(from,q);
+    if(length>limit+.00001||length>travel+.00001)continue;
+    const gain=d-distance(q,goal.target)-length*Math.abs(turn)*.18;
+    if(gain>best){best=gain;to=q;walked=length}
+    if(!turn&&gain>=span-.01)break;
+   }
+  }
+  occupied.set(a.id,to);
+  // Split straight runs only for compatibility with legacy path consumers.
+  // No centre snapping, diagonal discount, or arbitrary per-turn step cap.
+  const steps=Math.ceil(walked/4),path=[{...a.from}];
+  for(let j=1;j<=steps;j++)path.push(world(mix(from,to,j/steps)));
+  const reached=distance(to,goal.target)<=tolerance;
+  moves.push({id:a.id,side:a.side,intent:a.intent,from:a.from,to:path.at(-1),path,pathSteps:steps,
+   maxSteps:Math.ceil(limit/4),order:moves.length,pass:0,reached,
+   status:reached?'arrived':steps?'partial':'held',reason:'按实际距离与动作时间执行站位',
+   continuousRun:{task:goal.task,mark:goal.mark,start,arrival:start+walked/speed,speed,metres:walked,limit}});
+ }
+ const keys=[...occupied.values()].map(p=>{const q=cell(world(p));return q.col+','+q.row});
+ return {version:'continuous-positioning-1',movements:moves,decisions:actors.map(a=>a.intent),
+  checks:{withinBudget:moves.every(m=>m.continuousRun.metres<=m.continuousRun.limit+.0001),
+   finalCellsUnique:new Set(keys).size===keys.length,noRandomReroll:true,noAnimationTimeInput:true,intentUnchanged:true},
+  passes:[{pass:0,settled:moves.length,remaining:0}],purposeFixed:true};
+}
+
+// The generic animation pass also visits off-ball runners. Keep physical
+// start/arrival instead of fitting free movement to arbitrary step durations.
+// A real touch or an adjudicated stop still owns its own path and timing.
+export function fitShapeTiming(e){
+ for(const m of e.trace.movements){
+  const r=m.continuousRun;
+  if(!r||m._reachTiming||m.interruptedAt!=null||!m.pathSteps)continue;
+  const start=Math.min(r.start,e.duration);
+  const arrival=Math.min(r.arrival,e.duration);
+  if(arrival<=start)continue;
+  const seconds=arrival-start;
+  let length=0;
+  for(let k=1;k<m.path.length;k++)length+=distance(m.path[k-1],m.path[k]);
+  m.presentationCurve=null;
+  m.startTime=start;m.arrivalTime=arrival;
+  m.presentationSpeed=length/seconds;
+  m.segments=[{startTime:start,path:m.path,seconds}];
+  const row=e.trace.teamMovement?.decisions.find(q=>q.id===m.playerId);
+  if(row)Object.assign(row,{startTime:start,arrivalTime:arrival,segments:m.segments});
+ }
+}
