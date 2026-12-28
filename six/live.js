@@ -75,7 +75,8 @@ function follow(clip){
   const cx=6.5+knee(x-6.5)-knee(x-98.5);
   // Leave the ball in the nearer third. Keep the receiving lanes, not the back of the stands.
   const flank=smooth((Math.abs(z-34)-13)/21);
-  const cz=z+(34-z)*(.17*box+(1-.17*box)*(.13+.18*flank));
+  const far=smooth((33-z)/29)*(1-box*.87);
+  const cz=z+(34-z)*(.17*box+(1-.17*box)*(.13+.18*flank))+.88*far;
   const cy=.78+Math.min(2.45,Math.max(0,high-.35))*.42;
   const ax=52.5+(cx-52.5)*(replay?.75:.57+.11*close);
   const ay=replay?11.8+close*6:23.8-2.15*box+close*5.8;
@@ -83,7 +84,7 @@ function follow(clip){
   cam.position.set(ax,ay,az);
   cam.lookAt(cx,cy,cz);
   const depth=Math.hypot(cx-ax,cy-ay,cz-az);
-  const reach=replay?17.2+2*close:25.2-4.5*box+3.4*close;
+  const reach=replay?17.2+2*close:24.8-4.1*box+3.4*close-5.75*far;
   // Widen only when necessary (a long aerial ball or a near-side corner).
   const flat=Math.hypot(cx-ax,cz-az);
   function fit(x,y,z){

@@ -205,7 +205,18 @@ export function createTape(rec){
       if(e.y>.92){p.block={time:e.time,limb:'chest',point:{...off,y:e.y}};continue}
       p.contact={...off,y:e.y,weight:1-ease(age/(e.type==='drive'?.117:.16)),side:off.x>.045?1:-1};
       delete p.trap;
-      if(e.type==='trap')p.trap={time:e.time,kind:list[q-1]?.type==='intercept'&&list[q-1].frame===e.frame?'intercept':e.type,side:p.contact.side};
+      if(e.type==='trap'){
+       const cutOut=list[q-1]?.type==='intercept'&&list[q-1].frame===e.frame;
+       p.trap={time:e.time,kind:cutOut?'intercept':e.type,side:p.contact.side};
+       if(cutOut){
+        // If the ball arrives from behind, show the glance and the braced stance.
+        const prevBall=B.subarray(Math.max(0,e.frame-5)*4);
+        const from=wrap(Math.atan2(prevBall[0]-x,prevBall[2]-z)-yaw);
+        const glance=ease((dt+.21)/.095)*(1-ease((dt+.06)/.19));
+        p.look+=glance*(clamp(from,-1.06,1.06)-p.look);
+        p.brace=.74*glance;p.coverSide=Math.sign(from)||1
+       }
+      }
       p.contact.at=e.time;
       best=age
     }

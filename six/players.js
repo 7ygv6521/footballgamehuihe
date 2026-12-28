@@ -448,13 +448,20 @@ export function player(id,scene,inGoal){
    if(stretch)fore.rotation.x=mix(fore.rotation.x,-.105,stretch);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
-   const reach=max(p.hold||0,p.punch||0,p.throwing||0);
+   // An empty-handed dive uses the same elbow chain as a catch. Keep the
+   // lower wrist and the palm above the turf even as the chest rolls down.
+   const plant=side===diveSign&&keeper&&!p.hold&&!p.punch?max(supportHand,landed):0;
+   const reach=max(p.hold||0,p.punch||0,p.throwing||0,plant);
    if((keeper||p.throwing)&&reach>0){
     const local=V((p.saveX||0)/size+side*.12,p.saveY/size+.058,p.saveZ/size);
+    if(plant){
+     const shoulder=upper.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
+     local.set(shoulder.x+side*mix(.49,.12,supportHand),.163,shoulder.z+mix(.08,.21,supportHand))
+    }
     local.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).applyQuaternion(chest.quaternion.clone().invert()).sub(upper.position);
     const len=clamp(local.length(),.1,.569),aim=local.normalize();
     const mid=(.316*.316-.254*.254+len*len)/(2*len);
-    const pole=p.throwing?V(side*.63,.36,-.61):V(side*.53,-1,-.43);
+    const pole=plant?V(side*.43,.68,-.58):p.throwing?V(side*.63,.36,-.61):V(side*.53,-1,-.43);
     pole.addScaledVector(aim,-pole.dot(aim)).normalize();
     const elbow=aim.clone().multiplyScalar(mid).addScaledVector(pole,sqrt(max(0,.316*.316-mid*mid)));
     const upQ=new T.Quaternion().setFromUnitVectors(down,elbow.clone().normalize());
@@ -462,6 +469,7 @@ export function player(id,scene,inGoal){
     const handQ=body.quaternion.clone().multiply(chest.quaternion).multiply(foreQ).invert();
     upper.quaternion.slerp(upQ,reach);
     fore.quaternion.slerp(upQ.clone().invert().multiply(foreQ),reach);
+    if(plant)handQ.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-1.23));
     if(p.throwing)handQ.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-3.06));
     hand.quaternion.slerp(handQ,reach)
    }

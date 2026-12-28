@@ -42,3 +42,16 @@
 
  - 01b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/185249e60d847f16039b8e5f17f2c56b46d21dc9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9d616d2a4ebfb056fbcd9b9ec571fdb2645bc1ea/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52317748809)
  - 02 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ddbb44d05a43219f50df7c7d6d575af4963afb5a) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/e9e5e745dca0ae474496f8aaf605991fddb952a8/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52318368738)
+
+## 第 3 轮
+
+蹬地阶段偏短，起身缺少上肢支撑。近距离对手对射门准备动作无反应。
+
+延长蹬腿，加入撑臂、收膝、屈髋。只让看得见射手且靠近的球员做护身动作，实际能否阻挡由引擎决定。
+
+第 1 场 41.313～41.563 秒能看出先蹬后扑，第 3 场 332.05 秒后卫侧身收臂、335.52 秒门将收膝。第二场换用 5171，全程看完。
+
+复看后发现 第 3 场 335.35～335.52 秒近侧手套消失，红 10 背身截球看似碰巧。5171 第 333～382 秒中场看不出争抢和球权变化。
+
+ - 02 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ddbb44d05a43219f50df7c7d6d575af4963afb5a) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/e9e5e745dca0ae474496f8aaf605991fddb952a8/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52318368738)
+ - 03 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/45332388016788cb4fa633fea9c6e21c564f7d78) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/166ac7c8a9baf3d070e4df644ed3355d6de4e3f6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52319059485)
