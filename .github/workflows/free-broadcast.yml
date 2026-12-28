@@ -24,7 +24,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: full-match
-          run-id: 52285790017
+          run-id: 52287892461
           github-token: ${{ github.token }}
           path: dist/arena-live
       - name: Build local dependencies and replay
@@ -65,9 +65,10 @@ jobs:
           dir=arena-open
           git -C "$site" sparse-checkout add "$dir"
           mkdir -p "$site/$dir"
-          cp -r dist/arena-live/. "$site/$dir/"
+          for a in index.html live.js font.css; do cmp "dist/arena-live/$a" "$site/$dir/$a"; done
+          cp dist/arena-live/match*.json "$site/$dir/"
           git -C "$site" add -f --sparse -- "$dir"
-          git -C "$site" commit -m 'Stage standalone continuous match viewer'
+          git -C "$site" commit -m 'Refresh only the four independently simulated records after rebound correction'
           git -C "$site" push origin HEAD:refs/heads/build/open-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
-# openFinal
+# pokeFinal
