@@ -117,6 +117,14 @@ const game = createGame({
   a.lastTouch=e.rules?.lastTouch?.num!=null?key(e.rules.lastTouch):0;
   game.finishEvent();
   if(a.look)a.heldRead=state.v419NextIntent?.selection?.readBy||0;
+  if(continuousPitch){
+   const attempts=e.trace?.tackleAllowance?.attempts||[];
+   const meet=e.tackleTrigger?.meet;
+   if(new Set(attempts.map(p=>p.side+'-'+p.num)).size!==attempts.length||
+     attempts.some(p=>p.ready>p.at+.001))throw Error('Duplicate tackle or player still recovering');
+   if(meet&&(meet.arrival>meet.time+.001||meet.distance>1.76||
+     e.contact&&Math.abs(meet.time-e.contact.time)>.002))throw Error('Mistimed approach');
+  }
   if(continuousPitch&&e.type==='scramble'){
    const racers=e.v546Race.chases;
    if(!e.continuousShape||!e.shapePaths||racers.length!==2||racers[0].player.side===racers[1].player.side)throw Error('Missing two-sided neutral race');
