@@ -4475,7 +4475,10 @@ function contestScoreStage2(p,point,type,side=-1,distanceOverride=null){const sc
 const v453Chains=createRollingChains({get state(){return state;},point:playerPoint,coaching:v446Coaching,tuning:v429Tuning,decisionConfig:()=>DECISION_CONFIG,shotTarget:chooseShotTarget,random:randomFor});
 const v445Highlights=createHighlightRuntime({chains:v453Chains,get teams(){return teams;},get state(){return state;},tuning:v429Tuning,mode:()=>state.highlightMode||'normal',point:playerPoint,project,name:nameOf,isKeeper:isGoalkeeper,performance:v45Performance,passRange:maxPassRange,chemistry:v424Chemistry,rules:v415Rules,random:randomFor,log:addLog,touch:v415Touch});
 function prepareEventMotionStage16(e){
- v445Highlights.prepare(e,prepareEventMotionStage15);
+ // The classic highlight pass can replace a resolved tackle with a second
+ // staged slide. The 3D viewer uses the native contest and the real trajectory.
+ if(continuousPitch)prepareEventMotionStage15(e);
+ else v445Highlights.prepare(e,prepareEventMotionStage15);
  if(e.v434Preparation)return;
  // Response positions during flight are sampled from the same path used by
  // contact eligibility. Continue the recovery from that path at impact.
