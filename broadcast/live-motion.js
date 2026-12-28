@@ -27,6 +27,15 @@ function xy(c,u,id){
 function knot(event,id,at){
  return xy(event,clamp((at-event.start)/event.span),id)
 }
+// A controlled run may reach its end before the action clock ends.
+// Retire the inherited touch offset on the moving part of the route.
+// Fading past arrival otherwise drives an already planted player backwards.
+function carryArrival(a,id){
+ if(a.type!=='carry'||a.actor!==id||!a.end[id])return size;
+ const end=a.end[id];let k=size;
+ while(k>1&&a.samples[k-1]?.players[id]&&d(a.samples[k-1].players[id],end)<.003)k--;
+ return k
+}
 function routes(data){
  const list=[];
  for(const [i,a] of data.events.entries()){
@@ -40,7 +49,8 @@ function routes(data){
    const start=(!hard&&prev?.end[id])||from(id),end=a.end[id]||from(id);
    let src=sample.map(f=>f.players[id]||from(id)).concat([end]);
    const offset=[start[0]-src[0][0],start[1]-src[0][1]];
-   src=src.map((p,k)=>[p[0]+offset[0]*(1-smooth(k/13)),p[1]+offset[1]*(1-smooth(k/13))]);
+   const retire=min(13,carryArrival(a,id));
+   src=src.map((p,k)=>[p[0]+offset[0]*(1-smooth(k/retire)),p[1]+offset[1]*(1-smooth(k/retire))]);
    // Keep starts, waits and turns. Do not turn a 24-point path into an
    // equal-distance walk. Smooth tiny grid corners and settlement seams.
    let dist=0;
@@ -104,8 +114,9 @@ function anchorRuns(c,prev){
  const adjust=(who,k,dest)=>{
   const path=c.paths[who];if(!path)return;
   const diff=[dest[0]-path[k][0],dest[1]-path[k][1]];
+  const retire=k?size:carryArrival(a,who);
   for(let j=0;j<=size;j++){
-   const v=k?smooth(j/size):1-smooth(j/size);
+   const v=k?smooth(j/size):1-smooth(j/retire);
    path[j][0]+=diff[0]*v;path[j][1]+=diff[1]*v
   }
  };

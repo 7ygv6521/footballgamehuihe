@@ -24,9 +24,13 @@ if(stage.startsWith('classic')){
  const base=JSON.parse(readFileSync('broadcast/open-play-evidence.json','utf8')).tests.baseo12.perSeed;
  assert.equal(hash,base.find(a=>a.seed===seed).hash,'classic match changed');
 }
-if(stage==='R7'){
+if(/^R7/.test(stage)){
  const before=JSON.parse(readFileSync('broadcast/paired-seven.json','utf8'));
  assert.equal(hash,before[seed],'optimization changed match '+seed);
+}
+if(/^normalB|^variedB/.test(stage)){
+ const baseline=JSON.parse(readFileSync('broadcast/matrix-seven.json','utf8'));
+ assert.equal(hash,baseline[stage.startsWith('varied')?'varied':'normal'][seed],'match changed at '+seed);
 }
 const q={seed,fixture,hash,score:score.join('-'),ms,events:events.length,goals:score[0]+score[1]};
 const add=(k,n=1)=>q[k]=(q[k]||0)+n;
@@ -154,6 +158,13 @@ if(process.env.STAGE==='live'){
  const {createLive}=await import('./live-motion.js');
  const {audit}=await import('./live-audit.mjs');
  const c=createLive(full);const report=audit(c,full);
+ if(/^R7/.test(stage)&&seed===108){
+   const run=c.events.find(w=>w.index===197);
+   assert.equal(run.a.actor,9);
+   const path=run.paths[9],end=path.at(-1);
+   for(let i=18;i<24;i++)assert.ok(d(path[i+1],end)<=d(path[i],end)+.001,'late backstep on the short controlled run');
+   console.log('PASS carry seam',seed,run.index,JSON.stringify(path.slice(-4)));
+ }
  const {out,facts}=tempo(c);
  Object.assign(q,report.stats,out);
  for(const w of c.events){
