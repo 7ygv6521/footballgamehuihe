@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [0]
+        group: [330,392]
     runs-on: ubuntu-latest
     timeout-minutes: 24
     steps:
@@ -25,20 +25,36 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Check interruption paths in the match engine
+      - name: Replay two affected races and inspect the same pre-contact positions
         run: |
-          git grep -n 'interruptedAt' -- src | cut -c1-180 | sed 's/^/CHECK key /'
-          node --input-type=module <<'NODE'
+          SEED=${{ matrix.group }} node --input-type=module <<'NODE'
           import fs from 'node:fs'
-          const file='src/game/runtime.js'
-          const model=fs.readFileSync(file,'utf8')
-          const target='e.trace.movements.push(m);p.tx=solved.to.x;'
-          if(!model.includes(target))throw Error('probe target')
-          const probe=`if(m.playerId==='1-3'&&m.continuousRun&&e.type==='carry'&&Math.abs(m.continuousRun.metres-3.9662083)<.001){
-            console.log('CHECK created',e.result.outcome,m.player); for(const k of ["interruptedAt","pathSteps","to"]){let value=m[k];Object.defineProperty(m,k,{configurable:true,enumerable:true,get(){return value},set(v){console.log('CHECK stack',k,JSON.stringify(v),new Error().stack.split('\\n').slice(2,8).join('..'));value=v;}})}
-          }`
-          fs.writeFileSync(file,model.replace(target,probe+target))
+          import assert from 'node:assert/strict'
+          // Only this disposable checkout uses the earlier pickup rule before the flagged play.
+          // Neither seed can be expected to reach the same play if earlier pickups change.
+          const seed=+process.env.SEED
+          const [at,id,x,y]=seed===330?[163,7,50.794,17.285]:[69,103,52.057,38.346]
+          const f='src/game/runtime.js',driver='broadcast/full-match.mjs'
+          const code=fs.readFileSync(f,'utf8')
+          const start=code.indexOf("  if(continuousPitch){\n   // Sample before contact")
+          const stop=code.indexOf("  e.trace.tackleOutcome.landingOwner",start)
+          assert.ok(start>0&&stop>start)
+          let orig=(code.slice(0,start)+code.slice(start,stop).replace('if(continuousPitch){','if(continuousPitch&&globalThis.recheck){')+code.slice(stop))
+           .replace('if(continuousPitch&&e.v437TackleResult?.branch','if(globalThis.recheck&&continuousPitch&&e.v437TackleResult?.branch')
+           .replace('const root=continuousPitch&&e.v437Rebound?.owner','const root=globalThis.recheck&&continuousPitch&&e.v437Rebound?.owner')
+           .replace('let owner=continuousPitch?null:teams.flat().find(p=>v46CellEqual(playerPoint(p),t.landing))',
+             'let owner=continuousPitch?(globalThis.recheck?null:teams.flat().filter(p=>pitchDistance(playerPoint(p),t.landing)<=.9).sort((a,b)=>pitchDistance(playerPoint(a),t.landing)-pitchDistance(playerPoint(b),t.landing))[0]||null):teams.flat().find(p=>v46CellEqual(playerPoint(p),t.landing))')
+          fs.writeFileSync(f,orig)
+          const drv=fs.readFileSync(driver,'utf8')
+           .replace("if(state.phase==='halftime')","globalThis.recheck=i>="+at+"; if(state.phase==='halftime')")
+           .replace('events.push(a);','events.push(a);if(i==='+at+')return a;')
+          fs.writeFileSync(driver,drv)
           const {play}=await import('./broadcast/full-match.mjs')
-          const x=play(392,true,true)
-          console.log('CHECK end',x.events.length)
+          const a=play(seed,true,true)
+          const d=p=>Math.hypot(p[0]-x,p[1]-y)
+          const peak=Math.max(...a.samples.map(f=>d(f.players[id])),d(a.end[id]))
+          console.log('CHECK replay',JSON.stringify({seed,at,id,start:a.previous[id],end:a.end[id],peak,outcome:a.outcome,next:a.next,rebound:a.reboundTest}))
+          assert.ok(d(a.previous[id])<.002)
+          assert.ok(a.reboundTest&&!a.reboundTest.priorPickup&&!a.reboundTest.lostRuns)
+          assert.ok(peak>1)
           NODE
