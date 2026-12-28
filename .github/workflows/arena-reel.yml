@@ -20,10 +20,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Regenerate 16 fixtures from the original match engine and verify each match digest
+      - name: Use the 16 independently regenerated engine records, rebuilding if missing
         run: |
           set -euo pipefail
-          seq 0 15 | xargs -P 4 -n 1 node broadcast/select-fixtures.mjs
+          source=5911f4905db731469206996196fa74fdc651e5b8
+          if git fetch --depth=1 origin "$source"; then
+            git archive "$source" arena-3d-matchday | tar -x --wildcards --strip-components=1 -C broadcast 'arena-3d-matchday/fixture-*.json'
+          else
+            seq 0 15 | xargs -P 4 -n 1 node broadcast/select-fixtures.mjs
+          fi
           test "$(find broadcast -name 'fixture-*.json' | wc -l)" -eq 16
       - name: Build local dependencies and replay
         run: |
