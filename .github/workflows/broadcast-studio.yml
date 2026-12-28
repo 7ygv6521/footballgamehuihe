@@ -1,0 +1,23 @@
+name: 3D broadcast development
+on:
+  push:
+    branches: ['demo/broadcast-3d-v67']
+    paths: ['.github/workflows/broadcast-studio.yml']
+permissions:
+  contents: write
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: node broadcast/capture.mjs
