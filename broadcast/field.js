@@ -315,7 +315,7 @@ export function stadium(scene,{openCameraBay=false}={}){
    for(let j=0;j<coords.length;j+=3){
     const dy=coords[j+1]-point[1],dz=coords[j+2]-point[2];
     const r2=dy*dy+dz*dz,u=impact-.03*Math.sqrt(r2);
-    const weight=Math.min(1,Math.abs(coords[j]-x)/1.65);
+    const weight=Math.min(1,Math.abs(coords[j]-x)/1.65)*Math.min(1,Math.max(0,coords[j+1]-.024)/.35);
     attr.array[j]=coords[j]+(u>0?sign*.86*Math.sin(u*15)*Math.exp(-4*u-1.6*r2)*weight:0)
    }
    net.moved=true;attr.needsUpdate=true

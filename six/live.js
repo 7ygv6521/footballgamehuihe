@@ -140,6 +140,35 @@ function celebrationAngle(clip,goal){
  }
  return choice
 }
+// The three replays share all world samples. Only the optical centre and lens differ.
+function replayLens(clip,t,cam,view,g){
+ const start=clip.ballAt(g.time),end=clip.ballAt(g.finish);
+ const dx=end[0]-start[0],dz=end[2]-start[2],d=Math.max(1,Math.hypot(dx,dz));
+ const dir=end[0]<52.5?-1:1,side=end[2]>=34?1:-1;
+ const u=smooth((t-g.time+.14)/(g.finish-g.time+.32));
+ const bx=clip.ballAt(t);
+ const a=clip.ballAt(Math.max(g.time-.9,t-.135)),b=clip.ballAt(Math.min(g.finish+.65,t+.135));
+ const x=(a[0]+b[0]+2*bx[0])*.25,z=(a[2]+b[2]+2*bx[2])*.25;
+ let tx=x,ty=.84,tz=z;
+ if(view===1){
+  const dist=14+d*.51;
+  cam.position.set((start[0]+end[0])*.5-3.5*dir,4.75,(start[2]+end[2])*.5+dist);
+  cam.fov=28+Math.min(7,d*.26);
+  const weight=.59;
+  tx=x*weight+(start[0]+dx*(.34+.34*u))*(1-weight);
+  tz=z*weight+(start[2]+dz*(.34+.34*u))*(1-weight)
+ }else if(view===2){
+  cam.position.set(start[0]-dir*6.9,2.55,start[2]+side*4.2);
+  cam.fov=34-14*u;
+  ty=.95;
+ }else{
+  cam.position.set(end[0]+dir*3.8,2.36,34+side*8.3);
+  tx=x*.68+(end[0]-dir*2)*.32;tz=z*.68+34*.32;
+  cam.fov=32+5*u
+ }
+ cam.lookAt(tx,ty+clamp(bx[1]-.65,0,2)*.48,tz);
+ cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
+}
 function sceneView(clip){
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
  const cam=new T.PerspectiveCamera(25,16/9,.065,245),scene=new T.Scene();
@@ -213,6 +242,8 @@ for(const [size,colour,y] of [[.31,0x13202d,0],[.224,0xffef8f,.022]]){
  mesh.position.set(0,y,y);marker.add(mesh);
 }
 scene.add(marker);
+const feet=new T.Mesh(new T.RingGeometry(.47,.532,48),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false,side:T.DoubleSide}));
+feet.rotation.x=-Math.PI/2;scene.add(feet);
 const c=canvas(64,64),g=c.getContext('2d'),grad=g.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'rgba(4,15,9,.69)');grad.addColorStop(.32,'rgba(4,16,10,.34)');grad.addColorStop(1,'rgba(4,15,9,0)');g.fillStyle=grad;g.fillRect(0,0,64,64);
 const shadow=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false}),clip.ids.length+1);
 shadow.frustumCulled=false;scene.add(shadow);
@@ -234,6 +265,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
  }
  function draw(f,t,replay,goal){
   lens(t,f.ball,cam,sun,replay);
+  if(replay?.goal&&replay.view)replayLens(clip,t,cam,replay.view,replay.goal);
   if(goal&&!goal.ownGoal&&!replay&&t>goal.finish+.84&&f.p[goal.actor]){
     const p=f.p[goal.actor];
     // Fixed side of the line of action. Keep the sideline in the background.
@@ -259,6 +291,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   ball.position.set(bx,by,bz);
   const owner=f.p[f.own];
   marker.visible=!!owner&&!goal&&!replay&&!params.has('clean')&&Math.hypot(owner.x-bx,owner.z-bz)<2.4;
+  feet.visible=false;
   if(marker.visible){
    marker.quaternion.copy(cam.quaternion);
    marker.position.set(owner.x,2.42,owner.z);
@@ -272,7 +305,11 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
     const proximity=smooth((.048-Math.abs(temp.x-pos.x))/.023)*smooth((.082-dy)/.043);
     raise=Math.max(raise,proximity*Math.max(0,dy+.045))
    }
-   if(raise>0)marker.position.copy(pos.setY(pos.y+raise).unproject(cam));
+   if(raise>.026){
+    marker.visible=false;feet.visible=true;
+    feet.position.set(owner.x,.022,owner.z);
+    feet.material.color.set(f.own>100?0xff7064:0xa5fffc);
+   }else if(raise>0)marker.position.copy(pos.setY(pos.y+raise).unproject(cam));
    marker.children[1].material.color.set(f.own>100?0xff756b:0x93f5ff);
    marker.scale.setScalar(clamp(cam.position.distanceTo(marker.position)/57,.95,1.45));
   }
@@ -282,7 +319,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   animate(t,goal?t-goal.finish-.102:-1,goal?.point,goal?.team,!!goal&&!replay&&t>goal.finish+.84);
   renderer.render(scene,cam)
  }
- return {cam,scene,renderer,players,draw,budget}
+ return {cam,scene,renderer,players,draw,budget,ball}
 }
 
 // Replay seeks the identical recording at a lower angle. The live clock stays
@@ -366,7 +403,7 @@ function mount(clip){
   $('speed').disabled=!!replay;
   $('speed').hidden=!!replay;
   $('detail').hidden=!replay&&!end;
-  if(replay||end)put('detail',replay?'REPLAY   /   0.5×':'全场结束');
+  if(replay||end)put('detail',replay?'REPLAY   '+(replay.view?replay.view+' / 3   ·   ':'')+'0.5×':'全场结束');
   $('goal').hidden=!g;
   $('map').hidden=!!g||!!subject;
   $('focus').hidden=!!g||!q;
@@ -404,7 +441,7 @@ function mount(clip){
   const g=goals.find(q=>t>=q.finish&&t<q.finish+3.26&&!clip.cutBetween(q.finish,t));
   if(g)describe(g);
   const f=clip.sample(t);
-  rig.draw(f,t,!!replay,g);hud(f,g);return f
+  rig.draw(f,t,replay,g);hud(f,g);return f
  }
  function tick(now){
   const dt=Math.max(0,now-last);last=now;
@@ -413,14 +450,19 @@ function mount(clip){
    const old=t;
    t=Math.min(duration,t+Math.min(dt,105)*.001*(replay?.5:speed));
    if(replay){
-    if(t>=replay.back){
+    if(replay.goal&&t>=replay.goal.finish+.59&&replay.auto&&replay.view<3){
+     const g=replay.goal;
+     replay.view++;
+     t=Math.max(0,g.time-(replay.view===2?.57:.32),clip.cuts.findLast(c=>c<=g.time)??0)
+    }else if(t>=(replay.auto?replay.goal.finish+.65:replay.back)){
      t=replay.back;playback(replay.stay);replay=null
     }
    }else if(speed<=1&&!params.has('noreplay')){
-    const g=goals.find(q=>q.finish+.84>old&&q.finish+.84<=t&&!clip.cutBetween(q.finish,t));
+    const g=goals.find(q=>q.finish+2.99>old&&q.finish+2.99<=t&&!clip.cutBetween(q.finish,q.finish+2.99));
     if(g){
-     replay={back:t,stay:false,goal:g,view:1};
-     t=Math.max(0,g.time-2.5)
+     const next=clip.cuts.find(c=>c>g.finish);
+     replay={back:next&&next-g.finish<3.4?next:t,stay:false,goal:g,auto:true,view:1};
+     t=Math.max(0,g.time-.88,clip.cuts.findLast(c=>c<=g.time)??0)
     }
    }
    if(t>=duration)pause();
@@ -478,7 +520,7 @@ function mount(clip){
    return render()
   },camera:rig.cam,scene:rig.scene,renderer:rig.renderer,
   frame:manualClock?(dt=>tick(last+dt)):undefined,
-  players:rig.players,jump,again,get time(){return t},get paused(){return paused},get replay(){return !!replay}};
+  players:rig.players,jump,again,get time(){return t},get paused(){return paused},get replay(){return !!replay},get angle(){return replay?.view},get ball(){return rig.ball.position}};
  if(!test)show();
  last=performance.now();if(!manualClock)requestAnimationFrame(tick)
 }

@@ -122,3 +122,16 @@
  - 07 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/08954f13dd76a9ef8a9e4cec00c307a7996facca) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9b84dee05715639a336268217849ab2d8b534902/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52322710602)
  - 08 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/21ed71908b11755ac68af4350a6802a5f5877aa2) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/cf82f3793c5f4d0b2d5bb12e25a2437e41f943d0/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52323325946)
  - 08b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/360f30582b5818a0e6ef5db369067f17af7b548d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d32c2f3f5161d8ef720019dc3c13b1d63c583a5f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52323900509)
+
+## 第 9 轮
+
+进球回放显示封堵者，近侧广告反字，箭头遮头。庆祝近景人群纹理过亮。
+
+进球回放锁定进球者和进球后比分。广告背面单独着色，标记避开其他人。近景虚化看台。进球后的回走使用球员副本，恢复原始计算文件。
+
+三场全看。第427.19秒广告牌背面无反字。第335.225秒门线后能看到球和白10陆锋的信息。43.6秒庆祝球员清楚，后方看台柔化。
+
+复看后发现 慢放只用一个角度，白球和白网容易混，网底后角被扯动。贴身正对时标记仍容易指错人。
+
+ - 08b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/360f30582b5818a0e6ef5db369067f17af7b548d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d32c2f3f5161d8ef720019dc3c13b1d63c583a5f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52323900509)
+ - 09 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4ec13dcc274abefe3c82d0ddf9e4f4fdfd3f4e20/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52324547430)
