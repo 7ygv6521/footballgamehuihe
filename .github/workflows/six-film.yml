@@ -1,4 +1,4 @@
-name: Animation review / mv06
+name: Animation review / mv06b
 on:
   push:
     branches: ['demo/v6-motion-review']

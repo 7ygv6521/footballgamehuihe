@@ -292,14 +292,14 @@ export function player(id,scene,inGoal){
   jaw.scale.x=1+.09*cheer;
   head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
   // Players at the other end of a goal still react after stopping.
-  const down=p.concede||0, appeal=id%4===2?(p.ask||0):0;
-  if(down){
+  const disappointment=p.concede||0, appeal=id%4===2?(p.ask||0):0;
+  if(disappointment){
    const slump=id%4===0?1:id%4===3?.55:.19;
-   chest.rotation.x+=down*(slump*.26+.035*sin(t*3+id));
-   chest.rotation.y+=down*(id%2?-.19:.23);
-   body.position.x+=.046*down*(id%2?-1:1);
-   head.rotation.x+=down*slump*.55-.185*appeal;
-   head.rotation.y+=down*.33*sin(id+t*2.4)
+   chest.rotation.x+=disappointment*(slump*.26+.035*sin(t*3+id));
+   chest.rotation.y+=disappointment*(id%2?-.19:.23);
+   body.position.x+=.046*disappointment*(id%2?-1:1);
+   head.rotation.x+=disappointment*slump*.55-.185*appeal;
+   head.rotation.y+=disappointment*.33*sin(id+t*2.4)
   }
   if(heading>0){
    body.position.y=mix(body.position.y,1.06,heading);
