@@ -3883,7 +3883,8 @@ function samplePlayerMotionStage15(e,p,time){
  // A ball pickup or loose-ball hold replaces the original run. Replaying the
  // pre-contact path here would drag that player away from the control point.
  if(e.gridPickup&&time>=e.gridPickup.time||e.v423LooseHold?.owner===p&&time>=e.v423LooseHold.time)return sample;
- if(!m?.turnExecution)return sample;
+ // Stage 10 already sampled the precise time of every stop and turn.
+ if(!m?.turnExecution||continuousPitch&&m.continuousRun?.local&&m.segments?.length)return sample;
  const start=m.startTime||0,arrival=m.arrivalTime||start,seconds=Math.max(0,time-start);
  const pointAt=t=>m.presentationCurve?sampleSmoothPath(m.presentationCurve,t*(m.presentationSpeed||1)):pathPosition(m.path,t,m.presentationSpeed||1);
  sample.point=pointAt(seconds);

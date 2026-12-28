@@ -176,13 +176,13 @@ export function readShape(e,teams,point,memory={}){
   return q&&Math.abs(q.x-goal.x)<16.5&&Math.abs(q.y-34)<20.16;
  };
  const relief=available.filter(p=>!protectsBox(p)&&distance(at(p),dest)<(close?24:16));
- const engage=e.type==='carry'?mix(start,dest,.58):dest;
+ const engage=e.type==='carry'?mix(start,dest,.78):dest;
  const pressure=covered||e.type==='shoot'?null:nearest(relief.length?relief:available,p=>{
    // Someone already protecting the channel can meet a run. A chaser
    // behind the carrier or still recovering cannot cover the same ground.
    const q=at(p),behind=sign*(q.x-engage.x)<0;
    return distance(q,engage)*.67+distance(q,dest)*.33+
-     (p.recoverFor||0)*8+(behind?2:0)+(job(p).markedPlayer?2.2:0)-(onDuty(p)?1:0)
+     (p.recoverFor||0)*7+(behind?1:0)+(job(p).markedPlayer?3:0)-(onDuty(p)?2:0)
  });
  const chasing=pressure&&distance(at(pressure),dest)<(close?24:16)?pressure:null;
  const screen=towards(dest,goal,close?3.9:6.2);
@@ -385,7 +385,12 @@ export function planShape(e,teams,movement,performance,cell){
   if(!plan||!from||movement(e,p)||p===e.actor||p===e.result.receiver||e.responses.some(r=>r.player===p)){
    if(from){
     const m=movement(e,p);
-    const track=m?.path?.length>1&&m.arrivalTime>.01?
+    // Only the first visible leg informs initial avoidance. Preserve
+     // each later correction at the time the receiver actually turns.
+     const first=m?.segments?.[0];
+     const track=first?{...metres(from),dest:metres(first.path.at(-1)),begin:first.startTime,
+      until:first.startTime+first.seconds,from,local:m.segments}:
+      m?.path?.length>1&&m.arrivalTime>.01?
      {...metres(from),dest:metres(m.path.at(-1)),begin:m.startTime||0,until:m.arrivalTime}:null;
     fixed.push({id:key,...from,track})
    }
@@ -415,6 +420,7 @@ function refreshDuties(e,moves,fixed){
   const m=runs.get(key);
   if(m)return metres(shapeAt(m,t));
   const b=roots.get(key);
+  if(b?.local)return metres(localPoint(b,t));
   if(!b?.dest)return b;
   return mix(b,b.dest,clamp((t-b.begin)/Math.max(.001,b.until-b.begin),0,1))
  };

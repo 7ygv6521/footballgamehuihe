@@ -68,3 +68,20 @@ console.log('CHECK geometry',cl,over,under,tests);
  check(pitchDistance(shapeAt(high,.3),shapeAt(low,.3))<.001,'no advance knowledge of a cut');
  check(pitchDistance(shapeAt(high,1),shapeAt(low,1))>1,'defender follows a visible cut');
 }
+
+{
+ // Two otherwise identical plays. An attacker waits, then breaks away
+ // in opposite directions. No defensive divergence before that break.
+ function breakAway(targetY){
+  const p={side:0,num:9,x:80,y:40},q={side:1,num:3,x:87,y:40};
+  const m={path:[{x:80,y:40},{x:87,y:targetY}],startTime:0,arrivalTime:1.1,segments:[{startTime:0,seconds:.4,path:[p,{x:81,y:40}]},{startTime:.4,seconds:.7,path:[{x:81,y:40},{x:87,y:targetY}]}]};
+  const e={side:0,actor:p,type:'pass',start:p,initialPositions:new Map([[p,p],[q,q]]),
+   continuousShape:new Map([['1-3',{task:'mark',mark:'0-9',target:{x:74,y:34},pace:.86,delay:.05}]]),
+   result:{},responses:[],duration:1.15};
+  planShape(e,[[p],[q]],(e,d)=>d===p?m:null,()=>({pitchRate:10}),()=>({col:0,row:0}));
+  return e.shapePaths.get('1-3');
+ }
+ const high=breakAway(47),low=breakAway(33);
+ check(pitchDistance(shapeAt(high,.39),shapeAt(low,.39))<.001,'two-leg receiver hides pass scatter until visible');
+ check(pitchDistance(shapeAt(high,1),shapeAt(low,1))>1,'defender follows a visible cut');
+}
