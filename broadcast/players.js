@@ -11,7 +11,7 @@ function cloth(){
  for(let i=1;i<=32;i++){
   ctx.save();ctx.translate(i%6*340,Math.floor(i/6)*340);
   ctx.fillStyle=i<17?'#112b46':'#fff7df';ctx.textAlign='center';
-  ctx.font='900 39px Arial';ctx.fillText(names[i]||'FC',170,49,300);
+  ctx.font='900 49px Arial';ctx.fillText(names[i]||'FC',170,51,300);
   ctx.font='900 280px Arial';ctx.fillText(String(i>16?i-16:i),170,298,288);ctx.restore()
  }
  ctx.save();ctx.translate(1700,1700);ctx.fillStyle='white';ctx.font='italic 900 80px Arial';ctx.textAlign='center';ctx.fillText('VANTA',170,198,314);ctx.restore()
@@ -27,7 +27,7 @@ export function player(id,scene){
  const shorts=keeper?0x122533:red?0xfff6e8:0x124399;
  const socks=keeper?shade:red?0xd0192c:0xf0f2fc;
  const shoe=[0xffb216,0x101622,0xf4efcf,0xcce526,0x171e30,0xff4826][(id+1)%6];
- const hair=[0x211616,0x1a1618,0x402c1d,0x131314,0x7a4c29,0x241917][(id*5)%6];
+ const hair=[0x211616,0x1a1618,0x402c1d,0x131314,0x34211c,0x241917][(id*5)%6];
  const skin=hero?0xb97751:[0xcd8356,0xa4613f,0x8e5236,0xe7ab7e,0xd09266,0x6e3b29,0xdca27b][(id*3)%7];
  const size=hero?1.018:keeper?1.062:.96+((id*7)%10)*.009;
  const root=new T.Group(),bones=[];
@@ -69,30 +69,55 @@ export function player(id,scene){
  }
  // Pelvis and shaped jersey, tapered collar, shoulder tapes and chest badges.
  oval(body,shorts,0,.006,-.008,.177,.116,.127);
- tube(chest,shade,[[.028,.179,.127],[.056,.186,.132],[.092,.173,.124],[.119,.18,.13],[.154,.167,.12],[.225,.158,.117],[.31,.182,.13],[.415,.211,.147,.008],[.485,.215,.13],[.521,.189,.112],[.556,.102,.089]],18);
+ const jersey=[[.018,.19,.143],[.056,.19,.14],[.092,.173,.124],[.119,.18,.13],[.154,.167,.12],[.225,.158,.117],[.31,.182,.13],[.415,.211,.147,.008],[.485,.215,.13],[.521,.189,.112],[.556,.102,.089]];tube(chest,shade,jersey,32);
  tube(chest,skin,[[.515,.08,.079],[.643,.071,.07,.018]]);
  tube(chest,trim,[[.523,.122,.1],[.545,.109,.093],[.563,.086,.08]]);
- tube(chest,trim,[[.041,.183,.132],[.054,.188,.136]]);
- shape(chest,plane,0xffffff,0,.33,-.144,.286,.341,1,-.065,PI,0,red?n+16:n);
- shape(chest,plane,red?0xffffff:0x103467,0,.348,.155,.285,.258,1,.13,0,0,35);
+ tube(chest,trim,[[.026,.193,.146],[.039,.193,.146]],32);
+ function print(back,patch,tint){
+  const surf=new T.PlaneGeometry(1,1,14,20),{position,uv}=surf.attributes;
+  for(let j=0;j<position.count;j++){
+   let y=(back?.15:.231)+uv.getY(j)*(back?.355:.24),t=(uv.getX(j)-.5)*(back?1.79:1.68);
+   let i=jersey.findIndex(row=>row[0]>=y),a=jersey[i-1],b=jersey[i],w=(y-a[0])/(b[0]-a[0]);
+   let x=(mix(a[1],b[1],w)+.003)*sin(t),z=(mix(a[2],b[2],w)+.003)*cos(t);
+   position.setXYZ(j,back?-x:x,y,(back?-z:z)+mix(a[3]||0,b[3]||0,w))
+  }
+  surf.computeVertexNormals();shape(chest,surf,tint,0,0,0,1,1,1,0,0,0,patch)
+ }
+ print(true,red?n+16:n,0xffffff);print(false,35,red?0xffffff:0x103467);
  oval(chest,trim,.098,.451,.142,.031,.038,.007);
  oval(chest,shorts,.098,.459,.149,.018,.014,.004);
  oval(chest,trim,-.105,.448,.142,.03,.009,.005,0,0,.24);
  // Face profile, cheekbones, brows, ears, hairline and individual hairstyles.
+ const jaw=joint(head,0,.047,.111);
  const w=hero?1:.96+(id%4)*.02;
- tube(head,skin,[[-.005,.043,.045,.047],[.024,.075,.08,.026],[.079,.091,.107,.009],[.118,.094,.106,.004],[.178,.09,.102,-.003],[.213,.057,.066,-.014],[.225,.02,.02,-.018]],16);
- oval(head,skin,0,.088,.114,.015,.03,.019,-.31,0,0,true);
+ tube(head,skin,[[-.006,.038,.041,.054],[.006,.059,.063,.038],[.029,.078,.077,.028],[.072,.09,.099,.011],[.088,.092,.104,.007],[.116,.091,.104,.004],[.13,.093,.109,.003],[.178,.09,.102,-.003],[.213,.057,.066,-.014],[.225,.02,.02,-.018]],24);
+ oval(head,skin,0,.089,.112,.012,.032,.016,-.32,0,0,true);
  for(let s of [-1,1]){
   oval(head,skin,s*.091,.082,.0,.016,.034,.02);
-  oval(head,0x493128,s*.036,.123,.104,.024,.005,.006,-.04,s*.23,s*.16);
-  oval(head,0xe8ded0,s*.036,.109,.105,.017,.005,.004,0,s*.22);
-  oval(head,0x221c19,s*.035,.109,.108,.007,.006,.004);
+  oval(head,hair,s*.034,.124,.106,.023,.004,.005,-.04,s*.32,s*.12);
+  oval(head,skin,s*.011,.072,.119,.009,.006,.008);
+  oval(head,0x693b2c,s*.01,.07,.124,.004,.002,.003);
+  oval(head,0x40231d,s*.035,.11,.105,.017,.006,.005,0,s*.26);
+  oval(head,0xe8ded0,s*.036,.109,.105,.015,.004,.005,0,s*.28);
+  oval(head,0x221c19,s*.035,.109,.109,.005,.005,.004);
   oval(head,hair,s*.084,.13,-.028,.015,.051,.061);
  }
- oval(head,0x6b392c,0,.048,.11,.028,.005,.005);
+ oval(jaw,0x743527,0,0,-.003,.032,.01,.005);
+ oval(jaw,0x30181c,0,.001,.001,.028,.009,.004);
+ oval(jaw,0xffead4,0,.005,.004,.024,.003,.002);
  oval(head,hair,0,.179,-.014,.101*w,.068,.117,.03,.05,-.04,true);
  oval(head,hair,0,.135,-.067,.09,.087,.057);
- if(hero||n%3===2){
+ if(hero){
+   for(let i=0;i<35;i++){
+    let u=i*2.4,r=.016+.066*(i%5)/4;
+    oval(head,hair,r*cos(u),.219+.015*sin(i*.739),r*sin(u)+.009,.023,.026,.036,-.63,-.23,.11)
+   }
+   for(let s of [-1,1]){
+    oval(head,0x492722,s*.064,.034,.074,.011,.042,.009,.74,-s*.6,-s*.5);
+    oval(head,hair,s*.015,.057,.109,.017,.003,.003,0,s*.24,-s*.13)
+   }
+   oval(head,0x513025,0,.011,.09,.048,.017,.012);
+ }else if(n%3===2){
   for(let i=0;i<20;i++){
    const u=i*2.4,v=.036+.05*(i%5)/4;
    oval(head,hair,v*cos(u),.217+.025*sin(i*1.77),v*sin(u),.033,.04,.046,-.42,.2*i)
@@ -101,7 +126,7 @@ export function player(id,scene){
   oval(head,hair,0,.213,.015,.097,.064,.112,-.38,0,.22,true);
   oval(head,hair,.015,.218,-.11,.046,.049,.048)
  }
- if(hero||n%5===0)oval(head,0x39261e,0,.016,.07,.052,.018,.026);
+ if(!hero&&n%5===0)oval(head,0x39261e,0,.016,.07,.052,.018,.026);
  const legs=[],arms=[];
  for(const side of [-1,1]){
   let thigh=joint(body,.092*side,0,0),shin=joint(thigh,0,-.439),foot=joint(shin,0,-.434);
@@ -122,7 +147,10 @@ export function player(id,scene){
   oval(fore,skin,0,0,0,.045,.046,.048);
   tube(fore,skin,[[-.266,.031,.031],[-.18,.041,.038],[-.07,.053,.053],[.014,.044,.044]]);
   if(keeper||side===1)tube(fore,0xefefdf,[[-.27,.04,.04],[-.227,.039,.04]]);
-  oval(hand,keeper?0xf5efdd:skin,0,-.066,.008,keeper?.05:.031,keeper?.11:.084,keeper?.078:.049);
+  oval(hand,keeper?0xf5efdd:skin,0,-.047,.008,keeper?.05:.031,keeper?.11:.054,keeper?.078:.046);
+  if(hero||!keeper)for(let j=0;j<4;j++){
+   oval(hand,skin,side*.008,-.111+j*.003,.04-j*.021,.013,.041-.003*j,.012,.02,0,.17*side)
+  }
   oval(hand,keeper?0x1e3541:skin,-side*.018,-.05,.048,.021,.044,.02,-.58);
   legs.push({side,thigh,shin,foot});arms.push({side,upper,fore,hand})
  }
@@ -138,22 +166,24 @@ export function player(id,scene){
  const q=new T.Quaternion(),down=V(0,-1,0),delta=V(),dir=V(),knee=V(),axis=V();
  function pose(p,t){
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p;
-  const run=clamp(speed/6.8),move=clamp(speed/.95),swing=sin(phase*PI*2),stride=cos(phase*PI*2);
+  const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive),swing=sin(phase*PI*2),stride=cos(phase*PI*2);
   const hit=p.hit,dt=hit?t-hit.time:100,weight=hit?.power||0;
   const back=bell((dt+.17)/.115)*weight,follow=bell((dt-.117)/.141)*weight;
   const set=keeper?p.ready||0:0;
-  const hip=.913-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
+  const hip=.909-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
   root.position.set(x,0,z);root.rotation.y=yaw;
   body.position.set(-.024*swing*move,mix(hip,.19,dive)+.21*sin(PI*dive),0);
   body.rotation.set(.025+run*.09,-.125*stride*move+.15*(follow-back),-dive*1.52-.028*move*swing);
   chest.rotation.set(.036+.16*run+.21*set+back*.16-.27*follow-.2*cheer,.29*stride*move+.48*(back-follow),-.03*swing*move-.105*follow);
-  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.145*follow,p.look*.68-chest.rotation.y*.7,-.5*chest.rotation.z);
+  jaw.scale.y=.38+cheer*(.87+.27*sin(t*8));jaw.position.y=.047-.005*cheer;
+  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.145*follow,p.look*.68-chest.rotation.y*.7+cheer*.25*sin(t*3),-.5*chest.rotation.z);
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
    const support=.58-.35*run,length=mix(1.38,3.93,run);
    let a=clamp((u-support)/(1-support)),amp=length*support*.5;
    let f=(u<support?amp-length*u:-amp+2*amp*smooth(a)-.14*run*sin(a*2*PI));
    let lift=Math.sin(a*PI)*(.1+.35*run*(1-a)*1.6);
+   if(keeper&&id===1&&t>9.09&&t<10.6){f*=-.74;lift*=.66}
    let ax=side*(.112+.135*set)-body.position.x;
    let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
    if(side===-1&&hit){
@@ -164,6 +194,10 @@ export function player(id,scene){
    }else if(side===1&&hit){
     let a=smooth((dt+.24)/.17)*(1-smooth((dt-.1)/.25));
     az=mix(az,.032,a);ay=mix(ay,.096,a);toe*=1-a
+   }
+   if(p.trap&&p.trap.side===side){
+    const dt=t-p.trap.time,w=smooth((dt+.19)/.17)*(1-smooth((dt-.018)/.2));
+    ax=mix(ax,side*.128,w);ay=mix(ay,.125,w);az=mix(az,.245,w);toe=mix(toe,-.055,w)
    }
    if(set){az+=side*.113*set;ay=mix(ay,.095,set*.7)}
    if(dive){az=mix(az,side*.23,dive);ay=mix(ay,.19+.23*max(0,side),dive);ax=mix(ax,side*.14,dive)}
@@ -182,15 +216,15 @@ export function player(id,scene){
    foot.rotation.set(toe,side*.09,0);foot.quaternion.premultiply(q.invert())
   }
   for(const {side,upper,fore,hand} of arms){
-   const up=cheer*(.88+.09*Math.sin(t*5+side*1.7));
-   let x=side*.78*move*stride+.22*run+.12-.34*set-side*.28*back;
+   const up=cheer*(.92+.06*Math.sin(t*4+side*1.7));
+   let x=side*.78*move*stride*(keeper&&speed>1?-.72:1)+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back);
-   spread=mix(spread,2.44+.25*side+.16*sin(t*7),up);
+   spread=mix(spread,2.19+.24*side+.48*smooth((t-12.3)/1.8)+.12*sin(t*6),up);
    spread=mix(spread,side>0?2.98:2.65,dive);
    upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
-   fore.rotation.x=mix(-.35-.89*run-.39*set,-.15,max(up,dive));
+   fore.rotation.x=mix(-.35-.89*run-.39*set,-.15-.5*cheer*smooth((t-12.7)/1.5),max(up,dive));
    hand.rotation.x=-.09+.23*dive
   }
  }
- return {id,root,pose,foot:legs[0].foot,chest,head}
+ return {id,root,pose,foot:legs[0].foot,legs,arms,chest,head,mesh}
 }
