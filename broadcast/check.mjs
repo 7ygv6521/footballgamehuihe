@@ -27,6 +27,8 @@ try{
  });
  assert.deepEqual(label,['定格射门高位侧面身后门后',true,true,10]);
  console.log('CHECK Chinese freeze and angle label fonts and all glyphs');
+ const liveLink=await page.locator('#picker #live-link').evaluate(a=>[a.getAttribute('href'),a.target,a.relList.contains('noopener')]);
+ assert.deepEqual(liveLink,['../arena-live/','_blank',true]);
  const count=await page.evaluate(()=>lab.count);
  assert.equal(count,16);const reports=[];const seeds=new Set();
  for(let i=0;i<count;i++){
@@ -49,11 +51,34 @@ try{
    await page.keyboard.press(',');
    console.log('CHECK same-instant angle and frame controls passed')
   }
+  // Also run these checks against the public bundle. The expected IDs come
+  // from the match records, independently of any events the compiler emits.
+  const {touch}=q,block=touch.block,receive=touch.recovery;
+  const expectedBlock={4:[101,159,3,'foot'],6:[108,95,2,'chest']}[i+1];
+  const expectedRecovery={2:101,4:106,10:5}[i+1];
+  assert.equal(Boolean(block),Boolean(expectedBlock),'Block count in clip '+(i+1));
+  assert.equal(Boolean(receive),Boolean(expectedRecovery),'Second ball count in clip '+(i+1));
+  if(block){
+   assert.deepEqual([clip.seed,touch.event,block.id,block.limb],expectedBlock);
+   assert.equal(touch.outcome,'blocked');assert.equal(block.id,touch.defender);
+   assert.ok(block.posed&&block.time>clip.shotTime&&block.time<clip.goalTime);
+   const [lo,hi]=block.limb==='chest'?[.095,.13]:[.17,.30];
+   assert.ok(block.gap>lo&&block.gap<hi,'Defender contact '+JSON.stringify(block));
+   assert.ok(block.discontinuity<.01&&block.turn>40,'Missing ball deflection '+JSON.stringify(block))
+  }
+  if(receive){
+   assert.equal(receive.id,expectedRecovery);assert.equal(receive.id,touch.next);
+   assert.equal(receive.nextFocus,receive.id);assert.ok(receive.nextRange<.60);
+   assert.ok(receive.posed&&receive.discontinuity<.01&&receive.gap>.17&&receive.gap<.30,
+    'Second ball contact '+JSON.stringify(receive));
+   assert.ok(receive.time>(block?.time??clip.parry)&&Math.abs(receive.time-clip.goalTime)<.001)
+  }
   if(publicUrl)continue;
   const at=(index,t)=>{const c=clip.chapters.find(c=>c.index===index);return c.start+(t-c.from)/c.rate};
   const frames=[['live',0,clip.shotTime],['side',2,clip.goalTime-.08],['dive',4,clip.goalTime-.12],['face',1,clip.goalTime+3.43]];
   if(!clip.goal){frames.pop();frames.push(['hold',2,clip.goalTime+.16])}
-  const chosen=i===0?frames:clip.header?[['header',2,clip.shotTime]]:clip.parry?[['parry',2,clip.parry]]:[frames[i%frames.length]];
+  const chosen=block?[['block',2,block.time]]:i===0?frames:clip.header?[['header',2,clip.shotTime]]:clip.parry?[['parry',2,clip.parry]]:[frames[i%frames.length]];
+  if(receive)chosen.push(['recovery',2,receive.time]);
   for(const [name,index,time] of chosen){
    await page.evaluate(t=>{lab.seek(t)},at(index,time));
    await page.screenshot({path:'qa/'+(i+1)+'-'+name+'.jpg',type:'jpeg',quality:87,timeout:90000})
