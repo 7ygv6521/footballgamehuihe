@@ -23130,9 +23130,20 @@ function closeCup(s) {
   let f3 = s.weeks.at(-1).games[0], r = f3.result, final2 = "\u51B3\u8D5B " + CLUBS[f3.home] + " " + r.home + "\u2013" + r.away + " " + CLUBS[f3.away];
   remember(s, "cup", final2 + (r.penalties ? "\uFF0C\u70B9\u7403 " + r.penalties.join("\u2013") : "")), table(s)[0].club === s.club && remember(s, "double", "\u540C\u4E00\u8D5B\u5B63\u8D62\u5F97\u8054\u8D5B\u548C\u676F\u8D5B");
 }
+var MIGRATED_SAVE = Symbol("migratedSave");
+function migrateCareerSave(s) {
+  if (!s?.career63 || !s?.world || !Array.isArray(s.world.clubs) || s.world.clubs.length !== 10) return !1;
+  let w = s.world, touched = !1;
+  (!w.figuresSeeded || !Array.isArray(w.pundits) || !Array.isArray(w.staffPool) || !Array.isArray(w.coachPool)) && (touched = !0), s.shortlist == null && (s.shortlist = [], touched = !0), s.growthAlerts == null && (s.growthAlerts = [], touched = !0), s.focusTraining == null && (s.focusTraining = {}, touched = !0), s.buzz == null && (s.buzz = [], touched = !0), s.buzzSeq == null && (s.buzzSeq = 0, touched = !0), s.ceremonies == null && (s.ceremonies = [], touched = !0), s.lastGrowth === void 0 && (s.lastGrowth = null, touched = !0);
+  for (let t of w.clubs)
+    t.cohesion == null && (t.cohesion = COHESION_INIT, touched = !0), t.fanHeat == null && (t.fanHeat = 60, touched = !0), t.boardFactor == null && (t.boardFactor = 100, touched = !0), t.pool == null && (t.pool = t.budget || 0, touched = !0), t.wageBill == null && (t.wageBill = 0, touched = !0), (!t.records || !Array.isArray(t.legends)) && (touched = !0), Number.isInteger(t.lastFormation) || (t.lastFormation = t.id === s.club ? s.plan?.formation ?? 0 : w.people[t.boss]?.profile?.preferredFormation ?? t.persona?.formation ?? 0, touched = !0), (!Array.isArray(t.lastStarters) || t.lastStarters.length < 8) && (t.lastStarters = t.id === s.club && Array.isArray(s.plan?.starters) ? [...s.plan.starters] : selectXIForFormation(w, t.id, t.lastFormation), touched = !0);
+  for (let p4 of Object.values(w.people || {}))
+    !p4 || p4.job !== "player" || (p4.xp == null && (p4.xp = 0, touched = !0), p4.lcSeed == null && (p4.lcSeed = hash2("lc/" + p4.id + "/" + (w.seed || 1)) % 1e3, touched = !0));
+  return ensureJianghuWorld(s), s.life?.v === 2 && ensureJianghu(s), touched && (s[MIGRATED_SAVE] = !0), touched;
+}
 function ensureCareer(s) {
   if (!s?.career63) throw Error("\u8BF7\u4F7F\u7528 V6.3 \u7684\u751F\u6DAF\u5B58\u6863\u3002\u65E7\u751F\u6DAF\u53EF\u5728\u539F\u7248\u7EE7\u7EED\uFF0C\u8FDB\u5EA6\u4E0D\u4F1A\u88AB\u8986\u76D6\u3002");
-  return s;
+  return migrateCareerSave(s), s;
 }
 
 // src/game/competition/validate.js
@@ -23284,6 +23295,8 @@ function validLineup(s, plan, allowCover = !1) {
   return plan.starters.every((uid, i) => typeof uid == "string" && allowed.has(uid) && isKeeper(s.world.people[uid]) === (i === 0));
 }
 function verify(s) {
+  if (s?.schema === 6 && s?.career63 && (!s.world?.clubs?.[0]?.numbers || typeof s.plan?.starters?.[0] == "number"))
+    throw Error("\u68C0\u6D4B\u5230\u65E9\u671F V6.7 \u5B58\u6863\uFF08\u7403\u8863\u53F7\u7801\u5206\u79BB\u524D\u7248\u672C\uFF09\uFF0C\u6682\u65E0\u6CD5\u76F4\u63A5\u5BFC\u5165\uFF1B\u8BF7\u4F7F\u7528 V6.8 \u53CA\u4EE5\u4E0A\u5B58\u6863\uFF0C\u6216\u65B0\u5EFA\u751F\u6DAF");
   if (!s || ![1, 6].includes(s.schema) || !Number.isInteger(s.club) || !CLUBS[s.club] || !Number.isInteger(s.season) || s.season < 1 || !Array.isArray(s.history) || !Array.isArray(s.weeks) || s.weeks.length !== 22 || !s.discipline || !validLineup(s, s.plan, !1) || s.matchday && !validLineup(s, s.matchday, !0))
     throw Error("\u5B58\u6863\u683C\u5F0F\u4E0D\u7B26\uFF0C\u8BF7\u9009\u62E9\u751F\u6DAF\u5B58\u6863");
   let fixtures = /* @__PURE__ */ new Set(), leagues = 0;
