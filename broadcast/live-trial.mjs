@@ -223,7 +223,17 @@ if(process.env.STAGE==='live'){
  }
  if(facts.length&&idx<4)console.log("TEMPO",seed,JSON.stringify(facts));
  if(report.alerts.length)console.log('ALERT',seed,JSON.stringify(report.alerts.slice(0,8)));
- if(report.alerts.length)process.exitCode=1;
+ if(report.alerts.length){
+  process.exitCode=1;
+  for(const issue of report.alerts.slice(0,4)){
+    const k=c.events.findIndex(e=>e.index===issue[1]);
+    for(const e of c.events.slice(Math.max(0,k-1),k+1)){
+      const ids=issue[0]==='crossing'||issue[0]==='clash'?issue.slice(2,4):[e.a.actor,e.a.next];
+      const details=ids.map(id=>[id,e.a.previous[id],e.a.end[id],e.paths[id]?.map(p=>p.map(x=>+x.toFixed(3)))]);
+      console.log('DIAG7',seed,issue[0],JSON.stringify([e.index,e.a.type,e.a.outcome,e.span,e.a.duration,e.carrier,e.a.next,e.a.receiver,e.a.first,e.a.chasers,e.a.start,e.nodes.map(a=>[a.time,a.point]),details]).slice(0,2900))
+    }
+  }
+ }
 }
 console.log('GAME '+JSON.stringify(q));
 if(process.env.STAGE==='live'){

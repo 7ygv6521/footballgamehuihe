@@ -1,4 +1,4 @@
-name: Seven • R7
+name: Seven • varied
 on:
   push:
     branches: ['demo/continuous-seven']
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [0,1,2,3]
+        group: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]
     runs-on: ubuntu-latest
     timeout-minutes: 24
     steps:
@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       - name: Play four full games and audit
         env:
-          PASS: 'R7'
+          PASS: 'varied'
           GROUP: ${{ matrix.group }}
           LIVE: 'yes'
           STAGE: live
@@ -47,4 +47,4 @@ jobs:
           path: match*.json
           retention-days: 5
           if-no-files-found: error
-# R7
+# varied
