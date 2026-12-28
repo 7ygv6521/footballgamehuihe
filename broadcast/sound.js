@@ -163,12 +163,13 @@ export function createSound() {
       const scale = replay ? .62 : 1;
       const pitch = replay ? .84 : 1;
       for (const hit of clip.hits) {
-        if (passed(hit.time)) voice(bank.strike, scale*(.17+.27*hit.power), false, pitch*(1.16-.18*hit.power));
+        if (hit.header && passed(hit.time)) voice(bank.glove,.22*scale,false,.86*pitch);
+        else if (passed(hit.time)) voice(bank.strike, scale*(.17+.27*hit.power), false, pitch*(1.16-.18*hit.power));
       }
       for (const trap of clip.traps) {
         if (passed(trap.time)) voice(bank.trap, scale*.16, false, pitch);
       }
-      if (!clip.goal && passed(clip.goalTime)) voice(bank.glove, scale*.31, false, pitch);
+      if ((clip.caught && passed(clip.goalTime)) || (clip.parry != null && passed(clip.parry))) voice(bank.glove, scale*.31, false, pitch);
       const p = frame.p[frame.focus], old = previous.p[frame.focus];
       if (!replay && p && old && p.dribble > .68 && old.dribble > .68 &&
           Math.floor(p.phase+.04) > Math.floor(old.phase+.04)) {
