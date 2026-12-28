@@ -700,4 +700,27 @@ body:has(.working.small) main{padding-bottom:86px}
  .ledger-cols{grid-template-columns:1fr}
 }
 
+/* V7.9: Fixed Commercial Pool, Two-Bucket Vault, 3-Tier Wage Chips & Unhappy Salary Badge */
+.contract-badge.unhappy{background:#471d1a;border:1px solid #d4625a;color:#ffb4a8}
+.tier-chip{display:inline-block;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:700;margin-left:5px;vertical-align:middle;white-space:nowrap}
+.tier-chip.t1{background:#3c2d10;border:1px solid #c99c3c;color:#ffe28a}
+.tier-chip.t2{background:#143245;border:1px solid #4893be;color:#a8e1ff}
+.tier-chip.t3{background:#163125;border:1px solid #3c6e55;color:#bfe8ce}
+.pool-summary-box{border:1px solid #335846;border-radius:10px;background:#0f231b;padding:11px 13px;margin:10px 0;display:grid;gap:7px}
+.pool-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:#0a1812;border:1px solid #284639}
+.pool-bar .base-seg{background:#66a87a}
+.pool-bar .mid-seg{background:#e6bf63}
+.pool-legend{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:12px;color:#cde0d6}
+.pool-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.pool-legend i.base{background:#66a87a}
+.pool-legend i.mid{background:#e6bf63}
+.pool-table-mini{display:grid;gap:4px;margin-top:8px}
+.pool-table-row{display:grid;grid-template-columns:minmax(78px,1.1fr) auto auto auto;gap:8px;align-items:center;font-size:12px;padding:4px 7px;border-radius:6px;background:#0c1c16}
+.pool-table-row.head{background:transparent;color:var(--muted);font-weight:600;padding-bottom:2px}
+.pool-table-row.mine{background:#163426;border:1px solid #4f8564}
+.fiscal-note{font-size:12px;color:#d8c89c;background:#241e12;border:1px solid #635128;border-radius:8px;padding:7px 10px}
+@media(max-width:620px){
+ .pool-table-row{font-size:11.5px;gap:5px;padding:4px 5px}
+}
+
 
