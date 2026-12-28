@@ -340,6 +340,11 @@ export function player(id,scene,inGoal){
    head.rotation.x+=disappointment*slump*.55-.185*appeal;
    head.rotation.y+=disappointment*.33*sin(id+t*2.4)
   }
+  if(p.trackSave){
+   chest.rotation.y+=.26*p.trackSave;
+   head.rotation.y+=.14*p.trackSave;
+   head.rotation.x-=.11*abs(p.trackSave)
+  }
   if(p.stumble){
    chest.rotation.x+=p.stumble*.38;
    chest.rotation.z+=p.stumble*p.impactSide*.24;
@@ -564,7 +569,11 @@ export function player(id,scene,inGoal){
    spread=mix(spread,salute,up);
    if(wave&&signal)spread+=wave*.48;
    // A low kneeling save needs a small counterweight, not a full lateral swing.
-   const spreadWeight=keeper?dive*(.5+.5*smooth((dive-.31)/.37)):dive;
+   const spreadWeight=keeper?dive*(.41+.59*smooth((dive-.46)/.37)):dive;
+   if(p.trackSave&&side!==diveSign){
+    x-=.32*abs(p.trackSave);
+    spread+=.08*abs(p.trackSave)
+   }
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,spreadWeight);
    if(guard){
     x=mix(x,-.28,guard);spread=mix(spread,.052,guard)

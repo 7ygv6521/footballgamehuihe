@@ -240,8 +240,20 @@ export function createTape(rec){
    const p=ps[id]={x,z,yaw,speed,phase:phase+1,energy:(M[l+5]&16383)/10000,keeper:!!(M[l+5]&32768),recovery:0,
      look:clamp(wrap(Math.atan2(ball[0]-x,ball[2]-z)-yaw),-.86,.86)};
    const prev=l>=P*S&&I[a-5]===cut?l-P*S:l;
-   p.bank=clamp(wrap((M[l+2]-M[prev+2])/10000)*11,-1,1)*Math.min(1,speed/4);
-   p.brake=clamp((M[prev+4]-M[l+4])/940);
+   // Read the same short window for every seek. Never bleed a restart into
+   // the preceding step or let an isolated velocity sample snap the shoulders.
+   let bank=0,brake=0,wt=0;
+   for(let n=-2;n<=3;n++){
+    const frame=i+n;
+    if(frame<1||frame>=count||I[(frame-1)*5]!==cut||I[frame*5]!==cut)continue;
+    const mark=l+n*P*S,before=mark-P*S;
+    if(M[mark]===65535||M[before]===65535)continue;
+    const gain=Math.max(0,3-Math.abs(n-h));
+    bank+=gain*clamp(wrap((M[mark+2]-M[before+2])/10000)*11,-1,1);
+    brake+=gain*clamp((M[before+4]-M[mark+4])/940);wt+=gain
+   }
+   p.bank=bank/Math.max(1,wt)*Math.min(1,speed/4);
+   p.brake=brake/Math.max(1,wt);
    if(cheer&&Number(id>100)===goal.team){
     p.scorer=id===goal.actor;p.cheer=cheer*(p.scorer?1:.7);p.celebrationTime=t-goal.finish
    }else if(cheer&&!p.keeper){
@@ -381,7 +393,14 @@ export function createTape(rec){
       const facing=M[(e.frame*P+k)*S+2]/10000-Math.PI;
       const anchor=(1-ease((dt-.43)/.82))*free;
       p.yaw+=wrap(facing-p.yaw)*anchor;
-      p.look*=1-anchor;p.speed*=1-anchor
+      p.look*=1-anchor;p.speed*=1-anchor;p.bank*=1-anchor;p.brake*=1-anchor;
+      if(e.type==='save'){
+       const scan=ease((dt-.045)/.21)*(1-ease((dt-.55)/.56))*free;
+       const ref=Math.min(count-1,e.frame+9)*4;
+       const out=turn(B[ref]-e.x,B[ref+2]-e.z,facing);
+       p.trackSave=scan*clamp(Math.atan2(out.x,out.z),-1.19,1.19);
+       p.look+=p.trackSave
+      }
      }
      if(!p.hold&&e.type!=='dive'){
       p.punch=ease((dt+.28)/.25)*(1-ease((dt-.02)/.26));

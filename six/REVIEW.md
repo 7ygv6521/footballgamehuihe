@@ -335,3 +335,17 @@
 
  - 22c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/de21fb5b6328fece178027cab6532715e37cdf9f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52337760725)
  - 23 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/95ff673ed8b258ca6b590d7d247ef851de6177c7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52338286669)
+
+## 第 24 轮
+
+15.44～15.64 秒浅扑时双脚没入草皮。
+
+低扑时先屈膝，踝部按世界坐标的鞋底高度落地。首版触地补偿在 15.94 秒造成 11.5 厘米抖腿，改按下压深度渐变。补上四段骨骼鞋底和毫秒步幅的检查。
+
+复拍两版各三场。15.88～16.00 秒每 10 毫秒实看右脚不再前突，186.7 秒单膝扑救连续。
+
+复看后发现 15.94 秒刹车仍使肩膀抖动。5283 的 117.36 秒脱手后抬起一只胳膊，头没追球。近柱白网与球重叠，越位背景仍像列队。
+
+ - 23 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/95ff673ed8b258ca6b590d7d247ef851de6177c7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52338286669)
+ - 24 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/21b2ed76b56dea224df7ed211d7fb8e18fa56018) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/847328ad25d4825b2ffdee1e2cf77c30c7438a1d/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52338893802)
+ - 24b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/f556e779853b764b422ec2527053930b78a66cab/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52339434997)
