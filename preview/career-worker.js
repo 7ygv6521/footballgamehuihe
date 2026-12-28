@@ -20343,7 +20343,7 @@
     }
     L.recruitGoal && !L.recruitGoal.fulfilled && out.push({ id: L.recruitGoal.eventId, tag: "\u5F15\u63F4\u627F\u8BFA", a: L.recruitGoal.askedBy, n: 0, name: `\u8865\u5F3A${L.recruitGoal.posLabel}`, final: !1, out: !1, message: `${L.recruitGoal.askedByName}\u5EFA\u8A00 \xB7 \u4F11\u8D5B\u671F\u7ED3\u675F\u524D\u987B\u7B7E\u4E0B\u6216\u9009\u4E2D 1 \u540D${L.recruitGoal.posLabel}`, starter: !1, held: !1, left: 0 });
     for (let [uid, fid] of Object.entries(L.outForMatch || {}))
-      !f3 || fid !== f3.id || out.push({ id: 0, tag: "\u4EBA\u5458\u5B89\u6392", a: uid, n: shirtOf2(s, s.club, uid) || 0, name: nameOf(uid), final: !1, out: !0, message: "\u5A5A\u793C\u8BF7\u5047\uFF0C\u7F3A\u5E2D\u672C\u573A", starter: !1, held: !0, left: 0 });
+      !f3 || fid !== f3.id || out.push({ id: 0, tag: "\u4EBA\u5458\u5B89\u6392", a: uid, n: shirtOf2(s, s.club, uid) || 0, name: nameOf(uid), final: !1, out: !0, message: L.outReason?.[uid] || "\u5A5A\u793C\u8BF7\u5047\uFF0C\u7F3A\u5E2D\u672C\u573A", starter: !1, held: !0, left: 0 });
     return out;
   }
 

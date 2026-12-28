@@ -1106,8 +1106,8 @@ function personaPlayerData(personaClub, strengthClub, num, mode = "tiered", rng2
     if (group5)
       for (let [k, dv] of Object.entries(group5))
         preferences2[k] = Math.max(-2, Math.min(2, (preferences2[k] ?? 0) + dv));
-  let rawAge = reserve ? 18 + (num + personaClub) % 4 : src.age + (rolePersona.ageShift || 0), years4 = Math.max(18, Math.min(34, rawAge)), ratingKeys = isGk ? [11, 11, 11, 11, 11, 4, 3, 8] : /卫/.test(primaryPos) ? [7, 8, 0, 7, 10, 3, 2, 4] : /锋/.test(primaryPos) ? [6, 1, 5, 4, 0, 6, 10, 2] : [3, 4, 0, 5, 7, 3, 2, 1], fairBase = 49 + (Math.round(ratingKeys.reduce((sum, k) => sum + attributes2[k], 0) * 10 / 8) - 53) * 2.1 - Math.max(0, years4 - 29) * 2, wageK = reserve ? Math.max(25, Math.round(fairBase * 0.42)) : Math.max(28, Math.min(155, Math.round(fairBase + (starHit ? 10 : 0) + (powerPersona.tierKey === "giant" ? 5 : 0))));
-  return { src, tmpl, attributes: attributes2, primaryPos, secondaryPos, age: years4, preferences: preferences2, wageK };
+  let rawAge = reserve ? 18 + (num + personaClub) % 4 : src.age + (rolePersona.ageShift || 0), years5 = Math.max(18, Math.min(34, rawAge)), ratingKeys = isGk ? [11, 11, 11, 11, 11, 4, 3, 8] : /卫/.test(primaryPos) ? [7, 8, 0, 7, 10, 3, 2, 4] : /锋/.test(primaryPos) ? [6, 1, 5, 4, 0, 6, 10, 2] : [3, 4, 0, 5, 7, 3, 2, 1], fairBase = 49 + (Math.round(ratingKeys.reduce((sum, k) => sum + attributes2[k], 0) * 10 / 8) - 53) * 2.1 - Math.max(0, years5 - 29) * 2, wageK = reserve ? Math.max(25, Math.round(fairBase * 0.42)) : Math.max(28, Math.min(155, Math.round(fairBase + (starHit ? 10 : 0) + (powerPersona.tierKey === "giant" ? 5 : 0))));
+  return { src, tmpl, attributes: attributes2, primaryPos, secondaryPos, age: years5, preferences: preferences2, wageK };
 }
 function selectXIForFormation(world, club2, formationIndex, { banned = null, energyOf = null, respectFatigue = !1 } = {}) {
   let t = world.clubs[club2], people = world.people, preset = PLAYER_DATA.formations[formationIndex] || PLAYER_DATA.formations[0], pool = t.shirts.filter((uid) => !banned || !banned(uid)), scorePlayer = (uid, role) => {
@@ -1316,7 +1316,17 @@ function coachOfYear(s2, rows) {
 }
 
 // src/game/competition/progression.js
-var COHESION_INIT = 58, MAX_SHORTLIST = 12, maxSeasonBreaks = (s2, p, c) => years(s2, p) <= 21 || c === s2.club && s2.focusTraining?.[p.id] ? 2 : 1, seasonBreaksUsed = (s2, p) => p?.breakYear === s2.season ? p.breakCount || 1 : 0, playerXp = (p) => clamp(Number.isInteger(p?.xp) ? p.xp : 0, 0, 99);
+var COHESION_INIT = 58, MAX_SHORTLIST = 12, TECH_KEYS = [[11, 4, 3, 9], [7, 10, 3, 4, 9], [3, 4, 5, 7, 9], [6, 4, 10, 5, 9]], PHYS_POOL = [0, 2, 1, 8];
+function computeLifecycle(p) {
+  if (!p) return { growthEnd: 22, declineStart: 30, retireAt: 35, gRand: 0, dRand: 0, explosive: 5, tech: 5, durability: 5 };
+  let posGroup = group2(p), posName = p.primaryPos || "", isWing = /边|翼/.test(posName), isCbDm = /中卫|后腰/.test(posName), a = p.attributes || [], pace = a[0] || 5, carry = a[1] || 5, stam = a[2] || 5, pass = a[3] || 5, ctrl = a[4] || 5, drib = a[5] || 5, shot = a[6] || 5, tack = a[7] || 5, phys = a[8] || 5, mental = a[9] || 5, head2 = a[10] || 5, gk = a[11] || 5, obey = clamp(Number(p.preferences?.xObey) || 0, -2, 2), explosive = (pace + drib + carry) / 3, tech = posGroup === 0 ? gk * 0.7 + pass * 0.3 : posGroup === 1 ? (tack + pass + ctrl + head2) / 4 : posGroup === 3 ? (shot + ctrl + pass + head2) / 4 : (pass + ctrl + shot + tack) / 4, durability = (stam + phys) / 2, lcSeed = Number.isInteger(p.lcSeed) ? p.lcSeed : hash("lc/" + (p.id || "")) % 1e3, uG = hash("lcg/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, gRand = uG < 0.12 ? -1 : uG >= 0.94 ? 2 : uG >= 0.85 ? 1 : 0, uD = hash("lcd/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, dRand = uD < 0.13 ? -2 : uD < 0.32 ? -1 : uD >= 0.88 ? 2 : uD >= 0.69 ? 1 : 0, uR = hash("lcr/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, rRand = uR < 0.25 ? -1 : uR >= 0.75 ? 1 : 0, baseG = posGroup === 0 ? 25 : isCbDm ? 24 : posGroup === 3 || isWing ? 22 : 23, attrG = clamp((explosive - tech >= 1.3 ? -1 : 0) + (tech >= 7.2 && tech - explosive >= 0.6 || mental >= 8 ? 1 : 0) + (obey >= 1 && mental >= 7 ? 1 : 0), -1, 2), growthEnd = clamp(baseG + attrG + gRand + (p.lc?.gBonus || 0), posGroup === 0 ? 23 : 20, posGroup === 0 ? 28 : 26), baseD = posGroup === 0 ? 33 : isCbDm ? 31 : posGroup === 3 || isWing ? 29 : 30, durD = durability >= 8.5 ? 2 : durability >= 7.5 ? 1 : durability <= 5 ? -2 : durability <= 5.8 ? -1 : 0, mindD = mental >= 8 && obey >= 1 ? 2 : mental >= 7 && obey >= 1 || mental >= 9 ? 1 : mental <= 5 && obey <= -1 ? -2 : mental <= 4 || obey <= -2 ? -1 : 0, speedPen = posGroup !== 0 && pace - (pass + ctrl) / 2 >= 2 ? -1 : 0, attrD = clamp(durD + mindD + speedPen, -3, 3), declineStart = clamp(baseD + attrD + dRand + (p.lc?.dBonus || 0), posGroup === 0 ? 31 : 27, posGroup === 0 ? 37 : 34), healthTweak = stam >= 8 && mental >= 8 ? 1 : stam <= 4 && mental <= 5 ? -1 : 0, minRetire = Math.min(posGroup === 0 ? 40 : 38, declineStart + 2), retireAt = Math.max(minRetire, clamp(declineStart + 5 + rRand + healthTweak + (p.lc?.rBonus || 0), posGroup === 0 ? 34 : 31, posGroup === 0 ? 40 : 38));
+  return { growthEnd, declineStart, retireAt, gRand, dRand, explosive, tech, durability };
+}
+var isInGrowthPhase = (s2, p) => !!(p && years(s2, p) <= computeLifecycle(p).growthEnd), maxSeasonBreaks = (s2, p, c) => isInGrowthPhase(s2, p) || c === s2.club && s2.focusTraining?.[p.id] ? 2 : 1, seasonBreaksUsed = (s2, p) => p?.breakYear === s2.season ? p.breakCount || 1 : 0, playerXp = (p) => clamp(Number.isInteger(p?.xp) ? p.xp : 0, 0, 99);
+function agedResistChance(age3, declineStart, docLevel = 3) {
+  let over = Math.max(2, Math.round(age3 - declineStart)), base = over === 2 ? 0.34 : over === 3 ? 0.18 : 0.07, docBonus = clamp((docLevel - 4) * 0.015, 0, 0.08), cap = over === 2 ? 0.42 : over === 3 ? 0.25 : 0.12;
+  return clamp(base + docBonus, 0.05, cap);
+}
 function applyDeterministicBreakthrough(s2, p, c, why) {
   if (!p || !why) return { ok: !1 };
   let maxB = maxSeasonBreaks(s2, p, c), usedB = seasonBreaksUsed(s2, p);
@@ -1325,7 +1335,7 @@ function applyDeterministicBreakthrough(s2, p, c, why) {
   if (p.special == null && item != null && rng2() < 0.28)
     p.special = item, detail = "\u9886\u609F\u300C" + talentNames[item] + "\u300D";
   else {
-    let options = keys[group2(p)].filter((i) => p.attributes[i] < (p.special === i ? 9 : 10));
+    let g = group2(p), lc = computeLifecycle(p), isPostGrowth = years(s2, p) > lc.growthEnd, canUp = (i) => p.attributes[i] < (p.special === i ? 9 : 10), techOpts = isPostGrowth ? TECH_KEYS[g].filter(canUp) : [], options = techOpts.length ? techOpts : keys[g].filter(canUp);
     if (options.length) {
       let i = options[Math.floor(rng2() * options.length)];
       p.attributes[i]++, detail = skills[i] + "\u63D0\u5347\u5230 " + p.attributes[i];
@@ -1336,12 +1346,68 @@ function applyDeterministicBreakthrough(s2, p, c, why) {
   }
   return p.breakYear = s2.season, p.breakCount = usedB + 1, memory(s2, p.id, why + "\uFF0C" + detail), eventLog(s2, c, "\u7A81\u7834", p.id, why + "\uFF0C" + detail), c === s2.club && note(s2, "break-" + s2.season + "-" + p.id + "-" + p.breakCount, p.name + " \xB7 " + detail, why + "\uFF08\u5B9E\u6218\u6210\u957F\u6EE1 100% \u7A81\u7834\uFF09\u3002" + (p.special != null ? "\u62DB\u724C\u6280\u80FD\u5728\u4E0A\u573A\u65F6\u751F\u6548\u3002" : ""), null, { uid: p.id }), { ok: !0, detail };
 }
+function grantEventXp(s2, p, c, deltaXp, why) {
+  if (!p || p.job !== "player" || !(deltaXp > 0)) return { ok: !1, gained: 0, broke: !1, detail: "" };
+  let maxB = maxSeasonBreaks(s2, p, c);
+  if (seasonBreaksUsed(s2, p) >= maxB) return { ok: !0, gained: 0, xp: playerXp(p), broke: !1, detail: "", capped: !0 };
+  let xpBefore = playerXp(p), total = xpBefore + Math.round(deltaXp), broke = !1, detail = "";
+  if (total >= 100) {
+    let res = applyDeterministicBreakthrough(s2, p, c, why);
+    if (res.ok) {
+      if (broke = !0, detail = res.detail, p.xp = seasonBreaksUsed(s2, p) >= maxB ? 0 : clamp(total - 100, 0, 95), c === s2.club && s2.world.clubs[c]?.shirts?.includes(p.id)) {
+        s2.growthAlerts ??= [];
+        let alertId = "ga-" + s2.season + "-ev-" + s2.day + "-" + p.id + "-" + p.breakCount;
+        s2.growthAlerts.some((a) => a.id === alertId) || (s2.growthAlerts.push({
+          id: alertId,
+          day: s2.day,
+          uid: p.id,
+          name: p.name,
+          num: shirtOf2(s2, c, p.id) || 0,
+          pos: p.primaryPos,
+          rating: rating(p),
+          detail,
+          breaksUsed: seasonBreaksUsed(s2, p),
+          breaksMax: maxB
+        }), s2.growthAlerts.length > 6 && (s2.growthAlerts = s2.growthAlerts.slice(-6))), rating(p) >= 90 && remember(s2, "worldClass", "\u5728\u4EFB\u5185\u7A81\u7834\u81F3\u4F4D\u7F6E\u8BC4\u5206 90 \u5206");
+      }
+    } else
+      p.xp = 99;
+  } else
+    p.xp = clamp(total, 0, 99);
+  return { ok: !0, gained: broke ? 100 - xpBefore + p.xp : p.xp - xpBefore, xp: playerXp(p), broke, detail, capped: !1 };
+}
 function calcMatchXpGain(s2, p, c, { goals = 0, assists = 0, cleanSheet = !1 } = {}) {
   if (!p || p.job !== "player") return 0;
-  let a = years(s2, p), focused = c === s2.club && !!s2.focusTraining?.[p.id], gain = a <= 21 ? 6 : a <= 25 ? 2 : a <= 29 ? 1 : 0;
-  focused && (gain += 7);
-  let t = club(s2, c), trainer = t?.staff?.[2], asst = t?.staff?.[0], eff = (trainer?.level || 1) + (trainer?.trait === "academy" && a <= 22 ? 2 : 0);
-  return eff >= 7 ? gain += 2 : eff >= 4 && (gain += 1), (trainer?.trait === "oldguard" || asst?.trait === "oldguard") && a >= 27 && (goals > 0 || assists > 0 || cleanSheet) && (gain += 1), goals > 0 && (gain += Math.min(10, goals * (a >= 30 ? 2 : 5))), assists > 0 && (gain += Math.min(6, assists * (a >= 30 ? 1 : 3))), cleanSheet && group2(p) <= 1 && (gain += a <= 25 ? 3 : 1), Math.max(0, Math.round(gain));
+  let a = years(s2, p), lc = computeLifecycle(p), obey = clamp(Number(p.preferences?.xObey) || 0, -2, 2), mental = p.attributes?.[9] ?? 5, focused = c === s2.club && !!s2.focusTraining?.[p.id], gain = 0;
+  a <= lc.growthEnd ? gain = (a <= lc.growthEnd - 2 ? 5 : 3) + (mental >= 7 && obey >= 1 ? 1 : 0) : a < lc.declineStart ? gain = a <= lc.growthEnd + 2 ? 2 : 1 : gain = 0, focused && (gain += 7);
+  let t = club(s2, c), trainer = t?.staff?.[2], asst = t?.staff?.[0], eff = (trainer?.level || 1) + (trainer?.trait === "academy" && a <= lc.growthEnd ? 2 : 0);
+  (a < lc.declineStart || focused) && (eff >= 7 ? gain += 2 : eff >= 4 && (gain += 1)), (trainer?.trait === "oldguard" || asst?.trait === "oldguard") && a >= lc.declineStart - 2 && (goals > 0 || assists > 0 || cleanSheet) && (gain += 1);
+  let isVet = a >= lc.declineStart;
+  return goals > 0 && (gain += Math.min(10, goals * (isVet ? 2 : 5))), assists > 0 && (gain += Math.min(6, assists * (isVet ? 1 : 3))), cleanSheet && group2(p) <= 1 && (a < lc.declineStart || focused) && (gain += a <= lc.growthEnd ? 3 : 1), Math.max(0, Math.round(gain));
+}
+function weightedPickAttr(pool, p, rng2) {
+  let weights = pool.map((k) => Math.max(1, (p.attributes[k] || 1) + (k === 0 || k === 2 ? 2 : 0))), total = weights.reduce((a, b) => a + b, 0), r = rng2() * total;
+  for (let i = 0; i < pool.length; i++)
+    if (r -= weights[i], r <= 0) return pool[i];
+  return pool[pool.length - 1];
+}
+function calcOffseasonDecline(s2, p, c, rng2) {
+  if (!p || p.job !== "player") return [];
+  let lc = computeLifecycle(p), over = years(s2, p) - lc.declineStart;
+  if (over < 0 || p.lc?.shieldYear === s2.season) return [];
+  let baseChance = over === 0 ? 0.42 : over === 1 ? 0.58 : over === 2 ? 0.74 : Math.min(0.94, 0.84 + (over - 3) * 0.05), stam = p.attributes?.[2] || 5, mental = p.attributes?.[9] || 5, obey = clamp(Number(p.preferences?.xObey) || 0, -2, 2), resMod = (stam >= 8 ? -0.07 : stam <= 5 ? 0.09 : 0) + (mental >= 8 ? -0.06 : mental <= 5 ? 0.07 : 0) + (obey >= 1 ? -0.06 : obey <= -1 ? 0.08 : 0), t = club(s2, c), doc = t?.staff?.[3], fit2 = t?.staff?.[4], avgStaff = ((doc?.level || 3) + (fit2?.level || 3)) / 2, staffMod = clamp(-Math.max(0, avgStaff - 4) * 0.035 - (doc?.trait === "academy" || doc?.trait === "oldguard" ? 0.025 : 0), -0.18, 0), riskMod = (p.lc?.riskYear === s2.season ? 0.2 : 0) + (p.lc?.halfShieldYear === s2.season ? -0.2 : 0), chance1 = clamp(baseChance + resMod + staffMod + riskMod, 0.08, 0.96);
+  if (rng2() > chance1) return [];
+  let pool = PHYS_POOL.filter((k) => (p.attributes[k] || 1) > 1);
+  if (!pool.length) return [];
+  let dropped = [], j1 = weightedPickAttr(pool, p, rng2);
+  if (dropped.push(j1), over >= 2) {
+    let pool2 = pool.filter((k) => k !== j1);
+    if (pool2.length) {
+      let chance2 = clamp((over - 1) * 0.2 + resMod * 0.5 + staffMod * 0.6 + riskMod * 0.5, 0.05, 0.7);
+      rng2() < chance2 && dropped.push(weightedPickAttr(pool2, p, rng2));
+    }
+  }
+  return dropped;
 }
 function cohesionToFamiliarity(val) {
   let v = clamp(Math.round(Number.isFinite(Number(val)) ? Number(val) : COHESION_INIT), 0, 100);
@@ -1490,7 +1556,7 @@ function pay(t, day, reason, amount) {
 function eventLog(s2, c, what, uid, detail) {
   s2.news.unshift({ day: s2.day, c, what, uid, detail, name: s2.world.people[uid]?.name || "" });
 }
-var familyNames = "\u5F20\u987E\u6797\u9AD8\u5468\u5B59\u8303\u8D3A\u674E\u8D75\u6C60\u8C37\u79E6\u6C5F\u5ED6\u675C\u5F90\u4EFB\u5B89\u83AB\u9646\u7A0B\u66F9\u9648\u6BB5\u59DA\u795D\u738B\u8C2D\u66FE\u5434\u5085\u5B8B\u6768\u9C81\u91D1\u5F6D\u6613\u8BB8\u53EF\u767D\u84DD\u9B4F\u4F59\u7B80\u90D1\u8C22\u8463\u848B\u9ECE", first = "\u4E91\u8FDC\u660E\u7ECD\u601D\u666F\u542F\u5B89\u5B81\u6587\u81F4\u8F69\u4E88\u5B8F\u535A\u677E\u4E4B\u5176\u6E05\u5BB6\u4EA6\u4E00\u6D69\u8FB0\u5353\u661F\u4EF2\u65ED\u4FEE\u5174\u6B63\u5982\u9526\u5BD2\u65B9\u9756\u54F2\u7ACB\u9A8F\u6210\u77E5\u4FCA", final = "\u98DE\u8FDC\u6D0B\u5B81\u6D77\u8BDA\u5C27\u822A\u6587\u5E06\u626C\u9633\u8D85\u5CA9\u677E\u4F26\u98CE\u6668\u4E91\u8F69\u4E1C\u5DDD\u9510\u7EF4\u6E05\u4E50\u6D32\u91CE\u6052\u5149\u6CFD\u8F89\u8302\u7FF0\u7136\u660A\u5143\u6850\u9716\u5EF7", roster = (s2, c = s2.club) => club(s2, c).shirts.map((id2) => s2.world.people[id2]), pair = (a, b) => [a, b].sort().join("/"), bond = (s2, a, b) => s2.world.bonds[pair(a, b)] ?? 50, friends = (s2, id2, c = s2.club) => roster(s2, c).filter((p) => p.id !== id2 && bond(s2, id2, p.id) >= 65), ambition = (p) => ["\u770B\u91CD\u6536\u5165", "\u504F\u5411\u6536\u5165", "\u517C\u987E\u4E24\u8005", "\u504F\u5411\u4E89\u51A0", "\u6E34\u671B\u4E89\u51A0"][p.aim], talentNames = { 11: "\u95E8\u7EBF\u53CD\u5E94", 7: "\u62A2\u65AD\u597D\u624B", 3: "\u7CBE\u51C6\u8F93\u9001", 6: "\u51B7\u9759\u7EC8\u7ED3", 10: "\u5236\u7A7A\u4E13\u5BB6", 5: "\u76D8\u5E26\u80FD\u624B", 4: "\u505C\u7403\u4E13\u5BB6", 8: "\u5BF9\u6297\u9AD8\u624B" }, retireAge = (p) => 34 + hash(p.id) % 4 + (group2(p) === 0 ? 2 : 0), retiring = (s2, p) => years(s2, p) >= retireAge(p), price = (s2, p) => clamp(Math.round(((rating(p) - 30) ** 2 * 2.3 + 95 * Math.max(0, 26 - years(s2, p)) - 150 * Math.max(0, years(s2, p) - 28)) / 10) * 10, 450, 12e3), fairWage = (s2, p) => clamp(Math.round(49 + (rating(p) - 53) * 2.1 + 4 * (2 - p.aim) - Math.max(0, years(s2, p) - 29) * 2), 25, 150);
+var familyNames = "\u5F20\u987E\u6797\u9AD8\u5468\u5B59\u8303\u8D3A\u674E\u8D75\u6C60\u8C37\u79E6\u6C5F\u5ED6\u675C\u5F90\u4EFB\u5B89\u83AB\u9646\u7A0B\u66F9\u9648\u6BB5\u59DA\u795D\u738B\u8C2D\u66FE\u5434\u5085\u5B8B\u6768\u9C81\u91D1\u5F6D\u6613\u8BB8\u53EF\u767D\u84DD\u9B4F\u4F59\u7B80\u90D1\u8C22\u8463\u848B\u9ECE", first = "\u4E91\u8FDC\u660E\u7ECD\u601D\u666F\u542F\u5B89\u5B81\u6587\u81F4\u8F69\u4E88\u5B8F\u535A\u677E\u4E4B\u5176\u6E05\u5BB6\u4EA6\u4E00\u6D69\u8FB0\u5353\u661F\u4EF2\u65ED\u4FEE\u5174\u6B63\u5982\u9526\u5BD2\u65B9\u9756\u54F2\u7ACB\u9A8F\u6210\u77E5\u4FCA", final = "\u98DE\u8FDC\u6D0B\u5B81\u6D77\u8BDA\u5C27\u822A\u6587\u5E06\u626C\u9633\u8D85\u5CA9\u677E\u4F26\u98CE\u6668\u4E91\u8F69\u4E1C\u5DDD\u9510\u7EF4\u6E05\u4E50\u6D32\u91CE\u6052\u5149\u6CFD\u8F89\u8302\u7FF0\u7136\u660A\u5143\u6850\u9716\u5EF7", roster = (s2, c = s2.club) => club(s2, c).shirts.map((id2) => s2.world.people[id2]), pair = (a, b) => [a, b].sort().join("/"), bond = (s2, a, b) => s2.world.bonds[pair(a, b)] ?? 50, friends = (s2, id2, c = s2.club) => roster(s2, c).filter((p) => p.id !== id2 && bond(s2, id2, p.id) >= 65), ambition = (p) => ["\u770B\u91CD\u6536\u5165", "\u504F\u5411\u6536\u5165", "\u517C\u987E\u4E24\u8005", "\u504F\u5411\u4E89\u51A0", "\u6E34\u671B\u4E89\u51A0"][p.aim], talentNames = { 11: "\u95E8\u7EBF\u53CD\u5E94", 7: "\u62A2\u65AD\u597D\u624B", 3: "\u7CBE\u51C6\u8F93\u9001", 6: "\u51B7\u9759\u7EC8\u7ED3", 10: "\u5236\u7A7A\u4E13\u5BB6", 5: "\u76D8\u5E26\u80FD\u624B", 4: "\u505C\u7403\u4E13\u5BB6", 8: "\u5BF9\u6297\u9AD8\u624B" }, retireAge = (p) => computeLifecycle(p).retireAt, retiring = (s2, p) => years(s2, p) >= retireAge(p), price = (s2, p) => clamp(Math.round(((rating(p) - 30) ** 2 * 2.3 + 95 * Math.max(0, 26 - years(s2, p)) - 150 * Math.max(0, years(s2, p) - 28)) / 10) * 10, 450, 12e3), fairWage = (s2, p) => clamp(Math.round(49 + (rating(p) - 53) * 2.1 + 4 * (2 - p.aim) - Math.max(0, years(s2, p) - 29) * 2), 25, 150);
 function memory(s2, id2, detail, peer = null) {
   let p = s2.world.people[id2];
   p && (p.life ??= []).push([s2.season, s2.day, detail, peer]);
@@ -1507,7 +1573,7 @@ function signature(p) {
 }
 function initPlayer(s2, p, c, i) {
   let seed = hash(p.id + "/" + s2.world.seed), contract = s2.world.contracts[p.id];
-  p.aim ??= seed % 5, p.life ??= [], p.special ??= hash("star" + seed) % 9 === 0 ? signature(p) : null, p.xp ??= c != null && s2.season === 1 ? hash("xp/" + p.id + "/" + s2.world.seed) % 35 : 0, contract.since ??= c == null ? s2.season : s2.season - Math.min(Math.max(0, years(s2, p) - 18), seed % 7), contract.until ??= s2.season + seed % 3;
+  p.aim ??= seed % 5, p.life ??= [], p.special ??= hash("star" + seed) % 9 === 0 ? signature(p) : null, p.xp ??= c != null && s2.season === 1 ? hash("xp/" + p.id + "/" + s2.world.seed) % 35 : 0, p.lcSeed ??= hash("lc/" + p.id + "/" + s2.world.seed) % 1e3, contract.since ??= c == null ? s2.season : s2.season - Math.min(Math.max(0, years(s2, p) - 18), seed % 7), contract.until ??= s2.season + seed % 3;
 }
 function scout(s2, g, kind = "market", bonus = 0) {
   let world = s2.world, n = ++world.sequence, rng2 = random(s2, kind + "/" + n), y = kind === "draft" || kind === "youth", num = [[1, 16], [2, 3, 4, 5, 15], [6, 7, 8, 13], [9, 10, 11, 12, 14]][g], pick3 = (a) => a[Math.floor(rng2() * a.length)], tmpl = pick3(num), base = clubPlayer(Math.floor(rng2() * 10), tmpl), ageNow = y ? 17 + Math.floor(rng2() * 3) : 20 + Math.floor(rng2() * 11), name;
@@ -2595,13 +2661,9 @@ function beginCareer(s2, previous) {
         missing.push({ out: p.id, keeper: isKeeper(p), num: shirtOf2(s2, c, p.id) });
         continue;
       }
-      if (a.until < s2.season && (a.until = s2.season + 1, a.wageK = fairWage(s2, p), memory(s2, p.id, "\u4E0E" + t.name + "\u7EED\u7EA6\u4E24\u5E74")), years(s2, p) >= 31 && rng2() < (years(s2, p) >= 33 ? 0.75 : 0.55)) {
-        let j = [0, 1, 2, 8].filter((k) => p.attributes[k] > 1)[0];
-        if (j != null && (p.attributes[j]--, memory(s2, p.id, "\u5C81\u6708\u7559\u4E0B\u75D5\u8FF9\uFF0C" + skills[j] + "\u964D\u5230 " + p.attributes[j])), years(s2, p) >= 34 && rng2() < 0.45) {
-          let j2 = [0, 1, 2, 8].filter((k) => k !== j && p.attributes[k] > 1)[0];
-          j2 != null && (p.attributes[j2]--, memory(s2, p.id, "\u5C81\u6708\u7559\u4E0B\u75D5\u8FF9\uFF0C" + skills[j2] + "\u964D\u5230 " + p.attributes[j2]));
-        }
-      }
+      a.until < s2.season && (a.until = s2.season + 1, a.wageK = fairWage(s2, p), memory(s2, p.id, "\u4E0E" + t.name + "\u7EED\u7EA6\u4E24\u5E74")), p.lc && (p.lc.shieldYear != null && p.lc.shieldYear < s2.season && delete p.lc.shieldYear, p.lc.halfShieldYear != null && p.lc.halfShieldYear < s2.season && delete p.lc.halfShieldYear, p.lc.riskYear != null && p.lc.riskYear < s2.season && delete p.lc.riskYear);
+      for (let j of calcOffseasonDecline(s2, p, c, rng2))
+        p.attributes[j]--, memory(s2, p.id, "\u5C81\u6708\u7559\u4E0B\u75D5\u8FF9\uFF0C" + skills[j] + "\u964D\u5230 " + p.attributes[j]);
     }
     if (!previous) for (let [i, j] of [[8, 9], [1, 2], [6, 10], [5, 8]]) link(s2, team2[i].id, team2[j].id, 16 + hash(team2[i].id) % 8, "\u66FE\u4E00\u8D77\u8E22\u8FC7\u5173\u952E\u6BD4\u8D5B");
   }
@@ -4136,6 +4198,9 @@ function createAgendaLife() {
     lastDecisionDay: -10,
     lastShortDay: -10,
     outForMatch: {},
+    outReason: {},
+    lifecycleCountYear: 0,
+    lastLifecycleDay: -30,
     pendingBets: [],
     currentElig: {}
   };
@@ -4179,7 +4244,7 @@ function startSeasonLife(L, s2) {
   let c = s2.club, switchedClub = L.focus != null && L.focus !== c;
   L.focus = c, ensureStaffEntities(s2, L);
   let ids = s2.world.clubs[c].shirts.slice(), leftLastSeason = switchedClub ? [] : (L.prevSquad || []).filter((id2) => !ids.includes(id2));
-  L.year = s2.season, L.today = Math.max(-1, s2.day), s2.day === 0 && !s2.prepared && (L.today = -1), L.badges = [], L.seasonDecisions = 0, L.seasonShorts = 0, L.jianghuCountYear = 0, L.lastEventDay = -10, L.lastDecisionDay = -10, L.lastShortDay = -10, L.usedTopicsYear = {}, L.outForMatch = {}, L.pendingBets = [], L.pendingFocus = [], L.agendas = [], switchedClub && (L.recruitGoal = null), ensureJianghu(s2), L.stats = {};
+  L.year = s2.season, L.today = Math.max(-1, s2.day), s2.day === 0 && !s2.prepared && (L.today = -1), L.badges = [], L.seasonDecisions = 0, L.seasonShorts = 0, L.jianghuCountYear = 0, L.lifecycleCountYear = 0, L.lastLifecycleDay = -30, L.lastEventDay = -10, L.lastDecisionDay = -10, L.lastShortDay = -10, L.usedTopicsYear = {}, L.outForMatch = {}, L.outReason = {}, L.pendingBets = [], L.pendingFocus = [], L.agendas = [], switchedClub && (L.recruitGoal = null), ensureJianghu(s2), L.stats = {};
   for (let id2 of ids)
     L.stats[id2] = {
       played: 0,
@@ -4246,7 +4311,7 @@ function onClubDepartedPlayer(L, s2, uid) {
       let ev = L.history[ag.stage1EventId - 1];
       ev && !ev.follow && (ev.follow = `${name}\u5DF2\u79BB\u961F\uFF0C\u7EA6\u5B9A\u7EC8\u6B62\u3002`, ev.followDay = Math.max(0, s2.day), L.badges.includes(ev.id) || L.badges.push(ev.id));
     }
-  if (L.outForMatch && L.outForMatch[uid] && (delete L.outForMatch[uid], touched = !0), L.people[uid]?.out && (delete L.people[uid].out, touched = !0), L.recruitGoal && !L.recruitGoal.fulfilled && L.recruitGoal.askedBy === uid) {
+  if (L.outForMatch && L.outForMatch[uid] && (delete L.outForMatch[uid], L.outReason && delete L.outReason[uid], touched = !0), L.people[uid]?.out && (delete L.people[uid].out, touched = !0), L.recruitGoal && !L.recruitGoal.fulfilled && L.recruitGoal.askedBy === uid) {
     let ev = L.history[L.recruitGoal.eventId - 1];
     ev && !ev.follow && (ev.follow = `${name}\u5DF2\u79BB\u961F\uFF0C\u8865\u5F3A${L.recruitGoal.posLabel}\u627F\u8BFA\u7EC8\u6B62\u3002`, ev.followDay = Math.max(0, s2.day), L.badges.includes(ev.id) || L.badges.push(ev.id)), L.recruitGoal = null, touched = !0;
   }
@@ -4264,7 +4329,7 @@ function endSeasonLife(L, s2) {
   L.agendas = [];
   for (let id2 of Object.keys(L.outForMatch || {}))
     L.people[id2] && delete L.people[id2].out;
-  L.outForMatch = {}, L.pendingBets = [], L.pendingFocus = [];
+  L.outForMatch = {}, L.outReason = {}, L.pendingBets = [], L.pendingFocus = [];
 }
 function onBeforeMatch(L, s2, w, f) {
   let c = s2.club;
@@ -4305,7 +4370,7 @@ function onAfterMatch(L, s2, w, f, rows) {
     let st = L.stats[id2];
     if (!st) continue;
     let row2 = playedRows.find((r) => r[0] === id2), elig = L.currentElig?.[id2] ?? !0;
-    L.outForMatch[id2] === f.id && (delete L.outForMatch[id2], L.people[id2] && delete L.people[id2].out), row2 ? (st.played++, st.goals += row2[1], st.assists += row2[2], st.lastGoals = row2[1], st.lastAssists = row2[2], st.lastMatchDay = day, st.lastOpp = oppName, st.streak++, st.dry = row2[1] > 0 ? 0 : st.dry + 1, group2(s2.world.people[id2]) === 0 && (st.concededLast = ga, ga === 0 && st.cleanSheets++)) : (st.streak = 0, st.lastGoals = 0, st.lastAssists = 0), elig && (st.last5 = [...st.last5, { played: !!row2, day, opp: oppName, goals: row2?.[1] || 0, assists: row2?.[2] || 0 }].slice(-5));
+    L.outForMatch[id2] === f.id && (delete L.outForMatch[id2], L.outReason && delete L.outReason[id2], L.people[id2] && delete L.people[id2].out), row2 ? (st.played++, st.goals += row2[1], st.assists += row2[2], st.lastGoals = row2[1], st.lastAssists = row2[2], st.lastMatchDay = day, st.lastOpp = oppName, st.streak++, st.dry = row2[1] > 0 ? 0 : st.dry + 1, group2(s2.world.people[id2]) === 0 && (st.concededLast = ga, ga === 0 && st.cleanSheets++)) : (st.streak = 0, st.lastGoals = 0, st.lastAssists = 0), elig && (st.last5 = [...st.last5, { played: !!row2, day, opp: oppName, goals: row2?.[1] || 0, assists: row2?.[2] || 0 }].slice(-5));
   }
   let pushBadge = (evId) => {
     evId && !L.badges.includes(evId) && L.badges.push(evId);
@@ -4812,6 +4877,65 @@ function applyChoice(L, s2, e, idx) {
         return shiftSquadEnergy(s2, 4), addMech(e, "\u9488\u5BF9\u5907\u6218\u4F53\u80FD +4%", "good"), `${x}\u7ED3\u5408\u5728${oppClub}\u5171\u4E8B\u65F6\u7684\u7ECF\u9A8C\u62C6\u89E3\u4E86\u5BF9\u65B9\u7684\u4E60\u60EF\u5957\u8DEF\uFF0C\u5168\u961F\u8BAD\u7EC3\u7701\u529B\u53C8\u7CBE\u51C6\u3002`;
       let oppStar = pl.oppStar;
       return oppStar && s2.world.people[oppStar] ? (shiftRel(L, s2, e, oppStar, staff.coach, 1), recordRep(s2, { kind: 1 }), `\u4F60\u6258${x}\u7ED9\u524D\u4E1C\u5BB6\u8001\u719F\u4EBA\u5E26\u53BB\u95EE\u5019\uFF0C${oppClub}\u5934\u724C${pName(s2, oppStar)}\u542C\u5B8C\u4E5F\u5BF9\u4F60\u9887\u6709\u597D\u611F\u3002`) : (recordRep(s2, { kind: 1 }), `\u4F60\u53EA\u7B11\u8BF4\u8E22\u7403\u8BB2\u7A76\u5802\u5802\u6B63\u6B63\uFF0C\u8FD9\u4EFD\u98CE\u5EA6\u8BA9${x}\u5FC3\u91CC\u66F4\u52A0\u670D\u6C14\u3002`);
+    }
+    case "lifecycle:growth": {
+      let p = s2.world.people[a], c = s2.club;
+      if (!p) return "\u51B3\u5B9A\u5DF2\u8BB0\u5F55\u5728\u6267\u6559\u624B\u8BB0\u3002";
+      if (p.lc ??= {}, p.lc.gEv = 1, code === "push_growth") {
+        let res2 = grantEventXp(s2, p, c, 35, "\u6210\u957F\u671F\u52A0\u7EC3\u7A81\u7834");
+        shiftEnergy(s2, a, -6);
+        let ext = R() < 0.35 && (p.lc.gBonus || 0) < 2;
+        return ext ? (p.lc.gBonus = clamp((p.lc.gBonus || 0) + 1, -2, 2), p.lc.tag = "\u6210\u957F\u671F\u51B2\u523A") : p.lc.tag = "\u7A33\u6B65\u6210\u957F\u671F", shiftRel(L, s2, e, a, staff.coach, 1), addMech(e, res2.broke ? `\u7A81\u7834\uFF01${res2.detail}` : res2.capped ? "\u672C\u5B63\u7A81\u7834\u989D\u5EA6\u5DF2\u6EE1" : `${x} \u6210\u957F\u8FDB\u5EA6 +35%`, "good"), addMech(e, `${x} \u4F53\u80FD \u22126%`, "bad"), ext && addMech(e, "\u6210\u957F\u671F\u6F5C\u529B\u5EF6\u957F", "good"), memory(s2, a, ext ? "\u6210\u957F\u671F\u52A0\u7EC3\u594F\u6548\uFF0C\u72B6\u6001\u4E0A\u5347\u52BF\u5934\u5F97\u4EE5\u5EF6\u7EED" : "\u6210\u957F\u671F\u4E3B\u52A8\u52A0\u7EC3\uFF0C\u5B9E\u6218\u611F\u89C9\u660E\u663E\u63D0\u5347"), `${x}\u4E8C\u8BDD\u4E0D\u8BF4\u52A0\u7EC3\u4E86\u4E00\u4E2A\u6708\u6298\u8FD4\u4E0E\u5BF9\u6297\uFF0C\u4F53\u80FD\u7565\u663E\u5403\u7D27\u4F46\u811A\u4E0B\u8D8A\u6765\u8D8A\u6709\u6570\u3002${res2.broke ? `\u5F53\u573A\u5B8C\u6210\u7A81\u7834\uFF1A${res2.detail}\uFF01` : ""}${ext ? `${docName}\u53CD\u9988\u4ED6\u7684\u8EAB\u4F53\u6062\u590D\u5F39\u6027\u8D85\u51FA\u9884\u671F\uFF0C\u8FD9\u80A1\u4E0A\u5347\u52BF\u5934\u8FD8\u80FD\u518D\u591A\u8D70\u4E00\u9635\u3002` : ""}`;
+      }
+      if (code === "polish_iq") {
+        let pool = (group2(p) === 0 ? [11, 9, 3] : [3, 4, 9]).filter((i) => p.attributes[i] < 9);
+        if (pool.length && R() < 0.5) {
+          let k = pool.slice().sort((u, v) => p.attributes[u] - p.attributes[v])[0];
+          p.attributes[k]++, p.lc.tag = "\u7403\u5546\u6253\u78E8\u4E2D", memory(s2, a, "\u4E13\u9879\u6253\u78E8\u6218\u672F\u7406\u89E3\uFF0C" + skills[k] + "\u63D0\u5347\u5230 " + p.attributes[k]), addMech(e, `${skills[k]} +1\uFF08\u5F53\u524D ${p.attributes[k]}\uFF09`, "good");
+        } else {
+          let res2 = grantEventXp(s2, p, c, 25, "\u6218\u672F\u7406\u89E3\u63D0\u5347");
+          p.lc.tag = "\u7403\u5546\u6253\u78E8\u4E2D", addMech(e, res2.broke ? `\u7A81\u7834\uFF01${res2.detail}` : res2.capped ? "\u672C\u5B63\u7A81\u7834\u989D\u5EA6\u5DF2\u6EE1" : `${x} \u6210\u957F\u8FDB\u5EA6 +25%`, "good");
+        }
+        return recordRep(s2, { trust: 1 }), addMech(e, "\u53E3\u7891\xB7\u5B88\u4FE1 +1", "good"), `\u4F60\u6CA1\u50AC\u4ED6\u76F2\u76EE\u51B2\u91CF\uFF0C\u800C\u662F\u5E26\u7740${x}\u53CD\u590D\u62A0\u9009\u4F4D\u4E0E\u51FA\u7403\u65F6\u673A\u3002\u4ED6\u8E22\u5F97\u6108\u53D1\u51B7\u9759\uFF0C\u6559\u7EC3\u7EC4\u98CE\u8BC4\u4E5F\u8DDF\u7740\u66F4\u7A33\u3002`;
+      }
+      let res = grantEventXp(s2, p, c, 18, "\u592F\u5B9E\u57FA\u7840\u7A33\u6B65\u6210\u957F");
+      return p.lc.tag = "\u7A33\u6B65\u6210\u957F\u671F", shiftRel(L, s2, e, a, staff.coach, 1), addMech(e, res.broke ? `\u7A81\u7834\uFF01${res.detail}` : res.capped ? "\u672C\u5B63\u7A81\u7834\u989D\u5EA6\u5DF2\u6EE1" : `${x} \u6210\u957F\u8FDB\u5EA6 +18%`, "good"), `${x}\u653E\u5E73\u5FC3\u6001\u6309\u8282\u594F\u6253\u57FA\u7840\uFF0C${res.broke ? `\u987A\u52BF\u6C34\u5230\u6E20\u6210\u7A81\u7834\uFF1A${res.detail}\u3002` : "\u7B11\u5BB9\u660E\u663E\u8F7B\u677E\u4E0D\u5C11\uFF0C\u548C\u6559\u7EC3\u7EC4\u4E5F\u66F4\u9ED8\u5951\u4E86\u3002"}`;
+    }
+    case "lifecycle:early_decline": {
+      let p = s2.world.people[a], c = s2.club;
+      if (!p) return "\u51B3\u5B9A\u5DF2\u8BB0\u5F55\u5728\u6267\u6559\u624B\u8BB0\u3002";
+      if (p.lc ??= {}, p.lc.dEv = 1, code === "medical_shield") {
+        let nextGame = s2.weeks.flatMap((w) => w.games).find((g) => g.id === pl.fixtureId && !g.result) || s2.weeks.flatMap((w) => w.games).find((g) => g.away !== null && !g.result && [g.home, g.away].includes(c));
+        return nextGame && (L.outForMatch[a] = nextGame.id, (L.outReason ??= {})[a] = "\u79D1\u5B66\u51CF\u8D1F\u8F6E\u4F11\uFF0C\u7F3A\u5E2D\u672C\u573A", (L.people[a] ??= { name: x }).out = nextGame.id, addMech(e, `${x} \u79D1\u5B66\u8F6E\u4F11\u7F3A\u5E2D\u672C\u573A`, "neutral")), p.lc.shieldYear = s2.season + 1, p.lc.tag = "\u51CF\u8D1F\u4FDD\u62A4\u4E2D", shiftRel(L, s2, e, staff.doctor, staff.coach, 1), addMech(e, "\u4E0B\u5B63\u8EAB\u4F53\u4E0B\u6ED1\u5F97\u5230\u4FDD\u62A4", "good"), memory(s2, a, "\u6559\u7EC3\u4E0E\u961F\u533B\u53CA\u65F6\u542F\u52A8\u51CF\u8D1F\u4FDD\u62A4\u65B9\u6848\uFF0C\u8EAB\u4F53\u8D1F\u62C5\u5F97\u4EE5\u7F13\u89E3"), `\u4F60\u62CD\u677F\u542C\u4ECE${docName}\u7684\u9884\u8B66\uFF0C\u7ED9${x}\u5B89\u6392\u79D1\u5B66\u8F6E\u4F11\u4E0E\u6062\u590D\u8BA1\u5212\u3002\u4ED6\u8D77\u521D\u8FD8\u6709\u70B9\u4E0D\u7518\u5FC3\uFF0C\u4F46\u542C\u5B8C\u76D1\u6D4B\u6570\u636E\u540E\u4E5F\u9ED8\u9ED8\u70B9\u5934\u8BA4\u53EF\u4E86\u4F60\u7684\u8FDC\u89C1\u3002`;
+      }
+      if (code === "retool_brain") {
+        let dropIdx = p.attributes[0] > 2 ? 0 : p.attributes[2] > 2 ? 2 : -1;
+        dropIdx >= 0 && p.attributes[dropIdx]--;
+        let upPool = (group2(p) === 0 ? [11, 9, 3] : [3, 4, 9]).filter((i) => p.attributes[i] < 10), upLabel = "";
+        if (upPool.length) {
+          let upIdx = upPool.slice().sort((u, v) => p.attributes[u] - p.attributes[v])[0];
+          p.attributes[upIdx]++, upLabel = `${skills[upIdx]} +1`;
+        }
+        return p.lc.dBonus = clamp((p.lc.dBonus || 0) + 1, -2, 2), p.lc.tag = "\u8F6C\u578B\u9760\u8111\u8E22", dropIdx >= 0 && addMech(e, `${skills[dropIdx]} \u22121`, "bad"), upLabel && addMech(e, upLabel, "good"), addMech(e, "\u7403\u98CE\u8F6C\u578B\uFF0C\u5EF6\u7F13\u4E0B\u6ED1", "good"), memory(s2, a, "\u4E3B\u52A8\u8F6C\u578B\u8C03\u6574\u7403\u98CE\uFF0C\u4EE5\u7ECF\u9A8C\u4E0E\u6280\u672F\u5F25\u8865\u8DD1\u52A8\u6D88\u8017"), `\u4F60\u548C${x}\u644A\u5F00\u5F55\u50CF\u804A\u4E86\u6574\u6574\u534A\u5C0F\u65F6\uFF0C\u5E72\u8106\u8BA9\u4ED6\u6536\u8D77\u65E0\u8C13\u6298\u8FD4\uFF0C\u628A\u7CBE\u529B\u5168\u653E\u5728\u9009\u4F4D\u548C\u4E00\u811A\u51FA\u7403\u4E0A\u3002\u8001\u672C\u884C\u6162\u6162\u7FFB\u51FA\u65B0\u82B1\u6837\u3002`;
+      }
+      return shiftSquadEnergy(s2, 3), shiftRel(L, s2, e, a, staff.coach, 1), p.lc.riskYear = s2.season + 1, p.lc.tag = "\u5E26\u8D1F\u8377\u786C\u62FC", addMech(e, "\u5168\u961F\u6597\u5FD7/\u4F53\u80FD +3%", "good"), addMech(e, "\u4E0B\u5B63\u8EAB\u4F53\u4E0B\u6ED1\u98CE\u9669\u4E0A\u5347", "bad"), memory(s2, a, "\u5728\u4F53\u80FD\u9884\u8B66\u671F\u9009\u62E9\u5E26\u8D1F\u8377\u786C\u62FC\u4EE5\u7A33\u4F4F\u4E3B\u529B\u4F4D\u7F6E"), `${x}\u611F\u6FC0\u4F60\u4F9D\u7136\u767E\u5206\u767E\u4FE1\u4EFB\u4ED6\u7684\u4E3B\u529B\u4F4D\u7F6E\uFF0C\u66F4\u8863\u5BA4\u58EB\u6C14\u4E5F\u8DDF\u7740\u4E00\u9707\u3002\u4E0D\u8FC7${docName}\u8FD8\u662F\u5728\u5907\u5FD8\u5F55\u91CC\u6084\u6084\u5212\u4E86\u4E00\u9053\u7EA2\u7EBF\u2014\u2014\u4E0B\u5B63\u4F11\u8D5B\u671F\u6050\u6015\u5F97\u8FD8\u8FD9\u7B14\u8D26\u3002`;
+    }
+    case "lifecycle:aged_twilight": {
+      let p = s2.world.people[a], c = s2.club;
+      if (!p) return "\u51B3\u5B9A\u5DF2\u8BB0\u5F55\u5728\u6267\u6559\u624B\u8BB0\u3002";
+      if (p.lc ??= {}, p.lc.aEv = 1, code === "fight_time") {
+        let lc = computeLifecycle(p), docLvl = s2.world.clubs[c].staff?.[3]?.level || 3, chance = agedResistChance(years(s2, p), lc.declineStart, docLvl);
+        return R() < chance ? (p.lc.halfShieldYear = s2.season + 1, p.lc.tag = "\u9006\u9F84\u4FDD\u72B6\u6001", shiftRel(L, s2, e, a, staff.coach, 1), addMech(e, "\u6210\u529F\u5EF6\u7F13\u4E0B\u5B63\u4E0B\u6ED1", "good"), memory(s2, a, "\u66AE\u5E74\u81EA\u5F8B\u82E6\u7EC3\u9006\u52BF\u9876\u4F4F\u8EAB\u4F53\u6ED1\u5761\uFF0C\u518D\u4FDD\u4E00\u5E74\u5DC5\u5CF0\u4F59\u6656"), `\u8C01\u4E5F\u6CA1\u60F3\u5230\u8FD9\u540D\u8001\u5C06\u9760\u7740\u8FD1\u4E4E\u82DB\u523B\u7684\u4F5C\u606F\u4E0E\u52A0\u7EC3\u771F\u9876\u4F4F\u4E86\u5C81\u6708\u4FB5\u8680\uFF01${docName}\u770B\u7740\u4F53\u6D4B\u62A5\u544A\u8FDE\u8FDE\u611F\u53F9\uFF1A\u201C\u8FD9\u81EA\u5F8B\u7B80\u76F4\u50CF\u5E74\u8F7B\u4EBA\u3002\u201D`) : (p.lc.riskYear = s2.season + 1, p.lc.tag = "\u9006\u9F84\u62FC\u640F\u671F", addMech(e, "\u5C81\u6708\u96BE\u6321\uFF0C\u4E0B\u5B63\u4E0B\u6ED1\u538B\u529B\u589E\u52A0", "bad"), memory(s2, a, "\u66AE\u5E74\u5F3A\u884C\u51B2\u523A\u4F46\u8EAB\u4F53\u8D1F\u8377\u52A0\u91CD\uFF0C\u6062\u590D\u6108\u53D1\u5403\u529B"), `${x}\u54AC\u7740\u7259\u52A0\u5B8C\u6BCF\u5802\u8BFE\uFF0C\u773C\u795E\u4F9D\u65E7\u5014\u5F3A\uFF0C\u4F46\u8D5B\u540E\u51B0\u6577\u888B\u8D8A\u6765\u8D8A\u539A\u3002${docName}\u79C1\u4E0B\u53F9\u6C14\uFF1A\u201C\u4ED6\u5C3D\u529B\u4E86\uFF0C\u53EA\u662F\u65F6\u95F4\u7EC8\u7A76\u4E0D\u9976\u4EBA\u3002\u201D`);
+      }
+      if (code === "mentor_youth") {
+        let ids = s2.world.clubs[c].shirts || [], kidId = pl.kidId && ids.includes(pl.kidId) && pl.kidId !== a ? pl.kidId : ids.filter((id2) => id2 !== a && s2.world.people[id2]).sort((u, v) => years(s2, s2.world.people[u]) - years(s2, s2.world.people[v]))[0];
+        if (kidId) {
+          let kid = s2.world.people[kidId], res = grantEventXp(s2, kid, c, 35, `\u8001\u5C06${x}\u4EB2\u6388\u7ECF\u9A8C`);
+          shiftRel(L, s2, e, a, kidId, 1), addMech(e, res.broke ? `${kid.name} \u7A81\u7834\uFF1A${res.detail}` : res.capped ? `${kid.name} \u672C\u5B63\u7A81\u7834\u5DF2\u6EE1` : `${kid.name} \u6210\u957F\u8FDB\u5EA6 +35%`, "good"), memory(s2, a, "\u5728\u751F\u6DAF\u66AE\u5E74\u503E\u56CA\u76F8\u6388\u63D0\u643A\u961F\u5185\u65B0\u79C0" + kid.name);
+        }
+        return p.lc.tag = "\u66F4\u8863\u5BA4\u5BFC\u5E08", recordRep(s2, { kind: 1 }), addMech(e, "\u53E3\u7891\xB7\u5BBD\u539A +1", "good"), `${x}\u7B11\u7740\u628A\u81EA\u5DF1\u7684\u62A4\u817F\u677F\u548C\u591A\u5E74\u7B14\u8BB0\u585E\u7ED9\u961F\u91CC\u7684\u5E74\u8F7B\u4EBA\uFF0C\u8D5B\u524D\u6F14\u7EC3\u4E00\u904D\u904D\u62C6\u89E3\u7EC6\u8282\u3002\u66F4\u8863\u5BA4\u91CC\u5927\u5BB6\u90FD\u670D\u4ED6\u8FD9\u4EFD\u683C\u5C40\u3002`;
+      }
+      return p.attributes[9] < 10 && (p.attributes[9]++, addMech(e, `\u7CBE\u795E +1\uFF08\u5F53\u524D ${p.attributes[9]}\uFF09`, "good")), p.lc.rBonus = clamp((p.lc.rBonus || 0) + 1, -1, 2), p.lc.tag = "\u4ECE\u5BB9\u8001\u5C06\u671F", shiftRel(L, s2, e, a, staff.coach, 1), addMech(e, "\u8F6E\u6362\u8282\u594F\u66F4\u4ECE\u5BB9\uFF0C\u7EED\u822A\u589E\u5F3A", "good"), memory(s2, a, "\u653E\u5E73\u5FC3\u6001\u63A5\u53D7\u8F6E\u6362\u8282\u594F\uFF0C\u5728\u66F4\u8863\u5BA4\u6108\u53D1\u5B9A\u6D77\u795E\u9488"), `${x}\u7AEF\u8D77\u8336\u676F\u7B11\u7740\u8BF4\uFF1A\u201C\u5E74\u8F7B\u65F6\u60F3\u8E22\u6EE1\u6BCF\u4E00\u5206\u949F\uFF0C\u73B0\u5728\u61C2\u4E86\u600E\u4E48\u628A\u6BCF\u4E00\u5206\u949F\u8E22\u5728\u5200\u5203\u4E0A\u3002\u201D\u6709\u4ED6\u5728\u66FF\u8865\u5E2D\u5750\u9547\uFF0C\u5168\u961F\u5FC3\u91CC\u90FD\u8E0F\u5B9E\u3002`;
     }
     default: {
       let fn = SPECIAL_RESOLVERS[e.arc];
@@ -5779,6 +5903,8 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
   }
   let jh = tryOpenJianghuEvent(L, s2, day, staff);
   if (jh) return jh;
+  let lcEv = tryOpenLifecycleEvent(L, s2, day, staff);
+  if (lcEv) return lcEv;
   let special = trySpecialLifeEvent(L, s2, day, staff, R, {
     ids,
     pName,
@@ -5790,6 +5916,103 @@ function tryOpenDecisionEvent(L, s2, day, staff) {
     chooseFn: null
   });
   return special || null;
+}
+function tryOpenLifecycleEvent(L, s2, day, staff, force = !1) {
+  let RL = rng(s2.world.seed, "lifecycle", s2.season, day);
+  if (!force && ((L.lifecycleCountYear || 0) >= 2 || day < 18 || day > 104 || day - (L.lastLifecycleDay ?? -30) < 16 || RL() > 0.42))
+    return null;
+  let c = s2.club, ids = (s2.world.clubs[c]?.shirts || []).filter((id2) => s2.world.people[id2]?.job === "player"), docName = pName(s2, staff.doctor), nextGame = s2.weeks.find((w) => matchDay(w) >= day && matchDay(w) <= day + 4 && w.games.some((g) => g.away !== null && !g.result && [g.home, g.away].includes(c)))?.games.find((g) => g.away !== null && !g.result && [g.home, g.away].includes(c));
+  if (!L.usedTopicsYear["lc:decline"]) {
+    let agedCands = ids.filter((id2) => {
+      let p = s2.world.people[id2], lc = computeLifecycle(p);
+      return !p.lc?.aEv && !retiring(s2, p) && years(s2, p) >= lc.declineStart + 2;
+    }).sort((u, v) => years(s2, s2.world.people[v]) - years(s2, s2.world.people[u])), earlyCands = ids.filter((id2) => {
+      let p = s2.world.people[id2], lc = computeLifecycle(p), age3 = years(s2, p);
+      return !p.lc?.dEv && !retiring(s2, p) && age3 >= lc.declineStart && age3 <= lc.declineStart + 1;
+    }).sort((u, v) => rating(s2.world.people[v]) - rating(s2.world.people[u]));
+    if (agedCands.length && (!earlyCands.length || RL() < 0.52)) {
+      let a = agedCands[0], p = s2.world.people[a], x = pName(s2, a), lc = computeLifecycle(p), docLvl = s2.world.clubs[c].staff?.[3]?.level || 3, odds = Math.round(agedResistChance(years(s2, p), lc.declineStart, docLvl) * 100), kidId = ids.filter((id2) => id2 !== a).sort((u, v) => years(s2, s2.world.people[u]) - years(s2, s2.world.people[v]))[0] || "", kidName = kidId ? pName(s2, kidId) : "\u961F\u91CC\u65B0\u79C0";
+      return L.usedTopicsYear["lc:decline"] = !0, L.lifecycleCountYear = (L.lifecycleCountYear || 0) + 1, L.lastLifecycleDay = day, emitEvent(L, s2, {
+        day,
+        kind: "lifecycle",
+        k: "\u751F\u6DAF",
+        arc: "lifecycle:aged_twilight",
+        title: `${x}\u7684\u66AE\u5E74\u6289\u62E9`,
+        a,
+        b: staff.doctor,
+        role: "\u751F\u6DAF\u8F6C\u6298",
+        payload: { kidId, fixtureId: nextGame?.id || null },
+        actors: [a, staff.doctor, ...kidId ? [kidId] : []],
+        lines: [
+          `\u961F\u533B${docName}\u5173\u4E0A\u95E8\u9012\u6765\u4E00\u4EFD\u4F53\u6D4B\u7B80\u62A5\uFF1A\u8001\u5C06${x}\u6700\u8FD1\u7684\u6062\u590D\u66F2\u7EBF\u660E\u663E\u62C9\u957F\uFF0C\u62FC\u6EE1\u9AD8\u5F3A\u5EA6\u8D5B\u7A0B\u8D8A\u6765\u8D8A\u5403\u529B\u3002`,
+          `${x}\uFF1A\u201C\u6559\u7EC3\uFF0C\u6211\u81EA\u5DF1\u8EAB\u4F53\u6709\u6570\u3002\u60A8\u8BF4\uFF0C\u63A5\u4E0B\u6765\u8FD9\u6BB5\u8DEF\u6211\u8BE5\u600E\u4E48\u8E22\uFF1F\u201D`
+        ],
+        choices: [
+          { code: "fight_time", text: `\u652F\u6301\u4ED6\u54AC\u7259\u518D\u62FC\u4E00\u5B63\u5CF0\u503C\uFF08\u7EA6 ${odds}% \u594F\u6548\uFF0C\u5931\u624B\u5219\u4E0B\u5B63\u8D1F\u62C5\u52A0\u91CD\uFF09` },
+          { code: "mentor_youth", text: `\u8BF7\u4ED6\u8F6C\u578B\u4F20\u5E2E\u5E26\u63D0\u643A${kidName}\uFF08${kidName} \u6210\u957F +35%\uFF0C\u53E3\u7891\xB7\u5BBD\u539A +1\uFF09` },
+          { code: "gentle_twilight", text: "\u5B89\u6392\u4ECE\u5BB9\u8F6E\u6362\u8282\u594F\uFF08\u7CBE\u795E +1\uFF0C\u7EED\u822A\u589E\u5F3A\uFF09" }
+        ]
+      });
+    }
+    if (earlyCands.length) {
+      let a = earlyCands[0], x = pName(s2, a);
+      return L.usedTopicsYear["lc:decline"] = !0, L.lifecycleCountYear = (L.lifecycleCountYear || 0) + 1, L.lastLifecycleDay = day, emitEvent(L, s2, {
+        day,
+        kind: "lifecycle",
+        k: "\u751F\u6DAF",
+        arc: "lifecycle:early_decline",
+        title: `${x}\u7684\u4F53\u80FD\u62D0\u70B9\u9884\u8B66`,
+        a,
+        b: staff.doctor,
+        role: "\u751F\u6DAF\u8F6C\u6298",
+        payload: { fixtureId: nextGame?.id || null },
+        actors: [a, staff.doctor],
+        lines: [
+          `\u8FDE\u7EED\u51E0\u8F6E\u4E0B\u6765\uFF0C\u961F\u533B${docName}\u53D1\u73B0${x}\u7684\u51B2\u523A\u4E0E\u8D5B\u540E\u6062\u590D\u6307\u6807\u5F00\u59CB\u8F7B\u5FAE\u56DE\u843D\u2014\u2014\u8FD9\u5F80\u5F80\u662F\u8001\u5C06\u8FC8\u5411\u65B0\u9636\u6BB5\u7684\u4FE1\u53F7\u3002`,
+          `${x}\uFF1A\u201C\u6559\u7EC3\uFF0C\u6211\u611F\u89C9\u6700\u540E\u4E8C\u5341\u5206\u949F\u817F\u6BD4\u524D\u5E74\u6C89\u4E00\u70B9\uFF0C\u4F46\u7ECF\u9A8C\u8FD8\u5728\u3002\u60A8\u6253\u7B97\u600E\u4E48\u8C03\u6574\u6211\uFF1F\u201D`
+        ],
+        choices: [
+          { code: "medical_shield", text: `\u91C7\u7EB3${docName}\u5EFA\u8BAE\u79D1\u5B66\u8F6E\u4F11\u51CF\u8D1F\uFF08\u672C\u573A\u8F6E\u4F11\uFF0C\u4E0B\u5B63\u4E0B\u6ED1\u53D7\u4FDD\u62A4\uFF09` },
+          { code: "retool_brain", text: "\u8D81\u65E9\u8F6C\u578B\u9760\u8111\u5B50\u8E22\u7403\uFF08\u8DD1\u52A8 \u22121\uFF0C\u6280\u672F/\u7CBE\u795E +1\uFF0C\u5EF6\u7F13\u4E0B\u5761\uFF09" },
+          { code: "push_full", text: "\u9876\u7740\u786C\u4E0A\u4FDD\u4E3B\u529B\u4F4D\u7F6E\uFF08\u5168\u961F\u6597\u5FD7 +3%\uFF0C\u4E0B\u5B63\u4E0B\u6ED1\u98CE\u9669\u4E0A\u5347\uFF09" }
+        ]
+      });
+    }
+  }
+  if (!L.usedTopicsYear["lc:growth"] && (force || day >= 24 || ids.some((id2) => (L.stats?.[id2]?.played || 0) >= 1))) {
+    let gCands = ids.filter((id2) => {
+      let p = s2.world.people[id2];
+      return !p.lc?.gEv && !retiring(s2, p) && years(s2, p) <= computeLifecycle(p).growthEnd;
+    }).sort((u, v) => {
+      let fu = s2.focusTraining?.[u] ? 1 : 0, fv = s2.focusTraining?.[v] ? 1 : 0;
+      return fu !== fv ? fv - fu : playerXp(s2.world.people[v]) - playerXp(s2.world.people[u]) || years(s2, s2.world.people[u]) - years(s2, s2.world.people[v]);
+    });
+    if (gCands.length) {
+      let a = gCands[0], x = pName(s2, a);
+      return L.usedTopicsYear["lc:growth"] = !0, L.lifecycleCountYear = (L.lifecycleCountYear || 0) + 1, L.lastLifecycleDay = day, emitEvent(L, s2, {
+        day,
+        kind: "lifecycle",
+        k: "\u751F\u6DAF",
+        arc: "lifecycle:growth",
+        title: `${x}\u8FCE\u6765\u6210\u957F\u51B2\u523A\u7A97`,
+        a,
+        b: staff.doctor,
+        role: "\u751F\u6DAF\u8F6C\u6298",
+        payload: {},
+        actors: [a, staff.doctor],
+        lines: [
+          `\u6700\u8FD1\u51E0\u5802\u5BF9\u6297\u8BFE\u4E0B\u6765\uFF0C${x}\u7684\u8DD1\u52A8\u8282\u594F\u548C\u811A\u4E0B\u81EA\u4FE1\u8089\u773C\u53EF\u89C1\u5730\u8E7F\u4E86\u4E00\u622A\u2014\u2014\u6559\u7EC3\u7EC4\u89C9\u5F97\u4ED6\u6B63\u5904\u5728\u96BE\u5F97\u7684\u6210\u957F\u7A97\u53E3\u671F\u3002`,
+          `${x}\uFF1A\u201C\u6559\u7EC3\uFF0C\u6700\u8FD1\u8E22\u7740\u7279\u522B\u901A\u900F\uFF0C\u611F\u89C9\u6D51\u8EAB\u4F7F\u4E0D\u5B8C\u7684\u52B2\u3002\u60A8\u770B\u6211\u662F\u8D81\u70ED\u52A0\u7EC3\u51B2\u4E00\u628A\uFF0C\u8FD8\u662F\u7A33\u624E\u7A33\u6253\uFF1F\u201D`
+        ],
+        choices: [
+          { code: "push_growth", text: "\u8D81\u52BF\u52A0\u7EC3\u51B2\u523A\uFF08\u6210\u957F +35%\uFF0C\u4F53\u80FD \u22126%\uFF0C\u6709\u673A\u4F1A\u5EF6\u957F\u4E0A\u5347\u671F\uFF09" },
+          { code: "steady_base", text: "\u7A33\u6253\u57FA\u7840\u522B\u50AC\u719F\uFF08\u6210\u957F +18%\uFF0C\u5173\u7CFB +1\uFF09" },
+          { code: "polish_iq", text: "\u4FA7\u91CD\u7403\u5546\u4E0E\u6218\u672F\u7406\u89E3\uFF08\u6280\u672F/\u7CBE\u795E\u63D0\u5347\uFF0C\u53E3\u7891\xB7\u5B88\u4FE1 +1\uFF09" }
+        ]
+      });
+    }
+  }
+  return null;
 }
 function tryShortMoment(L, s2, day, staff) {
   if (L.seasonShorts >= 10 || day - L.lastShortDay < 8 || day < 4 || day > 114) return null;
@@ -5931,7 +6154,7 @@ function plans(s2) {
   }
   L.recruitGoal && !L.recruitGoal.fulfilled && out.push({ id: L.recruitGoal.eventId, tag: "\u5F15\u63F4\u627F\u8BFA", a: L.recruitGoal.askedBy, n: 0, name: `\u8865\u5F3A${L.recruitGoal.posLabel}`, final: !1, out: !1, message: `${L.recruitGoal.askedByName}\u5EFA\u8A00 \xB7 \u4F11\u8D5B\u671F\u7ED3\u675F\u524D\u987B\u7B7E\u4E0B\u6216\u9009\u4E2D 1 \u540D${L.recruitGoal.posLabel}`, starter: !1, held: !1, left: 0 });
   for (let [uid, fid] of Object.entries(L.outForMatch || {}))
-    !f || fid !== f.id || out.push({ id: 0, tag: "\u4EBA\u5458\u5B89\u6392", a: uid, n: shirtOf2(s2, s2.club, uid) || 0, name: nameOf2(uid), final: !1, out: !0, message: "\u5A5A\u793C\u8BF7\u5047\uFF0C\u7F3A\u5E2D\u672C\u573A", starter: !1, held: !0, left: 0 });
+    !f || fid !== f.id || out.push({ id: 0, tag: "\u4EBA\u5458\u5B89\u6392", a: uid, n: shirtOf2(s2, s2.club, uid) || 0, name: nameOf2(uid), final: !1, out: !0, message: L.outReason?.[uid] || "\u5A5A\u793C\u8BF7\u5047\uFF0C\u7F3A\u5E2D\u672C\u573A", starter: !1, held: !0, left: 0 });
   return out;
 }
 function validateLife(s2) {
@@ -6253,7 +6476,7 @@ function request(s2, action, id2, points = 0, out = "") {
 // src/game/competition/life-view.js
 var clock = (e) => dateLabel({ season: e.year }, e.day), nameOf = (L, id2, fallback) => esc(fallback || L?.people?.[id2]?.name || id2 || "");
 function accentOf(e, isStage = !1) {
-  return isStage || !e?.choices?.length ? "lime" : e.k === "\u5151\u73B0" || /冲突|风波|摩擦|摊牌/.test(e.role || "") || /broken|clash/.test(e.arc || "") ? "coral" : e.k === "\u7EED\u7EA6" || e.kind === "jianghu" || /合同|董事|请假|婚/.test(e.role || "") ? "gold" : "lime";
+  return isStage || !e?.choices?.length || e.arc === "lifecycle:growth" ? "lime" : e.arc === "lifecycle:early_decline" || e.arc === "lifecycle:aged_twilight" ? "gold" : e.k === "\u5151\u73B0" || /冲突|风波|摩擦|摊牌/.test(e.role || "") || /broken|clash/.test(e.arc || "") ? "coral" : e.k === "\u7EED\u7EA6" || e.kind === "jianghu" || /合同|董事|请假|婚/.test(e.role || "") ? "gold" : "lime";
 }
 function effects(L, e) {
   let relHtml = (e.effects || []).map((v) => {
@@ -6897,8 +7120,8 @@ function shortlistBtn(s2, id2) {
 }
 function xpBarHtml(s2, p, clubId) {
   if (!p || p.job !== "player") return "";
-  let xp = playerXp(p), maxB = maxSeasonBreaks(s2, p, clubId ?? -1), usedB = seasonBreaksUsed(s2, p), capped = usedB >= maxB, hot = !capped && xp >= 80, capNote = maxB === 2 ? "\u226421\u5C81\u65B0\u79C0 / \u2605\u91CD\u70B9\u57F9\u517B \u4E0A\u9650 2 \u6B21" : "\u5E38\u89C4\u7403\u5458\u5355\u5B63\u4E0A\u9650 1 \u6B21";
-  return '<div class="xp-box"><div class="xp-head"><span>' + (capped ? "\u672C\u5B63\u7A81\u7834\u989D\u5EA6\u5DF2\u6EE1\uFF08" + usedB + "/" + maxB + "\uFF09\uFF0C\u4E0B\u5B63\u7EE7\u7EED\u51B2\u523A" : "\u5B9E\u6218\u6210\u957F\u7A81\u7834\u8FDB\u5EA6 <b>" + xp + "%</b>" + (hot ? " \xB7 \u4E34\u8FD1\u7A81\u7834\uFF01" : "")) + "</span><small>\u672C\u5B63\u7A81\u7834 " + usedB + " / " + maxB + " \u6B21\uFF08" + capNote + '\uFF09</small></div><div class="xp-track"><div class="xp-fill' + (capped ? " capped" : hot ? " hot" : "") + '" style="width:' + (capped ? 100 : xp) + '%"></div></div></div>';
+  let xp = playerXp(p), maxB = maxSeasonBreaks(s2, p, clubId ?? -1), usedB = seasonBreaksUsed(s2, p), capped = usedB >= maxB, hot = !capped && xp >= 80, capNote = clubId === s2.club && !!s2.focusTraining?.[p.id] ? "\u2605\u91CD\u70B9\u57F9\u517B \xB7 \u672C\u5B63\u4E0A\u9650 2 \u6B21" : isInGrowthPhase(s2, p) ? "\u6210\u957F\u671F \xB7 \u672C\u5B63\u4E0A\u9650 2 \u6B21" : "\u5E38\u89C4\u4E0A\u9650 1 \u6B21", lcTag = p.lc?.tag ? '<span class="lc-tag">' + esc(p.lc.tag) + "</span>" : "";
+  return '<div class="xp-box"><div class="xp-head"><span>' + (capped ? "\u672C\u5B63\u7A81\u7834\u989D\u5EA6\u5DF2\u6EE1\uFF08" + usedB + "/" + maxB + "\uFF09\uFF0C\u4E0B\u5B63\u7EE7\u7EED\u51B2\u523A" : "\u5B9E\u6218\u6210\u957F\u7A81\u7834\u8FDB\u5EA6 <b>" + xp + "%</b>" + (hot ? " \xB7 \u4E34\u8FD1\u7A81\u7834\uFF01" : "")) + lcTag + "</span><small>\u672C\u5B63\u7A81\u7834 " + usedB + " / " + maxB + " \u6B21\uFF08" + capNote + '\uFF09</small></div><div class="xp-track"><div class="xp-fill' + (capped ? " capped" : hot ? " hot" : "") + '" style="width:' + (capped ? 100 : xp) + '%"></div></div></div>';
 }
 var prefsBlock = (p) => p?.preferences ? "<details><summary>\u4E2A\u4EBA\u504F\u597D\uFF088 \u9879\uFF09</summary>" + Object.entries(p.preferences).map(([, val], i) => "<p>" + PREF_LABELS[i] + "\u3000" + (val > 0 ? "+" : "") + val + "</p>").join("") + "</details>" : "";
 function honourPillsHtml(p) {
@@ -7238,7 +7461,13 @@ function validateDirector(s2) {
     assert(validID(id2) && w.people[id2]?.job === "player" && !all.has(id2) && w.contracts[id2]?.club === null, "\u5019\u9009\u4EBA"), all.add(id2);
   for (let uid of all) {
     let p = w.people[uid];
-    assert(p.attributes?.length === 12 && p.attributes.every((x) => int(x, 1, 10)) && p.preferences && p.tendency && list2(p.portrait) && int(p.aim, 0, 4) && list2(p.life) && typeof p.name == "string" && typeof p.born == "string", "\u7403\u5458\u8D44\u6599"), assert(p.special == null || [3, 4, 5, 6, 7, 8, 10, 11].includes(p.special), "\u6280\u80FD"), assert(p.xp == null || int(p.xp, 0, 99), "\u6210\u957F\u8FDB\u5EA6"), assert(p.breakCount == null || int(p.breakCount, 0, 3), "\u7A81\u7834\u6B21\u6570");
+    if (assert(p.attributes?.length === 12 && p.attributes.every((x) => int(x, 1, 10)) && p.preferences && p.tendency && list2(p.portrait) && int(p.aim, 0, 4) && list2(p.life) && typeof p.name == "string" && typeof p.born == "string", "\u7403\u5458\u8D44\u6599"), assert(p.special == null || [3, 4, 5, 6, 7, 8, 10, 11].includes(p.special), "\u6280\u80FD"), assert(p.xp == null || int(p.xp, 0, 99), "\u6210\u957F\u8FDB\u5EA6"), assert(p.breakCount == null || int(p.breakCount, 0, 3), "\u7A81\u7834\u6B21\u6570"), assert(p.lcSeed == null || int(p.lcSeed, 0, 999), "\u5468\u671F\u79CD\u5B50"), p.lc != null) {
+      assert(typeof p.lc == "object" && !Array.isArray(p.lc), "\u5468\u671F\u72B6\u6001");
+      for (let k of ["gBonus", "dBonus", "rBonus"]) assert(p.lc[k] == null || int(p.lc[k], -3, 3), "\u5468\u671F\u4FEE\u6B63");
+      for (let k of ["gEv", "dEv", "aEv"]) assert(p.lc[k] == null || int(p.lc[k], 0, 1), "\u5468\u671F\u4E8B\u4EF6");
+      for (let k of ["shieldYear", "halfShieldYear", "riskYear"]) assert(p.lc[k] == null || int(p.lc[k], 1, 999), "\u5468\u671F\u5E74\u4EFD");
+      assert(p.lc.tag == null || typeof p.lc.tag == "string" && p.lc.tag.length <= 24 && !/[<>]/.test(p.lc.tag), "\u5468\u671F\u6807\u7B7E");
+    }
   }
   for (let t of w.clubs)
     assert(t.cohesion == null || int(t.cohesion, 0, 100), "\u7403\u961F\u78E8\u5408");
@@ -10863,7 +11092,7 @@ function shortTraitTags(tr) {
 }
 function contextBadgesHtml(s2, uid, w, covers) {
   let ctx = careerPlayerContext(s2, uid), out = [], banned = w ? banById(s2, w.kind, uid) : 0;
-  if (!!s2.life?.people?.[uid]?.out ? out.push('<span class="ctx-b bad">\u8BF7\u5047</span>') : banned && out.push('<span class="ctx-b bad">\u505C' + banned + "</span>"), covers.includes(uid) && out.push('<span class="ctx-b youth">\u9752\u8C03</span>'), ctx.promise === "benched_final" ? out.push('<span class="ctx-b urgent">\u672B\u9650!</span>') : ctx.promise === "active" ? out.push('<span class="ctx-b gold">\u6709\u7EA6</span>') : ctx.promise === "rest" && out.push('<span class="ctx-b rest">\u8F6E\u4F11</span>'), ctx.formerClub && out.push('<span class="ctx-b sky">\u65E7\u4E3B</span>'), ctx.focus && out.push('<span class="ctx-b focus">\u2605\u57F9\u517B</span>'), s2.world.clubs[s2.club].shirts.includes(uid)) {
+  if (!!s2.life?.people?.[uid]?.out ? out.push('<span class="ctx-b ' + (/轮休/.test(s2.life?.outReason?.[uid] || "") ? 'rest">\u8F6E\u4F11' : 'bad">\u8BF7\u5047') + "</span>") : banned && out.push('<span class="ctx-b bad">\u505C' + banned + "</span>"), covers.includes(uid) && out.push('<span class="ctx-b youth">\u9752\u8C03</span>'), ctx.promise === "benched_final" ? out.push('<span class="ctx-b urgent">\u672B\u9650!</span>') : ctx.promise === "active" ? out.push('<span class="ctx-b gold">\u6709\u7EA6</span>') : ctx.promise === "rest" && out.push('<span class="ctx-b rest">\u8F6E\u4F11</span>'), ctx.formerClub && out.push('<span class="ctx-b sky">\u65E7\u4E3B</span>'), ctx.focus && out.push('<span class="ctx-b focus">\u2605\u57F9\u517B</span>'), s2.world.clubs[s2.club].shirts.includes(uid)) {
     let pl = s2.world.people[uid], xp = playerXp(pl);
     xp >= 80 && seasonBreaksUsed(s2, pl) < maxSeasonBreaks(s2, pl, s2.club) && out.push('<span class="ctx-b xp-hot" title="\u5B9E\u6218\u6210\u957F ' + xp + '%\uFF0C\u4E34\u8FD1\u7A81\u7834">\u2191' + xp + "%</span>");
   }
@@ -11010,7 +11239,7 @@ function skillLabels(p) {
 }
 function team(s2, pick3) {
   let t = s2.world.clubs[s2.club], w = currentWeek(s2), people = s2.world.people, uid = t.shirts.includes(pick3) ? pick3 : t.shirts[0], p = people[uid], curNum = shirtOf2(s2, s2.club, uid), focusMap = s2.focusTraining || {}, focusCount = Object.keys(focusMap).length, activeStarters = (w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round ? s2.matchday.starters : s2.plan.starters) || [], rows = [...t.shirts].sort((a, b) => (shirtOf2(s2, s2.club, a) || 99) - (shirtOf2(s2, s2.club, b) || 99)).map((id2) => {
-    let n = shirtOf2(s2, s2.club, id2), a = people[id2], stats2 = s2.stats[id2], banCount = w ? banById(s2, w.kind, id2) : 0, ct = s2.world.contracts[id2], ctBadge = ct?.leaveAtEnd ? '<span class="contract-badge leave">\u5B63\u672B\u79BB\u961F</span>' : ct?.until <= s2.season ? '<span class="contract-badge exp">\u5408\u540C\u5E74</span>' : "", focusBadge = focusMap[id2] ? '<span class="contract-badge focus">\u57F9\u517B</span>' : "", roleLabel = s2.life?.people?.[id2]?.out ? "\u8BF7\u5047" : banCount ? "\u505C " + banCount : activeStarters.includes(id2) ? "\u9996\u53D1" : "\u66FF\u8865", xp = playerXp(a), usedB = seasonBreaksUsed(s2, a), maxB = maxSeasonBreaks(s2, a, s2.club), xpCell = usedB >= maxB ? '<span class="xp-cell capped">\u5DF2\u6EE1 ' + usedB + "/" + maxB + "</span>" : '<span class="xp-cell' + (xp >= 80 ? " hot" : "") + '">' + xp + "%" + (usedB ? " \xB7 \u5DF2" + usedB : "") + "</span>";
+    let n = shirtOf2(s2, s2.club, id2), a = people[id2], stats2 = s2.stats[id2], banCount = w ? banById(s2, w.kind, id2) : 0, ct = s2.world.contracts[id2], ctBadge = ct?.leaveAtEnd ? '<span class="contract-badge leave">\u5B63\u672B\u79BB\u961F</span>' : ct?.until <= s2.season ? '<span class="contract-badge exp">\u5408\u540C\u5E74</span>' : "", focusBadge = focusMap[id2] ? '<span class="contract-badge focus">\u57F9\u517B</span>' : "", roleLabel = s2.life?.people?.[id2]?.out ? /轮休/.test(s2.life?.outReason?.[id2] || "") ? "\u8F6E\u4F11" : "\u8BF7\u5047" : banCount ? "\u505C " + banCount : activeStarters.includes(id2) ? "\u9996\u53D1" : "\u66FF\u8865", xp = playerXp(a), usedB = seasonBreaksUsed(s2, a), maxB = maxSeasonBreaks(s2, a, s2.club), xpCell = usedB >= maxB ? '<span class="xp-cell capped">\u5DF2\u6EE1 ' + usedB + "/" + maxB + "</span>" : '<span class="xp-cell' + (xp >= 80 ? " hot" : "") + '">' + xp + "%" + (usedB ? " \xB7 \u5DF2" + usedB : "") + "</span>";
     return row([n, btn("player/" + id2, esc(a.name), "link") + focusBadge + ctBadge, esc(a.primaryPos), age(a, s2.season), Math.round(availableEnergyById(s2, w, id2)) + "%", xpCell, roleLabel, stats2?.games || 0, stats2?.goals || 0, stats2?.assists || 0], id2 === uid);
   }), ownerByNum = new Map(t.shirts.map((id2) => [shirtOf2(s2, s2.club, id2), id2])), numOpts = Object.fromEntries(Array.from({ length: 99 }, (_, i) => {
     let n = i + 1, holder = ownerByNum.get(n);
