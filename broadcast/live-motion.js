@@ -203,6 +203,47 @@ function spaceRuns(c){
  }
 }
 
+// Parameterize running by distance. A clock boundary is not a physical stop.
+// The previous exit velocity follows the same player through a tactical reset.
+function strideRuns(c,prev){
+ if(c.prep)return;
+ for(const id of c.ids){
+  if(keeper(id)||c.strike&&id===c.carrier||c.block===id||c.save===id||c.a.aerialWinner===id)continue;
+  const path=c.paths[id],before=!c.hard&&prev&&!prev.prep&&!prev.goal&&prev.paths[id];
+  const arc=[0];for(let j=1;j<=size;j++)arc.push(arc.at(-1)+d(path[j-1],path[j]));
+  const len=arc[size],dist=d(path[0],path[size]);
+  if(len<.35)continue;
+  const point=s=>{
+   const k=arc.findIndex(x=>x>=s);
+   return k<1?path[k<0?size:0]:line(path[k-1],path[k],(s-arc[k-1])/max(.00001,arc[k]-arc[k-1]))
+  };
+  const from=path[0],p=before&&before[size-3],target=point(min(1.8,len));
+  const entering=p?d(from,p)*8/prev.span:0;
+  const turn=entering>.25?wrap(aim(p,from)-aim(from,target)):0;
+  const coasting=entering>.6&&abs(turn)<2.18;
+  const onBall=c.carrier===id&&c.run;
+  const reaction=coasting?0:min(.28,(onBall?.048:.04+((id*17)%19)*.007)/c.span);
+  const speed=len/c.span;
+  const entry=coasting?clamp(entering/max(.5,speed),.52,1.32):.19;
+  const change=coasting?min(.95,entering*.14):0;
+  const blend=clamp((len-1.28*dist)/max(.75,len*.38),0,.82);
+  const build=[from];
+  for(let j=1;j<size;j++){
+   const u=clamp((j/size-reaction)/(1-reaction));
+   const q=u+(entry-1)*u*(1-u)**3;
+   const base=line(point(q*len),line(from,path[size],q),blend);
+   if(coasting){
+    const prior=aim(p,from),next=aim(from,target);
+    const gain=change*(1-Math.exp(-u*c.span/.14))*(1-smooth(u));
+    base[0]+=(sin(prior)-sin(next))*gain;
+    base[1]+=(cos(prior)-cos(next))*gain
+   }
+   build.push(base)
+  }
+  build.push(path[size]);c.paths[id]=build
+ }
+}
+
 function velocityControl(row){
  // Each knot has one time for the ball and every player. Redistribute small
  // pauses to absorb discontinuities. Preserve endpoints and achievable runs.
@@ -606,7 +647,7 @@ export function createLive(data){
  let previous=null;
  for(const [j,c] of rows.entries()){
   c.grounded=rows[j+1]?.race;
-  Object.assign(names,c.a.squad);anchorRuns(c,previous);velocityControl(c);spaceRuns(c);
+  Object.assign(names,c.a.squad);anchorRuns(c,previous);strideRuns(c,previous);velocityControl(c);spaceRuns(c);
   contacts(c,previous);
   previous=c
  }
