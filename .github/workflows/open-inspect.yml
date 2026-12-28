@@ -1,0 +1,25 @@
+name: Audit active challenge accounting
+on:
+  push:
+    branches: ['demo/open-play']
+    paths: ['.github/workflows/open-inspect.yml']
+permissions:
+  contents: read
+jobs:
+  simulation:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - run: git grep -nE 'scriptedResponse|v437TackleRound|tackleAllowance' -- src/game | cut -c 1-360
