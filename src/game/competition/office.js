@@ -8,7 +8,7 @@ import {CLUBS,table,currentWeek,label,banById,availableEnergyById,cupWinner} fro
 import {age,isKeeper,shirtOf} from './world.js';
 import {rating,MAX_FOCUS_SLOTS,FOCUS_COST} from './talent.js';
 import {dateLabel,matchDay,mine,waiting,wages,SPONSORS} from './calendar.js';
-import {budget} from './deals.js';
+import {budget,marketOpen} from './deals.js';
 import {repLabels} from './jianghu.js';
 import {powerRank} from './honours.js';
 import {PLAYER_DATA} from '../data/player-data.js';
@@ -18,7 +18,17 @@ import {RELEASE} from '../release.js';
 import {esc,money,mark,opts,select,btn,card,grid,row,orders,lanes} from './club-dialog.js';
 import {clubIdentityCard,renderLineupBoard,renderMatchdayWarRoom} from './prematch.js';
 export {esc,paintHeads,inspectPlayer};
-const navs={home:'办公室',journal:'执教手记',mail:'收件箱',team:'球队',tactics:'战术',market:'引援',board:'董事会',draft:'选秀',calendar:'日历',league:'赛事',news:'足坛',boss:'江湖谱',save:'存档'};
+export const NAV_GROUPS=[
+ {key:'home',label:'办公室',subs:[['home','办公室']]},
+ {key:'team',label:'阵容与战术',subs:[['team','一线队与青训'],['tactics','战术与阵型']]},
+ {key:'market',label:'转会与俱乐部',subs:[['market','引援市场'],['board','董事会与职员'],['draft','选秀与青训池']]},
+ {key:'calendar',label:'赛程与榜单',subs:[['calendar','赛季日历'],['league','积分与杯赛']]},
+ {key:'boss',label:'足坛江湖',subs:[['boss','江湖谱'],['news','足坛动态']]},
+ {key:'mail',label:'收件箱',subs:[['mail','收件箱'],['journal','执教手记']]},
+];
+const ALL_TABS=new Set([...NAV_GROUPS.flatMap(g=>g.subs.map(([k])=>k)),'save']);
+const groupOf=t=>NAV_GROUPS.find(g=>g.subs.some(([k])=>k===t))||null;
+const saveIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
 const logo='<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>足球战术教练<small>职业生涯　/　'+RELEASE.gameVersion.replace(/^v/i,'')+'</small></div></div>';
 function recover(){
  const backup=checkpoint();
@@ -227,19 +237,34 @@ function league(s){
  card('赛制说明','<p>联赛主客场各交手一次。胜 3 分，平 1 分。依次比较积分、净胜球、进球、同分队之间的积分、净胜球、进球、总胜场、固定编号。杯赛打平直接点球。</p><p>联赛累计五场领黄停下一场联赛。红牌停下一场同项赛事，轮空不抵停赛。体能每天恢复 7.5。年度最佳教练取前三名中较开季实力排名提升最多者，提升相同时取联赛名次较高者。</p>');
 }
 export function office(s,tab,slot,pick,state){
+ if(!ALL_TABS.has(tab))tab='home';
  const me=s.world.people[s.world.managerId],t=s.world.clubs[s.club];
  const cw=currentWeek(s);
+ if(s.draft.active&&tab!=='save')tab='draft';
  const warRoomActive=tab==='home'&&Boolean(cw&&mine(s,cw)&&!waiting(s)&&s.prepared===cw.kind+'-'+cw.round);
  const main=()=>({journal:()=>lifeLog(s),draft:()=>draftView(s,state),board:()=>board(s),market:()=>marketView(s,state),news:()=>logView(s,state),home:()=>home(s,state),team:()=>team(s,pick),mail:()=>card('收件箱',mail(s,false)),tactics:()=>tactics(s,state),calendar:()=>calendar(s),league:()=>league(s),boss:()=>honours(s,state),save:()=>'<div class="slots">'+files(true)+'</div>'+recover()+card('演算设置','<p>进入比赛日后，空闲时提前演算其他球队的比赛。不会替你踢本队比赛，点击完成本轮后才保存结果。若设备发热或比赛不流畅，可随时回到这里关闭。</p>'+btn('parallel',s.world.parallel?'同步演算 · 已开':'同步演算 · 已关'))+card('本机存档','<p>每场赛果和管理决定自动保存。比赛中退出会回到赛前。导入前可先导出当前进度。</p><div class="actions">'+btn('copy','另存到空档')+btn('menu','返回主菜单')+'</div>')})[tab]();
- if(s.draft.active&&tab!=='save')tab='draft';
  const unread=s.inbox.filter(m=>!m.read||m.choices&&!m.answer).length;
+ const openWin=!s.draft.active&&marketOpen(s);
+ const watchedN=(s.draftWatch||[]).length;
+ const activeGroup=groupOf(tab);
  const hideHeaderAction=(tab==='draft'&&s.draft.active)||(tab==='home'&&!cw&&s.offseason?.status==='offers')||warRoomActive;
  const pop=popup(s);
- return '<div class="shell"><aside>'+logo+'<nav>'+Object.entries(navs).filter(([k])=>!s.draft.active||k==='draft'||k==='save').map(([key,label])=>{
-  const n=key==='mail'?unread:0;
-  return btn('go/'+key,label+(n?' <em>'+n+'</em>':''),tab===key?'chosen':'');
- }).join('')+'</nav><a href="./index.html">友谊赛 ↗</a><small>存档 0'+slot+' · 自动保存</small></aside>'+
+ const navHtml=s.draft.active
+  ?btn('go/draft','新秀大会',tab==='draft'?'chosen':'')
+  :NAV_GROUPS.map(g=>{
+    const badge=g.key==='mail'&&unread?' <em>'+unread+'</em>':g.key==='market'&&openWin?' <em class="open-tag">开窗</em>':'';
+    return btn('go/'+g.key,g.label+badge,activeGroup?.key===g.key?'chosen':'');
+   }).join('');
+ const subTabsHtml=!s.draft.active&&activeGroup&&activeGroup.subs.length>1
+  ?'<div class="sub-tabs" role="tablist" aria-label="'+esc(activeGroup.label)+'">'+activeGroup.subs.map(([k,lbl])=>{
+    const pill=k==='market'&&openWin?' <em class="sub-pill open">开窗</em>':k==='draft'&&watchedN?' <em class="sub-pill">'+watchedN+'</em>':k==='mail'&&unread?' <em class="sub-pill warn">'+unread+'</em>':'';
+    return btn('go/'+k,lbl+pill,tab===k?'sub-tab active':'sub-tab');
+   }).join('')+'</div>'
+  :'';
+ const heading=warRoomActive?'办公室 · 战前备战':tab==='save'?'存档与演算设置':s.draft.active?'新秀大会':activeGroup.label;
+ const footHtml='<div class="aside-foot"><button type="button" class="aside-save'+(tab==='save'?' chosen':'')+'" data-do="go/save">'+saveIcon+'<span><b>存档 0'+slot+'</b><small>自动保存 · 切换/导出</small></span></button><a class="aside-exh" href="./index.html">友谊赛 ↗</a></div>';
+ return '<div class="shell"><aside>'+logo+'<nav class="main-nav">'+navHtml+'</nav>'+footHtml+'</aside>'+
  '<main><header><div class="club">'+mark(s.club,'sm')+'<div><b>'+esc(t.name)+'</b><small>'+esc(me.name)+' · 第 '+s.season+' 赛季</small></div></div><div class="actions"><div class="date">'+dateLabel(s)+'</div>'+(hideHeaderAction?'':nextAction(s))+'</div></header>'+alertBar(s)+
- '<div class="line title"><h2>'+(warRoomActive?'办公室 · 战前备战':navs[tab])+'</h2>'+'</div>'+
+ '<div class="line title"><h2>'+heading+'</h2>'+subTabsHtml+'</div>'+
  '<div id="body">'+main()+'</div></main><dialog id="player-info" aria-label="球员履历"></dialog></div>'+pop+(pop?'':ceremonyModal(s));
 }

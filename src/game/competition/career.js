@@ -11,7 +11,7 @@ import {toggleShortlist,defaultOutForTarget} from './progression.js';
 import {solve,takeWarm,warm,cancelWarm,warmBusy} from './fast.js';
 const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0,jianghuTab:'all',swapPick:''});
 let view=blank();
-import {CLUBS,currentWeek,createSeason,table,recordResult,cupWinner} from './season.js';
+import {CLUBS,currentWeek,createSeason,table,recordResult,cupWinner,MIGRATED_SAVE} from './season.js';
 import {advanceDate,waiting,answer,mine,syncMatchday,banById} from './calendar.js';
 import {setShirtNumber,seeded,isKeeper} from './world.js';
 import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture,storagePrefix} from './save.js';
@@ -40,6 +40,7 @@ function render(){
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
  select(n);slot=n;view=blank();s=value;formSlot=0;tab='home';pick=s.world.clubs[s.club].shirts[0];render();
+ if(value[MIGRATED_SAVE])tell('已为旧版本存档自动补全江湖、成长与周期数据（原进度完全保留）',true);
 }
 function editingMatchday(live){
  const w=currentWeek(live);
@@ -57,7 +58,9 @@ function free(){
 async function write(n,value){
  const raw=rawSave(n);
  if(raw&&!confirm('将覆盖存档 0'+n+'。可读的旧进度将成为唯一的回退点，确认覆盖？'))return;
+ const migrated=Boolean(value?.[MIGRATED_SAVE]);
  await install(n,value,raw);load(n);
+ if(migrated)tell('导入成功：已自动兼容并补全 V7.6 江湖、成长与周期数据',true);
 }
 async function run(fn){
  if(busy)return;

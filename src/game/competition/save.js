@@ -24,6 +24,8 @@ function validLineup(s,plan,allowCover=false){
  return plan.starters.every((uid,i)=>typeof uid==='string'&&allowed.has(uid)&&isKeeper(s.world.people[uid])===(i===0));
 }
 export function verify(s){
+ if(s?.schema===6&&s?.career63&&(!s.world?.clubs?.[0]?.numbers||typeof s.plan?.starters?.[0]==='number'))
+  throw Error('检测到早期 V6.7 存档（球衣号码分离前版本），暂无法直接导入；请使用 V6.8 及以上存档，或新建生涯');
  if(!s||![1,6].includes(s.schema)||!Number.isInteger(s.club)||!CLUBS[s.club]||!Number.isInteger(s.season)||s.season<1||
   !Array.isArray(s.history)||!Array.isArray(s.weeks)||s.weeks.length!==22||!s.discipline||
   !validLineup(s,s.plan,false)||(s.matchday&&!validLineup(s,s.matchday,true)))

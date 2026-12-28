@@ -11,8 +11,10 @@ import {archive,enterStats} from './reports.js';
 import {initCoach,remember,powerRank,coachOfYear} from './honours.js';
 import {squadStrength} from './roster.js';
 import {createSeasonSchedule} from './schedule.js';
-import {retireDisplacedCoach,pickNewHeadCoach,updateClubMatchRecords,settleSeasonHonours} from './legends.js';
-import {settleMatchProgression,pruneShortlist} from './progression.js';
+import {retireDisplacedCoach,pickNewHeadCoach,updateClubMatchRecords,settleSeasonHonours,ensureJianghuWorld} from './legends.js';
+import {settleMatchProgression,pruneShortlist,COHESION_INIT} from './progression.js';
+import {hash} from './talent.js';
+import {ensureJianghu} from './jianghu.js';
 
 import {CLUB_PERSONAS,selectXIForFormation} from './club-personas.js';
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
@@ -226,7 +228,47 @@ function closeCup(s){
  if(table(s)[0].club===s.club)remember(s,'double','同一赛季赢得联赛和杯赛');
 }
 
+export const MIGRATED_SAVE=Symbol('migratedSave');
+export function migrateCareerSave(s){
+ if(!s?.career63||!s?.world||!Array.isArray(s.world.clubs)||s.world.clubs.length!==10)return false;
+ const w=s.world;
+ let touched=false;
+ if(!w.figuresSeeded||!Array.isArray(w.pundits)||!Array.isArray(w.staffPool)||!Array.isArray(w.coachPool))touched=true;
+ if(s.shortlist==null){s.shortlist=[];touched=true}
+ if(s.growthAlerts==null){s.growthAlerts=[];touched=true}
+ if(s.focusTraining==null){s.focusTraining={};touched=true}
+ if(s.buzz==null){s.buzz=[];touched=true}
+ if(s.buzzSeq==null){s.buzzSeq=0;touched=true}
+ if(s.ceremonies==null){s.ceremonies=[];touched=true}
+ if(s.lastGrowth===undefined){s.lastGrowth=null;touched=true}
+ for(const t of w.clubs){
+  if(t.cohesion==null){t.cohesion=COHESION_INIT;touched=true}
+  if(t.fanHeat==null){t.fanHeat=60;touched=true}
+  if(t.boardFactor==null){t.boardFactor=100;touched=true}
+  if(t.pool==null){t.pool=t.budget||0;touched=true}
+  if(t.wageBill==null){t.wageBill=0;touched=true}
+  if(!t.records||!Array.isArray(t.legends))touched=true;
+  if(!Number.isInteger(t.lastFormation)){
+   t.lastFormation=t.id===s.club?(s.plan?.formation??0):(w.people[t.boss]?.profile?.preferredFormation??t.persona?.formation??0);
+   touched=true;
+  }
+  if(!Array.isArray(t.lastStarters)||t.lastStarters.length<8){
+   t.lastStarters=t.id===s.club&&Array.isArray(s.plan?.starters)?[...s.plan.starters]:selectXIForFormation(w,t.id,t.lastFormation);
+   touched=true;
+  }
+ }
+ for(const p of Object.values(w.people||{})){
+  if(!p||p.job!=='player')continue;
+  if(p.xp==null){p.xp=0;touched=true}
+  if(p.lcSeed==null){p.lcSeed=hash('lc/'+p.id+'/'+(w.seed||1))%1000;touched=true}
+ }
+ ensureJianghuWorld(s);
+ if(s.life?.v===2)ensureJianghu(s);
+ if(touched)s[MIGRATED_SAVE]=true;
+ return touched;
+}
 export function ensureCareer(s){
  if(!s?.career63)throw Error('请使用 V6.3 的生涯存档。旧生涯可在原版继续，进度不会被覆盖。');
+ migrateCareerSave(s);
  return s;
 }
