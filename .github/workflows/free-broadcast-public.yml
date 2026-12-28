@@ -1,7 +1,7 @@
-name: Hosted continuous match test
+name: Public open-play and previous previews
 on:
   push:
-    branches: ['demo/free-flow']
+    branches: ['demo/open-play']
     paths: ['.github/workflows/free-broadcast-public.yml']
 permissions:
   contents: read
@@ -25,30 +25,36 @@ jobs:
         with:
           persist-credentials: false
           path: validated
-          ref: 9b18799d816a193a72691bb00626353ef7b0258f
+          ref: cba34d31068d8c7aaba64b6a288a40c49644958d
           sparse-checkout: |
-            arena-flow
+            arena-open
       - name: Check live match records and replay frames
         run: |
           set -eu
           npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 three@0.180.0 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/qa/node_modules" node_modules
-          export LIVE_URL=https://7ygv6521.github.io/footballgamehuihe/arena-flow/
+          export LIVE_URL=https://7ygv6521.github.io/footballgamehuihe/arena-open/
           for n in $(seq 1 20); do
             if curl --max-time 20 -fsSL "$LIVE_URL" -o site.html && cmp site.html broadcast/live.html; then break; fi
             sleep 10
           done
           cmp site.html broadcast/live.html
-          test "$(find validated/arena-flow -name 'match*.json' | wc -l)" -eq 4
-          for name in validated/arena-flow/{live.js,index.html,font.css,match*.json}; do
+          test "$(find validated/arena-open -name 'match*.json' | wc -l)" -eq 4
+          for name in validated/arena-open/{live.js,index.html,font.css,match*.json}; do
             curl --retry 3 -fsSL "$LIVE_URL$(basename "$name")" -o current.json
             cmp current.json "$name"
           done
-          for old in arena-live arena-continuous; do
+          for old in arena-flow arena-live arena-continuous; do
             curl --retry 3 -fsSL "https://7ygv6521.github.io/footballgamehuihe/$old/" -o old.html
             test -s old.html
+            case "$old" in
+              arena-flow) expected=fb0be3982fca20e685ccbb1818d1b7067aa9880e ;;
+              arena-live) expected=91da100152924f4fbf4fe52d5943908a5d8307d9 ;;
+              arena-continuous) expected=70eb945f6e8a8169e18035bf9977ed1b953d96e6 ;;
+            esac
+            test "$(git hash-object old.html)" = "$expected"
             echo PRIOR "$old" $(git hash-object old.html)
           done
-          node broadcast/live-skeleton.mjs validated/arena-flow/match*.json
+          node broadcast/live-skeleton.mjs validated/arena-open/match*.json
           node broadcast/check-live.mjs
-# production1
+# openHost
