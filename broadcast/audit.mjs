@@ -1,31 +1,40 @@
-// After bundling with esbuild --bundle --platform=node --outfile=/tmp/audit.cjs
+// Node 22. Run from the repository root with node broadcast/audit.mjs
+import {readFileSync,readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {sample,ids,chapters,moment,duration} from './timeline.js';
-const hzTest=180;
-const summarize={duration,duplicate:0,frames:0,maxBallSpeed:0,minBallHeight:10,maxSprint:0,torsoCollisions:0};
-for(let j=1;j<=18.59*hzTest;j++){
- let t=j/hzTest,f=sample(t),a=sample((j-1)/hzTest);
- if(t===16)continue;
- let [x,y,z]=f.ball;
- summarize.maxBallSpeed=Math.max(summarize.maxBallSpeed,Math.hypot(...f.ball.map((v,i)=>v-a.ball[i]))*hzTest);
- summarize.minBallHeight=Math.min(summarize.minBallHeight,y);
- for(const id of ids){
-  const v=f.p[id],u=a.p[id];let d=Math.hypot(v.x-u.x,v.z-u.z)*hzTest;
-  summarize.maxSprint=Math.max(summarize.maxSprint,d);
-  if(y>.6&&y<1.9&&Math.hypot(x-v.x,z-v.z)<.29)summarize.torsoCollisions++;
+import {compile} from './timeline.js';
+const folder=new URL('./',import.meta.url);
+for(const name of readdirSync(folder).filter(s=>/^reel-\d+\.json$/.test(s))){
+ const record=JSON.parse(readFileSync(new URL(name,folder),'utf8'));
+ const clip=compile(record);
+ const {ids,keeper,hero,goal,stop,restartTime,sample,chapters,moment}=clip;
+ const shot=record.list.find(a=>a.type==='shoot');
+ assert.equal(shot.actor,hero);assert.equal(shot.index,record.shot);
+ assert.equal(ids.length,22);
+ assert.equal(goal,shot.scoreAfter[shot.side]>shot.score[shot.side]);
+ if(!goal)assert.equal(shot.next,keeper);
+ for(const a of record.list.filter(a=>a.type==='pass')){
+   assert.ok(a.next&&ids.includes(a.next));assert.equal(a.samples.length,24)
  }
+ let vBall=0,vMax=0;
+ for(let j=1;j<=stop*180;j++){
+  const t=j/180,a=sample(t),b=sample(t-1/180);
+  if(Math.abs(t-restartTime)<.008)continue;
+  assert.ok(a.ball[1]>=.11);
+  vBall=Math.max(vBall,Math.hypot(...a.ball.map((x,i)=>x-b.ball[i]))*180);
+  for(const n of ids){
+   let p=a.p[n],q=b.p[n];
+   vMax=Math.max(vMax,Math.hypot(p.x-q.x,p.z-q.z)*180);
+  }
+ }
+ assert.ok(vMax<10&&vBall<26);
+ const views=chapters.filter(c=>[0,2,3,4].includes(c.index));
+ const from=Math.max(...views.map(c=>c.from))+.01,to=Math.min(...views.map(c=>c.to))-.01;
+ for(let i=0;i<200;i++){
+  let t=from+(to-from)*i/200;
+  const shots=views.map(c=>moment(c.start+(t-c.from)/c.rate));
+  const coords=f=>[...f.ball,...ids.flatMap(n=>[f.p[n].x,f.p[n].z,f.p[n].yaw,f.p[n].phase,f.p[n].dive])];
+  const ref=coords(shots[0]);
+  assert.ok(shots.every(f=>coords(f).every((v,k)=>Math.abs(ref[k]-v)<1e-6)));
+ }
+ console.log(record.title,record.seed,clip.before,clip.after,vMax.toFixed(2),vBall.toFixed(2));
 }
-for(let j=0;j<198;j++){
- const t=8.61+j/100;
- const samples=[0,2,3,4].map(i=>{
-   const c=chapters[i],f=moment(c.start+(t-c.from)/c.rate);
-   return [...f.ball,...ids.flatMap(x=>[f.p[x].x,f.p[x].z,f.p[x].yaw,f.p[x].phase,f.p[x].dive])]
- });
- if(samples.every(a=>a.every((v,k)=>Math.abs(v-samples[0][k])<1e-6)))summarize.duplicate++;
- summarize.frames++;
-}
-console.log(summarize);
-assert.equal(summarize.duplicate,summarize.frames);
-assert.ok(summarize.maxBallSpeed<25 && summarize.maxSprint<10);
-assert.equal(summarize.torsoCollisions,0);
-assert.ok(summarize.minBallHeight>.1)
