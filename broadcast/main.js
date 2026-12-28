@@ -1,11 +1,12 @@
 import * as T from 'three';
 import {stadium,canvas,texture} from './field.js';
 import {player} from './players.js';
-import {ids,names,hero,goalTime,goalPoint,shotTime,sample,clamp,mix,smooth,duration,moment,chapters} from './timeline.js';
+import {compile,clamp,mix,smooth} from './timeline.js';
+import {reel} from './playlist.js';
 import {overlay,controls} from './tv.js';
 const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a);
 const query=new URLSearchParams(location.search),test=query.has('test');
-const faces=document.fonts.load("700 28px Match",Object.values(names).join('')+'海港城').catch(()=>{});
+const faces=document.fonts.load("700 28px Match",reel.map(r=>Object.values(r.squad).join('')).join('')+'海港城海湾联').catch(()=>{});
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
 renderer.setSize(1920,1080,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,16/9,.065,240);
@@ -17,7 +18,7 @@ Object.assign(sun.shadow.camera,{left:-33,right:33,top:28,bottom:-28,near:1,far:
 sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;sun.shadow.radius=1.7;
 scene.add(new T.HemisphereLight(0xe4f3ff,0x9baf8b,1.61));
 const rim=new T.DirectionalLight(0xfff5de,1);rim.position.set(-8,6,-5);scene.add(rim);
-const animate=stadium(scene),players=ids.map(id=>player(id,scene));
+const animate=stadium(scene);
 function football(){
  // Truncate the twelve corners of an icosahedron into true pentagonal panels.
  const ico=new T.IcosahedronGeometry(1,0).attributes.position;
@@ -74,50 +75,73 @@ shadow.frustumCulled=false;scene.add(shadow);
 const dummy=new T.Object3D();dummy.rotation.x=-Math.PI/2;
 function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);dummy.updateMatrix();shadow.setMatrixAt(i,dummy.matrix)}
 // The broadcast head follows a symmetric time filter, independent of frame rate and scrubbing.
-const track=[],spins=[];
-let rotation=new T.Quaternion();
-for(let i=0;i<=1120;i++){
- let t=Math.min(18.59,i/60),b=sample(t).ball;
- const last=track.at(-1);
- if(i===960)rotation.identity();
- else if(last){
-  const dx=b[0]-last[0],dz=b[2]-last[1],s=Math.hypot(dx,dz);
-  if(s>.00001)rotation.premultiply(new T.Quaternion().setFromAxisAngle(V(dz,0,-dx).normalize(),Math.min(.64,s/.112)*(b[1]>.31?.63:1)))
+const track=[],spins=[],roster=new Map();
+const state={at:0,paused:test,speed:1,index:0,cycle:!query.has('loop')};
+let ui,players;
+function select(index){
+ const r=reel[index];
+ const clip=state.clip=compile(r);
+ state.at=0;state.index=index;
+ for(const item of roster.values())item.root.visible=false;
+ players=clip.ids.map(n=>{
+  if(!roster.has(n))roster.set(n,player(n,scene));
+  const unit=roster.get(n);unit.root.visible=true;return unit
+ });
+ track.length=0;spins.length=0;
+ const rotation=new T.Quaternion();
+ for(let i=0;i<=Math.ceil(clip.stop*60)+3;i++){
+  const b=clip.sample(i/60).ball,last=track.at(-1);
+  if(i===Math.round(clip.restartTime*60))rotation.identity();
+  else if(last){
+   const dx=b[0]-last[0],dz=b[2]-last[1],s=Math.hypot(dx,dz);
+   if(s>.00001)rotation.premultiply(new T.Quaternion().setFromAxisAngle(V(dz,0,-dx).normalize(),Math.min(.64,s/.112)*(b[1]>.31?.63:1)))
+  }
+  spins.push(rotation.clone());track.push([b[0],b[2]])
  }
- spins.push(rotation.clone());track.push([b[0],b[2]])
+ const url=new URL(location.href);url.searchParams.set('clip',index+1);
+ history.replaceState(null,'',url);state.refresh?.();
 }
-function focus(t){
+function focus(t,end){
  let x=0,z=0,w=0;
- for(let k=-30;k<=30;k++){
-  const u=clamp(t*60+k,t>=16?960:0,t>=16?1114:928),j=Math.floor(u),a=31-Math.abs(k);
+ for(let k=-31;k<=31;k++){
+  const u=clamp(t*60+k,0,end*60-1),j=Math.floor(u),a=32-Math.abs(k);
   x+=mix(track[j][0],track[j+1][0],u-j)*a;z+=mix(track[j][1],track[j+1][1],u-j)*a;w+=a
  }
  return [x/w,z/w]
 }
 function frame(f){
- let {t,p,index:i}=f,a=p[hero],b=V(...f.ball);
- const pos=cam.position,look=V();let fov;
+ const {t,p,index:i,clip}=f;
+ const {hero,keeper,view,wing,shotTime,goalTime,restartTime,goalPoint}=clip;
+ const a=p[hero],pos=cam.position,look=V(),u=smooth((t-shotTime+.2)/(goalTime-shotTime+.29));
+ const z0=goalPoint[2],sign=z0>34?1:-1;
+ let fov;
  if(i===0||i===5){
-  const [x,z]=focus(t),[next]=focus(t+.54);
-  const push=smooth((x-68)/26);
-  let cx=clamp(x+(next-x)*.36+1.4,20,95.2),cz=mix(z,34.6,push*.46);
-  if(i===5)cx=52.5;
-  pos.set(cx*.72+14.7,23.8-3.1*push,Math.min(77.4,76.95+.055*(cz-34)));look.set(cx,.66,cz);
-  fov=26.6-3.52*push;
+  const [x,z]=focus(t,restartTime),[next]=focus(t+.45,restartTime);
+  const push=smooth((x-66)/28);
+  let cx=clamp(x+(next-x)*.35+1.22,13,95.6),cz=mix(z,34.4,push*.43);
+  if(i===5){cx=52.5;cz=34}
+  const near=clamp((cz-34)*view/26);
+  pos.set(cx*.73+14.17,23.6-3.18*push+near*5,34+view*42.7);look.set(cx,.7,cz);
+  fov=26.5-3.36*push+near*6.1;
  }else if(i===1){
-  const u=smooth((t-10.92)/4.9);
-  pos.set(a.x+3.51+.37*u,1.39+.24*u,a.z+4.56-2.72*u);
-  look.set(a.x-.48,1.27+.09*u,a.z-.11);fov=24.3+1.6*u;
+  const v=smooth((t-goalTime-1)/4.18);
+  pos.set(a.x+2.41+1.66*v,1.45+.16*v,a.z+wing*(4.97-2.72*v));
+  look.set(a.x-.25,1.24+.11*v,a.z-.12*wing);fov=25.5+1.2*v;
  }else if(i===2){
-  const u=smooth((t-8.78)/1.72);
-  pos.set(96.8+u*3.2,2.82,53.7-2.3*u);
-  look.set(mix(a.x+1.7,103.5,u),.96,mix(a.z,35,u));fov=27.5;
+  // Across the penalty area, stay on the side with the widest unobstructed angle.
+  const range=clamp(105-a.x,8,29),zOffset=(a.z+z0)*.5;
+  const side=clip.seed%2?1:-1;
+  pos.set(105-range*.56+u*2.45,2.17+range*.054,zOffset+side*(Math.max(15.4,range*.93+6)+Math.abs(z0-a.z)*.52-u*1.8));
+  look.set(mix(a.x+range*.27,104.1,u),1.03,mix(a.z,z0,.24+.74*u));fov=30.5;
  }else if(i===3){
-  const u=smooth((t-8.17)/1.6);
-  pos.set(77.6+u*8.15,2.58,44.3-6.78*u);
-  look.set(mix(a.x+1.1,102,smooth((t-9.18)/.94)),1.11,mix(a.z,35.15,u));fov=29;
+  const v=smooth((t-shotTime+1.21)/1.85),r=Math.atan2(105-a.x,z0-a.z);
+  const d=10.4-4.3*v;
+  pos.set(a.x-d*Math.sin(r)+3.1*Math.cos(r),2.47+.49*u,a.z-d*Math.cos(r)-3.1*Math.sin(r));
+  look.set(mix(a.x,105,.24+.69*u),1.06,mix(a.z,z0,.24+.69*u));fov=30.5;
  }else{
-  pos.set(110.6,1.74,37.19-.48*(t-8.59));look.set(99.14,.83-1.89*smooth((t-9.6)/.55),35.12);fov=42
+  const v=smooth((t-shotTime+.68)/(goalTime-shotTime+1.38));
+  pos.set(110.9,1.72,34+sign*(2.95-.82*v));
+  look.set(mix(a.x,103.8,.56+.44*u),mix(1.05,-.17,u),mix(a.z,z0,.67+.33*u));fov=42
  }
  cam.near=i===0||i===5?8:.065;cam.fov=fov;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
  sun.target.position.set(look.x,0,look.z);sun.position.copy(sun.target.position).add(V(30,41,17));
@@ -148,15 +172,15 @@ const lens=new T.ShaderMaterial({uniforms:{rgb:{value:rt.texture},dep:{value:rt.
  }`});
 quad.add(new T.Mesh(new T.PlaneGeometry(2,2),lens));
 if(test)scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(arr?.some(v=>!Number.isFinite(v)))console.error('invalid',o.type,o.geometry.type,arr.length,arr.findIndex(v=>!Number.isFinite(v)))});
-let state={at:0,paused:test,speed:1},ui;
+
 function render(){
- const f=moment(state.at),t=f.t;
+ const f=state.clip.moment(state.at),t=f.t;const {goalTime,goalPoint,goal,restartTime}=state.clip;
  const lensDistance=frame(f);
  players.forEach(({pose,id},i)=>{let p=f.p[id];pose(p,t);patch(i,p.x,p.z,1.3)});
  ball.position.set(...f.ball);
  const sub=t*60,j=Math.floor(sub);ball.quaternion.slerpQuaternions(spins[j],spins[j+1],sub-j);
  patch(22,f.ball[0],f.ball[2],.49+.16*Math.min(2,f.ball[1]));shadow.instanceMatrix.needsUpdate=true;
- animate(t,t>=16?-1:t-goalTime-.102,goalPoint);
+ animate(t,!goal||t>=restartTime?-1:t-goalTime-.102,goalPoint);
  const close=f.index===1;
  if(close)renderer.setRenderTarget(rt);
  renderer.render(scene,cam);
@@ -167,7 +191,7 @@ function render(){
  return f
 }
 await faces;
-ui=controls(state,render);render();
+select(clamp((Number(query.get('clip'))|0)-1,0,reel.length-1));ui=controls(state,render,reel,select);render();
 // Keep overlay and coordinates in 1080p. Adapt only the 3D buffer on slow GPUs.
 let before=performance.now(),acc=0,count=0,low=0,high=0,level=0;
 function budget(d){
@@ -183,43 +207,55 @@ function budget(d){
 }
 function loop(now){
  const d=(now-before)/1000;before=now;
- if(!state.paused&&!document.hidden){budget(d);state.at=(state.at+Math.min(d,.11)*state.speed)%duration;render()}
+ if(!state.paused&&!document.hidden){budget(d);state.at+=Math.min(d,.11)*state.speed;if(state.at>=state.clip.duration){if(state.cycle)select((state.index+1)%reel.length);else state.at=0}render()}
  requestAnimationFrame(loop)
 }
 if(!test)requestAnimationFrame(loop);
-if(test)window.lab={chapters,duration,seek(at){state.at=at;const f=render();return {time:f.t,index:f.index,ball:f.ball,p:f.p}},audit(){
- const contacts=[],errors=[],handDistances=[],floor=[];
- for(let j=0;j<=500;j++){
-  let t=9.5+j/500,keeper=players.find(q=>q.id===1);keeper.pose(sample(t).p[1],t);keeper.root.updateMatrixWorld(true);
-  for(const arm of keeper.arms)floor.push(arm.hand.localToWorld(V(0,-.095,0)).y);
- }
- for(const t of [.28,1.98,2.93,4.55,4.91,6.68,7.36,7.85,8.32,9.38,16.85,17.72]){
-  const f=sample(t),b=V(...f.ball);
-  for(const q of players){
-   const a=f.p[q.id];
-   if(![a.trap,a.hit].some(k=>k&&Math.abs(k.time-t)<.01)&&!(q.id===110&&t>7&&t<8.5))continue;
-   q.pose(a,t);q.root.updateMatrixWorld(true);
-   const side=a.trap?.time===t?a.trap.side:-1,foot=q.legs.find(l=>l.side===side).foot;
-   const dist=foot.localToWorld(V(0,-.024,.061)).distanceTo(b);
-   contacts.push([t,q.id,+dist.toFixed(3)])
+if(test)window.lab={
+ get index(){return state.index},
+ get count(){return reel.length},
+ get info(){const {title,goalTime,shotTime,goal,hero,keeper,chapters,duration}=state.clip;return {title,goalTime,shotTime,goal,hero,keeper,chapters,duration}},
+ choose(i){select(i);render()},
+ seek(t){state.at=t;const f=render();return [f.ball,f.p]},
+ audit(){
+  const {sample,moment,duration,goalTime,shotTime,keeper,hits,traps,chapters}=state.clip;
+  const contacts=[],errors=[],handDistances=[],floor=[],pose=(id,t)=>{
+   const actor=roster.get(id),f=sample(t);
+   actor.pose(f.p[id],t);actor.root.updateMatrixWorld(true);
+   return {actor,f,b:V(...f.ball)}
+  };
+  for(let i=0;i<=150;i++){
+   const t=shotTime+i/150*(goalTime+.74-shotTime);
+   const {actor,b}=pose(keeper,t);
+   for(const arm of actor.arms){
+    const hand=arm.hand.localToWorld(V(0,-.083,0));
+    floor.push(hand.y);handDistances.push(hand.distanceTo(b));
+   }
   }
+  for(const h of [...hits,...traps]){
+   const {actor,b}=pose(h.id,h.time);
+   const foot=actor.legs.find(l=>l.side===(h.side||-1)).foot;
+   contacts.push(+foot.localToWorld(V(0,-.024,.061)).distanceTo(b).toFixed(3))
+  }
+  let identical=0;
+  for(let j=0;j<110;j++){
+   const t=shotTime-.54+j*(goalTime-shotTime+.94)/110;
+   const frames=chapters.filter(c=>[0,2,3,4].includes(c.index)).map(c=>moment(c.start+(t-c.from)/c.rate));
+   const coords=f=>[...f.ball,...Object.values(f.p).flatMap(a=>[a.x,a.z,a.yaw,a.phase,a.dive])];
+   const ref=coords(frames[0]);
+   if(frames.length===4&&frames.every(f=>coords(f).every((q,i)=>Math.abs(q-ref[i])<1e-6)))identical++;
+  }
+  scene.traverse(o=>{if(o.geometry?.attributes.position?.array.some(v=>!Number.isFinite(v)))errors.push(o.geometry.type)});
+  let checked=0;const missing=[],blocked=[];
+  const structure=scene.getObjectByName('structure'),ray=new T.Raycaster();
+  for(let t=0;t<duration;t+=.05){
+   const f=moment(t);frame(f);const pt=V(...f.ball).project(cam);
+   if(f.index===1)continue;
+   const dst=V(...f.ball).sub(cam.position);
+   ray.near=cam.near;ray.far=dst.length()-.11;ray.set(cam.position,dst.normalize());
+   if(ray.intersectObject(structure,false).length)blocked.push([f.index,f.t.toFixed(2)]);
+   checked++;if(Math.abs(pt.x)>1||Math.abs(pt.y)>1||pt.z>=1)missing.push([f.index,f.t.toFixed(2)])
+  }
+  return {checked,blocked:[blocked.length,blocked[0]],missing:[missing.length,missing[0]],contacts,identical,floor:Math.min(...floor),glove:Math.min(...handDistances),errors,res:[renderer.domElement.width,renderer.domElement.height]}
  }
- const goalie=players.find(q=>q.id===1);
- for(let i=0;i<=50;i++){
-  const t=9.5+i/100,f=sample(t),b=V(...f.ball);
-  goalie.pose(f.p[1],t);goalie.root.updateMatrixWorld(true);
-  for(let j of goalie.arms)handDistances.push(j.hand.localToWorld(V(0,-.067,0)).distanceTo(b))
- }
- scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(arr?.some(v=>!Number.isFinite(v)))errors.push(o.geometry.type)});
- let visible=0,checked=0;const missing=[],blocked=[];
- const structure=scene.getObjectByName('structure'),ray=new T.Raycaster();
- for(let t=0;t<duration;t+=.04){
-  let f=moment(t);frame(f);const pt=V(...f.ball).project(cam);
-  if(f.index===1)continue;
-  const dst=V(...f.ball).sub(cam.position);
-  ray.near=cam.near;ray.far=dst.length()-.11;ray.set(cam.position,dst.normalize());
-  if(ray.intersectObject(structure,false).length)blocked.push([f.index,t.toFixed(2)]);
-  checked++;if(Math.abs(pt.x)<1&&Math.abs(pt.y)<1&&pt.z<1)visible++;else missing.push([f.index,t.toFixed(2)])
- }
- return {visible,checked,blocked:[blocked.length,blocked[0],blocked.at(-1)],contacts,minHandY:Math.min(...floor),glove:Math.min(...handDistances),errors,missing:[missing[0],missing.at(-1)],res:[renderer.domElement.width,renderer.domElement.height]}
-}};
+};
