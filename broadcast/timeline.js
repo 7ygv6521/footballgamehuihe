@@ -1,3 +1,4 @@
+import {separate} from './spacing.js';
 // Playback of a recorded decision sequence. Only presentation time and body mechanics are synthesized.
 const {sin,cos,atan2,PI,hypot,min,max,abs}=Math;
 export const clamp=(x,lo=0,hi=1)=>min(hi,max(lo,x)),mix=(a,b,t)=>a+(b-a)*t;
@@ -143,8 +144,9 @@ export function* prepare(record){
  const near=(a,b)=>Math.abs(a-b);
  const diveSign=abs(goalPoint[2]-34)<.6?Math.sign(attack.paths[keeper].at(1)[1]-34)||1:Math.sign(goalPoint[2]-34);
  const diveStart=max(shotTime+.09,goalTime-.50);
+ const tracks={};
  for(const n of ids){
-  const positions=[];
+  const positions=tracks[n]=[];
   for(let j=0;j<=endTick;j++){
    if((j&255)===0)yield;
    positions.push(location(n,frames[j].t))
@@ -157,6 +159,12 @@ export function* prepare(record){
    const d=delta(positions[j-1],positions[j]);
    if(d>9.55/hz)positions[j]=lerp(positions[j-1],positions[j],9.55/(d*hz))
   }
+ }
+ yield;
+ separate(tracks,ids,Math.round(restartTime*hz),hz,parts,keeper,hits,traps);
+ yield;
+ for(const n of ids){
+  const positions=tracks[n];
   const kicks=hits.filter(k=>k.id===n),receives=traps.filter(k=>k.id===n);
   let phase=.137*n,yaw=(n>100)===(hero>100)?PI/2:-PI/2;
   for(let j=0;j<=endTick;j++){
