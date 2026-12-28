@@ -121,7 +121,8 @@ function inspect(clip,rig,index,frames){
   if(dt>=-.12&&f.t<=clip.goalTime+.19){
    if(k&&hypot(k.x-clip.camera.end[0],k.z-clip.camera.end[2])<8)
     context=max(context,fit(k.x,.12,k.z),fit(k.x,k.dive>.5?.94:1.78,k.z));
-   if(index!==4&&clip.camera.end[0]>98)context=max(context,fit(105,1.22,34))
+   if(index===2)needed=max(needed,fit(105,1.22,34));
+   else if(index!==4&&clip.camera.end[0]>98)context=max(context,fit(105,1.22,34))
   }
   const w=abs(dt)<.16||abs(f.t-clip.goalTime)<.15?2:1;
   risk+=w*blockers(pos,f,clip);
