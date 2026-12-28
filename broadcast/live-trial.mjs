@@ -55,8 +55,11 @@ for(const [i,a] of events.entries()){
    touch.push([i,n,+gap.toFixed(2),a.impactPoint,a.change?.block?.gap]);
  }
  if(a.type==='pass'&&a.outcome==='intercept'&&a.first&&a.impactPoint){
-   const x=Math.min(24,24*a.impact/a.duration),j=Math.floor(x),A=a.samples[j]?.players[a.first]||a.end[a.first],B=a.samples[j+1]?.players[a.first]||a.end[a.first],gap=d(A.map((v,k)=>v+(B[k]-v)*(x-j)),a.impactPoint);
-   if(gap>2)console.log('CONTACT',seed,i,'intercept',gap,a.pitch?.gap,a.impact,a.duration,a.first,a.pitch?.player,a.blockedBy);
+   const p=a.pickup,at=p?.time??a.impact,owner=p?.id||a.first;
+   const x=Math.min(24,24*at/a.duration),j=Math.floor(x),A=a.samples[j]?.players[owner]||a.end[owner],B=a.samples[j+1]?.players[owner]||a.end[owner],body=A.map((v,k)=>v+(B[k]-v)*(x-j));
+   const gap=d(body,p?.point||a.impactPoint);
+   if(p)add('groundIntercept');
+   if(gap>2)console.log('CONTACT',seed,i,'intercept',gap,a.pitch?.gap,at,a.duration,owner,a.pitch?.player,a.blockedBy,p?.cause,JSON.stringify([body,p?.point,a.end[owner]]));
    if(gap>2)add('farIntercept')
  }
  if(a.change?.moves)add('shift',a.change.moves);
