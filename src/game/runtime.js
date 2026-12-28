@@ -5118,7 +5118,7 @@ if(!platform.headless)requestAnimationFrame(loop);
  };
  game.setSuspended=value=>{suspended=!!value;continuousFlow?.suspend(suspended);resuming=true;if(suspended){music.pause();}else if(audioStarted&&!muted){music.play().catch(()=>{});}};
  game.setPlaybackTempo=value=>state.playbackTempo=validPlaybackTempo(value);
- const v453Routines=createRoutineRuntime({game,createGame,platform,random:randomFor,log:addLog});
+ const v453Routines=createRoutineRuntime({game,createGame,platform,continuousPitch,random:randomFor,log:addLog});
  game.routineSummary=v453Routines.summary;game.exportRoutineRuntime=v453Routines.exportState;game.importRoutineRuntime=v453Routines.importState;
  continuousFlow=!platform.headless?createContinuousController({game,WorkerClass:Worker,makeWorker:platform.makeWorker,clock:performance,onReady:()=>{if(!suspended)render();},random:Math.random}):null;
  return game;
