@@ -996,7 +996,7 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
       const read=v419Select(p,event,{x:arrival.x,y:arrival.y});
       const aim=read.selected?.target;
       if(aim&&Number.isFinite(aim.x+aim.y)){
-        event.v419Read=read;
+        event.v419Read={...read,readBy:p.side*100+p.num};
         event.trace.firstLook={id:p.num+p.side*100,action:read.selected.type,target:{x:aim.x,y:aim.y},
          pressure:teams[1-side].some(op=>Math.hypot((op.x-arrival.x)*105/FIELD_L,(op.y-arrival.y)*68/FIELD_W)<4.2)};
       }
@@ -3655,7 +3655,7 @@ const v424Begin=beginEventStage7;function beginEventStage8(...args){
   else{
    const owner=e.gridPickup?.owner||e.motion?.owner||e.result?.winner||e.result?.intercepter||e.result?.turnoverPlayer;
    const skill=eligibleCombinationSkill(e,owner,state.round);
-   if(skill){e.v500PlannedSkill=skill;e.v500PlannedOwner=owner;e.v500PlannedSelection={...v419Select(owner,e,playerPoint(owner)),v500Skill:skill};}
+   if(skill){e.v500PlannedSkill=skill;e.v500PlannedOwner=owner;e.v500PlannedSelection={...(e.v419Read&&e.result.receiver===owner?e.v419Read:v419Select(owner,e,playerPoint(owner))),v500Skill:skill};}
   }
   e.playbackTempo=validPlaybackTempo(state.playbackTempo);
   e.playbackEntryDirections=entryDirections;
