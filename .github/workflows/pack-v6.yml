@@ -1,10 +1,11 @@
-name: Handoff / handoff30b
+name: Handoff / kit-review
 on:
   push:
     branches: ['demo/v6-motion-review']
     paths: ['.github/workflows/pack-v6.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   pack:
     runs-on: ubuntu-latest
@@ -16,107 +17,168 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Build browser and standalone versions
-        run: |
-          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
-          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
-          mkdir replays
-          git fetch --no-tags --depth=1 origin 79253775e3c5c97c67695723db1421d808e62263 762e9671ba0ff3095f0527aeb6f2551e6373607b 8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b 6023023f06645f438fb5136432756741a7289a13 73c1bc161e15b33c8ed0e2490604c780fa23d430 de9c4fc87fe6d57d31c52f2b8d9317b942f02d88 ac9ac0a7b894ce01d2e786bd3a89f73660998593 a2de8abd243d8fcb631e098ee4acf727537ab314 39453d0ae3d9ed25dac900dc8f2757f371f54a93 3557974e8d30f67d0578ce673a94de11e67f936f 44857b5a0900c9f2889ed3a08c37574f7600d5b4 8edb9cb187244c62795c7af9c048b0aaa8075d53 56fb9f3999564f0e28f2b5bd798df6686244e8da 3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc 21b2ed76b56dea224df7ed211d7fb8e18fa56018 c689e97d2e47336260ce6ccbe9177d7d001ac0ec f29982085287652b2ead88761bef05337e4b2843 609702014085eab28f2eb7ac77c3c62c4aeef23d ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 5e6f776cef45e6d76d76247c9989de3891d36af6 e1d661e0c9cc5113a9b669b814dcf4477a7c142e baf1194e19e703317c580b0b166ffeb5cac6a8c9 cbd0cd9225bec72be68aa9be2a8b746c05dd5470 185249e60d847f16039b8e5f17f2c56b46d21dc9 ddbb44d05a43219f50df7c7d6d575af4963afb5a 45332388016788cb4fa633fea9c6e21c564f7d78 cd141c711301882e5c206be4d5c09861ce80e0ef 71ef04dc4e067fbc0132256e330b952909c3be68 20d252ea8509c9f6fb5f0bfa8c752b02131e430e 98c8db96ef5d13a331ba40459cbdfcbf67841444 08954f13dd76a9ef8a9e4cec00c307a7996facca 21ed71908b11755ac68af4350a6802a5f5877aa2 360f30582b5818a0e6ef5db369067f17af7b548d e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5 5aff989059a6aab8cb1e5c380d36961ee13aa40d 610c90d2bf1a78f69cfb7e99a409219bb54df055 9f7f00d4ca67a43999a3d00dd8b122ea52e5411b 1eaea2bc2290d69978038d70e862e929c4402ed9 72ed93ad756cb7c47d38ad775d0074a9da477c6b 78e8c2100eedf9c2dfa73b96ec26a453639d6ec8 47efaa55f472be99f4a571062902952eb805b9fd 42c2d1aa3aaef780045dc8b6abcf4356c26c2880 d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b 65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7 ac0ae57c30a0e3ffd409922a4e2116c0f132fff7 0c9b2d2e8892de39a739d8634df042a68a50346e 145d7b470bf83b8d6354bf27ff35ad4b63a89dfb 525f767479d227c2775e1b7fa477a767d01d6396 c2daa6514984e54585c1caeb840d318436b8211b 39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe 8eb1888fa9340fd5576e16e29d231e3974431a38
-          for rev in 10-79253775e3c5c97c67695723db1421d808e62263 11-762e9671ba0ff3095f0527aeb6f2551e6373607b 12-8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b 13-6023023f06645f438fb5136432756741a7289a13 14-73c1bc161e15b33c8ed0e2490604c780fa23d430 15-de9c4fc87fe6d57d31c52f2b8d9317b942f02d88 16-ac9ac0a7b894ce01d2e786bd3a89f73660998593 17-a2de8abd243d8fcb631e098ee4acf727537ab314 18-39453d0ae3d9ed25dac900dc8f2757f371f54a93 19-3557974e8d30f67d0578ce673a94de11e67f936f 20-44857b5a0900c9f2889ed3a08c37574f7600d5b4 21-8edb9cb187244c62795c7af9c048b0aaa8075d53 22-56fb9f3999564f0e28f2b5bd798df6686244e8da 23-3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc 24-21b2ed76b56dea224df7ed211d7fb8e18fa56018 25-c689e97d2e47336260ce6ccbe9177d7d001ac0ec 26-f29982085287652b2ead88761bef05337e4b2843 27-609702014085eab28f2eb7ac77c3c62c4aeef23d 28-ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 29-5e6f776cef45e6d76d76247c9989de3891d36af6 30-e1d661e0c9cc5113a9b669b814dcf4477a7c142e start-baf1194e19e703317c580b0b166ffeb5cac6a8c9 01-cbd0cd9225bec72be68aa9be2a8b746c05dd5470 01b-185249e60d847f16039b8e5f17f2c56b46d21dc9 02-ddbb44d05a43219f50df7c7d6d575af4963afb5a 03-45332388016788cb4fa633fea9c6e21c564f7d78 04-cd141c711301882e5c206be4d5c09861ce80e0ef 05-71ef04dc4e067fbc0132256e330b952909c3be68 05b-20d252ea8509c9f6fb5f0bfa8c752b02131e430e 06b-98c8db96ef5d13a331ba40459cbdfcbf67841444 07-08954f13dd76a9ef8a9e4cec00c307a7996facca 08-21ed71908b11755ac68af4350a6802a5f5877aa2 08b-360f30582b5818a0e6ef5db369067f17af7b548d 09-e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5 10b-5aff989059a6aab8cb1e5c380d36961ee13aa40d 15b-610c90d2bf1a78f69cfb7e99a409219bb54df055 17b-9f7f00d4ca67a43999a3d00dd8b122ea52e5411b 19b-1eaea2bc2290d69978038d70e862e929c4402ed9 20b-72ed93ad756cb7c47d38ad775d0074a9da477c6b 20c-78e8c2100eedf9c2dfa73b96ec26a453639d6ec8 21b-47efaa55f472be99f4a571062902952eb805b9fd 22b-42c2d1aa3aaef780045dc8b6abcf4356c26c2880 22c-d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b 24b-65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7 25b-ac0ae57c30a0e3ffd409922a4e2116c0f132fff7 26b-0c9b2d2e8892de39a739d8634df042a68a50346e 26c-145d7b470bf83b8d6354bf27ff35ad4b63a89dfb 29b-525f767479d227c2775e1b7fa477a767d01d6396 30b-c2daa6514984e54585c1caeb840d318436b8211b 30c-39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe 30d-8eb1888fa9340fd5576e16e29d231e3974431a38; do
-            id=${rev%-*}
-            sha=${rev#*-}
-            out="replays/$id"
-            mkdir -p "$out/dist/arena"
-            git archive "$sha" six broadcast | tar -x -C "$out"
-            (
-              cd "$out"
-              ln -s "$RUNNER_TEMP/js/node_modules" node_modules
-              node six/fonts.mjs
-              cp six/index.html dist/arena/
-              node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena/live.js --minify
-              node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena/pitch.js --minify
-              node ../../six/portable.mjs dist/arena
-              test -s Matchday.html
-              cp dist/arena/OFL.txt ../OFL.txt
-              unlink node_modules
-              rm -r dist six broadcast
-            )
-          done
-          cp node_modules/three/LICENSE replays/THREE-LICENSE.txt
-          node six/replay-index.mjs
-          cp six/REVIEW.md six/review-history.json replays/
-          (cd replays; find . -type f -print0|sort -z|xargs -0 sha256sum) > checksum
-          mv checksum replays/SHA256SUMS
-          du -sh replays
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
-          path: replays/
-          name: replays-R30
-          if-no-files-found: error
-      - name: Keep every animation source revision
-        run: |
-          mkdir -p versions history
-          for rev in 10-79253775e3c5c97c67695723db1421d808e62263 11-762e9671ba0ff3095f0527aeb6f2551e6373607b 12-8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b 13-6023023f06645f438fb5136432756741a7289a13 14-73c1bc161e15b33c8ed0e2490604c780fa23d430 15-de9c4fc87fe6d57d31c52f2b8d9317b942f02d88 16-ac9ac0a7b894ce01d2e786bd3a89f73660998593 17-a2de8abd243d8fcb631e098ee4acf727537ab314 18-39453d0ae3d9ed25dac900dc8f2757f371f54a93 19-3557974e8d30f67d0578ce673a94de11e67f936f 20-44857b5a0900c9f2889ed3a08c37574f7600d5b4 21-8edb9cb187244c62795c7af9c048b0aaa8075d53 22-56fb9f3999564f0e28f2b5bd798df6686244e8da 23-3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc 24-21b2ed76b56dea224df7ed211d7fb8e18fa56018 25-c689e97d2e47336260ce6ccbe9177d7d001ac0ec 26-f29982085287652b2ead88761bef05337e4b2843 27-609702014085eab28f2eb7ac77c3c62c4aeef23d 28-ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 29-5e6f776cef45e6d76d76247c9989de3891d36af6 30-e1d661e0c9cc5113a9b669b814dcf4477a7c142e start-baf1194e19e703317c580b0b166ffeb5cac6a8c9 01-cbd0cd9225bec72be68aa9be2a8b746c05dd5470 01b-185249e60d847f16039b8e5f17f2c56b46d21dc9 02-ddbb44d05a43219f50df7c7d6d575af4963afb5a 03-45332388016788cb4fa633fea9c6e21c564f7d78 04-cd141c711301882e5c206be4d5c09861ce80e0ef 05-71ef04dc4e067fbc0132256e330b952909c3be68 05b-20d252ea8509c9f6fb5f0bfa8c752b02131e430e 06b-98c8db96ef5d13a331ba40459cbdfcbf67841444 07-08954f13dd76a9ef8a9e4cec00c307a7996facca 08-21ed71908b11755ac68af4350a6802a5f5877aa2 08b-360f30582b5818a0e6ef5db369067f17af7b548d 09-e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5 10b-5aff989059a6aab8cb1e5c380d36961ee13aa40d 15b-610c90d2bf1a78f69cfb7e99a409219bb54df055 17b-9f7f00d4ca67a43999a3d00dd8b122ea52e5411b 19b-1eaea2bc2290d69978038d70e862e929c4402ed9 20b-72ed93ad756cb7c47d38ad775d0074a9da477c6b 20c-78e8c2100eedf9c2dfa73b96ec26a453639d6ec8 21b-47efaa55f472be99f4a571062902952eb805b9fd 22b-42c2d1aa3aaef780045dc8b6abcf4356c26c2880 22c-d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b 24b-65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7 25b-ac0ae57c30a0e3ffd409922a4e2116c0f132fff7 26b-0c9b2d2e8892de39a739d8634df042a68a50346e 26c-145d7b470bf83b8d6354bf27ff35ad4b63a89dfb 29b-525f767479d227c2775e1b7fa477a767d01d6396 30b-c2daa6514984e54585c1caeb840d318436b8211b 30c-39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe 30d-8eb1888fa9340fd5576e16e29d231e3974431a38; do
-            id=${rev%-*}
-            sha=${rev#*-}
-            dest="versions/$id"
-            mkdir -p "$dest"
-            git archive "$sha" six broadcast .github/workflows | tar -xf - -C "$dest"
-            test -f "$dest/six/live.js"
-            echo "$sha" > "$dest/REVISION"
-          done
-          cp six/REVIEW.md six/review-history.json history/
-          (cd versions && find . -type f -print0 | sort -z | xargs -0 sha256sum) > history/SHA256SUMS
-          tar -C versions -cf - . | xz -5 > history/ALL-VERSIONS.tar.xz
-          mkdir compare
-          tar xJf history/ALL-VERSIONS.tar.xz -C compare
-          (cd compare && sha256sum --quiet -c ../history/SHA256SUMS)
-          du -sh history
-      - uses: actions/upload-artifact@v4
-        with:
-          path: history/
-          name: all-versions-R30
-          if-no-files-found: error
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-      - name: Build browser and standalone versions
-        run: |
-          node -v
-          test -d node_modules
-          node six/build-local.mjs
-          node six/offline-check.mjs
-          mkdir -p delivery/Source delivery/Ready
-          cp Matchday.html six/REVIEW.md six/review-history.json delivery/
-          cp -r six broadcast "$RUNNER_TEMP/js/package-lock.json" "$RUNNER_TEMP/js/package.json" delivery/Source/
-          cp -r dist/arena-live delivery/Ready/
-          cp dist/arena-live/OFL.txt delivery/
-          cp node_modules/three/LICENSE delivery/THREE-LICENSE.txt
-          git rev-parse HEAD > delivery/COMMIT
-          (cd delivery;find . -type f -print0 | sort -z | xargs -0 sha256sum) > sha256
-          mv sha256 delivery/SHA256SUMS
-          (cd delivery;sha256sum --quiet -c SHA256SUMS)
-      - uses: actions/upload-artifact@v4
-        with:
+          run-id: 52348103114
           name: v6-portable-R30
-          path: delivery/
-          if-no-files-found: error
-      - name: Archive tracked source and verify each byte
+          path: Kit/Latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v5
+        with:
+          run-id: 52348103114
+          name: replays-R30
+          path: Kit/History
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v5
+        with:
+          run-id: 52348103114
+          name: v6-source-R30
+          path: Kit/Project
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v5
+        with:
+          run-id: 52348103114
+          name: all-versions-R30
+          path: Kit/Archive
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@v5
+        with:
+          run-id: 52347864472
+          name: visual-29-30
+          path: Kit/TEMP
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Independent install and playback smoke test
         run: |
-          mkdir project out check
-          git archive HEAD | tar -xf - -C project/
-          git rev-parse HEAD > out/REVISION
-          (cd project && find . -type f -print0 | sort -z | xargs -0 sha256sum) > out/SHA256SUMS
-          cp six/REVIEW.md out/
-          test "$(git ls-files | wc -l)" -eq "$(find project -type f | wc -l)"
-          tar -C project -cf - . | xz --lzma2=dict=128MiB -T1 > out/PROJECT.tar.xz
-          tar xJf out/PROJECT.tar.xz -C check
-          (cd check && sha256sum --quiet -c ../out/SHA256SUMS)
-          wc -l out/SHA256SUMS
-          du -h out/*
+          (cd Kit/Latest && sha256sum --quiet -c SHA256SUMS)
+          (cd Kit/History && sha256sum --quiet -c SHA256SUMS)
+          cmp Kit/Latest/Matchday.html Kit/History/30d/Matchday.html
+          cp -r Kit/Latest/Source Test
+          cd Test
+          npm ci --no-audit --no-fund
+          node six/build-local.mjs
+          cmp Matchday.html ../Kit/Latest/Matchday.html
+          exec > >(tee ../checks.txt) 2>&1
+          node six/offline-check.mjs
+          node six/broadcast-regression.mjs
+          node six/check3d.mjs
+          cat > test-records.mjs <<'EOF'
+          import fs from 'node:fs';
+          import {chromium} from 'playwright-core';
+          import {pathToFileURL,fileURLToPath} from 'node:url';
+          import assert from 'node:assert/strict';
+          const root=pathToFileURL(process.argv[2]).href;
+          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          try{
+           const page=await browser.newPage({viewport:{width:936,height:526}});
+           const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+           await page.goto(root);
+           const refs=await page.evaluate(()=>Array.from(document.links,x=>x.href));
+           let versions=new Set();
+           for(const link of refs){
+            const url=new URL(link);
+            assert.equal(url.protocol,"file:");
+            assert(fs.existsSync(fileURLToPath(url)),link);
+            versions.add(url.pathname.split('/').at(-2));
+           }
+           const rows=JSON.parse(fs.readFileSync(fileURLToPath(new URL('review-history.json',root)),'utf-8'));
+           assert.equal(versions.size,new Set(rows.flatMap(row=>row.versions.map(([tag])=>tag))).size);
+           console.log('History link check',versions.size,refs.length);
+           for(const [tag,n] of [['start',1],['01b',1],['10b',2],['15b',3],['20c',1],['24b',2],['29b',1],['30d',3]]){
+             const url=new URL(refs.find(h=>h.includes('/'+tag+'/Matchday.html?match='+n+'&seed=')&&!h.includes('&t=')));
+             url.searchParams.set('test','1');
+             await page.goto(url.href,{waitUntil:'domcontentloaded'});
+             await page.waitForFunction(()=>!!window.liveTest,null,{timeout:80000});
+             let record=await page.evaluate(()=>{
+              const l=liveTest;let first=l.seek(36.4);const end=l.seek(l.clip.duration);
+              if(JSON.stringify(first)!==JSON.stringify(l.seek(36.4)))throw Error('History seek');
+              return {seed:l.clip.seed,length:l.clip.duration,score:end.score,seconds:end.seconds};
+             });
+             assert.equal(record.seed,+url.searchParams.get('seed'));assert.equal(record.seconds,480);
+             console.log('History tested',tag,n,JSON.stringify(record));
+           }
+           assert.deepEqual(errors,[])
+          }finally{await browser.close()}
+          EOF
+          node test-records.mjs ../Kit/History/Index.html
+      - name: Assemble handoff
+        run: |
+          (cd Kit/TEMP; sha256sum --quiet -c evidence.SHA256SUMS)
+          mv Kit/TEMP/30d Kit/Evidence
+          mv Kit/TEMP "$RUNNER_TEMP/earlier"
+          cp checks.txt Kit/REBUILD.txt
+          cp Test/test-records.mjs Kit/
+          cat > Kit/START.md <<'EOF'
+          # 交给下一位开发者
+          
+          当前基线为 V6.0 动画版 30d。先解压到本地短路径，在 Chrome 或 Edge 里打开 Start.html。第一次试用可先选中柱后补射、点球、任意球折射，再看三场短赛。首屏的转播时间来自真实比赛，12 个入口只改变观看起点。需要 Chrome 的 WebGL 2 和本地文件权限。
+          
+          ## 你需要知道的取舍
+          
+          - 主教练游戏原来有格子、回合、行动名额和赛季。V6 的 3D 比赛单独验证连续足球，教练、生涯、存档仍留在旧版。不要从旧版移植战棋 AI 来约束 V6，不要在原站覆盖试验。最新生涯版 V8.1 保存了站点构建，未在这里取得该版本配套源码。
+          - 最重要的是观众能看懂场上动作。先关掉口头解释，看画面能否认出何人接球、谁漏防、为何形成射门，触球后球何时离脚，门将是否扑向实际球路。转播以横屏高位跟拍为主，进球后庆祝、多角度回放、回到中圈。画面来自本地 Three.js 和比赛工作线程。
+          - 请在每轮真正看过至少三场比赛动画后，再决定优先修什么。把可复现的时间、种子、机位、看到的现象写入记录。修完须按同一时间线复看原片和对照，补充不同样本。统计仅作辅助。前一轮发现的实际画面问题决定后一轮工作。若改变判定和球员决策，请另做分支，记录改动前后的赛况。
+          - 这次 30 轮每轮三场 8 分钟短赛，从 0 到 480 秒按每秒一张展开，疑点另取近景和连续帧。30 轮末版 90 场次中有 34 组不同阵型与种子。相同场次是为对比同一次动作。短时穿插、帧间抖动以及设备性能请在真实时间播放时继续排查。没有逐帧观看 90 场视频。角旗为避免与主罚者相交向场外留了约半米。
+          - 可优先改进人物近景、步态与拥挤时的镜头选择。避免把动作做成所有人同时抬手、停顿、复位。模型、灯光、看台仍有程序绘制的痕迹。本轮未验证联赛接入、手机兼容性或目标显卡持续 1080p 的表现。
+          
+          ## 文件位置
+          
+          - Latest/Matchday.html 为本轮最终可玩版本。Latest/Source 是可独立构建的最小工作目录，先读其中的 six/LOCAL.md。Latest/REVIEW.md 和 review-history.json 是逐轮的依据和改动。用 Node.js 22，进入 Latest/Source 运行 npm ci，然后运行 node six/build-local.mjs。首次安装依赖需要联网。
+          - Project/PROJECT.tar.xz 是工作分支全部已跟踪文件，请另解压。该包不含个人存档、外部账号或被忽略的依赖目录。Project/REVISION 是打包提交。比赛动画最终提交为 8eb1888fa9340fd5576e16e29d231e3974431a38。后续交接提交修正了索引生成脚本。
+          - History/Index.html 按版本进入比赛或具体秒数。Archive/ALL-VERSIONS.tar.xz 含这批版本的 six、broadcast 和工作流文件。保留有缺陷的中间版供对照。第 8 轮请使用 08b，08 会改变赛况。
+          - Evidence/qa 下是第 30 轮末版三场的全场采样、近景、事件和位置。11～17 号独立包保存历次的完整记录，21～26 号是六个转播片段。旧版恢复点在同一网盘的 03～06 号。脚本、依赖与开源许可随包保留。检查压缩包时，请在解开的根目录执行 sha256sum -c SHA256SUMS。
+          EOF
+          cat > Kit/Start.html <<'EOF'
+          <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>比赛回看 · V6.0</title>
+          <style>
+          *{box-sizing:border-box}body{background:#071724;color:#f2f6ff;margin:0;font:16px/1.6 system-ui,sans-serif}main{width:min(1100px,92vw);margin:40px auto}header{border-top:2px solid #74fbd7;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}small,i{color:#74fbd7;font:14px ui-monospace,monospace}h1{font-size:30px;line-height:1.3;margin:24px 0 12px}h2{font-size:23px;margin:30px 0 4px}p{margin:6px 0 16px;color:#c5d9eb}section{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(308px,100%),1fr))}a{color:#75efcf;text-decoration:none}section a{color:inherit;background:#10293c;padding:19px 20px;border:1px solid #254156;border-radius:9px}a:focus-visible,section a:hover{outline:2px solid #75efcf}strong{display:block;font-size:21px;margin:5px 0}section p{margin:5px 0;font-size:15px}nav{display:flex;gap:8px;flex-wrap:wrap}nav a{border-radius:6px;background:#72f0cc;color:#071724;padding:8px 13px;font-size:15px;font-weight:700}footer{border-top:1px solid #254156;margin-top:24px;padding-top:18px}code{overflow-wrap:anywhere}</style>
+          <main><header><h1>比赛回看　<small>V6.0　/　30d</small></h1><i>MATCHDAY　·　3D</i></header>
+          <p>在支持 WebGL 2 的 Chrome 或 Edge 中打开。每次由本地引擎从同一个种子重新计算，进入后自动定位。空格暂停，逗号和句号逐帧查看，R 慢放。点击浏览器的返回键回到这里。</p>
+          <nav><a href="Latest/Matchday.html?match=1">短赛 1</a><a href="Latest/Matchday.html?match=2">短赛 2</a><a href="Latest/Matchday.html?match=3">短赛 3</a><a href="Latest/Matchday.html?match=4">短赛 4</a><a href="Latest/Matchday.html?match=5">90 分钟长赛</a><a href="History/Index.html">历次回放</a></nav>
+          <h2>先看六粒进球</h2><p>让比赛自然播放，进球后会依次出现庆祝、三个机位的慢镜头和中圈重开。</p>
+          <section><a href="Latest/Matchday.html?match=1&amp;seed=5102&amp;t=35.1"><small>第 1 场　·　5102　/　35.1 s</small><strong>第一球</strong><p>从禁区起脚到白队 10 号举手、收拳。</p></a><a href="Latest/Matchday.html?match=2&amp;seed=5126&amp;t=51.5"><small>第 2 场　·　5126　/　51.5 s</small><strong>边路推进</strong><p>顺着红队由边路进入禁区，检查转播有没有丢掉接应人。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5113&amp;t=329"><small>第 3 场　·　5113　/　329 s</small><strong>门前二次进攻</strong><p>看门将侧扑、起身，再看进球者和队友如何跑开。</p></a><a href="Latest/Matchday.html?match=2&amp;seed=5232&amp;t=285.6"><small>第 2 场　·　5232　/　285.6 s</small><strong>中柱后补射</strong><p>看第一次封堵、球打在门框上和补射是否接得上。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5253&amp;t=415.5"><small>第 3 场　·　5253　/　415.5 s</small><strong>点球</strong><p>看助跑和出脚、门将上侧手触球与落地，比较三个回放角度。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5263&amp;t=371.9"><small>第 3 场　·　5263　/　371.9 s</small><strong>任意球折射</strong><p>留意人墙起跳时差和皮球改变方向的瞬间。</p></a></section><h2>再看六个容易出错的动作</h2><p>卡片显示的是播放起点。用相同场次、种子和时间在改动前后对照。</p><section><a href="Latest/Matchday.html?match=1&amp;seed=5261&amp;t=14"><small>第 1 场　·　5261　/　14 s</small><strong>低平球扑救</strong><p>看鞋底、膝盖和重心，检查起身时有没有抖动。</p></a><a href="Latest/Matchday.html?match=2&amp;seed=5262&amp;t=181.1"><small>第 2 场　·　5262　/　181.1 s</small><strong>近柱扑出</strong><p>看清白球从近门柱外侧出去。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5283&amp;t=115.7"><small>第 3 场　·　5283　/　115.7 s</small><strong>门将漏球</strong><p>看门将错过球后何时转头，随后如何转身。</p></a><a href="Latest/Matchday.html?match=1&amp;seed=5201&amp;t=48.7"><small>第 1 场　·　5201　/　48.7 s</small><strong>红牌</strong><p>看白队 5 号被罚下后，何时离开镜头。</p></a><a href="Latest/Matchday.html?match=2&amp;seed=5212&amp;t=438.5"><small>第 2 场　·　5212　/　438.5 s</small><strong>界外球</strong><p>看双脚站位，球从头顶掷出后怎样回到比赛。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5233&amp;t=210.6"><small>第 3 场　·　5233　/　210.6 s</small><strong>越位</strong><p>看传球瞬间与防守球员的举手反应。</p></a></section>
+          <footer><p>下一位开发者请先读 <a href="START.md">START.md</a> 和 <a href="Latest/REVIEW.md">逐轮记录</a>，构建说明在 <a href="Latest/Source/six/LOCAL.md">LOCAL.md</a>。上一版的对照材料可从「历次回放」进入。</p></footer></main></html>
+          EOF
+          test -s Kit/Evidence/qa/3/uiMate.jpg
+          cp Kit/Start.html Test/start.html
+          cd Test
+          cat > final.mjs <<'EOF'
+          import {chromium} from 'playwright-core';
+          import {pathToFileURL,fileURLToPath} from 'node:url';
+          import {existsSync} from 'node:fs';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          try {
+           const page=await browser.newPage({viewport:{width:1120,height:630}});
+           const errors=[];page.on('pageerror',err=>errors.push(String(err)));
+           await page.goto(pathToFileURL('../Kit/Start.html').href);
+           const refs=await page.evaluate(()=>Array.from(document.links,x=>x.href));
+           for(const href of refs)assert(existsSync(fileURLToPath(href)),href);
+           const quick=refs.filter(s=>s.includes('seed='));
+           assert.equal(quick.length,12);
+           for(let i=0;i<quick.length;i++){
+            const u=new URL(quick[i]);u.searchParams.set("test","1");u.searchParams.set("step","1");
+            await page.goto(u.href,{waitUntil:'domcontentloaded'});
+            await page.waitForFunction(()=>!!window.liveTest,null,{timeout:90000});
+            const [t,seed,events,goals]=await page.evaluate(()=>{
+              const {clip:c,time:t}=liveTest;
+              return [t,c.seed,c.events.filter(e=>e.time>t-.05&&e.time<t+5.5).map(e=>[e.type,e.restart||'',e.time]),c.goals.map(g=>g.finish)]
+            });
+            console.log("Quicklink",i+1,t,seed,JSON.stringify(goals),JSON.stringify(events));
+            assert.equal(seed,+u.searchParams.get("seed"));assert(Math.abs(t-u.searchParams.get('t'))<.01);
+            if(i<6)assert(goals.some(g=>g>t&&g-t<25));
+           }
+           assert.deepEqual(errors,[]);
+          }finally{await browser.close()}
+          EOF
+          node final.mjs | tee ../Kit/QUICKLINKS.txt
+          cd ..
+          cp Test/final.mjs Kit/
+          (cd Kit;find . -type f -print0 | sort -z | xargs -0 sha256sum) > totals
+          mv totals Kit/SHA256SUMS
+          (cd Kit;sha256sum --quiet -c SHA256SUMS)
+          du -h -d1 Kit
       - uses: actions/upload-artifact@v4
         with:
-          name: v6-source-R30
-          path: out/
-          compression-level: 0
+          name: reviewer-handoff
+          path: Kit/
           if-no-files-found: error
