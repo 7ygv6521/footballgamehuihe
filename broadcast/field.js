@@ -183,7 +183,7 @@ export function stadium(scene){
   let obj=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xf9fcff,transparent:true,opacity:.32,depthWrite:false}));
   scene.add(obj);nets.push({x,sign,geo,coords});
  }
- let joined=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(joined);joined.receiveShadow=true;
+ let joined=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));joined.name='structure';scene.add(joined);joined.receiveShadow=true;
  return function animate(t,impact,point){
   for(let i=0;i<flags.length;i++){
    const q=flags[i].geometry.attributes.position;
