@@ -988,6 +988,19 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
   if(continuousPitch&&type==='pass'&&result.receiver&&!result.restart&&!result.clearanceKind&&!result.secureOutlet){
     v45PrepareTiming(event);
     sizePassLead(event,v45Release(event),movementPerformance(result.receiver,'run',.5,.5,.5,0).playbackSpeed);
+    // The receiver reads the intended destination, not scatter, opposition
+    // rolls, the eventual owner or a simulated outcome. A failed pass burns
+    // this read. The next decision revalidates the field with the SAME dice.
+    const p=result.receiver,arrival=result.receiveSpot||event.target;
+    if(!isGoalkeeper(p)&&!result.aerial&&!event.decision?.wholeFlowTerminal&&p!==actor&&p.side===side){
+      const read=v419Select(p,event,{x:arrival.x,y:arrival.y});
+      const aim=read.selected?.target;
+      if(aim&&Number.isFinite(aim.x+aim.y)){
+        event.v419Read=read;
+        event.trace.firstLook={id:p.num+p.side*100,action:read.selected.type,target:{x:aim.x,y:aim.y},
+         pressure:teams[1-side].some(op=>Math.hypot((op.x-arrival.x)*105/FIELD_L,(op.y-arrival.y)*68/FIELD_W)<4.2)};
+      }
+    }
   }
   if(type==='pass'||type==='shoot')prepareActualBallRoute(event);
   actor.reaction = `主动·${type}`;
