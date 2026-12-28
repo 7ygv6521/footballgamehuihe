@@ -27,12 +27,12 @@ jobs:
           node-version: '22'
       - name: Play four full games and audit
         env:
-          PASS: 'classic'
+          PASS: 'classic2'
           GROUP: ${{ matrix.group }}
           LIVE: 'no'
           STAGE: control
           EXPORT: '0'
-          CAPTURE_LIVE: ''
+          CAPTURE_LIVE: '1'
         run: |
           node broadcast/test-open-play.mjs
           seq 0 3 | xargs -P 4 -n 1 node broadcast/live-trial.mjs
