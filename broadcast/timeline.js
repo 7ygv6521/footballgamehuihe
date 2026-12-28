@@ -18,6 +18,43 @@ function arc(path){
  return {length,at}
 }
 const boot=(a,d,side=-1)=>[a.x+sin(a.yaw)*d+side*.142*cos(a.yaw),.114,a.z+cos(a.yaw)*d-side*.142*sin(a.yaw)];
+// A header and a catch can resolve to the same grid cell. Leave enough
+// depth for the catch in front of the keeper, even if both contacts are
+// protected by the normal shoulder solver. Rebuild the glove target from
+// the adjusted body later, so no invisible or lengthened arms are needed.
+function spaceCatch(tracks,actor,keeper,attack,hz){
+ const A=tracks[actor],K=tracks[keeper];
+ const first=Math.max(0,Math.floor(attack.st*hz));
+ const end=Math.min(A.length-1,Math.ceil((attack.end+.24)*hz));
+ const touch=Math.round(attack.hit*hz);
+ let near=Infinity,index=first;
+ for(let j=first;j<=end;j++){
+  const d=delta(A[j],K[j]);
+  if(d<near){near=d;index=j}
+ }
+ if(near>=.61)return;
+ const start=Math.max(0,first-Math.ceil(1.4*hz));
+ const weight=j=>first===0?1:smooth((j-start)/(first-start));
+ let best=Infinity,offset=null;
+ for(const dx of [1.32,1.06,.82,1.58,.44,0])for(const dz of [0,.39,-.39,.77,-.77,1.13,-1.13]){
+  let cost=dx*dx+1.5*dz*dz,dmin=Infinity;
+  for(let j=start;j<=end;j++){
+   const w=weight(j),x=K[j][0]+w*dx,z=K[j][1]+w*dz;
+   if(x>104.96||z<.15||z>67.85){cost=Infinity;break}
+   if(j<first)continue;
+   const gap=hypot(x-A[j][0],z-A[j][1]);
+   dmin=min(dmin,gap);
+   if(j===touch||j===index)cost+=28*max(0,1.25-(x-A[j][0]))**2
+  }
+  cost+=340*max(0,.77-dmin)**2;
+  if(cost<best){best=cost;offset=[dx,dz]}
+ }
+ if(!offset)return;
+ for(let j=start;j<K.length;j++){
+  const w=weight(j);
+  K[j]=[K[j][0]+offset[0]*w,K[j][1]+offset[1]*w]
+ }
+}
 // The current and the next clip use the same code path. Yield between
 // small blocks so the browser can prepare the next run between frames.
 export function compile(record){
@@ -187,6 +224,7 @@ export function* prepare(record){
   }
  }
  yield;
+ if(caught&&attack.header&&keeper!==hero)spaceCatch(tracks,hero,keeper,attack,hz);
  separate(tracks,ids,Math.round(restartTime*hz),hz,parts,keeper,hits,traps,caught||result==='parried');
  yield;
  for(const n of ids){
