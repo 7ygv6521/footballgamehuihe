@@ -51,6 +51,7 @@ import {createFormationPanel} from './formation/formation-panel.js';
 import {positionInstructionFor} from './formation/position-instructions.js';
 import {defensiveMoveValue} from './defence/coverage.js';
 import {carriedIntoOwnBox,boxCoverage,vacatesBoxThreat} from './defence/box-guard.js';
+import {clearBodies,clearLane} from './open-play.js';
 import {runShape,fitShapeTiming,planShape,shapeAt,finishShape} from './defence/continuous-shape.js';
 import {createNetPlanner,sanitizeNetPresentation} from './defence/net-planner.js';
 import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction} from './reactions/flight-planner.js';
@@ -128,7 +129,7 @@ function samplePlayerMotion(e,p,t){
  try{e.duration=original;return samplePlayerMotionStage19(e,p,Math.min(t,boundary));}
  finally{e.duration=boundary;}
 }
-const updateEventMotion=continuousPitch?(e)=>{updateRunningHandoff(e);syncTouch(e)}:updateRunningHandoff;
+const updateEventMotion=continuousPitch?(e)=>{updateRunningHandoff(e);syncTouch(e);clearBodies(e,teams)}:updateRunningHandoff;
 
 const applyEventFatigue=e=>chargeEvent(e,teams.flat(),samplePlayerMotion,nameOf);
 const playerExportSnapshot=playerExportSnapshotStage4;
@@ -869,9 +870,7 @@ function planSimultaneousMovementStage0(event,responses){
     const seconds=clamp(.55+(p.control||5)*.018+Math.min(.38,nearestEnemyDistance(p.side,a)/44),.61,1.10);
     let len=Math.min(seconds*perf.playbackSpeed,edge(a.x,dx,FIELD_L),edge(a.y,dy,FIELD_W));
     if(len>.35){
-     const cells=crossedRouteCells({table:[{...a,t:0},{...at(len),t:1}]});
-     const hit=cells.find(c=>c.exit>c.enter&&cellDistance(c,u)>0&&(occupied.has(v45CellKey(c))||reserved.has(v45CellKey(c))));
-     if(hit)len=len*hit.enter-.12;
+     len=clearLane(event,teams,p,a,dx,dy,len);
      if(len>.8){
       const point=at(len),steps=Math.max(1,cellDistance(u,cellOf(point))),path=Array.from({length:steps+1},(_,i)=>at(len*i/steps));
       const probe=event.pitchProbes??={};probe.metric=1;
@@ -1072,7 +1071,7 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
   event.trace.pressPolicy.carrierStationaryBeforeContact=event.pressPolicy.mode==='protect'&&dist(event.initialPositions.get(protectedCarrier),playerPoint(protectedCarrier))<.001;
   prepareEventMotion(event);
   sanitizeNetPresentation(event,{cell:cellOf,pathLength});
-  planSharedExits(event);
+  if(!continuousPitch)planSharedExits(event);
   planRunningHandoff(event);
   if(type==='carry' && event.contact)state.stats[event.contact.challenger.side].tackles++;
   event.trace.positionsPlanned=snapshotAllPositions();
@@ -3057,7 +3056,7 @@ function v415Freeze(e,at,ball){
  // require an adjacent recovery cell after the whistle.
  const priority=p=>p===e.contact?.carrier?0:false||!v45Movement(e,p)?1:2;const ordered=[...teams.flat()].sort((a,b)=>priority(a)-priority(b));
  for(const p of ordered){const from=startRoots.get(p),c=cellOf(from);let point={...from},key=v45CellKey(c);
-  if(used.has(key)){const options=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const col=c.col+dx,row=c.row+dy;if(col<0||col>=GRID_COLS||row<0||row>=GRID_ROWS||used.has(col+','+row)||[...startRoots].some(([q,pt])=>q!==p&&v45CellKey(cellOf(pt))===col+','+row))continue;const root={x:clamp(from.x,col*CELL_X+.15,(col+1)*CELL_X-.15),y:clamp(from.y,row*CELL_Y+.15,(row+1)*CELL_Y-.15)};if(cellDistance(cellOf(e.initialPositions.get(p)),{col,row})<=v45Performance(e,p).maxSteps)options.push({point:root,d:dist(from,root)});}options.sort((a,b)=>a.d-b.d);if(options[0])point=options[0].point;else point={...e.initialPositions.get(p)};key=v45CellKey(cellOf(point));}
+  if(!continuousPitch&&used.has(key)){const options=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const col=c.col+dx,row=c.row+dy;if(col<0||col>=GRID_COLS||row<0||row>=GRID_ROWS||used.has(col+','+row)||[...startRoots].some(([q,pt])=>q!==p&&v45CellKey(cellOf(pt))===col+','+row))continue;const root={x:clamp(from.x,col*CELL_X+.15,(col+1)*CELL_X-.15),y:clamp(from.y,row*CELL_Y+.15,(row+1)*CELL_Y-.15)};if(cellDistance(cellOf(e.initialPositions.get(p)),{col,row})<=v45Performance(e,p).maxSteps)options.push({point:root,d:dist(from,root)});}options.sort((a,b)=>a.d-b.d);if(options[0])point=options[0].point;else point={...e.initialPositions.get(p)};key=v45CellKey(cellOf(point));}
   used.add(key);roots.set(p,{from,to:point});p.tx=point.x;p.ty=point.y;
  }
  e.rules.stop={at,ball:{...ball},roots,before:{movements:e.trace.movements.map(m=>({...m,path:m.path?.map(q=>({...q})),segments:m.segments?.map(a=>({...a,path:a.path.map(q=>({...q}))}))})),owner:e.motion.owner,originalOwner:e.v46OriginalOwner,pickup:e.gridPickup}};e.duration=at+.16;e.timeline.total=e.duration;e.timeline.flightEnd=Math.min(e.timeline.flightEnd,at);e.timeline.config.recover=.16;if(e.trace.timing)e.trace.timing={...e.trace.timing,whistle:at,duration:e.duration};
@@ -4966,7 +4965,7 @@ function planRunningHandoff(e){
    const partial=gap>.025;
    if(partial&&(owner?p===owner:(!candidates.has(id)||protectedPlayers.has(p)||contacts.has(nameOf(p))))){legal=false;break;}
    const cell=cellOf(partial?point:target),key=v45CellKey(cell);
-   if(!owner&&(occupied.has(key)||(loosePoint&&partial&&v46CellEqual(point,loosePoint)!==v46CellEqual(target,loosePoint)))){legal=false;break;}
+   if(!owner&&(!continuousPitch&&occupied.has(key)||(loosePoint&&partial&&v46CellEqual(point,loosePoint)!==v46CellEqual(target,loosePoint)))){legal=false;break;}
    occupied.add(key);
    if(partial){
     const previous=samplePlayerMotion(e,p,Math.max(0,at-.035)).point;
