@@ -1,7 +1,7 @@
 // Bundle the OFL font ranges needed for this recording, without a runtime network call.
 import {existsSync,readdirSync,readFileSync,copyFileSync,writeFileSync} from 'node:fs';
 const root='node_modules/@fontsource/noto-sans-sc/',out='dist/arena/';
-const txt=[...readdirSync('broadcast').filter(s=>s.startsWith('fixture-')&&s.endsWith('.json')),'live.html','live-motion.js','live.js','tv.js','timeline.js','index.html','playlist.js','reel-22.json','reel-36.json','reel-23.json','reel-21.json','reel-27.json','reel-30.json'].map(s=>readFileSync('broadcast/'+s,'utf8')).join('')+(existsSync('dist/arena-live/match.json')?readFileSync('dist/arena-live/match.json','utf8'):'');
+const txt=[...readdirSync('broadcast').filter(s=>s.startsWith('fixture-')&&s.endsWith('.json')),'live.html','live-motion.js','live.js','tv.js','timeline.js','index.html','playlist.js','reel-22.json','reel-36.json','reel-23.json','reel-21.json','reel-27.json','reel-30.json'].map(s=>readFileSync('broadcast/'+s,'utf8')).join('')+(existsSync('dist/arena-live/match.json')?readdirSync('dist/arena-live').filter(n=>/^match.*\.json$/.test(n)).map(n=>readFileSync('dist/arena-live/'+n,'utf8')).join(''):'');
 const codes=[...new Set(txt.match(/[\u3400-\u9fff]/g))].map(c=>c.codePointAt(0));
 let css='';
 for(const rule of readFileSync(root+'700.css','utf8').match(/@font-face\s*{[^}]*}/g)){
