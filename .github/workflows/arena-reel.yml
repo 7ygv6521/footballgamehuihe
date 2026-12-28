@@ -42,7 +42,6 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           mkdir -p dist/arena
-          node broadcast/motion-check.mjs
           node broadcast/audit.mjs
           node broadcast/showcase.mjs
           node broadcast/verify-direction.mjs
@@ -55,6 +54,7 @@ jobs:
           du -h dist/arena-live/{live.js,match.json}
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
           node broadcast/check-live.mjs
+          node broadcast/motion-check.mjs
           node broadcast/check.mjs
       - name: Store isolated review files
         if: always()
@@ -86,4 +86,4 @@ jobs:
 
 # Verify regenerated recordings, goal-line deflections and camera labels
 
-# renderfirst
+# rendersecond
