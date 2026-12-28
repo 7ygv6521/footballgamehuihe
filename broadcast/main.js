@@ -81,6 +81,8 @@ let ui,players;
 function select(index){
  const r=reel[index];
  const clip=state.clip=compile(r);
+ const shooter=clip.sample(clip.shotTime).p[clip.hero];
+ clip.offset=(105-shooter.x>10&&Math.abs(shooter.z-clip.goalPoint[2])<1)?-5:5;
  // Each clip has one immutable light rig, including during reverse and slow motion.
  const evening=[1,4].includes(index),gold=[3,5].includes(index);
  scene.background.setHex(evening?0x192e54:gold?0xfcc89d:0x9ec9ec);
@@ -111,6 +113,11 @@ function select(index){
  const url=new URL(location.href);url.searchParams.set('clip',index+1);
  history.replaceState(null,'',url);state.refresh?.();
 }
+// Ease into tracking limits instead of clipping the dolly speed at either end.
+function rail(x,lo,hi,r){
+ const knee=t=>t<=-r?0:t>=r?t:(t+r)**2/(4*r);
+ return lo+knee(x-lo)-knee(x-hi)
+}
 function focus(t,end){
  let x=0,z=0,w=0;
  for(let k=-31;k<=31;k++){
@@ -127,26 +134,26 @@ function frame(f){
  let fov;
  if(i===0||i===5){
   const [x,z]=focus(t,restartTime),[next]=focus(t+.45,restartTime);
-  const push=smooth((x-66)/28);
-  let cx=clamp(x+(next-x)*.35+1.22,13,95.6)+clamp((x-68)/9)*clamp((91-x)/10)*2.5,cz=mix(z,34.4,push*.43);
+  const push=i===5?0:smooth((x-66)/28);
+  let cx=rail(x+(next-x)*.35+1.22,13,95.6,4)+rail((x-68)/9,0,1,.3)*rail((91-x)/10,0,1,.3)*2.5,cz=mix(z,34.4,push*.43*smooth((Math.min(z,68-z)-3)/12));
   if(i===5){cx=52.5;cz=34+clamp((t-restartTime-.52)*.55)*.6*(f.ball[2]-34)}
-  const near=clamp((cz-34)*view/26);
+  const near=rail((cz-34)*view/26,0,1,.1);
   pos.set(cx*.53+24.67,23.6-3.18*push+near*5,34+view*42.7);look.set(cx,.7,cz);
-  fov=27.35-3.55*push+near*7.6;
+  fov=27.35-3.55*push+near*15;
  }else if(i===1){
   const v=smooth((t-goalTime-1)/4.18);
   pos.set(a.x+2.41+1.66*v,1.45+.16*v,a.z+wing*(4.97-2.72*v));
-  look.set(a.x-.25,1.24+.11*v,a.z-.12*wing);fov=25.5+1.2*v;
+  look.set(a.x-.25,1.24+.19*v,a.z-.12*wing);fov=25.5-3.25*v;
  }else if(i===2){
   // Across the penalty area, stay on the side with the widest unobstructed angle.
   const range=clamp(105-a.x,8,29),zOffset=(a.z+z0)*.5;
   const side=-sign;
   pos.set(105-range*.82-2.86+u*.72,2.17+range*.054,zOffset+side*(Math.max(15.4,range*.93+6)+Math.abs(z0-a.z)*.52-u*1.8));
-  look.set(mix(a.x+range*.27,104.1,u),1.03,mix(a.z,z0,.24+.74*u));fov=30.5;
+  look.set(mix(a.x+range*.27,104.1,u),1.03,mix(a.z,z0,.24+.74*u));fov=33.5;
  }else if(i===3){
   const v=smooth((t-shotTime+1.21)/1.85),r=Math.atan2(105-a.x,z0-a.z);
   const d=10.4-4.3*v;
-  pos.set(a.x-d*Math.sin(r)+3.1*Math.cos(r),2.47+.49*u,a.z-d*Math.cos(r)-3.1*Math.sin(r));
+  pos.set(a.x-d*Math.sin(r)+clip.offset*Math.cos(r),3.25+.38*u,a.z-d*Math.cos(r)-clip.offset*Math.sin(r));
   look.set(mix(a.x,105,.24+.69*u),1.06,mix(a.z,z0,.24+.69*u));fov=30.5;
  }else{
   const v=smooth((t-shotTime+.68)/(goalTime-shotTime+1.38));
