@@ -49,6 +49,9 @@ jobs:
            .replace('if(continuousPitch)return pitchDistance(point,q)',"if(continuousPitch&&(globalThis.recheck||e.type==='pass'))return pitchDistance(point,q)")
            .replace(/if\(continuousPitch\)\{(\s+const root=v47GroundRoot\(e,p,e.duration\);)/,"if(continuousPitch&&(globalThis.recheck||e.type==='pass')){$1")
            .replace('if(continuousPitch&&!frozen)return;', "if(continuousPitch&&(globalThis.recheck||e.type==='pass')&&!frozen)return;")
+          orig=orig.replace('sort((a,b)=>continuousPitch?\n   pitchDistance(e.initialPositions.get(a),point)','sort((a,b)=>continuousPitch&&globalThis.recheck?\n   pitchDistance(e.initialPositions.get(a),point)')
+          const slot='src/game/decision/slot-planner.js'
+          fs.writeFileSync(slot,fs.readFileSync(slot,'utf8').replaceAll('runtime.continuousPitch','(globalThis.recheck&&runtime.continuousPitch)'))
           fs.writeFileSync(f,orig)
           const drv=fs.readFileSync(driver,'utf8')
            .replace("if(continuousPitch&&a.reboundTest","if(globalThis.recheck&&continuousPitch&&a.reboundTest")
