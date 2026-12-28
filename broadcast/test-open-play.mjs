@@ -1,7 +1,7 @@
 // Run with node broadcast/test-open-play.mjs
 import {PITCH} from '../src/game/config/pitch.default.js';
 import {compareApproach,pitchDistance,chaseSeconds,meetAt,advanceDefence} from '../src/game/open-play.js';
-import {availableLength as length,readShape} from '../src/game/defence/continuous-shape.js';
+import {availableLength as length,readShape,planShape,shapeAt} from '../src/game/defence/continuous-shape.js';
 const from={x:0,y:0},perf={pitchRate:10};
 let tests=[];const check=(flag,label)=>{if(!flag)throw Error(label);tests.push(label)};
 for(const deg of [0,30,45,60,90,180,270]){
@@ -50,4 +50,21 @@ console.log('CHECK geometry',cl,over,under,tests);
  readShape(event,[[carrier],[back]],p=>p,memory);
  const duty=event.continuousShape.get('1-2');
  check(duty.task==='reshape'&&duty.entry>0,'ball actor keeps velocity without obsolete target');
+}
+
+{
+ // Two otherwise identical plays. An attacker waits, then breaks away
+ // in opposite directions. No defensive divergence before that break.
+ function closeDown(targetY){
+  const p={side:0,num:9,x:80,y:40},q={side:1,num:3,x:87,y:40};
+  const m={path:[{x:80,y:40},{x:87,y:targetY}],startTime:.32,arrivalTime:1.1};
+  const e={side:0,actor:p,type:'carry',start:p,initialPositions:new Map([[p,p],[q,q]]),
+   continuousShape:new Map([['1-3',{task:'close',target:{x:74,y:34},pace:.86,delay:.05}]]),
+   result:{},responses:[],duration:1.15};
+  planShape(e,[[p],[q]],(e,d)=>d===p?m:null,()=>({pitchRate:10}),()=>({col:0,row:0}));
+  return e.shapePaths.get('1-3');
+ }
+ const high=closeDown(47),low=closeDown(33);
+ check(pitchDistance(shapeAt(high,.3),shapeAt(low,.3))<.001,'no advance knowledge of a cut');
+ check(pitchDistance(shapeAt(high,1),shapeAt(low,1))>1,'defender follows a visible cut');
 }

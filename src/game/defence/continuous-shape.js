@@ -140,14 +140,17 @@ export function readShape(e,teams,point,memory={}){
  }
  const threats=new Map();
  for(const p of teams[e.side].filter(outfield)){
-  const t=job(p),target=t?.target?metres(t.target):at(p);
-  const run=p===e.result.receiver||p===e.actor&&!pass?dest:
-   booked.has(id(p))?metres(point(p)):towards(at(p),target,2.4);
+  const t=job(p),v=activeMemory?.motion?.[id(p)],startPos=at(p);
+  // Read a runner's last visible stride. Do not use the opponent's
+  // unexecuted tactical target when allocating the initial marker.
+  const seen=v&&distance(v.at,startPos)<1.25?
+   inside({x:startPos.x+v.vx*.17,y:startPos.y+v.vy*.17}):startPos;
+  const run=p===e.result.receiver||p===e.actor&&!pass?dest:towards(startPos,seen,2.4);
   threats.set(id(p),run);
   if(!free(p))continue;
   const depth=t.kind==='FORWARD_RUN'||t.kind==='COUNTER';
   const cover=t.kind==='REST_DEFENCE'||t.kind==='MARK'||t.kind==='COVER';
-  let to=target;
+  let to=t.target?metres(t.target):startPos;
   if(t.markedPlayer&&origins.has(t.markedPlayer)){
    const own={x:105-goal.x,y:34};
    to=towards(origins.get(t.markedPlayer),own,3.5);
@@ -401,6 +404,7 @@ function refreshDuties(e,moves,fixed){
  const plans=e.continuousShape,stats=e.pitchProbes??={};
  const roots=new Map(fixed.map(a=>[a.id,a.track||metres(a)]));
  const runs=new Map(moves.map(m=>[m.id,m]));
+ const roster=[...roots.keys(),...runs.keys()];
  const observe=(key,t)=>{
   const m=runs.get(key);
   if(m)return metres(shapeAt(m,t));
@@ -458,7 +462,7 @@ function refreshDuties(e,moves,fixed){
    if(need>.3){
     const span=Math.min(need,r.speed*seconds),ux=(target.x-at.x)/need,uy=(target.y-at.y)/need;
     let travel=span;
-    for(const key of [...roots.keys(),...runs.keys()]){
+    for(const key of roster){
      if(key===m.id)continue;
      const other=observe(key,t);
      if(!other||distance(other,at)>span+seconds*19+1)continue;
