@@ -45,4 +45,6 @@ for(const [tag,row] of Object.entries(hits)){
 }
 console.log("SWEEP6",JSON.stringify({frames,goals,seeks,changed,contacts,quality}));
 console.log("WORST6",JSON.stringify(worst));
+for(const tag of ['pass','shot','drive'])if(quality[tag])assert.ok(quality[tag][2]<.16,tag+' p95');
+for(const tag of ['trap','throw','save','catch','header','nod'])if(quality[tag])assert.ok(quality[tag][2]<.27,tag+' p95');
 assert.equal(changed,0);assert.ok(contacts>3000&&seeks===800);

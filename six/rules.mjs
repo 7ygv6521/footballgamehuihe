@@ -101,7 +101,10 @@ function keeperTouch(w){
  for(const team of w.teams){
   const g=team[0];if(w.flight?.s===g.s&&w.flight.type==="pass")continue;
   if(g.out||!inbox(w,g.s,b)||g.ready>w.t||w.flight?.from===g.id&&w.t<w.flight.ignore)continue;
-  const dist=gap(g,b),v=len(b.vx,b.vz),shot=w.flight?.type==='shot',reach=shot?1.48+.046*g.keep:1.02;
+  const dist=gap(g,b),v=len(b.vx,b.vz);
+  // A cross drifting into the goal is just as real as a declared shot.
+  const incoming=-b.vx*dir(w,g.s),inLine=incoming>3&&Math.abs(b.z+b.vz*depth(w,g.s,b.x)/incoming-34)<4.25;
+  const shot=w.flight?.type==='shot'||!!w.flight&&inLine,reach=shot?1.48+.046*g.keep:1.02;
   if(dist>reach||b.y>2.36+.042*g.keep)continue;
   if(dist>.79&&v<6)continue;
   if(shot){
@@ -229,6 +232,11 @@ export function match(seed=1,options={}){
 }
 export function tick(w){
  if(w.phase==='end')return;
+ if(w.phase==='interval'){
+   advance(w);w.half=2;w.orientation=-1;w.off=null;w.race=null;w.celebrate=-100;
+   for(const p of w.players)p.energy=Math.min(1,p.energy+.16);
+   setup(w,{kind:'kickoff',s:1,x:52.5,z:34});return
+ }
  if(w.phase==='open')liveStep(w);
  else{
   advance(w);
@@ -250,8 +258,6 @@ export function tick(w){
     w.extra=(w.extra||0)+1;return
    }
    if(w.half===2){w.phase='end';note(w,'end');return}
-   w.half=2;w.orientation=-1;w.off=null;w.race=null;w.celebrate=-100;
-   for(const p of w.players)p.energy=Math.min(1,p.energy+.16);
-   note(w,'half');setup(w,{kind:'kickoff',s:1,x:52.5,z:34})
+   note(w,'half');w.phase='interval'
  }
 }
