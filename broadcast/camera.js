@@ -159,7 +159,8 @@ function choose(clip,c,sample){
  if(i===4)sides.push(7.85*sign,12*sign,17*sign,-7.85*sign,-12*sign);
  // Use a common time grid across angles so the player poses are sampled once.
  const times=new Set([from,to,clip.shotTime,clip.goalTime]);
- for(let j=Math.ceil(from*24);j<to*24;j++)times.add(j/24);
+ for(let j=Math.ceil(from*30);j<to*30;j++)times.add(j/30);
+ for(let j=0;j<=(to-from)*30;j++)times.add(from+j/30);
  const frames=[...times].sort((a,b)=>a-b).map(sample);
  let best,score=Infinity;
  for(const lift of [0,i===4?.66:1.24,3.3]){
@@ -180,10 +181,19 @@ function choose(clip,c,sample){
   }
   if(score<1.5)break
  }
+ if(i===3&&score>2){
+  // When shooting almost along the goal line a regular trailing camera can
+  // see the entire incoming trajectory and still lose the finish to a post.
+  for(const side of [-11,11,-14,14])for(const lift of [1,4]){
+   const rig={side,lift,pull:3};
+   const cost=inspect(clip,rig,i,frames)+5;
+   if(cost<score&&rig.fov<66){best=rig;score=cost}
+  }
+ }
  if(i===4&&score>2){
   // An incoming ball can be outside the upright before coming back inside.
   // Try the raised reverse mount only when both low mounts are obscured.
-  for(const side of [1.9,-1.9,.1])for(const lift of [5.4,8.4,11]){
+  for(const side of [1.9,-1.9,.1,5.9,-5.9,7.2,-7.2])for(const lift of [5.4,8.4,11]){
    const rig={side,lift,pull:0};
    const cost=inspect(clip,rig,i,frames)+3;
    if(cost<score){best=rig;score=cost}
@@ -221,8 +231,8 @@ export function plan(clip,track){
   for(let j=0;j<=count;j++){
    const f=clip.sample(min(to,from+j/30));f.index=index;
    const row=wide(f,track),p=f.p[f.focus],fit=lens(row);
-   const need=max(fit(...f.ball,.18),fit(p.x,1,p.z,.25));
-   row[6]=max(row[6],atan(need)*360/PI+.55);
+   const need=max(fit(...f.ball,.2),fit(p.x,1,p.z,.47));
+   row[6]=max(row[6],atan(need)*360/PI+1.12);
    grid.push(row)
   }
   const angle=grid.map(v=>v[6]);
@@ -242,7 +252,7 @@ export function plan(clip,track){
    for(let k=-pad;k<=pad;k++)a+=dilated[clamp(j+k,0,count)]*(pad+1-abs(k));
    const fov=a/((pad+1)**2),scale=max(1,Math.tan(fov*PI/360)/Math.tan(25*PI/180));
    if(scale>1){
-    for(let d=0;d<3;d++)p[d]=p[d+3]+(p[d]-p[d+3])*scale;
+    for(let d=0;d<3;d++)p[d]=p[d+3]+(p[d]-p[d+3])*(1+(scale-1)*1.25);
    }
    p[6]=min(fov,50)
   });
