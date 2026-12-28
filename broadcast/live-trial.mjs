@@ -20,6 +20,15 @@ for(const [i,a] of events.entries()){
  if(i)assert.deepEqual(a.score,events[i-1].scoreAfter);
  for(const f of a.samples)assert.ok([...Object.values(f.players),f.ball].flat().every(Number.isFinite));
  add(a.type);
+ if(a.look){
+  add('read');
+  const b=events[i+1];
+  if(a.next===a.look.id&&b?.actor===a.look.id&&!a.stoppage){
+    add('controlledRead');
+    if(b.usedLook)add("usedPlan");
+    if(a.look.action!==b.type)add("newDecision")
+  }else add("discard")
+ }
  if(a.outcome==='aerial_missed'&&a.aerialCount===0)add('emptyAir');
  if(a.outcome==='loose')add('lost_'+a.type);
  if(a.handoff===false)add('airToGround');
