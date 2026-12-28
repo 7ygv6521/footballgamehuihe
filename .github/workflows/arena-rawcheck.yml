@@ -23,4 +23,11 @@ jobs:
           node-version: '22'
       - name: Simulate complete fixtures and audit presentation
         run: |
-          printf '%s\n' 101 102 103 104 | xargs -P4 -n1 node broadcast/probe-raw.mjs
+          node --input-type=module <<'JS'
+          import {play} from './broadcast/full-match.mjs';
+          let a=play(108).events;
+          for(let e of a)if(e.actual!=null||e.index===95){
+           let p=a[e.offset-1];
+           console.log('AIR',e.index,e.actual,e.actor,e.outcome,JSON.stringify([p.type,p.actor,p.next,p.ball,e.start,e.previous[e.actor],e.end[e.actor],e.release,e.duration,e.path,e.impactPoint,e.samples.filter((_,j)=>j%3===0).map(f=>[f.ball,f.players[e.actor]])]))
+          }
+          JS
