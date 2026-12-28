@@ -383,23 +383,38 @@ export function createTape(rec){
      if(dt>0&&amount>.23&&!p.hold){
       const next=list.find(q=>q.time>e.time&&q.cut===cut&&['catch','save','dive','pass','clear'].includes(q.type));
       const free=next?ease((next.time-t)/.34):1;
-      const rise=ease((dt-.39)/.69),settle=amount*free;
+      // A half-crouch can pivot on a boot. A lateral dive must land first.
+      const grounded=ease((.66-amount)/.18)*ease((e.y-.51)/.39);
+      const rise=ease((dt-.39+.28*grounded)/(.69-.28*grounded)),settle=amount*free;
       p.dive=(1-rise)*settle;
       p.recovery=rise;
       p.landed=ease(dt/.23)*(1-rise)*settle;
-      p.getUp=ease((dt-.23)/.31)*(1-ease((dt-.76)/.45))*settle;
+      p.getUp=ease((dt-.23)/.31)*(1-ease((dt-.76)/.45))*settle*(1-grounded);
       // Keep the landing shoulder in the original dive plane until the
       // keeper can turn on his hands and knees.
       const facing=M[(e.frame*P+k)*S+2]/10000-Math.PI;
-      const anchor=(1-ease((dt-.43)/.82))*free;
-      p.yaw+=wrap(facing-p.yaw)*anchor;
+      const anchor=(1-ease((dt-.43+.22*grounded)/(.82-.28*grounded)))*free;
+      const pivotFrame=Math.min(count-1,e.frame+38);
+      const pivot=I[pivotFrame*5]===cut?M[(pivotFrame*P+k)*S+2]/10000-Math.PI:facing;
+      const locked=yaw+wrap(facing-yaw)*anchor;
+      const upright=facing+wrap(pivot-facing)*(1-anchor)+wrap(yaw-pivot)*ease((dt-.636)/.12);
+      p.yaw=locked+wrap(upright-locked)*grounded*free;
       p.look*=1-anchor;p.speed*=1-anchor;p.bank*=1-anchor;p.brake*=1-anchor;
       if(e.type==='save'){
        const scan=ease((dt-.045)/.21)*(1-ease((dt-.55)/.56))*free;
        const ref=Math.min(count-1,e.frame+9)*4;
        const out=turn(B[ref]-e.x,B[ref+2]-e.z,facing);
        p.trackSave=scan*clamp(Math.atan2(out.x,out.z),-1.19,1.19);
-       p.look+=p.trackSave
+       if(grounded){
+        const target=Math.atan2(ball[0]-p.x,ball[2]-p.z);
+        const rel=wrap(target-p.yaw);
+        const ahead=ease((dt-.062)/.31)*anchor*grounded;
+        const pivot=clamp(rel,-1.73,1.73);
+        p.yaw+=ahead*pivot;
+        p.speed+=.73*grounded*ease((dt-.14)/.16)*anchor;
+        p.trackSave+=grounded*(clamp(wrap(target-p.yaw),-1.1,1.1)*scan-p.trackSave)
+       }
+       p.look=clamp(p.look+p.trackSave,-1.2,1.2)
       }
      }
      if(!p.hold&&e.type!=='dive'){
