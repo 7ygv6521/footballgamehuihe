@@ -1,3 +1,4 @@
+import {runRate} from './open-play.js';
 // Eligibility is decided in pitch metres before the contest die is drawn.
 // There is no information about the winner in this module.
 import {shapeAt} from './defence/continuous-shape.js';
@@ -22,8 +23,8 @@ export function canTouch(e,p,point,root,time,phase,keeper){
  // In the event clock a normal stride is compressed. Moving to an actual
  // preplanned position uses the speed sampled at decision time. A late
  // change of direction has a smaller allowance than a full sprint.
- const rate=e._performances?.get(p)?.playbackSpeed;
- const budget=Math.max(sprint,Math.min(rate||sprint*1.8,sprint*2.15));
+ const perf=e._performances?.get(p);
+ const budget=perf?runRate(perf):sprint;
  const dt=Math.max(0,time-(intended?.025:.085));
  const paid=distance(from,root);
  const spare=Math.max(0,budget*dt-paid);
@@ -48,7 +49,7 @@ export function commitTouch(e){
  const goal=approach(from,q,Math.max(0,1-reach/Math.max(.001,gap)));
  const key=p.side*100+p.num;
  const time=Math.min(t,e.duration);
- const interval=Math.min(time,Math.max(.16,distance(from,goal)/Math.max(9,e._performances?.get(p)?.playbackSpeed||12)));
+ const interval=Math.min(time,Math.max(.16,distance(from,goal)/Math.max(.1,runRate(e._performances?.get(p)||{playbackSpeed:9}))));
  const planned=e.shapePaths?.get(p.side+'-'+p.num);
  const followed=planned&&distance(shapeAt(planned,time),q)<=1.04?planned:null;
  e.pitchContact={from,goal,time,p,start:Math.max(0,time-interval),followed};
