@@ -23,7 +23,7 @@ function v419StartIntent(actor,selection){
   selection.comboSkillDecision={skill:old.v500Skill,shotProbability:selection.shotProbability,plausible,selectedBefore:selection.selected.type};
   if(plausible)selection.selected=shot;
  }
- const freshness={policy:'v421-action-boundary',refreshed,reusedDraws:true,
+ const freshness={...(old.readBy?{readBy:old.readBy}:{}),policy:'v421-action-boundary',refreshed,reusedDraws:true,
   plannedDuringEvent:old.plannedDuringEvent??null,startedEvent:runtime.state.actionHistory.length+1,
   previousChoice:{type:old.selected.type,receiverId:old.selected.receiverId||null,target:{...old.selected.target}},
   currentChoice:{type:selection.selected.type,receiverId:selection.selected.receiverId||null,target:{...selection.selected.target}}};
