@@ -387,7 +387,7 @@ function contacts(row,prev){
 
 // Catch-up is paid for in seconds, never by raising player speed. The
 // piecewise clock is shared by all bodies and by the ball including rebounds.
-function timeMap(row,base){
+function timeMap(row,base,turns){
  const original=row.start,rawEnd=row.end,span=row.span;
  const intervals=[{at:original,t:base}];
  let clock=base;
@@ -395,8 +395,11 @@ function timeMap(row,base){
   const n=row.nodes[j],last=row.nodes[j-1],a=last.point,b=n.point;
   const dx=distance(a,b),v=n.k==='drive'?10.5:n.k==='kick'||n.k==='head'?row.header?19:10.8:row.shot?29.5:row.pass?23:15;
   const need=(dx*(1+n.drag)+PI*n.arc)/v;
-  const actual=max(.001,n.time-last.time,need);
+  const hit=row.touches.find(h=>h.point===n.point),prior=hit&&turns[hit.id];
+  const turn=prior?prior.time+abs(wrap(hit.yaw-prior.yaw))/8.68-clock:0;
+  const actual=max(.001,n.time-last.time,need,turn);
   clock+=actual;
+  if(hit)turns[hit.id]={time:clock,yaw:hit.yaw};
   intervals.push({at:n.time,t:clock})
  }
  const end=intervals.at(-1);
@@ -485,6 +488,47 @@ function plant(g,x,z,yaw,speed,phase,side){
  return {x:clamp(dx*cos(yaw)-dz*sin(yaw),-.27,.27),z:clamp(dx*sin(yaw)+dz*cos(yaw),-.48,.48),weight,turn:clamp(wrap(a.face-yaw),-.42,.42)}
 }
 
+// Inject physical contact bearings in the heading track. Allocate enough
+// turning time between two mandatory contacts and bound every intermediate
+// rotation in both directions. Interpolating this track avoids the nearest
+// touch switching the player's facing by 180 degrees in a single frame.
+function bindHeadings(rows){
+ let tracks={},groups=[];
+ for(const c of rows){
+  if(c.hard)tracks={};
+  for(const n of c.ids){
+   if(!tracks[n]){tracks[n]=[];groups.push(tracks[n])}
+   const b=c.bones[n],list=b.track=tracks[n];
+   for(let j=0;j<=size;j++){
+    const at=c.original+c.baseSpan*j/size,idx=locate(c.map,at,'at'),a=c.map[idx],next=c.map[idx+1];
+    const time=next?mix(a.t,next.t,clamp((at-a.at)/(next.at-a.at))):a.t;
+    if(list.length&&list.at(-1).time>=time-.00001)continue;
+    list.push({time,yaw:b.yaw[j]})
+   }
+  }
+  for(const h of c.touches)tracks[h.id].push({time:h.time,yaw:h.yaw,fixed:true});
+ }
+ for(const list of groups){
+  list.sort((a,b)=>a.time-b.time);
+  let next=null;
+  for(let j=list.length-1;j>=0;j--){
+   const q=list[j];
+   if(q.fixed)next=q;
+   if(!next)continue;
+   const m=max(0,next.time-q.time)*8.75;
+   q.yaw=next.yaw+clamp(wrap(q.yaw-next.yaw),-m,m)
+  }
+  for(let j=1;j<list.length;j++){
+   const p=list[j-1],q=list[j],m=max(0,q.time-p.time)*8.75;
+   q.yaw=p.yaw+clamp(wrap(q.yaw-p.yaw),-m,m)
+  }
+ }
+}
+function directionAt(list,t){
+ const j=locate(list,t,'time'),p=list[j],q=list[j+1];
+ return q?mix(p.yaw,q.yaw,clamp((t-p.time)/max(.000001,q.time-p.time))):p.yaw
+}
+
 function nearTouch(list,t){
  if(!list?.length)return null;
  const j=locate(list,t,'time'),left=list[j],right=list[j+1];
@@ -496,16 +540,16 @@ function pose(c,u,id,t,q,h,inPlay){
  const x=mix(points[j][0],points[j+1][0],w),z=mix(points[j][1],points[j+1][1],w);
  const left=xy(c,progress(c,max(c.start,t-.07)),id),right=xy(c,progress(c,min(c.stop,t+.07)),id);
  const speed=t>c.stop?0:d(left,right)/max(.07,min(c.stop,t+.07)-max(c.start,t-.07));
- let yaw=mix(data.yaw[j],data.yaw[j+1],w),phase=mix(data.dist[j],data.dist[j+1],w);
+ let yaw=directionAt(data.track,t),phase=mix(data.dist[j],data.dist[j+1],w);
  const power=clamp(speed/6.8),keeperHere=keeper(id);
  let hit=null,trap=null,block=null,dribble=0,hold=c.inHand&&id===c.carrier?1:0,punch=0,throwing=0;
  if(h){
   const dt=t-h.time,s=abs(dt),isDrive=h.kind==='drive';
   const ease=smooth((isDrive?.215-s:.39-s)/(isDrive?.19:.315));
-  yaw=easeAngle(yaw,h.yaw,ease);
+
   if(isDrive){
    dribble=ease;
-   phase+=clamp(Math.round(phase+.04)-.04-phase,-.5,.5)*ease
+
   }
   if(h.kind==='kick'||h.kind==='head'||h.kind==='volley')hit={...h,power:c.shot?1:.66,header:h.kind==='head'};
   if(h.kind==='trap')trap=h;
@@ -523,7 +567,7 @@ function pose(c,u,id,t,q,h,inPlay){
  const look=clamp(wrap(aim([x,z],inPlay,yaw)-yaw),-.92,.92)*(1-cheer);
  const bank=power*clamp(wrap(data.yaw[min(size,j+1)]-data.yaw[max(0,j-1)])*.4,-1,1);
  const leftPlant=plant(data.plants,x,z,yaw,speed,phase,-1),rightPlant=plant(data.plants,x,z,yaw,speed,phase,1);
- return {x,z,speed,yaw,phase,leftPlant,rightPlant,hit,trap,block,hold,punch,throwing,saveX:lean*.494,saveY:lean?.94:.938,saveZ:lean?.384:.526,dribble,ready,dive,diveSign,recovery:smooth((t-c.stop)/.7),cheer,celebrationTime:max(0,t-c.stop),scorer:id===c.carrier,look,bank,brake:0,backstep:keeperHere&&speed>.1?clamp((left[0]-right[0])*sin(home(id))*3):0,energy:c.a.stamina[id]??100}
+ return {x,z,speed,yaw,phase,lockDrive:true,leftPlant,rightPlant,hit,trap,block,hold,punch,throwing,saveX:lean*.494,saveY:lean?.94:.938,saveZ:lean?.384:.526,dribble,ready,dive,diveSign,recovery:smooth((t-c.stop)/.7),cheer,celebrationTime:max(0,t-c.stop),scorer:id===c.carrier,look,bank,brake:0,backstep:keeperHere&&speed>.1?clamp((left[0]-right[0])*sin(home(id))*3):0,energy:c.a.stamina[id]??100}
 }
 export function createLive(data){
  const rows=routes(data),names={},markers=[],touches=[];
@@ -534,9 +578,9 @@ export function createLive(data){
   contacts(c,previous);
   previous=c
  }
- let duration=0;
+ let duration=0,turns={};
  for(const c of rows){
-  timeMap(c,duration);duration=c.end;touches.push(...c.touches);
+  if(c.hard)turns={};timeMap(c,duration,turns);duration=c.end;touches.push(...c.touches);
   if(c.goal&&c.strike){
    const who=c.a.keepers[1-c.a.side];let best=Infinity;
    if(c.paths[who])for(let j=0;j<=32;j++){
@@ -548,7 +592,7 @@ export function createLive(data){
  }
  const bins={};
  for(const c of rows){const r=c.a.round;const b=bins[r]??={first:c.start};b.last=c.end}
- const pulses=preparePoses(rows);plantTable(rows);
+ const pulses=preparePoses(rows);bindHeadings(rows);plantTable(rows);
  function sample(time){
   const t=clamp(time,0,duration),c=rows[locate(rows,t,'start')],u=progress(c,t);
   const a=c.a,b=trajectory(c,t),inPlay=flat(b),p={};
