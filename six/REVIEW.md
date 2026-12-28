@@ -278,3 +278,18 @@
  - 18 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/39453d0ae3d9ed25dac900dc8f2757f371f54a93) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/92966b0b4e8c7e61f412a9acff17e6a92b2621d9/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52332044293)
  - 19 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/3557974e8d30f67d0578ce673a94de11e67f936f) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/31398f60a2fd3b609f3ea4ad1de098ac4d06331e/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52332604966)
  - 19b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/1eaea2bc2290d69978038d70e862e929c4402ed9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/01c72b273151b714adfdb4c255bd7dca1b747e1a/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52333176993)
+
+## 第 20 轮
+
+275.25 秒红 9 追铲时转得急，76 秒红 2 被铲却站得很稳。
+
+提前转肩，受害者抬脚、屈膝、重心移到另一侧。第一版仍会左右转身，第二版固定第一步的朝向，亮牌延后 0.235 秒。切镜前红 6 仍会闪回 0.63 米，第三版让偏移随镜头结束释放。
+
+三次各三场。第一场 275.53 秒触点正常，白 11 先稳住再回身，38.495、38.505、38.515 秒无回弹。第二场白 9 在 76.28 秒能看到黄牌，第三场 339.28 秒正常切任意球，另测 417.62 秒切点球。
+
+复看后发现 越位近景的条纹有断点，白 10 发型过方。背景队员哨后双臂垂直、站姿雷同。
+
+ - 19b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/1eaea2bc2290d69978038d70e862e929c4402ed9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/01c72b273151b714adfdb4c255bd7dca1b747e1a/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52333176993)
+ - 20 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/44857b5a0900c9f2889ed3a08c37574f7600d5b4) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/a6bb6102482dc19726a2512453abcb5fa00f2bd3/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52334027163)
+ - 20b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/72ed93ad756cb7c47d38ad775d0074a9da477c6b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/0032f262735e54e6c1ebe5356dad284612334ae5/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52334539380)
+ - 20c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/78e8c2100eedf9c2dfa73b96ec26a453639d6ec8) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/a630ce12b62ccf809a98125d6b732e78163b831d/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52335019974)

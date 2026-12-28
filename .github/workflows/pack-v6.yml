@@ -1,4 +1,4 @@
-name: Handoff / log11-15
+name: Handoff / log16-20
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -16,16 +16,19 @@ jobs:
       - name: Preserve reviewed visual material
         run: |
           mkdir evidence
-          git fetch --no-tags --depth=1 origin 51010267ae5bd17f1b869d6de593309df67e7b8a af3441d8c3027bf58da96140d6dc8944035a2ecb 4bd9cfb52bc94911abcb63159359083f2f1e84e7 2fc05e0a05057a90bdda9458acedf9be17b745b7 551a99118cd769e86de7aae4e8443a87ba432cc0 5d9fb66ba84271c52aff9bd12d91ebb9cdaa24c9 588a275ed6f3a6710ea92de6db8bc0c16dd5785e
-          mkdir -p evidence/11 && git archive 51010267ae5bd17f1b869d6de593309df67e7b8a qa | tar -xf - -C evidence/11
-          mkdir -p evidence/12 && git archive af3441d8c3027bf58da96140d6dc8944035a2ecb qa | tar -xf - -C evidence/12
-          mkdir -p evidence/13 && git archive 4bd9cfb52bc94911abcb63159359083f2f1e84e7 qa | tar -xf - -C evidence/13
-          mkdir -p evidence/14 && git archive 2fc05e0a05057a90bdda9458acedf9be17b745b7 qa | tar -xf - -C evidence/14
-          mkdir -p evidence/15 && git archive 551a99118cd769e86de7aae4e8443a87ba432cc0 qa | tar -xf - -C evidence/15
-          mkdir -p evidence/10b && git archive 5d9fb66ba84271c52aff9bd12d91ebb9cdaa24c9 qa | tar -xf - -C evidence/10b
+          git fetch --no-tags --depth=1 origin 72c87b7b6227ef67e95212c14035402863cc30c6 ca3ae9e0fa928f935d15ca748075b567c7efd750 92966b0b4e8c7e61f412a9acff17e6a92b2621d9 31398f60a2fd3b609f3ea4ad1de098ac4d06331e a6bb6102482dc19726a2512453abcb5fa00f2bd3 588a275ed6f3a6710ea92de6db8bc0c16dd5785e d482cc07129b041cfea63a4df9671b1a84494f44 01c72b273151b714adfdb4c255bd7dca1b747e1a 0032f262735e54e6c1ebe5356dad284612334ae5 a630ce12b62ccf809a98125d6b732e78163b831d
+          mkdir -p evidence/16 && git archive 72c87b7b6227ef67e95212c14035402863cc30c6 qa | tar -xf - -C evidence/16
+          mkdir -p evidence/17 && git archive ca3ae9e0fa928f935d15ca748075b567c7efd750 qa | tar -xf - -C evidence/17
+          mkdir -p evidence/18 && git archive 92966b0b4e8c7e61f412a9acff17e6a92b2621d9 qa | tar -xf - -C evidence/18
+          mkdir -p evidence/19 && git archive 31398f60a2fd3b609f3ea4ad1de098ac4d06331e qa | tar -xf - -C evidence/19
+          mkdir -p evidence/20 && git archive a6bb6102482dc19726a2512453abcb5fa00f2bd3 qa | tar -xf - -C evidence/20
           mkdir -p evidence/15b && git archive 588a275ed6f3a6710ea92de6db8bc0c16dd5785e qa | tar -xf - -C evidence/15b
-          git fetch --no-tags --depth=1 origin 762e9671ba0ff3095f0527aeb6f2551e6373607b 8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b 6023023f06645f438fb5136432756741a7289a13 73c1bc161e15b33c8ed0e2490604c780fa23d430 de9c4fc87fe6d57d31c52f2b8d9317b942f02d88 5aff989059a6aab8cb1e5c380d36961ee13aa40d 610c90d2bf1a78f69cfb7e99a409219bb54df055
-          for rev in 11-762e9671ba0ff3095f0527aeb6f2551e6373607b 12-8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b 13-6023023f06645f438fb5136432756741a7289a13 14-73c1bc161e15b33c8ed0e2490604c780fa23d430 15-de9c4fc87fe6d57d31c52f2b8d9317b942f02d88 10b-5aff989059a6aab8cb1e5c380d36961ee13aa40d 15b-610c90d2bf1a78f69cfb7e99a409219bb54df055; do
+          mkdir -p evidence/17b && git archive d482cc07129b041cfea63a4df9671b1a84494f44 qa | tar -xf - -C evidence/17b
+          mkdir -p evidence/19b && git archive 01c72b273151b714adfdb4c255bd7dca1b747e1a qa | tar -xf - -C evidence/19b
+          mkdir -p evidence/20b && git archive 0032f262735e54e6c1ebe5356dad284612334ae5 qa | tar -xf - -C evidence/20b
+          mkdir -p evidence/20c && git archive a630ce12b62ccf809a98125d6b732e78163b831d qa | tar -xf - -C evidence/20c
+          git fetch --no-tags --depth=1 origin ac9ac0a7b894ce01d2e786bd3a89f73660998593 a2de8abd243d8fcb631e098ee4acf727537ab314 39453d0ae3d9ed25dac900dc8f2757f371f54a93 3557974e8d30f67d0578ce673a94de11e67f936f 44857b5a0900c9f2889ed3a08c37574f7600d5b4 610c90d2bf1a78f69cfb7e99a409219bb54df055 9f7f00d4ca67a43999a3d00dd8b122ea52e5411b 1eaea2bc2290d69978038d70e862e929c4402ed9 72ed93ad756cb7c47d38ad775d0074a9da477c6b 78e8c2100eedf9c2dfa73b96ec26a453639d6ec8
+          for rev in 16-ac9ac0a7b894ce01d2e786bd3a89f73660998593 17-a2de8abd243d8fcb631e098ee4acf727537ab314 18-39453d0ae3d9ed25dac900dc8f2757f371f54a93 19-3557974e8d30f67d0578ce673a94de11e67f936f 20-44857b5a0900c9f2889ed3a08c37574f7600d5b4 15b-610c90d2bf1a78f69cfb7e99a409219bb54df055 17b-9f7f00d4ca67a43999a3d00dd8b122ea52e5411b 19b-1eaea2bc2290d69978038d70e862e929c4402ed9 20b-72ed93ad756cb7c47d38ad775d0074a9da477c6b 20c-78e8c2100eedf9c2dfa73b96ec26a453639d6ec8; do
             id=${rev%-*}
             sha=${rev#*-}
             mkdir "$id"
@@ -42,7 +45,7 @@ jobs:
           du -sh evidence
       - uses: actions/upload-artifact@v4
         with:
-          name: visual-11-15
+          name: visual-16-20
           path: evidence/
           compression-level: 6
           if-no-files-found: error
