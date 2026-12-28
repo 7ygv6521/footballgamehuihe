@@ -332,7 +332,7 @@ export function createTape(rec){
       p.saveX=side.x;p.saveY=e.y;p.saveZ=side.z
      }
     }
-    if(e.type==='slide'&&dt>=-.18&&dt<.94){
+    if(e.type==='slide'&&dt>=-.29&&dt<.94){
      const stopped=wh?.id===id&&wh.cut===cut&&Math.abs(wh.time-e.time)<.025;
      const span=stopped?.91:.68;
      const recovery=ease((dt-.14)/(span-.14));
@@ -344,10 +344,13 @@ export function createTape(rec){
      p.slide=ease((dt+.18)/.21)*fade;
      p.leadLeg=contact.x>.045?1:-1;
      p.fold=ease((dt-.13)/.24)*(1-ease((dt-span*.64)/(span*.36)))*free;
-     if(dt>0){
-      const yaw0=M[a+2]/10000-Math.PI;
-      p.yaw+=wrap(yaw0-p.yaw)*fade;p.speed*=1-fade
-     }
+     const yaw0=M[a+2]/10000-Math.PI;
+     const offset=clamp(Math.atan2(contact.x,contact.z)-p.leadLeg*.19,-1.56,1.56);
+     const rotate=ease((dt+.274)/.26)*fade;
+     p.yaw+=(wrap(yaw0-p.yaw)+offset)*rotate;
+     p.look*=1-rotate;
+     p.slideTurn=offset*rotate;
+     if(dt>0)p.speed*=1-fade
     }
     if((e.type==='pass'||e.type==='shot'||e.type==='clear'||e.type==='nod'||e.type==='header')&&age<.39&&age<bestHit){
       bestHit=age;
@@ -388,6 +391,10 @@ export function createTape(rec){
      const w=ease((dt+.22)/.23)*(1-ease((dt-.07)/.33))*q.power;
      if(w>(p.brace||0)){p.brace=w;p.coverSide=q.side}
     }
+   }
+   if(p.slideTurn&&p.contact&&p.contact.side===p.leadLeg){
+    const c=p.contact;
+    Object.assign(c,turn(c.x,c.z,p.slideTurn))
    }
    if(p.hit?.header){
     // Keep the incoming side even as the ball crosses behind the shoulder.

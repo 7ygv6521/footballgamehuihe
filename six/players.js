@@ -443,10 +443,10 @@ export function player(id,scene,inGoal){
    }
    if(p.slide){
     const extended=side===p.leadLeg,fold=p.fold||0;
-    az=mix(az,extended?.78:.25,p.slide);
+    az=mix(az,extended?.78:.26,p.slide);
     az=mix(az,extended?.21:-.36,fold);
     ay=mix(ay,.108,p.slide);ay=mix(ay,.097,fold);
-    ax=mix(ax,side*.172,p.slide);toe*=1-p.slide
+    ax=mix(ax,side*(extended?.174:.26),p.slide);toe*=1-p.slide
    }
    if(p.contact?.side===side&&p.contact.weight>0){
     const c=p.contact,w=c.weight;
