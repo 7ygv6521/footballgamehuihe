@@ -1,10 +1,11 @@
 name: 3D match reel
 on:
   push:
-    branches: ['demo/broadcast-3d-ten']
+    branches: ['demo/arena-season-qa']
     paths: ['.github/workflows/arena-reel.yml']
 permissions:
   contents: write
+  actions: read
 jobs:
   studio:
     runs-on: ubuntu-latest
@@ -20,6 +21,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixture-tapes
+          run-id: 52254328705
+          github-token: ${{ github.token }}
+          path: broadcast
       - name: Build local dependencies and replay
         run: |
           npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
@@ -27,6 +34,7 @@ jobs:
           mkdir -p dist/arena
           node broadcast/motion-check.mjs
           node broadcast/audit.mjs
+          node broadcast/showcase.mjs
           node broadcast/fonts.mjs
           cp broadcast/index.html dist/arena/
           node_modules/.bin/esbuild broadcast/main.js --bundle --format=esm --outfile=dist/arena/game.js --minify
@@ -49,11 +57,11 @@ jobs:
           echo BASE $(git rev-parse origin/gh-pages)
           site="$RUNNER_TEMP/site"
           git worktree add --detach "$site" origin/gh-pages
-          dir=arena-3d-ten
+          dir=arena-3d-matchday
           git -C "$site" sparse-checkout add "$dir"
           mkdir -p "$site/$dir"
           cp -r dist/arena/. "$site/$dir/"
-          cp broadcast/reel-*.json "$site/$dir/"
+          cp broadcast/fixture-*.json "$site/$dir/"
           git -C "$site" add -f --sparse -- "$dir"
           git -C "$site" commit -m 'Add isolated real-time 3D match broadcast with replay'
           git -C "$site" push origin HEAD:refs/heads/build/reel-$GITHUB_SHA
