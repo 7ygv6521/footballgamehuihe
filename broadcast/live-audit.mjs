@@ -53,9 +53,9 @@ export function audit(c,full){
     }
    }
    if(close)count('overlapFrames');
-   if(e.run&&time<e.stop-.12){
+   if(e.run&&time<(e.spill||e.stop)-.02){
     const gap=flat(p[a.actor],ball);high('maxLead',gap);
-    if(gap>2.35)issue('farCarryFrame',e,a.outcome,j,+gap.toFixed(2),a.actor,a.next)
+    if(gap>2.35){count('far_'+a.outcome);issue('farCarryFrame',e,a.outcome,j,+gap.toFixed(2),a.actor,a.next)}
    }
    last=frame
   }
