@@ -21,6 +21,11 @@ for(const [i,a] of events.entries()){
  add(a.type);
  if(a.outcome==='aerial_missed'&&a.aerialCount===0)add('emptyAir');
  if(a.outcome==='loose')add('lost_'+a.type);
+ if(a.handoff===false)add('airToGround');
+ if(a.handoff===true)add('airReady');
+ if(a.leadShort)add('shortened');
+ if(a.landingRuns)add('approachAfterLanding');
+ if(a.type==='scramble'&&!a.next){add('unclaimed_'+a.raceDrop);console.log('CONTACT unclaimed',seed,i,a.raceDrop,a.outcome,a.reset,events[i+1]?.type,events[i+1]?.outcome)}
  if(a.diag){add('loose_'+a.diag[0]);add('loose_'+a.diag[1]);if(a.diag[2]>1.05)add('loose_gap')}
  if(a.type==='pass'&&a.pitch&&a.pitch.gap>1)add('missGate');
  if(a.outcome)add('result_'+a.outcome);
