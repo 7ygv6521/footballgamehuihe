@@ -1,0 +1,725 @@
+import * as T from 'three';
+import {canvas,texture} from '../broadcast/field.js';
+const {sin,cos,PI,max,min,abs,sqrt}=Math, V=(...a)=>new T.Vector3(...a),Y=V(0,1,0);
+const clamp=(x,a=0,b=1)=>max(a,min(x,b)),mix=(x,y,t)=>x+(y-x)*t;
+const smooth=x=>(x=clamp(x),x*x*(3-2*x));
+const bell=x=>Math.exp(-x*x);
+function cloth(){
+ const c=canvas(2048,2048),ctx=c.getContext('2d');
+ ctx.fillStyle='white';ctx.fillRect(0,0,128,128);
+ const names=['','LIN','ZHOU','QIN','XU','LUO','SHEN','GU','CHEN','HAN','LU','JIANG','','','','','','MAX','LEO','KARL','NOAH','IVAN','PAULO','LEON','MILO','ERIK','ALLEN','OSCAR','LUCA','','','VIKTOR'];
+ for(let i=1;i<=32;i++){
+  ctx.save();ctx.translate(i%6*340,Math.floor(i/6)*340);
+  ctx.fillStyle=i<17?'#112b46':'#fff7df';ctx.textAlign='center';
+  ctx.font='900 49px Arial';ctx.fillText(names[i]||'FC',170,51,300);
+  ctx.font='900 280px Arial';ctx.fillText(String(i>16?i-16:i),170,298,288);ctx.restore()
+ }
+ // The front panel follows the cloth. Its badge, maker and chest lettering
+ // share the shirt surface even when the torso twists away from camera.
+ for(let tile=33;tile<=35;tile++){
+  ctx.save();ctx.translate(tile%6*340,1700);
+  const ink=tile===33?'#fff3cc':'#102846',field=tile===33?'#a81130':tile===34?'#1558a2':'#172835';
+  if(tile!==35){
+   // Opaque cloth under wide tonal panels keeps mip levels free of dark alpha fringes.
+   const home=tile===34;
+   const fabric=ctx.createLinearGradient(0,0,0,336);
+   fabric.addColorStop(0,home?'#f3f5ed':'#d61930');
+   fabric.addColorStop(1,home?'#f3f5ed':'#d61930');
+   ctx.fillStyle=fabric;ctx.fillRect(0,0,336,336);
+   for(let j=0;j<3;j++){
+    const y=10+j*34;
+    ctx.fillStyle=home?['#bccedf','#d0dce2','#dfe6e6'][j]:['#ac112d','#bb172e','#ce1931'][j];
+    ctx.beginPath();ctx.moveTo(0,y-26);ctx.lineTo(168,y+23);ctx.lineTo(336,y-26);
+    ctx.lineTo(336,y-5);ctx.lineTo(168,y+44);ctx.lineTo(0,y-5);ctx.fill()
+   }
+  }
+  ctx.textAlign='center';ctx.fillStyle=ink;
+  ctx.font='italic 900 57px Arial';ctx.fillText('VANTA',168,167,235);
+  ctx.fillRect(118,178,98,5);
+  ctx.translate(244,53);ctx.scale(1.1,1.1);ctx.beginPath();ctx.moveTo(-20,-19);ctx.lineTo(0,-24);ctx.lineTo(20,-19);
+  ctx.lineTo(19,4);ctx.quadraticCurveTo(18,18,0,24);ctx.quadraticCurveTo(-18,18,-19,4);ctx.closePath();
+  ctx.fillStyle=field;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=ink;ctx.stroke();
+  ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(-14,6);ctx.lineTo(-5,-10);ctx.lineTo(0,-2);ctx.lineTo(7,-13);ctx.lineTo(14,6);ctx.lineTo(0,1);ctx.fill();ctx.fillRect(-10,10,20,2);
+  ctx.translate(-140,-3);ctx.beginPath();ctx.moveTo(-20,11);ctx.lineTo(-4,-9);ctx.lineTo(19,-12);ctx.lineTo(4,-4);ctx.fill();
+  ctx.fillRect(-13,10,26,3);
+  ctx.restore()
+ }
+ return texture(c)
+}
+let atlas;
+const ellipsoid=new T.SphereGeometry(1,12,9),low=new T.SphereGeometry(1,8,6),tiny=new T.SphereGeometry(1,6,4);
+export function player(id,scene,inGoal){
+ atlas??=cloth();
+ const red=id>100,n=id%100,keeper=inGoal??(n===1),hero=id===110;
+ const shade=keeper?(red?0xffb11a:0x20cb89):red?0xd61930:0xf3f5ed;
+ const trim=keeper?0x122037:red?0xffe8c4:0x1259af;
+ const shorts=keeper?0x122533:red?0xfff6e8:0x124399;
+ const socks=keeper?shade:red?0xd0192c:0xf0f2fc;
+ const shoe=[0xffb216,0x101622,0xf4efcf,0xcce526,0x171e30,0xff4826][(id+1)%6];
+ const hair=[0x211616,0x1a1618,0x66422c,0x131314,0x34211c,0x8c6740][(id*5)%6];
+ const skin=hero?0xb97751:[0xcd8356,0xa4613f,0x8e5236,0xe7ab7e,0xd09266,0x6e3b29,0xdca27b][(id*3)%7];
+ const size=hero?1.018:keeper?1.062:.96+((id*7)%10)*.009;
+ const root=new T.Group(),bones=[];
+ function joint(p,x=0,y=0,z=0){
+  const b=new T.Bone();b.position.set(x,y,z);p.add(b);bones.push(b);return b
+ }
+ const body=joint(root),chest=joint(body),head=joint(chest,0,.61,.018);
+ const attr={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[],color:[]},indices=[];
+ // One draw call per player. Surface patches use bone-local vertices and an atlas.
+ function shape(parent,g,color,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,patch=0){
+  const mat=new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),V(sx,sy,sz));
+  const norm=new T.Matrix3().getNormalMatrix(mat),bone=bones.indexOf(parent);
+  const col=new T.Color(color),{position,normal,uv}=g.attributes,off=attr.position.length/3,temp=V();
+  for(let i=0;i<position.count;i++){
+   temp.fromBufferAttribute(position,i).applyMatrix4(mat);attr.position.push(temp.x,temp.y,temp.z);
+   temp.fromBufferAttribute(normal,i).applyMatrix3(norm).normalize();attr.normal.push(temp.x,temp.y,temp.z);
+   if(patch)attr.uv.push((patch%6*340+uv.getX(i)*336)/2048,1-(Math.floor(patch/6)*340+(1-uv.getY(i))*336)/2048);
+   else attr.uv.push(.024,.976);
+   attr.skinIndex.push(bone,0,0,0);attr.skinWeight.push(1,0,0,0);
+   attr.color.push(col.r,col.g,col.b)
+  }
+  if(g.index)for(const k of g.index.array)indices.push(off+k);else for(let i=0;i<position.count;i++)indices.push(off+i)
+ }
+ function oval(parent,color,x,y,z,a,b,c,rx=0,ry=0,rz=0,hi=false){
+  shape(parent,hi?ellipsoid:max(a,b,c)<.047?tiny:low,color,x,y,z,a,b,c,rx,ry,rz)
+ }
+ function tube(p,c,rings,K=12,tone=null){
+  let points=[],ix=[];
+  rings.forEach(([y,a,b,z=0,offset=0],j)=>{
+   for(let i=0;i<K;i++){
+    let t=i*2*PI/K;points.push(offset+a*sin(t),y,z+b*cos(t));
+    if(j){let h=j*K+i,q=j*K+(i+1)%K;ix.push(h-K,q-K,h,q-K,q,h)}
+   }
+  });
+  // Keep end-cap normals separate so limbs shade consistently at the cuffs.
+  for(let j of [0,rings.length-1]){
+   const start=points.length/3;
+   points.push(...points.slice(j*K*3,(j+1)*K*3));
+   for(let i=1;i<K-1;i++)ix.push(...(j?[start,start+i,start+i+1]:[start,start+i+1,start+i]))
+  }
+  let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(ix);g.computeVertexNormals();
+  const base=attr.color.length;shape(p,g,c);
+  if(tone)for(let i=0;i<points.length;i+=3){
+   const gain=tone(points[i],points[i+1],points[i+2],(i/3)%K);
+   for(let j=0;j<3;j++)attr.color[base+i+j]*=gain
+  }
+ }
+ // Pelvis and shaped jersey, tapered collar, shoulder tapes and chest badges.
+ oval(body,shorts,0,.006,-.008,.177,.116,.127);
+ tube(body,shorts,[[-.062,.174,.125],[-.023,.181,.133],[.012,.177,.126]],28);
+ const jerseyStart=attr.position.length/3,jerseyFaces=indices.length;
+ const jersey=[[.018,.19,.143],[.056,.19,.14],[.092,.173,.124],[.119,.18,.13],[.154,.167,.12],[.225,.158,.117],[.31,.182,.13],[.415,.211,.147,.008],[.485,.215,.13],[.521,.189,.112],[.54,.143,.101],[.543,.136,.099],[.548,.122,.096],[.552,.113,.093],[.562,.088,.084]];tube(chest,shade,jersey,32,(x,y,z,k)=>{
+  // Across the ribs a darker side panel flows into the armpit.
+  const seam=abs(k%16-8);
+  return (seam<2?.66:seam===2?.9:1)*(.969+.045*cos(k*4.6+y*31))*(.88+.12*smooth((y-.04)/.24))
+ });
+ // Use the same triangles for the jersey and its front artwork. Only UVs
+ // split at the border, leaving normals, fold shading and depth continuous.
+ if(!keeper){
+  const tile=red?33:34,copy=new Map(),base=new T.Color(shade);
+  for(let row=3;row<9;row++)for(let column=-6;column<6;column++){
+   const start=jerseyFaces+6*(32*row+(column+32)%32);
+   for(let ix=start;ix<start+6;ix++){
+    const old=indices[ix];
+    if(!copy.has(old)){
+     const next=attr.position.length/3;
+     const segment=(old-jerseyStart+16)%32-16;
+     const u=segment/12+.5,v=(attr.position[old*3+1]-.119)/.402;
+     const shadeGain=attr.color[old*3]/base.r;
+     for(const [key,count] of [['position',3],['normal',3],['skinIndex',4],['skinWeight',4]]){
+      const a=attr[key];a.push(...a.slice(old*count,(old+1)*count))
+     }
+     attr.uv.push((tile%6*340+5+326*u)/2048,1-(1705+326*(1-v))/2048);
+     attr.color.push(shadeGain,shadeGain,shadeGain);copy.set(old,next)
+    }
+    indices[ix]=copy.get(old)
+   }
+  }
+ }
+ tube(chest,skin,[[.515,.08,.079],[.603,.075,.073,.009],[.643,.071,.07,.018]],18,(x,y,z)=>.91-.28*smooth((y-.57)/.05));
+ // The collar shares the shirt rings, including their tangents. There
+ // are no interpenetrating front caps when a raised arm rolls the shirt.
+ const piping=new T.Color(red?0x7e1629:0x0c3271),band=new T.Color(trim);
+ for(let k=jerseyStart+11*32;k<jerseyStart+jersey.length*32;k++){
+  const c=k<jerseyStart+13*32?piping:band;
+  attr.color[k*3]=c.r;attr.color[k*3+1]=c.g;attr.color[k*3+2]=c.b
+ }
+ tube(chest,trim,[[.026,.193,.146],[.039,.193,.146]],32);
+ function print(back,patch,tint){
+  const surf=new T.PlaneGeometry(1,1,14,20),{position,uv}=surf.attributes;
+  for(let j=0;j<position.count;j++){
+   let y=(back?.15:.125)+uv.getY(j)*(back?.355:.393),t=(uv.getX(j)-.5)*(back?1.79:2.14);
+   let i=jersey.findIndex(row=>row[0]>=y),a=jersey[i-1],b=jersey[i],w=(y-a[0])/(b[0]-a[0]);
+   let x=(mix(a[1],b[1],w)+.003)*sin(t),z=(mix(a[2],b[2],w)+.003)*cos(t);
+   position.setXYZ(j,back?-x:x,y,(back?-z:z)+mix(a[3]||0,b[3]||0,w))
+  }
+  surf.computeVertexNormals();shape(chest,surf,tint,0,0,0,1,1,1,0,0,0,patch)
+ }
+ print(true,red?n+16:n,0xffffff);if(keeper)print(false,35,0xffffff);
+ // Shape the jaw and temples independently. Shadow below cheekbones and
+ // stubble are colours on the skin itself, so they follow the head exactly.
+ const jaw=joint(head,0,.047,.111);
+ const w=.967+((id*19)%7)*.011,jawWidth=.912+((id*7)%5)*.034;
+ const beard=hero?.51:[0,.08,.34,.63,.14,.26][(id*11)%6];
+ const face=[[-.006,.038*jawWidth,.041,.054],[.006,.059*jawWidth,.063,.038],[.029,.078*jawWidth,.077,.028],
+  [.051,.085*w,.086,.022],[.072,.09*w,.099,.011],[.088,.092*w,.104,.007],[.106,.092*w,.102,.006],
+  [.119,.092*w,.105,.004],[.132,.093*w,.108,.003],[.159,.091*w,.104,-.001],[.178,.09*w,.098,-.003],
+  [.213,.057,.066,-.014],[.225,.02,.02,-.018]];
+ const faceFirst=attr.position.length/3;
+ tube(head,skin,face,28,(x,y,z)=>{
+  const cheek=abs(x)/.092;
+  let stubble=1-beard*smooth((.04+.036*cheek-y)/.026);
+  return stubble*(.78+.22*smooth((z+.005)/.08))*(1-.18*bell((y-.106)/.01)-.12*bell((y-.056)/.011))
+ });
+ // Skin beneath the hairline should never shine through the tapered nape.
+ const under=new T.Color(hair).toArray();
+ for(let k=0;k<face.length*28;k++){
+  const i=(faceFirst+k)*3,v=cos(k%28*2*PI/28);
+  const seam=.069+.054*smooth((v+.65)/.8)+.057*smooth((v-.11)/.64);
+  const tint=smooth((attr.position[i+1]-seam+.016)/.018);
+  for(let q=0;q<3;q++)attr.color[i+q]=mix(attr.color[i+q],under[q],tint)
+ }
+ // Nasal bridge blended into the bottom of the brow.
+ oval(head,skin,0,.093,.11,.012,.032,.013,-.29,0,0,true);
+ oval(head,skin,0,.076,.123,.011,.008,.009);
+ const eyeLine=joint(head,0,.108,0);
+ const eyeOffset=.032+((id*11)%5)*.0009;
+ for(let s of [-1,1]){
+  oval(head,skin,s*.091*w,.083,-.001,.015,.031,.019,-.18);
+  oval(head,new T.Color(skin).multiplyScalar(.63),s*.102*w,.083,.005,.005,.018,.009,-.18);
+  oval(head,hair,s*eyeOffset,.124,.103,.023,.0045,.005,-.04,s*.37,s*(.098+.03*(id%4)));
+  oval(head,skin,s*.011,.074,.119,.009,.006,.008);
+  oval(head,0x633423,s*.009,.071,.124,.003,.002,.003);
+  oval(eyeLine,0x40231d,s*eyeOffset,.002,.101,.017,.006,.004,0,s*.39,s*.08);
+  oval(eyeLine,0xe8ded0,s*eyeOffset,.001,.103,.015,.0045,.004,0,s*.39,s*.08);
+  oval(eyeLine,0x261e19,s*eyeOffset,.001,.106,.0055,.005,.004);
+  oval(eyeLine,0xeadac8,s*eyeOffset-.001,.003,.11,.0015,.0015,.0006)
+ }
+ oval(jaw,0x713b2f,0,0,-.004,.028,.011,.006);
+ oval(jaw,0x351a20,0,.001,-.001,.026,.009,.004);
+ oval(jaw,0xffead4,0,.005,.002,.023,.003,.002);
+ for(let s of [-1,1]){
+  oval(jaw,0x663324,s*.024,.002,-.005,.007,.004,.003,0,s*.38,s*.34)
+ }
+ // A continuous scalp with a low nape and a swept forehead. The silhouette,
+ // part and highlight bands vary by player without separate hair objects.
+ const style=hero?2:(id*5)%7,short=style===0||style===4;
+ const direction=(id%2?1:-1),height=short?.002:style===1?.043:style===5?.029:.019;
+ {
+  const sectors=28,levels=9,points=[],ix=[],tones=[];
+  for(let j=0;j<=levels;j++)for(let i=0;i<sectors;i++){
+   const a=2*PI*i/sectors,u=sin(a),v=cos(a),f=j/levels;
+   const line=.045+.049*smooth((v+.7)/.8)+.066*smooth((v-.13)/.64)-.005*cos(a*6);
+   const part=bell((u+.48*direction)*9)*smooth(v)*.008;
+   const lift=height*(.65+.35*v+.26*u*direction)-part;
+   const taper=mix(1.51,1.16,smooth((v+.24)/1.04));
+   const radius=(j===0?.885:1+.017*cos(8*a+f*3))*cos(f**taper*PI/2);
+   const y=mix(line,.231+mix(lift,height*.53,smooth((f-.6)/.39)),sin(f*PI/2));
+   const x=w*.098*radius*u+direction*height*f*f*.39;
+   const z=-.009+.119*radius*v*(v>=0?1:.64+.36*smooth((y-.05)/.08))+(short?0:.012)*f*f;
+   points.push(x,y,z);
+   tones.push((.86+.17*cos(a*16-4*f)+.14*sin(7*a+f*2))*(.82+.5*f));
+   if(j){let m=j*sectors+i,q=j*sectors+(i+1)%sectors;ix.push(m-sectors,q-sectors,m,q-sectors,q,m)}
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(ix);g.computeVertexNormals();
+  const base=attr.color.length;
+  shape(head,g,hair);
+  tones.forEach((t,k)=>{for(let j=0;j<3;j++)attr.color[base+k*3+j]*=t})
+ }
+ if(style===2||style===6){
+  for(let i=0;i<19;i++){
+   const a=i*2.4,v=.082*sqrt((i+.3)/19);
+   oval(head,hair,v*cos(a),.242-.034*v/.082+.006*sin(i),v*sin(a)*1.12+.006,.023,.027,.029,-.35,.44*i)
+  }
+ }else if(!short){
+  for(let i=-3;i<=3;i++){
+   const arc=i/3;
+   oval(head,hair,arc*.021,.222-.023*arc*arc,.025,.03,.022,.079,-.22,direction*.34,-.2,true)
+  }
+  if(style===3)oval(head,hair,0,.201,-.114,.045,.041,.049)
+ }
+ if(beard>.4)for(let s of [-1,1]){
+  oval(head,hair,s*.015,.058,.108,.016,.003,.002,0,s*.21,-s*.12)
+ }
+ const legs=[],arms=[];
+ for(const side of [-1,1]){
+  let thigh=joint(body,.092*side,0,0),shin=joint(thigh,0,-.439),foot=joint(shin,0,-.434);
+  tube(thigh,skin,[[-.47,.058,.061],[-.373,.071,.078],[-.226,.087,.092],[-.1,.089,.098]]);
+  tube(thigh,shorts,[[-.284,.101,.105],[-.252,.099,.105],[-.23,.098,.102],[-.17,.096,.11],[-.09,.1,.11],[-.032,.089,.083],[.012,.073,.059]],18,
+    (x,y,z)=>side*x>.091?.79:.97+.04*sin(x*124+y*5));
+  tube(thigh,keeper||red?shade:0xe5ecfd,[[-.281,.104,.108],[-.27,.103,.107]],18);
+  tube(thigh,keeper?trim:red?0x901229:0x9cbbe4,[[-.269,.102,.107],[-.264,.101,.107]],18);
+  // Follow the outer edge of the shorts without a separate flat plane.
+  const piping=new T.PlaneGeometry(1,1,2,4);
+  const {position:edge,uv:st}=piping.attributes;
+  for(let k=0;k<edge.count;k++){
+   const v=st.getY(k),z=.027*(st.getX(k)-.5)*side;
+   edge.setXYZ(k,side*(.103-.004*sin(v*PI)),mix(-.26,-.074,v),z)
+  }
+  piping.computeVertexNormals();shape(thigh,piping,keeper||red?shade:0xc6d9f9);
+  oval(shin,skin,0,.001,.006,.063,.079,.064);
+  tube(shin,socks,[[-.46,.037,.041],[-.393,.042,.045],[-.374,.04,.042],[-.359,.044,.047],[-.338,.041,.046],[-.22,.058,.06,-.01],[-.148,.064,.07,-.014],[-.089,.058,.063,-.002],[-.043,.058,.061]],16,(x,y,z)=>.91+.09*smooth((z+.024)/.061));
+  tube(shin,trim,[[-.089,.061,.067,-.003],[-.077,.061,.066,-.003]],16);
+  tube(shin,trim,[[-.068,.06,.065,-.003],[-.063,.06,.065,-.003]],16);
+  // A tapered boot upper, laces and a dark sole. Preserve the strike point.
+  tube(foot,shoe,[[-.055,.047,.082,.018],[-.003,.046,.059,.009],[.017,.04,.045]],12);
+  tube(foot,0x273245,[[.009,.042,.049],[.014,.041,.048]],12);
+  oval(foot,shoe,0,-.029,.055,.06,.059,.136,.11,0,0,true);
+  oval(foot,0x151923,0,-.069,.054,.061,.018,.136);
+  for(let j=0;j<3;j++){
+   oval(foot,0xeceadd,0,.031-j*.004,.052+.019*j,.026,.004,.004,.05,0,.06);
+   oval(foot,0x212c36,side*.056,-.028,.027+j*.021,.005,.02-j*.003,.006,-.47)
+  }
+  let upper=joint(chest,side*.206,.461),fore=joint(upper,0,-.316),hand=joint(fore,0,-.254);
+  oval(upper,shade,0,-.054,0,.086,.124,.093);
+  tube(upper,shade,[[-.183,.071,.078],[-.075,.081,.088],[.02,.07,.065]]);
+  tube(upper,trim,[[-.184,.074,.08],[-.169,.074,.081]],16);
+  tube(upper,red?0x8e132e:0x102f64,[[-.168,.074,.081],[-.16,.075,.082]],16);
+  if(n===10&&side<0)tube(upper,0xf4bc35,[[-.146,.08,.087],[-.105,.081,.088]],16);
+  tube(upper,skin,[[-.342,.043,.043],[-.25,.061,.062],[-.17,.058,.064]]);
+  oval(fore,skin,0,0,0,.045,.046,.048);
+  tube(fore,skin,[[-.266,.031,.031],[-.18,.041,.038],[-.07,.053,.053],[.014,.044,.044]]);
+  if(keeper)tube(fore,shade,[[-.226,.041,.044],[-.181,.045,.045],[-.072,.057,.056],[.017,.047,.047]]);
+  if(keeper||side===1)tube(fore,0xefefdf,[[-.27,.04,.04],[-.227,.039,.04]]);
+  oval(hand,keeper?0xf5efdd:skin,0,-.047,.008,keeper?.05:.031,keeper?.11:.054,keeper?.078:.046);
+  // Curl the fingers together at the knuckles, leaving the keeper's glove intact.
+  const knuckles=keeper?null:joint(hand,side*.002,-.078,0);
+  for(let j=0;j<4;j++){
+   const h=keeper?1.22:1;
+   oval(knuckles||hand,keeper?0xf4f5e8:skin,side*(keeper?.008:.006),(-.109+j*.003)*h+(keeper?0:.078),(.04-j*.021)*h,.013*h,(.041-.003*j)*h,.012*h,.02,0,.17*side)
+  }
+  if(keeper){
+   oval(hand,0x142343,side*.041,-.055,.005,.011,.05,.049);
+   oval(hand,0x87ebdc,side*.052,-.054,.005,.004,.011,.045,-.32)
+  }
+  oval(hand,keeper?0x1e3541:skin,-side*.018,-.05,.048,.021,.044,.02,-.58);
+  legs.push({side,thigh,shin,foot});arms.push({side,upper,fore,hand,knuckles})
+ }
+ const geom=new T.BufferGeometry();
+ for(let [key,x] of Object.entries(attr))geom.setAttribute(key,new (key==='skinIndex'?T.Uint16BufferAttribute:T.Float32BufferAttribute)(x,key==='uv'?2:key.startsWith('skin')?4:3));
+ geom.setIndex(indices);
+ const mesh=new T.SkinnedMesh(geom,new T.MeshStandardMaterial({map:atlas,alphaTest:.48,vertexColors:true,roughness:.83,side:T.DoubleSide}));
+ mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+ root.add(mesh);scene.add(root);
+ // Geometry is already expressed in local joint coordinates.
+ mesh.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4());
+ root.scale.setScalar(size);
+ const q=new T.Quaternion(),down=V(0,-1,0),delta=V(),dir=V(),knee=V(),axis=V();
+ function pose(p,t){
+  const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
+  const supportHand=p.getUp||0,guard=p.brace||0,sideOn=guard*(p.coverSide||1);
+  const air=p.air||0,stretch=p.stretch||0,landed=p.landed||0;
+  const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive)*(p.approach??1),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
+  const block=p.block,bt=block?t-block.time:1;
+  const brace=block?smooth((bt+.27)/.2)*(1-smooth((bt-.035)/.31)):0;
+  const recoil=brace*smooth(bt/.1);
+  const intercept=p.trap?.kind==='intercept'?bell((t-p.trap.time)/.18):0;
+  const ht=p.hit?.header?t-p.hit.time:1;
+  const heading=smooth((ht+.25)/.22)*(1-smooth((ht-.02)/.235));
+  const aerial=heading?smooth((p.hit.point.y/size-1.53)/.35):0;
+  const prep=bell((ht+.187)/.075),land=bell((ht-.208)/.08);
+  const gather=smooth((ht+.32)/.18)*(1-smooth((ht-.14)/.204));
+  const hit=p.hit?.header?null:p.hit,dt=hit?t-hit.time:100,weight=(hit?.power||0)*(hit?.mix??1);
+  const back=bell((dt+.17)/.115)*weight,follow=bell((dt-.117)/.141)*weight;
+  const strikeSide=hit?.side??p.contact?.side??-1;
+  const set=keeper?p.ready||0:0;
+  const brake=p.brake||0,bank=p.bank||0;
+  const hip=.909-.042*max(0,brake)-.018*abs(bank)-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
+  root.position.set(x,p.wallLift||0,z);root.rotation.y=yaw;
+  body.position.set(-.024*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+air*(.072+.42*(p.lift||0)),0);
+  body.rotation.set(.025+run*.09+landed*.14,+.105*stride*move+.15*(follow-back),-dive*1.535*diveSign-.028*move*swing);
+  chest.rotation.set(.036+.16*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow-.172*bank);
+  if(supportHand){
+   // Roll the shoulders off the grass first. The trailing knee comes under the hip.
+   body.position.y-=.145*supportHand*(1-dive);
+   body.rotation.x+=.25*supportHand;chest.rotation.x+=.26*supportHand;
+   chest.rotation.z+=diveSign*.17*supportHand
+  }
+  if(guard){
+   body.position.y-=.105*guard;body.rotation.y+=sideOn*.2;
+   chest.rotation.y+=.32*sideOn;chest.rotation.x+=.22*guard;chest.rotation.z-=.09*sideOn
+  }
+  const blink=bell(sin(t*1.056+id*2.25)/.066);
+  eyeLine.scale.y=(1-.91*blink)*(1-.15*cheer);
+  const shout=cheer*(p.scorer?1:.64)*(.7+.3*sin(t*5.3+id*2.2));
+  jaw.scale.y=.28+.14*run+.99*shout;jaw.position.y=.047-.005*shout;
+  jaw.scale.x=1+.09*cheer;
+  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
+  // At rest keep both boots planted, with a distinct lead leg. Rest the
+  // weight on the rear hip. Fade out before reaching or taking a stride.
+  const calm=keeper?0:(1-smooth(speed/.94))*(1-max(cheer,guard,brace,gather,p.stumble||0,p.wall||0,p.throwing||0,p.slide||0,p.contact?.weight||0,smooth((.44-abs(dt))/.27)));
+  const rear=id%3===1||id%5===2?-1:1;
+  const exhale=sin(t*(2.22+.055*(id%7))+id*2.38);
+  if(calm>0){
+   body.position.x+=calm*rear*(.035+.013*exhale);
+   body.position.y-=calm*(.012+.004*exhale);
+   chest.rotation.z-=.045*calm*rear;
+   chest.rotation.y+=calm*(.105*rear+.049*exhale);
+   chest.rotation.x+=calm*(.026+.018*exhale+.028*(id%3));
+   head.rotation.y+=calm*(.104*sin(t*2.2+id*2.827)-.044*rear);
+   head.rotation.x+=calm*(.065+.039*exhale)
+  }
+  // Players at the other end of a goal still react after stopping.
+  const disappointment=p.concede||0, appeal=id%4===2?(p.ask||0):0;
+  if(disappointment){
+   const slump=id%4===0?1:id%4===3?.55:.19;
+   chest.rotation.x+=disappointment*(slump*.26+.035*sin(t*3+id));
+   chest.rotation.y+=disappointment*(id%2?-.19:.23);
+   body.position.x+=.046*disappointment*(id%2?-1:1);
+   head.rotation.x+=disappointment*slump*.55-.185*appeal;
+   head.rotation.y+=disappointment*.33*sin(id+t*2.4)
+  }
+  if(p.trackSave){
+   chest.rotation.y+=.26*p.trackSave;
+   head.rotation.y+=.14*p.trackSave;
+   head.rotation.x-=.11*abs(p.trackSave)
+  }
+  if(p.stumble){
+   chest.rotation.x+=p.stumble*.38;
+   chest.rotation.z+=p.stumble*p.impactSide*.24;
+   body.position.y+=.093*p.hurdle-.164*p.catchStep;
+   body.position.x-=.098*p.catchStep*p.impactSide;
+   chest.rotation.x+=.17*p.catchStep;
+   chest.rotation.y-=.27*p.hurdle*p.impactSide;
+   head.rotation.x+=.19*p.stumble
+  }
+  if(gather){
+   // Gather for a contact at head height. Bend through a lower cross and land on staggered feet.
+   body.position.y=mix(body.position.y,mix(.803,1.06,aerial),heading)-(.121*prep+.118*land)*gather;
+   body.rotation.x=mix(body.rotation.x,.02,heading);
+   chest.rotation.x=mix(chest.rotation.x,.118+.34*sin(ht*10)+.18*(1-aerial),heading)+.21*land;
+   head.rotation.x+=heading*(.105+.25*sin(ht*14))-.16*prep;
+   chest.rotation.y*=1-.8*heading;
+   head.rotation.y*=1-.6*heading
+  }
+  // The upper-body contact is the shirt front at chest-local (0,.31,.13).
+  // Squaring up before contact and recoiling after it keeps that point stable.
+  if(brace){
+   body.position.x*=1-brace;
+   body.position.y=mix(body.position.y,block.limb==='chest'?.864:.821,brace);
+   body.rotation.x*=1-brace;body.rotation.y*=1-brace;body.rotation.z*=1-brace;
+   chest.rotation.x=mix(chest.rotation.x,block.limb==='chest'?-.19*recoil:.17,brace);
+   chest.rotation.y*=1-brace;chest.rotation.z*=1-brace;
+   head.rotation.x+=.1*brace
+  }
+  if(p.slide){
+   const fold=p.fold||0;
+   body.position.y=mix(body.position.y,.294,p.slide)-.075*fold;
+   chest.rotation.x+=-.56*p.slide+.88*fold;
+   chest.rotation.z+=p.leadLeg*.18*p.slide;
+   head.rotation.x+=.28*p.slide-.22*fold
+  }
+  if(p.contact&&!dive){
+   // Lower the centre of gravity near the end of the reaching leg.
+   const c=p.contact,r=Math.hypot(c.x,c.z);
+   body.position.y-=clamp((r-.46)*.32,0,.16)*c.weight
+  }
+  if(intercept){body.position.y-=.048*intercept;chest.rotation.x+=.13*intercept}
+  if(p.throwing){
+   const pull=p.heave||0,push=p.release||0;
+   chest.rotation.x=mix(chest.rotation.x,-.20*pull+.24*push,p.throwing);
+   body.position.y-=(.078*pull+.04*push)*p.throwing;
+   head.rotation.x-=.16*pull;
+  }
+  if(p.openChest)chest.rotation.y+=p.openChest;
+  const reachBody=(c,alpha,ox,oy,oz,range)=>{
+   const delta=V(c.x/size,c.y/size,c.z/size).sub(body.position)
+     .sub(V(ox,oy,oz).applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion));
+   const d=delta.length();
+   if(d>range)body.position.addScaledVector(delta,alpha*(d-range)/d)
+  };
+  if(heading)reachBody(p.hit.point,heading,0,.77,.115,.136);
+  if(p.gather)body.position.y-=.077*p.gather;
+  if(brace&&block.point)reachBody(block.point,brace,0,.31,.13,.115);
+  if(p.throwing){
+   // A legal throw requires both feet down. Move clavicles, never lift the whole player.
+   body.position.y=mix(body.position.y,.928-.094*(p.heave||0)*(1-smooth((p.saveY-1.45)/.46)),p.throwing);
+   body.rotation.x=mix(body.rotation.x,.048,p.throwing)
+  }
+  // Lead with the upper glove on a high, wide parry. Place the shoulder
+  // behind the contact and solve the wrist with the same fixed arm lengths.
+  const parry=keeper&&!p.hold&&p.punch&&p.saveY>.68&&abs(p.saveX)>1.09;
+  let palm,extend=0;
+  if(p.punch||p.hold){
+    const a=max(p.punch||0,p.hold||0,p.throwing||0);
+    reachBody({x:p.saveX,y:p.saveY,z:p.saveZ},a,0,.461,0,.528);
+    if(parry){
+     const outward=V(diveSign,.12+.28*smooth((p.saveY-.88)/.82),.28).normalize();
+     const shoulder=V(-diveSign*.206,.461,0).applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion);
+     const contact=V(p.saveX/size,p.saveY/size,p.saveZ/size);
+     palm=contact.clone().addScaledVector(outward,-.174);
+     extend=smooth((dive-.14)/.35);
+     const center=contact.sub(shoulder).addScaledVector(outward,-.738);
+     center.y=max(.235,center.y);
+     body.position.lerp(center,extend*a)
+    }
+  }
+  for(const {side,thigh,shin,foot} of legs){
+   let u=(phase+(side>0?.5:0))%1;
+   const support=.58-.35*run,length=mix(1.38,3.93,run);
+   let a=clamp((u-support)/(1-support)),amp=length*support*.5;
+   let f=(u<support?amp-length*u:-amp+2*amp*smooth(a)-.14*run*sin(a*2*PI));
+   let lift=Math.sin(a*PI)*(.1+.35*run*(1-a)*1.6);
+   if(p.withdraw){f*=1-1.77*p.withdraw;lift*=1-.56*p.withdraw}
+   if(keeper&&p.backstep){f*=1-1.74*p.backstep;lift*=1-.34*p.backstep}
+   let ax=side*(.112+.135*set)-body.position.x;
+   let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
+   if(keeper&&p.shuffle){
+    const sideways=abs(p.shuffle);
+    ax+=side*.058*sideways*move+clamp(f*.35*p.shuffle,-.12,.12)*move;
+    az*=1-.86*sideways;ay=mix(ay,.095+move*lift*.39,sideways);toe*=1-.67*sideways
+   }
+   if(calm>0){
+    az=mix(az,-side*rear*(.078+.024*(id%4)),calm);
+    ax+=calm*side*(.018+.012*(id%3))
+   }
+   const plant=side<0?p.leftPlant:p.rightPlant;
+   let turn=0;
+   if(plant){
+    const w=plant.weight;
+    ax=mix(ax,plant.x/size-body.position.x,w);az=mix(az,plant.z/size,w);
+    ay=mix(ay,.094/size,w);turn=plant.turn*w
+   }
+   if(p.pivot){
+    const {arc,u}=p.pivot;
+    const intensity=smooth((abs(arc)-.49)/1.15)*(1-smooth((speed-1.25)/1.25));
+    const lead=side*arc>0;
+    const first=clamp((u-(lead?0:.209))/.277);
+    const second=clamp((u-(lead?.477:.723))/.277);
+    const yawAtFoot=(lead?.351:.641)*smooth(first)+(lead?.649:.359)*smooth(second);
+    const diff=clamp(arc*(yawAtFoot-smooth(u)),-1,1)*intensity;
+    const raise=(sin(PI*first)+sin(PI*second))*intensity;
+    const lateral=ax+body.position.x;
+    ax=lateral*cos(diff)+az*sin(diff)-body.position.x;
+    az=az*cos(diff)-lateral*sin(diff);
+    turn+=diff;
+    ay+=.092*raise;toe+=.21*raise
+   }
+   if(p.throwing){
+    const plantWeight=p.throwing*(1-smooth(p.stepIn/.41));
+    az=mix(az,.065*side,plantWeight);ay=mix(ay,.095,plantWeight);toe*=1-plantWeight
+   }
+   if(gather){
+    const lead=side===strikeSide;
+    const fly=heading*aerial;
+    az=mix(az,(lead?.163:-.196)+(lead?-.075:-.172)*fly,gather);
+    ay=mix(ay,.097+(lead?.163:.244)*fly,gather);
+    toe=mix(toe,fly*(lead?.22:.64),gather);
+    ax=mix(ax,side*(.132+.046*land),gather);
+   }
+   if(p.dribble&&side===-1){
+    const touch=p.lockDrive?p.dribble:p.dribble*bell(Math.sin((phase+.04)*PI)/.36);
+    ax=mix(ax,-.132/size-body.position.x,touch);
+    az=mix(az,.676/size-.298,touch);ay=mix(ay,.117,touch);
+    toe=mix(toe,-.046,touch)
+   }
+   if(side===strikeSide&&hit){
+    const bind=(hit.mix??1)*smooth((dt+.35)/.19)*(1-smooth((dt-.16)/.23));
+    const volley=hit.kind==='volley';
+    const strike=(volley?.79:.615)/size-.298;
+    const drive=dt<0?mix(-.57*weight,strike,smooth((dt+.16)/.16)):mix(strike,.63*weight,smooth(dt/.14));
+    const arc=volley?mix(.515,.61,smooth(dt/.17))*smooth((dt+.22)/.22):dt<0?.4*back*(1-smooth((dt+.14)/.14)):.62*weight*smooth(dt/.16);
+    az=mix(az,drive,bind);ay=mix(ay,.115+arc,bind);toe=mix(toe,.25*back-.37*follow,bind);ax=mix(ax,side*.145/size-body.position.x,bind)
+   }else if(side!==strikeSide&&hit){
+    let a=(hit.mix??1)*smooth((dt+.24)/.17)*(1-smooth((dt-.1)/.25));
+    az=mix(az,.032,a);ay=mix(ay,.096,a);toe*=1-a
+   }
+   if(p.trap&&p.trap.side===side){
+    const dt=t-p.trap.time,w=smooth((dt+.19)/.17)*(1-smooth((dt-.018)/.2));
+    ax=mix(ax,side*.132/size-body.position.x,w);ay=mix(ay,.113,w);az=mix(az,.47/size-.297,w);toe=mix(toe,-.055,w)
+   }
+   if(brace){
+    const stop=block.limb==='foot'&&block.side===side;
+    ax=mix(ax,side*(stop?.132:.18)/size-body.position.x,brace);
+    az=mix(az,stop?.545/size-.297-.095*recoil:-.05,brace);
+    ay=mix(ay,stop?.113:.094,brace);toe=mix(toe,stop?-.06:0,brace);turn*=1-brace
+   }
+   if(set){az+=side*.113*set;ay=mix(ay,.095,set*.7)}
+   if(dive){
+    const lower=side*diveSign>0;
+    const fold=lower?.04+.18*landed:.22+.14*landed;
+    az=mix(az,lower?-fold:fold,dive);
+    ay=mix(ay,body.position.y-(lower?.84:.7)+.12*landed,dive);
+    ax=mix(ax,side*(lower?.115:.205),dive)
+   }
+   if(supportHand){
+    const w=supportHand*(1-dive);
+    az=mix(az,side===diveSign?.18:-.38,w);
+    ax=mix(ax,side*.199,w);ay=mix(ay,.1,w)
+   }
+   if(p.stumble){
+    const clipped=side===p.impactSide;
+    const step=clipped?p.hurdle:p.catchStep;
+    az=mix(az,clipped?-.275:.247,step);
+    ax=mix(ax,side*(clipped?.123:.21),step);
+    ay=mix(ay,clipped?.413:.104,step);
+    toe=mix(toe,clipped?.54:0,step)
+   }
+   if(p.slide){
+    const extended=side===p.leadLeg,fold=p.fold||0;
+    az=mix(az,extended?.78:.26,p.slide);
+    az=mix(az,extended?.21:-.36,fold);
+    ay=mix(ay,.108,p.slide);ay=mix(ay,.097,fold);
+    ax=mix(ax,side*(extended?.174:.26),p.slide);toe*=1-p.slide
+   }
+   if(p.contact?.side===side&&p.contact.weight>0){
+    const c=p.contact,w=c.weight;
+    const angle=clamp(Math.atan2(c.x-side*.112,c.z),-1.36,1.36);
+    ax=mix(ax,c.x/size-body.position.x-.276*sin(angle),w);
+    az=mix(az,c.z/size-.276*cos(angle),w);
+    ay=mix(ay,max(.096,c.y/size-.008),w);turn=mix(turn,angle,w);toe=mix(toe,-.025,w)
+   }
+   // Knee pole in front of the thigh, with the ankle held in ground space during stance.
+   const legRoll=keeper?smooth((dive-.31)/.61):dive;
+   delta.set(ax,ay-body.position.y,az);
+   q.setFromEuler(body.rotation).invert();
+   if(keeper&&dive){
+    // Limit the heel and toe in world space after rotating a diving leg.
+    // During a low block keep the studs planted and bend at the knee.
+    const frame=new T.Quaternion().slerp(body.quaternion,legRoll);
+    const boot=frame.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(toe,side*.09+turn,0)));
+    delta.applyQuaternion(frame);
+    const low=Math.min(...[-.05,.155].map(z=>V(0,-.087,z).applyQuaternion(boot).y));
+    const minY=max(.056,-low+.009)-body.position.y;
+    if(delta.y<minY){
+     delta.z+=.115*(1-legRoll)*(side===diveSign?-1:1)*smooth((minY-delta.y)/.076);
+     delta.y=minY
+    }
+    delta.applyQuaternion(q)
+   }else delta.applyQuaternion(q.clone().slerp(new T.Quaternion(),legRoll));
+   delta.x-=side*.092;
+   const d=clamp(delta.length(),.13,.872);dir.copy(delta).normalize();
+   const along=(.439*.439-.434*.434+d*d)/(2*d);
+   axis.set(0,0,1).addScaledVector(dir,-dir.z).normalize();
+   knee.copy(dir).multiplyScalar(along).addScaledVector(axis,sqrt(max(0,.439*.439-along*along)));
+   thigh.quaternion.setFromUnitVectors(down,knee.normalize());
+   delta.copy(dir).multiplyScalar(d).addScaledVector(knee,-.439).normalize();
+   shin.quaternion.setFromUnitVectors(down,delta).premultiply(q.copy(thigh.quaternion).invert());
+   q.copy(thigh.quaternion).multiply(shin.quaternion);
+   q.premultiply(body.quaternion.clone().slerp(new T.Quaternion(),legRoll));
+   foot.rotation.set(toe,side*.09+turn,0);foot.quaternion.premultiply(q.invert())
+  }
+  for(const {side,upper,fore,hand,knuckles} of arms){
+   const recovery=keeper?(p.recovery??(t<16?smooth((t-9.98)/.63):0)):0,celebrationTime=p.celebrationTime??(t-10.92);
+   const signal=side===(id%2?-1:1);
+   const wave=cheer&&!p.scorer?cheer*smooth((celebrationTime-.28-(id*7%9)*.135)/.54)*(id%3===1?.05:id%3===0?.86:1):0;
+   const style=(id+Math.round((t-celebrationTime)*50))%3;
+   // The two-arm salute resolves into a bent-elbow pump. Stagger the arms
+   // so a side view still reads the expression, with the far hand held high.
+   const pull=p.scorer&&style===0?smooth((celebrationTime-(side>0?1.13:1.83))/.58):0;
+   const saluteArm=style===0?1-.77*pull:style===1?(signal?1:.08):.89;
+   const up=p.scorer?cheer*saluteArm*(.96+.035*sin(t*4+side*1.7)):wave*(signal?.99:.05);
+   const pump=.5+.5*sin(7.1*celebrationTime+id*2.4);
+   let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
+   let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
+   x=mix(x,-.36,brace);spread=mix(spread,.48+.18*recoil,brace);
+   if(gather){
+    x=mix(x,-.12+side*.32+.59*(prep-land)+.24*sin(ht*11),gather);
+    spread=mix(spread,.44+heading*(.57+side*.18)+.21*land,gather)
+   }
+   const salute=p.scorer?(style===2?1.65+.12*sin(5*t+side):2.19+.21*side+.75*smooth((celebrationTime-.83)/1.24)+.12*sin(t*6+side)):2.81+.27*pump;
+   spread=mix(spread,salute,up);
+   if(wave&&signal)spread+=wave*.48;
+   // A low kneeling save needs a small counterweight, not a full lateral swing.
+   const spreadWeight=keeper?dive*(.41+.59*smooth((dive-.46)/.37)):dive;
+   if(p.trackSave&&side!==diveSign){
+    x-=.32*abs(p.trackSave);
+    spread+=.08*abs(p.trackSave)
+   }
+   spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,spreadWeight);
+   if(guard){
+    x=mix(x,-.28,guard);spread=mix(spread,.052,guard)
+   }
+   if(stretch){
+     // Send both hands along the flight. The outside arm trails and then braces.
+     const low=side*diveSign>0;
+     const angle=dive*1.535+(low?1.6:1.3);
+     spread=mix(spread,low?angle:2*PI-angle,stretch);
+   }
+   if(supportHand){
+    const low=side*diveSign>0;
+    spread=mix(spread,low?dive*1.5+.17:.51,supportHand);
+    if(!low)x-=.32*supportHand
+   }
+   upper.rotation.set(mix(x,-.17,max(up,dive))-.18*stretch,0,side*spread,'ZXY');
+   fore.rotation.set(mix(-.35-.89*run-.39*set,-.19-(p.scorer?.31+.15*pump:1.16-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
+   if(pull){
+    const swing=sin(celebrationTime*8+side*1.57);
+    upper.rotation.x=mix(upper.rotation.x,.08+.62*swing,pull);
+    upper.rotation.z=mix(upper.rotation.z,side*(.28+.064*swing),pull);
+    fore.rotation.x=mix(fore.rotation.x,-1.54+.28*swing-.13*pump,pull)
+   }
+   if(supportHand)fore.rotation.x=mix(fore.rotation.x,side===diveSign?-.3:-.98,supportHand);
+   const protest=(p.question||0)*(side===p.impactSide?.66:1)+(p.protest||0)*(1-(p.slide||0))*.74;
+   upper.rotation.z+=side*(.8*(p.stumble||0)+.89*protest);
+   upper.rotation.x-=.33*protest;fore.rotation.x-=.74*protest;
+   if(appeal){upper.rotation.z+=side*appeal*(signal?.87:.38);fore.rotation.x-=.65*appeal}
+   if(calm>0){
+    upper.rotation.x+=calm*(side*rear*.19-.072*exhale);
+    upper.rotation.z+=side*calm*(.06+.029*(id%4));
+    fore.rotation.x-=calm*(.12+.118*(id%3))*(side===rear?1:.48)
+   }
+   if(p.flag&&side===p.signalSide){
+    upper.rotation.z=mix(upper.rotation.z,side*2.79,p.flag);
+    upper.rotation.x=mix(upper.rotation.x,-.19,p.flag);
+    fore.rotation.x=mix(fore.rotation.x,-.12,p.flag);
+    fore.rotation.z=side*.18*p.flag
+   }
+   if(p.wall){
+    const fold=p.wall*(1-.41*recoil);
+    upper.rotation.x=mix(upper.rotation.x,-.36,fold);
+    upper.rotation.z=mix(upper.rotation.z,-side*.095,fold);
+    fore.rotation.x=mix(fore.rotation.x,-.34,fold);
+    fore.rotation.z=-side*.55*fold
+   }
+   if(guard)fore.rotation.x=mix(fore.rotation.x,-1.18,guard);
+   if(stretch)fore.rotation.x=mix(fore.rotation.x,-.105,stretch);
+   hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
+   if(knuckles){
+    const grip=pull*cheer;
+    knuckles.rotation.z=-side*1.95*grip;
+    hand.rotation.y=side*.28*grip;
+    hand.rotation.z=-side*.15*grip
+   }
+   // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
+   // An empty-handed dive uses the same elbow chain as a catch. Keep the
+   // lower wrist and the palm above the turf even as the chest rolls down.
+   const braceSlide=p.slide&&side===-p.leadLeg?p.slide:0;
+   const plant=braceSlide|| (side===diveSign&&keeper&&!p.hold&&!p.punch?max(supportHand,landed):0);
+   upper.position.y=.461+(p.throwing||0)*.096*smooth(((p.saveY||0)-1.47)/.39);
+   const reach=max(p.hold||0,p.punch||0,p.throwing||0,plant);
+   if((keeper||p.throwing||braceSlide)&&reach>0){
+    const local=V((p.saveX||0)/size+side*.12,p.saveY/size+(p.throwing?-.074:.058),p.saveZ/size);
+    const lead=parry&&side===-diveSign;
+    if(lead)local.lerp(palm,extend);
+    if(parry&&!lead){
+     const anchor=upper.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
+     anchor.x+=side*.32;anchor.z+=.34;anchor.y=max(.15,anchor.y-.14);
+     local.lerp(anchor,extend)
+    }
+    if(plant){
+     const shoulder=upper.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
+     if(braceSlide)local.set(shoulder.x+side*.144,.14,shoulder.z-.08+.26*(p.fold||0));
+     else local.set(shoulder.x+side*mix(.49,.12,supportHand),.163,shoulder.z+mix(.08,.21,supportHand))
+    }
+    local.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).applyQuaternion(chest.quaternion.clone().invert()).sub(upper.position);
+    const len=clamp(local.length(),.1,.569),aim=local.normalize();
+    const mid=(.316*.316-.254*.254+len*len)/(2*len);
+    const pole=plant?V(side*.43,.68,-.58):p.throwing?V(side*.63,.36,-.61):V(side*.53,-1,-.43);
+    pole.addScaledVector(aim,-pole.dot(aim)).normalize();
+    const elbow=aim.clone().multiplyScalar(mid).addScaledVector(pole,sqrt(max(0,.316*.316-mid*mid)));
+    const upQ=new T.Quaternion().setFromUnitVectors(down,elbow.clone().normalize());
+    const foreQ=new T.Quaternion().setFromUnitVectors(down,aim.multiplyScalar(len).sub(elbow).normalize());
+    const handQ=body.quaternion.clone().multiply(chest.quaternion).multiply(foreQ).invert();
+    upper.quaternion.slerp(upQ,reach);
+    fore.quaternion.slerp(upQ.clone().invert().multiply(foreQ),reach);
+    if(plant)handQ.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-1.23));
+    if(p.throwing)handQ.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-3.06));
+    if(lead)handQ.slerp(new T.Quaternion(),extend);
+    hand.quaternion.slerp(handQ,reach)
+   }
+  }
+ }
+ return {id,root,pose,foot:legs[0].foot,legs,arms,chest,head,mesh}
+}

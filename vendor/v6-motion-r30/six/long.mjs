@@ -1,0 +1,65 @@
+import {match,tick} from './rules.mjs';
+import {gap,DT,len} from './world.mjs';
+import {createHash} from 'node:crypto';
+const index=+process.env.OFFSET*+process.env.SIZE+Number(process.argv[2]);
+const seed=721+index;
+const shapes=[index%10,(index*3+3+Math.floor(index/10))%10];
+const delta=index>=60?index%2?1:-1:0;
+const w=match(seed,{shapes,delta}),start=performance.now();
+let stale=0,at=0,last=-1,maxLead=0,maxJump=0,maxRun=0,closed=0,open=0,wide=0,inside=0,stuck=0;
+const b=w.ball;
+let hold=0,freeze=0,maxFreeze=0,still=0,maxStill=0,maxHold=0,totalRunners=0;
+let previousCarrier=null,previousPhase=null;
+const fail=why=>{console.log('FAULT6',JSON.stringify({why,seed,t:w.t,phase:w.phase,own:w.own?.id,pos:w.own?[w.own.x,w.own.z,w.own.tx,w.own.tz,w.own.pending]:null,b,job:w.own?.job,flight:w.flight?.type,last:w.last?.id,events:w.log.slice(-4)}));throw Error(why+' '+seed)};
+while(w.phase!=='end'){
+ const x=b.x,z=b.z,y=b.y,phase=w.phase;tick(w);
+ if(w.n>270000+(w.extra||0)||!Number.isFinite(b.x+b.z+b.y))fail("bad clock or ball");
+ if(w.phase!=='open'||w.log.length!==last){at=w.t;last=w.log.length}
+ stale=Math.max(stale,w.t-at);
+ if(w.t-at>10)fail("no contact");
+ if(w.cut!==w.t&&phase==='open'){
+  const step=Math.hypot(b.x-x,b.z-z,b.y-y);maxJump=Math.max(maxJump,step);
+  if(step>.84)fail("point discontinuity")
+ }
+ if(w.phase!=='open')hold=freeze=still=0;
+ if(w.n%10===0&&w.phase==='open'){
+  let runners=0;
+  for(const p of w.players)if(!p.out){
+   if(len(p.vx,p.vz)>.55)runners++;
+   if(!Number.isFinite(p.x+p.z+p.vx+p.vz))fail("player");
+   maxRun=Math.max(maxRun,len(p.vx,p.vz))
+  }
+  totalRunners+=runners;
+  freeze=runners===0&&len(b.vx,b.vz)<.1?freeze+.2:0;
+  maxFreeze=Math.max(freeze,maxFreeze);
+  still=!w.own&&len(b.vx,b.vz)<.14?still+.2:0;
+  maxStill=Math.max(maxStill,still);
+  if(w.own){
+   if(w.own!==previousCarrier)hold=0;previousCarrier=w.own;
+   maxLead=Math.max(maxLead,gap(w.own,b));if(maxLead>1.65)fail('lead');
+   if(Math.abs(b.z-34)>20)wide++;inside++;
+   if(gap(w.own,b)<.85&&len(b.vx,b.vz)<.18)hold+=.2;else hold=0;
+   maxHold=Math.max(maxHold,hold);if(hold>3.4)stuck++;if(hold>5.8||freeze>1.5)fail('static possession');
+  }else hold=0;
+  open++
+ }
+}
+if(w.n!==270000+(w.extra||0)||w.stats.half!==1||w.stats.end!==1||w.stats.goal!==undefined&&w.stats.goal!==w.score[0]+w.score[1])fail('full time');
+const field=w.players.filter(p=>!p.out&&p.i);
+const energy=field.reduce((v,p)=>v+p.energy,0)/field.length;
+const km=field.reduce((v,p)=>v+p.distance,0)/field.length/1000;
+const dead=field.filter(p=>p.energy<.03).length;
+const passes=w.log.filter(e=>e.type==='pass');
+let early=0,ownGoals=0,prev=-1;
+for(const e of w.log){
+ if(e.type==='pass')prev=e.t;
+ if(e.type==='intercept'&&e.t-prev<.05)early++;
+ if(e.type==='goal'&&e.ownGoal)ownGoals++;
+}
+const attempts=w.log.filter(a=>a.type==='shot');
+if(index===0)console.log('ANATOMY',JSON.stringify(attempts.slice(0,14).map(e=>{
+ const before=w.log.filter(q=>q.t<e.t&&['pass','catch','complete','intercept','won','deflect','shot','setup','save'].includes(q.type)).slice(-4);
+ return [Math.round(e.t),e.id,Math.round(e.x),Math.round(e.z),before.map(q=>q.type+q.id)]
+})));
+const hash=createHash('sha256').update(JSON.stringify(w.log)).digest('hex').slice(0,16);
+console.log("SIM6 "+JSON.stringify({seed,shapes,delta,hash,early,ownGoals,energy,km,dead,score:w.score,ms:Math.round(performance.now()-start),stale,maxLead,maxJump,maxRun,wide,inside,open,stuck,...w.stats,runners:totalRunners/open,maxHold,maxStill,maxFreeze}));

@@ -1,0 +1,1 @@
+export const fixtures=[{"seed":5102,"shapes":[1,0],"halfSecs":240},{"seed":5126,"shapes":[5,8],"halfSecs":240},{"seed":5113,"shapes":[2,7],"halfSecs":240},{"seed":5114,"shapes":[3,4],"halfSecs":240},{"seed":727,"shapes":[6,1],"halfSecs":2700}];
