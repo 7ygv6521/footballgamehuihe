@@ -663,3 +663,41 @@ body:has(.working.small) main{padding-bottom:86px}
  .breakthrough-banner,#ceremony-modal[open]{animation:none}
 }
 
+/* V7.8: Real-Cash Ledger, Board Injection Slider, Incoming Offers & One-Price Transfers */
+.contract-badge.listed{background:#3c2f10;border-color:#d9a944;color:#ffd97d}
+.contract-badge.bosman{background:#123447;border-color:#4fa3cf;color:#9fe2ff}
+.offers-panel{border-color:#7d6230;background:linear-gradient(115deg,#252012,#142820)}
+.offer-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #355044;border-radius:10px;background:#0e2019;margin-top:8px}
+.offer-item.poach{border-color:#a87b33;background:#241c10}
+.offer-info{display:flex;flex-direction:column;gap:3px;min-width:200px;flex:1}
+.offer-info p{margin:0;font-size:13px;color:#cfe0d6}
+.offer-tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px;background:#1c3d2d;color:var(--lime)}
+.offer-item.poach .offer-tag{background:#4f3510;color:#ffd778}
+.deal-quote-box{border:1px solid #335547;border-radius:10px;background:#0f231b;padding:11px 13px;margin:10px 0;display:grid;gap:6px}
+.deal-quote-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.deal-quote-grid>div{background:#152e24;border-radius:8px;padding:7px 9px}
+.deal-quote-grid small{display:block;font-size:11.5px;color:#8fb0a0;margin-bottom:2px}
+.deal-quote-grid b{font-size:13.5px;color:#fff;word-break:keep-all;line-height:1.35}
+.deal-quote-grid b.ok{color:var(--lime)}
+.deal-quote-grid b.warn{color:#f6b26b}
+.deal-quote-grid b.bad{color:#f0807b}
+.inject-box{border:1px solid #3c604c;border-radius:10px;background:#10251c;padding:12px 14px;margin:10px 0;display:grid;gap:8px}
+.inject-box input[type="range"]{width:100%;accent-color:var(--lime)}
+.ledger-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.ledger-col{background:#0f221b;border:1px solid #29453a;border-radius:10px;padding:10px 12px}
+.ledger-col h4{margin:0 0 8px;font-size:14px;color:var(--lime)}
+.ledger-col.out h4{color:#f0a87b}
+.ledger-row{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid #1d362c}
+.ledger-row:last-child{border-bottom:none}
+.ledger-row.total{border-top:1px solid #3c5c4e;margin-top:4px;padding-top:7px;font-weight:700}
+.ledger-feed{max-height:210px;overflow:auto;display:grid;gap:4px;margin-top:8px}
+.ledger-feed-row{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 6px;border-radius:6px;background:#0c1c16}
+.ledger-feed-row b.in{color:var(--lime)}
+.ledger-feed-row b.out{color:#f08d7b}
+.bosman-strip{border:1px solid #2e5d75;border-radius:10px;background:#0e2430;padding:9px 12px;margin-bottom:12px;font-size:13px;color:#c7ecff}
+@media(max-width:680px){
+ .deal-quote-grid{grid-template-columns:1fr}
+ .ledger-cols{grid-template-columns:1fr}
+}
+
+
