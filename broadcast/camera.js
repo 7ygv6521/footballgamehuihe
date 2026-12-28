@@ -225,7 +225,7 @@ export function plan(clip,track){
   }
   // Cover the framing requirement first. Smooth its upper envelope rather
   // than snapping the zoom as the possession marker changes on a long ball.
-  const pad=10,dilated=grid.map((_,j)=>{
+  const pad=14,dilated=grid.map((_,j)=>{
    let m=0;for(let k=max(0,j-pad);k<=min(count,j+pad);k++)m=max(m,grid[k][6]);return m
   });
   grid.forEach((p,j)=>{
