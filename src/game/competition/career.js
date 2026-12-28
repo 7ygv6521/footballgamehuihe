@@ -262,7 +262,7 @@ app.addEventListener('submit',e=>{
     const pts=slider?+slider.value:0;
     const pv=previewBoardInject(s,pts);
     if(pv.reason||pv.amount<=0)throw Error(pv.reason||'请选择注资威望点');
-    if(!confirm('投入 '+fmt(pv.points)+' 点威望，立即从年度股东注资池划入 '+(pv.amount/10).toFixed(1)+' 万真金白银到俱乐部金库？'))return;
+    if(!confirm('投入 '+fmt(pv.points)+' 点威望，立即从年度股东加拨池划入 '+(pv.amount/10).toFixed(1)+' 万到本季日常余额（季末未用部分归股东清零）？'))return;
     let res;
     await commit(l=>{res=requestBoardInject(l,pts);if(!res.ok)throw Error(res.reason)});
     playCue('deal');
@@ -282,7 +282,7 @@ app.addEventListener('submit',e=>{
     const off=(s.offers||[]).find(o=>o.id===a);
     const pName=off?s.world.people[off.uid]?.name:'';
     const bName=off?CLUBS[off.buyerClub]:'';
-    if(off&&!confirm('确认以 '+(off.fee/10).toFixed(1)+' 万一口价将 '+pName+' 出售给 '+bName+'（0 解约赔偿，真金白银直接入账金库，并免签自由替补补齐 18 人）？'))return;
+    if(off&&!confirm('确认以 '+(off.fee/10).toFixed(1)+' 万一口价将 '+pName+' 出售给 '+bName+'（0 解约赔偿，转会费直接存入跨季卖人留存专户，并免签自由替补补齐 18 人）？'))return;
     let res;
     await commit(l=>{res=acceptOffer(l,a);if(!res.ok)throw Error(res.reason)});
     playCue('deal');
@@ -297,13 +297,13 @@ app.addEventListener('submit',e=>{
    if(cmd==='intent'){
     const d=document.getElementById('player-info'),out=b.dataset.do.split('/')[3]||'';
     const basePv=preview(s,a,value,0,out);
-    const initBoost=(basePv.willingness?.requiredBoost>0&&basePv.willingness.requiredBoost<=25)?basePv.willingness.requiredBoost:0;
-    const renderModal=boost=>{
-     d.innerHTML=petition(s,a,value,out,boost);
+    const initBump=(basePv.willingness?.requiredBump>0&&basePv.willingness.requiredBump<=1)?1:0;
+    const renderModal=bump=>{
+     d.innerHTML=petition(s,a,value,out,bump);
      const sel=d.querySelector('#wage-boost');
      if(sel)sel.onchange=()=>renderModal(+sel.value);
     };
-    renderModal(initBoost);
+    renderModal(initBump);
     if(!d.open)d.showModal();
     return;
    }
@@ -465,12 +465,12 @@ app.addEventListener('submit',e=>{
   if(cmd==='nextClub'){
    const targetClub=Number(a);
    if(!Number.isInteger(targetClub)||!CLUBS[targetClub]||targetClub===s.club)throw Error('目标俱乐部无效');
-   if(!confirm('确定前往 '+CLUBS[targetClub]+' 执教？将接手该队 18 人名单与真实金库并参加新秀选秀。继续吗？'))return;
+   if(!confirm('确定前往 '+CLUBS[targetClub]+' 执教？新赛季将完成财年结账（日常余额清零归股东，卖人留存至多结转 2,500 万），按该队固定基本盘 + 最新中间盘份额重新开账并参加选秀。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(targetClub,seeded(l.world.seed+l.season*7381),l),slot,s);
    pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
   }
   if(cmd==='next'){
-   if(!confirm('俱乐部金库余额将 100% 结转至下季，冬窗免签强援将于新赛季初报到，其余到期空缺通过选秀补齐。继续吗？'))return;
+   if(!confirm('财年结账确认：本季日常未用余额将上缴股东清零（永不通胀），卖人留存将结转下季（上限 2,500 万）；下季按固定基本盘 + 最新中间盘份额重新开账，冬窗免签强援报到并选秀补缺。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
    pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
   }
@@ -502,7 +502,7 @@ app.addEventListener('submit',e=>{
     const notes=[];
     if(offersCount)notes.push('还有 '+offersCount+' 份待处理的转会/挖角报价（关窗后自动失效）');
     if(unasked.length){
-     const ready=unasked.filter(uid=>{const outId=defaultOutForTarget(s,uid);return outId&&(!preview(s,'buy',uid,0,outId).reason||!preview(s,'buy',uid,25,outId).reason)});
+     const ready=unasked.filter(uid=>{const outId=defaultOutForTarget(s,uid);return outId&&(!preview(s,'buy',uid,0,outId).reason||!preview(s,'buy',uid,1,outId).reason)});
      const names=unasked.slice(0,3).map(uid=>s.world.people[uid].name).join('、')+(unasked.length>3?'等':'');
      notes.push('引援目标清单中还有 '+unasked.length+' 人尚未签下（'+names+(ready.length?'，其中 '+ready.length+' 人当前金库可直接签下':'')+'）');
     }

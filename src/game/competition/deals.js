@@ -9,6 +9,7 @@ import {
  spendableCash,clubCash,canAffordWithWage,calcPayrollReserve,syncClubEconomyFields,
  creditClubCash,spendClubCash,transferClubCash,buyoutCost,contractRemainingRounds,
  previewBoardInject,staffWeeklyWage,ensureClubVault,
+ playerTargetTier,playerTierWage,contractTier,tierLabel,
 } from './economy.js';
 
 export {roster};
@@ -18,7 +19,7 @@ export const marketOpen=s=>isSummerWindow(s)||isWinterWindow(s);
 export const budget=s=>spendableCash(s,s.club);
 export const MAX_LISTED=4;
 
-const labels={buy:'一口价引进',bosman:'冬窗免签预签',sell:'解约送走',keep:'一口价续约',replace:'更换职员',upgrade:'职员进修升级',retain:'职员确认留任',inject:'股东专项注资'};
+const labels={buy:'一口价引进',bosman:'冬窗免签预签',sell:'解约送走',keep:'一口价续约',replace:'更换职员',upgrade:'职员进修升级',retain:'职员确认留任',inject:'股东本季加拨'};
 const rel5=(s,a,b)=>clamp(Math.round((bond(s,a,b)-50)/20),-2,2)||0;
 
 export function isClubStar(s,clubId,uid){
@@ -68,16 +69,17 @@ export function calcTransferFee(s,p,buyerClub=s.club,{isBosman=false}={}){
  return Math.max(200,Math.round(raw/10)*10);
 }
 
-// Deterministic transparent player willingness evaluation (no RNG rolls!)
-export function evalPlayerWillingness(s,p,buyerClub=s.club,wageBoostPct=0,{isBosman=false}={}){
+// Strict 3-tier fixed wage player willingness evaluation (zero RNG, zero decimal wages!)
+export function evalPlayerWillingness(s,p,buyerClub=s.club,tierBumpInput=0,{isBosman=false}={}){
  const w=s.world,a=w.contracts[p.id],sellerClub=a?.club;
  const buyer=club(s,buyerClub);
  const bossId=buyerClub===s.club?w.managerId:buyer.boss;
  const rel=rel5(s,p.id,bossId);
  const former=buyerClub===s.club&&isFormerPlayer(s,p.id);
- const fair=fairWage(s,p);
- const relDiscount=buyerClub===s.club?(rel>=2?0.84:(rel===1||former)?0.92:1.0):1.0;
- const baseWage=clamp(Math.round(fair*relDiscount),22,175);
+ const targetTier=playerTargetTier(p);
+ // +2 deep bond allows non-superstars (<84) to accept 1 tier lower (strictly within the 3 fixed tiers!)
+ const baseTier=(buyerClub===s.club&&rel>=2&&rating(p)<84)?Math.min(3,targetTier+1):targetTier;
+ const baseWage=playerTierWage(baseTier);
  const st=staffTransferBoost(s,buyerClub,sellerClub,p.id);
  const myAllies=friends(s,p.id,buyerClub).length;
  const sellerAllies=sellerClub==null?0:friends(s,p.id,sellerClub).length;
@@ -85,10 +87,10 @@ export function evalPlayerWillingness(s,p,buyerClub=s.club,wageBoostPct=0,{isBos
 
  // Hard refusal conditions (explicit & transparent)
  if(buyerClub===s.club&&rel<=-2){
-  return {status:'refuse',requiredBoost:999,appliedBoost:0,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'与你结有深怨（交情 −2），明确拒绝加盟'};
+  return {status:'refuse',requiredBump:99,appliedBump:0,requiredBoost:999,appliedBoost:0,baseTier,offerTier:baseTier,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'与你结有深怨（交情 −2），明确拒绝加盟',score:-99};
  }
  if(sellerClub!=null&&rating(p)>=78&&p.aim>=3&&(buyer.target-sellerTarget)>=3&&rel<1&&!former){
-  return {status:'refuse',requiredBoost:999,appliedBoost:0,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'渴望争冠，不愿从'+club(s,sellerClub).name+'（目标前'+sellerTarget+'）转投目标更低的球队'};
+  return {status:'refuse',requiredBump:99,appliedBump:0,requiredBoost:999,appliedBoost:0,baseTier,offerTier:baseTier,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'渴望争冠，不愿从'+club(s,sellerClub).name+'（目标前'+sellerTarget+'）转投目标更低的球队',score:-60};
  }
 
  const rep=buyerClub===s.club?(s.life?.rep||{youth:0,kind:0,trust:0,bold:0}):{youth:0,kind:0,trust:0,bold:0};
@@ -101,44 +103,61 @@ export function evalPlayerWillingness(s,p,buyerClub=s.club,wageBoostPct=0,{isBos
  else if(rep.trust<=-2)score-=8;
  if(sellerClub==null)score+=24;
  if(isBosman)score+=10;
+ if(a?.wageUnhappy)score+=18;
 
- let status='willing',requiredBoost=0,label='✅ 直接愿来',reason='';
- if(score>=0){status='willing';requiredBoost=0;label='✅ 直接愿来';}
- else if(score>=-16){status='boost15';requiredBoost=15;label='💰 需周薪 +15% 打动';}
- else if(score>=-32){status='boost25';requiredBoost=25;label='💰 需周薪 +25% 打动';}
- else{
-  status='refuse';requiredBoost=999;label='⛔ 暂不愿来';
-  reason='球队排名与前景暂未打动他（提升排名或通过江湖交情破冰可降门槛）';
+ let status='willing',requiredBump=0,label='✅ '+tierLabel(baseTier)+'愿来',reason='';
+ if(score>=0||(baseTier===1&&score>=-8)){
+  status='willing';requiredBump=0;label='✅ '+tierLabel(baseTier)+'愿来';
+ }else if(score>=-28&&baseTier>1){
+  status='bump';requiredBump=1;label='💰 需提至'+tierLabel(baseTier-1)+'打动';
+ }else{
+  status='refuse';requiredBump=99;label='⛔ 暂不愿来';
+  reason=baseTier===1
+   ?'已属一档顶薪（15 万/轮），暂无法靠加薪跨档打动（需提升排名或通过江湖交情破冰）'
+   :'球队排名与前景暂未打动他（提升排名或通过江湖交情破冰可降门槛）';
  }
 
- const appliedBoost=status==='refuse'?0:clamp(Number(wageBoostPct)||0,0,25);
- const offerWage=clamp(Math.round(baseWage*(1+appliedBoost/100)),22,185);
- return {status,requiredBoost,appliedBoost,baseWage,offerWage,rel,former,myAllies,staffBoostNote:st.note,label,reason,score};
+ const wantsBump=Number(tierBumpInput)>0?1:0;
+ const appliedBump=(status==='refuse'||baseTier<=1)?0:wantsBump;
+ const offerTier=Math.max(1,baseTier-appliedBump);
+ const offerWage=playerTierWage(offerTier);
+ return {
+  status,requiredBump,appliedBump,
+  requiredBoost:requiredBump,appliedBoost:appliedBump,
+  baseTier,offerTier,baseWage,offerWage,
+  rel,former,myAllies,staffBoostNote:st.note,label,reason,score,
+ };
 }
 
-export function evalRenewalWillingness(s,p,wageBoostPct=0){
+export function evalRenewalWillingness(s,p,tierBumpInput=0){
  const a=s.world.contracts[p.id];
  const z=stay(s,p,s.club);
  const rel=rel5(s,p.id,s.world.managerId);
- const fair=fairWage(s,p);
- const relDiscount=rel>=2?0.88:rel===1?0.94:1.0;
- const baseWage=clamp(Math.round(fair*relDiscount),22,175);
+ const targetTier=playerTargetTier(p);
+ const baseTier=(rel>=2&&rating(p)<84&&!a?.wageUnhappy)?Math.min(3,targetTier+1):targetTier;
+ const baseWage=playerTierWage(baseTier);
  if(a?.leaveAtEnd===true){
-  return {status:'refuse',requiredBoost:999,appliedBoost:0,baseWage,offerWage:baseWage,rel,label:'⛔ 已定离队',reason:'该球员已在谈话中定下季末离队，无法强留',tenure:z.tenure,close:z.close};
+  return {status:'refuse',requiredBump:99,appliedBump:0,requiredBoost:999,appliedBoost:0,baseTier,offerTier:baseTier,baseWage,offerWage:baseWage,rel,label:'⛔ 已定离队',reason:'该球员已在谈话中定下季末离队，无法强留',tenure:z.tenure,close:z.close};
  }
  const repTrust=s.life?.rep?.trust||0;
- const score=Math.round((z.chance-0.62)*100)+rel*12+(repTrust>=2?6:repTrust<=-2?-10:0);
- let status='willing',requiredBoost=0,label='✅ 愿意续约',reason='';
- if(score>=0){status='willing';requiredBoost=0;label='✅ 愿意续约';}
- else if(score>=-16){status='boost15';requiredBoost=15;label='💰 需周薪 +15% 留人';}
- else if(score>=-32){status='boost25';requiredBoost=25;label='💰 需周薪 +25% 留人';}
- else{status='refuse';requiredBoost=999;label='⛔ 决意离队';reason='球员对球队前景或更衣室关系不满，暂拒绝续约';}
- const appliedBoost=status==='refuse'?0:clamp(Number(wageBoostPct)||0,0,25);
- const offerWage=clamp(Math.round(baseWage*(1+appliedBoost/100)),22,185);
- return {status,requiredBoost,appliedBoost,baseWage,offerWage,rel,label,reason,tenure:z.tenure,close:z.close};
+ const score=Math.round((z.chance-0.58)*100)+rel*12+(repTrust>=2?6:repTrust<=-2?-10:0);
+ let status='willing',requiredBump=0,label='✅ 愿按'+tierLabel(baseTier)+'续约',reason='';
+ if(score>=0||(baseTier===1&&score>=-12&&!a?.wageUnhappy)){status='willing';requiredBump=0;label='✅ 愿按'+tierLabel(baseTier)+'续约';}
+ else if(score>=-28&&baseTier>1){status='bump';requiredBump=1;label='💰 需提至'+tierLabel(baseTier-1)+'留人';}
+ else{status='refuse';requiredBump=99;label='⛔ 决意离队';reason=a?.wageUnhappy?'长期不满薪档且关系受损，暂拒绝续约':'球员对球队前景或更衣室关系不满，暂拒绝续约';}
+ const wantsBump=Number(tierBumpInput)>0?1:0;
+ const appliedBump=(status==='refuse'||baseTier<=1)?0:wantsBump;
+ const offerTier=Math.max(1,baseTier-appliedBump);
+ const offerWage=playerTierWage(offerTier);
+ return {
+  status,requiredBump,appliedBump,
+  requiredBoost:requiredBump,appliedBoost:appliedBump,
+  baseTier,offerTier,baseWage,offerWage,
+  rel,label,reason,tenure:z.tenure,close:z.close,
+ };
 }
 
-export function preview(s,action,id,boostOrPts=0,out='',opts={}){
+export function preview(s,action,id,bumpOrPts=0,out='',opts={}){
  const ignoreWindow=Boolean(opts?.ignoreWindow);
  const t=club(s),w=s.world,p=w.people[id];
  const staff=['upgrade','replace','retain'].includes(action);
@@ -150,10 +169,10 @@ export function preview(s,action,id,boostOrPts=0,out='',opts={}){
   if(action==='retain'&&p.retained===s.season)return {reason:'已确认留任至下赛季'};
   if(action==='upgrade'&&p.level>=10)return {reason:'已达最高水平 10 级'};
   const floor=action==='retain'?80:450+p.level*75;
-  const wageDelta=action==='upgrade'?6:0; // +1 level adds 0.6 万/轮 staff wage
+  const wageDelta=action==='upgrade'?(staffWeeklyWage({level:p.level+1})-staffWeeklyWage(p)):0;
   const afford=canAffordWithWage(s,s.club,floor,wageDelta);
-  const reason=afford?'':'当前可自由支配资金不足（需 '+(floor/10).toFixed(1)+' 万，并须预留发薪）';
-  return {reason,staff:true,offerFee:floor,fee:floor,buyout:0,totalCost:floor,offerWage:0,baseWage:0,wageDelta,willingness:{status:'willing',label:'✅ 一口价办理',requiredBoost:0,appliedBoost:0},rel:0,myAllies:0,outId:id,other:null,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:1};
+  const reason=afford?'':'当前可自由支配资金不足（需 '+(floor/10).toFixed(1)+' 万，并须预留全季发薪）';
+  return {reason,staff:true,offerFee:floor,fee:floor,buyout:0,totalCost:floor,offerWage:0,baseWage:0,wageDelta,willingness:{status:'willing',label:'✅ 一口价办理',requiredBump:0,appliedBump:0,requiredBoost:0,appliedBoost:0},rel:0,myAllies:0,outId:id,other:null,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:1};
  }
 
  const isBosman=action==='bosman';
@@ -173,7 +192,7 @@ export function preview(s,action,id,boostOrPts=0,out='',opts={}){
  if(action==='buy'&&s.requests.some(r=>r.ok&&(r.out===id||r.id===id&&r.action==='sell')))return {reason:'本季刚离队，不会立即回签'};
  if(action==='keep'&&a?.leaveAtEnd===true)return {reason:'该球员已在谈话中定下季末离队，无法强留'};
  if(action==='keep'&&retiring({season:s.season+1},p))return {reason:'该球员下赛季初即将退役'};
- if(action==='keep'&&a.until>=s.season+2)return {reason:'合约至少还有两个完整赛季，无需急于续约'};
+ if(action==='keep'&&a.until>=s.season+2&&!a.wageUnhappy)return {reason:'合约至少还有两个完整赛季，无需急于续约'};
 
  if(action==='sell'){
   const buyout=buyoutCost(s,id);
@@ -183,66 +202,47 @@ export function preview(s,action,id,boostOrPts=0,out='',opts={}){
   const oldWage=a?.wageK||0;
   const wageDelta=nextWage-oldWage;
   const afford=canAffordWithWage(s,s.club,buyout,wageDelta);
-  const reason=!ignoreWindow&&!marketOpen(s)?'季前夏窗与冬窗方可办理离队':afford?'':'当前可自由支配资金不足以支付全额解约赔偿金（需 '+(buyout/10).toFixed(1)+' 万；建议先挂牌出售给外队免赔且赚转会费）';
-  return {reason,staff:false,fee:0,offerFee:0,buyout,totalCost:buyout,offerWage:nextWage,baseWage:nextWage,wageDelta,remRounds:contractRemainingRounds(s,id),fillName:next.name,willingness:{status:'willing',label:'解约买断',requiredBoost:0,appliedBoost:0},rel:rel5(s,id,w.managerId),myAllies:0,outId:id,other:s.club,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:1};
+  const reason=!ignoreWindow&&!marketOpen(s)?'季前夏窗与冬窗方可办理离队':afford?'':'当前可自由支配资金不足以支付全额解约赔偿金（需 '+(buyout/10).toFixed(1)+' 万；建议先挂牌出售给外队免赔且赚转会费进留存专户）';
+  return {reason,staff:false,fee:0,offerFee:0,buyout,totalCost:buyout,offerWage:nextWage,baseWage:nextWage,wageDelta,remRounds:contractRemainingRounds(s,id),fillName:next.name,willingness:{status:'willing',label:'解约买断',requiredBump:0,appliedBump:0,requiredBoost:0,appliedBoost:0},rel:rel5(s,id,w.managerId),myAllies:0,outId:id,other:s.club,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:1};
  }
 
  if(action==='keep'){
-  const will=evalRenewalWillingness(s,p,boostOrPts);
+  const will=evalRenewalWillingness(s,p,bumpOrPts);
   const oldWage=a.wageK||0;
   const wageDelta=will.offerWage-oldWage;
   let reason='';
   if(will.status==='refuse')reason=will.reason;
-  else if(will.appliedBoost<will.requiredBoost)reason='需勾选周薪 +'+will.requiredBoost+'% 才可打动球员续约';
-  else if(!canAffordWithWage(s,s.club,0,wageDelta))reason='涨薪后将突破本季发薪预留红线（绝不欠钱），请先卖人腾薪或申请股东注资';
-  return {reason,staff:false,fee:0,offerFee:0,buyout:0,totalCost:0,offerWage:will.offerWage,baseWage:will.baseWage,wageDelta,willingness:will,rel:will.rel,myAllies:will.close||0,outId:id,other:s.club,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:will.status==='refuse'?0:1};
+  else if(will.appliedBump<will.requiredBump)reason='需选择跨档合同（'+tierLabel(will.baseTier-1)+'）才可打动球员续约';
+  else if(!canAffordWithWage(s,s.club,0,wageDelta))reason='升档涨薪后将突破本季发薪预留红线（绝不欠钱），请先卖人腾薪或向股东申请威望加拨';
+  return {reason,staff:false,fee:0,offerFee:0,buyout:0,totalCost:0,baseTier:will.baseTier,offerTier:will.offerTier,offerWage:will.offerWage,baseWage:will.baseWage,wageDelta,willingness:will,rel:will.rel,myAllies:will.close||0,outId:id,other:s.club,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:will.status==='refuse'?0:1};
  }
 
- // Buy or Winter Bosman Pre-contract (ZERO signing fee!)
+ // Buy or Winter Bosman Pre-contract (ZERO signing fee! Strict 3-tier fixed wage!)
  const fee=calcTransferFee(s,p,s.club,{isBosman});
  const buyout=buyoutCost(s,outId,{nextSeason:isBosman});
  const remRounds=contractRemainingRounds(s,outId,{nextSeason:isBosman});
- const will=evalPlayerWillingness(s,p,s.club,boostOrPts,{isBosman});
+ const will=evalPlayerWillingness(s,p,s.club,bumpOrPts,{isBosman});
  const oldWage=w.contracts[outId]?.wageK||0;
  const wageDelta=isBosman?0:(will.offerWage-oldWage);
- const totalCost=isBosman?0:(fee+buyout); // Bosman settles buyout (0 if expiring!) at start of next season
+ const totalCost=isBosman?0:(fee+buyout);
  const nextSeasonCost=isBosman?buyout:0;
 
  let reason='';
  if(will.status==='refuse'){
   reason=will.reason;
- }else if(will.appliedBoost<will.requiredBoost){
-  reason='需选择周薪 +'+will.requiredBoost+'% 才可满足球员加盟意愿';
+ }else if(will.appliedBump<will.requiredBump){
+  reason='需选择跨档合同（'+tierLabel(will.baseTier-1)+'）才可满足球员加盟意愿';
  }else if(!isBosman&&!canAffordWithWage(s,s.club,totalCost,wageDelta)){
   const needCash=totalCost+Math.max(0,calcPayrollReserve(s,s.club,wageDelta)-calcPayrollReserve(s,s.club));
-  reason='当前可自由支配资金不足（本笔共需占用 '+(needCash/10).toFixed(1)+' 万，其中转会费 '+(fee/10).toFixed(1)+' 万 + 解约赔偿 '+(buyout/10).toFixed(1)+' 万；可先挂牌卖人或用威望申请股东注资）';
+  reason='当前可自由支配资金不足（本笔共需占用 '+(needCash/10).toFixed(1)+' 万，其中转会费 '+(fee/10).toFixed(1)+' 万 + 解约赔偿 '+(buyout/10).toFixed(1)+' 万；可先挂牌卖人或用威望向股东申请本季加拨）';
  }
  const sellerListed=other!=null&&Array.isArray(club(s,other)?.listed)&&club(s,other).listed.includes(id);
  return {
-  reason,
-  isBosman,
-  staff:false,
-  fee,
-  offerFee:fee,
-  buyout,
-  remRounds,
-  totalCost,
-  nextSeasonCost,
-  offerWage:will.offerWage,
-  baseWage:will.baseWage,
-  wageDelta,
-  willingness:will,
-  rel:will.rel,
-  myAllies:will.myAllies,
-  outId,
-  other,
-  sellerListed,
-  staffBoostNote:will.staffBoostNote,
-  // Backward-compatible transparent fields (1.0 = guaranteed instant one-price!)
-  priority:1,
-  boardChance:1,
-  sellerChance:other==null||isBosman?null:1,
-  playerChance:will.status==='refuse'?0:will.appliedBoost>=will.requiredBoost?1:0.5,
+  reason,isBosman,staff:false,fee,offerFee:fee,buyout,remRounds,totalCost,nextSeasonCost,
+  baseTier:will.baseTier,offerTier:will.offerTier,offerWage:will.offerWage,baseWage:will.baseWage,wageDelta,
+  willingness:will,rel:will.rel,myAllies:will.myAllies,outId,other,sellerListed,staffBoostNote:will.staffBoostNote,
+  priority:1,boardChance:1,sellerChance:other==null||isBosman?null:1,
+  playerChance:will.status==='refuse'?0:will.appliedBump>=will.requiredBump?1:0.5,
  };
 }
 
@@ -319,14 +319,17 @@ export function request(s,action,id,boostOrPts=0,out=''){
   return finish(cand.name+' 由江湖待聘池接任'+staffRoles[p.role][0]+'（水平 '+cand.level+'），花费 '+(cost/10).toFixed(1)+' 万',cost);
  }
 
- // Instant one-price renewal (0 signing fee!)
+ // Instant one-price renewal (0 signing fee! Strict 3-tier fixed wage!)
  if(action==='keep'){
   const a=w.contracts[id];
   a.until=Math.max(s.season+2,a.until+2);
   a.wageK=q.offerWage;
+  a.tier=contractTier(q.offerWage);
+  a.signedSeason=s.season;
+  delete a.wageUnhappy;delete a.wagePactSeason;
   if(Array.isArray(t.listed))t.listed=t.listed.filter(x=>x!==id);
-  memory(s,id,'与'+t.name+'完成续约至第 '+a.until+' 季');
-  return finish('一口价续约至第 '+a.until+' 季，周薪 '+(q.offerWage/10).toFixed(1)+' 万（0 签字费）',0);
+  memory(s,id,'与'+t.name+'完成续约至第 '+a.until+' 季（'+tierLabel(a.tier)+'）');
+  return finish('一口价续约至第 '+a.until+' 季（'+tierLabel(a.tier)+' · 周薪 '+(q.offerWage/10).toFixed(1)+' 万 · 0 签字费）',0);
  }
 
  // Direct termination with full remaining contract buyout compensation
@@ -516,4 +519,110 @@ export function applySeasonPreContracts(s,previous){
   done.push(pc);
  }
  return done;
+}
+
+// =========================================================================
+// V7.9 Restrained Star Wage-Tier Ambition Mechanic
+// Keeps low-wage wonderkid fun intact (1-season protection + ignores minor 1-tier bench bump)
+// while preventing infinite Tier-3 superstar hoarding in late game!
+// =========================================================================
+export function findWageAskCandidate(s,clubId=s.club){
+ const w=s.world,t=club(s,clubId);
+ if(!t)return null;
+ const cands=[];
+ for(const uid of t.shirts){
+  const p=w.people[uid],a=w.contracts[uid];
+  if(!p||!a||retiring({season:s.season+1},p)||a.leaveAtEnd)continue;
+  // 1 full season protection after signing/upgrading
+  const signedAt=a.signedSeason??a.since??1;
+  if(s.season-signedAt<1)continue;
+  if(a.wagePactSeason===s.season||a.wageAskSeason===s.season)continue;
+  const curTier=contractTier(a.wageK);
+  const wantTier=playerTargetTier(p);
+  if(curTier<=wantTier)continue;
+  const r=rating(p);
+  const recentHonor=(p.honours||[]).some(h=>h.season>=s.season-1);
+  // Trigger ONLY on severe 2-tier underpay (Tier 3 -> Tier 1) OR Tier-2 superstar (>=80 or award/Best XI)!
+  const severeJump=curTier===3&&wantTier===1;
+  const superstarJump=curTier===2&&wantTier===1&&(r>=80||recentHonor);
+  if(!severeJump&&!superstarJump)continue;
+  cands.push({uid,p,a,curTier,wantTier,rating:r,severeJump});
+ }
+ cands.sort((x,y)=>(Number(y.severeJump)-Number(x.severeJump))||(y.rating-x.rating));
+ return cands[0]||null;
+}
+
+export function promptWageAsk(s,timing='winter',rows=null){
+ const cand=findWageAskCandidate(s,s.club);
+ if(!cand)return null;
+ const {uid,p,a,curTier,wantTier}=cand;
+ const wantWage=playerTierWage(wantTier);
+ const id='wage-ask-'+s.season+'-'+timing+'-'+uid;
+ if(s.inbox.some(m=>m.id===id))return null;
+ a.wageAskSeason=s.season;
+ const myPlace=Array.isArray(rows)?(rows.findIndex(r=>r.club===s.club)+1):5;
+ const rel=rel5(s,uid,s.world.managerId);
+ const canSoothe=rel>=1||myPlace<=3;
+ const choices=[
+  ['upgrade','当场提档续约：升至「'+tierLabel(wantTier)+'（'+(wantWage/10).toFixed(0)+' 万/轮）」并延签 2 季（0 签字费 · 交情 +1）'],
+  ['soothe','诚恳安抚：以交情/争冠前景稳住本季（'+(canSoothe?'当前交情/排名达标，可先按原薪拼完本季':'当前交情与排名偏弱，安抚可能收效有限')+'）'],
+  ['hold','按原合同执行，暂不涨薪（交情 −1，球员将挂「渴望加薪」不满标记）'],
+ ];
+ const body=p.name+'（评分 '+rating(p)+' · 当前持 '+tierLabel(curTier)+' '+(a.wageK/10).toFixed(0)+' 万/轮合同）已成长为球队绝对核心，希望获得与其身价匹配的「'+tierLabel(wantTier)+'（'+(wantWage/10).toFixed(0)+' 万/轮）」合同。';
+ s.inbox.unshift({
+  day:s.day,id,story:'wage_ask',read:false,uid,wantTier,wantWage,canSoothe,choices,
+  title:'核心薪档诉求 · '+p.name+'渴望匹配身价',
+  body,
+ });
+ return id;
+}
+
+export function resolveWageAsk(s,item,key){
+ const w=s.world,t=ensureClubVault(s,s.club);
+ const uid=item.uid,p=w.people[uid],a=w.contracts[uid];
+ if(!p||!a||!t.shirts.includes(uid)){
+  item.resolution='该球员已不在本队名单，诉求自动关闭。';
+  return true;
+ }
+ const wantTier=item.wantTier||1,wantWage=item.wantWage||playerTierWage(wantTier);
+ if(key==='upgrade'){
+  const wageDelta=wantWage-(a.wageK||0);
+  if(!canAffordWithWage(s,s.club,0,wageDelta)){
+   // Graceful fallback: cannot violate zero-debt payroll reserve -> mark unhappy & inform coach
+   a.wageUnhappy=true;
+   link(s,uid,w.managerId,-10,'球队发薪空间紧张，未能当场兑现提档加薪');
+   item.resolution='当前本季发薪预留已逼近红线（绝不欠钱），暂无法直接升至'+tierLabel(wantTier)+'。可先挂牌腾薪或在董事会用威望申请加拨后再在球员档案为其续约；'+p.name+'暂感失落（交情 −1，挂「渴望加薪」标记）。';
+   return true;
+  }
+  a.wageK=wantWage;
+  a.tier=wantTier;
+  a.until=Math.max(s.season+2,a.until+1);
+  a.signedSeason=s.season;
+  delete a.wageUnhappy;delete a.wagePactSeason;
+  link(s,uid,w.managerId,14,'俱乐部主动提档加薪至'+tierLabel(wantTier));
+  syncClubEconomyFields(s,s.club);
+  memory(s,uid,'凭出色表现获'+t.name+'提档至'+tierLabel(wantTier)+'（'+(wantWage/10).toFixed(0)+' 万/轮）');
+  eventLog(s,s.club,'续约',uid,'提档升至'+tierLabel(wantTier)+'并延签至第 '+a.until+' 季');
+  item.resolution='已当场将 '+p.name+' 提档至「'+tierLabel(wantTier)+'（'+(wantWage/10).toFixed(0)+' 万/轮）」并延签至第 '+a.until+' 季（0 签字费 · 交情 +1），核心彻底稳住！';
+  return true;
+ }
+ if(key==='soothe'){
+  if(item.canSoothe){
+   a.wagePactSeason=s.season;
+   delete a.wageUnhappy;
+   memory(s,uid,'主帅诚恳安抚后同意先按原合同全力踢完本季');
+   item.resolution='你以交情与球队争冠前景诚恳安抚了 '+p.name+'，他点头同意先按原薪拼完本季（本季不再闹加薪）。';
+  }else{
+   a.wageUnhappy=true;
+   link(s,uid,w.managerId,-12,'画饼安抚未能打动渴望匹配身价的核心');
+   item.resolution='目前交情与球队排名尚不足以服众，'+p.name+'对暂缓涨薪感到失落（交情 −1，挂「渴望加薪」标记，若持续无视可能吸引豪门挖角或到期拒续）。';
+  }
+  return true;
+ }
+ // hold
+ a.wageUnhappy=true;
+ link(s,uid,w.managerId,-16,'俱乐部坚持按原低档合同执行，拒绝涨薪');
+ memory(s,uid,'加薪诉求被拒，对当前薪档产生不满');
+ item.resolution='你坚持按原合同执行。'+p.name+'心生不满（交情 −1，挂「渴望加薪」标记）；若后续持续无视，外队豪门将趁机发来挖角报价，到期也更可能拒绝续约。';
+ return true;
 }

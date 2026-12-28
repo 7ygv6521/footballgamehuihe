@@ -15,7 +15,11 @@ import {retireDisplacedCoach,pickNewHeadCoach,updateClubMatchRecords,settleSeaso
 import {settleMatchProgression,pruneShortlist,COHESION_INIT} from './progression.js';
 import {hash} from './talent.js';
 import {ensureJianghu} from './jianghu.js';
-import {openingClubCash,calcBoardInjectCap,syncClubEconomyFields} from './economy.js';
+import {
+ openingClubCash,calcBoardInjectCap,syncClubEconomyFields,
+ clubBasePoolFixed,allocateMidPool,computeMidPoolWeights,
+ contractTier,playerTargetTier,playerTierWage,LEAGUE_MID_POOL,
+} from './economy.js';
 
 import {CLUB_PERSONAS,selectXIForFormation} from './club-personas.js';
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
@@ -244,12 +248,21 @@ export function migrateCareerSave(s){
  if(s.lastGrowth===undefined){s.lastGrowth=null;touched=true}
  if(!Array.isArray(s.offers)){s.offers=[];touched=true}
  if(!Array.isArray(s.preContracts)){s.preContracts=[];touched=true}
+ const needMidAlloc=w.clubs.some(t=>!Number.isInteger(t.midPool)||t.midPool<4800||t.midPool>21600)||w.clubs.reduce((a,t)=>a+(t.midPool||0),0)!==LEAGUE_MID_POOL;
+ const midAllocs=needMidAlloc?allocateMidPool(computeMidPoolWeights(s)):null;
  for(const t of w.clubs){
   if(t.cohesion==null){t.cohesion=COHESION_INIT;touched=true}
   if(t.fanHeat==null){t.fanHeat=60;touched=true}
   if(t.boardFactor==null){t.boardFactor=100;touched=true}
-  if(!Number.isInteger(t.cash)){
-   t.cash=openingClubCash(t.fanHeat);
+  if(!Number.isInteger(t.basePool)||t.basePool<=0){t.basePool=clubBasePoolFixed(t);touched=true}
+  if(midAllocs){t.midPool=midAllocs[t.id];touched=true}
+  if(!Number.isInteger(t.basePaid)){t.basePaid=Math.round(t.basePool*0.40);touched=true}
+  if(!Number.isInteger(t.midPaid)){t.midPaid=Math.round(t.midPool*0.40);touched=true}
+  if(!Number.isInteger(t.salesCash)){t.salesCash=0;touched=true}
+  if(!Number.isInteger(t.opCash)){
+   const legacyCash=Number.isInteger(t.cash)&&t.cash>=0?Math.min(t.cash,t.basePool+t.midPool):Math.round((t.basePool+t.midPool)*0.40);
+   t.opCash=Math.max(0,legacyCash-t.salesCash);
+   t.cash=t.opCash+t.salesCash;
    t.balance=t.cash;
    touched=true;
   }
@@ -259,7 +272,8 @@ export function migrateCareerSave(s){
    touched=true;
   }
   if(!Array.isArray(t.listed)){t.listed=[];touched=true}
-  if(t.pool==null){t.pool=t.cash;touched=true}
+  else{const clean=t.listed.filter(id=>t.shirts.includes(id)).slice(0,4);if(clean.length!==t.listed.length){t.listed=clean;touched=true}}
+  if(t.pool==null){t.pool=t.basePool+t.midPool;touched=true}
   if(t.wageBill==null){t.wageBill=0;touched=true}
   if(!t.records||!Array.isArray(t.legends))touched=true;
   if(!Number.isInteger(t.lastFormation)){
@@ -269,6 +283,19 @@ export function migrateCareerSave(s){
   if(!Array.isArray(t.lastStarters)||t.lastStarters.length<8){
    t.lastStarters=t.id===s.club&&Array.isArray(s.plan?.starters)?[...s.plan.starters]:selectXIForFormation(w,t.id,t.lastFormation);
    touched=true;
+  }
+  for(const uid of t.shirts){
+   const a=w.contracts[uid],p=w.people[uid];
+   if(a&&p&&a.tier==null){
+    a.wageK=playerTierWage(playerTargetTier(p));
+    a.tier=contractTier(a.wageK);
+    a.signedSeason??=a.since??s.season;
+    touched=true;
+   }
+  }
+  for(const yid of (t.youth||[])){
+   const ya=w.contracts[yid];
+   if(ya&&(ya.wageK!==0||ya.tier==null)){ya.wageK=0;ya.tier=3;touched=true}
   }
   syncClubEconomyFields(s,t.id);
  }

@@ -9,7 +9,7 @@ import {age,isKeeper,shirtOf} from './world.js';
 import {rating,MAX_FOCUS_SLOTS,FOCUS_COST} from './talent.js';
 import {dateLabel,matchDay,mine,waiting,wages,SPONSORS} from './calendar.js';
 import {budget,marketOpen} from './deals.js';
-import {clubCash,spendableCash} from './economy.js';
+import {clubCash,clubOpCash,clubSalesCash,spendableCash,contractTier} from './economy.js';
 import {repLabels} from './jianghu.js';
 import {powerRank} from './honours.js';
 import {PLAYER_DATA} from '../data/player-data.js';
@@ -91,8 +91,10 @@ function offseasonPanel(s){
  const galaBtn=s.seasonAwards?.length?btn('openGala','🏆 重温年度颁奖盛典'):'';
  const deltaStr=os.heatDelta>0?'+'+os.heatDelta:String(os.heatDelta||0);
  const deltaCls=os.heatDelta>0?'gain':os.heatDelta<0?'warn':'';
- const heatLine=os.heatBefore!=null?'<small>球市热度 '+os.heatBefore+' → '+os.heatAfter+'（<span class="'+deltaCls+'">'+deltaStr+'</span>） · 下季股东注资系数 '+(os.nextFactor||100)+'%</small>':'';
- const offersHtml=os.offers?.length?'<div class="offer-grid">'+os.offers.map(o=>'<div class="offer-card"><div class="club">'+mark(o.club,'sm')+'<div><b>'+CLUBS[o.club]+'</b><small>上季第 '+o.rank+' 名 · 实力第 '+o.power+' · 金库余额 '+money(o.budget)+'</small></div></div><p>'+esc(o.reason)+'</p>'+btn('nextClub/'+o.club,'接受邀约前往 '+CLUBS[o.club]+' →')+'</div>').join('')+'</div>':'';
+ const midLine=os.midShareNext!=null?' · 下季中间盘份额 '+os.midShareBefore+'% → <b>'+os.midShareNext+'%</b>（'+money(os.midNext||0)+'）':'';
+ const fiscalLine=os.carrySales!=null?'<br><small>财年结账：卖人留存结转 <b>'+money(os.carrySales)+'</b>（上限 2,500 万） · 本季日常未用余额 '+money(os.clearedOp||0)+' 上缴股东清零（绝不通胀）</small>':'';
+ const heatLine=os.heatBefore!=null?'<small>球市热度 '+os.heatBefore+' → '+os.heatAfter+'（<span class="'+deltaCls+'">'+deltaStr+'</span>）'+midLine+'</small>'+fiscalLine:'';
+ const offersHtml=os.offers?.length?'<div class="offer-grid">'+os.offers.map(o=>'<div class="offer-card"><div class="club">'+mark(o.club,'sm')+'<div><b>'+CLUBS[o.club]+'</b><small>上季第 '+o.rank+' 名 · 实力第 '+o.power+' · 下季固定大盘 '+money(o.budget)+'</small></div></div><p>'+esc(o.reason)+'</p>'+btn('nextClub/'+o.club,'接受邀约前往 '+CLUBS[o.club]+' →')+'</div>').join('')+'</div>':'';
  return '<div class="offseason-box">'+awardsHtml+xiLine+heatLine+'<p>'+esc(os.summary)+'</p>'+offersHtml+'<div class="actions">'+btn('next','继续执教 '+CLUBS[s.club]+'，进入下一赛季 →','primary')+galaBtn+'</div></div>';
 }
 export function buzzItemsHtml(s,limit=4){
@@ -112,8 +114,8 @@ function buzzCard(s){
 function home(s,state){
  const w=currentWeek(s),f=mine(s,w),t=s.world.clubs[s.club],rows=table(s),rank=rows.findIndex(r=>r.club===s.club);
  const action=Boolean(w&&s.prepared===w.kind+'-'+w.round);
- const cashNow=clubCash(s),spendNow=spendableCash(s);
- const metricsBar='<div class="metrics">'+[['联赛排名',rows[rank].played?(rank+1)+' / 10 · '+rows[rank].pts+' 分':'未赛'],['赛季目标','前 '+t.target+' 名'],['可自由支配（金库 '+money(cashNow)+'）',money(spendNow)],['本季威望点',fmt(s.points)]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>';
+ const opNow=clubOpCash(s),salesNow=clubSalesCash(s),spendNow=spendableCash(s);
+ const metricsBar='<div class="metrics">'+[['联赛排名',rows[rank].played?(rank+1)+' / 10 · '+rows[rank].pts+' 分':'未赛'],['赛季目标','前 '+t.target+' 名'],['可自由支配（日常 '+money(opNow)+' + 留存 '+money(salesNow)+'）',money(spendNow)],['本季威望点',fmt(s.points)]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>';
  const games=s.weeks.flatMap(wk=>wk.games.filter(g=>g.result&&[g.home,g.away].includes(s.club))).slice(-5).reverse();
  const lastDiag=games[0]?matchDiagnosis(s,games[0],s.club):{lines:[],pills:[]};
  const lg=games[0]&&s.lastGrowth?.fixtureId===games[0].id?s.lastGrowth:null;
@@ -174,13 +176,16 @@ function team(s,pick){
  const rows=sorted.map(id=>{
   const n=shirtOf(s,s.club,id),a=people[id],stats=s.stats[id],banCount=w?banById(s,w.kind,id):0;
   const ct=s.world.contracts[id];
+  const tNum=ct?.tier||contractTier(ct?.wageK||20);
+  const tierChip='<span class="tier-chip t'+tNum+'">'+tNum+'档 '+(ct?.wageK?ct.wageK/10:2)+'万</span>';
   const listedBadge=(t.listed||[]).includes(id)?'<span class="contract-badge listed">挂牌</span>':'';
+  const unhappyBadge=ct?.wageUnhappy?'<span class="contract-badge unhappy">渴望加薪</span>':'';
   const ctBadge=ct?.leaveAtEnd?'<span class="contract-badge leave">季末离队</span>':ct?.until<=s.season?'<span class="contract-badge exp">合同年</span>':'';
   const focusBadge=focusMap[id]?'<span class="contract-badge focus">培养</span>':'';
   const roleLabel=s.life?.people?.[id]?.out?(/轮休/.test(s.life?.outReason?.[id]||'')?'轮休':'请假'):banCount?'停 '+banCount:activeStarters.includes(id)?'首发':'替补';
   const xp=playerXp(a),usedB=seasonBreaksUsed(s,a),maxB=maxSeasonBreaks(s,a,s.club);
   const xpCell=usedB>=maxB?'<span class="xp-cell capped">已满 '+usedB+'/'+maxB+'</span>':'<span class="xp-cell'+(xp>=80?' hot':'')+'">'+xp+'%'+(usedB?' · 已'+usedB:'')+'</span>';
-  return row([n,btn('player/'+id,esc(a.name),'link')+listedBadge+focusBadge+ctBadge,esc(a.primaryPos),age(a,s.season),Math.round(availableEnergyById(s,w,id))+'%',xpCell,roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);
+  return row([n,btn('player/'+id,esc(a.name),'link')+tierChip+listedBadge+unhappyBadge+focusBadge+ctBadge,esc(a.primaryPos),age(a,s.season),Math.round(availableEnergyById(s,w,id))+'%',xpCell,roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);
  });
  const ownerByNum=new Map(t.shirts.map(id=>[shirtOf(s,s.club,id),id]));
  const numOpts=Object.fromEntries(Array.from({length:99},(_,i)=>{
@@ -192,17 +197,17 @@ function team(s,pick){
  const stats=s.history.slice().reverse().flatMap(h=>(h.stats||[]).filter(a=>a[0]===uid).map(([,c,n,g,go,as])=>row([h.season,CLUBS[c],n,g,go,as])));
  const youthRows=(t.youth||[]).map(yid=>{
   const yp=people[yid],star=(s.draftWatch||[]).includes(yid)?'★ ':'';
-  return row([btn('scout/'+yid,star+esc(yp.name),'link'),esc(yp.primaryPos),age(yp,s.season),rating(yp),isKeeper(yp)?'青年门将':'青年外场']);
+  return row([btn('scout/'+yid,star+esc(yp.name),'link'),esc(yp.primaryPos),age(yp,s.season),rating(yp),(isKeeper(yp)?'青年门将':'青年外场')+' · 0 工资']);
  });
  const curFocus=focusMap[uid];
  const canAfford=spendableCash(s)>=FOCUS_COST;
  const disabled=s.draft?.active||focusCount>=MAX_FOCUS_SLOTS||!canAfford;
  const focusBody=curFocus
   ?'<p>★ 本季重点培养中 · 已登场 <b>'+(curFocus.apps||0)+'</b> 场 · 专属点拨 <b>'+(curFocus.events||0)+' / 2</b> 次</p><small>无需选训练科目；继续派他上场将自动加快成长进度并触发专属点拨对话，本季最多突破 2 次。</small>'
-  :'<div class="actions">'+btn('focusSet/'+uid,'★ 设为重点培养（'+(FOCUS_COST/10).toFixed(0)+' 万）','primary',disabled?'disabled':'')+'</div><small>'+(!canAfford?'当前可自由支配资金不足（需 '+(FOCUS_COST/10).toFixed(0)+' 万）':focusCount>=MAX_FOCUS_SLOTS?'本季 2 个名额已满':'从金库投入专项培养费锁定名额（本季不可撤回）。实战成长大幅提速，单季上限升至 2 次并触发专属点拨对话。')+'</small>';
+  :'<div class="actions">'+btn('focusSet/'+uid,'★ 设为重点培养（'+(FOCUS_COST/10).toFixed(0)+' 万）','primary',disabled?'disabled':'')+'</div><small>'+(!canAfford?'当前可自由支配资金不足（需 '+(FOCUS_COST/10).toFixed(0)+' 万）':focusCount>=MAX_FOCUS_SLOTS?'本季 2 个名额已满':'从金库投入专项培养费锁定名额（本季不可撤回，优先扣卖人留存）。实战成长大幅提速，单季上限升至 2 次并触发专属点拨对话。')+'</small>';
  const focusBox='<div class="focus-box"><div class="line"><b>★ 重点培养（'+focusCount+' / '+MAX_FOCUS_SLOTS+'）</b><small>可支配 '+money(spendableCash(s))+'</small></div>'+focusBody+'</div>';
- return '<div class="teamcols"><div>'+card('一线队注册名单（18 人）',grid(['号','姓名','位置','年龄','体能','成长','角色','场','球','助'],rows)+'<p>全队 18 人均可进入比赛大名单（11 首发 + 最多 7 替补）。球衣号码（1–99）与比赛报名分离，修改号码不影响首发/替补与个人技能。</p>')+
- card('本队青年队（'+(t.youth?.length||0)+' 人 · 1 门将 + 4 外场）',grid(['姓名','位置','年龄','评分','身份'],youthRows)+'<p>一线队因停赛/请假缺员时自动从青年队应急征调（临时穿空号，赛后归队）；下赛季全联盟 50 名青年队球员 100% 公平进入年度选秀池。</p>',btn('go/draft','全联盟 50 人选秀前瞻 ↗','link'))+'</div>'+
+ return '<div class="teamcols"><div>'+card('一线队注册名单（18 人 · 三档固定死薪：15 / 7 / 2 万）',grid(['号','姓名','位置','年龄','体能','成长','角色','场','球','助'],rows)+'<p>全队 18 人均可进入比赛大名单（11 首发 + 最多 7 替补）。球衣号码（1–99）与比赛报名分离，修改号码不影响首发/替补与个人技能。</p>')+
+ card('本队青年队（'+(t.youth?.length||0)+' 人 · 1 门将 + 4 外场 · 0 工资）',grid(['姓名','位置','年龄','评分','身份'],youthRows)+'<p>青年队不领周薪；一线队因停赛/请假缺员时自动应急征调（临时穿空号，赛后归队）；下赛季全联盟 50 名青年队球员 100% 公平进入年度选秀池。</p>',btn('go/draft','全联盟 50 人选秀前瞻 ↗','link'))+'</div>'+
  '<div>'+card('球员档案 · '+curNum+' 号',playerCard(s,p)+traitPillsHtml(s,p)+xpBarHtml(s,p,s.club)+'<p><small>固定个人特性：'+skillLabels(p)+'（随球员本人，改号或换位不变）</small></p><div class="attrs">'+p.attributes.map((a,i)=>'<div>'+attrs[i]+' <b>'+a+'</b></div>').join('')+'</div>'+
  focusBox+
  '<details><summary>个人偏好</summary>'+Object.entries(p.preferences).map(([k,val],i)=>'<p>'+prefs[i]+'　'+(val>0?'+':'')+val+'</p>').join('')+'</details>'+

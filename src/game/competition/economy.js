@@ -4,22 +4,45 @@ import {powerRank} from './honours.js';
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const retiring=(s,p)=>Boolean(p&&age(p,s.season)>=computeLifecycle(p).retireAt);
 
-export const BASE_BROADCAST_PER_ROUND=780; // 78 万/轮 (18 轮 = 1,404 万转播基本盘)
-export const MAX_CASH_VAULT=500000; // 50,000 万合理上限防止极端溢出
-export const PRESTIGE_FULL_CAP_POINTS=50; // 5.0 威望点可撬动本季 100% 股东注资池
+// Pure rating helper (mirrors talent.js, keeps economy.js 100% acyclic)
+const R_KEYS=[[11,11,11,11,11,4,3,8],[7,8,0,7,10,3,2,4],[3,4,0,5,7,3,2,1],[6,1,5,4,0,6,10,2]];
+const pGroup=p=>/门将/.test(p?.primaryPos||'')?0:/卫/.test(p?.primaryPos||'')?1:/锋/.test(p?.primaryPos||'')?3:2;
+export const calcRating=p=>p?.attributes?Math.round(R_KEYS[pGroup(p)].reduce((a,i)=>a+(p.attributes[i]||0),0)*10/8):60;
+
+// =========================================================================
+// V7.9 Fixed Commercial Pool + Non-Carryover OpCash + Capped Sales Carryover
+// + Widened 3-Tier Fixed Wages (Zero Inflation Forever!)
+// =========================================================================
+export const LEAGUE_BASE_POOL=160000;   // 16,000 万固定基本盘（永不流失）
+export const LEAGUE_MID_POOL=120000;    // 12,000 万固定中间盘（10 队抢夺，单队 4%–18%）
+export const LEAGUE_TOTAL_POOL=280000;  // 28,000 万 = 2.8 亿/季 联赛总大盘（绝不印钞）
+export const MIN_MID_SHARE=0.04;        // 单队中间盘最低保底 4% (480 万)
+export const MAX_MID_SHARE=0.18;        // 单队中间盘最高封顶 18% (2,160 万)
+export const MAX_SALES_CARRY=25000;     // 卖人转会留存单队跨季封顶 2,500 万
+export const MAX_CASH_VAULT=200000;     // 极端安全上限 20,000 万
+export const PRESTIGE_FULL_CAP_POINTS=50; // 5.0 威望点撬动本季 100% 股东加拨池
+export const BASE_BROADCAST_PER_ROUND=780; // 保留导出名兼容旧检查
+
+// Widened 3-Tier Fixed Weekly Wages (18 league rounds/season; Youth = 0)
+export const PLAYER_TIER_WAGES=Object.freeze({1:150,2:70,3:20}); // 15 / 7 / 2 万/轮 (270 / 126 / 36 万/季)
+export const STAFF_TIER_WAGES=Object.freeze({1:50,2:25,3:10});   // 5 / 2.5 / 1 万/轮 (90 / 45 / 18 万/季)
+export const TIER_NAMES=Object.freeze({1:'一档·顶薪',2:'二档·主力',3:'三档·轮换'});
+export const STAFF_TIER_NAMES=Object.freeze({1:'一档·名宿',2:'二档·资深',3:'三档·新锐'});
 
 export const LEDGER_CATS=Object.freeze({
- broadcast:{label:'联赛转播分成',dir:'in'},
- gate:{label:'主场门票收入',dir:'in'},
- sponsor:{label:'年度商业赞助',dir:'in'},
- prize:{label:'赛事奖金与球星分红',dir:'in'},
- transfer_in:{label:'卖人转会费收入',dir:'in'},
- inject:{label:'股东专项注资',dir:'in'},
+ base_pool:{label:'俱乐部基本盘（死忠保底）',dir:'in'},
+ mid_pool:{label:'联赛中间盘（商业抢夺）',dir:'in'},
+ broadcast:{label:'俱乐部基本盘（按轮到账）',dir:'in'},
+ gate:{label:'联赛中间盘（主场到账）',dir:'in'},
+ sponsor:{label:'赞助风格加权分红',dir:'in'},
+ prize:{label:'荣誉与战绩商业分成',dir:'in'},
+ transfer_in:{label:'卖人转会费（进留存专户）',dir:'in'},
+ inject:{label:'股东本季威望加拨',dir:'in'},
  other_in:{label:'其他收入',dir:'in'},
- wage_player:{label:'一线队球员周薪',dir:'out'},
- wage_staff:{label:'教练组与职员周薪',dir:'out'},
+ wage_player:{label:'一线队三档周薪',dir:'out'},
+ wage_staff:{label:'教练与职员三档周薪',dir:'out'},
  transfer_out:{label:'买人转会费支出',dir:'out'},
- buyout:{label:'解约赔偿金',dir:'out'},
+ buyout:{label:'全额解约赔偿金',dir:'out'},
  staff_ops:{label:'职员聘任与进修',dir:'out'},
  focus:{label:'重点培养专项费',dir:'out'},
  other_out:{label:'其他支出',dir:'out'},
@@ -27,61 +50,196 @@ export const LEDGER_CATS=Object.freeze({
 
 export const INIT_HEAT=[82,76,70,66,64,60,56,54,72,52];
 
-export function openingClubCash(heat){
+// =========================================================================
+// 1. Widened 3-Tier Fixed Wage Classification (Rating + Player Ambition)
+// =========================================================================
+export function playerTierScore(p){
+ if(!p)return 60;
+ const aim=Number.isInteger(p.aim)?p.aim:2;
+ // aim: 0=看重收入(+4), 1=偏向收入(+2), 2=兼顾(0), 3=偏向争冠(-2), 4=渴望争冠(-4)
+ return calcRating(p)+(2-aim)*2;
+}
+export function playerTargetTier(p){
+ const eff=playerTierScore(p);
+ if(eff>=78)return 1;
+ if(eff>=69)return 2;
+ return 3;
+}
+export function playerTierWage(tier){
+ return PLAYER_TIER_WAGES[tier]??PLAYER_TIER_WAGES[3];
+}
+export function contractTier(wageK){
+ const w=Number(wageK)||0;
+ if(w>=110)return 1;
+ if(w>=45)return 2;
+ return 3;
+}
+export function tierLabel(tier){
+ return TIER_NAMES[tier]||TIER_NAMES[3];
+}
+export function staffTier(m){
+ const lvl=clamp(Number(m?.level)||2,1,10);
+ if(lvl>=7)return 1;
+ if(lvl>=4)return 2;
+ return 3;
+}
+export function staffTierLabel(m){
+ return STAFF_TIER_NAMES[staffTier(m)];
+}
+export function staffWeeklyWage(m){
+ return STAFF_TIER_WAGES[staffTier(m)];
+}
+
+// =========================================================================
+// 2. Fixed League Commercial Pool: Base Pool (16,000w) + Mid Pool (12,000w)
+// =========================================================================
+export function clubBasePoolFixed(t){
+ const key=t?.persona?.tierKey;
+ if(key==='giant')return 20000;       // 2,000 万 × 2 豪门 = 4,000 万
+ if(key==='contender')return 16500;   // 1,650 万 × 4 劲旅 = 6,600 万
+ if(key==='stubborn'||key==='underdog')return 13500; // 1,350 万 × 4 地区队 = 5,400 万
+ if(key==='classic')return 16000;     // 均衡模式 1,600 万 × 10 = 16,000 万
+ // Fallback by club id for legacy saves without persona.tierKey
+ const id=t?.id??0;
+ if(id===0||id===2)return 20000;
+ if(id===1||id===4||id===5||id===8)return 16500;
+ return 13500;
+}
+
+// Exact water-filling projection: sums to EXACT LEAGUE_MID_POOL (120,000), every club within [4%, 18%]
+export function allocateMidPool(weights){
+ const n=weights.length;
+ const minAmt=Math.round(LEAGUE_MID_POOL*MIN_MID_SHARE); // 4800 (480 万)
+ const maxAmt=Math.round(LEAGUE_MID_POOL*MAX_MID_SHARE); // 21600 (2,160 万)
+ const cleanW=weights.map(w=>Math.max(1,Number(w)||1));
+ const locked=new Array(n).fill(null);
+ let remPool=LEAGUE_MID_POOL;
+
+ for(let iter=0;iter<n+2;iter++){
+  let sumW=0;
+  for(let i=0;i<n;i++)if(locked[i]==null)sumW+=cleanW[i];
+  if(sumW<=0)break;
+  let changed=false;
+  for(let i=0;i<n;i++){
+   if(locked[i]!=null)continue;
+   const raw=remPool*(cleanW[i]/sumW);
+   if(raw<minAmt){locked[i]=minAmt;remPool-=minAmt;changed=true}
+   else if(raw>maxAmt){locked[i]=maxAmt;remPool-=maxAmt;changed=true}
+  }
+  if(!changed)break;
+ }
+
+ const out=new Array(n).fill(0);
+ let sumW=0;
+ const freeIdx=[];
+ for(let i=0;i<n;i++){
+  if(locked[i]!=null){out[i]=locked[i]}
+  else{sumW+=cleanW[i];freeIdx.push(i)}
+ }
+ let used=out.reduce((a,b)=>a+b,0);
+ for(const i of freeIdx){
+  const v=sumW>0?clamp(Math.round((remPool*(cleanW[i]/sumW))/10)*10,minAmt,maxAmt):minAmt;
+  out[i]=v;
+  used+=v;
+ }
+ // Exact integer reconciliation so sum(out) === LEAGUE_MID_POOL ALWAYS
+ let diff=LEAGUE_MID_POOL-used;
+ if(diff!==0){
+  const order=(freeIdx.length?freeIdx:Array.from({length:n},(_,i)=>i)).slice().sort((a,b)=>cleanW[b]-cleanW[a]);
+  for(const i of order){
+   if(diff===0)break;
+   const next=clamp(out[i]+diff,minAmt,maxAmt);
+   diff-=(next-out[i]);
+   out[i]=next;
+  }
+ }
+ return out;
+}
+
+// Compute 10-club mid-pool weights from standings, cup, fanHeat, tier-1 stars & 3-pick-1 sponsor style
+export function computeMidPoolWeights(s,rows=null,cupChamp=null){
+ const clubs=s.world.clubs;
+ const rankMap=new Map();
+ if(Array.isArray(rows)&&rows.length===clubs.length){
+  rows.forEach((r,i)=>rankMap.set(r.club,i+1));
+ }
+ return clubs.map(t=>{
+  const place=rankMap.get(t.id)??powerRank(s,t.id);
+  const rankW=Math.round(165-(place-1)*12.5); // #1=165 ... #10=52
+  const heatW=Math.round((t.fanHeat??60)*0.75);
+  const stars=t.shirts.filter(id=>s.world.people[id]&&calcRating(s.world.people[id])>=79).length;
+  const starW=Math.min(28,stars*5);
+  const cupW=cupChamp===t.id?32:0;
+  let sponsorW=0;
+  if(t.sponsor==='steady')sponsorW=10;
+  else if(t.sponsor==='style')sponsorW=Math.min(30,(t.stylePoints||0)*3);
+  else if(t.sponsor==='glory'){
+   sponsorW=(place<=3||cupChamp===t.id)?42:-12;
+  }
+  const honorsW=Math.min(18,(t.seasonHonorsCount||0)*5);
+  return Math.max(20,rankW+heatW+starW+cupW+sponsorW+honorsW);
+ });
+}
+
+export function openingClubCash(heat,t=null){
+ // Estimated Season 1 total commercial pool preview for lobby display
+ const base=t?clubBasePoolFixed(t):16000;
  const h=clamp(Number(heat)||60,25,100);
- return clamp(Math.round(-1200+h*155),5200,13000);
+ const estMid=clamp(Math.round((4800+(h-35)*210)/10)*10,4800,21600);
+ return base+estMid;
 }
 
 export function calcBoardInjectCap(heat,boardFactor=100){
  const h=clamp(Number(heat)||60,25,100);
  const f=clamp(Number(boardFactor)||100,80,125);
- return Math.round((1500+h*32)*f/100/10)*10;
+ return clamp(Math.round((1400+h*28)*f/100/10)*10,2000,4800); // 200 万 ~ 480 万（当季有效，季末清零）
 }
 
-export function sponsorQuote(key,heat=60){
- const h=clamp(Number(heat)||60,25,100);
+// 3-pick-1 Sponsors: zero thin-air money! They shape your Mid-Pool weight & upfront advance liquidity!
+export function sponsorQuote(key,heat=60,t=null){
+ const base=t?.basePool||clubBasePoolFixed(t||{id:5});
+ const mid=t?.midPool||Math.round(LEAGUE_MID_POOL/10);
+ const total=base+mid;
  if(key==='steady'){
-  const upfront=Math.round((140+h*1.5))*10;
+  const advancePct=52;
+  const advance=Math.round(total*advancePct/100/10)*10;
   return {
-   key:'steady',label:'稳健固收赞助',upfront,winBonus:0,youthBonus:0,cupBonus:0,goalBonus:0,
-   desc:'开季一次性到账 '+(upfront/10).toFixed(0)+' 万保底经费，赛季中无浮动奖金',
+   key:'steady',label:'稳健商业伙伴',advancePct,upfront:advance,
+   desc:'首期先拨本季大盘 '+advancePct+'%（'+(advance/10).toFixed(0)+' 万）提升夏窗现金流，并稳定锁定 +10 中间盘权重',
   };
  }
  if(key==='style'){
-  const upfront=Math.round((60+h*0.8))*10;
+  const advancePct=46;
+  const advance=Math.round(total*advancePct/100/10)*10;
   return {
-   key:'style',label:'球风青春赞助',upfront,winBonus:140,youthBonus:60,cupBonus:0,goalBonus:0,
-   desc:'开季保底 '+(upfront/10).toFixed(0)+' 万；赢球或进 ≥2 球 +14 万，有 ≤23 岁登场再 +6 万，实时入账金库',
+   key:'style',label:'球风青春赞助',advancePct,upfront:advance,
+   desc:'首期先拨 '+advancePct+'%（'+(advance/10).toFixed(0)+' 万）；赢球/进≥2球或派≤23岁新秀累加商业分，直接抬升下季中间盘份额（最高 +30 权重）',
   };
  }
- const upfront=Math.round((35+h*0.4))*10;
+ const advancePct=40;
+ const advance=Math.round(total*advancePct/100/10)*10;
  return {
-  key:'glory',label:'争冠对赌赞助',upfront,winBonus:0,youthBonus:0,cupBonus:450,goalBonus:2400,
-  desc:'开季保底 '+(upfront/10).toFixed(0)+' 万；杯赛每赢一轮 +45 万，联赛前三或杯赛夺冠季末再分红 +240 万且下季球市 +8',
+  key:'glory',label:'争冠对赌赞助',advancePct,upfront:advance,
+  desc:'首期仅拨 '+advancePct+'%（'+(advance/10).toFixed(0)+' 万）；若进联赛前三或夺杯，下季中间盘权重暴涨 +42 且球市 +6；未达标则权重 −12',
  };
 }
 
-export function staffWeeklyWage(m){
- const lvl=clamp(Number(m?.level)||2,1,10);
- return 12+lvl*6; // 1.8 万/轮 (lvl1) ~ 7.2 万/轮 (lvl10)
-}
-
+// =========================================================================
+// 3. Payroll & Remaining Guaranteed Pool Cashflow
+// =========================================================================
 export function playerWeeklyWages(s,clubId=s.club){
  const t=s.world.clubs[clubId];
  if(!t)return 0;
  return t.shirts.reduce((sum,uid)=>sum+(s.world.contracts[uid]?.wageK||0),0);
 }
-
 export function staffWeeklyWages(s,clubId=s.club){
  const t=s.world.clubs[clubId];
  if(!t)return 0;
  return (t.staff||[]).reduce((sum,m)=>sum+staffWeeklyWage(s.world.people[m.id]||m),0);
 }
-
 export function clubWeeklyPayroll(s,clubId=s.club){
  return playerWeeklyWages(s,clubId)+staffWeeklyWages(s,clubId);
 }
-
 export function remainingLeagueRounds(s){
  if(!Array.isArray(s?.weeks))return 18;
  let rem=0;
@@ -90,7 +248,6 @@ export function remainingLeagueRounds(s){
  }
  return rem;
 }
-
 export function remainingHomeLeagueGames(s,clubId=s.club){
  if(!Array.isArray(s?.weeks))return 9;
  let rem=0;
@@ -103,21 +260,15 @@ export function remainingHomeLeagueGames(s,clubId=s.club){
  return rem;
 }
 
-export function baseHomeGate(heat=60){
- const h=clamp(Number(heat)||60,25,100);
- return Math.round(180+h*10.2);
+export function remainingGuaranteedIncome(s,clubId=s.club){
+ const t=s.world.clubs[clubId];
+ if(!t)return 0;
+ const remBase=Math.max(0,(t.basePool||0)-(t.basePaid||0));
+ const remMid=Math.max(0,(t.midPool||0)-(t.midPaid||0));
+ return remBase+remMid;
 }
 
-export function calcHomeGate(s,homeClub,awayClub,stakes=null){
- const ht=s.world.clubs[homeClub],at=s.world.clubs[awayClub];
- let mult=1.0;
- if(at&&((at.fanHeat||60)>=75||powerRank(s,awayClub)<=3))mult*=1.18;
- if(stakes?.kind==='cup_final')mult*=1.30;
- else if(stakes?.kind==='cup_semi'||stakes?.kind==='title_clinch'||stakes?.kind==='top_clash')mult*=1.20;
- else if(stakes?.kind)mult*=1.12;
- return Math.round(baseHomeGate(ht?.fanHeat??60)*mult);
-}
-
+// Exact mandatory payroll reserve needed from current cash on hand to stay >= 0 through Round 18
 export function calcPayrollReserve(s,clubId=s.club,extraWeeklyWage=0){
  const t=s.world.clubs[clubId];
  if(!t)return 0;
@@ -125,24 +276,35 @@ export function calcPayrollReserve(s,clubId=s.club,extraWeeklyWage=0){
  if(rem<=0)return 0;
  const wkPay=Math.max(0,clubWeeklyPayroll(s,clubId)+extraWeeklyWage);
  const remPayroll=rem*wkPay;
- const remHome=remainingHomeLeagueGames(s,clubId);
- const conservativeIncome=rem*BASE_BROADCAST_PER_ROUND+Math.round(remHome*baseHomeGate(t.fanHeat??60)*0.85);
- const shortfall=Math.max(0,remPayroll-conservativeIncome);
- const awayBuffer=Math.max(0,wkPay-BASE_BROADCAST_PER_ROUND)*Math.min(rem,2);
+ const remIncome=remainingGuaranteedIncome(s,clubId);
+ const shortfall=Math.max(0,remPayroll-remIncome);
+ const baseRound=Math.floor((t.basePool||16000)*0.6/18);
+ const awayBuffer=Math.max(0,wkPay-baseRound)*Math.min(rem,2);
  return Math.max(shortfall,awayBuffer);
 }
 
+// =========================================================================
+// 4. Two-Bucket Vault (opCash: seasonal non-carryover + salesCash: capped 2,500w carryover)
+// =========================================================================
 export function ensureClubVault(s,clubId){
  const t=s.world.clubs[clubId];
  if(!t)return null;
  if(!Number.isInteger(t.fanHeat))t.fanHeat=INIT_HEAT[t.id]??60;
  if(!Number.isInteger(t.boardFactor))t.boardFactor=100;
- if(!Number.isInteger(t.cash)){
-  t.cash=Number.isInteger(t.balance)&&t.balance>=0&&t.balance<=MAX_CASH_VAULT
-   ?Math.min(t.balance,openingClubCash(t.fanHeat)*2)
-   :openingClubCash(t.fanHeat);
+ if(!Number.isInteger(t.basePool)||t.basePool<=0)t.basePool=clubBasePoolFixed(t);
+ if(!Number.isInteger(t.midPool)||t.midPool<=0)t.midPool=Math.round(LEAGUE_MID_POOL/10);
+ if(!Number.isInteger(t.basePaid))t.basePaid=0;
+ if(!Number.isInteger(t.midPaid))t.midPaid=0;
+ if(!Number.isInteger(t.salesCash)){
+  t.salesCash=0;
  }
- t.cash=clamp(Math.round(t.cash),0,MAX_CASH_VAULT);
+ if(!Number.isInteger(t.opCash)){
+  const fallback=Number.isInteger(t.cash)&&t.cash>=0?t.cash:(Number.isInteger(t.balance)&&t.balance>=0?Math.min(t.balance,t.basePool+t.midPool):Math.round((t.basePool+t.midPool)*0.40));
+  t.opCash=Math.max(0,fallback-t.salesCash);
+ }
+ t.opCash=clamp(Math.round(t.opCash),0,MAX_CASH_VAULT);
+ t.salesCash=clamp(Math.round(t.salesCash),0,MAX_CASH_VAULT);
+ t.cash=t.opCash+t.salesCash;
  t.balance=t.cash;
  if(!Number.isInteger(t.boardInjectCap))t.boardInjectCap=calcBoardInjectCap(t.fanHeat,t.boardFactor);
  if(!Number.isInteger(t.boardInjectUsed))t.boardInjectUsed=0;
@@ -157,11 +319,20 @@ export function clubCash(s,clubId=s.club){
  const t=ensureClubVault(s,clubId);
  return t?t.cash:0;
 }
+export function clubOpCash(s,clubId=s.club){
+ const t=ensureClubVault(s,clubId);
+ return t?t.opCash:0;
+}
+export function clubSalesCash(s,clubId=s.club){
+ const t=ensureClubVault(s,clubId);
+ return t?t.salesCash:0;
+}
 
 export function spendableCash(s,clubId=s.club){
  const t=ensureClubVault(s,clubId);
  if(!t)return 0;
- return Math.max(0,t.cash-calcPayrollReserve(s,clubId));
+ const reserve=calcPayrollReserve(s,clubId);
+ return Math.max(0,t.cash-reserve);
 }
 
 export function canAffordWithWage(s,clubId,cashCost,weeklyWageDelta=0){
@@ -176,55 +347,95 @@ export function canAffordWithWage(s,clubId,cashCost,weeklyWageDelta=0){
 export function syncClubEconomyFields(s,clubId){
  const t=ensureClubVault(s,clubId);
  if(!t)return;
- t.cash=clamp(Math.round(t.cash),0,MAX_CASH_VAULT);
+ t.opCash=clamp(Math.round(t.opCash),0,MAX_CASH_VAULT);
+ t.salesCash=clamp(Math.round(t.salesCash),0,MAX_CASH_VAULT);
+ t.cash=t.opCash+t.salesCash;
  t.balance=t.cash;
  t.wageBill=clubWeeklyPayroll(s,clubId)*18;
- t.pool=t.cash+t.wageBill;
- t.budget=t.cash;
+ t.pool=(t.basePool||0)+(t.midPool||0);
+ t.budget=spendableCash(s,clubId);
 }
 
+// Operating credit (goes into seasonal opCash -> cleared at fiscal year close)
 export function creditClubCash(s,clubId,cat,reason,amount){
  const t=ensureClubVault(s,clubId);
  const val=Math.round(amount);
  if(!t||val<=0)return 0;
- t.cash=clamp(t.cash+val,0,MAX_CASH_VAULT);
+ t.opCash=clamp(t.opCash+val,0,MAX_CASH_VAULT);
+ t.cash=t.opCash+t.salesCash;
  t.balance=t.cash;
  t.ledger.push({day:s.day??0,cat:LEDGER_CATS[cat]?cat:'other_in',reason,amount:val});
  syncClubEconomyFields(s,clubId);
  return val;
 }
 
-export function spendClubCash(s,clubId,cat,reason,amount,{allowEmergency=false}={}){
+// Transfer sales credit (goes into salesCash -> carries over across seasons up to 2,500 万!)
+export function creditTransferSales(s,clubId,reason,amount){
  const t=ensureClubVault(s,clubId);
  const val=Math.round(amount);
- if(!t||val<=0)return {ok:true,paid:0,covered:0};
+ if(!t||val<=0)return 0;
+ t.salesCash=clamp(t.salesCash+val,0,MAX_CASH_VAULT);
+ t.cash=t.opCash+t.salesCash;
+ t.balance=t.cash;
+ t.ledger.push({day:s.day??0,cat:'transfer_in',reason,amount:val});
+ syncClubEconomyFields(s,clubId);
+ return val;
+}
+
+// Spending priority:
+// - Discretionary (preferOp=false): spends salesCash FIRST, then opCash! (Stops laundering & dead hoarding)
+// - Mandatory payroll (preferOp=true): spends opCash FIRST, then salesCash!
+export function spendClubCash(s,clubId,cat,reason,amount,{allowEmergency=false,preferOp=false}={}){
+ const t=ensureClubVault(s,clubId);
+ const val=Math.round(amount);
+ if(!t||val<=0)return {ok:true,paid:0,covered:0,fromSales:0,fromOp:0};
+ const isPayroll=preferOp||cat==='wage_player'||cat==='wage_staff';
  if(t.cash<val){
-  if(!allowEmergency)return {ok:false,paid:0,covered:0};
+  if(!allowEmergency)return {ok:false,paid:0,covered:0,fromSales:0,fromOp:0};
   const covered=val-t.cash;
+  const fromSales=t.salesCash,fromOp=t.opCash;
+  t.opCash=0;
+  t.salesCash=0;
   t.cash=0;
   t.balance=0;
   t.ledger.push({day:s.day??0,cat:LEDGER_CATS[cat]?cat:'other_out',reason,amount:-val});
-  t.ledger.push({day:s.day??0,cat:'inject',reason:'董事会应急垫薪（不欠债，冻结本季剩余注资额度）',amount:covered});
+  t.ledger.push({day:s.day??0,cat:'inject',reason:'股东紧急垫薪（不欠债，冻结本季剩余注资额度）',amount:covered});
   t.boardInjectUsed=t.boardInjectCap;
   syncClubEconomyFields(s,clubId);
-  return {ok:true,paid:val-covered,covered};
+  return {ok:true,paid:val-covered,covered,fromSales,fromOp};
  }
- t.cash-=val;
+ let fromSales=0,fromOp=0;
+ if(isPayroll){
+  fromOp=Math.min(t.opCash,val);
+  fromSales=val-fromOp;
+ }else{
+  fromSales=Math.min(t.salesCash,val);
+  fromOp=val-fromSales;
+ }
+ t.salesCash-=fromSales;
+ t.opCash-=fromOp;
+ t.cash=t.opCash+t.salesCash;
  t.balance=t.cash;
  t.ledger.push({day:s.day??0,cat:LEDGER_CATS[cat]?cat:'other_out',reason,amount:-val});
  syncClubEconomyFields(s,clubId);
- return {ok:true,paid:val,covered:0};
+ return {ok:true,paid:val,covered:0,fromSales,fromOp};
 }
 
+// 100% conserved club-to-club transfer: buyer spends salesCash FIRST then opCash -> seller receives into salesCash!
 export function transferClubCash(s,fromClubId,toClubId,reasonFrom,reasonTo,amount){
  const val=Math.round(amount);
  if(val<=0)return true;
  const fromT=ensureClubVault(s,fromClubId),toT=ensureClubVault(s,toClubId);
  if(!fromT||!toT||fromT.cash<val)return false;
- fromT.cash-=val;
+ const fromSales=Math.min(fromT.salesCash,val);
+ const fromOp=val-fromSales;
+ fromT.salesCash-=fromSales;
+ fromT.opCash-=fromOp;
+ fromT.cash=fromT.opCash+fromT.salesCash;
  fromT.balance=fromT.cash;
  fromT.ledger.push({day:s.day??0,cat:'transfer_out',reason:reasonFrom,amount:-val});
- toT.cash=clamp(toT.cash+val,0,MAX_CASH_VAULT);
+ toT.salesCash=clamp(toT.salesCash+val,0,MAX_CASH_VAULT);
+ toT.cash=toT.opCash+toT.salesCash;
  toT.balance=toT.cash;
  toT.ledger.push({day:s.day??0,cat:'transfer_in',reason:reasonTo,amount:val});
  syncClubEconomyFields(s,fromClubId);
@@ -232,6 +443,48 @@ export function transferClubCash(s,fromClubId,toClubId,reasonFrom,reasonTo,amoun
  return true;
 }
 
+// Fiscal year closeout at start of new season:
+// - ALL unspent opCash returns to shareholders (0 carryover -> ZERO operating inflation!)
+// - salesCash carries over up to MAX_SALES_CARRY (2,500 万); any excess above 2,500 万 returns to shareholders!
+export function settleSeasonFiscalClose(s,clubId){
+ const t=s.world.clubs[clubId];
+ if(!t)return {clearedOp:0,excessSales:0,keptSales:0};
+ const prevOp=Math.max(0,Math.round(Number(t.opCash)||0));
+ const prevSales=Math.max(0,Math.round(Number(t.salesCash)||0));
+ const keptSales=Math.min(prevSales,MAX_SALES_CARRY);
+ const excessSales=Math.max(0,prevSales-MAX_SALES_CARRY);
+ t.opCash=0;
+ t.salesCash=keptSales;
+ t.cash=keptSales;
+ t.balance=keptSales;
+ t.basePaid=0;
+ t.midPaid=0;
+ t.lastFiscalClose={season:Math.max(1,(s.season||2)-1),clearedOp:prevOp,excessSales,keptSales};
+ return t.lastFiscalClose;
+}
+
+// Credit opening tranche of fixed base+mid pool (never exceeds total pool!)
+export function creditOpeningPoolAdvance(s,clubId,advancePct=36){
+ const t=ensureClubVault(s,clubId);
+ if(!t)return 0;
+ const targetBase=Math.min(t.basePool,Math.round(t.basePool*advancePct/100/10)*10);
+ const targetMid=Math.min(t.midPool,Math.round(t.midPool*advancePct/100/10)*10);
+ const addBase=Math.max(0,targetBase-(t.basePaid||0));
+ const addMid=Math.max(0,targetMid-(t.midPaid||0));
+ if(addBase>0){
+  t.basePaid=(t.basePaid||0)+addBase;
+  creditClubCash(s,clubId,'base_pool','本季基本盘首期拨付（占 '+advancePct+'%）',addBase);
+ }
+ if(addMid>0){
+  t.midPaid=(t.midPaid||0)+addMid;
+  creditClubCash(s,clubId,'mid_pool','本季中间盘首期拨付（占 '+Math.round((t.midPool/LEAGUE_MID_POOL)*1000)/10+'% 份额）',addMid);
+ }
+ return addBase+addMid;
+}
+
+// =========================================================================
+// 5. Remaining Contract Buyout & Boardroom Prestige Injection
+// =========================================================================
 export function contractRemainingRounds(s,uid,{nextSeason=false}={}){
  const a=s.world.contracts[uid],p=s.world.people[uid];
  if(!a||a.club==null||!p)return 0;
@@ -254,14 +507,12 @@ export function injectRemainingCap(s,clubId=s.club){
  const t=ensureClubVault(s,clubId);
  return t?Math.max(0,(t.boardInjectCap||0)-(t.boardInjectUsed||0)):0;
 }
-
 export function pointsNeededForFullInject(s,clubId=s.club){
  const t=ensureClubVault(s,clubId);
  const rem=injectRemainingCap(s,clubId);
  if(!t||!t.boardInjectCap||rem<=0)return 0;
  return Math.min(s.points||0,Math.ceil(rem*PRESTIGE_FULL_CAP_POINTS/t.boardInjectCap));
 }
-
 export function previewBoardInject(s,points=0){
  const t=ensureClubVault(s,s.club);
  const remCap=injectRemainingCap(s,s.club);
@@ -275,7 +526,7 @@ export function previewBoardInject(s,points=0){
   remCap,
   cap:t.boardInjectCap,
   used:t.boardInjectUsed,
-  reason:s.draft?.active?'请先完成选秀':remCap<=0?'本季股东年度注资额度已用完':pts<=0?'请选择要投入的威望点':'',
+  reason:s.draft?.active?'请先完成选秀':remCap<=0?'本季股东加拨额度已用完':pts<=0?'请选择要投入的威望点':'',
  };
 }
 
@@ -289,7 +540,7 @@ export function summarizeLedger(t){
   if(!cat||!LEDGER_CATS[cat]){
    const r=String(row.reason||'');
    if(amt>0){
-    cat=r.includes('转播')||r.includes('分成')?'broadcast':r.includes('门票')?'gate':r.includes('赞助')?'sponsor':r.includes('奖金')||r.includes('分红')||r.includes('目标')?'prize':r.includes('转出')||r.includes('出售')?'transfer_in':r.includes('注资')||r.includes('垫薪')?'inject':'other_in';
+    cat=r.includes('基本盘')||r.includes('转播')?'base_pool':r.includes('中间盘')||r.includes('门票')?'mid_pool':r.includes('赞助')?'sponsor':r.includes('奖金')||r.includes('分红')?'prize':r.includes('转出')||r.includes('出售')?'transfer_in':r.includes('注资')||r.includes('加拨')||r.includes('垫薪')?'inject':'other_in';
    }else{
     cat=r.includes('职员周薪')?'wage_staff':r.includes('周薪')?'wage_player':r.includes('解约')||r.includes('赔偿')?'buyout':r.includes('重点培养')?'focus':r.includes('聘任')||r.includes('升级')||r.includes('留任')?'staff_ops':r.includes('转会')||r.includes('引进')||r.includes('买')?'transfer_out':'other_out';
    }

@@ -1,7 +1,7 @@
 import {age,seeded,member,keep,isKeeper,defaultPlayerSkills,freeShirtNumber} from './world.js';
 import {clubPlayer} from './roster.js';
 import {applyDeterministicBreakthrough,computeLifecycle} from './progression.js';
-import {spendableCash,spendClubCash} from './economy.js';
+import {spendableCash,spendClubCash,playerTargetTier,playerTierWage,contractTier} from './economy.js';
 export const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export const grades=['门将','后卫','中场','前锋'];
 export const skills=['跑动','带球','体能','传球','停球','盘带','射门','抢断','身体','精神','头球','守门'];
@@ -41,7 +41,7 @@ export const talentNames={11:'门线反应',7:'抢断好手',3:'精准输送',6:
 export const retireAge=p=>computeLifecycle(p).retireAt;
 export const retiring=(s,p)=>years(s,p)>=retireAge(p);
 export const price=(s,p)=>clamp(Math.round(((rating(p)-30)**2*2.3+95*Math.max(0,26-years(s,p))-150*Math.max(0,years(s,p)-28))/10)*10,450,12000);
-export const fairWage=(s,p)=>clamp(Math.round(49+(rating(p)-53)*2.1+4*(2-p.aim)-Math.max(0,years(s,p)-29)*2),25,150);
+export const fairWage=(s,p)=>playerTierWage(playerTargetTier(p));
 export function memory(s,id,detail,peer=null){
  const p=s.world.people[id];if(!p)return;
  (p.life??=[]).push([s.season,s.day,detail,peer]);
@@ -64,6 +64,12 @@ export function initPlayer(s,p,c,i){
  p.lcSeed??=hash('lc/'+p.id+'/'+s.world.seed)%1000;
  contract.since??=c==null?s.season:s.season-Math.min(Math.max(0,years(s,p)-18),seed%7);
  contract.until??=s.season+seed%3;
+ // Snap initial club contracts to exact widened 3-tier fixed wage (15 / 7 / 2 万/轮)
+ if(c!=null&&s.season===1&&contract.tier==null){
+  contract.wageK=fairWage(s,p);
+ }
+ contract.tier=contractTier(contract.wageK);
+ contract.signedSeason??=contract.since;
 }
 export function scout(s,g,kind='market',bonus=0){
  const world=s.world,n=++world.sequence,rng=random(s,kind+'/'+n),y=kind==='draft'||kind==='youth';
@@ -84,7 +90,8 @@ export function scout(s,g,kind='market',bonus=0){
  p.primaryPos=p.primaryPos.replace('替补','');delete p.side;delete p.num;delete p.age;delete p.wageK;
  p.tendency={...p.tendency,coachability:[.15,.35,.55,.75,.92][style.xObey+2]};
  world.people[id]=p;
- world.contracts[id]={club:null,job:'player',wageK:y?22:fairWage(s,p),until:s.season};
+ const initWage=y?20:fairWage(s,p);
+ world.contracts[id]={club:null,job:'player',wageK:initWage,tier:contractTier(initWage),until:s.season,signedSeason:s.season};
  initPlayer(s,p,null,0);return p;
 }
 
@@ -135,12 +142,19 @@ export function release(s,p,retired=false){
  if(s.focusTraining&&p?.id)delete s.focusTraining[p.id];
  if(retired&&Array.isArray(s.shortlist)&&p?.id)s.shortlist=s.shortlist.filter(id=>id!==p.id);
  const a=s.world.contracts[p.id];
- if(a?.club!=null&&s.world.clubs[a.club]?.numbers)delete s.world.clubs[a.club].numbers[p.id];
+ if(a?.club!=null){
+  const oc=s.world.clubs[a.club];
+  if(oc?.numbers)delete oc.numbers[p.id];
+  if(Array.isArray(oc?.listed))oc.listed=oc.listed.filter(id=>id!==p.id);
+ }
  if(retired){p.job='retired';p.retired=s.season;delete s.world.contracts[p.id]}
  else{a.club=null;delete a.youthClub;a.until=s.season;if(!s.world.free.includes(p.id))s.world.free.push(p.id)}
 }
 export function sign(s,c,outOrSlot,p,salary,term=2,preferredNum=null){
  const t=club(s,c);
+ if(typeof outOrSlot==='string'&&Array.isArray(t.listed))t.listed=t.listed.filter(id=>id!==outOrSlot);
+ const prevClub=s.world.contracts[p.id]?.club;
+ if(prevClub!=null&&Array.isArray(s.world.clubs[prevClub]?.listed))s.world.clubs[prevClub].listed=s.world.clubs[prevClub].listed.filter(id=>id!==p.id);
  const idx=typeof outOrSlot==='string'?t.shirts.indexOf(outOrSlot):Number(outOrSlot)-1;
  if(idx<0||idx>=t.shirts.length)throw Error('签约名额无效');
  const oldId=t.shirts[idx];
@@ -148,7 +162,7 @@ export function sign(s,c,outOrSlot,p,salary,term=2,preferredNum=null){
  if(oldId&&oldId!==p.id)delete t.numbers[oldId];
  t.shirts[idx]=p.id;
  t.numbers[p.id]=freeShirtNumber(s,c,preferredNum??oldNum);
- s.world.contracts[p.id]={job:'player',club:c,wageK:salary,until:s.season+term-1,since:s.season};
+ s.world.contracts[p.id]={job:'player',club:c,wageK:salary,tier:contractTier(salary),until:s.season+term-1,since:s.season,signedSeason:s.season};
  s.world.free=s.world.free.filter(k=>k!==p.id);
  if(c===s.club&&Array.isArray(s.shortlist))s.shortlist=s.shortlist.filter(id=>id!==p.id);
  if(!s.draft?.active&&Number.isInteger(t.cohesion))t.cohesion=clamp(t.cohesion-4,15,100);

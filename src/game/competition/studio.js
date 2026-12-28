@@ -9,8 +9,9 @@ import {club,years,group,rating,skills,grades,bond,friends,roster,talentNames,am
 import {marketOpen,isWinterWindow,budget,preview,MAX_LISTED} from './deals.js';
 import {SPONSORS,sponsorQuote} from './calendar.js';
 import {
- clubCash,spendableCash,calcPayrollReserve,buyoutCost,contractRemainingRounds,
- previewBoardInject,summarizeLedger,LEDGER_CATS,staffWeeklyWage,
+ clubCash,clubOpCash,clubSalesCash,spendableCash,calcPayrollReserve,buyoutCost,contractRemainingRounds,
+ previewBoardInject,summarizeLedger,LEDGER_CATS,staffWeeklyWage,staffTier,staffTierLabel,
+ contractTier,tierLabel,playerTierWage,LEAGUE_BASE_POOL,LEAGUE_MID_POOL,LEAGUE_TOTAL_POOL,MAX_SALES_CARRY,clubBasePoolFixed,
 } from './economy.js';
 import {isFormerPlayer,repLabels} from './jianghu.js';
 import {TRAIT_META,STAFF_TITLES,fameTitle,fmtPrestige,honourBadges,honourText,originSummary,staffHireCost,buildJianghuRanking} from './legends.js';
@@ -60,10 +61,11 @@ function contractBadge(s,p){
  const a=s.world.contracts[p.id];
  if(!a||a.club!==s.club)return '';
  const listed=(club(s).listed||[]).includes(p.id)?'<span class="contract-badge listed">挂牌出售</span>':'';
- if(a.leaveAtEnd)return listed+'<span class="contract-badge leave">已定季末离队</span>';
- if(retiring({season:s.season+1},p)||retiring(s,p))return listed+'<span class="contract-badge exp">本季退役</span>';
- if(a.until<=s.season)return listed+'<span class="contract-badge exp">合同年</span>';
- return listed;
+ const unhappy=a.wageUnhappy?'<span class="contract-badge unhappy">渴望加薪</span>':'';
+ if(a.leaveAtEnd)return listed+unhappy+'<span class="contract-badge leave">已定季末离队</span>';
+ if(retiring({season:s.season+1},p)||retiring(s,p))return listed+unhappy+'<span class="contract-badge exp">本季退役</span>';
+ if(a.until<=s.season)return listed+unhappy+'<span class="contract-badge exp">合同年</span>';
+ return listed+unhappy;
 }
 function jianghuBadges(s,uid){
  const rel=showBond(bond(s,uid,s.world.managerId));
@@ -199,13 +201,15 @@ export function playerCard(s,p){
  const isListed=(t.listed||[]).includes(p.id);
  const remR=contractRemainingRounds(s,p.id);
  const bCost=buyoutCost(s,p.id);
- const canRenew=!leaveLocked&&!isRet&&ct.until<s.season+2;
+ const tNum=ct?.tier||contractTier(ct?.wageK||20);
+ const canRenew=!leaveLocked&&!isRet&&(ct.until<s.season+2||ct.wageUnhappy);
  const listedCount=(t.listed||[]).length;
  return who(s,p)+honourPillsHtml(p)+signed(p)+relationships(s,p)+
-  '<p><small>当前周薪 <b>'+money(ct?.wageK||0)+'</b> · 合同剩余 <b>'+remR+'</b> 轮'+(bCost>0?' · 若直接解约需全额赔偿 <b>'+money(bCost)+'</b>':' · 0 解约赔偿')+'</small></p>'+
+  '<p><small>当前合同：<span class="tier-chip t'+tNum+'">'+tierLabel(tNum)+'</span> <b>'+money(ct?.wageK||0)+'/轮</b> · 剩 <b>'+remR+'</b> 轮'+(bCost>0?' · 解约赔 <b>'+money(bCost)+'</b>':' · 0 解约赔偿')+'</small></p>'+
+  (ct?.wageUnhappy?'<p class="warn"><small>⚠️ 该球员认为当前薪档远低于身价，到期留队意愿大幅下降且易遭豪门挖角；可点「一口价续约」升档安抚。</small></p>':'')+
   '<div class="actions">'+
    btn('toggleList/'+p.id,isListed?'取消挂牌':'🏷️ 挂牌出售（'+listedCount+'/'+MAX_LISTED+'）',isListed?'':'ghost',isRet?'disabled':'')+
-   btn('intent/keep/'+p.id,'一口价续约','',canRenew?'':'disabled')+
+   btn('intent/keep/'+p.id,ct?.wageUnhappy?'升档续约安抚':'一口价续约','',canRenew?'':'disabled')+
    btn('intent/sell/'+p.id,'解约离队')+
   '</div>'+
   (leaveLocked?'<small>已在事件谈话中定下季末离队，无法绕过事件强留。</small>':'')+
@@ -310,10 +314,10 @@ export function marketView(s,state){
  const openNow=marketOpen(s);
  const winterNow=isWinterWindow(s);
 
- // Incoming real-cash offers (listed sales & giant poaching bids!)
+ // Incoming real-cash offers (listed sales & giant poaching bids -> credits cross-season salesCash!)
  const offers=(s.offers||[]).filter(o=>t.shirts.includes(o.uid)&&s.world.people[o.uid]);
  const offersHtml=offers.length
-  ?'<section class="offers-panel"><div class="line"><h3>📨 收到外队真实报价（'+offers.length+' 份 · 成交 0 解约赔偿）</h3><small>'+(openNow?'本窗有效':'窗口关闭')+'</small></div>'+
+  ?'<section class="offers-panel"><div class="line"><h3>📨 收到外队真实报价（'+offers.length+' 份 · 成交 0 解约赔偿 · 入卖人留存）</h3><small>'+(openNow?'本窗有效':'窗口关闭')+'</small></div>'+
     offers.map(o=>{
      const op=s.world.people[o.uid];
      const isPoach=o.kind==='poach';
@@ -324,27 +328,28 @@ export function marketView(s,state){
  // Pending user Bosman pre-contracts for next season
  const myPre=(s.preContracts||[]).filter(x=>x.toClub===s.club&&s.world.people[x.id]);
  const bosmanStrip=myPre.length
-  ?'<div class="bosman-strip"><b>⏳ 已锁定下季（第 '+(s.season+1)+' 季）免签强援：</b>'+myPre.map(x=>esc(s.world.people[x.id].name)+'（0转会费 · 周薪 '+money(x.wageK)+' · 接替 '+esc(s.world.people[x.outId]?.name||'')+'）').join('；')+'</div>'
+  ?'<div class="bosman-strip"><b>⏳ 已锁定下季（第 '+(s.season+1)+' 季）免签强援：</b>'+myPre.map(x=>esc(s.world.people[x.id].name)+'（0转会费 · '+tierLabel(contractTier(x.wageK))+' '+money(x.wageK)+'/轮 · 接替 '+esc(s.world.people[x.outId]?.name||'')+'）').join('；')+'</div>'
   :'';
 
- // Instant one-price transparent quote card (works both open and closed window!)
+ // Instant one-price transparent quote card (strict 3-tier fixed wages!)
  const est=p&&out?preview(s,'buy',id,0,out.id,{ignoreWindow:true}):null;
  const isRivalExpiring=Boolean(p&&expSet.has(id));
  const bosEst=isRivalExpiring&&out?preview(s,'bosman',id,0,out.id,{ignoreWindow:true}):null;
  let estHtml='';
  if(est){
-  const wObj=est.willingness||{status:'willing',label:'—',requiredBoost:0};
+  const wObj=est.willingness||{status:'willing',label:'—',requiredBump:0};
   const wCls=wObj.status==='willing'?'ok':wObj.status==='refuse'?'bad':'warn';
+  const bTier=est.baseTier||contractTier(est.baseWage);
   estHtml='<div class="deal-quote-box">'+
-   '<small>极简一口价明账（0 签字费 · 0 抽奖 · '+(openNow?'窗口已开，满足条件即刻成交':'关窗期亦可提前预估')+'）</small>'+
+   '<small>极简一口价明账（0 签字费 · 三档死薪 · '+(openNow?'窗口已开，满足条件即刻成交':'关窗期亦可提前预估')+'）</small>'+
    '<div class="deal-quote-grid">'+
     '<div><small>一口价转会费</small><b>'+(est.fee>0?money(est.fee)+(est.sellerListed?'（8折）':''):'0 万（自由身）')+'</b></div>'+
     '<div><small>腾位解约赔偿（'+esc(out.name)+'）</small><b class="'+(est.buyout>0?'warn':'ok')+'">'+money(est.buyout)+'（剩'+est.remRounds+'轮）</b></div>'+
     '<div><small>球员加盟意愿</small><b class="'+wCls+'">'+esc(wObj.label)+'</b></div>'+
    '</div>'+
    (est.staffBoostNote?'<p class="gold">★ '+esc(est.staffBoostNote)+'</p>':'')+
-   '<p>新周薪基准 <b>'+money(est.baseWage)+'</b>'+(est.rel>=1||est.willingness?.former?'（含交情/旧部降薪）':'')+' · 即时买断共需现金 <b>'+money(est.totalCost)+'</b></p>'+
-   (est.buyout>0?'<small>提示：不想赔付 '+money(est.buyout)+' 解约金，可先在「阵容与战术」把 '+esc(out.name)+' 挂牌卖给外队套现，或改选合同快到期的队友腾位。</small>':'')+
+   '<p>基准薪档 <span class="tier-chip t'+bTier+'">'+tierLabel(bTier)+'</span> <b>'+money(est.baseWage)+'/轮</b>'+(est.rel>=2&&rating(p)<84?'（深交降一档）':'')+' · 即时买断共需 <b>'+money(est.totalCost)+'</b>（优先扣卖人留存）</p>'+
+   (est.buyout>0?'<small>提示：不想赔付 '+money(est.buyout)+' 解约金，可先在「阵容与战术」把 '+esc(out.name)+' 挂牌卖给外队套现（转会费存入跨季留存），或改选合同快到期的队友腾位。</small>':'')+
    (isRivalExpiring&&bosEst?'<small class="gold">⏳ 该球员处于合同年：'+(winterNow?'冬窗可 0 转会费预签下季（下季初接替 '+esc(out.name)+'，赔偿 '+money(bosEst.nextSeasonCost)+'）':'第 9 轮后冬窗开放 0 转会费预签下季')+'</small>':'')+
    (est.reason&&wObj.status==='refuse'?'<p class="warn">'+esc(est.reason)+'</p>':'')+
   '</div>';
@@ -362,9 +367,11 @@ export function marketView(s,state){
  };
  const canBuyNow=openNow&&est&&est.willingness?.status!=='refuse';
  const canBosmanNow=winterNow&&isRivalExpiring&&bosEst&&bosEst.willingness?.status!=='refuse'&&!(s.preContracts||[]).some(x=>x.id===id);
+ const baseP=t.basePool||clubBasePoolFixed(t),midP=t.midPool||Math.round(LEAGUE_MID_POOL/10);
+ const midPct=((midP*100)/LEAGUE_MID_POOL).toFixed(1);
  return offersHtml+bosmanStrip+'<div class="cols"><div>'+card('全联盟球员名单（已公开全部 '+pool.length+' 人）',goalBanner+'<div class="actions">'+select('marketFilter',filterOpts,state.filter>6?0:state.filter)+filters(state,false)+'</div>'+(ids.length?list(s,ids,state,id,'market'):state.filter===4?'<p>引援目标清单暂无球员。可在「全部球员」或任意外队球员弹窗点「☆ 加入引援目标」。</p>':'<p>当前筛选下暂无球员。</p>'),openNow?(winterNow?'冬窗已开':'夏窗已开'):'暂时关窗')+'</div><div>'+
  card('引援意向 · 极简一口价',p?who(s,p)+honourPillsHtml(p)+signed(p)+xpBarHtml(s,p,s.world.contracts[id]?.club)+attributes(p)+relationships(s,p)+'<p>若签下他，让谁腾出 18 人名单？（按解约赔偿金由低到高排序）</p>'+select('out',Object.fromEntries(options.map(x=>[x.id,x.name+' · '+x.primaryPos+' · '+rating(x)+'（赔 '+money(buyoutCost(s,x.id))+'）'])),out.id)+'<p>'+reportLink(s,out.id)+' 的档案可供比较。</p>'+estHtml+'<div class="actions">'+btn('intent/buy/'+id+'/'+out.id,openNow?'一口价签约':'一口价签约（待开窗）','primary',canBuyNow?'':'disabled')+(isRivalExpiring?btn('intent/bosman/'+id+'/'+out.id,winterNow?'⏳ 0转会费预签下季':'⏳ 冬窗免签预签','',canBosmanNow?'':'disabled'):'')+shortlistBtn(s,id)+'</div>':'<p>此筛选条件暂无人选。</p>')+
- card('俱乐部金库 · 可自由支配 '+money(spendableCash(s)),'<p>金库余额 <b>'+money(clubCash(s))+'</b>（跨季真实累积，绝不欠钱），已扣刚性发薪预留 <b>'+money(calcPayrollReserve(s))+'</b>。资金差一点时，可去「董事会与职员」拉动威望滑杆申请年度股东注资，或在「阵容与战术」挂牌卖人套现。</p><div class="actions">'+btn('go/board','去董事会申请股东注资 / 查账本 →')+'</div>')+'</div></div>';
+ card('俱乐部金库 · 可自由支配 '+money(spendableCash(s)),'<p>本季固定大盘 <b>'+money(baseP+midP)+'</b>（基本盘 '+money(baseP)+' + 中间盘 '+money(midP)+' · 占 '+midPct+'%）。当前账面 <b>'+money(clubCash(s))+'</b> = 本季日常余额 <b>'+money(clubOpCash(s))+'</b>（季末清零） + 跨季卖人留存 <b>'+money(clubSalesCash(s))+'</b>（上限 2,500 万，花钱优先扣），已留发薪预留 <b>'+money(calcPayrollReserve(s))+'</b>。</p><div class="actions">'+btn('go/board','去董事会查固定大盘与账本 →')+'</div>')+'</div></div>';
 }
 const actions={keep:'一口价续约',sell:'解约送走',buy:'一口价引进',bosman:'冬窗免签预签',upgrade:'职员进修升级',replace:'更换职员',retain:'职员确认留任'};
 export function offerSummaryText(q){
@@ -372,45 +379,49 @@ export function offerSummaryText(q){
  const parts=[];
  if(q.fee>0)parts.push('转会费 '+money(q.fee));
  if(q.buyout>0)parts.push('解约赔偿 '+money(q.buyout));
- if(q.offerWage>0)parts.push('周薪 '+money(q.offerWage));
+ if(q.offerWage>0)parts.push(tierLabel(q.offerTier||contractTier(q.offerWage))+' '+money(q.offerWage)+'/轮');
  if(q.totalCost>0)parts.push('实付现金 '+money(q.totalCost));
  return parts.join(' · ');
 }
-export function petition(s,action,id,out,wageBoost=0){
- const q=preview(s,action,id,wageBoost,out),p=s.world.people[id];
+export function petition(s,action,id,out,tierBump=0){
+ const q=preview(s,action,id,tierBump,out),p=s.world.people[id];
  const boostLine=q.staffBoostNote?'<p class="gold">★ '+esc(q.staffBoostNote)+'</p>':'';
- const needWageChoice=['buy','bosman','keep'].includes(action)&&q.willingness&&q.willingness.status!=='refuse';
- const reqB=q.willingness?.requiredBoost||0;
+ const isWageAction=['buy','bosman','keep'].includes(action)&&q.willingness&&q.willingness.status!=='refuse';
+ const bTier=q.baseTier||contractTier(q.baseWage||20);
+ const reqBump=q.willingness?.requiredBump||0;
  const wageOpts={
-  0:'0% 基准周薪（'+money(q.baseWage)+'）'+(reqB===0?' · ✅ 达标':' · 低于期望'),
-  15:'+15% 诚意周薪（'+money(clamp(Math.round(q.baseWage*1.15),22,185))+'）'+(reqB<=15?' · ✅ 达标':' · 低于期望'),
-  25:'+25% 顶格周薪（'+money(clamp(Math.round(q.baseWage*1.25),22,185))+'） · ✅ 达标',
+  0:'基准合同：'+tierLabel(bTier)+'（'+money(playerTierWage(bTier))+'/轮）'+(reqBump===0?' · ✅ 达标':' · 低于期望'),
  };
+ if(bTier>1){
+  wageOpts[1]='跨档打动：'+tierLabel(bTier-1)+'（'+money(playerTierWage(bTier-1))+'/轮） · ✅ 达标';
+ }
  let body='';
  if(q.staff){
-  body='<p>办理费用：<b>'+money(q.fee)+'</b>（直接从可自由支配资金扣除，100% 即刻生效）。</p>';
+  body='<p>办理费用：<b>'+money(q.fee)+'</b>（优先扣卖人留存再扣日常余额，100% 即刻生效）。</p>';
  }else if(action==='sell'){
-  body='<p class="warn">直接解约须按合同全额支付 '+esc(p.name)+' 剩余 '+q.remRounds+' 轮薪资赔偿金：<b>'+money(q.buyout)+'</b>，并自由签入 '+esc(q.fillName||'替补')+' 补齐 18 人。</p><p><small>建议：若想免赔且赚取真实转会费，请点「取消」改用「🏷️ 挂牌出售」等外队报价。</small></p>';
+  body='<p class="warn">直接解约须按合同全额支付 '+esc(p.name)+' 剩余 '+q.remRounds+' 轮薪资赔偿金：<b>'+money(q.buyout)+'</b>，并自由签入 '+esc(q.fillName||'替补')+' 补齐 18 人。</p><p><small>建议：若想免赔且把转会费存入跨季卖人留存，请点「取消」改用「🏷️ 挂牌出售」等外队报价。</small></p>';
  }else if(action==='keep'){
-  body='<p><b>0 签字费 · 0 抽奖</b>，直接续约两年至第 '+Math.max(s.season+2,(s.world.contracts[id]?.until||s.season)+2)+' 季。</p>'+
-   '<p>球员意愿：<b>'+esc(q.willingness?.label||'')+'</b> · 新周薪 <b>'+money(q.offerWage)+'</b></p>';
+  body='<p><b>0 签字费 · 三档死薪</b>，直接续约两年至第 '+Math.max(s.season+2,(s.world.contracts[id]?.until||s.season)+2)+' 季。</p>'+
+   '<p>球员意愿：<b>'+esc(q.willingness?.label||'')+'</b> · 新合同 <span class="tier-chip t'+(q.offerTier||bTier)+'">'+tierLabel(q.offerTier||bTier)+'</span> <b>'+money(q.offerWage)+'/轮</b></p>';
  }else if(action==='bosman'){
-  body='<p><b>0 转会费 · 0 签字费</b>，冬窗提前锁定 '+esc(p.name)+' 于第 '+(s.season+1)+' 季初免签报到，接替 '+peopleName(s,out)+'。</p>'+
-   '<p>新周薪：<b>'+money(q.offerWage)+'</b> · 下季初腾位解约赔偿：<b>'+money(q.nextSeasonCost)+'</b>'+(q.nextSeasonCost===0?'（合同到期无缝交接！）':'')+'</p>';
+  body='<p><b>0 转会费 · 0 签字费 · 三档死薪</b>，冬窗提前锁定 '+esc(p.name)+' 于第 '+(s.season+1)+' 季初免签报到，接替 '+peopleName(s,out)+'。</p>'+
+   '<p>新合同：<span class="tier-chip t'+(q.offerTier||bTier)+'">'+tierLabel(q.offerTier||bTier)+'</span> <b>'+money(q.offerWage)+'/轮</b> · 下季初腾位解约赔偿：<b>'+money(q.nextSeasonCost)+'</b>'+(q.nextSeasonCost===0?'（合同到期无缝交接！）':'')+'</p>';
  }else{
   body=boostLine+
    '<p><b>0 签字费 · 100% 一口价即刻成交</b>，成功后 '+peopleName(s,out)+' 离队。</p>'+
    '<div class="deal-quote-grid">'+
-    '<div><small>转会费（入卖方金库）</small><b>'+money(q.fee)+'</b></div>'+
+    '<div><small>转会费（入卖方卖人留存）</small><b>'+money(q.fee)+'</b></div>'+
     '<div><small>解约赔偿（'+peopleName(s,out)+'）</small><b>'+money(q.buyout)+'</b></div>'+
-    '<div><small>本次实付现金</small><b>'+money(q.totalCost)+'</b></div>'+
+    '<div><small>本次实付（优先扣留存）</small><b>'+money(q.totalCost)+'</b></div>'+
    '</div>'+
-   '<p>球员意愿：<b>'+esc(q.willingness?.label||'')+'</b> · 签约周薪 <b>'+money(q.offerWage)+'</b></p>';
+   '<p>球员意愿：<b>'+esc(q.willingness?.label||'')+'</b> · 签约合同 <span class="tier-chip t'+(q.offerTier||bTier)+'">'+tierLabel(q.offerTier||bTier)+'</span> <b>'+money(q.offerWage)+'/轮</b></p>';
  }
- const wagePicker=needWageChoice?'<label>周薪方案<select id="wage-boost">'+opts(wageOpts,wageBoost)+'</select></label>':'';
- return '<div class="line"><small>极简一口价确认（绝不欠钱）</small>'+btn('close','取消 ×')+'</div><h2>'+actions[action]+' · '+esc(p.name)+'</h2>'+
+ const wagePicker=isWageAction
+  ?(bTier>1?'<label>三档固定合同方案<select id="wage-boost">'+opts(wageOpts,tierBump?1:0)+'</select></label>':'<p><small>该球员已属一档顶薪（15 万/轮），无更高薪档，靠排名与江湖交情达成一致。</small></p>')
+  :'';
+ return '<div class="line"><small>极简一口价确认（绝不欠钱 · 三档死薪）</small>'+btn('close','取消 ×')+'</div><h2>'+actions[action]+' · '+esc(p.name)+'</h2>'+
   body+wagePicker+
-  '<p><small>当前金库 '+money(clubCash(s))+' · 可自由支配 '+money(spendableCash(s))+'（已留发薪预留 '+money(calcPayrollReserve(s))+'）</small></p>'+
+  '<p><small>当前日常余额 '+money(clubOpCash(s))+' + 卖人留存 '+money(clubSalesCash(s))+' · 可自由支配 '+money(spendableCash(s))+'（已留发薪预留 '+money(calcPayrollReserve(s))+'）</small></p>'+
   (q.reason?'<p class="warn">'+esc(q.reason)+'</p>':btn('send/'+action+'/'+id+'/'+out,'确认一口价成交 →','primary'));
 }
 export function staffPoolModal(s,roleIdx){
@@ -419,10 +430,10 @@ export function staffPoolModal(s,roleIdx){
   .sort((a,b)=>((isFormerPlayer(s,b.id)?100:0)+b.level*10+(b.fame||0))-((isFormerPlayer(s,a.id)?100:0)+a.level*10+(a.fame||0)));
  const rows=avail.map(p=>{
   const av=p.portrait?'<canvas class="saka-avatar" width="112" height="112" data-head="'+esc(p.portrait)+'" aria-hidden="true"></canvas>':'<span class="saka-avatar-fallback staff" aria-hidden="true">'+esc((p.name||'?').slice(0,1))+'</span>';
-  const cost=staffHireCost(p),wk=staffWeeklyWage(p),tm=TRAIT_META[p.trait],canHire=!s.draft.active&&spendableCash(s)>=cost;
-  return '<div class="pool-cand">'+av+'<div class="pool-cand-body"><div class="buzz-head"><span>'+reportLink(s,p.id)+jianghuBadges(s,p.id)+'</span><small>水平 '+p.level+' · 周薪 '+money(wk)+' · 威望 '+fmtPrestige(p.fame)+'</small></div><small>'+esc(originSummary(p))+'</small>'+honourPillsHtml(p)+(tm?'<p><b>'+esc(tm[0])+'</b> — '+esc(tm[1])+'</p>':'')+'<div class="actions">'+btn('hireStaff/'+roleIdx+'/'+p.id,'聘任（'+money(cost)+'）','primary',canHire?'':'disabled')+'</div></div></div>';
+  const cost=staffHireCost(p),wk=staffWeeklyWage(p),stNum=staffTier(p),tm=TRAIT_META[p.trait],canHire=!s.draft.active&&spendableCash(s)>=cost;
+  return '<div class="pool-cand">'+av+'<div class="pool-cand-body"><div class="buzz-head"><span>'+reportLink(s,p.id)+jianghuBadges(s,p.id)+'</span><small>水平 '+p.level+' · <span class="tier-chip t'+stNum+'">'+staffTierLabel(p)+'</span> '+money(wk)+'/轮 · 威望 '+fmtPrestige(p.fame)+'</small></div><small>'+esc(originSummary(p))+'</small>'+honourPillsHtml(p)+(tm?'<p><b>'+esc(tm[0])+'</b> — '+esc(tm[1])+'</p>':'')+'<div class="actions">'+btn('hireStaff/'+roleIdx+'/'+p.id,'聘任（'+money(cost)+'）','primary',canHire?'':'disabled')+'</div></div></div>';
  }).join('');
- return '<div class="line"><small>江湖待聘池 · '+esc(roleName)+'</small>'+btn('close','关闭 ×')+'</div><h3>选择接任「'+esc(roleName)+'」的人选</h3><p><small>当前可自由支配资金 '+money(spendableCash(s))+'（金库 '+money(clubCash(s))+'）。原职员卸任后会进入待聘池，仍可能被其他俱乐部聘走或跨界转行。</small></p>'+(rows?'<div class="pool-list">'+rows+'</div>':'<p>暂无待聘人选。</p>');
+ return '<div class="line"><small>江湖待聘池 · '+esc(roleName)+'</small>'+btn('close','关闭 ×')+'</div><h3>选择接任「'+esc(roleName)+'」的人选</h3><p><small>当前可自由支配资金 '+money(spendableCash(s))+'（日常 '+money(clubOpCash(s))+' + 留存 '+money(clubSalesCash(s))+'）。原职员卸任后会进入待聘池，仍可能被其他俱乐部聘走或跨界转行。</small></p>'+(rows?'<div class="pool-list">'+rows+'</div>':'<p>暂无待聘人选。</p>');
 }
 export function ceremonyModal(s){
  const c=s?.ceremonies?.[0];
@@ -458,41 +469,67 @@ export function ceremonyModal(s){
 }
 export function board(s){
  const t=club(s),heat=t.fanHeat??60,stars='★'.repeat(clamp(Math.round(heat/20),1,5));
- const sp=t.sponsor?sponsorQuote(t.sponsor,heat):null;
- const cashNow=clubCash(s),spendNow=spendableCash(s),reserveNow=calcPayrollReserve(s);
+ const sp=t.sponsor?sponsorQuote(t.sponsor,heat,t):null;
+ const opNow=clubOpCash(s),salesNow=clubSalesCash(s),spendNow=spendableCash(s),reserveNow=calcPayrollReserve(s);
+ const baseP=t.basePool||clubBasePoolFixed(t),midP=t.midPool||Math.round(LEAGUE_MID_POOL/10),totalPool=baseP+midP;
+ const midPct=((midP*100)/LEAGUE_MID_POOL).toFixed(1);
+ const baseBarPct=Math.round((baseP/Math.max(1,totalPool))*100);
+ const paidPool=(t.basePaid||0)+(t.midPaid||0);
+ const remPool=Math.max(0,totalPool-paidPool);
  const led=summarizeLedger(t);
- const netSign=led.net>=0?'+':'−';
 
  const staffHtml=t.staff.map((m,i)=>{
   const mp=s.world.people[m.id]||m;
   const av=mp.portrait?'<canvas class="saka-avatar" width="112" height="112" data-head="'+esc(mp.portrait)+'" aria-hidden="true"></canvas>':'<span class="saka-avatar-fallback staff" aria-hidden="true">'+esc((mp.name||'?').slice(0,1))+'</span>';
   const tm=TRAIT_META[mp.trait];
   const orig=originSummary(mp);
-  return '<article><div class="staff-head">'+av+'<div><small>'+staffRoles[i][0]+'　/　水平 '+mp.level+' · 周薪 '+money(staffWeeklyWage(mp))+(tm?' · '+esc(tm[0]):'')+'</small><h3>'+reportLink(s,mp.id)+jianghuBadges(s,mp.id)+'</h3>'+(orig?'<small>'+esc(orig)+'</small>':'')+'</div></div>'+honourPillsHtml(mp)+'<p>'+staffRoles[i][1]+(tm?'（'+esc(tm[1])+'）':'')+'</p><div class="actions">'+btn('staffPool/'+i,'选聘江湖人选','primary')+btn('intent/upgrade/'+mp.id,'进修升级')+btn('intent/retain/'+mp.id,'确认留任')+'</div></article>';
+  const stNum=staffTier(mp);
+  return '<article><div class="staff-head">'+av+'<div><small>'+staffRoles[i][0]+'　/　水平 '+mp.level+' · <span class="tier-chip t'+stNum+'">'+staffTierLabel(mp)+'</span> '+money(staffWeeklyWage(mp))+'/轮'+(tm?' · '+esc(tm[0]):'')+'</small><h3>'+reportLink(s,mp.id)+jianghuBadges(s,mp.id)+'</h3>'+(orig?'<small>'+esc(orig)+'</small>':'')+'</div></div>'+honourPillsHtml(mp)+'<p>'+staffRoles[i][1]+(tm?'（'+esc(tm[1])+'）':'')+'</p><div class="actions">'+btn('staffPool/'+i,'选聘江湖人选','primary')+btn('intent/upgrade/'+mp.id,'进修升级')+btn('intent/retain/'+mp.id,'确认留任')+'</div></article>';
  }).join('');
 
- // Shareholder Injection Slider (Prestige's dedicated boardroom role!)
+ // 10-Club Fixed Pool Breakdown (2.8 亿 = 1.6 亿固定基本盘 + 1.2 亿中间盘 4%–18% 零和抢夺)
+ const allClubsSorted=s.world.clubs.slice().sort((a,b)=>((b.basePool||0)+(b.midPool||0))-((a.basePool||0)+(a.midPool||0)));
+ const leaguePoolRows='<div class="pool-table-mini"><div class="pool-table-row head"><span>俱乐部</span><span>基本盘</span><span>中间盘（份额）</span><span>本季总盘</span></div>'+
+  allClubsSorted.map(c=>{
+   const bp=c.basePool||clubBasePoolFixed(c),mp=c.midPool||Math.round(LEAGUE_MID_POOL/10);
+   const pct=((mp*100)/LEAGUE_MID_POOL).toFixed(1);
+   return '<div class="pool-table-row'+(c.id===s.club?' mine':'')+'"><b>'+CLUBS[c.id]+'</b><span>'+money(bp)+'</span><span>'+money(mp)+' ('+pct+'%)</span><b>'+money(bp+mp)+'</b></div>';
+  }).join('')+'</div>';
+
+ const fiscalHtml=t.lastFiscalClose
+  ?'<div class="fiscal-note">上季财年结账（第 '+t.lastFiscalClose.season+' 季）：日常未用余额 <b>'+money(t.lastFiscalClose.clearedOp)+'</b> 已上缴股东清零；卖人留存结转 <b>'+money(t.lastFiscalClose.keptSales)+'</b>'+(t.lastFiscalClose.excessSales>0?'（超 2,500 万上限部分 '+money(t.lastFiscalClose.excessSales)+' 归股东分红）':'')+'。</div>'
+  :'<div class="fiscal-note">财年零通胀规则：联赛每季总商业池恒定 2.8 亿绝不印钞；季末未花完的<b>日常余额</b>清零上缴股东，仅<b>卖人转会费</b>进留存专户可跨季结转（上限 2,500 万，买人/养人优先扣除）。</div>';
+
+ const poolBox='<div class="pool-summary-box">'+
+  '<div class="line"><b>本季固定商业大盘：'+money(totalPool)+'</b><small>已到账 '+money(paidPool)+' · 待按轮拨付 '+money(remPool)+'</small></div>'+
+  '<div class="pool-bar" aria-label="基本盘与中间盘占比"><div class="base-seg" style="width:'+baseBarPct+'%"></div><div class="mid-seg" style="width:'+(100-baseBarPct)+'%"></div></div>'+
+  '<div class="pool-legend"><span><i class="base"></i>死忠基本盘 <b>'+money(baseP)+'</b>（永不流失）</span><span><i class="mid"></i>联赛中间盘 <b>'+money(midP)+'</b>（占 1.2 亿的 '+midPct+'%，范围 4%–18%）</span></div>'+
+  fiscalHtml+
+  '<details><summary>查看全联盟 10 队本季商业大盘分配（总盘恒定 '+money(LEAGUE_TOTAL_POOL)+'）</summary>'+leaguePoolRows+'</details>'+
+ '</div>';
+
+ // Shareholder Injection Slider (Prestige's dedicated boardroom role — credits seasonal opCash, clears at fiscal close!)
  const defPts=Math.min(10,previewBoardInject(s,10).maxPoints||0);
  const pvInj=previewBoardInject(s,defPts);
  const injectHtml='<div class="inject-box">'+
-  '<div class="line"><b>股东年度注资申请（威望滑杆）</b><small>本季注资池已用 '+money(pvInj.used)+' / 上限 '+money(pvInj.cap)+'</small></div>'+
-  '<p><small>威望不再绑定转会加价或抽奖，专用于向股东争取真金白银注资。每季上限由球市热度（'+heat+'）与考核系数（'+(t.boardFactor||100)+'%）核定，100% 确定入账金库。</small></p>'+
+  '<div class="line"><b>股东本季威望加拨（威望滑杆）</b><small>本季额度已用 '+money(pvInj.used)+' / 上限 '+money(pvInj.cap)+'</small></div>'+
+  '<p><small>威望专用于向股东争取本季应急加拨，资金划入<b>本季日常余额</b>（季末未用完同日常余额清零，绝不造成长期通胀）。额度由球市热度（'+heat+'）与考核系数（'+(t.boardFactor||100)+'%）核定。</small></p>'+
   (pvInj.remCap>0&&s.points>0
-   ?'<div class="line"><span>投入本季威望：<b id="inject-pts-label">'+fmt(pvInj.points)+'</b> / '+fmt(s.points)+' 点</span><span>预计拨入金库：<b id="inject-amt-label">'+money(pvInj.amount)+'</b></span></div>'+
+   ?'<div class="line"><span>投入本季威望：<b id="inject-pts-label">'+fmt(pvInj.points)+'</b> / '+fmt(s.points)+' 点</span><span>立即拨入日常余额：<b id="inject-amt-label">'+money(pvInj.amount)+'</b></span></div>'+
     '<input id="inject-points" aria-label="申请注资威望点" type="range" min="0" max="'+pvInj.maxPoints+'" value="'+pvInj.points+'">'+
-    '<div class="actions"><button type="button" id="inject-submit" class="primary" data-do="boardInject"'+(pvInj.amount<=0?' disabled':'')+'>确认说服股东注资 →</button></div>'
-   :'<p><small>'+(pvInj.remCap<=0?'本季股东年度注资额度已全部用完，下季按战绩与球市刷新。':'本季可用威望点已用完。')+'</small></p>')+
+    '<div class="actions"><button type="button" id="inject-submit" class="primary" data-do="boardInject"'+(pvInj.amount<=0?' disabled':'')+'>确认说服股东本季加拨 →</button></div>'
+   :'<p><small>'+(pvInj.remCap<=0?'本季股东加拨额度已全部用完，下季按战绩与球市刷新。':'本季可用威望点已用完。')+'</small></p>')+
  '</div>';
 
  // Real-Cash Categorized Ledger Table (Income vs Expense)
- const inCats=['broadcast','gate','sponsor','prize','transfer_in','inject','other_in'];
+ const inCats=['base_pool','mid_pool','transfer_in','inject','sponsor','prize','broadcast','gate','other_in'];
  const outCats=['wage_player','wage_staff','transfer_out','buyout','staff_ops','focus','other_out'];
- const inRows=inCats.filter(k=>led.inc[k]>0||['broadcast','gate','sponsor','prize','transfer_in'].includes(k))
+ const inRows=inCats.filter(k=>led.inc[k]>0||['base_pool','mid_pool','transfer_in','inject'].includes(k))
   .map(k=>'<div class="ledger-row"><span>'+LEDGER_CATS[k].label+'</span><b>+'+money(led.inc[k]||0)+'</b></div>').join('');
  const outRows=outCats.filter(k=>led.exp[k]>0||['wage_player','wage_staff','transfer_out','buyout','focus'].includes(k))
   .map(k=>'<div class="ledger-row"><span>'+LEDGER_CATS[k].label+'</span><b>−'+money(led.exp[k]||0)+'</b></div>').join('');
  const feedRows=(t.ledger||[]).slice(-20).reverse().map(r=>'<div class="ledger-feed-row"><span>'+dateLabel(s,r.day).slice(5)+' · '+esc(r.reason)+'</span><b class="'+(r.amount>=0?'in':'out')+'">'+(r.amount>=0?'+':'−')+money(Math.abs(r.amount))+'</b></div>').join('');
- const ledgerCard=card('本季真实财务收支账本（零虚空 · 绝不欠债）',
+ const ledgerCard=card('本季真实财务收支账本（零虚空 · 绝不欠债 · 预留发薪 '+money(reserveNow)+'）',
   '<div class="ledger-cols">'+
    '<div class="ledger-col"><h4>实收进账</h4>'+inRows+'<div class="ledger-row total"><span>本季总收入</span><b>+'+money(led.totalIn)+'</b></div></div>'+
    '<div class="ledger-col out"><h4>实扣支出</h4>'+outRows+'<div class="ledger-row total"><span>本季总支出</span><b>−'+money(led.totalOut)+'</b></div></div>'+
@@ -500,21 +537,22 @@ export function board(s){
   '<details><summary>查看最近 '+(t.ledger?.length||0)+' 笔真实资金流水</summary><div class="ledger-feed">'+(feedRows||'<p>尚无流水记录</p>')+'</div></details>');
 
  return '<div class="metrics">'+[
-  ['金库总余额（跨季结转）',money(cashNow)],
+  ['本季固定大盘（基+中 '+midPct+'%）',money(totalPool)],
   ['当前可自由支配',money(spendNow)],
-  ['刚性发薪安全预留',money(reserveNow)],
-  ['本季净现金流',netSign+money(Math.abs(led.net))],
+  ['跨季卖人留存（上限 2,500 万）',money(salesNow)],
+  ['本季日常余额（季末清零）',money(opNow)],
  ].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>'+
  '<div class="cols"><div>'+
-  card('俱乐部经营与股东注资',
+  card('俱乐部经营 · 固定大盘与股东加拨',
    '<p>球市热度 <b>'+stars+' · '+heat+'</b> · 本季常规目标：联赛前 <b>'+t.target+'</b> 名（考核系数 <b>'+(t.boardFactor||100)+'%</b>）。生涯总威望 <b>'+fmtPrestige(s.manager.prestige)+'</b>，本季可用威望点 <b>'+fmt(s.points)+' / '+fmt(s.allowance)+'</b>。</p>'+
-   '<p>年度赞助商：<b>'+esc(sp?sp.label:'待签约')+'</b>（本季已入账 '+money(t.sponsorEarned||0)+'）。</p>'+
+   '<p>赞助策略：<b>'+esc(sp?sp.label:'待签约')+'</b>'+(sp?'（'+esc(sp.desc)+'）':'（决定首期大盘拨付比例与下季中间盘权重，绝不凭空印钱）')+'</p>'+
+   poolBox+
    injectHtml+
    '<div class="rep-pills"><small>江湖口碑：</small>'+repLabels(s).map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>'+
    '<div class="actions">'+btn('go/team','阵容与挂牌')+btn('go/market','引援与报价')+btn('go/boss','江湖谱')+'</div>')+
   ledgerCard+
  '</div><div>'+
-  card('俱乐部职员（每轮实领周薪）',staffHtml)+
+  card('俱乐部职员（统一三档固定周薪：5 / 2.5 / 1 万）',staffHtml)+
   card('本季转会与财务记录',s.requests.slice().reverse().map(q=>'<article><small>'+dateLabel(s,q.day)+(q.points?' · 威望 '+fmt(q.points)+' 点':'')+(q.amount?' · '+money(q.amount):'')+'</small><h4>'+esc(q.title)+'</h4><p>'+esc(q.detail)+'</p></article>').join('')||'<p>尚未办理财务或转会事项</p>')+
  '</div></div>';
 }
@@ -590,11 +628,11 @@ export function desk(s){
  const t=club(s),q=s.arcs.find(q=>!q.done);
  const offerCard=(marketOpen(s)&&s.offers?.length)
   ?card('📨 待处理转会报价（'+s.offers.length+' 份）',
-   '<p>收到来自 '+[...new Set(s.offers.map(o=>CLUBS[o.buyerClub]))].join('、')+' 的真实转会 / 挖角现金报价，关窗后将失效。</p>',
+   '<p>收到来自 '+[...new Set(s.offers.map(o=>CLUBS[o.buyerClub]))].join('、')+' 的真实转会 / 挖角现金报价（成交入卖人留存专户），关窗后将失效。</p>',
    btn('go/market','去市场答复 →','link'))
   :'';
  if(!q){
-  return offerCard+(marketOpen(s)?card('转会窗口已开','<p>可自由支配 '+money(spendableCash(s))+'（俱乐部金库 '+money(clubCash(s))+' · 本季剩余威望 '+fmt(s.points)+' 点）。</p>',btn('go/market','查看人选','link')):'');
+  return offerCard+(marketOpen(s)?card('转会窗口已开','<p>可自由支配 '+money(spendableCash(s))+'（日常余额 '+money(clubOpCash(s))+' + 卖人留存 '+money(clubSalesCash(s))+' · 本季剩余威望 '+fmt(s.points)+' 点）。</p>',btn('go/market','查看人选','link')):'');
  }
  const [a,b]=q.ids.map(id=>s.world.people[id]);
  return offerCard+card('更衣室 · 第 '+q.due+' 轮再谈','<div class="connections">'+reportLink(s,a.id)+reportLink(s,b.id)+'</div><p>'+esc(q.context)+'</p>'+(q.first?'<p>你选择了 '+esc(s.inbox.find(x=>x.arc===q.k&&!x.back)?.answer)+'</p>':'')+(q.other&&s.world.free.includes(q.other)?btn('compare/'+q.other,'查看 '+peopleName(s,q.other)):''));

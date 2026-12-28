@@ -106,12 +106,14 @@ function leagueAvgRating(s) {
   validateDirector(s);
   decode(JSON.stringify(s));
 
-  // Verify Season 2 carries over real cash vault 100% cleanly & refreshes boardInjectCap
-  const endCashS1 = t0.cash;
+  // Verify Season 2 completes V7.9 fiscal closeout (clears opCash, carries over salesCash <= 25,000) & refreshes pools
+  const endSalesS1 = Math.min(25000, t0.salesCash || 0);
   const s2 = createSeason(0, seeded(112233 + 7381), s);
-  assert.equal(s2.world.clubs[0].cash, endCashS1, 'Season 2 carries over exact real cash vault before sponsor');
+  assert.equal(s2.world.clubs[0].salesCash, endSalesS1, 'Season 2 carries over exact capped salesCash');
+  assert(s2.world.clubs[0].opCash > 0, 'Season 2 starts with fixed-pool opening tranche in opCash');
+  const opBeforeSponsor = s2.world.clubs[0].opCash;
   drainDialogs(s2, 'steady');
-  assert(s2.world.clubs[0].cash > endCashS1, 'steady sponsor signing credits real cash into vault');
+  assert(s2.world.clubs[0].opCash >= opBeforeSponsor, 'steady sponsor signing tops up opening pool advance cleanly');
   assert.equal(s2.world.clubs[0].boardInjectUsed, 0, 'boardInjectUsed resets to 0');
   assert(s2.world.clubs[0].boardInjectCap > 0, 'Season 2 refreshes annual shareholder injection cap');
 

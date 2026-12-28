@@ -42,11 +42,7 @@ function makeHeadlessGame(){
 {
  const sTier=createSeason(0,seeded(42),null,{coach:'林教练',seed:42}); // default mode must be 'tiered'
  assert.equal(sTier.world.mode,'tiered','default world mode must be tiered');
- drainDialogs(sTier);
- validateWorld(sTier);validateDirector(sTier);verify(sTier);
-
  const avg=c=>squadTop11Avg(sTier,c);
- const baseBud=c=>{const t=sTier.world.clubs[c];return t.pool-(t.sponsorEarned||0)-t.wageBill;};
  const giants=[0,2].map(avg);
  const contenders=[1,4,5,8].map(avg);
  const stubborn=[3,6,7].map(avg);
@@ -54,8 +50,12 @@ function makeHeadlessGame(){
  assert(Math.min(...giants)>Math.max(...contenders),'giants > contenders rating');
  assert(Math.min(...contenders)>Math.max(...stubborn),'contenders > stubborn rating');
  assert(Math.min(...stubborn)>underdog,'stubborn > underdog rating');
- assert(baseBud(0)>baseBud(7)&&baseBud(7)>baseBud(9),'giant budget > stubborn budget > underdog budget');
- assert(baseBud(2)>baseBud(3)&&baseBud(8)>baseBud(6),'budget hierarchy holds across tiers');
+ drainDialogs(sTier);
+ validateWorld(sTier);validateDirector(sTier);verify(sTier);
+
+ const baseBud=c=>{const t=sTier.world.clubs[c];return (t.basePool||0)+(t.midPool||0);};
+ assert(baseBud(0)>baseBud(7)&&baseBud(7)>baseBud(9),'giant pool > stubborn pool > underdog pool');
+ assert(baseBud(2)>baseBud(3)&&baseBud(8)>baseBud(6),'commercial pool hierarchy holds across tiers');
 
  const sRand=createSeason(0,seeded(888),null,{coach:'林教练',seed:888,mode:'random'});
  drainDialogs(sRand);validateWorld(sRand);validateDirector(sRand);verify(sRand);

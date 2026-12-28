@@ -50,7 +50,9 @@ export function validateDirector(s){
   assert(t.staff.every((m,i)=>w.people[m.id]?.level===m.level&&w.people[m.id].role===i),'职员档案');
   assert(t.staff.length===5&&t.staff.every(m=>validID(m.id)&&int(m.level,1,10)),'董事会');
   assert(int(t.cash,0,500000)&&t.balance===t.cash,'俱乐部真实金库');
-  assert(int(t.boardInjectCap,0,60000)&&int(t.boardInjectUsed,0,t.boardInjectCap),'年度股东注资池');
+  assert(t.opCash==null||(int(t.opCash,0,500000)&&int(t.salesCash,0,500000)&&t.opCash+t.salesCash===t.cash),'双口径金库');
+  assert(t.basePool==null||(int(t.basePool,10000,30000)&&int(t.midPool,4800,21600)),'固定大盘份额');
+  assert(int(t.boardInjectCap,0,60000)&&int(t.boardInjectUsed,0,t.boardInjectCap),'年度股东加拨池');
   assert(t.listed==null||(list(t.listed)&&t.listed.length<=4&&t.listed.every(id=>validID(id)&&t.shirts.includes(id))),'挂牌名单');
   let gk=0;
   for(const id of t.shirts){

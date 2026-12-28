@@ -3,9 +3,10 @@ import {club,price,fairWage,clamp,eventLog,sign,release,group,roster,random,year
 import {pushBuzz} from './jianghu.js';
 import {
  ensureClubVault,canAffordWithWage,spendableCash,transferClubCash,spendClubCash,
- buyoutCost,syncClubEconomyFields,
+ buyoutCost,syncClubEconomyFields,remainingLeagueRounds,remainingGuaranteedIncome,
+ clubWeeklyPayroll,staffWeeklyWage,contractTier,playerTargetTier,playerTierWage,
 } from './economy.js';
-import {calcTransferFee,isClubStar,isWinterWindow} from './deals.js';
+import {calcTransferFee,isClubStar} from './deals.js';
 
 function pickAiReplacement(s,clubId,p){
  const w=s.world;
@@ -15,15 +16,37 @@ function pickAiReplacement(s,clubId,p){
   ||roster(s,clubId).filter(x=>isKeeper(x)===isKeeper(p)).sort((a,b)=>rating(a)-rating(b))[0];
 }
 
-// Mark 1-2 surplus bench/aging players per AI club as transfer-listed (0.80x discount visible to user!)
+// Mark surplus/aging players (and over-payroll Tier-1 stars when in wage deficit!) as AI transfer-listed (0.80x)
 function refreshAiListings(s){
  const w=s.world;
  for(const t of w.clubs){
   if(t.id===s.club)continue;
   ensureClubVault(s,t.id);
+  const remPay=remainingLeagueRounds(s)*clubWeeklyPayroll(s,t.id);
+  const projected=t.cash+remainingGuaranteedIncome(s,t.id)-remPay;
+  // Also handle AI underpaid stars (severe tier mismatch -> upgrade if affordable, else list for market!)
+  for(const p of roster(s,t.id)){
+   const a=w.contracts[p.id];
+   if(!a||retiring(s,p)||s.season-(a.signedSeason??a.since??0)<1)continue;
+   const curT=contractTier(a.wageK),wantT=playerTargetTier(p);
+   if((curT===3&&wantT===1)||(curT===2&&wantT===1&&rating(p)>=80)){
+    const wantW=playerTierWage(wantT);
+    const delta=wantW-(a.wageK||0);
+    if(canAffordWithWage(s,t.id,0,delta)){
+     a.wageK=wantW;a.tier=wantT;a.signedSeason=s.season;a.until=Math.max(a.until,s.season+1);delete a.wageUnhappy;
+    }else{
+     a.wageUnhappy=true;
+    }
+   }
+  }
   const cands=roster(s,t.id)
-   .filter(p=>!isKeeper(p)&&!retiring(s,p)&&!isClubStar(s,t.id,p.id)&&w.contracts[p.id]?.since<s.season)
-   .sort((a,b)=>(w.contracts[b.id].wageK-rating(b)*1.3)-(w.contracts[a.id].wageK-rating(a)*1.3));
+   .filter(p=>!isKeeper(p)&&!retiring(s,p)&&(projected<0||w.contracts[p.id]?.wageUnhappy||(!isClubStar(s,t.id,p.id)&&w.contracts[p.id]?.since<s.season)))
+   .sort((a,b)=>{
+    const uA=w.contracts[a.id]?.wageUnhappy?1:0,uB=w.contracts[b.id]?.wageUnhappy?1:0;
+    if(uA!==uB)return uB-uA;
+    if(projected<0)return (w.contracts[b.id].wageK-w.contracts[a.id].wageK)||(years(s,b)-years(s,a));
+    return (w.contracts[b.id].wageK-rating(b)*1.3)-(w.contracts[a.id].wageK-rating(a)*1.3);
+   });
   t.listed=cands.slice(0,2).map(p=>p.id);
  }
 }
@@ -62,25 +85,26 @@ export function generateUserMarketOffers(s,windowKind='summer'){
    if(s.offers.some(o=>o.id===oid))continue;
    s.offers.push({
     id:oid,kind:'listed',window:windowKind,uid,buyerClub:st.clubId,fee:st.fee,
-    note:w.clubs[st.clubId].name+' 看中挂牌中的 '+p.name+'，愿以 '+(st.fee/10).toFixed(1)+' 万真金白银一口价求购（0 解约赔偿）。',
+    note:w.clubs[st.clubId].name+' 看中挂牌中的 '+p.name+'，愿以 '+(st.fee/10).toFixed(1)+' 万真金白银一口价求购（0 解约赔偿，入账可跨季卖人留存）。',
    });
   }
  }
 
- // 2. Giant poaching offers for top non-listed user players (max 2 per window!)
+ // 2. Giant poaching offers for top non-listed user players (wageUnhappy stars get top priority!)
  const existingPoach=s.offers.filter(o=>o.kind==='poach').length;
  if(existingPoach<2){
   const stars=roster(s,s.club)
    .filter(p=>!retiring(s,p)&&!(myT.listed||[]).includes(p.id)&&!s.offers.some(o=>o.uid===p.id))
-   .filter(p=>rating(p)>=72||(s.stats?.[p.id]?.goals||0)>=4||(s.stats?.[p.id]?.assists||0)>=4)
-   .sort((a,b)=>(rating(b)+(s.stats?.[b.id]?.goals||0)*1.5)-(rating(a)+(s.stats?.[a.id]?.goals||0)*1.5))
+   .filter(p=>w.contracts[p.id]?.wageUnhappy||rating(p)>=72||(s.stats?.[p.id]?.goals||0)>=4||(s.stats?.[p.id]?.assists||0)>=4)
+   .sort((a,b)=>((w.contracts[b.id]?.wageUnhappy?12:0)+rating(b)+(s.stats?.[b.id]?.goals||0)*1.5)-((w.contracts[a.id]?.wageUnhappy?12:0)+rating(a)+(s.stats?.[a.id]?.goals||0)*1.5))
    .slice(0,3);
 
   let added=existingPoach;
   for(const p of stars){
    if(added>=2)break;
+   const isUnhappy=Boolean(w.contracts[p.id]?.wageUnhappy);
    const buyers=w.clubs
-    .filter(c=>c.id!==s.club&&(c.target<=5||spendableCash(s,c.id)>=price(s,p)*1.2))
+    .filter(c=>c.id!==s.club&&(c.target<=5||spendableCash(s,c.id)>=price(s,p)*1.1))
     .sort((a,b)=>spendableCash(s,b.id)-spendableCash(s,a.id));
    for(const bClub of buyers){
     const outP=pickAiReplacement(s,bClub.id,p);
@@ -90,11 +114,11 @@ export function generateUserMarketOffers(s,windowKind='summer'){
     const bBuyout=buyoutCost(s,outP.id);
     const wageDelta=fairWage(s,p)-(w.contracts[outP.id]?.wageK||0);
     if(!canAffordWithWage(s,bClub.id,fee+bBuyout,wageDelta))continue;
-    if(rng()>0.68)continue;
+    if(!isUnhappy&&rng()>0.68)continue;
     const oid='off-poach-'+s.season+'-'+windowKind+'-'+p.id+'-'+bClub.id;
     s.offers.push({
      id:oid,kind:'poach',window:windowKind,uid:p.id,buyerClub:bClub.id,fee,
-     note:bClub.name+' 强势报价 '+(fee/10).toFixed(1)+' 万溢价挖角核心 '+p.name+'！拒绝豪门可能会令渴望争冠的球员心态波动。',
+     note:bClub.name+(isUnhappy?' 获悉 '+p.name+' 对当前薪档不满，趁机开出 ':' 强势报价 ')+(fee/10).toFixed(1)+' 万溢价挖角核心 '+p.name+'！成交进卖人留存，强留可能影响心态。',
     });
     note(s,'poach-mail-'+oid,'豪门重金挖角 · '+p.name,bClub.name+' 向我方核心 '+p.name+' 发来 '+(fee/10).toFixed(1)+' 万溢价转会报价！请前往「转会与俱乐部 → 引援市场」决定接受套现或强硬留人。',null,{uid:p.id});
     pushBuzz(s,{kind:'media',author:'绿茵夜话',tag:'挖角传闻',uid:p.id,club:bClub.id,text:'【转会热闻】'+bClub.name+'盯上了'+myT.name+'大将'+p.name+'，已送上 '+(fee/10).toFixed(1)+' 万重金报价！'});
@@ -112,7 +136,7 @@ export function generateUserMarketOffers(s,windowKind='summer'){
   });
   if(expiring.length){
    const names=expiring.slice(0,4).map(p=>p.name+'（'+rating(p)+'）').join('、');
-   note(s,'bosman-warn-'+s.season,'冬窗合同年预警 · 外队接触免签',names+' 的合同将于本季末到期，已有多支外队开始试探免签。请趁冬窗在「阵容与战术」为其一口价续约，或挂牌折价套现，避免季末人财两空。',null,{uid:expiring[0].id});
+   note(s,'bosman-warn-'+s.season,'冬窗合同年预警 · 外队接触免签',names+' 的合同将于本季末到期，已有多支外队开始试探免签。请趁冬窗在「阵容与战术」为其一口价续约，或挂牌折价套现进卖人留存，避免季末人财两空。',null,{uid:expiring[0].id});
   }
  }
  return s.offers;
@@ -124,7 +148,6 @@ export function runAiTransferWindow(s,windowKind='summer'){
  refreshAiListings(s);
  const rng=random(s,'ai-market/'+windowKind);
  const aiIds=w.clubs.map(t=>t.id).filter(id=>id!==s.club);
- // Sort buyers by spendable cash descending so giants & cash-rich clubs lead activity
  const buyers=aiIds.slice().sort((a,b)=>spendableCash(s,b)-spendableCash(s,a));
  const dealtPlayers=new Set();
  let clubToClubDeals=0;
@@ -135,10 +158,9 @@ export function runAiTransferWindow(s,windowKind='summer'){
  for(const buyerId of buyers){
   if(clubToClubDeals>=4)break;
   const buyer=ensureClubVault(s,buyerId);
-  if(spendableCash(s,buyerId)<1800)continue;
-  if(rng()>0.66)continue;
+  if(spendableCash(s,buyerId)<1600)continue;
+  if(rng()>0.68)continue;
 
-  // Identify buyer's weakest outfield slot
   const outP=roster(s,buyerId)
    .filter(p=>!isKeeper(p)&&w.contracts[p.id]?.since<s.season)
    .sort((a,b)=>(rating(a)+buyoutCost(s,a.id)/220)-(rating(b)+buyoutCost(s,b.id)/220))[0];
@@ -146,7 +168,6 @@ export function runAiTransferWindow(s,windowKind='summer'){
 
   const targetGroup=group(outP);
   const bBuyout=buyoutCost(s,outP.id);
-  // Scan other AI clubs for realistic upgrades
   const cands=[];
   for(const sellerId of aiIds){
    if(sellerId===buyerId)continue;
@@ -156,7 +177,6 @@ export function runAiTransferWindow(s,windowKind='summer'){
     const p=w.people[uid];
     if(!p||group(p)!==targetGroup||retiring(s,p))continue;
     if(rating(p)<rating(outP)+3)continue;
-    // Lower clubs rarely buy a giant's crown jewel unless listed
     const listed=seller.listed?.includes(uid);
     if(!listed&&isClubStar(s,sellerId,uid)&&buyer.target>seller.target+1)continue;
     const fee=calcTransferFee(s,p,buyerId);
@@ -170,9 +190,8 @@ export function runAiTransferWindow(s,windowKind='summer'){
   const pick=cands[0];
   const {p,sellerId,fee}=pick;
   const seller=ensureClubVault(s,sellerId);
-  const sellerFill=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>rating(y)-rating(x))[0]||scout(s,group(p));
+  const sellerFill=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>fairWage(s,x)-fairWage(s,y)||rating(y)-rating(x))[0]||scout(s,group(p));
 
-  // Execute 100% conserved club-to-club cash transfer!
   if(!transferClubCash(s,buyerId,sellerId,'引进 '+p.name+'（从'+seller.name+'）','转出 '+p.name+'（卖给'+buyer.name+'）',fee))continue;
   if(bBuyout>0)spendClubCash(s,buyerId,'buyout','解约赔偿 · '+outP.name,bBuyout);
 
@@ -181,7 +200,6 @@ export function runAiTransferWindow(s,windowKind='summer'){
   sign(s,sellerId,p.id,sellerFill,fairWage(s,sellerFill),2,sellerNum);
   seller.listed=(seller.listed||[]).filter(x=>x!==p.id);
 
-  // Buyer releases outP and registers p
   release(s,outP);
   sign(s,buyerId,outP.id,p,fairWage(s,p),3,buyerNum);
   buyer.listed=(buyer.listed||[]).filter(x=>x!==outP.id);
@@ -247,8 +265,11 @@ export function runAiTransferWindow(s,windowKind='summer'){
     .filter(({p})=>group(p)===group(outExp)&&!retiring({season:s.season+1},p)&&(w.contracts[p.id]?.until??s.season)<=s.season&&rating(p)>=rating(outExp)+3&&!s.preContracts.some(x=>x.id===p.id))
     .sort((a,b)=>rating(b.p)-rating(a.p))[0];
    if(!target)continue;
+   const targetWage=fairWage(s,target.p);
+   const wageDelta=targetWage-(w.contracts[outExp.id]?.wageK||0);
+   if(!canAffordWithWage(s,buyerId,0,wageDelta))continue;
    s.preContracts.push({
-    id:target.p.id,fromClub:target.fromClub,toClub:buyerId,outId:outExp.id,wageK:fairWage(s,target.p),season:s.season+1,
+    id:target.p.id,fromClub:target.fromClub,toClub:buyerId,outId:outExp.id,wageK:targetWage,season:s.season+1,
    });
    pushBuzz(s,{kind:'media',author:'足坛风向标',tag:'冬窗免签',uid:target.p.id,club:buyerId,text:'【免签预订】'+club(s,buyerId).name+'冬窗提前免签锁定'+club(s,target.fromClub).name+'合同年大将'+target.p.name+'，下季 0 转会费报到！'});
    if(Array.isArray(s.shortlist)&&s.shortlist.includes(target.p.id)){
@@ -258,15 +279,16 @@ export function runAiTransferWindow(s,windowKind='summer'){
   }
  }
 
- // Phase D: Cash-rich AI clubs invest real cash in upgrading their own backroom staff (mirrors user options!)
+ // Phase D: Cash-rich AI clubs invest in upgrading backroom staff (with exact 3-tier staff wage check!)
  if(windowKind==='summer'){
   for(const cid of aiIds){
    const t=ensureClubVault(s,cid);
-   if(spendableCash(s,cid)<2200)continue;
+   if(spendableCash(s,cid)<1800)continue;
    const lowStaff=(t.staff||[]).map(m=>w.people[m.id]||m).filter(m=>m&&m.level<9).sort((a,b)=>a.level-b.level)[0];
    if(!lowStaff)continue;
    const cost=450+lowStaff.level*75;
-   if(!canAffordWithWage(s,cid,cost,6))continue;
+   const wageDelta=staffWeeklyWage({level:lowStaff.level+1})-staffWeeklyWage(lowStaff);
+   if(!canAffordWithWage(s,cid,cost,wageDelta))continue;
    if(spendClubCash(s,cid,'staff_ops','职员深造进修 · '+lowStaff.name,cost).ok){
     lowStaff.level=Math.min(10,lowStaff.level+1);
     lowStaff.fame=(lowStaff.fame||30)+4;

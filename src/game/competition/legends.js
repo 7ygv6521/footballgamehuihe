@@ -631,11 +631,9 @@ export function settleSeasonHonours(s,rows,cupChamp){
   memory(s,x.uid,'入选第 '+s.season+' 赛季足坛最佳阵容（'+x.detail+'）');
  }
  for(const t of w.clubs){
-  if(xiCount[t.id]>=2)t.fanHeat=clamp((t.fanHeat??60)+1,25,100);
+  if(xiCount[t.id]>=2)t.fanHeat=clamp((t.fanHeat??60)+1,28,98);
   const honorsN=(clubAwardCount[t.id]||0)+(xiCount[t.id]||0);
-  if(honorsN>0){
-   creditClubCash(s,t.id,'prize','年度大奖与最佳阵容商业分红（'+honorsN+' 项）',honorsN*350);
-  }
+  t.seasonHonorsCount=honorsN;
  }
 
  // Unlimited total prestige growth + 3-season loyalty award (seasonal usable allowance caps at 10.0)

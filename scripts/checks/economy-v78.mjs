@@ -137,33 +137,30 @@ const baseView = () => ({
   assert.equal(canAffordWithWage(s, s.club, spend0 + 50, 0), false, 'overspending beyond spendableCash must be blocked');
   assert.equal(canAffordWithWage(s, s.club, Math.max(0, spend0 - 10), 0), true, 'within spendableCash must be allowed');
 
-  // Play Round 1 and verify real broadcast + wage_player + wage_staff ledger entries
+  // Play Round 1 and verify real base_pool/mid_pool + wage_player + wage_staff ledger entries
   playOneWeek(s, rand);
   const me = club(s);
   const summary = summarizeLedger(me);
-  assert(summary.totalIn > 0, 'club should have recorded real income (sponsor/broadcast/gate)');
+  assert(summary.totalIn > 0, 'club should have recorded real income (base_pool/mid_pool)');
   assert(summary.totalOut > 0, 'club should have recorded real expenses (player/staff wages)');
-  assert(me.ledger.some(e => e.cat === 'broadcast' && e.amount === BASE_BROADCAST_PER_ROUND), 'broadcast income must equal BASE_BROADCAST_PER_ROUND');
+  assert(me.ledger.some(e => e.cat === 'base_pool' && e.amount > 0), 'fixed base_pool income must be recorded');
   assert(me.ledger.some(e => e.cat === 'wage_player' && e.amount < 0), 'player wages must be deducted');
   assert(me.ledger.some(e => e.cat === 'wage_staff' && e.amount < 0), 'staff wages must be deducted');
   assert(staffWeeklyWages(s, s.club) > 0, 'staff weekly wages must be positive');
   assert(playerWeeklyWages(s, s.club) > 0, 'player weekly wages must be positive');
 
-  // Finish season 1 and verify exact cash carryover into season 2 (no thin-air reset!)
+  // Finish season 1 and verify V7.9 fiscal closeout into season 2 (opCash clears, salesCash carries up to 25,000)
   finishSeason(s, rand);
-  const endCashByClub = s.world.clubs.map(t => t.cash);
+  const endSalesByClub = s.world.clubs.map(t => Math.min(25000, t.salesCash || 0));
   const s2 = createSeason(s.club, seeded(20260782), s);
   for (let c = 0; c < 10; c++) {
     const t2 = s2.world.clubs[c];
     const ledgerDelta = (t2.ledger || []).reduce((sum, row) => sum + (row.amount || 0), 0);
-    assert.equal(
-      endCashByClub[c] + ledgerDelta,
-      t2.cash,
-      `club ${c} cash conservation failed across season boundary: end=${endCashByClub[c]}, delta=${ledgerDelta}, cash=${t2.cash}`
-    );
+    assert.equal(t2.lastFiscalClose?.keptSales, endSalesByClub[c], `club ${c} fiscal closeout keptSales mismatch`);
+    assert.equal(endSalesByClub[c] + ledgerDelta, t2.cash, `club ${c} double-entry conservation failed: keptSales=${endSalesByClub[c]} + delta=${ledgerDelta} !== cash=${t2.cash}`);
     assert.equal(t2.boardInjectUsed, 0, 'boardInjectUsed resets cleanly each season');
   }
-  console.log('TEST 1 OK: Unified cash vault, ledger accounting & exact cross-season carryover');
+  console.log('TEST 1 OK: Unified two-bucket vault, fixed-pool ledger accounting & fiscal closeout');
 }
 
 // =========================================================================
@@ -249,18 +246,18 @@ const baseView = () => ({
     sellerObj.listed = sellerObj.listed.filter(x => x !== target.id);
   }
 
-  // Verify warm affinity (+2 bond -> 84% baseWage) discounts player wage & boosts willingness score
+  // Verify warm affinity (+2 bond -> 1 tier lower within 3 fixed tiers if above Tier 3) discounts wage or boosts willingness
   const origBond = bond(s, target.id, s.world.managerId);
   const neutralW = evalPlayerWillingness(s, target, s.club, 0);
   setBond(s, target.id, s.world.managerId, 88);
   const warmW = evalPlayerWillingness(s, target, s.club, 0);
-  assert(warmW.baseWage < neutralW.baseWage, `warm bond (+2) should discount baseWage (${warmW.baseWage} < ${neutralW.baseWage})`);
+  assert(warmW.baseWage <= neutralW.baseWage, `warm bond (+2) must not raise baseWage (${warmW.baseWage} <= ${neutralW.baseWage})`);
   assert(warmW.score > neutralW.score, 'warm bond should boost willingness score');
 
-  // Verify grudge (-2 / bond <= 18) blocks player willingness even at +25% wage
+  // Verify grudge (-2 / bond <= 18) blocks player willingness even with cross-tier bump
   setBond(s, target.id, s.world.managerId, 10);
-  const grudgeW = evalPlayerWillingness(s, target, s.club, 25);
-  assert.equal(grudgeW.status, 'refuse', 'deep grudge (-2) must block signing even at +25% wage');
+  const grudgeW = evalPlayerWillingness(s, target, s.club, 1);
+  assert.equal(grudgeW.status, 'refuse', 'deep grudge (-2) must block signing even with cross-tier bump');
 
   // Restore original bond and execute one-price instant transfer
   setBond(s, target.id, s.world.managerId, origBond);
@@ -448,13 +445,13 @@ const baseView = () => ({
   drainDialogs(s);
   const view = baseView();
 
-  const homeHtml = office(s, 'home', s.world.clubs[s.club].shirts[0], view);
-  assert(homeHtml.includes('可自由支配') && homeHtml.includes('金库'), 'home header must display real vault & spendableCash');
+  const homeHtml = office(s, 'home', 1, s.world.clubs[s.club].shirts[0], view);
+  assert(homeHtml.includes('可自由支配') && homeHtml.includes('日常') && homeHtml.includes('留存'), 'home header must display two-bucket vault & spendableCash');
   assert(!homeHtml.includes('NaN') && !homeHtml.includes('undefined'), 'home HTML must contain no NaN/undefined');
 
   const boardHtml = board(s);
   assert(boardHtml.includes('id="inject-points"'), 'boardroom must contain shareholder injection prestige slider');
-  assert(boardHtml.includes('股东年度注资申请') && boardHtml.includes('本季真实财务收支账本'), 'boardroom must render vault & ledger');
+  assert(boardHtml.includes('股东本季威望加拨') && boardHtml.includes('本季真实财务收支账本'), 'boardroom must render fixed pool, injection & ledger');
   assert(!boardHtml.includes('NaN') && !boardHtml.includes('undefined'), 'board HTML must contain no NaN/undefined');
 
   const marketHtml = marketView(s, view);
@@ -464,7 +461,7 @@ const baseView = () => ({
   const rivalUid = s.world.clubs[0].shirts.find(uid => !isKeeper(s.world.people[uid]));
   const outUid = s.world.clubs[s.club].shirts.find(uid => !isKeeper(s.world.people[uid]));
   const modalHtml = petition(s, 'buy', rivalUid, outUid, 0);
-  assert(modalHtml.includes('id="wage-boost"'), 'transfer modal must offer wage boost selector');
+  assert(modalHtml.includes('三档死薪'), 'transfer modal must render 3-tier fixed wage header');
   assert(!modalHtml.includes('type="range"'), 'transfer modal must NOT contain prestige slider');
   assert(!modalHtml.includes('NaN') && !modalHtml.includes('undefined'), 'modal HTML must contain no NaN/undefined');
 
@@ -472,7 +469,7 @@ const baseView = () => ({
   assert(!deskHtml.includes('NaN') && !deskHtml.includes('undefined'), 'desk HTML must contain no NaN/undefined');
 
   const staffHtml = staffPoolModal(s, 0);
-  assert(staffHtml.includes('周薪') && !staffHtml.includes('NaN'), 'staffPoolModal must render weekly wages cleanly');
+  assert(staffHtml.includes('/轮') && !staffHtml.includes('NaN'), 'staffPoolModal must render 3-tier wages cleanly');
 
   // Legacy V7.7 save migration test (strip V7.8 vault/offers/preContracts fields)
   const raw = JSON.parse(JSON.stringify(s));

@@ -8,7 +8,10 @@ import {pushBuzz} from './jianghu.js';
 import {pruneShortlist,calcOffseasonDecline} from './progression.js';
 import {applySeasonPreContracts} from './deals.js';
 import {openTransferWindow} from './market-ai.js';
-import {syncClubEconomyFields} from './economy.js';
+import {
+ syncClubEconomyFields,clubBasePoolFixed,computeMidPoolWeights,allocateMidPool,
+ LEAGUE_MID_POOL,creditOpeningPoolAdvance,contractTier,
+} from './economy.js';
 const YOUTH_GROUPS=[0,1,2,2,3];
 export function populateYouth(s){
  const w=s.world;
@@ -17,7 +20,7 @@ export function populateYouth(s){
   for(const g of YOUTH_GROUPS){
    const p=scout(s,g,'youth');
    p.originYouthClub=t.id;
-   w.contracts[p.id]={club:null,youthClub:t.id,job:'player',wageK:0,until:s.season};
+   w.contracts[p.id]={club:null,youthClub:t.id,job:'player',wageK:0,tier:3,until:s.season,signedSeason:s.season};
    t.youth.push(p.id);
   }
  }
@@ -35,25 +38,66 @@ export function beginCareer(s,previous){
  const w=s.world;
  s.career63=true;w.free??=[];w.bonds??={};w.changes??=[];w.sequence??=0;w.alumni??={};w.parallel??=true;
  s.requests=[];s.arcs=[];s.news=[];s.points=s.allowance=Math.min(100,s.manager.prestige);
- // 1. Setup all 10 clubs first (carry over real cash vaults, refresh board injection caps)
+ // 0. On Season 1, snap all 180 initial players to widened 3-tier fixed wages (15 / 7 / 2 万) BEFORE pool setup
+ if(!previous){
+  for(const t of w.clubs){
+   const team=roster(s,t.id);
+   for(const [i,p] of team.entries())initPlayer(s,p,t.id,i+1);
+  }
+ }
+ // 1. Setup all 10 clubs (Season 2+ runs fiscal-year closeout: opCash->0, salesCash<=2,500w)
  for(const t of w.clubs)setup(s,t);
- // 2. Execute last season's winter Bosman pre-contracts BEFORE checking contract expiry draft holes!
+ // 2. Assign FIXED 16,000w Base Pool + FIXED 12,000w Mid Pool (exact sum 28,000w, zero inflation!)
+ const hasPrevMid=previous&&w.clubs.every(t=>Number.isInteger(t.nextMidPool)&&t.nextMidPool>=4800&&t.nextMidPool<=21600)&&w.clubs.reduce((a,t)=>a+t.nextMidPool,0)===LEAGUE_MID_POOL;
+ const midAllocs=hasPrevMid?w.clubs.map(t=>t.nextMidPool):allocateMidPool(computeMidPoolWeights(s));
+ for(const t of w.clubs){
+  t.basePool=clubBasePoolFixed(t);
+  t.midPool=midAllocs[t.id];
+  delete t.nextMidPool;
+  t.basePaid=0;
+  t.midPaid=0;
+  // Credit 40% opening liquidity tranche from each club's own fixed pool (0 thin-air money)
+  creditOpeningPoolAdvance(s,t.id,40);
+ }
+ // 3. Execute last season's winter Bosman pre-contracts BEFORE checking contract expiry draft holes!
  if(previous)applySeasonPreContracts(s,previous);
  const holes=[];
  for(const t of w.clubs){
   const c=t.id,missing=[];holes.push(missing);
   const team=roster(s,c);
+  // Track projected annual payroll so AI clubs naturally let unaffordable expiring stars walk into free/draft!
+  const clubCap=Math.round(((t.basePool||16000)+(t.midPool||12000)+(t.salesCash||0)*0.4)*0.94);
+  let projAnnualPay=(t.staff||[]).reduce((sum,m)=>sum+((m.level>=7?50:m.level>=4?25:10)*18),0);
+  if(previous){
+   for(const p of team){
+    const a=w.contracts[p.id];
+    if(a&&a.until>=s.season&&!a.leaveAtEnd&&!retiring(s,p))projAnnualPay+=(a.wageK||0)*18;
+   }
+  }
   for(const [i,p] of team.entries()){
    const a=w.contracts[p.id];
    if(!previous){
-    initPlayer(s,p,c,i+1);
     if(i>=16)missing.push({out:p.id,keeper:isKeeper(p),num:shirtOf(s,c,p.id)});
     continue;
    }
    const rng=random(s,'contract/'+p.id);
-   const out=a.leaveAtEnd===true||retiring(s,p)||a.until<s.season&&rng()>stay(s,p,c).chance;
+   let out=a.leaveAtEnd===true||retiring(s,p)||a.until<s.season&&rng()>stay(s,p,c).chance;
+   if(!out&&a.until<s.season){
+    const nextW=fairWage(s,p);
+    // Fiscal discipline: AI clubs refuse to renew an expiring player if it pushes payroll over fixed pool capacity
+    if(c!==s.club&&nextW>20&&projAnnualPay+nextW*18>clubCap){
+     out=true;
+    }else{
+     a.until=s.season+1;
+     a.wageK=nextW;
+     a.tier=contractTier(nextW);
+     a.signedSeason=s.season;
+     delete a.wageUnhappy;delete a.wagePactSeason;
+     projAnnualPay+=nextW*18;
+     memory(s,p.id,'与'+t.name+'续约两年');
+    }
+   }
    if(out){missing.push({out:p.id,keeper:isKeeper(p),num:shirtOf(s,c,p.id)});continue}
-   if(a.until<s.season){a.until=s.season+1;a.wageK=fairWage(s,p);memory(s,p.id,'与'+t.name+'续约两年')}
    if(p.lc){
     if(p.lc.shieldYear!=null&&p.lc.shieldYear<s.season)delete p.lc.shieldYear;
     if(p.lc.halfShieldYear!=null&&p.lc.halfShieldYear<s.season)delete p.lc.halfShieldYear;
@@ -82,7 +126,7 @@ export function beginCareer(s,previous){
   entrants=prevYouth;
   for(const uid of entrants){
    const a=w.contracts[uid],p=w.people[uid];
-   if(a){a.club=null;delete a.youthClub;a.wageK=22;a.until=s.season}
+   if(a){a.club=null;delete a.youthClub;a.wageK=20;a.tier=3;a.until=s.season}
    const st=previous.stats?.[uid];
    if(p&&st?.games){
     const clubs=Object.keys(st.teams||{}).map(Number);
@@ -117,7 +161,7 @@ function register(s,id,extra=false){
  const reason=wasRetiring?'退役':'合约结束';
  const oldNum=shirtOf(s,c,old.id);
  memory(s,old.id,t.name+' · '+reason);release(s,old,wasRetiring);
- const num=sign(s,c,old.id,p,extra?fairWage(s,p):22,3,oldNum);p.draftYear=extra?null:s.season;
+ const num=sign(s,c,old.id,p,extra?fairWage(s,p):20,3,oldNum);p.draftYear=extra?null:s.season;
  if(wasRetiring)transitionRetiringPlayer(s,old,c);
  if(c===s.club)onPlayerSigned(s,id);
  d.pool=d.pool.filter(k=>k!==id);d.picks.push({id,c,n:num,round,out:old.id,keeper,extra});
