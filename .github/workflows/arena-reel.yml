@@ -1,10 +1,11 @@
 name: 3D match reel
 on:
   push:
-    branches: ['demo/arena-season-qa']
+    branches: ['demo/continuous-pitch']
     paths: ['.github/workflows/arena-reel.yml']
 permissions:
   contents: write
+  actions: read
 jobs:
   studio:
     runs-on: ubuntu-latest
@@ -20,6 +21,12 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-match
+          run-id: 52264913015
+          github-token: ${{ github.token }}
+          path: dist/arena-live
       - name: Use the 16 independently regenerated engine records, rebuilding if missing
         run: |
           set -euo pipefail
@@ -42,7 +49,12 @@ jobs:
           node broadcast/fonts.mjs
           cp broadcast/index.html dist/arena/
           node_modules/.bin/esbuild broadcast/main.js --bundle --format=esm --outfile=dist/arena/game.js --minify
+          cp broadcast/live.html dist/arena-live/index.html
+          cp dist/arena/{*.woff2,font.css,OFL.txt} dist/arena-live/
+          node_modules/.bin/esbuild broadcast/live.js --bundle --format=esm --outfile=dist/arena-live/live.js --minify
+          du -h dist/arena-live/{live.js,match.json}
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
+          node broadcast/check-live.mjs
           node broadcast/check.mjs
       - name: Store isolated review files
         if: always()
@@ -61,14 +73,17 @@ jobs:
           echo BASE $(git rev-parse origin/gh-pages)
           site="$RUNNER_TEMP/site"
           git worktree add --detach "$site" origin/gh-pages
-          dir=arena-3d-matchday
-          git -C "$site" sparse-checkout add "$dir"
-          mkdir -p "$site/$dir"
+          dir=arena-continuous
+          git -C "$site" sparse-checkout add "$dir" arena-live
+          mkdir -p "$site/$dir" "$site/arena-live"
+          cp -r dist/arena-live/. "$site/arena-live/"
           cp -r dist/arena/. "$site/$dir/"
           cp broadcast/fixture-*.json "$site/$dir/"
-          git -C "$site" add -f --sparse -- "$dir"
+          git -C "$site" add -f --sparse -- "$dir" arena-live
           git -C "$site" commit -m 'Add isolated real-time 3D match broadcast with replay'
           git -C "$site" push origin HEAD:refs/heads/build/reel-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
 
 # Verify regenerated recordings, goal-line deflections and camera labels
+
+# renderfirst
