@@ -10,6 +10,18 @@ export function audit(c,full){
  let last=null,prior=null;
  for(const e of c.events){
   const a=e.a,ids=e.ids;
+  if(e.outFlight){
+   count(e.run?'throughPush':'throughAir');
+   const t=e.stop,h=.001;
+   const p=c.sample(t-h).ball,q=c.sample(t).ball,r=c.sample(t+h).ball;
+   const j=Math.hypot(...p.map((v,k)=>(v+r[k]-2*q[k])/h));
+   high('maxFreeImpulse',j);if(j>.1)issue('freeImpulse',e,j);
+  }
+  if(e.setDrift!=null){
+    count("stillStart");high("maxPlantGap",e.setDrift);
+    if(e.setDrift>.12)issue("plantGap",e,e.setDrift);
+    if(length(e.nodes[0].point,e.nodes[1].point)>.00001)issue('falseStart',e);
+  }
   if(e.goal&&!(Math.abs(e.nodes.find(n=>Math.abs(n.time-e.stop)<.00001)?.point[0]-e.xg)<.06))issue('badNet',e,a.outcome);
   if(a.outcome==='blocked'&&!e.touches.some(t=>t.id===a.first&&['block','chest'].includes(t.kind)))issue('noBlock',e);
   if(['aerial_defended','aerial_redirected'].includes(a.outcome)&&!e.touches.some(t=>t.id===a.aerialWinner&&['head','chest'].includes(t.kind)))issue('noRedirect',e);
