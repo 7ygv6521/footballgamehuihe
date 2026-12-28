@@ -4,7 +4,7 @@ on:
     branches: ['demo/v6-realtime']
     paths: ['.github/workflows/six-stage.yml']
 permissions:
-  contents: write
+  contents: read
   actions: read
 jobs:
   studio:
@@ -31,38 +31,5 @@ jobs:
           node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
           node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
-          node six/check3d.mjs &
-          sim=$!
-          QUICK=1 node six/browser.mjs
-          wait $sim
-      - name: Store isolated review files
-        if: always()
-        run: |
-          if ! test -d qa; then exit 0; fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
-          review="$RUNNER_TEMP/snapshots"
-          git worktree add --detach "$review" origin/gh-pages
-          git -C "$review" sparse-checkout add qa
-          cp -r qa "$review/"
-          git -C "$review" add -f --sparse qa
-          git -C "$review" commit -m 'Only browser screenshots for review'
-          git -C "$review" push origin HEAD:refs/heads/review/six-$GITHUB_SHA
-          echo QA $(git -C "$review" rev-parse HEAD)
-      - name: Preserve site and add isolated demo path
-        run: |
-          set -euo pipefail
-          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
-          echo BASE $(git rev-parse origin/gh-pages)
-          site="$RUNNER_TEMP/site"
-          git worktree add --detach "$site" origin/gh-pages
-          dir=arena-v6
-          git -C "$site" sparse-checkout add "$dir"
-          mkdir -p "$site/$dir"
-          cp -r dist/arena-live/. "$site/$dir/"
-          git -C "$site" add -f --sparse -- "$dir"
-          git -C "$site" commit -m 'Add isolated arena-v6 with the independent match engine'
-          git -C "$site" push origin HEAD:refs/heads/build/six-$GITHUB_SHA
-          echo STAGE $(git -C "$site" rev-parse HEAD)
-# studioA
+          node six/check3d.mjs
+# motionB

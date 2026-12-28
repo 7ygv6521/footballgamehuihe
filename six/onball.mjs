@@ -153,14 +153,22 @@ export function control(w,p){
    if(r<.77&&len(b.vx,b.vz)>2.7&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
     b.vx*=.22;b.vz*=.22;note(w,'cushion',p)
    }
-   target(p,b.x+b.vx*.58,b.z+b.vz*.58,8.7,'windup');
-   if(w.t>=p.pending.at){
+   // Set the support foot behind the moving ball. If the runner
+   // overruns it, brake, turn and step back into range before striking.
+   const range=Math.max(.1,gap(b,a)),fx=(a.x-b.x)/range,fz=(a.z-b.z)/range;
+   const forward=(b.x-p.x)*fx+(b.z-p.z)*fz;
+   const side=(b.x-p.x)*fz-(b.z-p.z)*fx;
+   const close=r<1.02;
+   const lead=close?.16:.36;
+   target(p,b.x+b.vx*lead-.45*fx,b.z+b.vz*lead-.45*fz,close?4.2:8.7,'windup');
+   const aligned=forward>.16&&Math.abs(side)<.54&&Math.abs(wrap(Math.atan2(fx,fz)-p.yaw))<.85;
+   if(w.t>=p.pending.at&&aligned){
     if(p.pending.type==='pass'&&p.i&&w.t-p.since<2.7&&!stepClear(w,p,p.pending)){
       const f=nearest(w,1-p.s,p)[0];
       p.idea={type:'shield',x:p.x+(p.x-f.x)*1.6,z:p.z+(p.z-f.z)*1.6,pace:2.85};
       p.pending=null;p.next=w.t+.24;p.faceUntil=0;
     }else release(w,p,p.pending)
-   }
+   }else if(w.t>p.pending.at+.32&&!aligned){p.pending=null;p.next=w.t;p.idea=null}
  }else if(a){
    const v=a.pace||4;
    if(r>.9)target(p,b.x+b.vx*.58,b.z+b.vz*.58,8.9,'pursue');

@@ -15,12 +15,12 @@ for(let n=0;n<16;n++){
  for(let i=0;i<rec.count;i++){
   if(i&&rec.info[i*5]===rec.info[i*5-5]){
    const l=i*4,a=rec.balls;
-   assert(Math.hypot(a[l]-a[l-4],a[l+1]-a[l-3],a[l+2]-a[l-2])<.86);
+   assert(Math.hypot(a[l]-a[l-4],a[l+1]-a[l-3],a[l+2]-a[l-2])<.86,'teleport '+seed+' '+a[l+3]+' '+a.slice(l-4,l+4));
   }
  }
  for(let i=0;i<50;i++){
   const t=c.duration*(i+.5)/50,one=c.sample(t);c.sample(t*.35);
-  assert.deepEqual(c.sample(t),one);seeks++;
+  assert.deepEqual(c.sample(t),one);assert.ok(Math.abs(one.seconds-t)<9);seeks++;
   for(const p of Object.values(one.p))assert(Number.isFinite(p.x+p.z+p.yaw+p.phase+p.energy+p.speed))
  }
  for(const e of c.events){

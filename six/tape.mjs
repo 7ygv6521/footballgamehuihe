@@ -114,13 +114,13 @@ export function createTape(rec){
     if(e.type==='pass'&&e.restart==='throw'){
       p.throwing=ease((dt+.79)/.36)*(1-ease(dt/.36));continue
     }
-    if(e.type==='save'||e.type==='catch'){
+    if(e.type==='save'||e.type==='catch'||e.type==='dive'){
      const side=turn(e.dx,e.dz,M[(e.frame*P+k)*S+2]/10000-Math.PI);
      const amount=clamp((Math.abs(side.x)-.33)*1.07+(e.y<.55?.47:0));
      p.diveSign=Math.sign(side.x)||1;
      p.dive=ease((dt+.29)/.34)*(1-ease((dt-.34)/.51))*amount;
      p.recovery=ease((dt-.22)/.53);
-     if(!p.hold){
+     if(!p.hold&&e.type!=='dive'){
       p.punch=ease((dt+.28)/.25)*(1-ease((dt-.02)/.26));
       p.saveX=side.x;p.saveY=e.y;p.saveZ=side.z
      }
@@ -139,7 +139,7 @@ export function createTape(rec){
    }
   }
   if(!ps[focus])focus=Object.keys(ps).map(Number)[0];
-  return {time:t,poseTime:t,p:ps,ball,focus,own,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4]+h*(B[j*4]-B[i*4])}
+  return {time:t,poseTime:t,p:ps,ball,focus,own,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
  }
  return {ids,seed,names,duration,events,ballAt,cutBetween,sample,markers,goals,cuts,half,stats:rec.stats,score:rec.score}
 }

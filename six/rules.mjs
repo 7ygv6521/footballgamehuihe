@@ -52,7 +52,13 @@ function outside(w,x,z,y){
  if(width<3.66-R&&h<2.44-R&&w.flight?.hit?.restart!=='throw'&&!(w.flight?.hit?.restart&&last!==s)){
    const id=w.last?.s===s?w.last:w.attacker?.s===s?w.attacker:null;
    w.score[s]++;note(w,'goal',id,{team:s,ownGoal:w.last?.s!==s,score:[...w.score]});
-   stop(w,'kickoff',1-s,52.5,34,3.15);w.celebrate=w.t;return true
+   stop(w,'kickoff',1-s,52.5,34,3.15);w.celebrate=w.t;
+   if(id&&w.last.s===s){
+    const to=pos(w,s,99,id.z>34?58:10);target(id,to.x,to.z,5.8,'celebrate');
+    for(const q of w.teams[s])if(q!==id&&!q.out&&q.i&&gap(q,id)<26)
+      target(q,to.x+(q.i%3-1)*1.8,to.z+(q.z>34?-3:3),5.3,'celebrate')
+   }
+   return true
  }
  if(width<3.84&&h<2.59&&(Math.abs(width-3.66)<.16||width<3.66&&Math.abs(h-2.44)<.16)){
    b.x=clamp(b.x,.01,104.99);b.vx*=-.69;b.vz*=.83;b.vy*=.82;
@@ -68,6 +74,7 @@ function keepers(w){
   const g=squad.find(p=>!p.out&&!p.i);if(!g||g===w.own||w.t<g.lock||w.t<g.next)continue;
   const b=w.ball,s=g.s,d=dir(w,s),x=depth(w,s,b.x),dist=gap(g,b);
   read(w,g,x<30?.11:.25);
+  if(x<31){g.face=Math.atan2(b.x-g.x,b.z-g.z);g.faceUntil=w.t+.26}
   let to=pos(w,s,clamp(x*.155,1.45,12),34+clamp((b.z-34)*Math.min(.21,5/Math.max(8,x)),-4.2,4.2));
   let job='keeper';
   if(!w.own&&w.flight?.to===g.id){
@@ -101,7 +108,10 @@ function keeperTouch(w){
     g.testShot=w.flight;
     g.missed=w.rand()>clamp(.82+.044*g.keep-.25*dist-.017*Math.max(0,v-16),.16,.96)
   }
-  if(shot&&g.testShot===w.flight&&g.missed&&dist>.59)continue;
+  if(shot&&g.testShot===w.flight&&g.missed&&dist>.59){
+   if(g.didDive!==w.flight){g.didDive=w.flight;note(w,'dive',g,{dist,dx:b.x-g.x,dz:b.z-g.z})}
+   continue
+  }
   const take=dist<.788&&b.y<1.95&&(!shot||w.rand()<.48);
   note(w,take?'catch':'save',g,{dist,shot,dx:b.x-g.x,dz:b.z-g.z});
   if(take){
@@ -222,7 +232,7 @@ export function tick(w){
    }else{b.vx*=.87;b.vz*=.87}
    if(w.t>=w.resume.at)setup(w,w.resume)
   }else{
-   if(w.resume.kind==='throw')w.ball.y=1.5+.65*clamp((w.t-w.cut)/.48);
+   if(w.resume.kind==='throw')w.ball.y=R+(2.15-R)*clamp((w.t-w.cut)/.55);
    if(w.t>=w.resume.at)restart(w)
   }
  }
