@@ -2757,6 +2757,10 @@ function prepareEventMotionStage6(e){
  if(continuousPitch&&e.type==='scramble')planShape(e,teams,v45Movement,v45Performance,cellOf);
  v410PlanTeamMovement(e);
  if(e.motion.owner||e.result.outcome==='goal'||e.result.outcome==='aerial_pending'||e.rules?.verdict)return;
+ // A poked ball has its own flight and collection below. A provisional
+ // pickup here would settle every runner to a grid square, truncating
+ // their routes even after that provisional owner is discarded.
+ if(continuousPitch&&e.v437TackleResult?.branch==='rebound')return;
  if(continuousPitch)followLanding(e,{movement:v45Movement,pointAt:v45PointAt});
  // Whole-cell ownership starts only when the actual moved ball has settled.
  const tail=e.v4UncontactedIncoming?.duration??(e.ballAfter||[]).reduce((n,leg)=>n+leg.duration,0);
@@ -4311,7 +4315,8 @@ function v437BakeCollection(e,owner,point,at){
   e.trace.possessionEpoch={fromSide:e.motion.initialCarrier?.side??null,toSide:owner.side,owner:nameOf(owner),controlAt:at,changed:e.motion.initialCarrier?.side!==owner.side,decisionAfterControl:true};
   if(e.trace.teamMovement){e.trace.teamMovement.postContactSide=owner.side;e.trace.teamMovement.postContactBall={...point};}
  }
- const root=liveReception&&!e.gridPickup?v434ReactionRoot(e,owner,at):{...playerPoint(owner)};
+ const root=continuousPitch&&e.v437Rebound?.owner===owner?e.v437Rebound.root:
+   liveReception&&!e.gridPickup?v434ReactionRoot(e,owner,at):{...playerPoint(owner)};
  let collection=(liveReception&&collectionAtTouch(e,owner,point))||v437CollectRoot(owner,root,point),collectionPath=null;
  if(arrival){
   const a=arrival.anchor||arrival.from||root;
@@ -4395,12 +4400,25 @@ function prepareEventMotionStage15(e){
  if(e.rules?.verdict)return;
  if(t?.branch==='rebound'){
   e.gridPickup=null;e.motion.owner=null;e.v46OriginalOwner=null;e.motion.recoveryDribble=null;e.v423LooseHold=null;e.v422KeeperHold=null;e.trace.gridControl=null;
-  const owner=continuousPitch?teams.flat().filter(p=>pitchDistance(playerPoint(p),t.landing)<=.9)
-    .sort((a,b)=>pitchDistance(playerPoint(a),t.landing)-pitchDistance(playerPoint(b),t.landing))[0]||null:
-    teams.flat().find(p=>v46CellEqual(playerPoint(p),t.landing))||null;
+  let owner=continuousPitch?null:teams.flat().find(p=>v46CellEqual(playerPoint(p),t.landing))||null;
   const route=buildBallRoute({...t.point,z:0},{...t.landing,z:0},{kind:'ground',speed:18});
   e.v437Rebound={route,at:e.impactTime,end:e.impactTime+route.duration,owner};e.ballAfter=[route];e.result.landing={...t.landing};e.end={...t.landing};
   e.duration=Math.max(e.duration,e.v437Rebound.end+.12);e.timeline.total=e.duration;
+  if(continuousPitch){
+   // Sample before contact using the same motion as the collection adapter.
+   // A destination the defender will reach later grants no possession.
+   const at=Math.max(0,e.v437Rebound.end-.0001);
+   let closest=Infinity;
+   for(const p of teams.flat()){
+    const root=samplePlayerMotionStage16(e,p,at).point;
+    const gap=pitchDistance(root,t.landing);
+    if(gap>.9||gap>=closest)continue;
+    closest=gap;owner=p;e.v437Rebound.root={...root};
+   }
+   e.v437Rebound.owner=owner;
+   (e.pitchProbes??={}).rebound=1;
+   if(owner)e.pitchProbes.reboundControlled=1;
+  }
   e.trace.tackleOutcome.landingOwner=owner?nameOf(owner):null;e.trace.tackleOutcome.loose=!owner;e.trace.tackleOutcome.flightStart=e.impactTime;e.trace.tackleOutcome.flightEnd=e.v437Rebound.end;
   e.trace.possessionEpoch=owner?{fromSide:e.contact.carrier.side,toSide:owner.side,owner:nameOf(owner),controlAt:e.v437Rebound.end,changed:owner.side!==e.contact.carrier.side,decisionAfterControl:true}:null;
   if(owner){e.result.outcome=e.type==='carry'?'tackled':'won';e.result.turnoverPlayer=owner;e.result.winner=owner;e.motion.owner=owner;e.v46OriginalOwner=owner;e.trace.teamMovement.postContactSide=owner.side;e.trace.teamMovement.postContactBall={...t.landing};e.trace.ownershipTaskHistory={cancelledAt:e.v437Rebound.end,oldPhase:e.contact.carrier.side,newPhase:owner.side,decisionDeferredUntilNextActionSlot:true,noSecondAssignment:true};v437BakeCollection(e,owner,t.landing,e.v437Rebound.end);}else e.v437Uncontrolled={point:{...t.landing,z:0},at:e.v437Rebound.end};
