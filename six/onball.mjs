@@ -95,7 +95,7 @@ function value(w,p){
    for(const f of opposing)if(!f.out&&f.i){
     const [t,h]=aimLine(p,goal,f);if(t>0&&t<1)congestion+=Math.max(0,1-h/1.55);
    }
-   const score=15.8-.55*range-.35*u-3.6*congestion-4*Math.max(0,u/Math.max(1,g)-.75)
+   const score=16.36-.54*range-.35*u-3.6*congestion-4*Math.max(0,u/Math.max(1,g)-.75)
      +.58*p.pref.xFinish+.28*(p.shoot-5);
    offer('shot',goal.x,34+(w.teams[1-p.s][0].z>34?-1:1)*2.5,score)
  }
@@ -151,7 +151,8 @@ export function control(w,p){
  if(p.pending){
    p.faceUntil=w.t+.1;p.face=Math.atan2(a.x-p.x,a.z-p.z);
    if(r<.77&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
-    b.vx*=.22;b.vz*=.22;p.lastContact=w.t;note(w,'cushion',p)
+    const keep=w.t-p.since<.35?.61:.4;
+    b.vx*=keep;b.vz*=keep;p.lastContact=w.t;note(w,'cushion',p)
    }
    // Set the support foot behind the moving ball. If the runner
    // overruns it, brake, turn and step back into range before striking.

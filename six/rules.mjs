@@ -25,8 +25,8 @@ function foul(w,p,v,slide,rear){
  const penalty=inbox(w,p.s,w.ball);
  note(w,'foul',p,{victim:v.id,penalty});
  const r=w.rand();
- if(r<(slide&&rear?.21:slide?.145:.091)){
-  if(r<(rear?.009:.0018)||++p.book>=2){
+ if(r<(slide&&rear?.173:slide?.133:.09)){
+  if(r<(rear?.005:.0010)||++p.book>=2){
     if(w.teams[p.s].filter(q=>!q.out).length>7){p.out=true;note(w,'red',p);
      if(!p.i){
       const team=w.teams[p.s],q=team.filter(a=>!a.out).sort((a,b)=>b.keep-a.keep)[0];
@@ -132,7 +132,14 @@ function keeperTouch(w){
    target(g,g.x,g.z,0,'hands');g.vx=g.vz=0;
    b.vx=b.vz=0
   }else{
-   strike(b,b.x+dir(w,g.s)*(.9+w.rand()*6),b.z+(b.z<g.z?-8:8),4+w.rand()*6,1+w.rand()*2);
+   // A glancing touch retains some of the incoming velocity. A square
+   // palm can push it clear of the six-yard area.
+   const side=b.z<g.z?-1:1;
+   const stretch=clamp(Math.abs(b.z-g.z)/1.55+.17*Math.abs(b.y-1.15)+.035*Math.max(0,v-18));
+   const edge=shot&&w.rand()<.21+.71*stretch;
+   const forward=edge?-(.38+stretch*.57):(.36+w.rand()*.63);
+   const away=clamp(v*(edge?.62:.36),4,17);
+   strike(b,b.x+dir(w,g.s)*forward,b.z+side,away,edge?1.15+w.rand()*1.85:1+w.rand()*2);
    w.flight=null;w.last=g;g.ready=w.t+.75;g.lock=w.t+.62
   }
   spur(w);if(take)g.next=g.hands;
