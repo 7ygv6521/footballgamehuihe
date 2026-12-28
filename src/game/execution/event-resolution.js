@@ -304,7 +304,7 @@ function resolveContestStage3(players,point,type,side=-1,distanceOverride=null){
  const phase=e.v434ReactionPhase||(type==='LOOSE'?'loose':['HEADER','VOLLEY'].includes(type)?'aerial':type==='CLAIM'?'claim':'flight'),time=e.ballRoute?runtime.v45BallTime(e,point):0,projectiles=players.filter(p=>p?.num===0),height=phase==='aerial'?type==='HEADER'?2.7:1.3:null;
  const used=e.v434FlightUsed??=new Set(),eligible=runtime.teams.flat().filter(p=>runtime.v434Eligible(e,p,point,time,phase,height)&&(!['SHOT_BLOCK','SAVE'].includes(type)||p.side!==e.side&&(!runtime.isGoalkeeper(p)||e.result.onTarget))&&(!runtime.isGoalkeeper(p)||type!=='HEADER'&&type!=='VOLLEY')&&(!['PASS','SHOT_BLOCK','SAVE'].includes(type)||!used.has(p)));
  // Aerial attacker participates in the incoming-ball contact, not as a projectile.
- if(phase==='aerial'&&runtime.neighbouringBall(runtime.v434ReactionRoot(e,e.actor,time),point)&&!false&&(point.z||0)<=height&&runtime.v434Willing(e,e.actor,phase).selected&&!eligible.includes(e.actor))eligible.push(e.actor);
+ if(!runtime.continuousPitch&&phase==='aerial'&&runtime.neighbouringBall(runtime.v434ReactionRoot(e,e.actor,time),point)&&!false&&(point.z||0)<=height&&runtime.v434Willing(e,e.actor,phase).selected&&!eligible.includes(e.actor))eligible.push(e.actor);
  const inputs=[...projectiles,...new Set(eligible)],row={phase,type,point:{...point},time,participants:eligible.map(p=>({player:runtime.nameOf(p),side:p.side,root:runtime.v434ReactionRoot(e,p,time),cellDistance:runtime.cellDistance(runtime.cellOf(runtime.v434ReactionRoot(e,p,time)),runtime.cellOf(point)),extraSteps:0,passRole:e.type==='pass'?runtime.v435PassRole(e,p,point,phase).reason:null})),winner:null,flightContinues:false,oneSharedResult:true};
  if(['PASS','SHOT_BLOCK','SAVE'].includes(type))for(const p of eligible)used.add(p);
  let result;e.v434InContest=true;
@@ -335,7 +335,7 @@ function v434ResolvePass(e){
  if(pending){r.outcome='aerial_pending';r.impactT=pending.handoffT;r.impactFraction=pending.handoffFraction;r.impactPoint=runtime.routePoint(e.ballRoute,pending.handoffT);r.landing={...r.impactPoint};e.end={...r.landing};return;}
  const landing=runtime.routePoint(e.ballRoute,1),time=runtime.v45Release(e)+e.ballRoute.duration,contenders=runtime.teams.flat().filter(p=>runtime.v434Eligible(e,p,landing,time,'landing'));
  // A stationary occupant of a settled ground-ball cell always controls it.
- const occupant=(landing.z||0)<=.08?runtime.teams.flat().find(p=>runtime.v46CellEqual(runtime.v434ReactionRoot(e,p,time),landing)):null;
+ const occupant=runtime.continuousPitch?((landing.z||0)<=.08?contenders.find(p=>runtime.dist(runtime.v434ReactionRoot(e,p,time),landing)<.64):null):(landing.z||0)<=.08?runtime.teams.flat().find(p=>runtime.v46CellEqual(runtime.v434ReactionRoot(e,p,time),landing)):null;
  e.v434ReactionPhase='landing';const contest=occupant?{winner:occupant}:runtime.resolveContest(contenders,landing,'CLAIM',e.side,0);e.v434ReactionPhase=null;if(contest.winner){e.v435ContactPhase='landing';e.v435SettledOccupant=!!occupant;v434ApplyPassWinner(e,contest.winner,{point:landing,t:1,timeFraction:1});return;}
  r.impactPoint=landing;r.impactT=1;r.impactFraction=1;r.outcome='loose';r.landing=groundPoint(landing);e.end={...r.landing};
 }
