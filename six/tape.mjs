@@ -24,8 +24,8 @@ export function record(seed,options={},progress){
    j=index*5;info[j]=cut;info[j+1]=w.own?.id||0;info[j+2]=w.score[0];info[j+3]=w.score[1];info[j+4]=w.half;
    j=index*P*S;
    for(const p of w.players){
-    motion[j++]=p.out?65535:Math.round(p.x*500);
-    motion[j++]=Math.round(p.z*500);
+    motion[j++]=p.out?65535:Math.round((p.x+2)*500);
+    motion[j++]=Math.round((p.z+2)*500);
     motion[j++]=Math.round((wrap(p.yaw)+Math.PI)*10000);
     motion[j++]=Math.round((p.stride%1)*60000);
     motion[j++]=Math.round(len(p.vx,p.vz)*5000);
@@ -88,7 +88,7 @@ export function createTape(rec){
   for(let k=0;k<P;k++){
    const id=ids[k],l=(i*P+k)*S,r=M[(j*P+k)*S]===65535?l:(j*P+k)*S;
    if(M[l]===65535)continue;
-   const x=(M[l]+(M[r]-M[l])*h)/500,z=(M[l+1]+(M[r+1]-M[l+1])*h)/500;
+   const x=(M[l]+(M[r]-M[l])*h)/500-2,z=(M[l+1]+(M[r+1]-M[l+1])*h)/500-2;
    const yaw=M[l+2]/10000-Math.PI+h*wrap((M[r+2]-M[l+2])/10000);
    const phase=(M[l+3]+h*((M[r+3]-M[l+3]+90000)%60000-30000))/60000;
    const speed=(M[l+4]+h*(M[r+4]-M[l+4]))/5000;
@@ -128,10 +128,10 @@ export function createTape(rec){
     if(e.type==='slide')p.slide=ease((dt+.18)/.23)*(1-ease((dt-.12)/.48));
     if((e.type==='pass'||e.type==='shot'||e.type==='clear'||e.type==='nod'||e.type==='header')&&age<.39){
       const c=(e.frame*P+k)*S;
-      p.hit={point:{...turn(e.x-M[c]/500,e.z-M[c+1]/500,M[c+2]/10000-Math.PI),y:e.y},time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
+      p.hit={point:{...turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI),y:e.y},time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
     }
     if(age<.22&&age<best&&['pass','clear','shot','drive','trap','block','poke','tackle','slide','deflect','cushion'].includes(e.type)){
-      const c=(e.frame*P+k)*S,off=turn(e.x-M[c]/500,e.z-M[c+1]/500,M[c+2]/10000-Math.PI);
+      const c=(e.frame*P+k)*S,off=turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI);
       if(e.y>.92){p.block={time:e.time,limb:'chest',point:{...off,y:e.y}};continue}
       p.contact={...off,y:e.y,weight:1-ease(age/(e.type==='drive'?.117:.16)),side:off.x>.045?1:-1};
       if(e.type==='trap')p.trap={time:e.time,kind:e.type,side:p.contact.side};

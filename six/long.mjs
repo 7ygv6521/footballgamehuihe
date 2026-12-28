@@ -9,7 +9,7 @@ const w=match(seed,{shapes,delta}),start=performance.now();
 let stale=0,at=0,last=-1,maxLead=0,maxJump=0,maxRun=0,closed=0,open=0,wide=0,inside=0,stuck=0;
 const b=w.ball;
 let pausedAt=-1,hold=0,retained=0;
-const fail=why=>{console.log('FAULT6',JSON.stringify({why,seed,t:w.t,phase:w.phase,own:w.own?.id,b,job:w.own?.job,flight:w.flight?.type,last:w.last?.id,events:w.log.slice(-4)}));throw Error(why+' '+seed)};
+const fail=why=>{console.log('FAULT6',JSON.stringify({why,seed,t:w.t,phase:w.phase,own:w.own?.id,pos:w.own?[w.own.x,w.own.z,w.own.tx,w.own.tz,w.own.pending]:null,b,job:w.own?.job,flight:w.flight?.type,last:w.last?.id,events:w.log.slice(-4)}));throw Error(why+' '+seed)};
 while(w.phase!=='end'){
  const x=b.x,z=b.z,y=b.y,phase=w.phase;tick(w);
  if(w.n>270000+(w.extra||0)||!Number.isFinite(b.x+b.z+b.y))fail("bad clock or ball");

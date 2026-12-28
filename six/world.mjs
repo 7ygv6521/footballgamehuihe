@@ -8,7 +8,7 @@ export const gap=(a,b)=>len(a.x-b.x,a.z-b.z);
 export const dir=(w,s)=>(s===0?1:-1)*w.orientation;
 export const depth=(w,s,x)=>dir(w,s)>0?x:105-x;
 export const pos=(w,s,x,z)=>({x:depth(w,s,x),z});
-export const target=(p,x,z,v,job)=>{p.tx=clamp(x,.23,104.77);p.tz=clamp(z,.23,67.77);p.pace=v;p.job=job};
+export const target=(p,x,z,v,job)=>{const margin=job==='windup'?-.8:.23;p.tx=clamp(x,margin,105-margin);p.tz=clamp(z,margin,68-margin);p.pace=v;p.job=job};
 export function seedStream(seed){
  let a=seed>>>0;return ()=>{a=a+0x6d2b79f5|0;let b=Math.imul(a^a>>>15,1|a);b=b+Math.imul(b^b>>>7,61|b)^b;return ((b^b>>>14)>>>0)/4294967296}
 }
@@ -83,7 +83,8 @@ export function advance(w){
  for(const p of a){
   const v=len(p.vx,p.vz),limit=topSpeed(p);
   if(v>limit){p.vx*=limit/v;p.vz*=limit/v}
-  if(p.x<.12||p.x>104.88){p.x=clamp(p.x,.12,104.88);p.vx=0}
-  if(p.z<.12||p.z>67.88){p.z=clamp(p.z,.12,67.88);p.vz=0}
+  // The ball must fully cross the line. The player can step beyond it.
+  if(p.x< -1||p.x>106){p.x=clamp(p.x,-1,106);p.vx=0}
+  if(p.z< -1||p.z>69){p.z=clamp(p.z,-1,69);p.vz=0}
  }
 }
