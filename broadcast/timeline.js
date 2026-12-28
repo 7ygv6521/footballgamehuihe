@@ -127,6 +127,8 @@ export function* prepare(record){
   return point
  }
  const hz=90,endTick=Math.ceil(stop*hz),frames=Array.from({length:endTick+1},(_,j)=>({t:j/hz,p:{}}));
+ // Keep the restart on the correct side of the cut, including t*90=...999999.
+ const tick=t=>{const q=t*hz,j=Math.round(q);return abs(q-j)<1e-8?j:q};
  const near=(a,b)=>Math.abs(a-b);
  const diveSign=abs(goalPoint[2]-34)<.6?Math.sign(attack.paths[keeper].at(1)[1]-34)||1:Math.sign(goalPoint[2]-34);
  const diveStart=max(shotTime+.09,goalTime-.50);
@@ -135,6 +137,14 @@ export function* prepare(record){
   for(let j=0;j<=endTick;j++){
    if((j&255)===0)yield;
    positions.push(location(n,frames[j].t))
+  }
+  // Blend a finishing run into a celebration without adding the two velocities.
+  // Never interpolate through the cut to the centre spot.
+  const boundary=Math.round(restartTime*hz);
+  for(let j=1;j<=endTick;j++){
+   if(j===boundary)continue;
+   const d=delta(positions[j-1],positions[j]);
+   if(d>9.55/hz)positions[j]=lerp(positions[j-1],positions[j],9.55/(d*hz))
   }
   const kicks=hits.filter(k=>k.id===n),receives=traps.filter(k=>k.id===n);
   let phase=.137*n,yaw=(n>100)===(hero>100)?PI/2:-PI/2;
@@ -218,7 +228,7 @@ export function* prepare(record){
  const held=k=>[k.x-k.saveZ,k.saveY,k.z];
  // Contact keyframes use exactly the same sub-frame as the rendered skeleton.
  const actor=(n,t)=>{
-  const q=t*hz,j=Math.floor(q),a=frames[j].p[n],b=frames[min(j+1,endTick)].p[n];
+  const q=tick(t),j=Math.floor(q),a=frames[j].p[n],b=frames[min(j+1,endTick)].p[n];
   const u=frames[min(j+1,endTick)].t===restartTime?0:q-j;
   return {x:mix(a.x,b.x,u),z:mix(a.z,b.z,u),yaw:mix(a.yaw,b.yaw,u),saveZ:mix(a.saveZ,b.saveZ,u),saveY:mix(a.saveY,b.saveY,u)}
  };
@@ -262,7 +272,7 @@ export function* prepare(record){
  }
  const channels=['x','z','bank','brake','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','saveZ','saveY','backstep'];
  function sample(t){
-  t=clamp(t,0,stop);const q=t*hz,j=Math.floor(q),a=frames[j],b=frames[min(j+1,endTick)],p={};
+  t=clamp(t,0,stop);const q=tick(t),j=Math.floor(q),a=frames[j],b=frames[min(j+1,endTick)],p={};
   const u=b.t===restartTime?0:q-j;
   for(const n of ids){
    const x=a.p[n],y=b.p[n],v=p[n]={scorer:n===hero,hit:x.hit,trap:x.trap,diveSign,retreat:x.retreat};
