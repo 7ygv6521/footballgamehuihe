@@ -1,0 +1,381 @@
+{
+  "ok": true,
+  "frames": 384016,
+  "goals": 2,
+  "seeks": 800,
+  "changed": 0,
+  "contacts": 17573,
+  "quality": {
+    "pass": [
+      2324,
+      0.103,
+      0.106,
+      0.107,
+      0.119
+    ],
+    "trap": [
+      2965,
+      0.103,
+      0.111,
+      0.158,
+      0.273
+    ],
+    "drive": [
+      11445,
+      0.103,
+      0.106,
+      0.107,
+      0.224
+    ],
+    "throw": [
+      76,
+      0.16,
+      0.167,
+      0.167,
+      0.167
+    ],
+    "nod": [
+      132,
+      0.144,
+      0.166,
+      0.168,
+      0.172
+    ],
+    "deflect": [
+      73,
+      0.103,
+      0.143,
+      0.181,
+      0.183
+    ],
+    "tackle": [
+      351,
+      0.103,
+      0.106,
+      0.134,
+      0.18
+    ],
+    "slide": [
+      160,
+      0.103,
+      0.106,
+      0.107,
+      0.251
+    ],
+    "shot": [
+      29,
+      0.103,
+      0.104,
+      0.104,
+      0.104
+    ],
+    "catch": [
+      4,
+      0.073,
+      0.122,
+      0.122,
+      0.122
+    ],
+    "save": [
+      9,
+      0.127,
+      0.127,
+      0.127,
+      0.128
+    ],
+    "block": [
+      5,
+      0.106,
+      0.106,
+      0.106,
+      0.115
+    ]
+  },
+  "browser": [
+    {
+      "n": 1,
+      "ms": 16223,
+      "score": [
+        0,
+        1
+      ],
+      "seed": 5038,
+      "duration": 480,
+      "events": 1542,
+      "size": [
+        1920,
+        1080
+      ],
+      "current": 358.61000061035156,
+      "clockDiff": 6.103515488575795e-7,
+      "goals": [
+        {
+          "actor": 110,
+          "time": 358.68,
+          "finish": 359.16,
+          "goal": true,
+          "index": 4,
+          "cut": 10,
+          "restart": null,
+          "team": 1,
+          "ownGoal": false
+        }
+      ],
+      "ball": [
+        93.79126739501953,
+        0.1120000034570694,
+        29.47605323791504
+      ],
+      "ok": true
+    },
+    {
+      "n": 2,
+      "ms": 14434,
+      "score": [
+        0,
+        0
+      ],
+      "seed": 5042,
+      "duration": 480,
+      "events": 1541,
+      "size": [
+        1920,
+        1080
+      ],
+      "current": 16,
+      "clockDiff": 0,
+      "goals": [],
+      "ball": [
+        78.10670471191406,
+        0.1120000034570694,
+        23.16481590270996
+      ],
+      "ok": true
+    },
+    {
+      "n": 3,
+      "ms": 9103,
+      "score": [
+        0,
+        0
+      ],
+      "seed": 5033,
+      "duration": 480,
+      "events": 1522,
+      "size": [
+        1920,
+        1080
+      ],
+      "current": 16,
+      "clockDiff": 0,
+      "goals": [],
+      "ball": [
+        88.24568176269531,
+        0.1120000034570694,
+        52.1323127746582
+      ],
+      "ok": true
+    },
+    {
+      "n": 4,
+      "ms": 10500,
+      "score": [
+        0,
+        1
+      ],
+      "seed": 5046,
+      "duration": 480,
+      "events": 1647,
+      "size": [
+        1920,
+        1080
+      ],
+      "current": 479.25,
+      "clockDiff": 0,
+      "goals": [
+        {
+          "actor": 110,
+          "time": 479.32,
+          "finish": 479.72,
+          "goal": true,
+          "index": 2,
+          "cut": 8,
+          "restart": "penalty",
+          "team": 1,
+          "ownGoal": false
+        }
+      ],
+      "ball": [
+        94,
+        0.1120000034570694,
+        34
+      ],
+      "ok": true
+    },
+    {
+      "n": 5,
+      "ms": 17010,
+      "score": [
+        1,
+        2
+      ],
+      "seed": 721,
+      "duration": 4131.2,
+      "events": 13660,
+      "size": [
+        1920,
+        1080
+      ],
+      "current": 1218.530029296875,
+      "clockDiff": 366.08002929687507,
+      "goals": [
+        {
+          "actor": 111,
+          "time": 852.52,
+          "finish": 853,
+          "goal": true,
+          "index": 3,
+          "cut": 23,
+          "restart": null,
+          "team": 1,
+          "ownGoal": false
+        },
+        {
+          "actor": 111,
+          "time": 1191.44,
+          "finish": 1192.38,
+          "goal": true,
+          "index": 6,
+          "cut": 30,
+          "restart": null,
+          "team": 1,
+          "ownGoal": false
+        },
+        {
+          "actor": 10,
+          "time": 2040.82,
+          "finish": 2041.2,
+          "goal": true,
+          "index": 13,
+          "cut": 43,
+          "restart": null,
+          "team": 0,
+          "ownGoal": false
+        }
+      ],
+      "ball": [
+        10.951110363006592,
+        0.1120000034570694,
+        29.592453002929688
+      ],
+      "ok": true
+    }
+  ],
+  "run": 52307988974,
+  "version": "94a3914e3113a18ab1756b88acd8488013843e64",
+  "regressions": [
+    {
+      "runs": 20,
+      "frames": 16000,
+      "minGap": 0.5938283116346481,
+      "maxSpeed": 8.670000000000002,
+      "maxBallStep": 0.5996160000000026,
+      "ok": true
+    },
+    {
+      "seeds": 20,
+      "open": 20,
+      "pass": 18,
+      "shoot": 20,
+      "firstTouch": 40,
+      "maxLead": 0.9784920447391963,
+      "cancelled": 20,
+      "ok": true
+    },
+    {
+      "plays": 40,
+      "box": 38,
+      "distinct": 38,
+      "covered": 40,
+      "wing": 40,
+      "reassigned": 2,
+      "ok": true
+    },
+    {
+      "plays": 40,
+      "pressure": 40,
+      "mark": 40,
+      "both": 40,
+      "turned": 40,
+      "ok": true
+    },
+    {
+      "runs": 40,
+      "twoSides": 40,
+      "claimed": 40,
+      "switched": 20,
+      "plays": 20,
+      "contacts": 175,
+      "passes": 124,
+      "tackles": 19,
+      "shots": 0,
+      "moving": 20,
+      "ok": true
+    },
+    {
+      "restarts": 180,
+      "goals": 20,
+      "posts": 20,
+      "saves": 20,
+      "off": 20,
+      "penalties": 20,
+      "cards": 20,
+      "full": 16,
+      "unresolved": 0,
+      "mostQuiet": 3.2799999999999976,
+      "latePenalty": true,
+      "firstStep": true,
+      "ok": true
+    }
+  ],
+  "regulation": {
+    "n": 16,
+    "ms": 18846.063,
+    "energy": 0.741,
+    "km": 10.282,
+    "dead": 0,
+    "maxRun": 8.67,
+    "maxJump": 0.591,
+    "maxLead": 1.63,
+    "stale": 7.66,
+    "goal": 1.813,
+    "shot": 17,
+    "header": 0.813,
+    "early": 29.625,
+    "ownGoals": 0,
+    "pass": 1275.063,
+    "complete": 995.188,
+    "drive": 6063.375,
+    "tackle": 185.813,
+    "slide": 75.938,
+    "poke": 80.75,
+    "loose": 256.438,
+    "intercept": 168.625,
+    "recover": 392.938,
+    "save": 6.375,
+    "catch": 2,
+    "foul": 30.25,
+    "penalty": 0.5,
+    "yellow": 4.125,
+    "red": 0.5,
+    "offside": 2.438,
+    "corner": 0,
+    "throw": 37.5,
+    "goalKick": 5.625,
+    "stuck": 3.563,
+    "wide": 2936.875,
+    "inside": 13366.875,
+    "open": 19474.5
+  },
+  "run90": 52307868912
+}
