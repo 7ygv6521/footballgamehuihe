@@ -1,0 +1,28 @@
+name: Broadcast full-match trials
+on:
+  push:
+    branches: ['demo/arena-season-qa']
+    paths: ['.github/workflows/season-trial.yml']
+permissions:
+  contents: read
+jobs:
+  trials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Simulate complete fixtures and audit presentation
+        run: |
+          node broadcast/survey.mjs
+
+# survey1
