@@ -1,0 +1,143 @@
+import * as T from 'three';
+import {stadium,canvas,texture} from './field.js';
+import {player} from './players.js';
+import {ids,hero,goalTime,goalPoint,shotTime,sample,clamp,mix,smooth,duration,moment,chapters} from './timeline.js';
+import {overlay,controls} from './tv.js';
+const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a);
+const query=new URLSearchParams(location.search),test=query.has('test');
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
+renderer.setSize(1920,1080,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,16/9,.065,240);
+scene.background=new T.Color(0x9ec9ec);scene.fog=new T.FogExp2(0xc5d5df,.00445);
+$('stage').prepend(renderer.domElement);
+const sun=new T.DirectionalLight(0xffebce,2.16);sun.position.set(82,44,58);scene.add(sun,sun.target);
+sun.target.position.set(62,0,34);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-33,right:33,top:28,bottom:-28,near:1,far:124});
+sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;sun.shadow.radius=1.7;
+scene.add(new T.HemisphereLight(0xe4f3ff,0x9baf8b,1.61));
+const rim=new T.DirectionalLight(0xfff5de,1);rim.position.set(-8,6,-5);scene.add(rim);
+const animate=stadium(scene),players=ids.map(id=>player(id,scene));
+function football(){
+ const g=new T.IcosahedronGeometry(.112,3),pos=g.attributes.position;
+ const mat=new T.MeshStandardMaterial({color:0xfffef2,roughness:.56});
+ const m=new T.Mesh(g,mat);m.castShadow=true;scene.add(m);
+ const ico=new T.IcosahedronGeometry(1,0).attributes.position;
+ let seen=new Set(),spots=[];
+ for(let j=0;j<ico.count;j++){
+  const v=V().fromBufferAttribute(ico,j),key=v.toArray().join(',');if(seen.has(key))continue;seen.add(key);
+  let q=new T.Quaternion().setFromUnitVectors(V(0,0,1),v);
+  for(let k=0;k<5;k++){
+   const at=t=>V(.034*Math.cos(t*Math.PI*.4),.034*Math.sin(t*Math.PI*.4),.1079).applyQuaternion(q);
+   spots.push(...v.clone().multiplyScalar(.1138).toArray(),...at(k).toArray(),...at(k+1).toArray())
+  }
+ }
+ const patches=new T.BufferGeometry();patches.setAttribute('position',new T.Float32BufferAttribute(spots,3));m.add(new T.Mesh(patches,new T.MeshBasicMaterial({color:0x142034,side:T.DoubleSide})));
+ return m
+}
+const ball=football();
+const c=canvas(64,64),g=c.getContext('2d'),grad=g.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'rgba(4,15,9,.69)');grad.addColorStop(.32,'rgba(4,16,10,.34)');grad.addColorStop(1,'rgba(4,15,9,0)');g.fillStyle=grad;g.fillRect(0,0,64,64);
+const shadow=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false}),23);
+shadow.frustumCulled=false;scene.add(shadow);
+const dummy=new T.Object3D();dummy.rotation.x=-Math.PI/2;
+function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);dummy.updateMatrix();shadow.setMatrixAt(i,dummy.matrix)}
+// The broadcast head follows a symmetric time filter, independent of frame rate and scrubbing.
+const track=[];
+for(let i=0;i<=1120;i++){
+ let t=Math.min(18.59,i/60),b=sample(t).ball;
+ track.push([b[0],b[2]])
+}
+function focus(t){
+ let x=0,z=0,w=0;
+ for(let k=-30;k<=30;k++){
+  const j=clamp(Math.round(t*60)+k,t>=16*1?960:0,t>=16?1114:928),a=31-Math.abs(k);
+  x+=track[j][0]*a;z+=track[j][1]*a;w+=a
+ }
+ return [x/w,z/w]
+}
+function frame(f){
+ let {t,p,index:i}=f,a=p[hero],b=V(...f.ball);
+ const pos=cam.position,look=V();let fov;
+ if(i===0||i===5){
+  const [x,z]=focus(t),[next]=focus(t+.54);
+  const push=smooth((x-68)/26);
+  let cx=clamp(x+(next-x)*.36+1.4,20,95.2),cz=mix(z,34.6,push*.46);
+  if(i===5)cx=52.5;
+  pos.set(cx*.72+14.7,23.8-3.1*push,78.8+.32*(cz-34));look.set(cx,.66,cz);
+  fov=25.6-3.45*push;
+ }else if(i===1){
+  const u=smooth((t-10.92)/4.9);
+  pos.set(a.x+2.86-1.99*u,1.39+.24*u,a.z+4.7-1.11*u);
+  look.set(a.x-.19,1.26+.09*u,a.z);fov=24.3-1.2*u;
+ }else if(i===2){
+  const u=smooth((t-8.78)/1.72);
+  pos.set(96.8+u*3.2,2.82,53.7-2.3*u);
+  look.set(mix(a.x+1.7,103.5,u),.96,mix(a.z,35,u));fov=27.5;
+ }else if(i===3){
+  const u=smooth((t-8.17)/1.6);
+  pos.set(77.6+u*8.15,2.58,44.3-6.78*u);
+  look.set(mix(a.x+1.1,102,smooth((t-9.18)/.94)),1.11,mix(a.z,35.15,u));fov=29;
+ }else{
+  pos.set(108.78,1.68,29.02+.37*(t-8.59));look.set(99.54,1.01,34.89);fov=43
+ }
+ cam.fov=fov;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ sun.target.position.set(look.x,0,look.z);sun.position.copy(sun.target.position).add(V(30,41,17));
+ return pos.distanceTo(look)
+}
+// Depth-aware portrait lens for the live celebration only.
+const rt=new T.WebGLRenderTarget(1920,1080,{samples:2,depthTexture:new T.DepthTexture(1920,1080)});
+const quad=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
+const lens=new T.ShaderMaterial({uniforms:{rgb:{value:rt.texture},dep:{value:rt.depthTexture},focus:{value:4}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`varying vec2 v;uniform sampler2D rgb,dep;uniform float focus;
+ void main(){
+ float z=texture2D(dep,v).x;
+ float d=.065*240./(240.-z*(240.-.065));
+ vec3 src=texture2D(rgb,v).rgb;
+ float coc=smoothstep(.48,6.,d-focus);
+ if(coc>0.01){
+  vec3 col=src;float w=1.;
+  for(int i=0;i<22;i++){
+   float j=float(i)+.5;
+   vec2 u=v+vec2(cos(j*2.4),sin(j*2.4))*sqrt(j)*3.15*coc/vec2(1920.,1080.);
+   if(texture2D(dep,u).x>z-.003){col+=texture2D(rgb,u).rgb;w+=1.;}
+  }
+  src=col/w;
+ }
+ gl_FragColor=vec4(src,1.);
+ #include <colorspace_fragment>
+ }`});
+quad.add(new T.Mesh(new T.PlaneGeometry(2,2),lens));
+let state={at:0,paused:test,speed:1},ui;
+function render(){
+ const f=moment(state.at),t=f.t;
+ const lensDistance=frame(f);
+ players.forEach(({pose,id},i)=>{let p=f.p[id];pose(p,t);patch(i,p.x,p.z,1.3)});
+ ball.position.set(...f.ball);ball.rotation.set(-t*7,.7*t,-t*10.2);
+ patch(22,f.ball[0],f.ball[2],.49+.16*Math.min(2,f.ball[1]));shadow.instanceMatrix.needsUpdate=true;
+ animate(t,t>=16?-1:t-goalTime-.102,goalPoint);
+ const close=f.index===1;
+ if(close)renderer.setRenderTarget(rt);
+ renderer.render(scene,cam);
+ if(close){renderer.setRenderTarget(null);lens.uniforms.focus.value=lensDistance;renderer.render(quad,ortho)}
+ const a=f.p[f.focus],pt=V(a.x,2.17,a.z).project(cam);
+ overlay(f,[(pt.x+1)*960,(1-pt.y)*540]);ui?.(f);
+ $('waiting').hidden=true;
+ return f
+}
+ui=controls(state,render);render();
+let before=performance.now();
+function loop(now){
+ const d=(now-before)/1000;before=now;
+ if(!state.paused&&!document.hidden){state.at=(state.at+Math.min(d,.11)*state.speed)%duration;render()}
+ requestAnimationFrame(loop)
+}
+if(!test)requestAnimationFrame(loop);
+if(test)window.lab={chapters,duration,seek(at){state.at=at;const f=render();return {time:f.t,index:f.index,ball:f.ball,p:f.p}},audit(){
+ let visible=0,checked=0;const missing=[];
+ for(let t=0;t<duration;t+=.04){
+  let f=moment(t);frame(f);const pt=V(...f.ball).project(cam);
+  if(f.index===1)continue;
+  checked++;if(Math.abs(pt.x)<1&&Math.abs(pt.y)<1&&pt.z<1)visible++;else missing.push([f.index,t.toFixed(2)])
+ }
+ return {visible,checked,missing:[missing[0],missing.at(-1)],res:[renderer.domElement.width,renderer.domElement.height]}
+}};
