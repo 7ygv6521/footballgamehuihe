@@ -264,7 +264,11 @@ export function player(id,scene,inGoal){
   const brace=block?smooth((bt+.27)/.2)*(1-smooth((bt-.035)/.31)):0;
   const recoil=brace*smooth(bt/.1);
   const intercept=p.trap?.kind==='intercept'?bell((t-p.trap.time)/.18):0;
-  const heading=p.hit?.header?bell((t-p.hit.time)/.16):0;
+  const ht=p.hit?.header?t-p.hit.time:1;
+  const heading=smooth((ht+.25)/.22)*(1-smooth((ht-.02)/.235));
+  const aerial=heading?smooth((p.hit.point.y/size-1.53)/.35):0;
+  const prep=bell((ht+.187)/.075),land=bell((ht-.208)/.08);
+  const gather=smooth((ht+.32)/.18)*(1-smooth((ht-.14)/.204));
   const hit=p.hit?.header?null:p.hit,dt=hit?t-hit.time:100,weight=(hit?.power||0)*(hit?.mix??1);
   const back=bell((dt+.17)/.115)*weight,follow=bell((dt-.117)/.141)*weight;
   const strikeSide=hit?.side??p.contact?.side??-1;
@@ -307,11 +311,13 @@ export function player(id,scene,inGoal){
    body.position.y-=.119*p.stumble;
    head.rotation.x+=.19*p.stumble
   }
-  if(heading>0){
-   body.position.y=mix(body.position.y,1.06,heading);
+  if(gather){
+   // Gather for a contact at head height. Bend through a lower cross and land on staggered feet.
+   body.position.y=mix(body.position.y,mix(.803,1.06,aerial),heading)-(.121*prep+.118*land)*gather;
    body.rotation.x=mix(body.rotation.x,.02,heading);
-   chest.rotation.x=mix(chest.rotation.x,.118+.2*sin((t-p.hit.time)*10),heading);
-   head.rotation.x+=heading*.105
+   chest.rotation.x=mix(chest.rotation.x,.118+.34*sin(ht*10)+.18*(1-aerial),heading)+.21*land;
+   head.rotation.x+=heading*(.105+.25*sin(ht*14))-.16*prep;
+   head.rotation.y*=1-.85*heading
   }
   // The upper-body contact is the shirt front at chest-local (0,.31,.13).
   // Squaring up before contact and recoiling after it keeps that point stable.
@@ -365,6 +371,14 @@ export function player(id,scene,inGoal){
     const w=plant.weight;
     ax=mix(ax,plant.x/size-body.position.x,w);az=mix(az,plant.z/size,w);
     ay=mix(ay,.094/size,w);turn=plant.turn*w
+   }
+   if(gather){
+    const lead=side===strikeSide;
+    const fly=heading*aerial;
+    az=mix(az,(lead?.163:-.196)+(lead?-.075:-.172)*fly,gather);
+    ay=mix(ay,.097+(lead?.163:.244)*fly,gather);
+    toe=mix(toe,fly*(lead?.22:.64),gather);
+    ax=mix(ax,side*(.132+.046*land),gather);
    }
    if(p.dribble&&side===-1){
     const touch=p.lockDrive?p.dribble:p.dribble*bell(Math.sin((phase+.04)*PI)/.36);
@@ -443,6 +457,10 @@ export function player(id,scene,inGoal){
    let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
    x=mix(x,-.36,brace);spread=mix(spread,.48+.18*recoil,brace);
+   if(gather){
+    x=mix(x,-.12+side*.32+.59*(prep-land)+.24*sin(ht*11),gather);
+    spread=mix(spread,.44+heading*(.57+side*.18)+.21*land,gather)
+   }
    const salute=p.scorer?(style===2?1.65+.12*sin(5*t+side):2.19+.21*side+.75*smooth((celebrationTime-.83)/1.24)+.12*sin(t*6+side)):2.81+.27*pump;
    spread=mix(spread,salute,up);
    if(wave&&signal)spread+=wave*.48;

@@ -156,3 +156,16 @@
  - 09 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4ec13dcc274abefe3c82d0ddf9e4f4fdfd3f4e20/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52324547430)
  - 10 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/79253775e3c5c97c67695723db1421d808e62263) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/c45136d1315df1483346add9f1e83a409c998f68/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52325139687)
  - 10b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/5aff989059a6aab8cb1e5c380d36961ee13aa40d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/5d9fb66ba84271c52aff9bd12d91ebb9cdaa24c9/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52325734346)
+
+## 第 11 轮
+
+191.34 秒起脚被遮。不同回放机位在历史索引中会生成重复的跳转。
+
+根据出脚前后的六个位置选定整段侧机位，避免越过转播轴。合并重复链接。
+
+5201、5202、5203 各看 481 帧，另看五个进球。191.34 秒红 7 与射手之间能辨认球了。69.3 秒个别脚部仍有瞬时重叠，能看到球飞出。5202 在 8 分钟里未射门，保留真实比赛。
+
+复看后发现 第二场 54.313 秒红 10 头部碰球，双腿保持跑步跨步，第三场 332.20 秒背身截球时三角标记偏早。
+
+ - 10b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/5aff989059a6aab8cb1e5c380d36961ee13aa40d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/5d9fb66ba84271c52aff9bd12d91ebb9cdaa24c9/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52325734346)
+ - 11 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/762e9671ba0ff3095f0527aeb6f2551e6373607b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/51010267ae5bd17f1b869d6de593309df67e7b8a/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52326579852)

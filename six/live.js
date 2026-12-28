@@ -320,7 +320,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   const [bx,by,bz]=f.ball;
   ball.position.set(bx,by,bz);
   const owner=f.p[f.own];
-  marker.visible=!!owner&&!goal&&!replay&&!params.has('clean')&&Math.hypot(owner.x-bx,owner.z-bz)<2.4;
+  marker.visible=!!owner&&!!f.held&&!goal&&!replay&&!params.has('clean')&&Math.hypot(owner.x-bx,owner.z-bz)<2.4;
   feet.visible=false;
   if(marker.visible){
    marker.quaternion.copy(cam.quaternion);

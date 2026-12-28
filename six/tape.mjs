@@ -278,7 +278,8 @@ export function createTape(rec){
    }
   }
   if(!ps[focus])focus=Object.keys(ps).map(Number)[0];
-  return {time:t,poseTime:t,p:ps,ball,focus,own,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
+  const held=own&&(i<5||I[a-25]!==cut||[1,2,3,4,5].every(back=>I[a+1-5*back]===own));
+  return {time:t,poseTime:t,p:ps,ball,focus,own,held,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
  }
  return {ids,seed,names,duration,events,ballAt,cutBetween,sample,markers,goals,cuts,half,stats:rec.stats,score:rec.score}
 }
