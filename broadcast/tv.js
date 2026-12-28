@@ -1,4 +1,4 @@
-import {clamp} from './timeline.js';
+import {clamp,matchAngle} from './timeline.js';
 const $=id=>document.getElementById(id),hud=$('hud'),g=hud.getContext('2d'),rad=Math.PI*2;
 function rect(x,y,w,h,c,r=0){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()}
 function text(s,x,y,size,col='#fff',align='left',weight=700){
@@ -62,7 +62,7 @@ export function overlay(f,marker){
   g.restore()
  }
  const d=Math.min(f.clock-f.chapter.start,f.chapter.end-f.clock);
- if(d<.125&&f.index!==0&&f.index!==1){g.save();g.globalAlpha=1-clamp(d*8);rect(0,0,1920,1080,'#10243b');g.restore()}
+ if(d<.125&&f.index!==0&&f.index!==1&&!$('stage').classList.contains('paused')){g.save();g.globalAlpha=1-clamp(d*8);rect(0,0,1920,1080,'#10243b');g.restore()}
 }
 export function controls(state,render,reel,select){
  let {chapters,duration}=state.clip,choice=$('clips');
@@ -87,6 +87,21 @@ export function controls(state,render,reel,select){
  let timeout;function active(){panel.classList.add('active');clearTimeout(timeout);timeout=setTimeout(()=>panel.classList.remove('active'),2900)}
  function button(){panel.classList.toggle('paused',state.paused);p.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(state.paused?'M6 3L21 12 6 21Z':'M5 3h5v18H5zM14 3h5v18h-5z')+'"/></svg>'}
  function toggle(){state.paused=!state.paused;button();active()}
+ const angles=[...$('angles').querySelectorAll('button')];
+ function change(c){
+  jump(matchAngle(state.clip,state.at,c))
+ }
+ angles.forEach(b=>b.onclick=()=>{change(chapters.find(c=>c.index===+b.dataset.angle));b.blur()});
+ function freeze(){
+  const c=chapters.find(c=>state.at<c.end);
+  const cam=c&&c.index>=2&&c.index<=4?c:chapters[0];
+  state.paused=true;button();jump(cam.start+(state.clip.shotTime-cam.from)/cam.rate)
+ }
+ $('freeze').onclick=()=>{freeze();$('freeze').blur()};
+ function step(dir){
+  const c=chapters.find(c=>state.at<c.end)||chapters.at(-1);
+  state.paused=true;button();jump(clamp(state.at+dir/(60*c.rate),c.start,c.end-.00001))
+ }
  function jump(t){state.at=clamp(t,0,duration-.01);render();active()}
  panel.addEventListener('pointermove',active);panel.addEventListener('pointerdown',active);
  panel.onclick=e=>{if(!e.target.closest('#tools,#picker'))toggle()};
@@ -94,15 +109,20 @@ export function controls(state,render,reel,select){
  $('restart').onclick=()=>{state.paused=false;button();jump(0)};
  seek.oninput=()=>jump(+seek.value);
  $('speed').onchange=e=>{state.speed=+e.target.value;e.target.blur()};
- opts.onchange=()=>{jump(chapters[+opts.value].start+.14);opts.blur()};
+ opts.onchange=()=>{const c=chapters[+opts.value];opts.blur();jump(c.start+.15)};
  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
  window.addEventListener('keydown',e=>{
   if(['INPUT','BUTTON','SELECT'].includes(e.target.tagName))return;
+  if(e.code==='KeyF')freeze();
+  if(e.key===','||e.key==='.')step(e.key===','?-1:1);
   if(e.code==='Space'){e.preventDefault();toggle()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight')jump(state.at+(e.key==='ArrowLeft'?-1:1));
   if(e.key==='['||e.key===']')switchTo(state.index+(e.key===']'?1:-1));
-  if(chapters[+e.key-1])jump(chapters[+e.key-1].start+.17)
+  if(chapters[+e.key-1])change(chapters[+e.key-1])
  });
- active();return f=>{seek.value=f.clock;$('track').style.setProperty('--p',100*f.clock/duration+'%');if(document.activeElement!==opts)opts.value=chapters.indexOf(f.chapter);
+ let last=-1;
+ active();return f=>{
+  if(last!==f.index){last=f.index;for(let b of angles)b.setAttribute('aria-pressed',String(+b.dataset.angle===f.index))}
+  seek.value=f.clock;$('track').style.setProperty('--p',100*f.clock/duration+'%');if(document.activeElement!==opts)opts.value=chapters.indexOf(f.chapter);
   $('timer').textContent=clock(f.clock)+' / '+clock(duration)}
 }
