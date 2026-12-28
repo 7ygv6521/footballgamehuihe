@@ -42,7 +42,7 @@ jobs:
            const plan=e.continuousShape?.get(id);
            console.log('CHECK issue',seed,i,n,e.type,e.result.outcome,JSON.stringify({duty:duty?.kind,started:a.previous[n],end:a.end[n],r:r?.kind,m:m?.duty,steps:m?.pathSteps,rc:p.recoverFor,marked:duty?.markedPlayer,task:plan?.task,target:plan?.target,shape:e.shapePaths?.get(id)?.continuousRun,role:e.trace?.teamMovement?.decisions.find(d=>d.id===id)?.runOpportunity,ball:a.start,goal:a.target,owner:key(e.motion?.owner)}))
           }`
-          fs.writeFileSync(f,read.replace('  game.finishEvent();',insert+'\\n  game.finishEvent();'))
+          fs.writeFileSync(f,read.replace('  game.finishEvent();',insert+'\n  game.finishEvent();'))
           EOF
           node broadcast/profile.cjs
           node --input-type=module -e "import {play} from './broadcast/full-match.mjs';play(${{ matrix.group }},true,true)"
