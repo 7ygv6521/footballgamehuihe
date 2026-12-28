@@ -72,6 +72,8 @@ export async function evaluate(dir,records){
       if(abs(head.x)>.94||abs(head.y)>.94)bad('head')
      }
      if(ch.index===0||ch.index===5){
+      if(last){const delta=abs(cam.fov-last.lens);peak('maxZoom',delta);if(delta>1.2)bad('zoom')}
+      f.lens=cam.fov;
       peak('maxLive',cam.fov);if(cam.fov>60)bad('liveWide');
       const p=f.p[f.focus],focal=V(p.x,1,p.z).project(cam);
       if(abs(focal.x)>.96||abs(focal.y)>.94)bad('focus');
