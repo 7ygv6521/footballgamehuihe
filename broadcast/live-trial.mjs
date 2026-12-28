@@ -102,10 +102,28 @@ if(process.env.STAGE==='live'){
   if(w.deferred)add('independent',w.deferred);
   if(w.pass&&w.a.outcome==='complete'&&w.baseSpan>w.active+.21)add('extraPassTime');
  }
+ if(idx<4){
+  const options={};for(const [i,e] of c.events.entries()){
+   const b=c.events[i+1];if(!b||e.hard||b.hard)continue;
+   const put=k=>options[k]??=[+Math.max(0,e.start-.7).toFixed(1),e.index,e.a.actor,e.a.next,e.a.outcome];
+   if(e.outFlight&&e.run)put("stride");
+   if(e.outFlight&&!e.run)put("air");
+   if(e.a.look&&e.a.next&&b.a.usedLook&&b.pass&&b.kick-e.end<.3)put("read");
+   if(e.a.probes?.timed&&e.a.outcome==="tackled")put("duel");
+   if(e.goal)put("goal");
+   if(e.race)put("race");
+  }
+  console.log('CONTACT demo',idx+1,JSON.stringify(options))
+ }
  if(facts.length&&idx<4)console.log("TEMPO",seed,JSON.stringify(facts));
  if(report.alerts.length)console.log('ALERT',seed,JSON.stringify(report.alerts.slice(0,8)));
+ if(report.alerts.length)process.exitCode=1;
 }
 console.log('GAME '+JSON.stringify(q));
+if(process.env.STAGE==='live'){
+ for(const flag of ['unclaimed_post','unclaimed_control','unclaimed_noWinner','missGate','farBlock','farIntercept','missingShape'])assert.ok(!q[flag],flag+' in '+seed);
+ assert.ok(q.pickups===q.scramble,'loose-ball ownership');
+}
 if(idx<4&&process.env.EXPORT==='1'){
  writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['exactContact','exactPickup','duties','entered','ordinary','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
 }
