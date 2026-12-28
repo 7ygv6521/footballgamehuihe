@@ -51,7 +51,7 @@ import {createFormationPanel} from './formation/formation-panel.js';
 import {positionInstructionFor} from './formation/position-instructions.js';
 import {defensiveMoveValue} from './defence/coverage.js';
 import {carriedIntoOwnBox,boxCoverage,vacatesBoxThreat} from './defence/box-guard.js';
-import {clearBodies,clearLane,runRate,along,pitchDistance} from './open-play.js';
+import {clearBodies,clearLane,runRate,along,pitchDistance,meetAt,advanceDefence} from './open-play.js';
 import {runShape,fitShapeTiming,planShape,shapeAt,finishShape} from './defence/continuous-shape.js';
 import {createNetPlanner,sanitizeNetPresentation} from './defence/net-planner.js';
 import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction} from './reactions/flight-planner.js';
@@ -140,7 +140,10 @@ const syncControlledBall=syncControlledBallStage1;
 const resetAfterGoal=resetAfterGoalStage2;
 const finishRound=finishRoundStage2;
 const startMatch=startMatchStage8;
-function finishEvent(){if(continuousPitch)finishShape(state.event,teams,state.netMemory);return settleForm(game,settleAction);}
+function finishEvent(){if(continuousPitch){
+ advanceDefence(state.event,teams,state.round);
+ finishShape(state.event,teams,state.netMemory);
+}return settleForm(game,settleAction);}
 const advanceRound=advanceRoundStage2;
 const applyFormation=applyFormationStage2;
 const beginHalftime=beginHalftimeStage2;
@@ -781,6 +784,16 @@ function scoreResponsePositionStage0(player, point, intent, event) {
 // Carrier root stays fixed. A defender enters the carrier cell for contact and
 // exits to an adjacent cell: two real steps, even if the final cell is unchanged.
 function adjacentContact(a,b,event=state.event){
+ if(continuousPitch){
+  const planned=event.tackleTrigger;
+  if(planned?.defender===b&&planned.meet)return planned.meet;
+  const from=event.initialPositions?.get(b);
+  if(!from||isGoalkeeper(b))return null;
+  const until=event.contact?.time??(event.result.moveIntent==='protect'?.43:.36);
+  const c=meetAt(b,from,playerPoint(a),until,v45Performance(event,b,'run'));
+  if(!c||event.contact&&pitchDistance(event.contact.b,c.b)<.72)return null;
+  return c;
+ }
  const pa=playerPoint(a),pb=playerPoint(b),gap=dist(pa,pb);if(cellDistance(cellOf(pa),cellOf(pb))!==1||!gap)return null;
  const blockers=new Set(teams.flat().filter(p=>p!==a&&p!==b).map(p=>v45CellKey(cellOf(playerPoint(p)))));
  if(!findGridPath(cellOf(pb),cellOf(pa),blockers,1))return null;
@@ -2134,7 +2147,7 @@ function v4DoubleSupportStage0(event,carrier,main){
  if(!v43CanDoublePress(event)||event.pressPolicy.carrier!==carrier)return null;
  const c=cellOf(playerPoint(carrier)),m=cellOf(playerPoint(main));
  const eligible=event.responses.filter(r=>r.kind==='DOUBLE_PRESS'&&r.player!==main&&r.player.side===main.side)
-  .filter(r=>{const h=cellOf(playerPoint(r.player));return cellDistance(c,h)===1&&(h.col!==m.col||h.row!==m.row);});
+  .filter(r=>{if(continuousPitch)return true;const h=cellOf(playerPoint(r.player));return cellDistance(c,h)===1&&(h.col!==m.col||h.row!==m.row);});
  const helper=eligible.find(r=>{const touch=adjacentContact(carrier,r.player,event);return (v45Movement(event,r.player)?.pathSteps||0)===0&&touch&&(event.result.moveIntent==='protect'||touch.time<=(event.contact?.time??Infinity)+.035);})?.player;if(!helper)return null;
  const bonus=clamp((skill(helper,'pressing')-40)/12+2,2,6);
  return {helper,bonus};
@@ -2572,7 +2585,9 @@ document.getElementById('close-abilities')?.addEventListener('click',()=>documen
 
 // V4.6: carrier intent gates tackles; occupied ground cells settle possession.
 function v46CellEqual(a,b){const x=cellOf(a),y=cellOf(b);return x.col===y.col&&x.row===y.row;}
-function v46Adjacent(p,point,positions=null){return cellDistance(cellOf(positions?.get(p)||playerPoint(p)),cellOf(point))===1;}
+function v46Adjacent(p,point,positions=null){
+ if(continuousPitch)return !isGoalkeeper(p)&&pitchDistance(positions?.get(p)||playerPoint(p),point)<=4.2&&(p.recoverFor||0)<=.43;
+ return cellDistance(cellOf(positions?.get(p)||playerPoint(p)),cellOf(point))===1;}
 function v46Route(actor,target,budget=3,dribble=false){
  const start=cellOf(playerPoint(actor)),end=cellOf(target),blocked=new Set(teams.flat().filter(p=>p!==actor&&(!dribble||p.side===actor.side)).map(p=>v45CellKey(cellOf(playerPoint(p)))));
  return findGridPath(start,end,blocked,budget);
@@ -3764,19 +3779,21 @@ function oncomingChallenge(e,c){
   if(isGoalkeeper(p)||!v437CanTackle(p))continue;
   const root=e.initialPositions.get(p);
   if(dist(root,from)>length+budget*16+2)continue;
-  const speed=runRate(v45Performance(e,p,'run'));
+  const perf=v45Performance(e,p,'run');
   let covered=0;
   for(let i=1;i<c.path.length&&!times.has(p);i++){
    const a=c.path[i-1],b=c.path[i],ds=dist(a,b),n=Math.ceil(ds/.82);
    for(let j=1;j<=n;j++){
     const q={x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n};
-    const at=(covered+ds*j/n)/pace,travel=Math.max(0,pitchDistance(q,root)-1.7*68/FIELD_W);
-    if(at<.08||travel/speed+.075>at+.035||cellDistance(cellOf(root),cellOf(q))!==1)continue;
+    const at=(covered+ds*j/n)/pace;
+    const meet=meetAt(p,root,q,at,perf);
+    if(!meet)continue;
+    if(teams.flat().some(d=>d!==e.actor&&d!==p&&pitchDistance(e.initialPositions.get(d),meet.b)<.66))continue;
     if(teams.flat().some(d=>d!==e.actor&&d!==p&&dist(e.initialPositions.get(d),q)<1.05))continue;
     const facing={x:b.x-a.x,y:b.y-a.y};
     times.set(p,at);
     const choice=v434RearChoice(e,p,{a:q,b:root,facing});
-    if(choice.attemptRequested)candidates.push({p,at,i,q,choice,path:c.path.slice(0,i).concat([q])});
+    if(choice.attemptRequested)candidates.push({p,at,i,q,choice,meet:{...meet,facing},path:c.path.slice(0,i).concat([q])});
     break
    }
    covered+=ds
@@ -3789,9 +3806,11 @@ function oncomingChallenge(e,c){
  if(old){old.player=p;old.target=q}else e.responses.push({kind:'PRESS',player:p,target:q,priority:150});
  e.responses=e.responses.filter(r=>r.kind==='PRESS'||r.player!==p);
  e.result.moveIntent='dribble';
- e.tackleTrigger={intent:'dribble',defender:p,pathIndex:hit.i,cell,path:c.path,initialDefenderCell:cellOf(e.initialPositions.get(p)),stopBeforeContact:true,timed:true};
+ e.tackleTrigger={intent:'dribble',defender:p,pathIndex:hit.i,cell,path:c.path,meet:hit.meet,initialDefenderCell:cellOf(e.initialPositions.get(p)),stopBeforeContact:true,timed:true};
  e.trace.dribbleEncounter={policy:'timed',resolution:'contact',selected:nameOf(p),candidates:candidates.map(h=>({player:nameOf(h.p),point:h.q,at:h.at,legal:true,attemptRequested:true}))};
  const probes=e.pitchProbes??={};probes.timed=1;
+ const delta=cellDistance(cellOf(e.initialPositions.get(p)),cell);
+ if(delta!==1)probes[delta?'across':'within']=1;
  e.v47RequestedMove=c;
  return {...c,...cell,point:q,path,steps:path.length-1,advanceTime:at};
 }
@@ -4106,8 +4125,8 @@ function v435PassRole(e,p,point,phase='flight'){
 }
 function v434Eligible(e,p,point,time,phase='flight',maxHeight=null){
  if(false||e.v434Preparation||p===e.actor&&phase==='flight')return false;
- if(e.v580RemoteShape?.some(r=>r.player===p)&&phase==='flight')return false;
- if(phase==='flight'&&(e.v590SecondBall?.some(r=>r.player===p)||e.v590ShotFollow?.some(r=>r.player===p)||e.v590Formation?.some(r=>r.player===p)))return false;
+ if(!continuousPitch&&e.v580RemoteShape?.some(r=>r.player===p)&&phase==='flight')return false;
+ if(!continuousPitch&&phase==='flight'&&(e.v590SecondBall?.some(r=>r.player===p)||e.v590ShotFollow?.some(r=>r.player===p)||e.v590Formation?.some(r=>r.player===p)))return false;
  if((point.z||0)>(maxHeight??(isGoalkeeper(p)?2.2:1.35)))return false;
  if(phase==='flight'&&v423HighMiddle(e,point))return false;
  if(isGoalkeeper(p)&&!inGridPenaltyArea(p.side,point))return false;
@@ -4234,7 +4253,7 @@ function v437VisibleOwner(e){
  return e.elapsed>=Math.min(e.impactTime,e.gridPickup?.time??Infinity)?e.motion.owner:state.carrier;
 }
 // V4.37: one actual active tackle per scoring round; no immobilisation.
-function v437CanTackle(p){return !!p&&p.v437TackleRound!==state.round;}
+function v437CanTackle(p){return !!p&&(continuousPitch||p.v437TackleRound!==state.round);}
 
 const v437ChoiceBefore=v413TackleChoiceStage5;
 function v413TackleChoiceStage6(e,p){const d=v437ChoiceBefore(e,p);if(v437CanTackle(p))return d;return {...d,eligible:false,selected:false,attemptRequested:false,probability:0,utility:-100000,reason:'本计分回合已实际主动抢断一次；仍可跑位、盯人和被动拦截'};}
@@ -4282,7 +4301,7 @@ function v437BakeCollection(e,owner,point,at){
  // planned final cell cannot take the ball away or cancel the collection.
  // Stage17 keeps the ball still until the final approach is complete.
  const arrival=continuousPitch&&e.type==='scramble'&&e.looseArrivals?.find(a=>a.player===owner);
- const occupant=liveReception||arrival?null:teams.flat().find(p=>v46CellEqual(playerPoint(p),point));
+ const occupant=continuousPitch||liveReception||arrival?null:teams.flat().find(p=>v46CellEqual(playerPoint(p),point));
  if(occupant&&occupant!==owner){
   owner=occupant;e.motion.owner=owner;e.v46OriginalOwner=owner;if(e.gridPickup){e.gridPickup.owner=owner;e.gridPickup.cause='settled-occupied-cell';}if(e.trace.passReception){Object.assign(e.trace.passReception,{actualReceiver:nameOf(owner),sameTeam:owner.side===e.side,reason:'settled-occupied-cell'});}
   if(e.type==='pass'){e.result.outcome=owner.side===e.side?'complete':'intercept';e.result.winner=owner.side===e.side?owner:null;e.result.intercepter=owner.side!==e.side?owner:null;}
@@ -4361,13 +4380,24 @@ function prepareEventMotionStage15(e){
  v437PrepareBefore(e);
  // Contact is baked before publication; only executed contacts spend the round cap.
  const at=Math.min(e.impactTime??Infinity,e.contact?.time??Infinity),actual=!!(e.contact&&e.result.contactOccurred)&&!(e.rules?.stop?.at<at-.001);
+ if(continuousPitch){
+  const attempts=[];
+  if(actual)for(const p of new Set(e.v437AttemptPlayers||[e.contact.challenger,e.contact.helper].filter(Boolean))){
+   const slide=!!(p===e.contact.challenger?e.result.slide:e.contact.helperSlide);
+   attempts.push({side:p.side,num:p.num,player:nameOf(p),at:e.contact.time,ready:p.recoverFor||0,slide});
+  }
+  e.trace.tackleAllowance={unit:'recovery',attempts};
+ }else{
  e.trace.tackleAllowance={round:state.round,limit:1,unit:'scoring-round; both normal slots shared',attempts:[]};
  if(actual)for(const p of e.v437AttemptPlayers||[e.contact.challenger,e.contact.helper].filter(Boolean)){const used=p.v437TackleRound===state.round;if(!used){p.v437TackleRound=state.round;e.trace.tackleAllowance.attempts.push({player:nameOf(p),side:p.side,round:state.round,actionSlot:e.actionSlot,before:0,after:1});}}
+ }
  const t=e.v437TackleResult;e.trace.tackleOutcome=t?{winner:nameOf(t.winner),success:true,roll:t.roll,controlChance:.4,reboundChance:.6,branch:t.branch,point:t.point,contactCell:cellOf(t.point),landing:t.landing||null,directionRoll:t.directionRoll??null,validNeighbours:t.validNeighbours||null}:null;
  if(e.rules?.verdict)return;
  if(t?.branch==='rebound'){
   e.gridPickup=null;e.motion.owner=null;e.v46OriginalOwner=null;e.motion.recoveryDribble=null;e.v423LooseHold=null;e.v422KeeperHold=null;e.trace.gridControl=null;
-  const owner=teams.flat().find(p=>v46CellEqual(playerPoint(p),t.landing))||null;
+  const owner=continuousPitch?teams.flat().filter(p=>pitchDistance(playerPoint(p),t.landing)<=.9)
+    .sort((a,b)=>pitchDistance(playerPoint(a),t.landing)-pitchDistance(playerPoint(b),t.landing))[0]||null:
+    teams.flat().find(p=>v46CellEqual(playerPoint(p),t.landing))||null;
   const route=buildBallRoute({...t.point,z:0},{...t.landing,z:0},{kind:'ground',speed:18});
   e.v437Rebound={route,at:e.impactTime,end:e.impactTime+route.duration,owner};e.ballAfter=[route];e.result.landing={...t.landing};e.end={...t.landing};
   e.duration=Math.max(e.duration,e.v437Rebound.end+.12);e.timeline.total=e.duration;
@@ -4417,12 +4447,12 @@ function updateEventMotionStage7(e){
  if(ball){state.ball.x=ball.x;state.ball.y=ball.y;state.ballZ=ball.z||0;state.ballHeight=state.ballZ*22*project(ball.x,state.ball.y).s;}captureMotionSample(e);
 }
 const v437ExportBefore=playerExportSnapshotStage3;
-function playerExportSnapshotStage4(p){return {...v437ExportBefore(p),spectacleSkills:[...(p.spectacleSkills||[])],combinationSkills:[...combinationSkills(p)],offballRunSkill:hasOffballRunSkill(p),offballRunSkillUsedThisRound:p.v510RunRound===state.round,defensiveBurstSkill:hasDefensiveBurstSkill(p),defensiveTeamRunUsedThisSeries:p.v530DefRunSeries===state.v530AttackSeries?.id,stun:{active:false,untilRound:0,reason:null,cell:null},activeTackle:{round:state.round,used:p.v437TackleRound===state.round?1:0,limit:1}};}
+function playerExportSnapshotStage4(p){return {...v437ExportBefore(p),spectacleSkills:[...(p.spectacleSkills||[])],combinationSkills:[...combinationSkills(p)],offballRunSkill:hasOffballRunSkill(p),offballRunSkillUsedThisRound:p.v510RunRound===state.round,defensiveBurstSkill:hasDefensiveBurstSkill(p),defensiveTeamRunUsedThisSeries:p.v530DefRunSeries===state.v530AttackSeries?.id,stun:{active:false,untilRound:0,reason:null,cell:null},activeTackle:continuousPitch?{remaining:p.recoverFor||0,unit:'event-seconds'}:{round:state.round,used:p.v437TackleRound===state.round?1:0,limit:1}};}
 
 
 const v437CheckBefore=checkCompletedEventStage12;
 function checkCompletedEventStage13(e){const c=v437CheckBefore(e),x=e.trace.controlExecution;c.noStunApplied=!(e.trace.stunApplied||[]).length;c.controlRequiresReachableTouch=!x?.controlled||x.maximumCushionDistance<=2.3&&x.remainingAllowanceRespected;c.reboundOneNeighbour=!e.v437Rebound||cellDistance(cellOf(e.contact.point),cellOf(e.result.landing))===1;return c;}
-const v437StartBefore=startMatchStage7;function startMatchStage8(...args){if(state.phase==='setup'){startForm(state,teams,platform.formRandom||(()=>Math.random()));state.specialRewardPolicy='disabled';state.simpleDensity=0;state.v530AttackSeries=null;state.v530AttackSeriesSequence=0;resetSpecialMoves(state);/* Old spectacle success bonuses are dormant; new specialMoves contest natively. */}for(const p of teams.flat()){delete p.v437TackleRound;delete p.v510RunRound;delete p.v530DefRunSeries;p.stunUntilRound=0;p.stunReason=null;}return v437StartBefore(...args);}
+const v437StartBefore=startMatchStage7;function startMatchStage8(...args){if(state.phase==='setup'){startForm(state,teams,platform.formRandom||(()=>Math.random()));state.specialRewardPolicy='disabled';state.simpleDensity=0;state.v530AttackSeries=null;state.v530AttackSeriesSequence=0;resetSpecialMoves(state);/* Old spectacle success bonuses are dormant; new specialMoves contest natively. */}for(const p of teams.flat()){if(continuousPitch){delete p.runHeading;delete p.recoverFor;delete p.lastContest}delete p.v437TackleRound;delete p.v510RunRound;delete p.v530DefRunSeries;p.stunUntilRound=0;p.stunReason=null;}return v437StartBefore(...args);}
 
 // V4.38 execution tuning is read only after the intent was confirmed.
 function v438Execution(){return v429Tuning().executionAdjustments||TUNING_DEFAULTS.executionAdjustments;}
@@ -4596,6 +4626,7 @@ function v530ChooseDefensiveRun(e,defendingSide,ledger,{carrierOnly=false,maxThr
 // whether a tackle is legal. A defender who only gets near the route can still
 // cover the next action, but cannot roll a tackle on this one.
 function v540PlanConcurrentDefence(e){
+ if(continuousPitch)return;
  if(e.type==='pass')v540PlanConcurrentPassDefence(e);
  else if(e.type==='carry')v540PlanConcurrentDribbleDefence(e);
  if(!e.v540ConcurrentDefense&&['pass','carry'].includes(e.type))v540PlanConcurrentShapeRun(e);
