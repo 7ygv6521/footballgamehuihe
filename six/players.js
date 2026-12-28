@@ -528,8 +528,8 @@ export function player(id,scene,inGoal){
     const low=Math.min(...[-.05,.155].map(z=>V(0,-.087,z).applyQuaternion(boot).y));
     const minY=max(.056,-low+.009)-body.position.y;
     if(delta.y<minY){
-     delta.y=minY;
-     delta.z+=.115*(1-legRoll)*(side===diveSign?-1:1)
+     delta.z+=.115*(1-legRoll)*(side===diveSign?-1:1)*smooth((minY-delta.y)/.076);
+     delta.y=minY
     }
     delta.applyQuaternion(q)
    }else delta.applyQuaternion(q.clone().slerp(new T.Quaternion(),legRoll));
@@ -563,7 +563,9 @@ export function player(id,scene,inGoal){
    const salute=p.scorer?(style===2?1.65+.12*sin(5*t+side):2.19+.21*side+.75*smooth((celebrationTime-.83)/1.24)+.12*sin(t*6+side)):2.81+.27*pump;
    spread=mix(spread,salute,up);
    if(wave&&signal)spread+=wave*.48;
-   spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
+   // A low kneeling save needs a small counterweight, not a full lateral swing.
+   const spreadWeight=keeper?dive*(.5+.5*smooth((dive-.31)/.37)):dive;
+   spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,spreadWeight);
    if(guard){
     x=mix(x,-.28,guard);spread=mix(spread,.052,guard)
    }

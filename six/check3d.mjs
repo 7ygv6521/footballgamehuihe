@@ -59,6 +59,17 @@ for(const [n,seed,time,id] of [[1,5261,15.52,1],[2,5262,186.72,1],[3,5253,418.8,
     if(y<lowest){lowest=y;when=t}
   }
  }
+ if(seed===5261){
+  let prev,peak=0;
+  for(let i=0;i<=110;i++){
+   const t=15.88+i*.001;
+   obj.pose(c.sample(t).p[id],t);obj.root.updateMatrixWorld(true);
+   const now=obj.legs.map(l=>l.foot.localToWorld(v(0,-.04,.128)));
+   if(prev)for(const k of [0,1])peak=Math.max(peak,now[k].distanceTo(prev[k]));
+   prev=now
+  }
+  console.log('STEP',peak);assert(peak<.018,'foot pop on rise')
+ }
  console.log('STUDS',seed,time,lowest,when);
  assert(when&&lowest>-.019,'boot through turf '+seed+' '+lowest);
 }
