@@ -51,13 +51,16 @@ for(const [i,a] of events.entries()){
  if(a.outcome==='blocked'&&a.first){
    const n=a.first,x=Math.min(24,24*a.impact/a.duration),j=Math.floor(x),A=a.samples[j]?.players[n]||a.end[n],B=a.samples[j+1]?.players[n]||a.end[n];
    const gap=d(A.map((v,k)=>v+(B[k]-v)*(x-j)),a.impactPoint);
-   if(gap>1.45)add('farBlock');
+   if(gap>1.45)add('sampleFarBlock');
+   const exact=a.exactContact?.[n]?d(a.exactContact[n],a.impactPoint):gap;
+   if(exact>1.45)add('farBlock');
+   if(gap>1.45||exact>1.45)console.log('CONTACT block',seed,i,gap,exact,a.first,a.pitch?.player,a.pitch?.gap,a.impact,a.duration,JSON.stringify([a.impactPoint,A,B,a.exactContact?.[n]]));
    touch.push([i,n,+gap.toFixed(2),a.impactPoint,a.change?.block?.gap]);
  }
  if(a.type==='pass'&&a.outcome==='intercept'&&a.first&&a.impactPoint){
    const p=a.pickup,at=p?.time??a.impact,owner=p?.id||a.first;
    const x=Math.min(24,24*at/a.duration),j=Math.floor(x),A=a.samples[j]?.players[owner]||a.end[owner],B=a.samples[j+1]?.players[owner]||a.end[owner],body=A.map((v,k)=>v+(B[k]-v)*(x-j));
-   const gap=d(body,p?.point||a.impactPoint);
+   const gap=d(p?a.exactPickup?.[owner]||body:a.exactContact?.[owner]||body,p?.point||a.impactPoint);
    if(p)add('groundIntercept');
    if(gap>2)console.log('CONTACT',seed,i,'intercept',gap,a.pitch?.gap,at,a.duration,owner,a.pitch?.player,a.blockedBy,p?.cause,JSON.stringify([body,p?.point,a.end[owner]]));
    if(gap>2)add('farIntercept')
@@ -77,5 +80,5 @@ if(process.env.STAGE==='live'){
 }
 console.log('GAME '+JSON.stringify(q));
 if(idx<4&&process.env.EXPORT==='1'){
- writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
+ writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['exactContact','exactPickup','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
 }
