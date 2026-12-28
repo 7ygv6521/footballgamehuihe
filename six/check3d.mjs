@@ -1,0 +1,48 @@
+import * as T from 'three';
+import {record,createTape} from './tape.mjs';
+import {player} from './players.js';
+import assert from 'node:assert/strict';
+const paint=new Proxy({},{get:()=>()=>{}});
+globalThis.document={createElement:()=>({getContext:()=>paint})};
+const scene=new T.Scene(),players=new Map(),hits={},worst={};
+const v=(...p)=>new T.Vector3(...p);
+let seeks=0,goals=0,contacts=0,frames=0,changed=0;
+for(let n=0;n<16;n++){
+ const opts={halfSecs:240,shapes:[n%10,(n*7+3)%10]},seed=5031+n,rec=record(seed,opts),c=createTape(rec);
+ const intKey=t=>Math.round(t*50);
+ assert(c.score[0]+c.score[1]===c.goals.length);goals+=c.goals.length;
+ frames+=rec.count;
+ for(let i=0;i<rec.count;i++){
+  if(i&&rec.info[i*5]===rec.info[i*5-5]){
+   const l=i*4,a=rec.balls;
+   assert(Math.hypot(a[l]-a[l-4],a[l+1]-a[l-3],a[l+2]-a[l-2])<.86);
+  }
+ }
+ for(let i=0;i<50;i++){
+  const t=c.duration*(i+.5)/50,one=c.sample(t);c.sample(t*.35);
+  assert.deepEqual(c.sample(t),one);seeks++;
+  for(const p of Object.values(one.p))assert(Number.isFinite(p.x+p.z+p.yaw+p.phase+p.energy+p.speed))
+ }
+ for(const e of c.events){
+  if(!['trap','pass','shot','drive','save','header','nod','slide','tackle','catch','block','deflect'].includes(e.type))continue;
+  const f=c.sample(e.time),p=f.p[e.id];if(!p)continue;
+  if(Math.hypot(f.ball[0]-e.x,f.ball[1]-e.y,f.ball[2]-e.z)>.003){changed++;continue}
+  const tag=e.restart==='throw'?'throw':e.type;
+  if(!players.has(e.id))players.set(e.id,player(e.id,scene,p.keeper));
+  const obj=players.get(e.id);
+  obj.pose(p,e.time);obj.root.updateMatrixWorld(true);const ball=v(...f.ball);
+  const d=Math.min(...obj.legs.map(l=>l.foot.localToWorld(v(0,-.028,.181)).distanceTo(ball)),
+     ...obj.arms.filter(a=>p.keeper||tag==='throw').map(a=>a.hand.localToWorld(v(0,-.061,0)).distanceTo(ball)),
+     obj.head.localToWorld(v(0,.16,.097)).distanceTo(ball),obj.chest.localToWorld(v(0,.31,.13)).distanceTo(ball));
+  assert(Number.isFinite(d));contacts++;
+  (hits[tag]??=[]).push(d);
+  if(!worst[tag]||worst[tag][0]<d)worst[tag]=[+d.toFixed(3),seed,e.time,e.id,e.y,p.contact]
+ }
+}
+let quality={};
+for(const [tag,row] of Object.entries(hits)){
+ row.sort((a,b)=>a-b);quality[tag]=[row.length,...[.5,.95,.99,1].map(q=>+row[Math.floor((row.length-1)*q)].toFixed(3))]
+}
+console.log("SWEEP6",JSON.stringify({frames,goals,seeks,changed,contacts,quality}));
+console.log("WORST6",JSON.stringify(worst));
+assert.equal(changed,0);assert.ok(contacts>3000&&seeks===800);

@@ -1,0 +1,145 @@
+import {match,tick} from './rules.mjs';
+import {DT,wrap,clamp,len} from './world.mjs';
+// Ball positions are floats. Each player uses 12 bytes per physics sample,
+// with positions resolved to two millimetres. Never quantize AI inputs.
+const S=6,P=22,T=Math.PI*2, steps=1/DT;
+const labels={pass:'传球',clear:'解围',trap:'接球',recover:'控制落点',header:'头球攻门',drive:'带球',shot:'射门',intercept:'拦截',block:'封堵',save:'扑救',catch:'抱球',slide:'铲球',tackle:'上抢',goal:'进球',foul:'犯规',offside:'越位',post:'中柱',poke:'断球',won:'抢断',nod:'争顶',deflect:'折射',loose:'争抢',red:'红牌',yellow:'黄牌',cushion:'停球',setup:'准备开球',complete:'接应'};
+const restartNames={penalty:'点球',free:'任意球',throw:'界外球',goalKick:'球门球',kickoff:'中圈开球',corner:'角球'};
+export function record(seed,options={},progress){
+ const w=match(seed,options),cap=Math.ceil((w.halfSecs*2+140)*steps);
+ const motion=new Uint16Array(cap*P*S),balls=new Float32Array(cap*4),info=new Uint16Array(cap*5);
+ const ids=w.players.map(p=>p.id),names=Object.fromEntries(w.players.map(p=>[p.id,p.name]));
+ let index=0,cursor=0,dead=0,cut=0;
+ do{
+  if(w.phase!=='dead')dead=w.t;
+  // TV elides the idle middle of long stoppages. The next sample is a hard cut.
+  if(w.phase!=='dead'||w.t-dead<1||w.t-w.celebrate<3.1||w.log.length>cursor){
+   if(index>=cap)throw Error('record capacity');
+   while(cursor<w.log.length){
+    const e=w.log[cursor++];e.frame=Math.max(0,index-(e.t<w.t?1:0));e.time=e.frame*DT;
+    if(e.type==='setup')cut++
+   }
+   const b=w.ball;
+   let j=index*4;balls[j]=b.x;balls[j+1]=b.y;balls[j+2]=b.z;balls[j+3]=w.t;
+   j=index*5;info[j]=cut;info[j+1]=w.own?.id||0;info[j+2]=w.score[0];info[j+3]=w.score[1];info[j+4]=w.half;
+   j=index*P*S;
+   for(const p of w.players){
+    motion[j++]=p.out?65535:Math.round(p.x*500);
+    motion[j++]=Math.round(p.z*500);
+    motion[j++]=Math.round((wrap(p.yaw)+Math.PI)*10000);
+    motion[j++]=Math.round((p.stride%1)*60000);
+    motion[j++]=Math.round(len(p.vx,p.vz)*5000);
+    motion[j++]=Math.round(p.energy*10000)+(p.hands>w.t?16384:0)+(!p.i?32768:0)
+   }
+   index++
+  }
+  if(w.phase==='end')break;
+  tick(w);
+  if(progress&&w.n%3000===0)progress(clamp(w.t/(2*w.halfSecs)))
+ }while(true);
+ return {motion,balls,info,count:index,events:w.log,seed,names,ids,half:w.halfSecs,score:w.score,shapes:options.shapes,stats:w.stats}
+}
+function upper(events,key,t){
+ let a=0,b=events.length;
+ while(a<b){const m=(a+b)>>1;if(events[m][key]<=t)a=m+1;else b=m}
+ return a
+}
+const ease=a=>{a=clamp(a);return a*a*(3-2*a)};
+const turn=(dx,dz,yaw)=>({x:dx*Math.cos(yaw)-dz*Math.sin(yaw),z:dz*Math.cos(yaw)+dx*Math.sin(yaw)});
+export function createTape(rec){
+ const {motion:M,balls:B,info:I,count,events,seed,names,ids,half}=rec;
+ const duration=(count-1)*DT,by=Object.fromEntries(ids.map(id=>[id,[]]));
+ const live=[],markers=[],goals=[],cuts=[];
+ let shot;
+ for(const e of events){
+  e.cut=I[e.frame*5];
+  if(e.type==='setup'){cuts.push(e.time);shot=null}
+  if(labels[e.type]&&e.id)live.push(e);
+  if(e.id&&by[e.id])by[e.id].push(e);
+  if(e.type==='shot'||e.type==='header'){
+    shot={actor:e.id,time:e.time,finish:e.time+.65,goal:false,index:markers.length,cut:e.cut,restart:e.restart};
+    markers.push(shot)
+  }
+  if(e.type==='goal'){
+   if(!shot||e.time-shot.time>2.6||e.ownGoal){
+    shot={actor:e.id,time:Math.max(0,e.time-.8),index:markers.length,cut:e.cut};markers.push(shot)
+   }
+   Object.assign(shot,{finish:e.time,goal:true,team:e.team,ownGoal:e.ownGoal,actor:e.id||shot.actor});
+   goals.push(shot);shot=null
+  }
+ }
+ function at(t){
+  const a=clamp(t*steps,0,count-1),i=Math.floor(a+1e-7);
+  const j=i+1<count&&I[5*i]===I[5*(i+1)]?i+1:i;
+  return [i,j,Math.max(0,a-i)]
+ }
+ function ballAt(t){
+  let [i,j,h]=at(t);i*=4;j*=4;
+  return [B[i]+h*(B[j]-B[i]),B[i+1]+h*(B[j+1]-B[i+1]),B[i+2]+h*(B[j+2]-B[i+2])]
+ }
+ function cutBetween(t,u){return I[5*at(t)[0]]!==I[5*at(u)[0]]}
+ function sample(t){
+  t=clamp(t,0,duration);
+  const [i,j,h]=at(t),a=i*5,cut=I[a],own=I[a+1],ball=ballAt(t),ps={};
+  const last=live[upper(live,'time',t+1e-7)-1],goal=goals[upper(goals,'finish',t+1e-7)-1];
+  const cheer=goal&&goal.cut===cut?ease((t-goal.finish)/.45):0;
+  let focus=own||last?.id;
+  const label=last?.type==='setup'?restartNames[last.kind]:labels[last?.type]||'';
+  for(let k=0;k<P;k++){
+   const id=ids[k],l=(i*P+k)*S,r=M[(j*P+k)*S]===65535?l:(j*P+k)*S;
+   if(M[l]===65535)continue;
+   const x=(M[l]+(M[r]-M[l])*h)/500,z=(M[l+1]+(M[r+1]-M[l+1])*h)/500;
+   const yaw=M[l+2]/10000-Math.PI+h*wrap((M[r+2]-M[l+2])/10000);
+   const phase=(M[l+3]+h*((M[r+3]-M[l+3]+90000)%60000-30000))/60000;
+   const speed=(M[l+4]+h*(M[r+4]-M[l+4]))/5000;
+   const p=ps[id]={x,z,yaw,speed,phase:phase+1,energy:(M[l+5]&16383)/10000,keeper:!!(M[l+5]&32768),recovery:0,
+     look:clamp(wrap(Math.atan2(ball[0]-x,ball[2]-z)-yaw),-.86,.86)};
+   const prev=l>=P*S&&I[a-5]===cut?l-P*S:l;
+   p.bank=clamp(wrap((M[l+2]-M[prev+2])/10000)*11,-1,1)*Math.min(1,speed/4);
+   p.brake=clamp((M[prev+4]-M[l+4])/940);
+   if(cheer&&Number(id>100)===goal.team){
+    p.scorer=id===goal.actor;p.cheer=cheer*(p.scorer?1:.7);p.celebrationTime=t-goal.finish
+   }
+   const rel=turn(ball[0]-x,ball[2]-z,yaw);
+   if(p.keeper){
+    p.ready=clamp((20-Math.hypot(rel.x,rel.z))/14);
+    p.saveX=rel.x;p.saveY=ball[1];p.saveZ=rel.z;
+    p.hold=(M[l+5]&16384)?1:0;
+   }
+   const list=by[id],end=upper(list,'time',t+.84);
+   let best=10;
+   for(let q=end-1;q>=0;q--){
+    const e=list[q],dt=t-e.time,age=Math.abs(dt);
+    if(dt>1.34)break;if(e.cut!==cut)continue;
+    if(e.type==='pass'&&e.restart==='throw'){
+      p.throwing=ease((dt+.79)/.36)*(1-ease(dt/.36));continue
+    }
+    if(e.type==='save'||e.type==='catch'){
+     const side=turn(e.dx,e.dz,M[(e.frame*P+k)*S+2]/10000-Math.PI);
+     const amount=clamp((Math.abs(side.x)-.33)*1.07+(e.y<.55?.47:0));
+     p.diveSign=Math.sign(side.x)||1;
+     p.dive=ease((dt+.29)/.34)*(1-ease((dt-.34)/.51))*amount;
+     p.recovery=ease((dt-.22)/.53);
+     if(!p.hold){
+      p.punch=ease((dt+.28)/.25)*(1-ease((dt-.02)/.26));
+      p.saveX=side.x;p.saveY=e.y;p.saveZ=side.z
+     }
+    }
+    if(e.type==='slide')p.slide=ease((dt+.18)/.23)*(1-ease((dt-.12)/.48));
+    if((e.type==='pass'||e.type==='shot'||e.type==='clear'||e.type==='nod'||e.type==='header')&&age<.39){
+      p.hit={time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
+    }
+    if(age<.22&&age<best&&['pass','clear','shot','drive','trap','block','poke','tackle','slide','deflect','cushion'].includes(e.type)){
+      const c=(e.frame*P+k)*S,off=turn(e.x-M[c]/500,e.z-M[c+1]/500,M[c+2]/10000-Math.PI);
+      if(e.y>.92){p.block={time:e.time,limb:'chest'};continue}
+      p.contact={...off,y:e.y,weight:1-ease(age/(e.type==='drive'?.117:.16)),side:off.x>.045?1:-1};
+      if(e.type==='trap')p.trap={time:e.time,kind:e.type,side:p.contact.side};
+      best=age
+    }
+   }
+  }
+  if(!ps[focus])focus=Object.keys(ps).map(Number)[0];
+  return {time:t,poseTime:t,p:ps,ball,focus,own,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4]+h*(B[j*4]-B[i*4])}
+ }
+ return {ids,seed,names,duration,events,ballAt,cutBetween,sample,markers,goals,cuts,half,stats:rec.stats,score:rec.score}
+}
