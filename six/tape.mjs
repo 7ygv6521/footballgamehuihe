@@ -15,7 +15,7 @@ export function record(seed,options={},progress){
   // TV elides the idle middle of long stoppages. The next sample is a hard cut.
   if(w.halfSecs<1200||w.phase!=='dead'||w.t-dead<1||w.t-w.celebrate<3.1||w.log.length>cursor){
    if(index>=cap)throw Error('record capacity');
-   if(index&&w.t-B[(index-1)*4+3]>DT*1.5&&w.cut!==w.t)cut++;
+   if(index&&w.t-balls[(index-1)*4+3]>DT*1.5&&w.cut!==w.t)cut++;
    while(cursor<w.log.length){
     const e=w.log[cursor++];e.frame=Math.max(0,index-(e.t<w.t?1:0));e.time=e.frame*DT;
     if(e.type==='setup')cut++
