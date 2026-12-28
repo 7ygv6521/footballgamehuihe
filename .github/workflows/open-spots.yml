@@ -34,8 +34,8 @@ jobs:
           const model=fs.readFileSync(file,'utf8')
           const target='e.trace.movements.push(m);p.tx=solved.to.x;'
           if(!model.includes(target))throw Error('probe target')
-          const probe=`if(m.continuousRun&&e.type==='carry'&&e.result.outcome==='tackled'&&Math.abs(m.continuousRun.metres-3.9662083)<.001){
-            for(const k of ["interruptedAt","pathSteps","to"]){let value=m[k];Object.defineProperty(m,k,{configurable:true,enumerable:true,get(){return value},set(v){console.log('CHECK stack',k,JSON.stringify(v),new Error().stack.split('\\n').slice(2,8).join('..'));value=v}})}
+          const probe=`if(m.continuousRun&&e.type==='carry'&&Math.abs(m.continuousRun.metres-3.9662083)<.001){
+            console.log('CHECK created',e.result.outcome,m.player); for(const k of ["interruptedAt","pathSteps","to"]){let value=m[k];Object.defineProperty(m,k,{configurable:true,enumerable:true,get(){return value},set(v){console.log('CHECK stack',k,JSON.stringify(v),new Error().stack.split('\\n').slice(2,8).join('..'));value=v;if(k==='pathSteps'&&v===0)process.exit(0)}})}
           }`
           fs.writeFileSync(file,model.replace(target,probe+target))
           const {play}=await import('./broadcast/full-match.mjs')
