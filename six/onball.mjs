@@ -34,6 +34,14 @@ function value(w,p){
  const goal=pos(w,p.s,105,34),range=gap(p,goal);
  const deep=D>85&&u>14,carryTime=w.t-p.since;
  const line=offLine(w,p.s);
+ // Only a defender who is free to challenge can force a hurried pass.
+ let danger=0;
+ for(const f of opposing){
+   if(f.out||f.lock>w.t||f.ready>w.t||f.tryAt>w.t)continue;
+   const bx=w.ball.x-f.x,bz=w.ball.z-f.z;
+   const risk=2.6-len(bx+(w.ball.vx-f.vx)*.11,bz+(w.ball.vz-f.vz)*.11);
+   danger=Math.max(danger,risk)
+ }
  let plan={score:-100};
  function offer(type,x,z,score,extra={}){
   if(score>plan.score)plan={type,x,z,score,...extra}
@@ -86,7 +94,7 @@ function value(w,p){
    const score=1.81+clamp(progress,-15,23)*.21+.38*Math.min(space,8)
       -Math.max(0,length-15)*.23-(loft?3.7:9)*block
       -Math.max(0,3.9-space)*1.45
-      +.69*Math.max(0,3.2-pressure)-.37*p.pref.xBall+.48*Math.min(4,carryTime)+.58*Math.max(0,2.7-pressure)
+      +.72*danger-.37*p.pref.xBall+.48*Math.min(4,carryTime)
       +(cross?5.1:slot&&left<u?2.6:0)+(p.i===0?7:0)+(p.prev===q.id&&carryTime<1.4?-2.8:0)
       +.038*p.pref.xRisk*progress+.038*p.pref.xWidth*(left-u)+.37*w.rand();
    offer('pass',x,z,score,{to:q.id,loft,cross})
