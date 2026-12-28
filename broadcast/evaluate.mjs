@@ -29,6 +29,8 @@ export async function evaluate(dir,records){
       (clip.result??(clip.goal?'goal':'caught'))!==result)bad('wrong');
    if(clip.chapters.some(c=>c.index===5)!==(a.index!==r.end))bad('reset');
    if(!clip.goal&&result!=='caught'&&sample(finish+.15).p[keeper].hold>.75)bad('fakeCatch');
+   if(a.actual===false&&hits.some(h=>h.time===kick))bad('phantom');
+   if(a.actual===true&&!hits.some(h=>h.header))bad('wrongLimb');
    if(!ids.every(n=>sample(.01).p[n]))bad('roster');
    const cam=new T.PerspectiveCamera(24,16/9,.065,240),sun={target:{position:V()},position:V()},track=[];
    clip.offset=(105-shooting.x>10&&abs(shooting.z-clip.goalPoint[2])<1)?-5:5;
@@ -93,6 +95,12 @@ export async function evaluate(dir,records){
    if(close)details.push([a.index,'overlap',...close]);
    for(const h of [...hits,...traps]){
     const f=sample(h.time),actor=get(h.id);actor.pose(f.p[h.id],h.time);actor.root.updateMatrixWorld(true);
+    if(h.header){
+     const brow=actor.head.localToWorld(V(0,.14,.096));
+     const gap=brow.distanceTo(V(...f.ball));bad('headers');
+     if(!(gap>.045&&gap<.205)){bad('forehead');details.push([a.index,'head',h.id,+gap.toFixed(3)])}
+     continue
+    }
     const leg=actor.legs.find(l=>l.side===(h.side||-1));
     const dist=leg.foot.localToWorld(V(0,-.024,.061)).distanceTo(V(...f.ball));
     if(!(dist>.17&&dist<.30)){bad('boot');details.push([a.index,'boot',h.id,+dist.toFixed(3)])}
