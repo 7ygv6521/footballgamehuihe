@@ -16,12 +16,13 @@ const outfield=p=>!p.role?.includes('门将');
 // Called before the contest. Only the announced play, assignments and starting
 // positions are available here. No scores, challenge rolls or eventual owner.
 export function readShape(e,teams,point,memory={}){
- if(!['pass','carry','shoot'].includes(e.type)||e.result.restart||e.v434Preparation||e.v445Static)return;
+ if(!['pass','carry','shoot','scramble'].includes(e.type)||e.result.restart||e.v434Preparation||e.v445Static)return;
  const side=1-e.side,sign=side?1:-1,goal={x:side?105:0,y:34};
  const players=teams.flat(),origins=new Map(players.map(p=>[id(p),metres(e.initialPositions.get(p))]));
  const last=memory.previousStarts;
  const activeMemory=memory.flow,now=activeMemory?.clock||0;
- const samePhase=activeMemory?.side===e.side;
+ const loose=e.type==='scramble';
+ const samePhase=!loose&&activeMemory?.side===e.side;
  memory.previousStarts=origins;
  const jobs=new Map(e.v430Confirmed.tasks.map(t=>[t.id,t]));
  const fixed=new Set([e.actor,e.result.receiver,...e.responses.map(r=>r.player)]);
@@ -45,7 +46,7 @@ export function readShape(e,teams,point,memory={}){
    (from.x-old.x)*(to.x-from.x)+(from.y-old.y)*(to.y-from.y)>.5*prior*distance(from,to);
   const priorTask=activeMemory?.jobs?.[id(p)];
   const valid=priorTask&&distance(priorTask.at,from)<1.25;
-  const urgent=task==='close'||task==='screen'||distance(dest,goal)<18&&gap<9;
+  const urgent=task==='close'||task==='screen'||!loose&&distance(dest,goal)<18&&gap<9;
   const sameJob=valid&&samePhase&&!urgent&&priorTask.task===task&&priorTask.mark===mark;
   const reaction=.045+Math.min(.19,gap*.004)+(p.num%4)*.016;
   const retain=sameJob&&priorTask.until>now&&distance(priorTask.target,from)>.6;
@@ -66,6 +67,33 @@ export function readShape(e,teams,point,memory={}){
   const until=retain?priorTask.until:now+reaction+.52+((p.num*7+p.side*3)%9)*.087;
   choices.set(id(p),{task,target:inside(to),pace,delay,mark,until,retain:!!retain});
  };
+ // One real chaser per team, everyone else reads the same unresolved
+ // situation. No assumptions about who will control the next touch.
+ if(loose){
+  for(const group of teams){
+   const peers=group.filter(free).sort((p,q)=>distance(at(p),start)-distance(at(q),start));
+   const near=peers.filter(p=>distance(at(p),start)<15);
+   for(const p of peers){
+    const from=at(p),dir=p.side?-1:1,gap=distance(from,start);
+    const line=metres(job(p).shape||job(p).target);
+    const flank=from.y===start.y?(start.y<34?1:-1):Math.sign(from.y-start.y);
+    const before=activeMemory?.jobs?.[id(p)];
+    const momentum=before&&distance(before.at,from)<1&&before.speed>.5;
+    if(near[0]===p){
+     put(p,'offer',{x:start.x-dir*3.6,y:start.y+flank*4.2},.84);
+    }else if(near[1]===p){
+     put(p,'insure',{x:start.x-dir*6.7,y:start.y+flank*1.8},.79);
+    }else if(momentum&&distance(before.target,start)>4){
+     put(p,'continue',mix(before.target,line,.16),.65);
+    }else{
+     const target=mix(from,line,gap>19?.30:.50);
+     put(p,'reshape',target,gap>19?.48:.62);
+    }
+   }
+  }
+  e.continuousShape=choices;
+  return;
+ }
  const threats=new Map();
  for(const p of teams[e.side].filter(outfield)){
   const t=job(p),target=t?.target?metres(t.target):at(p);
@@ -162,7 +190,7 @@ export function runShape(e,actors,stationary,cell){
  for(const a of actors)occupied.set(a.id,metres(a.from));
  // Plan beyond the nominal animation. Only the final clip or a real stop
  // can cut a run short. The contest sees the same route at every time t.
- const stop=e.shapePaths?Math.min(e.duration,e.rules?.stop?.at??Infinity,e.gridPickup?.time??Infinity):
+ const stop=e.shapePaths?Math.min(e.duration,e.type==='scramble'?e.impactTime:Infinity,e.rules?.stop?.at??Infinity,e.gridPickup?.time??Infinity):
   Math.max(e.duration,(e.plannedRelease||0)+(e.ballRoute?.duration||0)+.6,2.5);
  const plan=e.continuousShape;
  const order=actors.slice().sort((a,b)=>plan.get(b.id).pace-plan.get(a.id).pace);
@@ -295,5 +323,5 @@ export function finishShape(e,teams,memory){
   jobs[key]={task:plan.task,mark:plan.mark,target:plan.target,at,until:plan.until,speed,
    vx:k*(at.x-from.x),vy:k*(at.y-from.y)};
  }
- memory.flow={clock,side:e.side,jobs}
+ memory.flow={clock,side:e.type==='scramble'?null:e.side,jobs}
 }
