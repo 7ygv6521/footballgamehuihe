@@ -371,7 +371,7 @@ export function player(id,scene){
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
    const reach=max(p.hold||0,p.punch||0,p.throwing||0);
    if((keeper||p.throwing)&&reach>0){
-    const local=p.throwing?V(side*.12,1.925,.207/size):V(side*.12,p.saveY/size+.058,p.saveZ/size);
+    const local=p.throwing?V(side*.12,1.925,.207/size):V((p.saveX||0)/size+side*.12,p.saveY/size+.058,p.saveZ/size);
     local.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).applyQuaternion(chest.quaternion.clone().invert()).sub(upper.position);
     const len=clamp(local.length(),.1,.569),aim=local.normalize();
     const mid=(.316*.316-.254*.254+len*len)/(2*len);
