@@ -2599,7 +2599,7 @@ function v46FreezeAtPickupStage0(e,pickup){
   for(const p of players)chosen.set(p,{...points.get(p)});
   // The pickup is later than the original impact. Playback uses its own
   // frozen roots, not the contact anchor from that earlier flight.
-  if(!e.v444LongPassBlocker)e.pitchContact=null;
+  if(!e.v444LongPassBlocker)e.pitchContact=undefined;
  }else{
  const options=new Map(players.map(p=>{
   const root=points.get(p),m=v45Movement(e,p),from=e.initialPositions.get(p),path=m?.path||[from];
@@ -2758,7 +2758,9 @@ function checkCompletedEventStage1(e){const checks=v47Check(e),r=e.result;
  }
  e.trace.checks=checks;return checks;
 }
-function v47GroundRoot(e,p,time){if(v45Movement(e,p)?.turnExecution)return v45PointAt(e,p,time);return e.type==='scramble'||e.contact&&[e.contact.carrier,e.contact.challenger,e.contact.helper].includes(p)||e.result.aerial?samplePlayerMotion(e,p,time).point:v45PointAt(e,p,time);}
+function v47GroundRoot(e,p,time){
+ if(continuousPitch&&e.type==='pass'&&isGoalkeeper(p)&&e.motion)return samplePlayerMotion(e,p,time).point;
+ if(v45Movement(e,p)?.turnExecution)return v45PointAt(e,p,time);return e.type==='scramble'||e.contact&&[e.contact.carrier,e.contact.challenger,e.contact.helper].includes(p)||e.result.aerial?samplePlayerMotion(e,p,time).point:v45PointAt(e,p,time);}
 // V4.8: a local second-ball race, one nearby shot follower, event-scoped labels.
 function v48RaceCandidatesStage0(point){return teams.flat().filter(p=>!isGoalkeeper(p)||isInPenaltyArea(p.side,point)).map(player=>{
  const from=playerPoint(player),gap=cellDistance(cellOf(from),cellOf(point)),perf=movementPerformance(player,'run',.5,.5,.5,0);
@@ -4084,7 +4086,13 @@ const v434PrepareMotion=prepareEventMotionStage13;function prepareEventMotionSta
  // A parry, deflection, inaccurate pass or clearance is another real ball event.
  // Nearby players react from their existing root, without a new running allowance.
  const point={...(e.result.landing||e.end),z:0};if(point.x<0||point.x>116.052631578947||point.y<0||point.y>80.3636363636364)return;
- const candidates=teams.flat().filter(p=>v434Eligible(e,p,point,e.duration,'rebound'));
+ const candidates=teams.flat().filter(p=>{
+  if(continuousPitch&&e.type==='pass'){
+   const root=v47GroundRoot(e,p,e.duration);
+   if(Math.hypot((point.x-root.x)*105/FIELD_L,(point.y-root.y)*68/FIELD_W)>(isGoalkeeper(p)?1.58:1.03))return false;
+  }
+  return v434Eligible(e,p,point,e.duration,'rebound');
+ });
  if(!candidates.length)return;e.v434ReactionPhase='rebound';const contest=resolveContest(candidates,point,'CLAIM',e.side,0);e.v434ReactionPhase=null;if(!contest.winner)return;
  const winner=contest.winner;
  const frozen=v46FreezeAtPickup(e,{owner:winner,point,time:e.duration,cushion:.08,settleTimes:new Map(),cause:'eight-neighbour-rebound',frozenRoots:new Map()});
