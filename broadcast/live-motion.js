@@ -146,22 +146,21 @@ function anchorRuns(c,prev){
 // through the entire crossing, so the two bodies do not swap through one
 // another simply because their nearest samples lie on opposite sides.
 function spaceRuns(c){
- if(c.prep)return;
  const {paths,ids}=c;
  const priority=n=>n===c.carrier||n===c.a.next||n===c.block||n===c.save;
- for(let pass=0;pass<5;pass++){
+ for(let pass=0;pass<9;pass++){
   let changed=false;
   for(let k=0;k<ids.length;k++)for(let h=0;h<k;h++){
    const n=ids[k],m=ids[h],p=paths[n],q=paths[m];
-   const mul=priority(n)===priority(m)?.5:priority(n)?0:1;
-   let nearest=.50,ix=-1,delta=0,offX=0,offZ=0;
+   const mul=c.race&&n===c.a.next?0:c.race&&m===c.a.next?1:priority(n)===priority(m)?.5:priority(n)?0:1;
+   let nearest=pass>4?.39:.50,ix=-1,delta=0,offX=0,offZ=0;
    for(let j=1;j<=size;j++){
     const x=p[j-1][0]-q[j-1][0],z=p[j-1][1]-q[j-1][1];
     const dx=p[j][0]-q[j][0]-x,dz=p[j][1]-q[j][1]-z;
     const u=clamp(-(x*dx+z*dz)/(dx*dx+dz*dz+.000001));
     const X=x+dx*u,Z=z+dz*u,sep=X*X+Z*Z;
     if(sep>=nearest*nearest)continue;
-    nearest=Math.sqrt(sep);ix=j-1+u;delta=.64-nearest;
+    nearest=Math.sqrt(sep);ix=j-1+u;delta=(pass>4?.48:.64)-nearest;
     if(nearest>.002){offX=X/nearest;offZ=Z/nearest}
     else{const l=hypot(dx,dz)||1;offX=-dz/l;offZ=dx/l;if(!offX&&!offZ)offX=1}
    }
@@ -175,7 +174,16 @@ function spaceRuns(c){
    }
   }
   if(!changed)break;
-  for(const n of ids)c.span=max(c.span,d(paths[n][0],paths[n][size])/9.26);
+  if(!c.prep)for(const n of ids){
+   c.span=max(c.span,d(paths[n][0],paths[n][size])/9.26);
+   // Rare crossings where a runner uses the entire speed allowance
+   // need some additional elapsed time for a side-step.
+   if(pass>=5){
+    const pts=paths[n];let peak=0;
+    for(let j=1;j<=size;j++)peak=max(peak,d(pts[j],pts[j-1]));
+    c.span=max(c.span,peak*size/9.42)
+   }
+  }
   c.stop=c.start+c.span;c.end=c.stop+c.hold;
   velocityControl(c)
  }
@@ -236,7 +244,7 @@ function contacts(row,prev){
   const g=gate(row,p,when,what,face,side);node(when,g.point,arc,drag,what);
   return g
  };
- const out=ball(row.pos,goal?clamp(a.height,.114,2.24):a.height);
+ const out=ball(row.pos,goal?clamp(a.height,.114,2.24):row.grounded?.114:a.height);
  const direct=id=>aim(row.paths[id][0],row.target,home(id));
  row.touches=[];
  if(row.hard&&!prep)startBall=atBall(row,0);
@@ -469,7 +477,8 @@ function pose(c,u,id,t,q,h,inPlay){
 export function createLive(data){
  const rows=routes(data),names={},markers=[],touches=[];
  let previous=null;
- for(const c of rows){
+ for(const [j,c] of rows.entries()){
+  c.grounded=rows[j+1]?.race;
   Object.assign(names,c.a.squad);anchorRuns(c,previous);velocityControl(c);spaceRuns(c);
   contacts(c,previous);
   previous=c
