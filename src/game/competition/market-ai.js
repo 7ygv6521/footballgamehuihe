@@ -154,11 +154,13 @@ export function runAiTransferWindow(s,windowKind='summer'){
  let freeDeals=0;
  let bosmanDeals=0;
 
- // Phase A: Real AI-to-AI cash transfers (up to 4 per window!)
+ // Phase A: Real AI-to-AI cash transfers (up to 6 across 30 clubs, respecting division step-down realism!)
+ const maxAiDeals=w.clubs.length>10?6:4;
  for(const buyerId of buyers){
-  if(clubToClubDeals>=4)break;
+  if(clubToClubDeals>=maxAiDeals)break;
   const buyer=ensureClubVault(s,buyerId);
-  if(spendableCash(s,buyerId)<1600)continue;
+  const buyerDiv=buyer.div??Math.floor(buyerId/10);
+  if(spendableCash(s,buyerId)<(buyerDiv===2?700:buyerDiv===1?1100:1600))continue;
   if(rng()>0.68)continue;
 
   const outP=roster(s,buyerId)
@@ -172,15 +174,19 @@ export function runAiTransferWindow(s,windowKind='summer'){
   for(const sellerId of aiIds){
    if(sellerId===buyerId)continue;
    const seller=club(s,sellerId);
+   const sellerDiv=seller.div??Math.floor(sellerId/10);
    for(const uid of seller.shirts){
     if(dealtPlayers.has(uid))continue;
     const p=w.people[uid];
     if(!p||group(p)!==targetGroup||retiring(s,p))continue;
     if(rating(p)<rating(outP)+3)continue;
     const listed=seller.listed?.includes(uid);
-    if(!listed&&isClubStar(s,sellerId,uid)&&buyer.target>seller.target+1)continue;
+    // Lower-division AI clubs only buy listed/expiring/veteran players from higher divisions
+    if(buyerDiv>sellerDiv&&!listed&&years(s,p)<32&&(w.contracts[uid]?.until??s.season)>s.season)continue;
+    if(!listed&&buyerDiv===sellerDiv&&isClubStar(s,sellerId,uid)&&buyer.target>seller.target+1)continue;
     const fee=calcTransferFee(s,p,buyerId);
     const wageDelta=fairWage(s,p)-(w.contracts[outP.id]?.wageK||0);
+    if(wageDelta>0&&((buyer.wageBill||0)+wageDelta*18)>((buyer.basePool||0)+(buyer.midPool||0))*0.90)continue;
     if(!canAffordWithWage(s,buyerId,fee+bBuyout,wageDelta))continue;
     cands.push({p,sellerId,fee,gain:rating(p)-rating(outP),listed});
    }
@@ -190,7 +196,7 @@ export function runAiTransferWindow(s,windowKind='summer'){
   const pick=cands[0];
   const {p,sellerId,fee}=pick;
   const seller=ensureClubVault(s,sellerId);
-  const sellerFill=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>fairWage(s,x)-fairWage(s,y)||rating(y)-rating(x))[0]||scout(s,group(p));
+  const sellerFill=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>fairWage(s,x)-fairWage(s,y)||rating(y)-rating(x))[0]||scout(s,group(p),'market',0,seller.div??0);
 
   if(!transferClubCash(s,buyerId,sellerId,'引进 '+p.name+'（从'+seller.name+'）','转出 '+p.name+'（卖给'+buyer.name+'）',fee))continue;
   if(bBuyout>0)spendClubCash(s,buyerId,'buyout','解约赔偿 · '+outP.name,bBuyout);
@@ -222,8 +228,9 @@ export function runAiTransferWindow(s,windowKind='summer'){
  }
 
  // Phase B: AI free-agent bargains (must afford full buyout of displaced player!)
+ const maxFreeDeals=w.clubs.length>10?6:3;
  for(const buyerId of aiIds){
-  if(freeDeals>=3)break;
+  if(freeDeals>=maxFreeDeals)break;
   if(rng()>0.48)continue;
   const buyer=ensureClubVault(s,buyerId);
   const outP=roster(s,buyerId)
@@ -251,11 +258,12 @@ export function runAiTransferWindow(s,windowKind='summer'){
   freeDeals++;
  }
 
- // Phase C: Winter window AI Bosman pre-contracts (1-2 expiring stars across AI clubs!)
+ // Phase C: Winter window AI Bosman pre-contracts (up to 4 across 30 clubs!)
  if(windowKind==='winter'){
   s.preContracts??=[];
+  const maxBosman=w.clubs.length>10?4:2;
   for(const buyerId of buyers){
-   if(bosmanDeals>=2)break;
+   if(bosmanDeals>=maxBosman)break;
    if(rng()>0.55)continue;
    const outExp=roster(s,buyerId).find(p=>!isKeeper(p)&&!retiring(s,p)&&(w.contracts[p.id]?.until??s.season)<=s.season&&!s.preContracts.some(x=>x.toClub===buyerId&&x.outId===p.id));
    if(!outExp)continue;

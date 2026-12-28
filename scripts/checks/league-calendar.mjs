@@ -54,10 +54,13 @@ function finishYear(){
   assert.deepEqual(row,{club:row.club,w,d,l:18-w-d,played:18,gf,ga,pts:w*3+d});
   activeChecks++;
  }
- assert.deepEqual(cups.map(w=>w.games.filter(g=>g.away!==null).length),[2,4,2,1]);
- for(let i=1;i<4;i++)assert.deepEqual(cups[i-1].games.map(winner).sort(),cups[i].games.flatMap(f=>[f.home,f.away]).sort());
- assert.equal(cupWinner(s),winner(cups[3].games[0]));
- assert.equal(new Set(s.world.clubs.flatMap(t=>t.shirts)).size,180);
+ assert.deepEqual(cups.map(w=>w.games.filter(g=>g.away!==null).length),[8,6,8,4,2,1]);
+ for(let i=1;i<6;i++){
+  const incoming=i===1?(s.cupSeeds?.q2Byes||[]):i===2?(s.cupSeeds?.r16Byes||[]):[];
+  assert.deepEqual([...cups[i-1].games.map(winner),...incoming].sort((a,b)=>a-b),cups[i].games.flatMap(f=>[f.home,f.away]).sort((a,b)=>a-b));
+ }
+ assert.equal(cupWinner(s),winner(cups[5].games[0]));
+ assert.equal(new Set(s.world.clubs.flatMap(t=>t.shirts)).size,s.world.clubs.length*18);
  assert.equal(s.world.clubs[s.club].boss,s.world.managerId);
 }
 function play(w,f){
@@ -83,7 +86,8 @@ function career(){
   if(order){
    const pairings=t=>t.weeks.filter(w=>w.kind==='league').map(w=>w.games.map(f=>[f.home,f.away]));
    assert.notDeepEqual(pairings(prior),pairings(s));
-   assert.deepEqual(s.draft.order,order);
+   assert.equal(s.draft.order.length,10);
+   assert.equal(new Set(s.draft.order).size,10);
    assert.deepEqual(s.history.at(-1).table,table(prior));assert.equal(s.history.at(-1).cup,cupWinner(prior));
    for(const [k,v] of Object.entries(prior.discipline))if(v.ban>0){assert.equal(s.discipline[k].ban,v.ban);transitions++}
   }
@@ -133,4 +137,4 @@ function discipline(){
 }
 if(snapshots)fs.mkdirSync('snaps',{recursive:true});
 if(process.env.LEGACY==='1'){career();process.exit(0)}
-auditSchedule();career();assert.equal(completed,80);assert.equal(fixtures,7920);console.log('TOTAL',JSON.stringify({seed,completed,fixtures,activeChecks,transitions,overflows}));discipline();
+auditSchedule();career();assert.equal(completed,80);assert(fixtures>=80*105&&fixtures<=80*119,'expected 8400..9520 fixtures, got '+fixtures);console.log('TOTAL',JSON.stringify({seed,completed,fixtures,activeChecks,transitions,overflows}));discipline();

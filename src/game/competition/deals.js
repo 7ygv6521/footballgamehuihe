@@ -11,10 +11,11 @@ import {
  previewBoardInject,staffWeeklyWage,ensureClubVault,
  playerTargetTier,playerTierWage,contractTier,tierLabel,
 } from './economy.js';
+import {divOfClub,divLabel} from './pyramid.js';
 
 export {roster};
 export const isSummerWindow=s=>!s.draft.active&&s.day<0;
-export const isWinterWindow=s=>!s.draft.active&&s.day===56&&s.weeks[10]?.games?.every(f=>f.result);
+export const isWinterWindow=s=>!s.draft.active&&s.day===56&&Boolean(s.weeks.find(w=>w.kind==='league'&&w.round===9)?.games?.every(f=>f.result));
 export const marketOpen=s=>isSummerWindow(s)||isWinterWindow(s);
 export const budget=s=>spendableCash(s,s.club);
 export const MAX_LISTED=4;
@@ -26,7 +27,8 @@ export function isClubStar(s,clubId,uid){
  const t=club(s,clubId);
  if(!t)return false;
  const p=s.world.people[uid];
- if(!p||rating(p)<75)return false;
+ const minR=divOfClub(s,clubId)===0?75:divOfClub(s,clubId)===1?67:60;
+ if(!p||rating(p)<minR)return false;
  const top2=t.shirts.slice().sort((a,b)=>rating(s.world.people[b])-rating(s.world.people[a])).slice(0,2);
  return top2.includes(uid);
 }
@@ -69,7 +71,7 @@ export function calcTransferFee(s,p,buyerClub=s.club,{isBosman=false}={}){
  return Math.max(200,Math.round(raw/10)*10);
 }
 
-// Strict 3-tier fixed wage player willingness evaluation (zero RNG, zero decimal wages!)
+// Strict 3-tier fixed wage player willingness evaluation (zero RNG, zero decimal wages, cross-tier aware!)
 export function evalPlayerWillingness(s,p,buyerClub=s.club,tierBumpInput=0,{isBosman=false}={}){
  const w=s.world,a=w.contracts[p.id],sellerClub=a?.club;
  const buyer=club(s,buyerClub);
@@ -84,19 +86,30 @@ export function evalPlayerWillingness(s,p,buyerClub=s.club,tierBumpInput=0,{isBo
  const myAllies=friends(s,p.id,buyerClub).length;
  const sellerAllies=sellerClub==null?0:friends(s,p.id,sellerClub).length;
  const sellerTarget=sellerClub==null?9:club(s,sellerClub).target;
+ const buyerDiv=divOfClub(s,buyerClub);
+ const sellerDiv=sellerClub!=null?divOfClub(s,sellerClub):buyerDiv;
+ const divDiff=buyerDiv-sellerDiv; // <0: higher buying lower; >0: lower buying higher
+ const ageNow=years(s,p);
+ const sellerListed=sellerClub!=null&&Array.isArray(club(s,sellerClub)?.listed)&&club(s,sellerClub).listed.includes(p.id);
+ const isExpiring=sellerClub!=null&&((a?.until??s.season)<=s.season||isBosman);
 
  // Hard refusal conditions (explicit & transparent)
  if(buyerClub===s.club&&rel<=-2){
   return {status:'refuse',requiredBump:99,appliedBump:0,requiredBoost:999,appliedBoost:0,baseTier,offerTier:baseTier,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'与你结有深怨（交情 −2），明确拒绝加盟',score:-99};
  }
- if(sellerClub!=null&&rating(p)>=78&&p.aim>=3&&(buyer.target-sellerTarget)>=3&&rel<1&&!former){
+ // Cross-tier step-down guard: prime higher-division players reject dropping divisions unless listed, >=32yo, expiring, or +2 deep bond!
+ if(sellerClub!=null&&divDiff>0&&!sellerListed&&ageNow<32&&!isExpiring&&!(buyerClub===s.club&&rel>=2)){
+  return {status:'refuse',requiredBump:99,appliedBump:0,requiredBoost:999,appliedBoost:0,baseTier,offerTier:baseTier,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'正值当打之年，暂不愿从'+divLabel(sellerDiv)+'降级转投'+divLabel(buyerDiv)+'（除非母队挂牌、进入合同年、年满32岁或与你结下 +2 过命深交）',score:-75};
+ }
+ if(sellerClub!=null&&divDiff===0&&rating(p)>=78&&p.aim>=3&&(buyer.target-sellerTarget)>=3&&rel<1&&!former){
   return {status:'refuse',requiredBump:99,appliedBump:0,requiredBoost:999,appliedBoost:0,baseTier,offerTier:baseTier,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'渴望争冠，不愿从'+club(s,sellerClub).name+'（目标前'+sellerTarget+'）转投目标更低的球队',score:-60};
  }
 
  const rep=buyerClub===s.club?(s.life?.rep||{youth:0,kind:0,trust:0,bold:0}):{youth:0,kind:0,trust:0,bold:0};
- const ageNow=years(s,p);
  let score=0;
  score+=(sellerTarget-buyer.target)*(p.aim+1)*4;
+ if(divDiff<0)score+=(-divDiff)*18; // Lower-tier players eager to step up!
+ else if(divDiff>0)score-=divDiff*12; // Step-down exceptions still need modest persuasion
  score+=rel*18+(former?8:0)+myAllies*6-sellerAllies*4+st.willBonus;
  if(rep.youth>=2&&ageNow<=23)score+=8;
  if(rep.trust>=2)score+=5;
@@ -104,6 +117,7 @@ export function evalPlayerWillingness(s,p,buyerClub=s.club,tierBumpInput=0,{isBo
  if(sellerClub==null)score+=24;
  if(isBosman)score+=10;
  if(a?.wageUnhappy)score+=18;
+ if(sellerListed)score+=12;
 
  let status='willing',requiredBump=0,label='✅ '+tierLabel(baseTier)+'愿来',reason='';
  if(score>=0||(baseTier===1&&score>=-8)){
@@ -624,5 +638,110 @@ export function resolveWageAsk(s,item,key){
  link(s,uid,w.managerId,-16,'俱乐部坚持按原低档合同执行，拒绝涨薪');
  memory(s,uid,'加薪诉求被拒，对当前薪档产生不满');
  item.resolution='你坚持按原合同执行。'+p.name+'心生不满（交情 −1，挂「渴望加薪」标记）；若后续持续无视，外队豪门将趁机发来挖角报价，到期也更可能拒绝续约。';
+ return true;
+}
+
+// =========================================================================
+// V8.1 Relegation Core Retention / Loyalty Pact (after dropping a division)
+// =========================================================================
+export function promptRelegationPacts(s){
+ const w=s.world,t=ensureClubVault(s,s.club);
+ if(!t||!s.relegatedThisSeason)return [];
+ const newDiv=divOfClub(s,s.club);
+ const highTierCut=newDiv>=2?2:1; // Div 1 checks Tier 1 (15w); Div 2 checks Tier 1 & 2 (15w/7w)
+ const highCores=roster(s,s.club)
+  .filter(p=>{
+   const a=w.contracts[p.id];
+   return a&&!retiring(s,p)&&!a.leaveAtEnd&&contractTier(a.wageK)<=highTierCut;
+  })
+  .sort((a,b)=>rating(b)-rating(a));
+ if(!highCores.length)return [];
+ const created=[];
+
+ // 1. Loyal core (+2 bond >= 80): volunteers to take a 1-tier pay cut to stay and fight back!
+ const loyal=highCores.find(p=>rel5(s,p.id,w.managerId)>=2);
+ if(loyal){
+  const a=w.contracts[loyal.id];
+  const curTier=contractTier(a.wageK);
+  const cutTier=Math.min(3,curTier+1);
+  const cutWage=playerTierWage(cutTier);
+  const id='rel-loyal-'+s.season+'-'+loyal.id;
+  if(!s.inbox.some(m=>m.id===id)){
+   s.inbox.unshift({
+    day:s.day,id,story:'relegation_pact',kind:'loyal',uid:loyal.id,cutTier,cutWage,read:false,
+    title:'患难见真情 · '+loyal.name+'主动请缨降薪留队',
+    body:'球队降入'+divLabel(newDiv)+'后商业大盘缩水，'+loyal.name+'（当前'+tierLabel(curTier)+' '+(a.wageK/10).toFixed(0)+' 万/轮，与你交情 +2）主动敲开办公室门：“教练，降级不是终点！只要您还带着球队，我愿自降一档薪水至「'+tierLabel(cutTier)+'（'+(cutWage/10).toFixed(0)+' 万/轮）」，陪您把球队重新杀回上级联赛！”',
+    choices:[
+     ['accept_cut','感动接纳：降一档至「'+tierLabel(cutTier)+'（'+(cutWage/10).toFixed(0)+' 万/轮）」并肩冲级（立刻减薪 · 交情 +1）'],
+     ['keep_full','谢绝好意：按原合同照常发薪（守信口碑 +1 · 薪资照旧）'],
+    ],
+   });
+   created.push(id);
+  }
+ }
+
+ // 2. Ambitious / non-loyal high-wage core: asks to be listed for a higher-tier move
+ const rest=highCores.find(p=>p.id!==loyal?.id&&rel5(s,p.id,w.managerId)<2);
+ if(rest){
+  const a=w.contracts[rest.id];
+  const id='rel-exit-'+s.season+'-'+rest.id;
+  if(!s.inbox.some(m=>m.id===id)){
+   s.inbox.unshift({
+    day:s.day,id,story:'relegation_pact',kind:'exit',uid:rest.id,read:false,
+    title:'降级去留抉择 · '+rest.name+'希望挂牌寻求顶级舞台',
+    body:'降入'+divLabel(newDiv)+'后，队内高薪核心 '+rest.name+'（评分 '+rating(rest)+' · '+tierLabel(contractTier(a.wageK))+' '+(a.wageK/10).toFixed(0)+' 万/轮）向你坦诚：“我想继续在更高级别踢球，且俱乐部大盘缩水后我的高薪也是负担。若您同意将我挂牌，既能帮球队套现一笔可跨季留存的转会费，我也好聚好散。”',
+    choices:[
+     ['list_sell','顺水推舟：将其加入挂牌出售（保住交情 · 夏窗即收外队真金报价且免解约赔付）'],
+     ['force_stay','强留带队冲级：拒绝挂牌，靠他降维打击（交情 −1 · 继续承担高薪）'],
+    ],
+   });
+   created.push(id);
+  }
+ }
+ return created;
+}
+
+export function resolveRelegationPact(s,item,key){
+ const w=s.world,t=ensureClubVault(s,s.club);
+ const uid=item.uid,p=w.people[uid],a=w.contracts[uid];
+ if(!p||!a||!t.shirts.includes(uid)){
+  item.resolution='该球员已不在本队名单，事项自动关闭。';
+  return true;
+ }
+ if(item.kind==='loyal'){
+  if(key==='accept_cut'){
+   a.wageK=item.cutWage;
+   a.tier=item.cutTier;
+   a.signedSeason=s.season;
+   delete a.wageUnhappy;delete a.wagePactSeason;
+   link(s,uid,w.managerId,10,'降级后主动降档薪水共克时艰');
+   syncClubEconomyFields(s,s.club);
+   memory(s,uid,'球队降级后主动降薪至'+tierLabel(item.cutTier)+'，留队陪伴主帅重返顶级联赛');
+   eventLog(s,s.club,'忠臣',uid,'降级后主动降薪至'+tierLabel(item.cutTier)+'留队共患难');
+   pushBuzz(s,{kind:'squad',author:p.name,tag:t.name+' · 患难忠臣',uid,club:s.club,text:'球队一时低谷算什么？降薪我也跟教练干到底，咱们下赛季一起杀回去！'});
+   item.resolution='已接纳 '+p.name+' 的赤诚：周薪立即降至「'+tierLabel(item.cutTier)+'（'+(item.cutWage/10).toFixed(0)+' 万/轮）」，大幅缓解次级联赛薪资压力，更衣室士气大振！';
+  }else{
+   if(s.life?.rep)s.life.rep.trust=clamp((s.life.rep.trust||0)+1,-10,10);
+   link(s,uid,w.managerId,8,'主帅谢绝降薪坚持履行原合同');
+   item.resolution='你拍着 '+p.name+' 的肩膀谢绝了降薪，坚持按原合同照常履约（口碑·守信 +1），全队更加敬服你的担当。';
+  }
+  return true;
+ }
+ // exit kind
+ if(key==='list_sell'){
+  t.listed=(t.listed||[]).filter(x=>t.shirts.includes(x));
+  if(!t.listed.includes(uid)){
+   if(t.listed.length>=MAX_LISTED)t.listed.pop();
+   t.listed.push(uid);
+  }
+  memory(s,uid,'降级后与俱乐部达成体面分手协议，进入挂牌出售名单');
+  eventLog(s,s.club,'挂牌',uid,'降级重整，同意挂牌出售换取重建资金');
+  item.resolution='已将 '+p.name+' 列入挂牌出售名单（不伤交情）；请前往「转会与俱乐部 → 引援市场」查收高级别球队的真实现金报价，套现转会费将直接进入跨季卖人留存！';
+ }else{
+  a.wageUnhappy=true;
+  link(s,uid,w.managerId,-14,'降级后强留核心拒绝挂牌');
+  memory(s,uid,'降级后提出挂牌离队被主帅强硬挽留');
+  item.resolution='你强硬留下 '+p.name+' 作为冲级王牌（交情 −1，暂挂「渴望加薪/离队情绪」），他虽有遗憾，但仍会在新赛季登场出力。';
+ }
  return true;
 }

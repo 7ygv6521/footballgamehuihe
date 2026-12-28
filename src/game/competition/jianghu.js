@@ -258,15 +258,35 @@ export function settleJianghuReputation(s, phase = 'mid') {
   if (!L) return { up: [], down: [] };
   const self = s.club, managerId = s.world.managerId;
   const rep = L.rep;
-  const rows = s.weeks.filter(w => w.kind === 'league').flatMap(w => w.games.filter(f => f.result));
-  const pts = new Array(10).fill(0);
-  for (const g of rows) {
-    if (g.result.home > g.result.away) pts[g.home] += 3;
-    else if (g.result.away > g.result.home) pts[g.away] += 3;
-    else { pts[g.home]++; pts[g.away]++; }
+  const nClubs = s.world.clubs.length || 10;
+  const pts = new Array(nClubs).fill(0);
+  for (const w of s.weeks) {
+    if (w.kind !== 'league') continue;
+    for (const g of w.games) {
+      if (!g.result) continue;
+      if (g.result.home > g.result.away) pts[g.home] += 3;
+      else if (g.result.away > g.result.home) pts[g.away] += 3;
+      else { pts[g.home]++; pts[g.away]++; }
+    }
+    if (w.otherDivs) {
+      for (const list of Object.values(w.otherDivs)) {
+        for (const g of list) {
+          if (!g.result) continue;
+          if (g.result.home > g.result.away) pts[g.home] += 3;
+          else if (g.result.away > g.result.home) pts[g.away] += 3;
+          else { pts[g.home]++; pts[g.away]++; }
+        }
+      }
+    }
   }
-  const order = pts.map((v, i) => ({ club: i, pts: v })).sort((a, b) => b.pts - a.pts || a.club - b.club);
-  const rankOf = cid => order.findIndex(x => x.club === cid) + 1;
+  const rankMap = new Map();
+  const divs = nClubs > 10 ? [0, 1, 2] : [0];
+  for (const d of divs) {
+    const cids = s.world.clubs.filter(t => (t.div ?? 0) === d).map(t => t.id);
+    cids.sort((a, b) => pts[b] - pts[a] || a - b);
+    cids.forEach((cid, idx) => rankMap.set(cid, idx + 1));
+  }
+  const rankOf = cid => rankMap.get(cid) || 5;
   const myRank = rankOf(self);
   const gameCut = phase === 'mid' ? 3 : 6;
   const scored = [];

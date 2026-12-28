@@ -1,6 +1,7 @@
+import {clubsInDiv,divOfClub} from './pyramid.js';
 // Tenths are integers in saves. Events are a timeline. Awards are once per career.
 export const events={
- cup:['杯赛冠军',3],champ:['联赛冠军',5],double:['双冠王',5],
+ cup:['杯赛冠军',3],champ:['联赛冠军',5],double:['双冠王',5],promote:['率队冲级成功',5],
  dark:['带领弱队夺冠',10],unbeaten:['不败夺冠',10],turnaround:['史诗级逆转',5],
  recovery:['走出危机',5],dressingRoom:['化解更衣室危机',3],
  worldClass:['培养出世界级球员',5],best:['年度最佳教练',5],loyalty:['坚守一城',4]
@@ -31,7 +32,11 @@ export function remember(s,id,detail='',fixture=''){
  }
  return true;
 }
-export const powerRank=(s,club)=>1+s.strength.filter(x=>x>s.strength[club]).length;
+export const powerRank=(s,club)=>{
+ const peers=s?.world?.clubs?.length>10?clubsInDiv(s,divOfClub(s,club)):s.strength.map((_,i)=>i);
+ const myStr=s.strength[club]??0;
+ return 1+peers.filter(cid=>(s.strength[cid]??0)>myStr).length;
+};
 export function coachOfYear(s,rows){
  // Highest finish above the preseason expectation among the podium finishers.
  // Standings order settles equal improvements.

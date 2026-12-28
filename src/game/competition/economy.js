@@ -1,6 +1,7 @@
 import {age} from './world.js';
 import {computeLifecycle} from './progression.js';
 import {powerRank} from './honours.js';
+import {DIV_POOLS,divOfClub,clubsInDiv,divPoolCfg,allocateDivisionBasePools} from './pyramid.js';
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const retiring=(s,p)=>Boolean(p&&age(p,s.season)>=computeLifecycle(p).retireAt);
 
@@ -10,15 +11,15 @@ const pGroup=p=>/门将/.test(p?.primaryPos||'')?0:/卫/.test(p?.primaryPos||'')
 export const calcRating=p=>p?.attributes?Math.round(R_KEYS[pGroup(p)].reduce((a,i)=>a+(p.attributes[i]||0),0)*10/8):60;
 
 // =========================================================================
-// V7.9 Fixed Commercial Pool + Non-Carryover OpCash + Capped Sales Carryover
-// + Widened 3-Tier Fixed Wages (Zero Inflation Forever!)
+// V8.1 3-Tier Fixed Commercial Pools + Non-Carryover OpCash + Capped Sales Carryover
+// + Widened 3-Tier Fixed Wages (Zero Inflation Forever across all 30 clubs!)
 // =========================================================================
-export const LEAGUE_BASE_POOL=160000;   // 16,000 万固定基本盘（永不流失）
-export const LEAGUE_MID_POOL=120000;    // 12,000 万固定中间盘（10 队抢夺，单队 4%–18%）
-export const LEAGUE_TOTAL_POOL=280000;  // 28,000 万 = 2.8 亿/季 联赛总大盘（绝不印钞）
-export const MIN_MID_SHARE=0.04;        // 单队中间盘最低保底 4% (480 万)
-export const MAX_MID_SHARE=0.18;        // 单队中间盘最高封顶 18% (2,160 万)
-export const MAX_SALES_CARRY=25000;     // 卖人转会留存单队跨季封顶 2,500 万
+export const LEAGUE_BASE_POOL=DIV_POOLS[0].base;   // 16,000 万 (超联基本盘)
+export const LEAGUE_MID_POOL=DIV_POOLS[0].mid;     // 12,000 万 (超联中间盘)
+export const LEAGUE_TOTAL_POOL=DIV_POOLS[0].total; // 28,000 万 (超联 2.80 亿)
+export const MIN_MID_SHARE=DIV_POOLS[0].minShare;  // 4%
+export const MAX_MID_SHARE=DIV_POOLS[0].maxShare;  // 18%
+export const MAX_SALES_CARRY=25000;     // 卖人转会留存全联盟统一跨季封顶 2,500 万
 export const MAX_CASH_VAULT=200000;     // 极端安全上限 20,000 万
 export const PRESTIGE_FULL_CAP_POINTS=50; // 5.0 威望点撬动本季 100% 股东加拨池
 export const BASE_BROADCAST_PER_ROUND=780; // 保留导出名兼容旧检查
@@ -48,7 +49,11 @@ export const LEDGER_CATS=Object.freeze({
  other_out:{label:'其他支出',dir:'out'},
 });
 
-export const INIT_HEAT=[82,76,70,66,64,60,56,54,72,52];
+export const INIT_HEAT=[
+ 82,76,70,66,64,60,56,54,72,52,
+ 62,60,56,54,55,54,52,50,48,47,
+ 50,48,46,45,44,45,42,43,41,40,
+];
 
 // =========================================================================
 // 1. Widened 3-Tier Fixed Wage Classification (Rating + Player Ambition)
@@ -91,29 +96,42 @@ export function staffWeeklyWage(m){
 }
 
 // =========================================================================
-// 2. Fixed League Commercial Pool: Base Pool (16,000w) + Mid Pool (12,000w)
+// 2. Fixed Per-Division Commercial Pools (Div 0: 2.80亿 / Div 1: 1.50亿 / Div 2: 0.92亿)
 // =========================================================================
-export function clubBasePoolFixed(t){
+export function clubBasePoolFixed(t,divOverride=null){
+ const div=divOverride!=null?divOverride:(Number.isInteger(t?.div)?t.div:Math.min(2,Math.floor((t?.id??0)/10)));
+ const cfg=divPoolCfg(div);
  const key=t?.persona?.tierKey;
- if(key==='giant')return 20000;       // 2,000 万 × 2 豪门 = 4,000 万
- if(key==='contender')return 16500;   // 1,650 万 × 4 劲旅 = 6,600 万
- if(key==='stubborn'||key==='underdog')return 13500; // 1,350 万 × 4 地区队 = 5,400 万
- if(key==='classic')return 16000;     // 均衡模式 1,600 万 × 10 = 16,000 万
- // Fallback by club id for legacy saves without persona.tierKey
- const id=t?.id??0;
- if(id===0||id===2)return 20000;
- if(id===1||id===4||id===5||id===8)return 16500;
- return 13500;
+ if(key==='classic')return cfg.classicBase;
+ const [hi,mid,lo]=cfg.baseTiers;
+ if(div===0){
+  if(key==='giant')return hi;
+  if(key==='contender')return mid;
+  if(key==='stubborn'||key==='underdog')return lo;
+  const id=t?.id??0;
+  if(id===0||id===2)return hi;
+  if(id===1||id===4||id===5||id===8)return mid;
+  return lo;
+ }
+ if(div===1){
+  if(key==='giant'||key==='contender')return hi;
+  if(key==='stubborn')return mid;
+  return lo;
+ }
+ if(key==='giant'||key==='contender'||key==='stubborn')return hi;
+ return lo;
 }
 
-// Exact water-filling projection: sums to EXACT LEAGUE_MID_POOL (120,000), every club within [4%, 18%]
-export function allocateMidPool(weights){
+// Exact water-filling projection: sums to EXACT DIV_POOLS[div].mid, every club within [minShare, maxShare]
+export function allocateMidPool(weights,div=0){
+ const cfg=divPoolCfg(div);
+ const poolTotal=cfg.mid;
  const n=weights.length;
- const minAmt=Math.round(LEAGUE_MID_POOL*MIN_MID_SHARE); // 4800 (480 万)
- const maxAmt=Math.round(LEAGUE_MID_POOL*MAX_MID_SHARE); // 21600 (2,160 万)
+ const minAmt=Math.round(poolTotal*cfg.minShare);
+ const maxAmt=Math.round(poolTotal*cfg.maxShare);
  const cleanW=weights.map(w=>Math.max(1,Number(w)||1));
  const locked=new Array(n).fill(null);
- let remPool=LEAGUE_MID_POOL;
+ let remPool=poolTotal;
 
  for(let iter=0;iter<n+2;iter++){
   let sumW=0;
@@ -142,8 +160,7 @@ export function allocateMidPool(weights){
   out[i]=v;
   used+=v;
  }
- // Exact integer reconciliation so sum(out) === LEAGUE_MID_POOL ALWAYS
- let diff=LEAGUE_MID_POOL-used;
+ let diff=poolTotal-used;
  if(diff!==0){
   const order=(freeIdx.length?freeIdx:Array.from({length:n},(_,i)=>i)).slice().sort((a,b)=>cleanW[b]-cleanW[a]);
   for(const i of order){
@@ -156,18 +173,20 @@ export function allocateMidPool(weights){
  return out;
 }
 
-// Compute 10-club mid-pool weights from standings, cup, fanHeat, tier-1 stars & 3-pick-1 sponsor style
-export function computeMidPoolWeights(s,rows=null,cupChamp=null){
- const clubs=s.world.clubs;
+// Compute mid-pool weights for a single 10-club division (defaults to Div 0 for backwards compatibility)
+export function computeMidPoolWeights(s,rows=null,cupChamp=null,div=0){
+ const cids=clubsInDiv(s,div);
+ const clubs=cids.map(id=>s.world.clubs[id]).filter(Boolean);
  const rankMap=new Map();
  if(Array.isArray(rows)&&rows.length===clubs.length){
   rows.forEach((r,i)=>rankMap.set(r.club,i+1));
  }
  return clubs.map(t=>{
   const place=rankMap.get(t.id)??powerRank(s,t.id);
-  const rankW=Math.round(165-(place-1)*12.5); // #1=165 ... #10=52
+  const rankW=Math.round(165-(place-1)*12.5);
   const heatW=Math.round((t.fanHeat??60)*0.75);
-  const stars=t.shirts.filter(id=>s.world.people[id]&&calcRating(s.world.people[id])>=79).length;
+  const starCut=div===0?79:div===1?71:63;
+  const stars=t.shirts.filter(id=>s.world.people[id]&&calcRating(s.world.people[id])>=starCut).length;
   const starW=Math.min(28,stars*5);
   const cupW=cupChamp===t.id?32:0;
   let sponsorW=0;
@@ -181,24 +200,56 @@ export function computeMidPoolWeights(s,rows=null,cupChamp=null){
  });
 }
 
+export function allocateDivisionMidPools(s,div=0,rows=null,cupChamp=null){
+ const cids=clubsInDiv(s,div);
+ const weights=computeMidPoolWeights(s,rows,cupChamp,div);
+ const allocs=allocateMidPool(weights,div);
+ const out=new Map();
+ cids.forEach((cid,idx)=>out.set(cid,allocs[idx]));
+ return out;
+}
+
+export function allocateAllDivisionPools(s,allRows=null,cupChamp=null){
+ const mode=s.world?.mode||'tiered';
+ const baseMap=new Map();
+ const midMap=new Map();
+ const divs=s.world.clubs.length>10?[0,1,2]:[0];
+ for(const d of divs){
+  const cids=clubsInDiv(s,d);
+  const divClubs=cids.map(id=>s.world.clubs[id]).filter(Boolean);
+  const bMap=allocateDivisionBasePools(divClubs,d,mode);
+  for(const [cid,v] of bMap)baseMap.set(cid,v);
+  const rows=Array.isArray(allRows?.[d])?allRows[d]:null;
+  const mMap=allocateDivisionMidPools(s,d,rows,cupChamp);
+  for(const [cid,v] of mMap)midMap.set(cid,v);
+ }
+ return {baseMap,midMap};
+}
+
 export function openingClubCash(heat,t=null){
- // Estimated Season 1 total commercial pool preview for lobby display
- const base=t?clubBasePoolFixed(t):16000;
- const h=clamp(Number(heat)||60,25,100);
- const estMid=clamp(Math.round((4800+(h-35)*210)/10)*10,4800,21600);
+ const div=t!=null?(Number.isInteger(t.div)?t.div:Math.min(2,Math.floor((t.id??0)/10))):0;
+ const cfg=divPoolCfg(div);
+ const base=t?clubBasePoolFixed(t,div):cfg.classicBase;
+ const h=clamp(Number(heat)||55,25,100);
+ const lo=Math.round(cfg.mid*cfg.minShare),hi=Math.round(cfg.mid*cfg.maxShare);
+ const frac=clamp((h-35)/55,0,1);
+ const estMid=clamp(Math.round((lo+(hi-lo)*frac)/10)*10,lo,hi);
  return base+estMid;
 }
 
-export function calcBoardInjectCap(heat,boardFactor=100){
- const h=clamp(Number(heat)||60,25,100);
+export function calcBoardInjectCap(heat,boardFactor=100,div=0){
+ const cfg=divPoolCfg(div);
+ const h=clamp(Number(heat)||55,25,100);
  const f=clamp(Number(boardFactor)||100,80,125);
- return clamp(Math.round((1400+h*28)*f/100/10)*10,2000,4800); // 200 万 ~ 480 万（当季有效，季末清零）
+ return clamp(Math.round((cfg.injectBase+h*cfg.injectSlope)*f/100/10)*10,cfg.injectLo,cfg.injectHi);
 }
 
 // 3-pick-1 Sponsors: zero thin-air money! They shape your Mid-Pool weight & upfront advance liquidity!
 export function sponsorQuote(key,heat=60,t=null){
- const base=t?.basePool||clubBasePoolFixed(t||{id:5});
- const mid=t?.midPool||Math.round(LEAGUE_MID_POOL/10);
+ const div=t!=null?(Number.isInteger(t.div)?t.div:Math.min(2,Math.floor((t.id??0)/10))):0;
+ const cfg=divPoolCfg(div);
+ const base=t?.basePool||clubBasePoolFixed(t||{id:5,div},div);
+ const mid=t?.midPool||Math.round(cfg.mid/10);
  const total=base+mid;
  if(key==='steady'){
   const advancePct=52;
@@ -289,10 +340,12 @@ export function calcPayrollReserve(s,clubId=s.club,extraWeeklyWage=0){
 export function ensureClubVault(s,clubId){
  const t=s.world.clubs[clubId];
  if(!t)return null;
- if(!Number.isInteger(t.fanHeat))t.fanHeat=INIT_HEAT[t.id]??60;
+ const div=divOfClub(s,clubId);
+ const cfg=divPoolCfg(div);
+ if(!Number.isInteger(t.fanHeat))t.fanHeat=INIT_HEAT[t.id]??cfg.heatTarget;
  if(!Number.isInteger(t.boardFactor))t.boardFactor=100;
- if(!Number.isInteger(t.basePool)||t.basePool<=0)t.basePool=clubBasePoolFixed(t);
- if(!Number.isInteger(t.midPool)||t.midPool<=0)t.midPool=Math.round(LEAGUE_MID_POOL/10);
+ if(!Number.isInteger(t.basePool)||t.basePool<=0)t.basePool=clubBasePoolFixed(t,div);
+ if(!Number.isInteger(t.midPool)||t.midPool<=0)t.midPool=Math.round(cfg.mid/10);
  if(!Number.isInteger(t.basePaid))t.basePaid=0;
  if(!Number.isInteger(t.midPaid))t.midPaid=0;
  if(!Number.isInteger(t.salesCash)){
@@ -306,7 +359,7 @@ export function ensureClubVault(s,clubId){
  t.salesCash=clamp(Math.round(t.salesCash),0,MAX_CASH_VAULT);
  t.cash=t.opCash+t.salesCash;
  t.balance=t.cash;
- if(!Number.isInteger(t.boardInjectCap))t.boardInjectCap=calcBoardInjectCap(t.fanHeat,t.boardFactor);
+ if(!Number.isInteger(t.boardInjectCap))t.boardInjectCap=calcBoardInjectCap(t.fanHeat,t.boardFactor,div);
  if(!Number.isInteger(t.boardInjectUsed))t.boardInjectUsed=0;
  t.boardInjectUsed=clamp(t.boardInjectUsed,0,t.boardInjectCap);
  if(!Array.isArray(t.ledger))t.ledger=[];
@@ -467,6 +520,7 @@ export function settleSeasonFiscalClose(s,clubId){
 export function creditOpeningPoolAdvance(s,clubId,advancePct=36){
  const t=ensureClubVault(s,clubId);
  if(!t)return 0;
+ const cfg=divPoolCfg(divOfClub(s,clubId));
  const targetBase=Math.min(t.basePool,Math.round(t.basePool*advancePct/100/10)*10);
  const targetMid=Math.min(t.midPool,Math.round(t.midPool*advancePct/100/10)*10);
  const addBase=Math.max(0,targetBase-(t.basePaid||0));
@@ -477,7 +531,7 @@ export function creditOpeningPoolAdvance(s,clubId,advancePct=36){
  }
  if(addMid>0){
   t.midPaid=(t.midPaid||0)+addMid;
-  creditClubCash(s,clubId,'mid_pool','本季中间盘首期拨付（占 '+Math.round((t.midPool/LEAGUE_MID_POOL)*1000)/10+'% 份额）',addMid);
+  creditClubCash(s,clubId,'mid_pool','本季中间盘首期拨付（占 '+Math.round((t.midPool/cfg.mid)*1000)/10+'% 份额）',addMid);
  }
  return addBase+addMid;
 }

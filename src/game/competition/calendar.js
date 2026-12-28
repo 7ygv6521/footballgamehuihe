@@ -8,13 +8,14 @@ import {isKeeper,personId,freeShirtNumber,age,strength} from './world.js';
 import {settleJianghuReputation,publishRoundBuzz} from './jianghu.js';
 import {detectMatchStakes} from './stakes.js';
 import {
- sponsorQuote,staffWeeklyWages,LEAGUE_MID_POOL,
+ sponsorQuote,staffWeeklyWages,
  creditClubCash,spendClubCash,ensureClubVault,syncClubEconomyFields,
  spendableCash,calcPayrollReserve,creditOpeningPoolAdvance,
  clubOpCash,clubSalesCash,
 } from './economy.js';
 import {openTransferWindow} from './market-ai.js';
-import {promptWageAsk,resolveWageAsk} from './deals.js';
+import {promptWageAsk,resolveWageAsk,promptRelegationPacts,resolveRelegationPact} from './deals.js';
+import {myDivOf,divPoolCfg,divLabel} from './pyramid.js';
 
 export {sponsorQuote};
 export const SPONSORS={
@@ -22,7 +23,7 @@ export const SPONSORS={
  style:sponsorQuote('style',60),
  glory:sponsorQuote('glory',60),
 };
-export const matchDay=w=>w.kind==='league'?(w.round-1)*7:([2,6,12,18][w.round]-1)*7+3;
+export const matchDay=w=>w.kind==='league'?(w.round-1)*7:(((w.afterRound??[2,6,12,18][w.round]??18)-1)*7+3);
 export function dateLabel(s,day=s.day){
  const d=new Date(Date.UTC(2025+s.season,7,8+day));
  return d.toISOString().slice(0,10).replaceAll('-','.')+' 周'+'日一二三四五六'[d.getUTCDay()];
@@ -60,6 +61,7 @@ export function promptSeasonSponsor(s){
  ensureLife(s);
  if(s.inbox.some(m=>m.id==='season-sponsor'))return;
  const t=ensureClubVault(s,s.club);
+ const div=myDivOf(s),cfg=divPoolCfg(div);
  const qSteady=sponsorQuote('steady',t.fanHeat,t);
  const qStyle=sponsorQuote('style',t.fanHeat,t);
  const qGlory=sponsorQuote('glory',t.fanHeat,t);
@@ -69,13 +71,17 @@ export function promptSeasonSponsor(s){
   ['glory','争冠对赌赞助：首期仅拨 40%（'+(qGlory.upfront/10).toFixed(0)+' 万），进前三或夺杯下季中间盘权重 +42 且球市 +6'],
  ];
  const totalPool=(t.basePool||0)+(t.midPool||0);
- const midPct=Math.round((t.midPool||0)*1000/LEAGUE_MID_POOL)/10;
+ const midPct=Math.round((t.midPool||0)*1000/cfg.mid)/10;
  const spnd=spendableCash(s,s.club);
  s.inbox.unshift({
   day:s.day,id:'season-sponsor',story:'sponsor',read:false,choices,
-  title:'年度赞助风格 · 确认第 '+s.season+' 季大盘抢夺策略',
-  body:'本季固定大盘合计 '+(totalPool/10).toFixed(0)+' 万（固定基本盘 '+(t.basePool/10).toFixed(0)+' 万 + 中间盘 '+(t.midPool/10).toFixed(0)+' 万，占 '+midPct+'%），另有跨季卖人留存 '+(clubSalesCash(s)/10).toFixed(1)+' 万（上限 2,500 万）。全队三档季薪合计 '+(t.wageBill/10).toFixed(0)+' 万，当前可自由支配 '+(spnd/10).toFixed(1)+' 万（常规目标：联赛前 '+t.target+' 名）。赞助不再凭空印钱，而是决定本季首期到账比例与下季中间盘份额权重：',
+  title:'年度赞助风格 · 确认第 '+s.season+' 季'+divLabel(div)+'大盘策略',
+  body:'本季征战'+divLabel(div)+'（全级大盘 '+(cfg.total/100000).toFixed(2)+' 亿），本队固定大盘合计 '+(totalPool/10).toFixed(0)+' 万（基本盘 '+(t.basePool/10).toFixed(0)+' 万 + 中间盘 '+(t.midPool/10).toFixed(0)+' 万，占 '+midPct+'%），另有跨季卖人留存 '+(clubSalesCash(s)/10).toFixed(1)+' 万（上限 2,500 万）。全队三档季薪合计 '+(t.wageBill/10).toFixed(0)+' 万，当前可自由支配 '+(spnd/10).toFixed(1)+' 万（常规目标：'+divLabel(div)+'前 '+t.target+' 名）。赞助不再凭空印钱，而是决定本季首期到账比例与下季中间盘份额权重：',
  });
+ // If player's club was relegated from the division above, trigger loyal pay-cut & ambitious listing pacts right away!
+ if(Array.isArray(s.relegatedThisSeason)&&s.relegatedThisSeason.includes(s.club)){
+  promptRelegationPacts(s);
+ }
 }
 function applySeasonSponsor(s,item,key){
  const t=ensureClubVault(s,s.club);
@@ -94,7 +100,7 @@ export function openYear(s,migrated=false){
  }
  if(!migrated)return;
  s.day=firstOpen(s)?matchDay(firstOpen(s)):122;
- message(s,'migration','旧生涯已接入','沿用已有赛果、战术、体能、停赛与履历。个人统计与固定大盘/三档工资账本从接入之日开始。');
+ message(s,'migration','旧生涯已接入','沿用已有赛果、战术、体能、停赛与履历。个人统计与三级固定大盘/三档工资账本从接入之日开始。');
  refreshGoals(s,true);
 }
 export function refreshGoals(s,migrated=false){
@@ -113,7 +119,9 @@ export function answer(s,id,key){
    ?applySeasonSponsor(s,item,key)
    :item.story==='wage_ask'
     ?resolveWageAsk(s,item,key)
-    :resolveStory(s,item,key);
+    :item.story==='relegation_pact'
+     ?resolveRelegationPact(s,item,key)
+     :resolveStory(s,item,key);
  if(!ok)return false;
  if(item.story==='draft'){
   (s.draftMemory??=[]).push([key,...item.choices.map(v=>v[0]).filter(cid=>cid!==key)]);
@@ -219,10 +227,9 @@ export function advanceDate(s,rows){
  if(s.prepared!==w.kind+'-'+w.round)prepare(s,w);
  return true;
 }
-export function afterGame(s,w,f,table,next){
- s.day=matchDay(w);
- const self=s.club,r=f.result;
- detectMatchStakes(s,w,f,{excludeFixtureId:f.id});
+export function settleClubMatchEconomy(s,w,f){
+ const r=f.result;
+ if(!r)return;
  for(const c of [f.home,f.away]){
   const t=ensureClubVault(s,c),win=c===f.home?r.home>r.away:r.away>r.home;
   const myGoals=c===f.home?r.home:r.away;
@@ -263,6 +270,12 @@ export function afterGame(s,w,f,table,next){
    }
   }
  }
+}
+export function afterGame(s,w,f,table,next){
+ s.day=matchDay(w);
+ const self=s.club,r=f.result;
+ detectMatchStakes(s,w,f,{excludeFixtureId:f.id});
+ settleClubMatchEconomy(s,w,f);
  if([f.home,f.away].includes(self)){
   const teams=s.world.clubs;
   const details=teams[f.home].name+' '+r.home+'–'+r.away+' '+teams[f.away].name+(r.penalties?'（点球 '+r.penalties.join('–')+'）':'');
@@ -281,7 +294,7 @@ export function afterGame(s,w,f,table,next){
   s.strength=s.world.clubs.map(t=>strength(s,t.id));
  }
  if(w.kind==='league'&&w.round===18){
-  // Exact end-of-season reconciliation so every club receives 100.00% of its fixed Base + Mid Pool!
+  // Exact end-of-season reconciliation so every club across ALL 3 divisions receives 100.00% of its fixed Base + Mid Pool!
   for(const t of s.world.clubs){
    ensureClubVault(s,t.id);
    const remBase=Math.max(0,(t.basePool||0)-(t.basePaid||0));
@@ -298,8 +311,14 @@ export function afterGame(s,w,f,table,next){
   }
   settleJianghuReputation(s,'end');
   promptWageAsk(s,'end',rows);
+  const myDiv=myDivOf(s);
   const place=rows.findIndex(t=>t.club===self)+1;
-  message(s,'summary','董事会赛季评估','联赛第 '+place+' 名，'+(place<=s.world.clubs[self].target?'已达成常规目标，下季股东加拨池与中间盘权重提升。':'未完成本季常规目标，下季股东加拨池适度收紧（不会下课）。')+' 本季日常未用余额将于财年末上缴股东清零，卖人转会留存（封顶 2,500 万）可跨季结转。年度最佳教练来自'+s.world.clubs[s.best].name+'。');
+  const moveNote=myDiv>0&&place<=2
+   ?' 本队斩获'+divLabel(myDiv)+'第 '+place+' 名，直接升入'+divLabel(myDiv-1)+'！'
+   :myDiv<2&&place>=9
+    ?' 本队位列'+divLabel(myDiv)+'第 '+place+' 名，下季将降入'+divLabel(myDiv+1)+'（董事会不会解雇你，可继续带队重整杀回）。'
+    :'';
+  message(s,'summary','董事会赛季评估',divLabel(myDiv)+'第 '+place+' 名，'+(place<=s.world.clubs[self].target?'已达成常规目标，下季股东加拨池与中间盘权重提升。':'未完成本季常规目标，下季股东加拨池适度收紧（不会下课）。')+moveNote+' 本季日常未用余额将于财年末上缴股东清零，卖人转会留存（封顶 2,500 万）可跨季结转。年度最佳教练来自'+s.world.clubs[s.best].name+'。');
  }
 }
 

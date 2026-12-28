@@ -135,8 +135,12 @@ function playRemainingSeasonV80(s, rand) {
       assert.deepEqual(m.world.clubs[m.club].shirts, snap.shirts, `${snap.tag} 18-man squad preserved`);
       if (snap.historyLen != null) assert.equal(m.history.length, snap.historyLen, `${snap.tag} history preserved`);
 
-      assert.equal(m.world.clubs.reduce((a, t) => a + t.basePool, 0), LEAGUE_BASE_POOL, `${snap.tag} basePool exact sum`);
-      assert.equal(m.world.clubs.reduce((a, t) => a + t.midPool, 0), LEAGUE_MID_POOL, `${snap.tag} midPool exact sum`);
+      for (const [d, bExp, mExp] of [[0, 160000, 120000], [1, 95000, 55000], [2, 62000, 30000]]) {
+        const dClubs = m.world.clubs.filter(t => (t.div ?? 0) === d);
+        assert.equal(dClubs.length, 10, `${snap.tag} div ${d} club count`);
+        assert.equal(dClubs.reduce((a, t) => a + t.basePool, 0), bExp, `${snap.tag} div ${d} basePool exact sum`);
+        assert.equal(dClubs.reduce((a, t) => a + t.midPool, 0), mExp, `${snap.tag} div ${d} midPool exact sum`);
+      }
       for (const t of m.world.clubs) {
         assert.equal(t.opCash + t.salesCash, t.cash, `${snap.tag} club ${t.id} vault invariant`);
         for (const uid of t.shirts) assert(VALID_PLAYER_WAGES.has(m.world.contracts[uid].wageK), `${snap.tag} player ${uid} snapped to 3-tier`);

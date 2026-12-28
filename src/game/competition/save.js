@@ -27,7 +27,7 @@ export function verify(s){
  if(s?.schema===6&&s?.career63&&(!s.world?.clubs?.[0]?.numbers||typeof s.plan?.starters?.[0]==='number'))
   throw Error('检测到早期 V6.7 存档（球衣号码分离前版本），暂无法直接导入；请使用 V6.8 及以上存档，或新建生涯');
  if(!s||![1,6].includes(s.schema)||!Number.isInteger(s.club)||!CLUBS[s.club]||!Number.isInteger(s.season)||s.season<1||
-  !Array.isArray(s.history)||!Array.isArray(s.weeks)||s.weeks.length!==22||!s.discipline||
+  !Array.isArray(s.history)||!Array.isArray(s.weeks)||![22,24].includes(s.weeks.length)||!s.discipline||
   !validLineup(s,s.plan,false)||(s.matchday&&!validLineup(s,s.matchday,true)))
   throw Error('存档格式不符，请选择生涯存档');
  const fixtures=new Set();let leagues=0;

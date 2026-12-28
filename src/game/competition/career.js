@@ -11,11 +11,14 @@ import {toggleDraftWatch} from './director.js';
 import {setFocusTraining} from './talent.js';
 import {toggleShortlist,defaultOutForTarget} from './progression.js';
 import {solve,takeWarm,warm,cancelWarm,warmBusy} from './fast.js';
-const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0,jianghuTab:'all',swapPick:''});
+import {fastSimulateMatch,isSeededCup,myDivOf} from './pyramid.js';
+import {selectXIForFormation} from './club-personas.js';
+import {rating,hash} from './talent.js';
+const blank=()=>({filter:0,pos:-1,marketDiv:-1,leagueDiv:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0,jianghuTab:'all',swapPick:''});
 let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult,cupWinner,MIGRATED_SAVE} from './season.js';
-import {advanceDate,waiting,answer,mine,syncMatchday,banById} from './calendar.js';
-import {setShirtNumber,seeded,isKeeper} from './world.js';
+import {advanceDate,waiting,answer,mine,syncMatchday,banById,availableEnergyById} from './calendar.js';
+import {setShirtNumber,seeded,isKeeper,shirtOf} from './world.js';
 import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture,storagePrefix} from './save.js';
 import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
 import {loadAudioManifest,unlockAudioEngine,playCue,toggleSfx} from '../audio/sfx-engine.js';
@@ -47,7 +50,7 @@ function render(){
  if(gala){cancelWarm();gala.addEventListener('cancel',e=>e.preventDefault());gala.showModal();return}
  if(browsing||document.querySelector('.working')){
   for(const el of app.querySelectorAll('select,input,button,a')){
-  if(/^(go|profile|scout|close|player|clubNews|jianghuTab|toggleSfx)(\/|$)/.test(el.dataset.do||''))continue;
+  if(/^(go|profile|scout|close|player|clubNews|jianghuTab|leagueDiv|toggleSfx)(\/|$)/.test(el.dataset.do||''))continue;
   if(el.tagName==='A')el.removeAttribute('href');else el.disabled=true;
  }
 }else try{warm(s,s&&currentWeek(s))}catch{cancelWarm()}
@@ -55,7 +58,7 @@ function render(){
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
  select(n);slot=n;view=blank();s=value;formSlot=0;tab='home';pick=s.world.clubs[s.club].shirts[0];render();
- if(value[MIGRATED_SAVE])tell('已为旧版本存档自动兼容并补全 V8.0 固定大盘、三档薪制、江湖与周期数据（原进度完全保留）',true);
+ if(value[MIGRATED_SAVE])tell('已为旧版本存档自动扩容至 V8.1 三级 30 队金字塔、固定大盘与三档薪制（原进度完全保留）',true);
 }
 function editingMatchday(live){
  const w=currentWeek(live);
@@ -75,7 +78,7 @@ async function write(n,value){
  if(raw&&!confirm('将覆盖存档 0'+n+'。可读的旧进度将成为唯一的回退点，确认覆盖？'))return;
  const migrated=Boolean(value?.[MIGRATED_SAVE]);
  await install(n,value,raw);load(n);
- if(migrated)tell('导入成功：已自动兼容并补全 V8.0 固定大盘、三档薪制、江湖与周期数据',true);
+ if(migrated)tell('导入成功：已自动扩容至 V8.1 三级 30 队金字塔、固定大盘与三档薪制',true);
 }
 async function run(fn){
  if(busy)return;
@@ -123,7 +126,8 @@ async function simulate(){
   try{
    while(!stop&&!failed&&cursor<games.length){
     const i=cursor++,fixture=games[i];lines[i].textContent=supplied[i]?.then?'演算中':supplied[i]?'同步中':'比赛中';
-    let result=await supplied[i];
+    const isFastCup=isSeededCup(start)&&w.kind==='cup'&&w.round<=2&&![fixture.home,fixture.away].includes(start.club);
+    let result=isFastCup?fastSimulateMatch(start,w,fixture,{selectXIForFormation,isKeeper,shirtOf,banById,availableEnergyById,rating,seeded,hash}):await supplied[i];
     if(!result){
      try{
       result=await solve(worker??=new Worker('./career-worker.js'),start,w,fixture);
@@ -174,9 +178,10 @@ app.addEventListener('submit',e=>{
   const field=e.target.dataset.pick;if(!field||!s)return;
   const val=e.target.value;
   run(async()=>{
-   if(['marketFilter','marketPos','out','newsKind','newsClub','youthClub','draftFilter'].includes(field)){
+   if(['marketFilter','marketPos','marketDiv','out','newsKind','newsClub','youthClub','draftFilter'].includes(field)){
     if(field==='marketFilter')view.filter=+val;
     if(field==='marketPos')view.pos=+val;
+    if(field==='marketDiv')view.marketDiv=+val;
     if(field==='out')view.out=val;
     if(field==='newsClub')view.newsClub=+val;
     if(field==='newsKind')view.newsKind=val;
@@ -215,6 +220,7 @@ app.addEventListener('submit',e=>{
    if(cmd==='scout'){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();return}
    if(cmd==='close'){document.getElementById('player-info').close();return}
    if(cmd==='go')tab=a;
+   else if(cmd==='leagueDiv')view.leagueDiv=+a;
    else if(cmd==='player'||cmd==='profile'){tab='team';pick=a}
    else if(cmd==='clubNews'){tab='news';view.newsClub=+a;view.newsKind='all'}
    else return;
@@ -222,6 +228,7 @@ app.addEventListener('submit',e=>{
   }
   run(async()=>{
    if(cmd==='toggleSfx'){unlockAudioEngine();const p=toggleSfx();render();if(p.sfx)playCue('event');return}
+   if(cmd==='leagueDiv'){view.leagueDiv=+a;render();return}
    if(cmd==='lifeReply'){await commit(l=>response(l,+a,+value));render();return}
    if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
    if(cmd==='chapter'){await commit(l=>resolveChapter(l,+a,+value));render();return}
@@ -230,7 +237,7 @@ app.addEventListener('submit',e=>{
     await commit(l=>{
      if(!l.seasonAwards?.length)return;
      (l.ceremonies??=[]).unshift({
-      id:'gala-re-'+l.season+'-'+(Date.now()%10000),kind:'awards_gala',season:l.season,
+      id:'gala-re-'+l.season+'-'+(Date.now()%10000),kind:'awards_gala',season:l.season,div:myDivOf(l),
       leagueChamp:table(l)[0].club,cupChamp:cupWinner(l),
       bestCoachClub:l.best??0,
       bestCoachName:l.bestName||l.world.people[l.world.clubs[l.best??0]?.boss]?.name||'',

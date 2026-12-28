@@ -108,15 +108,15 @@ const baseView = () => ({
   const f1 = wk1.games.find(g => g.home === 0 || g.away === 0);
   assert.equal(detectMatchStakes(s, wk1, f1), null, 'early league match should have no stakes');
 
-  // Cup semi & final
-  const cupSemi = { kind: 'cup', round: 2, games: [{ id: 'c-2-0', home: 0, away: 1, result: null }] };
+  // Cup semi & final (6-round seeded cup: semi=4, final=5)
+  const cupSemi = { kind: 'cup', round: 4, games: [{ id: 'c-4-0', home: 0, away: 1, result: null }] };
   const stSemi = detectMatchStakes(s, cupSemi, cupSemi.games[0]);
   checkClean(stSemi, 'cup_semi');
   assert.equal(stSemi.kind, 'cup_semi');
   assert.equal(stSemi.tier, 'flame');
   assert.equal(stSemi.trophyPossible, false);
 
-  const cupFinal = { kind: 'cup', round: 3, games: [{ id: 'c-3-0', home: 0, away: 2, result: null }] };
+  const cupFinal = { kind: 'cup', round: 5, games: [{ id: 'c-5-0', home: 0, away: 2, result: null }] };
   const stFinal = detectMatchStakes(s, cupFinal, cupFinal.games[0]);
   checkClean(stFinal, 'cup_final');
   assert.equal(stFinal.kind, 'cup_final');
@@ -192,7 +192,7 @@ const baseView = () => ({
 {
   const s = createSeason(0, seeded(20260771), null, { coach: '林教练', seed: 20260771, mode: 'tiered' });
   s.life = { rep: { youth: 0, kind: 0, trust: 0, bold: 0 }, everCoached: [] };
-  const cfWeek = { kind: 'cup', round: 3, day: 120, games: [{ id: 'cf-3-0', home: 0, away: 1, result: { home: 2, away: 1 } }] };
+  const cfWeek = { kind: 'cup', round: 5, day: 120, games: [{ id: 'cf-5-0', home: 0, away: 1, result: { home: 2, away: 1 } }] };
   publishRoundBuzz(s, cfWeek, table(s));
   assert(s.buzz?.some(b => b.text.includes('杯赛捧杯') || b.text.includes('杯赛决赛')), 'expected cup final headline');
 
@@ -221,7 +221,7 @@ const baseView = () => ({
   const w = s.weeks.find(wk => !wk.games.every(g => g.away === null || g.result));
   // Promote current week to a Cup Final for ceremonial rendering & fixture verification
   w.kind = 'cup';
-  w.round = 3;
+  w.round = 5;
   const myGame = w.games.find(g => g.home === 0 || g.away === 0);
   assert(myGame, 'human fixture should exist');
   s.prepared = w.kind + '-' + w.round;
@@ -230,7 +230,7 @@ const baseView = () => ({
   const html = office(s, 'home', 1, s.world.clubs[0].shirts[0], baseView());
   assert(html.includes('warroom-head stakes-gold'), 'missing warroom-head stakes-gold');
   assert(html.includes('warroom-stakes-badge gold'), 'missing warroom-stakes-badge gold');
-  assert(html.includes('🏆 杯赛决赛'), 'missing cup final badge text');
+  assert(html.includes('🏆 杯赛决赛') || html.includes('🏆 足协杯决赛'), 'missing cup final badge text');
   assert(html.includes('stakes-sub'), 'missing stakes-sub');
   assert(html.includes('class="aside-audio" data-do="toggleSfx"'), 'missing aside-audio toggle');
 

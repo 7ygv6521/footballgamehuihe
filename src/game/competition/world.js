@@ -21,7 +21,9 @@ export function seeded(seed){
  let v=seed>>>0;
  return ()=>((v=(Math.imul(v,1664525)+1013904223)>>>0)/4294967296);
 }
-const surnames='陶魏秦潘唐高熊曹许姜',given=['森','浩晨','泽','清源','子谦','彦霖','晟'];
+import {ALL_CLUBS,COACH_NAMES,DIV_SIZE} from './pyramid.js';
+const surnames='陶魏秦潘唐高熊曹许姜韩贺邓傅严董范石崔吕丁任袁薛雷田韦葛焦彭';
+const given=['森','浩晨','泽','清源','子谦','彦霖','晟','启航','明远','子豪','志远','修齐'];
 export function shirtOf(s,club,uid){
  const t=s.world.clubs[club];
  if(t?.numbers&&Number.isInteger(t.numbers[uid]))return t.numbers[uid];
@@ -71,42 +73,68 @@ export function strength(s,club){
  }).sort((a,b)=>b-a);
  return (rank(true)[0]||0)+rank(false).slice(0,10).reduce((a,b)=>a+b,0);
 }
+const INIT_HEAT_30=[
+ 82,76,70,66,64,60,56,54,72,52,
+ 62,60,56,54,55,54,52,50,48,47,
+ 50,48,46,45,44,45,42,43,41,40,
+];
+const TIERED_HEAT_30=[
+ 86,72,84,58,69,66,55,57,73,46,
+ 64,62,58,56,57,55,53,51,48,47,
+ 52,50,47,46,45,47,43,44,42,38,
+];
+export function buildClubEntry(c,name,strengthClub,{club=0,coach='林教练',mode='tiered',rng,people,contracts,season=1}){
+ const classic=mode==='classic';
+ const div=Math.min(2,Math.floor(c/DIV_SIZE));
+ const boss='coach-'+c,shirts=[],numbers={};
+ const persona=CLUB_PERSONAS[c]||CLUB_PERSONAS[c%10]||CLUB_PERSONAS[0];
+ const powerMeta=CLUB_PERSONAS[strengthClub]||persona;
+ people[boss]={
+  id:boss,job:'coach',
+  name:c===club?coach.trim().slice(0,18)||'林教练':(COACH_NAMES[c]||'主帅'+c),
+  born:(1980-(c%15))+'-01-01',nationality:'中国',
+  profile:profile(c%10),human:c===club,
+ };
+ contracts[boss]={club:c,wageK:0,job:'coach'};
+ const heatBase=classic?(INIT_HEAT_30[c]??50):(TIERED_HEAT_30[strengthClub]??50);
+ const teamPersona=classic
+  ?{tierKey:'classic',tierLabel:div===0?'超联经典':div===1?'甲级经典':'乙级经典',formation:0,defaultOrder:'attack',defaultLane:'balanced',strengthText:'沿用均衡名单模板',weaknessText:'同级各队整体实力接近'}
+  :{tierKey:powerMeta.tierKey,tierLabel:powerMeta.tierLabel,formation:persona.formation,defaultOrder:persona.defaultOrder,defaultLane:persona.defaultLane,strengthText:persona.strengthText,weaknessText:persona.weaknessText};
+ const team={id:c,name:name||ALL_CLUBS[c]||('球队'+c),div,boss,shirts,numbers,youth:[],balance:30000,ledger:[],staff:[],target:5,operations:'normal',fanHeat:heatBase,boardFactor:100,pool:30000,wageBill:18000,persona:teamPersona};
+ for(let n=1;n<=18;n++){
+  const reserve=n>16;
+  const pd=personaPlayerData(c,strengthClub,n,mode,rng,reserve);
+  const src=pd.src;
+  const {side,num,wageK:_legacyWage,age:_legacyAge,...raw}=src;
+  const uid=reserve?'reserve-'+c+'-'+n:src.entityId;
+  const birth=2025+season-pd.age;
+  people[uid]={...raw,id:uid,entityId:uid,job:'player',born:birth+'-01-01',nationality:'中国',
+   primaryPos:pd.primaryPos,secondaryPos:pd.secondaryPos,
+   attributes:pd.attributes,
+   preferences:pd.preferences,tendency:{...src.tendency},portrait:[c%2,num],
+   skills:defaultPlayerSkills(reserve?0:n,isKeeper({...src,primaryPos:pd.primaryPos})),
+   name:reserve?surnames[c%surnames.length]+given[(n-17+(c>=10?2+c%10:0))%given.length]:src.name};
+  contracts[uid]={club:c,wageK:pd.wageK,job:'player'};
+  shirts.push(uid);
+  numbers[uid]=n;
+ }
+ return team;
+}
 export function buildWorld(names,club,{coach='林教练',seed=12345,mode='tiered',worldId=id()}={}){
- const rng=seeded(seed),people={},contracts={},clubs=[],random=mode==='random',classic=mode==='classic';
+ const rng=seeded(seed),people={},contracts={},clubs=[],random=mode==='random';
  const strengthOrder=Array.from({length:names.length},(_,i)=>i);
- if(random)for(let i=strengthOrder.length-1;i;i--){const j=Math.floor(rng()*(i+1));[strengthOrder[i],strengthOrder[j]]=[strengthOrder[j],strengthOrder[i]]}
- for(let c=0;c<names.length;c++){
-  const boss='coach-'+c,shirts=[],numbers={};
-  const persona=CLUB_PERSONAS[c]||CLUB_PERSONAS[0];
-  const strengthClub=strengthOrder[c];
-  const powerMeta=CLUB_PERSONAS[strengthClub]||persona;
-  people[boss]={id:boss,job:'coach',name:c===club?coach.trim().slice(0,18)||'林教练':['顾锋','蒋桐','陆宁','沈毅','邱雨','庄铭','宋凡','郭睿','汪浩','方哲'][c],born:(1980-c)+'-01-01',nationality:'中国',profile:profile(c),human:c===club};
-  contracts[boss]={club:c,wageK:0,job:'coach'};
-  const INIT_HEAT=[82,76,70,66,64,60,56,54,72,52];
-  const TIERED_HEAT=[86,72,84,58,69,66,55,57,73,46];
-  const heatBase=classic?(INIT_HEAT[c]??60):(TIERED_HEAT[strengthClub]??60);
-  const teamPersona=classic
-   ?{tierKey:'classic',tierLabel:'均衡经典',formation:0,defaultOrder:'attack',defaultLane:'balanced',strengthText:'沿用原版均衡 16 人名单模板',weaknessText:'各队整体实力接近'}
-   :{tierKey:powerMeta.tierKey,tierLabel:powerMeta.tierLabel,formation:persona.formation,defaultOrder:persona.defaultOrder,defaultLane:persona.defaultLane,strengthText:persona.strengthText,weaknessText:persona.weaknessText};
-  const team={id:c,name:names[c],boss,shirts,numbers,youth:[],balance:30000,ledger:[],staff:[],target:5,operations:'normal',fanHeat:heatBase,boardFactor:100,pool:30000,wageBill:18000,persona:teamPersona};
-  clubs.push(team);
-  for(let n=1;n<=18;n++){
-   const reserve=n>16;
-   const pd=personaPlayerData(c,strengthClub,n,mode,rng,reserve);
-   const src=pd.src;
-   const {side,num,wageK:_legacyWage,age:_legacyAge,...raw}=src;
-   const uid=reserve?'reserve-'+c+'-'+n:src.entityId;
-   const birth=2026-pd.age;
-   people[uid]={...raw,id:uid,entityId:uid,job:'player',born:birth+'-01-01',nationality:'中国',
-    primaryPos:pd.primaryPos,secondaryPos:pd.secondaryPos,
-    attributes:pd.attributes,
-    preferences:pd.preferences,tendency:{...src.tendency},portrait:[c%2,num],
-    skills:defaultPlayerSkills(reserve?0:n,isKeeper({...src,primaryPos:pd.primaryPos})),
-    name:reserve?surnames[c]+given[n-17]:src.name};
-   contracts[uid]={club:c,wageK:pd.wageK,job:'player'};
-   shirts.push(uid);
-   numbers[uid]=n;
+ if(random){
+  // Shuffle strength tiers WITHIN each 10-club division so Div 0 > Div 1 > Div 2 stays coherent!
+  for(let start=0;start<strengthOrder.length;start+=DIV_SIZE){
+   const end=Math.min(strengthOrder.length,start+DIV_SIZE);
+   for(let i=end-1;i>start;i--){
+    const j=start+Math.floor(rng()*(i-start+1));
+    [strengthOrder[i],strengthOrder[j]]=[strengthOrder[j],strengthOrder[i]];
+   }
   }
+ }
+ for(let c=0;c<names.length;c++){
+  clubs.push(buildClubEntry(c,names[c],strengthOrder[c],{club,coach,mode,rng,people,contracts,season:1}));
  }
  return {id:worldId,mode,seed,people,contracts,clubs,managerId:clubs[club].boss};
 }
@@ -126,7 +154,8 @@ export function matchEntity(s,club,numOrUid){
 }
 // Changes club registration or swaps jersey numbers; never alters player identity.
 export function exchange(s,c,a,d,b){
- if(![c,d].every(x=>Number.isInteger(x)&&x>=0&&x<10))return false;
+ const nClubs=s.world?.clubs?.length||10;
+ if(![c,d].every(x=>Number.isInteger(x)&&x>=0&&x<nClubs))return false;
  const uidA=personId(s,c,a),uidB=personId(s,d,b);
  if(!uidA||!uidB||uidA===uidB)return false;
  const {clubs,contracts,people}=s.world;
@@ -145,7 +174,7 @@ export function exchange(s,c,a,d,b){
 }
 export function validateWorld(s){
  const {clubs,people,contracts,managerId}=s.world,known=new Set();
- if(clubs.length!==10||clubs[s.club]?.boss!==managerId||!people[managerId]?.human)throw Error('执教关系无效');
+ if(![10,30].includes(clubs.length)||clubs[s.club]?.boss!==managerId||!people[managerId]?.human)throw Error('执教关系无效');
  for(const [i,t] of clubs.entries()){
   if(t.id!==i||t.shirts.length!==18||!Number.isFinite(t.balance)||!t.numbers||typeof t.numbers!=='object')throw Error('球队资料无效');
   const seenNums=new Set();let gkCount=0;

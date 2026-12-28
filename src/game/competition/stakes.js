@@ -1,13 +1,14 @@
 // Objective big-match stakes detector (zero RNG, zero prescriptive advice, zero simulation impact).
+import {divOfClub,clubsInDiv,myDivOf,divLabel,cupFinalRound} from './pyramid.js';
 
 function computeStandings(s, excludeFixtureId = null) {
-  const clubs = s?.world?.clubs || [];
-  const rows = clubs.map(t => ({ club: t.id, played: 0, gf: 0, ga: 0, pts: 0 }));
+  const cids = clubsInDiv(s, myDivOf(s));
+  const map = new Map(cids.map(id => [id, { club: id, played: 0, gf: 0, ga: 0, pts: 0 }]));
   for (const wk of s?.weeks || []) {
     if (wk.kind !== 'league') continue;
     for (const g of wk.games || []) {
       if (!g.result || g.away === null || g.id === excludeFixtureId) continue;
-      const h = rows[g.home], a = rows[g.away];
+      const h = map.get(g.home), a = map.get(g.away);
       if (!h || !a) continue;
       h.played++; a.played++;
       h.gf += g.result.home; h.ga += g.result.away;
@@ -17,6 +18,7 @@ function computeStandings(s, excludeFixtureId = null) {
       else { h.pts += 1; a.pts += 1; }
     }
   }
+  const rows = [...map.values()];
   rows.sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.club - y.club);
   return rows;
 }
@@ -27,32 +29,45 @@ export function detectMatchStakes(s, w, f, { excludeFixtureId = null } = {}) {
   if (f.home !== self && f.away !== self) return null;
   const oppClub = f.home === self ? f.away : f.home;
   const oppName = s.world?.clubs?.[oppClub]?.name || '对手';
+  const myDiv = divOfClub(s, self);
+  const oppDiv = divOfClub(s, oppClub);
+  const finalR = cupFinalRound(s);
 
-  // Priority 1: Cup Final / Cup Semi-Final
+  // Priority 1: Cup Final / Cup Semi-Final / Cross-Tier Giant Killing
   if (w.kind === 'cup') {
-    if (w.round === 3) {
+    if (w.round === finalR) {
       return {
         kind: 'cup_final',
         tier: 'gold',
-        badge: '🏆 杯赛决赛',
-        title: '杯赛决赛',
-        subtitle: `一场定胜负 · 胜者直接捧起杯赛冠军奖杯（平局直接点球）`,
+        badge: '🏆 足协杯决赛',
+        title: '足协杯决赛',
+        subtitle: `一场定胜负 · 胜者直接捧起全国足协杯冠军奖杯（平局直接点球）`,
         trophyPossible: true,
       };
     }
-    if (w.round === 2) {
+    if (w.round === finalR - 1) {
       return {
         kind: 'cup_semi',
         tier: 'flame',
-        badge: '⚔ 杯赛半决赛',
-        title: '杯赛半决赛',
+        badge: '⚔ 足协杯半决赛',
+        title: '足协杯半决赛',
         subtitle: `单场淘汰生死战 · 胜者晋级决赛（平局直接点球）`,
+        trophyPossible: false,
+      };
+    }
+    if (myDiv > oppDiv) {
+      return {
+        kind: 'cup_upset',
+        tier: 'flame',
+        badge: '⚡ 以下克上',
+        title: '足协杯跨级挑战',
+        subtitle: `${divLabel(myDiv)}球队正面挑战${divLabel(oppDiv)}强敌${oppName}（单场淘汰，平局点球）`,
         trophyPossible: false,
       };
     }
   }
 
-  // Priority 2 & 3: League Title Clinch / Top Clash / Late Sprint
+  // Priority 2 & 3: League Title Clinch / Promotion Battle / Relegation 6-Pointer / Top Clash / Late Sprint
   if (w.kind === 'league') {
     const rows = computeStandings(s, excludeFixtureId);
     const myIdx = rows.findIndex(r => r.club === self);
@@ -70,8 +85,8 @@ export function detectMatchStakes(s, w, f, { excludeFixtureId = null } = {}) {
       );
       if (w.round >= 15 && myIdx <= 1 && (myWinPts > otherMaxPts || (w.round === 18 && rows[0].pts - myRow.pts <= 3))) {
         const clinchNote = myWinPts > otherMaxPts
-          ? `本场全取 3 分即可锁定联赛冠军`
-          : `联赛收官决战 · 赛前距榜首 ${rows[0].pts - myRow.pts} 分`;
+          ? `本场全取 3 分即可锁定${divLabel(myDiv)}冠军`
+          : `${divLabel(myDiv)}收官决战 · 赛前距榜首 ${rows[0].pts - myRow.pts} 分`;
         return {
           kind: 'title_clinch',
           tier: 'gold',
@@ -79,6 +94,29 @@ export function detectMatchStakes(s, w, f, { excludeFixtureId = null } = {}) {
           title: '联赛争冠决战',
           subtitle: clinchNote,
           trophyPossible: myWinPts > otherMaxPts || (w.round === 18 && oppClub === rows[0].club),
+        };
+      }
+      // Promotion showdown in Div 1 (冲超) or Div 2 (冲甲)
+      if (myDiv > 0 && w.round >= 13 && myIdx <= 3 && oppIdx <= 3 && gap <= 5) {
+        const promoWord = myDiv === 1 ? '冲超' : '冲甲';
+        return {
+          kind: 'promo_clash',
+          tier: 'gold',
+          badge: `🚀 ${promoWord}生死战`,
+          title: `${promoWord}直接对话`,
+          subtitle: `${divLabel(myDiv)}前 2 直升 · 第 ${myIdx + 1} 名对阵第 ${oppIdx + 1} 名（分差 ${gap} 分）`,
+          trophyPossible: false,
+        };
+      }
+      // Relegation 6-pointer in Div 0 or Div 1
+      if (myDiv < 2 && s.world?.clubs?.length > 10 && w.round >= 13 && myIdx >= 6 && oppIdx >= 6 && gap <= 5) {
+        return {
+          kind: 'relegation_clash',
+          tier: 'flame',
+          badge: '🔥 保级 6 分战',
+          title: '保级生死 6 分战',
+          subtitle: `${divLabel(myDiv)}后 2 直降 · 第 ${myIdx + 1} 名对阵第 ${oppIdx + 1} 名（分差 ${gap} 分）`,
+          trophyPossible: false,
         };
       }
       if (w.round >= 10 && myIdx <= 2 && oppIdx <= 2 && gap <= 4) {

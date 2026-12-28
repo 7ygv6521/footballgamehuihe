@@ -3,8 +3,9 @@ import {clamp,hash,group,rating,years,bond,link,memory,note,eventLog} from './ta
 import {powerRank} from './honours.js';
 import {profile,formationForStyle} from '../coach/policy.js';
 import {creditClubCash,spendClubCash,canAffordWithWage,staffWeeklyWage} from './economy.js';
+import {ALL_CLUBS,myDivOf,divOfClub,divLabel} from './pyramid.js';
 
-const CLUB_NAMES=['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
+const CLUB_NAMES=ALL_CLUBS;
 export const STAFF_TITLES=['助教','转会主管','培养师','队医','体能教练'];
 const STAFF_SURNAMES='徐吕吴殷谢郑陈童马刘杜钱沈周齐魏韩宋秦姜罗冯曹彭';
 const STAFF_GIVEN=['立','雨新','韦','琪','康','舟','毅','天宇','雨','乐','妍','向北','小松','文博','志远','成蹊','子昂','修远'];
@@ -75,7 +76,7 @@ export function deriveCoachProfile(p,fallbackClub=0){
   else if((pr.xAttack??0)<=-1)style=4;
   return {level,style,preferredFormation:formationForStyle(style,hash(p.id||'c'))};
  }
- return profile(fallbackClub);
+ return profile(fallbackClub%10);
 }
 
 function appendCareerPath(p,label){
@@ -138,7 +139,8 @@ export function createCareerStaff(s,roleIdx,level,keySuffix='',opts={}){
  const rng=seeded(hash(sid+'/'+w.seed));
  const name=uniqueName(w,sid+'/'+w.seed);
  const origin=roleIdx===3?'pro':(opts.origin||'pro');
- const formerClubs=Array.isArray(opts.formerClubs)?opts.formerClubs.filter(c=>Number.isInteger(c)&&c>=0&&c<10).slice(-3):[];
+ const maxC=w.clubs?.length||30;
+ const formerClubs=Array.isArray(opts.formerClubs)?opts.formerClubs.filter(c=>Number.isInteger(c)&&c>=0&&c<maxC).slice(-3):[];
  const trait=opts.trait||(origin==='player'?(roleIdx===1?'network':'oldguard'):(roleIdx===1?'network':formerClubs.length?'exclub':'academy'));
  const lvl=clamp(Math.round(level||4),1,10);
  const bornYear=2025+s.season-(origin==='player'?38+Math.floor(rng()*8):32+Math.floor(rng()*20));
@@ -172,9 +174,10 @@ export function ensureRoleCandidates(s,roleIdx,minCount=3){
  w.staffPool??=[];
  let cur=w.staffPool.filter(id=>w.people[id]?.job==='staff'&&w.people[id].role===roleIdx&&w.people[id].club==null);
  let guard=0;
+ const nClubs=w.clubs?.length||10;
  while(cur.length<minCount&&guard++<5){
   const rng=seeded(hash(w.seed+'/pool/'+roleIdx+'/'+s.season+'/'+cur.length+'/'+(w.sequence||0)));
-  const fc=rng()<0.65?Math.floor(rng()*10):null;
+  const fc=rng()<0.65?Math.floor(rng()*nClubs):null;
   const lvl=3+Math.floor(rng()*5);
   const st=createCareerStaff(s,roleIdx,lvl,'r'+guard,{origin:'pro',formerClubs:fc!=null?[fc]:[]});
   w.staffPool.push(st.id);
@@ -192,12 +195,13 @@ export function ensureJianghuWorld(s){
  w.alumni??={};
  w.bonds??={};
  w.changes??=[];
+ const nClubs=w.clubs.length||10;
  for(const t of w.clubs){
   t.records??={
    topGoals:{uid:null,name:'初代纪录',val:16,season:0},
    topApps:{uid:null,name:'初代纪录',val:32,season:0},
    seasonGoals:{uid:null,name:'初代纪录',val:10,season:0},
-   biggestWin:{diff:3,score:'3–0',opp:CLUB_NAMES[(t.id+5)%10],season:0},
+   biggestWin:{diff:3,score:'3–0',opp:CLUB_NAMES[(t.id+5)%nClubs],season:0},
    winStreak:{val:4,season:0},
   };
   t.clubTotals??={};
@@ -215,7 +219,8 @@ export function ensureJianghuWorld(s){
    if(boss.human){
     boss.fame=s.manager?.prestige||30;
    }else if(!Number.isFinite(boss.fame)){
-    boss.fame=44+((t.id*11)%44);
+    const divPen=(divOfClub(s,t.id)||0)*8;
+    boss.fame=Math.max(24,44+((t.id*11)%44)-divPen);
    }
   }
   for(const [i,m] of (t.staff||[]).entries()){
@@ -234,7 +239,7 @@ export function ensureJianghuWorld(s){
    else ref.origin??=(hash(ref.id)%4===0?'player':'pro');
    if(!Array.isArray(ref.formerClubs)){
     if(hash(ref.id+'fc')%2===0){
-     const prevC=(t.id+3+i*2)%10;
+     const prevC=(t.id+3+i*2)%nClubs;
      ref.formerClubs=prevC!==t.id?[prevC]:[];
     }else{
      ref.formerClubs=[];
@@ -349,7 +354,22 @@ export function hireFromStaffPool(s,clubId,roleIdx,candId=null){
  ensureJianghuWorld(s);
  const w=s.world,t=w.clubs[clubId];
  const avail=ensureRoleCandidates(s,roleIdx,3);
- const pickedId=(candId&&avail.includes(candId))?candId:avail.slice().sort((a,b)=>(w.people[b]?.level||0)-(w.people[a]?.level||0)||(w.people[b]?.fame||0)-(w.people[a]?.fame||0))[0];
+ let pickedId;
+ if(candId&&avail.includes(candId)){
+  pickedId=candId;
+ }else{
+  const div=divOfClub(s,clubId);
+  const maxLvl=div===2?3:div===1?6:10;
+  const affordable=avail.filter(id=>(w.people[id]?.level||3)<=maxLvl);
+  if(affordable.length){
+   pickedId=affordable.slice().sort((a,b)=>(w.people[b]?.level||0)-(w.people[a]?.level||0)||(w.people[b]?.fame||0)-(w.people[a]?.fame||0))[0];
+  }else{
+   const freshLvl=div===2?(1+(hash(clubId+'-'+roleIdx+'-'+s.season)%3)):(2+(hash(clubId+'-'+roleIdx+'-'+s.season)%4));
+   const fresh=createCareerStaff(s,roleIdx,freshLvl,'div'+div+'-'+clubId,{origin:'pro',formerClubs:[]});
+   w.staffPool.push(fresh.id);
+   pickedId=fresh.id;
+  }
+ }
  const cand=w.people[pickedId];
  const old=w.people[t.staff[roleIdx]?.id]||t.staff[roleIdx];
  if(old&&old.id!==cand.id){
@@ -548,11 +568,18 @@ export function updateClubMatchRecords(s,w,f){
  }
 }
 
-export function settleSeasonHonours(s,rows,cupChamp){
+export function settleSeasonHonours(s,rows,cupChamp,allRows=null){
  ensureJianghuWorld(s);
  const w=s.world;
- const rankOf=new Map(rows.map((r,i)=>[r.club,i+1]));
- const gaOf=new Map(rows.map(r=>[r.club,r.ga]));
+ const nClubs=w.clubs.length;
+ const myDiv=myDivOf(s);
+ const divTables=Array.isArray(allRows)&&allRows.length===3?allRows:[rows];
+ const rankOf=new Map();
+ const gaOf=new Map();
+ for(const tb of divTables){
+  tb.forEach((r,i)=>{rankOf.set(r.club,i+1);gaOf.set(r.club,r.ga)});
+ }
+ const myDivSet=new Set(rows.map(r=>r.club));
  const cs={};
  for(const wk of s.weeks){
   for(const f of wk.games){
@@ -561,8 +588,10 @@ export function settleSeasonHonours(s,rows,cupChamp){
    if(f.result.home===0)for(const [uid] of f.lineups[f.away]||[])cs[uid]=(cs[uid]||0)+1;
   }
  }
+ // Awards & Best XI are contested among the 10 clubs in the player's current division!
  const candidates=[];
  for(const t of w.clubs){
+  if(!myDivSet.has(t.id))continue;
   for(const uid of t.shirts){
    const p=w.people[uid],st=s.stats[uid];
    if(!p||!st||!st.games)continue;
@@ -603,8 +632,8 @@ export function settleSeasonHonours(s,rows,cupChamp){
  s.seasonBestXI=bestXI;
  s.seasonAwards=winners;
 
- const clubAwardCount=new Array(10).fill(0);
- const xiCount=new Array(10).fill(0);
+ const clubAwardCount=new Array(nClubs).fill(0);
+ const xiCount=new Array(nClubs).fill(0);
  let ownPrestigeAward=0;
  for(const aw of winners){
   const p=w.people[aw.uid],t=w.clubs[aw.club];
@@ -612,7 +641,7 @@ export function settleSeasonHonours(s,rows,cupChamp){
   clubAwardCount[aw.club]++;
   (p.honours??=[]).push({season:s.season,code:aw.code,label:aw.label,club:aw.club});
   p.impression=(p.impression||0)+25;
-  memory(s,aw.uid,'荣膺第 '+s.season+' 赛季'+aw.label+'（'+aw.detail+'）');
+  memory(s,aw.uid,'荣膺第 '+s.season+' 赛季'+divLabel(myDiv)+aw.label+'（'+aw.detail+'）');
   if(aw.code==='mvp'||aw.code==='boot')t.fanHeat=clamp((t.fanHeat??60)+2,25,100);
   else t.fanHeat=clamp((t.fanHeat??60)+1,25,100);
   const fameGain=aw.code==='mvp'?12:aw.code==='boot'?9:7;
@@ -628,7 +657,7 @@ export function settleSeasonHonours(s,rows,cupChamp){
   (p.honours??=[]).push({season:s.season,code:'xi',label:'最佳阵容',club:x.club});
   p.fame=Math.max(p.fame||20,Math.max(20,rating(p)-24))+4;
   p.impression=(p.impression||0)+18;
-  memory(s,x.uid,'入选第 '+s.season+' 赛季足坛最佳阵容（'+x.detail+'）');
+  memory(s,x.uid,'入选第 '+s.season+' 赛季'+divLabel(myDiv)+'最佳阵容（'+x.detail+'）');
  }
  for(const t of w.clubs){
   if(xiCount[t.id]>=2)t.fanHeat=clamp((t.fanHeat??60)+1,28,98);
@@ -657,35 +686,37 @@ export function settleSeasonHonours(s,rows,cupChamp){
 
  for(const t of w.clubs){
   const place=rankOf.get(t.id)||10;
+  const cDiv=divOfClub(s,t.id);
   for(const uid of t.shirts){
    const p=w.people[uid];if(!p)continue;
    const st=s.stats[uid];
    let gain=0;
-   if(place===1&&(st?.games||0)>=8)gain+=6;
+   if(place===1&&(st?.games||0)>=8)gain+=cDiv===0?6:cDiv===1?4:3;
    if(cupChamp===t.id&&(st?.games||0)>=2)gain+=3;
    p.fame=Math.max(p.fame||20,Math.max(20,rating(p)-24))+gain;
   }
   const boss=w.people[t.boss];
   if(!boss)continue;
+  const champLabel=divLabel(cDiv)+'冠军';
   if(boss.human){
    boss.fame=s.manager.prestige;
-   if(place===1)(boss.honours??=[]).push({season:s.season,code:'champ',label:'联赛冠军',club:t.id});
-   if(cupChamp===t.id)(boss.honours??=[]).push({season:s.season,code:'cup',label:'杯赛冠军',club:t.id});
+   if(place===1)(boss.honours??=[]).push({season:s.season,code:'champ',label:champLabel,club:t.id});
+   if(cupChamp===t.id)(boss.honours??=[]).push({season:s.season,code:'cup',label:'足协杯冠军',club:t.id});
    if(s.best===t.id)(boss.honours??=[]).push({season:s.season,code:'best',label:'最佳教练',club:t.id});
    continue;
   }
   let gain=0;
-  if(place===1)gain+=14+(prevLeague===t.id?5:0);
-  else if(place<=3)gain+=4;
+  if(place===1)gain+=(cDiv===0?14:cDiv===1?9:6)+(prevLeague===t.id?5:0);
+  else if(place<=3)gain+=cDiv===0?4:2;
   if(cupChamp===t.id)gain+=7;
   if(s.best===t.id)gain+=8;
-  if(powerRank(s,t.id)-place>=3)gain+=4;
-  gain+=clubAwardCount[t.id]*2;
+  if(powerRank(s,t.id)-place>=3)gain+=3;
+  gain+=(clubAwardCount[t.id]||0)*2;
   boss.fame=(boss.fame||32)+gain;
-  if(place===1)(boss.honours??=[]).push({season:s.season,code:'champ',label:'联赛冠军',club:t.id});
-  if(cupChamp===t.id)(boss.honours??=[]).push({season:s.season,code:'cup',label:'杯赛冠军',club:t.id});
+  if(place===1)(boss.honours??=[]).push({season:s.season,code:'champ',label:champLabel,club:t.id});
+  if(cupChamp===t.id)(boss.honours??=[]).push({season:s.season,code:'cup',label:'足协杯冠军',club:t.id});
   if(s.best===t.id)(boss.honours??=[]).push({season:s.season,code:'best',label:'最佳教练',club:t.id});
-  if(gain>=8)pushLife(boss,s.season,126,'执教'+t.name+'斩获第 '+place+' 名'+(cupChamp===t.id?'并捧杯':'')+'，总威望升至 '+fmtPrestige(boss.fame));
+  if(gain>=8)pushLife(boss,s.season,126,'执教'+t.name+'斩获'+divLabel(cDiv)+'第 '+place+' 名'+(cupChamp===t.id?'并捧杯':'')+'，总威望升至 '+fmtPrestige(boss.fame));
   if(place<=3){
    for(const m of t.staff){
     const mp=w.people[m.id];
@@ -699,9 +730,9 @@ export function settleSeasonHonours(s,rows,cupChamp){
  }
  if(winners.length){
   const mvp=winners.find(x=>x.code==='mvp'),boot=winners.find(x=>x.code==='boot');
-  pushBuzzSafe(s,{kind:'media',author:'足坛风向标',tag:'季末颁奖',text:'【年度荣誉榜】'+(mvp?clubName(mvp.club)+'的'+mvp.name+'荣膺年度MVP，':'')+(boot?boot.name+'摘得金靴（'+boot.detail+'）！':'')});
+  pushBuzzSafe(s,{kind:'media',author:'足坛风向标',tag:'季末颁奖',text:'【'+divLabel(myDiv)+'年度荣誉】'+(mvp?clubName(mvp.club)+'的'+mvp.name+'荣膺年度MVP，':'')+(boot?boot.name+'摘得金靴（'+boot.detail+'）！':'')});
   pushCeremony(s,{
-   id:'gala-'+s.season,kind:'awards_gala',season:s.season,
+   id:'gala-'+s.season,kind:'awards_gala',season:s.season,div:myDiv,
    leagueChamp:rows[0].club,cupChamp,bestCoachClub:s.best,
    bestCoachName:cleanText(w.people[w.clubs[s.best]?.boss]?.name||''),
    awards:winners,bestXI,

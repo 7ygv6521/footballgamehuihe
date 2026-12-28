@@ -71,7 +71,7 @@ export function initPlayer(s,p,c,i){
  contract.tier=contractTier(contract.wageK);
  contract.signedSeason??=contract.since;
 }
-export function scout(s,g,kind='market',bonus=0){
+export function scout(s,g,kind='market',bonus=0,div=0){
  const world=s.world,n=++world.sequence,rng=random(s,kind+'/'+n),y=kind==='draft'||kind==='youth';
  const num=[[1,16],[2,3,4,5,15],[6,7,8,13],[9,10,11,12,14]][g];
  const pick=a=>a[Math.floor(rng()*a.length)];
@@ -79,10 +79,14 @@ export function scout(s,g,kind='market',bonus=0){
  const base=clubPlayer(Math.floor(rng()*10),tmpl);
  const ageNow=y?17+Math.floor(rng()*3):20+Math.floor(rng()*11);
  let name;
- do{name=pick(familyNames)+pick(first)+pick(final)}while(Object.values(world.people).some(p=>p.name===name));
+ let guard=0;
+ do{name=pick(familyNames)+pick(first)+pick(final)+(guard++>40?String(n%100):'')}while(Object.values(world.people).some(p=>p.name===name));
+ // In lower divisions, youth average slightly softer, but Div 2 has a 10% wild gem surprise!
+ const wildGem=y&&div===2&&rng()<0.10;
+ const tierShift=y?(wildGem?0:div===1?-1:div===2?-2:0):(div===1?-1:div===2?-2:0);
  const id='gen-'+n,attrs=base.attributes.map((x,i)=>{
-  if(i===9)return clamp(x+pick([-1,0,0,1]),1,10);
-  return clamp(x+pick([-1,-1,0,0,1])-(y?1:0)+(rng()<bonus*.1?1:0),1,10);
+  if(i===9)return clamp(x+pick([-1,0,0,1])+(div===2&&!wildGem?-1:0),1,10);
+  return clamp(x+pick([-1,-1,0,0,1])-(y?1:0)+tierShift+(rng()<bonus*.1?1:0),1,10);
  });
  const style=Object.fromEntries(Object.entries(base.preferences).map(([k,x])=>[k,clamp(x+pick([-1,0,0,1]),-2,2)]));
  const p={...base,id,entityId:id,job:'player',name,born:(2025+s.season-ageNow)+'-01-01',nationality:'中国',attributes:attrs,preferences:style,
@@ -174,17 +178,23 @@ export function sign(s,c,outOrSlot,p,salary,term=2,preferredNum=null){
 }
 export function cleanPool(s){
  const w=s.world;
- const valid=w.free.filter(id=>!retiring(s,w.people[id])).slice(-64);
+ const valid=w.free.filter(id=>w.people[id]&&!retiring(s,w.people[id])).slice(-48);
  for(const id of w.free)if(!valid.includes(id)){
   const p=w.people[id];
+  if(!p){delete w.contracts[id];continue}
   if(retiring(s,p)&&(p.debut||(p.life?.length||0)>0)){
    p.job='retired_pending';
    delete w.contracts[id];
    continue;
   }
-  if(p.life.length||p.debut){w.alumni[id]={name:p.name,position:p.primaryPos,portrait:p.portrait,life:p.life,retired:retiring(s,p)?s.season:null}}
+  if(p.life?.length||p.debut){w.alumni[id]={name:p.name,position:p.primaryPos,portrait:p.portrait,life:(p.life||[]).slice(-6),retired:retiring(s,p)?s.season:null}}
   if(Array.isArray(s.shortlist))s.shortlist=s.shortlist.filter(x=>x!==id);
   delete w.people[id];delete w.contracts[id];
  }
  w.free=valid;
+ // Keep alumni bounded over 80-season 30-club careers
+ const alumniKeys=Object.keys(w.alumni||{});
+ if(alumniKeys.length>160){
+  for(const k of alumniKeys.slice(0,alumniKeys.length-160))delete w.alumni[k];
+ }
 }

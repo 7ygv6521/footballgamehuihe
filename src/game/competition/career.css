@@ -723,4 +723,30 @@ body:has(.working.small) main{padding-bottom:86px}
  .pool-table-row{font-size:11.5px;gap:5px;padding:4px 5px}
 }
 
+/* V8.1: 3-Tier 30-Club Pyramid Badges, Promo/Relegation Zones, Lobby Crests & Ceremonies */
+.div-badge{display:inline-block;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:700;margin-left:5px;vertical-align:middle;white-space:nowrap;line-height:1.45}
+.div-badge.d0{background:#3a2c0e;border:1px solid #c79a38;color:#ffe28a}
+.div-badge.d1{background:#122e42;border:1px solid #448db8;color:#a5deff}
+.div-badge.d2{background:#153324;border:1px solid #499469;color:#b8f2ca}
+.div-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.zone-legend{margin:8px 0 0;font-size:12px;color:#bfd5c8}
+.zn-up{color:#9bf272;font-weight:700}
+.zn-down{color:#ff8f85;font-weight:700}
+tr.zone-up td:first-child{box-shadow:inset 3px 0 0 #6be062}
+tr.zone-up{background:#11281d66}
+tr.zone-down td:first-child{box-shadow:inset 3px 0 0 #e36860}
+tr.zone-down{background:#2d151655}
+.move-banner{padding:9px 12px;border-radius:9px;font-size:13px;font-weight:600;margin-bottom:10px}
+.move-banner.up{background:#153624;border:1px solid #59b36b;color:#c8fa96}
+.move-banner.down{background:#341c1c;border:1px solid #b55750;color:#ffc0b8}
+.crests-30{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.crest-tier{background:#0d1f18;border:1px solid #254135;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.crest-tier small{font-size:11.5px;font-weight:700;color:var(--gold)}
+.crest-tier>div{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.promo-ceremony{border-color:#6bc974!important;border-top-color:var(--lime)!important}
+.releg-ceremony{border-color:#b85b52!important;border-top-color:#f0887b!important}
+@media(max-width:760px){
+ .crests-30{grid-template-columns:1fr}
+}
+
 

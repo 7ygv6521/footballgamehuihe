@@ -6,6 +6,7 @@ import {buildWorld,isKeeper,shirtOf,strength} from './world.js';
 import {predictOpponentSetup} from './fixture.js';
 import {clubDisplayMeta,squadTop11Avg} from './club-personas.js';
 import {clubBasePoolFixed,openingClubCash,playerTargetTier,playerTierWage} from './economy.js';
+import {divOfClub,divLabel,clubsInDiv,divPoolCfg} from './pyramid.js';
 import {rating,clamp} from './talent.js';
 import {dateLabel,matchDay} from './calendar.js';
 import {plans} from './life-game.js';
@@ -27,8 +28,11 @@ function getPreviewWorld(mode='tiered',seed=12345){
 export function clubIdentityCard(c,mode='tiered',seed=12345){
  const w=getPreviewWorld(mode,seed);
  const t=w.clubs[c]||w.clubs[0];
+ const div=divOfClub(w,c);
+ const cfg=divPoolCfg(div);
  const meta=clubDisplayMeta(w,c);
- const ranks=CLUBS.map((_,i)=>({i,str:strength({world:w},i)})).sort((a,b)=>b.str-a.str);
+ const peers=clubsInDiv(w,div);
+ const ranks=peers.map(i=>({i,str:strength({world:w},i)})).sort((a,b)=>b.str-a.str);
  const rank=ranks.findIndex(x=>x.i===c)+1;
  const avg=squadTop11Avg(w,c);
  const boss=w.people[t.boss];
@@ -39,19 +43,19 @@ export function clubIdentityCard(c,mode='tiered',seed=12345){
   .sort((a,b)=>b.r-a.r)[0];
  const wkWage=t.shirts.reduce((sum,id)=>sum+playerTierWage(playerTargetTier(w.people[id])),0);
  const wageBill=wkWage*18;
- const basePool=clubBasePoolFixed(t);
- const openPool=openingClubCash(t.fanHeat||60,t);
+ const basePool=clubBasePoolFixed(t,div);
+ const openPool=openingClubCash(t.fanHeat||cfg.heatTarget,t,div);
  const target=Math.max(2,Math.min(8,rank+1));
  const tierCls='tier-'+(meta.tierKey||'contender');
  return '<div class="identity identity-rich">'+
   '<div class="identity-head">'+mark(c,'sm')+
-  '<div><div class="identity-title"><b>'+CLUBS[c]+'</b><span class="tier-pill '+tierCls+'">'+esc(meta.tierLabel)+'</span><span class="rank-pill">战力第 '+rank+' / 10</span></div>'+
+  '<div><div class="identity-title"><b>'+CLUBS[c]+'</b><span class="div-badge d'+div+'">'+divLabel(div)+'</span><span class="tier-pill '+tierCls+'">'+esc(meta.tierLabel)+'</span><span class="rank-pill">同级第 '+rank+' / 10</span></div>'+
   '<small>主力均分 <b>'+avg+'</b> · 主帅 '+esc(boss?.name||'')+'（'+levels[bProf.level]+'·'+styles[bProf.style]+' · 招牌 '+esc(meta.formationName)+'）</small></div></div>'+
   '<div class="identity-grid">'+
   '<div><small>头牌球员</small><span>'+(star?star.num+'号 '+esc(star.p.name)+'（'+esc(star.p.primaryPos)+' · '+star.r+'）':'—')+'</span></div>'+
-  '<div><small>首季目标 / 球市</small><span>联赛前 '+target+' 名 · 热度 '+(t.fanHeat||60)+'</span></div>'+
-  '<div><small>固定基本盘 / 预估大盘</small><span>'+money(basePool)+' / 约 '+money(openPool)+'（季薪 '+money(wageBill)+'）</span></div>'+
-  '<div><small>阵容与三档薪制</small><span>18 人一线队（三档死薪）+ 5 人青年队（0 工资）</span></div>'+
+  '<div><small>首季目标 / 球市</small><span>'+divLabel(div)+'前 '+target+' 名 · 热度 '+(t.fanHeat||cfg.heatTarget)+'</span></div>'+
+  '<div><small>基本盘 / 预估大盘（全级 '+(cfg.total/100000).toFixed(2)+' 亿）</small><span>'+money(basePool)+' / 约 '+money(openPool)+'（季薪 '+money(wageBill)+'）</span></div>'+
+  '<div><small>升降级与三档薪制</small><span>'+(div===0?'后 2 名降级':div===1?'前 2 升超 / 后 2 降乙':'前 2 名升甲')+' · 统一三档死薪</span></div>'+
   '</div>'+
   '<div class="identity-notes"><small>长板：'+esc(meta.strengthText)+'</small><small>短板：'+esc(meta.weaknessText)+'</small></div>'+
   '</div>';
