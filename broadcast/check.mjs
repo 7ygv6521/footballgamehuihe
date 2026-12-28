@@ -52,7 +52,7 @@ try{
   assert.ok(!q.missing[0]&&!q.blocked[0],'Ball out of frame or obstructed');
   assert.ok(q.contacts.every(d=>d>.17&&d<.30),'Boot alignment');
  }
- await page.goto(base+'?clip=2');
+ await page.goto(base+'?clip=2&probe=1');
  await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>.1&&document.querySelector('#waiting').hidden);
  assert.equal(await page.locator('#audio').getAttribute('aria-pressed'),'false');
  await page.evaluate(()=>document.querySelector('#audio').click());
@@ -64,8 +64,11 @@ try{
  console.log('CHECK sound disabled by default, resumed, paused and disabled');
  await page.keyboard.press('3');
  await page.waitForFunction(()=>document.querySelector('#chapters').value==='2');
+ await page.waitForFunction(()=>document.querySelector('#stage').dataset.ready==='2');
  await page.keyboard.press(']');
  await page.waitForFunction(()=>new URL(location.href).searchParams.get('clip')==='3'&&document.querySelector('#chapters').value==='0');
+ assert.equal(await page.locator('#stage').getAttribute('data-cache'),'hit');
+ console.log('CHECK preloaded next clip and reused timeline');
  await page.evaluate(()=>{document.querySelector('#prev').click();document.querySelector('#cycle').click()});
  assert.equal(await page.locator('#clips').inputValue(),'1');
  assert.equal(await page.locator('#cycle').getAttribute('aria-pressed'),'false');
