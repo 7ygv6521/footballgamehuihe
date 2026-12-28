@@ -21,8 +21,10 @@ export function compile(record){
  const {squad:names,list:actions}=record,ids=Object.keys(names).map(Number);
  const shot=actions.find(a=>a.type==='shoot'),si=actions.indexOf(shot),hero=shot.actor;
  const goal=shot.scoreAfter[shot.side]>shot.score[shot.side];
- const keeper=hero>100?1:101,view=hero>100?1:-1,flip=shot.target[0]<52.5;
+ const keeper=hero>100?1:101,flip=shot.target[0]<52.5;
  const orient=a=>flip?[105-a[0],68-a[1]]:a.slice(0,2);
+ // Stage the high camera opposite the finish so the near upright stays clear of the net.
+ const view=goal?(orient(shot.ball)[1]>34?-1:1):(hero>100?1:-1);
  const score=q=>q.slice().reverse().join('–');
  const before=score(shot.score),after=score(shot.scoreAfter),finish=Math.round(5400*(shot.round-1)/80),minute=1+Math.floor(finish/60);
  const parts=[],hits=[],traps=[];
@@ -77,13 +79,14 @@ export function compile(record){
   // A recorded save point is the reach of the hands. Delay the trunk laterally
   // behind that point until the dive, continuing along the original track.
   if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)>.6){
-   const delay=smooth((t-p.st)/.18)*.39;
+   const delay=smooth((t-p.st)/.18)*0.22;
    u=clamp((t-p.st-delay)/span)
   }
   const point=path.at(u-ease*sin(2*PI*u));
   // A central finish can go through a wrong-footed keeper. Let him fall clear
   // to the same side as his recorded lean, staying within his original cell.
-  if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)<.6)point[1]+=1.58*diveSign*smooth((t-shotTime-.06)/.42);
+  if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)<.6)point[1]+=1.16*diveSign*smooth((t-shotTime-.06)/.42);
+  if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)>.6)point[1]-=1.06*diveSign*smooth((t-p.st)/.48)*smooth((p.end+.74-t)/.63);
   if(p.reset&&n===p.a.actor){
    const w=1-smooth((t-p.hit-.035)/.6),yaw=p.strike.yaw;
    point[0]-=w*(.615*sin(yaw)-.142*cos(yaw));point[1]-=w*(.615*cos(yaw)+.142*sin(yaw))
