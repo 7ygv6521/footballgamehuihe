@@ -19,12 +19,26 @@ function route(points,u){
  return lerp(points[j],points[Math.min(j+1,points.length-1)],q-j)
 }
 const runs=Object.fromEntries(ids.map(n=>[n,actions.map(a=>[...a.samples.map(s=>sidePoint(s.players[n])),sidePoint(a.end[n])])]));
+// Allocate speed along the observed polyline. This preserves each run, while limiting
+// grid bursts that would otherwise require a sprinter to move at >15 m/s.
+const curves=Object.fromEntries(ids.map(n=>[n,runs[n].map(path=>{
+ const d=[0];for(let j=1;j<path.length;j++)d.push(d[j-1]+hypot(path[j][0]-path[j-1][0],path[j][1]-path[j-1][1]));
+ return d
+})]));
+function runner(n,i,u){
+ const path=runs[n][i],d=curves[n][i],length=d.at(-1);
+ if(length<.02)return route(path,u);
+ const target=length*(u-.065*sin(2*PI*u)*Math.min(1,Math.max(0,(9-length/(stages[i+1]-stages[i]))*.42)));
+ let j=1;while(j<d.length-1&&d[j]<target)j++;
+ const along=lerp(path[j-1],path[j],clamp((target-d[j-1])/(d[j]-d[j-1]||1)));
+ return lerp(along,route(path,u),i===5&&n===1?.52:.065)
+}
 // Film time is stretched on long runs. Preserve the sampled route and both endpoints.
 function location(n,t){
  const i=actionAt(t),start=stages[i],span=stages[i+1]-start;
  let u=clamp((t-start)/span);
  if(i===5&&n===1)u=clamp((t-9.23)/1.44);
- const path=runs[n][i],point=route(path,u);
+ const point=runner(n,i,u);
  if(i===5&&t>10.08){
   // Once play is dead, celebration blocking is presentation only.
   if(n===110){
