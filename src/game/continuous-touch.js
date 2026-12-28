@@ -37,10 +37,12 @@ export function commitTouch(e){
  if(e.pitchContact!==undefined)return;
  e.pitchContact=null;
  if(e.type!=='pass'&&e.type!=='shoot')return;
- const p=r.outcome==='blocked'?r.blocker:e.v444LongPassBlocker||
-   (r.outcome==='intercept'?r.intercepter:r.outcome==='complete'?r.winner:null);
- if(!p||!r.impactPoint||!e.initialPositions?.has(p)||!Number.isFinite(e.impactTime)||e.impactTime<=0)return;
- const t=e.impactTime,from=e.initialPositions.get(p),q=r.impactPoint;
+ const pickup=e.type==='pass'&&!e.v444LongPassBlocker?e.gridPickup:null;
+ const p=pickup?.owner||(r.outcome==='blocked'?r.blocker:e.v444LongPassBlocker||
+   (r.outcome==='intercept'?r.intercepter:r.outcome==='complete'?r.winner:null));
+ const t=pickup?.time??e.impactTime,q=pickup?.point||r.impactPoint;
+ if(!p||!q||!e.initialPositions?.has(p)||!Number.isFinite(t)||t<=0)return;
+ const from=e.initialPositions.get(p);
  const gap=distance(from,q),height=q.z||0,reach=height>1.05?.34:.65;
  const goal=approach(from,q,Math.max(0,1-reach/Math.max(.001,gap)));
  const key=p.side*100+p.num;
