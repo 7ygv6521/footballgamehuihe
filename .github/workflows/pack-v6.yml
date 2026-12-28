@@ -1,4 +1,4 @@
-name: Handoff / film01
+name: Handoff / portable-test
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -12,22 +12,35 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          persist-credentials: true
-      - name: Preserve reviewed visual material
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Build browser and standalone versions
         run: |
-          mkdir evidence
-          git fetch --no-tags --depth=1 origin b38a28bd74b4f4b2ee16094bf346e8f5c32fbcf6 7d840790f34ef8246cecbe3bbe31cd996daa9dc5 9d616d2a4ebfb056fbcd9b9ec571fdb2645bc1ea
-          mkdir -p evidence/start && git archive b38a28bd74b4f4b2ee16094bf346e8f5c32fbcf6 qa | tar -xf - -C evidence/start
-          mkdir -p evidence/01 && git archive 7d840790f34ef8246cecbe3bbe31cd996daa9dc5 qa | tar -xf - -C evidence/01
-          mkdir -p evidence/01b && git archive 9d616d2a4ebfb056fbcd9b9ec571fdb2645bc1ea qa | tar -xf - -C evidence/01b
-          cp six/{REVIEW.md,review-history.json} evidence/
-          (cd evidence;find . -type f -print0 | sort -z | xargs -0 sha256sum) > evidence.SHA256SUMS
-          cp evidence.SHA256SUMS evidence/
-          (cd evidence;sha256sum --quiet -c evidence.SHA256SUMS)
-          du -sh evidence
+          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          mkdir -p dist/arena dist/arena-live
+          node six/fonts.mjs
+          cp six/index.html dist/arena-live/index.html
+          cp dist/arena/{*.woff2,font.css,OFL.txt} dist/arena-live/
+          node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena-live/live.js --minify
+          node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
+          node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
+          node six/portable.mjs
+          node six/offline-check.mjs
+          mkdir -p delivery/Source delivery/Ready
+          cp Matchday.html six/REVIEW.md six/review-history.json delivery/
+          cp -r six broadcast "$RUNNER_TEMP/js/package-lock.json" "$RUNNER_TEMP/js/package.json" delivery/Source/
+          cp -r dist/arena-live delivery/Ready/
+          cp dist/arena-live/OFL.txt delivery/
+          cp node_modules/three/LICENSE delivery/THREE-LICENSE.txt
+          git rev-parse HEAD > delivery/COMMIT
+          (cd delivery;find . -type f -print0 | sort -z | xargs -0 sha256sum) > sha256
+          mv sha256 delivery/SHA256SUMS
+          (cd delivery;sha256sum --quiet -c SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: visual-1-1
-          path: evidence/
-          compression-level: 0
+          name: v6-portable-dev
+          path: delivery/
           if-no-files-found: error
