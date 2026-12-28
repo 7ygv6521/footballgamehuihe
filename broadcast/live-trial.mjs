@@ -5,12 +5,12 @@ import {writeFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const initial=[205,101,108,106,104,210,107,207,201,202,206,103,102,105,211,244];
-const idx=+process.env.GROUP*4+Number(process.argv[2]),seed=initial[idx]??(300+idx);
+const idx=+process.env.GROUP*4+Number(process.argv[2]),seed=process.env.PASS?.startsWith('normal')?600+idx:initial[idx]??(300+idx);
 const enabled=process.env.LIVE==='yes';
 const stage=process.env.PASS||'';
 const j=idx%50,variant=Math.floor(j/10);
-const fixture=stage.startsWith('varied')?{formation:j%10,order:['attack','possession','wing','counter','defend'][variant],
- lane:['balanced','left','center','right'][(j+variant)%4],delta:idx<50?1:-1}:undefined;
+const fixture=/^(varied|normal)/.test(stage)?{formation:j%10,order:['attack','possession','wing','counter','defend'][variant],
+ lane:['balanced','left','center','right'][(j+variant+(stage.startsWith("normal")&&idx>=50?2:0))%4],delta:stage.startsWith("normal")?0:idx<50?1:-1}:undefined;
 const start=performance.now();
 const full=play(seed,true,enabled,fixture),ms=Math.round(performance.now()-start);
 const {events,score}=full;
@@ -197,6 +197,7 @@ if(process.env.STAGE==='live'){
     add('spotAll',eligible);add('spotHeld',still);add('spotNear',near);
     if(w.race){
       if(teams.size<2||still>=16)console.log('CHECK short',seed,w.index,w.span,still,teams.size,w.a.next);
+      if(w.span>=.55&&teams.size<2) console.log("TRACE RACE",seed,w.index,JSON.stringify([w.a.duration,w.span,w.a.active,w.a.chasers,w.ids.map(n=>[n,+Math.max(...w.paths[n].map(v=>d(v,w.paths[n][0]))).toFixed(2)])]));
       if(still>=16&&w.span>=.55){
        add('longFreeze');
        console.log('SPOT',seed,w.index,w.span,JSON.stringify([w.a.duration,w.a.chasers,w.a.probes,w.a.start,w.a.chasers.map(id=>[w.a.previous[id],w.a.end[id]])]))
