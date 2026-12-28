@@ -1,0 +1,27 @@
+import {chromium} from 'playwright-core';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+mkdirSync('qa',{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const page=await browser.newPage({viewport:{width:1152,height:648},deviceScaleFactor:1});
+ page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('CHECK',m.text().slice(0,1050))});
+ page.on('pageerror',e=>console.log('CHECK ERROR',e.stack));
+ await page.goto('http://127.0.0.1:8153/arena/?test=1');
+ await page.waitForFunction(()=>!!window.lab,null,{timeout:48000});
+ const [cs,len,report]=await page.evaluate(()=>[window.lab.chapters,lab.duration,lab.audit()]);
+ console.log('CHECK',len,JSON.stringify(report));
+ const at=(i,t)=>cs[i].start+(t-cs[i].from)/cs[i].rate;
+ const seen={};
+ for(const [name,i,t] of [['open',0,1.5],['cross',0,5.8],['run',0,7.87],['live',0,9.38],['net',0,10.06],['portrait',1,12.45],['side',2,9.38],['chase',3,9.38],['dive',4,9.82],['post',4,9.38],['start',5,16.56]]){
+  let frame=await page.evaluate(t=>lab.seek(t),at(i,t));
+  if(t===9.38){
+    const state=JSON.stringify([frame.p,frame.ball],(k,v)=>typeof v==='number'?v.toFixed(4):v);
+    if(seen.shot)assert.equal(state===seen.shot,true);seen.shot=state
+  }
+  await page.screenshot({path:'qa/'+name+'.jpg',type:'jpeg',quality:90,timeout:70000});
+  console.log('CHECK',name,frame.index,frame.time);
+ }
+ assert.equal(report.res[0],1920);
+ console.log('SUCCESS same shot in all four views');
+}finally{await browser.close()}
