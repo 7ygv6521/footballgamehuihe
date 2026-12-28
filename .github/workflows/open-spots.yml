@@ -44,8 +44,15 @@ jobs:
            .replace('const root=continuousPitch&&e.v437Rebound?.owner','const root=globalThis.recheck&&continuousPitch&&e.v437Rebound?.owner')
            .replace('let owner=continuousPitch?null:teams.flat().find(p=>v46CellEqual(playerPoint(p),t.landing))',
              'let owner=continuousPitch?(globalThis.recheck?null:teams.flat().filter(p=>pitchDistance(playerPoint(p),t.landing)<=.9).sort((a,b)=>pitchDistance(playerPoint(a),t.landing)-pitchDistance(playerPoint(b),t.landing))[0]||null):teams.flat().find(p=>v46CellEqual(playerPoint(p),t.landing))')
+          orig=orig.replace('if(continuousPitch)return v46Loose(point);','if(continuousPitch&&globalThis.recheck)return v46Loose(point);')
+           .replace('const livePickup=continuousPitch;',"const livePickup=continuousPitch&&(globalThis.recheck||e.type==='pass'||e.type==='scramble');")
+           .replace('if(continuousPitch)return pitchDistance(point,q)',"if(continuousPitch&&(globalThis.recheck||e.type==='pass'))return pitchDistance(point,q)")
+           .replace(/if\(continuousPitch\)\{(\s+const root=v47GroundRoot\(e,p,e.duration\);)/,"if(continuousPitch&&(globalThis.recheck||e.type==='pass')){$1")
+           .replace('if(continuousPitch&&!frozen)return;', "if(continuousPitch&&(globalThis.recheck||e.type==='pass')&&!frozen)return;")
           fs.writeFileSync(f,orig)
           const drv=fs.readFileSync(driver,'utf8')
+           .replace("if(continuousPitch&&a.reboundTest","if(globalThis.recheck&&continuousPitch&&a.reboundTest")
+           .replace("if(continuousPitch&&a.outcome==='loose'","if(globalThis.recheck&&continuousPitch&&a.outcome==='loose'")
            .replace("if(state.phase==='halftime')","globalThis.recheck=i>="+at+"; if(state.phase==='halftime')")
            .replace('events.push(a);','events.push(a);if(i==='+at+')return a;')
           fs.writeFileSync(driver,drv)
@@ -56,5 +63,6 @@ jobs:
           console.log('CHECK replay',JSON.stringify({seed,at,id,start:a.previous[id],end:a.end[id],peak,outcome:a.outcome,next:a.next,rebound:a.reboundTest}))
           assert.ok(d(a.previous[id])<.002)
           assert.ok(a.reboundTest&&!a.reboundTest.priorPickup&&!a.reboundTest.lostRuns)
+          assert.equal(a.reboundTest.owner,a.next)
           assert.ok(peak>1)
           NODE
