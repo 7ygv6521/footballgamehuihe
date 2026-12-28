@@ -285,6 +285,27 @@ function contacts(row,prev){
    contact(id,when,'drive',aim(knot(row,id,when),flat(out),direct(id)),.025,.16);
    node(stop,out,.025,.24,'spill');row.spill=when
   }else contact(id,stop,'drive',face,.025,.18);
+  // If an abrupt turn would drag a controlled ball across the corner,
+  // keep it on the run with a real intermediate touch. Never add one
+  // after release or after a successful tackle.
+  for(let round=0;round<3;round++){
+   let fix=null;
+   for(let j=1;j<nodes.length;j++){
+    const first=nodes[j-1],last=nodes[j];
+    if(last.k==='spill'||last.time-first.time<.18)continue;
+    for(let k=1;k<5;k++){
+     const t=mix(first.time,last.time,k/5);
+     if(t-first.time<.08||last.time-t<.08)continue;
+     const p=knot(row,id,t),gap=d(p,flat(trajectory(row,t)));
+     if(gap>1.74&&(!fix||gap>fix.gap))fix={gap,j,t,p}
+    }
+   }
+   if(!fix)break;
+   const yaw=aim(fix.p,knot(row,id,fix.t+.15),direct(id));
+   const touch=gate(row,id,fix.t,'drive',yaw);
+   nodes.splice(fix.j,0,{time:fix.t,point:touch.point,arc:.018,drag:.1,k:'drive'});
+   row.touches.sort((a,b)=>a.time-b.time)
+  }
  }else if(race){
   // A settled loose ball stays put until a challenger reaches it.
   if(on(a.next)){
@@ -332,7 +353,17 @@ function contacts(row,prev){
   }else if(goal)node(stop,out,lift,.036);
   else if(on(a.next)){
    const foe=a.next>100!==id>100;
-   contact(a.next,stop,keeper(a.next)&&foe?'glove':'trap',aim(end,flat(release.point),home(a.next)),lift,.092)
+   const late=pass&&a.pickup?.id===a.next&&a.pickup.time>a.impact+.04;
+   const trap=contact(a.next,stop,keeper(a.next)&&foe?'glove':'trap',aim(end,flat(release.point),home(a.next)),lift,.092);
+   if(late){
+    // A player chasing a pass after it has come down must finish the run.
+    // Preserve the end of flight and the time spent chasing separately.
+    const ratio=clamp((a.impact-(a.release||0))/max(.01,a.pickup.time-(a.release||0)),.38,.94);
+    const landing=mix(kick,stop,ratio);
+    const point=trap.point;
+    nodes.at(-1).arc=0;nodes.at(-1).drag=.13;
+    nodes.splice(nodes.length-1,0,{time:landing,point,arc:lift,drag:.09,k:'landing'})
+   }
   }else node(stop,out,lift,.08)
  }else{
   // An aerial attempt explicitly recorded as missed is never turned into a kick.
