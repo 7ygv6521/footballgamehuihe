@@ -57,7 +57,12 @@ export function readShape(e,teams,point,memory={}){
    const gain=Math.min(.23,reaction/Math.max(.4,e.duration||.5));
    to=mix(to,{x:from.x+priorTask.vx*reaction,y:from.y+priorTask.vy*reaction},gain);
   }
-  const delay=retain||continuing?0:reaction;
+  const moving=valid&&priorTask.speed>.45;
+  const alignment=moving?((to.x-from.x)*priorTask.vx+(to.y-from.y)*priorTask.vy)/
+   Math.max(.01,priorTask.speed*distance(to,from)):0;
+  // A runner already facing the duty doesn't restart the reaction clock.
+  const delay=retain||moving&&alignment>.52||continuing&&!valid?0:
+   moving?Math.min(reaction,.055+.096*(1-alignment)):reaction;
   const until=retain?priorTask.until:now+reaction+.52+((p.num*7+p.side*3)%9)*.087;
   choices.set(id(p),{task,target:inside(to),pace,delay,mark,until,retain:!!retain});
  };
@@ -155,7 +160,10 @@ export function readShape(e,teams,point,memory={}){
 export function runShape(e,actors,stationary,cell){
  const moves=[],occupied=new Map(stationary.map(p=>[p.id,metres(p)]));
  for(const a of actors)occupied.set(a.id,metres(a.from));
- const stop=Math.min(e.duration,e.rules?.stop?.at??Infinity,e.gridPickup?.time??Infinity);
+ // Plan beyond the nominal animation. Only the final clip or a real stop
+ // can cut a run short. The contest sees the same route at every time t.
+ const stop=e.shapePaths?Math.min(e.duration,e.rules?.stop?.at??Infinity,e.gridPickup?.time??Infinity):
+  Math.max(e.duration,(e.plannedRelease||0)+(e.ballRoute?.duration||0)+.6,2.5);
  const plan=e.continuousShape;
  const order=actors.slice().sort((a,b)=>plan.get(b.id).pace-plan.get(a.id).pace);
  for(const a of order){
@@ -164,6 +172,10 @@ export function runShape(e,actors,stationary,cell){
    const r=frozen.continuousRun,arrival=Math.min(stop,r.arrival),start=Math.min(stop,r.start);
    const to=shapeAt(frozen,stop),metresRun=distance(metres(a.from),metres(to)),steps=Math.ceil(metresRun/4);
    const path=[a.from];for(let j=1;j<=steps;j++)path.push(mix(a.from,to,j/steps));
+   if(arrival>e.shapeWindow+.1){
+    const stats=e.pitchProbes??={};
+    stats.beyond=(stats.beyond||0)+1
+   }
    const reached=frozen.reached&&arrival>=r.arrival;
    moves.push({...frozen,intent:a.intent,path,pathSteps:steps,to,reached,status:reached?'arrived':steps?'partial':'held',
      continuousRun:{...r,arrival,start,limit:(stop-start)*r.speed,metres:metresRun}});
@@ -254,6 +266,7 @@ export function planShape(e,teams,movement,performance,cell){
   }
   actors.push({id:key,from,speed:runRate(performance(e,p,'run')),side:p.side,intent:plan.task})
  }
+ e.shapeWindow=e.duration;
  const {movements}=runShape(e,actors,fixed,cell);
  e.shapePaths=new Map(movements.map(m=>[m.id,m]));
  const probes=e.pitchProbes??={};
@@ -276,7 +289,8 @@ export function finishShape(e,teams,memory){
   const key=id(p),plan=e.continuousShape.get(key),m=e.shapePaths.get(key);
   if(!m||!plan||e.motion?.owner===p)continue;
   const at=metres(p),from=metres(m.from),ds=distance(at,from);
-  const speed=m.continuousRun.arrival<e.duration-.12?0:m.continuousRun.speed;
+  const r=m.continuousRun;
+  const speed=ds<.04||e.duration<=r.start?0:r.speed*clamp(1-(e.duration-r.arrival)/.22,0,1);
   const k=speed/Math.max(.01,ds);
   jobs[key]={task:plan.task,mark:plan.mark,target:plan.target,at,until:plan.until,speed,
    vx:k*(at.x-from.x),vy:k*(at.y-from.y)};
