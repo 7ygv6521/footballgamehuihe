@@ -14,6 +14,19 @@ try{
  page.on('response',r=>{if(r.status()>=400)faults.push([r.status(),r.url()])});
  await page.goto(base+'?test=1');
  await page.waitForFunction(()=>window.lab!=null);
+ const label=await page.evaluate(async()=>{
+  const node=document.querySelector('#freeze span'),str=node.textContent;
+  await document.fonts.ready;
+  const font='700 28px Match',canvas=document.createElement('canvas');
+  const ctx=canvas.getContext('2d');ctx.font=font;
+  const forms=[...str].map((char)=>{
+   ctx.clearRect(0,0,50,50);ctx.fillText(char,5,36);
+   return canvas.toDataURL()
+  });
+  return [str,getComputedStyle(node).fontFamily.includes('Match'),document.fonts.check(font,str),new Set(forms).size]
+ });
+ assert.deepEqual(label,['定格射门',true,true,4]);
+ console.log('CHECK Chinese freeze caption fonts and all four glyphs');
  const count=await page.evaluate(()=>lab.count);
  const reports=[];
  for(let i=0;i<count;i++){
