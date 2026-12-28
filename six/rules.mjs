@@ -27,7 +27,12 @@ function foul(w,p,v,slide,rear){
  const r=w.rand();
  if(r<(slide&&rear?.21:slide?.145:.091)){
   if(r<(rear?.009:.0018)||++p.book>=2){
-    if(w.teams[p.s].filter(q=>!q.out).length>7){p.out=true;note(w,'red',p)}
+    if(w.teams[p.s].filter(q=>!q.out).length>7){p.out=true;note(w,'red',p);
+     if(!p.i){
+      const team=w.teams[p.s],q=team.filter(a=>!a.out).sort((a,b)=>b.keep-a.keep)[0];
+      const j=team.indexOf(q);team[j]=p;team[0]=q;p.i=q.i;q.i=0;
+      note(w,'emergencyKeeper',q)
+     }}
   }else note(w,'yellow',p)
  }
  stop(w,penalty?'penalty':'free',v.s,penalty?depth(w,v.s,94):w.ball.x,penalty?34:w.ball.z,1.2)
@@ -44,7 +49,7 @@ function outside(w,x,z,y){
  }
  const s=ex===105+R?(w.orientation>0?0:1):(w.orientation>0?1:0);
  const cross=z+tx*dz,h=y+tx*(b.y-y),width=Math.abs(cross-34);
- if(width<3.66-R&&h<2.44-R){
+ if(width<3.66-R&&h<2.44-R&&w.flight?.hit?.restart!=='throw'&&!(w.flight?.hit?.restart&&last!==s)){
    const id=w.last?.s===s?w.last:w.attacker?.s===s?w.attacker:null;
    w.score[s]++;note(w,'goal',id,{team:s,ownGoal:w.last?.s!==s,score:[...w.score]});
    stop(w,'kickoff',1-s,52.5,34,3.15);w.celebrate=w.t;return true
@@ -65,6 +70,10 @@ function keepers(w){
   read(w,g,x<30?.11:.25);
   let to=pos(w,s,clamp(x*.155,1.45,12),34+clamp((b.z-34)*Math.min(.21,5/Math.max(8,x)),-4.2,4.2));
   let job='keeper';
+  if(!w.own&&w.flight?.to===g.id){
+   const t=clamp(((g.x-b.x)*b.vx+(g.z-b.z)*b.vz)/Math.max(1,b.vx*b.vx+b.vz*b.vz),0,2.8);
+   go(g,{x:b.x+b.vx*t,z:b.z+b.vz*t},8.1,'receive-run');g.next=w.t+.056;continue
+  }
   if(!w.own&&w.flight?.s!==s&&b.vx*d<-.5){
    const t=(g.x-b.x)/b.vx;
    if(t>0&&t<1.65){
@@ -217,7 +226,10 @@ export function tick(w){
    if(w.t>=w.resume.at)restart(w)
   }
  }
- if(w.n>=Math.round(w.halfSecs*w.half/DT)){
+ if(w.n>=Math.round(w.halfSecs*w.half/DT)+(w.extra||0)){
+   if(w.resume?.kind==='penalty'||w.flight?.hit?.restart==='penalty'){
+    w.extra=(w.extra||0)+1;return
+   }
    if(w.half===2){w.phase='end';note(w,'end');return}
    w.half=2;w.orientation=-1;w.off=null;w.race=null;w.celebrate=-100;
    for(const p of w.players)p.energy=Math.min(1,p.energy+.16);

@@ -54,6 +54,10 @@ function value(w,p){
       +.16*(p.dribble-5)+(p.i===0?-14:0);
   offer('carry',x,z,merit,{pace:clamp((D<63?2.65:3.8)+.43*room+.1*p.carry,3,7.7)})
  }
+ if(p.i&&pressure<2.3&&carryTime<.85){
+   const f=nearest(w,1-p.s,p)[0],a=Math.atan2(p.z-f.z,p.x-f.x);
+   offer("shield",clamp(p.x+Math.cos(a)*1.8,.3,104.7),clamp(p.z+Math.sin(a)*1.8,.3,67.7),5.5-carryTime*3,{pace:2.4})
+ }
  if(deep&&!inBox&&pressure>3)offer('hold',p.x-d*1.8,p.z+(34-p.z)*.08,9-carryTime*.5,{pace:1.25});
  for(const q of w.teams[p.s]){
    if(p===q||q.out||(!q.i&&D>35))continue;
@@ -69,9 +73,10 @@ function value(w,p){
    const ballPath={x,z};
    for(const f of opposing){
     if(f.out)continue;
-    const [t,h]=aimLine(p,ballPath,f);
+    const [t,h]=aimLine(w.ball,ballPath,f);
     const available=Math.max(0,t*eta-.15);
     const cover=len(f.x+f.vx*Math.min(.34,available)-p.x-(x-p.x)*t,f.z+f.vz*Math.min(.34,available)-p.z-(z-p.z)*t);
+    if(t>0&&h<.79)block=Math.max(block,clamp(1.3-h*.7));
     if(t>.04&&t<1)block=Math.max(block,clamp(1-(cover-.55)/(.85+4.7*available)));
     if(t>.03&&t<.96)block=Math.max(block,clamp(1-h/(1.04+eta*t*1.6)));
     space=Math.min(space,gap(f,ballPath))

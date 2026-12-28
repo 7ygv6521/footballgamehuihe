@@ -64,7 +64,7 @@ export function advance(w){
   p.x+=p.vx*DT;p.z+=p.vz*DT;
   p.stride+=DT*speed/(1.38+2.55*clamp(speed/6.8));
   if(w.phase==='open')p.distance=(p.distance||0)+DT*speed;
-  if(w.phase==='open')p.energy=clamp(p.energy+DT*(.000038-.000010*speed*speed*(1.5-.082*p.stamina)),0,1)
+  if(w.phase==='open')p.energy=clamp(p.energy+DT*(.000038-.000017*speed*speed*(1.5-.082*p.stamina)),0,1)
  }
  // Contact pairs respond to local separation, never to a reserved destination.
  const a=w.players;

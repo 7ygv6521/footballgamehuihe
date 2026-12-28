@@ -12,7 +12,7 @@ let pausedAt=-1,hold=0,retained=0;
 const fail=why=>{console.log('FAULT6',JSON.stringify({why,seed,t:w.t,phase:w.phase,own:w.own?.id,b,job:w.own?.job,flight:w.flight?.type,last:w.last?.id,events:w.log.slice(-4)}));throw Error(why+' '+seed)};
 while(w.phase!=='end'){
  const x=b.x,z=b.z,y=b.y,phase=w.phase;tick(w);
- if(w.n>270000||!Number.isFinite(b.x+b.z+b.y))fail("bad clock or ball");
+ if(w.n>270000+(w.extra||0)||!Number.isFinite(b.x+b.z+b.y))fail("bad clock or ball");
  if(w.phase!=='open'||w.log.length!==last){at=w.t;last=w.log.length}
  stale=Math.max(stale,w.t-at);
  if(w.t-at>10)fail("no contact");
@@ -34,15 +34,22 @@ while(w.phase!=='end'){
   open++
  }
 }
-if(w.n!==270000||w.stats.half!==1||w.stats.end!==1||w.stats.goal!==undefined&&w.stats.goal!==w.score[0]+w.score[1])fail('full time');
+if(w.n!==270000+(w.extra||0)||w.stats.half!==1||w.stats.end!==1||w.stats.goal!==undefined&&w.stats.goal!==w.score[0]+w.score[1])fail('full time');
 const field=w.players.filter(p=>!p.out&&p.i);
 const energy=field.reduce((v,p)=>v+p.energy,0)/field.length;
 const km=field.reduce((v,p)=>v+p.distance,0)/field.length/1000;
 const dead=field.filter(p=>p.energy<.03).length;
+const passes=w.log.filter(e=>e.type==='pass');
+let early=0,ownGoals=0,prev=-1;
+for(const e of w.log){
+ if(e.type==='pass')prev=e.t;
+ if(e.type==='intercept'&&e.t-prev<.05)early++;
+ if(e.type==='goal'&&e.ownGoal)ownGoals++;
+}
 const attempts=w.log.filter(a=>a.type==='shot');
 if(index===0)console.log('ANATOMY',JSON.stringify(attempts.slice(0,14).map(e=>{
  const before=w.log.filter(q=>q.t<e.t&&['pass','catch','complete','intercept','won','deflect','shot','setup','save'].includes(q.type)).slice(-4);
  return [Math.round(e.t),e.id,Math.round(e.x),Math.round(e.z),before.map(q=>q.type+q.id)]
 })));
 const hash=createHash('sha256').update(JSON.stringify(w.log)).digest('hex').slice(0,16);
-console.log("SIM6 "+JSON.stringify({seed,shapes,delta,hash,energy,km,dead,score:w.score,ms:Math.round(performance.now()-start),stale,maxLead,maxJump,maxRun,wide,inside,open,stuck,...w.stats}));
+console.log("SIM6 "+JSON.stringify({seed,shapes,delta,hash,early,ownGoals,energy,km,dead,score:w.score,ms:Math.round(performance.now()-start),stale,maxLead,maxJump,maxRun,wide,inside,open,stuck,...w.stats}));

@@ -117,6 +117,10 @@ export function freeContact(w){
   if(p.out||p.ready>w.t||p.lock>w.t||f&&f.from===p.id&&w.t<f.ignore)continue;
   if(Math.abs(p.x-b.x)>.81||Math.abs(p.z-b.z)>.81)continue;
   const h=b.y,d=gap(p,b);
+  // The foot has a finite reach. A pass moving out of a defender's
+  // reach cannot be collected merely because their circles overlap.
+  if(f&&w.t-f.time<.16&&p.s!==f.s&&d>.24&&
+    (b.x-p.x)*(b.vx-p.vx)+(b.z-p.z)*(b.vz-p.vz)>0)continue;
   if(h>1.84+p.head*.033||d>(h>1.55?.39:h>1?.48:.777))continue;
   if(!p.i&&w.keeperTouch&&!(f?.s===p.s&&f.type==='pass')&&depth(w,p.s,p.x)<16.5&&Math.abs(p.z-34)<20.16)continue;
   eligible.push({p,d})
@@ -139,6 +143,7 @@ export function freeContact(w){
    const side=w.rand()-.5;
    strike(b,b.x+dir(w,p.s)*(opposing?3:1),b.z+side*12,v*(.14+w.rand()*.34),b.y>.5?2:.38);
    note(w,shot?'block':'deflect',p,{from:f.from});
+   if(!opposing)w.onRelease?.(w,p,{type:'deflect'});
    p.ready=w.t+.19;w.last=p;w.flight=null;spur(w);return
   }
  }
