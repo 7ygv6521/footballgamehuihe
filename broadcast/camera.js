@@ -7,11 +7,11 @@ function rail(x,lo,hi,r){
  const knee=t=>t<=-r?0:t>=r?t:(t+r)**2/(4*r);
  return lo+knee(x-lo)-knee(x-hi)
 }
-function focus(track,t,end){
+function focus(track,t,end,first=0){
  let x=0,z=0,w=0;
  const last=max(0,min(end*60-1,track.length-2));
  for(let k=-31;k<=31;k++){
-  const u=clamp(t*60+k,0,last),j=Math.floor(u),a=32-abs(k);
+  const u=clamp(t*60+k,first,last),j=Math.floor(u),a=32-abs(k);
   x+=mix(track[j][0],track[j+1][0],u-j)*a;
   z+=mix(track[j][1],track[j+1][1],u-j)*a;w+=a
  }
@@ -20,8 +20,11 @@ function focus(track,t,end){
 function wide(f,track){
  const {clip,index:i,t}=f,{restartTime,view}=clip;
  if(i===5){
-  const z=34+smooth((t-restartTime-.52)*.55)*.6*(f.ball[2]-34),near=rail((z-34)*view/26,0,1,.1);
-  return [52.5,23.6+near*5,34+view*42.7,52.5,.7,z,27.35+near*15]
+  // A centre kick can itself be a long ball. Never read the previous goal
+  // into this filter, even when seeking backwards.
+  const [x,z]=focus(track,t,clip.stop+.02,Math.round(restartTime*60));
+  const near=rail((z-34)*view/26,0,1,.1);
+  return [x*.53+24.67,23.6+near*5,34+view*42.7,x,.7,z,27.35+near*15]
  }
  const [x,z]=focus(track,t,restartTime),[next]=focus(track,t+.45,restartTime);
  const push=smooth((x-66)/28);
@@ -38,6 +41,11 @@ function portrait(f){
 // Smooth, time-parametrized rails. Freeze the strike axis at contact to avoid
 // whip pans if the shooter runs across the goal or turns to celebrate.
 function replay(clip,t,i,rig){
+ const p=rawAngle(clip,t,i,rig);
+ if(rig.back)for(let j=0;j<3;j++)p[j]+=rig.back*(p[j]-p[j+3]);
+ return p
+}
+function rawAngle(clip,t,i,rig){
  const {shotTime,goalTime}=clip;
  const {strike,lead,end,dx,dz}=clip.camera;
  const run=smooth((t-shotTime+.95)/1.03);
@@ -85,7 +93,7 @@ function lens([x,y,z,tx,ty,tz]){
 // transparent mesh. Check a narrow body cylinder for possible occlusion.
 function blockers(pos,f,clip,postsOnly=false){
  const [x,y,z]=pos,[bx,by,bz]=f.ball;
- const a=bx-x,b=by-y,c=bz-z,s=max(.001,a*a+c*c),stop=1-.11/Math.sqrt(s+b*b);
+ const a=bx-x,b=by-y,c=bz-z,s=max(.001,a*a+c*c),stop=1-.094/Math.sqrt(s+b*b);
  const bar=clamp(((105-x)*a+(2.44-y)*b)/max(.001,a*a+b*b),0,stop);
  if(abs(z+c*bar-34)<3.73&&(x+a*bar-105)**2+(y+b*bar-2.44)**2<.089**2)return 24;
  for(const pz of [30.34,37.66]){
@@ -148,16 +156,25 @@ function choose(clip,c,sample){
  const {end}=clip.camera;
  const sign=end[2]>34?1:-1,off=Math.sign(clip.offset)||1;
  const sides=i===2?[-sign,sign]:i===3?[5*off,-5*off,3*off,-3*off,7.3*off,-7.3*off]:[2.95*sign,-2.95*sign,1.26*sign,-1.26*sign,3.48,-3.48];
- if(i===4&&(!clip.goal||abs(end[2]-34)>3.66))sides.push(7.85*sign,12*sign,17*sign,-7.85*sign,-12*sign);
+ if(i===4)sides.push(7.85*sign,12*sign,17*sign,-7.85*sign,-12*sign);
  // Use a common time grid across angles so the player poses are sampled once.
  const times=new Set([from,to,clip.shotTime,clip.goalTime]);
  for(let j=Math.ceil(from*24);j<to*24;j++)times.add(j/24);
  const frames=[...times].sort((a,b)=>a-b).map(sample);
  let best,score=Infinity;
- for(const lift of [0,i===4?.66:1.24]){
+ for(const lift of [0,i===4?.66:1.24,3.3]){
   for(const side of sides){
    const rig={side,lift,pull:lift&&i!==4?2.1:0};
-   const cost=inspect(clip,rig,i,frames)+(i===4&&abs(side)>3?19:0);
+   let cost=inspect(clip,rig,i,frames);
+   // Footage with a wide deflection needs a more distant lens, not a fisheye.
+   if(rig.fov>57){
+    for(let step=0;step<4&&rig.fov>57;step++){
+     rig.back=(rig.back||0)+.35;
+     cost=inspect(clip,rig,i,frames)
+    }
+    cost+=rig.back*3
+   }
+   cost+=i===4&&abs(side)>3?19:0;
    if(cost<score){best=rig;score=cost}
    if(score<.01)return best
   }
@@ -179,13 +196,40 @@ export function plan(clip,track){
   const i=chapter.index;
   if(i>=2&&i<=4)data.rigs[i]=choose(clip,chapter,sample)
  }
+ // Plan smooth framing envelopes. The lens opens before a long diagonal
+ // and eases back after the receiver and the ball converge.
+ data.live={};
+ for(const chapter of clip.chapters){
+  const {from,to,index}=chapter;if(index!==0&&index!==5)continue;
+  const grid=[],count=Math.ceil((to-from)*30);
+  for(let j=0;j<=count;j++){
+   const f=clip.sample(min(to,from+j/30));f.index=index;
+   const row=wide(f,track),p=f.p[f.focus],fit=lens(row);
+   const need=max(fit(...f.ball,.18),fit(p.x,1,p.z,.25));
+   row[6]=max(row[6],atan(need)*360/PI+.55);
+   grid.push(row)
+  }
+  const angle=grid.map(v=>v[6]);
+  for(let j=0;j<=count;j++){
+   let v=angle[j];
+   for(let k=max(0,j-44);k<=min(count,j+44);k++)
+    v=max(v,angle[k]-((k-j)/6)**2*.72);
+   grid[j][6]=v
+  }
+  data.live[index]={grid,from}
+ }
  return data
 }
 
 export function frame(f,cam,sun,track){
  const {clip,index:i}=f;
  const data=clip.camera||plan(clip,track),rig=data.rigs[i];
- const [x,y,z,tx,ty,tz,fov]=rig?replay(clip,f.t,i,rig):i===1?portrait(f):wide(f,track);
+ let railPose;
+ if(!rig&&i!==1){
+  const {grid,from}=data.live[i],q=clamp((f.t-from)*30,0,grid.length-1),k=Math.floor(q);
+  railPose=grid[k].map((v,j)=>mix(v,grid[min(grid.length-1,k+1)][j],q-k))
+ }
+ const [x,y,z,tx,ty,tz,fov]=rig?replay(clip,f.t,i,rig):i===1?portrait(f):railPose;
  cam.position.set(x,y,z);cam.near=i===0||i===5?8:.065;cam.fov=rig?rig.fov:fov;
  cam.lookAt(tx,ty,tz);cam.updateProjectionMatrix();cam.updateMatrixWorld();
  if(sun&&clip.sun){
