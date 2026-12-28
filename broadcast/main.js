@@ -107,7 +107,7 @@ const lens=new T.ShaderMaterial({uniforms:{rgb:{value:rt.texture},dep:{value:rt.
  #include <colorspace_fragment>
  }`});
 quad.add(new T.Mesh(new T.PlaneGeometry(2,2),lens));
-if(test)scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(arr?.some(v=>!Number.isFinite(v)))console.log('CHECK invalid',o.type,o.geometry.type,arr.length,arr.findIndex(v=>!Number.isFinite(v)))});
+if(test)scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(arr?.some(v=>!Number.isFinite(v)))console.error('invalid',o.type,o.geometry.type,arr.length,arr.findIndex(v=>!Number.isFinite(v)))});
 let state={at:0,paused:test,speed:1},ui;
 function render(){
  const f=moment(state.at),t=f.t;
