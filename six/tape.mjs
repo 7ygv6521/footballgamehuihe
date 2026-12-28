@@ -166,6 +166,7 @@ export function createTape(rec){
   const last=live[upper(live,'time',t+1e-7)-1],goal=goals[upper(goals,'finish',t+1e-7)-1];
   const wh=whistles[upper(whistles,'time',t)-1];
   const cheer=goal&&goal.cut===cut?ease((t-goal.finish)/.45):0;
+  const offside=last?.type==='offside'&&last.cut===cut&&t-last.time<1.4?last:null;
   const card=last?.cut===cut&&(last.type==='red'||last.type==='yellow')?last.type:null;
   let focus=card?last.id:own||last?.id;
   const label=last?.type==='setup'?restartNames[last.kind]:labels[last?.type]||'';
@@ -187,6 +188,11 @@ export function createTape(rec){
     const age=t-goal.finish;
     p.concede=ease((age-.18-(id%5)*.14)/.58)*(1-clamp(speed/3.4));
     p.ask=p.concede*ease((age-.67)/.55)*(1-ease((age-1.95)/.74))
+   }
+   if(offside?.id===id){
+    const age=t-offside.time;
+    p.protest=ease((age-.04)/.24)*(1-ease((age-.62)/.55));
+    p.look+=p.protest*(.81*(p.z>34?1:-1)-p.look)
    }
    if(wh&&wh.cut===cut&&t-wh.time<1.2){
     const age=t-wh.time;
@@ -333,7 +339,7 @@ export function createTape(rec){
   }
   if(!ps[focus])focus=Object.keys(ps).map(Number)[0];
   const held=own&&(i<5||I[a-25]!==cut||[1,2,3,4,5].every(back=>I[a+1-5*back]===own));
-  return {time:t,poseTime:t,p:ps,ball,focus,own,held,card,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
+  return {time:t,poseTime:t,p:ps,ball,focus,own,held,card,offside,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
  }
  return {ids,seed,names,duration,events,ballAt,cutBetween,sample,markers,goals,cuts,half,stats:rec.stats,score:rec.score}
 }

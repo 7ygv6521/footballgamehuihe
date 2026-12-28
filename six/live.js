@@ -176,10 +176,17 @@ function replayLens(clip,t,cam,view,g){
  const dir=end[0]<52.5?-1:1,side=end[2]>=34?1:-1;
  const u=smooth((t-g.time+.14)/(g.finish-g.time+.32));
  const bx=clip.ballAt(t);
- const a=clip.ballAt(Math.max(g.time-.9,t-.135)),b=clip.ballAt(Math.min(g.finish+.65,t+.135));
+ const a=clip.ballAt(Math.max((g.earlier??g.time)-.9,t-.135)),b=clip.ballAt(Math.min(g.finish+.65,t+.135));
  const x=(a[0]+b[0]+2*bx[0])*.25,z=(a[2]+b[2]+2*bx[2])*.25;
  let tx=x,ty=.84,tz=z;
- if(view===1){
+ if(view===1&&g.earlier!=null){
+  const lead=clip.ballAt(g.earlier);
+  const mx=(lead[0]+end[0])*.5,mz=(lead[2]+start[2]+34)/3;
+  const w=Math.max(20,Math.abs(lead[0]-end[0])*1.35);
+  cam.position.set(mx-3*dir,6.8,mz+w+5);
+  tx=mx*.59+x*.41;tz=mz*.59+z*.41;
+  cam.fov=28
+ }else if(view===1){
   const dist=16+d*.52;
   cam.position.set(...sideLens(clip,g,(start[0]+end[0])*.5,(start[2]+end[2])*.5,dist,dir));
   cam.fov=28+Math.min(7,d*.26);
@@ -307,6 +314,17 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
  function draw(f,t,replay,goal){
   lens(t,f.ball,cam,sun,replay);
   if(replay?.goal&&replay.view)replayLens(clip,t,cam,replay.view,replay.goal);
+  // A reaction shot bridges the dead-ball cut instead of moving the whole
+  // formation between two near-identical wide shots of the offside.
+  if(f.offside&&!replay&&!goal&&t>=f.offside.time+.115){
+   const p=f.p[f.offside.id];
+   if(p){
+    const x=p.x,z=p.z,s=x<52.5?1:-1;
+    cam.position.set(x+s*5.3,3.75,z+(z<59?8:-8));
+    cam.lookAt(x,.99,z);cam.fov=19.5;
+    cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
+   }
+  }
   if(goal&&!goal.ownGoal&&!replay&&t>goal.finish+.84&&f.p[goal.actor]){
     const p=f.p[goal.actor];
     // Fixed side of the line of action. Keep the sideline in the background.
@@ -378,6 +396,14 @@ function mount(clip){
  const rig=sceneView(clip), duration=clip.duration,manualClock=test&&params.has('step');
  const shots=clip.markers.map(m=>({...m,finish:m.finish??m.time+.55})).sort((a,b)=>a.time-b.time);
  const goals=shots.filter(m=>m.goal),viewport=$('stage');
+ for(const g of goals){
+  const previous=shots[g.index-1];
+  if(!previous||previous.goal||previous.cut!==g.cut||g.time-previous.time>4.4||(g.actor>100)!==(previous.actor>100))continue;
+  const between=clip.events.filter(e=>e.time>previous.time&&e.time<g.time);
+  if(!between.some(e=>['post','save','block'].includes(e.type)))continue;
+  if(between.some(e=>['pass','catch','clear'].includes(e.type)))continue;
+  g.earlier=previous.time
+ }
  let t=0,paused=test,speed=1,replay=null,last=performance.now(),hide,selected=null;
  const bar=$('seek');
  const list=()=>$('kind').value==='shot'?shots:goals;
@@ -464,9 +490,9 @@ function mount(clip){
   $('speed').disabled=!!replay;
   $('speed').hidden=!!replay;
   $('detail').hidden=!replay&&!end;
-  if(replay||end)put('detail',replay?'REPLAY   '+(replay.view?replay.view+' / 3   ·   ':'')+'0.5×':'全场结束');
+  if(replay||end)put('detail',replay?'REPLAY   '+(replay.view?replay.view+' / 3   ·   ':'')+(replay.view===1&&replay.goal?.earlier!=null&&t<replay.goal.time-.64?'0.85×':'0.5×'):'全场结束');
   $('goal').hidden=!g;
-  $('map').hidden=!!g||!!subject;
+  $('map').hidden=!!g||!!subject||!!f.offside;
   $('focus').hidden=!!g||!q;
   if(g){
    put('goalScore',g.result);put('team',(g.red?'海港城':'海湾联')+'   ·   '+g.minute+'′');
@@ -510,7 +536,7 @@ function mount(clip){
   if(!paused&&!document.hidden){
    rig.budget(dt);
    const old=t;
-   t=Math.min(duration,t+Math.min(dt,105)*.001*(replay?.5:speed));
+   t=Math.min(duration,t+Math.min(dt,105)*.001*(replay?(replay.view===1&&replay.goal?.earlier!=null&&t<replay.goal.time-.64?.85:.5):speed));
    if(replay){
     if(replay.goal&&t>=replay.goal.finish+.59&&replay.auto&&replay.view<3){
      const g=replay.goal;
@@ -524,7 +550,7 @@ function mount(clip){
     if(g){
      const next=clip.cuts.find(c=>c>g.finish);
      replay={back:next&&next-g.finish<3.4?next:t,stay:false,goal:g,auto:true,view:1};
-     t=Math.max(0,g.time-.88,clip.cuts.findLast(c=>c<=g.time)??0)
+     t=Math.max(0,g.earlier!=null?g.earlier-.47:g.time-.88,clip.cuts.findLast(c=>c<=g.time)??0)
     }
    }
    if(t>=duration)pause();
@@ -578,7 +604,7 @@ function mount(clip){
  window.liveTest={clip,seek,play,pause,render,
   review(sec,view=1){
    t=clamp(sec,0,duration);
-   replay={back:Math.min(t+4,duration),stay:true,view,goal:goals.find(g=>g.finish>=t-.95&&g.time<=t+3)};
+   replay={back:Math.min(t+4,duration),stay:true,view,goal:goals.find(g=>g.finish>=t-.95&&(g.earlier??g.time)<=t+3)};
    return render()
   },camera:rig.cam,scene:rig.scene,renderer:rig.renderer,
   frame:manualClock?(dt=>tick(last+dt)):undefined,
