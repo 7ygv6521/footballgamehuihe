@@ -25,7 +25,7 @@ jobs:
         with:
           persist-credentials: false
           path: validated
-          ref: cba34d31068d8c7aaba64b6a288a40c49644958d
+          ref: 9d8a8514ca7f42b4e1e9e9ecf2d2f9bc5caf78e9
           sparse-checkout: |
             arena-open
       - name: Check live match records and replay frames
@@ -57,4 +57,4 @@ jobs:
           done
           node broadcast/live-skeleton.mjs validated/arena-open/match*.json
           node broadcast/check-live.mjs
-# openHost
+# gameHost
