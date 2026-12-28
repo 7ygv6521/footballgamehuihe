@@ -115,7 +115,7 @@ function celebrationAngle(clip,goal){
  let choice=[0,6.8],best=-Infinity;
  for(let i=0;i<32;i++){
    const dx=6.8*Math.sin(i*Math.PI/16),dz=6.8*Math.cos(i*Math.PI/16);
-   let penalty=0,alignment=0,closest=2;
+   let penalty=0,alignment=0,closest=2,company=0;
    for(const row of frames){
      const p=row[goal.actor],x=p.x+dx,z=p.z+dz;
      if((x<.7||x>104.3)&&Math.abs(z-34)<5)penalty+=30;
@@ -124,13 +124,18 @@ function celebrationAngle(clip,goal){
      for(const id in row){
        if(+id===goal.actor)continue;
        const q=row[id],a=q.x-p.x,b=q.z-p.z,v=(a*dx+b*dz)/46.24;
+       // Reward a clear supporting run over either shoulder in the background.
+       if(v<-.08&&v>-2.7&&((+id>100)===(goal.actor>100))){
+        const lateral=Math.abs(a*dz-b*dx)/6.8, offset=lateral/(1-v);
+        company+=smooth((offset-.42)/.44)*smooth((2.86-offset)/.65)*(1+.28*v)
+       }
        if(v<=0||v>1.06)continue;
        const gap=Math.hypot(a-v*dx,b-v*dz);
        closest=Math.min(closest,gap);
        penalty+=Math.max(0,.9-gap)**2*5+Math.max(0,1.38-gap)*v
      }
    }
-   const score=alignment*.6+Math.min(1.1,closest)*4-penalty-30*Math.max(0,.71-closest);
+   const score=alignment*.65+Math.min(company,frames.length*1.5)*.48+Math.min(1.1,closest)*4-penalty-30*Math.max(0,.71-closest);
    if(score>best){best=score;choice=[dx,dz]}
  }
  return choice
@@ -199,6 +204,15 @@ function football(){
  m.castShadow=true;scene.add(m);return m
 }
 const ball=football();
+// Small, depth-tested broadcast pointer. A contested ball has no declared owner.
+const marker=new T.Group();
+for(const [size,colour,y] of [[.31,0x13202d,0],[.224,0xffef8f,.022]]){
+ const geom=new T.BufferGeometry(),s=size;
+ geom.setAttribute('position',new T.Float32BufferAttribute([0,-s*.55,0,s,s*.73,0,-s,s*.73,0],3));
+ const mesh=new T.Mesh(geom,new T.MeshBasicMaterial({color:colour,side:T.DoubleSide,fog:false}));
+ mesh.position.set(0,y,y);marker.add(mesh);
+}
+scene.add(marker);
 const c=canvas(64,64),g=c.getContext('2d'),grad=g.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'rgba(4,15,9,.69)');grad.addColorStop(.32,'rgba(4,16,10,.34)');grad.addColorStop(1,'rgba(4,15,9,0)');g.fillStyle=grad;g.fillRect(0,0,64,64);
 const shadow=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false}),clip.ids.length+1);
 shadow.frustumCulled=false;scene.add(shadow);
@@ -225,7 +239,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
     // Fixed side of the line of action. Keep the sideline in the background.
     if(!goal.close)goal.close=celebrationAngle(clip,goal);
     const [dx,dz]=goal.close;
-    cam.position.set(p.x+dx,1.59,p.z+dz);cam.fov=25;
+    cam.position.set(p.x+dx,1.59,p.z+dz);cam.fov=25+4*smooth((t-goal.finish-1.25)/1.6);
     cam.lookAt(p.x,1.08,p.z);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
     sun.target.position.set(p.x,0,p.z);sun.position.set(p.x+30,41,p.z+17)
   }
@@ -243,6 +257,13 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   }
   const [bx,by,bz]=f.ball;
   ball.position.set(bx,by,bz);
+  const owner=f.p[f.own];
+  marker.visible=!!owner&&!goal&&!replay&&!params.has('clean')&&Math.hypot(owner.x-bx,owner.z-bz)<2.4;
+  if(marker.visible){
+   marker.quaternion.copy(cam.quaternion);
+   marker.position.set(owner.x,2.36,owner.z);
+   marker.scale.setScalar(clamp(cam.position.distanceTo(marker.position)/57,.8,1.25));
+  }
   ball.rotation.set(bz/.112,0,-bx/.112,'XZY');
   patch(count++,bx,bz,.49+.16*Math.min(2,by));
   shadow.count=count;shadow.instanceMatrix.needsUpdate=true;

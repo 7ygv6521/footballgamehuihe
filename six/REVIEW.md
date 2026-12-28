@@ -55,3 +55,16 @@
 
  - 02 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ddbb44d05a43219f50df7c7d6d575af4963afb5a) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/e9e5e745dca0ae474496f8aaf605991fddb952a8/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52318368738)
  - 03 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/45332388016788cb4fa633fea9c6e21c564f7d78) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/166ac7c8a9baf3d070e4df644ed3355d6de4e3f6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52319059485)
+
+## 第 4 轮
+
+5113 第335秒门将撑地时手套有几帧隐进草坪。第332秒背身挡球后，脚和转头反应不清楚。5171 第333～382秒远侧中场很难区分抢球双方。
+
+抬起撑地手掌，背身挡球后收脚找球。远侧中场平滑缩小视野。
+
+看过5178、5171、5113的整场时间序列。335.15～335.83秒手套可辨。332.16秒红10后脚挡球后转向。原5102门将未见手臂伸长。
+
+复看后发现 拉近后5171 第348、367秒和5178 第389秒，贴身时仍看不出球归谁。5113 第336～338秒白10庆祝没有明显队友跟进。
+
+ - 03 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/45332388016788cb4fa633fea9c6e21c564f7d78) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/166ac7c8a9baf3d070e4df644ed3355d6de4e3f6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52319059485)
+ - 04 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/cd141c711301882e5c206be4d5c09861ce80e0ef) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d2c92d0defc60346574fc7c7d03fd0edb8f9ee1c/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52319766025)

@@ -1,4 +1,4 @@
-name: Animation review / mv04
+name: Animation review / mv05
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -16,7 +16,7 @@ jobs:
     env:
       N: ${{matrix.game}}
       PART: ${{matrix.part}}
-      SEEDS: '[5178,5171,0]'
+      SEEDS: '[5178,5171,5113]'
       LIBGL_ALWAYS_SOFTWARE: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 24
@@ -43,7 +43,7 @@ jobs:
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
           node six/screen.mjs
           if [ "$PART" == "2" ]; then
-             TESTS='[[1,41.48,14,14,101,8,"palm",7],[2,345,0.55,20,0,1,"far",5,5171],[3,335.15,22,16,101,10,"palm"],[3,331.83,18,12,110,8,"heel"]]'
+             TESTS='[[1,386,3,18,0,1,"box",6,5178],[2,366.1,5,16,0,1,"side",4,5171],[2,348,8,12,-1,5,"crowd",4,5171],[3,335.82,5,12,0,1,"cheer"]]'
              export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N))")
              if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
           fi
