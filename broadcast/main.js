@@ -1,10 +1,11 @@
 import * as T from 'three';
 import {stadium,canvas,texture} from './field.js';
 import {player} from './players.js';
-import {ids,hero,goalTime,goalPoint,shotTime,sample,clamp,mix,smooth,duration,moment,chapters} from './timeline.js';
+import {ids,names,hero,goalTime,goalPoint,shotTime,sample,clamp,mix,smooth,duration,moment,chapters} from './timeline.js';
 import {overlay,controls} from './tv.js';
 const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a);
 const query=new URLSearchParams(location.search),test=query.has('test');
+const faces=document.fonts.load("700 28px Match",Object.values(names).join('')+'海港城').catch(()=>{});
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
 renderer.setSize(1920,1080,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,16/9,.065,240);
@@ -41,10 +42,17 @@ shadow.frustumCulled=false;scene.add(shadow);
 const dummy=new T.Object3D();dummy.rotation.x=-Math.PI/2;
 function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);dummy.updateMatrix();shadow.setMatrixAt(i,dummy.matrix)}
 // The broadcast head follows a symmetric time filter, independent of frame rate and scrubbing.
-const track=[];
+const track=[],spins=[];
+let rotation=new T.Quaternion();
 for(let i=0;i<=1120;i++){
  let t=Math.min(18.59,i/60),b=sample(t).ball;
- track.push([b[0],b[2]])
+ const last=track.at(-1);
+ if(i===960)rotation.identity();
+ else if(last){
+  const dx=b[0]-last[0],dz=b[2]-last[1],s=Math.hypot(dx,dz);
+  if(s>.00001)rotation.premultiply(new T.Quaternion().setFromAxisAngle(V(dz,0,-dx).normalize(),Math.min(.64,s/.112)*(b[1]>.31?.63:1)))
+ }
+ spins.push(rotation.clone());track.push([b[0],b[2]])
 }
 function focus(t){
  let x=0,z=0,w=0;
@@ -62,8 +70,8 @@ function frame(f){
   const push=smooth((x-68)/26);
   let cx=clamp(x+(next-x)*.36+1.4,20,95.2),cz=mix(z,34.6,push*.46);
   if(i===5)cx=52.5;
-  pos.set(cx*.72+14.7,23.8-3.1*push,78.8+.32*(cz-34));look.set(cx,.66,cz);
-  fov=25.6-3.45*push;
+  pos.set(cx*.72+14.7,23.8-3.1*push,Math.min(77.4,76.95+.055*(cz-34)));look.set(cx,.66,cz);
+  fov=26.6-3.52*push;
  }else if(i===1){
   const u=smooth((t-10.92)/4.9);
   pos.set(a.x+3.51+.37*u,1.39+.24*u,a.z+4.56-2.72*u);
@@ -79,7 +87,7 @@ function frame(f){
  }else{
   pos.set(110.6,1.74,37.19-.48*(t-8.59));look.set(99.14,.83-1.89*smooth((t-9.6)/.55),35.12);fov=42
  }
- cam.fov=fov;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ cam.near=i===0||i===5?8:.065;cam.fov=fov;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
  sun.target.position.set(look.x,0,look.z);sun.position.copy(sun.target.position).add(V(30,41,17));
  return pos.distanceTo(look)
 }
@@ -113,7 +121,8 @@ function render(){
  const f=moment(state.at),t=f.t;
  const lensDistance=frame(f);
  players.forEach(({pose,id},i)=>{let p=f.p[id];pose(p,t);patch(i,p.x,p.z,1.3)});
- ball.position.set(...f.ball);ball.rotation.set(-t*7,.7*t,-t*10.2);
+ ball.position.set(...f.ball);
+ const sub=t*60,j=Math.floor(sub);ball.quaternion.slerpQuaternions(spins[j],spins[j+1],sub-j);
  patch(22,f.ball[0],f.ball[2],.49+.16*Math.min(2,f.ball[1]));shadow.instanceMatrix.needsUpdate=true;
  animate(t,t>=16?-1:t-goalTime-.102,goalPoint);
  const close=f.index===1;
@@ -125,11 +134,24 @@ function render(){
  $('waiting').hidden=true;
  return f
 }
+await faces;
 ui=controls(state,render);render();
-let before=performance.now();
+// Keep overlay and coordinates in 1080p. Adapt only the 3D buffer on slow GPUs.
+let before=performance.now(),acc=0,count=0,low=0,high=0,level=0;
+function budget(d){
+ if(query.has('fixed'))return;
+ acc+=d;count++;
+ if(count<18)return;
+ const avg=acc/count;acc=0;count=0;
+ low=avg>.037?low+1:0;high=avg<.019?high+1:0;
+ const next=low>=2?Math.min(2,level+1):high>=5?Math.max(0,level-1):level;
+ if(next===level)return;
+ high=low=0;level=next;
+ const w=[1920,1600,1280][level];renderer.setSize(w,w*9/16,false);rt.setSize(w,w*9/16)
+}
 function loop(now){
  const d=(now-before)/1000;before=now;
- if(!state.paused&&!document.hidden){state.at=(state.at+Math.min(d,.11)*state.speed)%duration;render()}
+ if(!state.paused&&!document.hidden){budget(d);state.at=(state.at+Math.min(d,.11)*state.speed)%duration;render()}
  requestAnimationFrame(loop)
 }
 if(!test)requestAnimationFrame(loop);
@@ -157,11 +179,15 @@ if(test)window.lab={chapters,duration,seek(at){state.at=at;const f=render();retu
   for(let j of goalie.arms)handDistances.push(j.hand.localToWorld(V(0,-.067,0)).distanceTo(b))
  }
  scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(arr?.some(v=>!Number.isFinite(v)))errors.push(o.geometry.type)});
- let visible=0,checked=0;const missing=[];
+ let visible=0,checked=0;const missing=[],blocked=[];
+ const structure=scene.getObjectByName('structure'),ray=new T.Raycaster();
  for(let t=0;t<duration;t+=.04){
   let f=moment(t);frame(f);const pt=V(...f.ball).project(cam);
   if(f.index===1)continue;
+  const dst=V(...f.ball).sub(cam.position);
+  ray.near=cam.near;ray.far=dst.length()-.11;ray.set(cam.position,dst.normalize());
+  if(ray.intersectObject(structure,false).length)blocked.push([f.index,t.toFixed(2)]);
   checked++;if(Math.abs(pt.x)<1&&Math.abs(pt.y)<1&&pt.z<1)visible++;else missing.push([f.index,t.toFixed(2)])
  }
- return {visible,checked,contacts,minHandY:Math.min(...floor),glove:Math.min(...handDistances),errors,missing:[missing[0],missing.at(-1)],res:[renderer.domElement.width,renderer.domElement.height]}
+ return {visible,checked,blocked:[blocked.length,blocked[0],blocked.at(-1)],contacts,minHandY:Math.min(...floor),glove:Math.min(...handDistances),errors,missing:[missing[0],missing.at(-1)],res:[renderer.domElement.width,renderer.domElement.height]}
 }};
