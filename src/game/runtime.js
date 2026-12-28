@@ -864,7 +864,9 @@ function planSimultaneousMovementStage0(event,responses){
    if(l>.1){
     const dx=x/l,dy=y/l,at=s=>({x:a.x+dx*s,y:a.y+dy*s});
     const edge=(x,v,w)=>v>0?(w-.12-x)/v:v<0?(.12-x)/v:Infinity;
-    const seconds=clamp(.69+(p.control||5)*.022+Math.min(.25,nearestEnemyDistance(p.side,a)/65),.65,1.17);
+    // Look up sooner under pressure. In open space the same intent can
+    // continue until another defender actually becomes reachable.
+    const seconds=clamp(.55+(p.control||5)*.018+Math.min(.38,nearestEnemyDistance(p.side,a)/44),.61,1.10);
     let len=Math.min(seconds*perf.playbackSpeed,edge(a.x,dx,FIELD_L),edge(a.y,dy,FIELD_W));
     if(len>.35){
      const cells=crossedRouteCells({table:[{...a,t:0},{...at(len),t:1}]});
@@ -1056,11 +1058,11 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
    // A distant press that cannot meet this carry is still a recovery duty.
    // Remove the empty assignment, not the runner.
    const failed=event.responses.filter(r=>['PRESS','DOUBLE_PRESS'].includes(r.kind)&&event.tackleTrigger?.defender!==r.player&&!v45Movement(event,r.player)?.pathSteps);
-   if(failed.length){
-    event.responses=event.responses.filter(r=>!failed.includes(r));
-    event.trace.movements=event.trace.movements.filter(m=>!failed.some(r=>nameOf(r.player)===m.player));
-    (event.pitchProbes??={}).recovering=failed.length;
-   }
+   event.responses=event.responses.filter(r=>!failed.includes(r));
+   const before=event.trace.movements.length;
+   event.trace.movements=event.trace.movements.filter(m=>m.pathSteps||!['PRESS','DOUBLE_PRESS'].includes(m.duty)||
+    event.tackleTrigger?.defender&&nameOf(event.tackleTrigger.defender)===m.player);
+   (event.pitchProbes??={}).recovering=Math.max(failed.length,before-event.trace.movements.length);
   }
   planSecondBall(event,reactionDeps);
   netPlanner.plan(event,{memory:state.netMemory??={},teams,point:playerPoint,cell:cellOf,cellPoint,reachableGridPaths,performance:v45Performance,pathLength,routeCells:crossedRouteCells});
