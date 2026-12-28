@@ -312,7 +312,7 @@ export function player(id,scene){
     ay=mix(ay,.094/size,w);turn=plant.turn*w
    }
    if(p.dribble&&side===-1){
-    const touch=p.dribble*bell(Math.sin((phase+.04)*PI)/.36);
+    const touch=p.lockDrive?p.dribble:p.dribble*bell(Math.sin((phase+.04)*PI)/.36);
     ax=mix(ax,-.132/size-body.position.x,touch);
     az=mix(az,.676/size-.298,touch);ay=mix(ay,.117,touch);
     toe=mix(toe,-.046,touch)
