@@ -50,3 +50,9 @@ export function clearLane(e,teams,p,a,dx,dy,limit){
  }
  return Math.max(0,limit)
 }
+
+// One shared clock. The event timeline already includes playback compression.
+// Work in metres per event-second until the renderer retimes the entire play.
+export const pitchDistance=(a,b)=>Math.hypot((b.x-a.x)*X,(b.y-a.y)*Y);
+export const runRate=perf=>perf.pitchRate??perf.playbackSpeed*Math.min(X,Y);
+export const along=(perf,a,b)=>runRate(perf)*Math.hypot(b.x-a.x,b.y-a.y)/Math.max(.000001,pitchDistance(a,b));
