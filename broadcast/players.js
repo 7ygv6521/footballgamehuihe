@@ -324,7 +324,7 @@ export function player(id,scene){
    spread=mix(spread,2.19+.24*side+.48*smooth((celebrationTime-1.38)/1.8)+.12*sin(t*6),up);
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
    upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
-   fore.rotation.x=mix(-.35-.89*run-.39*set,-.15-.5*cheer*smooth((celebrationTime-1.78)/1.5)-.59*recovery,max(up,dive));
+   fore.rotation.set(mix(-.35-.89*run-.39*set,-.15-.5*cheer*smooth((celebrationTime-1.78)/1.5)-.59*recovery,max(up,dive)),0,0);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
    if(keeper&&p.hold>0){
