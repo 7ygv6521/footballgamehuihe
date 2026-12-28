@@ -263,6 +263,7 @@ function render(){
  return f
 }
 await faces;
+$('stage').classList.add('loaded');
 select(clamp((Number(query.get('clip'))|0)-1,0,reel.length-1));ui=controls(state,render,reel,select);render();
 // Keep overlay and coordinates in 1080p. Adapt only the 3D buffer on slow GPUs.
 let before=performance.now(),acc=0,count=0,low=0,high=0,level=0;
