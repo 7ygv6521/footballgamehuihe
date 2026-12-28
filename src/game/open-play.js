@@ -56,3 +56,38 @@ export function clearLane(e,teams,p,a,dx,dy,limit){
 export const pitchDistance=(a,b)=>Math.hypot((b.x-a.x)*X,(b.y-a.y)*Y);
 export const runRate=perf=>perf.pitchRate??perf.playbackSpeed*Math.min(X,Y);
 export const along=(perf,a,b)=>runRate(perf)*Math.hypot(b.x-a.x,b.y-a.y)/Math.max(.000001,pitchDistance(a,b));
+
+// Contact in metres at the time the carrier is there. A challenge never
+// delays the dribbler. A runner facing the other way needs time to turn.
+export function meetAt(p,root,q,time,perf,ready=p.recoverFor||0){
+ const dx=(root.x-q.x)*X,dy=(root.y-q.y)*Y,d=Math.hypot(dx,dy);
+ if(d<.001||time<.055)return null;
+ const body=Math.min(d,1.46),cost=d-body;
+ const h=p.runHeading;
+ const dot=h?clamp(-(dx*h.x+dy*h.y)/d,-1,1):0;
+ const delay=Math.max(ready,cost<.18?.05:.118+(1-dot)*.068);
+ const arrival=delay+cost/(.87*runRate(perf));
+ if(arrival>time+.0001)return null;
+ const at=r=>({x:q.x+dx*r/(d*X),y:q.y+dy*r/(d*Y)});
+ const b=at(body);
+ return {a:{...q},b,point:at(body*.53),time,arrival,distance:Math.hypot(b.x-q.x,b.y-q.y),delay};
+}
+export function advanceDefence(e,teams,round){
+ const cleared=e.rules?.verdict||e.result?.restart||e.v434Preparation||e.type==='preparation';
+ const attempts=e.trace?.tackleAllowance?.attempts||[];
+ const stats=e.pitchProbes;
+ for(const p of teams.flat()){
+  const a=e.initialPositions?.get(p);
+  if(!a||cleared){delete p.runHeading;delete p.recoverFor;delete p.lastContest;continue}
+  const d=pitchDistance(a,p);
+  p.runHeading=d>.55?{x:(p.x-a.x)*X/d,y:(p.y-a.y)*Y/d}:null;
+  const rest=Math.max(0,(p.recoverFor||0)-e.duration);
+  const challenge=attempts.find(t=>t.side===p.side&&t.num===p.num);
+  if(!challenge){p.recoverFor=rest;continue}
+  if(stats&&p.lastContest===round)stats.returned=(stats.returned||0)+1;
+  p.lastContest=round;
+  const time=e.contact.time;
+  const left=Math.max(0,e.duration-time);
+  p.recoverFor=Math.max(0,(challenge.slide?.89:.39)-left);
+ }
+}
