@@ -55,7 +55,7 @@ function follow(clip){
  const jump=(a,b)=>(a[0]-b[0])**2+(a[2]-b[2])**2>2.7**2;
  return (t,raw,cam,sun,replay)=>{
   const center=Math.round(t*hz);
-  const span=replay?.47:.72,lead=replay?.062:.145;
+  const span=replay?.47:1.02,lead=replay?.062:.128;
   let X=0,Y=0,Z=0,total=0;
   for(const dir of [-1,1]){
    let b=raw;
@@ -73,11 +73,13 @@ function follow(clip){
   const close=smooth((z-32)/32);
   const knee=a=>a<=-4?0:a>=4?a:(a+4)**2/16;
   const cx=6.5+knee(x-6.5)-knee(x-98.5);
-  const cz=z+(34-z)*box*.39*smooth(Math.min(z,68-z)/16);
+  // Leave the ball in the nearer third. Keep the receiving lanes, not the back of the stands.
+  const flank=smooth((Math.abs(z-34)-13)/21);
+  const cz=z+(34-z)*(.17*box+(1-.17*box)*(.13+.18*flank));
   const cy=.78+Math.min(2.45,Math.max(0,high-.35))*.42;
-  const ax=52.5+(cx-52.5)*(replay?.75:.52);
+  const ax=52.5+(cx-52.5)*(replay?.75:.57+.11*close);
   const ay=replay?11.8+close*6:23.8-2.15*box+close*5.8;
-  const az=replay?71.4:77.6;
+  const az=replay?76+7*close:79+9*close;
   cam.position.set(ax,ay,az);
   cam.lookAt(cx,cy,cz);
   const depth=Math.hypot(cx-ax,cy-ay,cz-az);
@@ -92,7 +94,7 @@ function follow(clip){
   let lens=Math.max(reach/depth*9/16,fit(...raw));
   if(Math.abs(x-52.5)>20){
    const end=x<52.5?0:105;
-   const visible=smooth((Math.abs(x-52.5)-20)/16)*smooth((Math.min(z,68-z)-3)/12);
+   const visible=smooth((Math.abs(x-52.5)-20)/16);
    lens+=visible*Math.max(0,fit(end,2.44,30.34)-lens,fit(end,.1,37.66)-lens,fit(end,2.44,37.66)-lens,fit(end,.1,30.34)-lens)
   }
   cam.fov=360/Math.PI*Math.atan(lens);
@@ -101,6 +103,37 @@ function follow(clip){
  }
 }
 
+// Score fixed tracking positions for the entire shot. Never dodge through a player mid-take.
+function celebrationAngle(clip,goal){
+ const frames=[];
+ for(let u=.84;u<3.26;u+=.07){
+  if(clip.cutBetween(goal.finish,goal.finish+u))break;
+  const f=clip.sample(goal.finish+u);
+  if(f.p[goal.actor])frames.push(f.p)
+ }
+ let choice=[0,6.8],best=-Infinity;
+ for(let i=0;i<32;i++){
+   const dx=6.8*Math.sin(i*Math.PI/16),dz=6.8*Math.cos(i*Math.PI/16);
+   let penalty=0,alignment=0,closest=2;
+   for(const row of frames){
+     const p=row[goal.actor],x=p.x+dx,z=p.z+dz;
+     if((x<.7||x>104.3)&&Math.abs(z-34)<5)penalty+=30;
+     if(x< -1.7||x>106.7||z< -1.6||z>69.6)penalty+=4;
+     alignment+=(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/6.8;
+     for(const id in row){
+       if(+id===goal.actor)continue;
+       const q=row[id],a=q.x-p.x,b=q.z-p.z,v=(a*dx+b*dz)/46.24;
+       if(v<=0||v>1.06)continue;
+       const gap=Math.hypot(a-v*dx,b-v*dz);
+       closest=Math.min(closest,gap);
+       penalty+=Math.max(0,.9-gap)**2*5+Math.max(0,1.38-gap)*v
+     }
+   }
+   const score=alignment*.6+Math.min(1.1,closest)*4-penalty-30*Math.max(0,.71-closest);
+   if(score>best){best=score;choice=[dx,dz]}
+ }
+ return choice
+}
 function sceneView(clip){
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
  const cam=new T.PerspectiveCamera(25,16/9,.065,245),scene=new T.Scene();
@@ -189,12 +222,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   if(goal&&!goal.ownGoal&&!replay&&t>goal.finish+.84&&f.p[goal.actor]){
     const p=f.p[goal.actor];
     // Fixed side of the line of action. Keep the sideline in the background.
-    if(!goal.close){
-      const a=clip.sample(goal.finish+.23).p[goal.actor]||p;
-      const b=clip.sample(Math.min(clip.duration,goal.finish+1.3)).p[goal.actor]||p;
-      const dir=a.x>52?-1:1,sign=Math.sign(b.z-a.z)||1;
-      goal.close=[dir*3.35,5.85*sign]
-    }
+    if(!goal.close)goal.close=celebrationAngle(clip,goal);
     const [dx,dz]=goal.close;
     cam.position.set(p.x+dx,1.59,p.z+dz);cam.fov=25;
     cam.lookAt(p.x,1.08,p.z);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);

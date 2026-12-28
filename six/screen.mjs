@@ -3,7 +3,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 const n=Number(process.env.N),dir='qa/'+n;
 mkdirSync(dir,{recursive:true});
 const args=['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--use-gl=angle','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--disable-gpu-sandbox'];
-const browser=await chromium.launch({channel:'chrome',headless:false,args:args.concat('--use-angle=gl')});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:args.concat('--use-angle=swiftshader')});
 try{
 const page=await browser.newPage({viewport:{width:960,height:540}});
 page.on('pageerror',e=>console.error(e.message));
@@ -18,6 +18,7 @@ let info=await page.evaluate(()=>{
 console.log('SCREEN',n,JSON.stringify(info));
 const end=Math.ceil(info.duration);
 for(let k=0;k<=end;k+=100){
+ if(process.env.PART && Math.floor(k/200)!==Number(process.env.PART))continue;
  const grid=await page.evaluate(({k,end})=>{
  const l=liveTest,r=l.renderer,el=r.domElement;
  const c=document.createElement('canvas'),g=c.getContext('2d');
@@ -32,5 +33,5 @@ for(let k=0;k<=end;k+=100){
  },{k,end});
  writeFileSync(dir+'/s'+(k/100)+'.jpg',Buffer.from(grid,'base64'));console.log('SCREEN',n,k,grid.length)
 }
-writeFileSync(dir+'/info.json',JSON.stringify(info));
+if(!Number(process.env.PART))writeFileSync(dir+'/info.json',JSON.stringify(info));
 }finally{await browser.close()}

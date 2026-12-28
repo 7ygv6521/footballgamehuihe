@@ -263,9 +263,9 @@ export function player(id,scene,inGoal){
   const recoil=brace*smooth(bt/.1);
   const intercept=p.trap?.kind==='intercept'?bell((t-p.trap.time)/.18):0;
   const heading=p.hit?.header?bell((t-p.hit.time)/.16):0;
-  const hit=p.hit?.header?null:p.hit,dt=hit?t-hit.time:100,weight=hit?.power||0;
+  const hit=p.hit?.header?null:p.hit,dt=hit?t-hit.time:100,weight=(hit?.power||0)*(hit?.mix??1);
   const back=bell((dt+.17)/.115)*weight,follow=bell((dt-.117)/.141)*weight;
-  const strikeSide=p.contact?.side??-1;
+  const strikeSide=hit?.side??p.contact?.side??-1;
   const set=keeper?p.ready||0:0;
   const brake=p.brake||0,bank=p.bank||0;
   const hip=.909-.042*max(0,brake)-.018*abs(bank)-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
@@ -325,6 +325,11 @@ export function player(id,scene,inGoal){
    if(keeper&&p.backstep){f*=1-1.74*p.backstep;lift*=1-.34*p.backstep}
    let ax=side*(.112+.135*set)-body.position.x;
    let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
+   if(keeper&&p.shuffle){
+    const sideways=abs(p.shuffle);
+    ax+=side*.058*sideways*move+clamp(f*.35*p.shuffle,-.12,.12)*move;
+    az*=1-.86*sideways;ay=mix(ay,.095+move*lift*.39,sideways);toe*=1-.67*sideways
+   }
    const plant=side<0?p.leftPlant:p.rightPlant;
    let turn=0;
    if(plant){
@@ -339,14 +344,14 @@ export function player(id,scene,inGoal){
     toe=mix(toe,-.046,touch)
    }
    if(side===strikeSide&&hit){
-    const bind=smooth((dt+.35)/.19)*(1-smooth((dt-.16)/.25));
+    const bind=(hit.mix??1)*smooth((dt+.35)/.19)*(1-smooth((dt-.16)/.23));
     const volley=hit.kind==='volley';
     const strike=(volley?.79:.615)/size-.298;
     const drive=dt<0?mix(-.57*weight,strike,smooth((dt+.16)/.16)):mix(strike,.63*weight,smooth(dt/.14));
     const arc=volley?mix(.515,.61,smooth(dt/.17))*smooth((dt+.22)/.22):dt<0?.4*back*(1-smooth((dt+.14)/.14)):.62*weight*smooth(dt/.16);
-    az=mix(az,drive,bind);ay=mix(ay,.115+arc,bind);toe=mix(toe,.25*back-.37*follow,bind);ax=mix(ax,-.132/size-body.position.x,bind)
+    az=mix(az,drive,bind);ay=mix(ay,.115+arc,bind);toe=mix(toe,.25*back-.37*follow,bind);ax=mix(ax,side*.145/size-body.position.x,bind)
    }else if(side!==strikeSide&&hit){
-    let a=smooth((dt+.24)/.17)*(1-smooth((dt-.1)/.25));
+    let a=(hit.mix??1)*smooth((dt+.24)/.17)*(1-smooth((dt-.1)/.25));
     az=mix(az,.032,a);ay=mix(ay,.096,a);toe*=1-a
    }
    if(p.trap&&p.trap.side===side){
@@ -395,11 +400,12 @@ export function player(id,scene,inGoal){
    let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
    x=mix(x,-.36,brace);spread=mix(spread,.48+.18*recoil,brace);
-   const salute=p.scorer?2.02+.14*side+.87*smooth((celebrationTime-1.38)/1.8)+.09*sin(t*6):2.51+.39*pump;
+   const salute=p.scorer?2.19+.21*side+.75*smooth((celebrationTime-.83)/1.24)+.12*sin(t*6+side):2.81+.27*pump;
    spread=mix(spread,salute,up);
+   if(cheer&&!p.scorer&&signal)spread+=cheer*.48;
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
    upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
-   fore.rotation.set(mix(-.35-.89*run-.39*set,-.15-(p.scorer?.25*smooth((celebrationTime-1.78)/1.5):1.26-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
+   fore.rotation.set(mix(-.35-.89*run-.39*set,-.19-(p.scorer?.31+.15*pump:1.16-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
    const reach=max(p.hold||0,p.punch||0,p.throwing||0);

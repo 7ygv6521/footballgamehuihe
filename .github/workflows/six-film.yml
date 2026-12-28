@@ -1,4 +1,4 @@
-name: Animation review / mvd0
+name: Animation review / mv01
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -8,6 +8,15 @@ permissions:
   actions: read
 jobs:
   studio:
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [1,2,3]
+        part: [0,1,2]
+    env:
+      N: ${{matrix.game}}
+      PART: ${{matrix.part}}
+      LIBGL_ALWAYS_SOFTWARE: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 24
     steps:
@@ -31,10 +40,53 @@ jobs:
           node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
           node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
-          SHOTS='[[2,152.75,2,16,0,1,"cam"],[1,35.62,18,12,9,11,"kick"],[2,54.8,14,12,1,7,"glove"],[3,331.34,16,12,10,10,"boots"]]' LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node six/film.mjs
+          node six/screen.mjs
+          if [ "$PART" == "2" ]; then
+             TESTS='[[1,41.26,4,16,0,1,"net"],[1,35.62,18,12,9,11,"kick"],[2,152.75,2,16,0,1,"cam"],[2,54,8,12,1,7,"save"],[2,70.59,5,12,0,1,"cheer"],[3,331.34,16,12,10,10,"boots"],[3,334.15,7,12,0,1,"deflect"],[3,59.6,2,8,0,1,"corner"]]'
+             export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N))")
+             if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          path: qa/
+          name: capture-${{matrix.game}}-${{matrix.part}}
+          retention-days: 2
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            six
+            broadcast
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/js" three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          node six/check3d.mjs
+  review:
+    runs-on: ubuntu-latest
+    needs: studio
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: six
+      - uses: actions/download-artifact@v5
+        with:
+          path: qa/
+          pattern: capture-*
+          merge-multiple: true
+      - name: Keep review sheets only
+        run: |
+          for n in 1 2 3;do test -s qa/$n/s4.jpg && test -s qa/$n/info.json || exit 1;done
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/frames.index"
+          git read-tree --empty
           git add -f --sparse qa
-          git commit -m "Frame strips for review only"
-          git push origin HEAD:refs/heads/review/motion-$GITHUB_SHA
-          echo FILMCOMMIT $(git rev-parse HEAD)
+          proof=$(git commit-tree "$(git write-tree)" -m "Review frames only $GITHUB_SHA")
+          git push origin "$proof:refs/heads/review/screen-$GITHUB_SHA"
+          echo FILMCOMMIT $proof

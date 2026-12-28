@@ -3,7 +3,7 @@ import {chromium} from 'playwright-core';
 import {mkdirSync,writeFileSync} from 'node:fs';
 const shots=JSON.parse(process.env.SHOTS||'[]'),dir=process.env.DIR||'qa';
 mkdirSync(dir,{recursive:true});
-const browser=await chromium.launch({channel:'chrome',headless:false,args:['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:720}});
  page.on('pageerror',err=>console.error(err.message));
@@ -24,7 +24,10 @@ try{
    const a=l.camera.position.clone();
    const frames=[];
    for(let i=0;i<count;i++){
+    const draw=r.render;
+    if(actor)r.render=()=>{};
     const t=start+i/hz,f=l.seek(t);
+    r.render=draw;
     const q=f.p[actor===-1?f.focus:actor];
     let w=960,h=540,x=0,y=0;
     if(q){
@@ -37,11 +40,11 @@ try{
     if(q){
       // Render the same lens and instant using a smaller frustum for a readable boot/glove detail.
       l.camera.setViewOffset(960,540,x,y,w,h);
-      r.setSize(pw,ph,false);
+      if(el.width!==pw)r.setSize(pw,ph,false);
       r.render(l.scene,l.camera);
       g.drawImage(el,u,v,pw,ph);
       l.camera.clearViewOffset();
-    }else g.drawImage(el,u,v,pw,ph);
+    }else {if(actor)r.render(l.scene,l.camera);g.drawImage(el,u,v,pw,ph)}
     g.fillStyle='#071724cf';g.fillRect(u,v,66,17);g.fillStyle='white';g.font='12px monospace';g.fillText(t.toFixed(3),u+5,v+13);
     frames.push([+t.toFixed(3),f.focus,f.label]);
    }

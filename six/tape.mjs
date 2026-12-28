@@ -69,6 +69,32 @@ export function createTape(rec){
    goals.push(shot);shot=null
   }
  }
+ // A keeper can react without touching the ball. Read the flight up to its
+ // closest pass, stopping at the next touch/cut. Never invent a save or move the ball.
+ const misses=new Map();
+ for(const shot of markers){
+  const start=Math.round(shot.time*steps),end=Math.min(start+76,count-1);
+  const foe=ids.findIndex((id,k)=>(id>100)!==(shot.actor>100)&&(M[(start*P+k)*S+5]&32768)&&M[(start*P+k)*S]!==65535);
+  if(foe<0)continue;
+  const id=ids[foe];
+  let best=6,near;
+  for(let i=start+3;i<=end;i++){
+   if(I[i*5]!==I[start*5]||I[i*5+1]||B[i*4]<-.45||B[i*4]>105.45)break;
+   const l=(i*P+foe)*S,dx=B[i*4]+2-M[l]/500,dz=B[i*4+2]+2-M[l+1]/500;
+   if(M[l]===65535)break;
+   const d=Math.hypot(dx,dz);
+   if(d<best){best=d;near={i,dx,dz,y:B[i*4+1]}}
+  }
+  if(!near||best<1.1||near.y>3.7||near.i<=start+5)continue;
+  const time=near.i*DT;
+  if(by[id].some(e=>['dive','catch','save'].includes(e.type)&&e.time>=shot.time-.3&&e.time<time+.48))continue;
+  const ref=Math.max(start,near.i-12),yaw=M[(ref*P+foe)*S+2]/10000-Math.PI;
+  const lateral=turn(near.dx,near.dz,yaw).x;
+  if(Math.abs(lateral)<.45)continue;
+  if(!misses.has(id))misses.set(id,[]);
+  misses.get(id).push({time,cut:I[near.i*5],start:Math.max(shot.time+.1,time-.34),
+    yaw,side:Math.sign(lateral),strength:clamp((best-.68)*.86,.36,.95)*clamp((6-best)/2,.18,1)})
+ }
  function at(t){
   const a=clamp(t*steps,0,count-1),i=Math.floor(a+1e-7);
   const j=i+1<count&&I[5*i]===I[5*(i+1)]?i+1:i;
@@ -106,9 +132,21 @@ export function createTape(rec){
     p.ready=clamp((20-Math.hypot(rel.x,rel.z))/14);
     p.saveX=rel.x;p.saveY=ball[1];p.saveZ=rel.z;
     p.hold=(M[l+5]&16384)?1:0;
+    for(const miss of misses.get(id)||[]){
+     const dt=t-miss.time;
+     if(miss.cut!==cut||t<miss.start||dt>1.04||p.hold)continue;
+     const reach=ease((t-miss.start)/Math.max(.16,miss.time+.07-miss.start))*(1-ease((dt-.36)/.67));
+     p.diveSign=miss.side;p.dive=miss.strength*reach;p.recovery=ease((dt-.22)/.63);
+     p.yaw+=wrap(miss.yaw-p.yaw)*reach;p.look*=1-reach
+    }
+    // Resolve motion in the keeper's facing frame, including side shuffles and retreat.
+    const front=r===l?l:r;
+    const v=turn(M[front]-M[prev],M[front+1]-M[prev+1],p.yaw);
+    const length=Math.max(12,Math.hypot(v.x,v.z));
+    p.shuffle=v.x/length;p.backstep=clamp(-v.z/length);
    }
    const list=by[id],end=upper(list,'time',t+.84);
-   let best=10,closestGlove=10;
+   let best=10,closestGlove=10,bestHit=10;
    for(let q=end-1;q>=0;q--){
     const e=list[q],dt=t-e.time,age=Math.abs(dt);
     if(dt>1.34)break;if(e.cut!==cut)continue;
@@ -128,17 +166,26 @@ export function createTape(rec){
      }
     }
     if(e.type==='slide')p.slide=ease((dt+.18)/.23)*(1-ease((dt-.12)/.48));
-    if((e.type==='pass'||e.type==='shot'||e.type==='clear'||e.type==='nod'||e.type==='header')&&age<.39){
+    if((e.type==='pass'||e.type==='shot'||e.type==='clear'||e.type==='nod'||e.type==='header')&&age<.39&&age<bestHit){
+      bestHit=age;
       const c=(e.frame*P+k)*S;
       p.hit={point:{...turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI),y:e.y},time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
+      p.hit.side=p.hit.point.x>.045?1:-1;
     }
     if(age<.22&&age<best&&['pass','clear','shot','drive','trap','block','poke','tackle','slide','deflect','cushion'].includes(e.type)){
       const c=(e.frame*P+k)*S,off=turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI);
       if(e.y>.92){p.block={time:e.time,limb:'chest',point:{...off,y:e.y}};continue}
       p.contact={...off,y:e.y,weight:1-ease(age/(e.type==='drive'?.117:.16)),side:off.x>.045?1:-1};
-      if(e.type==='trap')p.trap={time:e.time,kind:e.type,side:p.contact.side};
+      delete p.trap;
+      if(e.type==='trap')p.trap={time:e.time,kind:list[q-1]?.type==='intercept'&&list[q-1].frame===e.frame?'intercept':e.type,side:p.contact.side};
+      p.contact.at=e.time;
       best=age
     }
+   }
+   if(p.hit&&p.contact&&p.contact.at!==p.hit.time){
+     p.hit.mix=1-ease((p.contact.weight-.01)/.62);
+     if(p.hit.time>t&&p.contact.at<=t)p.hit.mix*=ease((t-p.contact.at)/.12);
+     if(p.hit.time<t&&p.contact.at>t)p.hit.mix*=ease((p.contact.at-t)/.12)
    }
   }
   if(!ps[focus])focus=Object.keys(ps).map(Number)[0];
