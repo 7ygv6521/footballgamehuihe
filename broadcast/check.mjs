@@ -54,7 +54,14 @@ try{
  }
  await page.goto(base+'?clip=2');
  await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>.1&&document.querySelector('#waiting').hidden);
+ assert.equal(await page.locator('#audio').getAttribute('aria-pressed'),'false');
+ await page.evaluate(()=>document.querySelector('#audio').click());
+ await page.waitForFunction(()=>document.querySelector('#audio').getAttribute('aria-pressed')==='true');
+ await page.waitForTimeout(320);
  await page.keyboard.press('Space');
+ await page.evaluate(()=>document.querySelector('#audio').click());
+ await page.waitForFunction(()=>document.querySelector('#audio').getAttribute('aria-pressed')==='false');
+ console.log('CHECK sound disabled by default, resumed, paused and disabled');
  await page.keyboard.press('3');
  await page.waitForFunction(()=>document.querySelector('#chapters').value==='2');
  await page.keyboard.press(']');
