@@ -47,8 +47,11 @@ export function defend(w,s){
   p.watch=q?.id||0;
   if(p===lead){
     const step=clamp(gap(seen,goal),.1,100);
-    const buffer=X>44&&r>1.5?Math.min(4.3,1.65+.105*r):r<3?.4:Math.min(2.5,r*.112);
-    const v=X>67&&r>3?3.7:r<1.5?5.7:X>42?6.25:8.8;
+    const carrier=w.own;
+    const vulnerable=carrier&&(gap(b,carrier)>.76||carrier.pending&&w.t-carrier.since>1.7||carrier.vx*d < -4.4&&X<40);
+    const screenOnly=X>27&&carrier&&!vulnerable&&r>1.05;
+    const buffer=screenOnly?clamp(1.82+(X-40)*.021-.12*p.pref.xDefense,1.45,3.05):X>48&&r>4?2.1:r<3?.4:Math.min(2.5,r*.112);
+    const v=screenOnly?clamp(2+.64*r,2.4,X>64?4.8:7.55):X>67&&r>3?3.7:r<1.5?5.7:X>42?6.25:8.8;
     go(p,{x:seen.x+(goal.x-seen.x)*buffer/step,z:seen.z+(34-seen.z)*buffer/step},v,'press')
   }else if(q){
     const g=Math.max(.2,gap(q,goal)),offset=g<19?1.5:g<32?2.15:3.4;
