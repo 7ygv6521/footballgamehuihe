@@ -1,10 +1,11 @@
+import {readShape} from './continuous-shape.js';
 import {PITCH_COLS,PITCH_ROWS} from '../config/pitch.default.js';
 const MID_ROW=(PITCH_ROWS-1)/2;
 import {carriedIntoOwnBox,boxCoverage,boxCoveragePenalty,vacatesBoxThreat} from './box-guard.js';
 
 // Positional back-line shift. Only the existing active defender may tackle or
 // intercept this action; the unit's other members cover space for the next.
-export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,supportEnabled=false}={}){
+export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,supportEnabled=false,continuousPitch=false}={}){
  // Standalone callers use their own memory. Live matches supply the memory
  // in the snapshot graph so the worker inherits marks and per-series usage.
  const local={};
@@ -141,6 +142,7 @@ export function createNetPlanner({maxMovers=4,longMove=3,dangerWeighted=true,sup
   if(moved.length)e.v580RemoteShape=moved;
  }
  return {plan(e,{memory=local,teams,point,cell,cellPoint,reachableGridPaths,performance,pathLength,routeCells}){
+  if(continuousPitch&&!e.result.restart)return readShape(e,teams,point,memory);
   if(!['pass','carry'].includes(e.type)||e.v530SeriesAction<=1&&e.v590Flight!=='long-air'||e.result.restart||e.v434Preparation||e.v500PlannedSkill)return;
   const marks=memory.marks??=new Map();
   if(memory.supportSeriesUsed==null||memory.supportSeriesId!==e.v530SeriesId){memory.supportSeriesId=e.v530SeriesId;memory.supportSeriesUsed=0;}
