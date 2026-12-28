@@ -28,6 +28,10 @@ export function audit(c,full){
   for(const t of e.touches){
    count('anchors');
    const frame=c.sample(Math.max(e.start,t.time-.00001)),v=frame.p[t.id];
+   if(v){
+    const dy=Math.abs(Math.atan2(Math.sin(t.yaw-v.yaw),Math.cos(t.yaw-v.yaw)));
+    if(dy>.002)issue('wrongFacing',e,t.id,t.kind,dy);
+   }
    if(!v||flat(v,t.point)>(t.kind==='volley'?.82:.76)||length(frame.ball,t.point)>.001)issue('badAnchor',e,t.kind,t.id);
   }
   for(let k=0;k<e.ids.length;k++)for(let h=0;h<k;h++){
@@ -55,6 +59,10 @@ export function audit(c,full){
     if(![v.x,v.z,v.yaw,v.phase,v.speed].every(Number.isFinite))throw Error('nonfinite player at '+e.index+' #'+id);
     if(b){
      const s=Math.hypot(b.x-v.x,b.z-v.z)/(time-last.time);
+     const yaw=Math.abs(Math.atan2(Math.sin(v.yaw-b.yaw),Math.cos(v.yaw-b.yaw)))/(time-last.time);
+     high('maxTurn',yaw);
+     if(yaw>8.8)issue('turnJump',e,id,j,yaw);
+     if(Math.abs(v.phase-b.phase)>.18)issue('strideJump',e,id,j,v.phase-b.phase);
      high('maxPlayer',s);if(s>9.51)issue('bodyJump',e,id,j,+s.toFixed(2),a.outcome)
     }
     for(let h=0;h<k;h++){
