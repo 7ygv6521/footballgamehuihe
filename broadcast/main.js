@@ -19,21 +19,53 @@ scene.add(new T.HemisphereLight(0xe4f3ff,0x9baf8b,1.61));
 const rim=new T.DirectionalLight(0xfff5de,1);rim.position.set(-8,6,-5);scene.add(rim);
 const animate=stadium(scene),players=ids.map(id=>player(id,scene));
 function football(){
- const g=new T.IcosahedronGeometry(.112,3),pos=g.attributes.position;
- const mat=new T.MeshStandardMaterial({color:0xfffef2,roughness:.56});
- const m=new T.Mesh(g,mat);m.castShadow=true;scene.add(m);
+ // Truncate the twelve corners of an icosahedron into true pentagonal panels.
  const ico=new T.IcosahedronGeometry(1,0).attributes.position;
- let seen=new Set(),spots=[];
+ const vertices=[],facets=[],panels=[],hexagons=[];
  for(let j=0;j<ico.count;j++){
-  const v=V().fromBufferAttribute(ico,j),key=v.toArray().join(',');if(seen.has(key))continue;seen.add(key);
-  let q=new T.Quaternion().setFromUnitVectors(V(0,0,1),v);
-  for(let k=0;k<5;k++){
-   const at=t=>V(.034*Math.cos(t*Math.PI*.4),.034*Math.sin(t*Math.PI*.4),.1079).applyQuaternion(q);
-   spots.push(...v.clone().multiplyScalar(.1138).toArray(),...at(k).toArray(),...at(k+1).toArray())
-  }
+  const v=V().fromBufferAttribute(ico,j);let index=vertices.findIndex(q=>q.distanceToSquared(v)<.00001);
+  if(index<0){index=vertices.push(v)-1;panels.push(new Set())}
+  facets.push(index)
  }
- const patches=new T.BufferGeometry();patches.setAttribute('position',new T.Float32BufferAttribute(spots,3));m.add(new T.Mesh(patches,new T.MeshBasicMaterial({color:0x142034,side:T.DoubleSide})));
- return m
+ const corner=(a,b)=>vertices[a].clone().lerp(vertices[b],1/3).normalize();
+ for(let j=0;j<facets.length;j+=3){
+  const h=[];
+  for(let k=0;k<3;k++){
+   const a=facets[j+k],b=facets[j+(k+1)%3];
+   panels[a].add(b);panels[b].add(a);
+   h.push(corner(a,b),corner(b,a))
+  }
+  hexagons.push(h)
+ }
+ const pts=[],ns=[],cols=[];
+ function patch(edge,hub,base){
+   const rgb=new T.Color(base);
+   function vert(v){
+    const z=v.clone().normalize();ns.push(...z.toArray());
+    pts.push(...z.multiplyScalar(.112).toArray());cols.push(rgb.r,rgb.g,rgb.b)
+   }
+   function tri(a,b,c,depth){
+    if(depth===0){vert(a);vert(b);vert(c);return}
+    const m=a.clone().lerp(b,.5),n=b.clone().lerp(c,.5),o=c.clone().lerp(a,.5);
+    tri(a,m,o,depth-1);tri(m,b,n,depth-1);tri(o,n,c,depth-1);tri(m,n,o,depth-1)
+   }
+   for(let j=0;j<edge.length;j++){
+    let a=edge[j].clone().lerp(hub,.011),b=edge[(j+1)%edge.length].clone().lerp(hub,.011);
+    tri(hub,a,b,2)
+   }
+ }
+ panels.forEach((s,i)=>{
+  const n=vertices[i],east=V(0,1,0).cross(n).normalize(),north=n.clone().cross(east);
+  const angle=v=>Math.atan2(north.dot(v),east.dot(v));
+  const edge=Array.from(s,j=>corner(i,j)).sort((a,b)=>angle(a)-angle(b));
+  patch(edge,n,0x101929)
+ });
+ for(let h of hexagons)patch(h,h.reduce((a,b)=>a.add(b),V()).normalize(),0xfffef8);
+ const g=new T.BufferGeometry();
+ for(let [k,a] of [['position',pts],['normal',ns],['color',cols]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));
+ const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.52}));
+ m.add(new T.Mesh(new T.SphereGeometry(.111,24,16),new T.MeshBasicMaterial({color:0x8e959d})));
+ m.castShadow=true;scene.add(m);return m
 }
 const ball=football();
 const c=canvas(64,64),g=c.getContext('2d'),grad=g.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'rgba(4,15,9,.69)');grad.addColorStop(.32,'rgba(4,16,10,.34)');grad.addColorStop(1,'rgba(4,15,9,0)');g.fillStyle=grad;g.fillRect(0,0,64,64);
@@ -161,11 +193,11 @@ if(test)window.lab={chapters,duration,seek(at){state.at=at;const f=render();retu
   let t=9.5+j/500,keeper=players.find(q=>q.id===1);keeper.pose(sample(t).p[1],t);keeper.root.updateMatrixWorld(true);
   for(const arm of keeper.arms)floor.push(arm.hand.localToWorld(V(0,-.095,0)).y);
  }
- for(const t of [.28,1.98,2.93,4.55,4.91,6.68,9.38,16.85,17.72]){
+ for(const t of [.28,1.98,2.93,4.55,4.91,6.68,7.36,7.85,8.32,9.38,16.85,17.72]){
   const f=sample(t),b=V(...f.ball);
   for(const q of players){
    const a=f.p[q.id];
-   if(![a.trap,a.hit].some(k=>k&&Math.abs(k.time-t)<.01))continue;
+   if(![a.trap,a.hit].some(k=>k&&Math.abs(k.time-t)<.01)&&!(q.id===110&&t>7&&t<8.5))continue;
    q.pose(a,t);q.root.updateMatrixWorld(true);
    const side=a.trap?.time===t?a.trap.side:-1,foot=q.legs.find(l=>l.side===side).foot;
    const dist=foot.localToWorld(V(0,-.024,.061)).distanceTo(b);
