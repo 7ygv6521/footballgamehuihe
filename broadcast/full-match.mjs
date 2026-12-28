@@ -78,6 +78,12 @@ const game = createGame({
        info.loft?'air':'ground',e.trace.receivingRuns?.[0]?.gap,e.trace.passReception?.reason]:null,held:!!info.controlled,loft:!!info.loft,
       flight:e.ballRoute?.duration,contactT:info.impactFraction,impactZ:info.impactPoint?.z,
       change:e.continuousDecisions,probes:e.pitchProbes,
+      reboundTest:continuousPitch&&e.v437Rebound?{
+       owner:key(e.v437Rebound.owner),target:pt(e.v437Rebound.route?.end||e.v437TackleResult.landing),
+       root:pt(e.v437Rebound.root),from:pt(e.v437Collection?.from),
+       priorPickup:e.timeline?.interruptedAt!=null||!!e.gridPickup,
+       lostRuns:e.trace.movements.filter(m=>m.continuousRun?.metres>=.35&&!m.pathSteps&&m.interruptedAt!=null).length
+      }:null,
       roles:e.trace?.teamMovement?.decisions?.filter(d=>d.kind||d.intent?.kind).map(d=>[d.id,d.kind||d.intent?.kind,d.decision]),
       look:e.trace.firstLook?{...e.trace.firstLook,target:pt(e.trace.firstLook.target)}:null,
       entered:tag,ordinary:e.decision?.freshness?.policy||e.decision?.type||"replacement",
