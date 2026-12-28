@@ -24,7 +24,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: full-match
-          run-id: 52266330136
+          run-id: 52268473475
           github-token: ${{ github.token }}
           path: dist/arena-live
       - name: Inspect body and ball contacts
@@ -32,4 +32,4 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/js" three@0.180.0 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           node broadcast/live-skeleton.mjs dist/arena-live/match*.json
-# saveTest
+# skeleton13
