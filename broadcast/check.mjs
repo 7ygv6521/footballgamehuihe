@@ -28,10 +28,10 @@ try{
  assert.deepEqual(label,['定格射门高位侧面身后门后',true,true,10]);
  console.log('CHECK Chinese freeze and angle label fonts and all glyphs');
  const count=await page.evaluate(()=>lab.count);
- const reports=[];
+ assert.equal(count,16);const reports=[];const seeds=new Set();
  for(let i=0;i<count;i++){
   const [clip,q]=await page.evaluate(i=>{if(i)lab.choose(i);return [lab.info,lab.audit()]},i);
-  reports.push(q);console.log('CHECK',i+1,clip.title,JSON.stringify(q));
+  assert.ok(!seeds.has(clip.seed));seeds.add(clip.seed);reports.push(q);console.log('CHECK',i+1,clip.title,JSON.stringify(q));
   if(!i){
    await page.keyboard.press('f');
    const a=await page.evaluate(()=>lab.frame);
@@ -53,7 +53,8 @@ try{
   const at=(index,t)=>{const c=clip.chapters.find(c=>c.index===index);return c.start+(t-c.from)/c.rate};
   const frames=[['live',0,clip.shotTime],['side',2,clip.goalTime-.08],['dive',4,clip.goalTime-.12],['face',1,clip.goalTime+3.43]];
   if(!clip.goal){frames.pop();frames.push(['hold',2,clip.goalTime+.16])}
-  for(const [name,index,time] of frames){
+  const chosen=i===0?frames:clip.header?[['header',2,clip.shotTime]]:clip.parry?[['parry',2,clip.parry]]:[frames[i%frames.length]];
+  for(const [name,index,time] of chosen){
    await page.evaluate(t=>{lab.seek(t)},at(index,time));
    await page.screenshot({path:'qa/'+(i+1)+'-'+name+'.jpg',type:'jpeg',quality:87,timeout:90000})
   }
@@ -63,6 +64,7 @@ try{
   assert.equal(q.identical,110);
   assert.equal(q.res[0],1920);
   assert.ok(!q.missing[0]&&!q.blocked[0],'Ball out of frame or obstructed');
+  assert.ok(q.heads.every(d=>d>.045&&d<.205),'Forehead alignment');
   assert.ok(q.contacts.every(d=>d>.17&&d<.30),'Boot alignment');
  }
  await page.goto(base+'?clip=2&probe=1');
