@@ -115,7 +115,7 @@ export function player(id,scene){
    for(let s of [-1,1]){
     oval(head,hair,s*.015,.057,.109,.017,.003,.003,0,s*.24,-s*.13)
    }
-   tube(head,0x573426,[[-.007,.038,.041,.054],[.004,.06,.066,.037],[.014,.066,.069,.033]],24);
+   
  }else if(n%3===2){
   for(let i=0;i<20;i++){
    const u=i*2.4,v=.036+.05*(i%5)/4;
@@ -175,7 +175,7 @@ export function player(id,scene){
   body.rotation.set(.025+run*.09,-.125*stride*move+.15*(follow-back),-dive*1.52-.028*move*swing);
   chest.rotation.set(.036+.16*run+.21*set+back*.16-.27*follow-.2*cheer,.29*stride*move+.48*(back-follow),-.03*swing*move-.105*follow);
   jaw.scale.y=.38+cheer*(.87+.27*sin(t*8));jaw.position.y=.047-.005*cheer;
-  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.145*follow,p.look*.68-chest.rotation.y*.7+cheer*.25*sin(t*3),-.5*chest.rotation.z);
+  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68-chest.rotation.y*.7+cheer*.25*sin(t*3),-.5*chest.rotation.z);
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
    const support=.58-.35*run,length=mix(1.38,3.93,run);
@@ -185,6 +185,12 @@ export function player(id,scene){
    if(keeper&&id===1&&t>9.09&&t<10.6){f*=-.74;lift*=.66}
    let ax=side*(.112+.135*set)-body.position.x;
    let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
+   if(id===110&&side===-1&&t>=6.84&&t<=8.84){
+    const touch=smooth((t-6.84)/.23)*(1-smooth((t-8.61)/.23))*bell(Math.sin((phase+.04)*PI)/.36);
+    ax=mix(ax,-.132/size-body.position.x,touch);
+    az=mix(az,.676/size-.298,touch);ay=mix(ay,.117,touch);
+    toe=mix(toe,-.046,touch)
+   }
    if(side===-1&&hit){
     const bind=smooth((dt+.35)/.19)*(1-smooth((dt-.16)/.25));
     const strike=.615/size-.298;
@@ -217,14 +223,15 @@ export function player(id,scene){
    foot.rotation.set(toe,side*.09,0);foot.quaternion.premultiply(q.invert())
   }
   for(const {side,upper,fore,hand} of arms){
+   const recovery=keeper&&t<16?smooth((t-9.98)/.63):0;
    const up=cheer*(.92+.06*Math.sin(t*4+side*1.7));
    let x=side*.78*move*stride*(keeper&&speed>1?-.72:1)+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
    spread=mix(spread,2.19+.24*side+.48*smooth((t-12.3)/1.8)+.12*sin(t*6),up);
-   spread=mix(spread,side>0?3.28:2.99,dive);
+   spread=mix(spread,side>0?3.28:2.99-.37*recovery,dive);
    upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
-   fore.rotation.x=mix(-.35-.89*run-.39*set,-.15-.5*cheer*smooth((t-12.7)/1.5),max(up,dive));
-   hand.rotation.x=-.09+.23*dive
+   fore.rotation.x=mix(-.35-.89*run-.39*set,-.15-.5*cheer*smooth((t-12.7)/1.5)-.59*recovery,max(up,dive));
+   hand.rotation.x=-.09+.23*dive+.2*cheer*sin(t*4+side)
   }
  }
  return {id,root,pose,foot:legs[0].foot,legs,arms,chest,head,mesh}
