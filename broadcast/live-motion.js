@@ -13,7 +13,7 @@ const home=id=>id>100?-PI/2:PI/2,keeper=n=>n%100===1;
 const height=n=>n===110?1.018:keeper(n)?1.062:.96+((n*7)%10)*.009;
 const size=24;
 const easeAngle=(u,v,s)=>u+wrap(v-u)*s;
-const label=a=>a.type==='preparation'?'定位准备':a.type==='scramble'?'争抢落点':a.outcome==='foul'?'犯规':a.type==='carry'?'持球推进':a.type==='pass'?(a.loft?'高球转移':'传递'):a.actual===false?'空中争抢':a.actual?'头球攻门':'射门';
+const label=a=>a.type==='preparation'?'定位准备':a.type==='scramble'?'争抢落点':a.outcome==='foul'?'犯规':a.type==='carry'?'持球推进':a.type==='pass'?(a.loft?'高球转移':'传递'):a.actual===false?'空中争抢':a.actual?a.mode==='volley'?'凌空攻门':'头球攻门':'射门';
 function locate(list,t,attr){
  let lo=0,hi=list.length-1;
  while(lo<hi){const mid=(lo+hi+1)>>1;if(list[mid][attr]<=t)lo=mid;else hi=mid-1}
@@ -54,7 +54,7 @@ function routes(data){
    longest=max(longest,dist)
   }
   const carrier=a.actor,run=a.type==='carry',shot=a.type==='shoot',pass=a.type==='pass',race=a.type==='scramble';
-  const header=shot&&a.actual===true,miss=shot&&a.actual===false;
+  const header=shot&&a.actual===true&&a.mode!=='volley',miss=shot&&a.actual===false;
   const block=a.blockedBy||(a.outcome==='blocked'?a.first:0);
   const save=shot&&a.outcome==='saved'?a.keepers[1-a.side]:0;
   const xg=goal?a.scoreAfter.findIndex((v,j)=>v>a.score[j])===0?105:0:null;
@@ -96,7 +96,7 @@ function anchorRuns(c,prev){
  const origin=prev&&!c.hard?prev.final:atBall(c,0);
  // A player may hold at his plant point but must not depart for his
  // follow-through before the release.
- if(c.strike&&!c.header){
+ if(c.strike&&!c.header&&a.mode!=='volley'){
   const path=c.paths[id],p=path[0],fraction=c.delay/(c.delay+c.flight+c.tail);
   const at=clamp(Math.ceil(fraction*size),1,22);
   const raw=path.map(p=>p.slice());
@@ -218,6 +218,7 @@ function gate(row,id,time,kind,yaw,side=-1){
  if(!row.paths[id])throw Error('Missing participant '+id+' in '+row.index);
  const pos=knot(row,id,time),h=height(id);
  let point=strikePoint(pos,yaw,kind==='drive'?.676:kind==='trap'?.47:kind==='block'?.545:.615,side);
+ if(kind==='volley')point=[pos[0]+sin(yaw)*.79-.142*cos(yaw),.63,pos[1]+cos(yaw)*.79+.142*sin(yaw)];
  if(kind==='throw')point=[pos[0]+sin(yaw)*.207,1.982*h,pos[1]+cos(yaw)*.207];
  if(kind==='head'||kind==='chest'||kind==='glove'){
   const f=kind==='head'?.338:kind==='glove'?.526:.13*h+.112;
@@ -321,7 +322,7 @@ function contacts(row,prev){
   const end=on(a.next)?row.paths[a.next][size]:row.pos;
   const axis=aim(knot(row,id,kick),block||save?row.target:end,home(id));
   const throwing=a.restart==='throw_in'||startBall[1]>1.92&&!header&&pass;
-  const release=contact(id,kick,header?'head':throwing?'throw':'kick',axis,header?.09:0,.02);
+  const release=contact(id,kick,header?'head':a.mode==='volley'?'volley':throwing?'throw':'kick',axis,header?.09:0,.02);
   const target=block||save;
   let apex=a.curve?.reduce((v,p)=>max(v,p[2]),0)||0;
   if(!Number.isFinite(apex))apex=0;
@@ -366,7 +367,11 @@ function contacts(row,prev){
    }
   }else node(stop,out,lift,.08)
  }else{
-  // An aerial attempt explicitly recorded as missed is never turned into a kick.
+  // A defender's header can redirect the ball. A missed aerial is not a kick.
+  if(['aerial_defended','aerial_redirected'].includes(a.outcome)&&on(a.aerialWinner)){
+   const win=a.aerialWinner,meet=start+span*.42;
+   contact(win,meet,(a.impactZ||0)>1.38?'head':'chest',aim(knot(row,win,meet),flat(startBall),home(win)),.07,.03);
+  }
   if(on(a.next))contact(a.next,stop,'trap',aim(row.paths[a.next][size],flat(startBall),home(a.next)),.14,.12);
   else node(stop,out,.13,.09)
  }
@@ -502,7 +507,7 @@ function pose(c,u,id,t,q,h,inPlay){
    dribble=ease;
    phase+=clamp(Math.round(phase+.04)-.04-phase,-.5,.5)*ease
   }
-  if(h.kind==='kick'||h.kind==='head')hit={...h,power:c.shot?1:.66,header:h.kind==='head'};
+  if(h.kind==='kick'||h.kind==='head'||h.kind==='volley')hit={...h,power:c.shot?1:.66,header:h.kind==='head'};
   if(h.kind==='trap')trap=h;
   if(h.kind==='block'||h.kind==='chest')block={...h,limb:h.kind==='chest'?'chest':'foot'};
   if(h.kind==='throw')throwing=ease;
