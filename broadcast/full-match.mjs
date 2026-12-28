@@ -125,6 +125,21 @@ const game = createGame({
   a.ball=pt(state.ball);a.height=state.ballZ||0;a.end=pose();
   a.pitch=e.pitchTrace;a.blockedBy=key(e.result.blocker||e.v444LongPassBlocker);
   a.restart=info.restart?.kind||e.v434Preparation?.kind;
+  // Persist only the participants, not a second full pose for all 22.
+  // Seconds here are engine time, never browser or scoreboard time.
+  if(detail&&continuousPitch){
+   const stamps=[];
+   const push=(kind,id,t,point,z,bodies)=>{
+    if(id&&Number.isFinite(t)&&point)stamps.push({kind,id,t,point,z:z||0,root:bodies?.[id]||null});
+   };
+   const deflected=a.blockedBy||(a.outcome==='blocked'?a.first:0);
+   const hit=deflected||(a.outcome==='saved'?a.keepers[1-a.side]:
+     a.outcome==='complete'||a.outcome==='intercept'?a.first:0);
+   if(a.type==='pass'||a.type==='shoot')push('release',a.actor,a.release,a.start,a.curve?.[0]?.[2],a.previous);
+   if(hit&&(!a.pickup||deflected||a.outcome==='saved'))push('impact',hit,a.impact,a.impactPoint,a.impactZ,a.exactContact);
+   if(a.pickup)push('control',a.pickup.id,a.pickup.time,a.pickup.point,0,a.exactPickup);
+   if(stamps.length)a.contactTape=stamps;
+  }
   a.lastOutcome=e.result?.outcome;
   a.lastTouch=e.rules?.lastTouch?.num!=null?key(e.rules.lastTouch):0;
   // The half-time reset can release a player after the tackle is settled.

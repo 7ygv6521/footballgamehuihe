@@ -117,6 +117,14 @@ if(process.env.STAGE==='live'){
  Object.assign(q,report.stats,out);
  for(const w of c.events){
   const a=w.a;
+  for(const h of a.contactTape||[]){
+   if(h.kind==='release'||h.id%100===1||!w.pass||!w.arrivalKind||h.id!==a.next)continue;
+   const t=w.touches.find(t=>t.id===h.id&&t.kind===w.arrivalKind);
+   assert.ok(t,'missing receipt at '+w.index);
+   const delta=d(h.point,[t.point[0],t.point[2]]);
+   add('boundPass');add('targetCM',Math.round(100*delta));
+   if(delta>.1)add('offsetPass');
+  }
   if(!w.prep&&!w.hard&&!a.stoppage&&!w.goal&&!a.restart&&!a.reset&&w.span>=.75){
    const involved=new Set([a.actor,a.first,a.receiver,a.touch,a.next,a.blockedBy,a.aerialWinner,a.claimed,...(a.chasers||[]),...a.keepers,...w.touches.map(n=>n.id)]);
    const mid=c.sample(w.start+w.span*.5);

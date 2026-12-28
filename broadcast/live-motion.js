@@ -66,15 +66,29 @@ function routes(data){
   const gap=d(first,block||save?target:pos);
   const firstLook=prev?.look,ready=firstLook&&firstLook.id===carrier&&prev.next===carrier&&prev.outcome==='complete'&&!hard&&!a.restart;
    const quick=ready&&firstLook.action===a.type&&!firstLook.pressure;
-   const delay=strike?header?max(.36,d(incoming,first)/15):pass?(quick?.155:ready?.24:.31):quick?.21:ready?.26:.32:0;
-  const flight=strike?max(.34,(gap+1)/(shot?23:a.loft?17:15)):0;
+   let delay=strike?header?max(.36,d(incoming,first)/15):pass?(quick?.155:ready?.24:.31):quick?.21:ready?.26:.32:0;
+  let flight=strike?max(.34,(gap+1)/(shot?23:a.loft?17:15)):0;
   const second=block||save&&!a.caught;
-  const tail=second?max(.36,(d(target,a.next&&a.end[a.next]||pos)+.6)/11):0;
+  let tail=second?max(.36,(d(target,a.next&&a.end[a.next]||pos)+.6)/11):0;
+  const tape=a.contactTape||[],release=tape.find(s=>s.kind==='release'),
+    impact=tape.find(s=>s.kind==='impact'),control=tape.find(s=>s.kind==='control');
+  // Map engine time into broadcast time with a common scale for the
+  // flight and rebound. Clamp only against a physical minimum and the
+  // follow-through. Both actors use this same clock.
+  if(strike&&release&&release.t>0&&!header&&a.mode!=='volley'){
+   const end=impact||control,dt=(end?.t??a.impact)-release.t;
+   if(dt>0){
+    const scale=clamp(flight/dt,.82,2.25);
+    delay=clamp(release.t*scale,quick?.145:.19,.36);
+    flight=max(.22,gap/(shot?29:22),dt*scale);
+    if(second&&impact&&control&&control.t>impact.t)tail=max(.18,tail*.78,(control.t-impact.t)*scale);
+   }
+  }
   const active=run?max(.43,travel[carrier].at(-1)/6.55):race?max(.31,(travel[a.next]?.at(-1)??0)/8.3):strike?delay+flight+tail:miss?max(.56,d(incoming,pos)/12):.64;
   let span=prep?clamp(longest/10,.65,2.65):max(active,.3);
   const previous=list.at(-1),start=previous?.end||0;
   const hold=goal?1.65:0;
-  const row={active,a,ids,paths,travel,hard,prep,goal,save,header,block,pass,run,shot,race,miss,carrier,second,strike,xg,index:a.index,pos,target,delay,tail,flight,span,start,hold,stop:start+span,end:start+span+hold};
+  const row={active,a,ids,release,impactStamp:impact,control,paths,travel,hard,prep,goal,save,header,block,pass,run,shot,race,miss,carrier,second,strike,xg,index:a.index,pos,target,delay,tail,flight,span,start,hold,stop:start+span,end:start+span+hold};
   list.push(row)
  }
  return list
@@ -124,6 +138,22 @@ function anchorRuns(c,prev){
     path[j][0]+=(origin[0]-reach[0])*t;path[j][1]+=(origin[2]-reach[2])*t
    }
    c.span=max(c.span,d(path[at],p)/(fraction*8.2))
+  }
+ }
+ // Solve the planted leg relative to the measured ball, rather than
+ // redirecting a successful pass to the receiver's final centre.
+ const stamp=c.control||c.impactStamp;
+ if(c.pass&&stamp&&stamp.id===n&&c.paths[n]&&!keeper(n)&&!c.block){
+  const end=c.paths[n][size],root=stamp.root||end,at=stamp.point;
+  const toward=aim(end,flat(origin),home(n)),toe=aim(root,at,toward)+atan2(.142,.47);
+  const close=d(root,at)>.16;
+  const face=close?toe:toward;
+  const reach=stamp.z>1.46?'head':stamp.z>.75?'chest':'trap';
+  const offset=reach==='trap'?strikePoint([0,0],face,.47):strikePoint([0,0],face,reach==='head'?.338:.13*height(n)+.112,0);
+  const dest=[at[0]-offset[0],at[1]-offset[2]];
+  const delta=d(end,dest);
+  if(delta<=1.65){
+   adjust(n,size,dest);c.arrivalFace=face;c.arrivalKind=reach
   }
  }
  if(c.race&&n&&c.paths[n]){
@@ -488,7 +518,7 @@ function contacts(row,prev){
     const angle=wrap(exit-facing);
     facing+=clamp(angle*(read.pressure?.29:.55),-1.49,1.49);
    }
-   const trap=contact(a.next,stop,keeper(a.next)&&foe?'glove':'trap',facing,lift,.092);
+   const trap=contact(a.next,stop,keeper(a.next)&&foe?'glove':row.arrivalKind||'trap',row.arrivalFace??facing,lift,.092);
    if(late){
     // A player chasing a pass after it has come down must finish the run.
     // Preserve the end of flight and the time spent chasing separately.
