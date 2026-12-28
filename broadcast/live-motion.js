@@ -163,6 +163,35 @@ function anchorRuns(c,prev){
 // Plan lateral clearance for crossing runs. Use a single side for each pair
 // through the entire crossing, so the two bodies do not swap through one
 // another simply because their nearest samples lie on opposite sides.
+// A sprint pinned to its speed limit cannot also step sideways. If the
+// first passes leave a crossing, search only the yielding runner's route.
+// Test continuous relative motion, including between consecutive samples.
+function yieldRun(c,id){
+ if(essential(c,id)||id===c.carrier||c.prep)return false;
+ const path=c.paths[id],limit=9.44*c.span/size,from=path[0],end=path[size];
+ const gap=d(from,end),vx=gap?(end[0]-from[0])/gap:1,vz=gap?(end[1]-from[1])/gap:0;
+ function safe(pts){
+  for(let j=1;j<=size;j++){
+   if(d(pts[j-1],pts[j])>limit)return false;
+   for(const who of c.ids){
+    if(id===who)continue;
+    const q=c.paths[who],x=pts[j-1][0]-q[j-1][0],z=pts[j-1][1]-q[j-1][1];
+    const dx=pts[j][0]-q[j][0]-x,dz=pts[j][1]-q[j][1]-z;
+    const u=clamp(-(x*dx+z*dz)/(dx*dx+dz*dz+1e-12));
+    if((x+u*dx)**2+(z+u*dz)**2<.305**2)return false;
+   }
+  }
+  return true
+ }
+ for(const keep of [1,.95,.86,.72,.48,0])for(const bend of [0,.36,-.36,.72,-.72,1.1,-1.1,1.6,-1.6]){
+  const pts=path.map((p,k)=>{
+   const u=k/size,offset=bend*sin(PI*u),v=line(from,end,u*keep);
+   return [v[0]-vz*offset,v[1]+vx*offset]
+  });
+  if(safe(pts)){c.paths[id]=pts;c.yields=(c.yields||0)+1;return true}
+ }
+ return false
+}
 function spaceRuns(c){
  const {paths,ids}=c;
  const priority=n=>n===c.carrier||n===c.a.next||n===c.block||n===c.save;
@@ -183,6 +212,7 @@ function spaceRuns(c){
     else{const l=hypot(dx,dz)||1;offX=-dz/l;offZ=dx/l;if(!offX&&!offZ)offX=1}
    }
    if(ix<0)continue;
+   if(pass>=5&&nearest<.31&&(yieldRun(c,n)||yieldRun(c,m)))continue;
    for(let j=1;j<=size;j++){
     const gain=smooth(1-abs(j-ix)/max(4,min(14,10/c.span)))*delta;
     if(gain<=0)continue;
@@ -193,7 +223,11 @@ function spaceRuns(c){
   }
   if(!changed)break;
   if(!c.prep)for(const n of ids){
-   if(!essential(c,n))continue;
+   if(!essential(c,n)){
+    const path=paths[n],gap=d(path[0],path[size]);
+    if(gap>9.44*c.span)path[size]=line(path[0],path[size],9.44*c.span/gap);
+    continue
+   }
    c.span=max(c.span,d(paths[n][0],paths[n][size])/9.26);
    // Rare crossings where a runner uses the entire speed allowance
    // need some additional elapsed time for a side-step.
