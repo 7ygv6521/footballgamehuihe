@@ -1,0 +1,51 @@
+name: Previous pitch · matched controls
+on:
+  push:
+    branches: ['demo/open-play']
+    paths: ['.github/workflows/open-control.yml']
+permissions:
+  contents: read
+jobs:
+  simulation:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,2,3,4,5,6,7]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: de4bf77c9050b529310a1c64dc6e726da128df4a
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/checkout@v6
+        with:
+          path: instrument
+          persist-credentials: false
+          sparse-checkout: broadcast
+      - run: cp instrument/broadcast/live-trial.mjs broadcast/live-trial.mjs
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Play four full games and audit
+        env:
+          GROUP: ${{ matrix.group }}
+          LIVE: 'yes'
+          STAGE: live
+          EXPORT: '1'
+          CAPTURE_LIVE: '1'
+        run: |
+          seq 0 3 | xargs -P 4 -n 1 node broadcast/live-trial.mjs
+      - uses: actions/upload-artifact@v4
+        if: matrix.group == 0
+        with:
+          name: full-match
+          path: match*.json
+          retention-days: 5
+          if-no-files-found: error
+# old32
