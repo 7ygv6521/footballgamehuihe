@@ -3,7 +3,8 @@ export function audit(c,full){
  const stats={liveSeconds:Math.round(c.duration)},alerts=[],maxima={};
  const count=(k,n=1)=>stats[k]=(stats[k]||0)+n;
  const high=(k,v)=>stats[k]=Math.max(stats[k]||0,Number(v.toFixed(3)));
- const issue=(k,e,...args)=>{count(k);if(!maxima[k]){alerts.push([k,e.index,...args]);maxima[k]=true}};
+ const issue=(k,e,...args)=>{count(k);if(!maxima[k]&&k==='longSet')console.log('CHECK set',full.seed,e.index,e.a.type,e.nodes.slice(0,2),e.paths[e.carrier][0],e.a.previous[e.carrier],e.a.restart);
+ if(!maxima[k]){alerts.push([k,e.index,...args]);maxima[k]=true}};
  const flat=(v,p)=>Math.hypot(v.x-p[0],v.z-p[2]);
  const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
  let last=null,prior=null;
