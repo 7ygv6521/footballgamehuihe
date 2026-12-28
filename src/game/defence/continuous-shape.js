@@ -168,7 +168,7 @@ export function readShape(e,teams,point,memory={}){
    };
    let best=lineScore(to),offer=to;
    if(best<-.4)for(const dy of [-2.4,2.4,0])for(const retreat of [0,2.1]){
-    const q=inside({x:to.x+sign*retreat,y:to.y+dy});
+    const q=inside({x:to.x-sign*retreat,y:to.y+dy});
     if(wide&&Math.min(q.y,68-q.y)>10.4)continue;
     const score=lineScore(q)-distance(to,q)*.32;
     if(score>best+.05){best=score;offer=q}
@@ -186,7 +186,38 @@ export function readShape(e,teams,point,memory={}){
    const limit=metres(t.protectionAnchor).x+sign*2;
    if(sign*(to.x-limit)>0)to={...to,x:limit};
   }
-  put(p,t.kind,to,depth?0.94:cover?0.62:0.75,t.markedPlayer);
+  if(t.kind==='SUPPORT_WIDE'){
+   const stats=e.pitchProbes??={};stats.wingOffers=(stats.wingOffers||0)+1;
+   put(p,t.kind,to,.91,t.markedPlayer)
+  }else put(p,t.kind,to,depth?0.94:cover?0.62:0.75,t.markedPlayer);
+ }
+ // A wide player who is level with play can keep offering the flank
+ // through the next pass. Do not recall him to the centre on every read.
+ if(distance(dest,goal)>16&&sign*(dest.x-52.5)>-8){
+  const flank=dest.y<34?-1:1;
+  const wide=q=>flank*(q.y-34)>23.54;
+  const usable=q=>wide(q)&&sign*(q.x-dest.x)>-14&&distance(q,dest)<35;
+  const operators=teams[e.side].filter(free);
+  const bookedWide=operators.some(p=>choices.get(id(p))?.task==='SUPPORT_WIDE'&&usable(choices.get(id(p)).target));
+  if(!bookedWide){
+   let best=null;
+   for(const p of operators){
+    const t=job(p),from=at(p);
+    if(!['SUPPORT','SHAPE','FORWARD_RUN','SUPPORT_WIDE'].includes(t.kind)||t.deliveryRole||t.purpose==='box-reception'||t.purpose==='rear-protection')continue;
+    if(!/边|前卫|翼卫/.test(p.role)||flank*(from.y-34)<10||sign*(dest.x-from.x)>23||distance(from,dest)>34)continue;
+    const to=choices.get(id(p))?.target;
+    if(!to||distance(from,goal)<16)continue;
+    const y=34+flank*26.1,x=sign*Math.min(sign*to.x,sign*(dest.x+sign*5));
+    const offer=inside({x,y});
+    if(!usable(offer)||distance(offer,dest)<5||distance(offer,from)>15)continue;
+    const cost=distance(offer,from)+(wide(from)?-4:0);
+    if(!best||cost<best.cost)best={p,offer,cost};
+   }
+   if(best){
+    put(best.p,'SUPPORT_WIDE',best.offer,.9);
+    const stats=e.pitchProbes??={};stats.heldWing=(stats.heldWing||0)+1;
+   }
+  }
  }
  const defenders=teams[side].filter(outfield);
  const available=defenders.filter(p=>free(p)&&job(p).kind!=='COUNTER'&&!job(p).normalDefenceOutlet);

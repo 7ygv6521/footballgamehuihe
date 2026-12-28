@@ -1,3 +1,4 @@
+import {pitchDistance} from './open-play.js';
 import {tacticalDefenceLine,tacticalSlotBonus,attackingArrangements} from './tactical-organization.js';
 import {PITCH_COLS,PITCH_ROWS,PITCH_CW,PITCH_CH} from './config/pitch.default.js';
 import {TACTICAL_POLICY} from './config/tactical-policy.default.js';
@@ -54,7 +55,7 @@ export function assignTeamDuties({players,side,ball,continuousPitch=false,fixed=
  const reachX=p=>dir>0?Math.min(p.x,onsideX):Math.max(p.x,onsideX);
  const wideX=p=>{
   if(!liveWidth)return reachX(p);
-  const step=clamp(dir*(developmentAnchor.x-p.x)-4,-4,13);
+  const step=clamp(dir*(developmentAnchor.x-p.x)+1,-2,16);
   return dir*Math.min(dir*onsideX,dir*p.x+step)
  };
  const dutyTargetCache=new Map();
@@ -109,11 +110,11 @@ export function assignTeamDuties({players,side,ball,continuousPitch=false,fixed=
   if(p.stunned||p.id===ballHolderId)return false;
   const back=dir*(developmentAnchor.x-p.x)*105/116.052631578947;
   if(back>15||back< -29)return false;
-  if(enemies.some(q=>distance(p,q)<1.55))return false;
+  if(enemies.some(q=>pitchDistance(p,q)<1.55))return false;
   return true
  };
  const nearFlank=widthFlank(ball),outerOccupied=[0,1].map(flank=>attackers.some(p=>!p.keeper&&widthFlank(p)===flank&&isOuterWidth(p)&&usefulWidth(p)));
- if(!outerOccupied[nearFlank])demand(side,'SUPPORT_WIDE','width',TEAM_PLAN.priority.width+13,[bound({x:developmentAnchor.x+dir*PITCH_CW,y:widthTargetY(nearFlank)})],{supportAnchor:{...developmentAnchor},developmentAnchor:{...developmentAnchor},widthFlank:nearFlank});
+ if(!outerOccupied[nearFlank])demand(side,'SUPPORT_WIDE','width',TEAM_PLAN.priority.width+(liveWidth&&developmentU>=48?24:13),[bound({x:developmentAnchor.x+dir*PITCH_CW,y:widthTargetY(nearFlank)})],{supportAnchor:{...developmentAnchor},developmentAnchor:{...developmentAnchor},widthFlank:nearFlank});
  const farFlank=1-nearFlank;
  if(!outerOccupied[farFlank])demand(side,'SUPPORT_WIDE','weak-width',TEAM_PLAN.priority.width-TEAM_PLAN.development.weakWidthPriorityOffset+20,[bound({x:developmentAnchor.x+dir*PITCH_CW,y:widthTargetY(farFlank)})],{supportAnchor:{...developmentAnchor},preferredRole:'midfield',weakWidth:true,widthFlank:farFlank});
  for(const t of attackProtection.outlets)demand(side,'MARK','attack-mark-'+t.id,TEAM_PLAN.attackProtection.markPriority+t.threat*6,markTargets(t,side),{markedPlayer:t.id,attackMark:true,protectionAnchor:{...ball},preferredRole:'defender',protectionThreat:{id:t.id,x:t.x,y:t.y,actualCoverIds:t.covering}});

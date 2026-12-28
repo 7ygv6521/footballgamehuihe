@@ -51,7 +51,7 @@ import {createFormationPanel} from './formation/formation-panel.js';
 import {positionInstructionFor} from './formation/position-instructions.js';
 import {defensiveMoveValue} from './defence/coverage.js';
 import {carriedIntoOwnBox,boxCoverage,vacatesBoxThreat} from './defence/box-guard.js';
-import {compareApproach,clearBodies,carryLane,chaseSeconds,runRate,along,pitchDistance,meetAt,advanceDefence} from './open-play.js';
+import {compareApproach,clearBodies,carryLane,chaseSeconds,runRate,pitchDistance,meetAt,advanceDefence} from './open-play.js';
 import {runShape,fitShapeTiming,planShape,shapeAt,finishShape} from './defence/continuous-shape.js';
 import {createNetPlanner,sanitizeNetPresentation} from './defence/net-planner.js';
 import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction} from './reactions/flight-planner.js';
@@ -3773,24 +3773,28 @@ function checkCompletedEventStage10(e){const c=v426Checks(e),decisions=e.trace.t
 function oncomingChallenge(e,c){
  const from=e.initialPositions.get(e.actor),pace=v45Performance(e,e.actor).playbackSpeed;
  const length=pathLength(c.path),candidates=[],times=new Map();
- if(length<.4)return c;
- const budget=length/pace;
+ // A blocked first stride can be a physical duel. A stationary path
+ // still has a plant/contact phase but confers no extra run to a marker.
+ const planted=length<.4;
+ if(planted&&c.path.length===1)c={...c,path:[from,c.point]};
+ const budget=planted?.16:length/pace;
  for(const p of teams[1-e.side]){
   if(isGoalkeeper(p)||!v437CanTackle(p))continue;
   const root=e.initialPositions.get(p);
-  if(dist(root,from)>length+budget*16+2)continue;
+  if(planted?pitchDistance(root,c.point)>1.28:dist(root,from)>length+budget*16+2)continue;
   const perf=v45Performance(e,p,'run');
   let covered=0;
   for(let i=1;i<c.path.length&&!times.has(p);i++){
-   const a=c.path[i-1],b=c.path[i],ds=dist(a,b),n=Math.ceil(ds/.82);
+   const a=c.path[i-1],b=c.path[i],ds=dist(a,b),n=Math.max(1,Math.ceil(ds/.82));
    for(let j=1;j<=n;j++){
     const q={x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n};
-    const at=(covered+ds*j/n)/pace;
+    const at=planted?budget:(covered+ds*j/n)/pace;
     const meet=meetAt(p,root,q,at,perf);
     if(!meet)continue;
     if(teams.flat().some(d=>d!==e.actor&&d!==p&&pitchDistance(e.initialPositions.get(d),meet.b)<.66))continue;
     if(teams.flat().some(d=>d!==e.actor&&d!==p&&dist(e.initialPositions.get(d),q)<1.05))continue;
-    const facing={x:b.x-a.x,y:b.y-a.y};
+    const dir=planted?(e.result.requestedTarget||e.target||b):b;
+    const facing={x:dir.x-a.x,y:dir.y-a.y};
     times.set(p,at);
     const choice=v434RearChoice(e,p,{a:q,b:root,facing});
     if(choice.attemptRequested)candidates.push({p,at,i,q,choice,meet:{...meet,facing},path:c.path.slice(0,i).concat([q])});
@@ -3808,7 +3812,7 @@ function oncomingChallenge(e,c){
  e.result.moveIntent='dribble';
  e.tackleTrigger={intent:'dribble',defender:p,pathIndex:hit.i,cell,path:c.path,meet:hit.meet,initialDefenderCell:cellOf(e.initialPositions.get(p)),stopBeforeContact:true,timed:true};
  e.trace.dribbleEncounter={policy:'timed',resolution:'contact',selected:nameOf(p),candidates:candidates.map(h=>({player:nameOf(h.p),point:h.q,at:h.at,legal:true,attemptRequested:true}))};
- const probes=e.pitchProbes??={};probes.timed=1;
+ const probes=e.pitchProbes??={};probes.timed=1;if(planted)probes.plantDuel=1;
  const delta=cellDistance(cellOf(e.initialPositions.get(p)),cell);
  if(delta!==1)probes[delta?'across':'within']=1;
  e.v47RequestedMove=c;
