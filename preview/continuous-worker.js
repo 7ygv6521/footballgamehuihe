@@ -783,8 +783,8 @@ function observe2(game, e, scored, tag, now) {
         if (err?.player === key(p4) && e.type === "shoot" && a.side === scored)
           err.dropped || change(p4, "error", 0, Math.min(95, 40 + down[m]));
         else {
-          let { rise, drop } = response(m, first, diff > 0), agitateExtra = p4.side === 0 && m <= 4 && (game.state.coachLedger?.agitateRiskUntilRound || 0) >= clock2 ? 15 : 0;
-          change(p4, "concede", rise, Math.min(95, drop + agitateExtra));
+          let { rise, drop } = response(m, first, diff > 0), cap = game.teams[p4.side]?.find((q) => q.isCaptain && !q.sentOff), capShield = cap ? Math.round(5 + Math.max(0, mental(cap) - 5) * 2) : 0, capRally = cap && first && mental(cap) >= 8 ? 3 : 0, agitateExtra = p4.side === 0 && m <= 4 && (game.state.coachLedger?.agitateRiskUntilRound || 0) >= clock2 ? 15 : 0;
+          change(p4, "concede", rise + capRally, Math.max(4, Math.min(95, drop - capShield + agitateExtra)));
         }
       else p4 === a ? good(p4, "scorer", p4.formTier === 1 ? 55 : 100) : key(p4) === feed?.passer && key(a) === feed?.receiver && p4.side === scored ? good(p4, "assist", 40) : change(p4, "mate", 6, 0);
     }
@@ -4392,53 +4392,205 @@ function enhanceShot(model, reward) {
 var SPECIAL_MOVES_CATALOG = Object.freeze({
   S01: Object.freeze({
     id: "S01",
-    name: "\u7206\u708E\u91CD\u70AE",
-    badge: "\u5FC5\u6740\u5C04\u95E8",
+    aceSkill: "long_shot",
+    name: "\u8FDC\u5C04\u91CD\u70AE",
+    badge: "\u8FDC\u5C04\u91CD\u70AE",
     kind: "shot",
-    manga: !0,
-    eligibleNums: Object.freeze([7, 8, 9, 10, 11, 12, 13, 14]),
-    maxDepth: 36,
+    manga: !1,
+    minDepth: 16.5,
+    maxDepth: 39,
     minStamina: 25,
-    shotOnTargetPoints: 22,
-    beatKeeperPoints: 26,
-    shotBlockAttackMultiplier: 1.75,
-    color: "#ffb638",
-    glow: "#ff4b1f"
+    shotOnTargetPoints: 16,
+    beatKeeperPoints: 20,
+    shotBlockAttackMultiplier: 1.55,
+    color: "#f59e0b",
+    glow: "#ea580c"
   }),
   S09: Object.freeze({
     id: "S09",
-    name: "\u795E\u4E4B\u624B",
-    badge: "\u95E8\u5C06\u5FC5\u6740",
+    aceSkill: "miracle_save",
+    name: "\u95E8\u7EBF\u795E\u6251",
+    badge: "\u95E8\u7EBF\u795E\u6251",
     kind: "save",
-    manga: !0,
+    manga: !1,
     keeperOnly: !0,
-    minStamina: 25,
-    keeperSavePoints: 28,
-    catchBonus: 0.25,
-    color: "#5cf2ff",
-    glow: "#00a8ff"
+    minStamina: 20,
+    keeperSavePoints: 22,
+    catchBonus: 0.22,
+    color: "#38bdf8",
+    glow: "#0284c7"
   })
 }), SPECIAL_TRIGGER_POLICY = Object.freeze({
-  // 'preview-high': high trigger frequency for immediate visual/feel verification
-  // 'official': once per half per player, max 6 per match
-  mode: "preview-high",
+  // 'official': restrained realistic highlight cadence (max 1/half per player, max 6 per match)
+  mode: "official",
   preview: Object.freeze({
-    minRoundGap: 1,
-    maxPerMatch: 28,
-    shotProbability: 0.8,
+    minRoundGap: 2,
+    maxPerMatch: 10,
+    shotProbability: 0.65,
     saveVsSpecialProbability: 0.65,
-    saveVsDangerProbability: 0.48,
-    dangerThreshold: 0.2
+    saveVsDangerProbability: 0.42,
+    dangerThreshold: 0.24
   }),
   official: Object.freeze({
     perHalfPerPlayer: 1,
     maxPerMatch: 6,
-    shotProbability: 0.36,
-    saveVsSpecialProbability: 0.46,
-    saveVsDangerProbability: 0.22,
+    shotProbability: 0.56,
+    saveVsSpecialProbability: 0.62,
+    saveVsDangerProbability: 0.36,
     dangerThreshold: 0.28
   })
 });
+
+// src/game/ace-skills.js
+var ACE_SKILLS = Object.freeze({
+  long_shot: Object.freeze({
+    id: "long_shot",
+    name: "\u8FDC\u5C04\u91CD\u70AE",
+    short: "\u91CD\u70AE",
+    badge: "\u8FDC\u5C04\u91CD\u70AE",
+    groups: Object.freeze([2, 3]),
+    desc: "\u7981\u533A\u5916\u53CA\u5F27\u9876\u5C04\u95E8\u89E6\u53D1\u91CD\u70AE\u7EDD\u6D3B\uFF0C\u5927\u5E45\u5F3A\u5316\u5C04\u6B63\u3001\u7834\u95E8\u4E0E\u7A7F\u900F\u5C01\u5835\u529B\uFF08\u6EE110\u5C5E\u6027\u4F9D\u7136\u751F\u6548\uFF09",
+    color: "#f59e0b",
+    glow: "#ea580c"
+  }),
+  poacher: Object.freeze({
+    id: "poacher",
+    name: "\u7981\u533A\u55C5\u89C9",
+    short: "\u55C5\u89C9",
+    badge: "\u7981\u533A\u55C5\u89C9",
+    groups: Object.freeze([3]),
+    desc: "\u7981\u533A\u5185\u62A2\u70B9\u4E0E\u8FD1\u8DDD\u79BB\u7EC8\u7ED3\u51B7\u9759\u5EA6\u5F3A\u5316\uFF0C\u7834\u95E8\u8F6C\u5316\u4E0E\u5C04\u6B63\u7A33\u5B9A\u7A81\u7834\u4E0A\u9650",
+    color: "#ef4444",
+    glow: "#dc2626"
+  }),
+  through_pass: Object.freeze({
+    id: "through_pass",
+    name: "\u624B\u672F\u5200\u76F4\u585E",
+    short: "\u76F4\u585E",
+    badge: "\u624B\u672F\u5200\u76F4\u585E",
+    groups: Object.freeze([2, 3]),
+    desc: "\u5411\u524D\u7A7F\u900F\u4E0E\u5173\u952E\u76F4\u585E\u663E\u8457\u538B\u4F4E\u88AB\u65AD\u98CE\u9669\u3001\u63D0\u5347\u7A7F\u900F\u4F20\u7403\u8D28\u91CF",
+    color: "#06b6d4",
+    glow: "#0891b2"
+  }),
+  whipped_cross: Object.freeze({
+    id: "whipped_cross",
+    name: "\u5706\u6708\u5F2F\u5200",
+    short: "\u5F2F\u5200",
+    badge: "\u5706\u6708\u5F2F\u5200",
+    groups: Object.freeze([1, 2, 3]),
+    desc: "\u8FB9\u8DEF\u4F20\u4E2D\u3001\u5012\u4E09\u89D2\u4E0E\u5927\u8303\u56F4\u957F\u4F20\u8F6C\u79FB\u843D\u70B9\u7CBE\u51C6\uFF0C\u6781\u5927\u5F3A\u5316\u8FB9\u8DEF\u8D77\u7403\u5A01\u80C1",
+    color: "#3b82f6",
+    glow: "#2563eb"
+  }),
+  aerial_king: Object.freeze({
+    id: "aerial_king",
+    name: "\u5236\u7A7A\u9738\u4E3B",
+    short: "\u5236\u7A7A",
+    badge: "\u5236\u7A7A\u9738\u4E3B",
+    groups: Object.freeze([1, 3]),
+    desc: "\u5934\u7403\u4E89\u9876\u3001\u9AD8\u7A7A\u89E3\u56F4\u4E0E\u89D2\u7403\u5934\u69CC\u653B\u95E8\u5168\u9762\u5F3A\u5316",
+    color: "#8b5cf6",
+    glow: "#7c3aed"
+  }),
+  iron_wall: Object.freeze({
+    id: "iron_wall",
+    name: "\u94C1\u95F8\u62E6\u622A",
+    short: "\u94C1\u95F8",
+    badge: "\u94C1\u95F8\u62E6\u622A",
+    groups: Object.freeze([1, 2]),
+    desc: "\u62A2\u65AD\u3001\u7981\u533A\u5C01\u5835\u4E0E\u4F20\u7403\u62E6\u622A\u5BF9\u6297\u5224\u5B9A\u5168\u9762\u5F3A\u5316",
+    color: "#10b981",
+    glow: "#059669"
+  }),
+  miracle_save: Object.freeze({
+    id: "miracle_save",
+    name: "\u95E8\u7EBF\u795E\u6251",
+    short: "\u795E\u6251",
+    badge: "\u95E8\u7EBF\u795E\u6251",
+    groups: Object.freeze([0]),
+    desc: "\u9762\u5BF9\u9AD8\u5371\u5C04\u95E8\u6216\u8FDC\u5C04\u91CD\u70AE\u89E6\u53D1\u95E8\u7EBF\u795E\u6251\uFF0C\u6251\u6551\u4E0E\u62B1\u7A33\u7387\u663E\u8457\u8DC3\u5347",
+    color: "#38bdf8",
+    glow: "#0284c7"
+  }),
+  set_piece: Object.freeze({
+    id: "set_piece",
+    name: "\u5B9A\u4F4D\u7403\u5927\u5E08",
+    short: "\u5B9A\u4F4D\u7403",
+    badge: "\u5B9A\u4F4D\u7403\u5927\u5E08",
+    groups: Object.freeze([1, 2, 3]),
+    desc: "\u4E3B\u7F5A\u70B9\u7403\u3001\u4EFB\u610F\u7403\u4E0E\u89D2\u7403\u65F6\u5927\u5E45\u63D0\u5347\u7CBE\u51C6\u5EA6\u4E0E\u76F4\u63A5\u7834\u95E8\u5A01\u80C1",
+    color: "#eab308",
+    glow: "#ca8a04"
+  })
+}), ACE_SKILL_IDS = Object.freeze(Object.keys(ACE_SKILLS));
+function isValidAceSkill(id5) {
+  return typeof id5 == "string" && Object.prototype.hasOwnProperty.call(ACE_SKILLS, id5);
+}
+function posGroupOf(p4) {
+  let pos = String(p4?.primaryPos || p4?.role || "");
+  return /门将/.test(pos) ? 0 : /卫/.test(pos) ? 1 : /锋/.test(pos) ? 3 : 2;
+}
+function attrOf(p4, idx, key13) {
+  return Array.isArray(p4?.attributes) && Number.isFinite(p4.attributes[idx]) ? Number(p4.attributes[idx]) : key13 && Number.isFinite(p4?.[key13]) ? Number(p4[key13]) : 5;
+}
+function migrateLegacySpecial(p4) {
+  if (!p4) return null;
+  if (isValidAceSkill(p4.aceSkill)) return p4.aceSkill;
+  let sp = p4.special;
+  if (sp == null) return null;
+  let g = posGroupOf(p4), pos = String(p4.primaryPos || ""), isWing = /边|翼/.test(pos);
+  return sp === 11 || g === 0 ? "miracle_save" : sp === 10 ? "aerial_king" : sp === 7 || sp === 8 ? "iron_wall" : sp === 6 ? g === 3 && attrOf(p4, 6, "shooting") >= 7 ? "poacher" : "long_shot" : sp === 3 ? isWing ? "whipped_cross" : "through_pass" : sp === 5 ? isWing || g === 1 ? "whipped_cross" : g === 3 ? "long_shot" : "through_pass" : sp === 4 ? attrOf(p4, 3, "passing") >= 7 && g >= 1 ? "set_piece" : g === 3 ? "poacher" : g === 1 ? "iron_wall" : "through_pass" : null;
+}
+function playerAceSkill(p4) {
+  return p4 ? isValidAceSkill(p4.aceSkill) ? p4.aceSkill : migrateLegacySpecial(p4) : null;
+}
+function aceShotBonus(actor, event16, { depth: depth4 = 20, inBox = !1 } = {}) {
+  let ace = playerAceSkill(actor);
+  if (!ace) return null;
+  let restartKind = event16?.result?.restart?.kind || null, isHeader = event16?.result?.aerial?.mode === "header";
+  return ace === "set_piece" && (restartKind === "penalty" || restartKind === "direct_free") ? {
+    id: ace,
+    name: ACE_SKILLS[ace].name,
+    ceilingBonus: 1.5,
+    onTargetPoints: restartKind === "penalty" ? 8 : 14,
+    beatKeeperPoints: restartKind === "penalty" ? 12 : 16
+  } : ace === "aerial_king" && isHeader ? {
+    id: ace,
+    name: ACE_SKILLS[ace].name,
+    ceilingBonus: 1.6,
+    onTargetPoints: 9,
+    beatKeeperPoints: 11
+  } : ace === "poacher" && inBox && !restartKind ? {
+    id: ace,
+    name: ACE_SKILLS[ace].name,
+    ceilingBonus: 1.25,
+    onTargetPoints: 6,
+    beatKeeperPoints: 9
+  } : ace === "long_shot" && !inBox && !isHeader && !restartKind && depth4 > 16.5 && depth4 <= 39 ? {
+    id: ace,
+    name: ACE_SKILLS[ace].name,
+    ceilingBonus: 0.95,
+    onTargetPoints: 5,
+    beatKeeperPoints: 6
+  } : null;
+}
+function acePassBonus(actor, event16) {
+  let ace = playerAceSkill(actor);
+  if (!ace || !event16 || event16.type !== "pass") return null;
+  let restartKind = event16.result?.restart?.kind || null;
+  if (ace === "set_piece" && (restartKind === "corner" || restartKind === "direct_free" || restartKind === "indirect_free"))
+    return { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.8 };
+  let intent = event16.tacticalIntent || event16.result?.tacticalIntent || "", startY = event16.start?.y ?? 40.18, wide2 = Math.abs(startY - 40.18) > 19, loft = !!(event16.result?.loft || event16.loft);
+  if (ace === "whipped_cross" && (intent === "cross" || intent === "cutback" || wide2 && loft || restartKind === "corner"))
+    return { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.55 };
+  let mode = event16.result?.mode || event16.mode || "", dir9 = event16.side === 0 ? 1 : -1, progress = event16.target && event16.start ? (event16.target.x - event16.start.x) * dir9 : 0;
+  return ace === "through_pass" && !restartKind && (mode === "space" || progress >= 9) ? { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.45 } : null;
+}
+function aceDefenseBonus(player, kind) {
+  let ace = playerAceSkill(player);
+  return ace ? ace === "iron_wall" && (kind === "block" || kind === "intercept" || kind === "tackle") ? { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.35, scoreMultiplier: 1.12 } : ace === "aerial_king" && kind === "aerial" ? { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.55, scoreMultiplier: 1.16 } : ace === "miracle_save" && (kind === "keeper" || kind === "keeperIntercept") ? { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 0.85, scoreMultiplier: 1.07 } : null : null;
+}
 
 // src/game/special-moves.js
 function ensureRuntime(state) {
@@ -4486,14 +4638,15 @@ function tryTriggerShotSpecial(event16, { state, playerPoint, isGoalkeeper, rand
   let actor = event16.actor;
   if (!actor || isGoalkeeper(actor) || event16.result?.restart?.kind === "penalty" || event16.result?.aerial?.mode === "header") return null;
   let spec = SPECIAL_MOVES_CATALOG.S01;
-  if (!spec.eligibleNums.includes(actor.num) || (actor.currentStamina ?? 100) < spec.minStamina) return null;
+  if (playerAceSkill(actor) !== spec.aceSkill || (actor.currentStamina ?? 100) < spec.minStamina) return null;
   let pt2 = event16.result?.aerial?.contactPoint || event16.start || playerPoint(actor), depth4 = event16.side === 0 ? PITCH.width - pt2.x : pt2.x;
-  if (depth4 > spec.maxDepth || depth4 <= 0 || !canPlayerTrigger(state, actor, halftimeRound)) return null;
-  let policy = activePolicy(state), roll3 = randomFor(`\u5FC5\u6740\u5C04\u95E8\u89E6\u53D1:${actor.side}-${actor.num}`, event16);
+  if (depth4 < (spec.minDepth || 0) || depth4 > spec.maxDepth || depth4 <= 0 || !canPlayerTrigger(state, actor, halftimeRound)) return null;
+  let policy = activePolicy(state), roll3 = randomFor(`\u738B\u724C\u91CD\u70AE\u89E6\u53D1:${actor.side}-${actor.num}`, event16);
   if (roll3 >= policy.shotProbability) return null;
   recordPlayerTrigger(state, actor, spec.id, halftimeRound);
   let entry = {
     id: spec.id,
+    aceSkill: spec.aceSkill,
     name: spec.name,
     badge: spec.badge,
     kind: "shot",
@@ -4510,7 +4663,7 @@ function tryTriggerShotSpecial(event16, { state, playerPoint, isGoalkeeper, rand
     triggerRoll: Number(roll3.toFixed(4)),
     succeeded: null
   };
-  event16.specialMoves ??= [], event16.specialMoves.push(entry), event16.trace.specialMoves ??= [], event16.trace.specialMoves.push(entry);
+  event16.specialMoves ??= [], event16.specialMoves.push(entry), event16.trace.specialMoves ??= [], event16.trace.specialMoves.push(entry), event16.aceTrigger = { id: spec.aceSkill, name: spec.name, side: actor.side, num: actor.num, player: actor.displayName || "" };
   let reward = {
     source: spec.id,
     sourceEvent: state.actionHistory.length + 1,
@@ -4528,14 +4681,15 @@ function tryTriggerSaveSpecial(event16, keeper4, { state, isGoalkeeper, randomFo
   let existing = (event16.specialMoves || []).find((m) => m.kind === "save");
   if (existing) return existing;
   let spec = SPECIAL_MOVES_CATALOG.S09;
-  if ((keeper4.currentStamina ?? 100) < spec.minStamina || !canPlayerTrigger(state, keeper4, halftimeRound)) return null;
+  if (playerAceSkill(keeper4) !== spec.aceSkill || (keeper4.currentStamina ?? 100) < spec.minStamina || !canPlayerTrigger(state, keeper4, halftimeRound)) return null;
   let policy = activePolicy(state), shotSpecial = (event16.specialMoves || []).find((m) => m.kind === "shot"), danger = event16.result?.positionShotModel?.goalGivenOnTarget ?? 0;
   if (!shotSpecial && danger < policy.dangerThreshold) return null;
-  let threshold = shotSpecial ? policy.saveVsSpecialProbability : policy.saveVsDangerProbability, roll3 = randomFor(`\u95E8\u5C06\u5FC5\u6740\u89E6\u53D1:${keeper4.side}-${keeper4.num}`, event16);
+  let threshold = shotSpecial ? policy.saveVsSpecialProbability : policy.saveVsDangerProbability, roll3 = randomFor(`\u95E8\u7EBF\u795E\u6251\u89E6\u53D1:${keeper4.side}-${keeper4.num}`, event16);
   if (roll3 >= threshold) return null;
   recordPlayerTrigger(state, keeper4, spec.id, halftimeRound);
   let entry = {
     id: spec.id,
+    aceSkill: spec.aceSkill,
     name: spec.name,
     badge: spec.badge,
     kind: "save",
@@ -9515,7 +9669,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v8.0", recordFormat: 54, directory: "game-v8-0-career", previousDirectory: "game-v6-9-promises", preview: !1 });
+var RELEASE = Object.freeze({ gameVersion: "v8.1", recordFormat: 55, directory: "game-v8-1-pyramid", previousDirectory: "game-v8-0-career", preview: !1 });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {
@@ -12397,7 +12551,9 @@ function detectCausalCallout(game, event16, scoredSide, getResponse) {
   }
   if (!subject) return null;
   let pName = `${subject.num}\u53F7${subject.displayName || ""}`, subAt = ledger.subbedInRounds?.[subject.num], mot = ledger.motivatedNums?.[subject.num], ctx = subject.careerContext || {}, resp = typeof getResponse == "function" ? getResponse(subject, event16) : null, lane2 = s.focusLane?.[0] || "balanced", order = s.coachOrders?.[0] || "possession", actionPoint = event16.target || event16.start || { x: subject.x || 58, y: subject.y || 40 }, targetLane = relativeLane(actionPoint, 0), tag = "", verb = kind === "goal" ? "\u7834\u95E8\u5F97\u5206" : kind === "shot" ? "\u5236\u9020\u9669\u60C5\u5C04\u95E8" : kind === "dribble" ? "\u6301\u7403\u7A81\u7834\u8FC7\u4EBA" : kind === "tackle" ? "\u51F6\u72E0\u4E0A\u62A2\u593A\u56DE\u7403\u6743" : "\u5173\u952E\u62E6\u622A\u65AD\u7403";
-  if (subAt != null && now >= subAt)
+  if (event16.aceTrigger && event16.aceTrigger.side === 0 && (event16.aceTrigger.num === subject.num || kind === "goal"))
+    tag = event16.aceTrigger.name;
+  else if (subAt != null && now >= subAt)
     tag = "\u66FF\u8865\u5947\u5175";
   else if (mot && mot.delta > 0 && now - mot.round <= 32)
     tag = "\u4E3B\u5E05\u70B9\u5C06";
@@ -15710,11 +15866,20 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     let diceEvent = state.event;
     if (["SHOT_BLOCK", "SAVE"].includes(type) && diceEvent?.type === "shoot" && diceEvent.result.positionShotModel?.diceModel) {
       let projectile = player.num === 0, actual = projectile ? diceEvent.actor : player, kind = projectile ? "shot" : isGoalkeeper(player) ? "keeper" : "block", effectiveBeatKeeper = diceEvent.result.positionShotModel.goalGivenOnTarget, ceiling = projectile ? upper(actual, diceEvent.result.aerial?.mode === "header" ? "headerShot" : "shot") : kind === "keeper" ? diceEvent.result.positionShotModel.diceModel.keeperUpper : upper(actual, "block") * (v46CellEqual(v434ReactionRoot(diceEvent, actual, v45BallTime(diceEvent, point6)), point6) ? CALIBRATION.block.sameCell : EXECUTION_BALANCE.adjacentBlock);
+      if (projectile) {
+        let spt = diceEvent.result.aerial?.contactPoint || diceEvent.start || playerPoint(actual), sDepth = diceEvent.side === 0 ? FIELD_L - spt.x : spt.x, aceShot = aceShotBonus(actual, diceEvent, { depth: sDepth, inBox: inGridPenaltyArea(1 - diceEvent.side, spt) });
+        aceShot && (ceiling += aceShot.ceilingBonus, diceEvent.aceTrigger ??= { id: aceShot.id, name: aceShot.name, side: actual.side, num: actual.num, player: nameOf(actual) });
+      } else if (kind === "block") {
+        let aceDef = aceDefenseBonus(actual, "block");
+        aceDef && (ceiling += aceDef.ceilingBonus, diceEvent.aceTrigger ??= { id: aceDef.id, name: aceDef.name, side: actual.side, num: actual.num, player: nameOf(actual) });
+      }
       if (kind === "keeper") {
+        let aceGk = aceDefenseBonus(actual, "keeper");
+        aceGk && (ceiling += aceGk.ceilingBonus);
         let saveSpecial = tryTriggerSaveSpecial(diceEvent, actual, { state, isGoalkeeper, randomFor, halftimeRound: HALFTIME_ROUND });
         if (saveSpecial) {
           let m = diceEvent.result.positionShotModel;
-          effectiveBeatKeeper = clamp42(m.goalGivenOnTarget - saveSpecial.keeperSavePoints / 100, 0.06, 0.92), ceiling = inverseConditional(m.diceModel.attack, m.diceModel.aimThreshold, effectiveBeatKeeper), m.keeperSpecialSave = { id: saveSpecial.id, name: saveSpecial.name, beforeBeatKeeper: m.goalGivenOnTarget, afterBeatKeeper: effectiveBeatKeeper, keeperUpper: ceiling };
+          effectiveBeatKeeper = clamp42(m.goalGivenOnTarget - saveSpecial.keeperSavePoints / 100, 0.06, 0.92), ceiling = inverseConditional(m.diceModel.attack, m.diceModel.aimThreshold, effectiveBeatKeeper), m.keeperSpecialSave = { id: saveSpecial.id, name: saveSpecial.name, beforeBeatKeeper: m.goalGivenOnTarget, afterBeatKeeper: effectiveBeatKeeper, keeperUpper: ceiling }, diceEvent.aceTrigger = { id: "miracle_save", name: saveSpecial.name, side: actual.side, num: actual.num, player: nameOf(actual) };
         }
       }
       let die = once(diceEvent, kind + ":" + actual.side + "-" + actual.num, Math2.max(1e-9, ceiling), randomFor, { kind, player: nameOf(actual), geometryFactor: kind === "block" ? ceiling / upper(actual, "block") : 1 }), p4 = effectiveBeatKeeper, score2 = kind === "keeper" && p4 >= 1 ? -1 : kind === "keeper" && p4 <= 0 ? 1e12 : die.score;
@@ -15723,13 +15888,29 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     if (type === "PASS" && diceEvent?.type === "pass") {
       let projectile = player.num === 0, actual = projectile ? diceEvent.actor : player, kind = projectile ? "pass" : player.side !== diceEvent.side ? "intercept" : null;
       if (kind) {
-        let q = diceEvent.trace.quality?.find((q2) => q2.kind === "pass"), die = once(diceEvent, kind + ":" + actual.side + "-" + actual.num, upper(actual, kind === "intercept" && isGoalkeeper(actual) ? "keeperIntercept" : kind, 1), randomFor, { kind, player: nameOf(actual), rating: rating2(actual, kind === "intercept" && isGoalkeeper(actual) ? "keeperIntercept" : kind) }), multiplier = projectile ? EXECUTION_BALANCE.passContest : 1, score2 = die.score * multiplier;
+        let q = diceEvent.trace.quality?.find((q2) => q2.kind === "pass"), factor = 1, rk = kind === "intercept" && isGoalkeeper(actual) ? "keeperIntercept" : kind, upper2 = upper(actual, rk, factor);
+        if (kind === "pass") {
+          let aceP = acePassBonus(actual, diceEvent);
+          aceP && (upper2 += aceP.ceilingBonus, diceEvent.aceTrigger ??= { id: aceP.id, name: aceP.name, side: actual.side, num: actual.num, player: nameOf(actual) });
+        } else if (kind === "intercept") {
+          let aceI = aceDefenseBonus(actual, rk);
+          aceI && (upper2 += aceI.ceilingBonus, diceEvent.aceTrigger ??= { id: aceI.id, name: aceI.name, side: actual.side, num: actual.num, player: nameOf(actual) });
+        }
+        let die = once(diceEvent, kind + ":" + actual.side + "-" + actual.num, upper2, randomFor, { kind, player: nameOf(actual), rating: rating2(actual, rk) }), multiplier = projectile ? EXECUTION_BALANCE.passContest : 1, score2 = die.score * multiplier;
         return diceEvent.trace.abilityContests ??= [], diceEvent.trace.abilityContests.push({ type, player: nameOf(player), ability: die.upper, roll: die.u, score: score2, rawScore: die.score, multiplier, model: "one-execution-die", cachedKey: die.key }), score2;
       }
     }
     let attacker = player.side === attackingSide, e = state.event, w;
     type === "TACKLE" ? w = attacker ? BALANCE.main.contest.weights.tackleAttack : BALANCE.main.contest.weights.tackleDefence : type === "HEADER" ? w = BALANCE.main.contest.weights.header : type === "VOLLEY" ? w = BALANCE.main.contest.weights.volley : type === "PASS" ? w = player.num === 0 ? BALANCE.main.contest.weights.passer : attacker ? BALANCE.main.contest.weights.receiver : isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperPass : BALANCE.main.contest.weights.intercept : type === "SAVE" ? w = isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperSave : e?.result.aerial?.mode === "header" ? BALANCE.main.contest.weights.headerShot : BALANCE.main.contest.weights.footShot : type === "SHOT_BLOCK" ? w = attacker ? e?.result.aerial?.mode === "header" ? BALANCE.main.contest.weights.headerShot : BALANCE.main.contest.weights.footShot : BALANCE.main.contest.weights.block : type === "LOOSE" && isGoalkeeper(player) ? w = BALANCE.main.contest.weights.keeperLoose : type === "CLAIM" ? w = isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperClaim : BALANCE.main.contest.weights.claim : w = BALANCE.main.contest.weights.loose;
-    let components = Object.entries(w).map(([key13, weight]) => ({ key: key13, rating: player[key13], effective: skill2(player, key13), weight })), defFactor = player.num !== 0 && (attackingSide === 0 || attackingSide === 1) && !attacker && ["TACKLE", "PASS", "CLAIM", "SAVE", "SHOT_BLOCK", "HEADER", "VOLLEY"].includes(type) ? fitness(player).defence : 1, ability2 = components.reduce((n, c) => n + c.effective * c.weight, 0) * defFactor, roll3 = randomFor("\u6267\u884C\u53D1\u6325:" + type + ":" + nameOf(player), e), variation = (roll3 - 0.5) * BALANCE.main.contest.variation + (roll3 < BALANCE.main.contest.badRollChance ? -BALANCE.main.contest.badRollCost : 0), context = 0;
+    let components = Object.entries(w).map(([key13, weight]) => ({ key: key13, rating: player[key13], effective: skill2(player, key13), weight })), defFactor = player.num !== 0 && (attackingSide === 0 || attackingSide === 1) && !attacker && ["TACKLE", "PASS", "CLAIM", "SAVE", "SHOT_BLOCK", "HEADER", "VOLLEY"].includes(type) ? fitness(player).defence : 1, aceMult = 1;
+    if (type === "TACKLE" && !attacker) {
+      let aceT = aceDefenseBonus(player, "tackle");
+      aceT && (aceMult = aceT.scoreMultiplier, e && (e.aceTrigger ??= { id: aceT.id, name: aceT.name, side: player.side, num: player.num, player: nameOf(player) }));
+    } else if (type === "HEADER") {
+      let aceH = aceDefenseBonus(player, "aerial");
+      aceH && (aceMult = aceH.scoreMultiplier, e && (e.aceTrigger ??= { id: aceH.id, name: aceH.name, side: player.side, num: player.num, player: nameOf(player) }));
+    }
+    let ability2 = components.reduce((n, c) => n + c.effective * c.weight, 0) * defFactor * aceMult, roll3 = randomFor("\u6267\u884C\u53D1\u6325:" + type + ":" + nameOf(player), e), variation = (roll3 - 0.5) * BALANCE.main.contest.variation + (roll3 < BALANCE.main.contest.badRollChance ? -BALANCE.main.contest.badRollCost : 0), context = 0;
     if (player.num === 0 && e?.trace.quality) {
       let q = e.trace.quality.find((x) => x.kind === (e.type === "shoot" ? "shot" : "pass"));
       q && (context = -q.difficulty * 100);
@@ -18652,8 +18833,14 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     let prefs = v419Prefs(p4), key13 = ["PRESS", "DOUBLE_PRESS", "SECOND_BALL"].includes(kind) ? "press" : ["SUPPORT", "RECEIVE"].includes(kind) ? "support" : kind === "FORWARD_RUN" ? "forwardRun" : "cover", distance7 = dist(playerPoint(p4), target), coach = v446Response(p4, e).order === "attack" && ["PRESS", "BLOCK", "COVER"].includes(kind) ? v446Response(p4, e).strength : 0;
     return -distance7 + Math2.log(preferenceMultiplier(clamp42(prefs[key13] + coach, -2, 2), DECISION_CONFIG2)) * 8 + need + randomFor("\u54CD\u5E94\u51E0\u4F55\u62BD\u9009:" + nameOf(p4) + ":" + kind, e) * 2;
   }
+  function designatedRestartTaker(restart) {
+    let key13 = { penalty: "penalty", direct_free: "freeKick", indirect_free: "freeKick", corner: "corner" }[restart?.kind];
+    if (!key13) return null;
+    let target = state.setPieceTakers?.[restart.side]?.[key13];
+    return target == null ? null : teams[restart.side].find((p4) => !isGoalkeeper(p4) && !p4.sentOff && (p4.entityId === target || p4.num === target)) || null;
+  }
   function v415RestartActionStage2(restart) {
-    let rules = v415Rules(), side = restart.side, available = teams[side].filter((p4) => !0), pool = available.length ? available : teams[side], outfield = pool.filter((p4) => !isGoalkeeper(p4)), restartPool = restart.kind === "goal_kick" ? pool : outfield.length ? outfield : teams[side].filter((p4) => !isGoalkeeper(p4)), key13 = restart.kind === "penalty" ? "shoot" : "pass", taker = restartPool.slice().sort((a, b2) => {
+    let rules = v415Rules(), side = restart.side, available = teams[side].filter((p4) => !0), pool = available.length ? available : teams[side], outfield = pool.filter((p4) => !isGoalkeeper(p4)), restartPool = restart.kind === "goal_kick" ? pool : outfield.length ? outfield : teams[side].filter((p4) => !isGoalkeeper(p4)), key13 = restart.kind === "penalty" ? "shoot" : "pass", assigned = designatedRestartTaker(restart), taker = assigned || restartPool.slice().sort((a, b2) => {
       if (restart.v434Taker) {
         if (v416PlayerId(a) === restart.v434Taker) return -1;
         if (v416PlayerId(b2) === restart.v434Taker) return 1;
@@ -19106,6 +19293,8 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
     return pool.at(-1);
   }
   function v434Taker(restart) {
+    let assigned = designatedRestartTaker(restart);
+    if (assigned) return assigned;
     let pool = teams[restart.side], out = pool.filter((p4) => !isGoalkeeper(p4));
     if (restart.kind === "goal_kick") return pool.find(isGoalkeeper) || pool[0];
     let key13 = restart.kind === "penalty" ? "shoot" : "pass", rows = (out.length ? out : pool).map((p4) => ({ p: p4, utility: v419Prefs(p4)[key13] * 4 - dist(playerPoint(p4), restart.point) * 0.2 }));
@@ -19540,7 +19729,9 @@ function createGame(platform = globalThis, { recordFactory = platform.createReco
   function v411ShotCalibrationStage2(e) {
     let point6 = e.result.aerial?.contactPoint || playerPoint(e.actor), opponents = v411Opponents(e.side), nearest = opponents.length ? Math2.min(...opponents.map((p4) => dist(p4, point6))) : 100, pressure = clamp42((2.5 - nearest) / 2.5, 0, 1), mode = e.result.aerial?.mode || "foot", keeper4 = teams[1 - e.side].find(isGoalkeeper), x = v438Execution(), ref = calibratedShot(point6, e.side, { shooting: 5, heading: 5, control: 5, awareness: 5, keeper: 5, pressure, mode });
     e.result.restart?.kind === "penalty" && (ref = { ...ref, mode: "penalty", onTarget: 0.9, goalGivenOnTarget: 0.76 / 0.9 });
-    let attack = upper(e.actor, mode === "header" ? "headerShot" : "shot"), kr = keeper4 ? rating2(keeper4, "keeper") : 5, base3 = shootingProfile({ attack, keeper: kr * EXECUTION_BALANCE.keeper, referenceOnTarget: ref.onTarget, referenceGivenTarget: ref.goalGivenOnTarget, onTargetPoints: x.shotOnTarget[e.side], keeperPoints: x.beatKeeper[e.side] }), shotSpecial = tryTriggerShotSpecial(e, { state, playerPoint, isGoalkeeper, randomFor, halftimeRound: HALFTIME_ROUND }), m = enhanceShot({ ...ref, ...base3, ratings: { technique: mode === "header" ? e.actor.heading : e.actor.shooting, control: e.actor.control, awareness: e.actor.awareness, keeper: kr }, executionTuning: { baseOnTarget: base3.diceModel.baseOnTarget, baseBeatKeeper: base3.diceModel.baseGivenTarget, onTargetPoints: x.shotOnTarget[e.side], beatKeeperPoints: x.beatKeeper[e.side] } }, shotSpecial || specialFinish(e, state));
+    let sDepth = e.side === 0 ? FIELD_L - point6.x : point6.x, inBox = inGridPenaltyArea(1 - e.side, point6), aceShot = aceShotBonus(e.actor, e, { depth: sDepth, inBox }), attack = upper(e.actor, mode === "header" ? "headerShot" : "shot") + (aceShot?.ceilingBonus || 0), kr = keeper4 ? rating2(keeper4, "keeper") : 5, onTargetPts = x.shotOnTarget[e.side] + (aceShot?.onTargetPoints || 0), beatKeeperPts = x.beatKeeper[e.side] + (aceShot?.beatKeeperPoints || 0), base3 = shootingProfile({ attack, keeper: kr * EXECUTION_BALANCE.keeper, referenceOnTarget: ref.onTarget, referenceGivenTarget: ref.goalGivenOnTarget, onTargetPoints: onTargetPts, keeperPoints: beatKeeperPts });
+    aceShot && (e.aceTrigger ??= { id: aceShot.id, name: aceShot.name, side: e.actor.side, num: e.actor.num, player: nameOf(e.actor) });
+    let shotSpecial = tryTriggerShotSpecial(e, { state, playerPoint, isGoalkeeper, randomFor, halftimeRound: HALFTIME_ROUND }), m = enhanceShot({ ...ref, ...base3, ratings: { technique: mode === "header" ? e.actor.heading : e.actor.shooting, control: e.actor.control, awareness: e.actor.awareness, keeper: kr }, executionTuning: { baseOnTarget: base3.diceModel.baseOnTarget, baseBeatKeeper: base3.diceModel.baseGivenTarget, onTargetPoints: onTargetPts, beatKeeperPoints: beatKeeperPts } }, shotSpecial || specialFinish(e, state));
     return m.diceModel = { ...base3.diceModel, aimThreshold: attack * (1 - m.onTarget), keeperUpper: inverseConditional(attack, attack * (1 - m.onTarget), m.goalGivenOnTarget), specialRewardApplied: !!m.specialReward }, m;
   }
   let v438ScoreBefore = contestScoreStage1;

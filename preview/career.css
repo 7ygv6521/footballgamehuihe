@@ -745,8 +745,29 @@ tr.zone-down{background:#2d151655}
 .crest-tier>div{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .promo-ceremony{border-color:#6bc974!important;border-top-color:var(--lime)!important}
 .releg-ceremony{border-color:#b85b52!important;border-top-color:#f0887b!important}
+/* V8.2: Ace Skills, Captain, Set-Piece Takers & Controlled Injuries */
+.duties-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px 10px;border-radius:10px;background:#0e231c;border:1px solid #26483c;margin-bottom:8px}
+.duties-strip label{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:11.5px;color:#b8d4c6}
+.duties-strip label span{font-weight:700;color:#e6f6ec}
+.duties-strip select{width:100%;min-width:0;font-size:12px;padding:4px 6px}
+.cap-tag{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;background:#e8ba42;color:#12231b;font-style:normal;font-weight:900;font-size:10px;margin-right:3px;vertical-align:1px;flex-shrink:0}
+.ace-chip{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:5px;font-size:10.5px;font-weight:700;background:#3a2b0d;border:1px solid #d49b2d;color:#ffd978;vertical-align:1px;white-space:nowrap}
+.ctx-b.ace{background:#3a2b0d;border:1px solid #d49b2d;color:#ffd978}
+.ctx-b.inj{background:#47161a;border:1px solid #e05a65;color:#ffd0d4}
+.ctx-b.risk-high{background:#471a14;border:1px solid #ef6c57;color:#ffc4ba}
+.ctx-b.risk-warn{background:#3a2e11;border:1px solid #cfa03b;color:#ffe4a0}
+.inj-pill{display:inline-block;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700;background:#47161a;border:1px solid #e05a65;color:#ffd0d4}
+.ace-banner{margin:8px 0;padding:8px 10px;border-radius:9px;background:linear-gradient(135deg,#2b2009,#1c1a10);border:1px solid #c9922a;display:flex;flex-direction:column;gap:2px}
+.ace-banner b{color:#ffd978;font-size:13px}
+.ace-banner small{color:#e6d7b0;font-size:11.5px;line-height:1.4}
+.inj-banner{margin:8px 0;padding:8px 10px;border-radius:9px;background:linear-gradient(135deg,#381317,#221013);border:1px solid #d65560;display:flex;flex-direction:column;gap:2px}
+.inj-banner b{color:#ffc7cc;font-size:13px}
+.inj-banner small{color:#ebb6bc;font-size:11.5px;line-height:1.4}
+.med-stat-line{margin:4px 0 6px;padding:5px 8px;border-radius:7px;background:#102920;border:1px solid #285142;font-size:12px;color:#cde7d9}
+.med-stat-line b{color:#c7f77c}
 @media(max-width:760px){
  .crests-30{grid-template-columns:1fr}
+ .duties-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 }
 
 

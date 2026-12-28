@@ -1745,8 +1745,8 @@ function observe2(game2, e, scored, tag, now) {
         if (err?.player === key(p4) && e.type === "shoot" && a.side === scored)
           err.dropped || change2(p4, "error", 0, Math.min(95, 40 + down[m]));
         else {
-          let { rise, drop } = response(m, first2, diff > 0), agitateExtra = p4.side === 0 && m <= 4 && (game2.state.coachLedger?.agitateRiskUntilRound || 0) >= clock2 ? 15 : 0;
-          change2(p4, "concede", rise, Math.min(95, drop + agitateExtra));
+          let { rise, drop } = response(m, first2, diff > 0), cap = game2.teams[p4.side]?.find((q) => q.isCaptain && !q.sentOff), capShield = cap ? Math.round(5 + Math.max(0, mental(cap) - 5) * 2) : 0, capRally = cap && first2 && mental(cap) >= 8 ? 3 : 0, agitateExtra = p4.side === 0 && m <= 4 && (game2.state.coachLedger?.agitateRiskUntilRound || 0) >= clock2 ? 15 : 0;
+          change2(p4, "concede", rise + capRally, Math.max(4, Math.min(95, drop - capShield + agitateExtra)));
         }
       else p4 === a ? good(p4, "scorer", p4.formTier === 1 ? 55 : 100) : key(p4) === feed?.passer && key(a) === feed?.receiver && p4.side === scored ? good(p4, "assist", 40) : change2(p4, "mate", 6, 0);
     }
@@ -5354,53 +5354,242 @@ function enhanceShot(model, reward) {
 var SPECIAL_MOVES_CATALOG = Object.freeze({
   S01: Object.freeze({
     id: "S01",
-    name: "\u7206\u708E\u91CD\u70AE",
-    badge: "\u5FC5\u6740\u5C04\u95E8",
+    aceSkill: "long_shot",
+    name: "\u8FDC\u5C04\u91CD\u70AE",
+    badge: "\u8FDC\u5C04\u91CD\u70AE",
     kind: "shot",
-    manga: !0,
-    eligibleNums: Object.freeze([7, 8, 9, 10, 11, 12, 13, 14]),
-    maxDepth: 36,
+    manga: !1,
+    minDepth: 16.5,
+    maxDepth: 39,
     minStamina: 25,
-    shotOnTargetPoints: 22,
-    beatKeeperPoints: 26,
-    shotBlockAttackMultiplier: 1.75,
-    color: "#ffb638",
-    glow: "#ff4b1f"
+    shotOnTargetPoints: 16,
+    beatKeeperPoints: 20,
+    shotBlockAttackMultiplier: 1.55,
+    color: "#f59e0b",
+    glow: "#ea580c"
   }),
   S09: Object.freeze({
     id: "S09",
-    name: "\u795E\u4E4B\u624B",
-    badge: "\u95E8\u5C06\u5FC5\u6740",
+    aceSkill: "miracle_save",
+    name: "\u95E8\u7EBF\u795E\u6251",
+    badge: "\u95E8\u7EBF\u795E\u6251",
     kind: "save",
-    manga: !0,
+    manga: !1,
     keeperOnly: !0,
-    minStamina: 25,
-    keeperSavePoints: 28,
-    catchBonus: 0.25,
-    color: "#5cf2ff",
-    glow: "#00a8ff"
+    minStamina: 20,
+    keeperSavePoints: 22,
+    catchBonus: 0.22,
+    color: "#38bdf8",
+    glow: "#0284c7"
   })
 }), SPECIAL_TRIGGER_POLICY = Object.freeze({
-  // 'preview-high': high trigger frequency for immediate visual/feel verification
-  // 'official': once per half per player, max 6 per match
-  mode: "preview-high",
+  // 'official': restrained realistic highlight cadence (max 1/half per player, max 6 per match)
+  mode: "official",
   preview: Object.freeze({
-    minRoundGap: 1,
-    maxPerMatch: 28,
-    shotProbability: 0.8,
+    minRoundGap: 2,
+    maxPerMatch: 10,
+    shotProbability: 0.65,
     saveVsSpecialProbability: 0.65,
-    saveVsDangerProbability: 0.48,
-    dangerThreshold: 0.2
+    saveVsDangerProbability: 0.42,
+    dangerThreshold: 0.24
   }),
   official: Object.freeze({
     perHalfPerPlayer: 1,
     maxPerMatch: 6,
-    shotProbability: 0.36,
-    saveVsSpecialProbability: 0.46,
-    saveVsDangerProbability: 0.22,
+    shotProbability: 0.56,
+    saveVsSpecialProbability: 0.62,
+    saveVsDangerProbability: 0.36,
     dangerThreshold: 0.28
   })
 });
+
+// src/game/ace-skills.js
+var ACE_SKILLS = Object.freeze({
+  long_shot: Object.freeze({
+    id: "long_shot",
+    name: "\u8FDC\u5C04\u91CD\u70AE",
+    short: "\u91CD\u70AE",
+    badge: "\u8FDC\u5C04\u91CD\u70AE",
+    groups: Object.freeze([2, 3]),
+    desc: "\u7981\u533A\u5916\u53CA\u5F27\u9876\u5C04\u95E8\u89E6\u53D1\u91CD\u70AE\u7EDD\u6D3B\uFF0C\u5927\u5E45\u5F3A\u5316\u5C04\u6B63\u3001\u7834\u95E8\u4E0E\u7A7F\u900F\u5C01\u5835\u529B\uFF08\u6EE110\u5C5E\u6027\u4F9D\u7136\u751F\u6548\uFF09",
+    color: "#f59e0b",
+    glow: "#ea580c"
+  }),
+  poacher: Object.freeze({
+    id: "poacher",
+    name: "\u7981\u533A\u55C5\u89C9",
+    short: "\u55C5\u89C9",
+    badge: "\u7981\u533A\u55C5\u89C9",
+    groups: Object.freeze([3]),
+    desc: "\u7981\u533A\u5185\u62A2\u70B9\u4E0E\u8FD1\u8DDD\u79BB\u7EC8\u7ED3\u51B7\u9759\u5EA6\u5F3A\u5316\uFF0C\u7834\u95E8\u8F6C\u5316\u4E0E\u5C04\u6B63\u7A33\u5B9A\u7A81\u7834\u4E0A\u9650",
+    color: "#ef4444",
+    glow: "#dc2626"
+  }),
+  through_pass: Object.freeze({
+    id: "through_pass",
+    name: "\u624B\u672F\u5200\u76F4\u585E",
+    short: "\u76F4\u585E",
+    badge: "\u624B\u672F\u5200\u76F4\u585E",
+    groups: Object.freeze([2, 3]),
+    desc: "\u5411\u524D\u7A7F\u900F\u4E0E\u5173\u952E\u76F4\u585E\u663E\u8457\u538B\u4F4E\u88AB\u65AD\u98CE\u9669\u3001\u63D0\u5347\u7A7F\u900F\u4F20\u7403\u8D28\u91CF",
+    color: "#06b6d4",
+    glow: "#0891b2"
+  }),
+  whipped_cross: Object.freeze({
+    id: "whipped_cross",
+    name: "\u5706\u6708\u5F2F\u5200",
+    short: "\u5F2F\u5200",
+    badge: "\u5706\u6708\u5F2F\u5200",
+    groups: Object.freeze([1, 2, 3]),
+    desc: "\u8FB9\u8DEF\u4F20\u4E2D\u3001\u5012\u4E09\u89D2\u4E0E\u5927\u8303\u56F4\u957F\u4F20\u8F6C\u79FB\u843D\u70B9\u7CBE\u51C6\uFF0C\u6781\u5927\u5F3A\u5316\u8FB9\u8DEF\u8D77\u7403\u5A01\u80C1",
+    color: "#3b82f6",
+    glow: "#2563eb"
+  }),
+  aerial_king: Object.freeze({
+    id: "aerial_king",
+    name: "\u5236\u7A7A\u9738\u4E3B",
+    short: "\u5236\u7A7A",
+    badge: "\u5236\u7A7A\u9738\u4E3B",
+    groups: Object.freeze([1, 3]),
+    desc: "\u5934\u7403\u4E89\u9876\u3001\u9AD8\u7A7A\u89E3\u56F4\u4E0E\u89D2\u7403\u5934\u69CC\u653B\u95E8\u5168\u9762\u5F3A\u5316",
+    color: "#8b5cf6",
+    glow: "#7c3aed"
+  }),
+  iron_wall: Object.freeze({
+    id: "iron_wall",
+    name: "\u94C1\u95F8\u62E6\u622A",
+    short: "\u94C1\u95F8",
+    badge: "\u94C1\u95F8\u62E6\u622A",
+    groups: Object.freeze([1, 2]),
+    desc: "\u62A2\u65AD\u3001\u7981\u533A\u5C01\u5835\u4E0E\u4F20\u7403\u62E6\u622A\u5BF9\u6297\u5224\u5B9A\u5168\u9762\u5F3A\u5316",
+    color: "#10b981",
+    glow: "#059669"
+  }),
+  miracle_save: Object.freeze({
+    id: "miracle_save",
+    name: "\u95E8\u7EBF\u795E\u6251",
+    short: "\u795E\u6251",
+    badge: "\u95E8\u7EBF\u795E\u6251",
+    groups: Object.freeze([0]),
+    desc: "\u9762\u5BF9\u9AD8\u5371\u5C04\u95E8\u6216\u8FDC\u5C04\u91CD\u70AE\u89E6\u53D1\u95E8\u7EBF\u795E\u6251\uFF0C\u6251\u6551\u4E0E\u62B1\u7A33\u7387\u663E\u8457\u8DC3\u5347",
+    color: "#38bdf8",
+    glow: "#0284c7"
+  }),
+  set_piece: Object.freeze({
+    id: "set_piece",
+    name: "\u5B9A\u4F4D\u7403\u5927\u5E08",
+    short: "\u5B9A\u4F4D\u7403",
+    badge: "\u5B9A\u4F4D\u7403\u5927\u5E08",
+    groups: Object.freeze([1, 2, 3]),
+    desc: "\u4E3B\u7F5A\u70B9\u7403\u3001\u4EFB\u610F\u7403\u4E0E\u89D2\u7403\u65F6\u5927\u5E45\u63D0\u5347\u7CBE\u51C6\u5EA6\u4E0E\u76F4\u63A5\u7834\u95E8\u5A01\u80C1",
+    color: "#eab308",
+    glow: "#ca8a04"
+  })
+}), ACE_SKILL_IDS = Object.freeze(Object.keys(ACE_SKILLS));
+function isValidAceSkill(id6) {
+  return typeof id6 == "string" && Object.prototype.hasOwnProperty.call(ACE_SKILLS, id6);
+}
+function aceSkillMeta(id6) {
+  return isValidAceSkill(id6) ? ACE_SKILLS[id6] : null;
+}
+function posGroupOf(p4) {
+  let pos2 = String(p4?.primaryPos || p4?.role || "");
+  return /门将/.test(pos2) ? 0 : /卫/.test(pos2) ? 1 : /锋/.test(pos2) ? 3 : 2;
+}
+function attrOf(p4, idx, key14) {
+  return Array.isArray(p4?.attributes) && Number.isFinite(p4.attributes[idx]) ? Number(p4.attributes[idx]) : key14 && Number.isFinite(p4?.[key14]) ? Number(p4[key14]) : 5;
+}
+function migrateLegacySpecial(p4) {
+  if (!p4) return null;
+  if (isValidAceSkill(p4.aceSkill)) return p4.aceSkill;
+  let sp = p4.special;
+  if (sp == null) return null;
+  let g = posGroupOf(p4), pos2 = String(p4.primaryPos || ""), isWing = /边|翼/.test(pos2);
+  return sp === 11 || g === 0 ? "miracle_save" : sp === 10 ? "aerial_king" : sp === 7 || sp === 8 ? "iron_wall" : sp === 6 ? g === 3 && attrOf(p4, 6, "shooting") >= 7 ? "poacher" : "long_shot" : sp === 3 ? isWing ? "whipped_cross" : "through_pass" : sp === 5 ? isWing || g === 1 ? "whipped_cross" : g === 3 ? "long_shot" : "through_pass" : sp === 4 ? attrOf(p4, 3, "passing") >= 7 && g >= 1 ? "set_piece" : g === 3 ? "poacher" : g === 1 ? "iron_wall" : "through_pass" : null;
+}
+function playerAceSkill(p4) {
+  return p4 ? isValidAceSkill(p4.aceSkill) ? p4.aceSkill : migrateLegacySpecial(p4) : null;
+}
+function pickAceSkillForPlayer(p4, rng = () => 0.5) {
+  if (!p4) return null;
+  let g = posGroupOf(p4);
+  if (g === 0) return "miracle_save";
+  let pos2 = String(p4.primaryPos || ""), isWing = /边|翼/.test(pos2), isCb = /中卫/.test(pos2), isDm = /后腰/.test(pos2), pass2 = attrOf(p4, 3, "passing"), drib = attrOf(p4, 5, "dribbling"), shot = attrOf(p4, 6, "shooting"), tack = attrOf(p4, 7, "pressing"), phys = attrOf(p4, 8, "strength"), head2 = attrOf(p4, 10, "heading"), xWidth = Number(p4.preferences?.xWidth) || 0, xRisk = Number(p4.preferences?.xRisk) || 0, xFinish = Number(p4.preferences?.xFinish) || 0, candidates2 = [];
+  g === 1 ? (candidates2.push(["iron_wall", tack * 1.4 + phys * 0.6 + (isCb ? 2 : 0)]), (isCb || head2 >= 7) && candidates2.push(["aerial_king", head2 * 1.5 + phys * 0.5 + (isCb ? 1.5 : 0)]), (isWing || xWidth > 0) && candidates2.push(["whipped_cross", pass2 * 1.1 + drib * 0.8 + (isWing ? 3.5 : 0)]), pass2 >= 7 && candidates2.push(["set_piece", pass2 * 1.15 + shot * 0.4])) : g === 2 ? (candidates2.push(["through_pass", pass2 * 1.35 + (xRisk > 0 ? 1.8 : 0) + (isDm ? -1 : 1)]), candidates2.push(["iron_wall", tack * 1.3 + phys * 0.5 + (isDm ? 3.5 : -1)]), (isWing || xWidth > 0) && candidates2.push(["whipped_cross", pass2 * 1.1 + drib * 0.8 + (isWing ? 3.2 : 0)]), shot >= 6 && candidates2.push(["long_shot", shot * 1.25 + (xFinish > 0 ? 1.5 : 0)]), pass2 >= 6 && shot >= 6 && candidates2.push(["set_piece", (pass2 + shot) * 0.72 + 1.2])) : (candidates2.push(["poacher", shot * 1.35 + attrOf(p4, 4, "control") * 0.5 + (isWing ? -1.5 : 1.5)]), candidates2.push(["long_shot", shot * 1.25 + (xFinish > 0 ? 1.4 : 0) + (isWing ? 1 : 0)]), head2 >= 7 && !isWing && candidates2.push(["aerial_king", head2 * 1.45 + phys * 0.5]), (isWing || xWidth > 0) && candidates2.push(["whipped_cross", pass2 * 1.1 + drib * 0.9 + (isWing ? 3 : 0)]), pass2 >= 7 && candidates2.push(["through_pass", pass2 * 1.15 + drib * 0.5]), pass2 >= 6 && shot >= 7 && candidates2.push(["set_piece", (pass2 + shot) * 0.7])), candidates2.sort((a, b2) => b2[1] - a[1]);
+  let top2 = candidates2.slice(0, Math.min(3, candidates2.length)), r = rng();
+  return top2.length === 1 || r < 0.56 ? top2[0][0] : top2.length === 2 || r < 0.84 ? top2[1][0] : top2[2][0];
+}
+function aceShotBonus(actor, event16, { depth: depth4 = 20, inBox = !1 } = {}) {
+  let ace = playerAceSkill(actor);
+  if (!ace) return null;
+  let restartKind = event16?.result?.restart?.kind || null, isHeader = event16?.result?.aerial?.mode === "header";
+  return ace === "set_piece" && (restartKind === "penalty" || restartKind === "direct_free") ? {
+    id: ace,
+    name: ACE_SKILLS[ace].name,
+    ceilingBonus: 1.5,
+    onTargetPoints: restartKind === "penalty" ? 8 : 14,
+    beatKeeperPoints: restartKind === "penalty" ? 12 : 16
+  } : ace === "aerial_king" && isHeader ? {
+    id: ace,
+    name: ACE_SKILLS[ace].name,
+    ceilingBonus: 1.6,
+    onTargetPoints: 9,
+    beatKeeperPoints: 11
+  } : ace === "poacher" && inBox && !restartKind ? {
+    id: ace,
+    name: ACE_SKILLS[ace].name,
+    ceilingBonus: 1.25,
+    onTargetPoints: 6,
+    beatKeeperPoints: 9
+  } : ace === "long_shot" && !inBox && !isHeader && !restartKind && depth4 > 16.5 && depth4 <= 39 ? {
+    id: ace,
+    name: ACE_SKILLS[ace].name,
+    ceilingBonus: 0.95,
+    onTargetPoints: 5,
+    beatKeeperPoints: 6
+  } : null;
+}
+function acePassBonus(actor, event16) {
+  let ace = playerAceSkill(actor);
+  if (!ace || !event16 || event16.type !== "pass") return null;
+  let restartKind = event16.result?.restart?.kind || null;
+  if (ace === "set_piece" && (restartKind === "corner" || restartKind === "direct_free" || restartKind === "indirect_free"))
+    return { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.8 };
+  let intent = event16.tacticalIntent || event16.result?.tacticalIntent || "", startY = event16.start?.y ?? 40.18, wide2 = Math.abs(startY - 40.18) > 19, loft = !!(event16.result?.loft || event16.loft);
+  if (ace === "whipped_cross" && (intent === "cross" || intent === "cutback" || wide2 && loft || restartKind === "corner"))
+    return { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.55 };
+  let mode = event16.result?.mode || event16.mode || "", dir9 = event16.side === 0 ? 1 : -1, progress = event16.target && event16.start ? (event16.target.x - event16.start.x) * dir9 : 0;
+  return ace === "through_pass" && !restartKind && (mode === "space" || progress >= 9) ? { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.45 } : null;
+}
+function aceDefenseBonus(player, kind) {
+  let ace = playerAceSkill(player);
+  return ace ? ace === "iron_wall" && (kind === "block" || kind === "intercept" || kind === "tackle") ? { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.35, scoreMultiplier: 1.12 } : ace === "aerial_king" && kind === "aerial" ? { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 1.55, scoreMultiplier: 1.16 } : ace === "miracle_save" && (kind === "keeper" || kind === "keeperIntercept") ? { id: ace, name: ACE_SKILLS[ace].name, ceilingBonus: 0.85, scoreMultiplier: 1.07 } : null : null;
+}
+function autoPickDuty(people2, starterIds, kind, season = 1) {
+  let candidates2 = (starterIds || []).map((uid) => people2?.[uid]).filter((p4) => p4 && p4.job === "player"), outfield = candidates2.filter((p4) => posGroupOf(p4) !== 0), pool = kind === "captain" ? candidates2 : outfield.length ? outfield : candidates2;
+  if (!pool.length) return null;
+  let scoreOf = (p4) => {
+    let a = p4.attributes || [], pass2 = a[3] || 5, ctrl = a[4] || 5, shot = a[6] || 5, mental2 = a[9] || 5, ace = playerAceSkill(p4);
+    if (kind === "penalty")
+      return shot * 3 + mental2 * 1.4 + ctrl * 0.8 + (ace === "set_piece" ? 14 : ace === "poacher" ? 5 : ace === "long_shot" ? 3 : 0);
+    if (kind === "freeKick")
+      return pass2 * 2.1 + shot * 2.1 + ctrl * 0.9 + (ace === "set_piece" ? 16 : ace === "long_shot" ? 5 : ace === "whipped_cross" ? 4 : 0);
+    if (kind === "corner")
+      return pass2 * 2.8 + ctrl * 1 + (ace === "set_piece" ? 15 : ace === "whipped_cross" ? 10 : ace === "through_pass" ? 3 : 0);
+    let birthYear = Number(String(p4.born || "2000").slice(0, 4)) || 2e3, pAge = 2025 + season - birthYear, obey = Number(p4.preferences?.xObey) || 0;
+    return mental2 * 3.2 + obey * 2.4 + Math.min(10, Math.max(0, pAge - 21)) * 0.9 + a.reduce((x, y) => x + y, 0) / 12 * 1.4;
+  };
+  return pool.slice().sort((a, b2) => scoreOf(b2) - scoreOf(a) || String(a.id).localeCompare(String(b2.id)))[0]?.id || null;
+}
+function resolveClubDuties(s, clubId, starterIds, preferred = null) {
+  let t = s.world.clubs[clubId], src = preferred || (clubId === s.club ? s.plan?.duties : t?.duties) || {}, people2 = s.world.people, outfieldIds = (starterIds || []).filter((uid) => people2[uid] && posGroupOf(people2[uid]) !== 0), validOut = (uid) => uid && outfieldIds.includes(uid), validAny = (uid) => uid && (starterIds || []).includes(uid);
+  return {
+    penalty: validOut(src.penalty) ? src.penalty : autoPickDuty(people2, starterIds, "penalty", s.season),
+    freeKick: validOut(src.freeKick) ? src.freeKick : autoPickDuty(people2, starterIds, "freeKick", s.season),
+    corner: validOut(src.corner) ? src.corner : autoPickDuty(people2, starterIds, "corner", s.season),
+    captain: validAny(src.captain) ? src.captain : autoPickDuty(people2, starterIds, "captain", s.season)
+  };
+}
 
 // src/game/special-moves.js
 function ensureRuntime(state) {
@@ -5448,14 +5637,15 @@ function tryTriggerShotSpecial(event16, { state, playerPoint, isGoalkeeper, rand
   let actor = event16.actor;
   if (!actor || isGoalkeeper(actor) || event16.result?.restart?.kind === "penalty" || event16.result?.aerial?.mode === "header") return null;
   let spec = SPECIAL_MOVES_CATALOG.S01;
-  if (!spec.eligibleNums.includes(actor.num) || (actor.currentStamina ?? 100) < spec.minStamina) return null;
+  if (playerAceSkill(actor) !== spec.aceSkill || (actor.currentStamina ?? 100) < spec.minStamina) return null;
   let pt2 = event16.result?.aerial?.contactPoint || event16.start || playerPoint(actor), depth4 = event16.side === 0 ? PITCH.width - pt2.x : pt2.x;
-  if (depth4 > spec.maxDepth || depth4 <= 0 || !canPlayerTrigger(state, actor, halftimeRound)) return null;
-  let policy = activePolicy(state), roll3 = randomFor(`\u5FC5\u6740\u5C04\u95E8\u89E6\u53D1:${actor.side}-${actor.num}`, event16);
+  if (depth4 < (spec.minDepth || 0) || depth4 > spec.maxDepth || depth4 <= 0 || !canPlayerTrigger(state, actor, halftimeRound)) return null;
+  let policy = activePolicy(state), roll3 = randomFor(`\u738B\u724C\u91CD\u70AE\u89E6\u53D1:${actor.side}-${actor.num}`, event16);
   if (roll3 >= policy.shotProbability) return null;
   recordPlayerTrigger(state, actor, spec.id, halftimeRound);
   let entry = {
     id: spec.id,
+    aceSkill: spec.aceSkill,
     name: spec.name,
     badge: spec.badge,
     kind: "shot",
@@ -5472,7 +5662,7 @@ function tryTriggerShotSpecial(event16, { state, playerPoint, isGoalkeeper, rand
     triggerRoll: Number(roll3.toFixed(4)),
     succeeded: null
   };
-  event16.specialMoves ??= [], event16.specialMoves.push(entry), event16.trace.specialMoves ??= [], event16.trace.specialMoves.push(entry);
+  event16.specialMoves ??= [], event16.specialMoves.push(entry), event16.trace.specialMoves ??= [], event16.trace.specialMoves.push(entry), event16.aceTrigger = { id: spec.aceSkill, name: spec.name, side: actor.side, num: actor.num, player: actor.displayName || "" };
   let reward = {
     source: spec.id,
     sourceEvent: state.actionHistory.length + 1,
@@ -5490,14 +5680,15 @@ function tryTriggerSaveSpecial(event16, keeper4, { state, isGoalkeeper, randomFo
   let existing = (event16.specialMoves || []).find((m) => m.kind === "save");
   if (existing) return existing;
   let spec = SPECIAL_MOVES_CATALOG.S09;
-  if ((keeper4.currentStamina ?? 100) < spec.minStamina || !canPlayerTrigger(state, keeper4, halftimeRound)) return null;
+  if (playerAceSkill(keeper4) !== spec.aceSkill || (keeper4.currentStamina ?? 100) < spec.minStamina || !canPlayerTrigger(state, keeper4, halftimeRound)) return null;
   let policy = activePolicy(state), shotSpecial = (event16.specialMoves || []).find((m) => m.kind === "shot"), danger = event16.result?.positionShotModel?.goalGivenOnTarget ?? 0;
   if (!shotSpecial && danger < policy.dangerThreshold) return null;
-  let threshold = shotSpecial ? policy.saveVsSpecialProbability : policy.saveVsDangerProbability, roll3 = randomFor(`\u95E8\u5C06\u5FC5\u6740\u89E6\u53D1:${keeper4.side}-${keeper4.num}`, event16);
+  let threshold = shotSpecial ? policy.saveVsSpecialProbability : policy.saveVsDangerProbability, roll3 = randomFor(`\u95E8\u7EBF\u795E\u6251\u89E6\u53D1:${keeper4.side}-${keeper4.num}`, event16);
   if (roll3 >= threshold) return null;
   recordPlayerTrigger(state, keeper4, spec.id, halftimeRound);
   let entry = {
     id: spec.id,
+    aceSkill: spec.aceSkill,
     name: spec.name,
     badge: spec.badge,
     kind: "save",
@@ -9776,7 +9967,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v8.0", recordFormat: 54, directory: "game-v8-0-career", previousDirectory: "game-v6-9-promises", preview: !1 });
+var RELEASE = Object.freeze({ gameVersion: "v8.1", recordFormat: 55, directory: "game-v8-1-pyramid", previousDirectory: "game-v8-0-career", preview: !1 });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {
@@ -12596,7 +12787,9 @@ function detectCausalCallout(game2, event16, scoredSide, getResponse) {
   }
   if (!subject) return null;
   let pName2 = `${subject.num}\u53F7${subject.displayName || ""}`, subAt = ledger.subbedInRounds?.[subject.num], mot = ledger.motivatedNums?.[subject.num], ctx = subject.careerContext || {}, resp = typeof getResponse == "function" ? getResponse(subject, event16) : null, lane2 = s.focusLane?.[0] || "balanced", order = s.coachOrders?.[0] || "possession", actionPoint = event16.target || event16.start || { x: subject.x || 58, y: subject.y || 40 }, targetLane = relativeLane(actionPoint, 0), tag = "", verb = kind === "goal" ? "\u7834\u95E8\u5F97\u5206" : kind === "shot" ? "\u5236\u9020\u9669\u60C5\u5C04\u95E8" : kind === "dribble" ? "\u6301\u7403\u7A81\u7834\u8FC7\u4EBA" : kind === "tackle" ? "\u51F6\u72E0\u4E0A\u62A2\u593A\u56DE\u7403\u6743" : "\u5173\u952E\u62E6\u622A\u65AD\u7403";
-  if (subAt != null && now >= subAt)
+  if (event16.aceTrigger && event16.aceTrigger.side === 0 && (event16.aceTrigger.num === subject.num || kind === "goal"))
+    tag = event16.aceTrigger.name;
+  else if (subAt != null && now >= subAt)
     tag = "\u66FF\u8865\u5947\u5175";
   else if (mot && mot.delta > 0 && now - mot.round <= 32)
     tag = "\u4E3B\u5E05\u70B9\u5C06";
@@ -15955,11 +16148,20 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     let diceEvent = state.event;
     if (["SHOT_BLOCK", "SAVE"].includes(type) && diceEvent?.type === "shoot" && diceEvent.result.positionShotModel?.diceModel) {
       let projectile = player.num === 0, actual = projectile ? diceEvent.actor : player, kind = projectile ? "shot" : isGoalkeeper(player) ? "keeper" : "block", effectiveBeatKeeper = diceEvent.result.positionShotModel.goalGivenOnTarget, ceiling = projectile ? upper(actual, diceEvent.result.aerial?.mode === "header" ? "headerShot" : "shot") : kind === "keeper" ? diceEvent.result.positionShotModel.diceModel.keeperUpper : upper(actual, "block") * (v46CellEqual(v434ReactionRoot(diceEvent, actual, v45BallTime(diceEvent, point6)), point6) ? CALIBRATION.block.sameCell : EXECUTION_BALANCE.adjacentBlock);
+      if (projectile) {
+        let spt = diceEvent.result.aerial?.contactPoint || diceEvent.start || playerPoint(actual), sDepth = diceEvent.side === 0 ? FIELD_L - spt.x : spt.x, aceShot = aceShotBonus(actual, diceEvent, { depth: sDepth, inBox: inGridPenaltyArea(1 - diceEvent.side, spt) });
+        aceShot && (ceiling += aceShot.ceilingBonus, diceEvent.aceTrigger ??= { id: aceShot.id, name: aceShot.name, side: actual.side, num: actual.num, player: nameOf(actual) });
+      } else if (kind === "block") {
+        let aceDef = aceDefenseBonus(actual, "block");
+        aceDef && (ceiling += aceDef.ceilingBonus, diceEvent.aceTrigger ??= { id: aceDef.id, name: aceDef.name, side: actual.side, num: actual.num, player: nameOf(actual) });
+      }
       if (kind === "keeper") {
+        let aceGk = aceDefenseBonus(actual, "keeper");
+        aceGk && (ceiling += aceGk.ceilingBonus);
         let saveSpecial = tryTriggerSaveSpecial(diceEvent, actual, { state, isGoalkeeper, randomFor, halftimeRound: HALFTIME_ROUND });
         if (saveSpecial) {
           let m = diceEvent.result.positionShotModel;
-          effectiveBeatKeeper = clamp46(m.goalGivenOnTarget - saveSpecial.keeperSavePoints / 100, 0.06, 0.92), ceiling = inverseConditional(m.diceModel.attack, m.diceModel.aimThreshold, effectiveBeatKeeper), m.keeperSpecialSave = { id: saveSpecial.id, name: saveSpecial.name, beforeBeatKeeper: m.goalGivenOnTarget, afterBeatKeeper: effectiveBeatKeeper, keeperUpper: ceiling };
+          effectiveBeatKeeper = clamp46(m.goalGivenOnTarget - saveSpecial.keeperSavePoints / 100, 0.06, 0.92), ceiling = inverseConditional(m.diceModel.attack, m.diceModel.aimThreshold, effectiveBeatKeeper), m.keeperSpecialSave = { id: saveSpecial.id, name: saveSpecial.name, beforeBeatKeeper: m.goalGivenOnTarget, afterBeatKeeper: effectiveBeatKeeper, keeperUpper: ceiling }, diceEvent.aceTrigger = { id: "miracle_save", name: saveSpecial.name, side: actual.side, num: actual.num, player: nameOf(actual) };
         }
       }
       let die = once(diceEvent, kind + ":" + actual.side + "-" + actual.num, Math2.max(1e-9, ceiling), randomFor, { kind, player: nameOf(actual), geometryFactor: kind === "block" ? ceiling / upper(actual, "block") : 1 }), p4 = effectiveBeatKeeper, score2 = kind === "keeper" && p4 >= 1 ? -1 : kind === "keeper" && p4 <= 0 ? 1e12 : die.score;
@@ -15968,13 +16170,29 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     if (type === "PASS" && diceEvent?.type === "pass") {
       let projectile = player.num === 0, actual = projectile ? diceEvent.actor : player, kind = projectile ? "pass" : player.side !== diceEvent.side ? "intercept" : null;
       if (kind) {
-        let q = diceEvent.trace.quality?.find((q2) => q2.kind === "pass"), die = once(diceEvent, kind + ":" + actual.side + "-" + actual.num, upper(actual, kind === "intercept" && isGoalkeeper(actual) ? "keeperIntercept" : kind, 1), randomFor, { kind, player: nameOf(actual), rating: rating2(actual, kind === "intercept" && isGoalkeeper(actual) ? "keeperIntercept" : kind) }), multiplier = projectile ? EXECUTION_BALANCE.passContest : 1, score2 = die.score * multiplier;
+        let q = diceEvent.trace.quality?.find((q2) => q2.kind === "pass"), factor = 1, rk = kind === "intercept" && isGoalkeeper(actual) ? "keeperIntercept" : kind, upper2 = upper(actual, rk, factor);
+        if (kind === "pass") {
+          let aceP = acePassBonus(actual, diceEvent);
+          aceP && (upper2 += aceP.ceilingBonus, diceEvent.aceTrigger ??= { id: aceP.id, name: aceP.name, side: actual.side, num: actual.num, player: nameOf(actual) });
+        } else if (kind === "intercept") {
+          let aceI = aceDefenseBonus(actual, rk);
+          aceI && (upper2 += aceI.ceilingBonus, diceEvent.aceTrigger ??= { id: aceI.id, name: aceI.name, side: actual.side, num: actual.num, player: nameOf(actual) });
+        }
+        let die = once(diceEvent, kind + ":" + actual.side + "-" + actual.num, upper2, randomFor, { kind, player: nameOf(actual), rating: rating2(actual, rk) }), multiplier = projectile ? EXECUTION_BALANCE.passContest : 1, score2 = die.score * multiplier;
         return diceEvent.trace.abilityContests ??= [], diceEvent.trace.abilityContests.push({ type, player: nameOf(player), ability: die.upper, roll: die.u, score: score2, rawScore: die.score, multiplier, model: "one-execution-die", cachedKey: die.key }), score2;
       }
     }
     let attacker = player.side === attackingSide, e = state.event, w;
     type === "TACKLE" ? w = attacker ? BALANCE.main.contest.weights.tackleAttack : BALANCE.main.contest.weights.tackleDefence : type === "HEADER" ? w = BALANCE.main.contest.weights.header : type === "VOLLEY" ? w = BALANCE.main.contest.weights.volley : type === "PASS" ? w = player.num === 0 ? BALANCE.main.contest.weights.passer : attacker ? BALANCE.main.contest.weights.receiver : isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperPass : BALANCE.main.contest.weights.intercept : type === "SAVE" ? w = isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperSave : e?.result.aerial?.mode === "header" ? BALANCE.main.contest.weights.headerShot : BALANCE.main.contest.weights.footShot : type === "SHOT_BLOCK" ? w = attacker ? e?.result.aerial?.mode === "header" ? BALANCE.main.contest.weights.headerShot : BALANCE.main.contest.weights.footShot : BALANCE.main.contest.weights.block : type === "LOOSE" && isGoalkeeper(player) ? w = BALANCE.main.contest.weights.keeperLoose : type === "CLAIM" ? w = isGoalkeeper(player) ? BALANCE.main.contest.weights.keeperClaim : BALANCE.main.contest.weights.claim : w = BALANCE.main.contest.weights.loose;
-    let components = Object.entries(w).map(([key14, weight]) => ({ key: key14, rating: player[key14], effective: skill2(player, key14), weight })), defFactor = player.num !== 0 && (attackingSide === 0 || attackingSide === 1) && !attacker && ["TACKLE", "PASS", "CLAIM", "SAVE", "SHOT_BLOCK", "HEADER", "VOLLEY"].includes(type) ? fitness(player).defence : 1, ability2 = components.reduce((n, c) => n + c.effective * c.weight, 0) * defFactor, roll3 = randomFor("\u6267\u884C\u53D1\u6325:" + type + ":" + nameOf(player), e), variation = (roll3 - 0.5) * BALANCE.main.contest.variation + (roll3 < BALANCE.main.contest.badRollChance ? -BALANCE.main.contest.badRollCost : 0), context = 0;
+    let components = Object.entries(w).map(([key14, weight]) => ({ key: key14, rating: player[key14], effective: skill2(player, key14), weight })), defFactor = player.num !== 0 && (attackingSide === 0 || attackingSide === 1) && !attacker && ["TACKLE", "PASS", "CLAIM", "SAVE", "SHOT_BLOCK", "HEADER", "VOLLEY"].includes(type) ? fitness(player).defence : 1, aceMult = 1;
+    if (type === "TACKLE" && !attacker) {
+      let aceT = aceDefenseBonus(player, "tackle");
+      aceT && (aceMult = aceT.scoreMultiplier, e && (e.aceTrigger ??= { id: aceT.id, name: aceT.name, side: player.side, num: player.num, player: nameOf(player) }));
+    } else if (type === "HEADER") {
+      let aceH = aceDefenseBonus(player, "aerial");
+      aceH && (aceMult = aceH.scoreMultiplier, e && (e.aceTrigger ??= { id: aceH.id, name: aceH.name, side: player.side, num: player.num, player: nameOf(player) }));
+    }
+    let ability2 = components.reduce((n, c) => n + c.effective * c.weight, 0) * defFactor * aceMult, roll3 = randomFor("\u6267\u884C\u53D1\u6325:" + type + ":" + nameOf(player), e), variation = (roll3 - 0.5) * BALANCE.main.contest.variation + (roll3 < BALANCE.main.contest.badRollChance ? -BALANCE.main.contest.badRollCost : 0), context = 0;
     if (player.num === 0 && e?.trace.quality) {
       let q = e.trace.quality.find((x) => x.kind === (e.type === "shoot" ? "shot" : "pass"));
       q && (context = -q.difficulty * 100);
@@ -18897,8 +19115,14 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     let prefs = v419Prefs(p4), key14 = ["PRESS", "DOUBLE_PRESS", "SECOND_BALL"].includes(kind) ? "press" : ["SUPPORT", "RECEIVE"].includes(kind) ? "support" : kind === "FORWARD_RUN" ? "forwardRun" : "cover", distance7 = dist(playerPoint(p4), target2), coach = v446Response(p4, e).order === "attack" && ["PRESS", "BLOCK", "COVER"].includes(kind) ? v446Response(p4, e).strength : 0;
     return -distance7 + Math2.log(preferenceMultiplier(clamp46(prefs[key14] + coach, -2, 2), DECISION_CONFIG2)) * 8 + need + randomFor("\u54CD\u5E94\u51E0\u4F55\u62BD\u9009:" + nameOf(p4) + ":" + kind, e) * 2;
   }
+  function designatedRestartTaker(restart) {
+    let key14 = { penalty: "penalty", direct_free: "freeKick", indirect_free: "freeKick", corner: "corner" }[restart?.kind];
+    if (!key14) return null;
+    let target2 = state.setPieceTakers?.[restart.side]?.[key14];
+    return target2 == null ? null : teams[restart.side].find((p4) => !isGoalkeeper(p4) && !p4.sentOff && (p4.entityId === target2 || p4.num === target2)) || null;
+  }
   function v415RestartActionStage2(restart) {
-    let rules = v415Rules(), side = restart.side, available = teams[side].filter((p4) => !0), pool = available.length ? available : teams[side], outfield = pool.filter((p4) => !isGoalkeeper(p4)), restartPool = restart.kind === "goal_kick" ? pool : outfield.length ? outfield : teams[side].filter((p4) => !isGoalkeeper(p4)), key14 = restart.kind === "penalty" ? "shoot" : "pass", taker = restartPool.slice().sort((a, b2) => {
+    let rules = v415Rules(), side = restart.side, available = teams[side].filter((p4) => !0), pool = available.length ? available : teams[side], outfield = pool.filter((p4) => !isGoalkeeper(p4)), restartPool = restart.kind === "goal_kick" ? pool : outfield.length ? outfield : teams[side].filter((p4) => !isGoalkeeper(p4)), key14 = restart.kind === "penalty" ? "shoot" : "pass", assigned = designatedRestartTaker(restart), taker = assigned || restartPool.slice().sort((a, b2) => {
       if (restart.v434Taker) {
         if (v416PlayerId(a) === restart.v434Taker) return -1;
         if (v416PlayerId(b2) === restart.v434Taker) return 1;
@@ -19351,6 +19575,8 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
     return pool.at(-1);
   }
   function v434Taker(restart) {
+    let assigned = designatedRestartTaker(restart);
+    if (assigned) return assigned;
     let pool = teams[restart.side], out = pool.filter((p4) => !isGoalkeeper(p4));
     if (restart.kind === "goal_kick") return pool.find(isGoalkeeper) || pool[0];
     let key14 = restart.kind === "penalty" ? "shoot" : "pass", rows = (out.length ? out : pool).map((p4) => ({ p: p4, utility: v419Prefs(p4)[key14] * 4 - dist(playerPoint(p4), restart.point) * 0.2 }));
@@ -19785,7 +20011,9 @@ function createGame(platform = globalThis, { recordFactory: recordFactory2 = pla
   function v411ShotCalibrationStage2(e) {
     let point6 = e.result.aerial?.contactPoint || playerPoint(e.actor), opponents = v411Opponents(e.side), nearest = opponents.length ? Math2.min(...opponents.map((p4) => dist(p4, point6))) : 100, pressure = clamp46((2.5 - nearest) / 2.5, 0, 1), mode = e.result.aerial?.mode || "foot", keeper4 = teams[1 - e.side].find(isGoalkeeper), x = v438Execution(), ref = calibratedShot(point6, e.side, { shooting: 5, heading: 5, control: 5, awareness: 5, keeper: 5, pressure, mode });
     e.result.restart?.kind === "penalty" && (ref = { ...ref, mode: "penalty", onTarget: 0.9, goalGivenOnTarget: 0.76 / 0.9 });
-    let attack = upper(e.actor, mode === "header" ? "headerShot" : "shot"), kr = keeper4 ? rating2(keeper4, "keeper") : 5, base3 = shootingProfile({ attack, keeper: kr * EXECUTION_BALANCE.keeper, referenceOnTarget: ref.onTarget, referenceGivenTarget: ref.goalGivenOnTarget, onTargetPoints: x.shotOnTarget[e.side], keeperPoints: x.beatKeeper[e.side] }), shotSpecial = tryTriggerShotSpecial(e, { state, playerPoint, isGoalkeeper, randomFor, halftimeRound: HALFTIME_ROUND }), m = enhanceShot({ ...ref, ...base3, ratings: { technique: mode === "header" ? e.actor.heading : e.actor.shooting, control: e.actor.control, awareness: e.actor.awareness, keeper: kr }, executionTuning: { baseOnTarget: base3.diceModel.baseOnTarget, baseBeatKeeper: base3.diceModel.baseGivenTarget, onTargetPoints: x.shotOnTarget[e.side], beatKeeperPoints: x.beatKeeper[e.side] } }, shotSpecial || specialFinish(e, state));
+    let sDepth = e.side === 0 ? FIELD_L - point6.x : point6.x, inBox = inGridPenaltyArea(1 - e.side, point6), aceShot = aceShotBonus(e.actor, e, { depth: sDepth, inBox }), attack = upper(e.actor, mode === "header" ? "headerShot" : "shot") + (aceShot?.ceilingBonus || 0), kr = keeper4 ? rating2(keeper4, "keeper") : 5, onTargetPts = x.shotOnTarget[e.side] + (aceShot?.onTargetPoints || 0), beatKeeperPts = x.beatKeeper[e.side] + (aceShot?.beatKeeperPoints || 0), base3 = shootingProfile({ attack, keeper: kr * EXECUTION_BALANCE.keeper, referenceOnTarget: ref.onTarget, referenceGivenTarget: ref.goalGivenOnTarget, onTargetPoints: onTargetPts, keeperPoints: beatKeeperPts });
+    aceShot && (e.aceTrigger ??= { id: aceShot.id, name: aceShot.name, side: e.actor.side, num: e.actor.num, player: nameOf(e.actor) });
+    let shotSpecial = tryTriggerShotSpecial(e, { state, playerPoint, isGoalkeeper, randomFor, halftimeRound: HALFTIME_ROUND }), m = enhanceShot({ ...ref, ...base3, ratings: { technique: mode === "header" ? e.actor.heading : e.actor.shooting, control: e.actor.control, awareness: e.actor.awareness, keeper: kr }, executionTuning: { baseOnTarget: base3.diceModel.baseOnTarget, baseBeatKeeper: base3.diceModel.baseGivenTarget, onTargetPoints: onTargetPts, beatKeeperPoints: beatKeeperPts } }, shotSpecial || specialFinish(e, state));
     return m.diceModel = { ...base3.diceModel, aimThreshold: attack * (1 - m.onTarget), keeperUpper: inverseConditional(attack, attack * (1 - m.onTarget), m.goalGivenOnTarget), specialRewardApplied: !!m.specialReward }, m;
   }
   let v438ScoreBefore = contestScoreStage1;
@@ -21641,7 +21869,7 @@ function fastSimulateMatch(s, w, f3, { selectXIForFormation: selectXIForFormatio
         used.has(uid) || (xi.push(uid), used.add(uid));
       }
     }
-    let players = xi.map((uid) => people2[uid]).filter(Boolean), avgR = players.reduce((sum, p4) => sum + rating6(p4), 0) / Math.max(1, players.length), avgEn = xi.reduce((sum, uid) => sum + availableEnergyById2(s, w, uid), 0) / Math.max(1, xi.length), coh = Number.isInteger(t.cohesion) ? t.cohesion : 58, boss = people2[t.boss], order = t.persona?.defaultOrder || "balanced", attBias = order === "attack" ? 0.14 : order === "wing" ? 0.08 : order === "defend" ? -0.14 : 0, defBias = order === "defend" ? 0.14 : order === "attack" ? -0.1 : 0, eff = avgR + (coh - 58) * 0.06 + (avgEn - 85) * 0.05 + ((boss?.profile?.level || 1) - 1) * 0.7;
+    let players = xi.map((uid) => people2[uid]).filter(Boolean), avgR = players.reduce((sum, p4) => sum + rating6(p4), 0) / Math.max(1, players.length), avgEn = xi.reduce((sum, uid) => sum + availableEnergyById2(s, w, uid), 0) / Math.max(1, xi.length), aceCount = players.filter((p4) => p4.aceSkill).length, boss = people2[t.boss], order = t.persona?.defaultOrder || "balanced", attBias = order === "attack" ? 0.14 : order === "wing" ? 0.08 : order === "defend" ? -0.14 : 0, defBias = order === "defend" ? 0.14 : order === "attack" ? -0.1 : 0, eff = avgR + aceCount * 0.35 + (avgEn - 85) * 0.05 + ((boss?.profile?.level || 1) - 1) * 0.7;
     return { clubId, t, xi, players, avgR, eff, attBias, defBias };
   }, homeSide = buildSide(f3.home), awaySide = buildSide(f3.away), diff = homeSide.eff + 1.8 - awaySide.eff, sampleGoals = (lambda) => {
     let L = Math.exp(-Math.max(0.18, Math.min(4.2, lambda))), k = 0, p4 = 1;
@@ -21659,8 +21887,8 @@ function fastSimulateMatch(s, w, f3, { selectXIForFormation: selectXIForFormatio
     for (let uid of side.xi) {
       let no = shirtOf3(s, side.clubId, uid) || 1;
       appearances2[side.clubId][uid] = [0, 0, no];
-      let startEn = availableEnergyById2(s, w, uid), stam = people2[uid]?.attributes?.[2] ?? 6, drain = isKeeper3(people2[uid]) ? 6 + rng() * 5 : 20 + rng() * 14 - stam * 0.9;
-      energy[side.clubId][uid] = Math.round(Math.max(30, Math.min(98, startEn - Math.max(6, drain))));
+      let startEn = availableEnergyById2(s, w, uid), stam = people2[uid]?.attributes?.[2] ?? 6, drain = isKeeper3(people2[uid]) ? 7 + rng() * 6 : 30 + rng() * 16 - stam * 0.9;
+      energy[side.clubId][uid] = Math.round(Math.max(28, Math.min(98, startEn - Math.max(7, drain))));
       let tough = people2[uid]?.preferences?.xTough ?? 0, yProb = 0.08 + Math.max(0, tough) * 0.025, roll3 = rng();
       roll3 < 4e-3 + Math.max(0, tough) * 2e-3 ? cards[side.clubId][uid] = "red" : roll3 < yProb && (cards[side.clubId][uid] = "yellow");
     }
@@ -21868,10 +22096,8 @@ function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, 
 function matchEntityById(s, club2, uid, numOverride = null) {
   let p4 = s.world.people[uid];
   if (!p4) throw Error("\u627E\u4E0D\u5230\u7403\u5458 " + uid);
-  let attributes = p4.attributes.slice();
-  p4.special != null && (attributes[p4.special] = Math.min(10, attributes[p4.special] + 1));
-  let num = numOverride ?? shirtOf2(s, club2, uid) ?? 1, skills2 = p4.skills ?? defaultPlayerSkills(num, isKeeper(p4));
-  return { ...p4, attributes, num, skills: skills2, age: age(p4, s.season), wageK: s.world.contracts[p4.id]?.wageK ?? 0 };
+  let attributes = p4.attributes.slice(), num = numOverride ?? shirtOf2(s, club2, uid) ?? 1, skills2 = p4.skills ?? defaultPlayerSkills(num, isKeeper(p4));
+  return { ...p4, attributes, aceSkill: playerAceSkill(p4), num, skills: skills2, age: age(p4, s.season), wageK: s.world.contracts[p4.id]?.wageK ?? 0 };
 }
 function validateWorld(s) {
   let { clubs: clubs2, people: people2, contracts, managerId } = s.world, known2 = /* @__PURE__ */ new Set();
@@ -21963,20 +22189,56 @@ function applyDeterministicBreakthrough(s, p4, c, why) {
   if (!p4 || !why) return { ok: !1 };
   let maxB = maxSeasonBreaks(s, p4, c), usedB = seasonBreaksUsed(s, p4);
   if (usedB >= maxB) return { ok: !1 };
-  let rng = random(s, "xpbreak/" + p4.id + "/" + s.season + "/" + (usedB + 1)), detail, item = signature(p4);
-  if (p4.special == null && item != null && rng() < 0.28)
-    p4.special = item, detail = "\u9886\u609F\u300C" + talentNames[item] + "\u300D";
-  else {
-    let g = group2(p4), lc = computeLifecycle(p4), isPostGrowth = years(s, p4) > lc.growthEnd, canUp = (i) => p4.attributes[i] < (p4.special === i ? 9 : 10), techOpts = isPostGrowth ? TECH_KEYS[g].filter(canUp) : [], options = techOpts.length ? techOpts : keys[g].filter(canUp);
+  let rng = random(s, "xpbreak/" + p4.id + "/" + s.season + "/" + (usedB + 1)), detail, curAce = playerAceSkill(p4), aceChance = c === s.club && !!s.focusTraining?.[p4.id] ? 0.45 : 0.09;
+  if (curAce == null && rng() < aceChance) {
+    let learned = pickAceSkillForPlayer(p4, rng);
+    p4.aceSkill = learned, p4.special = null, detail = "\u9886\u609F\u738B\u724C\u7EDD\u6D3B\u300C" + (aceSkillMeta(learned)?.name || learned) + "\u300D";
+  } else {
+    let g = group2(p4), lc = computeLifecycle(p4), isPostGrowth = years(s, p4) > lc.growthEnd, canUp = (i) => p4.attributes[i] < 10, techOpts = isPostGrowth ? TECH_KEYS[g].filter(canUp) : [], options = techOpts.length ? techOpts : keys[g].filter(canUp);
     if (options.length) {
       let i = options[Math.floor(rng() * options.length)];
       p4.attributes[i]++, detail = skills[i] + "\u63D0\u5347\u5230 " + p4.attributes[i];
-    } else if (p4.special == null && item != null)
-      p4.special = item, detail = "\u9886\u609F\u300C" + talentNames[item] + "\u300D";
-    else
+    } else if (curAce == null) {
+      let learned = pickAceSkillForPlayer(p4, rng);
+      p4.aceSkill = learned, p4.special = null, detail = "\u9886\u609F\u738B\u724C\u7EDD\u6D3B\u300C" + (aceSkillMeta(learned)?.name || learned) + "\u300D";
+    } else
       return { ok: !1 };
   }
-  return p4.breakYear = s.season, p4.breakCount = usedB + 1, memory(s, p4.id, why + "\uFF0C" + detail), eventLog(s, c, "\u7A81\u7834", p4.id, why + "\uFF0C" + detail), c === s.club && note(s, "break-" + s.season + "-" + p4.id + "-" + p4.breakCount, p4.name + " \xB7 " + detail, why + "\uFF08\u5B9E\u6218\u6210\u957F\u6EE1 100% \u7A81\u7834\uFF09\u3002" + (p4.special != null ? "\u62DB\u724C\u6280\u80FD\u5728\u4E0A\u573A\u65F6\u751F\u6548\u3002" : ""), null, { uid: p4.id }), { ok: !0, detail };
+  if (p4.breakYear = s.season, p4.breakCount = usedB + 1, memory(s, p4.id, why + "\uFF0C" + detail), eventLog(s, c, "\u7A81\u7834", p4.id, why + "\uFF0C" + detail), c === s.club) {
+    let ace = aceSkillMeta(playerAceSkill(p4));
+    note(s, "break-" + s.season + "-" + p4.id + "-" + p4.breakCount, p4.name + " \xB7 " + detail, why + "\uFF08\u5B9E\u6218\u6210\u957F\u6EE1 100% \u7A81\u7834\uFF09\u3002" + (ace ? "\u738B\u724C\u7EDD\u6D3B\u300C" + ace.name + "\u300D\u5C06\u5728\u6BD4\u8D5B\u4E2D\u76F4\u63A5\u751F\u6548\u3002" : ""), null, { uid: p4.id });
+  }
+  return { ok: !0, detail };
+}
+function grantEventXp(s, p4, c, deltaXp, why) {
+  if (!p4 || p4.job !== "player" || !(deltaXp > 0)) return { ok: !1, gained: 0, broke: !1, detail: "" };
+  let maxB = maxSeasonBreaks(s, p4, c);
+  if (seasonBreaksUsed(s, p4) >= maxB) return { ok: !0, gained: 0, xp: playerXp(p4), broke: !1, detail: "", capped: !0 };
+  let xpBefore = playerXp(p4), total = xpBefore + Math.round(deltaXp), broke = !1, detail = "";
+  if (total >= 100) {
+    let res = applyDeterministicBreakthrough(s, p4, c, why);
+    if (res.ok) {
+      if (broke = !0, detail = res.detail, p4.xp = seasonBreaksUsed(s, p4) >= maxB ? 0 : clamp42(total - 100, 0, 95), c === s.club && s.world.clubs[c]?.shirts?.includes(p4.id)) {
+        s.growthAlerts ??= [];
+        let alertId = "ga-" + s.season + "-ev-" + s.day + "-" + p4.id + "-" + p4.breakCount;
+        s.growthAlerts.some((a) => a.id === alertId) || (s.growthAlerts.push({
+          id: alertId,
+          day: s.day,
+          uid: p4.id,
+          name: p4.name,
+          num: shirtOf2(s, c, p4.id) || 0,
+          pos: p4.primaryPos,
+          rating: rating3(p4),
+          detail,
+          breaksUsed: seasonBreaksUsed(s, p4),
+          breaksMax: maxB
+        }), s.growthAlerts.length > 6 && (s.growthAlerts = s.growthAlerts.slice(-6))), rating3(p4) >= 90 && remember(s, "worldClass", "\u5728\u4EFB\u5185\u7A81\u7834\u81F3\u4F4D\u7F6E\u8BC4\u5206 90 \u5206");
+      }
+    } else
+      p4.xp = 99;
+  } else
+    p4.xp = clamp42(total, 0, 99);
+  return { ok: !0, gained: broke ? 100 - xpBefore + p4.xp : p4.xp - xpBefore, xp: playerXp(p4), broke, detail, capped: !1 };
 }
 function calcMatchXpGain(s, p4, c, { goals = 0, assists = 0, cleanSheet = !1 } = {}) {
   if (!p4 || p4.job !== "player") return 0;
@@ -22011,48 +22273,14 @@ function calcOffseasonDecline(s, p4, c, rng) {
   }
   return dropped;
 }
-function cohesionToFamiliarity(val) {
-  let v = clamp42(Math.round(Number.isFinite(Number(val)) ? Number(val) : COHESION_INIT), 0, 100);
-  return v >= 85 ? 2 : v >= 70 ? 1 : v >= 45 ? 0 : v >= 25 ? -1 : -2;
-}
-function cohesionMeta(val) {
-  let value = clamp42(Math.round(Number.isFinite(Number(val)) ? Number(val) : COHESION_INIT), 0, 100), fam = cohesionToFamiliarity(value);
-  return { value, fam, ...{
-    2: { tierLabel: "\u9ED8\u5951\u7EAF\u719F", implPct: 100 },
-    1: { tierLabel: "\u914D\u5408\u5A34\u719F", implPct: 80 },
-    0: { tierLabel: "\u78E8\u5408\u6B63\u5E38", implPct: 60 },
-    "-1": { tierLabel: "\u7565\u663E\u751F\u758F", implPct: 40 },
-    "-2": { tierLabel: "\u9635\u811A\u751F\u758F", implPct: 0 }
-  }[fam] };
-}
-function previewLiveCohesion(s, clubId, formationIndex, starterIds = []) {
-  let t = club(s, clubId), base3 = clamp42(Number.isInteger(t?.cohesion) ? t.cohesion : COHESION_INIT, 0, 100), changed = Array.isArray(t?.lastStarters) && t.lastStarters.length >= 8 ? Math.max(0, starterIds.length - starterIds.filter((id6) => t.lastStarters.includes(id6)).length) : 0, formChanged = Number.isInteger(t?.lastFormation) && Number.isInteger(formationIndex) && t.lastFormation !== formationIndex, rotPenalty = changed <= 2 ? 0 : (changed - 2) * 3, formPenalty = formChanged ? 8 : 0, effective = clamp42(base3 - rotPenalty - formPenalty, 0, 100);
-  return {
-    base: base3,
-    effective,
-    changed,
-    formChanged,
-    rotPenalty,
-    formPenalty,
-    ...cohesionMeta(effective),
-    baseMeta: cohesionMeta(base3)
-  };
+function cohesionMeta() {
+  return { value: 100, fam: 1, tierLabel: "\u81EA\u7531\u6218\u672F", implPct: 80 };
 }
 function settleMatchProgression(s, w, f3, day = 0) {
   if (!(!f3?.result || !f3.lineups))
     for (let c of [f3.home, f3.away]) {
       let t = club(s, c);
       if (!t) continue;
-      let usedForm, thisStarters;
-      if (c === s.club) {
-        let activePlan = s.matchday?.key === w.kind + "-" + w.round ? s.matchday : s.plan;
-        usedForm = Number.isInteger(activePlan?.formation) ? activePlan.formation : 0, thisStarters = s.matchday?.key === w.kind + "-" + w.round && Array.isArray(s.matchday.starters) ? s.matchday.starters.slice(0, 11) : (f3.lineups[c] || []).slice(0, 11).map((r) => r[0]);
-      } else {
-        let bossProf = s.world.people[t.boss]?.profile;
-        usedForm = Number.isInteger(bossProf?.preferredFormation) ? bossProf.preferredFormation : t.persona?.formation ?? 0, thisStarters = (f3.lineups[c] || []).slice(0, 11).map((r) => r[0]);
-      }
-      let kept = Array.isArray(t.lastStarters) && t.lastStarters.length >= 8 ? thisStarters.filter((id6) => t.lastStarters.includes(id6)).length : thisStarters.length, changed = Math.max(0, thisStarters.length - kept), sameForm = !Number.isInteger(t.lastFormation) || t.lastFormation === usedForm, won = (f3.home === c ? f3.result.home > f3.result.away : f3.result.away > f3.result.home) || w.kind === "cup" && f3.result.penaltyWinner === c, stabDelta = changed <= 1 ? 5 : changed === 2 ? 3 : changed === 3 ? 1 : changed === 4 ? -2 : -Math.min(12, 2 + (changed - 4) * 2), formDelta2 = sameForm ? changed <= 2 ? 1 : 0 : -4, winDelta = won ? 1 : 0, asstBonus = stabDelta + formDelta2 > 0 && (t.staff?.[0]?.level || 1) >= 6 ? 1 : 0, cohBefore = clamp42(Number.isInteger(t.cohesion) ? t.cohesion : COHESION_INIT, 0, 100), cohAfter = clamp42(cohBefore + stabDelta + formDelta2 + winDelta + asstBonus, 12, 100);
-      t.cohesion = cohAfter, t.lastFormation = usedForm, t.lastStarters = thisStarters.filter(Boolean).slice(0, 11);
       let cleanSheet = (f3.home === c ? f3.result.away : f3.result.home) === 0, rows = [];
       for (let [uid, goals = 0, assists = 0, shirt = null] of f3.lineups[c] || []) {
         let p4 = s.world.people[uid];
@@ -22083,13 +22311,6 @@ function settleMatchProgression(s, w, f3, day = 0) {
         s.lastGrowth = {
           fixtureId: f3.id,
           day,
-          cohesion: {
-            before: cohBefore,
-            after: cohAfter,
-            delta: cohAfter - cohBefore,
-            famBefore: cohesionToFamiliarity(cohBefore),
-            famAfter: cohesionToFamiliarity(cohAfter)
-          },
           top: top2.map((x) => ({ uid: x.uid, name: x.name, num: x.num, gain: x.gain, xp: x.xpAfter, broke: x.broke, detail: x.breakDetail || "" })),
           breaks
         };
@@ -22430,7 +22651,7 @@ function eventLog(s, c, what, uid, detail) {
   s.news.unshift({ day: s.day, c, what, uid, detail, name: s.world.people[uid]?.name || "" });
 }
 var familyNames = "\u5F20\u987E\u6797\u9AD8\u5468\u5B59\u8303\u8D3A\u674E\u8D75\u6C60\u8C37\u79E6\u6C5F\u5ED6\u675C\u5F90\u4EFB\u5B89\u83AB\u9646\u7A0B\u66F9\u9648\u6BB5\u59DA\u795D\u738B\u8C2D\u66FE\u5434\u5085\u5B8B\u6768\u9C81\u91D1\u5F6D\u6613\u8BB8\u53EF\u767D\u84DD\u9B4F\u4F59\u7B80\u90D1\u8C22\u8463\u848B\u9ECE", first = "\u4E91\u8FDC\u660E\u7ECD\u601D\u666F\u542F\u5B89\u5B81\u6587\u81F4\u8F69\u4E88\u5B8F\u535A\u677E\u4E4B\u5176\u6E05\u5BB6\u4EA6\u4E00\u6D69\u8FB0\u5353\u661F\u4EF2\u65ED\u4FEE\u5174\u6B63\u5982\u9526\u5BD2\u65B9\u9756\u54F2\u7ACB\u9A8F\u6210\u77E5\u4FCA", final = "\u98DE\u8FDC\u6D0B\u5B81\u6D77\u8BDA\u5C27\u822A\u6587\u5E06\u626C\u9633\u8D85\u5CA9\u677E\u4F26\u98CE\u6668\u4E91\u8F69\u4E1C\u5DDD\u9510\u7EF4\u6E05\u4E50\u6D32\u91CE\u6052\u5149\u6CFD\u8F89\u8302\u7FF0\u7136\u660A\u5143\u6850\u9716\u5EF7", roster = (s, c = s.club) => club(s, c).shirts.map((id6) => s.world.people[id6]), pair = (a, b2) => [a, b2].sort().join("/"), bond = (s, a, b2) => s.world.bonds[pair(a, b2)] ?? 50, friends = (s, id6, c = s.club) => roster(s, c).filter((p4) => p4.id !== id6 && bond(s, id6, p4.id) >= 65);
-var talentNames = { 11: "\u95E8\u7EBF\u53CD\u5E94", 7: "\u62A2\u65AD\u597D\u624B", 3: "\u7CBE\u51C6\u8F93\u9001", 6: "\u51B7\u9759\u7EC8\u7ED3", 10: "\u5236\u7A7A\u4E13\u5BB6", 5: "\u76D8\u5E26\u80FD\u624B", 4: "\u505C\u7403\u4E13\u5BB6", 8: "\u5BF9\u6297\u9AD8\u624B" }, retireAge = (p4) => computeLifecycle(p4).retireAt, retiring = (s, p4) => years(s, p4) >= retireAge(p4), price = (s, p4) => clamp42(Math.round(((rating3(p4) - 30) ** 2 * 2.3 + 95 * Math.max(0, 26 - years(s, p4)) - 150 * Math.max(0, years(s, p4) - 28)) / 10) * 10, 450, 12e3), fairWage = (s, p4) => playerTierWage(playerTargetTier(p4));
+var retireAge = (p4) => computeLifecycle(p4).retireAt, retiring = (s, p4) => years(s, p4) >= retireAge(p4), price = (s, p4) => clamp42(Math.round(((rating3(p4) - 30) ** 2 * 2.3 + 95 * Math.max(0, 26 - years(s, p4)) - 150 * Math.max(0, years(s, p4) - 28)) / 10) * 10, 450, 12e3), fairWage = (s, p4) => playerTierWage(playerTargetTier(p4));
 function memory(s, id6, detail, peer = null) {
   let p4 = s.world.people[id6];
   p4 && (p4.life ??= []).push([s.season, s.day, detail, peer]);
@@ -22442,12 +22663,18 @@ function link(s, a, b2, delta2, reason) {
   for (let [x, y] of [[a, b2], [b2, a]]) memory(s, x, reason + " \xB7 \u4E0E" + s.world.people[y].name + "\u7684\u5173\u7CFB " + before + " \u2192 " + now, y);
   return now;
 }
-function signature(p4) {
-  return [[11, 4], [7, 8, 10], [3, 5, 4], [6, 10, 5]][group2(p4)].find((i) => p4.attributes[i] < 10) ?? null;
-}
 function initPlayer(s, p4, c, i) {
   let seed = hash2(p4.id + "/" + s.world.seed), contract = s.world.contracts[p4.id];
-  p4.aim ??= seed % 5, p4.life ??= [], p4.special ??= hash2("star" + seed) % 9 === 0 ? signature(p4) : null, p4.xp ??= c != null && s.season === 1 ? hash2("xp/" + p4.id + "/" + s.world.seed) % 35 : 0, p4.lcSeed ??= hash2("lc/" + p4.id + "/" + s.world.seed) % 1e3, contract.since ??= c == null ? s.season : s.season - Math.min(Math.max(0, years(s, p4) - 18), seed % 7), contract.until ??= s.season + seed % 3, c != null && s.season === 1 && contract.tier == null && (contract.wageK = fairWage(s, p4)), contract.tier = contractTier(contract.wageK), contract.signedSeason ??= contract.since;
+  if (p4.aim ??= seed % 5, p4.life ??= [], p4.aceSkill === void 0) {
+    let migrated = migrateLegacySpecial(p4);
+    if (migrated)
+      p4.aceSkill = migrated;
+    else {
+      let div = c != null ? s.world.clubs[c]?.div ?? Math.floor(c / 10) : 1, r = rating3(p4), baseChance = div === 0 ? 0.26 : div === 1 ? 0.15 : 0.095, starBoost = div === 2 ? r >= 62 ? 0.05 : 0 : r >= 78 ? 0.18 : r >= 73 ? 0.06 : r < 60 ? -0.04 : 0, chance = clamp42(baseChance + starBoost, 0.06, 0.5), roll3 = hash2("ace/" + seed) % 1e3 / 1e3;
+      p4.aceSkill = roll3 < chance ? pickAceSkillForPlayer(p4, () => hash2("acepick/" + seed) % 1e3 / 1e3) : null;
+    }
+  }
+  p4.special = null, p4.xp ??= c != null && s.season === 1 ? hash2("xp/" + p4.id + "/" + s.world.seed) % 35 : 0, p4.lcSeed ??= hash2("lc/" + p4.id + "/" + s.world.seed) % 1e3, contract.since ??= c == null ? s.season : s.season - Math.min(Math.max(0, years(s, p4) - 18), seed % 7), contract.until ??= s.season + seed % 3, c != null && s.season === 1 && contract.tier == null && (contract.wageK = fairWage(s, p4)), contract.tier = contractTier(contract.wageK), contract.signedSeason ??= contract.since;
 }
 function scout(s, g, kind = "market", bonus = 0, div = 0) {
   let world2 = s.world, n = ++world2.sequence, rng = random(s, kind + "/" + n), y = kind === "draft" || kind === "youth", num = [[1, 16], [2, 3, 4, 5, 15], [6, 7, 8, 13], [9, 10, 11, 12, 14]][g], pick = (a) => a[Math.floor(rng() * a.length)], tmpl = pick(num), base3 = clubPlayer(Math.floor(rng() * 10), tmpl), ageNow = y ? 17 + Math.floor(rng() * 3) : 20 + Math.floor(rng() * 11), name2, guard = 0;
@@ -22473,7 +22700,7 @@ function scout(s, g, kind = "market", bonus = 0, div = 0) {
   return world2.contracts[id6] = { club: null, job: "player", wageK: initWage, tier: contractTier(initWage), until: s.season, signedSeason: s.season }, initPlayer(s, p4, null, 0), p4;
 }
 function release(s, p4, retired = !1) {
-  s.focusTraining && p4?.id && delete s.focusTraining[p4.id], retired && Array.isArray(s.shortlist) && p4?.id && (s.shortlist = s.shortlist.filter((id6) => id6 !== p4.id));
+  s.focusTraining && p4?.id && delete s.focusTraining[p4.id], s.injuries && p4?.id && delete s.injuries[p4.id], retired && Array.isArray(s.shortlist) && p4?.id && (s.shortlist = s.shortlist.filter((id6) => id6 !== p4.id));
   let a = s.world.contracts[p4.id];
   if (a?.club != null) {
     let oc = s.world.clubs[a.club];
@@ -24782,6 +25009,200 @@ function matchDiagnosis(s, f3, clubId = s.club) {
   return { lines: lines.slice(0, 2), pills };
 }
 
+// src/game/competition/injuries.js
+var MAX_INJURY_ROUNDS = 6, MAX_CLUB_INJURIES = 3, INJURY_CATALOG = {
+  light: [
+    { name: "\u808C\u8089\u75B2\u52B3", kind: "light" },
+    { name: "\u811A\u8E1D\u8F7B\u5FAE\u786C\u4F24", kind: "light" },
+    { name: "\u5C0F\u817F\u62C9\u626F\u9178\u75DB", kind: "light" },
+    { name: "\u5927\u817F\u786C\u4F24\u649E\u51FB", kind: "light" }
+  ],
+  mild: [
+    { name: "\u5927\u817F\u540E\u4FA7\u8F7B\u5EA6\u62C9\u4F24", kind: "mild" },
+    { name: "\u8179\u80A1\u6C9F\u62C9\u4F24", kind: "mild" },
+    { name: "\u811A\u8E1D\u8F7B\u5EA6\u626D\u4F24", kind: "mild" },
+    { name: "\u5C0F\u817F\u808C\u8089\u62C9\u4F24", kind: "mild" }
+  ],
+  moderate: [
+    { name: "\u8158\u7EF3\u808C\u4E2D\u5EA6\u62C9\u4F24", kind: "moderate" },
+    { name: "\u819D\u76D6\u5185\u4FA7\u526F\u97E7\u5E26\u8F7B\u626D", kind: "moderate" },
+    { name: "\u811A\u8E1D\u4E2D\u5EA6\u626D\u4F24", kind: "moderate" }
+  ]
+};
+function ensureInjuries(s) {
+  return (!s.injuries || typeof s.injuries != "object" || Array.isArray(s.injuries)) && (s.injuries = {}), s.injuries;
+}
+function injuryOf(s, uid) {
+  if (!uid || !s?.injuries) return null;
+  let rec = s.injuries[uid];
+  return rec && rec.rounds > 0 ? rec : null;
+}
+function isInjured(s, uid) {
+  return !!injuryOf(s, uid);
+}
+function clubInjuries(s, clubId) {
+  let t = s?.world?.clubs?.[clubId];
+  return !t || !s?.injuries ? [] : t.shirts.map((uid) => s.injuries[uid]?.rounds > 0 ? { uid, ...s.injuries[uid] } : null).filter(Boolean);
+}
+function doctorStats(team) {
+  let doc = team?.staff?.[3], lvl = clamp42(Number(doc?.level) || 1, 1, 10), traitBonus = doc?.trait === "academy" || doc?.trait === "oldguard" ? 0.05 : 0, reduction = clamp42((lvl - 1) * 0.043 + traitBonus, 0, 0.35), earlyHeal = clamp42(0.06 + (lvl - 1) * 0.032 + (doc?.trait === "academy" ? 0.04 : 0), 0.06, 0.34);
+  return {
+    level: lvl,
+    reduction,
+    reductionPct: Math.round(reduction * 100),
+    earlyHeal,
+    earlyHealPct: Math.round(earlyHeal * 100)
+  };
+}
+function fitnessStats(team) {
+  let fit2 = team?.staff?.[4], lvl = clamp42(Number(fit2?.level) || 1, 1, 10), traitBonus = fit2?.trait === "academy" ? 0.2 : 0, extraPerDay = clamp42((lvl - 1) * 0.22 + traitBonus, 0, 1.8);
+  return {
+    level: lvl,
+    recoveryPerDay: Number((7.5 + extraPerDay).toFixed(2)),
+    extraPerWeek: Math.round(extraPerDay * 7)
+  };
+}
+function calcInjuryChance(s, clubId, p4, postEnergy) {
+  let e = clamp42(Number.isFinite(Number(postEnergy)) ? Number(postEnergy) : 75, 0, 100), base3;
+  e >= 65 ? base3 = 5e-3 : e >= 45 ? base3 = 0.045 + (65 - e) / 20 * 0.025 : base3 = 0.14 + Math.min(1, (45 - e) / 25) * 0.08;
+  let pAge = years(s, p4), stam = p4.attributes?.[2] ?? 5, ageMod = pAge >= 31 ? 1.12 : pAge <= 21 ? 0.92 : 1, durMod = stam >= 8 ? 0.85 : stam <= 4 ? 1.18 : 1, gkMod = isKeeper(p4) ? 0.5 : 1, doc = doctorStats(club(s, clubId));
+  return clamp42(base3 * ageMod * durMod * gkMod * (1 - doc.reduction), 1e-3, 0.28);
+}
+function rollInjuryDetail(postEnergy, rng) {
+  let rounds, tier;
+  if (postEnergy >= 65)
+    rounds = rng() < 0.92 ? 1 : 2, tier = "light";
+  else if (postEnergy >= 45) {
+    let r = rng();
+    rounds = r < 0.42 ? 1 : r < 0.78 ? 2 : 3, tier = rounds <= 2 ? "light" : "mild";
+  } else {
+    let r = rng();
+    rounds = r < 0.22 ? 2 : r < 0.55 ? 3 : r < 0.78 ? 4 : r < 0.92 ? 5 : 6, tier = rounds <= 2 ? "light" : rounds <= 4 ? "mild" : "moderate";
+  }
+  rounds = clamp42(rounds, 1, MAX_INJURY_ROUNDS);
+  let list2 = INJURY_CATALOG[tier], picked = list2[Math.floor(rng() * list2.length)];
+  return { rounds, total: rounds, name: picked.name, kind: picked.kind };
+}
+function pushBuzz3(s, item) {
+  s.buzz ??= [], s.buzzSeq = (s.buzzSeq || 0) + 1, s.buzz.unshift({ id: "bz-" + s.season + "-" + s.buzzSeq, day: s.day, ...item }), s.buzz.length > 24 && (s.buzz = s.buzz.slice(0, 24));
+}
+function tickAndSettleWeekInjuries(s, w) {
+  let injMap = ensureInjuries(s), playedClubs = /* @__PURE__ */ new Set(), playedFixtureByClub = /* @__PURE__ */ new Map();
+  for (let f3 of w.games || [])
+    !f3.result || f3.away === null || (playedClubs.add(f3.home), playedClubs.add(f3.away), playedFixtureByClub.set(f3.home, f3), playedFixtureByClub.set(f3.away, f3));
+  if (w.otherDivs && typeof w.otherDivs == "object")
+    for (let list2 of Object.values(w.otherDivs))
+      for (let extra2 of list2 || [])
+        !extra2.result || extra2.away === null || (playedClubs.add(extra2.home), playedClubs.add(extra2.away), playedFixtureByClub.set(extra2.home, extra2), playedFixtureByClub.set(extra2.away, extra2));
+  for (let [uid, rec] of Object.entries(injMap)) {
+    let p4 = s.world.people[uid];
+    if (!p4 || p4.job !== "player") {
+      delete injMap[uid];
+      continue;
+    }
+    let cid = s.world.contracts[uid]?.club;
+    if (cid == null) {
+      delete injMap[uid];
+      continue;
+    }
+    if (playedClubs.has(cid)) {
+      if (rec.rounds = Math.max(0, (rec.rounds || 1) - 1), rec.rounds >= 2 && rec.total >= 3 && !rec.healedEarly) {
+        let doc = doctorStats(club(s, cid));
+        if (random(s, "injheal/" + w.kind + "/" + w.round + "/" + uid)() < doc.earlyHeal && (rec.rounds = Math.max(1, rec.rounds - 1), rec.healedEarly = !0, cid === s.club)) {
+          let docName = s.world.people[club(s, cid)?.staff?.[3]?.id]?.name || "\u961F\u533B\u7EC4";
+          note(
+            s,
+            "heal-" + s.season + "-" + w.kind + "-" + w.round + "-" + uid,
+            "\u961F\u533B\u5999\u624B\u56DE\u6625 \xB7 " + p4.name + " \u63D0\u524D 1 \u8F6E\u590D\u51FA",
+            docName + "\uFF08Lv" + doc.level + "\uFF09\u9488\u5BF9" + p4.name + "\u7684\u300C" + rec.name + "\u300D\u5236\u5B9A\u4E86\u4E13\u9879\u7406\u7597\u65B9\u6848\uFF0C\u6062\u590D\u901F\u5EA6\u8D85\u51FA\u9884\u671F\uFF0C\u4F24\u505C\u7F29\u77ED 1 \u8F6E\uFF08\u73B0\u5269\u4F59 " + rec.rounds + " \u8F6E\uFF09\u3002",
+            null,
+            { uid }
+          ), eventLog(s, cid, "\u533B\u7597", uid, "\u961F\u533B " + docName + " \u7406\u7597\u594F\u6548\uFF0C" + p4.name + " \u63D0\u524D 1 \u8F6E\u5EB7\u590D");
+        }
+      }
+      rec.rounds <= 0 && (delete injMap[uid], cid === s.club && eventLog(s, cid, "\u5EB7\u590D", uid, p4.name + " \u4F24\u6108\u5F52\u961F\uFF0C\u6062\u590D\u5408\u7EC3"));
+    }
+  }
+  let userInjuredBefore = clubInjuries(s, s.club).filter((x) => x.total >= 2), userFix = playedFixtureByClub.get(s.club);
+  if (userInjuredBefore.length && userFix?.result && userFix.lineups?.[s.club]) {
+    let r = userFix.result, userGoals = userFix.home === s.club ? r.home : r.away, oppGoals = userFix.home === s.club ? r.away : r.home;
+    if (userGoals >= oppGoals) {
+      let heroes = (userFix.lineups[s.club] || []).filter(([uid, goals = 0, assists = 0]) => {
+        let p4 = s.world.people[uid];
+        return !p4 || isInjured(s, uid) ? !1 : (years(s, p4) <= 23 || !s.plan.starters.includes(uid)) && (goals > 0 || assists > 0);
+      }).map(([uid]) => uid);
+      if (heroes.length) {
+        let heroUid = heroes[0], hero = s.world.people[heroUid], injuredRef = s.world.people[userInjuredBefore[0].uid], xpRes = grantEventXp(s, hero, s.club, 18, "\u4E34\u5371\u53D7\u547D\u9876\u66FF\u4F24\u5458\u8868\u73B0\u4EAE\u773C");
+        pushBuzz3(s, {
+          kind: "squad",
+          author: hero.name,
+          tag: club(s).name + " \xB7 \u4E34\u5371\u53D7\u547D",
+          uid: heroUid,
+          club: s.club,
+          text: (injuredRef ? injuredRef.name + " \u4F24\u7F3A\u671F\u95F4\uFF0C" : "\u4E3B\u529B\u4F24\u7F3A\u671F\u95F4\uFF0C") + hero.name + " \u4E34\u5371\u53D7\u547D\u8D21\u732E\u5173\u952E\u8868\u73B0\u5E2E\u52A9\u7403\u961F\u62FF\u5206\uFF0C\u66F4\u8863\u5BA4\u58EB\u6C14\u5927\u632F" + (xpRes.broke ? "\u5E76\u987A\u52BF\u7A81\u7834\uFF01" : "\uFF08\u989D\u5916\u6210\u957F +18%\uFF09\u3002")
+        }), memory(s, heroUid, "\u5728\u961F\u53CB\u4F24\u505C\u671F\u95F4\u4E34\u5371\u53D7\u547D\u7ACB\u529F");
+      }
+    }
+  }
+  for (let cid of playedClubs) {
+    let t = club(s, cid);
+    if (!t) continue;
+    let activeCount = clubInjuries(s, cid).length;
+    if (activeCount >= MAX_CLUB_INJURIES) continue;
+    let f3 = playedFixtureByClub.get(cid), participants = [];
+    if (f3?.lineups?.[cid]?.length)
+      participants = f3.lineups[cid].map(([uid]) => {
+        let rec = s.energy?.[uid], postE = Number.isFinite(rec?.value) ? rec.value : 72;
+        return { uid, stamina: postE };
+      });
+    else {
+      let healthy = t.shirts.filter((uid) => !isInjured(s, uid)), gks = healthy.filter((uid) => isKeeper(s.world.people[uid])).slice(0, 1), outs = healthy.filter((uid) => !isKeeper(s.world.people[uid])).slice(0, 10);
+      participants = [...gks, ...outs].map((uid) => {
+        let prev = s.energy?.[uid], preE = prev ? Math.min(100, prev.value + fitnessStats(t).recoveryPerDay * Math.max(0, (s.day || 0) - prev.day)) : 95, drain = isKeeper(s.world.people[uid]) ? 10 : 28;
+        return { uid, stamina: clamp42(Math.round(preE - drain), 28, 95) };
+      });
+    }
+    for (let { uid, stamina } of participants) {
+      if (activeCount >= MAX_CLUB_INJURIES) break;
+      let p4 = s.world.people[uid];
+      if (!p4 || p4.job !== "player" || !t.shirts.includes(uid) || isInjured(s, uid)) continue;
+      let chance = calcInjuryChance(s, cid, p4, stamina), rng = random(s, "injroll/" + w.kind + "/" + w.round + "/" + cid + "/" + uid);
+      if (rng() < chance) {
+        let detail = rollInjuryDetail(stamina, rng);
+        if (injMap[uid] = { ...detail, sinceDay: s.day || 0, club: cid, healedEarly: !1 }, activeCount++, memory(s, uid, "\u8D5B\u540E\u906D\u9047" + detail.name + "\uFF0C\u4F11\u6218 " + detail.rounds + " \u8F6E"), cid === s.club) {
+          let num = shirtOf2(s, cid, uid) || 0;
+          eventLog(s, cid, "\u4F24\u75C5", uid, p4.name + "\uFF08" + num + "\u53F7\uFF09" + detail.name + "\uFF0C\u9884\u8BA1\u7F3A\u9635 " + detail.rounds + " \u8F6E"), note(
+            s,
+            "inj-" + s.season + "-" + w.kind + "-" + w.round + "-" + uid,
+            "\u533B\u7597\u62A5\u544A \xB7 " + p4.name + " " + detail.name + "\uFF08\u4F11 " + detail.rounds + " \u8F6E\uFF09",
+            p4.name + "\uFF08" + num + "\u53F7\uFF0C\u7EC8\u573A\u4F53\u80FD " + Math.round(stamina) + "\uFF09\u5728\u8D5B\u540E\u533B\u7597\u68C0\u67E5\u4E2D\u786E\u8BCA\u300C" + detail.name + "\u300D\uFF0C\u5C06\u4F11\u6218 " + detail.rounds + " \u8F6E\uFF08\u961F\u533B Lv" + doctorStats(t).level + " \u5DF2\u4ECB\u5165\u7406\u7597" + (detail.rounds >= 3 ? "\uFF0C\u6709 " + doctorStats(t).earlyHealPct + "% \u51E0\u7387\u63D0\u524D 1 \u8F6E\u590D\u51FA" : "") + "\uFF09\u3002\u4F24\u505C\u671F\u95F4\u65E0\u6CD5\u5F3A\u884C\u51FA\u6218\uFF0C\u8BF7\u5B89\u6392\u66FF\u8865\u6216\u5C0F\u5C06\u9876\u73ED\u3002",
+            null,
+            { uid }
+          ), (rating3(p4) >= 76 || detail.rounds >= 4) && pushBuzz3(s, {
+            kind: "media",
+            author: "\u961F\u62A5\u4F24\u60C5\u5FEB\u8BAF",
+            tag: t.name + " \xB7 \u533B\u7597\u5BA4",
+            uid,
+            club: cid,
+            text: t.name + " " + p4.name + " \u786E\u8BCA\u300C" + detail.name + "\u300D\u5C06\u7F3A\u9635 " + detail.rounds + " \u8F6E\uFF0C\u66FF\u8865\u5E2D\u6DF1\u5EA6\u8FCE\u6765\u8003\u9A8C\u3002"
+          });
+        }
+      }
+    }
+  }
+}
+function rehabOffseasonInjuries(s) {
+  let injMap = ensureInjuries(s);
+  for (let [uid, rec] of Object.entries(injMap)) {
+    let p4 = s.world.people[uid];
+    if (!p4 || p4.job !== "player" || s.world.contracts[uid]?.club == null) {
+      delete injMap[uid];
+      continue;
+    }
+    rec.rounds = Math.max(0, (rec.rounds || 0) - 2), rec.rounds <= 0 && delete injMap[uid];
+  }
+}
+
 // src/game/competition/calendar.js
 var SPONSORS = {
   steady: sponsorQuote("steady", 60),
@@ -24837,10 +25258,12 @@ function refreshGoals(s, migrated = !1) {
 }
 function availableEnergyById(s, w, uid) {
   let last = s.energy?.[uid];
-  return last ? Math.min(100, last.value + 7.5 * Math.max(0, (w ? matchDay(w) : s.day) - last.day)) : 100;
+  if (!last) return 100;
+  let cid = s.world?.contracts?.[uid]?.club, rate = cid != null ? fitnessStats(s.world.clubs[cid]).recoveryPerDay : 7.5;
+  return Math.min(100, last.value + rate * Math.max(0, (w ? matchDay(w) : s.day) - last.day));
 }
 function banById(s, kind, uid) {
-  return uid ? s.life?.people?.[uid]?.out && s.weeks.some((w) => w.kind === kind && w.games.some((g) => g.id === s.life.people[uid].out && !g.result)) ? 1 : s.discipline[kind + "/" + uid]?.ban || 0 : 0;
+  return uid ? isInjured(s, uid) ? s.injuries[uid].rounds : s.life?.people?.[uid]?.out && s.weeks.some((w) => w.kind === kind && w.games.some((g) => g.id === s.life.people[uid].out && !g.result)) ? 1 : s.discipline[kind + "/" + uid]?.ban || 0 : 0;
 }
 function settleClubMatchEconomy(s, w, f3) {
   let r = f3.result;
@@ -24873,6 +25296,7 @@ function afterGame(s, w, f3, table2, next2) {
     message(s, f3.id, w.kind === "league" ? "\u8054\u8D5B\u7B2C " + w.round + " \u8F6E" : "\u676F\u8D5B\u6218\u62A5", details + (bans.length ? "\u3002\u4E0B\u573A\u540C\u9879\u8D5B\u4E8B\u505C\u8D5B\u3000" + bans.join("\u3001") : "") + diagLine);
   }
   if (!w.games.every((g) => g.away === null || g.result)) return;
+  tickAndSettleWeekInjuries(s, w);
   let rows = table2(s);
   if (publishRoundBuzz(s, w, rows), w.kind === "league" && w.round === 9 && (settleJianghuReputation(s, "mid"), openTransferWindow(s, "winter"), promptWageAsk(s, "winter", rows), s.strength = s.world.clubs.map((t) => strength(s, t.id))), w.kind === "league" && w.round === 18) {
     for (let t of s.world.clubs) {
@@ -24908,17 +25332,15 @@ function solve(worker, season, week, fixture) {
 var storageKey = globalThis.location?.pathname?.includes("/preview/") ? "football-v63-warm-preview" : "football-v63-warm", eligible = (s, f3) => !f3.result && f3.away !== null && f3.home !== s.club && f3.away !== s.club;
 function stamp(s, w, f3) {
   return JSON.stringify([s.session, s.season, f3.id, ...[f3.home, f3.away].map((c) => {
-    let t = s.world.clubs[c], ids = [...t.shirts, ...(s.cover || []).filter((x) => x.c === c).map((x) => x.uid)];
+    let t = s.world.clubs[c], ids = [...t.shirts, ...(s.cover || []).filter((x) => x.c === c).map((x) => x.uid)], duties = c === s.club ? s.plan?.duties : t.duties;
     return [
       c,
       s.world.people[t.boss].profile,
-      t.cohesion ?? 58,
-      t.lastFormation ?? null,
-      t.lastStarters || null,
+      duties || null,
       s.weeks.some((k) => matchDay(k) > matchDay(w) && matchDay(k) - matchDay(w) <= 4 && k.games.some((g) => g.away !== null && [g.home, g.away].includes(c))),
       ids.map((id6) => {
         let p4 = s.world.people[id6];
-        return [id6, shirtOf2(s, c, id6), p4.special, p4.attributes, p4.preferences, p4.tendency, banById(s, w.kind, id6), availableEnergyById(s, w, id6)];
+        return [id6, shirtOf2(s, c, id6), p4.aceSkill || null, p4.attributes, p4.preferences, p4.tendency, banById(s, w.kind, id6), availableEnergyById(s, w, id6)];
       })
     ];
   })]);
@@ -25224,10 +25646,11 @@ function createSeason(club2, random2 = Math.random, previous = null, options = {
     growthAlerts: [],
     offers: [],
     preContracts: [],
+    injuries: previous?.injuries ? structuredClone(previous.injuries) : {},
     discipline: previous ? Object.fromEntries(Object.entries(previous.discipline).filter(([, v]) => v.ban > 0).map(([k, v]) => [k, { ban: v.ban, yellow: 0 }])) : {},
     history: nextHistory
   };
-  previous?.life && (s.life = structuredClone(previous.life)), openYear(s), refreshGoals(s), beginCareer(s, previous), pruneShortlist(s);
+  previous?.life && (s.life = structuredClone(previous.life)), rehabOffseasonInjuries(s), openYear(s), refreshGoals(s), beginCareer(s, previous), pruneShortlist(s), s.plan.duties = resolveClubDuties(s, s.club, s.plan.starters, s.plan.duties);
   for (let t of world2.clubs)
     Number.isInteger(t.lastFormation) || (t.lastFormation = t.id === s.club ? s.plan.formation : world2.people[t.boss]?.profile?.preferredFormation ?? t.persona?.formation ?? 0), (!Array.isArray(t.lastStarters) || t.lastStarters.length < 8) && (t.lastStarters = t.id === s.club ? [...s.plan.starters] : selectXIForFormation(world2, t.id, t.lastFormation));
   return s.strength = world2.clubs.map((_, i) => strength(s, i)), s.draft.active || promptSeasonSponsor(s), s;
@@ -25387,8 +25810,18 @@ function migrateCareerSave(s) {
   }
   (!Array.isArray(s.strength) || s.strength.length !== w.clubs.length) && (s.strength = w.clubs.map((_, i) => strength(s, i)), touched = !0);
   for (let p4 of Object.values(w.people || {}))
-    !p4 || p4.job !== "player" || (p4.xp == null && (p4.xp = 0, touched = !0), p4.lcSeed == null && (p4.lcSeed = hash2("lc/" + p4.id + "/" + (w.seed || 1)) % 1e3, touched = !0));
-  return ensureJianghuWorld(s), s.life?.v === 2 && ensureJianghu(s), touched && (s[MIGRATED_SAVE] = !0), touched;
+    if (!(!p4 || p4.job !== "player"))
+      if (p4.xp == null && (p4.xp = 0, touched = !0), p4.lcSeed == null && (p4.lcSeed = hash2("lc/" + p4.id + "/" + (w.seed || 1)) % 1e3, touched = !0), p4.aceSkill === void 0) {
+        let mig = migrateLegacySpecial(p4);
+        if (mig)
+          p4.aceSkill = mig;
+        else {
+          let cid = w.contracts?.[p4.id]?.club, div = cid != null ? w.clubs[cid]?.div ?? Math.floor(cid / 10) : 1, r = rating3(p4), chance = clamp42((div === 0 ? 0.28 : div === 1 ? 0.15 : 0.09) + (r >= 78 ? 0.18 : r >= 73 ? 0.06 : r < 60 ? -0.04 : 0), 0.04, 0.52), seed = hash2(p4.id + "/" + (w.seed || 1));
+          p4.aceSkill = hash2("ace/" + seed) % 1e3 / 1e3 < chance ? pickAceSkillForPlayer(p4, () => hash2("acepick/" + seed) % 1e3 / 1e3) : null;
+        }
+        p4.special = null, touched = !0;
+      } else p4.aceSkill !== null && !isValidAceSkill(p4.aceSkill) && (p4.aceSkill = migrateLegacySpecial(p4), p4.special = null, touched = !0);
+  return (!s.injuries || typeof s.injuries != "object" || Array.isArray(s.injuries)) && (ensureInjuries(s), touched = !0), s.plan && !s.plan.duties && (s.plan.duties = resolveClubDuties(s, s.club, s.plan.starters), touched = !0), ensureJianghuWorld(s), s.life?.v === 2 && ensureJianghu(s), touched && (s[MIGRATED_SAVE] = !0), touched;
 }
 function ensureCareer(s) {
   if (!s?.career63) throw Error("\u8BF7\u4F7F\u7528 V6.3 \u7684\u751F\u6DAF\u5B58\u6863\u3002\u65E7\u751F\u6DAF\u53EF\u5728\u539F\u7248\u7EE7\u7EED\uFF0C\u8FDB\u5EA6\u4E0D\u4F1A\u88AB\u8986\u76D6\u3002");
@@ -25440,7 +25873,7 @@ function validateDirector(s) {
     assert(validID(id6) && w.people[id6]?.job === "player" && !all.has(id6) && w.contracts[id6]?.club === null, "\u5019\u9009\u4EBA"), all.add(id6);
   for (let uid of all) {
     let p4 = w.people[uid];
-    if (assert(p4.attributes?.length === 12 && p4.attributes.every((x) => int(x, 1, 10)) && p4.preferences && p4.tendency && list(p4.portrait) && int(p4.aim, 0, 4) && list(p4.life) && typeof p4.name == "string" && typeof p4.born == "string", "\u7403\u5458\u8D44\u6599"), assert(p4.special == null || [3, 4, 5, 6, 7, 8, 10, 11].includes(p4.special), "\u6280\u80FD"), assert(p4.xp == null || int(p4.xp, 0, 99), "\u6210\u957F\u8FDB\u5EA6"), assert(p4.breakCount == null || int(p4.breakCount, 0, 3), "\u7A81\u7834\u6B21\u6570"), assert(p4.lcSeed == null || int(p4.lcSeed, 0, 999), "\u5468\u671F\u79CD\u5B50"), p4.lc != null) {
+    if (assert(p4.attributes?.length === 12 && p4.attributes.every((x) => int(x, 1, 10)) && p4.preferences && p4.tendency && list(p4.portrait) && int(p4.aim, 0, 4) && list(p4.life) && typeof p4.name == "string" && typeof p4.born == "string", "\u7403\u5458\u8D44\u6599"), assert(p4.special == null || [3, 4, 5, 6, 7, 8, 10, 11].includes(p4.special), "\u6280\u80FD"), assert(p4.aceSkill == null || isValidAceSkill(p4.aceSkill), "\u738B\u724C\u7EDD\u6D3B"), assert(p4.xp == null || int(p4.xp, 0, 99), "\u6210\u957F\u8FDB\u5EA6"), assert(p4.breakCount == null || int(p4.breakCount, 0, 3), "\u7A81\u7834\u6B21\u6570"), assert(p4.lcSeed == null || int(p4.lcSeed, 0, 999), "\u5468\u671F\u79CD\u5B50"), p4.lc != null) {
       assert(typeof p4.lc == "object" && !Array.isArray(p4.lc), "\u5468\u671F\u72B6\u6001");
       for (let k of ["gBonus", "dBonus", "rBonus"]) assert(p4.lc[k] == null || int(p4.lc[k], -3, 3), "\u5468\u671F\u4FEE\u6B63");
       for (let k of ["gEv", "dEv", "aEv"]) assert(p4.lc[k] == null || int(p4.lc[k], 0, 1), "\u5468\u671F\u4E8B\u4EF6");
@@ -25450,6 +25883,11 @@ function validateDirector(s) {
   }
   for (let t of w.clubs)
     assert(t.cohesion == null || int(t.cohesion, 0, 100), "\u7403\u961F\u78E8\u5408");
+  if (s.injuries != null) {
+    assert(typeof s.injuries == "object" && !Array.isArray(s.injuries), "\u4F24\u75C5\u8BB0\u5F55");
+    for (let [uid, rec] of Object.entries(s.injuries))
+      assert(validID(uid) && rec && int(rec.rounds, 1, 6) && int(rec.total, 1, 6) && typeof rec.name == "string", "\u4F24\u75C5\u6761\u76EE");
+  }
   if (assert(Object.values(w.bonds).every((x) => int(x, 0, 100)), "\u5173\u7CFB"), assert(s.inbox.every((m) => validID(m.id) && (!m.choices || list(m.choices) && m.choices.every((v) => validID(v[0])))), "\u4FE1\u7BB1"), assert(s.arcs.every((q) => list(q.ids) && q.ids.every(validID) && library[q.index]), "\u4E8B\u4EF6"), assert(s.draftWatch == null || list(s.draftWatch) && s.draftWatch.every(validID), "\u9009\u79C0\u5173\u6CE8"), s.offers != null) {
     let myShirts = new Set(w.clubs[s.club].shirts);
     assert(list(s.offers) && s.offers.length <= 12 && s.offers.every((o) => o && validID(o.id) && validID(o.uid) && myShirts.has(o.uid) && int(o.buyerClub, 0, maxC) && o.buyerClub !== s.club && int(o.fee, 1, 5e5)), "\u6536\u5230\u8F6C\u4F1A\u62A5\u4EF7");
@@ -25655,24 +26093,24 @@ function aiPreferredXI(s, w, club2) {
 function configureFixture(game2, s, w, match2) {
   let ids = match2.away === s.club ? [match2.away, match2.home] : [match2.home, match2.away];
   game2.state.teamNames = ids.map((id6) => s.world.clubs[id6]?.name || ""), game2.state.managerTraits = ids.map((id6) => id6 === s.club && s.manager ? { prestige: s.manager.prestige } : null), game2.state.coachProfiles = ids.map((id6) => id6 === s.club ? null : { ...s.world.people[s.world.clubs[id6].boss].profile ?? profile(id6) }), game2.state.selectionCalendar = ids.map((club2) => ({ soon: s.weeks.some((next2) => matchDay(next2) > matchDay(w) && matchDay(next2) - matchDay(w) <= 4 && next2.games.some((f3) => f3.away !== null && (f3.home === club2 || f3.away === club2))), important: w.kind === "cup" || w.round >= 17 }));
-  let matchRoster = [{}, {}], humanLineup = s.matchday?.key === w.kind + "-" + w.round ? s.matchday : s.plan;
+  let matchRoster = [{}, {}], setPieceTakers = [null, null], captains = [null, null], humanLineup = s.matchday?.key === w.kind + "-" + w.round ? s.matchday : s.plan;
   if (ids.forEach((club2, side) => {
-    let anchors3 = game2.teams[side].slice(0, 11).map(({ hx, hy, role, positionInstruction }) => ({ hx, hy, role, positionInstruction })), poolEntries = squadPool(s, club2).filter((x) => !banById(s, w.kind, x.uid)), entryById = new Map(poolEntries.map((x) => [x.uid, x])), starterIds = club2 === s.club ? eligibleXI(s, w.kind, club2, humanLineup.starters) : aiPreferredXI(s, w, club2), benchIds = poolEntries.map((x) => x.uid).filter((uid) => !starterIds.includes(uid)), baseObjects = [...game2.teams[side], ...game2.benches[side]];
+    let anchors3 = game2.teams[side].slice(0, 11).map(({ hx, hy, role, positionInstruction }) => ({ hx, hy, role, positionInstruction })), poolEntries = squadPool(s, club2).filter((x) => !banById(s, w.kind, x.uid)), entryById = new Map(poolEntries.map((x) => [x.uid, x])), starterIds = club2 === s.club ? eligibleXI(s, w.kind, club2, humanLineup.starters) : aiPreferredXI(s, w, club2), benchIds = poolEntries.map((x) => x.uid).filter((uid) => !starterIds.includes(uid)), duties = resolveClubDuties(s, club2, starterIds, club2 === s.club ? humanLineup.duties || s.plan?.duties : null);
+    setPieceTakers[side] = { penalty: duties.penalty, freeKick: duties.freeKick, corner: duties.corner }, captains[side] = duties.captain;
+    let baseObjects = [...game2.teams[side], ...game2.benches[side]];
     for (; baseObjects.length < starterIds.length + benchIds.length; )
       baseObjects.push(game2.createBenchSlot(side, baseObjects.length - 11));
     let setupPlayer = (p4, uid, slot) => {
       let entry = entryById.get(uid), entity2 = matchEntityById(s, club2, uid, entry.num);
-      if (p4.side = side, p4.num = entry.num, p4.entityId = uid, p4.isCover = entry.cover, p4.portrait = [...entity2.portrait], p4.halfTalk = { relation: bond(s, s.world.clubs[club2].boss, entity2.id), draw: random(s, "talk/" + match2.id + "/" + entity2.id)() }, initialiseAttributes(p4, Math.max(0, (entry.num - 1) % 16), side, entity2), p4.combinationSkills = [...entity2.skills?.combination || []], p4.offballRunSkill = !!entity2.skills?.offballRun, p4.defensiveBurstSkill = !!entity2.skills?.defensiveBurst, p4.fixedSceneSkills = [...entity2.skills?.scene || []], p4.spectacleSkills = [...entity2.skills?.scene || []], p4.currentStamina = p4.kickoffStamina = availableEnergyById(s, w, uid), p4.preferences = { ...entity2.preferences }, p4.displayName = entity2.name, matchRoster[side][entry.num] = uid, slot != null) {
+      if (p4.side = side, p4.num = entry.num, p4.entityId = uid, p4.isCover = entry.cover, p4.aceSkill = playerAceSkill(entity2), p4.isCaptain = uid === duties.captain, p4.portrait = [...entity2.portrait], p4.halfTalk = { relation: bond(s, s.world.clubs[club2].boss, entity2.id), draw: random(s, "talk/" + match2.id + "/" + entity2.id)() }, initialiseAttributes(p4, Math.max(0, (entry.num - 1) % 16), side, entity2), p4.combinationSkills = [...entity2.skills?.combination || []], p4.offballRunSkill = !!entity2.skills?.offballRun, p4.defensiveBurstSkill = !!entity2.skills?.defensiveBurst, p4.fixedSceneSkills = [...entity2.skills?.scene || []], p4.spectacleSkills = [...entity2.skills?.scene || []], p4.currentStamina = p4.kickoffStamina = availableEnergyById(s, w, uid), p4.preferences = { ...entity2.preferences }, p4.displayName = entity2.name, matchRoster[side][entry.num] = uid, slot != null) {
         let a = anchors3[slot];
         Object.assign(p4, a, { formationSlot: slot, x: a.hx, tx: a.hx, y: a.hy, ty: a.hy, onBench: !1 });
       } else
         p4.onBench = !0, p4.role = entry.keeper ? "\u66FF\u8865\u95E8\u5C06" : entity2.primaryPos, p4.x = 0, p4.y = 0, p4.tx = 0, p4.ty = 0;
       return p4;
     }, field = starterIds.map((uid, slot) => setupPlayer(baseObjects[slot], uid, slot)), bench = benchIds.map((uid, i) => setupPlayer(baseObjects[11 + i], uid, null));
-    game2.teams[side].splice(0, game2.teams[side].length, ...field), game2.benches[side].splice(0, game2.benches[side].length, ...bench);
-    let sideProf = club2 === s.club ? null : game2.state.coachProfiles?.[side], formIdx = club2 === s.club ? humanLineup.formation : Number.isInteger(sideProf?.preferredFormation) ? sideProf.preferredFormation : s.world.clubs[club2].persona?.formation ?? 0, coh = previewLiveCohesion(s, club2, formIdx, starterIds);
-    game2.state.careerCohesion ??= [null, null], game2.state.careerCohesion[side] = coh, typeof game2.v446QueueCoaching == "function" && (game2.v446QueueCoaching(side, { familiarity: coh.fam }), game2.v446Coaching().familiarity[side] = coh.fam, game2.state.pendingTeamCoaching && (game2.state.pendingTeamCoaching[side] = null), game2.state.coachSlot = null);
-  }), game2.state.matchRoster = matchRoster, game2.setPossession(game2.teams[0].at(-1)), ids[0] === s.club) {
+    game2.teams[side].splice(0, game2.teams[side].length, ...field), game2.benches[side].splice(0, game2.benches[side].length, ...bench), typeof game2.v446QueueCoaching == "function" && (game2.v446QueueCoaching(side, { familiarity: 1 }), game2.v446Coaching().familiarity[side] = 1, game2.state.pendingTeamCoaching && (game2.state.pendingTeamCoaching[side] = null), game2.state.coachSlot = null);
+  }), game2.state.setPieceTakers = setPieceTakers, game2.state.captains = captains, game2.state.matchRoster = matchRoster, game2.setPossession(game2.teams[0].at(-1)), ids[0] === s.club) {
     game2.applyFormation(humanLineup.formation), game2.state.coachOrders[0] = humanLineup.order, game2.state.focusLane[0] = humanLineup.lane;
     let oppProf = game2.state.coachProfiles?.[1];
     oppProf && (game2.state.coachOrders[1] = preferences[oppProf.style] || "counter", game2.state.preMatchAiPreview = { label: levels[oppProf.level] + "\xB7" + styles[oppProf.style], formation: oppProf.preferredFormation ?? 0 });
