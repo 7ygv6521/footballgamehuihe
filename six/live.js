@@ -141,6 +141,30 @@ function celebrationAngle(clip,goal){
  return choice
 }
 // The three replays share all world samples. Only the optical centre and lens differ.
+// Score possible touchline cameras once per shot. Don't cross the TV axis or
+// switch cameras mid-kick just because two bodies overlap for a frame.
+function sideLens(clip,g,x,z,dist,dir){
+ if(g.sidePos)return g.sidePos;
+ const contact=[-.16,-.08,-.02,0,.055,.14].map(u=>clip.sample(Math.max(0,g.time+u)));
+ let best=Infinity;
+ for(const dx of [-1.8,3,-6,7,-9])for(const height of [4.75,7.3]){
+  const cx=x+dx*dir,cz=z+dist;
+  let cost=.016*Math.abs(dx+1.8)+.047*(height-4.75);
+  for(const [i,f] of contact.entries()){
+   const [bx,by,bz]=f.ball,vx=cx-bx,vz=cz-bz;
+   const mag=Math.hypot(vx,vz);
+   for(const [id,p] of Object.entries(f.p)){
+    if(+id===+g.actor)continue;
+    const depth=((p.x-bx)*vx+(p.z-bz)*vz)/mag;
+    if(depth<=.04||depth>=mag||by+depth/mag*(height-by)>1.81)continue;
+    const r=Math.abs((p.x-bx)*vz-(p.z-bz)*vx)/mag;
+    cost+=Math.max(0,1-r/.53)*(i===3?3:1);
+   }
+  }
+  if(cost<best){best=cost;g.sidePos=[cx,height,cz]}
+ }
+ return g.sidePos
+}
 function replayLens(clip,t,cam,view,g){
  const start=clip.ballAt(g.time),end=clip.ballAt(g.finish);
  const dx=end[0]-start[0],dz=end[2]-start[2],d=Math.max(1,Math.hypot(dx,dz));
@@ -152,7 +176,7 @@ function replayLens(clip,t,cam,view,g){
  let tx=x,ty=.84,tz=z;
  if(view===1){
   const dist=16+d*.52;
-  cam.position.set((start[0]+end[0])*.5-1.8*dir,4.75,(start[2]+end[2])*.5+dist);
+  cam.position.set(...sideLens(clip,g,(start[0]+end[0])*.5,(start[2]+end[2])*.5,dist,dir));
   cam.fov=28+Math.min(7,d*.26);
   const weight=.44;
   tx=x*weight+(start[0]+dx*(.34+.34*u))*(1-weight);
