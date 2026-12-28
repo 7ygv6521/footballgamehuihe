@@ -57,7 +57,7 @@ export function overlay(f,marker){
   const a=clamp((f.t-goalTime)*4)*clamp((restartTime-.06-f.t)*3);
   g.save();g.globalAlpha=a;g.translate(630,884+30*(1-a));
   rect(0,0,660,105,base,7);rect(0,0,130,105,mint,[7,0,0,7]);text('GOAL',65,51,30,base,'center',900);text(minute+"′",65,83,24,base,'center');
-  crest(184,54,f.clip.scoring===1,1.38);text(f.clip.ownGoal?'乌龙球':hero%100+'   '+names[hero],237,53,35);text(f.clip.scoring===1?'HARBOUR CITY   /   海港城':'BAY UNITED   /   海湾联',238,83,19,'#becdde');
+  crest(184,54,f.clip.scoring===1,1.38);text(f.clip.ownGoal?'门前进球':hero%100+'   '+names[hero],237,53,35);text(f.clip.scoring===1?'HARBOUR CITY   /   海港城':'BAY UNITED   /   海湾联',238,83,19,'#becdde');
   rect(516,0,144,105,'#f9faff',[0,7,7,0]);text(after.replace('–',' – '),588,68,44,base,'center',900);
   g.restore()
  }
