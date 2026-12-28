@@ -214,11 +214,36 @@ export function readShape(e,teams,point,memory={}){
  e.continuousShape=choices;
 }
 
+// Intersect the runner's line with a moving body over the same seconds.
+// Before its first stride and after its last it is a stationary obstacle.
+function availableLength(p,from,dx,dy,speed,start,travel){
+ const margin=.81;
+ const end=p.dest||p;
+ if(Math.min(p.x,end.x)>from.x+travel+margin||Math.max(p.x,end.x)<from.x-travel-margin||
+    Math.min(p.y,end.y)>from.y+travel+margin||Math.max(p.y,end.y)<from.y-travel-margin)return travel;
+ const window=(lo,hi,x,y,vx,vy)=>{
+  lo=Math.max(start,lo);hi=Math.min(start+travel/speed,hi);
+  if(hi<=lo)return;
+  x+=vx*lo-from.x-dx*speed*(lo-start);y+=vy*lo-from.y-dy*speed*(lo-start);
+  vx-=dx*speed;vy-=dy*speed;
+  const a=vx*vx+vy*vy,b=x*vx+y*vy,c=x*x+y*y-margin*margin;
+  if(b>=0||a<.000001||b*b<=a*c)return;
+  const contact=lo+Math.max(0,(-b-Math.sqrt(b*b-a*c))/a);
+  if(contact<hi)travel=Math.max(0,(contact-start)*speed)
+ };
+ if(!p.dest||p.until<=p.begin){window(0,Infinity,p.x,p.y,0,0);return travel}
+ const vx=(end.x-p.x)/(p.until-p.begin),vy=(end.y-p.y)/(p.until-p.begin);
+ window(0,p.begin,p.x,p.y,0,0);
+ window(p.begin,p.until,p.x-p.begin*vx,p.y-p.begin*vy,vx,vy);
+ window(p.until,Infinity,end.x,end.y,0,0);
+ return travel
+}
+
 // Calculate legal progress along the intended direction in one logical time
 // window. Physical clearance is checked against bodies, never a strip of
 // empty cells along the ball path. This function cannot award a touch.
 export function runShape(e,actors,stationary,cell){
- const moves=[],occupied=new Map(stationary.map(p=>[p.id,metres(p)]));
+ const moves=[],occupied=new Map(stationary.map(p=>[p.id,p.track||metres(p)]));
  for(const a of actors)occupied.set(a.id,metres(a.from));
  // Plan beyond the nominal animation. Only the final clip or a real stop
  // can cut a run short. The contest sees the same route at every time t.
@@ -254,12 +279,10 @@ export function runShape(e,actors,stationary,cell){
    let best=0;
    for(const turn of [0,.37,-.37,.72,-.72,1.06,-1.06,1.25,-1.25]){
     const c=Math.cos(turn),s=Math.sin(turn),dx=c*ux-s*uy,dy=s*ux+c*uy;
-    let travel=span;
+    let travel=span*Math.max(.16,Math.cos(turn));
     for(const p of occupied.values()){
-     const x=p.x-from.x,y=p.y-from.y,along=x*dx+y*dy;
-     if(along<=0||along>travel+1)continue;
-     const lateral=Math.abs(x*dy-y*dx);
-     if(lateral<.97)travel=Math.min(travel,Math.max(0,along-Math.sqrt(.97*.97-lateral*lateral)));
+     travel=availableLength(p,from,dx,dy,speed,start,travel);
+     if(travel<.1)break
     }
     if(travel<.1)continue;
     const q=inside({x:from.x+dx*travel,y:from.y+dy*travel});
@@ -270,7 +293,7 @@ export function runShape(e,actors,stationary,cell){
     if(!turn&&gain>=span-.01)break;
    }
   }
-  occupied.set(a.id,to);
+  occupied.set(a.id,{...from,begin:start,until:start+walked/speed,dest:to});
   // Split straight runs only for compatibility with legacy path consumers.
   // No centre snapping, diagonal discount, or arbitrary per-turn step cap.
   const steps=Math.ceil(walked/4),path=[{...a.from}];
@@ -285,7 +308,7 @@ export function runShape(e,actors,stationary,cell){
   const r=m.continuousRun;
   if(!Number.isFinite(r.metres+r.limit+r.speed)||r.metres>r.limit+.0001)throw Error('Off-ball run exceeds time budget: '+m.id);
  }
- const keys=[...occupied.values()].map(p=>{const q=cell(world(p));return q.col+','+q.row});
+ const keys=[...occupied.values()].map(p=>{const q=cell(world(p.dest||p));return q.col+','+q.row});
  return {version:'continuous-positioning-1',movements:moves,decisions:actors.map(a=>a.intent),
   checks:{withinBudget:moves.every(m=>m.continuousRun.metres<=m.continuousRun.limit+.0001),
    finalCellsUnique:new Set(keys).size===keys.length,noRandomReroll:true,noAnimationTimeInput:true,intentUnchanged:true},
@@ -322,7 +345,13 @@ export function planShape(e,teams,movement,performance,cell){
  for(const p of teams.flat()){
   const key=id(p),from=e.initialPositions.get(p),plan=e.continuousShape.get(key);
   if(!plan||!from||movement(e,p)||p===e.actor||p===e.result.receiver||e.responses.some(r=>r.player===p)){
-   if(from)fixed.push({id:key,...from});continue
+   if(from){
+    const m=movement(e,p);
+    const track=m?.path?.length>1&&m.arrivalTime>.01?
+     {...metres(from),dest:metres(m.path.at(-1)),begin:m.startTime||0,until:m.arrivalTime}:null;
+    fixed.push({id:key,...from,track})
+   }
+   continue
   }
   actors.push({id:key,from,speed:runRate(performance(e,p,'run')),side:p.side,intent:plan.task})
  }
