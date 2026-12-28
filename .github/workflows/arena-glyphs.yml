@@ -25,9 +25,11 @@ jobs:
           node --input-type=module <<'EOF'
           import {chromium} from 'playwright-core'
           import assert from 'node:assert/strict'
-          const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+          const browser=await chromium.launch({channel:'chrome',args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
           const page=await browser.newPage({viewport:{width:1600,height:900}})
-          await page.goto('http://127.0.0.1:8132/arena-continuous/?probe=1&clip=6')
+          page.setDefaultTimeout(100000)
+          page.on('pageerror',e=>console.log('CHECK ERROR',e.stack))
+          await page.goto('http://127.0.0.1:8132/arena-continuous/?test=1&clip=6')
           await page.waitForFunction(()=>window.lab!=null)
           await page.evaluate(async()=>{await document.fonts.ready;document.querySelector('#picker').style.opacity=1})
           const client=await page.context().newCDPSession(page)
