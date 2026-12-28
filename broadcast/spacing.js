@@ -1,6 +1,6 @@
 // Resolve short crossings in the recorded *visual* tracks, before pose smoothing
 // and foot placement. Never use these positions for simulation or possession.
-export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
+export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps, save = true) {
   if (ids.length < 2) return;
   const last = tracks[ids[0]].length - 1;
   if (!Number.isInteger(cut) || cut<0 || cut>last+1) cut=last+1;
@@ -88,16 +88,16 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
     const v=Math.hypot(vx,vz),d=Math.hypot(dx,dz);
     const dir=v>.015?[ -vz/v, vx/v ]: d>.001?[dx/d,dz/d]:[0,1];
     if(dir[0]*dx+dir[1]*dz<0){dir[0]*=-1;dir[1]*=-1}
-    const want=.51-Math.abs(dx*dir[0]+dz*dir[1]);
-    const reach=Math.floor(.62*hz),signs=[];
+    const want=.535-Math.abs(dx*dir[0]+dz*dir[1]);
+    const reach=Math.floor(.78*hz),signs=[];
     const front=Math.max(first,j-9),back=Math.max(j,end);
     for(const [id,T,sign] of [[a,A,1],[b,B,-1]]) {
       // A scheduled contact cannot move. Outside the contact window the
       // runner may yield, including a small lateral step by a standing player.
       const lastShot=parts.find(p=>p.shoot);
-      if(id===keeper&&j/hz>=lastShot.hit-.26&&j/hz<=lastShot.end+.4)continue;
+      if(save&&id===keeper&&j/hz>=lastShot.hit-.26&&j/hz<=lastShot.end+.4)continue;
       let l=front-reach,r=back+reach;
-      if(id===keeper&&j/hz<lastShot.hit-.26)r=Math.min(r,Math.floor((lastShot.hit-.26)*hz));
+      if(save&&id===keeper&&j/hz<lastShot.hit-.26)r=Math.min(r,Math.floor((lastShot.hit-.26)*hz));
       for(const c of [...hits,...traps])if(c.id===id){
         if(c.time*hz<=j)l=Math.max(l,Math.ceil((c.time+.075)*hz));
         else r=Math.min(r,Math.floor((c.time-.075)*hz))
@@ -166,7 +166,7 @@ export function separate(tracks, ids, cut, hz, parts, keeper, hits, traps) {
             if (dist2(A[j],B[j])<dist2(A[near],B[near])) near=j;
           if(pass)shoulder(ids[i],ids[k],near,lo,hi,first,j-1);
           else avoid(ids[i],ids[k],first,near,j-1,lo,hi);
-          j+=pad; // one lateral move per crossing, including slow exits
+          j+=pass?Math.floor(.13*hz):pad; // keep short, successive encounters in view
         }
       }
     }
