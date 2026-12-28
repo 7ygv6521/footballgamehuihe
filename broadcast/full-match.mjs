@@ -82,6 +82,11 @@ const game = createGame({
       look:e.trace.firstLook?{...e.trace.firstLook,target:pt(e.trace.firstLook.target)}:null,
       entered:tag,ordinary:e.decision?.freshness?.policy||e.decision?.type||"replacement",
       usedLook:e.decision?.freshness?.readBy,
+      duties:e.type==='carry'?Object.fromEntries(game.teams[1-e.side].map(p=>{
+       const id=p.side+'-'+p.num,row=e.trace.movements.find(x=>x.playerId===id||x.player===p.name);
+       const plan=e.shapePaths?.get(id);
+       return [key(p),e.tackleTrigger?.defender===p?e.contact?'contact':'press':row?.duty||plan?.continuousRun?.task||e.continuousShape?.get(id)?.task||'none']
+      })):null,
       active:e.responses?.map(r=>[key(r.player),r.kind]),
       restartSide:rules?.verdict?.side
     });
