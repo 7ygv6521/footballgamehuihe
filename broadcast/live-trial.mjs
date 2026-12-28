@@ -51,6 +51,13 @@ for(const [i,a] of events.entries()){
    if(dx<25&&Math.abs(p[1]-34)<18&&!Object.entries(a.previous).some(([n,x])=>!same(+n,a.actor)&&n%100!==1&&(a.side?x[0]:105-x[0])<dx&&Math.abs(x[1]-p[1])<6))add('oneOnOne')
  }
  if(a.type==='pass'&&a.next&&same(a.actor,a.next))add('passTeam');
+ if(a.reboundTest){
+   const b=a.reboundTest;
+   assert.ok(!b.priorPickup&&!b.lostRuns,'poked ball interrupted a planned defensive run at '+i);
+   if(b.owner){
+     assert.ok(b.root&&b.from&&d(b.root,b.target)<=.902&&d(b.from,b.target)<=.91,'poked ball credited out of reach at '+i);
+   }
+ }
  if(a.type==='carry'){
    const s=a.previous[a.actor],v=a.end[a.actor],g=(s[0]-v[0])*(a.side?1:-1);
    const ids=Object.keys(a.previous).map(Number).filter(n=>!same(n,a.actor)&&n%100!==1).sort((j,k)=>d(a.previous[j],s)-d(a.previous[k],s));
@@ -140,5 +147,5 @@ if(process.env.STAGE==='live'){
  assert.ok(q.pickups===q.scramble,'loose-ball ownership');
 }
 if(idx<4&&process.env.EXPORT==='1'){
- writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['stillCause','exactContact','exactPickup','duties','entered','ordinary','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
+ writeFileSync(idx?'match-'+(idx+1)+'.json':'match.json',JSON.stringify(full,(k,v)=>['reboundTest','stillCause','exactContact','exactPickup','duties','entered','ordinary','active','roles','probes','path','desc','change','after'].includes(k)?undefined:v))
 }
