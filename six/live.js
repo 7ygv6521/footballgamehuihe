@@ -252,10 +252,15 @@ function replayLens(clip,t,cam,view,g){
   tx=start[0]+dx*(.29+.32*u);tz=start[2]+dz*(.2+.39*u);
   ty=.72
  }else if(view===2&&g.restart==='free'){
-  cam.position.set(start[0]-dir*6.4,5.2,start[2]+side*10.35);
-  cam.fov=32-9*u;
-  tx=x*.76+(start[0]+dx*.47)*.24;
-  tz=z*.76+(start[2]+dz*.47)*.24;
+  // Look down the original shot axis. A wide shoulder offset lets the
+  // attackers in front of the wall mask the instant of the deflection.
+  const flight=clip.ballAt(Math.min(g.time+.12,g.finish));
+  const line=clamp((flight[2]-start[2])/Math.max(.5,Math.abs(flight[0]-start[0])),-.79,.79);
+  cam.position.set(start[0]-dir*8.65,8.8,start[2]-8.65*line-side*.95);
+  cam.fov=32-10*u;
+  const lock=smooth((t-g.time+.13)/.49);
+  tx=x+(start[0]+dx*.42-x)*(.052+.115*lock);
+  tz=z+(start[2]+dz*.42-z)*.12;
   ty=.68
  }else if(view===2){
   const acute=smooth((Math.abs(dz)-Math.abs(dx)*.4)/4.3);
