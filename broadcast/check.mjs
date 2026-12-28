@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 mkdirSync('qa',{recursive:true});
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
+ const faults=[];
  const page=await browser.newPage({viewport:{width:1152,height:648},deviceScaleFactor:1});
  page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('CHECK',m.text().slice(0,1050))});
- page.on('pageerror',e=>console.log('CHECK ERROR',e.stack));
+ page.on('pageerror',e=>{faults.push(e.message);console.log('CHECK ERROR',e.stack)});
  await page.goto('http://127.0.0.1:8153/arena/?test=1');
  await page.waitForFunction(()=>!!window.lab,null,{timeout:48000});
  await page.evaluate(()=>document.fonts.ready);
@@ -25,4 +26,17 @@ try{
  }
  assert.equal(report.errors.length,0);assert.equal(report.contacts.length,9);assert.equal(report.res[0],1920);assert.equal(report.visible,report.checked);
  console.log('SUCCESS same shot in all four views');
+ await page.goto('http://127.0.0.1:8153/arena/');
+ page.setDefaultTimeout(100000);
+ await page.waitForFunction(()=>Number(document.querySelector('#seek').value)>0.12&&document.querySelector('#waiting').hidden);
+ await page.keyboard.press('Space');
+ await page.keyboard.press('3');
+ await page.waitForFunction(()=>document.querySelector('#chapters').value==='2');
+ const t0=await page.locator('#seek').inputValue();
+ await page.keyboard.press('ArrowRight');
+ await page.waitForFunction((t0)=>Number(document.querySelector('#seek').value)>Number(t0)+.9,t0);
+ await page.keyboard.press('6');
+ await page.waitForFunction(()=>document.querySelector('#chapters').value==='5');
+ assert.equal(faults.length,0);
+ console.log('SUCCESS playback, seek, pause, replay and restart controls');
 }finally{await browser.close()}
