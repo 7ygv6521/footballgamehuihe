@@ -39,10 +39,10 @@ try{
     if(actor)r.render=()=>{};
     const t=start+i/hz,f=view?l.review(t,view):l.seek(t);
     r.render=draw;
-    const q=f.p[actor===-1?f.focus:actor];
+    const q=actor===-2?{x:f.ball[0],y:f.ball[1],z:f.ball[2]}:f.p[actor===-1?f.focus:actor];
     let w=960,h=540,x=0,y=0;
     if(q){
-      a.set(q.x,.94,q.z).project(l.camera);
+      a.set(q.x,q.y??.94,q.z).project(l.camera);
       w=960/zoom;h=w*ph/pw;
       x=Math.max(0,Math.min(960-w,(1+a.x)*480-w/2));
       y=Math.max(0,Math.min(540-h,(1-a.y)*270-h/2));

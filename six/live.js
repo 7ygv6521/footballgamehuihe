@@ -195,6 +195,33 @@ function sideLens(clip,g,x,z,dist,dir){
  }
  return g.sidePos
 }
+// Choose the shoulder that separates the keeper from the striker on diagonal efforts.
+function shoulder(clip,g,start,dir,side){
+ if(g.flank!=null)return g.flank;
+ let high=-Infinity;
+ const frames=[g.time-.07,g.time+.075,g.time+.19,g.finish-.08].map(t=>clip.sample(t));
+ for(const arm of [side*4.2,-side*4.2,side*6.6,-side*6.6]){
+  let score=0;
+  const x=start[0]-dir*9.6,z=start[2]+arm;
+  for(const f of frames){
+   const k=Object.values(f.p).find(p=>p.keeper&&(p.x<52.5)===(dir<0));
+   if(!k)continue;
+   const dx=k.x-x,dz=k.z-z,d=Math.hypot(dx,dz);
+   let clearance=2;
+   for(const q of Object.values(f.p)){
+    if(q===k)continue;
+    const u=q.x-x,v=q.z-z;
+    const depth=(u*dx+v*dz)/d;
+    if(depth<0||depth>d+.25)continue;
+    const gap=Math.abs(u*dz-v*dx)/d;
+    clearance=Math.min(clearance,gap)
+   }
+   score+=Math.min(1.38,clearance);
+  }
+  if(score>high){g.flank=arm;high=score}
+ }
+ return g.flank
+}
 function replayLens(clip,t,cam,view,g){
  const start=clip.ballAt(g.time),end=clip.ballAt(g.finish);
  const dx=end[0]-start[0],dz=end[2]-start[2],d=Math.max(1,Math.hypot(dx,dz));
@@ -220,11 +247,11 @@ function replayLens(clip,t,cam,view,g){
   tz=z*weight+(start[2]+dz*(.34+.34*u))*(1-weight)
  }else if(view===2){
   const acute=smooth((Math.abs(dz)-Math.abs(dx)*.4)/4.3);
-  const flank=side*4.2*(1-acute)-Math.sign(dz)*5.55*acute;
-  cam.position.set(start[0]-dir*(6.9+1.5*acute),2.55+acute*1.37,start[2]+flank);
-  cam.fov=34-9*u+7*u*acute;
-  tx=x+(start[0]+dx*.5-x)*acute*.3;
-  tz=z+(start[2]+dz*.5-z)*acute*.3;
+  const flank=acute>0?side*4.2*(1-acute)+shoulder(clip,g,start,dir,side)*acute:side*4.2;
+  cam.position.set(start[0]-dir*(6.9+2.7*acute),2.55+acute*1.41,start[2]+flank);
+  cam.fov=34-9*u+(1+10*u)*acute;
+  tx=x+(start[0]+dx*.42-x)*acute*.67;
+  tz=z+(start[2]+dz*.42-z)*acute*.67;
   const keeper=Object.values(clip.sample(g.finish).p).find(p=>p.keeper&&Number(p.x<52.5)===Number(dir<0));
   // A pan straight to the far post can lose a keeper diving from outside the shot line.
   if(keeper){
@@ -352,7 +379,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
     if(!reactions.has(e.time))reactions.set(e.time,reactionLens(clip,e));
     const [dx,dz]=reactions.get(e.time);
     cam.position.set(p.x+dx,2.08,p.z+dz);
-    cam.lookAt(p.x,1.014,p.z);cam.fov=18.5;
+    cam.lookAt(p.x,.939,p.z);cam.fov=21.8;
     cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
    }
   }
