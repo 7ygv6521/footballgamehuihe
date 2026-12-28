@@ -144,25 +144,31 @@ export function createTape(rec){
  // The camera cuts directly to a player with the ball in his hands.
  // Wind up from his chest, then draw the ball behind the crown. End at the
  // unmodified sample of the throw, so the whole flight is still authoritative.
- // Walk the set-piece taker in from a checked approach behind the plant foot.
- // Always arrive at the recorded position before the boot makes contact.
+ // The recorded stance can face the flag or the other goal. Derive the
+ // striking frame from launch, retaining exactly the recorded release point.
  const starts=new Map();
  for(const e of events){
-  const distance={corner:1.28,free:e.type==='shot'?1.82:1.16,goalKick:2.17,penalty:2.28}[e.restart];
-  if(!distance||!['pass','shot','clear'].includes(e.type))continue;
-  const key=ids.indexOf(e.id),m=(e.frame*P+key)*S;
-  const face=M[m+2]/10000-Math.PI;
-  const bend=e.restart==='penalty'?.23:.14;
+  let len={kickoff:.52,corner:1.56,free:e.type==='shot'?1.82:1.16,goalKick:2.17,penalty:2.28}[e.restart];
+  if(!len||!['pass','shot','clear'].includes(e.type))continue;
+  const key=ids.indexOf(e.id),a=Math.min(count-1,e.frame+2)*4;
+  const face=Math.atan2(B[a]-e.x,B[a+2]-e.z);
+  const corner=e.restart==='corner';
+  const foot=corner?(e.z<34?1:-1)*(e.x<52?-1:1):e.id%3===0?1:-1;
+  const bend=corner?foot*.21:foot*(e.restart==='penalty'?.18:.12);
   const dx=-Math.sin(face+bend),dz=-Math.cos(face+bend);
-  let len=distance;
+  const point={x:foot*.122,z:.562};
+  const px=e.x-point.z*Math.sin(face)-point.x*Math.cos(face);
+  const pz=e.z-point.z*Math.cos(face)+point.x*Math.sin(face);
   for(let i=0;i<P;i++){
    if(i===key)continue;
    const j=(e.frame*P+i)*S;
-   const x=(M[j]-M[m])/500,z=(M[j+1]-M[m+1])/500;
+   const x=M[j]/500-2-px,z=M[j+1]/500-2-pz;
    const along=dx*x+dz*z;
    if(along>0&&Math.abs(dx*z-dz*x)<.62)len=Math.min(len,Math.max(0,along-.63))
   }
-  if(len>.4)starts.set(e,{dx,dz,len,bend})
+  const next=by[e.id].find(q=>q.cut===e.cut&&q.frame>e.frame);
+  const span=Math.max(.145,Math.min(.64,next?next.time-e.time-.03:.64));
+  starts.set(e,{px,pz,face,dx,dz,len,bend,point,span})
  }
  const throws=events.filter(e=>e.type==='pass'&&e.restart==='throw');
  for(const e of throws){
@@ -316,15 +322,20 @@ export function createTape(rec){
    for(let q=end-1;q>=0;q--){
     const e=list[q],dt=t-e.time,age=Math.abs(dt);
     if(dt>1.34)break;if(e.cut!==cut)continue;
-    if(dt<-.09&&starts.has(e)){
-     const {dx,dz,len,bend}=starts.get(e);
+    const runUp=starts.get(e);
+    if(runUp&&dt<runUp.span){
+     const {px,pz,face,dx,dz,len,bend,span}=runUp;
      const a=clamp((dt+.788)/.698),f=1-ease(a);
-     const stride=len>1.55?1.1:.86;
-     p.x+=dx*len*f;p.z+=dz*len*f;
-     p.yaw+=bend*f;
-     p.speed=6*a*(1-a)*len/.698;
-     p.phase=1.55+stride*(1-f);
-     p.look*=1-f;
+     const b=clamp(dt/span),blend=ease(b);
+     const gap=Math.hypot(px-x,pz-z);
+     p.x+=(px+dx*len*f-x)*(1-blend);
+     p.z+=(pz+dz*len*f-z)*(1-blend);
+     const endYaw=M[(Math.min(count-1,e.frame+Math.round(span*steps))*P+k)*S+2]/10000-Math.PI;
+     p.yaw=face+bend*f+blend*(wrap(endYaw-face)+wrap(yaw-endYaw));
+     p.speed=p.speed*blend+6*a*(1-a)*len/.698+6*b*(1-b)*gap/span;
+     p.approach=ease(len*(1-f)/.31)*ease(len*f/.54)+ease(b/.44);
+     if(dt<0)p.phase=1.55+(len>1.55?1.1:.86)*(1-f);
+     p.look*=blend
     }
     if(e.type==='pass'&&e.restart==='throw'){
       // Face into the pitch on both touchlines. The hand release stays on
@@ -403,7 +414,7 @@ export function createTape(rec){
     if((e.type==='pass'||e.type==='shot'||e.type==='clear'||e.type==='nod'||e.type==='header')&&age<.39&&age<bestHit){
       bestHit=age;
       const c=(e.frame*P+k)*S;
-      p.hit={point:{...turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI),y:e.y},time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
+      p.hit={point:{...runUp?.point??turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI),y:e.y},time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
       p.hit.side=p.hit.point.x>.045?1:-1;
       if(p.hit.header){
        const prev=Math.max(0,e.frame-6)*4;
@@ -412,7 +423,7 @@ export function createTape(rec){
       }
     }
     if(age<.22&&age<best&&['pass','clear','shot','drive','trap','block','poke','tackle','slide','deflect','cushion'].includes(e.type)){
-      const c=(e.frame*P+k)*S,off=turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI);
+      const c=(e.frame*P+k)*S,off=runUp?.point??turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI);
       if(e.y>.92){p.block={time:e.time,limb:'chest',point:{...off,y:e.y}};continue}
       p.contact={...off,y:e.y,weight:1-ease(age/(e.type==='drive'?.117:.16)),side:off.x>.045?1:-1};
       delete p.trap;

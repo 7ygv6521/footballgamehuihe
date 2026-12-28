@@ -255,7 +255,10 @@ export function stadium(scene,{openCameraBay=false}={}){
   scene.add(new T.Mesh(geo,material))
  }
  for(const x of [0,105])for(const z of [0,68]){
-  pole([x,0,z],[x,1.52,z],.023,0xfff4bb);box([x+.18,1.4,z],[.37,.26,.014],0xff6331)
+  // The recorded kick is on the corner itself. Keep the pole outside the
+  // goal line and clear of the ball, the support leg and the return path.
+  const side=x<52?-1:1,fx=x+side*.48,fz=z+(z<34?.22:-.22);
+  pole([fx,0,fz],[fx,1.52,fz],.023,0xfff4bb);box([fx+side*.18,1.4,fz],[.37,.26,.014],0xff6331)
  }
  // Fixed broadcast rigs sit clear of the net and all playable space.
  for(const x of [0,105])for(const z of [20,27,41,48]){

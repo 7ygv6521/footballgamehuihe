@@ -294,7 +294,7 @@ export function player(id,scene,inGoal){
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
   const supportHand=p.getUp||0,guard=p.brace||0,sideOn=guard*(p.coverSide||1);
   const air=p.air||0,stretch=p.stretch||0,landed=p.landed||0;
-  const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
+  const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive)*(p.approach??1),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
   const block=p.block,bt=block?t-block.time:1;
   const brace=block?smooth((bt+.27)/.2)*(1-smooth((bt-.035)/.31)):0;
   const recoil=brace*smooth(bt/.1);
