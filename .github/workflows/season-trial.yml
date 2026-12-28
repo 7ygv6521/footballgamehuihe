@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           path: control
-          ref: cf98cda9ed04adba74453c16e3a4432c477f0e0e
+          ref: e3632e82cc4b1e6fd653f20223684afe63822f30
           persist-credentials: false
           sparse-checkout: |
             broadcast
@@ -34,11 +34,11 @@ jobs:
           node-version: '22'
       - name: Run four independent matches, then compare every finish against the previous build
         env:
-          ROUND: '3'
+          ROUND: '4'
           GROUP: ${{ matrix.group }}
         run: |
           npm install --prefix "$RUNNER_TEMP/js" three@0.180.0 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           seq 0 3 | xargs -P 4 -n 1 node broadcast/trial.mjs
 
-# trial3
+# trial4
