@@ -66,3 +66,5 @@ jobs:
           echo STAGE $(git -C "$site" rev-parse HEAD)
 
 # Verify regenerated recordings, goal-line deflections and camera labels
+
+# Recheck sprint crossings with independent fixture generation
