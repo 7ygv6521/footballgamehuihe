@@ -345,7 +345,7 @@ function mount(clip){
      t=replay.back;playback(replay.stay);replay=null
     }
    }else if(speed<=1&&!params.has('noreplay')){
-    const g=goals.find(q=>q.finish+.84>old&&q.finish+.84<=t);
+    const g=goals.find(q=>q.finish+.84>old&&q.finish+.84<=t&&!clip.cutBetween(q.finish,t));
     if(g){
      replay={back:t,stay:false};
      t=Math.max(0,g.time-2.5)
@@ -393,9 +393,9 @@ function mount(clip){
  bar.max=duration;put('total','/ '+clock(duration));
  $('kind').options[1].disabled=!goals.length;
  ticks();playback(paused);
- const event=params.has('event')?clip.events?.find(q=>q.index===Number(params.get('event'))):null;
+ const event=params.has('event')?clip.events[Number(params.get('event'))]:null;
  const goal=goals[Number(params.get('goal'))-1];
- const offset=params.has('t')?+params.get('t'):event?event.start:goal?locate(goal):0;
+ const offset=params.has('t')?+params.get('t'):event?event.time:goal?locate(goal):0;
  seek(offset);
  if(goal&&!event&&!params.has('t'))selected=goal;
  $('loading').hidden=true;

@@ -13,8 +13,9 @@ export function record(seed,options={},progress){
  do{
   if(w.phase!=='dead')dead=w.t;
   // TV elides the idle middle of long stoppages. The next sample is a hard cut.
-  if(w.phase!=='dead'||w.t-dead<1||w.t-w.celebrate<3.1||w.log.length>cursor){
+  if(w.halfSecs<1200||w.phase!=='dead'||w.t-dead<1||w.t-w.celebrate<3.1||w.log.length>cursor){
    if(index>=cap)throw Error('record capacity');
+   if(index&&w.t-B[(index-1)*4+3]>DT*1.5&&w.cut!==w.t)cut++;
    while(cursor<w.log.length){
     const e=w.log[cursor++];e.frame=Math.max(0,index-(e.t<w.t?1:0));e.time=e.frame*DT;
     if(e.type==='setup')cut++
@@ -107,14 +108,15 @@ export function createTape(rec){
     p.hold=(M[l+5]&16384)?1:0;
    }
    const list=by[id],end=upper(list,'time',t+.84);
-   let best=10;
+   let best=10,closestGlove=10;
    for(let q=end-1;q>=0;q--){
     const e=list[q],dt=t-e.time,age=Math.abs(dt);
     if(dt>1.34)break;if(e.cut!==cut)continue;
     if(e.type==='pass'&&e.restart==='throw'){
       p.throwing=ease((dt+.79)/.36)*(1-ease(dt/.36));p.saveX=0;p.saveZ=.45;p.saveY=dt>0?2.15:ball[1];continue
     }
-    if(e.type==='save'||e.type==='catch'||e.type==='dive'){
+    if((e.type==='save'||e.type==='catch'||e.type==='dive')&&age<closestGlove){
+     closestGlove=age;
      const side=turn(e.dx,e.dz,M[(e.frame*P+k)*S+2]/10000-Math.PI);
      const amount=clamp((Math.abs(side.x)-.25)*.79+Math.max(0,.88-e.y)*.72-Math.max(0,e.y-1.25)*.56);
      p.diveSign=Math.sign(side.x)||1;

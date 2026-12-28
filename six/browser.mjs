@@ -42,7 +42,7 @@ try{
   });
   console.log('BROWSER6',JSON.stringify({n,ms:Date.now()-t0,...result}));
   assert.ok((n===5||result.clockDiff<10)&&result.ok&&result.size.join()==='1920,1080');
-  assert.ok(result.duration>=(n===5?2000:479));
+  assert.ok(n===5?result.duration>=2000:result.duration>=480);
   if(n<=2)await shots('fixture'+n);
   if(n===1){
    await page.evaluate(()=>liveTest.seek(6.4));await shots('open');
