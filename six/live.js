@@ -44,6 +44,7 @@ function mini(f){
 // A symmetrical lens filter in recording time. Only a nearby stretch of ball
 // motion is sampled. Discontinuous restarts have independent camera histories.
 function follow(clip){
+ const corners=clip.events.filter(e=>e.type==='setup'&&e.kind==='corner'&&e.z>60);
  const cache=new Map(),hz=20,last=Math.ceil(clip.duration*hz);
  function ball(i){
   if(!cache.has(i)){
@@ -76,7 +77,9 @@ function follow(clip){
   // Leave the ball in the nearer third. Keep the receiving lanes, not the back of the stands.
   const flank=smooth((Math.abs(z-34)-13)/21);
   const far=smooth((33-z)/29)*(1-box*.87);
-  const cz=z+(34-z)*(.17*box+(1-.17*box)*(.13+.18*flank))+.88*far;
+  const corner=corners.find(e=>e.time<=t&&t<e.time+1.7&&!clip.cutBetween(e.time,t));
+  const delivery=corner?1-smooth((t-corner.time-.9)/.8):0;
+  const cz=delivery*2.8+z+(34-z)*(.17*box+(1-.17*box)*(.13+.18*flank))+.88*far;
   const cy=.78+Math.min(2.45,Math.max(0,high-.35))*.42;
   const ax=52.5+(cx-52.5)*(replay?.75:.57+.11*close);
   const ay=replay?11.8+close*6:23.8-2.15*box+close*5.8+5.3*far;
@@ -98,6 +101,8 @@ function follow(clip){
    const visible=smooth((Math.abs(x-52.5)-20)/16);
    lens+=visible*Math.max(0,fit(end,2.44,30.34)-lens,fit(end,.1,37.66)-lens,fit(end,2.44,37.66)-lens,fit(end,.1,30.34)-lens)
   }
+  // Keep the actual kicker's feet clear of the playback controls while panning to the box.
+  if(delivery)lens+=delivery*Math.max(0,1.24*fit(corner.x,.02,68)-lens);
   cam.fov=360/Math.PI*Math.atan(lens);
   cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
   sun.target.position.set(cx,0,cz);sun.position.set(cx+30,41,cz+17)
@@ -272,6 +277,12 @@ for(const [size,colour,y] of [[.31,0x13202d,0],[.224,0xffef8f,.022]]){
  mesh.position.set(0,y,y);marker.add(mesh);
 }
 scene.add(marker);
+const caution=new T.Group();
+for(const [w,h,c,offset] of [[.40,.57,0x121d2b,0],[.32,.49,0xff2844,.008]]){
+ const pane=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c,fog:false}));
+ pane.position.z=offset;caution.add(pane)
+}
+scene.add(caution);
 const feet=new T.Mesh(new T.RingGeometry(.47,.532,48),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false,side:T.DoubleSide}));
 feet.rotation.x=-Math.PI/2;scene.add(feet);
 const c=canvas(64,64),g=c.getContext('2d'),grad=g.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'rgba(4,15,9,.69)');grad.addColorStop(.32,'rgba(4,16,10,.34)');grad.addColorStop(1,'rgba(4,15,9,0)');g.fillStyle=grad;g.fillRect(0,0,64,64);
@@ -322,6 +333,15 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   const owner=f.p[f.own];
   marker.visible=!!owner&&!!f.held&&!goal&&!replay&&!params.has('clean')&&Math.hypot(owner.x-bx,owner.z-bz)<2.4;
   feet.visible=false;
+  const culprit=f.p[f.focus];
+  caution.visible=!!(culprit&&f.card&&!goal&&!replay&&!params.has('clean'));
+  if(caution.visible){
+   caution.position.set(culprit.x,2.61,culprit.z);
+   caution.quaternion.copy(cam.quaternion);caution.rotateZ(-.12);
+   caution.children[1].material.color.set(f.card==='red'?0xff233d:0xffdd2d);
+   caution.scale.setScalar(clamp(cam.position.distanceTo(caution.position)/42,1.14,2.5));
+   marker.visible=false
+  }
   if(marker.visible){
    marker.quaternion.copy(cam.quaternion);
    marker.position.set(owner.x,2.42,owner.z);

@@ -46,7 +46,7 @@ export function record(seed,options={},progress){
     motion[j++]=Math.round((wrap(p.yaw)+Math.PI)*10000);
     motion[j++]=Math.round((p.stride%1)*60000);
     motion[j++]=dismissed?0:Math.round(len(p.vx,p.vz)*5000);
-    motion[j++]=Math.round(p.energy*10000)+(p.hands>w.t?16384:0)+((standIn?dismissed:!p.i)?32768:0)
+    motion[j++]=Math.round(p.energy*10000)+(p.hands>w.t?16384:0)+(((standIn&&dismissed)||(!p.i&&p.id!==standIn))?32768:0)
    }
    index++
   }
@@ -228,7 +228,22 @@ export function createTape(rec){
     const e=list[q],dt=t-e.time,age=Math.abs(dt);
     if(dt>1.34)break;if(e.cut!==cut)continue;
     if(e.type==='pass'&&e.restart==='throw'){
-      p.throwing=ease((dt+.79)/.36)*(1-ease(dt/.36));p.saveX=0;p.saveZ=.45;p.saveY=dt>0?2.15:ball[1];continue
+      // Face into the pitch on both touchlines. The hand release stays on
+      // the recorded ball. Only the rendered thrower steps in after delivery.
+      const near=e.z>34,inside=near?-1:1;
+      const inward=near?Math.PI:0;
+      const hold=1-ease((dt-.055)/.51);
+      const face=inward+clamp(wrap(Math.atan2(e.dx||0,e.dz||inside)-inward),-.67,.67);
+      p.yaw=face+wrap(yaw-face)*(1-hold);
+      p.x+=(e.x-.36*Math.sin(face)-x)*hold;
+      p.z+=((near?68:0)-inside*.34-z)*hold;
+      p.look*=1-hold;p.speed*=1-hold;
+      p.throwing=ease((dt+.83)/.22)*(1-ease(dt/.34));
+      p.saveX=0;p.saveZ=.365+ease(dt/.195)*.35;
+      p.saveY=dt>0?2.15-.43*ease(dt/.245):ball[1];
+      p.heave=ease((dt+.62)/.38)*(1-ease((dt+.126)/.19));
+      p.release=ease((dt+.11)/.135)*(1-ease((dt-.045)/.34));
+      continue
     }
     if((e.type==='save'||e.type==='catch'||e.type==='dive')&&age<closestGlove){
      closestGlove=age;

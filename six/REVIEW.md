@@ -182,3 +182,16 @@
 
  - 11 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/762e9671ba0ff3095f0527aeb6f2551e6373607b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/51010267ae5bd17f1b869d6de593309df67e7b8a/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52326579852)
  - 12 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/af3441d8c3027bf58da96140d6dc8944035a2ecb/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52327336270)
+
+## 第 13 轮
+
+红牌时人立即消失，背后来球时头肩仍朝前。
+
+转播保留被罚者到重开切镜，焦点跟被罚者。争顶按来球侧提前转肩，触球后缓慢回正。
+
+三场 481 帧各一份。51.58 秒白 5 罗野仍在现场，红牌归属正确。两次背面来球转肩后用前额迎球。54.67 秒后膝低但没有碰地。
+
+复看后发现 443.97 秒进度条遮住角球主罚者的脚。5212 第 116 秒界外球面朝场外。两人重叠时红牌归属仍难一眼看清。门将红牌分支还有换装范围问题。
+
+ - 12 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/af3441d8c3027bf58da96140d6dc8944035a2ecb/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52327336270)
+ - 13 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/6023023f06645f438fb5136432756741a7289a13) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4bd9cfb52bc94911abcb63159359083f2f1e84e7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52327910053)
