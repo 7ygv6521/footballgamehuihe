@@ -254,11 +254,12 @@ export function createTape(rec){
       p.z+=(e.z-.30*Math.cos(face)-z)*hold;
       p.look*=1-hold;
       const step=ease((dt-.03)/.5);
-      p.speed=p.speed*(1-hold)+2.26*4*step*(1-step);p.phase+=.54*step;
-      p.throwing=1-ease((dt-.03)/.255);
+      p.speed=p.speed*(1-hold)+2.26*4*step*(1-step);// Finish a whole stride before retiring the reach event.
+      p.phase+=.54*step+.46*ease((dt-.53)/.75);
+      p.throwing=1-ease((dt-.045)/.39);p.stepIn=step;
       const off=turn(ball[0]-p.x,ball[2]-p.z,face);
       p.saveX=0;p.saveZ=dt>0?.30+ease(dt/.155)*.38:off.z;
-      p.saveY=dt>0?2.15-.43*ease(dt/.245):ball[1];
+      p.saveY=dt>0?2.15-.82*ease(dt/.328):ball[1];
       p.heave=ease((dt+.62)/.38)*(1-ease((dt+.126)/.19));
       p.release=ease((dt+.11)/.135)*(1-ease((dt-.045)/.34));
       continue

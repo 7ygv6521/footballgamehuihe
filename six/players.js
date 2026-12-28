@@ -386,7 +386,8 @@ export function player(id,scene,inGoal){
     ay=mix(ay,.094/size,w);turn=plant.turn*w
    }
    if(p.throwing){
-    az=mix(az,.065*side,p.throwing);ay=mix(ay,.095,p.throwing);toe*=1-p.throwing
+    const plantWeight=p.throwing*(1-smooth(p.stepIn/.41));
+    az=mix(az,.065*side,plantWeight);ay=mix(ay,.095,plantWeight);toe*=1-plantWeight
    }
    if(gather){
     const lead=side===strikeSide;

@@ -214,7 +214,7 @@ export function stadium(scene,{openCameraBay=false}={}){
     flag.position.set((a[0]+b[0])/2,h+1.92,(a[2]+b[2])/2);flag.rotation.y=-Math.atan2(dz,dx);flag.userData.red=seats===fansH;scene.add(flag);flags.push(flag)
    }
   }
-  for(let u=0;u<2;u++)pole(p(0,1.12+u*.12,-4.7),p(w,1.12+u*.12,-4.7),.045,0x121d29)
+  for(let u=0;u<2;u++)pole(p(4.7*.415,1.12+u*.12,-4.7),p(w-4.7*.415,1.12+u*.12,-4.7),.045,0x121d29)
  }
  for(const [map,g] of panels){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(g.pt,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));

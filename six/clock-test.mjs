@@ -5,7 +5,8 @@ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-
 try{
  const page=await browser.newPage({viewport:{width:1280,height:720}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- for(const n of [1,2,3,4]){
+ const options=[[],[1,4],[2],[3]];
+ for(const n of options[Number(process.env.CLOCK_GROUP)]||[1,2,3,4]){
   await page.goto('http://localhost:8153/arena-live/?test&step&match='+n,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.liveTest||document.querySelector('#message').textContent.includes('失败'));
   const data=await page.evaluate(()=>{
