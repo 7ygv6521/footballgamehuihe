@@ -194,7 +194,12 @@ export function compile(record){
   }
  }
  const held=k=>[k.x-k.saveZ,k.saveY,k.z];
- const actor=(n,t)=>frames[Math.round(t*hz)].p[n];
+ // Contact keyframes use exactly the same sub-frame as the rendered skeleton.
+ const actor=(n,t)=>{
+  const q=t*hz,j=Math.floor(q),a=frames[j].p[n],b=frames[min(j+1,endTick)].p[n];
+  const u=frames[min(j+1,endTick)].t===restartTime?0:q-j;
+  return {x:mix(a.x,b.x,u),z:mix(a.z,b.z,u),yaw:mix(a.yaw,b.yaw,u),saveZ:mix(a.saveZ,b.saveZ,u),saveY:mix(a.saveY,b.saveY,u)}
+ };
  for(const p of parts){
   if(p.carry)continue;
   const start=boot(actor(p.a.actor,p.hit),.615),tr=p.trap;
@@ -217,6 +222,7 @@ export function compile(record){
    const fall=Math.sqrt((goalPoint[1]-.111)/4.9);
    return [105+depth,.111+max(0,goalPoint[1]-.111-4.9*d*d)+max(0,sin(max(0,d-fall)*12))*.13*clamp(1-(d-fall)*2),goalPoint[2]-diveSign*min(.69,max(0,d-.126)*1.5)]
   }
+  if(p.reset&&t>=p.end)return boot(players[p.a.next],.47,p.trap.side);
   if(!p.carry&&t>=p.hit)return p.flight(clamp((t-p.hit)/(p.end-p.hit)));
   const prev=parts[parts.indexOf(p)-1],a=players[p.a.actor];
   if(!p.carry){
@@ -230,7 +236,7 @@ export function compile(record){
   const dr=boot(a,.676+(.145+.355*travel)*cycle);
   dr[1]+=(.02+.046*travel)*cycle;
   const d=prev&&!prev.carry?.47:.615;
-  return lerp(boot(a,mix(d,.615,smooth((t-p.st)/.25))),dr,a.dribble)
+  return lerp(boot(a,mix(d,.615,smooth((t-p.st)/.25))),dr,smooth((t-p.runStart)/.29)*smooth((p.runEnd-t)/.33))
  }
  const channels=['x','z','bank','brake','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','saveZ','saveY','backstep'];
  function sample(t){
