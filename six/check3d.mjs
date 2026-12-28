@@ -26,7 +26,7 @@ for(let n=0;n<16;n++){
  for(const e of c.events){
   if(!['trap','pass','shot','drive','save','header','nod','slide','tackle','catch','block','deflect'].includes(e.type))continue;
   const f=c.sample(e.time),p=f.p[e.id];if(!p)continue;
-  if(Math.hypot(f.ball[0]-e.x,f.ball[1]-e.y,f.ball[2]-e.z)>.003){changed++;continue}
+  if(Math.hypot(f.ball[0]-e.x,f.ball[1]-e.y,f.ball[2]-e.z)>.003){changed++;console.log('DIVERGED6',seed,JSON.stringify(e),f.ball);continue}
   const tag=e.restart==='throw'?'throw':e.type;
   if(!players.has(e.id))players.set(e.id,player(e.id,scene,p.keeper));
   const obj=players.get(e.id);

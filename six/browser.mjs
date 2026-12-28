@@ -38,15 +38,15 @@ try{
    const {clip:c,seek,renderer,camera}=window.liveTest;
    const goal=c.goals[0],f=seek(goal?goal.time-.07:16);
    return {score:c.score,seed:c.seed,duration:c.duration,events:c.events.length,size:[renderer.domElement.width,renderer.domElement.height],
-     current:f.seconds,goals:c.goals,ball:f.ball,ok:localStorage.getItem('career-canary')==='unchanged'&&!storageMutations.length}
+     current:f.seconds,clockDiff:Math.abs(f.seconds-window.liveTest.time),goals:c.goals,ball:f.ball,ok:localStorage.getItem('career-canary')==='unchanged'&&!storageMutations.length}
   });
   console.log('BROWSER6',JSON.stringify({n,ms:Date.now()-t0,...result}));
-  assert.ok(result.ok&&result.size.join()==='1920,1080');
+  assert.ok((n===5||result.clockDiff<10)&&result.ok&&result.size.join()==='1920,1080');
   assert.ok(result.duration>=(n===5?2000:479));
   if(n<=2)await shots('fixture'+n);
   if(n===1){
    await page.evaluate(()=>liveTest.seek(6.4));await shots('open');
-   await page.evaluate(()=>{let a=liveTest.clip.goals[0];liveTest.seek(a?a.finish+.5:20)});
+   await page.evaluate(()=>{let a=liveTest.clip.goals[0];liveTest.seek(a?a.finish+1.5:20)});
    await shots('goal');
    const re=await page.evaluate(()=>{
     const l=liveTest,t=l.time,f=l.seek(t);

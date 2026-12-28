@@ -186,6 +186,20 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
  }
  function draw(f,t,replay,goal){
   lens(t,f.ball,cam,sun,replay);
+  if(goal&&!goal.ownGoal&&!replay&&t>goal.finish+.84&&f.p[goal.actor]){
+    const p=f.p[goal.actor];
+    // Fixed side of the line of action. Keep the sideline in the background.
+    if(!goal.close){
+      const a=clip.sample(goal.finish+.23).p[goal.actor]||p;
+      const b=clip.sample(Math.min(clip.duration,goal.finish+1.3)).p[goal.actor]||p;
+      const dir=a.x>52?-1:1,sign=Math.sign(b.z-a.z)||1;
+      goal.close=[dir*3.35,5.85*sign]
+    }
+    const [dx,dz]=goal.close;
+    cam.position.set(p.x+dx,1.59,p.z+dz);cam.fov=25;
+    cam.lookAt(p.x,1.08,p.z);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+    sun.target.position.set(p.x,0,p.z);sun.position.set(p.x+30,41,p.z+17)
+  }
   frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   let count=0;
   for(const id of clip.ids){
@@ -315,7 +329,7 @@ function mount(clip){
   if(action.textContent!==word)action.textContent=word
  }
  function render(){
-  const g=goals.find(q=>t>=q.finish&&t<q.finish+2.65);
+  const g=goals.find(q=>t>=q.finish&&t<q.finish+3.26&&!clip.cutBetween(q.finish,t));
   if(g)describe(g);
   const f=clip.sample(t);
   rig.draw(f,t,!!replay,g);hud(f,g);return f
