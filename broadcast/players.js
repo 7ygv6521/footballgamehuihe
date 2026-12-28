@@ -260,16 +260,17 @@ export function player(id,scene){
   const hit=p.hit,dt=hit?t-hit.time:100,weight=hit?.power||0;
   const back=bell((dt+.17)/.115)*weight,follow=bell((dt-.117)/.141)*weight;
   const set=keeper?p.ready||0:0;
-  const hip=.909-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
+  const brake=p.brake||0,bank=p.bank||0;
+  const hip=.909-.042*max(0,brake)-.018*abs(bank)-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
   root.position.set(x,0,z);root.rotation.y=yaw;
   body.position.set(-.024*swing*move,mix(hip,.208,dive)+.21*sin(PI*dive),0);
   body.rotation.set(.025+run*.09,+.105*stride*move+.15*(follow-back),-dive*1.52*diveSign-.028*move*swing);
-  chest.rotation.set(.036+.16*run+.21*set+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow);
+  chest.rotation.set(.036+.16*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow-.172*bank);
   const blink=bell(sin(t*1.056+id*2.25)/.066);
   eyeLine.scale.y=(1-.91*blink)*(1-.15*cheer);
   jaw.scale.y=.28+.14*run+cheer*(.82+.25*sin(t*8+id));jaw.position.y=.047-.005*cheer;
   jaw.scale.x=1+.09*cheer;
-  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68-chest.rotation.y*.7+cheer*.25*sin(t*3),-.5*chest.rotation.z);
+  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.25*sin(t*3),-.5*chest.rotation.z);
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
    const support=.58-.35*run,length=mix(1.38,3.93,run);
