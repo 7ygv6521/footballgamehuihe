@@ -44,7 +44,7 @@ export function readShape(e,teams,point,memory={}){
   const old=last?.get(id(p)),prior=old?distance(old,from):0;
   const continuing=prior>.3&&prior<16&&
    (from.x-old.x)*(to.x-from.x)+(from.y-old.y)*(to.y-from.y)>.5*prior*distance(from,to);
-  const priorTask=activeMemory?.jobs?.[id(p)];
+  const priorTask=activeMemory?.jobs?.[id(p)]||activeMemory?.motion?.[id(p)];
   const valid=priorTask&&distance(priorTask.at,from)<1.25;
   const urgent=task==='close'||task==='screen'||!loose&&distance(dest,goal)<18&&gap<9;
   const sameJob=valid&&samePhase&&!urgent&&priorTask.task===task&&priorTask.mark===mark;
@@ -71,7 +71,13 @@ export function readShape(e,teams,point,memory={}){
   const stride=moving?.81+.19*aligned:.77;
   pace*=stride;
   const ready=Math.max(delay,p.recoverFor||0);
-  choices.set(id(p),{task,target:inside(to),pace,delay:ready,mark,until,retain:!!retain});
+  const inherit=moving&&alignment>.52&&ready<.01;
+  if(inherit){
+   const stats=e.pitchProbes??={};
+   const source=priorTask.task?'strideKept':'fromContact';
+   stats[source]=(stats[source]||0)+1
+  }
+  choices.set(id(p),{task,target:inside(to),pace,delay:ready,mark,until,retain:!!retain,entry:inherit?priorTask.speed*alignment:0});
  };
  // One real chaser per team, everyone else reads the same unresolved
  // situation. No assumptions about who will control the next touch.
@@ -98,7 +104,7 @@ export function readShape(e,teams,point,memory={}){
     const from=at(p),dir=p.side?-1:1,gap=distance(from,start);
     const line=metres(job(p).shape||job(p).target);
     const flank=from.y===start.y?(start.y<34?1:-1):Math.sign(from.y-start.y);
-    const before=activeMemory?.jobs?.[id(p)];
+    const before=activeMemory?.jobs?.[id(p)]||activeMemory?.motion?.[id(p)];
     const momentum=before&&distance(before.at,from)<1&&before.speed>.5;
     const mark=watch.get(p);
     const resists=q=>momentum&&((q.x-from.x)*before.vx+(q.y-from.y)*before.vy)<-.24*before.speed*distance(from,q);
@@ -273,7 +279,9 @@ export function runShape(e,actors,stationary,cell){
   }
   const goal=plan.get(a.id),from=metres(a.from),d=distance(from,goal.target);
   const start=Math.min(goal.delay,stop),time=Math.max(0,stop-start);
-  const speed=a.speed*goal.pace,limit=speed*time;
+  const intended=a.speed*goal.pace;
+  const speed=goal.entry>0?clamp(intended+(goal.entry-intended)*.30,intended*.8,Math.min(a.speed,intended*1.2)):intended;
+  const limit=speed*time;
   let to=from,walked=0;
   const tolerance=['cut','recover','close','mark','screen','track','follow'].includes(goal.task)?.23:
    goal.pace>=.57?.64:1.1;
@@ -375,24 +383,32 @@ export function shapeAt(m,t){
  const r=m.continuousRun;
  return mix(m.from,m.to,clamp((t-r.start)/Math.max(.00001,r.arrival-r.start),0,1))
 }
-export function finishShape(e,teams,memory){
+// Physical memory survives a change of assignment. Old tactical goals
+// do not. A defender coming off a block still has a heading and speed.
+export function finishShape(e,teams,memory,sample){
  if(!memory)return;
- const jobs={};
- if(!e?.shapePaths||e.rules?.verdict||e.result?.restart){
+ if(!e?.shapePaths||e.rules?.verdict||e.result?.restart||e.v434Preparation||e.v445Static){
   delete memory.flow;delete memory.previousStarts;return
  }
- const clock=(memory.flow?.clock||0)+e.duration;
+ const jobs={},motion={},clock=(memory.flow?.clock||0)+e.duration;
+ const dt=Math.min(e.duration,.14);
  for(const p of teams.flat()){
   const key=id(p),plan=e.continuousShape.get(key),m=e.shapePaths.get(key);
-  if(!m||!plan||e.motion?.owner===p)continue;
-  const at=metres(p),from=metres(m.from),ds=distance(at,from);
-  const r=m.continuousRun;
-  const speed=ds<.04||e.duration<=r.start?0:r.speed*clamp(1-(e.duration-r.arrival)/.22,0,1);
-  const k=speed/Math.max(.01,ds);
-  jobs[key]={task:plan.task,mark:plan.mark,target:plan.target,at,until:plan.until,speed,
-   vx:k*(at.x-from.x),vy:k*(at.y-from.y)};
+  const at=metres(p),origin=e.initialPositions.get(p);
+  if(!origin)continue;
+  const free=m&&plan&&e.motion?.owner!==p;
+  const t=e.duration-dt;
+  const old=metres(free?shapeAt(m,t):sample(e,p,t).point);
+  const ds=distance(old,at),travel=distance(metres(origin),at);
+  const perf=e._performances?.get(p);
+  const speed=dt<.01||ds<.035||travel<.05?0:Math.min(perf?runRate(perf):13,ds/dt);
+  const k=speed/Math.max(.001,ds),vx=k*(at.x-old.x),vy=k*(at.y-old.y);
+  const face=speed>.35?{x:vx/speed,y:vy/speed}:p.runHeading||memory.flow?.motion?.[key]?.face;
+  motion[key]={at,speed,vx,vy,face};
+  p.runHeading=face||null;
+  if(free)jobs[key]={...motion[key],task:plan.task,mark:plan.mark,target:plan.target,until:plan.until};
  }
- memory.flow={clock,side:e.type==='scramble'?null:e.side,jobs}
+ memory.flow={clock,side:e.type==='scramble'?null:e.side,jobs,motion};
 }
 
 // Read the announced lane, never its eventual success, deflection or winner.

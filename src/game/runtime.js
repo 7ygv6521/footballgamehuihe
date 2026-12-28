@@ -142,7 +142,7 @@ const finishRound=finishRoundStage2;
 const startMatch=startMatchStage8;
 function finishEvent(){if(continuousPitch){
  advanceDefence(state.event,teams,state.round);
- finishShape(state.event,teams,state.netMemory);
+ finishShape(state.event,teams,state.netMemory,samplePlayerMotion);
 }return settleForm(game,settleAction);}
 const advanceRound=advanceRoundStage2;
 const applyFormation=applyFormationStage2;
