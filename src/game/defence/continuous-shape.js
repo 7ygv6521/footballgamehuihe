@@ -65,6 +65,11 @@ export function readShape(e,teams,point,memory={}){
   const delay=retain||moving&&alignment>.52||continuing&&!valid?0:
    moving?Math.min(reaction,.055+.096*(1-alignment)):reaction;
   const until=retain?priorTask.until:now+reaction+.52+((p.num*7+p.side*3)%9)*.087;
+  // Shape, press and recovery use the same sprint ceiling. The first
+  // stride from rest and a turn against momentum cannot use all of it.
+  const aligned=moving?clamp(alignment,-1,1):0;
+  const stride=moving?.81+.19*aligned:.77;
+  pace*=stride;
   const ready=Math.max(delay,p.recoverFor||0);
   choices.set(id(p),{task,target:inside(to),pace,delay:ready,mark,until,retain:!!retain});
  };
@@ -270,7 +275,8 @@ export function runShape(e,actors,stationary,cell){
   const start=Math.min(goal.delay,stop),time=Math.max(0,stop-start);
   const speed=a.speed*goal.pace,limit=speed*time;
   let to=from,walked=0;
-  const tolerance=goal.pace>=.9?.23:goal.pace>=.7?.64:1.10;
+  const tolerance=['cut','recover','close','mark','screen','track'].includes(goal.task)?.23:
+   goal.pace>=.57?.64:1.1;
   if(d>tolerance&&limit>.1){
    const span=Math.min(d,limit),ux=(goal.target.x-from.x)/d,uy=(goal.target.y-from.y)/d;
    // Find a small lateral adjustment or slow down if another body is there.
@@ -410,14 +416,17 @@ function coverLane(e,actors,teams,plans){
    const d=distance(from,target);
    if(d<.85||d>7.6||d>length*.42)continue;
    if(distance(from,goal)<27&&distance(target,goal)>distance(from,goal)+3)continue;
-   const delay=Math.max(wait+.095,p.recoverFor||0);
-   if(time<=delay||d-.62>(time-delay)*a.speed*.93)continue;
+   const delay=Math.max(wait+.13,p.recoverFor||0);
+   const h=p.runHeading;
+   const direction=h?(h.x*(target.x-from.x)+h.y*(target.y-from.y))/d:0;
+   const pace=h?.76+.18*direction:.68;
+   if(time<=delay||d-.62>(time-delay)*a.speed*pace)continue;
    const score=time+d*.09+(plan.task==='screen'?.25:0);
-   if(!best||score<best.score)best={id:a.id,score,target,delay};
+   if(!best||score<best.score)best={id:a.id,score,target,delay,pace};
    break
   }
  }
  if(!best)return;
- Object.assign(plans.get(best.id),{task:'cut',target:inside(best.target),delay:best.delay,pace:.93,retain:false});
+ Object.assign(plans.get(best.id),{task:'cut',target:inside(best.target),delay:best.delay,pace:best.pace,retain:false});
  (e.pitchProbes??={}).cut=1;
 }
