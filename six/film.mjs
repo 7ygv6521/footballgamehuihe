@@ -17,11 +17,11 @@ try{
   }
   // Include the composited player interface as well as the WebGL sequence.
   if(name.startsWith("ui")){
-   await page.evaluate(async t=>{
+   await page.evaluate(async ([t,view])=>{
     liveTest.renderer.setSize(1280,720,false);
-    liveTest.seek(t);
+    if(view)liveTest.review(t,view);else liveTest.seek(t);
     await document.fonts.ready;
-   },start);
+   },[start,view]);
    await page.screenshot({path:dir+'/'+name+'.jpg',quality:94});
    continue
   }

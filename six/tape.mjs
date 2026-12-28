@@ -78,6 +78,7 @@ export function createTape(rec){
  // A keeper can react without touching the ball. Read the flight up to its
  // closest pass, stopping at the next touch/cut. Never invent a save or move the ball.
  const misses=new Map(),pressure=new Map();
+ const whistles=events.filter(e=>e.type==='foul');
  // The shooter winds up in view of nearby defenders. A brace is not an interception.
  for(const e of events){
   if(e.type!=='shot'&&e.type!=='clear')continue;
@@ -131,6 +132,7 @@ export function createTape(rec){
   t=clamp(t,0,duration);
   const [i,j,h]=at(t),a=i*5,cut=I[a],own=I[a+1],ball=ballAt(t),ps={};
   const last=live[upper(live,'time',t+1e-7)-1],goal=goals[upper(goals,'finish',t+1e-7)-1];
+  const wh=whistles[upper(whistles,'time',t)-1];
   const cheer=goal&&goal.cut===cut?ease((t-goal.finish)/.45):0;
   let focus=own||last?.id;
   const label=last?.type==='setup'?restartNames[last.kind]:labels[last?.type]||'';
@@ -152,6 +154,15 @@ export function createTape(rec){
     const age=t-goal.finish;
     p.concede=ease((age-.18-(id%5)*.14)/.58)*(1-clamp(speed/3.4));
     p.ask=p.concede*ease((age-.67)/.55)*(1-ease((age-1.95)/.74))
+   }
+   if(wh&&wh.cut===cut&&t-wh.time<1.2){
+    const age=t-wh.time;
+    if(wh.victim===id){
+     const other=ids.indexOf(wh.id),idx=(wh.frame*P+other)*S;
+     p.impactSide=Math.sign(turn(M[idx]/500-2-x,M[idx+1]/500-2-z,yaw).x)||1;
+     p.stumble=ease(age/.15)*(1-ease((age-.19)/.55));
+     p.question=ease((age-.24)/.3)*(1-ease((age-.83)/.34))
+    }else if(wh.id===id)p.protest=ease((age-.29)/.36)*(1-ease((age-.85)/.35))
    }
    const rel=turn(ball[0]-x,ball[2]-z,yaw);
    if(p.keeper){

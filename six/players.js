@@ -301,6 +301,12 @@ export function player(id,scene,inGoal){
    head.rotation.x+=disappointment*slump*.55-.185*appeal;
    head.rotation.y+=disappointment*.33*sin(id+t*2.4)
   }
+  if(p.stumble){
+   chest.rotation.x+=p.stumble*.38;
+   chest.rotation.z+=p.stumble*p.impactSide*.24;
+   body.position.y-=.119*p.stumble;
+   head.rotation.x+=.19*p.stumble
+  }
   if(heading>0){
    body.position.y=mix(body.position.y,1.06,heading);
    body.rotation.x=mix(body.rotation.x,.02,heading);
@@ -429,7 +435,7 @@ export function player(id,scene,inGoal){
    const recovery=keeper?(p.recovery??(t<16?smooth((t-9.98)/.63):0)):0,celebrationTime=p.celebrationTime??(t-10.92);
    const signal=side===(id%2?-1:1);
    const wave=cheer&&!p.scorer?cheer*smooth((celebrationTime-.28-(id*7%9)*.135)/.54)*(id%3===1?.05:id%3===0?.86:1):0;
-   const style=(id+Math.floor(t-celebrationTime+.001))%3;
+   const style=(id+Math.round((t-celebrationTime)*50))%3;
    const saluteArm=style===0?1:style===1?(signal?1:.08):.89;
    const up=p.scorer?cheer*saluteArm*(.96+.035*sin(t*4+side*1.7)):wave*(signal?.99:.05);
    const pump=.5+.5*sin(7.1*celebrationTime+id*2.4);
@@ -457,6 +463,9 @@ export function player(id,scene,inGoal){
    upper.rotation.set(mix(x,-.17,max(up,dive))-.18*stretch,0,side*spread,'ZXY');
    fore.rotation.set(mix(-.35-.89*run-.39*set,-.19-(p.scorer?.31+.15*pump:1.16-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
    if(supportHand)fore.rotation.x=mix(fore.rotation.x,side===diveSign?-.3:-.98,supportHand);
+   const protest=(p.question||0)*(side===p.impactSide?.66:1)+(p.protest||0)*(1-(p.slide||0))*.74;
+   upper.rotation.z+=side*(.8*(p.stumble||0)+.89*protest);
+   upper.rotation.x-=.33*protest;fore.rotation.x-=.74*protest;
    if(appeal){upper.rotation.z+=side*appeal*(signal?.87:.38);fore.rotation.x-=.65*appeal}
    if(guard)fore.rotation.x=mix(fore.rotation.x,-1.18,guard);
    if(stretch)fore.rotation.x=mix(fore.rotation.x,-.105,stretch);

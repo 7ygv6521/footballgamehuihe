@@ -95,3 +95,16 @@
 
  - 05b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/20d252ea8509c9f6fb5f0bfa8c752b02131e430e) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/943695070633b89dc2f571a64486b0060e5af063/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52321138776)
  - 06b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/98c8db96ef5d13a331ba40459cbdfcbf67841444) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4c4b911e280bcdfcf2eca044e30c1867bdf1acba/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52321966553)
+
+## 第 7 轮
+
+红色看台在白队进球后整片举手，丢球队员虽低头仍过于僵硬，跟进者动作重合。
+
+按进球队分别控制两片看台的欢呼与旗帜。失球时部分人走回中场，跟跑速度有别，进球者加了手势变化。
+
+三场整场审看，5126 第71.47秒红区举手，5113 第337.58秒红区已沉静、蓝区举手。5181 第413.6秒后卫已散开。
+
+复看后发现 5182 第427.30秒是犯规，两名球员直到428.33秒仍贴住，容易看成卡住。慢镜头入网在缩图上不清楚，还要核对大图。相近进球庆祝姿势仍会重复。
+
+ - 06b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/98c8db96ef5d13a331ba40459cbdfcbf67841444) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4c4b911e280bcdfcf2eca044e30c1867bdf1acba/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52321966553)
+ - 07 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/08954f13dd76a9ef8a9e4cec00c307a7996facca) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9b84dee05715639a336268217849ab2d8b534902/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52322710602)
