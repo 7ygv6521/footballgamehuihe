@@ -1,0 +1,338 @@
+// Convert a complete engine tape to one continuous, seekable match clock.
+// Positions are in metres. No rule decisions, RNG, tactical choices or alternate
+// results are evaluated by the renderer. All cameras use this same sampler.
+const {min,max,sin,cos,atan2,hypot,PI,abs,floor}=Math;
+const clamp=(n,l=0,r=1)=>max(l,min(r,n)),mix=(a,b,u)=>a+u*(b-a);
+const smooth=x=>(x=clamp(x),x*x*(3-2*x)),wrap=x=>atan2(sin(x),cos(x));
+const d=(p,q)=>hypot(p[0]-q[0],p[1]-q[1]);
+const distance=(p,q)=>hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+const line=(p,q,u)=>p.map((v,j)=>mix(v,q[j],u));
+const flat=b=>[b[0],b[2]], ball=(a,z=.112)=>[a[0],max(.112,z),a[1]];
+const aim=(u,v,f=0)=>d(u,v)<.06?f:atan2(v[0]-u[0],v[1]-u[1]);
+const home=id=>id>100?-PI/2:PI/2,keeper=n=>n%100===1;
+const height=n=>n===110?1.018:keeper(n)?1.062:.96+((n*7)%10)*.009;
+const size=24;
+const easeAngle=(u,v,s)=>u+wrap(v-u)*s;
+const label=a=>a.type==='preparation'?'定位准备':a.type==='scramble'?'争抢落点':a.outcome==='foul'?'犯规':a.type==='carry'?'持球推进':a.type==='pass'?(a.loft?'高球转移':'传递'):a.actual===false?'空中争抢':a.actual?'头球攻门':'射门';
+function locate(list,t,attr){
+ let lo=0,hi=list.length-1;
+ while(lo<hi){const mid=(lo+hi+1)>>1;if(list[mid][attr]<=t)lo=mid;else hi=mid-1}
+ return lo
+}
+function xy(c,u,id){
+ const q=clamp(u)*size,j=min(size-1,floor(q)),s=q-j;
+ const pts=c.paths[id];
+ return line(pts[j],pts[j+1],s)
+}
+function knot(event,id,at){
+ return xy(event,clamp((at-event.start)/event.span),id)
+}
+function routes(data){
+ const list=[];
+ for(const [i,a] of data.events.entries()){
+  const next=data.events[i+1],prev=data.events[i-1],ids=Object.keys(a.squad).map(Number);
+  const prep=a.type==='preparation',goal=a.scoreAfter.some((v,j)=>v>a.score[j]);
+  const hard=prep||!!(prev?.stoppage&&prev?.next===0)||!!(prev&&prev.round<=40&&a.round>40);
+  const paths={},travel={},sample=a.samples;
+  const from=id=>sample[0].players[id]||a.previous[id];
+  let longest=0;
+  for(const id of ids){
+   const start=(!hard&&prev?.end[id])||from(id),end=a.end[id]||from(id);
+   let src=sample.map(f=>f.players[id]||from(id)).concat([end]);
+   const offset=[start[0]-src[0][0],start[1]-src[0][1]];
+   src=src.map((p,k)=>[p[0]+offset[0]*(1-smooth(k/13)),p[1]+offset[1]*(1-smooth(k/13))]);
+   // Keep starts, waits and turns. Do not turn a 24-point path into an
+   // equal-distance walk. Smooth tiny grid corners and settlement seams.
+   let dist=0;
+   const path=paths[id]=src.map((p,k)=>{
+    if(!k||k===size)return p.slice();
+    const s=src[k-1],b=src[k+1];
+    return [p[0]*.5+(s[0]+b[0])*.25,p[1]*.5+(s[1]+b[1])*.25]
+   });
+   const arr=travel[id]=[0];
+   for(let k=1;k<=size;k++){dist+=d(path[k],path[k-1]);arr.push(dist)}
+   longest=max(longest,dist)
+  }
+  const carrier=a.actor,run=a.type==='carry',shot=a.type==='shoot',pass=a.type==='pass',race=a.type==='scramble';
+  const header=shot&&a.actual===true,miss=shot&&a.actual===false;
+  const block=a.blockedBy||(a.outcome==='blocked'?a.first:0);
+  const save=shot&&a.outcome==='saved'?a.keepers[1-a.side]:0;
+  const xg=goal?a.scoreAfter.findIndex((v,j)=>v>a.score[j])===0?105:0:null;
+  const incoming=a.samples[0].ball;
+  const pos=goal?[xg,clamp(a.ball[1],30.61,37.39)]:a.ball;
+  const target=a.impactPoint||pos;
+  const first=a.previous[carrier]||incoming;
+  let strike=pass||shot&&!miss;
+  const gap=d(first,block||save?target:pos);
+  const delay=strike?header?max(.36,d(incoming,first)/15):pass?.31:.32:0;
+  const flight=strike?max(.34,(gap+1)/(shot?23:a.loft?17:15)):0;
+  const second=block||save&&!a.caught;
+  const tail=second?max(.36,(d(target,a.next&&a.end[a.next]||pos)+.6)/11):0;
+  const active=run?max(.43,travel[carrier].at(-1)/6.55):race?max(.31,longest/8.3):strike?delay+flight+tail:miss?max(.56,d(incoming,pos)/12):.64;
+  let span=prep?clamp(longest/10,.65,2.65):max(active,longest/8.6,.3);
+  const previous=list.at(-1),start=previous?.end||0;
+  const hold=goal?1.65:0;
+  const row={a,ids,paths,travel,hard,prep,goal,save,header,block,pass,run,shot,race,miss,carrier,second,strike,xg,index:a.index,pos,target,delay,tail,flight,span,start,hold,stop:start+span,end:start+span+hold};
+  list.push(row)
+ }
+ return list
+}
+function velocityControl(row){
+ // Each knot has one time for the ball and every player. Redistribute small
+ // pauses to absorb discontinuities. Preserve endpoints and achievable runs.
+ if(row.prep)return;
+ for(const id of row.ids){
+  const pts=row.paths[id],limit=9.45*row.span/size,dist=d(pts[0],pts[size]);
+  if(dist>limit*size+.001)throw Error('impossible path duration');
+  for(let j=1;j<size;j++){
+   let a=pts[j-1],b=pts[j],end=pts[size],L=d(a,b),remaining=(size-j)*limit;
+   if(L>limit)b=line(a,b,limit/L);
+   if(d(b,end)>remaining){
+    // Walk along the chord until the finish lies inside the remaining
+    // speed budget. This convex combination cannot exceed the step limit.
+    const alt=line(a,end,min(1,limit/max(.0001,d(a,end))));
+    let lo=0,hi=1;
+    for(let k=0;k<10;k++){const u=(lo+hi)/2;if(d(line(b,alt,u),end)>remaining)lo=u;else hi=u}
+    b=line(b,alt,hi)
+   }
+   pts[j]=b
+  }
+ }
+}
+function strikePoint(p,yaw,length,side=-1,y=.114){
+ return [p[0]+sin(yaw)*length+side*.142*cos(yaw),y,p[1]+cos(yaw)*length-side*.142*sin(yaw)]
+}
+function gate(row,id,time,kind,yaw,side=-1){
+ if(!row.paths[id])throw Error('Missing participant '+id+' in '+row.index);
+ const pos=knot(row,id,time),h=height(id);
+ let point=strikePoint(pos,yaw,kind==='drive'?.676:kind==='trap'?.47:kind==='block'?.545:.615,side);
+ if(kind==='head'||kind==='chest'||kind==='glove'){
+  const f=kind==='head'?.338:kind==='glove'?.526:.13*h+.112;
+  point=[pos[0]+sin(yaw)*f,kind==='head'?1.846*h:kind==='glove'?.938:1.174*h,pos[1]+cos(yaw)*f]
+ }
+ const n={time,point,id,kind,yaw,side,event:row.index};
+ row.touches.push(n);
+ return n
+}
+function mapTime(row,u){return row.start+row.span*u}
+function atBall(row,q){
+ const a=row.a,i=clamp(Math.round(q*size),0,size);
+ return i===size?ball(a.ball,a.height):ball(a.samples[i].ball,a.samples[i].ball[2])
+}
+// Every directional change has either a real touch or an identified dead
+// ball. A deflection ends at a body anchor, never at a free grid waypoint.
+function contacts(row,prev){
+ const a=row.a,{start,span,stop,goal,miss,pass,shot,carrier:id,run,race,block,save,header,prep}=row;
+ let startBall=prev?.final||atBall(row,0);
+ const on=id=>id&&!!row.paths[id];
+ const nodes=row.nodes=[];
+ const node=(time,point,arc=0,drag=0,k='flight')=>nodes.push({time,point,arc,drag,k});
+ const contact=(p,when,what,face,arc=0,drag=0,side=-1)=>{
+  const g=gate(row,p,when,what,face,side);node(when,g.point,arc,drag,what);
+  return g
+ };
+ const out=ball(row.pos,goal?clamp(a.height,.114,2.24):a.height);
+ const direct=id=>aim(row.paths[id][0],row.target,home(id));
+ row.touches=[];
+ if(row.hard&&!prep)startBall=atBall(row,0);
+ node(start,startBall,0,0,'start');
+ if(prep){
+  const q=atBall(row,1);nodes[0].point=q;node(stop,q);
+ }else if(run){
+  // Push once per stride and let the ball roll independently. Direction
+  // changes happen on a push, not by attaching the ball to the root.
+  let gap=0,steps=[0],path=row.paths[id];
+  for(let j=1;j<size-1;j++){
+   gap+=d(path[j-1],path[j]);
+   const angle=abs(wrap(aim(path[j],path[j+1])-aim(path[j-1],path[j])));
+   if(gap>2.75||angle>.41&&gap>1.08){steps.push(j);gap=0}
+  }
+  const initial=prev?.a.next===id&&prev?.run;
+  const front=initial?0:min(.16,span*.29);
+  for(const k of steps){
+   const time=k===0?start+front:mapTime(row,k/size);
+   if(time<nodes.at(-1).time+.09||time>stop-.092)continue;
+   const yaw=aim(path[k],path[min(k+3,size)],home(id));
+   contact(id,time,'drive',yaw,.018,.19);
+  }
+  const loser=a.next&&a.next!==id&&on(a.next);
+  const receiver=loser?a.next:id;
+  const face=loser?aim(row.paths[receiver][size],path[size],home(receiver)):aim(path[18],path[size],direct(id));
+  if(a.next||!a.stoppage)contact(receiver,stop,loser?'trap':'drive',face,.025,.18);
+  else node(stop,out,.025,.18);
+ }else if(race){
+  // A settled loose ball stays put until a challenger reaches it.
+  if(on(a.next)){
+   const id=a.next,face=aim(row.paths[id][size],flat(startBall),home(id));
+   const last=gate(row,id,stop,'trap',face);
+   const travel=distance(startBall,last.point);
+   if(travel<.96)node(stop-min(.19,span*.48),startBall);
+   node(stop,last.point,0,.08,'trap')
+  }else node(stop,out);
+ }else if(row.strike){
+  const kick=mapTime(row,row.delay/(row.flight+row.delay+row.tail));
+  row.kick=kick;
+  const end=on(a.next)?row.paths[a.next][size]:row.pos;
+  const axis=aim(knot(row,id,kick),block||save?row.target:end,home(id));
+  const release=contact(id,kick,header?'head':'kick',axis,header?.09:0,.02);
+  const target=block||save;
+  let apex=a.curve?.reduce((v,p)=>max(v,p[2]),0)||0;
+  if(!Number.isFinite(apex))apex=0;
+  const lift=min(shot?.64:6.2,max(0,apex-(shot?.46:.23)));
+  if(target&&on(target)){
+   const when=row.second?mapTime(row,(row.delay+row.flight)/(row.delay+row.flight+row.tail)):stop;
+   const body=knot(row,target,when);
+   const kind=save?'glove':(a.impactZ||0)>.78?'chest':'block';
+   const face=aim(body,flat(release.point),home(target));
+   const hand=contact(target,when,kind,face,kind==='glove'?min(.15,lift):lift,.045);
+   row.impact=when;
+   if(row.second){
+    if(on(a.next)&&!goal){
+     contact(a.next,stop,'trap',aim(end,flat(hand.point),home(a.next)),.24,.21)
+    }else node(stop,out,.31,.21);
+   }
+  }else if(goal)node(stop,out,lift,.036);
+  else if(on(a.next)){
+   const foe=a.next>100!==id>100;
+   contact(a.next,stop,keeper(a.next)&&foe?'glove':'trap',aim(end,flat(release.point),home(a.next)),lift,.092)
+  }else node(stop,out,lift,.08)
+ }else{
+  // An aerial attempt explicitly recorded as missed is never turned into a kick.
+  if(on(a.next))contact(a.next,stop,'trap',aim(row.paths[a.next][size],flat(startBall),home(a.next)),.14,.12);
+  else node(stop,out,.13,.09)
+ }
+ if(goal){
+  const sign=row.xg?1:-1;
+  if(nodes.at(-1).time<stop-.0001)node(stop,out);
+  const impact=nodes.at(-1).point;
+  node(stop+.15,[row.xg+sign*2.09,max(.112,impact[1]-.12),impact[2]],.02,.23,'net');
+  node(stop+.65,[row.xg+sign*1.46,.112,impact[2]],.09,.3,'drop')
+ }
+ row.final=nodes.at(-1).point
+}
+
+// Catch-up is paid for in seconds, never by raising player speed. The
+// piecewise clock is shared by all bodies and by the ball including rebounds.
+function timeMap(row,base){
+ const original=row.start,rawEnd=row.end,span=row.span;
+ const intervals=[{at:original,t:base}];
+ let clock=base;
+ for(let j=1;j<row.nodes.length;j++){
+  const n=row.nodes[j],last=row.nodes[j-1],a=last.point,b=n.point;
+  const dx=distance(a,b),v=n.k==='drive'?10.5:n.k==='kick'||n.k==='head'?row.header?19:10.8:row.shot?29.5:row.pass?23:15;
+  const need=(dx*(1+n.drag)+PI*n.arc)/v;
+  const actual=max(.001,n.time-last.time,need);
+  clock+=actual;
+  intervals.push({at:n.time,t:clock})
+ }
+ const end=intervals.at(-1);
+ if(rawEnd>end.at+.00001)intervals.push({at:rawEnd,t:clock+rawEnd-end.at});
+ const toClock=t=>{
+  const k=locate(intervals,t,'at'),a=intervals[k],b=intervals[k+1];
+  return b?mix(a.t,b.t,clamp((t-a.at)/max(.000001,b.at-a.at))):a.t
+ };
+ row.original=original;row.baseSpan=span;row.map=intervals;
+ for(const n of [...row.nodes,...row.touches])n.time=toClock(n.time);
+ row.kick=toClock(row.kick??original);
+ row.stop=toClock(original+span);row.end=toClock(rawEnd);row.start=base;
+ row.span=row.stop-row.start;row.impact=toClock(row.impact??original+span)
+}
+function progress(c,t){
+ const k=locate(c.map,t,'t'),a=c.map[k],b=c.map[k+1];
+ const raw=b?mix(a.at,b.at,clamp((t-a.t)/max(.00001,b.t-a.t))):a.at;
+ return clamp((raw-c.original)/c.baseSpan)
+}
+function trajectory(c,t){
+ const k=locate(c.nodes,t,'time'),a=c.nodes[k],b=c.nodes[k+1];
+ if(!b)return a.point.slice();
+ const u=clamp((t-a.time)/(b.time-a.time)),w=u+b.drag*u*(1-u);
+ const v=line(a.point,b.point,w);
+ v[1]+=4*b.arc*u*(1-u);
+ return v
+}
+function preparePoses(rows){
+ const last={},pulses={};
+ for(const c of rows){
+  for(const hit of c.touches)(pulses[hit.id]??=[]).push(hit);
+  c.bones={};
+  for(const n of c.ids){
+   const data=c.bones[n]={dist:[],yaw:[]},path=c.paths[n];
+   let phase=last[n]?.dist??n*.137,face=last[n]?.yaw??home(n);
+   for(let j=0;j<=size;j++){
+    const a=path[max(0,j-2)],b=path[min(size,j+2)];
+    if(j)phase+=d(path[j],path[j-1])/mix(1.40,3.93,clamp(d(path[j],path[j-1])*size/c.span/6.8));
+    const inPlay=flat(c.nodes.at(-1).point);
+    const to=keeper(n)?home(n):d(a,b)>.12?aim(a,b,face):aim(path[j],inPlay,face);
+    const yaw=c.hard&&j===0?to:face+clamp(wrap(to-face),-5.8*c.span/size,5.8*c.span/size);
+    face=yaw;
+    data.dist.push(phase);data.yaw.push(yaw)
+   }
+   last[n]={dist:phase,yaw:face}
+  }
+ }
+ return pulses
+}
+function nearTouch(list,t){
+ if(!list?.length)return null;
+ const j=locate(list,t,'time'),left=list[j],right=list[j+1];
+ const h=right&&abs(t-right.time)<abs(t-left.time)?right:left;
+ return abs(t-h.time)<.51?h:null
+}
+function pose(c,u,id,t,q,h,inPlay){
+ const points=c.paths[id],data=c.bones[id],k=u*size,j=min(size-1,floor(k)),w=k-j;
+ const x=mix(points[j][0],points[j+1][0],w),z=mix(points[j][1],points[j+1][1],w);
+ const left=xy(c,progress(c,max(c.start,t-.07)),id),right=xy(c,progress(c,min(c.stop,t+.07)),id);
+ const speed=t>c.stop?0:d(left,right)/max(.07,min(c.stop,t+.07)-max(c.start,t-.07));
+ let yaw=mix(data.yaw[j],data.yaw[j+1],w),phase=mix(data.dist[j],data.dist[j+1],w);
+ const power=clamp(speed/6.8),keeperHere=keeper(id);
+ let hit=null,trap=null,block=null,dribble=0,hold=0,punch=0;
+ if(h){
+  const dt=t-h.time,s=abs(dt),isDrive=h.kind==='drive';
+  const ease=smooth((isDrive?.215-s:.39-s)/(isDrive?.19:.315));
+  yaw=easeAngle(yaw,h.yaw,ease);
+  if(isDrive){
+   dribble=ease;
+   phase+=clamp(Math.round(phase+.04)-.04-phase,-.5,.5)*ease
+  }
+  if(h.kind==='kick'||h.kind==='head')hit={...h,power:c.shot?1:.66,header:h.kind==='head'};
+  if(h.kind==='trap')trap=h;
+  if(h.kind==='block'||h.kind==='chest')block={...h,limb:h.kind==='chest'?'chest':'foot'};
+  if(h.kind==='glove'){if(c.a.caught)hold=ease;else punch=ease}
+ }
+ const diveSign=(c.pos[1]-z)*Math.sign(sin(home(id)))>=0?1:-1;
+ const dive=c.goal&&id===c.a.keepers[1-c.a.side]?smooth((t-c.stop+.43)/.47)*(1-smooth((t-c.stop-.5)/.83)):0;
+ const cheer=c.goal&&id===c.carrier&&c.a.scoreAfter[c.a.side]>c.a.score[c.a.side]?smooth((t-c.stop-.08)/.58):0;
+ const ready=keeperHere&&!hit&&!trap?clamp((24-d([x,z],inPlay))/14)*(1-dive):0;
+ const look=clamp(wrap(aim([x,z],inPlay,yaw)-yaw),-.92,.92)*(1-cheer);
+ const bank=power*clamp(wrap(data.yaw[min(size,j+1)]-data.yaw[max(0,j-1)])*.4,-1,1);
+ return {x,z,speed,yaw,phase,hit,trap,block,hold,punch,saveY:.938,saveZ:.526,dribble,ready,dive,diveSign,recovery:smooth((t-c.stop)/.7),cheer,celebrationTime:max(0,t-c.stop),scorer:id===c.carrier,look,bank,brake:0,backstep:keeperHere&&speed>.1?clamp((left[0]-right[0])*sin(home(id))*3):0,energy:c.a.stamina[id]??100}
+}
+export function createLive(data){
+ const rows=routes(data),names={},markers=[],touches=[];
+ let previous=null;
+ for(const c of rows){
+  Object.assign(names,c.a.squad);velocityControl(c);
+  contacts(c,previous);
+  previous=c
+ }
+ let duration=0;
+ for(const c of rows){
+  timeMap(c,duration);duration=c.end;touches.push(...c.touches);
+  if(c.shot||c.goal)markers.push({time:c.kick,finish:c.stop,actor:c.carrier,goal:c.goal,index:c.index})
+ }
+ const bins={};
+ for(const c of rows){const r=c.a.round;const b=bins[r]??={first:c.start};b.last=c.end}
+ const pulses=preparePoses(rows);
+ function sample(time){
+  const t=clamp(time,0,duration),c=rows[locate(rows,t,'start')],u=progress(c,t);
+  const a=c.a,b=trajectory(c,t),inPlay=flat(b),p={};
+  for(const id of c.ids)p[id]=pose(c,u,id,t,b,nearTouch(pulses[id],t),inPlay);
+  const scored=c.goal&&t>=c.stop;
+  const r=a.round,clock=bins[r],seconds=clamp((r-1+(t-clock.first)/max(.001,clock.last-clock.first))*67.5,0,5400);
+  const current=c.touches.findLast(h=>h.time<=t+.03)?.id||c.carrier;
+  const focus=p[current]?current:c.ids[0];
+  const message=scored?'进球':c.block&&t>=c.impact?'封堵':c.save&&t>=c.impact?a.caught?'门将抱住':'门将扑出':label(a);
+  return {p,ball:b,focus,score:scored||t>=c.stop?a.scoreAfter:a.score,seconds:t>=duration?5400:seconds,label:message,goal:scored,index:c.index,time:t,poseTime:t}
+ }
+ return {sample,duration,names,markers,touches,events:rows,ids:Object.keys(names).map(Number)}
+}
