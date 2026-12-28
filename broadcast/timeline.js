@@ -31,7 +31,8 @@ export function* prepare(record){
  if(!shot)throw Error('Missing chosen finish '+record.shot);
  const si=actions.indexOf(shot),hero=shot.actor;
  const scoring=shot.scoreAfter.findIndex((v,i)=>v>shot.score[i]),goal=scoring>=0;
- const keeper=shot.keepers?.[1-shot.side]||(hero>100?1:101),flip=(goal?scoring:shot.side)===1;
+ const ownGoal=goal&&shot.side!==scoring;
+ const keeper=shot.keepers?.[1-(goal?scoring:shot.side)]||(hero>100?1:101),flip=(goal?scoring:shot.side)===1;
  const caught=!goal&&(shot.outcome?shot.outcome==='saved'&&shot.caught===true:shot.next===keeper);
  const result=goal?'goal':shot.actual===false?'duel':caught?'caught':shot.outcome==='saved'||shot.origin==='saved'?'parried':shot.outcome||'loose';
  const resetPresent=goal&&actions.at(-1).index!==shot.index;
@@ -105,7 +106,20 @@ export function* prepare(record){
  }
  const attack=parts.find(p=>p.shoot),last=parts.at(-1),shotTime=attack.hit,goalTime=attack.end;
  const restartTime=resetPresent?last.st:clock,stop=resetPresent?last.end+.58:clock;
- const goalPoint=[105,clamp(shot.height,.116,2.28),orient(shot.ball)[1]];
+ // An out-of-play endpoint may already be behind the goal and wide of
+ // both posts. Reconstruct the line crossing, not the resting position.
+ function crossing(){
+  let at=[...orient(shot.ball),shot.height];
+  const points=[...shot.samples.map(f=>[...orient(f.ball),f.ball[2]]),at];
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i];
+   if(a[0]<105&&b[0]>=105){at=lerp(a,b,(105-a[0])/(b[0]-a[0]));break}
+  }
+  // Coarse grid traces can miss the actual touch. Keep the awarded goal
+  // and give the physical ball its radius of clearance from post and bar.
+  return [105,clamp(at[2],.116,2.254),clamp(at[1],30.53,37.47)]
+ }
+ const goalPoint=goal?crossing():[105,clamp(shot.height,.116,2.28),orient(shot.ball)[1]];
  const choose=t=>parts.find(p=>t<p.end||p.shoot&&t<restartTime)||last;
  const heroPos=attack.paths[hero].at(1);
  const wing=heroPos[1]>34?-1:1;
@@ -118,21 +132,21 @@ export function* prepare(record){
   const ease=.058*clamp((8.8-path.length/span)*.46);
   // A recorded save point is the reach of the hands. Delay the trunk laterally
   // behind that point until the dive, continuing along the original track.
-  if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)>.6){
+  if(p.shoot&&n===keeper&&goal&&!ownGoal&&abs(goalPoint[2]-34)>.6){
    const delay=smooth((t-p.st)/.18)*0.22;
    u=clamp((t-p.st-delay)/span)
   }
   const point=path.at(u-ease*sin(2*PI*u));
   // A central finish can go through a wrong-footed keeper. Let him fall clear
   // to the same side as his recorded lean, staying within his original cell.
-  if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)<.6)point[1]+=1.16*diveSign*smooth((t-shotTime-.06)/.42);
-  if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)>.6)point[1]-=1.06*diveSign*smooth((t-p.st)/.48)*smooth((p.end+.74-t)/.63);
+  if(p.shoot&&n===keeper&&goal&&!ownGoal&&abs(goalPoint[2]-34)<.6)point[1]+=1.16*diveSign*smooth((t-shotTime-.06)/.42);
+  if(p.shoot&&n===keeper&&goal&&!ownGoal&&abs(goalPoint[2]-34)>.6)point[1]-=1.06*diveSign*smooth((t-p.st)/.48)*smooth((p.end+.74-t)/.63);
   if(p.reset&&n===p.a.actor){
    const w=1-smooth((t-p.hit-.035)/.6),yaw=p.strike.yaw;
    point[0]=mix(point[0],52.5-.615*sin(yaw)+.142*cos(yaw),w);
    point[1]=mix(point[1],34-.615*cos(yaw)-.142*sin(yaw),w)
   }
-  if(p.shoot&&goal&&t>goalTime+.15){
+  if(p.shoot&&goal&&!ownGoal&&t>goalTime+.15){
    const dt=t-goalTime-.15,k=dt*smooth(dt/.67);
    if(n===hero)return [point[0]+k*chase,point[1]+k*3.34*wing];
    let j=friends.indexOf(n);
@@ -194,9 +208,9 @@ export function* prepare(record){
    yaw+=clamp(atan2(sin(face-yaw),cos(face-yaw)),-.079,.079);
    const prev=j&&j!==cut?frames[j-1].p[n]:null;
    if(prev)phase+=hypot(x-prev.x,z-prev.z)/mix(1.38,3.93,clamp(v/6.8));
-   const dive=goal&&n===keeper&&live?smooth((t-diveStart)/.395):0;
+   const dive=goal&&!ownGoal&&n===keeper&&live?smooth((t-diveStart)/.395):0;
    const ready=n===keeper&&live?smooth((t-shotTime+2.66)/1.45)*(1-dive):0;
-   const cheer=goal&&live?(n===hero?smooth((t-goalTime-.48)/.72):friends.includes(n)?.94*smooth((t-goalTime-1.08-.64*friends.indexOf(n)-.049*(n%5))/.91):0):0;
+   const cheer=goal&&!ownGoal&&live?(n===hero?smooth((t-goalTime-.48)/.72):friends.includes(n)?.94*smooth((t-goalTime-1.08-.64*friends.indexOf(n)-.049*(n%5))/.91):0):0;
    const look=clamp(atan2(sin(toward-yaw),cos(toward-yaw)),-.88,.88)*(1-cheer);
    const dribble=p.carry&&p.a.actor===n?smooth((t-p.runStart)/.29)*smooth((p.runEnd-t)/.33):0;
    const hold=caught&&n===keeper?smooth((t-goalTime+.32)/.27):0;
@@ -380,14 +394,14 @@ export function* prepare(record){
   {name:'回放 · 射手身后',from:max(start,shotTime-1.13),to:goalTime+.59,rate:.58,index:3},
   {name:'回放 · 球门后方',from:max(.01,shotTime-.67),to:goalTime+.7,rate:.49,index:4},
   {name:'中圈开球',from:restartTime,to:stop,rate:1,index:5}
- ].filter(c=>c.index===1?goal:c.index===5?resetPresent:true);
+ ].filter(c=>c.index===1?goal&&!ownGoal:c.index===5?resetPresent:true);
  let duration=0;
  for(let c of chapters){c.start=duration;duration+=(c.to-c.from)/c.rate;c.end=duration}
  function moment(time){
   const c=chapters.find(c=>time<c.end)||chapters.at(-1);
   return {...sample(c.from+(clamp(time,c.start,c.end)-c.start)*c.rate),index:c.index,chapter:c,clock:time}
  }
- const clip={parry:attack.parry,aerial:attack.air,header:attack.header,result,caught,scoring,chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
+ const clip={ownGoal,parry:attack.parry,aerial:attack.air,header:attack.header,result,caught,scoring,chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
  return clip
 }
 
