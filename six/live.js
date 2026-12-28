@@ -456,7 +456,7 @@ async function start(){
  mount(clip)
 }
 start().catch(error=>{
- console.error(error);
+ console.error(String(error),error.stack?.slice(0,270));
  put('message','加载失败，请刷新页面或使用支持 WebGL 2 的浏览器。');
  $('loading').querySelector('a').hidden=false
 });
