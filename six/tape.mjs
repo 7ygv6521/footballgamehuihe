@@ -228,7 +228,7 @@ export function createTape(rec){
     p.protest=ease((age-.04)/.24)*(1-ease((age-.62)/.55));
     p.look+=p.protest*(.81*(p.z>34?1:-1)-p.look)
    }
-   if(wh&&wh.cut===cut&&t-wh.time<1.2){
+   if(wh&&wh.cut===cut){
     const age=t-wh.time;
     if(wh.victim===id){
      const other=ids.indexOf(wh.id),idx=(wh.frame*P+other)*S,base=(wh.frame*P+k)*S;

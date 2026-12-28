@@ -5,6 +5,14 @@ for(const [n,seed,times] of [[1,5102,[41.68,191.9]],[2,5126,[69.64]],[3,5113,[33
  const tape=createTape(record(seed,fixtures[n-1]));
  assert.deepEqual(tape.goals.map(g=>+g.finish.toFixed(2)),times);
  if(seed===5182)assert(tape.events.some(e=>e.type==='foul'&&e.id===3&&e.victim===102&&Math.abs(e.time-427.30)<.005));
+ for(const wh of tape.events.filter(e=>e.type==='foul')){
+  for(const delta of [1.195,1.2,1.205,1.21]){
+   const first=tape.sample(wh.time+delta-.002),last=tape.sample(wh.time+delta+.002);
+   if(first.cut!==wh.cut||last.cut!==first.cut)continue;
+   const a=first.p[wh.id],b=last.p[wh.id];
+   assert(Math.hypot(a.x-b.x,a.z-b.z)<.064,'Whistle offset released in frame '+wh.frame);
+  }
+ }
  console.log('REFERENCE',seed,tape.score,times)
 }
 for(const [n,seed,id] of [[1,5201,5],[3,5213,106]]){
