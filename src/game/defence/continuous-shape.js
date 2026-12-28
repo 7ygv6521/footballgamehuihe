@@ -1,3 +1,4 @@
+import {runRate} from '../open-play.js';
 import {PITCH} from '../config/pitch.default.js';
 
 // Coordinates in the engine are slightly wider and longer than a 105 x 68 m pitch.
@@ -170,7 +171,7 @@ export function runShape(e,actors,stationary,cell){
   }
   const goal=plan.get(a.id),from=metres(a.from),d=distance(from,goal.target);
   const start=Math.min(goal.delay,stop),time=Math.max(0,stop-start);
-  const speed=clamp(a.speed,2.2,9.8)*goal.pace,limit=speed*time;
+  const speed=a.speed*goal.pace,limit=speed*time;
   let to=from,walked=0;
   const tolerance=goal.pace>=.9?0.27:goal.pace>=.7?0.85:1.45;
   if(d>tolerance&&limit>.1){
@@ -207,6 +208,10 @@ export function runShape(e,actors,stationary,cell){
    maxSteps:Math.ceil(limit/4),order:moves.length,pass:0,reached,
    status:reached?'arrived':steps?'partial':'held',reason:'按实际距离与动作时间执行站位',
    continuousRun:{task:goal.task,mark:goal.mark,start,arrival:start+walked/speed,speed,metres:walked,limit}});
+ }
+ if(e.shapePaths)for(const m of moves){
+  const r=m.continuousRun;
+  if(!Number.isFinite(r.metres+r.limit+r.speed)||r.metres>r.limit+.0001)throw Error('Off-ball run exceeds time budget: '+m.id);
  }
  const keys=[...occupied.values()].map(p=>{const q=cell(world(p));return q.col+','+q.row});
  return {version:'continuous-positioning-1',movements:moves,decisions:actors.map(a=>a.intent),
@@ -247,7 +252,7 @@ export function planShape(e,teams,movement,performance,cell){
   if(!plan||!from||movement(e,p)||p===e.actor||p===e.result.receiver||e.responses.some(r=>r.player===p)){
    if(from)fixed.push({id:key,...from});continue
   }
-  actors.push({id:key,from,speed:performance(e,p,'run').speed,side:p.side,intent:plan.task})
+  actors.push({id:key,from,speed:runRate(performance(e,p,'run')),side:p.side,intent:plan.task})
  }
  const {movements}=runShape(e,actors,fixed,cell);
  e.shapePaths=new Map(movements.map(m=>[m.id,m]));
