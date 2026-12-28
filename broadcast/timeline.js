@@ -354,7 +354,7 @@ export function* prepare(record){
  // Lock each stance to its own pitch-space contact. Resolve it once on the
  // sampled track, independent of playback speed, seeks and camera order.
  const cut=Math.round(restartTime*hz);
- for(const n of ids)if(n%100!==1)for(const s of [-1,1]){
+ for(const n of ids)for(const s of [-1,1]){
   let anchor=null;
   for(let j=0;j<frames.length;j++){
    if((j&511)===0)yield;
@@ -363,17 +363,26 @@ export function* prepare(record){
    if(j===cut)anchor=null;
    if(u>support||p.speed<.85)continue;
    if(!anchor||anchor.cycle!==cycle){
-    const target=cycle+support*.5-(s>0?.5:0);
-    let k=j;const lo=j<cut?0:cut,hi=j<cut?cut-1:endTick;
-    while(k>lo&&frames[k].p[n].phase>target&&k>j-20)k--;
-    while(k<hi&&frames[k].p[n].phase<target&&k<j+20)k++;
-    const q=frames[k].p[n];
-    anchor={cycle,x:q.x+s*.107*cos(q.yaw),z:q.z-s*.107*sin(q.yaw),yaw:q.yaw}
+    // A runner can brake, turn or accelerate during this stance. Use the
+    // actual two ends of support, not the predicted phase at take-off.
+    const offset=s>0?.5:0,first=j;
+    let last=j;
+    const limit=j<cut?cut:frames.length;
+    while(last+1<limit){
+     const q=frames[last+1].p[n];
+     if(q.phase+offset-cycle>.58-.35*clamp(q.speed/6.8)||q.speed<.85)break;
+     last++
+    }
+    const a=frames[first].p[n],b=frames[last].p[n],yaw=(a.yaw+b.yaw)/2;
+    const x=(a.x+b.x)*.5+s*.107*cos(yaw),z=(a.z+b.z)*.5-s*.107*sin(yaw);
+    anchor={cycle,x,z,yaw}
    }
-   const w=smooth((p.speed-.85)/.62)*smooth(u/.039)*smooth((support-u)/.041);
+   // Blend only on heel strike and toe-off. The shoe must stay fixed in
+   // world space across the weight-bearing phase, including a side step.
+   const w=smooth((p.speed-.85)/.62)*smooth(u/.029)*smooth((support-u)/.034);
    const dx=anchor.x-p.x,dz=anchor.z-p.z;
    const a=dx*cos(p.yaw)-dz*sin(p.yaw),b=dx*sin(p.yaw)+dz*cos(p.yaw);
-   p[s<0?'leftPlant':'rightPlant']={x:clamp(a,-.24,.24),z:clamp(b,-.48,.48),turn:clamp(angle(p.yaw,anchor.yaw,1)-p.yaw,-.42,.42),weight:w}
+   p[s<0?'leftPlant':'rightPlant']={x:clamp(a,-.42,.42),z:clamp(b,-.48,.48),turn:clamp(angle(p.yaw,anchor.yaw,1)-p.yaw,-.42,.42),weight:w}
   }
  }
  const held=k=>[k.x-k.saveZ,k.saveY,k.z];
