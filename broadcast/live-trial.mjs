@@ -21,6 +21,8 @@ for(const [i,a] of events.entries()){
  add(a.type);
  if(a.outcome==='aerial_missed'&&a.aerialCount===0)add('emptyAir');
  if(a.outcome==='loose')add('lost_'+a.type);
+ if(a.diag){add('loose_'+a.diag[0]);add('loose_'+a.diag[1]);if(a.diag[2]>1.05)add('loose_gap')}
+ if(a.type==='pass'&&a.pitch&&a.pitch.gap>1)add('missGate');
  if(a.outcome)add('result_'+a.outcome);
  if(a.type==='shoot'&&a.actual!==false){
    add('attempts');
@@ -49,7 +51,7 @@ for(const [i,a] of events.entries()){
  }
  if(a.type==='pass'&&a.outcome==='intercept'&&a.first&&a.impactPoint){
    const x=Math.min(24,24*a.impact/a.duration),j=Math.floor(x),A=a.samples[j]?.players[a.first]||a.end[a.first],B=a.samples[j+1]?.players[a.first]||a.end[a.first],gap=d(A.map((v,k)=>v+(B[k]-v)*(x-j)),a.impactPoint);
-   if(gap>2)console.log('CONTACT',seed,i,'intercept',gap,a.pitch?.gap,a.impact,a.duration);
+   if(gap>2)console.log('CONTACT',seed,i,'intercept',gap,a.pitch?.gap,a.impact,a.duration,a.first,a.pitch?.player,a.blockedBy);
    if(gap>2)add('farIntercept')
  }
  if(a.change?.moves)add('shift',a.change.moves);
