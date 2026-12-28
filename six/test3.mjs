@@ -22,7 +22,7 @@ for(let i=0;i<40;i++){
 }
 report.reassigned=0;
 for(let s=0;s<2;s++){
- const w=world(s+1);roles(w);w.own=w.teams[s][11];w.ball.x=depth(w,s,75);w.ball.z=4;
+ const w=world(s+1);roles(w);w.own=w.teams[s][10];w.ball.x=depth(w,s,75);w.ball.z=4;
  for(let i=0;i<45;i++){support(w,s);advance(w)}
  const a=w.teams[s].find(p=>p.job==='near-post');
  w.ball.x=52;w.ball.z=33;
