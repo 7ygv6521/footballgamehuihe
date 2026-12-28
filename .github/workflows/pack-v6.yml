@@ -1,0 +1,36 @@
+name: Handoff / restore-start
+on:
+  push:
+    branches: ['demo/v6-motion-review']
+    paths: ['.github/workflows/pack-v6.yml']
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: true
+      - name: Make self-contained restore pack of the exact approved starting point
+        run: |
+          git fetch --no-tags --depth=1 origin baf1194e19e703317c580b0b166ffeb5cac6a8c9 60bfb18ef659b285d8a7ab179fc4d6c51c90b61f
+          mkdir -p before/V6.0 before/unmerged-experiments hand
+          git archive baf1194e19e703317c580b0b166ffeb5cac6a8c9 | tar -xf - -C before/V6.0/
+          git archive 60bfb18ef659b285d8a7ab179fc4d6c51c90b61f six | tar -xf - -C before/unmerged-experiments/
+          git diff baf1194e19e703317c580b0b166ffeb5cac6a8c9 60bfb18ef659b285d8a7ab179fc4d6c51c90b61f -- six > before/unmerged-experiments/experiment.patch
+          echo 'V6.0 = baf1194e19e703317c580b0b166ffeb5cac6a8c9. unmerged-experiments = 60bfb18ef659b285d8a7ab179fc4d6c51c90b61f, AI tuning for reference only. 该目录为动画审看开始前的完整源码备份。未合并的 AI 参数实验单独保存，勿覆盖工作区。' > hand/README.txt
+          (cd before && find . -type f -print0 | sort -z | xargs -0 sha256sum) > hand/SHA256SUMS
+          tar -C before -cf - . | xz -6 -T2 > hand/V6.0-before.tar.xz
+          mkdir verify
+          tar xJf hand/V6.0-before.tar.xz -C verify
+          (cd verify && sha256sum --quiet -c ../hand/SHA256SUMS)
+          wc -l hand/SHA256SUMS
+          du -h hand/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pre-motion-original
+          path: hand/
+          compression-level: 0
+          if-no-files-found: error
