@@ -1113,7 +1113,7 @@ function prepareEventMotionStage0(event) {
   // Bake the verdict once, using planned positions. Rendering never rolls or changes possession.
   v45PrepareTiming(event);
   if(continuousPitch)planReception(event,{movement:v45Movement,willing:v434Willing,performance:v45Performance,nameOf,release:v45Release,lastSlot:isLastNormalSlot(state.actionsInRound)});
-  if(continuousPitch)planShape(event,teams,v45Movement,v45Performance,cellOf);
+  if(continuousPitch&&event.type!=='scramble')planShape(event,teams,v45Movement,v45Performance,cellOf);
   resolveEvent(event);
   finalizeSpecialMoveOutcome(event);
   event.verdictPrepared=true;
@@ -2639,8 +2639,8 @@ function v46UncontrolledBall(e,time){
 // A deterministic matching chooses distinct final cells at an interrupted flight.
 // Each option is the reached cell or an earlier point on that player's own path.
 function v46FreezeAtPickupStage0(e,pickup){
- const livePickup=continuousPitch&&e.type==='pass';
- const players=teams.flat(),points=new Map(players.map(p=>[p,livePickup?v47GroundRoot(e,p,pickup.time):v45Movement(e,p)?.turnExecution?{...v45Movement(e,p).to}:samplePlayerMotion(e,p,pickup.time).point]));
+ const livePickup=continuousPitch&&(e.type==='pass'||e.type==='scramble');
+ const players=teams.flat(),points=new Map(players.map(p=>[p,livePickup?e.type==='scramble'?samplePlayerMotion(e,p,pickup.time).point:v47GroundRoot(e,p,pickup.time):v45Movement(e,p)?.turnExecution?{...v45Movement(e,p).to}:samplePlayerMotion(e,p,pickup.time).point]));
  const visibleAtPickup=new Map(players.map(p=>[p,{...samplePlayerMotion(e,p,Math.max(0,pickup.time-.0001)).point}]));
  const chosen=new Map();
  if(livePickup){
@@ -2737,6 +2737,9 @@ function prepareEventMotionStage6(e){
  v46Prepare(e);e.v46OriginalOwner=e.motion.owner;
  if(e.type==='carry'&&(e.result.outcome!=='kept'||(v45Movement(e,e.actor)?.pathSteps||0)===0)){e.chainShot=false;e.trace.continuation.selected=false;e.trace.continuation.reason=e.result.outcome!=='kept'?'没有保住球权，取消连续射门':'没有实际推进，取消带球后连续射门';}
  e.trace.tackleTrigger=e.tackleTrigger?{...e.tackleTrigger,defender:nameOf(e.tackleTrigger.defender)}:null;
+ // Neutral duties were selected before the two-player race. Sample only the
+ // supporting players here so their movement rolls cannot affect the contest.
+ if(continuousPitch&&e.type==='scramble')planShape(e,teams,v45Movement,v45Performance,cellOf);
  v410PlanTeamMovement(e);
  if(e.motion.owner||e.result.outcome==='goal'||e.result.outcome==='aerial_pending'||e.rules?.verdict)return;
  if(continuousPitch)followLanding(e,{movement:v45Movement,pointAt:v45PointAt});
@@ -3509,7 +3512,7 @@ const v422Recovery=planControlRecoveryStage2;
 
 const v422Sample=samplePlayerMotionStage12;
 function v422StopLateLooseChases(e){
- if(e.type!=='scramble'||e.v422StoppedChases||!e.motion?.owner||e.rules?.verdict)return;
+ if(continuousPitch||e.type!=='scramble'||e.v422StoppedChases||!e.motion?.owner||e.rules?.verdict)return;
  e.v422StoppedChases=new Map();
  const at=e.impactTime,owner=e.motion.owner,ownerRoot=e.v422KeeperHold?.root||playerPoint(owner);
  const reserved=new Set([v45CellKey(cellOf(ownerRoot)),...e.trace.movements.filter(m=>!m.ordinaryOffBall&&(m.arrivalTime??0)<=at).map(m=>v45CellKey(cellOf(m.to)))]);
@@ -3626,7 +3629,7 @@ function v423HoldLoose(e){
  // A contact offset can straddle a cell boundary into the stationary goalkeeper's cell.
  // Keep the control root inside the ball's acquired cell before holding it, never auto-exit afterwards.
  const contactCell=cellOf(e.result.impactPoint||e.start),mid=cellPoint(contactCell.col,contactCell.row);
- if(teams.flat().some(p=>p!==owner&&v46CellEqual(playerPoint(p),root))&&!v46CellEqual(root,mid)){
+ if(!continuousPitch&&teams.flat().some(p=>p!==owner&&v46CellEqual(playerPoint(p),root))&&!v46CellEqual(root,mid)){
   root.x=clamp(root.x,mid.x-CELL_X/2+.05,mid.x+CELL_X/2-.05);root.y=clamp(root.y,mid.y-CELL_Y/2+.05,mid.y+CELL_Y/2-.05);
   e.trace.looseRootCellCorrection={ballCell:contactCell,root:{...root},reason:'contact offset crossed into an occupied neighbour cell'};
  }
