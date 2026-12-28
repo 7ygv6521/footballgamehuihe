@@ -31,4 +31,4 @@ jobs:
           node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
           node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
           GALLERY=1 node six/check3d.mjs
-# fixturesQA
+# stableGallery
