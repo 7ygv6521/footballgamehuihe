@@ -349,6 +349,24 @@ function resolveLooseContestStage2(point){
  const occupied=new Set(runtime.teams.flat().filter(p=>!chases.some(c=>c.player===p)).map(p=>runtime.v45CellKey(runtime.cellOf(runtime.playerPoint(p)))));
  if(winner)occupied.add(runtime.v45CellKey(runtime.cellOf(point)));
  e.looseArrivals=chases.map(c=>{const p=c.player,m=e.trace.movements.find(row=>row.player===runtime.nameOf(p)),isWinner=p===winner,loserAtBall=c.reachesBall&&close&&!isWinner;
+  if(c.continuous){
+   // The slower chaser completes only the distance available before
+   // control. The contest winner and die have already been resolved.
+   const u=runtime.Math.min(1,controlTime/runtime.Math.max(.001,c.arrivalTime));
+   const end={x:c.from.x+(c.plannedEnd.x-c.from.x)*u,y:c.from.y+(c.plannedEnd.y-c.from.y)*u};
+   if(!isWinner){
+    const w=chases.find(q=>q.player===winner)?.plannedEnd;
+    if(w&&runtime.dist(w,end)<.84){
+     const d=runtime.Math.max(.001,runtime.dist(c.from,w));
+     const t=runtime.Math.min(1,.91/d);
+     end.x=w.x+(c.from.x-w.x)*t;end.y=w.y+(c.from.y-w.y)*t;
+    }
+   }
+   p.tx=end.x;p.ty=end.y;
+   const path=[c.from,end];
+   if(m)Object.assign(m,{path,to:{...end},pathSteps:1,arrivalTime:runtime.Math.min(controlTime,c.arrivalTime)});
+   return {player:p,anchor:{...end},from:c.from,final:{...end},steps:1,excursion:false,path,arrivalTime:c.arrivalTime};
+  }
   let end=isWinner?runtime.cellPoint(runtime.cellOf(point).col,runtime.cellOf(point).row):c.plannedEnd;
   if(!isWinner&&runtime.v45CellKey(runtime.cellOf(end))===runtime.v45CellKey(runtime.cellOf(point))){const choices=[...c.path.slice(0,-1).reverse(),c.from];end=choices.find(q=>!occupied.has(runtime.v45CellKey(runtime.cellOf(q))))||c.from;}
   if(!isWinner&&occupied.has(runtime.v45CellKey(runtime.cellOf(end))))end=c.from;
