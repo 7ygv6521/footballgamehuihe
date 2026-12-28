@@ -4,6 +4,7 @@ import * as T from 'three';
 import {readFileSync,existsSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
+import {reversed} from './reverse-record.mjs';
 import {outcome} from './sequences.mjs';
 const {abs,hypot,max,min}=Math;
 const V=(...v)=>new T.Vector3(...v);
@@ -24,6 +25,12 @@ export async function evaluate(dir,records){
   const result=outcome(a);
   try{
    const clip=compile(r),{ids,hero,hits,traps,goalTime:finish,shotTime:kick,keeper,sample,chapters}=clip;
+   if(clip.header){
+    const other=compile(reversed(r));
+    const change=max(abs(other.shotTime-kick),abs(other.goalTime-finish));
+    peak('maxDirectionDelta',change);
+    if(change>.001){bad('directionTime');details.push([a.index,'mirror',kick,other.shotTime,finish,other.goalTime])}
+   }
    const shooting=sample(kick).p[hero];
    if(clip.goal){
     const b=sample(finish).ball;
