@@ -125,7 +125,7 @@ for(const n of ids){
   const distance=(!prev||t===16)?0:hypot(x-prev.x,z-prev.z);
   const length=mix(1.38,3.93,clamp(v/6.8));
   phase+=distance/length;
-  const dive=n===1&&t<16?smooth((t-9.59)/.56):0;
+  const dive=n===1&&t<16?smooth((t-9.51)/.405):0;
   const ready=n===1&&t<16?smooth((t-6.83)/1.6)*(1-dive):0;
   const cheer=n===110&&t<16?smooth((t-10.49)/.6):n===107&&t<16?.75*smooth((t-12.8)/1.1):0;
   const look=clamp(atan2(sin(toward-yaw),cos(toward-yaw)),-.96,.96)*(1-cheer);
@@ -168,7 +168,7 @@ function ballAt(t,p){
  if(t<shotTime){
    const a=p[110],u=smooth((t-6.68)/.38),f=a.phase+.04;
    // Short pushes from the kicking foot. Ease into the final plant before the shot.
-   const d=.59+.52*(1-cos(2*PI*f))*.5;
+   const d=.676+.44*(1-cos(2*PI*f))*.5;
    let q=boot(a,d,-1);
    q[1]+=.063*(1-cos(2*PI*f))*.5;
    return lerp(lerp(boot(a,.47,-1),q,u),flights[5](0),smooth((t-8.78)/.40))
