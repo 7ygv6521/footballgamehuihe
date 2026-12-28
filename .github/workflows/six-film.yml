@@ -1,4 +1,4 @@
-name: Animation review / mvstart
+name: Animation review / mvd0
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -8,13 +8,6 @@ permissions:
   actions: read
 jobs:
   studio:
-    strategy:
-      fail-fast: false
-      matrix:
-        game: [1,2,3]
-    env:
-      N: ${{matrix.game}}
-      LIBGL_ALWAYS_SOFTWARE: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 24
     steps:
@@ -38,13 +31,10 @@ jobs:
           node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
           node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
-          xvfb-run -a node six/screen.mjs
-          TESTS='[[1,41.25,4,16,0,1,"net"],[2,54,8,12,1,6,"save"],[3,331.2,5,16,-1,5,"block"]]'
-          export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N))")
-          if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
+          SHOTS='[[2,152.75,2,16,0,1,"cam"],[1,35.62,18,12,9,11,"kick"],[2,54.8,14,12,1,7,"glove"],[3,331.34,16,12,10,10,"boots"]]' LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node six/film.mjs
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f --sparse qa
           git commit -m "Frame strips for review only"
-          git push origin HEAD:refs/heads/review/screen-$GITHUB_SHA-$N
+          git push origin HEAD:refs/heads/review/motion-$GITHUB_SHA
           echo FILMCOMMIT $(git rev-parse HEAD)
