@@ -24,6 +24,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          PICK=13-120 node broadcast/capture.mjs
+          git diff --quiet -- broadcast/shot-13.json || { echo "Capture drift"; exit 1; }
           mkdir -p dist/arena
           node broadcast/fonts.mjs
           cp broadcast/index.html dist/arena/
@@ -55,4 +57,4 @@ jobs:
           git -C "$site" push origin HEAD:refs/heads/build/broadcast-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
 
-# revision 3
+# revision 4
