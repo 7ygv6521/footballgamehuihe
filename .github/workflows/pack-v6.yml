@@ -1,10 +1,10 @@
-name: Handoff / kit-review
+name: Handoff / reel30
 on:
   push:
     branches: ['demo/v6-motion-review']
     paths: ['.github/workflows/pack-v6.yml']
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   pack:
@@ -14,171 +14,65 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: true
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
       - uses: actions/download-artifact@v5
         with:
-          run-id: 52348103114
-          name: v6-portable-R30
-          path: Kit/Latest
+          run-id: 52347434649
+          pattern: final-video-*
+          path: input
+          merge-multiple: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v5
-        with:
-          run-id: 52348103114
-          name: replays-R30
-          path: Kit/History
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v5
-        with:
-          run-id: 52348103114
-          name: v6-source-R30
-          path: Kit/Project
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v5
-        with:
-          run-id: 52348103114
-          name: all-versions-R30
-          path: Kit/Archive
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v5
-        with:
-          run-id: 52347864472
-          name: visual-29-30
-          path: Kit/TEMP
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Independent install and playback smoke test
+      - name: Review encoded broadcasts and make a single viewing copy
         run: |
-          (cd Kit/Latest && sha256sum --quiet -c SHA256SUMS)
-          (cd Kit/History && sha256sum --quiet -c SHA256SUMS)
-          cmp Kit/Latest/Matchday.html Kit/History/30d/Matchday.html
-          cp -r Kit/Latest/Source Test
-          cd Test
-          npm ci --no-audit --no-fund
-          node six/build-local.mjs
-          cmp Matchday.html ../Kit/Latest/Matchday.html
-          exec > >(tee ../checks.txt) 2>&1
-          node six/offline-check.mjs
-          node six/broadcast-regression.mjs
-          node six/check3d.mjs
-          cat > test-records.mjs <<'EOF'
-          import fs from 'node:fs';
-          import {chromium} from 'playwright-core';
-          import {pathToFileURL,fileURLToPath} from 'node:url';
-          import assert from 'node:assert/strict';
-          const root=pathToFileURL(process.argv[2]).href;
-          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-          try{
-           const page=await browser.newPage({viewport:{width:936,height:526}});
-           const errors=[];page.on("pageerror",e=>errors.push(String(e)));
-           await page.goto(root);
-           const refs=await page.evaluate(()=>Array.from(document.links,x=>x.href));
-           let versions=new Set();
-           for(const link of refs){
-            const url=new URL(link);
-            assert.equal(url.protocol,"file:");
-            assert(fs.existsSync(fileURLToPath(url)),link);
-            versions.add(url.pathname.split('/').at(-2));
-           }
-           const rows=JSON.parse(fs.readFileSync(fileURLToPath(new URL('review-history.json',root)),'utf-8'));
-           assert.equal(versions.size,new Set(rows.flatMap(row=>row.versions.map(([tag])=>tag))).size);
-           console.log('History link check',versions.size,refs.length);
-           for(const [tag,n] of [['start',1],['01b',1],['10b',2],['15b',3],['20c',1],['24b',2],['29b',1],['30d',3]]){
-             const url=new URL(refs.find(h=>h.includes('/'+tag+'/Matchday.html?match='+n+'&seed=')&&!h.includes('&t=')));
-             url.searchParams.set('test','1');
-             await page.goto(url.href,{waitUntil:'domcontentloaded'});
-             await page.waitForFunction(()=>!!window.liveTest,null,{timeout:80000});
-             let record=await page.evaluate(()=>{
-              const l=liveTest;let first=l.seek(36.4);const end=l.seek(l.clip.duration);
-              if(JSON.stringify(first)!==JSON.stringify(l.seek(36.4)))throw Error('History seek');
-              return {seed:l.clip.seed,length:l.clip.duration,score:end.score,seconds:end.seconds};
-             });
-             assert.equal(record.seed,+url.searchParams.get('seed'));assert.equal(record.seconds,480);
-             console.log('History tested',tag,n,JSON.stringify(record));
-           }
-           assert.deepEqual(errors,[])
-          }finally{await browser.close()}
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/ff" @ffmpeg-installer/linux-x64@4.1.0 --no-audit --no-fund
+          ff="$RUNNER_TEMP/ff/node_modules/@ffmpeg-installer/linux-x64/ffmpeg"
+          mkdir -p deliver/frames deliver/traces resized
+          echo ';FFMETADATA1' > meta.txt
+          echo 'title=MATCHDAY TV | V6.0' >> meta.txt
+          node <<'EOF'
+          const fs=require('fs');
+          const labels=['第一球与跟进庆祝','禁区两侧的转移','门前二次进攻','中柱后补射','点球','任意球折射'];
+          let count=0, readme=['V6.0  ·  MATCHDAY TV','本片按顺序串接 6 段浏览器内实际渲染的比赛画面，含自动三机位回放。1280×720，24 帧，无声。','每章开始时间为分和秒。原片、逐帧时间轴见网盘 21～26 号。',''];
+          for(let i=1;i<=6;i++){
+            const {clip:c,records:r}=JSON.parse(fs.readFileSync('input/match'+i+'.json'));
+            if(c.fps!==24||c.seed!==[5102,5126,5113,5232,5253,5263][i-1]||!r.some(x=>x[1])||r.at(-1)[1]||Math.abs(c.goal.finish-[41.68,69.64,335.02,291.2,419,375][i-1])>2.5)throw Error('Wrong capture '+i);
+            const title=labels[i-1];
+            const sec=Math.floor(count/24);
+            readme.push(String(Math.floor(sec/60)).padStart(2,'0')+'∶'+String(sec%60).padStart(2,'0')+'   '+title+'   种子 '+c.seed+'   进球 '+c.goal.finish+' 秒');
+            fs.appendFileSync('meta.txt',['[CHAPTER]','TIMEBASE=1/24','START='+count,'END='+(count+r.length),'title='+title,''].join('\n'));
+            console.log('SEGMENT',i,c.seed,c.goal.time,c.goal.finish,r.length,c.width,c.height,count/24);
+            count+=r.length;
+          }
+          readme.push('','每张连拍图按从左往右、从上到下的顺序读。各自从对应 MP4 等间隔抽取 40 帧。','交互版可运行 18 号包中的 Start.html。录像仅供快速查看。');
+          fs.writeFileSync('deliver/README.txt',readme.join('\n')+'\n');fs.writeFileSync('total',String(count));
           EOF
-          node test-records.mjs ../Kit/History/Index.html
-      - name: Assemble handoff
-        run: |
-          (cd Kit/TEMP; sha256sum --quiet -c evidence.SHA256SUMS)
-          mv Kit/TEMP/30d Kit/Evidence
-          mv Kit/TEMP "$RUNNER_TEMP/earlier"
-          cp checks.txt Kit/REBUILD.txt
-          cp Test/test-records.mjs Kit/
-          cat > Kit/START.md <<'EOF'
-          # 交给下一位开发者
-          
-          当前基线为 V6.0 动画版 30d。先解压到本地短路径，在 Chrome 或 Edge 里打开 Start.html。第一次试用可先选中柱后补射、点球、任意球折射，再看三场短赛。首屏的转播时间来自真实比赛，12 个入口只改变观看起点。需要 Chrome 的 WebGL 2 和本地文件权限。
-          
-          ## 你需要知道的取舍
-          
-          - 主教练游戏原来有格子、回合、行动名额和赛季。V6 的 3D 比赛单独验证连续足球，教练、生涯、存档仍留在旧版。不要从旧版移植战棋 AI 来约束 V6，不要在原站覆盖试验。最新生涯版 V8.1 保存了站点构建，未在这里取得该版本配套源码。
-          - 最重要的是观众能看懂场上动作。先关掉口头解释，看画面能否认出何人接球、谁漏防、为何形成射门，触球后球何时离脚，门将是否扑向实际球路。转播以横屏高位跟拍为主，进球后庆祝、多角度回放、回到中圈。画面来自本地 Three.js 和比赛工作线程。
-          - 请在每轮真正看过至少三场比赛动画后，再决定优先修什么。把可复现的时间、种子、机位、看到的现象写入记录。修完须按同一时间线复看原片和对照，补充不同样本。统计仅作辅助。前一轮发现的实际画面问题决定后一轮工作。若改变判定和球员决策，请另做分支，记录改动前后的赛况。
-          - 这次 30 轮每轮三场 8 分钟短赛，从 0 到 480 秒按每秒一张展开，疑点另取近景和连续帧。30 轮末版 90 场次中有 34 组不同阵型与种子。相同场次是为对比同一次动作。短时穿插、帧间抖动以及设备性能请在真实时间播放时继续排查。没有逐帧观看 90 场视频。角旗为避免与主罚者相交向场外留了约半米。
-          - 可优先改进人物近景、步态与拥挤时的镜头选择。避免把动作做成所有人同时抬手、停顿、复位。模型、灯光、看台仍有程序绘制的痕迹。本轮未验证联赛接入、手机兼容性或目标显卡持续 1080p 的表现。
-          
-          ## 文件位置
-          
-          - Latest/Matchday.html 为本轮最终可玩版本。Latest/Source 是可独立构建的最小工作目录，先读其中的 six/LOCAL.md。Latest/REVIEW.md 和 review-history.json 是逐轮的依据和改动。用 Node.js 22，进入 Latest/Source 运行 npm ci，然后运行 node six/build-local.mjs。首次安装依赖需要联网。
-          - Project/PROJECT.tar.xz 是工作分支全部已跟踪文件，请另解压。该包不含个人存档、外部账号或被忽略的依赖目录。Project/REVISION 是打包提交。比赛动画最终提交为 8eb1888fa9340fd5576e16e29d231e3974431a38。后续交接提交修正了索引生成脚本。
-          - History/Index.html 按版本进入比赛或具体秒数。Archive/ALL-VERSIONS.tar.xz 含这批版本的 six、broadcast 和工作流文件。保留有缺陷的中间版供对照。第 8 轮请使用 08b，08 会改变赛况。
-          - Evidence/qa 下是第 30 轮末版三场的全场采样、近景、事件和位置。11～17 号独立包保存历次的完整记录，21～26 号是六个转播片段。旧版恢复点在同一网盘的 03～06 号。脚本、依赖与开源许可随包保留。检查压缩包时，请在解开的根目录执行 sha256sum -c SHA256SUMS。
-          EOF
-          cat > Kit/Start.html <<'EOF'
-          <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>比赛回看 · V6.0</title>
-          <style>
-          *{box-sizing:border-box}body{background:#071724;color:#f2f6ff;margin:0;font:16px/1.6 system-ui,sans-serif}main{width:min(1100px,92vw);margin:40px auto}header{border-top:2px solid #74fbd7;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}small,i{color:#74fbd7;font:14px ui-monospace,monospace}h1{font-size:30px;line-height:1.3;margin:24px 0 12px}h2{font-size:23px;margin:30px 0 4px}p{margin:6px 0 16px;color:#c5d9eb}section{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(308px,100%),1fr))}a{color:#75efcf;text-decoration:none}section a{color:inherit;background:#10293c;padding:19px 20px;border:1px solid #254156;border-radius:9px}a:focus-visible,section a:hover{outline:2px solid #75efcf}strong{display:block;font-size:21px;margin:5px 0}section p{margin:5px 0;font-size:15px}nav{display:flex;gap:8px;flex-wrap:wrap}nav a{border-radius:6px;background:#72f0cc;color:#071724;padding:8px 13px;font-size:15px;font-weight:700}footer{border-top:1px solid #254156;margin-top:24px;padding-top:18px}code{overflow-wrap:anywhere}</style>
-          <main><header><h1>比赛回看　<small>V6.0　/　30d</small></h1><i>MATCHDAY　·　3D</i></header>
-          <p>在支持 WebGL 2 的 Chrome 或 Edge 中打开。每次由本地引擎从同一个种子重新计算，进入后自动定位。空格暂停，逗号和句号逐帧查看，R 慢放。点击浏览器的返回键回到这里。</p>
-          <nav><a href="Latest/Matchday.html?match=1">短赛 1</a><a href="Latest/Matchday.html?match=2">短赛 2</a><a href="Latest/Matchday.html?match=3">短赛 3</a><a href="Latest/Matchday.html?match=4">短赛 4</a><a href="Latest/Matchday.html?match=5">90 分钟长赛</a><a href="History/Index.html">历次回放</a></nav>
-          <h2>先看六粒进球</h2><p>让比赛自然播放，进球后会依次出现庆祝、三个机位的慢镜头和中圈重开。</p>
-          <section><a href="Latest/Matchday.html?match=1&amp;seed=5102&amp;t=35.1"><small>第 1 场　·　5102　/　35.1 s</small><strong>第一球</strong><p>从禁区起脚到白队 10 号举手、收拳。</p></a><a href="Latest/Matchday.html?match=2&amp;seed=5126&amp;t=51.5"><small>第 2 场　·　5126　/　51.5 s</small><strong>边路推进</strong><p>顺着红队由边路进入禁区，检查转播有没有丢掉接应人。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5113&amp;t=329"><small>第 3 场　·　5113　/　329 s</small><strong>门前二次进攻</strong><p>看门将侧扑、起身，再看进球者和队友如何跑开。</p></a><a href="Latest/Matchday.html?match=2&amp;seed=5232&amp;t=285.6"><small>第 2 场　·　5232　/　285.6 s</small><strong>中柱后补射</strong><p>看第一次封堵、球打在门框上和补射是否接得上。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5253&amp;t=415.5"><small>第 3 场　·　5253　/　415.5 s</small><strong>点球</strong><p>看助跑和出脚、门将上侧手触球与落地，比较三个回放角度。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5263&amp;t=371.9"><small>第 3 场　·　5263　/　371.9 s</small><strong>任意球折射</strong><p>留意人墙起跳时差和皮球改变方向的瞬间。</p></a></section><h2>再看六个容易出错的动作</h2><p>卡片显示的是播放起点。用相同场次、种子和时间在改动前后对照。</p><section><a href="Latest/Matchday.html?match=1&amp;seed=5261&amp;t=14"><small>第 1 场　·　5261　/　14 s</small><strong>低平球扑救</strong><p>看鞋底、膝盖和重心，检查起身时有没有抖动。</p></a><a href="Latest/Matchday.html?match=2&amp;seed=5262&amp;t=181.1"><small>第 2 场　·　5262　/　181.1 s</small><strong>近柱扑出</strong><p>看清白球从近门柱外侧出去。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5283&amp;t=115.7"><small>第 3 场　·　5283　/　115.7 s</small><strong>门将漏球</strong><p>看门将错过球后何时转头，随后如何转身。</p></a><a href="Latest/Matchday.html?match=1&amp;seed=5201&amp;t=48.7"><small>第 1 场　·　5201　/　48.7 s</small><strong>红牌</strong><p>看白队 5 号被罚下后，何时离开镜头。</p></a><a href="Latest/Matchday.html?match=2&amp;seed=5212&amp;t=438.5"><small>第 2 场　·　5212　/　438.5 s</small><strong>界外球</strong><p>看双脚站位，球从头顶掷出后怎样回到比赛。</p></a><a href="Latest/Matchday.html?match=3&amp;seed=5233&amp;t=210.6"><small>第 3 场　·　5233　/　210.6 s</small><strong>越位</strong><p>看传球瞬间与防守球员的举手反应。</p></a></section>
-          <footer><p>下一位开发者请先读 <a href="START.md">START.md</a> 和 <a href="Latest/REVIEW.md">逐轮记录</a>，构建说明在 <a href="Latest/Source/six/LOCAL.md">LOCAL.md</a>。上一版的对照材料可从「历次回放」进入。</p></footer></main></html>
-          EOF
-          test -s Kit/Evidence/qa/3/uiMate.jpg
-          cp Kit/Start.html Test/start.html
-          cd Test
-          cat > final.mjs <<'EOF'
-          import {chromium} from 'playwright-core';
-          import {pathToFileURL,fileURLToPath} from 'node:url';
-          import {existsSync} from 'node:fs';
-          import assert from 'node:assert/strict';
-          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-          try {
-           const page=await browser.newPage({viewport:{width:1120,height:630}});
-           const errors=[];page.on('pageerror',err=>errors.push(String(err)));
-           await page.goto(pathToFileURL('../Kit/Start.html').href);
-           const refs=await page.evaluate(()=>Array.from(document.links,x=>x.href));
-           for(const href of refs)assert(existsSync(fileURLToPath(href)),href);
-           const quick=refs.filter(s=>s.includes('seed='));
-           assert.equal(quick.length,12);
-           for(let i=0;i<quick.length;i++){
-            const u=new URL(quick[i]);u.searchParams.set("test","1");u.searchParams.set("step","1");
-            await page.goto(u.href,{waitUntil:'domcontentloaded'});
-            await page.waitForFunction(()=>!!window.liveTest,null,{timeout:90000});
-            const [t,seed,events,goals]=await page.evaluate(()=>{
-              const {clip:c,time:t}=liveTest;
-              return [t,c.seed,c.events.filter(e=>e.time>t-.05&&e.time<t+5.5).map(e=>[e.type,e.restart||'',e.time]),c.goals.map(g=>g.finish)]
-            });
-            console.log("Quicklink",i+1,t,seed,JSON.stringify(goals),JSON.stringify(events));
-            assert.equal(seed,+u.searchParams.get("seed"));assert(Math.abs(t-u.searchParams.get('t'))<.01);
-            if(i<6)assert(goals.some(g=>g>t&&g-t<25));
-           }
-           assert.deepEqual(errors,[]);
-          }finally{await browser.close()}
-          EOF
-          node final.mjs | tee ../Kit/QUICKLINKS.txt
-          cd ..
-          cp Test/final.mjs Kit/
-          (cd Kit;find . -type f -print0 | sort -z | xargs -0 sha256sum) > totals
-          mv totals Kit/SHA256SUMS
-          (cd Kit;sha256sum --quiet -c SHA256SUMS)
-          du -h -d1 Kit
+          for i in 1 2 3 4 5 6;do
+            n=$(node -pe "require('./input/match$i.json').records.length")
+            "$ff" -v error -xerror -i input/match$i.mp4 -vf "fps=960/$n,scale=320:180,tile=5x8" -frames:v 1 -q:v 3 deliver/frames/$i.jpg
+            "$ff" -v error -xerror -i input/match$i.mp4 -vf "scale=1280:720,setsar=1" -an -vcodec libx264 -pix_fmt yuv420p -crf 23 -preset fast -threads 3 -video_track_timescale 12288 resized/$i.mp4
+            echo "file '$i.mp4'" >> resized/list
+            cp input/match$i.json deliver/traces/
+          done
+          "$ff" -v error -xerror -f concat -safe 0 -i resized/list -i meta.txt -map 0:v -map_metadata 1 -map_chapters 1 -c copy -movflags +faststart deliver/Matchday.mp4
+          "$ff" -v error -xerror -i deliver/Matchday.mp4 -map 0:v:0 -f framemd5 video.log
+          result=$(grep -vc '^#' video.log)
+          echo "REEL $result frames"
+          test "$result" = "$(cat total)"
+          du -sh deliver
+          (cd deliver;find . -type f -print0|sort -z|xargs -0 sha256sum) > deliver.sha
+          mv deliver.sha deliver/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: reviewer-handoff
-          path: Kit/
+          path: deliver/
+          name: highlights30
           if-no-files-found: error
+      - name: Keep review stills only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/frames.index"
+          git read-tree --empty
+          git add -f deliver/frames
+          proof=$(git commit-tree "$(git write-tree)" -m "Decoded video frames only $GITHUB_SHA")
+          git push origin "$proof:refs/heads/review/screen-$GITHUB_SHA"
+          echo FILMCOMMIT $proof
