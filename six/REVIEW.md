@@ -293,3 +293,17 @@
  - 20 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/44857b5a0900c9f2889ed3a08c37574f7600d5b4) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/a6bb6102482dc19726a2512453abcb5fa00f2bd3/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52334027163)
  - 20b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/72ed93ad756cb7c47d38ad775d0074a9da477c6b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/0032f262735e54e6c1ebe5356dad284612334ae5/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52334539380)
  - 20c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/78e8c2100eedf9c2dfa73b96ec26a453639d6ec8) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/a630ce12b62ccf809a98125d6b732e78163b831d/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52335019974)
+
+## 第 21 轮
+
+越位特写白 10 头发顶部像方块、胸前黑线断续。
+
+重塑发顶弧线，胸前图案改用大块同色纹样。第一版图案下缘仍有贴片接缝，改成直接复用球衣三角面。21 的三场画面已出，Node 骨骼检查因模拟画布没有渐变接口报错，21b 补齐再验。
+
+21b 全通过。对照 213.31 秒越位和 42.76、70.99 秒庆祝，未见细纹破面和下缘接缝。5251 的 268.44 秒能看到手套触球。
+
+复看后发现 5253 的 418.42 秒点球缺助跑，球与门后广告相叠。庆祝镜头有肩后重叠和衣领尖，越位背景站姿相似。
+
+ - 20c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/78e8c2100eedf9c2dfa73b96ec26a453639d6ec8) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/a630ce12b62ccf809a98125d6b732e78163b831d/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52335019974)
+ - 21 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/8edb9cb187244c62795c7af9c048b0aaa8075d53) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/b86a55d0f1004eabbc9c56e4f657738e20685252/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52335551223)
+ - 21b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/47efaa55f472be99f4a571062902952eb805b9fd) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9442356e9f974c480d66c64667fcfd01af31d7c6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52336092582)

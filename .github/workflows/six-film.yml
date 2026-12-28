@@ -1,4 +1,4 @@
-name: Animation review / mv21b
+name: Animation review / mv22
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -44,7 +44,7 @@ jobs:
           node six/screen.mjs
           if [ "$PART" == "3" ];then CLOCK_GROUP=$N node six/clock-test.mjs;fi
           if [ "$PART" != "3" ]; then
-             TESTS='[[1,42.76,1,1,0,1,"uiWhite",1,5102],[1,268.2,25,20,101,9,"catch",4,5251],[2,70.99,1,1,0,1,"uiRed",1,5126],[2,80.22,12,14,5,10,"air",4,5252],[3,213.31,1,1,0,1,"uiFace",1,5233],[3,418.12,12,16,0,1,"penalty",4,5253,2],[3,419.98,1,1,0,1,"uiHero",1,5253]]'
+             TESTS='[[1,170.84,18,18,1,8,"kick",4,5251],[1,270.04,16,16,10,6,"corner",4,5251],[2,364.99,8,20,0,1,"free",4,5252],[3,417.62,12,21,0,1,"penalty",4,5253,2],[3,417.62,20,20,110,8,"approach",4,5253],[3,418.868,1,1,0,1,"uiSave",1,5253,2]]'
              export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N).filter((a,i)=>i%4===(+process.env.PART===4?3:+process.env.PART)))")
              if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
           fi
@@ -68,7 +68,7 @@ jobs:
       - run: |
           npm install --prefix "$RUNNER_TEMP/js" three@0.180.0 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
-          EXTRA_SEED=168 node six/check3d.mjs
+          EXTRA_SEED=176 node six/check3d.mjs
           node six/broadcast-regression.mjs
   review:
     runs-on: ubuntu-latest

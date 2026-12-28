@@ -245,6 +245,12 @@ function replayLens(clip,t,cam,view,g){
   const weight=.44;
   tx=x*weight+(start[0]+dx*(.34+.34*u))*(1-weight);
   tz=z*weight+(start[2]+dz*(.34+.34*u))*(1-weight)
+ }else if(view===2&&g.restart==='penalty'){
+  // Keep the ball against grass, out of the white advertising behind the goal.
+  cam.position.set(start[0]-dir*8.65,5.25,start[2]+side*5.5);
+  cam.fov=32-2.8*u;
+  tx=start[0]+dx*(.29+.32*u);tz=start[2]+dz*(.2+.39*u);
+  ty=.72
  }else if(view===2){
   const acute=smooth((Math.abs(dz)-Math.abs(dx)*.4)/4.3);
   const flank=acute>0?side*4.2*(1-acute)+shoulder(clip,g,start,dir,side)*acute:side*4.2;

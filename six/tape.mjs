@@ -144,6 +144,26 @@ export function createTape(rec){
  // The camera cuts directly to a player with the ball in his hands.
  // Wind up from his chest, then draw the ball behind the crown. End at the
  // unmodified sample of the throw, so the whole flight is still authoritative.
+ // Walk the set-piece taker in from a checked approach behind the plant foot.
+ // Always arrive at the recorded position before the boot makes contact.
+ const starts=new Map();
+ for(const e of events){
+  const distance={corner:1.28,free:e.type==='shot'?1.82:1.16,goalKick:2.17,penalty:2.28}[e.restart];
+  if(!distance||!['pass','shot','clear'].includes(e.type))continue;
+  const key=ids.indexOf(e.id),m=(e.frame*P+key)*S;
+  const face=M[m+2]/10000-Math.PI;
+  const bend=e.restart==='penalty'?.23:.14;
+  const dx=-Math.sin(face+bend),dz=-Math.cos(face+bend);
+  let len=distance;
+  for(let i=0;i<P;i++){
+   if(i===key)continue;
+   const j=(e.frame*P+i)*S;
+   const x=(M[j]-M[m])/500,z=(M[j+1]-M[m+1])/500;
+   const along=dx*x+dz*z;
+   if(along>0&&Math.abs(dx*z-dz*x)<.62)len=Math.min(len,Math.max(0,along-.63))
+  }
+  if(len>.4)starts.set(e,{dx,dz,len,bend})
+ }
  const throws=events.filter(e=>e.type==='pass'&&e.restart==='throw');
  for(const e of throws){
   const a=e.frame*4,b=Math.min(count-1,e.frame+2)*4,near=e.z>34;
@@ -296,6 +316,16 @@ export function createTape(rec){
    for(let q=end-1;q>=0;q--){
     const e=list[q],dt=t-e.time,age=Math.abs(dt);
     if(dt>1.34)break;if(e.cut!==cut)continue;
+    if(dt<-.09&&starts.has(e)){
+     const {dx,dz,len,bend}=starts.get(e);
+     const a=clamp((dt+.788)/.698),f=1-ease(a);
+     const stride=len>1.55?1.1:.86;
+     p.x+=dx*len*f;p.z+=dz*len*f;
+     p.yaw+=bend*f;
+     p.speed=6*a*(1-a)*len/.698;
+     p.phase=1.55+stride*(1-f);
+     p.look*=1-f;
+    }
     if(e.type==='pass'&&e.restart==='throw'){
       // Face into the pitch on both touchlines. The hand release stays on
       // the recorded ball. Only the rendered thrower steps in after delivery.
