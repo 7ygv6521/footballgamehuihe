@@ -245,14 +245,14 @@ export function runShape(e,actors,stationary,cell){
   const start=Math.min(goal.delay,stop),time=Math.max(0,stop-start);
   const speed=a.speed*goal.pace,limit=speed*time;
   let to=from,walked=0;
-  const tolerance=goal.pace>=.9?0.27:goal.pace>=.7?0.85:1.45;
+  const tolerance=goal.pace>=.9?.23:goal.pace>=.7?.64:1.10;
   if(d>tolerance&&limit>.1){
    const span=Math.min(d,limit),ux=(goal.target.x-from.x)/d,uy=(goal.target.y-from.y)/d;
    // Find a small lateral adjustment or slow down if another body is there.
    // Avoid waypoints through bodies; nearest approach uses a continuous segment.
    occupied.delete(a.id);
    let best=0;
-   for(const turn of [0,.37,-.37,.72,-.72]){
+   for(const turn of [0,.37,-.37,.72,-.72,1.06,-1.06,1.25,-1.25]){
     const c=Math.cos(turn),s=Math.sin(turn),dx=c*ux-s*uy,dy=s*ux+c*uy;
     let travel=span;
     for(const p of occupied.values()){
@@ -265,7 +265,7 @@ export function runShape(e,actors,stationary,cell){
     const q=inside({x:from.x+dx*travel,y:from.y+dy*travel});
     const length=distance(from,q);
     if(length>limit+.00001||length>travel+.00001)continue;
-    const gain=d-distance(q,goal.target)-length*Math.abs(turn)*.18;
+    const gain=d-distance(q,goal.target)-length*Math.abs(turn)*.125;
     if(gain>best){best=gain;to=q;walked=length}
     if(!turn&&gain>=span-.01)break;
    }
