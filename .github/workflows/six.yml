@@ -1,7 +1,7 @@
-name: Six / hundredStable
+name: Six / loop00
 on:
   push:
-    branches: ['demo/v6-realtime']
+    branches: ['demo/v6-fifteen']
     paths: ['.github/workflows/six.yml']
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]
+        group: [0,1,2,3]
     steps:
     - uses: actions/checkout@v6
       with:
@@ -26,4 +26,4 @@ jobs:
       env:
         OFFSET: ${{ matrix.group }}
         SIZE: '4'
-        SUITE: 'hundredStable'
+        SUITE: 'loop00'

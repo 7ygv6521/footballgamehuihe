@@ -61,5 +61,32 @@ if(index===0)console.log('ANATOMY',JSON.stringify(attempts.slice(0,14).map(e=>{
  const before=w.log.filter(q=>q.t<e.t&&['pass','catch','complete','intercept','won','deflect','shot','setup','save'].includes(q.type)).slice(-4);
  return [Math.round(e.t),e.id,Math.round(e.x),Math.round(e.z),before.map(q=>q.type+q.id)]
 })));
+let old=null,escapeAt=0,same=0,quick=0,veryQuick=0,under=0,bwd=0,side=0,distance=0,oneTwo=0,pair=null,runs=0,short=0,goesWide=0,off=0,missing=0,windLost=0,pressLost=0,overshoot=0,dribbleLost=0,raceLost=0;
+let retainedTouch=null;
+for (let i=0;i<w.log.length;i++){
+ const e=w.log[i];
+ if(e.type==='loose'){
+  const next=w.log.slice(i+1,i+12).find(x=>x.type==='trap'||x.type==='setup');
+  if(next?.id===e.id&&next.t-e.t<=1)same++;
+  if(e.job==='windup')windLost++;if(e.challenged)pressLost++;if(e.lead>1.63)overshoot++;
+  if(e.job==='drive')dribbleLost++;
+  if(e.job==='pursue')raceLost++;
+ }
+ if(e.type==='trap'){old=e;retainedTouch=e}
+ if(e.type==='setup'){old=null;pair=null}
+ if(e.type==='pass'&&!e.restart){
+  if(old?.id===e.id&&e.t-old.t<1)quick++;
+  if(old?.id===e.id&&e.t-old.t<.55)veryQuick++;
+  if(pair&&pair.to===e.id&&e.to===pair.id&&e.t-pair.t<2.5)oneTwo++;
+  pair=e;
+  const end=w.log.slice(i+1,i+14).find(x=>x.type==='trap'||x.type==='setup'||x.type==='deflect'||x.type==='header'||x.type==='nod'||x.type==='catch');
+  if(!end||end.type==='setup')continue;
+  const l=gap(e,end);distance+=l;runs++;
+  if(l<6)short++;
+  if(Math.abs(end.z-34)>17)goesWide++;
+  if((end.x-e.x)*(e.id>100?-1:1)*(e.t<2700?1:-1)<-2)bwd++;
+  if(Math.abs(end.x-e.x)<Math.abs(end.z-e.z)*.6)side++;
+ }
+}
 const hash=createHash('sha256').update(JSON.stringify(w.log)).digest('hex').slice(0,16);
-console.log("SIM6 "+JSON.stringify({seed,shapes,delta,hash,early,ownGoals,energy,km,dead,score:w.score,ms:Math.round(performance.now()-start),stale,maxLead,maxJump,maxRun,wide,inside,open,stuck,...w.stats,runners:totalRunners/open,maxHold,maxStill,maxFreeze}));
+console.log("SIM6 "+JSON.stringify({seed,shapes,delta,hash,early,ownGoals,energy,km,dead,score:w.score,ms:Math.round(performance.now()-start),stale,maxLead,maxJump,maxRun,wide,inside,open,stuck,...w.stats,same,quick,veryQuick,oneTwo,bwd,side,short,goesWide,windLost,pressLost,overshoot,dribbleLost,raceLost,travel:distance/Math.max(1,runs),runners:totalRunners/open,maxHold,maxStill,maxFreeze}));
