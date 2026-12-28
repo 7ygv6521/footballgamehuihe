@@ -56,14 +56,17 @@ const game = createGame({
   if(!state.event)game.chooseAutoAction(state.nextSide);
   const e=state.event;if(!e)continue;
   const a={index:i,type:e.type,actor:key(e.actor),side:e.side,start:pt(e.start),target:pt(e.target),round:state.round,duration:round(e.duration),score:state.score.slice(),carrier:key(state.carrier),previous:pose(),release:e.releaseTime,impact:e.impactTime,desc:e.description};
+  a.path=e.ballRoute?{keys:Object.keys(e.ballRoute),type:e.ballRoute.kind,arc:e.ballRoute.arc,height:e.ballRoute.height}:null;
+  a.time=state.round;
+  a.stamina=Object.fromEntries(game.teams.flat().map(p=>[key(p),Math.round(p.currentStamina??100)]));
   e.elapsed=e.duration;game.updateEventMotion(e);
   a.ball=pt(state.ball);a.height=state.ballZ||0;a.end=pose();
   game.finishEvent();
   a.next=key(state.carrier);a.after=pose();events.push(a);
-  if(scored&&i>scored){
-    const list=events.slice(-16);
+  if(scored&&i>=scored+2){
+    const list=events.slice(-13);
     const squad=Object.fromEntries(game.teams.flat().map(p=>[key(p),p.displayName||p.name||p.num]));
-    if(process.env.PICK===seed+'-'+scored)writeFileSync('broadcast/action.json',JSON.stringify({seed,scored,squad,list}));
+    if(process.env.PICK===seed+'-'+scored){writeFileSync('broadcast/shot-'+seed+'.json',JSON.stringify({seed,scored,squad,list}));return;};
     if(!process.env.PICK)console.log('PLAY',seed+'-'+scored,list.slice(-10).map(u=>u.actor+u.type.slice(0,2)+'('+u.start.map(Math.round)+'>'+u.ball.map(Math.round)+')').join(' '));
     scored=0;
   }
