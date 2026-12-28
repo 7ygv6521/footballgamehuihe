@@ -62,11 +62,15 @@ function challenge(w,p){
    if(q.out||q.lock>w.t||q.ready>w.t||!q.i&&(!w.rules||depth(w,q.s,q.x)>16.5||Math.abs(q.z-34)>20))continue;
    const toBall=gap(q,b);if(toBall>1.13)continue;
    const body=gap(p,q),ahead=((q.x-p.x)*Math.sin(p.yaw)+(q.z-p.z)*Math.cos(p.yaw))/Math.max(.01,body);
-   const rear=ahead<-.34,slide=rear||toBall>.82;
+   const rear=ahead<-.34;
+   const exposed=gap(b,p)>.68||len(p.vx,p.vz)>5.7;
+   const slide=rear||toBall>.82&&exposed&&q.pref.xTough>=0;
    if(toBall>(slide?1.13:.82)||rear&&body>1.3)continue;
-   q.ready=w.t+.4+w.rand()*.23;
-   if(w.rand()>(rear?.24:slide?.53:.86)+.053*q.pref.xTough)continue;
-   const foul=(rear?ahead<-.78?.43:.32:slide?.18:.076)+q.pref.xTough*.018;
+   q.ready=w.t+.84+w.rand()*.53;
+   const risk=rear?.075:slide?.19:exposed?.75:.39;
+   const restraint=(q.book?.61:1)*(depth(w,q.s,p.x)<16.5?.62:1);
+   if(w.rand()>risk*restraint*(1+.13*q.pref.xTough))continue;
+   const foul=(rear?ahead<-.78?.34:.235:slide?.16:.055)+q.pref.xTough*.01;
    const win=clamp(.35+(slide?.082:0)+.036*(q.press-p.dribble)+.024*(q.strength-p.strength)
     +.16*(q.energy-p.energy)+(gap(b,p)>.77?.26:0),.10,.79);
    q.lock=w.t+(slide?.55:.21);q.ready=q.lock+.17;
@@ -122,7 +126,7 @@ export function freeContact(w){
  const opposing=f&&p.s!==f.s;
  if(f&&v>6){
   const shot=f.type==='shot';
-  const trap=clamp(1.02+.044*p.control-.026*v-(opposing?.19:0)-(shot?.39:0)-.23*(b.y>.8),.06,.985);
+  const trap=clamp(1.065+.051*p.control-.020*v-(opposing?.22:0)-(shot?.39:0)-.23*(b.y>.8),.06,.985);
   if(w.rand()>trap){
    const side=w.rand()-.5;
    strike(b,b.x+dir(w,p.s)*(opposing?3:1),b.z+side*12,v*(.14+w.rand()*.34),b.y>.5?2:.38);

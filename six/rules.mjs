@@ -22,8 +22,8 @@ function foul(w,p,v,slide,rear){
  const penalty=inbox(w,p.s,w.ball);
  note(w,'foul',p,{victim:v.id,penalty});
  const r=w.rand();
- if(r<(slide&&rear?.30:slide?.19:.09)){
-  if(r<(rear?.028:.009)||++p.book>=2){
+ if(r<(slide&&rear?.21:slide?.145:.091)){
+  if(r<(rear?.009:.0018)||++p.book>=2){
     if(w.teams[p.s].filter(q=>!q.out).length>7){p.out=true;note(w,'red',p)}
   }else note(w,'yellow',p)
  }

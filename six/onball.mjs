@@ -50,7 +50,7 @@ function value(w,p){
    room=Math.min(room,h+(1-t)*.45)
   }
   const merit=1.8+Math.min(4.8,room)*1.08+Math.cos(turn)*3.6-3.4*Math.max(0,2.1-room)
-      +.58*p.pref.xBall-.69*carryTime-1.35*Math.max(0,3-pressure)+(deep&&!inBox?-3:0)
+      +.58*p.pref.xBall-.45*carryTime-1.35*Math.max(0,3-pressure)+(deep&&!inBox?-3:0)
       +.16*(p.dribble-5)+(p.i===0?-14:0);
   offer('carry',x,z,merit,{pace:clamp(4.2+.43*room+.1*p.carry,4,7.7)})
  }
@@ -74,7 +74,7 @@ function value(w,p){
     space=Math.min(space,gap(f,ballPath))
    }
    const loft=(cross&&length>13)||(length>23&&block>.18);
-   const score=2.65+clamp(progress,-15,23)*.24+.33*Math.min(space,8)
+   const score=1.81+clamp(progress,-15,23)*.21+.38*Math.min(space,8)
       -Math.max(0,length-18)*.16-(loft?2.1:8)*block
       +1.37*Math.max(0,3.2-pressure)-.37*p.pref.xBall+.65*Math.min(4,carryTime)+1.1*Math.max(0,2.7-pressure)
       +(cross?5.1:slot&&left<u?2.6:0)+(p.i===0?7:0)+(p.prev===q.id&&carryTime<1.4?-2.8:0)
@@ -86,7 +86,7 @@ function value(w,p){
    for(const f of opposing)if(!f.out&&f.i){
     const [t,h]=aimLine(p,goal,f);if(t>0&&t<1)congestion+=Math.max(0,1-h/1.55);
    }
-   const score=17-.46*range-.26*u-3.2*congestion-4*Math.max(0,u/Math.max(1,g)-.75)
+   const score=16.3-.53*range-.32*u-3.55*congestion-4*Math.max(0,u/Math.max(1,g)-.75)
      +.58*p.pref.xFinish+.28*(p.shoot-5);
    offer('shot',goal.x,34+(w.teams[1-p.s][0].z>34?-1:1)*2.5,score)
  }
@@ -111,6 +111,7 @@ export function release(w,p,a){
  if(w.onRelease)w.onRelease(w,p,a);
  return true
 }
+function aShort(w,p,plan){return gap(plan,p)<17&&depth(w,p.s,p.x)<66}
 export function control(w,p){
  const b=w.ball;
  if(w.t>=p.next){
@@ -121,7 +122,8 @@ export function control(w,p){
     p.idea=chosen;
     const fire=['shot','pass','clear'].includes(chosen.type);
     if(fire){
-     const delay=.12+.028*(10-p.control)+.036*Math.abs(wrap(Math.atan2(chosen.x-p.x,chosen.z-p.z)-p.yaw));
+     const scan=chosen.type==='pass'&&nearest(w,1-p.s,p)[1]>5.5&&aShort(w,p,chosen)?.21:0;
+     const delay=.17+scan+.03*(10-p.control)+.036*Math.abs(wrap(Math.atan2(chosen.x-p.x,chosen.z-p.z)-p.yaw));
      p.pending={...chosen,at:p.pending?.type===chosen.type?w.t+Math.max(.03,p.pending.at-w.t):w.t+delay};
     }else p.pending=null;
    }
