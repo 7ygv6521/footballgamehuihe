@@ -392,7 +392,12 @@ function mount(clip){
 }
 
 async function start(){
- const response=await fetch('./match.json');
+ const menu=$('fixture'),index=[1,2,3,4].includes(+params.get('match'))?+params.get('match'):1;
+ menu.value=String(index);
+ menu.onchange=()=>{const u=new URL(location.href);
+  for(const k of ['goal','event','t'])u.searchParams.delete(k);
+  u.searchParams.set('match',menu.value);location.assign(u.href)};
+ const response=await fetch(index===1?'./match.json':'./match-'+index+'.json');
  if(!response.ok)throw Error('比赛记录 '+response.status);
  const clip=createLive(await response.json());
  if(!Number.isFinite(clip.duration)||clip.duration<=0)throw Error('比赛记录无效');
