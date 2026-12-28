@@ -25,6 +25,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           mkdir -p dist/arena
+          node broadcast/motion-check.mjs
           node broadcast/audit.mjs
           node broadcast/fonts.mjs
           cp broadcast/index.html dist/arena/
