@@ -74,6 +74,10 @@ export function createTape(rec){
   if(e.type==='setup'){cuts.push(e.time);shot=null}
   if(labels[e.type]&&e.id){
    const last=live.at(-1);
+   if(e.type==='post'&&last?.cut===e.cut&&last.id===e.id){
+    if(last.type==='block'||last.type==='deflect')e.postLabel=last.type==='block'?'封堵后中柱':'折射后中柱';
+    if(last.type==='save')e.postLabel='扑救后中柱'
+   }
    const detail=e.type==='trap'||e.type==='cushion';
    const keep=last?.id===e.id&&last.cut===e.cut&&e.time-last.time<.39&&
      ['intercept','won','poke','recover','catch','save','block','complete'].includes(last.type);
@@ -248,7 +252,7 @@ export function createTape(rec){
   const offside=last?.type==='offside'&&last.cut===cut&&t-last.time<1.4?last:null;
   const card=last?.cut===cut&&(last.type==='red'||last.type==='yellow')?last.type:null;
   let focus=card?last.id:own||last?.id;
-  const label=last?.type==='post'&&last.id%100===1?'扑救后中柱':last?.type==='setup'?restartNames[last.kind]:labels[last?.type]||'';
+  const label=last?.postLabel||(last?.type==='setup'?restartNames[last.kind]:labels[last?.type]||'');
   for(let k=0;k<P;k++){
    const id=ids[k],l=(i*P+k)*S,r=M[(j*P+k)*S]===65535?l:(j*P+k)*S;
    if(M[l]===65535)continue;

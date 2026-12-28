@@ -77,7 +77,7 @@ function follow(clip){
   // Leave the ball in the nearer third. Keep the receiving lanes, not the back of the stands.
   const flank=smooth((Math.abs(z-34)-13)/21);
   const far=smooth((33-z)/29)*(1-box*.87);
-  const corner=corners.find(e=>e.time<=t&&t<e.time+1.7&&!clip.cutBetween(e.time,t));
+  const corner=corners.find(e=>e.time<=t+1e-8&&t<e.time+1.7&&!clip.cutBetween(e.time,t));
   const delivery=corner?1-smooth((t-corner.time-.9)/.8):0;
   const cz=delivery*2.8+z+(34-z)*(.17*box+(1-.17*box)*(.13+.18*flank))+.88*far;
   const cy=.78+Math.min(2.45,Math.max(0,high-.35))*.42;
@@ -592,7 +592,12 @@ function mount(clip){
    };
    let shade=0;
    for(const p of Object.values(f.p))shade=Math.max(shade,overlap(p.x,1,p.z));
-   $('map').style.opacity=String(.84-.49*shade-.32*overlap(...f.ball));
+   // The ball can pass under the radar without a player nearby. Fade it
+   // independently, ahead of the ball entering the actual canvas bounds.
+   point.set(...f.ball).project(rig.cam);
+   const high=crowded?.55:.73;
+   const clear=point.z>1?0:smooth((.32-Math.abs(point.x))/.142)*smooth((.418-Math.abs(point.y+high))/.17);
+   $('map').style.opacity=String((.84-.49*shade)*(1-.97*clear));
    if(q){
     put('number',String(index%100).padStart(2,'0'));
     put('name',clip.names[index]??'');

@@ -378,3 +378,16 @@
  - 26 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/f29982085287652b2ead88761bef05337e4b2843) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/b373d403d6c9895713d26b41d91db91fa1f99259/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52341370264)
  - 26b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/0c9b2d2e8892de39a739d8634df042a68a50346e) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/ccc457c6eb347cea16a7026e733387200089d5d4/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52341966518)
  - 26c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/145d7b470bf83b8d6354bf27ff35ad4b63a89dfb) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/35bbd2886bb0ead1d8b663dfe0331cad50ef220c/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52342432254)
+
+## 第 27 轮
+
+5262 第 183 秒近柱外拨球和白网重叠，实际球在近柱外侧，未进球。
+
+进入门前时随球的位置逐步提高主机位、拉近构图，边路及角球保持较宽画面。给白球边缘加很细的深色轮廓，近景隐去。
+
+183.07–183.11 秒球短暂经过立柱投影，183.15 秒已清楚偏出，此前要等到 183.24 秒后。5281 第 50.14 秒撞柱和 5293 第 475.18 秒扑救能看到门将及双柱。
+
+复看后发现 91.56 秒真实足球在小地图下看似地图圆点。第 50.14 秒封堵后中柱却只写后卫中柱。直接跳到 320.78 秒角球有短促缩放，需检查第 476.6 秒出界到角球切镜。
+
+ - 26c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/145d7b470bf83b8d6354bf27ff35ad4b63a89dfb) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/35bbd2886bb0ead1d8b663dfe0331cad50ef220c/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52342432254)
+ - 27 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/609702014085eab28f2eb7ac77c3c62c4aeef23d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/3e4b87b1c679bdafca78d351585b69f2942cef53/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52342935896)
