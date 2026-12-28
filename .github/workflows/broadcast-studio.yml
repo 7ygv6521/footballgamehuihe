@@ -20,4 +20,13 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - run: node broadcast/capture.mjs
+      - run: |
+          PICK=13-120 node broadcast/capture.mjs
+          PICK=12-33 node broadcast/capture.mjs
+          PICK=14-42 node broadcast/capture.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f broadcast/*.json
+          git commit -m "Capture engine goal records"
+          git push origin HEAD:refs/heads/review/engine-$GITHUB_SHA
+          echo QA $(git rev-parse HEAD)
