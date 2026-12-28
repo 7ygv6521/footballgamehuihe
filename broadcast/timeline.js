@@ -312,7 +312,7 @@ export function* prepare(record){
     v[key]={x:mix(lo.x,hi.x,u),z:mix(lo.z,hi.z,u),turn:mix(lo.turn,hi.turn,u),weight:mix(c?.weight||0,d?.weight||0,u)}
    }
   }
-  const part=choose(t),act=part.a,focus=part.trap&&t>mix(part.hit,part.end,(part.src[1]-34)*view>20?.135:.375)?act.next:act.actor;
+  const part=choose(t),act=part.a,focus=part.trap&&t>mix(part.hit,part.end,.49)?act.next:act.actor;
   return {t,p,ball:ballAt(t,p),focus,energy:act.stamina[focus]||95,clip}
  }
  const previous=parts[parts.indexOf(attack)-1];
