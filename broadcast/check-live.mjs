@@ -8,6 +8,16 @@ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-
 try{
  const page=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
  page.setDefaultTimeout(115000);
+ // A disposable browser context with pre-existing data. Verify the preview
+ // never edits or clears this origin's storage when loading or switching games.
+ await page.addInitScript(()=>{
+  if(location.protocol!=='http:'&&location.protocol!=='https:')return;
+  if(localStorage.getItem('career-canary')===null)localStorage.setItem('career-canary','unchanged');
+  window.storageMutations=[];
+  for(const k of ['setItem','removeItem','clear']){
+   const orig=Storage.prototype[k];Storage.prototype[k]=function(...args){window.storageMutations.push(k);return orig.apply(this,args)}
+  }
+ });
  const errors=[];
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack)});
  page.on('console',m=>{
@@ -19,6 +29,9 @@ try{
   if(err!=='net::ERR_ABORTED')errors.push([err,r.url()])
  });
  async function open(extra={}){
+  if(page.url().startsWith('http')){
+    assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('career-canary'),window.storageMutations]),['unchanged',[]]);
+  }
   const u=new URL(base);
   for(const [k,v] of Object.entries({test:1,fixed:1,...extra}))u.searchParams.set(k,v);
   const res=await page.goto(u.href,{waitUntil:'domcontentloaded'});
@@ -165,6 +178,21 @@ try{
  for(let i=1;i<=4;i++){
   const start=[206,213,291,42][i-1];
   await open({match:i,t:start});close(await at(),start);
+  const info=await page.evaluate(()=>{
+   const h=window.liveTest,c=h.clip,errors=[];
+   for(const e of c.events){
+    for(const t of [e.start,e.start+.51*e.span,e.stop-.00001]){
+      const f=c.sample(t);
+      if(!f.ball.every(Number.isFinite)||!f.p[f.focus]||Object.values(f.p).some(p=>!Number.isFinite(p.x+p.z+p.yaw+p.phase)))errors.push(e.index)
+    }
+   }
+   const slide=c.events.find(e=>e.outFlight&&e.run),pass=c.events.find(e=>e.a.look&&e.a.next===e.a.look.id&&e.pass);
+   return {samples:c.events.length*3,errors,carry:slide?.stop,pass:pass?.stop,security:[localStorage.getItem('career-canary'),window.storageMutations]}
+  });
+  console.log("SWEEP",i,JSON.stringify(info));
+  assert.deepEqual(info.errors,[]);assert.deepEqual(info.security,['unchanged',[]]);
+  if(info.carry>0)await inspect(info.carry,'run-'+i);
+  if(info.pass>0)await inspect(info.pass-.14,'receive-'+i);
   const contact=await page.evaluate(start=>{
    const h=window.liveTest,c=h.clip,targets=c.events.filter(e=>e.start>=start&&e.start<start+5);
    const pick=targets.find(e=>e.block||e.a.mode==='volley');
