@@ -307,3 +307,18 @@
  - 20c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/78e8c2100eedf9c2dfa73b96ec26a453639d6ec8) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/a630ce12b62ccf809a98125d6b732e78163b831d/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52335019974)
  - 21 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/8edb9cb187244c62795c7af9c048b0aaa8075d53) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/b86a55d0f1004eabbc9c56e4f657738e20685252/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52335551223)
  - 21b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/47efaa55f472be99f4a571062902952eb805b9fd) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9442356e9f974c480d66c64667fcfd01af31d7c6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52336092582)
+
+## 第 22 轮
+
+5253 点球从球边原地出脚，第二机位的射手被切出画面，球和白箭头相叠。
+
+补助跑，抬高点球第二机位。初版实看 270.84 秒角球发现反踢，22b 改用真实离脚方向反推脚下站位。保留球心与球路，在场外留约半米角旗间隙。22c 再修正出脚之后角度跨过 180 度导致折返。
+
+三次各三场。418.87 秒球在左柱内，射手与门将同屏。5102 红 4 在 28.335～28.38 秒平滑回转，5251 两侧角球均向场内，5252 366.95 秒短任意球可辨。
+
+复看后发现 418.79 秒门将双手贴着头，像被球打脸。门将冲出时局部调试取景裁掉手，需要同时看球和完整身体。
+
+ - 21b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/47efaa55f472be99f4a571062902952eb805b9fd) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9442356e9f974c480d66c64667fcfd01af31d7c6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52336092582)
+ - 22 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/56fb9f3999564f0e28f2b5bd798df6686244e8da) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/21a3c24f5a8ce56ef292036fd6c8b6ae1b884553/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52336649907)
+ - 22b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/42c2d1aa3aaef780045dc8b6abcf4356c26c2880) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/fe9f52b52e804e88d68253f348f36ddde2c646c2/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52337216991)
+ - 22c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/de21fb5b6328fece178027cab6532715e37cdf9f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52337760725)

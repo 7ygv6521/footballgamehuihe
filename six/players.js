@@ -401,9 +401,23 @@ export function player(id,scene,inGoal){
    body.position.y=mix(body.position.y,.928-.094*(p.heave||0)*(1-smooth((p.saveY-1.45)/.46)),p.throwing);
    body.rotation.x=mix(body.rotation.x,.048,p.throwing)
   }
+  // Lead with the upper glove on a high, wide parry. Place the shoulder
+  // behind the contact and solve the wrist with the same fixed arm lengths.
+  const parry=keeper&&!p.hold&&p.punch&&p.saveY>.68&&abs(p.saveX)>1.09;
+  let palm,extend=0;
   if(p.punch||p.hold){
     const a=max(p.punch||0,p.hold||0,p.throwing||0);
-    reachBody({x:p.saveX,y:p.saveY,z:p.saveZ},a,0,.461,0,.528)
+    reachBody({x:p.saveX,y:p.saveY,z:p.saveZ},a,0,.461,0,.528);
+    if(parry){
+     const outward=V(diveSign,.12+.28*smooth((p.saveY-.88)/.82),.28).normalize();
+     const shoulder=V(-diveSign*.206,.461,0).applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion);
+     const contact=V(p.saveX/size,p.saveY/size,p.saveZ/size);
+     palm=contact.clone().addScaledVector(outward,-.174);
+     extend=smooth((dive-.14)/.35);
+     const center=contact.sub(shoulder).addScaledVector(outward,-.738);
+     center.y=max(.235,center.y);
+     body.position.lerp(center,extend*a)
+    }
   }
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
@@ -568,6 +582,13 @@ export function player(id,scene,inGoal){
    const reach=max(p.hold||0,p.punch||0,p.throwing||0,plant);
    if((keeper||p.throwing||braceSlide)&&reach>0){
     const local=V((p.saveX||0)/size+side*.12,p.saveY/size+(p.throwing?-.074:.058),p.saveZ/size);
+    const lead=parry&&side===-diveSign;
+    if(lead)local.lerp(palm,extend);
+    if(parry&&!lead){
+     const anchor=upper.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
+     anchor.x+=side*.32;anchor.z+=.34;anchor.y=max(.15,anchor.y-.14);
+     local.lerp(anchor,extend)
+    }
     if(plant){
      const shoulder=upper.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
      if(braceSlide)local.set(shoulder.x+side*.144,.14,shoulder.z-.08+.26*(p.fold||0));
@@ -586,6 +607,7 @@ export function player(id,scene,inGoal){
     fore.quaternion.slerp(upQ.clone().invert().multiply(foreQ),reach);
     if(plant)handQ.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-1.23));
     if(p.throwing)handQ.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-3.06));
+    if(lead)handQ.slerp(new T.Quaternion(),extend);
     hand.quaternion.slerp(handQ,reach)
    }
   }
