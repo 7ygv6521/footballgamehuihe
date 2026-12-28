@@ -17,6 +17,7 @@ import {slots,active,read,checkpoint} from './save.js';
 import {RELEASE} from '../release.js';
 import {esc,money,mark,opts,select,btn,card,grid,row,orders,lanes} from './club-dialog.js';
 import {clubIdentityCard,renderLineupBoard,renderMatchdayWarRoom} from './prematch.js';
+import {getAudioPrefs} from '../audio/sfx-engine.js';
 export {esc,paintHeads,inspectPlayer};
 export const NAV_GROUPS=[
  {key:'home',label:'办公室',subs:[['home','办公室']]},
@@ -262,7 +263,8 @@ export function office(s,tab,slot,pick,state){
    }).join('')+'</div>'
   :'';
  const heading=warRoomActive?'办公室 · 战前备战':tab==='save'?'存档与演算设置':s.draft.active?'新秀大会':activeGroup.label;
- const footHtml='<div class="aside-foot"><button type="button" class="aside-save'+(tab==='save'?' chosen':'')+'" data-do="go/save">'+saveIcon+'<span><b>存档 0'+slot+'</b><small>自动保存 · 切换/导出</small></span></button><a class="aside-exh" href="./index.html">友谊赛 ↗</a></div>';
+ const sfxOn=getAudioPrefs().sfx;
+ const footHtml='<div class="aside-foot"><button type="button" class="aside-save'+(tab==='save'?' chosen':'')+'" data-do="go/save">'+saveIcon+'<span><b>存档 0'+slot+'</b><small>自动保存 · 切换/导出</small></span></button><div class="aside-links"><button type="button" class="aside-audio" data-do="toggleSfx" aria-pressed="'+sfxOn+'">'+(sfxOn?'🔊 音效':'🔇 静音')+'</button><a class="aside-exh" href="./index.html">友谊赛 ↗</a></div></div>';
  return '<div class="shell"><aside>'+logo+'<nav class="main-nav">'+navHtml+'</nav>'+footHtml+'</aside>'+
  '<main><header><div class="club">'+mark(s.club,'sm')+'<div><b>'+esc(t.name)+'</b><small>'+esc(me.name)+' · 第 '+s.season+' 赛季</small></div></div><div class="actions"><div class="date">'+dateLabel(s)+'</div>'+(hideHeaderAction?'':nextAction(s))+'</div></header>'+alertBar(s)+
  '<div class="line title"><h2>'+heading+'</h2>'+subTabsHtml+'</div>'+

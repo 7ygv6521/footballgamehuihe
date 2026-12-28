@@ -16,6 +16,7 @@ import {advanceDate,waiting,answer,mine,syncMatchday,banById} from './calendar.j
 import {setShirtNumber,seeded,isKeeper} from './world.js';
 import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture,storagePrefix} from './save.js';
 import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
+import {loadAudioManifest,unlockAudioEngine,playCue,toggleSfx} from '../audio/sfx-engine.js';
 
 const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
 let s=null,tab='home',pick='',busy=false,slot=1,formSlot=0,importSlot,timeout,stop=false;
@@ -24,15 +25,27 @@ function tell(message,keep=false){
  if(!keep)timeout=setTimeout(()=>{notice.textContent=''},4500);
 }
 let browsing=false;
+let lastSfxBreakId='',lastSfxCeremonyId='',lastSfxLifecycleId='';
+loadAudioManifest('./assets/audio/');
+document.addEventListener('pointerdown',()=>unlockAudioEngine(),{once:true,capture:true});
 function render(){
  app.innerHTML=s?office(s,tab,slot,pick,view):lobby(formSlot);paintHeads();
+ if(s){
+  const brk=s.growthAlerts?.at(-1)?.id||'';
+  if(brk&&brk!==lastSfxBreakId){lastSfxBreakId=brk;playCue('breakthrough');}
+  const cer=s.ceremonies?.[0]?.id||'';
+  if(cer&&cer!==lastSfxCeremonyId){lastSfxCeremonyId=cer;playCue('ceremony');}
+  const q0=s.life?.queue?.[0];
+  const lcId=q0?.arc?.startsWith('lifecycle:')?(q0.id||q0.arc):'';
+  if(lcId&&lcId!==lastSfxLifecycleId){lastSfxLifecycleId=lcId;playCue('event');}
+ }
  const dialog=app.querySelector('#life-scene');
  if(dialog){cancelWarm();dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();return}
  const gala=app.querySelector('#ceremony-modal');
  if(gala){cancelWarm();gala.addEventListener('cancel',e=>e.preventDefault());gala.showModal();return}
  if(browsing||document.querySelector('.working')){
   for(const el of app.querySelectorAll('select,input,button,a')){
-  if(/^(go|profile|scout|close|player|clubNews|jianghuTab)(\/|$)/.test(el.dataset.do||''))continue;
+  if(/^(go|profile|scout|close|player|clubNews|jianghuTab|toggleSfx)(\/|$)/.test(el.dataset.do||''))continue;
   if(el.tagName==='A')el.removeAttribute('href');else el.disabled=true;
  }
 }else try{warm(s,s&&currentWeek(s))}catch{cancelWarm()}
@@ -196,6 +209,7 @@ app.addEventListener('click',e=>{
   render();window.scrollTo(0,0);return;
  }
  run(async()=>{
+  if(cmd==='toggleSfx'){unlockAudioEngine();const p=toggleSfx();render();if(p.sfx)playCue('event');return}
   if(cmd==='lifeReply'){await commit(l=>response(l,+a,+value));render();return}
   if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
   if(cmd==='chapter'){await commit(l=>resolveChapter(l,+a,+value));render();return}
@@ -249,6 +263,7 @@ app.addEventListener('click',e=>{
    const points=+document.getElementById('points').value,out=b.dataset.do.split('/')[3]||'';
    let result;
    await commit(l=>{result=request(l,a,value,points,out);if(!result)throw Error('申请条件有变化')});
+   playCue('deal');
    view=blank();tab='board';render();tell(result.detail);window.scrollTo(0,0);return;
   }
   if(cmd==='scout'){
@@ -269,6 +284,7 @@ app.addEventListener('click',e=>{
    if(!confirm('花费 '+costWan+' 万本季活钱，聘任「'+cand.name+'」接任本队职员（原职员将进入江湖待聘池）？'))return;
    let res;
    await commit(l=>{res=userHireStaff(l,roleIdx,candId);if(!res.ok)throw Error(res.reason)});
+   playCue('deal');
    document.getElementById('player-info')?.close();
    tab='board';render();tell(res.detail);return;
   }
@@ -387,6 +403,7 @@ app.addEventListener('click',e=>{
    if(!confirm('消耗 160 万当季活钱，将该球员列为本季重点培养（本季锁定，不可撤回）。确认开启吗？'))return;
    let msg='';
    await commit(l=>{const r=setFocusTraining(l,a);if(!r.ok)throw Error(r.reason);msg=r.reason});
+   playCue('deal');
    tell(msg||'已开启重点培养');render();return;
   }
   if(cmd==='nextClub'){
@@ -414,8 +431,10 @@ app.addEventListener('click',e=>{
    tell('球衣号码已更新为 '+num+' 号');render();return;
   }
   if(cmd==='answer'){
+   const wasDraft=Boolean(s.draft?.active);
    view=blank();window.scrollTo(0,0);
    await commit(l=>{if(!answer(l,a,value))throw Error('该决定已处理')});tab='home';
+   if(wasDraft)playCue('deal');
    const done=s.inbox.find(m=>m.id===a);
    if(done?.resolution)tell(done.resolution);
   }

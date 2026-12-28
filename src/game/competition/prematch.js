@@ -11,6 +11,7 @@ import {dateLabel,matchDay} from './calendar.js';
 import {plans} from './life-game.js';
 import {careerPlayerContext} from './studio.js';
 import {previewLiveCohesion,playerXp,seasonBreaksUsed,maxSeasonBreaks} from './progression.js';
+import {detectMatchStakes} from './stakes.js';
 import {esc,mark,money,opts,select,btn,orders,lanes} from './club-dialog.js';
 
 const previewCache=new Map();
@@ -282,10 +283,11 @@ export function renderMatchdayWarRoom(s,w,f,state,dailyFoldHtml=''){
   '<div><small>预计首发心理与铲抢分布</small><b>精神≤4：'+lowMentalCount+' 人 · 凶狠抢断：'+toughCount+' 人</b></div>'+
  '</div>';
  const venue=s.club===f.home?'主场':'客场';
- const banner='<div class="warroom-head">'+
-  '<div class="warroom-match-meta"><small>'+label(w)+' · '+dateLabel(s,matchDay(w))+' · '+venue+'</small></div>'+
+ const stakes=detectMatchStakes(s,w,f);
+ const banner='<div class="warroom-head'+(stakes?' stakes-'+stakes.tier:'')+'">'+
+  '<div class="warroom-match-meta"><small>'+label(w)+' · '+dateLabel(s,matchDay(w))+' · '+venue+'</small>'+(stakes?'<small class="stakes-sub">'+esc(stakes.subtitle)+'</small>':'')+'</div>'+
   '<div class="warroom-vs"><div>'+mark(f.home,'sm')+'<b>'+CLUBS[f.home]+'</b></div><i>VS</i><div>'+mark(f.away,'sm')+'<b>'+CLUBS[f.away]+'</b></div></div>'+
-  '<div class="warroom-tag">同屏战前备战室</div>'+
+  (stakes?'<div class="warroom-stakes-badge '+stakes.tier+'">'+esc(stakes.badge)+'</div>':'<div class="warroom-tag">同屏战前备战室</div>')+
  '</div>';
  const oppCoh=previewLiveCohesion(s,oppClub,opp.formationIndex,opp.starters);
  const intelCol='<section class="warroom-intel">'+

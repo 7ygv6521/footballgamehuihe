@@ -28,6 +28,7 @@ import {HIGHLIGHT_BODY_IDS,sampleHighlightBody} from './highlight-body.js';
 import {technicalPlayerPoint,technicalBallPoint,spinDirection} from './presentation/highlight-choreography.js';
 import {RELEASE} from './release.js';
 import {createRollingChains} from './rolling-chains.js';
+import {loadAudioManifest,unlockAudioEngine,playCue as enginePlayCue,syncBgm as engineSyncBgm,getAudioPrefs,toggleSfx as engineToggleSfx,toggleBgm as engineToggleBgm} from './audio/sfx-engine.js';
 import {createTeamExecution} from './execution/team-execution.js';
 import {createEventResolution} from './execution/event-resolution.js';
 import {createSlotPlanner} from './decision/slot-planner.js';
@@ -260,12 +261,45 @@ music.loop = true;
 music.volume = 0.22;
 const kickSfx = new Audio(platform.assetUrl?.('audio/kick.mp3')??'./assets/audio/kick.mp3');
 const goalSfx = new Audio(platform.assetUrl?.('audio/goal-cheer.mp3')??'./assets/audio/goal-cheer.mp3');
-let muted = true;
-let audioStarted = false;
+let muted = !getAudioPrefs().sfx;
+function prefersReducedMotion() {
+  return Boolean(platform.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+}
+function buildConfetti() {
+  const palette = ['#ffe066', '#caf87d', '#ff8a7a', '#7ce0ff', '#fff4d2', '#f5b041'];
+  const items = [];
+  for (let i = 0; i < 60; i++) {
+    const h1 = ((i * 73 + 19) % 100) / 100;
+    const h2 = ((i * 41 + 37) % 100) / 100;
+    const h3 = ((i * 29 + 11) % 100) / 100;
+    items.push({
+      x: 40 + h1 * (W - 80),
+      y: -20 - h2 * 520,
+      vx: (h3 - 0.5) * 70,
+      vy: 95 + h2 * 135,
+      rot: h1 * Math.PI * 2,
+      vrot: (h3 - 0.5) * 5.2,
+      w: 8 + (i % 5) * 2.5,
+      h: 5 + (i % 3) * 2,
+      color: palette[i % palette.length],
+      alpha: 0.72 + (i % 4) * 0.07,
+      phase: i * 0.65,
+    });
+  }
+  return items;
+}
+function playCue(key, opts) {
+  if (platform.headless) return false;
+  return enginePlayCue(key, opts);
+}
+function syncBgm(shouldPlay) {
+  if (platform.headless) return false;
+  return engineSyncBgm(Boolean(shouldPlay && !suspended));
+}
 function playSfx(audio) {
-  if (muted) return;
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
+  if (audio === goalSfx) return playCue('goal');
+  if (audio === kickSfx) return playCue('kick');
+  return playCue('event');
 }
 
 // ---------- 2.5D field projection ----------
@@ -330,6 +364,7 @@ diagnostics.setFailureSaver(()=>projectRecords.archive());
 
 function restartSavedMatch(){
  continuousFlow?.reset();
+ syncBgm(false);
  // Freeze the old archive before any reset clears preparation rounds or settings.
  projectRecords.archive();
  const wasFailure=!!state.runtimeFailure,values=JSON.parse(JSON.stringify(state.pendingRoleTuning?.values||v429Tuning())),playbackTempo=state.playbackTempo;
@@ -1470,8 +1505,12 @@ function finishRoundStage0() {
   });
   if (state.round >= TOTAL_ROUNDS) {
     state.phase = 'end';state.matchCompletedAt??=new Date().toISOString();
-    state.finalReaction = {id:36,kind:MATCH_ANIMATIONS[36],score:[...state.score],players:teams.flat().map(p=>({player:nameOf(p),reaction:state.score[p.side]>state.score[1-p.side]?'win':state.score[p.side]<state.score[1-p.side]?'lose':'draw'}))};
     const [a, b] = state.score;
+    state.championEnd = Boolean(state.matchStakes?.trophyPossible && a > b);
+    state.confetti = (state.championEnd && !platform.headless && !prefersReducedMotion()) ? buildConfetti() : null;
+    playCue(state.championEnd ? 'ceremony' : 'whistle_end');
+    syncBgm(false);
+    state.finalReaction = {id:36,kind:MATCH_ANIMATIONS[36],score:[...state.score],players:teams.flat().map(p=>({player:nameOf(p),reaction:state.score[p.side]>state.score[1-p.side]?'win':state.score[p.side]<state.score[1-p.side]?'lose':'draw'}))};
     addLog(`终场哨响：${a > b ? '我方获胜！' : a < b ? '对手获胜。' : '比赛战平。'}`);
     window.ProgressLogger?.logProgress?.('match_end', { score: state.score });
     projectRecords.archive();
@@ -1489,6 +1528,8 @@ function startMatchStage0() {
  state.matchStartedAt=new Date().toISOString();
   if (state.phase !== 'setup') return;
   state.draggingPlayer = null;
+  playCue('whistle_start');
+  syncBgm(true);
   diagnostics.record('match-start',{formation:state.formationIndex,tactics:[snapshotTactics(0),snapshotTactics(1)]});
   state.phase = 'autoWait';
   state.nextSide = state.possession;
@@ -1581,6 +1622,7 @@ function applyFormationStage0(index) {
 function beginHalftimeStage0() {
   commitPendingHumanPlan(game,{swapWithBench,applyFormation,addLog,presets:FORMATION_PRESETS});
   state.phase = 'halftime';
+  playCue('whistle_half');
   state.benchSelection = null;
   state.draggingPlayer = null;
   for (const team of teams) {
@@ -1652,11 +1694,19 @@ function renderStage0() {
       drawPitchSurface();fieldHasBackdrop=loaded;
     }finally{fieldContext=ctx;}
   }
+  const shakeOn = state.goalShake > 0 && !prefersReducedMotion();
+  ctx.save();
+  if (shakeOn) {
+    const t = state.goalShake;
+    const amp = Math.min(7, (t / 0.38) * 7);
+    ctx.translate(Math.sin(t * 78) * amp, Math.cos(t * 64) * amp * 0.65);
+  }
   ctx.drawImage(fieldLayer,0,0);
   drawPitch();
   drawPlayers();
   drawActionAnimations();
   drawTensionFocus();
+  ctx.restore();
   drawHUD();
   v445DrawHighlight();
   // Dead-ball restarts legitimately rebuild the formation. Conceal only the
@@ -1698,9 +1748,8 @@ function canvasPoint(e) {
   return { x: (e.clientX - rect.left) * W / rect.width, y: (e.clientY - rect.top) * H / rect.height };
 }
 function unlockAudio() {
-  if (audioStarted) return;
-  audioStarted = true;
-  if (!muted) music.play().catch(() => {});
+  unlockAudioEngine();
+  muted = !getAudioPrefs().sfx;
 }
 canvas.addEventListener('pointerdown', (e) => {
   const point = canvasPoint(e);
@@ -1711,8 +1760,9 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (inRect(point, muteButton)) {
-    muted = !muted;
-    if (muted) music.pause(); else music.play().catch(() => {});
+    const p = engineToggleSfx();
+    muted = !p.sfx;
+    if (p.sfx) playCue('event');
     return;
   }
   if (state.phase === 'halftime') {
@@ -1894,6 +1944,19 @@ function updateStage0(dt) {
   }
   if (state.phase==='halftime' && state.autoPlay && state.timer>0) {state.timer-=dt;if (state.timer<=0) resumeSecondHalf();}
   if (state.flash > 0) state.flash -= dt;
+  if (state.goalShake > 0) state.goalShake = Math.max(0, state.goalShake - dt);
+  if (state.phase === 'end' && state.championEnd && Array.isArray(state.confetti)) {
+    const t = state.motionClock || 0;
+    for (const c of state.confetti) {
+      c.y += c.vy * dt;
+      c.x += (c.vx * 0.25 + Math.sin(t * 2.1 + c.phase) * 24) * dt;
+      c.rot += c.vrot * dt;
+      if (c.y > H + 30) {
+        c.y = -24;
+        c.x = 40 + ((c.x - 40 + 173) % (W - 80));
+      }
+    }
+  }
   if (state.exportFeedbackTimer > 0) {
     state.exportFeedbackTimer -= dt;
     if (state.exportFeedbackTimer <= 0) state.exportFeedback = '';
@@ -1914,11 +1977,11 @@ function loop(now) {
 if(!platform.headless)requestAnimationFrame(loop);
 }
 const {recordCompletedEvent,buildMatchRecord}=createRuntimeRecorder({chainAfter:()=>{},get v430ActualTaskResults(){return v430ActualTaskResults;},get v415Rules(){return v415Rules;},get v416BakeFacts(){return v416BakeFacts;},get state(){return state;},get TOTAL_ROUNDS(){return TOTAL_ROUNDS;},get nameOf(){return nameOf;},get playerExportSnapshot(){return playerExportSnapshot;},get routeSummary(){return routeSummary;},get checkCompletedEvent(){return checkCompletedEvent;},get snapshotAllPositions(){return snapshotAllPositions;},get snapshotBallState(){return snapshotBallState;},get RULES_VERSION(){return RULES_VERSION;},get teams(){return teams;},get BALANCE_VERSION(){return BALANCE_VERSION;},get PLAYER_DATA(){return PLAYER_DATA;},get v418Settings(){return v418Settings;},get v424Chemistry(){return v424Chemistry;},get v446Coaching(){return v446Coaching;},get v429Tuning(){return v429Tuning;},get v46CellEqual(){return v46CellEqual;},get countMatchStatistics(){return countMatchStatistics;},get RECORD_CONTRACT(){return RECORD_CONTRACT;},get GAME_VERSION(){return GAME_VERSION;},get snapshotTactics(){return snapshotTactics;},get benches(){return benches;},get balanceFingerprint(){return balanceFingerprint;},get BALANCE(){return BALANCE;},get DECISION_CONFIG(){return DECISION_CONFIG;},get diagnostics(){return diagnostics;}});
-const {drawMotionFigureStage0,drawActionAnimations,drawPitchSurface,drawPitch,drawFocusLane,drawBallTrail,drawLandingReticle,drawIntentLines,drawGrid,drawCellOutline,drawGoal,poly,drawPlayers,drawTensionFocus,drawHUDStage0,toggleButton,primaryButton,drawCoachPanel,drawEventPanel,drawSquadCard,drawSquadStrip,drawBottomPanel,drawPlayerRow,drawHalftime,panel,roundRect,drawMotionFigureStage1,drawMotionFigureStage2,drawHUDStage1,drawHUDStage2}=createRenderer({get MOTION_POSES(){return MOTION_POSES;},get attackDir(){return attackDir;},get state(){return state;},get clamp(){return clamp;},get project(){return project;},get ctx(){return fieldContext;},get isGoalkeeper(){return isGoalkeeper;},get FIELD_L(){return FIELD_L;},get FIELD_W(){return FIELD_W;},get gridPenaltyBox(){return gridPenaltyBox;},get gridGoalArea(){return gridGoalArea;},get penaltySpot(){return penaltySpot;},get laneRange(){return laneRange;},get CELL_X(){return CELL_X;},get CELL_Y(){return CELL_Y;},get routePoint(){return routePoint;},get GRID_COLS(){return GRID_COLS;},get GRID_ROWS(){return GRID_ROWS;},get cellOf(){return cellOf;},get teams(){return teams;},get v437VisibleOwner(){return v437VisibleOwner;},get drawMotionFigure(){return drawMotionFigure;},get W(){return W;},get TOTAL_ROUNDS(){return TOTAL_ROUNDS;},get muteButton(){return muteButton;},get muted(){return muted;},get H(){return H;},get passRate(){return passRate;},get FORMATION_PRESETS(){return FORMATION_PRESETS;},get nameOf(){return nameOf;},get laneButtons(){return laneButtons;},get LANE_LABELS(){return LANE_LABELS;},get styleButtons(){return styleButtons;},get COACH_LABELS(){return COACH_LABELS;},get COACH_HINTS(){return COACH_HINTS;},get v415RolePlayer(){return v415RolePlayer;},get SKILL_KEYS(){return SKILL_KEYS;},get SKILL_LABELS(){return SKILL_LABELS;},get HABIT_LABELS(){return HABIT_LABELS;},get BALL_ROUTE_LABELS(){return BALL_ROUTE_LABELS;},get SQUAD_STRIP(){return SQUAD_STRIP;},get formationButtons(){return formationButtons;},get startButton(){return startButton;},get advanceButton(){return advanceButton;},get MAX_SUBS(){return MAX_SUBS;},get halftimeFieldRows(){return halftimeFieldRows;},get canSwap(){return canSwap;},get benches(){return benches;},get halftimeBenchRows(){return getHalftimeBenchRows();},get halftimeFormationButtons(){return halftimeFormationButtons;},get halftimeContinueButton(){return halftimeContinueButton;},get v413Draw(){return v413Draw;},get v415Draw(){return v415Draw;},get throwHandAnchors(){return throwHandAnchors;},get v415Hud(){return v415Hud;},get v415Rules(){return v415Rules;},get RESTART_NAMES(){return RESTART_NAMES;},get v434HUD(){return v434HUD;},get v434PrepareState(){return v434PrepareState;}});
+const {drawMotionFigureStage0,drawActionAnimations,drawPitchSurface,drawPitch,drawFocusLane,drawBallTrail,drawLandingReticle,drawIntentLines,drawGrid,drawCellOutline,drawGoal,poly,drawPlayers,drawTensionFocus,drawHUDStage0,toggleButton,primaryButton,drawCoachPanel,drawEventPanel,drawSquadCard,drawSquadStrip,drawBottomPanel,drawPlayerRow,drawHalftime,panel,roundRect,drawMotionFigureStage1,drawMotionFigureStage2,drawHUDStage1,drawHUDStage2}=createRenderer({get MOTION_POSES(){return MOTION_POSES;},get attackDir(){return attackDir;},get state(){return state;},get clamp(){return clamp;},get project(){return project;},get ctx(){return fieldContext;},get isGoalkeeper(){return isGoalkeeper;},get FIELD_L(){return FIELD_L;},get FIELD_W(){return FIELD_W;},get gridPenaltyBox(){return gridPenaltyBox;},get gridGoalArea(){return gridGoalArea;},get penaltySpot(){return penaltySpot;},get laneRange(){return laneRange;},get CELL_X(){return CELL_X;},get CELL_Y(){return CELL_Y;},get routePoint(){return routePoint;},get GRID_COLS(){return GRID_COLS;},get GRID_ROWS(){return GRID_ROWS;},get cellOf(){return cellOf;},get teams(){return teams;},get v437VisibleOwner(){return v437VisibleOwner;},get drawMotionFigure(){return drawMotionFigure;},get W(){return W;},get TOTAL_ROUNDS(){return TOTAL_ROUNDS;},get muteButton(){return muteButton;},get muted(){return !getAudioPrefs().sfx;},get H(){return H;},get passRate(){return passRate;},get FORMATION_PRESETS(){return FORMATION_PRESETS;},get nameOf(){return nameOf;},get laneButtons(){return laneButtons;},get LANE_LABELS(){return LANE_LABELS;},get styleButtons(){return styleButtons;},get COACH_LABELS(){return COACH_LABELS;},get COACH_HINTS(){return COACH_HINTS;},get v415RolePlayer(){return v415RolePlayer;},get SKILL_KEYS(){return SKILL_KEYS;},get SKILL_LABELS(){return SKILL_LABELS;},get HABIT_LABELS(){return HABIT_LABELS;},get BALL_ROUTE_LABELS(){return BALL_ROUTE_LABELS;},get SQUAD_STRIP(){return SQUAD_STRIP;},get formationButtons(){return formationButtons;},get startButton(){return startButton;},get advanceButton(){return advanceButton;},get MAX_SUBS(){return MAX_SUBS;},get halftimeFieldRows(){return halftimeFieldRows;},get canSwap(){return canSwap;},get benches(){return benches;},get halftimeBenchRows(){return getHalftimeBenchRows();},get halftimeFormationButtons(){return halftimeFormationButtons;},get halftimeContinueButton(){return halftimeContinueButton;},get v413Draw(){return v413Draw;},get v415Draw(){return v415Draw;},get throwHandAnchors(){return throwHandAnchors;},get v415Hud(){return v415Hud;},get v415Rules(){return v415Rules;},get RESTART_NAMES(){return RESTART_NAMES;},get v434HUD(){return v434HUD;},get v434PrepareState(){return v434PrepareState;}});
 const drawMotionFigure=drawMotionFigureStage2;const drawHUD=drawHUDStage2;
 const {v419Prefs,v419Players,v419Select,v419Decision,v419StartIntent}=createDecisionController({chainSelect:(scene,ordinary)=>ordinary,get defaultPreferences(){return defaultPreferences;},get teams(){return teams;},get v416PlayerId(){return v416PlayerId;},get nameOf(){return nameOf;},get isGoalkeeper(){return isGoalkeeper;},get playerPoint(){return playerPoint;},get v437CanTackle(){return v437CanTackle;},get v419Scene(){return v419Scene;},get randomFor(){return randomFor;},get chooseIntent(){return chooseIntent;},get DECISION_CONFIG(){return DECISION_CONFIG;},get state(){return state;},get geometryLocation(){return geometryLocation;},get beginEvent(){return beginEvent;}});
 
-const {commitLiveOutcome,settleLiveEvent,settleRulesOrLiveEvent,finishEvent:settleAction}=createEventSettlement({get state(){return state;},get setPossession(){return setPossession;},get addLog(){return addLog;},get nameOf(){return nameOf;},get setLooseBall(){return setLooseBall;},get playSfx(){return playSfx;},get goalSfx(){return goalSfx;},get resetAfterGoal(){return resetAfterGoal;},get v415RolePlayer(){return v415RolePlayer;},get teams(){return teams;},get syncControlledBall(){return syncControlledBall;},get applyEventFatigue(){return applyEventFatigue;},get recordCompletedEvent(){return recordCompletedEvent;},get projectRecords(){return projectRecords;},get diagnostics(){return diagnostics;},get finishRound(){return finishRound;},get Math(){return Math;},get snapshotBallState(){return snapshotBallState;},get isGoalkeeper(){return isGoalkeeper;},get v4KeeperHeight(){return v4KeeperHeight;},get chooseAutoAction(){return ()=>{state.timer=0;};},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;},get advanceRound(){return advanceRound;},get cellOf(){return cellOf;},get playerPoint(){return playerPoint;},get v415Rules(){return v415Rules;},get penaltySpot(){return penaltySpot;},get v415Award(){return v415Award;},get v415ApplyCard(){return v415ApplyCard;},get RESTART_NAMES(){return RESTART_NAMES;},get v415ChargeEvent(){return v415ChargeEvent;},get v415Touch(){return v415Touch;},get v434FinishPreparation(){return v434FinishPreparation;},get v513FinishFormationReset(){return v513FinishFormationReset;},get v530AfterAttackAction(){return v530AfterAttackAction;},get v422ClearOldIntent(){return v422ClearOldIntent;},get v45Movement(){return v45Movement;},get dist(){return dist;}});
+const {commitLiveOutcome,settleLiveEvent,settleRulesOrLiveEvent,finishEvent:settleAction}=createEventSettlement({get state(){return state;},get setPossession(){return setPossession;},get addLog(){return addLog;},get nameOf(){return nameOf;},get setLooseBall(){return setLooseBall;},get playSfx(){return playSfx;},get playCue(){return playCue;},get goalSfx(){return goalSfx;},get resetAfterGoal(){return resetAfterGoal;},get v415RolePlayer(){return v415RolePlayer;},get teams(){return teams;},get syncControlledBall(){return syncControlledBall;},get applyEventFatigue(){return applyEventFatigue;},get recordCompletedEvent(){return recordCompletedEvent;},get projectRecords(){return projectRecords;},get diagnostics(){return diagnostics;},get finishRound(){return finishRound;},get Math(){return Math;},get snapshotBallState(){return snapshotBallState;},get isGoalkeeper(){return isGoalkeeper;},get v4KeeperHeight(){return v4KeeperHeight;},get chooseAutoAction(){return ()=>{state.timer=0;};},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;},get advanceRound(){return advanceRound;},get cellOf(){return cellOf;},get playerPoint(){return playerPoint;},get v415Rules(){return v415Rules;},get penaltySpot(){return penaltySpot;},get v415Award(){return v415Award;},get v415ApplyCard(){return v415ApplyCard;},get RESTART_NAMES(){return RESTART_NAMES;},get v415ChargeEvent(){return v415ChargeEvent;},get v415Touch(){return v415Touch;},get v434FinishPreparation(){return v434FinishPreparation;},get v513FinishFormationReset(){return v513FinishFormationReset;},get v530AfterAttackAction(){return v530AfterAttackAction;},get v422ClearOldIntent(){return v422ClearOldIntent;},get v45Movement(){return v45Movement;},get dist(){return dist;}});
 
 const {chooseAutoAction}=createSlotPlanner({beforeRestart:()=>{commitPendingHumanPlan(game,{swapWithBench,applyFormation,addLog,presets:FORMATION_PRESETS});staff.restart();},validRestart,recoverDeadBall,tryQuickKeeperRelease,distributeHeldBall,tryRoutine:()=>!platform.disableRoutines&&v453Routines.tryStart(),get state(){return state;},get v434PrepareState(){return v434PrepareState;},get v415Rules(){return v415Rules;},get PHASE_CONFIG(){return PHASE_CONFIG;},get v434OpenPreparation(){return v434OpenPreparation;},get v434Taker(){return v434Taker;},get isGoalkeeper(){return isGoalkeeper;},get v434BeginPreparation(){return v434BeginPreparation;},get teams(){return teams;},get v46CellEqual(){return v46CellEqual;},get playerPoint(){return playerPoint;},get setPossession(){return setPossession;},get inGridPenaltyArea(){return inGridPenaltyArea;},get cellDistance(){return cellDistance;},get cellOf(){return cellOf;},get dist(){return dist;},get Math(){return Math;},get DECISION_CONFIG(){return DECISION_CONFIG;},get v419Prefs(){return v419Prefs;},get randomFor(){return randomFor;},get beginEvent(){return beginEvent;},get nameOf(){return nameOf;},get v429CommitTuning(){return v429CommitTuning;},get v424CommitChemistry(){return v424CommitChemistry;},get v422PossessionBoundary(){return v422PossessionBoundary;},get v415RestartAction(){return v415RestartAction;},get chooseShotTarget(){return chooseShotTarget;},get v445AerialChoice(){return v445AerialChoice;},get v419Select(){return v419Select;},get v419StartIntent(){return v419StartIntent;}});
 
@@ -4912,7 +4975,11 @@ if(!platform.headless)requestAnimationFrame(loop);
   if(kind==='keeper_hold'){const rules=v415Rules();rules.pending=null;rules.ballState='live';const keeper=teams[side].find(isGoalkeeper);setPossession(keeper);state.keeperBallMode='hands';state.v434KeeperReady=null;syncControlledBall();}
   else v415Award({kind,side,point:{...point}},'独立验收场景');state.nextSide=side;state.phase='autoWait';state.timer=.15;state.autoPlay=true;if(!platform.headless)render();
  };
- game.setSuspended=value=>{suspended=!!value;continuousFlow?.suspend(suspended);resuming=true;if(suspended){music.pause();}else if(audioStarted&&!muted){music.play().catch(()=>{});}};
+ game.setSuspended=value=>{suspended=!!value;continuousFlow?.suspend(suspended);resuming=true;if(suspended){engineSyncBgm(false);}else if(state.phase!=='setup'&&state.phase!=='end'){engineSyncBgm(true);}};
+ game.toggleSfx=()=>{const p=engineToggleSfx();muted=!p.sfx;return p;};
+ game.toggleBgm=()=>{const p=engineToggleBgm();engineSyncBgm(Boolean(p.bgm&&!suspended&&state.phase!=='setup'&&state.phase!=='end'));return p;};
+ game.getAudioPrefs=getAudioPrefs;
+ game.playCue=playCue;
  game.setPlaybackTempo=value=>{const v=validPlaybackTempo(value);state.playbackTempo=v;if(state.event)state.event.playbackTempo=v;return v;};
  game.coachShout=(mode,targetNum=null)=>applyCoachShout(game,mode,targetNum,nextFormRand);
  game.getLineupPreview=()=>getLineupPreview(game,FORMATION_PRESETS);

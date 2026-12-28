@@ -801,13 +801,36 @@ function drawTensionFocus() {
 }
 
 function drawHUDStage0() {
-  panel(runtime.W / 2 - 330, 18, 660, 116);
+  const stakes = runtime.state.matchStakes;
+  if (stakes?.badge) {
+    const cx = runtime.W / 2;
+    const isGold = stakes.tier === 'gold';
+    const isSky = stakes.tier === 'sky';
+    const badgeColor = isGold ? '#ffe082' : isSky ? '#9be0ff' : '#ffb08e';
+    const bgFill = isGold ? 'rgba(62,45,12,0.92)' : isSky ? 'rgba(18,44,62,0.92)' : 'rgba(64,24,18,0.92)';
+    runtime.ctx.save();
+    runtime.ctx.font = 'bold 15px system-ui, Inter, sans-serif';
+    const bw = Math.max(150, runtime.ctx.measureText(stakes.badge).width + 28);
+    runtime.ctx.fillStyle = bgFill;
+    roundRect(cx - bw / 2, 2, bw, 22, 11);
+    runtime.ctx.fill();
+    runtime.ctx.strokeStyle = badgeColor;
+    runtime.ctx.lineWidth = 1.5;
+    roundRect(cx - bw / 2, 2, bw, 22, 11);
+    runtime.ctx.stroke();
+    runtime.ctx.fillStyle = badgeColor;
+    runtime.ctx.textAlign = 'center';
+    runtime.ctx.textBaseline = 'middle';
+    runtime.ctx.fillText(stakes.badge, cx, 13.5);
+    runtime.ctx.restore();
+  }
+  panel(runtime.W / 2 - 330, stakes?.badge ? 26 : 18, 660, stakes?.badge ? 110 : 116);
   runtime.ctx.textAlign = 'center'; runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 52px Orbitron';
-  runtime.ctx.fillText(`${runtime.state.score[0]}  -  ${runtime.state.score[1]}`, runtime.W / 2, 80);
+  runtime.ctx.fillText(`${runtime.state.score[0]}  -  ${runtime.state.score[1]}`, runtime.W / 2, stakes?.badge ? 84 : 80);
   const homeLabel = runtime.state.teamNames?.[0] || '我方 FC';
   const awayLabel = runtime.state.teamNames?.[1] || '对手 United';
-  runtime.ctx.font = 'bold 24px Inter'; runtime.ctx.fillStyle = '#6aa8ff'; runtime.ctx.fillText(homeLabel, runtime.W / 2 - 220, 74);
-  runtime.ctx.fillStyle = '#ff7a75'; runtime.ctx.fillText(awayLabel, runtime.W / 2 + 220, 74);
+  runtime.ctx.font = 'bold 24px Inter'; runtime.ctx.fillStyle = '#6aa8ff'; runtime.ctx.fillText(homeLabel, runtime.W / 2 - 220, stakes?.badge ? 78 : 74);
+  runtime.ctx.fillStyle = '#ff7a75'; runtime.ctx.fillText(awayLabel, runtime.W / 2 + 220, stakes?.badge ? 78 : 74);
   const elapsedMinutes = runtime.state.phase === 'end' ? 90 : Math.min(90, (runtime.state.round - 1) * (90/runtime.TOTAL_ROUNDS));
   runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.font = '20px Inter';
   const clockLabel = runtime.state.phase === 'setup' ? `赛前布阵 · ${runtime.GRID_COLS} × ${runtime.GRID_ROWS} 格` : `第 ${Math.min(runtime.state.round, runtime.TOTAL_ROUNDS)} / ${runtime.TOTAL_ROUNDS} 回合 · ${elapsedMinutes}'`;
@@ -815,7 +838,7 @@ function drawHUDStage0() {
   const shownCarrier = runtime.v437VisibleOwner(runtime.state.phase==='resolving'?runtime.state.event:null);
   const dead=runtime.state.rules?.ballState==='dead'||runtime.state.event?.rules?.stop&&runtime.state.event.elapsed>=runtime.state.event.rules.stop.at;
   const possessionLabel = dead?'死球 · 等待重启':shownCarrier?.side === 0 ? '我方控球' : shownCarrier?.side === 1 ? '对手控球' : '争抢球权';
-  runtime.ctx.fillText(`${clockLabel} · ${moveLabel} · ${possessionLabel}`, runtime.W / 2, 116);
+  runtime.ctx.fillText(`${clockLabel} · ${moveLabel} · ${possessionLabel}`, runtime.W / 2, stakes?.badge ? 120 : 116);
 
   drawCoachPanel();
   drawEventPanel();
@@ -827,20 +850,64 @@ function drawHUDStage0() {
   runtime.ctx.fillText(runtime.muted ? '🔇' : '🔊', runtime.muteButton.x + runtime.muteButton.w / 2, runtime.muteButton.y + 39);
 
   if (runtime.state.flash > 0) {
-    runtime.ctx.globalAlpha = Math.min(1, runtime.state.flash / 1.4);
-    runtime.ctx.fillStyle = '#ffd54f'; runtime.ctx.textAlign = 'center'; runtime.ctx.font = 'bold 132px Orbitron'; runtime.ctx.fillText('GOAL!', runtime.W / 2, 550);
-    runtime.ctx.globalAlpha = 1;
+    const f = runtime.state.flash;
+    const alpha = Math.min(1, f / 0.55, (2.2 - f) / 0.16 + 0.15);
+    const gb = runtime.state.goalBanner;
+    const cx = runtime.W / 2, cy = 415;
+    runtime.ctx.save();
+    runtime.ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    const accent = gb?.side === 1 ? '#ff8a7a' : '#ffe066';
+    const bw = 620, bh = gb ? 132 : 104;
+    runtime.ctx.fillStyle = 'rgba(10,22,18,0.88)';
+    roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 18);
+    runtime.ctx.fill();
+    runtime.ctx.strokeStyle = accent;
+    runtime.ctx.lineWidth = 3.5;
+    roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 18);
+    runtime.ctx.stroke();
+    runtime.ctx.textAlign = 'center';
+    runtime.ctx.fillStyle = accent;
+    runtime.ctx.font = 'bold 62px Orbitron, Inter, sans-serif';
+    runtime.ctx.fillText('GOAL!', cx, gb ? cy - 8 : cy + 20);
+    if (gb) {
+      const subText = `${gb.num ? gb.num + '号 ' : ''}${gb.scorer} 破门 · ${gb.tag}`;
+      runtime.ctx.fillStyle = '#ffffff';
+      runtime.ctx.font = 'bold 24px system-ui, Inter, sans-serif';
+      runtime.ctx.fillText(subText, cx, cy + 28);
+      runtime.ctx.fillStyle = '#c8e6c9';
+      runtime.ctx.font = 'bold 19px system-ui, Inter, sans-serif';
+      runtime.ctx.fillText(`${homeLabel}  ${gb.score[0]} - ${gb.score[1]}  ${awayLabel}`, cx, cy + 54);
+    }
+    runtime.ctx.restore();
   }
   if (runtime.state.phase === 'end') {
-    runtime.ctx.fillStyle = 'rgba(0,0,0,0.72)'; runtime.ctx.fillRect(0, 0, runtime.W, runtime.H);
+    runtime.ctx.fillStyle = runtime.state.championEnd ? 'rgba(8,14,10,0.76)' : 'rgba(0,0,0,0.72)';
+    runtime.ctx.fillRect(0, 0, runtime.W, runtime.H);
+    const confetti = runtime.state.confetti;
+    if (runtime.state.championEnd && Array.isArray(confetti) && confetti.length) {
+      runtime.ctx.save();
+      for (const c of confetti) {
+        runtime.ctx.save();
+        runtime.ctx.translate(c.x, c.y);
+        runtime.ctx.rotate(c.rot);
+        runtime.ctx.globalAlpha = c.alpha;
+        runtime.ctx.fillStyle = c.color;
+        runtime.ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        runtime.ctx.restore();
+      }
+      runtime.ctx.restore();
+    }
     const [a, b] = runtime.state.score;
-    runtime.ctx.fillStyle = a > b ? '#7dff6a' : a < b ? '#ff7a75' : '#ffd54f';
-    runtime.ctx.font = 'bold 112px Inter'; runtime.ctx.textAlign = 'center'; runtime.ctx.fillText(a > b ? '胜利！' : a < b ? '失利' : '平局', runtime.W / 2, 450);
-    runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 72px Orbitron'; runtime.ctx.fillText(`${a} - ${b}`, runtime.W / 2, 555);
+    runtime.ctx.fillStyle = runtime.state.championEnd ? '#ffe066' : a > b ? '#7dff6a' : a < b ? '#ff7a75' : '#ffd54f';
+    runtime.ctx.font = runtime.state.championEnd ? 'bold 92px Inter' : 'bold 112px Inter';
+    runtime.ctx.textAlign = 'center';
+    const endTitle = runtime.state.championEnd ? '🏆 冠军诞生！' : a > b ? '胜利！' : a < b ? '失利' : '平局';
+    runtime.ctx.fillText(endTitle, runtime.W / 2, 445);
+    runtime.ctx.fillStyle = '#fff'; runtime.ctx.font = 'bold 72px Orbitron'; runtime.ctx.fillText(`${a} - ${b}`, runtime.W / 2, 550);
     const totalPossession = runtime.state.possessionTicks[0] + runtime.state.possessionTicks[1];
     const share = (side) => (totalPossession ? Math.round(runtime.state.possessionTicks[side] / totalPossession * 100) : 0);
     runtime.ctx.font = '24px Inter';
-    runtime.ctx.fillText(`射门 ${runtime.state.stats[0].shots} : ${runtime.state.stats[1].shots} · 控球 ${share(0)}% : ${share(1)}% · 传球成功 ${runtime.passRate(0)}% : ${runtime.passRate(1)}%`, runtime.W / 2, 640);
+    runtime.ctx.fillText(`射门 ${runtime.state.stats[0].shots} : ${runtime.state.stats[1].shots} · 控球 ${share(0)}% : ${share(1)}% · 传球成功 ${runtime.passRate(0)}% : ${runtime.passRate(1)}%`, runtime.W / 2, 638);
     const returnLabel = runtime.state.managerTraits?.some(Boolean) ? '返回办公室' : '重新开始';
     runtime.ctx.fillText(`换人 ${runtime.state.subsUsed[0]} : ${runtime.state.subsUsed[1]} · 点击下方「${returnLabel}」按钮`, runtime.W / 2, 675);
   }

@@ -1,6 +1,7 @@
 import {clamp,bond,link,rating,years,note,hash} from './talent.js';
 import {seeded} from './world.js';
 import {ensureJianghuWorld} from './legends.js';
+import {detectMatchStakes} from './stakes.js';
 
 const cleanText = v => String(v ?? '').replaceAll('<', '‹').replaceAll('>', '›');
 const rel5 = (s, a, b) => clamp(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0;
@@ -118,8 +119,29 @@ export function publishRoundBuzz(s, w, rows) {
     const gf = isHome ? myGame.result.home : myGame.result.away;
     const ga = isHome ? myGame.result.away : myGame.result.home;
     const myRank = rows?.findIndex(r => r.club === self) + 1 || 5;
+    const stakes = detectMatchStakes(s, w, myGame, { excludeFixtureId: myGame.id });
+    const penWin = myGame.result.penalties && myGame.result.penaltyWinner === self;
+    const penLoss = myGame.result.penalties && myGame.result.penaltyWinner !== self;
+    const won = gf > ga || penWin;
     let text;
     if (myGame.report?.turnaround === 1) text = `【临场妙手】${coachName}的临场变阵换人立竿见影！${myClub.name} ${gf}–${ga} 扭转局面面对${oppName}，这手调整赛后被全联盟热议！`;
+    else if (stakes?.kind === 'cup_final') {
+      text = won
+        ? `【🏆 杯赛捧杯】${myClub.name}在杯赛决赛${penWin ? '点球大战' : ` ${gf}–${ga} `}击败${oppName}，${coachName}带队高高举起冠军奖杯！`
+        : `【杯赛决赛遗憾】${myClub.name}在决赛${penLoss ? '点球惜败' : ` ${gf}–${ga} 负于`}${oppName}，与奖杯擦肩而过。`;
+    } else if (stakes?.kind === 'title_clinch') {
+      text = won
+        ? `【👑 争冠之夜】天王山收官战！${myClub.name} ${gf}–${ga} 拿下${oppName}，${coachName}的球队在关键之夜牢牢掌控争冠主动！`
+        : `【争冠悬念】${myClub.name}关键战 ${gf}–${ga} ${gf === ga ? '战平' : '失利于'}${oppName}，冠军归属引发全联盟热议。`;
+    } else if (stakes?.kind === 'top_clash' || stakes?.kind === 'cup_semi') {
+      text = won
+        ? `【${stakes.title}】${myClub.name}在焦点大战${penWin ? '点球' : ` ${gf}–${ga} `}力克${oppName}，这一场硬仗分量十足！`
+        : gf === ga
+          ? `【${stakes.title}】${myClub.name}与${oppName} ${gf}–${ga} 激战成和，双方寸土不让打满全场！`
+          : `【${stakes.title}】${myClub.name} ${gf}–${ga} 惜败于${oppName}，强强对话吞下苦果。`;
+    } else if (stakes?.kind === 'reunion' && (gf !== ga || pun)) {
+      text = `【${stakes.title}】${myClub.name} ${gf}–${ga} ${oppName}，${stakes.subtitle}，这场重逢赛后成为球圈热聊话题。`;
+    }
     else if (pun && gf < ga && punRel >= 1) text = `“一场球输了别急着否定${coachName}，我看得出${myClub.name}的战术骨架没散，给点时间！”`;
     else if (pun && gf <= ga && punRel <= -1) text = `“我早说过${myClub.name}这套排兵迟早吃亏，${gf}–${ga} 踢完看谁还嘴硬？”`;
     else if (pun && gf > ga && punRel <= -1) text = `“${myClub.name}今天 ${gf}–${ga} 算是拿下了，但碰上真正的硬仗还得再看。”`;
@@ -130,7 +152,7 @@ export function publishRoundBuzz(s, w, rows) {
     else if (gf > ga) text = `【赛后评点】${myClub.name} ${gf}–${ga} 拿下${oppName}，关键三分让队内士气明显回温。`;
     else if (gf === ga) text = `【赛后观察】${myClub.name}与${oppName} ${gf}–${ga} 握手言和，双方各有机会但都差一口气。`;
     else text = `【赛后观察】${myClub.name} ${gf}–${ga} 惜败${oppName}，接下来几轮得赶紧止颓。`;
-    pushBuzz(s, { kind: 'media', author: pun ? pun.name : pick(MEDIA_NAMES), tag: punTag, uid: pun?.id || null, text });
+    pushBuzz(s, { kind: 'media', author: pun ? pun.name : pick(MEDIA_NAMES), tag: stakes ? stakes.title : punTag, uid: pun?.id || null, text });
   }
 
   // 2. Rival coach (if former player) or rival player social post reacting to coach's reputation or upcoming clash

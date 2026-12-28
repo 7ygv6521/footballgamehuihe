@@ -183,6 +183,24 @@ flowchart LR
 
 ---
 
+### 阶段 S6.5（V7.7 · «双轨音频、零改代码热替换清单 & 焦点战仪式感特效»）
+
+- **状态**：`[x] 已完成（独立预览待用户验收 · /preview/）`
+- **核心落地（用户拍板 D14 ✅）**：
+  1. **双轨独立音频引擎与零改代码热替换**：新建 `src/game/audio/sfx-engine.js`（偏好持久化 `localStorage['football-audio-prefs']`，默认 `sfx: true`、`bgm: false`）；集中存放 **14 个音频文件**（保留既有 `match-music.mp3` / `kick.mp3` / `goal-cheer.mp3`，新增 11 个 `.wav`：`whistle-start/foul/half/end`、`save`、`shout-good/bad`、`breakthrough`、`ceremony`、`event`、`deal`）+ `src/game/assets/audio/manifest.json` + 中文 `README.md`（支持同名覆盖或改 `manifest.json` 的 `file`/`volume`，无需改代码或重新构建，缺失/异常自动静默降级）。
+  2. **焦点战仪式感分级（纯仪式与赛后头条，零改动比赛数值）**：新建 `src/game/competition/stakes.js`（客观零建议词，优先级：`cup_final` / `cup_semi` → `title_clinch` / `top_clash` → `sprint_top` / `sprint_bottom` → `reunion`，含 `故人过招` 替代取消的旧称谓）；在备战室横幅（金/焰/晴三档）、比赛画布记分牌上方徽标以及 `《球圈热议》` 赛后专属头条联动展示。
+  3. **高燃庆祝特效与无障碍保护**：进球触发广播级 `GOAL!` 横幅（射手/号码/比分/关键标签）+ `0.38s` 阻尼微震（`<= 7px`，HUD 稳固不动）；夺冠终场触发 `🏆 冠军诞生！` 与 **60 条确定性彩带**（零 `Math.random()` 调用）；突破喜报微光与颁奖盛典弹窗入场动效均兼容 `prefers-reduced-motion: reduce`。
+  4. **全端极简音频开关**：生涯左侧栏底 `.aside-foot` 新增 `.aside-audio`（`🔊 音效 / 🔇 静音`），比赛页顶栏 `.app-nav` 新增 `#toggle-sfx` 与 `#toggle-bgm`（默认关），并兼容画布右上角静音按钮。
+- **触及核心文件**：
+  - `src/game/audio/sfx-engine.js`（新增）、`src/game/assets/audio/manifest.json`（新增）、`src/game/assets/audio/README.md`（新增）、11 个新 `.wav` 音效、`src/game/competition/stakes.js`（新增）
+  - `src/game/competition/prematch.js`、`jianghu.js`、`fixture.js`、`office.js`、`career.js`、`career.css`、`src/game/settlement/event-settlement.js`、`src/game/render/renderer.js`、`src/game/runtime.js`、`src/game/browser.js`、`src/game/index.html`、`src/game/ui/game.css`
+  - `scripts/checks/atmosphere-v77.mjs`（新增）
+- **实测验收指标（全部通过）**：
+  - 全部 **11 套** CLI 套件通过：`atmosphere-v77.mjs`（14 音效与 `README.md`、偏好持久化、6 类焦点战+普通局 `null`+零建议词、赛后头条、备战室金标与 `configureFixture`）、`shell-v76.mjs`、`lifecycle-v751.mjs`、`growth-v75.mjs`、`prematch-v74.mjs`、`coaching-v73.mjs`、`jianghu-v72.mjs`、`jianghu-v71.mjs`（10 季 `drift: 2.67`）、`agenda-events.mjs`（3 种子 `total: 219–220`、`msPerAdvance: 0.29–0.34ms`）、`lineup-jersey-separation.mjs`（确定性逐比特一致 `TEST_6_SAME_SEED_OK {"score":[4,0],"counts":[[13,46,56],[11,44,56]]}`）、`league-calendar.mjs`（80 季 / 7,920 场 / `overflows: 0` / `2.88MB` / `CARDS_OK`）；
+  - 双端浏览器验收通过：桌面 `1280×720`（杯赛决赛金边横幅、陆锋突破喜报、`manifest.json`/`ceremony.wav` `200`、静音跨刷新持久化、比赛页 `#toggle-sfx`/`#toggle-bgm` 与 `🏆 杯赛决赛` 画布徽标、零 JS 报错）+ 手机竖屏 `390×844`（3×2 等宽网格、`.aside-foot` 与杯赛决赛横幅零重叠零横向溢出）。
+
+---
+
 ### 阶段 S7（V1.0 正式发布候选）
 
 - **状态**：`[ ] 排队中`
@@ -209,6 +227,7 @@ flowchart LR
 | **D11** | 10队生态与同屏备战 | 默认 `tiered` 温和三档阶梯（校准英超分布）、10/10 主帅招牌阵型、`办公室` 同屏战前备战室（零跳页、去 11 下拉、完整客观明牌情报） | `已落地预览 ✅` |
 | **D12** | 成长进度、磨合度与目标清单 | `成长期` 或重点培养单季双破/其余单破（未满跨季保留）；全队单一磨合度直驱引擎 `familiarity`；12 人引援目标清单关窗可预估+开窗提醒+防手滑关窗；平时合并复盘、满条高光喜报；口碑词统一 | `已落地预览 ✅` |
 | **D13** | 个人成长/衰退周期 | 75% 属性+25% 遗传（不剧透精确年龄）；仅身体/速度受衰老影响，高阶队医+体能教练可减缓；三大重大节点转折事件可介入改变走向 | `已落地预览 ✅` |
+| **D14** | 视听氛围与焦点战仪式感 | 双轨独立开关（音效默认开、音乐默认关，`manifest.json` 零改代码热替换）；焦点战纯仪式徽标与赛后头条（零改数值）；进球横幅+微震+夺冠 60 条确定性彩带 | `已落地预览 ✅` |
 
 **永久搁置不再提及项**：
 - `2D 俯视视角`

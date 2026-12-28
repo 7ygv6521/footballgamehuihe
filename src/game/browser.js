@@ -10,6 +10,7 @@ import {loadGamePortraits} from './presentation/portrait-catalog.js';
 import {mountCareerMatch} from './competition/match-browser.js';
 import {currentShoutWindow,getShoutWindowLabel} from './coach/tactical-feedback.js';
 import {getFormMeta} from './mental-form.js';
+import {loadAudioManifest,unlockAudioEngine,playCue} from './audio/sfx-engine.js';
 await loadGamePortraits();
 const archive=globalThis.matchArchive;
 function showDeviceHistory(){
@@ -38,8 +39,20 @@ document.getElementById('end-records').onclick=()=>game.projectRecords.show();
 mountCareerMatch(game);
 mountCoach(game);
 
-// Direct touchline shout bar + live adjustment status + post-match honest coaching review
+ // Direct touchline shout bar + live adjustment status + post-match honest coaching review
 (function mountTouchlineUI(){
+ loadAudioManifest('./assets/audio/');
+ document.addEventListener('pointerdown',()=>unlockAudioEngine(),{once:true,capture:true});
+ const sfxBtn=document.getElementById('toggle-sfx');
+ const bgmBtn=document.getElementById('toggle-bgm');
+ function syncAudioButtons(){
+  const p=game.getAudioPrefs?.()||{sfx:true,bgm:false};
+  if(sfxBtn){sfxBtn.setAttribute('aria-pressed',String(p.sfx));sfxBtn.textContent=p.sfx?'🔊 音效':'🔇 静音';}
+  if(bgmBtn){bgmBtn.setAttribute('aria-pressed',String(p.bgm));bgmBtn.textContent=p.bgm?'🎵 音乐:开':'🎵 音乐:关';}
+ }
+ sfxBtn?.addEventListener('click',()=>{unlockAudioEngine();const p=game.toggleSfx?.();syncAudioButtons();if(p?.sfx)playCue('event');});
+ bgmBtn?.addEventListener('click',()=>{unlockAudioEngine();game.toggleBgm?.();syncAudioButtons();});
+ syncAudioButtons();
  const shoutBar=document.getElementById('touchline-shout-bar');
  const shoutLabel=document.getElementById('shout-window-label');
  const shoutSel=document.getElementById('shout-player-select');
@@ -53,9 +66,11 @@ mountCoach(game);
  const shoutBtns=shoutBar?[...shoutBar.querySelectorAll('button[data-shout]')]:[];
  for(const btn of shoutBtns){
   btn.addEventListener('click',()=>{
+   unlockAudioEngine();
    const mode=btn.dataset.shout;
    const targetNum=mode==='player'?Number(shoutSel?.value||0):null;
    const res=game.coachShout?.(mode,targetNum);
+   if(res)playCue(res.ok&&!/抵触|反而↓/.test(res.summary||'')?'shout_good':'shout_bad');
    if(shoutFb&&res?.summary){
     shoutFb.textContent=res.summary;
     shoutFb.dataset.ok=res.ok?'1':'0';
@@ -66,6 +81,7 @@ mountCoach(game);
   });
  }
  function refresh(){
+  syncAudioButtons();
   const s=game.state,phase=s.phase;
   if(formBtn){
    formBtn.textContent=phase==='setup'?'赛前排阵与战术':phase==='halftime'?'中场调整面板':phase==='end'?'查看阵容':'⏸ 临场调整';

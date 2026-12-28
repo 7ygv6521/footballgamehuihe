@@ -5,6 +5,7 @@ import {profile,preferences as styleOrders,levels,styles} from '../coach/policy.
 import {PLAYER_DATA} from '../data/player-data.js';
 import {selectXIForFormation} from './club-personas.js';
 import {previewLiveCohesion} from './progression.js';
+import {detectMatchStakes} from './stakes.js';
 import {clubPlayer} from './roster.js';
 export {clubPlayer};
 import {initialiseAttributes} from '../ability-engine.js';
@@ -221,6 +222,7 @@ export function configureFixture(game,s,w,match){
     p.careerContext=cctx;
    }
   });
+  game.state.matchStakes=detectMatchStakes(s,w,match);
  }
  return ids;
 }

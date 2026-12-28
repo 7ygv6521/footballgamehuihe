@@ -61,19 +61,37 @@ function commitLiveOutcome(){
     }
   } else if (type === 'shoot') {
     if (result.outcome === 'goal') {
+      const prevA = runtime.state.score[0], prevB = runtime.state.score[1];
       runtime.state.score[side]++;
+      const [curA, curB] = runtime.state.score;
+      const myBefore = side === 0 ? prevA : prevB, oppBefore = side === 0 ? prevB : prevA;
+      const myAfter = side === 0 ? curA : curB, oppAfter = side === 0 ? curB : curA;
+      const goalTag = (prevA + prevB === 0) ? '首开纪录'
+        : myAfter === oppAfter ? '扳平比分'
+        : (myBefore === oppBefore ? '反超领先' : '扩大优势');
       runtime.state.flash = 2.2;
-      runtime.playSfx(runtime.goalSfx);
+      runtime.state.goalShake = 0.38;
+      runtime.state.goalBanner = {
+        side,
+        num: event.actor?.num || 0,
+        scorer: runtime.nameOf(event.actor),
+        score: [curA, curB],
+        tag: goalTag,
+      };
+      if (typeof runtime.playCue === 'function') runtime.playCue('goal');
+      else runtime.playSfx(runtime.goalSfx);
       runtime.resetAfterGoal(1 - side);
       runtime.addLog(`${runtime.nameOf(event.actor)}射门打正并得分！门将与防守线未能阻止进球。`);
     } else if (result.outcome === 'aerial_defended' || result.outcome === 'aerial_redirected' || result.outcome === 'aerial_missed') {
       runtime.setLooseBall(result.landing);
       runtime.addLog(result.outcome === 'aerial_defended'?'守方赢下空中接触，将球顶离争抢点。':result.outcome==='aerial_redirected'?'进攻队友赢下空中接触，将球顶向后续落点。':'进攻球员未能有效接触来球，球继续落向空当。');
     } else if (result.outcome === 'blocked') {
+      runtime.playCue?.('save', { volumeScale: 0.78 });
       if (result.blocker && result.controlled) runtime.setPossession(result.blocker);
       else runtime.setLooseBall(result.landing);
       runtime.addLog(result.controlled?`${runtime.nameOf(result.blocker)}封堵后控制住球。`:result.blocker?`${runtime.nameOf(result.blocker)}封堵射门，球弹向第二落点。`:'射门被封堵，球弹向第二落点。');
     } else if (result.outcome === 'saved') {
+      runtime.playCue?.('save');
       runtime.state.stats[1 - side].saves++;
       if (result.caught) {
         runtime.setPossession(runtime.v415RolePlayer(1 - side,0));
@@ -227,6 +245,7 @@ function settleRulesOrLiveEvent(){
    victimId:verdict.kind==='foul'&&e.actor&&e.actor!==verdict.offender?`${e.actor.side}-${e.actor.num}`:null,
    card:verdict.card||null
   };
+  runtime.playCue?.('whistle_foul');
   runtime.addLog((verdict.kind==='offside'?verdict.player+'越位；':verdict.kind==='foul'?runtime.nameOf(verdict.offender)+'身体接触犯规；':'球出界；')+(verdict.side===0?'我方':'对手')+'获得'+runtime.RESTART_NAMES[verdict.restart]+'。');
   e.v47Committed=true;runtime.recordCompletedEvent(e);rules.decisions.push({eventId:runtime.state.actionHistory.length,kind:verdict.kind,restart:verdict.restart,side:verdict.side});runtime.v415ChargeEvent(e);return;
  }
