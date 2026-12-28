@@ -9,6 +9,7 @@ try{
  page.on('pageerror',e=>console.log('CHECK ERROR',e.stack));
  await page.goto('http://127.0.0.1:8153/arena/?test=1');
  await page.waitForFunction(()=>!!window.lab,null,{timeout:48000});
+ await page.evaluate(()=>document.fonts.ready);
  const [cs,len,report]=await page.evaluate(()=>[window.lab.chapters,lab.duration,lab.audit()]);
  console.log('CHECK',len,JSON.stringify(report));
  const at=(i,t)=>cs[i].start+(t-cs[i].from)/cs[i].rate;
@@ -22,6 +23,6 @@ try{
   await page.screenshot({path:'qa/'+name+'.jpg',type:'jpeg',quality:90,timeout:70000});
   console.log('CHECK',name,frame.index,frame.time);
  }
- assert.equal(report.res[0],1920);
+ assert.equal(report.res[0],1920);assert.equal(report.visible,report.checked);
  console.log('SUCCESS same shot in all four views');
 }finally{await browser.close()}
