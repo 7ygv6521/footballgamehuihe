@@ -258,6 +258,10 @@ export function player(id,scene){
  function pose(p,t){
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
   const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
+  const block=p.block,bt=block?t-block.time:1;
+  const brace=block?smooth((bt+.27)/.2)*(1-smooth((bt-.035)/.31)):0;
+  const recoil=brace*smooth(bt/.1);
+  const intercept=p.trap?.kind==='intercept'?bell((t-p.trap.time)/.18):0;
   const heading=p.hit?.header?bell((t-p.hit.time)/.16):0;
   const hit=p.hit?.header?null:p.hit,dt=hit?t-hit.time:100,weight=hit?.power||0;
   const back=bell((dt+.17)/.115)*weight,follow=bell((dt-.117)/.141)*weight;
@@ -280,6 +284,17 @@ export function player(id,scene){
    chest.rotation.x=mix(chest.rotation.x,.118+.2*sin((t-p.hit.time)*10),heading);
    head.rotation.x+=heading*.105
   }
+  // The upper-body contact is the shirt front at chest-local (0,.31,.13).
+  // Squaring up before contact and recoiling after it keeps that point stable.
+  if(brace){
+   body.position.x*=1-brace;
+   body.position.y=mix(body.position.y,block.limb==='chest'?.864:.821,brace);
+   body.rotation.x*=1-brace;body.rotation.y*=1-brace;body.rotation.z*=1-brace;
+   chest.rotation.x=mix(chest.rotation.x,block.limb==='chest'?-.19*recoil:.17,brace);
+   chest.rotation.y*=1-brace;chest.rotation.z*=1-brace;
+   head.rotation.x+=.1*brace
+  }
+  if(intercept){body.position.y-=.048*intercept;chest.rotation.x+=.13*intercept}
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
    const support=.58-.35*run,length=mix(1.38,3.93,run);
@@ -316,6 +331,12 @@ export function player(id,scene){
     const dt=t-p.trap.time,w=smooth((dt+.19)/.17)*(1-smooth((dt-.018)/.2));
     ax=mix(ax,side*.132/size-body.position.x,w);ay=mix(ay,.113,w);az=mix(az,.47/size-.297,w);toe=mix(toe,-.055,w)
    }
+   if(brace){
+    const stop=block.limb==='foot'&&block.side===side;
+    ax=mix(ax,side*(stop?.132:.18)/size-body.position.x,brace);
+    az=mix(az,stop?.545/size-.297-.095*recoil:-.05,brace);
+    ay=mix(ay,stop?.113:.094,brace);toe=mix(toe,stop?-.06:0,brace);turn*=1-brace
+   }
    if(set){az+=side*.113*set;ay=mix(ay,.095,set*.7)}
    if(dive){const high=side*diveSign;az=mix(az,high*.23,dive);ay=mix(ay,body.position.y-.77+.23*max(0,high),dive);ax=mix(ax,side*.11,dive)}
    // Knee pole in front of the thigh, with the ankle held in ground space during stance.
@@ -340,6 +361,7 @@ export function player(id,scene){
    const pump=.5+.5*sin(7.1*celebrationTime+id*2.4);
    let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
+   x=mix(x,-.36,brace);spread=mix(spread,.48+.18*recoil,brace);
    const salute=p.scorer?2.02+.14*side+.87*smooth((celebrationTime-1.38)/1.8)+.09*sin(t*6):2.51+.39*pump;
    spread=mix(spread,salute,up);
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
