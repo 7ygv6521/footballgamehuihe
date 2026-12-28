@@ -28,6 +28,9 @@ body{display:grid;place-items:center}#stage{isolation:isolate;position:relative;
 #freeze svg{width:1.25cqw;color:#67f5bf}
 #chapters{max-width:13cqw}
 @container(max-width:760px){#timer,#restart{display:none}#tools{font-size:1.34cqw}#tools button,#tools select{height:3.9cqw}#angles button{height:3.48cqw}#track{height:2.1cqw}#picker select{font-size:1.5cqw}}
+#audio path:not(:first-child){fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.9}
+#audio[aria-pressed=false] .on,#audio[aria-pressed=true] .off{display:none}
+#audio[aria-pressed=true]{color:#67f5bf}
 </style></head><body><main id="stage" aria-label="三维转播 实时渲染">
 <div id="waiting">正在进入球场</div><div id="glass"></div><canvas width="1920" height="1080" id="hud"></canvas>
 <div id="picker" role="group" aria-label="切换进攻片段"><button id="prev" aria-label="上一段"><svg viewBox="0 0 20 20"><path d="M13 4l-6 6 6 6"/></svg></button><b id="number"></b><select id="clips" aria-label="选择进攻片段"></select><button id="next" aria-label="下一段"><svg viewBox="0 0 20 20"><path d="M7 4l6 6-6 6"/></svg></button></div>
@@ -35,6 +38,7 @@ body{display:grid;place-items:center}#stage{isolation:isolate;position:relative;
 <button id="play" aria-label="播放或暂停"></button><button id="restart" aria-label="从头播放"><svg viewBox="0 0 24 24"><path d="M3 11V3l3 3a9 9 0 1 1-2 11l2-1a6.7 6.7 0 1 0 2-8l3 3Z"/></svg></button><span id="timer"></span>
 <button id="freeze" title="暂停在出脚的一刻（F）"><svg viewBox="0 0 24 24"><path d="M2 2h7v2H4v5H2zm13 0h7v7h-2V4h-5zM2 15h2v5h5v2H2zm18 0h2v7h-7v-2h5zM9 8h2v8H9zm4 0h2v8h-2z"/></svg>定格射门</button>
 <div id="angles" role="group" aria-label="同一时刻切换机位"><button data-angle="0">高位</button><button data-angle="2">侧面</button><button data-angle="3">身后</button><button data-angle="4">门后</button></div><div style="flex:1"></div>
+<button id="audio" title="现场声（默认关闭）" aria-label="现场声" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2z"/><path class="off" d="M16 9l6 6m0-6l-6 6"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
 <button id="cycle" aria-pressed="true">连续播放</button><select id="chapters" aria-label="选择比赛段落"></select>
 <select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select>
 <button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm18 0v7h-2V5h-5V3zM3 21v-7h2v5h5v2zm18 0h-7v-2h5v-5h2z"/></svg></button></div></section></main>
