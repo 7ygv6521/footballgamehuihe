@@ -51,7 +51,7 @@ import {createFormationPanel} from './formation/formation-panel.js';
 import {positionInstructionFor} from './formation/position-instructions.js';
 import {defensiveMoveValue} from './defence/coverage.js';
 import {carriedIntoOwnBox,boxCoverage,vacatesBoxThreat} from './defence/box-guard.js';
-import {clearBodies,clearLane,chaseSeconds,runRate,along,pitchDistance,meetAt,advanceDefence} from './open-play.js';
+import {compareApproach,clearBodies,clearLane,chaseSeconds,runRate,along,pitchDistance,meetAt,advanceDefence} from './open-play.js';
 import {runShape,fitShapeTiming,planShape,shapeAt,finishShape} from './defence/continuous-shape.js';
 import {createNetPlanner,sanitizeNetPresentation} from './defence/net-planner.js';
 import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction} from './reactions/flight-planner.js';
@@ -4199,7 +4199,7 @@ const v434Contest=resolveContestStage2;
 
 function v434PlanLoose(e){
  state.v47Carryovers=[];const point=e.physicalStart,other=teams[1-e.actor.side].filter(p=>!isGoalkeeper(p)||inGridPenaltyArea(p.side,point)).sort((a,b)=>continuousPitch?
-   pitchDistance(e.initialPositions.get(a),point)-pitchDistance(e.initialPositions.get(b),point):
+   compareApproach(pitchDistance(e.initialPositions.get(a),point),pitchDistance(e.initialPositions.get(b),point),a,b):
    cellDistance(cellOf(e.initialPositions.get(a)),cellOf(point))-cellDistance(cellOf(e.initialPositions.get(b)),cellOf(point))||dist(e.initialPositions.get(a),point)-dist(e.initialPositions.get(b),point))[0],responses=other?[{player:other,kind:isGoalkeeper(other)?'CLAIM':'SECOND_BALL',target:{...e.start},priority:180}]:[];
  e.trace.looseBallRace={source:continuousPitch?'two-sided-distance-race':'both-teams-two-cell-race',selection:teams.flat().map(p=>({player:nameOf(p),side:p.side,initialCellDistance:cellDistance(cellOf(e.initialPositions.get(p)),cellOf(point)),selected:p===e.actor||p===other})),participants:[],excluded:[],ranking:[],winner:null,maximumTotal:2,maximumPerSide:1};v4Trace(e).actualResponses=responses.map(r=>({player:nameOf(r.player),kind:r.kind,target:r.target}));return responses;
 }

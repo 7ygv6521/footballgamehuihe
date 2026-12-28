@@ -58,6 +58,7 @@ export const runRate=perf=>perf.pitchRate??perf.playbackSpeed*Math.min(X,Y);
 // Same units for selecting, moving and settling either loose-ball chaser.
 // Quantize only below simulation accuracy so exact quarter-second ties
 // are invariant under rotations of the same play.
+export const compareApproach=(d1,d2,a,b)=>Math.round(d1*1e7)-Math.round(d2*1e7)||a.side-b.side||a.num-b.num;
 export function chaseSeconds(from,end,perf){
  const t=pitchDistance(from,end)/Math.max(.001,runRate(perf));
  return Math.max(.12,Math.round(t*1e8)/1e8);

@@ -1,3 +1,4 @@
+import {compareApproach} from '../open-play.js';
 export function createSlotPlanner(runtime){
 function chooseAutoAction(side){
  if(runtime.state.event)return;let prep=runtime.v434PrepareState();const rules=runtime.v415Rules();
@@ -21,7 +22,7 @@ function chooseAutoAction(side){
   const pool=runtime.teams.flat().filter(p=>!runtime.isGoalkeeper(p)||runtime.inGridPenaltyArea(p.side,point))
     .map(p=>({p,gap:runtime.continuousPitch?runtime.pitchDistance(runtime.playerPoint(p),point):
        runtime.cellDistance(runtime.cellOf(runtime.playerPoint(p)),runtime.cellOf(point))}))
-    .sort((a,b)=>a.gap-b.gap||runtime.dist(runtime.playerPoint(a.p),point)-runtime.dist(runtime.playerPoint(b.p),point));
+    .sort((a,b)=>runtime.continuousPitch?compareApproach(a.gap,b.gap,a.p,b.p):a.gap-b.gap||runtime.dist(runtime.playerPoint(a.p),point)-runtime.dist(runtime.playerPoint(b.p),point));
   const actor=pool[0]?.p;
   if(actor)return runtime.beginEvent({side:actor.side,actor,type:'scramble',target:point,result:{},
     description:runtime.nameOf(actor)+'接近松球；双方各派一人追球',

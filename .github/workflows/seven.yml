@@ -1,4 +1,4 @@
-name: Seven • R3
+name: Seven • R3b
 on:
   push:
     branches: ['demo/continuous-seven']
@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       - name: Play four full games and audit
         env:
-          PASS: 'R3'
+          PASS: 'R3b'
           GROUP: ${{ matrix.group }}
           LIVE: 'yes'
           STAGE: live
@@ -47,4 +47,4 @@ jobs:
           path: match*.json
           retention-days: 5
           if-no-files-found: error
-# R3
+# R3b
