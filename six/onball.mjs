@@ -135,9 +135,9 @@ function reposition(w,p,b){
  // A blocked plant is a football decision. Touch away from the bodies
  // preventing the turn, then read the new situation with both sides free.
  let best=-Infinity,point;
- const bearing=bearing(b.z-p.z,b.x-p.x);
+ const baseAngle=bearing(b.z-p.z,b.x-p.x);
  for(let i=0;i<16;i++){
-   const a=bearing+i*Math.PI/8,dx=cosine(a),dz=sine(a);
+   const a=baseAngle+i*Math.PI/8,dx=cosine(a),dz=sine(a);
    const q={x:b.x+dx*2.9,z:b.z+dz*2.9};
    if(q.x<.25||q.x>104.75||q.z<.25||q.z>67.75)continue;
    let room=6;
@@ -145,7 +145,7 @@ function reposition(w,p,b){
     const [t,h]=aimLine(b,q,f);
     if(t>.025)room=Math.min(room,h+(1-t)*.2)
    }
-   const rank=Math.min(3,room)+.48*cosine(a-bearing)+.35*dx*dir(w,p.s);
+   const rank=Math.min(3,room)+.48*cosine(a-baseAngle)+.35*dx*dir(w,p.s);
    if(rank>best){best=rank;point=q}
  }
  if(!point)return;
