@@ -230,6 +230,7 @@ function loop(now){
 if(!test)requestAnimationFrame(loop);
 if(test)window.lab={
  get index(){return state.index},
+ get frame(){const f=state.clip.moment(state.at);return [f.index,f.t,...f.ball,...state.clip.ids.flatMap(n=>[f.p[n].x,f.p[n].z,f.p[n].yaw,f.p[n].phase])]},
  get count(){return reel.length},
  get info(){const {title,goalTime,shotTime,goal,hero,keeper,chapters,duration}=state.clip;return {title,goalTime,shotTime,goal,hero,keeper,chapters,duration}},
  choose(i){select(i);render()},
