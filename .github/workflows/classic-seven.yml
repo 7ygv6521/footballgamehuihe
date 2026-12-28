@@ -1,0 +1,38 @@
+name: Seven • classic
+on:
+  push:
+    branches: ['demo/continuous-seven']
+    paths: ['.github/workflows/classic-seven.yml']
+permissions:
+  contents: read
+jobs:
+  simulation:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,2,3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Play four full games and audit
+        env:
+          PASS: 'classic'
+          GROUP: ${{ matrix.group }}
+          LIVE: 'no'
+          STAGE: control
+          EXPORT: '0'
+          CAPTURE_LIVE: ''
+        run: |
+          node broadcast/test-open-play.mjs
+          seq 0 3 | xargs -P 4 -n 1 node broadcast/live-trial.mjs
