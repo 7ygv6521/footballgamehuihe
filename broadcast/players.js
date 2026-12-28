@@ -7,7 +7,7 @@ const bell=x=>Math.exp(-x*x);
 function cloth(){
  const c=canvas(2048,2048),ctx=c.getContext('2d');
  ctx.fillStyle='white';ctx.fillRect(0,0,128,128);
- const names=['','LIN','ZHOU','QIN','XU','LUO','SHEN','GU','CHEN','HAN','LU','JIANG','','','','','','','MAX','LEO','KARL','NOAH','IVAN','PAULO','LEON','MILO','ERIK','ALLEN','OSCAR','LUCA'];
+ const names=['','LIN','ZHOU','QIN','XU','LUO','SHEN','GU','CHEN','HAN','LU','JIANG','','','','','','MAX','LEO','KARL','NOAH','IVAN','PAULO','LEON','MILO','ERIK','ALLEN','OSCAR','LUCA'];
  for(let i=1;i<=32;i++){
   ctx.save();ctx.translate(i%6*340,Math.floor(i/6)*340);
   ctx.fillStyle=i<17?'#112b46':'#fff7df';ctx.textAlign='center';
@@ -102,7 +102,7 @@ export function player(id,scene){
   oval(head,0x221c19,s*.035,.109,.109,.005,.005,.004);
   oval(head,hair,s*.084,.13,-.028,.015,.051,.061);
  }
- oval(jaw,0x743527,0,0,-.003,.032,.01,.005);
+ oval(jaw,0x743527,0,0,-.003,.029,.01,.005);
  oval(jaw,0x30181c,0,.001,.001,.028,.009,.004);
  oval(jaw,0xffead4,0,.005,.004,.024,.003,.002);
  oval(head,hair,0,.179,-.014,.101*w,.068,.117,.03,.05,-.04,true);
@@ -113,10 +113,9 @@ export function player(id,scene){
     oval(head,hair,r*cos(u),.219+.015*sin(i*.739),r*sin(u)+.009,.023,.026,.036,-.63,-.23,.11)
    }
    for(let s of [-1,1]){
-    oval(head,0x492722,s*.064,.034,.074,.011,.042,.009,.74,-s*.6,-s*.5);
     oval(head,hair,s*.015,.057,.109,.017,.003,.003,0,s*.24,-s*.13)
    }
-   oval(head,0x513025,0,.011,.09,.048,.017,.012);
+   tube(head,0x573426,[[-.007,.038,.041,.054],[.004,.06,.066,.037],[.014,.066,.069,.033]],24);
  }else if(n%3===2){
   for(let i=0;i<20;i++){
    const u=i*2.4,v=.036+.05*(i%5)/4;
@@ -172,7 +171,7 @@ export function player(id,scene){
   const set=keeper?p.ready||0:0;
   const hip=.909-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
   root.position.set(x,0,z);root.rotation.y=yaw;
-  body.position.set(-.024*swing*move,mix(hip,.19,dive)+.21*sin(PI*dive),0);
+  body.position.set(-.024*swing*move,mix(hip,.208,dive)+.21*sin(PI*dive),0);
   body.rotation.set(.025+run*.09,-.125*stride*move+.15*(follow-back),-dive*1.52-.028*move*swing);
   chest.rotation.set(.036+.16*run+.21*set+back*.16-.27*follow-.2*cheer,.29*stride*move+.48*(back-follow),-.03*swing*move-.105*follow);
   jaw.scale.y=.38+cheer*(.87+.27*sin(t*8));jaw.position.y=.047-.005*cheer;
@@ -188,22 +187,24 @@ export function player(id,scene){
    let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
    if(side===-1&&hit){
     const bind=smooth((dt+.35)/.19)*(1-smooth((dt-.16)/.25));
-    const drive=dt<0?mix(-.57*weight,.47,smooth((dt+.16)/.16)):mix(.47,.63*weight,smooth(dt/.14));
+    const strike=.615/size-.298;
+    const drive=dt<0?mix(-.57*weight,strike,smooth((dt+.16)/.16)):mix(strike,.63*weight,smooth(dt/.14));
     const arc=dt<0?.4*back*(1-smooth((dt+.14)/.14)):.62*weight*smooth(dt/.16);
-    az=mix(az,drive,bind);ay=mix(ay,.115+arc,bind);toe=mix(toe,.25*back-.37*follow,bind);ax=mix(ax,-.12,bind)
+    az=mix(az,drive,bind);ay=mix(ay,.115+arc,bind);toe=mix(toe,.25*back-.37*follow,bind);ax=mix(ax,-.132/size-body.position.x,bind)
    }else if(side===1&&hit){
     let a=smooth((dt+.24)/.17)*(1-smooth((dt-.1)/.25));
     az=mix(az,.032,a);ay=mix(ay,.096,a);toe*=1-a
    }
    if(p.trap&&p.trap.side===side){
     const dt=t-p.trap.time,w=smooth((dt+.19)/.17)*(1-smooth((dt-.018)/.2));
-    ax=mix(ax,side*.128,w);ay=mix(ay,.125,w);az=mix(az,.245,w);toe=mix(toe,-.055,w)
+    ax=mix(ax,side*.132/size-body.position.x,w);ay=mix(ay,.113,w);az=mix(az,.47/size-.297,w);toe=mix(toe,-.055,w)
    }
    if(set){az+=side*.113*set;ay=mix(ay,.095,set*.7)}
-   if(dive){az=mix(az,side*.23,dive);ay=mix(ay,.19+.23*max(0,side),dive);ax=mix(ax,side*.14,dive)}
+   if(dive){az=mix(az,side*.23,dive);ay=mix(ay,body.position.y-.77+.23*max(0,side),dive);ax=mix(ax,side*.11,dive)}
    // Knee pole in front of the thigh, with the ankle held in ground space during stance.
-   delta.set(ax-side*.092,ay-hip,az);
-   q.setFromEuler(body.rotation).invert();if(!dive)delta.applyQuaternion(q);
+   delta.set(ax,ay-body.position.y,az);
+   q.setFromEuler(body.rotation).invert();
+   delta.applyQuaternion(q.clone().slerp(new T.Quaternion(),dive));delta.x-=side*.092;
    const d=clamp(delta.length(),.13,.872);dir.copy(delta).normalize();
    const along=(.439*.439-.434*.434+d*d)/(2*d);
    axis.set(0,0,1).addScaledVector(dir,-dir.z).normalize();
@@ -212,15 +213,15 @@ export function player(id,scene){
    delta.copy(dir).multiplyScalar(d).addScaledVector(knee,-.439).normalize();
    shin.quaternion.setFromUnitVectors(down,delta).premultiply(q.copy(thigh.quaternion).invert());
    q.copy(thigh.quaternion).multiply(shin.quaternion);
-   if(!dive)q.premultiply(body.quaternion);
+   q.premultiply(body.quaternion.clone().slerp(new T.Quaternion(),dive));
    foot.rotation.set(toe,side*.09,0);foot.quaternion.premultiply(q.invert())
   }
   for(const {side,upper,fore,hand} of arms){
    const up=cheer*(.92+.06*Math.sin(t*4+side*1.7));
    let x=side*.78*move*stride*(keeper&&speed>1?-.72:1)+.22*run+.12-.34*set-side*.28*back;
-   let spread=.15+run*.15+.43*set+.55*(follow+back);
+   let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
    spread=mix(spread,2.19+.24*side+.48*smooth((t-12.3)/1.8)+.12*sin(t*6),up);
-   spread=mix(spread,side>0?2.98:2.65,dive);
+   spread=mix(spread,side>0?3.28:2.99,dive);
    upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
    fore.rotation.x=mix(-.35-.89*run-.39*set,-.15-.5*cheer*smooth((t-12.7)/1.5),max(up,dive));
    hand.rotation.x=-.09+.23*dive
