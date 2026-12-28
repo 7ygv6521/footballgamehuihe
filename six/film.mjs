@@ -1,0 +1,45 @@
+// Actual WebGL frames at points on the broadcast timeline. Frames are never fed back to the match.
+import {chromium} from 'playwright-core';
+import {mkdirSync,writeFileSync} from 'node:fs';
+const shots=JSON.parse(process.env.SHOTS||'[]'),dir=process.env.DIR||'qa';
+mkdirSync(dir,{recursive:true});
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:720}});
+ page.on('pageerror',err=>console.error(err.message));
+ let fixture;
+ for(const [n,start,hz,count,actor,zoom,name,cols=4] of shots){
+  if(n!==fixture){
+   await page.goto('http://localhost:8153/arena-live/?test&match='+n,{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>!!window.liveTest,null,{timeout:120000});
+   fixture=n
+  }
+  const grid=await page.evaluate(({start,hz,count,actor,zoom,cols})=>{
+   const l=liveTest,r=l.renderer,el=r.domElement;
+   r.setSize(960,540,false);
+   const c=document.createElement('canvas'),g=c.getContext('2d');
+   const pw=actor?235:322,ph=actor?200:182;
+   c.width=pw*cols;c.height=ph*Math.ceil(count/cols);
+   const a=l.camera.position.clone();
+   const frames=[];
+   for(let i=0;i<count;i++){
+    const t=start+i/hz,f=l.seek(t);
+    const q=f.p[actor===-1?f.focus:actor];
+    let w=960,h=540,x=0,y=0;
+    if(q){
+      a.set(q.x,.94,q.z).project(l.camera);
+      w=960/zoom;h=w*ph/pw;
+      x=Math.max(0,Math.min(960-w,(1+a.x)*480-w/2));
+      y=Math.max(0,Math.min(540-h,(1-a.y)*270-h/2));
+    }
+    const u=(i%cols)*pw,v=Math.floor(i/cols)*ph;
+    g.drawImage(el,x,y,w,h,u,v,pw,ph);
+    g.fillStyle='#071724cf';g.fillRect(u,v,66,17);g.fillStyle='white';g.font='12px monospace';g.fillText(t.toFixed(3),u+5,v+13);
+    frames.push([+t.toFixed(3),f.focus,f.label,q?.hit?.side]);
+   }
+   return {jpg:c.toDataURL('image/jpeg',.9).split(',')[1],frames};
+  },{start,hz,count,actor,zoom,cols});
+  writeFileSync(dir+'/'+name+'.jpg',Buffer.from(grid.jpg,'base64'));
+  console.log('FILM',name,grid.jpg.length,JSON.stringify(grid.frames))
+ }
+}finally{await browser.close()}
