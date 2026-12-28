@@ -59,4 +59,4 @@ jobs:
           git -C "$site" push origin HEAD:refs/heads/build/reel-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
 
-# Ten-pass browser verification
+# Ten-pass browser verification with Chinese camera labels
