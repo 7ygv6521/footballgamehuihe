@@ -4,7 +4,7 @@ on:
     branches: ['demo/continuous-pitch']
     paths: ['.github/workflows/arena-glyphs.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   navigation:
     runs-on: ubuntu-latest
@@ -18,7 +18,11 @@ jobs:
           git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
           git worktree add --detach test-site origin/gh-pages
           git -C test-site sparse-checkout add arena-continuous
-          cp broadcast/index.html test-site/arena-continuous/
+          for i in $(seq 1 18); do
+            if curl --max-time 15 -fsSL 'https://7ygv6521.github.io/footballgamehuihe/arena-continuous/' -o nav.html && cmp nav.html broadcast/index.html; then break; fi
+            sleep 10
+          done
+          cmp nav.html broadcast/index.html
           npm install --prefix "$RUNNER_TEMP/js" playwright-core@1.56.1 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
           python3 -m http.server 8132 -d test-site >/dev/null 2>&1 &
@@ -29,7 +33,7 @@ jobs:
           const page=await browser.newPage({viewport:{width:1600,height:900}})
           page.setDefaultTimeout(100000)
           page.on('pageerror',e=>console.log('CHECK ERROR',e.stack))
-          await page.goto('http://127.0.0.1:8132/arena-continuous/?test=1&clip=6')
+          await page.goto('https://7ygv6521.github.io/footballgamehuihe/arena-continuous/?test=1&clip=6')
           await page.waitForFunction(()=>window.lab!=null)
           await page.evaluate(async()=>{await document.fonts.ready;document.querySelector('#picker').style.opacity=1})
           const client=await page.context().newCDPSession(page)
@@ -38,17 +42,12 @@ jobs:
           const {nodeId}=await client.send('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#live-link span'})
           const {fonts}=await client.send('CSS.getPlatformFontsForNode',{nodeId})
           console.log('CHECK glyphs',JSON.stringify(fonts))
+          const dst=await page.locator('#live-link').evaluate(a=>a.href)
+          assert.equal(dst,'https://7ygv6521.github.io/footballgamehuihe/arena-live/')
+          const response=await page.request.get(dst)
+          assert.ok(response.ok())
+          console.log('SUCCESS navigation',dst)
           await page.locator('#picker').screenshot({path:'test-site/nav.jpg'})
           await browser.close()
           assert.equal(fonts.filter(f=>f.isCustomFont).reduce((s,f)=>s+f.glyphCount,0),3)
           EOF
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C test-site add -f --sparse arena-continuous/index.html
-          git -C test-site commit -m "Use bundled glyphs in the arena navigation"
-          git -C test-site push origin HEAD:refs/heads/build/nav-$GITHUB_SHA
-          echo STAGE $(git -C test-site rev-parse HEAD)
-          git -C test-site add -f --sparse nav.jpg
-          git -C test-site commit -m "Review navigation only"
-          git -C test-site push origin HEAD:refs/heads/review/nav-$GITHUB_SHA
-          echo QA $(git -C test-site rev-parse HEAD)
