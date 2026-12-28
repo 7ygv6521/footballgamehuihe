@@ -1,4 +1,4 @@
-name: Six / stableMath
+name: Six / matchesMath
 on:
   push:
     branches: ['demo/v6-realtime']
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [0,1,2,3]
+        group: [0,1,2,3,4,5,6,7]
     steps:
     - uses: actions/checkout@v6
       with:
@@ -22,8 +22,9 @@ jobs:
       with:
         node-version: '22'
     - run: |
-        seq 0 3 | xargs -n1 -P 4 node six/long.mjs
+        seq 0 3 | xargs -n1 -P 4 node six/fixtures.mjs
       env:
+        BASE: '5101'
         OFFSET: ${{ matrix.group }}
         SIZE: '4'
-        SUITE: 'stableMath'
+        SUITE: 'matchesMath'
