@@ -55,7 +55,13 @@ export function createTape(rec){
  for(const e of events){
   e.cut=I[e.frame*5];
   if(e.type==='setup'){cuts.push(e.time);shot=null}
-  if(labels[e.type]&&e.id)live.push(e);
+  if(labels[e.type]&&e.id){
+   const last=live.at(-1);
+   const detail=e.type==='trap'||e.type==='cushion';
+   const keep=last?.id===e.id&&last.cut===e.cut&&e.time-last.time<.39&&
+     ['intercept','won','poke','recover','catch','save','block','complete'].includes(last.type);
+   if(!detail||!keep)live.push(e)
+  }
   if(e.id&&by[e.id])by[e.id].push(e);
   if(e.type==='shot'||e.type==='header'){
     shot={actor:e.id,time:e.time,finish:e.time+.65,goal:false,index:markers.length,cut:e.cut,restart:e.restart};
@@ -142,6 +148,10 @@ export function createTape(rec){
    p.brake=clamp((M[prev+4]-M[l+4])/940);
    if(cheer&&Number(id>100)===goal.team){
     p.scorer=id===goal.actor;p.cheer=cheer*(p.scorer?1:.7);p.celebrationTime=t-goal.finish
+   }else if(cheer&&!p.keeper){
+    const age=t-goal.finish;
+    p.concede=ease((age-.18-(id%5)*.14)/.58)*(1-clamp(speed/3.4));
+    p.ask=p.concede*ease((age-.67)/.55)*(1-ease((age-1.95)/.74))
    }
    const rel=turn(ball[0]-x,ball[2]-z,yaw);
    if(p.keeper){

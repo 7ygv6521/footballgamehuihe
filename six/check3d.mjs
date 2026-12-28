@@ -8,7 +8,7 @@ globalThis.document={createElement:()=>({getContext:()=>paint})};
 const scene=new T.Scene(),players=new Map(),hits={},worst={};
 const v=(...p)=>new T.Vector3(...p);
 let seeks=0,goals=0,contacts=0,frames=0,changed=0;
-const tests=process.env.GALLERY?fixtures:Array.from({length:16},(_,n)=>({seed:5031+n,halfSecs:240,shapes:[n%10,(n*7+3)%10]}));
+const tests=process.env.GALLERY?fixtures:Array.from({length:16},(_,n)=>({seed:5031+n+(n>=8?Number(process.env.EXTRA_SEED||0):0),halfSecs:240,shapes:[n%10,(n*7+3)%10]}));
 for(const opts of tests){
  const seed=opts.seed,rec=record(seed,opts),c=createTape(rec);
  const end=c.sample(c.duration);

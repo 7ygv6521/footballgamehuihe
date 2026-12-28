@@ -291,6 +291,16 @@ export function player(id,scene,inGoal){
   jaw.scale.y=.28+.14*run+.99*shout;jaw.position.y=.047-.005*shout;
   jaw.scale.x=1+.09*cheer;
   head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
+  // Players at the other end of a goal still react after stopping.
+  const down=p.concede||0, appeal=id%4===2?(p.ask||0):0;
+  if(down){
+   const slump=id%4===0?1:id%4===3?.55:.19;
+   chest.rotation.x+=down*(slump*.26+.035*sin(t*3+id));
+   chest.rotation.y+=down*(id%2?-.19:.23);
+   body.position.x+=.046*down*(id%2?-1:1);
+   head.rotation.x+=down*slump*.55-.185*appeal;
+   head.rotation.y+=down*.33*sin(id+t*2.4)
+  }
   if(heading>0){
    body.position.y=mix(body.position.y,1.06,heading);
    body.rotation.x=mix(body.rotation.x,.02,heading);
@@ -445,6 +455,7 @@ export function player(id,scene,inGoal){
    upper.rotation.set(mix(x,-.17,max(up,dive))-.18*stretch,0,side*spread,'ZXY');
    fore.rotation.set(mix(-.35-.89*run-.39*set,-.19-(p.scorer?.31+.15*pump:1.16-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
    if(supportHand)fore.rotation.x=mix(fore.rotation.x,side===diveSign?-.3:-.98,supportHand);
+   if(appeal){upper.rotation.z+=side*appeal*(signal?.87:.38);fore.rotation.x-=.65*appeal}
    if(guard)fore.rotation.x=mix(fore.rotation.x,-1.18,guard);
    if(stretch)fore.rotation.x=mix(fore.rotation.x,-.105,stretch);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);

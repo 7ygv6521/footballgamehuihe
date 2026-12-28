@@ -44,9 +44,9 @@ svg{fill:currentColor;display:block;width:1.38em;height:1.38em}
 #number{color:var(--mint);font:900 italic 2.05cqw Arial}
 #who{font-size:1.5cqw;line-height:1.24}
 #event{display:block;font-size:.98cqw;color:#bfd7e8;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:16cqw;margin-top:.16cqw}
-#map{left:50%;transform:translateX(-50%);width:16cqw;height:auto;opacity:.91}
+#map{left:50%;transform:translateX(-50%);width:16cqw;height:auto;opacity:.84;transition:opacity .22s,bottom .18s}
 
-#goal{left:50%;transform:translateX(-50%);height:5.2cqw;white-space:nowrap;gap:1.25cqw;font-size:1.76cqw}
+#goal{left:3.2%;height:5.2cqw;white-space:nowrap;gap:1.25cqw;font-size:1.76cqw}
 #goal .badge{width:2.52cqw;height:3cqw}
 #goalTag{background:var(--mint);padding:0 1.5cqw;font:900 italic 1.78cqw Arial}
 #goalBy{min-width:8.8cqw}
@@ -97,7 +97,7 @@ svg{fill:currentColor;display:block;width:1.38em;height:1.38em}
  #rail{height:24px}#progress:after{width:10px;height:10px}
  #stage:not(:fullscreen) :is(#map,#focus,#goal){bottom:4.5%}
  #focus{transform:scale(1.32);transform-origin:bottom left}
- #goal{transform:translateX(-50%) scale(1.35)}
+ #goal{transform-origin:bottom left;transform:scale(1.25)}
  #score{transform:scale(1.42)}#detail{top:calc(5% + 4.77cqw)}
  #station{font-size:2.35cqw}#station small{font-size:1.42cqw}
 }

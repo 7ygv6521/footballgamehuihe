@@ -68,3 +68,17 @@
 
  - 03 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/45332388016788cb4fa633fea9c6e21c564f7d78) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/166ac7c8a9baf3d070e4df644ed3355d6de4e3f6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52319059485)
  - 04 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/cd141c711301882e5c206be4d5c09861ce80e0ef) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d2c92d0defc60346574fc7c7d03fd0edb8f9ee1c/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52319766025)
+
+## 第 5 轮
+
+围抢中看不出球权归属，进球后近景拍不到跟进的队友。
+
+只给实际持球者显示随队色变化的标记。依据可见队友选择庆祝角度。初版发现原网页会叠加箭头，补修清除旧标记，加入带界面的复核，抬高远侧镜位，错开队友抬手。
+
+两版都审看三场。5171 第366.7秒白2带球，367.2秒已是红8。5178 第389秒两人贴身可分辨，5113 第337秒可见白队同伴跟跑，手势有别。贴身瞬间脚可能挡球。
+
+复看后发现 第389秒拦截字幕被接球覆盖，地图压在球员上，失球后的后卫像在集体待机。
+
+ - 04 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/cd141c711301882e5c206be4d5c09861ce80e0ef) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d2c92d0defc60346574fc7c7d03fd0edb8f9ee1c/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52319766025)
+ - 05 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/71ef04dc4e067fbc0132256e330b952909c3be68) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/f0981b9a34a9e2df8bc7c407c827a20be3db8f00/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52320593639)
+ - 05b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/20d252ea8509c9f6fb5f0bfa8c752b02131e430e) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/943695070633b89dc2f571a64486b0060e5af063/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52321138776)

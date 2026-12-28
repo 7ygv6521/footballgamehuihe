@@ -361,6 +361,16 @@ function mount(clip){
    badges[1].classList.toggle('red',g.red)
   }else{
    mini(f);
+   // Fade the field diagram when a runner or ball occupies its screen area.
+   const point=V(), crowded=viewport.matches('.show,.paused,:has(#tools:focus-within)');
+   const overlap=(x,y,z)=>{
+    point.set(x,y,z).project(rig.cam);
+    if(point.z>1)return 0;
+    return smooth((.234-Math.abs(point.x))/.085)*smooth((.30-Math.abs(point.y+(crowded?.55:.73)))/.11)
+   };
+   let shade=0;
+   for(const p of Object.values(f.p))shade=Math.max(shade,overlap(p.x,1,p.z));
+   $('map').style.opacity=String(.84-.49*shade-.32*overlap(...f.ball));
    if(q){
     put('number',String(index%100).padStart(2,'0'));
     put('name',clip.names[index]??'');

@@ -19,7 +19,7 @@ let info=await page.evaluate(()=>{
 console.log('SCREEN',n,JSON.stringify(info));
 const end=Math.ceil(info.duration);
 for(let k=0;k<=end;k+=100){
- if(process.env.PART && Math.floor(k/200)!==Number(process.env.PART))continue;
+ if(process.env.PART && Math.floor(k/100)!==Number(process.env.PART))continue;
  const grid=await page.evaluate(({k,end})=>{
  const l=liveTest,r=l.renderer,el=r.domElement;
  const c=document.createElement('canvas'),g=c.getContext('2d');
