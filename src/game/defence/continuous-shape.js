@@ -47,7 +47,7 @@ export function readShape(e,teams,point,memory={}){
   const priorTask=activeMemory?.jobs?.[id(p)]||activeMemory?.motion?.[id(p)];
   const valid=priorTask&&distance(priorTask.at,from)<1.25;
   const urgent=task==='close'||task==='screen'||!loose&&distance(dest,goal)<18&&gap<9;
-  const sameJob=valid&&samePhase&&!urgent&&priorTask.task===task&&priorTask.mark===mark;
+  const sameJob=valid&&priorTask.target&&samePhase&&!urgent&&priorTask.task===task&&priorTask.mark===mark;
   const reaction=.045+Math.min(.19,gap*.004)+(p.num%4)*.016;
   const retain=sameJob&&priorTask.until>now&&distance(priorTask.target,from)>.6;
   if(retain)to=priorTask.target;
@@ -126,7 +126,8 @@ export function readShape(e,teams,point,memory={}){
        safety=false;put(p,'insure',safetyPoint,.79);continue
      }
     }
-    if(momentum&&distance(before.target,start)>4){
+    // A former ball actor has momentum without a continuing assignment.
+    if(momentum&&before.target&&distance(before.target,start)>4){
      put(p,'continue',mix(before.target,line,.16),.65);
     }else{
      const target=mix(from,line,gap>19?.30:.50);
