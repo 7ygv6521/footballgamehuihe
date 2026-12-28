@@ -141,6 +141,25 @@ export function compile(record){
    f.p[n]={x,z,hold,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),backstep:n===keeper?smooth((pt(7)[0]-pt(-7)[0]+.025)/.175):0,celebrationTime:max(0,t-goalTime)}
   }
  }
+ // Angular easing uses only the recorded presentation poses, never the AI.
+ // A segment cut must not bleed into the approach to a kick-off.
+ for(const n of ids){
+  const cut=Math.round(restartTime*hz),source=frames.map(f=>f.p[n]);
+  const rot=source.map(p=>p.yaw),gaze=source.map(p=>p.look);
+  for(let j=0;j<=endTick;j++){
+   const lo=j<cut?0:cut,hi=j<cut?cut-1:endTick;
+   const p=source[j],at=i=>clamp(j+i,lo,hi);
+   let y=0,g=0;
+   for(let i=-9;i<=9;i++){
+    const w=(10-abs(i))*.01;
+    y+=w*rot[at(i)];g+=w*gaze[at(i)]
+   }
+   p.yaw=y;p.look=g;
+   const running=clamp(p.speed/5);
+   p.bank=n%100===1?0:running*clamp((rot[at(9)]-rot[at(-7)])*.78,-1,1);
+   p.brake=n%100===1?0:clamp((source[at(-6)].speed-source[at(11)].speed)/5.5,-1,1)
+  }
+ }
  // Lock each stance to its own pitch-space contact. Resolve it once on the
  // sampled track, independent of playback speed, seeks and camera order.
  const cut=Math.round(restartTime*hz);
@@ -201,7 +220,7 @@ export function compile(record){
   const d=prev&&!prev.carry?.47:.615;
   return lerp(boot(a,mix(d,.615,smooth((t-p.st)/.25))),dr,a.dribble)
  }
- const channels=['x','z','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','saveZ','saveY','backstep'];
+ const channels=['x','z','bank','brake','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','saveZ','saveY','backstep'];
  function sample(t){
   t=clamp(t,0,stop);const q=t*hz,j=Math.floor(q),a=frames[j],b=frames[min(j+1,endTick)],p={};
   const u=b.t===restartTime?0:q-j;
