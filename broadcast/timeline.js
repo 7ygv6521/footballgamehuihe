@@ -67,7 +67,12 @@ export function* prepare(record){
    // The turning point is part of the distance, even if the ball comes back
    // to the shooter. A lost header cannot leave at the pace of a full strike.
    const travel=arc(route).length+(header?delta(from,route[0])+wind*8.5+2:0);
-   span=max(span,wind+(travel+1.0)/(result==='duel'?13.5:23.5))
+   span=max(span,wind+(travel+1.0)/(result==='duel'?13.5:23.5));
+   if(result==='parried'){
+    const k=paths[keeper];
+    const bound=max(...[k.at(0),k.at(.5),k.at(1)].map(p=>delta(from,p)+delta(to,p)));
+    span=max(span,wind+(bound+5.2)/21)
+   }
   }
   const st=clock,hit=clock+wind,end=clock+span;
   const part={air,header,meet,a,st,hit,end,paths,carry,shoot,reset,span,longest};
@@ -196,7 +201,7 @@ export function* prepare(record){
    const dribble=p.carry&&p.a.actor===n?smooth((t-p.runStart)/.29)*smooth((p.runEnd-t)/.33):0;
    const hold=caught&&n===keeper?smooth((t-goalTime+.32)/.27):0;
    const saveZ=.526-.17*smooth((t-goalTime)/.34),saveY=.938+.16*smooth((t-goalTime)/.51);
-   f.p[n]={x,z,hold,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),backstep:n===keeper?smooth((pt(7)[0]-pt(-7)[0]+.025)/.175):0,celebrationTime:max(0,t-goalTime)}
+   f.p[n]={x,z,hold,punch:0,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),backstep:n===keeper?smooth((pt(7)[0]-pt(-7)[0]+.025)/.175):0,celebrationTime:max(0,t-goalTime)}
   }
  }
  // Angular easing uses only the recorded presentation poses, never the AI.
@@ -268,7 +273,48 @@ export function* prepare(record){
   if(p.shoot&&!goal&&!caught){
    // Re-anchor once at the boot. Retain all later sampled deflections.
    const points=p.curve.map(q=>[q[0],max(.112,q[2]),q[1]]);
-   const route=arc([start,...points.slice(1,-1),end]);
+   if(result==='parried'){
+    // Deflect at the actual keeper pose instead of bending past a stationary keeper.
+    // Preserve the engine's touch, second-ball destination and possession outcome.
+    const contact=u=>held(actor(keeper,mix(p.hit,p.end,u)));
+    const segment=(a,b)=>hypot(...a.map((v,j)=>v-b[j]));
+    let cut=.64;
+    for(let j=0;j<6;j++){
+     const g=contact(cut),inbound=segment(start,g)/21,rebound=segment(g,end)/12;
+     cut=clamp(inbound/max(.01,inbound+rebound),.12,.92)
+    }
+    const g=contact(cut);
+    p.parry=mix(p.hit,p.end,cut);
+    for(const f of frames){
+     const dt=f.t-p.parry,arm=f.p[keeper];
+     arm.punch=smooth((dt+.27)/.21)*smooth((.23-dt)/.18)
+    }
+    p.flight=u=>{
+     const incoming=u<=cut,s=incoming?u/cut:(u-cut)/(1-cut);
+     const v=incoming?lerp(start,g,s):lerp(g,end,s+.16*s*(1-s));
+     v[1]+=(incoming?.19:.32)*sin(PI*s);
+     return v
+    };
+    continue
+   }
+   // Preserve which side of the goal the ball exited. Give a ball skimming
+   // the upright its physical radius and continue the flight outside the frame.
+   if(result==='out'&&end[0]>104.85&&abs(end[2]-34)>3.5&&end[1]<2.6){
+    const side=Math.sign(end[2]-34),margin=3.66+.064+.112+.036;
+    for(const q of [...points,end]){
+     const w=smooth((q[0]-103.1)/1.72);
+     q[2]=34+side*mix(side*(q[2]-34),max(margin,side*(q[2]-34)),w)
+    }
+   }
+   const path=[start,...points.slice(1,-1),end];
+   // Early samples can still be at the shooter's centre. Do not wind back
+   // from the striking foot to that spot before the ball accelerates.
+   if(!p.air&&path.length>2){
+    const vx=sin(p.strike.yaw),vz=cos(p.strike.yaw);
+    while(path.length>2&&hypot(path[1][0]-start[0],path[1][2]-start[2])<1.05&&
+     (path[1][0]-start[0])*vx+(path[1][2]-start[2])*vz<0)path.splice(1,1)
+   }
+   const route=arc(path);
    const bounce=result==='blocked'||result==='parried';
    p.flight=u=>route.at(u+(bounce?.27:.12)*u*(1-u));
    continue
@@ -308,7 +354,7 @@ export function* prepare(record){
   const d=prev&&!prev.carry?.47:.615;
   return lerp(boot(a,mix(d,.615,smooth((t-p.st)/.25))),dr,smooth((t-p.runStart)/.29)*smooth((p.runEnd-t)/.33))
  }
- const channels=['x','z','bank','brake','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','saveZ','saveY','backstep'];
+ const channels=['x','z','bank','brake','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','punch','saveZ','saveY','backstep'];
  function sample(t){
   t=clamp(t,0,stop);const q=tick(t),j=Math.floor(q),a=frames[j],b=frames[min(j+1,endTick)],p={};
   const u=b.t===restartTime?0:q-j;
@@ -341,7 +387,7 @@ export function* prepare(record){
   const c=chapters.find(c=>time<c.end)||chapters.at(-1);
   return {...sample(c.from+(clamp(time,c.start,c.end)-c.start)*c.rate),index:c.index,chapter:c,clock:time}
  }
- const clip={aerial:attack.air,header:attack.header,result,caught,scoring,chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
+ const clip={parry:attack.parry,aerial:attack.air,header:attack.header,result,caught,scoring,chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
  return clip
 }
 
