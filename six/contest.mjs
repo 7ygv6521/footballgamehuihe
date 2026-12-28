@@ -173,7 +173,10 @@ export function liveStep(w){
  }else roll(b);
  if(w.outside&&w.outside(w,ox,oz,oy))return;
  if(w.own){
-  if(gap(w.own,b)>1.63){
+  const lead=gap(w.own,b),age=w.t-(w.own.lastContact??w.t);
+  const beyond=lead>.78&&age>.46&&len(b.vx,b.vz)<1.5;
+  const challenged=lead>.8&&age>.25&&w.teams[1-w.own.s].some(q=>!q.out&&gap(q,b)<.68);
+  if(lead>1.63||beyond||challenged){
    note(w,'loose',w.own);lose(w,w.own)
   }else challenge(w,w.own)
  }else if(!w.keeperTouch||!w.keeperTouch(w))freeContact(w);

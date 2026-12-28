@@ -23,7 +23,7 @@ export function nearest(w,s,b,fieldOnly=false){
 export function gain(w,p){
  if(gap(p,w.ball)>.8)throw Error('control beyond reach');
  w.own=p;w.last=p;w.flight=null;p.since=w.t;p.next=w.t+.045+w.rand()*.045;
- p.touch=w.t+.08;p.pending=null;p.idea=null;w.claimUntil=w.t+.12;
+ p.lastContact=w.t;p.touch=w.t+.08;p.pending=null;p.idea=null;w.claimUntil=w.t+.12;
  const b=w.ball;b.vx=p.vx*.56;b.vz=p.vz*.56;b.vy=0;
  note(w,'trap',p)
 }
@@ -151,7 +151,7 @@ export function control(w,p){
  if(p.pending){
    p.faceUntil=w.t+.1;p.face=Math.atan2(a.x-p.x,a.z-p.z);
    if(r<.77&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
-    b.vx*=.22;b.vz*=.22;note(w,'cushion',p)
+    b.vx*=.22;b.vz*=.22;p.lastContact=w.t;note(w,'cushion',p)
    }
    // Set the support foot behind the moving ball. If the runner
    // overruns it, brake, turn and step back into range before striking.
@@ -171,7 +171,7 @@ export function control(w,p){
    }else if(w.t>p.pending.at+.32&&!aligned){p.pending=null;p.next=w.t;p.idea=null}
  }else if(a){
    const v=a.pace||4;
-   if(r>.9)target(p,b.x+b.vx*.58,b.z+b.vz*.58,8.9,'pursue');
+   if(r>=.76)target(p,b.x+b.vx*.58,b.z+b.vz*.58,8.9,'pursue');
    else target(p,a.x,a.z,v,'drive');
    if(r<.76&&w.t>=p.touch&&b.y<.35){
     const speed=len(p.vx,p.vz),dt=.195+.018*speed;
@@ -180,7 +180,7 @@ export function control(w,p){
     const x=p.x+(p.vx*.78+ux*pace*.22)*dt+ux*lead;
     const z=p.z+(p.vz*.78+uz*pace*.22)*dt+uz*lead;
     const drive=clamp(gap(b,{x,z})/dt+.23,0,9);
-    strike(b,x,z,drive);p.touch=w.t+dt;
+    strike(b,x,z,drive);p.lastContact=w.t;p.touch=w.t+dt;
     note(w,'drive',p)
    }
  }else target(p,b.x,b.z,3,'receive')

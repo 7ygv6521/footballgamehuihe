@@ -1,4 +1,4 @@
-name: Six / lineE
+name: Six / looseF
 on:
   push:
     branches: ['demo/v6-realtime']
@@ -26,4 +26,4 @@ jobs:
       env:
         OFFSET: ${{ matrix.group }}
         SIZE: '4'
-        SUITE: 'lineE'
+        SUITE: 'looseF'
