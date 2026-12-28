@@ -106,6 +106,34 @@ for(const [i,a] of events.entries()){
  if(a.change?.moves)add('shift',a.change.moves);
  if(a.probes)for(const [k,n] of Object.entries(a.probes))if(Number.isFinite(n))add('probe_'+k,n)
 }
+// Player-seconds, not action counts: long and short passes contribute
+// in proportion to live time. Exclude restarts, the ball carrier and keepers.
+if(enabled){
+ for(const a of events){
+  if(a.restart||a.reset||a.stoppage||!['pass','carry'].includes(a.type))continue;
+  const ids=Object.keys(a.previous).map(Number).filter(id=>id%100!==1);
+  const attack=ids.filter(id=>same(id,a.actor)),defend=ids.filter(id=>!same(id,a.actor));
+  const dx=a.side?-1:1,goal=a.side?0:105;
+  for(let j=0;j<24;j+=3){
+   const points=a.samples[j].players,dt=a.duration/8;
+   const x=points[a.actor];
+   for(const id of attack){
+    if(id===a.actor||id===a.next)continue;
+    const p=points[id];
+    if(Math.abs(p[0]-goal)>16.5||Math.abs(p[1]-34)>20.16)continue;
+    add('boxSeconds',dt);
+    if(!defend.some(n=>d(points[n],p)<3))add('openBox',dt);
+   }
+   if(a.type==='carry'&&dx*(x[0]-52.5)>0){
+    add('advanced',dt);
+    if(!defend.some(n=>d(points[n],x)<4.5))add('freeCarry',dt);
+    const edges=attack.filter(n=>n!==a.actor&&Math.min(points[n][1],68-points[n][1])<68*2/13);
+    if(edges.some(n=>dx*(points[n][0]-x[0])>=-14&&d(points[n],x)<=35))add('widthInReach',dt)
+   }
+  }
+ }
+ for(const k of ['openBox','boxSeconds','advanced','freeCarry','widthInReach'])q[k]=Math.round(100*(q[k]||0))/100;
+}
 if(seed===205||seed===101||seed===108){
  console.log('EXAMPLE',seed,JSON.stringify({order,touch,info:events.slice(0,3).map(a=>[a.type,a.outcome,a.active,a.change,a.roles?.slice(0,3)])}).slice(0,2300));
 }

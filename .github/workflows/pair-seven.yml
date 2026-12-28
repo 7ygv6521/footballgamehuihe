@@ -1,0 +1,56 @@
+name: Seven • defence baseline
+on:
+  push:
+    branches: ['demo/continuous-seven']
+    paths: ['.github/workflows/pair-seven.yml']
+permissions:
+  contents: read
+jobs:
+  simulation:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,2,3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v6
+        with:
+          ref: 883d0e4220e61e1d6315c17b71934dd9d7e1a4be
+          persist-credentials: false
+          path: previous
+          sparse-checkout: src/game
+      - name: Play four full games and audit
+        env:
+          PASS: 'defence baseline'
+          GROUP: ${{ matrix.group }}
+          LIVE: 'yes'
+          STAGE: live
+          EXPORT: '1'
+          CAPTURE_LIVE: '1'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rig" three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/rig/node_modules" node_modules
+          cp previous/src/game/defence/continuous-shape.js src/game/defence/continuous-shape.js
+          seq 0 3 | xargs -P 4 -n 1 node broadcast/live-trial.mjs
+          test $(ls match*.json | wc -l) = 4
+          node broadcast/live-skeleton.mjs match*.json
+      - uses: actions/upload-artifact@v4
+        if: matrix.group == 0
+        with:
+          name: full-match
+          path: match*.json
+          retention-days: 5
+          if-no-files-found: error
+# defence baseline
