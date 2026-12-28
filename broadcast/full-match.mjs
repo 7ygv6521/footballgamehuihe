@@ -87,6 +87,8 @@ const game = createGame({
   }
   e.elapsed=e.duration;game.updateEventMotion(e);
   a.ball=pt(state.ball);a.height=state.ballZ||0;a.end=pose();
+  a.pitch=e.pitchTrace;a.blockedBy=key(e.result.blocker||e.v444LongPassBlocker);
+  a.restart=info.restart?.kind||e.v434Preparation?.kind;
   a.lastOutcome=e.result?.outcome;
   a.lastTouch=e.rules?.lastTouch?.num!=null?key(e.rules.lastTouch):0;
   game.finishEvent();
