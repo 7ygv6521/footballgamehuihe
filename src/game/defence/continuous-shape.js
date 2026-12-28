@@ -151,6 +151,33 @@ export function readShape(e,teams,point,memory={}){
   const depth=t.kind==='FORWARD_RUN'||t.kind==='COUNTER';
   const cover=t.kind==='REST_DEFENCE'||t.kind==='MARK'||t.kind==='COVER';
   let to=t.target?metres(t.target):startPos;
+  if((t.kind==='SUPPORT'||t.kind==='SUPPORT_WIDE')&&distance(startPos,dest)<33){
+   const source=pass?dest:start,wide=t.kind==='SUPPORT_WIDE';
+   const lineScore=q=>{
+    const dx=q.x-source.x,dy=q.y-source.y,len=dx*dx+dy*dy;
+    if(len<5)return -15;
+    let score=0;
+    for(const rival of teams[side]){
+     const r=at(rival),u=clamp(((r.x-source.x)*dx+(r.y-source.y)*dy)/len,0,1);
+     if(u<.13)continue;
+     const gap=Math.hypot(r.x-source.x-u*dx,r.y-source.y-u*dy);
+     score-=Math.max(0,1.6-gap)*2.5;
+    }
+    for(const mate of teams[e.side])if(mate!==p)score-=Math.max(0,3-distance(q,at(mate)));
+    return score
+   };
+   let best=lineScore(to),offer=to;
+   if(best<-.4)for(const dy of [-2.4,2.4,0])for(const retreat of [0,2.1]){
+    const q=inside({x:to.x+sign*retreat,y:to.y+dy});
+    if(wide&&Math.min(q.y,68-q.y)>10.4)continue;
+    const score=lineScore(q)-distance(to,q)*.32;
+    if(score>best+.05){best=score;offer=q}
+   }
+   if(offer!==to){
+    const stats=e.pitchProbes??={};stats.uncover=(stats.uncover||0)+1;
+    to=offer
+   }
+  }
   if(t.markedPlayer&&origins.has(t.markedPlayer)){
    const own={x:105-goal.x,y:34};
    to=towards(origins.get(t.markedPlayer),own,3.5);

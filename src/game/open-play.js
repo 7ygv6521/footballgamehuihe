@@ -37,20 +37,53 @@ export function clearBodies(e,teams){
  }
  if(time>=e.duration&&touched.size)(e.pitchProbes??={}).clearance=touched.size
 }
-export function clearLane(e,teams,p,a,dx,dy,limit){
- // A body obstructing the intended line can shorten a run. A teammate
- // on the far side of the same square cannot.
- const m=Math.hypot(dx*X,dy*Y),ux=dx*X/m,uy=dy*Y/m;
+// Plan from the actual feet in pitch metres. A departing body blocks the
+// route only while the runner and that body occupy it at the same time.
+export function carryLane(e,teams,p,a,b,perf,seconds,memory){
+ const tx=(b.x-a.x)*X,ty=(b.y-a.y)*Y,dist=Math.hypot(tx,ty);
+ if(dist<.15)return null;
+ const rate=runRate(perf),start={x:a.x*X,y:a.y*Y};
+ const bodies=[];
  for(const q of teams.flat()){
-  if(p===q)continue;
-  const b=e.initialPositions.get(q),x=(b.x-a.x)*X,y=(b.y-a.y)*Y;
-  const along=x*ux+y*uy,cross=Math.abs(x*uy-y*ux);
-  if(along<=0||cross>=.86)continue;
-  limit=Math.min(limit,(along-Math.sqrt(.86**2-cross**2))/m)
+  if(q===p)continue;
+  const pt=e.initialPositions.get(q),x=pt.x*X,y=pt.y*Y;
+  if(Math.hypot(x-start.x,y-start.y)>seconds*rate+4)continue;
+  const prior=memory?.[q.side+'-'+q.num];
+  const k=prior&&Math.hypot(x-prior.at.x,y-prior.at.y)<1.25?Math.min(.23,2.3/Math.max(.01,prior.speed)):0;
+  bodies.push({x,y,vx:k?prior.vx:0,vy:k?prior.vy:0,until:k})
  }
- return Math.max(0,limit)
+ const edge=(x,v,max)=>v>0?(max-.15-x)/v:v<0?(.15-x)/v:Infinity;
+ const desired=Math.atan2(ty,tx);
+ let best;
+ // Try glancing runs within the player's chosen direction. A dribble
+ // still invites the tackle. No opponent roll or execution result is read.
+ for(const turn of [0,.16,-.16,.32,-.32,.48,-.48]){
+  const ux=Math.cos(desired+turn),uy=Math.sin(desired+turn);
+  let length=Math.min(seconds*rate,edge(start.x,ux,105),edge(start.y,uy,68));
+  if(length<=0)continue;
+  for(const other of bodies){
+   const {x,y,vx,vy,until}=other;
+   const check=(lo,hi,ox,oy,wx,wy)=>{
+    hi=Math.min(hi,length/rate);if(hi<=lo)return;
+    const dx=ox-start.x,dy=oy-start.y,rx=wx-ux*rate,ry=wy-uy*rate;
+    const vv=rx*rx+ry*ry,proj=dx*rx+dy*ry,delta=proj*proj-vv*(dx*dx+dy*dy-.86*.86);
+    if(vv<.000001||delta<=0||proj+vv*lo>=0)return;
+    const t=Math.max(lo,(-proj-Math.sqrt(delta))/vv);
+    if(t<hi)length=Math.min(length,t*rate)
+   };
+   if(until)check(0,until,x,y,vx,vy);
+   check(until,seconds,x+vx*until,y+vy*until,0,0);
+  }
+  const adjust=e.result.moveIntent==='dribble'?1.18:.75;
+  const score=length*Math.cos(turn)-rate*seconds*Math.abs(turn)*adjust;
+  if(!best||score>best.score){
+   const point={x:a.x+length*ux/X,y:a.y+length*uy/Y};
+   best={point,score,turn,length,worldSpeed:rate*Math.hypot(ux/X,uy/Y)}
+  }
+  if(!turn&&length>=rate*seconds-.01)break
+ }
+ return best
 }
-
 // One shared clock. The event timeline already includes playback compression.
 // Work in metres per event-second until the renderer retimes the entire play.
 export const pitchDistance=(a,b)=>Math.hypot((b.x-a.x)*X,(b.y-a.y)*Y);

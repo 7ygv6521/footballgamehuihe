@@ -35,7 +35,7 @@ export function attackDeparture(p,target,snapshot,settings=TEAM_PLAN.attackProte
 }
 // This module confirms intentions from observable geometry, tendencies and coach settings.
 // It deliberately does not ask whether a particular player can complete a move this turn.
-export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activePress=false,ballHolderId=null,actionType=null,transition=false,actionPlan=null,shooting=false,wingAttack=false,delivery=null,chemistry=[3,3],teamCoaching,coachResponses={},focus=['balanced','balanced'],orders=['attack','attack'],previous=[],round=1,totalRounds=60,score=[0,0],draws={},config=DECISION_CONFIG}){
+export function assignTeamDuties({players,side,ball,continuousPitch=false,fixed=[],approach=null,activePress=false,ballHolderId=null,actionType=null,transition=false,actionPlan=null,shooting=false,wingAttack=false,delivery=null,chemistry=[3,3],teamCoaching,coachResponses={},focus=['balanced','balanced'],orders=['attack','attack'],previous=[],round=1,totalRounds=60,score=[0,0],draws={},config=DECISION_CONFIG}){
  players=players.map(p=>({...p,coachResponse:coachResponses[p.id]||coachResponse({settings:teamCoaching,side:p.side,order:orders[p.side],focus:focus[p.side],personal:p.preferences?.xObey||0,hasPersona:!!p.hasPersona,roll:draws['coach:'+p.id]??draws[p.id]??.5})}));
  const fixedSet=new Set(fixed),available=players.filter(p=>!fixedSet.has(p.id)&&!p.stunned&&positionCategory(p.role)!=='keeper'),dir=side===0?1:-1,goal=side===0?116.052631578947:0,defending=1-side,attackers=players.filter(p=>p.side===side),enemies=players.filter(p=>p.side!==side),depth=Math.abs(goal-ball.x),danger=shooting?1:clamp((35-depth)/25,0,1),ballU=side===0?ball.x:116.052631578947-ball.x,pressure=tacticalPressure(ball,enemies,side).count,line=enemies.map(p=>dir*p.x).sort((a,b)=>b-a),secondLastX=line[1]!=null?line[1]/dir:goal,urgent=lateTrailing({round,totalRounds,score},side,config),leadingLate=round/totalRounds>=config.lateFraction&&score[side]>score[1-side],crossing=wingAttack||wingCrossContext(ball,side,config),highDelivery=delivery&&['long-pass','chip','clearance'].includes(delivery.kind),context=shooting?'direct-chance':crossing?'wide-delivery':ballU<35?(pressure?'pressed-build-up':'build-up'):ballU<70?'progression':'front-attack';
  // A confirmed forward pass changes the attacking purpose, not the execution budget.
@@ -50,8 +50,15 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
  const level=s=>clamp(Math.round(chemistry[s]??3),1,5),pref=(p,k)=>effOf(p)[k]||0,onside=t=>dir*t.x<=Math.max(dir*ball.x,dir*secondLastX,dir*58.0263157894737)-1;
  const onsideDepth=Math.max(dir*ball.x,dir*secondLastX,dir*58.0263157894737)-1,onsideX=dir*(Math.floor((onsideDepth-PITCH_CW/2)/PITCH_CW)*PITCH_CW+PITCH_CW/2);
  const arrangements=attackingArrangements({players,coachResponses:Object.fromEntries(players.map(p=>[p.id,p.coachResponse])),justWonPossession:transition},players.find(p=>p.id===ballHolderId)||{side,x:ball.x,y:ball.y});
+ const liveWidth=continuousPitch&&actionType!=='preparation';
+ const reachX=p=>dir>0?Math.min(p.x,onsideX):Math.max(p.x,onsideX);
+ const wideX=p=>{
+  if(!liveWidth)return reachX(p);
+  const step=clamp(dir*(developmentAnchor.x-p.x)-4,-4,13);
+  return dir*Math.min(dir*onsideX,dir*p.x+step)
+ };
  const dutyTargetCache=new Map();
- const dutyTargets=(p,slot)=>{const ck=p.id+'|'+slot.id;const hit=dutyTargetCache.get(ck);if(hit)return hit;let res;if(slot.kind==='SUPPORT_WIDE')res=[bound({x:dir>0?Math.min(p.x,onsideX):Math.max(p.x,onsideX),y:isOuterWidth(p)?p.y:widthTargetY(slot.extra.widthFlank)})];else{const original=responsibilityTargets(p,slot,ball,regions.get(p.id),TEAM_PLAN.responsibility),styled=tacticalDutyTargets(p,slot,original,{attacking:p.side===side,ball}).map(t=>original.includes(t)?t:bound(t));const proposal=arrangements.find(q=>q.playerId===p.id);if(proposal&&p.side===side&&['SUPPORT','FORWARD_RUN'].includes(slot.kind)&&!slot.extra.crossingRun)styled.push(proposal.target);const ep=effOf(p),xw=Number(ep.xWidth)||0,xr=Number(ep.xRun)||0;if(p.side===side&&!slot.extra.crossingRun){if(slot.kind==='FORWARD_RUN'){if(xw<=-.8){const hy=(p.y<40.1818181818182)?31.25:49.11;styled.push(bound({x:p.x+dir*14,y:hy}),bound({x:p.x+dir*21,y:40.1818181818182}));}else if(xw>=.8){const fy=(p.hy??p.y)<40.1818181818182?4.46:75.9;styled.push(bound({x:p.x+dir*14,y:fy}),bound({x:p.x+dir*21,y:fy}));}}else if(slot.kind==='SUPPORT'){if(xr<=-.8)styled.push(bound({x:developmentAnchor.x-dir*7,y:clamp((p.y+developmentAnchor.y)*.5,13.4,66.9)}),bound({x:developmentAnchor.x,y:40.1818181818182}));if(xw>=1){const fy=(p.hy??p.y)<40.1818181818182?4.46:75.9;styled.push(bound({x:developmentAnchor.x+dir*7,y:fy}));}}}res=deploymentTargets(p,slot,styled,{attacking:p.side===side,onsideX});}dutyTargetCache.set(ck,res);return res;};
+ const dutyTargets=(p,slot)=>{const ck=p.id+'|'+slot.id;const hit=dutyTargetCache.get(ck);if(hit)return hit;let res;if(slot.kind==='SUPPORT_WIDE')res=[bound({x:wideX(p),y:isOuterWidth(p)&&(!liveWidth||widthFlank(p)===slot.extra.widthFlank)?p.y:widthTargetY(slot.extra.widthFlank)})];else{const original=responsibilityTargets(p,slot,ball,regions.get(p.id),TEAM_PLAN.responsibility),styled=tacticalDutyTargets(p,slot,original,{attacking:p.side===side,ball}).map(t=>original.includes(t)?t:bound(t));const proposal=arrangements.find(q=>q.playerId===p.id);if(proposal&&p.side===side&&['SUPPORT','FORWARD_RUN'].includes(slot.kind)&&!slot.extra.crossingRun)styled.push(proposal.target);const ep=effOf(p),xw=Number(ep.xWidth)||0,xr=Number(ep.xRun)||0;if(p.side===side&&!slot.extra.crossingRun){if(slot.kind==='FORWARD_RUN'){if(xw<=-.8){const hy=(p.y<40.1818181818182)?31.25:49.11;styled.push(bound({x:p.x+dir*14,y:hy}),bound({x:p.x+dir*21,y:40.1818181818182}));}else if(xw>=.8){const fy=(p.hy??p.y)<40.1818181818182?4.46:75.9;styled.push(bound({x:p.x+dir*14,y:fy}),bound({x:p.x+dir*21,y:fy}));}}else if(slot.kind==='SUPPORT'){if(xr<=-.8)styled.push(bound({x:developmentAnchor.x-dir*7,y:clamp((p.y+developmentAnchor.y)*.5,13.4,66.9)}),bound({x:developmentAnchor.x,y:40.1818181818182}));if(xw>=1){const fy=(p.hy??p.y)<40.1818181818182?4.46:75.9;styled.push(bound({x:developmentAnchor.x+dir*7,y:fy}));}}}res=deploymentTargets(p,slot,styled,{attacking:p.side===side,onsideX});}dutyTargetCache.set(ck,res);return res;};
  function demand(team,kind,purpose,priority,targets,extra={}){slots.push({id:'d'+slots.length,team,kind,purpose,priority,targets,extra});}
  const gridTargets=(dxs,dys,anchor=ball)=>dxs.flatMap(dx=>dys.map(dy=>bound({x:anchor.x+dir*dx,y:anchor.y+dy})));
  const attackProtection=attackProtectionSnapshot(players,side,ball),structure=TEAM_PLAN.structure;
@@ -97,7 +104,15 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
  if(developmentU<77.3684210526316)demand(side,'SUPPORT','between-lines',TEAM_PLAN.priority.connection,developmentTargets([7,14,21],[-15.1,-7.55,7.55,15.1]),{connectionOutlet:true,supportAnchor:{...ball},preferredRole:'midfield'});
  if(developmentU<58.0263157894737)demand(side,'FORWARD_RUN','depth-outlet',TEAM_PLAN.priority.depth,developmentTargets(TEAM_PLAN.development.depthDistances,[-15.1,0,15.1]),{depthOutlet:true,supportAnchor:{...ball},preferredRole:'forward'});
  for(let i=0;i<(urgent?3:2);i++)demand(side,'FORWARD_RUN','forward-development',TEAM_PLAN.priority.run+(urgent?12:0)+(developmentU>66.3157894736842?5:0)-(leadingLate?8:0),developmentTargets(TEAM_PLAN.development.forwardDistances,level(side)<=2?[-15.1,-7.55,0,7.55,15.1]:i%2?[-15.1,-7.55]:[0,7.55,15.1]),{supportAnchor:{...ball},preferredRole:'forward'});
- const nearFlank=widthFlank(ball),outerOccupied=[0,1].map(flank=>attackers.some(p=>!p.keeper&&widthFlank(p)===flank&&isOuterWidth(p)));
+ const usefulWidth=p=>{
+  if(!liveWidth)return true;
+  if(p.stunned||p.id===ballHolderId)return false;
+  const back=dir*(developmentAnchor.x-p.x)*105/116.052631578947;
+  if(back>15||back< -29)return false;
+  if(enemies.some(q=>distance(p,q)<1.55))return false;
+  return true
+ };
+ const nearFlank=widthFlank(ball),outerOccupied=[0,1].map(flank=>attackers.some(p=>!p.keeper&&widthFlank(p)===flank&&isOuterWidth(p)&&usefulWidth(p)));
  if(!outerOccupied[nearFlank])demand(side,'SUPPORT_WIDE','width',TEAM_PLAN.priority.width+13,[bound({x:developmentAnchor.x+dir*PITCH_CW,y:widthTargetY(nearFlank)})],{supportAnchor:{...developmentAnchor},developmentAnchor:{...developmentAnchor},widthFlank:nearFlank});
  const farFlank=1-nearFlank;
  if(!outerOccupied[farFlank])demand(side,'SUPPORT_WIDE','weak-width',TEAM_PLAN.priority.width-TEAM_PLAN.development.weakWidthPriorityOffset+20,[bound({x:developmentAnchor.x+dir*PITCH_CW,y:widthTargetY(farFlank)})],{supportAnchor:{...developmentAnchor},preferredRole:'midfield',weakWidth:true,widthFlank:farFlank});
@@ -186,7 +201,7 @@ export function assignTeamDuties({players,side,ball,fixed=[],approach=null,activ
   else if(slot.kind==='SUPPORT')score+=(-xRun)*8+(role==='forward'&&xRun<=-1?14:0);
   else if(slot.kind==='REST_DEFENCE')score+=(-xRun)*7+(-xDef)*5;
   else if(slot.kind==='APPROACH')score+=xDef*9;
-  else if(slot.kind==='SUPPORT_WIDE')score+=xWidth*11+formationWidthRank(p,slot.extra.widthFlank)*4;
+  else if(slot.kind==='SUPPORT_WIDE')score+=xWidth*11+formationWidthRank(p,slot.extra.widthFlank)*4+(liveWidth?clamp(12-Math.abs(developmentAnchor.x-p.x)*.55,-11,10):0);
   if(p.side===side&&['FORWARD_RUN','SUPPORT'].includes(slot.kind)&&Math.abs(xWidth)>.2){
    const centerDist=Math.abs(target.y-40.1818181818182);
    score+=xWidth*((centerDist-18)*.55);

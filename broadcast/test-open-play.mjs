@@ -1,6 +1,6 @@
 // Run with node broadcast/test-open-play.mjs
 import {PITCH} from '../src/game/config/pitch.default.js';
-import {compareApproach,pitchDistance,chaseSeconds,meetAt,advanceDefence} from '../src/game/open-play.js';
+import {carryLane,compareApproach,pitchDistance,chaseSeconds,meetAt,advanceDefence} from '../src/game/open-play.js';
 import {availableLength as length,readShape,planShape,shapeAt} from '../src/game/defence/continuous-shape.js';
 const from={x:0,y:0},perf={pitchRate:10};
 let tests=[];const check=(flag,label)=>{if(!flag)throw Error(label);tests.push(label)};
@@ -84,4 +84,13 @@ console.log('CHECK geometry',cl,over,under,tests);
  const high=breakAway(47),low=breakAway(33);
  check(pitchDistance(shapeAt(high,.39),shapeAt(low,.39))<.001,'two-leg receiver hides pass scatter until visible');
  check(pitchDistance(shapeAt(high,1),shapeAt(low,1))>1,'defender follows a visible cut');
+}
+
+{
+ const a={side:0,num:9,x:42,y:36},b={side:1,num:2,x:45,y:36},aim={x:50,y:37.3};
+ const e={initialPositions:new Map([[a,a],[b,b]]),result:{moveIntent:'advance'}};
+ const run=(teams,memory)=>carryLane(e,teams,a,a,aim,{pitchRate:10},.8,memory);
+ const open=run([[a],[]]),still=run([[a],[b]]),moving=run([[a],[b]],{'1-2':{vx:0,vy:-7,speed:7,at:{x:b.x*105/PITCH.width,y:b.y*68/PITCH.height}}});
+ check(Math.abs(open.length-8)<1e-6&&open.point.y>36.1,'off-axis carry from feet');
+ check(moving.length>still.length||Math.abs(moving.turn)<Math.abs(still.turn),'moving obstacle leaves the channel');
 }

@@ -51,7 +51,7 @@ import {createFormationPanel} from './formation/formation-panel.js';
 import {positionInstructionFor} from './formation/position-instructions.js';
 import {defensiveMoveValue} from './defence/coverage.js';
 import {carriedIntoOwnBox,boxCoverage,vacatesBoxThreat} from './defence/box-guard.js';
-import {compareApproach,clearBodies,clearLane,chaseSeconds,runRate,along,pitchDistance,meetAt,advanceDefence} from './open-play.js';
+import {compareApproach,clearBodies,carryLane,chaseSeconds,runRate,along,pitchDistance,meetAt,advanceDefence} from './open-play.js';
 import {runShape,fitShapeTiming,planShape,shapeAt,finishShape} from './defence/continuous-shape.js';
 import {createNetPlanner,sanitizeNetPresentation} from './defence/net-planner.js';
 import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction} from './reactions/flight-planner.js';
@@ -96,7 +96,7 @@ export function createGame(platform=globalThis,{recordFactory=platform.createRec
  const netPlanner=createNetPlanner({supportEnabled:true,continuousPitch:continuousPitch===true});
  const configuration=createDecisionConfiguration(),DECISION_CONFIG=configuration.config,applyDecisionTuning=configuration.apply;
  const roleDecisionFactor=(p,key,cfg=DECISION_CONFIG)=>baseRoleDecisionFactor({...p,coachResponse:v446Response(p)},key,cfg);
- const assignTeamDuties=options=>baseAssignTeamDuties({...options,config:DECISION_CONFIG,teamCoaching:v446Coaching(),coachResponses:v446Responses(),focus:state.focusLane});
+ const assignTeamDuties=options=>baseAssignTeamDuties({...options,continuousPitch,config:DECISION_CONFIG,teamCoaching:v446Coaching(),coachResponses:v446Responses(),focus:state.focusLane});
  const {document,window,innerWidth,innerHeight,addEventListener,Image,Audio,Worker,requestAnimationFrame,performance,crypto,Math,location,fetch,setTimeout,clearTimeout}=platform;
  let continuousFlow=null,suspended=false,resuming=false;
 
@@ -874,23 +874,16 @@ function planSimultaneousMovementStage0(event,responses){
   const p=intent.player;if(moved.has(p))continue;
   if(continuousPitch&&event.type==='carry'&&p===event.actor&&['advance','dribble'].includes(event.result.moveIntent)&&!event.decision?.wholeFlowTerminal){
    const a=event.initialPositions.get(p),b=event.result.requestedTarget||intent.target,perf=v45Performance(event,p,'carry');
-   const u=cellOf(a),v=cellOf(b),x=(v.col-u.col)*CELL_X,y=(v.row-u.row)*CELL_Y,l=Math.hypot(x,y);
-   if(l>.1){
-    const dx=x/l,dy=y/l,at=s=>({x:a.x+dx*s,y:a.y+dy*s});
-    const edge=(x,v,w)=>v>0?(w-.12-x)/v:v<0?(.12-x)/v:Infinity;
-    // Look up sooner under pressure. In open space the same intent can
-    // continue until another defender actually becomes reachable.
-    const seconds=clamp(.55+(p.control||5)*.018+Math.min(.38,nearestEnemyDistance(p.side,a)/44),.61,1.10);
-    perf.playbackSpeed=along(perf,a,at(1));
-     let len=Math.min(seconds*perf.playbackSpeed,edge(a.x,dx,FIELD_L),edge(a.y,dy,FIELD_W));
-    if(len>.35){
-     len=clearLane(event,teams,p,a,dx,dy,len);
-     if(len>.8){
-      const point=at(len),steps=Math.max(1,cellDistance(u,cellOf(point))),path=Array.from({length:steps+1},(_,i)=>at(len*i/steps));
-      const probe=event.pitchProbes??={};probe.metric=1;
-      assign(p,intent.kind,{...cellOf(point),point,path,steps,advanceTime:seconds});continue;
-     }
-    }
+   const seconds=clamp(.55+(p.control||5)*.018+Math.min(.38,nearestEnemyDistance(p.side,a)/44),.61,1.10);
+   const lane=carryLane(event,teams,p,a,b,perf,seconds,state.netMemory?.flow?.motion);
+   if(lane){
+    const probe=event.pitchProbes??={};probe.metric=1;
+    if(lane.turn)probe.cutAround=1;
+    const point=lane.length>.3?lane.point:{...a};
+    const steps=lane.length>.3?Math.max(1,Math.ceil(lane.length/4)):0;
+    const path=steps?Array.from({length:steps+1},(_,i)=>({x:a.x+(point.x-a.x)*i/steps,y:a.y+(point.y-a.y)*i/steps})):[a];
+    perf.playbackSpeed=lane.worldSpeed;
+    assign(p,intent.kind,{...cellOf(point),point,path,steps,advanceTime:seconds});continue
    }
   }
   const adjacent=cellDistance(cellOf(playerPoint(p)),cellOf(intent.target))===1;
