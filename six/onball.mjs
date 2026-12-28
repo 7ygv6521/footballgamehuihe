@@ -50,9 +50,9 @@ function value(w,p){
    room=Math.min(room,h+(1-t)*.45)
   }
   const merit=1.8+Math.min(4.8,room)*1.08+Math.cos(turn)*3.6-3.4*Math.max(0,2.1-room)
-      +.58*p.pref.xBall-.45*carryTime-1.35*Math.max(0,3-pressure)+(deep&&!inBox?-3:0)
+      +1.05+.45*p.pref.xBall-.57*carryTime-1.35*Math.max(0,3-pressure)+(deep&&!inBox?-3:0)
       +.16*(p.dribble-5)+(p.i===0?-14:0);
-  offer('carry',x,z,merit,{pace:clamp(4.2+.43*room+.1*p.carry,4,7.7)})
+  offer('carry',x,z,merit,{pace:clamp((D<63?2.65:3.8)+.43*room+.1*p.carry,3,7.7)})
  }
  if(deep&&!inBox&&pressure>3)offer('hold',p.x-d*1.8,p.z+(34-p.z)*.08,9-carryTime*.5,{pace:1.25});
  for(const q of w.teams[p.s]){
@@ -79,9 +79,10 @@ function value(w,p){
    const loft=(cross&&length>13)||(length>23&&block>.18);
    const score=1.81+clamp(progress,-15,23)*.21+.38*Math.min(space,8)
       -Math.max(0,length-15)*.23-(loft?3.7:9)*block
-      +.88*Math.max(0,3.2-pressure)-.37*p.pref.xBall+.48*Math.min(4,carryTime)+.58*Math.max(0,2.7-pressure)
+      -Math.max(0,3.9-space)*1.45
+      +.69*Math.max(0,3.2-pressure)-.37*p.pref.xBall+.48*Math.min(4,carryTime)+.58*Math.max(0,2.7-pressure)
       +(cross?5.1:slot&&left<u?2.6:0)+(p.i===0?7:0)+(p.prev===q.id&&carryTime<1.4?-2.8:0)
-      +.07*p.pref.xRisk*progress+.038*p.pref.xWidth*(left-u)+.37*w.rand();
+      +.038*p.pref.xRisk*progress+.038*p.pref.xWidth*(left-u)+.37*w.rand();
    offer('pass',x,z,score,{to:q.id,loft,cross})
  }
  if(range<27&&g>.3){
@@ -126,7 +127,7 @@ export function control(w,p){
     const fire=['shot','pass','clear'].includes(chosen.type);
     if(fire){
      const scan=chosen.type==='pass'&&nearest(w,1-p.s,p)[1]>5.5&&aShort(w,p,chosen)?.21:0;
-     const delay=.17+scan+.03*(10-p.control)+.036*Math.abs(wrap(Math.atan2(chosen.x-p.x,chosen.z-p.z)-p.yaw));
+     const delay=.21+scan+.03*(10-p.control)+.036*Math.abs(wrap(Math.atan2(chosen.x-p.x,chosen.z-p.z)-p.yaw));
      p.pending={...chosen,at:p.pending?.type===chosen.type?w.t+Math.max(.03,p.pending.at-w.t):w.t+delay};
     }else p.pending=null;
    }

@@ -22,7 +22,14 @@ export function read(w,p,interval){
 }
 export function go(p,q,v,job){
  // Ignore tiny fluctuations in a continuing assignment, not a genuine break.
- if(p.job===job&&len(p.tx-q.x,p.tz-q.z)<.52)return;
+ const calm=job==='cover'||job==='outlet'||job==='protect'||job==='support'||job==='width'||job==='break'||job==='screen';
+ if(p.job===job&&len(p.tx-q.x,p.tz-q.z)<(calm?1.12:.52))return;
+ if(calm){
+   const h=gap(p,q),urgent=v>7.8&&(job!=='cover'||h>15);
+   if(!urgent)v=Math.min(v,.86+.16*h);
+   else if(job==='cover'||job==='screen')v=Math.min(v,2.6+.25*h);
+   if(h<1&&!urgent){target(p,p.x,p.z,0,job);return}
+ }
  target(p,q.x,q.z,v,job);
 }
 function originSpeed(w,s){return w.own?.s===s?w.own.vx*dir(w,s):0}
@@ -51,7 +58,7 @@ export function support(w,s){
    task=['near-post','far-post','cutback'][rank];pace=8.7;
   }else if(p.back){
    const over=p.wide&&sign===side&&x>47&&x<88&&gap(p,b)<30&&Math.abs(b.z-34)<21;
-   tx=over?x+9:clamp(x-21+(p.wide?7:0),13,p.wide?75:65);
+   tx=over?x+9:clamp(depth(w,s,w.center?.x??b.x)-21+(p.wide?7:0),13,p.wide?75:65);
    tz=over?34+sign*29:34+p.lane*22+(b.z-34)*.19;
    task=over?'overlap':'protect';pace=over?8:gap(p,b)>37?6:4.4;
   }else if(p.front){
@@ -63,7 +70,7 @@ export function support(w,s){
    if(p.wide&&side===sign&&Math.abs(b.z-34)>19&&x>59)tz=34+sign*12;
    task=p.wide?'width':'break';pace=run||x>60?8.45:6.4
   }else{
-   tx=clamp(x-9+13*(p.band-.42)+p.pref.xRun*2+((p.i%2)&&x>43?9:0),14,87);
+   tx=clamp(depth(w,s,w.center?.x??b.x)-9+13*(p.band-.42)+p.pref.xRun*2+((p.i%2)&&x>43?9:0),14,87);
    tz=34+p.lane*(p.wide?23:15)+(b.z-34)*.32;
    if(x>69&&!p.wide&&p.band>=.5)tx=Math.max(tx,x-1);
    if(sign===side&&near&&Math.abs(b.z-34)>21)tz=34+side*16;

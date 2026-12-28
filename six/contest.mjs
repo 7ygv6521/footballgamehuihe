@@ -23,7 +23,14 @@ export function compete(w){
  if(w.t<w.raceAt)return;
  w.raceAt=w.t+.105;
  const b=w.ball,f=w.flight,old=w.race||[],out=w.race=[];
- const track=forecast(w),last=track.at(-1)||b;
+ const track=forecast(w);
+ // When a receiver can arrive, do not chase a hypothetical ball 30 m beyond their feet.
+ const intended=w.by[f?.to];
+ if(intended&&!intended.out){
+   const n=track.findIndex(a=>arrival(intended,a)<a.t+.12);
+   if(n>=0)track.length=n+1
+ }
+ const last=track.at(-1)||b;
  for(const s of [0,1]){
   let best=Infinity,first=null;
   for(const p of w.teams[s]){
@@ -42,6 +49,7 @@ export function compete(w){
   for(const p of w.teams[s]){
    if(!p.i||p.out||p.lock>w.t||!p.pursuit)continue;
    const rec=p.id===f?.to;
+   if(f&&intended&&p.s!==f.s&&p.cost>(last.t||0)+.7&&gap(p,b)>3.2)continue;
    if(first===p||rec||gap(b,p)<5&&p.cost<best+.49){
     const a=p.pursuit;
     // Aim slightly past the contact so the receiver need not plant on a spot.
@@ -144,6 +152,8 @@ export function freeContact(w){
 export function liveStep(w){
  const p=w.own;
  if(p&&p.lock<=w.t&&!(p.hands>w.t))control(w,p);
+ const center=w.center||={x:w.ball.x,z:w.ball.z};
+ center.x+=DT*.62*(w.ball.x-center.x);center.z+=DT*.62*(w.ball.z-center.z);
  const side=w.own?.s??w.flight?.s??w.last?.s;
  if(side!=null){support(w,side);defend(w,1-side)}
  if(!w.own)compete(w);

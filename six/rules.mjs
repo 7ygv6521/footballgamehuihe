@@ -165,7 +165,7 @@ export function setup(w,r){
  }
  pick.yaw=Math.atan2(d,0);
  w.last=pick;w.own=null;w.phase='set';w.resume={...r,pick,at:w.t+.8};w.flight=null;
- w.cut=w.t;note(w,'setup',pick,{kind})
+ w.center={x,z};w.cut=w.t;note(w,'setup',pick,{kind})
 }
 function restart(w){
  const a=w.resume,p=a.pick,{kind,s}=a,d=dir(w,s),b=w.ball;

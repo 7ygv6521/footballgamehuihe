@@ -38,7 +38,8 @@ export function defend(w,s){
    const c=gap(p,screen)-(p.job==='screen'?3:0)+(p.front?4:0);
    if(c<low){low=c;cover=p}
  }
- const line=clamp(X-16,6,51);
+ const pivot=depth(w,s,w.center?.x??b.x);
+ const line=clamp(Math.min(pivot,X+4)-16,6,51);
  for(const p of players){
   if(p.next>w.t)continue;
   const q=mark.get(p),r=gap(p,b),close=p===lead||q&&gap(p,q)<7;
@@ -46,18 +47,18 @@ export function defend(w,s){
   p.watch=q?.id||0;
   if(p===lead){
     const step=clamp(gap(seen,goal),.1,100);
-    const buffer=r<3?.4:Math.min(2.5,r*.112);
-    const v=r<1.5?5.7:8.8;
+    const buffer=X>44&&r>1.5?Math.min(4.3,1.65+.105*r):r<3?.4:Math.min(2.5,r*.112);
+    const v=X>67&&r>3?3.7:r<1.5?5.7:X>42?6.25:8.8;
     go(p,{x:seen.x+(goal.x-seen.x)*buffer/step,z:seen.z+(34-seen.z)*buffer/step},v,'press')
   }else if(q){
     const g=Math.max(.2,gap(q,goal)),offset=g<19?1.5:g<32?2.15:3.4;
     const x=q.x+(goal.x-q.x)/g*offset+q.vx*.19;
     const zz=q.z+(34-q.z)/g*offset+q.vz*.22;
-    go(p,{x,z:zz},8.55,'mark')
+    go(p,{x,z:zz},g<26?8.55:Math.min(7.4,1.6+gap(p,q)*.38),'mark')
   }else if(p===cover)go(p,screen,8.1,'screen');
   else{
     const rest=p.front&&X>19;
-    const tx=rest?clamp(X+8+p.pref.xRun*1.5,40,79):p.back?line+(p.wide?1.9:0):clamp(X-3+5*p.band,10,66);
+    const tx=rest?clamp(pivot+8+p.pref.xRun*1.5,40,79):p.back?line+(p.wide?1.9:0):clamp(pivot-3+5*p.band,10,66);
     const tz=34+(p.lane||0)*(p.back?16:18)+(z-34)*(p.back?.32:.39);
     go(p,pos(w,s,tx,clamp(tz,5,63)),depth(w,s,p.x)>tx+3?8.5:5.6,rest?'outlet':'cover')
   }
