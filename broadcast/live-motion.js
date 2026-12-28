@@ -64,7 +64,9 @@ function routes(data){
   const first=a.previous[carrier]||incoming;
   let strike=pass||shot&&!miss;
   const gap=d(first,block||save?target:pos);
-  const delay=strike?header?max(.36,d(incoming,first)/15):pass?.31:.32:0;
+  const firstLook=prev?.look,ready=firstLook&&firstLook.id===carrier&&prev.next===carrier&&prev.outcome==='complete'&&!hard&&!a.restart;
+   const quick=ready&&firstLook.action===a.type&&!firstLook.pressure;
+   const delay=strike?header?max(.36,d(incoming,first)/15):pass?(quick?.155:ready?.24:.31):quick?.21:ready?.26:.32:0;
   const flight=strike?max(.34,(gap+1)/(shot?23:a.loft?17:15)):0;
   const second=block||save&&!a.caught;
   const tail=second?max(.36,(d(target,a.next&&a.end[a.next]||pos)+.6)/11):0;
@@ -438,7 +440,15 @@ function contacts(row,prev){
   else if(on(a.next)){
    const foe=a.next>100!==id>100;
    const late=pass&&a.pickup?.id===a.next&&a.pickup.time>a.impact+.04;
-   const trap=contact(a.next,stop,keeper(a.next)&&foe?'glove':'trap',aim(end,flat(release.point),home(a.next)),lift,.092);
+   let facing=aim(end,flat(release.point),home(a.next));
+   const read=a.look;
+   if(!foe&&read?.id===a.next&&!keeper(a.next)){
+    const exit=aim(end,read.target,home(a.next));
+    // Receive half-open. Under pressure keep the near shoulder to the ball.
+    const angle=wrap(exit-facing);
+    facing+=clamp(angle*(read.pressure?.29:.55),-1.49,1.49);
+   }
+   const trap=contact(a.next,stop,keeper(a.next)&&foe?'glove':'trap',facing,lift,.092);
    if(late){
     // A player chasing a pass after it has come down must finish the run.
     // Preserve the end of flight and the time spent chasing separately.
