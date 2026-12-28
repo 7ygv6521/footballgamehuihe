@@ -15,7 +15,7 @@ try{
  await page.goto(base+'?test=1');
  await page.waitForFunction(()=>window.lab!=null);
  const label=await page.evaluate(async()=>{
-  const nodes=[...document.querySelectorAll('#freeze span,#angles span')],str=nodes.map(n=>n.textContent).join('');
+  const nodes=[...document.querySelectorAll('#freeze span,#angles span,#live-link span')],str=nodes.filter(n=>!n.closest('#live-link')).map(n=>n.textContent).join('')+document.querySelector('#live-link span').textContent;
   await document.fonts.ready;
   const font='700 28px Match',canvas=document.createElement('canvas');
   const ctx=canvas.getContext('2d');ctx.font=font;
@@ -25,8 +25,8 @@ try{
   });
   return [str,nodes.every(node=>getComputedStyle(node).fontFamily.startsWith('Match')),document.fonts.check(font,str),new Set(forms).size]
  });
- assert.deepEqual(label,['定格射门高位侧面身后门后',true,true,10]);
- console.log('CHECK Chinese freeze and angle label fonts and all glyphs');
+ assert.deepEqual(label,['定格射门高位侧面身后门后看全场',true,true,13]);
+ console.log('CHECK Chinese frame controls, angles and full match navigation glyphs');
  const liveLink=await page.locator('#picker #live-link').evaluate(a=>[a.getAttribute('href'),a.target,a.relList.contains('noopener')]);
  assert.deepEqual(liveLink,['../arena-live/','_blank',true]);
  const count=await page.evaluate(()=>lab.count);
