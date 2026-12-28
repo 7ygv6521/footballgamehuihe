@@ -66,7 +66,11 @@ const game = createGame({
     Object.assign(a,{
       first: key(info.blocker||info.intercepter||info.winner), claimed:key(owner),
       receiver:key(info.receiver),mode:info.aerial?.mode,aerialCount:info.aerialAttempt?.participants?.length,reset:info.restart?.kind||rules?.verdict?.restart?.kind, stoppage:!!rules.verdict,
-      atRest:!!e.gridPickup,diag:e.type==='pass'&&info.outcome==='loose'?[
+      atRest:!!e.gridPickup,
+      leadShort:e.trace.receivingLead?.lead<e.trace.receivingLead?.plannedDistance-.01,
+      landingRuns:e.trace.landingRuns?.length,
+      handoff:e.trace.aerialHandoff?.ready,
+      raceDrop:e.type==='scramble'&&(e.v437Uncontrolled?'post':e.rules?.verdict?'restart':!e.motion?.owner?'noWinner':'control'),diag:e.type==='pass'&&info.outcome==='loose'?[
        e.v437Uncontrolled?'post':info.receiveFailure?'failed':e.v444LongPassBlocker?'blocked':info.clearanceKind?'clearance':!info.receiver?'open':e.trace.receivingRuns?.length?'run':'unplanned',
        info.loft?'air':'ground',e.trace.receivingRuns?.[0]?.gap,e.trace.passReception?.reason]:null,held:!!info.controlled,loft:!!info.loft,
       flight:e.ballRoute?.duration,contactT:info.impactFraction,impactZ:info.impactPoint?.z,
