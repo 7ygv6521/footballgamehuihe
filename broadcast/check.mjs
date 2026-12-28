@@ -21,15 +21,15 @@ try{
   reports.push(q);console.log('CHECK',i+1,clip.title,JSON.stringify(q));
   if(publicUrl)continue;
   const at=(index,t)=>{const c=clip.chapters.find(c=>c.index===index);return c.start+(t-c.from)/c.rate};
-  const frames=[['play',0,clip.shotTime*.56],['live',0,clip.shotTime],['side',2,clip.shotTime+.06],['dive',4,clip.goalTime-.12],['chase',3,clip.shotTime],['face',1,clip.goalTime+3.43]];
-  if(!clip.goal)frames.pop();
+  const frames=[['live',0,clip.shotTime],['side',2,clip.goalTime-.08],['dive',4,clip.goalTime-.12],['face',1,clip.goalTime+3.43]];
+  if(!clip.goal){frames.pop();frames.push(['hold',2,clip.goalTime+.16])}
   for(const [name,index,time] of frames){
    await page.evaluate(t=>{lab.seek(t)},at(index,time));
    await page.screenshot({path:'qa/'+(i+1)+'-'+name+'.jpg',type:'jpeg',quality:87,timeout:90000})
   }
  }
  for(const q of reports){
-  assert.equal(q.errors.length,0);
+  assert.equal(q.errors.length,0);assert.ok(q.floor>.055,"hand underground");
   assert.equal(q.identical,110);
   assert.equal(q.res[0],1920);
   assert.ok(!q.missing[0]&&!q.blocked[0],'Ball out of frame or obstructed');
