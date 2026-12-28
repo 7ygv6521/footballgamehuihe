@@ -151,16 +151,22 @@ function replayLens(clip,t,cam,view,g){
  const x=(a[0]+b[0]+2*bx[0])*.25,z=(a[2]+b[2]+2*bx[2])*.25;
  let tx=x,ty=.84,tz=z;
  if(view===1){
-  const dist=14+d*.51;
-  cam.position.set((start[0]+end[0])*.5-3.5*dir,4.75,(start[2]+end[2])*.5+dist);
+  const dist=16+d*.52;
+  cam.position.set((start[0]+end[0])*.5-1.8*dir,4.75,(start[2]+end[2])*.5+dist);
   cam.fov=28+Math.min(7,d*.26);
-  const weight=.59;
+  const weight=.44;
   tx=x*weight+(start[0]+dx*(.34+.34*u))*(1-weight);
   tz=z*weight+(start[2]+dz*(.34+.34*u))*(1-weight)
  }else if(view===2){
   cam.position.set(start[0]-dir*6.9,2.55,start[2]+side*4.2);
-  cam.fov=34-14*u;
-  ty=.95;
+  cam.fov=34-9*u;
+  const keeper=Object.values(clip.sample(g.finish).p).find(p=>p.keeper&&Number(p.x<52.5)===Number(dir<0));
+  // A pan straight to the far post can lose a keeper diving from outside the shot line.
+  if(keeper){
+   const k=.34*u;
+   tx+=(keeper.x-x)*k;tz+=(keeper.z-z)*k
+  }
+  ty=.90;
  }else{
   cam.position.set(end[0]+dir*3.8,2.36,34+side*8.3);
   tx=x*.68+(end[0]-dir*2)*.32;tz=z*.68+34*.32;
@@ -316,7 +322,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   ball.rotation.set(bz/.112,0,-bx/.112,'XZY');
   patch(count++,bx,bz,.49+.16*Math.min(2,by));
   shadow.count=count;shadow.instanceMatrix.needsUpdate=true;
-  animate(t,goal?t-goal.finish-.102:-1,goal?.point,goal?.team,!!goal&&!replay&&t>goal.finish+.84);
+  animate(t,goal?t-goal.finish-.102:-1,goal?.point,goal?.team,!!goal&&!replay&&t>goal.finish+.84,goal?.net);
   renderer.render(scene,cam)
  }
  return {cam,scene,renderer,players,draw,budget,ball}
@@ -387,6 +393,17 @@ function mount(clip){
   const after=clip.sample(Math.min(duration,g.finish+.12));
   g.point=f.ball.slice();
   g.point[0]=g.point[0]<52.5?0:105;
+  let deepest=-1;
+  for(let i=0;i<35;i++){
+    const at=g.finish+i*.01;
+    if(clip.cutBetween(g.finish,at))break;
+    const sample=clip.ballAt(at),depth=Math.abs(sample[0]-g.point[0]);
+    if(depth>deepest){
+      deepest=depth;
+      g.net={at,x:sample[0],y:sample[1],z:sample[2],side:Math.abs(sample[2]-34)>3.48}
+    }
+    if(g.net.side||deepest>depth+.008)break
+  }
   g.minute=Math.max(1,Math.ceil(f.seconds/60));
   g.red=g.team===1;
   g.result=after.score.join(' – ')

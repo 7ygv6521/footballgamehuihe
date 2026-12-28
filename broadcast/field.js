@@ -77,8 +77,8 @@ function ad(){
  const c=canvas(4096,92),g=c.getContext('2d');
  const copy=['◈  VANTA','NORTH / 11','∕∕∕   AERO','PRISM   ◀','✳   HALO','NORTH / 11','◇  APEX','∕∕∕   AERO'];
  copy.forEach((s,i)=>{
-  const x=i*512;g.fillStyle=['#153669','#08172a','#00b4a5','#c72a39','#f3eddb','#131c31','#195b93','#152d51'][i];g.fillRect(x,0,512,92);
-  g.fillStyle=i===4?'#0d2a44':'#fff';g.textAlign='center';g.font='italic 900 57px Arial';g.fillText(s,x+256,68,464)
+  const x=i*512;g.fillStyle=['#153669','#08172a','#00b4a5','#c72a39','#202e48','#131c31','#195b93','#152d51'][i];g.fillRect(x,0,512,92);
+  g.fillStyle=i===4?'#89b1bc':'#fff';g.textAlign='center';g.font='italic 900 57px Arial';g.fillText(s,x+256,68,464)
  });return texture(c,true)
 }
 function fans(home,chant=false){
@@ -295,7 +295,7 @@ export function stadium(scene,{openCameraBay=false}={}){
   scene.add(obj);nets.push({x,sign,geo,coords});
  }
  let joined=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));joined.name='structure';scene.add(joined);joined.receiveShadow=true;
- return function animate(t,impact,point,team,close=false){
+ return function animate(t,impact,point,team,close=false,hit){
   const roar=impact>0?Math.min(1,impact*3.2)*Math.exp(-Math.max(0,impact-2)*.48):0;
   redTime.value.set(t,team===0?0:roar,close?2.6:0);
   blueTime.value.set(t,team===1?0:roar,close?2.6:0);
@@ -306,6 +306,7 @@ export function stadium(scene,{openCameraBay=false}={}){
   }
   // Evaluate both ends analytically. A seek, replay cut or clip swap must
   // leave neither moving vertices nor stale deformation on the other goal.
+  if(hit)impact=t-hit.at;
   for(const net of nets){
    const {x,sign,coords,geo}=net,attr=geo.attributes.position;
    if(!point||Math.abs(point[0]-x)>3||!(impact>=0&&impact<1.8)){
@@ -313,10 +314,13 @@ export function stadium(scene,{openCameraBay=false}={}){
     continue
    }
    for(let j=0;j<coords.length;j+=3){
-    const dy=coords[j+1]-point[1],dz=coords[j+2]-point[2];
-    const r2=dy*dy+dz*dz,u=impact-.03*Math.sqrt(r2);
-    const weight=Math.min(1,Math.abs(coords[j]-x)/1.65)*Math.min(1,Math.max(0,coords[j+1]-.024)/.35);
-    attr.array[j]=coords[j]+(u>0?sign*.86*Math.sin(u*15)*Math.exp(-4*u-1.6*r2)*weight:0)
+    const dy=coords[j+1]-(hit?.y??point[1]),dz=coords[j+2]-(hit?.z??point[2]);
+    const dx=coords[j]-(hit?.x??x);
+    const r2=dy*dy+dz*dz+(hit?dx*dx:0),u=impact-.032*Math.sqrt(r2);
+    const weight=Math.min(1,Math.abs(coords[j]-x)/.45)*Math.min(1,Math.max(0,coords[j+1]-.024)/.29);
+    const push=u>0?.72*Math.sin(u*16)*Math.exp(-4.7*u-1.82*r2)*weight:0;
+    attr.array[j]=coords[j]+sign*push*(hit?.side?.26:1);
+    attr.array[j+2]=coords[j+2]+(hit?.side?Math.sign(hit.z-34)*push:0)
    }
    net.moved=true;attr.needsUpdate=true
   }
