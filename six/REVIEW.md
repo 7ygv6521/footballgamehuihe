@@ -1,12 +1,12 @@
 # V6.0 实时比赛 · 动画工作区
 
-这个分支的目标是让观众从比赛画面直接读懂下一脚。请从 six/ 开始。游戏使用独立连续时间引擎，比赛和显示分开，不依赖战棋版的行动槽、格子和补位名额。V5 生涯存档与 V8.1 网页构建请单独保存。不能用这个分支覆盖它们。
+这个分支的目标是让观众从比赛画面直接读懂下一脚。请从 six/REVIEW.md 开始。游戏使用独立连续时间引擎，比赛和显示分开，不依赖战棋版的行动槽、格子和补位名额。V5 生涯存档与 V8.1 网页构建请单独保存。不能用这个分支覆盖它们。
 
 ## 回看和定位
 
 - 先用最新 Chrome 或 Edge 打开 Matchday.html。允许本地 WebGL 2。也可以在打包后的 dist 下执行 python3 -m http.server 8153，打开 http://127.0.0.1:8153/arena-live/ 。
 - ?match=1 到 4 是上下半场各 240 秒的演示比赛。?match=5 是 90 分钟。?match=2&t=154.25 按转播轴跳转。?match=1&goal=1 定位首球。另可加 &seed=指定整数 重算该阵型。空格暂停，左右方向键跳 5 秒，逗号和句号逐帧，R 慢放。
-- 逐轮索引给出起始及修复版本、完整比赛的审看画面和重点慢放对照。每一格左上角的数字是转播秒数。整场审看图按每秒一帧展开，含终场。动作细节按索引标明的时间和频率另取。WebGL 画布不含 DOM 记分条，整场小图关闭实时阴影，保留球员脚下接触阴影。请用原始浏览器回放检查流畅性、清晰度、界面遮挡。取帧图无法证明每一帧都没有问题。
+- 逐轮索引给出起始及修复版本、完整比赛的审看画面和重点慢放对照。每一格左上角的数字是转播秒数。整场审看图按每秒一帧展开，含终场。动作细节按索引标明的时间和频率另取。以 ui 开头的 JPG 是带操作栏和字幕的浏览器截图。其余 WebGL 画布不含 DOM 记分条，整场小图关闭实时阴影，保留球员脚下接触阴影。请用原始浏览器回放检查流畅性、清晰度、界面遮挡。取帧图无法证明每一帧都没有问题。
 - 推荐先复看第 1 场 33～45 秒，第 2 场 53～71 秒、153～159 秒，第 3 场 331～338 秒。第 4 场可留作独立检验。
 
 ## 代码入口
@@ -15,6 +15,13 @@
 - tape.mjs 记录比赛和时间戳，重采样位置、动作和事件。players.js 负责 Three.js 骨骼和动作。live.js 管理转播、摄像机、回放和界面，index.html 定义按键与视觉样式。场地依赖 broadcast/field.js。
 - 比赛结果由引擎确定。相机、骨骼和回放不能重新掷骰子。用固定种子在相同秒数前后对比，同一帧来回跳转须可重现。
 - check3d.mjs 是辅助回归，能检测一部分异常，不能替代观赛。screen.mjs 与 film.mjs 通过真实网页的 liveTest 取得 WebGL 画面。不要提交 token、用户存档、node_modules 或临时浏览器凭据。
+
+## 交接说明
+
+- 整场审看使用 8 分钟短赛，每份含 0 至 480 秒。各版本分别重放，部分场次沿用种子来核对同一球。并行审看各场后再决定下一轮修改。按整秒展开会跳过很短的接触、自动慢放和网页过渡，所以另附指定时刻连续帧、浏览器截图、离线回放。没有将 90 分钟的跳转测试当成整场观赛。
+- 历史版本请在回放包中先打开 Index.html。一个版本的三个按钮对应三组阵型，括号里的种子决定该场比赛。同一轮的额外特写可能用了另一组种子，点对应秒数。08 是发现会改变后续比赛的试验，使用 08b 复核修复。第 6 轮构建失败的初次尝试没有可用画面，仅提供 06b。
+- 画面证据包中按版本号查 qa/1、qa/2、qa/3。s0.jpg 到 s4.jpg 每行按从左到右阅读。info.json 记录渲染设备、种子及比分。events.json 由当时版本重建，记录动作时间与位置，positions.csv 是每秒快照。红衣队员引擎编号为 101 到 111。片段索引每条依次为场次、起始秒、采样频率、帧数、跟踪球员、取景放大倍数、文件名、列数、另用种子、慢放机位。没有指定种子或为 0 时用 menu.mjs 对应场次的原始种子。
+- 旧 README 和 VALIDATION 的链接指向开工前预览。新版本以本包为准。长期保留的资料以本地归档为准，GitHub Actions 缓存文件可能到期。
 
 ## 第 1 轮
 
@@ -135,3 +142,17 @@
 
  - 08b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/360f30582b5818a0e6ef5db369067f17af7b548d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d32c2f3f5161d8ef720019dc3c13b1d63c583a5f/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52323900509)
  - 09 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4ec13dcc274abefe3c82d0ddf9e4f4fdfd3f4e20/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52324547430)
+
+## 第 10 轮
+
+慢放沿用单一机位，门网下缘也会被整片带起。首次三机试放中第 2 场 69.86 秒门将从左边框消失。
+
+庆祝后依次从禁区侧、射手身后、门侧后方播同一次射门，最后接回中圈。调整每个机位的取景，门后广告改深色，网底固定、冲击按落点传播。
+
+三场各 481 张连续时间采样及进球特写。第 2 场 69.87 秒扑空和入网同屏，第 3 场 335.225 秒网底贴地。另核查四场五球的播放顺序。
+
+复看后发现 第 1 场第二个球 191.257～191.368 秒，侧面低机位正好让前景后卫挡住起脚。
+
+ - 09 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4ec13dcc274abefe3c82d0ddf9e4f4fdfd3f4e20/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52324547430)
+ - 10 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/79253775e3c5c97c67695723db1421d808e62263) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/c45136d1315df1483346add9f1e83a409c998f68/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52325139687)
+ - 10b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/5aff989059a6aab8cb1e5c380d36961ee13aa40d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/5d9fb66ba84271c52aff9bd12d91ebb9cdaa24c9/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52325734346)

@@ -1,4 +1,4 @@
-name: Handoff / film-interim
+name: Handoff / log06-10
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -8,41 +8,42 @@ permissions:
 jobs:
   pack:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        id: [3]
-    env:
-      N: ${{matrix.id}}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: true
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-      - name: Build browser and standalone versions
+      - name: Preserve reviewed visual material
         run: |
-          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
-          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
-          mkdir -p dist/arena dist/arena-live
-          node six/fonts.mjs
-          cp six/index.html dist/arena-live/index.html
-          cp dist/arena/{*.woff2,font.css,OFL.txt} dist/arena-live/
-          node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena-live/live.js --minify
-          node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
-          node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
-          python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
-          npm install --prefix "$RUNNER_TEMP/js" @ffmpeg-installer/linux-x64@4.1.0 --no-audit --no-fund
-          ff=node_modules/@ffmpeg-installer/linux-x64/ffmpeg
-          WIDTH=1280 FPS=24 N=$N node six/capture.mjs
-          mkdir clips
-          "$ff" -v warning -framerate 24 -i frames/$N/%05d.jpg -an -vcodec libx264 -preset veryfast -pix_fmt yuv420p -crf 16 -movflags +faststart clips/match$N.mp4
-          cp frames/$N/timeline.json clips/match$N.json
-          "$ff" -v error -xerror -i clips/match$N.mp4 -f null -
+          mkdir evidence
+          git fetch --no-tags --depth=1 origin c45136d1315df1483346add9f1e83a409c998f68 943695070633b89dc2f571a64486b0060e5af063 4c4b911e280bcdfcf2eca044e30c1867bdf1acba 9b84dee05715639a336268217849ab2d8b534902 cf82f3793c5f4d0b2d5bb12e25a2437e41f943d0 d32c2f3f5161d8ef720019dc3c13b1d63c583a5f 4ec13dcc274abefe3c82d0ddf9e4f4fdfd3f4e20 5d9fb66ba84271c52aff9bd12d91ebb9cdaa24c9
+          mkdir -p evidence/10 && git archive c45136d1315df1483346add9f1e83a409c998f68 qa | tar -xf - -C evidence/10
+          mkdir -p evidence/05b && git archive 943695070633b89dc2f571a64486b0060e5af063 qa | tar -xf - -C evidence/05b
+          mkdir -p evidence/06b && git archive 4c4b911e280bcdfcf2eca044e30c1867bdf1acba qa | tar -xf - -C evidence/06b
+          mkdir -p evidence/07 && git archive 9b84dee05715639a336268217849ab2d8b534902 qa | tar -xf - -C evidence/07
+          mkdir -p evidence/08 && git archive cf82f3793c5f4d0b2d5bb12e25a2437e41f943d0 qa | tar -xf - -C evidence/08
+          mkdir -p evidence/08b && git archive d32c2f3f5161d8ef720019dc3c13b1d63c583a5f qa | tar -xf - -C evidence/08b
+          mkdir -p evidence/09 && git archive 4ec13dcc274abefe3c82d0ddf9e4f4fdfd3f4e20 qa | tar -xf - -C evidence/09
+          mkdir -p evidence/10b && git archive 5d9fb66ba84271c52aff9bd12d91ebb9cdaa24c9 qa | tar -xf - -C evidence/10b
+          git fetch --no-tags --depth=1 origin 79253775e3c5c97c67695723db1421d808e62263 20d252ea8509c9f6fb5f0bfa8c752b02131e430e 98c8db96ef5d13a331ba40459cbdfcbf67841444 08954f13dd76a9ef8a9e4cec00c307a7996facca 21ed71908b11755ac68af4350a6802a5f5877aa2 360f30582b5818a0e6ef5db369067f17af7b548d e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5 5aff989059a6aab8cb1e5c380d36961ee13aa40d
+          for rev in 10-79253775e3c5c97c67695723db1421d808e62263 05b-20d252ea8509c9f6fb5f0bfa8c752b02131e430e 06b-98c8db96ef5d13a331ba40459cbdfcbf67841444 07-08954f13dd76a9ef8a9e4cec00c307a7996facca 08-21ed71908b11755ac68af4350a6802a5f5877aa2 08b-360f30582b5818a0e6ef5db369067f17af7b548d 09-e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5 10b-5aff989059a6aab8cb1e5c380d36961ee13aa40d; do
+            id=${rev%-*}
+            sha=${rev#*-}
+            mkdir "$id"
+            git archive "$sha" six | tar -x -C "$id"
+            cp six/review-log.mjs "$id/six/"
+            for n in 1 2 3;do node "$id/six/review-log.mjs" "evidence/$id/qa/$n" "$n" & done
+            for pid in $(jobs -p);do wait "$pid";done
+            for n in 1 2 3;do test -s "evidence/$id/qa/$n/events.json";done
+          done
+          cp six/{REVIEW.md,review-history.json} evidence/
+          (cd evidence;find . -type f -print0 | sort -z | xargs -0 sha256sum) > evidence.SHA256SUMS
+          cp evidence.SHA256SUMS evidence/
+          (cd evidence;sha256sum --quiet -c evidence.SHA256SUMS)
+          du -sh evidence
       - uses: actions/upload-artifact@v4
         with:
-          path: clips/
-          name: film-interim-${{matrix.id}}
+          name: visual-6-10
+          path: evidence/
+          compression-level: 6
           if-no-files-found: error
