@@ -3520,7 +3520,14 @@ function v410PlanTeamMovementStage5(e){v423HoldLoose(e);v422HoldKeeper(e);v422St
 function v422ClearOldIntent(){state.v419NextIntent=null;state.pendingShot=null;state.wallPair=null;state.dutyMemory=[];state.v47Carryovers=[];}
 function v422PossessionBoundary(){
  const side=state.carrier?.side??null;
- if(state.v422DecisionSide!==side){v422ClearOldIntent();state.v422Epoch=(state.v422Epoch||0)+1;state.v422DecisionSide=side;}
+ if(state.v422DecisionSide!==side){
+  // A combination can complete the first pass of the NEW possession
+  // before the slot planner has observed the transition. Preserve only
+  // the new receiver's confirmed read, never the old side's plans.
+  const next=state.v419NextIntent;
+  v422ClearOldIntent();
+  if(continuousPitch&&next?.selection?.readBy&&next.actor===state.carrier&&next.selection.readBy===side*100+next.actor.num)state.v419NextIntent=next;
+  state.v422Epoch=(state.v422Epoch||0)+1;state.v422DecisionSide=side;}
  return side;
 }
 
