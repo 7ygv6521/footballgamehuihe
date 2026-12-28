@@ -296,6 +296,17 @@ function resolveContestStage2(players,point,type,side=-1,distanceOverride=null){
 function planControlRecoveryStage3(e,winner){
  if(e.type==='scramble'){e.result.retentionMode='stay';e.result.recoveryReason='松球控制后原地选择下一正常行动';return;}
  if(runtime.isGoalkeeper(winner)){e.result.retentionMode='stay';e.result.recoveryReason='门将控制后停住，只能在下一正常行动出球';e.trace.keeperNoCarry=true;return;}
+ if(runtime.continuousPitch&&e.contact){
+  const c=e.contact,root=winner===c.carrier?c.a:winner===c.challenger?c.b:c.helperAnchor;
+  if(root){
+   winner.tx=root.x;winner.ty=root.y;
+   const move=runtime.v45Movement(e,winner);
+   if(move){move.to={...root};move.returnSteps=0}
+   e.result.retentionMode='stay';e.result.recoveryReason='争抢结束后从实际触球位置继续';
+   e.result.controlPoint={...root};e.result.landing={...root};e.end={...root};
+   return;
+  }
+ }
  return runtime.v422Recovery(e,winner);
 }
 
