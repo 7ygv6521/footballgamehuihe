@@ -195,3 +195,16 @@
 
  - 12 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/af3441d8c3027bf58da96140d6dc8944035a2ecb/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52327336270)
  - 13 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/6023023f06645f438fb5136432756741a7289a13) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4bd9cfb52bc94911abcb63159359083f2f1e84e7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52327910053)
+
+## 第 14 轮
+
+界外球朝场外，近侧角球被播放栏挤住。红牌信息只出现在左下角，门将被罚时会连带改变另一队门将球衣。
+
+界外球先站在线外，主罚角球后镜头暂留踢球人，牌面指向犯规者。限制门将换装对象。
+
+三场各 481 帧。86.32、443.97 秒能看清角旗、主罚人到禁区。白 5 和红 6 身上牌色与姓名条一致。
+
+复看后发现 远侧 441.718～441.949 秒举球双脚离地。43.226 秒等斜掷时球员始终正对边线。角旗附近外露护栏。
+
+ - 13 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/6023023f06645f438fb5136432756741a7289a13) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/4bd9cfb52bc94911abcb63159359083f2f1e84e7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52327910053)
+ - 14 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/73c1bc161e15b33c8ed0e2490604c780fa23d430) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/2fc05e0a05057a90bdda9458acedf9be17b745b7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52328516587)

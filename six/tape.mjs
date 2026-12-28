@@ -140,8 +140,23 @@ export function createTape(rec){
   const j=i+1<count&&I[5*i]===I[5*(i+1)]?i+1:i;
   return [i,j,Math.max(0,a-i)]
  }
+ // The camera cuts directly to a player with the ball in his hands.
+ // Wind up from his chest, then draw the ball behind the crown. End at the
+ // unmodified sample of the throw, so the whole flight is still authoritative.
+ const throws=events.filter(e=>e.type==='pass'&&e.restart==='throw');
+ for(const e of throws){
+  const a=e.frame*4,b=Math.min(count-1,e.frame+2)*4,near=e.z>34;
+  const base=near?Math.PI:0;
+  e.throwYaw=base+clamp(wrap(Math.atan2(B[b]-B[a],B[b+2]-B[a+2])-base),-.94,.94)
+ }
  function ballAt(t){
   let [i,j,h]=at(t);i*=4;j*=4;
+  const delivery=throws[upper(throws,'time',t-1e-7)];
+  if(delivery&&delivery.time>=t&&delivery.time-t<.85&&delivery.cut===I[5*i/4]){
+   const e=delivery,dt=t-e.time;
+   const path=.22*(1-ease((dt+.54)/.22))-.345*ease((dt+.47)/.22)*(1-ease((dt+.19)/.19));
+   return [e.x+path*Math.sin(e.throwYaw),1.275+.802*ease((dt+.72)/.39)+(e.y-2.077)*ease((dt+.16)/.16),e.z+path*Math.cos(e.throwYaw)]
+  }
   return [B[i]+h*(B[j]-B[i]),B[i+1]+h*(B[j+1]-B[i+1]),B[i+2]+h*(B[j+2]-B[i+2])]
  }
  function cutBetween(t,u){return I[5*at(t)[0]]!==I[5*at(u)[0]]}
@@ -233,13 +248,16 @@ export function createTape(rec){
       const near=e.z>34,inside=near?-1:1;
       const inward=near?Math.PI:0;
       const hold=1-ease((dt-.055)/.51);
-      const face=inward+clamp(wrap(Math.atan2(e.dx||0,e.dz||inside)-inward),-.67,.67);
+      const face=e.throwYaw??inward;
       p.yaw=face+wrap(yaw-face)*(1-hold);
-      p.x+=(e.x-.36*Math.sin(face)-x)*hold;
-      p.z+=((near?68:0)-inside*.34-z)*hold;
-      p.look*=1-hold;p.speed*=1-hold;
-      p.throwing=ease((dt+.83)/.22)*(1-ease(dt/.34));
-      p.saveX=0;p.saveZ=.365+ease(dt/.195)*.35;
+      p.x+=(e.x-.30*Math.sin(face)-x)*hold;
+      p.z+=(e.z-.30*Math.cos(face)-z)*hold;
+      p.look*=1-hold;
+      const step=ease((dt-.03)/.5);
+      p.speed=p.speed*(1-hold)+2.26*4*step*(1-step);p.phase+=.54*step;
+      p.throwing=1-ease((dt-.03)/.255);
+      const off=turn(ball[0]-p.x,ball[2]-p.z,face);
+      p.saveX=0;p.saveZ=dt>0?.30+ease(dt/.155)*.38:off.z;
       p.saveY=dt>0?2.15-.43*ease(dt/.245):ball[1];
       p.heave=ease((dt+.62)/.38)*(1-ease((dt+.126)/.19));
       p.release=ease((dt+.11)/.135)*(1-ease((dt-.045)/.34));

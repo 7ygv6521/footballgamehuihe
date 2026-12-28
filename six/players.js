@@ -354,7 +354,12 @@ export function player(id,scene,inGoal){
   };
   if(heading)reachBody(p.hit.point,heading,0,.77,.115,.136);
   if(brace&&block.point)reachBody(block.point,brace,0,.31,.13,.115);
-  if(p.punch||p.hold||p.throwing){
+  if(p.throwing){
+   // A legal throw requires both feet down. Move clavicles, never lift the whole player.
+   body.position.y=mix(body.position.y,.928-.094*(p.heave||0)*(1-smooth((p.saveY-1.45)/.46)),p.throwing);
+   body.rotation.x=mix(body.rotation.x,.048,p.throwing)
+  }
+  if(p.punch||p.hold){
     const a=max(p.punch||0,p.hold||0,p.throwing||0);
     reachBody({x:p.saveX,y:p.saveY,z:p.saveZ},a,0,.461,0,.528)
   }
@@ -381,7 +386,7 @@ export function player(id,scene,inGoal){
     ay=mix(ay,.094/size,w);turn=plant.turn*w
    }
    if(p.throwing){
-    az=mix(az,.142*side,p.throwing);ay=mix(ay,.095,p.throwing);toe*=1-p.throwing
+    az=mix(az,.065*side,p.throwing);ay=mix(ay,.095,p.throwing);toe*=1-p.throwing
    }
    if(gather){
     const lead=side===strikeSide;
@@ -504,9 +509,10 @@ export function player(id,scene,inGoal){
    // An empty-handed dive uses the same elbow chain as a catch. Keep the
    // lower wrist and the palm above the turf even as the chest rolls down.
    const plant=side===diveSign&&keeper&&!p.hold&&!p.punch?max(supportHand,landed):0;
+   upper.position.y=.461+(p.throwing||0)*.096*smooth(((p.saveY||0)-1.47)/.39);
    const reach=max(p.hold||0,p.punch||0,p.throwing||0,plant);
    if((keeper||p.throwing)&&reach>0){
-    const local=V((p.saveX||0)/size+side*.12,p.saveY/size+.058,p.saveZ/size);
+    const local=V((p.saveX||0)/size+side*.12,p.saveY/size+(p.throwing?-.074:.058),p.saveZ/size);
     if(plant){
      const shoulder=upper.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
      local.set(shoulder.x+side*mix(.49,.12,supportHand),.163,shoulder.z+mix(.08,.21,supportHand))
