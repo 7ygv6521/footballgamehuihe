@@ -96,6 +96,7 @@ export function createTape(rec){
  // closest pass, stopping at the next touch/cut. Never invent a save or move the ball.
  const misses=new Map(),pressure=new Map();
  const whistles=events.filter(e=>e.type==='foul');
+ const listOfSlides=new Set(events.filter(e=>e.type==='slide').map(e=>e.frame));
  // The shooter winds up in view of nearby defenders. A brace is not an interception.
  for(const e of events){
   if(e.type!=='shot'&&e.type!=='clear')continue;
@@ -239,7 +240,8 @@ export function createTape(rec){
      // Back off in the TV interval only. The restart taker and setup use untouched simulation positions.
      const victim=(wh.frame*P+ids.indexOf(wh.victim))*S,base=(wh.frame*P+k)*S;
      const dx=M[base]-M[victim],dz=M[base+1]-M[victim+1],norm=Math.max(1,len(dx,dz));
-     const step=clamp((age-.31)/.88),dist=.98*ease(step);
+     const sliding=listOfSlides.has(wh.frame);
+     const step=sliding?clamp((age-.69)/.5):clamp((age-.31)/.88),dist=(sliding?.55:.98)*ease(step);
      p.x=clamp(x+dist*(dx+dz*.56)/norm,0,105);
      p.z=clamp(z+dist*(dz-dx*.56)/norm,0,68);
      p.speed=Math.max(p.speed,step*(1-step)*7.1);
@@ -330,7 +332,23 @@ export function createTape(rec){
       p.saveX=side.x;p.saveY=e.y;p.saveZ=side.z
      }
     }
-    if(e.type==='slide')p.slide=ease((dt+.18)/.23)*(1-ease((dt-.12)/.48));
+    if(e.type==='slide'&&dt>=-.18&&dt<.94){
+     const stopped=wh?.id===id&&wh.cut===cut&&Math.abs(wh.time-e.time)<.025;
+     const span=stopped?.91:.68;
+     const recovery=ease((dt-.14)/(span-.14));
+     const next=list.find(q=>q.time>e.time+.016&&q.cut===e.cut&&['pass','trap','shot','drive','slide'].includes(q.type));
+     const free=next?ease((next.time-t)/.19):1;
+     const fade=(1-recovery)*free;
+     const a=(e.frame*P+k)*S;
+     const contact=turn(e.x+2-M[a]/500,e.z+2-M[a+1]/500,M[a+2]/10000-Math.PI);
+     p.slide=ease((dt+.18)/.21)*fade;
+     p.leadLeg=contact.x>.045?1:-1;
+     p.fold=ease((dt-.13)/.24)*(1-ease((dt-span*.64)/(span*.36)))*free;
+     if(dt>0){
+      const yaw0=M[a+2]/10000-Math.PI;
+      p.yaw+=wrap(yaw0-p.yaw)*fade;p.speed*=1-fade
+     }
+    }
     if((e.type==='pass'||e.type==='shot'||e.type==='clear'||e.type==='nod'||e.type==='header')&&age<.39&&age<bestHit){
       bestHit=age;
       const c=(e.frame*P+k)*S;

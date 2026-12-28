@@ -251,3 +251,16 @@
  - 16 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ac9ac0a7b894ce01d2e786bd3a89f73660998593) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/72c87b7b6227ef67e95212c14035402863cc30c6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52330427812)
  - 17 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/a2de8abd243d8fcb631e098ee4acf727537ab314) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/ca3ae9e0fa928f935d15ca748075b567c7efd750/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52331027727)
  - 17b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/9f7f00d4ca67a43999a3d00dd8b122ea52e5411b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d482cc07129b041cfea63a4df9671b1a84494f44/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52331521799)
+
+## 第 18 轮
+
+球中心与立柱发生重合，扑救者倒地跟着球转身。
+
+已判中柱的短轨迹按球和门框半径连接，所有机位共用。门将先用同侧肩落地再转身起跑。
+
+三场各 481 帧。两次柱边取样放大后能看到擦柱弹离，逐毫秒复算球心至柱轴最近 17.65 厘米。449.68～449.93 秒门将方向稳定，450.68 秒恢复跑步。
+
+复看后发现 338.25 秒红 7 还在地上，338.45 秒几乎站直。450.03 秒字幕截图早于触柱，需补取触柱后字幕。
+
+ - 17b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/9f7f00d4ca67a43999a3d00dd8b122ea52e5411b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/d482cc07129b041cfea63a4df9671b1a84494f44/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52331521799)
+ - 18 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/39453d0ae3d9ed25dac900dc8f2757f371f54a93) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/92966b0b4e8c7e61f412a9acff17e6a92b2621d9/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52332044293)

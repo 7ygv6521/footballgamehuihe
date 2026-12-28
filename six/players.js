@@ -331,7 +331,11 @@ export function player(id,scene,inGoal){
    head.rotation.x+=.1*brace
   }
   if(p.slide){
-   body.position.y=mix(body.position.y,.35,p.slide);chest.rotation.x-=.55*p.slide
+   const fold=p.fold||0;
+   body.position.y=mix(body.position.y,.294,p.slide)-.075*fold;
+   chest.rotation.x+=-.56*p.slide+.88*fold;
+   chest.rotation.z+=p.leadLeg*.18*p.slide;
+   head.rotation.x+=.28*p.slide-.22*fold
   }
   if(p.contact&&!dive){
    // Lower the centre of gravity near the end of the reaching leg.
@@ -438,8 +442,11 @@ export function player(id,scene,inGoal){
     ax=mix(ax,side*.199,w);ay=mix(ay,.1,w)
    }
    if(p.slide){
-    az=mix(az,side===strikeSide?.78:.25,p.slide);ay=mix(ay,.118,p.slide);
-    ax=mix(ax,side*.16,p.slide);toe*=1-p.slide
+    const extended=side===p.leadLeg,fold=p.fold||0;
+    az=mix(az,extended?.78:.25,p.slide);
+    az=mix(az,extended?.21:-.36,fold);
+    ay=mix(ay,.108,p.slide);ay=mix(ay,.097,fold);
+    ax=mix(ax,side*.172,p.slide);toe*=1-p.slide
    }
    if(p.contact?.side===side&&p.contact.weight>0){
     const c=p.contact,w=c.weight;
@@ -509,14 +516,16 @@ export function player(id,scene,inGoal){
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
    // An empty-handed dive uses the same elbow chain as a catch. Keep the
    // lower wrist and the palm above the turf even as the chest rolls down.
-   const plant=side===diveSign&&keeper&&!p.hold&&!p.punch?max(supportHand,landed):0;
+   const braceSlide=p.slide&&side===-p.leadLeg?p.slide:0;
+   const plant=braceSlide|| (side===diveSign&&keeper&&!p.hold&&!p.punch?max(supportHand,landed):0);
    upper.position.y=.461+(p.throwing||0)*.096*smooth(((p.saveY||0)-1.47)/.39);
    const reach=max(p.hold||0,p.punch||0,p.throwing||0,plant);
-   if((keeper||p.throwing)&&reach>0){
+   if((keeper||p.throwing||braceSlide)&&reach>0){
     const local=V((p.saveX||0)/size+side*.12,p.saveY/size+(p.throwing?-.074:.058),p.saveZ/size);
     if(plant){
      const shoulder=upper.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
-     local.set(shoulder.x+side*mix(.49,.12,supportHand),.163,shoulder.z+mix(.08,.21,supportHand))
+     if(braceSlide)local.set(shoulder.x+side*.144,.14,shoulder.z-.08+.26*(p.fold||0));
+     else local.set(shoulder.x+side*mix(.49,.12,supportHand),.163,shoulder.z+mix(.08,.21,supportHand))
     }
     local.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).applyQuaternion(chest.quaternion.clone().invert()).sub(upper.position);
     const len=clamp(local.length(),.1,.569),aim=local.normalize();
