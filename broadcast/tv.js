@@ -2,7 +2,7 @@ import {ids,names,chapters,duration,clamp,goalTime} from './timeline.js';
 const $=id=>document.getElementById(id),hud=$('hud'),g=hud.getContext('2d'),rad=Math.PI*2;
 function rect(x,y,w,h,c,r=0){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()}
 function text(s,x,y,size,col='#fff',align='left',weight=700){
- g.font=weight+' '+size+'px Arial, "Microsoft YaHei", sans-serif';g.textAlign=align;g.fillStyle=col;g.fillText(s,x,y)
+ g.font=weight+' '+size+'px Arial, Match, "Microsoft YaHei", sans-serif';g.textAlign=align;g.fillStyle=col;g.fillText(s,x,y)
 }
 function dot(x,y,r,c){g.beginPath();g.arc(x,y,r,0,rad);g.fillStyle=c;g.fill()}
 const base='#0a1628',mint='#67f5bf';
@@ -34,7 +34,7 @@ export function overlay(f,marker){
  let seconds=2285+Math.min(10,f.t)+(f.index===5?f.t-15:0);
  text(clock(seconds),53,39,29,base,'center',800);
  crest(144,29,true,.89);text('HBC',191,39,25,'#fff','center',800);
- rect(230,0,76,58,'#fafbff');text(score+'  0',268,40,32,base,'center',900);
+ rect(230,0,76,58,'#fafbff');text(score+'–0',268,40,32,base,'center',900);
  text('BAY',349,39,25,'#fff','center',800);crest(395,29,false,.89);
  if(replay){rect(0,58,213,39,base);text('REPLAY   /   0'+(f.index-1),17,85,20,mint)}
  g.restore();
@@ -76,7 +76,7 @@ export function controls(state,render){
  seek.oninput=()=>jump(+seek.value);
  $('speed').onchange=e=>{state.speed=+e.target.value;e.target.blur()};
  opts.onchange=()=>{jump(chapters[+opts.value].start+.14);opts.blur()};
- $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():panel.requestFullscreen?.();
+ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
  window.addEventListener('keydown',e=>{
   if(['INPUT','BUTTON','SELECT'].includes(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();toggle()}
