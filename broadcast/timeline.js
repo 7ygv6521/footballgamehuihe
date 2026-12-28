@@ -1,205 +1,206 @@
-// This scene is an adapter for a pinned simulation, never a second decision engine.
-// Rotate both axes 180 degrees to put the team in possession on screen left.
-import record from './shot-13.json';
-const {sin,cos,atan2,PI,hypot,min,max}=Math;
+// Playback of a recorded decision sequence. Only presentation time and body mechanics are synthesized.
+const {sin,cos,atan2,PI,hypot,min,max,abs}=Math;
 export const clamp=(x,lo=0,hi=1)=>min(hi,max(lo,x)),mix=(a,b,t)=>a+(b-a)*t;
 export const smooth=t=>(t=clamp(t),t*t*(3-2*t));
-export const ids=Object.keys(record.squad).map(Number);
-export const actions=record.list, names=record.squad;
-export const angle=(a,b,u)=>a+atan2(sin(b-a),cos(b-a))*u;
-export const goalTime=9.94, shotTime=9.38, restartTime=16, hero=actions[5].actor;
-const stages=[0,1.98,2.56,4.55,6.68,9.09,11.5,16,18.6];
-const contacts=[.28,0,2.93,4.91,0,shotTime,0,16.85],arrive=[1.98,0,4.55,6.68,0,goalTime,0,17.72];
-const actionAt=t=>t<1.98?0:t<2.56?1:t<4.55?2:t<6.68?3:t<9.09?4:t<16?5:7;
-const sidePoint=a=>[105-a[0],68-a[1]];
-export const goalPoint=[105,actions[5].height,68-actions[5].ball[1]];
-function lerp(a,b,t){return a.map((x,j)=>mix(x,b[j],t))}
-function route(points,u){
- const q=clamp(u)*(points.length-1),j=Math.floor(q);
- return lerp(points[j],points[Math.min(j+1,points.length-1)],q-j)
+const angle=(a,b,u)=>a+atan2(sin(b-a),cos(b-a))*u;
+const lerp=(a,b,t)=>a.map((x,j)=>mix(x,b[j],t));
+const delta=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
+function arc(path){
+ const dist=[0];
+ for(let j=1;j<path.length;j++)dist.push(dist[j-1]+delta(path[j],path[j-1]));
+ const length=dist.at(-1);
+ const at=u=>{
+  const target=length*clamp(u);
+  let j=1;while(j<dist.length-1&&dist[j]<target)j++;
+  return lerp(path[j-1],path[j],clamp((target-dist[j-1])/(dist[j]-dist[j-1]||1)))
+ };
+ return {length,at}
 }
-const runs=Object.fromEntries(ids.map(n=>[n,actions.map(a=>[...a.samples.map(s=>sidePoint(s.players[n])),sidePoint(a.end[n])])]));
-// Allocate speed along the observed polyline. This preserves each run, while limiting
-// grid bursts that would otherwise require a sprinter to move at >15 m/s.
-const curves=Object.fromEntries(ids.map(n=>[n,runs[n].map(path=>{
- const d=[0];for(let j=1;j<path.length;j++)d.push(d[j-1]+hypot(path[j][0]-path[j-1][0],path[j][1]-path[j-1][1]));
- return d
-})]));
-function runner(n,i,u){
- const path=runs[n][i],d=curves[n][i],length=d.at(-1);
- if(length<.02)return route(path,u);
- const target=length*(u-.065*sin(2*PI*u)*Math.min(1,Math.max(0,(9-length/(stages[i+1]-stages[i]))*.42)));
- let j=1;while(j<d.length-1&&d[j]<target)j++;
- const along=lerp(path[j-1],path[j],clamp((target-d[j-1])/(d[j]-d[j-1]||1)));
- return lerp(along,route(path,u),i===5&&n===1?.52:.065)
-}
-// Film time is stretched on long runs. Preserve the sampled route and both endpoints.
-function location(n,t){
- const i=actionAt(t),start=stages[i],span=stages[i+1]-start;
- let u=clamp((t-start)/span);
- if(i===5&&n===1)u=clamp((t-9.09)/1.37);
- const point=runner(n,i,u);
- // The grid puts a carrier and ball on the same point. Place his feet behind
- // the centre spot at the restart, fading the offset as the kick is taken.
- if(i===7&&n===10){
-  const w=1-smooth((t-16.95)/.62);
-  point[0]-=w*(.615*sin(3.068)-.142*cos(3.068));
-  point[1]-=w*(.615*cos(3.068)+.142*sin(3.068))
- }
- if(i===5&&t>10.08){
-  // Once play is dead, celebration blocking is presentation only.
-  if(n===110){
-   const dt=t-10.08,k=dt*smooth(dt/.86);
-   return [point[0]+k*1.55,point[1]+k*3.23];
+const boot=(a,d,side=-1)=>[a.x+sin(a.yaw)*d+side*.142*cos(a.yaw),.114,a.z+cos(a.yaw)*d-side*.142*sin(a.yaw)];
+export function compile(record){
+ const {squad:names,list:actions}=record,ids=Object.keys(names).map(Number);
+ const shot=actions.find(a=>a.type==='shoot'),si=actions.indexOf(shot),hero=shot.actor;
+ const goal=shot.scoreAfter[shot.side]>shot.score[shot.side];
+ const keeper=hero>100?1:101,view=hero>100?1:-1,flip=shot.target[0]<52.5;
+ const orient=a=>flip?[105-a[0],68-a[1]]:a.slice(0,2);
+ const score=q=>q.slice().reverse().join('–');
+ const before=score(shot.score),after=score(shot.scoreAfter),finish=Math.round(5400*(shot.round-1)/80),minute=1+Math.floor(finish/60);
+ const parts=[],hits=[],traps=[];
+ let clock=0;
+ for(let i=0;i<actions.length;i++){
+  const a=actions[i],reset=i>si;
+  if(a.type==='preparation')continue;
+  const paths={},shoot=i===si;
+  let longest=0;
+  for(const n of ids){
+   const points=a.samples.map(s=>orient(s.players[n]));
+   points.push(orient(a.end[n]));
+   if(!shoot&&!reset)points.push(orient(actions[i+1].samples[0].players[n]));
+   paths[n]=arc(points);longest=max(longest,paths[n].length)
   }
-  if(n===107||n===112){
-   const k=clamp((t-10.1)/5.9);
-   return lerp(point,n===107?[99.15,51.22]:[90,47],n===107?1-Math.pow(1-k*smooth(k/.34),1.3):k*k*(2-k))
+  const from=orient(a.previous[a.actor]),to=orient(a.ball),meters=delta(from,to);
+  const carry=a.type==='carry';
+  const wind=carry?0:reset?.73:shoot?.35:i===0?.43:.39;
+  let span=carry?max(.65,paths[a.actor].length/6.25,longest/8.52):max(wind+meters/(shoot?23:a.curve?.some(v=>v[2]>1)?16.6:14.3),wind+.42,longest/8.7);
+  if(shoot)span=wind+clamp(meters/22.4,.47,1.27);
+  const st=clock,hit=clock+wind,end=clock+span;
+  const part={a,st,hit,end,paths,carry,shoot,reset,span,longest};
+  if(!carry){
+   const curve=a.curve.map(v=>[...orient(v),v[2]]);
+   const src=curve[0],dest=curve.at(-1),tap=curve[8];
+   const yaw=atan2(tap[0]-src[0],tap[1]-src[1]);
+   const strike={time:hit,id:a.actor,yaw,power:shoot?1:clamp(meters/33+.26,.48,.89)};
+   hits.push(strike);Object.assign(part,{curve,src,dest,strike});
+   if(!shoot){
+    const incoming=atan2(src[0]-dest[0],src[1]-dest[1]);
+    const next=actions[i+1],v=next?orient(next.ball):src;
+    const toward=atan2(v[0]-dest[0],v[1]-dest[1]);
+    const trap={time:end,id:a.next,yaw:angle(incoming,toward,.42),side:-1};
+    traps.push(trap);part.trap=trap
+   }
   }
+  parts.push(part);clock=shoot?Math.ceil((end+(goal?5.25:2.4))*10)/10:end
  }
- return point
-}
-function center(n,t){
- const offset=t>=16?16:0,end=t>=16?18.6:15.99;
- const at=d=>location(n,clamp(t+d,offset,end));
- const a=at(-.13),b=at(-.062),c=at(0),d=at(.062),e=at(.13);
- return [0,1].map(j=>(a[j]+3*b[j]+6*c[j]+3*d[j]+e[j])/14)
-}
-function rawBall(t){
- const i=actionAt(t),a=actions[i];
- if(i===1||i===4){
-  let u=clamp((t-stages[i])/(stages[i+1]-stages[i]));
-  const samples=ballPaths[i],p=route(samples,u);
-  return [105-p[0],.11+p[2]*.5,68-p[1]]
- }
- if(i===5&&t>=goalTime){
-  // From the goal line onward only the net and rebound remain.
-  let d=t-goalTime;
-  const depth=d<.125?d*19.2:2.4-1.08*(1-Math.exp(-(d-.125)*4.1));
-  return [105+depth,.111+max(0,.339-2.5*d*d)+max(0,sin(max(0,d-.37)*12))*.11*clamp(1-(d-.37)*2),goalPoint[2]+min(d,.125)*3.1-min(.68,max(0,d-.125)*1.6)]
- }
- let u=clamp((t-contacts[i])/(arrive[i]-contacts[i])),p=route(a.curve,u);
- const q=lerp(p,[a.ball[0],a.ball[1],a.height],u*u*.12);
- return [105-q[0],.11+q[2]*.77,68-q[1]]
-}
-const ballPaths=actions.map(a=>[...a.samples.map(s=>s.ball),[...a.ball,a.height]]);
-const kicks=contacts.map((time,i)=>{
- if(!time)return null;
- const a=actions[i],src=sidePoint(a.curve[0]),dest=sidePoint(a.curve[6]);
- const yaw=atan2(dest[0]-src[0],dest[1]-src[1]);
- return {time,id:a.actor,yaw,power:i===5?1:i===7?.57:.81}
-}).filter(Boolean);
-const traps=[
- {id:106,time:1.98,yaw:-1.08,side:-1},
- {id:107,time:4.55,yaw:2.36,side:1},
- {id:110,time:6.68,yaw:1.27,side:-1},
- {id:8,time:17.72,yaw:-.32,side:-1}
-];
-const hz=90;
-const frames=Array.from({length:18.6*hz+1},(_,i)=>({t:i/hz,p:{}}));
-for(const n of ids){
- let phase=n*.137,yaw=n>100?PI/2:-PI/2;
- for(const f of frames){
-  const t=f.t,seg=t>=16?16:0,limit=seg?18.6:15.99;
-  const [x,z]=center(n,t),a=center(n,max(seg,t-.07)),b=center(n,min(limit,t+.07)),v=hypot(b[0]-a[0],b[1]-a[1])/.14;
-  const bl=rawBall(t),toward=atan2(bl[0]-x,bl[2]-z);
-  let facing=v>.8?atan2(b[0]-a[0],b[1]-a[1]):toward;
-  if(n===1)facing=-PI/2;
-  if(n===101)facing=PI/2;
-  let hit=null;
-  for(const k of kicks)if(n===k.id&&Math.abs(t-k.time)<.55){
-   facing=angle(facing,k.yaw,smooth((.55-Math.abs(t-k.time))/.24));hit=k
+ const attack=parts.find(p=>p.shoot),last=parts.at(-1),shotTime=attack.hit,goalTime=attack.end;
+ const restartTime=goal?last.st:clock,stop=goal?last.end+.58:clock;
+ const goalPoint=[105,clamp(shot.height,.116,2.28),orient(shot.ball)[1]];
+ const choose=t=>parts.find(p=>t<p.end||p.shoot&&t<restartTime)||last;
+ const heroPos=attack.paths[hero].at(1);
+ const wing=heroPos[1]>34?-1:1;
+ const friends=ids.filter(n=>n!==hero&&(n>100)===(hero>100)&&n%100!==1).sort((a,b)=>delta(attack.paths[a].at(1),heroPos)-delta(attack.paths[b].at(1),heroPos)).slice(0,2);
+ const chase=clamp((102-heroPos[0])*.13,-.38,1.85);
+ function location(n,t){
+  const p=choose(t),path=p.paths[n];
+  const span=p.shoot?Math.max(p.span,path.length/8.45+.15):p.span;
+  let u=clamp((t-p.st)/span);
+  const ease=.058*clamp((8.8-path.length/span)*.46);
+  // A recorded save point is the reach of the hands. Delay the trunk laterally
+  // behind that point until the dive, continuing along the original track.
+  if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)>.6){
+   const delay=smooth((t-p.st)/.18)*.39;
+   u=clamp((t-p.st-delay)/span)
   }
-  let trap=null;
-  for(const tr of traps)if(n===tr.id&&t>=tr.time-.51&&t<tr.time+.47){
-   let dt=t-tr.time;
-   trap=tr;
-   facing=angle(facing,tr.yaw,smooth((dt+.51)/.30)*(1-smooth((dt+.015)/.26)))
+  const point=path.at(u-ease*sin(2*PI*u));
+  // A central finish can go through a wrong-footed keeper. Let him fall clear
+  // to the same side as his recorded lean, staying within his original cell.
+  if(p.shoot&&n===keeper&&goal&&abs(goalPoint[2]-34)<.6)point[1]+=1.58*diveSign*smooth((t-shotTime-.06)/.42);
+  if(p.reset&&n===p.a.actor){
+   const w=1-smooth((t-p.hit-.035)/.6),yaw=p.strike.yaw;
+   point[0]-=w*(.615*sin(yaw)-.142*cos(yaw));point[1]-=w*(.615*cos(yaw)+.142*sin(yaw))
   }
-  if(n===107&&t>=4.41&&t<4.91)facing=angle(2.36,1.568,smooth((t-4.55)/.31));
-  if(n===106&&t>=2&&t<2.93)facing=angle(-1.08,.273,smooth((t-2)/.61));
-  if(n===10&&t>=16&&t<16.86)facing=3.068;
-  if(t===0||t===16)yaw=facing;
-  yaw+=clamp(atan2(sin(facing-yaw),cos(facing-yaw)),-.079,.079);
-  const prev=frames[Math.round(t*hz)-1]?.p[n];
-  const distance=(!prev||t===16)?0:hypot(x-prev.x,z-prev.z);
-  const length=mix(1.38,3.93,clamp(v/6.8));
-  phase+=distance/length;
-  const dive=n===1&&t<16?smooth((t-9.51)/.405):0;
-  const ready=n===1&&t<16?smooth((t-6.83)/1.6)*(1-dive):0;
-  const cheer=n===110&&t<16?smooth((t-10.49)/.6):n===107&&t<16?.75*smooth((t-12.8)/1.1):0;
-  const look=clamp(atan2(sin(toward-yaw),cos(toward-yaw)),-.96,.96)*(1-cheer);
-  f.p[n]={x,z,yaw,look,phase,speed:v,ready,dive,cheer,hit,trap}
+  if(p.shoot&&goal&&t>goalTime+.15){
+   const dt=t-goalTime-.15,k=dt*smooth(dt/.67);
+   if(n===hero)return [point[0]+k*chase,point[1]+k*3.34*wing];
+   let j=friends.indexOf(n);
+   if(j>=0){
+    const end=[heroPos[0]+5*chase-2.1-j*1.65,heroPos[1]+(16-j*3)*wing];
+    return lerp(point,end,clamp((dt-.16)/max(5,delta(point,end)/6.6))*smooth(dt/.85))
+   }
+  }
+  return point
  }
-}
-// A clip has only five releases and four traps. Pin ball travel to the two contact
-// poses, time by arc length and retain the engine's lateral bend and loft.
-const actorAt=(id,t)=>frames[Math.round(t*hz)].p[id];
-function boot(a,d,side){
- return [a.x+sin(a.yaw)*d+side*.142*cos(a.yaw),.114,a.z+cos(a.yaw)*d-side*.142*sin(a.yaw)]
-}
-const flights=contacts.map((time,i)=>{
- if(!time)return null;
- const a=actions[i],k=actorAt(a.actor,time),start=boot(k,.615,-1);
- const tr=traps.find(x=>x.time===arrive[i]);
- const end=tr?boot(actorAt(tr.id,tr.time),.47,tr.side):goalPoint;
- const curve=a.curve,first=curve[0],last=curve.at(-1),dist=[0];
- for(let j=1;j<curve.length;j++)dist.push(dist[j-1]+hypot(curve[j][0]-curve[j-1][0],curve[j][1]-curve[j-1][1]));
- return u=>{
-   const w=u+(i===5?.044:.127)*u*(1-u);
-   const d=w*dist.at(-1);let j=1;while(j<dist.length-1&&dist[j]<d)j++;
-   const k=(d-dist[j-1])/(dist[j]-dist[j-1]||1),q=lerp(curve[j-1],curve[j],k);
-   const s=(j-1+k)/(curve.length-1),v=lerp(start,end,w);
-   v[0]-=q[0]-mix(first[0],last[0],w);v[2]-=q[1]-mix(first[1],last[1],w);
-   v[1]+=i===5?(q[2]-last[2]*s)*.72:.77*max(0,q[2]);
-   if(i===3)v[2]+=.47*sin(PI*clamp((w-.74)/.26));
-   return v
- }
-});
-function ballAt(t,p){
- if(t>=goalTime&&t<16)return rawBall(t);
- for(let i of [0,2,3,5,7])if(t>=contacts[i]&&t<arrive[i])return flights[i]((t-contacts[i])/(arrive[i]-contacts[i]));
- if(t<.28)return flights[0](0);
- if(t<2.93){
-   const a=p[106],u=clamp((t-1.98)/.95);
-   return lerp(boot(a,.47+.24*sin(PI*u),-1),flights[2](0),smooth((u-.55)/.44))
- }
- if(t<4.91)return lerp(flights[2](1),flights[3](0),smooth((t-4.55)/.35));
- if(t<shotTime){
-   const a=p[110],u=smooth((t-6.68)/.38),f=a.phase+.04;
-   // Short pushes from the kicking foot. Ease into the final plant before the shot.
-   const d=.676+.44*(1-cos(2*PI*f))*.5;
-   let q=boot(a,d,-1);
-   q[1]+=.063*(1-cos(2*PI*f))*.5;
-   return lerp(lerp(boot(a,.47,-1),q,u),flights[5](0),smooth((t-8.78)/.40))
- }
- if(t<16.85)return flights[7](0);
- return lerp(flights[7](1),boot(p[8],.5,-1),smooth((t-17.72)/.6))
-}
-const channels=['x','z','yaw','look','phase','speed','ready','dive','cheer'];
-export function sample(t){
- t=clamp(t,0,18.6);const q=t*hz,j=Math.floor(q),a=frames[j],b=frames[min(j+1,frames.length-1)],p={};
- const u=b.t===16?0:q-j;
+ const hz=90,endTick=Math.ceil(stop*hz),frames=Array.from({length:endTick+1},(_,j)=>({t:j/hz,p:{}}));
+ const near=(a,b)=>Math.abs(a-b);
+ const diveSign=abs(goalPoint[2]-34)<.6?Math.sign(attack.paths[keeper].at(1)[1]-34)||1:Math.sign(goalPoint[2]-34);
+ const diveStart=max(shotTime+.09,goalTime-.50);
  for(const n of ids){
-  const x=a.p[n],y=b.p[n],v=p[n]={hit:x.hit,trap:x.trap};
-  for(const k of channels)v[k]=mix(x[k],y[k],u)
+  const positions=frames.map(f=>location(n,f.t));
+  const kicks=hits.filter(k=>k.id===n),receives=traps.filter(k=>k.id===n);
+  let phase=.137*n,yaw=(n>100)===(hero>100)?PI/2:-PI/2;
+  for(let j=0;j<=endTick;j++){
+   const f=frames[j],t=f.t,live=t<restartTime,p=choose(t);
+   const cut=Math.round(restartTime*hz);
+   const pt=d=>positions[clamp(j+d,live?0:cut,live?cut-1:endTick)];
+   const loc=[0,1].map(k=>(pt(-10)[k]+3*pt(-5)[k]+6*pt(0)[k]+3*pt(5)[k]+pt(10)[k])/14);
+   const [x,z]=loc;
+   const dir=(a,b)=>atan2(b[0]-a[0],b[1]-a[1]);
+   const v=delta(pt(-7),pt(7))*hz/14;
+   const toward=dir(loc,p.shoot&&t>shotTime?goalPoint.filter((_,i)=>i!==1):p.carry?orient(p.a.end[p.a.actor]):lerp(p.src,p.dest,clamp((t-p.hit)/(p.end-p.hit))));
+   let face=v>.87?dir(pt(-7),pt(7)):toward;
+   if(n===keeper)face=-PI/2;
+   if(n%100===1&&n!==keeper)face=PI/2;
+   const hit=kicks.find(k=>near(t,k.time)<.53);
+   const trap=receives.find(k=>near(t,k.time)<.45);
+   if(trap)face=angle(face,trap.yaw,smooth((.45-near(t,trap.time))/.33));
+   if(hit)face=angle(face,hit.yaw,smooth((.53-near(t,hit.time))/.34));
+   if(p.reset&&n===p.a.actor&&t<p.hit)face=p.strike.yaw;
+   if(!j||j===cut)yaw=face;
+   yaw+=clamp(atan2(sin(face-yaw),cos(face-yaw)),-.079,.079);
+   const prev=j&&j!==cut?frames[j-1].p[n]:null;
+   if(prev)phase+=hypot(x-prev.x,z-prev.z)/mix(1.38,3.93,clamp(v/6.8));
+   const dive=goal&&n===keeper&&live?smooth((t-diveStart)/.395):0;
+   const ready=n===keeper&&live?smooth((t-shotTime+2.66)/1.45)*(1-dive):0;
+   const cheer=goal&&live?(n===hero?smooth((t-goalTime-.48)/.72):friends.includes(n)?.83*smooth((t-goalTime-2)/1.3):0):0;
+   const look=clamp(atan2(sin(toward-yaw),cos(toward-yaw)),-.88,.88)*(1-cheer);
+   const dribble=p.carry&&p.a.actor===n?smooth((t-p.st)/.29)*smooth((p.end-t)/.33):0;
+   const hold=!goal&&n===keeper?smooth((t-goalTime+.32)/.27):0;
+   const saveZ=.526-.17*smooth((t-goalTime)/.34),saveY=.938+.16*smooth((t-goalTime)/.51);
+   f.p[n]={x,z,hold,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),retreat:n===keeper&&pt(7)[0]>pt(-7)[0]+.05,celebrationTime:max(0,t-goalTime)}
+  }
  }
- const i=actionAt(t),act=actions[i],focus=t>=16?(t>17.25?8:10):t>5.73?110:t>3.74?107:t>1.02?106:104;
- return {t,p,ball:ballAt(t,p),focus,index:act.index,energy:act.stamina[focus]||95}
-}
-// Slow motion and all replays sample the exact same film time.
-export const chapters=[
- {name:'现场转播',from:0,to:10.92,rate:1},
- {name:'进球庆祝',from:10.92,to:15.95,rate:1},
- {name:'回放 · 禁区侧面',from:7.43,to:10.65,rate:.66},
- {name:'回放 · 射手身后',from:8.12,to:10.59,rate:.53},
- {name:'回放 · 球门后方',from:8.59,to:10.7,rate:.46},
- {name:'中圈开球',from:16,to:18.59,rate:1}
-];
-export let duration=0;
-for(let c of chapters){c.start=duration;duration+=(c.to-c.from)/c.rate;c.end=duration}
-export function moment(time){
- const index=chapters.findIndex(c=>time<c.end),i=index<0?5:index,c=chapters[i];
- const film=c.from+(clamp(time,c.start,c.end)-c.start)*c.rate;
- return {...sample(film),index:i,chapter:c,clock:time}
+ const held=k=>[k.x-k.saveZ,k.saveY,k.z];
+ const actor=(n,t)=>frames[Math.round(t*hz)].p[n];
+ for(const p of parts){
+  if(p.carry)continue;
+  const start=boot(actor(p.a.actor,p.hit),.615),tr=p.trap;
+  const end=p.shoot?(goal?goalPoint:held(actor(keeper,p.end))):boot(actor(tr.id,p.end),.47,tr.side);
+  const curve=arc(p.curve);
+  p.flight=u=>{
+   const w=u+(p.shoot?.04:.124)*u*(1-u),q=curve.at(w),v=lerp(start,end,w);
+   v[0]+=q[0]-mix(p.src[0],p.dest[0],w);
+   v[2]+=q[1]-mix(p.src[1],p.dest[1],w);
+   v[1]=max(.112,v[1]+1*(q[2]-mix(p.src[2],p.dest[2],w)));
+   return v
+  }
+ }
+ function ballAt(t,players){
+  const p=choose(t);
+  if(t>=goalTime&&t<restartTime){
+   if(!goal)return held(players[keeper]);
+   const d=t-goalTime;
+   const depth=d<.126?d*18.5:2.331-1.12*(1-Math.exp(-(d-.126)*4.1));
+   const fall=Math.sqrt((goalPoint[1]-.111)/4.9);
+   return [105+depth,.111+max(0,goalPoint[1]-.111-4.9*d*d)+max(0,sin(max(0,d-fall)*12))*.13*clamp(1-(d-fall)*2),goalPoint[2]-diveSign*min(.69,max(0,d-.126)*1.5)]
+  }
+  if(!p.carry&&t>=p.hit)return p.flight(clamp((t-p.hit)/(p.end-p.hit)));
+  const prev=parts[parts.indexOf(p)-1],a=players[p.a.actor];
+  if(!p.carry){
+   if(p.reset||!prev)return p.flight(0);
+   const st=prev.carry?boot(actor(p.a.actor,p.st),.615):prev.flight(1);
+   return lerp(st,p.flight(0),smooth((t-p.st)/(p.hit-p.st)))
+  }
+  const cycle=(1-cos(2*PI*(a.phase+.04)))*.5;
+  const dr=boot(a,.676+.44*cycle);dr[1]+=.064*cycle;
+  const d=prev&&!prev.carry?.47:.615;
+  return lerp(boot(a,mix(d,.615,smooth((t-p.st)/.25))),dr,a.dribble)
+ }
+ const channels=['x','z','yaw','look','phase','speed','ready','dive','cheer','dribble','recovery','celebrationTime','hold','saveZ','saveY'];
+ function sample(t){
+  t=clamp(t,0,stop);const q=t*hz,j=Math.floor(q),a=frames[j],b=frames[min(j+1,endTick)],p={};
+  const u=b.t===restartTime?0:q-j;
+  for(const n of ids){
+   const x=a.p[n],y=b.p[n],v=p[n]={hit:x.hit,trap:x.trap,diveSign,retreat:x.retreat};
+   for(const k of channels)v[k]=mix(x[k],y[k],u)
+  }
+  const part=choose(t),act=part.a,focus=part.trap&&t>mix(part.hit,part.end,.47)?act.next:act.actor;
+  return {t,p,ball:ballAt(t,p),focus,energy:act.stamina[focus]||95,clip}
+ }
+ const previous=parts[parts.indexOf(attack)-1];
+ const start=previous.carry?max(.01,shotTime-1.45):max(.01,attack.st-.18);
+ const chapters=[
+  {name:'现场转播',from:0,to:goalTime+1,rate:1,index:0},
+  {name:'进球庆祝',from:goalTime+1,to:restartTime-.02,rate:1,index:1},
+  {name:'回放 · 禁区侧面',from:start,to:goalTime+.69,rate:.65,index:2},
+  {name:'回放 · 射手身后',from:max(start,shotTime-1.13),to:goalTime+.59,rate:.58,index:3},
+  {name:'回放 · 球门后方',from:max(.01,shotTime-.67),to:goalTime+.7,rate:.49,index:4},
+  {name:'中圈开球',from:restartTime,to:stop,rate:1,index:5}
+ ].filter(c=>goal||c.index!==1&&c.index!==5);
+ let duration=0;
+ for(let c of chapters){c.start=duration;duration+=(c.to-c.from)/c.rate;c.end=duration}
+ function moment(time){
+  const c=chapters.find(c=>time<c.end)||chapters.at(-1);
+  return {...sample(c.from+(clamp(time,c.start,c.end)-c.start)*c.rate),index:c.index,chapter:c,clock:time}
+ }
+ const clip={chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
+ return clip
 }
