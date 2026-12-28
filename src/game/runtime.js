@@ -1,3 +1,4 @@
+import {planReception,approachWindow,collectionAtTouch} from './continuous-reception.js';
 import {canTouch,syncTouch} from './continuous-touch.js';
 import {createStaff} from './coach/staff.js';
 import {startForm,settleForm} from './match-form.js';
@@ -1060,6 +1061,7 @@ function registerMotion(event,id,player,start,end,reason) {
 function prepareEventMotionStage0(event) {
   // Bake the verdict once, using planned positions. Rendering never rolls or changes possession.
   v45PrepareTiming(event);
+  if(continuousPitch)planReception(event,{movement:v45Movement,performance:v45Performance,nameOf,release:v45Release,lastSlot:isLastNormalSlot(state.actionsInRound)});
   resolveEvent(event);
   finalizeSpecialMoveOutcome(event);
   event.verdictPrepared=true;
@@ -2675,7 +2677,11 @@ function prepareEventMotionStage6(e){
  let time=Math.min(e.duration,at),ball=null,candidates=[];
  for(let current=time;current<=e.duration+.0001;current=Math.min(e.duration,current+.012)){
   const point=v46UncontrolledBall(e,current);
-  if(point&&(point.z||0)<=.08){const occupants=teams.flat().filter(p=>v46CellEqual(v47GroundRoot(e,p,current),point));if(occupants.length){time=current;ball=point;candidates=occupants;break;}}
+  if(point&&(point.z||0)<=.08){const occupants=teams.flat().filter(p=>{
+   const q=v47GroundRoot(e,p,current);
+   if(continuousPitch&&e.type==='pass')return Math.hypot((point.x-q.x)*105/FIELD_L,(point.y-q.y)*68/FIELD_W)<=(isGoalkeeper(p)?1.58:1.03);
+   return v46CellEqual(q,point);
+  });if(occupants.length){time=current;ball=point;candidates=occupants;break;}}
   if(current>=e.duration)break;
  }
  if(!ball)return;
@@ -3942,7 +3948,7 @@ function v435PassRole(e,p,point,phase='flight'){
  if(p.side!==e.side)return {allowed:true,reason:'opponent-interception'};
  if(['loose','rebound','aerial'].includes(phase))return {allowed:true,reason:'uncontrolled-or-aerial-ball'};
  const receiver=e.result.receiver,landing=e.flightTarget||e.target;
- const destinationReached=!!landing&&v46CellEqual(point,landing);
+ const destinationReached=!!landing&&(continuousPitch&&phase==='flight'&&p===receiver?approachWindow(e,point):v46CellEqual(point,landing));
  const missed=!!(landing&&e.target&&!v46CellEqual(landing,e.target));
  if(p===e.actor)return {allowed:false,reason:'passer-released-ball'};
  if(phase==='flight'){
@@ -4086,7 +4092,9 @@ function v543PathToContact(path,root){
  return prefix;
 }
 function v437BakeCollection(e,owner,point,at){
- const occupant=teams.flat().find(p=>v46CellEqual(playerPoint(p),point));
+ // A terminal grid address cannot overrule a contested continuous pass.
+ const liveReception=continuousPitch&&e.type==='pass';
+ const occupant=liveReception?null:teams.flat().find(p=>v46CellEqual(playerPoint(p),point));
  if(occupant&&occupant!==owner){
   owner=occupant;e.motion.owner=owner;e.v46OriginalOwner=owner;if(e.gridPickup){e.gridPickup.owner=owner;e.gridPickup.cause='settled-occupied-cell';}if(e.trace.passReception){Object.assign(e.trace.passReception,{actualReceiver:nameOf(owner),sameTeam:owner.side===e.side,reason:'settled-occupied-cell'});}
   if(e.type==='pass'){e.result.outcome=owner.side===e.side?'complete':'intercept';e.result.winner=owner.side===e.side?owner:null;e.result.intercepter=owner.side!==e.side?owner:null;}
@@ -4096,8 +4104,9 @@ function v437BakeCollection(e,owner,point,at){
   e.trace.possessionEpoch={fromSide:e.motion.initialCarrier?.side??null,toSide:owner.side,owner:nameOf(owner),controlAt:at,changed:e.motion.initialCarrier?.side!==owner.side,decisionAfterControl:true};
   if(e.trace.teamMovement){e.trace.teamMovement.postContactSide=owner.side;e.trace.teamMovement.postContactBall={...point};}
  }
- const root={...playerPoint(owner)};let collection=v437CollectRoot(owner,root,point),collectionPath=null;
- if(!collection.reachable){
+ const root=liveReception&&!e.gridPickup?v434ReactionRoot(e,owner,at):{...playerPoint(owner)};
+ let collection=(liveReception&&collectionAtTouch(e,owner,point,at,v434ReactionRoot,canTouch))||v437CollectRoot(owner,root,point),collectionPath=null;
+ if(!collection.reachable&&!liveReception){
   const m=v45Movement(e,owner),spent=m?.pathSteps||0;
   const allowance=Math.min(v45Performance(e,owner,'run').maxSteps,m?.maxSteps??Infinity);
   const remaining=Math.max(0,allowance-spent),blocked=new Set(teams.flat().filter(p=>p!==owner).map(p=>v45CellKey(cellOf(playerPoint(p)))));
@@ -4123,7 +4132,7 @@ function v437BakeCollection(e,owner,point,at){
  // collection is baked. Reachability was resolved at an earlier waypoint;
  // replay must stop there until the ball arrives, then draw the collection.
  const contactRoot=e.ballFlight?(e.trace.reachability||[]).filter(r=>r.eligible&&r.player===nameOf(owner)&&r.root&&r.contactTime<=at+.01).sort((a,b)=>Math.abs(a.contactTime-e.impactTime)-Math.abs(b.contactTime-e.impactTime))[0]:null;
- if(m&&contactRoot){const index=m.path?.findIndex(q=>dist(q,contactRoot.root)<.1)??-1;
+ if(m&&contactRoot&&!m.receivingRun){const index=m.path?.findIndex(q=>dist(q,contactRoot.root)<.1)??-1;
   if(index>=0&&index<m.path.length-1){m.path=m.path.slice(0,index+1);m.presentationPath=null;m.presentationCurve=null;m.segments=null;m.presentationSpeed=pathLength(m.path)/Math.max(.01,contactRoot.contactTime-(m.startTime||0));}
  }
  const track=e.motion.tracks.get(owner);if(track){
@@ -4142,7 +4151,7 @@ function v437BakeCollection(e,owner,point,at){
  let from;try{from={...samplePlayerMotionStage16(e,owner,Math.max(0,at-.0001)).point};}
  finally{e.motion.owner=shown;e.v46OriginalOwner=original;}
  const seconds=Math.max(.1,dist(from,target)/12),touchAt=at+seconds,finalBall=v46ControlBall(target,owner.side);
- const c=e.v437Collection={owner,from,to:target,point:{...point,z:0},at,touchAt,finalBall,precontactPath:contactRoot?v543PathToContact(track?.v45Path||m?.path,contactRoot.root):null,precontactTime:contactRoot?.contactTime,precontactStart:m?.startTime||0};
+ const c=e.v437Collection={owner,from,to:target,point:{...point,z:0},at,touchAt,finalBall,precontactPath:contactRoot&&!m?.receivingRun?v543PathToContact(track?.v45Path||m?.path,contactRoot.root):null,precontactTime:contactRoot?.contactTime,precontactStart:m?.startTime||0};
  const row=e.trace.teamMovement?.decisions.find(r=>r.player===nameOf(owner));if(row){row.to={...target};row.pathSteps=m?.pathSteps||0;row.collectionSteps=m?.collectionSteps||0;row.actualTouchAt=touchAt;}
  if(e.gridPickup){e.gridPickup.ownerDribble=null;e.gridPickup.finalBall={...finalBall};const roots=e.gridPickup.frozenRoots.get(owner);if(roots){roots.to={...target};}e.gridPickup.cushion=seconds+.12;}
  if(e.v423LooseHold){e.v423LooseHold.root={...target};e.v423LooseHold.time=touchAt;}if(e.v422KeeperHold){e.v422KeeperHold.root={...target};e.v422KeeperHold.time=touchAt;}if(e.trace.keeperHold){e.trace.keeperHold.root={...target};e.trace.keeperHold.time=touchAt;}if(e.trace.looseControl){e.trace.looseControl.root={...target};e.trace.looseControl.time=touchAt;}
