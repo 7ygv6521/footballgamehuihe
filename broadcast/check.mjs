@@ -15,7 +15,7 @@ try{
  await page.goto(base+'?test=1');
  await page.waitForFunction(()=>window.lab!=null);
  const label=await page.evaluate(async()=>{
-  const node=document.querySelector('#freeze span'),str=node.textContent;
+  const nodes=[...document.querySelectorAll('#freeze span,#angles span')],str=nodes.map(n=>n.textContent).join('');
   await document.fonts.ready;
   const font='700 28px Match',canvas=document.createElement('canvas');
   const ctx=canvas.getContext('2d');ctx.font=font;
@@ -23,10 +23,10 @@ try{
    ctx.clearRect(0,0,50,50);ctx.fillText(char,5,36);
    return canvas.toDataURL()
   });
-  return [str,getComputedStyle(node).fontFamily.includes('Match'),document.fonts.check(font,str),new Set(forms).size]
+  return [str,nodes.every(node=>getComputedStyle(node).fontFamily.startsWith('Match')),document.fonts.check(font,str),new Set(forms).size]
  });
- assert.deepEqual(label,['定格射门',true,true,4]);
- console.log('CHECK Chinese freeze caption fonts and all four glyphs');
+ assert.deepEqual(label,['定格射门高位侧面身后门后',true,true,10]);
+ console.log('CHECK Chinese freeze and angle label fonts and all glyphs');
  const count=await page.evaluate(()=>lab.count);
  const reports=[];
  for(let i=0;i<count;i++){
