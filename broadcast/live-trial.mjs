@@ -122,7 +122,10 @@ if(process.env.STAGE==='live'){
       if(max<.25&&w.span>=1.5)add('holdLong');
     }
     add('spotAll',eligible);add('spotHeld',still);add('spotNear',near);
-    if(w.race){add('seenRace');if(teams.size===2)add('bothReact');
+    if(w.race){
+      if(teams.size<2||still>=16)console.log('CHECK short',seed,w.index,w.span,still,teams.size,w.a.next);
+      if(still>=16&&w.span>=.55)add('longFreeze');
+      add('seenRace');if(teams.size===2)add('bothReact');
       if(w.span>=.55){add('longRace');if(teams.size===2)add('bothLong');}
       add('spotRace',eligible);add('spotWaiting',still);if(still>=16)add('spotTeam');}
   }
