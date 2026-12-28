@@ -1060,8 +1060,8 @@ function beginEventStage0({ side, actor, type, target, description, result = {},
    const failed=event.responses.filter(r=>['PRESS','DOUBLE_PRESS'].includes(r.kind)&&event.tackleTrigger?.defender!==r.player&&!v45Movement(event,r.player)?.pathSteps);
    event.responses=event.responses.filter(r=>!failed.includes(r));
    const before=event.trace.movements.length;
-   event.trace.movements=event.trace.movements.filter(m=>m.pathSteps||!['PRESS','DOUBLE_PRESS'].includes(m.duty)||
-    event.tackleTrigger?.defender&&nameOf(event.tackleTrigger.defender)===m.player);
+   event.trace.movements=event.trace.movements.filter(m=>m.pathSteps||
+     !teams[1-side].some(d=>!isGoalkeeper(d)&&nameOf(d)===m.player&&!event.responses.some(r=>r.player===d)));
    (event.pitchProbes??={}).recovering=Math.max(failed.length,before-event.trace.movements.length);
   }
   planSecondBall(event,reactionDeps);
