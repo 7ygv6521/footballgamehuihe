@@ -63,6 +63,15 @@ export function compile(record){
   }
   parts.push(part);clock=shoot?Math.ceil((end+(goal?5.25:2.4))*10)/10:end
  }
+ // A carry that continues over a turn boundary is one uninterrupted dribble.
+ for(let i=0;i<parts.length;i++){
+  const p=parts[i];if(!p.carry)continue;
+  const same=k=>parts[k]?.carry&&parts[k].a.actor===p.a.actor;
+  let first=i,last=i;
+  while(same(first-1))first--;
+  while(same(last+1))last++;
+  p.runStart=parts[first].st;p.runEnd=parts[last].end
+ }
  const attack=parts.find(p=>p.shoot),last=parts.at(-1),shotTime=attack.hit,goalTime=attack.end;
  const restartTime=goal?last.st:clock,stop=goal?last.end+.58:clock;
  const goalPoint=[105,clamp(shot.height,.116,2.28),orient(shot.ball)[1]];
@@ -135,7 +144,7 @@ export function compile(record){
    const ready=n===keeper&&live?smooth((t-shotTime+2.66)/1.45)*(1-dive):0;
    const cheer=goal&&live?(n===hero?smooth((t-goalTime-.48)/.72):friends.includes(n)?.83*smooth((t-goalTime-2)/1.3):0):0;
    const look=clamp(atan2(sin(toward-yaw),cos(toward-yaw)),-.88,.88)*(1-cheer);
-   const dribble=p.carry&&p.a.actor===n?smooth((t-p.st)/.29)*smooth((p.end-t)/.33):0;
+   const dribble=p.carry&&p.a.actor===n?smooth((t-p.runStart)/.29)*smooth((p.runEnd-t)/.33):0;
    const hold=!goal&&n===keeper?smooth((t-goalTime+.32)/.27):0;
    const saveZ=.526-.17*smooth((t-goalTime)/.34),saveY=.938+.16*smooth((t-goalTime)/.51);
    f.p[n]={x,z,hold,saveZ,saveY,yaw,look,phase,speed:v,cheer,dive,diveSign,ready,hit,trap,dribble,recovery:smooth((t-goalTime-.07)/.73),backstep:n===keeper?smooth((pt(7)[0]-pt(-7)[0]+.025)/.175):0,celebrationTime:max(0,t-goalTime)}
@@ -215,8 +224,11 @@ export function compile(record){
    const st=prev.carry?boot(actor(p.a.actor,p.st),.615):prev.flight(1);
    return lerp(st,p.flight(0),smooth((t-p.st)/(p.hit-p.st)))
   }
-  const cycle=(1-cos(2*PI*(a.phase+.04)))*.5;
-  const dr=boot(a,.676+.44*cycle);dr[1]+=.064*cycle;
+  // A push is faster through the first half of the stride, followed by roll-out.
+  const u=(a.phase+.04)%1,travel=clamp((a.speed-1.6)/6);
+  const cycle=(1-cos(2*PI*(u+.092*sin(PI*u))))*.5;
+  const dr=boot(a,.676+(.145+.355*travel)*cycle);
+  dr[1]+=(.02+.046*travel)*cycle;
   const d=prev&&!prev.carry?.47:.615;
   return lerp(boot(a,mix(d,.615,smooth((t-p.st)/.25))),dr,a.dribble)
  }
