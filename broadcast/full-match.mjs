@@ -65,7 +65,8 @@ const game = createGame({
     const owner=e.motion?.owner;
     Object.assign(a,{
       first: key(info.blocker||info.intercepter||info.winner), claimed:key(owner),
-      receiver:key(info.receiver),mode:info.aerial?.mode,aerialCount:info.aerialAttempt?.participants?.length,reset:info.restart?.kind||rules?.verdict?.restart?.kind, stoppage:!!rules.verdict,
+      receiver:key(info.receiver),mode:info.aerial?.mode,aerialCount:info.aerialAttempt?.participants?.length,
+      aerialWinner:key(game.teams.flat().find(p=>info.aerialAttempt?.winner===(p.side===0?'我方':'对手')+p.num+'号'+p.role)),reset:info.restart?.kind||rules?.verdict?.restart?.kind, stoppage:!!rules.verdict,
       atRest:!!e.gridPickup,
       pickup:e.gridPickup?{id:key(e.gridPickup.owner),point:pt(e.gridPickup.point),time:e.gridPickup.time,cause:e.gridPickup.cause}:null,
       leadShort:e.trace.receivingLead?.lead<e.trace.receivingLead?.plannedDistance-.01,
@@ -87,8 +88,15 @@ const game = createGame({
   if(detail){
     a.samples=[];
     a.curve=e.ballRoute?Array.from({length:61},(_,j)=>{let p=sampleBallRoute(e.ballRoute,j/60);return [...pt(p),round(p.z||0)]}):null;
-    for(let j=0;j<24;j++){
-      e.elapsed=e.duration*j/24;game.updateEventMotion(e);
+    const instants=[['exactContact',a.impact],['exactPickup',a.pickup?.time]].filter(([k,t])=>Number.isFinite(t)&&t>=0&&t<=e.duration).sort((u,v)=>u[1]-v[1]);
+    for(let j=0;j<=24;j++){
+      const t=e.duration*j/24;
+      while(instants.length&&instants[0][1]<=t){
+       const [key,at]=instants.shift();
+       e.elapsed=at;game.updateEventMotion(e);a[key]=pose()
+      }
+      if(j===24)break;
+      e.elapsed=t;game.updateEventMotion(e);
       a.samples.push({players:pose(),ball:[...pt(state.ball),round(state.ballZ||0)]})
     }
   }
