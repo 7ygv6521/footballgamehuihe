@@ -164,7 +164,8 @@ export function stadium(scene){
   for(let side of [-3.66,3.66]){
    pole(p(0,0,side),p(0,2.44,side),.064,0xffffff);
    pole(p(0,.03,side),p(2.3,.03,side),.037,0xdde4e7);
-   pole(p(2.55,0,side),p(2.55,2.75,side),.028,0x404557)
+   pole(p(2.36,0,side),p(1.73,2.47,side),.017,0xced5d9);
+   pole(p(1.73,2.47,side),p(0,2.44,side),.015,0xe2e5eb)
   }
   pole(p(0,2.44,-3.66),p(0,2.44,3.66),.066,0xffffff);
   const coords=[];
