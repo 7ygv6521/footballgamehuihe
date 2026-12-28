@@ -65,7 +65,8 @@ export function readShape(e,teams,point,memory={}){
   const delay=retain||moving&&alignment>.52||continuing&&!valid?0:
    moving?Math.min(reaction,.055+.096*(1-alignment)):reaction;
   const until=retain?priorTask.until:now+reaction+.52+((p.num*7+p.side*3)%9)*.087;
-  choices.set(id(p),{task,target:inside(to),pace,delay,mark,until,retain:!!retain});
+  const ready=Math.max(delay,p.recoverFor||0);
+  choices.set(id(p),{task,target:inside(to),pace,delay:ready,mark,until,retain:!!retain});
  };
  // One real chaser per team, everyone else reads the same unresolved
  // situation. No assumptions about who will control the next touch.
@@ -325,6 +326,7 @@ export function planShape(e,teams,movement,performance,cell){
   }
   actors.push({id:key,from,speed:runRate(performance(e,p,'run')),side:p.side,intent:plan.task})
  }
+ coverLane(e,actors,teams,e.continuousShape);
  e.shapeWindow=e.duration;
  const {movements}=runShape(e,actors,fixed,cell);
  e.shapePaths=new Map(movements.map(m=>[m.id,m]));
@@ -355,4 +357,38 @@ export function finishShape(e,teams,memory){
    vx:k*(at.x-from.x),vy:k*(at.y-from.y)};
  }
  memory.flow={clock,side:e.type==='scramble'?null:e.side,jobs}
+}
+
+// Read the announced lane, never its eventual success, deflection or winner.
+// A low pass offers a crossing point. A lofted ball invites a run to the drop.
+function coverLane(e,actors,teams,plans){
+ if(e.type!=='pass'||!e.result.receiver||e.result.restart||e.result.aerial||!e.ballRoute)return;
+ const start=metres(e.start),end=metres(e.result.receiveSpot||e.target);
+ const length=distance(start,end);
+ if(length<3.2)return;
+ const duration=length/(e.result.loft?21:e.result.mode==='space'?25:18);
+ const wait=e.plannedRelease||0;
+ const side=1-e.side,goal={x:side?105:0,y:34};
+ let best;
+ for(const a of actors){
+  if(a.side!==side)continue;
+  const plan=plans.get(a.id);
+  if(!plan||plan.mark||!['close','screen','balance','recover'].includes(plan.task))continue;
+  const p=teams[side].find(p=>id(p)===a.id),from=metres(a.from);
+  for(let j=e.result.loft?12:2;j<=12;j++){
+   const f=j/12,target=mix(start,end,f);
+   const time=wait+duration*f;
+   const d=distance(from,target);
+   if(d<.85||d>7.6||d>length*.42)continue;
+   if(distance(from,goal)<27&&distance(target,goal)>distance(from,goal)+3)continue;
+   const delay=Math.max(wait+.095,p.recoverFor||0);
+   if(time<=delay||d-.62>(time-delay)*a.speed*.93)continue;
+   const score=time+d*.09+(plan.task==='screen'?.25:0);
+   if(!best||score<best.score)best={id:a.id,score,target,delay};
+   break
+  }
+ }
+ if(!best)return;
+ Object.assign(plans.get(best.id),{task:'cut',target:inside(best.target),delay:best.delay,pace:.93,retain:false});
+ (e.pitchProbes??={}).cut=1;
 }
