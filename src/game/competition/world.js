@@ -1,6 +1,7 @@
 import {clubPlayer} from './roster.js';
 import {CLUB_PERSONAS,personaPlayerData} from './club-personas.js';
 import {profile} from '../coach/policy.js';
+import {playerAceSkill} from '../ace-skills.js';
 export const id=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+'-'+Math.floor(performance.now()*1000);
 export const keep=n=>n===1||n===16;
 export const isKeeper=p=>Boolean(p&&/门将/.test(p.primaryPos||''));
@@ -142,10 +143,9 @@ export function matchEntityById(s,club,uid,numOverride=null){
  const p=s.world.people[uid];
  if(!p)throw Error('找不到球员 '+uid);
  const attributes=p.attributes.slice();
- if(p.special!=null)attributes[p.special]=Math.min(10,attributes[p.special]+1);
  const num=numOverride??shirtOf(s,club,uid)??1;
  const skills=p.skills??defaultPlayerSkills(num,isKeeper(p));
- return {...p,attributes,num,skills,age:age(p,s.season),wageK:s.world.contracts[p.id]?.wageK??0};
+ return {...p,attributes,aceSkill:playerAceSkill(p),num,skills,age:age(p,s.season),wageK:s.world.contracts[p.id]?.wageK??0};
 }
 export function matchEntity(s,club,numOrUid){
  const uid=personId(s,club,numOrUid);

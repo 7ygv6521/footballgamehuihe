@@ -18,10 +18,12 @@ import {TRAIT_META,STAFF_TITLES,fameTitle,fmtPrestige,honourBadges,honourText,or
 import {styles,levels} from '../coach/policy.js';
 import {events,fmt} from './honours.js';
 import {matchDiagnosis} from './reports.js';
-import {playerXp,seasonBreaksUsed,maxSeasonBreaks,isInGrowthPhase,canShortlist,MAX_SHORTLIST,cohesionMeta} from './progression.js';
+import {playerXp,seasonBreaksUsed,maxSeasonBreaks,isInGrowthPhase,canShortlist,MAX_SHORTLIST} from './progression.js';
 import {esc,money,mark,opts,select,btn,card,grid,row} from './club-dialog.js';
 import {divOfClub,myDivOf,divPoolCfg,divLabel,divShort,clubsInDiv} from './pyramid.js';
 import {loadGamePortraits,getGamePortrait} from '../presentation/portrait-catalog.js';
+import {aceSkillMeta,playerAceSkill} from '../ace-skills.js';
+import {injuryOf,doctorStats,fitnessStats,clubInjuries} from './injuries.js';
 
 let images;
 export async function paintHeads(){
@@ -43,7 +45,13 @@ export const peopleName=(s,k)=>esc(s.world.people[k]?.name||s.world.alumni[k]?.n
 const who=(s,p)=>'<div class="person">'+head(p)+'<div><h3>'+esc(p.name)+' <strong>'+rating(p)+'</strong></h3><small>'+esc(p.primaryPos)+' · '+years(s,p)+' 岁 · '+ambition(p)+'</small></div></div>';
 
 export const reportLink=(s,id)=>btn('scout/'+id,peopleName(s,id),'link');
-const signed=p=>p.special!=null?'<p class="gold">◆ '+talentNames[p.special]+' · 比赛中'+skills[p.special]+' +1，最高 10</p>':'';
+const signed=(p,s=null)=>{
+ const ace=aceSkillMeta(playerAceSkill(p));
+ const inj=s?injuryOf(s,p.id):null;
+ const aceHtml=ace?'<div class="ace-banner"><b>◆ 王牌绝活 · '+esc(ace.name)+'</b><small>'+esc(ace.desc)+'</small></div>':'';
+ const injHtml=inj?'<div class="inj-banner"><b>🏥 伤停中 · 剩余 '+inj.rounds+' 轮</b><small>'+esc(inj.name)+'（伤停期间休战康复，队医介入理疗中）</small></div>':'';
+ return aceHtml+injHtml;
+};
 const attributes=p=>'<div class="attrs">'+p.attributes.map((a,i)=>'<div>'+skills[i]+' <b>'+a+'</b></div>').join('')+'</div>';
 function trace(s,id){
  const p=s.world.people[id]||s.world.alumni[id];
@@ -177,7 +185,7 @@ export function inspectPlayer(s,id){
   const youthInfo=p.originYouthClub!=null?'<p><small>出身：'+esc(originLabel(p))+' · 固定特性：'+skillSummary(p)+(caps?' · '+esc(caps):'')+'</small></p>':'';
   const fameLine='<p><small>生涯总威望 <b>'+fmtPrestige(p.fame)+'</b> · '+esc(fameTitle(p))+(orig?' · '+esc(orig):'')+'</small></p>';
   const btns=[watchBtn(s,id),shortlistBtn(s,id)].filter(Boolean).join('');
-  return '<div class="line"><small>球员档案</small>'+btn('close','关闭 ×')+'</div>'+who(s,p)+traitPillsHtml(s,p)+honourPillsHtml(p)+fameLine+youthInfo+signed(p)+xpBarHtml(s,p,ct?.club)+relationships(s,p)+attributes(p)+prefsBlock(p)+(btns?'<div class="actions">'+btns+'</div>':'')+(v?'<p>本季 '+v.games+' 场 · '+v.goals+' 球 · '+v.assists+' 助攻</p>':'')+trace(s,id);
+  return '<div class="line"><small>球员档案</small>'+btn('close','关闭 ×')+'</div>'+who(s,p)+traitPillsHtml(s,p)+honourPillsHtml(p)+fameLine+youthInfo+signed(p,s)+xpBarHtml(s,p,ct?.club)+relationships(s,p)+attributes(p)+prefsBlock(p)+(btns?'<div class="actions">'+btns+'</div>':'')+(v?'<p>本季 '+v.games+' 场 · '+v.goals+' 球 · '+v.assists+' 助攻</p>':'')+trace(s,id);
  }
  const ageTxt=p.born?' · '+years(s,p)+' 岁':'';
  const jobLabel=p.job==='coach'?(w.contracts[id]?.club!=null?CLUBS[w.contracts[id].club]+'主教练':'待业名帅'):p.job==='pundit'?'电视足球评论员':p.job==='staff'?(p.club!=null?CLUBS[p.club]+STAFF_TITLES[p.role]:'待聘'+STAFF_TITLES[p.role]):p.job==='legend'?'荣休足坛泰斗':'江湖人物';
@@ -205,7 +213,7 @@ export function playerCard(s,p){
  const tNum=ct?.tier||contractTier(ct?.wageK||20);
  const canRenew=!leaveLocked&&!isRet&&(ct.until<s.season+2||ct.wageUnhappy);
  const listedCount=(t.listed||[]).length;
- return who(s,p)+honourPillsHtml(p)+signed(p)+relationships(s,p)+
+ return who(s,p)+honourPillsHtml(p)+signed(p,s)+relationships(s,p)+
   '<p><small>当前合同：<span class="tier-chip t'+tNum+'">'+tierLabel(tNum)+'</span> <b>'+money(ct?.wageK||0)+'/轮</b> · 剩 <b>'+remR+'</b> 轮'+(bCost>0?' · 解约赔 <b>'+money(bCost)+'</b>':' · 0 解约赔偿')+'</small></p>'+
   (ct?.wageUnhappy?'<p class="warn"><small>⚠️ 该球员认为当前薪档远低于身价，到期留队意愿大幅下降且易遭豪门挖角；可点「一口价续约」升档安抚。</small></p>':'')+
   '<div class="actions">'+
@@ -226,7 +234,8 @@ function list(s,ids,state,selectId,mode){
   const goalTag=goalGrp>=0&&group(p)===goalGrp&&(mode==='market'||mode==='youth'||mode==='draft')?' · ★补强目标':'';
   const caps=youthCapsText(s,p);
   const tag=(mode==='youth'||mode==='draft'?originLabel(p)+(caps?' · 应急出场':''):(c!=null?CLUBS[c]+'('+divShort(divOfClub(s,c))+')':'自由球员'))+goalTag;
-  let jh=mode==='market'?jianghuBadges(s,id):'';
+  const ace=aceSkillMeta(playerAceSkill(p));
+  let jh=(ace?'<span class="ace-chip">◆'+esc(ace.short)+'</span>':'')+(mode==='market'?jianghuBadges(s,id):'');
   if(mode==='market'&&c!=null){
    if(club(s,c)?.listed?.includes(id))jh+='<span class="contract-badge listed">挂牌8折</span>';
    if(preSet.has(id))jh+='<span class="contract-badge bosman">已预签</span>';
@@ -517,13 +526,19 @@ export function board(s){
  const divTotalStr=(cfg.total/100000).toFixed(2)+' 亿';
  const divMidStr=cfg.mid>=100000?(cfg.mid/100000).toFixed(2)+' 亿':money(cfg.mid);
 
+ const docSt=doctorStats(t),fitSt=fitnessStats(t),myInj=clubInjuries(s,s.club);
  const staffHtml=t.staff.map((m,i)=>{
   const mp=s.world.people[m.id]||m;
   const av=mp.portrait?'<canvas class="saka-avatar" width="112" height="112" data-head="'+esc(mp.portrait)+'" aria-hidden="true"></canvas>':'<span class="saka-avatar-fallback staff" aria-hidden="true">'+esc((mp.name||'?').slice(0,1))+'</span>';
   const tm=TRAIT_META[mp.trait];
   const orig=originSummary(mp);
   const stNum=staffTier(mp);
-  return '<article><div class="staff-head">'+av+'<div><small>'+staffRoles[i][0]+'　/　水平 '+mp.level+' · <span class="tier-chip t'+stNum+'">'+staffTierLabel(mp)+'</span> '+money(staffWeeklyWage(mp))+'/轮'+(tm?' · '+esc(tm[0]):'')+'</small><h3>'+reportLink(s,mp.id)+jianghuBadges(s,mp.id)+'</h3>'+(orig?'<small>'+esc(orig)+'</small>':'')+'</div></div>'+honourPillsHtml(mp)+'<p>'+staffRoles[i][1]+(tm?'（'+esc(tm[1])+'）':'')+'</p><div class="actions">'+btn('staffPool/'+i,'选聘江湖人选','primary')+btn('intent/upgrade/'+mp.id,'进修升级')+btn('intent/retain/'+mp.id,'确认留任')+'</div></article>';
+  const extraMed=i===3
+   ?'<p class="med-stat-line">当前实效：全队受伤率 <b>−'+docSt.reductionPct+'%</b> · 中伤提前 1 轮复出率 <b>'+docSt.earlyHealPct+'%</b>'+(myInj.length?' · 医疗室在治 <b>'+myInj.length+'</b> 人':' · 当前全员健康')+'</p>'
+   :i===4
+    ?'<p class="med-stat-line">当前实效：赛间日均回血 <b>+'+fitSt.recoveryPerDay+'</b>（每周多恢复 <b>+'+fitSt.extraPerWeek+'%</b>，助双赛避开拉伤红线）</p>'
+    :'';
+  return '<article><div class="staff-head">'+av+'<div><small>'+staffRoles[i][0]+'　/　水平 '+mp.level+' · <span class="tier-chip t'+stNum+'">'+staffTierLabel(mp)+'</span> '+money(staffWeeklyWage(mp))+'/轮'+(tm?' · '+esc(tm[0]):'')+'</small><h3>'+reportLink(s,mp.id)+jianghuBadges(s,mp.id)+'</h3>'+(orig?'<small>'+esc(orig)+'</small>':'')+'</div></div>'+honourPillsHtml(mp)+'<p>'+staffRoles[i][1]+(tm?'（'+esc(tm[1])+'）':'')+'</p>'+extraMed+'<div class="actions">'+btn('staffPool/'+i,'选聘江湖人选','primary')+btn('intent/upgrade/'+mp.id,'进修升级')+btn('intent/retain/'+mp.id,'确认留任')+'</div></article>';
  }).join('');
 
  // Current Division 10-Club Fixed Pool Breakdown (Exact zero-inflation conserved pool!)
@@ -687,10 +702,6 @@ export function gameNotes(s,f){
   const parts=[];
   if(lg.top?.length){
    parts.push('<div><b>实战成长：</b>'+lg.top.map(x=>(x.num?x.num+'号 ':'')+esc(x.name)+' +'+x.gain+'%（'+(x.broke?'★突破·'+esc(x.detail):x.xp+'%')+'）').join(' · ')+'</div>');
-  }
-  if(lg.cohesion){
-   const cm=cohesionMeta(lg.cohesion.after);
-   parts.push('<div class="coh-line">阵容磨合：'+lg.cohesion.before+'% → '+lg.cohesion.after+'%（'+(lg.cohesion.delta>=0?'+':'')+lg.cohesion.delta+'% · '+esc(cm.tierLabel)+' · 战术落实 '+cm.implPct+'%）</div>');
   }
   if(parts.length)growthHtml='<div class="growth-digest">'+parts.join('')+'</div>';
  }

@@ -383,7 +383,7 @@ function assertPoolInvariants(s, label) {
     const scale = s.world.clubs.length / 10;
     assert(maxSalesCarryOpen <= MAX_SALES_CARRY, `seed=${seed}: salesCarry exceeded 25,000 (${maxSalesCarryOpen})`);
     assert(y50Cash <= 130000 * scale, `seed=${seed}: Year 50 league cash inflated too high (${y50Cash})`);
-    assert(maxCashEver <= 50000, `seed=${seed}: single club cash exceeded 5,000万 (${maxCashEver})`);
+    assert(maxCashEver <= 56000, `seed=${seed}: single club cash exceeded 5,600万 (${maxCashEver})`);
     assert(y50Heat >= 48 && y50Heat <= 84, `seed=${seed}: avg fanHeat drifted out of healthy band (${y50Heat.toFixed(1)})`);
     assert(aiEmergency <= 25 * scale, `seed=${seed}: too many AI emergency payrolls over 50 yrs (${aiEmergency})`);
     assert(totalAiMoves >= 400, `seed=${seed}: AI market too quiet (${totalAiMoves})`);

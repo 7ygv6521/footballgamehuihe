@@ -1,6 +1,6 @@
 import {lifeLog,popup,alertBar} from './life-view.js';
 import {scene,draftView,board,honours,reportLink,desk,playerCard,marketView,logView,peopleName,gameNotes,paintHeads,inspectPlayer,ceremonyModal,careerPlayerContext,traitPillsHtml,xpBarHtml} from './studio.js';
-import {cohesionMeta,playerXp,seasonBreaksUsed,maxSeasonBreaks} from './progression.js';
+import {playerXp,seasonBreaksUsed,maxSeasonBreaks} from './progression.js';
 import {extractPlayerTraits} from '../coach/tactical-feedback.js';
 import {fmt} from './honours.js';
 import {matchDiagnosis} from './reports.js';
@@ -20,6 +20,8 @@ import {RELEASE} from '../release.js';
 import {esc,money,mark,opts,select,btn,card,grid,row,orders,lanes} from './club-dialog.js';
 import {clubIdentityCard,renderLineupBoard,renderMatchdayWarRoom} from './prematch.js';
 import {getAudioPrefs} from '../audio/sfx-engine.js';
+import {aceSkillMeta,playerAceSkill,resolveClubDuties} from '../ace-skills.js';
+import {injuryOf,preMatchRisk} from './injuries.js';
 export {esc,paintHeads,inspectPlayer};
 export const NAV_GROUPS=[
  {key:'home',label:'办公室',subs:[['home','办公室']]},
@@ -32,7 +34,7 @@ export const NAV_GROUPS=[
 const ALL_TABS=new Set([...NAV_GROUPS.flatMap(g=>g.subs.map(([k])=>k)),'save']);
 const groupOf=t=>NAV_GROUPS.find(g=>g.subs.some(([k])=>k===t))||null;
 const saveIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
-const versionLabel=globalThis.location?.pathname?.includes('/preview/')?'8.1 预览':RELEASE.gameVersion.replace(/^v/i,'');
+const versionLabel=globalThis.location?.pathname?.includes('/preview/')?'8.2 预览':RELEASE.gameVersion.replace(/^v/i,'');
 const logo='<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>足球战术教练<small>职业生涯　/　'+versionLabel+'</small></div></div>';
 const divBadge=(div,short=false)=>'<span class="div-badge d'+div+'">'+(short?divShort(div):divLabel(div))+'</span>';
 function lobbyClubOptions(selected=0){
@@ -159,10 +161,6 @@ function home(s,state){
   if(lg.top?.length){
    parts.push('<div><b>实战成长：</b>'+lg.top.map(x=>(x.num?x.num+'号 ':'')+esc(x.name)+' +'+x.gain+'%（'+(x.broke?'★突破·'+esc(x.detail):x.xp+'%')+'）').join(' · ')+'</div>');
   }
-  if(lg.cohesion){
-   const cm=cohesionMeta(lg.cohesion.after);
-   parts.push('<div class="coh-line">阵容磨合：'+lg.cohesion.before+'% → '+lg.cohesion.after+'%（'+(lg.cohesion.delta>=0?'+':'')+lg.cohesion.delta+'% · '+esc(cm.tierLabel)+' · 战术落实 '+cm.implPct+'%）</div>');
-  }
   if(parts.length)growthDigestHtml='<div class="growth-digest">'+parts.join('')+'</div>';
  }
  const diagCard=(lastDiag.lines.length||growthDigestHtml)?'<div class="match-diag"><small>上场战术诊断 · '+CLUBS[games[0].home]+' '+score(games[0])+' '+CLUBS[games[0].away]+'</small>'+lastDiag.lines.map(l=>'<p>'+esc(l)+'</p>').join('')+(lastDiag.pills.length?'<div class="diag-pills">'+lastDiag.pills.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+growthDigestHtml+'</div>':'';
@@ -206,20 +204,28 @@ function team(s,pick){
  const focusMap=s.focusTraining||{};
  const focusCount=Object.keys(focusMap).length;
  const activeStarters=(w&&s.prepared===w.kind+'-'+w.round&&s.matchday?.key===w.kind+'-'+w.round?s.matchday.starters:s.plan.starters)||[];
+ const duties=resolveClubDuties(s,s.club,activeStarters,s.plan?.duties);
  const sorted=[...t.shirts].sort((a,b)=>(shirtOf(s,s.club,a)||99)-(shirtOf(s,s.club,b)||99));
  const rows=sorted.map(id=>{
   const n=shirtOf(s,s.club,id),a=people[id],stats=s.stats[id],banCount=w?banById(s,w.kind,id):0;
+  const inj=injuryOf(s,id);
   const ct=s.world.contracts[id];
   const tNum=ct?.tier||contractTier(ct?.wageK||20);
   const tierChip='<span class="tier-chip t'+tNum+'">'+tNum+'档 '+(ct?.wageK?ct.wageK/10:2)+'万</span>';
+  const ace=aceSkillMeta(playerAceSkill(a));
+  const aceChip=ace?'<span class="ace-chip" title="'+esc(ace.name+'：'+ace.desc)+'">◆'+esc(ace.short)+'</span>':'';
+  const capChip=duties.captain===id?'<i class="cap-tag" title="场上队长">C</i>':'';
   const listedBadge=(t.listed||[]).includes(id)?'<span class="contract-badge listed">挂牌</span>':'';
   const unhappyBadge=ct?.wageUnhappy?'<span class="contract-badge unhappy">渴望加薪</span>':'';
   const ctBadge=ct?.leaveAtEnd?'<span class="contract-badge leave">季末离队</span>':ct?.until<=s.season?'<span class="contract-badge exp">合同年</span>':'';
   const focusBadge=focusMap[id]?'<span class="contract-badge focus">培养</span>':'';
-  const roleLabel=s.life?.people?.[id]?.out?(/轮休/.test(s.life?.outReason?.[id]||'')?'轮休':'请假'):banCount?'停 '+banCount:activeStarters.includes(id)?'首发':'替补';
+  const roleLabel=inj?'<span class="inj-pill" title="'+esc(inj.name)+'">伤'+inj.rounds+'</span>':s.life?.people?.[id]?.out?(/轮休/.test(s.life?.outReason?.[id]||'')?'轮休':'请假'):banCount?'停 '+banCount:activeStarters.includes(id)?'首发':'替补';
+  const enVal=Math.round(availableEnergyById(s,w,id));
+  const risk=preMatchRisk(enVal);
+  const enCell=enVal+'%'+(inj?'':risk.level==='high'?' 🔴':risk.level==='warn'?' ⚠':'');
   const xp=playerXp(a),usedB=seasonBreaksUsed(s,a),maxB=maxSeasonBreaks(s,a,s.club);
   const xpCell=usedB>=maxB?'<span class="xp-cell capped">已满 '+usedB+'/'+maxB+'</span>':'<span class="xp-cell'+(xp>=80?' hot':'')+'">'+xp+'%'+(usedB?' · 已'+usedB:'')+'</span>';
-  return row([n,btn('player/'+id,esc(a.name),'link')+tierChip+listedBadge+unhappyBadge+focusBadge+ctBadge,esc(a.primaryPos),age(a,s.season),Math.round(availableEnergyById(s,w,id))+'%',xpCell,roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);
+  return row([n,capChip+btn('player/'+id,esc(a.name),'link')+aceChip+tierChip+listedBadge+unhappyBadge+focusBadge+ctBadge,esc(a.primaryPos),age(a,s.season),enCell,xpCell,roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);
  });
  const ownerByNum=new Map(t.shirts.map(id=>[shirtOf(s,s.club,id),id]));
  const numOpts=Object.fromEntries(Array.from({length:99},(_,i)=>{

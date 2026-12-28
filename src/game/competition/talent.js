@@ -2,6 +2,7 @@ import {age,seeded,member,keep,isKeeper,defaultPlayerSkills,freeShirtNumber} fro
 import {clubPlayer} from './roster.js';
 import {applyDeterministicBreakthrough,computeLifecycle} from './progression.js';
 import {spendableCash,spendClubCash,playerTargetTier,playerTierWage,contractTier} from './economy.js';
+import {migrateLegacySpecial,pickAceSkillForPlayer} from '../ace-skills.js';
 export const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export const grades=['门将','后卫','中场','前锋'];
 export const skills=['跑动','带球','体能','传球','停球','盘带','射门','抢断','身体','精神','头球','守门'];
@@ -59,7 +60,21 @@ export function signature(p){
 export function initPlayer(s,p,c,i){
  const seed=hash(p.id+'/'+s.world.seed),contract=s.world.contracts[p.id];
  p.aim??=seed%5;p.life??=[];
- p.special??=hash('star'+seed)%9===0?signature(p):null;
+ if(p.aceSkill===undefined){
+  const migrated=migrateLegacySpecial(p);
+  if(migrated){
+   p.aceSkill=migrated;
+  }else{
+   const div=c!=null?(s.world.clubs[c]?.div??Math.floor(c/10)):1;
+   const r=rating(p);
+   const baseChance=div===0?0.26:div===1?0.15:0.095;
+   const starBoost=div===2?(r>=62?0.05:0):(r>=78?0.18:r>=73?0.06:r<60?-0.04:0);
+   const chance=clamp(baseChance+starBoost,0.06,0.50);
+   const roll=(hash('ace/'+seed)%1000)/1000;
+   p.aceSkill=roll<chance?pickAceSkillForPlayer(p,()=>((hash('acepick/'+seed)%1000)/1000)):null;
+  }
+ }
+ p.special=null;
  p.xp??=(c!=null&&s.season===1)?(hash('xp/'+p.id+'/'+s.world.seed)%35):0;
  p.lcSeed??=hash('lc/'+p.id+'/'+s.world.seed)%1000;
  contract.since??=c==null?s.season:s.season-Math.min(Math.max(0,years(s,p)-18),seed%7);
@@ -144,6 +159,7 @@ export function setFocusTraining(s,uid){
 }
 export function release(s,p,retired=false){
  if(s.focusTraining&&p?.id)delete s.focusTraining[p.id];
+ if(s.injuries&&p?.id)delete s.injuries[p.id];
  if(retired&&Array.isArray(s.shortlist)&&p?.id)s.shortlist=s.shortlist.filter(id=>id!==p.id);
  const a=s.world.contracts[p.id];
  if(a?.club!=null){

@@ -137,7 +137,7 @@ function makeHeadlessGame(){
  console.log('TEST_1_XP_CAPS_CARRYOVER_OK',{youthBreaks:2,regularBreaks:1,carryBefore,carryAfter:s2.world.people[carryId]?.xp});
 }
 
-// TEST 2: Team Cohesion -> match engine familiarity (-2..+2)
+// TEST 2: V8.2 Free Tactics (zero cohesion penalty on formation/rotation switches) + Growth Digest
 {
  const s=createSeason(0,seeded(42),null,{coach:'林教练',seed:42,mode:'tiered'});
  drainDialogs(s);advanceToMatchday(s);
@@ -145,52 +145,31 @@ function makeHeadlessGame(){
  const f=w.games.find(g=>g.home===0||g.away===0);
  const t=s.world.clubs[0];
 
- // Check familiarity mapping inside headless createGame for low/mid/high cohesion
- const testCases=[[20,-2],[58,0],[90,2]];
- for(const [cohVal,expectedFam] of testCases){
+ // Engine familiarity stays neutral +1 regardless of legacy cohesion value
+ for(const cohVal of [20,58,90]){
   t.cohesion=cohVal;
-  t.lastFormation=s.plan.formation;
-  t.lastStarters=[...s.plan.starters];
   syncMatchday(s,w);
   const game=makeHeadlessGame();
   configureFixture(game,s,w,f);
-  assert.equal(game.v446Coaching().familiarity[0],expectedFam,`cohesion ${cohVal} must map to familiarity ${expectedFam}`);
-  assert.equal(game.state.careerCohesion[0].fam,expectedFam);
+  assert.equal(game.v446Coaching().familiarity[0],1,'V8.2 free tactics keeps neutral familiarity=1');
  }
 
- // Check War Room live rotation + formation change penalty preview
- t.cohesion=72;
+ // War Room shows duties-strip with zero formation/rotation penalty
  const bench=t.shirts.filter(uid=>!s.plan.starters.includes(uid)&&!isKeeper(s.world.people[uid]));
  const rotXI=[s.plan.starters[0],...bench.slice(0,4),...s.plan.starters.slice(5)];
- const pvStable=previewLiveCohesion(s,0,s.plan.formation,s.plan.starters);
  const pvRot=previewLiveCohesion(s,0,(s.plan.formation+1)%PLAYER_LEN(),rotXI);
- assert.equal(pvStable.effective,72);
- assert(pvRot.effective<pvStable.effective,'formation+rotation must reduce live preview cohesion');
- assert.equal(pvRot.formPenalty,8);
- assert.equal(pvRot.rotPenalty,6);
- assert(office(s,'home',1,t.shirts[0],{swapPick:''}).includes('cohesion-strip'),'War Room renders cohesion strip');
+ assert.equal(pvRot.formPenalty,0,'V8.2 removes formation switch penalty');
+ assert.equal(pvRot.rotPenalty,0,'V8.2 removes rotation penalty');
+ const warHtml=office(s,'home',1,t.shirts[0],{swapPick:''});
+ assert(warHtml.includes('duties-strip')&&!warHtml.includes('cohesion-strip'),'War Room renders duties-strip without cohesion-strip');
 
- // Check post-match cohesion increases when keeping lineup+formation
- t.cohesion=58;
  syncMatchday(s,w);
  playWeek(s,w,null,2,0);
  drainDialogs(s);
- assert(t.cohesion>58,'stable winning match increases cohesion');
- assert(s.lastGrowth?.cohesion?.delta>0,'lastGrowth tracks positive cohesion delta');
  assert(s.lastGrowth?.top?.length>0&&s.lastGrowth.top.length<=3,'lastGrowth tracks top 3 XP gainers');
  const homeHtml=office(s,'home',1,t.shirts[0],{swapPick:''});
  assert(homeHtml.includes('growth-digest'),'office home shows growth digest');
- assert(homeHtml.includes('阵容磨合：'),'digest includes cohesion delta');
-
- // Wholesale rotation + formation change drops cohesion
- const beforeDrop=t.cohesion;
- advanceToMatchday(s);
- const w2=currentWeek(s);
- s.matchday={key:w2.kind+'-'+w2.round,formation:(s.plan.formation+2)%8,order:'attack',lane:'balanced',starters:rotXI};
- playWeek(s,w2,bench.slice(0,4),0,1);
- drainDialogs(s);
- assert(t.cohesion<beforeDrop,'wholesale rotation + formation change drops cohesion');
- console.log('TEST_2_COHESION_FAMILIARITY_OK',{mapped:testCases,pvStable:pvStable.effective,pvRot:pvRot.effective,afterStable:beforeDrop,afterRot:t.cohesion});
+ console.log('TEST_2_FREE_TACTICS_GROWTH_DIGEST_OK',{fam:1,topCount:s.lastGrowth.top.length});
 }
 
 function PLAYER_LEN(){return 8;}

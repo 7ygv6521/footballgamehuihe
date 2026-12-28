@@ -227,8 +227,8 @@ function playRemainingSeasonV80(s, rand) {
 {
   const careerHtml = fs.readFileSync('src/game/competition/career.html', 'utf8');
   const indexHtml = fs.readFileSync('src/game/index.html', 'utf8');
-  assert(careerHtml.includes('V8.0') && !careerHtml.includes('6.9'), 'career.html must be updated to V8.0 with no stale 6.9');
-  assert(indexHtml.includes('V8.0') && !indexHtml.includes('6.9'), 'index.html must be updated to V8.0 with no stale 6.9');
+  assert(/V8\.\d+/.test(careerHtml) && !careerHtml.includes('6.9'), 'career.html must be updated to V8.x with no stale 6.9');
+  assert(/V8\.\d+/.test(indexHtml) && !indexHtml.includes('6.9'), 'index.html must be updated to V8.x with no stale 6.9');
 
   const rand = seeded(8003);
   const s = createSeason(0, rand);

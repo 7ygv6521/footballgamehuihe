@@ -2,6 +2,7 @@ import {library} from './events.js';
 import {isKeeper} from './world.js';
 import {group} from './talent.js';
 import {divOfClub} from './pyramid.js';
+import {isValidAceSkill} from '../ace-skills.js';
 const assert=(ok,name)=>{if(!ok)throw Error('存档中的'+name+'不完整，请换用备份')};
 const list=a=>Array.isArray(a);
 const int=(x,l,h)=>Number.isSafeInteger(x)&&x>=l&&x<=h;
@@ -98,6 +99,7 @@ export function validateDirector(s){
   const p=w.people[uid];
   assert(p.attributes?.length===12&&p.attributes.every(x=>int(x,1,10))&&p.preferences&&p.tendency&&list(p.portrait)&&int(p.aim,0,4)&&list(p.life)&&typeof p.name==='string'&&typeof p.born==='string','球员资料');
    assert(p.special==null||[3,4,5,6,7,8,10,11].includes(p.special),'技能');
+   assert(p.aceSkill==null||isValidAceSkill(p.aceSkill),'王牌绝活');
    assert(p.xp==null||int(p.xp,0,99),'成长进度');
    assert(p.breakCount==null||int(p.breakCount,0,3),'突破次数');
    assert(p.lcSeed==null||int(p.lcSeed,0,999),'周期种子');
@@ -111,6 +113,12 @@ export function validateDirector(s){
   }
   for(const t of w.clubs){
    assert(t.cohesion==null||int(t.cohesion,0,100),'球队磨合');
+  }
+  if(s.injuries!=null){
+   assert(typeof s.injuries==='object'&&!Array.isArray(s.injuries),'伤病记录');
+   for(const [uid,rec] of Object.entries(s.injuries)){
+    assert(validID(uid)&&rec&&int(rec.rounds,1,6)&&int(rec.total,1,6)&&typeof rec.name==='string','伤病条目');
+   }
   }
   assert(Object.values(w.bonds).every(x=>int(x,0,100)),'关系');
   assert(s.inbox.every(m=>validID(m.id)&&(!m.choices||list(m.choices)&&m.choices.every(v=>validID(v[0])))),'信箱');

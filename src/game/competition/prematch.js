@@ -11,9 +11,11 @@ import {rating,clamp} from './talent.js';
 import {dateLabel,matchDay} from './calendar.js';
 import {plans} from './life-game.js';
 import {careerPlayerContext} from './studio.js';
-import {previewLiveCohesion,playerXp,seasonBreaksUsed,maxSeasonBreaks} from './progression.js';
+import {playerXp,seasonBreaksUsed,maxSeasonBreaks} from './progression.js';
 import {detectMatchStakes} from './stakes.js';
 import {esc,mark,money,opts,select,btn,orders,lanes} from './club-dialog.js';
+import {aceSkillMeta,playerAceSkill,resolveClubDuties} from '../ace-skills.js';
+import {injuryOf,preMatchRisk} from './injuries.js';
 
 const previewCache=new Map();
 function getPreviewWorld(mode='tiered',seed=12345){
@@ -85,13 +87,23 @@ function shortTraitTags(tr){
  return out;
 }
 
-function contextBadgesHtml(s,uid,w,covers){
+function contextBadgesHtml(s,uid,w,covers,en,isStarter){
  const ctx=careerPlayerContext(s,uid);
+ const p=s.world.people[uid];
  const out=[];
+ const inj=injuryOf(s,uid);
  const banned=w?banById(s,w.kind,uid):0;
  const onLeave=Boolean(s.life?.people?.[uid]?.out);
- if(onLeave)out.push('<span class="ctx-b '+( /轮休/.test(s.life?.outReason?.[uid]||'')?'rest">轮休':'bad">请假')+'</span>');
+ const ace=aceSkillMeta(playerAceSkill(p));
+ if(ace)out.push('<span class="ctx-b ace" title="'+esc(ace.name+'：'+ace.desc)+'">◆'+esc(ace.short)+'</span>');
+ if(inj)out.push('<span class="ctx-b inj" title="'+esc(inj.name+' · 预计休战 '+inj.rounds+' 轮')+'">伤'+inj.rounds+'</span>');
+ else if(onLeave)out.push('<span class="ctx-b '+( /轮休/.test(s.life?.outReason?.[uid]||'')?'rest">轮休':'bad">请假')+'</span>');
  else if(banned)out.push('<span class="ctx-b bad">停'+banned+'</span>');
+ else if(isStarter){
+  const risk=preMatchRisk(en);
+  if(risk.level==='high')out.push('<span class="ctx-b risk-high" title="'+esc(risk.desc)+'">高危</span>');
+  else if(risk.level==='warn')out.push('<span class="ctx-b risk-warn" title="'+esc(risk.desc)+'">疲劳</span>');
+ }
  if(covers.includes(uid))out.push('<span class="ctx-b youth">青调</span>');
  if(ctx.promise==='benched_final')out.push('<span class="ctx-b urgent">末限!</span>');
  else if(ctx.promise==='active')out.push('<span class="ctx-b gold">有约</span>');
@@ -109,10 +121,10 @@ function contextBadgesHtml(s,uid,w,covers){
 }
 
 function energyCls(en){
- return en<=78?'en-low':en<=86?'en-mid':'en-ok';
+ return en<=75?'en-low':en<=86?'en-mid':'en-ok';
 }
 
-function playerSlotCard(s,w,covers,uid,role,slotIdx,swapPick,isStarter){
+function playerSlotCard(s,w,covers,uid,role,slotIdx,swapPick,isStarter,captainUid=''){
  const p=s.world.people[uid];
  if(!p)return '';
  const num=shirtOf(s,s.club,uid);
@@ -122,13 +134,14 @@ function playerSlotCard(s,w,covers,uid,role,slotIdx,swapPick,isStarter){
  const selected=swapPick===uid;
  const banned=w?banById(s,w.kind,uid):0;
  const unavailable=Boolean(banned||s.life?.people?.[uid]?.out);
+ const isCap=captainUid&&captainUid===uid;
  const cls=['slot-card',isStarter?'is-starter':'is-bench',slotIdx===0?'is-gk':'',selected?'is-selected':'',unavailable?'is-unavail':''].filter(Boolean).join(' ');
  return '<div class="'+cls+'">'+
   '<button type="button" class="slot-main" data-do="pickSwap/'+esc(uid)+'">'+
    '<div class="slot-top"><span class="slot-role">'+esc(isStarter?role:p.primaryPos)+'</span><span class="slot-en '+energyCls(en)+'">'+en+'%</span></div>'+
-   '<div class="slot-name"><b>'+num+'</b> '+esc(p.name)+'</div>'+
+   '<div class="slot-name"><b>'+num+'</b> '+(isCap?'<i class="cap-tag" title="场上队长（逆风抗压护盾）">C</i>':'')+esc(p.name)+'</div>'+
    (tags.length?'<div class="slot-traits">'+tags.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+
-   contextBadgesHtml(s,uid,w,covers)+
+   contextBadgesHtml(s,uid,w,covers,en,isStarter)+
   '</button>'+
   '<button type="button" class="slot-info" data-do="scout/'+esc(uid)+'" aria-label="查看 '+esc(p.name)+' 属性" title="查看属性">i</button>'+
  '</div>';
@@ -141,19 +154,20 @@ export function renderLineupBoard(s,state,{mode='plan',showLaunch=false,fixture=
  const covers=mode==='matchday'?(s.cover||[]).filter(x=>x.c===s.club).map(x=>x.uid):[];
  const pool=[...t.shirts,...covers].sort((a,b)=>(shirtOf(s,s.club,a)||99)-(shirtOf(s,s.club,b)||99));
  const benchIds=pool.filter(uid=>!p.starters.includes(uid));
+ const duties=resolveClubDuties(s,s.club,p.starters,p.duties||s.plan?.duties);
  const swapPick=state?.swapPick&&pool.includes(state.swapPick)?state.swapPick:'';
  const pickedP=swapPick?people[swapPick]:null;
  const swapHint=pickedP
   ?'<div class="swap-hint active">已选中 <b>'+shirtOf(s,s.club,swapPick)+'号 '+esc(pickedP.name)+'</b>（'+esc(pickedP.primaryPos)+'）· 再点另一张卡即可互换（门将仅可与门将互换；再点本人取消）</div>'
-  :'<div class="swap-hint">点击任意首发或替补卡即可互换位置/换人 · 点卡片右上角 <b>i</b> 弹窗查看 12 项完整属性 · 调整首发不改球衣号</div>';
+  :'<div class="swap-hint">换阵、换打法与轮换均零磨合扣分，可自由排兵 · 点击卡片互换位置，点 <b>i</b> 查 12 项属性与王牌绝活</div>';
  const rows=formationRows(formation);
  const pitchHtml='<div class="tactic-board"><div class="tactic-board-mark" aria-hidden="true"></div>'+
   rows.map((slots,ri)=>{
    const rowCls=ri===rows.length-1?'tb-row tb-gk':slots.length>=5?'tb-row tb-five':'tb-row';
-   return '<div class="'+rowCls+'">'+slots.map(slot=>playerSlotCard(s,w,covers,p.starters[slot],formation.roles[slot],slot,swapPick,true)).join('')+'</div>';
+   return '<div class="'+rowCls+'">'+slots.map(slot=>playerSlotCard(s,w,covers,p.starters[slot],formation.roles[slot],slot,swapPick,true,duties.captain)).join('')+'</div>';
   }).join('')+'</div>';
  const benchHtml='<div class="bench-wrap"><div class="bench-head"><b>替补席（'+benchIds.length+' 人 · 单场最多换 5 人）</b><small>'+(mode==='matchday'?'点击替补与首发互换，仅本轮有效':'调整常用阵容，下轮默认使用')+'</small></div>'+
-  '<div class="bench-grid">'+benchIds.map(uid=>playerSlotCard(s,w,covers,uid,people[uid]?.primaryPos||'',-1,swapPick,false)).join('')+'</div></div>';
+  '<div class="bench-grid">'+benchIds.map(uid=>playerSlotCard(s,w,covers,uid,people[uid]?.primaryPos||'',-1,swapPick,false,duties.captain)).join('')+'</div></div>';
  let launchHtml='';
  if(showLaunch&&fixture){
   const activePlans=plans(s);
@@ -165,6 +179,13 @@ export function renderLineupBoard(s,state,{mode='plan',showLaunch=false,fixture=
    }else if(q.tag.includes('队医轮休')&&starting){
     warns.push('<div class="launch-warn">轮休提醒：<b>'+esc(q.name)+'</b> '+esc(q.tag)+'，目前仍在首发中。</div>');
    }
+  }
+  const highRiskStarters=p.starters.filter(uid=>{
+   const en=availableEnergyById(s,w,uid);
+   return !banById(s,w.kind,uid)&&preMatchRisk(en).level==='high';
+  }).map(uid=>shirtOf(s,s.club,uid)+'号'+people[uid]?.name+'('+Math.round(availableEnergyById(s,w,uid))+'%)');
+  if(highRiskStarters.length){
+   warns.push('<div class="launch-warn">拉伤预警：<b>'+esc(highRiskStarters.join('、'))+'</b> 体能逼近红线，硬上存在拉伤休战风险，可点选替补轮换。</div>');
   }
   launchHtml='<div class="launch-bar">'+
    (warns.length?'<div class="launch-warns">'+warns.join('')+'</div>':'')+
@@ -181,18 +202,26 @@ export function renderLineupBoard(s,state,{mode='plan',showLaunch=false,fixture=
   '<div class="tac-btns">'+btn('suggest','助教推荐')+
    (mode==='matchday'?btn('resetMatchday','恢复常用')+btn('saveAsPlan','存为常用'):'')+
   '</div></div>';
- const coh=previewLiveCohesion(s,s.club,p.formation,p.starters);
- const penParts=[];
- if(coh.formChanged)penParts.push('变阵 −8%');
- if(coh.rotPenalty)penParts.push('轮换'+coh.changed+'人 −'+coh.rotPenalty+'%');
- const cohStrip='<div class="cohesion-strip" aria-label="全队阵容战术磨合度">'+
-  '<div class="coh-left"><span>全队阵容磨合 <b>'+coh.effective+'%</b></span>'+
-  '<div class="coh-bar fam-'+coh.fam+'"><i style="width:'+coh.effective+'%"></i></div>'+
-  (penParts.length?'<small class="coh-pen">（常态 '+coh.base+'%，本场'+penParts.join(' · ')+'）</small>':'<small>（首发与阵型稳定将持续提升）</small>')+
-  '</div>'+
-  '<span class="coh-tier fam-'+coh.fam+'">档位 '+(coh.fam>0?'+'+coh.fam:coh.fam)+' · '+esc(coh.tierLabel)+'（战术落实 '+coh.implPct+'%）</span>'+
+ const dutyLabel=(uid,kind)=>{
+  const pl=people[uid];if(!pl)return '';
+  const num=shirtOf(s,s.club,uid)||'';
+  const ace=playerAceSkill(pl);
+  const star=(kind!=='captain'&&ace==='set_piece')?'★':(kind==='corner'&&ace==='whipped_cross')?'◆':'';
+  return num+'号 '+pl.name+star;
+ };
+ const starterAll=p.starters.filter(uid=>people[uid]).sort((a,b)=>(shirtOf(s,s.club,a)||99)-(shirtOf(s,s.club,b)||99));
+ const starterOut=starterAll.filter(uid=>!isKeeper(people[uid]));
+ const capOpts=Object.fromEntries(starterAll.map(uid=>[uid,dutyLabel(uid,'captain')]));
+ const penOpts=Object.fromEntries(starterOut.map(uid=>[uid,dutyLabel(uid,'penalty')]));
+ const fkOpts=Object.fromEntries(starterOut.map(uid=>[uid,dutyLabel(uid,'freeKick')]));
+ const corOpts=Object.fromEntries(starterOut.map(uid=>[uid,dutyLabel(uid,'corner')]));
+ const dutiesStrip='<div class="duties-strip" aria-label="场上队长与定位球主罚指定">'+
+  '<label><span>© 队长</span>'+select('duty/captain',capOpts,duties.captain)+'</label>'+
+  '<label><span>点球</span>'+select('duty/penalty',penOpts,duties.penalty)+'</label>'+
+  '<label><span>任意球</span>'+select('duty/freeKick',fkOpts,duties.freeKick)+'</label>'+
+  '<label><span>角球</span>'+select('duty/corner',corOpts,duties.corner)+'</label>'+
   '</div>';
- return '<div class="warroom-tactics-inner">'+toolbar+cohStrip+swapHint+pitchHtml+benchHtml+launchHtml+'</div>';
+ return '<div class="warroom-tactics-inner">'+toolbar+dutiesStrip+swapHint+pitchHtml+benchHtml+launchHtml+'</div>';
 }
 
 function recentResults(s,club){
@@ -258,20 +287,22 @@ export function renderMatchdayWarRoom(s,w,f,state,dailyFoldHtml=''){
   .slice(0,3);
  const threatsHtml=threats.map(th=>{
   const tr=extractPlayerTraits(th.player,{});
+  const ace=aceSkillMeta(playerAceSkill(th.player));
   const statTxt=th.games?('本季 '+th.games+'场 '+th.goals+'球 '+th.assists+'助'):'评分 '+th.r;
   return '<div class="threat-row">'+
-   '<div class="threat-head">'+btn('scout/'+th.uid,th.num+'号 '+esc(th.player.name),'link')+
+   '<div class="threat-head">'+btn('scout/'+th.uid,th.num+'号 '+esc(th.player.name),'link')+(ace?'<span class="ace-chip">◆ '+esc(ace.name)+'</span>':'')+
    '<span class="threat-meta">'+esc(th.role)+' · '+statTxt+'</span></div>'+
    '<small>'+esc(tr.summaryText)+'</small>'+
   '</div>';
  }).join('');
- const absIds=[...new Set([...opp.bannedIds,...opp.outIds])];
+ const absIds=[...new Set([...(opp.injuredIds||[]),...opp.bannedIds,...opp.outIds])];
  const absHtml=absIds.length
   ?absIds.map(uid=>{
    const p=s.world.people[uid];
    const num=shirtOf(s,oppClub,uid);
-   const why=s.life?.people?.[uid]?.out?'请假缺阵':'停赛缺阵';
-   return '<span class="intel-chip bad">'+num+'号 '+esc(p?.name||'')+'（'+esc(p?.primaryPos||'')+' · '+why+'）</span>';
+   const inj=injuryOf(s,uid);
+   const why=inj?('伤停 '+inj.rounds+' 轮·'+inj.name):s.life?.people?.[uid]?.out?'请假缺阵':'停赛缺阵';
+   return '<span class="intel-chip bad">'+num+'号 '+esc(p?.name||'')+'（'+esc(p?.primaryPos||'')+' · '+esc(why)+'）</span>';
   }).join('')
   :'<span class="intel-chip ok">全员可出战</span>';
  const lowHtml=opp.lowEnergyStarters.length
@@ -289,21 +320,20 @@ export function renderMatchdayWarRoom(s,w,f,state,dailyFoldHtml=''){
  const venue=s.club===f.home?'主场':'客场';
  const stakes=detectMatchStakes(s,w,f);
  const banner='<div class="warroom-head'+(stakes?' stakes-'+stakes.tier:'')+'">'+
-  '<div class="warroom-match-meta"><small>'+label(w)+' · '+dateLabel(s,matchDay(w))+' · '+venue+'</small>'+(stakes?'<small class="stakes-sub">'+esc(stakes.subtitle)+'</small>':'')+'</div>'+
+  '<div class="warroom-match-meta"><small>'+label(w,s)+' · '+dateLabel(s,matchDay(w))+' · '+venue+'</small>'+(stakes?'<small class="stakes-sub">'+esc(stakes.subtitle)+'</small>':'')+'</div>'+
   '<div class="warroom-vs"><div>'+mark(f.home,'sm')+'<b>'+CLUBS[f.home]+'</b></div><i>VS</i><div>'+mark(f.away,'sm')+'<b>'+CLUBS[f.away]+'</b></div></div>'+
   (stakes?'<div class="warroom-stakes-badge '+stakes.tier+'">'+esc(stakes.badge)+'</div>':'<div class="warroom-tag">同屏战前备战室</div>')+
  '</div>';
- const oppCoh=previewLiveCohesion(s,oppClub,opp.formationIndex,opp.starters);
  const intelCol='<section class="warroom-intel">'+
   '<div class="intel-head">'+mark(oppClub,'sm')+
    '<div><div class="identity-title"><h3>对手战前情报 · '+CLUBS[oppClub]+'</h3><span class="tier-pill tier-'+(oppMeta.tierKey||'contender')+'">'+esc(oppMeta.tierLabel)+'</span></div>'+
    '<small>排名第 '+(oppRankIdx+1)+' / 10（'+oppRow.pts+' 分） · 近 3 场：'+formHtml+'</small></div>'+
   '</div>'+
-  '<div class="intel-coach"><div><b>'+esc(opp.coach?.name||'主教练')+'</b> · '+levels[cLevel]+'·'+styles[cStyle]+' · 预计 <b>'+esc(opp.formationName)+'</b> · '+esc(orderLabel)+'</div><small>'+coachNote+'</small><small>预计阵容磨合：<b>'+oppCoh.effective+'%</b>（'+esc(oppCoh.tierLabel)+' · 战术落实 '+oppCoh.implPct+'%）</small></div>'+
+  '<div class="intel-coach"><div><b>'+esc(opp.coach?.name||'主教练')+'</b> · '+levels[cLevel]+'·'+styles[cStyle]+' · 预计 <b>'+esc(opp.formationName)+'</b> · '+esc(orderLabel)+'</div><small>'+coachNote+'</small></div>'+
   miniPitch+
-  '<small class="pitch-cap">点击对手圆点可直接查看球员 12 项完整属性（橙边表示体能≤82%）</small>'+
+  '<small class="pitch-cap">点击对手圆点可直接查看球员 12 项完整属性与王牌绝活（橙边表示体能≤82%）</small>'+
   '<div class="intel-block"><h4>头号重点人物</h4>'+threatsHtml+'</div>'+
-  '<div class="intel-block"><h4>缺阵 / 停赛</h4><div class="intel-chips">'+absHtml+'</div></div>'+
+  '<div class="intel-block"><h4>伤停 / 缺阵</h4><div class="intel-chips">'+absHtml+'</div></div>'+
   '<div class="intel-block"><h4>体能低于 82% 预计首发</h4><div class="intel-chips">'+lowHtml+'</div></div>'+
   '<div class="intel-block"><h4>客观数据摘要</h4>'+factStats+'</div>'+
  '</section>';

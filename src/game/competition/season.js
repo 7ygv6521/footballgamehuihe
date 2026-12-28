@@ -13,8 +13,10 @@ import {squadStrength} from './roster.js';
 import {createDivisionRounds,createSeededCupDraw,pairCupNextRound} from './schedule.js';
 import {retireDisplacedCoach,pickNewHeadCoach,updateClubMatchRecords,settleSeasonHonours,ensureJianghuWorld} from './legends.js';
 import {settleMatchProgression,pruneShortlist,COHESION_INIT} from './progression.js';
-import {hash,rating,initPlayer,note} from './talent.js';
+import {hash,rating,initPlayer,note,bond,link,years,clamp} from './talent.js';
 import {ensureJianghu,pushBuzz} from './jianghu.js';
+import {migrateLegacySpecial,pickAceSkillForPlayer,resolveClubDuties,isValidAceSkill} from '../ace-skills.js';
+import {ensureInjuries,rehabOffseasonInjuries} from './injuries.js';
 import {
  openingClubCash,calcBoardInjectCap,syncClubEconomyFields,
  clubBasePoolFixed,allocateMidPool,computeMidPoolWeights,
@@ -236,12 +238,14 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   }
 
   const nextHistory=previous?[...previous.history.map((h,idx,arr)=>idx<arr.length-24?{...h,matches:[],news:[],decisions:[],tables:undefined}:h),archive(previous,table(previous),cupWinner(previous),allTables(previous))]:[];
-  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:initStrengths,manager,season:(previous?.season||0)+1,club,weeks,cupFormat:'seeded6',cupSeeds:{q2Byes:cupDraw.q2Byes,r16Byes:cupDraw.r16Byes},promotedThisSeason,relegatedThisSeason,seasonMovements:null,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,ceremonies:[],offseason:null,shortlist:(previous?.shortlist||[]).slice(0,12),lastGrowth:null,growthAlerts:[],offers:[],preContracts:[],
+  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:initStrengths,manager,season:(previous?.season||0)+1,club,weeks,cupFormat:'seeded6',cupSeeds:{q2Byes:cupDraw.q2Byes,r16Byes:cupDraw.r16Byes},promotedThisSeason,relegatedThisSeason,seasonMovements:null,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,ceremonies:[],offseason:null,shortlist:(previous?.shortlist||[]).slice(0,12),lastGrowth:null,growthAlerts:[],offers:[],preContracts:[],injuries:previous?.injuries?structuredClone(previous.injuries):{},
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:nextHistory};
   if(previous?.life)s.life=structuredClone(previous.life);
+  rehabOffseasonInjuries(s);
   openYear(s);refreshGoals(s);beginCareer(s,previous);
   pruneShortlist(s);
+  s.plan.duties=resolveClubDuties(s,s.club,s.plan.starters,s.plan.duties);
   for(const t of world.clubs){
     if(!Number.isInteger(t.lastFormation)){
       t.lastFormation=t.id===s.club?s.plan.formation:(world.people[t.boss]?.profile?.preferredFormation??t.persona?.formation??0);
@@ -253,6 +257,28 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   s.strength=world.clubs.map((_,i)=>strength(s,i));
   if(!s.draft.active)promptSeasonSponsor(s);
   return s;
+}
+
+export function setClubDuty(s,kind,uid){
+  if(!['penalty','freeKick','corner','captain'].includes(kind))return {ok:false,reason:'无效职责类型'};
+  const t=s.world.clubs[s.club],p=s.world.people[uid];
+  if(!t||!p||!t.shirts.includes(uid))return {ok:false,reason:'只能指定本队一线队球员'};
+  if(kind!=='captain'&&isKeeper(p))return {ok:false,reason:'门将无法担任该定位球主罚手'};
+  const prevCaptain=s.plan?.duties?.captain||null;
+  s.plan.duties=resolveClubDuties(s,s.club,s.plan.starters,{...(s.plan.duties||{}),[kind]:uid});
+  s.plan.duties[kind]=uid;
+  if(s.matchday){
+    s.matchday.duties={...(s.matchday.duties||s.plan.duties),[kind]:uid};
+  }
+  let feedback='已指定 '+p.name+' 担任'+({penalty:'点球手',freeKick:'任意球手',corner:'角球手',captain:'场上队长'})[kind];
+  if(kind==='captain'&&prevCaptain&&prevCaptain!==uid&&t.shirts.includes(prevCaptain)){
+    const prevP=s.world.people[prevCaptain];
+    if(prevP&&years(s,prevP)>=26&&bond(s,s.world.managerId,prevCaptain)>=55){
+      link(s,s.world.managerId,prevCaptain,-4,'撤换队长袖标');
+      feedback+='（原队长 '+prevP.name+' 对交出袖标略感失落，关系 −4）';
+    }
+  }
+  return {ok:true,reason:feedback};
 }
 
 export const label=(w,s=null)=>w.kind==='cup'?(s?cupLabelFor(s,w.round):(w.afterRound!=null?CUP_SEEDED_LABELS[w.round]:CUP_LEGACY_LABELS[w.round])||CUP_SEEDED_LABELS[w.round]):'联赛第 '+w.round+' 轮';
@@ -551,6 +577,33 @@ export function migrateCareerSave(s){
   if(!p||p.job!=='player')continue;
   if(p.xp==null){p.xp=0;touched=true}
   if(p.lcSeed==null){p.lcSeed=hash('lc/'+p.id+'/'+(w.seed||1))%1000;touched=true}
+  if(p.aceSkill===undefined){
+   const mig=migrateLegacySpecial(p);
+   if(mig){
+    p.aceSkill=mig;
+   }else{
+    const cid=w.contracts?.[p.id]?.club;
+    const div=cid!=null?(w.clubs[cid]?.div??Math.floor(cid/DIV_SIZE)):1;
+    const r=rating(p);
+    const chance=clamp((div===0?0.28:div===1?0.15:0.09)+(r>=78?0.18:r>=73?0.06:r<60?-0.04:0),0.04,0.52);
+    const seed=hash(p.id+'/'+(w.seed||1));
+    p.aceSkill=((hash('ace/'+seed)%1000)/1000)<chance?pickAceSkillForPlayer(p,()=>((hash('acepick/'+seed)%1000)/1000)):null;
+   }
+   p.special=null;
+   touched=true;
+  }else if(p.aceSkill!==null&&!isValidAceSkill(p.aceSkill)){
+   p.aceSkill=migrateLegacySpecial(p);
+   p.special=null;
+   touched=true;
+  }
+ }
+ if(!s.injuries||typeof s.injuries!=='object'||Array.isArray(s.injuries)){
+  ensureInjuries(s);
+  touched=true;
+ }
+ if(s.plan&&!s.plan.duties){
+  s.plan.duties=resolveClubDuties(s,s.club,s.plan.starters);
+  touched=true;
  }
  ensureJianghuWorld(s);
  if(s.life?.v===2)ensureJianghu(s);

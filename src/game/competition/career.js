@@ -16,7 +16,7 @@ import {selectXIForFormation} from './club-personas.js';
 import {rating,hash} from './talent.js';
 const blank=()=>({filter:0,pos:-1,marketDiv:-1,leagueDiv:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0,jianghuTab:'all',swapPick:''});
 let view=blank();
-import {CLUBS,currentWeek,createSeason,table,recordResult,cupWinner,MIGRATED_SAVE} from './season.js';
+import {CLUBS,currentWeek,createSeason,table,recordResult,cupWinner,MIGRATED_SAVE,setClubDuty} from './season.js';
 import {advanceDate,waiting,answer,mine,syncMatchday,banById,availableEnergyById} from './calendar.js';
 import {setShirtNumber,seeded,isKeeper,shirtOf} from './world.js';
 import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture,storagePrefix} from './save.js';
@@ -58,7 +58,7 @@ function render(){
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
  select(n);slot=n;view=blank();s=value;formSlot=0;tab='home';pick=s.world.clubs[s.club].shirts[0];render();
- if(value[MIGRATED_SAVE])tell('已为旧版本存档自动扩容至 V8.1 三级 30 队金字塔、固定大盘与三档薪制（原进度完全保留）',true);
+ if(value[MIGRATED_SAVE])tell('已为旧版本存档平滑升级至 V8.2（三级金字塔、8 项王牌绝活、自由战术、定位球主罚与伤病体系，原进度完全保留）',true);
 }
 function editingMatchday(live){
  const w=currentWeek(live);
@@ -194,6 +194,12 @@ app.addEventListener('submit',e=>{
     const w=currentWeek(live);
     if(editingMatchday(live)&&!live.matchday&&w)syncMatchday(live,w);
     const target=editingMatchday(live)?live.matchday:live.plan;
+    if(field.startsWith('duty/')){
+     const dutyKind=field.split('/')[1];
+     const res=setClubDuty(live,dutyKind,val);
+     if(res?.reason)tell(res.reason);
+     return;
+    }
     if(field.startsWith('starter/')){
      const i=Number(field.split('/')[1]),j=target.starters.indexOf(val);
      if(j>=0)target.starters[j]=target.starters[i];

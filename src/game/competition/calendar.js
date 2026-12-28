@@ -16,6 +16,7 @@ import {
 import {openTransferWindow} from './market-ai.js';
 import {promptWageAsk,resolveWageAsk,promptRelegationPacts,resolveRelegationPact} from './deals.js';
 import {myDivOf,divPoolCfg,divLabel} from './pyramid.js';
+import {isInjured,fitnessStats,tickAndSettleWeekInjuries} from './injuries.js';
 
 export {sponsorQuote};
 export const SPONSORS={
@@ -133,7 +134,9 @@ export function answer(s,id,key){
 export function availableEnergyById(s,w,uid){
  const last=s.energy?.[uid];
  if(!last)return 100;
- return Math.min(100,last.value+7.5*Math.max(0,(w?matchDay(w):s.day)-last.day));
+ const cid=s.world?.contracts?.[uid]?.club;
+ const rate=cid!=null?fitnessStats(s.world.clubs[cid]).recoveryPerDay:7.5;
+ return Math.min(100,last.value+rate*Math.max(0,(w?matchDay(w):s.day)-last.day));
 }
 export function availableEnergy(s,w,club,numOrUid){
  const uid=personId(s,club,numOrUid);
@@ -142,6 +145,7 @@ export function availableEnergy(s,w,club,numOrUid){
 }
 export function banById(s,kind,uid){
  if(!uid)return 0;
+ if(isInjured(s,uid))return s.injuries[uid].rounds;
  if(s.life?.people?.[uid]?.out&&s.weeks.some(w=>w.kind===kind&&w.games.some(g=>g.id===s.life.people[uid].out&&!g.result)))return 1;
  return s.discipline[kind+'/'+uid]?.ban||0;
 }
@@ -173,6 +177,7 @@ export function syncMatchday(s,w){
   order:s.plan.order,
   lane:s.plan.lane,
   starters:buildMatchdayStarters(s,w,s.club,s.plan.starters),
+  duties:s.plan.duties?{...s.plan.duties}:null,
  };
  return s.matchday;
 }
@@ -285,6 +290,7 @@ export function afterGame(s,w,f,table,next){
   message(s,f.id,w.kind==='league'?'联赛第 '+w.round+' 轮':'杯赛战报',details+(bans.length?'。下场同项赛事停赛　'+bans.join('、'):'')+diagLine);
  }
  if(!w.games.every(g=>g.away===null||g.result))return;
+ tickAndSettleWeekInjuries(s,w);
  const rows=table(s);
  publishRoundBuzz(s,w,rows);
  if(w.kind==='league'&&w.round===9){

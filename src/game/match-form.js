@@ -102,8 +102,11 @@ function observe(game,e,scored,tag,now){
           if(!err.dropped)change(p,'error',0,Math.min(95,40+down[m]));
         }else{
           const {rise,drop}=response(m,first,diff>0);
+          const cap=game.teams[p.side]?.find(q=>q.isCaptain&&!q.sentOff);
+          const capShield=cap?Math.round(5+Math.max(0,mental(cap)-5)*2):0;
+          const capRally=cap&&first&&mental(cap)>=8?3:0;
           const agitateExtra=p.side===0&&m<=4&&(game.state.coachLedger?.agitateRiskUntilRound||0)>=clock?15:0;
-          change(p,'concede',rise,Math.min(95,drop+agitateExtra));
+          change(p,'concede',rise+capRally,Math.max(4,Math.min(95,drop-capShield+agitateExtra)));
         }
       }
       else if(p===a)good(p,'scorer',p.formTier===1?55:100);

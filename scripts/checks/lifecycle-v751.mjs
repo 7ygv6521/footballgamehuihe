@@ -84,9 +84,9 @@ function drainDialogs(s){
     const clone=structuredClone(s);
     const p=clone.world.people[spdP.id];
     p.attributes=[5,5,5,5,5,5,5,5,5,5,5,2];
-    p.special=9; // block random special unlock so we strictly check attribute choice
+    p.aceSkill='poacher'; // block random ace unlock so we strictly check attribute choice
     p.breakYear=0;p.breakCount=0;
-    clone.season=1+k;
+    clone.season=2+k; // strictly past growthEnd (22) even after uniform 5-attr reset
     const before=p.attributes.slice();
     const res=applyDeterministicBreakthrough(clone,p,0,'post-growth-test-'+k);
     assert.equal(res.ok,true);

@@ -4,7 +4,6 @@ import {appearances,matchReport} from './reports.js';
 import {profile,preferences as styleOrders,levels,styles} from '../coach/policy.js';
 import {PLAYER_DATA} from '../data/player-data.js';
 import {selectXIForFormation} from './club-personas.js';
-import {previewLiveCohesion} from './progression.js';
 import {detectMatchStakes} from './stakes.js';
 import {clubPlayer} from './roster.js';
 export {clubPlayer};
@@ -12,6 +11,8 @@ import {initialiseAttributes} from '../ability-engine.js';
 import {banById,availableEnergyById,matchDay} from './calendar.js';
 import {plans} from './life-game.js';
 import {applyPreMatchContext,shiftPlayerForm} from '../mental-form.js';
+import {playerAceSkill,resolveClubDuties} from '../ace-skills.js';
+import {isInjured} from './injuries.js';
 
 function recentStreak(s,club){
  const past=[];
@@ -83,7 +84,8 @@ export function predictOpponentSetup(s,w,club){
  const preset=PLAYER_DATA.formations[formationIndex]||PLAYER_DATA.formations[0];
  const order=styleOrders[prof?.style]||'attack';
  const starters=w?aiPreferredXI(s,w,club):selectXIForFormation(s.world,club,formationIndex);
- const bannedIds=w?t.shirts.filter(uid=>banById(s,w.kind,uid)):[];
+ const bannedIds=w?t.shirts.filter(uid=>banById(s,w.kind,uid)&&!isInjured(s,uid)):[];
+ const injuredIds=w?t.shirts.filter(uid=>isInjured(s,uid)):[];
  const outIds=w?t.shirts.filter(uid=>s.life?.people?.[uid]?.out):[];
  const rolePlayers=starters.map((uid,slot)=>({
   slot,uid,num:shirtOf(s,club,uid),player:people[uid],
@@ -93,7 +95,7 @@ export function predictOpponentSetup(s,w,club){
  const lowEnergyStarters=rolePlayers.filter(x=>x.energy<=82);
  return {
   club,team:t,coach,profile:prof,formationIndex,formationName:preset.name,
-  order,starters,rolePlayers,bannedIds,outIds,lowEnergyStarters,
+  order,starters,rolePlayers,bannedIds,injuredIds,outIds,lowEnergyStarters,
  };
 }
 export function configureFixture(game,s,w,match){
@@ -108,6 +110,8 @@ export function configureFixture(game,s,w,match){
   return {soon,important:w.kind==='cup'||w.round>=17};
  });
  const matchRoster=[{},{}];
+ const setPieceTakers=[null,null];
+ const captains=[null,null];
  const humanLineup=s.matchday?.key===w.kind+'-'+w.round?s.matchday:s.plan;
  ids.forEach((club,side)=>{
   const anchors=game.teams[side].slice(0,11).map(({hx,hy,role,positionInstruction})=>({hx,hy,role,positionInstruction}));
@@ -117,6 +121,9 @@ export function configureFixture(game,s,w,match){
    ?eligibleXI(s,w.kind,club,humanLineup.starters)
    :aiPreferredXI(s,w,club);
   const benchIds=poolEntries.map(x=>x.uid).filter(uid=>!starterIds.includes(uid));
+  const duties=resolveClubDuties(s,club,starterIds,club===s.club?(humanLineup.duties||s.plan?.duties):null);
+  setPieceTakers[side]={penalty:duties.penalty,freeKick:duties.freeKick,corner:duties.corner};
+  captains[side]=duties.captain;
   const baseObjects=[...game.teams[side],...game.benches[side]];
   while(baseObjects.length<starterIds.length+benchIds.length){
    baseObjects.push(game.createBenchSlot(side,baseObjects.length-11));
@@ -128,6 +135,8 @@ export function configureFixture(game,s,w,match){
    p.num=entry.num;
    p.entityId=uid;
    p.isCover=entry.cover;
+   p.aceSkill=playerAceSkill(entity);
+   p.isCaptain=uid===duties.captain;
    p.portrait=[...entity.portrait];
    p.halfTalk={relation:bond(s,s.world.clubs[club].boss,entity.id),draw:random(s,'talk/'+match.id+'/'+entity.id)()};
    initialiseAttributes(p,Math.max(0,(entry.num-1)%16),side,entity);
@@ -154,18 +163,16 @@ export function configureFixture(game,s,w,match){
   const bench=benchIds.map((uid,i)=>setupPlayer(baseObjects[11+i],uid,null));
   game.teams[side].splice(0,game.teams[side].length,...field);
   game.benches[side].splice(0,game.benches[side].length,...bench);
-  const sideProf=club===s.club?null:game.state.coachProfiles?.[side];
-  const formIdx=club===s.club?humanLineup.formation:(Number.isInteger(sideProf?.preferredFormation)?sideProf.preferredFormation:(s.world.clubs[club].persona?.formation??0));
-  const coh=previewLiveCohesion(s,club,formIdx,starterIds);
-  game.state.careerCohesion??=[null,null];
-  game.state.careerCohesion[side]=coh;
+  // V8.2: Zero cohesion/tactical-familiarity penalty — free tactics & rotation!
   if(typeof game.v446QueueCoaching==='function'){
-   game.v446QueueCoaching(side,{familiarity:coh.fam});
-   game.v446Coaching().familiarity[side]=coh.fam;
+   game.v446QueueCoaching(side,{familiarity:1});
+   game.v446Coaching().familiarity[side]=1;
    if(game.state.pendingTeamCoaching)game.state.pendingTeamCoaching[side]=null;
    game.state.coachSlot=null;
   }
  });
+ game.state.setPieceTakers=setPieceTakers;
+ game.state.captains=captains;
  game.state.matchRoster=matchRoster;
  game.setPossession(game.teams[0].at(-1));
  if(ids[0]===s.club){

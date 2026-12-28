@@ -1,5 +1,6 @@
 import { SPECIAL_MOVES_CATALOG, SPECIAL_TRIGGER_POLICY } from './config/special-moves.default.js';
 import { PITCH } from './config/pitch.default.js';
+import { playerAceSkill } from './ace-skills.js';
 
 function ensureRuntime(state) {
   if (!state.specialMoveRuntime) {
@@ -73,21 +74,22 @@ export function tryTriggerShotSpecial(event, { state, playerPoint, isGoalkeeper,
   if (event.result?.aerial?.mode === 'header') return null;
 
   const spec = SPECIAL_MOVES_CATALOG.S01;
-  if (!spec.eligibleNums.includes(actor.num)) return null;
+  if (playerAceSkill(actor) !== spec.aceSkill) return null;
   if ((actor.currentStamina ?? 100) < spec.minStamina) return null;
 
   const pt = event.result?.aerial?.contactPoint || event.start || playerPoint(actor);
   const depth = event.side === 0 ? PITCH.width - pt.x : pt.x;
-  if (depth > spec.maxDepth || depth <= 0) return null;
+  if (depth < (spec.minDepth || 0) || depth > spec.maxDepth || depth <= 0) return null;
   if (!canPlayerTrigger(state, actor, halftimeRound)) return null;
 
   const policy = activePolicy(state);
-  const roll = randomFor(`必杀射门触发:${actor.side}-${actor.num}`, event);
+  const roll = randomFor(`王牌重炮触发:${actor.side}-${actor.num}`, event);
   if (roll >= policy.shotProbability) return null;
 
   recordPlayerTrigger(state, actor, spec.id, halftimeRound);
   const entry = {
     id: spec.id,
+    aceSkill: spec.aceSkill,
     name: spec.name,
     badge: spec.badge,
     kind: 'shot',
@@ -108,6 +110,7 @@ export function tryTriggerShotSpecial(event, { state, playerPoint, isGoalkeeper,
   event.specialMoves.push(entry);
   event.trace.specialMoves ??= [];
   event.trace.specialMoves.push(entry);
+  event.aceTrigger = { id: spec.aceSkill, name: spec.name, side: actor.side, num: actor.num, player: actor.displayName || '' };
 
   const reward = {
     source: spec.id,
@@ -130,6 +133,7 @@ export function tryTriggerSaveSpecial(event, keeper, { state, isGoalkeeper, rand
   if (existing) return existing;
 
   const spec = SPECIAL_MOVES_CATALOG.S09;
+  if (playerAceSkill(keeper) !== spec.aceSkill) return null;
   if ((keeper.currentStamina ?? 100) < spec.minStamina) return null;
   if (!canPlayerTrigger(state, keeper, halftimeRound)) return null;
 
@@ -139,12 +143,13 @@ export function tryTriggerSaveSpecial(event, keeper, { state, isGoalkeeper, rand
   if (!shotSpecial && danger < policy.dangerThreshold) return null;
 
   const threshold = shotSpecial ? policy.saveVsSpecialProbability : policy.saveVsDangerProbability;
-  const roll = randomFor(`门将必杀触发:${keeper.side}-${keeper.num}`, event);
+  const roll = randomFor(`门线神扑触发:${keeper.side}-${keeper.num}`, event);
   if (roll >= threshold) return null;
 
   recordPlayerTrigger(state, keeper, spec.id, halftimeRound);
   const entry = {
     id: spec.id,
+    aceSkill: spec.aceSkill,
     name: spec.name,
     badge: spec.badge,
     kind: 'save',

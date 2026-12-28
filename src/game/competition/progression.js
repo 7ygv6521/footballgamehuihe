@@ -1,6 +1,7 @@
 import {isKeeper,shirtOf} from './world.js';
 import {clamp,group,rating,years,club,random,memory,eventLog,note,retiring,keys,signature,skills,talentNames,hash} from './talent.js';
 import {remember} from './honours.js';
+import {aceSkillMeta,pickAceSkillForPlayer,playerAceSkill} from '../ace-skills.js';
 
 export const COHESION_INIT=58;
 export const MAX_SHORTLIST=12;
@@ -70,21 +71,27 @@ export function applyDeterministicBreakthrough(s,p,c,why){
  if(usedB>=maxB)return {ok:false};
  const rng=random(s,'xpbreak/'+p.id+'/'+s.season+'/'+(usedB+1));
  let detail;
- const item=signature(p);
- if(p.special==null&&item!=null&&rng()<0.28){
-  p.special=item;
-  detail='领悟「'+talentNames[item]+'」';
+ const curAce=playerAceSkill(p);
+ const focused=c===s.club&&Boolean(s.focusTraining?.[p.id]);
+ const aceChance=focused?0.45:0.09;
+ if(curAce==null&&rng()<aceChance){
+  const learned=pickAceSkillForPlayer(p,rng);
+  p.aceSkill=learned;
+  p.special=null;
+  detail='领悟王牌绝活「'+(aceSkillMeta(learned)?.name||learned)+'」';
  }else{
   const g=group(p);
   const lc=computeLifecycle(p);
   const isPostGrowth=years(s,p)>lc.growthEnd;
-  const canUp=i=>p.attributes[i]<(p.special===i?9:10);
+  const canUp=i=>p.attributes[i]<10;
   const techOpts=isPostGrowth?TECH_KEYS[g].filter(canUp):[];
   const options=techOpts.length?techOpts:keys[g].filter(canUp);
   if(!options.length){
-   if(p.special==null&&item!=null){
-    p.special=item;
-    detail='领悟「'+talentNames[item]+'」';
+   if(curAce==null){
+    const learned=pickAceSkillForPlayer(p,rng);
+    p.aceSkill=learned;
+    p.special=null;
+    detail='领悟王牌绝活「'+(aceSkillMeta(learned)?.name||learned)+'」';
    }else{
     return {ok:false};
    }
@@ -99,7 +106,8 @@ export function applyDeterministicBreakthrough(s,p,c,why){
  memory(s,p.id,why+'，'+detail);
  eventLog(s,c,'突破',p.id,why+'，'+detail);
  if(c===s.club){
-  note(s,'break-'+s.season+'-'+p.id+'-'+p.breakCount,p.name+' · '+detail,why+'（实战成长满 100% 突破）。'+(p.special!=null?'招牌技能在上场时生效。':''),null,{uid:p.id});
+  const ace=aceSkillMeta(playerAceSkill(p));
+  note(s,'break-'+s.season+'-'+p.id+'-'+p.breakCount,p.name+' · '+detail,why+'（实战成长满 100% 突破）。'+(ace?'王牌绝活「'+ace.name+'」将在比赛中直接生效。':''),null,{uid:p.id});
  }
  return {ok:true,detail};
 }
@@ -218,41 +226,20 @@ export function calcOffseasonDecline(s,p,c,rng){
  return dropped;
 }
 
-export function cohesionToFamiliarity(val){
- const v=clamp(Math.round(Number.isFinite(Number(val))?Number(val):COHESION_INIT),0,100);
- if(v>=85)return 2;
- if(v>=70)return 1;
- if(v>=45)return 0;
- if(v>=25)return -1;
- return -2;
+export function cohesionToFamiliarity(){
+ return 1;
 }
 
-export function cohesionMeta(val){
- const value=clamp(Math.round(Number.isFinite(Number(val))?Number(val):COHESION_INIT),0,100);
- const fam=cohesionToFamiliarity(value);
- const table={
-  2:{tierLabel:'默契纯熟',implPct:100},
-  1:{tierLabel:'配合娴熟',implPct:80},
-  0:{tierLabel:'磨合正常',implPct:60},
-  '-1':{tierLabel:'略显生疏',implPct:40},
-  '-2':{tierLabel:'阵脚生疏',implPct:0},
- };
- return {value,fam,...table[fam]};
+export function cohesionMeta(){
+ return {value:100,fam:1,tierLabel:'自由战术',implPct:80};
 }
 
-export function previewLiveCohesion(s,clubId,formationIndex,starterIds=[]){
- const t=club(s,clubId);
- const base=clamp(Number.isInteger(t?.cohesion)?t.cohesion:COHESION_INIT,0,100);
- const hasPrevXI=Array.isArray(t?.lastStarters)&&t.lastStarters.length>=8;
- const changed=hasPrevXI?Math.max(0,starterIds.length-starterIds.filter(id=>t.lastStarters.includes(id)).length):0;
- const formChanged=Number.isInteger(t?.lastFormation)&&Number.isInteger(formationIndex)&&t.lastFormation!==formationIndex;
- const rotPenalty=changed<=2?0:(changed-2)*3;
- const formPenalty=formChanged?8:0;
- const effective=clamp(base-rotPenalty-formPenalty,0,100);
+export function previewLiveCohesion(){
+ const meta=cohesionMeta();
  return {
-  base,effective,changed,formChanged,rotPenalty,formPenalty,
-  ...cohesionMeta(effective),
-  baseMeta:cohesionMeta(base),
+  base:100,effective:100,changed:0,formChanged:false,rotPenalty:0,formPenalty:0,
+  ...meta,
+  baseMeta:meta,
  };
 }
 
@@ -261,34 +248,6 @@ export function settleMatchProgression(s,w,f,day=0){
  for(const c of [f.home,f.away]){
   const t=club(s,c);
   if(!t)continue;
-  let usedForm,thisStarters;
-  if(c===s.club){
-   const activePlan=s.matchday?.key===w.kind+'-'+w.round?s.matchday:s.plan;
-   usedForm=Number.isInteger(activePlan?.formation)?activePlan.formation:0;
-   thisStarters=s.matchday?.key===w.kind+'-'+w.round&&Array.isArray(s.matchday.starters)
-    ?s.matchday.starters.slice(0,11)
-    :(f.lineups[c]||[]).slice(0,11).map(r=>r[0]);
-  }else{
-   const bossProf=s.world.people[t.boss]?.profile;
-   usedForm=Number.isInteger(bossProf?.preferredFormation)?bossProf.preferredFormation:(t.persona?.formation??0);
-   thisStarters=(f.lineups[c]||[]).slice(0,11).map(r=>r[0]);
-  }
-  const kept=Array.isArray(t.lastStarters)&&t.lastStarters.length>=8
-   ?thisStarters.filter(id=>t.lastStarters.includes(id)).length
-   :thisStarters.length;
-  const changed=Math.max(0,thisStarters.length-kept);
-  const sameForm=!Number.isInteger(t.lastFormation)||t.lastFormation===usedForm;
-  const won=(f.home===c?f.result.home>f.result.away:f.result.away>f.result.home)||(w.kind==='cup'&&f.result.penaltyWinner===c);
-  const stabDelta=changed<=1?5:changed===2?3:changed===3?1:changed===4?-2:-Math.min(12,2+(changed-4)*2);
-  const formDelta=sameForm?(changed<=2?1:0):-4;
-  const winDelta=won?1:0;
-  const asstBonus=(stabDelta+formDelta>0&&(t.staff?.[0]?.level||1)>=6)?1:0;
-  const cohBefore=clamp(Number.isInteger(t.cohesion)?t.cohesion:COHESION_INIT,0,100);
-  const cohAfter=clamp(cohBefore+stabDelta+formDelta+winDelta+asstBonus,12,100);
-  t.cohesion=cohAfter;
-  t.lastFormation=usedForm;
-  t.lastStarters=thisStarters.filter(Boolean).slice(0,11);
-
   const cleanSheet=(f.home===c?f.result.away:f.result.home)===0;
   const rows=[];
   for(const [uid,goals=0,assists=0,shirt=null] of (f.lineups[c]||[])){
@@ -335,10 +294,6 @@ export function settleMatchProgression(s,w,f,day=0){
     .map(x=>({uid:x.uid,name:x.name,num:x.num,detail:x.breakDetail||'',rating:rating(s.world.people[x.uid])}));
    s.lastGrowth={
     fixtureId:f.id,day,
-    cohesion:{
-     before:cohBefore,after:cohAfter,delta:cohAfter-cohBefore,
-     famBefore:cohesionToFamiliarity(cohBefore),famAfter:cohesionToFamiliarity(cohAfter),
-    },
     top:top.map(x=>({uid:x.uid,name:x.name,num:x.num,gain:x.gain,xp:x.xpAfter,broke:x.broke,detail:x.breakDetail||''})),
     breaks,
    };

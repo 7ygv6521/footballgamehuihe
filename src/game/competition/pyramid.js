@@ -185,12 +185,12 @@ export function fastSimulateMatch(s, w, f, { selectXIForFormation, isKeeper, shi
     const players = xi.map(uid => people[uid]).filter(Boolean);
     const avgR = players.reduce((sum, p) => sum + rating(p), 0) / Math.max(1, players.length);
     const avgEn = xi.reduce((sum, uid) => sum + availableEnergyById(s, w, uid), 0) / Math.max(1, xi.length);
-    const coh = Number.isInteger(t.cohesion) ? t.cohesion : 58;
+    const aceCount = players.filter(p => p.aceSkill).length;
     const boss = people[t.boss];
     const order = t.persona?.defaultOrder || 'balanced';
     const attBias = order === 'attack' ? 0.14 : order === 'wing' ? 0.08 : order === 'defend' ? -0.14 : 0;
     const defBias = order === 'defend' ? 0.14 : order === 'attack' ? -0.10 : 0;
-    const eff = avgR + (coh - 58) * 0.06 + (avgEn - 85) * 0.05 + ((boss?.profile?.level || 1) - 1) * 0.7;
+    const eff = avgR + aceCount * 0.35 + (avgEn - 85) * 0.05 + ((boss?.profile?.level || 1) - 1) * 0.7;
     return { clubId, t, xi, players, avgR, eff, attBias, defBias };
   };
 
@@ -233,8 +233,8 @@ export function fastSimulateMatch(s, w, f, { selectXIForFormation, isKeeper, shi
       appearances[side.clubId][uid] = [0, 0, no];
       const startEn = availableEnergyById(s, w, uid);
       const stam = people[uid]?.attributes?.[2] ?? 6;
-      const drain = isKeeper(people[uid]) ? (6 + rng() * 5) : (20 + rng() * 14 - stam * 0.9);
-      energy[side.clubId][uid] = Math.round(Math.max(30, Math.min(98, startEn - Math.max(6, drain))));
+      const drain = isKeeper(people[uid]) ? (7 + rng() * 6) : (30 + rng() * 16 - stam * 0.9);
+      energy[side.clubId][uid] = Math.round(Math.max(28, Math.min(98, startEn - Math.max(7, drain))));
       const tough = people[uid]?.preferences?.xTough ?? 0;
       const yProb = 0.08 + Math.max(0, tough) * 0.025;
       const roll = rng();

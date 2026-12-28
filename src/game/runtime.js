@@ -72,6 +72,7 @@ import {gridPenaltyBox,inGridPenaltyArea,gridGoalArea,inGridGoalArea,penaltySpot
 import {chooseShotAim} from './shot-aim.js';
 import {shotLocation,shotRole,shotPreference,clearShotLine,shotChoiceProfile,calibratedShot} from './shooting-model.js';
 import {ATTRIBUTE_KEYS,ATTRIBUTE_LABELS,initialiseAttributes,effectiveRating,movementPerformance,executionQuality,gridSteps,findGridPath,pathPosition,pathLength} from './ability-engine.js';
+import {aceShotBonus,acePassBonus,aceDefenseBonus} from './ace-skills.js';
 import {applyHalftimeComposure,applyPreMatchContext,getFormMeta} from './mental-form.js';
 import {quickLooseTiming,quickLoosePoint,quickLoosePose} from './loose-ball-motion.js';
 import {chooseMotionDirection,projectWorldDirection,nearestDirection8} from './motion-directions.js';
@@ -907,13 +908,25 @@ function contestScoreStage0(player,point,type,attackingSide=-1,distanceOverride=
   const projectile=player.num===0,actual=projectile?diceEvent.actor:player,kind=projectile?'shot':isGoalkeeper(player)?'keeper':'block';
   let effectiveBeatKeeper=diceEvent.result.positionShotModel.goalGivenOnTarget;
   let ceiling=projectile?diceUpper(actual,diceEvent.result.aerial?.mode==='header'?'headerShot':'shot'):kind==='keeper'?diceEvent.result.positionShotModel.diceModel.keeperUpper:diceUpper(actual,'block')*(v46CellEqual(v434ReactionRoot(diceEvent,actual,v45BallTime(diceEvent,point)),point)?CALIBRATION.block.sameCell:EXECUTION_BALANCE.adjacentBlock);
+  if(projectile){
+   const spt=diceEvent.result.aerial?.contactPoint||diceEvent.start||playerPoint(actual);
+   const sDepth=diceEvent.side===0?FIELD_L-spt.x:spt.x;
+   const aceShot=aceShotBonus(actual,diceEvent,{depth:sDepth,inBox:inGridPenaltyArea(1-diceEvent.side,spt)});
+   if(aceShot){ceiling+=aceShot.ceilingBonus;diceEvent.aceTrigger??={id:aceShot.id,name:aceShot.name,side:actual.side,num:actual.num,player:nameOf(actual)};}
+  }else if(kind==='block'){
+   const aceDef=aceDefenseBonus(actual,'block');
+   if(aceDef){ceiling+=aceDef.ceilingBonus;diceEvent.aceTrigger??={id:aceDef.id,name:aceDef.name,side:actual.side,num:actual.num,player:nameOf(actual)};}
+  }
   if(kind==='keeper'){
+   const aceGk=aceDefenseBonus(actual,'keeper');
+   if(aceGk)ceiling+=aceGk.ceilingBonus;
    const saveSpecial=tryTriggerSaveSpecial(diceEvent,actual,{state,isGoalkeeper,randomFor,halftimeRound:HALFTIME_ROUND});
    if(saveSpecial){
     const m=diceEvent.result.positionShotModel;
     effectiveBeatKeeper=clamp(m.goalGivenOnTarget-saveSpecial.keeperSavePoints/100,.06,.92);
     ceiling=inverseConditional(m.diceModel.attack,m.diceModel.aimThreshold,effectiveBeatKeeper);
     m.keeperSpecialSave={id:saveSpecial.id,name:saveSpecial.name,beforeBeatKeeper:m.goalGivenOnTarget,afterBeatKeeper:effectiveBeatKeeper,keeperUpper:ceiling};
+    diceEvent.aceTrigger={id:'miracle_save',name:saveSpecial.name,side:actual.side,num:actual.num,player:nameOf(actual)};
    }
   }
   const die=executionDie(diceEvent,kind+':'+actual.side+'-'+actual.num,Math.max(1e-9,ceiling),randomFor,{kind,player:nameOf(actual),geometryFactor:kind==='block'?ceiling/diceUpper(actual,'block'):1});
@@ -925,7 +938,16 @@ function contestScoreStage0(player,point,type,attackingSide=-1,distanceOverride=
   const projectile=player.num===0,actual=projectile?diceEvent.actor:player,kind=projectile?'pass':player.side!==diceEvent.side?'intercept':null;
   if(kind){
    const q=diceEvent.trace.quality?.find(q=>q.kind==='pass'),factor=1;
-   const die=executionDie(diceEvent,kind+':'+actual.side+'-'+actual.num,diceUpper(actual,kind==='intercept'&&isGoalkeeper(actual)?'keeperIntercept':kind,factor),randomFor,{kind,player:nameOf(actual),rating:diceRating(actual,kind==='intercept'&&isGoalkeeper(actual)?'keeperIntercept':kind)});
+   const rk=kind==='intercept'&&isGoalkeeper(actual)?'keeperIntercept':kind;
+   let upper=diceUpper(actual,rk,factor);
+   if(kind==='pass'){
+    const aceP=acePassBonus(actual,diceEvent);
+    if(aceP){upper+=aceP.ceilingBonus;diceEvent.aceTrigger??={id:aceP.id,name:aceP.name,side:actual.side,num:actual.num,player:nameOf(actual)};}
+   }else if(kind==='intercept'){
+    const aceI=aceDefenseBonus(actual,rk);
+    if(aceI){upper+=aceI.ceilingBonus;diceEvent.aceTrigger??={id:aceI.id,name:aceI.name,side:actual.side,num:actual.num,player:nameOf(actual)};}
+   }
+   const die=executionDie(diceEvent,kind+':'+actual.side+'-'+actual.num,upper,randomFor,{kind,player:nameOf(actual),rating:diceRating(actual,rk)});
    const multiplier=projectile?EXECUTION_BALANCE.passContest:1,score=die.score*multiplier;diceEvent.trace.abilityContests??=[];diceEvent.trace.abilityContests.push({type,player:nameOf(player),ability:die.upper,roll:die.u,score,rawScore:die.score,multiplier,model:'one-execution-die',cachedKey:die.key});return score;
   }
  }
@@ -944,7 +966,15 @@ function contestScoreStage0(player,point,type,attackingSide=-1,distanceOverride=
  const components=Object.entries(w).map(([key,weight])=>({key,rating:player[key],effective:skill(player,key),weight}));
  const activeDefence=player.num!==0&&(attackingSide===0||attackingSide===1)&&!attacker&&['TACKLE','PASS','CLAIM','SAVE','SHOT_BLOCK','HEADER','VOLLEY'].includes(type);
  const defFactor=activeDefence?(fitness(player).defence):1;
- const ability=components.reduce((n,c)=>n+c.effective*c.weight,0)*defFactor,roll=randomFor('执行发挥:'+type+':'+nameOf(player),e),variation=(roll-.5)*BALANCE.main.contest.variation+(roll<BALANCE.main.contest.badRollChance?-BALANCE.main.contest.badRollCost:0);
+ let aceMult=1;
+ if(type==='TACKLE'&&!attacker){
+  const aceT=aceDefenseBonus(player,'tackle');
+  if(aceT){aceMult=aceT.scoreMultiplier;if(e)e.aceTrigger??={id:aceT.id,name:aceT.name,side:player.side,num:player.num,player:nameOf(player)};}
+ }else if(type==='HEADER'){
+  const aceH=aceDefenseBonus(player,'aerial');
+  if(aceH){aceMult=aceH.scoreMultiplier;if(e)e.aceTrigger??={id:aceH.id,name:aceH.name,side:player.side,num:player.num,player:nameOf(player)};}
+ }
+ const ability=components.reduce((n,c)=>n+c.effective*c.weight,0)*defFactor*aceMult,roll=randomFor('执行发挥:'+type+':'+nameOf(player),e),variation=(roll-.5)*BALANCE.main.contest.variation+(roll<BALANCE.main.contest.badRollChance?-BALANCE.main.contest.badRollCost:0);
  let context=0;
  if(player.num===0&&e?.trace.quality){const q=e.trace.quality.find(x=>x.kind===(e.type==='shoot'?'shot':'pass'));if(q)context=-q.difficulty*100;}
  if(type==='SAVE'&&isGoalkeeper(player))context+=BALANCE.main.contest.keeperBonus;
@@ -3374,7 +3404,13 @@ document.getElementById('show-preferences')?.addEventListener('click',v419Prefer
 // Remove legacy ability leakage in voluntary tackles, response assignment and restart choices.
 function v413TackleChoiceStage3(e,p){const from=e.initialPositions.get(p),ball=e.initialPositions.get(e.actor),prefs=v419Prefs(p),coach=v446Response(p,e),press=clamp(prefs.press+(coach.order==='attack'?coach.strength:0),-2,2),danger=clamp(1-dist(ball,{x:goalX(1-p.side),y:40.1818181818182})/45,0,1),behind=teams[p.side].filter(q=>q!==p&&!isGoalkeeper(q)&&attackDir(e.side)*(playerPoint(q).x-from.x)>0).length,exposure=behind?0:7,weight=(.7+danger)*preferenceMultiplier(press,DECISION_CONFIG)*roleDecisionFactor(p,'defence'),probability=weight/(weight+1+exposure*.12),roll=randomFor('抢断意愿:'+nameOf(p),e),eligible=!false;return {player:nameOf(p),eligible,selected:eligible&&roll<probability,utility:probability-roll,probability,roll,preference:press,exposure,abilityUsed:false,reason:eligible?'按局势、施压偏好与教练选择是否上抢；触球条件和胜负交执行层':'硬直中禁止主动上抢'};}
 function taskResponseScoreStage2(p,kind,target,e,need=0){if(false)return -100000;const prefs=v419Prefs(p),key=['PRESS','DOUBLE_PRESS','SECOND_BALL'].includes(kind)?'press':['SUPPORT','RECEIVE'].includes(kind)?'support':kind==='FORWARD_RUN'?'forwardRun':'cover',distance=dist(playerPoint(p),target),coach=v446Response(p,e).order==='attack'&&['PRESS','BLOCK','COVER'].includes(kind)?v446Response(p,e).strength:0;return -distance+Math.log(preferenceMultiplier(clamp(prefs[key]+coach,-2,2),DECISION_CONFIG))*8+need+randomFor('响应几何抽选:'+nameOf(p)+':'+kind,e)*2;}
-function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.side,available=teams[side].filter(p=>!false),pool=available.length?available:teams[side];const outfield=pool.filter(p=>!isGoalkeeper(p)),restartPool=restart.kind==='goal_kick'?pool:(outfield.length?outfield:teams[side].filter(p=>!isGoalkeeper(p)));const key=restart.kind==='penalty'?'shoot':'pass',taker=restartPool.slice().sort((a,b)=>{if(restart.v434Taker){if(v416PlayerId(a)===restart.v434Taker)return -1;if(v416PlayerId(b)===restart.v434Taker)return 1;}if(restart.kind==='goal_kick'&&isGoalkeeper(a)!==isGoalkeeper(b))return isGoalkeeper(a)?-1:1;return (v419Prefs(b)[key]-v419Prefs(a)[key])*10+dist(playerPoint(a),restart.point)-dist(playerPoint(b),restart.point);})[0],before=snapshotAllPositions(),setup=restart.v529Staged?[]:v415SetupRestart(restart,taker);if(restart.v529Staged){setPossession(taker);state.ball.x=state.ball.tx=restart.point.x;state.ball.y=state.ball.ty=restart.point.y;state.ballZ=restart.kind==='throw_in'?2.05:0;}rules.pending=null;rules.ballState='live';rules.restartCounts[restart.kind]=(rules.restartCounts[restart.kind]||0)+1;rules.secondTouch=null;rules.indirect=null;
+function designatedRestartTaker(restart){
+ const map={penalty:'penalty',direct_free:'freeKick',indirect_free:'freeKick',corner:'corner'};
+ const key=map[restart?.kind];if(!key)return null;
+ const target=state.setPieceTakers?.[restart.side]?.[key];if(target==null)return null;
+ return teams[restart.side].find(p=>!isGoalkeeper(p)&&!p.sentOff&&(p.entityId===target||p.num===target))||null;
+}
+function v415RestartActionStage2(restart){const rules=v415Rules(),side=restart.side,available=teams[side].filter(p=>!false),pool=available.length?available:teams[side];const outfield=pool.filter(p=>!isGoalkeeper(p)),restartPool=restart.kind==='goal_kick'?pool:(outfield.length?outfield:teams[side].filter(p=>!isGoalkeeper(p)));const key=restart.kind==='penalty'?'shoot':'pass',assigned=designatedRestartTaker(restart),taker=assigned||restartPool.slice().sort((a,b)=>{if(restart.v434Taker){if(v416PlayerId(a)===restart.v434Taker)return -1;if(v416PlayerId(b)===restart.v434Taker)return 1;}if(restart.kind==='goal_kick'&&isGoalkeeper(a)!==isGoalkeeper(b))return isGoalkeeper(a)?-1:1;return (v419Prefs(b)[key]-v419Prefs(a)[key])*10+dist(playerPoint(a),restart.point)-dist(playerPoint(b),restart.point);})[0],before=snapshotAllPositions(),setup=restart.v529Staged?[]:v415SetupRestart(restart,taker);if(restart.v529Staged){setPossession(taker);state.ball.x=state.ball.tx=restart.point.x;state.ball.y=state.ball.ty=restart.point.y;state.ballZ=restart.kind==='throw_in'?2.05:0;}rules.pending=null;rules.ballState='live';rules.restartCounts[restart.kind]=(rules.restartCounts[restart.kind]||0)+1;rules.secondTouch=null;rules.indirect=null;
  const point=restart.point,goal={x:goalX(side),y:40.1818181818182},direct=restart.kind==='penalty'||restart.kind==='direct_free'&&dist(point,goal)<29&&Math.abs(point.y-40.1818181818182)<20&&randomFor('任意球直接射门倾向')<.25*DECISION_CONFIG.preferenceMultipliers[v419Prefs(taker).shoot];let type=direct?'shoot':'pass',target=direct?goal:null,result={restart:{...restart,setup,positionsBeforeSetup:before}};
  if(type==='pass'){
   const mates=teams[side].filter(p=>p!==taker),enemies=teams[1-side].filter(p=>!isGoalkeeper(p)).map(playerPoint);
@@ -3852,7 +3888,7 @@ const v434Tackle=v413TackleChoiceStage4;
 function v413TackleChoiceStage5(e,p){const choice=v434Tackle(e,p),rear=v434RearChoice(e,p);if(!rear.rear)return {...choice,rear:false};return {...choice,...rear,eligible:choice.eligible,selected:choice.eligible&&choice.selected&&rear.attemptRequested,attemptRequested:choice.eligible&&rear.attemptRequested,mandatoryDribbleAttempt:false,utility:choice.utility+(rear.attemptRequested?0:-10000)};}
 function v434PrepareState(){return state.v434Preparation||null;}
 function v531Weighted(rows,label,temperature=8){if(!rows.length)return null;const best=Math.max(...rows.map(r=>r.utility)),pool=rows.filter(r=>r.utility>=best-24),weights=pool.map(r=>Math.exp((r.utility-best)/temperature)),total=weights.reduce((a,b)=>a+b,0);let roll=randomFor(label)*total;for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<=0)return pool[i];}return pool.at(-1);}
-function v434Taker(restart){const pool=teams[restart.side],out=pool.filter(p=>!isGoalkeeper(p));if(restart.kind==='goal_kick')return pool.find(isGoalkeeper)||pool[0];const key=restart.kind==='penalty'?'shoot':'pass',rows=(out.length?out:pool).map(p=>({p,utility:v419Prefs(p)[key]*4-dist(playerPoint(p),restart.point)*.20}));return v531Weighted(rows,'定位球主罚球员',7)?.p;}
+function v434Taker(restart){const assigned=designatedRestartTaker(restart);if(assigned)return assigned;const pool=teams[restart.side],out=pool.filter(p=>!isGoalkeeper(p));if(restart.kind==='goal_kick')return pool.find(isGoalkeeper)||pool[0];const key=restart.kind==='penalty'?'shoot':'pass',rows=(out.length?out:pool).map(p=>({p,utility:v419Prefs(p)[key]*4-dist(playerPoint(p),restart.point)*.20}));return v531Weighted(rows,'定位球主罚球员',7)?.p;}
 
 function v529StartRestartMovement(prep){
  const all=teams.flat(),points=new Map(all.map(p=>[p,{...playerPoint(p)}]));
@@ -4282,9 +4318,16 @@ function v411ShotCalibrationStage2(e){
  const point=e.result.aerial?.contactPoint||playerPoint(e.actor),opponents=v411Opponents(e.side),nearest=opponents.length?Math.min(...opponents.map(p=>dist(p,point))):100,pressure=clamp((2.5-nearest)/2.5,0,1),mode=e.result.aerial?.mode||'foot',keeper=teams[1-e.side].find(isGoalkeeper),x=v438Execution();
  let ref=calibratedShot(point,e.side,{shooting:5,heading:5,control:5,awareness:5,keeper:5,pressure,mode});
  if(e.result.restart?.kind==='penalty')ref={...ref,mode:'penalty',onTarget:.90,goalGivenOnTarget:.76/.90};
- const attack=diceUpper(e.actor,mode==='header'?'headerShot':'shot'),kr=keeper?diceRating(keeper,'keeper'):5,base=shootingProfile({attack,keeper:kr*EXECUTION_BALANCE.keeper,referenceOnTarget:ref.onTarget,referenceGivenTarget:ref.goalGivenOnTarget,onTargetPoints:x.shotOnTarget[e.side],keeperPoints:x.beatKeeper[e.side]});
+ const sDepth=e.side===0?FIELD_L-point.x:point.x,inBox=inGridPenaltyArea(1-e.side,point);
+ const aceShot=aceShotBonus(e.actor,e,{depth:sDepth,inBox});
+ const attack=diceUpper(e.actor,mode==='header'?'headerShot':'shot')+(aceShot?.ceilingBonus||0);
+ const kr=keeper?diceRating(keeper,'keeper'):5;
+ const onTargetPts=x.shotOnTarget[e.side]+(aceShot?.onTargetPoints||0);
+ const beatKeeperPts=x.beatKeeper[e.side]+(aceShot?.beatKeeperPoints||0);
+ const base=shootingProfile({attack,keeper:kr*EXECUTION_BALANCE.keeper,referenceOnTarget:ref.onTarget,referenceGivenTarget:ref.goalGivenOnTarget,onTargetPoints:onTargetPts,keeperPoints:beatKeeperPts});
+ if(aceShot)e.aceTrigger??={id:aceShot.id,name:aceShot.name,side:e.actor.side,num:e.actor.num,player:nameOf(e.actor)};
  const shotSpecial=tryTriggerShotSpecial(e,{state,playerPoint,isGoalkeeper,randomFor,halftimeRound:HALFTIME_ROUND});
- let m=enhanceShot({...ref,...base,ratings:{technique:mode==='header'?e.actor.heading:e.actor.shooting,control:e.actor.control,awareness:e.actor.awareness,keeper:kr},executionTuning:{baseOnTarget:base.diceModel.baseOnTarget,baseBeatKeeper:base.diceModel.baseGivenTarget,onTargetPoints:x.shotOnTarget[e.side],beatKeeperPoints:x.beatKeeper[e.side]}},shotSpecial||specialFinish(e,state));
+ let m=enhanceShot({...ref,...base,ratings:{technique:mode==='header'?e.actor.heading:e.actor.shooting,control:e.actor.control,awareness:e.actor.awareness,keeper:kr},executionTuning:{baseOnTarget:base.diceModel.baseOnTarget,baseBeatKeeper:base.diceModel.baseGivenTarget,onTargetPoints:onTargetPts,beatKeeperPoints:beatKeeperPts}},shotSpecial||specialFinish(e,state));
  m.diceModel={...base.diceModel,aimThreshold:attack*(1-m.onTarget),keeperUpper:inverseConditional(attack,attack*(1-m.onTarget),m.goalGivenOnTarget),specialRewardApplied:!!m.specialReward};return m;
 }
 const v438ScoreBefore=contestScoreStage1;

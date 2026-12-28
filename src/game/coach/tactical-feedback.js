@@ -703,7 +703,9 @@ export function detectCausalCallout(game, event, scoredSide, getResponse) {
       ? '凶狠上抢夺回球权'
       : '关键拦截断球';
 
-  if (subAt != null && now >= subAt) {
+  if (event.aceTrigger && event.aceTrigger.side === 0 && (event.aceTrigger.num === subject.num || kind === 'goal')) {
+    tag = event.aceTrigger.name;
+  } else if (subAt != null && now >= subAt) {
     tag = '替补奇兵';
   } else if (mot && mot.delta > 0 && now - mot.round <= 32) {
     tag = '主帅点将';

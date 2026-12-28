@@ -1,56 +1,56 @@
-// Special / Ultimate Moves (必杀技) configuration.
-// Preview Round 1: 2 core moves (1 power shot + 1 goalkeeper save) at boosted trigger frequency
-// so single-move triggers and head-on 2-player clashes (VS 拼点) can be observed immediately.
+// V8.2 Realistic Signature Moves (王牌高光绝活) configuration.
+// Tied strictly to player.aceSkill (NO shirt-number gating) and calibrated to restrained 'official' frequency.
 
 export const SPECIAL_MOVES_CATALOG = Object.freeze({
   S01: Object.freeze({
     id: 'S01',
-    name: '爆炎重炮',
-    badge: '必杀射门',
+    aceSkill: 'long_shot',
+    name: '远射重炮',
+    badge: '远射重炮',
     kind: 'shot',
-    manga: true,
-    eligibleNums: Object.freeze([7, 8, 9, 10, 11, 12, 13, 14]),
-    maxDepth: 36,
+    manga: false,
+    minDepth: 16.5,
+    maxDepth: 39,
     minStamina: 25,
-    shotOnTargetPoints: 22,
-    beatKeeperPoints: 26,
-    shotBlockAttackMultiplier: 1.75,
-    color: '#ffb638',
-    glow: '#ff4b1f',
+    shotOnTargetPoints: 16,
+    beatKeeperPoints: 20,
+    shotBlockAttackMultiplier: 1.55,
+    color: '#f59e0b',
+    glow: '#ea580c',
   }),
   S09: Object.freeze({
     id: 'S09',
-    name: '神之手',
-    badge: '门将必杀',
+    aceSkill: 'miracle_save',
+    name: '门线神扑',
+    badge: '门线神扑',
     kind: 'save',
-    manga: true,
+    manga: false,
     keeperOnly: true,
-    minStamina: 25,
-    keeperSavePoints: 28,
-    catchBonus: 0.25,
-    color: '#5cf2ff',
-    glow: '#00a8ff',
+    minStamina: 20,
+    keeperSavePoints: 22,
+    catchBonus: 0.22,
+    color: '#38bdf8',
+    glow: '#0284c7',
   }),
 });
 
 export const SPECIAL_TRIGGER_POLICY = Object.freeze({
-  // 'preview-high': high trigger frequency for immediate visual/feel verification
-  // 'official': once per half per player, max 6 per match
-  mode: 'preview-high',
+  // 'official': restrained realistic highlight cadence (max 1/half per player, max 6 per match)
+  mode: 'official',
   preview: Object.freeze({
-    minRoundGap: 1,
-    maxPerMatch: 28,
-    shotProbability: 0.80,
+    minRoundGap: 2,
+    maxPerMatch: 10,
+    shotProbability: 0.65,
     saveVsSpecialProbability: 0.65,
-    saveVsDangerProbability: 0.48,
-    dangerThreshold: 0.20,
+    saveVsDangerProbability: 0.42,
+    dangerThreshold: 0.24,
   }),
   official: Object.freeze({
     perHalfPerPlayer: 1,
     maxPerMatch: 6,
-    shotProbability: 0.36,
-    saveVsSpecialProbability: 0.46,
-    saveVsDangerProbability: 0.22,
+    shotProbability: 0.56,
+    saveVsSpecialProbability: 0.62,
+    saveVsDangerProbability: 0.36,
     dangerThreshold: 0.28,
   }),
 });

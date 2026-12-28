@@ -17,8 +17,9 @@ function stamp(s,w,f){
  return JSON.stringify([s.session,s.season,f.id,...[f.home,f.away].map(c=>{
   const t=s.world.clubs[c];
   const ids=[...t.shirts,...(s.cover||[]).filter(x=>x.c===c).map(x=>x.uid)];
-  return [c,s.world.people[t.boss].profile,t.cohesion??58,t.lastFormation??null,t.lastStarters||null,s.weeks.some(k=>matchDay(k)>matchDay(w)&&matchDay(k)-matchDay(w)<=4&&k.games.some(g=>g.away!==null&&[g.home,g.away].includes(c))),
-   ids.map(id=>{const p=s.world.people[id];return [id,shirtOf(s,c,id),p.special,p.attributes,p.preferences,p.tendency,banById(s,w.kind,id),availableEnergyById(s,w,id)]})];
+  const duties=c===s.club?s.plan?.duties:t.duties;
+  return [c,s.world.people[t.boss].profile,duties||null,s.weeks.some(k=>matchDay(k)>matchDay(w)&&matchDay(k)-matchDay(w)<=4&&k.games.some(g=>g.away!==null&&[g.home,g.away].includes(c))),
+   ids.map(id=>{const p=s.world.people[id];return [id,shirtOf(s,c,id),p.aceSkill||null,p.attributes,p.preferences,p.tendency,banById(s,w.kind,id),availableEnergyById(s,w,id)]})];
  })]);
 }
 function readCache(){
