@@ -1,0 +1,52 @@
+// All distances here are pitch metres. Sharing a tactical cell does not
+// indicate contact. Close runners yield a shoulder, keeping their destination.
+import {PITCH} from './config/pitch.default.js';
+const X=105/PITCH.width,Y=68/PITCH.height;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function clearBodies(e,teams){
+ if(e.v434Preparation||e.v445Static||e.duration<=0)return;
+ const a=teams.flat(),owner=e.gridPickup?.owner||e.v437Collection?.owner||e.motion?.owner;
+ // Contact anchors belong to the contest. Do not displace a live participant.
+ const pinned=new Set([owner,e.actor,e.pitchContact?.p,e.result?.blocker,e.contact?.challenger,e.contact?.helper]);
+ const weight=p=>pinned.has(p)?0:1;
+ const time=Math.max(0,e.elapsed);
+ const roots=a.map(p=>({p,x:p.x*X,y:p.y*Y}));
+ const touched=new Set();
+ for(let k=0;k<6;k++){
+  let any=false;
+  for(let i=0;i<roots.length;i++)for(let j=0;j<i;j++){
+   const u=roots[i],v=roots[j],dx=u.x-v.x,dy=u.y-v.y;
+   if(Math.abs(dx)>.68||Math.abs(dy)>.68)continue;
+   const d=Math.hypot(dx,dy),wu=weight(u.p),wv=weight(v.p),sum=wu+wv;
+   if(d>=.68||!sum)continue;
+   const tx=d>.0001?dx/d:0,ty=d>.0001?dy/d:1;
+   const move=(b,m)=>{if(!m)return;
+    b.x=clamp(b.x+tx*m,.03,104.97);b.y=clamp(b.y+ty*m,.03,67.97);
+    touched.add(b)
+   };
+   move(u,(.68-d)*wu/sum);move(v,-(.68-d)*wv/sum);
+   any=true
+  }
+  if(!any)break
+ }
+ const f=clamp(time/.13,0,1);
+ for(const b of touched){
+  const p=b.p;
+  p.x+=(b.x/X-p.x)*f;p.y+=(b.y/Y-p.y)*f;
+  if(time>=e.duration){p.tx=p.x;p.ty=p.y}
+ }
+ if(time>=e.duration&&touched.size)(e.pitchProbes??={}).clearance=touched.size
+}
+export function clearLane(e,teams,p,a,dx,dy,limit){
+ // A body obstructing the intended line can shorten a run. A teammate
+ // on the far side of the same square cannot.
+ const m=Math.hypot(dx*X,dy*Y),ux=dx*X/m,uy=dy*Y/m;
+ for(const q of teams.flat()){
+  if(p===q)continue;
+  const b=e.initialPositions.get(q),x=(b.x-a.x)*X,y=(b.y-a.y)*Y;
+  const along=x*ux+y*uy,cross=Math.abs(x*uy-y*ux);
+  if(along<=0||cross>=.86)continue;
+  limit=Math.min(limit,(along-Math.sqrt(.86**2-cross**2))/m)
+ }
+ return Math.max(0,limit)
+}
