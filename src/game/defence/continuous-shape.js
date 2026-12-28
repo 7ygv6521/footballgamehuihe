@@ -19,6 +19,8 @@ export function readShape(e,teams,point,memory={}){
  const side=1-e.side,sign=side?1:-1,goal={x:side?105:0,y:34};
  const players=teams.flat(),origins=new Map(players.map(p=>[id(p),metres(e.initialPositions.get(p))]));
  const last=memory.previousStarts;
+ const activeMemory=memory.flow,now=activeMemory?.clock||0;
+ const samePhase=activeMemory?.side===e.side;
  memory.previousStarts=origins;
  const jobs=new Map(e.v430Confirmed.tasks.map(t=>[t.id,t]));
  const fixed=new Set([e.actor,e.result.receiver,...e.responses.map(r=>r.player)]);
@@ -33,8 +35,23 @@ export function readShape(e,teams,point,memory={}){
   const old=last?.get(id(p)),prior=old?distance(old,from):0;
   const continuing=prior>.3&&prior<16&&
    (from.x-old.x)*(to.x-from.x)+(from.y-old.y)*(to.y-from.y)>.5*prior*distance(from,to);
-  const delay=continuing?0:0.045+Math.min(.19,gap*.004)+(p.num%4)*.016;
-  choices.set(id(p),{task,target:inside(to),pace,delay,mark});
+  const priorTask=activeMemory?.jobs?.[id(p)];
+  const valid=priorTask&&distance(priorTask.at,from)<1.25;
+  const urgent=task==='close'||task==='screen'||distance(dest,goal)<18&&gap<9;
+  const sameJob=valid&&samePhase&&!urgent&&priorTask.task===task&&priorTask.mark===mark;
+  const reaction=.045+Math.min(.19,gap*.004)+(p.num%4)*.016;
+  const retain=sameJob&&priorTask.until>now&&distance(priorTask.target,from)>.6;
+  if(retain)to=priorTask.target;
+  else if(sameJob&&distance(to,priorTask.target)<5)to=mix(priorTask.target,to,.48);
+  if(valid&&priorTask.speed>1&&!urgent&&!retain){
+   // Only the first part of a new run inherits momentum. The old target
+   // itself is discarded on turnover, but the player cannot turn instantly.
+   const gain=Math.min(.23,reaction/Math.max(.4,e.duration||.5));
+   to=mix(to,{x:from.x+priorTask.vx*reaction,y:from.y+priorTask.vy*reaction},gain);
+  }
+  const delay=retain||continuing?0:reaction;
+  const until=retain?priorTask.until:now+reaction+.52+((p.num*7+p.side*3)%9)*.087;
+  choices.set(id(p),{task,target:inside(to),pace,delay,mark,until,retain:!!retain});
  };
  const threats=new Map();
  for(const p of teams[e.side].filter(outfield)){
@@ -70,6 +87,16 @@ export function readShape(e,teams,point,memory={}){
  const screen=towards(dest,goal,close?3.9:6.2);
  const central=nearest(available.filter(p=>p!==chasing&&!job(p).markedPlayer),
   p=>distance(at(p),screen)+(sign*(dest.x-at(p).x)>0?4:0)-(job(p).kind==='COVER'?2:0));
+ // Maintain valid pairs before handing an unmarked runner to a free
+ // defender. A central emergency or a switch of possession takes priority.
+ const claimed=new Set(available.map(p=>job(p).markedPlayer).filter(Boolean));
+ if(samePhase)for(const p of available){
+  const old=activeMemory.jobs[id(p)],runner=old?.mark&&threats.get(old.mark);
+  if(!runner||p===chasing||p===central||job(p).markedPlayer||claimed.has(old.mark)||
+     distance(at(p),old.at)>1.25||distance(at(p),runner)>10||old.until<now-.36||
+     distance(goal,runner)>38||old.mark===id(e.actor)||e.result.receiver&&old.mark===id(e.result.receiver))continue;
+  jobs.set(id(p),{...job(p),markedPlayer:old.mark});claimed.add(old.mark)
+ }
  const occupied=new Set([e.result.receiver&&id(e.result.receiver),!pass&&id(e.actor)]);
  for(const p of available)if(p!==chasing&&job(p).markedPlayer)occupied.add(job(p).markedPlayer);
  const unmarked=[...threats].filter(([key,p])=>!occupied.has(key)&&distance(goal,p)<30)
@@ -111,11 +138,20 @@ export function readShape(e,teams,point,memory={}){
 export function runShape(e,actors,stationary,cell){
  const moves=[],occupied=new Map(stationary.map(p=>[p.id,metres(p)]));
  for(const a of actors)occupied.set(a.id,metres(a.from));
- const stop=Math.min(e.duration,e.rules?.stop?.at??Infinity,e.gridPickup?.time??Infinity,
-  e.impactTime>0?e.impactTime+.07:Infinity);
+ const stop=Math.min(e.duration,e.rules?.stop?.at??Infinity,e.gridPickup?.time??Infinity);
  const plan=e.continuousShape;
  const order=actors.slice().sort((a,b)=>plan.get(b.id).pace-plan.get(a.id).pace);
  for(const a of order){
+  const frozen=e.shapePaths?.get(a.id);
+  if(frozen){
+   const r=frozen.continuousRun,arrival=Math.min(stop,r.arrival),start=Math.min(stop,r.start);
+   const to=shapeAt(frozen,stop),metresRun=distance(metres(a.from),metres(to)),steps=Math.ceil(metresRun/4);
+   const path=[a.from];for(let j=1;j<=steps;j++)path.push(mix(a.from,to,j/steps));
+   const reached=frozen.reached&&arrival>=r.arrival;
+   moves.push({...frozen,intent:a.intent,path,pathSteps:steps,to,reached,status:reached?'arrived':steps?'partial':'held',
+     continuousRun:{...r,arrival,start,limit:(stop-start)*r.speed,metres:metresRun}});
+   occupied.set(a.id,metres(to));continue
+  }
   const goal=plan.get(a.id),from=metres(a.from),d=distance(from,goal.target);
   const start=Math.min(goal.delay,stop),time=Math.max(0,stop-start);
   const speed=clamp(a.speed,2.2,9.8)*goal.pace,limit=speed*time;
@@ -183,4 +219,46 @@ export function fitShapeTiming(e){
   const row=e.trace.teamMovement?.decisions.find(q=>q.id===m.playerId);
   if(row)Object.assign(row,{startTime:start,arrivalTime:arrival,segments:m.segments});
  }
+}
+
+// Allocate one route per ordinary runner before resolving the pass. This
+// independent map cannot steal an on-ball role or grant a reaction slot.
+export function planShape(e,teams,movement,performance,cell){
+ if(!e.continuousShape)return;
+ const actors=[],fixed=[];
+ for(const p of teams.flat()){
+  const key=id(p),from=e.initialPositions.get(p),plan=e.continuousShape.get(key);
+  if(!plan||!from||movement(e,p)||p===e.actor||p===e.result.receiver||e.responses.some(r=>r.player===p)){
+   if(from)fixed.push({id:key,...from});continue
+  }
+  actors.push({id:key,from,speed:performance(e,p,'run').speed,side:p.side,intent:plan.task})
+ }
+ const {movements}=runShape(e,actors,fixed,cell);
+ e.shapePaths=new Map(movements.map(m=>[m.id,m]));
+ const probes=e.pitchProbes??={};
+ probes.prepared=actors.length;
+ probes.coasting=actors.filter(a=>e.continuousShape.get(a.id).retain).length;
+ probes.marking=actors.filter(a=>e.continuousShape.get(a.id).mark).length;
+}
+export function shapeAt(m,t){
+ const r=m.continuousRun;
+ return mix(m.from,m.to,clamp((t-r.start)/Math.max(.00001,r.arrival-r.start),0,1))
+}
+export function finishShape(e,teams,memory){
+ if(!memory)return;
+ const jobs={};
+ if(!e?.shapePaths||e.rules?.verdict||e.result?.restart){
+  delete memory.flow;delete memory.previousStarts;return
+ }
+ const clock=(memory.flow?.clock||0)+e.duration;
+ for(const p of teams.flat()){
+  const key=id(p),plan=e.continuousShape.get(key),m=e.shapePaths.get(key);
+  if(!m||!plan||e.motion?.owner===p)continue;
+  const at=metres(p),from=metres(m.from),ds=distance(at,from);
+  const speed=m.continuousRun.arrival<e.duration-.12?0:m.continuousRun.speed;
+  const k=speed/Math.max(.01,ds);
+  jobs[key]={task:plan.task,mark:plan.mark,target:plan.target,at,until:plan.until,speed,
+   vx:k*(at.x-from.x),vy:k*(at.y-from.y)};
+ }
+ memory.flow={clock,side:e.side,jobs}
 }
