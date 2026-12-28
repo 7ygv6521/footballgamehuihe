@@ -349,3 +349,17 @@
  - 23 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/95ff673ed8b258ca6b590d7d247ef851de6177c7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52338286669)
  - 24 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/21b2ed76b56dea224df7ed211d7fb8e18fa56018) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/847328ad25d4825b2ffdee1e2cf77c30c7438a1d/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52338893802)
  - 24b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/f556e779853b764b422ec2527053930b78a66cab/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52339434997)
+
+## 第 25 轮
+
+5261 第 15.94 秒低扑后肩膀短促回弹。5283 第 117.36 秒门将没接住球，球入网以后他才回头。
+
+平滑制动和侧倾。首轮复看确认肩膀已稳，漏球转头仍迟。补修按是否仍有支撑脚处理跟球，站立时先转头再转身，横扑倒地时保留落地撑起。
+
+复核三场。15.84–16.115 秒头肩不再弹动。117.44 秒球已越过门将，117.54 秒开始回头，117.79 秒已向球门迈步。另一侧门将 182.938 秒拨球后转向出界方向。
+
+复看后发现 5263 第 374.84 秒直接任意球击中人墙，后卫突然背对来球，缺少迎球反应。另有 5262 第 183 秒的侧网重叠歧义。
+
+ - 24b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/f556e779853b764b422ec2527053930b78a66cab/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52339434997)
+ - 25 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/c689e97d2e47336260ce6ccbe9177d7d001ac0ec) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/c51a247184ab95cc542e4685346507ad4b9469e7/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52339946612)
+ - 25b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ac0ae57c30a0e3ffd409922a4e2116c0f132fff7) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/7edc1edfe3074e99e26064d5f4316ad24ace7f98/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52340502526)
