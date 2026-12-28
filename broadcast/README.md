@@ -1,39 +1,52 @@
-# 比赛精选 · 3D 转播 · 十轮优化版
+# 3D 比赛转播 · 16 场精选
 
-[多机位预览](https://7ygv6521.github.io/footballgamehuihe/arena-3d-ten/) · [十轮复查记录](TEN-ROUNDS.md) · [上版连播](https://7ygv6521.github.io/footballgamehuihe/arena-3d-reel/) · [原版单球演示](https://7ygv6521.github.io/footballgamehuihe/arena-3d-v67/)
+[浏览器试玩](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/) · [十轮全场测试记录](MATCH-TRIALS.md) · [逐场数据](match-trials.csv) · [保留的六段版](https://7ygv6521.github.io/footballgamehuihe/arena-3d-ten/)
 
-影片由浏览器的 WebGL 2 场景实时渲染。本目录是独立演示，不读写生涯存档。所有传球、跑动、射门选择与赛果均取自同一版 V6.7 原引擎的无界面友谊赛（基线 77eb3b492244006d3a78b21ce95f9592f50feaed）。六段取自不同比赛，计时与比分各自独立。固定队名、队徽、球衣、广告和外观用于演示。
+每段来自一场独立的 V6.7 引擎友谊赛。切换比赛后，比分、计时和出场球员随记录改变。浏览器实时计算骨骼、镜头与球的位置。队名、队徽、球衣、广告和外观是演示用素材。这个页面与正式游戏和存档分开。
 
-| 序号 | 场景 | 种子 | 射门事件 | 射门人 |
-|---|---|---|---|---|
-| 1 | 禁区前的短传 | 22 | 179 | 阿伦 |
-| 2 | 门将的考验 | 36 | 89 | 奥斯卡 |
-| 3 | 下底传中 | 23 | 99 | 阿伦 |
-| 4 | 中场转移 | 21 | 73 | 陆锋 |
-| 5 | 长传单刀 | 27 | 90 | 韩锐 |
-| 6 | 斜传抢点 | 30 | 161 | 卢卡 |
+按 **F** 定格射门，可从高位、禁区侧面、身后和门后看同一时刻。按逗号、句号逐帧，空格暂停，方括号切换比赛。触屏可用画面下方的控制条。默认静音。地址加 `?clip=2&loop&fixed` 可循环观看第二段，固定 1080p。正常播放默认自适应分辨率。
 
-## 使用
+| 预览 | 比赛种子 | 事件序号 | 之前的连续动作数 | 结果 |
+|---|---:|---:|---:|---|
+| [1 · 弧顶到门前](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=1) | 205 | 165 | 6 | 进球 |
+| [2 · 门将扑出](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=2) | 207 | 49 | 6 | 扑出 |
+| [3 · 禁区头球](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=3) | 206 | 191 | 0 | 进球 |
+| [4 · 封住射门](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=4) | 101 | 159 | 6 | 封堵 |
+| [5 · 斜向起脚](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=5) | 201 | 19 | 6 | 抱住 |
+| [6 · 空中封堵](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=6) | 108 | 95 | 0 | 封堵 |
+| [7 · 推向远角](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=7) | 103 | 230 | 3 | 进球 |
+| [8 · 门前险情](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=8) | 211 | 39 | 6 | 出界 |
+| [9 · 小角度打门](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=9) | 105 | 76 | 2 | 进球 |
+| [10 · 头球扑出](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=10) | 210 | 25 | 0 | 扑出 |
+| [11 · 十一号突击](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=11) | 104 | 237 | 6 | 进球 |
+| [12 · 长开衔接](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=12) | 106 | 244 | 4 | 进球 |
+| [13 · 右侧劲射](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=13) | 244 | 180 | 6 | 抱住 |
+| [14 · 十号冲刺](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=14) | 107 | 238 | 6 | 进球 |
+| [15 · 中路补射](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=15) | 102 | 15 | 0 | 进球 |
+| [16 · 十二号抢点](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/?clip=16) | 202 | 77 | 6 | 进球 |
 
-触摸或移动指针后使用顶部切换器，或按 [ 和 ] 切换进攻。底部支持连播与循环、慢速、选机位、全屏和定位。空格暂停，方向键调整一秒，数字键选择对应段落。按 F 定格射门，四个机位按钮可以在回放覆盖时间内保持同一时刻，逗号和句号逐帧查看。现场声默认关闭。查询参数支持 `?clip=3&loop&fixed`，分别指定起始段、单段循环和固定 1080p。默认使用自适应分辨率。
+## 在干净的工作副本复现
 
-## 复现与维护
-
-在本分支的干净工作副本运行。Node 22、Python 3、Chrome。以下命令会重建所有选中的记录文件。
+使用 Node 22、Python 3、Chrome 和项目根目录。重建片段时会在本地写入 16 份 JSON 并重新生成播放清单。生成器核对整场摘要，遇到赛果或轨迹不一致时会停止。生成时间主要取决于原引擎模拟这 16 场比赛的速度。旧的六段回归样本仍用于 audit.mjs 和 motion-check.mjs。
 
 ```sh
-SCOUT=1 node broadcast/reel.mjs
-PICKS='[{"seed":22,"begin":172,"shot":179,"end":181,"title":"禁区前的短传"},{"seed":36,"begin":86,"shot":89,"end":89,"title":"门将的考验"},{"seed":23,"begin":93,"shot":99,"end":101,"title":"下底传中"},{"seed":21,"begin":69,"shot":73,"end":75,"title":"中场转移"},{"seed":30,"begin":157,"shot":161,"end":163,"title":"斜传抢点"},{"seed":27,"begin":86,"shot":90,"end":90,"title":"长传单刀"}]' node broadcast/reel.mjs
-git diff --exit-code -- 'broadcast/reel-*.json'
-node broadcast/audit.mjs
+npm install --no-save --no-package-lock three@0.180.0 @fontsource/noto-sans-sc@5 esbuild@0.25.12 playwright-core@1.56.1
+node broadcast/select-fixtures.mjs
+node broadcast/showcase.mjs
+mkdir -p dist/arena
+node broadcast/fonts.mjs
+cp broadcast/index.html dist/arena/
+node_modules/.bin/esbuild broadcast/main.js --bundle --format=esm --outfile=dist/arena/game.js --minify
+python3 -m http.server 8153 --directory dist
 ```
 
-reel.mjs 固定随机序列，依次调用比赛原有的 chooseAutoAction、updateEventMotion 和 finishEvent。begin 是从零开始的已记录事件偏移量，shot 和 end 是引擎循环的序号。保留 24 次动作采样和每条球路的 61 个路径样本。capture.mjs 与 shot-13.json 只用于复现原版首段，本版的顺序由 playlist.js 决定。
+浏览器访问 `http://127.0.0.1:8153/arena/`。另开终端执行 `node broadcast/check.mjs` 进行本地浏览器检查。可直接访问托管页下的 `fixture-1.json` 至 `fixture-16.json` 下载记录。即使临时构建产物失效也可从引擎或页面重建。
 
-构建和验收参见 [工作流](../.github/workflows/arena-reel.yml)。开发时使用 esbuild 打包 main.js 到 dist/arena/game.js，运行 fonts.mjs 复制所需中文字体和 OFL 许可。通过 HTTP 提供 dist，在 8153 端口运行时可执行 node broadcast/check.mjs。PUBLIC_URL 可以指向已部署页面。
+## 原引擎和画面如何分工
 
-## 呈现层的边界
+- [full-match.mjs](full-match.mjs) 使用固定种子调用比赛原有的 chooseAutoAction、updateEventMotion 和 finishEvent。记录每次动作中的 24 组位置，有球路时另采集 61 个轨迹点。
+- [sequences.mjs](sequences.mjs) 找到射门或比分变化。根据实际球权、出场人员和触球者衔接向前截取，最多六个连续动作。中圈开球只在原记录有合适的开球传递时保留。
+- [timeline.js](timeline.js) 把记录映射到 105 × 68 米球场，用相同的世界时间驱动全部机位。步态、时间分配、错肩、手套触球、入网反弹、庆祝和转场由画面补足。转播时间为回合换算值。
+- [camera.js](camera.js) 在每段开始前按球路和球员位置规划回放机位。浏览器对已生成的记录实时绘制，完整赛季和整场自由播放仍在演示范围之外。
 
-- timeline.js 编译由传球、带球、射门和重开组成的已选片段。它不会推演赛果，也未覆盖所有事件。不同机位读取相同的世界时间。
-- 将引擎的场地统一换算为 105 × 68 米，按记录的轨迹重新分配跑步时间。躯干与手套的偏移、抬脚触球、进球后的球网反弹、庆祝和重开前的转场由表现层决定。转播时间根据引擎回合估算。
-- 逐段测试包括正常播放、段落切换、四个机位的坐标对比、触球、静态场馆遮挡、门将动作和渲染分辨率。软件 WebGL 测试不代表玩家设备帧率。
+[上版六段的历史记录](TEN-ROUNDS.md)与本次的[十轮全场测试记录](MATCH-TRIALS.md)分别保留。
