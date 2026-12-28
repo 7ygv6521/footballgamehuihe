@@ -51,7 +51,7 @@ import {createFormationPanel} from './formation/formation-panel.js';
 import {positionInstructionFor} from './formation/position-instructions.js';
 import {defensiveMoveValue} from './defence/coverage.js';
 import {carriedIntoOwnBox,boxCoverage,vacatesBoxThreat} from './defence/box-guard.js';
-import {clearBodies,clearLane} from './open-play.js';
+import {clearBodies,clearLane,runRate,along,pitchDistance} from './open-play.js';
 import {runShape,fitShapeTiming,planShape,shapeAt,finishShape} from './defence/continuous-shape.js';
 import {createNetPlanner,sanitizeNetPresentation} from './defence/net-planner.js';
 import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction} from './reactions/flight-planner.js';
@@ -868,7 +868,8 @@ function planSimultaneousMovementStage0(event,responses){
     // Look up sooner under pressure. In open space the same intent can
     // continue until another defender actually becomes reachable.
     const seconds=clamp(.55+(p.control||5)*.018+Math.min(.38,nearestEnemyDistance(p.side,a)/44),.61,1.10);
-    let len=Math.min(seconds*perf.playbackSpeed,edge(a.x,dx,FIELD_L),edge(a.y,dy,FIELD_W));
+    perf.playbackSpeed=along(perf,a,at(1));
+     let len=Math.min(seconds*perf.playbackSpeed,edge(a.x,dx,FIELD_L),edge(a.y,dy,FIELD_W));
     if(len>.35){
      len=clearLane(event,teams,p,a,dx,dy,len);
      if(len>.8){
@@ -2415,6 +2416,7 @@ function v45PerformanceStage0(e,p,mode=null){
  if(e.type==='shoot'&&p.side!==e.side&&isGoalkeeper(p)){
   value.speed*=KEEPER_SAVE_SPEED;value.playbackSpeed*=KEEPER_SAVE_SPEED;
  }
+ if(continuousPitch)value.pitchRate=runRate(value);
  e._performances.set(p,value);e.trace.performance.push({player:nameOf(p),...value});return value;
 }
 function v45Release(e){
@@ -3258,7 +3260,7 @@ function v410PlanTeamMovementStage3(e){
   if(!runOpportunity||disabled||(e.continuousShape&&!e.continuousShape.has(id))){stationary.push({id,...playerPoint(p)});rows.push({id,player:nameOf(p),side:p.side,primary:false,...intent,from,to:from,pathSteps:0,decision:'hold',runOpportunity:null,executionStatus:'held',taskCompleted:false,interrupted:true,interruptionReason:disabled?'本槽响应或球权变化':'没有本槽跑位资格或站位无需横移',reason:'本槽留在原位；'+(disabled?'响应或球权变化':'独立跑位受行动槽、技能或随球微调阈值约束')});continue;}
   const isShift=runOpportunity==='defensive-shift'||runOpportunity==='support-shift';
   const budget=disabled?0:runOpportunity==='width'||isShift?Math.min(1,perf.maxSteps):runOpportunity==='burst'?Math.min(2,perf.maxSteps):perf.maxSteps;
-  actors.push({id,side:p.side,from,maxSteps:budget,...(e.continuousShape?{speed:perf.speed}:{}),intent:{...intent,shapeWeight:DECISION_CONFIG.duties.shapeWeight*((DECISION_CONFIG.shapeAdherence?.[p.side]??50)/50)*v446Response(p,e).strength}});
+  actors.push({id,side:p.side,from,maxSteps:budget,...(e.continuousShape?{speed:runRate(perf)}:{}),intent:{...intent,shapeWeight:DECISION_CONFIG.duties.shapeWeight*((DECISION_CONFIG.shapeAdherence?.[p.side]??50)/50)*v446Response(p,e).strength}});
   rows.push({id,player:nameOf(p),side:p.side,primary:false,...intent,from,phaseSide:initialSide,kind:stunned?'STUN':intent.kind,confirmedKind:intent.kind,maxSteps:perf.maxSteps,executionBudget:budget,speed:perf.speed,runOpportunity,abilityUsedOnlyForExecution:true,decisionConfirmationCount:1,interrupted:false,interruptionReason:null});
  }
  const forbidden=[];if(!e.motion.owner&&e.type==='scramble')forbidden.push(e.start);
@@ -3759,13 +3761,13 @@ function oncomingChallenge(e,c){
   if(isGoalkeeper(p)||!v437CanTackle(p))continue;
   const root=e.initialPositions.get(p);
   if(dist(root,from)>length+budget*16+2)continue;
-  const speed=v45Performance(e,p,'run').playbackSpeed;
+  const speed=runRate(v45Performance(e,p,'run'));
   let covered=0;
   for(let i=1;i<c.path.length&&!times.has(p);i++){
    const a=c.path[i-1],b=c.path[i],ds=dist(a,b),n=Math.ceil(ds/.82);
    for(let j=1;j<=n;j++){
     const q={x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n};
-    const at=(covered+ds*j/n)/pace,travel=Math.max(0,dist(q,root)-1.7);
+    const at=(covered+ds*j/n)/pace,travel=Math.max(0,pitchDistance(q,root)-1.7*68/FIELD_W);
     if(at<.08||travel/speed+.075>at+.035||cellDistance(cellOf(root),cellOf(q))!==1)continue;
     if(teams.flat().some(d=>d!==e.actor&&d!==p&&dist(e.initialPositions.get(d),q)<1.05))continue;
     const facing={x:b.x-a.x,y:b.y-a.y};
