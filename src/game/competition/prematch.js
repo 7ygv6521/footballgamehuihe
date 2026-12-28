@@ -5,7 +5,7 @@ import {CLUBS,currentWeek,table,label,banById,availableEnergyById} from './seaso
 import {buildWorld,isKeeper,shirtOf,strength} from './world.js';
 import {predictOpponentSetup} from './fixture.js';
 import {clubDisplayMeta,squadTop11Avg} from './club-personas.js';
-import {clubBasePool} from './people.js';
+import {openingClubCash} from './economy.js';
 import {rating,clamp} from './talent.js';
 import {dateLabel,matchDay} from './calendar.js';
 import {plans} from './life-game.js';
@@ -39,8 +39,7 @@ export function clubIdentityCard(c,mode='tiered',seed=12345){
   .sort((a,b)=>b.r-a.r)[0];
  const wkWage=t.shirts.reduce((sum,id)=>sum+(w.contracts[id]?.wageK||0),0);
  const wageBill=wkWage*18;
- const rawPool=clubBasePool(t.fanHeat||60);
- const baseBudget=clamp(rawPool-wageBill,2500,55000);
+ const openCash=openingClubCash(t.fanHeat||60);
  const target=Math.max(2,Math.min(8,rank+1));
  const tierCls='tier-'+(meta.tierKey||'contender');
  return '<div class="identity identity-rich">'+
@@ -50,7 +49,7 @@ export function clubIdentityCard(c,mode='tiered',seed=12345){
   '<div class="identity-grid">'+
   '<div><small>头牌球员</small><span>'+(star?star.num+'号 '+esc(star.p.name)+'（'+esc(star.p.primaryPos)+' · '+star.r+'）':'—')+'</span></div>'+
   '<div><small>首季目标 / 球市</small><span>联赛前 '+target+' 名 · 热度 '+(t.fanHeat||60)+'</span></div>'+
-  '<div><small>预估基础活钱</small><span>约 '+money(baseBudget)+'（签约赞助另计）</span></div>'+
+  '<div><small>初始金库 / 季薪</small><span>'+money(openCash)+' / 季薪 '+money(wageBill)+'</span></div>'+
   '<div><small>阵容人数</small><span>18 人一线队 + 5 人青年队</span></div>'+
   '</div>'+
   '<div class="identity-notes"><small>长板：'+esc(meta.strengthText)+'</small><small>短板：'+esc(meta.weaknessText)+'</small></div>'+

@@ -1,167 +1,519 @@
 import {fmt} from './honours.js';
 import {isKeeper,shirtOf} from './world.js';
-import {club,price,fairWage,clamp,eventLog,pay,sign,release,group,roster,random,years,bond,memory,link,retiring,note,rating,friends,scout} from './talent.js';
-import {staffMember,staffRoles,stay} from './people.js';
+import {club,price,fairWage,clamp,eventLog,sign,release,group,roster,years,bond,memory,link,retiring,note,rating,friends,scout} from './talent.js';
+import {staffRoles,stay} from './people.js';
 import {onPlayerSigned,onPlayerDeparted} from './life-game.js';
-import {ensureJianghu,pushBuzz} from './jianghu.js';
-import {hireFromStaffPool} from './legends.js';
+import {ensureJianghu,pushBuzz,isFormerPlayer} from './jianghu.js';
+import {hireFromStaffPool,transitionRetiringPlayer} from './legends.js';
+import {
+ spendableCash,clubCash,canAffordWithWage,calcPayrollReserve,syncClubEconomyFields,
+ creditClubCash,spendClubCash,transferClubCash,buyoutCost,contractRemainingRounds,
+ previewBoardInject,staffWeeklyWage,ensureClubVault,
+} from './economy.js';
+
 export {roster};
-export const marketOpen=s=>!s.draft.active&&(s.day<0||s.day===56&&s.weeks[10].games.every(f=>f.result));
-export const budget=s=>club(s).budget-club(s).spent;
-const labels={buy:'引进',sell:'送走',keep:'留住',replace:'换人',upgrade:'升级',retain:'留任'};
+export const isSummerWindow=s=>!s.draft.active&&s.day<0;
+export const isWinterWindow=s=>!s.draft.active&&s.day===56&&s.weeks[10]?.games?.every(f=>f.result);
+export const marketOpen=s=>isSummerWindow(s)||isWinterWindow(s);
+export const budget=s=>spendableCash(s,s.club);
+export const MAX_LISTED=4;
+
+const labels={buy:'一口价引进',bosman:'冬窗免签预签',sell:'解约送走',keep:'一口价续约',replace:'更换职员',upgrade:'职员进修升级',retain:'职员确认留任',inject:'股东专项注资'};
 const rel5=(s,a,b)=>clamp(Math.round((bond(s,a,b)-50)/20),-2,2)||0;
-export function preview(s,action,id,points=0,out='',opts={}){
+
+export function isClubStar(s,clubId,uid){
+ const t=club(s,clubId);
+ if(!t)return false;
+ const p=s.world.people[uid];
+ if(!p||rating(p)<75)return false;
+ const top2=t.shirts.slice().sort((a,b)=>rating(s.world.people[b])-rating(s.world.people[a])).slice(0,2);
+ return top2.includes(uid);
+}
+
+export function staffTransferBoost(s,buyerClub,sellerClub,playerId){
+ const t=club(s,buyerClub);
+ if(!t)return {discount:0,willBonus:0,note:''};
+ const dir=s.world.people[t.staff?.[1]?.id]||t.staff?.[1];
+ const dirHit=dir?.trait==='network'&&((sellerClub!=null&&dir.formerClubs?.includes(sellerClub))||bond(s,playerId,dir.id)>=65);
+ if(dirHit){
+  return {
+   discount:0.12,willBonus:10,
+   note:'转会主管'+dir.name+'动用江湖人脉（转会费 −12% · 球员意愿 +10）',
+  };
+ }
+ const exStaff=sellerClub!=null?(t.staff||[]).map(m=>s.world.people[m.id]||m).find(m=>m?.trait==='exclub'&&m.formerClubs?.includes(sellerClub)):null;
+ if(exStaff){
+  return {
+   discount:0.08,willBonus:7,
+   note:exStaff.name+'曾任职'+club(s,sellerClub).name+'，熟人牵线（转会费 −8% · 球员意愿 +7）',
+  };
+ }
+ return {discount:0,willBonus:0,note:''};
+}
+
+// Transparent deterministic one-price transfer fee (0 for free agents or Bosman pre-contracts)
+export function calcTransferFee(s,p,buyerClub=s.club,{isBosman=false}={}){
+ if(!p||isBosman)return 0;
+ const a=s.world.contracts[p.id];
+ const sellerClub=a?.club;
+ if(sellerClub==null)return 0;
+ const base=price(s,p);
+ const remSeasons=(a.until??s.season)-s.season;
+ const ctMult=remSeasons<=0?0.65:remSeasons===1?1.0:1.18;
+ const seller=club(s,sellerClub);
+ const isListed=Array.isArray(seller?.listed)&&seller.listed.includes(p.id);
+ const roleMult=isListed?0.80:isClubStar(s,sellerClub,p.id)?1.25:1.0;
+ const st=staffTransferBoost(s,buyerClub,sellerClub,p.id);
+ const raw=base*ctMult*roleMult*(1-st.discount);
+ return Math.max(200,Math.round(raw/10)*10);
+}
+
+// Deterministic transparent player willingness evaluation (no RNG rolls!)
+export function evalPlayerWillingness(s,p,buyerClub=s.club,wageBoostPct=0,{isBosman=false}={}){
+ const w=s.world,a=w.contracts[p.id],sellerClub=a?.club;
+ const buyer=club(s,buyerClub);
+ const bossId=buyerClub===s.club?w.managerId:buyer.boss;
+ const rel=rel5(s,p.id,bossId);
+ const former=buyerClub===s.club&&isFormerPlayer(s,p.id);
+ const fair=fairWage(s,p);
+ const relDiscount=buyerClub===s.club?(rel>=2?0.84:(rel===1||former)?0.92:1.0):1.0;
+ const baseWage=clamp(Math.round(fair*relDiscount),22,175);
+ const st=staffTransferBoost(s,buyerClub,sellerClub,p.id);
+ const myAllies=friends(s,p.id,buyerClub).length;
+ const sellerAllies=sellerClub==null?0:friends(s,p.id,sellerClub).length;
+ const sellerTarget=sellerClub==null?9:club(s,sellerClub).target;
+
+ // Hard refusal conditions (explicit & transparent)
+ if(buyerClub===s.club&&rel<=-2){
+  return {status:'refuse',requiredBoost:999,appliedBoost:0,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'与你结有深怨（交情 −2），明确拒绝加盟'};
+ }
+ if(sellerClub!=null&&rating(p)>=78&&p.aim>=3&&(buyer.target-sellerTarget)>=3&&rel<1&&!former){
+  return {status:'refuse',requiredBoost:999,appliedBoost:0,baseWage,offerWage:baseWage,rel,former,myAllies,staffBoostNote:st.note,label:'⛔ 拒签',reason:p.name+'渴望争冠，不愿从'+club(s,sellerClub).name+'（目标前'+sellerTarget+'）转投目标更低的球队'};
+ }
+
+ const rep=buyerClub===s.club?(s.life?.rep||{youth:0,kind:0,trust:0,bold:0}):{youth:0,kind:0,trust:0,bold:0};
+ const ageNow=years(s,p);
+ let score=0;
+ score+=(sellerTarget-buyer.target)*(p.aim+1)*4;
+ score+=rel*18+(former?8:0)+myAllies*6-sellerAllies*4+st.willBonus;
+ if(rep.youth>=2&&ageNow<=23)score+=8;
+ if(rep.trust>=2)score+=5;
+ else if(rep.trust<=-2)score-=8;
+ if(sellerClub==null)score+=24;
+ if(isBosman)score+=10;
+
+ let status='willing',requiredBoost=0,label='✅ 直接愿来',reason='';
+ if(score>=0){status='willing';requiredBoost=0;label='✅ 直接愿来';}
+ else if(score>=-16){status='boost15';requiredBoost=15;label='💰 需周薪 +15% 打动';}
+ else if(score>=-32){status='boost25';requiredBoost=25;label='💰 需周薪 +25% 打动';}
+ else{
+  status='refuse';requiredBoost=999;label='⛔ 暂不愿来';
+  reason='球队排名与前景暂未打动他（提升排名或通过江湖交情破冰可降门槛）';
+ }
+
+ const appliedBoost=status==='refuse'?0:clamp(Number(wageBoostPct)||0,0,25);
+ const offerWage=clamp(Math.round(baseWage*(1+appliedBoost/100)),22,185);
+ return {status,requiredBoost,appliedBoost,baseWage,offerWage,rel,former,myAllies,staffBoostNote:st.note,label,reason,score};
+}
+
+export function evalRenewalWillingness(s,p,wageBoostPct=0){
+ const a=s.world.contracts[p.id];
+ const z=stay(s,p,s.club);
+ const rel=rel5(s,p.id,s.world.managerId);
+ const fair=fairWage(s,p);
+ const relDiscount=rel>=2?0.88:rel===1?0.94:1.0;
+ const baseWage=clamp(Math.round(fair*relDiscount),22,175);
+ if(a?.leaveAtEnd===true){
+  return {status:'refuse',requiredBoost:999,appliedBoost:0,baseWage,offerWage:baseWage,rel,label:'⛔ 已定离队',reason:'该球员已在谈话中定下季末离队，无法强留',tenure:z.tenure,close:z.close};
+ }
+ const repTrust=s.life?.rep?.trust||0;
+ const score=Math.round((z.chance-0.62)*100)+rel*12+(repTrust>=2?6:repTrust<=-2?-10:0);
+ let status='willing',requiredBoost=0,label='✅ 愿意续约',reason='';
+ if(score>=0){status='willing';requiredBoost=0;label='✅ 愿意续约';}
+ else if(score>=-16){status='boost15';requiredBoost=15;label='💰 需周薪 +15% 留人';}
+ else if(score>=-32){status='boost25';requiredBoost=25;label='💰 需周薪 +25% 留人';}
+ else{status='refuse';requiredBoost=999;label='⛔ 决意离队';reason='球员对球队前景或更衣室关系不满，暂拒绝续约';}
+ const appliedBoost=status==='refuse'?0:clamp(Number(wageBoostPct)||0,0,25);
+ const offerWage=clamp(Math.round(baseWage*(1+appliedBoost/100)),22,185);
+ return {status,requiredBoost,appliedBoost,baseWage,offerWage,rel,label,reason,tenure:z.tenure,close:z.close};
+}
+
+export function preview(s,action,id,boostOrPts=0,out='',opts={}){
  const ignoreWindow=Boolean(opts?.ignoreWindow);
- const t=club(s),w=s.world,p=w.people[id],staff=['upgrade','replace','retain'].includes(action);
- if(!p||!Object.hasOwn(labels,action)||s.draft.active||!Number.isInteger(points)||points<0||points>s.points)return {reason:'申请或点数无效'};
- if(!ignoreWindow&&s.requests.some(q=>q.id===id&&q.action===action&&q.window===(s.day<0?1:2)))return {reason:'本期已申请过'};
- if(s.cover?.length||s.weeks.at(-1).games[0]?.result)return {reason:'暂不能办理'};
- const outId=action==='buy'?out:id;
+ const t=club(s),w=s.world,p=w.people[id];
+ const staff=['upgrade','replace','retain'].includes(action);
+ if(!p||!Object.hasOwn(labels,action)||s.draft.active)return {reason:'申请对象或状态无效'};
+ if(s.cover?.length||s.weeks.at(-1).games[0]?.result)return {reason:'比赛日或季末结算阶段暂不能办理'};
+
+ if(staff){
+  if(!t.staff.some(m=>m.id===id))return {reason:'该职员已离任'};
+  if(action==='retain'&&p.retained===s.season)return {reason:'已确认留任至下赛季'};
+  if(action==='upgrade'&&p.level>=10)return {reason:'已达最高水平 10 级'};
+  const floor=action==='retain'?80:450+p.level*75;
+  const wageDelta=action==='upgrade'?6:0; // +1 level adds 0.6 万/轮 staff wage
+  const afford=canAffordWithWage(s,s.club,floor,wageDelta);
+  const reason=afford?'':'当前可自由支配资金不足（需 '+(floor/10).toFixed(1)+' 万，并须预留发薪）';
+  return {reason,staff:true,offerFee:floor,fee:floor,buyout:0,totalCost:floor,offerWage:0,baseWage:0,wageDelta,willingness:{status:'willing',label:'✅ 一口价办理',requiredBoost:0,appliedBoost:0},rel:0,myAllies:0,outId:id,other:null,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:1};
+ }
+
+ const isBosman=action==='bosman';
+ const outId=(action==='buy'||isBosman)?out:id;
  const inSquad=t.shirts.includes(outId);
  const outPlayer=w.people[outId];
  const a=w.contracts[id],other=a?.club;
- if(staff){
-  if(!t.staff.some(m=>m.id===id))return {reason:'已离任'};
-  if(action==='retain'&&p.retained===s.season)return {reason:'已确认留任'};
-  if(action==='upgrade'&&p.level>=10)return {reason:'已达最高水平'};
- }else{
-  if(!inSquad||p.job!=='player'||retiring(s,p)&&action!=='sell')return {reason:'人选无效或即将退役'};
-  if(action!=='keep'&&!ignoreWindow&&!marketOpen(s))return {reason:'季前与第九轮结束后办理转会'};
-  if(action==='buy'&&s.requests.some(r=>r.ok&&(r.out===id||r.id===id&&r.action==='sell')))return {reason:'本季刚离队，不会立即回签'};
-  if(action==='buy'&&(other===s.club||other==null&&!w.free.includes(id)||isKeeper(p)!==isKeeper(outPlayer)))return {reason:'请选择相同门将资格的离队人选'};
-  if(action==='keep'&&a?.leaveAtEnd===true)return {reason:'该球员已在谈话中定下季末离队，无法强留'};
-  if(action==='keep'&&retiring({season:s.season+1},p))return {reason:'该球员下赛季初即将退役'};
-  if(action==='keep'&&a.until>=s.season+2)return {reason:'至少还有两个完整赛季'};
+
+ if(!inSquad||p.job!=='player'||(retiring(s,p)&&action!=='sell'))return {reason:'人选无效或即将退役'};
+ if(action==='buy'&&!ignoreWindow&&!marketOpen(s))return {reason:'季前夏窗与第 9 轮后冬窗可办理即时转会'};
+ if(isBosman&&!ignoreWindow&&!isWinterWindow(s))return {reason:'冬窗（第 9 轮结束后）方可发起下季免签预签'};
+ if(isBosman&&(other==null||other===s.club))return {reason:'免签预签仅面向其他俱乐部合同年球员'};
+ if(isBosman&&((a?.until??s.season)>s.season||retiring({season:s.season+1},p)))return {reason:'该球员非本季合同到期或下季即将退役'};
+ if(isBosman&&(s.preContracts||[]).some(x=>x.id===id))return {reason:'该球员已签下下赛季预签协议'};
+ if(isBosman&&(s.preContracts||[]).some(x=>x.toClub===s.club&&x.outId===outId))return {reason:outPlayer.name+'已被指定为另一笔预签的腾位人选'};
+ if((action==='buy'||isBosman)&&(other===s.club||(action==='buy'&&other==null&&!w.free.includes(id))||isKeeper(p)!==isKeeper(outPlayer)))return {reason:'请选择相同门将资格的腾位人选'};
+ if(action==='buy'&&s.requests.some(r=>r.ok&&(r.out===id||r.id===id&&r.action==='sell')))return {reason:'本季刚离队，不会立即回签'};
+ if(action==='keep'&&a?.leaveAtEnd===true)return {reason:'该球员已在谈话中定下季末离队，无法强留'};
+ if(action==='keep'&&retiring({season:s.season+1},p))return {reason:'该球员下赛季初即将退役'};
+ if(action==='keep'&&a.until>=s.season+2)return {reason:'合约至少还有两个完整赛季，无需急于续约'};
+
+ if(action==='sell'){
+  const buyout=buyoutCost(s,id);
+  const next=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>fairWage(s,x)-fairWage(s,y))[0];
+  if(!next)return {reason:'自由市场暂无同位置替补可补齐 18 人名单'};
+  const nextWage=fairWage(s,next);
+  const oldWage=a?.wageK||0;
+  const wageDelta=nextWage-oldWage;
+  const afford=canAffordWithWage(s,s.club,buyout,wageDelta);
+  const reason=!ignoreWindow&&!marketOpen(s)?'季前夏窗与冬窗方可办理离队':afford?'':'当前可自由支配资金不足以支付全额解约赔偿金（需 '+(buyout/10).toFixed(1)+' 万；建议先挂牌出售给外队免赔且赚转会费）';
+  return {reason,staff:false,fee:0,offerFee:0,buyout,totalCost:buyout,offerWage:nextWage,baseWage:nextWage,wageDelta,remRounds:contractRemainingRounds(s,id),fillName:next.name,willingness:{status:'willing',label:'解约买断',requiredBoost:0,appliedBoost:0},rel:rel5(s,id,w.managerId),myAllies:0,outId:id,other:s.club,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:1};
  }
- const rel=staff?0:rel5(s,id,w.managerId);
- const myAllies=staff?0:friends(s,id,s.club).length;
- if(!staff&&action==='buy'&&rel<=-2)return {reason:p.name+'与你结有深怨（交情 −2），明确拒绝加盟'};
- const floor=staff?(action==='retain'?80:450+p.level*75):action==='buy'?(other==null?0:price(s,p)):0;
- const baseWage=staff?0:fairWage(s,p);
- const relDiscount=action==='buy'?(rel>=2?0.84:rel===1?0.92:1):1;
- const feeMult=1.0+Math.min(0.45,points*0.015);
- const wageMult=rel>=1?relDiscount:1.0+Math.min(0.22,points*0.007);
- let offerFee=(!staff&&action==='buy'&&other!=null)?Math.round(floor*feeMult):floor;
- const offerWage=staff?0:clamp(Math.round(baseWage*wageMult),22,175);
- const oldWage=staff?0:(action==='keep'?a.wageK:w.contracts[outId]?.wageK||0);
- const wageCost=staff||action==='sell'?0:Math.max(0,offerWage-oldWage)*18;
- const wageSaved=staff?0:Math.max(0,oldWage-offerWage)*18;
- if(!staff&&action==='buy'&&other!=null&&offerFee+wageCost>budget(s)&&floor+wageCost<=budget(s)){
-  offerFee=budget(s)-wageCost;
+
+ if(action==='keep'){
+  const will=evalRenewalWillingness(s,p,boostOrPts);
+  const oldWage=a.wageK||0;
+  const wageDelta=will.offerWage-oldWage;
+  let reason='';
+  if(will.status==='refuse')reason=will.reason;
+  else if(will.appliedBoost<will.requiredBoost)reason='需勾选周薪 +'+will.requiredBoost+'% 才可打动球员续约';
+  else if(!canAffordWithWage(s,s.club,0,wageDelta))reason='涨薪后将突破本季发薪预留红线（绝不欠钱），请先卖人腾薪或申请股东注资';
+  return {reason,staff:false,fee:0,offerFee:0,buyout:0,totalCost:0,offerWage:will.offerWage,baseWage:will.baseWage,wageDelta,willingness:will,rel:will.rel,myAllies:will.close||0,outId:id,other:s.club,staffBoostNote:'',boardChance:1,sellerChance:null,playerChance:will.status==='refuse'?0:1};
  }
- const totalCost=staff?floor:action==='sell'?0:offerFee+wageCost;
- const reason=totalCost>budget(s)?'本季剩余活钱不足（需 '+(totalCost/10).toFixed(1)+' 万）':'';
- const dir=t.staff[1];
- const dirHit=!staff&&action==='buy'&&dir?.trait==='network'&&((other!=null&&dir.formerClubs?.includes(other))||bond(s,id,dir.id)>=65);
- const exStaff=(!staff&&action==='buy'&&other!=null)?t.staff.find(m=>m.trait==='exclub'&&m.formerClubs?.includes(other)):null;
- const staffPlayerBoost=(dirHit?0.12:0)+(!dirHit&&exStaff?0.10:0);
- const staffSellerBoost=dirHit&&other!=null?0.06:0;
- const staffBoostNote=dirHit?'转会主管'+dir.name+'动用江湖人脉游说（球员意愿 +12%'+(other!=null?' · 卖方 +6%':'')+'）':exStaff?exStaff.name+'曾任职'+club(s,other).name+'，熟人牵线（球员意愿 +10%）':'';
- const boardBase=staff?0.58:action==='buy'?clamp(0.56+(rating(p)-rating(outPlayer))*0.012,0.25,0.84):action==='sell'?0.62:0.68;
- const boardChance=clamp(boardBase+points*0.032+(rel>=1&&action==='buy'?0.08:0),0.20,1.0);
- const sellerChance=(staff||action!=='buy'||other==null)?null:clamp(0.55+(offerFee-floor)/Math.max(1,floor)*1.2-(rating(p)>=78?0.22:rating(p)>=73?0.10:0)+staffSellerBoost,0.15,0.96);
- const otherTarget=other==null?9:club(s,other).target;
- const playerChance=staff||action==='sell'?null:action==='keep'
-  ?clamp(stay(s,p,s.club).chance+(offerWage-baseWage)*0.009,0.12,0.99)
-  :clamp(0.60+(otherTarget-t.target)*p.aim*0.022+(offerWage-baseWage)*(5-p.aim)*0.007+rel*0.22+myAllies*0.08-0.04*(other==null?0:friends(s,id,other).length)+staffPlayerBoost,0.05,0.99);
- return {reason,priority:boardChance,boardChance,sellerChance,playerChance,floor,offerFee,offerWage,baseWage,totalCost,wageSaved,rel,myAllies,outId,other,staff,staffBoostNote};
+
+ // Buy or Winter Bosman Pre-contract (ZERO signing fee!)
+ const fee=calcTransferFee(s,p,s.club,{isBosman});
+ const buyout=buyoutCost(s,outId,{nextSeason:isBosman});
+ const remRounds=contractRemainingRounds(s,outId,{nextSeason:isBosman});
+ const will=evalPlayerWillingness(s,p,s.club,boostOrPts,{isBosman});
+ const oldWage=w.contracts[outId]?.wageK||0;
+ const wageDelta=isBosman?0:(will.offerWage-oldWage);
+ const totalCost=isBosman?0:(fee+buyout); // Bosman settles buyout (0 if expiring!) at start of next season
+ const nextSeasonCost=isBosman?buyout:0;
+
+ let reason='';
+ if(will.status==='refuse'){
+  reason=will.reason;
+ }else if(will.appliedBoost<will.requiredBoost){
+  reason='需选择周薪 +'+will.requiredBoost+'% 才可满足球员加盟意愿';
+ }else if(!isBosman&&!canAffordWithWage(s,s.club,totalCost,wageDelta)){
+  const needCash=totalCost+Math.max(0,calcPayrollReserve(s,s.club,wageDelta)-calcPayrollReserve(s,s.club));
+  reason='当前可自由支配资金不足（本笔共需占用 '+(needCash/10).toFixed(1)+' 万，其中转会费 '+(fee/10).toFixed(1)+' 万 + 解约赔偿 '+(buyout/10).toFixed(1)+' 万；可先挂牌卖人或用威望申请股东注资）';
+ }
+ const sellerListed=other!=null&&Array.isArray(club(s,other)?.listed)&&club(s,other).listed.includes(id);
+ return {
+  reason,
+  isBosman,
+  staff:false,
+  fee,
+  offerFee:fee,
+  buyout,
+  remRounds,
+  totalCost,
+  nextSeasonCost,
+  offerWage:will.offerWage,
+  baseWage:will.baseWage,
+  wageDelta,
+  willingness:will,
+  rel:will.rel,
+  myAllies:will.myAllies,
+  outId,
+  other,
+  sellerListed,
+  staffBoostNote:will.staffBoostNote,
+  // Backward-compatible transparent fields (1.0 = guaranteed instant one-price!)
+  priority:1,
+  boardChance:1,
+  sellerChance:other==null||isBosman?null:1,
+  playerChance:will.status==='refuse'?0:will.appliedBoost>=will.requiredBoost?1:0.5,
+ };
 }
-export function request(s,action,id,points=0,out=''){
- const q=preview(s,action,id,points,out);
+
+export function requestBoardInject(s,points=0){
+ const pv=previewBoardInject(s,points);
+ if(pv.reason||pv.amount<=0||pv.points<=0)return {ok:false,reason:pv.reason||'注资条件无效'};
+ const t=ensureClubVault(s,s.club);
+ s.points-=pv.points;
+ t.boardInjectUsed+=pv.amount;
+ creditClubCash(s,s.club,'inject','董事会股东专项注资（威望 '+fmt(pv.points)+' 点）',pv.amount);
+ const row={
+  id:s.world.managerId,action:'inject',points:pv.points,out:'',window:s.day<0?1:2,day:s.day,
+  title:'股东专项注资',ok:true,amount:0,
+  detail:'投入 '+fmt(pv.points)+' 点威望说服股东拨付 '+(pv.amount/10).toFixed(1)+' 万进入俱乐部金库（本季剩余注资池 '+((t.boardInjectCap-t.boardInjectUsed)/10).toFixed(1)+' 万）',
+ };
+ s.requests.push(row);
+ note(s,'inject-'+s.requests.length,row.title,row.detail+'。本季剩余威望 '+fmt(s.points)+' 点。');
+ eventLog(s,s.club,'财务',s.world.managerId,'说服董事会注资 '+(pv.amount/10).toFixed(1)+' 万');
+ return {ok:true,amount:pv.amount,points:pv.points,detail:row.detail,row};
+}
+
+export function toggleListing(s,uid){
+ if(s.draft?.active)return {ok:false,reason:'请先完成新秀选秀'};
+ const t=ensureClubVault(s,s.club),p=s.world.people[uid];
+ if(!p||!t.shirts.includes(uid))return {ok:false,reason:'只能挂牌本队一线队球员'};
+ if(retiring(s,p))return {ok:false,reason:'即将退役的球员无法挂牌出售'};
+ t.listed=t.listed.filter(id=>t.shirts.includes(id));
+ const idx=t.listed.indexOf(uid);
+ if(idx>=0){
+  t.listed.splice(idx,1);
+  if(Array.isArray(s.offers))s.offers=s.offers.filter(o=>!(o.kind==='listed'&&o.uid===uid));
+  return {ok:true,listed:false,detail:'已将 '+p.name+' 撤出挂牌出售名单'};
+ }
+ if(t.listed.length>=MAX_LISTED)return {ok:false,reason:'同时最多挂牌 '+MAX_LISTED+' 名球员'};
+ t.listed.push(uid);
+ return {ok:true,listed:true,detail:'已将 '+p.name+' 挂牌出售（转会窗开启时外队将按真实金库发出报价）'};
+}
+
+export function request(s,action,id,boostOrPts=0,out=''){
+ if(action==='inject')return requestBoardInject(s,boostOrPts);
+ const q=preview(s,action,id,boostOrPts,out);
  if(q.reason)return false;
- const {boardChance,sellerChance,playerChance,floor,offerFee,offerWage,totalCost,outId,other,staff,rel}=q;
- const w=s.world,t=club(s),p=w.people[id];
- const rng=random(s,'ask/'+action+'/'+id+'/'+(s.day<0?1:2));
- const row={id,action,points,out,window:s.day<0?1:2,day:s.day,title:labels[action]+' · '+p.name,ok:false,amount:0};
- s.points-=points;s.requests.push(row);
- function releaseWageSpace(saved){
-  if(saved>0){
-   t.budget=clamp(t.budget+saved,t.spent,60000);
-   t.wageBill=Math.max(0,(t.wageBill||0)-saved);
-   pay(t,s.day,'腾出本季薪资空间',saved);
-   return '，并腾出 '+(saved/10).toFixed(1)+' 万本季活钱';
-  }
-  return '';
+ const w=s.world,t=ensureClubVault(s,s.club),p=w.people[id];
+ const row={id,action,points:0,out,window:s.day<0?1:2,day:s.day,title:labels[action]+' · '+p.name,ok:true,amount:0};
+ s.requests.push(row);
+
+ function finish(detail,spentAmt=0){
+  row.detail=detail;row.amount=spentAmt;
+  if(spentAmt>0)t.spent=(t.spent||0)+spentAmt;
+  syncClubEconomyFields(s,s.club);
+  note(s,'request-'+s.requests.length,row.title,detail,null,{uid:id});
+  eventLog(s,s.club,action==='buy'||action==='bosman'||action==='sell'?'转会':'董事会',id,detail);
+  return row;
  }
- function end(detail,cost=0,ok=false){
-  row.detail=detail;row.ok=ok;row.amount=cost;
-  if(cost){t.spent+=cost;pay(t,s.day,row.title,-cost)}
-  if(ok&&['sell','buy'].includes(action)){
-   const leaving=action==='buy'?out:id;
-   if(s.focusTraining)delete s.focusTraining[leaving];
-   onPlayerDeparted(s,leaving);
-   for(const arc of s.arcs.filter(q=>!q.done&&q.ids.includes(leaving))){
-    arc.left=leaving;arc.leftName=w.people[leaving].name;
-    memory(s,leaving,'转会打断了当时的约定');
-   }
+
+ // Staff actions (instant deterministic cash payment)
+ if(q.staff){
+  const cost=q.fee;
+  if(!spendClubCash(s,s.club,'staff_ops',row.title,cost).ok)return false;
+  if(action==='retain'){
+   p.retained=s.season;t.staff[p.role]=p;
+   return finish('确认续留至下赛季，支付 '+(cost/10).toFixed(1)+' 万',cost);
   }
-  note(s,'request-'+s.requests.length,row.title,detail+'。本次使用 '+fmt(points)+' 点，本季剩余 '+fmt(s.points)+' 点。',null,{uid:id});
-  eventLog(s,s.club,'董事会',id,detail);return row;
- }
- if(rng()>boardChance)return end('董事会未把这件事列为优先事项（建议提高威望投入说服董事会全力出手）');
- if(staff){
-  if(action==='retain'){p.retained=s.season;t.staff[p.role]=p;return end('续留至下赛季，董事会负责合同',floor,true)}
   if(action==='upgrade'){
-   const oldLvl=p.level,level=Math.min(10,p.level+1+Math.floor(rng()*2));
-   p.level=level;p.fame=(p.fame||30)+(level-oldLvl)*4;t.staff[p.role]=p;
-   memory(s,id,'经俱乐部送往深造进修，'+staffRoles[p.role][0]+'水平升至 '+level);
-   return end(p.name+' 完成业务深造，'+staffRoles[p.role][0]+'水平 '+oldLvl+' → '+level,floor,true);
+   const oldLvl=p.level;
+   p.level=Math.min(10,p.level+1);
+   p.fame=(p.fame||30)+4;
+   t.staff[p.role]=p;
+   memory(s,id,'经俱乐部送往深造进修，'+staffRoles[p.role][0]+'水平升至 '+p.level);
+   return finish(p.name+' 完成深造，'+staffRoles[p.role][0]+'水平 '+oldLvl+' → '+p.level+'（花费 '+(cost/10).toFixed(1)+' 万，新周薪 '+(staffWeeklyWage(p)/10).toFixed(1)+' 万）',cost);
   }
   const {cand}=hireFromStaffPool(s,s.club,p.role);
-  memory(s,id,'董事会同意调整，由'+cand.name+'接替');
-  return end(cand.name+' 由江湖待聘池接任'+staffRoles[p.role][0]+'（水平 '+cand.level+'），'+p.name+'进入待聘池',floor,true);
+  memory(s,id,'俱乐部调整岗位，由'+cand.name+'接替');
+  return finish(cand.name+' 由江湖待聘池接任'+staffRoles[p.role][0]+'（水平 '+cand.level+'），花费 '+(cost/10).toFixed(1)+' 万',cost);
  }
- if(action==='sell'){
-  if(rng()>0.76)return end('董事会已挂牌，但球员没谈拢下家');
-  const next=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>rating(y)-rating(x))[0];
-  if(!next)return end('没有合适的替补，董事会暂停放人');
-  const oldWage=w.contracts[id].wageK;
-  const salary=fairWage(s,next);
-  const cost=Math.max(0,salary-oldWage)*18;
-  const saved=Math.max(0,oldWage-salary)*18;
-  if(cost>budget(s))return end('替代人选的工资超过本季活钱，暂停办理');
-  const oldNum=shirtOf(s,s.club,p.id);
-  release(s,p);sign(s,s.club,outId,next,salary,2,oldNum);
-  const spaceMsg=releaseWageSpace(saved);
-  memory(s,id,'协商离开'+t.name);memory(s,next.id,'接替'+p.name+'加入'+t.name);
-  pushBuzz(s,{kind:'media',author:'体坛风向标',tag:'转会动态',uid:id,club:null,text:'【官宣】'+t.name+'与'+p.name+'协商离队，自由签入'+next.name+'填补空缺。'});
-  return end('双方同意解约，'+next.name+' 自由加盟补缺'+spaceMsg,cost,true);
- }
- const a=w.contracts[id];
- const oldOutWage=action==='keep'?a.wageK:(w.contracts[out]?.wageK||0);
- const cost=totalCost;
- if(cost>budget(s))return end('董事会估算薪资差额后超出本季活钱，停止谈判');
+
+ // Instant one-price renewal (0 signing fee!)
  if(action==='keep'){
-  const z=stay(s,p,s.club);
-  if(rng()>playerChance)return end('未达成续约。效力 '+z.tenure+' 季，队内好友 '+z.close+' 人，师生关系 '+z.relation);
-  a.until=Math.max(s.season+2,a.until+1);a.wageK=offerWage;
-  const spaceMsg=releaseWageSpace(Math.max(0,oldOutWage-offerWage)*18);
-  memory(s,id,'教练点名留队，签下新合同');
-  return end('续约至第 '+a.until+' 季，周薪 '+(offerWage/10).toFixed(1)+' 万'+spaceMsg,cost,true);
+  const a=w.contracts[id];
+  a.until=Math.max(s.season+2,a.until+2);
+  a.wageK=q.offerWage;
+  if(Array.isArray(t.listed))t.listed=t.listed.filter(x=>x!==id);
+  memory(s,id,'与'+t.name+'完成续约至第 '+a.until+' 季');
+  return finish('一口价续约至第 '+a.until+' 季，周薪 '+(q.offerWage/10).toFixed(1)+' 万（0 签字费）',0);
  }
- if(other!=null&&sellerChance!=null&&rng()>sellerChance)return end(club(s,other).name+' 拒绝了 '+((offerFee/10).toFixed(1))+' 万报价，暂不放人（可投入更多威望点让董事会溢价强砸）');
- if(playerChance!=null&&rng()>playerChance)return end(p.name+' 拒绝了合同，'+(rel<0?'此前与你存有芥蒂':p.aim>2?'他更看重争冠前景':'薪资和去向没让他心动'));
+
+ // Direct termination with full remaining contract buyout compensation
+ if(action==='sell'){
+  const next=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>fairWage(s,x)-fairWage(s,y))[0];
+  if(!next)return false;
+  const buyout=q.buyout;
+  if(buyout>0&&!spendClubCash(s,s.club,'buyout','解约赔偿 · '+p.name,buyout).ok)return false;
+  const salary=fairWage(s,next);
+  const oldNum=shirtOf(s,s.club,p.id);
+  release(s,p);
+  sign(s,s.club,id,next,salary,2,oldNum);
+  t.listed=t.listed.filter(x=>x!==id);
+  if(s.focusTraining)delete s.focusTraining[id];
+  if(Array.isArray(s.offers))s.offers=s.offers.filter(o=>o.uid!==id);
+  onPlayerDeparted(s,id);
+  memory(s,id,'解约离开'+t.name+'（获剩余合同赔偿 '+(buyout/10).toFixed(1)+' 万）');
+  memory(s,next.id,'自由加盟'+t.name+'接替'+p.name);
+  pushBuzz(s,{kind:'media',author:'体坛风向标',tag:'转会动态',uid:id,club:s.club,text:'【官宣】'+t.name+'支付 '+(buyout/10).toFixed(1)+' 万解约赔偿金与'+p.name+'分手，免签'+next.name+'补缺。'});
+  return finish('已支付全额剩余合同赔偿金 '+(buyout/10).toFixed(1)+' 万解约 '+p.name+'，'+next.name+'（周薪 '+(salary/10).toFixed(1)+' 万）自由加盟补缺',buyout);
+ }
+
+ // Winter Bosman Pre-contract (0 transfer fee, 0 signing fee, arrives start of next season!)
+ if(action==='bosman'){
+  s.preContracts??=[];
+  const outPlayer=w.people[out];
+  s.preContracts.push({
+   id,fromClub:q.other,toClub:s.club,outId:out,wageK:q.offerWage,season:s.season+1,
+  });
+  if(Array.isArray(s.shortlist))s.shortlist=s.shortlist.filter(x=>x!==id);
+  memory(s,id,'冬窗与'+t.name+'签下下赛季免签预签协议（0 转会费）');
+  pushBuzz(s,{kind:'media',author:'足坛风向标',tag:'冬窗免签',uid:id,club:s.club,text:'【冬窗抢签】'+t.name+'与'+club(s,q.other).name+'合同年球员'+p.name+'达成下季免签预签协议，0 转会费锁定强援！'});
+  return finish('已与 '+p.name+' 达成下季免签预签（0 转会费 · 新周薪 '+(q.offerWage/10).toFixed(1)+' 万），将于第 '+(s.season+1)+' 季初接替 '+outPlayer.name+(q.nextSeasonCost>0?'（下季初需付 '+outPlayer.name+' 剩余合同赔偿 '+(q.nextSeasonCost/10).toFixed(1)+' 万）':'（合同到期无缝交接，0 赔偿金）'),0);
+ }
+
+ // Instant one-price Buy (conserved cash transfer + full buyout compensation for displaced player!)
  const old=w.people[out];
- if(other!=null){
-  const seller=club(s,other),sellerNum=shirtOf(s,other,id);
-  const fill=w.free.map(k=>w.people[k]).find(v=>group(v)===group(p)&&!retiring(s,v));
-  if(!fill)return end('卖方没找到替代人选，谈判告终');
-  sign(s,other,id,fill,Math.min(a.wageK,fairWage(s,fill)),2,sellerNum);pay(seller,s.day,'转出 '+p.name,offerFee);memory(s,fill.id,'加盟'+seller.name+'接替'+p.name);
+ const fee=q.fee,buyout=q.buyout;
+ if(q.other!=null&&fee>0){
+  const seller=club(s,q.other);
+  if(!transferClubCash(s,s.club,q.other,'引进 '+p.name+'（转会费）','转出 '+p.name+'（卖给'+t.name+'）',fee))return false;
+  const sellerNum=shirtOf(s,q.other,id);
+  const fill=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>rating(y)-rating(x))[0]||scout(s,group(p));
+  sign(s,q.other,id,fill,Math.min(w.contracts[id]?.wageK||fairWage(s,fill),fairWage(s,fill)),2,sellerNum);
+  if(Array.isArray(seller.listed))seller.listed=seller.listed.filter(x=>x!==id);
+  memory(s,fill.id,'加盟'+seller.name+'接替'+p.name);
+  syncClubEconomyFields(s,q.other);
   if(Array.isArray(s.shortlist)&&s.shortlist.includes(fill.id)){
-   note(s,'sl-taken-'+s.season+'-'+fill.id,'引援目标动态 · '+fill.name,'你引援目标清单中的自由球员 '+fill.name+' 已被 '+seller.name+' 签下作为替代人选（仍保留在清单中）。',null,{uid:fill.id});
-   eventLog(s,other,'签约',fill.id,'签下你关注的自由球员 '+fill.name);
+   note(s,'sl-taken-'+s.season+'-'+fill.id,'引援目标动态 · '+fill.name,'你关注清单中的自由球员 '+fill.name+' 已被 '+seller.name+' 签下顶替空缺。',null,{uid:fill.id});
   }
  }
+ if(buyout>0&&!spendClubCash(s,s.club,'buyout','解约赔偿 · '+old.name,buyout).ok)return false;
  const oldNum=shirtOf(s,s.club,old.id);
- release(s,old);sign(s,s.club,outId,p,offerWage,3,oldNum);
+ release(s,old);
+ sign(s,s.club,out,p,q.offerWage,3,oldNum);
+ t.listed=t.listed.filter(x=>x!==out);
  if(Array.isArray(s.shortlist))s.shortlist=s.shortlist.filter(x=>x!==id);
- if(offerWage>oldOutWage)t.wageBill=(t.wageBill||0)+(offerWage-oldOutWage)*18;
- const spaceMsg=releaseWageSpace(Math.max(0,oldOutWage-offerWage)*18);
+ if(Array.isArray(s.offers))s.offers=s.offers.filter(o=>o.uid!==out);
+ if(s.focusTraining)delete s.focusTraining[out];
  const L=ensureJianghu(s);
  if(L&&!L.everCoached.includes(id))L.everCoached.push(id);
+ onPlayerDeparted(s,out);
  onPlayerSigned(s,id);
- memory(s,out,'为'+p.name+'腾出名额，离开'+t.name,id);
- memory(s,id,rel>=1?'念及与主教练的交情降薪加盟'+t.name:'主教练点名引进，加盟'+t.name);
- pushBuzz(s,{kind:'media',author:'足坛风向标',tag:'重磅转会',uid:id,club:s.club,text:'【官宣】'+t.name+'签下'+p.name+(rel>=1?'！据称双方交情深厚，球员主动降薪来投。':'，'+old.name+'离队腾出名额。')});
- return end('签下'+p.name+'，转会费 '+(offerFee/10).toFixed(1)+' 万，周薪 '+(offerWage/10).toFixed(1)+' 万'+(rel>=1?'（交情降薪生效）':'')+'。'+old.name+' 进入自由市场'+spaceMsg,cost,true);
+ memory(s,out,'为'+p.name+'腾出名额解约离队（获赔 '+(buyout/10).toFixed(1)+' 万）',id);
+ memory(s,id,q.rel>=1?'念及与主教练的交情降薪加盟'+t.name:'一口价转会加盟'+t.name);
+ pushBuzz(s,{kind:'media',author:'足坛风向标',tag:'重磅转会',uid:id,club:s.club,text:'【官宣】'+t.name+(fee>0?'以 '+(fee/10).toFixed(1)+' 万一口价签下':'自由签下')+p.name+'（周薪 '+(q.offerWage/10).toFixed(1)+' 万）！'});
+ return finish('一口价签下 '+p.name+'（转会费 '+(fee/10).toFixed(1)+' 万 · 周薪 '+(q.offerWage/10).toFixed(1)+' 万'+(buyout>0?' · 解约赔偿 '+old.name+' '+(buyout/10).toFixed(1)+' 万':' · 0 解约赔偿')+'）',fee+buyout);
+}
+
+// Accept an incoming AI transfer bid (listed sale OR giant poaching bid -> 100% real cash, 0 buyout!)
+export function acceptOffer(s,offerId){
+ if(!marketOpen(s))return {ok:false,reason:'仅在转会窗口开启时可成交报价'};
+ const idx=(s.offers||[]).findIndex(o=>o.id===offerId);
+ if(idx<0)return {ok:false,reason:'该报价已过期或不存在'};
+ const offer=s.offers[idx];
+ const w=s.world,t=ensureClubVault(s,s.club),buyer=ensureClubVault(s,offer.buyerClub);
+ const p=w.people[offer.uid];
+ if(!p||!t.shirts.includes(offer.uid))return {ok:false,reason:'该球员已不在本队名单'};
+ // Find who buyer displaces (prefer expiring/lowest-rating same-group player)
+ const buyerOuts=roster(s,offer.buyerClub)
+  .filter(x=>isKeeper(x)===isKeeper(p))
+  .sort((a,b)=>(buyoutCost(s,a.id)-buyoutCost(s,b.id))||(rating(a)-rating(b)));
+ const buyerOut=buyerOuts[0];
+ if(!buyerOut)return {ok:false,reason:'买方暂无同资格位置可腾出'};
+ const buyerBuyout=buyoutCost(s,buyerOut.id);
+ const newWage=fairWage(s,p);
+ const buyerWageDelta=newWage-(w.contracts[buyerOut.id]?.wageK||0);
+ if(!canAffordWithWage(s,offer.buyerClub,offer.fee+buyerBuyout,buyerWageDelta)){
+  s.offers.splice(idx,1);
+  return {ok:false,reason:buyer.name+' 当前金库资金已变动，无力完成此笔报价（报价已撤回）'};
+ }
+ // User fills vacant slot with cheapest available matching free agent (0 fee, low wage)
+ const fill=w.free.map(k=>w.people[k]).filter(v=>isKeeper(v)===isKeeper(p)&&!retiring(s,v)).sort((x,y)=>fairWage(s,x)-fairWage(s,y))[0]||scout(s,group(p));
+ const fillWage=fairWage(s,fill);
+
+ // 100% conserved real club-to-club transfer cashflow!
+ if(!transferClubCash(s,offer.buyerClub,s.club,'引进 '+p.name+'（从'+t.name+'）','出售 '+p.name+'（转投'+buyer.name+'）',offer.fee)){
+  return {ok:false,reason:'买方现金划转失败'};
+ }
+ if(buyerBuyout>0)spendClubCash(s,offer.buyerClub,'buyout','解约赔偿 · '+buyerOut.name,buyerBuyout);
+
+ // Move players cleanly maintaining 18-man / 2-GK invariants on BOTH clubs
+ const userNum=shirtOf(s,s.club,p.id);
+ const buyerNum=shirtOf(s,offer.buyerClub,buyerOut.id);
+ sign(s,s.club,p.id,fill,fillWage,2,userNum);
+ release(s,buyerOut);
+ sign(s,offer.buyerClub,buyerOut.id,p,newWage,3,buyerNum);
+ t.listed=t.listed.filter(x=>x!==p.id);
+ if(s.focusTraining)delete s.focusTraining[p.id];
+ s.offers=s.offers.filter(o=>o.uid!==p.id);
+ onPlayerDeparted(s,p.id);
+ syncClubEconomyFields(s,s.club);
+ syncClubEconomyFields(s,offer.buyerClub);
+
+ memory(s,p.id,'以 '+(offer.fee/10).toFixed(1)+' 万转会费从'+t.name+'加盟'+buyer.name);
+ memory(s,fill.id,'自由加盟'+t.name+'接替转出的'+p.name);
+ eventLog(s,s.club,'转会',p.id,'以 '+(offer.fee/10).toFixed(1)+' 万出售给'+buyer.name+'，免签'+fill.name+'补缺');
+ eventLog(s,offer.buyerClub,'转会',p.id,'以 '+(offer.fee/10).toFixed(1)+' 万从'+t.name+'签下'+p.name);
+ pushBuzz(s,{kind:'media',author:'足坛风向标',tag:offer.kind==='poach'?'豪门挖角成交':'挂牌套现',uid:p.id,club:offer.buyerClub,text:'【官宣】'+buyer.name+'豪掷 '+(offer.fee/10).toFixed(1)+' 万从'+t.name+'挖走'+p.name+'，'+t.name+'金库大笔进账并腾出高薪空间！'});
+ return {ok:true,fee:offer.fee,detail:'已以 '+(offer.fee/10).toFixed(1)+' 万将 '+p.name+' 出售给 '+buyer.name+'（0 赔偿金 · 真实入账金库），'+fill.name+' 自由加盟补缺'};
+}
+
+export function rejectOffer(s,offerId){
+ const idx=(s.offers||[]).findIndex(o=>o.id===offerId);
+ if(idx<0)return {ok:false,reason:'该报价已不存在'};
+ const offer=s.offers[idx];
+ s.offers.splice(idx,1);
+ const p=s.world.people[offer.uid],buyer=club(s,offer.buyerClub),t=club(s);
+ let moodNote='';
+ if(offer.kind==='poach'&&p&&buyer&&buyer.target<t.target&&p.aim>=3){
+  const cur=bond(s,p.id,s.world.managerId);
+  link(s,p.id,s.world.managerId,Math.max(-20,-cur),'强硬拒绝'+buyer.name+'重金挖角');
+  moodNote='；'+p.name+'渴望争冠，对被拦下豪门邀约略感遗憾（交情 −1）';
+ }
+ return {ok:true,detail:'已拒绝 '+buyer.name+' 对 '+p.name+' 的 '+(offer.fee/10).toFixed(1)+' 万报价'+moodNote};
+}
+
+// Execute winter Bosman pre-contracts cleanly at start of next season BEFORE draft queue!
+export function applySeasonPreContracts(s,previous){
+ const list=Array.isArray(previous?.preContracts)?previous.preContracts:[];
+ if(!list.length)return [];
+ const w=s.world,done=[];
+ for(const pc of list){
+  if(pc.season!==s.season)continue;
+  const p=w.people[pc.id],outP=w.people[pc.outId];
+  const toT=ensureClubVault(s,pc.toClub);
+  const fromT=pc.fromClub!=null?ensureClubVault(s,pc.fromClub):null;
+  if(!p||!outP||!toT||!toT.shirts.includes(pc.outId))continue;
+  if(retiring(s,p)||isKeeper(p)!==isKeeper(outP))continue;
+  const a=w.contracts[pc.id];
+  // Only execute if player actually expired (still on fromClub or already in free market)
+  if(a?.club!=null&&a.club!==pc.fromClub)continue;
+  // Compute remaining buyout of outP in the NEW season (0 if outP is expiring/retiring!)
+  const outA=w.contracts[pc.outId];
+  const outRet=retiring(s,outP);
+  const outNaturallyLeaving=!outA||outA.leaveAtEnd||outRet||outA.until<s.season;
+  const buyout=outNaturallyLeaving?0:Math.max(0,(outA.until-s.season+1)*18*(outA.wageK||0));
+  if(buyout>0&&!canAffordWithWage(s,pc.toClub,buyout,0)){
+   if(pc.toClub===s.club){
+    note(s,'bosman-cancel-'+pc.id,'免签预签取消 · '+p.name,'新赛季初金库不足以支付 '+outP.name+' 剩余合同赔偿金 '+(buyout/10).toFixed(1)+' 万，'+p.name+' 的免签预签协议已作废。',null,{uid:pc.id});
+   }
+   continue;
+  }
+  if(buyout>0)spendClubCash(s,pc.toClub,'buyout','免签腾位解约赔偿 · '+outP.name,buyout);
+  // If p is still on fromClub, swap with an expiring placeholder so fromClub drafts naturally!
+  if(fromT&&fromT.shirts.includes(pc.id)){
+   const fNum=shirtOf(s,pc.fromClub,pc.id);
+   const temp=w.free.map(k=>w.people[k]).find(v=>isKeeper(v)===isKeeper(p)&&!retiring(s,v))||scout(s,group(p));
+   sign(s,pc.fromClub,pc.id,temp,fairWage(s,temp),1,fNum);
+   w.contracts[temp.id].since=s.season-1;
+   w.contracts[temp.id].until=s.season-1;
+   w.contracts[temp.id].leaveAtEnd=true;
+  }
+  const toNum=shirtOf(s,pc.toClub,pc.outId);
+  release(s,outP,outRet);
+  sign(s,pc.toClub,pc.outId,p,pc.wageK||fairWage(s,p),3,toNum);
+  if(outRet)transitionRetiringPlayer(s,outP,pc.toClub);
+  if(pc.toClub===s.club){
+   const L=ensureJianghu(s);
+   if(L&&!L.everCoached.includes(pc.id))L.everCoached.push(pc.id);
+   onPlayerSigned(s,pc.id);
+   note(s,'bosman-arr-'+pc.id,'免签强援报到 · '+p.name,p.name+' 已按冬窗免签预签协议正式加盟'+toT.name+'（0 转会费 · 周薪 '+((pc.wageK||fairWage(s,p))/10).toFixed(1)+' 万），接替 '+outP.name+(buyout>0?'（支付剩余合同赔偿 '+(buyout/10).toFixed(1)+' 万）':'（0 赔偿金无缝交接）')+'。',null,{uid:pc.id});
+  }
+  memory(s,pc.id,'合同到期免签加盟'+toT.name);
+  eventLog(s,pc.toClub,'免签',pc.id,'合同到期 0 转会费加盟，接替'+outP.name);
+  syncClubEconomyFields(s,pc.toClub);
+  done.push(pc);
+ }
+ return done;
 }

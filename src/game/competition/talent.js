@@ -1,6 +1,7 @@
 import {age,seeded,member,keep,isKeeper,defaultPlayerSkills,freeShirtNumber} from './world.js';
 import {clubPlayer} from './roster.js';
 import {applyDeterministicBreakthrough,computeLifecycle} from './progression.js';
+import {spendableCash,spendClubCash} from './economy.js';
 export const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export const grades=['门将','后卫','中场','前锋'];
 export const skills=['跑动','带球','体能','传球','停球','盘带','射门','抢断','身体','精神','头球','守门'];
@@ -107,9 +108,10 @@ export function setFocusTraining(s,uid){
  if(!p||!t.shirts.includes(uid))return {ok:false,reason:'只能重点培养本队一线队球员'};
  if(s.focusTraining[uid])return {ok:false,reason:'该球员本季已在重点培养名单中（本季锁定）'};
  if(Object.keys(s.focusTraining).length>=MAX_FOCUS_SLOTS)return {ok:false,reason:'本季最多重点培养 2 名球员'};
- if(t.budget-t.spent<FOCUS_COST)return {ok:false,reason:'当季可用活钱不足（需 '+(FOCUS_COST/10).toFixed(0)+' 万）'};
- t.spent+=FOCUS_COST;
- pay(t,s.day,'重点培养 · '+p.name,-FOCUS_COST);
+ if(spendableCash(s)<FOCUS_COST)return {ok:false,reason:'当前可自由支配资金不足（需 '+(FOCUS_COST/10).toFixed(0)+' 万，需先留出剩余发薪预留）'};
+ const spRes=spendClubCash(s,s.club,'focus','重点培养 · '+p.name,FOCUS_COST);
+ if(!spRes.ok)return {ok:false,reason:'金库现金不足'};
+ t.spent=(t.spent||0)+FOCUS_COST;
  s.requests.push({
   id:uid,action:'focus',points:0,out:'',window:s.day<0?1:2,day:s.day,
   title:'重点培养 · '+p.name,ok:true,amount:FOCUS_COST,
@@ -127,7 +129,7 @@ export function setFocusTraining(s,uid){
  });
  if(s.buzz.length>24)s.buzz=s.buzz.slice(0,24);
  if(s.life?.rep&&years(s,p)<=23)s.life.rep.youth=clamp((s.life.rep.youth||0)+1,-10,10);
- return {ok:true,reason:'已开启重点培养（扣除 '+(FOCUS_COST/10).toFixed(0)+' 万当季活钱）'};
+ return {ok:true,reason:'已开启重点培养（从俱乐部金库扣除 '+(FOCUS_COST/10).toFixed(0)+' 万）'};
 }
 export function release(s,p,retired=false){
  if(s.focusTraining&&p?.id)delete s.focusTraining[p.id];

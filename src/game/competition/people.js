@@ -1,7 +1,8 @@
 import {clamp,random,hash,eventLog,roster,club,friends,bond,rating,years,memory,link,retiring,note} from './talent.js';
 import {powerRank} from './honours.js';
 import {ensureJianghuWorld,hireFromStaffPool,retireDisplacedCoach,pickNewHeadCoach} from './legends.js';
-export const staffRoles=[['助教','提供适合本轮的首发建议，水平越高越能兼顾体能和位置'],['转会主管','协助洽谈转会与薪资评估（全联盟球员名单默认完全公开）'],['培养师','提升全队每场实战成长进度涨速，年轻球员与重点培养受益更明显'],['队医','疲惫球员更容易在休整事件中恢复'],['体能教练','降低连续作战后出现额外疲劳的风险']];
+import {INIT_HEAT,openingClubCash,calcBoardInjectCap,clubWeeklyPayroll,syncClubEconomyFields,spendableCash} from './economy.js';
+export const staffRoles=[['助教','提供适合本轮的首发建议，水平越高越能兼顾体能和位置'],['转会主管','协助洽谈转会与压价（人脉匹配可享买人折价或卖人抬价，全联盟名单默认公开）'],['培养师','提升全队每场实战成长进度涨速，年轻球员与重点培养受益更明显'],['队医','疲惫球员更容易在休整事件中恢复，并减缓老将身体下滑'],['体能教练','降低连续作战后出现额外疲劳的风险，并协助延长老将巅峰']];
 export function staffMember(s,c,i,level){
  const id='staff-'+c+'-'+i+'-'+s.season+'-'+(s.requests?.length||0),h=hash(id+s.world.seed);
  const names=new Set(Object.values(s.world.people).map(p=>p.name));
@@ -25,17 +26,23 @@ export function setup(s,t){
   eventLog(s,t.id,'职员',cand.id,staffRoles[i][0]+' '+current.name+' 合约期满离任，由'+cand.name+'接任');
   return cand;
  });
- const INIT_HEAT=[82,76,70,66,64,60,56,54,72,52];
  t.fanHeat=clamp(Number.isInteger(t.fanHeat)?t.fanHeat:(INIT_HEAT[t.id]??60),25,100);
  t.boardFactor=clamp(Number.isInteger(t.boardFactor)?t.boardFactor:100,80,125);
- const rawBase=clubBasePool(t.fanHeat);
- t.pool=Math.round(rawBase*t.boardFactor/100);
- const wkWage=t.shirts.reduce((n,uid)=>n+(s.world.contracts[uid]?.wageK||0),0);
- t.wageBill=wkWage*18;
+ // Real persistent cash vault: Season 1 initializes from club tier; Season 2+ carries over exact balance (zero reset, >= 0)!
+ if(s.season===1&&!Number.isInteger(t.cash)){
+  t.cash=openingClubCash(t.fanHeat);
+ }else if(!Number.isInteger(t.cash)){
+  t.cash=openingClubCash(t.fanHeat);
+ }
+ t.cash=clamp(Math.round(t.cash),0,500000);
+ t.balance=t.cash;
+ t.boardInjectCap=calcBoardInjectCap(t.fanHeat,t.boardFactor);
+ t.boardInjectUsed=0;
+ t.listed=(Array.isArray(t.listed)?t.listed:[]).filter(id=>t.shirts.includes(id)).slice(0,4);
+ t.wageBill=clubWeeklyPayroll(s,t.id)*18;
  t.spent=0;
  t.sponsorEarned=0;
- t.budget=clamp(t.pool-t.wageBill,2500,55000);
- t.balance=t.pool;
+ syncClubEconomyFields(s,t.id);
  if(s.season===1&&!Number.isInteger(t.cohesion))t.cohesion=58;
  else if(s.season>1)t.cohesion=clamp(Math.round(52+((Number.isInteger(t.cohesion)?t.cohesion:58)-52)*0.55),38,74);
  else t.cohesion=clamp(t.cohesion,0,100);
@@ -81,7 +88,8 @@ export function seasonEnd(s,rows,cupChamp=null){
    +(cupChamp===c?4:0)
    +(t.sponsor==='glory'&&(place<=3||cupChamp===c)?8:0);
   const heatAfter=clamp(heatBefore+heatDelta,25,100);
-  t.lastAssessment={season:s.season,place,target:t.target,met,heatBefore,heatAfter,heatDelta,nextFactor,sponsorEarned:t.sponsorEarned||0};
+  const nextInjectCap=calcBoardInjectCap(heatAfter,nextFactor);
+  t.lastAssessment={season:s.season,place,target:t.target,met,heatBefore,heatAfter,heatDelta,nextFactor,nextInjectCap,sponsorEarned:t.sponsorEarned||0,endingCash:t.cash||0};
   t.fanHeat=heatAfter;
   t.boardFactor=nextFactor;
  }
@@ -94,11 +102,11 @@ export function seasonEnd(s,rows,cupChamp=null){
   rank:rows.findIndex(r=>r.club===cid)+1,
   power:powerRank(s,cid),
   fanHeat:all[cid].fanHeat,
-  budget:clamp(Math.round(clubBasePool(all[cid].fanHeat)*all[cid].boardFactor/100)-all[cid].shirts.reduce((n,uid)=>n+(s.world.contracts[uid]?.wageK||0),0)*18,2500,55000),
+  budget:all[cid].cash??openingClubCash(all[cid].fanHeat),
  });
  const others=rows.map(r=>r.club).filter(cid=>cid!==self);
- const heatText='球市热度 '+as.heatBefore+' → '+as.heatAfter+'（'+(as.heatDelta>=0?'+':'')+as.heatDelta+'），下季董事会拨款系数调整为 '+as.nextFactor+'%。';
- const baseNote='新赛季总经费将按球市热度与考核系数重新核发（不跨季积攒）。';
+ const heatText='球市热度 '+as.heatBefore+' → '+as.heatAfter+'（'+(as.heatDelta>=0?'+':'')+as.heatDelta+'），下季股东注资额度调整为 '+(as.nextInjectCap/10).toFixed(0)+' 万（考核系数 '+as.nextFactor+'%）。';
+ const baseNote='本季末金库余额 '+((myT.cash||0)/10).toFixed(1)+' 万将 100% 真实结转至下赛季（绝不清零，也不允欠债）。';
  if(wonLeague||wonCup||myPlace<=3||(myT.target-myPlace)>=2||s.best===self){
   const ranked=others.slice().sort((a,b)=>{
    const sa=(dismissed.has(a)?180:0)+(s.strength[a]>s.strength[self]?130:0)+all[a].fanHeat;
@@ -111,18 +119,19 @@ export function seasonEnd(s,rows,cupChamp=null){
   });
   s.offseason={
    status:'offers',canStay:true,place:myPlace,target:myT.target,
-   heatBefore:as.heatBefore,heatAfter:as.heatAfter,heatDelta:as.heatDelta,nextFactor:as.nextFactor,met:as.met,
-   summary:(as.met?'达成赛季目标，':'表现亮眼，')+heatText+' 你收到 '+offers.length+' 份外队邀约，可继续留守'+myT.name+'，亦可自愿前往新球队闯江湖。',
+   heatBefore:as.heatBefore,heatAfter:as.heatAfter,heatDelta:as.heatDelta,nextFactor:as.nextFactor,nextInjectCap:as.nextInjectCap,met:as.met,
+   summary:(as.met?'达成赛季目标，':'表现亮眼，')+heatText+baseNote+' 你收到 '+offers.length+' 份外队邀约，可继续留守'+myT.name+'，亦可自愿前往新球队闯江湖。',
    offers,
   };
-  note(s,'end','赛季经营结算 · 下季经费预告','联赛第 '+myPlace+' 名（目标前 '+myT.target+' 名）。'+heatText+baseNote+' 另有 '+offers.map(o=>all[o.club].name).join('、')+' 发来可选邀约。');
+  note(s,'end','赛季经营结算 · 金库结转预告','联赛第 '+myPlace+' 名（目标前 '+myT.target+' 名）。'+heatText+baseNote+' 另有 '+offers.map(o=>all[o.club].name).join('、')+' 发来可选邀约。');
  }else{
   s.offseason={
    status:'stay',canStay:true,place:myPlace,target:myT.target,
-   heatBefore:as.heatBefore,heatAfter:as.heatAfter,heatDelta:as.heatDelta,nextFactor:as.nextFactor,met:as.met,
-   summary:(as.met?'达成赛季目标，下季拨款更加宽裕。':'虽未达标，董事会不会因此炒你鱿鱼，但下季经费将适度收紧。')+heatText,
+   heatBefore:as.heatBefore,heatAfter:as.heatAfter,heatDelta:as.heatDelta,nextFactor:as.nextFactor,nextInjectCap:as.nextInjectCap,met:as.met,
+   summary:(as.met?'达成赛季目标，下季股东支持力度提升。':'虽未达标，董事会不会因此炒你鱿鱼，但下季股东注资额度将适度收紧。')+heatText+baseNote,
    offers:[],
   };
-  note(s,'end','赛季经营结算 · 下季经费预告','联赛第 '+myPlace+' 名（目标前 '+myT.target+' 名）。'+heatText+baseNote);
+  note(s,'end','赛季经营结算 · 金库结转预告','联赛第 '+myPlace+' 名（目标前 '+myT.target+' 名）。'+heatText+baseNote);
  }
 }
+

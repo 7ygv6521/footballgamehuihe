@@ -182,11 +182,11 @@ export function alertBar(s) {
     if (validSl.length) {
       const readyCount = validSl.filter(uid => {
         const outId = defaultOutForTarget(s, uid);
-        return outId && !preview(s, 'buy', uid, s.points || 0, outId).reason;
+        return outId && (!preview(s, 'buy', uid, 0, outId).reason || !preview(s, 'buy', uid, 25, outId).reason);
       }).length;
       bars.push(
         '<div class="life-bar market-alert"><div><small>转会窗口开启中 · 推进日历即关窗</small>' +
-        '<b>引援目标清单共有 ' + validSl.length + ' 人就位' + (readyCount ? '（其中 ' + readyCount + ' 人当前预算与威望可直接攻关）' : '') + '</b></div>' +
+        '<b>引援目标清单共有 ' + validSl.length + ' 人就位' + (readyCount ? '（其中 ' + readyCount + ' 人当前金库可直接一口价签下）' : '') + '</b></div>' +
         '<div class="actions">' + btn('goShortlist', '打开引援目标清单 →', 'primary') + '</div></div>'
       );
     }

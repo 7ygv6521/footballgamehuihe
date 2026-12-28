@@ -15,6 +15,7 @@ import {retireDisplacedCoach,pickNewHeadCoach,updateClubMatchRecords,settleSeaso
 import {settleMatchProgression,pruneShortlist,COHESION_INIT} from './progression.js';
 import {hash} from './talent.js';
 import {ensureJianghu} from './jianghu.js';
+import {openingClubCash,calcBoardInjectCap,syncClubEconomyFields} from './economy.js';
 
 import {CLUB_PERSONAS,selectXIForFormation} from './club-personas.js';
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
@@ -69,7 +70,7 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
    {season:previous.season,c:club,prior:displacedId,name:displaced?.name||'',detail:newTeam.name+' 签约'+world.people[managerId].name},
   ]).slice(-30);
  }
-  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager,season:(previous?.season||0)+1,club,weeks,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,ceremonies:[],offseason:null,shortlist:(previous?.shortlist||[]).slice(0,12),lastGrowth:null,growthAlerts:[],
+  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager,season:(previous?.season||0)+1,club,weeks,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,ceremonies:[],offseason:null,shortlist:(previous?.shortlist||[]).slice(0,12),lastGrowth:null,growthAlerts:[],offers:[],preContracts:[],
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
   if(previous?.life)s.life=structuredClone(previous.life);
@@ -241,11 +242,24 @@ export function migrateCareerSave(s){
  if(s.buzzSeq==null){s.buzzSeq=0;touched=true}
  if(s.ceremonies==null){s.ceremonies=[];touched=true}
  if(s.lastGrowth===undefined){s.lastGrowth=null;touched=true}
+ if(!Array.isArray(s.offers)){s.offers=[];touched=true}
+ if(!Array.isArray(s.preContracts)){s.preContracts=[];touched=true}
  for(const t of w.clubs){
   if(t.cohesion==null){t.cohesion=COHESION_INIT;touched=true}
   if(t.fanHeat==null){t.fanHeat=60;touched=true}
   if(t.boardFactor==null){t.boardFactor=100;touched=true}
-  if(t.pool==null){t.pool=t.budget||0;touched=true}
+  if(!Number.isInteger(t.cash)){
+   t.cash=openingClubCash(t.fanHeat);
+   t.balance=t.cash;
+   touched=true;
+  }
+  if(!Number.isInteger(t.boardInjectCap)){
+   t.boardInjectCap=calcBoardInjectCap(t.fanHeat,t.boardFactor);
+   t.boardInjectUsed=0;
+   touched=true;
+  }
+  if(!Array.isArray(t.listed)){t.listed=[];touched=true}
+  if(t.pool==null){t.pool=t.cash;touched=true}
   if(t.wageBill==null){t.wageBill=0;touched=true}
   if(!t.records||!Array.isArray(t.legends))touched=true;
   if(!Number.isInteger(t.lastFormation)){
@@ -256,6 +270,7 @@ export function migrateCareerSave(s){
    t.lastStarters=t.id===s.club&&Array.isArray(s.plan?.starters)?[...s.plan.starters]:selectXIForFormation(w,t.id,t.lastFormation);
    touched=true;
   }
+  syncClubEconomyFields(s,t.id);
  }
  for(const p of Object.values(w.people||{})){
   if(!p||p.job!=='player')continue;

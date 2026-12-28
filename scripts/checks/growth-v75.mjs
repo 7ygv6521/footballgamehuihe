@@ -224,7 +224,7 @@ function PLAYER_LEN(){return 8;}
  const closedEst=preview(s,'buy',targetId,0,outId,{ignoreWindow:true});
  assert(closedEst.boardChance!=null&&closedEst.playerChance!=null,'ignoreWindow returns 3-gate preview while closed');
  const mHtml=office(s,'market',1,ownId,{filter:4,pos:-1,uid:targetId,out:outId,swapPick:''});
- assert(mHtml.includes('我的引援目标')&&mHtml.includes('关窗期亦可提前预估')&&mHtml.includes('向董事会推荐（待开窗）'),'marketView renders shortlist filter and closed-window 3-gate preview');
+ assert(mHtml.includes('我的引援目标')&&mHtml.includes('关窗期亦可提前预估')&&mHtml.includes('一口价签约（待开窗）'),'marketView renders shortlist filter and closed-window one-price preview');
 
  // Reputation wording check in agenda-engine.js
  const agSrc=fs.readFileSync('src/game/competition/agenda-engine.js','utf8');

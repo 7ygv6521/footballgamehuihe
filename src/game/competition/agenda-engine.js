@@ -6,6 +6,7 @@ import {SHORT_BANK,trySpecialLifeEvent} from './agenda-shorts.js';
 import {ensureJianghu,recordRep,pushBuzz,isFormerPlayer} from './jianghu.js';
 import {remember} from './honours.js';
 import {computeLifecycle,agedResistChance,grantEventXp,playerXp} from './progression.js';
+import {creditClubCash,spendClubCash,spendableCash} from './economy.js';
 
 const POS_NAME = ['门将', '后卫', '中场', '前锋'];
 const BOARD_NAMES = ['高文祥','吴云杉','金敬之','童卓寒','薛靳','艾南','安正岩','林凡江','丁可一','温少云'];
@@ -38,9 +39,11 @@ function shiftSquadEnergy(s, delta) {
 function recordClubCash(s, reason, amount) {
   const t = s.world.clubs[s.club];
   if (!t || !Number.isInteger(amount) || amount === 0) return;
-  pay(t, s.day, reason, amount);
-  if (amount > 0) t.budget = clamp(t.budget + amount, t.spent || 0, 60000);
-  else t.budget = Math.max(t.spent || 0, t.budget + amount);
+  if (amount > 0) creditClubCash(s, s.club, 'other_in', reason, amount);
+  else {
+    const payAmt = Math.min(-amount, spendableCash(s, s.club));
+    if (payAmt > 0) spendClubCash(s, s.club, 'other_out', reason, payAmt);
+  }
 }
 
 function addMech(e, label, tone = 'neutral') {

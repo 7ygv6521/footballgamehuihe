@@ -83,11 +83,11 @@ const cleanHtml = (html, label) => {
   const candId = w.staffPool.find(id => w.people[id]?.role === 3 && w.people[id].formerClubs?.length);
   assert(candId, 'expected an ex-club doctor in staffPool');
   const cand = w.people[candId];
-  const bBefore = budget(s);
+  const cashBefore = w.clubs[0].cash;
   const cost = staffHireCost(cand);
   const hireRes = userHireStaff(s, 3, candId);
   assert.equal(hireRes.ok, true, 'userHireStaff should succeed');
-  assert.equal(budget(s), bBefore - cost, 'live budget deducted exact staffHireCost');
+  assert.equal(w.clubs[0].cash, cashBefore - cost, 'real cash vault deducted exact staffHireCost');
   assert.equal(w.clubs[0].staff[3].id, candId, 'new doctor installed');
   assert(w.staffPool.includes(oldDoc.id), 'old doctor returned to staffPool');
   assert(w.people[oldDoc.id].formerClubs.includes(0), 'old doctor records former club 0');

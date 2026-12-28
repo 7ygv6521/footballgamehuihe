@@ -6,6 +6,9 @@ import {onPlayerSigned} from './life-game.js';
 import {ensureJianghuWorld,evolveJianghuCareers,transitionRetiringPlayer,pruneJianghuFigures} from './legends.js';
 import {pushBuzz} from './jianghu.js';
 import {pruneShortlist,calcOffseasonDecline} from './progression.js';
+import {applySeasonPreContracts} from './deals.js';
+import {openTransferWindow} from './market-ai.js';
+import {syncClubEconomyFields} from './economy.js';
 const YOUTH_GROUPS=[0,1,2,2,3];
 export function populateYouth(s){
  const w=s.world;
@@ -32,10 +35,13 @@ export function beginCareer(s,previous){
  const w=s.world;
  s.career63=true;w.free??=[];w.bonds??={};w.changes??=[];w.sequence??=0;w.alumni??={};w.parallel??=true;
  s.requests=[];s.arcs=[];s.news=[];s.points=s.allowance=Math.min(100,s.manager.prestige);
+ // 1. Setup all 10 clubs first (carry over real cash vaults, refresh board injection caps)
+ for(const t of w.clubs)setup(s,t);
+ // 2. Execute last season's winter Bosman pre-contracts BEFORE checking contract expiry draft holes!
+ if(previous)applySeasonPreContracts(s,previous);
  const holes=[];
  for(const t of w.clubs){
   const c=t.id,missing=[];holes.push(missing);
-  setup(s,t);
   const team=roster(s,c);
   for(const [i,p] of team.entries()){
    const a=w.contracts[p.id];
@@ -138,9 +144,11 @@ function stepDraft(s){
  pruneShortlist(s);
  const nextYouth=new Set(w.clubs.flatMap(t=>t.youth||[]));
  s.draftWatch=(s.draftWatch||[]).filter(id=>nextYouth.has(id));
- if(s.season>1)rebuildOpponents(s);
+ for(const t of w.clubs)syncClubEconomyFields(s,t.id);
+ // Open live summer transfer window across all 10 clubs!
+ openTransferWindow(s,'summer');
  s.strength=w.clubs.map(t=>strength(s,t.id));
- note(s,'draft-end','选秀结束 · 管理层来信','本届 50 名青年队新人已有 '+d.picks.filter(x=>!x.extra).length+' 人入选，未被选中的进入自由市场；新一批 50 人青年队（每队 1 门将 + 4 外场）已就位，可随时在「选秀」页提前考察与关注。请在收件箱选定本季年度赞助商合约。');
+ note(s,'draft-end','选秀结束 · 夏窗已开启','本届 50 名青年队新人已有 '+d.picks.filter(x=>!x.extra).length+' 人入选，落选者进入自由市场。夏季转会窗已开启（支持一口价引援、挂牌套现与外队报价），请先在收件箱确认本季年度赞助商合约。');
 }
 export function choose(s,id){
  if(!s.draft.active||s.draft.queue[0]?.c!==s.club||!targets(s).includes(id))return false;
@@ -165,29 +173,3 @@ export function closeRound(s,w){
  }
 }
 
-// Returning clubs reassess after the draft. Teams cannot take a registered player from the user.
-function rebuildOpponents(s){
- const w=s.world;
- for(const c of s.draft.order){
-  if(c===s.club)continue;
-  const t=club(s,c),rng=random(s,'recruit/'+c);
-  if(rng()>.62)continue;
-  const incumbents=roster(s,c).filter(p=>w.contracts[p.id].since<s.season&&stay(s,p,c).close<2).sort((a,b)=>rating(a)-rating(b));
-  for(const old of incumbents){
-   const p=w.free.map(id=>w.people[id]).filter(p=>group(p)===group(old)&&!retiring(s,p)&&rating(p)>rating(old)+5).sort((a,b)=>rating(b)-rating(a))[0];
-   if(!p)continue;
-   const salary=fairWage(s,p);
-   const cost=Math.max(0,salary-w.contracts[old.id].wageK)*18;
-   if(cost>t.budget-t.spent||rng()>.76-.013*p.aim*(t.target-4))break;
-   const oldNum=shirtOf(s,c,old.id);
-   release(s,old);sign(s,c,old.id,p,salary,2,oldNum);t.spent+=cost;
-   memory(s,old.id,'与'+t.name+'协商离队');memory(s,p.id,'自由加盟'+t.name,old.id);
-   eventLog(s,c,'签约',p.id,'自由加盟，接替'+old.name);
-   if(Array.isArray(s.shortlist)&&s.shortlist.includes(p.id)){
-    note(s,'sl-taken-'+s.season+'-'+p.id,'引援目标动态 · '+p.name,'你引援目标清单中的自由球员 '+p.name+' 已被 '+t.name+' 签下（仍保留在清单中，开窗期需向卖方报价）。',null,{uid:p.id});
-    pushBuzz(s,{kind:'media',author:'体坛风向标',tag:'目标动态',uid:p.id,club:c,text:'【抢人动态】'+t.name+'抢先自由签下 '+p.name+'，此前他曾进入多队引援视野。'});
-   }
-   break;
-  }
- }
-}

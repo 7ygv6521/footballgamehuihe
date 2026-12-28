@@ -44,11 +44,14 @@ export function validateSeason(s){
 export function validateDirector(s){
  const w=s.world,all=new Set(w.clubs.flatMap(t=>t.shirts)),d=s.draft;
  assert(s.career63&&w.alumni&&w.bonds&&list(w.free)&&list(s.requests)&&list(s.arcs)&&list(s.news)&&list(s.inbox),'生涯版本');
- assert(s.requests.every(r=>validID(r.id)&&int(r.points,0,100)&&int(r.amount,0,60000))&&s.requests.reduce((sum,r)=>sum+r.amount,0)===w.clubs[s.club].spent,'年度预算');
+ assert(s.requests.every(r=>validID(r.id)&&int(r.points,0,100)&&int(r.amount,0,500000)),'年度财务记录');
  assert(int(s.points,0,s.allowance)&&int(s.allowance,30,100)&&s.requests.reduce((a,r)=>a+r.points,0)+s.points===s.allowance,'威望点');
  for(const t of w.clubs){
-  assert(t.staff.every((m,i)=>w.people[m.id]?.level===m.level&&w.people[m.id].role===i)&&int(t.budget,0,60000),'职员档案');
-  assert(t.staff.length===5&&t.staff.every(m=>validID(m.id)&&int(m.level,1,10))&&int(t.spent,0,t.budget),'董事会');
+  assert(t.staff.every((m,i)=>w.people[m.id]?.level===m.level&&w.people[m.id].role===i),'职员档案');
+  assert(t.staff.length===5&&t.staff.every(m=>validID(m.id)&&int(m.level,1,10)),'董事会');
+  assert(int(t.cash,0,500000)&&t.balance===t.cash,'俱乐部真实金库');
+  assert(int(t.boardInjectCap,0,60000)&&int(t.boardInjectUsed,0,t.boardInjectCap),'年度股东注资池');
+  assert(t.listed==null||(list(t.listed)&&t.listed.length<=4&&t.listed.every(id=>validID(id)&&t.shirts.includes(id))),'挂牌名单');
   let gk=0;
   for(const id of t.shirts){
    assert(validID(id)&&int(w.people[id].aim,0,4)&&list(w.people[id].life)&&int(t.numbers?.[id],1,99),'注册球员 '+id);
@@ -92,6 +95,13 @@ export function validateDirector(s){
   assert(s.inbox.every(m=>validID(m.id)&&(!m.choices||list(m.choices)&&m.choices.every(v=>validID(v[0])))),'信箱');
   assert(s.arcs.every(q=>list(q.ids)&&q.ids.every(validID)&&library[q.index]),'事件');
   assert(s.draftWatch==null||(list(s.draftWatch)&&s.draftWatch.every(validID)),'选秀关注');
+  if(s.offers!=null){
+   const myShirts=new Set(w.clubs[s.club].shirts);
+   assert(list(s.offers)&&s.offers.length<=12&&s.offers.every(o=>o&&validID(o.id)&&validID(o.uid)&&myShirts.has(o.uid)&&int(o.buyerClub,0,9)&&o.buyerClub!==s.club&&int(o.fee,1,500000)),'收到转会报价');
+  }
+  if(s.preContracts!=null){
+   assert(list(s.preContracts)&&s.preContracts.length<=16&&s.preContracts.every(pc=>pc&&validID(pc.id)&&validID(pc.outId)&&int(pc.toClub,0,9)&&int(pc.wageK,15,250)),'免签预签协议');
+  }
   if(s.shortlist!=null){
    const myShirts=new Set(w.clubs[s.club].shirts);
    assert(list(s.shortlist)&&s.shortlist.length<=12&&new Set(s.shortlist).size===s.shortlist.length&&s.shortlist.every(id=>validID(id)&&w.people[id]?.job==='player'&&!myShirts.has(id)),'引援目标');

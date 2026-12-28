@@ -2,6 +2,7 @@ import {age,isKeeper,seeded} from './world.js';
 import {clamp,hash,group,rating,years,bond,link,memory,note,eventLog} from './talent.js';
 import {powerRank} from './honours.js';
 import {profile,formationForStyle} from '../coach/policy.js';
+import {creditClubCash,spendClubCash,canAffordWithWage,staffWeeklyWage} from './economy.js';
 
 const CLUB_NAMES=['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
 export const STAFF_TITLES=['助教','转会主管','培养师','队医','体能教练'];
@@ -384,16 +385,18 @@ export function userHireStaff(s,roleIdx,candId){
  const w=s.world,t=w.clubs[s.club],cand=w.people[candId];
  if(!cand||!w.staffPool?.includes(candId)||cand.role!==roleIdx)return {ok:false,reason:'该人选已不在待聘池中'};
  const cost=staffHireCost(cand);
- if(t.budget-t.spent<cost)return {ok:false,reason:'本季剩余活钱不足（需 '+(cost/10).toFixed(1)+' 万）'};
+ const curStaff=w.people[t.staff[roleIdx]?.id]||t.staff[roleIdx];
+ const wageDelta=staffWeeklyWage(cand)-staffWeeklyWage(curStaff);
+ if(!canAffordWithWage(s,s.club,cost,wageDelta))return {ok:false,reason:'当前可自由支配资金不足（聘金需 '+(cost/10).toFixed(1)+' 万，并须预留后续发薪）'};
+ const spRes=spendClubCash(s,s.club,'staff_ops','聘任'+STAFF_TITLES[roleIdx]+' · '+cand.name,cost);
+ if(!spRes.ok)return {ok:false,reason:'金库现金不足'};
  const {old}=hireFromStaffPool(s,s.club,roleIdx,candId);
- t.spent+=cost;
- t.balance-=cost;
- t.ledger.push({day:s.day,reason:'聘任'+STAFF_TITLES[roleIdx]+' · '+cand.name,amount:-cost});
+ t.spent=(t.spent||0)+cost;
  const traitLabel=TRAIT_META[cand.trait]?.[0]||'专才';
  s.requests.push({
   id:candId,action:'hire',points:0,out:old?.id||'',window:s.day<0?1:2,day:s.day,
   title:'聘任'+STAFF_TITLES[roleIdx]+' · '+cand.name,ok:true,amount:cost,
-  detail:'由江湖待业池聘入（水平 '+cand.level+' · '+traitLabel+'），接替'+(old?.name||'前任'),
+  detail:'由江湖待业池聘入（水平 '+cand.level+' · '+traitLabel+' · 周薪 '+(staffWeeklyWage(cand)/10).toFixed(1)+' 万），接替'+(old?.name||'前任'),
  });
  eventLog(s,s.club,'职员',candId,'出任'+STAFF_TITLES[roleIdx]+'（接替'+(old?.name||'前任')+'）');
  const bzText=cand.origin==='player'
@@ -629,6 +632,10 @@ export function settleSeasonHonours(s,rows,cupChamp){
  }
  for(const t of w.clubs){
   if(xiCount[t.id]>=2)t.fanHeat=clamp((t.fanHeat??60)+1,25,100);
+  const honorsN=(clubAwardCount[t.id]||0)+(xiCount[t.id]||0);
+  if(honorsN>0){
+   creditClubCash(s,t.id,'prize','年度大奖与最佳阵容商业分红（'+honorsN+' 项）',honorsN*350);
+  }
  }
 
  // Unlimited total prestige growth + 3-season loyalty award (seasonal usable allowance caps at 10.0)

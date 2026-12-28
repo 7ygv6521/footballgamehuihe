@@ -76,16 +76,17 @@ function leagueAvgRating(s) {
   const startBudget = budget(s);
   const startSponsorEarned = t0.sponsorEarned;
 
-  // Test wage-space release when selling highest-paid player
+  // Test direct cut/termination pays exact remaining-contract buyout
   const highEarner = t0.shirts.slice().sort((a, b) => s.world.contracts[b].wageK - s.world.contracts[a].wageK)[0];
-  const oldWage = s.world.contracts[highEarner].wageK;
-  const sellRes = request(s, 'sell', highEarner, 30);
+  const cashBeforeSell = t0.cash;
+  const expectedSellBuyout = (s.world.contracts[highEarner].until - s.season + 1) * 18 * s.world.contracts[highEarner].wageK;
+  const sellRes = request(s, 'sell', highEarner, 0);
   if (sellRes && sellRes.ok) {
-    assert(budget(s) >= startBudget, 'selling high earner should not shrink budget when cheaper replacement joins');
+    assert.equal(t0.cash, cashBeforeSell - expectedSellBuyout, 'direct termination pays exact 100% remaining-contract buyout');
     validateDirector(s);
   }
 
-  // Play season with club 0 winning every match -> style sponsor bonuses flow into live budget
+  // Play season with club 0 winning every match -> style sponsor bonuses flow into real cash vault
   const youngOnes = t0.shirts.filter(uid => !isKeeper(s.world.people[uid]) && years(s, s.world.people[uid]) <= 23);
   while (currentWeek(s)) {
     const w = currentWeek(s);
@@ -105,12 +106,14 @@ function leagueAvgRating(s) {
   validateDirector(s);
   decode(JSON.stringify(s));
 
-  // Verify Season 2 refreshes cleanly (no carryover of unspent balance)
+  // Verify Season 2 carries over real cash vault 100% cleanly & refreshes boardInjectCap
+  const endCashS1 = t0.cash;
   const s2 = createSeason(0, seeded(112233 + 7381), s);
+  assert.equal(s2.world.clubs[0].cash, endCashS1, 'Season 2 carries over exact real cash vault before sponsor');
   drainDialogs(s2, 'steady');
-  const expectedPool = Math.round(clubBasePool(t0.fanHeat) * t0.boardFactor / 100) + SPONSORS.steady.upfront;
-  assert.equal(s2.world.clubs[0].pool, expectedPool, 'Season 2 pool refreshes strictly from fanHeat * boardFactor + sponsor');
-  assert.equal(s2.world.clubs[0].spent, 0, 'spent resets to 0');
+  assert(s2.world.clubs[0].cash > endCashS1, 'steady sponsor signing credits real cash into vault');
+  assert.equal(s2.world.clubs[0].boardInjectUsed, 0, 'boardInjectUsed resets to 0');
+  assert(s2.world.clubs[0].boardInjectCap > 0, 'Season 2 refreshes annual shareholder injection cap');
 
   // Verify finishing bottom NEVER fires the manager, only tightens boardFactor
   const sf = createSeason(2, seeded(223344), null, { coach: '林教练', seed: 223344, mode: 'random' });
@@ -133,7 +136,8 @@ function leagueAvgRating(s) {
     champFactor: t0.boardFactor,
     styleEarned: t0.sponsorEarned,
     bottomFactor: sf.world.clubs[2].boardFactor,
-    s2Pool: s2.world.clubs[0].pool,
+    s2Cash: s2.world.clubs[0].cash,
+    s2InjectCap: s2.world.clubs[0].boardInjectCap,
   }));
 }
 
@@ -230,25 +234,22 @@ function leagueAvgRating(s) {
   console.log('TEST_3_JIANGHU_REP_BUZZ_OK', JSON.stringify({ upCount: resMid.up.length, downCount: resMid.down.length, buzzCount: s.buzz.length }));
 }
 
-// TEST 4: Way A three-gate transfers (affinity discount, grudge block, prestige boost) + voluntary club switch preserving former players
+// TEST 4: One-price transfers (wage boost, affinity fee+wage discount, grudge block) + voluntary club switch preserving former players
 {
   let s = createSeason(0, seeded(778899), null, { coach: '林教练', seed: 778899, mode: 'random' });
   drainDialogs(s, 'steady');
   const rivalId = s.world.clubs[1].shirts.find(id => !isKeeper(s.world.people[id]));
   const outId = s.world.clubs[0].shirts.find(id => !isKeeper(s.world.people[id]));
   const qNeutral = preview(s, 'buy', rivalId, 0, outId);
-  const qHeavy = preview(s, 'buy', rivalId, s.points, outId);
-  assert(qHeavy.boardChance > qNeutral.boardChance, 'investing prestige boosts boardChance');
-  assert(qHeavy.offerFee >= qNeutral.offerFee, 'investing prestige boosts offerFee');
-  if (qHeavy.sellerChance != null && qNeutral.sellerChance != null) {
-    assert(qHeavy.sellerChance >= qNeutral.sellerChance, 'higher offerFee improves sellerChance');
-  }
+  const qBoost = preview(s, 'buy', rivalId, 25, outId);
+  assert(qBoost.offerWage > qNeutral.offerWage, '+25% wage boost raises offerWage');
+  assert.equal(qBoost.fee, qNeutral.fee, 'wage boost never inflates one-price transfer fee');
 
-  // +2 affinity -> discount + higher playerChance
+  // +2 affinity -> wage discount + higher willingness score
   link(s, rivalId, s.world.managerId, 45, '测试知遇之恩');
   const qWarm = preview(s, 'buy', rivalId, 0, outId);
   assert(qWarm.offerWage < fairWage(s, s.world.people[rivalId]), '+2 affinity must grant wage discount');
-  assert(qWarm.playerChance > qNeutral.playerChance, '+2 affinity boosts playerChance');
+  assert(qWarm.willingness.score > qNeutral.willingness.score, '+2 affinity must boost willingness score');
 
   // -2 grudge -> hard reject
   link(s, rivalId, s.world.managerId, -95, '测试结怨');
@@ -273,8 +274,9 @@ function leagueAvgRating(s) {
   assert.equal(isFormerPlayer(sNext, oldStar), true, 'old squad player recognized as 旧部 after switching clubs');
   assert.equal(sNext.life.leftLastSeason.length, 0, 'no ghost departures after switch');
   console.log('TEST_4_TRANSFERS_SWITCH_OK', JSON.stringify({
-    boardNeutral: Math.round(qNeutral.boardChance * 100),
-    boardHeavy: Math.round(qHeavy.boardChance * 100),
+    feeNeutral: qNeutral.fee,
+    feeWarm: qWarm.fee,
+    wageBoosted: qBoost.offerWage,
     warmWage: qWarm.offerWage,
     fairWage: fairWage(s, s.world.people[rivalId]),
     formerTracked: true,

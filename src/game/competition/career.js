@@ -1,7 +1,9 @@
 import {response,resolveChapter,plans,blocked} from './life-game.js';
 import {exportHistory} from './life-view.js';
 import {suggestion} from './retention.js';
-import {request,marketOpen,preview} from './deals.js';
+import {request,marketOpen,preview,toggleListing,acceptOffer,rejectOffer,requestBoardInject} from './deals.js';
+import {generateUserMarketOffers} from './market-ai.js';
+import {previewBoardInject,staffWeeklyWage} from './economy.js';
 import {fmt} from './honours.js';
 import {petition,offerSummaryText,staffPoolModal} from './studio.js';
 import {userHireStaff} from './legends.js';
@@ -153,141 +155,195 @@ app.addEventListener('submit',e=>{
   await write(formSlot,createSeason(Number(document.querySelector('#club').value),seeded(seed),null,{coach,seed,mode}));
  });
 });
-app.addEventListener('change',e=>{
- if(['club','mode','seed'].includes(e.target.id)){
-  const clubEl=document.getElementById('club'),modeEl=document.getElementById('mode'),seedEl=document.getElementById('seed'),noteEl=document.getElementById('club-note');
-  if(clubEl&&noteEl)noteEl.innerHTML=identity(+clubEl.value,modeEl?.value||'tiered',Number(seedEl?.value)||12345);
-  return;
- }
- const field=e.target.dataset.pick;if(!field||!s)return;
- const val=e.target.value;
- run(async()=>{
-  if(['marketFilter','marketPos','out','newsKind','newsClub','youthClub','draftFilter'].includes(field)){
-   if(field==='marketFilter')view.filter=+val;
-   if(field==='marketPos')view.pos=+val;
-   if(field==='out')view.out=val;
-   if(field==='newsClub')view.newsClub=+val;
-   if(field==='newsKind')view.newsKind=val;
-   if(field==='youthClub'){view.youthClub=+val;view.uid='';}
-   if(field==='draftFilter'){view.draftFilter=+val;view.uid='';}
-   if(field.startsWith('market'))view.out=view.uid='';
-   render();return;
+ app.addEventListener('input',e=>{
+  if(!s)return;
+  if(e.target.id==='inject-points'){
+   const pts=+e.target.value,pv=previewBoardInject(s,pts);
+   const pl=app.querySelector('#inject-pts-label'),al=app.querySelector('#inject-amt-label'),btnEl=app.querySelector('#inject-submit');
+   if(pl)pl.textContent=fmt(pv.points);
+   if(al)al.textContent=(pv.amount/10).toFixed(1)+' 万';
+   if(btnEl)btnEl.disabled=Boolean(pv.reason||pv.amount<=0);
   }
-  await commit(live=>{
-   const w=currentWeek(live);
-   if(editingMatchday(live)&&!live.matchday&&w)syncMatchday(live,w);
-   const target=editingMatchday(live)?live.matchday:live.plan;
-   if(field.startsWith('starter/')){
-    const i=Number(field.split('/')[1]),j=target.starters.indexOf(val);
-    if(j>=0)target.starters[j]=target.starters[i];
-    target.starters[i]=val;
-   }else if(['formation','order','lane'].includes(field)){
-    target[field]=field==='formation'?+val:val;
-    if(field==='formation')view.swapPick='';
-   }
-  });render();
  });
-});
-upload.onchange=()=>run(async()=>{
- const file=upload.files[0];upload.value='';if(!file)return;
- if(file.size>5000000)throw Error('文件过大，请选择生涯 JSON');
- const raw=await file.text();
- const prior=JSON.parse(raw)?.career62===1;
- if(prior&&!confirm('将复制已完赛的 V6.2 生涯并进入下赛季。继续？'))return;
- await write(importSlot,decode(raw,prior));
-});
-app.addEventListener('click',e=>{
- const b=e.target.closest('button[data-do],button[data-award]');if(!b)return;
- const [cmd,a,value]=(b.dataset.do||'claim').split('/');
- if(browsing&&busy){
-  if(cmd==='scout'){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();return}
-  if(cmd==='close'){document.getElementById('player-info').close();return}
-  if(cmd==='go')tab=a;
-  else if(cmd==='player'||cmd==='profile'){tab='team';pick=a}
-  else if(cmd==='clubNews'){tab='news';view.newsClub=+a;view.newsKind='all'}
-  else return;
-  render();window.scrollTo(0,0);return;
- }
- run(async()=>{
-  if(cmd==='toggleSfx'){unlockAudioEngine();const p=toggleSfx();render();if(p.sfx)playCue('event');return}
-  if(cmd==='lifeReply'){await commit(l=>response(l,+a,+value));render();return}
-  if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
-  if(cmd==='chapter'){await commit(l=>resolveChapter(l,+a,+value));render();return}
-  if(cmd==='ackCeremony'){await commit(l=>{if(l.ceremonies?.length)l.ceremonies.shift()});render();return}
-  if(cmd==='openGala'){
-   await commit(l=>{
-    if(!l.seasonAwards?.length)return;
-    (l.ceremonies??=[]).unshift({
-     id:'gala-re-'+l.season+'-'+(Date.now()%10000),kind:'awards_gala',season:l.season,
-     leagueChamp:table(l)[0].club,cupChamp:cupWinner(l),
-     bestCoachClub:l.best??0,
-     bestCoachName:l.bestName||l.world.people[l.world.clubs[l.best??0]?.boss]?.name||'',
-     awards:l.seasonAwards,bestXI:l.seasonBestXI||[],
-    });
-   });
-   render();return;
-  }
-  if(s&&blocked(s))return;
-  if(cmd==='ackLife'){await commit(l=>{l.life.badges=[]});render();return}
-  if(cmd==='exportLife'){exportHistory(s);return}
-  if(cmd==='play'||cmd==='simulate'){
-    const urgent=plans(s).filter(q=>q.final);
-    if(urgent.length&&!confirm(urgent.map(q=>q.name).join('、')+'只剩本场可以兑现承诺，尚未首发。若未实际登场将失约。仍然开始比赛？'))return;
-  }
-  if(cmd==='menu'){formSlot=0;s=null;render();return}
-  if(cmd==='load'){load(+a);return}
-  if(cmd==='new'){s=null;formSlot=+a;render();return}
-  if(cmd==='copy'){await write(free(),decode(JSON.stringify(s)));return}
-  if(cmd==='import'){importSlot=+a;upload.click();return}
-  if(cmd==='restore'){const old=checkpoint();if(!old)throw Error('回退点不可用');await write(+a,old);return}
-  if(cmd==='export'||cmd==='rescue'){
-   const link=document.createElement('a');
-   link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
-   link.download=cmd==='rescue'?'Football-V63-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
-  }
-  if(cmd==='intent'){
-   const d=document.getElementById('player-info'),out=b.dataset.do.split('/')[3]||'';
-   d.innerHTML=petition(s,a,value,out);d.showModal();
-   const input=d.querySelector('#points');
-   if(input)input.oninput=()=>{
-    const pts=+input.value,q=preview(s,a,value,pts,out);
-    d.querySelector('#points-label').textContent=fmt(pts);
-    if(q.boardChance!=null&&d.querySelector('#gate-board'))d.querySelector('#gate-board').textContent=Math.round(q.boardChance*100)+'%';
-    if(q.sellerChance!=null&&d.querySelector('#gate-seller'))d.querySelector('#gate-seller').textContent=Math.round(q.sellerChance*100)+'%';
-    if(q.playerChance!=null&&d.querySelector('#gate-player'))d.querySelector('#gate-player').textContent=Math.round(q.playerChance*100)+'%';
-    if(d.querySelector('#offer-detail'))d.querySelector('#offer-detail').textContent=offerSummaryText(q);
-   };
+ app.addEventListener('change',e=>{
+  if(['club','mode','seed'].includes(e.target.id)){
+   const clubEl=document.getElementById('club'),modeEl=document.getElementById('mode'),seedEl=document.getElementById('seed'),noteEl=document.getElementById('club-note');
+   if(clubEl&&noteEl)noteEl.innerHTML=identity(+clubEl.value,modeEl?.value||'tiered',Number(seedEl?.value)||12345);
    return;
   }
-  if(cmd==='send'){
-   const points=+document.getElementById('points').value,out=b.dataset.do.split('/')[3]||'';
-   let result;
-   await commit(l=>{result=request(l,a,value,points,out);if(!result)throw Error('申请条件有变化')});
-   playCue('deal');
-   view=blank();tab='board';render();tell(result.detail);window.scrollTo(0,0);return;
+  const field=e.target.dataset.pick;if(!field||!s)return;
+  const val=e.target.value;
+  run(async()=>{
+   if(['marketFilter','marketPos','out','newsKind','newsClub','youthClub','draftFilter'].includes(field)){
+    if(field==='marketFilter')view.filter=+val;
+    if(field==='marketPos')view.pos=+val;
+    if(field==='out')view.out=val;
+    if(field==='newsClub')view.newsClub=+val;
+    if(field==='newsKind')view.newsKind=val;
+    if(field==='youthClub'){view.youthClub=+val;view.uid='';}
+    if(field==='draftFilter'){view.draftFilter=+val;view.uid='';}
+    if(field.startsWith('market'))view.out=view.uid='';
+    render();return;
+   }
+   await commit(live=>{
+    const w=currentWeek(live);
+    if(editingMatchday(live)&&!live.matchday&&w)syncMatchday(live,w);
+    const target=editingMatchday(live)?live.matchday:live.plan;
+    if(field.startsWith('starter/')){
+     const i=Number(field.split('/')[1]),j=target.starters.indexOf(val);
+     if(j>=0)target.starters[j]=target.starters[i];
+     target.starters[i]=val;
+    }else if(['formation','order','lane'].includes(field)){
+     target[field]=field==='formation'?+val:val;
+     if(field==='formation')view.swapPick='';
+    }
+   });render();
+  });
+ });
+ upload.onchange=()=>run(async()=>{
+  const file=upload.files[0];upload.value='';if(!file)return;
+  if(file.size>5000000)throw Error('文件过大，请选择生涯 JSON');
+  const raw=await file.text();
+  const prior=JSON.parse(raw)?.career62===1;
+  if(prior&&!confirm('将复制已完赛的 V6.2 生涯并进入下赛季。继续？'))return;
+  await write(importSlot,decode(raw,prior));
+ });
+ app.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-do],button[data-award]');if(!b)return;
+  const [cmd,a,value]=(b.dataset.do||'claim').split('/');
+  if(browsing&&busy){
+   if(cmd==='scout'){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();return}
+   if(cmd==='close'){document.getElementById('player-info').close();return}
+   if(cmd==='go')tab=a;
+   else if(cmd==='player'||cmd==='profile'){tab='team';pick=a}
+   else if(cmd==='clubNews'){tab='news';view.newsClub=+a;view.newsKind='all'}
+   else return;
+   render();window.scrollTo(0,0);return;
   }
-  if(cmd==='scout'){
-   const dialog=document.getElementById('player-info');dialog.innerHTML=inspectPlayer(s,a);if(!dialog.open)dialog.showModal();paintHeads();return;
-  }
-  if(cmd==='close'){document.getElementById('player-info').close();return}
-  if(cmd==='jianghuTab'){view.jianghuTab=a;render();return}
-  if(cmd==='staffPool'){
-   const d=document.getElementById('player-info');
-   d.innerHTML=staffPoolModal(s,+a);
-   if(!d.open)d.showModal();
-   paintHeads();return;
-  }
-  if(cmd==='hireStaff'){
-   const roleIdx=+a,candId=value,cand=s.world.people[candId];
-   if(!cand)throw Error('候选人不存在');
-   const costWan=((350+cand.level*70)/10).toFixed(1);
-   if(!confirm('花费 '+costWan+' 万本季活钱，聘任「'+cand.name+'」接任本队职员（原职员将进入江湖待聘池）？'))return;
-   let res;
-   await commit(l=>{res=userHireStaff(l,roleIdx,candId);if(!res.ok)throw Error(res.reason)});
-   playCue('deal');
-   document.getElementById('player-info')?.close();
-   tab='board';render();tell(res.detail);return;
-  }
+  run(async()=>{
+   if(cmd==='toggleSfx'){unlockAudioEngine();const p=toggleSfx();render();if(p.sfx)playCue('event');return}
+   if(cmd==='lifeReply'){await commit(l=>response(l,+a,+value));render();return}
+   if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
+   if(cmd==='chapter'){await commit(l=>resolveChapter(l,+a,+value));render();return}
+   if(cmd==='ackCeremony'){await commit(l=>{if(l.ceremonies?.length)l.ceremonies.shift()});render();return}
+   if(cmd==='openGala'){
+    await commit(l=>{
+     if(!l.seasonAwards?.length)return;
+     (l.ceremonies??=[]).unshift({
+      id:'gala-re-'+l.season+'-'+(Date.now()%10000),kind:'awards_gala',season:l.season,
+      leagueChamp:table(l)[0].club,cupChamp:cupWinner(l),
+      bestCoachClub:l.best??0,
+      bestCoachName:l.bestName||l.world.people[l.world.clubs[l.best??0]?.boss]?.name||'',
+      awards:l.seasonAwards,bestXI:l.seasonBestXI||[],
+     });
+    });
+    render();return;
+   }
+   if(s&&blocked(s))return;
+   if(cmd==='ackLife'){await commit(l=>{l.life.badges=[]});render();return}
+   if(cmd==='exportLife'){exportHistory(s);return}
+   if(cmd==='play'||cmd==='simulate'){
+     const urgent=plans(s).filter(q=>q.final);
+     if(urgent.length&&!confirm(urgent.map(q=>q.name).join('、')+'只剩本场可以兑现承诺，尚未首发。若未实际登场将失约。仍然开始比赛？'))return;
+   }
+   if(cmd==='menu'){formSlot=0;s=null;render();return}
+   if(cmd==='load'){load(+a);return}
+   if(cmd==='new'){s=null;formSlot=+a;render();return}
+   if(cmd==='copy'){await write(free(),decode(JSON.stringify(s)));return}
+   if(cmd==='import'){importSlot=+a;upload.click();return}
+   if(cmd==='restore'){const old=checkpoint();if(!old)throw Error('回退点不可用');await write(+a,old);return}
+   if(cmd==='export'||cmd==='rescue'){
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob([cmd==='rescue'?JSON.stringify(checkpoint()):rawSave(+a)],{type:'application/json'}));
+    link.download=cmd==='rescue'?'Football-V63-previous.json':'Football-V6-save-'+a+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
+   }
+   if(cmd==='boardInject'){
+    const slider=app.querySelector('#inject-points');
+    const pts=slider?+slider.value:0;
+    const pv=previewBoardInject(s,pts);
+    if(pv.reason||pv.amount<=0)throw Error(pv.reason||'请选择注资威望点');
+    if(!confirm('投入 '+fmt(pv.points)+' 点威望，立即从年度股东注资池划入 '+(pv.amount/10).toFixed(1)+' 万真金白银到俱乐部金库？'))return;
+    let res;
+    await commit(l=>{res=requestBoardInject(l,pts);if(!res.ok)throw Error(res.reason)});
+    playCue('deal');
+    render();tell(res.detail);return;
+   }
+   if(cmd==='toggleList'){
+    let res;
+    await commit(l=>{
+     res=toggleListing(l,a);
+     if(!res.ok)throw Error(res.reason);
+     if(res.listed&&marketOpen(l))generateUserMarketOffers(l,l.day<0?'summer':'winter');
+    });
+    playCue('event');
+    render();tell(res.detail);return;
+   }
+   if(cmd==='acceptOffer'){
+    const off=(s.offers||[]).find(o=>o.id===a);
+    const pName=off?s.world.people[off.uid]?.name:'';
+    const bName=off?CLUBS[off.buyerClub]:'';
+    if(off&&!confirm('确认以 '+(off.fee/10).toFixed(1)+' 万一口价将 '+pName+' 出售给 '+bName+'（0 解约赔偿，真金白银直接入账金库，并免签自由替补补齐 18 人）？'))return;
+    let res;
+    await commit(l=>{res=acceptOffer(l,a);if(!res.ok)throw Error(res.reason)});
+    playCue('deal');
+    render();tell(res.detail);return;
+   }
+   if(cmd==='rejectOffer'){
+    let res;
+    await commit(l=>{res=rejectOffer(l,a);if(!res.ok)throw Error(res.reason)});
+    playCue('event');
+    render();tell(res.detail);return;
+   }
+   if(cmd==='intent'){
+    const d=document.getElementById('player-info'),out=b.dataset.do.split('/')[3]||'';
+    const basePv=preview(s,a,value,0,out);
+    const initBoost=(basePv.willingness?.requiredBoost>0&&basePv.willingness.requiredBoost<=25)?basePv.willingness.requiredBoost:0;
+    const renderModal=boost=>{
+     d.innerHTML=petition(s,a,value,out,boost);
+     const sel=d.querySelector('#wage-boost');
+     if(sel)sel.onchange=()=>renderModal(+sel.value);
+    };
+    renderModal(initBoost);
+    if(!d.open)d.showModal();
+    return;
+   }
+   if(cmd==='send'){
+    const boostEl=document.getElementById('wage-boost');
+    const boost=boostEl?+boostEl.value:0;
+    const out=b.dataset.do.split('/')[3]||'';
+    let result;
+    await commit(l=>{result=request(l,a,value,boost,out);if(!result)throw Error('交易条件有变化，请刷新查看')});
+    playCue('deal');
+    document.getElementById('player-info')?.close();
+    view=blank();
+    if(['buy','bosman'].includes(a))tab='market';
+    else if(['keep','sell'].includes(a))tab='team';
+    else tab='board';
+    render();tell(result.detail);window.scrollTo(0,0);return;
+   }
+   if(cmd==='scout'){
+    const dialog=document.getElementById('player-info');dialog.innerHTML=inspectPlayer(s,a);if(!dialog.open)dialog.showModal();paintHeads();return;
+   }
+   if(cmd==='close'){document.getElementById('player-info').close();return}
+   if(cmd==='jianghuTab'){view.jianghuTab=a;render();return}
+   if(cmd==='staffPool'){
+    const d=document.getElementById('player-info');
+    d.innerHTML=staffPoolModal(s,+a);
+    if(!d.open)d.showModal();
+    paintHeads();return;
+   }
+   if(cmd==='hireStaff'){
+    const roleIdx=+a,candId=value,cand=s.world.people[candId];
+    if(!cand)throw Error('候选人不存在');
+    const costWan=((350+cand.level*70)/10).toFixed(1);
+    const wkWan=(staffWeeklyWage(cand)/10).toFixed(1);
+    if(!confirm('花费 '+costWan+' 万可自由支配资金聘任「'+cand.name+'」（周薪 '+wkWan+' 万，原职员进入江湖待聘池）？'))return;
+    let res;
+    await commit(l=>{res=userHireStaff(l,roleIdx,candId);if(!res.ok)throw Error(res.reason)});
+    playCue('deal');
+    document.getElementById('player-info')?.close();
+    tab='board';render();tell(res.detail);return;
+   }
   if(cmd==='clubNews'){
    view.newsClub=+a;view.newsKind='all';tab='news';render();window.scrollTo(0,0);return;
   }
@@ -317,7 +373,7 @@ app.addEventListener('click',e=>{
    const modalOpen=document.getElementById('player-info')?.open;
    let outRes;
    await commit(l=>{outRes=toggleShortlist(l,a);if(!outRes.ok)throw Error(outRes.reason)});
-   tell(outRes.added?'已加入引援目标清单（关窗期亦可实时预估三道关）':'已移出引援目标清单');
+   tell(outRes.added?'已加入引援目标清单（关窗期亦可实时查看一口价与意愿）':'已移出引援目标清单');
    render();
    const list=app.querySelector('.pick-list');if(list&&top!=null)list.scrollTop=top;
    if(modalOpen){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();}
@@ -400,7 +456,7 @@ app.addEventListener('click',e=>{
   }
   if(cmd==='simulate'){await simulate();return}
   if(cmd==='focusSet'){
-   if(!confirm('消耗 160 万当季活钱，将该球员列为本季重点培养（本季锁定，不可撤回）。确认开启吗？'))return;
+   if(!confirm('从俱乐部金库消耗 160 万可自由支配资金，将该球员列为本季重点培养（本季锁定，不可撤回）。确认开启吗？'))return;
    let msg='';
    await commit(l=>{const r=setFocusTraining(l,a);if(!r.ok)throw Error(r.reason);msg=r.reason});
    playCue('deal');
@@ -409,12 +465,12 @@ app.addEventListener('click',e=>{
   if(cmd==='nextClub'){
    const targetClub=Number(a);
    if(!Number.isInteger(targetClub)||!CLUBS[targetClub]||targetClub===s.club)throw Error('目标俱乐部无效');
-   if(!confirm('确定前往 '+CLUBS[targetClub]+' 执教？将接手该队 18 人名单并参加新秀选秀。继续吗？'))return;
+   if(!confirm('确定前往 '+CLUBS[targetClub]+' 执教？将接手该队 18 人名单与真实金库并参加新秀选秀。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(targetClub,seeded(l.world.seed+l.season*7381),l),slot,s);
    pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
   }
   if(cmd==='next'){
-   if(!confirm('董事会将自动协商续约，离队空缺通过选秀补齐，新赛季经费将重新核发（不跨季积攒）。继续吗？'))return;
+   if(!confirm('俱乐部金库余额将 100% 结转至下季，冬窗免签强援将于新赛季初报到，其余到期空缺通过选秀补齐。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(l.club,seeded(l.world.seed+l.season*7381),l),slot,s);
    pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
   }
@@ -441,11 +497,17 @@ app.addEventListener('click',e=>{
   if(cmd==='advance'){
    if(marketOpen(s)){
     const winNo=s.day<0?1:2;
+    const offersCount=(s.offers||[]).length;
     const unasked=(s.shortlist||[]).filter(uid=>s.world.people[uid]&&!s.world.clubs[s.club].shirts.includes(uid)&&!s.requests.some(q=>q.id===uid&&q.action==='buy'&&q.window===winNo));
+    const notes=[];
+    if(offersCount)notes.push('还有 '+offersCount+' 份待处理的转会/挖角报价（关窗后自动失效）');
     if(unasked.length){
-     const ready=unasked.filter(uid=>{const outId=defaultOutForTarget(s,uid);return outId&&!preview(s,'buy',uid,s.points||0,outId).reason});
+     const ready=unasked.filter(uid=>{const outId=defaultOutForTarget(s,uid);return outId&&(!preview(s,'buy',uid,0,outId).reason||!preview(s,'buy',uid,25,outId).reason)});
      const names=unasked.slice(0,3).map(uid=>s.world.people[uid].name).join('、')+(unasked.length>3?'等':'');
-     if(!confirm('推进日历将关闭当前转会窗口！你的引援目标清单中还有 '+unasked.length+' 人尚未递交申请（'+names+(ready.length?'，其中 '+ready.length+' 人当前可操作':'')+'）。仍要关窗推进吗？'))return;
+     notes.push('引援目标清单中还有 '+unasked.length+' 人尚未签下（'+names+(ready.length?'，其中 '+ready.length+' 人当前金库可直接签下':'')+'）');
+    }
+    if(notes.length){
+     if(!confirm('推进日历将关闭当前转会窗口！\n· '+notes.join('\n· ')+'\n仍要关窗推进吗？'))return;
     }else if(!confirm('推进日历将关闭当前转会窗口，继续吗？'))return;
    }
    view.swapPick='';
