@@ -1,0 +1,62 @@
+name: Verify public broadcast
+on:
+  push:
+    branches: ['demo/broadcast-3d-v67']
+    paths: ['.github/workflows/broadcast-live-check.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    timeout-minutes: 9
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: broadcast
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify hosted recording and Chrome renderer
+        run: |
+          set -euo pipefail
+          here=https://7ygv6521.github.io/footballgamehuihe/arena-3d-v67/
+          for i in $(seq 1 16); do
+            if curl -fsSL --max-time 15 "$here/replay.json" -o live.json && cmp live.json broadcast/shot-13.json; then break; fi
+            sleep 9
+          done
+          cmp live.json broadcast/shot-13.json
+          npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/qa/node_modules" node_modules
+          node --input-type=module <<'TEST'
+          import {chromium} from 'playwright-core';
+          import assert from 'node:assert/strict';
+          const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          try{
+           const page=await browser.newPage({viewport:{width:1280,height:720}});
+           const errors=[];
+           page.on('pageerror',e=>errors.push(e.message));
+           page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
+           page.setDefaultTimeout(95000);
+           const res=await page.goto('https://7ygv6521.github.io/footballgamehuihe/arena-3d-v67/?test=1');
+           assert.equal(res.status(),200);
+           await page.waitForFunction(()=>!!window.lab);
+           const check=await page.evaluate(()=>{
+            const t=lab.audit(),times=[8.83,9.21,9.38,9.64,9.86,9.94,10.26];
+            const scene=[];
+            for(const s of times){
+             const values=[0,2,3,4].map(i=>{
+              const c=lab.chapters[i],f=lab.seek(c.start+(s-c.from)/c.rate);
+              return JSON.stringify([f.ball,f.p],(k,v)=>typeof v==='number'?v.toFixed(4):v)
+             });
+             scene.push(new Set(values).size)
+            }
+            return {t,scene}
+           });
+           console.log('CHECK',JSON.stringify(check));
+           assert.equal(check.t.visible,check.t.checked);
+           assert.equal(check.scene.every(v=>v===1),true);
+           assert.equal(errors.length,0,errors.join(','));
+           console.log('SUCCESS hosted clip, seven instants across four cameras, official record');
+          }finally{await browser.close()}
+          TEST
