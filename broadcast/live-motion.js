@@ -104,6 +104,19 @@ function anchorRuns(c,prev){
    let k=max(0,(j-at)*size/(size-at)),l=floor(k);
    path[j]=line(raw[l],raw[l+1],k-l)
   }
+  // Plant the kicking foot near the end of the preceding touch. Leave
+  // time for a change of stance rather than walking away from the ball.
+  if(a.restart!=='throw_in'&&origin[1]<1.4){
+   const yaw=aim(p,c.block||c.save?c.target:n&&c.paths[n]?c.paths[n][size]:c.pos,home(id));
+   const reach=strikePoint(p,yaw,.615);
+   const gap=d(flat(reach),flat(origin));
+   const shift=clamp((gap-.52)/max(.01,gap));
+   for(let j=1;j<size;j++){
+    const t=shift*(j<=at?smooth(j/max(1,at-1)):1-smooth((j-at)/(size-at)));
+    path[j][0]+=(origin[0]-reach[0])*t;path[j][1]+=(origin[2]-reach[2])*t
+   }
+   c.span=max(c.span,d(path[at],path[size])/(max(.05,1-fraction)*8.75),d(path[at],p)/(fraction*8.2))
+  }
  }
  if(c.race&&n&&c.paths[n]){
   const q=flat(origin),p=c.paths[n][0],yaw=aim(p,q,home(n));
@@ -136,19 +149,19 @@ function spaceRuns(c){
  if(c.prep)return;
  const {paths,ids}=c;
  const priority=n=>n===c.carrier||n===c.a.next||n===c.block||n===c.save;
- for(let pass=0;pass<3;pass++){
+ for(let pass=0;pass<5;pass++){
   let changed=false;
   for(let k=0;k<ids.length;k++)for(let h=0;h<k;h++){
    const n=ids[k],m=ids[h],p=paths[n],q=paths[m];
    const mul=priority(n)===priority(m)?.5:priority(n)?0:1;
-   let nearest=.48,ix=-1,delta=0,offX=0,offZ=0;
+   let nearest=.50,ix=-1,delta=0,offX=0,offZ=0;
    for(let j=1;j<=size;j++){
     const x=p[j-1][0]-q[j-1][0],z=p[j-1][1]-q[j-1][1];
     const dx=p[j][0]-q[j][0]-x,dz=p[j][1]-q[j][1]-z;
     const u=clamp(-(x*dx+z*dz)/(dx*dx+dz*dz+.000001));
     const X=x+dx*u,Z=z+dz*u,sep=X*X+Z*Z;
     if(sep>=nearest*nearest)continue;
-    nearest=Math.sqrt(sep);ix=j-1+u;delta=.59-nearest;
+    nearest=Math.sqrt(sep);ix=j-1+u;delta=.64-nearest;
     if(nearest>.002){offX=X/nearest;offZ=Z/nearest}
     else{const l=hypot(dx,dz)||1;offX=-dz/l;offZ=dx/l;if(!offX&&!offZ)offX=1}
    }
@@ -197,6 +210,7 @@ function gate(row,id,time,kind,yaw,side=-1){
  if(!row.paths[id])throw Error('Missing participant '+id+' in '+row.index);
  const pos=knot(row,id,time),h=height(id);
  let point=strikePoint(pos,yaw,kind==='drive'?.676:kind==='trap'?.47:kind==='block'?.545:.615,side);
+ if(kind==='throw')point=[pos[0]+sin(yaw)*.207,1.982*h,pos[1]+cos(yaw)*.207];
  if(kind==='head'||kind==='chest'||kind==='glove'){
   const f=kind==='head'?.338:kind==='glove'?.526:.13*h+.112;
   point=[pos[0]+sin(yaw)*f,kind==='head'?1.846*h:kind==='glove'?.938:1.174*h,pos[1]+cos(yaw)*f]
@@ -228,7 +242,14 @@ function contacts(row,prev){
  if(row.hard&&!prep)startBall=atBall(row,0);
  node(start,startBall,0,0,'start');
  if(prep){
-  const q=atBall(row,1);nodes[0].point=q;node(stop,q);
+  const q=atBall(row,1);
+  // A held ball belongs to the moving keeper, not the previous restart spot.
+  if(keeper(id)&&on(id)&&q[1]>.4){
+   row.inHand=true;
+   const hand=point=>[point[0]+sin(home(id))*.526,.938,point[1]];
+   nodes[0].point=hand(row.paths[id][0]);
+   for(let k=1;k<=size;k++)node(mapTime(row,k/size),hand(row.paths[id][k]),0,0,'held')
+  }else{nodes[0].point=q;node(stop,q)}
  }else if(run){
   // Push once per stride and let the ball roll independently. Direction
   // changes happen on a push, not by attaching the ball to the root.
@@ -236,10 +257,10 @@ function contacts(row,prev){
   for(let j=1;j<size-1;j++){
    gap+=d(path[j-1],path[j]);
    const angle=abs(wrap(aim(path[j],path[j+1])-aim(path[j-1],path[j])));
-   if(gap>1.95||angle>.41&&gap>1.08){steps.push(j);gap=0}
+   if(gap>1.81||angle>.41&&gap>1.08){steps.push(j);gap=0}
   }
   const initial=prev?.a.next===id&&prev?.run;
-  const front=initial?0:min(.16,span*.29);
+  const front=initial?0:min(.13,span*.27);
   for(const k of steps){
    const time=k===0?start+front:mapTime(row,k/size);
    if(time<nodes.at(-1).time+.09||time>stop-.092)continue;
@@ -270,7 +291,8 @@ function contacts(row,prev){
   row.kick=kick;
   const end=on(a.next)?row.paths[a.next][size]:row.pos;
   const axis=aim(knot(row,id,kick),block||save?row.target:end,home(id));
-  const release=contact(id,kick,header?'head':'kick',axis,header?.09:0,.02);
+  const throwing=a.restart==='throw_in'||startBall[1]>1.92&&!header&&pass;
+  const release=contact(id,kick,header?'head':throwing?'throw':'kick',axis,header?.09:0,.02);
   const target=block||save;
   let apex=a.curve?.reduce((v,p)=>max(v,p[2]),0)||0;
   if(!Number.isFinite(apex))apex=0;
@@ -368,6 +390,45 @@ function preparePoses(rows){
  }
  return pulses
 }
+// Precompute a support point for every stride, independent of camera,
+// playback rate and seeking order. The contact stays fixed in world space.
+function plantTable(rows){
+ let anchors={};
+ for(const c of rows){
+  if(c.hard)anchors={};
+  for(const id of c.ids){
+   if(keeper(id))continue;
+   const {dist,yaw}=c.bones[id];
+   const map=anchors[id]??={};
+   c.bones[id].plants=map;
+   for(let j=1;j<=size;j++){
+    const a=c.paths[id][j-1],b=c.paths[id][j],ds=dist[j]-dist[j-1];
+    if(ds<.00001)continue;
+    const run=clamp(d(a,b)*size/c.span/6.8),mid=(.58-.35*run)/2;
+    for(const side of [-1,1]){
+     const offset=side>0?.5:0,k=floor(dist[j]+offset),target=k-offset+mid;
+     for(let m=0;m<=1;m++){
+      const key=2*(k-m)+offset*2;
+      const w=clamp((target-m-dist[j-1])/ds),score=abs(dist[j-1]+ds*w-target+m);
+      if(score>.3||map[key]&&map[key].score<=score)continue;
+      const face=mix(yaw[j-1],yaw[j],w);
+      map[key]={x:mix(a[0],b[0],w)+side*.107*cos(face),z:mix(a[1],b[1],w)-side*.107*sin(face),face,score}
+     }
+    }
+   }
+  }
+ }
+}
+function plant(g,x,z,yaw,speed,phase,side){
+ if(!g||speed<.6)return null;
+ const offset=side>0?.5:0,k=floor(phase+offset),u=phase+offset-k,support=.58-.35*clamp(speed/6.8);
+ const a=g[2*k+2*offset];
+ if(!a||u>support+.028)return null;
+ const weight=smooth((speed-.6)/.62)*smooth(u/.031)*smooth((support+.012-u)/.043);
+ const dx=a.x-x,dz=a.z-z;
+ return {x:clamp(dx*cos(yaw)-dz*sin(yaw),-.27,.27),z:clamp(dx*sin(yaw)+dz*cos(yaw),-.48,.48),weight,turn:clamp(wrap(a.face-yaw),-.42,.42)}
+}
+
 function nearTouch(list,t){
  if(!list?.length)return null;
  const j=locate(list,t,'time'),left=list[j],right=list[j+1];
@@ -381,7 +442,7 @@ function pose(c,u,id,t,q,h,inPlay){
  const speed=t>c.stop?0:d(left,right)/max(.07,min(c.stop,t+.07)-max(c.start,t-.07));
  let yaw=mix(data.yaw[j],data.yaw[j+1],w),phase=mix(data.dist[j],data.dist[j+1],w);
  const power=clamp(speed/6.8),keeperHere=keeper(id);
- let hit=null,trap=null,block=null,dribble=0,hold=0,punch=0;
+ let hit=null,trap=null,block=null,dribble=0,hold=c.inHand&&id===c.carrier?1:0,punch=0,throwing=0;
  if(h){
   const dt=t-h.time,s=abs(dt),isDrive=h.kind==='drive';
   const ease=smooth((isDrive?.215-s:.39-s)/(isDrive?.19:.315));
@@ -393,6 +454,7 @@ function pose(c,u,id,t,q,h,inPlay){
   if(h.kind==='kick'||h.kind==='head')hit={...h,power:c.shot?1:.66,header:h.kind==='head'};
   if(h.kind==='trap')trap=h;
   if(h.kind==='block'||h.kind==='chest')block={...h,limb:h.kind==='chest'?'chest':'foot'};
+  if(h.kind==='throw')throwing=ease;
   if(h.kind==='glove'){if(c.a.caught)hold=ease;else punch=ease}
  }
  const diveSign=(c.pos[1]-z)*Math.sign(sin(home(id)))>=0?1:-1;
@@ -401,7 +463,8 @@ function pose(c,u,id,t,q,h,inPlay){
  const ready=keeperHere&&!hit&&!trap?clamp((24-d([x,z],inPlay))/14)*(1-dive):0;
  const look=clamp(wrap(aim([x,z],inPlay,yaw)-yaw),-.92,.92)*(1-cheer);
  const bank=power*clamp(wrap(data.yaw[min(size,j+1)]-data.yaw[max(0,j-1)])*.4,-1,1);
- return {x,z,speed,yaw,phase,hit,trap,block,hold,punch,saveY:.938,saveZ:.526,dribble,ready,dive,diveSign,recovery:smooth((t-c.stop)/.7),cheer,celebrationTime:max(0,t-c.stop),scorer:id===c.carrier,look,bank,brake:0,backstep:keeperHere&&speed>.1?clamp((left[0]-right[0])*sin(home(id))*3):0,energy:c.a.stamina[id]??100}
+ const leftPlant=plant(data.plants,x,z,yaw,speed,phase,-1),rightPlant=plant(data.plants,x,z,yaw,speed,phase,1);
+ return {x,z,speed,yaw,phase,leftPlant,rightPlant,hit,trap,block,hold,punch,throwing,saveY:.938,saveZ:.526,dribble,ready,dive,diveSign,recovery:smooth((t-c.stop)/.7),cheer,celebrationTime:max(0,t-c.stop),scorer:id===c.carrier,look,bank,brake:0,backstep:keeperHere&&speed>.1?clamp((left[0]-right[0])*sin(home(id))*3):0,energy:c.a.stamina[id]??100}
 }
 export function createLive(data){
  const rows=routes(data),names={},markers=[],touches=[];
@@ -418,7 +481,7 @@ export function createLive(data){
  }
  const bins={};
  for(const c of rows){const r=c.a.round;const b=bins[r]??={first:c.start};b.last=c.end}
- const pulses=preparePoses(rows);
+ const pulses=preparePoses(rows);plantTable(rows);
  function sample(time){
   const t=clamp(time,0,duration),c=rows[locate(rows,t,'start')],u=progress(c,t);
   const a=c.a,b=trajectory(c,t),inPlay=flat(b),p={};
