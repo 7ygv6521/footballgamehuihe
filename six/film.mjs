@@ -8,11 +8,11 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:720}});
  page.on('pageerror',err=>console.error(err.message));
  let fixture;
- for(const [n,start,hz,count,actor,zoom,name,cols=4] of shots){
-  if(n!==fixture){
-   await page.goto('http://localhost:8153/arena-live/?test&match='+n,{waitUntil:'domcontentloaded'});
+ for(const [n,start,hz,count,actor,zoom,name,cols=4,seed=0] of shots){
+  if(n+'-'+seed!==fixture){
+   await page.goto('http://localhost:8153/arena-live/?test&match='+n+(seed?'&seed='+seed:''),{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>!!window.liveTest,null,{timeout:120000});
-   fixture=n
+   fixture=n+'-'+seed
   }
   const grid=await page.evaluate(({start,hz,count,actor,zoom,cols})=>{
    const l=liveTest,r=l.renderer,el=r.domElement;

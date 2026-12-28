@@ -257,6 +257,7 @@ export function player(id,scene,inGoal){
  const q=new T.Quaternion(),down=V(0,-1,0),delta=V(),dir=V(),knee=V(),axis=V();
  function pose(p,t){
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
+  const supportHand=p.getUp||0,guard=p.brace||0,sideOn=guard*(p.coverSide||1);
   const air=p.air||0,stretch=p.stretch||0,landed=p.landed||0;
   const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
   const block=p.block,bt=block?t-block.time:1;
@@ -274,6 +275,16 @@ export function player(id,scene,inGoal){
   body.position.set(-.024*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+air*(.072+.42*(p.lift||0)),0);
   body.rotation.set(.025+run*.09+landed*.14,+.105*stride*move+.15*(follow-back),-dive*1.535*diveSign-.028*move*swing);
   chest.rotation.set(.036+.16*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow-.172*bank);
+  if(supportHand){
+   // Roll the shoulders off the grass first. The trailing knee comes under the hip.
+   body.position.y-=.145*supportHand*(1-dive);
+   body.rotation.x+=.25*supportHand;chest.rotation.x+=.26*supportHand;
+   chest.rotation.z+=diveSign*.17*supportHand
+  }
+  if(guard){
+   body.position.y-=.105*guard;body.rotation.y+=sideOn*.2;
+   chest.rotation.y+=.32*sideOn;chest.rotation.x+=.22*guard;chest.rotation.z-=.09*sideOn
+  }
   const blink=bell(sin(t*1.056+id*2.25)/.066);
   eyeLine.scale.y=(1-.91*blink)*(1-.15*cheer);
   const shout=cheer*(p.scorer?1:.64)*(.7+.3*sin(t*5.3+id*2.2));
@@ -373,6 +384,11 @@ export function player(id,scene,inGoal){
     ay=mix(ay,body.position.y-(lower?.84:.7)+.12*landed,dive);
     ax=mix(ax,side*(lower?.115:.205),dive)
    }
+   if(supportHand){
+    const w=supportHand*(1-dive);
+    az=mix(az,side===diveSign?.18:-.38,w);
+    ax=mix(ax,side*.199,w);ay=mix(ay,.1,w)
+   }
    if(p.slide){
     az=mix(az,side===strikeSide?.78:.25,p.slide);ay=mix(ay,.118,p.slide);
     ax=mix(ax,side*.16,p.slide);toe*=1-p.slide
@@ -411,14 +427,24 @@ export function player(id,scene,inGoal){
    spread=mix(spread,salute,up);
    if(cheer&&!p.scorer&&signal)spread+=cheer*.48;
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
+   if(guard){
+    x=mix(x,-.28,guard);spread=mix(spread,.052,guard)
+   }
    if(stretch){
      // Send both hands along the flight. The outside arm trails and then braces.
      const low=side*diveSign>0;
      const angle=dive*1.535+(low?1.6:1.3);
      spread=mix(spread,low?angle:2*PI-angle,stretch);
    }
+   if(supportHand){
+    const low=side*diveSign>0;
+    spread=mix(spread,low?dive*1.5+.17:.51,supportHand);
+    if(!low)x-=.32*supportHand
+   }
    upper.rotation.set(mix(x,-.17,max(up,dive))-.18*stretch,0,side*spread,'ZXY');
    fore.rotation.set(mix(-.35-.89*run-.39*set,-.19-(p.scorer?.31+.15*pump:1.16-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
+   if(supportHand)fore.rotation.x=mix(fore.rotation.x,side===diveSign?-.3:-.98,supportHand);
+   if(guard)fore.rotation.x=mix(fore.rotation.x,-1.18,guard);
    if(stretch)fore.rotation.x=mix(fore.rotation.x,-.105,stretch);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.

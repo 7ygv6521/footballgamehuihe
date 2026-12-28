@@ -1,13 +1,14 @@
 import {chromium} from 'playwright-core';
 import {mkdirSync,writeFileSync} from 'node:fs';
 const n=Number(process.env.N),dir='qa/'+n;
+const seed=JSON.parse(process.env.SEEDS||'[]')[n-1];
 mkdirSync(dir,{recursive:true});
 const args=['--no-sandbox','--enable-webgl','--ignore-gpu-blocklist','--use-gl=angle','--enable-unsafe-swiftshader','--disable-dev-shm-usage','--disable-gpu-sandbox'];
 const browser=await chromium.launch({channel:'chrome',headless:true,args:args.concat('--use-angle=swiftshader')});
 try{
 const page=await browser.newPage({viewport:{width:960,height:540}});
 page.on('pageerror',e=>console.error(e.message));
-await page.goto('http://localhost:8153/arena-live/?test&match='+n,{waitUntil:'domcontentloaded'});
+await page.goto('http://localhost:8153/arena-live/?test&match='+n+(seed?'&seed='+seed:''),{waitUntil:'domcontentloaded'});
 await page.waitForFunction(()=>!!window.liveTest,null,{timeout:90000});
 let info=await page.evaluate(()=>{
  const l=liveTest,r=l.renderer,gl=r.getContext();

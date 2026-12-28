@@ -29,3 +29,16 @@
  - start · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/baf1194e19e703317c580b0b166ffeb5cac6a8c9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/b38a28bd74b4f4b2ee16094bf346e8f5c32fbcf6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52315624309)
  - 01 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/cbd0cd9225bec72be68aa9be2a8b746c05dd5470) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/7d840790f34ef8246cecbe3bbe31cd996daa9dc5/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52317173951)
  - 01b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/185249e60d847f16039b8e5f17f2c56b46d21dc9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9d616d2a4ebfb056fbcd9b9ec571fdb2645bc1ea/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52317748809)
+
+## 第 2 轮
+
+第 1 场 41.53 秒、第 3 场 334.68 秒门将只在原地转体，手臂错向，双腿蜷着。
+
+扑救根据来球高度与门将来得及伸展的距离移动重心。手臂沿侧扑方向伸，脚向另一侧拖，触地后延迟回身。没有改变触球、得分和扑救结算。
+
+三场全程复看。41.53～41.93 秒和 334.78～335.38 秒有完整侧扑、伸展和落地。第 2 场 55.157 秒球碰到手套，随后在转播投影中经过头部轮廓。球弹至头部轮廓时实际高度不到一米。第 3 场 332.14 秒补射被左侧球员伸脚化解。
+
+复看后发现 第 1 场 41.33～41.43 秒离地突然，335.48～335.78 秒门将像整块翻起。第 3 场 331.84～332.24 秒贴身防守者面对射门身体太直。
+
+ - 01b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/185249e60d847f16039b8e5f17f2c56b46d21dc9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9d616d2a4ebfb056fbcd9b9ec571fdb2645bc1ea/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52317748809)
+ - 02 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ddbb44d05a43219f50df7c7d6d575af4963afb5a) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/e9e5e745dca0ae474496f8aaf605991fddb952a8/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52318368738)

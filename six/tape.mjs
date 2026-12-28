@@ -71,7 +71,22 @@ export function createTape(rec){
  }
  // A keeper can react without touching the ball. Read the flight up to its
  // closest pass, stopping at the next touch/cut. Never invent a save or move the ball.
- const misses=new Map();
+ const misses=new Map(),pressure=new Map();
+ // The shooter winds up in view of nearby defenders. A brace is not an interception.
+ for(const e of events){
+  if(e.type!=='shot'&&e.type!=='clear')continue;
+  ids.forEach((id,k)=>{
+    if((id>100)===(e.id>100))return;
+    const l=(e.frame*P+k)*S;
+    if((M[l+5]&32768)||M[l]===65535)return;
+    const dx=e.x+2-M[l]/500,dz=e.z+2-M[l+1]/500,d=Math.hypot(dx,dz);
+    if(d>1.92)return;
+    const local=turn(dx,dz,M[l+2]/10000-Math.PI);
+    if(local.z<-.2)return;
+    if(!pressure.has(id))pressure.set(id,[]);
+    pressure.get(id).push({cut:e.cut,time:e.time,side:local.x<0?-1:1,power:clamp((1.92-d)/1.25)})
+  })
+ }
  for(const shot of markers){
   const start=Math.round(shot.time*steps),end=Math.min(start+76,count-1);
   const foe=ids.findIndex((id,k)=>(id>100)!==(shot.actor>100)&&(M[(start*P+k)*S+5]&32768)&&M[(start*P+k)*S]!==65535);
@@ -136,7 +151,7 @@ export function createTape(rec){
     for(const miss of misses.get(id)||[]){
      const dt=t-miss.time;
      if(miss.cut!==cut||t<miss.start||dt>1.95||p.hold)continue;
-     const push=ease((t-miss.start)/Math.max(.17,miss.time+.035-miss.start));
+     const push=ease((t-miss.start)/Math.max(.335,miss.time+.045-miss.start));
      const land=ease((dt+.035)/.28),rise=ease((dt-.5)/.85);
      const reach=push*(1-rise),side=miss.side;
      // A rebound or restart may need the keeper back before a full recovery.
@@ -144,7 +159,8 @@ export function createTape(rec){
      const release=next?ease((next.time-t)/.35):1;
      const face=push*(1-ease((dt-.66)/1.25))*release;
      p.diveSign=side;p.dive=miss.strength*reach*release;p.recovery=rise;
-     p.stretch=push*miss.strength*release*(1-ease((dt-.22)/.56));
+     p.stretch=push*push*miss.strength*release*(1-ease((dt-.23)/.54));
+     p.getUp=ease((dt-.32)/.32)*(1-ease((dt-.92)/.54))*miss.strength*release;
      p.air=push*(1-land)*miss.strength*release;
      p.sweep=side*miss.strength*release*(clamp(miss.clearance-1.41,.04,.69)*push+.29*land)*(1-ease((dt-.57)/1.15));
      p.landed=land*(1-rise)*miss.strength*release;
@@ -192,6 +208,14 @@ export function createTape(rec){
       if(e.type==='trap')p.trap={time:e.time,kind:list[q-1]?.type==='intercept'&&list[q-1].frame===e.frame?'intercept':e.type,side:p.contact.side};
       p.contact.at=e.time;
       best=age
+    }
+   }
+   if(!p.slide&&!p.hit&&!p.block){
+    for(const q of pressure.get(id)||[]){
+     const dt=t-q.time;
+     if(q.cut!==cut||dt<-.22||dt>.4)continue;
+     const w=ease((dt+.22)/.23)*(1-ease((dt-.07)/.33))*q.power;
+     if(w>(p.brace||0)){p.brace=w;p.coverSide=q.side}
     }
    }
    if(p.hit&&p.contact&&p.contact.at!==p.hit.time){
