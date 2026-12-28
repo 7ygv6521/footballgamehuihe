@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {tempo} from './tempo.mjs';
 import {play} from './full-match.mjs';
 import {writeFileSync,existsSync} from 'node:fs';
@@ -11,6 +12,10 @@ const full=play(seed,true,enabled),ms=Math.round(performance.now()-start);
 const {events,score}=full;
 assert.equal(full.round,80);assert.equal(full.phase,'end');assert.equal(full.halves,1);
 const hash=createHash('sha256').update(JSON.stringify(events.map(a=>[a.round,a.type,a.actor,a.next,a.ball,a.end,a.scoreAfter]))).digest('hex').slice(0,18);
+if(['R1','R2'].includes(process.env.PASS?.slice(0,2))){
+ const prev=JSON.parse(readFileSync('broadcast/open-play-evidence.json','utf8')).tests.o12.perSeed.find(r=>r.seed===seed);
+ assert.equal(hash,prev.hash,'presentation must not change match');
+}
 const q={seed,hash,score:score.join('-'),ms,events:events.length,goals:score[0]+score[1]};
 const add=(k,n=1)=>q[k]=(q[k]||0)+n;
 const d=(p,b)=>Math.hypot(p[0]-b[0],p[1]-b[1]);
@@ -111,6 +116,24 @@ if(process.env.STAGE==='live'){
  const {out,facts}=tempo(c);
  Object.assign(q,report.stats,out);
  for(const w of c.events){
+  const a=w.a;
+  if(!w.prep&&!w.hard&&!a.stoppage&&!w.goal&&!a.restart&&!a.reset&&w.span>=.75){
+   const involved=new Set([a.actor,a.first,a.receiver,a.touch,a.next,a.blockedBy,a.aerialWinner,a.claimed,...(a.chasers||[]),...a.keepers,...w.touches.map(n=>n.id)]);
+   const mid=c.sample(w.start+w.span*.5);
+   for(const id of w.ids){
+    if(involved.has(id))continue;
+    const raw=a.samples.map(s=>s.players[id]),end=a.end[id];
+    if(d(raw[0],end)<1.5||d(w.paths[id][0],raw[0])>.1||d(w.paths[id][24],end)>.1)continue;
+    add('motionChecks');
+    if(raw.slice(12).some(p=>d(p,end)>.05))continue;
+    const p=mid.p[id],error=d([p.x,p.z],end);
+    add('early');if(error>1)add('late');
+    if(raw.slice(1,13).every((p,i)=>24*d(p,raw[i])/w.span<=9.45)){
+     add('feasible');if(error>1)add('lateFeasible');
+    }
+    if(seed===108&&w.index===231&&id===110)q.alanGap=+error.toFixed(3);
+   }
+  }
   if(!w.hard&&!w.a.restart&&!w.prep){
     let still=0,eligible=0,near=0,active=0,teams=new Set();
     for(const id of w.ids){

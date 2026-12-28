@@ -193,6 +193,7 @@ function spaceRuns(c){
   }
   if(!changed)break;
   if(!c.prep)for(const n of ids){
+   if(!essential(c,n))continue;
    c.span=max(c.span,d(paths[n][0],paths[n][size])/9.26);
    // Rare crossings where a runner uses the entire speed allowance
    // need some additional elapsed time for a side-step.
@@ -213,6 +214,11 @@ function strideRuns(c,prev,next){
  if(c.prep)return;
  for(const id of c.ids){
   if(keeper(id)||c.strike&&id===c.carrier||c.block===id||c.save===id||c.a.aerialWinner===id)continue;
+  // Ordinary runs already have start, arrival and dwell samples. Do not
+  // redistribute those seconds by arc length. The speed limiter below
+  // handles over-budget segments without changing the team's clock.
+  if(!essential(c,id)&&id!==c.carrier&&id!==c.a.receiver&&
+     id!==c.a.first&&!c.a.chasers?.includes(id))continue;
   const path=c.paths[id],before=!c.hard&&prev&&!prev.prep&&!prev.goal&&prev.paths[id];
   const arc=[0];for(let j=1;j<=size;j++)arc.push(arc.at(-1)+d(path[j-1],path[j]));
   const len=arc[size],dist=d(path[0],path[size]);
@@ -585,7 +591,10 @@ function preparePoses(rows){
      const dt=max(.00001,at(j)-at(j-1));
      phase+=ds/mix(1.40,3.93,clamp(ds/dt/6.8));
     }
-    const inPlay=flat(c.nodes.at(-1).point);
+    const local=c.original+c.baseSpan*j/size;
+    const at=locate(c.map,local,'at'),u=c.map[at],v=c.map[at+1];
+    const t=v?mix(u.t,v.t,clamp((local-u.at)/max(.000001,v.at-u.at))):u.t;
+    const inPlay=flat(trajectory(c,t));
     const to=keeper(n)?home(n):d(a,b)>.12?aim(a,b,face):aim(path[j],inPlay,face);
     const yaw=c.hard&&j===0?to:face+clamp(wrap(to-face),-5.8*c.span/size,5.8*c.span/size);
     face=yaw;
