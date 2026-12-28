@@ -49,6 +49,7 @@ import {createFormationPanel} from './formation/formation-panel.js';
 import {positionInstructionFor} from './formation/position-instructions.js';
 import {defensiveMoveValue} from './defence/coverage.js';
 import {carriedIntoOwnBox,boxCoverage,vacatesBoxThreat} from './defence/box-guard.js';
+import {runShape,fitShapeTiming} from './defence/continuous-shape.js';
 import {createNetPlanner,sanitizeNetPresentation} from './defence/net-planner.js';
 import {classifyBallReaction,planFirstBall,planSecondBall,planFormationReaction} from './reactions/flight-planner.js';
 import {SHOT_GRID_CONFIG} from './config/shot-grid.default.js';
@@ -87,9 +88,9 @@ import {createProjectRecords} from './project-records.js';
 import {createDiagnostics} from './game-diagnostics.js';
 import {dribble as buildDribbleMotion} from './player-motions.js';
 import {buildBallRoute,routePoint,sampleBallRoute,routeTimeAtT,closestOnRoute,contactOnRoute,crossedRouteCells,routeSummary} from './ball-routes.js';
-export function createGame(platform=globalThis,{recordFactory=platform.createRecords}={}){
+export function createGame(platform=globalThis,{recordFactory=platform.createRecords,continuousPitch=platform.continuousPitch??false}={}){
  const diagnostics=createDiagnostics({listen:!platform.headless});
- const netPlanner=createNetPlanner({supportEnabled:true});
+ const netPlanner=createNetPlanner({supportEnabled:true,continuousPitch:continuousPitch===true});
  const configuration=createDecisionConfiguration(),DECISION_CONFIG=configuration.config,applyDecisionTuning=configuration.apply;
  const roleDecisionFactor=(p,key,cfg=DECISION_CONFIG)=>baseRoleDecisionFactor({...p,coachResponse:v446Response(p)},key,cfg);
  const assignTeamDuties=options=>baseAssignTeamDuties({...options,config:DECISION_CONFIG,teamCoaching:v446Coaching(),coachResponses:v446Responses(),focus:state.focusLane});
@@ -1928,7 +1929,7 @@ const resolveCarry=resolveCarryStage2;
 const resolveTackle=resolveTackleStage1;
 const resolveShot=resolveShotStage1;
 const resolveEvent=resolveEventStage4;
-const {v430ConfirmIntents,v430FitPresentation,v430ActualTaskResults}=createTeamExecution({chainTasks:(e,plan)=>routineTasks(e,v453Chains.tasks(e,plan),state),get state(){return state;},get teams(){return teams;},get v416DutyPlan(){return v416DutyPlan;},get nameOf(){return nameOf;},get Math(){return Math;},get pathLength(){return pathLength;},get playerPoint(){return playerPoint;},get v416PlayerId(){return v416PlayerId;},get executionIntentSatisfied(){return executionIntentSatisfied;},get geometryLine(){return geometryLine;},get dist(){return dist;},get TEAM_PLAN(){return TEAM_PLAN;},get DECISION_CONFIG(){return DECISION_CONFIG;}});
+const {v430ConfirmIntents,v430FitPresentation:fitGridTiming,v430ActualTaskResults}=createTeamExecution({chainTasks:(e,plan)=>routineTasks(e,v453Chains.tasks(e,plan),state),get state(){return state;},get teams(){return teams;},get v416DutyPlan(){return v416DutyPlan;},get nameOf(){return nameOf;},get Math(){return Math;},get pathLength(){return pathLength;},get playerPoint(){return playerPoint;},get v416PlayerId(){return v416PlayerId;},get executionIntentSatisfied(){return executionIntentSatisfied;},get geometryLine(){return geometryLine;},get dist(){return dist;},get TEAM_PLAN(){return TEAM_PLAN;},get DECISION_CONFIG(){return DECISION_CONFIG;}});
 
 // V4 mechanisms: results are baked once; all playback consumes these resolved facts.
 const V4_IDS = {header_attack:81,header_defend:82,header_miss:83,volley:84,volley_miss:85,slide_win:86,slide_loose:87,slide_miss:88,feint_stay:89,feint_escape:90,feint_lost:91,double_press:92,double_support:93,dispossessed:94,block_miss:95,block_control:96,save_miss:97,mark_run:98,cover_run:99,cut_lane_run:100,support_run:101,wide_support_run:102,receive_run:103,forward_run:104,second_ball_run:105,receive_miss:106,keeper_release:107,keeper_second_claim:108,followup_shot:109,wall_pass:110,wall_return:111};
@@ -3120,6 +3121,10 @@ function v416DutyPlan(e,side,ball,points,fixed,approach,time,shooting=false,draw
 // V4.30: decisions are confirmed before movement; execution is resolved in grid units.
 
 
+function v430FitPresentation(e,final=false){
+ fitGridTiming(e,final);
+ if(e.continuousShape)fitShapeTiming(e);
+}
 function v410PlanTeamMovementStage3(e){
  if(e.v410TeamPlanned)return;e.v410TeamPlanned=true;v413SettleContact(e);v430ConfirmIntents(e);
  const all=teams.flat(),byId=new Map(all.map(p=>[v416PlayerId(p),p])),fixed=new Set([e.actor,...e.responses.map(r=>r.player),e.motion.initialCarrier,e.motion.owner,e.contact?.carrier,e.contact?.challenger,e.contact?.helper].filter(Boolean)),plan=e.v430Confirmed,confirmed=new Map(plan.tasks.map(t=>[t.id,t])),initialSide=e.v430InitialSide,changed=!!(e.motion.owner&&initialSide!=null&&e.motion.owner.side!==initialSide),rows=[],actors=[],stationary=[];
@@ -3137,7 +3142,12 @@ function v410PlanTeamMovementStage3(e){
  // Positional movement uses the confirmed duty. Ball responses and skill runs
  // retain their own budgets; a routine support or cover step has no team quota.
  const defShiftIds=new Set(),attShiftIds=new Set();
- if(liveShift){
+ if(e.continuousShape){
+  for(const p of all){
+   const id=v416PlayerId(p);
+   if(e.continuousShape.has(id))(p.side===1-e.side?defShiftIds:attShiftIds).add(id);
+  }
+ }else if(liveShift){
   const pressing=e.responses.some(r=>r.player.side===defendingSide&&['PRESS','DOUBLE_PRESS'].includes(r.kind));
   for(const p of all){
    if(isGoalkeeper(p)||fixed.has(p)||v45Movement(e,p))continue;
@@ -3156,17 +3166,18 @@ function v410PlanTeamMovementStage3(e){
  for(const p of all){const id=v416PlayerId(p),from={...e.initialPositions.get(p)},task=confirmed.get(id),primary=fixed.has(p)||!!v45Movement(e,p);
   if(isGoalkeeper(p)||primary){stationary.push({id,...playerPoint(p)});if(!isGoalkeeper(p))rows.push({id,player:nameOf(p),side:p.side,primary:true,kind:e.responses.find(r=>r.player===p)?.kind||'ACTIVE_ACTION',intent:task||null,reason:'执行本槽已确认的球相关动作或现场响应'});continue;}
   const perf=v45Performance(e,p,'run'),stunned=false,intent=task||{id,kind:'SHAPE',purpose:'shape',target:from,shape:from,phaseSide:initialSide,reason:'无人控球时不预设争抢结果'};
-  const activePress=e.responses.some(r=>r.player.side===p.side&&['PRESS','DOUBLE_PRESS'].includes(r.kind)),disabled=stunned||changed||intent.kind==='APPROACH'&&activePress;
+  const activePress=e.responses.some(r=>r.player.side===p.side&&['PRESS','DOUBLE_PRESS'].includes(r.kind)),disabled=stunned||(!e.continuousShape&&(changed||intent.kind==='APPROACH'&&activePress));
   const runOpportunity=id===paidRunnerId?'paid':skilledRunnerIds.has(id)?'skill':widthRunnerIds.has(id)?'width':defShiftIds.has(id)?'defensive-shift':attShiftIds.has(id)?'support-shift':null;
-  if(!runOpportunity||disabled){stationary.push({id,...playerPoint(p)});rows.push({id,player:nameOf(p),side:p.side,primary:false,...intent,from,to:from,pathSteps:0,decision:'hold',runOpportunity:null,executionStatus:'held',taskCompleted:false,interrupted:true,interruptionReason:disabled?'本槽响应或球权变化':'没有本槽跑位资格或站位无需横移',reason:'本槽留在原位；'+(disabled?'响应或球权变化':'独立跑位受行动槽、技能或随球微调阈值约束')});continue;}
+  if(!runOpportunity||disabled||(e.continuousShape&&!e.continuousShape.has(id))){stationary.push({id,...playerPoint(p)});rows.push({id,player:nameOf(p),side:p.side,primary:false,...intent,from,to:from,pathSteps:0,decision:'hold',runOpportunity:null,executionStatus:'held',taskCompleted:false,interrupted:true,interruptionReason:disabled?'本槽响应或球权变化':'没有本槽跑位资格或站位无需横移',reason:'本槽留在原位；'+(disabled?'响应或球权变化':'独立跑位受行动槽、技能或随球微调阈值约束')});continue;}
   const isShift=runOpportunity==='defensive-shift'||runOpportunity==='support-shift';
   const budget=disabled?0:runOpportunity==='width'||isShift?Math.min(1,perf.maxSteps):runOpportunity==='burst'?Math.min(2,perf.maxSteps):perf.maxSteps;
-  actors.push({id,side:p.side,from,maxSteps:budget,intent:{...intent,shapeWeight:DECISION_CONFIG.duties.shapeWeight*((DECISION_CONFIG.shapeAdherence?.[p.side]??50)/50)*v446Response(p,e).strength}});
+  actors.push({id,side:p.side,from,maxSteps:budget,...(e.continuousShape?{speed:perf.speed}:{}),intent:{...intent,shapeWeight:DECISION_CONFIG.duties.shapeWeight*((DECISION_CONFIG.shapeAdherence?.[p.side]??50)/50)*v446Response(p,e).strength}});
   rows.push({id,player:nameOf(p),side:p.side,primary:false,...intent,from,phaseSide:initialSide,kind:stunned?'STUN':intent.kind,confirmedKind:intent.kind,maxSteps:perf.maxSteps,executionBudget:budget,speed:perf.speed,runOpportunity,abilityUsedOnlyForExecution:true,decisionConfirmationCount:1,interrupted:false,interruptionReason:null});
  }
  const forbidden=[];if(!e.motion.owner&&e.type==='scramble')forbidden.push(e.start);
- const settlement=resolveTurnExecution({actors,stationary,forbidden,orderOffset:state.round*NORMAL_ACTIONS_PER_ROUND+e.actionSlot,maxIterations:4});
+ const settlement=e.continuousShape?runShape(e,actors,stationary,cellOf):resolveTurnExecution({actors,stationary,forbidden,orderOffset:state.round*NORMAL_ACTIONS_PER_ROUND+e.actionSlot,maxIterations:4});
  for(const solved of settlement.movements){const p=byId.get(solved.id),row=rows.find(r=>r.id===solved.id),task=confirmed.get(solved.id)||solved.intent,steps=solved.pathSteps;
+  if(solved.continuousRun)Object.assign(row,{continuousRun:solved.continuousRun,executionBudget:solved.maxSteps});
   Object.assign(row,{target:task.target,intentTarget:task.target,intentPath:solved.path,to:solved.to,pathSteps:steps,decision:steps?'move':'hold',executionStatus:row.interrupted?'interrupted':solved.status,taskCompleted:!row.interrupted&&solved.reached,executionOrder:solved.order,solverPass:solved.pass,reason:(task.reason||'本槽已确认意图')+'；'+(row.interrupted?row.interruptionReason:solved.reason),timeBudget:null,consumesResponseSlot:false});
   if(!steps)continue;
   const isShift=row.runOpportunity==='defensive-shift'||row.runOpportunity==='support-shift';
@@ -3174,7 +3185,7 @@ function v410PlanTeamMovementStage3(e){
   else if(row.runOpportunity==='skill'){p.v510RunRound=state.round;e.trace.offballRunPolicy.skillRunners.push(solved.id);}
   else if(row.runOpportunity==='width'||row.runOpportunity==='support-shift'){if(row.runOpportunity==='width')e.trace.offballRunPolicy.widthRunners.push(solved.id);e.trace.offballRunPolicy.ordinaryFreeRuns++;}
   else if(row.runOpportunity==='defensive-shift'){e.trace.offballRunPolicy.defensiveTeamRunners.push(solved.id);}
-  const perf=v45Performance(e,p,'run'),m={player:nameOf(p),playerId:solved.id,duty:task.kind,from:solved.from,to:solved.to,path:solved.path,pathSteps:steps,maxSteps:row.executionBudget,speed:perf.speed,performance:perf,ordinaryOffBall:true,turnExecution:true,continuousShift:isShift,defensiveTeamRun:row.runOpportunity==='defensive-shift',defensiveBurst:row.runOpportunity==='burst',executionOrder:solved.order};e.trace.movements.push(m);p.tx=solved.to.x;p.ty=solved.to.y;p.reaction=DUTY_LABELS[task.kind]||task.kind;e.motion.tracks.set(p,{from:solved.from,to:solved.to,approach:solved.to,anchor:solved.to,moving:true,v45Path:solved.path});
+  const perf=v45Performance(e,p,'run'),m={player:nameOf(p),playerId:solved.id,duty:task.kind,from:solved.from,to:solved.to,path:solved.path,pathSteps:steps,maxSteps:row.executionBudget,speed:perf.speed,performance:perf,ordinaryOffBall:true,turnExecution:true,continuousShift:isShift||!!solved.continuousRun,...(solved.continuousRun?{continuousRun:solved.continuousRun}:{}),defensiveTeamRun:row.runOpportunity==='defensive-shift',defensiveBurst:row.runOpportunity==='burst',executionOrder:solved.order};e.trace.movements.push(m);p.tx=solved.to.x;p.ty=solved.to.y;p.reaction=DUTY_LABELS[task.kind]||task.kind;e.motion.tracks.set(p,{from:solved.from,to:solved.to,approach:solved.to,anchor:solved.to,moving:true,v45Path:solved.path});
  }
  e.trace.offballRunPolicy.defensiveTeamUsedAfter=e.trace.offballRunPolicy.defensiveTeamRunners.length;
  const afterSide=e.motion.owner?.side??initialSide,ball=e.motion.owner?playerPoint(e.motion.owner):e.end||e.start;
@@ -3183,7 +3194,7 @@ function v410PlanTeamMovementStage3(e){
  e.trace.dutyMemory=plan.tasks.map(t=>({...t,lastExecution:rows.find(r=>r.id===t.id)?.executionStatus||'primary-response'}));
  e.trace.tasks.push(...plan.tasks.map(t=>({side:byId.get(t.id)?.side,duty:t.kind,target:t.target,selected:byId.has(t.id)?nameOf(byId.get(t.id)):t.id,reason:t.reason,source:'V4.33 confirmed before execution',assigned:true,arrived:false})));
  v430FitPresentation(e);
- for(const m of e.trace.movements.filter(m=>m.ordinaryOffBall&&m.pathSteps)){const p=byId.get(m.playerId);registerMotion(e,2,p,m.startTime,m.arrivalTime,'按格结算后展示跑动');const clip={MARK:'mark_run',COVER:'cover_run',REST_DEFENCE:'cover_run',COUNTER:'support_run',CUT_LANE:'cut_lane_run',SUPPORT:'support_run',SUPPORT_WIDE:'wide_support_run',FORWARD_RUN:'forward_run'}[m.duty];if(clip)v4RunClip(e,clip,p,m.startTime,m.arrivalTime);}
+ for(const m of e.trace.movements.filter(m=>m.ordinaryOffBall&&m.pathSteps)){const p=byId.get(m.playerId);registerMotion(e,2,p,m.startTime,m.arrivalTime,m.continuousRun?'按时间与距离执行跑位':'按格结算后展示跑动');const clip={MARK:'mark_run',COVER:'cover_run',REST_DEFENCE:'cover_run',COUNTER:'support_run',CUT_LANE:'cut_lane_run',SUPPORT:'support_run',SUPPORT_WIDE:'wide_support_run',FORWARD_RUN:'forward_run'}[m.duty];if(clip)v4RunClip(e,clip,p,m.startTime,m.arrivalTime);}
 }
 
 function v416BakeFacts(e){
