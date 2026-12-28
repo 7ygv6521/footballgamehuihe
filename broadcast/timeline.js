@@ -7,7 +7,7 @@ const lerp=(a,b,t)=>a.map((x,j)=>mix(x,b[j],t));
 const delta=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
 function arc(path){
  const dist=[0];
- for(let j=1;j<path.length;j++)dist.push(dist[j-1]+delta(path[j],path[j-1]));
+ for(let j=1;j<path.length;j++)dist.push(dist[j-1]+hypot(delta(path[j],path[j-1]),(path[j][2]||0)-(path[j-1][2]||0)));
  const length=dist.at(-1);
  const at=u=>{
   const target=length*clamp(u);
@@ -57,12 +57,18 @@ export function* prepare(record){
   const wind=carry?0:reset?.73:shoot?.35:i===0?.43:.39;
   let span=carry?max(.65,paths[a.actor].length/6.25,longest/8.52):max(wind+meters/(shoot?23:a.curve?.some(v=>v[2]>1)?16.6:14.3),wind+.42,longest/8.7);
   if(shoot)span=wind+clamp(meters/22.4,.47,1.27);
+  const physical=shoot&&!goal&&!caught;
+  const route=carry?null:physical||!a.curve?[...a.samples.map(f=>f.ball),[...a.ball,a.height]]:a.curve;
+  if(physical){
+   // The turning point is part of the distance, even if the ball comes back
+   // to the shooter. A lost header cannot leave at the pace of a full strike.
+   const travel=arc(route).length;
+   span=max(span,wind+(travel+1.0)/(result==='duel'?13.5:23.5))
+  }
   const st=clock,hit=clock+wind,end=clock+span;
   const part={a,st,hit,end,paths,carry,shoot,reset,span,longest};
   if(!carry){
    // Preserve the resolved route of a deflection, miss or a lost header.
-   const physical=shoot&&!goal&&!caught;
-   const route=physical||!a.curve?[...a.samples.map(f=>f.ball),[...a.ball,a.height]]:a.curve;
    const curve=route.map(v=>[...orient(v),v[2]]);
    const src=curve[0],dest=curve.at(-1),tap=curve[8];
    const yaw=atan2(tap[0]-src[0],tap[1]-src[1]);
@@ -236,6 +242,14 @@ export function* prepare(record){
   if(p.carry)continue;
   const start=boot(actor(p.a.actor,p.hit),.615),tr=p.trap;
   const end=p.shoot?(goal?goalPoint:caught?held(actor(keeper,p.end)):[p.dest[0],max(.112,p.dest[2]),p.dest[1]]):boot(actor(tr.id,p.end),.47,tr.side);
+  if(p.shoot&&!goal&&!caught){
+   // Re-anchor once at the boot. Retain all later sampled deflections.
+   const points=p.curve.map(q=>[q[0],max(.112,q[2]),q[1]]);
+   const route=arc([start,...points.slice(1,-1),end]);
+   const bounce=result==='blocked'||result==='parried';
+   p.flight=u=>route.at(u+(bounce?.27:.12)*u*(1-u));
+   continue
+  }
   const curve=arc(p.curve);
   p.flight=u=>{
    const w=u+(p.shoot?.04:.124)*u*(1-u),q=curve.at(w),v=lerp(start,end,w);
