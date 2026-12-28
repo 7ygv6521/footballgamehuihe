@@ -2635,6 +2635,9 @@ function v46TackleAllowed(e,defender){
 
 const v46Loose=setLooseBallStage0;
 function setLooseBallStage1(point){
+ // No owner survived the contact checks. Do not award the ball again to
+ // the first name in the landing square. Both sides can now race to it.
+ if(continuousPitch)return v46Loose(point);
  if(state.event?.result.outcome!=='aerial_pending'&&!state.pendingAerial){
   const occupant=teams.flat().find(p=>v46CellEqual(playerPoint(p),point));
   if(occupant){setPossession(occupant);return;}
@@ -2654,7 +2657,7 @@ function v46UncontrolledBall(e,time){
 // A deterministic matching chooses distinct final cells at an interrupted flight.
 // Each option is the reached cell or an earlier point on that player's own path.
 function v46FreezeAtPickupStage0(e,pickup){
- const livePickup=continuousPitch&&(e.type==='pass'||e.type==='scramble');
+ const livePickup=continuousPitch;
  const players=teams.flat(),points=new Map(players.map(p=>[p,livePickup?e.type==='scramble'?samplePlayerMotion(e,p,pickup.time).point:v47GroundRoot(e,p,pickup.time):v45Movement(e,p)?.turnExecution?{...v45Movement(e,p).to}:samplePlayerMotion(e,p,pickup.time).point]));
  const visibleAtPickup=new Map(players.map(p=>[p,{...samplePlayerMotion(e,p,Math.max(0,pickup.time-.0001)).point}]));
  const chosen=new Map();
@@ -4244,7 +4247,7 @@ const v434PrepareMotion=prepareEventMotionStage13;function prepareEventMotionSta
  if(!candidates.length)return;e.v434ReactionPhase='rebound';const contest=resolveContest(candidates,point,'CLAIM',e.side,0);e.v434ReactionPhase=null;if(!contest.winner)return;
  const winner=contest.winner;
  const frozen=v46FreezeAtPickup(e,{owner:winner,point,time:e.duration,cushion:.08,settleTimes:new Map(),cause:'eight-neighbour-rebound',frozenRoots:new Map()});
- if(continuousPitch&&e.type==='pass'&&!frozen)return;
+ if(continuousPitch&&!frozen)return;
  e.motion.owner=winner;e.result.retentionMode='stay';if(e.type==='scramble'){e.result.winner=winner;e.result.outcome='won';}else if(e.type==='pass'){e.result.outcome=winner.side===e.side?'complete':'intercept';e.result.winner=winner.side===e.side?winner:null;e.result.intercepter=winner.side!==e.side?winner:null;}v422HoldKeeper(e);
 }
 
