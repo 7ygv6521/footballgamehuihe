@@ -81,13 +81,17 @@ function follow(clip){
   const delivery=corner?1-smooth((t-corner.time-.9)/.8):0;
   const cz=delivery*2.8+z+(34-z)*(.17*box+(1-.17*box)*(.13+.18*flank))+.88*far;
   const cy=.78+Math.min(2.45,Math.max(0,high-.35))*.42;
-  const ax=52.5+(cx-52.5)*(replay?.75:.57+.11*close);
-  const ay=replay?11.8+close*6:23.8-2.15*box+close*5.8+5.3*far;
-  const az=replay?76+7*close:79+9*close;
+  // The near post projects over a rising ball that is actually outside it.
+  // Give the camera a steeper sightline towards the six-yard box, even on
+  // shots that miss. Keep the original wide coverage for corners and crosses.
+  const mouth=replay?0:box*(1-smooth((Math.abs(z-34)-9)/21));
+  const ax=52.5+(cx-52.5)*(replay?.75:.57+.11*close+.198*mouth);
+  const ay=replay?11.8+close*6:23.8-2.15*box+close*5.8+5.3*far+9.35*mouth;
+  const az=replay?76+7*close:79+9*close-3.15*mouth;
   cam.position.set(ax,ay,az);
   cam.lookAt(cx,cy,cz);
   const depth=Math.hypot(cx-ax,cy-ay,cz-az);
-  const reach=replay?17.2+2*close:24.8-4.1*box+3.4*close-5.75*far;
+  const reach=replay?17.2+2*close:24.8-4.1*box+3.4*close-5.75*far-2.56*mouth;
   // Widen only when necessary (a long aerial ball or a near-side corner).
   const flat=Math.hypot(cx-ax,cz-az);
   function fit(x,y,z){
@@ -345,6 +349,9 @@ function football(){
  for(let [k,a] of [['position',pts],['normal',ns],['color',cols]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));
  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.52}));
  m.add(new T.Mesh(new T.SphereGeometry(.111,24,16),new T.MeshBasicMaterial({color:0x8e959d})));
+ // Separate the edge of the white ball from chalk and netting at broadcast distance.
+ const edge=new T.Mesh(new T.SphereGeometry(.122,24,16),new T.MeshBasicMaterial({side:T.BackSide,color:0x1c2936}));
+ m.add(edge);m.userData.edge=edge;
  m.castShadow=true;scene.add(m);return m
 }
 const ball=football();
@@ -423,6 +430,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   }
   const [bx,by,bz]=f.ball;
   ball.position.set(bx,by,bz);
+  ball.userData.edge.scale.setScalar(.9+.1*smooth((cam.position.distanceTo(ball.position)-16)/23));
   const owner=f.p[f.own];
   marker.visible=!!owner&&!!f.held&&!goal&&!replay&&!params.has('clean')&&Math.hypot(owner.x-bx,owner.z-bz)<2.4;
   feet.visible=false;
