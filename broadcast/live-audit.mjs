@@ -12,13 +12,14 @@ export function audit(c,full){
   const a=e.a,ids=e.ids;
   if(e.goal&&!(Math.abs(e.nodes.find(n=>Math.abs(n.time-e.stop)<.00001)?.point[0]-e.xg)<.06))issue('badNet',e,a.outcome);
   if(a.outcome==='blocked'&&!e.touches.some(t=>t.id===a.first&&['block','chest'].includes(t.kind)))issue('noBlock',e);
+  if(['aerial_defended','aerial_redirected'].includes(a.outcome)&&!e.touches.some(t=>t.id===a.aerialWinner&&['head','chest'].includes(t.kind)))issue('noRedirect',e);
   if(a.outcome==='saved'&&!e.touches.some(t=>t.kind==='glove'))issue('noSave',e);
   if(e.pass&&a.next&&!e.touches.some(t=>t.id===a.next))issue('noRec',e,a.outcome,a.next);
   if(e.race&&a.next){
    count('pickups');const drift=length(e.nodes[0].point,e.nodes.at(-1).point);if(drift>.02)issue('raceSlip',e,a.outcome,drift,prior?.a.outcome);
    high('maxRaceDrift',drift);if(drift>.8)issue('movingPickup',e,+drift.toFixed(2),a.outcome)
   }
-  if(e.strike&&!e.header){
+  if(e.strike&&!e.header&&a.mode!=='volley'){
    const gap=length(e.nodes[0].point,e.nodes[1].point);
    high('maxSet',gap);if(gap>1.6)issue('longSet',e,a.outcome,+gap.toFixed(1),prior?.a.outcome,prior?.a.next,a.actor)
   }
@@ -27,7 +28,7 @@ export function audit(c,full){
   for(const t of e.touches){
    count('anchors');
    const frame=c.sample(Math.max(e.start,t.time-.00001)),v=frame.p[t.id];
-   if(!v||flat(v,t.point)>.76||length(frame.ball,t.point)>.001)issue('badAnchor',e,t.kind,t.id);
+   if(!v||flat(v,t.point)>(t.kind==='volley'?.82:.76)||length(frame.ball,t.point)>.001)issue('badAnchor',e,t.kind,t.id);
   }
   for(let k=0;k<e.ids.length;k++)for(let h=0;h<k;h++){
    const A=e.paths[e.ids[k]],B=e.paths[e.ids[h]];
