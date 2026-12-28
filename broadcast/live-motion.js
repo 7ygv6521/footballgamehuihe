@@ -83,7 +83,7 @@ function routes(data){
 // locations. Keep the ball stationary when the previous action left it loose.
 // Retain actor identity, winner, call, team and score from the engine.
 function essential(c,n){
- return n===c.a.next||n===c.block||n===c.save||n===c.a.aerialWinner||n===c.carrier&&!c.pass
+ return n===c.a.next||n===c.block||n===c.save||n===c.a.aerialWinner||n===c.carrier&&!c.plant
 }
 function anchorRuns(c,prev){
  const a=c.a,n=a.next,id=c.carrier;
