@@ -221,7 +221,7 @@ export function readShape(e,teams,point,memory={}){
 
 // Intersect the runner's line with a moving body over the same seconds.
 // Before its first stride and after its last it is a stationary obstacle.
-function availableLength(p,from,dx,dy,speed,start,travel){
+export function availableLength(p,from,dx,dy,speed,start,travel){
  const margin=.81;
  const end=p.dest||p;
  if(Math.min(p.x,end.x)>from.x+travel+margin||Math.max(p.x,end.x)<from.x-travel-margin||
