@@ -2,11 +2,12 @@
 
 [整场观看](https://7ygv6521.github.io/footballgamehuihe/arena-live/) · [16 段多角度精选](https://7ygv6521.github.io/footballgamehuihe/arena-continuous/) · [旧版对照](https://7ygv6521.github.io/footballgamehuihe/arena-3d-matchday/) · [原始统计](./continuous-results.json)
 
-## 先看这三段
+## 先看这四段
 
 | 入口 | 推荐观察 |
 | --- | --- |
 | [第 1 场，约 3 分 26 秒](https://7ygv6521.github.io/footballgamehuihe/arena-live/?t=206) | 看红方 5 号射门被封堵、重新取得球权，随后红方 11 号破门。 |
+| [第 2 场，约 3 分 33 秒](https://7ygv6521.github.io/footballgamehuihe/arena-live/?match=2&t=213) | 红方 11 号的射门被挡，随后白方 4 号拿到球。 |
 | [第 3 场，约 4 分 51 秒](https://7ygv6521.github.io/footballgamehuihe/arena-live/?match=3&t=291) | 白方 7 号打门被挡，双方争第二点，红方 2 号拿到。看球有没有在追兵赶到前自行滑走。 |
 | [第 4 场，约 42 秒](https://7ygv6521.github.io/footballgamehuihe/arena-live/?match=4&t=42) | 白方 10 号凌空打门，门将把球扑出。检查抬脚、离脚、飞行和扑救时序。 |
 
@@ -84,6 +85,19 @@
 | [control](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52267495996) | 16 | 额外对照，关闭连续模式后重跑旧引擎。 |
 | [reference](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52267773722) | 16 | 额外对照，区分第一次落地和追到球的时刻。 |
 | [origin12](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52268512974) | 16 | 最终旧版基线，按确切触球时间复测。 |
+
+## 发布核对
+
+[公网 Chrome 记录](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52269972177) 检查了四份整场数据、入口及打包文件。慢放与正常播放在同一时刻的球位、球员位置、朝向、步态、比赛时间与比分相同，退出后恢复暂停位置。检查覆盖了 1920 × 1080 画面、横竖屏控制条、跳转、快进、暂停、逐帧、自动回放及终场。精选页另外通过 16 段切换、四机位、声音初始关闭及手动开启检查。
+
+| 场次 | 种子 | 比分 | 事件 | 分享位置处的比赛时钟 | 动作 |
+| --- | ---: | --- | ---: | --- | --- |
+| 1 | 205 | 1–1 | 294 | 36:20 | 封堵 |
+| 2 | 101 | 1–3 | 252 | 38:08 | 封堵 |
+| 3 | 108 | 1–1 | 259 | 53:56 | 封堵 |
+| 4 | 106 | 3–2 | 265 | 08:08 | 凌空射门 |
+
+[发布目录](https://github.com/7ygv6521/footballgamehuihe/commit/759eaee2af15c81f3bdf194abc34d34dd6c20c02) 只新增两个预览路径。其后单独修正了精选页“看全场”的中文显示，[字体复测](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52270737549) 使用 Chrome 读取三个字实际选用的字体。
 
 ## 复现
 
