@@ -163,7 +163,7 @@ function team(s,pick){
   const ct=s.world.contracts[id];
   const ctBadge=ct?.leaveAtEnd?'<span class="contract-badge leave">季末离队</span>':ct?.until<=s.season?'<span class="contract-badge exp">合同年</span>':'';
   const focusBadge=focusMap[id]?'<span class="contract-badge focus">培养</span>':'';
-  const roleLabel=s.life?.people?.[id]?.out?'请假':banCount?'停 '+banCount:activeStarters.includes(id)?'首发':'替补';
+  const roleLabel=s.life?.people?.[id]?.out?(/轮休/.test(s.life?.outReason?.[id]||'')?'轮休':'请假'):banCount?'停 '+banCount:activeStarters.includes(id)?'首发':'替补';
   const xp=playerXp(a),usedB=seasonBreaksUsed(s,a),maxB=maxSeasonBreaks(s,a,s.club);
   const xpCell=usedB>=maxB?'<span class="xp-cell capped">已满 '+usedB+'/'+maxB+'</span>':'<span class="xp-cell'+(xp>=80?' hot':'')+'">'+xp+'%'+(usedB?' · 已'+usedB:'')+'</span>';
   return row([n,btn('player/'+id,esc(a.name),'link')+focusBadge+ctBadge,esc(a.primaryPos),age(a,s.season),Math.round(availableEnergyById(s,w,id))+'%',xpCell,roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);

@@ -12,7 +12,7 @@ import {marketOpen,preview} from '../../src/game/competition/deals.js';
 import {setFocusTraining,years,rating} from '../../src/game/competition/talent.js';
 import {
  maxSeasonBreaks,seasonBreaksUsed,playerXp,previewLiveCohesion,
- cohesionToFamiliarity,toggleShortlist,MAX_SHORTLIST,defaultOutForTarget,
+ cohesionToFamiliarity,toggleShortlist,MAX_SHORTLIST,defaultOutForTarget,computeLifecycle,
 } from '../../src/game/competition/progression.js';
 import {createGame} from '../../src/game/runtime.js';
 
@@ -71,11 +71,11 @@ function makeHeadlessGame(){
  drainDialogs(s);
  const t=s.world.clubs[0];
  const outfield=t.shirts.map(id=>s.world.people[id]).filter(p=>!isKeeper(p));
- const youth=outfield.find(p=>years(s,p)<=21)||outfield[0];
- const regular=outfield.find(p=>p.id!==youth.id&&years(s,p)>=24&&years(s,p)<=28);
+ const youth=outfield.find(p=>years(s,p)<=computeLifecycle(p).growthEnd)||outfield[0];
+ const regular=outfield.find(p=>p.id!==youth.id&&years(s,p)>computeLifecycle(p).growthEnd&&years(s,p)<=29);
  assert(youth&&regular,'need youth and regular test players');
- // Guarantee youth is <=21 (or focus train) and regular >=22 not focused
- if(years(s,youth)>21)assert.equal(setFocusTraining(s,youth.id).ok,true);
+ // Guarantee youth is in growth phase (or focus train) and regular is post-growth not focused
+ if(years(s,youth)>computeLifecycle(youth).growthEnd)assert.equal(setFocusTraining(s,youth.id).ok,true);
  assert.equal(maxSeasonBreaks(s,youth,0),2,'youth/focused allows 2 breakthroughs');
  assert.equal(maxSeasonBreaks(s,regular,0),1,'regular non-focused allows 1 breakthrough');
 

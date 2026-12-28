@@ -147,7 +147,7 @@ export function plans(s) {
   }
   for (const [uid, fid] of Object.entries(L.outForMatch || {})) {
     if (!f || fid !== f.id) continue;
-    out.push({ id: 0, tag: '人员安排', a: uid, n: shirtOf(s, s.club, uid) || 0, name: nameOf(uid), final: false, out: true, message: '婚礼请假，缺席本场', starter: false, held: true, left: 0 });
+    out.push({ id: 0, tag: '人员安排', a: uid, n: shirtOf(s, s.club, uid) || 0, name: nameOf(uid), final: false, out: true, message: L.outReason?.[uid] || '婚礼请假，缺席本场', starter: false, held: true, left: 0 });
   }
   return out;
 }

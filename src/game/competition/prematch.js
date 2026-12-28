@@ -85,7 +85,7 @@ function contextBadgesHtml(s,uid,w,covers){
  const out=[];
  const banned=w?banById(s,w.kind,uid):0;
  const onLeave=Boolean(s.life?.people?.[uid]?.out);
- if(onLeave)out.push('<span class="ctx-b bad">请假</span>');
+ if(onLeave)out.push('<span class="ctx-b '+( /轮休/.test(s.life?.outReason?.[uid]||'')?'rest">轮休':'bad">请假')+'</span>');
  else if(banned)out.push('<span class="ctx-b bad">停'+banned+'</span>');
  if(covers.includes(uid))out.push('<span class="ctx-b youth">青调</span>');
  if(ctx.promise==='benched_final')out.push('<span class="ctx-b urgent">末限!</span>');

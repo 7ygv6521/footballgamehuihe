@@ -5,7 +5,7 @@ import {remember} from './honours.js';
 import {onPlayerSigned} from './life-game.js';
 import {ensureJianghuWorld,evolveJianghuCareers,transitionRetiringPlayer,pruneJianghuFigures} from './legends.js';
 import {pushBuzz} from './jianghu.js';
-import {pruneShortlist} from './progression.js';
+import {pruneShortlist,calcOffseasonDecline} from './progression.js';
 const YOUTH_GROUPS=[0,1,2,2,3];
 export function populateYouth(s){
  const w=s.world;
@@ -48,13 +48,14 @@ export function beginCareer(s,previous){
    const out=a.leaveAtEnd===true||retiring(s,p)||a.until<s.season&&rng()>stay(s,p,c).chance;
    if(out){missing.push({out:p.id,keeper:isKeeper(p),num:shirtOf(s,c,p.id)});continue}
    if(a.until<s.season){a.until=s.season+1;a.wageK=fairWage(s,p);memory(s,p.id,'与'+t.name+'续约两年')}
-   if(years(s,p)>=31&&rng()<(years(s,p)>=33?.75:.55)){
-    const j=[0,1,2,8].filter(k=>p.attributes[k]>1)[0];
-    if(j!=null){p.attributes[j]--;memory(s,p.id,'岁月留下痕迹，'+skills[j]+'降到 '+p.attributes[j])}
-    if(years(s,p)>=34&&rng()<.45){
-     const j2=[0,1,2,8].filter(k=>k!==j&&p.attributes[k]>1)[0];
-     if(j2!=null){p.attributes[j2]--;memory(s,p.id,'岁月留下痕迹，'+skills[j2]+'降到 '+p.attributes[j2])}
-    }
+   if(p.lc){
+    if(p.lc.shieldYear!=null&&p.lc.shieldYear<s.season)delete p.lc.shieldYear;
+    if(p.lc.halfShieldYear!=null&&p.lc.halfShieldYear<s.season)delete p.lc.halfShieldYear;
+    if(p.lc.riskYear!=null&&p.lc.riskYear<s.season)delete p.lc.riskYear;
+   }
+   for(const j of calcOffseasonDecline(s,p,c,rng)){
+    p.attributes[j]--;
+    memory(s,p.id,'岁月留下痕迹，'+skills[j]+'降到 '+p.attributes[j]);
    }
   }
   if(!previous)for(const [i,j] of [[8,9],[1,2],[6,10],[5,8]])link(s,team[i].id,team[j].id,16+hash(team[i].id)%8,'曾一起踢过关键比赛');

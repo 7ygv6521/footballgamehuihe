@@ -13,7 +13,7 @@ import {TRAIT_META,STAFF_TITLES,fameTitle,fmtPrestige,honourBadges,honourText,or
 import {styles,levels} from '../coach/policy.js';
 import {events,fmt} from './honours.js';
 import {matchDiagnosis} from './reports.js';
-import {playerXp,seasonBreaksUsed,maxSeasonBreaks,canShortlist,MAX_SHORTLIST,cohesionMeta} from './progression.js';
+import {playerXp,seasonBreaksUsed,maxSeasonBreaks,isInGrowthPhase,canShortlist,MAX_SHORTLIST,cohesionMeta} from './progression.js';
 import {esc,money,mark,opts,select,btn,card,grid,row} from './club-dialog.js';
 import {loadGamePortraits,getGamePortrait} from '../presentation/portrait-catalog.js';
 
@@ -115,9 +115,11 @@ export function xpBarHtml(s,p,clubId){
  const usedB=seasonBreaksUsed(s,p);
  const capped=usedB>=maxB;
  const hot=!capped&&xp>=80;
- const capNote=maxB===2?'≤21岁新秀 / ★重点培养 上限 2 次':'常规球员单季上限 1 次';
+ const focused=clubId===s.club&&Boolean(s.focusTraining?.[p.id]);
+ const capNote=focused?'★重点培养 · 本季上限 2 次':isInGrowthPhase(s,p)?'成长期 · 本季上限 2 次':'常规上限 1 次';
+ const lcTag=p.lc?.tag?'<span class="lc-tag">'+esc(p.lc.tag)+'</span>':'';
  const label=capped?'本季突破额度已满（'+usedB+'/'+maxB+'），下季继续冲刺':'实战成长突破进度 <b>'+xp+'%</b>'+(hot?' · 临近突破！':'');
- return '<div class="xp-box"><div class="xp-head"><span>'+label+'</span><small>本季突破 '+usedB+' / '+maxB+' 次（'+capNote+'）</small></div>'+
+ return '<div class="xp-box"><div class="xp-head"><span>'+label+lcTag+'</span><small>本季突破 '+usedB+' / '+maxB+' 次（'+capNote+'）</small></div>'+
   '<div class="xp-track"><div class="xp-fill'+(capped?' capped':hot?' hot':'')+'" style="width:'+(capped?100:xp)+'%"></div></div></div>';
 }
 const prefsBlock=p=>p?.preferences?'<details><summary>个人偏好（8 项）</summary>'+Object.entries(p.preferences).map(([,val],i)=>'<p>'+PREF_LABELS[i]+'　'+(val>0?'+':'')+val+'</p>').join('')+'</details>':'';

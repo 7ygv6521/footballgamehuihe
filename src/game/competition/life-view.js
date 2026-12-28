@@ -9,6 +9,8 @@ const nameOf = (L, id, fallback) => esc(fallback || L?.people?.[id]?.name || id 
 
 function accentOf(e, isStage = false) {
   if (isStage || !e?.choices?.length) return 'lime';
+  if (e.arc === 'lifecycle:growth') return 'lime';
+  if (e.arc === 'lifecycle:early_decline' || e.arc === 'lifecycle:aged_twilight') return 'gold';
   if (e.k === '兑现' || /冲突|风波|摩擦|摊牌/.test(e.role || '') || /broken|clash/.test(e.arc || '')) return 'coral';
   if (e.k === '续约' || e.kind === 'jianghu' || /合同|董事|请假|婚/.test(e.role || '')) return 'gold';
   return 'lime';

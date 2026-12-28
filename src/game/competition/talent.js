@@ -1,6 +1,6 @@
 import {age,seeded,member,keep,isKeeper,defaultPlayerSkills,freeShirtNumber} from './world.js';
 import {clubPlayer} from './roster.js';
-import {applyDeterministicBreakthrough} from './progression.js';
+import {applyDeterministicBreakthrough,computeLifecycle} from './progression.js';
 export const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export const grades=['门将','后卫','中场','前锋'];
 export const skills=['跑动','带球','体能','传球','停球','盘带','射门','抢断','身体','精神','头球','守门'];
@@ -37,7 +37,7 @@ export const bond=(s,a,b)=>s.world.bonds[pair(a,b)]??50;
 export const friends=(s,id,c=s.club)=>roster(s,c).filter(p=>p.id!==id&&bond(s,id,p.id)>=65);
 export const ambition=p=>['看重收入','偏向收入','兼顾两者','偏向争冠','渴望争冠'][p.aim];
 export const talentNames={11:'门线反应',7:'抢断好手',3:'精准输送',6:'冷静终结',10:'制空专家',5:'盘带能手',4:'停球专家',8:'对抗高手'};
-export const retireAge=p=>34+(hash(p.id)%4)+(group(p)===0?2:0);
+export const retireAge=p=>computeLifecycle(p).retireAt;
 export const retiring=(s,p)=>years(s,p)>=retireAge(p);
 export const price=(s,p)=>clamp(Math.round(((rating(p)-30)**2*2.3+95*Math.max(0,26-years(s,p))-150*Math.max(0,years(s,p)-28))/10)*10,450,12000);
 export const fairWage=(s,p)=>clamp(Math.round(49+(rating(p)-53)*2.1+4*(2-p.aim)-Math.max(0,years(s,p)-29)*2),25,150);
@@ -60,6 +60,7 @@ export function initPlayer(s,p,c,i){
  p.aim??=seed%5;p.life??=[];
  p.special??=hash('star'+seed)%9===0?signature(p):null;
  p.xp??=(c!=null&&s.season===1)?(hash('xp/'+p.id+'/'+s.world.seed)%35):0;
+ p.lcSeed??=hash('lc/'+p.id+'/'+s.world.seed)%1000;
  contract.since??=c==null?s.season:s.season-Math.min(Math.max(0,years(s,p)-18),seed%7);
  contract.until??=s.season+seed%3;
 }

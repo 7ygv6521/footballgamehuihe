@@ -76,6 +76,14 @@ export function validateDirector(s){
    assert(p.special==null||[3,4,5,6,7,8,10,11].includes(p.special),'技能');
    assert(p.xp==null||int(p.xp,0,99),'成长进度');
    assert(p.breakCount==null||int(p.breakCount,0,3),'突破次数');
+   assert(p.lcSeed==null||int(p.lcSeed,0,999),'周期种子');
+   if(p.lc!=null){
+    assert(typeof p.lc==='object'&&!Array.isArray(p.lc),'周期状态');
+    for(const k of ['gBonus','dBonus','rBonus'])assert(p.lc[k]==null||int(p.lc[k],-3,3),'周期修正');
+    for(const k of ['gEv','dEv','aEv'])assert(p.lc[k]==null||int(p.lc[k],0,1),'周期事件');
+    for(const k of ['shieldYear','halfShieldYear','riskYear'])assert(p.lc[k]==null||int(p.lc[k],1,999),'周期年份');
+    assert(p.lc.tag==null||(typeof p.lc.tag==='string'&&p.lc.tag.length<=24&&!/[<>]/.test(p.lc.tag)),'周期标签');
+   }
   }
   for(const t of w.clubs){
    assert(t.cohesion==null||int(t.cohesion,0,100),'球队磨合');

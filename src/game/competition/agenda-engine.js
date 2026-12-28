@@ -5,6 +5,7 @@ import {seeded} from './world.js';
 import {SHORT_BANK,trySpecialLifeEvent} from './agenda-shorts.js';
 import {ensureJianghu,recordRep,pushBuzz,isFormerPlayer} from './jianghu.js';
 import {remember} from './honours.js';
+import {computeLifecycle,agedResistChance,grantEventXp,playerXp} from './progression.js';
 
 const POS_NAME = ['门将', '后卫', '中场', '前锋'];
 const BOARD_NAMES = ['高文祥','吴云杉','金敬之','童卓寒','薛靳','艾南','安正岩','林凡江','丁可一','温少云'];
@@ -100,6 +101,9 @@ export function createAgendaLife() {
     lastDecisionDay: -10,
     lastShortDay: -10,
     outForMatch: {},
+    outReason: {},
+    lifecycleCountYear: 0,
+    lastLifecycleDay: -30,
     pendingBets: [],
     currentElig: {},
   };
@@ -161,11 +165,14 @@ export function startSeasonLife(L, s) {
   L.seasonDecisions = 0;
   L.seasonShorts = 0;
   L.jianghuCountYear = 0;
+  L.lifecycleCountYear = 0;
+  L.lastLifecycleDay = -30;
   L.lastEventDay = -10;
   L.lastDecisionDay = -10;
   L.lastShortDay = -10;
   L.usedTopicsYear = {};
   L.outForMatch = {};
+  L.outReason = {};
   L.pendingBets = [];
   L.pendingFocus = [];
   L.agendas = [];
@@ -278,6 +285,7 @@ export function onClubDepartedPlayer(L, s, uid) {
   }
   if (L.outForMatch && L.outForMatch[uid]) {
     delete L.outForMatch[uid];
+    if (L.outReason) delete L.outReason[uid];
     touched = true;
   }
   if (L.people[uid]?.out) {
@@ -322,6 +330,7 @@ export function endSeasonLife(L, s) {
     if (L.people[id]) delete L.people[id].out;
   }
   L.outForMatch = {};
+  L.outReason = {};
   L.pendingBets = [];
   L.pendingFocus = [];
 }
@@ -374,6 +383,7 @@ export function onAfterMatch(L, s, w, f, rows) {
     const elig = L.currentElig?.[id] ?? true;
     if (L.outForMatch[id] === f.id) {
       delete L.outForMatch[id];
+      if (L.outReason) delete L.outReason[id];
       if (L.people[id]) delete L.people[id].out;
     }
     if (row) {
@@ -1401,6 +1411,154 @@ export function applyChoice(L, s, e, idx) {
       recordRep(s, { kind: 1 });
       return `你只笑说踢球讲究堂堂正正，这份风度让${x}心里更加服气。`;
     }
+    case 'lifecycle:growth': {
+      const p = s.world.people[a];
+      const c = s.club;
+      if (!p) return '决定已记录在执教手记。';
+      p.lc ??= {};
+      p.lc.gEv = 1;
+      if (code === 'push_growth') {
+        const res = grantEventXp(s, p, c, 35, '成长期加练突破');
+        shiftEnergy(s, a, -6);
+        const ext = R() < 0.35 && (p.lc.gBonus || 0) < 2;
+        if (ext) {
+          p.lc.gBonus = clamp((p.lc.gBonus || 0) + 1, -2, 2);
+          p.lc.tag = '成长期冲刺';
+        } else {
+          p.lc.tag = '稳步成长期';
+        }
+        shiftRel(L, s, e, a, staff.coach, 1);
+        addMech(e, res.broke ? `突破！${res.detail}` : res.capped ? '本季突破额度已满' : `${x} 成长进度 +35%`, 'good');
+        addMech(e, `${x} 体能 −6%`, 'bad');
+        if (ext) addMech(e, '成长期潜力延长', 'good');
+        memory(s, a, ext ? '成长期加练奏效，状态上升势头得以延续' : '成长期主动加练，实战感觉明显提升');
+        return `${x}二话不说加练了一个月折返与对抗，体能略显吃紧但脚下越来越有数。${res.broke ? `当场完成突破：${res.detail}！` : ''}${ext ? `${docName}反馈他的身体恢复弹性超出预期，这股上升势头还能再多走一阵。` : ''}`;
+      }
+      if (code === 'polish_iq') {
+        const pool = (group(p) === 0 ? [11, 9, 3] : [3, 4, 9]).filter(i => p.attributes[i] < 9);
+        const didAttr = pool.length && R() < 0.50;
+        if (didAttr) {
+          const k = pool.slice().sort((u, v) => p.attributes[u] - p.attributes[v])[0];
+          p.attributes[k]++;
+          p.lc.tag = '球商打磨中';
+          memory(s, a, '专项打磨战术理解，' + skills[k] + '提升到 ' + p.attributes[k]);
+          addMech(e, `${skills[k]} +1（当前 ${p.attributes[k]}）`, 'good');
+        } else {
+          const res = grantEventXp(s, p, c, 25, '战术理解提升');
+          p.lc.tag = '球商打磨中';
+          addMech(e, res.broke ? `突破！${res.detail}` : res.capped ? '本季突破额度已满' : `${x} 成长进度 +25%`, 'good');
+        }
+        recordRep(s, { trust: 1 });
+        addMech(e, '口碑·守信 +1', 'good');
+        return `你没催他盲目冲量，而是带着${x}反复抠选位与出球时机。他踢得愈发冷静，教练组风评也跟着更稳。`;
+      }
+      const res = grantEventXp(s, p, c, 18, '夯实基础稳步成长');
+      p.lc.tag = '稳步成长期';
+      shiftRel(L, s, e, a, staff.coach, 1);
+      addMech(e, res.broke ? `突破！${res.detail}` : res.capped ? '本季突破额度已满' : `${x} 成长进度 +18%`, 'good');
+      return `${x}放平心态按节奏打基础，${res.broke ? `顺势水到渠成突破：${res.detail}。` : '笑容明显轻松不少，和教练组也更默契了。'}`;
+    }
+    case 'lifecycle:early_decline': {
+      const p = s.world.people[a];
+      const c = s.club;
+      if (!p) return '决定已记录在执教手记。';
+      p.lc ??= {};
+      p.lc.dEv = 1;
+      if (code === 'medical_shield') {
+        const nextGame = s.weeks.flatMap(w => w.games).find(g => g.id === pl.fixtureId && !g.result)
+          || s.weeks.flatMap(w => w.games).find(g => g.away !== null && !g.result && [g.home, g.away].includes(c));
+        if (nextGame) {
+          L.outForMatch[a] = nextGame.id;
+          (L.outReason ??= {})[a] = '科学减负轮休，缺席本场';
+          (L.people[a] ??= { name: x }).out = nextGame.id;
+          addMech(e, `${x} 科学轮休缺席本场`, 'neutral');
+        }
+        p.lc.shieldYear = s.season + 1;
+        p.lc.tag = '减负保护中';
+        shiftRel(L, s, e, staff.doctor, staff.coach, 1);
+        addMech(e, '下季身体下滑得到保护', 'good');
+        memory(s, a, '教练与队医及时启动减负保护方案，身体负担得以缓解');
+        return `你拍板听从${docName}的预警，给${x}安排科学轮休与恢复计划。他起初还有点不甘心，但听完监测数据后也默默点头认可了你的远见。`;
+      }
+      if (code === 'retool_brain') {
+        const dropIdx = p.attributes[0] > 2 ? 0 : (p.attributes[2] > 2 ? 2 : -1);
+        if (dropIdx >= 0) p.attributes[dropIdx]--;
+        const upPool = (group(p) === 0 ? [11, 9, 3] : [3, 4, 9]).filter(i => p.attributes[i] < 10);
+        let upLabel = '';
+        if (upPool.length) {
+          const upIdx = upPool.slice().sort((u, v) => p.attributes[u] - p.attributes[v])[0];
+          p.attributes[upIdx]++;
+          upLabel = `${skills[upIdx]} +1`;
+        }
+        p.lc.dBonus = clamp((p.lc.dBonus || 0) + 1, -2, 2);
+        p.lc.tag = '转型靠脑踢';
+        if (dropIdx >= 0) addMech(e, `${skills[dropIdx]} −1`, 'bad');
+        if (upLabel) addMech(e, upLabel, 'good');
+        addMech(e, '球风转型，延缓下滑', 'good');
+        memory(s, a, '主动转型调整球风，以经验与技术弥补跑动消耗');
+        return `你和${x}摊开录像聊了整整半小时，干脆让他收起无谓折返，把精力全放在选位和一脚出球上。老本行慢慢翻出新花样。`;
+      }
+      shiftSquadEnergy(s, 3);
+      shiftRel(L, s, e, a, staff.coach, 1);
+      p.lc.riskYear = s.season + 1;
+      p.lc.tag = '带负荷硬拼';
+      addMech(e, '全队斗志/体能 +3%', 'good');
+      addMech(e, '下季身体下滑风险上升', 'bad');
+      memory(s, a, '在体能预警期选择带负荷硬拼以稳住主力位置');
+      return `${x}感激你依然百分百信任他的主力位置，更衣室士气也跟着一震。不过${docName}还是在备忘录里悄悄划了一道红线——下季休赛期恐怕得还这笔账。`;
+    }
+    case 'lifecycle:aged_twilight': {
+      const p = s.world.people[a];
+      const c = s.club;
+      if (!p) return '决定已记录在执教手记。';
+      p.lc ??= {};
+      p.lc.aEv = 1;
+      if (code === 'fight_time') {
+        const lc = computeLifecycle(p);
+        const docLvl = s.world.clubs[c].staff?.[3]?.level || 3;
+        const chance = agedResistChance(years(s, p), lc.declineStart, docLvl);
+        if (R() < chance) {
+          p.lc.halfShieldYear = s.season + 1;
+          p.lc.tag = '逆龄保状态';
+          shiftRel(L, s, e, a, staff.coach, 1);
+          addMech(e, '成功延缓下季下滑', 'good');
+          memory(s, a, '暮年自律苦练逆势顶住身体滑坡，再保一年巅峰余晖');
+          return `谁也没想到这名老将靠着近乎苛刻的作息与加练真顶住了岁月侵蚀！${docName}看着体测报告连连感叹：“这自律简直像年轻人。”`;
+        }
+        p.lc.riskYear = s.season + 1;
+        p.lc.tag = '逆龄拼搏期';
+        addMech(e, '岁月难挡，下季下滑压力增加', 'bad');
+        memory(s, a, '暮年强行冲刺但身体负荷加重，恢复愈发吃力');
+        return `${x}咬着牙加完每堂课，眼神依旧倔强，但赛后冰敷袋越来越厚。${docName}私下叹气：“他尽力了，只是时间终究不饶人。”`;
+      }
+      if (code === 'mentor_youth') {
+        const ids = s.world.clubs[c].shirts || [];
+        const kidId = (pl.kidId && ids.includes(pl.kidId) && pl.kidId !== a)
+          ? pl.kidId
+          : ids.filter(id => id !== a && s.world.people[id]).sort((u, v) => years(s, s.world.people[u]) - years(s, s.world.people[v]))[0];
+        if (kidId) {
+          const kid = s.world.people[kidId];
+          const res = grantEventXp(s, kid, c, 35, `老将${x}亲授经验`);
+          shiftRel(L, s, e, a, kidId, 1);
+          addMech(e, res.broke ? `${kid.name} 突破：${res.detail}` : res.capped ? `${kid.name} 本季突破已满` : `${kid.name} 成长进度 +35%`, 'good');
+          memory(s, a, '在生涯暮年倾囊相授提携队内新秀' + kid.name);
+        }
+        p.lc.tag = '更衣室导师';
+        recordRep(s, { kind: 1 });
+        addMech(e, '口碑·宽厚 +1', 'good');
+        return `${x}笑着把自己的护腿板和多年笔记塞给队里的年轻人，赛前演练一遍遍拆解细节。更衣室里大家都服他这份格局。`;
+      }
+      if (p.attributes[9] < 10) {
+        p.attributes[9]++;
+        addMech(e, `精神 +1（当前 ${p.attributes[9]}）`, 'good');
+      }
+      p.lc.rBonus = clamp((p.lc.rBonus || 0) + 1, -1, 2);
+      p.lc.tag = '从容老将期';
+      shiftRel(L, s, e, a, staff.coach, 1);
+      addMech(e, '轮换节奏更从容，续航增强', 'good');
+      memory(s, a, '放平心态接受轮换节奏，在更衣室愈发定海神针');
+      return `${x}端起茶杯笑着说：“年轻时想踢满每一分钟，现在懂了怎么把每一分钟踢在刀刃上。”有他在替补席坐镇，全队心里都踏实。`;
+    }
     default: {
       // Special life events from agenda-shorts.js carry declarative resolution via inline replay
       const fn = SPECIAL_RESOLVERS[e.arc];
@@ -2402,6 +2560,10 @@ function tryOpenDecisionEvent(L, s, day, staff) {
   const jh = tryOpenJianghuEvent(L, s, day, staff);
   if (jh) return jh;
 
+  // 4.8. INDIVIDUAL LIFECYCLE TURNING POINTS (independent RNG RL, capped at 2/season)
+  const lcEv = tryOpenLifecycleEvent(L, s, day, staff);
+  if (lcEv) return lcEv;
+
   // 5. 16 UNIQUE ABSURD / WARM LIFE EVENTS
   const special = trySpecialLifeEvent(L, s, day, staff, R, {
     ids, pName, playerTraits, rel5, shiftRel, addLedger,
@@ -2410,6 +2572,118 @@ function tryOpenDecisionEvent(L, s, day, staff) {
   });
   if (special) return special;
 
+  return null;
+}
+
+export function tryOpenLifecycleEvent(L, s, day, staff, force = false) {
+  const RL = rng(s.world.seed, 'lifecycle', s.season, day);
+  if (!force) {
+    if ((L.lifecycleCountYear || 0) >= 2 || day < 18 || day > 104 || day - (L.lastLifecycleDay ?? -30) < 16 || RL() > 0.42) {
+      return null;
+    }
+  }
+  const c = s.club;
+  const ids = (s.world.clubs[c]?.shirts || []).filter(id => s.world.people[id]?.job === 'player');
+  const docName = pName(s, staff.doctor);
+  const nextWeek = s.weeks.find(w => matchDay(w) >= day && matchDay(w) <= day + 4 && w.games.some(g => g.away !== null && !g.result && [g.home, g.away].includes(c)));
+  const nextGame = nextWeek?.games.find(g => g.away !== null && !g.result && [g.home, g.away].includes(c));
+
+  // Prefer decline/aged check when eligible and not yet triggered this season
+  if (!L.usedTopicsYear['lc:decline']) {
+    const agedCands = ids.filter(id => {
+      const p = s.world.people[id];
+      const lc = computeLifecycle(p);
+      return !p.lc?.aEv && !retiring(s, p) && years(s, p) >= lc.declineStart + 2;
+    }).sort((u, v) => years(s, s.world.people[v]) - years(s, s.world.people[u]));
+    const earlyCands = ids.filter(id => {
+      const p = s.world.people[id];
+      const lc = computeLifecycle(p);
+      const age = years(s, p);
+      return !p.lc?.dEv && !retiring(s, p) && age >= lc.declineStart && age <= lc.declineStart + 1;
+    }).sort((u, v) => rating(s.world.people[v]) - rating(s.world.people[u]));
+
+    const pickAged = agedCands.length && (!earlyCands.length || RL() < 0.52);
+    if (pickAged) {
+      const a = agedCands[0], p = s.world.people[a], x = pName(s, a);
+      const lc = computeLifecycle(p);
+      const docLvl = s.world.clubs[c].staff?.[3]?.level || 3;
+      const odds = Math.round(agedResistChance(years(s, p), lc.declineStart, docLvl) * 100);
+      const kidId = ids.filter(id => id !== a).sort((u, v) => years(s, s.world.people[u]) - years(s, s.world.people[v]))[0] || '';
+      const kidName = kidId ? pName(s, kidId) : '队里新秀';
+      L.usedTopicsYear['lc:decline'] = true;
+      L.lifecycleCountYear = (L.lifecycleCountYear || 0) + 1;
+      L.lastLifecycleDay = day;
+      return emitEvent(L, s, {
+        day, kind: 'lifecycle', k: '生涯', arc: 'lifecycle:aged_twilight',
+        title: `${x}的暮年抉择`, a, b: staff.doctor, role: '生涯转折',
+        payload: { kidId, fixtureId: nextGame?.id || null },
+        actors: [a, staff.doctor, ...(kidId ? [kidId] : [])],
+        lines: [
+          `队医${docName}关上门递来一份体测简报：老将${x}最近的恢复曲线明显拉长，拼满高强度赛程越来越吃力。`,
+          `${x}：“教练，我自己身体有数。您说，接下来这段路我该怎么踢？”`,
+        ],
+        choices: [
+          { code: 'fight_time', text: `支持他咬牙再拼一季峰值（约 ${odds}% 奏效，失手则下季负担加重）` },
+          { code: 'mentor_youth', text: `请他转型传帮带提携${kidName}（${kidName} 成长 +35%，口碑·宽厚 +1）` },
+          { code: 'gentle_twilight', text: '安排从容轮换节奏（精神 +1，续航增强）' },
+        ],
+      });
+    }
+    if (earlyCands.length) {
+      const a = earlyCands[0], x = pName(s, a);
+      L.usedTopicsYear['lc:decline'] = true;
+      L.lifecycleCountYear = (L.lifecycleCountYear || 0) + 1;
+      L.lastLifecycleDay = day;
+      return emitEvent(L, s, {
+        day, kind: 'lifecycle', k: '生涯', arc: 'lifecycle:early_decline',
+        title: `${x}的体能拐点预警`, a, b: staff.doctor, role: '生涯转折',
+        payload: { fixtureId: nextGame?.id || null },
+        actors: [a, staff.doctor],
+        lines: [
+          `连续几轮下来，队医${docName}发现${x}的冲刺与赛后恢复指标开始轻微回落——这往往是老将迈向新阶段的信号。`,
+          `${x}：“教练，我感觉最后二十分钟腿比前年沉一点，但经验还在。您打算怎么调整我？”`,
+        ],
+        choices: [
+          { code: 'medical_shield', text: `采纳${docName}建议科学轮休减负（本场轮休，下季下滑受保护）` },
+          { code: 'retool_brain', text: '趁早转型靠脑子踢球（跑动 −1，技术/精神 +1，延缓下坡）' },
+          { code: 'push_full', text: '顶着硬上保主力位置（全队斗志 +3%，下季下滑风险上升）' },
+        ],
+      });
+    }
+  }
+
+  // Growth turning point (once per player, max 1/season)
+  if (!L.usedTopicsYear['lc:growth'] && (force || day >= 24 || ids.some(id => (L.stats?.[id]?.played || 0) >= 1))) {
+    const gCands = ids.filter(id => {
+      const p = s.world.people[id];
+      return !p.lc?.gEv && !retiring(s, p) && years(s, p) <= computeLifecycle(p).growthEnd;
+    }).sort((u, v) => {
+      const fu = s.focusTraining?.[u] ? 1 : 0, fv = s.focusTraining?.[v] ? 1 : 0;
+      if (fu !== fv) return fv - fu;
+      return playerXp(s.world.people[v]) - playerXp(s.world.people[u]) || years(s, s.world.people[u]) - years(s, s.world.people[v]);
+    });
+    if (gCands.length) {
+      const a = gCands[0], x = pName(s, a);
+      L.usedTopicsYear['lc:growth'] = true;
+      L.lifecycleCountYear = (L.lifecycleCountYear || 0) + 1;
+      L.lastLifecycleDay = day;
+      return emitEvent(L, s, {
+        day, kind: 'lifecycle', k: '生涯', arc: 'lifecycle:growth',
+        title: `${x}迎来成长冲刺窗`, a, b: staff.doctor, role: '生涯转折',
+        payload: {},
+        actors: [a, staff.doctor],
+        lines: [
+          `最近几堂对抗课下来，${x}的跑动节奏和脚下自信肉眼可见地蹿了一截——教练组觉得他正处在难得的成长窗口期。`,
+          `${x}：“教练，最近踢着特别通透，感觉浑身使不完的劲。您看我是趁热加练冲一把，还是稳扎稳打？”`,
+        ],
+        choices: [
+          { code: 'push_growth', text: '趁势加练冲刺（成长 +35%，体能 −6%，有机会延长上升期）' },
+          { code: 'steady_base', text: '稳打基础别催熟（成长 +18%，关系 +1）' },
+          { code: 'polish_iq', text: '侧重球商与战术理解（技术/精神提升，口碑·守信 +1）' },
+        ],
+      });
+    }
+  }
   return null;
 }
 
