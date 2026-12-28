@@ -78,6 +78,8 @@ const game = createGame({
       flight:e.ballRoute?.duration,contactT:info.impactFraction,impactZ:info.impactPoint?.z,
       change:e.continuousDecisions,probes:e.pitchProbes,
       roles:e.trace?.teamMovement?.decisions?.filter(d=>d.kind||d.intent?.kind).map(d=>[d.id,d.kind||d.intent?.kind,d.decision]),
+      look:e.trace.firstLook?{...e.trace.firstLook,target:pt(e.trace.firstLook.target)}:null,
+      usedLook:!!e.decision?.freshness?.reusedDraws&&e.decision?.freshness?.plannedDuringEvent<e.decision?.freshness?.startedEvent,
       active:e.responses?.map(r=>[key(r.player),r.kind]),
       restartSide:rules?.verdict?.side
     });
