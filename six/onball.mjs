@@ -178,14 +178,9 @@ export function control(w,p){
  const a=p.idea,r=gap(b,p);
  if(p.pending){
    p.faceUntil=w.t+.1;p.face=bearing(a.x-p.x,a.z-p.z);
-   if(r<.77&&w.t>=p.touch&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
+   if(r<.77&&w.t>=(p.cushionAt||0)&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
     // Cushion once, keeping the ball in the runner's braking path.
-    const speed=len(p.vx,p.vz),h=.24,carry=clamp(speed-4.5*h,0,5.8)/Math.max(.1,speed);
-    const dx=p.x-b.x+p.vx*carry*h,dz=p.z-b.z+p.vz*carry*h;
-    const norm=Math.max(.1,gap(p,a)),reach=.34/norm;
-    const ux=dx+(a.x-p.x)*reach,uz=dz+(a.z-p.z)*reach;
-    strike(b,b.x+ux,b.z+uz,clamp(len(ux,uz)/h+.16,.15,6.8));
-    p.touch=w.t+.245;p.lastContact=w.t;note(w,'cushion',p)
+    b.vx=b.vx*.16+p.vx*0.61;b.vz=b.vz*.16+p.vz*0.61;p.cushionAt=w.t+0.1;p.lastContact=w.t;note(w,'cushion',p)
    }
    // Set the support foot behind the moving ball. If the runner
    // overruns it, brake, turn and step back into range before striking.
