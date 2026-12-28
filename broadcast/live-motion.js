@@ -205,7 +205,7 @@ function spaceRuns(c){
 
 // Parameterize running by distance. A clock boundary is not a physical stop.
 // The previous exit velocity follows the same player through a tactical reset.
-function strideRuns(c,prev){
+function strideRuns(c,prev,next){
  if(c.prep)return;
  for(const id of c.ids){
   if(keeper(id)||c.strike&&id===c.carrier||c.block===id||c.save===id||c.a.aerialWinner===id)continue;
@@ -227,10 +227,20 @@ function strideRuns(c,prev){
   const entry=coasting?clamp(entering/max(.5,speed),.52,1.32):.19;
   const change=coasting?min(.95,entering*.14):0;
   const blend=clamp((len-1.28*dist)/max(.75,len*.38),0,.82);
+  // A planned cut across the direction of travel needs a braking stride
+  // BEFORE the pivot. Only the actor's own new direction is relevant.
+  let braking=0;
+  if(onBall&&next?.run&&next.carrier===id&&!next.hard&&c.a.next===id){
+   const exit=path[size],newLine=next.paths[id].find(p=>d(exit,p)>.65);
+   if(newLine){
+    const angle=abs(wrap(aim(point(max(0,len-2)),exit)-aim(exit,newLine)));
+    braking=clamp((angle-1.1)/1.30)*.89;
+   }
+  }
   const build=[from];
   for(let j=1;j<size;j++){
    const u=clamp((j/size-reaction)/(1-reaction));
-   const q=u+(entry-1)*u*(1-u)**3;
+   const q=u+(entry-1)*u*(1-u)**3+braking*u**max(3,c.span*2.6)*(1-u);
    const base=line(point(q*len),line(from,path[size],q),blend);
    if(coasting){
     const prior=aim(p,from),next=aim(from,target);
@@ -647,7 +657,7 @@ export function createLive(data){
  let previous=null;
  for(const [j,c] of rows.entries()){
   c.grounded=rows[j+1]?.race;
-  Object.assign(names,c.a.squad);anchorRuns(c,previous);strideRuns(c,previous);velocityControl(c);spaceRuns(c);
+  Object.assign(names,c.a.squad);anchorRuns(c,previous);strideRuns(c,previous,rows[j+1]);velocityControl(c);spaceRuns(c);
   contacts(c,previous);
   previous=c
  }
