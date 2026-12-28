@@ -25,6 +25,11 @@ export async function evaluate(dir,records){
   try{
    const clip=compile(r),{ids,hero,hits,traps,goalTime:finish,shotTime:kick,keeper,sample,chapters}=clip;
    const shooting=sample(kick).p[hero];
+   if(clip.goal){
+    const b=sample(finish).ball;
+    if(abs(b[0]-105)>.01||abs(b[2]-34)>3.49||b[1]>2.27)bad('wideGoal');
+    if(a.scoreAfter[a.side]===a.score[a.side]&&chapters.some(c=>c.index===1))bad('ownCelebration')
+   }
    if(clip.hero!==a.actor||clip.goal!==(result==='goal')||
       (clip.result??(clip.goal?'goal':'caught'))!==result)bad('wrong');
    if(clip.chapters.some(c=>c.index===5)!==(a.index!==r.end))bad('reset');
