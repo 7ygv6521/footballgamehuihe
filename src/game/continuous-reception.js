@@ -1,3 +1,4 @@
+import {runRate} from './open-play.js';
 import {PITCH} from './config/pitch.default.js';
 import {routeTimeAtT,sampleBallRoute} from './ball-routes.js';
 
@@ -115,7 +116,7 @@ export function planReception(e,{movement,performance,nameOf,release,lastSlot,wi
    e.trace.movements.push(m);
   }
   const start=incoming?0:(p===attack?0.025:0.085);
-  const rate=incoming?.approach?.[p.side+'-'+p.num]?.rate||Math.max(.1,perf.playbackSpeed*Math.min(X,Y));
+  const rate=incoming?.approach?.[p.side+'-'+p.num]?.rate||Math.max(.1,runRate(perf));
   runners.push({from,p,m,start,rate});
  }
  add(attack,incoming?'AERIAL_ATTACK':'RECEIVE');
@@ -183,7 +184,7 @@ export function followLanding(e,{movement,pointAt}){
   if(!m||!perf?.playbackSpeed)continue;
   const from=pointAt(e,p,start),distance=gap(from,target);
   if(distance<=1.03)continue;
-  const rate=perf.playbackSpeed*Math.min(X,Y);
+  const rate=runRate(perf);
   const to=travel(from,bound(target),Math.min(distance-.57,rate*(end-start)));
   if(gap(from,to)<.002)continue;
   const arrival=start+gap(from,to)/rate;
