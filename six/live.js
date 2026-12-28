@@ -252,7 +252,7 @@ function replayLens(clip,t,cam,view,g){
   tx=start[0]+dx*(.29+.32*u);tz=start[2]+dz*(.2+.39*u);
   ty=.72
  }else if(view===2&&g.restart==='free'){
-  cam.position.set(start[0]-dir*7.3,4.95,start[2]+side*6.7);
+  cam.position.set(start[0]-dir*6.4,5.2,start[2]+side*10.35);
   cam.fov=32-9*u;
   tx=x*.76+(start[0]+dx*.47)*.24;
   tz=z*.76+(start[2]+dz*.47)*.24;

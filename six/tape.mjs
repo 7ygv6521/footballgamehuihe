@@ -182,7 +182,7 @@ export function createTape(rec){
    const a=(e.frame*P+k)*S,x=M[a]/500-2-e.x,z=M[a+1]/500-2-e.z;
    if(Math.abs(x-9.3*dx/d)>.25||Math.abs(z-9.3*dz/d)>1.17)return;
    const end=(Math.min(count-1,e.frame+37)*P+k)*S;
-   line.push({id,time:e.time,cut:e.cut,face:Math.atan2(-x,-z),out:M[end+2]/10000-Math.PI})
+   line.push({id,x:x+e.x,z:z+e.z,time:e.time,cut:e.cut,face:Math.atan2(-x,-z),out:M[end+2]/10000-Math.PI})
   });
   if(line.length>=2)for(const wall of line){
    if(!walls.has(wall.id))walls.set(wall.id,[]);
@@ -508,7 +508,12 @@ export function createTape(rec){
     p.wall=ease((dt+.78)/.43)*(1-release);
     p.wallLift=(.115+.035*(id%3))*Math.sin(Math.PI*clamp((dt-.114-lag)/.37));
     p.gather=ease((dt+.11-lag)/.13)*(1-ease((dt-.032-lag)/.09));
-    p.speed*=release;p.bank*=release;p.brake*=release;
+    // Hold the planted boot until liftoff. Rejoin the recording in the air,
+    // before contact. The lead foot must already be stepping at touchdown.
+    const plant=1-ease((dt-.11-lag)/.14);
+    p.x+=(wall.x-p.x)*plant;p.z+=(wall.z-p.z)*plant;
+    const land=ease((dt-.395-lag)/.105);
+    p.speed*=land;p.bank*=land;p.brake*=land;
     p.look*=.1+.9*release;
     const point=p.block?.point||p.contact;
     if(point){
