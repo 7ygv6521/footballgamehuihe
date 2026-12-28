@@ -9844,6 +9844,158 @@
     return { select, tasks, prepare, after, summary, guaranteed, candidates: (scene) => starters({ ...scene, players: scene.players.map((p4) => ({ ...p4, ...S(p4) })) }), step: currentStep };
   }
 
+  // src/game/audio/sfx-engine.js
+  var PREFS_KEY = "football-audio-prefs", DEFAULT_AUDIO_MANIFEST = {
+    bgm: { file: "match-music.mp3", volume: 0.22, loop: !0, label: "\u6BD4\u8D5B\u80CC\u666F\u97F3\u4E50" },
+    kick: { file: "kick.mp3", volume: 0.55, label: "\u4F20\u5C04\u8E22\u7403\u58F0" },
+    goal: { file: "goal-cheer.mp3", volume: 0.72, label: "\u8FDB\u7403\u6B22\u547C\u58F0" },
+    whistle_start: { file: "whistle-start.wav", volume: 0.45, label: "\u5F00\u7403\u54E8\u58F0" },
+    whistle_foul: { file: "whistle-foul.wav", volume: 0.42, label: "\u5224\u7F5A\u77ED\u54E8" },
+    whistle_half: { file: "whistle-half.wav", volume: 0.45, label: "\u4E2D\u573A\u53CC\u54E8" },
+    whistle_end: { file: "whistle-end.wav", volume: 0.48, label: "\u7EC8\u573A\u54E8\u58F0" },
+    save: { file: "save.wav", volume: 0.55, label: "\u6251\u6551/\u5C01\u5835" },
+    shout_good: { file: "shout-good.wav", volume: 0.42, label: "\u558A\u8BDD\u9F13\u821E" },
+    shout_bad: { file: "shout-bad.wav", volume: 0.4, label: "\u558A\u8BDD\u62B5\u89E6" },
+    breakthrough: { file: "breakthrough.wav", volume: 0.48, label: "\u7A81\u7834\u559C\u62A5" },
+    ceremony: { file: "ceremony.wav", volume: 0.56, label: "\u593A\u51A0/\u76DB\u5178\u793C\u4E50" },
+    event: { file: "event.wav", volume: 0.4, label: "\u91CD\u5927\u4E8B\u4EF6\u63D0\u793A" },
+    deal: { file: "deal.wav", volume: 0.45, label: "\u7B7E\u7EA6/\u9009\u79C0\u786E\u8BA4" }
+  }, FALLBACK_TONES = {
+    whistle_start: [[0, 0.3, 1850]],
+    whistle_foul: [[0, 0.16, 1960]],
+    whistle_half: [[0, 0.15, 1850], [0.22, 0.28, 1780]],
+    whistle_end: [[0, 0.12, 1850], [0.18, 0.12, 1820], [0.36, 0.48, 1720]],
+    save: [[0, 0.14, 150]],
+    kick: [[0, 0.08, 180]],
+    goal: [[0, 0.22, 523.25], [0.12, 0.32, 659.25], [0.24, 0.45, 783.99]],
+    shout_good: [[0, 0.16, 523.25], [0.1, 0.22, 659.25]],
+    shout_bad: [[0, 0.16, 330], [0.1, 0.22, 247]],
+    breakthrough: [[0, 0.16, 523.25], [0.1, 0.16, 659.25], [0.2, 0.2, 784], [0.3, 0.32, 1046.5]],
+    ceremony: [[0, 0.26, 523.25], [0.2, 0.26, 659.25], [0.4, 0.55, 783.99]],
+    event: [[0, 0.16, 440], [0.11, 0.22, 587.33]],
+    deal: [[0, 0.14, 587.33], [0.1, 0.24, 880]]
+  }, manifest = { ...DEFAULT_AUDIO_MANIFEST }, baseDir = "./assets/audio/";
+  var bgmEl = null, audioCtx = null, unlocked = !1, sfxPool = /* @__PURE__ */ new Map();
+  function hasBrowserAudio() {
+    return typeof globalThis.Audio == "function" && typeof globalThis.window < "u";
+  }
+  function clampVol(v, fallback = 0.5) {
+    let n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+  }
+  function getAudioPrefs() {
+    try {
+      let raw = globalThis.localStorage?.getItem(PREFS_KEY);
+      if (!raw) return { sfx: !0, bgm: !1 };
+      let parsed = JSON.parse(raw);
+      return {
+        sfx: typeof parsed?.sfx == "boolean" ? parsed.sfx : !0,
+        bgm: typeof parsed?.bgm == "boolean" ? parsed.bgm : !1
+      };
+    } catch {
+      return { sfx: !0, bgm: !1 };
+    }
+  }
+  function setAudioPrefs(next2) {
+    let cur = getAudioPrefs(), merged = {
+      sfx: typeof next2?.sfx == "boolean" ? next2.sfx : cur.sfx,
+      bgm: typeof next2?.bgm == "boolean" ? next2.bgm : cur.bgm
+    };
+    try {
+      globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify(merged));
+    } catch {
+    }
+    if (!merged.bgm && bgmEl)
+      try {
+        bgmEl.pause();
+      } catch {
+      }
+    return merged;
+  }
+  function toggleSfx() {
+    let cur = getAudioPrefs();
+    return setAudioPrefs({ sfx: !cur.sfx });
+  }
+  function toggleBgm() {
+    let cur = getAudioPrefs();
+    return setAudioPrefs({ bgm: !cur.bgm });
+  }
+  function normalizeUrl(file) {
+    return /^(https?:|data:|\/|\.\/)/.test(file) ? file : (baseDir.endsWith("/") ? baseDir : baseDir + "/") + file;
+  }
+  function ensureAudioCtx() {
+    if (audioCtx) return audioCtx;
+    let Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (typeof Ctor != "function") return null;
+    try {
+      audioCtx = new Ctor();
+    } catch {
+      return null;
+    }
+    return audioCtx;
+  }
+  function unlockAudioEngine() {
+    if (unlocked = !0, !hasBrowserAudio()) return;
+    let ctx = ensureAudioCtx();
+    ctx && ctx.state === "suspended" && ctx.resume?.().catch(() => {
+    });
+  }
+  function playFallbackTone(key13, vol = 0.25) {
+    let seq = FALLBACK_TONES[key13];
+    if (!seq || !hasBrowserAudio()) return;
+    let ctx = ensureAudioCtx();
+    if (ctx)
+      try {
+        ctx.state === "suspended" && ctx.resume?.().catch(() => {
+        });
+        let now = ctx.currentTime, gainVal = Math.max(0.02, Math.min(0.22, vol * 0.28));
+        for (let [start, dur, freq] of seq) {
+          let osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = key13.startsWith("whistle") ? "sine" : "triangle", osc.frequency.setValueAtTime(freq, now + start), g.gain.setValueAtTime(1e-4, now + start), g.gain.linearRampToValueAtTime(gainVal, now + start + 0.015), g.gain.exponentialRampToValueAtTime(1e-4, now + start + dur), osc.connect(g), g.connect(ctx.destination), osc.start(now + start), osc.stop(now + start + dur + 0.02);
+        }
+      } catch {
+      }
+  }
+  function playCue(key13, { volumeScale = 1, force = !1 } = {}) {
+    if (!hasBrowserAudio() || !force && !getAudioPrefs().sfx) return !1;
+    let entry = manifest[key13] || DEFAULT_AUDIO_MANIFEST[key13];
+    if (!entry) return !1;
+    let vol = clampVol(entry.volume * volumeScale, 0.45);
+    if (vol <= 0) return !1;
+    try {
+      let base3 = sfxPool.get(key13);
+      base3 || (base3 = new globalThis.Audio(normalizeUrl(entry.file)), base3.preload = "auto", sfxPool.set(key13, base3));
+      let inst = base3.paused ? base3 : base3.cloneNode();
+      inst.volume = vol, inst.currentTime = 0;
+      let p4 = inst.play?.();
+      return p4 && typeof p4.catch == "function" && p4.catch(() => {
+        unlocked && playFallbackTone(key13, vol);
+      }), !0;
+    } catch {
+      return unlocked && playFallbackTone(key13, vol), !1;
+    }
+  }
+  function syncBgm(shouldPlay) {
+    if (!hasBrowserAudio()) return !1;
+    if (!!!(shouldPlay && getAudioPrefs().bgm)) {
+      if (bgmEl)
+        try {
+          bgmEl.pause();
+        } catch {
+        }
+      return !1;
+    }
+    let entry = manifest.bgm || DEFAULT_AUDIO_MANIFEST.bgm;
+    try {
+      bgmEl || (bgmEl = new globalThis.Audio(normalizeUrl(entry.file)), bgmEl.loop = entry.loop !== !1), bgmEl.volume = clampVol(entry.volume, 0.22);
+      let p4 = bgmEl.play?.();
+      return p4 && typeof p4.catch == "function" && p4.catch(() => {
+      }), !0;
+    } catch {
+      return !1;
+    }
+  }
+
   // src/game/presentation/ordinary-cadence.js
   var clamp26 = (value, min, max) => Math.max(min, Math.min(max, value));
   function seedOf(value) {
@@ -10426,7 +10578,24 @@
       else if (type === "duel") {
         let carrier = result.carrier || event16.actor, challenger = result.challenger;
         result.outcome === "won" ? (runtime.setPossession(result.turnoverPlayer || challenger), runtime.addLog(`${runtime.nameOf(challenger)}\u62A2\u4E0B\u7403\u6743\uFF0C\u5E26\u79BB\u63A5\u89E6\u4F4D\u7F6E\uFF01`)) : result.outcome === "beaten" || result.outcome === "unreached" ? (runtime.setPossession(carrier), runtime.addLog(result.outcome === "unreached" ? `${runtime.nameOf(challenger)}\u672A\u80FD\u8D34\u8EAB\uFF0C${runtime.nameOf(carrier)}\u4FDD\u4F4F\u7403\u6743\u3002` : `${runtime.nameOf(carrier)}\u53D8\u5411\u6643\u8FC7${runtime.nameOf(challenger)}\uFF0C\u7EE7\u7EED\u63A8\u8FDB\uFF01`)) : (runtime.setLooseBall(result.landing), runtime.addLog(`${runtime.nameOf(carrier)}\u4E0E${runtime.nameOf(challenger)}\u5BF9\u811A\u76F8\u6301\uFF0C\u7403\u8131\u79BB\u63A7\u5236\uFF01`));
-      } else type === "carry" ? result.outcome === "tackled" ? (runtime.setPossession(result.turnoverPlayer), runtime.addLog(`${runtime.nameOf(result.turnoverPlayer)}\u5229\u7528\u8D34\u8EAB\u903C\u62A2\u65AD\u4E0B\u7403\u6743\uFF01`)) : result.outcome === "loose" ? (runtime.setLooseBall(result.landing), runtime.addLog("\u5E26\u7403\u5BF9\u6297\u9020\u6210\u7403\u6743\u677E\u52A8\uFF0C\u53CC\u65B9\u7403\u5458\u4E89\u62A2\uFF01")) : (runtime.setPossession(event16.actor), runtime.addLog(`${runtime.nameOf(event16.actor)}\u5229\u7528\u7A7A\u95F4\u5B8C\u6210\u63A8\u8FDB\uFF0C\u961F\u53CB\u540C\u6B65\u524D\u63D2\u3002`)) : type === "tackle" ? result.outcome === "won" ? (runtime.setPossession(result.turnoverPlayer || event16.actor), runtime.addLog(`${runtime.nameOf(result.turnoverPlayer || event16.actor)}\u65AD\u7403\u6210\u529F\uFF0C\u9632\u5B88\u7403\u5458\u53C2\u4E0E\u6539\u53D8\u4E86\u7403\u6743\uFF01`)) : result.outcome === "loose" ? (runtime.setLooseBall(result.turnoverSpot), runtime.addLog("\u903C\u62A2\u4EE4\u7403\u8131\u79BB\u63A7\u5236\uFF0C\u53CC\u65B9\u7403\u5458\u51B2\u5411\u7B2C\u4E8C\u843D\u70B9\uFF01")) : (runtime.setPossession(result.opponent), runtime.addLog(`${runtime.nameOf(result.opponent)}\u51ED\u501F\u63A7\u7403\u6446\u8131\u903C\u62A2\u3002`)) : type === "shoot" ? result.outcome === "goal" ? (runtime.state.score[side]++, runtime.state.flash = 2.2, runtime.playSfx(runtime.goalSfx), runtime.resetAfterGoal(1 - side), runtime.addLog(`${runtime.nameOf(event16.actor)}\u5C04\u95E8\u6253\u6B63\u5E76\u5F97\u5206\uFF01\u95E8\u5C06\u4E0E\u9632\u5B88\u7EBF\u672A\u80FD\u963B\u6B62\u8FDB\u7403\u3002`)) : result.outcome === "aerial_defended" || result.outcome === "aerial_redirected" || result.outcome === "aerial_missed" ? (runtime.setLooseBall(result.landing), runtime.addLog(result.outcome === "aerial_defended" ? "\u5B88\u65B9\u8D62\u4E0B\u7A7A\u4E2D\u63A5\u89E6\uFF0C\u5C06\u7403\u9876\u79BB\u4E89\u62A2\u70B9\u3002" : result.outcome === "aerial_redirected" ? "\u8FDB\u653B\u961F\u53CB\u8D62\u4E0B\u7A7A\u4E2D\u63A5\u89E6\uFF0C\u5C06\u7403\u9876\u5411\u540E\u7EED\u843D\u70B9\u3002" : "\u8FDB\u653B\u7403\u5458\u672A\u80FD\u6709\u6548\u63A5\u89E6\u6765\u7403\uFF0C\u7403\u7EE7\u7EED\u843D\u5411\u7A7A\u5F53\u3002")) : result.outcome === "blocked" ? (result.blocker && result.controlled ? runtime.setPossession(result.blocker) : runtime.setLooseBall(result.landing), runtime.addLog(result.controlled ? `${runtime.nameOf(result.blocker)}\u5C01\u5835\u540E\u63A7\u5236\u4F4F\u7403\u3002` : result.blocker ? `${runtime.nameOf(result.blocker)}\u5C01\u5835\u5C04\u95E8\uFF0C\u7403\u5F39\u5411\u7B2C\u4E8C\u843D\u70B9\u3002` : "\u5C04\u95E8\u88AB\u5C01\u5835\uFF0C\u7403\u5F39\u5411\u7B2C\u4E8C\u843D\u70B9\u3002")) : result.outcome === "saved" ? (runtime.state.stats[1 - side].saves++, result.caught ? (runtime.setPossession(runtime.v415RolePlayer(1 - side, 0)), runtime.addLog("\u5C04\u95E8\u6253\u6B63\uFF0C\u95E8\u5C06\u7A33\u7A33\u62B1\u4F4F\u7403\u3002")) : (runtime.setLooseBall(result.landing), runtime.addLog("\u5C04\u95E8\u6253\u6B63\uFF0C\u95E8\u5C06\u6251\u51FA\uFF01\u53CC\u65B9\u7ACB\u5373\u51B2\u5411\u7B2C\u4E8C\u843D\u70B9\u3002"))) : (runtime.setLooseBall(result.landing), runtime.addLog(result.outcome === "high" ? "\u5C04\u95E8\u6253\u9AD8\uFF0C\u7403\u8D8A\u8FC7\u6A2A\u6881\u540E\u843D\u5411\u8FB9\u754C\u683C\u3002" : "\u5C04\u95E8\u6253\u504F\uFF0C\u7403\u4ECE\u95E8\u67F1\u5916\u4FA7\u98DE\u8FC7\u5E76\u843D\u5411\u8FB9\u754C\u683C\u3002")) : type === "scramble" && (result.winner ? (runtime.setPossession(result.winner), runtime.addLog(`${runtime.nameOf(result.winner)}\u4ECE${event16.looseArrivals?.length || 1}\u4EBA\u7684\u5171\u540C\u4E89\u62A2\u4E2D\u83B7\u7403\u5E76\u5E26\u8D70\u3002`)) : (runtime.setLooseBall(result.landing), runtime.addLog("\u7403\u4ECD\u65E0\u4EBA\u63A7\u5236\uFF0C\u4E89\u62A2\u7EE7\u7EED\u3002")));
+      } else if (type === "carry")
+        result.outcome === "tackled" ? (runtime.setPossession(result.turnoverPlayer), runtime.addLog(`${runtime.nameOf(result.turnoverPlayer)}\u5229\u7528\u8D34\u8EAB\u903C\u62A2\u65AD\u4E0B\u7403\u6743\uFF01`)) : result.outcome === "loose" ? (runtime.setLooseBall(result.landing), runtime.addLog("\u5E26\u7403\u5BF9\u6297\u9020\u6210\u7403\u6743\u677E\u52A8\uFF0C\u53CC\u65B9\u7403\u5458\u4E89\u62A2\uFF01")) : (runtime.setPossession(event16.actor), runtime.addLog(`${runtime.nameOf(event16.actor)}\u5229\u7528\u7A7A\u95F4\u5B8C\u6210\u63A8\u8FDB\uFF0C\u961F\u53CB\u540C\u6B65\u524D\u63D2\u3002`));
+      else if (type === "tackle")
+        result.outcome === "won" ? (runtime.setPossession(result.turnoverPlayer || event16.actor), runtime.addLog(`${runtime.nameOf(result.turnoverPlayer || event16.actor)}\u65AD\u7403\u6210\u529F\uFF0C\u9632\u5B88\u7403\u5458\u53C2\u4E0E\u6539\u53D8\u4E86\u7403\u6743\uFF01`)) : result.outcome === "loose" ? (runtime.setLooseBall(result.turnoverSpot), runtime.addLog("\u903C\u62A2\u4EE4\u7403\u8131\u79BB\u63A7\u5236\uFF0C\u53CC\u65B9\u7403\u5458\u51B2\u5411\u7B2C\u4E8C\u843D\u70B9\uFF01")) : (runtime.setPossession(result.opponent), runtime.addLog(`${runtime.nameOf(result.opponent)}\u51ED\u501F\u63A7\u7403\u6446\u8131\u903C\u62A2\u3002`));
+      else if (type === "shoot")
+        if (result.outcome === "goal") {
+          let prevA = runtime.state.score[0], prevB = runtime.state.score[1];
+          runtime.state.score[side]++;
+          let [curA, curB] = runtime.state.score, myBefore = side === 0 ? prevA : prevB, oppBefore = side === 0 ? prevB : prevA, myAfter = side === 0 ? curA : curB, oppAfter = side === 0 ? curB : curA, goalTag = prevA + prevB === 0 ? "\u9996\u5F00\u7EAA\u5F55" : myAfter === oppAfter ? "\u6273\u5E73\u6BD4\u5206" : myBefore === oppBefore ? "\u53CD\u8D85\u9886\u5148" : "\u6269\u5927\u4F18\u52BF";
+          runtime.state.flash = 2.2, runtime.state.goalShake = 0.38, runtime.state.goalBanner = {
+            side,
+            num: event16.actor?.num || 0,
+            scorer: runtime.nameOf(event16.actor),
+            score: [curA, curB],
+            tag: goalTag
+          }, typeof runtime.playCue == "function" ? runtime.playCue("goal") : runtime.playSfx(runtime.goalSfx), runtime.resetAfterGoal(1 - side), runtime.addLog(`${runtime.nameOf(event16.actor)}\u5C04\u95E8\u6253\u6B63\u5E76\u5F97\u5206\uFF01\u95E8\u5C06\u4E0E\u9632\u5B88\u7EBF\u672A\u80FD\u963B\u6B62\u8FDB\u7403\u3002`);
+        } else result.outcome === "aerial_defended" || result.outcome === "aerial_redirected" || result.outcome === "aerial_missed" ? (runtime.setLooseBall(result.landing), runtime.addLog(result.outcome === "aerial_defended" ? "\u5B88\u65B9\u8D62\u4E0B\u7A7A\u4E2D\u63A5\u89E6\uFF0C\u5C06\u7403\u9876\u79BB\u4E89\u62A2\u70B9\u3002" : result.outcome === "aerial_redirected" ? "\u8FDB\u653B\u961F\u53CB\u8D62\u4E0B\u7A7A\u4E2D\u63A5\u89E6\uFF0C\u5C06\u7403\u9876\u5411\u540E\u7EED\u843D\u70B9\u3002" : "\u8FDB\u653B\u7403\u5458\u672A\u80FD\u6709\u6548\u63A5\u89E6\u6765\u7403\uFF0C\u7403\u7EE7\u7EED\u843D\u5411\u7A7A\u5F53\u3002")) : result.outcome === "blocked" ? (runtime.playCue?.("save", { volumeScale: 0.78 }), result.blocker && result.controlled ? runtime.setPossession(result.blocker) : runtime.setLooseBall(result.landing), runtime.addLog(result.controlled ? `${runtime.nameOf(result.blocker)}\u5C01\u5835\u540E\u63A7\u5236\u4F4F\u7403\u3002` : result.blocker ? `${runtime.nameOf(result.blocker)}\u5C01\u5835\u5C04\u95E8\uFF0C\u7403\u5F39\u5411\u7B2C\u4E8C\u843D\u70B9\u3002` : "\u5C04\u95E8\u88AB\u5C01\u5835\uFF0C\u7403\u5F39\u5411\u7B2C\u4E8C\u843D\u70B9\u3002")) : result.outcome === "saved" ? (runtime.playCue?.("save"), runtime.state.stats[1 - side].saves++, result.caught ? (runtime.setPossession(runtime.v415RolePlayer(1 - side, 0)), runtime.addLog("\u5C04\u95E8\u6253\u6B63\uFF0C\u95E8\u5C06\u7A33\u7A33\u62B1\u4F4F\u7403\u3002")) : (runtime.setLooseBall(result.landing), runtime.addLog("\u5C04\u95E8\u6253\u6B63\uFF0C\u95E8\u5C06\u6251\u51FA\uFF01\u53CC\u65B9\u7ACB\u5373\u51B2\u5411\u7B2C\u4E8C\u843D\u70B9\u3002"))) : (runtime.setLooseBall(result.landing), runtime.addLog(result.outcome === "high" ? "\u5C04\u95E8\u6253\u9AD8\uFF0C\u7403\u8D8A\u8FC7\u6A2A\u6881\u540E\u843D\u5411\u8FB9\u754C\u683C\u3002" : "\u5C04\u95E8\u6253\u504F\uFF0C\u7403\u4ECE\u95E8\u67F1\u5916\u4FA7\u98DE\u8FC7\u5E76\u843D\u5411\u8FB9\u754C\u683C\u3002"));
+      else type === "scramble" && (result.winner ? (runtime.setPossession(result.winner), runtime.addLog(`${runtime.nameOf(result.winner)}\u4ECE${event16.looseArrivals?.length || 1}\u4EBA\u7684\u5171\u540C\u4E89\u62A2\u4E2D\u83B7\u7403\u5E76\u5E26\u8D70\u3002`)) : (runtime.setLooseBall(result.landing), runtime.addLog("\u7403\u4ECD\u65E0\u4EBA\u63A7\u5236\uFF0C\u4E89\u62A2\u7EE7\u7EED\u3002")));
       event16.gridPickup && (runtime.setPossession(event16.gridPickup.owner), runtime.state.ball.tx = event16.gridPickup.finalBall.x, runtime.state.ball.ty = event16.gridPickup.finalBall.y, runtime.state.ball.x = runtime.state.ball.tx, runtime.state.ball.y = runtime.state.ball.ty, runtime.addLog(runtime.nameOf(event16.gridPickup.owner) + "\u6240\u5728\u683C\u63A5\u5230\u7403\uFF0C\u76F4\u63A5\u83B7\u5F97\u7403\u6743\u5E76\u8854\u63A5\u4E0B\u4E00\u884C\u52A8\u3002")), result.contactOccurred && event16.motion.owner && (event16.contact?.challenger === event16.motion.owner || event16.contact?.helper === event16.motion.owner) && runtime.state.stats[event16.motion.owner.side].tackleWins++;
       for (let p4 of runtime.teams.flat())
         p4.x = p4.tx, p4.y = p4.ty, p4.motionPose = null;
@@ -10525,7 +10694,7 @@
           offenderId: verdict.offender ? `${verdict.offender.side}-${verdict.offender.num}` : null,
           victimId: verdict.kind === "foul" && e.actor && e.actor !== verdict.offender ? `${e.actor.side}-${e.actor.num}` : null,
           card: verdict.card || null
-        }, runtime.addLog((verdict.kind === "offside" ? verdict.player + "\u8D8A\u4F4D\uFF1B" : verdict.kind === "foul" ? runtime.nameOf(verdict.offender) + "\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\uFF1B" : "\u7403\u51FA\u754C\uFF1B") + (verdict.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B") + "\u83B7\u5F97" + runtime.RESTART_NAMES[verdict.restart] + "\u3002"), e.v47Committed = !0, runtime.recordCompletedEvent(e), rules.decisions.push({ eventId: runtime.state.actionHistory.length, kind: verdict.kind, restart: verdict.restart, side: verdict.side }), runtime.v415ChargeEvent(e);
+        }, runtime.playCue?.("whistle_foul"), runtime.addLog((verdict.kind === "offside" ? verdict.player + "\u8D8A\u4F4D\uFF1B" : verdict.kind === "foul" ? runtime.nameOf(verdict.offender) + "\u8EAB\u4F53\u63A5\u89E6\u72AF\u89C4\uFF1B" : "\u7403\u51FA\u754C\uFF1B") + (verdict.side === 0 ? "\u6211\u65B9" : "\u5BF9\u624B") + "\u83B7\u5F97" + runtime.RESTART_NAMES[verdict.restart] + "\u3002"), e.v47Committed = !0, runtime.recordCompletedEvent(e), rules.decisions.push({ eventId: runtime.state.actionHistory.length, kind: verdict.kind, restart: verdict.restart, side: verdict.side }), runtime.v415ChargeEvent(e);
         return;
       }
       if (verdict?.kind === "goal" && (e.type !== "shoot" || e.result.outcome !== "goal" || verdict.side !== e.side)) {
@@ -11218,8 +11387,8 @@
       return [kind, version];
     })));
   }
-  function eventVersion(kind, manifest) {
-    let version = manifest[kind], event16 = EVENT_VERSIONS[kind]?.[version];
+  function eventVersion(kind, manifest2) {
+    let version = manifest2[kind], event16 = EVENT_VERSIONS[kind]?.[version];
     if (!event16) throw Error("\u4E8B\u4EF6\u7248\u672C\u4E0D\u5B58\u5728\uFF1A" + kind + " " + version);
     return event16;
   }
@@ -12605,18 +12774,44 @@
       ctx.fillStyle = "rgba(8,20,34,0.82)", roundRect(x - w / 2, y - h / 2, w, h, 12), ctx.fill(), ctx.strokeStyle = color, ctx.lineWidth = 1.4, roundRect(x - w / 2, y - h / 2, w, h, 12), ctx.stroke(), ctx.fillStyle = color, ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.fillText(label, x, y + 0.5), ctx.restore();
     }
     function drawHUDStage0() {
-      panel(runtime.W / 2 - 330, 18, 660, 116), runtime.ctx.textAlign = "center", runtime.ctx.fillStyle = "#fff", runtime.ctx.font = "bold 52px Orbitron", runtime.ctx.fillText(`${runtime.state.score[0]}  -  ${runtime.state.score[1]}`, runtime.W / 2, 80);
+      let stakes = runtime.state.matchStakes;
+      if (stakes?.badge) {
+        let cx = runtime.W / 2, isGold = stakes.tier === "gold", isSky = stakes.tier === "sky", badgeColor = isGold ? "#ffe082" : isSky ? "#9be0ff" : "#ffb08e", bgFill = isGold ? "rgba(62,45,12,0.92)" : isSky ? "rgba(18,44,62,0.92)" : "rgba(64,24,18,0.92)";
+        runtime.ctx.save(), runtime.ctx.font = "bold 15px system-ui, Inter, sans-serif";
+        let bw = Math.max(150, runtime.ctx.measureText(stakes.badge).width + 28);
+        runtime.ctx.fillStyle = bgFill, roundRect(cx - bw / 2, 2, bw, 22, 11), runtime.ctx.fill(), runtime.ctx.strokeStyle = badgeColor, runtime.ctx.lineWidth = 1.5, roundRect(cx - bw / 2, 2, bw, 22, 11), runtime.ctx.stroke(), runtime.ctx.fillStyle = badgeColor, runtime.ctx.textAlign = "center", runtime.ctx.textBaseline = "middle", runtime.ctx.fillText(stakes.badge, cx, 13.5), runtime.ctx.restore();
+      }
+      panel(runtime.W / 2 - 330, stakes?.badge ? 26 : 18, 660, stakes?.badge ? 110 : 116), runtime.ctx.textAlign = "center", runtime.ctx.fillStyle = "#fff", runtime.ctx.font = "bold 52px Orbitron", runtime.ctx.fillText(`${runtime.state.score[0]}  -  ${runtime.state.score[1]}`, runtime.W / 2, stakes?.badge ? 84 : 80);
       let homeLabel = runtime.state.teamNames?.[0] || "\u6211\u65B9 FC", awayLabel = runtime.state.teamNames?.[1] || "\u5BF9\u624B United";
-      runtime.ctx.font = "bold 24px Inter", runtime.ctx.fillStyle = "#6aa8ff", runtime.ctx.fillText(homeLabel, runtime.W / 2 - 220, 74), runtime.ctx.fillStyle = "#ff7a75", runtime.ctx.fillText(awayLabel, runtime.W / 2 + 220, 74);
+      runtime.ctx.font = "bold 24px Inter", runtime.ctx.fillStyle = "#6aa8ff", runtime.ctx.fillText(homeLabel, runtime.W / 2 - 220, stakes?.badge ? 78 : 74), runtime.ctx.fillStyle = "#ff7a75", runtime.ctx.fillText(awayLabel, runtime.W / 2 + 220, stakes?.badge ? 78 : 74);
       let elapsedMinutes = runtime.state.phase === "end" ? 90 : Math.min(90, (runtime.state.round - 1) * (90 / runtime.TOTAL_ROUNDS));
       runtime.ctx.fillStyle = "#ffd54f", runtime.ctx.font = "20px Inter";
       let clockLabel = runtime.state.phase === "setup" ? `\u8D5B\u524D\u5E03\u9635 \xB7 ${runtime.GRID_COLS} \xD7 ${runtime.GRID_ROWS} \u683C` : `\u7B2C ${Math.min(runtime.state.round, runtime.TOTAL_ROUNDS)} / ${runtime.TOTAL_ROUNDS} \u56DE\u5408 \xB7 ${elapsedMinutes}'`, moveLabel = runtime.state.phase === "setup" ? "\u7403\u5458\u5404\u5360\u4E00\u683C" : `\u7403\u76F8\u5173 ${runtime.state.event?.responses?.length || 0} \u4EBA \xB7 \u666E\u901A\u8DD1\u4F4D ${runtime.state.event?.trace.teamMovement?.ordinaryMovers || 0} \u4EBA`, shownCarrier = runtime.v437VisibleOwner(runtime.state.phase === "resolving" ? runtime.state.event : null), possessionLabel = runtime.state.rules?.ballState === "dead" || runtime.state.event?.rules?.stop && runtime.state.event.elapsed >= runtime.state.event.rules.stop.at ? "\u6B7B\u7403 \xB7 \u7B49\u5F85\u91CD\u542F" : shownCarrier?.side === 0 ? "\u6211\u65B9\u63A7\u7403" : shownCarrier?.side === 1 ? "\u5BF9\u624B\u63A7\u7403" : "\u4E89\u62A2\u7403\u6743";
-      if (runtime.ctx.fillText(`${clockLabel} \xB7 ${moveLabel} \xB7 ${possessionLabel}`, runtime.W / 2, 116), drawCoachPanel(), drawEventPanel(), drawBottomPanel(), drawSquadStrip(), panel(runtime.muteButton.x - 5, runtime.muteButton.y - 5, runtime.muteButton.w + 10, runtime.muteButton.h + 10), runtime.ctx.textAlign = "center", runtime.ctx.fillStyle = "#fff", runtime.ctx.font = "28px Inter", runtime.ctx.fillText(runtime.muted ? "\u{1F507}" : "\u{1F50A}", runtime.muteButton.x + runtime.muteButton.w / 2, runtime.muteButton.y + 39), runtime.state.flash > 0 && (runtime.ctx.globalAlpha = Math.min(1, runtime.state.flash / 1.4), runtime.ctx.fillStyle = "#ffd54f", runtime.ctx.textAlign = "center", runtime.ctx.font = "bold 132px Orbitron", runtime.ctx.fillText("GOAL!", runtime.W / 2, 550), runtime.ctx.globalAlpha = 1), runtime.state.phase === "end") {
-        runtime.ctx.fillStyle = "rgba(0,0,0,0.72)", runtime.ctx.fillRect(0, 0, runtime.W, runtime.H);
+      if (runtime.ctx.fillText(`${clockLabel} \xB7 ${moveLabel} \xB7 ${possessionLabel}`, runtime.W / 2, stakes?.badge ? 120 : 116), drawCoachPanel(), drawEventPanel(), drawBottomPanel(), drawSquadStrip(), panel(runtime.muteButton.x - 5, runtime.muteButton.y - 5, runtime.muteButton.w + 10, runtime.muteButton.h + 10), runtime.ctx.textAlign = "center", runtime.ctx.fillStyle = "#fff", runtime.ctx.font = "28px Inter", runtime.ctx.fillText(runtime.muted ? "\u{1F507}" : "\u{1F50A}", runtime.muteButton.x + runtime.muteButton.w / 2, runtime.muteButton.y + 39), runtime.state.flash > 0) {
+        let f3 = runtime.state.flash, alpha = Math.min(1, f3 / 0.55, (2.2 - f3) / 0.16 + 0.15), gb = runtime.state.goalBanner, cx = runtime.W / 2, cy = 415;
+        runtime.ctx.save(), runtime.ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        let accent = gb?.side === 1 ? "#ff8a7a" : "#ffe066", bw = 620, bh = gb ? 132 : 104;
+        if (runtime.ctx.fillStyle = "rgba(10,22,18,0.88)", roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 18), runtime.ctx.fill(), runtime.ctx.strokeStyle = accent, runtime.ctx.lineWidth = 3.5, roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 18), runtime.ctx.stroke(), runtime.ctx.textAlign = "center", runtime.ctx.fillStyle = accent, runtime.ctx.font = "bold 62px Orbitron, Inter, sans-serif", runtime.ctx.fillText("GOAL!", cx, gb ? cy - 8 : cy + 20), gb) {
+          let subText = `${gb.num ? gb.num + "\u53F7 " : ""}${gb.scorer} \u7834\u95E8 \xB7 ${gb.tag}`;
+          runtime.ctx.fillStyle = "#ffffff", runtime.ctx.font = "bold 24px system-ui, Inter, sans-serif", runtime.ctx.fillText(subText, cx, cy + 28), runtime.ctx.fillStyle = "#c8e6c9", runtime.ctx.font = "bold 19px system-ui, Inter, sans-serif", runtime.ctx.fillText(`${homeLabel}  ${gb.score[0]} - ${gb.score[1]}  ${awayLabel}`, cx, cy + 54);
+        }
+        runtime.ctx.restore();
+      }
+      if (runtime.state.phase === "end") {
+        runtime.ctx.fillStyle = runtime.state.championEnd ? "rgba(8,14,10,0.76)" : "rgba(0,0,0,0.72)", runtime.ctx.fillRect(0, 0, runtime.W, runtime.H);
+        let confetti = runtime.state.confetti;
+        if (runtime.state.championEnd && Array.isArray(confetti) && confetti.length) {
+          runtime.ctx.save();
+          for (let c of confetti)
+            runtime.ctx.save(), runtime.ctx.translate(c.x, c.y), runtime.ctx.rotate(c.rot), runtime.ctx.globalAlpha = c.alpha, runtime.ctx.fillStyle = c.color, runtime.ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h), runtime.ctx.restore();
+          runtime.ctx.restore();
+        }
         let [a, b2] = runtime.state.score;
-        runtime.ctx.fillStyle = a > b2 ? "#7dff6a" : a < b2 ? "#ff7a75" : "#ffd54f", runtime.ctx.font = "bold 112px Inter", runtime.ctx.textAlign = "center", runtime.ctx.fillText(a > b2 ? "\u80DC\u5229\uFF01" : a < b2 ? "\u5931\u5229" : "\u5E73\u5C40", runtime.W / 2, 450), runtime.ctx.fillStyle = "#fff", runtime.ctx.font = "bold 72px Orbitron", runtime.ctx.fillText(`${a} - ${b2}`, runtime.W / 2, 555);
+        runtime.ctx.fillStyle = runtime.state.championEnd ? "#ffe066" : a > b2 ? "#7dff6a" : a < b2 ? "#ff7a75" : "#ffd54f", runtime.ctx.font = runtime.state.championEnd ? "bold 92px Inter" : "bold 112px Inter", runtime.ctx.textAlign = "center";
+        let endTitle = runtime.state.championEnd ? "\u{1F3C6} \u51A0\u519B\u8BDE\u751F\uFF01" : a > b2 ? "\u80DC\u5229\uFF01" : a < b2 ? "\u5931\u5229" : "\u5E73\u5C40";
+        runtime.ctx.fillText(endTitle, runtime.W / 2, 445), runtime.ctx.fillStyle = "#fff", runtime.ctx.font = "bold 72px Orbitron", runtime.ctx.fillText(`${a} - ${b2}`, runtime.W / 2, 550);
         let totalPossession = runtime.state.possessionTicks[0] + runtime.state.possessionTicks[1], share = (side) => totalPossession ? Math.round(runtime.state.possessionTicks[side] / totalPossession * 100) : 0;
-        runtime.ctx.font = "24px Inter", runtime.ctx.fillText(`\u5C04\u95E8 ${runtime.state.stats[0].shots} : ${runtime.state.stats[1].shots} \xB7 \u63A7\u7403 ${share(0)}% : ${share(1)}% \xB7 \u4F20\u7403\u6210\u529F ${runtime.passRate(0)}% : ${runtime.passRate(1)}%`, runtime.W / 2, 640);
+        runtime.ctx.font = "24px Inter", runtime.ctx.fillText(`\u5C04\u95E8 ${runtime.state.stats[0].shots} : ${runtime.state.stats[1].shots} \xB7 \u63A7\u7403 ${share(0)}% : ${share(1)}% \xB7 \u4F20\u7403\u6210\u529F ${runtime.passRate(0)}% : ${runtime.passRate(1)}%`, runtime.W / 2, 638);
         let returnLabel = runtime.state.managerTraits?.some(Boolean) ? "\u8FD4\u56DE\u529E\u516C\u5BA4" : "\u91CD\u65B0\u5F00\u59CB";
         runtime.ctx.fillText(`\u6362\u4EBA ${runtime.state.subsUsed[0]} : ${runtime.state.subsUsed[1]} \xB7 \u70B9\u51FB\u4E0B\u65B9\u300C${returnLabel}\u300D\u6309\u94AE`, runtime.W / 2, 675);
       }
@@ -14990,10 +15185,38 @@
     bg.src = platform.assetUrl?.("stadium-bg.webp") ?? "./assets/stadium-bg.webp";
     let music = new Audio(platform.assetUrl?.("audio/match-music.mp3") ?? "./assets/audio/match-music.mp3");
     music.loop = !0, music.volume = 0.22;
-    let kickSfx = new Audio(platform.assetUrl?.("audio/kick.mp3") ?? "./assets/audio/kick.mp3"), goalSfx = new Audio(platform.assetUrl?.("audio/goal-cheer.mp3") ?? "./assets/audio/goal-cheer.mp3"), muted = !0, audioStarted = !1;
+    let kickSfx = new Audio(platform.assetUrl?.("audio/kick.mp3") ?? "./assets/audio/kick.mp3"), goalSfx = new Audio(platform.assetUrl?.("audio/goal-cheer.mp3") ?? "./assets/audio/goal-cheer.mp3"), muted = !getAudioPrefs().sfx;
+    function prefersReducedMotion() {
+      return !!(platform.window?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+    }
+    function buildConfetti() {
+      let palette = ["#ffe066", "#caf87d", "#ff8a7a", "#7ce0ff", "#fff4d2", "#f5b041"], items = [];
+      for (let i = 0; i < 60; i++) {
+        let h1 = (i * 73 + 19) % 100 / 100, h2 = (i * 41 + 37) % 100 / 100, h3 = (i * 29 + 11) % 100 / 100;
+        items.push({
+          x: 40 + h1 * (W7 - 80),
+          y: -20 - h2 * 520,
+          vx: (h3 - 0.5) * 70,
+          vy: 95 + h2 * 135,
+          rot: h1 * Math2.PI * 2,
+          vrot: (h3 - 0.5) * 5.2,
+          w: 8 + i % 5 * 2.5,
+          h: 5 + i % 3 * 2,
+          color: palette[i % palette.length],
+          alpha: 0.72 + i % 4 * 0.07,
+          phase: i * 0.65
+        });
+      }
+      return items;
+    }
+    function playCue2(key13, opts) {
+      return platform.headless ? !1 : playCue(key13, opts);
+    }
+    function syncBgm2(shouldPlay) {
+      return platform.headless ? !1 : syncBgm(!!(shouldPlay && !suspended));
+    }
     function playSfx(audio) {
-      muted || (audio.currentTime = 0, audio.play().catch(() => {
-      }));
+      return playCue2(audio === goalSfx ? "goal" : audio === kickSfx ? "kick" : "event");
     }
     let P_TOP = 300, P_BOT = 860;
     function project(x, y) {
@@ -15055,7 +15278,7 @@
     let initialState = JSON.parse(JSON.stringify(state)), projectRecords = platform.records || recordFactory?.(() => buildMatchRecord(), () => ({ phase: state.phase, events: state.actionHistory.length })) || createProjectRecords(() => buildMatchRecord(), () => ({ phase: state.phase, events: state.actionHistory.length }));
     diagnostics.setFailureSaver(() => projectRecords.archive());
     function restartSavedMatch() {
-      continuousFlow?.reset(), projectRecords.archive();
+      continuousFlow?.reset(), syncBgm2(!1), projectRecords.archive();
       let wasFailure = !!state.runtimeFailure, values = JSON.parse(JSON.stringify(state.pendingRoleTuning?.values || v429Tuning())), playbackTempo = state.playbackTempo, coaching = validateCoaching(v446Coaching());
       for (let side of [0, 1]) {
         let pending = state.pendingTeamCoaching[side];
@@ -15960,9 +16183,9 @@
           };
         })
       }), state.round >= TOTAL_ROUNDS) {
-        state.phase = "end", state.matchCompletedAt ??= (/* @__PURE__ */ new Date()).toISOString(), state.finalReaction = { id: 36, kind: MATCH_ANIMATIONS[36], score: [...state.score], players: teams.flat().map((p4) => ({ player: nameOf(p4), reaction: state.score[p4.side] > state.score[1 - p4.side] ? "win" : state.score[p4.side] < state.score[1 - p4.side] ? "lose" : "draw" })) };
+        state.phase = "end", state.matchCompletedAt ??= (/* @__PURE__ */ new Date()).toISOString();
         let [a, b2] = state.score;
-        addLog(`\u7EC8\u573A\u54E8\u54CD\uFF1A${a > b2 ? "\u6211\u65B9\u83B7\u80DC\uFF01" : a < b2 ? "\u5BF9\u624B\u83B7\u80DC\u3002" : "\u6BD4\u8D5B\u6218\u5E73\u3002"}`), window2.ProgressLogger?.logProgress?.("match_end", { score: state.score }), projectRecords.archive();
+        state.championEnd = !!(state.matchStakes?.trophyPossible && a > b2), state.confetti = state.championEnd && !platform.headless && !prefersReducedMotion() ? buildConfetti() : null, playCue2(state.championEnd ? "ceremony" : "whistle_end"), syncBgm2(!1), state.finalReaction = { id: 36, kind: MATCH_ANIMATIONS[36], score: [...state.score], players: teams.flat().map((p4) => ({ player: nameOf(p4), reaction: state.score[p4.side] > state.score[1 - p4.side] ? "win" : state.score[p4.side] < state.score[1 - p4.side] ? "lose" : "draw" })) }, addLog(`\u7EC8\u573A\u54E8\u54CD\uFF1A${a > b2 ? "\u6211\u65B9\u83B7\u80DC\uFF01" : a < b2 ? "\u5BF9\u624B\u83B7\u80DC\u3002" : "\u6BD4\u8D5B\u6218\u5E73\u3002"}`), window2.ProgressLogger?.logProgress?.("match_end", { score: state.score }), projectRecords.archive();
         return;
       }
       if (state.round++, state.round === HALFTIME_ROUND) {
@@ -15972,7 +16195,7 @@
       beginTacticsPhase();
     }
     function startMatchStage0() {
-      state.matchStartedAt = (/* @__PURE__ */ new Date()).toISOString(), state.phase === "setup" && (state.draggingPlayer = null, diagnostics.record("match-start", { formation: state.formationIndex, tactics: [snapshotTactics(0), snapshotTactics(1)] }), state.phase = "autoWait", state.nextSide = state.possession, state.timer = 0.72, projectRecords.update(), addLog(`\u4E3B\u88C1\u5224\u5439\u54CD\u5F00\u573A\u54E8\uFF01\u6211\u65B9${COACH_LABELS[state.coachOrders[0]]}\uFF0C\u4E3B\u653B${LANE_LABELS2[state.focusLane[0]]}\u3002`));
+      state.matchStartedAt = (/* @__PURE__ */ new Date()).toISOString(), state.phase === "setup" && (state.draggingPlayer = null, playCue2("whistle_start"), syncBgm2(!0), diagnostics.record("match-start", { formation: state.formationIndex, tactics: [snapshotTactics(0), snapshotTactics(1)] }), state.phase = "autoWait", state.nextSide = state.possession, state.timer = 0.72, projectRecords.update(), addLog(`\u4E3B\u88C1\u5224\u5439\u54CD\u5F00\u573A\u54E8\uFF01\u6211\u65B9${COACH_LABELS[state.coachOrders[0]]}\uFF0C\u4E3B\u653B${LANE_LABELS2[state.focusLane[0]]}\u3002`));
     }
     let staff = createStaff({
       state,
@@ -16018,7 +16241,7 @@
       }
     }
     function beginHalftimeStage0() {
-      commitPendingHumanPlan(game, { swapWithBench, applyFormation, addLog, presets: FORMATION_PRESETS }), state.phase = "halftime", state.benchSelection = null, state.draggingPlayer = null;
+      commitPendingHumanPlan(game, { swapWithBench, applyFormation, addLog, presets: FORMATION_PRESETS }), state.phase = "halftime", playCue2("whistle_half"), state.benchSelection = null, state.draggingPlayer = null;
       for (let team of teams)
         for (let p4 of team)
           restAtHalf(p4), p4.tx = p4.x, p4.ty = p4.y, p4.reaction = "";
@@ -16055,7 +16278,12 @@
           fieldContext = ctx;
         }
       }
-      ctx.drawImage(fieldLayer, 0, 0), drawPitch(), drawPlayers(), drawActionAnimations(), drawTensionFocus(), drawHUD();
+      let shakeOn = state.goalShake > 0 && !prefersReducedMotion();
+      if (ctx.save(), shakeOn) {
+        let t = state.goalShake, amp = Math2.min(7, t / 0.38 * 7);
+        ctx.translate(Math2.sin(t * 78) * amp, Math2.cos(t * 64) * amp * 0.65);
+      }
+      ctx.drawImage(fieldLayer, 0, 0), drawPitch(), drawPlayers(), drawActionAnimations(), drawTensionFocus(), ctx.restore(), drawHUD();
       let event16 = state.event;
       if (event16) {
         let exiting = event16.result?.outcome === "out" || event16.result?.outcome === "goal" || !!event16.rules?.verdict, entering = event16.v434Preparation?.index === 1 && event16.v434Preparation.kind !== "keeper_hold" || !!event16.result?.restart, fadeOut = exiting ? motionEase((event16.elapsed - (event16.duration - 0.14)) / 0.14) : 0, fadeIn = entering ? 1 - motionEase(event16.elapsed / 0.18) : 0, curtain = Math2.max(fadeOut, fadeIn);
@@ -16082,16 +16310,15 @@
       return { x: (e.clientX - rect.left) * W7 / rect.width, y: (e.clientY - rect.top) * H7 / rect.height };
     }
     function unlockAudio() {
-      audioStarted || (audioStarted = !0, muted || music.play().catch(() => {
-      }));
+      unlockAudioEngine(), muted = !getAudioPrefs().sfx;
     }
     canvas.addEventListener("pointerdown", (e) => {
       let point6 = canvasPoint(e), { x, y } = point6;
       if (unlockAudio(), state.phase === "end")
         return;
       if (inRect(point6, muteButton)) {
-        muted = !muted, muted ? music.pause() : music.play().catch(() => {
-        });
+        let p4 = toggleSfx();
+        muted = !p4.sfx, p4.sfx && playCue2("event");
         return;
       }
       if (state.phase === "halftime") {
@@ -16205,7 +16432,12 @@
         let targetBallZ = state.carrier && isGoalkeeper(state.carrier) ? 0.9 : v415Rules().pending?.kind === "throw_in" && v415Rules().pending?.v529Staged ? 2.05 : 0;
         airHold || (state.ballZ = goalHold ? state.ballZ * Math2.max(0, 1 - dt * 4) : state.ballZ + (targetBallZ - state.ballZ) * Math2.min(1, dt * 10)), state.ballHeight = state.ballZ * 22 * project(state.ball.x, state.ball.y).s, state.phase === "autoWait" ? (state.timer -= dt, state.timer <= 0 && chooseAutoAction(state.nextSide)) : state.phase === "tactics" && state.autoPlay && (state.timer -= dt, state.timer <= 0 && advanceRound());
       }
-      state.phase === "halftime" && state.autoPlay && state.timer > 0 && (state.timer -= dt, state.timer <= 0 && resumeSecondHalf()), state.flash > 0 && (state.flash -= dt), state.exportFeedbackTimer > 0 && (state.exportFeedbackTimer -= dt, state.exportFeedbackTimer <= 0 && (state.exportFeedback = ""));
+      if (state.phase === "halftime" && state.autoPlay && state.timer > 0 && (state.timer -= dt, state.timer <= 0 && resumeSecondHalf()), state.flash > 0 && (state.flash -= dt), state.goalShake > 0 && (state.goalShake = Math2.max(0, state.goalShake - dt)), state.phase === "end" && state.championEnd && Array.isArray(state.confetti)) {
+        let t = state.motionClock || 0;
+        for (let c of state.confetti)
+          c.y += c.vy * dt, c.x += (c.vx * 0.25 + Math2.sin(t * 2.1 + c.phase) * 24) * dt, c.rot += c.vrot * dt, c.y > H7 + 30 && (c.y = -24, c.x = 40 + (c.x - 40 + 173) % (W7 - 80));
+      }
+      state.exportFeedbackTimer > 0 && (state.exportFeedbackTimer -= dt, state.exportFeedbackTimer <= 0 && (state.exportFeedback = ""));
     }
     let last = performance2.now();
     function loop(now) {
@@ -16340,7 +16572,7 @@
     }, get muteButton() {
       return muteButton;
     }, get muted() {
-      return muted;
+      return !getAudioPrefs().sfx;
     }, get H() {
       return H7;
     }, get passRate() {
@@ -16447,6 +16679,8 @@
       return setLooseBall;
     }, get playSfx() {
       return playSfx;
+    }, get playCue() {
+      return playCue2;
     }, get goalSfx() {
       return goalSfx;
     }, get resetAfterGoal() {
@@ -19870,9 +20104,14 @@
       } else v415Award({ kind, side, point: { ...point6 } }, "\u72EC\u7ACB\u9A8C\u6536\u573A\u666F");
       state.nextSide = side, state.phase = "autoWait", state.timer = 0.15, state.autoPlay = !0, platform.headless || render();
     }), game.setSuspended = (value) => {
-      suspended = !!value, continuousFlow?.suspend(suspended), resuming = !0, suspended ? music.pause() : audioStarted && !muted && music.play().catch(() => {
-      });
-    }, game.setPlaybackTempo = (value) => {
+      suspended = !!value, continuousFlow?.suspend(suspended), resuming = !0, suspended ? syncBgm(!1) : state.phase !== "setup" && state.phase !== "end" && syncBgm(!0);
+    }, game.toggleSfx = () => {
+      let p4 = toggleSfx();
+      return muted = !p4.sfx, p4;
+    }, game.toggleBgm = () => {
+      let p4 = toggleBgm();
+      return syncBgm(!!(p4.bgm && !suspended && state.phase !== "setup" && state.phase !== "end")), p4;
+    }, game.getAudioPrefs = getAudioPrefs, game.playCue = playCue2, game.setPlaybackTempo = (value) => {
       let v = validPlaybackTempo(value);
       return state.playbackTempo = v, state.event && (state.event.playbackTempo = v), v;
     }, game.coachShout = (mode, targetNum = null) => applyCoachShout(game, mode, targetNum, nextFormRand), game.getLineupPreview = () => getLineupPreview(game, FORMATION_PRESETS), game.stageFormation = (index) => stageFormationChange(game, index, FORMATION_PRESETS, applyFormation), game.stageExchange = (a, b2) => stagePlayerExchange(game, a, b2, FORMATION_PRESETS, { swapWithBench, applyFormation, addLog }), game.clearPendingPlan = () => clearPendingHumanPlan(game), game.commitPendingPlan = () => commitPendingHumanPlan(game, { swapWithBench, applyFormation, addLog, presets: FORMATION_PRESETS }), game.getCoachingReview = () => buildCoachingReview(game, FORMATION_PRESETS), game.extractPlayerTraits = extractPlayerTraits;
@@ -20319,6 +20558,117 @@
     return out;
   }
 
+  // src/game/competition/stakes.js
+  function computeStandings(s, excludeFixtureId = null) {
+    let rows = (s?.world?.clubs || []).map((t) => ({ club: t.id, played: 0, gf: 0, ga: 0, pts: 0 }));
+    for (let wk of s?.weeks || [])
+      if (wk.kind === "league")
+        for (let g of wk.games || []) {
+          if (!g.result || g.away === null || g.id === excludeFixtureId) continue;
+          let h = rows[g.home], a = rows[g.away];
+          !h || !a || (h.played++, a.played++, h.gf += g.result.home, h.ga += g.result.away, a.gf += g.result.away, a.ga += g.result.home, g.result.home > g.result.away ? h.pts += 3 : g.result.home < g.result.away ? a.pts += 3 : (h.pts += 1, a.pts += 1));
+        }
+    return rows.sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf || x.club - y.club), rows;
+  }
+  function detectMatchStakes(s, w, f3, { excludeFixtureId = null } = {}) {
+    if (!s || !w || !f3 || f3.away === null) return null;
+    let self2 = s.club;
+    if (f3.home !== self2 && f3.away !== self2) return null;
+    let oppClub = f3.home === self2 ? f3.away : f3.home, oppName = s.world?.clubs?.[oppClub]?.name || "\u5BF9\u624B";
+    if (w.kind === "cup") {
+      if (w.round === 3)
+        return {
+          kind: "cup_final",
+          tier: "gold",
+          badge: "\u{1F3C6} \u676F\u8D5B\u51B3\u8D5B",
+          title: "\u676F\u8D5B\u51B3\u8D5B",
+          subtitle: "\u4E00\u573A\u5B9A\u80DC\u8D1F \xB7 \u80DC\u8005\u76F4\u63A5\u6367\u8D77\u676F\u8D5B\u51A0\u519B\u5956\u676F\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
+          trophyPossible: !0
+        };
+      if (w.round === 2)
+        return {
+          kind: "cup_semi",
+          tier: "flame",
+          badge: "\u2694 \u676F\u8D5B\u534A\u51B3\u8D5B",
+          title: "\u676F\u8D5B\u534A\u51B3\u8D5B",
+          subtitle: "\u5355\u573A\u6DD8\u6C70\u751F\u6B7B\u6218 \xB7 \u80DC\u8005\u664B\u7EA7\u51B3\u8D5B\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
+          trophyPossible: !1
+        };
+    }
+    if (w.kind === "league") {
+      let rows = computeStandings(s, excludeFixtureId), myIdx = rows.findIndex((r) => r.club === self2), oppIdx = rows.findIndex((r) => r.club === oppClub);
+      if (myIdx >= 0 && oppIdx >= 0) {
+        let myRow = rows[myIdx], oppRow = rows[oppIdx], gap3 = Math.abs(myRow.pts - oppRow.pts), myWinPts = myRow.pts + 3, otherMaxPts = Math.max(
+          0,
+          ...rows.filter((r) => r.club !== self2).map((r) => {
+            let playedAfter = r.club === oppClub ? r.played + 1 : r.played;
+            return r.pts + Math.max(0, 18 - playedAfter) * 3;
+          })
+        );
+        if (w.round >= 15 && myIdx <= 1 && (myWinPts > otherMaxPts || w.round === 18 && rows[0].pts - myRow.pts <= 3))
+          return {
+            kind: "title_clinch",
+            tier: "gold",
+            badge: "\u{1F451} \u4E89\u51A0\u51B3\u6218",
+            title: "\u8054\u8D5B\u4E89\u51A0\u51B3\u6218",
+            subtitle: myWinPts > otherMaxPts ? "\u672C\u573A\u5168\u53D6 3 \u5206\u5373\u53EF\u9501\u5B9A\u8054\u8D5B\u51A0\u519B" : `\u8054\u8D5B\u6536\u5B98\u51B3\u6218 \xB7 \u8D5B\u524D\u8DDD\u699C\u9996 ${rows[0].pts - myRow.pts} \u5206`,
+            trophyPossible: myWinPts > otherMaxPts || w.round === 18 && oppClub === rows[0].club
+          };
+        if (w.round >= 10 && myIdx <= 2 && oppIdx <= 2 && gap3 <= 4)
+          return {
+            kind: "top_clash",
+            tier: "flame",
+            badge: "\u{1F525} \u699C\u9996\u5929\u738B\u5C71",
+            title: "\u699C\u9996\u5929\u738B\u5C71",
+            subtitle: `\u7B2C ${myIdx + 1} \u540D\u5BF9\u9635\u7B2C ${oppIdx + 1} \u540D \xB7 \u8D5B\u524D\u5206\u5DEE\u4EC5 ${gap3} \u5206`,
+            trophyPossible: !1
+          };
+        if (w.round >= 15 && myIdx <= 3 && oppIdx <= 3)
+          return {
+            kind: "sprint_top",
+            tier: "flame",
+            badge: "\u26A1 \u4E89\u51A0\u51B2\u523A\u6218",
+            title: "\u4E89\u51A0\u51B2\u523A\u6218",
+            subtitle: `\u7B2C ${w.round} \u8F6E\u524D\u56DB\u76F4\u63A5\u5BF9\u8BDD \xB7 \u7B2C ${myIdx + 1} \u540D\u5BF9\u9635\u7B2C ${oppIdx + 1} \u540D`,
+            trophyPossible: !1
+          };
+        if (w.round >= 15 && myIdx >= 6 && oppIdx >= 6)
+          return {
+            kind: "sprint_bottom",
+            tier: "flame",
+            badge: "\u26A1 \u4E0B\u6E38\u5361\u4F4D\u6218",
+            title: "\u672B\u7A0B\u5361\u4F4D\u6218",
+            subtitle: `\u7B2C ${w.round} \u8F6E\u79EF\u5206\u80F6\u7740\u533A\u76F4\u63A5\u5BF9\u8BDD \xB7 \u53CC\u65B9\u5206\u5DEE ${gap3} \u5206`,
+            trophyPossible: !1
+          };
+      }
+    }
+    let ever = Array.isArray(s.life?.everCoached) ? s.life.everCoached : [];
+    if (ever.length) {
+      let opp = s.world?.clubs?.[oppClub], myShirts = new Set(s.world?.clubs?.[self2]?.shirts || []), oppBoss = opp?.boss;
+      if (oppBoss && ever.includes(oppBoss) && s.world?.people?.[oppBoss])
+        return {
+          kind: "reunion",
+          tier: "sky",
+          badge: "\u{1F91D} \u6545\u4EBA\u8FC7\u62DB",
+          title: "\u65E7\u90E8\u4E3B\u5E05\u91CD\u9022\u6218",
+          subtitle: `${oppName}\u4E3B\u5E05${s.world.people[oppBoss].name}\u66FE\u662F\u4F60\u9EBE\u4E0B\u65E7\u90E8`,
+          trophyPossible: !1
+        };
+      let exId = (opp?.shirts || []).find((id5) => ever.includes(id5) && !myShirts.has(id5) && s.world?.people?.[id5]);
+      if (exId)
+        return {
+          kind: "reunion",
+          tier: "sky",
+          badge: "\u{1F91D} \u6545\u4EBA\u91CD\u9022\u6218",
+          title: "\u65E7\u90E8\u91CD\u9022\u7126\u70B9\u6218",
+          subtitle: `${oppName}\u9635\u4E2D${s.world.people[exId].name}\u66FE\u6548\u529B\u4E8E\u672C\u961F`,
+          trophyPossible: !1
+        };
+    }
+    return null;
+  }
+
   // src/game/competition/life-game.js
   var next = (s) => s.weeks.find((w) => !w.games.length || w.games.some((f3) => f3.away !== null && !f3.result)), mine = (s, w) => w?.games.find((f3) => !f3.result && f3.away !== null && [f3.home, f3.away].includes(s.club));
   function plans2(s) {
@@ -20432,7 +20782,7 @@
           }
           p4.careerContext = cctx;
         }
-      });
+      }), game.state.matchStakes = detectMatchStakes(s, w, match2);
     }
     return ids;
   }

@@ -2419,6 +2419,117 @@ function seasonEnd(s2, rows, cupChamp = null) {
     }, note(s2, "end", "\u8D5B\u5B63\u7ECF\u8425\u7ED3\u7B97 \xB7 \u4E0B\u5B63\u7ECF\u8D39\u9884\u544A", "\u8054\u8D5B\u7B2C " + myPlace + " \u540D\uFF08\u76EE\u6807\u524D " + myT.target + " \u540D\uFF09\u3002" + heatText + baseNote);
 }
 
+// src/game/competition/stakes.js
+function computeStandings(s2, excludeFixtureId = null) {
+  let rows = (s2?.world?.clubs || []).map((t) => ({ club: t.id, played: 0, gf: 0, ga: 0, pts: 0 }));
+  for (let wk of s2?.weeks || [])
+    if (wk.kind === "league")
+      for (let g of wk.games || []) {
+        if (!g.result || g.away === null || g.id === excludeFixtureId) continue;
+        let h = rows[g.home], a = rows[g.away];
+        !h || !a || (h.played++, a.played++, h.gf += g.result.home, h.ga += g.result.away, a.gf += g.result.away, a.ga += g.result.home, g.result.home > g.result.away ? h.pts += 3 : g.result.home < g.result.away ? a.pts += 3 : (h.pts += 1, a.pts += 1));
+      }
+  return rows.sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf || x.club - y.club), rows;
+}
+function detectMatchStakes(s2, w, f, { excludeFixtureId = null } = {}) {
+  if (!s2 || !w || !f || f.away === null) return null;
+  let self = s2.club;
+  if (f.home !== self && f.away !== self) return null;
+  let oppClub = f.home === self ? f.away : f.home, oppName = s2.world?.clubs?.[oppClub]?.name || "\u5BF9\u624B";
+  if (w.kind === "cup") {
+    if (w.round === 3)
+      return {
+        kind: "cup_final",
+        tier: "gold",
+        badge: "\u{1F3C6} \u676F\u8D5B\u51B3\u8D5B",
+        title: "\u676F\u8D5B\u51B3\u8D5B",
+        subtitle: "\u4E00\u573A\u5B9A\u80DC\u8D1F \xB7 \u80DC\u8005\u76F4\u63A5\u6367\u8D77\u676F\u8D5B\u51A0\u519B\u5956\u676F\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
+        trophyPossible: !0
+      };
+    if (w.round === 2)
+      return {
+        kind: "cup_semi",
+        tier: "flame",
+        badge: "\u2694 \u676F\u8D5B\u534A\u51B3\u8D5B",
+        title: "\u676F\u8D5B\u534A\u51B3\u8D5B",
+        subtitle: "\u5355\u573A\u6DD8\u6C70\u751F\u6B7B\u6218 \xB7 \u80DC\u8005\u664B\u7EA7\u51B3\u8D5B\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
+        trophyPossible: !1
+      };
+  }
+  if (w.kind === "league") {
+    let rows = computeStandings(s2, excludeFixtureId), myIdx = rows.findIndex((r) => r.club === self), oppIdx = rows.findIndex((r) => r.club === oppClub);
+    if (myIdx >= 0 && oppIdx >= 0) {
+      let myRow = rows[myIdx], oppRow = rows[oppIdx], gap = Math.abs(myRow.pts - oppRow.pts), myWinPts = myRow.pts + 3, otherMaxPts = Math.max(
+        0,
+        ...rows.filter((r) => r.club !== self).map((r) => {
+          let playedAfter = r.club === oppClub ? r.played + 1 : r.played;
+          return r.pts + Math.max(0, 18 - playedAfter) * 3;
+        })
+      );
+      if (w.round >= 15 && myIdx <= 1 && (myWinPts > otherMaxPts || w.round === 18 && rows[0].pts - myRow.pts <= 3))
+        return {
+          kind: "title_clinch",
+          tier: "gold",
+          badge: "\u{1F451} \u4E89\u51A0\u51B3\u6218",
+          title: "\u8054\u8D5B\u4E89\u51A0\u51B3\u6218",
+          subtitle: myWinPts > otherMaxPts ? "\u672C\u573A\u5168\u53D6 3 \u5206\u5373\u53EF\u9501\u5B9A\u8054\u8D5B\u51A0\u519B" : `\u8054\u8D5B\u6536\u5B98\u51B3\u6218 \xB7 \u8D5B\u524D\u8DDD\u699C\u9996 ${rows[0].pts - myRow.pts} \u5206`,
+          trophyPossible: myWinPts > otherMaxPts || w.round === 18 && oppClub === rows[0].club
+        };
+      if (w.round >= 10 && myIdx <= 2 && oppIdx <= 2 && gap <= 4)
+        return {
+          kind: "top_clash",
+          tier: "flame",
+          badge: "\u{1F525} \u699C\u9996\u5929\u738B\u5C71",
+          title: "\u699C\u9996\u5929\u738B\u5C71",
+          subtitle: `\u7B2C ${myIdx + 1} \u540D\u5BF9\u9635\u7B2C ${oppIdx + 1} \u540D \xB7 \u8D5B\u524D\u5206\u5DEE\u4EC5 ${gap} \u5206`,
+          trophyPossible: !1
+        };
+      if (w.round >= 15 && myIdx <= 3 && oppIdx <= 3)
+        return {
+          kind: "sprint_top",
+          tier: "flame",
+          badge: "\u26A1 \u4E89\u51A0\u51B2\u523A\u6218",
+          title: "\u4E89\u51A0\u51B2\u523A\u6218",
+          subtitle: `\u7B2C ${w.round} \u8F6E\u524D\u56DB\u76F4\u63A5\u5BF9\u8BDD \xB7 \u7B2C ${myIdx + 1} \u540D\u5BF9\u9635\u7B2C ${oppIdx + 1} \u540D`,
+          trophyPossible: !1
+        };
+      if (w.round >= 15 && myIdx >= 6 && oppIdx >= 6)
+        return {
+          kind: "sprint_bottom",
+          tier: "flame",
+          badge: "\u26A1 \u4E0B\u6E38\u5361\u4F4D\u6218",
+          title: "\u672B\u7A0B\u5361\u4F4D\u6218",
+          subtitle: `\u7B2C ${w.round} \u8F6E\u79EF\u5206\u80F6\u7740\u533A\u76F4\u63A5\u5BF9\u8BDD \xB7 \u53CC\u65B9\u5206\u5DEE ${gap} \u5206`,
+          trophyPossible: !1
+        };
+    }
+  }
+  let ever = Array.isArray(s2.life?.everCoached) ? s2.life.everCoached : [];
+  if (ever.length) {
+    let opp = s2.world?.clubs?.[oppClub], myShirts = new Set(s2.world?.clubs?.[self]?.shirts || []), oppBoss = opp?.boss;
+    if (oppBoss && ever.includes(oppBoss) && s2.world?.people?.[oppBoss])
+      return {
+        kind: "reunion",
+        tier: "sky",
+        badge: "\u{1F91D} \u6545\u4EBA\u8FC7\u62DB",
+        title: "\u65E7\u90E8\u4E3B\u5E05\u91CD\u9022\u6218",
+        subtitle: `${oppName}\u4E3B\u5E05${s2.world.people[oppBoss].name}\u66FE\u662F\u4F60\u9EBE\u4E0B\u65E7\u90E8`,
+        trophyPossible: !1
+      };
+    let exId = (opp?.shirts || []).find((id2) => ever.includes(id2) && !myShirts.has(id2) && s2.world?.people?.[id2]);
+    if (exId)
+      return {
+        kind: "reunion",
+        tier: "sky",
+        badge: "\u{1F91D} \u6545\u4EBA\u91CD\u9022\u6218",
+        title: "\u65E7\u90E8\u91CD\u9022\u7126\u70B9\u6218",
+        subtitle: `${oppName}\u9635\u4E2D${s2.world.people[exId].name}\u66FE\u6548\u529B\u4E8E\u672C\u961F`,
+        trophyPossible: !1
+      };
+  }
+  return null;
+}
+
 // src/game/competition/jianghu.js
 var cleanText2 = (v) => String(v ?? "").replaceAll("<", "\u2039").replaceAll(">", "\u203A"), rel52 = (s2, a, b) => clamp(Math.round((bond(s2, a, b) - 50) / 20), -2, 2) || 0, MEDIA_NAMES = ["\u8DB3\u575B\u9510\u8BC4", "\u7EFF\u8335\u591C\u8BDD", "\u4F53\u575B\u98CE\u5411\u6807", "\u66F4\u8863\u5BA4\u89C2\u5BDF"];
 function ensureJianghu(s2) {
@@ -2484,8 +2595,8 @@ function publishRoundBuzz(s2, w, rows) {
     let h = L.lastChoiceHeadline;
     delete L.lastChoiceHeadline, pushBuzz(s2, { kind: "media", author: pun ? pun.name : h.author, tag: pun ? punTag : h.tag, text: h.text, uid: pun ? pun.id : h.uid, club: h.club });
   } else if (myGame) {
-    let isHome = myGame.home === self, oppId = isHome ? myGame.away : myGame.home, oppName = s2.world.clubs[oppId].name, gf = isHome ? myGame.result.home : myGame.result.away, ga = isHome ? myGame.result.away : myGame.result.home, myRank = rows?.findIndex((r) => r.club === self) + 1 || 5, text;
-    myGame.report?.turnaround === 1 ? text = `\u3010\u4E34\u573A\u5999\u624B\u3011${coachName}\u7684\u4E34\u573A\u53D8\u9635\u6362\u4EBA\u7ACB\u7AFF\u89C1\u5F71\uFF01${myClub.name} ${gf}\u2013${ga} \u626D\u8F6C\u5C40\u9762\u9762\u5BF9${oppName}\uFF0C\u8FD9\u624B\u8C03\u6574\u8D5B\u540E\u88AB\u5168\u8054\u76DF\u70ED\u8BAE\uFF01` : pun && gf < ga && punRel >= 1 ? text = `\u201C\u4E00\u573A\u7403\u8F93\u4E86\u522B\u6025\u7740\u5426\u5B9A${coachName}\uFF0C\u6211\u770B\u5F97\u51FA${myClub.name}\u7684\u6218\u672F\u9AA8\u67B6\u6CA1\u6563\uFF0C\u7ED9\u70B9\u65F6\u95F4\uFF01\u201D` : pun && gf <= ga && punRel <= -1 ? text = `\u201C\u6211\u65E9\u8BF4\u8FC7${myClub.name}\u8FD9\u5957\u6392\u5175\u8FDF\u65E9\u5403\u4E8F\uFF0C${gf}\u2013${ga} \u8E22\u5B8C\u770B\u8C01\u8FD8\u5634\u786C\uFF1F\u201D` : pun && gf > ga && punRel <= -1 ? text = `\u201C${myClub.name}\u4ECA\u5929 ${gf}\u2013${ga} \u7B97\u662F\u62FF\u4E0B\u4E86\uFF0C\u4F46\u78B0\u4E0A\u771F\u6B63\u7684\u786C\u4ED7\u8FD8\u5F97\u518D\u770B\u3002\u201D` : pun && gf > ga && punRel >= 1 ? text = `\u201C\u6F02\u4EAE\uFF01${myClub.name} ${gf}\u2013${ga} \u62FF\u4E0B${oppName}\uFF0C\u8FD9\u5C31\u662F\u6211\u719F\u6089\u7684${coachName}\u5F0F\u6307\u6325\uFF01\u201D` : gf - ga >= 3 ? text = `\u3010\u7126\u70B9\u6218\u62A5\u3011${myClub.name} ${gf}\u2013${ga} \u6A2A\u626B${oppName}\uFF0C${coachName}\u5E26\u961F\u653B\u52BF\u7280\u5229\uFF0C\u98CE\u5934\u4E00\u65F6\u65E0\u4E24\uFF01` : ga - gf >= 3 ? text = `\u3010\u9510\u8BC4\u3011${myClub.name} ${gf}\u2013${ga} \u60E8\u8D25\u7ED9${oppName}\uFF0C\u8D5B\u540E\u8206\u8BBA\u76F4\u6307\u6392\u5175\u5E03\u9635\u4E9F\u5F85\u8C03\u6574\u3002` : gf > ga && myRank <= 3 ? text = `\u3010\u79EF\u5206\u699C\u98CE\u5411\u3011${myClub.name}\u529B\u514B${oppName}\u7A33\u5C45\u524D ${myRank}\uFF0C\u4E89\u51A0\u6C14\u8D28\u6108\u53D1\u660E\u663E\u3002` : gf > ga ? text = `\u3010\u8D5B\u540E\u8BC4\u70B9\u3011${myClub.name} ${gf}\u2013${ga} \u62FF\u4E0B${oppName}\uFF0C\u5173\u952E\u4E09\u5206\u8BA9\u961F\u5185\u58EB\u6C14\u660E\u663E\u56DE\u6E29\u3002` : gf === ga ? text = `\u3010\u8D5B\u540E\u89C2\u5BDF\u3011${myClub.name}\u4E0E${oppName} ${gf}\u2013${ga} \u63E1\u624B\u8A00\u548C\uFF0C\u53CC\u65B9\u5404\u6709\u673A\u4F1A\u4F46\u90FD\u5DEE\u4E00\u53E3\u6C14\u3002` : text = `\u3010\u8D5B\u540E\u89C2\u5BDF\u3011${myClub.name} ${gf}\u2013${ga} \u60DC\u8D25${oppName}\uFF0C\u63A5\u4E0B\u6765\u51E0\u8F6E\u5F97\u8D76\u7D27\u6B62\u9893\u3002`, pushBuzz(s2, { kind: "media", author: pun ? pun.name : pick3(MEDIA_NAMES), tag: punTag, uid: pun?.id || null, text });
+    let isHome = myGame.home === self, oppId = isHome ? myGame.away : myGame.home, oppName = s2.world.clubs[oppId].name, gf = isHome ? myGame.result.home : myGame.result.away, ga = isHome ? myGame.result.away : myGame.result.home, myRank = rows?.findIndex((r) => r.club === self) + 1 || 5, stakes = detectMatchStakes(s2, w, myGame, { excludeFixtureId: myGame.id }), penWin = myGame.result.penalties && myGame.result.penaltyWinner === self, penLoss = myGame.result.penalties && myGame.result.penaltyWinner !== self, won = gf > ga || penWin, text;
+    myGame.report?.turnaround === 1 ? text = `\u3010\u4E34\u573A\u5999\u624B\u3011${coachName}\u7684\u4E34\u573A\u53D8\u9635\u6362\u4EBA\u7ACB\u7AFF\u89C1\u5F71\uFF01${myClub.name} ${gf}\u2013${ga} \u626D\u8F6C\u5C40\u9762\u9762\u5BF9${oppName}\uFF0C\u8FD9\u624B\u8C03\u6574\u8D5B\u540E\u88AB\u5168\u8054\u76DF\u70ED\u8BAE\uFF01` : stakes?.kind === "cup_final" ? text = won ? `\u3010\u{1F3C6} \u676F\u8D5B\u6367\u676F\u3011${myClub.name}\u5728\u676F\u8D5B\u51B3\u8D5B${penWin ? "\u70B9\u7403\u5927\u6218" : ` ${gf}\u2013${ga} `}\u51FB\u8D25${oppName}\uFF0C${coachName}\u5E26\u961F\u9AD8\u9AD8\u4E3E\u8D77\u51A0\u519B\u5956\u676F\uFF01` : `\u3010\u676F\u8D5B\u51B3\u8D5B\u9057\u61BE\u3011${myClub.name}\u5728\u51B3\u8D5B${penLoss ? "\u70B9\u7403\u60DC\u8D25" : ` ${gf}\u2013${ga} \u8D1F\u4E8E`}${oppName}\uFF0C\u4E0E\u5956\u676F\u64E6\u80A9\u800C\u8FC7\u3002` : stakes?.kind === "title_clinch" ? text = won ? `\u3010\u{1F451} \u4E89\u51A0\u4E4B\u591C\u3011\u5929\u738B\u5C71\u6536\u5B98\u6218\uFF01${myClub.name} ${gf}\u2013${ga} \u62FF\u4E0B${oppName}\uFF0C${coachName}\u7684\u7403\u961F\u5728\u5173\u952E\u4E4B\u591C\u7262\u7262\u638C\u63A7\u4E89\u51A0\u4E3B\u52A8\uFF01` : `\u3010\u4E89\u51A0\u60AC\u5FF5\u3011${myClub.name}\u5173\u952E\u6218 ${gf}\u2013${ga} ${gf === ga ? "\u6218\u5E73" : "\u5931\u5229\u4E8E"}${oppName}\uFF0C\u51A0\u519B\u5F52\u5C5E\u5F15\u53D1\u5168\u8054\u76DF\u70ED\u8BAE\u3002` : stakes?.kind === "top_clash" || stakes?.kind === "cup_semi" ? text = won ? `\u3010${stakes.title}\u3011${myClub.name}\u5728\u7126\u70B9\u5927\u6218${penWin ? "\u70B9\u7403" : ` ${gf}\u2013${ga} `}\u529B\u514B${oppName}\uFF0C\u8FD9\u4E00\u573A\u786C\u4ED7\u5206\u91CF\u5341\u8DB3\uFF01` : gf === ga ? `\u3010${stakes.title}\u3011${myClub.name}\u4E0E${oppName} ${gf}\u2013${ga} \u6FC0\u6218\u6210\u548C\uFF0C\u53CC\u65B9\u5BF8\u571F\u4E0D\u8BA9\u6253\u6EE1\u5168\u573A\uFF01` : `\u3010${stakes.title}\u3011${myClub.name} ${gf}\u2013${ga} \u60DC\u8D25\u4E8E${oppName}\uFF0C\u5F3A\u5F3A\u5BF9\u8BDD\u541E\u4E0B\u82E6\u679C\u3002` : stakes?.kind === "reunion" && (gf !== ga || pun) ? text = `\u3010${stakes.title}\u3011${myClub.name} ${gf}\u2013${ga} ${oppName}\uFF0C${stakes.subtitle}\uFF0C\u8FD9\u573A\u91CD\u9022\u8D5B\u540E\u6210\u4E3A\u7403\u5708\u70ED\u804A\u8BDD\u9898\u3002` : pun && gf < ga && punRel >= 1 ? text = `\u201C\u4E00\u573A\u7403\u8F93\u4E86\u522B\u6025\u7740\u5426\u5B9A${coachName}\uFF0C\u6211\u770B\u5F97\u51FA${myClub.name}\u7684\u6218\u672F\u9AA8\u67B6\u6CA1\u6563\uFF0C\u7ED9\u70B9\u65F6\u95F4\uFF01\u201D` : pun && gf <= ga && punRel <= -1 ? text = `\u201C\u6211\u65E9\u8BF4\u8FC7${myClub.name}\u8FD9\u5957\u6392\u5175\u8FDF\u65E9\u5403\u4E8F\uFF0C${gf}\u2013${ga} \u8E22\u5B8C\u770B\u8C01\u8FD8\u5634\u786C\uFF1F\u201D` : pun && gf > ga && punRel <= -1 ? text = `\u201C${myClub.name}\u4ECA\u5929 ${gf}\u2013${ga} \u7B97\u662F\u62FF\u4E0B\u4E86\uFF0C\u4F46\u78B0\u4E0A\u771F\u6B63\u7684\u786C\u4ED7\u8FD8\u5F97\u518D\u770B\u3002\u201D` : pun && gf > ga && punRel >= 1 ? text = `\u201C\u6F02\u4EAE\uFF01${myClub.name} ${gf}\u2013${ga} \u62FF\u4E0B${oppName}\uFF0C\u8FD9\u5C31\u662F\u6211\u719F\u6089\u7684${coachName}\u5F0F\u6307\u6325\uFF01\u201D` : gf - ga >= 3 ? text = `\u3010\u7126\u70B9\u6218\u62A5\u3011${myClub.name} ${gf}\u2013${ga} \u6A2A\u626B${oppName}\uFF0C${coachName}\u5E26\u961F\u653B\u52BF\u7280\u5229\uFF0C\u98CE\u5934\u4E00\u65F6\u65E0\u4E24\uFF01` : ga - gf >= 3 ? text = `\u3010\u9510\u8BC4\u3011${myClub.name} ${gf}\u2013${ga} \u60E8\u8D25\u7ED9${oppName}\uFF0C\u8D5B\u540E\u8206\u8BBA\u76F4\u6307\u6392\u5175\u5E03\u9635\u4E9F\u5F85\u8C03\u6574\u3002` : gf > ga && myRank <= 3 ? text = `\u3010\u79EF\u5206\u699C\u98CE\u5411\u3011${myClub.name}\u529B\u514B${oppName}\u7A33\u5C45\u524D ${myRank}\uFF0C\u4E89\u51A0\u6C14\u8D28\u6108\u53D1\u660E\u663E\u3002` : gf > ga ? text = `\u3010\u8D5B\u540E\u8BC4\u70B9\u3011${myClub.name} ${gf}\u2013${ga} \u62FF\u4E0B${oppName}\uFF0C\u5173\u952E\u4E09\u5206\u8BA9\u961F\u5185\u58EB\u6C14\u660E\u663E\u56DE\u6E29\u3002` : gf === ga ? text = `\u3010\u8D5B\u540E\u89C2\u5BDF\u3011${myClub.name}\u4E0E${oppName} ${gf}\u2013${ga} \u63E1\u624B\u8A00\u548C\uFF0C\u53CC\u65B9\u5404\u6709\u673A\u4F1A\u4F46\u90FD\u5DEE\u4E00\u53E3\u6C14\u3002` : text = `\u3010\u8D5B\u540E\u89C2\u5BDF\u3011${myClub.name} ${gf}\u2013${ga} \u60DC\u8D25${oppName}\uFF0C\u63A5\u4E0B\u6765\u51E0\u8F6E\u5F97\u8D76\u7D27\u6B62\u9893\u3002`, pushBuzz(s2, { kind: "media", author: pun ? pun.name : pick3(MEDIA_NAMES), tag: stakes ? stakes.title : punTag, uid: pun?.id || null, text });
   }
   let rep = L.rep, rivals = s2.world.clubs.filter((t) => t.id !== self).flatMap((t) => t.shirts.map((uid) => ({ uid, club: t.id, p: s2.world.people[uid] }))), nextGame = s2.weeks.find((wk) => wk.games.some((g) => g.away !== null && !g.result && [g.home, g.away].includes(self)))?.games.find((g) => g.away !== null && !g.result && [g.home, g.away].includes(self)), nextOppId = nextGame ? nextGame.home === self ? nextGame.away : nextGame.home : null, nextOppBossId = nextOppId != null ? s2.world.clubs[nextOppId]?.boss : null;
   if (nextOppBossId && isFormerPlayer(s2, nextOppBossId) && s2.world.people[nextOppBossId]) {
@@ -11166,8 +11277,185 @@ function renderMatchdayWarRoom(s2, w, f, state, dailyFoldHtml = "") {
   }).join(""), absIds = [.../* @__PURE__ */ new Set([...opp.bannedIds, ...opp.outIds])], absHtml = absIds.length ? absIds.map((uid) => {
     let p = s2.world.people[uid], num = shirtOf2(s2, oppClub, uid), why = s2.life?.people?.[uid]?.out ? "\u8BF7\u5047\u7F3A\u9635" : "\u505C\u8D5B\u7F3A\u9635";
     return '<span class="intel-chip bad">' + num + "\u53F7 " + esc(p?.name || "") + "\uFF08" + esc(p?.primaryPos || "") + " \xB7 " + why + "\uFF09</span>";
-  }).join("") : '<span class="intel-chip ok">\u5168\u5458\u53EF\u51FA\u6218</span>', lowHtml = opp.lowEnergyStarters.length ? opp.lowEnergyStarters.map((x) => '<span class="intel-chip warn">' + x.num + "\u53F7 " + esc(x.player.name) + "\uFF08\u4F53\u80FD " + x.energy + "%\uFF09</span>").join("") : '<span class="intel-chip ok">\u9884\u8BA1\u9996\u53D1\u4F53\u80FD\u5747\u9AD8\u4E8E 82%</span>', defs = opp.rolePlayers.filter((rp) => rp.slot > 0 && /卫/.test(rp.role)), midsAndAtt = opp.rolePlayers.filter((rp) => rp.slot > 0 && !/卫/.test(rp.role)), lowMentalCount = opp.rolePlayers.filter((rp) => (rp.player.attributes[9] ?? 5) <= 4).length, toughCount = opp.rolePlayers.filter((rp) => (rp.player.preferences?.xTough ?? 0) >= 1).length, factStats = '<div class="intel-facts"><div><small>\u9884\u8BA1\u9632\u7EBF\uFF08' + defs.length + " \u4EBA\uFF09</small><b>\u8DD1\u52A8 " + avgOf(defs, (x) => x.player.attributes[0]) + " \xB7 \u62A2\u65AD " + avgOf(defs, (x) => x.player.attributes[7]) + " \xB7 \u5934\u7403 " + avgOf(defs, (x) => x.player.attributes[10]) + "</b></div><div><small>\u9884\u8BA1\u4E2D\u524D\u573A\uFF08" + midsAndAtt.length + " \u4EBA\uFF09</small><b>\u4F20\u7403 " + avgOf(midsAndAtt, (x) => x.player.attributes[3]) + " \xB7 \u5C04\u95E8 " + avgOf(midsAndAtt, (x) => x.player.attributes[6]) + " \xB7 \u4F53\u80FD " + avgOf(midsAndAtt, (x) => x.player.attributes[2]) + "</b></div><div><small>\u9884\u8BA1\u9996\u53D1\u5FC3\u7406\u4E0E\u94F2\u62A2\u5206\u5E03</small><b>\u7CBE\u795E\u22644\uFF1A" + lowMentalCount + " \u4EBA \xB7 \u51F6\u72E0\u62A2\u65AD\uFF1A" + toughCount + " \u4EBA</b></div></div>", venue = s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A", banner = '<div class="warroom-head"><div class="warroom-match-meta"><small>' + label(w) + " \xB7 " + dateLabel(s2, matchDay(w)) + " \xB7 " + venue + '</small></div><div class="warroom-vs"><div>' + mark(f.home, "sm") + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away, "sm") + "<b>" + CLUBS[f.away] + '</b></div></div><div class="warroom-tag">\u540C\u5C4F\u6218\u524D\u5907\u6218\u5BA4</div></div>', oppCoh = previewLiveCohesion(s2, oppClub, opp.formationIndex, opp.starters), intelCol = '<section class="warroom-intel"><div class="intel-head">' + mark(oppClub, "sm") + '<div><div class="identity-title"><h3>\u5BF9\u624B\u6218\u524D\u60C5\u62A5 \xB7 ' + CLUBS[oppClub] + '</h3><span class="tier-pill tier-' + (oppMeta.tierKey || "contender") + '">' + esc(oppMeta.tierLabel) + "</span></div><small>\u6392\u540D\u7B2C " + (oppRankIdx + 1) + " / 10\uFF08" + oppRow.pts + " \u5206\uFF09 \xB7 \u8FD1 3 \u573A\uFF1A" + formHtml + '</small></div></div><div class="intel-coach"><div><b>' + esc(opp.coach?.name || "\u4E3B\u6559\u7EC3") + "</b> \xB7 " + levels[cLevel] + "\xB7" + styles[cStyle] + " \xB7 \u9884\u8BA1 <b>" + esc(opp.formationName) + "</b> \xB7 " + esc(orderLabel) + "</div><small>" + coachNote + "</small><small>\u9884\u8BA1\u9635\u5BB9\u78E8\u5408\uFF1A<b>" + oppCoh.effective + "%</b>\uFF08" + esc(oppCoh.tierLabel) + " \xB7 \u6218\u672F\u843D\u5B9E " + oppCoh.implPct + "%\uFF09</small></div>" + miniPitch + '<small class="pitch-cap">\u70B9\u51FB\u5BF9\u624B\u5706\u70B9\u53EF\u76F4\u63A5\u67E5\u770B\u7403\u5458 12 \u9879\u5B8C\u6574\u5C5E\u6027\uFF08\u6A59\u8FB9\u8868\u793A\u4F53\u80FD\u226482%\uFF09</small><div class="intel-block"><h4>\u5934\u53F7\u91CD\u70B9\u4EBA\u7269</h4>' + threatsHtml + '</div><div class="intel-block"><h4>\u7F3A\u9635 / \u505C\u8D5B</h4><div class="intel-chips">' + absHtml + '</div></div><div class="intel-block"><h4>\u4F53\u80FD\u4F4E\u4E8E 82% \u9884\u8BA1\u9996\u53D1</h4><div class="intel-chips">' + lowHtml + '</div></div><div class="intel-block"><h4>\u5BA2\u89C2\u6570\u636E\u6458\u8981</h4>' + factStats + "</div></section>", tacticsCol = '<section class="warroom-tactics"><div class="line"><h3>\u6211\u65B9\u672C\u573A\u6392\u9635\u4E0E\u6218\u672F</h3><small>\u4EC5\u672C\u8F6E\u751F\u6548 \xB7 \u4E0B\u8F6E\u6062\u590D\u5E38\u7528</small></div>' + renderLineupBoard(s2, state, { mode: "matchday", showLaunch: !0, fixture: f }) + "</section>";
+  }).join("") : '<span class="intel-chip ok">\u5168\u5458\u53EF\u51FA\u6218</span>', lowHtml = opp.lowEnergyStarters.length ? opp.lowEnergyStarters.map((x) => '<span class="intel-chip warn">' + x.num + "\u53F7 " + esc(x.player.name) + "\uFF08\u4F53\u80FD " + x.energy + "%\uFF09</span>").join("") : '<span class="intel-chip ok">\u9884\u8BA1\u9996\u53D1\u4F53\u80FD\u5747\u9AD8\u4E8E 82%</span>', defs = opp.rolePlayers.filter((rp) => rp.slot > 0 && /卫/.test(rp.role)), midsAndAtt = opp.rolePlayers.filter((rp) => rp.slot > 0 && !/卫/.test(rp.role)), lowMentalCount = opp.rolePlayers.filter((rp) => (rp.player.attributes[9] ?? 5) <= 4).length, toughCount = opp.rolePlayers.filter((rp) => (rp.player.preferences?.xTough ?? 0) >= 1).length, factStats = '<div class="intel-facts"><div><small>\u9884\u8BA1\u9632\u7EBF\uFF08' + defs.length + " \u4EBA\uFF09</small><b>\u8DD1\u52A8 " + avgOf(defs, (x) => x.player.attributes[0]) + " \xB7 \u62A2\u65AD " + avgOf(defs, (x) => x.player.attributes[7]) + " \xB7 \u5934\u7403 " + avgOf(defs, (x) => x.player.attributes[10]) + "</b></div><div><small>\u9884\u8BA1\u4E2D\u524D\u573A\uFF08" + midsAndAtt.length + " \u4EBA\uFF09</small><b>\u4F20\u7403 " + avgOf(midsAndAtt, (x) => x.player.attributes[3]) + " \xB7 \u5C04\u95E8 " + avgOf(midsAndAtt, (x) => x.player.attributes[6]) + " \xB7 \u4F53\u80FD " + avgOf(midsAndAtt, (x) => x.player.attributes[2]) + "</b></div><div><small>\u9884\u8BA1\u9996\u53D1\u5FC3\u7406\u4E0E\u94F2\u62A2\u5206\u5E03</small><b>\u7CBE\u795E\u22644\uFF1A" + lowMentalCount + " \u4EBA \xB7 \u51F6\u72E0\u62A2\u65AD\uFF1A" + toughCount + " \u4EBA</b></div></div>", venue = s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A", stakes = detectMatchStakes(s2, w, f), banner = '<div class="warroom-head' + (stakes ? " stakes-" + stakes.tier : "") + '"><div class="warroom-match-meta"><small>' + label(w) + " \xB7 " + dateLabel(s2, matchDay(w)) + " \xB7 " + venue + "</small>" + (stakes ? '<small class="stakes-sub">' + esc(stakes.subtitle) + "</small>" : "") + '</div><div class="warroom-vs"><div>' + mark(f.home, "sm") + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away, "sm") + "<b>" + CLUBS[f.away] + "</b></div></div>" + (stakes ? '<div class="warroom-stakes-badge ' + stakes.tier + '">' + esc(stakes.badge) + "</div>" : '<div class="warroom-tag">\u540C\u5C4F\u6218\u524D\u5907\u6218\u5BA4</div>') + "</div>", oppCoh = previewLiveCohesion(s2, oppClub, opp.formationIndex, opp.starters), intelCol = '<section class="warroom-intel"><div class="intel-head">' + mark(oppClub, "sm") + '<div><div class="identity-title"><h3>\u5BF9\u624B\u6218\u524D\u60C5\u62A5 \xB7 ' + CLUBS[oppClub] + '</h3><span class="tier-pill tier-' + (oppMeta.tierKey || "contender") + '">' + esc(oppMeta.tierLabel) + "</span></div><small>\u6392\u540D\u7B2C " + (oppRankIdx + 1) + " / 10\uFF08" + oppRow.pts + " \u5206\uFF09 \xB7 \u8FD1 3 \u573A\uFF1A" + formHtml + '</small></div></div><div class="intel-coach"><div><b>' + esc(opp.coach?.name || "\u4E3B\u6559\u7EC3") + "</b> \xB7 " + levels[cLevel] + "\xB7" + styles[cStyle] + " \xB7 \u9884\u8BA1 <b>" + esc(opp.formationName) + "</b> \xB7 " + esc(orderLabel) + "</div><small>" + coachNote + "</small><small>\u9884\u8BA1\u9635\u5BB9\u78E8\u5408\uFF1A<b>" + oppCoh.effective + "%</b>\uFF08" + esc(oppCoh.tierLabel) + " \xB7 \u6218\u672F\u843D\u5B9E " + oppCoh.implPct + "%\uFF09</small></div>" + miniPitch + '<small class="pitch-cap">\u70B9\u51FB\u5BF9\u624B\u5706\u70B9\u53EF\u76F4\u63A5\u67E5\u770B\u7403\u5458 12 \u9879\u5B8C\u6574\u5C5E\u6027\uFF08\u6A59\u8FB9\u8868\u793A\u4F53\u80FD\u226482%\uFF09</small><div class="intel-block"><h4>\u5934\u53F7\u91CD\u70B9\u4EBA\u7269</h4>' + threatsHtml + '</div><div class="intel-block"><h4>\u7F3A\u9635 / \u505C\u8D5B</h4><div class="intel-chips">' + absHtml + '</div></div><div class="intel-block"><h4>\u4F53\u80FD\u4F4E\u4E8E 82% \u9884\u8BA1\u9996\u53D1</h4><div class="intel-chips">' + lowHtml + '</div></div><div class="intel-block"><h4>\u5BA2\u89C2\u6570\u636E\u6458\u8981</h4>' + factStats + "</div></section>", tacticsCol = '<section class="warroom-tactics"><div class="line"><h3>\u6211\u65B9\u672C\u573A\u6392\u9635\u4E0E\u6218\u672F</h3><small>\u4EC5\u672C\u8F6E\u751F\u6548 \xB7 \u4E0B\u8F6E\u6062\u590D\u5E38\u7528</small></div>' + renderLineupBoard(s2, state, { mode: "matchday", showLaunch: !0, fixture: f }) + "</section>";
   return banner + '<div class="warroom-grid">' + intelCol + tacticsCol + "</div>" + (dailyFoldHtml ? '<details class="daily-fold"><summary>\u5C55\u5F00\u65E5\u5E38\u770B\u677F\uFF08\u7403\u5708\u70ED\u8BAE \xB7 \u79EF\u5206\u699C \xB7 \u4E0A\u573A\u8BCA\u65AD \xB7 \u6700\u65B0\u6D88\u606F\uFF09</summary>' + dailyFoldHtml + "</details>" : "");
+}
+
+// src/game/audio/sfx-engine.js
+var PREFS_KEY = "football-audio-prefs", DEFAULT_AUDIO_MANIFEST = {
+  bgm: { file: "match-music.mp3", volume: 0.22, loop: !0, label: "\u6BD4\u8D5B\u80CC\u666F\u97F3\u4E50" },
+  kick: { file: "kick.mp3", volume: 0.55, label: "\u4F20\u5C04\u8E22\u7403\u58F0" },
+  goal: { file: "goal-cheer.mp3", volume: 0.72, label: "\u8FDB\u7403\u6B22\u547C\u58F0" },
+  whistle_start: { file: "whistle-start.wav", volume: 0.45, label: "\u5F00\u7403\u54E8\u58F0" },
+  whistle_foul: { file: "whistle-foul.wav", volume: 0.42, label: "\u5224\u7F5A\u77ED\u54E8" },
+  whistle_half: { file: "whistle-half.wav", volume: 0.45, label: "\u4E2D\u573A\u53CC\u54E8" },
+  whistle_end: { file: "whistle-end.wav", volume: 0.48, label: "\u7EC8\u573A\u54E8\u58F0" },
+  save: { file: "save.wav", volume: 0.55, label: "\u6251\u6551/\u5C01\u5835" },
+  shout_good: { file: "shout-good.wav", volume: 0.42, label: "\u558A\u8BDD\u9F13\u821E" },
+  shout_bad: { file: "shout-bad.wav", volume: 0.4, label: "\u558A\u8BDD\u62B5\u89E6" },
+  breakthrough: { file: "breakthrough.wav", volume: 0.48, label: "\u7A81\u7834\u559C\u62A5" },
+  ceremony: { file: "ceremony.wav", volume: 0.56, label: "\u593A\u51A0/\u76DB\u5178\u793C\u4E50" },
+  event: { file: "event.wav", volume: 0.4, label: "\u91CD\u5927\u4E8B\u4EF6\u63D0\u793A" },
+  deal: { file: "deal.wav", volume: 0.45, label: "\u7B7E\u7EA6/\u9009\u79C0\u786E\u8BA4" }
+}, FALLBACK_TONES = {
+  whistle_start: [[0, 0.3, 1850]],
+  whistle_foul: [[0, 0.16, 1960]],
+  whistle_half: [[0, 0.15, 1850], [0.22, 0.28, 1780]],
+  whistle_end: [[0, 0.12, 1850], [0.18, 0.12, 1820], [0.36, 0.48, 1720]],
+  save: [[0, 0.14, 150]],
+  kick: [[0, 0.08, 180]],
+  goal: [[0, 0.22, 523.25], [0.12, 0.32, 659.25], [0.24, 0.45, 783.99]],
+  shout_good: [[0, 0.16, 523.25], [0.1, 0.22, 659.25]],
+  shout_bad: [[0, 0.16, 330], [0.1, 0.22, 247]],
+  breakthrough: [[0, 0.16, 523.25], [0.1, 0.16, 659.25], [0.2, 0.2, 784], [0.3, 0.32, 1046.5]],
+  ceremony: [[0, 0.26, 523.25], [0.2, 0.26, 659.25], [0.4, 0.55, 783.99]],
+  event: [[0, 0.16, 440], [0.11, 0.22, 587.33]],
+  deal: [[0, 0.14, 587.33], [0.1, 0.24, 880]]
+}, manifest = { ...DEFAULT_AUDIO_MANIFEST }, baseDir = "./assets/audio/", manifestPromise = null, bgmEl = null, audioCtx = null, unlocked = !1, sfxPool = /* @__PURE__ */ new Map();
+function hasBrowserAudio() {
+  return typeof globalThis.Audio == "function" && typeof globalThis.window < "u";
+}
+function clampVol(v, fallback = 0.5) {
+  let n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+}
+function getAudioPrefs() {
+  try {
+    let raw = globalThis.localStorage?.getItem(PREFS_KEY);
+    if (!raw) return { sfx: !0, bgm: !1 };
+    let parsed = JSON.parse(raw);
+    return {
+      sfx: typeof parsed?.sfx == "boolean" ? parsed.sfx : !0,
+      bgm: typeof parsed?.bgm == "boolean" ? parsed.bgm : !1
+    };
+  } catch {
+    return { sfx: !0, bgm: !1 };
+  }
+}
+function setAudioPrefs(next2) {
+  let cur = getAudioPrefs(), merged = {
+    sfx: typeof next2?.sfx == "boolean" ? next2.sfx : cur.sfx,
+    bgm: typeof next2?.bgm == "boolean" ? next2.bgm : cur.bgm
+  };
+  try {
+    globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify(merged));
+  } catch {
+  }
+  if (!merged.bgm && bgmEl)
+    try {
+      bgmEl.pause();
+    } catch {
+    }
+  return merged;
+}
+function toggleSfx() {
+  let cur = getAudioPrefs();
+  return setAudioPrefs({ sfx: !cur.sfx });
+}
+function normalizeUrl(file) {
+  return /^(https?:|data:|\/|\.\/)/.test(file) ? file : (baseDir.endsWith("/") ? baseDir : baseDir + "/") + file;
+}
+function loadAudioManifest(url = "./assets/audio/") {
+  if (baseDir = url.endsWith(".json") ? url.slice(0, url.lastIndexOf("/") + 1) : url.endsWith("/") ? url : url + "/", typeof globalThis.fetch != "function" || !hasBrowserAudio())
+    return Promise.resolve(manifest);
+  if (manifestPromise) return manifestPromise;
+  let jsonUrl = url.endsWith(".json") ? url : baseDir + "manifest.json";
+  return manifestPromise = globalThis.fetch(jsonUrl, { cache: "no-cache" }).then((r) => r && r.ok ? r.json() : null).then((data2) => {
+    if (data2 && typeof data2 == "object") {
+      let next2 = { ...DEFAULT_AUDIO_MANIFEST };
+      for (let [key2, entry] of Object.entries(data2)) {
+        if (!entry || typeof entry != "object" || typeof entry.file != "string" || !entry.file.trim()) continue;
+        let prev = DEFAULT_AUDIO_MANIFEST[key2] || {};
+        next2[key2] = {
+          ...prev,
+          ...entry,
+          file: entry.file.trim(),
+          volume: clampVol(entry.volume, prev.volume ?? 0.5)
+        };
+      }
+      if (manifest = next2, sfxPool.clear(), bgmEl) {
+        let prevPlaying = !bgmEl.paused;
+        try {
+          bgmEl.pause();
+        } catch {
+        }
+        bgmEl = null, prevPlaying && getAudioPrefs().bgm && syncBgm(!0);
+      }
+    }
+    return manifest;
+  }).catch(() => manifest), manifestPromise;
+}
+function ensureAudioCtx() {
+  if (audioCtx) return audioCtx;
+  let Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (typeof Ctor != "function") return null;
+  try {
+    audioCtx = new Ctor();
+  } catch {
+    return null;
+  }
+  return audioCtx;
+}
+function unlockAudioEngine() {
+  if (unlocked = !0, !hasBrowserAudio()) return;
+  let ctx = ensureAudioCtx();
+  ctx && ctx.state === "suspended" && ctx.resume?.().catch(() => {
+  });
+}
+function playFallbackTone(key2, vol = 0.25) {
+  let seq = FALLBACK_TONES[key2];
+  if (!seq || !hasBrowserAudio()) return;
+  let ctx = ensureAudioCtx();
+  if (ctx)
+    try {
+      ctx.state === "suspended" && ctx.resume?.().catch(() => {
+      });
+      let now = ctx.currentTime, gainVal = Math.max(0.02, Math.min(0.22, vol * 0.28));
+      for (let [start, dur, freq] of seq) {
+        let osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = key2.startsWith("whistle") ? "sine" : "triangle", osc.frequency.setValueAtTime(freq, now + start), g.gain.setValueAtTime(1e-4, now + start), g.gain.linearRampToValueAtTime(gainVal, now + start + 0.015), g.gain.exponentialRampToValueAtTime(1e-4, now + start + dur), osc.connect(g), g.connect(ctx.destination), osc.start(now + start), osc.stop(now + start + dur + 0.02);
+      }
+    } catch {
+    }
+}
+function playCue(key2, { volumeScale = 1, force = !1 } = {}) {
+  if (!hasBrowserAudio() || !force && !getAudioPrefs().sfx) return !1;
+  let entry = manifest[key2] || DEFAULT_AUDIO_MANIFEST[key2];
+  if (!entry) return !1;
+  let vol = clampVol(entry.volume * volumeScale, 0.45);
+  if (vol <= 0) return !1;
+  try {
+    let base = sfxPool.get(key2);
+    base || (base = new globalThis.Audio(normalizeUrl(entry.file)), base.preload = "auto", sfxPool.set(key2, base));
+    let inst = base.paused ? base : base.cloneNode();
+    inst.volume = vol, inst.currentTime = 0;
+    let p = inst.play?.();
+    return p && typeof p.catch == "function" && p.catch(() => {
+      unlocked && playFallbackTone(key2, vol);
+    }), !0;
+  } catch {
+    return unlocked && playFallbackTone(key2, vol), !1;
+  }
+}
+function syncBgm(shouldPlay) {
+  if (!hasBrowserAudio()) return !1;
+  if (!!!(shouldPlay && getAudioPrefs().bgm)) {
+    if (bgmEl)
+      try {
+        bgmEl.pause();
+      } catch {
+      }
+    return !1;
+  }
+  let entry = manifest.bgm || DEFAULT_AUDIO_MANIFEST.bgm;
+  try {
+    bgmEl || (bgmEl = new globalThis.Audio(normalizeUrl(entry.file)), bgmEl.loop = entry.loop !== !1), bgmEl.volume = clampVol(entry.volume, 0.22);
+    let p = bgmEl.play?.();
+    return p && typeof p.catch == "function" && p.catch(() => {
+    }), !0;
+  } catch {
+    return !1;
+  }
 }
 
 // src/game/competition/office.js
@@ -11291,7 +11579,7 @@ function office(s2, tab2, slot2, pick3, state) {
   }).join(""), subTabsHtml = !s2.draft.active && activeGroup && activeGroup.subs.length > 1 ? '<div class="sub-tabs" role="tablist" aria-label="' + esc(activeGroup.label) + '">' + activeGroup.subs.map(([k, lbl]) => {
     let pill = k === "market" && openWin ? ' <em class="sub-pill open">\u5F00\u7A97</em>' : k === "draft" && watchedN ? ' <em class="sub-pill">' + watchedN + "</em>" : k === "mail" && unread ? ' <em class="sub-pill warn">' + unread + "</em>" : "";
     return btn("go/" + k, lbl + pill, tab2 === k ? "sub-tab active" : "sub-tab");
-  }).join("") + "</div>" : "", heading = warRoomActive ? "\u529E\u516C\u5BA4 \xB7 \u6218\u524D\u5907\u6218" : tab2 === "save" ? "\u5B58\u6863\u4E0E\u6F14\u7B97\u8BBE\u7F6E" : s2.draft.active ? "\u65B0\u79C0\u5927\u4F1A" : activeGroup.label, footHtml = '<div class="aside-foot"><button type="button" class="aside-save' + (tab2 === "save" ? " chosen" : "") + '" data-do="go/save">' + saveIcon + "<span><b>\u5B58\u6863 0" + slot2 + '</b><small>\u81EA\u52A8\u4FDD\u5B58 \xB7 \u5207\u6362/\u5BFC\u51FA</small></span></button><a class="aside-exh" href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></div>';
+  }).join("") + "</div>" : "", heading = warRoomActive ? "\u529E\u516C\u5BA4 \xB7 \u6218\u524D\u5907\u6218" : tab2 === "save" ? "\u5B58\u6863\u4E0E\u6F14\u7B97\u8BBE\u7F6E" : s2.draft.active ? "\u65B0\u79C0\u5927\u4F1A" : activeGroup.label, sfxOn = getAudioPrefs().sfx, footHtml = '<div class="aside-foot"><button type="button" class="aside-save' + (tab2 === "save" ? " chosen" : "") + '" data-do="go/save">' + saveIcon + "<span><b>\u5B58\u6863 0" + slot2 + '</b><small>\u81EA\u52A8\u4FDD\u5B58 \xB7 \u5207\u6362/\u5BFC\u51FA</small></span></button><div class="aside-links"><button type="button" class="aside-audio" data-do="toggleSfx" aria-pressed="' + sfxOn + '">' + (sfxOn ? "\u{1F50A} \u97F3\u6548" : "\u{1F507} \u9759\u97F3") + '</button><a class="aside-exh" href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></div></div>';
   return '<div class="shell"><aside>' + logo + '<nav class="main-nav">' + navHtml + "</nav>" + footHtml + '</aside><main><header><div class="club">' + mark(s2.club, "sm") + "<div><b>" + esc(t.name) + "</b><small>" + esc(me.name) + " \xB7 \u7B2C " + s2.season + ' \u8D5B\u5B63</small></div></div><div class="actions"><div class="date">' + dateLabel(s2) + "</div>" + (hideHeaderAction ? "" : nextAction(s2)) + "</div></header>" + alertBar(s2) + '<div class="line title"><h2>' + heading + "</h2>" + subTabsHtml + '</div><div id="body">' + main() + '</div></main><dialog id="player-info" aria-label="\u7403\u5458\u5C65\u5386"></dialog></div>' + pop + (pop ? "" : ceremonyModal(s2));
 }
 
@@ -11302,9 +11590,18 @@ function tell(message2, keep2 = !1) {
     notice.textContent = "";
   }, 4500));
 }
-var browsing = !1;
+var browsing = !1, lastSfxBreakId = "", lastSfxCeremonyId = "", lastSfxLifecycleId = "";
+loadAudioManifest("./assets/audio/");
+document.addEventListener("pointerdown", () => unlockAudioEngine(), { once: !0, capture: !0 });
 function render() {
-  app.innerHTML = s ? office(s, tab, slot, pick2, view) : lobby(formSlot), paintHeads();
+  if (app.innerHTML = s ? office(s, tab, slot, pick2, view) : lobby(formSlot), paintHeads(), s) {
+    let brk = s.growthAlerts?.at(-1)?.id || "";
+    brk && brk !== lastSfxBreakId && (lastSfxBreakId = brk, playCue("breakthrough"));
+    let cer = s.ceremonies?.[0]?.id || "";
+    cer && cer !== lastSfxCeremonyId && (lastSfxCeremonyId = cer, playCue("ceremony"));
+    let q0 = s.life?.queue?.[0], lcId = q0?.arc?.startsWith("lifecycle:") ? q0.id || q0.arc : "";
+    lcId && lcId !== lastSfxLifecycleId && (lastSfxLifecycleId = lcId, playCue("event"));
+  }
   let dialog = app.querySelector("#life-scene");
   if (dialog) {
     cancelWarm(), dialog.addEventListener("cancel", (e) => e.preventDefault()), dialog.showModal();
@@ -11317,7 +11614,7 @@ function render() {
   }
   if (browsing || document.querySelector(".working"))
     for (let el of app.querySelectorAll("select,input,button,a"))
-      /^(go|profile|scout|close|player|clubNews|jianghuTab)(\/|$)/.test(el.dataset.do || "") || (el.tagName === "A" ? el.removeAttribute("href") : el.disabled = !0);
+      /^(go|profile|scout|close|player|clubNews|jianghuTab|toggleSfx)(\/|$)/.test(el.dataset.do || "") || (el.tagName === "A" ? el.removeAttribute("href") : el.disabled = !0);
   else try {
     warm(s, s && currentWeek(s));
   } catch {
@@ -11487,6 +11784,12 @@ app.addEventListener("click", (e) => {
     return;
   }
   run(async () => {
+    if (cmd === "toggleSfx") {
+      unlockAudioEngine();
+      let p = toggleSfx();
+      render(), p.sfx && playCue("event");
+      return;
+    }
     if (cmd === "lifeReply") {
       await commit((l) => response(l, +a, +value)), render();
       return;
@@ -11583,7 +11886,7 @@ app.addEventListener("click", (e) => {
         let points = +document.getElementById("points").value, out = b.dataset.do.split("/")[3] || "", result;
         await commit((l) => {
           if (result = request(l, a, value, points, out), !result) throw Error("\u7533\u8BF7\u6761\u4EF6\u6709\u53D8\u5316");
-        }), view = blank(), tab = "board", render(), tell(result.detail), window.scrollTo(0, 0);
+        }), playCue("deal"), view = blank(), tab = "board", render(), tell(result.detail), window.scrollTo(0, 0);
         return;
       }
       if (cmd === "scout") {
@@ -11612,7 +11915,7 @@ app.addEventListener("click", (e) => {
         let res;
         await commit((l) => {
           if (res = userHireStaff(l, roleIdx, candId), !res.ok) throw Error(res.reason);
-        }), document.getElementById("player-info")?.close(), tab = "board", render(), tell(res.detail);
+        }), playCue("deal"), document.getElementById("player-info")?.close(), tab = "board", render(), tell(res.detail);
         return;
       }
       if (cmd === "clubNews") {
@@ -11752,7 +12055,7 @@ app.addEventListener("click", (e) => {
           let r = setFocusTraining(l, a);
           if (!r.ok) throw Error(r.reason);
           msg = r.reason;
-        }), tell(msg || "\u5DF2\u5F00\u542F\u91CD\u70B9\u57F9\u517B"), render();
+        }), playCue("deal"), tell(msg || "\u5DF2\u5F00\u542F\u91CD\u70B9\u57F9\u517B"), render();
         return;
       }
       if (cmd === "nextClub") {
@@ -11785,9 +12088,10 @@ app.addEventListener("click", (e) => {
         return;
       }
       if (cmd === "answer") {
+        let wasDraft = !!s.draft?.active;
         view = blank(), window.scrollTo(0, 0), await commit((l) => {
           if (!answer(l, a, value)) throw Error("\u8BE5\u51B3\u5B9A\u5DF2\u5904\u7406");
-        }), tab = "home";
+        }), tab = "home", wasDraft && playCue("deal");
         let done = s.inbox.find((m) => m.id === a);
         done?.resolution && tell(done.resolution);
       }

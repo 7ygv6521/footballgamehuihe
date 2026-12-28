@@ -134,4 +134,7 @@ body.career-match .preview-label{display:none!important}
 .end-review-card{width:100%;box-sizing:border-box;background:#10251feb;border:1px solid #568567;border-top:3px solid #d8ed91;border-radius:12px;padding:12px 16px;color:#edf6f0;font:13.5px/1.55 system-ui;box-shadow:0 12px 32px #00000099}
 .end-review-card strong{display:block;color:#d8ed91;font-size:14.5px;margin-bottom:4px}
 .end-review-card p{margin:3px 0}
+.audio-pill{min-height:28px!important;padding:3px 10px!important;font-size:12px!important;border-radius:99px!important;background:#17322a!important;border:1px solid #3f6a56!important;color:#c9e4d7!important;white-space:nowrap}
+.audio-pill[aria-pressed="true"]{border-color:#d8ed91!important;color:#d8ed91!important;background:#1e3f2d!important}
+.audio-pill:hover{border-color:#e8c775!important}
 

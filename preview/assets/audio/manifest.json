@@ -1,0 +1,73 @@
+{
+  "bgm": {
+    "file": "match-music.mp3",
+    "volume": 0.22,
+    "loop": true,
+    "label": "比赛背景音乐（默认关闭，比赛页可手动开启）"
+  },
+  "kick": {
+    "file": "kick.mp3",
+    "volume": 0.55,
+    "label": "传射踢球声"
+  },
+  "goal": {
+    "file": "goal-cheer.mp3",
+    "volume": 0.72,
+    "label": "进球欢呼声"
+  },
+  "whistle_start": {
+    "file": "whistle-start.wav",
+    "volume": 0.45,
+    "label": "开球哨声（单长哨）"
+  },
+  "whistle_foul": {
+    "file": "whistle-foul.wav",
+    "volume": 0.42,
+    "label": "犯规/判罚短哨"
+  },
+  "whistle_half": {
+    "file": "whistle-half.wav",
+    "volume": 0.45,
+    "label": "中场休息双哨"
+  },
+  "whistle_end": {
+    "file": "whistle-end.wav",
+    "volume": 0.48,
+    "label": "终场哨声（两短一长）"
+  },
+  "save": {
+    "file": "save.wav",
+    "volume": 0.55,
+    "label": "门将扑救/封堵闷响"
+  },
+  "shout_good": {
+    "file": "shout-good.wav",
+    "volume": 0.42,
+    "label": "场边喊话（生效/鼓舞）"
+  },
+  "shout_bad": {
+    "file": "shout-bad.wav",
+    "volume": 0.40,
+    "label": "场边喊话（抵触/冷却）"
+  },
+  "breakthrough": {
+    "file": "breakthrough.wav",
+    "volume": 0.48,
+    "label": "球员满 100% 突破喜报"
+  },
+  "ceremony": {
+    "file": "ceremony.wav",
+    "volume": 0.56,
+    "label": "夺冠终场 / 颁奖盛典 / 破队史纪录礼乐"
+  },
+  "event": {
+    "file": "event.wav",
+    "volume": 0.40,
+    "label": "重大生涯转折事件提示音"
+  },
+  "deal": {
+    "file": "deal.wav",
+    "volume": 0.45,
+    "label": "签约 / 选秀 / 重点培养落槌确认"
+  }
+}
