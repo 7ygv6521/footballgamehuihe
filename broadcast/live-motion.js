@@ -114,7 +114,9 @@ function anchorRuns(c,prev){
    const yaw=aim(p,c.block||c.save?c.target:n&&c.paths[n]?c.paths[n][size]:c.pos,home(id));
    const reach=strikePoint(p,yaw,.615);
    const gap=d(flat(reach),flat(origin));
-   const shift=clamp((gap-.20)/max(.01,gap));
+   const fixed=origin[1]<.17&&(a.restart||prev?.prep||c.hard||!prev);
+    const shift=fixed?1:clamp((gap-.11)/max(.01,gap));
+    if(fixed)c.setYaw=yaw;
    for(let j=1;j<size;j++){
     const t=shift*(j<=at?smooth(j/max(1,at-1)):1-smooth((j-at)/(size-at)));
     path[j][0]+=(origin[0]-reach[0])*t;path[j][1]+=(origin[2]-reach[2])*t
@@ -234,7 +236,7 @@ function strideRuns(c,prev,next){
    const exit=path[size],look=next.paths[id],probe=max(1.7,.28*d(exit,look[size]));
    const newLine=look.find(p=>d(exit,p)>probe)||look[size];
    if(newLine){
-    const angle=abs(wrap(aim(point(len*.72),exit)-aim(exit,newLine)));
+    const angle=abs(wrap(aim(line(point(len*.72),line(from,exit,.72),blend),exit)-aim(exit,newLine)));
     braking=clamp((angle-1.1)/1.30)*.89;
    }
   }
@@ -316,7 +318,7 @@ function contacts(row,prev){
  const nodes=row.nodes=[];
  const node=(time,point,arc=0,drag=0,k='flight')=>nodes.push({time,point,arc,drag,k});
  const contact=(p,when,what,face,arc=0,drag=0,side=-1)=>{
-  const g=gate(row,p,when,what,face,side);node(when,g.point,arc,drag,what);
+  const g=gate(row,p,when,what,face,side);node(when,g.point,arc,drag,what);nodes.at(-1).contact=g;
   return g
  };
  const out=ball(row.pos,goal?clamp(a.height,.114,2.24):row.grounded?.114:a.height);
@@ -394,9 +396,16 @@ function contacts(row,prev){
   const kick=mapTime(row,row.delay/(row.flight+row.delay+row.tail));
   row.kick=kick;
   const end=on(a.next)?row.paths[a.next][size]:row.pos;
-  const axis=aim(knot(row,id,kick),block||save?row.target:end,home(id));
+  const axis=row.setYaw??aim(knot(row,id,kick),block||save?row.target:end,home(id));
   const throwing=a.restart==='throw_in'||startBall[1]>1.92&&!header&&pass;
   const release=contact(id,kick,header?'head':a.mode==='volley'?'volley':throwing?'throw':'kick',axis,header?.09:0,.02);
+  if(row.setYaw!=null&&release.kind==='kick'){
+   // Static restart. The plant leg must adjust to the ball instead of
+   // the ball sliding along the ground to meet the shoe.
+   const drift=distance(release.point,startBall);
+   row.setDrift=drift;
+   release.point.splice(0,3,...startBall)
+  }
   const target=block||save;
   let apex=a.curve?.reduce((v,p)=>max(v,p[2]),0)||0;
   if(!Number.isFinite(apex))apex=0;
@@ -435,7 +444,11 @@ function contacts(row,prev){
     // Preserve the end of flight and the time spent chasing separately.
     const ratio=clamp((a.impact-(a.release||0))/max(.01,a.pickup.time-(a.release||0)),.38,.94);
     const landing=mix(kick,stop,ratio);
-    const point=trap.point;
+    // Preserve a short run-out to a late pickup. The old version
+     // reused the foot itself as an earlier, second landing anchor.
+     const runout=min(1.7,1.8*(stop-landing),.14*d(flat(release.point),flat(trap.point)));
+     const point=line(trap.point,release.point,runout/max(.001,d(flat(release.point),flat(trap.point))));
+     point[1]=.114;
     nodes.at(-1).arc=0;nodes.at(-1).drag=.13;
     nodes.splice(nodes.length-1,0,{time:landing,point,arc:lift,drag:.09,k:'landing'})
    }
@@ -469,7 +482,7 @@ function timeMap(row,base,turns){
   const n=row.nodes[j],last=row.nodes[j-1],a=last.point,b=n.point;
   const dx=distance(a,b),v=n.k==='drive'?10.5:n.k==='kick'||n.k==='head'?row.header?19:10.8:row.shot?29.5:row.pass?23:15;
   const need=(dx*(1+n.drag)+PI*n.arc)/v;
-  const hit=row.touches.find(h=>h.point===n.point),prior=hit&&turns[hit.id];
+  const hit=n.contact||row.touches.find(h=>h.point===n.point),prior=hit&&turns[hit.id];
   const turn=prior?prior.time+abs(wrap(hit.yaw-prior.yaw))/8.68-clock:0;
   const actual=max(.001,n.time-last.time,need,turn);
   clock+=actual;
@@ -493,12 +506,55 @@ function progress(c,t){
  const raw=b?mix(a.at,b.at,clamp((t-a.t)/max(.00001,b.t-a.t))):a.at;
  return clamp((raw-c.original)/c.baseSpan)
 }
+// Resolve a flight between two actual contacts, not two file sections.
+// Both adjacent actions keep their own poses but query the same flight.
+function linkFlight(a,b){
+ if(!a||b.hard||a.goal||a.prep||b.prep||a.a.stoppage)return;
+ const aerial=a.a.outcome==='aerial_pending'&&(b.header||b.miss||b.a.mode==='volley');
+ const cycle=a.run&&b.run&&a.carrier===b.carrier&&a.a.next===b.carrier&&a.a.outcome==='kept';
+ if(!cycle&&!aerial)return;
+ const last=a.nodes.at(-1),from=a.nodes.at(-2),to=b.nodes[1];
+ if(!to||!from||cycle&&(last.k!=='drive'||from.k!=='drive'||to.k!=='drive'))return;
+ const dt=to.time-from.time;
+ if(dt<.08||cycle&&dt>.83)return;
+ const dist=distance(from.point,to.point);
+ if(cycle){
+  if(dist/dt>10||dist>4.35)return;
+  const first=aim(flat(from.point),flat(last.point)),second=aim(flat(last.point),flat(to.point));
+  if(abs(wrap(first-second))>.86)return;
+ }
+ const arc=cycle?0:clamp(1.22625*dt*dt,.15,max(.35,min(5.6,last.arc+1.2)));
+ const drag=cycle?min(.12,.38*dt*dt/max(.1,dist)):.05;
+ const link={t0:from.time,t1:to.time,from:from.point,to:to.point,arc,drag};
+ const evaluate=t=>between(link,t);
+ if(cycle){
+  // Leave a genuine extra touch in place if removing it would cause
+  // excessive separation or take the ball through the runner.
+  for(let k=1;k<12;k++){
+   const t=mix(link.t0,link.t1,k/12),e=t<a.stop?a:b;
+   const gap=d(xy(e,progress(e,t),e.carrier),flat(evaluate(t)));
+   if(gap>1.43||gap<.30)return;
+  }
+  a.touches=a.touches.filter(q=>q.point!==last.point);
+  last.k='rolling';delete last.contact
+ }
+ a.outFlight=b.inFlight=link;
+ b.nodes[0].point=a.final=last.point=evaluate(a.stop);
+}
+function between(h,t){
+ const u=clamp((t-h.t0)/(h.t1-h.t0)),v=line(h.from,h.to,u+h.drag*u*(1-u));
+ v[1]+=4*h.arc*u*(1-u);return v
+}
 function trajectory(c,t){
+ if(c.inFlight&&t<=c.inFlight.t1)return between(c.inFlight,t);
+ if(c.outFlight&&t>=c.outFlight.t0)return between(c.outFlight,t);
  const k=locate(c.nodes,t,'time'),a=c.nodes[k],b=c.nodes[k+1];
  if(!b)return a.point.slice();
- const u=clamp((t-a.time)/(b.time-a.time)),w=u+b.drag*u*(1-u);
+ const dt=b.time-a.time,u=clamp((t-a.time)/dt);
+ const rolling=a.point[1]<=.12&&b.point[1]<=.12&&(c.run||b.k==='kick'||c.pass&&b.arc<.035);
+ const drag=rolling?min(.31,.38*dt*dt/max(.02,distance(a.point,b.point))):b.drag,w=u+drag*u*(1-u);
  const v=line(a.point,b.point,w);
- v[1]+=4*b.arc*u*(1-u);
+ if(!rolling)v[1]+=4*b.arc*u*(1-u);
  return v
 }
 function preparePoses(rows){
@@ -672,7 +728,7 @@ export function createLive(data){
  }
  let duration=0,turns={};
  for(const c of rows){
-  if(c.hard)turns={};timeMap(c,duration,turns);duration=c.end;touches.push(...c.touches);
+  if(c.hard)turns={};timeMap(c,duration,turns);duration=c.end;
   if(c.goal&&c.strike){
    const who=c.a.keepers[1-c.a.side];let best=Infinity;
    if(c.paths[who])for(let j=0;j<=32;j++){
@@ -682,6 +738,8 @@ export function createLive(data){
   }
   if(c.shot&&!c.miss||c.goal)markers.push({time:c.kick,finish:c.stop,actor:c.carrier,goal:c.goal,index:c.index})
  }
+ for(let j=1;j<rows.length;j++)linkFlight(rows[j-1],rows[j]);
+ for(const c of rows)touches.push(...c.touches);
  const bins={};
  for(const c of rows){const r=c.a.round;const b=bins[r]??={first:c.start};b.last=c.end}
  const pulses=preparePoses(rows);bindHeadings(rows);plantTable(rows);
