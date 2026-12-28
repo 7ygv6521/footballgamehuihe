@@ -54,26 +54,30 @@ export function* prepare(record){
   }
   const from=orient(a.previous[a.actor]),to=orient(a.ball),meters=delta(from,to);
   const carry=a.type==='carry';
-  const wind=carry?0:reset?.73:shoot?.35:i===0?.43:.39;
+  const air=shoot&&typeof a.actual==='boolean',header=air&&a.actual;
+  const first=a.samples[0].ball;
+  const meet=air?clamp(Math.round(24*a.release/a.duration)||4,1,22):0;
+  const wind=air?max(.42,delta(first,a.start)/12,header?(delta(first,from)+3)/17:.42):carry?0:reset?.73:shoot?.35:i===0?.43:.39;
   let span=carry?max(.65,paths[a.actor].length/6.25,longest/8.52):max(wind+meters/(shoot?23:a.curve?.some(v=>v[2]>1)?16.6:14.3),wind+.42,longest/8.7);
   if(shoot)span=wind+clamp(meters/22.4,.47,1.27);
   const physical=shoot&&!goal&&!caught;
-  const route=carry?null:physical||!a.curve?[...a.samples.map(f=>f.ball),[...a.ball,a.height]]:a.curve;
+  const route=carry?null:physical||!a.curve?[...a.samples.slice(meet).map(f=>f.ball),[...a.ball,a.height]]:a.curve;
   if(physical){
    // The turning point is part of the distance, even if the ball comes back
    // to the shooter. A lost header cannot leave at the pace of a full strike.
-   const travel=arc(route).length;
+   const travel=arc(route).length+(header?delta(from,route[0])+wind*8.5+2:0);
    span=max(span,wind+(travel+1.0)/(result==='duel'?13.5:23.5))
   }
   const st=clock,hit=clock+wind,end=clock+span;
-  const part={a,st,hit,end,paths,carry,shoot,reset,span,longest};
+  const part={air,header,meet,a,st,hit,end,paths,carry,shoot,reset,span,longest};
   if(!carry){
    // Preserve the resolved route of a deflection, miss or a lost header.
    const curve=route.map(v=>[...orient(v),v[2]]);
-   const src=curve[0],dest=curve.at(-1),tap=curve[8];
+   const src=curve[0],dest=curve.at(-1),tap=curve[min(8,curve.length-1)];
    const yaw=atan2(tap[0]-src[0],tap[1]-src[1]);
-   const strike={time:hit,id:a.actor,yaw,power:shoot?1:clamp(meters/33+.26,.48,.89)};
-   hits.push(strike);Object.assign(part,{curve,src,dest,strike});
+   const strike={header,time:hit,id:a.actor,yaw,power:shoot?1:clamp(meters/33+.26,.48,.89)};
+   if(!air||header)hits.push(strike);
+   Object.assign(part,{curve,src,dest,strike});
    if(!shoot){
     const incoming=atan2(src[0]-dest[0],src[1]-dest[1]);
     const next=actions[i+1],v=next?orient(next.ball):src;
@@ -240,7 +244,17 @@ export function* prepare(record){
  };
  for(const p of parts){
   if(p.carry)continue;
-  const start=boot(actor(p.a.actor,p.hit),.615),tr=p.trap;
+  const body=actor(p.a.actor,p.hit),tr=p.trap;
+  let start=boot(body,.615);
+  if(p.air){
+   const inbound=p.a.samples.slice(0,p.meet+1).map(f=>[...orient(f.ball),max(.112,f.ball[2])]);
+   const b=inbound.at(-1),n=p.a.actor;
+   const size=n===110?1.018:n%100===1?1.062:.96+((n*7)%10)*.009;
+   // Never fabricate a strike on an aerial duel that the engine marked missed.
+   start=p.header?[body.x+.338*sin(body.yaw),1.846*size,body.z+.338*cos(body.yaw)]:[b[0],b[2],b[1]];
+   const incoming=arc(p.header?[[inbound[0][0],inbound[0][2],inbound[0][1]],start]:inbound.map(([x,z,y])=>[x,y,z]));
+   p.arrival=u=>{const point=incoming.at(u);if(p.header)point[1]+=.28*sin(PI*u);return point}
+  }
   const end=p.shoot?(goal?goalPoint:caught?held(actor(keeper,p.end)):[p.dest[0],max(.112,p.dest[2]),p.dest[1]]):boot(actor(tr.id,p.end),.47,tr.side);
   if(p.shoot&&!goal&&!caught){
    // Re-anchor once at the boot. Retain all later sampled deflections.
@@ -268,6 +282,7 @@ export function* prepare(record){
    const fall=Math.sqrt((goalPoint[1]-.111)/4.9);
    return [105+depth,.111+max(0,goalPoint[1]-.111-4.9*d*d)+max(0,sin(max(0,d-fall)*12))*.13*clamp(1-(d-fall)*2),goalPoint[2]-diveSign*min(.69,max(0,d-.126)*1.5)]
   }
+  if(p.air&&t<p.hit)return p.arrival(clamp((t-p.st)/(p.hit-p.st)));
   if(p.reset&&t>=p.end)return boot(players[p.a.next],.47,p.trap.side);
   if(!p.carry&&t>=p.hit)return p.flight(clamp((t-p.hit)/(p.end-p.hit)));
   const prev=parts[parts.indexOf(p)-1],a=players[p.a.actor];
@@ -316,7 +331,7 @@ export function* prepare(record){
   const c=chapters.find(c=>time<c.end)||chapters.at(-1);
   return {...sample(c.from+(clamp(time,c.start,c.end)-c.start)*c.rate),index:c.index,chapter:c,clock:time}
  }
- const clip={result,caught,scoring,chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
+ const clip={aerial:attack.air,header:attack.header,result,caught,scoring,chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
  return clip
 }
 
