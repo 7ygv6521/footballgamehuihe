@@ -20,12 +20,16 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Capture chosen sequences with original engine
+      - name: Build local dependencies and replay
         run: |
-          mkdir -p qa
-          export PICKS='[{"seed":26,"begin":98,"shot":103,"end":105,"title":"边路套上"},{"seed":22,"begin":172,"shot":179,"end":181,"title":"禁区前的短传"},{"seed":36,"begin":86,"shot":89,"end":89,"title":"门将的考验"},{"seed":23,"begin":93,"shot":99,"end":101,"title":"下底传中"},{"seed":21,"begin":69,"shot":73,"end":75,"title":"中场转移"},{"seed":30,"begin":157,"shot":161,"end":163,"title":"斜传抢点"},{"seed":27,"begin":86,"shot":90,"end":90,"title":"长传单刀"}]'
-          node broadcast/reel.mjs
-          cp broadcast/reel-*.json qa/
+          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          mkdir -p dist/arena
+          node broadcast/fonts.mjs
+          cp broadcast/index.html dist/arena/
+          node_modules/.bin/esbuild broadcast/main.js --bundle --format=esm --outfile=dist/arena/game.js --minify
+          python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
+          node broadcast/check.mjs
       - name: Store isolated review files
         if: always()
         run: |
@@ -36,3 +40,23 @@ jobs:
           git commit -m 'Review broadcast reel'
           git push origin HEAD:refs/heads/review/reel-$GITHUB_SHA
           echo QA $(git rev-parse HEAD)
+      - name: Preserve site and add isolated demo path
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          echo BASE $(git rev-parse origin/gh-pages)
+          site="$RUNNER_TEMP/site"
+          git worktree add --detach "$site" origin/gh-pages
+          dir=arena-3d-reel
+          git -C "$site" sparse-checkout add "$dir"
+          mkdir -p "$site/$dir"
+          cp -r dist/arena/. "$site/$dir/"
+          cp broadcast/reel-*.json "$site/$dir/"
+          git -C "$site" add -f --sparse -- "$dir"
+          git -C "$site" commit -m 'Add isolated real-time 3D match broadcast with replay'
+          git -C "$site" push origin HEAD:refs/heads/build/reel-$GITHUB_SHA
+          echo STAGE $(git -C "$site" rev-parse HEAD)
+
+# revision 7
+
+# build first
