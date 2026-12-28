@@ -178,9 +178,14 @@ export function control(w,p){
  const a=p.idea,r=gap(b,p);
  if(p.pending){
    p.faceUntil=w.t+.1;p.face=bearing(a.x-p.x,a.z-p.z);
-   if(r<.77&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
-    const keep=w.t-p.since<.35?.61:.18;
-    b.vx*=keep;b.vz*=keep;p.lastContact=w.t;note(w,'cushion',p)
+   if(r<.77&&w.t>=p.touch&&len(b.vx,b.vz)>.92&&nearest(w,1-p.s,b)[1]<2&&w.t<p.pending.at){
+    // Cushion once, keeping the ball in the runner's braking path.
+    const speed=len(p.vx,p.vz),h=.24,carry=clamp(speed-4.5*h,0,5.8)/Math.max(.1,speed);
+    const dx=p.x-b.x+p.vx*carry*h,dz=p.z-b.z+p.vz*carry*h;
+    const norm=Math.max(.1,gap(p,a)),reach=.34/norm;
+    const ux=dx+(a.x-p.x)*reach,uz=dz+(a.z-p.z)*reach;
+    strike(b,b.x+ux,b.z+uz,clamp(len(ux,uz)/h+.16,.15,6.8));
+    p.touch=w.t+.245;p.lastContact=w.t;note(w,'cushion',p)
    }
    // Set the support foot behind the moving ball. If the runner
    // overruns it, brake, turn and step back into range before striking.
@@ -191,13 +196,14 @@ export function control(w,p){
    const lead=close?.16:.36;
    target(p,b.x+b.vx*lead-.45*fx,b.z+b.vz*lead-.45*fz,close?4.2:8.7,'windup');
    const aligned=forward>.16&&Math.abs(side)<.69&&Math.abs(wrap(bearing(fx,fz)-p.yaw))<.85;
-   if(w.t>=p.pending.at&&aligned){
+   const canHit=aligned&&r<=.81&&b.y<=.84;
+   if(w.t>=p.pending.at&&canHit){
     if(p.pending.type==='pass'&&p.i&&w.t-p.since<2.7&&!stepClear(w,p,p.pending)){
       const f=nearest(w,1-p.s,p)[0];
       p.idea={type:'shield',x:p.x+(p.x-f.x)*1.6,z:p.z+(p.z-f.z)*1.6,pace:2.85};
       p.pending=null;p.next=w.t+.24;p.faceUntil=0;
     }else release(w,p,p.pending)
-   }else if(w.t>p.pending.at+.32&&!aligned){p.pending=null;p.next=w.t;p.idea=null}
+   }else if(w.t>p.pending.at+.32&&!canHit){p.pending=null;p.next=w.t;p.idea=null}
  }else if(a){
    const v=a.pace||4;
    if(r>=.76)target(p,b.x+b.vx*.58,b.z+b.vz*.58,8.9,'pursue');
