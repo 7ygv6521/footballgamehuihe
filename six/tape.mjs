@@ -9,7 +9,7 @@ export function record(seed,options={},progress){
  const w=match(seed,options),cap=Math.ceil((w.halfSecs*2+140)*steps);
  const motion=new Uint16Array(cap*P*S),balls=new Float32Array(cap*4),info=new Uint16Array(cap*5);
  const ids=w.players.map(p=>p.id),names=Object.fromEntries(w.players.map(p=>[p.id,p.name]));
- let index=0,cursor=0,dead=0,cut=0,walk=null;
+ let index=0,cursor=0,dead=0,cut=0,walk=null,sent=null,standIn=null;
  do{
   if(w.phase!=='dead')dead=w.t;
   // TV elides the idle middle of long stoppages. The next sample is a hard cut.
@@ -27,7 +27,10 @@ export function record(seed,options={},progress){
       else if(q.job==='celebrate'&&q.id!==e.id)q.pace=4.9+.28*(q.i%5)
      }
     }
-    if(e.type==='setup')walk=null;e.frame=Math.max(0,index-(e.t<w.t?1:0));e.time=e.frame*DT;
+    if(e.type==='red')sent=e.id;
+    if(e.type==='emergencyKeeper')standIn=e.id;
+    if(e.type==='setup'){walk=null;sent=null;standIn=null}
+    e.frame=Math.max(0,index-(e.t<w.t?1:0));e.time=e.frame*DT;
     if(e.type==='setup')cut++
    }
    const b=w.ball;
@@ -35,12 +38,15 @@ export function record(seed,options={},progress){
    j=index*5;info[j]=cut;info[j+1]=w.own?.id||0;info[j+2]=w.score[0];info[j+3]=w.score[1];info[j+4]=w.half;
    j=index*P*S;
    for(const p of walk?.players??w.players){
-    motion[j++]=p.out?65535:Math.round((p.x+2)*500);
+    // Red removes a player from play immediately, but keep him in the
+    // broadcast during the whistle. Change keeper shirts at the restart.
+    const dismissed=p.id===sent;
+    motion[j++]=p.out&&!dismissed?65535:Math.round((p.x+2)*500);
     motion[j++]=Math.round((p.z+2)*500);
     motion[j++]=Math.round((wrap(p.yaw)+Math.PI)*10000);
     motion[j++]=Math.round((p.stride%1)*60000);
-    motion[j++]=Math.round(len(p.vx,p.vz)*5000);
-    motion[j++]=Math.round(p.energy*10000)+(p.hands>w.t?16384:0)+(!p.i?32768:0)
+    motion[j++]=dismissed?0:Math.round(len(p.vx,p.vz)*5000);
+    motion[j++]=Math.round(p.energy*10000)+(p.hands>w.t?16384:0)+((standIn?dismissed:!p.i)?32768:0)
    }
    index++
   }
@@ -145,7 +151,8 @@ export function createTape(rec){
   const last=live[upper(live,'time',t+1e-7)-1],goal=goals[upper(goals,'finish',t+1e-7)-1];
   const wh=whistles[upper(whistles,'time',t)-1];
   const cheer=goal&&goal.cut===cut?ease((t-goal.finish)/.45):0;
-  let focus=own||last?.id;
+  const card=last?.cut===cut&&(last.type==='red'||last.type==='yellow')?last.type:null;
+  let focus=card?last.id:own||last?.id;
   const label=last?.type==='setup'?restartNames[last.kind]:labels[last?.type]||'';
   for(let k=0;k<P;k++){
    const id=ids[k],l=(i*P+k)*S,r=M[(j*P+k)*S]===65535?l:(j*P+k)*S;
@@ -241,6 +248,11 @@ export function createTape(rec){
       const c=(e.frame*P+k)*S;
       p.hit={point:{...turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI),y:e.y},time:e.time,power:e.type==='shot'?1:e.loft?.83:.6,header:e.type==='nod'||e.type==='header',kind:e.type}
       p.hit.side=p.hit.point.x>.045?1:-1;
+      if(p.hit.header){
+       const prev=Math.max(0,e.frame-6)*4;
+       const from=wrap(Math.atan2(B[prev]-e.x,B[prev+2]-e.z)-(M[c+2]/10000-Math.PI));
+       p.hit.meet=clamp(from,-2.49,2.49)
+      }
     }
     if(age<.22&&age<best&&['pass','clear','shot','drive','trap','block','poke','tackle','slide','deflect','cushion'].includes(e.type)){
       const c=(e.frame*P+k)*S,off=turn(e.x+2-M[c]/500,e.z+2-M[c+1]/500,M[c+2]/10000-Math.PI);
@@ -271,6 +283,14 @@ export function createTape(rec){
      if(w>(p.brace||0)){p.brace=w;p.coverSide=q.side}
     }
    }
+   if(p.hit?.header){
+    // Keep the incoming side even as the ball crosses behind the shoulder.
+    const dt=t-p.hit.time,blend=ease((dt+.38)/.30)*(1-ease((dt-.095)/.286));
+    const a=p.hit.meet*blend,shift=.59*a,r=p.hit.point;
+    p.yaw+=shift;p.openChest=.29*a;
+    Object.assign(r,turn(r.x,r.z,shift));
+    p.look=(1-blend)*p.look+.22*a
+   }
    if(p.hit&&p.contact&&p.contact.at!==p.hit.time){
      p.hit.mix=1-ease((p.contact.weight-.01)/.62);
      if(p.hit.time>t&&p.contact.at<=t)p.hit.mix*=ease((t-p.contact.at)/.12);
@@ -279,7 +299,7 @@ export function createTape(rec){
   }
   if(!ps[focus])focus=Object.keys(ps).map(Number)[0];
   const held=own&&(i<5||I[a-25]!==cut||[1,2,3,4,5].every(back=>I[a+1-5*back]===own));
-  return {time:t,poseTime:t,p:ps,ball,focus,own,held,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
+  return {time:t,poseTime:t,p:ps,ball,focus,own,held,card,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
  }
  return {ids,seed,names,duration,events,ballAt,cutBetween,sample,markers,goals,cuts,half,stats:rec.stats,score:rec.score}
 }

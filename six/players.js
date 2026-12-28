@@ -317,7 +317,8 @@ export function player(id,scene,inGoal){
    body.rotation.x=mix(body.rotation.x,.02,heading);
    chest.rotation.x=mix(chest.rotation.x,.118+.34*sin(ht*10)+.18*(1-aerial),heading)+.21*land;
    head.rotation.x+=heading*(.105+.25*sin(ht*14))-.16*prep;
-   head.rotation.y*=1-.85*heading
+   chest.rotation.y*=1-.8*heading;
+   head.rotation.y*=1-.6*heading
   }
   // The upper-body contact is the shirt front at chest-local (0,.31,.13).
   // Squaring up before contact and recoiling after it keeps that point stable.
@@ -338,6 +339,7 @@ export function player(id,scene,inGoal){
    body.position.y-=clamp((r-.46)*.32,0,.16)*c.weight
   }
   if(intercept){body.position.y-=.048*intercept;chest.rotation.x+=.13*intercept}
+  if(p.openChest)chest.rotation.y+=p.openChest;
   const reachBody=(c,alpha,ox,oy,oz,range)=>{
    const delta=V(c.x/size,c.y/size,c.z/size).sub(body.position)
      .sub(V(ox,oy,oz).applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion));

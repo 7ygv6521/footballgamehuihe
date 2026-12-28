@@ -467,6 +467,7 @@ function mount(clip){
    if(q){
     put('number',String(index%100).padStart(2,'0'));
     put('name',clip.names[index]??'');
+    $('event').dataset.card=subject?'':f.card||'';
     put('event',subject?'进球回放':f.label||'');$('energy').style.transform='scaleX('+q.energy+')';
     $('focus').classList.toggle('red',red);badges[0].classList.toggle('red',red);
 

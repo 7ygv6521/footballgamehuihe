@@ -169,3 +169,16 @@
 
  - 10b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/5aff989059a6aab8cb1e5c380d36961ee13aa40d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/5d9fb66ba84271c52aff9bd12d91ebb9cdaa24c9/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52325734346)
  - 11 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/762e9671ba0ff3095f0527aeb6f2551e6373607b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/51010267ae5bd17f1b869d6de593309df67e7b8a/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52326579852)
+
+## 第 12 轮
+
+红 10 顶球时保持跨步，背身停球的球权指示过早。
+
+屈膝后按来球高度起跳或俯身，收腿、摆臂、落地缓冲。连续控球约 0.1 秒才显示标记。
+
+三场各 481 帧。54.17～54.49 秒红 10 起跳落地，白 6 顶界外球触点可见。332.198 秒已不提前标示控球。
+
+复看后发现 5201 白 5 在第 51 秒被罚下时消失，焦点错指白 1。97.88、41.08 秒两次争顶像球砸后脑。另查第 3 场 444 秒角球的脚下取景和红 10 恢复跑步。
+
+ - 11 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/762e9671ba0ff3095f0527aeb6f2551e6373607b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/51010267ae5bd17f1b869d6de593309df67e7b8a/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52326579852)
+ - 12 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/af3441d8c3027bf58da96140d6dc8944035a2ecb/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52327336270)
