@@ -1,4 +1,4 @@
-name: Animation review / mv01
+name: Animation review / mv01b
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -42,7 +42,7 @@ jobs:
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
           node six/screen.mjs
           if [ "$PART" == "2" ]; then
-             TESTS='[[1,41.26,4,16,0,1,"net"],[1,35.62,18,12,9,11,"kick"],[2,152.75,2,16,0,1,"cam"],[2,54,8,12,1,7,"save"],[2,70.59,5,12,0,1,"cheer"],[3,331.34,16,12,10,10,"boots"],[3,334.15,7,12,0,1,"deflect"],[3,59.6,2,8,0,1,"corner"]]'
+             TESTS='[[1,100,2,12,0,1,"throw"],[1,41.23,10,12,101,6,"try"],[2,152.75,2,16,0,1,"cam"],[2,308.4,2,8,0,1,"throw"],[3,59.6,2,8,0,1,"corner"],[3,334.48,10,12,101,7,"try"]]'
              export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N))")
              if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
           fi

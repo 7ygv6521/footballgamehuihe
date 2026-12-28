@@ -114,7 +114,7 @@ function fans(home){
  g.globalCompositeOperation='source-atop';g.fillStyle=fade;g.fillRect(0,0,4096,192);
  return texture(c,true)
 }
-export function stadium(scene){
+export function stadium(scene,{openCameraBay=false}={}){
  const ground=new T.Mesh(new T.PlaneGeometry(113,76),pitchMaterial());
  ground.rotation.x=-Math.PI/2;ground.position.set(52.5,0,34);ground.receiveShadow=true;scene.add(ground);
  const pieces=[],panels=new Map(),flags=[],standTime={value:new T.Vector2()};
@@ -193,13 +193,18 @@ export function stadium(scene){
      box(p(mid+shift*(z+t*length),h+t*(z?11:8.7),z+t*length),[1,.18,1.25],0x86837c,-Math.atan2(dz,dx))
     }
    }
+   const ceiling=!(openCameraBay&&i===4);
+   if(ceiling){
    pole(p(mid,23,34),p(mid,21,5),.16,0x334453);
    pole(p(mid,25,33),p(mid,21,5),.09,0x65707b);
    pole(p(mid,11.4,17),p(mid,25,35),.22,0x253444);
+   }
    if(j<n){
+    if(ceiling){
     box(p(mid+w/n/2,21.6,18),[w/n+.22,.26,30],0x212d3d,-Math.atan2(dz,dx));
     box(p(mid+w/n/2,20.89,5),[w/n,.75,1.5],0x172937,-Math.atan2(dz,dx));
     for(let k=0;k<8;k++)box(p(mid+w/n*(k+.5)/8,20.68,4.2),[w/n/9,.25,.22],0xf8ffff,-Math.atan2(dz,dx));
+    }
     let x=mid+2+rnd()*4,z=3+rnd()*5,h=2+z*.51;
     pole(p(x,h,z),p(x,h+2.55,z),.022,0x444455);
     const a=p(x,h+2.5,z),b=p(x+2,h+2.5,z);

@@ -147,7 +147,7 @@ function sceneView(clip){
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;
  scene.add(new T.HemisphereLight(0xe4f3ff,0x9baf8b,1.61));
  const rim=new T.DirectionalLight(0xfff5de,1);rim.position.set(-8,6,-5);scene.add(rim);
- const animate=stadium(scene),lens=follow(clip);
+ const animate=stadium(scene,{openCameraBay:true}),lens=follow(clip);
 function football(){
  // Truncate the twelve corners of an icosahedron into true pentagonal panels.
  const ico=new T.IcosahedronGeometry(1,0).attributes.position;
