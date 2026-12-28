@@ -273,3 +273,13 @@ export function compile(record){
  const clip={chapters,sample,moment,duration,names,ids,title:record.title,seed:record.seed,view,wing,chase,goal,hero,keeper,goalPoint,goalTime,restartTime,shotTime,before,after,finish,minute,stop,hits,traps};
  return clip
 }
+
+// Preserve match time across camera cuts, even when their playback rates differ.
+export function matchAngle(clip,clock,target){
+ const origin=clip.chapters.find(c=>clock<c.end)||clip.chapters.at(-1);
+ const t=origin.from+clamp(clock-origin.start,0,origin.end-origin.start)*origin.rate;
+ const common=c=>c.index===0||c.index>=2&&c.index<=4;
+ if(common(origin)&&common(target)&&t>=target.from&&t<target.to)
+  return target.start+(t-target.from)/target.rate;
+ return target.start+.15
+}
