@@ -1,4 +1,4 @@
-name: Broadcast full-match trials
+name: Full matches · broadcast regressions
 on:
   push:
     branches: ['demo/arena-season-qa']
@@ -6,9 +6,13 @@ on:
 permissions:
   contents: read
 jobs:
-  trials:
+  campaign:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1,2,3]
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
@@ -18,11 +22,23 @@ jobs:
             broadcast
             scripts
             public/animation-v4
+      - uses: actions/checkout@v6
+        with:
+          path: control
+          ref: f8464792d8496a401422df20b4f5bc1399f1ddf3
+          persist-credentials: false
+          sparse-checkout: |
+            broadcast
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Simulate complete fixtures and audit presentation
+      - name: Run four independent matches, then compare every finish against the previous build
+        env:
+          ROUND: '1'
+          GROUP: ${{ matrix.group }}
         run: |
-          node broadcast/survey.mjs
+          npm install --prefix "$RUNNER_TEMP/js" three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          seq 0 3 | xargs -P 4 -n 1 node broadcast/trial.mjs
 
-# survey1
+# trial1
