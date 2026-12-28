@@ -258,7 +258,8 @@ export function player(id,scene){
  function pose(p,t){
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
   const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
-  const hit=p.hit,dt=hit?t-hit.time:100,weight=hit?.power||0;
+  const heading=p.hit?.header?bell((t-p.hit.time)/.16):0;
+  const hit=p.hit?.header?null:p.hit,dt=hit?t-hit.time:100,weight=hit?.power||0;
   const back=bell((dt+.17)/.115)*weight,follow=bell((dt-.117)/.141)*weight;
   const set=keeper?p.ready||0:0;
   const brake=p.brake||0,bank=p.bank||0;
@@ -273,6 +274,12 @@ export function player(id,scene){
   jaw.scale.y=.28+.14*run+.99*shout;jaw.position.y=.047-.005*shout;
   jaw.scale.x=1+.09*cheer;
   head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
+  if(heading>0){
+   body.position.y=mix(body.position.y,1.06,heading);
+   body.rotation.x=mix(body.rotation.x,.02,heading);
+   chest.rotation.x=mix(chest.rotation.x,.118+.2*sin((t-p.hit.time)*10),heading);
+   head.rotation.x+=heading*.105
+  }
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
    const support=.58-.35*run,length=mix(1.38,3.93,run);
