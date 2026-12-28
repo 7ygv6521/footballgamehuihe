@@ -1,0 +1,180 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+let seed=19074;
+const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+export const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+export function texture(c,repeat=false){
+ const t=new T.CanvasTexture(c);
+ t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+ if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;
+ return t
+}
+function turf(){
+ const c=canvas(4096,2760),g=c.getContext('2d'),pix=g.createImageData(c.width,c.height),p=pix.data;
+ const sw=c.width/113,sh=c.height/76;
+ let col=0;
+ for(let j=0;j<c.height;j++){
+  const y=j/sh-4,scan=(rnd()-.5)*2;
+  for(let i=0;i<c.width;i++){
+   const x=i/sw-4,strip=Math.cos((x-52.5)*Math.PI/5.833),mow=strip>0?6:-6;
+   const a=mow+scan+Math.sin(x*8+y*.05)*1.1+Math.sin(x*.43+y*1.13)*1.9+Math.cos(x*.92-y*.5)*1.4+(rnd()+rnd()+rnd()-1.5)*24+((j%7===0)?-2:0);
+   const edge=Math.min(1,Math.max(0,Math.min(x,105-x,68-y,y)*.3+.95));
+   const wear= Math.max(0,1-Math.hypot(Math.min(x,105-x)*.25,(y-34)*.18))*(.5+rnd());
+   p[col++]=(70+a+wear*29)*edge;p[col++]=(137+a*1.21-wear*9)*edge;p[col++]=(62+a*.8-wear*12)*edge;p[col++]=255;
+  }
+ }
+ g.putImageData(pix,0,0);g.scale(sw,sh);g.translate(4,4);
+ g.lineCap='round';g.strokeStyle='rgba(6,40,8,.105)';g.lineWidth=.055;
+ for(let i=0;i<13000;i++){const x=rnd()*105,y=rnd()*68;g.beginPath();g.moveTo(x,y);g.lineTo(x+.09,y+rnd()*.17);g.stroke()}
+ g.strokeStyle='rgba(246,250,226,.94)';g.lineWidth=.13;g.lineCap='butt';g.fillStyle=g.strokeStyle;
+ g.strokeRect(0,0,105,68);
+ function line(x,z,u,v){g.beginPath();g.moveTo(x,z);g.lineTo(u,v);g.stroke()}
+ function arc(x,y,r,a=0,b=Math.PI*2){g.beginPath();g.arc(x,y,r,a,b);g.stroke()}
+ line(52.5,0,52.5,68);arc(52.5,34,9.15);arc(52.5,34,.11);g.fill();
+ for(let i=0;i<2;i++){
+  g.save();if(i){g.translate(105,68);g.rotate(Math.PI)}
+  g.strokeRect(0,13.84,16.5,40.32);g.strokeRect(0,24.84,5.5,18.32);
+  arc(11,34,.115);g.fill();arc(11,34,9.15,-.926,.926);arc(0,0,1,0,Math.PI/2);arc(0,68,1,-Math.PI/2,0);g.restore()
+ }
+ return texture(c)
+}
+function ad(){
+ const c=canvas(4096,92),g=c.getContext('2d');
+ const copy=['◈  VANTA','NORTH / 11','∕∕∕   AERO','PRISM   ◀','✳   HALO','NORTH / 11','◇  APEX','∕∕∕   AERO'];
+ copy.forEach((s,i)=>{
+  const x=i*512;g.fillStyle=['#153669','#08172a','#00b4a5','#c72a39','#f3eddb','#131c31','#195b93','#152d51'][i];g.fillRect(x,0,512,92);
+  g.fillStyle=i===4?'#0d2a44':'#fff';g.textAlign='center';g.font='italic 900 57px Arial';g.fillText(s,x+256,68,464)
+ });return texture(c,true)
+}
+function fans(home){
+ const c=canvas(2048,512),g=c.getContext('2d');
+ g.fillStyle='#142130';g.fillRect(0,0,2048,512);
+ for(let j=0;j<9;j++)for(let i=-1;i<65;i++){
+  g.save();g.translate(i*32+rnd()*7+(j%2)*14,j*61+31+rnd()*10);
+  g.fillStyle=['#776051','#ad7e53','#d8966a','#f9bb92'][Math.floor(4*rnd())];
+  g.fillRect(-6,-26,12,16);
+  g.fillStyle=rnd()<.7?'#241d23':'#584434';g.fillRect(-7,-30,14,9);
+  const primary=home?(rnd()<.45?'#ce2835':'#ef4542'):(rnd()<.4?'#d4e7ee':'#469ed4');
+  g.fillStyle=rnd()<.57?primary:['#232533','#feebe1','#756e65','#a8b7c0','#141a22'][Math.floor(rnd()*5)];
+  g.beginPath();g.roundRect(-14,-10,28,39,6);g.fill();
+  if(rnd()<.25){g.fillStyle='#f4e8dd';g.fillRect(-10,-10,20,4)}
+  if(rnd()<.24){
+   g.strokeStyle='#cc8c69';g.lineWidth=5;
+   g.beginPath();g.moveTo(-11,-4);g.lineTo(-17,-35);g.moveTo(11,-4);g.lineTo(17,-35);g.stroke();
+   g.fillStyle=rnd()<.6?primary:'#fff';g.fillRect(-19,-40,38,7)
+  }
+  g.fillStyle='rgba(6,9,18,'+rnd()*.48+')';g.fillRect(-16,-29,32,60);
+  g.restore()
+ }
+ return texture(c,true)
+}
+export function stadium(scene){
+ const ground=new T.Mesh(new T.PlaneGeometry(113,76),new T.MeshStandardMaterial({map:turf(),roughness:.95}));
+ ground.rotation.x=-Math.PI/2;ground.position.set(52.5,0,34);ground.receiveShadow=true;scene.add(ground);
+ const pieces=[],wire=[],panels=new Map(),flags=[];
+ function addGeo(geo,color,pos,rot){
+  if(geo.index)geo=geo.toNonIndexed();geo.deleteAttribute('uv');geo.applyQuaternion(rot||new T.Quaternion());geo.translate(...pos);
+  const rgb=new T.Color(color),a=[];for(let i=0;i<geo.attributes.position.count;i++)a.push(rgb.r,rgb.g,rgb.b);
+  geo.setAttribute('color',new T.Float32BufferAttribute(a,3));pieces.push(geo)
+ }
+ function box(p,size,c,ang=0){addGeo(new T.BoxGeometry(...size),c,p,new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ang))}
+ function pole(a,b,r,c){
+  let v=new T.Vector3(...b).sub(new T.Vector3(...a));
+  addGeo(new T.CylinderGeometry(r,r,v.length,10),c,a.map((f,i)=>(f+b[i])/2),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()))
+ }
+ function rect(map,a,b,c,d,u=1,v=1,off=0){
+  if(!panels.has(map))panels.set(map,{pt:[],uv:[]});
+  let q=panels.get(map);q.pt.push(...a,...b,...c,...a,...c,...d);
+  q.uv.push(off,0,off+u,0,off+u,v,off,0,off+u,v,off,v)
+ }
+ box([52.5,-.32,34],[205,.56,160],0x254339);
+ const adtex=ad(),fansH=fans(true),fansA=fans(false),banner=canvas(2048,124),bg=banner.getContext('2d');
+ bg.fillStyle='#931b2c';bg.fillRect(0,0,2048,124);bg.fillStyle='#ffecdb';bg.font='900 76px Arial';bg.textAlign='center';bg.fillText('★   HARBOUR  CITY   •   EST.  1984   ★',1024,92);
+ const ban=texture(banner,true);
+ // Tiered terraces in an octagonal bowl. Every stand is built in local metres.
+ const outline=[[-2,-9],[107,-9],[115,-1],[115,69],[107,77],[-2,77],[-10,69],[-10,-1]];
+ for(let i=0;i<8;i++){
+  let [ax,az]=outline[i],[bx,bz]=outline[(i+1)%8],w=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/w,dz=(bz-az)/w;
+  const p=(u,h,z=0)=>[ax+u*dx+dz*z,h,az+u*dz-dx*z];
+  function band(y,z,h,d,tex,cells,rows=1){
+   const e=z*.415,f=(z+d)*.415;
+   rect(tex,p(-e,y,z),p(w+e,y,z),p(w+f,y+h,z+d),p(-f,y+h,z+d),cells,rows,rnd())
+  }
+  const seats=(i===2||i===3||i===6)?fansA:fansH;
+  band(.1,-4.7,.99,0,adtex,w/49);
+  band(-.12,0,1.7,0,seats,w/36,.25);
+  band(1.5,0,8.7,17,seats,(w+6)/36,2.9);
+  band(10.1,17,1.38,0,i===0||i===4?ban:adtex,(w+10)/34);
+  band(11.48,17,11,18,seats,(w+22)/34,3.3);
+  let n=Math.ceil(w/13);
+  for(let j=0;j<=n;j++){
+   const e=j/n,mid=e*w;
+   for(const [z,h] of [[0,1.42],[17,11.34]]){
+    const length=z?18:17,shift=(e-.5)*.83;
+    for(let k=0;k<18;k++){
+     const t=k/18;
+     box(p(mid+shift*(z+t*length),h+t*(z?11:8.7),z+t*length),[1,.18,1.25],0x86837c,-Math.atan2(dz,dx))
+    }
+   }
+   pole(p(mid,23,34),p(mid,21,5),.16,0x334453);
+   pole(p(mid,25,33),p(mid,21,5),.09,0x65707b);
+   pole(p(mid,11.4,17),p(mid,25,35),.22,0x253444);
+   if(j<n){
+    box(p(mid+w/n/2,21.6,18),[w/n+.22,.26,30],0x212d3d,-Math.atan2(dz,dx));
+    box(p(mid+w/n/2,20.89,5),[w/n,.75,1.5],0x172937,-Math.atan2(dz,dx));
+    for(let k=0;k<8;k++)box(p(mid+w/n*(k+.5)/8,20.68,4.2),[w/n/9,.25,.22],0xf8ffff,-Math.atan2(dz,dx));
+    let x=mid+2+rnd()*4,z=3+rnd()*5,h=2+z*.51;
+    pole(p(x,h,z),p(x,h+2.55,z),.022,0x444455);
+    const a=p(x,h+2.5,z),b=p(x+2,h+2.5,z);
+    const flag=new T.Mesh(new T.PlaneGeometry(2,1.22,9,2),new T.MeshBasicMaterial({color:seats===fansA?0x49a6de:(j%2?0xf03236:0xffede5),side:T.DoubleSide}));
+    flag.position.set((a[0]+b[0])/2,h+1.92,(a[2]+b[2])/2);flag.rotation.y=-Math.atan2(dz,dx);scene.add(flag);flags.push(flag)
+   }
+  }
+  for(let u=0;u<2;u++)pole(p(0,1.12+u*.12,-4.7),p(w,1.12+u*.12,-4.7),.045,0x121d29)
+ }
+ for(const [map,g] of panels){
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(g.pt,3));geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2));
+  const m=new T.Mesh(geo,new T.MeshBasicMaterial({map,side:T.DoubleSide,color:map===adtex?0xffffff:0xc3c9d5}));scene.add(m)
+ }
+ for(const x of [0,105])for(const z of [0,68]){
+  pole([x,0,z],[x,1.52,z],.023,0xfff4bb);box([x+.18,1.4,z],[.37,.26,.014],0xff6331)
+ }
+ const nets=[];
+ for(const x of [0,105]){
+  const sign=x?1:-1;
+  const p=(back,h,z)=>[x+sign*back,h,34+z];
+  for(let side of [-3.66,3.66]){
+   pole(p(0,0,side),p(0,2.44,side),.064,0xffffff);
+   pole(p(0,.03,side),p(2.3,.03,side),.037,0xdde4e7);
+   pole(p(2.55,0,side),p(2.55,2.75,side),.028,0x404557)
+  }
+  pole(p(0,2.44,-3.66),p(0,2.44,3.66),.066,0xffffff);
+  const coords=[];
+  function net(n,m,at){
+   for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+    let a=at(i/n,j/m);
+    if(i<n)coords.push(...a,...at((i+1)/n,j/m));
+    if(j<m)coords.push(...a,...at(i/n,(j+1)/m));
+   }
+  }
+  net(66,22,(u,v)=>p(2.3-.62*v,2.44*v,7.32*u-3.66));
+  for(let z of [-3.66,3.66])net(19,22,(u,v)=>p((2.3-.62*v)*u,2.44*v,z));
+  net(66,15,(u,v)=>p(v*1.68,2.44,7.32*u-3.66));
+  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+  let obj=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xf9fcff,transparent:true,opacity:.32,depthWrite:false}));
+  scene.add(obj);nets.push({x,sign,geo,coords});
+ }
+ let joined=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));scene.add(joined);
+ return function animate(t,impact,point){
+  for(let i=0;i<flags.length;i++){
+   const q=flags[i].geometry.attributes.position;
+   for(let j=0;j<q.count;j++)q.setZ(j,.19*(q.getX(j)+1)*Math.sin(q.getX(j)*4+t*4+i+q.getY(j)*.7));
+   q.needsUpdate=true
+  }
+  const {coords,geo}=nets[1],attr=geo.attributes.position;
+  for(let i=0;i<coords.length;i+=3){
+   let d=Math.hypot(coords[i+1]-point[1],coords[i+2]-point[2]),u=impact-.03*d;
+   attr.array[i]=coords[i]+(u>0?.86*Math.sin(u*15)*Math.exp(-4*u-1.6*d*d)*Math.min(1,(coords[i]-105)/1.65):0);
+  }attr.needsUpdate=true
+ }
+}
