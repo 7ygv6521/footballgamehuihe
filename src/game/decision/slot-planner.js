@@ -10,7 +10,23 @@ function chooseAutoAction(side){
  if(prep){if(prep.completed<prep.total)return runtime.v434BeginPreparation(prep);runtime.state.v434Preparation=null;if(prep.kind==='keeper_hold'){runtime.state.v434KeeperReady=prep.holder;runtime.state.keeperBallMode='hands';return runtime.distributeHeldBall(prep.holder);}else prep.restart.v434PreparedRounds=prep.completed;}
  runtime.v429CommitTuning();runtime.v424CommitChemistry();runtime.v422PossessionBoundary();
  if(!rules.pending&&runtime.tryRoutine?.())return;
- if(!runtime.state.carrier&&!rules.pending&&!runtime.state.pendingAerial){const point={x:runtime.state.ball.tx,y:runtime.state.ball.ty},occupant=runtime.teams.flat().find(p=>runtime.v46CellEqual(runtime.playerPoint(p),point));if(occupant){runtime.setPossession(occupant);return chooseAutoAction(occupant.side);}const pool=runtime.teams.flat().filter(p=>!runtime.isGoalkeeper(p)||runtime.inGridPenaltyArea(p.side,point)).map(p=>({p,gap:runtime.cellDistance(runtime.cellOf(runtime.playerPoint(p)),runtime.cellOf(point))})).sort((a,b)=>a.gap-b.gap||runtime.dist(runtime.playerPoint(a.p),point)-runtime.dist(runtime.playerPoint(b.p),point));const actor=pool[0]?.p;if(actor)return runtime.beginEvent({side:actor.side,actor,type:'scramble',target:point,result:{},description:runtime.nameOf(actor)+'接近松球；双方各派一人追球',decision:{type:'loose-ball-recovery',reason:'双方各选最近的合法追球者；单次最多跑两格，已规划的到达时间决定能否争球',abilitiesAffectChoice:false}});}
+ if(!runtime.state.carrier&&!rules.pending&&!runtime.state.pendingAerial){
+  const point={x:runtime.state.ball.tx,y:runtime.state.ball.ty};
+  // In open play the preceding contact test already decided that nobody
+  // controls this ball. Always show the resulting approach, even within a cell.
+  if(!runtime.continuousPitch){
+   const occupant=runtime.teams.flat().find(p=>runtime.v46CellEqual(runtime.playerPoint(p),point));
+   if(occupant){runtime.setPossession(occupant);return chooseAutoAction(occupant.side);}
+  }
+  const pool=runtime.teams.flat().filter(p=>!runtime.isGoalkeeper(p)||runtime.inGridPenaltyArea(p.side,point))
+    .map(p=>({p,gap:runtime.continuousPitch?runtime.pitchDistance(runtime.playerPoint(p),point):
+       runtime.cellDistance(runtime.cellOf(runtime.playerPoint(p)),runtime.cellOf(point))}))
+    .sort((a,b)=>a.gap-b.gap||runtime.dist(runtime.playerPoint(a.p),point)-runtime.dist(runtime.playerPoint(b.p),point));
+  const actor=pool[0]?.p;
+  if(actor)return runtime.beginEvent({side:actor.side,actor,type:'scramble',target:point,result:{},
+    description:runtime.nameOf(actor)+'接近松球；双方各派一人追球',
+    decision:{type:'loose-ball-recovery',reason:runtime.continuousPitch?'双方按场上距离各选一人，到达时间决定先后':'双方各选最近的合法追球者；单次最多跑两格，已规划的到达时间决定能否争球',abilitiesAffectChoice:false}});
+ }
 
  runtime.v429CommitTuning();runtime.v424CommitChemistry();runtime.v422PossessionBoundary();
  if(rules.pending||runtime.state.pendingAerial){
