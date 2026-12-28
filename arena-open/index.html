@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e19">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./font.css">
+<title>动态跑位 · 连续比赛 · MATCHDAY TV</title>
+<style>
+:root{color-scheme:dark;--mint:#76f4c5;--ink:#07182c;--paper:#f6faff;--muted:#b4c8da}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#030810;color:var(--paper);font:700 16px Arial,Match,"PingFang SC","Microsoft Yahei",sans-serif;display:grid;place-items:center;min-height:100vh;min-height:100dvh}
+button,select,a{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;text-decoration:none}
+button,select{border:0}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+#stage{position:relative;width:min(100vw,177.7778vh);width:min(100vw,177.7778dvh);aspect-ratio:16/9;container-type:inline-size;isolation:isolate;user-select:none;background:#071525;overflow:hidden}
+#stage:fullscreen{width:100vw;height:100vh;display:grid;place-items:center;background:black}
+#picture{width:100%;position:relative;overflow:hidden;aspect-ratio:16/9}
+#stage:fullscreen #picture{width:min(100vw,177.778vh);container-type:inline-size}
+#pitch{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+#glass{position:absolute;inset:0;background:linear-gradient(#040e1d26,transparent 17%,transparent 76%,#02091932);pointer-events:none}
+#score,#station,#focus,#map,#goal,#target,#detail{position:absolute;pointer-events:none}
+#score,#focus,#goal{display:flex;align-items:center;background:var(--ink);border-radius:.26cqw;overflow:hidden;box-shadow:0 .35cqw 1cqw #0003}
+#score{left:3.2%;top:5%;height:3.36cqw;font-size:1.47cqw;letter-spacing:.045em}
+#minute,#result,#goalScore,#goalTag{height:100%;display:grid;place-items:center;color:var(--ink);font-variant-numeric:tabular-nums}
+#minute{width:6.25cqw;background:var(--mint);font-size:1.63cqw;letter-spacing:.02em}
+#result{min-width:4.95cqw;padding:0 .58cqw;font-size:1.87cqw;background:var(--paper);font-weight:900;letter-spacing:.015em}
+.club{height:100%;display:flex;align-items:center;gap:.63cqw;padding:0 .93cqw}
+.club.home{border-left:.27cqw solid #508fff}.club.away{border-right:.27cqw solid #ff4559}
+svg{fill:currentColor;display:block;width:1.38em;height:1.38em}
+.badge{width:1.89cqw;height:2.25cqw;--b:#f2f6ff;--f:#154f9e;--s:#6eb7ff}
+.away .badge,.badge.red{--b:#bd1837;--f:#fff1c5;--s:#fad4a5}
+#station{text-align:right;right:3.25%;top:5.1%;font-size:1.6cqw;letter-spacing:-.04em;font-style:italic;text-shadow:0 .14cqw .45cqw #0007;font-weight:900}
+#station b{display:inline-block;background:var(--paper);color:var(--ink);padding:.03em .22em;font-style:normal;letter-spacing:-.07em;text-shadow:none;border-radius:.12em}
+#station small{display:flex;align-items:center;justify-content:flex-end;gap:.42cqw;font-style:normal;margin-top:.36cqw;font-size:.86cqw;letter-spacing:.12em}
+#lamp{width:.54cqw;height:.54cqw;border-radius:100%;background:#ff445c;box-shadow:0 0 .32cqw #0005}
+#detail{top:calc(5% + 3.36cqw);left:3.2%;background:var(--mint);color:var(--ink);padding:.38cqw .82cqw;font-size:1.04cqw;letter-spacing:.045em}
+#focus,#goal,#map{bottom:4.5%;transition:bottom .18s ease}
+#focus{left:3.2%;min-width:14.6cqw;padding:.7cqw 1.06cqw;gap:.73cqw;border-left:.33cqw solid #eaf3ff;background:#07172cef}
+#focus.red{border-color:#ff3448}
+#focus .badge{width:2.3cqw;height:2.68cqw}
+#number{color:var(--mint);font:900 italic 2.05cqw Arial}
+#who{font-size:1.5cqw;line-height:1.24}
+#event{display:block;font-size:.98cqw;color:#bfd7e8;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:16cqw;margin-top:.16cqw}
+#map{left:50%;transform:translateX(-50%);width:16cqw;height:auto;opacity:.91}
+#target{width:1.18cqw;height:.86cqw;background:var(--mint);clip-path:polygon(0 0,100% 0,50% 100%);transform:translate(-50%,-100%)}
+#goal{left:50%;transform:translateX(-50%);height:5.2cqw;white-space:nowrap;gap:1.25cqw;font-size:1.76cqw}
+#goal .badge{width:2.52cqw;height:3cqw}
+#goalTag{background:var(--mint);padding:0 1.5cqw;font:900 italic 1.78cqw Arial}
+#goalBy{min-width:8.8cqw}
+#goalBy small{display:block;font-size:1.04cqw;margin-top:.12cqw;color:var(--muted)}
+#goalScore{background:var(--paper);padding:0 1.45cqw;font-size:2.44cqw}
+#tools{position:absolute;bottom:0;left:0;right:0;padding:1.9cqw 3.2cqw .82cqw;background:linear-gradient(transparent,#030a18cd 40%,#030a18f5);opacity:0;transition:opacity .2s;pointer-events:none;font-size:clamp(11px,1.15cqw,22px)}
+.show #tools,.paused #tools,#tools:focus-within{opacity:1;pointer-events:auto}
+:is(.show,.paused,:has(#tools:focus-within)) :is(#map,#focus,#goal){bottom:12.6%}
+#rail{display:flex;align-items:center;position:relative;height:1.68cqw;min-height:14px}
+#progress,#ticks,#seek{position:absolute;width:100%;left:0}
+#progress{height:.23cqw;min-height:2px;background:linear-gradient(to right,var(--mint) var(--at,0%),#ffffff52 var(--at,0%));border-radius:1em}
+#progress:after{content:"";width:.8cqw;height:.8cqw;min-width:7px;min-height:7px;position:absolute;left:var(--at,0%);top:50%;transform:translate(-50%,-50%);background:white;border-radius:50%;box-shadow:0 0 5px #0008}
+#ticks i{position:absolute;width:2px;height:.6cqw;background:#ffffffbc;transform:translate(-50%,-50%)}
+#ticks i.scored{width:.58cqw;height:.58cqw;transform:translate(-50%,-50%) rotate(45deg);background:#ffdc72}
+#seek{height:100%;margin:0;opacity:0;cursor:pointer;touch-action:none}
+#rail:focus-within{outline:1px solid var(--mint)}
+#row,#row>*{display:flex;align-items:center}
+#row{gap:.38cqw}
+#row>*{border-radius:.32cqw;justify-content:center;gap:.38cqw;min-height:max(2.62cqw,25px);padding:.35cqw .73cqw;background:transparent}
+#row button,#row a{transition:background .15s}
+#row :is(button,a,select):hover,#row select{background:#e7f3ff1c}
+#row #time{font-size:1em;font-variant-numeric:tabular-nums;gap:.55em}
+#row #time span{color:var(--muted)}
+#row #play{color:var(--mint);font-size:1.07em}
+#row #prev{margin-left:auto}
+#row #again{margin-left:auto}
+#row select{padding:.2em .34em}
+#row option{background:#0a1829}
+#row button:disabled{opacity:.42;cursor:default}
+#loading{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:1em;background:#071729;z-index:3;font-size:max(13px,1.35cqw)}
+#loading strong{font-size:2em;font-style:italic;color:var(--mint)}
+#loading a{color:var(--mint)}
+@media(max-width:950px),(max-height:520px){
+ #focus{min-width:17cqw}#event{font-size:1.24cqw}
+ #score{transform-origin:0 0;transform:scale(1.13)}
+ #detail{top:calc(5% + 3.79cqw)}
+ #row>*{min-height:max(3.8cqw,25px);padding:.25cqw .85cqw}
+ #rail{height:max(2.5cqw,17px)}
+ :is(.show,.paused,:has(#tools:focus-within)) :is(#map,#focus,#goal){bottom:15.6%}
+ #progress:after{width:1.12cqw;height:1.12cqw}
+}
+@media(max-aspect-ratio:1/1){
+ #stage:not(:fullscreen){overflow:visible;position:relative;margin-bottom:116px}
+ #stage:not(:fullscreen) #picture{overflow:visible}
+ #stage:not(:fullscreen) #tools{top:100%;bottom:auto;background:#071426;opacity:1;pointer-events:auto;padding:4px 10px 10px}
+ #row{flex-wrap:wrap;gap:4px}#row>*{min-height:34px;padding:2px 7px}
+ #row #time{margin-right:auto}#row #again{margin-left:0}#row #prev{margin-left:0}
+ #rail{height:24px}#progress:after{width:10px;height:10px}
+ #stage:not(:fullscreen) :is(#map,#focus,#goal){bottom:4.5%}
+ #focus{transform:scale(1.32);transform-origin:bottom left}
+ #goal{transform:translateX(-50%) scale(1.35)}
+ #score{transform:scale(1.42)}#detail{top:calc(5% + 4.77cqw)}
+ #station{font-size:2.35cqw}#station small{font-size:1.42cqw}
+}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="shield" viewBox="0 0 38 46">
+<path fill="var(--b)" stroke="var(--s)" stroke-width="2" d="M2 5 19 1 36 5 35 26Q34 39 19 44 4 39 3 26Z"/>
+<path fill="var(--f)" d="M6 29 14 13 19 23 25 10 32 28 19 23ZM10 32H28V35H10Z"/>
+</symbol>
+<symbol id="start" viewBox="0 0 24 24"><path d="M5 3.5v17l15-8.5Z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+<symbol id="skip" viewBox="0 0 24 24"><path d="M4 4v16l12-8Zm13 0h3v16h-3z"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" d="M4 10a8.25 8.25 0 1 1 .8 6M4 4v6h6"/><path d="M10 8v9l6-4.5z"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+</defs></svg>
+<main id="stage">
+<div id="picture">
+<div id="glass"></div>
+<div id="score" aria-label="比赛时间和比分"><span id="minute">00:00</span>
+<span class="club home" title="海湾联"><svg class="badge"><use href="#shield"/></svg>BAY</span>
+<span id="result">0 – 0</span>
+<span class="club away" title="海港城">HBC<svg class="badge"><use href="#shield"/></svg></span></div>
+<div id="detail" hidden></div>
+<div id="station">MATCHDAY <b>TV</b><small><i id="lamp"></i><span id="status">整场转播</span></small></div>
+<div id="target" hidden></div>
+<canvas id="map" width="352" height="234" aria-label="双方球员位置"></canvas>
+<div id="focus"><svg class="badge"><use href="#shield"/></svg><span id="number"></span><div id="who"><span id="name"></span><span id="event"></span></div></div>
+<div id="goal" hidden><span id="goalTag">GOAL</span><svg class="badge"><use href="#shield"/></svg><div id="goalBy"><span id="scorer"></span><small id="team"></small></div><span id="goalScore"></span></div>
+<div id="tools">
+<div id="rail"><div id="progress"></div><div id="ticks"></div><input type="range" id="seek" aria-label="播放进度" min="0" step="any" value="0"></div>
+<div id="row">
+<button id="play" aria-label="暂停" title="播放或暂停 · 空格"><svg><use href="#stop"/></svg></button>
+<div id="time"><b id="elapsed">00:00</b><span id="total"></span></div>
+<button id="prev" aria-label="上一次" title="上一次 · ["><svg style="transform:scaleX(-1)"><use href="#skip"/></svg></button>
+<select id="kind" aria-label="定位事件"><option value="shot">射门</option><option value="goal">进球</option></select>
+<button id="next" aria-label="下一次" title="下一次 · ]"><svg><use href="#skip"/></svg></button>
+<button id="again" title="慢放刚才的画面 · R"><svg><use href="#repeat"/></svg><span>慢放</span></button>
+<select id="speed" aria-label="播放速度"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
+<select id="fixture" aria-label="切换整场比赛"><option value="1">第 1 场</option><option value="2">第 2 场</option><option value="3">第 3 场</option><option value="4">第 4 场</option></select>
+<a href="../arena-flow/" title="打开上一版整场比赛">旧版 ↗</a>
+<button id="full" title="全屏 · F" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+</div></div></div>
+<section id="loading"><strong>MATCHDAY TV</strong><span id="message">正在准备球场与比赛记录…</span><a href="../arena-continuous/" hidden>查看精选</a></section>
+</main><script type="module" src="./live.js"></script>
+</body></html>
