@@ -24,7 +24,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: full-match
-          run-id: 52265538942
+          run-id: 52266330136
           github-token: ${{ github.token }}
           path: dist/arena-live
       - name: Use the 16 independently regenerated engine records, rebuilding if missing
@@ -53,6 +53,7 @@ jobs:
           node_modules/.bin/esbuild broadcast/live.js --bundle --format=esm --outfile=dist/arena-live/live.js --minify
           du -h dist/arena-live/{live.js,match.json}
           python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
+          node broadcast/live-skeleton.mjs dist/arena-live/match*.json
           node broadcast/check-live.mjs
           node broadcast/motion-check.mjs
           node broadcast/check.mjs
@@ -62,10 +63,15 @@ jobs:
           if ! test -d qa; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f --sparse qa
-          git commit -m 'Review broadcast reel'
-          git push origin HEAD:refs/heads/review/reel-$GITHUB_SHA
-          echo QA $(git rev-parse HEAD)
+          git fetch --depth=1 origin gh-pages:refs/remotes/origin/gh-pages
+          review="$RUNNER_TEMP/snapshots"
+          git worktree add --detach "$review" origin/gh-pages
+          git -C "$review" sparse-checkout add qa
+          cp -r qa "$review/"
+          git -C "$review" add -f --sparse qa
+          git -C "$review" commit -m 'Only browser screenshots for review'
+          git -C "$review" push origin HEAD:refs/heads/review/reel-$GITHUB_SHA
+          echo QA $(git -C "$review" rev-parse HEAD)
       - name: Preserve site and add isolated demo path
         run: |
           set -euo pipefail
@@ -86,4 +92,4 @@ jobs:
 
 # Verify regenerated recordings, goal-line deflections and camera labels
 
-# render3
+# render5
