@@ -1,7 +1,7 @@
-name: Continuous match preview
+name: Open play · four broadcast matches
 on:
   push:
-    branches: ['demo/free-flow']
+    branches: ['demo/open-play']
     paths: ['.github/workflows/free-broadcast.yml']
 permissions:
   contents: write
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: full-match
-          run-id: 52278327981
+          run-id: 52284593670
           github-token: ${{ github.token }}
           path: dist/arena-live
       - name: Build local dependencies and replay
@@ -62,12 +62,12 @@ jobs:
           echo BASE $(git rev-parse origin/gh-pages)
           site="$RUNNER_TEMP/site"
           git worktree add --detach "$site" origin/gh-pages
-          dir=arena-flow
+          dir=arena-open
           git -C "$site" sparse-checkout add "$dir"
           mkdir -p "$site/$dir"
           cp -r dist/arena-live/. "$site/$dir/"
           git -C "$site" add -f --sparse -- "$dir"
           git -C "$site" commit -m 'Stage standalone continuous match viewer'
-          git -C "$site" push origin HEAD:refs/heads/build/flow-$GITHUB_SHA
+          git -C "$site" push origin HEAD:refs/heads/build/open-$GITHUB_SHA
           echo STAGE $(git -C "$site" rev-parse HEAD)
-# ffBuild1
+# buildOpen
