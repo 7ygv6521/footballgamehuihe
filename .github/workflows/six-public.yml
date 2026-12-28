@@ -1,0 +1,50 @@
+name: Six · verify public files and Chrome playback
+on:
+  push:
+    branches: ['demo/v6-realtime']
+    paths: ['.github/workflows/six-public.yml']
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            six
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: validated
+          ref: ad4e92a7bac88ef29ef8f20f7c907c873902a5cc
+          sparse-checkout: |
+            arena-v6
+            arena-seven
+      - name: Check live match records and replay frames
+        run: |
+          set -eu
+          npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/qa/node_modules" node_modules
+          export LIVE_URL=https://7ygv6521.github.io/footballgamehuihe/arena-v6/
+          for n in $(seq 1 20); do
+            if curl --max-time 20 -fsSL "$LIVE_URL" -o site.html && cmp site.html six/index.html; then break; fi
+            sleep 10
+          done
+          cmp site.html six/index.html
+          for name in validated/arena-v6/{live.js,index.html,font.css,pitch.js} validated/arena-seven/index.html; do
+            path=${name#validated/}
+            for attempt in $(seq 1 24); do
+              if curl --max-time 25 -fsSL "https://7ygv6521.github.io/footballgamehuihe/$path" -o live.tmp && cmp -s live.tmp "$name"; then break; fi
+              sleep 5
+            done
+            cmp live.tmp "$name"
+            echo "MATCHED $path"
+          done
+          node six/browser.mjs
+# public6
