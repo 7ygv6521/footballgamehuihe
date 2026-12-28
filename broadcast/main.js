@@ -6,7 +6,7 @@ import {reel} from './playlist.js';
 import {overlay,controls} from './tv.js';
 const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a);
 const query=new URLSearchParams(location.search),test=query.has('test');
-const faces=document.fonts.load("700 28px Match",reel.map(r=>Object.values(r.squad).join('')).join('')+'海港城海湾联').catch(()=>{});
+const faces=document.fonts.load("700 28px Match",Object.values(names).join('')+'海港城连续播放单段循环').catch(()=>{});
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
 renderer.setSize(1920,1080,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(24,16/9,.065,240);
@@ -81,6 +81,16 @@ let ui,players;
 function select(index){
  const r=reel[index];
  const clip=state.clip=compile(r);
+ // Each clip has one immutable light rig, including during reverse and slow motion.
+ const evening=[1,4].includes(index),gold=[3,5].includes(index);
+ scene.background.setHex(evening?0x192e54:gold?0xfcc89d:0x9ec9ec);
+ scene.fog.color.setHex(evening?0x849bb6:gold?0xf4d6bd:0xc5d5df);
+ scene.fog.density=evening?.0039:.0044;
+ sun.color.setHex(evening?0xf2f8ff:gold?0xffd4a0:0xffebce);
+ sun.intensity=evening?1.92:gold?2.52:2.16;
+ rim.color.setHex(evening?0xc1d8ff:gold?0xffedd6:0xfff5de);
+ rim.intensity=evening?1.59:.98;
+ clip.sun=evening?V(-25,51,18):gold?V(41,26,12):V(30,41,17);
  state.at=0;state.index=index;
  for(const item of roster.values())item.root.visible=false;
  players=clip.ids.map(n=>{
@@ -121,7 +131,7 @@ function frame(f){
   let cx=clamp(x+(next-x)*.35+1.22,13,95.6)+clamp((x-68)/9)*clamp((91-x)/10)*2.5,cz=mix(z,34.4,push*.43);
   if(i===5){cx=52.5;cz=34+clamp((t-restartTime-.52)*.55)*.6*(f.ball[2]-34)}
   const near=clamp((cz-34)*view/26);
-  pos.set(cx*.73+14.17,23.6-3.18*push+near*5,34+view*42.7);look.set(cx,.7,cz);
+  pos.set(cx*.53+24.67,23.6-3.18*push+near*5,34+view*42.7);look.set(cx,.7,cz);
   fov=27.35-3.55*push+near*7.6;
  }else if(i===1){
   const v=smooth((t-goalTime-1)/4.18);
@@ -130,8 +140,8 @@ function frame(f){
  }else if(i===2){
   // Across the penalty area, stay on the side with the widest unobstructed angle.
   const range=clamp(105-a.x,8,29),zOffset=(a.z+z0)*.5;
-  const side=clip.seed%2?1:-1;
-  pos.set(105-range*.56+u*2.45,2.17+range*.054,zOffset+side*(Math.max(15.4,range*.93+6)+Math.abs(z0-a.z)*.52-u*1.8));
+  const side=-sign;
+  pos.set(105-range*.82-2.86+u*.72,2.17+range*.054,zOffset+side*(Math.max(15.4,range*.93+6)+Math.abs(z0-a.z)*.52-u*1.8));
   look.set(mix(a.x+range*.27,104.1,u),1.03,mix(a.z,z0,.24+.74*u));fov=30.5;
  }else if(i===3){
   const v=smooth((t-shotTime+1.21)/1.85),r=Math.atan2(105-a.x,z0-a.z);
@@ -144,7 +154,7 @@ function frame(f){
   look.set(mix(a.x,103.8,.56+.44*u),mix(1.05,-.17,u),mix(a.z,z0,.67+.33*u));fov=42
  }
  cam.near=i===0||i===5?8:.065;cam.fov=fov;cam.lookAt(look);cam.updateProjectionMatrix();cam.updateMatrixWorld();
- sun.target.position.set(look.x,0,look.z);sun.position.copy(sun.target.position).add(V(30,41,17));
+ sun.target.position.set(look.x,0,look.z);sun.position.copy(sun.target.position).add(clip.sun);
  return pos.distanceTo(look)
 }
 // Depth-aware portrait lens for the live celebration only.
