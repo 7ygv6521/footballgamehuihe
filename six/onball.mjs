@@ -103,6 +103,15 @@ function value(w,p){
   offer('clear',p.x+d*39,clamp(34+(p.z-34)*1.3,3,65),20,{loft:true});
  return plan
 }
+function stepClear(w,p,a){
+ const b=w.ball,dx=a.x-b.x,dz=a.z-b.z,L=Math.max(.01,len(dx,dz));
+ for(const q of w.teams[1-p.s]){
+  if(q.out||q.lock>w.t||gap(q,b)>2.4)continue;
+  const x=q.x-b.x,z=q.z-b.z,proj=(x*dx+z*dz)/L;
+  if(proj>-.06&&proj<1.85&&Math.abs(x*dz-z*dx)<L*.73)return false
+ }
+ return true
+}
 export function release(w,p,a){
  const b=w.ball;
  if(gap(p,b)>.81||b.y>.84&&!a.throw)return false;
@@ -145,7 +154,13 @@ export function control(w,p){
     b.vx*=.22;b.vz*=.22;note(w,'cushion',p)
    }
    target(p,b.x+b.vx*.58,b.z+b.vz*.58,8.7,'windup');
-   if(w.t>=p.pending.at)release(w,p,p.pending);
+   if(w.t>=p.pending.at){
+    if(p.pending.type==='pass'&&p.i&&w.t-p.since<2.7&&!stepClear(w,p,p.pending)){
+      const f=nearest(w,1-p.s,p)[0];
+      p.idea={type:'shield',x:p.x+(p.x-f.x)*1.6,z:p.z+(p.z-f.z)*1.6,pace:2.85};
+      p.pending=null;p.next=w.t+.24;p.faceUntil=0;
+    }else release(w,p,p.pending)
+   }
  }else if(a){
    const v=a.pace||4;
    if(r>.9)target(p,b.x+b.vx*.58,b.z+b.vz*.58,8.9,'pursue');

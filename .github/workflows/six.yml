@@ -1,4 +1,4 @@
-name: Six / rulesF
+name: Six / rulesG
 on:
   push:
     branches: ['demo/v6-realtime']
@@ -26,4 +26,4 @@ jobs:
       env:
         OFFSET: ${{ matrix.group }}
         SIZE: '4'
-        SUITE: 'rulesF'
+        SUITE: 'rulesG'
