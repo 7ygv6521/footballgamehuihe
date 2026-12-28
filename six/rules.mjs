@@ -11,6 +11,9 @@ function onRelease(w,p,a){
  w.off=new Set(w.teams[p.s].filter(q=>!q.out&&q!==p&&depth(w,p.s,q.x)>line+.015).map(q=>q.id))
 }
 export function stop(w,kind,s,x,z,delay=.86){
+ // Real stoppage time stays on the match clock. The broadcast will cut out
+ // the empty part of long restarts. Short friendlies use quick restarts.
+ if(w.halfSecs>=1200)delay+=({throw:13,goalKick:19,free:21,penalty:42,corner:23,kickoff:36}[kind]||12)*(.68+w.rand()*.64);
  w.phase='dead';w.resume={kind,s,x:clamp(x,0,105),z:clamp(z,0,68),at:w.t+delay};
  w.off=null;w.own=null;w.flight=null;w.race=null;
  for(const p of w.players){p.pending=null;p.idea=null;target(p,p.x,p.z,0,'watch')}
@@ -48,7 +51,7 @@ function outside(w,x,z,y){
  }
  if(width<3.84&&h<2.59&&(Math.abs(width-3.66)<.16||width<3.66&&Math.abs(h-2.44)<.16)){
    b.x=clamp(b.x,.01,104.99);b.vx*=-.69;b.vz*=.83;b.vy*=.82;
-   w.off=null;w.flight=null;note(w,'post',w.last);spur(w);return true
+   w.flight=null;note(w,'post',w.last);spur(w);return true
  }
  note(w,'behind',w.last);
  if(s===last)stop(w,'goalKick',1-s,depth(w,1-s,5.5),cross<34?28:40);
@@ -80,7 +83,8 @@ function keepers(w){
 function keeperTouch(w){
  const b=w.ball;
  for(const team of w.teams){
-  const g=team[0];if(g.out||!inbox(w,g.s,b)||g.ready>w.t||w.flight?.from===g.id&&w.t<w.flight.ignore)continue;
+  const g=team[0];if(w.flight?.s===g.s&&w.flight.type==="pass")continue;
+  if(g.out||!inbox(w,g.s,b)||g.ready>w.t||w.flight?.from===g.id&&w.t<w.flight.ignore)continue;
   const dist=gap(g,b),v=len(b.vx,b.vz),shot=w.flight?.type==='shot',reach=shot?1.48+.046*g.keep:1.02;
   if(dist>reach||b.y>2.36+.042*g.keep)continue;
   if(dist>.79&&v<6)continue;
@@ -91,22 +95,23 @@ function keeperTouch(w){
   if(shot&&g.testShot===w.flight&&g.missed&&dist>.59)continue;
   const take=dist<.788&&b.y<1.95&&(!shot||w.rand()<.48);
   note(w,take?'catch':'save',g,{dist,shot,dx:b.x-g.x,dz:b.z-g.z});
-  w.off=null;
   if(take){
-   gain(w,g);g.next=w.t+.52;g.touch=g.next;
+   w.off=null;
+   gain(w,g);g.hands=w.t+1.1+1.1*w.rand();g.next=g.hands;g.touch=g.next;
+   target(g,g.x,g.z,0,'hands');g.vx=g.vz=0;
    b.vx=b.vz=0
   }else{
    strike(b,b.x+dir(w,g.s)*(.9+w.rand()*6),b.z+(b.z<g.z?-8:8),4+w.rand()*6,1+w.rand()*2);
    w.flight=null;w.last=g;g.ready=w.t+.75;g.lock=w.t+.62
   }
-  spur(w);if(take)g.next=w.t+.52;
+  spur(w);if(take)g.next=g.hands;
   return true
  }
  return false
 }
 function moveTo(p,q){
  p.x=clamp(q.x,.18,104.82);p.z=clamp(q.z,.18,67.82);p.tx=p.x;p.tz=p.z;
- p.vx=p.vz=0;p.ready=p.lock=p.faceUntil=0;p.job='restart';p.pending=p.idea=null
+ p.vx=p.vz=0;p.ready=p.hands=p.lock=p.faceUntil=0;p.job='restart';p.pending=p.idea=null
 }
 export function setup(w,r){
  const {kind,s,x,z}=r,d=dir(w,s),X=depth(w,s,x);

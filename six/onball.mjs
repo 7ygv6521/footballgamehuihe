@@ -61,7 +61,7 @@ function value(w,p){
    if(length<3.2||length>48)continue;
    const foot=depth(w,p.s,q.x);
    if(foot>line+.08)continue;
-   const eta=clamp(length/16,.25,2.2);
+   const eta=clamp(length/(10+length*.39),.25,2);
    const x=clamp(q.x+q.vx*eta*.78,.9,104.1),z=clamp(q.z+q.vz*eta*.78,1.1,66.9);
    const progress=d*(x-p.x),left=Math.abs(34-z),slot=depth(w,p.s,x)>86&&left<15;
    const cross=u>15&&D>78&&slot;
@@ -70,13 +70,16 @@ function value(w,p){
    for(const f of opposing){
     if(f.out)continue;
     const [t,h]=aimLine(p,ballPath,f);
+    const available=Math.max(0,t*eta-.15);
+    const cover=len(f.x+f.vx*Math.min(.34,available)-p.x-(x-p.x)*t,f.z+f.vz*Math.min(.34,available)-p.z-(z-p.z)*t);
+    if(t>.04&&t<1)block=Math.max(block,clamp(1-(cover-.55)/(.85+4.7*available)));
     if(t>.03&&t<.96)block=Math.max(block,clamp(1-h/(1.04+eta*t*1.6)));
     space=Math.min(space,gap(f,ballPath))
    }
    const loft=(cross&&length>13)||(length>23&&block>.18);
    const score=1.81+clamp(progress,-15,23)*.21+.38*Math.min(space,8)
-      -Math.max(0,length-18)*.16-(loft?2.1:8)*block
-      +1.37*Math.max(0,3.2-pressure)-.37*p.pref.xBall+.65*Math.min(4,carryTime)+1.1*Math.max(0,2.7-pressure)
+      -Math.max(0,length-15)*.23-(loft?3.7:9)*block
+      +.88*Math.max(0,3.2-pressure)-.37*p.pref.xBall+.48*Math.min(4,carryTime)+.58*Math.max(0,2.7-pressure)
       +(cross?5.1:slot&&left<u?2.6:0)+(p.i===0?7:0)+(p.prev===q.id&&carryTime<1.4?-2.8:0)
       +.07*p.pref.xRisk*progress+.038*p.pref.xWidth*(left-u)+.37*w.rand();
    offer('pass',x,z,score,{to:q.id,loft,cross})
@@ -86,7 +89,7 @@ function value(w,p){
    for(const f of opposing)if(!f.out&&f.i){
     const [t,h]=aimLine(p,goal,f);if(t>0&&t<1)congestion+=Math.max(0,1-h/1.55);
    }
-   const score=16.3-.53*range-.32*u-3.55*congestion-4*Math.max(0,u/Math.max(1,g)-.75)
+   const score=15.8-.55*range-.35*u-3.6*congestion-4*Math.max(0,u/Math.max(1,g)-.75)
      +.58*p.pref.xFinish+.28*(p.shoot-5);
    offer('shot',goal.x,34+(w.teams[1-p.s][0].z>34?-1:1)*2.5,score)
  }
@@ -100,9 +103,9 @@ export function release(w,p,a){
  const dist=gap(b,a),shot=a.type==='shot',loft=a.loft;
  const err=shot?(.56+.13*(10-p.shoot))*(.48+dist/23):(.13+.061*(10-p.pass))*Math.min(2.1,dist/15);
  const noise=()=>w.rand()+w.rand()+w.rand()-1.5;
- const strength=shot?21+p.shoot*.62+w.rand()*2.5:loft?clamp(dist*.55+3,12,25):clamp(9+dist*.43,10,24);
- const vy=shot?(a.penalty?2:1.1)+dist*.195+noise()*1.6:loft?clamp(dist/strength*4.9-1,3,9.4):0;
- const x=a.x+noise()*err,z=a.z+noise()*err*(shot?2.25:1.55);
+ const strength=shot?21+p.shoot*.62+w.rand()*2.5:loft?clamp(dist*.55+3,12,25):clamp(10+dist*.48,11,25);
+ const vy=shot?(a.penalty?2:1.1)+dist*.192+noise()*2.1:loft?clamp(dist/strength*4.9-1,3,9.4):0;
+ const x=a.x+noise()*err,z=a.z+noise()*err*(shot?2.95:1.25);
  strike(b,x,z,strength,vy);
  w.own=null;w.last=p;p.pending=null;p.idea=null;p.lock=w.t+.16;p.next=w.t+.06;
  p.face=Math.atan2(x-b.x,z-b.z);p.faceUntil=w.t+.13;

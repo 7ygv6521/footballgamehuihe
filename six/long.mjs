@@ -13,7 +13,7 @@ const fail=why=>{console.log('FAULT6',JSON.stringify({why,seed,t:w.t,phase:w.pha
 while(w.phase!=='end'){
  const x=b.x,z=b.z,y=b.y,phase=w.phase;tick(w);
  if(w.n>270000||!Number.isFinite(b.x+b.z+b.y))fail("bad clock or ball");
- if(w.log.length!==last){at=w.t;last=w.log.length}
+ if(w.phase!=='open'||w.log.length!==last){at=w.t;last=w.log.length}
  stale=Math.max(stale,w.t-at);
  if(w.t-at>10)fail("no contact");
  if(w.cut!==w.t&&phase==='open'){

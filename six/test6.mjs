@@ -13,11 +13,13 @@ for(let k=0;k<20;k++){
  w.last=p;w.attacker=p;Object.assign(b,{x:depth(w,s,105.2),z:34,y:1.1});
  w.outside(w,depth(w,s,104.9),34,1.1);
  expect(w.score[s]===1&&w.resume.kind==='kickoff','goal');report.goals++;
- w.phase='open';b.y=1;b.z=37.67;b.vx=d*20;b.x=depth(w,s,105.18);
+ w.phase='open';w.off=new Set([p.id]);b.y=1;b.z=37.67;b.vx=d*20;b.x=depth(w,s,105.18);
  w.outside(w,depth(w,s,104.9),37.67,1);
- expect(b.vx*d<0&&w.score[s]===1,'post');report.posts++;
+ expect(b.vx*d<0&&w.score[s]===1&&w.off?.has(p.id),'post');report.posts++;
  const keeper=w.teams[1-s][0];Object.assign(b,{x:keeper.x,z:keeper.z+.45,y:R,vx:0,vz:0});
- expect(w.keeperTouch(w)&&w.own===keeper,'catch');report.saves++;
+ w.flight={s:keeper.s,type:'pass',from:w.teams[keeper.s][3].id};
+ expect(!w.keeperTouch(w),'handled a deliberate backpass');
+ w.flight=null;expect(w.keeperTouch(w)&&w.own===keeper,'catch');report.saves++;
  b.x=depth(w,s,65);p.x=depth(w,s,104.9);
  w.onRelease(w,w.teams[s][6],{type:'pass'});
  expect(w.off.has(p.id),'offside line');w.offside(w,p);expect(w.resume.s!==s&&w.resume.kind==='free','offside');report.off++;

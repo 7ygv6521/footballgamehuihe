@@ -28,7 +28,7 @@ export function compete(w){
   let best=Infinity,first=null;
   for(const p of w.teams[s]){
    if(p.out||!p.i||p.lock>w.t||f&&p.id===f.from&&f.ignore>w.t)continue;
-   const lag=Math.max(0,p.ready-w.t);
+   const lag=Math.max(0,p.ready-w.t)+(f&&p.s!==f.s?.12:0);
    let point=last;
    for(const a of track)if(arrival(p,a)+lag<a.t+.085){point=a;break}
    const eta=arrival(p,point)+lag;
@@ -57,23 +57,23 @@ export function compete(w){
 }
 function challenge(w,p){
  const b=w.ball;
- if(w.t<w.claimUntil||b.y>.68)return;
+ if(w.t<w.claimUntil||p.hands>w.t||b.y>.68)return;
  for(const q of w.teams[1-p.s]){
-   if(q.out||q.lock>w.t||q.ready>w.t||!q.i&&(!w.rules||depth(w,q.s,q.x)>16.5||Math.abs(q.z-34)>20))continue;
+   if(q.out||q.lock>w.t||q.ready>w.t||q.tryAt>w.t||!q.i&&(!w.rules||depth(w,q.s,q.x)>16.5||Math.abs(q.z-34)>20))continue;
    const toBall=gap(q,b);if(toBall>1.13)continue;
    const body=gap(p,q),ahead=((q.x-p.x)*Math.sin(p.yaw)+(q.z-p.z)*Math.cos(p.yaw))/Math.max(.01,body);
    const rear=ahead<-.34;
    const exposed=gap(b,p)>.68||len(p.vx,p.vz)>5.7;
    const slide=rear||toBall>.82&&exposed&&q.pref.xTough>=0;
    if(toBall>(slide?1.13:.82)||rear&&body>1.3)continue;
-   q.ready=w.t+.84+w.rand()*.53;
+   q.tryAt=w.t+.84+w.rand()*.53;
    const risk=rear?.075:slide?.19:exposed?.75:.39;
    const restraint=(q.book?.61:1)*(depth(w,q.s,p.x)<16.5?.62:1);
    if(w.rand()>risk*restraint*(1+.13*q.pref.xTough))continue;
    const foul=(rear?ahead<-.78?.34:.235:slide?.16:.055)+q.pref.xTough*.01;
    const win=clamp(.35+(slide?.082:0)+.036*(q.press-p.dribble)+.024*(q.strength-p.strength)
     +.16*(q.energy-p.energy)+(gap(b,p)>.77?.26:0),.10,.79);
-   q.lock=w.t+(slide?.55:.21);q.ready=q.lock+.17;
+   q.lock=w.t+(slide?.55:.21);q.ready=q.lock+.17;q.tryAt=q.ready+.38;
    const n=w.rand(),type=slide?'slide':'tackle';
    note(w,type,q,{victim:p.id,rear});
    if(n<foul&&w.foul){w.foul(w,q,p,slide,rear);return}
@@ -99,7 +99,7 @@ function headBall(w,p,b){
    const hit=note(w,'nod',p);
    w.flight={from:p.id,type:'nod',s:p.s,time:w.t,ignore:w.t+.2,hit};
  }
- w.last=p;p.ready=w.t+.37;w.off=null;spur(w)
+ w.last=p;p.ready=w.t+.37;if(w.onRelease)w.onRelease(w,p,{type:'header'});spur(w)
 }
 export function freeContact(w){
  const b=w.ball,f=w.flight;
@@ -110,7 +110,7 @@ export function freeContact(w){
   if(Math.abs(p.x-b.x)>.81||Math.abs(p.z-b.z)>.81)continue;
   const h=b.y,d=gap(p,b);
   if(h>1.84+p.head*.033||d>(h>1.55?.39:h>1?.48:.777))continue;
-  if(!p.i&&w.keeperTouch&&depth(w,p.s,p.x)<16.5&&Math.abs(p.z-34)<20.16)continue;
+  if(!p.i&&w.keeperTouch&&!(f?.s===p.s&&f.type==='pass')&&depth(w,p.s,p.x)<16.5&&Math.abs(p.z-34)<20.16)continue;
   eligible.push({p,d})
  }
  if(!eligible.length)return;
@@ -131,7 +131,7 @@ export function freeContact(w){
    const side=w.rand()-.5;
    strike(b,b.x+dir(w,p.s)*(opposing?3:1),b.z+side*12,v*(.14+w.rand()*.34),b.y>.5?2:.38);
    note(w,shot?'block':'deflect',p,{from:f.from});
-   p.ready=w.t+.19;w.last=p;w.flight=null;w.off=null;spur(w);return
+   p.ready=w.t+.19;w.last=p;w.flight=null;spur(w);return
   }
  }
  if(f){
@@ -143,13 +143,19 @@ export function freeContact(w){
 }
 export function liveStep(w){
  const p=w.own;
- if(p&&p.lock<=w.t)control(w,p);
+ if(p&&p.lock<=w.t&&!(p.hands>w.t))control(w,p);
  const side=w.own?.s??w.flight?.s??w.last?.s;
  if(side!=null){support(w,side);defend(w,1-side)}
  if(!w.own)compete(w);
  if(w.keepers)w.keepers(w);
  const b=w.ball,ox=b.x,oz=b.z,oy=b.y;
- advance(w);roll(b);
+ advance(w);
+ if(p&&p.hands>w.t){
+   const t=p.hands-w.t,a=1-Math.exp(-DT*14);
+   b.x+=(p.x+dir(w,p.s)*.39-b.x)*a;b.z+=(p.z-b.z)*a;
+   b.y+=(R+1.02*clamp((t-.06)/.27)-b.y)*a;
+   b.vx=b.vz=b.vy=0
+ }else roll(b);
  if(w.outside&&w.outside(w,ox,oz,oy))return;
  if(w.own){
   if(gap(w.own,b)>1.63){
