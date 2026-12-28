@@ -16,6 +16,7 @@ const v=(...p)=>new T.Vector3(...p);
 const records={},worst={};
 for(const path of process.argv.slice(2)){
  const data=JSON.parse(readFileSync(path)),c=createLive(data);
+ console.log('KEYS',data.seed,JSON.stringify(c.events.filter(e=>e.block||e.race||e.goal||e.save||e.header).map(e=>[e.index,e.a.outcome,e.carrier,e.a.next,+(e.start.toFixed(2))]).slice(0,20)));
  const audit={};
  for(const e of c.events)for(const h of e.touches){
   const frame=c.sample(h.time-1e-7),p=frame.p[h.id],obj=unit(h.id),ball=v(...frame.ball);
@@ -38,3 +39,5 @@ for(const path of process.argv.slice(2)){
 for(const [k,s] of Object.entries(records)){
  console.log('CONTACT',k,s.n,'mean',+(s.total/s.n).toFixed(3),'max',+s.max.toFixed(3),'over20.5cm',s.bad,JSON.stringify(worst[k]))
 }
+
+assert.ok(Object.values(records).every(a=>a.bad===0),'one or more posed contacts out of range');
