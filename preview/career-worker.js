@@ -8015,7 +8015,7 @@
     ]
   };
   function sampleKickMotion(time, { contact, end, kind = "pass", windup, volley = !1 }) {
-    let first = Math.max(0, contact - (windup ?? (kind === "pass" ? 0.38 : 0.52))), phase2 = time < first ? 0 : time < contact ? 0.45 * clamp17((time - first) / Math.max(1e-3, contact - first)) : 0.45 + 0.55 * clamp17((time - contact) / Math.max(1e-3, end - contact)), keys = CURVES[kind], i = Math.max(0, keys.findIndex((k) => k[0] >= phase2)), a = keys[Math.max(0, i - 1)], b2 = keys[i] || keys.at(-1), u = a === b2 ? 0 : ease3((phase2 - a[0]) / (b2[0] - a[0])), p4 = {};
+    let first = Math.max(0, contact - (windup ?? (kind === "pass" ? 0.38 : 0.52))), phase2 = time < first ? 0 : time < contact ? 0.45 * clamp17((time - first) / Math.max(1e-3, contact - first)) : 0.45 + 0.55 * clamp17((time - contact) / Math.max(1e-3, end - contact)), keys2 = CURVES[kind], i = Math.max(0, keys2.findIndex((k) => k[0] >= phase2)), a = keys2[Math.max(0, i - 1)], b2 = keys2[i] || keys2.at(-1), u = a === b2 ? 0 : ease3((phase2 - a[0]) / (b2[0] - a[0])), p4 = {};
     for (let k of ["lean", "shift", "lift", "head", "width"]) p4[k] = mix3(a[1][k] || 0, b2[1][k] || 0, u);
     return volley && (p4.lift += 0.08 * Math.sin(Math.PI * clamp17(phase2 / 0.7)), p4.lean -= 3), { ...p4, lag: 0, sway: 0, slideFoot: 0, squash: [1, 1], shiftX: p4.shift, shiftY: p4.lift, headX: p4.head, kick: !0 };
   }
@@ -8034,8 +8034,8 @@
   var clamp19 = (x) => Math.max(0, Math.min(1, x)), ease4 = (x) => {
     let u = clamp19(x);
     return u * u * (3 - 2 * u);
-  }, easeOut = (x) => 1 - (1 - clamp19(x)) ** 2, lerp2 = (a, b2, u) => a + (b2 - a) * u, point3 = (a, b2, u) => ({ x: lerp2(a.x, b2.x, ease4(u)), y: lerp2(a.y, b2.y, ease4(u)) }), roll2 = (a, b2, u) => ({ x: lerp2(a.x, b2.x, easeOut(u)), y: lerp2(a.y, b2.y, easeOut(u)), z: 0 }), fraction = (q, a, b2) => clamp19((q - a) / (b2 - a)), hold = (x, y, z = 0) => ({ x, y, z }), fly = (a, b2, u, arc) => ({ x: lerp2(a.x, b2.x, clamp19(u)), y: lerp2(a.y, b2.y, clamp19(u)), z: lerp2(a.z || 0, b2.z || 0, clamp19(u)) + arc * 4 * clamp19(u) * (1 - clamp19(u)) }), pose = (key13, q) => sampleFootballPose(key13, clamp19(q)), still = () => pose("mark_run", 0), beat2 = (until, atom, ball, people2, end) => ({ until, atom, ball, people: people2, end }), poseKeys = (keys, q) => {
-    let u = clamp19(q), a = keys.findLast((k) => k[0] <= u) || keys[0], b2 = keys.find((k) => k[0] > u) || a, w = a === b2 ? 0 : ease4((u - a[0]) / (b2[0] - a[0])), p4 = still();
+  }, easeOut = (x) => 1 - (1 - clamp19(x)) ** 2, lerp2 = (a, b2, u) => a + (b2 - a) * u, point3 = (a, b2, u) => ({ x: lerp2(a.x, b2.x, ease4(u)), y: lerp2(a.y, b2.y, ease4(u)) }), roll2 = (a, b2, u) => ({ x: lerp2(a.x, b2.x, easeOut(u)), y: lerp2(a.y, b2.y, easeOut(u)), z: 0 }), fraction = (q, a, b2) => clamp19((q - a) / (b2 - a)), hold = (x, y, z = 0) => ({ x, y, z }), fly = (a, b2, u, arc) => ({ x: lerp2(a.x, b2.x, clamp19(u)), y: lerp2(a.y, b2.y, clamp19(u)), z: lerp2(a.z || 0, b2.z || 0, clamp19(u)) + arc * 4 * clamp19(u) * (1 - clamp19(u)) }), pose = (key13, q) => sampleFootballPose(key13, clamp19(q)), still = () => pose("mark_run", 0), beat2 = (until, atom, ball, people2, end) => ({ until, atom, ball, people: people2, end }), poseKeys = (keys2, q) => {
+    let u = clamp19(q), a = keys2.findLast((k) => k[0] <= u) || keys2[0], b2 = keys2.find((k) => k[0] > u) || a, w = a === b2 ? 0 : ease4((u - a[0]) / (b2[0] - a[0])), p4 = still();
     for (let key13 of ["lean", "shift", "lift", "lag", "head", "sway"]) p4[key13] = lerp2(a[1][key13] || 0, b2[1][key13] || 0, w);
     return p4;
   }, contactPose = (q, t, { lean = 25, reverse = !1 } = {}) => poseKeys([[0, { lean: 2 }], [Math.max(0, t - 0.12), { lean: reverse ? -10 : 11, shift: -0.05 }], [t, { lean: reverse ? -lean : lean, shift: 0.23, head: 0.1 }], [Math.min(1, t + 0.16), { lean: reverse ? -lean * 0.8 : lean * 0.8, shift: 0.15 }], [1, { lean: 3 }]], q), NEW_SCENES = [
@@ -8557,8 +8557,8 @@
       return { actors: [attacker, out.actor], ball: out.ball, ballY: out.ballY, phase: t < 2.14 ? 2 : 3, note: "\u62A2\u65AD\u6210\u529F \xB7 \u5E26\u5230\u53F3\u4FA7\u4E00\u683C", winner: "red", exitOrigin: 8.2, exitTarget: 8.2 + CELL_SIDE };
     }
     function swayAt(q) {
-      let keys = [[0, 0], [0.2, 0.44], [0.5, -1.18], [0.76, 0.44], [1, 0]];
-      for (let i = 1; i < keys.length; i++) if (q <= keys[i][0]) return lerp6(keys[i - 1][1], keys[i][1], ease9((q - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
+      let keys2 = [[0, 0], [0.2, 0.44], [0.5, -1.18], [0.76, 0.44], [1, 0]];
+      for (let i = 1; i < keys2.length; i++) if (q <= keys2[i][0]) return lerp6(keys2[i - 1][1], keys2[i][1], ease9((q - keys2[i - 1][0]) / (keys2[i][0] - keys2[i - 1][0])));
       return 0;
     }
     function dodgeFrame(t) {
@@ -11146,8 +11146,8 @@
       if (wall === 3) {
         let members = defenders.slice(0, 3), occupied = new Set(plan.assignments.filter((a) => !members.includes(a)).map((a) => cellKey4(a.target))), aim = { x: scene.point.x + 10.6 * dx / d, y: scene.point.y + 10.6 * dy / d }, best2 = null;
         for (let c = 1; c < C7; c++) for (let r = 1; r < R5; r++) for (let tilt of [-0.28, 0.28]) {
-          let vx = c * W5 / C7, vy = r * H5 / R5, line = [-1, 0, 1].map((t) => ({ x: vx + 0.065 + t * tilt, y: vy - 0.065 + t * 0.95 })), keys = line.map(cellKey4);
-          if (new Set(keys).size !== 3 || keys.some((key13) => occupied.has(key13)) || line.some((p4, i) => !plan.legal(person(members[i].id), p4) || owned.some((a) => Math.hypot(a.target.x - p4.x, a.target.y - p4.y) < 1))) continue;
+          let vx = c * W5 / C7, vy = r * H5 / R5, line = [-1, 0, 1].map((t) => ({ x: vx + 0.065 + t * tilt, y: vy - 0.065 + t * 0.95 })), keys2 = line.map(cellKey4);
+          if (new Set(keys2).size !== 3 || keys2.some((key13) => occupied.has(key13)) || line.some((p4, i) => !plan.legal(person(members[i].id), p4) || owned.some((a) => Math.hypot(a.target.x - p4.x, a.target.y - p4.y) < 1))) continue;
           let cost = Math.hypot(vx - aim.x, vy - aim.y) + Math.abs((tilt * dx + 0.95 * dy) / d);
           (!best2 || cost < best2.cost) && (best2 = { cost, line });
         }
@@ -14200,10 +14200,10 @@
     let patchChoices = /* @__PURE__ */ new Map(), patchOutcomes = /* @__PURE__ */ new Map(), closest = (pool, target) => pool.slice().sort((a, b2) => distance5(a, target) - distance5(b2, target) || a.id.localeCompare(b2.id))[0], exposed = tacticalPressure(ball, enemies.filter((p4) => positionCategory(p4.role) !== "keeper"), side).count, existingShort = attackers.some((p4) => p4.id !== ballHolderId && positionCategory(p4.role) !== "keeper" && distance5(p4, ball) <= 21 && !geometryLine(ball, p4, enemies).length && tacticalPressure(p4, enemies, side).count <= 1), shortAgent = exposed && !existingShort ? closest(available.filter((p4) => p4.side === side && distance5(p4, ball) <= 35), ball) : null, boxCount = attackers.filter((p4) => p4.id !== ballHolderId && inGridPenaltyArea(defending, p4)).length, crossAgent = crossing && boxCount < 2 ? closest(available.filter((p4) => p4.side === side && !inGridPenaltyArea(defending, p4)), { x: goal - dir9 * 10.5, y: 40.1818181818182 }) : null, lateAgent = urgent ? closest(available.filter((p4) => p4.side === side), { x: ball.x + dir9 * 21, y: 40.1818181818182 }) : null;
     function decisionPatch(p4) {
       if (patchChoices.has(p4.id)) return patchChoices.get(p4.id);
-      let keys = [], sole = attackProtection.centralCover.length === 1 && attackProtection.centralCover[0] === p4.id || attackProtection.outlets.some((t) => t.covering.length === 1 && t.covering[0] === p4.id);
-      actionType !== "preparation" && (p4.side === side && sole && keys.push("keepLastCover"), p4.id === shortAgent?.id && keys.push("pressureSupport"), p4.id === crossAgent?.id && keys.push("crossReception"), p4.side === defending && activePress && !counterReserved.has(p4.id) && distance5(p4, ball) <= 28 && keys.push("secondCover"), p4.id === lateAgent?.id && keys.push("lateForward"));
+      let keys2 = [], sole = attackProtection.centralCover.length === 1 && attackProtection.centralCover[0] === p4.id || attackProtection.outlets.some((t) => t.covering.length === 1 && t.covering[0] === p4.id);
+      actionType !== "preparation" && (p4.side === side && sole && keys2.push("keepLastCover"), p4.id === shortAgent?.id && keys2.push("pressureSupport"), p4.id === crossAgent?.id && keys2.push("crossReception"), p4.side === defending && activePress && !counterReserved.has(p4.id) && distance5(p4, ball) <= 28 && keys2.push("secondCover"), p4.id === lateAgent?.id && keys2.push("lateForward"));
       let result = null, roll3 = draws["patch:" + p4.id] ?? 0.5;
-      for (let key13 of keys) {
+      for (let key13 of keys2) {
         let choice = patchDecision(config2, key13, p4.side, roll3);
         if (choice.enabled) {
           result = choice;
@@ -14777,7 +14777,7 @@
 
   // src/game/cloud-match-records.js
   function createCloudMatchRecords(onStatus, { endpoint = "/api/matches-v2", fetcher = (...a) => fetch(...a), delay = 250 } = {}) {
-    let isGithubPages = globalThis.location?.protocol === "file:" || typeof globalThis.location?.hostname == "string" && globalThis.location.hostname.endsWith(".github.io"), pending = /* @__PURE__ */ new Map(), keys = /* @__PURE__ */ new Map(), acknowledged = /* @__PURE__ */ new Map(), sessionArchive = [], busy = !1, timer, revision = 0, lastError = null, staticOnly = isGithubPages, notice = (text) => onStatus?.(text);
+    let isGithubPages = globalThis.location?.protocol === "file:" || typeof globalThis.location?.hostname == "string" && globalThis.location.hostname.endsWith(".github.io"), pending = /* @__PURE__ */ new Map(), keys2 = /* @__PURE__ */ new Map(), acknowledged = /* @__PURE__ */ new Map(), sessionArchive = [], busy = !1, timer, revision = 0, lastError = null, staticOnly = isGithubPages, notice = (text) => onStatus?.(text);
     function saveSessionSummary(snapshot) {
       let h = snapshot.header, id5 = h.projectRecordId, entry = { id: id5, score: h.match?.score || [0, 0], status: h.match?.phase === "end" ? "complete" : "in_progress", game_version: h.gameVersion || "", created_at: h.createdAt || "\u672C\u5C40\u4F1A\u8BDD", completed_at: h.completedAt || "\u5F53\u524D\u4F1A\u8BDD", statistics: h.statistics, preparationCount: snapshot.preparations.length, events: snapshot.events, preparations: snapshot.preparations }, idx = sessionArchive.findIndex((m) => m.id === id5);
       idx >= 0 ? sessionArchive[idx] = entry : (sessionArchive.unshift(entry), sessionArchive.length > 5 && (sessionArchive.length = 5));
@@ -14786,7 +14786,7 @@
       if (record2.match.phase === "setup" && !record2.events.length) return;
       let id5 = record2.projectRecordId;
       if (acknowledged.get(id5)?.complete) return;
-      keys.has(id5) || keys.set(id5, crypto.randomUUID());
+      keys2.has(id5) || keys2.set(id5, crypto.randomUUID());
       let { events, preparationRounds = [], ...rest2 } = record2, header = JSON.parse(JSON.stringify({ ...rest2, eventCount: events.length, preparationCount: preparationRounds.length })), snap3 = { header, events: [...events], preparations: [...preparationRounds], revision: ++revision };
       if ((header.match?.phase === "end" || urgent) && saveSessionSummary(snap3), staticOnly) {
         notice(`\u672C\u5C40\u5DF2\u8BB0\u5F55 ${events.length} \u4E2A\u884C\u52A8${header.match?.phase === "end" ? " \xB7 \u5B8C\u6574\u6BD4\u8D5B\u53EF\u67E5\u770B" : ""}`);
@@ -14795,7 +14795,7 @@
       pending.set(id5, snap3), notice(`\u8BB0\u5F55\u5DF2\u66F4\u65B0 \xB7 ${events.length} \u4E2A\u884C\u52A8`), clearTimeout(timer), timer = setTimeout(flush, urgent ? 0 : delay);
     }
     async function post(id5, payload) {
-      let response2 = await fetcher(endpoint, { method: "POST", headers: { "Content-Type": "application/json", "X-Match-Write-Key": keys.get(id5) }, signal: AbortSignal.timeout(15e3), body: JSON.stringify({ id: id5, ...payload }) }), ct = response2.headers?.get?.("content-type") || "";
+      let response2 = await fetcher(endpoint, { method: "POST", headers: { "Content-Type": "application/json", "X-Match-Write-Key": keys2.get(id5) }, signal: AbortSignal.timeout(15e3), body: JSON.stringify({ id: id5, ...payload }) }), ct = response2.headers?.get?.("content-type") || "";
       if ([404, 405].includes(response2.status) || !ct.includes("application/json")) {
         let e = Error("static-host");
         throw e.staticHost = !0, e;
@@ -18170,7 +18170,7 @@
       if (!dialog?.showModal) return;
       let data3 = countMatchStatistics(state.actionHistory, { rounds: TOTAL_ROUNDS, phase: state.phase });
       document2.getElementById("statistics-summary").textContent = `${TOTAL_ROUNDS}\u56DE\u5408 \xB7 \u5DF2\u7528 ${data3.normalEvents}/${TOTAL_ROUNDS * 3} \u4E2A\u4E3B\u52A8\u884C\u52A8\u69FD\uFF08\u8FDB\u653B\u4ED8\u8D39\u8DD1\u4F4D ${data3.paidOffballRuns} \u6B21\uFF09\xB7 \u8FDB\u653B\u6280\u80FD\u8DD1\u4F4D ${data3.skillOffballRuns} \u6B21 \xB7 \u9632\u5B88\u8DD1\u4F4D ${data3.defensiveTeamRuns} \u4EBA\u6B21\uFF08\u77AC\u6B65 ${data3.defensiveBursts} \u6B21\uFF09\xB7 \u4E09\u6B21\u884C\u52A8\u540E\u7684\u53CC\u65B9\u9635\u578B\u6574\u7406 ${data3.formationRuns} \u4EBA\u6B21 \xB7 \u8FDE\u8D2F\u7B2C\u4E8C\u6BB5 ${data3.comboFollowEvents} \u6B21 \xB7 \u51C6\u5907\u56DE\u5408 ${state.preparationHistory?.length || 0} \u4E2A \xB7 \u6BD4\u5206 ${state.score.join(" : ")} \xB7 \u52A8\u753B\u7D2F\u8BA1 ${Math2.round(data3.animationSeconds)} \u79D2`;
-      function table(keys) {
+      function table(keys2) {
         let t = document2.createElement("table"), head2 = document2.createElement("thead"), tr = document2.createElement("tr");
         for (let label of ["\u4E8B\u4EF6", "\u6211\u65B9", "\u5BF9\u624B", "\u5408\u8BA1"]) {
           let th = document2.createElement("th");
@@ -18178,7 +18178,7 @@
         }
         head2.append(tr), t.append(head2);
         let body = document2.createElement("tbody");
-        for (let key13 of keys) {
+        for (let key13 of keys2) {
           let row5 = document2.createElement("tr");
           for (let value of [STAT_LABELS[key13], data3.teams[0][key13], data3.teams[1][key13], data3.totals[key13]]) {
             let td = document2.createElement("td");
@@ -20194,7 +20194,39 @@
     return { ...p4, attributes, num, skills: skills2, age: age(p4, s.season), wageK: s.world.contracts[p4.id]?.wageK ?? 0 };
   }
 
+  // src/game/competition/progression.js
+  var COHESION_INIT = 58;
+  function cohesionToFamiliarity(val) {
+    let v = clamp42(Math.round(Number.isFinite(Number(val)) ? Number(val) : COHESION_INIT), 0, 100);
+    return v >= 85 ? 2 : v >= 70 ? 1 : v >= 45 ? 0 : v >= 25 ? -1 : -2;
+  }
+  function cohesionMeta(val) {
+    let value = clamp42(Math.round(Number.isFinite(Number(val)) ? Number(val) : COHESION_INIT), 0, 100), fam = cohesionToFamiliarity(value);
+    return { value, fam, ...{
+      2: { tierLabel: "\u9ED8\u5951\u7EAF\u719F", implPct: 100 },
+      1: { tierLabel: "\u914D\u5408\u5A34\u719F", implPct: 80 },
+      0: { tierLabel: "\u78E8\u5408\u6B63\u5E38", implPct: 60 },
+      "-1": { tierLabel: "\u7565\u663E\u751F\u758F", implPct: 40 },
+      "-2": { tierLabel: "\u9635\u811A\u751F\u758F", implPct: 0 }
+    }[fam] };
+  }
+  function previewLiveCohesion(s, clubId, formationIndex, starterIds = []) {
+    let t = club(s, clubId), base3 = clamp42(Number.isInteger(t?.cohesion) ? t.cohesion : COHESION_INIT, 0, 100), changed = Array.isArray(t?.lastStarters) && t.lastStarters.length >= 8 ? Math.max(0, starterIds.length - starterIds.filter((id5) => t.lastStarters.includes(id5)).length) : 0, formChanged = Number.isInteger(t?.lastFormation) && Number.isInteger(formationIndex) && t.lastFormation !== formationIndex, rotPenalty = changed <= 2 ? 0 : (changed - 2) * 3, formPenalty = formChanged ? 8 : 0, effective = clamp42(base3 - rotPenalty - formPenalty, 0, 100);
+    return {
+      base: base3,
+      effective,
+      changed,
+      formChanged,
+      rotPenalty,
+      formPenalty,
+      ...cohesionMeta(effective),
+      baseMeta: cohesionMeta(base3)
+    };
+  }
+
   // src/game/competition/talent.js
+  var clamp42 = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  var club = (s, n = s.club) => s.world.clubs[n];
   function hash2(str) {
     let v = 2166136261;
     for (let i = 0; i < str.length; i++) v = Math.imul(v ^ str.charCodeAt(i), 16777619);
@@ -20378,6 +20410,8 @@
         return p4;
       }, field = starterIds.map((uid, slot) => setupPlayer(baseObjects[slot], uid, slot)), bench = benchIds.map((uid, i) => setupPlayer(baseObjects[11 + i], uid, null));
       game.teams[side].splice(0, game.teams[side].length, ...field), game.benches[side].splice(0, game.benches[side].length, ...bench);
+      let sideProf = club2 === s.club ? null : game.state.coachProfiles?.[side], formIdx = club2 === s.club ? humanLineup.formation : Number.isInteger(sideProf?.preferredFormation) ? sideProf.preferredFormation : s.world.clubs[club2].persona?.formation ?? 0, coh = previewLiveCohesion(s, club2, formIdx, starterIds);
+      game.state.careerCohesion ??= [null, null], game.state.careerCohesion[side] = coh, typeof game.v446QueueCoaching == "function" && (game.v446QueueCoaching(side, { familiarity: coh.fam }), game.v446Coaching().familiarity[side] = coh.fam, game.state.pendingTeamCoaching && (game.state.pendingTeamCoaching[side] = null), game.state.coachSlot = null);
     }), game.state.matchRoster = matchRoster, game.setPossession(game.teams[0].at(-1)), ids[0] === s.club) {
       game.applyFormation(humanLineup.formation), game.state.coachOrders[0] = humanLineup.order, game.state.focusLane[0] = humanLineup.lane;
       let oppProf = game.state.coachProfiles?.[1];
