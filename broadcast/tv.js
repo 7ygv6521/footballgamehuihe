@@ -85,7 +85,15 @@ export function controls(state,render,reel,select){
  const panel=$('stage'),p=$('play'),seek=$('seek'),opts=$('chapters');
  refresh();state.refresh=()=>{refresh();active()};
  let timeout;function active(){panel.classList.add('active');clearTimeout(timeout);timeout=setTimeout(()=>panel.classList.remove('active'),2900)}
- function button(){panel.classList.toggle('paused',state.paused);p.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(state.paused?'M6 3L21 12 6 21Z':'M5 3h5v18H5zM14 3h5v18h-5z')+'"/></svg>'}
+ const sound=$('audio');
+ sound.onclick=async()=>{
+  sound.disabled=true;
+  const enabled=await state.audio.toggle();
+  sound.setAttribute('aria-pressed',String(enabled));
+  sound.title=enabled?'关闭现场声':(globalThis.AudioContext||globalThis.webkitAudioContext)?'开启现场声':'当前浏览器不支持现场声';
+  sound.disabled=false;sound.blur();active()
+ };
+ function button(){if(state.paused)state.audio.suspend();panel.classList.toggle('paused',state.paused);p.innerHTML='<svg viewBox="0 0 24 24"><path d="'+(state.paused?'M6 3L21 12 6 21Z':'M5 3h5v18H5zM14 3h5v18h-5z')+'"/></svg>'}
  function toggle(){state.paused=!state.paused;button();active()}
  const angles=[...$('angles').querySelectorAll('button')];
  function change(c){
@@ -102,7 +110,7 @@ export function controls(state,render,reel,select){
   const c=chapters.find(c=>state.at<c.end)||chapters.at(-1);
   state.paused=true;button();jump(clamp(state.at+dir/(60*c.rate),c.start,c.end-.00001))
  }
- function jump(t){state.at=clamp(t,0,duration-.01);render();active()}
+ function jump(t){state.audio.suspend();state.at=clamp(t,0,duration-.01);render();active()}
  panel.addEventListener('pointermove',active);panel.addEventListener('pointerdown',active);
  panel.onclick=e=>{if(!e.target.closest('#tools,#picker'))toggle()};
  p.onclick=toggle;button();
