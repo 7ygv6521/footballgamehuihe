@@ -1,4 +1,4 @@
-name: Animation review / mv29
+name: Animation review / mv29b
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -44,7 +44,7 @@ jobs:
           node six/screen.mjs
           if [ "$PART" == "3" ];then CLOCK_GROUP=$N node six/clock-test.mjs;fi
           if [ "$PART" != "3" ]; then
-             TESTS='[[1,349.405,1,1,0,1,"uiWait",1,5291],[1,466.505,1,1,0,1,"uiWait2",1,5291],[1,36.81,16,11,0,1,"turn",4,5301],[2,70.99,1,1,0,1,"uiRed",1,5126],[2,102.1,20,11,101,6,"follow",4,5302],[3,211.57,1,1,0,1,"uiFlag",1,5283],[3,211.06,19,13,0,1,"hand",4,5283],[3,213.31,1,1,0,1,"uiCall",1,5233],[3,419.98,1,1,0,1,"uiHero",1,5253]]'
+             TESTS='[[1,349.405,1,1,0,1,"uiWait",1,5291],[1,466.505,1,1,0,1,"uiWait2",1,5291],[1,36.81,16,11,0,1,"turn",4,5301],[2,70.99,1,1,0,1,"uiRed",1,5126],[2,102.1,20,11,101,6,"follow",4,5302],[3,211.57,1,1,0,1,"uiFlag",1,5283],[3,211.06,19,13,0,1,"hand",4,5283],[3,213.31,1,1,0,1,"uiCall",1,5233],[3,419.98,1,1,0,1,"uiHero",1,5253],[1,36.81,32,22,11,1.6,"step",4,5301]]'
              export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N).filter((a,i)=>i%4===(+process.env.PART===4?3:+process.env.PART)))")
              if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
           fi

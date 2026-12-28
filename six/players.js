@@ -465,6 +465,21 @@ export function player(id,scene,inGoal){
     ax=mix(ax,plant.x/size-body.position.x,w);az=mix(az,plant.z/size,w);
     ay=mix(ay,.094/size,w);turn=plant.turn*w
    }
+   if(p.pivot){
+    const {arc,u}=p.pivot;
+    const intensity=smooth((abs(arc)-.49)/1.15)*(1-smooth((speed-1.25)/1.25));
+    const lead=side*arc>0;
+    const first=clamp((u-(lead?0:.209))/.277);
+    const second=clamp((u-(lead?.477:.723))/.277);
+    const yawAtFoot=(lead?.351:.641)*smooth(first)+(lead?.649:.359)*smooth(second);
+    const diff=clamp(arc*(yawAtFoot-smooth(u)),-1,1)*intensity;
+    const raise=(sin(PI*first)+sin(PI*second))*intensity;
+    const lateral=ax+body.position.x;
+    ax=lateral*cos(diff)+az*sin(diff)-body.position.x;
+    az=az*cos(diff)-lateral*sin(diff);
+    turn+=diff;
+    ay+=.092*raise;toe+=.21*raise
+   }
    if(p.throwing){
     const plantWeight=p.throwing*(1-smooth(p.stepIn/.41));
     az=mix(az,.065*side,plantWeight);ay=mix(ay,.095,plantWeight);toe*=1-plantWeight

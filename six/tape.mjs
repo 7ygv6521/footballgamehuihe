@@ -301,6 +301,20 @@ export function createTape(rec){
    }
    if(offside?.id===id){
     const age=t-offside.time;
+    // The referee has stopped play. A late jostle must not spin an
+    // otherwise stationary forward first one way, then the other.
+    const atWhistle=(offside.frame*P+k)*S,settled=Math.min(count-1,offside.frame+38);
+    if(I[5*settled]===cut){
+     const start=M[atWhistle+2]/10000-Math.PI;
+     const arc=wrap(M[(settled*P+k)*S+2]/10000-Math.PI-start);
+     const u=clamp((age-.06)/.65);
+     if(Math.abs(arc)>.49){
+      p.yaw=start+arc*ease(u)+wrap(p.yaw-start-arc)*ease((age-.76)/.094);
+      p.pivot={arc,u};
+      if(M[atWhistle+4]<7200)p.speed*=1-ease(age/.096);
+      p.bank*=1-ease(age/.144);p.brake*=1-ease(age/.156)
+     }
+    }
     p.protest=ease((age-.04)/.24)*(1-ease((age-.62)/.55));
     p.look+=p.protest*(.81*(p.z>34?1:-1)-p.look)
    }
