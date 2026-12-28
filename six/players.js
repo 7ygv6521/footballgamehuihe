@@ -24,7 +24,7 @@ function cloth(){
    const home=tile===34;
    const fabric=ctx.createLinearGradient(0,0,0,336);
    fabric.addColorStop(0,home?'#f3f5ed':'#d61930');
-   fabric.addColorStop(1,home?'#e1e6e1':'#c21630');
+   fabric.addColorStop(1,home?'#f3f5ed':'#d61930');
    ctx.fillStyle=fabric;ctx.fillRect(0,0,336,336);
    for(let j=0;j<3;j++){
     const y=10+j*34;
@@ -107,14 +107,38 @@ export function player(id,scene,inGoal){
  // Pelvis and shaped jersey, tapered collar, shoulder tapes and chest badges.
  oval(body,shorts,0,.006,-.008,.177,.116,.127);
  tube(body,shorts,[[-.062,.174,.125],[-.023,.181,.133],[.012,.177,.126]],28);
+ const jerseyStart=attr.position.length/3,jerseyFaces=indices.length;
  const jersey=[[.018,.19,.143],[.056,.19,.14],[.092,.173,.124],[.119,.18,.13],[.154,.167,.12],[.225,.158,.117],[.31,.182,.13],[.415,.211,.147,.008],[.485,.215,.13],[.521,.189,.112],[.556,.102,.089]];tube(chest,shade,jersey,32,(x,y,z,k)=>{
   // Across the ribs a darker side panel flows into the armpit.
   const seam=abs(k%16-8);
   return (seam<2?.66:seam===2?.9:1)*(.969+.045*cos(k*4.6+y*31))*(.88+.12*smooth((y-.04)/.24))
  });
+ // Use the same triangles for the jersey and its front artwork. Only UVs
+ // split at the border, leaving normals, fold shading and depth continuous.
+ if(!keeper){
+  const tile=red?33:34,copy=new Map(),base=new T.Color(shade);
+  for(let row=3;row<9;row++)for(let column=-6;column<6;column++){
+   const start=jerseyFaces+6*(32*row+(column+32)%32);
+   for(let ix=start;ix<start+6;ix++){
+    const old=indices[ix];
+    if(!copy.has(old)){
+     const next=attr.position.length/3;
+     const segment=(old-jerseyStart+16)%32-16;
+     const u=segment/12+.5,v=(attr.position[old*3+1]-.119)/.402;
+     const shadeGain=attr.color[old*3]/base.r;
+     for(const [key,count] of [['position',3],['normal',3],['skinIndex',4],['skinWeight',4]]){
+      const a=attr[key];a.push(...a.slice(old*count,(old+1)*count))
+     }
+     attr.uv.push((tile%6*340+5+326*u)/2048,1-(1705+326*(1-v))/2048);
+     attr.color.push(shadeGain,shadeGain,shadeGain);copy.set(old,next)
+    }
+    indices[ix]=copy.get(old)
+   }
+  }
+ }
  tube(chest,skin,[[.515,.08,.079],[.603,.075,.073,.009],[.643,.071,.07,.018]],18,(x,y,z)=>.91-.28*smooth((y-.57)/.05));
- tube(chest,trim,[[.532,.176,.111],[.548,.133,.101],[.562,.09,.084]],24);
- tube(chest,red?0x7e1629:0x0c3271,[[.536,.167,.11],[.544,.147,.107]],24);
+ tube(chest,trim,[[.531,.168,.111],[.545,.136,.103],[.56,.092,.086]],24);
+ tube(chest,red?0x7e1629:0x0c3271,[[.535,.161,.111],[.543,.143,.106]],24);
  tube(chest,trim,[[.026,.193,.146],[.039,.193,.146]],32);
  function print(back,patch,tint){
   const surf=new T.PlaneGeometry(1,1,14,20),{position,uv}=surf.attributes;
@@ -126,7 +150,7 @@ export function player(id,scene,inGoal){
   }
   surf.computeVertexNormals();shape(chest,surf,tint,0,0,0,1,1,1,0,0,0,patch)
  }
- print(true,red?n+16:n,0xffffff);print(false,keeper?35:red?33:34,0xffffff);
+ print(true,red?n+16:n,0xffffff);if(keeper)print(false,35,0xffffff);
  // Shape the jaw and temples independently. Shadow below cheekbones and
  // stubble are colours on the skin itself, so they follow the head exactly.
  const jaw=joint(head,0,.047,.111);

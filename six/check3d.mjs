@@ -3,7 +3,8 @@ import {fixtures} from './menu.mjs';
 import {record,createTape} from './tape.mjs';
 import {player} from './players.js';
 import assert from 'node:assert/strict';
-const paint=new Proxy({},{get:()=>()=>{}});
+// The skeleton test needs only canvas method signatures. Chrome renders and checks the real atlas.
+const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(target,key)=>target[key]??(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>paint})};
 const scene=new T.Scene(),players=new Map(),hits={},worst={};
 const v=(...p)=>new T.Vector3(...p);
