@@ -1,0 +1,24 @@
+name: 3D match reel
+on:
+  push:
+    branches: ['demo/broadcast-3d-reel']
+    paths: ['.github/workflows/arena-reel.yml']
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Inspect unmodified matches
+        run: SCOUT=yes node broadcast/reel.mjs
