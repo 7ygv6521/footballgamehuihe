@@ -20,17 +20,27 @@ function cloth(){
   ctx.save();ctx.translate(tile%6*340,1700);
   const ink=tile===33?'#fff3cc':'#102846',field=tile===33?'#a81130':tile===34?'#1558a2':'#172835';
   if(tile!==35){
-   ctx.fillStyle=tile===33?'#b31a30':'#e2e9ef';
-   for(let k=0;k<13;k++)ctx.fillRect(k*27+5,0,6,336)
+   // Opaque cloth under wide tonal panels keeps mip levels free of dark alpha fringes.
+   const home=tile===34;
+   const fabric=ctx.createLinearGradient(0,0,0,336);
+   fabric.addColorStop(0,home?'#f3f5ed':'#d61930');
+   fabric.addColorStop(1,home?'#e1e6e1':'#c21630');
+   ctx.fillStyle=fabric;ctx.fillRect(0,0,336,336);
+   for(let j=0;j<3;j++){
+    const y=10+j*34;
+    ctx.fillStyle=home?['#bccedf','#d0dce2','#dfe6e6'][j]:['#ac112d','#bb172e','#ce1931'][j];
+    ctx.beginPath();ctx.moveTo(0,y-26);ctx.lineTo(168,y+23);ctx.lineTo(336,y-26);
+    ctx.lineTo(336,y-5);ctx.lineTo(168,y+44);ctx.lineTo(0,y-5);ctx.fill()
+   }
   }
   ctx.textAlign='center';ctx.fillStyle=ink;
   ctx.font='italic 900 57px Arial';ctx.fillText('VANTA',168,167,235);
-  ctx.font='bold 11px Arial';ctx.fillText('A T H L E T I C S',168,186);
-  ctx.translate(244,54);ctx.beginPath();ctx.moveTo(-20,-19);ctx.lineTo(0,-24);ctx.lineTo(20,-19);
+  ctx.fillRect(118,178,98,5);
+  ctx.translate(244,53);ctx.scale(1.1,1.1);ctx.beginPath();ctx.moveTo(-20,-19);ctx.lineTo(0,-24);ctx.lineTo(20,-19);
   ctx.lineTo(19,4);ctx.quadraticCurveTo(18,18,0,24);ctx.quadraticCurveTo(-18,18,-19,4);ctx.closePath();
   ctx.fillStyle=field;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=ink;ctx.stroke();
   ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(-14,6);ctx.lineTo(-5,-10);ctx.lineTo(0,-2);ctx.lineTo(7,-13);ctx.lineTo(14,6);ctx.lineTo(0,1);ctx.fill();ctx.fillRect(-10,10,20,2);
-  ctx.translate(-153,-3);ctx.beginPath();ctx.moveTo(-20,11);ctx.lineTo(-4,-9);ctx.lineTo(19,-12);ctx.lineTo(4,-4);ctx.fill();
+  ctx.translate(-140,-3);ctx.beginPath();ctx.moveTo(-20,11);ctx.lineTo(-4,-9);ctx.lineTo(19,-12);ctx.lineTo(4,-4);ctx.fill();
   ctx.fillRect(-13,10,26,3);
   ctx.restore()
  }
@@ -164,10 +174,11 @@ export function player(id,scene,inGoal){
    const line=.045+.049*smooth((v+.7)/.8)+.066*smooth((v-.13)/.64)-.005*cos(a*6);
    const part=bell((u+.48*direction)*9)*smooth(v)*.008;
    const lift=height*(.65+.35*v+.26*u*direction)-part;
-   const radius=(j===0?.885:1+.014*cos(8*a+f*3))*cos(f*f*PI/2);
-   const y=mix(line,.237+mix(lift,height*.65,smooth((f-.6)/.39)),sin(f*PI/2));
-   const x=w*.098*radius*u+direction*height*f*f*.72;
-   const z=-.009+.12*radius*v*(v>=0?1:.49+.51*smooth((y-.05)/.08))+(short?0:.012)*f*f;
+   const taper=mix(1.51,1.16,smooth((v+.24)/1.04));
+   const radius=(j===0?.885:1+.017*cos(8*a+f*3))*cos(f**taper*PI/2);
+   const y=mix(line,.231+mix(lift,height*.53,smooth((f-.6)/.39)),sin(f*PI/2));
+   const x=w*.098*radius*u+direction*height*f*f*.39;
+   const z=-.009+.119*radius*v*(v>=0?1:.52+.48*smooth((y-.05)/.08))+(short?0:.012)*f*f;
    points.push(x,y,z);
    tones.push((.86+.17*cos(a*16-4*f)+.14*sin(7*a+f*2))*(.82+.5*f));
    if(j){let m=j*sectors+i,q=j*sectors+(i+1)%sectors;ix.push(m-sectors,q-sectors,m,q-sectors,q,m)}
