@@ -1,4 +1,4 @@
-name: Handoff / portable-diag
+name: Handoff / replay-test
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -20,6 +20,46 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
           ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          mkdir replays
+          git fetch --no-tags --depth=1 origin baf1194e19e703317c580b0b166ffeb5cac6a8c9 cbd0cd9225bec72be68aa9be2a8b746c05dd5470 185249e60d847f16039b8e5f17f2c56b46d21dc9 ddbb44d05a43219f50df7c7d6d575af4963afb5a 45332388016788cb4fa633fea9c6e21c564f7d78
+          for rev in start-baf1194e19e703317c580b0b166ffeb5cac6a8c9 01-cbd0cd9225bec72be68aa9be2a8b746c05dd5470 01b-185249e60d847f16039b8e5f17f2c56b46d21dc9 02-ddbb44d05a43219f50df7c7d6d575af4963afb5a 03-45332388016788cb4fa633fea9c6e21c564f7d78; do
+            id=${rev%-*}
+            sha=${rev#*-}
+            out="replays/$id"
+            mkdir -p "$out/dist/arena"
+            git archive "$sha" six broadcast | tar -x -C "$out"
+            (
+              cd "$out"
+              ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+              node six/fonts.mjs
+              cp six/index.html dist/arena/
+              node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena/live.js --minify
+              node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena/pitch.js --minify
+              node ../../six/portable.mjs dist/arena
+              test -s Matchday.html
+              cp dist/arena/OFL.txt ../OFL.txt
+              unlink node_modules
+              rm -r dist six broadcast
+            )
+          done
+          cp node_modules/three/LICENSE replays/THREE-LICENSE.txt
+          node six/replay-index.mjs
+          cp six/REVIEW.md six/review-history.json replays/
+          (cd replays; find . -type f -print0|sort -z|xargs -0 sha256sum) > checksum
+          mv checksum replays/SHA256SUMS
+          du -sh replays
+      - uses: actions/upload-artifact@v4
+        with:
+          path: replays/
+          name: replays-trial
+          if-no-files-found: error
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Build browser and standalone versions
+        run: |
+          node -v
+          test -d node_modules
           mkdir -p dist/arena dist/arena-live
           node six/fonts.mjs
           cp six/index.html dist/arena-live/index.html
@@ -41,6 +81,6 @@ jobs:
           (cd delivery;sha256sum --quiet -c SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: v6-portable-dev1
+          name: v6-portable-beta
           path: delivery/
           if-no-files-found: error
