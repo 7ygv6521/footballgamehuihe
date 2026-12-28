@@ -57,7 +57,7 @@ function rawAngle(clip,t,i,rig){
   const range=clamp(tx-strike.x,7,33);
   const gap=max(15.4,range*.93+6)+abs(tz-strike.z)*.52+pull;
   const az=rail((z+tz)*.5+side*(gap-u*1.55),-6.6,74.6,2);
-  return [min(102.4,x+range*.18-2.86+.72*u),2.17+range*.054+lift,az,
+  return [min(102.4-(rig.retreat||0),x+range*.18-2.86+.72*u-(rig.retreat||0)),2.17+range*.054+lift,az,
    mix(x,tx,.42+.53*u),h,mix(z,tz,.42+.55*u),33.5]
  }
  if(i===3){
@@ -98,7 +98,7 @@ function blockers(pos,f,clip,postsOnly=false){
  if(abs(z+c*bar-34)<3.73&&(x+a*bar-105)**2+(y+b*bar-2.44)**2<.089**2)return 24;
  for(const pz of [30.34,37.66]){
   const u=clamp(((105-x)*a+(pz-z)*c)/s,0,stop);
-  if(y+b*u<2.52&&(x+a*u-105)**2+(z+c*u-pz)**2<.085**2)return 24;
+  if(y+b*u<2.52&&(x+a*u-105)**2+(z+c*u-pz)**2<.108**2)return 120;
   if(abs(c)>.01){
    const q=(pz-z)/c,h=y+b*q,g=x+a*q-105;
    if(q>0&&q<stop&&g>=0&&g<=2.4&&(h<.088||abs(h-2.46)<.04||abs(g-2.36+.255*h)<.05))return 16
@@ -180,6 +180,13 @@ function choose(clip,c,sample){
   }
   if(score<1.5)break
  }
+ if(i===2&&score>2){
+  for(const side of sides)for(const retreat of [5,10,15]){
+   const rig={side,lift:.65,pull:0,retreat};
+   const cost=inspect(clip,rig,i,frames)+retreat*.5;
+   if(cost<score){best=rig;score=cost}
+  }
+ }
  return best
 }
 
@@ -216,6 +223,20 @@ export function plan(clip,track){
     v=max(v,angle[k]-((k-j)/6)**2*.72);
    grid[j][6]=v
   }
+  // Cover the framing requirement first. Smooth its upper envelope rather
+  // than snapping the zoom as the possession marker changes on a long ball.
+  const pad=10,dilated=grid.map((_,j)=>{
+   let m=0;for(let k=max(0,j-pad);k<=min(count,j+pad);k++)m=max(m,grid[k][6]);return m
+  });
+  grid.forEach((p,j)=>{
+   let a=0;
+   for(let k=-pad;k<=pad;k++)a+=dilated[clamp(j+k,0,count)]*(pad+1-abs(k));
+   const fov=a/((pad+1)**2),scale=max(1,Math.tan(fov*PI/360)/Math.tan(25*PI/180));
+   if(scale>1){
+    for(let d=0;d<3;d++)p[d]=p[d+3]+(p[d]-p[d+3])*scale;
+   }
+   p[6]=min(fov,50)
+  });
   data.live[index]={grid,from}
  }
  return data
