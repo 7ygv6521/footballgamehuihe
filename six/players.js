@@ -603,7 +603,10 @@ export function player(id,scene,inGoal){
    const signal=side===(id%2?-1:1);
    const wave=cheer&&!p.scorer?cheer*smooth((celebrationTime-.28-(id*7%9)*.135)/.54)*(id%3===1?.05:id%3===0?.86:1):0;
    const style=(id+Math.round((t-celebrationTime)*50))%3;
-   const saluteArm=style===0?1:style===1?(signal?1:.08):.89;
+   // The two-arm salute resolves into a bent-elbow pump. Stagger the arms
+   // so a side view still reads the expression, with the far hand held high.
+   const pull=p.scorer&&style===0?smooth((celebrationTime-(side>0?1.13:1.83))/.58):0;
+   const saluteArm=style===0?1-.77*pull:style===1?(signal?1:.08):.89;
    const up=p.scorer?cheer*saluteArm*(.96+.035*sin(t*4+side*1.7)):wave*(signal?.99:.05);
    const pump=.5+.5*sin(7.1*celebrationTime+id*2.4);
    let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
@@ -639,6 +642,10 @@ export function player(id,scene,inGoal){
    }
    upper.rotation.set(mix(x,-.17,max(up,dive))-.18*stretch,0,side*spread,'ZXY');
    fore.rotation.set(mix(-.35-.89*run-.39*set,-.19-(p.scorer?.31+.15*pump:1.16-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
+   if(pull){
+    upper.rotation.x=mix(upper.rotation.x,.12+.44*sin(celebrationTime*8+side*1.57),pull);
+    fore.rotation.x=mix(fore.rotation.x,-1.47-.21*pump,pull)
+   }
    if(supportHand)fore.rotation.x=mix(fore.rotation.x,side===diveSign?-.3:-.98,supportHand);
    const protest=(p.question||0)*(side===p.impactSide?.66:1)+(p.protest||0)*(1-(p.slide||0))*.74;
    upper.rotation.z+=side*(.8*(p.stumble||0)+.89*protest);
