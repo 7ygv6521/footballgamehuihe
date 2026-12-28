@@ -1,0 +1,88 @@
+import {squad} from './roster.mjs';
+// One physical clock, metres and seconds. X runs goal to goal, Z touchline to touchline.
+export const DT=.02, R=.112, PI=Math.PI;
+export const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+export const len=(x,z)=>Math.sqrt(x*x+z*z);
+export const gap=(a,b)=>len(a.x-b.x,a.z-b.z);
+export const dir=(w,s)=>(s===0?1:-1)*w.orientation;
+export const depth=(w,s,x)=>dir(w,s)>0?x:105-x;
+export const pos=(w,s,x,z)=>({x:depth(w,s,x),z});
+export const target=(p,x,z,v,job)=>{p.tx=clamp(x,.23,104.77);p.tz=clamp(z,.23,67.77);p.pace=v;p.job=job};
+export function seedStream(seed){
+ let a=seed>>>0;return ()=>{a=a+0x6d2b79f5|0;let b=Math.imul(a^a>>>15,1|a);b=b+Math.imul(b^b>>>7,61|b)^b;return ((b^b>>>14)>>>0)/4294967296}
+}
+export function world(seed=1,options={}){
+ const w={t:0,n:0,seed,rand:seedStream(seed),orientation:1,score:[0,0],players:[],teams:[[],[]],by:{},log:[],stats:{},options,
+  ball:{x:52.5,z:34,y:R,vx:0,vz:0,vy:0},own:null,last:null,flight:null,phase:'open',half:1};
+ const base=[[5,34],[31,8],[29,26],[29,42],[31,60],[38,34],[41,18],[41,50],[49,7],[49,34],[49,61]];
+ for(const r of squad){
+   const s=r.side,i=r.num-1;if(i>=11)continue;
+   const [x,z]=base[i],id=s*100+r.num;
+   const [run,carry,stamina,pass,control,dribble,shoot,press,strength,mental,head,keep]=r.attributes.map(n=>clamp(n+(s?-1:1)*(options.delta||0),1,10));
+   const p={id,s,i,name:r.name,entity:r.entityId,pref:r.preferences,foot:r.foot==='左脚'?1:-1,
+    run,carry,stamina,pass,control,dribble,shoot,press,strength,mental,head,keep,energy:1,
+    x:s?105-x:x,z:s?68-z:z,yaw:s?-PI/2:PI/2,vx:0,vz:0,pace:0,job:'hold',stride:0,
+    next:w.rand()*.24,lock:0,ready:0,since:-10,skill:0,out:false,book:0};
+   target(p,p.x,p.z,0,'hold');w.by[id]=p;w.players.push(p);w.teams[s].push(p)
+ }
+ return w
+}
+export function note(w,type,p,info={}){
+ const a={t:w.t,type,id:p?.id||0,x:w.ball.x,z:w.ball.z,y:w.ball.y,...info};
+ w.log.push(a);w.stats[type]=(w.stats[type]||0)+1;return a
+}
+export function strike(b,x,z,speed,loft=0){
+ const g=Math.max(1e-7,len(x-b.x,z-b.z));b.vx=speed*(x-b.x)/g;b.vz=speed*(z-b.z)/g;b.vy=loft
+}
+export function roll(b,h=DT){
+ const air=b.y>R+.00001||b.vy>0;
+ const v=len(b.vx,b.vz),drag=air?.064*v:1.32+.067*v;
+ const m=v>0?Math.max(0,1-h*drag/v):0;
+ b.x+=b.vx*h*(1+m)*.5;b.z+=b.vz*h*(1+m)*.5;b.vx*=m;b.vz*=m;
+ if(air){
+  b.y+=h*(b.vy-4.905*h);b.vy-=9.81*h;
+  if(b.y<=R){b.y=R;b.vy=b.vy< -1.4?-b.vy*.46:0;b.vx*=.83;b.vz*=.83}
+ }else{b.y=R;b.vy=0}
+}
+export function advance(w){
+ w.t=(++w.n)*DT;
+ for(const p of w.players){
+  if(p.out)continue;
+  const dx=p.tx-p.x,dz=p.tz-p.z,r=len(dx,dz),speed=len(p.vx,p.vz);
+  const fatigue=.72+.28*Math.min(1,p.energy*1.65);
+  const top=(6.06+p.run*.29)*fatigue;
+  const want=Math.min(p.pace,top,Math.sqrt(Math.max(0,r-.04)*14.2),r*5);
+  const scale=want/Math.max(.01,r);
+  let ax=dx*scale-p.vx,az=dz*scale-p.vz;
+  const brake=ax*p.vx+az*p.vz<0;
+  const t=Math.min(1,(brake?9.4:4.8+p.run*.32)*DT/Math.max(.00001,len(ax,az)));
+  p.vx+=t*ax;p.vz+=t*az;
+  let yaw=speed>.75?Math.atan2(p.vx,p.vz):r>.7&&want>.2?Math.atan2(dx,dz):Math.atan2(w.ball.x-p.x,w.ball.z-p.z);
+  if(p.faceUntil>w.t)yaw=p.face;
+  p.yaw+=clamp(wrap(yaw-p.yaw),-DT*(7.6-speed*.34),DT*(7.6-speed*.34));
+  p.x+=p.vx*DT;p.z+=p.vz*DT;
+  p.stride+=DT*speed/(1.38+2.55*clamp(speed/6.8));
+  if(w.phase==='open')p.energy=clamp(p.energy+DT*(.00004-.000024*speed*speed*(1.42-.071*p.stamina)),0,1)
+ }
+ // Contact pairs respond to local separation, never to a reserved destination.
+ const a=w.players;
+ for(let j=1;j<a.length;j++){
+  const p=a[j];if(p.out)continue;
+  for(let k=0;k<j;k++){
+   const q=a[k],x=p.x-q.x,z=p.z-q.z;
+   if(q.out||Math.abs(x)>.64||Math.abs(z)>.64)continue;
+   const d=len(x,z);if(d>=.64)continue;
+   const nx=d?x/d:1,nz=d?z/d:0,g=(.64-d)*.5;
+   p.x+=g*nx;p.z+=g*nz;q.x-=g*nx;q.z-=g*nz;
+   const u=Math.min(0,(p.vx-q.vx)*nx+(p.vz-q.vz)*nz)*.53;
+   p.vx-=nx*u;p.vz-=nz*u;q.vx+=nx*u;q.vz+=nz*u
+  }
+ }
+ for(const p of a){
+  const v=len(p.vx,p.vz),limit=6.06+p.run*.29;
+  if(v>limit){p.vx*=limit/v;p.vz*=limit/v}
+  if(p.x<.12||p.x>104.88){p.x=clamp(p.x,.12,104.88);p.vx=0}
+  if(p.z<.12||p.z>67.88){p.z=clamp(p.z,.12,67.88);p.vz=0}
+ }
+}
