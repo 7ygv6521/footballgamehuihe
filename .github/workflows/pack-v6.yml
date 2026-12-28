@@ -1,4 +1,4 @@
-name: Handoff / log29-30
+name: Handoff / handoff30
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -13,36 +13,110 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: true
-      - name: Preserve reviewed visual material
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Build browser and standalone versions
         run: |
-          mkdir evidence
-          git fetch --no-tags --depth=1 origin df0638e1bf169cbe3454256026f57d5aacc351e6 4b1aa9d7b6e07313800a0735430a0cc39b014e3d 23a13b87694b6aeaa41d90e8e4af701ccc02721a 2ddd81496c7400e03b2ee1c37b23db4b2e2e8b35 dca3529c5ded2978dffe61ec9aa3e2bba6f5ce8f 1757ff2a245cdd91dc79627841f8c8e834b0aa99 79ad6e01824b28cd660b27085dca4f85abe374b6
-          mkdir -p evidence/28 && git archive df0638e1bf169cbe3454256026f57d5aacc351e6 qa | tar -xf - -C evidence/28
-          mkdir -p evidence/29 && git archive 4b1aa9d7b6e07313800a0735430a0cc39b014e3d qa | tar -xf - -C evidence/29
-          mkdir -p evidence/30 && git archive 23a13b87694b6aeaa41d90e8e4af701ccc02721a qa | tar -xf - -C evidence/30
-          mkdir -p evidence/29b && git archive 2ddd81496c7400e03b2ee1c37b23db4b2e2e8b35 qa | tar -xf - -C evidence/29b
-          mkdir -p evidence/30b && git archive dca3529c5ded2978dffe61ec9aa3e2bba6f5ce8f qa | tar -xf - -C evidence/30b
-          mkdir -p evidence/30c && git archive 1757ff2a245cdd91dc79627841f8c8e834b0aa99 qa | tar -xf - -C evidence/30c
-          mkdir -p evidence/30d && git archive 79ad6e01824b28cd660b27085dca4f85abe374b6 qa | tar -xf - -C evidence/30d
-          git fetch --no-tags --depth=1 origin ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 5e6f776cef45e6d76d76247c9989de3891d36af6 e1d661e0c9cc5113a9b669b814dcf4477a7c142e 525f767479d227c2775e1b7fa477a767d01d6396 c2daa6514984e54585c1caeb840d318436b8211b 39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe 8eb1888fa9340fd5576e16e29d231e3974431a38
-          for rev in 28-ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 29-5e6f776cef45e6d76d76247c9989de3891d36af6 30-e1d661e0c9cc5113a9b669b814dcf4477a7c142e 29b-525f767479d227c2775e1b7fa477a767d01d6396 30b-c2daa6514984e54585c1caeb840d318436b8211b 30c-39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe 30d-8eb1888fa9340fd5576e16e29d231e3974431a38; do
+          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          mkdir replays
+          git fetch --no-tags --depth=1 origin 79253775e3c5c97c67695723db1421d808e62263 762e9671ba0ff3095f0527aeb6f2551e6373607b 8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b 6023023f06645f438fb5136432756741a7289a13 73c1bc161e15b33c8ed0e2490604c780fa23d430 de9c4fc87fe6d57d31c52f2b8d9317b942f02d88 ac9ac0a7b894ce01d2e786bd3a89f73660998593 a2de8abd243d8fcb631e098ee4acf727537ab314 39453d0ae3d9ed25dac900dc8f2757f371f54a93 3557974e8d30f67d0578ce673a94de11e67f936f 44857b5a0900c9f2889ed3a08c37574f7600d5b4 8edb9cb187244c62795c7af9c048b0aaa8075d53 56fb9f3999564f0e28f2b5bd798df6686244e8da 3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc 21b2ed76b56dea224df7ed211d7fb8e18fa56018 c689e97d2e47336260ce6ccbe9177d7d001ac0ec f29982085287652b2ead88761bef05337e4b2843 609702014085eab28f2eb7ac77c3c62c4aeef23d ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 5e6f776cef45e6d76d76247c9989de3891d36af6 e1d661e0c9cc5113a9b669b814dcf4477a7c142e baf1194e19e703317c580b0b166ffeb5cac6a8c9 cbd0cd9225bec72be68aa9be2a8b746c05dd5470 185249e60d847f16039b8e5f17f2c56b46d21dc9 ddbb44d05a43219f50df7c7d6d575af4963afb5a 45332388016788cb4fa633fea9c6e21c564f7d78 cd141c711301882e5c206be4d5c09861ce80e0ef 71ef04dc4e067fbc0132256e330b952909c3be68 20d252ea8509c9f6fb5f0bfa8c752b02131e430e 98c8db96ef5d13a331ba40459cbdfcbf67841444 08954f13dd76a9ef8a9e4cec00c307a7996facca 21ed71908b11755ac68af4350a6802a5f5877aa2 360f30582b5818a0e6ef5db369067f17af7b548d e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5 5aff989059a6aab8cb1e5c380d36961ee13aa40d 610c90d2bf1a78f69cfb7e99a409219bb54df055 9f7f00d4ca67a43999a3d00dd8b122ea52e5411b 1eaea2bc2290d69978038d70e862e929c4402ed9 72ed93ad756cb7c47d38ad775d0074a9da477c6b 78e8c2100eedf9c2dfa73b96ec26a453639d6ec8 47efaa55f472be99f4a571062902952eb805b9fd 42c2d1aa3aaef780045dc8b6abcf4356c26c2880 d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b 65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7 ac0ae57c30a0e3ffd409922a4e2116c0f132fff7 0c9b2d2e8892de39a739d8634df042a68a50346e 145d7b470bf83b8d6354bf27ff35ad4b63a89dfb 525f767479d227c2775e1b7fa477a767d01d6396 c2daa6514984e54585c1caeb840d318436b8211b 39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe 8eb1888fa9340fd5576e16e29d231e3974431a38
+          for rev in 10-79253775e3c5c97c67695723db1421d808e62263 11-762e9671ba0ff3095f0527aeb6f2551e6373607b 12-8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b 13-6023023f06645f438fb5136432756741a7289a13 14-73c1bc161e15b33c8ed0e2490604c780fa23d430 15-de9c4fc87fe6d57d31c52f2b8d9317b942f02d88 16-ac9ac0a7b894ce01d2e786bd3a89f73660998593 17-a2de8abd243d8fcb631e098ee4acf727537ab314 18-39453d0ae3d9ed25dac900dc8f2757f371f54a93 19-3557974e8d30f67d0578ce673a94de11e67f936f 20-44857b5a0900c9f2889ed3a08c37574f7600d5b4 21-8edb9cb187244c62795c7af9c048b0aaa8075d53 22-56fb9f3999564f0e28f2b5bd798df6686244e8da 23-3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc 24-21b2ed76b56dea224df7ed211d7fb8e18fa56018 25-c689e97d2e47336260ce6ccbe9177d7d001ac0ec 26-f29982085287652b2ead88761bef05337e4b2843 27-609702014085eab28f2eb7ac77c3c62c4aeef23d 28-ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 29-5e6f776cef45e6d76d76247c9989de3891d36af6 30-e1d661e0c9cc5113a9b669b814dcf4477a7c142e start-baf1194e19e703317c580b0b166ffeb5cac6a8c9 01-cbd0cd9225bec72be68aa9be2a8b746c05dd5470 01b-185249e60d847f16039b8e5f17f2c56b46d21dc9 02-ddbb44d05a43219f50df7c7d6d575af4963afb5a 03-45332388016788cb4fa633fea9c6e21c564f7d78 04-cd141c711301882e5c206be4d5c09861ce80e0ef 05-71ef04dc4e067fbc0132256e330b952909c3be68 05b-20d252ea8509c9f6fb5f0bfa8c752b02131e430e 06b-98c8db96ef5d13a331ba40459cbdfcbf67841444 07-08954f13dd76a9ef8a9e4cec00c307a7996facca 08-21ed71908b11755ac68af4350a6802a5f5877aa2 08b-360f30582b5818a0e6ef5db369067f17af7b548d 09-e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5 10b-5aff989059a6aab8cb1e5c380d36961ee13aa40d 15b-610c90d2bf1a78f69cfb7e99a409219bb54df055 17b-9f7f00d4ca67a43999a3d00dd8b122ea52e5411b 19b-1eaea2bc2290d69978038d70e862e929c4402ed9 20b-72ed93ad756cb7c47d38ad775d0074a9da477c6b 20c-78e8c2100eedf9c2dfa73b96ec26a453639d6ec8 21b-47efaa55f472be99f4a571062902952eb805b9fd 22b-42c2d1aa3aaef780045dc8b6abcf4356c26c2880 22c-d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b 24b-65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7 25b-ac0ae57c30a0e3ffd409922a4e2116c0f132fff7 26b-0c9b2d2e8892de39a739d8634df042a68a50346e 26c-145d7b470bf83b8d6354bf27ff35ad4b63a89dfb 29b-525f767479d227c2775e1b7fa477a767d01d6396 30b-c2daa6514984e54585c1caeb840d318436b8211b 30c-39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe 30d-8eb1888fa9340fd5576e16e29d231e3974431a38; do
             id=${rev%-*}
             sha=${rev#*-}
-            mkdir "$id"
-            git archive "$sha" six | tar -x -C "$id"
-            cp six/review-log.mjs "$id/six/"
-            for n in 1 2 3;do node "$id/six/review-log.mjs" "evidence/$id/qa/$n" "$n" & done
-            for pid in $(jobs -p);do wait "$pid";done
-            for n in 1 2 3;do test -s "evidence/$id/qa/$n/events.json";done
+            out="replays/$id"
+            mkdir -p "$out/dist/arena"
+            git archive "$sha" six broadcast | tar -x -C "$out"
+            (
+              cd "$out"
+              ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+              node six/fonts.mjs
+              cp six/index.html dist/arena/
+              node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena/live.js --minify
+              node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena/pitch.js --minify
+              node ../../six/portable.mjs dist/arena
+              test -s Matchday.html
+              cp dist/arena/OFL.txt ../OFL.txt
+              unlink node_modules
+              rm -r dist six broadcast
+            )
           done
-          cp six/{REVIEW.md,review-history.json} evidence/
-          (cd evidence;find . -type f -print0 | sort -z | xargs -0 sha256sum) > evidence.SHA256SUMS
-          cp evidence.SHA256SUMS evidence/
-          (cd evidence;sha256sum --quiet -c evidence.SHA256SUMS)
-          du -sh evidence
+          cp node_modules/three/LICENSE replays/THREE-LICENSE.txt
+          node six/replay-index.mjs
+          cp six/REVIEW.md six/review-history.json replays/
+          (cd replays; find . -type f -print0|sort -z|xargs -0 sha256sum) > checksum
+          mv checksum replays/SHA256SUMS
+          du -sh replays
       - uses: actions/upload-artifact@v4
         with:
-          name: visual-29-30
-          path: evidence/
-          compression-level: 6
+          path: replays/
+          name: replays-R30
+          if-no-files-found: error
+      - name: Keep every animation source revision
+        run: |
+          mkdir -p versions history
+          for rev in 10-79253775e3c5c97c67695723db1421d808e62263 11-762e9671ba0ff3095f0527aeb6f2551e6373607b 12-8458588d0b2fc8d1cc8e6bb2076ea543b19fcd0b 13-6023023f06645f438fb5136432756741a7289a13 14-73c1bc161e15b33c8ed0e2490604c780fa23d430 15-de9c4fc87fe6d57d31c52f2b8d9317b942f02d88 16-ac9ac0a7b894ce01d2e786bd3a89f73660998593 17-a2de8abd243d8fcb631e098ee4acf727537ab314 18-39453d0ae3d9ed25dac900dc8f2757f371f54a93 19-3557974e8d30f67d0578ce673a94de11e67f936f 20-44857b5a0900c9f2889ed3a08c37574f7600d5b4 21-8edb9cb187244c62795c7af9c048b0aaa8075d53 22-56fb9f3999564f0e28f2b5bd798df6686244e8da 23-3d1c226234e696a8ec2b27eae882cb2eb4d8f9cc 24-21b2ed76b56dea224df7ed211d7fb8e18fa56018 25-c689e97d2e47336260ce6ccbe9177d7d001ac0ec 26-f29982085287652b2ead88761bef05337e4b2843 27-609702014085eab28f2eb7ac77c3c62c4aeef23d 28-ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2 29-5e6f776cef45e6d76d76247c9989de3891d36af6 30-e1d661e0c9cc5113a9b669b814dcf4477a7c142e start-baf1194e19e703317c580b0b166ffeb5cac6a8c9 01-cbd0cd9225bec72be68aa9be2a8b746c05dd5470 01b-185249e60d847f16039b8e5f17f2c56b46d21dc9 02-ddbb44d05a43219f50df7c7d6d575af4963afb5a 03-45332388016788cb4fa633fea9c6e21c564f7d78 04-cd141c711301882e5c206be4d5c09861ce80e0ef 05-71ef04dc4e067fbc0132256e330b952909c3be68 05b-20d252ea8509c9f6fb5f0bfa8c752b02131e430e 06b-98c8db96ef5d13a331ba40459cbdfcbf67841444 07-08954f13dd76a9ef8a9e4cec00c307a7996facca 08-21ed71908b11755ac68af4350a6802a5f5877aa2 08b-360f30582b5818a0e6ef5db369067f17af7b548d 09-e6a86aa7c5f6d7dc1a965fcdecb1fcc20bc3d5b5 10b-5aff989059a6aab8cb1e5c380d36961ee13aa40d 15b-610c90d2bf1a78f69cfb7e99a409219bb54df055 17b-9f7f00d4ca67a43999a3d00dd8b122ea52e5411b 19b-1eaea2bc2290d69978038d70e862e929c4402ed9 20b-72ed93ad756cb7c47d38ad775d0074a9da477c6b 20c-78e8c2100eedf9c2dfa73b96ec26a453639d6ec8 21b-47efaa55f472be99f4a571062902952eb805b9fd 22b-42c2d1aa3aaef780045dc8b6abcf4356c26c2880 22c-d2d9687ea5b217a6e0c5dd4076cc51ff7ed1352b 24b-65c649e3871b5bbda962ecd0fa4dfbb5f22ec9e7 25b-ac0ae57c30a0e3ffd409922a4e2116c0f132fff7 26b-0c9b2d2e8892de39a739d8634df042a68a50346e 26c-145d7b470bf83b8d6354bf27ff35ad4b63a89dfb 29b-525f767479d227c2775e1b7fa477a767d01d6396 30b-c2daa6514984e54585c1caeb840d318436b8211b 30c-39fa6afab2adec26042bc21dd38fdfb1aa4ef1fe 30d-8eb1888fa9340fd5576e16e29d231e3974431a38; do
+            id=${rev%-*}
+            sha=${rev#*-}
+            dest="versions/$id"
+            mkdir -p "$dest"
+            git archive "$sha" six broadcast .github/workflows | tar -xf - -C "$dest"
+            test -f "$dest/six/live.js"
+            echo "$sha" > "$dest/REVISION"
+          done
+          cp six/REVIEW.md six/review-history.json history/
+          (cd versions && find . -type f -print0 | sort -z | xargs -0 sha256sum) > history/SHA256SUMS
+          tar -C versions -cf - . | xz -5 > history/ALL-VERSIONS.tar.xz
+          mkdir compare
+          tar xJf history/ALL-VERSIONS.tar.xz -C compare
+          (cd compare && sha256sum --quiet -c ../history/SHA256SUMS)
+          du -sh history
+      - uses: actions/upload-artifact@v4
+        with:
+          path: history/
+          name: all-versions-R30
+          if-no-files-found: error
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Build browser and standalone versions
+        run: |
+          node -v
+          test -d node_modules
+          node six/build-local.mjs
+          node six/offline-check.mjs
+          mkdir -p delivery/Source delivery/Ready
+          cp Matchday.html six/REVIEW.md six/review-history.json delivery/
+          cp -r six broadcast "$RUNNER_TEMP/js/package-lock.json" "$RUNNER_TEMP/js/package.json" delivery/Source/
+          cp -r dist/arena-live delivery/Ready/
+          cp dist/arena-live/OFL.txt delivery/
+          cp node_modules/three/LICENSE delivery/THREE-LICENSE.txt
+          git rev-parse HEAD > delivery/COMMIT
+          (cd delivery;find . -type f -print0 | sort -z | xargs -0 sha256sum) > sha256
+          mv sha256 delivery/SHA256SUMS
+          (cd delivery;sha256sum --quiet -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v6-portable-R30
+          path: delivery/
+          if-no-files-found: error
+      - name: Archive tracked source and verify each byte
+        run: |
+          mkdir project out check
+          git archive HEAD | tar -xf - -C project/
+          git rev-parse HEAD > out/REVISION
+          (cd project && find . -type f -print0 | sort -z | xargs -0 sha256sum) > out/SHA256SUMS
+          cp six/REVIEW.md out/
+          test "$(git ls-files | wc -l)" -eq "$(find project -type f | wc -l)"
+          tar -C project -cf - . | xz --lzma2=dict=128MiB -T1 > out/PROJECT.tar.xz
+          tar xJf out/PROJECT.tar.xz -C check
+          (cd check && sha256sum --quiet -c ../out/SHA256SUMS)
+          wc -l out/SHA256SUMS
+          du -h out/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v6-source-R30
+          path: out/
+          compression-level: 0
           if-no-files-found: error
