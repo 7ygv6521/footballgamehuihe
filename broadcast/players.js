@@ -279,6 +279,13 @@ export function player(id,scene){
    if(keeper&&p.retreat){f*=-.74;lift*=.66}
    let ax=side*(.112+.135*set)-body.position.x;
    let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
+   const plant=side<0?p.leftPlant:p.rightPlant;
+   let turn=0;
+   if(plant){
+    const w=plant.weight;
+    ax=mix(ax,plant.x/size-body.position.x,w);az=mix(az,plant.z/size,w);
+    ay=mix(ay,.094/size,w);turn=plant.turn*w
+   }
    if(p.dribble&&side===-1){
     const touch=p.dribble*bell(Math.sin((phase+.04)*PI)/.36);
     ax=mix(ax,-.132/size-body.position.x,touch);
@@ -314,7 +321,7 @@ export function player(id,scene){
    shin.quaternion.setFromUnitVectors(down,delta).premultiply(q.copy(thigh.quaternion).invert());
    q.copy(thigh.quaternion).multiply(shin.quaternion);
    q.premultiply(body.quaternion.clone().slerp(new T.Quaternion(),dive));
-   foot.rotation.set(toe,side*.09,0);foot.quaternion.premultiply(q.invert())
+   foot.rotation.set(toe,side*.09+turn,0);foot.quaternion.premultiply(q.invert())
   }
   for(const {side,upper,fore,hand} of arms){
    const recovery=keeper?(p.recovery??(t<16?smooth((t-9.98)/.63):0)):0,celebrationTime=p.celebrationTime??(t-10.92);
