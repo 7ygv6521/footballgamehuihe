@@ -1,0 +1,31 @@
+# V6.0 实时比赛 · 动画工作区
+
+这个分支的目标是让观众从比赛画面直接读懂下一脚。请从 six/ 开始。游戏使用独立连续时间引擎，比赛和显示分开，不依赖战棋版的行动槽、格子和补位名额。V5 生涯存档与 V8.1 网页构建请单独保存。不能用这个分支覆盖它们。
+
+## 回看和定位
+
+- 先用最新 Chrome 或 Edge 打开 Matchday.html。允许本地 WebGL 2。也可以在打包后的 dist 下执行 python3 -m http.server 8153，打开 http://127.0.0.1:8153/arena-live/ 。
+- ?match=1 到 4 是上下半场各 240 秒的演示比赛。?match=5 是 90 分钟。?match=2&t=154.25 按转播轴跳转。?match=1&goal=1 定位首球。另可加 &seed=指定整数 重算该阵型。空格暂停，左右方向键跳 5 秒，逗号和句号逐帧，R 慢放。
+- 逐轮索引给出起始及修复版本、完整比赛的审看画面和重点慢放对照。每一格左上角的数字是转播秒数。整场审看图按每秒一帧展开，含终场。动作细节按索引标明的时间和频率另取。WebGL 画布不含 DOM 记分条，整场小图关闭实时阴影，保留球员脚下接触阴影。请用原始浏览器回放检查流畅性、清晰度、界面遮挡。取帧图无法证明每一帧都没有问题。
+- 推荐先复看第 1 场 33～45 秒，第 2 场 53～71 秒、153～159 秒，第 3 场 331～338 秒。第 4 场可留作独立检验。
+
+## 代码入口
+
+- menu.mjs 选定种子和阵型。worker.mjs 后台计算。world.mjs 定义球员、场地、运动和 0.02 秒的固定步长。onball.mjs、support.mjs、defense.mjs、contest.mjs、rules.mjs 处理比赛中的行动、跑位、球权和规则。
+- tape.mjs 记录比赛和时间戳，重采样位置、动作和事件。players.js 负责 Three.js 骨骼和动作。live.js 管理转播、摄像机、回放和界面，index.html 定义按键与视觉样式。场地依赖 broadcast/field.js。
+- 比赛结果由引擎确定。相机、骨骼和回放不能重新掷骰子。用固定种子在相同秒数前后对比，同一帧来回跳转须可重现。
+- check3d.mjs 是辅助回归，能检测一部分异常，不能替代观赛。screen.mjs 与 film.mjs 通过真实网页的 liveTest 取得 WebGL 画面。不要提交 token、用户存档、node_modules 或临时浏览器凭据。
+
+## 第 1 轮
+
+原版第 1 场 43.75 秒、第 2 场 72 秒进球者被前景挡住。第 2 场 153～159 秒切近侧传球时反复缩放。第 3 场 331.56 秒补射准备动作被后续停球提前打断。两场失球时守门员直立，横移却向前跨。
+
+按整段视线挑庆祝机位。宽镜头保留内场和门柱，减缓跟拍。出脚侧跟随同一次触球，近邻动作混合。门将按运动方向垫步，来不及救球时也会做出反应。
+
+首次复看发现新镜头被近侧顶棚挡住，未放行。01b 仅在 V6 打开近侧转播机位，三场均重看。第 1 场 101～103 秒、第 2 场 155.75 和 309 秒、第 3 场 59.6～61.1 秒遮挡消失。庆祝时进球者可见，9 号出球及连续补射不再换腿。
+
+复看后发现 第 1 场 41.53 秒和第 3 场 334.68～335.18 秒，门将像就地侧倒，腿收在身下、手指向空中。
+
+ - start · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/baf1194e19e703317c580b0b166ffeb5cac6a8c9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/b38a28bd74b4f4b2ee16094bf346e8f5c32fbcf6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52315624309)
+ - 01 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/cbd0cd9225bec72be68aa9be2a8b746c05dd5470) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/7d840790f34ef8246cecbe3bbe31cd996daa9dc5/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52317173951)
+ - 01b · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/185249e60d847f16039b8e5f17f2c56b46d21dc9) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/9d616d2a4ebfb056fbcd9b9ec571fdb2645bc1ea/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52317748809)

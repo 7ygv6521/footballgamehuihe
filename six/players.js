@@ -257,6 +257,7 @@ export function player(id,scene,inGoal){
  const q=new T.Quaternion(),down=V(0,-1,0),delta=V(),dir=V(),knee=V(),axis=V();
  function pose(p,t){
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
+  const air=p.air||0,stretch=p.stretch||0,landed=p.landed||0;
   const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
   const block=p.block,bt=block?t-block.time:1;
   const brace=block?smooth((bt+.27)/.2)*(1-smooth((bt-.035)/.31)):0;
@@ -270,8 +271,8 @@ export function player(id,scene,inGoal){
   const brake=p.brake||0,bank=p.bank||0;
   const hip=.909-.042*max(0,brake)-.018*abs(bank)-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
   root.position.set(x,0,z);root.rotation.y=yaw;
-  body.position.set(-.024*swing*move,mix(hip,.208,dive)+.21*sin(PI*dive),0);
-  body.rotation.set(.025+run*.09,+.105*stride*move+.15*(follow-back),-dive*1.52*diveSign-.028*move*swing);
+  body.position.set(-.024*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+air*(.072+.42*(p.lift||0)),0);
+  body.rotation.set(.025+run*.09+landed*.14,+.105*stride*move+.15*(follow-back),-dive*1.535*diveSign-.028*move*swing);
   chest.rotation.set(.036+.16*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow-.172*bank);
   const blink=bell(sin(t*1.056+id*2.25)/.066);
   eyeLine.scale.y=(1-.91*blink)*(1-.15*cheer);
@@ -365,7 +366,13 @@ export function player(id,scene,inGoal){
     ay=mix(ay,stop?.113:.094,brace);toe=mix(toe,stop?-.06:0,brace);turn*=1-brace
    }
    if(set){az+=side*.113*set;ay=mix(ay,.095,set*.7)}
-   if(dive){const high=side*diveSign;az=mix(az,high*.23,dive);ay=mix(ay,body.position.y-.77+.23*max(0,high),dive);ax=mix(ax,side*.11,dive)}
+   if(dive){
+    const lower=side*diveSign>0;
+    const fold=lower?.04+.18*landed:.22+.14*landed;
+    az=mix(az,lower?-fold:fold,dive);
+    ay=mix(ay,body.position.y-(lower?.84:.7)+.12*landed,dive);
+    ax=mix(ax,side*(lower?.115:.205),dive)
+   }
    if(p.slide){
     az=mix(az,side===strikeSide?.78:.25,p.slide);ay=mix(ay,.118,p.slide);
     ax=mix(ax,side*.16,p.slide);toe*=1-p.slide
@@ -404,8 +411,15 @@ export function player(id,scene,inGoal){
    spread=mix(spread,salute,up);
    if(cheer&&!p.scorer&&signal)spread+=cheer*.48;
    spread=mix(spread,side*diveSign>0?3.28:2.99-.37*recovery,dive);
-   upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
+   if(stretch){
+     // Send both hands along the flight. The outside arm trails and then braces.
+     const low=side*diveSign>0;
+     const angle=dive*1.535+(low?1.6:1.3);
+     spread=mix(spread,low?angle:2*PI-angle,stretch);
+   }
+   upper.rotation.set(mix(x,-.17,max(up,dive))-.18*stretch,0,side*spread,'ZXY');
    fore.rotation.set(mix(-.35-.89*run-.39*set,-.19-(p.scorer?.31+.15*pump:1.16-.57*pump)*cheer-.59*recovery,max(up,dive)),0,0);
+   if(stretch)fore.rotation.x=mix(fore.rotation.x,-.105,stretch);
    hand.rotation.set(-.09+.23*dive+.2*cheer*sin(t*4+side),0,0);
    // Two-link catch. Work in the keeper's chest frame, leave the glove bones at full length.
    const reach=max(p.hold||0,p.punch||0,p.throwing||0);

@@ -93,7 +93,8 @@ export function createTape(rec){
   if(Math.abs(lateral)<.45)continue;
   if(!misses.has(id))misses.set(id,[]);
   misses.get(id).push({time,cut:I[near.i*5],start:Math.max(shot.time+.1,time-.34),
-    yaw,side:Math.sign(lateral),strength:clamp((best-.68)*.86,.36,.95)*clamp((6-best)/2,.18,1)})
+    yaw,side:Math.sign(lateral),clearance:best,height:near.y,
+   strength:clamp((best-.58)*1.21,.55,.99)*clamp((6-best)/1.8,.18,1)})
  }
  function at(t){
   const a=clamp(t*steps,0,count-1),i=Math.floor(a+1e-7);
@@ -134,10 +135,21 @@ export function createTape(rec){
     p.hold=(M[l+5]&16384)?1:0;
     for(const miss of misses.get(id)||[]){
      const dt=t-miss.time;
-     if(miss.cut!==cut||t<miss.start||dt>1.04||p.hold)continue;
-     const reach=ease((t-miss.start)/Math.max(.16,miss.time+.07-miss.start))*(1-ease((dt-.36)/.67));
-     p.diveSign=miss.side;p.dive=miss.strength*reach;p.recovery=ease((dt-.22)/.63);
-     p.yaw+=wrap(miss.yaw-p.yaw)*reach;p.look*=1-reach
+     if(miss.cut!==cut||t<miss.start||dt>1.95||p.hold)continue;
+     const push=ease((t-miss.start)/Math.max(.17,miss.time+.035-miss.start));
+     const land=ease((dt+.035)/.28),rise=ease((dt-.5)/.85);
+     const reach=push*(1-rise),side=miss.side;
+     // A rebound or restart may need the keeper back before a full recovery.
+     const next=by[id][upper(by[id],'time',miss.time+.01)];
+     const release=next?ease((next.time-t)/.35):1;
+     const face=push*(1-ease((dt-.66)/1.25))*release;
+     p.diveSign=side;p.dive=miss.strength*reach*release;p.recovery=rise;
+     p.stretch=push*miss.strength*release*(1-ease((dt-.22)/.56));
+     p.air=push*(1-land)*miss.strength*release;
+     p.sweep=side*miss.strength*release*(clamp(miss.clearance-1.41,.04,.69)*push+.29*land)*(1-ease((dt-.57)/1.15));
+     p.landed=land*(1-rise)*miss.strength*release;
+     p.lift=clamp(miss.height-.22,0,.91);
+     p.yaw+=wrap(miss.yaw-p.yaw)*face;p.look*=1-face;
     }
     // Resolve motion in the keeper's facing frame, including side shuffles and retreat.
     const front=r===l?l:r;
