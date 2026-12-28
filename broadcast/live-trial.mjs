@@ -30,7 +30,7 @@ for(const [i,a] of events.entries()){
   const b=events[i+1];
   if(a.next===a.look.id&&b?.actor===a.look.id&&!a.stoppage){
     add('controlledRead');
-    if(b.usedLook)add("usedPlan");else add(a.heldRead?"droppedAtSlot":"notSettled");
+    if(b.usedLook)add("usedPlan");else {add(a.heldRead?"droppedAtSlot":"notSettled");add("replace_"+b.type+"_"+b.ordinary);if(seed===205)console.log("CONTACT planning",i,a.phase,b.type,b.desc,b.entered,b.ordinary,b.restart,b.actor,b.usedLook,a.heldRead)}
     if(a.look.action!==b.type)add("newDecision")
   }else add("discard")
  }
