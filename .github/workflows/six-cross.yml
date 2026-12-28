@@ -1,0 +1,35 @@
+name: Node and Chrome / simulation identity
+on:
+  push:
+    branches: ['demo/v6-realtime']
+    paths: ['.github/workflows/six-cross.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            six
+            broadcast
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Build local dependencies and replay
+        run: |
+          npm install --prefix "$RUNNER_TEMP/js" @fontsource/noto-sans-sc@5 three@0.180.0 esbuild@0.25.12 playwright-core@1.56.1 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/js/node_modules" node_modules
+          mkdir -p dist/arena dist/arena-live
+          node six/fonts.mjs
+          cp six/index.html dist/arena-live/index.html
+          cp dist/arena/{*.woff2,font.css,OFL.txt} dist/arena-live/
+          node_modules/.bin/esbuild six/live.js --bundle --format=esm --outfile=dist/arena-live/live.js --minify
+          node_modules/.bin/esbuild six/worker.mjs --bundle --format=esm --outfile=dist/arena-live/pitch.js --minify --metafile=worker.json
+          node -e 'const keys=Object.keys(require("./worker.json").inputs);console.log("INPUTS6",keys);if(keys.some(k=>!k.startsWith("six/")))process.exit(1)'
+          python3 -m http.server 8153 --directory dist >/dev/null 2>&1 &
+          node six/cross.mjs
+# sameMath
