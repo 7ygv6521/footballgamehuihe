@@ -1,3 +1,5 @@
+import { FORMATIONS, TACTICS } from './realtime-sim.js';
+
 function formatClock(sec) {
   const s = Math.max(0, Math.floor(sec || 0));
   const m = Math.floor(s / 60);
@@ -6,6 +8,9 @@ function formatClock(sec) {
 }
 
 export function createBroadcastHUD(root) {
+  const formOpts = Object.keys(FORMATIONS).map(k => `<option value="${k}">${k}</option>`).join('');
+  const tacOpts = Object.entries(TACTICS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+
   root.innerHTML = `
     <div class="hud-top">
       <div class="scorebug" aria-label="比分牌">
@@ -13,19 +18,25 @@ export function createBroadcastHUD(root) {
         <span class="sb-team sb-home"><i class="sb-crest red"></i><b id="b3d-home">HGC</b></span>
         <span class="sb-score" id="b3d-score">0 - 0</span>
         <span class="sb-team sb-away"><b id="b3d-away">JNL</b><i class="sb-crest white"></i></span>
-        <span class="sb-tag" id="b3d-mode">11v11 实机</span>
+        <span class="sb-tag" id="b3d-mode">60fps 实时</span>
       </div>
 
-      <div class="toolbar" role="toolbar" aria-label="原型检视工具">
+      <div class="toolbar" role="toolbar" aria-label="实时战术与播控">
+        <label class="tac-select" title="实时切换我方阵型">
+          <span>阵型</span>
+          <select id="b3d-formation">${formOpts}</select>
+        </label>
+        <label class="tac-select" title="实时切换攻防策略">
+          <span>策略</span>
+          <select id="b3d-tactic">${tacOpts}</select>
+        </label>
         <button type="button" id="b3d-play" title="暂停/继续">⏸ 暂停</button>
         <div class="speed-group" role="group" aria-label="速度">
           <button type="button" data-speed="0.5">0.5× 慢镜</button>
           <button type="button" data-speed="1" class="active">1.0×</button>
           <button type="button" data-speed="1.5">1.5×</button>
         </div>
-        <button type="button" class="demo-btn" data-demo="goal">⚽ 演示进球</button>
-        <button type="button" class="demo-btn" data-demo="save">🧤 演示扑救</button>
-        <button type="button" class="demo-btn" data-demo="slide">⚡ 演示滑铲</button>
+        <button type="button" class="demo-btn" id="b3d-attack" title="立即在真实 60fps 物理下组织一次禁区攻门">⚡ 发起禁区攻门</button>
         <button type="button" id="b3d-restart">🔄 重开</button>
         <button type="button" id="b3d-sfx" aria-pressed="true">🔊 音效</button>
       </div>
@@ -44,13 +55,13 @@ export function createBroadcastHUD(root) {
         <div class="pc-row">
           <span class="pc-num" id="b3d-pnum">10</span>
           <span class="pc-name" id="b3d-pname">陆锋</span>
-          <span class="pc-role" id="b3d-prole">前锋</span>
+          <span class="pc-role" id="b3d-prole">中锋</span>
         </div>
-        <div class="pc-bar"><i id="b3d-pstam" style="width:92%"></i></div>
+        <div class="pc-bar"><i id="b3d-pstam" style="width:94%"></i></div>
       </div>
 
       <div class="radar-wrap" aria-hidden="true">
-        <canvas id="b3d-radar" width="220" height="142"></canvas>
+        <canvas id="b3d-radar" width="192" height="124"></canvas>
       </div>
     </div>
   `;
@@ -77,7 +88,7 @@ export function createBroadcastHUD(root) {
     elGoalWho.textContent = scorer ? `${scorer.num}号 ${scorer.name}` : '精彩破门';
     elGoalScore.textContent = `${codes[0]} ${score[0]} - ${score[1]} ${codes[1]}`;
     elGoal.hidden = false;
-    goalTimer = 2.6;
+    goalTimer = 2.65;
   }
 
   function drawRadar(snapshot, camState) {
@@ -85,12 +96,11 @@ export function createBroadcastHUD(root) {
     const h = radar.height;
     rctx.clearRect(0, 0, w, h);
 
-    // Translucent dark pitch surface
     rctx.fillStyle = 'rgba(8, 16, 12, 0.72)';
     rctx.fillRect(0, 0, w, h);
-    const px = 8, py = 8, pw = w - 16, ph = h - 16;
-    rctx.strokeStyle = 'rgba(235, 242, 238, 0.55)';
-    rctx.lineWidth = 1.2;
+    const px = 7, py = 7, pw = w - 14, ph = h - 14;
+    rctx.strokeStyle = 'rgba(235, 242, 238, 0.56)';
+    rctx.lineWidth = 1.1;
     rctx.strokeRect(px, py, pw, ph);
     rctx.beginPath();
     rctx.moveTo(w / 2, py);
@@ -99,40 +109,37 @@ export function createBroadcastHUD(root) {
     rctx.beginPath();
     rctx.arc(w / 2, h / 2, ph * 0.14, 0, Math.PI * 2);
     rctx.stroke();
-    // Penalty boxes
     const bw = pw * 0.157, bh = ph * 0.59;
     rctx.strokeRect(px, h / 2 - bh / 2, bw, bh);
     rctx.strokeRect(px + pw - bw, h / 2 - bh / 2, bw, bh);
 
-    // Subtle broadcast camera focus window
     if (camState && camState.mode === 'broadcast') {
       const fx = px + ((camState.look.x / 105) + 0.5) * pw;
-      rctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-      rctx.fillRect(Math.max(px, fx - pw * 0.24), py, Math.min(pw * 0.48, px + pw - Math.max(px, fx - pw * 0.24)), ph);
+      const sx = Math.max(px, fx - pw * 0.24);
+      rctx.fillStyle = 'rgba(255, 255, 255, 0.065)';
+      rctx.fillRect(sx, py, Math.min(pw * 0.48, px + pw - sx), ph);
     }
 
-    // Players
     for (const p of snapshot.players || []) {
       const mx = px + ((p.x / 105) + 0.5) * pw;
       const my = py + ((p.z / 68) + 0.5) * ph;
       rctx.beginPath();
-      rctx.arc(mx, my, p.isCarrier ? 4.2 : 3.1, 0, Math.PI * 2);
+      rctx.arc(mx, my, p.isCarrier ? 3.8 : 2.8, 0, Math.PI * 2);
       rctx.fillStyle = p.side === 0 ? '#ef4444' : '#f1f5f9';
       rctx.fill();
       if (p.isCarrier) {
         rctx.strokeStyle = '#ffe066';
-        rctx.lineWidth = 1.4;
+        rctx.lineWidth = 1.3;
         rctx.stroke();
       }
     }
 
-    // Ball dot
     const b = snapshot.ball;
     if (b) {
       const bx = px + ((b.x / 105) + 0.5) * pw;
       const by = py + ((b.z / 68) + 0.5) * ph;
       rctx.beginPath();
-      rctx.arc(bx, by, 3.0, 0, Math.PI * 2);
+      rctx.arc(bx, by, 2.8, 0, Math.PI * 2);
       rctx.fillStyle = '#ffe066';
       rctx.fill();
       rctx.strokeStyle = '#000';
@@ -146,7 +153,7 @@ export function createBroadcastHUD(root) {
     elScore.textContent = `${snapshot.score[0]} - ${snapshot.score[1]}`;
     elHome.textContent = snapshot.teamCodes?.[0] || 'HGC';
     elAway.textContent = snapshot.teamCodes?.[1] || 'JNL';
-    elMode.textContent = camState?.mode === 'goal_closeup' ? '自动慢镜特写' : (snapshot.label || '11v11 实机');
+    elMode.textContent = camState?.mode === 'goal_closeup' ? '景深慢镜特写' : (snapshot.label || '60fps 实时');
 
     const ap = snapshot.activePlayer;
     if (ap) {
@@ -165,10 +172,15 @@ export function createBroadcastHUD(root) {
     drawRadar(snapshot, camState);
   }
 
-  function bindControls({ onPlayPause, onSpeed, onDemo, onRestart, onToggleSfx }) {
+  function bindControls({ onFormation, onTactic, onPlayPause, onSpeed, onBoxAttack, onRestart, onToggleSfx }) {
+    const formSel = root.querySelector('#b3d-formation');
+    const tacSel = root.querySelector('#b3d-tactic');
     const playBtn = root.querySelector('#b3d-play');
     const sfxBtn = root.querySelector('#b3d-sfx');
     const speedBtns = [...root.querySelectorAll('button[data-speed]')];
+
+    formSel.addEventListener('change', () => onFormation(formSel.value));
+    tacSel.addEventListener('change', () => onTactic(tacSel.value));
     playBtn.addEventListener('click', () => {
       const paused = onPlayPause();
       playBtn.textContent = paused ? '▶ 继续' : '⏸ 暂停';
@@ -180,9 +192,7 @@ export function createBroadcastHUD(root) {
         onSpeed(Number(b.dataset.speed));
       });
     }
-    for (const b of root.querySelectorAll('button[data-demo]')) {
-      b.addEventListener('click', () => onDemo(b.dataset.demo));
-    }
+    root.querySelector('#b3d-attack').addEventListener('click', () => onBoxAttack());
     root.querySelector('#b3d-restart').addEventListener('click', () => {
       elGoal.hidden = true;
       goalTimer = 0;
