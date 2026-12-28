@@ -1,0 +1,407 @@
+import * as T from 'three';
+import {stadium,canvas,texture} from './field.js';
+import {player} from './players.js';
+import {createLive} from './live-motion.js';
+
+const $ = id=>document.getElementById(id), V=(...a)=>new T.Vector3(...a);
+const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
+const smooth=x=>(x=clamp(x),x*x*(3-2*x));
+const clock=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+const params=new URLSearchParams(location.search),test=params.has('test');
+const put=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text};
+const bits=document.querySelector('#play use');
+const map=$('map').getContext('2d'),badges=document.querySelectorAll('#focus .badge,#goal .badge');
+
+function mini(f){
+ const g=map, x=13,y=12,w=326,h=210;
+ g.clearRect(0,0,352,234);
+ g.fillStyle='rgba(3,20,26,.58)';
+ g.beginPath();g.roundRect(0,0,352,234,9);g.fill();
+ g.lineWidth=1.75;g.strokeStyle='#eefffcca';
+ g.strokeRect(x,y,w,h);
+ g.beginPath();g.moveTo(176,12);g.lineTo(176,222);g.stroke();
+ g.beginPath();g.arc(176,117,28,0,Math.PI*2);g.stroke();
+ for(const end of [0,1]){
+  const sx=x+w*end,side=end?-1:1;
+  g.strokeRect(sx,55,51*side,124);
+  g.strokeRect(sx,89,17*side,56);
+  g.strokeRect(sx,106,-6*side,22)
+ }
+ function dot(a,b,r,color){
+  g.fillStyle=color;g.beginPath();
+  g.arc(x+clamp(a/105)*w,y+clamp(b/68)*h,r,0,Math.PI*2);g.fill()
+ }
+ const t=f.p[f.focus];
+ if(t)dot(t.x,t.z,11.8,'#57ffc8');
+ for(const id in f.p){
+  const p=f.p[id];if(!p)continue;
+  dot(p.x,p.z,6.9,'#041321');
+  dot(p.x,p.z,5.3,id>100?'#ff495e':'#f9fbff')
+ }
+ dot(f.ball[0],f.ball[2],5.7,'#0b1326');dot(f.ball[0],f.ball[2],4.3,'#ffdf53')
+}
+
+// A symmetrical lens filter in recording time. Only a nearby stretch of ball
+// motion is sampled. Discontinuous restarts have independent camera histories.
+function follow(clip){
+ const cache=new Map(),hz=20,last=Math.ceil(clip.duration*hz);
+ function ball(i){
+  if(!cache.has(i)){
+   if(cache.size>350)cache.delete(cache.keys().next().value);
+   cache.set(i,clip.sample(Math.min(clip.duration,i/hz)).ball.slice())
+  }
+  return cache.get(i)
+ }
+ const jump=(a,b)=>(a[0]-b[0])**2+(a[2]-b[2])**2>2.7**2;
+ return (t,raw,cam,sun,replay)=>{
+  const center=Math.round(t*hz);
+  const span=replay?.47:.72,lead=replay?.062:.145;
+  let X=0,Y=0,Z=0,total=0;
+  for(const dir of [-1,1]){
+   let b=raw;
+   for(let i=center+(dir===1?1:0); i>=0&&i<=last; i+=dir){
+    const dt=i/hz-t-lead;
+    if(Math.abs(dt)>span)break;
+    const a=ball(i);if(jump(a,b))break;b=a;
+    const w=(1+Math.cos(dt*Math.PI/span))**2;
+    X+=w*a[0];Y+=w*a[1];Z+=w*a[2];total+=w
+   }
+  }
+  const x=total?X/total:raw[0],z=total?Z/total:raw[2];
+  const high=total?Y/total:raw[1];
+  const box=smooth((Math.abs(x-52.5)-23)/24);
+  const close=smooth((z-32)/32);
+  const knee=a=>a<=-4?0:a>=4?a:(a+4)**2/16;
+  const cx=6.5+knee(x-6.5)-knee(x-98.5);
+  const cz=z+(34-z)*box*.39*smooth(Math.min(z,68-z)/16);
+  const cy=.78+Math.min(2.45,Math.max(0,high-.35))*.42;
+  const ax=52.5+(cx-52.5)*(replay?.75:.52);
+  const ay=replay?11.8+close*6:23.8-2.15*box+close*5.8;
+  const az=replay?71.4:77.6;
+  cam.position.set(ax,ay,az);
+  cam.lookAt(cx,cy,cz);
+  const depth=Math.hypot(cx-ax,cy-ay,cz-az);
+  const reach=replay?17.2+2*close:25.2-4.5*box+3.4*close;
+  // Widen only when necessary (a long aerial ball or a near-side corner).
+  const flat=Math.hypot(cx-ax,cz-az);
+  function fit(x,y,z){
+   const u=x-ax,v=y-ay,w=z-az,k=(u*(cx-ax)+w*(cz-az))/flat;
+   const fwd=Math.max(1,(k*flat+v*(cy-ay))/depth);
+   return Math.max(Math.abs(w*(cx-ax)-u*(cz-az))/flat/1.55,Math.abs(v*flat-k*(cy-ay))/depth/.80)/fwd
+  }
+  let lens=Math.max(reach/depth*9/16,fit(...raw));
+  if(Math.abs(x-52.5)>20){
+   const end=x<52.5?0:105;
+   const visible=smooth((Math.abs(x-52.5)-20)/16)*smooth((Math.min(z,68-z)-3)/12);
+   lens+=visible*Math.max(0,fit(end,2.44,30.34)-lens,fit(end,.1,37.66)-lens,fit(end,2.44,37.66)-lens,fit(end,.1,30.34)-lens)
+  }
+  cam.fov=360/Math.PI*Math.atan(lens);
+  cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+  sun.target.position.set(cx,0,cz);sun.position.set(cx+30,41,cz+17)
+ }
+}
+
+function sceneView(clip){
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
+ const cam=new T.PerspectiveCamera(25,16/9,.065,245),scene=new T.Scene();
+ const fixed=params.has('fixed')||test;
+ renderer.domElement.id='pitch';$('picture').prepend(renderer.domElement);
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+ scene.background=new T.Color(0x9ec9ec);scene.fog=new T.FogExp2(0xc5d5df,.00445);
+ const sun=new T.DirectionalLight(0xffebce,2.16);
+ scene.add(sun,sun.target);sun.castShadow=true;
+ Object.assign(sun.shadow.camera,{left:-34,right:34,top:28,bottom:-28,near:1,far:122});
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;
+ scene.add(new T.HemisphereLight(0xe4f3ff,0x9baf8b,1.61));
+ const rim=new T.DirectionalLight(0xfff5de,1);rim.position.set(-8,6,-5);scene.add(rim);
+ const animate=stadium(scene),lens=follow(clip);
+function football(){
+ // Truncate the twelve corners of an icosahedron into true pentagonal panels.
+ const ico=new T.IcosahedronGeometry(1,0).attributes.position;
+ const vertices=[],facets=[],panels=[],hexagons=[];
+ for(let j=0;j<ico.count;j++){
+  const v=V().fromBufferAttribute(ico,j);let index=vertices.findIndex(q=>q.distanceToSquared(v)<.00001);
+  if(index<0){index=vertices.push(v)-1;panels.push(new Set())}
+  facets.push(index)
+ }
+ const corner=(a,b)=>vertices[a].clone().lerp(vertices[b],1/3).normalize();
+ for(let j=0;j<facets.length;j+=3){
+  const h=[];
+  for(let k=0;k<3;k++){
+   const a=facets[j+k],b=facets[j+(k+1)%3];
+   panels[a].add(b);panels[b].add(a);
+   h.push(corner(a,b),corner(b,a))
+  }
+  hexagons.push(h)
+ }
+ const pts=[],ns=[],cols=[];
+ function patch(edge,hub,base){
+   const rgb=new T.Color(base);
+   function vert(v){
+    const z=v.clone().normalize();ns.push(...z.toArray());
+    pts.push(...z.multiplyScalar(.112).toArray());cols.push(rgb.r,rgb.g,rgb.b)
+   }
+   function tri(a,b,c,depth){
+    if(depth===0){vert(a);vert(b);vert(c);return}
+    const m=a.clone().lerp(b,.5),n=b.clone().lerp(c,.5),o=c.clone().lerp(a,.5);
+    tri(a,m,o,depth-1);tri(m,b,n,depth-1);tri(o,n,c,depth-1);tri(m,n,o,depth-1)
+   }
+   for(let j=0;j<edge.length;j++){
+    let a=edge[j].clone().lerp(hub,.011),b=edge[(j+1)%edge.length].clone().lerp(hub,.011);
+    tri(hub,a,b,2)
+   }
+ }
+ panels.forEach((s,i)=>{
+  const n=vertices[i],east=V(0,1,0).cross(n).normalize(),north=n.clone().cross(east);
+  const angle=v=>Math.atan2(north.dot(v),east.dot(v));
+  const edge=Array.from(s,j=>corner(i,j)).sort((a,b)=>angle(a)-angle(b));
+  patch(edge,n,0x101929)
+ });
+ for(let h of hexagons)patch(h,h.reduce((a,b)=>a.add(b),V()).normalize(),0xfffef8);
+ const g=new T.BufferGeometry();
+ for(let [k,a] of [['position',pts],['normal',ns],['color',cols]])g.setAttribute(k,new T.Float32BufferAttribute(a,3));
+ const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.52}));
+ m.add(new T.Mesh(new T.SphereGeometry(.111,24,16),new T.MeshBasicMaterial({color:0x8e959d})));
+ m.castShadow=true;scene.add(m);return m
+}
+const ball=football();
+const c=canvas(64,64),g=c.getContext('2d'),grad=g.createRadialGradient(32,32,0,32,32,32);grad.addColorStop(0,'rgba(4,15,9,.69)');grad.addColorStop(.32,'rgba(4,16,10,.34)');grad.addColorStop(1,'rgba(4,15,9,0)');g.fillStyle=grad;g.fillRect(0,0,64,64);
+const shadow=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:texture(c),transparent:true,depthWrite:false}),clip.ids.length+1);
+shadow.frustumCulled=false;scene.add(shadow);
+const dummy=new T.Object3D();dummy.rotation.x=-Math.PI/2;
+function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);dummy.updateMatrix();shadow.setMatrixAt(i,dummy.matrix)}
+
+ const players=new Map(),frustum=new T.Frustum(),bound=new T.Sphere(V(),3.5),pv=new T.Matrix4();
+ const steps=[1920,1600,1280,960],start=fixed?0:innerWidth<850?2:0;
+ let level=start,avg=0,samples=0,fast=0;
+ const resize=()=>renderer.setSize(steps[level],steps[level]*9/16,false);
+ resize();
+ function budget(dt){
+  if(fixed||dt>250)return;
+  avg+=dt;
+  if(++samples<40)return;
+  const ms=avg/samples;avg=0;samples=0;fast=ms<19?fast+1:0;
+  const next=clamp(level+(ms>35?1:fast>=4?-1:0),start,steps.length-1);
+  if(next!==level){level=next;fast=0;resize()}
+ }
+ function draw(f,t,replay,goal){
+  lens(t,f.ball,cam,sun,replay);
+  frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  let count=0;
+  for(const id of clip.ids){
+   const p=f.p[id];let actor=players.get(id);
+   if(!p){if(actor)actor.root.visible=false;continue}
+   bound.center.set(p.x,1,p.z);
+   const visible=frustum.intersectsSphere(bound);
+   if(!visible){if(actor)actor.root.visible=false;continue}
+   if(!actor){actor=player(id,scene);players.set(id,actor)}
+   actor.root.visible=true;actor.pose(p,f.poseTime??t);
+   patch(count++,p.x,p.z,1.3)
+  }
+  const [bx,by,bz]=f.ball;
+  ball.position.set(bx,by,bz);
+  ball.rotation.set(bz/.112,0,-bx/.112,'XZY');
+  patch(count++,bx,bz,.49+.16*Math.min(2,by));
+  shadow.count=count;shadow.instanceMatrix.needsUpdate=true;
+  animate(t,goal?t-goal.finish-.102:-1,goal?.point);
+  renderer.render(scene,cam)
+ }
+ return {cam,scene,renderer,players,draw,budget}
+}
+
+// Replay seeks the identical recording at a lower angle. The live clock stays
+// parked at the hand-off and resumes from that precise instant.
+function mount(clip){
+ const rig=sceneView(clip), duration=clip.duration;
+ const shots=clip.markers.map(m=>({...m,finish:m.finish??m.time+.55})).sort((a,b)=>a.time-b.time);
+ const goals=shots.filter(m=>m.goal),viewport=$('stage');
+ let t=0,paused=test,speed=1,replay=null,last=performance.now(),hide,selected=null;
+ const target=$('target'),bar=$('seek');
+ const list=()=>$('kind').value==='shot'?shots:goals;
+ const locate=m=>Math.max(0,m.time-2.25);
+ function show(){
+  viewport.classList.add('show');clearTimeout(hide);
+  hide=setTimeout(()=>viewport.classList.remove('show'),2450)
+ }
+ function ticks(){
+  const group=list();
+  $('ticks').replaceChildren(...group.map(m=>{
+   const dot=document.createElement('i');
+   dot.style.left=(m.time/duration*100)+'%';
+   if($('kind').value==='goal')dot.className='scored';
+   return dot
+  }));
+  $('prev').disabled=$('next').disabled=!group.length
+ }
+ function jump(dir){
+  const group=list();if(!group.length)return;
+  const now=replay?.back??t;
+  const idx=group.indexOf(selected);
+  let m;
+  if(idx!==-1&&now>=locate(selected)-.01&&now<selected.finish+.9)
+   m=group[(idx+dir+group.length)%group.length];
+  else m=dir>0?group.find(q=>q.time>now+.15)??group[0]:
+    group.findLast(q=>q.time<now-.15)??group.at(-1);
+  seek(locate(m));selected=m;show()
+ }
+ function playback(next){
+  paused=next;
+  viewport.classList.toggle('paused',paused);
+  bits.setAttribute('href',paused?'#start':'#stop');
+  $('play').setAttribute('aria-label',paused?'播放':'暂停');
+  last=performance.now()
+ }
+ function pause(){playback(true)}
+ function play(){if(t>=duration)seek(0);playback(false)}
+ function toggle(){if(paused)play();else pause();show()}
+ function seek(sec){
+  t=clamp(Number(sec)||0,0,duration);replay=null;selected=null;
+  if(t>=duration)pause();
+  last=performance.now();return render()
+ }
+ function again(){
+  if(replay){
+   const {back,stay}=replay;seek(back);playback(stay)
+  }else if(t>.1){
+   replay={back:t,stay:paused};
+   t=Math.max(0,t-5.25);playback(false);render()
+  }
+  show()
+ }
+ function describe(g){
+  if(g.point)return;
+  const f=clip.sample(clamp(g.finish,0,duration)),before=clip.sample(Math.max(0,g.time-.05));
+  const after=clip.sample(Math.min(duration,g.finish+.12));
+  g.point=f.ball.slice();
+  g.point[0]=g.point[0]<52.5?0:105;
+  g.minute=Math.max(1,Math.ceil(f.seconds/60));
+  g.red=after.score[1]>before.score[1]||after.score[0]===before.score[0]&&g.actor>100;
+  g.result=after.score.join(' – ')
+ }
+ function hud(f,g){
+  const index=f.focus,q=f.p[index],red=index>100;
+  const end=t>=duration;
+  put('minute',clock(f.seconds));
+  put('result',f.score.join(' – '));
+  put('status',replay?'慢动作回放':end?'全场结束':f.seconds>=2700?'下半场':'上半场');
+  $('lamp').style.background=replay||end?'var(--mint)':'#ff445c';
+  $('detail').hidden=!replay&&!end;
+  if(replay||end)put('detail',replay?'REPLAY   /   0.5×':'全场结束');
+  $('goal').hidden=!g;
+  $('map').hidden=!!g;
+  $('focus').hidden=!!g||!q;
+  target.hidden=true;
+  if(g){
+   put('goalScore',g.result);put('team',(g.red?'海港城':'海湾联')+'   ·   '+g.minute+'′');
+   put('scorer',(g.actor>100)===g.red?g.actor%100+'  '+clip.names[g.actor]:'乌龙球');
+   badges[1].classList.toggle('red',g.red)
+  }else{
+   mini(f);
+   if(q){
+    put('number',String(index%100).padStart(2,'0'));
+    put('name',clip.names[index]??'');
+    put('event',f.label||'');
+    $('focus').classList.toggle('red',red);badges[0].classList.toggle('red',red);
+    const pos=V(q.x,2.13,q.z).project(rig.cam);
+    if(Math.abs(pos.x)<.98&&Math.abs(pos.y)<.95&&pos.z<1){
+     target.style.left=(1+pos.x)*50+'%';target.style.top=(1-pos.y)*50+'%';target.hidden=false
+    }
+   }
+  }
+  bar.value=t;$('progress').style.setProperty('--at',t/duration*100+'%');
+  put('elapsed',clock(t));
+  $('again').disabled=!replay&&t<=.1;
+  const action=$('again').lastElementChild,word=replay?'返回':'慢放';
+  if(action.textContent!==word)action.textContent=word
+ }
+ function render(){
+  const g=goals.find(q=>t>=q.finish&&t<q.finish+2.65);
+  if(g)describe(g);
+  const f=clip.sample(t);
+  rig.draw(f,t,!!replay,g);hud(f,g);return f
+ }
+ function tick(now){
+  const dt=Math.max(0,now-last);last=now;
+  if(!paused&&!document.hidden){
+   rig.budget(dt);
+   const old=t;
+   t=Math.min(duration,t+Math.min(dt,105)*.001*(replay?.5:speed));
+   if(replay){
+    if(t>=replay.back){
+     t=replay.back;playback(replay.stay);replay=null
+    }
+   }else if(speed<=1&&!params.has('noreplay')){
+    const g=goals.find(q=>q.finish+.84>old&&q.finish+.84<=t);
+    if(g){
+     replay={back:t,stay:false};
+     t=Math.max(0,g.time-1.72)
+    }
+   }
+   if(t>=duration)pause();
+   render()
+  }
+  requestAnimationFrame(tick)
+ }
+ async function full(){
+  try{
+   if(document.fullscreenElement){await document.exitFullscreen();return}
+   if(viewport.requestFullscreen)await viewport.requestFullscreen();
+   else if(viewport.webkitRequestFullscreen)viewport.webkitRequestFullscreen();
+   else return;
+   try{await screen.orientation?.lock('landscape')}catch{}
+  }catch{}
+ }
+ if(!viewport.requestFullscreen&&!viewport.webkitRequestFullscreen)$('full').hidden=true;
+ $('play').onclick=toggle;$('full').onclick=full;$('again').onclick=again;
+ $('prev').onclick=()=>jump(-1);$('next').onclick=()=>jump(1);
+ $('kind').onchange=()=>{ticks();selected=null;show()};
+ $('speed').onchange=e=>{speed=+e.target.value;show()};
+ $('tools').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.blur()});
+ document.addEventListener('visibilitychange',()=>{last=performance.now()});
+ viewport.addEventListener('pointermove',show);
+ viewport.addEventListener('pointerdown',show,true);
+ $('pitch').addEventListener('click',e=>{if(e.pointerType!=='touch')toggle();else show()});
+ document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input,button,a'))return;
+  const fn={' ':toggle,'[':()=>jump(-1),']':()=>jump(1),'r':again,'f':full,
+    ArrowLeft:()=>seek(t-5),ArrowRight:()=>seek(t+5),
+    ',':()=>{pause();seek(t-1/60)},'.':()=>{pause();seek(t+1/60)}}[e.key];
+  if(fn){e.preventDefault();fn();show()}
+ });
+ let dragging=false,restore=false;
+ bar.onpointerdown=()=>{dragging=true;restore=!paused;pause()};
+ bar.oninput=()=>{seek(+bar.value);show()};
+ const release=()=>{
+  if(!dragging)return;
+  dragging=false;if(restore&&t<duration)play();bar.blur()
+ };
+ window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release);
+ bar.max=duration;put('total','/ '+clock(duration));
+ $('kind').options[1].disabled=!goals.length;
+ ticks();playback(paused);
+ const event=params.has('event')?clip.events?.find(q=>q.index===Number(params.get('event'))):null;
+ const goal=goals[Number(params.get('goal'))-1];
+ const offset=params.has('t')?+params.get('t'):event?event.start:goal?locate(goal):0;
+ seek(offset);
+ if(goal&&!event&&!params.has('t'))selected=goal;
+ $('loading').hidden=true;
+ window.liveTest={clip,seek,play,pause,render,camera:rig.cam,scene:rig.scene,renderer:rig.renderer,
+  players:rig.players,jump,again,get time(){return t},get paused(){return paused},get replay(){return !!replay}};
+ if(!test)show();
+ last=performance.now();requestAnimationFrame(tick)
+}
+
+async function start(){
+ const response=await fetch('./match.json');
+ if(!response.ok)throw Error('比赛记录 '+response.status);
+ const clip=createLive(await response.json());
+ if(!Number.isFinite(clip.duration)||clip.duration<=0)throw Error('比赛记录无效');
+ const names=Object.values(clip.names).join('')+'海湾联海港城上半场下半场全场结束进球慢动作回放';
+ document.fonts.load('700 24px Match',names).catch(()=>{});
+ mount(clip)
+}
+start().catch(error=>{
+ console.error(error);
+ put('message','加载失败，请刷新页面或使用支持 WebGL 2 的浏览器。');
+ $('loading').querySelector('a').hidden=false
+});
