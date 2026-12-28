@@ -402,8 +402,8 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
     const e=f.offside;
     if(!reactions.has(e.time))reactions.set(e.time,reactionLens(clip,e));
     const [dx,dz]=reactions.get(e.time);
-    cam.position.set(p.x+dx,2.08,p.z+dz);
-    cam.lookAt(p.x,.939,p.z);cam.fov=21.8;
+    cam.position.set(p.x+dx,1.925,p.z+dz);
+    cam.lookAt(p.x,.80,p.z);cam.fov=28.5;
     cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
    }
   }

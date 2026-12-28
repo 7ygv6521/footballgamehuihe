@@ -391,3 +391,16 @@
 
  - 26c · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/145d7b470bf83b8d6354bf27ff35ad4b63a89dfb) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/35bbd2886bb0ead1d8b663dfe0331cad50ef220c/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52342432254)
  - 27 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/609702014085eab28f2eb7ac77c3c62c4aeef23d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/3e4b87b1c679bdafca78d351585b69f2942cef53/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52342935896)
+
+## 第 28 轮
+
+球单独经过小地图时仍会被压暗。中柱信息容易把封堵的后卫认作射手。角球首帧时间精度不同，直接跳转时抖动。
+
+球接近地图时独立控制透明度，与镜头位置同步。中柱识别上一次真实接触，角球时间比较统一微小容差。
+
+5262 第 91.56、291.43、403.12 秒地图均让出比赛区域。5281 第 50.14 秒显示封堵后中柱，320.78 秒角球首帧稳定。5293 第 476.6 秒为死球切镜，两段各自稳定。
+
+复看后发现 5291 第 348.97 秒进度条横穿越位特写中的足球。5283 第 211.57 秒后排多人并脚垂臂。远端无球门将偶尔出现在左上比分条背后。
+
+ - 27 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/609702014085eab28f2eb7ac77c3c62c4aeef23d) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/3e4b87b1c679bdafca78d351585b69f2942cef53/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52342935896)
+ - 28 · [代码](https://github.com/7ygv6521/footballgamehuihe/tree/ee0d22ac5bb9ac8a28edf784f226fc1fde69f9f2) · [渲染记录](https://github.com/7ygv6521/footballgamehuihe/tree/df0638e1bf169cbe3454256026f57d5aacc351e6/qa) · [运行](https://github.com/7ygv6521/footballgamehuihe/actions/runs/52343518583)

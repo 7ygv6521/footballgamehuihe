@@ -175,6 +175,21 @@ export function createTape(rec){
   starts.set(e,{px,pz,face,dx,dz,len,bend,point,span})
  }
  // Only animate a wall where the recorded restart actually put defenders in one.
+ const calls=new Map();
+ // Choose one nearby defender from the whistle frame. Keep that player for
+ // the whole cut even when another defender moves closer to the ball.
+ for(const e of events){
+  if(e.type!=='offside')continue;
+  const a=(e.frame*P+ids.indexOf(e.id))*S;
+  let best=9;
+  ids.forEach((id,k)=>{
+   if((id>100)===(e.id>100))return;
+   const j=(e.frame*P+k)*S;
+   if(M[j]===65535||M[j+5]&32768)return;
+   const d=Math.hypot(M[a]-M[j],M[a+1]-M[j+1])/500;
+   if(d<best){best=d;calls.set(e,id)}
+  })
+ }
  const walls=new Map();
  for(const e of starts.keys()){
   if(e.restart!=='free'||e.type!=='shot')continue;
@@ -288,6 +303,14 @@ export function createTape(rec){
     const age=t-offside.time;
     p.protest=ease((age-.04)/.24)*(1-ease((age-.62)/.55));
     p.look+=p.protest*(.81*(p.z>34?1:-1)-p.look)
+   }
+   if(offside&&calls.get(offside)===id){
+    const age=t-offside.time;
+    p.flag=ease((age-.05)/.33)*(1-ease((age-.55)/.32));
+    const base=(offside.frame*P+k)*S;
+    const from=turn(offside.x+2-M[base]/500,offside.z+2-M[base+1]/500,M[base+2]/10000-Math.PI);
+    p.signalSide=from.x>0?-1:1;
+    p.look+=(.72*(p.z>34?1:-1)-p.look)*p.flag
    }
    if(wh&&wh.cut===cut){
     const age=t-wh.time;

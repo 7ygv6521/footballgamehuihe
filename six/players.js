@@ -330,6 +330,20 @@ export function player(id,scene,inGoal){
   jaw.scale.y=.28+.14*run+.99*shout;jaw.position.y=.047-.005*shout;
   jaw.scale.x=1+.09*cheer;
   head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
+  // At rest keep both boots planted, with a distinct lead leg. Rest the
+  // weight on the rear hip. Fade out before reaching or taking a stride.
+  const calm=keeper?0:(1-smooth(speed/.94))*(1-max(cheer,guard,brace,gather,p.stumble||0,p.wall||0,p.throwing||0,p.slide||0,p.contact?.weight||0,smooth((.44-abs(dt))/.27)));
+  const rear=id%3===1||id%5===2?-1:1;
+  const exhale=sin(t*(2.22+.055*(id%7))+id*2.38);
+  if(calm>0){
+   body.position.x+=calm*rear*(.035+.013*exhale);
+   body.position.y-=calm*(.012+.004*exhale);
+   chest.rotation.z-=.045*calm*rear;
+   chest.rotation.y+=calm*(.105*rear+.049*exhale);
+   chest.rotation.x+=calm*(.026+.018*exhale+.028*(id%3));
+   head.rotation.y+=calm*(.104*sin(t*2.2+id*2.827)-.044*rear);
+   head.rotation.x+=calm*(.065+.039*exhale)
+  }
   // Players at the other end of a goal still react after stopping.
   const disappointment=p.concede||0, appeal=id%4===2?(p.ask||0):0;
   if(disappointment){
@@ -439,6 +453,10 @@ export function player(id,scene,inGoal){
     const sideways=abs(p.shuffle);
     ax+=side*.058*sideways*move+clamp(f*.35*p.shuffle,-.12,.12)*move;
     az*=1-.86*sideways;ay=mix(ay,.095+move*lift*.39,sideways);toe*=1-.67*sideways
+   }
+   if(calm>0){
+    az=mix(az,-side*rear*(.078+.024*(id%4)),calm);
+    ax+=calm*side*(.018+.012*(id%3))
    }
    const plant=side<0?p.leftPlant:p.rightPlant;
    let turn=0;
@@ -597,6 +615,17 @@ export function player(id,scene,inGoal){
    upper.rotation.z+=side*(.8*(p.stumble||0)+.89*protest);
    upper.rotation.x-=.33*protest;fore.rotation.x-=.74*protest;
    if(appeal){upper.rotation.z+=side*appeal*(signal?.87:.38);fore.rotation.x-=.65*appeal}
+   if(calm>0){
+    upper.rotation.x+=calm*(side*rear*.19-.072*exhale);
+    upper.rotation.z+=side*calm*(.06+.029*(id%4));
+    fore.rotation.x-=calm*(.12+.118*(id%3))*(side===rear?1:.48)
+   }
+   if(p.flag&&side===p.signalSide){
+    upper.rotation.z=mix(upper.rotation.z,side*2.79,p.flag);
+    upper.rotation.x=mix(upper.rotation.x,-.19,p.flag);
+    fore.rotation.x=mix(fore.rotation.x,-.12,p.flag);
+    fore.rotation.z=side*.18*p.flag
+   }
    if(p.wall){
     const fold=p.wall*(1-.41*recoil);
     upper.rotation.x=mix(upper.rotation.x,-.36,fold);
