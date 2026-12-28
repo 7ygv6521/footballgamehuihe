@@ -2,7 +2,7 @@ import {createSound} from './sound.js';
 import * as T from 'three';
 import {stadium,canvas,texture} from './field.js';
 import {player} from './players.js';
-import {compile,clamp,mix,smooth} from './timeline.js';
+import {prepare,clamp,mix,smooth} from './timeline.js';
 import {reel} from './playlist.js';
 import {overlay,controls} from './tv.js';
 const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a);
@@ -76,15 +76,62 @@ shadow.frustumCulled=false;scene.add(shadow);
 const dummy=new T.Object3D();dummy.rotation.x=-Math.PI/2;
 function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);dummy.updateMatrix();shadow.setMatrixAt(i,dummy.matrix)}
 // The broadcast head follows a symmetric time filter, independent of frame rate and scrubbing.
-const track=[],spins=[],roster=new Map();
+const roster=new Map();
+let track,spins,pending;
+function* build(index){
+ const clip=yield* prepare(reel[index]);
+ const track=[],spins=[];
+ const rotation=new T.Quaternion();
+ for(let i=0;i<=Math.ceil(clip.stop*60)+3;i++){
+  if((i&31)===0)yield;
+  const b=clip.sample(i/60).ball,last=track.at(-1);
+  if(i===Math.round(clip.restartTime*60))rotation.identity();
+  else if(last){
+   const dx=b[0]-last[0],dz=b[2]-last[1],s=Math.hypot(dx,dz);
+   if(s>.00001)rotation.premultiply(new T.Quaternion().setFromAxisAngle(V(dz,0,-dx).normalize(),Math.min(.64,s/.112)*(b[1]>.31?.63:1)))
+  }
+  spins.push(rotation.clone());track.push([b[0],b[2]])
+ }
+
+ return {clip,track,spins}
+}
+function take(job){
+ if(!job.ready){
+  let step;do step=job.source.next();while(!step.done);
+  job.ready=step.value
+ }
+ return job.ready
+}
+function warm(index){
+ const job=pending={index,source:build(index)};
+ // Keep just the next run, and invalidate outstanding callbacks on a manual skip.
+ const queue=()=>globalThis.requestIdleCallback?requestIdleCallback(work,{timeout:90}):setTimeout(work,17);
+ function work(idle){
+  if(job!==pending||job.ready)return;
+  const deadline=performance.now()+2.8;
+  do{
+   const q=job.source.next();
+   if(q.done){
+    job.ready=q.value;
+    if(query.has('probe'))$('stage').dataset.ready=index;
+    return
+   }
+  }while(performance.now()<deadline&&(!idle||idle.timeRemaining()>.8));
+  queue()
+ }
+ queue()
+}
 const audio=createSound();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.suspend()});
 const state={audio,at:0,paused:test,speed:1,index:0,cycle:!query.has('loop')};
 let ui,players;
 function select(index){
  audio.suspend();
- const r=reel[index];
- const clip=state.clip=compile(r);
+ if(query.has('probe'))$('stage').dataset.cache=pending?.index===index&&pending.ready?'hit':'cold';
+ const data=take(pending?.index===index?pending:{source:build(index)});
+ pending=null;
+ const clip=state.clip=data.clip;track=data.track;spins=data.spins;
+ if(!test&&reel.length>1)warm((index+1)%reel.length);
  const shooter=clip.sample(clip.shotTime).p[clip.hero];
  clip.offset=(105-shooter.x>10&&Math.abs(shooter.z-clip.goalPoint[2])<1)?-5:5;
  // Each clip has one immutable light rig, including during reverse and slow motion.
@@ -103,17 +150,6 @@ function select(index){
   if(!roster.has(n))roster.set(n,player(n,scene));
   const unit=roster.get(n);unit.root.visible=true;return unit
  });
- track.length=0;spins.length=0;
- const rotation=new T.Quaternion();
- for(let i=0;i<=Math.ceil(clip.stop*60)+3;i++){
-  const b=clip.sample(i/60).ball,last=track.at(-1);
-  if(i===Math.round(clip.restartTime*60))rotation.identity();
-  else if(last){
-   const dx=b[0]-last[0],dz=b[2]-last[1],s=Math.hypot(dx,dz);
-   if(s>.00001)rotation.premultiply(new T.Quaternion().setFromAxisAngle(V(dz,0,-dx).normalize(),Math.min(.64,s/.112)*(b[1]>.31?.63:1)))
-  }
-  spins.push(rotation.clone());track.push([b[0],b[2]])
- }
  const url=new URL(location.href);url.searchParams.set('clip',index+1);
  history.replaceState(null,'',url);state.refresh?.();
 }
@@ -194,10 +230,24 @@ const lens=new T.ShaderMaterial({uniforms:{rgb:{value:rt.texture},dep:{value:rt.
 quad.add(new T.Mesh(new T.PlaneGeometry(2,2),lens));
 if(test)scene.traverse(o=>{const arr=o.geometry?.attributes.position?.array;if(arr?.some(v=>!Number.isFinite(v)))console.error('invalid',o.type,o.geometry.type,arr.length,arr.findIndex(v=>!Number.isFinite(v)))});
 
+const frustum=new T.Frustum(),bound=new T.Sphere(V(),3.6),pv=new T.Matrix4();
 function render(){
  const f=state.clip.moment(state.at),t=f.t;const {goalTime,goalPoint,goal,restartTime}=state.clip;
  const lensDistance=frame(f);
- players.forEach(({pose,id},i)=>{let p=f.p[id];pose(p,t);patch(i,p.x,p.z,1.3)});
+ frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ const light=f.clip.sun;
+ players.forEach(({pose,id,root},i)=>{
+  const p=f.p[id];
+  // Retain invisible shadow casters near the edge, including low evening light.
+  bound.center.set(p.x,1,p.z);
+  root.visible=frustum.intersectsSphere(bound);
+  if(!root.visible){
+   bound.center.set(p.x-2.25*light.x/light.y,0,p.z-2.25*light.z/light.y);
+   root.visible=frustum.intersectsSphere(bound)
+  }
+  if(root.visible)pose(p,t);
+  patch(i,p.x,p.z,1.3)
+ });
  ball.position.set(...f.ball);
  const sub=t*60,j=Math.floor(sub);ball.quaternion.slerpQuaternions(spins[j],spins[j+1],sub-j);
  patch(22,f.ball[0],f.ball[2],.49+.16*Math.min(2,f.ball[1]));shadow.instanceMatrix.needsUpdate=true;
