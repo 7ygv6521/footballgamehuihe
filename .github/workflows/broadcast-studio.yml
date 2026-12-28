@@ -33,9 +33,9 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f qa
+          git add --sparse -f qa
           git commit -m 'Review rendered frames'
           git push origin HEAD:refs/heads/review/arena-$GITHUB_SHA
           echo QA $(git rev-parse HEAD)
 
-# revision 1
+# revision 2
