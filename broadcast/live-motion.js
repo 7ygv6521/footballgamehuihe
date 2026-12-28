@@ -510,17 +510,28 @@ function bindHeadings(rows){
  }
  for(const list of groups){
   list.sort((a,b)=>a.time-b.time);
-  let next=null;
-  for(let j=list.length-1;j>=0;j--){
-   const q=list[j];
-   if(q.fixed)next=q;
-   if(!next)continue;
-   const m=max(0,next.time-q.time)*8.75;
-   q.yaw=next.yaw+clamp(wrap(q.yaw-next.yaw),-m,m)
+  // Solve each interval between mandatory bearings in one unwrapped
+  // angular coordinate. The player must not take a long route across
+  // the +/-pi cut just because an intermediate idle glance faces away.
+  const fixed=list.map((p,k)=>p.fixed?k:-1).filter(k=>k>=0);
+  const start=fixed[0]??0;
+  for(let j=start-1;j>=0;j--){
+   const a=list[j+1],q=list[j],maxTurn=max(0,a.time-q.time)*8.75;
+   q.yaw=a.yaw+clamp(wrap(q.yaw-a.yaw),-maxTurn,maxTurn)
   }
-  for(let j=1;j<list.length;j++){
-   const p=list[j-1],q=list[j],m=max(0,q.time-p.time)*8.75;
-   q.yaw=p.yaw+clamp(wrap(q.yaw-p.yaw),-m,m)
+  let left=start;
+  for(const right of [...fixed.slice(1),list.length]){
+   const a=list[left],b=list[right],finish=b?a.yaw+wrap(b.yaw-a.yaw):0;
+   for(let j=left+1;j<=min(right,list.length-1);j++){
+    const p=list[j-1],q=list[j],m=max(0,q.time-p.time)*8.75;
+    const candidate=p.yaw+wrap(q.yaw-p.yaw);
+    if(!b){q.yaw=clamp(candidate,p.yaw-m,p.yaw+m);continue}
+    const remain=max(0,b.time-q.time)*8.75;
+    const frac=clamp((q.time-a.time)/max(.000001,b.time-a.time));
+    const desired=mix(mix(a.yaw,finish,frac),candidate,smooth((b.time-a.time-.45)/.55));
+    q.yaw=clamp(desired,max(p.yaw-m,finish-remain),min(p.yaw+m,finish+remain))
+   }
+   left=right
   }
  }
 }
