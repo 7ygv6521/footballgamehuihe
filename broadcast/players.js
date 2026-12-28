@@ -129,7 +129,7 @@ export function player(id,scene){
  const geom=new T.BufferGeometry();
  for(let [key,x] of Object.entries(attr))geom.setAttribute(key,new (key==='skinIndex'?T.Uint16BufferAttribute:T.Float32BufferAttribute)(x,key==='uv'?2:key.startsWith('skin')?4:3));
  geom.setIndex(indices);
- const mesh=new T.SkinnedMesh(geom,new T.MeshStandardMaterial({map:atlas,vertexColors:true,roughness:.83,side:T.DoubleSide}));
+ const mesh=new T.SkinnedMesh(geom,new T.MeshStandardMaterial({map:atlas,alphaTest:.48,vertexColors:true,roughness:.83,side:T.DoubleSide}));
  mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
  root.add(mesh);scene.add(root);
  // Geometry is already expressed in local joint coordinates.
@@ -145,7 +145,7 @@ export function player(id,scene){
   const hip=.913-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
   root.position.set(x,0,z);root.rotation.y=yaw;
   body.position.set(-.024*swing*move,mix(hip,.19,dive)+.21*sin(PI*dive),0);
-  body.rotation.set(.025+run*.09,-.125*stride*move+.15*(follow-back),dive*1.52-.028*move*swing);
+  body.rotation.set(.025+run*.09,-.125*stride*move+.15*(follow-back),-dive*1.52-.028*move*swing);
   chest.rotation.set(.036+.16*run+.21*set+back*.16-.27*follow-.2*cheer,.29*stride*move+.48*(back-follow),-.03*swing*move-.105*follow);
   head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.145*follow,p.look*.68-chest.rotation.y*.7,-.5*chest.rotation.z);
   for(const {side,thigh,shin,foot} of legs){
@@ -186,7 +186,7 @@ export function player(id,scene){
    let x=side*.78*move*stride+.22*run+.12-.34*set-side*.28*back;
    let spread=.15+run*.15+.43*set+.55*(follow+back);
    spread=mix(spread,2.44+.25*side+.16*sin(t*7),up);
-   spread=mix(spread,side<0?2.98:2.65,dive);
+   spread=mix(spread,side>0?2.98:2.65,dive);
    upper.rotation.set(mix(x,-.17,max(up,dive)),0,side*spread,'ZXY');
    fore.rotation.x=mix(-.35-.89*run-.39*set,-.15,max(up,dive));
    hand.rotation.x=-.09+.23*dive
