@@ -410,7 +410,7 @@ function patch(i,x,z,s){dummy.position.set(x,.015,z);dummy.scale.set(s,s*.75,1);
   marker.visible=!!owner&&!!f.held&&!goal&&!replay&&!params.has('clean')&&Math.hypot(owner.x-bx,owner.z-bz)<2.4;
   feet.visible=false;
   const culprit=f.p[f.focus];
-  caution.visible=!!(culprit&&f.card&&!goal&&!replay&&!params.has('clean'));
+  caution.visible=!!(culprit&&f.showCard&&!goal&&!replay&&!params.has('clean'));
   if(caution.visible){
    caution.position.set(culprit.x,2.61,culprit.z);
    caution.quaternion.copy(cam.quaternion);caution.rotateZ(-.12);
@@ -571,8 +571,8 @@ function mount(clip){
    if(q){
     put('number',String(index%100).padStart(2,'0'));
     put('name',clip.names[index]??'');
-    $('event').dataset.card=subject?'':f.card||'';
-    put('event',subject?'进球回放':f.label||'');$('energy').style.transform='scaleX('+q.energy+')';
+    $('event').dataset.card=subject||!f.showCard?'':f.card||'';
+    put('event',subject?'进球回放':f.card&&!f.showCard?'犯规':f.label||'');$('energy').style.transform='scaleX('+q.energy+')';
     $('focus').classList.toggle('red',red);badges[0].classList.toggle('red',red);
 
    }

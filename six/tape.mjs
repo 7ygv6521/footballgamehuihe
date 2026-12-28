@@ -233,6 +233,16 @@ export function createTape(rec){
     if(wh.victim===id){
      const other=ids.indexOf(wh.id),idx=(wh.frame*P+other)*S,base=(wh.frame*P+k)*S;
      p.impactSide=Math.sign(turn(M[idx]-M[base],M[idx+1]-M[base+1],M[base+2]/10000-Math.PI).x)||1;
+     // Stay on the original hip axis until the first recovery step is down.
+     const facing=M[base+2]/10000-Math.PI;
+     const end=Math.min(count-1,wh.frame+39);
+     if(I[end*5]===cut){
+      const final=M[(end*P+k)*S+2]/10000-Math.PI;
+      const follow=ease((age-.23)/.49);
+      const goal=facing+wrap(final-facing)*follow;
+      p.yaw+=wrap(goal-p.yaw)*(1-ease((age-.78)/.19));
+      p.look*=.20+.8*follow
+     }
      p.stumble=ease(age/.13)*(1-ease((age-.22)/.55));
      // Lift the trailing boot over the defender and catch the weight on the other leg.
      p.hurdle=(listOfSlides.has(wh.frame)?1:.38)*ease(age/.118)*(1-ease((age-.14)/.216));
@@ -420,7 +430,7 @@ export function createTape(rec){
   }
   if(!ps[focus])focus=Object.keys(ps).map(Number)[0];
   const held=own&&(i<5||I[a-25]!==cut||[1,2,3,4,5].every(back=>I[a+1-5*back]===own));
-  return {time:t,poseTime:t,p:ps,ball,focus,own,held,card,offside,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
+  return {time:t,poseTime:t,p:ps,ball,focus,own,held,card,showCard:card&&t>=last.time+.235,offside,label,half:I[a+4],cut,score:[I[a+2],I[a+3]],seconds:B[i*4+3]+h*(B[j*4+3]-B[i*4+3])}
  }
  return {ids,seed,names,duration,events,ballAt,cutBetween,sample,markers,goals,cuts,half,stats:rec.stats,score:rec.score}
 }
