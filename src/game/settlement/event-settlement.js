@@ -251,13 +251,16 @@ function finishEvent(){
  if(e.trace.possessionEpoch?.changed){runtime.v422ClearOldIntent();e.v419Continuation=null;e.chainShot=false;}
  // Never replace a combination skill or convert preparation into a free action.
  const receiver=e.result?.receiver;
- const ready=e.v419Read&&receiver&&e.result.outcome==='complete'&&!e.trace.possessionEpoch?.changed&&
-     !e.v500PlannedSelection&&!e.rules?.verdict&&receiver===e.motion?.owner&&receiver.side===e.actor.side;
+ // Commit only against the settled owner. Landing pickups and ordinary
+ // passes use different intermediate owners. An intermediate prediction
+ // must neither cancel a good read nor grant a touch.
+ const ready=e.v419Read&&receiver&&!e.rules?.verdict&&receiver.side===e.actor.side;
  const expected=ready?receiver:e.actor;
- runtime.state.v419NextIntent=ready?{actor:receiver,selection:e.v419Read}:e.v419Continuation?{actor:e.actor,selection:e.v419Continuation}:null;
+ runtime.state.v419NextIntent=e.v419Continuation?{actor:e.actor,selection:e.v419Continuation}:null;
  settleRulesOrLiveEvent();
  runtime.state.pendingShot=null;
  if(runtime.state.event||runtime.state.carrier!==expected||runtime.v415Rules().pending||['end','halftime'].includes(runtime.state.phase))runtime.state.v419NextIntent=null;
+ else if(ready)runtime.state.v419NextIntent={actor:receiver,selection:e.v419Read};
  if(e.trace.routine){const expected=e.trace.routine.expectedSettlement,actual=runtime.state.actionHistory.find(r=>r.eventId===e.trace.v47EventId);const mismatches=[];if(expected&&actual){if(actual.action!==expected.action||actual.result.outcome!==expected.outcome)mismatches.push('outcome');for(const q of expected.positions){const p=runtime.teams.flat().find(p=>p.side+'-'+p.num===q.id);if(!p||Math.hypot(p.tx-q.x,p.ty-q.y)>.01)mismatches.push('position:'+q.id);}if(runtime.state.score.some((v,i)=>v!==expected.score[i]))mismatches.push('score');}e.trace.routine.playbackVerified=!mismatches.length;if(actual)actual.routine={...e.trace.routine,expectedSettlement:undefined};if(mismatches.length)runtime.state.routineRuntimeStats?.playbackMismatches.push({eventId:actual?.eventId,mismatches});}
  if(!runtime.state.wholeFlowRehearsal)delete runtime.state.routineRandomState;
  const completed=runtime.state.actionHistory.find(r=>r.eventId===e.trace.v47EventId);if(completed)completed.phaseStateAfter={phase:runtime.state.phase,round:runtime.state.round,slot:runtime.state.actionsInRound,carrier:runtime.state.carrier?runtime.nameOf(runtime.state.carrier):null,nextActionStarted:!!runtime.state.event};
