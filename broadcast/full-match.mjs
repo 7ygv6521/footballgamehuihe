@@ -127,7 +127,16 @@ const game = createGame({
   a.restart=info.restart?.kind||e.v434Preparation?.kind;
   a.lastOutcome=e.result?.outcome;
   a.lastTouch=e.rules?.lastTouch?.num!=null?key(e.rules.lastTouch):0;
-  game.finishEvent();
+  // The half-time reset can release a player after the tackle is settled.
+  // Observe the actual owner written by the settlement, including null.
+  const settled=[];
+  if(a.reboundTest){
+   const prop=Object.getOwnPropertyDescriptor(state,'carrier');
+   let holder=state.carrier;
+   Object.defineProperty(state,'carrier',{configurable:true,enumerable:prop.enumerable,
+     get:()=>holder,set(p){holder=p;settled.push(key(p))}});
+   try{game.finishEvent()}finally{Object.defineProperty(state,'carrier',{...prop,value:holder})}
+  }else game.finishEvent();
   if(a.look)a.heldRead=state.v419NextIntent?.selection?.readBy||0;
   if(continuousPitch){
    const attempts=e.trace?.tackleAllowance?.attempts||[];
@@ -148,7 +157,8 @@ const game = createGame({
   if(continuousPitch&&e.continuousShape&&e.v510PaidRunCount)throw Error('Free positioning charged an action');
   if(continuousPitch&&e.sharedExits?.size)throw Error('Legacy grid exit in open play');
   if(continuousPitch&&a.reboundTest&&!e.rules?.verdict){
-   if(a.reboundTest.owner!==key(state.carrier))throw Error('Rebound has a different owner after settlement '+seed+' '+i);
+   const interval=state.phase==='halftime'||state.phase==='end';
+   if(!settled.length||settled[0]!==a.reboundTest.owner||(!interval||state.carrier)&&a.reboundTest.owner!==key(state.carrier))throw Error('Rebound has a different owner after settlement '+seed+' '+i+' '+JSON.stringify([a.reboundTest.owner,settled,key(state.carrier),state.phase]));
   }
   if(continuousPitch&&a.outcome==='loose'&&state.carrier&&!e.rules?.verdict)
     throw Error('Unclaimed ball became controlled after settlement '+seed+' '+i);
