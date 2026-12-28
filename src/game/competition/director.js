@@ -4,6 +4,8 @@ import {setup,stay} from './people.js';
 import {remember} from './honours.js';
 import {onPlayerSigned} from './life-game.js';
 import {ensureJianghuWorld,evolveJianghuCareers,transitionRetiringPlayer,pruneJianghuFigures} from './legends.js';
+import {pushBuzz} from './jianghu.js';
+import {pruneShortlist} from './progression.js';
 const YOUTH_GROUPS=[0,1,2,2,3];
 export function populateYouth(s){
  const w=s.world;
@@ -46,9 +48,13 @@ export function beginCareer(s,previous){
    const out=a.leaveAtEnd===true||retiring(s,p)||a.until<s.season&&rng()>stay(s,p,c).chance;
    if(out){missing.push({out:p.id,keeper:isKeeper(p),num:shirtOf(s,c,p.id)});continue}
    if(a.until<s.season){a.until=s.season+1;a.wageK=fairWage(s,p);memory(s,p.id,'与'+t.name+'续约两年')}
-   if(years(s,p)>=32&&rng()<.56){
+   if(years(s,p)>=31&&rng()<(years(s,p)>=33?.75:.55)){
     const j=[0,1,2,8].filter(k=>p.attributes[k]>1)[0];
     if(j!=null){p.attributes[j]--;memory(s,p.id,'岁月留下痕迹，'+skills[j]+'降到 '+p.attributes[j])}
+    if(years(s,p)>=34&&rng()<.45){
+     const j2=[0,1,2,8].filter(k=>k!==j&&p.attributes[k]>1)[0];
+     if(j2!=null){p.attributes[j2]--;memory(s,p.id,'岁月留下痕迹，'+skills[j2]+'降到 '+p.attributes[j2])}
+    }
    }
   }
   if(!previous)for(const [i,j] of [[8,9],[1,2],[6,10],[5,8]])link(s,team[i].id,team[j].id,16+hash(team[i].id)%8,'曾一起踢过关键比赛');
@@ -128,6 +134,7 @@ function stepDraft(s){
  for(const id of d.pool)w.free.push(id);
  d.active=false;d.pool=[];
  pruneJianghuFigures(s);
+ pruneShortlist(s);
  const nextYouth=new Set(w.clubs.flatMap(t=>t.youth||[]));
  s.draftWatch=(s.draftWatch||[]).filter(id=>nextYouth.has(id));
  if(s.season>1)rebuildOpponents(s);
@@ -143,12 +150,8 @@ export function experience(s,c,ids){
  for(const id of ids){
   const p=s.world.people[id],v=s.stats[id];if(!v)continue;
   if(v.goals&&!p.firstGoal){p.firstGoal=s.season;memory(s,id,'生涯首球 · '+club(s,c).name)}
-  const mark=v.goals>=7?'单季打入七球':v.assists>=5?'单季五次助攻':null;
-  if(mark&&p.mark!==s.season){p.mark=s.season;breakthrough(s,p,c,mark)}
   if(squad&&s.focusTraining?.[id]&&squad.includes(id)){
    s.focusTraining[id].apps=(s.focusTraining[id].apps||0)+1;
-  }else if(years(s,p)<=21&&v.games===14&&p.breakYear!==s.season){
-   breakthrough(s,p,c,'单季十四场实战历练');
   }
  }
 }
@@ -156,13 +159,6 @@ export function closeRound(s,w){
  for(const f of w.games){
   if(!f.result)continue;
   for(const c of [f.home,f.away]){
-   if(!(f.home===c?f.result.away:f.result.home)){
-    for(const [id] of f.lineups[c]){
-     const p=s.world.people[id];if(group(p)>1)continue;
-     if(p.cleanYear!==s.season){p.cleanYear=s.season;p.clean=0}
-     if(++p.clean===4)breakthrough(s,p,c,'四次参与零封');
-    }
-   }
    if(c===s.club&&f.lineups[c].some(([id])=>s.world.people[id].breakYear===s.season&&rating(s.world.people[id])>=90))remember(s,'worldClass','在任内突破至位置评分 90 分');
   }
  }
@@ -186,6 +182,10 @@ function rebuildOpponents(s){
    release(s,old);sign(s,c,old.id,p,salary,2,oldNum);t.spent+=cost;
    memory(s,old.id,'与'+t.name+'协商离队');memory(s,p.id,'自由加盟'+t.name,old.id);
    eventLog(s,c,'签约',p.id,'自由加盟，接替'+old.name);
+   if(Array.isArray(s.shortlist)&&s.shortlist.includes(p.id)){
+    note(s,'sl-taken-'+s.season+'-'+p.id,'引援目标动态 · '+p.name,'你引援目标清单中的自由球员 '+p.name+' 已被 '+t.name+' 签下（仍保留在清单中，开窗期需向卖方报价）。',null,{uid:p.id});
+    pushBuzz(s,{kind:'media',author:'体坛风向标',tag:'目标动态',uid:p.id,club:c,text:'【抢人动态】'+t.name+'抢先自由签下 '+p.name+'，此前他曾进入多队引援视野。'});
+   }
    break;
   }
  }

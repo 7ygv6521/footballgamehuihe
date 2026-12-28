@@ -1,5 +1,6 @@
 import {lifeLog,popup,alertBar} from './life-view.js';
-import {scene,draftView,board,honours,reportLink,desk,playerCard,marketView,logView,peopleName,gameNotes,paintHeads,inspectPlayer,ceremonyModal,careerPlayerContext,traitPillsHtml} from './studio.js';
+import {scene,draftView,board,honours,reportLink,desk,playerCard,marketView,logView,peopleName,gameNotes,paintHeads,inspectPlayer,ceremonyModal,careerPlayerContext,traitPillsHtml,xpBarHtml} from './studio.js';
+import {cohesionMeta,playerXp,seasonBreaksUsed,maxSeasonBreaks} from './progression.js';
 import {extractPlayerTraits} from '../coach/tactical-feedback.js';
 import {fmt} from './honours.js';
 import {matchDiagnosis} from './reports.js';
@@ -102,7 +103,20 @@ function home(s,state){
  const metricsBar='<div class="metrics">'+[['联赛排名',rows[rank].played?(rank+1)+' / 10 · '+rows[rank].pts+' 分':'未赛'],['赛季目标','前 '+t.target+' 名'],['本季可用活钱',money(budget(s))],['本季威望点',fmt(s.points)]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>';
  const games=s.weeks.flatMap(wk=>wk.games.filter(g=>g.result&&[g.home,g.away].includes(s.club))).slice(-5).reverse();
  const lastDiag=games[0]?matchDiagnosis(s,games[0],s.club):{lines:[],pills:[]};
- const diagCard=lastDiag.lines.length?'<div class="match-diag"><small>上场战术诊断 · '+CLUBS[games[0].home]+' '+score(games[0])+' '+CLUBS[games[0].away]+'</small>'+lastDiag.lines.map(l=>'<p>'+esc(l)+'</p>').join('')+(lastDiag.pills.length?'<div class="diag-pills">'+lastDiag.pills.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+'</div>':'';
+ const lg=games[0]&&s.lastGrowth?.fixtureId===games[0].id?s.lastGrowth:null;
+ let growthDigestHtml='';
+ if(lg){
+  const parts=[];
+  if(lg.top?.length){
+   parts.push('<div><b>实战成长：</b>'+lg.top.map(x=>(x.num?x.num+'号 ':'')+esc(x.name)+' +'+x.gain+'%（'+(x.broke?'★突破·'+esc(x.detail):x.xp+'%')+'）').join(' · ')+'</div>');
+  }
+  if(lg.cohesion){
+   const cm=cohesionMeta(lg.cohesion.after);
+   parts.push('<div class="coh-line">阵容磨合：'+lg.cohesion.before+'% → '+lg.cohesion.after+'%（'+(lg.cohesion.delta>=0?'+':'')+lg.cohesion.delta+'% · '+esc(cm.tierLabel)+' · 战术落实 '+cm.implPct+'%）</div>');
+  }
+  if(parts.length)growthDigestHtml='<div class="growth-digest">'+parts.join('')+'</div>';
+ }
+ const diagCard=(lastDiag.lines.length||growthDigestHtml)?'<div class="match-diag"><small>上场战术诊断 · '+CLUBS[games[0].home]+' '+score(games[0])+' '+CLUBS[games[0].away]+'</small>'+lastDiag.lines.map(l=>'<p>'+esc(l)+'</p>').join('')+(lastDiag.pills.length?'<div class="diag-pills">'+lastDiag.pills.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+growthDigestHtml+'</div>':'';
  const dailyCols='<div class="cols"><div>'+(waiting(s)?'':desk(s))+(waiting(s)?'':card('最新消息',mail(s,true),btn('go/mail','收件箱 ↗','link')))+'</div><div>'+
  buzzCard(s)+
  card('联赛排名',standings(s,true),btn('go/league','全榜 ↗','link'))+
@@ -150,7 +164,9 @@ function team(s,pick){
   const ctBadge=ct?.leaveAtEnd?'<span class="contract-badge leave">季末离队</span>':ct?.until<=s.season?'<span class="contract-badge exp">合同年</span>':'';
   const focusBadge=focusMap[id]?'<span class="contract-badge focus">培养</span>':'';
   const roleLabel=s.life?.people?.[id]?.out?'请假':banCount?'停 '+banCount:activeStarters.includes(id)?'首发':'替补';
-  return row([n,btn('player/'+id,esc(a.name),'link')+focusBadge+ctBadge,esc(a.primaryPos),age(a,s.season),Math.round(availableEnergyById(s,w,id))+'%',roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);
+  const xp=playerXp(a),usedB=seasonBreaksUsed(s,a),maxB=maxSeasonBreaks(s,a,s.club);
+  const xpCell=usedB>=maxB?'<span class="xp-cell capped">已满 '+usedB+'/'+maxB+'</span>':'<span class="xp-cell'+(xp>=80?' hot':'')+'">'+xp+'%'+(usedB?' · 已'+usedB:'')+'</span>';
+  return row([n,btn('player/'+id,esc(a.name),'link')+focusBadge+ctBadge,esc(a.primaryPos),age(a,s.season),Math.round(availableEnergyById(s,w,id))+'%',xpCell,roleLabel,stats?.games||0,stats?.goals||0,stats?.assists||0],id===uid);
  });
  const ownerByNum=new Map(t.shirts.map(id=>[shirtOf(s,s.club,id),id]));
  const numOpts=Object.fromEntries(Array.from({length:99},(_,i)=>{
@@ -168,12 +184,12 @@ function team(s,pick){
  const canAfford=budget(s)>=FOCUS_COST;
  const disabled=s.draft?.active||focusCount>=MAX_FOCUS_SLOTS||!canAfford;
  const focusBody=curFocus
-  ?'<p>★ 本季重点培养中 · 已登场 <b>'+(curFocus.apps||0)+'</b> 场 · 专属点拨 <b>'+(curFocus.events||0)+' / 2</b> 次</p><small>无需选训练科目；继续派他上场将自动触发开窍 / 高光 / 逆风点拨对话，由你亲手塑形属性与球风。</small>'
-  :'<div class="actions">'+btn('focusSet/'+uid,'★ 设为重点培养（'+(FOCUS_COST/10).toFixed(0)+' 万）','primary',disabled?'disabled':'')+'</div><small>'+(!canAfford?'当季可用活钱不足（需 '+(FOCUS_COST/10).toFixed(0)+' 万）':focusCount>=MAX_FOCUS_SLOTS?'本季 2 个名额已满':'投入当季经费锁定名额（本季不可撤回）。无需选科目，实战自动触发专属点拨对话。')+'</small>';
+  ?'<p>★ 本季重点培养中 · 已登场 <b>'+(curFocus.apps||0)+'</b> 场 · 专属点拨 <b>'+(curFocus.events||0)+' / 2</b> 次</p><small>无需选训练科目；继续派他上场将自动加快成长进度并触发专属点拨对话，本季最多突破 2 次。</small>'
+  :'<div class="actions">'+btn('focusSet/'+uid,'★ 设为重点培养（'+(FOCUS_COST/10).toFixed(0)+' 万）','primary',disabled?'disabled':'')+'</div><small>'+(!canAfford?'当季可用活钱不足（需 '+(FOCUS_COST/10).toFixed(0)+' 万）':focusCount>=MAX_FOCUS_SLOTS?'本季 2 个名额已满':'投入当季经费锁定名额（本季不可撤回）。实战成长大幅提速，单季上限升至 2 次并触发专属点拨对话。')+'</small>';
  const focusBox='<div class="focus-box"><div class="line"><b>★ 重点培养（'+focusCount+' / '+MAX_FOCUS_SLOTS+'）</b><small>活钱余 '+money(budget(s))+'</small></div>'+focusBody+'</div>';
- return '<div class="teamcols"><div>'+card('一线队注册名单（18 人）',grid(['号','姓名','位置','年龄','下场体能','角色','场','球','助'],rows)+'<p>全队 18 人均可进入比赛大名单（11 首发 + 最多 7 替补）。球衣号码（1–99）与比赛报名分离，修改号码不影响首发/替补与个人技能。</p>')+
+ return '<div class="teamcols"><div>'+card('一线队注册名单（18 人）',grid(['号','姓名','位置','年龄','体能','成长','角色','场','球','助'],rows)+'<p>全队 18 人均可进入比赛大名单（11 首发 + 最多 7 替补）。球衣号码（1–99）与比赛报名分离，修改号码不影响首发/替补与个人技能。</p>')+
  card('本队青年队（'+(t.youth?.length||0)+' 人 · 1 门将 + 4 外场）',grid(['姓名','位置','年龄','评分','身份'],youthRows)+'<p>一线队因停赛/请假缺员时自动从青年队应急征调（临时穿空号，赛后归队）；下赛季全联盟 50 名青年队球员 100% 公平进入年度选秀池。</p>',btn('go/draft','全联盟 50 人选秀前瞻 ↗','link'))+'</div>'+
- '<div>'+card('球员档案 · '+curNum+' 号',playerCard(s,p)+traitPillsHtml(s,p)+'<p><small>固定个人特性：'+skillLabels(p)+'（随球员本人，改号或换位不变）</small></p><div class="attrs">'+p.attributes.map((a,i)=>'<div>'+attrs[i]+' <b>'+a+'</b></div>').join('')+'</div>'+
+ '<div>'+card('球员档案 · '+curNum+' 号',playerCard(s,p)+traitPillsHtml(s,p)+xpBarHtml(s,p,s.club)+'<p><small>固定个人特性：'+skillLabels(p)+'（随球员本人，改号或换位不变）</small></p><div class="attrs">'+p.attributes.map((a,i)=>'<div>'+attrs[i]+' <b>'+a+'</b></div>').join('')+'</div>'+
  focusBox+
  '<details><summary>个人偏好</summary>'+Object.entries(p.preferences).map(([k,val],i)=>'<p>'+prefs[i]+'　'+(val>0?'+':'')+val+'</p>').join('')+'</details>'+
  '<div class="actions"><select id="jersey-num">'+opts(numOpts,curNum)+'</select>'+btn('jersey','修改号码（1–99）')+'</div><small>选空号直接改号；选队友已占号码则与对方互换球衣号，不改动首发/替补。</small>')+

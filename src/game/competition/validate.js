@@ -73,33 +73,48 @@ export function validateDirector(s){
  for(const uid of all){
   const p=w.people[uid];
   assert(p.attributes?.length===12&&p.attributes.every(x=>int(x,1,10))&&p.preferences&&p.tendency&&list(p.portrait)&&int(p.aim,0,4)&&list(p.life)&&typeof p.name==='string'&&typeof p.born==='string','球员资料');
-  assert(p.special==null||[3,4,5,6,7,8,10,11].includes(p.special),'技能');
- }
- assert(Object.values(w.bonds).every(x=>int(x,0,100)),'关系');
- assert(s.inbox.every(m=>validID(m.id)&&(!m.choices||list(m.choices)&&m.choices.every(v=>validID(v[0])))),'信箱');
- assert(s.arcs.every(q=>list(q.ids)&&q.ids.every(validID)&&library[q.index]),'事件');
- assert(s.draftWatch==null||(list(s.draftWatch)&&s.draftWatch.every(validID)),'选秀关注');
- if(s.focusTraining!=null){
-  assert(typeof s.focusTraining==='object'&&!Array.isArray(s.focusTraining),'重点培养');
-  const entries=Object.entries(s.focusTraining);
-  const myShirts=new Set(w.clubs[s.club].shirts);
-  assert(entries.length<=3&&entries.every(([uid,v])=>validID(uid)&&myShirts.has(uid)&&v&&typeof v==='object'&&int(v.apps||0,0,100)&&int(v.events||0,0,5)&&int(v.gains||0,0,5)),'重点培养设置');
- }
- if(s.offseason!=null){
-  assert(typeof s.offseason==='object'&&['stay','offers','fired'].includes(s.offseason.status)&&list(s.offseason.offers),'休赛期状态');
-  assert(s.offseason.offers.every(o=>o&&int(o.club,0,9)&&o.club!==s.club),'执教邀约');
- }
- if(s.buzz!=null){
-  assert(list(s.buzz)&&s.buzz.length<=30,'球圈热议');
- }
- if(w.pundits!=null){
-  assert(list(w.pundits)&&w.pundits.length<=16&&w.pundits.every(id=>validID(id)&&w.people[id]?.job==='pundit'),'评论席');
- }
- if(w.staffPool!=null){
-  assert(list(w.staffPool)&&w.staffPool.length<=40&&w.staffPool.every(id=>validID(id)&&w.people[id]?.job==='staff'&&int(w.people[id].level,1,10)&&int(w.people[id].role,0,4)),'待聘职员池');
- }
- if(w.coachPool!=null){
-  assert(list(w.coachPool)&&w.coachPool.length<=20&&w.coachPool.every(id=>validID(id)&&w.people[id]?.job==='coach'),'待聘教练池');
- }
- return true;
+   assert(p.special==null||[3,4,5,6,7,8,10,11].includes(p.special),'技能');
+   assert(p.xp==null||int(p.xp,0,99),'成长进度');
+   assert(p.breakCount==null||int(p.breakCount,0,3),'突破次数');
+  }
+  for(const t of w.clubs){
+   assert(t.cohesion==null||int(t.cohesion,0,100),'球队磨合');
+  }
+  assert(Object.values(w.bonds).every(x=>int(x,0,100)),'关系');
+  assert(s.inbox.every(m=>validID(m.id)&&(!m.choices||list(m.choices)&&m.choices.every(v=>validID(v[0])))),'信箱');
+  assert(s.arcs.every(q=>list(q.ids)&&q.ids.every(validID)&&library[q.index]),'事件');
+  assert(s.draftWatch==null||(list(s.draftWatch)&&s.draftWatch.every(validID)),'选秀关注');
+  if(s.shortlist!=null){
+   const myShirts=new Set(w.clubs[s.club].shirts);
+   assert(list(s.shortlist)&&s.shortlist.length<=12&&new Set(s.shortlist).size===s.shortlist.length&&s.shortlist.every(id=>validID(id)&&w.people[id]?.job==='player'&&!myShirts.has(id)),'引援目标');
+  }
+  if(s.growthAlerts!=null){
+   assert(list(s.growthAlerts)&&s.growthAlerts.length<=6&&s.growthAlerts.every(a=>a&&validID(a.id)&&validID(a.uid)&&typeof a.detail==='string'),'突破喜报');
+  }
+  if(s.lastGrowth!=null){
+   assert(typeof s.lastGrowth==='object'&&!Array.isArray(s.lastGrowth)&&list(s.lastGrowth.top)&&list(s.lastGrowth.breaks),'赛后成长摘要');
+  }
+  if(s.focusTraining!=null){
+   assert(typeof s.focusTraining==='object'&&!Array.isArray(s.focusTraining),'重点培养');
+   const entries=Object.entries(s.focusTraining);
+   const myShirts=new Set(w.clubs[s.club].shirts);
+   assert(entries.length<=3&&entries.every(([uid,v])=>validID(uid)&&myShirts.has(uid)&&v&&typeof v==='object'&&int(v.apps||0,0,100)&&int(v.events||0,0,5)&&int(v.gains||0,0,5)),'重点培养设置');
+  }
+  if(s.offseason!=null){
+   assert(typeof s.offseason==='object'&&['stay','offers','fired'].includes(s.offseason.status)&&list(s.offseason.offers),'休赛期状态');
+   assert(s.offseason.offers.every(o=>o&&int(o.club,0,9)&&o.club!==s.club),'执教邀约');
+  }
+  if(s.buzz!=null){
+   assert(list(s.buzz)&&s.buzz.length<=30,'球圈热议');
+  }
+  if(w.pundits!=null){
+   assert(list(w.pundits)&&w.pundits.length<=16&&w.pundits.every(id=>validID(id)&&w.people[id]?.job==='pundit'),'评论席');
+  }
+  if(w.staffPool!=null){
+   assert(list(w.staffPool)&&w.staffPool.length<=40&&w.staffPool.every(id=>validID(id)&&w.people[id]?.job==='staff'&&int(w.people[id].level,1,10)&&int(w.people[id].role,0,4)),'待聘职员池');
+  }
+  if(w.coachPool!=null){
+   assert(list(w.coachPool)&&w.coachPool.length<=20&&w.coachPool.every(id=>validID(id)&&w.people[id]?.job==='coach'),'待聘教练池');
+  }
+  return true;
 }

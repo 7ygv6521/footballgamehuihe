@@ -2,6 +2,7 @@ import {warm} from './fast.js';
 import {currentWeek,recordResult,CLUBS,label} from './season.js';
 import {read,change} from './save.js';
 import {configureFixture,fixtureResult,planFrom} from './fixture.js';
+import {cohesionMeta} from './progression.js';
 
 export function mountCareerMatch(game){
  const q=new URLSearchParams(location.search);
@@ -24,13 +25,49 @@ export function mountCareerMatch(game){
    control.disabled=true;
    const label=control.closest('label');
    if(label)label.hidden=true;
-   const p=document.querySelector('#coaching-dialog p');
-   if(p)p.textContent='生涯中，我方纪律由球员个人纪律和主教练威望共同决定。中场鼓励受双方关系和球员精神影响。阵容熟悉程度决定战术落实与跑位协调。';
+ }
+ for(const lockId of ['familiarity-0','familiarity-1','discipline-1']){
+   const el=document.getElementById(lockId);
+   if(el)el.disabled=true;
+ }
+ const coachDlgP=document.querySelector('#coaching-dialog p');
+ if(coachDlgP){
+   const myCoh=game.state.careerCohesion?.[0];
+   coachDlgP.textContent='生涯中，双方熟悉程度由球队「阵容战术磨合度」实时驱动'+(myCoh?'（本场我方 '+myCoh.effective+'% · '+myCoh.tierLabel+' · 战术落实 '+myCoh.implPct+'%）':'')+'。我方纪律由球员个人纪律和主教练威望共同决定。';
  }
  const title=label(w)+' · '+CLUBS[s.club]+' 对 '+CLUBS[ids[1]];
  info.textContent=title;
  const restart=document.getElementById('restart-match');
  restart.textContent='返回办公室';restart.onclick=()=>location.assign(back);
+ function showGrowthDigest(live){
+   const g=live?.lastGrowth;
+   if(!g||g.fixtureId!==f.id)return;
+   const box=document.getElementById('coaching-review');
+   if(!box)return;
+   box.hidden=false;
+   if(box.querySelector('.career-growth-digest'))return;
+   const wrap=document.createElement('div');
+   wrap.className='career-growth-digest';
+   if(g.top?.length){
+     const p1=document.createElement('p');
+     p1.textContent='实战成长：'+g.top.map(x=>(x.num?x.num+'号 ':'')+x.name+' +'+x.gain+'%（'+(x.broke?'★突破·'+x.detail:x.xp+'%')+'）').join(' · ');
+     wrap.append(p1);
+   }
+   if(g.cohesion){
+     const cm=cohesionMeta(g.cohesion.after);
+     const p2=document.createElement('p');
+     p2.textContent='阵容磨合：'+g.cohesion.before+'% → '+g.cohesion.after+'%（'+(g.cohesion.delta>=0?'+':'')+g.cohesion.delta+'% · '+cm.tierLabel+' · 战术落实 '+cm.implPct+'%）';
+     wrap.append(p2);
+   }
+   if(g.breaks?.length){
+     const p3=document.createElement('p');
+     p3.style.color='#f5d57d';
+     p3.style.fontWeight='700';
+     p3.textContent='🎉 满 100% 突破：'+g.breaks.map(x=>(x.num?x.num+'号 ':'')+x.name+'（'+x.detail+'）').join('、');
+     wrap.append(p3);
+   }
+   box.append(wrap);
+ }
  let failed=false;let last=planFrom(game,s,w),queue=Promise.resolve(),finalized=false;
  function capture(){
    if(finalized)return queue;
@@ -52,7 +89,7 @@ export function mountCareerMatch(game){
      return live;
    },slot,null,true)).then(saved=>{
      failed=false;if(!saved){clearInterval(watch);info.textContent=title+' · 此场次已失效，请返回办公室';return}
-     if(ended){clearInterval(watch);info.textContent=title+' · 已结算';}
+     if(ended){clearInterval(watch);info.textContent=title+' · 已结算';setTimeout(()=>showGrowthDigest(saved),400);}
    }).catch(()=>{failed=true;finalized=false;last=prev;info.textContent=title+' · 存档失败，正在重试'});
    return queue;
  }

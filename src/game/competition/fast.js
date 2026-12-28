@@ -17,7 +17,7 @@ function stamp(s,w,f){
  return JSON.stringify([s.session,s.season,f.id,...[f.home,f.away].map(c=>{
   const t=s.world.clubs[c];
   const ids=[...t.shirts,...(s.cover||[]).filter(x=>x.c===c).map(x=>x.uid)];
-  return [c,s.world.people[t.boss].profile,s.weeks.some(k=>matchDay(k)>matchDay(w)&&matchDay(k)-matchDay(w)<=4&&k.games.some(g=>g.away!==null&&[g.home,g.away].includes(c))),
+  return [c,s.world.people[t.boss].profile,t.cohesion??58,t.lastFormation??null,t.lastStarters||null,s.weeks.some(k=>matchDay(k)>matchDay(w)&&matchDay(k)-matchDay(w)<=4&&k.games.some(g=>g.away!==null&&[g.home,g.away].includes(c))),
    ids.map(id=>{const p=s.world.people[id];return [id,shirtOf(s,c,id),p.special,p.attributes,p.preferences,p.tendency,banById(s,w.kind,id),availableEnergyById(s,w,id)]})];
  })]);
 }
@@ -84,9 +84,10 @@ export function warm(s,w,token=null){
   }finally{worker?.terminate()}
  }
  state.open=open;
- const lanes=token?1:(navigator.hardwareConcurrency||2)>=6?2:1;
+ const lanes=1;
  for(let i=0;i<lanes;i++)lane().catch(()=>{});
 }
+export const warmBusy=()=>Boolean(work?.pending?.size);
 export function takeWarm(s,w,games){
  // The foreground owns the queue from now on. Join in-flight jobs, never start two copies.
  if(work)work.open.length=0;

@@ -12,6 +12,7 @@ import {initCoach,remember,powerRank,coachOfYear} from './honours.js';
 import {squadStrength} from './roster.js';
 import {createSeasonSchedule} from './schedule.js';
 import {retireDisplacedCoach,pickNewHeadCoach,updateClubMatchRecords,settleSeasonHonours} from './legends.js';
+import {settleMatchProgression,pruneShortlist} from './progression.js';
 
 import {CLUB_PERSONAS,selectXIForFormation} from './club-personas.js';
 export const CLUBS = ['海港城','江南联','山城竞技','北川','滨海蓝星','松林','河西联','南岭','东湖城','西湾'];
@@ -53,6 +54,8 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
   const tmpS={world,season:previous.season+1,club,day:-7};
   if(displaced&&!displaced.human)retireDisplacedCoach(tmpS,displacedId,club);
   newTeam.boss=managerId;
+  newTeam.cohesion=46;delete newTeam.lastFormation;delete newTeam.lastStarters;
+  oldTeam.cohesion=46;delete oldTeam.lastFormation;delete oldTeam.lastStarters;
   world.contracts[managerId]={club,wageK:0,job:'coach'};
   const repCoach=pickNewHeadCoach(tmpS,oldClub,'switch'+previous.season);
   const fromYear=manager.stints.length?manager.stints.at(-1).to+1:1;
@@ -64,11 +67,20 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
    {season:previous.season,c:club,prior:displacedId,name:displaced?.name||'',detail:newTeam.name+' 签约'+world.people[managerId].name},
   ]).slice(-30);
  }
-  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager,season:(previous?.season||0)+1,club,weeks,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,ceremonies:[],offseason:null,
+  const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:CLUBS.map((_,i)=>strength({world},i)),manager,season:(previous?.season||0)+1,club,weeks,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,ceremonies:[],offseason:null,shortlist:(previous?.shortlist||[]).slice(0,12),lastGrowth:null,growthAlerts:[],
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:previous?[...previous.history,archive(previous,table(previous),cupWinner(previous))]:[]};
   if(previous?.life)s.life=structuredClone(previous.life);
   openYear(s);refreshGoals(s);beginCareer(s,previous);
+  pruneShortlist(s);
+  for(const t of world.clubs){
+   if(!Number.isInteger(t.lastFormation)){
+    t.lastFormation=t.id===s.club?s.plan.formation:(world.people[t.boss]?.profile?.preferredFormation??t.persona?.formation??0);
+   }
+   if(!Array.isArray(t.lastStarters)||t.lastStarters.length<8){
+    t.lastStarters=t.id===s.club?[...s.plan.starters]:selectXIForFormation(world,t.id,t.lastFormation);
+   }
+  }
   s.strength=CLUBS.map((_,i)=>strength(s,i));
   if(!s.draft.active)promptSeasonSponsor(s);
   return s;
@@ -166,6 +178,7 @@ export function recordResult(s,id,result) {
     experience(s,c,f.lineups[c].map(row=>row[0]));
     teamCare(s,c,f.lineups[c].map(row=>row[0]));
   }
+  settleMatchProgression(s,w,f,matchDay(w));
   updateClubMatchRecords(s,w,f);
   if(w.kind==='cup'&&w.round<3&&w.games.every(g=>g.away===null||g.result)){
     const next=s.weeks.find(n=>n.kind==='cup'&&n.round===w.round+1);

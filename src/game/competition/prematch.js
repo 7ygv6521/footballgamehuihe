@@ -10,6 +10,7 @@ import {rating,clamp} from './talent.js';
 import {dateLabel,matchDay} from './calendar.js';
 import {plans} from './life-game.js';
 import {careerPlayerContext} from './studio.js';
+import {previewLiveCohesion,playerXp,seasonBreaksUsed,maxSeasonBreaks} from './progression.js';
 import {esc,mark,money,opts,select,btn,orders,lanes} from './club-dialog.js';
 
 const previewCache=new Map();
@@ -92,6 +93,13 @@ function contextBadgesHtml(s,uid,w,covers){
  else if(ctx.promise==='rest')out.push('<span class="ctx-b rest">轮休</span>');
  if(ctx.formerClub)out.push('<span class="ctx-b sky">旧主</span>');
  if(ctx.focus)out.push('<span class="ctx-b focus">★培养</span>');
+ if(s.world.clubs[s.club].shirts.includes(uid)){
+  const pl=s.world.people[uid];
+  const xp=playerXp(pl);
+  if(xp>=80&&seasonBreaksUsed(s,pl)<maxSeasonBreaks(s,pl,s.club)){
+   out.push('<span class="ctx-b xp-hot" title="实战成长 '+xp+'%，临近突破">↑'+xp+'%</span>');
+  }
+ }
  return out.length?'<div class="ctx-badges">'+out.join('')+'</div>':'';
 }
 
@@ -168,7 +176,18 @@ export function renderLineupBoard(s,state,{mode='plan',showLaunch=false,fixture=
   '<div class="tac-btns">'+btn('suggest','助教推荐')+
    (mode==='matchday'?btn('resetMatchday','恢复常用')+btn('saveAsPlan','存为常用'):'')+
   '</div></div>';
- return '<div class="warroom-tactics-inner">'+toolbar+swapHint+pitchHtml+benchHtml+launchHtml+'</div>';
+ const coh=previewLiveCohesion(s,s.club,p.formation,p.starters);
+ const penParts=[];
+ if(coh.formChanged)penParts.push('变阵 −8%');
+ if(coh.rotPenalty)penParts.push('轮换'+coh.changed+'人 −'+coh.rotPenalty+'%');
+ const cohStrip='<div class="cohesion-strip" aria-label="全队阵容战术磨合度">'+
+  '<div class="coh-left"><span>全队阵容磨合 <b>'+coh.effective+'%</b></span>'+
+  '<div class="coh-bar fam-'+coh.fam+'"><i style="width:'+coh.effective+'%"></i></div>'+
+  (penParts.length?'<small class="coh-pen">（常态 '+coh.base+'%，本场'+penParts.join(' · ')+'）</small>':'<small>（首发与阵型稳定将持续提升）</small>')+
+  '</div>'+
+  '<span class="coh-tier fam-'+coh.fam+'">档位 '+(coh.fam>0?'+'+coh.fam:coh.fam)+' · '+esc(coh.tierLabel)+'（战术落实 '+coh.implPct+'%）</span>'+
+  '</div>';
+ return '<div class="warroom-tactics-inner">'+toolbar+cohStrip+swapHint+pitchHtml+benchHtml+launchHtml+'</div>';
 }
 
 function recentResults(s,club){
@@ -208,14 +227,20 @@ export function renderMatchdayWarRoom(s,w,f,state,dailyFoldHtml=''){
    ?'中级主帅：中场及特定局势会调整阵型与打法。'
    :'初级主帅：开场摆出招牌阵型，盘中很少变阵。';
  const orderLabel=orders[opp.order]||opp.order;
+ const oppPreset=PLAYER_DATA.formations[opp.formationIndex]||PLAYER_DATA.formations[0];
+ const oppBySlot=new Map(opp.rolePlayers.map(rp=>[rp.slot,rp]));
+ const oppRows=formationRows(oppPreset).slice().reverse();
  const miniPitch='<div class="opp-mini-pitch" aria-label="对手预计首发站位">'+
   '<div class="opp-mini-mid" aria-hidden="true"></div>'+
-  opp.rolePlayers.map(rp=>{
-   // Opponent GK at top, strikers facing down toward our side at bottom
-   const left=(11+rp.cell[1]*9.75).toFixed(1);
-   const top=(10+rp.cell[0]*7.8).toFixed(1);
-   const low=rp.energy<=82;
-   return '<button type="button" class="opp-dot'+(rp.slot===0?' gk':'')+(low?' low':'')+'" style="left:'+left+'%;top:'+top+'%" data-do="scout/'+esc(rp.uid)+'" title="'+esc(rp.num+'号 '+rp.player.name+' · '+rp.role+' · 体能 '+rp.energy+'%')+'"><b>'+rp.num+'</b><small>'+esc(rp.player.name)+'</small></button>';
+  oppRows.flatMap((slots,ri)=>{
+   const top=(11+(ri/Math.max(1,oppRows.length-1))*75).toFixed(1);
+   return slots.map((slot,ci)=>{
+    const rp=oppBySlot.get(slot);
+    if(!rp)return '';
+    const left=(slots.length===1?50:12+(ci/(slots.length-1))*76).toFixed(1);
+    const low=rp.energy<=82;
+    return '<button type="button" class="opp-dot'+(rp.slot===0?' gk':'')+(low?' low':'')+'" style="left:'+left+'%;top:'+top+'%" data-do="scout/'+esc(rp.uid)+'" title="'+esc(rp.num+'号 '+rp.player.name+' · '+rp.role+' · 体能 '+rp.energy+'%')+'"><b>'+rp.num+'</b><small>'+esc(rp.player.name)+'</small></button>';
+   });
   }).join('')+
  '</div>';
  const threats=opp.rolePlayers
@@ -262,12 +287,13 @@ export function renderMatchdayWarRoom(s,w,f,state,dailyFoldHtml=''){
   '<div class="warroom-vs"><div>'+mark(f.home,'sm')+'<b>'+CLUBS[f.home]+'</b></div><i>VS</i><div>'+mark(f.away,'sm')+'<b>'+CLUBS[f.away]+'</b></div></div>'+
   '<div class="warroom-tag">同屏战前备战室</div>'+
  '</div>';
+ const oppCoh=previewLiveCohesion(s,oppClub,opp.formationIndex,opp.starters);
  const intelCol='<section class="warroom-intel">'+
   '<div class="intel-head">'+mark(oppClub,'sm')+
    '<div><div class="identity-title"><h3>对手战前情报 · '+CLUBS[oppClub]+'</h3><span class="tier-pill tier-'+(oppMeta.tierKey||'contender')+'">'+esc(oppMeta.tierLabel)+'</span></div>'+
    '<small>排名第 '+(oppRankIdx+1)+' / 10（'+oppRow.pts+' 分） · 近 3 场：'+formHtml+'</small></div>'+
   '</div>'+
-  '<div class="intel-coach"><div><b>'+esc(opp.coach?.name||'主教练')+'</b> · '+levels[cLevel]+'·'+styles[cStyle]+' · 预计 <b>'+esc(opp.formationName)+'</b> · '+esc(orderLabel)+'</div><small>'+coachNote+'</small></div>'+
+  '<div class="intel-coach"><div><b>'+esc(opp.coach?.name||'主教练')+'</b> · '+levels[cLevel]+'·'+styles[cStyle]+' · 预计 <b>'+esc(opp.formationName)+'</b> · '+esc(orderLabel)+'</div><small>'+coachNote+'</small><small>预计阵容磨合：<b>'+oppCoh.effective+'%</b>（'+esc(oppCoh.tierLabel)+' · 战术落实 '+oppCoh.implPct+'%）</small></div>'+
   miniPitch+
   '<small class="pitch-cap">点击对手圆点可直接查看球员 12 项完整属性（橙边表示体能≤82%）</small>'+
   '<div class="intel-block"><h4>头号重点人物</h4>'+threatsHtml+'</div>'+

@@ -1,7 +1,7 @@
 import {clamp,random,hash,eventLog,roster,club,friends,bond,rating,years,memory,link,retiring,note} from './talent.js';
 import {powerRank} from './honours.js';
 import {ensureJianghuWorld,hireFromStaffPool,retireDisplacedCoach,pickNewHeadCoach} from './legends.js';
-export const staffRoles=[['助教','提供适合本轮的首发建议，水平越高越能兼顾体能和位置'],['转会主管','协助洽谈转会与薪资评估（全联盟球员名单默认完全公开）'],['培养师','重要经历更容易带来突破'],['队医','疲惫球员更容易在休整事件中恢复'],['体能教练','降低连续作战后出现额外疲劳的风险']];
+export const staffRoles=[['助教','提供适合本轮的首发建议，水平越高越能兼顾体能和位置'],['转会主管','协助洽谈转会与薪资评估（全联盟球员名单默认完全公开）'],['培养师','提升全队每场实战成长进度涨速，年轻球员与重点培养受益更明显'],['队医','疲惫球员更容易在休整事件中恢复'],['体能教练','降低连续作战后出现额外疲劳的风险']];
 export function staffMember(s,c,i,level){
  const id='staff-'+c+'-'+i+'-'+s.season+'-'+(s.requests?.length||0),h=hash(id+s.world.seed);
  const names=new Set(Object.values(s.world.people).map(p=>p.name));
@@ -36,6 +36,9 @@ export function setup(s,t){
  t.sponsorEarned=0;
  t.budget=clamp(t.pool-t.wageBill,2500,55000);
  t.balance=t.pool;
+ if(s.season===1&&!Number.isInteger(t.cohesion))t.cohesion=58;
+ else if(s.season>1)t.cohesion=clamp(Math.round(52+((Number.isInteger(t.cohesion)?t.cohesion:58)-52)*0.55),38,74);
+ else t.cohesion=clamp(t.cohesion,0,100);
 }
 export function stay(s,p,c){
  const t=club(s,c),a=s.world.contracts[p.id];
@@ -59,6 +62,7 @@ export function seasonEnd(s,rows,cupChamp=null){
   retireDisplacedCoach(s,old.id,t.id);
   const nextCoach=pickNewHeadCoach(s,t.id,'dismiss'+r.club);
   dismissed.add(t.id);
+  t.cohesion=Math.min(t.cohesion??58,46);delete t.lastFormation;delete t.lastStarters;
   s.world.changes.push({season:s.season,c:t.id,prior:old.id,name:old.name,detail:t.name+' 由'+nextCoach.name+'接替'+old.name});
   s.world.changes=s.world.changes.slice(-30);
   eventLog(s,t.id,'换帅',nextCoach.id,'联赛第 '+(i+1)+' 名，'+nextCoach.name+' 接替 '+old.name);

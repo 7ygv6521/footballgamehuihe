@@ -4,6 +4,7 @@ import {appearances,matchReport} from './reports.js';
 import {profile,preferences as styleOrders,levels,styles} from '../coach/policy.js';
 import {PLAYER_DATA} from '../data/player-data.js';
 import {selectXIForFormation} from './club-personas.js';
+import {previewLiveCohesion} from './progression.js';
 import {clubPlayer} from './roster.js';
 export {clubPlayer};
 import {initialiseAttributes} from '../ability-engine.js';
@@ -152,6 +153,17 @@ export function configureFixture(game,s,w,match){
   const bench=benchIds.map((uid,i)=>setupPlayer(baseObjects[11+i],uid,null));
   game.teams[side].splice(0,game.teams[side].length,...field);
   game.benches[side].splice(0,game.benches[side].length,...bench);
+  const sideProf=club===s.club?null:game.state.coachProfiles?.[side];
+  const formIdx=club===s.club?humanLineup.formation:(Number.isInteger(sideProf?.preferredFormation)?sideProf.preferredFormation:(s.world.clubs[club].persona?.formation??0));
+  const coh=previewLiveCohesion(s,club,formIdx,starterIds);
+  game.state.careerCohesion??=[null,null];
+  game.state.careerCohesion[side]=coh;
+  if(typeof game.v446QueueCoaching==='function'){
+   game.v446QueueCoaching(side,{familiarity:coh.fam});
+   game.v446Coaching().familiarity[side]=coh.fam;
+   if(game.state.pendingTeamCoaching)game.state.pendingTeamCoaching[side]=null;
+   game.state.coachSlot=null;
+  }
  });
  game.state.matchRoster=matchRoster;
  game.setPossession(game.teams[0].at(-1));

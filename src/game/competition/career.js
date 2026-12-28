@@ -7,7 +7,8 @@ import {petition,offerSummaryText,staffPoolModal} from './studio.js';
 import {userHireStaff} from './legends.js';
 import {toggleDraftWatch} from './director.js';
 import {setFocusTraining} from './talent.js';
-import {solve,takeWarm,warm,cancelWarm} from './fast.js';
+import {toggleShortlist,defaultOutForTarget} from './progression.js';
+import {solve,takeWarm,warm,cancelWarm,warmBusy} from './fast.js';
 const blank=()=>({filter:0,pos:-1,uid:'',out:'',newsClub:-1,newsKind:'all',lineupMode:'auto',youthClub:-1,draftFilter:0,jianghuTab:'all',swapPick:''});
 let view=blank();
 import {CLUBS,currentWeek,createSeason,table,recordResult,cupWinner} from './season.js';
@@ -104,7 +105,16 @@ async function simulate(){
   try{
    while(!stop&&!failed&&cursor<games.length){
     const i=cursor++,fixture=games[i];lines[i].textContent=supplied[i]?.then?'演算中':supplied[i]?'同步中':'比赛中';
-    const result=(await supplied[i])||await solve(worker??=new Worker('./career-worker.js'),start,w,fixture);
+    let result=await supplied[i];
+    if(!result){
+     try{
+      result=await solve(worker??=new Worker('./career-worker.js'),start,w,fixture);
+     }catch(err){
+      worker?.terminate();worker=null;
+      await new Promise(r=>setTimeout(r,150));
+      result=await solve(worker=new Worker('./career-worker.js'),start,w,fixture);
+     }
+    }
     queue=queue.then(()=>commit(live=>{
      if(live.season!==start.season||!recordResult(live,fixture.id,result))throw Error('赛程发生变化，已停止');
     }));
@@ -113,7 +123,7 @@ async function simulate(){
    }
   }catch(e){failed=e}finally{worker?.terminate()}
  }
- const concurrency=Math.min(games.length,(navigator.hardwareConcurrency||2)>=6?3:2);
+ const concurrency=Math.min(games.length,warmBusy()?1:2);
  try{await Promise.all(Array.from({length:concurrency},lane));if(failed)throw failed}
  finally{cancelWarm();browsing=false;box.remove()}
  tab='home';render();tell('已保存 '+done+' 场比赛');
@@ -276,6 +286,24 @@ app.addEventListener('click',e=>{
    render();window.scrollTo(0,0);return;
   }
   if(cmd==='player'){pick=a;render();if(innerWidth<851)window.scrollTo(0,0);return}
+  if(cmd==='ackBreak'){
+   await commit(l=>{if(!l.growthAlerts)return;l.growthAlerts=a==='all'?[]:l.growthAlerts.filter(x=>x.id!==a)});
+   render();return;
+  }
+  if(cmd==='goShortlist'){
+   tab='market';view={...blank(),filter:4};render();window.scrollTo(0,0);return;
+  }
+  if(cmd==='shortlist'){
+   const top=app.querySelector('.pick-list')?.scrollTop;
+   const modalOpen=document.getElementById('player-info')?.open;
+   let outRes;
+   await commit(l=>{outRes=toggleShortlist(l,a);if(!outRes.ok)throw Error(outRes.reason)});
+   tell(outRes.added?'已加入引援目标清单（关窗期亦可实时预估三道关）':'已移出引援目标清单');
+   render();
+   const list=app.querySelector('.pick-list');if(list&&top!=null)list.scrollTop=top;
+   if(modalOpen){const d=document.getElementById('player-info');d.innerHTML=inspectPlayer(s,a);d.showModal();paintHeads();}
+   return;
+  }
   if(cmd==='watch'){
    const top=app.querySelector('.pick-list')?.scrollTop;
    const modalOpen=document.getElementById('player-info')?.open;
@@ -389,7 +417,15 @@ app.addEventListener('click',e=>{
    if(done?.resolution)tell(done.resolution);
   }
   if(cmd==='advance'){
-   if(marketOpen(s)&&!confirm('推进日历将关闭当前转会窗口，继续吗？'))return;
+   if(marketOpen(s)){
+    const winNo=s.day<0?1:2;
+    const unasked=(s.shortlist||[]).filter(uid=>s.world.people[uid]&&!s.world.clubs[s.club].shirts.includes(uid)&&!s.requests.some(q=>q.id===uid&&q.action==='buy'&&q.window===winNo));
+    if(unasked.length){
+     const ready=unasked.filter(uid=>{const outId=defaultOutForTarget(s,uid);return outId&&!preview(s,'buy',uid,s.points||0,outId).reason});
+     const names=unasked.slice(0,3).map(uid=>s.world.people[uid].name).join('、')+(unasked.length>3?'等':'');
+     if(!confirm('推进日历将关闭当前转会窗口！你的引援目标清单中还有 '+unasked.length+' 人尚未递交申请（'+names+(ready.length?'，其中 '+ready.length+' 人当前可操作':'')+'）。仍要关窗推进吗？'))return;
+    }else if(!confirm('推进日历将关闭当前转会窗口，继续吗？'))return;
+   }
    view.swapPick='';
    await commit(l=>advanceDate(l,table(l)));tab=waiting(s)?'mail':'home';
   }

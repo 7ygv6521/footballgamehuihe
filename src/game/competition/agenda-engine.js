@@ -733,7 +733,7 @@ function emitFocusEvent(L, s, day, uid, kind, ctx, staff) {
     ];
     choices = [
       { code: 'shield', text: '公开护短替他扛雷，明确下场继续信他（抗压精神 +1，风评升温）' },
-      { code: 'tough_love', text: '关起门严厉敲打并加练跑动体能（体能/跑动 +1，树立铁腕口碑）' },
+      { code: 'tough_love', text: '关起门严厉敲打并加练跑动体能（体能/跑动 +1，口碑·铁腕 +1）' },
       { code: 'calm_tape', text: '陪他单独拆解失误录像，先把基本功与纪律稳住' },
     ];
   } else {
@@ -1861,7 +1861,7 @@ function tryOpenJianghuEvent(L, s, day, staff) {
           `赛前踏勘草皮时，昔日弟子笑着朝你迎了上来：“教练，以前听您在场边喊战术，这回轮到我跟您掰手腕了。”`,
         ],
         choices: [
-          { code: 'warm_mentor', text: `笑着鼓励${exName}：“混出名堂了，场上各凭本事”（交情 +1，宽厚/守信口碑 +1）` },
+          { code: 'warm_mentor', text: `笑着鼓励${exName}：“混出名堂了，场上各凭本事”（交情 +1，口碑·宽厚/守信 +1）` },
           { code: 'tactical_duel', text: '保持距离认真备战：“教导留到赛后，今天看球场”（全队体能/斗志 +3%）' },
         ],
       });
@@ -1939,7 +1939,7 @@ function tryOpenJianghuEvent(L, s, day, staff) {
         ],
         choices: [
           { code: 'respect_invite', text: `上前夸赞${hx}：“踢得真漂亮，以后有机会合作！”（交情 +1）` },
-          { code: 'cold_pass', text: '冷脸走开并记在战术本上，下回专门盯死他（交情 -1，锐气 +1）' },
+          { code: 'cold_pass', text: '冷脸走开并记在战术本上，下回专门盯死他（交情 -1，口碑·锐气 +1）' },
         ],
       });
     }
@@ -1963,7 +1963,7 @@ function tryOpenJianghuEvent(L, s, day, staff) {
         choices: [
           { code: 'praise_star', text: `公开盛赞${oppStar.name}：“联赛顶级选手，我很欣赏他的球风”（交情 +1）` },
           { code: 'fire_back', text: `放狠话立势：“名气不等于进球，看我们怎么锁死他！”（交情 -1，全队体能/劲头 +4%）` },
-          { code: 'low_key', text: '低调敷衍：“我们只专注自己的比赛”（稳重口碑 +1）' },
+          { code: 'low_key', text: '低调敷衍：“我们只专注自己的比赛”（口碑·稳重 +1）' },
         ],
       });
     }
@@ -1989,7 +1989,7 @@ function tryOpenJianghuEvent(L, s, day, staff) {
         ],
         choices: [
           { code: 'warm_encourage', text: `诚恳勉励：“保持好状态，转会窗开的时候说不定有机会合作”（交情 +1）` },
-          { code: 'polite_bound', text: '礼貌寒暄守住规矩，不轻易承诺引援（守信口碑 +1）' },
+          { code: 'polite_bound', text: '礼貌寒暄守住规矩，不轻易承诺引援（口碑·守信 +1）' },
         ],
       });
     }

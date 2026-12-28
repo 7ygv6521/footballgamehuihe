@@ -10,10 +10,11 @@ export const marketOpen=s=>!s.draft.active&&(s.day<0||s.day===56&&s.weeks[10].ga
 export const budget=s=>club(s).budget-club(s).spent;
 const labels={buy:'引进',sell:'送走',keep:'留住',replace:'换人',upgrade:'升级',retain:'留任'};
 const rel5=(s,a,b)=>clamp(Math.round((bond(s,a,b)-50)/20),-2,2)||0;
-export function preview(s,action,id,points=0,out=''){
+export function preview(s,action,id,points=0,out='',opts={}){
+ const ignoreWindow=Boolean(opts?.ignoreWindow);
  const t=club(s),w=s.world,p=w.people[id],staff=['upgrade','replace','retain'].includes(action);
  if(!p||!Object.hasOwn(labels,action)||s.draft.active||!Number.isInteger(points)||points<0||points>s.points)return {reason:'申请或点数无效'};
- if(s.requests.some(q=>q.id===id&&q.action===action&&q.window===(s.day<0?1:2)))return {reason:'本期已申请过'};
+ if(!ignoreWindow&&s.requests.some(q=>q.id===id&&q.action===action&&q.window===(s.day<0?1:2)))return {reason:'本期已申请过'};
  if(s.cover?.length||s.weeks.at(-1).games[0]?.result)return {reason:'暂不能办理'};
  const outId=action==='buy'?out:id;
  const inSquad=t.shirts.includes(outId);
@@ -25,7 +26,7 @@ export function preview(s,action,id,points=0,out=''){
   if(action==='upgrade'&&p.level>=10)return {reason:'已达最高水平'};
  }else{
   if(!inSquad||p.job!=='player'||retiring(s,p)&&action!=='sell')return {reason:'人选无效或即将退役'};
-  if(action!=='keep'&&!marketOpen(s))return {reason:'季前与第九轮结束后办理转会'};
+  if(action!=='keep'&&!ignoreWindow&&!marketOpen(s))return {reason:'季前与第九轮结束后办理转会'};
   if(action==='buy'&&s.requests.some(r=>r.ok&&(r.out===id||r.id===id&&r.action==='sell')))return {reason:'本季刚离队，不会立即回签'};
   if(action==='buy'&&(other===s.club||other==null&&!w.free.includes(id)||isKeeper(p)!==isKeeper(outPlayer)))return {reason:'请选择相同门将资格的离队人选'};
   if(action==='keep'&&a?.leaveAtEnd===true)return {reason:'该球员已在谈话中定下季末离队，无法强留'};
@@ -146,9 +147,14 @@ export function request(s,action,id,points=0,out=''){
   const fill=w.free.map(k=>w.people[k]).find(v=>group(v)===group(p)&&!retiring(s,v));
   if(!fill)return end('卖方没找到替代人选，谈判告终');
   sign(s,other,id,fill,Math.min(a.wageK,fairWage(s,fill)),2,sellerNum);pay(seller,s.day,'转出 '+p.name,offerFee);memory(s,fill.id,'加盟'+seller.name+'接替'+p.name);
+  if(Array.isArray(s.shortlist)&&s.shortlist.includes(fill.id)){
+   note(s,'sl-taken-'+s.season+'-'+fill.id,'引援目标动态 · '+fill.name,'你引援目标清单中的自由球员 '+fill.name+' 已被 '+seller.name+' 签下作为替代人选（仍保留在清单中）。',null,{uid:fill.id});
+   eventLog(s,other,'签约',fill.id,'签下你关注的自由球员 '+fill.name);
+  }
  }
  const oldNum=shirtOf(s,s.club,old.id);
  release(s,old);sign(s,s.club,outId,p,offerWage,3,oldNum);
+ if(Array.isArray(s.shortlist))s.shortlist=s.shortlist.filter(x=>x!==id);
  if(offerWage>oldOutWage)t.wageBill=(t.wageBill||0)+(offerWage-oldOutWage)*18;
  const spaceMsg=releaseWageSpace(Math.max(0,oldOutWage-offerWage)*18);
  const L=ensureJianghu(s);

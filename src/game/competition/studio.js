@@ -13,6 +13,7 @@ import {TRAIT_META,STAFF_TITLES,fameTitle,fmtPrestige,honourBadges,honourText,or
 import {styles,levels} from '../coach/policy.js';
 import {events,fmt} from './honours.js';
 import {matchDiagnosis} from './reports.js';
+import {playerXp,seasonBreaksUsed,maxSeasonBreaks,canShortlist,MAX_SHORTLIST,cohesionMeta} from './progression.js';
 import {esc,money,mark,opts,select,btn,card,grid,row} from './club-dialog.js';
 import {loadGamePortraits,getGamePortrait} from '../presentation/portrait-catalog.js';
 
@@ -101,6 +102,24 @@ function youthCapsText(s,p){
  return '';
 }
 const watchBtn=(s,id)=>canWatch(s,id)?btn('watch/'+id,isWatched(s,id)?'★ 已关注（取消）':'☆ 加入选秀关注',isWatched(s,id)?'':'primary'):'';
+export function shortlistBtn(s,id){
+ if(!canShortlist(s,id))return '';
+ const list=s.shortlist||[];
+ const inList=list.includes(id);
+ return btn('shortlist/'+id,inList?'★ 已在引援目标（移出）':'☆ 加入引援目标（'+list.length+'/'+MAX_SHORTLIST+'）',inList?'':'ghost');
+}
+export function xpBarHtml(s,p,clubId){
+ if(!p||p.job!=='player')return '';
+ const xp=playerXp(p);
+ const maxB=maxSeasonBreaks(s,p,clubId??-1);
+ const usedB=seasonBreaksUsed(s,p);
+ const capped=usedB>=maxB;
+ const hot=!capped&&xp>=80;
+ const capNote=maxB===2?'≤21岁新秀 / ★重点培养 上限 2 次':'常规球员单季上限 1 次';
+ const label=capped?'本季突破额度已满（'+usedB+'/'+maxB+'），下季继续冲刺':'实战成长突破进度 <b>'+xp+'%</b>'+(hot?' · 临近突破！':'');
+ return '<div class="xp-box"><div class="xp-head"><span>'+label+'</span><small>本季突破 '+usedB+' / '+maxB+' 次（'+capNote+'）</small></div>'+
+  '<div class="xp-track"><div class="xp-fill'+(capped?' capped':hot?' hot':'')+'" style="width:'+(capped?100:xp)+'%"></div></div></div>';
+}
 const prefsBlock=p=>p?.preferences?'<details><summary>个人偏好（8 项）</summary>'+Object.entries(p.preferences).map(([,val],i)=>'<p>'+PREF_LABELS[i]+'　'+(val>0?'+':'')+val+'</p>').join('')+'</details>':'';
 function honourPillsHtml(p){
  const b=honourBadges(p);
@@ -144,9 +163,11 @@ export function inspectPlayer(s,id){
  const orig=originSummary(p);
  if(p.job==='player'&&p.attributes){
   const v=s.stats[id],caps=youthCapsText(s,p);
+  const ct=w.contracts[id];
   const youthInfo=p.originYouthClub!=null?'<p><small>出身：'+esc(originLabel(p))+' · 固定特性：'+skillSummary(p)+(caps?' · '+esc(caps):'')+'</small></p>':'';
   const fameLine='<p><small>生涯总威望 <b>'+fmtPrestige(p.fame)+'</b> · '+esc(fameTitle(p))+(orig?' · '+esc(orig):'')+'</small></p>';
-  return '<div class="line"><small>球员档案</small>'+btn('close','关闭 ×')+'</div>'+who(s,p)+traitPillsHtml(s,p)+honourPillsHtml(p)+fameLine+youthInfo+signed(p)+relationships(s,p)+attributes(p)+prefsBlock(p)+(canWatch(s,id)?'<div class="actions">'+watchBtn(s,id)+'</div>':'')+(v?'<p>本季 '+v.games+' 场 · '+v.goals+' 球 · '+v.assists+' 助攻</p>':'')+trace(s,id);
+  const btns=[watchBtn(s,id),shortlistBtn(s,id)].filter(Boolean).join('');
+  return '<div class="line"><small>球员档案</small>'+btn('close','关闭 ×')+'</div>'+who(s,p)+traitPillsHtml(s,p)+honourPillsHtml(p)+fameLine+youthInfo+signed(p)+xpBarHtml(s,p,ct?.club)+relationships(s,p)+attributes(p)+prefsBlock(p)+(btns?'<div class="actions">'+btns+'</div>':'')+(v?'<p>本季 '+v.games+' 场 · '+v.goals+' 球 · '+v.assists+' 助攻</p>':'')+trace(s,id);
  }
  const ageTxt=p.born?' · '+years(s,p)+' 岁':'';
  const jobLabel=p.job==='coach'?(w.contracts[id]?.club!=null?CLUBS[w.contracts[id].club]+'主教练':'待业名帅'):p.job==='pundit'?'电视足球评论员':p.job==='staff'?(p.club!=null?CLUBS[p.club]+STAFF_TITLES[p.role]:'待聘'+STAFF_TITLES[p.role]):p.job==='legend'?'荣休足坛泰斗':'江湖人物';
@@ -171,8 +192,10 @@ export function playerCard(s,p){
 }
 function list(s,ids,state,selectId,mode){
  const goalGrp=s.life?.recruitGoal&&!s.life.recruitGoal.fulfilled?s.life.recruitGoal.group:-1;
+ const slSet=new Set(s.shortlist||[]);
  return '<div class="pick-list">'+ids.map(id=>{
-  const p=s.world.people[id],c=s.world.contracts[id]?.club,star=isWatched(s,id)?'★ ':'';
+  const p=s.world.people[id],c=s.world.contracts[id]?.club;
+  const star=(mode==='market'?slSet.has(id):isWatched(s,id))?'★ ':'';
   const goalTag=goalGrp>=0&&group(p)===goalGrp&&(mode==='market'||mode==='youth'||mode==='draft')?' · ★补强目标':'';
   const caps=youthCapsText(s,p);
   const tag=(mode==='youth'||mode==='draft'?originLabel(p)+(caps?' · 应急出场':''):(CLUBS[c]||'自由球员'))+goalTag;
@@ -230,22 +253,35 @@ export function marketView(s,state){
  const goal=s.life?.recruitGoal&&!s.life.recruitGoal.fulfilled?s.life.recruitGoal:null;
  const goalGrp=goal?goal.group:-1;
  const warmSet=new Set(pool.filter(id=>showBond(bond(s,id,s.world.managerId))!==0||isFormerPlayer(s,id)));
+ const slSet=new Set((s.shortlist||[]).filter(id=>pool.includes(id)));
  const sortedAll=pool.slice().sort((a,b)=>{
+  const sa=slSet.has(a)?1:0,sb=slSet.has(b)?1:0;
   const ga=goalGrp>=0&&group(s.world.people[a])===goalGrp?1:0;
   const gb=goalGrp>=0&&group(s.world.people[b])===goalGrp?1:0;
-  return (gb-ga)||rating(s.world.people[b])-rating(s.world.people[a]);
+  return (sa!==sb&&state.filter===4?sb-sa:0)||(gb-ga)||rating(s.world.people[b])-rating(s.world.people[a]);
  });
- const base=state.filter===1?sortedAll.filter(id=>free.includes(id)):state.filter===2?sortedAll.filter(id=>!free.includes(id)):state.filter===3?sortedAll.filter(id=>warmSet.has(id)):sortedAll;
+ const base=state.filter===1?sortedAll.filter(id=>free.includes(id)):state.filter===2?sortedAll.filter(id=>!free.includes(id)):state.filter===3?sortedAll.filter(id=>warmSet.has(id)):state.filter===4?sortedAll.filter(id=>slSet.has(id)):sortedAll;
  const ids=base.filter(id=>state.pos<0||group(s.world.people[id])===state.pos);
- if(state.uid&&pool.includes(state.uid)&&!ids.includes(state.uid))ids.unshift(state.uid);
+ if(state.uid&&pool.includes(state.uid)&&!ids.includes(state.uid)&&state.filter!==4)ids.unshift(state.uid);
  const id=ids.includes(state.uid)?state.uid:ids[0],p=id?s.world.people[id]:null;
  const options=p?roster(s).filter(x=>(group(x)===0)===(group(p)===0)).sort((a,b)=>rating(a)-rating(b)):[];
  const out=options.find(x=>x.id===state.out)||options[0];
+ const est=p&&out?preview(s,'buy',id,0,out.id,{ignoreWindow:true}):null;
+ const estGate=(lbl,pct)=>pct==null?'<span>'+lbl+' <b>免谈</b></span>':'<span>'+lbl+' <b>'+Math.round(pct*100)+'%</b></span>';
+ const estHtml=!est?'':est.boardChance!=null
+  ?'<div class="gate-preview-box"><small>三道关与费用实时预估（0 威望点基准 · '+ (marketOpen(s)?'窗口已开':'关窗期亦可提前预估') +'）</small>'+
+    '<div class="gate-preview-pills">'+estGate('① 董事会',est.boardChance)+estGate('② 卖方',est.sellerChance)+estGate('③ 球员意愿',est.playerChance)+'</div>'+
+    (est.staffBoostNote?'<p class="gold">★ '+esc(est.staffBoostNote)+'</p>':'')+
+    (offerSummaryText(est)?'<p>'+esc(offerSummaryText(est))+'</p>':'')+
+    (est.reason?'<p class="warn">'+esc(est.reason)+'</p>':'<small>开窗提交时可投入最多 '+fmt(s.points)+' 点威望提升成功率</small>')+
+    '</div>'
+  :est.reason?'<div class="gate-preview-box"><p class="warn">'+esc(est.reason)+'</p></div>':'';
  const goalBanner=goal?'<p class="gold">★ 当前队内补强承诺：<b>'+esc(goal.posLabel)+'</b>（'+esc(goal.askedByName)+'建言，已为你置顶高亮）</p>':'';
- const filterOpts={0:'全部球员 · '+pool.length+' 人',1:'自由市场',2:'其他俱乐部',3:'★ 与我有交情 / 旧部 · '+warmSet.size+' 人'};
- return '<div class="cols"><div>'+card('全联盟球员名单（已公开全部 '+pool.length+' 人）',goalBanner+'<div class="actions">'+select('marketFilter',filterOpts,state.filter>3?0:state.filter)+filters(state,false)+'</div>'+(ids.length?list(s,ids,state,id,'market'):'<p>当前筛选下暂无球员。</p>'),marketOpen(s)?'窗口已开':'暂时关窗')+'</div><div>'+
- card('引援意向',p?who(s,p)+honourPillsHtml(p)+signed(p)+attributes(p)+relationships(s,p)+'<p>若签下他，让谁离开 18 人名单？</p>'+select('out',Object.fromEntries(options.map(x=>[x.id,x.name+' · '+x.primaryPos+' · '+rating(x)])),out.id)+'<p>'+reportLink(s,out.id)+' 的档案可供比较。三道关（董事会/卖方/球员意愿）将在提交时明牌显示。</p>'+btn('intent/buy/'+id+'/'+out.id,'向董事会推荐','primary',marketOpen(s)?'':'disabled'):'<p>此筛选条件暂无人选。</p>')+
- card('本季剩余活钱 · '+money(budget(s)),'<p>季前和第九轮结束后可办理转会。全联盟球员属性公开，与你有交情的球员愿降薪来投；若转会主管人脉广或职员曾在卖方任职，还会带来额外牵线加成。</p>')+'</div></div>';
+ const filterOpts={0:'全部球员 · '+pool.length+' 人',1:'自由市场',2:'其他俱乐部',3:'★ 与我有交情 / 旧部 · '+warmSet.size+' 人',4:'★ 我的引援目标 · '+slSet.size+' 人'};
+ const openNow=marketOpen(s);
+ return '<div class="cols"><div>'+card('全联盟球员名单（已公开全部 '+pool.length+' 人）',goalBanner+'<div class="actions">'+select('marketFilter',filterOpts,state.filter>4?0:state.filter)+filters(state,false)+'</div>'+(ids.length?list(s,ids,state,id,'market'):state.filter===4?'<p>引援目标清单暂无球员。可在「全部球员」或任意外队球员弹窗点「☆ 加入引援目标」。</p>':'<p>当前筛选下暂无球员。</p>'),openNow?'窗口已开':'暂时关窗')+'</div><div>'+
+ card('引援意向',p?who(s,p)+honourPillsHtml(p)+signed(p)+xpBarHtml(s,p,s.world.contracts[id]?.club)+attributes(p)+relationships(s,p)+'<p>若签下他，让谁离开 18 人名单？</p>'+select('out',Object.fromEntries(options.map(x=>[x.id,x.name+' · '+x.primaryPos+' · '+rating(x)])),out.id)+'<p>'+reportLink(s,out.id)+' 的档案可供比较。</p>'+estHtml+'<div class="actions">'+btn('intent/buy/'+id+'/'+out.id,openNow?'向董事会推荐':'向董事会推荐（待开窗）','primary',openNow?'':'disabled')+shortlistBtn(s,id)+'</div>':'<p>此筛选条件暂无人选。</p>')+
+ card('本季剩余活钱 · '+money(budget(s)),'<p>季前和第九轮结束后可办理转会。平时可把心仪球员加入「引援目标清单」（上限 '+MAX_SHORTLIST+' 人），关窗期也能实时查看三道关预估，开窗当天系统会醒目提醒。与你有交情的球员愿降薪来投。</p>')+'</div></div>';
 }
 const actions={keep:'留住',sell:'送走',buy:'引进',upgrade:'进修升级',replace:'更换',retain:'留任'};
 export function offerSummaryText(q){
@@ -412,7 +448,20 @@ export function gameNotes(s,f){
  if(!f.lineups)return '';
  const report=f.report;
  const diag=[f.home,f.away].includes(s.club)?matchDiagnosis(s,f,s.club):{lines:[],pills:[]};
- const diagHtml=diag.lines.length?'<div class="match-diag"><small>战术诊断</small>'+diag.lines.map(l=>'<p>'+esc(l)+'</p>').join('')+(diag.pills.length?'<div class="diag-pills">'+diag.pills.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+'</div>':'';
+ const lg=s.lastGrowth?.fixtureId===f.id&&[f.home,f.away].includes(s.club)?s.lastGrowth:null;
+ let growthHtml='';
+ if(lg){
+  const parts=[];
+  if(lg.top?.length){
+   parts.push('<div><b>实战成长：</b>'+lg.top.map(x=>(x.num?x.num+'号 ':'')+esc(x.name)+' +'+x.gain+'%（'+(x.broke?'★突破·'+esc(x.detail):x.xp+'%')+'）').join(' · ')+'</div>');
+  }
+  if(lg.cohesion){
+   const cm=cohesionMeta(lg.cohesion.after);
+   parts.push('<div class="coh-line">阵容磨合：'+lg.cohesion.before+'% → '+lg.cohesion.after+'%（'+(lg.cohesion.delta>=0?'+':'')+lg.cohesion.delta+'% · '+esc(cm.tierLabel)+' · 战术落实 '+cm.implPct+'%）</div>');
+  }
+  if(parts.length)growthHtml='<div class="growth-digest">'+parts.join('')+'</div>';
+ }
+ const diagHtml=(diag.lines.length||growthHtml)?'<div class="match-diag"><small>战术诊断</small>'+diag.lines.map(l=>'<p>'+esc(l)+'</p>').join('')+(diag.pills.length?'<div class="diag-pills">'+diag.pills.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+growthHtml+'</div>':'';
  const plays=report?'<div class="plays">'+['射门','带球','传球'].map((name,i)=>{
   const a=report.counts[0][i],b=report.counts[1][i];
   return '<div><span>'+a+'</span><small>'+name+'动作</small><span>'+b+'</span></div>';

@@ -1,9 +1,10 @@
 import {age,seeded,member,keep,isKeeper,defaultPlayerSkills,freeShirtNumber} from './world.js';
 import {clubPlayer} from './roster.js';
+import {applyDeterministicBreakthrough} from './progression.js';
 export const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export const grades=['门将','后卫','中场','前锋'];
 export const skills=['跑动','带球','体能','传球','停球','盘带','射门','抢断','身体','精神','头球','守门'];
-const keys=[[11,11,11,11,11,4,3,8],[7,8,0,7,10,3,2,4],[3,4,0,5,7,3,2,1],[6,1,5,4,0,6,10,2]];
+export const keys=[[11,11,11,11,11,4,3,8],[7,8,0,7,10,3,2,4],[3,4,0,5,7,3,2,1],[6,1,5,4,0,6,10,2]];
 export const group=p=>/门将/.test(p.primaryPos)?0:/卫/.test(p.primaryPos)?1:/锋/.test(p.primaryPos)?3:2;
 export const rating=p=>Math.round(keys[group(p)].reduce((a,i)=>a+p.attributes[i],0)*10/8);
 export const years=(s,p)=>age(p,s.season);
@@ -51,13 +52,14 @@ export function link(s,a,b,delta,reason){
  for(const [x,y] of [[a,b],[b,a]])memory(s,x,reason+' · 与'+s.world.people[y].name+'的关系 '+before+' → '+now,y);
  return now;
 }
-function signature(p){
+export function signature(p){
  return [[11,4],[7,8,10],[3,5,4],[6,10,5]][group(p)].find(i=>p.attributes[i]<10)??null;
 }
 export function initPlayer(s,p,c,i){
  const seed=hash(p.id+'/'+s.world.seed),contract=s.world.contracts[p.id];
  p.aim??=seed%5;p.life??=[];
  p.special??=hash('star'+seed)%9===0?signature(p):null;
+ p.xp??=(c!=null&&s.season===1)?(hash('xp/'+p.id+'/'+s.world.seed)%35):0;
  contract.since??=c==null?s.season:s.season-Math.min(Math.max(0,years(s,p)-18),seed%7);
  contract.until??=s.season+seed%3;
 }
@@ -85,25 +87,15 @@ export function scout(s,g,kind='market',bonus=0){
 }
 
 export function breakthrough(s,p,c,why,force=false){
+ if(force)return applyDeterministicBreakthrough(s,p,c,why).ok;
  if(p.breakYear===s.season||!why)return false;
  const rng=random(s,'turn/'+p.id+'/'+why),peak=19+hash('bloom/'+p.id)%7;
  const trainer=club(s,c).staff[2],asst=club(s,c).staff[0];
  const effLvl=(trainer?.level||1)+(trainer?.trait==='academy'?1:0);
  const oldguardBoost=(trainer?.trait==='oldguard'||asst?.trait==='oldguard')?0.035:0;
  const chance=(Math.abs(years(s,p)-peak)<=2 ? .64 : years(s,p)<29 ? .29 : .10)+effLvl*.025+oldguardBoost;
- if(!force&&rng()>chance)return false;
- let detail;const item=signature(p);
- if(p.special==null&&item!=null&&rng()<.28){
-  p.special=item;detail='领悟「'+talentNames[item]+'」';
- }else{
-  const options=keys[group(p)].filter(i=>p.attributes[i]<(p.special===i?9:10));
-  if(!options.length)return false;
-  const i=options[Math.floor(rng()*options.length)];p.attributes[i]++;detail=skills[i]+'提升到 '+p.attributes[i];
- }
- p.breakYear=s.season;
- memory(s,p.id,why+'，'+detail);eventLog(s,c,'突破',p.id,why+'，'+detail);
- if(c===s.club)note(s,'break-'+p.id,p.name+' · '+detail,why+'。'+(p.special!=null?'招牌技能在上场时生效。':''),null,{uid:p.id});
- return true;
+ if(rng()>chance)return false;
+ return applyDeterministicBreakthrough(s,p,c,why).ok;
 }
 export const MAX_FOCUS_SLOTS=2;
 export const FOCUS_COST=1600;
@@ -138,6 +130,7 @@ export function setFocusTraining(s,uid){
 }
 export function release(s,p,retired=false){
  if(s.focusTraining&&p?.id)delete s.focusTraining[p.id];
+ if(retired&&Array.isArray(s.shortlist)&&p?.id)s.shortlist=s.shortlist.filter(id=>id!==p.id);
  const a=s.world.contracts[p.id];
  if(a?.club!=null&&s.world.clubs[a.club]?.numbers)delete s.world.clubs[a.club].numbers[p.id];
  if(retired){p.job='retired';p.retired=s.season;delete s.world.contracts[p.id]}
@@ -154,6 +147,8 @@ export function sign(s,c,outOrSlot,p,salary,term=2,preferredNum=null){
  t.numbers[p.id]=freeShirtNumber(s,c,preferredNum??oldNum);
  s.world.contracts[p.id]={job:'player',club:c,wageK:salary,until:s.season+term-1,since:s.season};
  s.world.free=s.world.free.filter(k=>k!==p.id);
+ if(c===s.club&&Array.isArray(s.shortlist))s.shortlist=s.shortlist.filter(id=>id!==p.id);
+ if(!s.draft?.active&&Number.isInteger(t.cohesion))t.cohesion=clamp(t.cohesion-4,15,100);
  if(c===s.club&&oldId&&oldId!==p.id){
   if(s.plan?.starters)s.plan.starters=s.plan.starters.map(uid=>uid===oldId?p.id:uid);
   if(s.matchday?.starters)s.matchday.starters=s.matchday.starters.map(uid=>uid===oldId?p.id:uid);
@@ -171,6 +166,7 @@ export function cleanPool(s){
    continue;
   }
   if(p.life.length||p.debut){w.alumni[id]={name:p.name,position:p.primaryPos,portrait:p.portrait,life:p.life,retired:retiring(s,p)?s.season:null}}
+  if(Array.isArray(s.shortlist))s.shortlist=s.shortlist.filter(x=>x!==id);
   delete w.people[id];delete w.contracts[id];
  }
  w.free=valid;

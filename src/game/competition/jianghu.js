@@ -291,6 +291,14 @@ export function settleJianghuReputation(s, phase = 'mid') {
   if (down.length) lines.push('对你心存芥蒂（交情 -1）：' + down.map(x => `${x.name}（${s.world.clubs[x.club].name} · ${x.why}）`).join('、') + '。');
   if (!up.length && !down.length) lines.push('本阶段全联盟风评波澜不惊，多在事件与赛场表态可积累鲜明口碑。');
 
+  const slSet = new Set(s.shortlist || []);
+  const slHits = [...up, ...down].filter(x => slSet.has(x.uid));
+  if (slHits.length) {
+    const upNames = up.filter(x => slSet.has(x.uid)).map(x => x.name + '（交情 +1）');
+    const downNames = down.filter(x => slSet.has(x.uid)).map(x => x.name + '（交情 -1）');
+    lines.push('★ 引援目标动态：' + [...upNames, ...downNames].join('、') + '。');
+  }
+
   const id = phase === 'mid' ? 'jianghu-mid' : 'jianghu-end';
   const title = phase === 'mid' ? '半程江湖风评 · 外队球员动向' : '季末江湖风评 · 全联盟口碑结算';
   note(s, id, title, lines.join(' '));

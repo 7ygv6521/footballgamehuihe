@@ -1,6 +1,8 @@
 import {esc,btn} from './club-dialog.js';
 import {dateLabel} from './calendar.js';
 import {plans} from './life-game.js';
+import {marketOpen,preview} from './deals.js';
+import {defaultOutForTarget} from './progression.js';
 
 const clock = e => dateLabel({season: e.year}, e.day);
 const nameOf = (L, id, fallback) => esc(fallback || L?.people?.[id]?.name || id || '');
@@ -148,13 +150,54 @@ export function lifeLog(s) {
 
 export function alertBar(s) {
   const L = s.life;
-  if (!L || s.draft?.active) return '';
+  if (s.draft?.active) return '';
+  const bars = [];
+  const alerts = s.growthAlerts || [];
+  if (alerts.length) {
+    for (const a of alerts) {
+      const p = s.world?.people?.[a.uid];
+      const av = p?.portrait
+        ? '<canvas class="saka-avatar" width="112" height="112" data-head="' + esc(p.portrait) + '" aria-hidden="true"></canvas>'
+        : '<span class="saka-avatar-fallback" aria-hidden="true">★</span>';
+      bars.push(
+        '<div class="breakthrough-banner" role="status">' +
+          '<div class="breakthrough-main">' + av +
+            '<div><small>🎉 实战成长满 100% 突破！ · 本季突破 ' + (a.breaksUsed || 1) + '/' + (a.breaksMax || 1) + ' 次</small>' +
+            '<strong>' + (a.num ? a.num + '号 ' : '') + esc(a.name) + '（' + esc(a.pos || '') + ' · 现评分 ' + (a.rating || '') + '）</strong>　' +
+            '<span>' + esc(a.detail) + '</span></div>' +
+          '</div>' +
+          '<div class="actions">' +
+            btn('scout/' + a.uid, '查看档案') +
+            btn('ackBreak/' + a.id, '太棒了 ✓', 'primary') +
+            (alerts.length > 1 ? btn('ackBreak/all', '全部收起') : '') +
+          '</div>' +
+        '</div>'
+      );
+    }
+  }
+  if (marketOpen(s) && Array.isArray(s.shortlist) && s.shortlist.length) {
+    const validSl = s.shortlist.filter(uid => s.world?.people?.[uid] && !s.world.clubs[s.club].shirts.includes(uid));
+    if (validSl.length) {
+      const readyCount = validSl.filter(uid => {
+        const outId = defaultOutForTarget(s, uid);
+        return outId && !preview(s, 'buy', uid, s.points || 0, outId).reason;
+      }).length;
+      bars.push(
+        '<div class="life-bar market-alert"><div><small>转会窗口开启中 · 推进日历即关窗</small>' +
+        '<b>引援目标清单共有 ' + validSl.length + ' 人就位' + (readyCount ? '（其中 ' + readyCount + ' 人当前预算与威望可直接攻关）' : '') + '</b></div>' +
+        '<div class="actions">' + btn('goShortlist', '打开引援目标清单 →', 'primary') + '</div></div>'
+      );
+    }
+  }
+  if (!L) return bars.join('');
   const list = plans(s);
-  const bars = list.map(v =>
-    '<div class="life-bar ' + (v.final ? 'urgent' : '') + '"><div><small>' +
-    esc(v.tag || (v.out ? '人员安排' : v.final ? '最后一次机会' : '待履约承诺')) +
-    '</small><b>' + esc(v.name) + '　' + esc(v.message) + '</b></div></div>'
-  );
+  for (const v of list) {
+    bars.push(
+      '<div class="life-bar ' + (v.final ? 'urgent' : '') + '"><div><small>' +
+      esc(v.tag || (v.out ? '人员安排' : v.final ? '最后一次机会' : '待履约承诺')) +
+      '</small><b>' + esc(v.name) + '　' + esc(v.message) + '</b></div></div>'
+    );
+  }
   for (const id of L.badges || []) {
     const e = L.history[id - 1];
     if (e?.follow) bars.push('<div class="life-bar"><b>赛后核对 · ' + esc(e.title) + '　' + esc(e.follow) + '</b>' + btn('ackLife', '知道了') + '</div>');
