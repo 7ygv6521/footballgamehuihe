@@ -67,6 +67,7 @@ const game = createGame({
       first: key(info.blocker||info.intercepter||info.winner), claimed:key(owner),
       receiver:key(info.receiver),mode:info.aerial?.mode,aerialCount:info.aerialAttempt?.participants?.length,reset:info.restart?.kind||rules?.verdict?.restart?.kind, stoppage:!!rules.verdict,
       atRest:!!e.gridPickup,
+      pickup:e.gridPickup?{id:key(e.gridPickup.owner),point:pt(e.gridPickup.point),time:e.gridPickup.time,cause:e.gridPickup.cause}:null,
       leadShort:e.trace.receivingLead?.lead<e.trace.receivingLead?.plannedDistance-.01,
       landingRuns:e.trace.landingRuns?.length,
       handoff:e.trace.aerialHandoff?.ready,
