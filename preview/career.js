@@ -689,14 +689,20 @@ var mentalById = new Map([
   [7, 7, 8, 6, 7, 7, 8, 7, 4, 7, 7, 6, 4, 3, 9, 6],
   [7, 5, 9, 6, 7, 8, 9, 7, 4, 8, 7, 8, 4, 8, 8, 6],
   [7, 6, 7, 5, 4, 8, 6, 6, 6, 7, 3, 5, 7, 2, 7, 6]
-].flatMap((team2, i) => team2.map((m, j) => ["club-" + (i + 2) + "-" + (j + 1), m]))), surnames = "\u9648\u6797\u5434\u8BB8\u53F6\u5468\u5510\u5F90\u9646\u59DA\u6C88\u8521\u65B9\u8D75\u6881\u90D1", given = ["\u5609\u5B81", "\u666F\u884C", "\u4E00\u5E06", "\u8FDC\u822A", "\u660E\u5DDD", "\u601D\u9F50", "\u7ACB\u8A00", "\u77E5\u8FDC", "\u4E91\u821F", "\u5929\u6717", "\u6E05\u626C", "\u661F\u91CE", "\u5955\u8FB0", "\u4EA6\u98DE", "\u677E\u6D9B", "\u5357\u5C71"];
+].flatMap((team2, i) => team2.map((m, j) => ["club-" + (i + 2) + "-" + (j + 1), m]))), surnames = "\u9648\u6797\u5434\u8BB8\u53F6\u5468\u5510\u5F90\u9646\u59DA\u6C88\u8521\u65B9\u8D75\u6881\u90D1", given = ["\u5609\u5B81", "\u666F\u884C", "\u4E00\u5E06", "\u8FDC\u822A", "\u660E\u5DDD", "\u601D\u9F50", "\u7ACB\u8A00", "\u77E5\u8FDC", "\u4E91\u821F", "\u5929\u6717", "\u6E05\u626C", "\u661F\u91CE", "\u5955\u8FB0", "\u4EA6\u98DE", "\u677E\u6D9B", "\u5357\u5C71"], extSurnames = "\u738B\u674E\u5F20\u5218\u9EC4\u6768\u5B59\u9A6C\u6731\u80E1\u90ED\u4F55\u9AD8\u7F57\u90D1\u8C22\u97E9\u5510\u51AF\u4E8E\u8463\u8427\u7A0B\u66F9\u8881\u9093\u8BB8\u5085\u6C88\u66FE\u5F6D\u5415\u82CF\u5362\u848B\u8521\u8D3E\u4E01\u9B4F\u859B", extGiven = ["\u5FD7\u8FDC", "\u6587\u8F69", "\u7693\u7136", "\u4FCA\u8C6A", "\u5B50\u58A8", "\u535A\u6D9B", "\u6D69\u5B87", "\u666F\u6F84", "\u4FEE\u6770", "\u6CFD\u6D0B", "\u5F66\u7956", "\u542F\u822A", "\u5B87\u8F69", "\u627F\u6CFD", "\u660E\u54F2", "\u6B63\u8C6A", "\u6893\u8C6A", "\u660A\u5929", "\u9526\u7A0B", "\u632F\u5B87", "\u9038\u51E1", "\u777F\u6E0A", "\u65ED\u5C27", "\u5F18\u6587", "\u7ECD\u8F89", "\u5CFB\u7199", "\u5609\u61FF", "\u715C\u57CE", "\u9E3F\u6D9B", "\u4F1F\u797A", "\u8363\u8F69", "\u8D8A\u6CFD", "\u6D69\u5357", "\u747E\u745C", "\u7693\u8F69", "\u64CE\u82CD", "\u81F4\u8FDC", "\u4FCA\u9A70", "\u96E8\u6CFD", "\u70E8\u78CA", "\u665F\u777F", "\u5929\u4F51", "\u6587\u660A", "\u4FEE\u6D01", "\u9ECE\u6615", "\u8FDC\u8FBE", "\u65ED\u9E4F", "\u4F1F\u5BB8"];
 function clubPlayer(club2, num) {
   let src = PLAYER_ENTITIES[(club2 + Math.floor(club2 / 2) * (num % 2)) % 2][num - 1];
   if (club2 < 2) return src;
   let attributes2 = src.attributes.map((v, i) => Math.min(10, Math.max(1, v + (club2 * 7 + num * 3 + i * 5 + Math.floor(i * num / 3)) % 3 - 1))), entityId = "club-" + club2 + "-" + num;
-  attributes2[9] = mentalById.get(entityId) ?? attributes2[9];
-  let summary = src.archetypeLabel + "\uFF0C\u7CBE\u795E" + attributes2[9] + "\u3002";
-  return { ...src, entityId, summary, name: surnames[(num - 1 + club2) % 16] + given[(num - 1 + club2 * 3) % 16], attributes: attributes2 };
+  if (club2 < 10) {
+    attributes2[9] = mentalById.get(entityId) ?? attributes2[9];
+    let summary2 = src.archetypeLabel + "\uFF0C\u7CBE\u795E" + attributes2[9] + "\u3002";
+    return { ...src, entityId, summary: summary2, name: surnames[(num - 1 + club2) % 16] + given[(num - 1 + club2 * 3) % 16], attributes: attributes2 };
+  }
+  let mVal = Math.max(3, Math.min(9, 4 + (club2 * 13 + num * 7) % 6));
+  attributes2[9] = mVal;
+  let sIdx = (club2 * 7 + num * 3) % extSurnames.length, gIdx = (club2 * 11 + num * 5 + Math.floor(club2 / 5) * 3) % extGiven.length, summary = src.archetypeLabel + "\uFF0C\u7CBE\u795E" + attributes2[9] + "\u3002";
+  return { ...src, entityId, summary, name: extSurnames[sIdx] + extGiven[gIdx], attributes: attributes2 };
 }
 
 // src/game/data/player-data.js
@@ -1071,12 +1077,434 @@ var CLUB_PERSONAS = Object.freeze([
     prefOverrides: { all: { xRisk: -1 } },
     starSlot: 10,
     starBoost: { 0: 2, 1: 2, 6: 2 }
+  },
+  // ================= Tier 1 · 甲级联赛 (10..19, avg 60–68) =================
+  {
+    club: 10,
+    name: "\u91D1\u9675\u51E4\u51F0",
+    div: 1,
+    tierKey: "contender",
+    tierLabel: "\u51B2\u8D85\u70ED\u95E8",
+    formation: 3,
+    defaultOrder: "possession",
+    defaultLane: "balanced",
+    strengthText: "\u4E2D\u573A\u4F20\u63A7\u529F\u5E95\u624E\u5B9E\uFF0C\u5177\u5907\u76F4\u63A5\u51B2\u8D85\u7684\u8FDB\u653B\u7EC4\u7EC7\u80FD\u529B",
+    weaknessText: "\u9762\u5BF9\u8D85\u8054\u7EA7\u9AD8\u5F3A\u5EA6\u903C\u62A2\u65F6\u540E\u9632\u8F6C\u8EAB\u504F\u6162",
+    tierDelta: -1.1,
+    benchDelta: -0.2,
+    attrBias: [0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0],
+    ageShift: 0,
+    mentalRange: [5, 8],
+    roleOverrides: { 7: { primaryPos: "\u524D\u8170", secondaryPos: "\u4E2D\u573A" }, 9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u53F3\u8FB9\u950B" } },
+    prefOverrides: { all: { xBall: -1 } },
+    starSlot: 7,
+    starBoost: { 3: 1, 4: 1, 6: 1 }
+  },
+  {
+    club: 11,
+    name: "\u6D25\u95E8\u6D77\u72EE",
+    div: 1,
+    tierKey: "contender",
+    tierLabel: "\u51B2\u8D85\u52B2\u65C5",
+    formation: 1,
+    defaultOrder: "wing",
+    defaultLane: "balanced",
+    strengthText: "\u4E24\u7FFC\u4F20\u4E2D\u4E0E\u53CC\u4E2D\u950B\u62A2\u70B9\u5A01\u80C1\u8DB3\uFF0C\u786C\u4ED7\u97E7\u6027\u5F3A",
+    weaknessText: "\u4E2D\u8DEF\u808B\u90E8\u77ED\u4F20\u6E17\u900F\u504F\u7B80\u5355\uFF0C\u6613\u88AB\u6536\u7F29\u9632\u7EBF\u62D6\u6162",
+    tierDelta: -1.15,
+    benchDelta: -0.2,
+    attrBias: [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0],
+    ageShift: 1,
+    mentalRange: [5, 8],
+    roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" }, 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" } },
+    prefOverrides: { att: { xWidth: 1 } },
+    starSlot: 10,
+    starBoost: { 6: 1, 10: 2 }
+  },
+  {
+    club: 12,
+    name: "\u84C9\u57CE\u9752\u7AF9",
+    div: 1,
+    tierKey: "stubborn",
+    tierLabel: "\u7532\u7EA7\u4E2D\u575A",
+    formation: 0,
+    defaultOrder: "possession",
+    defaultLane: "center",
+    strengthText: "\u811A\u4E0B\u6280\u672F\u7EC6\u817B\u3001\u914D\u5408\u9ED8\u5951\uFF0C\u4E3B\u573A\u653B\u52BF\u6D41\u7545",
+    weaknessText: "\u8EAB\u4F53\u5BF9\u6297\u4E0E\u9632\u9AD8\u7A7A\u7403\u5403\u4E8F\uFF0C\u5BA2\u573A\u6297\u538B\u4E00\u822C",
+    tierDelta: -1.25,
+    benchDelta: -0.22,
+    attrBias: [0, 1, 0, 1, 1, 1, 0, -1, -1, 0, -1, 0],
+    ageShift: -1,
+    mentalRange: [4, 7],
+    roleOverrides: {},
+    prefOverrides: { all: { xBall: -1, xWidth: -1 } },
+    starSlot: 8,
+    starBoost: { 3: 1, 4: 1, 5: 1 }
+  },
+  {
+    club: 13,
+    name: "\u9E6D\u5C9B\u6D77\u98CE",
+    div: 1,
+    tierKey: "stubborn",
+    tierLabel: "\u7532\u7EA7\u4E2D\u575A",
+    formation: 4,
+    defaultOrder: "counter",
+    defaultLane: "balanced",
+    strengthText: "\u8FB9\u8DEF\u53CD\u51FB\u901F\u5EA6\u5FEB\u3001\u5168\u961F\u4F53\u80FD\u5145\u6C9B\uFF0C\u5584\u4E8E\u62C9\u626F\u9632\u7EBF",
+    weaknessText: "\u9635\u5730\u6218\u7EC8\u7ED3\u6548\u7387\u4E0D\u591F\u7A33\u5B9A\uFF0C\u9006\u98CE\u6613\u6025\u8E81",
+    tierDelta: -1.3,
+    benchDelta: -0.22,
+    attrBias: [1, 1, 1, 0, 0, 1, 0, 0, -1, -1, 0, 0],
+    ageShift: -2,
+    mentalRange: [4, 7],
+    roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" } },
+    prefOverrides: { all: { xRun: 1 } },
+    starSlot: 9,
+    starBoost: { 0: 1, 1: 1, 5: 1 }
+  },
+  {
+    club: 14,
+    name: "\u94B1\u5858\u6C5F\u6F6E",
+    div: 1,
+    tierKey: "stubborn",
+    tierLabel: "\u7532\u7EA7\u4E2D\u575A",
+    formation: 7,
+    defaultOrder: "attack",
+    defaultLane: "balanced",
+    strengthText: "\u4E09\u524D\u950B\u706B\u529B\u5F00\u653E\uFF0C\u6562\u4E0E\u5F3A\u961F\u6253\u5BF9\u653B\uFF0C\u89C2\u8D4F\u6027\u5F3A",
+    weaknessText: "\u4E09\u4E2D\u536B\u8EAB\u540E\u7A7A\u5F53\u8F83\u5927\uFF0C\u9632\u53CD\u5BF9\u624B\u6613\u6253\u7A7F\u808B\u90E8",
+    tierDelta: -1.32,
+    benchDelta: -0.24,
+    attrBias: [1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, -1],
+    ageShift: -1,
+    mentalRange: [4, 8],
+    roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u524D\u536B" } },
+    prefOverrides: { att: { xRisk: 1, xFinish: 1 } },
+    starSlot: 10,
+    starBoost: { 5: 1, 6: 1 }
+  },
+  {
+    club: 15,
+    name: "\u9F50\u9C81\u6CF0\u5CB3",
+    div: 1,
+    tierKey: "stubborn",
+    tierLabel: "\u7532\u7EA7\u94C1\u519B",
+    formation: 9,
+    defaultOrder: "defend",
+    defaultLane: "center",
+    strengthText: "\u9AD8\u5927\u9632\u7EBF\u4E0E\u95E8\u5C06\u53D1\u6325\u7A33\u5065\uFF0C\u5B9A\u4F4D\u7403\u548C\u9AD8\u7A7A\u4E89\u9876\u5F3A\u608D",
+    weaknessText: "\u63A8\u8FDB\u8282\u594F\u504F\u6162\uFF0C\u843D\u540E\u65F6\u8FFD\u5206\u624B\u6BB5\u6709\u9650",
+    tierDelta: -1.35,
+    benchDelta: -0.24,
+    attrBias: [-1, -1, 0, -1, 0, -1, 0, 1, 2, 1, 2, 1],
+    ageShift: 2,
+    mentalRange: [5, 8],
+    roleOverrides: { 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" } },
+    prefOverrides: { all: { xDefense: -1, xTough: 1 } },
+    starSlot: 1,
+    starBoost: { 11: 2 }
+  },
+  {
+    club: 16,
+    name: "\u5173\u4E2D\u79E6\u5DDD",
+    div: 1,
+    tierKey: "stubborn",
+    tierLabel: "\u7532\u7EA7\u786C\u9AA8",
+    formation: 6,
+    defaultOrder: "attack",
+    defaultLane: "balanced",
+    strengthText: "\u4E2D\u573A\u7EDE\u6740\u51F6\u608D\u3001\u62A2\u65AD\u79EF\u6781\uFF0C\u64C5\u957F\u5728\u4E71\u6218\u4E2D\u5077\u5206",
+    weaknessText: "\u5168\u961F\u5403\u724C\u7387\u504F\u9AD8\uFF0C\u4F53\u80FD\u6D88\u8017\u5FEB",
+    tierDelta: -1.42,
+    benchDelta: -0.25,
+    attrBias: [1, 0, -1, 0, 0, 0, 0, 2, 1, 0, 0, 0],
+    ageShift: 0,
+    mentalRange: [4, 8],
+    roleOverrides: { 6: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" }, 7: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" }, 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" } },
+    prefOverrides: { all: { xDefense: 1, xTough: 1 } },
+    starSlot: 6,
+    starBoost: { 7: 2, 8: 1 }
+  },
+  {
+    club: 17,
+    name: "\u695A\u6C5F\u98DE\u7FFC",
+    div: 1,
+    tierKey: "underdog",
+    tierLabel: "\u7532\u7EA7\u9ED1\u9A6C",
+    formation: 2,
+    defaultOrder: "wing",
+    defaultLane: "balanced",
+    strengthText: "\u8FB9\u7FFC\u536B\u4E0A\u4E0B\u5F80\u8FD4\u80FD\u529B\u51FA\u8272\uFF0C\u8FB9\u8DEF\u4EBA\u6570\u4F18\u52BF\u660E\u663E",
+    weaknessText: "\u4E2D\u536B\u7EBF\u677F\u51F3\u6DF1\u5EA6\u504F\u8584\uFF0C\u4F24\u505C\u5F71\u54CD\u8F83\u5927",
+    tierDelta: -1.48,
+    benchDelta: -0.26,
+    attrBias: [1, 1, 1, 0, 0, 0, 0, -1, -1, 0, 0, 0],
+    ageShift: -1,
+    mentalRange: [4, 7],
+    roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" } },
+    prefOverrides: { all: { xWidth: 1, xRun: 1 } },
+    starSlot: 11,
+    starBoost: { 0: 1, 1: 1, 3: 1 }
+  },
+  {
+    club: 18,
+    name: "\u76DB\u4EAC\u94C1\u9A91",
+    div: 1,
+    tierKey: "underdog",
+    tierLabel: "\u7532\u7EA7\u4FDD\u7EA7",
+    formation: 5,
+    defaultOrder: "defend",
+    defaultLane: "balanced",
+    strengthText: "\u4E94\u540E\u536B\u4F4E\u4F4D\u9632\u5B88\u7EAA\u5F8B\u4E25\u8C28\uFF0C\u53CD\u51FB\u575A\u51B3\u4E0D\u62D6\u6CE5\u5E26\u6C34",
+    weaknessText: "\u4E2D\u524D\u573A\u63A7\u7403\u80FD\u529B\u8584\u5F31\uFF0C\u5C04\u95E8\u673A\u4F1A\u504F\u5C11",
+    tierDelta: -1.55,
+    benchDelta: -0.28,
+    attrBias: [-1, -1, 0, -1, -1, -1, 0, 1, 1, 1, 1, 0],
+    ageShift: 1,
+    mentalRange: [5, 8],
+    roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" } },
+    prefOverrides: { all: { xDefense: -2, xRisk: -1 } },
+    starSlot: 3,
+    starBoost: { 7: 1, 8: 1, 10: 1 }
+  },
+  {
+    club: 19,
+    name: "\u5CAD\u5357\u6728\u68C9",
+    div: 1,
+    tierKey: "underdog",
+    tierLabel: "\u7532\u7EA7\u4FDD\u7EA7",
+    formation: 8,
+    defaultOrder: "counter",
+    defaultLane: "balanced",
+    strengthText: "\u524D\u573A\u5C0F\u5FEB\u7075\u7EC4\u5408\u76D8\u5E26\u7075\u52A8\uFF0C\u53CD\u51FB\u5077\u88AD\u6548\u7387\u4E0D\u4FD7",
+    weaknessText: "\u8EAB\u6750\u504F\u7626\u5BF9\u6297\u5403\u4E8F\uFF0C\u5B9A\u4F4D\u7403\u9632\u5B88\u662F\u6700\u5927\u8F6F\u808B",
+    tierDelta: -1.6,
+    benchDelta: -0.28,
+    attrBias: [1, 1, 0, 0, 1, 1, 0, -1, -2, 0, -1, 0],
+    ageShift: -2,
+    mentalRange: [4, 7],
+    roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }, 8: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u4E2D\u573A" }, 9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u524D\u536B" } },
+    prefOverrides: { att: { xBall: 1, xRisk: 1 } },
+    starSlot: 10,
+    starBoost: { 1: 1, 5: 2, 6: 1 }
+  },
+  // ================= Tier 2 · 乙级联赛 (20..29, avg 52–60) =================
+  {
+    club: 20,
+    name: "\u6E14\u6751\u6D77\u9E25",
+    div: 2,
+    tierKey: "stubborn",
+    tierLabel: "\u51B2\u7532\u70ED\u95E8",
+    formation: 1,
+    defaultOrder: "counter",
+    defaultLane: "balanced",
+    strengthText: "\u6E14\u6E2F\u52B2\u65C5\u53CD\u51FB\u7280\u5229\uFF0C\u53CC\u524D\u950B\u914D\u5408\u9ED8\u5951\uFF0C\u51B2\u7532\u5E95\u6C14\u6700\u8DB3",
+    weaknessText: "\u677F\u51F3\u539A\u5EA6\u4E0E\u4E2D\u573A\u63A7\u5236\u529B\u5728\u66F4\u9AD8\u7EA7\u522B\u4ECD\u663E\u4E0D\u8DB3",
+    tierDelta: -1.92,
+    benchDelta: -0.25,
+    attrBias: [1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+    ageShift: 0,
+    mentalRange: [4, 7],
+    roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" }, 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" } },
+    prefOverrides: { att: { xRun: 1 } },
+    starSlot: 10,
+    starBoost: { 0: 1, 6: 2 }
+  },
+  {
+    club: 21,
+    name: "\u94C1\u5382\u8054",
+    div: 2,
+    tierKey: "stubborn",
+    tierLabel: "\u51B2\u7532\u786C\u6C49",
+    formation: 9,
+    defaultOrder: "defend",
+    defaultLane: "center",
+    strengthText: "\u8001\u724C\u5382\u77FF\u786C\u6C49\u73ED\u5E95\uFF0C\u5BF9\u6297\u4E0E\u5934\u7403\u5728\u4E59\u7EA7\u5360\u636E\u660E\u663E\u4F18\u52BF",
+    weaknessText: "\u811A\u4E0B\u6280\u672F\u7C97\u7CD9\uFF0C\u8F6C\u8EAB\u901F\u5EA6\u504F\u6162",
+    tierDelta: -1.98,
+    benchDelta: -0.25,
+    attrBias: [-1, -1, 1, -1, -1, -1, 0, 1, 2, 1, 2, 0],
+    ageShift: 2,
+    mentalRange: [5, 8],
+    roleOverrides: { 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" } },
+    prefOverrides: { all: { xTough: 1, xDefense: -1 } },
+    starSlot: 3,
+    starBoost: { 7: 1, 8: 2, 10: 1 }
+  },
+  {
+    club: 22,
+    name: "\u8FD0\u6CB3\u821F\u5B50",
+    div: 2,
+    tierKey: "underdog",
+    tierLabel: "\u4E59\u7EA7\u6280\u672F\u6D41",
+    formation: 0,
+    defaultOrder: "possession",
+    defaultLane: "balanced",
+    strengthText: "\u6821\u56ED\u4E0E\u9752\u8BAD\u5E95\u5B50\u597D\uFF0C\u4E59\u7EA7\u91CC\u5C11\u89C1\u7684\u5730\u9762\u77ED\u4F20\u6D41",
+    weaknessText: "\u8EAB\u4F53\u5355\u8584\uFF0C\u9047\u786C\u6717\u903C\u62A2\u5BB9\u6613\u4E22\u7403\u6743",
+    tierDelta: -2.08,
+    benchDelta: -0.26,
+    attrBias: [0, 0, 0, 1, 1, 1, 0, -1, -1, 0, -1, 0],
+    ageShift: -2,
+    mentalRange: [4, 7],
+    roleOverrides: {},
+    prefOverrides: { all: { xBall: -1 } },
+    starSlot: 7,
+    starBoost: { 3: 2, 4: 1 }
+  },
+  {
+    club: 23,
+    name: "\u77FF\u5C71\u7EA2\u661F",
+    div: 2,
+    tierKey: "underdog",
+    tierLabel: "\u4E59\u7EA7\u8DD1\u7537",
+    formation: 2,
+    defaultOrder: "attack",
+    defaultLane: "balanced",
+    strengthText: "\u4F53\u80FD\u602A\u517D\u4E91\u96C6\uFF0C\u540E\u534A\u6BB5\u9760\u8DD1\u52A8\u4E0E\u62FC\u62A2\u7ECF\u5E38\u62D6\u57AE\u5BF9\u624B",
+    weaknessText: "\u5C04\u95E8\u51C6\u661F\u8D77\u4F0F\u5927\uFF0C\u9632\u7EBF\u7AD9\u4F4D\u7EAA\u5F8B\u4E00\u822C",
+    tierDelta: -2.12,
+    benchDelta: -0.26,
+    attrBias: [1, 0, 2, -1, -1, 0, 0, 1, 1, 0, 0, 0],
+    ageShift: 0,
+    mentalRange: [4, 7],
+    roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" } },
+    prefOverrides: { all: { xRun: 1, xDefense: 1 } },
+    starSlot: 8,
+    starBoost: { 0: 1, 2: 2, 7: 1 }
+  },
+  {
+    club: 24,
+    name: "\u53E4\u57CE\u5148\u950B",
+    div: 2,
+    tierKey: "underdog",
+    tierLabel: "\u4E59\u7EA7\u8FB9\u950B",
+    formation: 3,
+    defaultOrder: "wing",
+    defaultLane: "balanced",
+    strengthText: "\u8FB9\u8DEF\u7A81\u51FB\u6709\u7279\u70B9\uFF0C\u53CD\u51FB\u8D77\u901F\u5FEB",
+    weaknessText: "\u4E2D\u8DEF\u5C4F\u969C\u504F\u5F31\uFF0C\u8FDE\u7EED\u5931\u7403\u540E\u5BB9\u6613\u5D29\u76D8",
+    tierDelta: -2.18,
+    benchDelta: -0.28,
+    attrBias: [1, 1, 0, 0, 0, 1, 0, -1, 0, -1, 0, 0],
+    ageShift: -1,
+    mentalRange: [3, 6],
+    roleOverrides: { 7: { primaryPos: "\u524D\u8170", secondaryPos: "\u4E2D\u573A" }, 9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u53F3\u8FB9\u950B" } },
+    prefOverrides: { att: { xWidth: 1 } },
+    starSlot: 9,
+    starBoost: { 0: 1, 1: 1, 5: 1 }
+  },
+  {
+    club: 25,
+    name: "\u6EAA\u8C37\u9752\u5E74",
+    div: 2,
+    tierKey: "underdog",
+    tierLabel: "\u9752\u6625\u98CE\u66B4",
+    formation: 4,
+    defaultOrder: "attack",
+    defaultLane: "balanced",
+    strengthText: "\u5168\u8054\u76DF\u6700\u5E74\u8F7B\u8349\u6839\u68AF\u961F\uFF0C\u6210\u957F\u7A7A\u95F4\u5927\u3001\u8DD1\u52A8\u79EF\u6781",
+    weaknessText: "\u7ECF\u9A8C\u6700\u5AE9\u3001\u6297\u538B\u80FD\u529B\u5DEE\uFF0C\u9006\u98CE\u5BB9\u6613\u81EA\u4E71\u9635\u811A",
+    tierDelta: -2.22,
+    benchDelta: -0.28,
+    attrBias: [1, 1, 1, 0, 0, 1, 0, -1, -1, -2, -1, 0],
+    ageShift: -4,
+    mentalRange: [3, 6],
+    roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" } },
+    prefOverrides: { all: { xRun: 1, xObey: 1 } },
+    starSlot: 10,
+    starBoost: { 0: 2, 5: 1, 6: 1 }
+  },
+  {
+    club: 26,
+    name: "\u76D0\u57CE\u767D\u9E6D",
+    div: 2,
+    tierKey: "underdog",
+    tierLabel: "\u4E59\u7EA7\u94C1\u6876",
+    formation: 5,
+    defaultOrder: "defend",
+    defaultLane: "balanced",
+    strengthText: "\u95E8\u5C06\u53CD\u5E94\u6781\u5FEB\uFF0C\u4E94\u540E\u536B\u9F9F\u7F29\u9632\u5B88\u6781\u96BE\u6253\u7A7F",
+    weaknessText: "\u8FDB\u653B\u706B\u529B\u5168\u8054\u76DF\u57AB\u5E95\uFF0C\u5E73\u5C40\u504F\u591A",
+    tierDelta: -2.28,
+    benchDelta: -0.28,
+    attrBias: [-1, -1, 0, -1, -1, -1, -1, 1, 1, 1, 0, 2],
+    ageShift: 1,
+    mentalRange: [4, 7],
+    roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" } },
+    prefOverrides: { all: { xDefense: -2, xRisk: -1 } },
+    starSlot: 1,
+    starBoost: { 11: 2 }
+  },
+  {
+    club: 27,
+    name: "\u5C71\u811A\u8054\u5408",
+    div: 2,
+    tierKey: "underdog",
+    tierLabel: "\u8349\u6839\u75AF\u62A2",
+    formation: 7,
+    defaultOrder: "attack",
+    defaultLane: "balanced",
+    strengthText: "\u4E3B\u573A\u75AF\u72C2\u4E0A\u62A2\u6781\u5177\u51B2\u51FB\u529B\uFF0C\u676F\u8D5B\u5076\u6709\u7206\u51B7\u795E\u8FF9",
+    weaknessText: "\u9632\u7EBF\u8EAB\u540E\u6F0F\u6D1E\u767E\u51FA\uFF0C\u5931\u7403\u6570\u504F\u9AD8",
+    tierDelta: -2.34,
+    benchDelta: -0.3,
+    attrBias: [1, 0, 0, -1, -1, 0, 1, 1, 0, -1, 0, -1],
+    ageShift: -1,
+    mentalRange: [3, 7],
+    roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u524D\u536B" } },
+    prefOverrides: { all: { xDefense: 2, xRisk: 1 } },
+    starSlot: 10,
+    starBoost: { 6: 2 }
+  },
+  {
+    club: 28,
+    name: "\u6E2F\u53E3\u706F\u5854",
+    div: 2,
+    tierKey: "underdog",
+    tierLabel: "\u8349\u6839\u8001\u724C",
+    formation: 6,
+    defaultOrder: "counter",
+    defaultLane: "balanced",
+    strengthText: "\u8001\u5C06\u538B\u9635\u5FC3\u6001\u6C89\u7A33\uFF0C\u5B9A\u4F4D\u7403\u548C\u53CD\u51FB\u6709\u7AE0\u6CD5",
+    weaknessText: "\u4E3B\u529B\u504F\u8001\u4F53\u80FD\u6389\u5F97\u5FEB\uFF0C\u66FF\u8865\u5E2D\u8584\u5F31",
+    tierDelta: -2.4,
+    benchDelta: -0.3,
+    attrBias: [-1, -1, -1, 0, 0, 0, 0, 0, 0, 2, 1, 0],
+    ageShift: 3,
+    mentalRange: [5, 8],
+    roleOverrides: { 6: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" }, 7: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" }, 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" } },
+    prefOverrides: { all: { xRisk: -1 } },
+    starSlot: 7,
+    starBoost: { 3: 1, 9: 2 }
+  },
+  {
+    club: 29,
+    name: "\u9EA6\u7530\u52C7\u58EB",
+    div: 2,
+    tierKey: "underdog",
+    tierLabel: "\u767D\u624B\u8D77\u5BB6",
+    formation: 8,
+    defaultOrder: "counter",
+    defaultLane: "balanced",
+    strengthText: "\u5168\u8054\u76DF\u8D77\u6B65\u6700\u8349\u6839\u7684\u7EAF\u7D20\u73ED\u5E95\uFF0C\u4F46\u950B\u7EBF\u5C16\u5200\u901F\u5EA6\u5FEB",
+    weaknessText: "\u7EFC\u5408\u80FD\u529B\u4E0E\u7ECF\u8D39\u5168\u8054\u76DF\u6700\u4F4E\uFF0C\u6700\u9002\u5408\u5730\u72F1\u7EA7\u767D\u624B\u8D77\u5BB6\u6311\u6218",
+    tierDelta: -2.5,
+    benchDelta: -0.32,
+    attrBias: [-1, -1, 0, -1, -1, -1, -1, -1, 0, 0, 0, -1],
+    ageShift: 0,
+    mentalRange: [3, 6],
+    roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }, 8: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u4E2D\u573A" }, 9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u524D\u536B" } },
+    prefOverrides: { all: { xRisk: -1 } },
+    starSlot: 10,
+    starBoost: { 0: 2, 1: 1, 6: 2 }
   }
 ]);
 function personaPlayerData(personaClub, strengthClub, num, mode = "tiered", rng2 = null, reserve = !1) {
-  let tmpl = reserve ? [2, 4][num - 17] : num, src = clubPlayer(personaClub, tmpl);
+  let tmpl = reserve ? [2, 4][num - 17] : num, src = clubPlayer(personaClub, tmpl), divShift = personaClub >= 20 ? -2 : personaClub >= 10 ? -1 : 0;
   if (mode === "classic") {
-    let attributes3 = src.attributes.map((x, i) => i === 9 ? x : Math.max(1, Math.min(10, x - (reserve ? 1 : 0))));
+    let attributes3 = src.attributes.map((x, i) => i === 9 ? Math.max(3, x + Math.round(divShift * 0.5)) : Math.max(1, Math.min(10, x + divShift - (reserve ? 1 : 0))));
     return {
       src,
       tmpl,
@@ -1085,7 +1513,7 @@ function personaPlayerData(personaClub, strengthClub, num, mode = "tiered", rng2
       secondaryPos: src.secondaryPos,
       age: reserve ? 18 + (num + personaClub) % 4 : src.age,
       preferences: { ...src.preferences },
-      wageK: reserve ? Math.round(src.wageK * 0.4) : src.wageK
+      wageK: reserve ? Math.max(20, Math.round(src.wageK * 0.4)) : src.wageK
     };
   }
   let rolePersona = CLUB_PERSONAS[personaClub] || CLUB_PERSONAS[0], powerPersona = CLUB_PERSONAS[strengthClub] || rolePersona, clamp10 = (v) => Math.max(1, Math.min(10, Math.round(v))), isGk = num === 1 || num === 16, roleOvr = reserve ? null : rolePersona.roleOverrides[num], primaryPos = roleOvr?.primaryPos || src.primaryPos, secondaryPos = roleOvr?.secondaryPos || src.secondaryPos, isDef = !isGk && /卫/.test(primaryPos), isAtt = !isGk && /锋|攻击中场/.test(primaryPos), bias = powerPersona.attrBias || [], starHit = !reserve && num === rolePersona.starSlot, benchHit = !reserve && num >= 12 && num <= 15, noise = (i) => rng2 && (personaClub * 7 + num * 3 + i * 5) % 3 === 0 ? rng2() < 0.5 ? 0 : rng2() < 0.5 ? 1 : -1 : 0, attributes2 = src.attributes.map((base, i) => {
@@ -1148,6 +1576,302 @@ function profile(club2) {
   return { level, style, preferredFormation };
 }
 
+// src/game/competition/pyramid.js
+var DIV_NAMES = Object.freeze(["\u8D85\u7EA7\u8054\u8D5B", "\u7532\u7EA7\u8054\u8D5B", "\u4E59\u7EA7\u8054\u8D5B"]), DIV_SHORT = Object.freeze(["\u8D85\u8054", "\u7532\u7EA7", "\u4E59\u7EA7"]), ALL_CLUBS = Object.freeze([
+  // Tier 0 · 超级联赛 (0..9, exact V8.0 clubs preserved)
+  "\u6D77\u6E2F\u57CE",
+  "\u6C5F\u5357\u8054",
+  "\u5C71\u57CE\u7ADE\u6280",
+  "\u5317\u5DDD",
+  "\u6EE8\u6D77\u84DD\u661F",
+  "\u677E\u6797",
+  "\u6CB3\u897F\u8054",
+  "\u5357\u5CAD",
+  "\u4E1C\u6E56\u57CE",
+  "\u897F\u6E7E",
+  // Tier 1 · 甲级联赛 (10..19)
+  "\u91D1\u9675\u51E4\u51F0",
+  "\u6D25\u95E8\u6D77\u72EE",
+  "\u84C9\u57CE\u9752\u7AF9",
+  "\u9E6D\u5C9B\u6D77\u98CE",
+  "\u94B1\u5858\u6C5F\u6F6E",
+  "\u9F50\u9C81\u6CF0\u5CB3",
+  "\u5173\u4E2D\u79E6\u5DDD",
+  "\u695A\u6C5F\u98DE\u7FFC",
+  "\u76DB\u4EAC\u94C1\u9A91",
+  "\u5CAD\u5357\u6728\u68C9",
+  // Tier 2 · 乙级联赛 (20..29)
+  "\u6E14\u6751\u6D77\u9E25",
+  "\u94C1\u5382\u8054",
+  "\u8FD0\u6CB3\u821F\u5B50",
+  "\u77FF\u5C71\u7EA2\u661F",
+  "\u53E4\u57CE\u5148\u950B",
+  "\u6EAA\u8C37\u9752\u5E74",
+  "\u76D0\u57CE\u767D\u9E6D",
+  "\u5C71\u811A\u8054\u5408",
+  "\u6E2F\u53E3\u706F\u5854",
+  "\u9EA6\u7530\u52C7\u58EB"
+]), COACH_NAMES = Object.freeze([
+  // Tier 0
+  "\u987E\u950B",
+  "\u848B\u6850",
+  "\u9646\u5B81",
+  "\u6C88\u6BC5",
+  "\u90B1\u96E8",
+  "\u5E84\u94ED",
+  "\u5B8B\u51E1",
+  "\u90ED\u777F",
+  "\u6C6A\u6D69",
+  "\u65B9\u54F2",
+  // Tier 1
+  "\u97E9\u7ACB\u8BDA",
+  "\u8D3A\u957F\u6797",
+  "\u9093\u660E\u8FDC",
+  "\u5085\u9752\u5C71",
+  "\u4E25\u5FD7\u519B",
+  "\u8463\u5EFA\u534E",
+  "\u8303\u6587\u535A",
+  "\u77F3\u6D77\u6D9B",
+  "\u5D14\u632F\u4E1C",
+  "\u5415\u666F\u5DDD",
+  // Tier 2
+  "\u4E01\u5B88\u4E1A",
+  "\u4EFB\u6653\u5CF0",
+  "\u8881\u5927\u52C7",
+  "\u859B\u542F\u660E",
+  "\u59DC\u94C1\u519B",
+  "\u96F7\u5411\u4E1C",
+  "\u7530\u6811\u4EBA",
+  "\u97E6\u5B50\u5065",
+  "\u845B\u6625\u751F",
+  "\u7126\u6C38\u5EB7"
+]), CLUB_HUES = Object.freeze([
+  // Tier 0 (exact existing hues)
+  153,
+  208,
+  22,
+  267,
+  189,
+  115,
+  348,
+  181,
+  220,
+  40,
+  // Tier 1
+  12,
+  200,
+  142,
+  174,
+  232,
+  34,
+  285,
+  326,
+  248,
+  8,
+  // Tier 2
+  196,
+  214,
+  162,
+  356,
+  46,
+  128,
+  186,
+  28,
+  256,
+  84
+]), DIV_POOLS = Object.freeze([
+  Object.freeze({
+    div: 0,
+    name: "\u8D85\u7EA7\u8054\u8D5B",
+    short: "\u8D85\u8054",
+    total: 28e4,
+    base: 16e4,
+    mid: 12e4,
+    minShare: 0.04,
+    maxShare: 0.18,
+    baseTiers: Object.freeze([2e4, 16500, 13500]),
+    // 2×2000 + 4×1650 + 4×1350 = 16000 万
+    classicBase: 16e3,
+    injectLo: 2e3,
+    injectHi: 4800,
+    injectBase: 1400,
+    injectSlope: 28,
+    heatTarget: 62
+  }),
+  Object.freeze({
+    div: 1,
+    name: "\u7532\u7EA7\u8054\u8D5B",
+    short: "\u7532\u7EA7",
+    total: 15e4,
+    base: 95e3,
+    mid: 55e3,
+    minShare: 0.05,
+    maxShare: 0.17,
+    baseTiers: Object.freeze([11500, 9500, 8500]),
+    // 2×1150 + 4×950 + 4×850 = 9500 万
+    classicBase: 9500,
+    injectLo: 1100,
+    injectHi: 2600,
+    injectBase: 800,
+    injectSlope: 15,
+    heatTarget: 54
+  }),
+  Object.freeze({
+    div: 2,
+    name: "\u4E59\u7EA7\u8054\u8D5B",
+    short: "\u4E59\u7EA7",
+    total: 92e3,
+    base: 62e3,
+    mid: 3e4,
+    minShare: 0.06,
+    maxShare: 0.15,
+    baseTiers: Object.freeze([7e3, 6200, 5800]),
+    // 2×700 + 4×620 + 4×580 = 6200 万 (min 580+180=760 > 738 min payroll!)
+    classicBase: 6200,
+    injectLo: 700,
+    injectHi: 1700,
+    injectBase: 500,
+    injectSlope: 10,
+    heatTarget: 46
+  })
+]), CUP_SEEDED_LABELS = Object.freeze([
+  "\u8DB3\u534F\u676F\u8D44\u683C\u8D5B\u4E00",
+  "\u8DB3\u534F\u676F\u8D44\u683C\u8D5B\u4E8C",
+  "\u8DB3\u534F\u676F\u5341\u516D\u5F3A",
+  "\u8DB3\u534F\u676F\u516B\u5F3A",
+  "\u8DB3\u534F\u676F\u534A\u51B3\u8D5B",
+  "\u8DB3\u534F\u676F\u51B3\u8D5B"
+]), CUP_LEGACY_LABELS = Object.freeze([
+  "\u676F\u8D5B\u8D44\u683C\u8D5B",
+  "\u676F\u8D5B\u516B\u5F3A",
+  "\u676F\u8D5B\u534A\u51B3\u8D5B",
+  "\u676F\u8D5B\u51B3\u8D5B"
+]), CUP_SEEDED_AFTER_ROUND = Object.freeze([1, 3, 6, 10, 14, 18]), CUP_LEGACY_AFTER_ROUND = Object.freeze([2, 6, 12, 18]);
+function divOfClub(sOrWorld, clubId) {
+  let t = (sOrWorld?.world || sOrWorld)?.clubs?.[clubId];
+  return Number.isInteger(t?.div) && t.div >= 0 && t.div < 3 ? t.div : Math.min(2, Math.floor(Math.max(0, Number(clubId) || 0) / 10));
+}
+function clubsInDiv(sOrWorld, div = 0) {
+  let w = sOrWorld?.world || sOrWorld, clubs2 = w?.clubs || [];
+  return clubs2.length <= 10 ? div === 0 ? clubs2.map((t) => t.id) : [] : clubs2.filter((t) => divOfClub(w, t.id) === div).map((t) => t.id);
+}
+function myDivOf(s2) {
+  return divOfClub(s2, s2?.club ?? 0);
+}
+function divPoolCfg(div = 0) {
+  return DIV_POOLS[div] || DIV_POOLS[0];
+}
+function divLabel(div = 0) {
+  return DIV_NAMES[div] || DIV_NAMES[0];
+}
+function divShort(div = 0) {
+  return DIV_SHORT[div] || DIV_SHORT[0];
+}
+function isSeededCup(s2) {
+  return s2?.cupFormat === "seeded6" ? !0 : s2?.cupFormat === "legacy4" ? !1 : (s2?.weeks || []).filter((w) => w.kind === "cup").length === 6;
+}
+function cupFinalRound(s2) {
+  return isSeededCup(s2) ? 5 : 3;
+}
+function cupLabelFor(s2, round) {
+  return (isSeededCup(s2) ? CUP_SEEDED_LABELS : CUP_LEGACY_LABELS)[round] || "\u676F\u8D5B\u7B2C " + (round + 1) + " \u8F6E";
+}
+function clubHeritageRank(t) {
+  let key2 = t?.persona?.tierKey;
+  return key2 === "giant" ? 3 : key2 === "contender" ? 2 : key2 === "stubborn" ? 1 : 0;
+}
+function allocateDivisionBasePools(clubsInDivision, div = 0, mode = "tiered") {
+  let cfg = divPoolCfg(div), out = /* @__PURE__ */ new Map();
+  if (!clubsInDivision.length) return out;
+  if (mode === "classic") {
+    for (let t of clubsInDivision) out.set(t.id, cfg.classicBase);
+    return out;
+  }
+  let sorted = clubsInDivision.slice().sort(
+    (a, b) => clubHeritageRank(b) - clubHeritageRank(a) || (b.fanHeat ?? 55) - (a.fanHeat ?? 55) || a.id - b.id
+  ), [hi, mid, lo] = cfg.baseTiers;
+  for (let i = 0; i < sorted.length; i++) {
+    let amt = i < 2 ? hi : i < 6 ? mid : lo;
+    out.set(sorted[i].id, amt);
+  }
+  return out;
+}
+function fastSimulateMatch(s2, w, f, { selectXIForFormation: selectXIForFormation2, isKeeper: isKeeper4, shirtOf: shirtOf3, banById: banById2, availableEnergyById: availableEnergyById2, rating: rating4, seeded: seeded2, hash: hash2 }) {
+  let world = s2.world, people = world.people, rng2 = seeded2(hash2(`${world.seed}/fsim/${s2.season}/${w.kind}/${w.round}/${f.id}/${f.home}-${f.away}`)), buildSide = (clubId) => {
+    let t = world.clubs[clubId], formation = Number.isInteger(t.lastFormation) ? t.lastFormation : t.persona?.formation ?? 0, xi = selectXIForFormation2(world, clubId, formation, {
+      banned: (uid) => !!banById2(s2, w.kind, uid),
+      energyOf: (uid) => availableEnergyById2(s2, w, uid),
+      respectFatigue: !0
+    });
+    if (xi.length < 11) {
+      let used = new Set(xi);
+      for (let uid of t.shirts) {
+        if (xi.length >= 11) break;
+        used.has(uid) || (xi.push(uid), used.add(uid));
+      }
+    }
+    let players = xi.map((uid) => people[uid]).filter(Boolean), avgR = players.reduce((sum, p) => sum + rating4(p), 0) / Math.max(1, players.length), avgEn = xi.reduce((sum, uid) => sum + availableEnergyById2(s2, w, uid), 0) / Math.max(1, xi.length), coh = Number.isInteger(t.cohesion) ? t.cohesion : 58, boss = people[t.boss], order = t.persona?.defaultOrder || "balanced", attBias = order === "attack" ? 0.14 : order === "wing" ? 0.08 : order === "defend" ? -0.14 : 0, defBias = order === "defend" ? 0.14 : order === "attack" ? -0.1 : 0, eff = avgR + (coh - 58) * 0.06 + (avgEn - 85) * 0.05 + ((boss?.profile?.level || 1) - 1) * 0.7;
+    return { clubId, t, xi, players, avgR, eff, attBias, defBias };
+  }, homeSide = buildSide(f.home), awaySide = buildSide(f.away), diff = homeSide.eff + 1.8 - awaySide.eff, sampleGoals = (lambda) => {
+    let L = Math.exp(-Math.max(0.18, Math.min(4.2, lambda))), k = 0, p = 1;
+    do
+      k++, p *= rng2();
+    while (p > L && k < 7);
+    return k - 1;
+  }, lamHome = Math.max(0.28, Math.min(3.5, 1.32 + diff * 0.058 + homeSide.attBias - awaySide.defBias)), lamAway = Math.max(0.22, Math.min(3.3, 1.12 - diff * 0.055 + awaySide.attBias - homeSide.defBias)), homeGoals = sampleGoals(lamHome), awayGoals = sampleGoals(lamAway), appearances2 = { [f.home]: {}, [f.away]: {} }, cards = { [f.home]: {}, [f.away]: {} }, energy = { [f.home]: {}, [f.away]: {} }, goalEvents = [], pickWeighted = (list3, weightFn) => {
+    let weights = list3.map((item) => Math.max(0.1, weightFn(item))), total = weights.reduce((a, b) => a + b, 0), r = rng2() * total;
+    for (let i = 0; i < list3.length; i++)
+      if (r -= weights[i], r <= 0) return list3[i];
+    return list3[list3.length - 1];
+  }, populateSide = (side, goalsFor) => {
+    let outfield = side.xi.filter((uid) => !isKeeper4(people[uid]));
+    for (let uid of side.xi) {
+      let no = shirtOf3(s2, side.clubId, uid) || 1;
+      appearances2[side.clubId][uid] = [0, 0, no];
+      let startEn = availableEnergyById2(s2, w, uid), stam = people[uid]?.attributes?.[2] ?? 6, drain = isKeeper4(people[uid]) ? 6 + rng2() * 5 : 20 + rng2() * 14 - stam * 0.9;
+      energy[side.clubId][uid] = Math.round(Math.max(30, Math.min(98, startEn - Math.max(6, drain))));
+      let tough = people[uid]?.preferences?.xTough ?? 0, yProb = 0.08 + Math.max(0, tough) * 0.025, roll = rng2();
+      roll < 4e-3 + Math.max(0, tough) * 2e-3 ? cards[side.clubId][uid] = "red" : roll < yProb && (cards[side.clubId][uid] = "yellow");
+    }
+    for (let g = 0; g < goalsFor; g++) {
+      let scorerUid = pickWeighted(outfield.length ? outfield : side.xi, (uid) => {
+        let p = people[uid];
+        return (/锋/.test(p?.primaryPos || "") ? 4.5 : /中场|前腰|前卫/.test(p?.primaryPos || "") ? 2.1 : 0.6) * (0.6 + (p?.attributes?.[6] || 5) * 0.14);
+      });
+      if (appearances2[side.clubId][scorerUid][0]++, outfield.length > 1 && rng2() < 0.76) {
+        let assisterUid = pickWeighted(outfield.filter((u) => u !== scorerUid), (uid) => {
+          let p = people[uid];
+          return (/前腰|中场|边锋|前卫/.test(p?.primaryPos || "") ? 3.2 : /锋/.test(p?.primaryPos || "") ? 1.8 : 0.8) * (0.6 + (p?.attributes?.[3] || 5) * 0.14);
+        });
+        appearances2[side.clubId][assisterUid][1]++;
+      }
+      goalEvents.push({
+        round: 4 + Math.floor(rng2() * 75),
+        club: side.clubId,
+        uid: scorerUid,
+        shirt: shirtOf3(s2, side.clubId, scorerUid) || 1
+      });
+    }
+  };
+  populateSide(homeSide, homeGoals), populateSide(awaySide, awayGoals), goalEvents.sort((a, b) => a.round - b.round);
+  let hs = 0, as = 0, goals = goalEvents.map((ev) => (ev.club === f.home ? hs++ : as++, [ev.round, ev.club, ev.uid, hs, as, "goal", ev.shirt])), shotsH = Math.max(homeGoals + 1, Math.round(6 + lamHome * 4.5 + rng2() * 5)), shotsA = Math.max(awayGoals + 1, Math.round(5 + lamAway * 4.5 + rng2() * 5)), counts = [
+    [shotsH, 28 + Math.floor(rng2() * 24), 45 + Math.floor(rng2() * 35)],
+    [shotsA, 28 + Math.floor(rng2() * 24), 45 + Math.floor(rng2() * 35)]
+  ], res = {
+    home: homeGoals,
+    away: awayGoals,
+    appearances: appearances2,
+    cards,
+    energy,
+    report: { counts, goals }
+  };
+  if (w.kind === "cup" && homeGoals === awayGoals) {
+    let hWinProb = Math.max(0.35, Math.min(0.65, 0.5 + diff * 0.015)), hWin = rng2() < hWinProb, base = 3 + Math.floor(rng2() * 3);
+    res.penaltyWinner = hWin ? f.home : f.away, res.penalties = hWin ? [base + 1, base] : [base, base + 1];
+  }
+  return res;
+}
+
 // src/game/competition/world.js
 var id = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + "-" + Math.floor(performance.now() * 1e3);
 var isKeeper = (p) => !!(p && /门将/.test(p.primaryPos || "")), SCENE_BASIC = ["C04", "C07", "C11", "C26", "N01", "N02"], SCENE_ADV = ["C01", "C02", "C04", "C05", "C06", "C07", "C10", "C11", "C12", "C18", "C19", "C26", "A05", "N01", "N02", "N03", "N04"], COMBO_BY_TMPL = { 2: ["defence_follow"], 3: ["defence_follow"], 7: ["receive_follow", "escape_follow"], 9: ["receive_finish", "dribble_follow"], 10: ["receive_finish", "dribble_follow"] };
@@ -1164,7 +1888,7 @@ function seeded(seed) {
   let v = seed >>> 0;
   return () => (v = Math.imul(v, 1664525) + 1013904223 >>> 0) / 4294967296;
 }
-var surnames2 = "\u9676\u9B4F\u79E6\u6F58\u5510\u9AD8\u718A\u66F9\u8BB8\u59DC", given2 = ["\u68EE", "\u6D69\u6668", "\u6CFD", "\u6E05\u6E90", "\u5B50\u8C26", "\u5F66\u9716", "\u665F"];
+var surnames2 = "\u9676\u9B4F\u79E6\u6F58\u5510\u9AD8\u718A\u66F9\u8BB8\u59DC\u97E9\u8D3A\u9093\u5085\u4E25\u8463\u8303\u77F3\u5D14\u5415\u4E01\u4EFB\u8881\u859B\u96F7\u7530\u97E6\u845B\u7126\u5F6D", given2 = ["\u68EE", "\u6D69\u6668", "\u6CFD", "\u6E05\u6E90", "\u5B50\u8C26", "\u5F66\u9716", "\u665F", "\u542F\u822A", "\u660E\u8FDC", "\u5B50\u8C6A", "\u5FD7\u8FDC", "\u4FEE\u9F50"];
 function shirtOf2(s2, club2, uid) {
   let t = s2.world.clubs[club2];
   if (t?.numbers && Number.isInteger(t.numbers[uid])) return t.numbers[uid];
@@ -1208,42 +1932,119 @@ function strength(s2, club2) {
   }).sort((a, b) => b - a);
   return (rank(!0)[0] || 0) + rank(!1).slice(0, 10).reduce((a, b) => a + b, 0);
 }
+var INIT_HEAT_30 = [
+  82,
+  76,
+  70,
+  66,
+  64,
+  60,
+  56,
+  54,
+  72,
+  52,
+  62,
+  60,
+  56,
+  54,
+  55,
+  54,
+  52,
+  50,
+  48,
+  47,
+  50,
+  48,
+  46,
+  45,
+  44,
+  45,
+  42,
+  43,
+  41,
+  40
+], TIERED_HEAT_30 = [
+  86,
+  72,
+  84,
+  58,
+  69,
+  66,
+  55,
+  57,
+  73,
+  46,
+  64,
+  62,
+  58,
+  56,
+  57,
+  55,
+  53,
+  51,
+  48,
+  47,
+  52,
+  50,
+  47,
+  46,
+  45,
+  47,
+  43,
+  44,
+  42,
+  38
+];
+function buildClubEntry(c, name, strengthClub, { club: club2 = 0, coach = "\u6797\u6559\u7EC3", mode = "tiered", rng: rng2, people, contracts, season = 1 }) {
+  let classic = mode === "classic", div = Math.min(2, Math.floor(c / 10)), boss = "coach-" + c, shirts = [], numbers = {}, persona = CLUB_PERSONAS[c] || CLUB_PERSONAS[c % 10] || CLUB_PERSONAS[0], powerMeta = CLUB_PERSONAS[strengthClub] || persona;
+  people[boss] = {
+    id: boss,
+    job: "coach",
+    name: c === club2 ? coach.trim().slice(0, 18) || "\u6797\u6559\u7EC3" : COACH_NAMES[c] || "\u4E3B\u5E05" + c,
+    born: 1980 - c % 15 + "-01-01",
+    nationality: "\u4E2D\u56FD",
+    profile: profile(c % 10),
+    human: c === club2
+  }, contracts[boss] = { club: c, wageK: 0, job: "coach" };
+  let heatBase = classic ? INIT_HEAT_30[c] ?? 50 : TIERED_HEAT_30[strengthClub] ?? 50, teamPersona = classic ? { tierKey: "classic", tierLabel: div === 0 ? "\u8D85\u8054\u7ECF\u5178" : div === 1 ? "\u7532\u7EA7\u7ECF\u5178" : "\u4E59\u7EA7\u7ECF\u5178", formation: 0, defaultOrder: "attack", defaultLane: "balanced", strengthText: "\u6CBF\u7528\u5747\u8861\u540D\u5355\u6A21\u677F", weaknessText: "\u540C\u7EA7\u5404\u961F\u6574\u4F53\u5B9E\u529B\u63A5\u8FD1" } : { tierKey: powerMeta.tierKey, tierLabel: powerMeta.tierLabel, formation: persona.formation, defaultOrder: persona.defaultOrder, defaultLane: persona.defaultLane, strengthText: persona.strengthText, weaknessText: persona.weaknessText }, team2 = { id: c, name: name || ALL_CLUBS[c] || "\u7403\u961F" + c, div, boss, shirts, numbers, youth: [], balance: 3e4, ledger: [], staff: [], target: 5, operations: "normal", fanHeat: heatBase, boardFactor: 100, pool: 3e4, wageBill: 18e3, persona: teamPersona };
+  for (let n = 1; n <= 18; n++) {
+    let reserve = n > 16, pd = personaPlayerData(c, strengthClub, n, mode, rng2, reserve), src = pd.src, { side, num, wageK: _legacyWage, age: _legacyAge, ...raw } = src, uid = reserve ? "reserve-" + c + "-" + n : src.entityId, birth = 2025 + season - pd.age;
+    people[uid] = {
+      ...raw,
+      id: uid,
+      entityId: uid,
+      job: "player",
+      born: birth + "-01-01",
+      nationality: "\u4E2D\u56FD",
+      primaryPos: pd.primaryPos,
+      secondaryPos: pd.secondaryPos,
+      attributes: pd.attributes,
+      preferences: pd.preferences,
+      tendency: { ...src.tendency },
+      portrait: [c % 2, num],
+      skills: defaultPlayerSkills(reserve ? 0 : n, isKeeper({ ...src, primaryPos: pd.primaryPos })),
+      name: reserve ? surnames2[c % surnames2.length] + given2[(n - 17 + (c >= 10 ? 2 + c % 10 : 0)) % given2.length] : src.name
+    }, contracts[uid] = { club: c, wageK: pd.wageK, job: "player" }, shirts.push(uid), numbers[uid] = n;
+  }
+  return team2;
+}
 function buildWorld(names, club2, { coach = "\u6797\u6559\u7EC3", seed = 12345, mode = "tiered", worldId = id() } = {}) {
-  let rng2 = seeded(seed), people = {}, contracts = {}, clubs2 = [], random2 = mode === "random", classic = mode === "classic", strengthOrder = Array.from({ length: names.length }, (_, i) => i);
-  if (random2) for (let i = strengthOrder.length - 1; i; i--) {
-    let j = Math.floor(rng2() * (i + 1));
-    [strengthOrder[i], strengthOrder[j]] = [strengthOrder[j], strengthOrder[i]];
-  }
-  for (let c = 0; c < names.length; c++) {
-    let boss = "coach-" + c, shirts = [], numbers = {}, persona = CLUB_PERSONAS[c] || CLUB_PERSONAS[0], strengthClub = strengthOrder[c], powerMeta = CLUB_PERSONAS[strengthClub] || persona;
-    people[boss] = { id: boss, job: "coach", name: c === club2 ? coach.trim().slice(0, 18) || "\u6797\u6559\u7EC3" : ["\u987E\u950B", "\u848B\u6850", "\u9646\u5B81", "\u6C88\u6BC5", "\u90B1\u96E8", "\u5E84\u94ED", "\u5B8B\u51E1", "\u90ED\u777F", "\u6C6A\u6D69", "\u65B9\u54F2"][c], born: 1980 - c + "-01-01", nationality: "\u4E2D\u56FD", profile: profile(c), human: c === club2 }, contracts[boss] = { club: c, wageK: 0, job: "coach" };
-    let heatBase = classic ? [82, 76, 70, 66, 64, 60, 56, 54, 72, 52][c] ?? 60 : [86, 72, 84, 58, 69, 66, 55, 57, 73, 46][strengthClub] ?? 60, teamPersona = classic ? { tierKey: "classic", tierLabel: "\u5747\u8861\u7ECF\u5178", formation: 0, defaultOrder: "attack", defaultLane: "balanced", strengthText: "\u6CBF\u7528\u539F\u7248\u5747\u8861 16 \u4EBA\u540D\u5355\u6A21\u677F", weaknessText: "\u5404\u961F\u6574\u4F53\u5B9E\u529B\u63A5\u8FD1" } : { tierKey: powerMeta.tierKey, tierLabel: powerMeta.tierLabel, formation: persona.formation, defaultOrder: persona.defaultOrder, defaultLane: persona.defaultLane, strengthText: persona.strengthText, weaknessText: persona.weaknessText }, team2 = { id: c, name: names[c], boss, shirts, numbers, youth: [], balance: 3e4, ledger: [], staff: [], target: 5, operations: "normal", fanHeat: heatBase, boardFactor: 100, pool: 3e4, wageBill: 18e3, persona: teamPersona };
-    clubs2.push(team2);
-    for (let n = 1; n <= 18; n++) {
-      let reserve = n > 16, pd = personaPlayerData(c, strengthClub, n, mode, rng2, reserve), src = pd.src, { side, num, wageK: _legacyWage, age: _legacyAge, ...raw } = src, uid = reserve ? "reserve-" + c + "-" + n : src.entityId, birth = 2026 - pd.age;
-      people[uid] = {
-        ...raw,
-        id: uid,
-        entityId: uid,
-        job: "player",
-        born: birth + "-01-01",
-        nationality: "\u4E2D\u56FD",
-        primaryPos: pd.primaryPos,
-        secondaryPos: pd.secondaryPos,
-        attributes: pd.attributes,
-        preferences: pd.preferences,
-        tendency: { ...src.tendency },
-        portrait: [c % 2, num],
-        skills: defaultPlayerSkills(reserve ? 0 : n, isKeeper({ ...src, primaryPos: pd.primaryPos })),
-        name: reserve ? surnames2[c] + given2[n - 17] : src.name
-      }, contracts[uid] = { club: c, wageK: pd.wageK, job: "player" }, shirts.push(uid), numbers[uid] = n;
+  let rng2 = seeded(seed), people = {}, contracts = {}, clubs2 = [], random2 = mode === "random", strengthOrder = Array.from({ length: names.length }, (_, i) => i);
+  if (random2)
+    for (let start = 0; start < strengthOrder.length; start += 10) {
+      let end = Math.min(strengthOrder.length, start + 10);
+      for (let i = end - 1; i > start; i--) {
+        let j = start + Math.floor(rng2() * (i - start + 1));
+        [strengthOrder[i], strengthOrder[j]] = [strengthOrder[j], strengthOrder[i]];
+      }
     }
-  }
+  for (let c = 0; c < names.length; c++)
+    clubs2.push(buildClubEntry(c, names[c], strengthOrder[c], { club: club2, coach, mode, rng: rng2, people, contracts, season: 1 }));
   return { id: worldId, mode, seed, people, contracts, clubs: clubs2, managerId: clubs2[club2].boss };
 }
 function validateWorld(s2) {
   let { clubs: clubs2, people, contracts, managerId } = s2.world, known = /* @__PURE__ */ new Set();
-  if (clubs2.length !== 10 || clubs2[s2.club]?.boss !== managerId || !people[managerId]?.human) throw Error("\u6267\u6559\u5173\u7CFB\u65E0\u6548");
+  if (![10, 30].includes(clubs2.length) || clubs2[s2.club]?.boss !== managerId || !people[managerId]?.human) throw Error("\u6267\u6559\u5173\u7CFB\u65E0\u6548");
   for (let [i, t] of clubs2.entries()) {
     if (t.id !== i || t.shirts.length !== 18 || !Number.isFinite(t.balance) || !t.numbers || typeof t.numbers != "object") throw Error("\u7403\u961F\u8D44\u6599\u65E0\u6548");
     let seenNums = /* @__PURE__ */ new Set(), gkCount = 0;
@@ -1278,6 +2079,7 @@ var events = {
   cup: ["\u676F\u8D5B\u51A0\u519B", 3],
   champ: ["\u8054\u8D5B\u51A0\u519B", 5],
   double: ["\u53CC\u51A0\u738B", 5],
+  promote: ["\u7387\u961F\u51B2\u7EA7\u6210\u529F", 5],
   dark: ["\u5E26\u9886\u5F31\u961F\u593A\u51A0", 10],
   unbeaten: ["\u4E0D\u8D25\u593A\u51A0", 10],
   turnaround: ["\u53F2\u8BD7\u7EA7\u9006\u8F6C", 5],
@@ -1310,7 +2112,10 @@ function remember(s2, id2, detail = "", fixture = "") {
   }
   return !0;
 }
-var powerRank = (s2, club2) => 1 + s2.strength.filter((x) => x > s2.strength[club2]).length;
+var powerRank = (s2, club2) => {
+  let peers = s2?.world?.clubs?.length > 10 ? clubsInDiv(s2, divOfClub(s2, club2)) : s2.strength.map((_, i) => i), myStr = s2.strength[club2] ?? 0;
+  return 1 + peers.filter((cid) => (s2.strength[cid] ?? 0) > myStr).length;
+};
 function coachOfYear(s2, rows) {
   return rows.slice(0, 3).map((r, i) => ({ club: r.club, gain: powerRank(s2, r.club) - i - 1 })).reduce((best, r) => r.gain > best.gain ? r : best).club;
 }
@@ -1536,8 +2341,7 @@ function defaultOutForTarget(s2, targetId) {
 }
 
 // src/game/competition/economy.js
-var clamp2 = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), retiring2 = (s2, p) => !!(p && age(p, s2.season) >= computeLifecycle(p).retireAt), R_KEYS = [[11, 11, 11, 11, 11, 4, 3, 8], [7, 8, 0, 7, 10, 3, 2, 4], [3, 4, 0, 5, 7, 3, 2, 1], [6, 1, 5, 4, 0, 6, 10, 2]], pGroup = (p) => /门将/.test(p?.primaryPos || "") ? 0 : /卫/.test(p?.primaryPos || "") ? 1 : /锋/.test(p?.primaryPos || "") ? 3 : 2, calcRating = (p) => p?.attributes ? Math.round(R_KEYS[pGroup(p)].reduce((a, i) => a + (p.attributes[i] || 0), 0) * 10 / 8) : 60;
-var LEAGUE_MID_POOL = 12e4, LEAGUE_TOTAL_POOL = 28e4, MIN_MID_SHARE = 0.04, MAX_MID_SHARE = 0.18, MAX_SALES_CARRY = 25e3, MAX_CASH_VAULT = 2e5, PRESTIGE_FULL_CAP_POINTS = 50;
+var clamp2 = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), retiring2 = (s2, p) => !!(p && age(p, s2.season) >= computeLifecycle(p).retireAt), R_KEYS = [[11, 11, 11, 11, 11, 4, 3, 8], [7, 8, 0, 7, 10, 3, 2, 4], [3, 4, 0, 5, 7, 3, 2, 1], [6, 1, 5, 4, 0, 6, 10, 2]], pGroup = (p) => /门将/.test(p?.primaryPos || "") ? 0 : /卫/.test(p?.primaryPos || "") ? 1 : /锋/.test(p?.primaryPos || "") ? 3 : 2, calcRating = (p) => p?.attributes ? Math.round(R_KEYS[pGroup(p)].reduce((a, i) => a + (p.attributes[i] || 0), 0) * 10 / 8) : 60, LEAGUE_BASE_POOL = DIV_POOLS[0].base, LEAGUE_MID_POOL = DIV_POOLS[0].mid, LEAGUE_TOTAL_POOL = DIV_POOLS[0].total, MIN_MID_SHARE = DIV_POOLS[0].minShare, MAX_MID_SHARE = DIV_POOLS[0].maxShare, MAX_SALES_CARRY = 25e3, MAX_CASH_VAULT = 2e5, PRESTIGE_FULL_CAP_POINTS = 50;
 var PLAYER_TIER_WAGES = Object.freeze({ 1: 150, 2: 70, 3: 20 }), STAFF_TIER_WAGES = Object.freeze({ 1: 50, 2: 25, 3: 10 }), TIER_NAMES = Object.freeze({ 1: "\u4E00\u6863\xB7\u9876\u85AA", 2: "\u4E8C\u6863\xB7\u4E3B\u529B", 3: "\u4E09\u6863\xB7\u8F6E\u6362" }), STAFF_TIER_NAMES = Object.freeze({ 1: "\u4E00\u6863\xB7\u540D\u5BBF", 2: "\u4E8C\u6863\xB7\u8D44\u6DF1", 3: "\u4E09\u6863\xB7\u65B0\u9510" }), LEDGER_CATS = Object.freeze({
   base_pool: { label: "\u4FF1\u4E50\u90E8\u57FA\u672C\u76D8\uFF08\u6B7B\u5FE0\u4FDD\u5E95\uFF09", dir: "in" },
   mid_pool: { label: "\u8054\u8D5B\u4E2D\u95F4\u76D8\uFF08\u5546\u4E1A\u62A2\u593A\uFF09", dir: "in" },
@@ -1555,7 +2359,38 @@ var PLAYER_TIER_WAGES = Object.freeze({ 1: 150, 2: 70, 3: 20 }), STAFF_TIER_WAGE
   staff_ops: { label: "\u804C\u5458\u8058\u4EFB\u4E0E\u8FDB\u4FEE", dir: "out" },
   focus: { label: "\u91CD\u70B9\u57F9\u517B\u4E13\u9879\u8D39", dir: "out" },
   other_out: { label: "\u5176\u4ED6\u652F\u51FA", dir: "out" }
-}), INIT_HEAT = [82, 76, 70, 66, 64, 60, 56, 54, 72, 52];
+}), INIT_HEAT = [
+  82,
+  76,
+  70,
+  66,
+  64,
+  60,
+  56,
+  54,
+  72,
+  52,
+  62,
+  60,
+  56,
+  54,
+  55,
+  54,
+  52,
+  50,
+  48,
+  47,
+  50,
+  48,
+  46,
+  45,
+  44,
+  45,
+  42,
+  43,
+  41,
+  40
+];
 function playerTierScore(p) {
   if (!p) return 60;
   let aim = Number.isInteger(p.aim) ? p.aim : 2;
@@ -1585,17 +2420,21 @@ function staffTierLabel(m) {
 function staffWeeklyWage(m) {
   return STAFF_TIER_WAGES[staffTier(m)];
 }
-function clubBasePoolFixed(t) {
-  let key2 = t?.persona?.tierKey;
-  if (key2 === "giant") return 2e4;
-  if (key2 === "contender") return 16500;
-  if (key2 === "stubborn" || key2 === "underdog") return 13500;
-  if (key2 === "classic") return 16e3;
-  let id2 = t?.id ?? 0;
-  return id2 === 0 || id2 === 2 ? 2e4 : id2 === 1 || id2 === 4 || id2 === 5 || id2 === 8 ? 16500 : 13500;
+function clubBasePoolFixed(t, divOverride = null) {
+  let div = divOverride ?? (Number.isInteger(t?.div) ? t.div : Math.min(2, Math.floor((t?.id ?? 0) / 10))), cfg = divPoolCfg(div), key2 = t?.persona?.tierKey;
+  if (key2 === "classic") return cfg.classicBase;
+  let [hi, mid, lo] = cfg.baseTiers;
+  if (div === 0) {
+    if (key2 === "giant") return hi;
+    if (key2 === "contender") return mid;
+    if (key2 === "stubborn" || key2 === "underdog") return lo;
+    let id2 = t?.id ?? 0;
+    return id2 === 0 || id2 === 2 ? hi : id2 === 1 || id2 === 4 || id2 === 5 || id2 === 8 ? mid : lo;
+  }
+  return div === 1 ? key2 === "giant" || key2 === "contender" ? hi : key2 === "stubborn" ? mid : lo : key2 === "giant" || key2 === "contender" || key2 === "stubborn" ? hi : lo;
 }
-function allocateMidPool(weights) {
-  let n = weights.length, minAmt = Math.round(LEAGUE_MID_POOL * MIN_MID_SHARE), maxAmt = Math.round(LEAGUE_MID_POOL * MAX_MID_SHARE), cleanW = weights.map((w) => Math.max(1, Number(w) || 1)), locked = new Array(n).fill(null), remPool = LEAGUE_MID_POOL;
+function allocateMidPool(weights, div = 0) {
+  let cfg = divPoolCfg(div), poolTotal = cfg.mid, n = weights.length, minAmt = Math.round(poolTotal * cfg.minShare), maxAmt = Math.round(poolTotal * cfg.maxShare), cleanW = weights.map((w) => Math.max(1, Number(w) || 1)), locked = new Array(n).fill(null), remPool = poolTotal;
   for (let iter = 0; iter < n + 2; iter++) {
     let sumW2 = 0;
     for (let i = 0; i < n; i++) locked[i] == null && (sumW2 += cleanW[i]);
@@ -1616,7 +2455,7 @@ function allocateMidPool(weights) {
     let v = sumW > 0 ? clamp2(Math.round(remPool * (cleanW[i] / sumW) / 10) * 10, minAmt, maxAmt) : minAmt;
     out[i] = v, used += v;
   }
-  let diff = LEAGUE_MID_POOL - used;
+  let diff = poolTotal - used;
   if (diff !== 0) {
     let order = (freeIdx.length ? freeIdx : Array.from({ length: n }, (_, i) => i)).slice().sort((a, b) => cleanW[b] - cleanW[a]);
     for (let i of order) {
@@ -1627,25 +2466,29 @@ function allocateMidPool(weights) {
   }
   return out;
 }
-function computeMidPoolWeights(s2, rows = null, cupChamp = null) {
-  let clubs2 = s2.world.clubs, rankMap = /* @__PURE__ */ new Map();
+function computeMidPoolWeights(s2, rows = null, cupChamp = null, div = 0) {
+  let clubs2 = clubsInDiv(s2, div).map((id2) => s2.world.clubs[id2]).filter(Boolean), rankMap = /* @__PURE__ */ new Map();
   return Array.isArray(rows) && rows.length === clubs2.length && rows.forEach((r, i) => rankMap.set(r.club, i + 1)), clubs2.map((t) => {
-    let place = rankMap.get(t.id) ?? powerRank(s2, t.id), rankW = Math.round(165 - (place - 1) * 12.5), heatW = Math.round((t.fanHeat ?? 60) * 0.75), stars = t.shirts.filter((id2) => s2.world.people[id2] && calcRating(s2.world.people[id2]) >= 79).length, starW = Math.min(28, stars * 5), cupW = cupChamp === t.id ? 32 : 0, sponsorW = 0;
+    let place = rankMap.get(t.id) ?? powerRank(s2, t.id), rankW = Math.round(165 - (place - 1) * 12.5), heatW = Math.round((t.fanHeat ?? 60) * 0.75), starCut = div === 0 ? 79 : div === 1 ? 71 : 63, stars = t.shirts.filter((id2) => s2.world.people[id2] && calcRating(s2.world.people[id2]) >= starCut).length, starW = Math.min(28, stars * 5), cupW = cupChamp === t.id ? 32 : 0, sponsorW = 0;
     t.sponsor === "steady" ? sponsorW = 10 : t.sponsor === "style" ? sponsorW = Math.min(30, (t.stylePoints || 0) * 3) : t.sponsor === "glory" && (sponsorW = place <= 3 || cupChamp === t.id ? 42 : -12);
     let honorsW = Math.min(18, (t.seasonHonorsCount || 0) * 5);
     return Math.max(20, rankW + heatW + starW + cupW + sponsorW + honorsW);
   });
 }
+function allocateDivisionMidPools(s2, div = 0, rows = null, cupChamp = null) {
+  let cids = clubsInDiv(s2, div), weights = computeMidPoolWeights(s2, rows, cupChamp, div), allocs = allocateMidPool(weights, div), out = /* @__PURE__ */ new Map();
+  return cids.forEach((cid, idx) => out.set(cid, allocs[idx])), out;
+}
 function openingClubCash(heat, t = null) {
-  let base = t ? clubBasePoolFixed(t) : 16e3, h = clamp2(Number(heat) || 60, 25, 100), estMid = clamp2(Math.round((4800 + (h - 35) * 210) / 10) * 10, 4800, 21600);
+  let div = t != null ? Number.isInteger(t.div) ? t.div : Math.min(2, Math.floor((t.id ?? 0) / 10)) : 0, cfg = divPoolCfg(div), base = t ? clubBasePoolFixed(t, div) : cfg.classicBase, h = clamp2(Number(heat) || 55, 25, 100), lo = Math.round(cfg.mid * cfg.minShare), hi = Math.round(cfg.mid * cfg.maxShare), frac = clamp2((h - 35) / 55, 0, 1), estMid = clamp2(Math.round((lo + (hi - lo) * frac) / 10) * 10, lo, hi);
   return base + estMid;
 }
-function calcBoardInjectCap(heat, boardFactor = 100) {
-  let h = clamp2(Number(heat) || 60, 25, 100), f = clamp2(Number(boardFactor) || 100, 80, 125);
-  return clamp2(Math.round((1400 + h * 28) * f / 100 / 10) * 10, 2e3, 4800);
+function calcBoardInjectCap(heat, boardFactor = 100, div = 0) {
+  let cfg = divPoolCfg(div), h = clamp2(Number(heat) || 55, 25, 100), f = clamp2(Number(boardFactor) || 100, 80, 125);
+  return clamp2(Math.round((cfg.injectBase + h * cfg.injectSlope) * f / 100 / 10) * 10, cfg.injectLo, cfg.injectHi);
 }
 function sponsorQuote(key2, heat = 60, t = null) {
-  let base = t?.basePool || clubBasePoolFixed(t || { id: 5 }), mid = t?.midPool || Math.round(LEAGUE_MID_POOL / 10), total = base + mid;
+  let div = t != null ? Number.isInteger(t.div) ? t.div : Math.min(2, Math.floor((t.id ?? 0) / 10)) : 0, cfg = divPoolCfg(div), base = t?.basePool || clubBasePoolFixed(t || { id: 5, div }, div), mid = t?.midPool || Math.round(cfg.mid / 10), total = base + mid;
   if (key2 === "steady") {
     let advance2 = Math.round(total * 52 / 100 / 10) * 10;
     return {
@@ -1710,11 +2553,12 @@ function calcPayrollReserve(s2, clubId = s2.club, extraWeeklyWage = 0) {
 function ensureClubVault(s2, clubId) {
   let t = s2.world.clubs[clubId];
   if (!t) return null;
-  if (Number.isInteger(t.fanHeat) || (t.fanHeat = INIT_HEAT[t.id] ?? 60), Number.isInteger(t.boardFactor) || (t.boardFactor = 100), (!Number.isInteger(t.basePool) || t.basePool <= 0) && (t.basePool = clubBasePoolFixed(t)), (!Number.isInteger(t.midPool) || t.midPool <= 0) && (t.midPool = Math.round(LEAGUE_MID_POOL / 10)), Number.isInteger(t.basePaid) || (t.basePaid = 0), Number.isInteger(t.midPaid) || (t.midPaid = 0), Number.isInteger(t.salesCash) || (t.salesCash = 0), !Number.isInteger(t.opCash)) {
+  let div = divOfClub(s2, clubId), cfg = divPoolCfg(div);
+  if (Number.isInteger(t.fanHeat) || (t.fanHeat = INIT_HEAT[t.id] ?? cfg.heatTarget), Number.isInteger(t.boardFactor) || (t.boardFactor = 100), (!Number.isInteger(t.basePool) || t.basePool <= 0) && (t.basePool = clubBasePoolFixed(t, div)), (!Number.isInteger(t.midPool) || t.midPool <= 0) && (t.midPool = Math.round(cfg.mid / 10)), Number.isInteger(t.basePaid) || (t.basePaid = 0), Number.isInteger(t.midPaid) || (t.midPaid = 0), Number.isInteger(t.salesCash) || (t.salesCash = 0), !Number.isInteger(t.opCash)) {
     let fallback = Number.isInteger(t.cash) && t.cash >= 0 ? t.cash : Number.isInteger(t.balance) && t.balance >= 0 ? Math.min(t.balance, t.basePool + t.midPool) : Math.round((t.basePool + t.midPool) * 0.4);
     t.opCash = Math.max(0, fallback - t.salesCash);
   }
-  return t.opCash = clamp2(Math.round(t.opCash), 0, MAX_CASH_VAULT), t.salesCash = clamp2(Math.round(t.salesCash), 0, MAX_CASH_VAULT), t.cash = t.opCash + t.salesCash, t.balance = t.cash, Number.isInteger(t.boardInjectCap) || (t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor)), Number.isInteger(t.boardInjectUsed) || (t.boardInjectUsed = 0), t.boardInjectUsed = clamp2(t.boardInjectUsed, 0, t.boardInjectCap), Array.isArray(t.ledger) || (t.ledger = []), Array.isArray(t.listed) || (t.listed = []), t.wageBill = clubWeeklyPayroll(s2, clubId) * 18, t;
+  return t.opCash = clamp2(Math.round(t.opCash), 0, MAX_CASH_VAULT), t.salesCash = clamp2(Math.round(t.salesCash), 0, MAX_CASH_VAULT), t.cash = t.opCash + t.salesCash, t.balance = t.cash, Number.isInteger(t.boardInjectCap) || (t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor, div)), Number.isInteger(t.boardInjectUsed) || (t.boardInjectUsed = 0), t.boardInjectUsed = clamp2(t.boardInjectUsed, 0, t.boardInjectCap), Array.isArray(t.ledger) || (t.ledger = []), Array.isArray(t.listed) || (t.listed = []), t.wageBill = clubWeeklyPayroll(s2, clubId) * 18, t;
 }
 function clubCash(s2, clubId = s2.club) {
   let t = ensureClubVault(s2, clubId);
@@ -1779,8 +2623,8 @@ function settleSeasonFiscalClose(s2, clubId) {
 function creditOpeningPoolAdvance(s2, clubId, advancePct = 36) {
   let t = ensureClubVault(s2, clubId);
   if (!t) return 0;
-  let targetBase = Math.min(t.basePool, Math.round(t.basePool * advancePct / 100 / 10) * 10), targetMid = Math.min(t.midPool, Math.round(t.midPool * advancePct / 100 / 10) * 10), addBase = Math.max(0, targetBase - (t.basePaid || 0)), addMid = Math.max(0, targetMid - (t.midPaid || 0));
-  return addBase > 0 && (t.basePaid = (t.basePaid || 0) + addBase, creditClubCash(s2, clubId, "base_pool", "\u672C\u5B63\u57FA\u672C\u76D8\u9996\u671F\u62E8\u4ED8\uFF08\u5360 " + advancePct + "%\uFF09", addBase)), addMid > 0 && (t.midPaid = (t.midPaid || 0) + addMid, creditClubCash(s2, clubId, "mid_pool", "\u672C\u5B63\u4E2D\u95F4\u76D8\u9996\u671F\u62E8\u4ED8\uFF08\u5360 " + Math.round(t.midPool / LEAGUE_MID_POOL * 1e3) / 10 + "% \u4EFD\u989D\uFF09", addMid)), addBase + addMid;
+  let cfg = divPoolCfg(divOfClub(s2, clubId)), targetBase = Math.min(t.basePool, Math.round(t.basePool * advancePct / 100 / 10) * 10), targetMid = Math.min(t.midPool, Math.round(t.midPool * advancePct / 100 / 10) * 10), addBase = Math.max(0, targetBase - (t.basePaid || 0)), addMid = Math.max(0, targetMid - (t.midPaid || 0));
+  return addBase > 0 && (t.basePaid = (t.basePaid || 0) + addBase, creditClubCash(s2, clubId, "base_pool", "\u672C\u5B63\u57FA\u672C\u76D8\u9996\u671F\u62E8\u4ED8\uFF08\u5360 " + advancePct + "%\uFF09", addBase)), addMid > 0 && (t.midPaid = (t.midPaid || 0) + addMid, creditClubCash(s2, clubId, "mid_pool", "\u672C\u5B63\u4E2D\u95F4\u76D8\u9996\u671F\u62E8\u4ED8\uFF08\u5360 " + Math.round(t.midPool / cfg.mid * 1e3) / 10 + "% \u4EFD\u989D\uFF09", addMid)), addBase + addMid;
 }
 function contractRemainingRounds(s2, uid, { nextSeason = !1 } = {}) {
   let a = s2.world.contracts[uid], p = s2.world.people[uid];
@@ -1867,12 +2711,12 @@ function initPlayer(s2, p, c, i) {
   let seed = hash(p.id + "/" + s2.world.seed), contract = s2.world.contracts[p.id];
   p.aim ??= seed % 5, p.life ??= [], p.special ??= hash("star" + seed) % 9 === 0 ? signature(p) : null, p.xp ??= c != null && s2.season === 1 ? hash("xp/" + p.id + "/" + s2.world.seed) % 35 : 0, p.lcSeed ??= hash("lc/" + p.id + "/" + s2.world.seed) % 1e3, contract.since ??= c == null ? s2.season : s2.season - Math.min(Math.max(0, years(s2, p) - 18), seed % 7), contract.until ??= s2.season + seed % 3, c != null && s2.season === 1 && contract.tier == null && (contract.wageK = fairWage(s2, p)), contract.tier = contractTier(contract.wageK), contract.signedSeason ??= contract.since;
 }
-function scout(s2, g, kind = "market", bonus = 0) {
-  let world = s2.world, n = ++world.sequence, rng2 = random(s2, kind + "/" + n), y = kind === "draft" || kind === "youth", num = [[1, 16], [2, 3, 4, 5, 15], [6, 7, 8, 13], [9, 10, 11, 12, 14]][g], pick3 = (a) => a[Math.floor(rng2() * a.length)], tmpl = pick3(num), base = clubPlayer(Math.floor(rng2() * 10), tmpl), ageNow = y ? 17 + Math.floor(rng2() * 3) : 20 + Math.floor(rng2() * 11), name;
+function scout(s2, g, kind = "market", bonus = 0, div = 0) {
+  let world = s2.world, n = ++world.sequence, rng2 = random(s2, kind + "/" + n), y = kind === "draft" || kind === "youth", num = [[1, 16], [2, 3, 4, 5, 15], [6, 7, 8, 13], [9, 10, 11, 12, 14]][g], pick3 = (a) => a[Math.floor(rng2() * a.length)], tmpl = pick3(num), base = clubPlayer(Math.floor(rng2() * 10), tmpl), ageNow = y ? 17 + Math.floor(rng2() * 3) : 20 + Math.floor(rng2() * 11), name, guard = 0;
   do
-    name = pick3(familyNames) + pick3(first) + pick3(final);
+    name = pick3(familyNames) + pick3(first) + pick3(final) + (guard++ > 40 ? String(n % 100) : "");
   while (Object.values(world.people).some((p2) => p2.name === name));
-  let id2 = "gen-" + n, attrs = base.attributes.map((x, i) => clamp(i === 9 ? x + pick3([-1, 0, 0, 1]) : x + pick3([-1, -1, 0, 0, 1]) - (y ? 1 : 0) + (rng2() < bonus * 0.1 ? 1 : 0), 1, 10)), style = Object.fromEntries(Object.entries(base.preferences).map(([k, x]) => [k, clamp(x + pick3([-1, 0, 0, 1]), -2, 2)])), p = {
+  let wildGem = y && div === 2 && rng2() < 0.1, tierShift = y && wildGem ? 0 : div === 1 ? -1 : div === 2 ? -2 : 0, id2 = "gen-" + n, attrs = base.attributes.map((x, i) => clamp(i === 9 ? x + pick3([-1, 0, 0, 1]) + (div === 2 && !wildGem ? -1 : 0) : x + pick3([-1, -1, 0, 0, 1]) - (y ? 1 : 0) + tierShift + (rng2() < bonus * 0.1 ? 1 : 0), 1, 10)), style = Object.fromEntries(Object.entries(base.preferences).map(([k, x]) => [k, clamp(x + pick3([-1, 0, 0, 1]), -2, 2)])), p = {
     ...base,
     id: id2,
     entityId: id2,
@@ -1937,20 +2781,27 @@ function sign(s2, c, outOrSlot, p, salary, term = 2, preferredNum = null) {
   return oldId && oldId !== p.id && delete t.numbers[oldId], t.shirts[idx] = p.id, t.numbers[p.id] = freeShirtNumber(s2, c, preferredNum ?? oldNum), s2.world.contracts[p.id] = { job: "player", club: c, wageK: salary, tier: contractTier(salary), until: s2.season + term - 1, since: s2.season, signedSeason: s2.season }, s2.world.free = s2.world.free.filter((k) => k !== p.id), c === s2.club && Array.isArray(s2.shortlist) && (s2.shortlist = s2.shortlist.filter((id2) => id2 !== p.id)), !s2.draft?.active && Number.isInteger(t.cohesion) && (t.cohesion = clamp(t.cohesion - 4, 15, 100)), c === s2.club && oldId && oldId !== p.id && (s2.plan?.starters && (s2.plan.starters = s2.plan.starters.map((uid) => uid === oldId ? p.id : uid)), s2.matchday?.starters && (s2.matchday.starters = s2.matchday.starters.map((uid) => uid === oldId ? p.id : uid))), t.numbers[p.id];
 }
 function cleanPool(s2) {
-  let w = s2.world, valid = w.free.filter((id2) => !retiring(s2, w.people[id2])).slice(-64);
+  let w = s2.world, valid = w.free.filter((id2) => w.people[id2] && !retiring(s2, w.people[id2])).slice(-48);
   for (let id2 of w.free) if (!valid.includes(id2)) {
     let p = w.people[id2];
+    if (!p) {
+      delete w.contracts[id2];
+      continue;
+    }
     if (retiring(s2, p) && (p.debut || (p.life?.length || 0) > 0)) {
       p.job = "retired_pending", delete w.contracts[id2];
       continue;
     }
-    (p.life.length || p.debut) && (w.alumni[id2] = { name: p.name, position: p.primaryPos, portrait: p.portrait, life: p.life, retired: retiring(s2, p) ? s2.season : null }), Array.isArray(s2.shortlist) && (s2.shortlist = s2.shortlist.filter((x) => x !== id2)), delete w.people[id2], delete w.contracts[id2];
+    (p.life?.length || p.debut) && (w.alumni[id2] = { name: p.name, position: p.primaryPos, portrait: p.portrait, life: (p.life || []).slice(-6), retired: retiring(s2, p) ? s2.season : null }), Array.isArray(s2.shortlist) && (s2.shortlist = s2.shortlist.filter((x) => x !== id2)), delete w.people[id2], delete w.contracts[id2];
   }
   w.free = valid;
+  let alumniKeys = Object.keys(w.alumni || {});
+  if (alumniKeys.length > 160)
+    for (let k of alumniKeys.slice(0, alumniKeys.length - 160)) delete w.alumni[k];
 }
 
 // src/game/competition/legends.js
-var CLUB_NAMES = ["\u6D77\u6E2F\u57CE", "\u6C5F\u5357\u8054", "\u5C71\u57CE\u7ADE\u6280", "\u5317\u5DDD", "\u6EE8\u6D77\u84DD\u661F", "\u677E\u6797", "\u6CB3\u897F\u8054", "\u5357\u5CAD", "\u4E1C\u6E56\u57CE", "\u897F\u6E7E"], STAFF_TITLES = ["\u52A9\u6559", "\u8F6C\u4F1A\u4E3B\u7BA1", "\u57F9\u517B\u5E08", "\u961F\u533B", "\u4F53\u80FD\u6559\u7EC3"], STAFF_SURNAMES = "\u5F90\u5415\u5434\u6BB7\u8C22\u90D1\u9648\u7AE5\u9A6C\u5218\u675C\u94B1\u6C88\u5468\u9F50\u9B4F\u97E9\u5B8B\u79E6\u59DC\u7F57\u51AF\u66F9\u5F6D", STAFF_GIVEN = ["\u7ACB", "\u96E8\u65B0", "\u97E6", "\u742A", "\u5EB7", "\u821F", "\u6BC5", "\u5929\u5B87", "\u96E8", "\u4E50", "\u598D", "\u5411\u5317", "\u5C0F\u677E", "\u6587\u535A", "\u5FD7\u8FDC", "\u6210\u8E4A", "\u5B50\u6602", "\u4FEE\u8FDC"], cleanText = (v) => String(v ?? "").replaceAll("<", "\u2039").replaceAll(">", "\u203A"), rel5 = (s2, a, b) => clamp(Math.round((bond(s2, a, b) - 50) / 20), -2, 2) || 0, clubName = (c) => CLUB_NAMES[c] || "\u5916\u961F", fmtPrestige = (n) => (Number(n || 30) / 10).toFixed(1), TRAIT_META = {
+var CLUB_NAMES = ALL_CLUBS, STAFF_TITLES = ["\u52A9\u6559", "\u8F6C\u4F1A\u4E3B\u7BA1", "\u57F9\u517B\u5E08", "\u961F\u533B", "\u4F53\u80FD\u6559\u7EC3"], STAFF_SURNAMES = "\u5F90\u5415\u5434\u6BB7\u8C22\u90D1\u9648\u7AE5\u9A6C\u5218\u675C\u94B1\u6C88\u5468\u9F50\u9B4F\u97E9\u5B8B\u79E6\u59DC\u7F57\u51AF\u66F9\u5F6D", STAFF_GIVEN = ["\u7ACB", "\u96E8\u65B0", "\u97E6", "\u742A", "\u5EB7", "\u821F", "\u6BC5", "\u5929\u5B87", "\u96E8", "\u4E50", "\u598D", "\u5411\u5317", "\u5C0F\u677E", "\u6587\u535A", "\u5FD7\u8FDC", "\u6210\u8E4A", "\u5B50\u6602", "\u4FEE\u8FDC"], cleanText = (v) => String(v ?? "").replaceAll("<", "\u2039").replaceAll(">", "\u203A"), rel5 = (s2, a, b) => clamp(Math.round((bond(s2, a, b) - 50) / 20), -2, 2) || 0, clubName = (c) => CLUB_NAMES[c] || "\u5916\u961F", fmtPrestige = (n) => (Number(n || 30) / 10).toFixed(1), TRAIT_META = {
   oldguard: ["\u540D\u5BBF\u5A01\u671B", "\u9000\u5F79\u540D\u5C06\u8F6C\u578B\uFF0C\u672C\u961F\u7403\u5458\u5B9E\u6218\u7A81\u7834\u7387\u5FAE\u5347"],
   network: ["\u6C5F\u6E56\u4EBA\u8109", "\u719F\u4EBA\u51FA\u9762\u6E38\u8BF4\uFF0C\u5F15\u8FDB\u524D\u4E1C\u5BB6\u6216\u4EA4\u60C5\u7403\u5458\u610F\u613F +12%"],
   exclub: ["\u524D\u4E1C\u5BB6\u73ED\u5E95", "\u719F\u77E5\u524D\u4E1C\u5BB6\u5E95\u7EC6\uFF0C\u5F15\u8FDB\u8BE5\u961F\u7403\u5458\u610F\u613F +10% \u4E14\u540E\u52E4\u66F4\u7A33"],
@@ -1981,7 +2832,7 @@ function deriveCoachProfile(p, fallbackClub = 0) {
     let level = (p.attributes[9] ?? 5) >= 8 || (p.fame || 0) >= 75 ? 2 : 1, pr = p.preferences || {}, style = hash(p.id || "c") % 6;
     return (pr.xRisk ?? 0) >= 1 ? style = 5 : (pr.xAttack ?? 0) >= 1 ? style = 1 : (pr.xBall ?? 0) <= -1 ? style = 3 : (pr.xAttack ?? 0) <= -1 && (style = 4), { level, style, preferredFormation: formationForStyle(style, hash(p.id || "c")) };
   }
-  return profile(fallbackClub);
+  return profile(fallbackClub % 10);
 }
 function appendCareerPath(p, label2) {
   let clean = cleanText(label2);
@@ -2019,7 +2870,7 @@ function rollAptitude(id2, seed) {
 function createCareerStaff(s2, roleIdx, level, keySuffix = "", opts3 = {}) {
   let w = s2.world;
   w.sequence = (w.sequence || 0) + 1;
-  let seq = w.sequence, sid = "staffp-" + roleIdx + "-" + s2.season + "-" + seq + (keySuffix ? "_" + String(keySuffix).replace(/[^A-Za-z0-9_-]/g, "") : ""), rng2 = seeded(hash(sid + "/" + w.seed)), name = uniqueName(w, sid + "/" + w.seed), origin = roleIdx === 3 ? "pro" : opts3.origin || "pro", formerClubs = Array.isArray(opts3.formerClubs) ? opts3.formerClubs.filter((c) => Number.isInteger(c) && c >= 0 && c < 10).slice(-3) : [], trait = opts3.trait || (origin === "player" ? roleIdx === 1 ? "network" : "oldguard" : roleIdx === 1 ? "network" : formerClubs.length ? "exclub" : "academy"), lvl = clamp(Math.round(level || 4), 1, 10), bornYear = 2025 + s2.season - (origin === "player" ? 38 + Math.floor(rng2() * 8) : 32 + Math.floor(rng2() * 20)), p = {
+  let seq = w.sequence, sid = "staffp-" + roleIdx + "-" + s2.season + "-" + seq + (keySuffix ? "_" + String(keySuffix).replace(/[^A-Za-z0-9_-]/g, "") : ""), rng2 = seeded(hash(sid + "/" + w.seed)), name = uniqueName(w, sid + "/" + w.seed), origin = roleIdx === 3 ? "pro" : opts3.origin || "pro", maxC = w.clubs?.length || 30, formerClubs = Array.isArray(opts3.formerClubs) ? opts3.formerClubs.filter((c) => Number.isInteger(c) && c >= 0 && c < maxC).slice(-3) : [], trait = opts3.trait || (origin === "player" ? roleIdx === 1 ? "network" : "oldguard" : roleIdx === 1 ? "network" : formerClubs.length ? "exclub" : "academy"), lvl = clamp(Math.round(level || 4), 1, 10), bornYear = 2025 + s2.season - (origin === "player" ? 38 + Math.floor(rng2() * 8) : 32 + Math.floor(rng2() * 20)), p = {
     id: sid,
     name,
     job: "staff",
@@ -2051,9 +2902,9 @@ function createCareerStaff(s2, roleIdx, level, keySuffix = "", opts3 = {}) {
 function ensureRoleCandidates(s2, roleIdx, minCount = 3) {
   let w = s2.world;
   w.staffPool ??= [];
-  let cur = w.staffPool.filter((id2) => w.people[id2]?.job === "staff" && w.people[id2].role === roleIdx && w.people[id2].club == null), guard = 0;
+  let cur = w.staffPool.filter((id2) => w.people[id2]?.job === "staff" && w.people[id2].role === roleIdx && w.people[id2].club == null), guard = 0, nClubs = w.clubs?.length || 10;
   for (; cur.length < minCount && guard++ < 5; ) {
-    let rng2 = seeded(hash(w.seed + "/pool/" + roleIdx + "/" + s2.season + "/" + cur.length + "/" + (w.sequence || 0))), fc = rng2() < 0.65 ? Math.floor(rng2() * 10) : null, lvl = 3 + Math.floor(rng2() * 5), st = createCareerStaff(s2, roleIdx, lvl, "r" + guard, { origin: "pro", formerClubs: fc != null ? [fc] : [] });
+    let rng2 = seeded(hash(w.seed + "/pool/" + roleIdx + "/" + s2.season + "/" + cur.length + "/" + (w.sequence || 0))), fc = rng2() < 0.65 ? Math.floor(rng2() * nClubs) : null, lvl = 3 + Math.floor(rng2() * 5), st = createCareerStaff(s2, roleIdx, lvl, "r" + guard, { origin: "pro", formerClubs: fc != null ? [fc] : [] });
     w.staffPool.push(st.id), cur.push(st.id);
   }
   return cur;
@@ -2062,21 +2913,29 @@ function ensureJianghuWorld(s2) {
   let w = s2?.world;
   if (!w) return;
   w.pundits ??= [], w.staffPool ??= [], w.coachPool ??= [], w.alumni ??= {}, w.bonds ??= {}, w.changes ??= [];
+  let nClubs = w.clubs.length || 10;
   for (let t of w.clubs) {
     t.records ??= {
       topGoals: { uid: null, name: "\u521D\u4EE3\u7EAA\u5F55", val: 16, season: 0 },
       topApps: { uid: null, name: "\u521D\u4EE3\u7EAA\u5F55", val: 32, season: 0 },
       seasonGoals: { uid: null, name: "\u521D\u4EE3\u7EAA\u5F55", val: 10, season: 0 },
-      biggestWin: { diff: 3, score: "3\u20130", opp: CLUB_NAMES[(t.id + 5) % 10], season: 0 },
+      biggestWin: { diff: 3, score: "3\u20130", opp: CLUB_NAMES[(t.id + 5) % nClubs], season: 0 },
       winStreak: { val: 4, season: 0 }
     }, t.clubTotals ??= {}, t.legends ??= [], t.curStreak ??= 0;
     let boss = w.people[t.boss];
-    boss && (boss.portrait ??= [t.id % 2, 1 + (t.id * 3 + 2) % 16], boss.life ??= [], boss.honours ??= [], boss.formerClubs ??= [], boss.origin ??= "coach", boss.careerAptitude ??= rollAptitude(boss.id, w.seed), boss.careerPath ??= boss.origin === "player" ? [boss.formerPos || "\u7403\u5458", "\u4E3B\u5E05"] : ["\u4E3B\u5E05"], boss.human ? boss.fame = s2.manager?.prestige || 30 : Number.isFinite(boss.fame) || (boss.fame = 44 + t.id * 11 % 44));
+    if (boss) {
+      if (boss.portrait ??= [t.id % 2, 1 + (t.id * 3 + 2) % 16], boss.life ??= [], boss.honours ??= [], boss.formerClubs ??= [], boss.origin ??= "coach", boss.careerAptitude ??= rollAptitude(boss.id, w.seed), boss.careerPath ??= boss.origin === "player" ? [boss.formerPos || "\u7403\u5458", "\u4E3B\u5E05"] : ["\u4E3B\u5E05"], boss.human)
+        boss.fame = s2.manager?.prestige || 30;
+      else if (!Number.isFinite(boss.fame)) {
+        let divPen = (divOfClub(s2, t.id) || 0) * 8;
+        boss.fame = Math.max(24, 44 + t.id * 11 % 44 - divPen);
+      }
+    }
     for (let [i, m] of (t.staff || []).entries()) {
       let ref = w.people[m.id] || m;
       if (w.people[ref.id] = ref, ref.job = "staff", ref.role = i, ref.club = t.id, ref.level = clamp(Number(ref.level) || 2, 1, 10), ref.portrait ??= [(t.id + i) % 2, 1 + (t.id * 5 + i * 3) % 16], ref.born ??= 1974 + (t.id * 7 + i * 5) % 22 + "-01-01", ref.honours ??= [], ref.life ??= [], ref.careerAptitude ??= rollAptitude(ref.id, w.seed), i === 3 ? ref.origin ??= "pro" : ref.origin ??= hash(ref.id) % 4 === 0 ? "player" : "pro", !Array.isArray(ref.formerClubs))
         if (hash(ref.id + "fc") % 2 === 0) {
-          let prevC = (t.id + 3 + i * 2) % 10;
+          let prevC = (t.id + 3 + i * 2) % nClubs;
           ref.formerClubs = prevC !== t.id ? [prevC] : [];
         } else
           ref.formerClubs = [];
@@ -2217,7 +3076,19 @@ function ensureJianghuWorld(s2) {
 }
 function hireFromStaffPool(s2, clubId, roleIdx, candId = null) {
   ensureJianghuWorld(s2);
-  let w = s2.world, t = w.clubs[clubId], avail = ensureRoleCandidates(s2, roleIdx, 3), pickedId = candId && avail.includes(candId) ? candId : avail.slice().sort((a, b) => (w.people[b]?.level || 0) - (w.people[a]?.level || 0) || (w.people[b]?.fame || 0) - (w.people[a]?.fame || 0))[0], cand = w.people[pickedId], old = w.people[t.staff[roleIdx]?.id] || t.staff[roleIdx];
+  let w = s2.world, t = w.clubs[clubId], avail = ensureRoleCandidates(s2, roleIdx, 3), pickedId;
+  if (candId && avail.includes(candId))
+    pickedId = candId;
+  else {
+    let div = divOfClub(s2, clubId), maxLvl = div === 2 ? 3 : div === 1 ? 6 : 10, affordable = avail.filter((id2) => (w.people[id2]?.level || 3) <= maxLvl);
+    if (affordable.length)
+      pickedId = affordable.slice().sort((a, b) => (w.people[b]?.level || 0) - (w.people[a]?.level || 0) || (w.people[b]?.fame || 0) - (w.people[a]?.fame || 0))[0];
+    else {
+      let freshLvl = div === 2 ? 1 + hash(clubId + "-" + roleIdx + "-" + s2.season) % 3 : 2 + hash(clubId + "-" + roleIdx + "-" + s2.season) % 4, fresh = createCareerStaff(s2, roleIdx, freshLvl, "div" + div + "-" + clubId, { origin: "pro", formerClubs: [] });
+      w.staffPool.push(fresh.id), pickedId = fresh.id;
+    }
+  }
+  let cand = w.people[pickedId], old = w.people[t.staff[roleIdx]?.id] || t.staff[roleIdx];
   if (old && old.id !== cand.id) {
     old.job = "staff", old.role = roleIdx, old.club = null, old.formerClubs = [.../* @__PURE__ */ new Set([...old.formerClubs || [], clubId])].slice(-4), old.origin === "pro" && old.trait === "academy" && old.formerClubs.length && (old.trait = "exclub");
     let vets = t.shirts.map((uid) => w.people[uid]).filter((p) => p && !isKeeper(p)).slice(0, 2);
@@ -2348,9 +3219,14 @@ function updateClubMatchRecords(s2, w, f) {
       }
     }
 }
-function settleSeasonHonours(s2, rows, cupChamp) {
+function settleSeasonHonours(s2, rows, cupChamp, allRows = null) {
   ensureJianghuWorld(s2);
-  let w = s2.world, rankOf = new Map(rows.map((r, i) => [r.club, i + 1])), gaOf = new Map(rows.map((r) => [r.club, r.ga])), cs = {};
+  let w = s2.world, nClubs = w.clubs.length, myDiv = myDivOf(s2), divTables = Array.isArray(allRows) && allRows.length === 3 ? allRows : [rows], rankOf = /* @__PURE__ */ new Map(), gaOf = /* @__PURE__ */ new Map();
+  for (let tb of divTables)
+    tb.forEach((r, i) => {
+      rankOf.set(r.club, i + 1), gaOf.set(r.club, r.ga);
+    });
+  let myDivSet = new Set(rows.map((r) => r.club)), cs = {};
   for (let wk of s2.weeks)
     for (let f of wk.games)
       if (!(!f.result || !f.lineups)) {
@@ -2359,10 +3235,11 @@ function settleSeasonHonours(s2, rows, cupChamp) {
       }
   let candidates = [];
   for (let t of w.clubs)
-    for (let uid of t.shirts) {
-      let p = w.people[uid], st = s2.stats[uid];
-      !p || !st || !st.games || candidates.push({ uid, p, grp: group2(p), club: t.id, games: st.games, goals: st.goals || 0, assists: st.assists || 0, cs: cs[uid] || 0, rank: rankOf.get(t.id) || 10, ga: gaOf.get(t.id) || 99 });
-    }
+    if (myDivSet.has(t.id))
+      for (let uid of t.shirts) {
+        let p = w.people[uid], st = s2.stats[uid];
+        !p || !st || !st.games || candidates.push({ uid, p, grp: group2(p), club: t.id, games: st.games, goals: st.goals || 0, assists: st.assists || 0, cs: cs[uid] || 0, rank: rankOf.get(t.id) || 10, ga: gaOf.get(t.id) || 99 });
+      }
   let winners = [], pickTop = (code, label2, list3, cmp, detailFn) => {
     if (!list3.length) return;
     let top = list3.slice().sort(cmp)[0];
@@ -2380,17 +3257,17 @@ function settleSeasonHonours(s2, rows, cupChamp) {
       bestXI.push({ posGroup: g, roleLabel, uid: x.uid, name: x.p.name, club: x.club, detail: cleanText(detailFn(x)) });
   };
   pickGroup(0, 1, (x) => x.cs * 3.5 + x.games * 0.6 + (11 - x.rank) * 1.2 - x.ga * 0.25 + rating(x.p) * 0.15, "\u95E8\u5C06", (x) => "\u96F6\u5C01 " + x.cs + " \u573A"), pickGroup(1, 4, (x) => x.cs * 2.2 + x.goals * 3.2 + x.assists * 2.5 + x.games * 0.7 + (11 - x.rank) * 1.3 + rating(x.p) * 0.18, "\u540E\u536B", (x) => x.cs + " \u96F6\u5C01 \xB7 " + x.goals + " \u7403 " + x.assists + " \u52A9"), pickGroup(2, 3, (x) => x.goals * 3 + x.assists * 3.2 + x.games * 0.7 + (11 - x.rank) * 1.2 + rating(x.p) * 0.18, "\u4E2D\u573A", (x) => x.goals + " \u7403 " + x.assists + " \u52A9"), pickGroup(3, 3, (x) => x.goals * 3.6 + x.assists * 2.4 + x.games * 0.6 + (11 - x.rank) * 1.1 + rating(x.p) * 0.15, "\u524D\u950B", (x) => x.goals + " \u7403 " + x.assists + " \u52A9"), s2.seasonBestXI = bestXI, s2.seasonAwards = winners;
-  let clubAwardCount = new Array(10).fill(0), xiCount = new Array(10).fill(0), ownPrestigeAward = 0;
+  let clubAwardCount = new Array(nClubs).fill(0), xiCount = new Array(nClubs).fill(0), ownPrestigeAward = 0;
   for (let aw of winners) {
     let p = w.people[aw.uid], t = w.clubs[aw.club];
     if (!p || !t) continue;
-    clubAwardCount[aw.club]++, (p.honours ??= []).push({ season: s2.season, code: aw.code, label: aw.label, club: aw.club }), p.impression = (p.impression || 0) + 25, memory(s2, aw.uid, "\u8363\u81BA\u7B2C " + s2.season + " \u8D5B\u5B63" + aw.label + "\uFF08" + aw.detail + "\uFF09"), aw.code === "mvp" || aw.code === "boot" ? t.fanHeat = clamp((t.fanHeat ?? 60) + 2, 25, 100) : t.fanHeat = clamp((t.fanHeat ?? 60) + 1, 25, 100);
+    clubAwardCount[aw.club]++, (p.honours ??= []).push({ season: s2.season, code: aw.code, label: aw.label, club: aw.club }), p.impression = (p.impression || 0) + 25, memory(s2, aw.uid, "\u8363\u81BA\u7B2C " + s2.season + " \u8D5B\u5B63" + divLabel(myDiv) + aw.label + "\uFF08" + aw.detail + "\uFF09"), aw.code === "mvp" || aw.code === "boot" ? t.fanHeat = clamp((t.fanHeat ?? 60) + 2, 25, 100) : t.fanHeat = clamp((t.fanHeat ?? 60) + 1, 25, 100);
     let fameGain = aw.code === "mvp" ? 12 : aw.code === "boot" ? 9 : 7;
     p.fame = Math.max(p.fame || 20, Math.max(20, rating(p) - 24)) + fameGain, aw.club === s2.club && (aw.code === "rookie" && s2.life?.rep && (s2.life.rep.youth = clamp((s2.life.rep.youth || 0) + 2, -10, 10)), ["mvp", "boot", "rookie"].includes(aw.code) && ownPrestigeAward++);
   }
   for (let x of bestXI) {
     let p = w.people[x.uid];
-    p && (xiCount[x.club]++, (p.honours ??= []).push({ season: s2.season, code: "xi", label: "\u6700\u4F73\u9635\u5BB9", club: x.club }), p.fame = Math.max(p.fame || 20, Math.max(20, rating(p) - 24)) + 4, p.impression = (p.impression || 0) + 18, memory(s2, x.uid, "\u5165\u9009\u7B2C " + s2.season + " \u8D5B\u5B63\u8DB3\u575B\u6700\u4F73\u9635\u5BB9\uFF08" + x.detail + "\uFF09"));
+    p && (xiCount[x.club]++, (p.honours ??= []).push({ season: s2.season, code: "xi", label: "\u6700\u4F73\u9635\u5BB9", club: x.club }), p.fame = Math.max(p.fame || 20, Math.max(20, rating(p) - 24)) + 4, p.impression = (p.impression || 0) + 18, memory(s2, x.uid, "\u5165\u9009\u7B2C " + s2.season + " \u8D5B\u5B63" + divLabel(myDiv) + "\u6700\u4F73\u9635\u5BB9\uFF08" + x.detail + "\uFF09"));
   }
   for (let t of w.clubs) {
     xiCount[t.id] >= 2 && (t.fanHeat = clamp((t.fanHeat ?? 60) + 1, 28, 98));
@@ -2406,21 +3283,22 @@ function settleSeasonHonours(s2, rows, cupChamp) {
   }
   s2.manager.prestige = Math.max(30, s2.manager.prestige + pDelta), w.people[w.managerId] && (w.people[w.managerId].fame = s2.manager.prestige);
   for (let t of w.clubs) {
-    let place = rankOf.get(t.id) || 10;
+    let place = rankOf.get(t.id) || 10, cDiv = divOfClub(s2, t.id);
     for (let uid of t.shirts) {
       let p = w.people[uid];
       if (!p) continue;
       let st = s2.stats[uid], gain2 = 0;
-      place === 1 && (st?.games || 0) >= 8 && (gain2 += 6), cupChamp === t.id && (st?.games || 0) >= 2 && (gain2 += 3), p.fame = Math.max(p.fame || 20, Math.max(20, rating(p) - 24)) + gain2;
+      place === 1 && (st?.games || 0) >= 8 && (gain2 += cDiv === 0 ? 6 : cDiv === 1 ? 4 : 3), cupChamp === t.id && (st?.games || 0) >= 2 && (gain2 += 3), p.fame = Math.max(p.fame || 20, Math.max(20, rating(p) - 24)) + gain2;
     }
     let boss = w.people[t.boss];
     if (!boss) continue;
+    let champLabel = divLabel(cDiv) + "\u51A0\u519B";
     if (boss.human) {
-      boss.fame = s2.manager.prestige, place === 1 && (boss.honours ??= []).push({ season: s2.season, code: "champ", label: "\u8054\u8D5B\u51A0\u519B", club: t.id }), cupChamp === t.id && (boss.honours ??= []).push({ season: s2.season, code: "cup", label: "\u676F\u8D5B\u51A0\u519B", club: t.id }), s2.best === t.id && (boss.honours ??= []).push({ season: s2.season, code: "best", label: "\u6700\u4F73\u6559\u7EC3", club: t.id });
+      boss.fame = s2.manager.prestige, place === 1 && (boss.honours ??= []).push({ season: s2.season, code: "champ", label: champLabel, club: t.id }), cupChamp === t.id && (boss.honours ??= []).push({ season: s2.season, code: "cup", label: "\u8DB3\u534F\u676F\u51A0\u519B", club: t.id }), s2.best === t.id && (boss.honours ??= []).push({ season: s2.season, code: "best", label: "\u6700\u4F73\u6559\u7EC3", club: t.id });
       continue;
     }
     let gain = 0;
-    if (place === 1 ? gain += 14 + (prevLeague === t.id ? 5 : 0) : place <= 3 && (gain += 4), cupChamp === t.id && (gain += 7), s2.best === t.id && (gain += 8), powerRank(s2, t.id) - place >= 3 && (gain += 4), gain += clubAwardCount[t.id] * 2, boss.fame = (boss.fame || 32) + gain, place === 1 && (boss.honours ??= []).push({ season: s2.season, code: "champ", label: "\u8054\u8D5B\u51A0\u519B", club: t.id }), cupChamp === t.id && (boss.honours ??= []).push({ season: s2.season, code: "cup", label: "\u676F\u8D5B\u51A0\u519B", club: t.id }), s2.best === t.id && (boss.honours ??= []).push({ season: s2.season, code: "best", label: "\u6700\u4F73\u6559\u7EC3", club: t.id }), gain >= 8 && pushLife(boss, s2.season, 126, "\u6267\u6559" + t.name + "\u65A9\u83B7\u7B2C " + place + " \u540D" + (cupChamp === t.id ? "\u5E76\u6367\u676F" : "") + "\uFF0C\u603B\u5A01\u671B\u5347\u81F3 " + fmtPrestige(boss.fame)), place <= 3)
+    if (place === 1 ? gain += (cDiv === 0 ? 14 : cDiv === 1 ? 9 : 6) + (prevLeague === t.id ? 5 : 0) : place <= 3 && (gain += cDiv === 0 ? 4 : 2), cupChamp === t.id && (gain += 7), s2.best === t.id && (gain += 8), powerRank(s2, t.id) - place >= 3 && (gain += 3), gain += (clubAwardCount[t.id] || 0) * 2, boss.fame = (boss.fame || 32) + gain, place === 1 && (boss.honours ??= []).push({ season: s2.season, code: "champ", label: champLabel, club: t.id }), cupChamp === t.id && (boss.honours ??= []).push({ season: s2.season, code: "cup", label: "\u8DB3\u534F\u676F\u51A0\u519B", club: t.id }), s2.best === t.id && (boss.honours ??= []).push({ season: s2.season, code: "best", label: "\u6700\u4F73\u6559\u7EC3", club: t.id }), gain >= 8 && pushLife(boss, s2.season, 126, "\u6267\u6559" + t.name + "\u65A9\u83B7" + divLabel(cDiv) + "\u7B2C " + place + " \u540D" + (cupChamp === t.id ? "\u5E76\u6367\u676F" : "") + "\uFF0C\u603B\u5A01\u671B\u5347\u81F3 " + fmtPrestige(boss.fame)), place <= 3)
       for (let m of t.staff) {
         let mp = w.people[m.id];
         mp && (mp.fame = (mp.fame || 30) + 2);
@@ -2432,10 +3310,11 @@ function settleSeasonHonours(s2, rows, cupChamp) {
   }
   if (winners.length) {
     let mvp = winners.find((x) => x.code === "mvp"), boot = winners.find((x) => x.code === "boot");
-    pushBuzzSafe(s2, { kind: "media", author: "\u8DB3\u575B\u98CE\u5411\u6807", tag: "\u5B63\u672B\u9881\u5956", text: "\u3010\u5E74\u5EA6\u8363\u8A89\u699C\u3011" + (mvp ? clubName(mvp.club) + "\u7684" + mvp.name + "\u8363\u81BA\u5E74\u5EA6MVP\uFF0C" : "") + (boot ? boot.name + "\u6458\u5F97\u91D1\u9774\uFF08" + boot.detail + "\uFF09\uFF01" : "") }), pushCeremony(s2, {
+    pushBuzzSafe(s2, { kind: "media", author: "\u8DB3\u575B\u98CE\u5411\u6807", tag: "\u5B63\u672B\u9881\u5956", text: "\u3010" + divLabel(myDiv) + "\u5E74\u5EA6\u8363\u8A89\u3011" + (mvp ? clubName(mvp.club) + "\u7684" + mvp.name + "\u8363\u81BA\u5E74\u5EA6MVP\uFF0C" : "") + (boot ? boot.name + "\u6458\u5F97\u91D1\u9774\uFF08" + boot.detail + "\uFF09\uFF01" : "") }), pushCeremony(s2, {
       id: "gala-" + s2.season,
       kind: "awards_gala",
       season: s2.season,
+      div: myDiv,
       leagueChamp: rows[0].club,
       cupChamp,
       bestCoachClub: s2.best,
@@ -2635,18 +3514,19 @@ function staffMember(s2, c, i, level) {
   let id2 = "staff-" + c + "-" + i + "-" + s2.season + "-" + (s2.requests?.length || 0), h = hash(id2 + s2.world.seed), names = new Set(Object.values(s2.world.people).map((p2) => p2.name)), name;
   for (let n = 0; !name || names.has(name); n++) {
     let k = h + n;
-    name = "\u5F90\u5415\u5434\u6BB7\u8C22\u90D1\u9648\u7AE5\u9A6C\u5218\u675C\u94B1\u6C88\u5468\u9F50"[k % 15] + ["\u7ACB", "\u96E8\u65B0", "\u97E6", "\u742A", "\u5EB7", "\u821F", "\u6BC5", "\u5929\u5B87", "\u96E8", "\u4E50", "\u598D", "\u5411\u5317", "\u5C0F\u677E"][Math.floor(k / 15) % 13] + (n >= 195 ? String(n) : "");
+    name = "\u5F90\u5415\u5434\u6BB7\u8C22\u90D1\u9648\u7AE5\u9A6C\u5218\u675C\u94B1\u6C88\u5468\u9F50\u9B4F\u97E9\u5B8B\u79E6\u59DC\u7F57\u51AF\u66F9\u5F6D"[k % 24] + ["\u7ACB", "\u96E8\u65B0", "\u97E6", "\u742A", "\u5EB7", "\u821F", "\u6BC5", "\u5929\u5B87", "\u96E8", "\u4E50", "\u598D", "\u5411\u5317", "\u5C0F\u677E", "\u6587\u535A", "\u5FD7\u8FDC", "\u6210\u8E4A"][Math.floor(k / 24) % 16] + (n >= 384 ? String(n) : "");
   }
   let p = { id: id2, name, level, role: i, job: "staff", club: c, origin: "pro", formerClubs: [], trait: i === 1 ? "network" : "academy", honours: [], fame: 26 + level * 5, life: [] };
   return s2.world.people[id2] = p, p;
 }
 function setup(s2, t) {
-  t.staff.length || (t.staff = staffRoles.map((_, i) => staffMember(s2, t.id, i, 2 + hash(t.id + "s" + i + s2.world.seed) % 3))), s2.season > 1 && ensureJianghuWorld(s2), t.staff = t.staff.map((m, i) => {
+  let div = divOfClub(s2, t.id), cfg = divPoolCfg(div), initLvlBase = div === 0 || div === 1 ? 2 : 1;
+  t.staff.length || (t.staff = staffRoles.map((_, i) => staffMember(s2, t.id, i, initLvlBase + hash(t.id + "s" + i + s2.world.seed) % (div === 2 ? 2 : 3)))), s2.season > 1 && ensureJianghuWorld(s2), t.staff = t.staff.map((m, i) => {
     let current = s2.world.people[m.id] || m;
     if (s2.season === 1 || current.retained === s2.season - 1 || random(s2, "staff-turn/" + m.id)() > 0.17) return current;
     let { cand } = hireFromStaffPool(s2, t.id, i);
     return eventLog(s2, t.id, "\u804C\u5458", cand.id, staffRoles[i][0] + " " + current.name + " \u5408\u7EA6\u671F\u6EE1\u79BB\u4EFB\uFF0C\u7531" + cand.name + "\u63A5\u4EFB"), cand;
-  }), t.fanHeat = clamp(Number.isInteger(t.fanHeat) ? t.fanHeat : INIT_HEAT[t.id] ?? 60, 25, 100), t.boardFactor = clamp(Number.isInteger(t.boardFactor) ? t.boardFactor : 100, 80, 125), t.basePool = clubBasePoolFixed(t), s2.season > 1 ? settleSeasonFiscalClose(s2, t.id) : (t.opCash = 0, t.salesCash = 0, t.cash = 0, t.balance = 0, t.basePaid = 0, t.midPaid = 0), t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor), t.boardInjectUsed = 0, t.listed = (Array.isArray(t.listed) ? t.listed : []).filter((id2) => t.shirts.includes(id2)).slice(0, 4), t.wageBill = clubWeeklyPayroll(s2, t.id) * 18, t.spent = 0, t.sponsorEarned = 0, t.stylePoints = 0, t.seasonHonorsCount = 0, syncClubEconomyFields(s2, t.id), s2.season === 1 && !Number.isInteger(t.cohesion) ? t.cohesion = 58 : s2.season > 1 ? t.cohesion = clamp(Math.round(52 + ((Number.isInteger(t.cohesion) ? t.cohesion : 58) - 52) * 0.55), 38, 74) : t.cohesion = clamp(t.cohesion, 0, 100);
+  }), t.fanHeat = clamp(Number.isInteger(t.fanHeat) ? t.fanHeat : INIT_HEAT[t.id] ?? cfg.heatTarget, 25, 100), t.boardFactor = clamp(Number.isInteger(t.boardFactor) ? t.boardFactor : 100, 80, 125), t.basePool = clubBasePoolFixed(t, div), s2.season > 1 ? settleSeasonFiscalClose(s2, t.id) : (t.opCash = 0, t.salesCash = 0, t.cash = 0, t.balance = 0, t.basePaid = 0, t.midPaid = 0), t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor, div), t.boardInjectUsed = 0, t.listed = (Array.isArray(t.listed) ? t.listed : []).filter((id2) => t.shirts.includes(id2)).slice(0, 4), t.wageBill = clubWeeklyPayroll(s2, t.id) * 18, t.spent = 0, t.sponsorEarned = 0, t.stylePoints = 0, t.seasonHonorsCount = 0, syncClubEconomyFields(s2, t.id), s2.season === 1 && !Number.isInteger(t.cohesion) ? t.cohesion = 58 : s2.season > 1 ? t.cohesion = clamp(Math.round(52 + ((Number.isInteger(t.cohesion) ? t.cohesion : 58) - 52) * 0.55), 38, 74) : t.cohesion = clamp(t.cohesion, 0, 100);
 }
 function stay(s2, p, c) {
   let t = club(s2, c), a = s2.world.contracts[p.id], tenure = s2.season - a.since, close = friends(s2, p.id, c).length, relation = bond(s2, p.id, t.boss), appeal = (5 - t.target) * (p.aim - 2) * 0.022, unhappyPenalty = a.wageUnhappy ? -0.45 : 0;
@@ -2658,62 +3538,109 @@ function teamCare(s2, c, ids) {
     !p || p.debut || (p.debut = s2.season, memory(s2, id2, "\u9996\u6B21\u4EE3\u8868" + club(s2, c).name + "\u51FA\u6218\u672C\u751F\u6DAF\u7684\u6B63\u5F0F\u6BD4\u8D5B"));
   }
 }
-function seasonEnd(s2, rows, cupChamp = null) {
-  let all = s2.world.clubs, dismissed = /* @__PURE__ */ new Set();
-  for (let [i, r] of rows.entries()) {
-    let t = all[r.club];
-    if (t.id === s2.club || i + 1 < t.target + 3) continue;
-    let old = s2.world.people[t.boss];
-    if (random(s2, "dismiss" + r.club)() > 0.55) continue;
-    retireDisplacedCoach(s2, old.id, t.id);
-    let nextCoach = pickNewHeadCoach(s2, t.id, "dismiss" + r.club);
-    dismissed.add(t.id), t.cohesion = Math.min(t.cohesion ?? 58, 46), delete t.lastFormation, delete t.lastStarters, s2.world.changes.push({ season: s2.season, c: t.id, prior: old.id, name: old.name, detail: t.name + " \u7531" + nextCoach.name + "\u63A5\u66FF" + old.name }), s2.world.changes = s2.world.changes.slice(-30), eventLog(s2, t.id, "\u6362\u5E05", nextCoach.id, "\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D\uFF0C" + nextCoach.name + " \u63A5\u66FF " + old.name);
+function seasonEnd(s2, rows, cupChamp = null, allRows = null) {
+  let all = s2.world.clubs, hasPyramid = all.length > 10 && Array.isArray(allRows) && allRows.length === 3, divTables = hasPyramid ? allRows : [rows], dismissed = /* @__PURE__ */ new Set(), placeMap = /* @__PURE__ */ new Map();
+  for (let d = 0; d < divTables.length; d++) {
+    let tb = divTables[d], cfg = divPoolCfg(d);
+    for (let [i, r] of tb.entries()) {
+      let c = r.club, t = all[c], place = i + 1;
+      if (placeMap.set(c, place), t.id !== s2.club && place >= t.target + 3 && random(s2, "dismiss" + c)() <= 0.55) {
+        let old = s2.world.people[t.boss];
+        retireDisplacedCoach(s2, old.id, t.id);
+        let nextCoach = pickNewHeadCoach(s2, t.id, "dismiss" + c);
+        dismissed.add(t.id), t.cohesion = Math.min(t.cohesion ?? 58, 46), delete t.lastFormation, delete t.lastStarters, s2.world.changes.push({ season: s2.season, c: t.id, prior: old.id, name: old.name, detail: t.name + " \u7531" + nextCoach.name + "\u63A5\u66FF" + old.name }), s2.world.changes = s2.world.changes.slice(-30), eventLog(s2, t.id, "\u6362\u5E05", nextCoach.id, divLabel(d) + "\u7B2C " + place + " \u540D\uFF0C" + nextCoach.name + " \u63A5\u66FF " + old.name);
+      }
+      let met = place <= t.target, gap = t.target - place, nextFactor = met ? clamp(108 + Math.max(0, gap) * 3 + (cupChamp === c ? 5 : 0), 105, 122) : clamp(90 - Math.max(0, -gap - 1) * 3 + (cupChamp === c ? 8 : 0), 82, 96), heatBefore = Number.isInteger(t.fanHeat) ? t.fanHeat : cfg.heatTarget, cooling = -Math.round((heatBefore - cfg.heatTarget) * 0.22), promoBonus = hasPyramid && d > 0 && place <= 2 ? 5 : 0, relPen = hasPyramid && d < 2 && place >= 9 ? -6 : 0, heatDelta = Math.round((5.5 - place) * 1.4) + cooling + (r.gf >= 28 ? 2 : r.gf <= 14 ? -2 : 0) + (roster(s2, c).some((p) => rating(p) >= (d === 0 ? 82 : d === 1 ? 73 : 65)) ? 1 : 0) + (cupChamp === c ? 3 : 0) + (t.sponsor === "glory" && (place <= 3 || cupChamp === c) ? 6 : 0) + promoBonus + relPen, heatAfter = clamp(heatBefore + heatDelta, 28, 98);
+      t.fanHeat = heatAfter, t.boardFactor = nextFactor, t._tmpAssess = { div: d, place, target: t.target, met, heatBefore, heatAfter, heatDelta: heatAfter - heatBefore, nextFactor };
+    }
   }
-  for (let [i, r] of rows.entries()) {
-    let c = r.club, t = all[c], place = i + 1, met = place <= t.target, gap = t.target - place, nextFactor = met ? clamp(108 + Math.max(0, gap) * 3 + (cupChamp === c ? 5 : 0), 105, 122) : clamp(90 - Math.max(0, -gap - 1) * 3 + (cupChamp === c ? 8 : 0), 82, 96), heatBefore = Number.isInteger(t.fanHeat) ? t.fanHeat : 60, cooling = -Math.round((heatBefore - 62) * 0.22), heatDelta = Math.round((5.5 - place) * 1.4) + cooling + (r.gf >= 28 ? 2 : r.gf <= 14 ? -2 : 0) + (roster(s2, c).some((p) => rating(p) >= 82) ? 1 : 0) + (cupChamp === c ? 3 : 0) + (t.sponsor === "glory" && (place <= 3 || cupChamp === c) ? 6 : 0), heatAfter = clamp(heatBefore + heatDelta, 28, 98);
-    t.fanHeat = heatAfter, t.boardFactor = nextFactor, t._tmpAssess = { place, target: t.target, met, heatBefore, heatAfter, heatDelta: heatAfter - heatBefore, nextFactor };
+  let nextDivOf = new Map(all.map((t) => [t.id, divOfClub(s2, t.id)]));
+  if (hasPyramid) {
+    let promotedTo0 = divTables[1].slice(0, 2).map((r) => r.club), relegatedTo1 = divTables[0].slice(8, 10).map((r) => r.club), promotedTo1 = divTables[2].slice(0, 2).map((r) => r.club), relegatedTo2 = divTables[1].slice(8, 10).map((r) => r.club);
+    for (let c of promotedTo0) nextDivOf.set(c, 0);
+    for (let c of relegatedTo1) nextDivOf.set(c, 1);
+    for (let c of promotedTo1) nextDivOf.set(c, 1);
+    for (let c of relegatedTo2) nextDivOf.set(c, 2);
+    s2.seasonMovements = { promotedTo0, relegatedTo1, promotedTo1, relegatedTo2 };
+  } else
+    s2.seasonMovements = null;
+  let mode = s2.world.mode || "tiered", divs = hasPyramid ? [0, 1, 2] : [0];
+  for (let d of divs) {
+    let cfg = divPoolCfg(d), nextClubs = all.filter((t) => nextDivOf.get(t.id) === d), nextBaseMap = allocateDivisionBasePools(nextClubs, d, mode), weights = nextClubs.map((t) => {
+      let a = t._tmpAssess, prevDiv = a?.div ?? d, effPlace = prevDiv > d ? 7 : prevDiv < d ? 3 : a?.place ?? 5, rankW = Math.round(165 - (effPlace - 1) * 12.5), heatW = Math.round((t.fanHeat ?? cfg.heatTarget) * 0.75), starCut = d === 0 ? 79 : d === 1 ? 71 : 63, stars = t.shirts.filter((id2) => s2.world.people[id2] && rating(s2.world.people[id2]) >= starCut).length, starW = Math.min(28, stars * 5), cupW = cupChamp === t.id ? 32 : 0, sponsorW = 0;
+      t.sponsor === "steady" ? sponsorW = 10 : t.sponsor === "style" ? sponsorW = Math.min(30, (t.stylePoints || 0) * 3) : t.sponsor === "glory" && (sponsorW = (a?.place ?? 10) <= 3 || cupChamp === t.id ? 42 : -12);
+      let honorsW = Math.min(18, (t.seasonHonorsCount || 0) * 5);
+      return Math.max(20, rankW + heatW + starW + cupW + sponsorW + honorsW);
+    }), allocs = allocateMidPool(weights, d);
+    nextClubs.forEach((t, idx) => {
+      let a = t._tmpAssess || { div: d, place: 5, target: 5, met: !0, heatBefore: 60, heatAfter: 60, heatDelta: 0, nextFactor: 100 }, oldCfg = divPoolCfg(a.div), midBefore = t.midPool || Math.round(oldCfg.mid / 10), midNext = allocs[idx], baseNext = nextBaseMap.get(t.id);
+      t.nextMidPool = midNext;
+      let nextInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor, d), carrySales = Math.min(t.salesCash || 0, MAX_SALES_CARRY), excessSales = Math.max(0, (t.salesCash || 0) - MAX_SALES_CARRY), clearedOp = Math.max(0, t.opCash || 0);
+      t.lastAssessment = {
+        season: s2.season,
+        div: a.div,
+        nextDiv: d,
+        place: a.place,
+        target: a.target,
+        met: a.met,
+        heatBefore: a.heatBefore,
+        heatAfter: a.heatAfter,
+        heatDelta: a.heatDelta,
+        nextFactor: a.nextFactor,
+        nextInjectCap,
+        basePool: baseNext,
+        midBefore,
+        midNext,
+        midShareBefore: Math.round(midBefore * 1e3 / oldCfg.mid) / 10,
+        midShareNext: Math.round(midNext * 1e3 / cfg.mid) / 10,
+        clearedOp,
+        carrySales,
+        excessSales,
+        sponsorEarned: t.sponsorEarned || 0,
+        endingCash: t.cash || 0
+      }, delete t._tmpAssess;
+    });
   }
-  let nextWeights = computeMidPoolWeights(s2, rows, cupChamp), nextMidAllocs = allocateMidPool(nextWeights);
-  for (let t of all) {
-    let a = t._tmpAssess, midBefore = t.midPool || Math.round(LEAGUE_MID_POOL / 10), midNext = nextMidAllocs[t.id];
-    t.nextMidPool = midNext;
-    let nextInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor), carrySales = Math.min(t.salesCash || 0, MAX_SALES_CARRY), excessSales = Math.max(0, (t.salesCash || 0) - MAX_SALES_CARRY), clearedOp = Math.max(0, t.opCash || 0);
-    t.lastAssessment = {
+  let self = s2.club, myT = all[self], myDiv = myDivOf(s2), myNextDiv = nextDivOf.get(self) ?? myDiv, myMovement = myNextDiv < myDiv ? "promoted" : myNextDiv > myDiv ? "relegated" : "stayed", myPlace = rows.findIndex((r) => r.club === self) + 1, wonLeague = rows[0].club === self, wonCup = cupChamp === self, as = myT.lastAssessment;
+  if (myMovement === "promoted") {
+    let promoTag = myNextDiv === 0 ? "\u51B2\u8D85\u6210\u529F" : "\u51B2\u7532\u6210\u529F";
+    remember(s2, "promote", divLabel(myDiv) + "\u7B2C " + myPlace + " \u540D\uFF0C\u7387" + myT.name + promoTag + "\u5347\u5165" + divLabel(myNextDiv)), (s2.ceremonies ??= []).unshift({
+      id: "promo-" + s2.season,
+      kind: "promotion",
       season: s2.season,
-      place: a.place,
-      target: a.target,
-      met: a.met,
-      heatBefore: a.heatBefore,
-      heatAfter: a.heatAfter,
-      heatDelta: a.heatDelta,
-      nextFactor: a.nextFactor,
-      nextInjectCap,
-      basePool: t.basePool || clubBasePoolFixed(t),
-      midBefore,
-      midNext,
-      midShareBefore: Math.round(midBefore * 1e3 / LEAGUE_MID_POOL) / 10,
-      midShareNext: Math.round(midNext * 1e3 / LEAGUE_MID_POOL) / 10,
-      clearedOp,
-      carrySales,
-      excessSales,
-      sponsorEarned: t.sponsorEarned || 0,
-      endingCash: t.cash || 0
-    }, delete t._tmpAssess;
-  }
-  let self = s2.club, myT = all[self], myPlace = rows.findIndex((r) => r.club === self) + 1, wonLeague = rows[0].club === self, wonCup = cupChamp === self, as = myT.lastAssessment, makeOffer = (cid, reason) => ({
+      club: self,
+      fromDiv: myDiv,
+      toDiv: myNextDiv,
+      place: myPlace,
+      nextPool: (as.basePool || 0) + (as.midNext || 0),
+      headline: myT.name + "\u4EE5" + divLabel(myDiv) + "\u7B2C " + myPlace + " \u540D\u76F4\u63A5\u5347\u5165" + divLabel(myNextDiv) + "\uFF01\u4E0B\u5B63\u56FA\u5B9A\u5546\u4E1A\u5927\u76D8\u8DC3\u5347\u81F3 " + (((as.basePool || 0) + (as.midNext || 0)) / 10).toFixed(0) + " \u4E07\uFF01"
+    });
+  } else myMovement === "relegated" && (s2.ceremonies ??= []).unshift({
+    id: "releg-" + s2.season,
+    kind: "relegation",
+    season: s2.season,
+    club: self,
+    fromDiv: myDiv,
+    toDiv: myNextDiv,
+    place: myPlace,
+    nextPool: (as.basePool || 0) + (as.midNext || 0),
+    headline: myT.name + "\u4F4D\u5217" + divLabel(myDiv) + "\u7B2C " + myPlace + " \u540D\uFF0C\u4E0B\u5B63\u5C06\u964D\u5165" + divLabel(myNextDiv) + "\u3002\u8463\u4E8B\u4F1A\u7EDD\u4E0D\u7092\u4F60\u9C7F\u9C7C\uFF0C\u4E0B\u5B63\u53EF\u7EE7\u7EED\u5367\u85AA\u5C1D\u80C6\u3001\u643A\u624B\u5FE0\u81E3\u91CD\u6574\u65D7\u9F13\u6740\u56DE\u6765\uFF01"
+  });
+  let makeOffer = (cid, reason) => ({
     club: cid,
     reason,
-    rank: rows.findIndex((r) => r.club === cid) + 1,
+    div: nextDivOf.get(cid) ?? divOfClub(s2, cid),
+    rank: placeMap.get(cid) || 5,
     power: powerRank(s2, cid),
     fanHeat: all[cid].fanHeat,
-    budget: (all[cid].basePool || clubBasePoolFixed(all[cid])) + (all[cid].nextMidPool || all[cid].midPool || 12e3)
-  }), others = rows.map((r) => r.club).filter((cid) => cid !== self), midDiff = as.midNext - as.midBefore, heatText = "\u7403\u5E02\u70ED\u5EA6 " + as.heatBefore + " \u2192 " + as.heatAfter + "\uFF08" + (as.heatDelta >= 0 ? "+" : "") + as.heatDelta + "\uFF09\uFF0C\u4E0B\u5B63\u8054\u8D5B\u4E2D\u95F4\u76D8\u4EFD\u989D " + as.midShareBefore + "% \u2192 " + as.midShareNext + "%\uFF08" + (as.midNext / 10).toFixed(0) + " \u4E07\uFF0C" + (midDiff >= 0 ? "+" : "") + (midDiff / 10).toFixed(0) + " \u4E07\uFF09\uFF0C\u4E0B\u5B63\u56FA\u5B9A\u5927\u76D8\u5408\u8BA1 " + ((as.basePool + as.midNext) / 10).toFixed(0) + " \u4E07\uFF0C\u80A1\u4E1C\u5A01\u671B\u52A0\u62E8\u6C60 " + (as.nextInjectCap / 10).toFixed(0) + " \u4E07\u3002", closeNote = "\u8D22\u5E74\u7ED3\u8D26\uFF1A\u672C\u5B63\u65E5\u5E38\u672A\u7528\u4F59\u989D " + (as.clearedOp / 10).toFixed(1) + " \u4E07\u5C06\u4E0A\u7F34\u80A1\u4E1C\u6E05\u96F6\uFF08\u7EDD\u4E0D\u901A\u80C0\uFF09\uFF1B\u5356\u4EBA\u8F6C\u4F1A\u7559\u5B58 " + (as.carrySales / 10).toFixed(1) + " \u4E07\u5C06\u7ED3\u8F6C\u4E0B\u5B63\uFF08\u4E0A\u9650 2,500 \u4E07" + (as.excessSales > 0 ? "\uFF0C\u8D85\u989D " + (as.excessSales / 10).toFixed(1) + " \u4E07\u5F52\u80A1\u4E1C\u5206\u7EA2" : "") + "\uFF09\u3002";
-  if (wonLeague || wonCup || myPlace <= 3 || myT.target - myPlace >= 2 || s2.best === self) {
-    let offers = others.slice().sort((a, b) => {
-      let sa = (dismissed.has(a) ? 180 : 0) + (s2.strength[a] > s2.strength[self] ? 130 : 0) + all[a].fanHeat;
-      return (dismissed.has(b) ? 180 : 0) + (s2.strength[b] > s2.strength[self] ? 130 : 0) + all[b].fanHeat - sa;
+    budget: (all[cid].lastAssessment?.basePool || clubBasePoolFixed(all[cid], nextDivOf.get(cid))) + (all[cid].nextMidPool || all[cid].midPool || 12e3)
+  }), midDiff = as.midNext - as.midBefore, moveBanner = myMovement === "promoted" ? "\u{1F389} \u606D\u559C\uFF01\u672C\u961F\u5DF2\u76F4\u63A5\u5347\u5165" + divLabel(myNextDiv) + "\uFF08\u4E0B\u5B63\u5546\u4E1A\u5927\u76D8\u8DC3\u5347\u81F3 " + ((as.basePool + as.midNext) / 10).toFixed(0) + " \u4E07\uFF09\uFF01" : myMovement === "relegated" ? "\u672C\u961F\u4E0D\u5E78\u964D\u5165" + divLabel(myNextDiv) + "\uFF08\u4E0B\u5B63\u5546\u4E1A\u5927\u76D8\u8C03\u6574\u4E3A " + ((as.basePool + as.midNext) / 10).toFixed(0) + " \u4E07\uFF09\uFF0C\u4F46\u8463\u4E8B\u4F1A\u7EE7\u7EED\u4FE1\u4EFB\u4F60\u5E26\u961F\u91CD\u6574\uFF08\u65B0\u8D5B\u5B63\u590F\u7A97\u5C06\u89E6\u53D1\u9AD8\u85AA\u6838\u5FC3\u53BB\u7559\u4E0E\u5FE0\u81E3\u964D\u85AA\u6289\u62E9\uFF09\u3002" : "", heatText = "\u7403\u5E02\u70ED\u5EA6 " + as.heatBefore + " \u2192 " + as.heatAfter + "\uFF08" + (as.heatDelta >= 0 ? "+" : "") + as.heatDelta + "\uFF09\uFF0C\u4E0B\u5B63" + divLabel(myNextDiv) + "\u4E2D\u95F4\u76D8\u4EFD\u989D " + as.midShareNext + "%\uFF08" + (as.midNext / 10).toFixed(0) + " \u4E07\uFF0C\u8F83\u672C\u5B63 " + (midDiff >= 0 ? "+" : "") + (midDiff / 10).toFixed(0) + " \u4E07\uFF09\uFF0C\u4E0B\u5B63\u56FA\u5B9A\u5927\u76D8\u5408\u8BA1 " + ((as.basePool + as.midNext) / 10).toFixed(0) + " \u4E07\uFF0C\u80A1\u4E1C\u5A01\u671B\u52A0\u62E8\u6C60 " + (as.nextInjectCap / 10).toFixed(0) + " \u4E07\u3002", closeNote = "\u8D22\u5E74\u7ED3\u8D26\uFF1A\u672C\u5B63\u65E5\u5E38\u672A\u7528\u4F59\u989D " + (as.clearedOp / 10).toFixed(1) + " \u4E07\u5C06\u4E0A\u7F34\u80A1\u4E1C\u6E05\u96F6\uFF08\u7EDD\u4E0D\u901A\u80C0\uFF09\uFF1B\u5356\u4EBA\u8F6C\u4F1A\u7559\u5B58 " + (as.carrySales / 10).toFixed(1) + " \u4E07\u5C06\u7ED3\u8F6C\u4E0B\u5B63\uFF08\u5168\u8054\u76DF\u7EDF\u4E00\u4E0A\u9650 2,500 \u4E07" + (as.excessSales > 0 ? "\uFF0C\u8D85\u989D " + (as.excessSales / 10).toFixed(1) + " \u4E07\u5F52\u80A1\u4E1C\u5206\u7EA2" : "") + "\uFF09\u3002";
+  if (wonLeague || wonCup || myMovement === "promoted" || myPlace <= 3 || myT.target - myPlace >= 2 || s2.best === self) {
+    let targetDiv = myDiv > 0 ? myDiv - 1 : 0, offers = all.map((t) => t.id).filter((cid) => cid !== self && (nextDivOf.get(cid) === targetDiv || nextDivOf.get(cid) === myNextDiv)).slice().sort((a, b) => {
+      let divA = nextDivOf.get(a) === targetDiv && myDiv > 0 ? 220 : 0, divB = nextDivOf.get(b) === targetDiv && myDiv > 0 ? 220 : 0, sa = divA + (dismissed.has(a) ? 180 : 0) + (s2.strength[a] > s2.strength[self] ? 130 : 0) + all[a].fanHeat;
+      return divB + (dismissed.has(b) ? 180 : 0) + (s2.strength[b] > s2.strength[self] ? 130 : 0) + all[b].fanHeat - sa;
     }).slice(0, 2).map((cid) => {
-      let reason = powerRank(s2, cid) <= 3 ? "\u8054\u8D5B\u9876\u5C16\u8C6A\u95E8\uFF0C\u8BDA\u9080\u4F60\u6267\u638C\u4E89\u51A0\u73ED\u5E95" : dismissed.has(cid) ? "\u521A\u521A\u6362\u5E05\uFF0C\u5E0C\u671B\u7531\u4F60\u5E26\u961F\u91CD\u6574\u65D7\u9F13" : "\u9AD8\u5EA6\u8BA4\u53EF\u4F60\u672C\u5B63\u5E26\u961F\u8868\u73B0\u4E0E\u53E3\u7891\uFF0C\u5F00\u51FA\u6B63\u5F0F\u4E3B\u5E05\u9080\u7EA6";
+      let oDiv = nextDivOf.get(cid) ?? 0, reason = oDiv < myDiv ? divLabel(oDiv) + "\u7403\u961F\u8DE8\u7EA7\u91CD\u91D1\u6316\u89D2\uFF0C\u8BDA\u9080\u4F60\u767B\u4E0A\u66F4\u9AD8\u821E\u53F0" : powerRank(s2, cid) <= 3 ? divLabel(oDiv) + "\u4E89\u51A0\u5F3A\u961F\uFF0C\u8BDA\u9080\u4F60\u6267\u638C\u73ED\u5E95" : dismissed.has(cid) ? "\u521A\u521A\u6362\u5E05\uFF0C\u5E0C\u671B\u7531\u4F60\u5E26\u961F\u91CD\u6574\u65D7\u9F13" : "\u9AD8\u5EA6\u8BA4\u53EF\u4F60\u672C\u5B63\u5E26\u961F\u8868\u73B0\u4E0E\u53E3\u7891\uFF0C\u5F00\u51FA\u6B63\u5F0F\u4E3B\u5E05\u9080\u7EA6";
       return makeOffer(cid, reason);
     });
     s2.offseason = {
@@ -2721,6 +3648,9 @@ function seasonEnd(s2, rows, cupChamp = null) {
       canStay: !0,
       place: myPlace,
       target: myT.target,
+      div: myDiv,
+      nextDiv: myNextDiv,
+      movement: myMovement,
       heatBefore: as.heatBefore,
       heatAfter: as.heatAfter,
       heatDelta: as.heatDelta,
@@ -2732,15 +3662,18 @@ function seasonEnd(s2, rows, cupChamp = null) {
       midNext: as.midNext,
       carrySales: as.carrySales,
       clearedOp: as.clearedOp,
-      summary: (as.met ? "\u8FBE\u6210\u8D5B\u5B63\u76EE\u6807\uFF0C" : "\u8868\u73B0\u4EAE\u773C\uFF0C") + heatText + closeNote + " \u4F60\u6536\u5230 " + offers.length + " \u4EFD\u5916\u961F\u9080\u7EA6\uFF0C\u53EF\u7EE7\u7EED\u7559\u5B88" + myT.name + "\uFF0C\u4EA6\u53EF\u81EA\u613F\u524D\u5F80\u65B0\u7403\u961F\u95EF\u6C5F\u6E56\u3002",
+      summary: (moveBanner ? moveBanner + " " : "") + (as.met ? "\u8FBE\u6210\u8D5B\u5B63\u76EE\u6807\uFF0C" : "\u8868\u73B0\u4EAE\u773C\uFF0C") + heatText + closeNote + " \u4F60\u6536\u5230 " + offers.length + " \u4EFD\u5916\u961F\u9080\u7EA6\uFF0C\u53EF\u7EE7\u7EED\u7559\u5B88" + myT.name + "\uFF0C\u4EA6\u53EF\u81EA\u613F\u524D\u5F80\u65B0\u7403\u961F\u95EF\u6C5F\u6E56\u3002",
       offers
-    }, note(s2, "end", "\u8D22\u5E74\u7ECF\u8425\u7ED3\u7B97 \xB7 \u4E2D\u95F4\u76D8\u91CD\u5206\u4E0E\u7ED3\u8F6C", "\u8054\u8D5B\u7B2C " + myPlace + " \u540D\uFF08\u76EE\u6807\u524D " + myT.target + " \u540D\uFF09\u3002" + heatText + closeNote + " \u53E6\u6709 " + offers.map((o) => all[o.club].name).join("\u3001") + " \u53D1\u6765\u53EF\u9009\u9080\u7EA6\u3002");
+    }, note(s2, "end", "\u8D22\u5E74\u7ECF\u8425\u7ED3\u7B97 \xB7 \u5347\u964D\u7EA7\u4E0E\u5927\u76D8\u91CD\u5206", divLabel(myDiv) + "\u7B2C " + myPlace + " \u540D\uFF08\u76EE\u6807\u524D " + myT.target + " \u540D\uFF09\u3002" + moveBanner + heatText + closeNote + " \u53E6\u6709 " + offers.map((o) => all[o.club].name).join("\u3001") + " \u53D1\u6765\u53EF\u9009\u9080\u7EA6\u3002");
   } else
     s2.offseason = {
       status: "stay",
       canStay: !0,
       place: myPlace,
       target: myT.target,
+      div: myDiv,
+      nextDiv: myNextDiv,
+      movement: myMovement,
       heatBefore: as.heatBefore,
       heatAfter: as.heatAfter,
       heatDelta: as.heatDelta,
@@ -2752,45 +3685,55 @@ function seasonEnd(s2, rows, cupChamp = null) {
       midNext: as.midNext,
       carrySales: as.carrySales,
       clearedOp: as.clearedOp,
-      summary: (as.met ? "\u8FBE\u6210\u8D5B\u5B63\u76EE\u6807\uFF0C\u4E0B\u5B63\u80A1\u4E1C\u652F\u6301\u529B\u5EA6\u63D0\u5347\u3002" : "\u867D\u672A\u8FBE\u6807\uFF0C\u8463\u4E8B\u4F1A\u4E0D\u4F1A\u56E0\u6B64\u7092\u4F60\u9C7F\u9C7C\uFF0C\u4F46\u4E0B\u5B63\u80A1\u4E1C\u5A01\u671B\u52A0\u62E8\u989D\u5EA6\u5C06\u9002\u5EA6\u6536\u7D27\u3002") + heatText + closeNote,
+      summary: (moveBanner ? moveBanner + " " : "") + (as.met ? "\u8FBE\u6210\u8D5B\u5B63\u76EE\u6807\uFF0C\u4E0B\u5B63\u80A1\u4E1C\u652F\u6301\u529B\u5EA6\u63D0\u5347\u3002" : "\u867D\u672A\u8FBE\u6807\uFF0C\u8463\u4E8B\u4F1A\u4E0D\u4F1A\u56E0\u6B64\u7092\u4F60\u9C7F\u9C7C\uFF0C\u4F46\u4E0B\u5B63\u80A1\u4E1C\u5A01\u671B\u52A0\u62E8\u989D\u5EA6\u5C06\u9002\u5EA6\u6536\u7D27\u3002") + heatText + closeNote,
       offers: []
-    }, note(s2, "end", "\u8D22\u5E74\u7ECF\u8425\u7ED3\u7B97 \xB7 \u4E2D\u95F4\u76D8\u91CD\u5206\u4E0E\u7ED3\u8F6C", "\u8054\u8D5B\u7B2C " + myPlace + " \u540D\uFF08\u76EE\u6807\u524D " + myT.target + " \u540D\uFF09\u3002" + heatText + closeNote);
+    }, note(s2, "end", "\u8D22\u5E74\u7ECF\u8425\u7ED3\u7B97 \xB7 \u5347\u964D\u7EA7\u4E0E\u5927\u76D8\u91CD\u5206", divLabel(myDiv) + "\u7B2C " + myPlace + " \u540D\uFF08\u76EE\u6807\u524D " + myT.target + " \u540D\uFF09\u3002" + moveBanner + heatText + closeNote);
 }
 
 // src/game/competition/stakes.js
 function computeStandings(s2, excludeFixtureId = null) {
-  let rows = (s2?.world?.clubs || []).map((t) => ({ club: t.id, played: 0, gf: 0, ga: 0, pts: 0 }));
+  let cids = clubsInDiv(s2, myDivOf(s2)), map = new Map(cids.map((id2) => [id2, { club: id2, played: 0, gf: 0, ga: 0, pts: 0 }]));
   for (let wk of s2?.weeks || [])
     if (wk.kind === "league")
       for (let g of wk.games || []) {
         if (!g.result || g.away === null || g.id === excludeFixtureId) continue;
-        let h = rows[g.home], a = rows[g.away];
+        let h = map.get(g.home), a = map.get(g.away);
         !h || !a || (h.played++, a.played++, h.gf += g.result.home, h.ga += g.result.away, a.gf += g.result.away, a.ga += g.result.home, g.result.home > g.result.away ? h.pts += 3 : g.result.home < g.result.away ? a.pts += 3 : (h.pts += 1, a.pts += 1));
       }
+  let rows = [...map.values()];
   return rows.sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf || x.club - y.club), rows;
 }
 function detectMatchStakes(s2, w, f, { excludeFixtureId = null } = {}) {
   if (!s2 || !w || !f || f.away === null) return null;
   let self = s2.club;
   if (f.home !== self && f.away !== self) return null;
-  let oppClub = f.home === self ? f.away : f.home, oppName = s2.world?.clubs?.[oppClub]?.name || "\u5BF9\u624B";
+  let oppClub = f.home === self ? f.away : f.home, oppName = s2.world?.clubs?.[oppClub]?.name || "\u5BF9\u624B", myDiv = divOfClub(s2, self), oppDiv = divOfClub(s2, oppClub), finalR = cupFinalRound(s2);
   if (w.kind === "cup") {
-    if (w.round === 3)
+    if (w.round === finalR)
       return {
         kind: "cup_final",
         tier: "gold",
-        badge: "\u{1F3C6} \u676F\u8D5B\u51B3\u8D5B",
-        title: "\u676F\u8D5B\u51B3\u8D5B",
-        subtitle: "\u4E00\u573A\u5B9A\u80DC\u8D1F \xB7 \u80DC\u8005\u76F4\u63A5\u6367\u8D77\u676F\u8D5B\u51A0\u519B\u5956\u676F\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
+        badge: "\u{1F3C6} \u8DB3\u534F\u676F\u51B3\u8D5B",
+        title: "\u8DB3\u534F\u676F\u51B3\u8D5B",
+        subtitle: "\u4E00\u573A\u5B9A\u80DC\u8D1F \xB7 \u80DC\u8005\u76F4\u63A5\u6367\u8D77\u5168\u56FD\u8DB3\u534F\u676F\u51A0\u519B\u5956\u676F\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
         trophyPossible: !0
       };
-    if (w.round === 2)
+    if (w.round === finalR - 1)
       return {
         kind: "cup_semi",
         tier: "flame",
-        badge: "\u2694 \u676F\u8D5B\u534A\u51B3\u8D5B",
-        title: "\u676F\u8D5B\u534A\u51B3\u8D5B",
+        badge: "\u2694 \u8DB3\u534F\u676F\u534A\u51B3\u8D5B",
+        title: "\u8DB3\u534F\u676F\u534A\u51B3\u8D5B",
         subtitle: "\u5355\u573A\u6DD8\u6C70\u751F\u6B7B\u6218 \xB7 \u80DC\u8005\u664B\u7EA7\u51B3\u8D5B\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
+        trophyPossible: !1
+      };
+    if (myDiv > oppDiv)
+      return {
+        kind: "cup_upset",
+        tier: "flame",
+        badge: "\u26A1 \u4EE5\u4E0B\u514B\u4E0A",
+        title: "\u8DB3\u534F\u676F\u8DE8\u7EA7\u6311\u6218",
+        subtitle: `${divLabel(myDiv)}\u7403\u961F\u6B63\u9762\u6311\u6218${divLabel(oppDiv)}\u5F3A\u654C${oppName}\uFF08\u5355\u573A\u6DD8\u6C70\uFF0C\u5E73\u5C40\u70B9\u7403\uFF09`,
         trophyPossible: !1
       };
   }
@@ -2810,8 +3753,28 @@ function detectMatchStakes(s2, w, f, { excludeFixtureId = null } = {}) {
           tier: "gold",
           badge: "\u{1F451} \u4E89\u51A0\u51B3\u6218",
           title: "\u8054\u8D5B\u4E89\u51A0\u51B3\u6218",
-          subtitle: myWinPts > otherMaxPts ? "\u672C\u573A\u5168\u53D6 3 \u5206\u5373\u53EF\u9501\u5B9A\u8054\u8D5B\u51A0\u519B" : `\u8054\u8D5B\u6536\u5B98\u51B3\u6218 \xB7 \u8D5B\u524D\u8DDD\u699C\u9996 ${rows[0].pts - myRow.pts} \u5206`,
+          subtitle: myWinPts > otherMaxPts ? `\u672C\u573A\u5168\u53D6 3 \u5206\u5373\u53EF\u9501\u5B9A${divLabel(myDiv)}\u51A0\u519B` : `${divLabel(myDiv)}\u6536\u5B98\u51B3\u6218 \xB7 \u8D5B\u524D\u8DDD\u699C\u9996 ${rows[0].pts - myRow.pts} \u5206`,
           trophyPossible: myWinPts > otherMaxPts || w.round === 18 && oppClub === rows[0].club
+        };
+      if (myDiv > 0 && w.round >= 13 && myIdx <= 3 && oppIdx <= 3 && gap <= 5) {
+        let promoWord = myDiv === 1 ? "\u51B2\u8D85" : "\u51B2\u7532";
+        return {
+          kind: "promo_clash",
+          tier: "gold",
+          badge: `\u{1F680} ${promoWord}\u751F\u6B7B\u6218`,
+          title: `${promoWord}\u76F4\u63A5\u5BF9\u8BDD`,
+          subtitle: `${divLabel(myDiv)}\u524D 2 \u76F4\u5347 \xB7 \u7B2C ${myIdx + 1} \u540D\u5BF9\u9635\u7B2C ${oppIdx + 1} \u540D\uFF08\u5206\u5DEE ${gap} \u5206\uFF09`,
+          trophyPossible: !1
+        };
+      }
+      if (myDiv < 2 && s2.world?.clubs?.length > 10 && w.round >= 13 && myIdx >= 6 && oppIdx >= 6 && gap <= 5)
+        return {
+          kind: "relegation_clash",
+          tier: "flame",
+          badge: "\u{1F525} \u4FDD\u7EA7 6 \u5206\u6218",
+          title: "\u4FDD\u7EA7\u751F\u6B7B 6 \u5206\u6218",
+          subtitle: `${divLabel(myDiv)}\u540E 2 \u76F4\u964D \xB7 \u7B2C ${myIdx + 1} \u540D\u5BF9\u9635\u7B2C ${oppIdx + 1} \u540D\uFF08\u5206\u5DEE ${gap} \u5206\uFF09`,
+          trophyPossible: !1
         };
       if (w.round >= 10 && myIdx <= 2 && oppIdx <= 2 && gap <= 4)
         return {
@@ -3040,10 +4003,22 @@ function publishRoundBuzz(s2, w, rows) {
 function settleJianghuReputation(s2, phase = "mid") {
   let L = ensureJianghu(s2);
   if (!L) return { up: [], down: [] };
-  let self = s2.club, managerId = s2.world.managerId, rep = L.rep, rows = s2.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f) => f.result)), pts = new Array(10).fill(0);
-  for (let g of rows)
-    g.result.home > g.result.away ? pts[g.home] += 3 : g.result.away > g.result.home ? pts[g.away] += 3 : (pts[g.home]++, pts[g.away]++);
-  let order = pts.map((v, i) => ({ club: i, pts: v })).sort((a, b) => b.pts - a.pts || a.club - b.club), rankOf = (cid) => order.findIndex((x) => x.club === cid) + 1, myRank = rankOf(self), gameCut = phase === "mid" ? 3 : 6, scored = [];
+  let self = s2.club, managerId = s2.world.managerId, rep = L.rep, nClubs = s2.world.clubs.length || 10, pts = new Array(nClubs).fill(0);
+  for (let w of s2.weeks)
+    if (w.kind === "league") {
+      for (let g of w.games)
+        g.result && (g.result.home > g.result.away ? pts[g.home] += 3 : g.result.away > g.result.home ? pts[g.away] += 3 : (pts[g.home]++, pts[g.away]++));
+      if (w.otherDivs)
+        for (let list3 of Object.values(w.otherDivs))
+          for (let g of list3)
+            g.result && (g.result.home > g.result.away ? pts[g.home] += 3 : g.result.away > g.result.home ? pts[g.away] += 3 : (pts[g.home]++, pts[g.away]++));
+    }
+  let rankMap = /* @__PURE__ */ new Map(), divs = nClubs > 10 ? [0, 1, 2] : [0];
+  for (let d of divs) {
+    let cids = s2.world.clubs.filter((t) => (t.div ?? 0) === d).map((t) => t.id);
+    cids.sort((a, b) => pts[b] - pts[a] || a - b), cids.forEach((cid, idx) => rankMap.set(cid, idx + 1));
+  }
+  let rankOf = (cid) => rankMap.get(cid) || 5, myRank = rankOf(self), gameCut = phase === "mid" ? 3 : 6, scored = [];
   for (let t of s2.world.clubs) {
     if (t.id === self) continue;
     let cRank = rankOf(t.id);
@@ -3075,13 +4050,13 @@ function settleJianghuReputation(s2, phase = "mid") {
 }
 
 // src/game/competition/deals.js
-var isSummerWindow = (s2) => !s2.draft.active && s2.day < 0, isWinterWindow = (s2) => !s2.draft.active && s2.day === 56 && s2.weeks[10]?.games?.every((f) => f.result), marketOpen = (s2) => isSummerWindow(s2) || isWinterWindow(s2);
+var isSummerWindow = (s2) => !s2.draft.active && s2.day < 0, isWinterWindow = (s2) => !s2.draft.active && s2.day === 56 && !!s2.weeks.find((w) => w.kind === "league" && w.round === 9)?.games?.every((f) => f.result), marketOpen = (s2) => isSummerWindow(s2) || isWinterWindow(s2);
 var MAX_LISTED = 4, labels = { buy: "\u4E00\u53E3\u4EF7\u5F15\u8FDB", bosman: "\u51AC\u7A97\u514D\u7B7E\u9884\u7B7E", sell: "\u89E3\u7EA6\u9001\u8D70", keep: "\u4E00\u53E3\u4EF7\u7EED\u7EA6", replace: "\u66F4\u6362\u804C\u5458", upgrade: "\u804C\u5458\u8FDB\u4FEE\u5347\u7EA7", retain: "\u804C\u5458\u786E\u8BA4\u7559\u4EFB", inject: "\u80A1\u4E1C\u672C\u5B63\u52A0\u62E8" }, rel53 = (s2, a, b) => clamp(Math.round((bond(s2, a, b) - 50) / 20), -2, 2) || 0;
 function isClubStar(s2, clubId, uid) {
   let t = club(s2, clubId);
   if (!t) return !1;
-  let p = s2.world.people[uid];
-  return !p || rating(p) < 75 ? !1 : t.shirts.slice().sort((a, b) => rating(s2.world.people[b]) - rating(s2.world.people[a])).slice(0, 2).includes(uid);
+  let p = s2.world.people[uid], minR = divOfClub(s2, clubId) === 0 ? 75 : divOfClub(s2, clubId) === 1 ? 67 : 60;
+  return !p || rating(p) < minR ? !1 : t.shirts.slice().sort((a, b) => rating(s2.world.people[b]) - rating(s2.world.people[a])).slice(0, 2).includes(uid);
 }
 function staffTransferBoost(s2, buyerClub, sellerClub, playerId) {
   let t = club(s2, buyerClub);
@@ -3108,13 +4083,15 @@ function calcTransferFee(s2, p, buyerClub = s2.club, { isBosman = !1 } = {}) {
   return Math.max(200, Math.round(raw / 10) * 10);
 }
 function evalPlayerWillingness(s2, p, buyerClub = s2.club, tierBumpInput = 0, { isBosman = !1 } = {}) {
-  let w = s2.world, a = w.contracts[p.id], sellerClub = a?.club, buyer = club(s2, buyerClub), bossId = buyerClub === s2.club ? w.managerId : buyer.boss, rel = rel53(s2, p.id, bossId), former = buyerClub === s2.club && isFormerPlayer(s2, p.id), targetTier = playerTargetTier(p), baseTier = buyerClub === s2.club && rel >= 2 && rating(p) < 84 ? Math.min(3, targetTier + 1) : targetTier, baseWage = playerTierWage(baseTier), st = staffTransferBoost(s2, buyerClub, sellerClub, p.id), myAllies = friends(s2, p.id, buyerClub).length, sellerAllies = sellerClub == null ? 0 : friends(s2, p.id, sellerClub).length, sellerTarget = sellerClub == null ? 9 : club(s2, sellerClub).target;
+  let w = s2.world, a = w.contracts[p.id], sellerClub = a?.club, buyer = club(s2, buyerClub), bossId = buyerClub === s2.club ? w.managerId : buyer.boss, rel = rel53(s2, p.id, bossId), former = buyerClub === s2.club && isFormerPlayer(s2, p.id), targetTier = playerTargetTier(p), baseTier = buyerClub === s2.club && rel >= 2 && rating(p) < 84 ? Math.min(3, targetTier + 1) : targetTier, baseWage = playerTierWage(baseTier), st = staffTransferBoost(s2, buyerClub, sellerClub, p.id), myAllies = friends(s2, p.id, buyerClub).length, sellerAllies = sellerClub == null ? 0 : friends(s2, p.id, sellerClub).length, sellerTarget = sellerClub == null ? 9 : club(s2, sellerClub).target, buyerDiv = divOfClub(s2, buyerClub), sellerDiv = sellerClub != null ? divOfClub(s2, sellerClub) : buyerDiv, divDiff = buyerDiv - sellerDiv, ageNow = years(s2, p), sellerListed = sellerClub != null && Array.isArray(club(s2, sellerClub)?.listed) && club(s2, sellerClub).listed.includes(p.id), isExpiring = sellerClub != null && ((a?.until ?? s2.season) <= s2.season || isBosman);
   if (buyerClub === s2.club && rel <= -2)
     return { status: "refuse", requiredBump: 99, appliedBump: 0, requiredBoost: 999, appliedBoost: 0, baseTier, offerTier: baseTier, baseWage, offerWage: baseWage, rel, former, myAllies, staffBoostNote: st.note, label: "\u26D4 \u62D2\u7B7E", reason: p.name + "\u4E0E\u4F60\u7ED3\u6709\u6DF1\u6028\uFF08\u4EA4\u60C5 \u22122\uFF09\uFF0C\u660E\u786E\u62D2\u7EDD\u52A0\u76DF", score: -99 };
-  if (sellerClub != null && rating(p) >= 78 && p.aim >= 3 && buyer.target - sellerTarget >= 3 && rel < 1 && !former)
+  if (sellerClub != null && divDiff > 0 && !sellerListed && ageNow < 32 && !isExpiring && !(buyerClub === s2.club && rel >= 2))
+    return { status: "refuse", requiredBump: 99, appliedBump: 0, requiredBoost: 999, appliedBoost: 0, baseTier, offerTier: baseTier, baseWage, offerWage: baseWage, rel, former, myAllies, staffBoostNote: st.note, label: "\u26D4 \u62D2\u7B7E", reason: p.name + "\u6B63\u503C\u5F53\u6253\u4E4B\u5E74\uFF0C\u6682\u4E0D\u613F\u4ECE" + divLabel(sellerDiv) + "\u964D\u7EA7\u8F6C\u6295" + divLabel(buyerDiv) + "\uFF08\u9664\u975E\u6BCD\u961F\u6302\u724C\u3001\u8FDB\u5165\u5408\u540C\u5E74\u3001\u5E74\u6EE132\u5C81\u6216\u4E0E\u4F60\u7ED3\u4E0B +2 \u8FC7\u547D\u6DF1\u4EA4\uFF09", score: -75 };
+  if (sellerClub != null && divDiff === 0 && rating(p) >= 78 && p.aim >= 3 && buyer.target - sellerTarget >= 3 && rel < 1 && !former)
     return { status: "refuse", requiredBump: 99, appliedBump: 0, requiredBoost: 999, appliedBoost: 0, baseTier, offerTier: baseTier, baseWage, offerWage: baseWage, rel, former, myAllies, staffBoostNote: st.note, label: "\u26D4 \u62D2\u7B7E", reason: p.name + "\u6E34\u671B\u4E89\u51A0\uFF0C\u4E0D\u613F\u4ECE" + club(s2, sellerClub).name + "\uFF08\u76EE\u6807\u524D" + sellerTarget + "\uFF09\u8F6C\u6295\u76EE\u6807\u66F4\u4F4E\u7684\u7403\u961F", score: -60 };
-  let rep = buyerClub === s2.club ? s2.life?.rep || { youth: 0, kind: 0, trust: 0, bold: 0 } : { youth: 0, kind: 0, trust: 0, bold: 0 }, ageNow = years(s2, p), score2 = 0;
-  score2 += (sellerTarget - buyer.target) * (p.aim + 1) * 4, score2 += rel * 18 + (former ? 8 : 0) + myAllies * 6 - sellerAllies * 4 + st.willBonus, rep.youth >= 2 && ageNow <= 23 && (score2 += 8), rep.trust >= 2 ? score2 += 5 : rep.trust <= -2 && (score2 -= 8), sellerClub == null && (score2 += 24), isBosman && (score2 += 10), a?.wageUnhappy && (score2 += 18);
+  let rep = buyerClub === s2.club ? s2.life?.rep || { youth: 0, kind: 0, trust: 0, bold: 0 } : { youth: 0, kind: 0, trust: 0, bold: 0 }, score2 = 0;
+  score2 += (sellerTarget - buyer.target) * (p.aim + 1) * 4, divDiff < 0 ? score2 += -divDiff * 18 : divDiff > 0 && (score2 -= divDiff * 12), score2 += rel * 18 + (former ? 8 : 0) + myAllies * 6 - sellerAllies * 4 + st.willBonus, rep.youth >= 2 && ageNow <= 23 && (score2 += 8), rep.trust >= 2 ? score2 += 5 : rep.trust <= -2 && (score2 -= 8), sellerClub == null && (score2 += 24), isBosman && (score2 += 10), a?.wageUnhappy && (score2 += 18), sellerListed && (score2 += 12);
   let status = "willing", requiredBump = 0, label2 = "\u2705 " + tierLabel(baseTier) + "\u613F\u6765", reason = "";
   score2 >= 0 || baseTier === 1 && score2 >= -8 ? (status = "willing", requiredBump = 0, label2 = "\u2705 " + tierLabel(baseTier) + "\u613F\u6765") : score2 >= -28 && baseTier > 1 ? (status = "bump", requiredBump = 1, label2 = "\u{1F4B0} \u9700\u63D0\u81F3" + tierLabel(baseTier - 1) + "\u6253\u52A8") : (status = "refuse", requiredBump = 99, label2 = "\u26D4 \u6682\u4E0D\u613F\u6765", reason = baseTier === 1 ? "\u5DF2\u5C5E\u4E00\u6863\u9876\u85AA\uFF0815 \u4E07/\u8F6E\uFF09\uFF0C\u6682\u65E0\u6CD5\u9760\u52A0\u85AA\u8DE8\u6863\u6253\u52A8\uFF08\u9700\u63D0\u5347\u6392\u540D\u6216\u901A\u8FC7\u6C5F\u6E56\u4EA4\u60C5\u7834\u51B0\uFF09" : "\u7403\u961F\u6392\u540D\u4E0E\u524D\u666F\u6682\u672A\u6253\u52A8\u4ED6\uFF08\u63D0\u5347\u6392\u540D\u6216\u901A\u8FC7\u6C5F\u6E56\u4EA4\u60C5\u7834\u51B0\u53EF\u964D\u95E8\u69DB\uFF09");
   let wantsBump = Number(tierBumpInput) > 0 ? 1 : 0, appliedBump = status === "refuse" || baseTier <= 1 ? 0 : wantsBump, offerTier = Math.max(1, baseTier - appliedBump), offerWage = playerTierWage(offerTier);
@@ -3422,6 +4399,58 @@ function resolveWageAsk(s2, item, key2) {
   }
   return key2 === "soothe" ? (item.canSoothe ? (a.wagePactSeason = s2.season, delete a.wageUnhappy, memory(s2, uid, "\u4E3B\u5E05\u8BDA\u6073\u5B89\u629A\u540E\u540C\u610F\u5148\u6309\u539F\u5408\u540C\u5168\u529B\u8E22\u5B8C\u672C\u5B63"), item.resolution = "\u4F60\u4EE5\u4EA4\u60C5\u4E0E\u7403\u961F\u4E89\u51A0\u524D\u666F\u8BDA\u6073\u5B89\u629A\u4E86 " + p.name + "\uFF0C\u4ED6\u70B9\u5934\u540C\u610F\u5148\u6309\u539F\u85AA\u62FC\u5B8C\u672C\u5B63\uFF08\u672C\u5B63\u4E0D\u518D\u95F9\u52A0\u85AA\uFF09\u3002") : (a.wageUnhappy = !0, link(s2, uid, w.managerId, -12, "\u753B\u997C\u5B89\u629A\u672A\u80FD\u6253\u52A8\u6E34\u671B\u5339\u914D\u8EAB\u4EF7\u7684\u6838\u5FC3"), item.resolution = "\u76EE\u524D\u4EA4\u60C5\u4E0E\u7403\u961F\u6392\u540D\u5C1A\u4E0D\u8DB3\u4EE5\u670D\u4F17\uFF0C" + p.name + "\u5BF9\u6682\u7F13\u6DA8\u85AA\u611F\u5230\u5931\u843D\uFF08\u4EA4\u60C5 \u22121\uFF0C\u6302\u300C\u6E34\u671B\u52A0\u85AA\u300D\u6807\u8BB0\uFF0C\u82E5\u6301\u7EED\u65E0\u89C6\u53EF\u80FD\u5438\u5F15\u8C6A\u95E8\u6316\u89D2\u6216\u5230\u671F\u62D2\u7EED\uFF09\u3002"), !0) : (a.wageUnhappy = !0, link(s2, uid, w.managerId, -16, "\u4FF1\u4E50\u90E8\u575A\u6301\u6309\u539F\u4F4E\u6863\u5408\u540C\u6267\u884C\uFF0C\u62D2\u7EDD\u6DA8\u85AA"), memory(s2, uid, "\u52A0\u85AA\u8BC9\u6C42\u88AB\u62D2\uFF0C\u5BF9\u5F53\u524D\u85AA\u6863\u4EA7\u751F\u4E0D\u6EE1"), item.resolution = "\u4F60\u575A\u6301\u6309\u539F\u5408\u540C\u6267\u884C\u3002" + p.name + "\u5FC3\u751F\u4E0D\u6EE1\uFF08\u4EA4\u60C5 \u22121\uFF0C\u6302\u300C\u6E34\u671B\u52A0\u85AA\u300D\u6807\u8BB0\uFF09\uFF1B\u82E5\u540E\u7EED\u6301\u7EED\u65E0\u89C6\uFF0C\u5916\u961F\u8C6A\u95E8\u5C06\u8D81\u673A\u53D1\u6765\u6316\u89D2\u62A5\u4EF7\uFF0C\u5230\u671F\u4E5F\u66F4\u53EF\u80FD\u62D2\u7EDD\u7EED\u7EA6\u3002", !0);
 }
+function promptRelegationPacts(s2) {
+  let w = s2.world;
+  if (!ensureClubVault(s2, s2.club) || !s2.relegatedThisSeason) return [];
+  let newDiv = divOfClub(s2, s2.club), highTierCut = newDiv >= 2 ? 2 : 1, highCores = roster(s2, s2.club).filter((p) => {
+    let a = w.contracts[p.id];
+    return a && !retiring(s2, p) && !a.leaveAtEnd && contractTier(a.wageK) <= highTierCut;
+  }).sort((a, b) => rating(b) - rating(a));
+  if (!highCores.length) return [];
+  let created = [], loyal = highCores.find((p) => rel53(s2, p.id, w.managerId) >= 2);
+  if (loyal) {
+    let a = w.contracts[loyal.id], curTier = contractTier(a.wageK), cutTier = Math.min(3, curTier + 1), cutWage = playerTierWage(cutTier), id2 = "rel-loyal-" + s2.season + "-" + loyal.id;
+    s2.inbox.some((m) => m.id === id2) || (s2.inbox.unshift({
+      day: s2.day,
+      id: id2,
+      story: "relegation_pact",
+      kind: "loyal",
+      uid: loyal.id,
+      cutTier,
+      cutWage,
+      read: !1,
+      title: "\u60A3\u96BE\u89C1\u771F\u60C5 \xB7 " + loyal.name + "\u4E3B\u52A8\u8BF7\u7F28\u964D\u85AA\u7559\u961F",
+      body: "\u7403\u961F\u964D\u5165" + divLabel(newDiv) + "\u540E\u5546\u4E1A\u5927\u76D8\u7F29\u6C34\uFF0C" + loyal.name + "\uFF08\u5F53\u524D" + tierLabel(curTier) + " " + (a.wageK / 10).toFixed(0) + " \u4E07/\u8F6E\uFF0C\u4E0E\u4F60\u4EA4\u60C5 +2\uFF09\u4E3B\u52A8\u6572\u5F00\u529E\u516C\u5BA4\u95E8\uFF1A\u201C\u6559\u7EC3\uFF0C\u964D\u7EA7\u4E0D\u662F\u7EC8\u70B9\uFF01\u53EA\u8981\u60A8\u8FD8\u5E26\u7740\u7403\u961F\uFF0C\u6211\u613F\u81EA\u964D\u4E00\u6863\u85AA\u6C34\u81F3\u300C" + tierLabel(cutTier) + "\uFF08" + (cutWage / 10).toFixed(0) + " \u4E07/\u8F6E\uFF09\u300D\uFF0C\u966A\u60A8\u628A\u7403\u961F\u91CD\u65B0\u6740\u56DE\u4E0A\u7EA7\u8054\u8D5B\uFF01\u201D",
+      choices: [
+        ["accept_cut", "\u611F\u52A8\u63A5\u7EB3\uFF1A\u964D\u4E00\u6863\u81F3\u300C" + tierLabel(cutTier) + "\uFF08" + (cutWage / 10).toFixed(0) + " \u4E07/\u8F6E\uFF09\u300D\u5E76\u80A9\u51B2\u7EA7\uFF08\u7ACB\u523B\u51CF\u85AA \xB7 \u4EA4\u60C5 +1\uFF09"],
+        ["keep_full", "\u8C22\u7EDD\u597D\u610F\uFF1A\u6309\u539F\u5408\u540C\u7167\u5E38\u53D1\u85AA\uFF08\u5B88\u4FE1\u53E3\u7891 +1 \xB7 \u85AA\u8D44\u7167\u65E7\uFF09"]
+      ]
+    }), created.push(id2));
+  }
+  let rest = highCores.find((p) => p.id !== loyal?.id && rel53(s2, p.id, w.managerId) < 2);
+  if (rest) {
+    let a = w.contracts[rest.id], id2 = "rel-exit-" + s2.season + "-" + rest.id;
+    s2.inbox.some((m) => m.id === id2) || (s2.inbox.unshift({
+      day: s2.day,
+      id: id2,
+      story: "relegation_pact",
+      kind: "exit",
+      uid: rest.id,
+      read: !1,
+      title: "\u964D\u7EA7\u53BB\u7559\u6289\u62E9 \xB7 " + rest.name + "\u5E0C\u671B\u6302\u724C\u5BFB\u6C42\u9876\u7EA7\u821E\u53F0",
+      body: "\u964D\u5165" + divLabel(newDiv) + "\u540E\uFF0C\u961F\u5185\u9AD8\u85AA\u6838\u5FC3 " + rest.name + "\uFF08\u8BC4\u5206 " + rating(rest) + " \xB7 " + tierLabel(contractTier(a.wageK)) + " " + (a.wageK / 10).toFixed(0) + " \u4E07/\u8F6E\uFF09\u5411\u4F60\u5766\u8BDA\uFF1A\u201C\u6211\u60F3\u7EE7\u7EED\u5728\u66F4\u9AD8\u7EA7\u522B\u8E22\u7403\uFF0C\u4E14\u4FF1\u4E50\u90E8\u5927\u76D8\u7F29\u6C34\u540E\u6211\u7684\u9AD8\u85AA\u4E5F\u662F\u8D1F\u62C5\u3002\u82E5\u60A8\u540C\u610F\u5C06\u6211\u6302\u724C\uFF0C\u65E2\u80FD\u5E2E\u7403\u961F\u5957\u73B0\u4E00\u7B14\u53EF\u8DE8\u5B63\u7559\u5B58\u7684\u8F6C\u4F1A\u8D39\uFF0C\u6211\u4E5F\u597D\u805A\u597D\u6563\u3002\u201D",
+      choices: [
+        ["list_sell", "\u987A\u6C34\u63A8\u821F\uFF1A\u5C06\u5176\u52A0\u5165\u6302\u724C\u51FA\u552E\uFF08\u4FDD\u4F4F\u4EA4\u60C5 \xB7 \u590F\u7A97\u5373\u6536\u5916\u961F\u771F\u91D1\u62A5\u4EF7\u4E14\u514D\u89E3\u7EA6\u8D54\u4ED8\uFF09"],
+        ["force_stay", "\u5F3A\u7559\u5E26\u961F\u51B2\u7EA7\uFF1A\u62D2\u7EDD\u6302\u724C\uFF0C\u9760\u4ED6\u964D\u7EF4\u6253\u51FB\uFF08\u4EA4\u60C5 \u22121 \xB7 \u7EE7\u7EED\u627F\u62C5\u9AD8\u85AA\uFF09"]
+      ]
+    }), created.push(id2));
+  }
+  return created;
+}
+function resolveRelegationPact(s2, item, key2) {
+  let w = s2.world, t = ensureClubVault(s2, s2.club), uid = item.uid, p = w.people[uid], a = w.contracts[uid];
+  return !p || !a || !t.shirts.includes(uid) ? (item.resolution = "\u8BE5\u7403\u5458\u5DF2\u4E0D\u5728\u672C\u961F\u540D\u5355\uFF0C\u4E8B\u9879\u81EA\u52A8\u5173\u95ED\u3002", !0) : item.kind === "loyal" ? (key2 === "accept_cut" ? (a.wageK = item.cutWage, a.tier = item.cutTier, a.signedSeason = s2.season, delete a.wageUnhappy, delete a.wagePactSeason, link(s2, uid, w.managerId, 10, "\u964D\u7EA7\u540E\u4E3B\u52A8\u964D\u6863\u85AA\u6C34\u5171\u514B\u65F6\u8270"), syncClubEconomyFields(s2, s2.club), memory(s2, uid, "\u7403\u961F\u964D\u7EA7\u540E\u4E3B\u52A8\u964D\u85AA\u81F3" + tierLabel(item.cutTier) + "\uFF0C\u7559\u961F\u966A\u4F34\u4E3B\u5E05\u91CD\u8FD4\u9876\u7EA7\u8054\u8D5B"), eventLog(s2, s2.club, "\u5FE0\u81E3", uid, "\u964D\u7EA7\u540E\u4E3B\u52A8\u964D\u85AA\u81F3" + tierLabel(item.cutTier) + "\u7559\u961F\u5171\u60A3\u96BE"), pushBuzz(s2, { kind: "squad", author: p.name, tag: t.name + " \xB7 \u60A3\u96BE\u5FE0\u81E3", uid, club: s2.club, text: "\u7403\u961F\u4E00\u65F6\u4F4E\u8C37\u7B97\u4EC0\u4E48\uFF1F\u964D\u85AA\u6211\u4E5F\u8DDF\u6559\u7EC3\u5E72\u5230\u5E95\uFF0C\u54B1\u4EEC\u4E0B\u8D5B\u5B63\u4E00\u8D77\u6740\u56DE\u53BB\uFF01" }), item.resolution = "\u5DF2\u63A5\u7EB3 " + p.name + " \u7684\u8D64\u8BDA\uFF1A\u5468\u85AA\u7ACB\u5373\u964D\u81F3\u300C" + tierLabel(item.cutTier) + "\uFF08" + (item.cutWage / 10).toFixed(0) + " \u4E07/\u8F6E\uFF09\u300D\uFF0C\u5927\u5E45\u7F13\u89E3\u6B21\u7EA7\u8054\u8D5B\u85AA\u8D44\u538B\u529B\uFF0C\u66F4\u8863\u5BA4\u58EB\u6C14\u5927\u632F\uFF01") : (s2.life?.rep && (s2.life.rep.trust = clamp((s2.life.rep.trust || 0) + 1, -10, 10)), link(s2, uid, w.managerId, 8, "\u4E3B\u5E05\u8C22\u7EDD\u964D\u85AA\u575A\u6301\u5C65\u884C\u539F\u5408\u540C"), item.resolution = "\u4F60\u62CD\u7740 " + p.name + " \u7684\u80A9\u8180\u8C22\u7EDD\u4E86\u964D\u85AA\uFF0C\u575A\u6301\u6309\u539F\u5408\u540C\u7167\u5E38\u5C65\u7EA6\uFF08\u53E3\u7891\xB7\u5B88\u4FE1 +1\uFF09\uFF0C\u5168\u961F\u66F4\u52A0\u656C\u670D\u4F60\u7684\u62C5\u5F53\u3002"), !0) : (key2 === "list_sell" ? (t.listed = (t.listed || []).filter((x) => t.shirts.includes(x)), t.listed.includes(uid) || (t.listed.length >= MAX_LISTED && t.listed.pop(), t.listed.push(uid)), memory(s2, uid, "\u964D\u7EA7\u540E\u4E0E\u4FF1\u4E50\u90E8\u8FBE\u6210\u4F53\u9762\u5206\u624B\u534F\u8BAE\uFF0C\u8FDB\u5165\u6302\u724C\u51FA\u552E\u540D\u5355"), eventLog(s2, s2.club, "\u6302\u724C", uid, "\u964D\u7EA7\u91CD\u6574\uFF0C\u540C\u610F\u6302\u724C\u51FA\u552E\u6362\u53D6\u91CD\u5EFA\u8D44\u91D1"), item.resolution = "\u5DF2\u5C06 " + p.name + " \u5217\u5165\u6302\u724C\u51FA\u552E\u540D\u5355\uFF08\u4E0D\u4F24\u4EA4\u60C5\uFF09\uFF1B\u8BF7\u524D\u5F80\u300C\u8F6C\u4F1A\u4E0E\u4FF1\u4E50\u90E8 \u2192 \u5F15\u63F4\u5E02\u573A\u300D\u67E5\u6536\u9AD8\u7EA7\u522B\u7403\u961F\u7684\u771F\u5B9E\u73B0\u91D1\u62A5\u4EF7\uFF0C\u5957\u73B0\u8F6C\u4F1A\u8D39\u5C06\u76F4\u63A5\u8FDB\u5165\u8DE8\u5B63\u5356\u4EBA\u7559\u5B58\uFF01") : (a.wageUnhappy = !0, link(s2, uid, w.managerId, -14, "\u964D\u7EA7\u540E\u5F3A\u7559\u6838\u5FC3\u62D2\u7EDD\u6302\u724C"), memory(s2, uid, "\u964D\u7EA7\u540E\u63D0\u51FA\u6302\u724C\u79BB\u961F\u88AB\u4E3B\u5E05\u5F3A\u786C\u633D\u7559"), item.resolution = "\u4F60\u5F3A\u786C\u7559\u4E0B " + p.name + " \u4F5C\u4E3A\u51B2\u7EA7\u738B\u724C\uFF08\u4EA4\u60C5 \u22121\uFF0C\u6682\u6302\u300C\u6E34\u671B\u52A0\u85AA/\u79BB\u961F\u60C5\u7EEA\u300D\uFF09\uFF0C\u4ED6\u867D\u6709\u9057\u61BE\uFF0C\u4F46\u4ECD\u4F1A\u5728\u65B0\u8D5B\u5B63\u767B\u573A\u51FA\u529B\u3002"), !0);
+}
 
 // src/game/competition/market-ai.js
 function pickAiReplacement(s2, clubId, p) {
@@ -3520,37 +4549,38 @@ function generateUserMarketOffers(s2, windowKind = "summer") {
 function runAiTransferWindow(s2, windowKind = "summer") {
   let w = s2.world;
   refreshAiListings(s2);
-  let rng2 = random(s2, "ai-market/" + windowKind), aiIds = w.clubs.map((t) => t.id).filter((id2) => id2 !== s2.club), buyers = aiIds.slice().sort((a, b) => spendableCash(s2, b) - spendableCash(s2, a)), dealtPlayers = /* @__PURE__ */ new Set(), clubToClubDeals = 0, freeDeals = 0, bosmanDeals = 0;
+  let rng2 = random(s2, "ai-market/" + windowKind), aiIds = w.clubs.map((t) => t.id).filter((id2) => id2 !== s2.club), buyers = aiIds.slice().sort((a, b) => spendableCash(s2, b) - spendableCash(s2, a)), dealtPlayers = /* @__PURE__ */ new Set(), clubToClubDeals = 0, freeDeals = 0, bosmanDeals = 0, maxAiDeals = w.clubs.length > 10 ? 6 : 4;
   for (let buyerId of buyers) {
-    if (clubToClubDeals >= 4) break;
-    let buyer = ensureClubVault(s2, buyerId);
-    if (spendableCash(s2, buyerId) < 1600 || rng2() > 0.68) continue;
+    if (clubToClubDeals >= maxAiDeals) break;
+    let buyer = ensureClubVault(s2, buyerId), buyerDiv = buyer.div ?? Math.floor(buyerId / 10);
+    if (spendableCash(s2, buyerId) < (buyerDiv === 2 ? 700 : buyerDiv === 1 ? 1100 : 1600) || rng2() > 0.68) continue;
     let outP = roster(s2, buyerId).filter((p2) => !isKeeper(p2) && w.contracts[p2.id]?.since < s2.season).sort((a, b) => rating(a) + buyoutCost(s2, a.id) / 220 - (rating(b) + buyoutCost(s2, b.id) / 220))[0];
     if (!outP) continue;
     let targetGroup = group2(outP), bBuyout = buyoutCost(s2, outP.id), cands = [];
     for (let sellerId2 of aiIds) {
       if (sellerId2 === buyerId) continue;
-      let seller2 = club(s2, sellerId2);
+      let seller2 = club(s2, sellerId2), sellerDiv = seller2.div ?? Math.floor(sellerId2 / 10);
       for (let uid of seller2.shirts) {
         if (dealtPlayers.has(uid)) continue;
         let p2 = w.people[uid];
         if (!p2 || group2(p2) !== targetGroup || retiring(s2, p2) || rating(p2) < rating(outP) + 3) continue;
         let listed = seller2.listed?.includes(uid);
-        if (!listed && isClubStar(s2, sellerId2, uid) && buyer.target > seller2.target + 1) continue;
+        if (buyerDiv > sellerDiv && !listed && years(s2, p2) < 32 && (w.contracts[uid]?.until ?? s2.season) > s2.season || !listed && buyerDiv === sellerDiv && isClubStar(s2, sellerId2, uid) && buyer.target > seller2.target + 1) continue;
         let fee2 = calcTransferFee(s2, p2, buyerId), wageDelta = fairWage(s2, p2) - (w.contracts[outP.id]?.wageK || 0);
-        canAffordWithWage(s2, buyerId, fee2 + bBuyout, wageDelta) && cands.push({ p: p2, sellerId: sellerId2, fee: fee2, gain: rating(p2) - rating(outP), listed });
+        wageDelta > 0 && (buyer.wageBill || 0) + wageDelta * 18 > ((buyer.basePool || 0) + (buyer.midPool || 0)) * 0.9 || canAffordWithWage(s2, buyerId, fee2 + bBuyout, wageDelta) && cands.push({ p: p2, sellerId: sellerId2, fee: fee2, gain: rating(p2) - rating(outP), listed });
       }
     }
     if (!cands.length) continue;
     cands.sort((a, b) => b.gain + (b.listed ? 2 : 0) - (a.gain + (a.listed ? 2 : 0)) || a.fee - b.fee);
-    let pick3 = cands[0], { p, sellerId, fee } = pick3, seller = ensureClubVault(s2, sellerId), sellerFill = w.free.map((k) => w.people[k]).filter((v) => group2(v) === group2(p) && !retiring(s2, v)).sort((x, y) => fairWage(s2, x) - fairWage(s2, y) || rating(y) - rating(x))[0] || scout(s2, group2(p));
+    let pick3 = cands[0], { p, sellerId, fee } = pick3, seller = ensureClubVault(s2, sellerId), sellerFill = w.free.map((k) => w.people[k]).filter((v) => group2(v) === group2(p) && !retiring(s2, v)).sort((x, y) => fairWage(s2, x) - fairWage(s2, y) || rating(y) - rating(x))[0] || scout(s2, group2(p), "market", 0, seller.div ?? 0);
     if (!transferClubCash(s2, buyerId, sellerId, "\u5F15\u8FDB " + p.name + "\uFF08\u4ECE" + seller.name + "\uFF09", "\u8F6C\u51FA " + p.name + "\uFF08\u5356\u7ED9" + buyer.name + "\uFF09", fee)) continue;
     bBuyout > 0 && spendClubCash(s2, buyerId, "buyout", "\u89E3\u7EA6\u8D54\u507F \xB7 " + outP.name, bBuyout);
     let buyerNum = shirtOf2(s2, buyerId, outP.id), sellerNum = shirtOf2(s2, sellerId, p.id);
     sign(s2, sellerId, p.id, sellerFill, fairWage(s2, sellerFill), 2, sellerNum), seller.listed = (seller.listed || []).filter((x) => x !== p.id), release(s2, outP), sign(s2, buyerId, outP.id, p, fairWage(s2, p), 3, buyerNum), buyer.listed = (buyer.listed || []).filter((x) => x !== outP.id), dealtPlayers.add(p.id), dealtPlayers.add(outP.id), syncClubEconomyFields(s2, buyerId), syncClubEconomyFields(s2, sellerId), memory(s2, p.id, "\u4EE5 " + (fee / 10).toFixed(1) + " \u4E07\u8F6C\u4F1A\u8D39\u4ECE" + seller.name + "\u52A0\u76DF" + buyer.name), memory(s2, outP.id, "\u79BB\u5F00" + buyer.name + "\u8FDB\u5165\u81EA\u7531\u5E02\u573A"), eventLog(s2, buyerId, "\u8F6C\u4F1A", p.id, "\u4EE5 " + (fee / 10).toFixed(1) + " \u4E07\u4ECE" + seller.name + "\u7B7E\u4E0B" + p.name), eventLog(s2, sellerId, "\u8F6C\u4F1A", p.id, "\u4EE5 " + (fee / 10).toFixed(1) + " \u4E07\u5C06" + p.name + "\u51FA\u552E\u7ED9" + buyer.name), (fee >= 2200 || rating(p) >= 76) && pushBuzz(s2, { kind: "media", author: "\u8DB3\u575B\u98CE\u5411\u6807", tag: "\u91CD\u78C5\u8F6C\u4F1A", uid: p.id, club: buyerId, text: "\u3010\u8054\u76DF\u5B98\u5BA3\u3011" + buyer.name + "\u8C6A\u63B7 " + (fee / 10).toFixed(1) + " \u4E07\u4ECE" + seller.name + "\u7B7E\u4E0B" + p.name + "\uFF08" + rating(p) + "\u5206\uFF09\uFF0C\u5F15\u7206\u672C\u7A97\u8F6C\u4F1A\u5E02\u573A\uFF01" }), Array.isArray(s2.shortlist) && s2.shortlist.includes(p.id) && note(s2, "sl-move-" + s2.season + "-" + windowKind + "-" + p.id, "\u5F15\u63F4\u76EE\u6807\u52A8\u6001 \xB7 " + p.name, "\u4F60\u5F15\u63F4\u76EE\u6807\u6E05\u5355\u4E2D\u7684 " + p.name + " \u5DF2\u88AB " + buyer.name + " \u4EE5 " + (fee / 10).toFixed(1) + " \u4E07\u4ECE " + seller.name + " \u4E70\u8D70\uFF08\u4ECD\u4FDD\u7559\u5728\u6E05\u5355\u4E2D\uFF09\u3002", null, { uid: p.id }), clubToClubDeals++;
   }
+  let maxFreeDeals = w.clubs.length > 10 ? 6 : 3;
   for (let buyerId of aiIds) {
-    if (freeDeals >= 3) break;
+    if (freeDeals >= maxFreeDeals) break;
     if (rng2() > 0.48) continue;
     let buyer = ensureClubVault(s2, buyerId), outP = roster(s2, buyerId).filter((p) => w.contracts[p.id]?.since < s2.season).sort((a, b) => buyoutCost(s2, a.id) - buyoutCost(s2, b.id) || rating(a) - rating(b))[0];
     if (!outP) continue;
@@ -3564,8 +4594,9 @@ function runAiTransferWindow(s2, windowKind = "summer") {
   }
   if (windowKind === "winter") {
     s2.preContracts ??= [];
+    let maxBosman = w.clubs.length > 10 ? 4 : 2;
     for (let buyerId of buyers) {
-      if (bosmanDeals >= 2) break;
+      if (bosmanDeals >= maxBosman) break;
       if (rng2() > 0.55) continue;
       let outExp = roster(s2, buyerId).find((p) => !isKeeper(p) && !retiring(s2, p) && (w.contracts[p.id]?.until ?? s2.season) <= s2.season && !s2.preContracts.some((x) => x.toClub === buyerId && x.outId === p.id));
       if (!outExp) continue;
@@ -3600,12 +4631,13 @@ function openTransferWindow(s2, windowKind = "summer") {
 
 // src/game/competition/director.js
 var YOUTH_GROUPS = [0, 1, 2, 2, 3];
-function populateYouth(s2) {
-  let w = s2.world;
-  for (let t of w.clubs) {
+function populateYouth(s2, onlyClubs = null) {
+  let w = s2.world, targets2 = onlyClubs || w.clubs;
+  for (let t of targets2) {
+    let div = divOfClub(s2, t.id);
     t.youth = [];
     for (let g of YOUTH_GROUPS) {
-      let p = scout(s2, g, "youth");
+      let p = scout(s2, g, "youth", 0, div);
       p.originYouthClub = t.id, w.contracts[p.id] = { club: null, youthClub: t.id, job: "player", wageK: 0, tier: 3, until: s2.season, signedSeason: s2.season }, t.youth.push(p.id);
     }
   }
@@ -3615,6 +4647,55 @@ function toggleDraftWatch(s2, uid) {
   let list3 = s2.draftWatch ??= [], i = list3.indexOf(uid);
   return i >= 0 ? list3.splice(i, 1) : list3.push(uid), !0;
 }
+function buildDivisionOrder(s2, previous, div) {
+  let cids = clubsInDiv(s2, div);
+  if (!previous) return cids.slice().sort((a, b) => s2.strength[a] - s2.strength[b] || b - a);
+  let prevTables = s2.history.at(-1)?.tables, prevTable = Array.isArray(prevTables?.[div]) ? prevTables[div] : div === 0 ? s2.history.at(-1)?.table : null, prevRank = new Map((prevTable || []).map((r, i) => [r.club, i + 1])), prevDivMap = /* @__PURE__ */ new Map();
+  return Array.isArray(prevTables) && prevTables.forEach((rows, d) => rows.forEach((r) => prevDivMap.set(r.club, d))), cids.slice().sort((a, b) => {
+    let pa = prevDivMap.get(a) ?? div, pb = prevDivMap.get(b) ?? div, bandA = pa > div ? 0 : pa === div ? 1 : 2, bandB = pb > div ? 0 : pb === div ? 1 : 2;
+    return bandA !== bandB ? bandA - bandB : bandA === 1 ? (prevRank.get(b) ?? 5) - (prevRank.get(a) ?? 5) || a - b : (s2.strength[a] ?? 0) - (s2.strength[b] ?? 0) || a - b;
+  });
+}
+function resolveDivisionEntrants(s2, previous, div, divQueue) {
+  let w = s2.world, cids = clubsInDiv(s2, div), prevYouth = previous ? cids.flatMap((cid) => w.clubs[cid]?.youth || []) : [];
+  if (prevYouth.length === 50) {
+    for (let uid of prevYouth) {
+      let a = w.contracts[uid], p = w.people[uid];
+      a && (a.club = null, delete a.youthClub, a.wageK = 20, a.tier = 3, a.until = s2.season);
+      let st = previous.stats?.[uid];
+      if (p && st?.games) {
+        let clubs2 = Object.keys(st.teams || {}).map(Number);
+        p.youthCaps = { season: previous.season, club: clubs2[0] ?? p.originYouthClub ?? cids[0], games: st.games, goals: st.goals, assists: st.assists };
+      }
+    }
+    return prevYouth;
+  }
+  for (let uid of prevYouth)
+    w.people[uid] && (delete w.people[uid], delete w.contracts[uid]);
+  let gks = divQueue.slice(0, 50).filter((x) => x.keeper).length, size = Math.max(gks, Math.min(10, 50 - divQueue.slice(0, 50).length + gks));
+  return Array.from({ length: 50 }, (_, i) => {
+    let p = scout(s2, i < size ? 0 : 1 + i % 3, "draft", 0, div);
+    return p.originYouthClub = cids[i % cids.length], p.id;
+  });
+}
+function autoRunDivisionDraft(s2, div, queue, entrants) {
+  let w = s2.world, pool = [...entrants], pickedIds = /* @__PURE__ */ new Set();
+  for (let k of queue) {
+    let opts3 = pool.filter((id2) => group2(w.people[id2]) === 0 == !!k.keeper).sort((a, b) => rating(w.people[b]) - rating(w.people[a])), chosen = null, extra = !1;
+    if (opts3.length) {
+      let preferred = group2(w.people[k.out]);
+      chosen = opts3.slice(0, 7).find((id2) => group2(w.people[id2]) === preferred) || opts3[0], pool = pool.filter((id2) => id2 !== chosen);
+    } else
+      extra = !0, chosen = w.free.find((id2) => group2(w.people[id2]) === 0 == !!k.keeper && !retiring(s2, w.people[id2]) && !pickedIds.has(id2)) || scout(s2, k.keeper ? 0 : 1 + k.round % 3, "market", 0, div).id;
+    pickedIds.add(chosen);
+    let t = club(s2, k.c), p = w.people[chosen], old = w.people[k.out], wasRetiring = retiring(s2, old), reason = wasRetiring ? "\u9000\u5F79" : "\u5408\u7EA6\u7ED3\u675F", oldNum = shirtOf2(s2, k.c, old.id);
+    memory(s2, old.id, t.name + " \xB7 " + reason), release(s2, old, wasRetiring), sign(s2, k.c, old.id, p, extra ? fairWage(s2, p) : 20, 3, oldNum), p.draftYear = extra ? null : s2.season, wasRetiring && transitionRetiringPlayer(s2, old, k.c);
+  }
+  let sortedRem = pool.sort((a, b) => rating(w.people[b]) - rating(w.people[a]));
+  for (let id2 of sortedRem.slice(0, 8)) w.free.push(id2);
+  for (let id2 of sortedRem.slice(8))
+    delete w.people[id2], delete w.contracts[id2];
+}
 function beginCareer(s2, previous) {
   let w = s2.world;
   if (s2.career63 = !0, w.free ??= [], w.bonds ??= {}, w.changes ??= [], w.sequence ??= 0, w.alumni ??= {}, w.parallel ??= !0, s2.requests = [], s2.arcs = [], s2.news = [], s2.points = s2.allowance = Math.min(100, s2.manager.prestige), !previous)
@@ -3623,14 +4704,17 @@ function beginCareer(s2, previous) {
       for (let [i, p] of team2.entries()) initPlayer(s2, p, t.id, i + 1);
     }
   for (let t of w.clubs) setup(s2, t);
-  let midAllocs = previous && w.clubs.every((t) => Number.isInteger(t.nextMidPool) && t.nextMidPool >= 4800 && t.nextMidPool <= 21600) && w.clubs.reduce((a, t) => a + t.nextMidPool, 0) === LEAGUE_MID_POOL ? w.clubs.map((t) => t.nextMidPool) : allocateMidPool(computeMidPoolWeights(s2));
-  for (let t of w.clubs)
-    t.basePool = clubBasePoolFixed(t), t.midPool = midAllocs[t.id], delete t.nextMidPool, t.basePaid = 0, t.midPaid = 0, creditOpeningPoolAdvance(s2, t.id, 40);
+  let divs = w.clubs.length > 10 ? [0, 1, 2] : [0], mode = w.mode || "tiered";
+  for (let d of divs) {
+    let divClubs = clubsInDiv(s2, d).map((id2) => w.clubs[id2]), cfg = divPoolCfg(d), baseMap = allocateDivisionBasePools(divClubs, d, mode), minMid = Math.round(cfg.mid * cfg.minShare), maxMid = Math.round(cfg.mid * cfg.maxShare), midMap = previous && divClubs.every((t) => Number.isInteger(t.nextMidPool) && t.nextMidPool >= minMid && t.nextMidPool <= maxMid) && divClubs.reduce((a, t) => a + t.nextMidPool, 0) === cfg.mid ? new Map(divClubs.map((t) => [t.id, t.nextMidPool])) : allocateDivisionMidPools(s2, d);
+    for (let t of divClubs)
+      t.basePool = baseMap.get(t.id), t.midPool = midMap.get(t.id), delete t.nextMidPool, t.basePaid = 0, t.midPaid = 0, creditOpeningPoolAdvance(s2, t.id, 40);
+  }
   previous && applySeasonPreContracts(s2, previous);
-  let holes = [];
+  let holes = /* @__PURE__ */ new Map();
   for (let t of w.clubs) {
     let c = t.id, missing = [];
-    holes.push(missing);
+    holes.set(c, missing);
     let team2 = roster(s2, c), clubCap = Math.round(((t.basePool || 16e3) + (t.midPool || 12e3) + (t.salesCash || 0) * 0.4) * 0.94), projAnnualPay = (t.staff || []).reduce((sum, m) => sum + (m.level >= 7 ? 50 : m.level >= 4 ? 25 : 10) * 18, 0);
     if (previous)
       for (let p of team2) {
@@ -3659,33 +4743,53 @@ function beginCareer(s2, previous) {
     if (!previous) for (let [i, j] of [[8, 9], [1, 2], [6, 10], [5, 8]]) link(s2, team2[i].id, team2[j].id, 16 + hash(team2[i].id) % 8, "\u66FE\u4E00\u8D77\u8E22\u8FC7\u5173\u952E\u6BD4\u8D5B");
   }
   ensureJianghuWorld(s2), previous && evolveJianghuCareers(s2), cleanPool(s2), pruneJianghuFigures(s2);
-  let order = previous ? s2.history.at(-1).table.map((r) => r.club).reverse() : w.clubs.map((t) => t.id).sort((a, b) => s2.strength[a] - s2.strength[b] || b - a), queue = [];
-  for (let i = 0; i < 18; i++) for (let c of order) if (holes[c][i]) {
-    let h = holes[c][i];
-    queue.push({ c, out: h.out, n: h.num, keeper: h.keeper, round: i + 1 });
-  }
-  let entrants, prevYouth = previous ? w.clubs.flatMap((t) => t.youth || []) : [];
-  if (prevYouth.length === 50) {
-    entrants = prevYouth;
-    for (let uid of entrants) {
-      let a = w.contracts[uid], p = w.people[uid];
-      a && (a.club = null, delete a.youthClub, a.wageK = 20, a.tier = 3, a.until = s2.season);
-      let st = previous.stats?.[uid];
-      if (p && st?.games) {
-        let clubs2 = Object.keys(st.teams || {}).map(Number);
-        p.youthCaps = { season: previous.season, club: clubs2[0] ?? p.originYouthClub ?? 0, games: st.games, goals: st.goals, assists: st.assists };
-      }
+  let myDiv = myDivOf(s2), divQueues = /* @__PURE__ */ new Map(), divOrders = /* @__PURE__ */ new Map(), divEntrants = /* @__PURE__ */ new Map();
+  for (let d of divs) {
+    let ord = buildDivisionOrder(s2, previous, d), q = [];
+    for (let i = 0; i < 18; i++) for (let c of ord) if (holes.get(c)?.[i]) {
+      let h = holes.get(c)[i];
+      q.push({ c, out: h.out, n: h.num, keeper: h.keeper, round: i + 1 });
     }
-  } else {
-    let gks = queue.slice(0, 50).filter((x) => x.keeper).length, size = Math.max(gks, Math.min(10, 50 - queue.slice(0, 50).length + gks));
-    entrants = Array.from({ length: 50 }, (_, i) => {
-      let p = scout(s2, i < size ? 0 : 1 + i % 3, "draft");
-      return p.originYouthClub = i % 10, p.id;
-    });
+    divOrders.set(d, ord), divQueues.set(d, q), divEntrants.set(d, resolveDivisionEntrants(s2, previous, d, q));
   }
   populateYouth(s2);
-  let entrantSet = new Set(entrants);
-  s2.draftWatch = (previous?.draftWatch || []).filter((id2) => entrantSet.has(id2)), s2.draft = { active: !0, queue, order, entrants, pool: [...entrants], picks: [] }, stepDraft(s2);
+  for (let d of divs)
+    d !== myDiv && autoRunDivisionDraft(s2, d, divQueues.get(d), divEntrants.get(d));
+  let myEntrants = divEntrants.get(myDiv), myOrder = divOrders.get(myDiv), myQueue = divQueues.get(myDiv), entrantSet = new Set(myEntrants);
+  s2.draftWatch = (previous?.draftWatch || []).filter((id2) => entrantSet.has(id2)), s2.draft = { active: !0, div: myDiv, queue: myQueue, order: myOrder, entrants: myEntrants, pool: [...myEntrants], picks: [] }, stepDraft(s2), rebalanceAiClubPayrolls(s2), pruneJianghuFigures(s2);
+}
+function rebalanceAiClubPayrolls(s2) {
+  let w = s2.world;
+  for (let t of w.clubs) {
+    if (t.id === s2.club) continue;
+    let div = divOfClub(s2, t.id), totalPool = (t.basePool || 0) + (t.midPool || 0), cap = Math.round(totalPool * 0.88), calcAnnual = () => {
+      let pw = t.shirts.reduce((a, uid) => a + (w.contracts[uid]?.wageK || 0), 0), sw = (t.staff || []).reduce((a, m) => {
+        let lv = w.people[m.id]?.level ?? m.level ?? 1;
+        return a + (lv >= 7 ? 50 : lv >= 4 ? 25 : 10);
+      }, 0);
+      return (pw + sw) * 18;
+    };
+    if (calcAnnual() > cap && div > 0) {
+      let maxLvl = div === 2 ? 3 : 6;
+      for (let i = 0; i < (t.staff || []).length; i++) {
+        let m = w.people[t.staff[i]?.id] || t.staff[i];
+        if (m && m.level > maxLvl && hireFromStaffPool(s2, t.id, i), calcAnnual() <= cap) break;
+      }
+    }
+    if (calcAnnual() > cap) {
+      let ordered = t.shirts.map((uid) => ({ uid, ct: w.contracts[uid], r: rating(w.people[uid]) })).filter((x) => x.ct && x.ct.wageK > 20).sort((a, b) => b.ct.wageK - a.ct.wageK || a.r - b.r);
+      for (let x of ordered) {
+        if (calcAnnual() <= cap) break;
+        x.ct.wageK >= 150 ? (x.ct.wageK = 70, x.ct.tier = 2) : x.ct.wageK >= 70 && (x.ct.wageK = 20, x.ct.tier = 3);
+      }
+      if (calcAnnual() > cap)
+        for (let x of ordered) {
+          if (calcAnnual() <= cap) break;
+          x.ct.wageK > 20 && (x.ct.wageK = 20, x.ct.tier = 3);
+        }
+    }
+    syncClubEconomyFields(s2, t.id);
+  }
 }
 function targets(s2) {
   let d = s2.draft, k = d.queue[0];
@@ -3707,7 +4811,7 @@ function stepDraft(s2) {
     let k = d.queue[0], options = targets(s2);
     if (!options.length) {
       let id2 = w.free.find((id3) => group2(w.people[id3]) === 0 == !!k.keeper && !retiring(s2, w.people[id3]) && !d.picks.some((p) => p.id === id3));
-      register(s2, id2 || scout(s2, k.keeper ? 0 : 1 + k.round % 3).id, !0);
+      register(s2, id2 || scout(s2, k.keeper ? 0 : 1 + k.round % 3, "market", 0, divOfClub(s2, k.c)).id, !0);
       continue;
     }
     if (k.c === s2.club) {
@@ -3722,7 +4826,7 @@ function stepDraft(s2) {
   let nextYouth = new Set(w.clubs.flatMap((t) => t.youth || []));
   s2.draftWatch = (s2.draftWatch || []).filter((id2) => nextYouth.has(id2));
   for (let t of w.clubs) syncClubEconomyFields(s2, t.id);
-  openTransferWindow(s2, "summer"), s2.strength = w.clubs.map((t) => strength(s2, t.id)), note(s2, "draft-end", "\u9009\u79C0\u7ED3\u675F \xB7 \u590F\u7A97\u5DF2\u5F00\u542F", "\u672C\u5C4A 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\u5DF2\u6709 " + d.picks.filter((x) => !x.extra).length + " \u4EBA\u5165\u9009\uFF0C\u843D\u9009\u8005\u8FDB\u5165\u81EA\u7531\u5E02\u573A\u3002\u590F\u5B63\u8F6C\u4F1A\u7A97\u5DF2\u5F00\u542F\uFF08\u652F\u6301\u4E00\u53E3\u4EF7\u5F15\u63F4\u3001\u6302\u724C\u5957\u73B0\u4E0E\u5916\u961F\u62A5\u4EF7\uFF09\uFF0C\u8BF7\u5148\u5728\u6536\u4EF6\u7BB1\u786E\u8BA4\u672C\u5B63\u5E74\u5EA6\u8D5E\u52A9\u5546\u5408\u7EA6\u3002");
+  openTransferWindow(s2, "summer"), s2.strength = w.clubs.map((t) => strength(s2, t.id)), note(s2, "draft-end", "\u9009\u79C0\u7ED3\u675F \xB7 \u590F\u7A97\u5DF2\u5F00\u542F", "\u672C\u5C4A" + divLabel(myDivOf(s2)) + " 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\u5DF2\u6709 " + d.picks.filter((x) => !x.extra).length + " \u4EBA\u5165\u9009\uFF0C\u843D\u9009\u8005\u8FDB\u5165\u81EA\u7531\u5E02\u573A\u3002\u590F\u5B63\u8F6C\u4F1A\u7A97\u5DF2\u5F00\u542F\uFF08\u652F\u6301\u8DE8\u7EA7\u4E00\u53E3\u4EF7\u5F15\u63F4\u3001\u6302\u724C\u5957\u73B0\u4E0E\u5916\u961F\u62A5\u4EF7\uFF09\uFF0C\u8BF7\u5148\u5728\u6536\u4EF6\u7BB1\u786E\u8BA4\u672C\u5B63\u5E74\u5EA6\u8D5E\u52A9\u5546\u5408\u7EA6\u3002");
 }
 function choose(s2, id2) {
   return !s2.draft.active || s2.draft.queue[0]?.c !== s2.club || !targets(s2).includes(id2) ? !1 : (register(s2, id2), stepDraft(s2), !0);
@@ -3791,20 +4895,24 @@ function enterStats(s2, f, result) {
           item.games++, item.goals += goals, item.assists += assists;
       }
 }
-function archive(s2, rows, champion) {
-  let stats = Object.entries(s2.stats).flatMap(([id2, v]) => Object.entries(v.teams).map(([c, t]) => [id2, +c, t.no, t.games, t.goals, t.assists])), matches = s2.weeks.flatMap((w) => w.games.filter((g) => g.result).map((g) => [g.id, g.home, g.away, g.result.home, g.result.away, g.result.penaltyWinner ?? null]));
+function archive(s2, rows, champion, allTables2 = null) {
+  let myDiv = s2.world.clubs[s2.club]?.div ?? 0, myDivSet = new Set(s2.world.clubs.filter((t) => (t.div ?? 0) === myDiv).map((t) => t.id)), stats = Object.entries(s2.stats).flatMap(([id2, v]) => Object.entries(v.teams).filter(([c]) => myDivSet.has(+c) || +c === s2.club).map(([c, t]) => [id2, +c, t.no, t.games, t.goals, t.assists])), matches = s2.weeks.flatMap((w) => w.games.filter((g) => g.result).map((g) => [g.id, g.home, g.away, g.result.home, g.result.away, g.result.penaltyWinner ?? null])), tables = Array.isArray(allTables2) && allTables2.length === 3 ? allTables2.map((tb) => tb.map((r) => ({ club: r.club, pts: r.pts, gf: r.gf, ga: r.ga }))) : null;
   return {
     season: s2.season,
+    div: myDiv,
     rank: rows.findIndex((t) => t.club === s2.club) + 1,
     league: rows[0].club,
     cup: champion,
     best: s2.best,
+    champs: tables ? tables.map((tb) => tb[0]?.club ?? 0) : [rows[0].club],
+    movements: s2.seasonMovements || null,
     awards: (s2.seasonAwards || []).map((a) => ({ ...a })),
     bestXI: (s2.seasonBestXI || []).map((x) => ({ ...x })),
     table: rows,
+    ...tables ? { tables } : {},
     matches,
     stats,
-    news: s2.news.filter((n) => n.c === s2.club),
+    news: s2.news.filter((n) => n.c === s2.club).slice(0, 20),
     decisions: s2.inbox.filter((m) => m.answer).map((m) => [m.title, m.answer]),
     coaches: s2.world.clubs.map((t) => s2.world.changes?.find((e) => e.season === s2.season && e.c === t.id)?.prior || t.boss),
     balances: s2.world.clubs.map((t) => t.balance)
@@ -3829,7 +4937,7 @@ var SPONSORS = {
   steady: sponsorQuote("steady", 60),
   style: sponsorQuote("style", 60),
   glory: sponsorQuote("glory", 60)
-}, matchDay = (w) => w.kind === "league" ? (w.round - 1) * 7 : ([2, 6, 12, 18][w.round] - 1) * 7 + 3;
+}, matchDay = (w) => w.kind === "league" ? (w.round - 1) * 7 : ((w.afterRound ?? [2, 6, 12, 18][w.round] ?? 18) - 1) * 7 + 3;
 function dateLabel(s2, day = s2.day) {
   let d = new Date(Date.UTC(2025 + s2.season, 7, 8 + day));
   return d.toISOString().slice(0, 10).replaceAll("-", ".") + " \u5468" + "\u65E5\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D"[d.getUTCDay()];
@@ -3853,20 +4961,20 @@ function recalcWageBudgets(s2) {
 }
 function promptSeasonSponsor(s2) {
   if (recalcWageBudgets(s2), ensureLife(s2), s2.inbox.some((m) => m.id === "season-sponsor")) return;
-  let t = ensureClubVault(s2, s2.club), qSteady = sponsorQuote("steady", t.fanHeat, t), qStyle = sponsorQuote("style", t.fanHeat, t), qGlory = sponsorQuote("glory", t.fanHeat, t), choices = [
+  let t = ensureClubVault(s2, s2.club), div = myDivOf(s2), cfg = divPoolCfg(div), qSteady = sponsorQuote("steady", t.fanHeat, t), qStyle = sponsorQuote("style", t.fanHeat, t), qGlory = sponsorQuote("glory", t.fanHeat, t), choices = [
     ["steady", "\u7A33\u5065\u5546\u4E1A\u4F19\u4F34\uFF1A\u9996\u671F\u62E8\u4ED8\u672C\u5B63\u5927\u76D8 52%\uFF08" + (qSteady.upfront / 10).toFixed(0) + " \u4E07\uFF09\uFF0C\u7A33\u5B9A\u9501 +10 \u4E2D\u95F4\u76D8\u6743\u91CD"],
     ["style", "\u7403\u98CE\u9752\u6625\u8D5E\u52A9\uFF1A\u9996\u671F\u62E8\u4ED8 46%\uFF08" + (qStyle.upfront / 10).toFixed(0) + " \u4E07\uFF09\uFF0C\u8FDB\u653B/\u65B0\u79C0\u8FBE\u6807\u7D2F\u79EF\u5546\u4E1A\u5206\uFF08\u6700\u9AD8 +30 \u6743\u91CD\u5E76\u63D0\u524D\u89E3\u9501\u4E2D\u95F4\u76D8\uFF09"],
     ["glory", "\u4E89\u51A0\u5BF9\u8D4C\u8D5E\u52A9\uFF1A\u9996\u671F\u4EC5\u62E8 40%\uFF08" + (qGlory.upfront / 10).toFixed(0) + " \u4E07\uFF09\uFF0C\u8FDB\u524D\u4E09\u6216\u593A\u676F\u4E0B\u5B63\u4E2D\u95F4\u76D8\u6743\u91CD +42 \u4E14\u7403\u5E02 +6"]
-  ], totalPool = (t.basePool || 0) + (t.midPool || 0), midPct = Math.round((t.midPool || 0) * 1e3 / LEAGUE_MID_POOL) / 10, spnd = spendableCash(s2, s2.club);
+  ], totalPool = (t.basePool || 0) + (t.midPool || 0), midPct = Math.round((t.midPool || 0) * 1e3 / cfg.mid) / 10, spnd = spendableCash(s2, s2.club);
   s2.inbox.unshift({
     day: s2.day,
     id: "season-sponsor",
     story: "sponsor",
     read: !1,
     choices,
-    title: "\u5E74\u5EA6\u8D5E\u52A9\u98CE\u683C \xB7 \u786E\u8BA4\u7B2C " + s2.season + " \u5B63\u5927\u76D8\u62A2\u593A\u7B56\u7565",
-    body: "\u672C\u5B63\u56FA\u5B9A\u5927\u76D8\u5408\u8BA1 " + (totalPool / 10).toFixed(0) + " \u4E07\uFF08\u56FA\u5B9A\u57FA\u672C\u76D8 " + (t.basePool / 10).toFixed(0) + " \u4E07 + \u4E2D\u95F4\u76D8 " + (t.midPool / 10).toFixed(0) + " \u4E07\uFF0C\u5360 " + midPct + "%\uFF09\uFF0C\u53E6\u6709\u8DE8\u5B63\u5356\u4EBA\u7559\u5B58 " + (clubSalesCash(s2) / 10).toFixed(1) + " \u4E07\uFF08\u4E0A\u9650 2,500 \u4E07\uFF09\u3002\u5168\u961F\u4E09\u6863\u5B63\u85AA\u5408\u8BA1 " + (t.wageBill / 10).toFixed(0) + " \u4E07\uFF0C\u5F53\u524D\u53EF\u81EA\u7531\u652F\u914D " + (spnd / 10).toFixed(1) + " \u4E07\uFF08\u5E38\u89C4\u76EE\u6807\uFF1A\u8054\u8D5B\u524D " + t.target + " \u540D\uFF09\u3002\u8D5E\u52A9\u4E0D\u518D\u51ED\u7A7A\u5370\u94B1\uFF0C\u800C\u662F\u51B3\u5B9A\u672C\u5B63\u9996\u671F\u5230\u8D26\u6BD4\u4F8B\u4E0E\u4E0B\u5B63\u4E2D\u95F4\u76D8\u4EFD\u989D\u6743\u91CD\uFF1A"
-  });
+    title: "\u5E74\u5EA6\u8D5E\u52A9\u98CE\u683C \xB7 \u786E\u8BA4\u7B2C " + s2.season + " \u5B63" + divLabel(div) + "\u5927\u76D8\u7B56\u7565",
+    body: "\u672C\u5B63\u5F81\u6218" + divLabel(div) + "\uFF08\u5168\u7EA7\u5927\u76D8 " + (cfg.total / 1e5).toFixed(2) + " \u4EBF\uFF09\uFF0C\u672C\u961F\u56FA\u5B9A\u5927\u76D8\u5408\u8BA1 " + (totalPool / 10).toFixed(0) + " \u4E07\uFF08\u57FA\u672C\u76D8 " + (t.basePool / 10).toFixed(0) + " \u4E07 + \u4E2D\u95F4\u76D8 " + (t.midPool / 10).toFixed(0) + " \u4E07\uFF0C\u5360 " + midPct + "%\uFF09\uFF0C\u53E6\u6709\u8DE8\u5B63\u5356\u4EBA\u7559\u5B58 " + (clubSalesCash(s2) / 10).toFixed(1) + " \u4E07\uFF08\u4E0A\u9650 2,500 \u4E07\uFF09\u3002\u5168\u961F\u4E09\u6863\u5B63\u85AA\u5408\u8BA1 " + (t.wageBill / 10).toFixed(0) + " \u4E07\uFF0C\u5F53\u524D\u53EF\u81EA\u7531\u652F\u914D " + (spnd / 10).toFixed(1) + " \u4E07\uFF08\u5E38\u89C4\u76EE\u6807\uFF1A" + divLabel(div) + "\u524D " + t.target + " \u540D\uFF09\u3002\u8D5E\u52A9\u4E0D\u518D\u51ED\u7A7A\u5370\u94B1\uFF0C\u800C\u662F\u51B3\u5B9A\u672C\u5B63\u9996\u671F\u5230\u8D26\u6BD4\u4F8B\u4E0E\u4E0B\u5B63\u4E2D\u95F4\u76D8\u4EFD\u989D\u6743\u91CD\uFF1A"
+  }), Array.isArray(s2.relegatedThisSeason) && s2.relegatedThisSeason.includes(s2.club) && promptRelegationPacts(s2);
 }
 function applySeasonSponsor(s2, item, key2) {
   let t = ensureClubVault(s2, s2.club), sp = sponsorQuote(key2, t.fanHeat, t);
@@ -3879,7 +4987,7 @@ function openYear(s2, migrated = !1) {
   s2.day = -7, s2.inbox = [], s2.prepared = null, s2.cover = [], s2.matchday = null, s2.startBalance = [], s2.offers = [], s2.preContracts = [];
   for (let team2 of s2.world.clubs)
     s2.startBalance.push(team2.cash ?? team2.balance ?? 0), team2.ledger = [], team2.moves = 0, team2.sponsor = null, team2.sponsorEarned = 0, team2.stylePoints = 0, team2.seasonHonorsCount = 0, delete team2._gloryPaid;
-  migrated && (s2.day = firstOpen(s2) ? matchDay(firstOpen(s2)) : 122, message(s2, "migration", "\u65E7\u751F\u6DAF\u5DF2\u63A5\u5165", "\u6CBF\u7528\u5DF2\u6709\u8D5B\u679C\u3001\u6218\u672F\u3001\u4F53\u80FD\u3001\u505C\u8D5B\u4E0E\u5C65\u5386\u3002\u4E2A\u4EBA\u7EDF\u8BA1\u4E0E\u56FA\u5B9A\u5927\u76D8/\u4E09\u6863\u5DE5\u8D44\u8D26\u672C\u4ECE\u63A5\u5165\u4E4B\u65E5\u5F00\u59CB\u3002"), refreshGoals(s2, !0));
+  migrated && (s2.day = firstOpen(s2) ? matchDay(firstOpen(s2)) : 122, message(s2, "migration", "\u65E7\u751F\u6DAF\u5DF2\u63A5\u5165", "\u6CBF\u7528\u5DF2\u6709\u8D5B\u679C\u3001\u6218\u672F\u3001\u4F53\u80FD\u3001\u505C\u8D5B\u4E0E\u5C65\u5386\u3002\u4E2A\u4EBA\u7EDF\u8BA1\u4E0E\u4E09\u7EA7\u56FA\u5B9A\u5927\u76D8/\u4E09\u6863\u5DE5\u8D44\u8D26\u672C\u4ECE\u63A5\u5165\u4E4B\u65E5\u5F00\u59CB\u3002"), refreshGoals(s2, !0));
 }
 function refreshGoals(s2, migrated = !1) {
   for (let team2 of s2.world.clubs) {
@@ -3889,7 +4997,7 @@ function refreshGoals(s2, migrated = !1) {
 }
 function answer(s2, id2, key2) {
   let item = waiting(s2);
-  return item?.id !== id2 || !item.choices.some(([value]) => value === key2) || !(item.story === "draft" ? choose(s2, key2) : item.story === "sponsor" ? applySeasonSponsor(s2, item, key2) : item.story === "wage_ask" ? resolveWageAsk(s2, item, key2) : resolveStory(s2, item, key2)) ? !1 : (item.story === "draft" && ((s2.draftMemory ??= []).push([key2, ...item.choices.map((v) => v[0]).filter((cid) => cid !== key2)]), s2.draft.active || promptSeasonSponsor(s2)), item.answer = item.choices.find((c) => c[0] === key2)[1], item.read = !0, !0);
+  return item?.id !== id2 || !item.choices.some(([value]) => value === key2) || !(item.story === "draft" ? choose(s2, key2) : item.story === "sponsor" ? applySeasonSponsor(s2, item, key2) : item.story === "wage_ask" ? resolveWageAsk(s2, item, key2) : item.story === "relegation_pact" ? resolveRelegationPact(s2, item, key2) : resolveStory(s2, item, key2)) ? !1 : (item.story === "draft" && ((s2.draftMemory ??= []).push([key2, ...item.choices.map((v) => v[0]).filter((cid) => cid !== key2)]), s2.draft.active || promptSeasonSponsor(s2)), item.answer = item.choices.find((c) => c[0] === key2)[1], item.read = !0, !0);
 }
 function availableEnergyById(s2, w, uid) {
   let last = s2.energy?.[uid];
@@ -3954,30 +5062,33 @@ function advanceDate(s2, rows) {
   let w = firstOpen(s2);
   return !w || waiting(s2) || s2.draft.active || blocked(s2) || !s2.trialLife && !advanceLife(s2, w) ? !1 : (s2.day = matchDay(w), Array.isArray(s2.offers) && s2.offers.length && (s2.offers = []), s2.prepared !== w.kind + "-" + w.round && prepare(s2, w), !0);
 }
+function settleClubMatchEconomy(s2, w, f) {
+  let r = f.result;
+  if (r)
+    for (let c of [f.home, f.away]) {
+      let t = ensureClubVault(s2, c), win = c === f.home ? r.home > r.away : r.away > r.home, myGoals = c === f.home ? r.home : r.away;
+      if (w.kind === "league") {
+        let remBase = Math.max(0, (t.basePool || 0) - (t.basePaid || 0)), baseSlice = w.round === 18 ? remBase : Math.min(remBase, Math.round((t.basePool || 0) * 0.64 / 18));
+        if (baseSlice > 0 && (t.basePaid = (t.basePaid || 0) + baseSlice, creditClubCash(s2, c, "base_pool", "\u57FA\u672C\u76D8\u6309\u8F6E\u5230\u8D26 \xB7 \u7B2C " + w.round + " \u8F6E", baseSlice)), c === f.home) {
+          let remMid = Math.max(0, (t.midPool || 0) - (t.midPaid || 0)), midSlice = Math.min(remMid, Math.round((t.midPool || 0) * 0.64 / 9));
+          midSlice > 0 && (t.midPaid = (t.midPaid || 0) + midSlice, creditClubCash(s2, c, "mid_pool", "\u4E2D\u95F4\u76D8\u4E3B\u573A\u5230\u8D26 \xB7 \u5BF9" + s2.world.clubs[f.away].name, midSlice));
+        }
+        spendClubCash(s2, c, "wage_player", "\u4E00\u7EBF\u961F\u4E09\u6863\u5468\u85AA \xB7 \u7B2C " + w.round + " \u8F6E", wages(s2, t), { allowEmergency: !0, preferOp: !0 }), spendClubCash(s2, c, "wage_staff", "\u6559\u7EC3\u4E0E\u804C\u5458\u4E09\u6863\u5468\u85AA \xB7 \u7B2C " + w.round + " \u8F6E", staffWeeklyWages(s2, c), { allowEmergency: !0, preferOp: !0 });
+      }
+      if (t.sponsor === "style") {
+        let pts = 0;
+        if ((win || myGoals >= 2) && pts++, (f.lineups?.[c] || []).some(([uid]) => s2.world.people[uid] && age(s2.world.people[uid], s2.season) <= 23) && pts++, pts > 0) {
+          t.stylePoints = Math.min(12, (t.stylePoints || 0) + pts);
+          let remMid = Math.max(0, (t.midPool || 0) - (t.midPaid || 0)), accel = Math.min(remMid, pts * 75);
+          accel > 0 && (t.midPaid = (t.midPaid || 0) + accel, t.sponsorEarned = (t.sponsorEarned || 0) + accel, creditClubCash(s2, c, "sponsor", "\u7403\u98CE\u9752\u6625\u8FBE\u6807 \xB7 \u63D0\u524D\u91CA\u653E\u4E2D\u95F4\u76D8", accel));
+        }
+      }
+    }
+}
 function afterGame(s2, w, f, table3, next2) {
   s2.day = matchDay(w);
   let self = s2.club, r = f.result;
-  detectMatchStakes(s2, w, f, { excludeFixtureId: f.id });
-  for (let c of [f.home, f.away]) {
-    let t = ensureClubVault(s2, c), win = c === f.home ? r.home > r.away : r.away > r.home, myGoals = c === f.home ? r.home : r.away;
-    if (w.kind === "league") {
-      let remBase = Math.max(0, (t.basePool || 0) - (t.basePaid || 0)), baseSlice = w.round === 18 ? remBase : Math.min(remBase, Math.round((t.basePool || 0) * 0.64 / 18));
-      if (baseSlice > 0 && (t.basePaid = (t.basePaid || 0) + baseSlice, creditClubCash(s2, c, "base_pool", "\u57FA\u672C\u76D8\u6309\u8F6E\u5230\u8D26 \xB7 \u7B2C " + w.round + " \u8F6E", baseSlice)), c === f.home) {
-        let remMid = Math.max(0, (t.midPool || 0) - (t.midPaid || 0)), midSlice = Math.min(remMid, Math.round((t.midPool || 0) * 0.64 / 9));
-        midSlice > 0 && (t.midPaid = (t.midPaid || 0) + midSlice, creditClubCash(s2, c, "mid_pool", "\u4E2D\u95F4\u76D8\u4E3B\u573A\u5230\u8D26 \xB7 \u5BF9" + s2.world.clubs[f.away].name, midSlice));
-      }
-      spendClubCash(s2, c, "wage_player", "\u4E00\u7EBF\u961F\u4E09\u6863\u5468\u85AA \xB7 \u7B2C " + w.round + " \u8F6E", wages(s2, t), { allowEmergency: !0, preferOp: !0 }), spendClubCash(s2, c, "wage_staff", "\u6559\u7EC3\u4E0E\u804C\u5458\u4E09\u6863\u5468\u85AA \xB7 \u7B2C " + w.round + " \u8F6E", staffWeeklyWages(s2, c), { allowEmergency: !0, preferOp: !0 });
-    }
-    if (t.sponsor === "style") {
-      let pts = 0;
-      if ((win || myGoals >= 2) && pts++, (f.lineups?.[c] || []).some(([uid]) => s2.world.people[uid] && age(s2.world.people[uid], s2.season) <= 23) && pts++, pts > 0) {
-        t.stylePoints = Math.min(12, (t.stylePoints || 0) + pts);
-        let remMid = Math.max(0, (t.midPool || 0) - (t.midPaid || 0)), accel = Math.min(remMid, pts * 75);
-        accel > 0 && (t.midPaid = (t.midPaid || 0) + accel, t.sponsorEarned = (t.sponsorEarned || 0) + accel, creditClubCash(s2, c, "sponsor", "\u7403\u98CE\u9752\u6625\u8FBE\u6807 \xB7 \u63D0\u524D\u91CA\u653E\u4E2D\u95F4\u76D8", accel));
-      }
-    }
-  }
-  if ([f.home, f.away].includes(self)) {
+  if (detectMatchStakes(s2, w, f, { excludeFixtureId: f.id }), settleClubMatchEconomy(s2, w, f), [f.home, f.away].includes(self)) {
     let teams = s2.world.clubs, details = teams[f.home].name + " " + r.home + "\u2013" + r.away + " " + teams[f.away].name + (r.penalties ? "\uFF08\u70B9\u7403 " + r.penalties.join("\u2013") + "\uFF09" : ""), bans = Object.keys(r.cards?.[self] || {}).filter((uid) => banById(s2, w.kind, uid)).map((uid) => s2.world.people[uid]?.name || uid), diag = matchDiagnosis(s2, f, self), diagLine = diag.lines[0] ? " \u8D5B\u540E\u8BCA\u65AD\uFF1A" + diag.lines[0] : "";
     message(s2, f.id, w.kind === "league" ? "\u8054\u8D5B\u7B2C " + w.round + " \u8F6E" : "\u676F\u8D5B\u6218\u62A5", details + (bans.length ? "\u3002\u4E0B\u573A\u540C\u9879\u8D5B\u4E8B\u505C\u8D5B\u3000" + bans.join("\u3001") : "") + diagLine);
   }
@@ -3992,8 +5103,8 @@ function afterGame(s2, w, f, table3, next2) {
       remMid > 0 && (t.midPaid = (t.midPaid || 0) + remMid, creditClubCash(s2, t.id, "mid_pool", "\u4E2D\u95F4\u76D8\u5B63\u672B\u5C3E\u6B3E\u7ED3\u6E05", remMid)), syncClubEconomyFields(s2, t.id);
     }
     settleJianghuReputation(s2, "end"), promptWageAsk(s2, "end", rows);
-    let place = rows.findIndex((t) => t.club === self) + 1;
-    message(s2, "summary", "\u8463\u4E8B\u4F1A\u8D5B\u5B63\u8BC4\u4F30", "\u8054\u8D5B\u7B2C " + place + " \u540D\uFF0C" + (place <= s2.world.clubs[self].target ? "\u5DF2\u8FBE\u6210\u5E38\u89C4\u76EE\u6807\uFF0C\u4E0B\u5B63\u80A1\u4E1C\u52A0\u62E8\u6C60\u4E0E\u4E2D\u95F4\u76D8\u6743\u91CD\u63D0\u5347\u3002" : "\u672A\u5B8C\u6210\u672C\u5B63\u5E38\u89C4\u76EE\u6807\uFF0C\u4E0B\u5B63\u80A1\u4E1C\u52A0\u62E8\u6C60\u9002\u5EA6\u6536\u7D27\uFF08\u4E0D\u4F1A\u4E0B\u8BFE\uFF09\u3002") + " \u672C\u5B63\u65E5\u5E38\u672A\u7528\u4F59\u989D\u5C06\u4E8E\u8D22\u5E74\u672B\u4E0A\u7F34\u80A1\u4E1C\u6E05\u96F6\uFF0C\u5356\u4EBA\u8F6C\u4F1A\u7559\u5B58\uFF08\u5C01\u9876 2,500 \u4E07\uFF09\u53EF\u8DE8\u5B63\u7ED3\u8F6C\u3002\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u6765\u81EA" + s2.world.clubs[s2.best].name + "\u3002");
+    let myDiv = myDivOf(s2), place = rows.findIndex((t) => t.club === self) + 1, moveNote = myDiv > 0 && place <= 2 ? " \u672C\u961F\u65A9\u83B7" + divLabel(myDiv) + "\u7B2C " + place + " \u540D\uFF0C\u76F4\u63A5\u5347\u5165" + divLabel(myDiv - 1) + "\uFF01" : myDiv < 2 && place >= 9 ? " \u672C\u961F\u4F4D\u5217" + divLabel(myDiv) + "\u7B2C " + place + " \u540D\uFF0C\u4E0B\u5B63\u5C06\u964D\u5165" + divLabel(myDiv + 1) + "\uFF08\u8463\u4E8B\u4F1A\u4E0D\u4F1A\u89E3\u96C7\u4F60\uFF0C\u53EF\u7EE7\u7EED\u5E26\u961F\u91CD\u6574\u6740\u56DE\uFF09\u3002" : "";
+    message(s2, "summary", "\u8463\u4E8B\u4F1A\u8D5B\u5B63\u8BC4\u4F30", divLabel(myDiv) + "\u7B2C " + place + " \u540D\uFF0C" + (place <= s2.world.clubs[self].target ? "\u5DF2\u8FBE\u6210\u5E38\u89C4\u76EE\u6807\uFF0C\u4E0B\u5B63\u80A1\u4E1C\u52A0\u62E8\u6C60\u4E0E\u4E2D\u95F4\u76D8\u6743\u91CD\u63D0\u5347\u3002" : "\u672A\u5B8C\u6210\u672C\u5B63\u5E38\u89C4\u76EE\u6807\uFF0C\u4E0B\u5B63\u80A1\u4E1C\u52A0\u62E8\u6C60\u9002\u5EA6\u6536\u7D27\uFF08\u4E0D\u4F1A\u4E0B\u8BFE\uFF09\u3002") + moveNote + " \u672C\u5B63\u65E5\u5E38\u672A\u7528\u4F59\u989D\u5C06\u4E8E\u8D22\u5E74\u672B\u4E0A\u7F34\u80A1\u4E1C\u6E05\u96F6\uFF0C\u5356\u4EBA\u8F6C\u4F1A\u7559\u5B58\uFF08\u5C01\u9876 2,500 \u4E07\uFF09\u53EF\u8DE8\u5B63\u7ED3\u8F6C\u3002\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u6765\u81EA" + s2.world.clubs[s2.best].name + "\u3002");
   }
 }
 function restoreCover(s2, w) {
@@ -7165,12 +8276,6 @@ function validateLife(s2) {
 }
 
 // src/game/competition/schedule.js
-function createSeasonSchedule(clubs2, random2) {
-  if (clubs2.length !== 10 || new Set(clubs2).size !== 10 || clubs2.some((id2) => id2 == null))
-    throw new Error("\u4E00\u4E2A\u8D5B\u5B63\u9700\u8981\u5341\u652F\u4E0D\u540C\u7684\u7403\u961F");
-  let cupOpening = cupOpeningDraw(clubs2, random2), seats = [...clubs2];
-  return shuffle(seats, random2), { leagueRounds: leagueSchedule(seats), cupOpening };
-}
 function shuffle(draw, random2) {
   for (let i = draw.length - 1; i > 0; i--) {
     let j = Math.floor(random2() * (i + 1));
@@ -7201,17 +8306,41 @@ function leagueSchedule(clubs2) {
   }
   return firstLeg.concat(firstLeg.map((round) => round.map(([home3, away]) => [away, home3])));
 }
-function cupOpeningDraw(clubs2, random2) {
-  let draw = [...clubs2];
-  shuffle(draw, random2);
-  let byes = 2 ** Math.ceil(Math.log2(draw.length)) - draw.length, opening = [];
-  for (let i = 0; i < byes; i++) opening.push([draw.pop(), null]);
-  for (; draw.length; ) opening.push([draw.pop(), draw.pop()]);
-  return shuffle(opening, random2), opening;
+function createDivisionRounds(clubs2, random2) {
+  if (clubs2.length !== 10 || new Set(clubs2).size !== 10 || clubs2.some((id2) => id2 == null))
+    throw new Error("\u6BCF\u4E2A\u7EA7\u522B\u9700\u8981\u5341\u652F\u4E0D\u540C\u7684\u7403\u961F");
+  let seats = [...clubs2];
+  return shuffle(seats, random2), leagueSchedule(seats);
+}
+function createSeededCupDraw({ div0, div1Top4, div1Bot6, div2 }, random2) {
+  if ([...div2, ...div1Bot6].length !== 16 || div1Top4.length !== 4 || div0.length !== 10)
+    throw new Error("30\u961F\u5206\u7EA7\u4FDD\u9001\u676F\u8D5B\u7B7E\u4F4D\u6570\u91CF\u65E0\u6548");
+  let d2 = [...div2], d1b = [...div1Bot6];
+  shuffle(d2, random2), shuffle(d1b, random2);
+  let q1Pairs = [];
+  for (let i = 0; i < 6; i++) q1Pairs.push([d2.pop(), d1b.pop()]);
+  for (; d2.length >= 2; ) q1Pairs.push([d2.pop(), d2.pop()]);
+  shuffle(q1Pairs, random2);
+  let q2Byes = [...div1Top4];
+  shuffle(q2Byes, random2);
+  let r16Byes = [...div0];
+  return shuffle(r16Byes, random2), { q1Pairs, q2Byes, r16Byes };
+}
+function pairCupNextRound(winners, incomingByes, random2, { lowerHome = !1 } = {}) {
+  let w = [...winners], b = [...incomingByes];
+  shuffle(w, random2), shuffle(b, random2);
+  let pairs = [];
+  for (; w.length && b.length; ) {
+    let qual = w.pop(), seed = b.pop();
+    pairs.push(lowerHome ? [qual, seed] : random2() < 0.5 ? [qual, seed] : [seed, qual]);
+  }
+  let rem = [...w, ...b];
+  for (; rem.length >= 2; ) pairs.push([rem.pop(), rem.pop()]);
+  return shuffle(pairs, random2), pairs;
 }
 
 // src/game/competition/season.js
-var CLUBS = ["\u6D77\u6E2F\u57CE", "\u6C5F\u5357\u8054", "\u5C71\u57CE\u7ADE\u6280", "\u5317\u5DDD", "\u6EE8\u6D77\u84DD\u661F", "\u677E\u6797", "\u6CB3\u897F\u8054", "\u5357\u5CAD", "\u4E1C\u6E56\u57CE", "\u897F\u6E7E"], CUP = ["\u676F\u8D5B\u8D44\u683C\u8D5B", "\u676F\u8D5B\u516B\u5F3A", "\u676F\u8D5B\u534A\u51B3\u8D5B", "\u676F\u8D5B\u51B3\u8D5B"];
+var CLUBS = ALL_CLUBS;
 var defaultPlan = (world, club2) => {
   let t = world.clubs[club2], people = world.people;
   if (world.mode && world.mode !== "classic") {
@@ -7221,95 +8350,8 @@ var defaultPlan = (world, club2) => {
   }
   let gks = t.shirts.filter((uid) => isKeeper(people[uid])), out = t.shirts.filter((uid) => !isKeeper(people[uid]));
   return { formation: 0, starters: [gks[0], ...out.slice(0, 10)], order: "attack", lane: "balanced" };
-}, cupDates = /* @__PURE__ */ new Map([[2, 0], [6, 1], [12, 2], [18, 3]]);
-function createSeason(club2, random2 = Math.random, previous = null, options = {}) {
-  if (!Number.isInteger(club2) || !CLUBS[club2] || previous && currentWeek(previous)) throw Error("\u6559\u7EC3\u4E0E\u7403\u961F\u7ED1\u5B9A");
-  if (previous && (blocked(previous) || waiting(ensureCareer(previous)))) throw Error("\u8BF7\u5148\u5904\u7406\u6536\u4EF6\u7BB1");
-  let draw = createSeasonSchedule(CLUBS.map((_, i) => i), random2), weeks = [], make = (kind, round, pairs) => ({ kind, round, games: pairs.map(([home3, away], i) => ({ id: kind + "-" + round + "-" + i, home: home3, away, result: null })) });
-  draw.leagueRounds.forEach((pairs, i) => {
-    weeks.push(make("league", i + 1, pairs)), cupDates.has(i + 1) && weeks.push(make("cup", cupDates.get(i + 1), i === 1 ? draw.cupOpening : []));
-  });
-  let world = previous ? structuredClone(previous.world) : buildWorld(CLUBS, club2, options), manager = initCoach(previous?.manager), switched = !!(previous && club2 !== previous.club);
-  if (switched) {
-    let oldClub = previous.club, managerId = world.managerId, oldTeam = world.clubs[oldClub], newTeam = world.clubs[club2], displacedId = newTeam.boss, displaced = world.people[displacedId], tmpS = { world, season: previous.season + 1, club: club2, day: -7 };
-    displaced && !displaced.human && retireDisplacedCoach(tmpS, displacedId, club2), newTeam.boss = managerId, newTeam.cohesion = 46, delete newTeam.lastFormation, delete newTeam.lastStarters, oldTeam.cohesion = 46, delete oldTeam.lastFormation, delete oldTeam.lastStarters, world.contracts[managerId] = { club: club2, wageK: 0, job: "coach" };
-    let repCoach = pickNewHeadCoach(tmpS, oldClub, "switch" + previous.season), fromYear = manager.stints.length ? manager.stints.at(-1).to + 1 : 1;
-    manager.stints.push({ club: oldClub, from: fromYear, to: previous.season, reason: "\u63A5\u53D7\u6267\u6559\u9080\u7EA6\u6362\u961F" }), manager.clubStreak = 0, (world.people[managerId].life ??= []).push([previous.season, 125, "\u63A5\u53D7\u9080\u7EA6\u8F6C\u6295" + newTeam.name, null]), world.changes = (world.changes || []).concat([
-      { season: previous.season, c: oldClub, prior: managerId, name: world.people[managerId].name, detail: oldTeam.name + " \u7531" + repCoach.name + "\u63A5\u4EFB\u4E3B\u5E05" },
-      { season: previous.season, c: club2, prior: displacedId, name: displaced?.name || "", detail: newTeam.name + " \u7B7E\u7EA6" + world.people[managerId].name }
-    ]).slice(-30);
-  }
-  let s2 = {
-    schema: 6,
-    session: previous?.session,
-    revision: previous?.revision || 0,
-    world,
-    stats: {},
-    strength: CLUBS.map((_, i) => strength({ world }, i)),
-    manager,
-    season: (previous?.season || 0) + 1,
-    club: club2,
-    weeks,
-    plan: previous && !switched ? structuredClone(previous.plan) : defaultPlan(world, club2),
-    matchday: null,
-    cover: [],
-    focusTraining: {},
-    buzz: [],
-    buzzSeq: 0,
-    ceremonies: [],
-    offseason: null,
-    shortlist: (previous?.shortlist || []).slice(0, 12),
-    lastGrowth: null,
-    growthAlerts: [],
-    offers: [],
-    preContracts: [],
-    discipline: previous ? Object.fromEntries(Object.entries(previous.discipline).filter(([, v]) => v.ban > 0).map(([k, v]) => [k, { ban: v.ban, yellow: 0 }])) : {},
-    history: previous ? [...previous.history, archive(previous, table(previous), cupWinner(previous))] : []
-  };
-  previous?.life && (s2.life = structuredClone(previous.life)), openYear(s2), refreshGoals(s2), beginCareer(s2, previous), pruneShortlist(s2);
-  for (let t of world.clubs)
-    Number.isInteger(t.lastFormation) || (t.lastFormation = t.id === s2.club ? s2.plan.formation : world.people[t.boss]?.profile?.preferredFormation ?? t.persona?.formation ?? 0), (!Array.isArray(t.lastStarters) || t.lastStarters.length < 8) && (t.lastStarters = t.id === s2.club ? [...s2.plan.starters] : selectXIForFormation(world, t.id, t.lastFormation));
-  return s2.strength = CLUBS.map((_, i) => strength(s2, i)), s2.draft.active || promptSeasonSponsor(s2), s2;
-}
-var label = (w) => w.kind === "cup" ? CUP[w.round] : "\u8054\u8D5B\u7B2C " + w.round + " \u8F6E", currentWeek = (s2) => s2.weeks.find((w) => !w.games.length || w.games.some((f) => f.away !== null && !f.result)), winner = (f) => f.away === null ? f.home : f.result.home === f.result.away ? f.result.penaltyWinner : f.result.home > f.result.away ? f.home : f.away, cupWinner = (s2) => {
-  let f = s2.weeks.at(-1).games[0];
-  return f?.result ? winner(f) : null;
 };
-function standingsRow(club2) {
-  return { club: club2, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
-}
-function tally(row2, scored, conceded) {
-  row2.played++, row2.gf += scored, row2.ga += conceded, scored > conceded ? (row2.w++, row2.pts += 3) : scored === conceded ? (row2.d++, row2.pts++) : row2.l++;
-}
-function compareRecord(a, b) {
-  return b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf;
-}
-function table(s2) {
-  let played = s2.weeks.filter((w) => w.kind === "league").flatMap((w) => w.games.filter((f) => f.result)), rows = CLUBS.map((_, club2) => standingsRow(club2));
-  for (let { home: home3, away, result } of played)
-    tally(rows[home3], result.home, result.away), tally(rows[away], result.away, result.home);
-  rows.sort(compareRecord);
-  let ranked = [];
-  for (let start = 0; start < rows.length; ) {
-    let end = start + 1;
-    for (; end < rows.length && compareRecord(rows[start], rows[end]) === 0; ) end++;
-    let group5 = rows.slice(start, end);
-    if (group5.length > 1) {
-      let peers = new Map(group5.map((r) => [r.club, standingsRow(r.club)]));
-      for (let { home: home3, away, result } of played)
-        !peers.has(home3) || !peers.has(away) || (tally(peers.get(home3), result.home, result.away), tally(peers.get(away), result.away, result.home));
-      group5.sort((a, b) => compareRecord(peers.get(a.club), peers.get(b.club)) || b.w - a.w || a.club - b.club);
-    }
-    ranked.push(...group5), start = end;
-  }
-  return ranked;
-}
-function recordResult(s2, id2, result) {
-  let w = currentWeek(s2), f = w?.games.find((g) => g.id === id2);
-  if (blocked(s2) || waiting(s2) || s2.draft?.active || !f || f.away === null || f.result) return !1;
-  if (![result.home, result.away].every((n) => Number.isInteger(n) && n >= 0)) throw Error("\u6BD4\u5206\u65E0\u6548");
-  if (w.kind === "cup" && result.home === result.away && ![f.home, f.away].includes(result.penaltyWinner)) throw Error("\u676F\u8D5B\u9700\u8981\u51B3\u51FA\u80DC\u8D1F");
-  ensureCareer(s2), checkEligible(s2, w, f);
+function commitMatchStatsAndCards(s2, w, f, result) {
   for (let club2 of [f.home, f.away]) {
     let clubIds = /* @__PURE__ */ new Set([...s2.world.clubs[club2].shirts, ...(s2.cover || []).filter((x) => x.c === club2).map((x) => x.uid)]);
     for (let uid of clubIds) {
@@ -7343,12 +8385,198 @@ function recordResult(s2, id2, result) {
       let uid = personId(s2, c, k), shirt = Number.isInteger(v[2]) ? v[2] : shirtOf2(s2, c, uid) || null;
       return [uid, v[0] || 0, v[1] || 0, shirt];
     }).filter((row2) => row2[0]), experience(s2, c, f.lineups[c].map((row2) => row2[0])), teamCare(s2, c, f.lineups[c].map((row2) => row2[0]));
-  if (settleMatchProgression(s2, w, f, matchDay(w)), updateClubMatchRecords(s2, w, f), w.kind === "cup" && w.round < 3 && w.games.every((g) => g.away === null || g.result)) {
-    let next2 = s2.weeks.find((n) => n.kind === "cup" && n.round === w.round + 1), entrants = w.games.map(winner);
+  settleMatchProgression(s2, w, f, matchDay(w)), updateClubMatchRecords(s2, w, f);
+}
+function fastSimFixture(s2, w, f) {
+  return fastSimulateMatch(s2, w, f, {
+    selectXIForFormation,
+    isKeeper,
+    shirtOf: shirtOf2,
+    banById,
+    availableEnergyById,
+    rating,
+    seeded,
+    hash
+  });
+}
+function simOtherDivsForWeek(s2, w) {
+  if (!(w.kind !== "league" || !w.otherDivs))
+    for (let list3 of Object.values(w.otherDivs))
+      for (let f of list3) {
+        if (f.result) continue;
+        let res = fastSimFixture(s2, w, f);
+        commitMatchStatsAndCards(s2, w, f, res), settleClubMatchEconomy(s2, w, f);
+      }
+}
+function advanceCupBracket(s2, w) {
+  let finalR = cupFinalRound(s2);
+  if (w.kind !== "cup" || w.round >= finalR || !w.games.every((g) => g.away === null || g.result)) return;
+  let next2 = s2.weeks.find((n) => n.kind === "cup" && n.round === w.round + 1);
+  if (!next2) return;
+  let winners = w.games.map(winner);
+  if (isSeededCup(s2)) {
+    let incoming = w.round === 0 ? s2.cupSeeds?.q2Byes || [] : w.round === 1 ? s2.cupSeeds?.r16Byes || [] : [], rng2 = seeded(hash(s2.world.seed + "/cup-draw/" + s2.season + "/" + next2.round)), pairs = pairCupNextRound(winners, incoming, rng2, { lowerHome: w.round <= 1 });
+    next2.games = pairs.map(([home3, away], i) => ({ id: "cup-" + next2.round + "-" + i, home: home3, away, result: null }));
+  } else {
     next2.games = [];
-    for (let i = 0; i < entrants.length; i += 2) next2.games.push({ id: "cup-" + next2.round + "-" + i / 2, home: entrants[i], away: entrants[i + 1], result: null });
+    for (let i = 0; i < winners.length; i += 2) next2.games.push({ id: "cup-" + next2.round + "-" + i / 2, home: winners[i], away: winners[i + 1], result: null });
   }
-  return noteMatch(s2, w, f), w.kind === "league" && w.round === 18 && w.games.every((g) => g.result) && closeLeague(s2), w.kind === "cup" && w.round === 3 && closeCup(s2), finishFixture(s2, w, f), afterGame(s2, w, f, table, currentWeek(s2)), currentWeek(s2) !== w && (restoreCover(s2, w), closeRound(s2, w), chapters(s2, w, table(s2))), currentWeek(s2) || (endLifeYear(s2), settleSeasonHonours(s2, table(s2), cupWinner(s2)), seasonEnd(s2, table(s2), cupWinner(s2))), !0;
+}
+function autoResolveByeCupWeeks(s2) {
+  if (!isSeededCup(s2)) return !1;
+  let ran = !1;
+  for (; ; ) {
+    let w = currentWeek(s2);
+    if (!w || w.kind !== "cup" || w.round > 1 || !w.games.length || w.games.some((g) => g.home === s2.club || g.away === s2.club)) break;
+    let prevDay = s2.day;
+    s2.day = Math.max(prevDay ?? -7, matchDay(w));
+    for (let f of w.games) {
+      if (f.result) continue;
+      let res = fastSimFixture(s2, w, f);
+      commitMatchStatsAndCards(s2, w, f, res), settleClubMatchEconomy(s2, w, f);
+    }
+    advanceCupBracket(s2, w), closeRound(s2, w);
+    let upsets = w.games.filter((g) => {
+      let win = winner(g), lose = win === g.home ? g.away : g.home;
+      return divOfClub(s2, win) > divOfClub(s2, lose);
+    }), rName = cupLabelFor(s2, w.round), entryHint = w.round === 0 && s2.cupSeeds?.q2Byes?.includes(s2.club) ? "\u672C\u961F\u5C06\u4E8E\u8D44\u683C\u8D5B\u4E8C\u767B\u573A" : "\u672C\u961F\u672C\u8F6E\u8F6E\u7A7A\uFF0C\u9759\u5019\u5341\u516D\u5F3A\u6B63\u5F0F\u4EAE\u76F8", upsetNote = upsets.length ? `\u7206\u51FA ${upsets.length} \u573A\u4E0B\u514B\u4E0A\u51B7\u95E8\uFF08${upsets.slice(0, 2).map((g) => s2.world.clubs[winner(g)].name + "\u6DD8\u6C70" + s2.world.clubs[winner(g) === g.home ? g.away : g.home].name).join("\u3001")}\uFF09\uFF01` : "\u5404\u8DEF\u9AD8\u9636\u7403\u961F\u7A33\u5065\u8FC7\u5173\u3002";
+    pushBuzz(s2, { kind: "media", author: "\u8DB3\u534F\u676F\u5FEB\u8BAF", tag: rName, text: `\u3010${rName}\u6218\u7F62\u3011${upsetNote}${entryHint}\u3002` }), ran = !0;
+  }
+  return ran;
+}
+function createSeason(club2, random2 = Math.random, previous = null, options = {}) {
+  if (!Number.isInteger(club2) || !CLUBS[club2] || previous && currentWeek(previous)) throw Error("\u6559\u7EC3\u4E0E\u7403\u961F\u7ED1\u5B9A");
+  if (previous && (blocked(previous) || waiting(ensureCareer(previous)))) throw Error("\u8BF7\u5148\u5904\u7406\u6536\u4EF6\u7BB1");
+  let world = previous ? structuredClone(previous.world) : buildWorld(CLUBS, club2, options), promotedThisSeason = [], relegatedThisSeason = [];
+  if (previous?.seasonMovements) {
+    let mv = previous.seasonMovements;
+    for (let c of mv.promotedTo0 || [])
+      world.clubs[c] && (world.clubs[c].div = 0);
+    for (let c of mv.relegatedTo1 || [])
+      world.clubs[c] && (world.clubs[c].div = 1);
+    for (let c of mv.promotedTo1 || [])
+      world.clubs[c] && (world.clubs[c].div = 1);
+    for (let c of mv.relegatedTo2 || [])
+      world.clubs[c] && (world.clubs[c].div = 2);
+    promotedThisSeason = [...mv.promotedTo0 || [], ...mv.promotedTo1 || []], relegatedThisSeason = [...mv.relegatedTo1 || [], ...mv.relegatedTo2 || []];
+  }
+  let manager = initCoach(previous?.manager), switched = !!(previous && club2 !== previous.club);
+  if (switched) {
+    let oldClub = previous.club, managerId = world.managerId, oldTeam = world.clubs[oldClub], newTeam = world.clubs[club2], displacedId = newTeam.boss, displaced = world.people[displacedId], tmpS = { world, season: previous.season + 1, club: club2, day: -7 };
+    displaced && !displaced.human && retireDisplacedCoach(tmpS, displacedId, club2), newTeam.boss = managerId, newTeam.cohesion = 46, delete newTeam.lastFormation, delete newTeam.lastStarters, oldTeam.cohesion = 46, delete oldTeam.lastFormation, delete oldTeam.lastStarters, world.contracts[managerId] = { club: club2, wageK: 0, job: "coach" };
+    let repCoach = pickNewHeadCoach(tmpS, oldClub, "switch" + previous.season), fromYear = manager.stints.length ? manager.stints.at(-1).to + 1 : 1;
+    manager.stints.push({ club: oldClub, from: fromYear, to: previous.season, reason: "\u63A5\u53D7\u6267\u6559\u9080\u7EA6\u6362\u961F" }), manager.clubStreak = 0, (world.people[managerId].life ??= []).push([previous.season, 125, "\u63A5\u53D7\u9080\u7EA6\u8F6C\u6295" + newTeam.name, null]), world.changes = (world.changes || []).concat([
+      { season: previous.season, c: oldClub, prior: managerId, name: world.people[managerId].name, detail: oldTeam.name + " \u7531" + repCoach.name + "\u63A5\u4EFB\u4E3B\u5E05" },
+      { season: previous.season, c: club2, prior: displacedId, name: displaced?.name || "", detail: newTeam.name + " \u7B7E\u7EA6" + world.people[managerId].name }
+    ]).slice(-30);
+  }
+  let myDiv = divOfClub(world, club2), divClubs = [0, 1, 2].map((d) => clubsInDiv(world, d)), divRounds = divClubs.map((cids) => createDivisionRounds(cids, random2)), initStrengths = world.clubs.map((_, i) => strength({ world }, i)), prevDiv1Table = previous?.world?.clubs?.length > 10 ? table(previous, 1) : null, prevDiv1Rank = new Map((prevDiv1Table || []).map((r, i) => [r.club, i + 1])), div1Ranked = divClubs[1].slice().sort((a, b) => {
+    let relA = relegatedThisSeason.includes(a) ? 0 : promotedThisSeason.includes(a) ? 2 : 1, relB = relegatedThisSeason.includes(b) ? 0 : promotedThisSeason.includes(b) ? 2 : 1;
+    return relA !== relB ? relA - relB : relA === 1 && prevDiv1Rank.size ? (prevDiv1Rank.get(a) ?? 5) - (prevDiv1Rank.get(b) ?? 5) || a - b : initStrengths[b] - initStrengths[a] || a - b;
+  }), div1Top4 = div1Ranked.slice(0, 4), div1Bot6 = div1Ranked.slice(4), cupDraw = createSeededCupDraw({ div0: divClubs[0], div1Top4, div1Bot6, div2: divClubs[2] }, random2), weeks = [], make = (kind, round, pairs, extra = {}) => ({ kind, round, ...extra, games: pairs.map(([home3, away], i) => ({ id: kind + "-" + round + "-" + i, home: home3, away, result: null })) });
+  for (let i = 0; i < 18; i++) {
+    let r = i + 1, otherDivs = {};
+    for (let d of [0, 1, 2])
+      d !== myDiv && (otherDivs[d] = divRounds[d][i].map(([home3, away], j) => ({ id: "d" + d + "-league-" + r + "-" + j, home: home3, away, result: null })));
+    weeks.push(make("league", r, divRounds[myDiv][i], { div: myDiv, otherDivs }));
+    let cr = CUP_SEEDED_AFTER_ROUND.indexOf(r);
+    cr >= 0 && weeks.push(make("cup", cr, cr === 0 ? cupDraw.q1Pairs : [], { afterRound: r }));
+  }
+  let nextHistory = previous ? [...previous.history.map((h, idx, arr) => idx < arr.length - 24 ? { ...h, matches: [], news: [], decisions: [], tables: void 0 } : h), archive(previous, table(previous), cupWinner(previous), allTables(previous))] : [], s2 = {
+    schema: 6,
+    session: previous?.session,
+    revision: previous?.revision || 0,
+    world,
+    stats: {},
+    strength: initStrengths,
+    manager,
+    season: (previous?.season || 0) + 1,
+    club: club2,
+    weeks,
+    cupFormat: "seeded6",
+    cupSeeds: { q2Byes: cupDraw.q2Byes, r16Byes: cupDraw.r16Byes },
+    promotedThisSeason,
+    relegatedThisSeason,
+    seasonMovements: null,
+    plan: previous && !switched ? structuredClone(previous.plan) : defaultPlan(world, club2),
+    matchday: null,
+    cover: [],
+    focusTraining: {},
+    buzz: [],
+    buzzSeq: 0,
+    ceremonies: [],
+    offseason: null,
+    shortlist: (previous?.shortlist || []).slice(0, 12),
+    lastGrowth: null,
+    growthAlerts: [],
+    offers: [],
+    preContracts: [],
+    discipline: previous ? Object.fromEntries(Object.entries(previous.discipline).filter(([, v]) => v.ban > 0).map(([k, v]) => [k, { ban: v.ban, yellow: 0 }])) : {},
+    history: nextHistory
+  };
+  previous?.life && (s2.life = structuredClone(previous.life)), openYear(s2), refreshGoals(s2), beginCareer(s2, previous), pruneShortlist(s2);
+  for (let t of world.clubs)
+    Number.isInteger(t.lastFormation) || (t.lastFormation = t.id === s2.club ? s2.plan.formation : world.people[t.boss]?.profile?.preferredFormation ?? t.persona?.formation ?? 0), (!Array.isArray(t.lastStarters) || t.lastStarters.length < 8) && (t.lastStarters = t.id === s2.club ? [...s2.plan.starters] : selectXIForFormation(world, t.id, t.lastFormation));
+  return s2.strength = world.clubs.map((_, i) => strength(s2, i)), s2.draft.active || promptSeasonSponsor(s2), s2;
+}
+var label = (w, s2 = null) => w.kind === "cup" ? s2 ? cupLabelFor(s2, w.round) : (w.afterRound != null ? CUP_SEEDED_LABELS[w.round] : CUP_LEGACY_LABELS[w.round]) || CUP_SEEDED_LABELS[w.round] : "\u8054\u8D5B\u7B2C " + w.round + " \u8F6E", currentWeek = (s2) => s2.weeks.find((w) => !w.games.length || w.games.some((f) => f.away !== null && !f.result)), winner = (f) => f.away === null ? f.home : f.result.home === f.result.away ? f.result.penaltyWinner : f.result.home > f.result.away ? f.home : f.away, cupWinner = (s2) => {
+  let f = s2.weeks.at(-1)?.games?.[0];
+  return f?.result ? winner(f) : null;
+};
+function standingsRow(club2) {
+  return { club: club2, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+}
+function tally(row2, scored, conceded) {
+  row2.played++, row2.gf += scored, row2.ga += conceded, scored > conceded ? (row2.w++, row2.pts += 3) : scored === conceded ? (row2.d++, row2.pts++) : row2.l++;
+}
+function compareRecord(a, b) {
+  return b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf;
+}
+function table(s2, div = null) {
+  let hasWorld = !!s2?.world?.clubs?.length, myDiv = hasWorld ? myDivOf(s2) : 0, targetDiv = div ?? myDiv, isMyDiv = !hasWorld || targetDiv === myDiv || s2.world.clubs.length <= 10, leagueWeeks = (s2.weeks || []).filter((w) => w.kind === "league"), played = isMyDiv ? leagueWeeks.flatMap((w) => w.games.filter((f) => f.result)) : leagueWeeks.flatMap((w) => (w.otherDivs?.[targetDiv] || []).filter((f) => f.result)), cids;
+  if (hasWorld)
+    cids = s2.world.clubs.length > 10 ? clubsInDiv(s2, targetDiv) : s2.world.clubs.map((t) => t.id);
+  else {
+    let set = new Set(leagueWeeks.flatMap((w) => w.games.flatMap((g) => [g.home, g.away])).filter(Number.isInteger));
+    cids = set.size === 10 ? [...set].sort((a, b) => a - b) : Array.from({ length: 10 }, (_, i) => i);
+  }
+  let rowMap = new Map(cids.map((c) => [c, standingsRow(c)]));
+  for (let { home: home3, away, result } of played) {
+    let rh = rowMap.get(home3), ra = rowMap.get(away);
+    rh && ra && (tally(rh, result.home, result.away), tally(ra, result.away, result.home));
+  }
+  let rows = [...rowMap.values()];
+  rows.sort(compareRecord);
+  let ranked = [];
+  for (let start = 0; start < rows.length; ) {
+    let end = start + 1;
+    for (; end < rows.length && compareRecord(rows[start], rows[end]) === 0; ) end++;
+    let group5 = rows.slice(start, end);
+    if (group5.length > 1) {
+      let peers = new Map(group5.map((r) => [r.club, standingsRow(r.club)]));
+      for (let { home: home3, away, result } of played)
+        !peers.has(home3) || !peers.has(away) || (tally(peers.get(home3), result.home, result.away), tally(peers.get(away), result.away, result.home));
+      group5.sort((a, b) => compareRecord(peers.get(a.club), peers.get(b.club)) || b.w - a.w || a.club - b.club);
+    }
+    ranked.push(...group5), start = end;
+  }
+  return ranked;
+}
+function allTables(s2) {
+  return !s2?.world?.clubs || s2.world.clubs.length <= 10 ? [table(s2, 0)] : [table(s2, 0), table(s2, 1), table(s2, 2)];
+}
+function recordResult(s2, id2, result) {
+  let w = currentWeek(s2), f = w?.games.find((g) => g.id === id2);
+  if (blocked(s2) || waiting(s2) || s2.draft?.active || !f || f.away === null || f.result) return !1;
+  if (![result.home, result.away].every((n) => Number.isInteger(n) && n >= 0)) throw Error("\u6BD4\u5206\u65E0\u6548");
+  if (w.kind === "cup" && result.home === result.away && ![f.home, f.away].includes(result.penaltyWinner)) throw Error("\u676F\u8D5B\u9700\u8981\u51B3\u51FA\u80DC\u8D1F");
+  ensureCareer(s2), checkEligible(s2, w, f), commitMatchStatsAndCards(s2, w, f, result);
+  let weekDone = w.games.every((g) => g.away === null || g.result);
+  if (w.kind === "league" && weekDone && simOtherDivsForWeek(s2, w), advanceCupBracket(s2, w), noteMatch(s2, w, f), w.kind === "league" && w.round === 18 && weekDone && closeLeague(s2), w.kind === "cup" && w.round === cupFinalRound(s2) && weekDone && closeCup(s2), finishFixture(s2, w, f), afterGame(s2, w, f, table, currentWeek(s2)), currentWeek(s2) !== w && (restoreCover(s2, w), closeRound(s2, w), autoResolveByeCupWeeks(s2), chapters(s2, w, table(s2))), !currentWeek(s2)) {
+    let tables = allTables(s2), myRows = table(s2), champ = cupWinner(s2);
+    endLifeYear(s2), settleSeasonHonours(s2, myRows, champ, tables), seasonEnd(s2, myRows, champ, tables);
+  }
+  return !0;
 }
 function noteMatch(s2, w, f) {
   if (!f.result || ![f.home, f.away].includes(s2.club)) return;
@@ -7356,15 +8584,15 @@ function noteMatch(s2, w, f) {
   a > b && deficit >= 3 && remember(
     s2,
     "turnaround",
-    label(w) + "\uFF0C\u4E00\u5EA6\u843D\u540E " + deficit + " \u7403\uFF0C\u6700\u7EC8 " + a + "\u2013" + b + " \u51FB\u8D25" + CLUBS[opponent],
+    label(w, s2) + "\uFF0C\u4E00\u5EA6\u843D\u540E " + deficit + " \u7403\uFF0C\u6700\u7EC8 " + a + "\u2013" + b + " \u51FB\u8D25" + CLUBS[opponent],
     f.id
   );
 }
 function closeLeague(s2) {
   let rows = table(s2);
   if (rows.some((r) => r.played !== 18)) return;
-  let i = rows.findIndex((r) => r.club === s2.club), me = rows[i], rank = powerRank(s2, s2.club), mid = table({ weeks: s2.weeks.filter((w) => w.kind === "league" && w.round <= 9) }).findIndex((r) => r.club === s2.club) + 1;
-  mid >= 9 && i < 5 && remember(s2, "recovery", "\u534A\u7A0B\u7B2C " + mid + " \u540D\uFF0C\u6700\u7EC8\u5347\u81F3\u7B2C " + (i + 1) + " \u540D"), i === 0 && (remember(s2, "champ", me.pts + " \u5206\uFF0C" + me.w + " \u80DC " + me.d + " \u5E73 " + me.l + " \u8D1F"), rank >= 8 && remember(s2, "dark", "\u5F00\u5B63\u9635\u5BB9\u5B9E\u529B\u7B2C " + rank + " \u540D\uFF0C\u8D5B\u5B63\u672B\u767B\u9876"), me.l || remember(s2, "unbeaten", "18 \u8F6E\u8054\u8D5B\u4FDD\u6301\u4E0D\u8D25")), s2.best = coachOfYear(s2, rows), s2.bestName = s2.world.people[s2.world.clubs[s2.best].boss].name, s2.best === s2.club && remember(s2, "best", "\u5F00\u5B63\u5B9E\u529B\u7B2C " + rank + " \u540D\uFF0C\u8054\u8D5B\u7B2C " + (i + 1) + " \u540D");
+  let i = rows.findIndex((r) => r.club === s2.club), me = rows[i], rank = powerRank(s2, s2.club), mid = table({ world: s2.world, club: s2.club, weeks: s2.weeks.filter((w) => w.kind === "league" && w.round <= 9) }).findIndex((r) => r.club === s2.club) + 1;
+  mid >= 9 && i < 5 && remember(s2, "recovery", "\u534A\u7A0B\u7B2C " + mid + " \u540D\uFF0C\u6700\u7EC8\u5347\u81F3\u7B2C " + (i + 1) + " \u540D"), i === 0 && (remember(s2, "champ", divLabel(myDivOf(s2)) + " " + me.pts + " \u5206\uFF0C" + me.w + " \u80DC " + me.d + " \u5E73 " + me.l + " \u8D1F"), rank >= 8 && remember(s2, "dark", "\u5F00\u5B63\u9635\u5BB9\u5B9E\u529B\u7B2C " + rank + " \u540D\uFF0C\u8D5B\u5B63\u672B\u767B\u9876"), me.l || remember(s2, "unbeaten", "18 \u8F6E\u8054\u8D5B\u4FDD\u6301\u4E0D\u8D25")), s2.best = coachOfYear(s2, rows), s2.bestName = s2.world.people[s2.world.clubs[s2.best].boss].name, s2.best === s2.club && remember(s2, "best", "\u5F00\u5B63\u5B9E\u529B\u7B2C " + rank + " \u540D\uFF0C" + divLabel(myDivOf(s2)) + "\u7B2C " + (i + 1) + " \u540D");
 }
 function closeCup(s2) {
   if (cupWinner(s2) !== s2.club) return;
@@ -7373,32 +8601,78 @@ function closeCup(s2) {
 }
 var MIGRATED_SAVE = /* @__PURE__ */ Symbol("migratedSave");
 function migrateCareerSave(s2) {
-  if (!s2?.career63 || !s2?.world || !Array.isArray(s2.world.clubs) || s2.world.clubs.length !== 10) return !1;
+  if (!s2?.career63 || !s2?.world || !Array.isArray(s2.world.clubs) || ![10, 30].includes(s2.world.clubs.length)) return !1;
   let w = s2.world, touched = !1;
-  (!w.figuresSeeded || !Array.isArray(w.pundits) || !Array.isArray(w.staffPool) || !Array.isArray(w.coachPool)) && (touched = !0), s2.shortlist == null && (s2.shortlist = [], touched = !0), s2.growthAlerts == null && (s2.growthAlerts = [], touched = !0), s2.focusTraining == null && (s2.focusTraining = {}, touched = !0), s2.buzz == null && (s2.buzz = [], touched = !0), s2.buzzSeq == null && (s2.buzzSeq = 0, touched = !0), s2.ceremonies == null && (s2.ceremonies = [], touched = !0), s2.lastGrowth === void 0 && (s2.lastGrowth = null, touched = !0), Array.isArray(s2.offers) || (s2.offers = [], touched = !0), Array.isArray(s2.preContracts) || (s2.preContracts = [], touched = !0);
-  let midAllocs = w.clubs.some((t) => !Number.isInteger(t.midPool) || t.midPool < 4800 || t.midPool > 21600) || w.clubs.reduce((a, t) => a + (t.midPool || 0), 0) !== LEAGUE_MID_POOL ? allocateMidPool(computeMidPoolWeights(s2)) : null;
-  for (let t of w.clubs) {
-    if (t.cohesion == null && (t.cohesion = COHESION_INIT, touched = !0), t.fanHeat == null && (t.fanHeat = 60, touched = !0), t.boardFactor == null && (t.boardFactor = 100, touched = !0), (!Number.isInteger(t.basePool) || t.basePool <= 0) && (t.basePool = clubBasePoolFixed(t), touched = !0), midAllocs && (t.midPool = midAllocs[t.id], touched = !0), Number.isInteger(t.basePaid) || (t.basePaid = Math.round(t.basePool * 0.4), touched = !0), Number.isInteger(t.midPaid) || (t.midPaid = Math.round(t.midPool * 0.4), touched = !0), Number.isInteger(t.salesCash) || (t.salesCash = 0, touched = !0), !Number.isInteger(t.opCash)) {
-      let legacyCash = Number.isInteger(t.cash) && t.cash >= 0 ? Math.min(t.cash, t.basePool + t.midPool) : Math.round((t.basePool + t.midPool) * 0.4);
-      t.opCash = Math.max(0, legacyCash - t.salesCash), t.cash = t.opCash + t.salesCash, t.balance = t.cash, touched = !0;
+  if ((!w.figuresSeeded || !Array.isArray(w.pundits) || !Array.isArray(w.staffPool) || !Array.isArray(w.coachPool)) && (touched = !0), s2.shortlist == null && (s2.shortlist = [], touched = !0), s2.growthAlerts == null && (s2.growthAlerts = [], touched = !0), s2.focusTraining == null && (s2.focusTraining = {}, touched = !0), s2.buzz == null && (s2.buzz = [], touched = !0), s2.buzzSeq == null && (s2.buzzSeq = 0, touched = !0), s2.ceremonies == null && (s2.ceremonies = [], touched = !0), s2.lastGrowth === void 0 && (s2.lastGrowth = null, touched = !0), Array.isArray(s2.offers) || (s2.offers = [], touched = !0), Array.isArray(s2.preContracts) || (s2.preContracts = [], touched = !0), s2.cupFormat || (s2.cupFormat = s2.weeks.filter((wk) => wk.kind === "cup").length === 6 ? "seeded6" : "legacy4", touched = !0), w.clubs.length === 10) {
+    for (let t of w.clubs) t.div = 0;
+    let rng2 = seeded(hash((w.seed || 12345) + "/pyramid-migrate/" + s2.season)), newClubs = [];
+    for (let c = 10; c < 30; c++) {
+      let team2 = buildClubEntry(c, ALL_CLUBS[c], c, { club: s2.club, mode: w.mode || "tiered", rng: rng2, people: w.people, contracts: w.contracts, season: s2.season });
+      w.clubs.push(team2), newClubs.push(team2);
+      for (let i = 0; i < team2.shirts.length; i++) {
+        let uid = team2.shirts[i], p = w.people[uid];
+        if (p) {
+          initPlayer(s2, p, c, i);
+          let a = w.contracts[uid];
+          a && (a.wageK = playerTierWage(playerTargetTier(p)), a.tier = contractTier(a.wageK), a.since = a.since ?? s2.season, a.until = a.until ?? s2.season + 1 + i % 3, a.signedSeason = a.signedSeason ?? a.since);
+        }
+      }
     }
-    if (Number.isInteger(t.boardInjectCap) || (t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor), t.boardInjectUsed = 0, touched = !0), !Array.isArray(t.listed))
-      t.listed = [], touched = !0;
-    else {
-      let clean = t.listed.filter((id2) => t.shirts.includes(id2)).slice(0, 4);
-      clean.length !== t.listed.length && (t.listed = clean, touched = !0);
+    s2.strength = w.clubs.map((_, i) => strength(s2, i));
+    for (let t of newClubs) {
+      setup(s2, t), t.lastFormation = w.people[t.boss]?.profile?.preferredFormation ?? t.persona?.formation ?? 0, t.lastStarters = selectXIForFormation(w, t.id, t.lastFormation);
+      let rnk = powerRank(s2, t.id);
+      t.target = Math.max(2, Math.min(8, rnk + 1)), t.operations = "safe";
     }
-    t.pool == null && (t.pool = t.basePool + t.midPool, touched = !0), t.wageBill == null && (t.wageBill = 0, touched = !0), (!t.records || !Array.isArray(t.legends)) && (touched = !0), Number.isInteger(t.lastFormation) || (t.lastFormation = t.id === s2.club ? s2.plan?.formation ?? 0 : w.people[t.boss]?.profile?.preferredFormation ?? t.persona?.formation ?? 0, touched = !0), (!Array.isArray(t.lastStarters) || t.lastStarters.length < 8) && (t.lastStarters = t.id === s2.club && Array.isArray(s2.plan?.starters) ? [...s2.plan.starters] : selectXIForFormation(w, t.id, t.lastFormation), touched = !0);
-    for (let uid of t.shirts) {
-      let a = w.contracts[uid], p = w.people[uid];
-      a && p && a.tier == null && (a.wageK = playerTierWage(playerTargetTier(p)), a.tier = contractTier(a.wageK), a.signedSeason ??= a.since ?? s2.season, touched = !0);
+    let newShirtSet = new Set(newClubs.flatMap((t) => t.shirts));
+    Array.isArray(w.free) && (w.free = w.free.filter((id2) => !newShirtSet.has(id2))), populateYouth(s2, newClubs);
+    for (let d of [1, 2]) {
+      let dClubs = w.clubs.filter((t) => t.div === d), baseMap = allocateDivisionBasePools(dClubs, d, w.mode || "tiered");
+      for (let t of dClubs) t.basePool = baseMap.get(t.id);
+      let midAllocs = allocateMidPool(computeMidPoolWeights(s2, null, d), d);
+      dClubs.forEach((t, idx) => {
+        t.midPool = midAllocs[idx];
+        let rnk = powerRank(s2, t.id);
+        t.sponsor = rnk <= 3 ? "glory" : rnk <= 6 ? "style" : "steady";
+        let sp = sponsorQuote(t.sponsor, t.fanHeat, t);
+        t.opCash = 0, t.salesCash = 0, t.cash = 0, t.balance = 0, t.basePaid = 0, t.midPaid = 0, creditOpeningPoolAdvance(s2, t.id, sp.advancePct), t.sponsorEarned = sp.advancePct, syncClubEconomyFields(s2, t.id), Array.isArray(s2.startBalance) && s2.startBalance.push(t.cash);
+      });
     }
-    for (let yid of t.youth || []) {
-      let ya = w.contracts[yid];
-      ya && (ya.wageK !== 0 || ya.tier == null) && (ya.wageK = 0, ya.tier = 3, touched = !0);
-    }
-    syncClubEconomyFields(s2, t.id);
+    let d1Rounds = createDivisionRounds(clubsInDiv(w, 1), rng2), d2Rounds = createDivisionRounds(clubsInDiv(w, 2), rng2);
+    for (let wk of s2.weeks)
+      wk.kind === "league" && (wk.div = 0, wk.otherDivs = {
+        1: d1Rounds[wk.round - 1].map(([home3, away], j) => ({ id: "d1-league-" + wk.round + "-" + j, home: home3, away, result: null })),
+        2: d2Rounds[wk.round - 1].map(([home3, away], j) => ({ id: "d2-league-" + wk.round + "-" + j, home: home3, away, result: null }))
+      }, wk.games.every((g) => g.result) && simOtherDivsForWeek(s2, wk));
+    s2.promotedThisSeason ??= [], s2.relegatedThisSeason ??= [], note(s2, "pyramid-v81", "\u4E09\u7EA7 30 \u961F\u91D1\u5B57\u5854\u6B63\u5F0F\u6269\u5BB9", "\u5DF2\u4FDD\u7559\u539F\u8D85\u7EA7\u8054\u8D5B 10 \u961F\u5168\u90E8\u6570\u636E\uFF0C\u540C\u6B65\u751F\u6210\u7532\u7EA7\u8054\u8D5B 10 \u961F\u4E0E\u4E59\u7EA7\u8054\u8D5B 10 \u961F\u3002\u672C\u5B63\u5269\u4F59\u65E7\u8D5B\u5236\u676F\u8D5B\u5C06\u987A\u5229\u6253\u5B8C\uFF0C\u4E0B\u5B63\u8D77\u81EA\u52A8\u542F\u7528 6 \u8F6E\u5206\u7EA7\u4FDD\u9001\u8DB3\u534F\u676F\u4E0E\u7EAF 2 \u5347 2 \u964D\uFF01"), touched = !0;
   }
+  let divs = w.clubs.length > 10 ? [0, 1, 2] : [0];
+  for (let d of divs) {
+    let cfg = divPoolCfg(d), dClubs = w.clubs.filter((t) => divOfClub(w, t.id) === d), minMid = Math.round(cfg.mid * cfg.minShare), maxMid = Math.round(cfg.mid * cfg.maxShare), midAllocs = dClubs.some((t) => !Number.isInteger(t.midPool) || t.midPool < minMid || t.midPool > maxMid) || dClubs.reduce((a, t) => a + (t.midPool || 0), 0) !== cfg.mid ? allocateMidPool(computeMidPoolWeights(s2, null, d), d) : null, baseMap = dClubs.some((t) => !Number.isInteger(t.basePool) || t.basePool <= 0) || dClubs.reduce((a, t) => a + (t.basePool || 0), 0) !== cfg.base ? allocateDivisionBasePools(dClubs, d, w.mode || "tiered") : null;
+    dClubs.forEach((t, idx) => {
+      if (Number.isInteger(t.div) || (t.div = d, touched = !0), t.cohesion == null && (t.cohesion = COHESION_INIT, touched = !0), t.fanHeat == null && (t.fanHeat = cfg.heatTarget, touched = !0), t.boardFactor == null && (t.boardFactor = 100, touched = !0), baseMap && (t.basePool = baseMap.get(t.id), touched = !0), midAllocs && (t.midPool = midAllocs[idx], touched = !0), Number.isInteger(t.basePaid) || (t.basePaid = Math.round(t.basePool * 0.4), touched = !0), Number.isInteger(t.midPaid) || (t.midPaid = Math.round(t.midPool * 0.4), touched = !0), Number.isInteger(t.salesCash) || (t.salesCash = 0, touched = !0), !Number.isInteger(t.opCash)) {
+        let legacyCash = Number.isInteger(t.cash) && t.cash >= 0 ? Math.min(t.cash, t.basePool + t.midPool) : Math.round((t.basePool + t.midPool) * 0.4);
+        t.opCash = Math.max(0, legacyCash - t.salesCash), t.cash = t.opCash + t.salesCash, t.balance = t.cash, touched = !0;
+      }
+      if (Number.isInteger(t.boardInjectCap) || (t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor, d), t.boardInjectUsed = 0, touched = !0), !Array.isArray(t.listed))
+        t.listed = [], touched = !0;
+      else {
+        let clean = t.listed.filter((id2) => t.shirts.includes(id2)).slice(0, 4);
+        clean.length !== t.listed.length && (t.listed = clean, touched = !0);
+      }
+      t.pool == null && (t.pool = t.basePool + t.midPool, touched = !0), t.wageBill == null && (t.wageBill = 0, touched = !0), (!t.records || !Array.isArray(t.legends)) && (touched = !0), Number.isInteger(t.lastFormation) || (t.lastFormation = t.id === s2.club ? s2.plan?.formation ?? 0 : w.people[t.boss]?.profile?.preferredFormation ?? t.persona?.formation ?? 0, touched = !0), (!Array.isArray(t.lastStarters) || t.lastStarters.length < 8) && (t.lastStarters = t.id === s2.club && Array.isArray(s2.plan?.starters) ? [...s2.plan.starters] : selectXIForFormation(w, t.id, t.lastFormation), touched = !0);
+      for (let uid of t.shirts) {
+        let a = w.contracts[uid], p = w.people[uid];
+        a && p && a.tier == null && (a.wageK = playerTierWage(playerTargetTier(p)), a.tier = contractTier(a.wageK), a.signedSeason ??= a.since ?? s2.season, touched = !0);
+      }
+      for (let yid of t.youth || []) {
+        let ya = w.contracts[yid];
+        ya && (ya.wageK !== 0 || ya.tier == null) && (ya.wageK = 0, ya.tier = 3, touched = !0);
+      }
+      syncClubEconomyFields(s2, t.id);
+    });
+  }
+  (!Array.isArray(s2.strength) || s2.strength.length !== w.clubs.length) && (s2.strength = w.clubs.map((_, i) => strength(s2, i)), touched = !0);
   for (let p of Object.values(w.people || {}))
     !p || p.job !== "player" || (p.xp == null && (p.xp = 0, touched = !0), p.lcSeed == null && (p.lcSeed = hash("lc/" + p.id + "/" + (w.seed || 1)) % 1e3, touched = !0));
   return ensureJianghuWorld(s2), s2.life?.v === 2 && ensureJianghu(s2), touched && (s2[MIGRATED_SAVE] = !0), touched;
@@ -7409,7 +8683,7 @@ function ensureCareer(s2) {
 }
 
 // src/game/competition/club-dialog.js
-var esc = (v) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), money = (k) => (Number.isFinite(Number(k)) ? Number(k) / 10 : 0).toLocaleString("zh-CN", { maximumFractionDigits: 1 }) + " \u4E07", mark = (c, small = "") => '<span class="shield ' + small + '" style="--h:' + ([153, 208, 22, 267, 189, 115, 348, 181, 220, 40][c] ?? 150) + '">' + CLUBS[c].slice(0, 1) + "</span>", orders = { attack: "\u9AD8\u4F4D\u538B\u8FEB", possession: "\u63A7\u7403\u6E17\u900F", wing: "\u8FB9\u8DEF\u8FDB\u653B", counter: "\u9632\u5B88\u53CD\u51FB", defend: "\u4F4E\u4F4D\u56FA\u5B88" }, lanes = { balanced: "\u5E73\u8861", left: "\u5DE6\u8DEF", center: "\u4E2D\u8DEF", right: "\u53F3\u8DEF" }, opts = (items, key2) => Object.entries(items).map(([v, t]) => '<option value="' + v + '" ' + (String(key2) === v ? "selected" : "") + ">" + esc(t) + "</option>").join(""), select = (name, items, key2) => '<select aria-label="' + name + '" data-pick="' + name + '">' + opts(items, key2) + "</select>", btn = (action, title, cls = "", attrs = "") => '<button type="button" data-do="' + action + '" class="' + cls + '" ' + attrs + ">" + title + "</button>", card = (title, body, aside = "") => '<section><div class="line"><h3>' + title + "</h3>" + aside + "</div>" + body + "</section>", grid = (head2, rows) => '<div class="table"><table><thead><tr>' + head2.map((h) => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>", row = (values, on) => '<tr class="' + (on ? "mine" : "") + '">' + values.map((v) => "<td>" + v + "</td>").join("") + "</tr>";
+var esc = (v) => String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), money = (k) => (Number.isFinite(Number(k)) ? Number(k) / 10 : 0).toLocaleString("zh-CN", { maximumFractionDigits: 1 }) + " \u4E07", mark = (c, small = "") => '<span class="shield ' + small + '" style="--h:' + (CLUB_HUES[c] ?? 150) + '">' + (CLUBS[c] || "?").slice(0, 1) + "</span>", orders = { attack: "\u9AD8\u4F4D\u538B\u8FEB", possession: "\u63A7\u7403\u6E17\u900F", wing: "\u8FB9\u8DEF\u8FDB\u653B", counter: "\u9632\u5B88\u53CD\u51FB", defend: "\u4F4E\u4F4D\u56FA\u5B88" }, lanes = { balanced: "\u5E73\u8861", left: "\u5DE6\u8DEF", center: "\u4E2D\u8DEF", right: "\u53F3\u8DEF" }, opts = (items, key2) => Object.entries(items).map(([v, t]) => '<option value="' + v + '" ' + (String(key2) === v ? "selected" : "") + ">" + esc(t) + "</option>").join(""), select = (name, items, key2) => '<select aria-label="' + name + '" data-pick="' + name + '">' + opts(items, key2) + "</select>", btn = (action, title, cls = "", attrs = "") => '<button type="button" data-do="' + action + '" class="' + cls + '" ' + attrs + ">" + title + "</button>", card = (title, body, aside = "") => '<section><div class="line"><h3>' + title + "</h3>" + aside + "</div>" + body + "</section>", grid = (head2, rows) => '<div class="table"><table><thead><tr>' + head2.map((h) => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>", row = (values, on) => '<tr class="' + (on ? "mine" : "") + '">' + values.map((v) => "<td>" + v + "</td>").join("") + "</tr>";
 
 // src/game/competition/life-view.js
 var clock = (e) => dateLabel({ season: e.year }, e.day), nameOf = (L, id2, fallback) => esc(fallback || L?.people?.[id2]?.name || id2 || "");
@@ -8110,19 +9384,19 @@ function playerCard(s2, p) {
 function list(s2, ids, state, selectId, mode) {
   let goalGrp = s2.life?.recruitGoal && !s2.life.recruitGoal.fulfilled ? s2.life.recruitGoal.group : -1, slSet = new Set(s2.shortlist || []), preSet = new Set((s2.preContracts || []).map((x) => x.id));
   return '<div class="pick-list">' + ids.map((id2) => {
-    let p = s2.world.people[id2], ct = s2.world.contracts[id2], c = ct?.club, star = (mode === "market" ? slSet.has(id2) : isWatched(s2, id2)) ? "\u2605 " : "", goalTag = goalGrp >= 0 && group2(p) === goalGrp && (mode === "market" || mode === "youth" || mode === "draft") ? " \xB7 \u2605\u8865\u5F3A\u76EE\u6807" : "", caps = youthCapsText(s2, p), tag = (mode === "youth" || mode === "draft" ? originLabel(p) + (caps ? " \xB7 \u5E94\u6025\u51FA\u573A" : "") : CLUBS[c] || "\u81EA\u7531\u7403\u5458") + goalTag, jh = mode === "market" ? jianghuBadges(s2, id2) : "";
+    let p = s2.world.people[id2], ct = s2.world.contracts[id2], c = ct?.club, star = (mode === "market" ? slSet.has(id2) : isWatched(s2, id2)) ? "\u2605 " : "", goalTag = goalGrp >= 0 && group2(p) === goalGrp && (mode === "market" || mode === "youth" || mode === "draft") ? " \xB7 \u2605\u8865\u5F3A\u76EE\u6807" : "", caps = youthCapsText(s2, p), tag = (mode === "youth" || mode === "draft" ? originLabel(p) + (caps ? " \xB7 \u5E94\u6025\u51FA\u573A" : "") : c != null ? CLUBS[c] + "(" + divShort(divOfClub(s2, c)) + ")" : "\u81EA\u7531\u7403\u5458") + goalTag, jh = mode === "market" ? jianghuBadges(s2, id2) : "";
     return mode === "market" && c != null && (club(s2, c)?.listed?.includes(id2) && (jh += '<span class="contract-badge listed">\u6302\u724C8\u6298</span>'), preSet.has(id2) ? jh += '<span class="contract-badge bosman">\u5DF2\u9884\u7B7E</span>' : ct.until <= s2.season && !retiring({ season: s2.season + 1 }, p) && (jh += '<span class="contract-badge bosman">\u5408\u540C\u5E74</span>')), '<button class="pick-row ' + (id2 === selectId ? "chosen" : "") + '" data-do="target/' + id2 + '">' + head(p) + "<span><b>" + star + esc(p.name) + jh + "</b><small>" + esc(p.primaryPos) + " \xB7 " + years(s2, p) + " \u5C81</small></span><span>" + esc(tag) + "</span><strong>" + rating(p) + "</strong></button>";
   }).join("") + "</div>";
 }
 var filters = (state, goalie, draft = !1) => goalie ? "" : select("marketPos", { "-1": "\u5168\u90E8\u4F4D\u7F6E", 1: "\u540E\u536B", 2: "\u4E2D\u573A", 3: "\u524D\u950B", ...draft ? {} : { 0: "\u95E8\u5C06" } }, state.pos);
 function draftView(s2, state) {
-  let d = s2.draft, k = d.queue[0], m = waiting(s2), picks = d.picks.map((a) => row([a.round, CLUBS[a.c], reportLink(s2, a.id), a.n, peopleName(s2, a.out)])).reverse(), record = card("\u672C\u5C4A\u9009\u79C0\u8BB0\u5F55\uFF08" + d.picks.length + " \u4EBA\uFF09", grid(["\u8F6E", "\u7403\u961F", "\u65B0\u63F4", "\u53F7", "\u79BB\u961F"], picks));
+  let d = s2.draft, k = d.queue[0], m = waiting(s2), myDiv = myDivOf(s2), divClubs = clubsInDiv(s2, myDiv), picks = d.picks.map((a) => row([a.round, CLUBS[a.c], reportLink(s2, a.id), a.n, peopleName(s2, a.out)])).reverse(), record = card("\u672C\u5C4A" + divLabel(myDiv) + "\u9009\u79C0\u8BB0\u5F55\uFF08" + d.picks.length + " \u4EBA\uFF09", grid(["\u8F6E", "\u7403\u961F", "\u65B0\u63F4", "\u53F7", "\u79BB\u961F"], picks));
   if (!k) {
-    let allYouth = s2.world.clubs.flatMap((t) => t.youth || []), watchedIds = allYouth.filter((id4) => isWatched(s2, id4)), clubVal = state.youthClub ?? -1, ids2 = allYouth.filter((id4) => {
+    let allYouth = divClubs.flatMap((cid) => s2.world.clubs[cid]?.youth || []), watchedIds = allYouth.filter((id4) => isWatched(s2, id4)), clubVal = state.youthClub ?? -1, ids2 = allYouth.filter((id4) => {
       let p3 = s2.world.people[id4];
       return !(clubVal === -2 && !isWatched(s2, id4) || clubVal >= 0 && p3.originYouthClub !== clubVal || state.pos >= 0 && group2(p3) !== state.pos);
-    }).sort((a, b) => rating(s2.world.people[b]) - rating(s2.world.people[a])), id3 = ids2.includes(state.uid) ? state.uid : ids2[0], p2 = id3 ? s2.world.people[id3] : null, clubOpts = { "-1": "\u5168\u90E8 50 \u4EBA", "-2": "\u2605 \u5DF2\u5173\u6CE8\uFF08" + watchedIds.length + "\uFF09", ...Object.fromEntries(CLUBS.map((name, i) => [i, name + "\u9752\u5E74\u961F" + (i === s2.club ? "\uFF08\u672C\u961F\uFF09" : "")])) }, caps2 = p2 ? youthCapsText(s2, p2) : "", scoutBody = p2 ? who(s2, p2) + "<p><small>\u6240\u5C5E\uFF1A" + esc(originLabel(p2)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p2) + " \xB7 \u660E\u5E74\uFF08\u7B2C " + (s2.season + 1) + " \u5B63\uFF09\u76F4\u63A5\u8FDB\u5165 50 \u4EBA\u9009\u79C0\u6C60</small></p>" + (caps2 ? '<p class="gold">' + esc(caps2) + "</p>" : "") + signed(p2) + attributes(p2) + prefsBlock(p2) + '<div class="actions">' + watchBtn(s2, id3) + "</div>" : "<p>\u5F53\u524D\u7B5B\u9009\u6761\u4EF6\u4E0B\u6CA1\u6709\u7B26\u5408\u7684\u9752\u5E74\u961F\u7403\u5458\u3002</p>";
-    return '<section class="draft-title"><small>\u4E0B\u5C4A\u65B0\u79C0\u524D\u77BB\u3000 /\u3000\u7B2C ' + (s2.season + 1) + " \u5B63\u9009\u79C0\u6C60\uFF08\u5168\u8054\u76DF 50 \u4EBA\u9752\u5E74\u961F\uFF09</small><h2>\u5168\u8054\u76DF 50 \u540D\u9752\u5E74\u961F\u65B0\u82D7</h2><p>10 \u652F\u7403\u961F\u5404 5 \u4EBA\uFF08\u5171 10 \u95E8\u5C06 + 40 \u5916\u573A\uFF09\uFF0C\u5168\u90E8\u51C6\u786E\u5C5E\u6027\u516C\u5F00\u3002\u9752\u5E74\u961F\u4EC5\u5728\u7F3A\u5458\u65F6\u5E94\u6025\u5F81\u8C03\uFF0C\u4F11\u8D5B\u671F 100% \u516C\u5E73\u8FDB\u5165\u4E0B\u5B63\u9009\u79C0\u6C60\u6309\u6218\u7EE9\u5012\u5E8F\u6311\u9009\u3002\u5DF2\u5173\u6CE8 " + watchedIds.length + ' \u4EBA\u3002</p></section><div class="cols"><div>' + card("\u9752\u5E74\u961F\u699C\u5355 \xB7 " + ids2.length + " / " + allYouth.length, '<div class="actions">' + select("youthClub", clubOpts, clubVal) + filters(state, !1, !1) + "</div>" + (ids2.length ? list(s2, ids2, state, id3, "youth") : "<p>\u6682\u65E0\u7B26\u5408\u6761\u4EF6\u7684\u65B0\u82D7</p>")) + "</div><div>" + card("\u65B0\u79C0\u8003\u5BDF\u62A5\u544A", scoutBody) + "<details><summary>\u67E5\u770B\u672C\u5C4A\uFF08\u7B2C " + s2.season + " \u5B63\uFF09\u9009\u79C0\u8BB0\u5F55\uFF08" + d.picks.length + " \u4EBA\uFF09</summary>" + grid(["\u8F6E", "\u7403\u961F", "\u65B0\u63F4", "\u53F7", "\u79BB\u961F"], picks) + "</details></div></div>";
+    }).sort((a, b) => rating(s2.world.people[b]) - rating(s2.world.people[a])), id3 = ids2.includes(state.uid) ? state.uid : ids2[0], p2 = id3 ? s2.world.people[id3] : null, clubOpts = { "-1": "\u672C\u7EA7\u5168\u90E8 " + allYouth.length + " \u4EBA", "-2": "\u2605 \u5DF2\u5173\u6CE8\uFF08" + watchedIds.length + "\uFF09", ...Object.fromEntries(divClubs.map((cid) => [cid, CLUBS[cid] + "\u9752\u5E74\u961F" + (cid === s2.club ? "\uFF08\u672C\u961F\uFF09" : "")])) }, caps2 = p2 ? youthCapsText(s2, p2) : "", scoutBody = p2 ? who(s2, p2) + "<p><small>\u6240\u5C5E\uFF1A" + esc(originLabel(p2)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p2) + " \xB7 \u660E\u5E74\uFF08\u7B2C " + (s2.season + 1) + " \u5B63\uFF09\u8FDB\u5165\u672C\u7EA7 50 \u4EBA\u9009\u79C0\u6C60</small></p>" + (caps2 ? '<p class="gold">' + esc(caps2) + "</p>" : "") + signed(p2) + attributes(p2) + prefsBlock(p2) + '<div class="actions">' + watchBtn(s2, id3) + "</div>" : "<p>\u5F53\u524D\u7B5B\u9009\u6761\u4EF6\u4E0B\u6CA1\u6709\u7B26\u5408\u7684\u9752\u5E74\u961F\u7403\u5458\u3002</p>";
+    return '<section class="draft-title"><small>\u4E0B\u5C4A\u65B0\u79C0\u524D\u77BB\u3000 /\u3000\u7B2C ' + (s2.season + 1) + " \u5B63" + divLabel(myDiv) + "\u9009\u79C0\u6C60\uFF0850 \u4EBA\u9752\u5E74\u961F\uFF09</small><h2>" + divLabel(myDiv) + " 50 \u540D\u9752\u5E74\u961F\u65B0\u82D7</h2><p>\u672C\u7EA7 10 \u652F\u7403\u961F\u5404 5 \u4EBA\uFF08\u5171 10 \u95E8\u5C06 + 40 \u5916\u573A\uFF09\uFF0C\u5168\u90E8\u51C6\u786E\u5C5E\u6027\u516C\u5F00\u3002\u4E0B\u5B63\u4F11\u8D5B\u671F\u5347\u73ED\u9A6C\u4EAB\u6700\u4F18\u5148\u987A\u4F4D\uFF0C\u5176\u4F59\u7403\u961F\u6309\u6218\u7EE9\u5012\u5E8F\u6311\u9009\u3002\u5DF2\u5173\u6CE8 " + watchedIds.length + ' \u4EBA\u3002</p></section><div class="cols"><div>' + card("\u9752\u5E74\u961F\u699C\u5355 \xB7 " + ids2.length + " / " + allYouth.length, '<div class="actions">' + select("youthClub", clubOpts, clubVal) + filters(state, !1, !1) + "</div>" + (ids2.length ? list(s2, ids2, state, id3, "youth") : "<p>\u6682\u65E0\u7B26\u5408\u6761\u4EF6\u7684\u65B0\u82D7</p>")) + "</div><div>" + card("\u65B0\u79C0\u8003\u5BDF\u62A5\u544A", scoutBody) + "<details><summary>\u67E5\u770B\u672C\u5C4A\uFF08\u7B2C " + s2.season + " \u5B63\uFF09\u9009\u79C0\u8BB0\u5F55\uFF08" + d.picks.length + " \u4EBA\uFF09</summary>" + grid(["\u8F6E", "\u7403\u961F", "\u65B0\u63F4", "\u53F7", "\u79BB\u961F"], picks) + "</details></div></div>";
   }
   let all = targets(s2), watchedCount = all.filter((id3) => isWatched(s2, id3)).length, dFilter = state.draftFilter ?? 0, filtered = all.filter((id3) => {
     let p2 = s2.world.people[id3];
@@ -8130,10 +9404,10 @@ function draftView(s2, state) {
   }), ids = filtered.length ? filtered : all, id2 = ids.includes(state.uid) ? state.uid : ids[0], p = s2.world.people[id2];
   filtered.length || (state.pos = -1, state.draftFilter = 0);
   let filterBar = select("draftFilter", { 0: "\u5168\u90E8\u53EF\u9009\uFF08" + all.length + "\uFF09", 1: "\u2605 \u4EC5\u770B\u5DF2\u5173\u6CE8\uFF08" + watchedCount + "\uFF09", 2: "\u672C\u961F\u9752\u5E74\u961F\u51FA\u8EAB" }, state.draftFilter ?? 0) + filters(state, !!k.keeper, !0), caps = youthCapsText(s2, p);
-  return '<section class="draft-title"><small>\u65B0\u79C0\u5927\u4F1A\u3000 /\u3000' + (s2.season === 1 ? "\u9996\u5B63\u6309\u5B9E\u529B\u4ECE\u5F31\u5230\u5F3A" : "\u6309\u4E0A\u5B63\u6392\u540D\u5012\u5E8F") + "\u3000 /\u3000 \u6BCF\u961F\u6BCF\u8F6E\u4E00\u4EBA</small><h2>\u7B2C " + k.round + " \u8F6E\uFF0C\u7B2C " + (d.picks.length + 1) + " \u987A\u4F4D</h2><p>\u672C\u5C4A\u5171 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\uFF08\u5DF2\u5173\u6CE8\u5019\u9009\u4F18\u5148\u7F6E\u9876\uFF09\u3002\u4F60\u8FD8\u6709 " + d.queue.filter((v) => v.c === s2.club).length + " \u4E2A\u7A7A\u7F3A\uFF0C\u8FD9\u6B21\u8865\u5165" + (k.keeper ? "\u95E8\u5C06" : "\u5916\u573A\u7403\u5458") + "\uFF08\u63A5\u66FF " + peopleName(s2, k.out) + "\uFF0C\u9ED8\u8BA4 " + k.n + ' \u53F7\uFF09\u3002\u9009\u79C0\u6743\u4E0D\u80FD\u4EA4\u6613\u3002</p><div class="order">' + d.order.map((c) => '<span class="' + (c === s2.club ? "now" : "") + '">' + CLUBS[c] + "</span>").join("") + '</div></section><div class="cols"><div>' + card("\u53EF\u9009\u7403\u5458 \xB7 " + ids.length, '<div class="actions">' + filterBar + "</div>" + list(s2, ids, state, id2, "draft")) + "</div><div>" + card("\u8003\u5BDF\u62A5\u544A", who(s2, p) + "<p><small>\u51FA\u8EAB\uFF1A" + esc(originLabel(p)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p) + "</small></p>" + (caps ? '<p class="gold">' + esc(caps) + "</p>" : "") + signed(p) + attributes(p) + prefsBlock(p) + '<p>\u5165\u9009\u540E\u81EA\u52A8\u7B7E\u7EA6\u4E09\u5B63\uFF0C\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u6BD4\u8D5B\u540D\u5355\uFF0C\u5165\u961F\u540E\u53EF\u5728\u7403\u961F\u9875\u81EA\u7531\u4FEE\u6539 1\u201399 \u53F7\u3002</p><div class="actions">' + btn("answer/" + m.id + "/" + id2, "\u9009\u4E2D " + esc(p.name), "primary") + watchBtn(s2, id2) + "</div>") + record + "</div></div>";
+  return '<section class="draft-title"><small>' + divLabel(myDiv) + "\u65B0\u79C0\u5927\u4F1A\u3000 /\u3000" + (s2.season === 1 ? "\u9996\u5B63\u6309\u5B9E\u529B\u4ECE\u5F31\u5230\u5F3A" : "\u5347\u73ED\u9A6C\u4F18\u5148 \xB7 \u6309\u4E0A\u5B63\u6392\u540D\u5012\u5E8F") + "\u3000 /\u3000 \u6BCF\u961F\u6BCF\u8F6E\u4E00\u4EBA</small><h2>\u7B2C " + k.round + " \u8F6E\uFF0C\u7B2C " + (d.picks.length + 1) + " \u987A\u4F4D</h2><p>\u672C\u5C4A\u672C\u7EA7\u5171 50 \u540D\u9752\u5E74\u961F\u65B0\u4EBA\uFF08\u5DF2\u5173\u6CE8\u5019\u9009\u4F18\u5148\u7F6E\u9876\uFF09\u3002\u4F60\u8FD8\u6709 " + d.queue.filter((v) => v.c === s2.club).length + " \u4E2A\u7A7A\u7F3A\uFF0C\u8FD9\u6B21\u8865\u5165" + (k.keeper ? "\u95E8\u5C06" : "\u5916\u573A\u7403\u5458") + "\uFF08\u63A5\u66FF " + peopleName(s2, k.out) + "\uFF0C\u9ED8\u8BA4 " + k.n + ' \u53F7\uFF09\u3002\u9009\u79C0\u6743\u4E0D\u80FD\u4EA4\u6613\u3002</p><div class="order">' + d.order.map((c) => '<span class="' + (c === s2.club ? "now" : "") + '">' + CLUBS[c] + "</span>").join("") + '</div></section><div class="cols"><div>' + card("\u53EF\u9009\u7403\u5458 \xB7 " + ids.length, '<div class="actions">' + filterBar + "</div>" + list(s2, ids, state, id2, "draft")) + "</div><div>" + card("\u8003\u5BDF\u62A5\u544A", who(s2, p) + "<p><small>\u51FA\u8EAB\uFF1A" + esc(originLabel(p)) + " \xB7 \u56FA\u5B9A\u7279\u6027\uFF1A" + skillSummary(p) + "</small></p>" + (caps ? '<p class="gold">' + esc(caps) + "</p>" : "") + signed(p) + attributes(p) + prefsBlock(p) + '<p>\u5165\u9009\u540E\u81EA\u52A8\u7B7E\u7EA6\u4E09\u5B63\uFF0C\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u6BD4\u8D5B\u540D\u5355\uFF0C\u5165\u961F\u540E\u53EF\u5728\u7403\u961F\u9875\u81EA\u7531\u4FEE\u6539 1\u201399 \u53F7\u3002</p><div class="actions">' + btn("answer/" + m.id + "/" + id2, "\u9009\u4E2D " + esc(p.name), "primary") + watchBtn(s2, id2) + "</div>") + record + "</div></div>";
 }
 function marketView(s2, state) {
-  let t = club(s2), free2 = s2.world.free, pool = [...free2, ...s2.world.clubs.flatMap((x) => x === t ? [] : x.shirts)].filter((id3) => !retiring(s2, s2.world.people[id3])), goal = s2.life?.recruitGoal && !s2.life.recruitGoal.fulfilled ? s2.life.recruitGoal : null, goalGrp = goal ? goal.group : -1, warmSet = new Set(pool.filter((id3) => showBond2(bond(s2, id3, s2.world.managerId)) !== 0 || isFormerPlayer(s2, id3))), slSet = new Set((s2.shortlist || []).filter((id3) => pool.includes(id3))), expSet = new Set(pool.filter((id3) => {
+  let t = club(s2), free2 = s2.world.free, myDiv = myDivOf(s2), cfg = divPoolCfg(myDiv), pool = [...free2, ...s2.world.clubs.flatMap((x) => x === t ? [] : x.shirts)].filter((id3) => !retiring(s2, s2.world.people[id3])), goal = s2.life?.recruitGoal && !s2.life.recruitGoal.fulfilled ? s2.life.recruitGoal : null, goalGrp = goal ? goal.group : -1, warmSet = new Set(pool.filter((id3) => showBond2(bond(s2, id3, s2.world.managerId)) !== 0 || isFormerPlayer(s2, id3))), slSet = new Set((s2.shortlist || []).filter((id3) => pool.includes(id3))), expSet = new Set(pool.filter((id3) => {
     let a = s2.world.contracts[id3];
     return a?.club != null && a.club !== s2.club && a.until <= s2.season && !retiring({ season: s2.season + 1 }, s2.world.people[id3]);
   })), aiListedSet = new Set(pool.filter((id3) => {
@@ -8142,11 +9416,14 @@ function marketView(s2, state) {
   })), sortedAll = pool.slice().sort((a, b) => {
     let sa = slSet.has(a) ? 1 : 0, sb = slSet.has(b) ? 1 : 0, ga = goalGrp >= 0 && group2(s2.world.people[a]) === goalGrp ? 1 : 0, gb = goalGrp >= 0 && group2(s2.world.people[b]) === goalGrp ? 1 : 0;
     return (sa !== sb && state.filter === 4 ? sb - sa : 0) || gb - ga || rating(s2.world.people[b]) - rating(s2.world.people[a]);
-  }), ids = (state.filter === 1 ? sortedAll.filter((id3) => free2.includes(id3)) : state.filter === 2 ? sortedAll.filter((id3) => !free2.includes(id3)) : state.filter === 3 ? sortedAll.filter((id3) => warmSet.has(id3)) : state.filter === 4 ? sortedAll.filter((id3) => slSet.has(id3)) : state.filter === 5 ? sortedAll.filter((id3) => expSet.has(id3)) : state.filter === 6 ? sortedAll.filter((id3) => aiListedSet.has(id3)) : sortedAll).filter((id3) => state.pos < 0 || group2(s2.world.people[id3]) === state.pos);
+  }), base = state.filter === 1 ? sortedAll.filter((id3) => free2.includes(id3)) : state.filter === 2 ? sortedAll.filter((id3) => !free2.includes(id3)) : state.filter === 3 ? sortedAll.filter((id3) => warmSet.has(id3)) : state.filter === 4 ? sortedAll.filter((id3) => slSet.has(id3)) : state.filter === 5 ? sortedAll.filter((id3) => expSet.has(id3)) : state.filter === 6 ? sortedAll.filter((id3) => aiListedSet.has(id3)) : sortedAll, mDiv = state.marketDiv ?? -1, ids = (mDiv >= 0 ? base.filter((id3) => {
+    let c = s2.world.contracts[id3]?.club;
+    return c != null && divOfClub(s2, c) === mDiv;
+  }) : base).filter((id3) => state.pos < 0 || group2(s2.world.people[id3]) === state.pos);
   state.uid && pool.includes(state.uid) && !ids.includes(state.uid) && state.filter !== 4 && ids.unshift(state.uid);
   let id2 = ids.includes(state.uid) ? state.uid : ids[0], p = id2 ? s2.world.people[id2] : null, options = p ? roster(s2).filter((x) => group2(x) === 0 == (group2(p) === 0)).sort((a, b) => buyoutCost(s2, a.id) - buyoutCost(s2, b.id) || rating(a) - rating(b)) : [], out = options.find((x) => x.id === state.out) || options[0], openNow = marketOpen(s2), winterNow = isWinterWindow(s2), offers = (s2.offers || []).filter((o) => t.shirts.includes(o.uid) && s2.world.people[o.uid]), offersHtml = offers.length ? '<section class="offers-panel"><div class="line"><h3>\u{1F4E8} \u6536\u5230\u5916\u961F\u771F\u5B9E\u62A5\u4EF7\uFF08' + offers.length + " \u4EFD \xB7 \u6210\u4EA4 0 \u89E3\u7EA6\u8D54\u507F \xB7 \u5165\u5356\u4EBA\u7559\u5B58\uFF09</h3><small>" + (openNow ? "\u672C\u7A97\u6709\u6548" : "\u7A97\u53E3\u5173\u95ED") + "</small></div>" + offers.map((o) => {
-    let op = s2.world.people[o.uid], isPoach = o.kind === "poach";
-    return '<div class="offer-item' + (isPoach ? " poach" : "") + '"><div class="offer-info"><div><span class="offer-tag">' + (isPoach ? "\u{1F525} \u8C6A\u95E8\u6EA2\u4EF7\u6316\u89D2" : "\u{1F3F7}\uFE0F \u6302\u724C\u5957\u73B0\u62A5\u4EF7") + "</span><b>" + CLUBS[o.buyerClub] + "</b> \u6C42\u8D2D " + reportLink(s2, op.id) + "\uFF08" + esc(op.primaryPos) + " \xB7 " + rating(op) + "\uFF09\xB7 \u62A5\u4EF7 <b>" + money(o.fee) + "</b></div><p>" + esc(o.note) + '</p></div><div class="actions">' + btn("acceptOffer/" + o.id, "\u63A5\u53D7\u5957\u73B0 +" + money(o.fee), "primary", openNow ? "" : "disabled") + btn("rejectOffer/" + o.id, isPoach ? "\u5F3A\u786C\u7559\u4EBA" : "\u62D2\u7EDD\u62A5\u4EF7") + "</div></div>";
+    let op = s2.world.people[o.uid], isPoach = o.kind === "poach", bDiv = divOfClub(s2, o.buyerClub);
+    return '<div class="offer-item' + (isPoach ? " poach" : "") + '"><div class="offer-info"><div><span class="offer-tag">' + (isPoach ? "\u{1F525} \u8C6A\u95E8\u6EA2\u4EF7\u6316\u89D2" : "\u{1F3F7}\uFE0F \u6302\u724C\u5957\u73B0\u62A5\u4EF7") + "</span><b>" + CLUBS[o.buyerClub] + '</b><span class="div-badge d' + bDiv + '">' + divShort(bDiv) + "</span> \u6C42\u8D2D " + reportLink(s2, op.id) + "\uFF08" + esc(op.primaryPos) + " \xB7 " + rating(op) + "\uFF09\xB7 \u62A5\u4EF7 <b>" + money(o.fee) + "</b></div><p>" + esc(o.note) + '</p></div><div class="actions">' + btn("acceptOffer/" + o.id, "\u63A5\u53D7\u5957\u73B0 +" + money(o.fee), "primary", openNow ? "" : "disabled") + btn("rejectOffer/" + o.id, isPoach ? "\u5F3A\u786C\u7559\u4EBA" : "\u62D2\u7EDD\u62A5\u4EF7") + "</div></div>";
   }).join("") + "</section>" : "", myPre = (s2.preContracts || []).filter((x) => x.toClub === s2.club && s2.world.people[x.id]), bosmanStrip = myPre.length ? '<div class="bosman-strip"><b>\u23F3 \u5DF2\u9501\u5B9A\u4E0B\u5B63\uFF08\u7B2C ' + (s2.season + 1) + " \u5B63\uFF09\u514D\u7B7E\u5F3A\u63F4\uFF1A</b>" + myPre.map((x) => esc(s2.world.people[x.id].name) + "\uFF080\u8F6C\u4F1A\u8D39 \xB7 " + tierLabel(contractTier(x.wageK)) + " " + money(x.wageK) + "/\u8F6E \xB7 \u63A5\u66FF " + esc(s2.world.people[x.outId]?.name || "") + "\uFF09").join("\uFF1B") + "</div>" : "", est = p && out ? preview(s2, "buy", id2, 0, out.id, { ignoreWindow: !0 }) : null, isRivalExpiring = !!(p && expSet.has(id2)), bosEst = isRivalExpiring && out ? preview(s2, "bosman", id2, 0, out.id, { ignoreWindow: !0 }) : null, estHtml = "";
   if (est)
     if (est.baseWage == null)
@@ -8163,8 +9440,8 @@ function marketView(s2, state) {
     4: "\u2605 \u6211\u7684\u5F15\u63F4\u76EE\u6807 \xB7 " + slSet.size + " \u4EBA",
     5: "\u23F3 \u5408\u540C\u5E74 / \u53EF\u514D\u7B7E \xB7 " + expSet.size + " \u4EBA",
     6: "\u{1F3F7}\uFE0F \u5BF9\u624B\u6302\u724C\uFF088 \u6298\uFF09 \xB7 " + aiListedSet.size + " \u4EBA"
-  }, canBuyNow = openNow && est && est.baseWage != null && est.willingness?.status !== "refuse", canBosmanNow = winterNow && isRivalExpiring && bosEst && bosEst.baseWage != null && bosEst.willingness?.status !== "refuse" && !(s2.preContracts || []).some((x) => x.id === id2), baseP = t.basePool || clubBasePoolFixed(t), midP = t.midPool || Math.round(LEAGUE_MID_POOL / 10), midPct = (midP * 100 / LEAGUE_MID_POOL).toFixed(1);
-  return offersHtml + bosmanStrip + '<div class="cols"><div>' + card("\u5168\u8054\u76DF\u7403\u5458\u540D\u5355\uFF08\u5DF2\u516C\u5F00\u5168\u90E8 " + pool.length + " \u4EBA\uFF09", goalBanner + '<div class="actions">' + select("marketFilter", filterOpts, state.filter > 6 ? 0 : state.filter) + filters(state, !1) + "</div>" + (ids.length ? list(s2, ids, state, id2, "market") : state.filter === 4 ? "<p>\u5F15\u63F4\u76EE\u6807\u6E05\u5355\u6682\u65E0\u7403\u5458\u3002\u53EF\u5728\u300C\u5168\u90E8\u7403\u5458\u300D\u6216\u4EFB\u610F\u5916\u961F\u7403\u5458\u5F39\u7A97\u70B9\u300C\u2606 \u52A0\u5165\u5F15\u63F4\u76EE\u6807\u300D\u3002</p>" : "<p>\u5F53\u524D\u7B5B\u9009\u4E0B\u6682\u65E0\u7403\u5458\u3002</p>"), openNow ? winterNow ? "\u51AC\u7A97\u5DF2\u5F00" : "\u590F\u7A97\u5DF2\u5F00" : "\u6682\u65F6\u5173\u7A97") + "</div><div>" + card("\u5F15\u63F4\u610F\u5411 \xB7 \u6781\u7B80\u4E00\u53E3\u4EF7", p ? who(s2, p) + honourPillsHtml(p) + signed(p) + xpBarHtml(s2, p, s2.world.contracts[id2]?.club) + attributes(p) + relationships(s2, p) + "<p>\u82E5\u7B7E\u4E0B\u4ED6\uFF0C\u8BA9\u8C01\u817E\u51FA 18 \u4EBA\u540D\u5355\uFF1F\uFF08\u6309\u89E3\u7EA6\u8D54\u507F\u91D1\u7531\u4F4E\u5230\u9AD8\u6392\u5E8F\uFF09</p>" + select("out", Object.fromEntries(options.map((x) => [x.id, x.name + " \xB7 " + x.primaryPos + " \xB7 " + rating(x) + "\uFF08\u8D54 " + money(buyoutCost(s2, x.id)) + "\uFF09"])), out.id) + "<p>" + reportLink(s2, out.id) + " \u7684\u6863\u6848\u53EF\u4F9B\u6BD4\u8F83\u3002</p>" + estHtml + '<div class="actions">' + btn("intent/buy/" + id2 + "/" + out.id, openNow ? "\u4E00\u53E3\u4EF7\u7B7E\u7EA6" : "\u4E00\u53E3\u4EF7\u7B7E\u7EA6\uFF08\u5F85\u5F00\u7A97\uFF09", "primary", canBuyNow ? "" : "disabled") + (isRivalExpiring ? btn("intent/bosman/" + id2 + "/" + out.id, winterNow ? "\u23F3 0\u8F6C\u4F1A\u8D39\u9884\u7B7E\u4E0B\u5B63" : "\u23F3 \u51AC\u7A97\u514D\u7B7E\u9884\u7B7E", "", canBosmanNow ? "" : "disabled") : "") + shortlistBtn(s2, id2) + "</div>" : "<p>\u6B64\u7B5B\u9009\u6761\u4EF6\u6682\u65E0\u4EBA\u9009\u3002</p>") + card("\u4FF1\u4E50\u90E8\u91D1\u5E93 \xB7 \u53EF\u81EA\u7531\u652F\u914D " + money(spendableCash(s2)), "<p>\u672C\u5B63\u56FA\u5B9A\u5927\u76D8 <b>" + money(baseP + midP) + "</b>\uFF08\u57FA\u672C\u76D8 " + money(baseP) + " + \u4E2D\u95F4\u76D8 " + money(midP) + " \xB7 \u5360 " + midPct + "%\uFF09\u3002\u5F53\u524D\u8D26\u9762 <b>" + money(clubCash(s2)) + "</b> = \u672C\u5B63\u65E5\u5E38\u4F59\u989D <b>" + money(clubOpCash(s2)) + "</b>\uFF08\u5B63\u672B\u6E05\u96F6\uFF09 + \u8DE8\u5B63\u5356\u4EBA\u7559\u5B58 <b>" + money(clubSalesCash(s2)) + "</b>\uFF08\u4E0A\u9650 2,500 \u4E07\uFF0C\u82B1\u94B1\u4F18\u5148\u6263\uFF09\uFF0C\u5DF2\u7559\u53D1\u85AA\u9884\u7559 <b>" + money(calcPayrollReserve(s2)) + '</b>\u3002</p><div class="actions">' + btn("go/board", "\u53BB\u8463\u4E8B\u4F1A\u67E5\u56FA\u5B9A\u5927\u76D8\u4E0E\u8D26\u672C \u2192") + "</div>") + "</div></div>";
+  }, divOpts = { "-1": "\u5168\u90E8\u4E09\u7EA7", 0: "\u8D85\u7EA7\u8054\u8D5B", 1: "\u7532\u7EA7\u8054\u8D5B", 2: "\u4E59\u7EA7\u8054\u8D5B" }, canBuyNow = openNow && est && est.baseWage != null && est.willingness?.status !== "refuse", canBosmanNow = winterNow && isRivalExpiring && bosEst && bosEst.baseWage != null && bosEst.willingness?.status !== "refuse" && !(s2.preContracts || []).some((x) => x.id === id2), baseP = t.basePool || clubBasePoolFixed(t, myDiv), midP = t.midPool || Math.round(cfg.mid / 10), midPct = (midP * 100 / cfg.mid).toFixed(1);
+  return offersHtml + bosmanStrip + '<div class="cols"><div>' + card("\u5168\u4E09\u7EA7\u7403\u5458\u540D\u5355\uFF08\u5DF2\u516C\u5F00\u5168\u90E8 " + pool.length + " \u4EBA\uFF09", goalBanner + '<div class="actions">' + select("marketFilter", filterOpts, state.filter > 6 ? 0 : state.filter) + select("marketDiv", divOpts, mDiv) + filters(state, !1) + "</div>" + (ids.length ? list(s2, ids, state, id2, "market") : state.filter === 4 ? "<p>\u5F15\u63F4\u76EE\u6807\u6E05\u5355\u6682\u65E0\u7403\u5458\u3002\u53EF\u5728\u300C\u5168\u90E8\u7403\u5458\u300D\u6216\u4EFB\u610F\u5916\u961F\u7403\u5458\u5F39\u7A97\u70B9\u300C\u2606 \u52A0\u5165\u5F15\u63F4\u76EE\u6807\u300D\u3002</p>" : "<p>\u5F53\u524D\u7B5B\u9009\u4E0B\u6682\u65E0\u7403\u5458\u3002</p>"), openNow ? winterNow ? "\u51AC\u7A97\u5DF2\u5F00" : "\u590F\u7A97\u5DF2\u5F00" : "\u6682\u65F6\u5173\u7A97") + "</div><div>" + card("\u5F15\u63F4\u610F\u5411 \xB7 \u6781\u7B80\u4E00\u53E3\u4EF7", p ? who(s2, p) + honourPillsHtml(p) + signed(p) + xpBarHtml(s2, p, s2.world.contracts[id2]?.club) + attributes(p) + relationships(s2, p) + "<p>\u82E5\u7B7E\u4E0B\u4ED6\uFF0C\u8BA9\u8C01\u817E\u51FA 18 \u4EBA\u540D\u5355\uFF1F\uFF08\u6309\u89E3\u7EA6\u8D54\u507F\u91D1\u7531\u4F4E\u5230\u9AD8\u6392\u5E8F\uFF09</p>" + select("out", Object.fromEntries(options.map((x) => [x.id, x.name + " \xB7 " + x.primaryPos + " \xB7 " + rating(x) + "\uFF08\u8D54 " + money(buyoutCost(s2, x.id)) + "\uFF09"])), out.id) + "<p>" + reportLink(s2, out.id) + " \u7684\u6863\u6848\u53EF\u4F9B\u6BD4\u8F83\u3002</p>" + estHtml + '<div class="actions">' + btn("intent/buy/" + id2 + "/" + out.id, openNow ? "\u4E00\u53E3\u4EF7\u7B7E\u7EA6" : "\u4E00\u53E3\u4EF7\u7B7E\u7EA6\uFF08\u5F85\u5F00\u7A97\uFF09", "primary", canBuyNow ? "" : "disabled") + (isRivalExpiring ? btn("intent/bosman/" + id2 + "/" + out.id, winterNow ? "\u23F3 0\u8F6C\u4F1A\u8D39\u9884\u7B7E\u4E0B\u5B63" : "\u23F3 \u51AC\u7A97\u514D\u7B7E\u9884\u7B7E", "", canBosmanNow ? "" : "disabled") : "") + shortlistBtn(s2, id2) + "</div>" : "<p>\u6B64\u7B5B\u9009\u6761\u4EF6\u6682\u65E0\u4EBA\u9009\u3002</p>") + card("\u4FF1\u4E50\u90E8\u91D1\u5E93 \xB7 \u53EF\u81EA\u7531\u652F\u914D " + money(spendableCash(s2)), "<p>\u672C\u5B63" + divLabel(myDiv) + "\u56FA\u5B9A\u5927\u76D8 <b>" + money(baseP + midP) + "</b>\uFF08\u57FA\u672C\u76D8 " + money(baseP) + " + \u4E2D\u95F4\u76D8 " + money(midP) + " \xB7 \u5360 " + midPct + "%\uFF09\u3002\u5F53\u524D\u8D26\u9762 <b>" + money(clubCash(s2)) + "</b> = \u672C\u5B63\u65E5\u5E38\u4F59\u989D <b>" + money(clubOpCash(s2)) + "</b>\uFF08\u5B63\u672B\u6E05\u96F6\uFF09 + \u8DE8\u5B63\u5356\u4EBA\u7559\u5B58 <b>" + money(clubSalesCash(s2)) + "</b>\uFF08\u4E0A\u9650 2,500 \u4E07\uFF0C\u82B1\u94B1\u4F18\u5148\u6263\uFF09\uFF0C\u5DF2\u7559\u53D1\u85AA\u9884\u7559 <b>" + money(calcPayrollReserve(s2)) + '</b>\u3002</p><div class="actions">' + btn("go/board", "\u53BB\u8463\u4E8B\u4F1A\u67E5\u56FA\u5B9A\u5927\u76D8\u4E0E\u8D26\u672C \u2192") + "</div>") + "</div></div>";
 }
 var actions = { keep: "\u4E00\u53E3\u4EF7\u7EED\u7EA6", sell: "\u89E3\u7EA6\u9001\u8D70", buy: "\u4E00\u53E3\u4EF7\u5F15\u8FDB", bosman: "\u51AC\u7A97\u514D\u7B7E\u9884\u7B7E", upgrade: "\u804C\u5458\u8FDB\u4FEE\u5347\u7EA7", replace: "\u66F4\u6362\u804C\u5458", retain: "\u804C\u5458\u786E\u8BA4\u7559\u4EFB" };
 function petition(s2, action, id2, out, tierBump = 0) {
@@ -8191,33 +9468,37 @@ function ceremonyModal(s2) {
     let p = uid ? s2.world.people[uid] : null;
     return p?.portrait ? '<canvas class="saka-avatar gold" width="112" height="112" data-head="' + esc(p.portrait) + '" aria-hidden="true"></canvas>' : '<span class="saka-avatar-fallback staff" aria-hidden="true">' + esc(ch) + "</span>";
   };
+  if (c.kind === "promotion")
+    return '<dialog id="ceremony-modal" class="ceremony-dialog promo-ceremony" aria-label="\u5347\u7EA7\u76DB\u5178"><div class="ceremony-dialog"><div class="ceremony-kicker">\u{1F389} \u51B2\u7EA7\u6210\u529F \xB7 ' + CLUBS[c.club] + "</div><h2>" + divLabel(c.fromDiv) + " \u2192 " + divLabel(c.toDiv) + '</h2><div class="record-hero">' + mark(c.club) + '<div><div class="record-val">' + (c.toDiv === 0 ? "\u8363\u8000\u51B2\u8D85\uFF01" : "\u6210\u529F\u51B2\u7532\uFF01") + "</div><b>" + divLabel(c.fromDiv) + "\u7B2C " + c.place + " \u540D\u76F4\u63A5\u5347\u7EA7</b><br><small>\u4E0B\u5B63\u56FA\u5B9A\u5546\u4E1A\u5927\u76D8\u8DC3\u5347\u81F3 " + money(c.nextPool || 0) + "</small></div></div><p>" + esc(c.headline) + '</p><div class="ceremony-foot">' + btn("ackCeremony", "\u8E0F\u4E0A\u66F4\u9AD8\u7EA7\u522B\u821E\u53F0 \u2192", "primary") + "</div></div></dialog>";
+  if (c.kind === "relegation")
+    return '<dialog id="ceremony-modal" class="ceremony-dialog releg-ceremony" aria-label="\u964D\u7EA7\u4E0E\u91CD\u6574"><div class="ceremony-dialog"><div class="ceremony-kicker">\u2B07 \u8D5B\u5B63\u964D\u7EA7 \xB7 ' + CLUBS[c.club] + "</div><h2>" + divLabel(c.fromDiv) + " \u2192 " + divLabel(c.toDiv) + '</h2><div class="record-hero">' + mark(c.club) + '<div><div class="record-val">\u5367\u85AA\u5C1D\u80C6</div><b>' + divLabel(c.fromDiv) + "\u7B2C " + c.place + " \u540D\u964D\u7EA7</b><br><small>\u4E0B\u5B63\u5546\u4E1A\u5927\u76D8\u8C03\u6574\u4E3A " + money(c.nextPool || 0) + " \xB7 \u8463\u4E8B\u4F1A\u529B\u633A\u4E0D\u6362\u5E05</small></div></div><p>" + esc(c.headline) + '</p><div class="ceremony-foot">' + btn("ackCeremony", "\u5E26\u961F\u91CD\u6574\u6740\u56DE\u6765 \u2192", "primary") + "</div></div></dialog>";
   if (c.kind === "record")
     return '<dialog id="ceremony-modal" class="ceremony-dialog record-ceremony" aria-label="\u6253\u7834\u961F\u53F2\u7EAA\u5F55"><div class="ceremony-dialog"><div class="ceremony-kicker">\u{1F389} \u6253\u7834\u961F\u53F2\u91CC\u7A0B\u7891 \xB7 ' + CLUBS[c.club] + "</div><h2>" + esc(c.recTitle) + '</h2><div class="record-hero">' + avatarFor(c.holderUid, "\u{1F3C6}") + '<div><div class="record-val">' + esc(c.newVal) + "</div><b>" + esc(c.holderName) + "</b><br><small>\u539F\u7EAA\u5F55\uFF1A" + esc(c.prevVal) + "</small></div></div><p>" + esc(c.headline) + '</p><div class="ceremony-foot">' + btn("ackCeremony", "\u8F7D\u5165\u961F\u53F2\u8363\u8A89\u518C \u2192", "primary") + "</div></div></dialog>";
-  let awards = (c.awards || []).map((a) => '<div class="gala-card' + (a.club === s2.club ? " mine" : "") + '">' + avatarFor(a.uid, "\u2605") + "<small>" + esc(a.label) + "</small><b>" + esc(a.name) + "</b><span>" + CLUBS[a.club] + " \xB7 " + esc(a.detail) + "</span></div>").join(""), xi = c.bestXI || [], myXiCount = xi.filter((x) => x.club === s2.club).length, lineHtml = (g, label2) => {
+  let gDiv = c.div ?? myDivOf(s2), awards = (c.awards || []).map((a) => '<div class="gala-card' + (a.club === s2.club ? " mine" : "") + '">' + avatarFor(a.uid, "\u2605") + "<small>" + esc(a.label) + "</small><b>" + esc(a.name) + "</b><span>" + CLUBS[a.club] + " \xB7 " + esc(a.detail) + "</span></div>").join(""), xi = c.bestXI || [], myXiCount = xi.filter((x) => x.club === s2.club).length, lineHtml = (g, label2) => {
     let list3 = xi.filter((x) => x.posGroup === g);
     return list3.length ? '<div class="xi-line" aria-label="' + label2 + '">' + list3.map((x) => '<div class="xi-pill' + (x.club === s2.club ? " mine" : "") + '">' + avatarFor(x.uid, label2.slice(0, 1)) + "<div><b>" + esc(x.name) + "</b><small>" + CLUBS[x.club] + " \xB7 " + esc(x.roleLabel) + "</small></div></div>").join("") + "</div>" : "";
   };
-  return '<dialog id="ceremony-modal" class="ceremony-dialog gala-ceremony" aria-label="\u5E74\u5EA6\u9881\u5956\u76DB\u5178"><div class="ceremony-dialog"><div><div class="ceremony-kicker">\u{1F3C6} \u7B2C ' + c.season + ' \u8D5B\u5B63 \xB7 \u8DB3\u575B\u5E74\u5EA6\u9881\u5956\u76DB\u5178</div><h2>\u8363\u8000\u4E4B\u591C \xB7 \u7FA4\u661F\u52A0\u5195</h2></div><div class="gala-ribbon"><span>\u8054\u8D5B\u51A0\u519B\uFF1A<b>' + CLUBS[c.leagueChamp] + "</b></span><span>\u676F\u8D5B\u51A0\u519B\uFF1A<b>" + CLUBS[c.cupChamp] + "</b></span><span>\u6700\u4F73\u4E3B\u5E05\uFF1A<b>" + esc(c.bestCoachName) + "\uFF08" + CLUBS[c.bestCoachClub] + '\uFF09</b></span></div><div class="gala-awards">' + awards + "</div>" + (xi.length ? '<div class="gala-xi"><div class="gala-xi-head"><b>\u8D5B\u5B63\u6700\u4F73\u9635\u5BB9\uFF0811 \u4EBA \xB7 4-3-3\uFF09</b><small>\u672C\u961F\u5165\u9009 ' + myXiCount + " \u4EBA</small></div>" + lineHtml(3, "\u524D\u950B") + lineHtml(2, "\u4E2D\u573A") + lineHtml(1, "\u540E\u536B") + lineHtml(0, "\u95E8\u5C06") + "</div>" : "") + '<div class="ceremony-foot">' + btn("ackCeremony", "\u6536\u5165\u8363\u8A89\u6BBF\u5802 \u2192", "primary") + "</div></div></dialog>";
+  return '<dialog id="ceremony-modal" class="ceremony-dialog gala-ceremony" aria-label="\u5E74\u5EA6\u9881\u5956\u76DB\u5178"><div class="ceremony-dialog"><div><div class="ceremony-kicker">\u{1F3C6} \u7B2C ' + c.season + " \u8D5B\u5B63 \xB7 " + divLabel(gDiv) + '\u5E74\u5EA6\u9881\u5956\u76DB\u5178</div><h2>\u8363\u8000\u4E4B\u591C \xB7 \u7FA4\u661F\u52A0\u5195</h2></div><div class="gala-ribbon"><span>' + divLabel(gDiv) + "\u51A0\u519B\uFF1A<b>" + CLUBS[c.leagueChamp] + "</b></span><span>\u5168\u56FD\u8DB3\u534F\u676F\uFF1A<b>" + CLUBS[c.cupChamp] + "</b></span><span>\u6700\u4F73\u4E3B\u5E05\uFF1A<b>" + esc(c.bestCoachName) + "\uFF08" + CLUBS[c.bestCoachClub] + '\uFF09</b></span></div><div class="gala-awards">' + awards + "</div>" + (xi.length ? '<div class="gala-xi"><div class="gala-xi-head"><b>\u8D5B\u5B63\u6700\u4F73\u9635\u5BB9\uFF0811 \u4EBA \xB7 4-3-3\uFF09</b><small>\u672C\u961F\u5165\u9009 ' + myXiCount + " \u4EBA</small></div>" + lineHtml(3, "\u524D\u950B") + lineHtml(2, "\u4E2D\u573A") + lineHtml(1, "\u540E\u536B") + lineHtml(0, "\u95E8\u5C06") + "</div>" : "") + '<div class="ceremony-foot">' + btn("ackCeremony", "\u6536\u5165\u8363\u8A89\u6BBF\u5802 \u2192", "primary") + "</div></div></dialog>";
 }
 function board(s2) {
-  let t = club(s2), heat = t.fanHeat ?? 60, stars = "\u2605".repeat(clamp(Math.round(heat / 20), 1, 5)), sp = t.sponsor ? sponsorQuote(t.sponsor, heat, t) : null, opNow = clubOpCash(s2), salesNow = clubSalesCash(s2), spendNow = spendableCash(s2), reserveNow = calcPayrollReserve(s2), baseP = t.basePool || clubBasePoolFixed(t), midP = t.midPool || Math.round(LEAGUE_MID_POOL / 10), totalPool = baseP + midP, midPct = (midP * 100 / LEAGUE_MID_POOL).toFixed(1), baseBarPct = Math.round(baseP / Math.max(1, totalPool) * 100), paidPool = (t.basePaid || 0) + (t.midPaid || 0), remPool = Math.max(0, totalPool - paidPool), led = summarizeLedger(t), staffHtml = t.staff.map((m, i) => {
+  let t = club(s2), myDiv = myDivOf(s2), cfg = divPoolCfg(myDiv), heat = t.fanHeat ?? cfg.heatTarget, stars = "\u2605".repeat(clamp(Math.round(heat / 20), 1, 5)), sp = t.sponsor ? sponsorQuote(t.sponsor, heat, t) : null, opNow = clubOpCash(s2), salesNow = clubSalesCash(s2), spendNow = spendableCash(s2), reserveNow = calcPayrollReserve(s2), baseP = t.basePool || clubBasePoolFixed(t, myDiv), midP = t.midPool || Math.round(cfg.mid / 10), totalPool = baseP + midP, midPct = (midP * 100 / cfg.mid).toFixed(1), baseBarPct = Math.round(baseP / Math.max(1, totalPool) * 100), paidPool = (t.basePaid || 0) + (t.midPaid || 0), remPool = Math.max(0, totalPool - paidPool), led = summarizeLedger(t), minPctStr = Math.round(cfg.minShare * 100) + "%\u2013" + Math.round(cfg.maxShare * 100) + "%", divTotalStr = (cfg.total / 1e5).toFixed(2) + " \u4EBF", divMidStr = cfg.mid >= 1e5 ? (cfg.mid / 1e5).toFixed(2) + " \u4EBF" : money(cfg.mid), staffHtml = t.staff.map((m, i) => {
     let mp = s2.world.people[m.id] || m, av = mp.portrait ? '<canvas class="saka-avatar" width="112" height="112" data-head="' + esc(mp.portrait) + '" aria-hidden="true"></canvas>' : '<span class="saka-avatar-fallback staff" aria-hidden="true">' + esc((mp.name || "?").slice(0, 1)) + "</span>", tm = TRAIT_META[mp.trait], orig = originSummary(mp), stNum = staffTier(mp);
     return '<article><div class="staff-head">' + av + "<div><small>" + staffRoles[i][0] + "\u3000/\u3000\u6C34\u5E73 " + mp.level + ' \xB7 <span class="tier-chip t' + stNum + '">' + staffTierLabel(mp) + "</span> " + money(staffWeeklyWage(mp)) + "/\u8F6E" + (tm ? " \xB7 " + esc(tm[0]) : "") + "</small><h3>" + reportLink(s2, mp.id) + jianghuBadges(s2, mp.id) + "</h3>" + (orig ? "<small>" + esc(orig) + "</small>" : "") + "</div></div>" + honourPillsHtml(mp) + "<p>" + staffRoles[i][1] + (tm ? "\uFF08" + esc(tm[1]) + "\uFF09" : "") + '</p><div class="actions">' + btn("staffPool/" + i, "\u9009\u8058\u6C5F\u6E56\u4EBA\u9009", "primary") + btn("intent/upgrade/" + mp.id, "\u8FDB\u4FEE\u5347\u7EA7") + btn("intent/retain/" + mp.id, "\u786E\u8BA4\u7559\u4EFB") + "</div></article>";
-  }).join(""), leaguePoolRows = '<div class="pool-table-mini"><div class="pool-table-row head"><span>\u4FF1\u4E50\u90E8</span><span>\u57FA\u672C\u76D8</span><span>\u4E2D\u95F4\u76D8\uFF08\u4EFD\u989D\uFF09</span><span>\u672C\u5B63\u603B\u76D8</span></div>' + s2.world.clubs.slice().sort((a, b) => (b.basePool || 0) + (b.midPool || 0) - ((a.basePool || 0) + (a.midPool || 0))).map((c) => {
-    let bp = c.basePool || clubBasePoolFixed(c), mp = c.midPool || Math.round(LEAGUE_MID_POOL / 10), pct = (mp * 100 / LEAGUE_MID_POOL).toFixed(1);
+  }).join(""), leaguePoolRows = '<div class="pool-table-mini"><div class="pool-table-row head"><span>\u4FF1\u4E50\u90E8</span><span>\u57FA\u672C\u76D8</span><span>\u4E2D\u95F4\u76D8\uFF08\u4EFD\u989D\uFF09</span><span>\u672C\u5B63\u603B\u76D8</span></div>' + clubsInDiv(s2, myDiv).map((cid) => s2.world.clubs[cid]).sort((a, b) => (b.basePool || 0) + (b.midPool || 0) - ((a.basePool || 0) + (a.midPool || 0))).map((c) => {
+    let bp = c.basePool || clubBasePoolFixed(c, myDiv), mp = c.midPool || Math.round(cfg.mid / 10), pct = (mp * 100 / cfg.mid).toFixed(1);
     return '<div class="pool-table-row' + (c.id === s2.club ? " mine" : "") + '"><b>' + CLUBS[c.id] + "</b><span>" + money(bp) + "</span><span>" + money(mp) + " (" + pct + "%)</span><b>" + money(bp + mp) + "</b></div>";
-  }).join("") + "</div>", fiscalHtml = t.lastFiscalClose ? '<div class="fiscal-note">\u4E0A\u5B63\u8D22\u5E74\u7ED3\u8D26\uFF08\u7B2C ' + t.lastFiscalClose.season + " \u5B63\uFF09\uFF1A\u65E5\u5E38\u672A\u7528\u4F59\u989D <b>" + money(t.lastFiscalClose.clearedOp) + "</b> \u5DF2\u4E0A\u7F34\u80A1\u4E1C\u6E05\u96F6\uFF1B\u5356\u4EBA\u7559\u5B58\u7ED3\u8F6C <b>" + money(t.lastFiscalClose.keptSales) + "</b>" + (t.lastFiscalClose.excessSales > 0 ? "\uFF08\u8D85 2,500 \u4E07\u4E0A\u9650\u90E8\u5206 " + money(t.lastFiscalClose.excessSales) + " \u5F52\u80A1\u4E1C\u5206\u7EA2\uFF09" : "") + "\u3002</div>" : '<div class="fiscal-note">\u8D22\u5E74\u96F6\u901A\u80C0\u89C4\u5219\uFF1A\u8054\u8D5B\u6BCF\u5B63\u603B\u5546\u4E1A\u6C60\u6052\u5B9A 2.8 \u4EBF\u7EDD\u4E0D\u5370\u949E\uFF1B\u5B63\u672B\u672A\u82B1\u5B8C\u7684<b>\u65E5\u5E38\u4F59\u989D</b>\u6E05\u96F6\u4E0A\u7F34\u80A1\u4E1C\uFF0C\u4EC5<b>\u5356\u4EBA\u8F6C\u4F1A\u8D39</b>\u8FDB\u7559\u5B58\u4E13\u6237\u53EF\u8DE8\u5B63\u7ED3\u8F6C\uFF08\u4E0A\u9650 2,500 \u4E07\uFF0C\u4E70\u4EBA/\u517B\u4EBA\u4F18\u5148\u6263\u9664\uFF09\u3002</div>', poolBox = '<div class="pool-summary-box"><div class="line"><b>\u672C\u5B63\u56FA\u5B9A\u5546\u4E1A\u5927\u76D8\uFF1A' + money(totalPool) + "</b><small>\u5DF2\u5230\u8D26 " + money(paidPool) + " \xB7 \u5F85\u6309\u8F6E\u62E8\u4ED8 " + money(remPool) + '</small></div><div class="pool-bar" aria-label="\u57FA\u672C\u76D8\u4E0E\u4E2D\u95F4\u76D8\u5360\u6BD4"><div class="base-seg" style="width:' + baseBarPct + '%"></div><div class="mid-seg" style="width:' + (100 - baseBarPct) + '%"></div></div><div class="pool-legend"><span><i class="base"></i>\u6B7B\u5FE0\u57FA\u672C\u76D8 <b>' + money(baseP) + '</b>\uFF08\u6C38\u4E0D\u6D41\u5931\uFF09</span><span><i class="mid"></i>\u8054\u8D5B\u4E2D\u95F4\u76D8 <b>' + money(midP) + "</b>\uFF08\u5360 1.2 \u4EBF\u7684 " + midPct + "%\uFF0C\u8303\u56F4 4%\u201318%\uFF09</span></div>" + fiscalHtml + "<details><summary>\u67E5\u770B\u5168\u8054\u76DF 10 \u961F\u672C\u5B63\u5546\u4E1A\u5927\u76D8\u5206\u914D\uFF08\u603B\u76D8\u6052\u5B9A " + money(LEAGUE_TOTAL_POOL) + "\uFF09</summary>" + leaguePoolRows + "</details></div>", defPts = Math.min(10, previewBoardInject(s2, 10).maxPoints || 0), pvInj = previewBoardInject(s2, defPts), injectHtml = '<div class="inject-box"><div class="line"><b>\u80A1\u4E1C\u672C\u5B63\u5A01\u671B\u52A0\u62E8\uFF08\u5A01\u671B\u6ED1\u6746\uFF09</b><small>\u672C\u5B63\u989D\u5EA6\u5DF2\u7528 ' + money(pvInj.used) + " / \u4E0A\u9650 " + money(pvInj.cap) + "</small></div><p><small>\u5A01\u671B\u4E13\u7528\u4E8E\u5411\u80A1\u4E1C\u4E89\u53D6\u672C\u5B63\u5E94\u6025\u52A0\u62E8\uFF0C\u8D44\u91D1\u5212\u5165<b>\u672C\u5B63\u65E5\u5E38\u4F59\u989D</b>\uFF08\u5B63\u672B\u672A\u7528\u5B8C\u540C\u65E5\u5E38\u4F59\u989D\u6E05\u96F6\uFF0C\u7EDD\u4E0D\u9020\u6210\u957F\u671F\u901A\u80C0\uFF09\u3002\u989D\u5EA6\u7531\u7403\u5E02\u70ED\u5EA6\uFF08" + heat + "\uFF09\u4E0E\u8003\u6838\u7CFB\u6570\uFF08" + (t.boardFactor || 100) + "%\uFF09\u6838\u5B9A\u3002</small></p>" + (pvInj.remCap > 0 && s2.points > 0 ? '<div class="line"><span>\u6295\u5165\u672C\u5B63\u5A01\u671B\uFF1A<b id="inject-pts-label">' + fmt(pvInj.points) + "</b> / " + fmt(s2.points) + ' \u70B9</span><span>\u7ACB\u5373\u62E8\u5165\u65E5\u5E38\u4F59\u989D\uFF1A<b id="inject-amt-label">' + money(pvInj.amount) + '</b></span></div><input id="inject-points" aria-label="\u7533\u8BF7\u672C\u5B63\u80A1\u4E1C\u52A0\u62E8\u5A01\u671B\u70B9" type="range" min="0" max="' + pvInj.maxPoints + '" value="' + pvInj.points + '"><div class="actions"><button type="button" id="inject-submit" class="primary" data-do="boardInject"' + (pvInj.amount <= 0 ? " disabled" : "") + ">\u786E\u8BA4\u8BF4\u670D\u80A1\u4E1C\u672C\u5B63\u52A0\u62E8 \u2192</button></div>" : "<p><small>" + (pvInj.remCap <= 0 ? "\u672C\u5B63\u80A1\u4E1C\u52A0\u62E8\u989D\u5EA6\u5DF2\u5168\u90E8\u7528\u5B8C\uFF0C\u4E0B\u5B63\u6309\u6218\u7EE9\u4E0E\u7403\u5E02\u5237\u65B0\u3002" : "\u672C\u5B63\u53EF\u7528\u5A01\u671B\u70B9\u5DF2\u7528\u5B8C\u3002") + "</small></p>") + "</div>", inCats = ["base_pool", "mid_pool", "transfer_in", "inject", "sponsor", "prize", "broadcast", "gate", "other_in"], outCats = ["wage_player", "wage_staff", "transfer_out", "buyout", "staff_ops", "focus", "other_out"], inRows = inCats.filter((k) => led.inc[k] > 0 || ["base_pool", "mid_pool", "transfer_in", "inject"].includes(k)).map((k) => '<div class="ledger-row"><span>' + LEDGER_CATS[k].label + "</span><b>+" + money(led.inc[k] || 0) + "</b></div>").join(""), outRows = outCats.filter((k) => led.exp[k] > 0 || ["wage_player", "wage_staff", "transfer_out", "buyout", "focus"].includes(k)).map((k) => '<div class="ledger-row"><span>' + LEDGER_CATS[k].label + "</span><b>\u2212" + money(led.exp[k] || 0) + "</b></div>").join(""), feedRows = (t.ledger || []).slice(-20).reverse().map((r) => '<div class="ledger-feed-row"><span>' + dateLabel(s2, r.day).slice(5) + " \xB7 " + esc(r.reason) + '</span><b class="' + (r.amount >= 0 ? "in" : "out") + '">' + (r.amount >= 0 ? "+" : "\u2212") + money(Math.abs(r.amount)) + "</b></div>").join(""), ledgerCard = card(
+  }).join("") + "</div>", fiscalHtml = t.lastFiscalClose ? '<div class="fiscal-note">\u4E0A\u5B63\u8D22\u5E74\u7ED3\u8D26\uFF08\u7B2C ' + t.lastFiscalClose.season + " \u5B63\uFF09\uFF1A\u65E5\u5E38\u672A\u7528\u4F59\u989D <b>" + money(t.lastFiscalClose.clearedOp) + "</b> \u5DF2\u4E0A\u7F34\u80A1\u4E1C\u6E05\u96F6\uFF1B\u5356\u4EBA\u7559\u5B58\u7ED3\u8F6C <b>" + money(t.lastFiscalClose.keptSales) + "</b>" + (t.lastFiscalClose.excessSales > 0 ? "\uFF08\u8D85 2,500 \u4E07\u4E0A\u9650\u90E8\u5206 " + money(t.lastFiscalClose.excessSales) + " \u5F52\u80A1\u4E1C\u5206\u7EA2\uFF09" : "") + "\u3002</div>" : '<div class="fiscal-note">\u8D22\u5E74\u96F6\u901A\u80C0\u89C4\u5219\uFF1A' + divLabel(myDiv) + "\u603B\u5546\u4E1A\u6C60\u6052\u5B9A " + divTotalStr + " \u7EDD\u4E0D\u5370\u949E\uFF08\u8D85 2.80 \u4EBF / \u7532 1.50 \u4EBF / \u4E59 0.92 \u4EBF\uFF09\uFF1B\u5B63\u672B\u672A\u82B1\u5B8C\u7684<b>\u65E5\u5E38\u4F59\u989D</b>\u6E05\u96F6\u4E0A\u7F34\u80A1\u4E1C\uFF0C\u4EC5<b>\u5356\u4EBA\u8F6C\u4F1A\u8D39</b>\u8FDB\u7559\u5B58\u4E13\u6237\u53EF\u8DE8\u5B63\u7ED3\u8F6C\uFF08\u4E0A\u9650 2,500 \u4E07\uFF09\u3002</div>", poolBox = '<div class="pool-summary-box"><div class="line"><b>\u672C\u5B63' + divLabel(myDiv) + "\u56FA\u5B9A\u5927\u76D8\uFF1A" + money(totalPool) + "</b><small>\u5DF2\u5230\u8D26 " + money(paidPool) + " \xB7 \u5F85\u6309\u8F6E\u62E8\u4ED8 " + money(remPool) + '</small></div><div class="pool-bar" aria-label="\u57FA\u672C\u76D8\u4E0E\u4E2D\u95F4\u76D8\u5360\u6BD4"><div class="base-seg" style="width:' + baseBarPct + '%"></div><div class="mid-seg" style="width:' + (100 - baseBarPct) + '%"></div></div><div class="pool-legend"><span><i class="base"></i>\u6B7B\u5FE0\u57FA\u672C\u76D8 <b>' + money(baseP) + '</b>\uFF08\u6C38\u4E0D\u6D41\u5931\uFF09</span><span><i class="mid"></i>' + divShort(myDiv) + "\u4E2D\u95F4\u76D8 <b>" + money(midP) + "</b>\uFF08\u5360 " + divMidStr + " \u7684 " + midPct + "%\uFF0C\u8303\u56F4 " + minPctStr + "\uFF09</span></div>" + fiscalHtml + "<details><summary>\u67E5\u770B" + divLabel(myDiv) + " 10 \u961F\u672C\u5B63\u5546\u4E1A\u5927\u76D8\u5206\u914D\uFF08\u603B\u76D8\u6052\u5B9A " + money(cfg.total) + "\uFF09</summary>" + leaguePoolRows + "</details></div>", defPts = Math.min(10, previewBoardInject(s2, 10).maxPoints || 0), pvInj = previewBoardInject(s2, defPts), injectHtml = '<div class="inject-box"><div class="line"><b>\u80A1\u4E1C\u672C\u5B63\u5A01\u671B\u52A0\u62E8\uFF08\u5A01\u671B\u6ED1\u6746\uFF09</b><small>\u672C\u5B63\u989D\u5EA6\u5DF2\u7528 ' + money(pvInj.used) + " / \u4E0A\u9650 " + money(pvInj.cap) + "</small></div><p><small>\u5A01\u671B\u4E13\u7528\u4E8E\u5411\u80A1\u4E1C\u4E89\u53D6\u672C\u5B63\u5E94\u6025\u52A0\u62E8\uFF0C\u8D44\u91D1\u5212\u5165<b>\u672C\u5B63\u65E5\u5E38\u4F59\u989D</b>\uFF08\u5B63\u672B\u672A\u7528\u5B8C\u540C\u65E5\u5E38\u4F59\u989D\u6E05\u96F6\uFF0C\u7EDD\u4E0D\u9020\u6210\u957F\u671F\u901A\u80C0\uFF09\u3002\u989D\u5EA6\u7531\u7403\u5E02\u70ED\u5EA6\uFF08" + heat + "\uFF09\u4E0E\u8003\u6838\u7CFB\u6570\uFF08" + (t.boardFactor || 100) + "%\uFF09\u6838\u5B9A\u3002</small></p>" + (pvInj.remCap > 0 && s2.points > 0 ? '<div class="line"><span>\u6295\u5165\u672C\u5B63\u5A01\u671B\uFF1A<b id="inject-pts-label">' + fmt(pvInj.points) + "</b> / " + fmt(s2.points) + ' \u70B9</span><span>\u7ACB\u5373\u62E8\u5165\u65E5\u5E38\u4F59\u989D\uFF1A<b id="inject-amt-label">' + money(pvInj.amount) + '</b></span></div><input id="inject-points" aria-label="\u7533\u8BF7\u672C\u5B63\u80A1\u4E1C\u52A0\u62E8\u5A01\u671B\u70B9" type="range" min="0" max="' + pvInj.maxPoints + '" value="' + pvInj.points + '"><div class="actions"><button type="button" id="inject-submit" class="primary" data-do="boardInject"' + (pvInj.amount <= 0 ? " disabled" : "") + ">\u786E\u8BA4\u8BF4\u670D\u80A1\u4E1C\u672C\u5B63\u52A0\u62E8 \u2192</button></div>" : "<p><small>" + (pvInj.remCap <= 0 ? "\u672C\u5B63\u80A1\u4E1C\u52A0\u62E8\u989D\u5EA6\u5DF2\u5168\u90E8\u7528\u5B8C\uFF0C\u4E0B\u5B63\u6309\u6218\u7EE9\u4E0E\u7403\u5E02\u5237\u65B0\u3002" : "\u672C\u5B63\u53EF\u7528\u5A01\u671B\u70B9\u5DF2\u7528\u5B8C\u3002") + "</small></p>") + "</div>", inCats = ["base_pool", "mid_pool", "transfer_in", "inject", "sponsor", "prize", "broadcast", "gate", "other_in"], outCats = ["wage_player", "wage_staff", "transfer_out", "buyout", "staff_ops", "focus", "other_out"], inRows = inCats.filter((k) => led.inc[k] > 0 || ["base_pool", "mid_pool", "transfer_in", "inject"].includes(k)).map((k) => '<div class="ledger-row"><span>' + LEDGER_CATS[k].label + "</span><b>+" + money(led.inc[k] || 0) + "</b></div>").join(""), outRows = outCats.filter((k) => led.exp[k] > 0 || ["wage_player", "wage_staff", "transfer_out", "buyout", "focus"].includes(k)).map((k) => '<div class="ledger-row"><span>' + LEDGER_CATS[k].label + "</span><b>\u2212" + money(led.exp[k] || 0) + "</b></div>").join(""), feedRows = (t.ledger || []).slice(-20).reverse().map((r) => '<div class="ledger-feed-row"><span>' + dateLabel(s2, r.day).slice(5) + " \xB7 " + esc(r.reason) + '</span><b class="' + (r.amount >= 0 ? "in" : "out") + '">' + (r.amount >= 0 ? "+" : "\u2212") + money(Math.abs(r.amount)) + "</b></div>").join(""), ledgerCard = card(
     "\u672C\u5B63\u771F\u5B9E\u8D22\u52A1\u6536\u652F\u8D26\u672C\uFF08\u96F6\u865A\u7A7A \xB7 \u7EDD\u4E0D\u6B20\u503A \xB7 \u9884\u7559\u53D1\u85AA " + money(reserveNow) + "\uFF09",
     '<div class="ledger-cols"><div class="ledger-col"><h4>\u5B9E\u6536\u8FDB\u8D26</h4>' + inRows + '<div class="ledger-row total"><span>\u672C\u5B63\u603B\u6536\u5165</span><b>+' + money(led.totalIn) + '</b></div></div><div class="ledger-col out"><h4>\u5B9E\u6263\u652F\u51FA</h4>' + outRows + '<div class="ledger-row total"><span>\u672C\u5B63\u603B\u652F\u51FA</span><b>\u2212' + money(led.totalOut) + "</b></div></div></div><details><summary>\u67E5\u770B\u6700\u8FD1 " + (t.ledger?.length || 0) + ' \u7B14\u771F\u5B9E\u8D44\u91D1\u6D41\u6C34</summary><div class="ledger-feed">' + (feedRows || "<p>\u5C1A\u65E0\u6D41\u6C34\u8BB0\u5F55</p>") + "</div></details>"
   );
   return '<div class="metrics">' + [
-    ["\u672C\u5B63\u56FA\u5B9A\u5927\u76D8\uFF08\u57FA+\u4E2D " + midPct + "%\uFF09", money(totalPool)],
+    ["\u672C\u5B63\u56FA\u5B9A\u5927\u76D8\uFF08" + divShort(myDiv) + " " + midPct + "%\uFF09", money(totalPool)],
     ["\u5F53\u524D\u53EF\u81EA\u7531\u652F\u914D", money(spendNow)],
     ["\u8DE8\u5B63\u5356\u4EBA\u7559\u5B58\uFF08\u4E0A\u9650 2,500 \u4E07\uFF09", money(salesNow)],
     ["\u672C\u5B63\u65E5\u5E38\u4F59\u989D\uFF08\u5B63\u672B\u6E05\u96F6\uFF09", money(opNow)]
   ].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + '</div><div class="cols"><div>' + card(
-    "\u4FF1\u4E50\u90E8\u7ECF\u8425 \xB7 \u56FA\u5B9A\u5927\u76D8\u4E0E\u80A1\u4E1C\u52A0\u62E8",
-    "<p>\u7403\u5E02\u70ED\u5EA6 <b>" + stars + " \xB7 " + heat + "</b> \xB7 \u672C\u5B63\u5E38\u89C4\u76EE\u6807\uFF1A\u8054\u8D5B\u524D <b>" + t.target + "</b> \u540D\uFF08\u8003\u6838\u7CFB\u6570 <b>" + (t.boardFactor || 100) + "%</b>\uFF09\u3002\u751F\u6DAF\u603B\u5A01\u671B <b>" + fmtPrestige(s2.manager.prestige) + "</b>\uFF0C\u672C\u5B63\u53EF\u7528\u5A01\u671B\u70B9 <b>" + fmt(s2.points) + " / " + fmt(s2.allowance) + "</b>\u3002</p><p>\u8D5E\u52A9\u7B56\u7565\uFF1A<b>" + esc(sp ? sp.label : "\u5F85\u7B7E\u7EA6") + "</b>" + (sp ? "\uFF08" + esc(sp.desc) + "\uFF09" : "\uFF08\u51B3\u5B9A\u9996\u671F\u5927\u76D8\u62E8\u4ED8\u6BD4\u4F8B\u4E0E\u4E0B\u5B63\u4E2D\u95F4\u76D8\u6743\u91CD\uFF0C\u7EDD\u4E0D\u51ED\u7A7A\u5370\u94B1\uFF09") + "</p>" + poolBox + injectHtml + '<div class="rep-pills"><small>\u6C5F\u6E56\u53E3\u7891\uFF1A</small>' + repLabels(s2).map((x) => "<span>" + esc(x) + "</span>").join("") + '</div><div class="actions">' + btn("go/team", "\u9635\u5BB9\u4E0E\u6302\u724C") + btn("go/market", "\u5F15\u63F4\u4E0E\u62A5\u4EF7") + btn("go/boss", "\u6C5F\u6E56\u8C31") + "</div>"
+    "\u4FF1\u4E50\u90E8\u7ECF\u8425 \xB7 " + divLabel(myDiv) + "\u56FA\u5B9A\u5927\u76D8\u4E0E\u80A1\u4E1C\u52A0\u62E8",
+    "<p>\u7403\u5E02\u70ED\u5EA6 <b>" + stars + " \xB7 " + heat + "</b> \xB7 \u672C\u5B63\u5E38\u89C4\u76EE\u6807\uFF1A" + divLabel(myDiv) + "\u524D <b>" + t.target + "</b> \u540D\uFF08\u8003\u6838\u7CFB\u6570 <b>" + (t.boardFactor || 100) + "%</b>\uFF09\u3002\u751F\u6DAF\u603B\u5A01\u671B <b>" + fmtPrestige(s2.manager.prestige) + "</b>\uFF0C\u672C\u5B63\u53EF\u7528\u5A01\u671B\u70B9 <b>" + fmt(s2.points) + " / " + fmt(s2.allowance) + "</b>\u3002</p><p>\u8D5E\u52A9\u7B56\u7565\uFF1A<b>" + esc(sp ? sp.label : "\u5F85\u7B7E\u7EA6") + "</b>" + (sp ? "\uFF08" + esc(sp.desc) + "\uFF09" : "\uFF08\u51B3\u5B9A\u9996\u671F\u5927\u76D8\u62E8\u4ED8\u6BD4\u4F8B\u4E0E\u4E0B\u5B63\u4E2D\u95F4\u76D8\u6743\u91CD\uFF0C\u7EDD\u4E0D\u51ED\u7A7A\u5370\u94B1\uFF09") + "</p>" + poolBox + injectHtml + '<div class="rep-pills"><small>\u6C5F\u6E56\u53E3\u7891\uFF1A</small>' + repLabels(s2).map((x) => "<span>" + esc(x) + "</span>").join("") + '</div><div class="actions">' + btn("go/team", "\u9635\u5BB9\u4E0E\u6302\u724C") + btn("go/market", "\u5F15\u63F4\u4E0E\u62A5\u4EF7") + btn("go/boss", "\u6C5F\u6E56\u8C31") + "</div>"
   ) + ledgerCard + "</div><div>" + card("\u4FF1\u4E50\u90E8\u804C\u5458\uFF08\u7EDF\u4E00\u4E09\u6863\u56FA\u5B9A\u5468\u85AA\uFF1A5 / 2.5 / 1 \u4E07\uFF09", staffHtml) + card("\u672C\u5B63\u8F6C\u4F1A\u4E0E\u8D22\u52A1\u8BB0\u5F55", s2.requests.slice().reverse().map((q) => "<article><small>" + dateLabel(s2, q.day) + (q.points ? " \xB7 \u5A01\u671B " + fmt(q.points) + " \u70B9" : "") + (q.amount ? " \xB7 " + money(q.amount) : "") + "</small><h4>" + esc(q.title) + "</h4><p>" + esc(q.detail) + "</p></article>").join("") || "<p>\u5C1A\u672A\u529E\u7406\u8D22\u52A1\u6216\u8F6C\u4F1A\u4E8B\u9879</p>") + "</div></div>";
 }
 function honours(s2, state = {}) {
@@ -8254,8 +9535,8 @@ function logView(s2, state) {
   let buzz = (s2.buzz || []).map((b) => {
     let p = b.uid ? s2.world.people[b.uid] : null, av = p?.portrait ? '<canvas class="saka-avatar" width="112" height="112" data-head="' + esc(p.portrait) + '" aria-hidden="true"></canvas>' : '<span class="saka-avatar-fallback ' + (b.kind === "media" ? "staff" : "fan") + '" aria-hidden="true">' + (b.kind === "media" ? "\u5A92" : "\u5708") + "</span>", authorHtml = p ? btn("scout/" + b.uid, esc(b.author), "link") : "<b>" + esc(b.author) + "</b>";
     return '<div class="buzz-item">' + av + '<div class="buzz-body"><div class="buzz-head">' + authorHtml + "<small>" + dateLabel(s2, b.day).slice(5) + " \xB7 " + esc(b.tag) + "</small></div><p>" + esc(b.text) + "</p></div></div>";
-  }).join("");
-  return card("\u7403\u5708\u70ED\u8BAE \xB7 \u5A92\u4F53\u4E0E\u7403\u5458\u793E\u5A92", '<div class="rep-pills"><small>\u6C5F\u6E56\u53E3\u7891\uFF1A</small>' + repLabels(s2).map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" + (buzz ? '<div class="buzz-list">' + buzz + "</div>" : "<p>\u9996\u8F6E\u8D5B\u540E\u5C06\u5237\u51FA\u8BC4\u8BBA\u5458\u70B9\u8BC4\u4E0E\u5916\u961F\u7403\u5458\u793E\u5A92\u52A8\u6001\u3002</p>")) + card("\u8DB3\u575B\u5B98\u65B9\u52A8\u6001", s2.news.filter((v) => state.newsClub < 0 || state.newsClub === v.c).map((v) => "<article><small>" + dateLabel(s2, v.day) + " \xB7 " + CLUBS[v.c] + " \xB7 " + esc(v.what) + "</small><h4>" + (v.uid && (s2.world.people[v.uid] || s2.world.alumni[v.uid]) ? reportLink(s2, v.uid) : esc(v.name)) + "</h4>" + esc(v.detail) + "</article>").join("") || "<p>\u6682\u65E0\u6D88\u606F</p>", select("newsClub", { "-1": "\u5168\u90E8\u7403\u961F", ...CLUBS }, state.newsClub));
+  }).join(""), clubOpts = { "-1": "\u5168\u90E8 30 \u652F\u7403\u961F", ...Object.fromEntries(s2.world.clubs.map((t) => [t.id, CLUBS[t.id] + "\uFF08" + divShort(divOfClub(s2, t.id)) + "\uFF09"])) };
+  return card("\u7403\u5708\u70ED\u8BAE \xB7 \u5A92\u4F53\u4E0E\u7403\u5458\u793E\u5A92", '<div class="rep-pills"><small>\u6C5F\u6E56\u53E3\u7891\uFF1A</small>' + repLabels(s2).map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" + (buzz ? '<div class="buzz-list">' + buzz + "</div>" : "<p>\u9996\u8F6E\u8D5B\u540E\u5C06\u5237\u51FA\u8BC4\u8BBA\u5458\u70B9\u8BC4\u4E0E\u5916\u961F\u7403\u5458\u793E\u5A92\u52A8\u6001\u3002</p>")) + card("\u8DB3\u575B\u5B98\u65B9\u52A8\u6001", s2.news.filter((v) => state.newsClub < 0 || state.newsClub === v.c).map((v) => "<article><small>" + dateLabel(s2, v.day) + " \xB7 " + CLUBS[v.c] + " \xB7 " + esc(v.what) + "</small><h4>" + (v.uid && (s2.world.people[v.uid] || s2.world.alumni[v.uid]) ? reportLink(s2, v.uid) : esc(v.name)) + "</h4>" + esc(v.detail) + "</article>").join("") || "<p>\u6682\u65E0\u6D88\u606F</p>", select("newsClub", clubOpts, state.newsClub));
 }
 function desk(s2) {
   let t = club(s2), q = s2.arcs.find((q2) => !q2.done), offerCard = marketOpen(s2) && s2.offers?.length ? card(
@@ -8406,32 +9687,32 @@ var assert = (ok, name) => {
   if (!ok) throw Error("\u5B58\u6863\u4E2D\u7684" + name + "\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u6362\u7528\u5907\u4EFD");
 }, list2 = (a) => Array.isArray(a), int = (x, l, h) => Number.isSafeInteger(x) && x >= l && x <= h, validID = (s2) => typeof s2 == "string" && /^[A-Za-z0-9_-]{1,64}$/.test(s2);
 function validateSeason(s2) {
-  let order = [], pairs = /* @__PURE__ */ new Set();
+  let nClubs = s2.world?.clubs?.length || 10, maxC = Math.max(9, nClubs - 1), seeded6 = s2.cupFormat === "seeded6" || s2.weeks.filter((w) => w.kind === "cup").length === 6, cupAfter = seeded6 ? [1, 3, 6, 10, 14, 18] : [2, 6, 12, 18], cupCounts = seeded6 ? [8, 6, 8, 4, 2, 1] : [8, 4, 2, 1], order = [], pairs = /* @__PURE__ */ new Set();
   for (let i = 1; i <= 18; i++) {
     order.push(["league", i, 5]);
-    let cupIndex = [2, 6, 12, 18].indexOf(i);
-    cupIndex >= 0 && order.push(["cup", cupIndex, 8 >> cupIndex]);
+    let cupIndex = cupAfter.indexOf(i);
+    cupIndex >= 0 && order.push(["cup", cupIndex, cupCounts[cupIndex]]);
   }
-  let open = !1, prior;
+  assert(s2.weeks.length === order.length, "\u8D5B\u5386\u5468\u6570");
+  let open = !1, prior, winOf = (f) => f.away === null ? f.home : f.result.home === f.result.away ? f.result.penaltyWinner : f.result.home > f.result.away ? f.home : f.away;
   for (let [i, w] of s2.weeks.entries()) {
     let [kind, n, count] = order[i], cup = kind === "cup", expected = cup && n > 0 && (!prior.length || !prior.every((f) => f.away === null || f.result)) ? 0 : count;
-    assert(w.kind === kind && w.round === n && w.games.length === expected, "\u8D5B\u7A0B\u6B21\u5E8F"), cup && n === 0 && assert(w.games.filter((g) => g.away === null).length === 6, "\u8F6E\u7A7A\u5B89\u6392");
-    for (let [j, g] of w.games.entries()) {
-      if (assert(int(g.home, 0, 9) && (int(g.away, 0, 9) || cup && n === 0 && g.away === null && !g.result), "\u5BF9\u9635"), assert(g.id === kind + "-" + n + "-" + j, "\u6BD4\u8D5B\u7F16\u53F7"), open && assert(!g.result, "\u65E5\u671F\u8FDB\u5EA6"), cup || pairs.add(g.home + "-" + g.away), cup && n > 0) {
-        let win = (f) => f.away === null ? f.home : f.result.home === f.result.away ? f.result.penaltyWinner : f.result.home > f.result.away ? f.home : f.away;
-        assert(g.home === win(prior[2 * j]) && g.away === win(prior[2 * j + 1]), "\u676F\u8D5B\u664B\u7EA7");
-      }
-      if (g.report && (assert(g.report.counts?.length === 2 && g.report.counts.every((a) => a.length === 3 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u52A8\u4F5C"), assert(list2(g.report.goals) && g.report.goals.every(([r, c, id2, a, b, , shirt]) => int(r, 0, 300) && [g.home, g.away].includes(c) && (!id2 || validID(id2)) && int(a, 0, 500) && int(b, 0, 500) && (shirt == null || int(shirt, 1, 99))), "\u8FDB\u7403\u65F6\u95F4\u7EBF"), assert(g.report.metrics == null || g.report.metrics.length === 2 && g.report.metrics.every((a) => a.length === 6 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u8BCA\u65AD"), assert(g.report.coachNotes == null || list2(g.report.coachNotes) && g.report.coachNotes.length <= 4 && g.report.coachNotes.every((t) => typeof t == "string" && t.length <= 180), "\u6267\u6559\u590D\u76D8"), assert(g.report.turnaround == null || g.report.turnaround === 0 || g.report.turnaround === 1, "\u9006\u8F6C\u6807\u8BB0")), g.lineups) for (let c of [g.home, g.away]) assert(list2(g.lineups[c]) && g.lineups[c].every((v) => list2(v) && validID(v[0]) && int(v[1], 0, 500) && int(v[2], 0, 500) && (v[3] == null || int(v[3], 1, 99))), "\u51FA\u573A\u8BB0\u5F55");
+    if (assert(w.kind === kind && w.round === n && w.games.length === expected, "\u8D5B\u7A0B\u6B21\u5E8F"), cup && n === 0 && !seeded6 && assert(w.games.filter((g) => g.away === null).length === 6, "\u8F6E\u7A7A\u5B89\u6392"), cup && n > 0 && w.games.length && seeded6) {
+      let incoming = n === 1 ? s2.cupSeeds?.q2Byes || [] : n === 2 ? s2.cupSeeds?.r16Byes || [] : [], expectedSet = /* @__PURE__ */ new Set([...prior.map(winOf), ...incoming]), actualSet = new Set(w.games.flatMap((g) => [g.home, g.away]));
+      assert(expectedSet.size === actualSet.size && [...actualSet].every((c) => expectedSet.has(c)), "\u676F\u8D5B\u664B\u7EA7");
     }
+    for (let [j, g] of w.games.entries())
+      if (assert(int(g.home, 0, maxC) && (int(g.away, 0, maxC) || cup && n === 0 && !seeded6 && g.away === null && !g.result), "\u5BF9\u9635"), assert(g.id === kind + "-" + n + "-" + j, "\u6BD4\u8D5B\u7F16\u53F7"), open && assert(!g.result, "\u65E5\u671F\u8FDB\u5EA6"), cup || pairs.add(g.home + "-" + g.away), cup && n > 0 && !seeded6 && assert(g.home === winOf(prior[2 * j]) && g.away === winOf(prior[2 * j + 1]), "\u676F\u8D5B\u664B\u7EA7"), g.report && (assert(g.report.counts?.length === 2 && g.report.counts.every((a) => a.length === 3 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u52A8\u4F5C"), assert(list2(g.report.goals) && g.report.goals.every(([r, c, id2, a, b, , shirt]) => int(r, 0, 300) && [g.home, g.away].includes(c) && (!id2 || validID(id2)) && int(a, 0, 500) && int(b, 0, 500) && (shirt == null || int(shirt, 1, 99))), "\u8FDB\u7403\u65F6\u95F4\u7EBF"), assert(g.report.metrics == null || g.report.metrics.length === 2 && g.report.metrics.every((a) => a.length === 6 && a.every((v) => int(v, 0, 5e3))), "\u6BD4\u8D5B\u8BCA\u65AD"), assert(g.report.coachNotes == null || list2(g.report.coachNotes) && g.report.coachNotes.length <= 4 && g.report.coachNotes.every((t) => typeof t == "string" && t.length <= 180), "\u6267\u6559\u590D\u76D8"), assert(g.report.turnaround == null || g.report.turnaround === 0 || g.report.turnaround === 1, "\u9006\u8F6C\u6807\u8BB0")), g.lineups) for (let c of [g.home, g.away]) assert(list2(g.lineups[c]) && g.lineups[c].every((v) => list2(v) && validID(v[0]) && int(v[1], 0, 500) && int(v[2], 0, 500) && (v[3] == null || int(v[3], 1, 99))), "\u51FA\u573A\u8BB0\u5F55");
     open ||= w.games.some((g) => g.away !== null && !g.result), cup && (prior = w.games);
   }
   assert(pairs.size === 90, "\u53CC\u5FAA\u73AF");
 }
 function validateDirector(s2) {
-  let w = s2.world, all = new Set(w.clubs.flatMap((t) => t.shirts)), d = s2.draft;
+  let w = s2.world, all = new Set(w.clubs.flatMap((t) => t.shirts)), d = s2.draft, maxC = Math.max(9, w.clubs.length - 1);
   assert(s2.career63 && w.alumni && w.bonds && list2(w.free) && list2(s2.requests) && list2(s2.arcs) && list2(s2.news) && list2(s2.inbox), "\u751F\u6DAF\u7248\u672C"), assert(s2.requests.every((r) => validID(r.id) && int(r.points, 0, 100) && int(r.amount, 0, 5e5)), "\u5E74\u5EA6\u8D22\u52A1\u8BB0\u5F55"), assert(int(s2.points, 0, s2.allowance) && int(s2.allowance, 30, 100) && s2.requests.reduce((a, r) => a + r.points, 0) + s2.points === s2.allowance, "\u5A01\u671B\u70B9");
   for (let t of w.clubs) {
-    assert(t.staff.every((m, i) => w.people[m.id]?.level === m.level && w.people[m.id].role === i), "\u804C\u5458\u6863\u6848"), assert(t.staff.length === 5 && t.staff.every((m) => validID(m.id) && int(m.level, 1, 10)), "\u8463\u4E8B\u4F1A"), assert(int(t.cash, 0, 5e5) && t.balance === t.cash, "\u4FF1\u4E50\u90E8\u771F\u5B9E\u91D1\u5E93"), assert(t.opCash == null || int(t.opCash, 0, 5e5) && int(t.salesCash, 0, 5e5) && t.opCash + t.salesCash === t.cash, "\u53CC\u53E3\u5F84\u91D1\u5E93"), assert(t.basePool == null || int(t.basePool, 1e4, 3e4) && int(t.midPool, 4800, 21600), "\u56FA\u5B9A\u5927\u76D8\u4EFD\u989D"), assert(int(t.boardInjectCap, 0, 6e4) && int(t.boardInjectUsed, 0, t.boardInjectCap), "\u5E74\u5EA6\u80A1\u4E1C\u52A0\u62E8\u6C60"), assert(t.listed == null || list2(t.listed) && t.listed.length <= 4 && t.listed.every((id2) => validID(id2) && t.shirts.includes(id2)), "\u6302\u724C\u540D\u5355");
+    let div = divOfClub(s2, t.id), baseLo = div === 0 ? 1e4 : div === 1 ? 6e3 : 4e3, baseHi = div === 0 ? 3e4 : div === 1 ? 16e3 : 11e3, midLo = div === 0 ? 4800 : div === 1 ? 2500 : 1500, midHi = div === 0 ? 21600 : div === 1 ? 1e4 : 5e3;
+    assert(t.staff.every((m, i) => w.people[m.id]?.level === m.level && w.people[m.id].role === i), "\u804C\u5458\u6863\u6848"), assert(t.staff.length === 5 && t.staff.every((m) => validID(m.id) && int(m.level, 1, 10)), "\u8463\u4E8B\u4F1A"), assert(int(t.cash, 0, 5e5) && t.balance === t.cash, "\u4FF1\u4E50\u90E8\u771F\u5B9E\u91D1\u5E93"), assert(t.opCash == null || int(t.opCash, 0, 5e5) && int(t.salesCash, 0, 5e5) && t.opCash + t.salesCash === t.cash, "\u53CC\u53E3\u5F84\u91D1\u5E93"), assert(t.basePool == null || int(t.basePool, baseLo, baseHi) && int(t.midPool, midLo, midHi), "\u56FA\u5B9A\u5927\u76D8\u4EFD\u989D"), assert(int(t.boardInjectCap, 0, 6e4) && int(t.boardInjectUsed, 0, t.boardInjectCap), "\u5E74\u5EA6\u80A1\u4E1C\u52A0\u62E8\u6C60"), assert(t.listed == null || list2(t.listed) && t.listed.length <= 4 && t.listed.every((id2) => validID(id2) && t.shirts.includes(id2)), "\u6302\u724C\u540D\u5355");
     let gk = 0;
     for (let id2 of t.shirts)
       assert(validID(id2) && int(w.people[id2].aim, 0, 4) && list2(w.people[id2].life) && int(t.numbers?.[id2], 1, 99), "\u6CE8\u518C\u7403\u5458 " + id2), isKeeper(w.people[id2]) && gk++;
@@ -8441,7 +9722,7 @@ function validateDirector(s2) {
   }
   assert(d.entrants.length === 50 && new Set(d.entrants).size === 50 && list2(d.pool) && list2(d.queue) && d.active === !!d.queue.length, "\u9009\u79C0");
   let order = [...d.picks, ...d.queue];
-  assert(d.order.length === 10 && new Set(d.order).size === 10 && d.order.every((k) => int(k, 0, 9)), "\u987A\u5E8F"), assert(order.every((x, i) => int(x.n, 1, 99) && int(x.c, 0, 9) && int(x.round, 1, 18) && (!i || order[i - 1].round < x.round || order[i - 1].round === x.round && d.order.indexOf(order[i - 1].c) < d.order.indexOf(x.c))), "\u9009\u79C0\u8F6E\u6B21"), assert(d.entrants.every((id2) => validID(id2) && w.people[id2]) && new Set(d.picks.map((x) => x.id)).size === d.picks.length, "\u9009\u79C0\u8BB0\u5F55"), d.active && assert(d.queue[0].c === s2.club && s2.inbox.some((m) => m.story === "draft" && !m.answer && m.choices?.length && m.choices.every(([id2]) => d.pool.includes(id2))), "\u9009\u79C0\u51B3\u5B9A");
+  assert(d.order.length === 10 && new Set(d.order).size === 10 && d.order.every((k) => int(k, 0, maxC)), "\u987A\u5E8F"), assert(order.every((x, i) => int(x.n, 1, 99) && int(x.c, 0, maxC) && int(x.round, 1, 18) && (!i || order[i - 1].round < x.round || order[i - 1].round === x.round && d.order.indexOf(order[i - 1].c) < d.order.indexOf(x.c))), "\u9009\u79C0\u8F6E\u6B21"), assert(d.entrants.every((id2) => validID(id2) && w.people[id2]) && new Set(d.picks.map((x) => x.id)).size === d.picks.length, "\u9009\u79C0\u8BB0\u5F55"), d.active && assert(d.queue[0].c === s2.club && s2.inbox.some((m) => m.story === "draft" && !m.answer && m.choices?.length && m.choices.every(([id2]) => d.pool.includes(id2))), "\u9009\u79C0\u51B3\u5B9A");
   for (let id2 of [...w.free, ...d.pool])
     assert(validID(id2) && w.people[id2]?.job === "player" && !all.has(id2) && w.contracts[id2]?.club === null, "\u5019\u9009\u4EBA"), all.add(id2);
   for (let uid of all) {
@@ -8458,9 +9739,9 @@ function validateDirector(s2) {
     assert(t.cohesion == null || int(t.cohesion, 0, 100), "\u7403\u961F\u78E8\u5408");
   if (assert(Object.values(w.bonds).every((x) => int(x, 0, 100)), "\u5173\u7CFB"), assert(s2.inbox.every((m) => validID(m.id) && (!m.choices || list2(m.choices) && m.choices.every((v) => validID(v[0])))), "\u4FE1\u7BB1"), assert(s2.arcs.every((q) => list2(q.ids) && q.ids.every(validID) && library[q.index]), "\u4E8B\u4EF6"), assert(s2.draftWatch == null || list2(s2.draftWatch) && s2.draftWatch.every(validID), "\u9009\u79C0\u5173\u6CE8"), s2.offers != null) {
     let myShirts = new Set(w.clubs[s2.club].shirts);
-    assert(list2(s2.offers) && s2.offers.length <= 12 && s2.offers.every((o) => o && validID(o.id) && validID(o.uid) && myShirts.has(o.uid) && int(o.buyerClub, 0, 9) && o.buyerClub !== s2.club && int(o.fee, 1, 5e5)), "\u6536\u5230\u8F6C\u4F1A\u62A5\u4EF7");
+    assert(list2(s2.offers) && s2.offers.length <= 12 && s2.offers.every((o) => o && validID(o.id) && validID(o.uid) && myShirts.has(o.uid) && int(o.buyerClub, 0, maxC) && o.buyerClub !== s2.club && int(o.fee, 1, 5e5)), "\u6536\u5230\u8F6C\u4F1A\u62A5\u4EF7");
   }
-  if (s2.preContracts != null && assert(list2(s2.preContracts) && s2.preContracts.length <= 16 && s2.preContracts.every((pc) => pc && validID(pc.id) && validID(pc.outId) && int(pc.toClub, 0, 9) && int(pc.wageK, 15, 250)), "\u514D\u7B7E\u9884\u7B7E\u534F\u8BAE"), s2.shortlist != null) {
+  if (s2.preContracts != null && assert(list2(s2.preContracts) && s2.preContracts.length <= 16 && s2.preContracts.every((pc) => pc && validID(pc.id) && validID(pc.outId) && int(pc.toClub, 0, maxC) && int(pc.wageK, 15, 250)), "\u514D\u7B7E\u9884\u7B7E\u534F\u8BAE"), s2.shortlist != null) {
     let myShirts = new Set(w.clubs[s2.club].shirts);
     assert(list2(s2.shortlist) && s2.shortlist.length <= 12 && new Set(s2.shortlist).size === s2.shortlist.length && s2.shortlist.every((id2) => validID(id2) && w.people[id2]?.job === "player" && !myShirts.has(id2)), "\u5F15\u63F4\u76EE\u6807");
   }
@@ -8469,7 +9750,7 @@ function validateDirector(s2) {
     let entries = Object.entries(s2.focusTraining), myShirts = new Set(w.clubs[s2.club].shirts);
     assert(entries.length <= 3 && entries.every(([uid, v]) => validID(uid) && myShirts.has(uid) && v && typeof v == "object" && int(v.apps || 0, 0, 100) && int(v.events || 0, 0, 5) && int(v.gains || 0, 0, 5)), "\u91CD\u70B9\u57F9\u517B\u8BBE\u7F6E");
   }
-  return s2.offseason != null && (assert(typeof s2.offseason == "object" && ["stay", "offers", "fired"].includes(s2.offseason.status) && list2(s2.offseason.offers), "\u4F11\u8D5B\u671F\u72B6\u6001"), assert(s2.offseason.offers.every((o) => o && int(o.club, 0, 9) && o.club !== s2.club), "\u6267\u6559\u9080\u7EA6")), s2.buzz != null && assert(list2(s2.buzz) && s2.buzz.length <= 30, "\u7403\u5708\u70ED\u8BAE"), w.pundits != null && assert(list2(w.pundits) && w.pundits.length <= 16 && w.pundits.every((id2) => validID(id2) && w.people[id2]?.job === "pundit"), "\u8BC4\u8BBA\u5E2D"), w.staffPool != null && assert(list2(w.staffPool) && w.staffPool.length <= 40 && w.staffPool.every((id2) => validID(id2) && w.people[id2]?.job === "staff" && int(w.people[id2].level, 1, 10) && int(w.people[id2].role, 0, 4)), "\u5F85\u8058\u804C\u5458\u6C60"), w.coachPool != null && assert(list2(w.coachPool) && w.coachPool.length <= 20 && w.coachPool.every((id2) => validID(id2) && w.people[id2]?.job === "coach"), "\u5F85\u8058\u6559\u7EC3\u6C60"), !0;
+  return s2.offseason != null && (assert(typeof s2.offseason == "object" && ["stay", "offers", "fired"].includes(s2.offseason.status) && list2(s2.offseason.offers), "\u4F11\u8D5B\u671F\u72B6\u6001"), assert(s2.offseason.offers.every((o) => o && int(o.club, 0, maxC) && o.club !== s2.club), "\u6267\u6559\u9080\u7EA6")), s2.buzz != null && assert(list2(s2.buzz) && s2.buzz.length <= 30, "\u7403\u5708\u70ED\u8BAE"), w.pundits != null && assert(list2(w.pundits) && w.pundits.length <= 16 && w.pundits.every((id2) => validID(id2) && w.people[id2]?.job === "pundit"), "\u8BC4\u8BBA\u5E2D"), w.staffPool != null && assert(list2(w.staffPool) && w.staffPool.length <= 40 && w.staffPool.every((id2) => validID(id2) && w.people[id2]?.job === "staff" && int(w.people[id2].level, 1, 10) && int(w.people[id2].role, 0, 4)), "\u5F85\u8058\u804C\u5458\u6C60"), w.coachPool != null && assert(list2(w.coachPool) && w.coachPool.length <= 40 && w.coachPool.every((id2) => validID(id2) && w.people[id2]?.job === "coach"), "\u5F85\u8058\u6559\u7EC3\u6C60"), !0;
 }
 
 // src/game/competition/import-career.js
@@ -8558,7 +9839,7 @@ function validLineup(s2, plan, allowCover = !1) {
 function verify(s2) {
   if (s2?.schema === 6 && s2?.career63 && (!s2.world?.clubs?.[0]?.numbers || typeof s2.plan?.starters?.[0] == "number"))
     throw Error("\u68C0\u6D4B\u5230\u65E9\u671F V6.7 \u5B58\u6863\uFF08\u7403\u8863\u53F7\u7801\u5206\u79BB\u524D\u7248\u672C\uFF09\uFF0C\u6682\u65E0\u6CD5\u76F4\u63A5\u5BFC\u5165\uFF1B\u8BF7\u4F7F\u7528 V6.8 \u53CA\u4EE5\u4E0A\u5B58\u6863\uFF0C\u6216\u65B0\u5EFA\u751F\u6DAF");
-  if (!s2 || ![1, 6].includes(s2.schema) || !Number.isInteger(s2.club) || !CLUBS[s2.club] || !Number.isInteger(s2.season) || s2.season < 1 || !Array.isArray(s2.history) || !Array.isArray(s2.weeks) || s2.weeks.length !== 22 || !s2.discipline || !validLineup(s2, s2.plan, !1) || s2.matchday && !validLineup(s2, s2.matchday, !0))
+  if (!s2 || ![1, 6].includes(s2.schema) || !Number.isInteger(s2.club) || !CLUBS[s2.club] || !Number.isInteger(s2.season) || s2.season < 1 || !Array.isArray(s2.history) || !Array.isArray(s2.weeks) || ![22, 24].includes(s2.weeks.length) || !s2.discipline || !validLineup(s2, s2.plan, !1) || s2.matchday && !validLineup(s2, s2.matchday, !0))
     throw Error("\u5B58\u6863\u683C\u5F0F\u4E0D\u7B26\uFF0C\u8BF7\u9009\u62E9\u751F\u6DAF\u5B58\u6863");
   let fixtures = /* @__PURE__ */ new Set(), leagues = 0;
   for (let w of s2.weeks) {
@@ -12064,8 +13345,8 @@ function getPreviewWorld(mode = "tiered", seed = 12345) {
   return previewCache.set(key2, w), w;
 }
 function clubIdentityCard(c, mode = "tiered", seed = 12345) {
-  let w = getPreviewWorld(mode, seed), t = w.clubs[c] || w.clubs[0], meta = clubDisplayMeta(w, c), rank = CLUBS.map((_, i) => ({ i, str: strength({ world: w }, i) })).sort((a, b) => b.str - a.str).findIndex((x) => x.i === c) + 1, avg = squadTop11Avg(w, c), boss = w.people[t.boss], bProf = boss?.profile || { level: 1, style: 0 }, star = t.shirts.filter((id2) => w.people[id2]).map((id2) => ({ id: id2, p: w.people[id2], r: rating(w.people[id2]), num: t.numbers[id2] })).sort((a, b) => b.r - a.r)[0], wageBill = t.shirts.reduce((sum, id2) => sum + playerTierWage(playerTargetTier(w.people[id2])), 0) * 18, basePool = clubBasePoolFixed(t), openPool = openingClubCash(t.fanHeat || 60, t), target2 = Math.max(2, Math.min(8, rank + 1)), tierCls = "tier-" + (meta.tierKey || "contender");
-  return '<div class="identity identity-rich"><div class="identity-head">' + mark(c, "sm") + '<div><div class="identity-title"><b>' + CLUBS[c] + '</b><span class="tier-pill ' + tierCls + '">' + esc(meta.tierLabel) + '</span><span class="rank-pill">\u6218\u529B\u7B2C ' + rank + " / 10</span></div><small>\u4E3B\u529B\u5747\u5206 <b>" + avg + "</b> \xB7 \u4E3B\u5E05 " + esc(boss?.name || "") + "\uFF08" + levels[bProf.level] + "\xB7" + styles[bProf.style] + " \xB7 \u62DB\u724C " + esc(meta.formationName) + '\uFF09</small></div></div><div class="identity-grid"><div><small>\u5934\u724C\u7403\u5458</small><span>' + (star ? star.num + "\u53F7 " + esc(star.p.name) + "\uFF08" + esc(star.p.primaryPos) + " \xB7 " + star.r + "\uFF09" : "\u2014") + "</span></div><div><small>\u9996\u5B63\u76EE\u6807 / \u7403\u5E02</small><span>\u8054\u8D5B\u524D " + target2 + " \u540D \xB7 \u70ED\u5EA6 " + (t.fanHeat || 60) + "</span></div><div><small>\u56FA\u5B9A\u57FA\u672C\u76D8 / \u9884\u4F30\u5927\u76D8</small><span>" + money(basePool) + " / \u7EA6 " + money(openPool) + "\uFF08\u5B63\u85AA " + money(wageBill) + '\uFF09</span></div><div><small>\u9635\u5BB9\u4E0E\u4E09\u6863\u85AA\u5236</small><span>18 \u4EBA\u4E00\u7EBF\u961F\uFF08\u4E09\u6863\u6B7B\u85AA\uFF09+ 5 \u4EBA\u9752\u5E74\u961F\uFF080 \u5DE5\u8D44\uFF09</span></div></div><div class="identity-notes"><small>\u957F\u677F\uFF1A' + esc(meta.strengthText) + "</small><small>\u77ED\u677F\uFF1A" + esc(meta.weaknessText) + "</small></div></div>";
+  let w = getPreviewWorld(mode, seed), t = w.clubs[c] || w.clubs[0], div = divOfClub(w, c), cfg = divPoolCfg(div), meta = clubDisplayMeta(w, c), rank = clubsInDiv(w, div).map((i) => ({ i, str: strength({ world: w }, i) })).sort((a, b) => b.str - a.str).findIndex((x) => x.i === c) + 1, avg = squadTop11Avg(w, c), boss = w.people[t.boss], bProf = boss?.profile || { level: 1, style: 0 }, star = t.shirts.filter((id2) => w.people[id2]).map((id2) => ({ id: id2, p: w.people[id2], r: rating(w.people[id2]), num: t.numbers[id2] })).sort((a, b) => b.r - a.r)[0], wageBill = t.shirts.reduce((sum, id2) => sum + playerTierWage(playerTargetTier(w.people[id2])), 0) * 18, basePool = clubBasePoolFixed(t, div), openPool = openingClubCash(t.fanHeat || cfg.heatTarget, t, div), target2 = Math.max(2, Math.min(8, rank + 1)), tierCls = "tier-" + (meta.tierKey || "contender");
+  return '<div class="identity identity-rich"><div class="identity-head">' + mark(c, "sm") + '<div><div class="identity-title"><b>' + CLUBS[c] + '</b><span class="div-badge d' + div + '">' + divLabel(div) + '</span><span class="tier-pill ' + tierCls + '">' + esc(meta.tierLabel) + '</span><span class="rank-pill">\u540C\u7EA7\u7B2C ' + rank + " / 10</span></div><small>\u4E3B\u529B\u5747\u5206 <b>" + avg + "</b> \xB7 \u4E3B\u5E05 " + esc(boss?.name || "") + "\uFF08" + levels[bProf.level] + "\xB7" + styles[bProf.style] + " \xB7 \u62DB\u724C " + esc(meta.formationName) + '\uFF09</small></div></div><div class="identity-grid"><div><small>\u5934\u724C\u7403\u5458</small><span>' + (star ? star.num + "\u53F7 " + esc(star.p.name) + "\uFF08" + esc(star.p.primaryPos) + " \xB7 " + star.r + "\uFF09" : "\u2014") + "</span></div><div><small>\u9996\u5B63\u76EE\u6807 / \u7403\u5E02</small><span>" + divLabel(div) + "\u524D " + target2 + " \u540D \xB7 \u70ED\u5EA6 " + (t.fanHeat || cfg.heatTarget) + "</span></div><div><small>\u57FA\u672C\u76D8 / \u9884\u4F30\u5927\u76D8\uFF08\u5168\u7EA7 " + (cfg.total / 1e5).toFixed(2) + " \u4EBF\uFF09</small><span>" + money(basePool) + " / \u7EA6 " + money(openPool) + "\uFF08\u5B63\u85AA " + money(wageBill) + "\uFF09</span></div><div><small>\u5347\u964D\u7EA7\u4E0E\u4E09\u6863\u85AA\u5236</small><span>" + (div === 0 ? "\u540E 2 \u540D\u964D\u7EA7" : div === 1 ? "\u524D 2 \u5347\u8D85 / \u540E 2 \u964D\u4E59" : "\u524D 2 \u540D\u5347\u7532") + ' \xB7 \u7EDF\u4E00\u4E09\u6863\u6B7B\u85AA</span></div></div><div class="identity-notes"><small>\u957F\u677F\uFF1A' + esc(meta.strengthText) + "</small><small>\u77ED\u677F\uFF1A" + esc(meta.weaknessText) + "</small></div></div>";
 }
 function formationRows(preset) {
   let backs = Number(preset.name.split("-")[0]), front = Number(preset.name.split("-").at(-1)), frontStart = 11 - front, byLeft = (arr) => arr.slice().sort((a, b) => preset.cells[a][1] - preset.cells[b][1] || a - b), fronts = byLeft(Array.from({ length: front }, (_, i) => frontStart + i)), backSlots = byLeft(Array.from({ length: backs }, (_, i) => i + 1)), midsRaw = Array.from({ length: frontStart - backs - 1 }, (_, i) => backs + 1 + i).sort((a, b) => preset.cells[b][0] - preset.cells[a][0] || a - b), midGroups = [];
@@ -12333,10 +13614,20 @@ var NAV_GROUPS = [
   { key: "calendar", label: "\u8D5B\u7A0B\u4E0E\u699C\u5355", subs: [["calendar", "\u8D5B\u5B63\u65E5\u5386"], ["league", "\u79EF\u5206\u4E0E\u676F\u8D5B"]] },
   { key: "boss", label: "\u8DB3\u575B\u6C5F\u6E56", subs: [["boss", "\u6C5F\u6E56\u8C31"], ["news", "\u8DB3\u575B\u52A8\u6001"]] },
   { key: "mail", label: "\u6536\u4EF6\u7BB1", subs: [["mail", "\u6536\u4EF6\u7BB1"], ["journal", "\u6267\u6559\u624B\u8BB0"]] }
-], ALL_TABS = /* @__PURE__ */ new Set([...NAV_GROUPS.flatMap((g) => g.subs.map(([k]) => k)), "save"]), groupOf = (t) => NAV_GROUPS.find((g) => g.subs.some(([k]) => k === t)) || null, saveIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>', versionLabel = RELEASE.gameVersion.replace(/^v/i, "") + (globalThis.location?.pathname?.includes("/preview/") ? " \u9884\u89C8" : ""), logo = '<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>\u8DB3\u7403\u6218\u672F\u6559\u7EC3<small>\u804C\u4E1A\u751F\u6DAF\u3000/\u3000' + versionLabel + "</small></div></div>";
+], ALL_TABS = /* @__PURE__ */ new Set([...NAV_GROUPS.flatMap((g) => g.subs.map(([k]) => k)), "save"]), groupOf = (t) => NAV_GROUPS.find((g) => g.subs.some(([k]) => k === t)) || null, saveIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>', versionLabel = globalThis.location?.pathname?.includes("/preview/") ? "8.1 \u9884\u89C8" : RELEASE.gameVersion.replace(/^v/i, ""), logo = '<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>\u8DB3\u7403\u6218\u672F\u6559\u7EC3<small>\u804C\u4E1A\u751F\u6DAF\u3000/\u3000' + versionLabel + "</small></div></div>", divBadge = (div, short = !1) => '<span class="div-badge d' + div + '">' + (short ? divShort(div) : divLabel(div)) + "</span>";
+function lobbyClubOptions(selected = 0) {
+  return [0, 1, 2].map((d) => {
+    let cfg = DIV_POOLS[d], labelText = cfg.name + "\uFF0810 \u961F \xB7 " + (cfg.total / 1e5).toFixed(2) + " \u4EBF\u5927\u76D8" + (d === 2 ? " \xB7 \u8349\u6839\u51B2\u7EA7" : "") + "\uFF09", items = [];
+    for (let i = d * 10; i < d * 10 + 10; i++)
+      items.push('<option value="' + i + '"' + (i === selected ? " selected" : "") + ">" + CLUBS[i] + "\uFF08" + cfg.short + "\uFF09</option>");
+    return '<optgroup label="' + labelText + '">' + items.join("") + "</optgroup>";
+  }).join("");
+}
 function recover() {
   let backup = checkpoint();
-  return backup ? card("\u6700\u8FD1\u56DE\u9000\u70B9", "<p>" + CLUBS[backup.club] + " \xB7 \u7B2C " + backup.season + " \u5B63 \xB7 " + dateLabel(backup) + '\u3002\u8DE8\u5B63\u6216\u8986\u76D6\u5DF2\u6709\u5B58\u6863\u524D\u81EA\u52A8\u4FDD\u7559\u4E00\u4EFD\u3002\u4E09\u4E2A\u4F4D\u7F6E\u5171\u4EAB\uFF0C\u4E0B\u4E00\u6B21\u8986\u76D6\u4F1A\u66F4\u65B0\u8FD9\u4EFD\u5907\u4EFD\u3002</p><div class="actions">' + btn("rescue", "\u5BFC\u51FA\u56DE\u9000\u70B9") + slots.map((n) => btn("restore/" + n, "\u6062\u590D\u5230 0" + n)).join("") + "</div>") : "";
+  if (!backup) return "";
+  let bDiv = divOfClub(backup, backup.club);
+  return card("\u6700\u8FD1\u56DE\u9000\u70B9", "<p>" + CLUBS[backup.club] + " " + divBadge(bDiv, !0) + " \xB7 \u7B2C " + backup.season + " \u5B63 \xB7 " + dateLabel(backup) + '\u3002\u8DE8\u5B63\u6216\u8986\u76D6\u5DF2\u6709\u5B58\u6863\u524D\u81EA\u52A8\u4FDD\u7559\u4E00\u4EFD\u3002\u4E09\u4E2A\u4F4D\u7F6E\u5171\u4EAB\uFF0C\u4E0B\u4E00\u6B21\u8986\u76D6\u4F1A\u66F4\u65B0\u8FD9\u4EFD\u5907\u4EFD\u3002</p><div class="actions">' + btn("rescue", "\u5BFC\u51FA\u56DE\u9000\u70B9") + slots.map((n) => btn("restore/" + n, "\u6062\u590D\u5230 0" + n)).join("") + "</div>");
 }
 function files(open) {
   return slots.map((n) => {
@@ -12346,14 +13637,15 @@ function files(open) {
     } catch {
       broken = !0;
     }
-    return '<section class="slot"><small>\u5B58\u6863 0' + n + (open && active() === n ? " \xB7 \u5F53\u524D" : "") + "</small><h3>" + (t ? CLUBS[t.club] : broken ? "\u5B58\u6863\u5F02\u5E38" : "\u7A7A\u5B58\u6863") + "</h3><p>" + (t ? esc(t.world.people[t.world.managerId].name) + " \xB7 \u7B2C " + t.season + " \u8D5B\u5B63<br>" + dateLabel(t) : "\u53EF\u65B0\u5EFA\u751F\u6DAF\u6216\u5BFC\u5165\u5907\u4EFD") + '</p><div class="actions">' + (t ? btn("load/" + n, "\u7EE7\u7EED", "primary") + btn("export/" + n, "\u5BFC\u51FA") : broken ? btn("export/" + n, "\u5BFC\u51FA\u539F\u6587\u4EF6") : "") + btn("new/" + n, t ? "\u91CD\u65B0\u5F00\u6863" : "\u65B0\u5EFA\u751F\u6DAF", t ? "" : n === 1 ? "primary" : "") + btn("import/" + n, "\u5BFC\u5165") + "</div></section>";
+    let tDiv = t ? divOfClub(t, t.club) : 0;
+    return '<section class="slot"><small>\u5B58\u6863 0' + n + (open && active() === n ? " \xB7 \u5F53\u524D" : "") + "</small><h3>" + (t ? CLUBS[t.club] + " " + divBadge(tDiv, !0) : broken ? "\u5B58\u6863\u5F02\u5E38" : "\u7A7A\u5B58\u6863") + "</h3><p>" + (t ? esc(t.world.people[t.world.managerId].name) + " \xB7 \u7B2C " + t.season + " \u8D5B\u5B63<br>" + dateLabel(t) : "\u53EF\u65B0\u5EFA\u751F\u6DAF\u6216\u5BFC\u5165\u5907\u4EFD") + '</p><div class="actions">' + (t ? btn("load/" + n, "\u7EE7\u7EED", "primary") + btn("export/" + n, "\u5BFC\u51FA") : broken ? btn("export/" + n, "\u5BFC\u51FA\u539F\u6587\u4EF6") : "") + btn("new/" + n, t ? "\u91CD\u65B0\u5F00\u6863" : "\u65B0\u5EFA\u751F\u6DAF", t ? "" : n === 1 ? "primary" : "") + btn("import/" + n, "\u5BFC\u5165") + "</div></section>";
   }).join("");
 }
 function identity(c, mode = "tiered", seed = 12345) {
   return clubIdentityCard(c, mode, seed);
 }
 function lobby(n) {
-  return '<div class="lobby"><header>' + logo + '<a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></header>' + (n ? '<form id="create"><small>\u65B0\u5EFA\u751F\u6DAF\u3000/\u3000\u5B58\u6863 0' + n + '</small><h1>\u7B7E\u7EA6\u6267\u6559</h1><label>\u4E3B\u6559\u7EC3\u59D3\u540D<input required id="coach" maxlength="18" placeholder="\u8F93\u5165\u59D3\u540D" value="\u6797\u6559\u7EC3"></label><label>\u6267\u6559\u4FF1\u4E50\u90E8<select id="club">' + opts(CLUBS, 0) + '</select></label><div id="club-note">' + identity(0, "tiered", 12345) + '</div><label>\u4E16\u754C\u8BBE\u5B9A<select id="mode"><option value="tiered">\u771F\u5B9E\u9636\u68AF \xB7 10\u961F\u9C9C\u660E\u98CE\u683C\u4E0E\u82F1\u8D85\u5F0F\u79EF\u5206\u5206\u5E03</option><option value="random">\u968F\u673A\u6D17\u724C \xB7 \u4FDD\u7559\u7403\u98CE\u4EBA\u8BBE\uFF0C\u5F3A\u5F31\u6863\u4F4D\u968F\u673A</option><option value="classic">\u7ECF\u5178\u5747\u8861 \xB7 \u6CBF\u7528\u539F\u7248\u76F8\u8FD1\u5B9E\u529B\u540D\u5355</option></select></label><label>\u4E16\u754C\u79CD\u5B50<input type="number" min="1" max="4294967295" id="seed" value="' + (1 + Math.floor(Math.random() * 999999)) + '" required></label><p>10 \u652F\u7403\u961F \xB7 18 \u8F6E\u8054\u8D5B \xB7 \u5355\u573A\u6DD8\u6C70\u676F\u8D5B\u3002\u6DF1\u8015\u7403\u5E02\u7ECF\u8425\u4E0E\u8DB3\u575B\u4EBA\u8109\uFF0C\u5173\u7CFB\u4E0E\u58F0\u671B\u7275\u52A8\u5168\u8054\u76DF\uFF1B\u7EDD\u4E0D\u5F3A\u5236\u4E0B\u8BFE\uFF0C\u6210\u7EE9\u51FA\u8272\u4EA6\u53EF\u5E94\u9080\u95EF\u8361\u5176\u4ED6\u7403\u961F\u3002</p><div class="actions"><button class="primary" id="start-league">\u7B7E\u7EA6\u5E76\u53C2\u52A0\u9009\u79C0</button>' + btn("menu", "\u8FD4\u56DE") + "</div></form>" : '<div class="hero"><small>\u4E3B\u6559\u7EC3\u751F\u6DAF\u3000\u3000 10 \u652F\u7403\u961F\u3000/\u300018 \u8F6E\u8054\u8D5B\u3000/\u3000\u6DD8\u6C70\u676F\u8D5B</small><h1>\u4ECE\u7B2C\u4E00\u4EFD\u5408\u540C\u5F00\u59CB</h1><p>\u662F\u8BA9\u8001\u5C06\u518D\u8E22\u4E00\u5E74\uFF0C\u8FD8\u662F\u628A\u9996\u53D1\u7559\u7ED9\u521A\u51FA\u9053\u7684\u5C0F\u5C06\uFF1F<br>\u4ECE\u4F60\u7B7E\u7EA6\u7684\u90A3\u5929\u8D77\uFF0C\u8FD9\u652F\u7403\u961F\u7531\u4F60\u5E26\u3002</p><div class="crests">' + CLUBS.map((n2, c) => mark(c, "sm")).join("") + '</div></div><div class="slots">' + files(!1) + "</div>" + recover() + "<p>\u672C\u673A\u81EA\u52A8\u5B58\u6863\u3002\u6362\u8BBE\u5907\u524D\u8BF7\u5148\u5BFC\u51FA\u3002</p>") + "</div>";
+  return '<div class="lobby"><header>' + logo + '<a href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></header>' + (n ? '<form id="create"><small>\u65B0\u5EFA\u751F\u6DAF\u3000/\u3000\u5B58\u6863 0' + n + '</small><h1>\u7B7E\u7EA6\u6267\u6559</h1><label>\u4E3B\u6559\u7EC3\u59D3\u540D<input required id="coach" maxlength="18" placeholder="\u8F93\u5165\u59D3\u540D" value="\u6797\u6559\u7EC3"></label><label>\u6267\u6559\u4FF1\u4E50\u90E8\uFF0830 \u961F \xB7 \u8D85\u7EA7 / \u7532\u7EA7 / \u4E59\u7EA7\u4EFB\u9009\uFF09<select id="club">' + lobbyClubOptions(0) + '</select></label><div id="club-note">' + identity(0, "tiered", 12345) + '</div><label>\u4E16\u754C\u8BBE\u5B9A<select id="mode"><option value="tiered">\u771F\u5B9E\u9636\u68AF \xB7 \u4E09\u7EA7 30 \u961F\u9C9C\u660E\u98CE\u683C\u4E0E\u68AF\u6B21\u5F3A\u5F31</option><option value="random">\u968F\u673A\u6D17\u724C \xB7 \u540C\u7EA7\u5185\u5F3A\u5F31\u6863\u4F4D\u968F\u673A\u91CD\u6392</option><option value="classic">\u7ECF\u5178\u5747\u8861 \xB7 \u540C\u7EA7\u5404\u961F\u76F8\u8FD1\u5B9E\u529B\u8D77\u8DD1</option></select></label><label>\u4E16\u754C\u79CD\u5B50<input type="number" min="1" max="4294967295" id="seed" value="' + (1 + Math.floor(Math.random() * 999999)) + '" required></label><p>30 \u652F\u7403\u961F \xB7 \u4E09\u7EA7\u91D1\u5B57\u5854\uFF08\u8D85 / \u7532 / \u4E59\uFF09 \xB7 \u7EAF 2 \u5347 2 \u964D \xB7 6 \u8F6E\u5168\u56FD\u8DB3\u534F\u676F\u3002\u4E09\u7EA7\u72EC\u7ACB\u96F6\u901A\u80C0\u5927\u76D8\uFF0C\u7EDF\u4E00\u4E09\u6863\u6B7B\u85AA\uFF1B\u53EF\u7387\u8C6A\u95E8\u79F0\u9738\uFF0C\u4E5F\u53EF\u4ECE\u4E59\u7EA7\u8349\u6839\u4E00\u8DEF\u5E26\u961F\u51B2\u8D85\uFF01</p><div class="actions"><button class="primary" id="start-league">\u7B7E\u7EA6\u5E76\u53C2\u52A0\u9009\u79C0</button>' + btn("menu", "\u8FD4\u56DE") + "</div></form>" : '<div class="hero"><small>\u4E3B\u6559\u7EC3\u751F\u6DAF\u3000\u3000 30 \u652F\u7403\u961F\u3000/\u3000\u8D85\xB7\u7532\xB7\u4E59\u4E09\u7EA7\u8054\u8D5B\u3000/\u30002\u53472\u964D\u3000/\u3000\u5168\u56FD\u8DB3\u534F\u676F</small><h1>\u4ECE\u7B2C\u4E00\u4EFD\u5408\u540C\u5F00\u59CB</h1><p>\u662F\u63A5\u624B\u8D85\u8054\u8C6A\u95E8\u536B\u5195\u79F0\u738B\uFF0C\u8FD8\u662F\u4ECE\u4E59\u7EA7\u8349\u6839\u4E00\u6B65\u6B65\u6740\u4E0A\u9876\u7EA7\u821E\u53F0\uFF1F<br>\u4ECE\u4F60\u7B7E\u7EA6\u7684\u90A3\u5929\u8D77\uFF0C\u6574\u4E2A\u4E09\u7EA7\u6C5F\u6E56\u7531\u4F60\u4E66\u5199\u3002</p><div class="crests crests-30">' + [0, 1, 2].map((d) => '<div class="crest-tier"><small>' + DIV_NAMES[d] + "</small><div>" + Array.from({ length: 10 }, (_, i) => mark(d * 10 + i, "sm")).join("") + "</div></div>").join("") + '</div></div><div class="slots">' + files(!1) + "</div>" + recover() + "<p>\u672C\u673A\u81EA\u52A8\u5B58\u6863\uFF0C\u5168\u9762\u517C\u5BB9\u65E7\u7248 V8.0 / V6.9 \u5B58\u6863\u81EA\u52A8\u6269\u5BB9\u3002\u6362\u8BBE\u5907\u524D\u8BF7\u5148\u5BFC\u51FA\u3002</p>") + "</div>";
 }
 function nextAction(s2) {
   if (s2.draft.active) return btn("go/draft", "\u53C2\u52A0\u9009\u79C0\u3000\u2192", "primary");
@@ -12364,9 +13656,12 @@ function nextAction(s2) {
 function score(f) {
   return f.away === null ? "\u8F6E\u7A7A" : f.result ? f.result.home + " \u2013 " + f.result.away + (f.result.penalties ? "\uFF08\u70B9\u7403 " + f.result.penalties.join("\u2013") + "\uFF09" : "") : "VS";
 }
-function standings(s2, short = !1) {
-  let rows = table(s2), pos = rows.findIndex((t) => t.club === s2.club), lo = short ? Math.max(0, Math.min(pos - 2, 5)) : 0;
-  return grid(short ? ["#", "\u7403\u961F", "\u8D5B", "\u51C0\u80DC", "\u5206"] : ["#", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u5F97", "\u5931", "\u51C0\u80DC", "\u5206"], rows.slice(lo, short ? lo + 5 : 10).map((t, i) => row([lo + i + 1, btn("clubNews/" + t.club, CLUBS[t.club], "link"), t.played, ...short ? [] : [t.w, t.d, t.l, t.gf, t.ga], t.gf - t.ga, "<b>" + t.pts + "</b>"], s2.club === t.club)));
+function standings(s2, short = !1, div = null) {
+  let targetDiv = div ?? myDivOf(s2), rows = table(s2, targetDiv), pos = rows.findIndex((t) => t.club === s2.club), lo = short && pos >= 0 ? Math.max(0, Math.min(pos - 2, 5)) : 0, slice = rows.slice(lo, short ? lo + 5 : 10), head2 = short ? ["#", "\u7403\u961F", "\u8D5B", "\u51C0\u80DC", "\u5206"] : ["#", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u5F97", "\u5931", "\u51C0\u80DC", "\u5206"], body = slice.map((t, i) => {
+    let rank = lo + i + 1, isUp = targetDiv > 0 && rank <= 2, isDown = targetDiv < 2 && rank >= 9, cells = [isUp ? '<span class="zn-up">\u2191' + rank + "</span>" : isDown ? '<span class="zn-down">\u2193' + rank + "</span>" : String(rank), btn("clubNews/" + t.club, CLUBS[t.club], "link"), t.played, ...short ? [] : [t.w, t.d, t.l, t.gf, t.ga], t.gf - t.ga, "<b>" + t.pts + "</b>"], cls = [s2.club === t.club ? "me" : "", isUp ? "zone-up" : "", isDown ? "zone-down" : ""].filter(Boolean).join(" ");
+    return "<tr" + (cls ? ' class="' + cls + '"' : "") + ">" + cells.map((v) => "<td>" + v + "</td>").join("") + "</tr>";
+  }).join("");
+  return '<div class="table-wrap"><table><thead><tr>' + head2.map((h) => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" + body + "</tbody></table></div>";
 }
 function mail(s2, short, only = !1) {
   return s2.draft.active ? "<p>\u8BF7\u5148\u8865\u9F50\u6CE8\u518C\u540D\u5355\u3002</p>" + nextAction(s2) : [...s2.inbox].sort((a, b) => +!!(b.choices && !b.answer) - +!!(a.choices && !a.answer)).slice(0, only ? 1 : short ? 3 : void 0).map((m) => "<article><small>" + dateLabel(s2, m.day) + "</small><h4>" + esc(m.title) + "</h4><p>" + esc(m.body) + "</p>" + (m.arc != null ? scene(s2, m) : "") + (m.arc == null && m.uid && s2.world.clubs[s2.club].shirts.includes(m.uid) ? btn("profile/" + m.uid, "\u67E5\u770B\u7403\u5458", "link") : "") + (m.answer ? "<strong>\u5DF2\u9009\u62E9\u3000" + esc(m.answer) + "</strong>" + (m.resolution ? "<p>" + esc(m.resolution) + "</p>" : "") : m.choices && m !== waiting(s2) ? "<small>\u8BF7\u5148\u5904\u7406\u4E0A\u65B9\u7684\u51B3\u5B9A</small>" : m.choices ? '<div class="actions">' + m.choices.map(([k, t]) => btn("answer/" + m.id + "/" + k, esc(t))).join("") + "</div>" : "") + "</article>").join("") || "<p>\u6682\u65E0\u6D88\u606F</p>";
@@ -12374,8 +13669,8 @@ function mail(s2, short, only = !1) {
 function offseasonPanel(s2) {
   let os = s2.offseason;
   if (!os) return nextAction(s2);
-  let awardsHtml = s2.seasonAwards?.length ? '<div class="award-strip">' + s2.seasonAwards.map((a) => '<div class="award-chip"><small>' + esc(a.label) + "</small>" + reportLink(s2, a.uid) + "<span>" + CLUBS[a.club] + " \xB7 " + esc(a.detail) + "</span></div>").join("") + "</div>" : "", xiLine = s2.seasonBestXI?.length ? "<small>\u8D5B\u5B63\u6700\u4F73\u9635\u5BB9\uFF0811\u4EBA\uFF09\uFF1A" + s2.seasonBestXI.map((x) => esc(x.name) + "\uFF08" + CLUBS[x.club] + "\uFF09").join(" \xB7 ") + "</small><br>" : "", galaBtn = s2.seasonAwards?.length ? btn("openGala", "\u{1F3C6} \u91CD\u6E29\u5E74\u5EA6\u9881\u5956\u76DB\u5178") : "", deltaStr = os.heatDelta > 0 ? "+" + os.heatDelta : String(os.heatDelta || 0), deltaCls = os.heatDelta > 0 ? "gain" : os.heatDelta < 0 ? "warn" : "", midLine = os.midShareNext != null ? " \xB7 \u4E0B\u5B63\u4E2D\u95F4\u76D8\u4EFD\u989D " + os.midShareBefore + "% \u2192 <b>" + os.midShareNext + "%</b>\uFF08" + money(os.midNext || 0) + "\uFF09" : "", fiscalLine = os.carrySales != null ? "<br><small>\u8D22\u5E74\u7ED3\u8D26\uFF1A\u5356\u4EBA\u7559\u5B58\u7ED3\u8F6C <b>" + money(os.carrySales) + "</b>\uFF08\u4E0A\u9650 2,500 \u4E07\uFF09 \xB7 \u672C\u5B63\u65E5\u5E38\u672A\u7528\u4F59\u989D " + money(os.clearedOp || 0) + " \u4E0A\u7F34\u80A1\u4E1C\u6E05\u96F6\uFF08\u7EDD\u4E0D\u901A\u80C0\uFF09</small>" : "", heatLine = os.heatBefore != null ? "<small>\u7403\u5E02\u70ED\u5EA6 " + os.heatBefore + " \u2192 " + os.heatAfter + '\uFF08<span class="' + deltaCls + '">' + deltaStr + "</span>\uFF09" + midLine + "</small>" + fiscalLine : "", offersHtml = os.offers?.length ? '<div class="offer-grid">' + os.offers.map((o) => '<div class="offer-card"><div class="club">' + mark(o.club, "sm") + "<div><b>" + CLUBS[o.club] + "</b><small>\u4E0A\u5B63\u7B2C " + o.rank + " \u540D \xB7 \u5B9E\u529B\u7B2C " + o.power + " \xB7 \u4E0B\u5B63\u56FA\u5B9A\u5927\u76D8 " + money(o.budget) + "</small></div></div><p>" + esc(o.reason) + "</p>" + btn("nextClub/" + o.club, "\u63A5\u53D7\u9080\u7EA6\u524D\u5F80 " + CLUBS[o.club] + " \u2192") + "</div>").join("") + "</div>" : "";
-  return '<div class="offseason-box">' + awardsHtml + xiLine + heatLine + "<p>" + esc(os.summary) + "</p>" + offersHtml + '<div class="actions">' + btn("next", "\u7EE7\u7EED\u6267\u6559 " + CLUBS[s2.club] + "\uFF0C\u8FDB\u5165\u4E0B\u4E00\u8D5B\u5B63 \u2192", "primary") + galaBtn + "</div></div>";
+  let moveBanner = os.movement === "promoted" ? '<div class="move-banner up">\u{1F389} \u76F4\u63A5\u5347\u7EA7\uFF1A' + divLabel(os.div) + " \u2192 " + divLabel(os.nextDiv) + "\uFF01\u4E0B\u5B63\u5927\u76D8\u8DC3\u5347\uFF0C\u9009\u79C0\u4F18\u5148\u6311\u4EBA\uFF01</div>" : os.movement === "relegated" ? '<div class="move-banner down">\u2B07 \u9057\u61BE\u964D\u7EA7\uFF1A' + divLabel(os.div) + " \u2192 " + divLabel(os.nextDiv) + "\uFF08\u8463\u4E8B\u4F1A\u529B\u633A\u7559\u4EFB\uFF0C\u4E0B\u5B63\u521D\u89E6\u53D1\u9AD8\u85AA\u6838\u5FC3\u53BB\u7559\u4E0E\u5FE0\u81E3\u964D\u85AA\u6289\u62E9\uFF09</div>" : "", awardsHtml = s2.seasonAwards?.length ? '<div class="award-strip">' + s2.seasonAwards.map((a) => '<div class="award-chip"><small>' + esc(a.label) + "</small>" + reportLink(s2, a.uid) + "<span>" + CLUBS[a.club] + " \xB7 " + esc(a.detail) + "</span></div>").join("") + "</div>" : "", xiLine = s2.seasonBestXI?.length ? "<small>\u8D5B\u5B63\u6700\u4F73\u9635\u5BB9\uFF0811\u4EBA\uFF09\uFF1A" + s2.seasonBestXI.map((x) => esc(x.name) + "\uFF08" + CLUBS[x.club] + "\uFF09").join(" \xB7 ") + "</small><br>" : "", galaBtn = s2.seasonAwards?.length ? btn("openGala", "\u{1F3C6} \u91CD\u6E29\u5E74\u5EA6\u9881\u5956\u76DB\u5178") : "", deltaStr = os.heatDelta > 0 ? "+" + os.heatDelta : String(os.heatDelta || 0), deltaCls = os.heatDelta > 0 ? "gain" : os.heatDelta < 0 ? "warn" : "", midLine = os.midShareNext != null ? " \xB7 \u4E0B\u5B63" + divLabel(os.nextDiv ?? myDivOf(s2)) + "\u4E2D\u95F4\u76D8\u4EFD\u989D <b>" + os.midShareNext + "%</b>\uFF08" + money(os.midNext || 0) + "\uFF09" : "", fiscalLine = os.carrySales != null ? "<br><small>\u8D22\u5E74\u7ED3\u8D26\uFF1A\u5356\u4EBA\u7559\u5B58\u7ED3\u8F6C <b>" + money(os.carrySales) + "</b>\uFF08\u4E0A\u9650 2,500 \u4E07\uFF09 \xB7 \u672C\u5B63\u65E5\u5E38\u672A\u7528\u4F59\u989D " + money(os.clearedOp || 0) + " \u4E0A\u7F34\u80A1\u4E1C\u6E05\u96F6\uFF08\u7EDD\u4E0D\u901A\u80C0\uFF09</small>" : "", heatLine = os.heatBefore != null ? "<small>\u7403\u5E02\u70ED\u5EA6 " + os.heatBefore + " \u2192 " + os.heatAfter + '\uFF08<span class="' + deltaCls + '">' + deltaStr + "</span>\uFF09" + midLine + "</small>" + fiscalLine : "", offersHtml = os.offers?.length ? '<div class="offer-grid">' + os.offers.map((o) => '<div class="offer-card"><div class="club">' + mark(o.club, "sm") + "<div><b>" + CLUBS[o.club] + " " + divBadge(o.div ?? divOfClub(s2, o.club), !0) + "</b><small>\u4E0A\u5B63\u7B2C " + o.rank + " \u540D \xB7 \u5B9E\u529B\u7B2C " + o.power + " \xB7 \u4E0B\u5B63\u56FA\u5B9A\u5927\u76D8 " + money(o.budget) + "</small></div></div><p>" + esc(o.reason) + "</p>" + btn("nextClub/" + o.club, "\u63A5\u53D7\u9080\u7EA6\u524D\u5F80 " + CLUBS[o.club] + " \u2192") + "</div>").join("") + "</div>" : "";
+  return '<div class="offseason-box">' + moveBanner + awardsHtml + xiLine + heatLine + "<p>" + esc(os.summary) + "</p>" + offersHtml + '<div class="actions">' + btn("next", "\u7EE7\u7EED\u6267\u6559 " + CLUBS[s2.club] + "\uFF0C\u8FDB\u5165\u4E0B\u4E00\u8D5B\u5B63 \u2192", "primary") + galaBtn + "</div></div>";
 }
 function buzzItemsHtml(s2, limit = 4) {
   let list3 = (s2.buzz || []).slice(0, limit);
@@ -12389,7 +13684,7 @@ function buzzCard(s2) {
   return card("\u7403\u5708\u70ED\u8BAE \xB7 \u672C\u5468\u6C5F\u6E56\u98CE\u58F0", '<div class="rep-pills"><small>\u6C5F\u6E56\u53E3\u7891\uFF1A</small>' + pills + "</div>" + buzzItemsHtml(s2, 4), btn("go/news", "\u8DB3\u575B \u2197", "link"));
 }
 function home2(s2, state) {
-  let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], rows = table(s2), rank = rows.findIndex((r) => r.club === s2.club), action = !!(w && s2.prepared === w.kind + "-" + w.round), opNow = clubOpCash(s2), salesNow = clubSalesCash(s2), spendNow = spendableCash(s2), metricsBar = '<div class="metrics">' + [["\u8054\u8D5B\u6392\u540D", rows[rank].played ? rank + 1 + " / 10 \xB7 " + rows[rank].pts + " \u5206" : "\u672A\u8D5B"], ["\u8D5B\u5B63\u76EE\u6807", "\u524D " + t.target + " \u540D"], ["\u53EF\u81EA\u7531\u652F\u914D\uFF08\u65E5\u5E38 " + money(opNow) + " + \u7559\u5B58 " + money(salesNow) + "\uFF09", money(spendNow)], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + "</div>", games = s2.weeks.flatMap((wk) => wk.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse(), lastDiag = games[0] ? matchDiagnosis(s2, games[0], s2.club) : { lines: [], pills: [] }, lg = games[0] && s2.lastGrowth?.fixtureId === games[0].id ? s2.lastGrowth : null, growthDigestHtml = "";
+  let w = currentWeek(s2), f = mine(s2, w), t = s2.world.clubs[s2.club], myDiv = myDivOf(s2), rows = table(s2), rank = rows.findIndex((r) => r.club === s2.club), action = !!(w && s2.prepared === w.kind + "-" + w.round), opNow = clubOpCash(s2), salesNow = clubSalesCash(s2), spendNow = spendableCash(s2), metricsBar = '<div class="metrics">' + [[divLabel(myDiv) + "\u6392\u540D", rows[rank].played ? rank + 1 + " / 10 \xB7 " + rows[rank].pts + " \u5206" : "\u672A\u8D5B"], ["\u8D5B\u5B63\u76EE\u6807", divShort(myDiv) + "\u524D " + t.target + " \u540D"], ["\u53EF\u81EA\u7531\u652F\u914D\uFF08\u65E5\u5E38 " + money(opNow) + " + \u7559\u5B58 " + money(salesNow) + "\uFF09", money(spendNow)], ["\u672C\u5B63\u5A01\u671B\u70B9", fmt(s2.points)]].map(([a, b]) => "<div><small>" + a + "</small><b>" + b + "</b></div>").join("") + "</div>", games = s2.weeks.flatMap((wk) => wk.games.filter((g) => g.result && [g.home, g.away].includes(s2.club))).slice(-5).reverse(), lastDiag = games[0] ? matchDiagnosis(s2, games[0], s2.club) : { lines: [], pills: [] }, lg = games[0] && s2.lastGrowth?.fixtureId === games[0].id ? s2.lastGrowth : null, growthDigestHtml = "";
   if (lg) {
     let parts = [];
     if (lg.top?.length && parts.push("<div><b>\u5B9E\u6218\u6210\u957F\uFF1A</b>" + lg.top.map((x) => (x.num ? x.num + "\u53F7 " : "") + esc(x.name) + " +" + x.gain + "%\uFF08" + (x.broke ? "\u2605\u7A81\u7834\xB7" + esc(x.detail) : x.xp + "%") + "\uFF09").join(" \xB7 ") + "</div>"), lg.cohesion) {
@@ -12398,15 +13693,15 @@ function home2(s2, state) {
     }
     parts.length && (growthDigestHtml = '<div class="growth-digest">' + parts.join("") + "</div>");
   }
-  let diagCard = lastDiag.lines.length || growthDigestHtml ? '<div class="match-diag"><small>\u4E0A\u573A\u6218\u672F\u8BCA\u65AD \xB7 ' + CLUBS[games[0].home] + " " + score(games[0]) + " " + CLUBS[games[0].away] + "</small>" + lastDiag.lines.map((l) => "<p>" + esc(l) + "</p>").join("") + (lastDiag.pills.length ? '<div class="diag-pills">' + lastDiag.pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") + growthDigestHtml + "</div>" : "", dailyCols = '<div class="cols"><div>' + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + buzzCard(s2) + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games.length ? diagCard + games.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
+  let diagCard = lastDiag.lines.length || growthDigestHtml ? '<div class="match-diag"><small>\u4E0A\u573A\u6218\u672F\u8BCA\u65AD \xB7 ' + CLUBS[games[0].home] + " " + score(games[0]) + " " + CLUBS[games[0].away] + "</small>" + lastDiag.lines.map((l) => "<p>" + esc(l) + "</p>").join("") + (lastDiag.pills.length ? '<div class="diag-pills">' + lastDiag.pills.map((x) => "<span>" + esc(x) + "</span>").join("") + "</div>" : "") + growthDigestHtml + "</div>" : "", dailyCols = '<div class="cols"><div>' + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + buzzCard(s2) + card(divLabel(myDiv) + "\u6392\u540D", standings(s2, !0), btn("go/league", "\u4E09\u7EA7\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games.length ? diagCard + games.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
   if (w && f && action && !waiting(s2))
     return metricsBar + renderMatchdayWarRoom(s2, w, f, state, dailyCols);
-  let headline = w ? '<div class="line"><small>' + label(w) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u5E38\u7528\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E</small><h2>\u8054\u8D5B\u7B2C " + (rank + 1) + " \u540D</h2><p>\u8054\u8D5B\u51A0\u519B\u3000" + CLUBS[rows[0].club] + "\u3000 /\u3000 \u676F\u8D5B\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + offseasonPanel(s2);
-  return metricsBar + '<div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + buzzCard(s2) + card("\u8054\u8D5B\u6392\u540D", standings(s2, !0), btn("go/league", "\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games.length ? diagCard + games.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
+  let headline = w ? '<div class="line"><small>' + label(w, s2) + "\u3000 /\u3000" + dateLabel(s2, matchDay(w)) + "</small><small>" + (f ? s2.club === f.home ? "\u4E3B\u573A" : "\u5BA2\u573A" : "\u672C\u8F6E") + "</small></div>" + (f ? '<div class="versus"><div>' + mark(f.home) + "<b>" + CLUBS[f.home] + "</b></div><i>VS</i><div>" + mark(f.away) + "<b>" + CLUBS[f.away] + "</b></div></div>" : "<h2>" + (w.games.some((g) => g.result && [g.home, g.away].includes(s2.club)) ? "\u672C\u961F\u6BD4\u8D5B\u5DF2\u7ED3\u675F" : "\u672C\u8F6E\u6CA1\u6709\u672C\u961F\u6BD4\u8D5B") + "</h2>") + '<div class="actions">' + nextAction(s2) + (f && action ? btn("simulate", "\u4EA4\u7ED9\u52A9\u6559\u5E76\u5B8C\u6210\u672C\u8F6E") : "") + btn("go/tactics", "\u5E38\u7528\u6218\u672F") + "</div>" : "<small>\u8D5B\u5B63\u56DE\u987E \xB7 " + divLabel(myDiv) + "</small><h2>" + divLabel(myDiv) + "\u7B2C " + (rank + 1) + " \u540D</h2><p>" + divLabel(myDiv) + "\u51A0\u519B\u3000" + CLUBS[rows[0].club] + "\u3000 /\u3000 \u5168\u56FD\u8DB3\u534F\u676F\u51A0\u519B\u3000" + CLUBS[cupWinner(s2)] + "</p><p>\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u3000" + esc(s2.bestName || s2.world.people[s2.world.clubs[s2.best].boss]?.name) + "</p>" + offseasonPanel(s2);
+  return metricsBar + '<div class="cols"><div>' + (waiting(s2) ? '<section class="urgent"><small>\u7B49\u5F85\u4F60\u7684\u51B3\u5B9A</small>' + mail(s2, !0, !0) + "</section>" : "") + '<div class="match">' + headline + (action && s2.world.parallel ? "<small data-warm></small>" : "") + "</div>" + (waiting(s2) ? "" : desk(s2)) + (waiting(s2) ? "" : card("\u6700\u65B0\u6D88\u606F", mail(s2, !0), btn("go/mail", "\u6536\u4EF6\u7BB1 \u2197", "link"))) + "</div><div>" + buzzCard(s2) + card(divLabel(myDiv) + "\u6392\u540D", standings(s2, !0), btn("go/league", "\u4E09\u7EA7\u5168\u699C \u2197", "link")) + card("\u8FD1\u671F\u8D5B\u679C", games.length ? diagCard + games.map((g) => '<div class="result"><span>' + CLUBS[g.home] + "</span><b>" + score(g) + "</b><span>" + CLUBS[g.away] + "</span></div>").join("") : "<p>\u65B0\u8D5B\u5B63\u5C1A\u672A\u5F00\u8D5B</p>") + "</div></div>";
 }
 function tactics(s2, state) {
   let w = currentWeek(s2), hasMatchday = !!(w && s2.prepared === w.kind + "-" + w.round && s2.matchday?.key === w.kind + "-" + w.round), mode = hasMatchday && state?.lineupMode !== "plan" ? "matchday" : "plan", modeBar = hasMatchday ? '<div class="actions">' + btn("lineupMode/matchday", "\u672C\u573A\u9635\u5BB9\uFF08\u4EC5\u672C\u8F6E\uFF09", mode === "matchday" ? "primary" : "") + btn("lineupMode/plan", "\u5E38\u7528\u9635\u5BB9\uFF08\u9ED8\u8BA4\uFF09", mode === "plan" ? "primary" : "") + btn("go/home", "\u524D\u5F80\u540C\u5C4F\u5907\u6218\u5BA4 \u2197") + "</div>" : "<p><small>\u5F53\u524D\u7F16\u8F91\u7684\u662F\u5E38\u7528\u9635\u5BB9\uFF1B\u63A8\u8FDB\u5230\u6BD4\u8D5B\u65E5\u540E\uFF0C\u300C\u529E\u516C\u5BA4\u300D\u4F1A\u81EA\u52A8\u5C55\u5F00\u4E3A\u300C\u5BF9\u624B\u60C5\u62A5 + \u6211\u65B9\u6392\u9635 + \u5F00\u7403\u300D\u540C\u5C4F\u5907\u6218\u5BA4\u3002</small></p>";
-  return card(mode === "matchday" ? "\u672C\u573A\u6218\u672F\u4E0E\u540D\u5355 \xB7 " + label(w) : "\u5E38\u7528\u6218\u672F\u4E0E\u9635\u5BB9", modeBar + renderLineupBoard(s2, state, { mode, showLaunch: !1 }));
+  return card(mode === "matchday" ? "\u672C\u573A\u6218\u672F\u4E0E\u540D\u5355 \xB7 " + label(w, s2) : "\u5E38\u7528\u6218\u672F\u4E0E\u9635\u5BB9", modeBar + renderLineupBoard(s2, state, { mode, showLaunch: !1 }));
 }
 function skillLabels(p) {
   let out = [];
@@ -12423,35 +13718,41 @@ function team(s2, pick3) {
     let yp = people[yid], star = (s2.draftWatch || []).includes(yid) ? "\u2605 " : "";
     return row([btn("scout/" + yid, star + esc(yp.name), "link"), esc(yp.primaryPos), age(yp, s2.season), rating(yp), (isKeeper(yp) ? "\u9752\u5E74\u95E8\u5C06" : "\u9752\u5E74\u5916\u573A") + " \xB7 0 \u5DE5\u8D44"]);
   }), curFocus = focusMap[uid], canAfford = spendableCash(s2) >= FOCUS_COST, disabled = s2.draft?.active || focusCount >= MAX_FOCUS_SLOTS || !canAfford, focusBody = curFocus ? "<p>\u2605 \u672C\u5B63\u91CD\u70B9\u57F9\u517B\u4E2D \xB7 \u5DF2\u767B\u573A <b>" + (curFocus.apps || 0) + "</b> \u573A \xB7 \u4E13\u5C5E\u70B9\u62E8 <b>" + (curFocus.events || 0) + " / 2</b> \u6B21</p><small>\u65E0\u9700\u9009\u8BAD\u7EC3\u79D1\u76EE\uFF1B\u7EE7\u7EED\u6D3E\u4ED6\u4E0A\u573A\u5C06\u81EA\u52A8\u52A0\u5FEB\u6210\u957F\u8FDB\u5EA6\u5E76\u89E6\u53D1\u4E13\u5C5E\u70B9\u62E8\u5BF9\u8BDD\uFF0C\u672C\u5B63\u6700\u591A\u7A81\u7834 2 \u6B21\u3002</small>" : '<div class="actions">' + btn("focusSet/" + uid, "\u2605 \u8BBE\u4E3A\u91CD\u70B9\u57F9\u517B\uFF08" + (FOCUS_COST / 10).toFixed(0) + " \u4E07\uFF09", "primary", disabled ? "disabled" : "") + "</div><small>" + (canAfford ? focusCount >= MAX_FOCUS_SLOTS ? "\u672C\u5B63 2 \u4E2A\u540D\u989D\u5DF2\u6EE1" : "\u4ECE\u91D1\u5E93\u6295\u5165\u4E13\u9879\u57F9\u517B\u8D39\u9501\u5B9A\u540D\u989D\uFF08\u672C\u5B63\u4E0D\u53EF\u64A4\u56DE\uFF0C\u4F18\u5148\u6263\u5356\u4EBA\u7559\u5B58\uFF09\u3002\u5B9E\u6218\u6210\u957F\u5927\u5E45\u63D0\u901F\uFF0C\u5355\u5B63\u4E0A\u9650\u5347\u81F3 2 \u6B21\u5E76\u89E6\u53D1\u4E13\u5C5E\u70B9\u62E8\u5BF9\u8BDD\u3002" : "\u5F53\u524D\u53EF\u81EA\u7531\u652F\u914D\u8D44\u91D1\u4E0D\u8DB3\uFF08\u9700 " + (FOCUS_COST / 10).toFixed(0) + " \u4E07\uFF09") + "</small>", focusBox = '<div class="focus-box"><div class="line"><b>\u2605 \u91CD\u70B9\u57F9\u517B\uFF08' + focusCount + " / " + MAX_FOCUS_SLOTS + "\uFF09</b><small>\u53EF\u652F\u914D " + money(spendableCash(s2)) + "</small></div>" + focusBody + "</div>";
-  return '<div class="teamcols"><div>' + card("\u4E00\u7EBF\u961F\u6CE8\u518C\u540D\u5355\uFF0818 \u4EBA \xB7 \u4E09\u6863\u56FA\u5B9A\u6B7B\u85AA\uFF1A15 / 7 / 2 \u4E07\uFF09", grid(["\u53F7", "\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u4F53\u80FD", "\u6210\u957F", "\u89D2\u8272", "\u573A", "\u7403", "\u52A9"], rows) + "<p>\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u5165\u6BD4\u8D5B\u5927\u540D\u5355\uFF0811 \u9996\u53D1 + \u6700\u591A 7 \u66FF\u8865\uFF09\u3002\u7403\u8863\u53F7\u7801\uFF081\u201399\uFF09\u4E0E\u6BD4\u8D5B\u62A5\u540D\u5206\u79BB\uFF0C\u4FEE\u6539\u53F7\u7801\u4E0D\u5F71\u54CD\u9996\u53D1/\u66FF\u8865\u4E0E\u4E2A\u4EBA\u6280\u80FD\u3002</p>") + card("\u672C\u961F\u9752\u5E74\u961F\uFF08" + (t.youth?.length || 0) + " \u4EBA \xB7 1 \u95E8\u5C06 + 4 \u5916\u573A \xB7 0 \u5DE5\u8D44\uFF09", grid(["\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u8BC4\u5206", "\u8EAB\u4EFD"], youthRows) + "<p>\u9752\u5E74\u961F\u4E0D\u9886\u5468\u85AA\uFF1B\u4E00\u7EBF\u961F\u56E0\u505C\u8D5B/\u8BF7\u5047\u7F3A\u5458\u65F6\u81EA\u52A8\u5E94\u6025\u5F81\u8C03\uFF08\u4E34\u65F6\u7A7F\u7A7A\u53F7\uFF0C\u8D5B\u540E\u5F52\u961F\uFF09\uFF1B\u4E0B\u8D5B\u5B63\u5168\u8054\u76DF 50 \u540D\u9752\u5E74\u961F\u7403\u5458 100% \u516C\u5E73\u8FDB\u5165\u5E74\u5EA6\u9009\u79C0\u6C60\u3002</p>", btn("go/draft", "\u5168\u8054\u76DF 50 \u4EBA\u9009\u79C0\u524D\u77BB \u2197", "link")) + "</div><div>" + card("\u7403\u5458\u6863\u6848 \xB7 " + curNum + " \u53F7", playerCard(s2, p) + traitPillsHtml(s2, p) + xpBarHtml(s2, p, s2.club) + "<p><small>\u56FA\u5B9A\u4E2A\u4EBA\u7279\u6027\uFF1A" + skillLabels(p) + '\uFF08\u968F\u7403\u5458\u672C\u4EBA\uFF0C\u6539\u53F7\u6216\u6362\u4F4D\u4E0D\u53D8\uFF09</small></p><div class="attrs">' + p.attributes.map((a, i) => "<div>" + attrs[i] + " <b>" + a + "</b></div>").join("") + "</div>" + focusBox + "<details><summary>\u4E2A\u4EBA\u504F\u597D</summary>" + Object.entries(p.preferences).map(([k, val], i) => "<p>" + prefs[i] + "\u3000" + (val > 0 ? "+" : "") + val + "</p>").join("") + '</details><div class="actions"><select id="jersey-num">' + opts(numOpts, curNum) + "</select>" + btn("jersey", "\u4FEE\u6539\u53F7\u7801\uFF081\u201399\uFF09") + "</div><small>\u9009\u7A7A\u53F7\u76F4\u63A5\u6539\u53F7\uFF1B\u9009\u961F\u53CB\u5DF2\u5360\u53F7\u7801\u5219\u4E0E\u5BF9\u65B9\u4E92\u6362\u7403\u8863\u53F7\uFF0C\u4E0D\u6539\u52A8\u9996\u53D1/\u66FF\u8865\u3002</small>") + (stats.length ? card("\u5386\u5E74\u8868\u73B0", grid(["\u5B63", "\u7403\u961F", "\u53F7", "\u573A", "\u7403", "\u52A9"], stats)) : "") + "</div></div>";
+  return '<div class="teamcols"><div>' + card("\u4E00\u7EBF\u961F\u6CE8\u518C\u540D\u5355\uFF0818 \u4EBA \xB7 \u4E09\u6863\u56FA\u5B9A\u6B7B\u85AA\uFF1A15 / 7 / 2 \u4E07\uFF09", grid(["\u53F7", "\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u4F53\u80FD", "\u6210\u957F", "\u89D2\u8272", "\u573A", "\u7403", "\u52A9"], rows) + "<p>\u5168\u961F 18 \u4EBA\u5747\u53EF\u8FDB\u5165\u6BD4\u8D5B\u5927\u540D\u5355\uFF0811 \u9996\u53D1 + \u6700\u591A 7 \u66FF\u8865\uFF09\u3002\u7403\u8863\u53F7\u7801\uFF081\u201399\uFF09\u4E0E\u6BD4\u8D5B\u62A5\u540D\u5206\u79BB\uFF0C\u4FEE\u6539\u53F7\u7801\u4E0D\u5F71\u54CD\u9996\u53D1/\u66FF\u8865\u4E0E\u4E2A\u4EBA\u6280\u80FD\u3002</p>") + card("\u672C\u961F\u9752\u5E74\u961F\uFF08" + (t.youth?.length || 0) + " \u4EBA \xB7 1 \u95E8\u5C06 + 4 \u5916\u573A \xB7 0 \u5DE5\u8D44\uFF09", grid(["\u59D3\u540D", "\u4F4D\u7F6E", "\u5E74\u9F84", "\u8BC4\u5206", "\u8EAB\u4EFD"], youthRows) + "<p>\u9752\u5E74\u961F\u4E0D\u9886\u5468\u85AA\uFF1B\u4E00\u7EBF\u961F\u56E0\u505C\u8D5B/\u8BF7\u5047\u7F3A\u5458\u65F6\u81EA\u52A8\u5E94\u6025\u5F81\u8C03\uFF08\u4E34\u65F6\u7A7F\u7A7A\u53F7\uFF0C\u8D5B\u540E\u5F52\u961F\uFF09\uFF1B\u4E0B\u8D5B\u5B63\u672C\u7EA7\u522B 50 \u540D\u9752\u5E74\u961F\u7403\u5458 100% \u516C\u5E73\u8FDB\u5165\u5E74\u5EA6\u9009\u79C0\u6C60\u3002</p>", btn("go/draft", "\u672C\u7EA7 50 \u4EBA\u9009\u79C0\u524D\u77BB \u2197", "link")) + "</div><div>" + card("\u7403\u5458\u6863\u6848 \xB7 " + curNum + " \u53F7", playerCard(s2, p) + traitPillsHtml(s2, p) + xpBarHtml(s2, p, s2.club) + "<p><small>\u56FA\u5B9A\u4E2A\u4EBA\u7279\u6027\uFF1A" + skillLabels(p) + '\uFF08\u968F\u7403\u5458\u672C\u4EBA\uFF0C\u6539\u53F7\u6216\u6362\u4F4D\u4E0D\u53D8\uFF09</small></p><div class="attrs">' + p.attributes.map((a, i) => "<div>" + attrs[i] + " <b>" + a + "</b></div>").join("") + "</div>" + focusBox + "<details><summary>\u4E2A\u4EBA\u504F\u597D</summary>" + Object.entries(p.preferences).map(([k, val], i) => "<p>" + prefs[i] + "\u3000" + (val > 0 ? "+" : "") + val + "</p>").join("") + '</details><div class="actions"><select id="jersey-num">' + opts(numOpts, curNum) + "</select>" + btn("jersey", "\u4FEE\u6539\u53F7\u7801\uFF081\u201399\uFF09") + "</div><small>\u9009\u7A7A\u53F7\u76F4\u63A5\u6539\u53F7\uFF1B\u9009\u961F\u53CB\u5DF2\u5360\u53F7\u7801\u5219\u4E0E\u5BF9\u65B9\u4E92\u6362\u7403\u8863\u53F7\uFF0C\u4E0D\u6539\u52A8\u9996\u53D1/\u66FF\u8865\u3002</small>") + (stats.length ? card("\u5386\u5E74\u8868\u73B0", grid(["\u5B63", "\u7403\u961F", "\u53F7", "\u573A", "\u7403", "\u52A9"], stats)) : "") + "</div></div>";
 }
 function calendar(s2) {
   let w = currentWeek(s2);
-  return card("\u8D5B\u5B63\u65E5\u5386", s2.weeks.map((a) => {
-    let f = a.games.find((g) => [g.home, g.away].includes(s2.club)), line = f ? f.away === null ? "\u672C\u8F6E\u8F6E\u7A7A" : CLUBS[f.home] + "\u3000" + score(f) + "\u3000" + CLUBS[f.away] : a.games.length ? "\u65E0\u672C\u961F\u6BD4\u8D5B" : "\u5BF9\u9635\u5F85\u5B9A";
-    return '<details class="fixture ' + (w === a ? "today" : "") + '"><summary>' + dateLabel(s2, matchDay(a)).slice(5) + "\u3000" + label(a) + "\u3000" + line + "</summary>" + a.games.map((g) => "<p>" + CLUBS[g.home] + "\u3000" + score(g) + "\u3000" + (CLUBS[g.away] || "") + "</p>" + gameNotes(s2, g)).join("") + "</details>";
+  return card("\u8D5B\u5B63\u65E5\u5386 \xB7 " + divLabel(myDivOf(s2)), s2.weeks.map((a) => {
+    let f = a.games.find((g) => [g.home, g.away].includes(s2.club)), isByeSeed = a.kind === "cup" && !f && (a.round === 0 && (s2.cupSeeds?.q2Byes?.includes(s2.club) || s2.cupSeeds?.r16Byes?.includes(s2.club)) || a.round === 1 && s2.cupSeeds?.r16Byes?.includes(s2.club)), line = f ? f.away === null ? "\u672C\u8F6E\u8F6E\u7A7A" : CLUBS[f.home] + "\u3000" + score(f) + "\u3000" + CLUBS[f.away] : isByeSeed ? "\u4FDD\u9001\u8F6E\u7A7A\uFF08\u81EA\u52A8\u7ED3\u7B97\uFF09" : a.games.length ? "\u65E0\u672C\u961F\u6BD4\u8D5B" : "\u5BF9\u9635\u5F85\u5B9A";
+    return '<details class="fixture ' + (w === a ? "today" : "") + '"><summary>' + dateLabel(s2, matchDay(a)).slice(5) + "\u3000" + label(a, s2) + "\u3000" + line + "</summary>" + a.games.map((g) => "<p>" + CLUBS[g.home] + "\u3000" + score(g) + "\u3000" + (CLUBS[g.away] || "") + "</p>" + gameNotes(s2, g)).join("") + "</details>";
   }).join(""), nextAction(s2));
 }
-function league(s2) {
-  let cups = s2.weeks.filter((w) => w.kind === "cup").map((w) => "<h4>" + label(w) + "</h4>" + w.games.filter((f) => f.away !== null).map((f) => '<div class="result"><span>' + CLUBS[f.home] + "</span><b>" + score(f) + "</b><span>" + CLUBS[f.away] + "</span></div>").join("")).join(""), scorers = Object.entries(s2.stats).sort(([, a], [, b]) => b.goals - a.goals || b.assists - a.assists).slice(0, 8), history = s2.history.slice().reverse().map((h) => "<details><summary>\u7B2C " + h.season + " \u8D5B\u5B63\u3000\u8054\u8D5B " + CLUBS[h.league] + "\u3000\u676F\u8D5B " + CLUBS[h.cup] + "</summary>" + (h.awards?.length ? "<p><small>\u4E2A\u4EBA\u5956\u9879\uFF1A" + h.awards.map((a) => esc(a.label) + " " + esc(a.name)).join(" \xB7 ") + "</small></p>" : "") + (h.bestXI?.length ? "<p><small>\u6700\u4F73\u9635\u5BB9\uFF1A" + h.bestXI.map((x) => esc(x.name)).join("\u3001") + "</small></p>" : "") + (h.table ? grid(["#", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u5206"], h.table.map((r, i) => row([i + 1, CLUBS[r.club], r.played, r.w, r.d, r.l, r.pts], r.club === s2.club))) : "<p>\u65E7\u7248\u53EA\u4FDD\u7559\u51A0\u519B\u8D44\u6599\u3002</p>") + "</details>").join(""), rec = s2.world.clubs[s2.club]?.records, recLink = (x) => x?.uid && s2.world.people[x.uid] ? reportLink(s2, x.uid) : esc(x?.name || "\u521D\u4EE3\u7EAA\u5F55"), recCard = rec ? card("\u672C\u961F\u961F\u53F2\u7EAA\u5F55\u699C", '<div class="record-list"><div class="record-item"><div><small>\u961F\u53F2\u603B\u5C04\u624B\u738B</small>' + recLink(rec.topGoals) + "\uFF08\u7B2C " + rec.topGoals.season + " \u5B63\uFF09</div><b>" + rec.topGoals.val + ' \u7403</b></div><div class="record-item"><div><small>\u961F\u53F2\u603B\u51FA\u573A\u738B</small>' + recLink(rec.topApps) + "\uFF08\u7B2C " + rec.topApps.season + " \u5B63\uFF09</div><b>" + rec.topApps.val + ' \u573A</b></div><div class="record-item"><div><small>\u5355\u5B63\u4E2A\u4EBA\u6700\u9AD8\u8FDB\u7403</small>' + recLink(rec.seasonGoals) + "\uFF08\u7B2C " + rec.seasonGoals.season + " \u5B63\uFF09</div><b>" + rec.seasonGoals.val + ' \u7403</b></div><div class="record-item"><div><small>\u961F\u53F2\u6700\u5927\u6BD4\u5206\u80DC\u5229</small>\u5BF9 ' + esc(rec.biggestWin.opp) + "\uFF08\u7B2C " + rec.biggestWin.season + " \u5B63\uFF09</div><b>" + esc(rec.biggestWin.score) + '</b></div><div class="record-item"><div><small>\u6700\u957F\u8054\u8D5B\u8FDE\u80DC</small>\u7B2C ' + rec.winStreak.season + " \u5B63</div><b>" + rec.winStreak.val + " \u8FDE\u80DC</b></div></div>") : "";
-  return '<div class="cols"><div>' + card("\u8054\u8D5B\u79EF\u5206\u699C", standings(s2)) + recCard + card("\u5386\u5C4A\u8D5B\u4E8B", history || "<p>\u7B2C\u4E00\u8D5B\u5B63\u8FDB\u884C\u4E2D</p>") + "</div><div>" + card("\u676F\u8D5B", cups) + card("\u5C04\u624B\u699C \xB7 \u542B\u676F\u8D5B", grid(["\u7403\u5458", "\u7403\u961F", "\u573A", "\u7403", "\u52A9"], scorers.map(([uid, a]) => row([reportLink(s2, uid), Object.keys(a.teams).map((k) => CLUBS[k]).join(" / "), a.games, a.goals, a.assists])))) + "</div></div>" + card("\u8D5B\u5236\u8BF4\u660E", "<p>\u8054\u8D5B\u4E3B\u5BA2\u573A\u5404\u4EA4\u624B\u4E00\u6B21\u3002\u80DC 3 \u5206\uFF0C\u5E73 1 \u5206\u3002\u4F9D\u6B21\u6BD4\u8F83\u79EF\u5206\u3001\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u3001\u540C\u5206\u961F\u4E4B\u95F4\u7684\u79EF\u5206\u3001\u51C0\u80DC\u7403\u3001\u8FDB\u7403\u3001\u603B\u80DC\u573A\u3001\u56FA\u5B9A\u7F16\u53F7\u3002\u676F\u8D5B\u6253\u5E73\u76F4\u63A5\u70B9\u7403\u3002</p><p>\u8054\u8D5B\u7D2F\u8BA1\u4E94\u573A\u9886\u9EC4\u505C\u4E0B\u4E00\u573A\u8054\u8D5B\u3002\u7EA2\u724C\u505C\u4E0B\u4E00\u573A\u540C\u9879\u8D5B\u4E8B\uFF0C\u8F6E\u7A7A\u4E0D\u62B5\u505C\u8D5B\u3002\u4F53\u80FD\u6BCF\u5929\u6062\u590D 7.5\u3002\u5E74\u5EA6\u6700\u4F73\u6559\u7EC3\u53D6\u524D\u4E09\u540D\u4E2D\u8F83\u5F00\u5B63\u5B9E\u529B\u6392\u540D\u63D0\u5347\u6700\u591A\u8005\uFF0C\u63D0\u5347\u76F8\u540C\u65F6\u53D6\u8054\u8D5B\u540D\u6B21\u8F83\u9AD8\u8005\u3002</p>");
+function league(s2, state = {}) {
+  let myDiv = myDivOf(s2), hasPyramid = (s2.world?.clubs?.length || 10) > 10, activeDiv = hasPyramid && state.leagueDiv >= 0 && state.leagueDiv <= 2 ? state.leagueDiv : myDiv, divTabs = hasPyramid ? '<div class="div-tabs" role="tablist">' + [0, 1, 2].map((d) => btn("leagueDiv/" + d, DIV_NAMES[d] + (d === myDiv ? "\uFF08\u672C\u961F\uFF09" : ""), activeDiv === d ? "primary" : "")).join("") + "</div>" : "", zoneHint = activeDiv === 0 ? '<p class="zone-legend"><span class="zn-down">\u2193 \u7B2C 9\u201310 \u540D</span> \u76F4\u63A5\u964D\u5165\u7532\u7EA7\u8054\u8D5B \xB7 \u5546\u4E1A\u5927\u76D8 2.80 \u4EBF</p>' : activeDiv === 1 ? '<p class="zone-legend"><span class="zn-up">\u2191 \u7B2C 1\u20132 \u540D</span> \u76F4\u63A5\u5347\u5165\u8D85\u7EA7\u8054\u8D5B \xB7 <span class="zn-down">\u2193 \u7B2C 9\u201310 \u540D</span> \u76F4\u63A5\u964D\u5165\u4E59\u7EA7\u8054\u8D5B \xB7 \u5546\u4E1A\u5927\u76D8 1.50 \u4EBF</p>' : '<p class="zone-legend"><span class="zn-up">\u2191 \u7B2C 1\u20132 \u540D</span> \u76F4\u63A5\u5347\u5165\u7532\u7EA7\u8054\u8D5B \xB7 \u5546\u4E1A\u5927\u76D8 0.92 \u4EBF</p>', cups = s2.weeks.filter((w) => w.kind === "cup").map((w) => {
+    let list3 = w.games.filter((f) => f.away !== null);
+    return "<h4>" + label(w, s2) + "</h4>" + (list3.length ? list3.map((f) => '<div class="result"><span>' + CLUBS[f.home] + " " + divBadge(divOfClub(s2, f.home), !0) + "</span><b>" + score(f) + "</b><span>" + CLUBS[f.away] + " " + divBadge(divOfClub(s2, f.away), !0) + "</span></div>").join("") : "<small>\u5F85\u4E0A\u4E00\u8F6E\u5B8C\u8D5B\u62BD\u7B7E</small>");
+  }).join(""), divSet = new Set(s2.world.clubs.filter((t) => divOfClub(s2, t.id) === activeDiv).map((t) => t.id)), scorers = Object.entries(s2.stats).filter(([, a]) => Object.keys(a.teams || {}).some((k) => divSet.has(+k))).sort(([, a], [, b]) => b.goals - a.goals || b.assists - a.assists).slice(0, 8), history = s2.history.slice().reverse().map((h) => {
+    let hDiv = h.div ?? 0, mv = h.movements, mvLine = mv ? "<p><small>\u5347\u964D\u7EA7\uFF1A" + (mv.promotedTo0?.length ? "\u2191\u5347\u8D85 " + mv.promotedTo0.map((c) => CLUBS[c]).join("\u3001") : "") + (mv.relegatedTo1?.length ? " \xB7 \u2193\u964D\u7532 " + mv.relegatedTo1.map((c) => CLUBS[c]).join("\u3001") : "") + (mv.promotedTo1?.length ? " \xB7 \u2191\u5347\u7532 " + mv.promotedTo1.map((c) => CLUBS[c]).join("\u3001") : "") + (mv.relegatedTo2?.length ? " \xB7 \u2193\u964D\u4E59 " + mv.relegatedTo2.map((c) => CLUBS[c]).join("\u3001") : "") + "</small></p>" : "";
+    return "<details><summary>\u7B2C " + h.season + " \u8D5B\u5B63\u3000" + divLabel(hDiv) + " " + CLUBS[h.league] + "\u3000\u8DB3\u534F\u676F " + CLUBS[h.cup] + "</summary>" + mvLine + (h.awards?.length ? "<p><small>\u4E2A\u4EBA\u5956\u9879\uFF1A" + h.awards.map((a) => esc(a.label) + " " + esc(a.name)).join(" \xB7 ") + "</small></p>" : "") + (h.bestXI?.length ? "<p><small>\u6700\u4F73\u9635\u5BB9\uFF1A" + h.bestXI.map((x) => esc(x.name)).join("\u3001") + "</small></p>" : "") + (h.table ? grid(["#", "\u7403\u961F", "\u8D5B", "\u80DC", "\u5E73", "\u8D1F", "\u5206"], h.table.map((r, i) => row([i + 1, CLUBS[r.club], r.played, r.w, r.d, r.l, r.pts], r.club === s2.club))) : "<p>\u65E7\u7248\u53EA\u4FDD\u7559\u51A0\u519B\u8D44\u6599\u3002</p>") + "</details>";
+  }).join(""), rec = s2.world.clubs[s2.club]?.records, recLink = (x) => x?.uid && s2.world.people[x.uid] ? reportLink(s2, x.uid) : esc(x?.name || "\u521D\u4EE3\u7EAA\u5F55"), recCard = rec ? card("\u672C\u961F\u961F\u53F2\u7EAA\u5F55\u699C", '<div class="record-list"><div class="record-item"><div><small>\u961F\u53F2\u603B\u5C04\u624B\u738B</small>' + recLink(rec.topGoals) + "\uFF08\u7B2C " + rec.topGoals.season + " \u5B63\uFF09</div><b>" + rec.topGoals.val + ' \u7403</b></div><div class="record-item"><div><small>\u961F\u53F2\u603B\u51FA\u573A\u738B</small>' + recLink(rec.topApps) + "\uFF08\u7B2C " + rec.topApps.season + " \u5B63\uFF09</div><b>" + rec.topApps.val + ' \u573A</b></div><div class="record-item"><div><small>\u5355\u5B63\u4E2A\u4EBA\u6700\u9AD8\u8FDB\u7403</small>' + recLink(rec.seasonGoals) + "\uFF08\u7B2C " + rec.seasonGoals.season + " \u5B63\uFF09</div><b>" + rec.seasonGoals.val + ' \u7403</b></div><div class="record-item"><div><small>\u961F\u53F2\u6700\u5927\u6BD4\u5206\u80DC\u5229</small>\u5BF9 ' + esc(rec.biggestWin.opp) + "\uFF08\u7B2C " + rec.biggestWin.season + " \u5B63\uFF09</div><b>" + esc(rec.biggestWin.score) + '</b></div><div class="record-item"><div><small>\u6700\u957F\u8054\u8D5B\u8FDE\u80DC</small>\u7B2C ' + rec.winStreak.season + " \u5B63</div><b>" + rec.winStreak.val + " \u8FDE\u80DC</b></div></div>") : "";
+  return '<div class="cols"><div>' + card(divLabel(activeDiv) + "\u79EF\u5206\u699C", divTabs + standings(s2, !1, activeDiv) + zoneHint) + recCard + card("\u5386\u5C4A\u8D5B\u4E8B\u4E0E\u5347\u964D\u7EA7\u6863\u6848", history || "<p>\u7B2C\u4E00\u8D5B\u5B63\u8FDB\u884C\u4E2D</p>") + "</div><div>" + card("\u5168\u56FD\u8DB3\u534F\u676F\uFF0830 \u961F\u5206\u7EA7\u4FDD\u9001 \xB7 6 \u8F6E\u6DD8\u6C70\uFF09", cups) + card(divLabel(activeDiv) + "\u5C04\u624B\u699C \xB7 \u542B\u676F\u8D5B", grid(["\u7403\u5458", "\u7403\u961F", "\u573A", "\u7403", "\u52A9"], scorers.map(([uid, a]) => row([reportLink(s2, uid), Object.keys(a.teams).map((k) => CLUBS[k]).join(" / "), a.games, a.goals, a.assists])))) + "</div></div>" + card("\u4E09\u7EA7\u91D1\u5B57\u5854\u4E0E\u676F\u8D5B\u8BF4\u660E", "<p>\u8D85\u7EA7 / \u7532\u7EA7 / \u4E59\u7EA7\u8054\u8D5B\u5404 10 \u652F\u7403\u961F\u4E3B\u5BA2\u573A\u53CC\u5FAA\u73AF\uFF0818 \u8F6E\uFF09\u3002\u8D5B\u5B63\u672B\u4E25\u683C\u6267\u884C<b>\u7EAF 2 \u5347 2 \u964D</b>\uFF1A\u8D85\u7EA7\u540E 2 \u964D\u7532\u7EA7\uFF0C\u7532\u7EA7\u524D 2 \u5347\u8D85\u7EA7\u3001\u540E 2 \u964D\u4E59\u7EA7\uFF0C\u4E59\u7EA7\u524D 2 \u5347\u7532\u7EA7\u3002</p><p>\u5168\u56FD\u8DB3\u534F\u676F\u5168\u90E8 30 \u961F\u53C2\u8D5B\uFF1A\u4E59\u7EA7\u5168\u5458\u4E0E\u7532\u7EA7\u540E 6 \u540D\u6253\u8D44\u683C\u8D5B\u4E00\uFF1B\u7532\u7EA7\u524D 4 \u8D44\u683C\u8D5B\u4E8C\u5165\u573A\uFF1B\u8D85\u7EA7 10 \u961F\u5341\u516D\u5F3A\u4FDD\u9001\u767B\u573A\uFF08\u4F4E\u7EA7\u522B\u62BD\u7B7E\u4EAB\u4E3B\u573A\u4F18\u52BF\uFF09\u3002\u676F\u8D5B\u6253\u5E73\u76F4\u63A5\u70B9\u7403\u51B3\u80DC\u3002</p><p>\u4E09\u7EA7\u8054\u8D5B\u5404\u81EA\u62E5\u6709\u96F6\u901A\u80C0\u5B88\u6052\u5546\u4E1A\u5927\u76D8\uFF08\u8D85 2.80 \u4EBF / \u7532 1.50 \u4EBF / \u4E59 0.92 \u4EBF\uFF09\uFF0C\u5168\u8054\u76DF\u7EDF\u4E00\u4E09\u6863\u56FA\u5B9A\u85AA\u5236\uFF0815 / 7 / 2 \u4E07/\u8F6E\uFF09\u3002</p>");
 }
 function office(s2, tab2, slot2, pick3, state) {
   ALL_TABS.has(tab2) || (tab2 = "home");
-  let me = s2.world.people[s2.world.managerId], t = s2.world.clubs[s2.club], cw = currentWeek(s2);
+  let me = s2.world.people[s2.world.managerId], t = s2.world.clubs[s2.club], myDiv = myDivOf(s2), cw = currentWeek(s2);
   s2.draft.active && tab2 !== "save" && (tab2 = "draft");
-  let warRoomActive = tab2 === "home" && !!(cw && mine(s2, cw) && !waiting(s2) && s2.prepared === cw.kind + "-" + cw.round), main = () => ({ journal: () => lifeLog(s2), draft: () => draftView(s2, state), board: () => board(s2), market: () => marketView(s2, state), news: () => logView(s2, state), home: () => home2(s2, state), team: () => team(s2, pick3), mail: () => card("\u6536\u4EF6\u7BB1", mail(s2, !1)), tactics: () => tactics(s2, state), calendar: () => calendar(s2), league: () => league(s2), boss: () => honours(s2, state), save: () => '<div class="slots">' + files(!0) + "</div>" + recover() + card("\u6F14\u7B97\u8BBE\u7F6E", "<p>\u8FDB\u5165\u6BD4\u8D5B\u65E5\u540E\uFF0C\u7A7A\u95F2\u65F6\u63D0\u524D\u6F14\u7B97\u5176\u4ED6\u7403\u961F\u7684\u6BD4\u8D5B\u3002\u4E0D\u4F1A\u66FF\u4F60\u8E22\u672C\u961F\u6BD4\u8D5B\uFF0C\u70B9\u51FB\u5B8C\u6210\u672C\u8F6E\u540E\u624D\u4FDD\u5B58\u7ED3\u679C\u3002\u82E5\u8BBE\u5907\u53D1\u70ED\u6216\u6BD4\u8D5B\u4E0D\u6D41\u7545\uFF0C\u53EF\u968F\u65F6\u56DE\u5230\u8FD9\u91CC\u5173\u95ED\u3002</p>" + btn("parallel", s2.world.parallel ? "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5F00" : "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5173")) + card("\u672C\u673A\u5B58\u6863", '<p>\u6BCF\u573A\u8D5B\u679C\u548C\u7BA1\u7406\u51B3\u5B9A\u81EA\u52A8\u4FDD\u5B58\u3002\u6BD4\u8D5B\u4E2D\u9000\u51FA\u4F1A\u56DE\u5230\u8D5B\u524D\u3002\u5BFC\u5165\u524D\u53EF\u5148\u5BFC\u51FA\u5F53\u524D\u8FDB\u5EA6\u3002</p><div class="actions">' + btn("copy", "\u53E6\u5B58\u5230\u7A7A\u6863") + btn("menu", "\u8FD4\u56DE\u4E3B\u83DC\u5355") + "</div>") })[tab2](), unread = s2.inbox.filter((m) => !m.read || m.choices && !m.answer).length, openWin = !s2.draft.active && marketOpen(s2), offerN = openWin ? (s2.offers || []).filter((o) => t.shirts.includes(o.uid)).length : 0, watchedN = (s2.draftWatch || []).length, activeGroup = groupOf(tab2), hideHeaderAction = tab2 === "draft" && s2.draft.active || tab2 === "home" && !cw && s2.offseason?.status === "offers" || warRoomActive, pop = popup(s2), navHtml = s2.draft.active ? btn("go/draft", "\u65B0\u79C0\u5927\u4F1A", tab2 === "draft" ? "chosen" : "") : NAV_GROUPS.map((g) => {
+  let warRoomActive = tab2 === "home" && !!(cw && mine(s2, cw) && !waiting(s2) && s2.prepared === cw.kind + "-" + cw.round), main = () => ({ journal: () => lifeLog(s2), draft: () => draftView(s2, state), board: () => board(s2), market: () => marketView(s2, state), news: () => logView(s2, state), home: () => home2(s2, state), team: () => team(s2, pick3), mail: () => card("\u6536\u4EF6\u7BB1", mail(s2, !1)), tactics: () => tactics(s2, state), calendar: () => calendar(s2), league: () => league(s2, state), boss: () => honours(s2, state), save: () => '<div class="slots">' + files(!0) + "</div>" + recover() + card("\u6F14\u7B97\u8BBE\u7F6E", "<p>\u8FDB\u5165\u6BD4\u8D5B\u65E5\u540E\uFF0C\u7A7A\u95F2\u65F6\u63D0\u524D\u6F14\u7B97\u5176\u4ED6\u7403\u961F\u7684\u6BD4\u8D5B\u3002\u4E0D\u4F1A\u66FF\u4F60\u8E22\u672C\u961F\u6BD4\u8D5B\uFF0C\u70B9\u51FB\u5B8C\u6210\u672C\u8F6E\u540E\u624D\u4FDD\u5B58\u7ED3\u679C\u3002\u82E5\u8BBE\u5907\u53D1\u70ED\u6216\u6BD4\u8D5B\u4E0D\u6D41\u7545\uFF0C\u53EF\u968F\u65F6\u56DE\u5230\u8FD9\u91CC\u5173\u95ED\u3002</p>" + btn("parallel", s2.world.parallel ? "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5F00" : "\u540C\u6B65\u6F14\u7B97 \xB7 \u5DF2\u5173")) + card("\u672C\u673A\u5B58\u6863", '<p>\u6BCF\u573A\u8D5B\u679C\u548C\u7BA1\u7406\u51B3\u5B9A\u81EA\u52A8\u4FDD\u5B58\u3002\u6BD4\u8D5B\u4E2D\u9000\u51FA\u4F1A\u56DE\u5230\u8D5B\u524D\u3002\u5BFC\u5165\u524D\u53EF\u5148\u5BFC\u51FA\u5F53\u524D\u8FDB\u5EA6\u3002</p><div class="actions">' + btn("copy", "\u53E6\u5B58\u5230\u7A7A\u6863") + btn("menu", "\u8FD4\u56DE\u4E3B\u83DC\u5355") + "</div>") })[tab2](), unread = s2.inbox.filter((m) => !m.read || m.choices && !m.answer).length, openWin = !s2.draft.active && marketOpen(s2), offerN = openWin ? (s2.offers || []).filter((o) => t.shirts.includes(o.uid)).length : 0, watchedN = (s2.draftWatch || []).length, activeGroup = groupOf(tab2), hideHeaderAction = tab2 === "draft" && s2.draft.active || tab2 === "home" && !cw && s2.offseason?.status === "offers" || warRoomActive, pop = popup(s2), navHtml = s2.draft.active ? btn("go/draft", "\u65B0\u79C0\u5927\u4F1A", tab2 === "draft" ? "chosen" : "") : NAV_GROUPS.map((g) => {
     let badge = g.key === "mail" && unread ? " <em>" + unread + "</em>" : g.key === "market" && offerN ? ' <em class="open-tag">\u62A5\u4EF7 ' + offerN + "</em>" : g.key === "market" && openWin ? ' <em class="open-tag">\u5F00\u7A97</em>' : "";
     return btn("go/" + g.key, g.label + badge, activeGroup?.key === g.key ? "chosen" : "");
   }).join(""), subTabsHtml = !s2.draft.active && activeGroup && activeGroup.subs.length > 1 ? '<div class="sub-tabs" role="tablist" aria-label="' + esc(activeGroup.label) + '">' + activeGroup.subs.map(([k, lbl]) => {
     let pill = k === "market" && offerN ? ' <em class="sub-pill open">\u62A5\u4EF7 ' + offerN + "</em>" : k === "market" && openWin ? ' <em class="sub-pill open">\u5F00\u7A97</em>' : k === "draft" && watchedN ? ' <em class="sub-pill">' + watchedN + "</em>" : k === "mail" && unread ? ' <em class="sub-pill warn">' + unread + "</em>" : "";
     return btn("go/" + k, lbl + pill, tab2 === k ? "sub-tab active" : "sub-tab");
   }).join("") + "</div>" : "", heading = warRoomActive ? "\u529E\u516C\u5BA4 \xB7 \u6218\u524D\u5907\u6218" : tab2 === "save" ? "\u5B58\u6863\u4E0E\u6F14\u7B97\u8BBE\u7F6E" : s2.draft.active ? "\u65B0\u79C0\u5927\u4F1A" : activeGroup.label, sfxOn = getAudioPrefs().sfx, footHtml = '<div class="aside-foot"><button type="button" class="aside-save' + (tab2 === "save" ? " chosen" : "") + '" data-do="go/save">' + saveIcon + "<span><b>\u5B58\u6863 0" + slot2 + '</b><small>\u81EA\u52A8\u4FDD\u5B58 \xB7 \u5207\u6362/\u5BFC\u51FA</small></span></button><div class="aside-links"><button type="button" class="aside-audio" data-do="toggleSfx" aria-pressed="' + sfxOn + '">' + (sfxOn ? "\u{1F50A} \u97F3\u6548" : "\u{1F507} \u9759\u97F3") + '</button><a class="aside-exh" href="./index.html">\u53CB\u8C0A\u8D5B \u2197</a></div></div>';
-  return '<div class="shell"><aside>' + logo + '<nav class="main-nav">' + navHtml + "</nav>" + footHtml + '</aside><main><header><div class="club">' + mark(s2.club, "sm") + "<div><b>" + esc(t.name) + "</b><small>" + esc(me.name) + " \xB7 \u7B2C " + s2.season + ' \u8D5B\u5B63</small></div></div><div class="actions"><div class="date">' + dateLabel(s2) + "</div>" + (hideHeaderAction ? "" : nextAction(s2)) + "</div></header>" + alertBar(s2) + '<div class="line title"><h2>' + heading + "</h2>" + subTabsHtml + '</div><div id="body">' + main() + '</div></main><dialog id="player-info" aria-label="\u7403\u5458\u5C65\u5386"></dialog></div>' + pop + (pop ? "" : ceremonyModal(s2));
+  return '<div class="shell"><aside>' + logo + '<nav class="main-nav">' + navHtml + "</nav>" + footHtml + '</aside><main><header><div class="club">' + mark(s2.club, "sm") + "<div><b>" + esc(t.name) + " " + divBadge(myDiv) + "</b><small>" + esc(me.name) + " \xB7 \u7B2C " + s2.season + ' \u8D5B\u5B63</small></div></div><div class="actions"><div class="date">' + dateLabel(s2) + "</div>" + (hideHeaderAction ? "" : nextAction(s2)) + "</div></header>" + alertBar(s2) + '<div class="line title"><h2>' + heading + "</h2>" + subTabsHtml + '</div><div id="body">' + main() + '</div></main><dialog id="player-info" aria-label="\u7403\u5458\u5C65\u5386"></dialog></div>' + pop + (pop ? "" : ceremonyModal(s2));
 }
 
 // src/game/competition/career.js
-var blank = () => ({ filter: 0, pos: -1, uid: "", out: "", newsClub: -1, newsKind: "all", lineupMode: "auto", youthClub: -1, draftFilter: 0, jianghuTab: "all", swapPick: "" }), view = blank(), app = document.getElementById("app"), notice = document.getElementById("notice"), upload = document.getElementById("upload"), s = null, tab = "home", pick2 = "", busy = !1, slot = 1, formSlot = 0, importSlot, timeout, stop = !1;
+var blank = () => ({ filter: 0, pos: -1, marketDiv: -1, leagueDiv: -1, uid: "", out: "", newsClub: -1, newsKind: "all", lineupMode: "auto", youthClub: -1, draftFilter: 0, jianghuTab: "all", swapPick: "" }), view = blank(), app = document.getElementById("app"), notice = document.getElementById("notice"), upload = document.getElementById("upload"), s = null, tab = "home", pick2 = "", busy = !1, slot = 1, formSlot = 0, importSlot, timeout, stop = !1;
 function tell(message2, keep2 = !1) {
   clearTimeout(timeout), notice.textContent = message2, keep2 || (timeout = setTimeout(() => {
     notice.textContent = "";
@@ -12481,7 +13782,7 @@ function render() {
   }
   if (browsing || document.querySelector(".working"))
     for (let el of app.querySelectorAll("select,input,button,a"))
-      /^(go|profile|scout|close|player|clubNews|jianghuTab|toggleSfx)(\/|$)/.test(el.dataset.do || "") || (el.tagName === "A" ? el.removeAttribute("href") : el.disabled = !0);
+      /^(go|profile|scout|close|player|clubNews|jianghuTab|leagueDiv|toggleSfx)(\/|$)/.test(el.dataset.do || "") || (el.tagName === "A" ? el.removeAttribute("href") : el.disabled = !0);
   else try {
     warm(s, s && currentWeek(s));
   } catch {
@@ -12491,7 +13792,7 @@ function render() {
 function load(n) {
   let value = read(n);
   if (!value) throw Error("\u6B64\u5B58\u6863\u4E0D\u5B58\u5728");
-  select2(n), slot = n, view = blank(), s = value, formSlot = 0, tab = "home", pick2 = s.world.clubs[s.club].shirts[0], render(), value[MIGRATED_SAVE] && tell("\u5DF2\u4E3A\u65E7\u7248\u672C\u5B58\u6863\u81EA\u52A8\u517C\u5BB9\u5E76\u8865\u5168 V8.0 \u56FA\u5B9A\u5927\u76D8\u3001\u4E09\u6863\u85AA\u5236\u3001\u6C5F\u6E56\u4E0E\u5468\u671F\u6570\u636E\uFF08\u539F\u8FDB\u5EA6\u5B8C\u5168\u4FDD\u7559\uFF09", !0);
+  select2(n), slot = n, view = blank(), s = value, formSlot = 0, tab = "home", pick2 = s.world.clubs[s.club].shirts[0], render(), value[MIGRATED_SAVE] && tell("\u5DF2\u4E3A\u65E7\u7248\u672C\u5B58\u6863\u81EA\u52A8\u6269\u5BB9\u81F3 V8.1 \u4E09\u7EA7 30 \u961F\u91D1\u5B57\u5854\u3001\u56FA\u5B9A\u5927\u76D8\u4E0E\u4E09\u6863\u85AA\u5236\uFF08\u539F\u8FDB\u5EA6\u5B8C\u5168\u4FDD\u7559\uFF09", !0);
 }
 function editingMatchday(live) {
   let w = currentWeek(live);
@@ -12509,7 +13810,7 @@ async function write(n, value) {
   let raw = rawSave(n);
   if (raw && !confirm("\u5C06\u8986\u76D6\u5B58\u6863 0" + n + "\u3002\u53EF\u8BFB\u7684\u65E7\u8FDB\u5EA6\u5C06\u6210\u4E3A\u552F\u4E00\u7684\u56DE\u9000\u70B9\uFF0C\u786E\u8BA4\u8986\u76D6\uFF1F")) return;
   let migrated = !!value?.[MIGRATED_SAVE];
-  await install(n, value, raw), load(n), migrated && tell("\u5BFC\u5165\u6210\u529F\uFF1A\u5DF2\u81EA\u52A8\u517C\u5BB9\u5E76\u8865\u5168 V8.0 \u56FA\u5B9A\u5927\u76D8\u3001\u4E09\u6863\u85AA\u5236\u3001\u6C5F\u6E56\u4E0E\u5468\u671F\u6570\u636E", !0);
+  await install(n, value, raw), load(n), migrated && tell("\u5BFC\u5165\u6210\u529F\uFF1A\u5DF2\u81EA\u52A8\u6269\u5BB9\u81F3 V8.1 \u4E09\u7EA7 30 \u961F\u91D1\u5B57\u5854\u3001\u56FA\u5B9A\u5927\u76D8\u4E0E\u4E09\u6863\u85AA\u5236", !0);
 }
 async function run(fn) {
   if (!busy) {
@@ -12562,7 +13863,7 @@ async function simulate() {
       for (; !stop && !failed && cursor < games.length; ) {
         let i = cursor++, fixture = games[i];
         lines[i].textContent = supplied[i]?.then ? "\u6F14\u7B97\u4E2D" : supplied[i] ? "\u540C\u6B65\u4E2D" : "\u6BD4\u8D5B\u4E2D";
-        let result = await supplied[i];
+        let result = isSeededCup(start) && w.kind === "cup" && w.round <= 2 && ![fixture.home, fixture.away].includes(start.club) ? fastSimulateMatch(start, w, fixture, { selectXIForFormation, isKeeper, shirtOf: shirtOf2, banById, availableEnergyById, rating, seeded, hash }) : await supplied[i];
         if (!result)
           try {
             result = await solve(worker ??= new Worker("./career-worker.js"), start, w, fixture);
@@ -12611,8 +13912,8 @@ app.addEventListener("change", (e) => {
   if (!field || !s) return;
   let val = e.target.value;
   run(async () => {
-    if (["marketFilter", "marketPos", "out", "newsKind", "newsClub", "youthClub", "draftFilter"].includes(field)) {
-      field === "marketFilter" && (view.filter = +val), field === "marketPos" && (view.pos = +val), field === "out" && (view.out = val), field === "newsClub" && (view.newsClub = +val), field === "newsKind" && (view.newsKind = val), field === "youthClub" && (view.youthClub = +val, view.uid = ""), field === "draftFilter" && (view.draftFilter = +val, view.uid = ""), field.startsWith("market") && (view.out = view.uid = ""), render();
+    if (["marketFilter", "marketPos", "marketDiv", "out", "newsKind", "newsClub", "youthClub", "draftFilter"].includes(field)) {
+      field === "marketFilter" && (view.filter = +val), field === "marketPos" && (view.pos = +val), field === "marketDiv" && (view.marketDiv = +val), field === "out" && (view.out = val), field === "newsClub" && (view.newsClub = +val), field === "newsKind" && (view.newsKind = val), field === "youthClub" && (view.youthClub = +val, view.uid = ""), field === "draftFilter" && (view.draftFilter = +val, view.uid = ""), field.startsWith("market") && (view.out = view.uid = ""), render();
       return;
     }
     await commit((live) => {
@@ -12648,6 +13949,7 @@ app.addEventListener("click", (e) => {
       return;
     }
     if (cmd === "go") tab = a;
+    else if (cmd === "leagueDiv") view.leagueDiv = +a;
     else if (cmd === "player" || cmd === "profile")
       tab = "team", pick2 = a;
     else if (cmd === "clubNews")
@@ -12661,6 +13963,10 @@ app.addEventListener("click", (e) => {
       unlockAudioEngine();
       let p = toggleSfx();
       render(), p.sfx && playCue("event");
+      return;
+    }
+    if (cmd === "leagueDiv") {
+      view.leagueDiv = +a, render();
       return;
     }
     if (cmd === "lifeReply") {
@@ -12689,6 +13995,7 @@ app.addEventListener("click", (e) => {
           id: "gala-re-" + l.season + "-" + Date.now() % 1e4,
           kind: "awards_gala",
           season: l.season,
+          div: myDivOf(l),
           leagueChamp: table(l)[0].club,
           cupChamp: cupWinner(l),
           bestCoachClub: l.best ?? 0,

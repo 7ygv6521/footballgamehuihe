@@ -20382,6 +20382,428 @@
       prefOverrides: { all: { xRisk: -1 } },
       starSlot: 10,
       starBoost: { 0: 2, 1: 2, 6: 2 }
+    },
+    // ================= Tier 1 · 甲级联赛 (10..19, avg 60–68) =================
+    {
+      club: 10,
+      name: "\u91D1\u9675\u51E4\u51F0",
+      div: 1,
+      tierKey: "contender",
+      tierLabel: "\u51B2\u8D85\u70ED\u95E8",
+      formation: 3,
+      defaultOrder: "possession",
+      defaultLane: "balanced",
+      strengthText: "\u4E2D\u573A\u4F20\u63A7\u529F\u5E95\u624E\u5B9E\uFF0C\u5177\u5907\u76F4\u63A5\u51B2\u8D85\u7684\u8FDB\u653B\u7EC4\u7EC7\u80FD\u529B",
+      weaknessText: "\u9762\u5BF9\u8D85\u8054\u7EA7\u9AD8\u5F3A\u5EA6\u903C\u62A2\u65F6\u540E\u9632\u8F6C\u8EAB\u504F\u6162",
+      tierDelta: -1.1,
+      benchDelta: -0.2,
+      attrBias: [0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0],
+      ageShift: 0,
+      mentalRange: [5, 8],
+      roleOverrides: { 7: { primaryPos: "\u524D\u8170", secondaryPos: "\u4E2D\u573A" }, 9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u53F3\u8FB9\u950B" } },
+      prefOverrides: { all: { xBall: -1 } },
+      starSlot: 7,
+      starBoost: { 3: 1, 4: 1, 6: 1 }
+    },
+    {
+      club: 11,
+      name: "\u6D25\u95E8\u6D77\u72EE",
+      div: 1,
+      tierKey: "contender",
+      tierLabel: "\u51B2\u8D85\u52B2\u65C5",
+      formation: 1,
+      defaultOrder: "wing",
+      defaultLane: "balanced",
+      strengthText: "\u4E24\u7FFC\u4F20\u4E2D\u4E0E\u53CC\u4E2D\u950B\u62A2\u70B9\u5A01\u80C1\u8DB3\uFF0C\u786C\u4ED7\u97E7\u6027\u5F3A",
+      weaknessText: "\u4E2D\u8DEF\u808B\u90E8\u77ED\u4F20\u6E17\u900F\u504F\u7B80\u5355\uFF0C\u6613\u88AB\u6536\u7F29\u9632\u7EBF\u62D6\u6162",
+      tierDelta: -1.15,
+      benchDelta: -0.2,
+      attrBias: [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0],
+      ageShift: 1,
+      mentalRange: [5, 8],
+      roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" }, 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" } },
+      prefOverrides: { att: { xWidth: 1 } },
+      starSlot: 10,
+      starBoost: { 6: 1, 10: 2 }
+    },
+    {
+      club: 12,
+      name: "\u84C9\u57CE\u9752\u7AF9",
+      div: 1,
+      tierKey: "stubborn",
+      tierLabel: "\u7532\u7EA7\u4E2D\u575A",
+      formation: 0,
+      defaultOrder: "possession",
+      defaultLane: "center",
+      strengthText: "\u811A\u4E0B\u6280\u672F\u7EC6\u817B\u3001\u914D\u5408\u9ED8\u5951\uFF0C\u4E3B\u573A\u653B\u52BF\u6D41\u7545",
+      weaknessText: "\u8EAB\u4F53\u5BF9\u6297\u4E0E\u9632\u9AD8\u7A7A\u7403\u5403\u4E8F\uFF0C\u5BA2\u573A\u6297\u538B\u4E00\u822C",
+      tierDelta: -1.25,
+      benchDelta: -0.22,
+      attrBias: [0, 1, 0, 1, 1, 1, 0, -1, -1, 0, -1, 0],
+      ageShift: -1,
+      mentalRange: [4, 7],
+      roleOverrides: {},
+      prefOverrides: { all: { xBall: -1, xWidth: -1 } },
+      starSlot: 8,
+      starBoost: { 3: 1, 4: 1, 5: 1 }
+    },
+    {
+      club: 13,
+      name: "\u9E6D\u5C9B\u6D77\u98CE",
+      div: 1,
+      tierKey: "stubborn",
+      tierLabel: "\u7532\u7EA7\u4E2D\u575A",
+      formation: 4,
+      defaultOrder: "counter",
+      defaultLane: "balanced",
+      strengthText: "\u8FB9\u8DEF\u53CD\u51FB\u901F\u5EA6\u5FEB\u3001\u5168\u961F\u4F53\u80FD\u5145\u6C9B\uFF0C\u5584\u4E8E\u62C9\u626F\u9632\u7EBF",
+      weaknessText: "\u9635\u5730\u6218\u7EC8\u7ED3\u6548\u7387\u4E0D\u591F\u7A33\u5B9A\uFF0C\u9006\u98CE\u6613\u6025\u8E81",
+      tierDelta: -1.3,
+      benchDelta: -0.22,
+      attrBias: [1, 1, 1, 0, 0, 1, 0, 0, -1, -1, 0, 0],
+      ageShift: -2,
+      mentalRange: [4, 7],
+      roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" } },
+      prefOverrides: { all: { xRun: 1 } },
+      starSlot: 9,
+      starBoost: { 0: 1, 1: 1, 5: 1 }
+    },
+    {
+      club: 14,
+      name: "\u94B1\u5858\u6C5F\u6F6E",
+      div: 1,
+      tierKey: "stubborn",
+      tierLabel: "\u7532\u7EA7\u4E2D\u575A",
+      formation: 7,
+      defaultOrder: "attack",
+      defaultLane: "balanced",
+      strengthText: "\u4E09\u524D\u950B\u706B\u529B\u5F00\u653E\uFF0C\u6562\u4E0E\u5F3A\u961F\u6253\u5BF9\u653B\uFF0C\u89C2\u8D4F\u6027\u5F3A",
+      weaknessText: "\u4E09\u4E2D\u536B\u8EAB\u540E\u7A7A\u5F53\u8F83\u5927\uFF0C\u9632\u53CD\u5BF9\u624B\u6613\u6253\u7A7F\u808B\u90E8",
+      tierDelta: -1.32,
+      benchDelta: -0.24,
+      attrBias: [1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, -1],
+      ageShift: -1,
+      mentalRange: [4, 8],
+      roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u524D\u536B" } },
+      prefOverrides: { att: { xRisk: 1, xFinish: 1 } },
+      starSlot: 10,
+      starBoost: { 5: 1, 6: 1 }
+    },
+    {
+      club: 15,
+      name: "\u9F50\u9C81\u6CF0\u5CB3",
+      div: 1,
+      tierKey: "stubborn",
+      tierLabel: "\u7532\u7EA7\u94C1\u519B",
+      formation: 9,
+      defaultOrder: "defend",
+      defaultLane: "center",
+      strengthText: "\u9AD8\u5927\u9632\u7EBF\u4E0E\u95E8\u5C06\u53D1\u6325\u7A33\u5065\uFF0C\u5B9A\u4F4D\u7403\u548C\u9AD8\u7A7A\u4E89\u9876\u5F3A\u608D",
+      weaknessText: "\u63A8\u8FDB\u8282\u594F\u504F\u6162\uFF0C\u843D\u540E\u65F6\u8FFD\u5206\u624B\u6BB5\u6709\u9650",
+      tierDelta: -1.35,
+      benchDelta: -0.24,
+      attrBias: [-1, -1, 0, -1, 0, -1, 0, 1, 2, 1, 2, 1],
+      ageShift: 2,
+      mentalRange: [5, 8],
+      roleOverrides: { 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" } },
+      prefOverrides: { all: { xDefense: -1, xTough: 1 } },
+      starSlot: 1,
+      starBoost: { 11: 2 }
+    },
+    {
+      club: 16,
+      name: "\u5173\u4E2D\u79E6\u5DDD",
+      div: 1,
+      tierKey: "stubborn",
+      tierLabel: "\u7532\u7EA7\u786C\u9AA8",
+      formation: 6,
+      defaultOrder: "attack",
+      defaultLane: "balanced",
+      strengthText: "\u4E2D\u573A\u7EDE\u6740\u51F6\u608D\u3001\u62A2\u65AD\u79EF\u6781\uFF0C\u64C5\u957F\u5728\u4E71\u6218\u4E2D\u5077\u5206",
+      weaknessText: "\u5168\u961F\u5403\u724C\u7387\u504F\u9AD8\uFF0C\u4F53\u80FD\u6D88\u8017\u5FEB",
+      tierDelta: -1.42,
+      benchDelta: -0.25,
+      attrBias: [1, 0, -1, 0, 0, 0, 0, 2, 1, 0, 0, 0],
+      ageShift: 0,
+      mentalRange: [4, 8],
+      roleOverrides: { 6: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" }, 7: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" }, 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" } },
+      prefOverrides: { all: { xDefense: 1, xTough: 1 } },
+      starSlot: 6,
+      starBoost: { 7: 2, 8: 1 }
+    },
+    {
+      club: 17,
+      name: "\u695A\u6C5F\u98DE\u7FFC",
+      div: 1,
+      tierKey: "underdog",
+      tierLabel: "\u7532\u7EA7\u9ED1\u9A6C",
+      formation: 2,
+      defaultOrder: "wing",
+      defaultLane: "balanced",
+      strengthText: "\u8FB9\u7FFC\u536B\u4E0A\u4E0B\u5F80\u8FD4\u80FD\u529B\u51FA\u8272\uFF0C\u8FB9\u8DEF\u4EBA\u6570\u4F18\u52BF\u660E\u663E",
+      weaknessText: "\u4E2D\u536B\u7EBF\u677F\u51F3\u6DF1\u5EA6\u504F\u8584\uFF0C\u4F24\u505C\u5F71\u54CD\u8F83\u5927",
+      tierDelta: -1.48,
+      benchDelta: -0.26,
+      attrBias: [1, 1, 1, 0, 0, 0, 0, -1, -1, 0, 0, 0],
+      ageShift: -1,
+      mentalRange: [4, 7],
+      roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" } },
+      prefOverrides: { all: { xWidth: 1, xRun: 1 } },
+      starSlot: 11,
+      starBoost: { 0: 1, 1: 1, 3: 1 }
+    },
+    {
+      club: 18,
+      name: "\u76DB\u4EAC\u94C1\u9A91",
+      div: 1,
+      tierKey: "underdog",
+      tierLabel: "\u7532\u7EA7\u4FDD\u7EA7",
+      formation: 5,
+      defaultOrder: "defend",
+      defaultLane: "balanced",
+      strengthText: "\u4E94\u540E\u536B\u4F4E\u4F4D\u9632\u5B88\u7EAA\u5F8B\u4E25\u8C28\uFF0C\u53CD\u51FB\u575A\u51B3\u4E0D\u62D6\u6CE5\u5E26\u6C34",
+      weaknessText: "\u4E2D\u524D\u573A\u63A7\u7403\u80FD\u529B\u8584\u5F31\uFF0C\u5C04\u95E8\u673A\u4F1A\u504F\u5C11",
+      tierDelta: -1.55,
+      benchDelta: -0.28,
+      attrBias: [-1, -1, 0, -1, -1, -1, 0, 1, 1, 1, 1, 0],
+      ageShift: 1,
+      mentalRange: [5, 8],
+      roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" } },
+      prefOverrides: { all: { xDefense: -2, xRisk: -1 } },
+      starSlot: 3,
+      starBoost: { 7: 1, 8: 1, 10: 1 }
+    },
+    {
+      club: 19,
+      name: "\u5CAD\u5357\u6728\u68C9",
+      div: 1,
+      tierKey: "underdog",
+      tierLabel: "\u7532\u7EA7\u4FDD\u7EA7",
+      formation: 8,
+      defaultOrder: "counter",
+      defaultLane: "balanced",
+      strengthText: "\u524D\u573A\u5C0F\u5FEB\u7075\u7EC4\u5408\u76D8\u5E26\u7075\u52A8\uFF0C\u53CD\u51FB\u5077\u88AD\u6548\u7387\u4E0D\u4FD7",
+      weaknessText: "\u8EAB\u6750\u504F\u7626\u5BF9\u6297\u5403\u4E8F\uFF0C\u5B9A\u4F4D\u7403\u9632\u5B88\u662F\u6700\u5927\u8F6F\u808B",
+      tierDelta: -1.6,
+      benchDelta: -0.28,
+      attrBias: [1, 1, 0, 0, 1, 1, 0, -1, -2, 0, -1, 0],
+      ageShift: -2,
+      mentalRange: [4, 7],
+      roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }, 8: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u4E2D\u573A" }, 9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u524D\u536B" } },
+      prefOverrides: { att: { xBall: 1, xRisk: 1 } },
+      starSlot: 10,
+      starBoost: { 1: 1, 5: 2, 6: 1 }
+    },
+    // ================= Tier 2 · 乙级联赛 (20..29, avg 52–60) =================
+    {
+      club: 20,
+      name: "\u6E14\u6751\u6D77\u9E25",
+      div: 2,
+      tierKey: "stubborn",
+      tierLabel: "\u51B2\u7532\u70ED\u95E8",
+      formation: 1,
+      defaultOrder: "counter",
+      defaultLane: "balanced",
+      strengthText: "\u6E14\u6E2F\u52B2\u65C5\u53CD\u51FB\u7280\u5229\uFF0C\u53CC\u524D\u950B\u914D\u5408\u9ED8\u5951\uFF0C\u51B2\u7532\u5E95\u6C14\u6700\u8DB3",
+      weaknessText: "\u677F\u51F3\u539A\u5EA6\u4E0E\u4E2D\u573A\u63A7\u5236\u529B\u5728\u66F4\u9AD8\u7EA7\u522B\u4ECD\u663E\u4E0D\u8DB3",
+      tierDelta: -1.92,
+      benchDelta: -0.25,
+      attrBias: [1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0],
+      ageShift: 0,
+      mentalRange: [4, 7],
+      roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" }, 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" } },
+      prefOverrides: { att: { xRun: 1 } },
+      starSlot: 10,
+      starBoost: { 0: 1, 6: 2 }
+    },
+    {
+      club: 21,
+      name: "\u94C1\u5382\u8054",
+      div: 2,
+      tierKey: "stubborn",
+      tierLabel: "\u51B2\u7532\u786C\u6C49",
+      formation: 9,
+      defaultOrder: "defend",
+      defaultLane: "center",
+      strengthText: "\u8001\u724C\u5382\u77FF\u786C\u6C49\u73ED\u5E95\uFF0C\u5BF9\u6297\u4E0E\u5934\u7403\u5728\u4E59\u7EA7\u5360\u636E\u660E\u663E\u4F18\u52BF",
+      weaknessText: "\u811A\u4E0B\u6280\u672F\u7C97\u7CD9\uFF0C\u8F6C\u8EAB\u901F\u5EA6\u504F\u6162",
+      tierDelta: -1.98,
+      benchDelta: -0.25,
+      attrBias: [-1, -1, 1, -1, -1, -1, 0, 1, 2, 1, 2, 0],
+      ageShift: 2,
+      mentalRange: [5, 8],
+      roleOverrides: { 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" } },
+      prefOverrides: { all: { xTough: 1, xDefense: -1 } },
+      starSlot: 3,
+      starBoost: { 7: 1, 8: 2, 10: 1 }
+    },
+    {
+      club: 22,
+      name: "\u8FD0\u6CB3\u821F\u5B50",
+      div: 2,
+      tierKey: "underdog",
+      tierLabel: "\u4E59\u7EA7\u6280\u672F\u6D41",
+      formation: 0,
+      defaultOrder: "possession",
+      defaultLane: "balanced",
+      strengthText: "\u6821\u56ED\u4E0E\u9752\u8BAD\u5E95\u5B50\u597D\uFF0C\u4E59\u7EA7\u91CC\u5C11\u89C1\u7684\u5730\u9762\u77ED\u4F20\u6D41",
+      weaknessText: "\u8EAB\u4F53\u5355\u8584\uFF0C\u9047\u786C\u6717\u903C\u62A2\u5BB9\u6613\u4E22\u7403\u6743",
+      tierDelta: -2.08,
+      benchDelta: -0.26,
+      attrBias: [0, 0, 0, 1, 1, 1, 0, -1, -1, 0, -1, 0],
+      ageShift: -2,
+      mentalRange: [4, 7],
+      roleOverrides: {},
+      prefOverrides: { all: { xBall: -1 } },
+      starSlot: 7,
+      starBoost: { 3: 2, 4: 1 }
+    },
+    {
+      club: 23,
+      name: "\u77FF\u5C71\u7EA2\u661F",
+      div: 2,
+      tierKey: "underdog",
+      tierLabel: "\u4E59\u7EA7\u8DD1\u7537",
+      formation: 2,
+      defaultOrder: "attack",
+      defaultLane: "balanced",
+      strengthText: "\u4F53\u80FD\u602A\u517D\u4E91\u96C6\uFF0C\u540E\u534A\u6BB5\u9760\u8DD1\u52A8\u4E0E\u62FC\u62A2\u7ECF\u5E38\u62D6\u57AE\u5BF9\u624B",
+      weaknessText: "\u5C04\u95E8\u51C6\u661F\u8D77\u4F0F\u5927\uFF0C\u9632\u7EBF\u7AD9\u4F4D\u7EAA\u5F8B\u4E00\u822C",
+      tierDelta: -2.12,
+      benchDelta: -0.26,
+      attrBias: [1, 0, 2, -1, -1, 0, 0, 1, 1, 0, 0, 0],
+      ageShift: 0,
+      mentalRange: [4, 7],
+      roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" } },
+      prefOverrides: { all: { xRun: 1, xDefense: 1 } },
+      starSlot: 8,
+      starBoost: { 0: 1, 2: 2, 7: 1 }
+    },
+    {
+      club: 24,
+      name: "\u53E4\u57CE\u5148\u950B",
+      div: 2,
+      tierKey: "underdog",
+      tierLabel: "\u4E59\u7EA7\u8FB9\u950B",
+      formation: 3,
+      defaultOrder: "wing",
+      defaultLane: "balanced",
+      strengthText: "\u8FB9\u8DEF\u7A81\u51FB\u6709\u7279\u70B9\uFF0C\u53CD\u51FB\u8D77\u901F\u5FEB",
+      weaknessText: "\u4E2D\u8DEF\u5C4F\u969C\u504F\u5F31\uFF0C\u8FDE\u7EED\u5931\u7403\u540E\u5BB9\u6613\u5D29\u76D8",
+      tierDelta: -2.18,
+      benchDelta: -0.28,
+      attrBias: [1, 1, 0, 0, 0, 1, 0, -1, 0, -1, 0, 0],
+      ageShift: -1,
+      mentalRange: [3, 6],
+      roleOverrides: { 7: { primaryPos: "\u524D\u8170", secondaryPos: "\u4E2D\u573A" }, 9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u53F3\u8FB9\u950B" } },
+      prefOverrides: { att: { xWidth: 1 } },
+      starSlot: 9,
+      starBoost: { 0: 1, 1: 1, 5: 1 }
+    },
+    {
+      club: 25,
+      name: "\u6EAA\u8C37\u9752\u5E74",
+      div: 2,
+      tierKey: "underdog",
+      tierLabel: "\u9752\u6625\u98CE\u66B4",
+      formation: 4,
+      defaultOrder: "attack",
+      defaultLane: "balanced",
+      strengthText: "\u5168\u8054\u76DF\u6700\u5E74\u8F7B\u8349\u6839\u68AF\u961F\uFF0C\u6210\u957F\u7A7A\u95F4\u5927\u3001\u8DD1\u52A8\u79EF\u6781",
+      weaknessText: "\u7ECF\u9A8C\u6700\u5AE9\u3001\u6297\u538B\u80FD\u529B\u5DEE\uFF0C\u9006\u98CE\u5BB9\u6613\u81EA\u4E71\u9635\u811A",
+      tierDelta: -2.22,
+      benchDelta: -0.28,
+      attrBias: [1, 1, 1, 0, 0, 1, 0, -1, -1, -2, -1, 0],
+      ageShift: -4,
+      mentalRange: [3, 6],
+      roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" } },
+      prefOverrides: { all: { xRun: 1, xObey: 1 } },
+      starSlot: 10,
+      starBoost: { 0: 2, 5: 1, 6: 1 }
+    },
+    {
+      club: 26,
+      name: "\u76D0\u57CE\u767D\u9E6D",
+      div: 2,
+      tierKey: "underdog",
+      tierLabel: "\u4E59\u7EA7\u94C1\u6876",
+      formation: 5,
+      defaultOrder: "defend",
+      defaultLane: "balanced",
+      strengthText: "\u95E8\u5C06\u53CD\u5E94\u6781\u5FEB\uFF0C\u4E94\u540E\u536B\u9F9F\u7F29\u9632\u5B88\u6781\u96BE\u6253\u7A7F",
+      weaknessText: "\u8FDB\u653B\u706B\u529B\u5168\u8054\u76DF\u57AB\u5E95\uFF0C\u5E73\u5C40\u504F\u591A",
+      tierDelta: -2.28,
+      benchDelta: -0.28,
+      attrBias: [-1, -1, 0, -1, -1, -1, -1, 1, 1, 1, 0, 2],
+      ageShift: 1,
+      mentalRange: [4, 7],
+      roleOverrides: { 9: { primaryPos: "\u5DE6\u524D\u536B", secondaryPos: "\u5DE6\u8FB9\u950B" }, 11: { primaryPos: "\u53F3\u524D\u536B", secondaryPos: "\u53F3\u8FB9\u950B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" } },
+      prefOverrides: { all: { xDefense: -2, xRisk: -1 } },
+      starSlot: 1,
+      starBoost: { 11: 2 }
+    },
+    {
+      club: 27,
+      name: "\u5C71\u811A\u8054\u5408",
+      div: 2,
+      tierKey: "underdog",
+      tierLabel: "\u8349\u6839\u75AF\u62A2",
+      formation: 7,
+      defaultOrder: "attack",
+      defaultLane: "balanced",
+      strengthText: "\u4E3B\u573A\u75AF\u72C2\u4E0A\u62A2\u6781\u5177\u51B2\u51FB\u529B\uFF0C\u676F\u8D5B\u5076\u6709\u7206\u51B7\u795E\u8FF9",
+      weaknessText: "\u9632\u7EBF\u8EAB\u540E\u6F0F\u6D1E\u767E\u51FA\uFF0C\u5931\u7403\u6570\u504F\u9AD8",
+      tierDelta: -2.34,
+      benchDelta: -0.3,
+      attrBias: [1, 0, 0, -1, -1, 0, 1, 1, 0, -1, 0, -1],
+      ageShift: -1,
+      mentalRange: [3, 7],
+      roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }, 15: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u524D\u536B" } },
+      prefOverrides: { all: { xDefense: 2, xRisk: 1 } },
+      starSlot: 10,
+      starBoost: { 6: 2 }
+    },
+    {
+      club: 28,
+      name: "\u6E2F\u53E3\u706F\u5854",
+      div: 2,
+      tierKey: "underdog",
+      tierLabel: "\u8349\u6839\u8001\u724C",
+      formation: 6,
+      defaultOrder: "counter",
+      defaultLane: "balanced",
+      strengthText: "\u8001\u5C06\u538B\u9635\u5FC3\u6001\u6C89\u7A33\uFF0C\u5B9A\u4F4D\u7403\u548C\u53CD\u51FB\u6709\u7AE0\u6CD5",
+      weaknessText: "\u4E3B\u529B\u504F\u8001\u4F53\u80FD\u6389\u5F97\u5FEB\uFF0C\u66FF\u8865\u5E2D\u8584\u5F31",
+      tierDelta: -2.4,
+      benchDelta: -0.3,
+      attrBias: [-1, -1, -1, 0, 0, 0, 0, 0, 0, 2, 1, 0],
+      ageShift: 3,
+      mentalRange: [5, 8],
+      roleOverrides: { 6: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" }, 7: { primaryPos: "\u540E\u8170", secondaryPos: "\u4E2D\u573A" }, 12: { primaryPos: "\u524D\u950B", secondaryPos: "\u4E2D\u950B" } },
+      prefOverrides: { all: { xRisk: -1 } },
+      starSlot: 7,
+      starBoost: { 3: 1, 9: 2 }
+    },
+    {
+      club: 29,
+      name: "\u9EA6\u7530\u52C7\u58EB",
+      div: 2,
+      tierKey: "underdog",
+      tierLabel: "\u767D\u624B\u8D77\u5BB6",
+      formation: 8,
+      defaultOrder: "counter",
+      defaultLane: "balanced",
+      strengthText: "\u5168\u8054\u76DF\u8D77\u6B65\u6700\u8349\u6839\u7684\u7EAF\u7D20\u73ED\u5E95\uFF0C\u4F46\u950B\u7EBF\u5C16\u5200\u901F\u5EA6\u5FEB",
+      weaknessText: "\u7EFC\u5408\u80FD\u529B\u4E0E\u7ECF\u8D39\u5168\u8054\u76DF\u6700\u4F4E\uFF0C\u6700\u9002\u5408\u5730\u72F1\u7EA7\u767D\u624B\u8D77\u5BB6\u6311\u6218",
+      tierDelta: -2.5,
+      benchDelta: -0.32,
+      attrBias: [-1, -1, 0, -1, -1, -1, -1, -1, 0, 0, 0, -1],
+      ageShift: 0,
+      mentalRange: [3, 6],
+      roleOverrides: { 2: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u5DE6\u540E\u536B" }, 5: { primaryPos: "\u4E2D\u536B", secondaryPos: "\u53F3\u540E\u536B" }, 8: { primaryPos: "\u53F3\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u4E2D\u573A" }, 9: { primaryPos: "\u5DE6\u653B\u51FB\u4E2D\u573A", secondaryPos: "\u5DE6\u524D\u536B" } },
+      prefOverrides: { all: { xRisk: -1 } },
+      starSlot: 10,
+      starBoost: { 0: 2, 1: 1, 6: 2 }
     }
   ]);
   function selectXIForFormation(world2, club2, formationIndex, { banned = null, energyOf = null, respectFatigue = !1 } = {}) {
@@ -20398,6 +20820,201 @@
       best2 && (picked.push(best2), used.add(best2));
     }
     return picked;
+  }
+
+  // src/game/competition/pyramid.js
+  var DIV_NAMES = Object.freeze(["\u8D85\u7EA7\u8054\u8D5B", "\u7532\u7EA7\u8054\u8D5B", "\u4E59\u7EA7\u8054\u8D5B"]), DIV_SHORT = Object.freeze(["\u8D85\u8054", "\u7532\u7EA7", "\u4E59\u7EA7"]), ALL_CLUBS = Object.freeze([
+    // Tier 0 · 超级联赛 (0..9, exact V8.0 clubs preserved)
+    "\u6D77\u6E2F\u57CE",
+    "\u6C5F\u5357\u8054",
+    "\u5C71\u57CE\u7ADE\u6280",
+    "\u5317\u5DDD",
+    "\u6EE8\u6D77\u84DD\u661F",
+    "\u677E\u6797",
+    "\u6CB3\u897F\u8054",
+    "\u5357\u5CAD",
+    "\u4E1C\u6E56\u57CE",
+    "\u897F\u6E7E",
+    // Tier 1 · 甲级联赛 (10..19)
+    "\u91D1\u9675\u51E4\u51F0",
+    "\u6D25\u95E8\u6D77\u72EE",
+    "\u84C9\u57CE\u9752\u7AF9",
+    "\u9E6D\u5C9B\u6D77\u98CE",
+    "\u94B1\u5858\u6C5F\u6F6E",
+    "\u9F50\u9C81\u6CF0\u5CB3",
+    "\u5173\u4E2D\u79E6\u5DDD",
+    "\u695A\u6C5F\u98DE\u7FFC",
+    "\u76DB\u4EAC\u94C1\u9A91",
+    "\u5CAD\u5357\u6728\u68C9",
+    // Tier 2 · 乙级联赛 (20..29)
+    "\u6E14\u6751\u6D77\u9E25",
+    "\u94C1\u5382\u8054",
+    "\u8FD0\u6CB3\u821F\u5B50",
+    "\u77FF\u5C71\u7EA2\u661F",
+    "\u53E4\u57CE\u5148\u950B",
+    "\u6EAA\u8C37\u9752\u5E74",
+    "\u76D0\u57CE\u767D\u9E6D",
+    "\u5C71\u811A\u8054\u5408",
+    "\u6E2F\u53E3\u706F\u5854",
+    "\u9EA6\u7530\u52C7\u58EB"
+  ]), COACH_NAMES = Object.freeze([
+    // Tier 0
+    "\u987E\u950B",
+    "\u848B\u6850",
+    "\u9646\u5B81",
+    "\u6C88\u6BC5",
+    "\u90B1\u96E8",
+    "\u5E84\u94ED",
+    "\u5B8B\u51E1",
+    "\u90ED\u777F",
+    "\u6C6A\u6D69",
+    "\u65B9\u54F2",
+    // Tier 1
+    "\u97E9\u7ACB\u8BDA",
+    "\u8D3A\u957F\u6797",
+    "\u9093\u660E\u8FDC",
+    "\u5085\u9752\u5C71",
+    "\u4E25\u5FD7\u519B",
+    "\u8463\u5EFA\u534E",
+    "\u8303\u6587\u535A",
+    "\u77F3\u6D77\u6D9B",
+    "\u5D14\u632F\u4E1C",
+    "\u5415\u666F\u5DDD",
+    // Tier 2
+    "\u4E01\u5B88\u4E1A",
+    "\u4EFB\u6653\u5CF0",
+    "\u8881\u5927\u52C7",
+    "\u859B\u542F\u660E",
+    "\u59DC\u94C1\u519B",
+    "\u96F7\u5411\u4E1C",
+    "\u7530\u6811\u4EBA",
+    "\u97E6\u5B50\u5065",
+    "\u845B\u6625\u751F",
+    "\u7126\u6C38\u5EB7"
+  ]), CLUB_HUES = Object.freeze([
+    // Tier 0 (exact existing hues)
+    153,
+    208,
+    22,
+    267,
+    189,
+    115,
+    348,
+    181,
+    220,
+    40,
+    // Tier 1
+    12,
+    200,
+    142,
+    174,
+    232,
+    34,
+    285,
+    326,
+    248,
+    8,
+    // Tier 2
+    196,
+    214,
+    162,
+    356,
+    46,
+    128,
+    186,
+    28,
+    256,
+    84
+  ]), DIV_POOLS = Object.freeze([
+    Object.freeze({
+      div: 0,
+      name: "\u8D85\u7EA7\u8054\u8D5B",
+      short: "\u8D85\u8054",
+      total: 28e4,
+      base: 16e4,
+      mid: 12e4,
+      minShare: 0.04,
+      maxShare: 0.18,
+      baseTiers: Object.freeze([2e4, 16500, 13500]),
+      // 2×2000 + 4×1650 + 4×1350 = 16000 万
+      classicBase: 16e3,
+      injectLo: 2e3,
+      injectHi: 4800,
+      injectBase: 1400,
+      injectSlope: 28,
+      heatTarget: 62
+    }),
+    Object.freeze({
+      div: 1,
+      name: "\u7532\u7EA7\u8054\u8D5B",
+      short: "\u7532\u7EA7",
+      total: 15e4,
+      base: 95e3,
+      mid: 55e3,
+      minShare: 0.05,
+      maxShare: 0.17,
+      baseTiers: Object.freeze([11500, 9500, 8500]),
+      // 2×1150 + 4×950 + 4×850 = 9500 万
+      classicBase: 9500,
+      injectLo: 1100,
+      injectHi: 2600,
+      injectBase: 800,
+      injectSlope: 15,
+      heatTarget: 54
+    }),
+    Object.freeze({
+      div: 2,
+      name: "\u4E59\u7EA7\u8054\u8D5B",
+      short: "\u4E59\u7EA7",
+      total: 92e3,
+      base: 62e3,
+      mid: 3e4,
+      minShare: 0.06,
+      maxShare: 0.15,
+      baseTiers: Object.freeze([7e3, 6200, 5800]),
+      // 2×700 + 4×620 + 4×580 = 6200 万 (min 580+180=760 > 738 min payroll!)
+      classicBase: 6200,
+      injectLo: 700,
+      injectHi: 1700,
+      injectBase: 500,
+      injectSlope: 10,
+      heatTarget: 46
+    })
+  ]), CUP_SEEDED_LABELS = Object.freeze([
+    "\u8DB3\u534F\u676F\u8D44\u683C\u8D5B\u4E00",
+    "\u8DB3\u534F\u676F\u8D44\u683C\u8D5B\u4E8C",
+    "\u8DB3\u534F\u676F\u5341\u516D\u5F3A",
+    "\u8DB3\u534F\u676F\u516B\u5F3A",
+    "\u8DB3\u534F\u676F\u534A\u51B3\u8D5B",
+    "\u8DB3\u534F\u676F\u51B3\u8D5B"
+  ]), CUP_LEGACY_LABELS = Object.freeze([
+    "\u676F\u8D5B\u8D44\u683C\u8D5B",
+    "\u676F\u8D5B\u516B\u5F3A",
+    "\u676F\u8D5B\u534A\u51B3\u8D5B",
+    "\u676F\u8D5B\u51B3\u8D5B"
+  ]), CUP_SEEDED_AFTER_ROUND = Object.freeze([1, 3, 6, 10, 14, 18]), CUP_LEGACY_AFTER_ROUND = Object.freeze([2, 6, 12, 18]);
+  function divOfClub(sOrWorld, clubId) {
+    let t = (sOrWorld?.world || sOrWorld)?.clubs?.[clubId];
+    return Number.isInteger(t?.div) && t.div >= 0 && t.div < 3 ? t.div : Math.min(2, Math.floor(Math.max(0, Number(clubId) || 0) / 10));
+  }
+  function clubsInDiv(sOrWorld, div = 0) {
+    let w = sOrWorld?.world || sOrWorld, clubs2 = w?.clubs || [];
+    return clubs2.length <= 10 ? div === 0 ? clubs2.map((t) => t.id) : [] : clubs2.filter((t) => divOfClub(w, t.id) === div).map((t) => t.id);
+  }
+  function myDivOf(s) {
+    return divOfClub(s, s?.club ?? 0);
+  }
+  function divPoolCfg(div = 0) {
+    return DIV_POOLS[div] || DIV_POOLS[0];
+  }
+  function divLabel(div = 0) {
+    return DIV_NAMES[div] || DIV_NAMES[0];
+  }
+  function isSeededCup(s) {
+    return s?.cupFormat === "seeded6" ? !0 : s?.cupFormat === "legacy4" ? !1 : (s?.weeks || []).filter((w) => w.kind === "cup").length === 6;
+  }
+  function cupFinalRound(s) {
+    return isSeededCup(s) ? 5 : 3;
   }
 
   // src/game/competition/world.js
@@ -20464,7 +21081,7 @@
   }
 
   // src/game/competition/economy.js
-  var LEAGUE_MID_POOL = 12e4;
+  var LEAGUE_BASE_POOL = DIV_POOLS[0].base, LEAGUE_MID_POOL = DIV_POOLS[0].mid, LEAGUE_TOTAL_POOL = DIV_POOLS[0].total, MIN_MID_SHARE = DIV_POOLS[0].minShare, MAX_MID_SHARE = DIV_POOLS[0].maxShare;
   var PLAYER_TIER_WAGES = Object.freeze({ 1: 150, 2: 70, 3: 20 }), STAFF_TIER_WAGES = Object.freeze({ 1: 50, 2: 25, 3: 10 }), TIER_NAMES = Object.freeze({ 1: "\u4E00\u6863\xB7\u9876\u85AA", 2: "\u4E8C\u6863\xB7\u4E3B\u529B", 3: "\u4E09\u6863\xB7\u8F6E\u6362" }), STAFF_TIER_NAMES = Object.freeze({ 1: "\u4E00\u6863\xB7\u540D\u5BBF", 2: "\u4E8C\u6863\xB7\u8D44\u6DF1", 3: "\u4E09\u6863\xB7\u65B0\u9510" }), LEDGER_CATS = Object.freeze({
     base_pool: { label: "\u4FF1\u4E50\u90E8\u57FA\u672C\u76D8\uFF08\u6B7B\u5FE0\u4FDD\u5E95\uFF09", dir: "in" },
     mid_pool: { label: "\u8054\u8D5B\u4E2D\u95F4\u76D8\uFF08\u5546\u4E1A\u62A2\u593A\uFF09", dir: "in" },
@@ -20483,17 +21100,21 @@
     focus: { label: "\u91CD\u70B9\u57F9\u517B\u4E13\u9879\u8D39", dir: "out" },
     other_out: { label: "\u5176\u4ED6\u652F\u51FA", dir: "out" }
   });
-  function clubBasePoolFixed(t) {
-    let key13 = t?.persona?.tierKey;
-    if (key13 === "giant") return 2e4;
-    if (key13 === "contender") return 16500;
-    if (key13 === "stubborn" || key13 === "underdog") return 13500;
-    if (key13 === "classic") return 16e3;
-    let id5 = t?.id ?? 0;
-    return id5 === 0 || id5 === 2 ? 2e4 : id5 === 1 || id5 === 4 || id5 === 5 || id5 === 8 ? 16500 : 13500;
+  function clubBasePoolFixed(t, divOverride = null) {
+    let div = divOverride ?? (Number.isInteger(t?.div) ? t.div : Math.min(2, Math.floor((t?.id ?? 0) / 10))), cfg = divPoolCfg(div), key13 = t?.persona?.tierKey;
+    if (key13 === "classic") return cfg.classicBase;
+    let [hi, mid, lo] = cfg.baseTiers;
+    if (div === 0) {
+      if (key13 === "giant") return hi;
+      if (key13 === "contender") return mid;
+      if (key13 === "stubborn" || key13 === "underdog") return lo;
+      let id5 = t?.id ?? 0;
+      return id5 === 0 || id5 === 2 ? hi : id5 === 1 || id5 === 4 || id5 === 5 || id5 === 8 ? mid : lo;
+    }
+    return div === 1 ? key13 === "giant" || key13 === "contender" ? hi : key13 === "stubborn" ? mid : lo : key13 === "giant" || key13 === "contender" || key13 === "stubborn" ? hi : lo;
   }
   function sponsorQuote(key13, heat = 60, t = null) {
-    let base3 = t?.basePool || clubBasePoolFixed(t || { id: 5 }), mid = t?.midPool || Math.round(LEAGUE_MID_POOL / 10), total = base3 + mid;
+    let div = t != null ? Number.isInteger(t.div) ? t.div : Math.min(2, Math.floor((t.id ?? 0) / 10)) : 0, cfg = divPoolCfg(div), base3 = t?.basePool || clubBasePoolFixed(t || { id: 5, div }, div), mid = t?.midPool || Math.round(cfg.mid / 10), total = base3 + mid;
     if (key13 === "steady") {
       let advance2 = Math.round(total * 52 / 100 / 10) * 10;
       return {
@@ -20621,38 +21242,48 @@
 
   // src/game/competition/stakes.js
   function computeStandings(s, excludeFixtureId = null) {
-    let rows = (s?.world?.clubs || []).map((t) => ({ club: t.id, played: 0, gf: 0, ga: 0, pts: 0 }));
+    let cids = clubsInDiv(s, myDivOf(s)), map2 = new Map(cids.map((id5) => [id5, { club: id5, played: 0, gf: 0, ga: 0, pts: 0 }]));
     for (let wk of s?.weeks || [])
       if (wk.kind === "league")
         for (let g of wk.games || []) {
           if (!g.result || g.away === null || g.id === excludeFixtureId) continue;
-          let h = rows[g.home], a = rows[g.away];
+          let h = map2.get(g.home), a = map2.get(g.away);
           !h || !a || (h.played++, a.played++, h.gf += g.result.home, h.ga += g.result.away, a.gf += g.result.away, a.ga += g.result.home, g.result.home > g.result.away ? h.pts += 3 : g.result.home < g.result.away ? a.pts += 3 : (h.pts += 1, a.pts += 1));
         }
+    let rows = [...map2.values()];
     return rows.sort((x, y) => y.pts - x.pts || y.gf - y.ga - (x.gf - x.ga) || y.gf - x.gf || x.club - y.club), rows;
   }
   function detectMatchStakes(s, w, f3, { excludeFixtureId = null } = {}) {
     if (!s || !w || !f3 || f3.away === null) return null;
     let self2 = s.club;
     if (f3.home !== self2 && f3.away !== self2) return null;
-    let oppClub = f3.home === self2 ? f3.away : f3.home, oppName = s.world?.clubs?.[oppClub]?.name || "\u5BF9\u624B";
+    let oppClub = f3.home === self2 ? f3.away : f3.home, oppName = s.world?.clubs?.[oppClub]?.name || "\u5BF9\u624B", myDiv = divOfClub(s, self2), oppDiv = divOfClub(s, oppClub), finalR = cupFinalRound(s);
     if (w.kind === "cup") {
-      if (w.round === 3)
+      if (w.round === finalR)
         return {
           kind: "cup_final",
           tier: "gold",
-          badge: "\u{1F3C6} \u676F\u8D5B\u51B3\u8D5B",
-          title: "\u676F\u8D5B\u51B3\u8D5B",
-          subtitle: "\u4E00\u573A\u5B9A\u80DC\u8D1F \xB7 \u80DC\u8005\u76F4\u63A5\u6367\u8D77\u676F\u8D5B\u51A0\u519B\u5956\u676F\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
+          badge: "\u{1F3C6} \u8DB3\u534F\u676F\u51B3\u8D5B",
+          title: "\u8DB3\u534F\u676F\u51B3\u8D5B",
+          subtitle: "\u4E00\u573A\u5B9A\u80DC\u8D1F \xB7 \u80DC\u8005\u76F4\u63A5\u6367\u8D77\u5168\u56FD\u8DB3\u534F\u676F\u51A0\u519B\u5956\u676F\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
           trophyPossible: !0
         };
-      if (w.round === 2)
+      if (w.round === finalR - 1)
         return {
           kind: "cup_semi",
           tier: "flame",
-          badge: "\u2694 \u676F\u8D5B\u534A\u51B3\u8D5B",
-          title: "\u676F\u8D5B\u534A\u51B3\u8D5B",
+          badge: "\u2694 \u8DB3\u534F\u676F\u534A\u51B3\u8D5B",
+          title: "\u8DB3\u534F\u676F\u534A\u51B3\u8D5B",
           subtitle: "\u5355\u573A\u6DD8\u6C70\u751F\u6B7B\u6218 \xB7 \u80DC\u8005\u664B\u7EA7\u51B3\u8D5B\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
+          trophyPossible: !1
+        };
+      if (myDiv > oppDiv)
+        return {
+          kind: "cup_upset",
+          tier: "flame",
+          badge: "\u26A1 \u4EE5\u4E0B\u514B\u4E0A",
+          title: "\u8DB3\u534F\u676F\u8DE8\u7EA7\u6311\u6218",
+          subtitle: `${divLabel(myDiv)}\u7403\u961F\u6B63\u9762\u6311\u6218${divLabel(oppDiv)}\u5F3A\u654C${oppName}\uFF08\u5355\u573A\u6DD8\u6C70\uFF0C\u5E73\u5C40\u70B9\u7403\uFF09`,
           trophyPossible: !1
         };
     }
@@ -20672,8 +21303,28 @@
             tier: "gold",
             badge: "\u{1F451} \u4E89\u51A0\u51B3\u6218",
             title: "\u8054\u8D5B\u4E89\u51A0\u51B3\u6218",
-            subtitle: myWinPts > otherMaxPts ? "\u672C\u573A\u5168\u53D6 3 \u5206\u5373\u53EF\u9501\u5B9A\u8054\u8D5B\u51A0\u519B" : `\u8054\u8D5B\u6536\u5B98\u51B3\u6218 \xB7 \u8D5B\u524D\u8DDD\u699C\u9996 ${rows[0].pts - myRow.pts} \u5206`,
+            subtitle: myWinPts > otherMaxPts ? `\u672C\u573A\u5168\u53D6 3 \u5206\u5373\u53EF\u9501\u5B9A${divLabel(myDiv)}\u51A0\u519B` : `${divLabel(myDiv)}\u6536\u5B98\u51B3\u6218 \xB7 \u8D5B\u524D\u8DDD\u699C\u9996 ${rows[0].pts - myRow.pts} \u5206`,
             trophyPossible: myWinPts > otherMaxPts || w.round === 18 && oppClub === rows[0].club
+          };
+        if (myDiv > 0 && w.round >= 13 && myIdx <= 3 && oppIdx <= 3 && gap3 <= 5) {
+          let promoWord = myDiv === 1 ? "\u51B2\u8D85" : "\u51B2\u7532";
+          return {
+            kind: "promo_clash",
+            tier: "gold",
+            badge: `\u{1F680} ${promoWord}\u751F\u6B7B\u6218`,
+            title: `${promoWord}\u76F4\u63A5\u5BF9\u8BDD`,
+            subtitle: `${divLabel(myDiv)}\u524D 2 \u76F4\u5347 \xB7 \u7B2C ${myIdx + 1} \u540D\u5BF9\u9635\u7B2C ${oppIdx + 1} \u540D\uFF08\u5206\u5DEE ${gap3} \u5206\uFF09`,
+            trophyPossible: !1
+          };
+        }
+        if (myDiv < 2 && s.world?.clubs?.length > 10 && w.round >= 13 && myIdx >= 6 && oppIdx >= 6 && gap3 <= 5)
+          return {
+            kind: "relegation_clash",
+            tier: "flame",
+            badge: "\u{1F525} \u4FDD\u7EA7 6 \u5206\u6218",
+            title: "\u4FDD\u7EA7\u751F\u6B7B 6 \u5206\u6218",
+            subtitle: `${divLabel(myDiv)}\u540E 2 \u76F4\u964D \xB7 \u7B2C ${myIdx + 1} \u540D\u5BF9\u9635\u7B2C ${oppIdx + 1} \u540D\uFF08\u5206\u5DEE ${gap3} \u5206\uFF09`,
+            trophyPossible: !1
           };
         if (w.round >= 10 && myIdx <= 2 && oppIdx <= 2 && gap3 <= 4)
           return {
@@ -20763,7 +21414,7 @@
     steady: sponsorQuote("steady", 60),
     style: sponsorQuote("style", 60),
     glory: sponsorQuote("glory", 60)
-  }, matchDay = (w) => w.kind === "league" ? (w.round - 1) * 7 : ([2, 6, 12, 18][w.round] - 1) * 7 + 3;
+  }, matchDay = (w) => w.kind === "league" ? (w.round - 1) * 7 : ((w.afterRound ?? [2, 6, 12, 18][w.round] ?? 18) - 1) * 7 + 3;
   function availableEnergyById(s, w, uid) {
     let last = s.energy?.[uid];
     return last ? Math.min(100, last.value + 7.5 * Math.max(0, (w ? matchDay(w) : s.day) - last.day)) : 100;
