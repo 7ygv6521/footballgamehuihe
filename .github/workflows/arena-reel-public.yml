@@ -1,0 +1,40 @@
+name: Hosted 3D match reel test
+on:
+  push:
+    branches: ['demo/broadcast-3d-reel']
+    paths: ['.github/workflows/arena-reel-public.yml']
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Check live match records and replay frames
+        run: |
+          set -eu
+          node broadcast/audit.mjs
+          npm install --prefix "$RUNNER_TEMP/qa" playwright-core@1.56.1 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/qa/node_modules" node_modules
+          export PUBLIC_URL=https://7ygv6521.github.io/footballgamehuihe/arena-3d-reel/
+          for n in $(seq 1 18); do
+            if curl --max-time 20 -fsSL "$PUBLIC_URL" -o site.html && cmp site.html broadcast/index.html; then break; fi
+            sleep 10
+          done
+          cmp site.html broadcast/index.html
+          for name in broadcast/reel-*.json; do
+            curl -fsSL "$PUBLIC_URL$(basename "$name")" -o current.json
+            cmp current.json "$name"
+          done
+          node broadcast/check.mjs
