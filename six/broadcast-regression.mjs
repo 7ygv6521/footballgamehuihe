@@ -13,6 +13,19 @@ for(const [n,seed,times] of [[1,5102,[41.68,191.9]],[2,5126,[69.64]],[3,5113,[33
    assert(Math.hypot(a.x-b.x,a.z-b.z)<.064,'Whistle offset released in frame '+wh.frame);
   }
  }
+ for(const launch of tape.events.filter(e=>e.restart&&e.restart!=='throw'&&['pass','shot','clear'].includes(e.type))){
+  const t=launch.time,f=tape.sample(t),b=tape.ballAt(t+.04);
+  const angle=Math.atan2(b[0]-launch.x,b[2]-launch.z);
+  assert(Math.cos(f.p[launch.id].yaw-angle)>.99,'reverse kick '+seed+' '+t);
+  let prev=f;
+  for(let j=1;j<=128;j++){
+    const next=tape.sample(t+j*.005);
+    if(next.cut!==f.cut)break;
+    const d=next.p[launch.id].yaw-prev.p[launch.id].yaw;
+    assert(Math.cos(d)>.96,'abrupt turn '+seed+' '+t+' '+j);
+    prev=next
+  }
+ }
  console.log('REFERENCE',seed,tape.score,times)
 }
 for(const [n,seed,id] of [[1,5201,5],[3,5213,106]]){

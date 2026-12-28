@@ -1,4 +1,4 @@
-name: Animation review / mv22b
+name: Animation review / mv22c
 on:
   push:
     branches: ['demo/v6-motion-review']
@@ -16,7 +16,7 @@ jobs:
     env:
       N: ${{matrix.game}}
       PART: ${{matrix.part}}
-      SEEDS: '[5251,5252,5253]'
+      SEEDS: '[5102,5252,5253]'
       LIBGL_ALWAYS_SOFTWARE: '1'
     runs-on: ubuntu-latest
     timeout-minutes: 24
@@ -44,7 +44,7 @@ jobs:
           node six/screen.mjs
           if [ "$PART" == "3" ];then CLOCK_GROUP=$N node six/clock-test.mjs;fi
           if [ "$PART" != "3" ]; then
-             TESTS='[[1,170.84,16,16,1,8,"kick",4,5251],[1,270.04,16,24,10,6,"corner",4,5251],[1,70.7,16,16,8,7,"side",4,5251],[2,366.18,16,24,105,6,"free",4,5252],[2,0.05,15,17,10,8,"start",4,5252],[3,417.62,16,20,110,8,"approach",4,5253],[3,418.868,1,1,0,1,"uiSave",1,5253,2]]'
+             TESTS='[[1,28.21,65,20,104,8,"arc"],[1,465.51,14,16,109,7,"near",4,5251],[2,366.7,16,16,105,7,"free",4,5252],[3,418.42,24,18,1,10,"dive",4,5253,2],[3,418.79,1,1,0,1,"uiTip",1,5253,2]]'
              export SHOTS=$(node -pe "JSON.stringify(($TESTS).filter(a=>a[0]==process.env.N).filter((a,i)=>i%4===(+process.env.PART===4?3:+process.env.PART)))")
              if [[ "$SHOTS" != "[]" ]]; then DIR=qa/$N node six/film.mjs; fi
           fi

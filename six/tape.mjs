@@ -331,7 +331,9 @@ export function createTape(rec){
      p.x+=(px+dx*len*f-x)*(1-blend);
      p.z+=(pz+dz*len*f-z)*(1-blend);
      const endYaw=M[(Math.min(count-1,e.frame+Math.round(span*steps))*P+k)*S+2]/10000-Math.PI;
-     p.yaw=face+bend*f+blend*(wrap(endYaw-face)+wrap(yaw-endYaw));
+     // Follow just one signed arc. The live yaw can reverse by 180 degrees
+     // while the kick is still following through. Rejoin only near the endpoint.
+     p.yaw=face+bend*f+blend*wrap(endYaw-face)+ease((b-.83)/.17)*wrap(yaw-endYaw);
      p.speed=p.speed*blend+6*a*(1-a)*len/.698+6*b*(1-b)*gap/span;
      p.approach=ease(len*(1-f)/.31)*ease(len*f/.54)+ease(b/.44);
      if(dt<0)p.phase=1.55+(len>1.55?1.1:.86)*(1-f);
