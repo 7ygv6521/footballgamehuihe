@@ -1,0 +1,26 @@
+name: Broadcast full-match trials
+on:
+  push:
+    branches: ['demo/arena-season-qa']
+    paths: ['.github/workflows/arena-rawcheck.yml']
+permissions:
+  contents: read
+jobs:
+  trials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Simulate complete fixtures and audit presentation
+        run: |
+          printf '%s\n' 101 102 103 104 | xargs -P4 -n1 node broadcast/probe-raw.mjs
