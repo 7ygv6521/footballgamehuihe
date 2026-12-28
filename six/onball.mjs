@@ -94,7 +94,7 @@ function value(w,p){
    const score=1.81+clamp(progress,-15,23)*.21+.38*Math.min(space,8)
       -Math.max(0,length-15)*.23-(loft?3.7:9)*block
       -Math.max(0,3.9-space)*1.45
-      +.72*danger-.37*p.pref.xBall+.48*Math.min(4,carryTime)
+      +1.04*danger-.37*p.pref.xBall+.48*Math.min(4,carryTime)
       +(cross?5.1:slot&&left<u?2.6:0)+(p.i===0?7:0)+(p.prev===q.id&&carryTime<1.4?-2.8:0)
       +.038*p.pref.xRisk*progress+.038*p.pref.xWidth*(left-u)+.37*w.rand();
    offer('pass',x,z,score,{to:q.id,loft,cross})
