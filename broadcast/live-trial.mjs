@@ -91,6 +91,7 @@ for(const [i,a] of events.entries()){
     if(d(a.previous[j],a.end[j])<.25){
      add('idleNearest');add('near_'+a.duties[j]);
      if(Math.max(...a.samples.map(f=>d(f.players[j],a.previous[j])))<.25){
+      if(stage==='diagnose')console.log('HOLD',seed,i,JSON.stringify([a.duties[j],a.stillCause?.[j],a.outcome,a.duration,a.previous[j],a.previous[a.actor],a.end[a.actor]]));
       add('frozen_'+a.duties[j]);add('frozen');if(a.stillCause)add('cause_'+a.stillCause[j]);
      }
     }

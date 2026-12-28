@@ -20,7 +20,11 @@ export function tempo(c){
    add('through');
    const p=a.paths[n],q=b.paths[n],angle=(p,q)=>Math.atan2(q[0]-p[0],q[1]-p[1]);
    const turn=Math.acos(Math.cos(angle(p[18],p[24])-angle(q[0],q[6])));
-   if(turn<Math.PI/3)add("forward");
+   if(turn<Math.PI/3){
+     add("forward");
+     if((pace(n,-.1,0)<1||pace(n,0,.1)<1)&&typeof process!=='undefined'&&process.env.PASS==='diagnose')
+       console.log('BRAKE',x.actor,x.round,a.index,b.index,JSON.stringify({turn,strides:[a.span,b.span],pace:[pace(n,-.24,-.1),pace(n,-.1,0),pace(n,0,.1),pace(n,.1,.24)],points:[p.slice(-5),q.slice(0,5)],results:[x.outcome,b.a.outcome],previous:a.a.start,after:b.a.target}));
+   }
    if(pace(n,-.1,0)<1||pace(n,0,.1)<1){add('stutter');add(turn<Math.PI/3?'forwardBrake':turn>Math.PI/2?'pivotBrake':'cutBrake')}
    if(pace(n,-.1,0)<1&&pace(n,0,.1)<1)add('stopped');
   }

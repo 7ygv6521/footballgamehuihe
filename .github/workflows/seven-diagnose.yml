@@ -1,0 +1,46 @@
+name: Seven • diagnose
+on:
+  push:
+    branches: ['demo/continuous-seven']
+    paths: ['.github/workflows/seven-diagnose.yml']
+permissions:
+  contents: read
+jobs:
+  simulation:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0,1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            broadcast
+            scripts
+            public/animation-v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Play four full games and audit
+        env:
+          PASS: 'diagnose'
+          GROUP: ${{ matrix.group }}
+          LIVE: 'yes'
+          STAGE: live
+          EXPORT: '1'
+          CAPTURE_LIVE: '1'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rig" three@0.180.0 --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/rig/node_modules" node_modules
+          node broadcast/test-open-play.mjs
+          if [ "$GROUP" = 0 ]; then
+            for i in 2 4 5 6; do echo "$i"; done | GROUP=0 xargs -P 4 -n 1 node broadcast/live-trial.mjs
+          else
+            seq 0 3 | PASS=variedDiag GROUP=12 xargs -P 4 -n 1 node broadcast/live-trial.mjs
+          fi
+          test $(ls match*.json | wc -l) = 4
+          node broadcast/live-skeleton.mjs match*.json
