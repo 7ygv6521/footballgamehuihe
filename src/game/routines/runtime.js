@@ -24,7 +24,7 @@ function shadowPlatform(){
  const noop=()=>{},node={style:{},remove:noop,append:noop,appendChild:noop,replaceChildren:noop,addEventListener:noop,getContext:()=>({}),setAttribute:noop};
  return {headless:true,disableRoutines:true,routineShadow:true,Math,crypto:globalThis.crypto,document:{createElement:()=>({...node}),getElementById:()=>({...node})},window:{},innerWidth:1920,innerHeight:1080,addEventListener:noop,Image:class{},Audio:class{play(){return Promise.resolve()}},requestAnimationFrame:noop,performance:{now:()=>0},location:{search:''},records:{update:noop,archive:noop,newMatch:noop},setTimeout:noop,clearTimeout:noop};
 }
-export function createRoutineRuntime({game:g,createGame,platform,random,log}){
+export function createRoutineRuntime({game:g,createGame,platform,continuousPitch=platform.continuousPitch,random,log}){
  let shadow=null,match=null,queue=[],book=[],stats=null;
  const ensure=()=>{if(match!==g.state.matchStartedAt){match=g.state.matchStartedAt;queue=[];book=[];stats={version:ROUTINE_POLICY.version,started:0,covered:0,rejections:{},playbackMismatches:[],maxPlanningMs:0};g.state.routineRuntimeStats=stats;g.state.routineMatchSeed=Math.floor(random('协作套路比赛种子')*4294967296);}};
  function play(frame){
@@ -89,7 +89,7 @@ export function createRoutineRuntime({game:g,createGame,platform,random,log}){
    }
    return false;
   }
-  shadow??=createGame(shadowPlatform());// restore copies the entire graph immediately into the private rehearsal instance.
+  shadow??=createGame(shadowPlatform(),{continuousPitch:continuousPitch===true});// restore copies the entire graph immediately into the private rehearsal instance.
   // Only the shallow state shell is modified before the copy. Never enqueue this live view.
   const original=checkpoint(g,value=>value,['roundHistory','preparationHistory','routineRuntimeStats','simpleEntryInputLog']);original.graph.state.roundHistory=[];original.graph.state.preparationHistory=[];restore(shadow,original);shadow.v453SyncConfiguration();
   for(const {c,admission} of evaluated){
