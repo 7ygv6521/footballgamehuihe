@@ -68,3 +68,5 @@ jobs:
           echo STAGE $(git -C "$site" rev-parse HEAD)
 
 # Ten-pass browser verification with Chinese camera labels
+
+# verify actual line crossings
