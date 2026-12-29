@@ -461,7 +461,7 @@ app.addEventListener('submit',e=>{
    if(!f||waiting(s)||s.prepared!==w.kind+'-'+w.round)return;
    view.swapPick='';
    s=await beginFixture(slot,s);
-   location.assign('./index.html?season='+s.season+'&fixture='+encodeURIComponent(f.id)+'&slot='+slot+'&token='+encodeURIComponent(s.matchToken));return;
+   location.assign('./match3d.html?season='+s.season+'&fixture='+encodeURIComponent(f.id)+'&slot='+slot+'&token='+encodeURIComponent(s.matchToken));return;
   }
   if(cmd==='parallel'){
    await commit(l=>{l.world.parallel=!l.world.parallel});

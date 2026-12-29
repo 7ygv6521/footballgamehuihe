@@ -37,7 +37,7 @@ const extractNav=html=>{
   assert(btns.some(b=>b.text.startsWith(exp)),`missing main nav label ${exp}: ${JSON.stringify(btns)}`);
  }
  assert(html.includes('class="aside-save"')&&html.includes('data-do="go/save"'),'missing compact aside-save button');
- assert(html.includes('href="./index.html"')&&html.includes('友谊赛 ↗'),'missing exhibition link');
+ assert(!html.includes('友谊赛 ↗'),'V8.3 removed exhibition link');
  assert(btns.find(b=>b.do==='go/home').cls.includes('chosen'),'home should be chosen');
  console.log('TEST1_SIX_NAV_OK',btns.map(b=>b.do).join(','));
 }

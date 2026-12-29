@@ -1,0 +1,387 @@
+// Real-time incremental 50Hz frame buffer & broadcast pose sampler (adapted from V6 R30 tape.mjs).
+// Allows zero-wait live play, instant mid-match tactics/subs, smooth 5s slow-mo (R), and auto 0.5x goal replays.
+import { DT, wrap, clamp, len, advance, dir, target } from './sim/world.mjs';
+import { tick } from './sim/rules.mjs';
+
+const S = 6, P = 22, steps = 1 / DT;
+
+export const EVENT_LABELS = {
+  touchline: '出边线', behind: '出底线', pass: '传球', clear: '解围', trap: '接球',
+  recover: '控制落点', header: '头球攻门', drive: '带球', shot: '射门', intercept: '拦截',
+  block: '封堵', save: '扑救', catch: '抱球', slide: '铲球', tackle: '上抢', goal: '进球',
+  foul: '犯规', offside: '越位', post: '中柱', poke: '断球', won: '抢断', nod: '争顶',
+  deflect: '折射', loose: '争抢', red: '红牌', yellow: '黄牌', cushion: '停球',
+  setup: '准备开球', complete: '接应', sub: '换人登场',
+};
+
+const RESTART_NAMES = {
+  penalty: '点球', free: '任意球', throw: '界外球', goalKick: '球门球', kickoff: '中圈开球', corner: '角球',
+};
+
+function upper(events, key, t) {
+  let a = 0, b = events.length;
+  while (a < b) {
+    const m = (a + b) >> 1;
+    if (events[m][key] <= t) a = m + 1;
+    else b = m;
+  }
+  return a;
+}
+
+const ease = a => { a = clamp(a); return a * a * (3 - 2 * a); };
+const turn = (dx, dz, yaw) => ({ x: dx * Math.cos(yaw) - dz * Math.sin(yaw), z: dz * Math.cos(yaw) + dx * Math.sin(yaw) });
+
+export function createLiveStream(w) {
+  const cap = Math.ceil((w.halfSecs * 2 + 180) * steps);
+  const M = new Uint16Array(cap * P * S);
+  const B = new Float32Array(cap * 4);
+  const I = new Uint16Array(cap * 5);
+  const SPEC_IDX = new Uint8Array(cap * P); // maps each frame-slot to roster spec index (supports replay across subs!)
+
+  const ids = w.players.map(p => p.id);
+  const by = Object.fromEntries(ids.map(id => [id, []]));
+  const specCatalog = []; // [{ uid, num, name, side }]
+  const specLookup = new Map();
+  function registerSpec(p) {
+    const key = p.s + ':' + p.uid;
+    if (specLookup.has(key)) return specLookup.get(key);
+    const idx = specCatalog.length;
+    specCatalog.push({ uid: p.uid, num: p.num, name: p.name, side: p.s });
+    specLookup.set(key, idx);
+    return idx;
+  }
+
+  const events = [];
+  const live = [];
+  const markers = [];
+  const goals = [];
+  const cuts = [];
+  const whistles = [];
+  const listOfSlides = new Set();
+  const throws = [];
+  const subEvents = [];
+
+  let count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
+
+  function recordFrame() {
+    if (count >= cap) return;
+    if (count && w.t - B[(count - 1) * 4 + 3] > DT * 1.5 && w.cut !== w.t) cut++;
+    while (cursor < w.log.length) {
+      const e = w.log[cursor++];
+      if (e.type === 'goal') {
+        walk = { n: w.n, t: w.t, phase: 'dead', players: w.players.map(p => ({ ...p })), ball: { ...w.ball } };
+        for (const q of walk.players) {
+          if (q.out || !q.i) continue;
+          if (q.s !== e.team && q.i % 3 !== 0) target(q, q.x - dir(w, e.team) * (1.7 + (q.i % 4) * 0.83), q.z + (34 - q.z) * 0.13, 0.62 + 0.14 * (q.i % 5), 'reset');
+          else if (q.job === 'celebrate' && q.id !== e.id) q.pace = 4.9 + 0.28 * (q.i % 5);
+        }
+      }
+      if (e.type === 'red') sent = e.id;
+      if (e.type === 'emergencyKeeper') standIn = e.id;
+      if (e.type === 'setup') { walk = null; sent = null; standIn = null; cut++; }
+
+      e.frame = Math.max(0, count - (e.t < w.t ? 1 : 0));
+      e.time = e.frame * DT;
+      e.cut = cut;
+      events.push(e);
+
+      if (e.type === 'setup') { cuts.push(e.time); activeShot = null; }
+      if (e.type === 'foul') whistles.push(e);
+      if (e.type === 'slide') listOfSlides.add(e.frame);
+      if (e.type === 'pass' && e.restart === 'throw') throws.push(e);
+      if (e.type === 'sub') subEvents.push(e);
+
+      if (EVENT_LABELS[e.type] && e.id) {
+        const last = live.at(-1);
+        if (e.type === 'post' && last?.cut === e.cut && last.id === e.id) {
+          if (last.type === 'block' || last.type === 'deflect') e.postLabel = last.type === 'block' ? '封堵后中柱' : '折射后中柱';
+          if (last.type === 'save') e.postLabel = '扑救后中柱';
+        }
+        const detail = e.type === 'trap' || e.type === 'cushion';
+        const keep = last?.id === e.id && last.cut === e.cut && e.time - last.time < 0.39 &&
+          ['intercept', 'won', 'poke', 'recover', 'catch', 'save', 'block', 'complete'].includes(last.type);
+        if (!detail || !keep) live.push(e);
+      }
+      if (e.id && by[e.id]) by[e.id].push(e);
+      if (e.type === 'shot' || e.type === 'header') {
+        activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: false, index: markers.length, cut: e.cut, restart: e.restart };
+        markers.push(activeShot);
+      }
+      if (e.type === 'goal') {
+        if (!activeShot || e.time - activeShot.time > 2.6 || e.ownGoal) {
+          activeShot = { actor: e.id, time: Math.max(0, e.time - 0.8), index: markers.length, cut: e.cut };
+          markers.push(activeShot);
+        }
+        Object.assign(activeShot, {
+          finish: e.time,
+          goal: true,
+          team: e.team,
+          ownGoal: e.ownGoal,
+          actor: e.id || activeShot.actor,
+          scorerName: e.id ? w.names[e.id] : '乌龙球',
+          scorerNum: e.id ? w.shirts[e.id] : 0,
+          minute: e.minute,
+          scoreAfter: e.score ? [...e.score] : [...w.score],
+        });
+        goals.push(activeShot);
+        activeShot = null;
+      }
+    }
+
+    const b = w.ball;
+    let j = count * 4;
+    B[j] = b.x; B[j + 1] = b.y; B[j + 2] = b.z; B[j + 3] = w.t;
+    j = count * 5;
+    I[j] = cut; I[j + 1] = w.own?.id || 0; I[j + 2] = w.score[0]; I[j + 3] = w.score[1]; I[j + 4] = w.half;
+
+    const srcPlayers = walk?.players ?? w.players;
+    j = count * P * S;
+    const sOff = count * P;
+    for (let k = 0; k < P; k++) {
+      const p = srcPlayers[k];
+      SPEC_IDX[sOff + k] = registerSpec(p);
+      const dismissed = p.id === sent;
+      M[j++] = p.out && !dismissed ? 65535 : Math.round((p.x + 2) * 500);
+      M[j++] = Math.round((p.z + 2) * 500);
+      M[j++] = Math.round((wrap(p.yaw) + Math.PI) * 10000);
+      M[j++] = Math.round((p.stride % 1) * 60000);
+      M[j++] = dismissed ? 0 : Math.round(len(p.vx, p.vz) * 5000);
+      M[j++] = Math.round(p.energy * 10000) + (p.hands > w.t ? 16384 : 0) + (((standIn && dismissed) || (!p.i && p.id !== standIn)) ? 32768 : 0);
+    }
+    count++;
+
+    // Finalize throw yaw once 2 frames after throw exist
+    if (throws.length) {
+      const lastThrow = throws.at(-1);
+      if (lastThrow.throwYaw == null && count - 1 >= lastThrow.frame + 2) {
+        const a = lastThrow.frame * 4, bIdx = (lastThrow.frame + 2) * 4, near = lastThrow.z > 34;
+        const base = near ? Math.PI : 0;
+        lastThrow.throwYaw = base + clamp(wrap(Math.atan2(B[bIdx] - B[a], B[bIdx + 2] - B[a + 2]) - base), -0.94, 0.94);
+      }
+    }
+  }
+
+  // Record initial kickoff frame
+  recordFrame();
+
+  function stepOne() {
+    if (w.phase === 'end' || w.phase === 'interval') return false;
+    if (walk && w.t - w.celebrate < 3.24) {
+      walk.ball = { ...w.ball };
+      advance(walk);
+    } else walk = null;
+    tick(w);
+    recordFrame();
+    return true;
+  }
+
+  function stepUntil(targetTime, maxSteps = 120) {
+    let n = 0;
+    while (n < maxSteps && (count - 1) * DT < targetTime) {
+      if (!stepOne()) break;
+      n++;
+    }
+    return (count - 1) * DT;
+  }
+
+  function at(t) {
+    const a = clamp(t * steps, 0, Math.max(0, count - 1));
+    const i = Math.floor(a + 1e-7);
+    const j = i + 1 < count && I[5 * i] === I[5 * (i + 1)] ? i + 1 : i;
+    return [i, j, Math.max(0, a - i)];
+  }
+
+  function ballAt(t) {
+    let [i, j, h] = at(t);
+    const frameI = i;
+    i *= 4; j *= 4;
+    const delivery = throws[upper(throws, 'time', t - 1e-7)];
+    if (delivery && delivery.time >= t && delivery.time - t < 0.85 && delivery.cut === I[5 * frameI]) {
+      const e = delivery, dt = t - e.time, ty = e.throwYaw ?? (e.z > 34 ? Math.PI : 0);
+      const path = 0.22 * (1 - ease((dt + 0.54) / 0.22)) - 0.345 * ease((dt + 0.47) / 0.22) * (1 - ease((dt + 0.19) / 0.19));
+      return [e.x + path * Math.sin(ty), 1.275 + 0.802 * ease((dt + 0.72) / 0.39) + (e.y - 2.077) * ease((dt + 0.16) / 0.16), e.z + path * Math.cos(ty)];
+    }
+    return [B[i] + h * (B[j] - B[i]), B[i + 1] + h * (B[j + 1] - B[i + 1]), B[i + 2] + h * (B[j + 2] - B[i + 2])];
+  }
+
+  function cutBetween(t, u) { return I[5 * at(t)[0]] !== I[5 * at(u)[0]]; }
+
+  function sample(t) {
+    const dur = Math.max(0, (count - 1) * DT);
+    t = clamp(t, 0, dur);
+    const [i, j, h] = at(t), a = i * 5, cutVal = I[a], own = I[a + 1], ball = ballAt(t), ps = {};
+    const last = live[upper(live, 'time', t + 1e-7) - 1];
+    const goal = goals[upper(goals, 'finish', t + 1e-7) - 1];
+    const wh = whistles[upper(whistles, 'time', t) - 1];
+    const cheer = goal && goal.cut === cutVal ? ease((t - goal.finish) / 0.45) : 0;
+    const offside = last?.type === 'offside' && last.cut === cutVal && t - last.time < 1.4 ? last : null;
+    const card = last?.cut === cutVal && (last.type === 'red' || last.type === 'yellow') ? last.type : null;
+    let focus = card ? last.id : own || last?.id;
+    const label = last?.postLabel || (last?.type === 'setup' ? RESTART_NAMES[last.kind] : EVENT_LABELS[last?.type] || '');
+
+    for (let k = 0; k < P; k++) {
+      const id = ids[k], l = (i * P + k) * S, r = M[(j * P + k) * S] === 65535 ? l : (j * P + k) * S;
+      if (M[l] === 65535) continue;
+      const spec = specCatalog[SPEC_IDX[i * P + k]];
+      const x = (M[l] + (M[r] - M[l]) * h) / 500 - 2;
+      const z = (M[l + 1] + (M[r + 1] - M[l + 1]) * h) / 500 - 2;
+      const yaw = M[l + 2] / 10000 - Math.PI + h * wrap((M[r + 2] - M[l + 2]) / 10000);
+      const phase = (M[l + 3] + h * ((M[r + 3] - M[l + 3] + 90000) % 60000 - 30000)) / 60000;
+      const speed = (M[l + 4] + h * (M[r + 4] - M[l + 4])) / 5000;
+      const p = ps[id] = {
+        x, z, yaw, speed, phase: phase + 1,
+        energy: (M[l + 5] & 16383) / 10000,
+        keeper: !!(M[l + 5] & 32768),
+        recovery: 0,
+        look: clamp(wrap(Math.atan2(ball[0] - x, ball[2] - z) - yaw), -0.86, 0.86),
+        uid: spec.uid, num: spec.num, name: spec.name,
+      };
+      const prev = l >= P * S && I[a - 5] === cutVal ? l - P * S : l;
+      let bank = 0, brake = 0, wt = 0;
+      for (let n = -2; n <= 3; n++) {
+        const frame = i + n;
+        if (frame < 1 || frame >= count || I[(frame - 1) * 5] !== cutVal || I[frame * 5] !== cutVal) continue;
+        const mark = l + n * P * S, before = mark - P * S;
+        if (M[mark] === 65535 || M[before] === 65535) continue;
+        const gVal = Math.max(0, 3 - Math.abs(n - h));
+        bank += gVal * clamp(wrap((M[mark + 2] - M[before + 2]) / 10000) * 11, -1, 1);
+        brake += gVal * clamp((M[before + 4] - M[mark + 4]) / 940);
+        wt += gVal;
+      }
+      p.bank = bank / Math.max(1, wt) * Math.min(1, speed / 4);
+      p.brake = brake / Math.max(1, wt);
+
+      if (cheer && Number(id > 100) === goal.team) {
+        p.scorer = id === goal.actor; p.cheer = cheer * (p.scorer ? 1 : 0.7); p.celebrationTime = t - goal.finish;
+      } else if (cheer && !p.keeper) {
+        const age = t - goal.finish;
+        p.concede = ease((age - 0.18 - (id % 5) * 0.14) / 0.58) * (1 - clamp(speed / 3.4));
+        p.ask = p.concede * ease((age - 0.67) / 0.55) * (1 - ease((age - 1.95) / 0.74));
+      }
+      if (wh && wh.cut === cutVal) {
+        const age = t - wh.time;
+        if (wh.victim === id) {
+          const other = ids.indexOf(wh.id), idx = (wh.frame * P + other) * S, base = (wh.frame * P + k) * S;
+          p.impactSide = Math.sign(turn(M[idx] - M[base], M[idx + 1] - M[base + 1], M[base + 2] / 10000 - Math.PI).x) || 1;
+          p.stumble = ease(age / 0.13) * (1 - ease((age - 0.22) / 0.55));
+          p.hurdle = (listOfSlides.has(wh.frame) ? 1 : 0.38) * ease(age / 0.118) * (1 - ease((age - 0.14) / 0.216));
+          p.catchStep = ease((age - 0.076) / 0.15) * (1 - ease((age - 0.339) / 0.34));
+          p.question = ease((age - 0.24) / 0.3) * (1 - ease((age - 0.83) / 0.34));
+        } else if (wh.id === id) {
+          p.protest = ease((age - 0.29) / 0.36) * (1 - ease((age - 0.85) / 0.35));
+        }
+      }
+      const rel = turn(ball[0] - x, ball[2] - z, yaw);
+      if (p.keeper) {
+        p.ready = clamp((20 - Math.hypot(rel.x, rel.z)) / 14);
+        p.saveX = rel.x; p.saveY = ball[1]; p.saveZ = rel.z;
+        p.hold = (M[l + 5] & 16384) ? 1 : 0;
+        const front = r === l ? l : r;
+        const v = turn(M[front] - M[prev], M[front + 1] - M[prev + 1], p.yaw);
+        const length = Math.max(12, Math.hypot(v.x, v.z));
+        p.shuffle = v.x / length; p.backstep = clamp(-v.z / length);
+      }
+
+      const list = by[id], endIdx = upper(list, 'time', t + 0.84);
+      let best = 10, closestGlove = 10, bestHit = 10;
+      for (let q = endIdx - 1; q >= 0; q--) {
+        const e = list[q], dt = t - e.time, age = Math.abs(dt);
+        if (dt > 1.34) break;
+        if (e.cut !== cutVal) continue;
+        if (e.type === 'pass' && e.restart === 'throw') {
+          const near = e.z > 34, inward = near ? Math.PI : 0;
+          const hold = 1 - ease((dt - 0.055) / 0.51);
+          const face = e.throwYaw ?? inward;
+          p.yaw = face + wrap(yaw - face) * (1 - hold);
+          p.x += (e.x - 0.30 * Math.sin(face) - x) * hold;
+          p.z += (e.z - 0.30 * Math.cos(face) - z) * hold;
+          p.look *= 1 - hold;
+          const step = ease((dt - 0.03) / 0.5);
+          p.speed = p.speed * (1 - hold) + 2.26 * 4 * step * (1 - step);
+          p.phase += 0.54 * step + 0.46 * ease((dt - 0.53) / 0.75);
+          p.throwing = 1 - ease((dt - 0.045) / 0.39); p.stepIn = step;
+          const off = turn(ball[0] - p.x, ball[2] - p.z, face);
+          p.saveX = 0; p.saveZ = dt > 0 ? 0.30 + ease(dt / 0.155) * 0.38 : off.z;
+          p.saveY = dt > 0 ? 2.15 - 0.82 * ease(dt / 0.328) : ball[1];
+          p.heave = ease((dt + 0.62) / 0.38) * (1 - ease((dt + 0.126) / 0.19));
+          p.release = ease((dt + 0.11) / 0.135) * (1 - ease((dt - 0.045) / 0.34));
+          continue;
+        }
+        if ((e.type === 'save' || e.type === 'catch' || e.type === 'dive') && age < closestGlove) {
+          closestGlove = age;
+          const side = turn(e.dx, e.dz, M[(e.frame * P + k) * S + 2] / 10000 - Math.PI);
+          const amount = clamp((Math.abs(side.x) - 0.25) * 0.79 + Math.max(0, 0.88 - e.y) * 0.72 - Math.max(0, e.y - 1.25) * 0.56);
+          p.diveSign = Math.sign(side.x) || 1;
+          p.dive = ease((dt + 0.29) / 0.34) * (1 - ease((dt - 0.34) / 0.51)) * amount;
+          p.recovery = ease((dt - 0.22) / 0.53);
+          if (dt > 0 && amount > 0.23 && !p.hold) {
+            const grounded = ease((0.66 - amount) / 0.18) * ease((e.y - 0.51) / 0.39);
+            const rise = ease((dt - 0.39 + 0.28 * grounded) / (0.69 - 0.28 * grounded));
+            p.dive = (1 - rise) * amount;
+            p.recovery = rise;
+            p.landed = ease(dt / 0.23) * (1 - rise) * amount;
+            p.getUp = ease((dt - 0.23) / 0.31) * (1 - ease((dt - 0.76) / 0.45)) * amount * (1 - grounded);
+          }
+          if (!p.hold && e.type !== 'dive') {
+            p.punch = ease((dt + 0.28) / 0.25) * (1 - ease((dt - 0.02) / 0.26));
+            p.saveX = side.x; p.saveY = e.y; p.saveZ = side.z;
+          }
+        }
+        if (e.type === 'slide' && dt >= -0.47 && dt < 0.94) {
+          const span = 0.68;
+          const recovery = ease((dt - 0.14) / (span - 0.14));
+          const fade = 1 - recovery;
+          const aIdx = (e.frame * P + k) * S;
+          const contact = turn(e.x + 2 - M[aIdx] / 500, e.z + 2 - M[aIdx + 1] / 500, M[aIdx + 2] / 10000 - Math.PI);
+          p.slide = ease((dt + 0.18) / 0.21) * fade;
+          p.leadLeg = contact.x > 0.045 ? 1 : -1;
+          p.fold = ease((dt - 0.13) / 0.24) * (1 - ease((dt - span * 0.64) / (span * 0.36)));
+          if (dt > 0) p.speed *= 1 - fade;
+        }
+        if ((e.type === 'pass' || e.type === 'shot' || e.type === 'clear' || e.type === 'nod' || e.type === 'header') && age < 0.39 && age < bestHit) {
+          bestHit = age;
+          const cIdx = (e.frame * P + k) * S;
+          p.hit = {
+            point: { ...turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI), y: e.y },
+            time: e.time,
+            power: e.type === 'shot' ? 1 : e.loft ? 0.83 : 0.6,
+            header: e.type === 'nod' || e.type === 'header',
+            kind: e.type,
+          };
+          p.hit.side = p.hit.point.x > 0.045 ? 1 : -1;
+        }
+        if (age < (e.y > 0.92 ? 0.35 : 0.22) && age < best && ['pass', 'clear', 'shot', 'drive', 'trap', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type)) {
+          const cIdx = (e.frame * P + k) * S;
+          const off = turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI);
+          if (e.y > 0.92) { p.block = { time: e.time, limb: 'chest', point: { ...off, y: e.y } }; continue; }
+          p.contact = { ...off, y: e.y, weight: 1 - ease(age / (e.type === 'drive' ? 0.117 : 0.16)), side: off.x > 0.045 ? 1 : -1, at: e.time };
+          delete p.trap;
+          if (e.type === 'trap') p.trap = { time: e.time, kind: e.type, side: p.contact.side };
+          best = age;
+        }
+      }
+      if (p.hit && p.contact && p.contact.at !== p.hit.time) {
+        p.hit.mix = 1 - ease((p.contact.weight - 0.01) / 0.62);
+      }
+    }
+
+    if (!ps[focus]) focus = Object.keys(ps).map(Number)[0];
+    const held = own && (i < 5 || I[a - 25] !== cutVal || [1, 2, 3, 4, 5].every(back => I[a + 1 - 5 * back] === own));
+    const simSec = B[i * 4 + 3] + h * (B[j * 4 + 3] - B[i * 4 + 3]);
+    return {
+      time: t, poseTime: t, p: ps, ball, focus, own, held, card,
+      showCard: card && t >= last.time + 0.235,
+      offside, label, half: I[a + 4], cut: cutVal,
+      score: [I[a + 2], I[a + 3]],
+      seconds: simSec,
+    };
+  }
+
+  return {
+    ids,
+    get count() { return count; },
+    get duration() { return Math.max(0, (count - 1) * DT); },
+    events, markers, goals, cuts, subEvents,
+    stepOne, stepUntil, recordFrame, ballAt, cutBetween, sample,
+  };
+}

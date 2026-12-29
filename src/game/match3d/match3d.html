@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e19">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./match3d.css?v=8.3">
+<title>3D 实时赛场 · 足球战术教练</title>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="shield" viewBox="0 0 38 46">
+<path fill="var(--b)" stroke="var(--s)" stroke-width="2" d="M2 5 19 1 36 5 35 26Q34 39 19 44 4 39 3 26Z"/>
+<path fill="var(--f)" d="M6 29 14 13 19 23 25 10 32 28 19 23ZM10 32H28V35H10Z"/>
+</symbol>
+<symbol id="start" viewBox="0 0 24 24"><path d="M5 3.5v17l15-8.5Z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" d="M4 10a8.25 8.25 0 1 1 .8 6M4 4v6h6"/><path d="M10 8v9l6-4.5z"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="tactics" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.3"/><circle cx="15" cy="12" r="2.3"/><circle cx="11" cy="18" r="2.3"/></symbol>
+<symbol id="fastfwd" viewBox="0 0 24 24"><path d="M3 5v14l9-7Zm10 0v14l9-7Z"/></symbol>
+</defs>
+</svg>
+
+<main id="stage" class="show">
+  <div id="picture">
+    <div id="glass"></div>
+
+    <!-- Broadcast Scoreboard -->
+    <div id="score" aria-label="比赛时间和比分">
+      <span id="minute">00:00</span>
+      <span class="club home" id="homeClubBox"><svg class="badge" id="homeBadge"><use href="#shield"/></svg><span id="homeCode">HOM</span></span>
+      <span id="result">0 – 0</span>
+      <span class="club away" id="awayClubBox"><span id="awayCode">AWY</span><svg class="badge" id="awayBadge"><use href="#shield"/></svg></span>
+    </div>
+    <div id="subBar">
+      <span id="compBanner">超级联赛</span>
+      <span id="detail" hidden></span>
+      <span id="pendingBadge" hidden>待换人 · 死球生效</span>
+    </div>
+
+    <!-- Station / Match Status -->
+    <div id="station">MATCHDAY <b>3D</b><small><i id="lamp"></i><span id="status">上半场</span></small></div>
+
+    <!-- 2D Tactical Minimap -->
+    <canvas id="map" width="352" height="234" aria-label="双方球员位置"></canvas>
+
+    <!-- Focus Player HUD -->
+    <div id="focus">
+      <svg class="badge" id="focusBadge"><use href="#shield"/></svg>
+      <span id="number">10</span>
+      <div id="who">
+        <span id="name"></span>
+        <span id="event"></span>
+        <i id="energy"></i>
+      </div>
+    </div>
+
+    <!-- Goal Celebration Lower-Third -->
+    <div id="goal" hidden>
+      <span id="goalTag">GOAL</span>
+      <svg class="badge" id="goalBadge"><use href="#shield"/></svg>
+      <div id="goalBy"><span id="scorer"></span><small id="team"></small></div>
+      <span id="goalScore"></span>
+    </div>
+
+    <!-- Dead-ball Substitution Broadcast Toast -->
+    <div id="subToast" hidden>
+      <span class="sub-tag">换人</span>
+      <div class="sub-lines">
+        <div class="sub-in">▲ <b id="subInText"></b></div>
+        <div class="sub-out">▼ <span id="subOutText"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Controls Bar (overlays bottom on desktop; sits cleanly below 16:9 pitch on mobile portrait) -->
+  <div id="tools">
+    <div id="rail"><div id="progress"></div><div id="ticks"></div></div>
+    <div id="row">
+      <button id="play" type="button" aria-label="暂停" title="播放 / 暂停 (空格)"><svg><use href="#stop"/></svg></button>
+      <div id="time"><b id="elapsed">00′</b><span id="total">/ 90′</span></div>
+      <select id="speed" aria-label="播放速度">
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+      <button id="again" type="button" title="慢放刚才 5 秒画面 (R)"><svg><use href="#repeat"/></svg><span>慢放</span></button>
+      <button id="coachBtn" type="button" class="accent" title="暂停并打开临场换人/战术面板 (T)"><svg><use href="#tactics"/></svg><span>临场执教</span><em id="subCountBadge">5</em></button>
+      <button id="skipBtn" type="button" title="跳过剩余时间直接结算"><svg><use href="#fastfwd"/></svg><span>跳过结算</span></button>
+      <button id="backBtn" type="button" class="ghost-btn">返回办公室</button>
+      <button id="full" type="button" title="全屏 (F)" aria-label="全屏"><svg><use href="#expand"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Slide-out Live Coaching & Substitution Drawer -->
+  <aside id="coachPanel" hidden aria-label="临场执教与换人面板">
+    <div class="drawer-head">
+      <div>
+        <h2 id="coachTitle">临场执教 · 战术与换人</h2>
+        <p id="coachSub">阵型与攻防指令立即生效 · 换人排入队列后于下次死球或中场生效</p>
+      </div>
+      <button id="coachClose" type="button" class="btn-primary">恢复比赛</button>
+    </div>
+
+    <div class="drawer-body">
+      <section class="panel-card">
+        <div class="card-row">
+          <label class="field-lbl">实时阵型
+            <select id="coachFormation"></select>
+          </label>
+          <div class="quota-pill">换人名额 <b id="quotaRemain">5</b> / 5</div>
+        </div>
+        <div class="tactic-group">
+          <span>攻防节奏</span>
+          <div class="seg-group" id="orderSeg">
+            <button type="button" data-order="attack">积极进攻</button>
+            <button type="button" data-order="balanced">均衡控制</button>
+            <button type="button" data-order="defend">稳守反击</button>
+          </div>
+        </div>
+        <div class="tactic-group">
+          <span>主攻方向</span>
+          <div class="seg-group" id="laneSeg">
+            <button type="button" data-lane="left">左路</button>
+            <button type="button" data-lane="center">中路</button>
+            <button type="button" data-lane="balanced">均衡</button>
+            <button type="button" data-lane="right">右路</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-card" id="pendingBox" hidden>
+        <div class="section-hd">待执行换人队列（下次死球生效）</div>
+        <div id="pendingList"></div>
+      </section>
+
+      <section class="panel-card sub-grid">
+        <div>
+          <div class="section-hd">场上 11 人 <small>点选拟换下</small></div>
+          <div id="pitchList" class="roster-list"></div>
+        </div>
+        <div>
+          <div class="section-hd">替补席 <small>点选换上</small></div>
+          <div id="benchList" class="roster-list"></div>
+        </div>
+      </section>
+      <div id="coachMsg" class="coach-msg" hidden></div>
+    </div>
+  </aside>
+
+  <!-- Halftime Locker Room Modal -->
+  <section id="halftimeModal" class="modal-mask" hidden>
+    <div class="modal-card">
+      <div class="modal-kicker">HALF TIME · 中场休息</div>
+      <h2 id="htScoreTitle">0 – 0</h2>
+      <div id="htStats" class="stats-grid"></div>
+      <div id="htNotice" class="modal-tip"></div>
+      <div class="modal-actions">
+        <button id="htCoachBtn" type="button" class="btn-secondary">中场换人 / 调战术</button>
+        <button id="htResumeBtn" type="button" class="btn-primary">开始下半场 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Full-Time Match Report & Career Writeback Modal -->
+  <section id="fulltimeModal" class="modal-mask" hidden>
+    <div class="modal-card wide">
+      <div class="modal-kicker" id="ftKicker">FULL TIME · 全场结束</div>
+      <h2 id="ftScoreTitle">0 – 0</h2>
+      <div id="ftPenalties" class="pen-box" hidden></div>
+      <div id="ftGoals" class="goal-log"></div>
+      <div id="ftStats" class="stats-grid"></div>
+      <div id="ftDigest" class="digest-box"></div>
+      <div class="modal-actions">
+        <button id="ftReturnBtn" type="button" class="btn-primary">返回主教练办公室</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading & WebGL Fallback Overlay -->
+  <section id="loading">
+    <strong>MATCHDAY 3D</strong>
+    <span id="message">正在布置 3D 球场与双方阵容…</span>
+    <div id="fallbackActions" hidden>
+      <button id="fallbackSimBtn" type="button" class="btn-primary">极速演算本场并返回办公室</button>
+      <button id="fallbackBackBtn" type="button" class="btn-secondary">直接返回办公室</button>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="./match3d.js?v=8.3"></script>
+</body>
+</html>

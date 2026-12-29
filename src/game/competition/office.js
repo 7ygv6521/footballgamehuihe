@@ -68,7 +68,7 @@ export function identity(c,mode='tiered',seed=12345){
  return clubIdentityCard(c,mode,seed);
 }
 export function lobby(n){
- return '<div class="lobby"><header>'+logo+'<a href="./index.html">友谊赛 ↗</a></header>'+
+ return '<div class="lobby"><header>'+logo+'</header>'+
  (n?'<form id="create"><small>新建生涯　/　存档 0'+n+'</small><h1>签约执教</h1><label>主教练姓名<input required id="coach" maxlength="18" placeholder="输入姓名" value="林教练"></label><label>执教俱乐部（30 队 · 超级 / 甲级 / 乙级任选）<select id="club">'+lobbyClubOptions(0)+'</select></label><div id="club-note">'+identity(0,'tiered',12345)+'</div><label>世界设定<select id="mode"><option value="tiered">真实阶梯 · 三级 30 队鲜明风格与梯次强弱</option><option value="random">随机洗牌 · 同级内强弱档位随机重排</option><option value="classic">经典均衡 · 同级各队相近实力起跑</option></select></label>'+
  '<label>世界种子<input type="number" min="1" max="4294967295" id="seed" value="'+(1+Math.floor(Math.random()*999999))+'" required></label><p>30 支球队 · 三级金字塔（超 / 甲 / 乙） · 纯 2 升 2 降 · 6 轮全国足协杯。三级独立零通胀大盘，统一三档死薪；可率豪门称霸，也可从乙级草根一路带队冲超！</p><div class="actions"><button class="primary" id="start-league">签约并参加选秀</button>'+btn('menu','返回')+'</div></form>':
  '<div class="hero"><small>主教练生涯　　 30 支球队　/　超·甲·乙三级联赛　/　2升2降　/　全国足协杯</small><h1>从第一份合同开始</h1><p>是接手超联豪门卫冕称王，还是从乙级草根一步步杀上顶级舞台？<br>从你签约的那天起，整个三级江湖由你书写。</p><div class="crests crests-30">'+[0,1,2].map(d=>'<div class="crest-tier"><small>'+DIV_NAMES[d]+'</small><div>'+Array.from({length:10},(_,i)=>mark(d*10+i,'sm')).join('')+'</div></div>').join('')+'</div></div><div class="slots">'+files(false)+'</div>'+recover()+
@@ -339,7 +339,7 @@ export function office(s,tab,slot,pick,state){
   :'';
  const heading=warRoomActive?'办公室 · 战前备战':tab==='save'?'存档与演算设置':s.draft.active?'新秀大会':activeGroup.label;
  const sfxOn=getAudioPrefs().sfx;
- const footHtml='<div class="aside-foot"><button type="button" class="aside-save'+(tab==='save'?' chosen':'')+'" data-do="go/save">'+saveIcon+'<span><b>存档 0'+slot+'</b><small>自动保存 · 切换/导出</small></span></button><div class="aside-links"><button type="button" class="aside-audio" data-do="toggleSfx" aria-pressed="'+sfxOn+'">'+(sfxOn?'🔊 音效':'🔇 静音')+'</button><a class="aside-exh" href="./index.html">友谊赛 ↗</a></div></div>';
+ const footHtml='<div class="aside-foot"><button type="button" class="aside-save'+(tab==='save'?' chosen':'')+'" data-do="go/save">'+saveIcon+'<span><b>存档 0'+slot+'</b><small>自动保存 · 切换/导出</small></span></button><div class="aside-links"><button type="button" class="aside-audio" data-do="toggleSfx" aria-pressed="'+sfxOn+'">'+(sfxOn?'🔊 音效':'🔇 静音')+'</button></div></div>';
  return '<div class="shell"><aside>'+logo+'<nav class="main-nav">'+navHtml+'</nav>'+footHtml+'</aside>'+
  '<main><header><div class="club">'+mark(s.club,'sm')+'<div><b>'+esc(t.name)+' '+divBadge(myDiv)+'</b><small>'+esc(me.name)+' · 第 '+s.season+' 赛季</small></div></div><div class="actions"><div class="date">'+dateLabel(s)+'</div>'+(hideHeaderAction?'':nextAction(s))+'</div></header>'+alertBar(s)+
  '<div class="line title"><h2>'+heading+'</h2>'+subTabsHtml+'</div>'+
