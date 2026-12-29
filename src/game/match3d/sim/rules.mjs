@@ -766,7 +766,10 @@ export function setup(w, r) {
   // Apply any queued substitutions cleanly at dead-ball restart!
   flushSubstitutions(w);
   const { kind, s, x, z } = r, d = dir(w, s), X = depth(w, s, x);
-  const b = w.ball; Object.assign(b, { x, z, y: R, vx: 0, vz: 0, vy: 0 });
+  const b = w.ball; Object.assign(b, { x, z, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 });
+  w.setPieceRuns = null;
+  w.wallIds = null;
+  for (const p of w.players) p.runArrow = null;
   const a = w.teams[s].filter(p => !p.out), def = w.teams[1 - s].filter(p => !p.out);
   const pick = kind === 'goalKick' ? a[0]
     : kind === 'kickoff' ? a.find(p => p.i === 9) || a.at(-1)
@@ -785,19 +788,65 @@ export function setup(w, r) {
       const xx = far ? 80 - p.band * 48 : 19 + p.band * 41;
       moveTo(p, pos(w, s, xx, 34 + p.lane * 23 + (w.rand() - 0.5) * 4));
     }
-  } else if (kind === 'corner' || kind === 'penalty' || kind === 'free' && X > 76) {
-    const penalty = kind === 'penalty', freekick = kind === 'free', edge = penalty ? 82 : 89;
-    for (const [i, p] of a.entries()) {
-      if (!p.i || p === pick) continue;
-      moveTo(p, pos(w, s, p.back ? 56 + 1.6 * i : edge + (penalty ? -w.rand() * 4 : w.rand() * 10), 34 + p.lane * 13 + (w.rand() - 0.5) * 4));
+  } else if (kind === 'corner' || kind === 'penalty' || kind === 'free' && X > 74) {
+    const penalty = kind === 'penalty', freekick = kind === 'free';
+    const side = z < 34 ? -1 : 1;
+    if (!penalty) {
+      // Structured 4-lane set-piece attack: near-post, central aerial target, far-post, edge-box
+      const attackers = a.filter(p => p.i && p !== pick);
+      const backHold = attackers.filter(p => p.back && !p.wide).slice(0, 2);
+      const boxCandidates = attackers.filter(p => !backHold.includes(p));
+      const central = boxCandidates.slice().sort((u, v) =>
+        ((v.aceSkill === 'aerial_king' ? 12 : 0) + v.head * 2 + v.strength)
+        - ((u.aceSkill === 'aerial_king' ? 12 : 0) + u.head * 2 + u.strength)
+      )[0];
+      const rem1 = boxCandidates.filter(p => p !== central);
+      const nearRunner = rem1.slice().sort((u, v) =>
+        ((v.aceSkill === 'poacher' ? 8 : 0) + v.run + v.shoot) - ((u.aceSkill === 'poacher' ? 8 : 0) + u.run + u.shoot)
+      )[0];
+      const rem2 = rem1.filter(p => p !== nearRunner);
+      const farRunner = rem2[0];
+      const edgeShooter = rem2.slice(1).sort((u, v) =>
+        ((v.aceSkill === 'long_shot' ? 12 : 0) + v.shoot * 2) - ((u.aceSkill === 'long_shot' ? 12 : 0) + u.shoot * 2)
+      )[0];
+
+      const runMap = {};
+      for (const [i, p] of attackers.entries()) {
+        if (backHold.includes(p)) {
+          moveTo(p, pos(w, s, 56 + 2.2 * i, 34 + (i % 2 ? 10 : -10)));
+        } else if (p === central) {
+          moveTo(p, pos(w, s, 89.5, 34 + (w.rand() - 0.5) * 2.4));
+          runMap[p.id] = { tx: 97.5, tz: 34, kind: 'central-target' };
+        } else if (p === nearRunner) {
+          moveTo(p, pos(w, s, 90.5, 34 + side * 10.5));
+          runMap[p.id] = { tx: 98.8, tz: 34 + side * 4.5, kind: 'near-post' };
+        } else if (p === farRunner) {
+          moveTo(p, pos(w, s, 88.5, 34 - side * 10.8));
+          runMap[p.id] = { tx: 96.8, tz: 34 - side * 5.8, kind: 'far-post' };
+        } else if (p === edgeShooter) {
+          moveTo(p, pos(w, s, 81.5, 34 + (w.rand() - 0.5) * 4));
+          runMap[p.id] = { tx: 84.5, tz: 34 - side * 2.2, kind: 'edge' };
+        } else {
+          moveTo(p, pos(w, s, 87 + w.rand() * 6, 34 + p.lane * 14));
+        }
+      }
+      w.setPieceRuns = { side: s, until: w.t + 3.0, map: runMap };
+    } else {
+      for (const [i, p] of a.entries()) {
+        if (!p.i || p === pick) continue;
+        moveTo(p, pos(w, s, p.back ? 56 + 1.6 * i : 82 - w.rand() * 4, 34 + p.lane * 13 + (w.rand() - 0.5) * 4));
+      }
     }
+    const wallList = [];
     for (const [i, p] of def.entries()) {
       if (!p.i) moveTo(p, pos(w, s, penalty ? 104.84 : 103.5, 34));
       else if (freekick && i <= 3) {
         const t = 9.3 / Math.max(1, len(105 - X, 34 - z));
-        moveTo(p, pos(w, s, X + (105 - X) * t, z + (34 - z) * t + (i - 2) * 0.95));
-      } else moveTo(p, pos(w, s, p.front ? 62 : penalty ? 81 - w.rand() * 4 : 92 + w.rand() * 9, 34 + p.lane * 14 + (w.rand() - 0.5) * 4));
+        moveTo(p, pos(w, s, X + (105 - X) * t, z + (34 - z) * t + (i - 2) * 0.92));
+        wallList.push(p.id);
+      } else moveTo(p, pos(w, s, p.front ? 62 : penalty ? 81 - w.rand() * 4 : 92 + w.rand() * 8.5, 34 + p.lane * 13.5 + (w.rand() - 0.5) * 3.5));
     }
+    if (wallList.length) w.wallIds = wallList;
   } else if (kind === 'throw') {
     const mate = a.filter(p => p !== pick && p.i).sort((p, q) => gap(p, b) - gap(q, b))[0];
     if (mate) moveTo(mate, pos(w, s, clamp(X - 4, 4, 101), z < 34 ? 6 : 62));
@@ -817,7 +866,7 @@ export function setup(w, r) {
   }
   pick.yaw = kind === 'throw' ? (z < 34 ? 0 : Math.PI) : bearing(d, 0);
   w.deflected = null; w.last = pick; w.own = null; w.phase = 'set'; w.resume = { ...r, pick, at: w.t + 0.8 }; w.flight = null;
-  w.center = { x, z }; w.cut = w.t; note(w, 'setup', pick, { kind });
+  w.center = { x, z }; w.cut = w.t; note(w, 'setup', pick, { kind, wallIds: w.wallIds ? [...w.wallIds] : null });
 }
 
 function restart(w) {
@@ -828,6 +877,9 @@ function restart(w) {
   const directFkProb = p.aceSkill === 'set_piece' ? 0.85 : 0.64;
   if (kind === 'penalty' || kind === 'free' && D < directFkRange && w.rand() < directFkProb) {
     chosen = { type: 'shot', x: end(w, s), z: 34 + (w.rand() < 0.5 ? -2.6 : 2.6), penalty: kind === 'penalty' };
+    if (kind === 'free' && w.wallIds?.length) {
+      note(w, 'wallJump', null, { team: 1 - s, ids: [...w.wallIds] });
+    }
   } else {
     let best = -1e4, q = null;
     for (const m of teammates) {
@@ -837,11 +889,16 @@ function restart(w) {
         const [t, g] = aimLine(b, m, opp);
         if (t > 0.03 && t < 1) risk += Math.max(0, 2.4 - g);
       }
-      const score = (kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.58 : -0.42 * l) + Math.min(space, 8) - risk * 4 + w.rand() * 1.6;
+      const spBonus = w.setPieceRuns?.map?.[m.id] ? (w.setPieceRuns.map[m.id].kind === 'central-target' ? 3.2 : 2.2) : 0;
+      const score = (kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.58 : -0.42 * l) + Math.min(space, 8) + spBonus - risk * 4 + w.rand() * 1.6;
       if (score > best) { best = score; q = m; }
     }
     if (!q) q = teammates[0] || w.teams[s][0];
-    chosen = { type: 'pass', x: q.x, z: q.z, to: q.id, loft: kind === 'corner' || gap(q, b) > 25 || kind === 'throw' };
+    // Lead the corner/FK delivery toward the runner's planned set-piece arrival spot!
+    const spDest = w.setPieceRuns?.map?.[q.id] ? pos(w, s, w.setPieceRuns.map[q.id].tx, w.setPieceRuns.map[q.id].tz) : null;
+    const tx = spDest ? q.x * 0.35 + spDest.x * 0.65 : q.x;
+    const tz = spDest ? q.z * 0.35 + spDest.z * 0.65 : q.z;
+    chosen = { type: 'pass', x: tx, z: tz, to: q.id, loft: kind === 'corner' || gap(q, b) > 25 || kind === 'throw', cross: kind === 'corner' };
     if (kind === 'throw') chosen.throw = true;
   }
   w.phase = 'open'; w.resume = null;
@@ -901,6 +958,18 @@ export function tick(w) {
     }
     liveStep(w);
   } else {
+    // Launch structured corner/FK box runs 0.28s before the delivery leaves the kicker's boot!
+    if (w.phase === 'set' && w.setPieceRuns && w.resume && w.resume.at - w.t <= 0.28) {
+      const spSide = w.setPieceRuns.side;
+      for (const p of w.teams[spSide]) {
+        const sp = w.setPieceRuns.map[p.id];
+        if (sp && !p.out) {
+          const dest = pos(w, spSide, sp.tx, sp.tz);
+          target(p, dest.x, dest.z, sp.kind === 'edge' ? 5.8 : 8.2, sp.kind);
+          if (sp.kind !== 'edge') p.runArrow = { tx: dest.x, tz: dest.z, kind: sp.kind, until: w.t + 1.1 };
+        }
+      }
+    }
     advance(w);
     if (w.phase === 'dead') {
       const b = w.ball; roll(b);

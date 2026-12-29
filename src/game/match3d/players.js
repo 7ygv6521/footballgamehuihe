@@ -489,6 +489,19 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    body.position.y=mix(body.position.y,.928-.094*(p.heave||0)*(1-smooth((p.saveY-1.45)/.46)),p.throwing);
    body.rotation.x=mix(body.rotation.x,.048,p.throwing)
   }
+  const kneeSlide = p.scorer && cheer > 0.2 && p.celebKind === 0
+    ? smooth(((p.celebrationTime || 0) - 0.55) / 0.26) * (1 - smooth(((p.celebrationTime || 0) - 1.95) / 0.34))
+    : 0;
+  const airplane = p.scorer && cheer > 0.2 && p.celebKind === 1 ? cheer : 0;
+  if (kneeSlide > 0.01) {
+    body.position.y = mix(body.position.y, 0.44, kneeSlide);
+    body.rotation.x = mix(body.rotation.x, -0.34, kneeSlide);
+    chest.rotation.x = mix(chest.rotation.x, -0.38, kneeSlide);
+    head.rotation.x = mix(head.rotation.x, -0.24, kneeSlide);
+  } else if (airplane > 0.01) {
+    chest.rotation.x += 0.22 * airplane;
+    chest.rotation.z += 0.14 * airplane * sin(t * 3.8);
+  }
   // Lead with the upper glove on a high, wide parry. Place the shoulder
   // behind the contact and solve the wrist with the same fixed arm lengths.
   const parry=keeper&&!p.hold&&p.punch&&p.saveY>.68&&abs(p.saveX)>1.09;
@@ -615,6 +628,12 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     ay=mix(ay,.108,p.slide);ay=mix(ay,.097,fold);
     ax=mix(ax,side*(extended?.174:.26),p.slide);toe*=1-p.slide
    }
+   if(kneeSlide>0.01){
+    az=mix(az,-.38,kneeSlide);
+    ay=mix(ay,.11,kneeSlide);
+    ax=mix(ax,side*.16,kneeSlide);
+    toe=mix(toe,-.35,kneeSlide);
+   }
    if(p.contact?.side===side&&p.contact.weight>0){
     const c=p.contact,w=c.weight;
     const angle=clamp(Math.atan2(c.x-side*.112,c.z),-1.36,1.36);
@@ -656,11 +675,11 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    const recovery=keeper?(p.recovery??(t<16?smooth((t-9.98)/.63):0)):0,celebrationTime=p.celebrationTime??(t-10.92);
    const signal=side===(id%2?-1:1);
    const wave=cheer&&!p.scorer?cheer*smooth((celebrationTime-.28-(id*7%9)*.135)/.54)*(id%3===1?.05:id%3===0?.86:1):0;
-   const style=(id+Math.round((t-celebrationTime)*50))%3;
+   const style=p.scorer&&p.celebKind!=null?p.celebKind:(id+Math.round((t-celebrationTime)*50))%3;
    // The two-arm salute resolves into a bent-elbow pump. Stagger the arms
    // so a side view still reads the expression, with the far hand held high.
-   const pull=p.scorer&&style===0?smooth((celebrationTime-(side>0?1.13:1.83))/.58):0;
-   const saluteArm=style===0?1-.77*pull:style===1?(signal?1:.08):.89;
+   const pull=p.scorer&&style===2?smooth((celebrationTime-(side>0?1.13:1.83))/.58):0;
+   const saluteArm=style===0?0.96:style===1?0.92:1-.77*pull;
    const up=p.scorer?cheer*saluteArm*(.96+.035*sin(t*4+side*1.7)):wave*(signal?.99:.05);
    const pump=.5+.5*sin(7.1*celebrationTime+id*2.4);
    let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
@@ -670,7 +689,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     x=mix(x,-.12+side*.32+.59*(prep-land)+.24*sin(ht*11),gather);
     spread=mix(spread,.44+heading*(.57+side*.18)+.21*land,gather)
    }
-   const salute=p.scorer?(style===2?1.65+.12*sin(5*t+side):2.19+.21*side+.75*smooth((celebrationTime-.83)/1.24)+.12*sin(t*6+side)):2.81+.27*pump;
+   const salute=p.scorer?(style===1?1.52+.08*sin(4*t+side):style===0?2.05+.15*sin(6*t+side):2.19+.21*side+.75*smooth((celebrationTime-.83)/1.24)+.12*sin(t*6+side)):2.81+.27*pump;
    spread=mix(spread,salute,up);
    if(wave&&signal)spread+=wave*.48;
    // A low kneeling save needs a small counterweight, not a full lateral swing.

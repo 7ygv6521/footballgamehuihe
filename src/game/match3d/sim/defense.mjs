@@ -129,7 +129,8 @@ export function defend(w, s) {
       const tx = rest
         ? clamp(pivot + (counterBlock ? 15 : 8) + p.pref.xRun * 1.6, 42, counterBlock ? 86 : 82)
         : p.back ? line + (p.wide ? 1.9 : 0) : clamp(pivot - 3 + 5 * p.band + lineBias * 0.72, lowBlock ? 13 : 8.5, highPress ? 74 : 68);
-      const compactW = lowBlock ? 0.74 : counterBlock ? 0.78 : order === 'wing' ? 0.98 : 1.0;
+      const farPostTuck = p.back && p.wide && X < 26 && (z - 34) * (p.lane || 0) < -4 ? 0.88 : 1.0;
+      const compactW = (lowBlock ? 0.74 : counterBlock ? 0.78 : order === 'wing' ? 0.98 : 1.0) * farPostTuck;
       const tz = 34 + (p.lane || 0) * (p.back ? 16 : 18) * compactW + (z - 34) * (p.back ? 0.32 : 0.39);
       go(p, pos(w, s, tx, clamp(tz, 5, 63)), (depth(w, s, p.x) > tx + 3 ? 8.2 : 5.4) + formPace, rest ? 'outlet' : 'cover');
     }

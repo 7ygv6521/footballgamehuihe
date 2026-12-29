@@ -246,8 +246,9 @@ export function world(seed = 1, options = {}) {
     maxDeficit: [0, 0],
     goalRecords: [], // { minute, side, scorerUid, scorerNum, assisterUid, ownGoal, score }
     lastPassBy: [null, null], // { uid, num, toId, t }
-    ball: { x: 52.5, z: 34, y: R, vx: 0, vz: 0, vy: 0 },
+    ball: { x: 52.5, z: 34, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 },
     own: null, last: null, flight: null, phase: 'open', half: 1,
+    setPieceRuns: null, wallIds: null,
   };
 
   const base = [[5, 34], [31, 8], [29, 26], [29, 42], [31, 60], [38, 34], [41, 18], [41, 50], [49, 7], [49, 34], [49, 61]];
@@ -265,7 +266,7 @@ export function world(seed = 1, options = {}) {
         x: s ? 105 - x : x, z: s ? 68 - z : z,
         yaw: s ? -PI / 2 : PI / 2, vx: 0, vz: 0, pace: 0, job: 'hold', stride: 0,
         next: w.rand() * 0.24, lock: 0, ready: 0, since: -10, skill: 0, out: false, book: 0,
-        subVersion: 0,
+        subVersion: 0, runArrow: null,
       };
       applyPlayerSpec(p, spec, w);
       target(p, p.x, p.z, 0, 'hold');
@@ -291,17 +292,39 @@ export function note(w, type, p, info = {}) {
   return a;
 }
 
-export function strike(b, x, z, speed, loft = 0) {
+export function strike(b, x, z, speed, loft = 0, spinY = 0, spinTop = 0) {
   const g = Math.max(1e-7, len(x - b.x, z - b.z));
   b.vx = speed * (x - b.x) / g;
   b.vz = speed * (z - b.z) / g;
   b.vy = loft;
+  b.spinY = clamp(Number(spinY) || 0, -14, 14);
+  b.spinTop = clamp(Number(spinTop) || 0, -10, 12);
 }
 
 export function roll(b, h = DT) {
   const air = b.y > R + 0.00001 || b.vy > 0;
   const v = len(b.vx, b.vz), drag = air ? 0.064 * v : 1.32 + 0.067 * v;
   const m = v > 0 ? Math.max(0, 1 - h * drag / v) : 0;
+  const sy = b.spinY || 0, st = b.spinTop || 0;
+  if (air && v > 2.2) {
+    // Realistic Magnus lateral bend (banana curve) and topspin dip (knuckle/elevator drop)
+    const invV = 1 / v;
+    const nx = -b.vz * invV, nz = b.vx * invV;
+    if (Math.abs(sy) > 0.05) {
+      const aLat = sy * v * 0.0155;
+      b.vx += nx * aLat * h;
+      b.vz += nz * aLat * h;
+    }
+    if (Math.abs(st) > 0.05) {
+      const aDip = st * v * 0.0115;
+      b.vy -= aDip * h;
+    }
+    b.spinY = sy * Math.max(0, 1 - 0.34 * h);
+    b.spinTop = st * Math.max(0, 1 - 0.30 * h);
+  } else if (!air) {
+    b.spinY = sy * Math.max(0, 1 - 2.6 * h);
+    b.spinTop = st * Math.max(0, 1 - 2.8 * h);
+  }
   b.x += b.vx * h * (1 + m) * 0.5;
   b.z += b.vz * h * (1 + m) * 0.5;
   b.vx *= m; b.vz *= m;
@@ -310,8 +333,17 @@ export function roll(b, h = DT) {
     b.vy -= 9.81 * h;
     if (b.y <= R) {
       b.y = R;
-      b.vy = b.vy < -1.4 ? -b.vy * 0.46 : 0;
-      b.vx *= 0.83; b.vz *= 0.83;
+      const bounce = b.vy < -1.4;
+      b.vy = bounce ? -b.vy * 0.46 : 0;
+      const topKick = 1 + 0.016 * clamp(b.spinTop || 0, -5, 10);
+      b.vx *= 0.83 * topKick; b.vz *= 0.83 * topKick;
+      if (bounce && Math.abs(b.spinY || 0) > 0.5 && v > 2) {
+        const nx = -b.vz / Math.max(2, v), nz = b.vx / Math.max(2, v);
+        b.vx += nx * b.spinY * 0.095;
+        b.vz += nz * b.spinY * 0.095;
+      }
+      b.spinY = (b.spinY || 0) * 0.45;
+      b.spinTop = (b.spinTop || 0) * 0.42;
     }
   } else {
     b.y = R; b.vy = 0;

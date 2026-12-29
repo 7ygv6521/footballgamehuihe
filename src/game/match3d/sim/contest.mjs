@@ -70,8 +70,8 @@ function challenge(w,p){
  for(const q of w.teams[1-p.s]){
    if(q.out||q.lock>w.t||q.ready>w.t||q.tryAt>w.t||!q.i&&(!w.rules||depth(w,q.s,q.x)>16.5||Math.abs(q.z-34)>20))continue;
    const isIron = q.aceSkill === 'iron_wall';
-   const standReach = isIron ? 0.87 : 0.82;
-   const slideReach = isIron ? 1.18 : 1.13;
+   const standReach = 0.82;
+   const slideReach = 1.13;
    const toBall=gap(q,b);if(toBall>slideReach)continue;
    const body=gap(p,q),ahead=((q.x-p.x)*sine(p.yaw)+(q.z-p.z)*cosine(p.yaw))/Math.max(.01,body);
    const rear=ahead<-.34;
@@ -94,13 +94,13 @@ function challenge(w,p){
    const restraint=(q.book?.61:1)*(depth(w,q.s,p.x)<16.5?.62:1);
    if(w.rand()>risk*restraint*(1+.13*q.pref.xTough))continue;
    const foulBase=(rear?ahead<-.78?.34:.235:slide?.16:.055)+q.pref.xTough*.01+(agitateActive?.018:0);
-   const foul=clamp(foulBase*(calmActive?.80:1)*(isIron?.75:1),.015,.52);
+   const foul=clamp(foulBase*(calmActive?.80:1)*(isIron?.70:1),.015,.52);
    const formDiff=clamp((q.formTier||0)-(p.formTier||0),-4,4);
    const defOwnBoxBonus = (qOrder === 'defend' && qDepth < 44) ? 0.045 : (qOrder === 'counter' && qDepth < 44) ? 0.04 : (qOrder === 'attack' && qDepth > 52) ? 0.04 : (qOrder === 'attack' && qDepth < 36) ? -0.04 : 0;
-   const ironBonus = isIron ? 0.11 : 0;
+   const ironBonus = isIron ? 0.16 : 0;
    const win=clamp(.35+(slide?.082:0)+.036*(q.press-p.dribble)+.024*(q.strength-p.strength)
-    +.16*(q.energy-p.energy)+.028*formDiff+defOwnBoxBonus+ironBonus+(gap(b,p)>.77?.26:0)-(fastMode?.06:0),.10,.90);
-   q.lock=w.t+(slide?(isIron?.42:.55):.21);q.ready=q.lock+.17;q.tryAt=q.ready+.38;
+    +.16*(q.energy-p.energy)+.028*formDiff+defOwnBoxBonus+ironBonus+(gap(b,p)>.77?.26:0)-(fastMode?.06:0),.10,.92);
+   q.lock=w.t+(slide?(isIron?.36:.55):(isIron?.16:.21));q.ready=q.lock+(isIron?.12:.17);q.tryAt=q.ready+.36;
    const n=w.rand(),type=slide?'slide':'tackle';
    note(w,type,q,{victim:p.id,rear});
    if(n<foul&&w.foul){w.foul(w,q,p,slide,rear);return}
@@ -139,6 +139,28 @@ function headBall(w,p,b,contested=false){
  }
  w.last=p;p.ready=w.t+.37;if(w.onRelease)w.onRelease(w,p,{type:'header'});spur(w)
 }
+function volleyShot(w,p,b){
+ const goal=pos(w,p.s,105,34),d=dir(w,p.s);
+ const isPoacher=p.aceSkill==='poacher';
+ const formAim=clamp(1-.07*(p.formTier||0),.80,1.20)*(isPoacher?.76:1);
+ const corner=w.teams[1-p.s][0].z>34?-1:1;
+ const aimZ=34+corner*2.55+(w.rand()-.5)*6.2*formAim;
+ const vSpeed=clamp((22.5+p.shoot*.82)*(isPoacher?1.08:1),20,33);
+ const spinY=p.foot*d*(isPoacher?7.2:4.8);
+ const spinTop=isPoacher?6.4:4.2;
+ const tF=clamp(gap(b,{x:goal.x,z:aimZ})/Math.max(12,vSpeed),.18,1.1);
+ const dist=Math.max(.5,gap(b,{x:goal.x,z:aimZ}));
+ const fx=(goal.x-b.x)/dist,fz=(aimZ-b.z)/dist;
+ const nx=-fz,nz=fx;
+ const compLat=-0.38*spinY*vSpeed*0.0155*tF*tF;
+ const vy=clamp(1.05+dist*.12+0.42*spinTop*vSpeed*0.0115*tF+(w.rand()-.5)*1.2,.4,7.8);
+ strike(b,goal.x+nx*compLat,aimZ+nz*compLat,vSpeed,vy,spinY,spinTop);
+ if(w.teamStats?.[p.s])w.teamStats[p.s].shots++;
+ const ace=isPoacher?recordAceTrigger(w,p,'poacher','凌空抢点'):null;
+ const hit=note(w,'shot',p,{volley:true,foot:p.foot,speed:vSpeed,spinY,spinTop,...(ace?{aceId:ace.aceId,aceName:ace.aceName}:{})});
+ w.flight={from:p.id,type:'shot',s:p.s,time:w.t,ignore:w.t+.2,hit,...(ace?{aceId:ace.aceId,aceName:ace.aceName,gkMod:-0.075}:{gkMod:-0.025})};
+ w.last=p;p.ready=w.t+.32;p.lock=w.t+.18;if(w.onRelease)w.onRelease(w,p,{type:'shot',volley:true});spur(w)
+}
 export function freeContact(w){
  const b=w.ball,f=w.flight;
  if(b.y>2.28)return;
@@ -155,7 +177,7 @@ export function freeContact(w){
   const blockReachBonus = (f && p.s !== f.s && f.type === 'shot' && depth(w, p.s, b.x) < 36)
     ? (w.orders?.[p.s] === 'defend' ? 0.08 : w.orders?.[p.s] === 'counter' ? 0.06 : 0)
     : 0;
-  const ironReach = (f && p.s !== f.s && p.aceSkill === 'iron_wall') ? (f.type === 'shot' ? 0.07 : 0.06) : 0;
+  const ironReach = (f && p.s !== f.s && p.aceSkill === 'iron_wall') ? (f.type === 'shot' ? 0.09 : 0.07) : 0;
   const slicePenalty = (f && p.s !== f.s && f.slicePass) ? -0.14 : 0;
   const groundReach=clamp(((fastMode&&f&&p.s!==f.s&&f.type==='shot')?.46:(fastMode&&f&&p.s!==f.s)?.62:.777) + blockReachBonus + ironReach + slicePenalty, 0.30, 0.795);
   const headCeiling = 1.84 + p.head * .033 + (p.aceSkill === 'aerial_king' ? 0.18 : 0);
@@ -178,6 +200,11 @@ export function freeContact(w){
  if(w.off?.has(p.id)&&w.offside){w.offside(w,p);return}
  const v=len(b.vx,b.vz);
  if(b.y>1.56||(p.aceSkill==='aerial_king'&&b.y>1.26&&f?.loft)){headBall(w,p,b,contested);return}
+ // Authentic first-time box volley when meeting a waist-high cross/bounce in shooting range
+ if(p.i&&b.y>=0.44&&b.y<=1.28&&(!f||f.type!=='shot')&&depth(w,p.s,p.x)>85&&Math.abs(p.z-34)<17.5){
+  const volleyChance=clamp(0.32+0.045*p.shoot+(p.aceSkill==='poacher'?0.26:0)+(f?.cross||f?.hit?.restart==='corner'?0.20:0),0.2,0.88);
+  if(w.rand()<volleyChance){volleyShot(w,p,b);return}
+ }
  const opposing=f&&p.s!==f.s;
  if(f&&v>6){
   const shot=f.type==='shot';

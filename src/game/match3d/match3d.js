@@ -2,6 +2,7 @@ import * as T from 'three';
 import { stadium, canvas, texture } from './field.js';
 import { createKitContext, player } from './players.js';
 import { createLiveStream } from './live-tape.js';
+import { createMatchVFX, ACE_VFX_PALETTE } from './vfx.js';
 import { match, resumeSecondHalf, queueSubstitution, cancelSubstitution, setFormation, setOrder, setLane, fastFinish, mappedMinute, applyShout, canShout, currentShoutWindow, ORDER_LABELS } from './sim/rules.mjs';
 import { prepareCareerMatch3D, buildCareerResult3D } from './career-bridge.js';
 import { read, change } from '../competition/save.js';
@@ -71,11 +72,17 @@ function makeMinimap(kits) {
   };
 }
 
-// Broadcast camera filter (dynamically bounded by clip.duration as live stream grows)
+// V8.4-C: 4A -> 4D Automatic World Cup Breathing Broadcast Camera (no manual toggle, zero jarring jumps)
 function follow(clip) {
   const hz = 20;
   const jump = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 > 2.7 ** 2;
-  return (t, raw, cam, sun, replay) => {
+  let zoomFactor = 0;
+  let lastWallNow = performance.now();
+  return (t, raw, cam, sun, replay, opts = {}) => {
+    const nowMs = performance.now();
+    const wallDt = clamp((nowMs - lastWallNow) * 0.001, 0.001, 0.12);
+    lastWallNow = nowMs;
+
     const dur = clip.duration;
     const last = Math.ceil(dur * hz);
     const center = Math.round(t * hz);
@@ -95,7 +102,17 @@ function follow(clip) {
     }
     const x = total ? X / total : raw[0], z = total ? Z / total : raw[2];
     const high = total ? Y / total : raw[1];
-    const box = smooth((Math.abs(x - 52.5) - 23) / 24);
+    const distMid = Math.abs(x - 52.5);
+
+    // 4A classic high-and-wide in midfield -> smoothly breathe lower & closer into 4D in attacking final third / shots / Ace bullet-time
+    const zoneZoom = smooth((distMid - 22) / 21);
+    const spdZoom = smooth(((opts.ballSpeed || 0) - 17) / 9) * (0.42 + 0.58 * zoneZoom);
+    const targetZoom = replay ? 0 : clamp(Math.max(zoneZoom, spdZoom, opts.bulletActive ? 0.96 : 0));
+    const rate = targetZoom > zoomFactor ? 3.2 : 1.7;
+    zoomFactor += (targetZoom - zoomFactor) * (1 - Math.exp(-rate * wallDt));
+    const z4d = replay ? 0 : zoomFactor;
+
+    const box = smooth((distMid - 23) / 24);
     const close = smooth((z - 32) / 32);
     const knee = a => a <= -4 ? 0 : a >= 4 ? a : (a + 4) ** 2 / 16;
     const cx = 6.5 + knee(x - 6.5) - knee(x - 98.5);
@@ -104,13 +121,20 @@ function follow(clip) {
     const cz = z + (34 - z) * (0.17 * box + (1 - 0.17 * box) * (0.13 + 0.18 * flank)) + 0.88 * far;
     const cy = 0.78 + Math.min(2.45, Math.max(0, high - 0.35)) * 0.42;
     const mouth = replay ? 0 : box * (1 - smooth((Math.abs(z - 34) - 9) / 21));
-    const ax = 52.5 + (cx - 52.5) * (replay ? 0.75 : 0.57 + 0.11 * close + 0.198 * mouth);
-    const ay = replay ? 11.8 + close * 6 : 23.8 - 2.15 * box + close * 5.8 + 5.3 * far + 9.35 * mouth;
-    const az = replay ? 76 + 7 * close : 79 + 9 * close - 3.15 * mouth;
-    cam.position.set(ax, ay, az);
-    cam.lookAt(cx, cy, cz);
+    const ax = 52.5 + (cx - 52.5) * (replay ? 0.75 : 0.57 + 0.11 * close + 0.198 * mouth + 0.055 * z4d);
+    const ayBase = replay ? 11.8 + close * 6 : 23.8 - 2.15 * box + close * 5.8 + 5.3 * far + 9.35 * mouth;
+    const ay = replay ? ayBase : Math.max(14.2, ayBase - 4.6 * z4d);
+    const azBase = replay ? 76 + 7 * close : 79 + 9 * close - 3.15 * mouth;
+    const az = replay ? azBase : azBase - 7.2 * z4d;
+
+    const sh = opts.shakeOff;
+    const sx = sh ? sh[0] : 0, sy = sh ? sh[1] : 0, sz = sh ? sh[2] : 0;
+    cam.position.set(ax + sx, ay + sy, az + sz);
+    cam.lookAt(cx + sx * 0.55, cy + sy * 0.55, cz + sz * 0.55);
+
     const depth = Math.hypot(cx - ax, cy - ay, cz - az);
-    const reach = replay ? 17.2 + 2 * close : 24.8 - 4.1 * box + 3.4 * close - 5.75 * far - 2.56 * mouth;
+    const reachBase = replay ? 17.2 + 2 * close : 24.8 - 4.1 * box + 3.4 * close - 5.75 * far - 2.56 * mouth;
+    const reach = replay ? reachBase : reachBase * (1 - 0.16 * z4d);
     const flat = Math.hypot(cx - ax, cz - az);
     const fit = (fx, fy, fz) => {
       const u = fx - ax, v = fy - ay, ww = fz - az, k = (u * (cx - ax) + ww * (cz - az)) / flat;
@@ -118,14 +142,15 @@ function follow(clip) {
       return Math.max(Math.abs(ww * (cx - ax) - u * (cz - az)) / flat / 1.55, Math.abs(v * flat - k * (cy - ay)) / depth / 0.80) / fwd;
     };
     let lens = Math.max(reach / depth * 9 / 16, fit(...raw));
-    if (Math.abs(x - 52.5) > 20) {
+    if (distMid > 20) {
       const end = x < 52.5 ? 0 : 105;
-      const visible = smooth((Math.abs(x - 52.5) - 20) / 16);
+      const visible = smooth((distMid - 20) / 16);
       lens += visible * Math.max(0, fit(end, 2.44, 30.34) - lens, fit(end, 0.1, 37.66) - lens, fit(end, 2.44, 37.66) - lens, fit(end, 0.1, 30.34) - lens);
     }
     cam.fov = 360 / Math.PI * Math.atan(lens);
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     sun.target.position.set(cx, 0, cz); sun.position.set(cx + 30, 41, cz + 17);
+    return z4d;
   };
 }
 
@@ -258,8 +283,7 @@ function createSceneRig(clip, cfg) {
   }
   scene.add(caution);
 
-  const feet = new T.Mesh(new T.RingGeometry(0.47, 0.532, 48), new T.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, side: T.DoubleSide }));
-  feet.rotation.x = -Math.PI / 2; scene.add(feet);
+  const vfx = createMatchVFX(scene);
 
   const sc = canvas(64, 64), sg = sc.getContext('2d');
   const grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -272,6 +296,10 @@ function createSceneRig(clip, cfg) {
 
   const actors = new Map();
   const frustum = new T.Frustum(), bound = new T.Sphere(V(), 3.5), pv = new T.Matrix4();
+  const projVec = V(), spinAxis = V(), upAxis = V(0, 1, 0), deltaQ = new T.Quaternion();
+  let prevBallX = 52.5, prevBallZ = 34, prevCut = -1, prevSampleT = -1;
+  let lastZoom4D = 0;
+
   const steps = [1600, 1280, 960];
   let level = innerWidth < 850 ? 2 : 0, avg = 0, samples = 0, fast = 0;
   const resize = () => renderer.setSize(steps[level], steps[level] * 9 / 16, false);
@@ -287,8 +315,21 @@ function createSceneRig(clip, cfg) {
     if (next !== level) { level = next; fast = 0; resize(); }
   }
 
-  function draw(f, t, replay, goal) {
-    lens(t, f.ball, cam, sun, replay);
+  function project3D(x, y, z) {
+    projVec.set(x, y, z).project(cam);
+    return {
+      visible: projVec.z >= -1 && projVec.z <= 1,
+      xPct: (projVec.x * 0.5 + 0.5) * 100,
+      yPct: (-projVec.y * 0.5 + 0.5) * 100,
+    };
+  }
+
+  function draw(f, t, replay, goal, frameDt = 0.016, fxOpts = null) {
+    lastZoom4D = lens(t, f.ball, cam, sun, replay, {
+      ballSpeed: f.ballSpeed || 0,
+      bulletActive: Boolean(fxOpts?.bulletActive),
+      shakeOff: fxOpts?.shakeOff || null,
+    });
     if (replay?.goal && replay.view) replayLens(clip, t, cam, replay.view, replay.goal);
 
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
@@ -310,15 +351,43 @@ function createSceneRig(clip, cfg) {
       actor.root.visible = true;
       actor.pose(p, f.poseTime ?? t);
       patchShadow(count++, p.x, p.z, 1.3);
+      // Knee-slide celebration grass spray
+      if (p.scorer && p.celebKind === 0 && p.celebrationTime > 0.55 && p.celebrationTime < 1.95 && frameDt > 0.001 && Math.random() < 0.45) {
+        vfx.spawnGrass(p.x, p.z, 3, 2.0, 1.4);
+      }
     }
 
     const [bx, by, bz] = f.ball;
     ball.position.set(bx, by, bz);
     ball.userData.edge.scale.setScalar(0.9 + 0.1 * smooth((cam.position.distanceTo(ball.position) - 16) / 23));
 
+    // True 3D ball quaternion spin integration (rolling + real airborne Magnus side-spin & topspin dip)
+    if (prevCut === f.cut && prevSampleT >= 0 && Math.abs(t - prevSampleT) < 0.35) {
+      const dtSpin = t - prevSampleT;
+      const dx = bx - prevBallX, dz = bz - prevBallZ;
+      const stepDist = Math.hypot(dx, dz);
+      if (by < 0.30 && stepDist > 1e-4) {
+        spinAxis.set(dz / stepDist, 0, -dx / stepDist);
+        deltaQ.setFromAxisAngle(spinAxis, stepDist / 0.112);
+        ball.quaternion.premultiply(deltaQ);
+      } else if (stepDist > 1e-4) {
+        // Gentle airborne forward tumble plus real spinTop
+        spinAxis.set(dz / stepDist, 0, -dx / stepDist);
+        const topAng = (f.spinTop || 0) * dtSpin * 1.15 + (stepDist / 0.112) * 0.38;
+        if (Math.abs(topAng) > 1e-5) {
+          deltaQ.setFromAxisAngle(spinAxis, topAng);
+          ball.quaternion.premultiply(deltaQ);
+        }
+      }
+      if (Math.abs(f.spinY || 0) > 0.15 && Math.abs(dtSpin) > 1e-5) {
+        deltaQ.setFromAxisAngle(upAxis, f.spinY * dtSpin * 1.15);
+        ball.quaternion.premultiply(deltaQ);
+      }
+    }
+    prevBallX = bx; prevBallZ = bz; prevCut = f.cut; prevSampleT = t;
+
     const owner = f.p[f.own];
-    marker.visible = !!owner && !!f.held && !goal && !replay && Math.hypot(owner.x - bx, owner.z - bz) < 2.4;
-    feet.visible = false;
+    const showProtag = !!owner && !!f.held && !goal && !replay && Math.hypot(owner.x - bx, owner.z - bz) < 2.4;
     const culprit = f.p[f.focus];
     caution.visible = !!(culprit && f.showCard && !goal && !replay);
     if (caution.visible) {
@@ -326,26 +395,29 @@ function createSceneRig(clip, cfg) {
       caution.quaternion.copy(cam.quaternion); caution.rotateZ(-0.12);
       caution.children[1].material.color.set(f.card === 'red' ? 0xff233d : 0xffdd2d);
       caution.scale.setScalar(clamp(cam.position.distanceTo(caution.position) / 42, 1.14, 2.5));
-      marker.visible = false;
     }
-    if (marker.visible) {
-      const accent = f.own > 100 ? awayAccentHex : homeAccentHex;
+    const protagOn = showProtag && !caution.visible;
+    marker.visible = protagOn;
+    const accent = f.own > 100 ? awayAccentHex : homeAccentHex;
+    if (protagOn) {
       marker.quaternion.copy(cam.quaternion);
-      marker.position.set(owner.x, 2.42, owner.z);
+      marker.position.set(owner.x, 2.14, owner.z);
       marker.children[1].material.color.set(accent);
-      marker.scale.setScalar(clamp(cam.position.distanceTo(marker.position) / 57, 0.95, 1.45));
-      feet.visible = true;
-      feet.position.set(owner.x, 0.022, owner.z);
-      feet.material.color.set(accent);
+      marker.scale.setScalar(clamp(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05));
     }
-    ball.rotation.set(bz / 0.112, 0, -bx / 0.112, 'XZY');
+    vfx.updateProtagRing(owner, accent, t, protagOn);
+    vfx.updateBallTrail(clip, t, f, cam);
+    vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex);
+    vfx.step(frameDt, cam);
+
     patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by));
     shadow.count = count; shadow.instanceMatrix.needsUpdate = true;
     animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net);
     renderer.render(scene, cam);
+    return { protagOn, owner, zoom4D: lastZoom4D };
   }
 
-  return { cam, scene, renderer, draw, budget };
+  return { cam, scene, renderer, vfx, project3D, draw, budget, get zoom4D() { return lastZoom4D; } };
 }
 
 function renderStatsRows(container, w, names) {
@@ -490,7 +562,144 @@ async function boot() {
   let touchToastUntil = 0;
   let touchToastPrio = 0;
   let lastFocusBadgeKey = '';
+  let lastProtagKey = '';
   let shownAutoReplays = new Set();
+
+  // V8.4-C: 2B Manga VFX, Hitstop/Bullet-Time, 3D Impact Shake, 3B Protagonist Tag & Replay Wipe
+  let lastFxIdx = 0;
+  let speedLinesUntil = 0;
+  let aceCalloutUntil = 0;
+  let replayWipeUntil = 0;
+  let hitstopRemain = 0;
+  let bulletRemain = 0;
+  let lastBulletAt = -99;
+  let shakeAmp = 0;
+  let shakeDur = 0;
+  let shakeAge = 0;
+  const shakeVec = [0, 0, 0];
+  const vfxStats = {
+    bursts: 0,
+    callouts: 0,
+    speedLines: 0,
+    bulletTimes: 0,
+    runArrowFrames: 0,
+    volleysSeen: 0,
+    replaysWiped: 0,
+    maxZoom4D: 0,
+    minZoom4D: 1,
+  };
+
+  function clearTransientFx() {
+    hitstopRemain = 0;
+    bulletRemain = 0;
+    shakeAmp = 0;
+    shakeDur = 0;
+    speedLinesUntil = 0;
+    aceCalloutUntil = 0;
+    $('speedLines')?.classList.remove('on');
+    const ac = $('aceCallout'); if (ac) { ac.hidden = true; ac.classList.remove('pop'); }
+    const pt = $('protagTag'); if (pt) pt.hidden = true;
+  }
+
+  function triggerShake(amp, durSec) {
+    shakeAmp = Math.max(shakeAmp, amp);
+    shakeDur = Math.max(shakeDur, durSec);
+    shakeAge = 0;
+  }
+
+  function sampleShake(stepDt, nowMs) {
+    if (shakeDur <= 0 || shakeAge >= shakeDur) {
+      shakeAmp = 0; shakeDur = 0;
+      return null;
+    }
+    shakeAge += stepDt;
+    const decay = Math.pow(clamp(1 - shakeAge / shakeDur), 2);
+    const mag = shakeAmp * decay;
+    shakeVec[0] = Math.sin(nowMs * 0.088) * mag;
+    shakeVec[1] = Math.cos(nowMs * 0.122) * mag * 0.65;
+    shakeVec[2] = Math.sin(nowMs * 0.064) * mag * 0.40;
+    return shakeVec;
+  }
+
+  function flashSpeedLines(durMs = 360) {
+    const el = $('speedLines');
+    if (!el) return;
+    el.classList.add('on');
+    speedLinesUntil = Math.max(speedLinesUntil, performance.now() + durMs);
+    vfxStats.speedLines++;
+  }
+
+  function showAceCallout(ev, pal) {
+    const el = $('aceCallout');
+    if (!el) return;
+    const proj = rig.project3D(ev.x, Math.max(1.5, (ev.y || 0) + 1.25), ev.z);
+    const xPct = proj.visible ? clamp(proj.xPct, 20, 80) : 50;
+    const yPct = proj.visible ? clamp(proj.yPct - 4, 22, 68) : 38;
+    el.style.left = xPct.toFixed(1) + '%';
+    el.style.top = yPct.toFixed(1) + '%';
+    el.style.setProperty('--ace-accent', pal.css || '#ff8c24');
+    put('aceCalloutText', pal.text || ((ev.aceName || '王牌绝活') + '!!'));
+    el.hidden = false;
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+    aceCalloutUntil = performance.now() + 880;
+    vfxStats.callouts++;
+  }
+
+  function triggerReplayWipe(accentCss) {
+    const el = $('replayWipe');
+    if (!el) return;
+    el.style.setProperty('--wipe-c', accentCss || '#6ff3c4');
+    el.hidden = false;
+    el.classList.remove('sweep');
+    void el.offsetWidth;
+    el.classList.add('sweep');
+    replayWipeUntil = performance.now() + 480;
+    vfxStats.replaysWiped++;
+  }
+
+  function processLiveFxEvents() {
+    if (replay) return;
+    const nowSec = performance.now() * 0.001;
+    while (lastFxIdx < clip.fxEvents.length && clip.fxEvents[lastFxIdx].time <= t + 0.03) {
+      const ev = clip.fxEvents[lastFxIdx++];
+      if (ev.type === 'slide') {
+        rig.vfx.spawnGrass(ev.x, ev.z, 10, 2.8, 2.2);
+      } else if (ev.type === 'kick') {
+        if (ev.volley) vfxStats.volleysSeen++;
+        if (ev.heavy || ev.volley) {
+          rig.vfx.spawnGrass(ev.x, ev.z, ev.volley ? 8 : 6, 2.2, 1.8);
+        }
+      } else if (ev.type === 'post') {
+        rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 0xfff3a8, 22, 6.2);
+        rig.vfx.spawnBurst(ev.x, ev.y, ev.z, 0xffd54f, 1.65, true, 0.42);
+        vfxStats.bursts++;
+        triggerShake(0.28, 0.26);
+        flashSpeedLines(280);
+      } else if (ev.type === 'goal') {
+        rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 0xffe484, 24, 6.5);
+        triggerShake(0.36, 0.30);
+        flashSpeedLines(360);
+      } else if (ev.type === 'ace') {
+        const pal = ACE_VFX_PALETTE[ev.aceId] || ACE_VFX_PALETTE.long_shot;
+        const isSave = ev.aceId === 'miracle_save';
+        rig.vfx.spawnBurst(ev.x, Math.max(0.15, ev.y || 0), ev.z, pal.outer, isSave ? 2.1 : 2.3, isSave, 0.54);
+        vfxStats.bursts++;
+        rig.vfx.spawnSparks(ev.x, Math.max(0.2, ev.y || 0), ev.z, pal.outer, 16, 5.2);
+        if (!ev.quiet) showAceCallout(ev, pal);
+        if (ev.major && speed <= 2 && !paused) {
+          flashSpeedLines(380);
+          if (nowSec - lastBulletAt >= 6.0) {
+            hitstopRemain = 0.05;
+            bulletRemain = 0.42;
+            lastBulletAt = nowSec;
+            vfxStats.bulletTimes++;
+          }
+        }
+      }
+    }
+  }
 
   // Populate 10 formations in coaching drawer
   $('coachFormation').innerHTML = FORMATIONS.map((f, i) => `<option value="${i}">${f.name}</option>`).join('');
@@ -722,6 +931,7 @@ async function boot() {
   function openCoachDrawer() {
     if (w.phase === 'end') return;
     $('shoutPop').hidden = true;
+    clearTransientFx();
     setPaused(true);
     selectedOutSlot = null;
     showCoachNotice('');
@@ -748,6 +958,7 @@ async function boot() {
     if (halftimeOpened) return;
     halftimeOpened = true;
     $('shoutPop').hidden = true;
+    clearTransientFx();
     setPaused(true);
     put('htScoreTitle', `${cfg.clubNames[0]}  ${w.score[0]} – ${w.score[1]}  ${cfg.clubNames[1]}`);
     renderStatsRows($('htStats'), w, cfg.clubNames);
@@ -764,6 +975,7 @@ async function boot() {
   async function openFulltimeModal() {
     if (fulltimeOpened) return;
     fulltimeOpened = true;
+    clearTransientFx();
     setPaused(true);
     $('shoutPop').hidden = true;
     $('coachPanel').hidden = true;
@@ -950,17 +1162,72 @@ async function boot() {
       touchToastPrio = 0;
     }
 
+    // V8.4-C: Expire timed 2B manga overlays cleanly
+    const nowMs = performance.now();
+    if (speedLinesUntil && nowMs >= speedLinesUntil) {
+      speedLinesUntil = 0;
+      $('speedLines')?.classList.remove('on');
+    }
+    if (aceCalloutUntil && nowMs >= aceCalloutUntil) {
+      aceCalloutUntil = 0;
+      const ac = $('aceCallout');
+      if (ac) { ac.hidden = true; ac.classList.remove('pop'); }
+    }
+    if (replayWipeUntil && nowMs >= replayWipeUntil) {
+      replayWipeUntil = 0;
+      const rw = $('replayWipe');
+      if (rw) { rw.hidden = true; rw.classList.remove('sweep'); }
+    }
+
+    // V8.4-C: 3B Single Active Ball-Carrier Minimal Overhead Pill (0 tags on other 21 players)
+    const pt = $('protagTag');
+    if (pt) {
+      const modalOpen = !$('coachPanel').hidden || !$('halftimeModal').hidden || !$('fulltimeModal').hidden;
+      const drawOwner = drawInfo?.protagOn && !modalOpen ? drawInfo.owner : null;
+      if (drawOwner) {
+        const proj = rig.project3D(drawOwner.x, 2.46, drawOwner.z);
+        if (proj.visible) {
+          pt.hidden = false;
+          pt.style.left = clamp(proj.xPct, 8, 92).toFixed(2) + '%';
+          pt.style.top = clamp(proj.yPct, 12, 84).toFixed(2) + '%';
+          const sideIdx = f.own > 100 ? 1 : 0;
+          const pKey = `${drawOwner.uid}:${drawOwner.isCaptain ? 1 : 0}:${sideIdx}`;
+          if (pKey !== lastProtagKey) {
+            lastProtagKey = pKey;
+            pt.style.borderColor = cfg.kits[sideIdx].accent;
+            pt.innerHTML = `<span class="pt-num">#${drawOwner.num}</span><span>${drawOwner.name}</span>${drawOwner.isCaptain ? '<span class="pt-cap">C</span>' : ''}`;
+          }
+        } else {
+          pt.hidden = true;
+        }
+      } else {
+        pt.hidden = true;
+      }
+    }
+
     $('progress').style.setProperty('--at', clamp(f.seconds / totalSimDur) * 100 + '%');
     put('elapsed', mappedMinute(w, f.seconds) + '′');
     $('again').disabled = !replay && t < 0.8;
     $('again').lastElementChild.textContent = replay ? '返回直播' : '慢放';
   }
 
-  function renderFrame() {
+  let drawInfo = null;
+  function renderFrame(frameDt = 0.016, nowMs = performance.now()) {
     const g = clip.goals.find(q => t >= q.finish && t < q.finish + 3.1 && !clip.cutBetween(q.finish, t));
     if (g) describeGoal(g);
     const f = clip.sample(t);
-    rig.draw(f, t, replay, g);
+    processLiveFxEvents();
+    const shakeOff = sampleShake(frameDt, nowMs);
+    drawInfo = rig.draw(f, t, replay, g, frameDt, {
+      bulletActive: bulletRemain > 0 || hitstopRemain > 0,
+      shakeOff,
+    });
+    if (!replay && !g) {
+      if (f.runArrows?.length) vfxStats.runArrowFrames++;
+      const z4d = drawInfo?.zoom4D ?? 0;
+      if (z4d > vfxStats.maxZoom4D) vfxStats.maxZoom4D = Number(z4d.toFixed(3));
+      if (z4d < vfxStats.minZoom4D) vfxStats.minZoom4D = Number(z4d.toFixed(3));
+    }
     updateHud(f, g);
     return f;
   }
@@ -980,27 +1247,46 @@ async function boot() {
           replay.view = 2;
           t = Math.max(0, replay.goal.time - 0.55, clip.cuts.findLast(c => c <= replay.goal.time) ?? 0);
         } else if (t >= (replay.auto ? replay.goal.finish + 0.6 : replay.back)) {
+          const wipeAccent = replay.goal ? cfg.kits[replay.goal.team]?.accent : null;
           t = replay.back;
           const stay = replay.stay;
+          const wasAuto = Boolean(replay.auto);
           replay = null;
+          if (wasAuto) triggerReplayWipe(wipeAccent);
           setPaused(stay);
         }
       } else {
+        // V8.4-C: Hitstop beat (0.05s) + Ace Bullet-Time (0.42s @ 0.28x, live 1x/2x only)
+        let effSpeed = speed;
+        if (speed > 2) {
+          hitstopRemain = 0;
+          bulletRemain = 0;
+        } else if (hitstopRemain > 0) {
+          hitstopRemain = Math.max(0, hitstopRemain - stepDt);
+          effSpeed = 0;
+        } else if (bulletRemain > 0) {
+          bulletRemain = Math.max(0, bulletRemain - stepDt);
+          effSpeed = 0.28;
+        }
+
         // Live real-time mode: keep simulation 0.38s ahead of playhead t
-        const nextT = t + stepDt * speed;
+        const nextT = t + stepDt * effSpeed;
         const targetSim = nextT + 0.38;
         if (w.phase !== 'interval' && w.phase !== 'end') {
           const prevGoalCount = clip.goals.length;
-          clip.stepUntil(targetSim, Math.max(30, Math.ceil(stepDt * speed * 50) + 25));
+          clip.stepUntil(targetSim, Math.max(30, Math.ceil(stepDt * Math.max(speed, 1) * 50) + 25));
           if (clip.goals.length !== prevGoalCount) updateTicks();
         }
         t = Math.min(clip.duration, nextT);
 
-        // Automatic 0.5x TV goal replay at 1x speed
+        // Automatic 0.5x TV goal replay at 1x speed with club-color broadcast diagonal wipe
         if (speed <= 1) {
           const g = clip.goals.find(q => !shownAutoReplays.has(q.index) && q.finish + 2.85 > old && q.finish + 2.85 <= t);
           if (g) {
             shownAutoReplays.add(g.index);
+            hitstopRemain = 0;
+            bulletRemain = 0;
+            triggerReplayWipe(cfg.kits[g.team]?.accent);
             replay = { back: t, stay: false, goal: g, auto: true, view: 1 };
             t = Math.max(0, g.time - 0.85, clip.cuts.findLast(c => c <= g.time) ?? 0);
           }
@@ -1015,7 +1301,7 @@ async function boot() {
           openFulltimeModal();
         }
       }
-      renderFrame();
+      renderFrame(stepDt, now);
     }
     requestAnimationFrame(loop);
   }
@@ -1026,7 +1312,11 @@ async function boot() {
     setPaused(!paused);
     showControls();
   };
-  $('speed').onchange = e => { speed = Number(e.target.value) || 1; showControls(); };
+  $('speed').onchange = e => {
+    speed = Number(e.target.value) || 1;
+    if (speed > 2) { hitstopRemain = 0; bulletRemain = 0; }
+    showControls();
+  };
   $('again').onclick = () => {
     if (replay) {
       t = replay.back;
@@ -1034,11 +1324,13 @@ async function boot() {
       replay = null;
       setPaused(stay);
     } else if (t > 0.8) {
+      hitstopRemain = 0;
+      bulletRemain = 0;
       replay = { back: t, stay: paused };
       t = Math.max(0, t - 5.2);
       setPaused(false);
     }
-    renderFrame();
+    renderFrame(0.016, performance.now());
     showControls();
   };
 
@@ -1156,21 +1448,24 @@ async function boot() {
     clip.recordFrame();
     clip.stepUntil(clip.duration + 0.42, 30);
     t = Math.max(0, clip.duration - 0.4);
+    lastFxIdx = clip.fxEvents.length;
     updatePendingBadges();
     updateShoutUI();
     setPaused(false);
-    renderFrame();
+    renderFrame(0.016, performance.now());
     showControls();
   };
 
   $('skipBtn').onclick = () => {
     if (fulltimeOpened) return;
     replay = null;
+    clearTransientFx();
     fastFinish(w);
     clip.recordFrame();
+    lastFxIdx = clip.fxEvents.length;
     t = clip.duration;
     updateTicks();
-    renderFrame();
+    renderFrame(0, performance.now());
     openFulltimeModal();
   };
 
@@ -1208,21 +1503,23 @@ async function boot() {
 
   // Expose debug handle for automated browser E2E testing
   window.match3dDebug = {
-    cfg, w, clip,
+    cfg, w, clip, vfxStats,
     get time() { return t; },
     get paused() { return paused; },
     get settled() { return settled; },
+    get zoom4D() { return rig.zoom4D; },
     fastToHalftime() {
       while (w.phase !== 'interval' && w.phase !== 'end') clip.stepOne();
+      lastFxIdx = clip.fxEvents.length;
       t = clip.duration;
-      renderFrame();
+      renderFrame(0, performance.now());
       if (w.phase === 'interval') openHalftimeModal();
     },
   };
 
   updatePendingBadges();
   updateShoutUI();
-  renderFrame();
+  renderFrame(0.016, performance.now());
   $('loading').hidden = true;
   showControls();
   lastFrameNow = performance.now();

@@ -31,6 +31,9 @@ function upper(events, key, t) {
 const ease = a => { a = clamp(a); return a * a * (3 - 2 * a); };
 const turn = (dx, dz, yaw) => ({ x: dx * Math.cos(yaw) - dz * Math.sin(yaw), z: dz * Math.cos(yaw) + dx * Math.sin(yaw) });
 
+const ACE_CODE_LIST = ['', 'long_shot', 'poacher', 'through_pass', 'whipped_cross', 'aerial_king', 'iron_wall', 'miracle_save', 'set_piece'];
+const ACE_CODE_MAP = Object.fromEntries(ACE_CODE_LIST.map((id, i) => [id, i]));
+
 export function createLiveStream(w) {
   const cap = Math.ceil((w.halfSecs * 2 + 180) * steps);
   const M = new Uint16Array(cap * P * S);
@@ -39,6 +42,9 @@ export function createLiveStream(w) {
   const SPEC_IDX = new Uint8Array(cap * P); // maps each frame-slot to roster spec index (supports replay across subs!)
   const FORM = new Int8Array(cap * P); // live formTier (-2..+2) per frame
   const CAP = new Uint8Array(cap * P); // live captaincy (0 | 1) per frame for replay-safe 3D armband
+  const SPIN = new Int16Array(cap * 2); // [spinY*100, spinTop*100] per frame for authentic 3D ball spin
+  const FLIGHT = new Uint8Array(cap * 2); // [aceCode (0..8), ballSpeedClamped] per frame for replay-safe ball trail
+  const ARROWS = new Uint16Array(cap * 10); // up to 2 genuine off-ball run arrows per frame: [slot+1, sx, sz, tx, tz]
 
   const ids = w.players.map(p => p.id);
   const by = Object.fromEntries(ids.map(id => [id, []]));
@@ -66,6 +72,9 @@ export function createLiveStream(w) {
   const aiShiftEvents = [];
   const aceEvents = [];
   const captainEvents = [];
+  const wallSetups = [];
+  const wallJumps = [];
+  const fxEvents = [];
 
   let count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
 
@@ -79,7 +88,7 @@ export function createLiveStream(w) {
         for (const q of walk.players) {
           if (q.out || !q.i) continue;
           if (q.s !== e.team && q.i % 3 !== 0) target(q, q.x - dir(w, e.team) * (1.7 + (q.i % 4) * 0.83), q.z + (34 - q.z) * 0.13, 0.62 + 0.14 * (q.i % 5), 'reset');
-          else if (q.job === 'celebrate' && q.id !== e.id) q.pace = 4.9 + 0.28 * (q.i % 5);
+          else if (q.job === 'celebrate' && q.id !== e.id) q.pace = 5.4 + 0.30 * (q.i % 5);
         }
       }
       if (e.type === 'red') sent = e.id;
@@ -91,14 +100,37 @@ export function createLiveStream(w) {
       e.cut = cut;
       events.push(e);
 
-      if (e.type === 'setup') { cuts.push(e.time); activeShot = null; }
+      if (e.type === 'setup') {
+        cuts.push(e.time); activeShot = null;
+        if (e.wallIds?.length) wallSetups.push({ time: e.time, cut, ids: e.wallIds });
+      }
+      if (e.type === 'wallJump' && e.ids?.length) wallJumps.push({ time: e.time, cut, ids: e.ids });
       if (e.type === 'foul') whistles.push(e);
-      if (e.type === 'slide') listOfSlides.add(e.frame);
+      if (e.type === 'slide') {
+        listOfSlides.add(e.frame);
+        fxEvents.push({ time: e.time, type: 'slide', x: e.x, y: 0.08, z: e.z, id: e.id });
+      }
+      if (e.type === 'shot' || e.type === 'header') {
+        fxEvents.push({ time: e.time, type: 'kick', x: e.x, y: e.y, z: e.z, id: e.id, heavy: (e.speed || 0) >= 24 || e.type === 'shot', volley: !!e.volley, aceId: e.aceId || null });
+      }
+      if (e.type === 'post') {
+        fxEvents.push({ time: e.time, type: 'post', x: e.x, y: e.y, z: e.z, id: e.id });
+      }
       if (e.type === 'pass' && e.restart === 'throw') throws.push(e);
       if (e.type === 'sub') subEvents.push(e);
       if (e.type === 'shout') shoutEvents.push(e);
       if (e.type === 'tactic' && e.kind === 'aiShift') aiShiftEvents.push(e);
-      if (e.type === 'ace') aceEvents.push(e);
+      if (e.type === 'ace') {
+        aceEvents.push(e);
+        const major = ['long_shot', 'poacher', 'miracle_save', 'set_piece', 'aerial_king'].includes(e.aceId)
+          && !(e.aceId === 'aerial_king' && e.action === '高空争顶')
+          && !(e.aceId === 'set_piece' && e.action === '定位球传球');
+        fxEvents.push({
+          time: e.time, type: 'ace', x: e.x, y: e.y, z: e.z,
+          id: e.id, uid: e.uid, num: e.num, name: e.name, team: e.team,
+          aceId: e.aceId, aceName: e.aceName, action: e.action || '', major, quiet: !!e.quiet,
+        });
+      }
       if (e.type === 'captainTalk' || e.type === 'captainChange') captainEvents.push(e);
 
       if (EVENT_LABELS[e.type] && e.id) {
@@ -114,7 +146,7 @@ export function createLiveStream(w) {
       }
       if (e.id && by[e.id]) by[e.id].push(e);
       if (e.type === 'shot' || e.type === 'header') {
-        activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: false, index: markers.length, cut: e.cut, restart: e.restart };
+        activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: false, index: markers.length, cut: e.cut, restart: e.restart, aceId: e.aceId || null };
         markers.push(activeShot);
       }
       if (e.type === 'goal') {
@@ -132,8 +164,11 @@ export function createLiveStream(w) {
           scorerNum: e.id ? w.shirts[e.id] : 0,
           minute: e.minute,
           scoreAfter: e.score ? [...e.score] : [...w.score],
+          aceId: e.aceId || activeShot.aceId || null,
+          aceName: e.aceName || null,
         });
         goals.push(activeShot);
+        fxEvents.push({ time: e.time, type: 'goal', x: e.x, y: e.y, z: e.z, team: e.team, id: activeShot.actor });
         activeShot = null;
       }
     }
@@ -141,12 +176,21 @@ export function createLiveStream(w) {
     const b = w.ball;
     let j = count * 4;
     B[j] = b.x; B[j + 1] = b.y; B[j + 2] = b.z; B[j + 3] = w.t;
+    SPIN[count * 2] = clamp(Math.round((b.spinY || 0) * 100), -30000, 30000);
+    SPIN[count * 2 + 1] = clamp(Math.round((b.spinTop || 0) * 100), -30000, 30000);
+    const bSpd = Math.hypot(b.vx || 0, b.vz || 0, b.vy || 0);
+    const flAce = w.flight?.aceId ? (ACE_CODE_MAP[w.flight.aceId] || 0) : 0;
+    FLIGHT[count * 2] = flAce;
+    FLIGHT[count * 2 + 1] = clamp(Math.round(bSpd * 5), 0, 255);
+
     j = count * 5;
     I[j] = cut; I[j + 1] = w.own?.id || 0; I[j + 2] = w.score[0]; I[j + 3] = w.score[1]; I[j + 4] = w.half;
 
     const srcPlayers = walk?.players ?? w.players;
     j = count * P * S;
     const sOff = count * P;
+    const arrowBase = count * 10;
+    let arrowCount = 0;
     for (let k = 0; k < P; k++) {
       const p = srcPlayers[k];
       SPEC_IDX[sOff + k] = registerSpec(p);
@@ -159,6 +203,16 @@ export function createLiveStream(w) {
       M[j++] = Math.round((p.stride % 1) * 60000);
       M[j++] = dismissed ? 0 : Math.round(len(p.vx, p.vz) * 5000);
       M[j++] = Math.round(p.energy * 10000) + (p.hands > w.t ? 16384 : 0) + (((standIn && dismissed) || (!p.i && p.id !== standIn)) ? 32768 : 0);
+      // Record up to 2 genuine live off-ball run arrows for 3B turf indicator
+      if (arrowCount < 2 && !walk && !p.out && p.runArrow && w.t <= p.runArrow.until) {
+        const ao = arrowBase + arrowCount * 5;
+        ARROWS[ao] = k + 1;
+        ARROWS[ao + 1] = clamp(Math.round((p.x + 2) * 500), 0, 65000);
+        ARROWS[ao + 2] = clamp(Math.round((p.z + 2) * 500), 0, 65000);
+        ARROWS[ao + 3] = clamp(Math.round((p.runArrow.tx + 2) * 500), 0, 65000);
+        ARROWS[ao + 4] = clamp(Math.round((p.runArrow.tz + 2) * 500), 0, 65000);
+        arrowCount++;
+      }
     }
     count++;
 
@@ -225,6 +279,11 @@ export function createLiveStream(w) {
     const last = live[upper(live, 'time', t + 1e-7) - 1];
     const goal = goals[upper(goals, 'finish', t + 1e-7) - 1];
     const wh = whistles[upper(whistles, 'time', t) - 1];
+    const wSetup = wallSetups[upper(wallSetups, 'time', t + 1e-7) - 1];
+    const wJump = wallJumps[upper(wallJumps, 'time', t + 1e-7) - 1];
+    const activeWallSet = wSetup && wSetup.cut === cutVal && (t - wSetup.time) < 2.2 ? wSetup : null;
+    const activeWallJump = wJump && wJump.cut === cutVal && (t - wJump.time) >= 0 && (t - wJump.time) < 0.62 ? wJump : null;
+
     const cheer = goal && goal.cut === cutVal ? ease((t - goal.finish) / 0.45) : 0;
     const offside = last?.type === 'offside' && last.cut === cutVal && t - last.time < 1.4 ? last : null;
     const card = last?.cut === cutVal && (last.type === 'red' || last.type === 'yellow') ? last.type : null;
@@ -266,8 +325,22 @@ export function createLiveStream(w) {
       p.bank = bank / Math.max(1, wt) * Math.min(1, speed / 4);
       p.brake = brake / Math.max(1, wt);
 
+      // Authentic direct free-kick wall posture + synchronized vertical leap!
+      if (activeWallSet && activeWallSet.ids.includes(id)) {
+        const age = t - activeWallSet.time;
+        p.wall = 1 - ease((age - 1.35) / 0.45);
+      }
+      if (activeWallJump && activeWallJump.ids.includes(id)) {
+        const ju = clamp((t - activeWallJump.time) / 0.50);
+        p.wall = Math.max(p.wall || 0, 1 - ju * 0.5);
+        p.wallLift = Math.sin(ju * Math.PI) * 0.46;
+      }
+
       if (cheer && Number(id > 100) === goal.team) {
-        p.scorer = id === goal.actor; p.cheer = cheer * (p.scorer ? 1 : 0.7); p.celebrationTime = t - goal.finish;
+        p.scorer = id === goal.actor;
+        p.cheer = cheer * (p.scorer ? 1 : 0.72);
+        p.celebrationTime = t - goal.finish;
+        if (p.scorer) p.celebKind = (goal.index + id) % 3; // 0=knee-slide, 1=airplane glide, 2=fist-pump
       } else if (cheer && !p.keeper) {
         const age = t - goal.finish;
         p.concede = ease((age - 0.18 - (id % 5) * 0.14) / 0.58) * (1 - clamp(speed / 3.4));
@@ -325,9 +398,11 @@ export function createLiveStream(w) {
         if ((e.type === 'save' || e.type === 'catch' || e.type === 'dive') && age < closestGlove) {
           closestGlove = age;
           const side = turn(e.dx, e.dz, M[(e.frame * P + k) * S + 2] / 10000 - Math.PI);
-          const amount = clamp((Math.abs(side.x) - 0.25) * 0.79 + Math.max(0, 0.88 - e.y) * 0.72 - Math.max(0, e.y - 1.25) * 0.56);
+          const isMiracle = e.aceId === 'miracle_save';
+          const amount = clamp((Math.abs(side.x) - 0.25) * (isMiracle ? 0.92 : 0.79) + Math.max(0, 0.88 - e.y) * 0.72 - Math.max(0, e.y - 1.25) * 0.56 + (isMiracle ? 0.14 : 0));
           p.diveSign = Math.sign(side.x) || 1;
           p.dive = ease((dt + 0.29) / 0.34) * (1 - ease((dt - 0.34) / 0.51)) * amount;
+          if (isMiracle) p.stretch = Math.max(p.stretch || 0, p.dive * 0.92);
           p.recovery = ease((dt - 0.22) / 0.53);
           if (dt > 0 && amount > 0.23 && !p.hold) {
             const grounded = ease((0.66 - amount) / 0.18) * ease((e.y - 0.51) / 0.39);
@@ -356,14 +431,18 @@ export function createLiveStream(w) {
         if ((e.type === 'pass' || e.type === 'shot' || e.type === 'clear' || e.type === 'nod' || e.type === 'header') && age < 0.39 && age < bestHit) {
           bestHit = age;
           const cIdx = (e.frame * P + k) * S;
+          const pt = { ...turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI), y: e.y };
+          const isVolley = Boolean(e.volley || (e.type === 'shot' && e.y >= 0.42));
+          const pow = e.aceId === 'long_shot' ? 1.24 : e.type === 'shot' ? 1.06 : e.loft ? 0.85 : 0.62;
           p.hit = {
-            point: { ...turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI), y: e.y },
+            point: pt,
             time: e.time,
-            power: e.type === 'shot' ? 1 : e.loft ? 0.83 : 0.6,
+            power: pow,
             header: e.type === 'nod' || e.type === 'header',
-            kind: e.type,
+            kind: isVolley ? 'volley' : e.type,
           };
-          p.hit.side = p.hit.point.x > 0.045 ? 1 : -1;
+          // Honor authentic strong foot (p.foot: 1=left, -1=right) whenever ball isn't sharply on opposite side
+          p.hit.side = (e.foot && Math.abs(pt.x) < 0.26) ? e.foot : (pt.x > 0.045 ? 1 : -1);
         }
         if (age < (e.y > 0.92 ? 0.35 : 0.22) && age < best && ['pass', 'clear', 'shot', 'drive', 'trap', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type)) {
           const cIdx = (e.frame * P + k) * S;
@@ -383,12 +462,38 @@ export function createLiveStream(w) {
     if (!ps[focus]) focus = Object.keys(ps).map(Number)[0];
     const held = own && (i < 5 || I[a - 25] !== cutVal || [1, 2, 3, 4, 5].every(back => I[a + 1 - 5 * back] === own));
     const simSec = B[i * 4 + 3] + h * (B[j * 4 + 3] - B[i * 4 + 3]);
+
+    // Extract active 3B off-ball run arrows for this frame
+    const runArrows = [];
+    const arrowOff = i * 10;
+    for (let ai = 0; ai < 2; ai++) {
+      const slot1 = ARROWS[arrowOff + ai * 5];
+      if (!slot1) break;
+      const pid = ids[slot1 - 1];
+      const liveP = ps[pid];
+      if (liveP) {
+        runArrows.push({
+          id: pid,
+          team: pid > 100 ? 1 : 0,
+          sx: liveP.x,
+          sz: liveP.z,
+          tx: ARROWS[arrowOff + ai * 5 + 3] / 500 - 2,
+          tz: ARROWS[arrowOff + ai * 5 + 4] / 500 - 2,
+        });
+      }
+    }
+
     return {
       time: t, poseTime: t, p: ps, ball, focus, own, held, card,
       showCard: card && t >= last.time + 0.235,
       offside, label, half: I[a + 4], cut: cutVal,
       score: [I[a + 2], I[a + 3]],
       seconds: simSec,
+      spinY: SPIN[i * 2] / 100,
+      spinTop: SPIN[i * 2 + 1] / 100,
+      flightAce: ACE_CODE_LIST[FLIGHT[i * 2]] || null,
+      ballSpeed: FLIGHT[i * 2 + 1] / 5,
+      runArrows,
     };
   }
 
@@ -396,7 +501,7 @@ export function createLiveStream(w) {
     ids,
     get count() { return count; },
     get duration() { return Math.max(0, (count - 1) * DT); },
-    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents, aceEvents, captainEvents,
+    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents, aceEvents, captainEvents, fxEvents, wallJumps,
     stepOne, stepUntil, recordFrame, ballAt, cutBetween, sample,
   };
 }

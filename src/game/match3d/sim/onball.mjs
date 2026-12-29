@@ -40,7 +40,7 @@ export function gain(w, p) {
   }
   w.deflected = null; w.own = p; w.last = p; w.flight = null; p.since = w.t; p.next = w.t + 0.045 + w.rand() * 0.045;
   p.lastContact = w.t; p.touch = w.t + 0.08; p.pending = null; p.idea = null; w.claimUntil = w.t + 0.12;
-  const b = w.ball; b.vx = p.vx * 0.56; b.vz = p.vz * 0.56; b.vy = 0;
+  const b = w.ball; b.vx = p.vx * 0.56; b.vz = p.vz * 0.56; b.vy = 0; b.spinY = 0; b.spinTop = 0;
   note(w, 'trap', p);
 }
 
@@ -291,11 +291,61 @@ export function release(w, p, a) {
     ? (fastMode ? 24.0 : 21.0) + p.shoot * (fastMode ? 0.74 : 0.62) + w.rand() * 2.5
     : (loft ? clamp(dist * 0.55 + 3, 12, 25) : clamp((fastMode ? 12 : 10) + dist * 0.50, 12, 26)) * formPassSpeed;
   const strength = clamp(baseStrength * aceSpeedMult, 12, shot ? 36 : 29);
-  const vy = shot
+
+  // Compute authentic Magnus side-spin (spinY) & topspin dip (spinTop) based on kick type, Ace Skill & strong foot
+  let spinY = 0, spinTop = 0;
+  const footCurl = (p.foot || -1) * d; // right foot attacking +X curls toward -Z (left), left foot curls +Z
+  if (shot && !a.penalty) {
+    if (a.restart === 'free') {
+      spinY = footCurl * (p.aceSkill === 'set_piece' ? 10.6 : 6.8);
+      spinTop = p.aceSkill === 'set_piece' ? 7.2 : 4.2;
+    } else if (aceInfo?.aceId === 'long_shot') {
+      spinY = footCurl * (Math.abs(p.z - 34) > 5 ? 6.8 : 4.2);
+      spinTop = 8.4; // Powerful knuckle/elevator dip under the crossbar
+    } else if (dist > 18) {
+      spinY = footCurl * (Math.abs(p.z - 34) > 7 ? 5.6 : 2.8);
+      spinTop = 4.6;
+    } else if (Math.abs(p.z - 34) > 6) {
+      // Finesse curler from angle inside the box
+      spinY = footCurl * 5.2;
+      spinTop = 2.6;
+    }
+  } else if (a.type === 'pass' && !a.throw) {
+    if (a.restart === 'corner') {
+      const inswing = (b.z < 34 ? -1 : 1) * d;
+      spinY = inswing * (p.aceSkill === 'set_piece' || p.aceSkill === 'whipped_cross' ? 10.2 : 6.4);
+      spinTop = 2.8;
+    } else if (a.cross || aceInfo?.aceId === 'whipped_cross') {
+      const curlToGoal = (p.z < 34 ? -1 : 1) * d;
+      spinY = curlToGoal * (aceInfo?.aceId === 'whipped_cross' ? 10.4 : 5.4);
+      spinTop = aceInfo?.aceId === 'whipped_cross' ? 3.2 : 1.8;
+    } else if (aceInfo?.aceId === 'through_pass') {
+      spinY = footCurl * 4.2; // Subtle outside/inside-of-boot whip on killer through balls
+    } else if (loft && dist > 20) {
+      spinY = footCurl * 3.0;
+      spinTop = 1.6;
+    }
+  }
+
+  let vy = shot
     ? (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale * formErrMult * aceVyVarMult
     : loft ? clamp(dist / strength * 4.9 - 1, 3, 9.4) : 0;
-  const x = a.x + noise() * err, z = a.z + noise() * err * (shot ? (fastMode ? 2.1 : 2.95) : 1.25);
-  strike(b, x, z, strength, vy);
+  let x = a.x + noise() * err, z = a.z + noise() * err * (shot ? (fastMode ? 2.1 : 2.95) : 1.25);
+
+  // Aim compensation so skilled curlers/dippers intentionally bend AROUND defenders BACK INTO the target!
+  if ((Math.abs(spinY) > 0.2 || Math.abs(spinTop) > 0.2) && (vy > 0.25 || b.y > 0.25)) {
+    const aimDist = Math.max(1, len(x - b.x, z - b.z));
+    const tF = clamp(aimDist / Math.max(8, strength), 0.18, 1.55);
+    const fx = (x - b.x) / aimDist, fz = (z - b.z) / aimDist;
+    const nx = -fz, nz = fx;
+    const compLat = -0.37 * spinY * strength * 0.0155 * tF * tF;
+    x += nx * compLat;
+    z += nz * compLat;
+    if (spinTop > 0.2) vy += 0.40 * spinTop * strength * 0.0115 * tF;
+  }
+
+  const isVolley = Boolean(shot && !a.restart && b.y >= 0.42);
+  strike(b, x, z, strength, vy, spinY, spinTop);
   w.own = null; w.last = p; p.pending = null; p.idea = null; p.lock = w.t + 0.16; p.next = w.t + 0.06;
   p.face = bearing(x - b.x, z - b.z); p.faceUntil = w.t + 0.13;
   if (w.teamStats?.[p.s]) {
@@ -318,10 +368,16 @@ export function release(w, p, a) {
     to: a.to || 0,
     loft: !!loft,
     cross: !!a.cross,
+    volley: isVolley,
+    foot: p.foot,
+    speed: +strength.toFixed(1),
+    spinY: +spinY.toFixed(2),
+    spinTop: +spinTop.toFixed(2),
     ...(aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {}),
   });
   w.flight = {
     type: a.type, from: p.id, fromUid: p.uid, fromNum: p.num, s: p.s, to: a.to || 0, time: w.t, hit, loft, ignore: w.t + 0.23,
+    cross: !!a.cross,
     ...(aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {}),
     ...(gkMod ? { gkMod } : {}),
     ...(slicePass ? { slicePass: true } : {}),
