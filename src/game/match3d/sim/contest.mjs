@@ -121,13 +121,13 @@ function challenge(w,p){
     if(clean){
       q.lock=w.t;q.ready=w.t;gain(w,q,{fromTackle:true,loser:p});note(w,'won',q);return
     }
-    // Crisp poke out of the duel zone (6.6-10.2 m/s -> 3.5-6m separation into clean second-ball contest!)
-    const outX=dir(w,q.s)*5.6+(b.x-p.x)*2.4;
-    const outZ=(b.z<34?-1:1)*(2.4+w.rand()*3.8)+(w.rand()-.5)*4.0;
+    // Crisp poke cleanly out of the duel zone (8.2-11.8 m/s -> 5-7.5m separation into clean second-ball contest!)
+    const outX=dir(w,q.s)*6.2+(b.x-p.x)*2.4;
+    const outZ=(b.z<34?-1:1)*(2.6+w.rand()*4.0)+(w.rand()-.5)*4.0;
     w.last=q;q.ready=w.t+.30;
-    strike(b,b.x+outX,b.z+outZ,6.6+3.6*w.rand(),.30+.34*w.rand());
+    strike(b,b.x+outX,b.z+outZ,8.2+3.6*w.rand(),.32+.35*w.rand());
     const pHit=note(w,'poke',q);
-    w.flight={type:'poke',from:q.id,s:q.s,time:w.t,ignore:w.t+.30,hit:pHit};return
+    w.flight={type:'poke',from:q.id,s:q.s,time:w.t,ignore:w.t+.32,hit:pHit};return
    }
  }
 }
@@ -175,18 +175,19 @@ function volleyShot(w,p,b){
 }
 function tryOneTouch(w,p,b,f,v){
  // Authentic first-time ground finish or one-touch layoff without magnetic dead-stop + windup!
- if(!p.i||!f||f.s!==p.s||f.type!=='pass'||b.y>0.44||v<3.6||v>23.5||gap(p,b)>0.76)return false;
+ const aceDelivery=Boolean(f&&['through_pass','whipped_cross','set_piece'].includes(f.aceId));
+ if(!p.i||!f||f.s!==p.s||f.type!=='pass'||b.y>0.44||v<3.6||v>(aceDelivery?29.5:24.5)||gap(p,b)>0.76)return false;
  const D=depth(w,p.s,p.x),d=dir(w,p.s),goal=pos(w,p.s,105,34);
  // 1. First-time box finish when square to goal
  if(D>85&&Math.abs(p.z-34)<16.0){
   const toGoalAng=Math.abs(wrap(bearing(goal.x-p.x,34-p.z)-p.yaw));
-  if(toGoalAng<1.40){
-   const shotProb=clamp(0.36+0.045*p.shoot+(p.aceSkill==='poacher'?0.28:0),0.26,0.86);
+  if(toGoalAng<1.45){
+   const shotProb=clamp(0.36+0.045*p.shoot+(p.aceSkill==='poacher'?0.30:0)+(aceDelivery?0.22:0),0.26,0.92);
    if(w.rand()<shotProb){
     if(w.teamStats?.[p.s])w.teamStats[p.s].passesOk++;
     w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,toUid:p.uid,toId:p.id,t:w.t};
     const corner=w.teams[1-p.s][0].z>34?-1:1;
-    const ok=release(w,p,{type:'shot',x:goal.x,z:34+corner*2.65,oneTouch:true});
+    const ok=release(w,p,{type:'shot',x:goal.x,z:34+corner*2.65,oneTouch:true,aceAssist:aceDelivery});
     if(ok){w.stats.oneTouch=(w.stats.oneTouch||0)+1;p.ready=w.t+.24;return true}
    }
   }
@@ -239,7 +240,7 @@ export function freeContact(w){
   if(Math.abs(p.x-b.x)>.88||Math.abs(p.z-b.z)>.88)continue;
   const h=b.y,d=gap(p,b);
   // Protect freshly poked/deflected balls from being instantaneously vacuumed inside the duel tangle!
-  if(f&&(f.type==='poke'||f.type==='deflect')&&w.t-f.time<.28)continue;
+  if(f&&(f.type==='poke'||f.type==='deflect')&&w.t-f.time<.32)continue;
   // The foot has a finite reach. A pass moving out of a defender's
   // reach cannot be collected merely because their circles overlap.
   if(f&&w.t-f.time<.16&&p.s!==f.s&&d>.24&&
@@ -272,7 +273,7 @@ export function freeContact(w){
  if(b.y>1.56||(p.aceSkill==='aerial_king'&&b.y>1.26&&f?.loft)){headBall(w,p,b,contested);return}
  // Authentic first-time box volley when meeting a waist-high cross/bounce in shooting range
  if(p.i&&b.y>=0.44&&b.y<=1.28&&(!f||f.type!=='shot')&&depth(w,p.s,p.x)>85&&Math.abs(p.z-34)<17.5){
-  const volleyChance=clamp(0.32+0.045*p.shoot+(p.aceSkill==='poacher'?0.26:0)+(f?.cross||f?.hit?.restart==='corner'?0.20:0),0.2,0.88);
+  const volleyChance=clamp(0.32+0.045*p.shoot+(p.aceSkill==='poacher'?0.26:0)+(f?.cross||f?.hit?.restart==='corner'||f?.aceId==='whipped_cross'?0.24:0),0.2,0.90);
   if(w.rand()<volleyChance){volleyShot(w,p,b);return}
  }
  // Authentic one-touch ground pass or box finish before dead-stopping the ball
@@ -294,8 +295,8 @@ export function freeContact(w){
    const h=glancing?clamp(.35+(d-.38)*.75):0;
    const vx=h*b.vx+dir(w,p.s)*(ironBlock?5.2:opposing?3.8:2.2)*(1-h);
    const vz=h*b.vz+side*(glancing?23:14);
-   // Crisp deflection velocity (>=5.6 m/s) so miscontrols bounce 3-5.5m away instead of shin-trapping!
-   const defSpd=clamp(v*(glancing?.54+w.rand()*.24:.28+w.rand()*.28),5.6,15.5);
+   // Crisp deflection velocity (>=6.8 m/s) so miscontrols bounce 4-6.5m away instead of shin-trapping inside a scrum!
+   const defSpd=clamp(v*(glancing?.54+w.rand()*.24:.34+w.rand()*.28),6.8,15.5);
    strike(b,b.x+vx,b.z+vz,defSpd,b.y>.45?1.9+w.rand()*.8:.42+w.rand()*.35);
    if(shot&&opposing)w.deflected=w.by[f.from];
    if(opposing&&p.aceSkill==='iron_wall')recordAceTrigger(w,p,'iron_wall',shot?'门前封堵':'铁闸拦截');
@@ -314,12 +315,17 @@ export function freeContact(w){
    }
    p.prev=f.from
  }else note(w,'recover',p);
- // If contested 50/50 loose ball, put runner-up into clear recovery so they don't immediately re-tangle
+ // If contested 50/50 loose ball, put all runner-ups into clear recovery so they don't immediately re-tangle
  if(contested&&eligible[1]){
-  eligible[1].p.ready=Math.max(eligible[1].p.ready,w.t+.52);
-  eligible[1].p.lock=Math.max(eligible[1].p.lock,w.t+.30);
+  for(let k=1;k<eligible.length;k++){
+   const rUp=eligible[k].p;
+   rUp.ready=Math.max(rUp.ready,w.t+.55);
+   rUp.lock=Math.max(rUp.lock,w.t+.32);
+  }
  }
- gain(w,p);w.off=null;spur(w)
+ gain(w,p);
+ if(contested||opposing||!f)w.claimUntil=Math.max(w.claimUntil||0,w.t+.50);
+ w.off=null;spur(w)
 }
 export function liveStep(w){
  const p=w.own;
@@ -343,9 +349,9 @@ export function liveStep(w){
   const carrier=w.own;
   const lead=gap(carrier,b),age=w.t-(carrier.lastContact??w.t);
   const inGrace=w.t<(carrier.graceUntil||0);
-  const maxLead=inGrace?2.25:1.78;
+  const maxLead=inGrace?2.55:1.88;
   const closing=((b.x-carrier.x)*(carrier.vx-b.vx)+(b.z-carrier.z)*(carrier.vz-b.vz))/Math.max(.01,lead);
-  const beyond=!inGrace&&lead>.92&&age>.95&&len(b.vx,b.vz)<1.5&&closing<.45;
+  const beyond=!inGrace&&lead>.96&&age>.95&&len(b.vx,b.vz)<1.5&&closing<.45;
   // Only auto-steal on genuinely exposed heavy touches (>1.06m from carrier while defender reaches <0.62m first!)
   const stealer=w.t>=(w.claimUntil||0)&&lead>1.06&&age>(inGrace?.46:.38)
     ? w.teams[1-carrier.s].find(q=>!q.out&&q.ready<=w.t&&q.lock<=w.t&&gap(q,b)<.62&&gap(q,b)<lead-.22)

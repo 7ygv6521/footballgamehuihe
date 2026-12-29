@@ -362,7 +362,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
   const supportHand=p.getUp||0,guard=p.brace||0,sideOn=guard*(p.coverSide||1);
   const air=p.air||0,stretch=p.stretch||0,landed=p.landed||0;
-  const run=clamp(speed/6.8)*(1-dive),move=clamp(speed/.95)*(1-dive)*(p.approach??1),swing=sin(phase*PI*2),stride=sin((.5*(.58-.35*run)-phase)*PI*2);
+  const run=clamp(speed/7.2)*(1-dive),move=clamp(speed/.85)*(1-dive)*(p.approach??1),swing=sin(phase*PI*2),stride=sin((.5*(.56-.34*run)-phase)*PI*2);
   const block=p.block,bt=block?t-block.time:1;
   const brace=block?smooth((bt+.27)/.2)*(1-smooth((bt-.035)/.31)):0;
   const recoil=brace*smooth(bt/.1);
@@ -377,11 +377,12 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const strikeSide=hit?.side??p.contact?.side??-1;
   const set=keeper?p.ready||0:0;
   const brake=p.brake||0,bank=p.bank||0;
-  const hip=.909-.042*max(0,brake)-.018*abs(bank)-.038*run-.031*move*cos(phase*PI*4)+.005*sin(t*4+id)-.13*set-.043*back;
+  // Athletic low center-of-gravity & dynamic forward sprint lean (distinctly separates urgent sprint from upright jog!)
+  const hip=.906-.042*max(0,brake)-.022*abs(bank)-.052*run-.036*move*cos(phase*PI*4)+.006*sin(t*4.6+id)-.13*set-.043*back;
   root.position.set(x,p.wallLift||0,z);root.rotation.y=yaw;
-  body.position.set(-.024*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+air*(.072+.42*(p.lift||0)),0);
-  body.rotation.set(.025+run*.09+landed*.14,+.105*stride*move+.15*(follow-back),-dive*1.535*diveSign-.028*move*swing);
-  chest.rotation.set(.036+.16*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.255*stride*move+.48*(back-follow),-.03*swing*move-.105*follow-.172*bank);
+  body.position.set(-.028*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+air*(.072+.42*(p.lift||0)),0);
+  body.rotation.set(.032+run*.135+landed*.14,+.125*stride*move+.15*(follow-back),-dive*1.535*diveSign-.034*move*swing);
+  chest.rotation.set(.048+.23*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.295*stride*move+.48*(back-follow),-.036*swing*move-.105*follow-.195*bank);
   if(supportHand){
    // Roll the shoulders off the grass first. The trailing knee comes under the hip.
    body.position.y-=.145*supportHand*(1-dive);
@@ -398,19 +399,18 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   jaw.scale.y=.28+.14*run+.99*shout;jaw.position.y=.047-.005*shout;
   jaw.scale.x=1+.09*cheer;
   head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
-  // At rest keep both boots planted, with a distinct lead leg. Rest the
-  // weight on the rear hip. Fade out before reaching or taking a stride.
-  const calm=keeper?0:(1-smooth(speed/.94))*(1-max(cheer,guard,brace,gather,p.stumble||0,p.wall||0,p.throwing||0,p.slide||0,p.contact?.weight||0,smooth((.44-abs(dt))/.27)));
+  // At rest keep an athletic, alert ready stance (slight knee bend + active scan instead of flat slouching).
+  const calm=keeper?0:(1-smooth(speed/.85))*(1-max(cheer,guard,brace,gather,p.stumble||0,p.wall||0,p.throwing||0,p.slide||0,p.contact?.weight||0,smooth((.44-abs(dt))/.27)));
   const rear=id%3===1||id%5===2?-1:1;
-  const exhale=sin(t*(2.22+.055*(id%7))+id*2.38);
+  const exhale=sin(t*(2.85+.07*(id%7))+id*2.38);
   if(calm>0){
-   body.position.x+=calm*rear*(.035+.013*exhale);
-   body.position.y-=calm*(.012+.004*exhale);
-   chest.rotation.z-=.045*calm*rear;
-   chest.rotation.y+=calm*(.105*rear+.049*exhale);
-   chest.rotation.x+=calm*(.026+.018*exhale+.028*(id%3));
-   head.rotation.y+=calm*(.104*sin(t*2.2+id*2.827)-.044*rear);
-   head.rotation.x+=calm*(.065+.039*exhale)
+   body.position.x+=calm*rear*(.028+.011*exhale);
+   body.position.y-=calm*(.024+.006*exhale);
+   chest.rotation.z-=.038*calm*rear;
+   chest.rotation.y+=calm*(.095*rear+.055*exhale);
+   chest.rotation.x+=calm*(.055+.022*exhale+.022*(id%3));
+   head.rotation.y+=calm*(.135*sin(t*2.9+id*2.827)-.038*rear);
+   head.rotation.x+=calm*(.035+.025*exhale)
   }
   // Players at the other end of a goal still react after stopping.
   const disappointment=p.concede||0, appeal=id%4===2?(p.ask||0):0;
@@ -522,10 +522,11 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   }
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
-   const support=.58-.35*run,length=mix(1.38,3.93,run);
+   // Exact match with world.mjs stride denominator (1.16 + 1.98*run) -> athletic cadence with zero foot-sliding!
+   const support=.56-.34*run,length=mix(1.16,3.14,run);
    let a=clamp((u-support)/(1-support)),amp=length*support*.5;
    let f=(u<support?amp-length*u:-amp+2*amp*smooth(a)-.14*run*sin(a*2*PI));
-   let lift=Math.sin(a*PI)*(.1+.35*run*(1-a)*1.6);
+   let lift=Math.sin(a*PI)*(.12+.42*run*(1-a)*1.6);
    if(p.withdraw){f*=1-1.77*p.withdraw;lift*=1-.56*p.withdraw}
    if(keeper&&p.backstep){f*=1-1.74*p.backstep;lift*=1-.34*p.backstep}
    let ax=side*(.112+.135*set)-body.position.x;
@@ -683,8 +684,8 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    const saluteArm=style===0?0.96:style===1?0.92:1-.77*pull;
    const up=p.scorer?cheer*saluteArm*(.96+.035*sin(t*4+side*1.7)):wave*(signal?.99:.05);
    const pump=.5+.5*sin(7.1*celebrationTime+id*2.4);
-   let x=-side*(.54+.32*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.22*run+.12-.34*set-side*.28*back;
-   let spread=.15+run*.15+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
+   let x=-side*(.64+.44*run)*move*stride*(keeper?1-1.72*(p.backstep||0):1)+.28*run+.12-.34*set-side*.28*back;
+   let spread=.16+run*.18+.43*set+.55*(follow+back)+.4*weight*bell(dt/.2);
    x=mix(x,-.36,brace);spread=mix(spread,.48+.18*recoil,brace);
    if(gather){
     x=mix(x,-.12+side*.32+.59*(prep-land)+.24*sin(ht*11),gather);

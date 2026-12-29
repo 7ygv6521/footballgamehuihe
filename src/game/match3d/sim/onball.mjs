@@ -1,5 +1,5 @@
 import { bearing, sine, cosine } from './world.mjs';
-import { topSpeed, clamp, len, gap, wrap, dir, depth, pos, target, note, strike, obeyFactor, recordAceTrigger } from './world.mjs';
+import { topSpeed, clamp, len, gap, wrap, dir, depth, pos, target, note, strike, obeyFactor, recordAceTrigger, wakeTeam } from './world.mjs';
 
 export function aimLine(a, b, q) {
   const dx = b.x - a.x, dz = b.z - a.z;
@@ -40,6 +40,9 @@ export function gain(w, p, ctx = {}) {
     w.lastPassBy[1 - p.s] = null;
     if (w.counterWindowUntil) w.counterWindowUntil[p.s] = w.t + 4.5;
     if (w.teamStats?.[p.s] && depth(w, p.s, p.x) > 56) w.teamStats[p.s].highRegains++;
+    // Instant attacking transition burst + realistic 0.17s reaction beat for dispossessed side!
+    wakeTeam(w, p.s, 0.025);
+    wakeTeam(w, 1 - p.s, 0.17);
   }
   w.deflected = null; w.own = p; w.last = p; w.flight = null; p.since = w.t; p.next = w.t + 0.045 + w.rand() * 0.045;
   p.lastContact = w.t; p.pending = null; p.idea = null; p.scrumSince = 0;
@@ -52,23 +55,31 @@ export function gain(w, p, ctx = {}) {
     p.graceUntil = w.t + 0.20;
     w.claimUntil = w.t + 0.28;
   } else if (ctx.fromTackle && ctx.loser) {
-    // Decisive tackle win: protect ball for 0.44s and steer cleanly 1 step away from beaten opponent without over-pushing!
-    const awayDx = p.x - ctx.loser.x, awayDz = p.z - ctx.loser.z;
+    // Decisive tackle win: guide ball gently into the tackler's OWN stride & attacking half (never backwards behind their momentum!)
     const dTeam = dir(w, p.s);
     const pSpd = len(p.vx, p.vz);
-    let pushX = awayDx * 0.72 + dTeam * 0.55;
-    let pushZ = awayDz * 0.72 + (34 - p.z) * 0.04;
+    const vxDir = pSpd > 0.6 ? p.vx / pSpd : dTeam;
+    const vzDir = pSpd > 0.6 ? p.vz / pSpd : (34 - p.z) * 0.03;
+    // Slight lateral sidestep away from beaten opponent while preserving forward stride momentum
+    const awayZ = Math.sign((p.z - ctx.loser.z) || (34 - p.z) || 1);
+    let pushX = vxDir * 0.65 + dTeam * 0.45;
+    let pushZ = vzDir * 0.65 + awayZ * 0.25;
     const pl = Math.max(0.01, len(pushX, pushZ));
     pushX /= pl; pushZ /= pl;
-    const pushSpd = clamp(1.55 + pSpd * 0.42, 1.55, 2.75);
+    const pushSpd = clamp(0.75 + pSpd * 0.42, 0.75, 2.25);
     b.vx = pushX * pushSpd;
     b.vz = pushZ * pushSpd;
     b.vy = 0; b.spinY = 0; b.spinTop = 0;
     p.touch = w.t + 0.22;
-    p.graceUntil = w.t + 0.46;
-    w.claimUntil = w.t + 0.44;
+    p.graceUntil = w.t + 0.56;
+    w.claimUntil = w.t + 0.50;
     p.face = bearing(pushX, pushZ);
-    p.faceUntil = w.t + 0.24;
+    p.faceUntil = w.t + 0.20;
+    const driveX = clamp(b.x + pushX * 3.0, 0.6, 104.4);
+    const driveZ = clamp(b.z + pushZ * 3.0, 0.6, 67.4);
+    const drivePace = clamp(Math.max(pSpd, pushSpd + 2.2), 4.6, 7.2);
+    p.idea = { type: 'carry', x: driveX, z: driveZ, pace: drivePace };
+    target(p, driveX, driveZ, drivePace, 'drive');
   } else {
     // Authentic dynamic First Touch: cushioned directional touch into stride, gentle aerial hop, or occasional heavy touch!
     const [opp, oppDist] = nearest(w, 1 - p.s, p);
@@ -120,8 +131,8 @@ export function gain(w, p, ctx = {}) {
       b.spinY *= 0.25;
       b.spinTop *= 0.25;
       p.touch = w.t + (isHeavy ? 0.28 : 0.17);
-      p.graceUntil = w.t + (isHeavy ? 0.52 : 0.36);
-      w.claimUntil = w.t + (isHeavy ? 0.16 : oppDist < 1.5 ? 0.34 : 0.22);
+      p.graceUntil = w.t + (isHeavy ? 0.56 : 0.44);
+      w.claimUntil = w.t + (isHeavy ? 0.18 : (turnover && oppDist < 2.4) ? 0.46 : oppDist < 1.5 ? 0.38 : 0.24);
     } else {
       // Slow rolling / loose ball recovery: steer smoothly away from any close opponent
       const recSpd = clamp(0.85 + pSpd * 0.58, 0.85, 3.0);
@@ -129,8 +140,8 @@ export function gain(w, p, ctx = {}) {
       b.vz = dirZ * recSpd;
       b.vy = 0; b.spinY = 0; b.spinTop = 0;
       p.touch = w.t + 0.15;
-      p.graceUntil = w.t + 0.32;
-      w.claimUntil = w.t + (oppDist < 1.5 ? 0.36 : 0.22);
+      p.graceUntil = w.t + 0.46;
+      w.claimUntil = w.t + ((turnover && oppDist < 2.4) ? 0.48 : oppDist < 1.5 ? 0.40 : 0.24);
     }
   }
   note(w, 'trap', p, { heavy: isHeavy, inSpeed: +inV.toFixed(1), inY: +inY.toFixed(2) });
@@ -183,8 +194,8 @@ function value(w, p) {
     const merit = 1.8 + Math.min(4.8, room) * 1.08 + cosine(turn) * 3.6 - 3.4 * Math.max(0, 2.1 - room)
       + 1.05 + 0.55 * p.pref.xBall * indWeight - (fastMode ? 0.92 : 0.57) * carryTime - 1.35 * Math.max(0, 3 - pressure) + (deep && !inBox ? -3 : 0)
       + 0.16 * (p.dribble - 5) + carryOrderBias + (p.i === 0 ? -14 : 0);
-    const paceAdd = (inCounter ? 0.9 : order === 'attack' ? 0.35 : order === 'possession' ? -0.35 : 0);
-    offer('carry', x, z, merit, { pace: clamp((D < 63 ? 2.65 : 3.8) + 0.43 * room + 0.1 * p.carry + paceAdd, 3, 8.2) });
+    const paceAdd = (inCounter ? 0.95 : order === 'attack' ? 0.38 : order === 'possession' ? -0.32 : 0);
+    offer('carry', x, z, merit, { pace: clamp((D < 63 ? 3.15 : 4.25) + 0.44 * room + 0.105 * p.carry + paceAdd, 3.2, 8.4) });
   }
   if (p.i && pressure < 2.3 && carryTime < 0.85) {
     const f = nearest(w, 1 - p.s, p)[0], a = bearing(p.z - f.z, p.x - f.x);
@@ -234,14 +245,14 @@ function value(w, p) {
       orderBonus += 0.10 * clamp(progress, -10, 24) * obey;
       if (progress < -4 && D > 45) orderBonus -= 1.1 * obey;
     } else if (order === 'possession') {
-      if (length <= 18 && block < 0.25) orderBonus += 2.35 * obey;
-      if (length > 25) orderBonus -= 2.45 * obey;
-      if (progress < 0 && D < 66 && pressure < 3.5 && block < 0.15) orderBonus += 0.9 * obey; // Calm recycling in own/mid third
+      if (length <= 18 && block < 0.25) orderBonus += 2.75 * obey;
+      if (length > 25) orderBonus -= 2.65 * obey;
+      if (progress < 0 && D < 68 && pressure < 3.5 && block < 0.15) orderBonus += 1.25 * obey; // Calm recycling in own/mid third
       if (D > 62 && slot && !cross) orderBonus += 2.8 * obey; // Ground central/half-space penetration!
       if (cross) orderBonus -= 1.6 * obey; // Possession works through the box instead of pumping crosses
       if (D > 60 && progress > 4 && block < 0.22) orderBonus += 0.095 * progress * obey;
       if (p.i === 0 && length <= 24) orderBonus += 3.2; // GK builds short from back
-      longPenaltyMult = 1.32;
+      longPenaltyMult = 1.38;
     } else if (order === 'wing') {
       if (D < 78 && left > 14.5) orderBonus += 2.55 * obey;
       if (D < 78 && Math.abs(z - p.z) > 20 && left > 15) orderBonus += 2.25 * obey; // Switch of play to flank
@@ -350,30 +361,33 @@ export function release(w, p, a) {
   if (p.aceSkill === 'set_piece' && ['penalty', 'free', 'corner'].includes(a.restart)) {
     const label = a.restart === 'penalty' ? '点球主罚' : a.restart === 'corner' ? '精准角球' : shot ? '直接任意球' : '定位球传球';
     aceInfo = recordAceTrigger(w, p, 'set_piece', label);
-    aceErrMult = shot ? 0.68 : 0.70;
-    aceSpeedMult = shot ? 1.10 : 1.06;
-    aceVyVarMult = 0.76;
-    if (shot) gkMod = -0.08;
+    aceErrMult = shot ? 0.60 : 0.64;
+    aceSpeedMult = shot ? 1.12 : 1.06;
+    aceVyVarMult = 0.70;
+    if (shot) gkMod = -0.115;
   } else if (shot && !a.restart && p.aceSkill === 'long_shot' && !inOppBox && dist <= 34) {
     aceInfo = recordAceTrigger(w, p, 'long_shot', '禁区外重炮');
-    aceErrMult = 0.78;
-    aceSpeedMult = 1.18;
-    aceVyVarMult = 0.76;
-    gkMod = -0.07;
+    aceErrMult = 0.64;
+    aceSpeedMult = 1.22;
+    aceVyVarMult = 0.68;
+    gkMod = -0.125;
   } else if (shot && !a.restart && p.aceSkill === 'poacher' && inOppBox) {
     aceInfo = recordAceTrigger(w, p, 'poacher', '禁区抢点');
-    aceErrMult = 0.72;
-    aceSpeedMult = 1.09;
-    aceVyVarMult = 0.74;
-    gkMod = -0.075;
+    aceErrMult = 0.62;
+    aceSpeedMult = 1.11;
+    aceVyVarMult = 0.68;
+    gkMod = -0.13;
+  } else if (shot && a.aceAssist) {
+    aceErrMult = 0.80;
+    gkMod = -0.06;
   } else if (a.type === 'pass' && !a.restart && !loft && p.aceSkill === 'through_pass' && progressX >= 14) {
     aceInfo = recordAceTrigger(w, p, 'through_pass', '穿透直塞');
-    aceErrMult = 0.74;
+    aceErrMult = 0.64;
     aceSpeedMult = 1.15;
     slicePass = true;
   } else if (a.type === 'pass' && p.aceSkill === 'whipped_cross' && (a.cross || a.restart === 'corner' || (Math.abs(p.z - 34) > 15 && dist >= 22))) {
     aceInfo = recordAceTrigger(w, p, 'whipped_cross', a.cross || a.restart === 'corner' ? '精准弧线传中' : '大范围精准转移');
-    aceErrMult = 0.72;
+    aceErrMult = 0.64;
     aceSpeedMult = 1.08;
   }
 
@@ -475,6 +489,7 @@ export function release(w, p, a) {
     ...(gkMod ? { gkMod } : {}),
     ...(slicePass ? { slicePass: true } : {}),
   };
+  if (a.type === 'pass' && (dist > 17 || a.cross || a.counterPass || aceInfo)) wakeTeam(w, p.s, 0.025);
   if (w.onRelease) w.onRelease(w, p, a);
   return true;
 }
@@ -515,8 +530,9 @@ export function control(w, p) {
   const notHands = !(p.hands && w.t < p.hands + 0.65);
 
   // Decisive 0.32s anti-scrum breakout: never let two players shuffle awkwardly over a trapped ball!
+  // Respect w.claimUntil so a player who just cleanly won possession can complete their 1-step breakout first.
   const [nearOpp, oppBallDist] = nearest(w, 1 - p.s, b);
-  if (notHands && rBall < 0.98 && bSpd < 1.85 && b.y < 0.38 && nearOpp && oppBallDist < 1.28) {
+  if (notHands && w.t >= (w.claimUntil || 0) && rBall < 0.98 && bSpd < 1.85 && b.y < 0.38 && nearOpp && oppBallDist < 1.28) {
     if (!p.scrumSince) p.scrumSince = w.t;
     if (w.t - p.scrumSince >= 0.32) {
       const pPow = p.strength + p.dribble * 0.65 + p.energy * 2.8 + w.rand() * 3.4;
@@ -567,9 +583,13 @@ export function control(w, p) {
         const orderSpeedup = order === 'attack' ? -0.035 : order === 'counter' && w.t < (w.counterWindowUntil?.[p.s] || 0) ? -0.045 : order === 'possession' ? 0.025 : 0;
         const formSpeedup = -0.014 * clamp(p.formTier || 0, -2, 2);
         const scan = chosen.type === 'pass' && nearest(w, 1 - p.s, p)[1] > 5.5 && aShort(w, p, chosen) ? (fast ? 0.12 : 0.21) : 0;
-        const rawDelay = (fast ? 0.13 : 0.20) + scan + orderSpeedup + formSpeedup + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.030 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw));
-        const poacherQuick = chosen.type === 'shot' && p.aceSkill === 'poacher' && (105 - depth(w, p.s, p.x)) <= 19 && Math.abs(p.z - 34) <= 20.16 ? 0.72 : 1.0;
-        const delay = Math.max(0.04, rawDelay * poacherQuick);
+        const rawDelay = (fast ? 0.12 : 0.19) + scan + orderSpeedup + formSpeedup + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.030 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw));
+        const inBoxZone = (105 - depth(w, p.s, p.x)) <= 19 && Math.abs(p.z - 34) <= 20.16;
+        const aceQuick = (chosen.type === 'shot' && p.aceSkill === 'poacher' && inBoxZone) ? 0.68
+          : (chosen.type === 'shot' && p.aceSkill === 'long_shot' && !inBoxZone) ? 0.76
+          : (chosen.type === 'pass' && (p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross')) ? 0.82
+          : 1.0;
+        const delay = Math.max(0.04, rawDelay * aceQuick);
         p.pending = { ...chosen, at: p.pending?.type === chosen.type ? w.t + Math.max(0.03, p.pending.at - w.t) : w.t + delay };
       } else p.pending = null;
     }
@@ -621,20 +641,20 @@ export function control(w, p) {
       else target(p, a.x, a.z, v, 'drive');
       if (r < 0.76 && w.t >= p.touch && b.y < 0.35) {
         const speed = len(p.vx, p.vz);
-        // Speed-adaptive big sprint touches in open space vs tight close control in traffic!
-        const bigTouch = clamp((speed - 4.3) / 2.8, 0, 1) * clamp((oppBallDist - 2.4) / 3.4, 0, 1);
-        const dt = 0.19 + 0.018 * speed + bigTouch * 0.14;
+        // Speed-adaptive big sprint touches in genuine open space vs tight close control in traffic!
+        const bigTouch = clamp((speed - 4.95) / 2.6, 0, 1) * clamp((oppBallDist - 2.9) / 3.4, 0, 1);
+        const dt = 0.19 + 0.016 * speed + bigTouch * 0.13;
         const scale = 1 / Math.max(0.05, gap(a, p)), ux = (a.x - p.x) * scale, uz = (a.z - p.z) * scale;
-        const lead = 0.52 + 0.028 * speed + bigTouch * (0.62 + 0.03 * p.dribble);
+        const lead = 0.51 + 0.026 * speed + bigTouch * (0.58 + 0.028 * p.dribble);
         const pace = Math.min(v, speed + 0.45, topSpeed(p));
         const x = clamp(p.x + (p.vx * 0.76 + ux * pace * 0.24) * dt + ux * lead, 0.5, 104.5);
         const z = clamp(p.z + (p.vz * 0.76 + uz * pace * 0.24) * dt + uz * lead, 0.5, 67.5);
-        const drive = clamp(gap(b, { x, z }) / dt + 0.25, 0, 9.6);
+        const drive = clamp(gap(b, { x, z }) / dt + 0.23, 0, 9.6);
         strike(b, x, z, drive); p.lastContact = w.t; p.touch = w.t + dt;
-        if (bigTouch > 0.22) p.graceUntil = Math.max(p.graceUntil || 0, w.t + dt + 0.18);
+        if (bigTouch > 0.18) p.graceUntil = Math.max(p.graceUntil || 0, w.t + dt + 0.22);
         if (w.teamStats?.[p.s]) w.teamStats[p.s].carries++;
         note(w, 'drive', p, { foot: p.foot, bigTouch: bigTouch > 0.35 });
       }
     }
-  } else target(p, b.x, b.z, 3, 'receive');
+  } else target(p, b.x + b.vx * 0.22, b.z + b.vz * 0.22, Math.max(4.4, len(p.vx, p.vz)), 'receive');
 }

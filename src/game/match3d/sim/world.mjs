@@ -352,16 +352,24 @@ export function roll(b, h = DT) {
 
 export function topSpeed(p) {
   const formMult = 1 + 0.015 * clamp(Number(p.formTier) || 0, -2, 2);
-  return (6.06 + p.run * 0.29) * (0.72 + 0.28 * Math.min(1, p.energy * 1.65)) * formMult;
+  return (6.12 + p.run * 0.292) * (0.72 + 0.28 * Math.min(1, p.energy * 1.65)) * formMult;
+}
+
+export function wakeTeam(w, side = -1, delay = 0.025) {
+  for (const p of w.players) {
+    if (p.out || !p.i) continue;
+    if (side >= 0 && p.s !== side) continue;
+    p.next = Math.min(p.next, w.t + delay + (p.i % 4) * 0.012);
+  }
 }
 
 const ORDER_ENERGY_MULT = {
-  attack: 1.05,
-  wing: 0.99,
+  attack: 1.07,
+  wing: 1.0,
   balanced: 1.0,
-  possession: 0.94,
-  counter: 0.91,
-  defend: 0.82,
+  possession: 0.93,
+  counter: 0.90,
+  defend: 0.80,
 };
 
 export function advance(w) {
@@ -384,23 +392,28 @@ export function advance(w) {
     }
     const dx = p.tx - p.x, dz = p.tz - p.z, r = len(dx, dz), speed = len(p.vx, p.vz);
     const top = topSpeed(p);
-    const want = Math.min(p.pace, top, Math.sqrt(Math.max(0, r - 0.04) * 14.2), r * 5);
+    const want = Math.min(p.pace, top, Math.sqrt(Math.max(0, r - 0.03) * 16.8), r * 5.9);
     const scale = want / Math.max(0.01, r);
     let ax = dx * scale - p.vx, az = dz * scale - p.vz;
     const brake = ax * p.vx + az * p.vz < 0;
     const brakeAccel = speed > 5.0 ? 6.65 : 7.65;
-    const t = Math.min(1, (brake ? brakeAccel : 4.8 + p.run * 0.32) * DT / Math.max(0.00001, len(ax, az)));
+    // Explosive first-3-step burst for off-ball runs & transitions while keeping close pressing disciplined!
+    const isPress = p.job === 'press' || p.job === 'mark';
+    const firstStepBurst = !brake && !isPress && speed < 3.4 && want > 4.8 ? 1.18 : 1.0;
+    const runAccel = (isPress ? (4.9 + p.run * 0.32) : (5.55 + p.run * 0.35)) * firstStepBurst;
+    const t = Math.min(1, (brake ? brakeAccel : runAccel) * DT / Math.max(0.00001, len(ax, az)));
     p.vx += t * ax; p.vz += t * az;
     let yaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z);
     if (p.faceUntil > w.t) yaw = p.face;
-    p.yaw += clamp(wrap(yaw - p.yaw), -DT * (7.2 - speed * 0.38), DT * (7.2 - speed * 0.38));
+    p.yaw += clamp(wrap(yaw - p.yaw), -DT * (7.3 - speed * 0.37), DT * (7.3 - speed * 0.37));
     p.x += p.vx * DT; p.z += p.vz * DT;
-    p.stride += DT * speed / (1.38 + 2.55 * clamp(speed / 6.8));
+    // Athletic Premier League stride cadence (matched 1:1 to players.js leg length mix(1.16, 3.14) for zero foot-sliding!)
+    p.stride += DT * speed / (1.16 + 1.98 * clamp(speed / 7.2));
     if (w.phase === 'open') p.distance = (p.distance || 0) + DT * speed;
     if (w.phase === 'open') {
       const orderMult = ORDER_ENERGY_MULT[w.orders?.[p.s]] ?? 1.0;
       const gkMult = p.i === 0 ? 0.35 : 1.0;
-      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.000034 - 0.0000155 * speed * speed * orderMult * (1.48 - 0.08 * p.stamina)), 0.12, 1);
+      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.000037 - 0.0000092 * speed * speed * orderMult * (1.48 - 0.08 * p.stamina)), 0.12, 1);
     }
   }
   // Local contact separation
