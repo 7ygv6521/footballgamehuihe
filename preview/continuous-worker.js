@@ -9669,7 +9669,7 @@ function createHighlightRuntime(api) {
 }
 
 // src/game/release.js
-var RELEASE = Object.freeze({ gameVersion: "v8.1", recordFormat: 55, directory: "game-v8-1-pyramid", previousDirectory: "game-v8-0-career", preview: !1 });
+var RELEASE = Object.freeze({ gameVersion: "v8.3", recordFormat: 55, directory: "game-v8-3-match3d", previousDirectory: "game-v8-1-pyramid", preview: !1 });
 
 // src/game/rolling-chains.js
 var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {

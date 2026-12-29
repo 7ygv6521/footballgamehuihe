@@ -9633,7 +9633,7 @@
   }
 
   // src/game/release.js
-  var RELEASE = Object.freeze({ gameVersion: "v8.1", recordFormat: 55, directory: "game-v8-1-pyramid", previousDirectory: "game-v8-0-career", preview: !1 });
+  var RELEASE = Object.freeze({ gameVersion: "v8.3", recordFormat: 55, directory: "game-v8-3-match3d", previousDirectory: "game-v8-1-pyramid", preview: !1 });
 
   // src/game/rolling-chains.js
   var C2 = (p4) => ({ col: Math.max(0, Math.min(PITCH_COLS - 1, Math.floor(p4.x / PITCH_CW))), row: Math.max(0, Math.min(PITCH_ROWS - 1, Math.floor(p4.y / PITCH_CH))) }), K2 = (p4) => {
@@ -21423,6 +21423,141 @@
     return out;
   }
 
+  // src/game/competition/folklore.js
+  var pairKey = (a, b2) => a < b2 ? `${a}-${b2}` : `${b2}-${a}`, CUSTOM_KIT_PRESETS = Object.freeze([
+    { id: "royal_blue", label: "\u7687\u5BB6\u6DF1\u84DD", shirt: "#1749b8", trim: "#ffd85e", shorts: "#102f7a", socks: "#1749b8", ink: "#fff8db", crest: "#0f3387", gk: "#20cb89", away: { shirt: "#f5f6f8", trim: "#1749b8", shorts: "#102f7a", socks: "#f5f6f8", ink: "#122a5c", crest: "#1749b8" } },
+    { id: "crimson_gold", label: "\u7EEF\u7EA2\u938F\u91D1", shirt: "#c9182b", trim: "#ffe184", shorts: "#1e161a", socks: "#c9182b", ink: "#fff5cc", crest: "#940d1d", gk: "#20cb89", away: { shirt: "#f7f5f0", trim: "#c9182b", shorts: "#21181c", socks: "#f7f5f0", ink: "#291216", crest: "#c9182b" } },
+    { id: "emerald", label: "\u7FE1\u7FE0\u68EE\u6797", shirt: "#14804a", trim: "#e8fff0", shorts: "#0d472a", socks: "#14804a", ink: "#ffffff", crest: "#0d5e35", gk: "#ffb11a", away: { shirt: "#f3f7f4", trim: "#14804a", shorts: "#0f4d2e", socks: "#f3f7f4", ink: "#103622", crest: "#14804a" } },
+    { id: "black_gold", label: "\u9ED1\u91D1\u738B\u671D", shirt: "#1a202c", trim: "#f2c14e", shorts: "#111620", socks: "#1a202c", ink: "#ffe38c", crest: "#293245", gk: "#27a4ff", away: { shirt: "#f6f3e8", trim: "#1a202c", shorts: "#1a202c", socks: "#f6f3e8", ink: "#171d29", crest: "#1a202c" } },
+    { id: "sky_navy", label: "\u5929\u84DD\u6D77\u5CB8", shirt: "#2b9be0", trim: "#ffffff", shorts: "#133a6b", socks: "#2b9be0", ink: "#ffffff", crest: "#1b73b0", gk: "#ff9f1a", away: { shirt: "#14294a", trim: "#70cbff", shorts: "#0e1d36", socks: "#14294a", ink: "#ffffff", crest: "#2b9be0" } },
+    { id: "sunset_orange", label: "\u70C8\u7130\u6A59\u9ED1", shirt: "#e65a17", trim: "#fff4df", shorts: "#1c1f26", socks: "#e65a17", ink: "#ffffff", crest: "#b84209", gk: "#20cb89", away: { shirt: "#f7f4ef", trim: "#e65a17", shorts: "#1e2129", socks: "#f7f4ef", ink: "#261a12", crest: "#e65a17" } },
+    { id: "violet_silver", label: "\u7D2B\u91D1\u8D35\u65CF", shirt: "#682eb8", trim: "#f0e6ff", shorts: "#241447", socks: "#682eb8", ink: "#ffffff", crest: "#4a1d8a", gk: "#ffb11a", away: { shirt: "#f5f2fa", trim: "#682eb8", shorts: "#2a1852", socks: "#f5f2fa", ink: "#261347", crest: "#682eb8" } },
+    { id: "ivory_navy", label: "\u7EAF\u767D\u6D77\u519B", shirt: "#f3f5f0", trim: "#15458a", shorts: "#13386e", socks: "#f3f5f0", ink: "#122d54", crest: "#15458a", gk: "#ff9f1a", away: { shirt: "#153b75", trim: "#f2f5fa", shorts: "#0e2852", socks: "#153b75", ink: "#ffffff", crest: "#1f52a1" } },
+    { id: "claret_sky", label: "\u9152\u7EA2\u5929\u84DD", shirt: "#7d1935", trim: "#78c7f5", shorts: "#f4f7fb", socks: "#7d1935", ink: "#e8f7ff", crest: "#5c1026", gk: "#20cb89", away: { shirt: "#e8f5fc", trim: "#7d1935", shorts: "#7d1935", socks: "#e8f5fc", ink: "#471020", crest: "#7d1935" } },
+    { id: "amber_ink", label: "\u7425\u73C0\u9EC4\u8702", shirt: "#ebb215", trim: "#181e2b", shorts: "#181e2b", socks: "#ebb215", ink: "#161c29", crest: "#b88809", gk: "#248eff", away: { shirt: "#1a2233", trim: "#f5c22b", shorts: "#141b29", socks: "#1a2233", ink: "#ffe07d", crest: "#ebb215" } },
+    { id: "teal_mint", label: "\u9752\u78A7\u6D77\u6F6E", shirt: "#0e8780", trim: "#e6fffb", shorts: "#0c3b40", socks: "#0e8780", ink: "#ffffff", crest: "#08615c", gk: "#ffb11a", away: { shirt: "#f2f8f7", trim: "#0e8780", shorts: "#0f4147", socks: "#f2f8f7", ink: "#0d3136", crest: "#0e8780" } },
+    { id: "rose_dark", label: "\u73AB\u7470\u6697\u7EA2", shirt: "#c7245c", trim: "#ffe6ef", shorts: "#241521", socks: "#c7245c", ink: "#ffffff", crest: "#941441", gk: "#20cb89", away: { shirt: "#f8f2f4", trim: "#c7245c", shorts: "#261724", socks: "#f8f2f4", ink: "#29121f", crest: "#c7245c" } }
+  ]);
+  var REGIONAL_DERBIES = Object.freeze([
+    // Div 0 internal
+    { a: 0, b: 4, name: "\u6D77\u6E7E\u5FB7\u6BD4", region: "\u6EE8\u6D77\u53CC\u96C4" },
+    { a: 4, b: 9, name: "\u897F\u6D77\u5FB7\u6BD4", region: "\u6D77\u5CB8\u90BB\u90A6" },
+    { a: 1, b: 8, name: "\u6C5F\u4E1C\u5FB7\u6BD4", region: "\u6C5F\u5357\u53CC\u58C1" },
+    // Div 1 internal
+    { a: 10, b: 14, name: "\u5434\u8D8A\u5FB7\u6BD4", region: "\u957F\u4E09\u89D2\u5BBF\u7F18" },
+    { a: 11, b: 18, name: "\u5317\u65B9\u5FB7\u6BD4", region: "\u4EAC\u6D25\u4E1C\u5317\u5FB7\u6BD4" },
+    // Div 2 internal
+    { a: 20, b: 28, name: "\u6D77\u5CB8\u5FB7\u6BD4", region: "\u6E14\u6E2F\u706F\u5854\u5BF9\u51B3" },
+    { a: 21, b: 22, name: "\u8FD0\u6CB3\u5DE5\u4E1A\u5FB7\u6BD4", region: "\u8001\u5DE5\u4E1A\u533A\u5FB7\u6BD4" },
+    // Cross-tier dormant regional derbies (wake up on promotion/relegation or FA Cup draw!)
+    { a: 2, b: 12, name: "\u5DDD\u6E1D\u5FB7\u6BD4", region: "\u897F\u5357\u53CC\u57CE" },
+    { a: 7, b: 19, name: "\u5CAD\u5357\u5FB7\u6BD4", region: "\u534E\u5357\u540C\u57DF" },
+    { a: 3, b: 11, name: "\u5317\u6D25\u5FB7\u6BD4", region: "\u534E\u5317\u53CC\u96C4" },
+    { a: 0, b: 28, name: "\u8001\u6E2F\u5FB7\u6BD4", region: "\u540C\u57CE\u6E2F\u533A" }
+  ]), REGIONAL_MAP = new Map(REGIONAL_DERBIES.map((d) => [pairKey(d.a, d.b), d]));
+  function regionalDerbyBetween(a, b2) {
+    return REGIONAL_MAP.get(pairKey(a, b2)) || null;
+  }
+  function ensureFolkloreState(s) {
+    if (s && (s.rivalries ??= {}, s.farewell ??= [], s.achievements ??= {}, s.folkloreMeta ??= { derbyWins: 0, derbyStreak: 0, retiredShirtsCount: 0, torchPassedCount: 0, torchBreakCount: 0, cupUpsets: 0 }, s.world)) {
+      s.world.usedNicknames ??= {};
+      for (let t of s.world.clubs || [])
+        t.retiredNumbers ??= {};
+    }
+  }
+  function getMatchRivalry(s, homeClub, awayClub) {
+    if (!s || homeClub == null || awayClub == null || homeClub === awayClub) return null;
+    ensureFolkloreState(s);
+    let reg = regionalDerbyBetween(homeClub, awayClub), r = s.rivalries[pairKey(homeClub, awayClub)] || null, sameDiv = divOfClub(s, homeClub) === divOfClub(s, awayClub), h2hText = r && r.h2h[0] + r.h2h[1] + r.h2h[2] > 0 ? (() => {
+      let myIsLo = homeClub === r.a, w = myIsLo ? r.h2h[0] : r.h2h[2], l = myIsLo ? r.h2h[2] : r.h2h[0];
+      return `\u5386\u53F2\u4EA4\u950B ${w}\u80DC ${r.h2h[1]}\u5E73 ${l}\u8D1F`;
+    })() : "", latestInc = r?.incidents?.at(-1);
+    if (reg) {
+      let crossReunion = !sameDiv;
+      return {
+        kind: "regional_derby",
+        level: "derby",
+        title: reg.name,
+        badge: crossReunion ? `\u{1F525} ${reg.name}\xB7\u8DE8\u7EA7\u91CD\u9022` : `\u{1F525} ${reg.name}`,
+        reason: crossReunion ? `${reg.region}\u8DE8\u7EA7\u72ED\u8DEF\u76F8\u9022\uFF01${latestInc ? `\u6700\u8FD1\u6069\u6028\uFF1A${latestInc.reason}` : "\u5730\u57DF\u6B7B\u654C\u4E45\u522B\u91CD\u9022\uFF0C\u706B\u836F\u5473\u62C9\u6EE1"}` : `${reg.region}\u4F20\u7EDF\u540C\u57CE/\u5730\u57DF\u6B7B\u654C${latestInc ? ` \xB7 ${latestInc.reason}` : ""}`,
+        h2hText,
+        crossTierReunion: crossReunion
+      };
+    }
+    return !r || r.stage === "none" ? null : r.stage === "rival" ? {
+      kind: "era_rival",
+      level: "rival",
+      title: "\u5F53\u4E16\u5BBF\u654C\u5BF9\u51B3",
+      badge: "\u2694 \u5F53\u4E16\u5BBF\u654C",
+      reason: latestInc ? `\u5BBF\u654C\u7F18\u7531\uFF1A${latestInc.reason}` : "\u8FD1\u5E74\u591A\u6B21\u5173\u952E\u6218\u9488\u950B\u76F8\u5BF9",
+      h2hText,
+      crossTierReunion: !sameDiv
+    } : r.stage === "dormant" ? {
+      kind: "reunion_grudge",
+      level: "grudge",
+      title: "\u65E7\u6028\u91CD\u9022",
+      badge: "\u26A1 \u65E7\u6028\u91CD\u9022",
+      reason: latestInc ? `\u6614\u65E5\u6069\u6028\uFF1A${latestInc.reason}` : "\u8DE8\u7EA7\u518D\u9047\u65E7\u654C",
+      h2hText,
+      crossTierReunion: !0
+    } : r.stage === "grudge" && latestInc && s.season - latestInc.season <= 2 ? {
+      kind: "grudge",
+      level: "grudge",
+      title: "\u590D\u4EC7\u4E4B\u6218",
+      badge: "\u{1F4A2} \u6069\u6028\u590D\u4EC7\u6218",
+      reason: `\u7ED3\u6028\u4E8B\u7531\uFF1A${latestInc.reason}`,
+      h2hText,
+      crossTierReunion: !1
+    } : null;
+  }
+  function getFarewellForFixture(s, f3) {
+    return !s || !f3 || !Array.isArray(s.farewell) ? [] : s.farewell.filter((x) => x.fixtureId === f3.id && x.honored === null);
+  }
+  var PLAYER_NICKNAME_POOL = Object.freeze({
+    clutch: ["\u7EDD\u6740\u5148\u751F", "\u5927\u573A\u9762\u5148\u751F", "\u5FB7\u6BD4\u5C60\u592B", "\u51B3\u6218\u5E7D\u7075", "\u8865\u65F6\u523A\u5BA2", "\u51B7\u8840\u6740\u624B"],
+    giant_killer: ["\u5DE8\u4EBA\u6740\u624B", "\u5C60\u9F99\u52C7\u58EB", "\u8349\u6839\u82F1\u96C4", "\u7206\u51B7\u9B54\u672F\u5E08"],
+    season_king: ["\u91D1\u9774\u6B7B\u795E", "\u7981\u533A\u72D0\u72F8", "\u7981\u533A\u4E4B\u738B", "\u4E0A\u5E1D\u89C6\u89D2", "\u624B\u672F\u5200\u5927\u5E08", "\u8282\u62CD\u5668\u5B97\u5E08", "\u5723\u95E8\u795E", "\u53F9\u606F\u4E4B\u5899"],
+    super_sub: ["\u8D85\u7EA7\u66FF\u8865", "\u6551\u706B\u5947\u5175", "\u94C1\u8840\u5F52\u6765", "\u677F\u51F3\u532A\u5F92"],
+    one_club: ["\u4E00\u57CE\u4E4B\u9B42", "\u961F\u53F2\u4E30\u7891", "\u5FE0\u8BDA\u810A\u6881", "\u57CE\u5E02\u56FE\u817E", "\u4E0D\u673D\u65D7\u5E1C"],
+    prodigy_star: ["\u5929\u9009\u4E4B\u5B50", "\u5C11\u5E74\u8001\u6210", "\u7EFF\u8335\u7687\u5E1D", "\u7981\u533A\u91CD\u70AE", "\u5236\u7A7A\u6838\u6B66", "\u94C1\u95F8\u7EDF\u5E05"],
+    ironman: ["\u7EFF\u8335\u94C1\u4EBA", "\u6C38\u52A8\u673A", "\u4E0D\u5012\u94C1\u536B"]
+  }), MANAGER_NICKNAMES = Object.freeze([
+    { id: "grassroots", title: "\u8349\u6839\u6559\u7236", check: (s) => (s.manager?.awards || []).some((a) => a.id === "promote") && divOfClub(s, s.club) === 0 && s.folkloreMeta?.startedDiv === 2, reason: "\u7387\u9886\u4E59\u7EA7\u8349\u6839\u4E00\u8DEF\u51B2\u4E0A\u8D85\u7EA7\u8054\u8D5B" },
+    { id: "invincible", title: "\u4E0D\u8D25\u795E\u8BDD", check: (s) => (s.manager?.awards || []).some((a) => a.id === "unbeaten"), reason: "\u5355\u5B63\u8054\u8D5B 18 \u8F6E\u4E0D\u8D25\u593A\u51A0" },
+    { id: "dynasty", title: "\u738B\u671D\u7F14\u9020\u8005", check: (s) => (s.manager?.journal || []).filter((j) => j.id === "champ").length >= 3, reason: "\u4E09\u593A\u8054\u8D5B\u51A0\u519B\u7F14\u9020\u738B\u671D" },
+    { id: "cup_king", title: "\u676F\u8D5B\u4E4B\u738B", check: (s) => (s.manager?.journal || []).filter((j) => j.id === "cup").length >= 2, reason: "\u591A\u6B21\u95EE\u9F0E\u5168\u56FD\u8DB3\u534F\u676F" },
+    { id: "city_totem", title: "\u4E00\u57CE\u56FE\u817E", check: (s) => (s.manager?.clubStreak || 0) >= 6, reason: "\u8FDE\u7EED 6 \u5B63\u575A\u5B88\u540C\u4E00\u5BB6\u4FF1\u4E50\u90E8" },
+    { id: "comeback", title: "\u9006\u8F6C\u9B54\u672F\u5E08", check: (s) => (s.manager?.journal || []).filter((j) => j.id === "turnaround").length >= 2, reason: "\u591A\u6B21\u5728\u7EDD\u5883\u4E0B\u5B8C\u6210\u53F2\u8BD7\u7EA7\u9006\u8F6C" },
+    { id: "derby_lord", title: "\u5FB7\u6BD4\u4E3B\u5BB0", check: (s) => (s.folkloreMeta?.derbyWins || 0) >= 5, reason: "\u5728\u5BBF\u654C\u5FB7\u6BD4\u6218\u4E2D\u5C61\u6218\u5C61\u80DC" },
+    { id: "youth_guru", title: "\u9752\u8BAD\u6559\u7236", check: (s) => (s.folkloreMeta?.youthAwardsCount || 0) >= 3 || (s.folkloreMeta?.torchBreakCount || 0) >= 2, reason: "\u4EB2\u624B\u8C03\u6559\u51FA\u591A\u4F4D\u8000\u773C\u9752\u8BAD\u540D\u5C06" }
+  ]);
+  var ACHIEVEMENTS = Object.freeze([
+    // Bronze (5)
+    { id: "first_win", tier: "bronze", name: "\u9996\u6218\u544A\u6377", desc: "\u6267\u6559\u8D62\u5F97\u751F\u6DAF\u9996\u573A\u6B63\u5F0F\u6BD4\u8D5B\u80DC\u5229" },
+    { id: "first_transfer", tier: "bronze", name: "\u7CBE\u660E\u4E70\u624B", desc: "\u901A\u8FC7\u8F6C\u4F1A\u5E02\u573A\u6210\u529F\u7B7E\u4E0B\u4E00\u540D\u65B0\u63F4" },
+    { id: "first_breakthrough", tier: "bronze", name: "\u7834\u8327\u6210\u8776", desc: "\u57F9\u517B\u961F\u5185\u7403\u5458\u5B8C\u6210\u5B9E\u6218\u6EE1 100% \u7A81\u7834" },
+    { id: "first_derby_win", tier: "bronze", name: "\u5FB7\u6BD4\u626C\u5A01", desc: "\u8D62\u4E0B\u4E00\u573A\u5730\u57DF\u5FB7\u6BD4\u6216\u5F53\u4E16\u5BBF\u654C\u5927\u6218" },
+    { id: "first_nickname", tier: "bronze", name: "\u540D\u53F7\u54CD\u4EAE", desc: "\u9EBE\u4E0B\u8BDE\u751F\u9996\u4F4D\u62E5\u6709\u6C5F\u6E56\u5916\u53F7\u7684\u7403\u5458" },
+    // Silver (5)
+    { id: "promote_up", tier: "silver", name: "\u51B2\u7EA7\u6210\u529F", desc: "\u7387\u961F\u4EE5\u5347\u7EA7\u533A\u6210\u7EE9\u5347\u5165\u66F4\u9AD8\u7EA7\u522B\u8054\u8D5B" },
+    { id: "cup_giant_kill", tier: "silver", name: "\u4EE5\u4E0B\u514B\u4E0A", desc: "\u8DB3\u534F\u676F\u7387\u4F4E\u7EA7\u522B\u7403\u961F\u6DD8\u6C70\u9AD8\u7EA7\u522B\u5F3A\u654C" },
+    { id: "retire_jersey", tier: "silver", name: "\u4F20\u5947\u6C38\u5B58", desc: "\u4E3A\u529F\u52CB\u8001\u5C06\u6C38\u4E45\u5C01\u5B58\u4E00\u4EF6\u7403\u8863\u53F7\u7801" },
+    { id: "pass_torch", tier: "silver", name: "\u85AA\u706B\u76F8\u4F20", desc: "\u5C06\u529F\u52CB\u7403\u8863\u8863\u94B5\u4F20\u627F\u7ED9 \u226421 \u5C81\u65B0\u79C0" },
+    { id: "loyal_3", tier: "silver", name: "\u575A\u5B88\u4E00\u57CE", desc: "\u8FDE\u7EED\u6267\u6559\u540C\u4E00\u5BB6\u4FF1\u4E50\u90E8\u6EE1 3 \u4E2A\u8D5B\u5B63" },
+    // Gold (5)
+    { id: "league_champ", tier: "gold", name: "\u8054\u8D5B\u95EE\u9F0E", desc: "\u7387\u961F\u593A\u5F97\u6240\u5728\u7EA7\u522B\u8054\u8D5B\u51A0\u519B" },
+    { id: "cup_champ", tier: "gold", name: "\u8DB3\u534F\u676F\u6367\u676F", desc: "\u7387\u961F\u95EE\u9F0E\u5168\u56FD\u8DB3\u534F\u676F\u51A0\u519B" },
+    { id: "super_champ", tier: "gold", name: "\u8D85\u8054\u9738\u4E3B", desc: "\u7387\u961F\u593A\u5F97\u6700\u9AD8\u7EA7\u522B\u8D85\u7EA7\u8054\u8D5B\u51A0\u519B" },
+    { id: "derby_streak_3", tier: "gold", name: "\u5FB7\u6BD4\u514B\u661F", desc: "\u5BBF\u654C\u5FB7\u6BD4\u6218\u65A9\u83B7 3 \u8FDE\u80DC" },
+    { id: "torch_break", tier: "gold", name: "\u8863\u94B5\u5927\u6210", desc: "\u8863\u94B5\u4F20\u4EBA\u5151\u73B0\u795D\u798F\u5B8C\u6210\u5B9E\u6218\u7A81\u7834" },
+    // Legend (5)
+    { id: "double_crown", tier: "legend", name: "\u53CC\u51A0\u738B", desc: "\u540C\u4E00\u8D5B\u5B63\u5305\u63FD\u8054\u8D5B\u4E0E\u5168\u56FD\u8DB3\u534F\u676F\u51A0\u519B" },
+    { id: "invincible_season", tier: "legend", name: "\u4E0D\u8D25\u91D1\u8EAB", desc: "\u5355\u5B63 18 \u8F6E\u8054\u8D5B\u4FDD\u6301\u4E0D\u8D25\u593A\u51A0" },
+    { id: "grassroots_to_top", tier: "legend", name: "\u8349\u6839\u767B\u9876", desc: "\u4ECE\u4E59\u7EA7\u8054\u8D5B\u4E00\u8DEF\u51B2\u4E0A\u8D85\u7EA7\u8054\u8D5B" },
+    { id: "dynasty_3", tier: "legend", name: "\u4E09\u51A0\u738B\u671D", desc: "\u6267\u6559\u751F\u6DAF\u7D2F\u8BA1\u593A\u5F97 3 \u5EA7\u8054\u8D5B\u51A0\u519B" },
+    { id: "manager_legend", tier: "legend", name: "\u6C5F\u6E56\u5C01\u5723", desc: "\u4E3B\u6559\u7EC3\u4EB2\u81EA\u89E3\u9501\u4E13\u5C5E\u6C5F\u6E56\u5C0A\u53F7" }
+  ]);
+
   // src/game/competition/stakes.js
   function computeStandings(s, excludeFixtureId = null) {
     let cids = clubsInDiv(s, myDivOf(s)), map2 = new Map(cids.map((id5) => [id5, { club: id5, played: 0, gf: 0, ga: 0, pts: 0 }]));
@@ -21440,16 +21575,29 @@
     if (!s || !w || !f3 || f3.away === null) return null;
     let self2 = s.club;
     if (f3.home !== self2 && f3.away !== self2) return null;
-    let oppClub = f3.home === self2 ? f3.away : f3.home, oppName = s.world?.clubs?.[oppClub]?.name || "\u5BF9\u624B", myDiv = divOfClub(s, self2), oppDiv = divOfClub(s, oppClub), finalR = cupFinalRound(s);
+    let oppClub = f3.home === self2 ? f3.away : f3.home, oppName = s.world?.clubs?.[oppClub]?.name || "\u5BF9\u624B", myDiv = divOfClub(s, self2), oppDiv = divOfClub(s, oppClub), finalR = cupFinalRound(s), riv = getMatchRivalry(s, f3.home, f3.away), farewells = getFarewellForFixture(s, f3);
+    if (farewells.length) {
+      let names = farewells.map((x) => `#${x.num} ${x.name}`).join("\u3001");
+      return {
+        kind: "farewell",
+        tier: "gold",
+        badge: "\u{1F490} \u529F\u52CB\u544A\u522B\u6218",
+        title: `\u529F\u52CB\u8001\u5C06\u4E3B\u573A\u544A\u522B\u6218 \xB7 ${names}`,
+        subtitle: `\u672C\u573A\u4E3A ${names} \u4E3B\u573A\u8C22\u5E55\u4E4B\u6218 \xB7 \u767B\u573A\u51FA\u6218\u5373\u53EF\u5728\u8D5B\u540E\u4E3E\u884C\u9ED1\u91D1\u544A\u522B\u4EEA\u5F0F\u5E76\u51B3\u5B9A\u7403\u8863\u5F52\u5C5E`,
+        trophyPossible: !1,
+        rivalry: riv
+      };
+    }
     if (w.kind === "cup") {
       if (w.round === finalR)
         return {
           kind: "cup_final",
           tier: "gold",
-          badge: "\u{1F3C6} \u8DB3\u534F\u676F\u51B3\u8D5B",
+          badge: riv ? `\u{1F3C6} \u8DB3\u534F\u676F\u51B3\u8D5B \xB7 ${riv.title}` : "\u{1F3C6} \u8DB3\u534F\u676F\u51B3\u8D5B",
           title: "\u8DB3\u534F\u676F\u51B3\u8D5B",
           subtitle: "\u4E00\u573A\u5B9A\u80DC\u8D1F \xB7 \u80DC\u8005\u76F4\u63A5\u6367\u8D77\u5168\u56FD\u8DB3\u534F\u676F\u51A0\u519B\u5956\u676F\uFF08\u5E73\u5C40\u76F4\u63A5\u70B9\u7403\uFF09",
-          trophyPossible: !0
+          trophyPossible: !0,
+          rivalry: riv
         };
       if (w.round === finalR - 1)
         return {
@@ -21537,6 +21685,18 @@
             trophyPossible: !1
           };
       }
+    }
+    if (riv) {
+      let tier = riv.level === "derby" || riv.level === "rival" ? "flame" : "sky", subParts = [riv.reason, riv.h2hText].filter(Boolean);
+      return {
+        kind: riv.kind,
+        tier,
+        badge: riv.badge,
+        title: riv.title,
+        subtitle: subParts.join(" \xB7 "),
+        trophyPossible: !1,
+        rivalry: riv
+      };
     }
     let ever = Array.isArray(s.life?.everCoached) ? s.life.everCoached : [];
     if (ever.length) {
