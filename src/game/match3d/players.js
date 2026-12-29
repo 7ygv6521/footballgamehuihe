@@ -530,7 +530,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    if(keeper&&p.backstep){f*=1-1.74*p.backstep;lift*=1-.34*p.backstep}
    let ax=side*(.112+.135*set)-body.position.x;
    let ay=.094+move*lift,az=move*f+.028*side*(1-move),toe=move*(.15*run+.82*run*bell((a-.27)/.23))*sin(a*PI);
-   if(keeper&&p.shuffle){
+   if(p.shuffle){
     const sideways=abs(p.shuffle);
     ax+=side*.058*sideways*move+clamp(f*.35*p.shuffle,-.12,.12)*move;
     az*=1-.86*sideways;ay=mix(ay,.095+move*lift*.39,sideways);toe*=1-.67*sideways
@@ -573,9 +573,10 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     toe=mix(toe,fly*(lead?.22:.64),gather);
     ax=mix(ax,side*(.132+.046*land),gather);
    }
-   if(p.dribble&&side===-1){
+   const dribSide = p.dribbleSide || -1;
+   if(p.dribble&&side===dribSide){
     const touch=p.lockDrive?p.dribble:p.dribble*bell(Math.sin((phase+.04)*PI)/.36);
-    ax=mix(ax,-.132/size-body.position.x,touch);
+    ax=mix(ax,dribSide*.132/size-body.position.x,touch);
     az=mix(az,.676/size-.298,touch);ay=mix(ay,.117,touch);
     toe=mix(toe,-.046,touch)
    }

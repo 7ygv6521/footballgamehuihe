@@ -26,8 +26,11 @@ export function nearest(w, s, b, fieldOnly = false) {
   return [best, d];
 }
 
-export function gain(w, p) {
+export function gain(w, p, ctx = {}) {
   if (gap(p, w.ball) > 0.8) throw Error('control beyond reach');
+  const b = w.ball;
+  const inVx = b.vx || 0, inVz = b.vz || 0, inV = len(inVx, inVz), inY = b.y || 0.11;
+  const friendlyAcePass = Boolean(w.flight && w.flight.s === p.s && ['through_pass', 'whipped_cross', 'set_piece'].includes(w.flight.aceId));
   // Track completed pass, assist candidate, and turnover counterattack window
   const turnover = (w.flight && w.flight.s !== p.s) || (w.last && w.last.s !== p.s);
   if (w.flight?.type === 'pass' && w.flight.s === p.s && w.flight.from !== p.id) {
@@ -39,9 +42,98 @@ export function gain(w, p) {
     if (w.teamStats?.[p.s] && depth(w, p.s, p.x) > 56) w.teamStats[p.s].highRegains++;
   }
   w.deflected = null; w.own = p; w.last = p; w.flight = null; p.since = w.t; p.next = w.t + 0.045 + w.rand() * 0.045;
-  p.lastContact = w.t; p.touch = w.t + 0.08; p.pending = null; p.idea = null; w.claimUntil = w.t + 0.12;
-  const b = w.ball; b.vx = p.vx * 0.56; b.vz = p.vz * 0.56; b.vy = 0; b.spinY = 0; b.spinTop = 0;
-  note(w, 'trap', p);
+  p.lastContact = w.t; p.pending = null; p.idea = null; p.scrumSince = 0;
+
+  let isHeavy = false;
+  if (!p.i && ctx.catchHands) {
+    // Goalkeeper clean catch into gloves
+    b.vx = 0; b.vz = 0; b.vy = 0; b.spinY = 0; b.spinTop = 0;
+    p.touch = w.t + 0.14;
+    p.graceUntil = w.t + 0.20;
+    w.claimUntil = w.t + 0.28;
+  } else if (ctx.fromTackle && ctx.loser) {
+    // Decisive tackle win: protect ball for 0.44s and steer cleanly 1 step away from beaten opponent without over-pushing!
+    const awayDx = p.x - ctx.loser.x, awayDz = p.z - ctx.loser.z;
+    const dTeam = dir(w, p.s);
+    const pSpd = len(p.vx, p.vz);
+    let pushX = awayDx * 0.72 + dTeam * 0.55;
+    let pushZ = awayDz * 0.72 + (34 - p.z) * 0.04;
+    const pl = Math.max(0.01, len(pushX, pushZ));
+    pushX /= pl; pushZ /= pl;
+    const pushSpd = clamp(1.55 + pSpd * 0.42, 1.55, 2.75);
+    b.vx = pushX * pushSpd;
+    b.vz = pushZ * pushSpd;
+    b.vy = 0; b.spinY = 0; b.spinTop = 0;
+    p.touch = w.t + 0.22;
+    p.graceUntil = w.t + 0.46;
+    w.claimUntil = w.t + 0.44;
+    p.face = bearing(pushX, pushZ);
+    p.faceUntil = w.t + 0.24;
+  } else {
+    // Authentic dynamic First Touch: cushioned directional touch into stride, gentle aerial hop, or occasional heavy touch!
+    const [opp, oppDist] = nearest(w, 1 - p.s, p);
+    const pSpd = len(p.vx, p.vz);
+    const dTeam = dir(w, p.s);
+    const formBoost = 0.038 * clamp(p.formTier || 0, -2, 2);
+    const aceTouchBoost = (friendlyAcePass ? 0.12 : 0) + (p.aceSkill === 'poacher' && depth(w, p.s, p.x) > 80 ? 0.10 : 0);
+    const qTouch = clamp(
+      0.46 + 0.064 * p.control + formBoost + aceTouchBoost
+      - 0.017 * Math.max(0, inV - 8.5)
+      - (inY > 0.52 ? 0.14 : inY > 0.30 ? 0.06 : 0)
+      - (oppDist < 2.5 ? 0.07 : 0),
+      0.16, 0.97
+    );
+    const hardBall = inV > 13.5 || inY > 0.58 || oppDist < 2.3;
+    isHeavy = hardBall && w.rand() > clamp(qTouch + 0.15, 0.28, 0.965);
+
+    // Choose realistic directional touch vector (into stride, or away from close presser)
+    let dirX = pSpd > 0.9 ? p.vx / pSpd : dTeam * 0.82;
+    let dirZ = pSpd > 0.9 ? p.vz / pSpd : (34 - p.z) * 0.018;
+    if (opp && oppDist < 3.6) {
+      const avX = p.x - opp.x, avZ = p.z - opp.z, avL = Math.max(0.05, len(avX, avZ));
+      dirX = dirX * 0.35 + (avX / avL) * 0.65;
+      dirZ = dirZ * 0.35 + (avZ / avL) * 0.65;
+    }
+    const dl = Math.max(0.01, len(dirX, dirZ));
+    dirX /= dl; dirZ /= dl;
+
+    if (inV > 3.2 || inY > 0.32) {
+      const keepMom = isHeavy
+        ? clamp(0.28 + (1 - qTouch) * 0.18, 0.26, 0.44)
+        : clamp(0.11 + (1 - qTouch) * 0.09, 0.10, 0.20);
+      // Scale clean cushion to player's running speed so stationary players don't accidentally kick ball out of reach!
+      const leadSpd = isHeavy
+        ? clamp(3.6 + pSpd * 0.35 + (1 - qTouch) * 2.0 + w.rand() * 0.6, 3.6, 6.0)
+        : clamp(1.15 + pSpd * 0.54 + (inV > 14 ? 0.45 : 0.15), 1.15, 4.4);
+      const jitter = isHeavy ? (w.rand() - 0.5) * 1.3 : (w.rand() - 0.5) * 0.28;
+      let outVx = inVx * keepMom + dirX * leadSpd * (1 - keepMom * 0.65) - dirZ * jitter;
+      let outVz = inVz * keepMom + dirZ * leadSpd * (1 - keepMom * 0.65) + dirX * jitter;
+      const outSpd = len(outVx, outVz);
+      const maxOut = isHeavy ? 6.0 : clamp(1.9 + pSpd * 0.62, 2.0, 4.8);
+      if (outSpd > maxOut) { outVx *= maxOut / outSpd; outVz *= maxOut / outSpd; }
+      b.vx = outVx;
+      b.vz = outVz;
+      // Gentle natural turf hop when cushioning a dropping aerial ball (no 1-frame dead glue!)
+      b.vy = inY > 0.40
+        ? clamp((isHeavy ? 0.72 : 0.36) + inY * (isHeavy ? 0.52 : 0.34) * (1.2 - qTouch * 0.45), 0.32, isHeavy ? 1.55 : 0.98)
+        : (isHeavy ? 0.28 : 0);
+      b.spinY *= 0.25;
+      b.spinTop *= 0.25;
+      p.touch = w.t + (isHeavy ? 0.28 : 0.17);
+      p.graceUntil = w.t + (isHeavy ? 0.52 : 0.36);
+      w.claimUntil = w.t + (isHeavy ? 0.16 : oppDist < 1.5 ? 0.34 : 0.22);
+    } else {
+      // Slow rolling / loose ball recovery: steer smoothly away from any close opponent
+      const recSpd = clamp(0.85 + pSpd * 0.58, 0.85, 3.0);
+      b.vx = dirX * recSpd;
+      b.vz = dirZ * recSpd;
+      b.vy = 0; b.spinY = 0; b.spinTop = 0;
+      p.touch = w.t + 0.15;
+      p.graceUntil = w.t + 0.32;
+      w.claimUntil = w.t + (oppDist < 1.5 ? 0.36 : 0.22);
+    }
+  }
+  note(w, 'trap', p, { heavy: isHeavy, inSpeed: +inV.toFixed(1), inY: +inY.toFixed(2) });
 }
 
 function value(w, p) {
@@ -237,7 +329,8 @@ export function release(w, p, a) {
   const fastMode = (w.halfSecs || 105) <= 140;
   const errScale = shot ? (w.options?.shotErrScale ?? 1) : 1;
   const formTier = clamp(p.formTier || 0, -2, 2);
-  const formErrMult = clamp(1 - (shot ? 0.085 : 0.13) * formTier, 0.72, 1.30);
+  const formErrMult = clamp(1 - (shot ? 0.085 : 0.19) * formTier, 0.60, 1.42);
+  const oneTouchErr = a.oneTouch && !shot ? clamp(1.0 - 0.12 * formTier, 0.76, 1.28) : 1.0;
   // Subtle strong-foot vs weak-foot accuracy factor on angled shots
   const d = dir(w, p.s);
   const footShotMult = shot && Math.abs(p.z - 34) > 6
@@ -284,7 +377,7 @@ export function release(w, p, a) {
     aceSpeedMult = 1.08;
   }
 
-  const err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult * aceErrMult;
+  const err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult * oneTouchErr * aceErrMult;
   const noise = () => w.rand() + w.rand() + w.rand() - 1.5;
   const formPassSpeed = !shot ? clamp(1 + 0.03 * formTier, 0.93, 1.07) : 1.0;
   const baseStrength = shot
@@ -388,31 +481,76 @@ export function release(w, p, a) {
 
 function aShort(w, p, plan) { return gap(plan, p) < 17 && depth(w, p.s, p.x) < 66; }
 
-function reposition(w, p, b) {
+function reposition(w, p, b, awayFrom = null) {
   let best = -Infinity, point;
-  const baseAngle = bearing(b.z - p.z, b.x - p.x);
+  const baseAngle = awayFrom
+    ? bearing(p.z - awayFrom.z, p.x - awayFrom.x)
+    : bearing(b.z - p.z, b.x - p.x);
   for (let i = 0; i < 16; i++) {
     const a = baseAngle + i * Math.PI / 8, dx = cosine(a), dz = sine(a);
-    const q = { x: b.x + dx * 2.9, z: b.z + dz * 2.9 };
-    if (q.x < 0.25 || q.x > 104.75 || q.z < 0.25 || q.z > 67.75) continue;
+    const q = { x: b.x + dx * 3.1, z: b.z + dz * 3.1 };
+    if (q.x < 0.3 || q.x > 104.7 || q.z < 0.3 || q.z > 67.7) continue;
     let room = 6;
     for (const f of w.players) if (f !== p && !f.out) {
       const [t, h] = aimLine(b, q, f);
-      if (t > 0.025) room = Math.min(room, h + (1 - t) * 0.2);
+      if (t > 0.025) room = Math.min(room, h + (1 - t) * 0.25);
     }
-    const rank = Math.min(3, room) + 0.48 * cosine(a - baseAngle) + 0.35 * dx * dir(w, p.s);
+    const rank = Math.min(3.5, room) + 0.55 * cosine(a - baseAngle) + 0.35 * dx * dir(w, p.s);
     if (rank > best) { best = rank; point = q; }
   }
   if (!point) return;
-  strike(b, point.x, point.z, clamp(2.6 + best * 0.47, 2.5, 4.25));
-  p.lastContact = w.t; p.touch = w.t + 0.26; p.pending = null; p.idea = null; p.faceUntil = 0; p.next = w.t + 0.21;
-  target(p, point.x, point.z, 4.65, 'escape'); note(w, 'drive', p, { escape: true });
+  const spd = clamp(3.4 + best * 0.45, 3.2, 4.9);
+  strike(b, point.x, point.z, spd);
+  p.lastContact = w.t; p.touch = w.t + 0.26; p.graceUntil = w.t + 0.44;
+  p.pending = null; p.idea = null; p.faceUntil = 0; p.next = w.t + 0.22; p.scrumSince = 0;
+  w.claimUntil = Math.max(w.claimUntil || 0, w.t + 0.34);
+  target(p, point.x, point.z, 5.4, 'escape'); note(w, 'drive', p, { escape: true });
   w.stats.escapes = (w.stats.escapes || 0) + 1;
 }
 
 export function control(w, p) {
   const b = w.ball;
-  if (w.t - (p.lastContact ?? p.since) > 1.18 && gap(b, p) <= 0.78 && len(b.vx, b.vz) < 0.68 && b.y < 0.35 && !(p.hands && w.t < p.hands + 0.65)) {
+  const rBall = gap(b, p);
+  const bSpd = len(b.vx, b.vz);
+  const notHands = !(p.hands && w.t < p.hands + 0.65);
+
+  // Decisive 0.32s anti-scrum breakout: never let two players shuffle awkwardly over a trapped ball!
+  const [nearOpp, oppBallDist] = nearest(w, 1 - p.s, b);
+  if (notHands && rBall < 0.98 && bSpd < 1.85 && b.y < 0.38 && nearOpp && oppBallDist < 1.28) {
+    if (!p.scrumSince) p.scrumSince = w.t;
+    if (w.t - p.scrumSince >= 0.32) {
+      const pPow = p.strength + p.dribble * 0.65 + p.energy * 2.8 + w.rand() * 3.4;
+      const oPow = nearOpp.strength + nearOpp.press * 0.72 + nearOpp.energy * 2.8 + w.rand() * 3.4;
+      p.scrumSince = 0;
+      if (pPow >= oPow) {
+        // Carrier wins physical duel: shrugs opponent off and bursts into open space!
+        nearOpp.lock = w.t + 0.34;
+        nearOpp.ready = w.t + 0.54;
+        nearOpp.tryAt = w.t + 0.80;
+        note(w, 'stagger', nearOpp, { from: p.id });
+        reposition(w, p, b, nearOpp);
+        return;
+      }
+      // Defender wins physical duel: cleanly pokes ball 4–6.5m out of the tangle into a real second-ball contest!
+      const clearDirX = dir(w, nearOpp.s) * 0.72 + (b.x - p.x) * 0.65;
+      const clearDirZ = (b.z < 34 ? -1 : 1) * (0.55 + w.rand() * 0.75) + (w.rand() - 0.5) * 0.8;
+      const pokeSpd = 7.4 + w.rand() * 3.2;
+      strike(b, b.x + clearDirX * 6, b.z + clearDirZ * 6, pokeSpd, 0.34 + w.rand() * 0.35);
+      if (w.teamStats?.[nearOpp.s]) w.teamStats[nearOpp.s].tacklesWon++;
+      w.own = null; w.last = nearOpp; w.off = null;
+      p.pending = null; p.idea = null; p.lock = w.t + 0.36; p.ready = w.t + 0.58;
+      nearOpp.lock = w.t + 0.16; nearOpp.ready = w.t + 0.32; nearOpp.tryAt = w.t + 0.68;
+      note(w, 'stagger', p, { from: nearOpp.id });
+      const pokeHit = note(w, 'poke', nearOpp, { victim: p.id, scrum: true });
+      w.flight = { type: 'poke', from: nearOpp.id, s: nearOpp.s, time: w.t, ignore: w.t + 0.34, hit: pokeHit };
+      return;
+    }
+  } else {
+    p.scrumSince = 0;
+  }
+
+  // Solo stalled ball breakout (0.62s instead of awkward 1.18s freeze)
+  if (w.t - (p.lastContact ?? p.since) > 0.62 && rBall <= 0.78 && bSpd < 0.68 && b.y < 0.35 && notHands) {
     reposition(w, p, b); return;
   }
   if (p.job === 'escape' && w.t < p.next) return;
@@ -429,7 +567,7 @@ export function control(w, p) {
         const orderSpeedup = order === 'attack' ? -0.035 : order === 'counter' && w.t < (w.counterWindowUntil?.[p.s] || 0) ? -0.045 : order === 'possession' ? 0.025 : 0;
         const formSpeedup = -0.014 * clamp(p.formTier || 0, -2, 2);
         const scan = chosen.type === 'pass' && nearest(w, 1 - p.s, p)[1] > 5.5 && aShort(w, p, chosen) ? (fast ? 0.12 : 0.21) : 0;
-        const rawDelay = (fast ? 0.14 : 0.21) + scan + orderSpeedup + formSpeedup + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.032 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw));
+        const rawDelay = (fast ? 0.13 : 0.20) + scan + orderSpeedup + formSpeedup + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.030 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw));
         const poacherQuick = chosen.type === 'shot' && p.aceSkill === 'poacher' && (105 - depth(w, p.s, p.x)) <= 19 && Math.abs(p.z - 34) <= 20.16 ? 0.72 : 1.0;
         const delay = Math.max(0.04, rawDelay * poacherQuick);
         p.pending = { ...chosen, at: p.pending?.type === chosen.type ? w.t + Math.max(0.03, p.pending.at - w.t) : w.t + delay };
@@ -440,17 +578,19 @@ export function control(w, p) {
   const a = p.idea, r = gap(b, p);
   if (p.pending) {
     p.faceUntil = w.t + 0.1; p.face = bearing(a.x - p.x, a.z - p.z);
-    if (r < 0.77 && len(b.vx, b.vz) > 0.92 && nearest(w, 1 - p.s, b)[1] < 2 && w.t < p.pending.at) {
-      const keep = w.t - p.since < 0.35 ? 0.61 : 0.18;
+    if (r < 0.77 && len(b.vx, b.vz) > 0.92 && oppBallDist < 2.2 && w.t < p.pending.at) {
+      const keep = w.t - p.since < 0.35 ? 0.61 : 0.22;
       b.vx *= keep; b.vz *= keep; p.lastContact = w.t; note(w, 'cushion', p);
     }
     const range = Math.max(0.1, gap(b, a)), fx = (a.x - b.x) / range, fz = (a.z - b.z) / range;
     const forward = (b.x - p.x) * fx + (b.z - p.z) * fz;
     const side = (b.x - p.x) * fz - (b.z - p.z) * fx;
     const close = r < 1.02;
-    const lead = close ? 0.16 : 0.36;
-    target(p, b.x + b.vx * lead - 0.45 * fx, b.z + b.vz * lead - 0.45 * fz, close ? 4.2 : 8.7, 'windup');
-    const aligned = forward > 0.16 && Math.abs(side) < 0.69 && Math.abs(wrap(bearing(fx, fz) - p.yaw)) < 0.85;
+    const lead = close ? 0.14 : 0.34;
+    // Step cleanly to authentic striking distance (~0.38m behind ball) to eliminate air-gap kicking in slow-mo!
+    target(p, b.x + b.vx * lead - 0.38 * fx, b.z + b.vz * lead - 0.38 * fz, close ? 4.4 : 8.7, 'windup');
+    const maxKickReach = w.t > p.pending.at + 0.14 ? 0.79 : 0.69;
+    const aligned = r <= maxKickReach && forward > 0.12 && Math.abs(side) < 0.66 && Math.abs(wrap(bearing(fx, fz) - p.yaw)) < 0.88;
     if (w.t >= p.pending.at && aligned) {
       if (p.pending.type === 'pass' && p.i && w.t - p.since < 2.7 && !stepClear(w, p, p.pending)) {
         const f = nearest(w, 1 - p.s, p)[0];
@@ -460,18 +600,41 @@ export function control(w, p) {
     } else if (w.t > p.pending.at + 0.32 && !aligned) { p.pending = null; p.next = w.t; p.idea = null; }
   } else if (a) {
     const v = a.pace || 4;
-    if (r >= 0.76) target(p, b.x + b.vx * 0.58, b.z + b.vz * 0.58, 8.9, 'pursue');
-    else target(p, a.x, a.z, v, 'drive');
-    if (r < 0.76 && w.t >= p.touch && b.y < 0.35) {
-      const speed = len(p.vx, p.vz), dt = 0.195 + 0.018 * speed;
-      const scale = 1 / Math.max(0.05, gap(a, p)), ux = (a.x - p.x) * scale, uz = (a.z - p.z) * scale;
-      const lead = 0.55 + 0.022 * speed, pace = Math.min(v, speed + 0.4, topSpeed(p));
-      const x = p.x + (p.vx * 0.78 + ux * pace * 0.22) * dt + ux * lead;
-      const z = p.z + (p.vz * 0.78 + uz * pace * 0.22) * dt + uz * lead;
-      const drive = clamp(gap(b, { x, z }) / dt + 0.23, 0, 9);
-      strike(b, x, z, drive); p.lastContact = w.t; p.touch = w.t + dt;
-      if (w.teamStats?.[p.s]) w.teamStats[p.s].carries++;
-      note(w, 'drive', p);
+    const isShield = a.type === 'shield';
+    if (isShield && nearOpp && gap(p, nearOpp) < 2.8) {
+      // Authentic body shielding: put back/hip between defender and ball, tuck ball on far side!
+      const awayX = p.x - nearOpp.x, awayZ = p.z - nearOpp.z;
+      const al = Math.max(0.05, len(awayX, awayZ));
+      const ux = awayX / al, uz = awayZ / al;
+      p.face = bearing(ux, uz);
+      p.faceUntil = w.t + 0.22;
+      if (r >= 0.76) target(p, b.x + b.vx * 0.45, b.z + b.vz * 0.45, 7.6, 'pursue');
+      else target(p, clamp(p.x + ux * 1.4, 0.5, 104.5), clamp(p.z + uz * 1.4, 0.5, 67.5), 2.5, 'shield');
+      if (r < 0.76 && w.t >= p.touch && b.y < 0.35) {
+        const tx = clamp(p.x + ux * 0.54, 0.4, 104.6), tz = clamp(p.z + uz * 0.54, 0.4, 67.6);
+        strike(b, tx, tz, clamp(gap(b, { x: tx, z: tz }) / 0.22 + 0.4, 0.8, 3.6));
+        p.lastContact = w.t; p.touch = w.t + 0.24;
+        note(w, 'drive', p, { shield: true });
+      }
+    } else {
+      if (r >= 0.76) target(p, b.x + b.vx * 0.55, b.z + b.vz * 0.55, 8.95, 'pursue');
+      else target(p, a.x, a.z, v, 'drive');
+      if (r < 0.76 && w.t >= p.touch && b.y < 0.35) {
+        const speed = len(p.vx, p.vz);
+        // Speed-adaptive big sprint touches in open space vs tight close control in traffic!
+        const bigTouch = clamp((speed - 4.3) / 2.8, 0, 1) * clamp((oppBallDist - 2.4) / 3.4, 0, 1);
+        const dt = 0.19 + 0.018 * speed + bigTouch * 0.14;
+        const scale = 1 / Math.max(0.05, gap(a, p)), ux = (a.x - p.x) * scale, uz = (a.z - p.z) * scale;
+        const lead = 0.52 + 0.028 * speed + bigTouch * (0.62 + 0.03 * p.dribble);
+        const pace = Math.min(v, speed + 0.45, topSpeed(p));
+        const x = clamp(p.x + (p.vx * 0.76 + ux * pace * 0.24) * dt + ux * lead, 0.5, 104.5);
+        const z = clamp(p.z + (p.vz * 0.76 + uz * pace * 0.24) * dt + uz * lead, 0.5, 67.5);
+        const drive = clamp(gap(b, { x, z }) / dt + 0.25, 0, 9.6);
+        strike(b, x, z, drive); p.lastContact = w.t; p.touch = w.t + dt;
+        if (bigTouch > 0.22) p.graceUntil = Math.max(p.graceUntil || 0, w.t + dt + 0.18);
+        if (w.teamStats?.[p.s]) w.teamStats[p.s].carries++;
+        note(w, 'drive', p, { foot: p.foot, bigTouch: bigTouch > 0.35 });
+      }
     }
   } else target(p, b.x, b.z, 3, 'receive');
 }

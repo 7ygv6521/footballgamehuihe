@@ -1,4 +1,4 @@
-import { topSpeed, gap, dir, depth, clamp, pos, obeyFactor } from './world.mjs';
+import { bearing, topSpeed, gap, dir, depth, clamp, pos, obeyFactor } from './world.mjs';
 import { go, read } from './support.mjs';
 
 export function arrival(p, q) {
@@ -104,11 +104,22 @@ export function defend(w, s) {
       else if (counterBlock && X < 48) buffer *= 0.72;
       else if (deepBlock && X > 66) buffer *= 1.32;
       const v = (X > 67 && r > 3 ? (highPress ? 6.1 : possPress ? 5.1 : 3.5) : r < 1.5 ? 5.8 : X > 48 ? (highPress ? 7.35 : 6.25) : (lowBlock || counterBlock ? 8.95 : 8.5)) + formPace;
-      go(p, { x: seen.x + (goal.x - seen.x) * buffer / step, z: seen.z + (34 - seen.z) * buffer / step }, v, 'press');
+      const dest = { x: seen.x + (goal.x - seen.x) * buffer / step, z: seen.z + (34 - seen.z) * buffer / step };
+      // Authentic jockeying stance: when goal-side and within 1.2–7.8m of carrier, stay facing the ball instead of turning back!
+      const goalSide = depth(w, s, p.x) <= X + 1.5;
+      if (r >= 1.15 && r <= 7.8 && goalSide) {
+        p.face = bearing(b.x - p.x, b.z - p.z);
+        p.faceUntil = w.t + 0.24;
+      }
+      go(p, dest, v, 'press');
     } else if (p === secondPress) {
       const step = clamp(gap(seen, goal), 0.1, 100);
       const cutZ = clamp(seen.z + (34 - seen.z) * 0.24 + (p.z < seen.z ? -1.4 : 1.4), 3, 65);
       const cutX = seen.x + (goal.x - seen.x) * Math.min(2.6, step * 0.25) / step;
+      if (r <= 6.5 && depth(w, s, p.x) <= X + 1.8) {
+        p.face = bearing(b.x - p.x, b.z - p.z);
+        p.faceUntil = w.t + 0.22;
+      }
       go(p, { x: cutX, z: cutZ }, 7.35 + formPace, 'press');
     } else if (q) {
       const g = Math.max(0.2, gap(q, goal));
@@ -116,6 +127,10 @@ export function defend(w, s) {
       const offset = Math.max(0.80, (g < 19 ? 1.5 : g < 32 ? 2.15 : 3.4) + (fastMode ? 0.42 : 0) + tight);
       const x = q.x + (goal.x - q.x) / g * offset + q.vx * 0.19;
       const zz = q.z + (34 - q.z) / g * offset + q.vz * 0.22;
+      if (r <= 12 && gap(p, q) < 4.5 && depth(w, s, p.x) <= depth(w, s, q.x) + 1.5) {
+        p.face = bearing(b.x - p.x, b.z - p.z);
+        p.faceUntil = w.t + 0.22;
+      }
       go(p, { x, z: zz }, (g < 26 ? 8.55 : Math.min(7.2, 1.6 + gap(p, q) * 0.38)) + formPace, 'mark');
     } else if (p === cover) {
       go(p, screen, 8.15 + formPace, 'screen');

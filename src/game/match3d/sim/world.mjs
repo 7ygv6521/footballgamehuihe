@@ -266,7 +266,7 @@ export function world(seed = 1, options = {}) {
         x: s ? 105 - x : x, z: s ? 68 - z : z,
         yaw: s ? -PI / 2 : PI / 2, vx: 0, vz: 0, pace: 0, job: 'hold', stride: 0,
         next: w.rand() * 0.24, lock: 0, ready: 0, since: -10, skill: 0, out: false, book: 0,
-        subVersion: 0, runArrow: null,
+        subVersion: 0, runArrow: null, scrumSince: 0, graceUntil: 0,
       };
       applyPlayerSpec(p, spec, w);
       target(p, p.x, p.z, 0, 'hold');
@@ -388,11 +388,12 @@ export function advance(w) {
     const scale = want / Math.max(0.01, r);
     let ax = dx * scale - p.vx, az = dz * scale - p.vz;
     const brake = ax * p.vx + az * p.vz < 0;
-    const t = Math.min(1, (brake ? 9.4 : 4.8 + p.run * 0.32) * DT / Math.max(0.00001, len(ax, az)));
+    const brakeAccel = speed > 5.0 ? 6.65 : 7.65;
+    const t = Math.min(1, (brake ? brakeAccel : 4.8 + p.run * 0.32) * DT / Math.max(0.00001, len(ax, az)));
     p.vx += t * ax; p.vz += t * az;
     let yaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z);
     if (p.faceUntil > w.t) yaw = p.face;
-    p.yaw += clamp(wrap(yaw - p.yaw), -DT * (7.6 - speed * 0.34), DT * (7.6 - speed * 0.34));
+    p.yaw += clamp(wrap(yaw - p.yaw), -DT * (7.2 - speed * 0.38), DT * (7.2 - speed * 0.38));
     p.x += p.vx * DT; p.z += p.vz * DT;
     p.stride += DT * speed / (1.38 + 2.55 * clamp(speed / 6.8));
     if (w.phase === 'open') p.distance = (p.distance || 0) + DT * speed;

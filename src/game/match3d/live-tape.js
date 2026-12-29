@@ -360,14 +360,41 @@ export function createLiveStream(w) {
         }
       }
       const rel = turn(ball[0] - x, ball[2] - z, yaw);
+      const front = r === l ? l : r;
+      const localV = turn(M[front] - M[prev], M[front + 1] - M[prev + 1], p.yaw);
+      const localLen = Math.hypot(localV.x, localV.z);
       if (p.keeper) {
         p.ready = clamp((20 - Math.hypot(rel.x, rel.z)) / 14);
         p.saveX = rel.x; p.saveY = ball[1]; p.saveZ = rel.z;
         p.hold = (M[l + 5] & 16384) ? 1 : 0;
-        const front = r === l ? l : r;
-        const v = turn(M[front] - M[prev], M[front + 1] - M[prev + 1], p.yaw);
-        const length = Math.max(12, Math.hypot(v.x, v.z));
-        p.shuffle = v.x / length; p.backstep = clamp(-v.z / length);
+        const length = Math.max(12, localLen);
+        p.shuffle = localV.x / length; p.backstep = clamp(-localV.z / length);
+      } else if (localLen > 6 && speed > 0.45) {
+        // Outfield realistic jockeying footwork: backpedal (withdraw) & lateral strafe (shuffle) when facing ball!
+        const invL = 1 / localLen;
+        const backRatio = -localV.z * invL;
+        const sideRatio = localV.x * invL;
+        const wd = clamp((backRatio - 0.34) / 0.58);
+        const sh = clamp((Math.abs(sideRatio) - 0.44) / 0.48) * Math.sign(sideRatio);
+        if (wd > 0.02) p.withdraw = wd;
+        if (Math.abs(sh) > 0.02) p.shuffle = sh;
+      }
+
+      // Low-speed pivot footwork: eliminates ice-skating spins during sharp turns!
+      if (!p.keeper && speed < 2.15 && i >= 6 && i + 6 < count) {
+        const i0 = Math.max(0, i - 6), i1 = Math.min(count - 1, i + 6);
+        if (I[i0 * 5] === cutVal && I[i1 * 5] === cutVal) {
+          const l0 = (i0 * P + k) * S, l1 = (i1 * P + k) * S;
+          if (M[l0] !== 65535 && M[l1] !== 65535) {
+            const yaw0 = M[l0 + 2] / 10000 - Math.PI;
+            const yaw1 = M[l1 + 2] / 10000 - Math.PI;
+            const arc = wrap(yaw1 - yaw0);
+            if (Math.abs(arc) >= 0.52) {
+              const prog = clamp(wrap(yaw - yaw0) / arc);
+              p.pivot = { arc, u: prog };
+            }
+          }
+        }
       }
 
       const list = by[id], endIdx = upper(list, 'time', t + 0.84);
@@ -376,6 +403,13 @@ export function createLiveStream(w) {
         const e = list[q], dt = t - e.time, age = Math.abs(dt);
         if (dt > 1.34) break;
         if (e.cut !== cutVal) continue;
+        if (e.type === 'stagger' && dt >= 0 && dt < 0.54) {
+          const sa = ease(dt / 0.11) * (1 - ease((dt - 0.18) / 0.36));
+          p.stumble = Math.max(p.stumble || 0, sa * 0.72);
+          p.catchStep = Math.max(p.catchStep || 0, ease((dt - 0.06) / 0.14) * (1 - ease((dt - 0.24) / 0.30)) * 0.68);
+          p.impactSide = p.impactSide || ((e.from || id) % 2 ? 1 : -1);
+          continue;
+        }
         if (e.type === 'pass' && e.restart === 'throw') {
           const near = e.z > 34, inward = near ? Math.PI : 0;
           const hold = 1 - ease((dt - 0.055) / 0.51);
@@ -444,13 +478,21 @@ export function createLiveStream(w) {
           // Honor authentic strong foot (p.foot: 1=left, -1=right) whenever ball isn't sharply on opposite side
           p.hit.side = (e.foot && Math.abs(pt.x) < 0.26) ? e.foot : (pt.x > 0.045 ? 1 : -1);
         }
-        if (age < (e.y > 0.92 ? 0.35 : 0.22) && age < best && ['pass', 'clear', 'shot', 'drive', 'trap', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type)) {
+        if (age < (e.y > 0.92 ? 0.35 : 0.24) && age < best && ['pass', 'clear', 'shot', 'drive', 'trap', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type)) {
           const cIdx = (e.frame * P + k) * S;
           const off = turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI);
           if (e.y > 0.92) { p.block = { time: e.time, limb: 'chest', point: { ...off, y: e.y } }; continue; }
-          p.contact = { ...off, y: e.y, weight: 1 - ease(age / (e.type === 'drive' ? 0.117 : 0.16)), side: off.x > 0.045 ? 1 : -1, at: e.time };
+          const spanC = e.type === 'drive' ? 0.14 : (e.type === 'pass' || e.type === 'shot') ? 0.175 : 0.18;
+          const sideC = (e.foot && Math.abs(off.x) < 0.24) ? e.foot : (off.x > 0.045 ? 1 : -1);
+          p.contact = { ...off, y: e.y, weight: 1 - ease(age / spanC), side: sideC, at: e.time };
           delete p.trap;
-          if (e.type === 'trap') p.trap = { time: e.time, kind: e.type, side: p.contact.side };
+          if (e.type === 'trap') {
+            p.trap = { time: e.time, kind: e.type, side: sideC };
+            p.openChest = sideC * 0.26 * (1 - ease(age / 0.24));
+          } else if (e.type === 'drive' && !e.shield) {
+            p.dribble = Math.max(p.dribble || 0, (1 - ease(age / 0.18)) * 0.85);
+            p.dribbleSide = e.foot || sideC;
+          }
           best = age;
         }
       }

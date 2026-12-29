@@ -700,7 +700,7 @@ function keeperTouch(w) {
     });
     if (take) {
       w.off = null;
-      gain(w, g); g.hands = w.t + 1.1 + 1.1 * w.rand(); g.next = g.hands; g.touch = g.next;
+      gain(w, g, { catchHands: true }); g.hands = w.t + 1.1 + 1.1 * w.rand(); g.next = g.hands; g.touch = g.next;
       target(g, g.x, g.z, 0, 'hands'); g.vx = g.vz = 0;
       b.vx = b.vz = 0;
     } else {
