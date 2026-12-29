@@ -1,5 +1,5 @@
 import { bearing, sine, cosine } from './world.mjs';
-import { DT, R, clamp, world, pos, gap, depth, len, note, dir, strike, advance, roll, target, applyPlayerSpec, normalizeOrder, shiftLiveForm } from './world.mjs';
+import { DT, R, clamp, world, pos, gap, depth, len, note, dir, strike, advance, roll, target, applyPlayerSpec, normalizeOrder, shiftLiveForm, syncCaptains, recordAceTrigger } from './world.mjs';
 import { gain, release, offLine, nearest, aimLine } from './onball.mjs';
 import { liveStep, spur } from './contest.mjs';
 import { roles, go, read } from './support.mjs';
@@ -324,7 +324,87 @@ export function flushSubstitutions(w) {
     }
     if (executed.some(e => e.team === side)) roles(w);
   }
+  if (executed.length) syncCaptains(w, true);
   return executed;
+}
+
+export function triggerCaptainTalk(w, side, reason = 'crunch') {
+  const halfKey = w.half === 2 ? 'h2' : 'h1';
+  if (w.captainTalksUsed?.[side]?.[halfKey]) return { ok: false, reason: 'already_used' };
+  const active = w.teams[side].filter(p => !p.out);
+  const cap = active.find(p => p.isCaptain);
+  if (!cap) return { ok: false, reason: 'no_captain' };
+
+  const mentalTerm = ((cap.mental || 5) - 5.5) * 0.055;
+  const obeyTerm = (cap.pref?.xObey || 0) * 0.045;
+  const ageTerm = clamp(((cap.age || 25) - 24) * 0.015, -0.05, 0.10);
+  const capFormTerm = (cap.formTier || 0) < 0 ? -0.18 : (cap.formTier || 0) > 0 ? 0.08 : 0;
+  const bookPen = cap.book > 0 ? -0.08 : 0;
+  const vicePen = w.captainIsVice?.[side] ? -0.11 : 0;
+  const reasonBonus = reason === 'conceded' ? 0.06 : reason === 'crunch' ? 0.04 : 0.02;
+  const effProb = clamp(0.46 + mentalTerm + obeyTerm + ageTerm + capFormTerm + bookPen + vicePen + reasonBonus, 0.14, 0.84);
+
+  w.captainTalksUsed[side][halfKey] = true;
+  const min = mappedMinute(w);
+  const effective = w.rand() < effProb;
+  const lifted = [];
+  const roleTitle = w.captainIsVice?.[side] ? '代理队长' : '队长';
+  let summary;
+
+  if (effective) {
+    const dur = w.t + matchMinsToSim(w, 16);
+    const mates = active
+      .filter(p => p !== cap)
+      .sort((a, b) => (a.formTier || 0) - (b.formTier || 0) || (b.pref?.xObey || 0) - (a.pref?.xObey || 0));
+    for (const q of mates) {
+      if (lifted.length >= 2) break;
+      if ((q.formTier || 0) <= 0 && shiftLiveForm(q, 1, dur) > 0) {
+        lifted.push(`#${q.num} ${q.name}`);
+      }
+    }
+    if (!lifted.length) {
+      w.disciplineUntil[side] = Math.max(w.disciplineUntil[side] || 0, w.t + matchMinsToSim(w, 12));
+    }
+    const callPhrase = reason === 'conceded' ? '拍手大喊稳住军心'
+      : reason === 'rattled' ? '大声招呼队友集中注意力'
+      : '高举双臂鼓舞全队';
+    summary = lifted.length
+      ? `${roleTitle} #${cap.num} ${cap.name}${callPhrase}，${lifted.join('、')} 状态回暖↑`
+      : `${roleTitle} #${cap.num} ${cap.name}${callPhrase}，全队防线纪律短时收紧`;
+  } else {
+    summary = `${roleTitle} #${cap.num} ${cap.name}在场上大声呼喊队友，但场上响应寥寥`;
+  }
+
+  const entry = {
+    team: side, side, minute: min, reason, effective,
+    uid: cap.uid, num: cap.num, name: cap.name,
+    isVice: Boolean(w.captainIsVice?.[side]),
+    lifted, summary,
+  };
+  if (w.captainLogs) w.captainLogs.push(entry);
+  const ev = note(w, 'captainTalk', cap, entry);
+  return { ok: true, effective, lifted, summary, event: ev };
+}
+
+function maybeCaptainTalk(w) {
+  const halfKey = w.half === 2 ? 'h2' : 'h1';
+  const min = mappedMinute(w);
+  for (let side = 0; side < 2; side++) {
+    if (w.captainTalksUsed?.[side]?.[halfKey]) continue;
+    const active = w.teams[side].filter(p => !p.out);
+    const cap = active.find(p => p.isCaptain);
+    if (!cap) continue;
+    const diff = w.score[side] - w.score[1 - side];
+    const sinceConceded = w.t - (w.lastConcededAt?.[side] ?? -999);
+    const coldCount = active.filter(p => (p.formTier || 0) < 0).length;
+
+    let reason = null;
+    if (sinceConceded >= 3.0 && sinceConceded <= 14.0) reason = 'conceded';
+    else if (coldCount >= 2 && diff <= 0 && min >= 16) reason = 'rattled';
+    else if (min >= 70 && Math.abs(diff) === 1 && w.rand() < 0.25) reason = 'crunch';
+
+    if (reason) triggerCaptainTalk(w, side, reason);
+  }
 }
 
 function maybeAiTactics(w) {
@@ -454,6 +534,7 @@ function foul(w, p, v, slide, rear) {
           const j = team.indexOf(q); team[j] = p; team[0] = q; p.i = q.i; q.i = 0;
           note(w, 'emergencyKeeper', q);
         }
+        syncCaptains(w, true);
       }
     } else {
       if (!w.cards[p.s][p.uid]) w.cards[p.s][p.uid] = 'yellow';
@@ -477,6 +558,8 @@ function outside(w, x, z, y) {
   const cross = z + tx * dz, h = y + tx * (b.y - y), width = Math.abs(cross - 34);
   if (width < 3.66 - R && h < 2.44 - R && w.flight?.hit?.restart !== 'throw' && !(w.flight?.hit?.restart && last !== s)) {
     const scorer = w.last?.s === s ? w.last : w.deflected?.s === s ? w.deflected : null;
+    const goalAceId = w.flight?.aceId && scorer && w.flight.from === scorer.id ? w.flight.aceId : null;
+    const goalAceName = goalAceId ? w.flight.aceName : null;
     w.score[s]++;
     if (w.teamStats?.[s]) w.teamStats[s].onTarget++;
     w.maxDeficit[0] = Math.max(w.maxDeficit[0], w.score[1] - w.score[0]);
@@ -493,8 +576,9 @@ function outside(w, x, z, y) {
         if (aRec) aRec.assists++;
       }
     }
-    // Honest risk of '激将压上': conceding while agitated shakes low-mental players
+    // Track concession timestamp for autonomous captain rally & agitate risk
     const concededSide = 1 - s;
+    if (w.lastConcededAt) w.lastConcededAt[concededSide] = w.t;
     if ((w.agitateUntil?.[concededSide] || 0) > w.t) {
       let rattled = 0;
       for (const q of w.teams[concededSide]) {
@@ -516,8 +600,12 @@ function outside(w, x, z, y) {
       assisterUid,
       ownGoal: !scorer,
       score: [...w.score],
+      ...(goalAceId ? { aceId: goalAceId, aceName: goalAceName } : {}),
     });
-    note(w, 'goal', scorer, { team: s, ownGoal: !scorer, score: [...w.score], minute: min });
+    note(w, 'goal', scorer, {
+      team: s, ownGoal: !scorer, score: [...w.score], minute: min,
+      ...(goalAceId ? { aceId: goalAceId, aceName: goalAceName } : {}),
+    });
     stop(w, 'kickoff', 1 - s, 52.5, 34, 3.15); w.celebrate = w.t;
     if (scorer) {
       const to = pos(w, s, 99, scorer.z > 34 ? 58 : 10); target(scorer, to.x, to.z, 5.8, 'celebrate');
@@ -543,7 +631,8 @@ function keepers(w) {
   for (const squad of w.teams) {
     const g = squad.find(p => !p.out && !p.i); if (!g || g === w.own || w.t < g.lock || w.t < g.next) continue;
     const b = w.ball, s = g.s, d = dir(w, s), x = depth(w, s, b.x), dist = gap(g, b);
-    read(w, g, x < 30 ? 0.11 : 0.25);
+    const isMiracle = g.aceSkill === 'miracle_save';
+    read(w, g, x < 30 ? (isMiracle ? 0.08 : 0.11) : (isMiracle ? 0.19 : 0.25));
     if (x < 31) { g.face = bearing(b.x - g.x, b.z - g.z); g.faceUntil = w.t + 0.26; }
     let to = pos(w, s, clamp(x * 0.155, 1.45, 12), 34 + clamp((b.z - 34) * Math.min(0.21, 5 / Math.max(8, x)), -4.2, 4.2));
     let job = 'keeper';
@@ -563,7 +652,7 @@ function keepers(w) {
     } else if (w.own && w.own.s !== s && dist < 13 && Math.abs(b.z - 34) < 12) {
       to = pos(w, s, clamp(x * 0.65, 1, 7), 34 + (b.z - 34) * 0.63); job = 'rush';
     }
-    go(g, to, job === 'save' ? 8 : job === 'keeper' ? 4.6 : 7.35, job);
+    go(g, to, job === 'save' ? (isMiracle ? 8.85 : 8) : job === 'keeper' ? 4.6 : 7.35, job);
   }
 }
 
@@ -574,32 +663,41 @@ function keeperTouch(w) {
     if (g.out || !inbox(w, g.s, b) || g.ready > w.t || w.flight?.from === g.id && w.t < w.flight.ignore) continue;
     const dist = gap(g, b), v = len(b.vx, b.vz);
     const incoming = -b.vx * dir(w, g.s), inLine = incoming > 3 && Math.abs(b.z + b.vz * depth(w, g.s, b.x) / incoming - 34) < 4.25;
-    const shot = w.flight?.type === 'shot' || !!w.flight && inLine, reach = shot ? 1.48 + 0.046 * g.keep : 1.02;
-    if (dist > reach || b.y > 2.36 + 0.042 * g.keep) continue;
+    const isMiracleGk = g.aceSkill === 'miracle_save';
+    const shot = w.flight?.type === 'shot' || !!w.flight && inLine;
+    const reach = shot ? 1.48 + 0.046 * g.keep + (isMiracleGk ? 0.16 : 0) : 1.02;
+    if (dist > reach || b.y > 2.36 + 0.042 * g.keep + (isMiracleGk ? 0.09 : 0)) continue;
     if (dist > 0.79 && v < 6) continue;
     if (shot) {
       const dx = b.x - g.x, dz = b.z - g.z, rvx = b.vx - g.vx, rvz = b.vz - g.vz;
       const speed = Math.max(1, len(rvx, rvz)), along = -(dx * rvx + dz * rvz) / speed;
       if (along > 0.27 + speed * DT * 0.68 && depth(w, g.s, b.x) > speed * DT) continue;
       const lateral = Math.abs(dx * rvz - dz * rvx) / speed;
-      if (lateral > reach - 0.66 * Math.max(0, b.y - 1.57) - 0.12 * Math.max(0, 0.6 - b.y) || b.y > 2.46) continue;
+      if (lateral > reach - 0.66 * Math.max(0, b.y - 1.57) - 0.12 * Math.max(0, 0.6 - b.y) || b.y > 2.46 + (isMiracleGk ? 0.08 : 0)) continue;
     }
     if (shot && dist > 0.59 && g.testShot !== w.flight) {
       g.testShot = w.flight;
       const gkSaveBias = w.options?.gkSaveBias || 0;
       const gkForm = 0.025 * clamp(g.formTier || 0, -2, 2);
-      g.missed = w.rand() > clamp(0.82 + 0.044 * g.keep + gkForm - 0.25 * dist - 0.017 * Math.max(0, v - 16) + gkSaveBias, 0.14, 0.96);
+      const gkAce = isMiracleGk ? 0.13 : 0;
+      const shotAcePen = Number(w.flight?.gkMod || 0);
+      g.missed = w.rand() > clamp(0.82 + 0.044 * g.keep + gkForm + gkAce + shotAcePen - 0.25 * dist - 0.017 * Math.max(0, v - 16) + gkSaveBias, 0.14, 0.96);
     }
     if (shot && g.testShot === w.flight && g.missed && dist > 0.59) {
       if (g.didDive !== w.flight) { g.didDive = w.flight; note(w, 'dive', g, { dist, dx: b.x - g.x, dz: b.z - g.z }); }
       continue;
     }
-    const take = dist < 0.788 && b.y < 1.95 && (!shot || w.rand() < 0.48);
+    const take = dist < 0.788 && b.y < 1.95 && (!shot || w.rand() < (isMiracleGk ? 0.62 : 0.48));
     if (shot && w.teamStats) {
       w.teamStats[g.s].saves++;
       w.teamStats[1 - g.s].onTarget++;
     }
-    note(w, take ? 'catch' : 'save', g, { dist, shot, dx: b.x - g.x, dz: b.z - g.z });
+    const miracleHit = shot && isMiracleGk && (dist > 0.45 || v > 15 || Boolean(w.flight?.aceId));
+    const gkAceInfo = miracleHit ? recordAceTrigger(w, g, 'miracle_save', take ? '神扑没收' : '门线神扑') : null;
+    note(w, take ? 'catch' : 'save', g, {
+      dist, shot, dx: b.x - g.x, dz: b.z - g.z,
+      ...(gkAceInfo ? { aceId: gkAceInfo.aceId, aceName: gkAceInfo.aceName } : {}),
+    });
     if (take) {
       w.off = null;
       gain(w, g); g.hands = w.t + 1.1 + 1.1 * w.rand(); g.next = g.hands; g.touch = g.next;
@@ -626,14 +724,53 @@ function moveTo(p, q) {
   p.vx = p.vz = 0; p.ready = p.hands = p.lock = p.faceUntil = 0; p.job = 'restart'; p.pending = p.idea = null;
 }
 
+function pickDutyTaker(w, s, kind, active, X) {
+  const b = w.ball;
+  const outfield = active.filter(p => p.i);
+  const pool = outfield.length ? outfield : active;
+  const duties = w.duties?.[s] || {};
+  if (kind === 'penalty') {
+    if (duties.penalty) {
+      const exact = pool.find(p => p.uid === duties.penalty);
+      if (exact) return exact;
+    }
+    return pool.slice().sort((p, q) =>
+      (q.shoot * 3 + q.mental * 1.4 + (q.aceSkill === 'set_piece' ? 14 : q.aceSkill === 'poacher' ? 5 : 0))
+      - (p.shoot * 3 + p.mental * 1.4 + (p.aceSkill === 'set_piece' ? 14 : p.aceSkill === 'poacher' ? 5 : 0))
+    )[0];
+  }
+  if (kind === 'corner') {
+    if (duties.corner) {
+      const exact = pool.find(p => p.uid === duties.corner);
+      if (exact) return exact;
+    }
+    return pool.slice().sort((p, q) =>
+      (q.pass * 2.8 + q.control + (q.aceSkill === 'set_piece' ? 15 : q.aceSkill === 'whipped_cross' ? 10 : 0))
+      - (p.pass * 2.8 + p.control + (p.aceSkill === 'set_piece' ? 15 : p.aceSkill === 'whipped_cross' ? 10 : 0))
+    )[0];
+  }
+  if (kind === 'free' && X >= 65) {
+    if (duties.freeKick) {
+      const exact = pool.find(p => p.uid === duties.freeKick);
+      if (exact) return exact;
+    }
+    return pool.slice().sort((p, q) =>
+      (q.pass * 2.1 + q.shoot * 2.1 + (q.aceSkill === 'set_piece' ? 16 : q.aceSkill === 'long_shot' ? 5 : 0))
+      - (p.pass * 2.1 + p.shoot * 2.1 + (p.aceSkill === 'set_piece' ? 16 : p.aceSkill === 'long_shot' ? 5 : 0))
+    )[0];
+  }
+  return pool.slice().sort((p, q) => gap(p, b) - gap(q, b))[0];
+}
+
 export function setup(w, r) {
   // Apply any queued substitutions cleanly at dead-ball restart!
   flushSubstitutions(w);
   const { kind, s, x, z } = r, d = dir(w, s), X = depth(w, s, x);
   const b = w.ball; Object.assign(b, { x, z, y: R, vx: 0, vz: 0, vy: 0 });
   const a = w.teams[s].filter(p => !p.out), def = w.teams[1 - s].filter(p => !p.out);
-  const pick = kind === 'goalKick' ? a[0] : kind === 'kickoff' ? a.find(p => p.i === 9) || a.at(-1) :
-    a.filter(p => p.i).sort((p, q) => kind === 'penalty' ? q.shoot - p.shoot : gap(p, b) - gap(q, b))[0];
+  const pick = kind === 'goalKick' ? a[0]
+    : kind === 'kickoff' ? a.find(p => p.i === 9) || a.at(-1)
+    : pickDutyTaker(w, s, kind, a, X);
   if (kind === 'kickoff') {
     for (const p of w.players) {
       const xx = p.i ? 24 + 21 * p.band : 3, zz = p.i ? 34 + p.lane * (p.wide ? 23 : 15) : 34;
@@ -687,7 +824,9 @@ function restart(w) {
   const a = w.resume, p = a.pick, { kind, s } = a, b = w.ball;
   const teammates = w.teams[s].filter(q => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34));
   let chosen;
-  if (kind === 'penalty' || kind === 'free' && D < 28 && w.rand() < 0.64) {
+  const directFkRange = p.aceSkill === 'set_piece' ? 31 : 28;
+  const directFkProb = p.aceSkill === 'set_piece' ? 0.85 : 0.64;
+  if (kind === 'penalty' || kind === 'free' && D < directFkRange && w.rand() < directFkProb) {
     chosen = { type: 'shot', x: end(w, s), z: 34 + (w.rand() < 0.5 ? -2.6 : 2.6), penalty: kind === 'penalty' };
   } else {
     let best = -1e4, q = null;
@@ -728,10 +867,10 @@ export function match(seed = 1, options = {}) {
   const halfSecs = options.halfSecs || 120; // Default 4m00s fast-paced full match (120s x 2)
   const opts = {
     halfSecs,
-    // Calibrated defaults for 4-min fast match so average goals/match stays realistic (~2.3-2.8)
-    tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 7.55 : 0),
-    shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.38 : 1),
-    gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? -0.35 : 0),
+    // Calibrated defaults for 4-min fast match so average goals/match stays realistic (~2.1-2.6)
+    tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 8.15 : 0),
+    shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.365 : 1),
+    gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? -0.41 : 0),
     pauseAtHalftime: options.pauseAtHalftime ?? true,
     ...options,
   };
@@ -756,6 +895,7 @@ export function tick(w) {
   }
   if (w.phase === 'open') {
     if (w.n % 50 === 0) {
+      maybeCaptainTalk(w);
       maybeAiTactics(w);
       maybeAiSubstitute(w);
     }

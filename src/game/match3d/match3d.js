@@ -299,11 +299,12 @@ function createSceneRig(clip, cfg) {
       if (!p) { if (actor) actor.root.visible = false; continue; }
       bound.center.set(p.x, 1, p.z);
       if (!frustum.intersectsSphere(bound)) { if (actor) actor.root.visible = false; continue; }
-      if (!actor || actor.isKeeper !== p.keeper || actor.uid !== p.uid) {
+      if (!actor || actor.isKeeper !== p.keeper || actor.uid !== p.uid || actor.isCaptain !== Boolean(p.isCaptain)) {
         if (actor) scene.remove(actor.root);
         actor = player(id, scene, p.keeper, kitCtx, p);
         actor.isKeeper = p.keeper;
         actor.uid = p.uid;
+        actor.isCaptain = Boolean(p.isCaptain);
         actors.set(id, actor);
       }
       actor.root.visible = true;
@@ -413,6 +414,7 @@ async function boot() {
     shapes: cfg.shapes,
     orders: cfg.orders,
     lanes: cfg.lanes,
+    duties: cfg.duties,
     authority: cfg.authority,
     aiSides: cfg.aiSides,
     halfSecs,
@@ -483,7 +485,11 @@ async function boot() {
   let lastSubToastIdx = 0;
   let subToastUntil = 0;
   let lastAiShiftIdx = 0;
+  let lastAceToastIdx = 0;
+  let lastCaptainToastIdx = 0;
   let touchToastUntil = 0;
+  let touchToastPrio = 0;
+  let lastFocusBadgeKey = '';
   let shownAutoReplays = new Set();
 
   // Populate 10 formations in coaching drawer
@@ -503,13 +509,16 @@ async function boot() {
     return `<span class="form-pill ${tier > 0 ? 'up' : 'down'}">${txt}</span>`;
   }
 
-  function showTouchToast(tag, text, tone = 'good', durationMs = 3800) {
+  function showTouchToast(tag, text, tone = 'good', durationMs = 3800, prio = 2) {
+    const now = performance.now();
     const el = $('touchToast');
+    if (!el.hidden && now < touchToastUntil && prio < touchToastPrio) return;
     el.dataset.tone = tone;
     put('touchTag', tag);
     put('touchText', text);
     el.hidden = false;
-    touchToastUntil = performance.now() + durationMs;
+    touchToastUntil = now + durationMs;
+    touchToastPrio = prio;
   }
 
   function populateShoutTargets(selectId) {
@@ -519,7 +528,7 @@ async function boot() {
     const active = w.teams[hs].filter(p => !p.out);
     sel.innerHTML = active.map(p => {
       const f = formArrowText(p.formTier);
-      return `<option value="${p.uid}">#${p.num} ${p.name}${f ? ' ' + f : ''}（${Math.round(p.energy * 100)}%）</option>`;
+      return `<option value="${p.uid}">#${p.num} ${p.name}${p.isCaptain ? ' [C]' : ''}${f ? ' ' + f : ''}（${Math.round(p.energy * 100)}%）</option>`;
     }).join('');
     if (prev && active.some(p => p.uid === prev)) sel.value = prev;
   }
@@ -557,7 +566,7 @@ async function boot() {
   function triggerShout(mode, targetUid, fromHalftime = false) {
     const res = applyShout(w, hs, mode, targetUid);
     if (!res.ok) {
-      showTouchToast('喊话', res.summary, 'mixed', 2400);
+      showTouchToast('喊话', res.summary, 'mixed', 2400, 3);
       updateShoutUI();
       return;
     }
@@ -571,7 +580,7 @@ async function boot() {
     } else {
       $('shoutPop').hidden = true;
       const tag = res.tone === 'good' ? '提振' : res.tone === 'bad' ? '抵触' : res.tone === 'mixed' ? '分歧' : '场边';
-      showTouchToast(tag, res.summary, res.tone || 'good', 5800);
+      showTouchToast(tag, res.summary, res.tone || 'good', 5800, 3);
     }
     if (!$('coachPanel').hidden) renderCoachDrawer();
   }
@@ -640,6 +649,34 @@ async function boot() {
     const queuedBenchUids = new Set(qList.map(q => q.benchUid));
     const rolesArr = FORMATIONS[formIdx]?.roles || [];
 
+    // Active Captain & Set-Piece Duties summary strip
+    const findOnPitch = uid => w.teams[hs].find(x => !x.out && x.uid === uid);
+    const activeCap = w.teams[hs].find(x => !x.out && x.isCaptain);
+    const dObj = w.duties?.[hs] || {};
+    const dutyTag = (uid, fallbackLabel) => {
+      const m = findOnPitch(uid);
+      return m ? `#${m.num} ${m.name}` : fallbackLabel;
+    };
+    const strip = $('dutiesStrip');
+    if (strip) {
+      strip.innerHTML = [
+        `<span>队长 <b>${activeCap ? `#${activeCap.num} ${activeCap.name}${w.captainIsVice?.[hs] ? '(代)' : ''}` : '-'}</b></span>`,
+        `<span>点球 <b>${dutyTag(dObj.penalty, '顺位递补')}</b></span>`,
+        `<span>任意球 <b>${dutyTag(dObj.freeKick, '顺位递补')}</b></span>`,
+        `<span>角球 <b>${dutyTag(dObj.corner, '顺位递补')}</b></span>`,
+      ].join('');
+    }
+
+    const metaOf = uid => cfg.metaByUid?.[uid] || {};
+    const acePillHtml = uid => {
+      const am = metaOf(uid).aceMeta;
+      return am ? `<span class="ace-pill" style="--ace-c:${am.color}">◆ ${am.name}</span>` : '';
+    };
+    const traitLineHtml = uid => {
+      const list = metaOf(uid).traits || [];
+      return list.length ? `<div class="trait-line">${list.join(' · ')}</div>` : '';
+    };
+
     // Pitch 11
     $('pitchList').innerHTML = w.teams[hs].map((p, slot) => {
       const pct = Math.round(p.energy * 100);
@@ -647,12 +684,14 @@ async function boot() {
       const isQueued = queuedOutSlots.has(slot);
       const isSel = selectedOutSlot === slot;
       const cardHtml = p.out ? '<i class="card-dot red"></i>' : p.book ? '<i class="card-dot yellow"></i>' : '';
+      const capHtml = p.isCaptain ? '<span class="cap-chip" title="场上队长">C</span>' : '';
       const formHtml = formPillHtml(p.formTier);
       return `<button type="button" class="prow${isSel ? ' selected' : ''}${isQueued ? ' queued' : ''}" data-out-slot="${slot}" ${p.out || isQueued ? 'disabled' : ''}>
         <span class="pnum">${p.num}</span>
         <div class="pinfo">
-          <div class="pname">${p.name} ${formHtml}${cardHtml}${isQueued ? '<span class="tag-pill">待换下</span>' : ''}</div>
+          <div class="pname">${capHtml}${p.name} ${acePillHtml(p.uid)}${formHtml}${cardHtml}${isQueued ? '<span class="tag-pill">待换下</span>' : ''}</div>
           <div class="ppos">${rolesArr[slot] || p.primaryPos}</div>
+          ${traitLineHtml(p.uid)}
           <div class="pbar"><i class="${barCls}" style="width:${pct}%"></i></div>
         </div>
         <span class="ppct">${pct}%</span>
@@ -670,8 +709,9 @@ async function boot() {
       return `<button type="button" class="prow${isQueued ? ' queued' : ''}" data-bench-uid="${b.uid}" ${disabled ? 'disabled' : ''}>
         <span class="pnum">${b.num}</span>
         <div class="pinfo">
-          <div class="pname">${b.name} ${tag}</div>
+          <div class="pname">${b.name} ${acePillHtml(b.uid)}${tag}</div>
           <div class="ppos">${b.primaryPos} · 综评 ${ovr}</div>
+          ${traitLineHtml(b.uid)}
           <div class="pbar"><i style="width:${pct}%"></i></div>
         </div>
         <span class="ppct">${pct}%</span>
@@ -737,7 +777,9 @@ async function boot() {
       $('ftGoals').hidden = false;
       $('ftGoals').innerHTML = w.goalRecords.map(g => {
         const nick = !g.ownGoal ? (cfg.nickByUid?.[g.scorerUid] || cfg.nickByKey?.[`${g.side}:${g.scorerNum}`] || '') : '';
-        return `<div>⚽ <b>${g.minute}′</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? '乌龙球' : `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}`}（${g.score[0]} – ${g.score[1]}）</div>`;
+        const am = !g.ownGoal && g.aceId ? cfg.metaByUid?.[g.scorerUid]?.aceMeta : null;
+        const aceTag = !g.ownGoal && g.aceName ? ` <span class="ace-pill" style="--ace-c:${am?.color || '#f59e0b'}">◆ ${g.aceName}</span>` : '';
+        return `<div>⚽ <b>${g.minute}′</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? '乌龙球' : `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}${aceTag}`}（${g.score[0]} – ${g.score[1]}）</div>`;
       }).join('');
     } else {
       $('ftGoals').hidden = false;
@@ -836,6 +878,16 @@ async function boot() {
         put('number', String(q.num).padStart(2, '0'));
         const fArr = formArrowText(q.formTier);
         put('name', `${q.name || ''}${fArr ? ' ' + fArr : ''}`);
+        const am = cfg.metaByUid?.[q.uid]?.aceMeta;
+        const badgeKey = `${q.uid}:${q.isCaptain ? 1 : 0}:${am?.id || ''}`;
+        if (badgeKey !== lastFocusBadgeKey) {
+          lastFocusBadgeKey = badgeKey;
+          const fb = $('focusBadges');
+          if (fb) {
+            fb.innerHTML = (q.isCaptain ? '<span class="focus-cap" title="场上队长">C</span>' : '')
+              + (am ? `<span class="focus-ace" style="--ace-c:${am.color}">${am.short || am.name}</span>` : '');
+          }
+        }
         $('event').dataset.card = subject || !f.showCard ? '' : (f.card || '');
         put('event', subject ? '进球回放' : f.card && !f.showCard ? '犯规' : (f.label || ''));
         $('energy').style.transform = 'scaleX(' + clamp(q.energy) + ')';
@@ -862,11 +914,40 @@ async function boot() {
     while (lastAiShiftIdx < clip.aiShiftEvents.length && clip.aiShiftEvents[lastAiShiftIdx].time <= t + 0.05) {
       const ae = clip.aiShiftEvents[lastAiShiftIdx++];
       if (ae.team !== hs) {
-        showTouchToast('对手变招', `${ae.minute}′ ${cfg.clubNames[ae.team]}主帅：${ae.label}`, 'ai', 3800);
+        showTouchToast('对手变招', `${ae.minute}′ ${cfg.clubNames[ae.team]}主帅：${ae.label}`, 'ai', 3800, 2);
       }
     }
+
+    // Captain autonomous on-pitch talk & armband handover toast
+    while (lastCaptainToastIdx < clip.captainEvents.length && clip.captainEvents[lastCaptainToastIdx].time <= t + 0.05) {
+      const ce = clip.captainEvents[lastCaptainToastIdx++];
+      if (ce.type === 'captainChange') {
+        if (ce.team === hs) {
+          showTouchToast('袖标移交', `队长离场，#${ce.num} ${ce.name} 接过队长袖标`, 'captain', 3600, 2);
+        }
+      } else if (ce.type === 'captainTalk') {
+        if (ce.team === hs) {
+          showTouchToast('队长喊话', ce.summary, ce.effective ? 'captain' : 'flat', 4600, 3);
+        } else if (ce.effective) {
+          showTouchToast('对手队长', `${cfg.clubNames[ce.team]} ${ce.summary}`, 'ai', 3400, 2);
+        }
+      }
+    }
+
+    // Lightweight Ace Skill text notification (prio 1: never overrides manager/captain shouts!)
+    while (lastAceToastIdx < clip.aceEvents.length && clip.aceEvents[lastAceToastIdx].time <= t + 0.05) {
+      const ae = clip.aceEvents[lastAceToastIdx++];
+      if (ae.quiet) continue;
+      if (ae.team === hs) {
+        showTouchToast('王牌绝活', `#${ae.num} ${ae.name} 触发「${ae.aceName}」${ae.action ? ' · ' + ae.action : ''}`, 'ace', 2400, 1);
+      } else {
+        showTouchToast('对手王牌', `${cfg.clubNames[ae.team]} #${ae.num} ${ae.name} 触发「${ae.aceName}」`, 'ai', 2400, 1);
+      }
+    }
+
     if (!$('touchToast').hidden && performance.now() > touchToastUntil) {
       $('touchToast').hidden = true;
+      touchToastPrio = 0;
     }
 
     $('progress').style.setProperty('--at', clamp(f.seconds / totalSimDur) * 100 + '%');

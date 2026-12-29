@@ -76,6 +76,70 @@ export function shiftLiveForm(p, delta, until = 0) {
   return next - prev;
 }
 
+export const ACE_NAMES = Object.freeze({
+  long_shot: '远射重炮',
+  poacher: '禁区嗅觉',
+  through_pass: '手术刀直塞',
+  whipped_cross: '圆月弯刀',
+  aerial_king: '制空霸主',
+  iron_wall: '铁闸拦截',
+  miracle_save: '门线神扑',
+  set_piece: '定位球大师',
+});
+
+export function recordAceTrigger(w, p, aceId, action = '') {
+  if (!w || !p || !aceId || !ACE_NAMES[aceId]) return null;
+  const aceName = ACE_NAMES[aceId];
+  w.stats['ace_' + aceId] = (w.stats['ace_' + aceId] || 0) + 1;
+  w.stats.aceTotal = (w.stats.aceTotal || 0) + 1;
+  const lastAt = w.lastAceAt?.get(p.uid) ?? -999;
+  const quiet = (w.t - lastAt) < 4.5;
+  if (!quiet && w.lastAceAt) w.lastAceAt.set(p.uid, w.t);
+  const half = Math.max(1, w.halfSecs || 120);
+  const minute = Math.max(1, Math.min(95, Math.ceil((w.t / (half * 2)) * 90)));
+  const entry = {
+    team: p.s, side: p.s, uid: p.uid, num: p.num, name: p.name,
+    aceId, aceName, action, minute, quiet,
+  };
+  if (w.aceLogs) w.aceLogs.push(entry);
+  note(w, 'ace', p, entry);
+  return { aceId, aceName };
+}
+
+export function captainScore(p) {
+  if (!p) return -999;
+  const avg = ((p.run || 5) + (p.pass || 5) + (p.control || 5) + (p.shoot || 5) + (p.press || 5) + (p.strength || 5)) / 6;
+  return (p.mental || 5) * 3.2 + (p.pref?.xObey || 0) * 2.4 + Math.min(10, Math.max(0, (p.age || 25) - 21)) * 0.9 + avg * 1.1;
+}
+
+export function syncCaptains(w, announce = false) {
+  for (let side = 0; side < 2; side++) {
+    const active = (w.teams[side] || []).filter(p => !p.out);
+    if (!active.length) continue;
+    const prevUid = w.activeCaptainUid[side];
+    let cap = prevUid ? active.find(p => p.uid === prevUid) : null;
+    if (!cap && w.duties?.[side]?.captain) {
+      cap = active.find(p => p.uid === w.duties[side].captain) || null;
+    }
+    if (!cap) {
+      cap = active.slice().sort((a, b) => captainScore(b) - captainScore(a) || a.slot - b.slot)[0];
+    }
+    const nextUid = cap?.uid || null;
+    for (const p of w.teams[side]) p.isCaptain = Boolean(nextUid && p.uid === nextUid);
+    w.activeCaptainUid[side] = nextUid;
+    w.captainIsVice[side] = Boolean(w.duties?.[side]?.captain && nextUid && nextUid !== w.duties[side].captain);
+    if (announce && prevUid && nextUid && prevUid !== nextUid && cap) {
+      note(w, 'captainChange', cap, {
+        team: side,
+        uid: cap.uid,
+        num: cap.num,
+        name: cap.name,
+        isVice: w.captainIsVice[side],
+      });
+    }
+  }
+}
+
 function normalizePlayerSpec(r, side, slot, delta = 0) {
   const attrs = (r.attributes || [6, 6, 7, 6, 6, 6, 5, 6, 6, 6, 5, slot === 0 ? 8 : 1])
     .map(n => clamp(Number(n) + (side ? -1 : 1) * delta, 1, 10));
@@ -89,6 +153,10 @@ function normalizePlayerSpec(r, side, slot, delta = 0) {
     name: r.name || ('球员' + (slot + 1)),
     primaryPos: r.primaryPos || (slot === 0 ? '门将' : '中场'),
     foot: r.foot === '左脚' ? 1 : -1,
+    age: Number.isFinite(Number(r.age)) ? Number(r.age) : 25,
+    aceSkill: typeof r.aceSkill === 'string' && r.aceSkill ? r.aceSkill : null,
+    traits: Array.isArray(r.traits) ? r.traits.slice(0, 4) : [],
+    traitSummary: String(r.traitSummary || ''),
     attrs,
     pref,
     energy,
@@ -106,6 +174,11 @@ export function applyPlayerSpec(p, spec, w) {
   p.primaryPos = spec.primaryPos;
   p.pref = spec.pref;
   p.foot = spec.foot;
+  p.age = spec.age ?? 25;
+  p.aceSkill = spec.aceSkill || null;
+  p.traits = Array.isArray(spec.traits) ? spec.traits.slice() : [];
+  p.traitSummary = spec.traitSummary || '';
+  p.isCaptain = false;
   p.run = run; p.carry = carry; p.stamina = stamina; p.pass = pass;
   p.control = control; p.dribble = dribble; p.shoot = shoot; p.press = press;
   p.strength = strength; p.mental = mental; p.head = head; p.keep = keep;
@@ -136,6 +209,20 @@ export function world(seed = 1, options = {}) {
     shapes: [options.shapes?.[0] ?? 0, options.shapes?.[1] ?? 0],
     orders: [normalizeOrder(options.orders?.[0]), normalizeOrder(options.orders?.[1])],
     lanes: [options.lanes?.[0] || 'balanced', options.lanes?.[1] || 'balanced'],
+    duties: [
+      { ...(options.duties?.[0] || {}) },
+      { ...(options.duties?.[1] || {}) },
+    ],
+    activeCaptainUid: [null, null],
+    captainIsVice: [false, false],
+    captainTalksUsed: [
+      { h1: false, h2: false },
+      { h1: false, h2: false },
+    ],
+    captainLogs: [],
+    aceLogs: [],
+    lastAceAt: new Map(),
+    lastConcededAt: [-999, -999],
     authority: [
       clamp(Number(options.authority?.[0] ?? 0.55), 0.1, 1),
       clamp(Number(options.authority?.[1] ?? 0.55), 0.1, 1),
@@ -193,6 +280,7 @@ export function world(seed = 1, options = {}) {
       isKeeper: /门将/.test(b.primaryPos || ''),
     }));
   }
+  syncCaptains(w, false);
   return w;
 }
 

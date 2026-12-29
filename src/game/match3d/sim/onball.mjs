@@ -1,5 +1,5 @@
 import { bearing, sine, cosine } from './world.mjs';
-import { topSpeed, clamp, len, gap, wrap, dir, depth, pos, target, note, strike, obeyFactor } from './world.mjs';
+import { topSpeed, clamp, len, gap, wrap, dir, depth, pos, target, note, strike, obeyFactor, recordAceTrigger } from './world.mjs';
 
 export function aimLine(a, b, q) {
   const dx = b.x - a.x, dz = b.z - a.z;
@@ -174,12 +174,15 @@ function value(w, p) {
     }
 
     const progW = fastMode ? 0.29 : 0.21;
+    let acePassBonus = 0;
+    if (p.aceSkill === 'whipped_cross' && (cross || (left > 14 && length >= 18))) acePassBonus += 1.35;
+    if (p.aceSkill === 'through_pass' && !loft && progress >= 11 && block < 0.35) acePassBonus += 1.15;
     const score = 1.81 + clamp(progress, -15, 25) * progW + 0.38 * Math.min(space, 8)
       - Math.max(0, length - 15) * (fastMode ? 0.16 : 0.23) * longPenaltyMult - (loft ? 3.7 : 9) * block
       - Math.max(0, 3.9 - space) * 1.45
       + 0.69 * Math.max(0, 3.2 - pressure) - 0.42 * p.pref.xBall * indWeight + 0.48 * Math.min(4, carryTime) + 0.58 * Math.max(0, 2.7 - pressure)
       + (cross ? 5.8 : slot && left < u ? 3.2 : 0) + (p.i === 0 ? 7 : 0) + (p.prev === q.id && carryTime < 1.4 ? -2.8 : 0)
-      + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + orderBonus + 0.37 * w.rand();
+      + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + orderBonus + acePassBonus + 0.37 * w.rand();
     offer('pass', x, z, score, { to: q.id, loft, cross, counterPass: inCounter && progress > 10 });
   }
 
@@ -202,8 +205,12 @@ function value(w, p) {
     const fastTempo = w.options?.tempoBoost || 0;
     const formShot = 0.28 * clamp(p.formTier || 0, -2, 2);
     const footShot = (invertedSide && u > 5) ? 0.45 : 0;
+    const inOppBoxVal = (105 - D) <= 19 && u <= 20.16;
+    const aceShotPref = p.aceSkill === 'long_shot' && !inOppBoxVal && range <= 32 ? 0.95
+      : p.aceSkill === 'poacher' && inOppBoxVal ? 1.45
+      : 0;
     const score = 16.36 - (fastMode ? 0.36 : 0.54) * range - (fastMode ? 0.24 : 0.35) * u - (fastMode ? 1.85 : 3.6) * congestion - 4 * Math.max(0, u / Math.max(1, g) - 0.75)
-      + 0.68 * p.pref.xFinish * indWeight + 0.32 * (p.shoot - 5) + orderShot + formShot + footShot + fastTempo;
+      + 0.68 * p.pref.xFinish * indWeight + 0.32 * (p.shoot - 5) + orderShot + formShot + footShot + aceShotPref + fastTempo;
     const cornerAim = w.teams[1 - p.s][0].z > 34 ? -1 : 1;
     offer('shot', goal.x, 34 + cornerAim * (fastMode ? 2.85 : 2.5), score);
   }
@@ -229,19 +236,63 @@ export function release(w, p, a) {
   const dist = gap(b, a), shot = a.type === 'shot', loft = a.loft;
   const fastMode = (w.halfSecs || 105) <= 140;
   const errScale = shot ? (w.options?.shotErrScale ?? 1) : 1;
-  const formErrMult = clamp(1 - 0.085 * clamp(p.formTier || 0, -2, 2), 0.78, 1.24);
+  const formTier = clamp(p.formTier || 0, -2, 2);
+  const formErrMult = clamp(1 - (shot ? 0.085 : 0.13) * formTier, 0.72, 1.30);
   // Subtle strong-foot vs weak-foot accuracy factor on angled shots
   const d = dir(w, p.s);
   const footShotMult = shot && Math.abs(p.z - 34) > 6
     ? (p.foot * Math.sign(p.z - 34) * d > 0 ? 0.93 : 1.06)
     : 1.0;
-  const err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult;
+
+  // V8.4-B: Check 5 on-ball Ace Skills (set_piece, long_shot, poacher, through_pass, whipped_cross)
+  let aceInfo = null;
+  let aceErrMult = 1.0;
+  let aceSpeedMult = 1.0;
+  let aceVyVarMult = 1.0;
+  let gkMod = 0;
+  let slicePass = false;
+  const progressX = d * (a.x - p.x);
+  const inOppBox = (105 - depth(w, p.s, p.x)) <= 19 && Math.abs(p.z - 34) <= 20.16;
+
+  if (p.aceSkill === 'set_piece' && ['penalty', 'free', 'corner'].includes(a.restart)) {
+    const label = a.restart === 'penalty' ? '点球主罚' : a.restart === 'corner' ? '精准角球' : shot ? '直接任意球' : '定位球传球';
+    aceInfo = recordAceTrigger(w, p, 'set_piece', label);
+    aceErrMult = shot ? 0.68 : 0.70;
+    aceSpeedMult = shot ? 1.10 : 1.06;
+    aceVyVarMult = 0.76;
+    if (shot) gkMod = -0.08;
+  } else if (shot && !a.restart && p.aceSkill === 'long_shot' && !inOppBox && dist <= 34) {
+    aceInfo = recordAceTrigger(w, p, 'long_shot', '禁区外重炮');
+    aceErrMult = 0.78;
+    aceSpeedMult = 1.18;
+    aceVyVarMult = 0.76;
+    gkMod = -0.07;
+  } else if (shot && !a.restart && p.aceSkill === 'poacher' && inOppBox) {
+    aceInfo = recordAceTrigger(w, p, 'poacher', '禁区抢点');
+    aceErrMult = 0.72;
+    aceSpeedMult = 1.09;
+    aceVyVarMult = 0.74;
+    gkMod = -0.075;
+  } else if (a.type === 'pass' && !a.restart && !loft && p.aceSkill === 'through_pass' && progressX >= 14) {
+    aceInfo = recordAceTrigger(w, p, 'through_pass', '穿透直塞');
+    aceErrMult = 0.74;
+    aceSpeedMult = 1.15;
+    slicePass = true;
+  } else if (a.type === 'pass' && p.aceSkill === 'whipped_cross' && (a.cross || a.restart === 'corner' || (Math.abs(p.z - 34) > 15 && dist >= 22))) {
+    aceInfo = recordAceTrigger(w, p, 'whipped_cross', a.cross || a.restart === 'corner' ? '精准弧线传中' : '大范围精准转移');
+    aceErrMult = 0.72;
+    aceSpeedMult = 1.08;
+  }
+
+  const err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult * aceErrMult;
   const noise = () => w.rand() + w.rand() + w.rand() - 1.5;
-  const strength = shot
+  const formPassSpeed = !shot ? clamp(1 + 0.03 * formTier, 0.93, 1.07) : 1.0;
+  const baseStrength = shot
     ? (fastMode ? 24.0 : 21.0) + p.shoot * (fastMode ? 0.74 : 0.62) + w.rand() * 2.5
-    : loft ? clamp(dist * 0.55 + 3, 12, 25) : clamp((fastMode ? 12 : 10) + dist * 0.50, 12, 26);
+    : (loft ? clamp(dist * 0.55 + 3, 12, 25) : clamp((fastMode ? 12 : 10) + dist * 0.50, 12, 26)) * formPassSpeed;
+  const strength = clamp(baseStrength * aceSpeedMult, 12, shot ? 36 : 29);
   const vy = shot
-    ? (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale * formErrMult
+    ? (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale * formErrMult * aceVyVarMult
     : loft ? clamp(dist / strength * 4.9 - 1, 3, 9.4) : 0;
   const x = a.x + noise() * err, z = a.z + noise() * err * (shot ? (fastMode ? 2.1 : 2.95) : 1.25);
   strike(b, x, z, strength, vy);
@@ -262,8 +313,19 @@ export function release(w, p, a) {
       else st.lanePasses.center++;
     }
   }
-  const hit = note(w, a.type, p, { restart: a.restart || null, to: a.to || 0, loft: !!loft, cross: !!a.cross });
-  w.flight = { type: a.type, from: p.id, fromUid: p.uid, fromNum: p.num, s: p.s, to: a.to || 0, time: w.t, hit, loft, ignore: w.t + 0.23 };
+  const hit = note(w, a.type, p, {
+    restart: a.restart || null,
+    to: a.to || 0,
+    loft: !!loft,
+    cross: !!a.cross,
+    ...(aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {}),
+  });
+  w.flight = {
+    type: a.type, from: p.id, fromUid: p.uid, fromNum: p.num, s: p.s, to: a.to || 0, time: w.t, hit, loft, ignore: w.t + 0.23,
+    ...(aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {}),
+    ...(gkMod ? { gkMod } : {}),
+    ...(slicePass ? { slicePass: true } : {}),
+  };
   if (w.onRelease) w.onRelease(w, p, a);
   return true;
 }
@@ -311,7 +373,9 @@ export function control(w, p) {
         const orderSpeedup = order === 'attack' ? -0.035 : order === 'counter' && w.t < (w.counterWindowUntil?.[p.s] || 0) ? -0.045 : order === 'possession' ? 0.025 : 0;
         const formSpeedup = -0.014 * clamp(p.formTier || 0, -2, 2);
         const scan = chosen.type === 'pass' && nearest(w, 1 - p.s, p)[1] > 5.5 && aShort(w, p, chosen) ? (fast ? 0.12 : 0.21) : 0;
-        const delay = Math.max(0.05, (fast ? 0.14 : 0.21) + scan + orderSpeedup + formSpeedup + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.032 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw)));
+        const rawDelay = (fast ? 0.14 : 0.21) + scan + orderSpeedup + formSpeedup + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.032 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw));
+        const poacherQuick = chosen.type === 'shot' && p.aceSkill === 'poacher' && (105 - depth(w, p.s, p.x)) <= 19 && Math.abs(p.z - 34) <= 20.16 ? 0.72 : 1.0;
+        const delay = Math.max(0.04, rawDelay * poacherQuick);
         p.pending = { ...chosen, at: p.pending?.type === chosen.type ? w.t + Math.max(0.03, p.pending.at - w.t) : w.t + delay };
       } else p.pending = null;
     }

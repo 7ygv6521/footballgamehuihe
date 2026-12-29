@@ -38,6 +38,7 @@ export function createLiveStream(w) {
   const I = new Uint16Array(cap * 5);
   const SPEC_IDX = new Uint8Array(cap * P); // maps each frame-slot to roster spec index (supports replay across subs!)
   const FORM = new Int8Array(cap * P); // live formTier (-2..+2) per frame
+  const CAP = new Uint8Array(cap * P); // live captaincy (0 | 1) per frame for replay-safe 3D armband
 
   const ids = w.players.map(p => p.id);
   const by = Object.fromEntries(ids.map(id => [id, []]));
@@ -63,6 +64,8 @@ export function createLiveStream(w) {
   const subEvents = [];
   const shoutEvents = [];
   const aiShiftEvents = [];
+  const aceEvents = [];
+  const captainEvents = [];
 
   let count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
 
@@ -95,6 +98,8 @@ export function createLiveStream(w) {
       if (e.type === 'sub') subEvents.push(e);
       if (e.type === 'shout') shoutEvents.push(e);
       if (e.type === 'tactic' && e.kind === 'aiShift') aiShiftEvents.push(e);
+      if (e.type === 'ace') aceEvents.push(e);
+      if (e.type === 'captainTalk' || e.type === 'captainChange') captainEvents.push(e);
 
       if (EVENT_LABELS[e.type] && e.id) {
         const last = live.at(-1);
@@ -146,6 +151,7 @@ export function createLiveStream(w) {
       const p = srcPlayers[k];
       SPEC_IDX[sOff + k] = registerSpec(p);
       FORM[sOff + k] = clamp(Math.round(p.formTier || 0), -2, 2);
+      CAP[sOff + k] = p.isCaptain ? 1 : 0;
       const dismissed = p.id === sent;
       M[j++] = p.out && !dismissed ? 65535 : Math.round((p.x + 2) * 500);
       M[j++] = Math.round((p.z + 2) * 500);
@@ -223,7 +229,8 @@ export function createLiveStream(w) {
     const offside = last?.type === 'offside' && last.cut === cutVal && t - last.time < 1.4 ? last : null;
     const card = last?.cut === cutVal && (last.type === 'red' || last.type === 'yellow') ? last.type : null;
     let focus = card ? last.id : own || last?.id;
-    const label = last?.postLabel || (last?.type === 'setup' ? RESTART_NAMES[last.kind] : EVENT_LABELS[last?.type] || '');
+    const baseLabel = last?.postLabel || (last?.type === 'setup' ? RESTART_NAMES[last.kind] : EVENT_LABELS[last?.type] || '');
+    const label = last?.aceName ? `${last.aceName} · ${baseLabel}` : baseLabel;
 
     for (let k = 0; k < P; k++) {
       const id = ids[k], l = (i * P + k) * S, r = M[(j * P + k) * S] === 65535 ? l : (j * P + k) * S;
@@ -239,6 +246,7 @@ export function createLiveStream(w) {
         energy: (M[l + 5] & 16383) / 10000,
         keeper: !!(M[l + 5] & 32768),
         formTier: FORM[i * P + k] || 0,
+        isCaptain: Boolean(CAP[i * P + k]),
         recovery: 0,
         look: clamp(wrap(Math.atan2(ball[0] - x, ball[2] - z) - yaw), -0.86, 0.86),
         uid: spec.uid, num: spec.num, name: spec.name,
@@ -388,7 +396,7 @@ export function createLiveStream(w) {
     ids,
     get count() { return count; },
     get duration() { return Math.max(0, (count - 1) * DT); },
-    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents,
+    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents, aceEvents, captainEvents,
     stepOne, stepUntil, recordFrame, ballAt, cutBetween, sample,
   };
 }
