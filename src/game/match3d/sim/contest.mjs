@@ -76,18 +76,34 @@ function challenge(w,p){
    const slide=rear||toBall>.82&&exposed&&q.pref.xTough>=0;
    if(toBall>(slide?1.13:.82)||rear&&body>1.3)continue;
    const fastMode = (w.halfSecs || 105) <= 140;
-   q.tryAt=w.t+(fastMode?1.18:.84)+w.rand()*.53;
-   const risk=(rear?.058:slide?.145:exposed?.65:.32)*(fastMode?.78:1);
+   const qOrder = w.orders?.[q.s] || 'balanced';
+   const qDepth = depth(w, q.s, b.x);
+   const calmActive = (w.calmUntil?.[q.s] || 0) > w.t;
+   const agitateActive = (w.agitateUntil?.[q.s] || 0) > w.t;
+   const orderPress = qOrder === 'attack' ? (qDepth > 42 ? 1.18 : 0.84)
+     : qOrder === 'possession' ? (qDepth > 40 ? 1.12 : 1.0)
+     : qOrder === 'defend' ? (qDepth < 46 ? 1.26 : 0.78)
+     : qOrder === 'counter' ? (qDepth < 46 ? 1.22 : 0.85)
+     : 1.0;
+   const pressMult = orderPress * (agitateActive ? 1.12 : calmActive ? 0.94 : 1.0);
+   q.tryAt=w.t+((fastMode?1.18:.84)+w.rand()*.53)/(qOrder==='attack'&&qDepth>42||((qOrder==='defend'||qOrder==='counter')&&qDepth<44)?1.14:1);
+   const risk=(rear?.058:slide?.145:exposed?.65:.32)*(fastMode?.78:1)*pressMult;
    const restraint=(q.book?.61:1)*(depth(w,q.s,p.x)<16.5?.62:1);
    if(w.rand()>risk*restraint*(1+.13*q.pref.xTough))continue;
-   const foul=(rear?ahead<-.78?.34:.235:slide?.16:.055)+q.pref.xTough*.01;
+   const foulBase=(rear?ahead<-.78?.34:.235:slide?.16:.055)+q.pref.xTough*.01+(agitateActive?.018:0);
+   const foul=clamp(foulBase*(calmActive?.80:1),.02,.52);
+   const formDiff=clamp((q.formTier||0)-(p.formTier||0),-4,4);
+   const defOwnBoxBonus = (qOrder === 'defend' && qDepth < 44) ? 0.045 : (qOrder === 'counter' && qDepth < 44) ? 0.04 : (qOrder === 'attack' && qDepth > 52) ? 0.04 : (qOrder === 'attack' && qDepth < 36) ? -0.04 : 0;
    const win=clamp(.35+(slide?.082:0)+.036*(q.press-p.dribble)+.024*(q.strength-p.strength)
-    +.16*(q.energy-p.energy)+(gap(b,p)>.77?.26:0)-(fastMode?.06:0),.10,.79);
+    +.16*(q.energy-p.energy)+.028*formDiff+defOwnBoxBonus+(gap(b,p)>.77?.26:0)-(fastMode?.06:0),.10,.84);
    q.lock=w.t+(slide?.55:.21);q.ready=q.lock+.17;q.tryAt=q.ready+.38;
    const n=w.rand(),type=slide?'slide':'tackle';
    note(w,type,q,{victim:p.id,rear});
    if(n<foul&&w.foul){w.foul(w,q,p,slide,rear);return}
    if(n<foul+win){
+    if(w.teamStats?.[q.s])w.teamStats[q.s].tacklesWon++;
+    if(w.counterWindowUntil)w.counterWindowUntil[q.s]=w.t+4.5;
+    if(w.teamStats?.[q.s]&&depth(w,q.s,q.x)>56)w.teamStats[q.s].highRegains++;
     const clean=toBall<.78&&w.rand()<.58;
     lose(w,p);p.lock=w.t+.21;
     if(clean){
@@ -101,7 +117,8 @@ function challenge(w,p){
 function headBall(w,p,b){
  const goal=pos(w,p.s,105,34);
  if(gap(p,goal)<16){
-   strike(b,goal.x,34+(w.rand()-.5)*11,10+.7*p.head,1.6*(w.rand()-.53));
+   const formAim=clamp(1-.07*(p.formTier||0),.82,1.18);
+   strike(b,goal.x,34+(w.rand()-.5)*11*formAim,10+.7*p.head,1.6*(w.rand()-.53));
    if(w.teamStats?.[p.s])w.teamStats[p.s].shots++;
    const hit=note(w,'header',p);
    w.flight={from:p.id,type:'shot',s:p.s,time:w.t,ignore:w.t+.19,hit};
@@ -125,14 +142,17 @@ export function freeContact(w){
   // reach cannot be collected merely because their circles overlap.
   if(f&&w.t-f.time<.16&&p.s!==f.s&&d>.24&&
     (b.x-p.x)*(b.vx-p.vx)+(b.z-p.z)*(b.vz-p.vz)>0)continue;
-  const groundReach=(fastMode&&f&&p.s!==f.s&&f.type==='shot')?.46:(fastMode&&f&&p.s!==f.s)?.62:.777;
+  const blockReachBonus = (f && p.s !== f.s && f.type === 'shot' && depth(w, p.s, b.x) < 36)
+    ? (w.orders?.[p.s] === 'defend' ? 0.08 : w.orders?.[p.s] === 'counter' ? 0.06 : 0)
+    : 0;
+  const groundReach=((fastMode&&f&&p.s!==f.s&&f.type==='shot')?.46:(fastMode&&f&&p.s!==f.s)?.62:.777) + blockReachBonus;
   if(h>1.84+p.head*.033||d>(h>1.55?.39:h>1?.48:groundReach))continue;
   if(!p.i&&w.keeperTouch&&!(f?.s===p.s&&f.type==='pass')&&depth(w,p.s,p.x)<16.5&&Math.abs(p.z-34)<20.16)continue;
   eligible.push({p,d})
  }
  if(!eligible.length)return;
  if(eligible.length>1){
-  for(const a of eligible)a.power=a.p.strength+a.p.control*.55+w.rand()*9-a.d*3;
+  for(const a of eligible)a.power=a.p.strength+a.p.control*.55+(a.p.formTier||0)*.65+w.rand()*9-a.d*3;
   eligible.sort((a,b)=>b.power-a.power);
   w.stats.ties=(w.stats.ties||0)+1
  }
@@ -143,7 +163,8 @@ export function freeContact(w){
  const opposing=f&&p.s!==f.s;
  if(f&&v>6){
   const shot=f.type==='shot';
-  const trap=clamp(1.065+.051*p.control-.020*v-(opposing?.22:0)-(shot?.39:0)-.23*(b.y>.8),.06,.985);
+  const formTrap=.032*clamp(p.formTier||0,-2,2);
+  const trap=clamp(1.065+.051*p.control+formTrap-.020*v-(opposing?.22:0)-(shot?.39:0)-.23*(b.y>.8),.06,.985);
   if(w.rand()>trap){
    const side=w.rand()-.5;
    const glancing=opposing&&(shot||f.cross||f.hit?.cross)&&d>.38;

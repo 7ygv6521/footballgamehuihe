@@ -54,11 +54,35 @@ export function seedStream(seed) {
 
 const DEFAULT_PREF = { xBall: 0, xRisk: 0, xFinish: 0, xRun: 0, xDefense: 0, xWidth: 0, xObey: 0, xTough: 0 };
 
+export const VALID_ORDERS = ['attack', 'possession', 'wing', 'counter', 'defend', 'balanced'];
+
+export function normalizeOrder(order) {
+  if (order === 'press') return 'attack';
+  return VALID_ORDERS.includes(order) ? order : 'balanced';
+}
+
+export function obeyFactor(w, p) {
+  const base = 1 + 0.16 * clamp(Number(p?.pref?.xObey) || 0, -2, 2);
+  const teamDisc = (w?.disciplineUntil?.[p.s] || 0) > (w?.t || 0) ? 0.26 : 0;
+  const indMod = (p?.obeyModUntil || 0) > (w?.t || 0) ? (p.obeyMod || 0) : 0;
+  return clamp(base + teamDisc + indMod, 0.45, 1.55);
+}
+
+export function shiftLiveForm(p, delta, until = 0) {
+  const prev = clamp(Math.round(Number(p.formTier) || 0), -2, 2);
+  const next = clamp(prev + delta, -2, 2);
+  p.formTier = next;
+  if (until > 0) p.formUntil = Math.max(p.formUntil || 0, until);
+  return next - prev;
+}
+
 function normalizePlayerSpec(r, side, slot, delta = 0) {
   const attrs = (r.attributes || [6, 6, 7, 6, 6, 6, 5, 6, 6, 6, 5, slot === 0 ? 8 : 1])
     .map(n => clamp(Number(n) + (side ? -1 : 1) * delta, 1, 10));
   const pref = { ...DEFAULT_PREF, ...(r.preferences || r.pref || {}) };
   const energy = r.energy != null ? clamp(Number(r.energy), 0.25, 1) : 1;
+  const formTier = clamp(Math.round(Number(r.formTier || 0)), -2, 2);
+  const relation = Number.isFinite(Number(r.relation)) ? clamp(Number(r.relation), 0, 100) : 50;
   return {
     uid: r.uid || r.entityId || (side + '-' + slot),
     num: Number.isInteger(r.num) ? r.num : (slot + 1),
@@ -68,7 +92,8 @@ function normalizePlayerSpec(r, side, slot, delta = 0) {
     attrs,
     pref,
     energy,
-    formTier: Number(r.formTier || 0),
+    formTier,
+    relation,
   };
 }
 
@@ -85,7 +110,12 @@ export function applyPlayerSpec(p, spec, w) {
   p.control = control; p.dribble = dribble; p.shoot = shoot; p.press = press;
   p.strength = strength; p.mental = mental; p.head = head; p.keep = keep;
   p.energy = spec.energy;
+  p.baseFormTier = spec.formTier;
   p.formTier = spec.formTier;
+  p.formUntil = 0;
+  p.relation = spec.relation ?? 50;
+  p.obeyMod = 0;
+  p.obeyModUntil = 0;
   p.book = 0;
   p.out = false;
   p.subVersion = (p.subVersion || 0) + 1;
@@ -94,22 +124,38 @@ export function applyPlayerSpec(p, spec, w) {
 }
 
 export function world(seed = 1, options = {}) {
+  const makeStats = () => ({
+    shots: 0, onTarget: 0, passes: 0, passesOk: 0, carries: 0, saves: 0, fouls: 0, corners: 0, possession: 0,
+    crosses: 0, shortPasses: 0, longPasses: 0, counterPasses: 0, highRegains: 0, tacklesWon: 0,
+    lanePasses: { left: 0, center: 0, right: 0 },
+  });
   const w = {
     t: 0, n: 0, seed, rand: seedStream(seed), orientation: 1, score: [0, 0],
     players: [], teams: [[], []], benches: [[], []], by: {}, names: {}, shirts: {},
     log: [], stats: {}, options,
     shapes: [options.shapes?.[0] ?? 0, options.shapes?.[1] ?? 0],
-    orders: [options.orders?.[0] || 'balanced', options.orders?.[1] || 'balanced'],
+    orders: [normalizeOrder(options.orders?.[0]), normalizeOrder(options.orders?.[1])],
     lanes: [options.lanes?.[0] || 'balanced', options.lanes?.[1] || 'balanced'],
+    authority: [
+      clamp(Number(options.authority?.[0] ?? 0.55), 0.1, 1),
+      clamp(Number(options.authority?.[1] ?? 0.55), 0.1, 1),
+    ],
+    shoutsUsed: [
+      { h1: false, half: false, h2: false },
+      { h1: false, half: false, h2: false },
+    ],
+    shoutCount: [0, 0],
+    shoutLogs: [],
+    disciplineUntil: [0, 0],
+    calmUntil: [0, 0],
+    agitateUntil: [0, 0],
+    counterWindowUntil: [0, 0],
     subsUsed: [0, 0],
     subQueue: [[], []],
     subbedOut: [{}, {}], // uid -> { energy, num, name }
     played: [new Map(), new Map()], // uid -> { num, goals, assists, subbedIn }
     cards: [{}, {}], // uid -> 'yellow' | 'secondYellow' | 'red'
-    teamStats: [
-      { shots: 0, onTarget: 0, passes: 0, passesOk: 0, carries: 0, saves: 0, fouls: 0, corners: 0, possession: 0 },
-      { shots: 0, onTarget: 0, passes: 0, passesOk: 0, carries: 0, saves: 0, fouls: 0, corners: 0, possession: 0 },
-    ],
+    teamStats: [makeStats(), makeStats()],
     maxDeficit: [0, 0],
     goalRecords: [], // { minute, side, scorerUid, scorerNum, assisterUid, ownGoal, score }
     lastPassBy: [null, null], // { uid, num, toId, t }
@@ -185,18 +231,37 @@ export function roll(b, h = DT) {
 }
 
 export function topSpeed(p) {
-  return (6.06 + p.run * 0.29) * (0.72 + 0.28 * Math.min(1, p.energy * 1.65));
+  const formMult = 1 + 0.015 * clamp(Number(p.formTier) || 0, -2, 2);
+  return (6.06 + p.run * 0.29) * (0.72 + 0.28 * Math.min(1, p.energy * 1.65)) * formMult;
 }
+
+const ORDER_ENERGY_MULT = {
+  attack: 1.05,
+  wing: 0.99,
+  balanced: 1.0,
+  possession: 0.94,
+  counter: 0.91,
+  defend: 0.82,
+};
 
 export function advance(w) {
   w.t = (++w.n) * DT;
-  if (w.phase === 'open' && w.own) {
-    w.teamStats[w.own.s].possession++;
+  if (w.phase === 'open') {
+    const possSide = w.own ? w.own.s : (w.flight?.type === 'pass' ? w.flight.s : null);
+    if (possSide != null) w.teamStats[possSide].possession++;
   }
   // Scale energy drain inversely to match length so a 4-min match drains realistic ~32-40% outfield energy!
   const energyScale = w.halfSecs ? clamp((2700 / Math.max(90, w.halfSecs)) * 1.15, 1, 32) : 1;
   for (const p of w.players) {
     if (p.out) continue;
+    if (p.formUntil > 0 && w.t >= p.formUntil) {
+      p.formUntil = 0;
+      p.formTier = p.baseFormTier ?? 0;
+    }
+    if (p.obeyModUntil > 0 && w.t >= p.obeyModUntil) {
+      p.obeyModUntil = 0;
+      p.obeyMod = 0;
+    }
     const dx = p.tx - p.x, dz = p.tz - p.z, r = len(dx, dz), speed = len(p.vx, p.vz);
     const top = topSpeed(p);
     const want = Math.min(p.pace, top, Math.sqrt(Math.max(0, r - 0.04) * 14.2), r * 5);
@@ -212,7 +277,7 @@ export function advance(w) {
     p.stride += DT * speed / (1.38 + 2.55 * clamp(speed / 6.8));
     if (w.phase === 'open') p.distance = (p.distance || 0) + DT * speed;
     if (w.phase === 'open') {
-      const orderMult = w.orders?.[p.s] === 'attack' || w.orders?.[p.s] === 'press' ? 1.12 : w.orders?.[p.s] === 'defend' ? 0.90 : 1.0;
+      const orderMult = ORDER_ENERGY_MULT[w.orders?.[p.s]] ?? 1.0;
       const gkMult = p.i === 0 ? 0.35 : 1.0;
       p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.000034 - 0.0000155 * speed * speed * orderMult * (1.48 - 0.08 * p.stamina)), 0.12, 1);
     }

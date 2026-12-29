@@ -1,5 +1,6 @@
 import { availableEnergyById, banById } from '../competition/calendar.js';
 import { isKeeper, shirtOf } from '../competition/world.js';
+import { bond } from '../competition/talent.js';
 import { eligibleXI, predictOpponentSetup } from '../competition/fixture.js';
 import { label, CLUBS } from '../competition/season.js';
 import { isInjured } from '../competition/injuries.js';
@@ -32,6 +33,8 @@ function toSimPlayer(s, w, club, entry) {
   const attrs = Array.isArray(p?.attributes) && p.attributes.length === 12
     ? p.attributes.slice()
     : [6, 6, 7, 6, 6, 6, 5, 6, 6, 6, 5, entry.keeper ? 8 : 1];
+  const bossId = club === s.club ? (s.world.managerId ?? s.world.clubs[club]?.boss) : s.world.clubs[club]?.boss;
+  const relation = bossId != null ? bond(s, entry.uid, bossId) : 50;
   return {
     uid: entry.uid,
     num: entry.num,
@@ -44,8 +47,21 @@ function toSimPlayer(s, w, club, entry) {
     energy: Math.max(0.25, Math.min(1, preEnergy / 100)),
     preEnergy,
     formTier: Number(p?.formTier || 0),
+    relation,
     isKeeper: entry.keeper,
   };
+}
+
+function computeAuthority(s, club) {
+  if (club === s.club) {
+    const prestige = Number(s.manager?.prestige ?? 30);
+    const trust = Number(s.manager?.trust ?? 65);
+    const raw = 0.18 + Math.min(1.15, Math.max(0, (prestige - 30) / 90)) * 0.52 + ((trust - 40) / 60) * 0.28;
+    return Math.max(0.15, Math.min(0.98, raw));
+  }
+  const boss = s.world.people[s.world.clubs[club]?.boss];
+  const fame = Number(boss?.fame ?? 55);
+  return Math.max(0.20, Math.min(0.92, 0.24 + ((fame - 30) / 80) * 0.62));
 }
 
 function hashSeed(str) {
@@ -68,8 +84,9 @@ export function prepareCareerMatch3D(s, w, fixture) {
   const rosters = [[], []];
   const benches = [[], []];
   const shapes = [0, 0];
-  const orders = ['balanced', 'balanced'];
+  const orders = ['possession', 'possession'];
   const lanes = ['balanced', 'balanced'];
+  const authority = [computeAuthority(s, clubIds[0]), computeAuthority(s, clubIds[1])];
   const preEnergyMap = [{}, {}];
 
   for (let side = 0; side < 2; side++) {
@@ -80,13 +97,13 @@ export function prepareCareerMatch3D(s, w, fixture) {
     let starterUids;
     if (side === humanSide) {
       shapes[side] = Number.isInteger(humanPlan?.formation) ? humanPlan.formation : 0;
-      orders[side] = humanPlan?.order || 'balanced';
+      orders[side] = humanPlan?.order || 'possession';
       lanes[side] = humanPlan?.lane || 'balanced';
       starterUids = eligibleXI(s, w.kind, club, humanPlan?.starters || []);
     } else {
       const opp = predictOpponentSetup(s, w, club);
       shapes[side] = Number.isInteger(opp.formationIndex) ? opp.formationIndex : 0;
-      orders[side] = opp.order || 'balanced';
+      orders[side] = opp.order || 'attack';
       lanes[side] = 'balanced';
       starterUids = opp.starters;
     }
@@ -152,6 +169,7 @@ export function prepareCareerMatch3D(s, w, fixture) {
     shapes,
     orders,
     lanes,
+    authority,
     preEnergyMap,
     halfSecs: 120, // 4m 00s fast-paced full match (2m at 2x, 1m at 4x)
   };
@@ -256,6 +274,16 @@ export function buildCareerResult3D(w, config, random = Math.random) {
   }
   if (myGoals > oppGoals && w.maxDeficit[hs] >= 1) {
     coachNotes.push(`逆风翻盘：一度落后 ${w.maxDeficit[hs]} 球仍稳住阵脚完成逆转。`);
+  }
+  const myShouts = (w.shoutLogs || []).filter(x => x.side === hs);
+  if (myShouts.length) {
+    const goodShouts = myShouts.filter(x => x.tone === 'good');
+    const badShouts = myShouts.filter(x => x.tone === 'bad');
+    if (goodShouts.length && !badShouts.length) {
+      coachNotes.push(`场边鼓舞奏效：${goodShouts[0].summary}`);
+    } else if (badShouts.length) {
+      coachNotes.push(`喊话引发波动：${badShouts[0].summary}`);
+    }
   }
 
   const subScorers = [...new Set(

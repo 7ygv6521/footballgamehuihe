@@ -2,7 +2,7 @@ import * as T from 'three';
 import { stadium, canvas, texture } from './field.js';
 import { createKitContext, player } from './players.js';
 import { createLiveStream } from './live-tape.js';
-import { match, resumeSecondHalf, queueSubstitution, cancelSubstitution, setFormation, setOrder, setLane, fastFinish, mappedMinute } from './sim/rules.mjs';
+import { match, resumeSecondHalf, queueSubstitution, cancelSubstitution, setFormation, setOrder, setLane, fastFinish, mappedMinute, applyShout, canShout, currentShoutWindow, ORDER_LABELS } from './sim/rules.mjs';
 import { prepareCareerMatch3D, buildCareerResult3D } from './career-bridge.js';
 import { read, change } from '../competition/save.js';
 import { currentWeek, recordResult } from '../competition/season.js';
@@ -413,6 +413,7 @@ async function boot() {
     shapes: cfg.shapes,
     orders: cfg.orders,
     lanes: cfg.lanes,
+    authority: cfg.authority,
     aiSides: cfg.aiSides,
     halfSecs,
     pauseAtHalftime: true,
@@ -481,16 +482,105 @@ async function boot() {
   let hideTimer = null;
   let lastSubToastIdx = 0;
   let subToastUntil = 0;
+  let lastAiShiftIdx = 0;
+  let touchToastUntil = 0;
   let shownAutoReplays = new Set();
 
   // Populate 10 formations in coaching drawer
   $('coachFormation').innerHTML = FORMATIONS.map((f, i) => `<option value="${i}">${f.name}</option>`).join('');
 
+  function formArrowText(tier) {
+    if (tier >= 2) return '↑↑';
+    if (tier === 1) return '↑';
+    if (tier <= -2) return '↓↓';
+    if (tier === -1) return '↓';
+    return '';
+  }
+
+  function formPillHtml(tier) {
+    if (!tier) return '';
+    const txt = tier >= 2 ? '↑↑火热' : tier === 1 ? '↑手热' : tier <= -2 ? '↓↓冰冷' : '↓低迷';
+    return `<span class="form-pill ${tier > 0 ? 'up' : 'down'}">${txt}</span>`;
+  }
+
+  function showTouchToast(tag, text, tone = 'good', durationMs = 3800) {
+    const el = $('touchToast');
+    el.dataset.tone = tone;
+    put('touchTag', tag);
+    put('touchText', text);
+    el.hidden = false;
+    touchToastUntil = performance.now() + durationMs;
+  }
+
+  function populateShoutTargets(selectId) {
+    const sel = $(selectId);
+    if (!sel) return;
+    const prev = sel.value;
+    const active = w.teams[hs].filter(p => !p.out);
+    sel.innerHTML = active.map(p => {
+      const f = formArrowText(p.formTier);
+      return `<option value="${p.uid}">#${p.num} ${p.name}${f ? ' ' + f : ''}（${Math.round(p.energy * 100)}%）</option>`;
+    }).join('');
+    if (prev && active.some(p => p.uid === prev)) sel.value = prev;
+  }
+
+  function updateShoutUI() {
+    const win = currentShoutWindow(w);
+    const avail = canShout(w, hs);
+    const liveAvail = avail && win !== 'half' && w.phase !== 'end';
+    const btn = $('shoutBtn');
+    btn.classList.toggle('used', !liveAvail);
+    put('shoutCountBadge', liveAvail ? '1' : '0');
+
+    const winTitle = win === 'h2' ? '下半场喊话' : win === 'half' ? '中场训话' : '上半场喊话';
+    put('shoutWinLabel', winTitle);
+    const pill = $('shoutRemainPill');
+    pill.textContent = liveAvail ? '剩余 1 次' : '本半场已用';
+    pill.classList.toggle('used', !liveAvail);
+    for (const b of $('shoutPop').querySelectorAll('button[data-shout]')) {
+      b.disabled = !liveAvail;
+    }
+    $('shoutTarget').disabled = !liveAvail;
+    if (!$('shoutPop').hidden) populateShoutTargets('shoutTarget');
+
+    // Halftime locker room talk state
+    const htAvail = !w.shoutsUsed[hs].half && w.phase === 'interval';
+    const htStatus = $('htShoutStatus');
+    htStatus.textContent = htAvail ? '剩余 1 次' : '已完成训话';
+    htStatus.classList.toggle('used', !htAvail);
+    for (const b of $('htShoutBox').querySelectorAll('button[data-ht-shout]')) {
+      b.disabled = !htAvail;
+    }
+    $('htShoutTarget').disabled = !htAvail;
+  }
+
+  function triggerShout(mode, targetUid, fromHalftime = false) {
+    const res = applyShout(w, hs, mode, targetUid);
+    if (!res.ok) {
+      showTouchToast('喊话', res.summary, 'mixed', 2400);
+      updateShoutUI();
+      return;
+    }
+    clip.recordFrame();
+    updateShoutUI();
+    if (fromHalftime) {
+      const fb = $('htShoutFeedback');
+      fb.dataset.tone = res.tone || 'good';
+      fb.textContent = res.summary;
+      fb.hidden = false;
+    } else {
+      $('shoutPop').hidden = true;
+      const tag = res.tone === 'good' ? '提振' : res.tone === 'bad' ? '抵触' : res.tone === 'mixed' ? '分歧' : '场边';
+      showTouchToast(tag, res.summary, res.tone || 'good', 5800);
+    }
+    if (!$('coachPanel').hidden) renderCoachDrawer();
+  }
+
   function showControls() {
     viewport.classList.add('show');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
-      if (!paused && $('coachPanel').hidden) viewport.classList.remove('show');
+      if (!paused && $('coachPanel').hidden && $('shoutPop').hidden) viewport.classList.remove('show');
     }, 2600);
   }
 
@@ -526,7 +616,7 @@ async function boot() {
   function renderCoachDrawer() {
     const formIdx = w.shapes[hs];
     $('coachFormation').value = String(formIdx);
-    const curOrder = w.orders[hs] === 'press' ? 'attack' : w.orders[hs] === 'counter' ? 'defend' : w.orders[hs];
+    const curOrder = w.orders[hs] === 'balanced' ? 'possession' : w.orders[hs];
     for (const btn of $('orderSeg').querySelectorAll('button')) {
       btn.classList.toggle('active', btn.dataset.order === curOrder);
     }
@@ -557,10 +647,11 @@ async function boot() {
       const isQueued = queuedOutSlots.has(slot);
       const isSel = selectedOutSlot === slot;
       const cardHtml = p.out ? '<i class="card-dot red"></i>' : p.book ? '<i class="card-dot yellow"></i>' : '';
+      const formHtml = formPillHtml(p.formTier);
       return `<button type="button" class="prow${isSel ? ' selected' : ''}${isQueued ? ' queued' : ''}" data-out-slot="${slot}" ${p.out || isQueued ? 'disabled' : ''}>
         <span class="pnum">${p.num}</span>
         <div class="pinfo">
-          <div class="pname">${p.name} ${cardHtml}${isQueued ? '<span class="tag-pill">待换下</span>' : ''}</div>
+          <div class="pname">${p.name} ${formHtml}${cardHtml}${isQueued ? '<span class="tag-pill">待换下</span>' : ''}</div>
           <div class="ppos">${rolesArr[slot] || p.primaryPos}</div>
           <div class="pbar"><i class="${barCls}" style="width:${pct}%"></i></div>
         </div>
@@ -590,6 +681,7 @@ async function boot() {
 
   function openCoachDrawer() {
     if (w.phase === 'end') return;
+    $('shoutPop').hidden = true;
     setPaused(true);
     selectedOutSlot = null;
     showCoachNotice('');
@@ -605,6 +697,7 @@ async function boot() {
     if (w.phase === 'interval') {
       $('halftimeModal').hidden = false;
       updatePendingBadges();
+      updateShoutUI();
     } else if (w.phase !== 'end') {
       setPaused(false);
     }
@@ -614,13 +707,17 @@ async function boot() {
   function openHalftimeModal() {
     if (halftimeOpened) return;
     halftimeOpened = true;
+    $('shoutPop').hidden = true;
     setPaused(true);
     put('htScoreTitle', `${cfg.clubNames[0]}  ${w.score[0]} – ${w.score[1]}  ${cfg.clubNames[1]}`);
     renderStatsRows($('htStats'), w, cfg.clubNames);
     const tired = w.teams[hs].filter(p => p.i > 0 && !p.out && p.energy * 100 <= 72).sort((a, b) => a.energy - b.energy).slice(0, 3);
     put('htNotice', tired.length
-      ? `体能偏低提醒：${tired.map(p => `#${p.num} ${p.name}(${Math.round(p.energy * 100)}%)`).join('、')}，可在中场换人或调整节奏。`
-      : '全队上半场体能充沛，可直接开启下半场或微调阵型节奏。');
+      ? `体能偏低提醒：${tired.map(p => `#${p.num} ${p.name}(${Math.round(p.energy * 100)}%)`).join('、')}，可在中场换人或调整战术。`
+      : '全队上半场体能充沛，可直接开启下半场或微调阵型打法。');
+    $('htShoutFeedback').hidden = true;
+    populateShoutTargets('htShoutTarget');
+    updateShoutUI();
     $('halftimeModal').hidden = false;
   }
 
@@ -628,6 +725,7 @@ async function boot() {
     if (fulltimeOpened) return;
     fulltimeOpened = true;
     setPaused(true);
+    $('shoutPop').hidden = true;
     $('coachPanel').hidden = true;
     $('halftimeModal').hidden = true;
     $('fulltimeModal').hidden = false;
@@ -736,7 +834,8 @@ async function boot() {
       drawMini(f);
       if (q) {
         put('number', String(q.num).padStart(2, '0'));
-        put('name', q.name || '');
+        const fArr = formArrowText(q.formTier);
+        put('name', `${q.name || ''}${fArr ? ' ' + fArr : ''}`);
         $('event').dataset.card = subject || !f.showCard ? '' : (f.card || '');
         put('event', subject ? '进球回放' : f.card && !f.showCard ? '犯规' : (f.label || ''));
         $('energy').style.transform = 'scaleX(' + clamp(q.energy) + ')';
@@ -753,9 +852,21 @@ async function boot() {
       subToastUntil = performance.now() + 3400;
       $('subToast').hidden = false;
       updatePendingBadges();
+      if (!$('shoutPop').hidden) populateShoutTargets('shoutTarget');
     }
     if (!$('subToast').hidden && performance.now() > subToastUntil) {
       $('subToast').hidden = true;
+    }
+
+    // AI opponent tactical shift broadcast toast
+    while (lastAiShiftIdx < clip.aiShiftEvents.length && clip.aiShiftEvents[lastAiShiftIdx].time <= t + 0.05) {
+      const ae = clip.aiShiftEvents[lastAiShiftIdx++];
+      if (ae.team !== hs) {
+        showTouchToast('对手变招', `${ae.minute}′ ${cfg.clubNames[ae.team]}主帅：${ae.label}`, 'ai', 3800);
+      }
+    }
+    if (!$('touchToast').hidden && performance.now() > touchToastUntil) {
+      $('touchToast').hidden = true;
     }
 
     $('progress').style.setProperty('--at', clamp(f.seconds / totalSimDur) * 100 + '%');
@@ -849,6 +960,53 @@ async function boot() {
     renderFrame();
     showControls();
   };
+
+  // Non-pausing touchline shout popover
+  $('shoutBtn').onclick = e => {
+    e?.stopPropagation?.();
+    if (w.phase === 'end' || w.phase === 'interval') return;
+    const pop = $('shoutPop');
+    const willOpen = pop.hidden;
+    pop.hidden = !willOpen;
+    if (willOpen) {
+      populateShoutTargets('shoutTarget');
+      updateShoutUI();
+    }
+    showControls();
+  };
+  const closeShoutPop = e => {
+    e?.stopPropagation?.();
+    $('shoutPop').hidden = true;
+    showControls();
+  };
+  $('shoutPopClose').addEventListener('click', closeShoutPop);
+  $('shoutPop').addEventListener('click', e => {
+    if (e.target.closest('#shoutPopClose')) closeShoutPop(e);
+  });
+  $('picture').addEventListener('pointerdown', () => {
+    if (!$('shoutPop').hidden) $('shoutPop').hidden = true;
+  });
+  $('liveShoutModes').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-shout]');
+    if (!btn || btn.disabled) return;
+    triggerShout(btn.dataset.shout, null, false);
+  });
+  $('shoutPlayerBtn').onclick = () => {
+    if ($('shoutPlayerBtn').disabled) return;
+    triggerShout('player', $('shoutTarget').value || null, false);
+  };
+
+  // Halftime locker-room talk
+  $('htShoutModes').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-ht-shout]');
+    if (!btn || btn.disabled) return;
+    triggerShout(btn.dataset.htShout, null, true);
+  });
+  $('htShoutPlayerBtn').onclick = () => {
+    if ($('htShoutPlayerBtn').disabled) return;
+    triggerShout('player', $('htShoutTarget').value || null, true);
+  };
+
   $('coachBtn').onclick = () => {
     if (!$('coachPanel').hidden) closeCoachDrawer();
     else openCoachDrawer();
@@ -865,7 +1023,7 @@ async function boot() {
     const btn = e.target.closest('button[data-order]');
     if (!btn) return;
     setOrder(w, hs, btn.dataset.order);
-    showCoachNotice(`攻防节奏已调整为「${btn.textContent}」，立即生效。`);
+    showCoachNotice(`战术打法已切换为「${ORDER_LABELS[btn.dataset.order] || btn.textContent}」，球员将立即按新思路跑位出球。`);
     renderCoachDrawer();
   });
   $('laneSeg').addEventListener('click', e => {
@@ -918,6 +1076,7 @@ async function boot() {
     clip.stepUntil(clip.duration + 0.42, 30);
     t = Math.max(0, clip.duration - 0.4);
     updatePendingBadges();
+    updateShoutUI();
     setPaused(false);
     renderFrame();
     showControls();
@@ -954,9 +1113,14 @@ async function boot() {
   viewport.addEventListener('pointerdown', showControls, true);
   document.addEventListener('visibilitychange', () => { lastFrameNow = performance.now(); });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!$('shoutPop').hidden) { $('shoutPop').hidden = true; showControls(); return; }
+      if (!$('coachPanel').hidden) { closeCoachDrawer(); return; }
+    }
     if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button,a')) return;
     if (e.key === ' ') { e.preventDefault(); $('play').click(); }
     else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('again').click(); }
+    else if (e.key === 's' || e.key === 'S') { e.preventDefault(); $('shoutBtn').click(); }
     else if (e.key === 't' || e.key === 'T') { e.preventDefault(); $('coachBtn').click(); }
     else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); fullBtn.click(); }
   });
@@ -976,6 +1140,7 @@ async function boot() {
   };
 
   updatePendingBadges();
+  updateShoutUI();
   renderFrame();
   $('loading').hidden = true;
   showControls();

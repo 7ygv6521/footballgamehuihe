@@ -1,4 +1,4 @@
-import { topSpeed, gap, dir, depth, clamp, pos } from './world.mjs';
+import { topSpeed, gap, dir, depth, clamp, pos, obeyFactor } from './world.mjs';
 import { go, read } from './support.mjs';
 
 export function arrival(p, q) {
@@ -13,15 +13,29 @@ export function defend(w, s) {
   const players = w.teams[s].filter(p => p.i && !p.out && p.lock <= w.t);
   if (!players.length) return;
   const order = w.orders?.[s] || 'balanced';
-  const highPress = order === 'attack' || order === 'press';
-  const lowBlock = order === 'defend' || order === 'counter';
+  const highPress = order === 'attack';
+  const possPress = order === 'possession';
+  const counterBlock = order === 'counter';
+  const lowBlock = order === 'defend';
+  const deepBlock = lowBlock || counterBlock;
 
   const threat = w.own || b;
   const seen = { x: clamp(b.x + threat.vx * 0.27, 0.5, 104.5), z: clamp(b.z + threat.vz * 0.27, 0.6, 67.4) };
-  const cost = p => arrival(p, seen) - 0.07 * p.pref.xDefense - (p.job === 'press' ? 0.36 : 0)
+  const cost = p => arrival(p, seen) - 0.09 * p.pref.xDefense - (p.job === 'press' ? 0.36 : 0)
     + (X < 32 && p.x * d > b.x * d + 1 ? 0.26 : 0) + (p.back && X > 49 ? 0.64 : 0);
   let lead = players[0], min = cost(lead);
   for (const p of players) { const c = cost(p); if (c < min) { lead = p; min = c; } }
+
+  // High press sends a 2nd nearby presser when squeezing in midfield / opponent half
+  let secondPress = null;
+  if (highPress && X > 40) {
+    let best2 = 1e4;
+    for (const p of players) {
+      if (p === lead || (p.back && !p.wide)) continue;
+      const c = cost(p);
+      if (c < best2 && gap(p, seen) < 19) { best2 = c; secondPress = p; }
+    }
+  }
 
   const posts = w.teams[1 - s].filter(p => p.i && !p.out && p !== w.own).map(p => {
     const x = depth(w, s, p.x), u = Math.abs(p.z - 34), attack = Math.max(0, -p.vx * d);
@@ -33,7 +47,7 @@ export function defend(w, s) {
     const q = o.p;
     let chosen, best = 1e4;
     for (const p of players) {
-      if (p === lead || mark.has(p) || p.front && o.x > 21) continue;
+      if (p === lead || p === secondPress || mark.has(p) || (p.front && o.x > (lowBlock ? 32 : 21))) continue;
       const c = gap(p, q) - Number(p.watch === q.id) * 2.7 + (p.back ? 0 : 1.3) + 0.076 * Math.abs(q.z - (34 + p.lane * 20));
       if (c < best) { best = c; chosen = p; }
     }
@@ -42,42 +56,82 @@ export function defend(w, s) {
 
   const screen = { x: seen.x + (goal.x - seen.x) * 0.22, z: seen.z + (34 - seen.z) * 0.28 };
   let cover = null, low = 1e3;
-  for (const p of players) if (p !== lead && !mark.has(p) && X < 60) {
+  for (const p of players) if (p !== lead && p !== secondPress && !mark.has(p) && X < (lowBlock ? 68 : 60)) {
     const c = gap(p, screen) - (p.job === 'screen' ? 3 : 0) + (p.front ? 4 : 0);
     if (c < low) { low = c; cover = p; }
   }
+  // Low block & counter assign a second central shot-blocker directly in the shooting lane
+  const screen2Point = { x: seen.x + (goal.x - seen.x) * 0.30, z: seen.z + (34 - seen.z) * 0.34 };
+  let cover2 = null;
+  if ((lowBlock || counterBlock) && X < 52) {
+    let bestC2 = 1e3;
+    for (const p of players) {
+      if (p === lead || p === cover || mark.has(p) || p.back) continue;
+      const c = gap(p, screen2Point);
+      if (c < bestC2) { bestC2 = c; cover2 = p; }
+    }
+  }
+
+  // In counter block, keep only 1 fastest front player resting high when ball isn't in own box (X > 22)
+  const counterOutlet = counterBlock
+    ? players.filter(p => p.front).sort((a, b) => b.run - a.run)[0] || null
+    : null;
 
   const pivot = depth(w, s, w.center?.x ?? b.x);
-  const lineBias = highPress ? 5.2 : lowBlock ? -5.5 : 0;
-  const line = clamp(Math.min(pivot, X + 4) - 16 + lineBias, 6, 56);
+  const baseLineBias = highPress ? 10.2 : possPress ? 4.0 : order === 'wing' ? 2.4 : counterBlock ? -3.0 : lowBlock ? -3.4 : 0;
 
   const fastMode = (w.halfSecs || 105) <= 140;
   for (const p of players) {
     if (p.next > w.t) continue;
-    const q = mark.get(p), r = gap(p, b), close = p === lead || q && gap(p, q) < 7;
+    const obey = obeyFactor(w, p);
+    const lineBias = baseLineBias * (0.55 + 0.45 * obey);
+    const minLine = lowBlock ? 8.5 : counterBlock ? 8.5 : 5.5;
+    const line = clamp(Math.min(pivot, X + 4) - 16 + lineBias, minLine, highPress ? 63 : 56);
+    const q = mark.get(p), r = gap(p, b), close = p === lead || p === secondPress || (q && gap(p, q) < 7);
     read(w, p, close ? 0.135 : r < 19 ? 0.245 : 0.49);
     p.watch = q?.id || 0;
+    const formPace = 0.14 * clamp(p.formTier || 0, -2, 2);
+
     if (p === lead) {
       const step = clamp(gap(seen, goal), 0.1, 100);
       let buffer = X > 44 && r > 1.5 ? Math.min(4.3, 1.65 + 0.105 * r) : r < 3 ? 0.4 : Math.min(2.5, r * 0.112);
       if (fastMode && X < 38) buffer += 0.22;
-      if (highPress) buffer *= 0.82;
-      else if (lowBlock && X > 54) buffer *= 1.25;
-      const v = X > 67 && r > 3 ? (highPress ? 5.4 : 3.7) : r < 1.5 ? 5.7 : X > 42 ? (highPress ? 7.2 : 6.25) : 8.8;
+      if (highPress && X >= 42) buffer *= 0.74;
+      else if (highPress && X < 42) buffer *= 1.18; // High press leaves real space when broken into own half
+      else if (possPress && X > 40) buffer *= 0.82;
+      else if (order === 'wing' && X > 34) buffer *= 0.88;
+      else if (lowBlock && X < 50) buffer *= 0.68; // Disciplined low block once opponent crosses midfield
+      else if (counterBlock && X < 48) buffer *= 0.72;
+      else if (deepBlock && X > 66) buffer *= 1.32;
+      const v = (X > 67 && r > 3 ? (highPress ? 6.1 : possPress ? 5.1 : 3.5) : r < 1.5 ? 5.8 : X > 48 ? (highPress ? 7.35 : 6.25) : (lowBlock || counterBlock ? 8.95 : 8.5)) + formPace;
       go(p, { x: seen.x + (goal.x - seen.x) * buffer / step, z: seen.z + (34 - seen.z) * buffer / step }, v, 'press');
+    } else if (p === secondPress) {
+      const step = clamp(gap(seen, goal), 0.1, 100);
+      const cutZ = clamp(seen.z + (34 - seen.z) * 0.24 + (p.z < seen.z ? -1.4 : 1.4), 3, 65);
+      const cutX = seen.x + (goal.x - seen.x) * Math.min(2.6, step * 0.25) / step;
+      go(p, { x: cutX, z: cutZ }, 7.35 + formPace, 'press');
     } else if (q) {
-      const g = Math.max(0.2, gap(q, goal)), offset = (g < 19 ? 1.5 : g < 32 ? 2.15 : 3.4) + (fastMode ? 0.42 : 0);
+      const g = Math.max(0.2, gap(q, goal));
+      const tight = lowBlock ? -0.45 : counterBlock ? -0.38 : highPress ? 0.34 : 0;
+      const offset = Math.max(0.80, (g < 19 ? 1.5 : g < 32 ? 2.15 : 3.4) + (fastMode ? 0.42 : 0) + tight);
       const x = q.x + (goal.x - q.x) / g * offset + q.vx * 0.19;
       const zz = q.z + (34 - q.z) / g * offset + q.vz * 0.22;
-      go(p, { x, z: zz }, g < 26 ? 8.55 : Math.min(7.4, 1.6 + gap(p, q) * 0.38), 'mark');
-    } else if (p === cover) go(p, screen, 8.1, 'screen');
-    else {
-      const rest = p.front && X > (order === 'counter' ? 14 : 19);
+      go(p, { x, z: zz }, (g < 26 ? 8.55 : Math.min(7.2, 1.6 + gap(p, q) * 0.38)) + formPace, 'mark');
+    } else if (p === cover) {
+      go(p, screen, 8.15 + formPace, 'screen');
+    } else if (p === cover2) {
+      go(p, screen2Point, 8.05 + formPace, 'screen');
+    } else {
+      const rest = counterBlock
+        ? (p === counterOutlet && X > 24) || (p.front && X > 50)
+        : lowBlock ? (p.front && X > 72)
+        : (p.front && X > 19);
       const tx = rest
-        ? clamp(pivot + 8 + p.pref.xRun * 1.5 + (order === 'counter' ? 6 : 0), 40, 82)
-        : p.back ? line + (p.wide ? 1.9 : 0) : clamp(pivot - 3 + 5 * p.band + lineBias * 0.7, 10, 68);
-      const tz = 34 + (p.lane || 0) * (p.back ? 16 : 18) + (z - 34) * (p.back ? 0.32 : 0.39);
-      go(p, pos(w, s, tx, clamp(tz, 5, 63)), depth(w, s, p.x) > tx + 3 ? 8.5 : 5.6, rest ? 'outlet' : 'cover');
+        ? clamp(pivot + (counterBlock ? 15 : 8) + p.pref.xRun * 1.6, 42, counterBlock ? 86 : 82)
+        : p.back ? line + (p.wide ? 1.9 : 0) : clamp(pivot - 3 + 5 * p.band + lineBias * 0.72, lowBlock ? 13 : 8.5, highPress ? 74 : 68);
+      const compactW = lowBlock ? 0.74 : counterBlock ? 0.78 : order === 'wing' ? 0.98 : 1.0;
+      const tz = 34 + (p.lane || 0) * (p.back ? 16 : 18) * compactW + (z - 34) * (p.back ? 0.32 : 0.39);
+      go(p, pos(w, s, tx, clamp(tz, 5, 63)), (depth(w, s, p.x) > tx + 3 ? 8.2 : 5.4) + formPace, rest ? 'outlet' : 'cover');
     }
   }
 }

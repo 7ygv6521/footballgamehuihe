@@ -1,5 +1,5 @@
 import { bearing, sine, cosine } from './world.mjs';
-import { topSpeed, clamp, len, gap, wrap, dir, depth, pos, target, note, strike } from './world.mjs';
+import { topSpeed, clamp, len, gap, wrap, dir, depth, pos, target, note, strike, obeyFactor } from './world.mjs';
 
 export function aimLine(a, b, q) {
   const dx = b.x - a.x, dz = b.z - a.z;
@@ -28,12 +28,15 @@ export function nearest(w, s, b, fieldOnly = false) {
 
 export function gain(w, p) {
   if (gap(p, w.ball) > 0.8) throw Error('control beyond reach');
-  // Track completed pass and assist candidate
+  // Track completed pass, assist candidate, and turnover counterattack window
+  const turnover = (w.flight && w.flight.s !== p.s) || (w.last && w.last.s !== p.s);
   if (w.flight?.type === 'pass' && w.flight.s === p.s && w.flight.from !== p.id) {
     if (w.teamStats?.[p.s]) w.teamStats[p.s].passesOk++;
     w.lastPassBy[p.s] = { uid: w.flight.fromUid, num: w.flight.fromNum, toUid: p.uid, toId: p.id, t: w.t };
-  } else if (w.flight && w.flight.s !== p.s) {
+  } else if (turnover) {
     w.lastPassBy[1 - p.s] = null;
+    if (w.counterWindowUntil) w.counterWindowUntil[p.s] = w.t + 4.5;
+    if (w.teamStats?.[p.s] && depth(w, p.s, p.x) > 56) w.teamStats[p.s].highRegains++;
   }
   w.deflected = null; w.own = p; w.last = p; w.flight = null; p.since = w.t; p.next = w.t + 0.045 + w.rand() * 0.045;
   p.lastContact = w.t; p.touch = w.t + 0.08; p.pending = null; p.idea = null; w.claimUntil = w.t + 0.12;
@@ -50,6 +53,10 @@ function value(w, p) {
   const order = w.orders?.[p.s] || 'balanced';
   const focusLane = w.lanes?.[p.s] || 'balanced';
   const targetWingSign = focusLane === 'left' ? -d : focusLane === 'right' ? d : 0;
+  const obey = obeyFactor(w, p);
+  const indWeight = clamp(1.32 - 0.32 * obey, 0.72, 1.38); // Maverick players lean harder on personal preferences
+  const inCounter = order === 'counter' && w.t < (w.counterWindowUntil?.[p.s] || 0);
+  const invertedSide = p.foot * Math.sign(p.z - 34 || 1) * d > 0;
 
   let plan = { score: -100 };
   function offer(type, x, z, score, extra = {}) {
@@ -67,27 +74,45 @@ function value(w, p) {
       const [t, h] = aimLine(p, { x, z }, { x: q.x + q.vx * 0.27, z: q.z + q.vz * 0.27 });
       room = Math.min(room, h + (1 - t) * 0.45);
     }
+    const zNew = Math.abs(z - 34);
+    let carryOrderBias = 0;
+    if (order === 'wing' && d * (x - p.x) > 1.8 && zNew > 13 && D < 84) carryOrderBias += 1.25 * obey;
+    if (order === 'possession' && pressure > 2.4) carryOrderBias += 0.85 * obey;
+    if (inCounter && d * (x - p.x) > 2.5) carryOrderBias += 1.35 * obey;
+    if (order === 'defend' && D < 36) carryOrderBias -= 1.2 * obey;
+    if (targetWingSign !== 0 && Math.sign(z - 34) === targetWingSign && zNew > 10) carryOrderBias += 1.25 * obey;
+    else if (focusLane === 'center' && zNew < 14) carryOrderBias += 0.95 * obey;
+    // Strong-foot cut-in vs touchline drive near final third
+    if (D > 68 && u > 12) {
+      if (invertedSide && zNew < u) carryOrderBias += 0.95;
+      else if (!invertedSide && zNew >= u) carryOrderBias += 0.55;
+    }
+
     const merit = 1.8 + Math.min(4.8, room) * 1.08 + cosine(turn) * 3.6 - 3.4 * Math.max(0, 2.1 - room)
-      + 1.05 + 0.45 * p.pref.xBall - (fastMode ? 0.92 : 0.57) * carryTime - 1.35 * Math.max(0, 3 - pressure) + (deep && !inBox ? -3 : 0)
-      + 0.16 * (p.dribble - 5) + (p.i === 0 ? -14 : 0);
-    offer('carry', x, z, merit, { pace: clamp((D < 63 ? 2.65 : 3.8) + 0.43 * room + 0.1 * p.carry, 3, 7.7) });
+      + 1.05 + 0.55 * p.pref.xBall * indWeight - (fastMode ? 0.92 : 0.57) * carryTime - 1.35 * Math.max(0, 3 - pressure) + (deep && !inBox ? -3 : 0)
+      + 0.16 * (p.dribble - 5) + carryOrderBias + (p.i === 0 ? -14 : 0);
+    const paceAdd = (inCounter ? 0.9 : order === 'attack' ? 0.35 : order === 'possession' ? -0.35 : 0);
+    offer('carry', x, z, merit, { pace: clamp((D < 63 ? 2.65 : 3.8) + 0.43 * room + 0.1 * p.carry + paceAdd, 3, 8.2) });
   }
   if (p.i && pressure < 2.3 && carryTime < 0.85) {
     const f = nearest(w, 1 - p.s, p)[0], a = bearing(p.z - f.z, p.x - f.x);
-    offer('shield', clamp(p.x + cosine(a) * 1.8, 0.3, 104.7), clamp(p.z + sine(a) * 1.8, 0.3, 67.7), 5.5 - carryTime * 3, { pace: 2.4 });
+    const shieldBonus = order === 'possession' ? 0.95 * obey : 0;
+    offer('shield', clamp(p.x + cosine(a) * 1.8, 0.3, 104.7), clamp(p.z + sine(a) * 1.8, 0.3, 67.7), 5.5 + shieldBonus - carryTime * 3, { pace: 2.4 });
   }
   if (deep && !inBox && pressure > 3) offer('hold', p.x - d * 1.8, p.z + (34 - p.z) * 0.08, 9 - carryTime * 0.5, { pace: 1.25 });
 
   for (const q of w.teams[p.s]) {
-    if (p === q || q.out || (!q.i && D > 35)) continue;
+    if (p === q || q.out || (!q.i && D > (order === 'possession' ? 44 : 35))) continue;
     const length = gap(p, q);
-    if (length < 3.2 || length > 48) continue;
+    if (length < 3.2 || length > (inCounter ? 56 : 48)) continue;
     const foot = depth(w, p.s, q.x);
     if (foot > line + 0.08) continue;
     const eta = clamp(length / (10 + length * 0.39), 0.25, 2);
     const x = clamp(q.x + q.vx * eta * 0.78, 0.9, 104.1), z = clamp(q.z + q.vz * eta * 0.78, 1.1, 66.9);
-    const progress = d * (x - p.x), left = Math.abs(34 - z), slot = depth(w, p.s, x) > 86 && left < 15;
-    const cross = u > 15 && D > 78 && slot;
+    const progress = d * (x - p.x), left = Math.abs(34 - z), slot = depth(w, p.s, x) > 85 && left < 16;
+    const crossThreshU = order === 'wing' ? 11.5 : 15;
+    const crossThreshD = order === 'wing' ? 68 : 78;
+    const cross = u > crossThreshU && D > crossThreshD && slot;
     let block = 0, space = 12;
     const ballPath = { x, z };
     for (const f of opposing) {
@@ -100,34 +125,91 @@ function value(w, p) {
       if (t > 0.03 && t < 0.96) block = Math.max(block, clamp(1 - h / (1.04 + eta * t * 1.6)));
       space = Math.min(space, gap(f, ballPath));
     }
-    const loft = (cross && length > 13) || (length > 23 && block > 0.18);
+    const loft = (cross && length > 12) || (length > 23 && block > 0.18) || (inCounter && length > 24 && progress > 15);
+
+    // Focus Lane directional thinking (modulated by player obedience!)
     let laneBonus = 0;
-    if (focusLane === 'center') laneBonus = left < 14 ? 0.95 : -0.45;
-    else if (targetWingSign !== 0) laneBonus = Math.sign(z - 34) === targetWingSign && left > 12 ? 1.15 : -0.35;
-    const orderProg = (order === 'attack' || order === 'counter') ? 0.04 * clamp(progress, -10, 22) : order === 'defend' ? -0.025 * Math.max(0, progress) : 0;
-    const progW = fastMode ? 0.30 : 0.21;
+    if (focusLane === 'center') {
+      laneBonus = (left < 14 ? 2.25 : -0.75) * obey;
+    } else if (targetWingSign !== 0) {
+      laneBonus = (Math.sign(z - 34) === targetWingSign && left > 11 ? 2.45 : -0.75) * obey;
+    }
+
+    // 5 Real Tactical Orders pass-decision profiles
+    let orderBonus = 0;
+    let longPenaltyMult = 1.0;
+    if (order === 'attack') {
+      orderBonus += 0.10 * clamp(progress, -10, 24) * obey;
+      if (progress < -4 && D > 45) orderBonus -= 1.1 * obey;
+    } else if (order === 'possession') {
+      if (length <= 18 && block < 0.25) orderBonus += 2.35 * obey;
+      if (length > 25) orderBonus -= 2.45 * obey;
+      if (progress < 0 && D < 66 && pressure < 3.5 && block < 0.15) orderBonus += 0.9 * obey; // Calm recycling in own/mid third
+      if (D > 62 && slot && !cross) orderBonus += 2.8 * obey; // Ground central/half-space penetration!
+      if (cross) orderBonus -= 1.6 * obey; // Possession works through the box instead of pumping crosses
+      if (D > 60 && progress > 4 && block < 0.22) orderBonus += 0.095 * progress * obey;
+      if (p.i === 0 && length <= 24) orderBonus += 3.2; // GK builds short from back
+      longPenaltyMult = 1.32;
+    } else if (order === 'wing') {
+      if (D < 78 && left > 14.5) orderBonus += 2.55 * obey;
+      if (D < 78 && Math.abs(z - p.z) > 20 && left > 15) orderBonus += 2.25 * obey; // Switch of play to flank
+      if (u > 11 && progress > 4 && block < 0.25) orderBonus += 0.10 * progress * obey;
+      if (cross) orderBonus += 5.4 * obey;
+      if (u > 11 && slot) orderBonus += 2.8 * obey; // Cutback / early cross into danger zone
+    } else if (order === 'counter') {
+      if (inCounter) {
+        if (progress > 10 && block < 0.36) orderBonus += 3.95 * obey;
+        if (progress > 18 && foot > 58 && block < 0.32) orderBonus += 2.35 * obey;
+        if (block > 0.34 && D < 48) orderBonus -= 2.0 * obey;
+        longPenaltyMult = 0.50;
+      } else {
+        orderBonus += 0.065 * clamp(progress, -6, 22) * obey;
+        if (D < 40 && block > 0.18) orderBonus -= 2.2 * obey;
+      }
+    } else if (order === 'defend') {
+      if (D < 38 && block > 0.16) orderBonus -= 3.2 * obey;
+      if (D < 52 && progress > 14) orderBonus += 1.75 * obey; // Direct vertical relief out of own half
+      if (progress < 0 && D < 48) orderBonus -= 1.85 * obey; // Never waste time recycling near own box
+      longPenaltyMult = D < 52 ? 0.62 : 0.92;
+    }
+
+    const progW = fastMode ? 0.29 : 0.21;
     const score = 1.81 + clamp(progress, -15, 25) * progW + 0.38 * Math.min(space, 8)
-      - Math.max(0, length - 15) * (fastMode ? 0.16 : 0.23) - (loft ? 3.7 : 9) * block
+      - Math.max(0, length - 15) * (fastMode ? 0.16 : 0.23) * longPenaltyMult - (loft ? 3.7 : 9) * block
       - Math.max(0, 3.9 - space) * 1.45
-      + 0.69 * Math.max(0, 3.2 - pressure) - 0.37 * p.pref.xBall + 0.48 * Math.min(4, carryTime) + 0.58 * Math.max(0, 2.7 - pressure)
+      + 0.69 * Math.max(0, 3.2 - pressure) - 0.42 * p.pref.xBall * indWeight + 0.48 * Math.min(4, carryTime) + 0.58 * Math.max(0, 2.7 - pressure)
       + (cross ? 5.8 : slot && left < u ? 3.2 : 0) + (p.i === 0 ? 7 : 0) + (p.prev === q.id && carryTime < 1.4 ? -2.8 : 0)
-      + 0.038 * p.pref.xRisk * progress + 0.038 * p.pref.xWidth * (left - u) + laneBonus + orderProg + 0.37 * w.rand();
-    offer('pass', x, z, score, { to: q.id, loft, cross });
+      + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + orderBonus + 0.37 * w.rand();
+    offer('pass', x, z, score, { to: q.id, loft, cross, counterPass: inCounter && progress > 10 });
   }
+
   if (range < (fastMode ? 32 : 27) && g > 0.3) {
     let congestion = 0;
+    const oppOrder = w.orders?.[1 - p.s] || 'balanced';
+    const laneDiv = oppOrder === 'defend' ? 1.66 : oppOrder === 'counter' ? 1.62 : 1.55;
     for (const f of opposing) if (!f.out && f.i) {
-      const [t, h] = aimLine(p, goal, f); if (t > 0 && t < 1) congestion += Math.max(0, 1 - h / 1.55);
+      const [t, h] = aimLine(p, goal, f);
+      if (t > 0 && t < 1) congestion += Math.max(0, 1 - h / laneDiv);
     }
-    const orderShot = order === 'attack' ? 0.85 : order === 'defend' ? -0.45 : 0;
+    if (oppOrder === 'defend' && range > 18.5) congestion += 0.16;
+    else if (oppOrder === 'counter' && range > 19) congestion += 0.10;
+    const orderShot = order === 'attack' ? 0.90 * obey
+      : order === 'possession' ? (range < 22 ? 1.25 * obey : range > 25 ? -0.75 * obey : 0.25)
+      : order === 'counter' ? (inCounter ? 1.35 * obey : 0.35)
+      : order === 'defend' ? -0.45 * obey
+      : order === 'wing' ? (range < 21 ? 1.35 * obey : 0.25)
+      : 0;
     const fastTempo = w.options?.tempoBoost || 0;
+    const formShot = 0.28 * clamp(p.formTier || 0, -2, 2);
+    const footShot = (invertedSide && u > 5) ? 0.45 : 0;
     const score = 16.36 - (fastMode ? 0.36 : 0.54) * range - (fastMode ? 0.24 : 0.35) * u - (fastMode ? 1.85 : 3.6) * congestion - 4 * Math.max(0, u / Math.max(1, g) - 0.75)
-      + 0.58 * p.pref.xFinish + 0.32 * (p.shoot - 5) + orderShot + fastTempo;
+      + 0.68 * p.pref.xFinish * indWeight + 0.32 * (p.shoot - 5) + orderShot + formShot + footShot + fastTempo;
     const cornerAim = w.teams[1 - p.s][0].z > 34 ? -1 : 1;
     offer('shot', goal.x, 34 + cornerAim * (fastMode ? 2.85 : 2.5), score);
   }
-  if (plan.score === -100 || !p.i && pressure < 4 && plan.score < 6)
-    offer('clear', p.x + d * 39, clamp(34 + (p.z - 34) * 1.3, 3, 65), 20, { loft: true });
+  const defendClear = order === 'defend' && p.i && D < 34 && pressure < 3.4 && plan.score < 8.0;
+  if (plan.score === -100 || (!p.i && pressure < 4 && plan.score < (order === 'possession' ? 3.5 : 6)) || defendClear)
+    offer('clear', p.x + d * 42, clamp(34 + (p.z - 34) * 1.3, 3, 65), 20, { loft: true });
   return plan;
 }
 
@@ -147,21 +229,38 @@ export function release(w, p, a) {
   const dist = gap(b, a), shot = a.type === 'shot', loft = a.loft;
   const fastMode = (w.halfSecs || 105) <= 140;
   const errScale = shot ? (w.options?.shotErrScale ?? 1) : 1;
-  const err = shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15);
+  const formErrMult = clamp(1 - 0.085 * clamp(p.formTier || 0, -2, 2), 0.78, 1.24);
+  // Subtle strong-foot vs weak-foot accuracy factor on angled shots
+  const d = dir(w, p.s);
+  const footShotMult = shot && Math.abs(p.z - 34) > 6
+    ? (p.foot * Math.sign(p.z - 34) * d > 0 ? 0.93 : 1.06)
+    : 1.0;
+  const err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult;
   const noise = () => w.rand() + w.rand() + w.rand() - 1.5;
   const strength = shot
     ? (fastMode ? 24.0 : 21.0) + p.shoot * (fastMode ? 0.74 : 0.62) + w.rand() * 2.5
     : loft ? clamp(dist * 0.55 + 3, 12, 25) : clamp((fastMode ? 12 : 10) + dist * 0.50, 12, 26);
   const vy = shot
-    ? (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale
+    ? (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale * formErrMult
     : loft ? clamp(dist / strength * 4.9 - 1, 3, 9.4) : 0;
   const x = a.x + noise() * err, z = a.z + noise() * err * (shot ? (fastMode ? 2.1 : 2.95) : 1.25);
   strike(b, x, z, strength, vy);
   w.own = null; w.last = p; p.pending = null; p.idea = null; p.lock = w.t + 0.16; p.next = w.t + 0.06;
   p.face = bearing(x - b.x, z - b.z); p.faceUntil = w.t + 0.13;
   if (w.teamStats?.[p.s]) {
-    if (shot) w.teamStats[p.s].shots++;
-    else if (a.type === 'pass') w.teamStats[p.s].passes++;
+    const st = w.teamStats[p.s];
+    if (shot) st.shots++;
+    else if (a.type === 'pass') {
+      st.passes++;
+      if (a.cross) st.crosses++;
+      if (dist <= 16) st.shortPasses++;
+      else if (dist > 24) st.longPasses++;
+      if (a.counterPass) st.counterPasses++;
+      const lat = (a.z - 34) * d;
+      if (lat < -11.3) st.lanePasses.left++;
+      else if (lat > 11.3) st.lanePasses.right++;
+      else st.lanePasses.center++;
+    }
   }
   const hit = note(w, a.type, p, { restart: a.restart || null, to: a.to || 0, loft: !!loft, cross: !!a.cross });
   w.flight = { type: a.type, from: p.id, fromUid: p.uid, fromNum: p.num, s: p.s, to: a.to || 0, time: w.t, hit, loft, ignore: w.t + 0.23 };
@@ -208,8 +307,11 @@ export function control(w, p) {
       const fire = ['shot', 'pass', 'clear'].includes(chosen.type);
       if (fire) {
         const fast = (w.halfSecs || 120) <= 140;
+        const order = w.orders?.[p.s] || 'balanced';
+        const orderSpeedup = order === 'attack' ? -0.035 : order === 'counter' && w.t < (w.counterWindowUntil?.[p.s] || 0) ? -0.045 : order === 'possession' ? 0.025 : 0;
+        const formSpeedup = -0.014 * clamp(p.formTier || 0, -2, 2);
         const scan = chosen.type === 'pass' && nearest(w, 1 - p.s, p)[1] > 5.5 && aShort(w, p, chosen) ? (fast ? 0.12 : 0.21) : 0;
-        const delay = (fast ? 0.14 : 0.21) + scan + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.032 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw));
+        const delay = Math.max(0.05, (fast ? 0.14 : 0.21) + scan + orderSpeedup + formSpeedup + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.032 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw)));
         p.pending = { ...chosen, at: p.pending?.type === chosen.type ? w.t + Math.max(0.03, p.pending.at - w.t) : w.t + delay };
       } else p.pending = null;
     }

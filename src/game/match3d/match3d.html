@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070e19">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./match3d.css?v=8.3">
+<link rel="stylesheet" href="./match3d.css?v=8.4">
 <title>3D 实时赛场 · 足球战术教练</title>
 </head>
 <body>
@@ -74,6 +74,31 @@
         <div class="sub-out">▼ <span id="subOutText"></span></div>
       </div>
     </div>
+
+    <!-- Touchline Shout / AI Shift Broadcast Toast -->
+    <div id="touchToast" hidden role="status">
+      <span id="touchTag">场边</span>
+      <span id="touchText"></span>
+    </div>
+  </div>
+
+  <!-- Quick Touchline Shout Popover (does not pause match) -->
+  <div id="shoutPop" hidden role="dialog" aria-label="场边喊话">
+    <div class="shout-pop-head">
+      <strong id="shoutWinLabel">上半场喊话</strong>
+      <span id="shoutRemainPill" class="shout-pill">剩余 1 次</span>
+      <button id="shoutPopClose" type="button" class="shout-x" aria-label="关闭喊话面板">✕</button>
+    </div>
+    <div class="shout-btn-row" id="liveShoutModes">
+      <button type="button" data-shout="attack" title="落后或相持提速施压；领先/体能透支时易引发波动">🔥 激将压上</button>
+      <button type="button" data-shout="calm" title="领先保胜或安抚低迷球员；落后时易让激进球员不满">🧊 稳住心态</button>
+      <button type="button" data-shout="discipline" title="收紧战术执行与防线纪律；威信不足或落后强压易遇抵触">📐 紧抓纪律</button>
+    </div>
+    <div class="shout-player-row">
+      <select id="shoutTarget" aria-label="选择点名激励球员"></select>
+      <button id="shoutPlayerBtn" type="button" data-shout="player">👉 点名激励</button>
+    </div>
+    <p class="shout-hint" id="shoutHint">喊话会按场上局势、球员性格与主帅威信产生正面提振或负面抵触。</p>
   </div>
 
   <!-- Bottom Controls Bar (overlays bottom on desktop; sits cleanly below 16:9 pitch on mobile portrait) -->
@@ -88,6 +113,7 @@
         <option value="4">4×</option>
       </select>
       <button id="again" type="button" title="慢放刚才 5 秒画面 (R)"><svg><use href="#repeat"/></svg><span>慢放</span></button>
+      <button id="shoutBtn" type="button" class="shout-capsule" title="场边喊话（不暂停比赛，快捷键 S）"><span>⚡ 喊话</span><em id="shoutCountBadge">1</em></button>
       <button id="coachBtn" type="button" class="accent" title="暂停并打开临场换人/战术面板 (T)"><svg><use href="#tactics"/></svg><span>临场执教</span><em id="subCountBadge">5</em></button>
       <button id="skipBtn" type="button" title="跳过剩余时间直接结算"><svg><use href="#fastfwd"/></svg><span>跳过结算</span></button>
       <button id="backBtn" type="button" class="ghost-btn">返回办公室</button>
@@ -100,7 +126,7 @@
     <div class="drawer-head">
       <div>
         <h2 id="coachTitle">临场执教 · 战术与换人</h2>
-        <p id="coachSub">阵型与攻防指令立即生效 · 换人排入队列后于下次死球或中场生效</p>
+        <p id="coachSub">阵型、打法与主攻方向立即生效 · 换人排入队列后于下次死球或中场生效</p>
       </div>
       <button id="coachClose" type="button" class="btn-primary">恢复比赛</button>
     </div>
@@ -114,11 +140,13 @@
           <div class="quota-pill">换人名额 <b id="quotaRemain">5</b> / 5</div>
         </div>
         <div class="tactic-group">
-          <span>攻防节奏</span>
+          <span>战术打法</span>
           <div class="seg-group" id="orderSeg">
-            <button type="button" data-order="attack">积极进攻</button>
-            <button type="button" data-order="balanced">均衡控制</button>
-            <button type="button" data-order="defend">稳守反击</button>
+            <button type="button" data-order="attack">高位压迫</button>
+            <button type="button" data-order="possession">控球渗透</button>
+            <button type="button" data-order="wing">边路进攻</button>
+            <button type="button" data-order="counter">防守反击</button>
+            <button type="button" data-order="defend">低位固守</button>
           </div>
         </div>
         <div class="tactic-group">
@@ -158,6 +186,22 @@
       <h2 id="htScoreTitle">0 – 0</h2>
       <div id="htStats" class="stats-grid"></div>
       <div id="htNotice" class="modal-tip"></div>
+      <div id="htShoutBox" class="ht-shout-box">
+        <div class="ht-shout-head">
+          <strong>更衣室中场训话</strong>
+          <span id="htShoutStatus" class="shout-pill">剩余 1 次</span>
+        </div>
+        <div class="shout-btn-row" id="htShoutModes">
+          <button type="button" data-ht-shout="attack">🔥 激将压上</button>
+          <button type="button" data-ht-shout="calm">🧊 稳住心态</button>
+          <button type="button" data-ht-shout="discipline">📐 紧抓纪律</button>
+        </div>
+        <div class="shout-player-row">
+          <select id="htShoutTarget" aria-label="中场点名球员"></select>
+          <button id="htShoutPlayerBtn" type="button" data-ht-shout="player">👉 点名训话</button>
+        </div>
+        <div id="htShoutFeedback" class="ht-shout-fb" hidden></div>
+      </div>
       <div class="modal-actions">
         <button id="htCoachBtn" type="button" class="btn-secondary">中场换人 / 调战术</button>
         <button id="htResumeBtn" type="button" class="btn-primary">开始下半场 ▶</button>
@@ -191,6 +235,6 @@
   </section>
 </main>
 
-<script type="module" src="./match3d.js?v=8.3"></script>
+<script type="module" src="./match3d.js?v=8.4"></script>
 </body>
 </html>

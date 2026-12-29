@@ -97,6 +97,64 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
 .sub-in{color:#8bf7c7}
 .sub-out{color:#ff9aa6;font-size:.96cqw}
 
+/* Touchline shout / AI tactical shift broadcast toast */
+#touchToast{
+  position:absolute;left:50%;top:4.6%;transform:translateX(-50%);
+  max-width:min(54cqw,680px);display:flex;align-items:center;gap:.65cqw;
+  padding:.52cqw 1cqw;border-radius:.36cqw;background:#07182cf2;
+  border-left:.34cqw solid var(--mint);box-shadow:0 .4cqw 1.2cqw #0007;
+  font-size:clamp(11px,1.08cqw,15px);line-height:1.35;pointer-events:none;z-index:6;
+}
+#touchToast[data-tone="good"]{border-left-color:#5ef2b6}
+#touchToast[data-tone="mixed"]{border-left-color:#ffd56b}
+#touchToast[data-tone="bad"]{border-left-color:#ff5b71}
+#touchToast[data-tone="ai"]{border-left-color:#6bc8ff}
+#touchTag{
+  flex:0 0 auto;background:var(--mint);color:var(--ink);
+  font-size:.82em;font-weight:900;padding:.18em .52em;border-radius:4px;white-space:nowrap;
+}
+#touchToast[data-tone="mixed"] #touchTag{background:#ffd56b}
+#touchToast[data-tone="bad"] #touchTag{background:#ff5b71;color:#fff}
+#touchToast[data-tone="ai"] #touchTag{background:#6bc8ff;color:#061425}
+#touchText{color:#ebf4fc;font-weight:700}
+
+/* Lightweight floating Touchline Shout Popover (non-pausing) */
+#shoutPop{
+  position:absolute;right:3%;bottom:clamp(54px,7.4cqw,82px);z-index:14;
+  width:min(380px,92vw);padding:11px 13px;border-radius:11px;
+  background:#08192df5;border:1px solid #3c658c;backdrop-filter:blur(10px);
+  box-shadow:0 12px 32px #000b;font-size:12.5px;
+}
+.shout-pop-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.shout-pop-head strong{font-size:13.5px;color:var(--paper)}
+.shout-pill{
+  font-size:11px;padding:2px 8px;border-radius:99px;
+  background:#76f4c51e;border:1px solid #76f4c555;color:var(--mint);font-weight:800;
+}
+.shout-pill.used{background:#ffffff12;border-color:#ffffff24;color:var(--muted)}
+.shout-x{
+  margin-left:auto;background:#ffffff18;color:#dcebf9;width:28px;height:28px;
+  padding:0;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:7px;font-size:13px;line-height:1;flex:0 0 auto;position:relative;z-index:2;
+}
+.shout-x:hover{background:#ffffff30}
+.shout-btn-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:7px}
+.shout-btn-row button,.shout-player-row button{
+  padding:7px 6px;border-radius:7px;background:#0f2740;border:1px solid #2e5276;
+  color:#eaf4ff;font-size:12px;font-weight:800;white-space:nowrap;
+}
+.shout-btn-row button:hover:not(:disabled),.shout-player-row button:hover:not(:disabled){
+  background:#183a5e;border-color:var(--mint);
+}
+.shout-btn-row button:disabled,.shout-player-row button:disabled{opacity:.42;cursor:not-allowed}
+.shout-player-row{display:flex;gap:6px;align-items:center}
+.shout-player-row select{
+  flex:1;min-width:0;background:#061324;border:1px solid #2e5276;border-radius:7px;
+  padding:6px 8px;color:#eef6ff;font-size:12px;font-weight:700;
+}
+.shout-player-row button{flex:0 0 auto;padding:6px 11px;background:#19354d;border-color:#49759b}
+.shout-hint{margin:7px 0 0;font-size:11px;color:var(--muted);font-weight:500;line-height:1.4}
+
 /* Bottom control bar */
 #tools{
   position:absolute;bottom:0;left:0;right:0;
@@ -124,7 +182,17 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
 #row #play{color:var(--mint);background:#76f4c520}
 #row #speed{background:#ffffff18}
 #row option{background:#0a1829;color:#fff}
-#row button.accent{margin-left:auto;background:var(--mint);color:var(--ink);font-weight:900}
+#row button.shout-capsule{
+  margin-left:auto;background:#ffd56b26;border:1px solid #ffd56b66;color:#ffe494;font-weight:900;
+}
+#row button.shout-capsule:hover{background:#ffd56b3d}
+#row button.shout-capsule.used{background:#ffffff10;border-color:#ffffff1e;color:#9eb5cb}
+#shoutCountBadge{
+  font-style:normal;font-size:.82em;background:#1a1507;color:#ffd56b;
+  padding:.08em .45em;border-radius:99px;font-weight:900;
+}
+#row button.shout-capsule.used #shoutCountBadge{background:#091525;color:#8aa2b8}
+#row button.accent{background:var(--mint);color:var(--ink);font-weight:900}
 #row button.accent:hover{background:#93f8d3}
 #subCountBadge{
   font-style:normal;font-size:.82em;background:var(--ink);color:var(--mint);
@@ -163,7 +231,7 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
 .tactic-group>span{font-size:12px;color:var(--muted)}
 .seg-group{display:flex;gap:4px;flex-wrap:wrap}
 .seg-group button{
-  padding:5px 10px;border-radius:6px;background:#071526;border:1px solid #2b4969;
+  padding:5px 9px;border-radius:6px;background:#071526;border:1px solid #2b4969;
   color:#c8ddf0;font-size:12px;font-weight:700;
 }
 .seg-group button.active{background:var(--mint);color:var(--ink);border-color:var(--mint)}
@@ -195,6 +263,9 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
 .card-dot.yellow{background:#ffdc4a}
 .card-dot.red{background:#ff3548}
 .tag-pill{font-size:10px;padding:1px 5px;border-radius:4px;background:#ffd56b33;color:#ffd56b}
+.form-pill{font-size:10px;padding:1px 4px;border-radius:4px;font-weight:900}
+.form-pill.up{background:#5ef2b624;color:#76f4c5}
+.form-pill.down{background:#ff556828;color:#ff94a2}
 
 .pending-row{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -210,13 +281,13 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
   z-index:12;display:grid;place-items:center;padding:16px;
 }
 .modal-card{
-  width:min(480px,96%);max-height:92%;overflow-y:auto;
+  width:min(500px,96%);max-height:92%;overflow-y:auto;
   background:#0a1a2ef8;border:1px solid #35587c;border-radius:14px;
-  padding:20px 22px;box-shadow:0 18px 48px #000a;text-align:center;
+  padding:18px 20px;box-shadow:0 18px 48px #000a;text-align:center;
 }
 .modal-card.wide{width:min(560px,96%)}
 .modal-kicker{font-size:11.5px;letter-spacing:.14em;color:var(--mint);font-weight:900}
-.modal-card h2{margin:8px 0 12px;font-size:24px;letter-spacing:.03em}
+.modal-card h2{margin:6px 0 10px;font-size:23px;letter-spacing:.03em}
 .stats-grid{
   display:grid;grid-template-columns:1fr auto 1fr;gap:6px 12px;
   background:#061120;border:1px solid var(--line);border-radius:10px;padding:10px 14px;
@@ -237,7 +308,18 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
   padding:10px 12px;margin-bottom:14px;font-size:12.5px;line-height:1.55;color:#d6e9f8;
 }
 .digest-box p{margin:3px 0}
-.modal-tip{font-size:12.5px;color:#c9dced;margin:6px 0 14px;font-weight:500}
+.modal-tip{font-size:12px;color:#c9dced;margin:4px 0 10px;font-weight:500}
+.ht-shout-box{
+  text-align:left;background:#081628;border:1px solid #2b4c6f;border-radius:10px;
+  padding:10px 12px;margin-bottom:12px;
+}
+.ht-shout-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;color:#ffe494}
+.ht-shout-fb{
+  margin-top:8px;padding:7px 9px;border-radius:7px;font-size:12px;line-height:1.45;
+  background:#0f2840;border-left:3px solid var(--mint);color:#e4f4ff;
+}
+.ht-shout-fb[data-tone="mixed"]{border-left-color:#ffd56b}
+.ht-shout-fb[data-tone="bad"]{border-left-color:#ff5b71;background:#2a1220}
 .modal-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 
 .btn-primary{
@@ -252,7 +334,7 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
 .btn-secondary:hover{background:#ffffff24}
 
 #loading{
-  position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:12px;
+  position:absolute;inset:0;display:grid;place-items:center;text-align:center;gap:12px;
   background:#071729;z-index:20;padding:20px;
 }
 #loading strong{font-size:28px;font-style:italic;color:var(--mint)}
@@ -271,10 +353,12 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
   }
   #row{flex-wrap:wrap;gap:6px}
   #row>*{min-height:36px;padding:4px 9px}
-  #row button.accent{margin-left:0}
+  #row button.shout-capsule,#row button.accent{margin-left:0}
   #stage:not(:fullscreen) :is(#map,#focus,#goal,#subToast){bottom:4.5%}
   #score{transform-origin:0 0;transform:scale(1.32)}
   #subBar{top:calc(4.5% + 4.8cqw)}
+  #touchToast{top:24%;bottom:auto;max-width:92%;font-size:11px;padding:5px 8px}
+  #shoutPop{left:8px;right:8px;width:auto;bottom:auto;top:calc(56.25vw + 6px);max-height:42dvh;overflow-y:auto}
   #focus{transform:scale(1.24);transform-origin:bottom left}
   #goal{transform:scale(1.2);transform-origin:bottom left}
   #station{font-size:2.2cqw}#station small{font-size:1.3cqw}

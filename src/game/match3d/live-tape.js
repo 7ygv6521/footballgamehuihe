@@ -37,6 +37,7 @@ export function createLiveStream(w) {
   const B = new Float32Array(cap * 4);
   const I = new Uint16Array(cap * 5);
   const SPEC_IDX = new Uint8Array(cap * P); // maps each frame-slot to roster spec index (supports replay across subs!)
+  const FORM = new Int8Array(cap * P); // live formTier (-2..+2) per frame
 
   const ids = w.players.map(p => p.id);
   const by = Object.fromEntries(ids.map(id => [id, []]));
@@ -60,6 +61,8 @@ export function createLiveStream(w) {
   const listOfSlides = new Set();
   const throws = [];
   const subEvents = [];
+  const shoutEvents = [];
+  const aiShiftEvents = [];
 
   let count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
 
@@ -90,6 +93,8 @@ export function createLiveStream(w) {
       if (e.type === 'slide') listOfSlides.add(e.frame);
       if (e.type === 'pass' && e.restart === 'throw') throws.push(e);
       if (e.type === 'sub') subEvents.push(e);
+      if (e.type === 'shout') shoutEvents.push(e);
+      if (e.type === 'tactic' && e.kind === 'aiShift') aiShiftEvents.push(e);
 
       if (EVENT_LABELS[e.type] && e.id) {
         const last = live.at(-1);
@@ -140,6 +145,7 @@ export function createLiveStream(w) {
     for (let k = 0; k < P; k++) {
       const p = srcPlayers[k];
       SPEC_IDX[sOff + k] = registerSpec(p);
+      FORM[sOff + k] = clamp(Math.round(p.formTier || 0), -2, 2);
       const dismissed = p.id === sent;
       M[j++] = p.out && !dismissed ? 65535 : Math.round((p.x + 2) * 500);
       M[j++] = Math.round((p.z + 2) * 500);
@@ -232,6 +238,7 @@ export function createLiveStream(w) {
         x, z, yaw, speed, phase: phase + 1,
         energy: (M[l + 5] & 16383) / 10000,
         keeper: !!(M[l + 5] & 32768),
+        formTier: FORM[i * P + k] || 0,
         recovery: 0,
         look: clamp(wrap(Math.atan2(ball[0] - x, ball[2] - z) - yaw), -0.86, 0.86),
         uid: spec.uid, num: spec.num, name: spec.name,
@@ -381,7 +388,7 @@ export function createLiveStream(w) {
     ids,
     get count() { return count; },
     get duration() { return Math.max(0, (count - 1) * DT); },
-    events, markers, goals, cuts, subEvents,
+    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents,
     stepOne, stepUntil, recordFrame, ballAt, cutBetween, sample,
   };
 }
