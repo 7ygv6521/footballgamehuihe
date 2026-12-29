@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V8.4-C 踢球效果 · 4组四选一概念图板</title>
+<style>
+  :root{--bg:#08121f;--card:#0e1d30;--line:#223a57;--ink:#ebf4ff;--muted:#9ab4ce;--mint:#6ff3c4;--gold:#ffd45b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:16px 14px 48px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  h1{margin:0 0 6px;font-size:20px;color:#fff}
+  .sub{margin:0;color:var(--muted);font-size:13px}
+  .board{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:18px}
+  .board h2{margin:0 0 10px;font-size:16px;color:var(--mint);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .board h2 small{font-size:12px;color:var(--muted);font-weight:500}
+  .img-btn{display:block;width:100%;padding:0;border:1px solid #2b486b;border-radius:10px;overflow:hidden;background:#040a12;cursor:zoom-in}
+  .img-btn img{display:block;width:100%;height:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px}
+  .opt{background:#091525;border:1px solid #1d3550;border-radius:9px;padding:8px 10px;font-size:12.5px}
+  .opt b{color:var(--gold);margin-right:4px}
+  .opt .rec{display:inline-block;font-size:10.5px;background:#6ff3c422;color:var(--mint);border:1px solid #6ff3c455;border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:1px}
+  #lightbox{position:fixed;inset:0;background:rgba(2,8,16,.94);display:none;align-items:center;justify-content:center;padding:12px;z-index:50;cursor:zoom-out}
+  #lightbox.open{display:flex}
+  #lightbox img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 12px 48px #000}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>⚽ V8.4-C「踢球本身」· 4 组四选一视觉概念图板</h1>
+    <p class="sub">点击任意图片可全屏放大细看（手机支持双指缩放）。底层统一升级：真马格努斯弧线/下坠球路 + 真反越位斜插/传跑配合 + 真凌空抽射/惯用脚/人墙起跳/滑跪庆祝。</p>
+  </header>
+
+  <section class="board">
+    <h2>图 1 · 整体画风与「写实球场 × 漫画冲击」融合度 <small>点图放大</small></h2>
+    <button class="img-btn" onclick="zoom(this)"><img src="./sheet1_style.jpg" alt="图1 整体画风四选一"></button>
+    <div class="grid">
+      <div class="opt"><b>A</b><span class="rec">推荐</span>写实世界杯 3D 转播底 + 王牌瞬间锐利金芒速度线与脚下光环（最保真又燃）</div>
+      <div class="opt"><b>B</b>写实比例 3D 人物加极细暗描边与干净动漫高光（《蓝色监狱》动画电影感）</div>
+      <div class="opt"><b>C</b>电影高对比球场 + 黑金粗犷水墨笔刷冲击波（硬派厚重）</div>
+      <div class="opt"><b>D</b>明亮清透日系竞技风（草皮更翠绿、能量光效更明亮绚丽）</div>
+    </div>
+  </section>
+
+  <section class="board">
+    <h2>图 2 · 真实弧线球尾迹 & 王牌招式触发效果 <small>点图放大</small></h2>
+    <button class="img-btn" onclick="zoom(this)"><img src="./sheet2_ball.jpg" alt="图2 球路与王牌招式四选一"></button>
+    <div class="grid">
+      <div class="opt"><b>A</b><span class="rec">推荐</span>紧贴真实弧线的半透明流线丝带 + 无框描边招式字 `远射重炮!!` + 轻速度线</div>
+      <div class="opt"><b>B</b>炽热漫画火焰电弧彗尾 + 尖刺漫画爆发框 + 浓烈黑白集中线</div>
+      <div class="opt"><b>C</b>5 枚渐变足球残影（直观展示弧线曲率与旋转）+ 金属转播数据标</div>
+      <div class="opt"><b>D</b>凌厉彩色漫画毛笔弧线 + 触球星芒炸裂 + 漫画斜体招式字</div>
+    </div>
+  </section>
+
+  <section class="board">
+    <h2>图 3 · 场上「以人为本」的主角与跑位识别方式 <small>点图放大</small></h2>
+    <button class="img-btn" onclick="zoom(this)"><img src="./sheet3_focus.jpg" alt="图3 主角与跑位识别四选一"></button>
+    <div class="grid">
+      <div class="opt"><b>A</b>极简纯单主角：仅当前持球人脚下双环 + 头顶极小名牌，其余 21 人彻底干净</div>
+      <div class="opt"><b>B</b><span class="rec">推荐</span>持球人名牌 + 锋线反越位/包抄前插瞬间草皮浮现极淡虚线跑位箭头（把真实跑位秀出来）</div>
+      <div class="opt"><b>C</b>FIFA 贴地名牌：零头顶文字，名牌与体能弧贴在脚旁草皮，王牌常驻极淡金圈</div>
+      <div class="opt"><b>D</b>传跑双环联动：持球人实环 + 准备直塞/传中接应的前插队友淡虚线目标环</div>
+    </div>
+  </section>
+
+  <section class="board">
+    <h2>图 4 · 主直播镜头构图与人物占比（均支持一键切动感低机位） <small>点图放大</small></h2>
+    <button class="img-btn" onclick="zoom(this)"><img src="./sheet4_camera.jpg" alt="图4 镜头构图四选一"></button>
+    <div class="grid">
+      <div class="opt"><b>A</b>经典英超/世界杯高位主转播（全程最稳、视野最宽）</div>
+      <div class="opt"><b>B</b>中低转播视角（默认人物大 30%，兼顾摆腿动作细节与阵型跑位）</div>
+      <div class="opt"><b>C</b>贴地广角低机位为主（人物最修长立体、对抗与射门速度感最强）</div>
+      <div class="opt"><b>D</b><span class="rec">推荐</span>智能呼吸转播（中场稳健宽视野看整体跑位 → 杀入进攻三区平滑下压拉近拍射门与飞扑）</div>
+    </div>
+  </section>
+</div>
+<div id="lightbox" onclick="this.classList.remove('open')"><img id="lbImg" src="" alt=""></div>
+<script>
+function zoom(btn){const lb=document.getElementById('lightbox');document.getElementById('lbImg').src=btn.querySelector('img').src;lb.classList.add('open');}
+</script>
+</body>
+</html>
