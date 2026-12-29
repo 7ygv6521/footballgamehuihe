@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070e19">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./match3d.css?v=8.4">
+<link rel="stylesheet" href="./match3d.css?v=8.4b">
 <title>3D 实时赛场 · 足球战术教练</title>
 </head>
 <body>
@@ -52,7 +52,7 @@
       <svg class="badge" id="focusBadge"><use href="#shield"/></svg>
       <span id="number">10</span>
       <div id="who">
-        <span id="name"></span>
+        <div class="focus-head"><span id="name"></span><span id="focusBadges"></span></div>
         <span id="event"></span>
         <i id="energy"></i>
       </div>
@@ -158,6 +158,7 @@
             <button type="button" data-lane="right">右路</button>
           </div>
         </div>
+        <div id="dutiesStrip" class="duties-strip"></div>
       </section>
 
       <section class="panel-card" id="pendingBox" hidden>
@@ -235,6 +236,6 @@
   </section>
 </main>
 
-<script type="module" src="./match3d.js?v=8.4"></script>
+<script type="module" src="./match3d.js?v=8.4b"></script>
 </body>
 </html>
