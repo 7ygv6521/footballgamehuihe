@@ -1,8 +1,9 @@
 import { bearing, sine, cosine } from './world.mjs';
-import { DT, R, clamp, world, pos, gap, depth, len, note, dir, strike, advance, roll, target, applyPlayerSpec, normalizeOrder, shiftLiveForm, syncCaptains, recordAceTrigger } from './world.mjs';
+import { DT, R, clamp, world, pos, gap, depth, len, note, dir, strike, advance, roll, target, applyPlayerSpec, normalizeOrder, shiftLiveForm, syncCaptains, recordAceTrigger, wakeTeam } from './world.mjs';
 import { gain, release, offLine, nearest, aimLine } from './onball.mjs';
 import { liveStep, spur } from './contest.mjs';
 import { roles, go, read } from './support.mjs';
+import { arrival } from './defense.mjs';
 
 const inbox = (w, s, o) => depth(w, s, o.x) < 16.5 && Math.abs(o.z - 34) < 20.16;
 const end = (w, s) => dir(w, s) === 1 ? 105 : 0;
@@ -780,13 +781,19 @@ export function setup(w, r) {
       moveTo(p, pos(w, p.s, xx, zz));
     }
     const mate = a.find(p => p.i === 6) || a[2];
-    if (mate !== pick) moveTo(mate, pos(w, s, 47, 36));
+    if (mate && mate !== pick) moveTo(mate, pos(w, s, 45.2, 35.4));
+    const mate2 = a.find(p => p.i === 5 && p !== pick && p !== mate);
+    if (mate2) moveTo(mate2, pos(w, s, 42.5, 28.5));
   } else if (kind === 'goalKick') {
+    const cbs = a.filter(p => p.i && p.back && !p.wide);
     for (const p of w.players) {
       const far = p.s !== s;
       if (!p.i) { moveTo(p, pos(w, p.s, 4, 34)); continue; }
-      const xx = far ? 80 - p.band * 48 : 19 + p.band * 41;
-      moveTo(p, pos(w, s, xx, 34 + p.lane * 23 + (w.rand() - 0.5) * 4));
+      if (!far && p === cbs[0]) { moveTo(p, pos(w, s, 14.5, 19.5)); continue; }
+      if (!far && p === cbs[1]) { moveTo(p, pos(w, s, 14.5, 48.5)); continue; }
+      // FIFA goal-kick rule: all opposing players must stay outside the penalty area (>=20m from goal line)
+      const xx = far ? clamp(82 - p.band * 46, 21.5, 84) : 20 + p.band * 42;
+      moveTo(p, pos(w, s, xx, clamp(34 + p.lane * 22 + (w.rand() - 0.5) * 3.5, 5, 63)));
     }
   } else if (kind === 'corner' || kind === 'penalty' || kind === 'free' && X > 74) {
     const penalty = kind === 'penalty', freekick = kind === 'free';
@@ -848,14 +855,28 @@ export function setup(w, r) {
     }
     if (wallList.length) w.wallIds = wallList;
   } else if (kind === 'throw') {
-    const mate = a.filter(p => p !== pick && p.i).sort((p, q) => gap(p, b) - gap(q, b))[0];
-    if (mate) moveTo(mate, pos(w, s, clamp(X - 4, 4, 101), z < 34 ? 6 : 62));
+    // Provide TWO realistic throw-in options (safe back-inward + down-the-line) so thrower always has an open target!
+    const nearMates = a.filter(p => p !== pick && p.i).sort((p, q) => gap(p, b) - gap(q, b));
+    const shortMate = nearMates[0];
+    const lineMate = nearMates[1];
+    const zIn = z < 34 ? 6.4 : 61.6;
+    const zLine = z < 34 ? 5.4 : 62.6;
+    if (shortMate) moveTo(shortMate, pos(w, s, clamp(X - 3.4, 4, 99), zIn));
+    if (lineMate) moveTo(lineMate, pos(w, s, clamp(X + 9.2, 7, 101), zLine));
+    // Push any opponent crowding right on top of the short throw-in option slightly back to realistic marking distance
+    for (const opp of def) {
+      if (!opp.i) continue;
+      if (shortMate && gap(opp, shortMate) < 3.6) {
+        const ang = bearing(opp.z - shortMate.z, opp.x - shortMate.x);
+        moveTo(opp, { x: shortMate.x + cosine(ang) * 3.8, z: shortMate.z + sine(ang) * 3.8 });
+      }
+    }
   }
   moveTo(pick, { x: x - d * 0.49, z });
   if (kind === 'throw' || kind === 'corner') moveTo(pick, { x: clamp(x, 0.42, 104.58), z: z < 34 ? 0.45 : 67.55 });
   for (const p of w.players) {
     if (p === pick || p.out) continue;
-    const radius = p.s === s ? 2 : kind === 'throw' ? 2.5 : kind === 'goalKick' ? 11 : kind === 'penalty' && !p.i ? 0 : 9.15;
+    const radius = p.s === s ? 2 : kind === 'throw' ? 3.5 : kind === 'goalKick' ? 14.5 : kind === 'penalty' && !p.i ? 0 : 9.15;
     const sep = gap(p, b);
     if (sep < radius) {
       const u = bearing(p.z - b.z, p.x - b.x); moveTo(p, { x: b.x + cosine(u) * radius, z: b.z + sine(u) * radius });
@@ -872,7 +893,7 @@ export function setup(w, r) {
 function restart(w) {
   const a = w.resume, p = a.pick, { kind, s } = a, b = w.ball;
   const teammates = w.teams[s].filter(q => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34));
-  let chosen;
+  let chosen, targetMate = null, targetPt = null;
   const directFkRange = p.aceSkill === 'set_piece' ? 31 : 28;
   const directFkProb = p.aceSkill === 'set_piece' ? 0.85 : 0.64;
   if (kind === 'penalty' || kind === 'free' && D < directFkRange && w.rand() < directFkProb) {
@@ -883,22 +904,52 @@ function restart(w) {
   } else {
     let best = -1e4, q = null;
     for (const m of teammates) {
-      const l = gap(b, m), space = nearest(w, 1 - s, m)[1];
+      const spDest = w.setPieceRuns?.map?.[m.id] ? pos(w, s, w.setPieceRuns.map[m.id].tx, w.setPieceRuns.map[m.id].tz) : null;
+      const candPt = spDest ? { x: m.x * 0.35 + spDest.x * 0.65, z: m.z * 0.35 + spDest.z * 0.65 } : { x: m.x, z: m.z };
+      const l = gap(b, candPt);
+      if (kind === 'kickoff' && (depth(w, s, m.x) > 51.5 || l < 4.0 || l > 20)) continue;
+      if (kind === 'throw' && l > 22) continue;
+
+      const space = nearest(w, 1 - s, candPt)[1];
+      const estSpd = kind === 'kickoff' ? clamp(l * 0.78 + 3.6, 7.2, 11.2)
+        : kind === 'throw' ? clamp(l * 0.62 + 5.2, 7.6, 15.8)
+        : kind === 'corner' ? 18.0
+        : clamp(l * 0.56 + 6.2, 8.8, 20.0);
+      const tEst = l / Math.max(6, estSpd);
+      const mateEta = arrival(m, candPt);
       let risk = 0;
+      let oppBeats = false;
       for (const opp of w.teams[1 - s]) if (!opp.out) {
-        const [t, g] = aimLine(b, m, opp);
-        if (t > 0.03 && t < 1) risk += Math.max(0, 2.4 - g);
+        const [t, g] = aimLine(b, candPt, opp);
+        if (t > 0.04 && t < 0.96) {
+          const laneTol = kind === 'corner' ? 1.8 : 2.55;
+          if (g < laneTol) risk += (laneTol - g);
+        }
+        // Real arrival-time race check: never pass straight to a spot an opponent reaches before our teammate!
+        const oppEta = arrival(opp, candPt);
+        if (oppEta < Math.max(mateEta, tEst * 0.88) + (kind === 'corner' ? -0.15 : 0.22)) {
+          oppBeats = true;
+          risk += 2.6;
+        }
       }
       const spBonus = w.setPieceRuns?.map?.[m.id] ? (w.setPieceRuns.map[m.id].kind === 'central-target' ? 3.2 : 2.2) : 0;
-      const score = (kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.58 : -0.42 * l) + Math.min(space, 8) + spBonus - risk * 4 + w.rand() * 1.6;
-      if (score > best) { best = score; q = m; }
+      const distScore = kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.58
+        : kind === 'throw' ? -Math.abs(l - 8.5) * 0.45
+        : kind === 'kickoff' ? -Math.abs(l - 7.5) * 0.65
+        : -0.34 * l;
+      const safeBonus = !oppBeats && space >= 3.5 ? 4.2 : 0;
+      const score = distScore + Math.min(space, 9) * 1.15 + spBonus + safeBonus - risk * (kind === 'corner' ? 3.2 : 6.2) + w.rand() * (kind === 'kickoff' || kind === 'throw' ? 0.35 : 1.2);
+      if (score > best) { best = score; q = m; targetPt = candPt; }
     }
-    if (!q) q = teammates[0] || w.teams[s][0];
-    // Lead the corner/FK delivery toward the runner's planned set-piece arrival spot!
-    const spDest = w.setPieceRuns?.map?.[q.id] ? pos(w, s, w.setPieceRuns.map[q.id].tx, w.setPieceRuns.map[q.id].tz) : null;
-    const tx = spDest ? q.x * 0.35 + spDest.x * 0.65 : q.x;
-    const tz = spDest ? q.z * 0.35 + spDest.z * 0.65 : q.z;
-    chosen = { type: 'pass', x: tx, z: tz, to: q.id, loft: kind === 'corner' || gap(q, b) > 25 || kind === 'throw', cross: kind === 'corner' };
+    if (!q) {
+      q = teammates.slice().sort((u, v) => gap(b, u) - gap(b, v))[0] || w.teams[s][0];
+      targetPt = { x: q.x, z: q.z };
+    }
+    targetMate = q;
+    const distToQ = gap(b, targetPt);
+    // Throw-ins use dedicated overhead ballistic physics (never loft: true high-lob over head!)
+    const useLoft = kind === 'corner' || (kind !== 'throw' && kind !== 'kickoff' && distToQ > 24);
+    chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: q.id, loft: useLoft, cross: kind === 'corner' };
     if (kind === 'throw') chosen.throw = true;
   }
   w.phase = 'open'; w.resume = null;
@@ -907,6 +958,12 @@ function restart(w) {
     moveTo(p, { x: b.x - dir(w, s) * 0.45, z: b.z });
     release(w, p, { ...chosen, restart: kind });
   }
+  // Wake intended receiver & teammates immediately so receiver steps onto the ball cleanly!
+  if (targetMate && targetPt && !targetMate.out) {
+    target(targetMate, targetPt.x, targetPt.z, 7.6, 'receive-run');
+    targetMate.next = w.t + 0.14;
+  }
+  wakeTeam(w, s, 0.02);
   w.stats[kind] = (w.stats[kind] || 0) + 1;
   w.attacker = p; spur(w);
 }
@@ -924,10 +981,10 @@ export function match(seed = 1, options = {}) {
   const halfSecs = options.halfSecs || 120; // Default 4m00s fast-paced full match (120s x 2)
   const opts = {
     halfSecs,
-    // Calibrated defaults for 4-min fast match so average goals/match stays realistic (~2.1-2.6)
-    tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 8.15 : 0),
-    shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.365 : 1),
-    gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? -0.41 : 0),
+    // Calibrated defaults for 4-min fast match against compact collective defense so average goals/match stays realistic (~2.1-2.6)
+    tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 8.85 : 0),
+    shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.345 : 1),
+    gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? -0.45 : 0),
     pauseAtHalftime: options.pauseAtHalftime ?? true,
     ...options,
   };

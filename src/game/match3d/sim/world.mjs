@@ -413,7 +413,7 @@ export function advance(w) {
     if (w.phase === 'open') {
       const orderMult = ORDER_ENERGY_MULT[w.orders?.[p.s]] ?? 1.0;
       const gkMult = p.i === 0 ? 0.35 : 1.0;
-      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.000037 - 0.0000092 * speed * speed * orderMult * (1.48 - 0.08 * p.stamina)), 0.12, 1);
+      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.000040 - 0.0000056 * speed * speed * orderMult * (1.48 - 0.08 * p.stamina)), 0.12, 1);
     }
   }
   // Local contact separation

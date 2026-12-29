@@ -66,18 +66,18 @@ export function gain(w, p, ctx = {}) {
     let pushZ = vzDir * 0.65 + awayZ * 0.25;
     const pl = Math.max(0.01, len(pushX, pushZ));
     pushX /= pl; pushZ /= pl;
-    const pushSpd = clamp(0.75 + pSpd * 0.42, 0.75, 2.25);
+    const pushSpd = clamp(2.1 + pSpd * 0.36, 2.1, 3.6);
     b.vx = pushX * pushSpd;
     b.vz = pushZ * pushSpd;
     b.vy = 0; b.spinY = 0; b.spinTop = 0;
-    p.touch = w.t + 0.22;
-    p.graceUntil = w.t + 0.56;
-    w.claimUntil = w.t + 0.50;
+    p.touch = w.t + 0.24;
+    p.graceUntil = w.t + 0.64;
+    w.claimUntil = w.t + 0.66;
     p.face = bearing(pushX, pushZ);
     p.faceUntil = w.t + 0.20;
-    const driveX = clamp(b.x + pushX * 3.0, 0.6, 104.4);
-    const driveZ = clamp(b.z + pushZ * 3.0, 0.6, 67.4);
-    const drivePace = clamp(Math.max(pSpd, pushSpd + 2.2), 4.6, 7.2);
+    const driveX = clamp(b.x + pushX * 3.8, 0.6, 104.4);
+    const driveZ = clamp(b.z + pushZ * 3.8, 0.6, 67.4);
+    const drivePace = clamp(Math.max(pSpd, pushSpd + 2.4), 5.2, 7.6);
     p.idea = { type: 'carry', x: driveX, z: driveZ, pace: drivePace };
     target(p, driveX, driveZ, drivePace, 'drive');
   } else {
@@ -191,11 +191,17 @@ function value(w, p) {
       else if (!invertedSide && zNew >= u) carryOrderBias += 0.55;
     }
 
-    const merit = 1.8 + Math.min(4.8, room) * 1.08 + cosine(turn) * 3.6 - 3.4 * Math.max(0, 2.1 - room)
-      + 1.05 + 0.55 * p.pref.xBall * indWeight - (fastMode ? 0.92 : 0.57) * carryTime - 1.35 * Math.max(0, 3 - pressure) + (deep && !inBox ? -3 : 0)
-      + 0.16 * (p.dribble - 5) + carryOrderBias + (p.i === 0 ? -14 : 0);
+    // Team-combination balance: average players pass crisply after 1-2 touches instead of solo-dribbling 40m;
+    // elite dribblers (dribble >= 7 / xBall > 0) and genuine open-field counters still drive boldly 1v1!
+    const starDribBonus = Math.max(0, p.dribble - 6.0) * 0.52 + (p.pref.xBall > 0 ? p.pref.xBall * 0.75 * indWeight : p.pref.xBall * 0.55 * indWeight);
+    const openRunBonus = (room > 4.4 && D > 32 && D < 82) ? 0.65 : 0;
+    const carryDecay = (fastMode ? 1.32 : 0.92) * carryTime + 0.68 * Math.max(0, carryTime - 1.6);
+    const wallPen = 2.8 * Math.max(0, 2.4 - room) + (room < 3.4 && D < 84 ? 0.85 : 0);
+    const merit = 1.05 + Math.min(4.7, room) * 0.98 + cosine(turn) * 3.2 - wallPen
+      + 0.55 + starDribBonus + openRunBonus - carryDecay - 1.40 * Math.max(0, 3.1 - pressure) + (deep && !inBox ? -3 : 0)
+      + 0.15 * (p.dribble - 5) + carryOrderBias + (p.i === 0 ? -14 : 0);
     const paceAdd = (inCounter ? 0.95 : order === 'attack' ? 0.38 : order === 'possession' ? -0.32 : 0);
-    offer('carry', x, z, merit, { pace: clamp((D < 63 ? 3.15 : 4.25) + 0.44 * room + 0.105 * p.carry + paceAdd, 3.2, 8.4) });
+    offer('carry', x, z, merit, { pace: clamp((D < 63 ? 3.25 : 4.35) + 0.44 * room + 0.105 * p.carry + paceAdd, 3.3, 8.4) });
   }
   if (p.i && pressure < 2.3 && carryTime < 0.85) {
     const f = nearest(w, 1 - p.s, p)[0], a = bearing(p.z - f.z, p.x - f.x);
@@ -245,20 +251,22 @@ function value(w, p) {
       orderBonus += 0.10 * clamp(progress, -10, 24) * obey;
       if (progress < -4 && D > 45) orderBonus -= 1.1 * obey;
     } else if (order === 'possession') {
-      if (length <= 18 && block < 0.25) orderBonus += 2.75 * obey;
-      if (length > 25) orderBonus -= 2.65 * obey;
-      if (progress < 0 && D < 68 && pressure < 3.5 && block < 0.15) orderBonus += 1.25 * obey; // Calm recycling in own/mid third
+      if (length <= 18 && block < 0.25) orderBonus += 3.35 * obey;
+      if (length > 25) orderBonus -= 2.85 * obey;
+      if (left < 12.5) orderBonus += 1.35 * obey; // Possession works through central & half-space triangles
+      else if (left > 16.5) orderBonus -= 0.95 * obey;
+      if (progress < 0 && D < 68 && pressure < 3.5 && block < 0.15) orderBonus += 1.45 * obey; // Calm recycling in own/mid third
       if (D > 62 && slot && !cross) orderBonus += 2.8 * obey; // Ground central/half-space penetration!
       if (cross) orderBonus -= 1.6 * obey; // Possession works through the box instead of pumping crosses
       if (D > 60 && progress > 4 && block < 0.22) orderBonus += 0.095 * progress * obey;
       if (p.i === 0 && length <= 24) orderBonus += 3.2; // GK builds short from back
-      longPenaltyMult = 1.38;
+      longPenaltyMult = 1.42;
     } else if (order === 'wing') {
-      if (D < 78 && left > 14.5) orderBonus += 2.55 * obey;
-      if (D < 78 && Math.abs(z - p.z) > 20 && left > 15) orderBonus += 2.25 * obey; // Switch of play to flank
+      if (D < 78 && left > 14.0) orderBonus += 2.95 * obey;
+      if (D < 78 && Math.abs(z - p.z) > 19 && left > 14.5) orderBonus += 2.45 * obey; // Switch of play to flank
       if (u > 11 && progress > 4 && block < 0.25) orderBonus += 0.10 * progress * obey;
-      if (cross) orderBonus += 5.4 * obey;
-      if (u > 11 && slot) orderBonus += 2.8 * obey; // Cutback / early cross into danger zone
+      if (cross) orderBonus += 5.8 * obey;
+      if (u > 11 && slot) orderBonus += 3.0 * obey; // Cutback / early cross into danger zone
     } else if (order === 'counter') {
       if (inCounter) {
         if (progress > 10 && block < 0.36) orderBonus += 3.95 * obey;
@@ -270,54 +278,62 @@ function value(w, p) {
         if (D < 40 && block > 0.18) orderBonus -= 2.2 * obey;
       }
     } else if (order === 'defend') {
-      if (D < 38 && block > 0.16) orderBonus -= 3.2 * obey;
-      if (D < 52 && progress > 14) orderBonus += 1.75 * obey; // Direct vertical relief out of own half
-      if (progress < 0 && D < 48) orderBonus -= 1.85 * obey; // Never waste time recycling near own box
-      longPenaltyMult = D < 52 ? 0.62 : 0.92;
+      if (D < 42 && block > 0.14) orderBonus -= 3.4 * obey;
+      if (D < 58 && progress > 14) orderBonus += 2.65 * obey; // Direct vertical relief out of own half
+      if (progress < 4 && D < 55) orderBonus -= 2.45 * obey; // Low block clears/plays direct instead of risky own-half tiki-taka
+      longPenaltyMult = D < 58 ? 0.52 : 0.88;
     }
 
-    const progW = fastMode ? 0.29 : 0.21;
+    const progW = fastMode ? 0.31 : 0.22;
     let acePassBonus = 0;
-    if (p.aceSkill === 'whipped_cross' && (cross || (left > 14 && length >= 18))) acePassBonus += 1.35;
-    if (p.aceSkill === 'through_pass' && !loft && progress >= 11 && block < 0.35) acePassBonus += 1.15;
-    const score = 1.81 + clamp(progress, -15, 25) * progW + 0.38 * Math.min(space, 8)
-      - Math.max(0, length - 15) * (fastMode ? 0.16 : 0.23) * longPenaltyMult - (loft ? 3.7 : 9) * block
-      - Math.max(0, 3.9 - space) * 1.45
-      + 0.69 * Math.max(0, 3.2 - pressure) - 0.42 * p.pref.xBall * indWeight + 0.48 * Math.min(4, carryTime) + 0.58 * Math.max(0, 2.7 - pressure)
-      + (cross ? 5.8 : slot && left < u ? 3.2 : 0) + (p.i === 0 ? 7 : 0) + (p.prev === q.id && carryTime < 1.4 ? -2.8 : 0)
-      + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + orderBonus + acePassBonus + 0.37 * w.rand();
+    if (p.aceSkill === 'whipped_cross' && (cross || (left > 14 && length >= 18))) acePassBonus += 1.85;
+    if (p.aceSkill === 'through_pass' && !loft && progress >= 11 && block < 0.38) acePassBonus += 1.85;
+    // Reward crisp combination passing in build-up & attacking runners; low-block defend stays direct!
+    const comboJobBonus = (q.job === 'give-and-go' ? 2.15
+      : q.job === 'triangle' ? (order === 'defend' ? 0.25 : D < 78 ? 1.35 : 0.65)
+      : (q.job === 'break' || q.job === 'overlap' || q.job === 'near-post' || q.job === 'far-post' || q.job === 'cutback') ? 1.35
+      : 0) * (block < 0.26 ? 1 : 0.2);
+    const cleanComboBonus = (order !== 'defend' && D < 78 && length <= 21 && block < 0.18 && space >= 3.2) ? 1.25 : 0;
+    const bouncePen = p.prev === q.id && carryTime < 1.4 ? (q.job === 'give-and-go' ? -0.6 : -2.2) : 0;
+    const score = 2.95 + clamp(progress, -14, 25) * progW + 0.40 * Math.min(space, 8)
+      - Math.max(0, length - 16) * (fastMode ? 0.16 : 0.23) * longPenaltyMult - (loft ? 3.8 : 9.4) * block
+      - Math.max(0, 3.6 - space) * 1.42
+      + 0.72 * Math.max(0, 3.5 - pressure) - 0.38 * p.pref.xBall * indWeight + 0.58 * Math.min(4, carryTime) + 0.58 * Math.max(0, 2.8 - pressure)
+      + (cross ? 6.2 : slot && left < u ? 3.9 : 0) + (p.i === 0 ? 7 : 0) + bouncePen + comboJobBonus + cleanComboBonus
+      + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + orderBonus + acePassBonus + 0.35 * w.rand();
     offer('pass', x, z, score, { to: q.id, loft, cross, counterPass: inCounter && progress > 10 });
   }
 
-  if (range < (fastMode ? 32 : 27) && g > 0.3) {
+  if (range < (fastMode ? 33 : 27) && g > 0.3) {
     let congestion = 0;
     const oppOrder = w.orders?.[1 - p.s] || 'balanced';
-    const laneDiv = oppOrder === 'defend' ? 1.66 : oppOrder === 'counter' ? 1.62 : 1.55;
+    const laneDiv = oppOrder === 'defend' ? 1.66 : oppOrder === 'counter' ? 1.62 : 1.48;
     for (const f of opposing) if (!f.out && f.i) {
       const [t, h] = aimLine(p, goal, f);
       if (t > 0 && t < 1) congestion += Math.max(0, 1 - h / laneDiv);
     }
-    if (oppOrder === 'defend' && range > 18.5) congestion += 0.16;
-    else if (oppOrder === 'counter' && range > 19) congestion += 0.10;
+    if (oppOrder === 'defend' && range > 18.5) congestion += 0.18;
+    else if (oppOrder === 'counter' && range > 19) congestion += 0.12;
     const orderShot = order === 'attack' ? 0.90 * obey
-      : order === 'possession' ? (range < 22 ? 1.25 * obey : range > 25 ? -0.75 * obey : 0.25)
-      : order === 'counter' ? (inCounter ? 1.35 * obey : 0.35)
+      : order === 'possession' ? (range < 22 ? 1.35 * obey : range > 25 ? -0.75 * obey : 0.25)
+      : order === 'counter' ? (inCounter ? 1.45 * obey : 0.35)
       : order === 'defend' ? -0.45 * obey
-      : order === 'wing' ? (range < 21 ? 1.35 * obey : 0.25)
+      : order === 'wing' ? (range < 21 ? 1.45 * obey : 0.25)
       : 0;
     const fastTempo = w.options?.tempoBoost || 0;
     const formShot = 0.28 * clamp(p.formTier || 0, -2, 2);
     const footShot = (invertedSide && u > 5) ? 0.45 : 0;
     const inOppBoxVal = (105 - D) <= 19 && u <= 20.16;
-    const aceShotPref = p.aceSkill === 'long_shot' && !inOppBoxVal && range <= 32 ? 0.95
-      : p.aceSkill === 'poacher' && inOppBoxVal ? 1.45
+    const aceShotPref = p.aceSkill === 'long_shot' && !inOppBoxVal && range <= 33 ? 1.95
+      : p.aceSkill === 'poacher' && inOppBoxVal ? 2.55
       : 0;
-    const score = 16.36 - (fastMode ? 0.36 : 0.54) * range - (fastMode ? 0.24 : 0.35) * u - (fastMode ? 1.85 : 3.6) * congestion - 4 * Math.max(0, u / Math.max(1, g) - 0.75)
-      + 0.68 * p.pref.xFinish * indWeight + 0.32 * (p.shoot - 5) + orderShot + formShot + footShot + aceShotPref + fastTempo;
+    // Decisive shooting against compact blocks (prevent endless passing around the edge of the box!)
+    const score = 19.05 - (fastMode ? 0.35 : 0.54) * range - (fastMode ? 0.23 : 0.35) * u - (fastMode ? 1.28 : 3.2) * congestion - 3.8 * Math.max(0, u / Math.max(1, g) - 0.75)
+      + 0.68 * p.pref.xFinish * indWeight + 0.34 * (p.shoot - 5) + orderShot + formShot + footShot + aceShotPref + fastTempo;
     const cornerAim = w.teams[1 - p.s][0].z > 34 ? -1 : 1;
     offer('shot', goal.x, 34 + cornerAim * (fastMode ? 2.85 : 2.5), score);
   }
-  const defendClear = order === 'defend' && p.i && D < 34 && pressure < 3.4 && plan.score < 8.0;
+  const defendClear = order === 'defend' && p.i && D < 38 && pressure < 4.2 && plan.score < 11.2;
   if (plan.score === -100 || (!p.i && pressure < 4 && plan.score < (order === 'possession' ? 3.5 : 6)) || defendClear)
     offer('clear', p.x + d * 42, clamp(34 + (p.z - 34) * 1.3, 3, 65), 20, { loft: true });
   return plan;
@@ -361,43 +377,56 @@ export function release(w, p, a) {
   if (p.aceSkill === 'set_piece' && ['penalty', 'free', 'corner'].includes(a.restart)) {
     const label = a.restart === 'penalty' ? '点球主罚' : a.restart === 'corner' ? '精准角球' : shot ? '直接任意球' : '定位球传球';
     aceInfo = recordAceTrigger(w, p, 'set_piece', label);
-    aceErrMult = shot ? 0.60 : 0.64;
+    aceErrMult = shot ? 0.58 : 0.62;
     aceSpeedMult = shot ? 1.12 : 1.06;
-    aceVyVarMult = 0.70;
-    if (shot) gkMod = -0.115;
+    aceVyVarMult = 0.68;
+    if (shot) gkMod = -0.13;
   } else if (shot && !a.restart && p.aceSkill === 'long_shot' && !inOppBox && dist <= 34) {
     aceInfo = recordAceTrigger(w, p, 'long_shot', '禁区外重炮');
-    aceErrMult = 0.64;
-    aceSpeedMult = 1.22;
-    aceVyVarMult = 0.68;
-    gkMod = -0.125;
+    aceErrMult = 0.60;
+    aceSpeedMult = 1.24;
+    aceVyVarMult = 0.65;
+    gkMod = -0.145;
   } else if (shot && !a.restart && p.aceSkill === 'poacher' && inOppBox) {
     aceInfo = recordAceTrigger(w, p, 'poacher', '禁区抢点');
-    aceErrMult = 0.62;
-    aceSpeedMult = 1.11;
-    aceVyVarMult = 0.68;
-    gkMod = -0.13;
+    aceErrMult = 0.58;
+    aceSpeedMult = 1.13;
+    aceVyVarMult = 0.64;
+    gkMod = -0.155;
   } else if (shot && a.aceAssist) {
-    aceErrMult = 0.80;
-    gkMod = -0.06;
+    aceErrMult = 0.76;
+    gkMod = -0.085;
   } else if (a.type === 'pass' && !a.restart && !loft && p.aceSkill === 'through_pass' && progressX >= 14) {
     aceInfo = recordAceTrigger(w, p, 'through_pass', '穿透直塞');
-    aceErrMult = 0.64;
-    aceSpeedMult = 1.15;
+    aceErrMult = 0.62;
+    aceSpeedMult = 1.16;
     slicePass = true;
   } else if (a.type === 'pass' && p.aceSkill === 'whipped_cross' && (a.cross || a.restart === 'corner' || (Math.abs(p.z - 34) > 15 && dist >= 22))) {
     aceInfo = recordAceTrigger(w, p, 'whipped_cross', a.cross || a.restart === 'corner' ? '精准弧线传中' : '大范围精准转移');
-    aceErrMult = 0.64;
-    aceSpeedMult = 1.08;
+    aceErrMult = 0.62;
+    aceSpeedMult = 1.09;
   }
 
-  const err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult * oneTouchErr * aceErrMult;
+  const isThrow = Boolean(a.throw);
+  const isKickoff = a.restart === 'kickoff';
+  const isCalmRestart = !shot && (a.restart === 'goalKick' || a.restart === 'free');
+  const restartErrMult = isKickoff ? 0.16 : isThrow ? 0.22 : isCalmRestart ? 0.42 : 1.0;
+  const err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult * oneTouchErr * aceErrMult * restartErrMult;
   const noise = () => w.rand() + w.rand() + w.rand() - 1.5;
   const formPassSpeed = !shot ? clamp(1 + 0.03 * formTier, 0.93, 1.07) : 1.0;
-  const baseStrength = shot
-    ? (fastMode ? 24.0 : 21.0) + p.shoot * (fastMode ? 0.74 : 0.62) + w.rand() * 2.5
-    : (loft ? clamp(dist * 0.55 + 3, 12, 25) : clamp((fastMode ? 12 : 10) + dist * 0.50, 12, 26)) * formPassSpeed;
-  const strength = clamp(baseStrength * aceSpeedMult, 12, shot ? 36 : 29);
+  let baseStrength;
+  if (shot) {
+    baseStrength = (fastMode ? 24.0 : 21.0) + p.shoot * (fastMode ? 0.74 : 0.62) + w.rand() * 2.5;
+  } else if (isKickoff) {
+    baseStrength = clamp(dist * 0.78 + 3.6, 7.2, 11.2);
+  } else if (isThrow) {
+    baseStrength = clamp(dist * 0.58 + 5.0, 7.4, 15.2);
+  } else if (isCalmRestart && !loft && dist <= 22) {
+    baseStrength = clamp(dist * 0.56 + 6.2, 8.8, 17.5) * formPassSpeed;
+  } else {
+    baseStrength = (loft ? clamp(dist * 0.55 + 3, 12, 25) : clamp((fastMode ? 12 : 10) + dist * 0.50, 12, 26)) * formPassSpeed;
+  }
+  const strength = clamp(baseStrength * aceSpeedMult, isKickoff || isThrow ? 7.0 : 12, shot ? 36 : 29);
 
   // Compute authentic Magnus side-spin (spinY) & topspin dip (spinTop) based on kick type, Ace Skill & strong foot
   let spinY = 0, spinTop = 0;
@@ -434,9 +463,16 @@ export function release(w, p, a) {
     }
   }
 
-  let vy = shot
-    ? (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale * formErrMult * aceVyVarMult
-    : loft ? clamp(dist / strength * 4.9 - 1, 3, 9.4) : 0;
+  let vy;
+  if (shot) {
+    vy = (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale * formErrMult * aceVyVarMult;
+  } else if (isThrow) {
+    // Low flat throw-in arc from 2.15m dropping to waist/feet (~0.50m) by 0.76*dist so stepping-in receivers trap cleanly instead of nodding!
+    const tThrow = clamp((dist * 0.76) / Math.max(6.5, strength * 0.94), 0.28, 1.18);
+    vy = clamp((0.50 - b.y + 4.905 * tThrow * tThrow) / tThrow, -2.0, 3.6);
+  } else {
+    vy = loft ? clamp(dist / strength * 4.9 - 1, 3, 9.4) : 0;
+  }
   let x = a.x + noise() * err, z = a.z + noise() * err * (shot ? (fastMode ? 2.1 : 2.95) : 1.25);
 
   // Aim compensation so skilled curlers/dippers intentionally bend AROUND defenders BACK INTO the target!
@@ -518,7 +554,7 @@ function reposition(w, p, b, awayFrom = null) {
   strike(b, point.x, point.z, spd);
   p.lastContact = w.t; p.touch = w.t + 0.26; p.graceUntil = w.t + 0.44;
   p.pending = null; p.idea = null; p.faceUntil = 0; p.next = w.t + 0.22; p.scrumSince = 0;
-  w.claimUntil = Math.max(w.claimUntil || 0, w.t + 0.34);
+  w.claimUntil = Math.max(w.claimUntil || 0, w.t + 0.48);
   target(p, point.x, point.z, 5.4, 'escape'); note(w, 'drive', p, { escape: true });
   w.stats.escapes = (w.stats.escapes || 0) + 1;
 }
