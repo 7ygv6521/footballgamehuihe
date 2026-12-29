@@ -34,7 +34,7 @@ export const NAV_GROUPS=[
 const ALL_TABS=new Set([...NAV_GROUPS.flatMap(g=>g.subs.map(([k])=>k)),'save']);
 const groupOf=t=>NAV_GROUPS.find(g=>g.subs.some(([k])=>k===t))||null;
 const saveIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
-const versionLabel=globalThis.location?.pathname?.includes('/preview/')?'8.2 预览':RELEASE.gameVersion.replace(/^v/i,'');
+const versionLabel=RELEASE.gameVersion.replace(/^v/i,'')+(globalThis.location?.pathname?.includes('/preview/')?' 预览':'');
 const logo='<div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M2 2H30V17Q30 26 16 34Q2 26 2 17Z" fill="#c7f77c"/><path d="M7 9H25M7 14H14V24M25 14H19V24" stroke="#15322b" stroke-width="3.6"/></svg><div>足球战术教练<small>职业生涯　/　'+versionLabel+'</small></div></div>';
 const divBadge=(div,short=false)=>'<span class="div-badge d'+div+'">'+(short?divShort(div):divLabel(div))+'</span>';
 function lobbyClubOptions(selected=0){
