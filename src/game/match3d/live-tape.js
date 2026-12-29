@@ -410,6 +410,18 @@ export function createLiveStream(w) {
           p.impactSide = p.impactSide || ((e.from || id) % 2 ? 1 : -1);
           continue;
         }
+        if (e.type === 'scan' && dt >= 0 && dt < (e.dur || 0.55) + 0.12) {
+          const sDur = Math.max(0.22, e.dur || 0.55);
+          const uScan = clamp(dt / sDur);
+          const env = ease(uScan / 0.25) * (1 - ease((uScan - 0.78) / 0.22));
+          if (env > (p.scanning || 0)) {
+            const targetLook = clamp(wrap((e.yaw ?? yaw) - yaw), -0.96, 0.96);
+            const sweep = sDur > 0.42 ? Math.sin(uScan * Math.PI * 1.4) * 0.20 * (e.tier === 'rough' ? 1.15 : 0.85) : 0;
+            p.look = p.look * (1 - env) + clamp(targetLook + sweep, -0.96, 0.96) * env;
+            p.scanning = env;
+          }
+          continue;
+        }
         if (e.type === 'pass' && e.restart === 'throw') {
           const near = e.z > 34, inward = near ? Math.PI : 0;
           const hold = 1 - ease((dt - 0.055) / 0.51);

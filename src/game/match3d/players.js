@@ -398,7 +398,9 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const shout=cheer*(p.scorer?1:.64)*(.7+.3*sin(t*5.3+id*2.2));
   jaw.scale.y=.28+.14*run+.99*shout;jaw.position.y=.047-.005*shout;
   jaw.scale.x=1+.09*cheer;
-  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14+.14*set+.14*dive+.145*follow,p.look*.68+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
+  const scanLift=(p.scanning||0)*.16;
+  const lookGain=.68+(p.scanning||0)*.24;
+  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14-scanLift+.14*set+.14*dive+.145*follow,p.look*lookGain+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
   // At rest keep an athletic, alert ready stance (slight knee bend + active scan instead of flat slouching).
   const calm=keeper?0:(1-smooth(speed/.85))*(1-max(cheer,guard,brace,gather,p.stumble||0,p.wall||0,p.throwing||0,p.slide||0,p.contact?.weight||0,smooth((.44-abs(dt))/.27)));
   const rear=id%3===1||id%5===2?-1:1;

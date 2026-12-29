@@ -633,27 +633,66 @@ function keepers(w) {
     const g = squad.find(p => !p.out && !p.i); if (!g || g === w.own || w.t < g.lock || w.t < g.next) continue;
     const b = w.ball, s = g.s, d = dir(w, s), x = depth(w, s, b.x), dist = gap(g, b);
     const isMiracle = g.aceSkill === 'miracle_save';
-    read(w, g, x < 30 ? (isMiracle ? 0.08 : 0.11) : (isMiracle ? 0.19 : 0.25));
-    if (x < 31) { g.face = bearing(b.x - g.x, b.z - g.z); g.faceUntil = w.t + 0.26; }
-    let to = pos(w, s, clamp(x * 0.155, 1.45, 12), 34 + clamp((b.z - 34) * Math.min(0.21, 5 / Math.max(8, x)), -4.2, 4.2));
+    read(w, g, x < 32 ? (isMiracle ? 0.075 : 0.10) : (isMiracle ? 0.18 : 0.24));
+    if (x < 34) { g.face = bearing(b.x - g.x, b.z - g.z); g.faceUntil = w.t + 0.26; }
+    let to = pos(w, s, clamp(x * 0.17, 1.5, 14.5), 34 + clamp((b.z - 34) * Math.min(0.21, 5 / Math.max(8, x)), -4.2, 4.2));
     let job = 'keeper';
+    let pace = 4.8;
+    // 1. Receiving intentional back-pass from teammate
     if (!w.own && w.flight?.to === g.id) {
       const t = clamp(((g.x - b.x) * b.vx + (g.z - b.z) * b.vz) / Math.max(1, b.vx * b.vx + b.vz * b.vz), 0, 2.8);
       go(g, { x: b.x + b.vx * t, z: b.z + b.vz * t }, 8.1, 'receive-run'); g.next = w.t + 0.056; continue;
     }
+    // 2. Own-possession build-up support: step off goal line to offer safe diagonal back-pass valve!
+    if (w.own && w.own.s === s && x < 54) {
+      const buildX = clamp(4.8 + x * 0.185, 6.2, 13.5);
+      // Shift slightly away from goalmouth centerline toward ball side (safe passing angle outside posts)
+      const buildZ = 34 + clamp((b.z - 34) * 0.22, -5.2, 5.2);
+      to = pos(w, s, buildX, buildZ);
+      job = 'keeper-build';
+      pace = 5.4;
+    }
+    // 3. Shot-stopping line tracking (highest defensive priority when an opposing shot is flying!)
     if (!w.own && w.flight?.s !== s && b.vx * d < -0.5) {
       const t = (g.x - b.x) / b.vx;
       if (t > 0 && t < 1.65) {
         const meet = b.z + b.vz * t;
-        if (Math.abs(meet - 34) < 6.4) { to = { x: g.x, z: clamp(meet, 29.7, 38.3) }; job = 'save'; }
+        if (Math.abs(meet - 34) < 6.4) { to = { x: g.x, z: clamp(meet, 29.7, 38.3) }; job = 'save'; pace = isMiracle ? 8.85 : 8.1; }
       }
     }
-    if (!w.own && inbox(w, s, b) && dist < 9 && len(b.vx, b.vz) < 11 && w.flight?.from !== g.id) {
-      to = { x: b.x + b.vx * 0.18, z: b.z + b.vz * 0.18 }; job = 'collect';
-    } else if (w.own && w.own.s !== s && dist < 13 && Math.abs(b.z - 34) < 12) {
-      to = pos(w, s, clamp(x * 0.65, 1, 7), 34 + (b.z - 34) * 0.63); job = 'rush';
+    // 4. Sweeper-Keeper: collect loose balls in box, sweep through-balls behind backline, or rush out early on 1v1 breakaways!
+    if (job !== 'save') {
+      if (!w.own && inbox(w, s, b) && dist < 10.5 && len(b.vx, b.vz) < 12.5 && w.flight?.from !== g.id) {
+        to = { x: b.x + b.vx * 0.20, z: b.z + b.vz * 0.20 }; job = 'collect'; pace = 7.9;
+      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < 26 && Math.abs(b.z - 34) < 22) {
+        const meet = { x: clamp(b.x + b.vx * 0.45, 1, 104), z: clamp(b.z + b.vz * 0.45, 6, 62) };
+        if (depth(w, s, meet.x) < 20.5) {
+          let oppArr = 99;
+          for (const opp of w.teams[1 - s]) {
+            if (!opp.i || opp.out) continue;
+            const a = arrival(opp, meet);
+            if (a < oppArr) oppArr = a;
+          }
+          const gkArr = arrival(g, meet);
+          if (gkArr < oppArr - 0.04 || (depth(w, s, meet.x) < 16.5 && gkArr < oppArr + 0.14)) {
+            to = meet; job = 'sweep'; pace = isMiracle ? 8.6 : 8.25;
+          }
+        }
+      } else if (w.own && w.own.s !== s && x < 29 && Math.abs(b.z - 34) < 18) {
+        const goalSideDef = squad.filter(q => q.i && !q.out && depth(w, s, q.x) < x - 0.8 && Math.abs(q.z - b.z) < 8.5).length;
+        if (goalSideDef === 0 && x < 27.5) {
+          // True 1v1 breakaway: rush out early to close angle before striker settles!
+          to = pos(w, s, clamp(x * 0.54, 2.8, 12.2), 34 + (b.z - 34) * 0.66);
+          job = 'rush';
+          pace = isMiracle ? 8.8 : 8.35;
+        } else if (dist < 13 && Math.abs(b.z - 34) < 12) {
+          to = pos(w, s, clamp(x * 0.65, 1.2, 7.5), 34 + (b.z - 34) * 0.63);
+          job = 'rush';
+          pace = 7.75;
+        }
+      }
     }
-    go(g, to, job === 'save' ? (isMiracle ? 8.85 : 8) : job === 'keeper' ? 4.6 : 7.35, job);
+    go(g, to, pace, job);
   }
 }
 
@@ -981,7 +1020,7 @@ export function match(seed = 1, options = {}) {
   const halfSecs = options.halfSecs || 120; // Default 4m00s fast-paced full match (120s x 2)
   const opts = {
     halfSecs,
-    // Calibrated defaults for 4-min fast match against compact collective defense so average goals/match stays realistic (~2.1-2.6)
+    // Calibrated defaults for 4-min fast match against V8.4-C.5 deeper anchor-CB & sweeper-keeper defense (~2.1-2.5 goals/match)
     tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 8.85 : 0),
     shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.345 : 1),
     gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? -0.45 : 0),

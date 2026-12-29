@@ -181,7 +181,19 @@ export function support(w, s) {
       const overlapX = order === 'attack' ? 40 : order === 'wing' ? 38 : (targetWingSign !== 0 && sign === targetWingSign) ? 40 : 48;
       const canOver = order !== 'defend' && order !== 'counter';
       const over = canOver && p.wide && sign === side && x > overlapX && x < 89 && gap(p, b) < 32 && Math.abs(b.z - 34) < 23;
-      tx = over ? x + 10.5 : clamp(attAnchorX - 18.5 + (p.wide ? 7.5 : 0) + depthBias * 0.72, 12, p.wide ? (order === 'wing' || order === 'attack' ? 82 : 77) : 68);
+      // Rest-Defense Law: central defenders NEVER push blindly into opponent half behind a lurking counter striker (except bold high-press attack)!
+      let cbCap = order === 'attack' ? 63 : order === 'possession' ? 54 : order === 'defend' ? 40 : order === 'counter' ? 45 : 50;
+      if (!p.wide && order !== 'attack') {
+        let highestOppX = 99;
+        for (const opp of w.teams[1 - s]) {
+          if (!opp.i || opp.out) continue;
+          const ox = depth(w, s, opp.x);
+          if (ox < highestOppX) highestOppX = ox;
+        }
+        if (highestOppX < 70) cbCap = Math.min(cbCap, Math.max(24, highestOppX - 3.2));
+      }
+      const fbCap = order === 'wing' || order === 'attack' ? 82 : 76;
+      tx = over ? x + 10.5 : clamp(attAnchorX - 19.5 + (p.wide ? 8.0 : 0) + depthBias * 0.65, 12, p.wide ? fbCap : cbCap);
       tz = over ? 34 + sign * 28.5 : 34 + p.lane * 21.5 * wingStretch + (b.z - 34) * 0.24 + wingPull * 0.32;
       task = over ? 'overlap' : 'protect'; pace = over ? 8.35 : gap(p, b) > 32 ? 6.6 : 5.5;
       if (over && x > 54) showArrow = true;
@@ -221,7 +233,9 @@ export function support(w, s) {
       pace = (run || x > 62 || inCounter ? 8.55 : 6.75) + paceBoost;
     } else {
       const possPull = order === 'possession' && x < 72 && gap(p, b) > 10 && gap(p, b) < 26 ? 0.24 * obey : 0;
-      tx = clamp(attAnchorX - 4.5 + 13 * (p.band - 0.42) + p.pref.xRun * 2.0 + ((p.i % 2) && x > (order === 'attack' ? 37 : 41) ? 8.5 : 0) + depthBias, 15, 91);
+      const isHoldingMid = !p.wide && p.band <= 0.5 && p.i === 5;
+      const midCap = order === 'attack' ? 90 : isHoldingMid ? 68 : !p.wide ? 84 : 87;
+      tx = clamp(attAnchorX - 4.8 + 12.2 * (p.band - 0.42) + p.pref.xRun * 1.9 + ((p.i % 2) && x > (order === 'attack' ? 37 : 41) ? 8.0 : 0) + depthBias, 15, midCap);
       tz = 34 + p.lane * (p.wide ? 22.5 * wingStretch : 14.5) + (b.z - 34) * (0.36 + possPull) + (centerPinch ? -(p.lane * (centerPinch * 0.8)) : wingPull * 0.78);
       if (possPull > 0) tx = tx + (x - tx) * 0.22;
       if (x > 69 && !p.wide && p.band >= 0.5 && order !== 'defend') tx = Math.max(tx, x - 1);

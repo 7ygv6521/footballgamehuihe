@@ -26,6 +26,71 @@ export function nearest(w, s, b, fieldOnly = false) {
   return [best, d];
 }
 
+export function passVisionProfile(p) {
+  const isPassAce = p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross' || p.aceSkill === 'set_piece';
+  const mentalTerm = 0.35 * ((p.mental || 5.5) - 5.5);
+  const formTerm = 0.32 * clamp(p.formTier || 0, -2, 2);
+  const skill = (p.pass || 5) + mentalTerm + formTerm + (isPassAce ? 2.2 : 0);
+  if (skill >= 8.0) {
+    // Tier 1: Playmaker / Elite passer (pre-scans before ball arrives, reads lanes crisply, snappy release & laser zip)
+    return {
+      tier: 'elite',
+      skill,
+      coneClear: 1.72,       // ~98.5 deg half-angle peripheral awareness
+      conePenPerRad: 1.15,
+      trapBeat: 0.045,
+      scanBase: 0.09,
+      turnDelayScale: 0.06,
+      leadSkill: 0.92,
+      leadJitter: 0.03,
+      blockWeight: 10.6,     // Reads passing lanes cleanly, avoids forcing balls into defenders' legs
+      passErrMult: 0.55,
+      passSpeedMult: 1.07,   // Crisp, zippy delivery
+      weightJitter: 0.014,
+      oneTouchCone: 1.38,    // ~79 deg
+      oneTouchMult: 1.12,
+    };
+  }
+  if (skill >= 5.75) {
+    // Tier 2: Regular pro (traps, lifts head to scan & turns toward open passing lanes)
+    return {
+      tier: 'regular',
+      skill,
+      coneClear: 1.36,       // ~78 deg natural forward FOV
+      conePenPerRad: 2.55,
+      trapBeat: 0.12,
+      scanBase: 0.22,
+      turnDelayScale: 0.14,
+      leadSkill: 0.76,
+      leadJitter: 0.08,
+      blockWeight: 9.4,
+      passErrMult: 0.90,
+      passSpeedMult: 1.0,
+      weightJitter: 0.036,
+      oneTouchCone: 1.05,    // ~60 deg
+      oneTouchMult: 0.48,
+    };
+  }
+  // Tier 3: Rough passer (pass <= 5): takes noticeably longer to control & aim AND visibly misfires/misweights tricky passes!
+  return {
+    tier: 'rough',
+    skill,
+    coneClear: 1.14,         // ~65 deg narrow tunnel vision
+    conePenPerRad: 3.40,
+    trapBeat: 0.20,
+    scanBase: 0.36,
+    turnDelayScale: 0.22,
+    leadSkill: 0.44,
+    leadJitter: 0.30,
+    blockWeight: 6.6,        // Poorer lane reading: occasionally tries passes defenders can jump!
+    passErrMult: 3.15,
+    passSpeedMult: 0.93,
+    weightJitter: 0.19,
+    oneTouchCone: 0.89,      // ~51 deg safe short layoff only
+    oneTouchMult: 0.16,
+  };
+}
+
 export function gain(w, p, ctx = {}) {
   if (gap(p, w.ball) > 0.8) throw Error('control beyond reach');
   const b = w.ball;
@@ -44,8 +109,9 @@ export function gain(w, p, ctx = {}) {
     wakeTeam(w, p.s, 0.025);
     wakeTeam(w, 1 - p.s, 0.17);
   }
-  w.deflected = null; w.own = p; w.last = p; w.flight = null; p.since = w.t; p.next = w.t + 0.045 + w.rand() * 0.045;
-  p.lastContact = w.t; p.pending = null; p.idea = null; p.scrumSince = 0;
+  const vp = passVisionProfile(p);
+  w.deflected = null; w.own = p; w.last = p; w.flight = null; p.since = w.t;
+  p.lastContact = w.t; p.pending = null; p.idea = null; p.scrumSince = 0; p.trapYaw = p.yaw; p.scannedThisPoss = false;
 
   let isHeavy = false;
   if (!p.i && ctx.catchHands) {
@@ -54,6 +120,7 @@ export function gain(w, p, ctx = {}) {
     p.touch = w.t + 0.14;
     p.graceUntil = w.t + 0.20;
     w.claimUntil = w.t + 0.28;
+    p.next = w.t + 0.08;
   } else if (ctx.fromTackle && ctx.loser) {
     // Decisive tackle win: guide ball gently into the tackler's OWN stride & attacking half (never backwards behind their momentum!)
     const dTeam = dir(w, p.s);
@@ -73,6 +140,7 @@ export function gain(w, p, ctx = {}) {
     p.touch = w.t + 0.24;
     p.graceUntil = w.t + 0.64;
     w.claimUntil = w.t + 0.66;
+    p.next = w.t + 0.055 + w.rand() * 0.04;
     p.face = bearing(pushX, pushZ);
     p.faceUntil = w.t + 0.20;
     const driveX = clamp(b.x + pushX * 3.8, 0.6, 104.4);
@@ -143,6 +211,10 @@ export function gain(w, p, ctx = {}) {
       p.graceUntil = w.t + 0.46;
       w.claimUntil = w.t + ((turnover && oppDist < 2.4) ? 0.48 : oppDist < 1.5 ? 0.40 : 0.24);
     }
+    // Tier-based post-trap control/settle beat before lifting head to pick a pass (elite pre-scans; rough settles slower!)
+    const inOppBoxNow = depth(w, p.s, p.x) > 85 && Math.abs(p.z - 34) < 18;
+    const trapScale = inOppBoxNow ? 0.45 : (oppDist < 2.8 ? 0.72 : 1.0);
+    p.next = w.t + (vp.trapBeat + (isHeavy ? 0.13 : 0)) * trapScale + w.rand() * 0.045;
   }
   note(w, 'trap', p, { heavy: isHeavy, inSpeed: +inV.toFixed(1), inY: +inY.toFixed(2) });
 }
@@ -160,6 +232,8 @@ function value(w, p) {
   const indWeight = clamp(1.32 - 0.32 * obey, 0.72, 1.38); // Maverick players lean harder on personal preferences
   const inCounter = order === 'counter' && w.t < (w.counterWindowUntil?.[p.s] || 0);
   const invertedSide = p.foot * Math.sign(p.z - 34 || 1) * d > 0;
+  const vp = passVisionProfile(p);
+  const facingGoalCos = cosine(wrap(bearing(goal.x - p.x, 34 - p.z) - p.yaw));
 
   let plan = { score: -100 };
   function offer(type, x, z, score, extra = {}) {
@@ -195,7 +269,7 @@ function value(w, p) {
     // elite dribblers (dribble >= 7 / xBall > 0) and genuine open-field counters still drive boldly 1v1!
     const starDribBonus = Math.max(0, p.dribble - 6.0) * 0.52 + (p.pref.xBall > 0 ? p.pref.xBall * 0.75 * indWeight : p.pref.xBall * 0.55 * indWeight);
     const openRunBonus = (room > 4.4 && D > 32 && D < 82) ? 0.65 : 0;
-    const carryDecay = (fastMode ? 1.32 : 0.92) * carryTime + 0.68 * Math.max(0, carryTime - 1.6);
+    const carryDecay = (fastMode ? 1.24 : 0.88) * carryTime + 0.68 * Math.max(0, carryTime - 1.65);
     const wallPen = 2.8 * Math.max(0, 2.4 - room) + (room < 3.4 && D < 84 ? 0.85 : 0);
     const merit = 1.05 + Math.min(4.7, room) * 0.98 + cosine(turn) * 3.2 - wallPen
       + 0.55 + starDribBonus + openRunBonus - carryDecay - 1.40 * Math.max(0, 3.1 - pressure) + (deep && !inBox ? -3 : 0)
@@ -210,15 +284,22 @@ function value(w, p) {
   }
   if (deep && !inBox && pressure > 3) offer('hold', p.x - d * 1.8, p.z + (34 - p.z) * 0.08, 9 - carryTime * 0.5, { pace: 1.25 });
 
+  // Scan awareness widens gradually as carrier holds the ball and looks around
+  const scanOpen = clamp((carryTime - 0.42) * 0.46, 0, 0.45);
+  const effCone = vp.coneClear + scanOpen;
+
   for (const q of w.teams[p.s]) {
-    if (p === q || q.out || (!q.i && D > (order === 'possession' ? 44 : 35))) continue;
+    const gkMaxD = order === 'possession' ? 50 : order === 'defend' ? 42 : 45;
+    if (p === q || q.out || (!q.i && D > gkMaxD)) continue;
     const length = gap(p, q);
     if (length < 3.2 || length > (inCounter ? 56 : 48)) continue;
     const foot = depth(w, p.s, q.x);
     if (foot > line + 0.08) continue;
     const eta = clamp(length / (10 + length * 0.39), 0.25, 2);
-    const x = clamp(q.x + q.vx * eta * 0.78, 0.9, 104.1), z = clamp(q.z + q.vz * eta * 0.78, 1.1, 66.9);
-    const progress = d * (x - p.x), left = Math.abs(34 - z), slot = depth(w, p.s, x) > 85 && left < 16;
+    // Imperfect human movement lead scaled by passer tier (rough passers misjudge runner pace!)
+    const leadMult = vp.leadSkill * (1 + (w.rand() - 0.5) * vp.leadJitter);
+    const x = clamp(q.x + q.vx * eta * leadMult, 0.9, 104.1), z = clamp(q.z + q.vz * eta * leadMult, 1.1, 66.9);
+    const progress = d * (x - p.x), left = Math.abs(34 - z), slot = depth(w, p.s, x) > 84 && left < 17.5;
     const crossThreshU = order === 'wing' ? 11.5 : 15;
     const crossThreshD = order === 'wing' ? 68 : 78;
     const cross = u > crossThreshU && D > crossThreshD && slot;
@@ -234,7 +315,15 @@ function value(w, p) {
       if (t > 0.03 && t < 0.96) block = Math.max(block, clamp(1 - h / (1.04 + eta * t * 1.6)));
       space = Math.min(space, gap(f, ballPath));
     }
+    // Never risk a suicidal back-pass to GK if lane is blocked or GK is closely pressed!
+    if (!q.i && (block > 0.14 || space < 4.5)) continue;
     const loft = (cross && length > 12) || (length > 23 && block > 0.18) || (inCounter && length > 24 && progress > 15);
+
+    // Human FOV Vision Cone: strongly prefer visible targets; blind behind-the-back passes require deliberate turning!
+    const targetAng = Math.abs(wrap(bearing(x - p.x, z - p.z) - p.yaw));
+    const blindExcess = Math.max(0, targetAng - effCone);
+    const visionPen = p.i === 0 ? 0
+      : blindExcess * vp.conePenPerRad + (targetAng > 2.05 ? (targetAng - 2.05) * 1.45 : 0);
 
     // Focus Lane directional thinking (modulated by player obedience!)
     let laneBonus = 0;
@@ -256,7 +345,7 @@ function value(w, p) {
       if (left < 12.5) orderBonus += 1.35 * obey; // Possession works through central & half-space triangles
       else if (left > 16.5) orderBonus -= 0.95 * obey;
       if (progress < 0 && D < 68 && pressure < 3.5 && block < 0.15) orderBonus += 1.45 * obey; // Calm recycling in own/mid third
-      if (D > 62 && slot && !cross) orderBonus += 2.8 * obey; // Ground central/half-space penetration!
+      if (D > 62 && slot && !cross) orderBonus += 2.9 * obey; // Ground central/half-space penetration!
       if (cross) orderBonus -= 1.6 * obey; // Possession works through the box instead of pumping crosses
       if (D > 60 && progress > 4 && block < 0.22) orderBonus += 0.095 * progress * obey;
       if (p.i === 0 && length <= 24) orderBonus += 3.2; // GK builds short from back
@@ -284,22 +373,48 @@ function value(w, p) {
       longPenaltyMult = D < 58 ? 0.52 : 0.88;
     }
 
-    const progW = fastMode ? 0.31 : 0.22;
+    // Authentic Pass Mix: balance forward verticality with lateral switches, patient recycling & CB-to-GK safety valve!
+    const progW = fastMode ? 0.21 : 0.17;
+    const progressEff = !q.i ? Math.max(-5, progress) : progress;
+    const latSpan = Math.abs(z - p.z);
+    let switchBonus = 0;
+    if (q.i && order !== 'defend' && block < 0.14 && space > 4.4) {
+      // Wide switch of play into open weak-side space
+      if (latSpan > 14.5 && Math.abs(progress) < 16 && D > 24 && D < 84) {
+        switchBonus += clamp((latSpan - 12.5) * 0.125, 0.5, 2.25);
+      } else if (progress >= -8 && progress <= 6 && length <= 22 && pressure < 4.8 && D < 80) {
+        // Patient lateral/diagonal circulation to draw press out of shape
+        switchBonus += 1.15;
+      }
+    }
+    let gkResetBonus = 0;
+    if (!q.i) {
+      const underPress = pressure < 3.4 || facingGoalCos < 0.05;
+      if (D < (order === 'possession' ? 44 : 36) && (underPress || order === 'possession')) {
+        gkResetBonus = (underPress ? 2.2 : 0.8) + (pressure < 2.8 ? 1.9 : 0) + (facingGoalCos < 0.0 ? 1.7 : 0) + (p.back && underPress ? 0.6 : 0) + (order === 'possession' ? 1.1 : 0);
+        if (p.prev === q.id && pressure > 2.2) gkResetBonus -= 5.8; // Avoid mindless GK-CB ping-pong
+      } else {
+        gkResetBonus = -2.8;
+      }
+    }
+
     let acePassBonus = 0;
     if (p.aceSkill === 'whipped_cross' && (cross || (left > 14 && length >= 18))) acePassBonus += 1.85;
-    if (p.aceSkill === 'through_pass' && !loft && progress >= 11 && block < 0.38) acePassBonus += 1.85;
+    if (p.aceSkill === 'through_pass' && !loft && progress >= 11 && block < 0.38) acePassBonus += 1.95;
     // Reward crisp combination passing in build-up & attacking runners; low-block defend stays direct!
     const comboJobBonus = (q.job === 'give-and-go' ? 2.15
       : q.job === 'triangle' ? (order === 'defend' ? 0.25 : D < 78 ? 1.35 : 0.65)
-      : (q.job === 'break' || q.job === 'overlap' || q.job === 'near-post' || q.job === 'far-post' || q.job === 'cutback') ? 1.35
+      : (q.job === 'break' || q.job === 'overlap' || q.job === 'near-post' || q.job === 'far-post' || q.job === 'cutback') ? 1.45
       : 0) * (block < 0.26 ? 1 : 0.2);
-    const cleanComboBonus = (order !== 'defend' && D < 78 && length <= 21 && block < 0.18 && space >= 3.2) ? 1.25 : 0;
+    const cleanComboBonus = (q.i && order !== 'defend' && D < 78 && length <= 21 && block < 0.18 && space >= 3.2) ? 1.25 : 0;
     const bouncePen = p.prev === q.id && carryTime < 1.4 ? (q.job === 'give-and-go' ? -0.6 : -2.2) : 0;
-    const score = 2.95 + clamp(progress, -14, 25) * progW + 0.40 * Math.min(space, 8)
-      - Math.max(0, length - 16) * (fastMode ? 0.16 : 0.23) * longPenaltyMult - (loft ? 3.8 : 9.4) * block
-      - Math.max(0, 3.6 - space) * 1.42
+    // Reward incisive passes INTO the penalty box (slot) so attacks penetrate instead of taking 26m speculative potshots!
+    const boxEntryBonus = cross ? 6.2 : slot ? (left < u ? 6.2 : 4.8) : 0;
+    const score = 2.95 + clamp(progressEff, -14, 25) * progW + 0.40 * Math.min(space, 8)
+      - Math.max(0, length - 16) * (fastMode ? 0.15 : 0.22) * longPenaltyMult - (loft ? 3.8 : vp.blockWeight) * block
+      - Math.max(0, 3.6 - space) * 1.42 - visionPen
       + 0.72 * Math.max(0, 3.5 - pressure) - 0.38 * p.pref.xBall * indWeight + 0.58 * Math.min(4, carryTime) + 0.58 * Math.max(0, 2.8 - pressure)
-      + (cross ? 6.2 : slot && left < u ? 3.9 : 0) + (p.i === 0 ? 7 : 0) + bouncePen + comboJobBonus + cleanComboBonus
+      + boxEntryBonus + (p.i === 0 ? 7 : 0) + bouncePen + comboJobBonus + cleanComboBonus + switchBonus + gkResetBonus
       + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + orderBonus + acePassBonus + 0.35 * w.rand();
     offer('pass', x, z, score, { to: q.id, loft, cross, counterPass: inCounter && progress > 10 });
   }
@@ -312,23 +427,30 @@ function value(w, p) {
       const [t, h] = aimLine(p, goal, f);
       if (t > 0 && t < 1) congestion += Math.max(0, 1 - h / laneDiv);
     }
-    if (oppOrder === 'defend' && range > 18.5) congestion += 0.18;
-    else if (oppOrder === 'counter' && range > 19) congestion += 0.12;
+    if (oppOrder === 'defend') congestion += (range > 17.5 ? 0.65 : 0.35);
+    else if (oppOrder === 'counter' && range > 18.5) congestion += 0.18;
+    const oppOrderShot = oppOrder === 'defend' ? -1.45 : oppOrder === 'attack' ? 0.95 : 0;
     const orderShot = order === 'attack' ? 0.90 * obey
-      : order === 'possession' ? (range < 22 ? 1.35 * obey : range > 25 ? -0.75 * obey : 0.25)
+      : order === 'possession' ? (range < 18.0 ? 1.85 * obey : range > 20 ? -1.85 * obey : 0.15)
       : order === 'counter' ? (inCounter ? 1.45 * obey : 0.35)
       : order === 'defend' ? -0.45 * obey
-      : order === 'wing' ? (range < 21 ? 1.45 * obey : 0.25)
+      : order === 'wing' ? (range < 19.0 ? 1.65 * obey : 0.15)
       : 0;
     const fastTempo = w.options?.tempoBoost || 0;
     const formShot = 0.28 * clamp(p.formTier || 0, -2, 2);
     const footShot = (invertedSide && u > 5) ? 0.45 : 0;
-    const inOppBoxVal = (105 - D) <= 19 && u <= 20.16;
-    const aceShotPref = p.aceSkill === 'long_shot' && !inOppBoxVal && range <= 33 ? 1.95
-      : p.aceSkill === 'poacher' && inOppBoxVal ? 2.55
+    const inOppBoxVal = (105 - D) <= 16.5 && u <= 20.16;
+    const isLongAce = p.aceSkill === 'long_shot';
+    const aceShotPref = isLongAce && !inOppBoxVal && range <= 33 ? 3.85
+      : p.aceSkill === 'poacher' && inOppBoxVal ? 2.75
       : 0;
-    // Decisive shooting against compact blocks (prevent endless passing around the edge of the box!)
+    // Box-Penetration Priority: deter speculative 20-32m potshots from average players while keeping real edge-of-box & in-box chances (~62-68% in-box)!
+    const longShotDet = (!isLongAce && !inOppBoxVal && range > 18.2)
+      ? (range - 18.2) * (fastMode ? 0.66 : 0.54) + Math.max(0, range - 23.2) * 0.52 + congestion * 1.15
+      : 0;
+    const boxUrgency = (inOppBoxVal || range <= 17.5) ? 3.35 : 0;
     const score = 19.05 - (fastMode ? 0.35 : 0.54) * range - (fastMode ? 0.23 : 0.35) * u - (fastMode ? 1.28 : 3.2) * congestion - 3.8 * Math.max(0, u / Math.max(1, g) - 0.75)
+      - longShotDet + boxUrgency + oppOrderShot
       + 0.68 * p.pref.xFinish * indWeight + 0.34 * (p.shoot - 5) + orderShot + formShot + footShot + aceShotPref + fastTempo;
     const cornerAim = w.teams[1 - p.s][0].z > 34 ? -1 : 1;
     offer('shot', goal.x, 34 + cornerAim * (fastMode ? 2.85 : 2.5), score);
@@ -410,10 +532,27 @@ export function release(w, p, a) {
   const isThrow = Boolean(a.throw);
   const isKickoff = a.restart === 'kickoff';
   const isCalmRestart = !shot && (a.restart === 'goalKick' || a.restart === 'free');
+  const openPass = a.type === 'pass' && !a.restart && !isThrow;
+  const vp = passVisionProfile(p);
+  const passOppDist = openPass ? nearest(w, 1 - p.s, p)[1] : 99;
+  const passTurnAng = openPass ? Math.abs(wrap(bearing(a.x - p.x, a.z - p.z) - p.yaw)) : 0;
+  const holdDur = openPass ? (a.oneTouch ? 0 : +Math.max(0, w.t - (p.since ?? w.t)).toFixed(2)) : 0;
+  let tierErrMult = openPass ? vp.passErrMult : 1.0;
+  if (openPass && vp.tier === 'rough') {
+    // Rough passers (pass <= 5) visibly spray tricky angled, medium-long, or pressured passes even after aiming!
+    tierErrMult *= 1 + (dist > 10 ? clamp((dist - 10) * 0.055, 0, 0.80) : 0) + (passTurnAng > 0.50 ? 0.25 : 0) + (passOppDist < 3.4 ? 0.30 : 0);
+  } else if (openPass && vp.tier === 'regular') {
+    tierErrMult *= 1 + (passOppDist < 2.5 ? 0.12 : 0) + (passTurnAng > 0.85 ? 0.08 : 0);
+  }
   const restartErrMult = isKickoff ? 0.16 : isThrow ? 0.22 : isCalmRestart ? 0.42 : 1.0;
-  const err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult * oneTouchErr * aceErrMult * restartErrMult;
+  let err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15) * tierErrMult) * formErrMult * oneTouchErr * aceErrMult * restartErrMult;
+  if (openPass && vp.tier === 'rough' && (dist > 9.5 || passTurnAng > 0.50 || passOppDist < 3.4)) {
+    err = Math.max(err, 1.35 + 0.14 * Math.max(0, dist - 8.5));
+  }
   const noise = () => w.rand() + w.rand() + w.rand() - 1.5;
   const formPassSpeed = !shot ? clamp(1 + 0.03 * formTier, 0.93, 1.07) : 1.0;
+  const tierSpeedMult = openPass ? vp.passSpeedMult : 1.0;
+  const weightVar = openPass ? clamp(1 + noise() * vp.weightJitter, 0.68, 1.30) : 1.0;
   let baseStrength;
   if (shot) {
     baseStrength = (fastMode ? 24.0 : 21.0) + p.shoot * (fastMode ? 0.74 : 0.62) + w.rand() * 2.5;
@@ -424,9 +563,9 @@ export function release(w, p, a) {
   } else if (isCalmRestart && !loft && dist <= 22) {
     baseStrength = clamp(dist * 0.56 + 6.2, 8.8, 17.5) * formPassSpeed;
   } else {
-    baseStrength = (loft ? clamp(dist * 0.55 + 3, 12, 25) : clamp((fastMode ? 12 : 10) + dist * 0.50, 12, 26)) * formPassSpeed;
+    baseStrength = (loft ? clamp(dist * 0.55 + 3, 12, 25) : clamp((fastMode ? 12 : 10) + dist * 0.50, 12, 26)) * formPassSpeed * tierSpeedMult * weightVar;
   }
-  const strength = clamp(baseStrength * aceSpeedMult, isKickoff || isThrow ? 7.0 : 12, shot ? 36 : 29);
+  const strength = clamp(baseStrength * aceSpeedMult, isKickoff || isThrow ? 7.0 : 9.0, shot ? 36 : 29);
 
   // Compute authentic Magnus side-spin (spinY) & topspin dip (spinTop) based on kick type, Ace Skill & strong foot
   let spinY = 0, spinTop = 0;
@@ -516,6 +655,7 @@ export function release(w, p, a) {
     speed: +strength.toFixed(1),
     spinY: +spinY.toFixed(2),
     spinTop: +spinTop.toFixed(2),
+    ...(openPass ? { passTier: vp.tier, hold: holdDur, oneTouch: !!a.oneTouch } : {}),
     ...(aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {}),
   });
   w.flight = {
@@ -601,15 +741,33 @@ export function control(w, p) {
     p.scrumSince = 0;
   }
 
-  // Solo stalled ball breakout (0.62s instead of awkward 1.18s freeze)
-  if (w.t - (p.lastContact ?? p.since) > 0.62 && rBall <= 0.78 && bSpd < 0.68 && b.y < 0.35 && notHands) {
+  // Solo stalled ball breakout (allow active pass scanning up to 1.25s without premature escape!)
+  const stallLimit = (p.pending && p.pending.type === 'pass' && w.t < p.pending.at + 0.16) ? 1.25 : 0.62;
+  if (w.t - (p.lastContact ?? p.since) > stallLimit && rBall <= 0.78 && bSpd < 0.68 && b.y < 0.35 && notHands) {
     reposition(w, p, b); return;
   }
   if (p.job === 'escape' && w.t < p.next) return;
   if (w.t >= p.next) {
     const chosen = value(w, p);
     const prev = p.idea;
-    if (!p.pending || p.pending.at - w.t > 0.087) {
+    // Once a carrier has committed to scanning a valid pass target, keep the scan timer locked so 0.14s noise doesn't loop forever!
+    let keepCommittedPass = false;
+    if (p.pending && p.pending.type === 'pass' && w.t < p.pending.at + 0.12 && chosen.type !== 'shot' && chosen.type !== 'clear') {
+      const toMate = w.by[p.pending.to];
+      if (toMate && !toMate.out) {
+        const vpKeep = passVisionProfile(p);
+        const lenM = gap(p, toMate);
+        const etaM = clamp(lenM / (10 + lenM * 0.39), 0.25, 1.8);
+        const nx = clamp(toMate.x + toMate.vx * etaM * vpKeep.leadSkill, 0.9, 104.1);
+        const nz = clamp(toMate.z + toMate.vz * etaM * vpKeep.leadSkill, 1.1, 66.9);
+        if (lenM < 50) {
+          p.pending.x = nx; p.pending.z = nz;
+          p.idea = p.pending;
+          keepCommittedPass = true;
+        }
+      }
+    }
+    if (!keepCommittedPass && (!p.pending || p.pending.at - w.t > 0.087)) {
       if (prev && prev.type !== chosen.type) w.stats.reconsider = (w.stats.reconsider || 0) + 1;
       p.idea = chosen;
       const fire = ['shot', 'pass', 'clear'].includes(chosen.type);
@@ -618,42 +776,87 @@ export function control(w, p) {
         const order = w.orders?.[p.s] || 'balanced';
         const orderSpeedup = order === 'attack' ? -0.035 : order === 'counter' && w.t < (w.counterWindowUntil?.[p.s] || 0) ? -0.045 : order === 'possession' ? 0.025 : 0;
         const formSpeedup = -0.014 * clamp(p.formTier || 0, -2, 2);
-        const scan = chosen.type === 'pass' && nearest(w, 1 - p.s, p)[1] > 5.5 && aShort(w, p, chosen) ? (fast ? 0.12 : 0.21) : 0;
-        const rawDelay = (fast ? 0.12 : 0.19) + scan + orderSpeedup + formSpeedup + (fast ? 0.022 : 0.03) * (10 - p.control) + 0.030 * Math.abs(wrap(bearing(chosen.x - p.x, chosen.z - p.z) - p.yaw));
+        const vp = passVisionProfile(p);
+        const aimYaw = bearing(chosen.x - p.x, chosen.z - p.z);
+        const turnAng = Math.abs(wrap(aimYaw - p.yaw));
         const inBoxZone = (105 - depth(w, p.s, p.x)) <= 19 && Math.abs(p.z - 34) <= 20.16;
-        const aceQuick = (chosen.type === 'shot' && p.aceSkill === 'poacher' && inBoxZone) ? 0.68
-          : (chosen.type === 'shot' && p.aceSkill === 'long_shot' && !inBoxZone) ? 0.76
-          : (chosen.type === 'pass' && (p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross')) ? 0.82
-          : 1.0;
-        const delay = Math.max(0.04, rawDelay * aceQuick);
-        p.pending = { ...chosen, at: p.pending?.type === chosen.type ? w.t + Math.max(0.03, p.pending.at - w.t) : w.t + delay };
+        let delay;
+        if (chosen.type === 'pass') {
+          const passDist = gap(p, chosen);
+          const longSight = passDist > 20 ? (vp.tier === 'elite' ? 0.03 : vp.tier === 'regular' ? 0.07 : 0.14) : 0;
+          const pressRush = oppBallDist < 3.6 ? 0.72 : 1.0;
+          const rawPass = (vp.scanBase * (fast ? 0.90 : 1.0) + turnAng * vp.turnDelayScale + longSight + 0.014 * (10 - p.control) + orderSpeedup + formSpeedup) * pressRush;
+          const aceQuick = (p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross') ? 0.80 : 1.0;
+          const lo = vp.tier === 'elite' ? 0.05 : vp.tier === 'regular' ? 0.15 : 0.28;
+          const hi = vp.tier === 'elite' ? 0.28 : vp.tier === 'regular' ? 0.56 : 0.88;
+          delay = clamp(rawPass * aceQuick, lo, hi);
+        } else {
+          const rawDelay = (fast ? 0.11 : 0.17) + orderSpeedup + formSpeedup + (fast ? 0.018 : 0.025) * (10 - p.control) + 0.055 * turnAng;
+          const aceQuick = (chosen.type === 'shot' && p.aceSkill === 'poacher' && inBoxZone) ? 0.68
+            : (chosen.type === 'shot' && p.aceSkill === 'long_shot' && !inBoxZone) ? 0.76
+            : 1.0;
+          delay = clamp(rawDelay * aceQuick, 0.05, 0.34);
+        }
+        const wasSameType = p.pending?.type === chosen.type;
+        const atTime = wasSameType
+          ? Math.min(w.t + delay, Math.max(w.t + 0.04, p.pending.at + (chosen.type === 'pass' ? 0.08 : 0)))
+          : w.t + delay;
+        p.pending = { ...chosen, at: atTime };
+        // Emit 3D head-up scan sweep once per possession when player takes a real observation beat!
+        if (!p.scannedThisPoss && chosen.type === 'pass' && delay >= 0.14) {
+          p.scannedThisPoss = true;
+          note(w, 'scan', p, { yaw: +aimYaw.toFixed(3), dur: +clamp(delay, 0.22, 0.90).toFixed(2), tier: vp.tier });
+        }
       } else p.pending = null;
     }
     p.next = w.t + 0.10 + 0.09 * w.rand();
   }
   const a = p.idea, r = gap(b, p);
   if (p.pending) {
-    p.faceUntil = w.t + 0.1; p.face = bearing(a.x - p.x, a.z - p.z);
-    if (r < 0.77 && len(b.vx, b.vz) > 0.92 && oppBallDist < 2.2 && w.t < p.pending.at) {
-      const keep = w.t - p.since < 0.35 ? 0.61 : 0.22;
-      b.vx *= keep; b.vz *= keep; p.lastContact = w.t; note(w, 'cushion', p);
+    const rem = p.pending.at - w.t;
+    const isScanningPass = p.pending.type === 'pass' && rem > 0.18;
+    // If an opponent closes in aggressively mid-scan, hurry the release instead of freezing!
+    if (isScanningPass && oppBallDist < 2.35) {
+      p.pending.at = Math.min(p.pending.at, w.t + 0.12);
     }
-    const range = Math.max(0.1, gap(b, a)), fx = (a.x - b.x) / range, fz = (a.z - b.z) / range;
-    const forward = (b.x - p.x) * fx + (b.z - p.z) * fz;
-    const side = (b.x - p.x) * fz - (b.z - p.z) * fx;
-    const close = r < 1.02;
-    const lead = close ? 0.14 : 0.34;
-    // Step cleanly to authentic striking distance (~0.38m behind ball) to eliminate air-gap kicking in slow-mo!
-    target(p, b.x + b.vx * lead - 0.38 * fx, b.z + b.vz * lead - 0.38 * fz, close ? 4.4 : 8.7, 'windup');
-    const maxKickReach = w.t > p.pending.at + 0.14 ? 0.79 : 0.69;
-    const aligned = r <= maxKickReach && forward > 0.12 && Math.abs(side) < 0.66 && Math.abs(wrap(bearing(fx, fz) - p.yaw)) < 0.88;
-    if (w.t >= p.pending.at && aligned) {
-      if (p.pending.type === 'pass' && p.i && w.t - p.since < 2.7 && !stepClear(w, p, p.pending)) {
-        const f = nearest(w, 1 - p.s, p)[0];
-        p.idea = { type: 'shield', x: p.x + (p.x - f.x) * 1.6, z: p.z + (p.z - f.z) * 1.6, pace: 2.85 };
-        p.pending = null; p.next = w.t + 0.24; p.faceUntil = 0;
-      } else release(w, p, p.pending);
-    } else if (w.t > p.pending.at + 0.32 && !aligned) { p.pending = null; p.next = w.t; p.idea = null; }
+    const aimYaw = bearing(a.x - p.x, a.z - p.z);
+    if (isScanningPass) {
+      // Calm control-and-scan beat: cushion ball cleanly while already pivoting smoothly toward target so release is instant at pending.at!
+      if (r < 0.78 && bSpd > 0.95 && w.t >= p.touch) {
+        b.vx *= 0.42; b.vz *= 0.42; p.lastContact = w.t; p.touch = w.t + 0.14;
+        note(w, 'cushion', p);
+      }
+      p.face = p.yaw + clamp(wrap(aimYaw - p.yaw), -0.88, 0.88);
+      p.faceUntil = w.t + 0.12;
+      if (r >= 0.82) {
+        target(p, b.x + b.vx * 0.34, b.z + b.vz * 0.34, 8.85, 'pursue');
+      } else {
+        const rangeS = Math.max(0.1, gap(b, a)), fxS = (a.x - b.x) / rangeS, fzS = (a.z - b.z) / rangeS;
+        target(p, b.x + b.vx * 0.16 - 0.37 * fxS, b.z + b.vz * 0.16 - 0.37 * fzS, 4.6, 'scan');
+      }
+    } else {
+      p.faceUntil = w.t + 0.1; p.face = aimYaw;
+      if (r < 0.77 && len(b.vx, b.vz) > 0.92 && oppBallDist < 2.2 && w.t < p.pending.at) {
+        const keep = w.t - p.since < 0.35 ? 0.61 : 0.22;
+        b.vx *= keep; b.vz *= keep; p.lastContact = w.t; note(w, 'cushion', p);
+      }
+      const range = Math.max(0.1, gap(b, a)), fx = (a.x - b.x) / range, fz = (a.z - b.z) / range;
+      const forward = (b.x - p.x) * fx + (b.z - p.z) * fz;
+      const side = (b.x - p.x) * fz - (b.z - p.z) * fx;
+      const close = r < 1.02;
+      const lead = close ? 0.14 : 0.34;
+      // Step cleanly to authentic striking distance (~0.38m behind ball) to eliminate air-gap kicking in slow-mo!
+      target(p, b.x + b.vx * lead - 0.38 * fx, b.z + b.vz * lead - 0.38 * fz, close ? 4.6 : 8.8, 'windup');
+      const maxKickReach = w.t > p.pending.at + 0.14 ? 0.79 : 0.69;
+      const aligned = r <= maxKickReach && forward > 0.12 && Math.abs(side) < 0.66 && Math.abs(wrap(bearing(fx, fz) - p.yaw)) < 0.88;
+      if (w.t >= p.pending.at && aligned) {
+        if (p.pending.type === 'pass' && p.i && w.t - p.since < 2.7 && !stepClear(w, p, p.pending)) {
+          const f = nearest(w, 1 - p.s, p)[0];
+          p.idea = { type: 'shield', x: p.x + (p.x - f.x) * 1.6, z: p.z + (p.z - f.z) * 1.6, pace: 2.85 };
+          p.pending = null; p.next = w.t + 0.24; p.faceUntil = 0;
+        } else release(w, p, p.pending);
+      } else if (w.t > p.pending.at + 0.34 && !aligned) { p.pending = null; p.next = w.t; p.idea = null; }
+    }
   } else if (a) {
     const v = a.pace || 4;
     const isShield = a.type === 'shield';
@@ -692,5 +895,5 @@ export function control(w, p) {
         note(w, 'drive', p, { foot: p.foot, bigTouch: bigTouch > 0.35 });
       }
     }
-  } else target(p, b.x + b.vx * 0.22, b.z + b.vz * 0.22, Math.max(4.4, len(p.vx, p.vz)), 'receive');
+  } else target(p, b.x + b.vx * 0.28, b.z + b.vz * 0.28, Math.max(7.4, len(p.vx, p.vz) + 1.4), 'receive');
 }

@@ -3,7 +3,7 @@ import { createSeason, currentWeek } from '../../src/game/competition/season.js'
 import { answer, waiting } from '../../src/game/competition/calendar.js';
 import { prepareCareerMatch3D } from '../../src/game/match3d/career-bridge.js';
 import { match, tick, fastFinish, resumeSecondHalf } from '../../src/game/match3d/sim/rules.mjs';
-import { gap, len, depth } from '../../src/game/match3d/sim/world.mjs';
+import { gap, len, depth, dir, bearing, wrap, cosine } from '../../src/game/match3d/sim/world.mjs';
 import { gain } from '../../src/game/match3d/sim/onball.mjs';
 import { freeContact } from '../../src/game/match3d/sim/contest.mjs';
 import { createLiveStream } from '../../src/game/match3d/live-tape.js';
@@ -302,6 +302,172 @@ const cfg = prepareCareerMatch3D(s, wk, fx);
   assert(throwRate <= 12, `Throw-in direct opponent turnover must be <=12% (got ${throwRate}%)`);
   assert(gkRate <= 10, `Goal-kick direct opponent turnover must be <=10% (got ${gkRate}%)`);
   assert(koRate <= 6, `Kickoff direct opponent turnover must be <=6% (got ${koRate}%)`);
+}
+
+// 5. V8.4-C.5 Real Football AI: Uncovered Backline Drop, 3-Tier Human Vision Passing, Lateral/GK Build-Up, Box Penetration & 3D Head-Scan
+{
+  function makeTieredRoster(side) {
+    const tiers = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1];
+    return Array.from({ length: 11 }, (_, i) => {
+      const t = i === 0 ? 1 : (tiers[i] + side) % 3;
+      const pass = t === 0 ? 8.8 : t === 1 ? 6.6 : 4.4;
+      const ctrl = t === 0 ? 8.3 : t === 1 ? 6.6 : 4.8;
+      return {
+        uid: `v84c5-${side}-${i}`, num: i + 1, name: `P${i}`,
+        attributes: [6.8, 6.5, 7, pass, ctrl, 6.5, 6.5, 6.8, 6.8, 6.5, 6.2, i === 0 ? 7.5 : 1],
+        aceSkill: (i === 5 && t === 0) ? 'through_pass' : null,
+      };
+    });
+  }
+
+  let covSum = 0, covN = 0, uncovSum = 0, uncovN = 0, uncovGapSum = 0;
+  let centralBreaks = 0, gkBackPasses = 0, gkSweeps = 0, gkRushes = 0, scanFrames = 0;
+  let totPasses = 0, instBlind = 0, blindRel100 = 0, fwdP = 0, latP = 0, backP = 0;
+  let inBoxShots = 0, outBoxShots = 0;
+  const tierStats = {
+    elite: { n: 0, ok: 0, hold: 0, ot: 0, inter: 0 },
+    regular: { n: 0, ok: 0, hold: 0, ot: 0, inter: 0 },
+    rough: { n: 0, ok: 0, hold: 0, ot: 0, inter: 0 },
+  };
+
+  const N = 12;
+  for (let k = 0; k < N; k++) {
+    const w = match(84500 + k * 17, {
+      halfSecs: 105, pauseAtHalftime: false,
+      rosters: [makeTieredRoster(k % 2), makeTieredRoster((k + 1) % 2)],
+      orders: ['balanced', 'balanced'],
+    });
+    const clip = k === 0 ? createLiveStream(w) : null;
+    let lastCBreak = [-10, -10], lastSweep = [-10, -10], lastRush = [-10, -10];
+    let logCursor = 0, activePass = null, step = 0;
+    const origRel = w.onRelease;
+    w.onRelease = (ww, p, a) => {
+      if (origRel) origRel(ww, p, a);
+      if (a.type === 'pass' && !a.restart && !a.throw) {
+        totPasses++;
+        const d = dir(ww, p.s);
+        const dx = (a.x - p.x) * d, dz = Math.abs(a.z - p.z);
+        const angTrap = Math.abs(wrap(bearing(a.x - p.x, a.z - p.z) - (p.trapYaw ?? p.yaw)));
+        const angNow = Math.abs(wrap(bearing(a.x - p.x, a.z - p.z) - p.yaw));
+        const hold = a.oneTouch ? 0 : Math.max(0, ww.t - (p.since ?? ww.t));
+        if (angTrap > 1.745 && hold < 0.45) instBlind++;
+        if (angNow > 1.745) blindRel100++;
+        if (dx > 5 && dx > dz * 0.65) fwdP++;
+        else if (dx < -3.5) backP++;
+        else latP++;
+        const toP = ww.by[a.to];
+        if (toP && !toP.i) gkBackPasses++;
+      } else if (a.type === 'shot' && !a.restart) {
+        const D = depth(ww, p.s, p.x), u = Math.abs(p.z - 34);
+        if ((105 - D) <= 16.5 && u <= 20.16) inBoxShots++;
+        else outBoxShots++;
+      }
+    };
+    while (w.phase !== 'end') {
+      if (clip) {
+        if (w.phase === 'interval') { resumeSecondHalf(w); clip.recordFrame(); }
+        else if (!clip.stepOne()) break;
+      } else tick(w);
+      step++;
+      while (logCursor < w.log.length) {
+        const e = w.log[logCursor++];
+        if (e.type === 'pass' && !e.restart && e.passTier && tierStats[e.passTier]) {
+          const ts = tierStats[e.passTier];
+          ts.n++; ts.hold += (e.hold || 0); if (e.oneTouch) ts.ot++;
+          activePass = { tier: e.passTier, from: e.id, s: e.id > 100 ? 1 : 0 };
+        } else if (activePass) {
+          if (e.type === 'complete' && e.from === activePass.from) {
+            tierStats[activePass.tier].ok++; activePass = null;
+          } else if (e.type === 'intercept' && e.from === activePass.from) {
+            tierStats[activePass.tier].inter++; activePass = null;
+          } else if (['pass', 'shot', 'clear', 'catch', 'save', 'recover', 'foul', 'offside', 'deflect', 'touchline', 'behind'].includes(e.type) && e.id !== activePass.from) {
+            if (e.type === 'recover' && (e.id > 100 ? 1 : 0) === activePass.s) tierStats[activePass.tier].ok++;
+            activePass = null;
+          }
+        }
+      }
+      if (step % 15 === 0 && w.phase === 'open') {
+        for (const sd of [0, 1]) {
+          const gk = w.teams[sd][0];
+          if (gk.job === 'sweep' && w.t - lastSweep[sd] > 4) { gkSweeps++; lastSweep[sd] = w.t; }
+          if (gk.job === 'rush' && w.t - lastRush[sd] > 4) { gkRushes++; lastRush[sd] = w.t; }
+          if (w.own && w.own.s !== sd) {
+            const bX = depth(w, sd, w.ball.x);
+            const backs = w.teams[sd].filter(p => p.i && p.back && !p.out);
+            if (backs.length && bX > 25 && bX < 80) {
+              const avgBack = backs.reduce((a, p) => a + depth(w, sd, p.x), 0) / backs.length;
+              let minP = 99;
+              for (const p of w.teams[sd]) if (p.i && !p.out && depth(w, sd, p.x) <= bX + 2.2) minP = Math.min(minP, gap(p, w.own));
+              const facing = cosine(wrap(bearing(depth(w, sd, 0) - w.own.x, 34 - w.own.z) - w.own.yaw)) > 0.2;
+              if (minP > 3.05 && facing) { uncovSum += avgBack; uncovN++; uncovGapSum += (bX - avgBack); }
+              else { covSum += avgBack; covN++; }
+            }
+            if (bX < 28 && Math.abs(w.ball.z - 34) < 13 && w.t - lastCBreak[sd] > 6) {
+              const goalSideC = w.teams[sd].filter(p => p.i && !p.out && depth(w, sd, p.x) < bX - 0.5 && Math.abs(p.z - w.ball.z) < 9.5).length;
+              if (goalSideC === 0) { centralBreaks++; lastCBreak[sd] = w.t; }
+            }
+          }
+        }
+      }
+    }
+    if (clip) {
+      for (let ts = 0; ts <= clip.duration; ts += 0.25) {
+        const f = clip.sample(ts);
+        for (const p of Object.values(f.p)) if ((p.scanning || 0) > 0.2) scanFrames++;
+      }
+    }
+  }
+
+  const covDepth = +(covSum / Math.max(1, covN)).toFixed(1);
+  const uncovDepth = +(uncovSum / Math.max(1, uncovN)).toFixed(1);
+  const uncovGap = +(uncovGapSum / Math.max(1, uncovN)).toFixed(1);
+  const centralBreaksPM = +(centralBreaks / N).toFixed(2);
+  const gkBackPM = +(gkBackPasses / N).toFixed(2);
+  const gkActionsPM = +((gkSweeps + gkRushes) / N).toFixed(2);
+  const instBlindPct = +(100 * instBlind / Math.max(1, totPasses)).toFixed(1);
+  const blindRelPct = +(100 * blindRel100 / Math.max(1, totPasses)).toFixed(1);
+  const fwdPct = +(100 * fwdP / Math.max(1, totPasses)).toFixed(1);
+  const latPct = +(100 * latP / Math.max(1, totPasses)).toFixed(1);
+  const backPct = +(100 * backP / Math.max(1, totPasses)).toFixed(1);
+  const inBoxPct = +(100 * inBoxShots / Math.max(1, inBoxShots + outBoxShots)).toFixed(1);
+  const eliteOk = +(100 * tierStats.elite.ok / Math.max(1, tierStats.elite.n)).toFixed(1);
+  const regOk = +(100 * tierStats.regular.ok / Math.max(1, tierStats.regular.n)).toFixed(1);
+  const roughOk = +(100 * tierStats.rough.ok / Math.max(1, tierStats.rough.n)).toFixed(1);
+  const eliteHold = +(tierStats.elite.hold / Math.max(1, tierStats.elite.n)).toFixed(2);
+  const regHold = +(tierStats.regular.hold / Math.max(1, tierStats.regular.n)).toFixed(2);
+  const roughHold = +(tierStats.rough.hold / Math.max(1, tierStats.rough.n)).toFixed(2);
+  const roughInter = +(100 * tierStats.rough.inter / Math.max(1, tierStats.rough.n)).toFixed(1);
+  const eliteInter = +(100 * tierStats.elite.inter / Math.max(1, tierStats.elite.n)).toFixed(1);
+
+  console.log('TEST5_V84C5_REAL_FOOTBALL_AI_OK', {
+    covDepthM: covDepth,
+    uncovDepthM: uncovDepth,
+    uncovBehindBallGapM: uncovGap,
+    centralBreakawaysPerMatch: centralBreaksPM,
+    instBlindPassPct: `${instBlindPct}%`,
+    blindAtReleasePct: `${blindRelPct}%`,
+    passDir: `${fwdPct}% / ${latPct}% / ${backPct}%`,
+    gkBackPassesPerMatch: gkBackPM,
+    gkSweeperActionsPerMatch: gkActionsPM,
+    inBoxShotPct: `${inBoxPct}%`,
+    scanAnimFrames1Match: scanFrames,
+    tierPassOk: { elite: `${eliteOk}%`, regular: `${regOk}%`, rough: `${roughOk}%` },
+    tierAvgHoldS: { elite: eliteHold, regular: regHold, rough: roughHold },
+    tierInterPct: { elite: `${eliteInter}%`, rough: `${roughInter}%` },
+  });
+
+  assert(uncovDepth <= 39.5, `Uncovered backline must drop deep <=39.5m (was 43.9m, got ${uncovDepth}m)`);
+  assert(uncovGap >= 12.5, `Uncovered backline must hold >=12.5m behind ball (was 8.4m, got ${uncovGap}m)`);
+  assert(centralBreaksPM <= 1.2, `Central 1v1 breakaways must be <=1.2/match (got ${centralBreaksPM})`);
+  assert(blindRelPct <= 2.0, `Blind >100deg pass at release must be near 0% (got ${blindRelPct}%)`);
+  assert(instBlindPct <= 14.0, `Instant no-look <0.45s blind passes must be <=14% (got ${instBlindPct}%)`);
+  assert(fwdPct <= 54.0 && latPct >= 28.0, `Pass mix must balance forward/lateral circulation (got ${fwdPct}%/${latPct}%/${backPct}%)`);
+  assert(gkBackPM >= 0.8, `CB-to-GK back-pass build-up valve must activate >=0.8/match (was 0.0, got ${gkBackPM})`);
+  assert(gkActionsPM >= 1.0, `Sweeper-keeper rush/sweep must activate >=1.0/match (got ${gkActionsPM})`);
+  assert(inBoxPct >= 54.0, `Shot selection must prioritize inside penalty box >=54% (was 41.6%, got ${inBoxPct}%)`);
+  assert(scanFrames >= 25, `3D head-lift scanning animation frames must activate >=25/match (got ${scanFrames})`);
+  assert(eliteOk >= roughOk + 6.0, `Elite pass accuracy must clearly beat Rough (${eliteOk}% vs ${roughOk}%)`);
+  assert(roughHold >= eliteHold + 0.18, `Rough passers must visibly take longer to control/aim than Elite (${roughHold}s vs ${eliteHold}s)`);
 }
 
 console.log('ALL_V84C2_BALL_FEEL_CHECKS_PASSED');
