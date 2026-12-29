@@ -3,6 +3,8 @@ import { isKeeper, shirtOf } from '../competition/world.js';
 import { eligibleXI, predictOpponentSetup } from '../competition/fixture.js';
 import { label, CLUBS } from '../competition/season.js';
 import { isInjured } from '../competition/injuries.js';
+import { detectMatchStakes } from '../competition/stakes.js';
+import { clubName } from '../competition/folklore.js';
 import { resolveMatchKits } from './kits.js';
 
 function squadEntries(s, club, kind) {
@@ -34,6 +36,7 @@ function toSimPlayer(s, w, club, entry) {
     uid: entry.uid,
     num: entry.num,
     name: p?.name || ('球员' + entry.num),
+    nickname: p?.nickname?.title || '',
     primaryPos: p?.primaryPos || (entry.keeper ? '门将' : '中场'),
     foot: p?.foot || '右脚',
     attributes: attrs,
@@ -57,7 +60,9 @@ function hashSeed(str) {
 export function prepareCareerMatch3D(s, w, fixture) {
   const clubIds = [fixture.home, fixture.away]; // Side 0 = Home, Side 1 = Away
   const humanSide = fixture.home === s.club ? 0 : 1;
-  const kits = resolveMatchKits(clubIds[0], clubIds[1]);
+  const customKits = clubIds.map(id => s.world.clubs[id]?.customKit || null);
+  const kits = resolveMatchKits(clubIds[0], clubIds[1], customKits);
+  const stakes = detectMatchStakes(s, w, fixture);
   const humanPlan = s.matchday?.key === w.kind + '-' + w.round ? s.matchday : s.plan;
 
   const rosters = [[], []];
@@ -115,6 +120,17 @@ export function prepareCareerMatch3D(s, w, fixture) {
     }
   }
 
+  const nickByUid = {};
+  const nickByKey = {};
+  for (let side = 0; side < 2; side++) {
+    for (const p of [...rosters[side], ...benches[side]]) {
+      if (p.nickname) {
+        nickByUid[p.uid] = p.nickname;
+        nickByKey[`${side}:${p.num}`] = p.nickname;
+      }
+    }
+  }
+
   const seed = hashSeed(`${s.session || 1}:${s.season}:${fixture.id}:${clubIds[0]}v${clubIds[1]}`);
   return {
     seed,
@@ -122,11 +138,15 @@ export function prepareCareerMatch3D(s, w, fixture) {
     weekKind: w.kind,
     weekRound: w.round,
     competitionLabel: label(w, s),
+    stakesBadge: stakes?.badge || '',
+    stakesTitle: stakes?.title || '',
     clubIds,
-    clubNames: clubIds.map(id => s.world.clubs[id]?.name || CLUBS[id] || ('球队' + id)),
+    clubNames: clubIds.map(id => clubName(s, id)),
     humanSide,
     aiSides: [humanSide !== 0, humanSide !== 1],
     kits,
+    nickByUid,
+    nickByKey,
     rosters,
     benches,
     shapes,
@@ -238,12 +258,19 @@ export function buildCareerResult3D(w, config, random = Math.random) {
     coachNotes.push(`逆风翻盘：一度落后 ${w.maxDeficit[hs]} 球仍稳住阵脚完成逆转。`);
   }
 
+  const subScorers = [...new Set(
+    (w.goalRecords || [])
+      .filter(g => !g.ownGoal && g.scorerUid && w.played[g.side]?.get(g.scorerUid)?.subbedIn)
+      .map(g => g.scorerUid)
+  )];
+
   const report = {
     goals,
     counts,
     metrics,
     ...(coachNotes.length ? { coachNotes } : {}),
     ...(myGoals > oppGoals && w.maxDeficit[hs] >= 2 ? { turnaround: 1 } : {}),
+    ...(subScorers.length ? { subScorers } : {}),
   };
 
   const result = {

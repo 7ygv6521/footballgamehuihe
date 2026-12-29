@@ -22,6 +22,9 @@ import {setShirtNumber,seeded,isKeeper,shirtOf} from './world.js';
 import {read,change,active,select,slots,checkpoint,decode,install,rawSave,beginFixture,storagePrefix} from './save.js';
 import {identity,office,lobby,paintHeads,inspectPlayer} from './office.js';
 import {loadAudioManifest,unlockAudioEngine,playCue,toggleSfx} from '../audio/sfx-engine.js';
+import {
+ buildCustomKit,CUSTOM_KIT_PRESETS,retireShirtNumber,passTorchNumber,syncAchievements,clubName,
+} from './folklore.js';
 
 const app=document.getElementById('app'),notice=document.getElementById('notice'),upload=document.getElementById('upload');
 let s=null,tab='home',pick='',busy=false,slot=1,formSlot=0,importSlot,timeout,stop=false;
@@ -33,6 +36,21 @@ let browsing=false;
 let lastSfxBreakId='',lastSfxCeremonyId='',lastSfxLifecycleId='';
 loadAudioManifest('./assets/audio/');
 document.addEventListener('pointerdown',()=>unlockAudioEngine(),{once:true,capture:true});
+function syncCustomKitPreview(){
+ const pv=document.getElementById('kit-preview');
+ if(!pv)return;
+ const shirt=document.getElementById('custom-shirt')?.value||'#1749b8';
+ const trim=document.getElementById('custom-trim')?.value||'#ffd85e';
+ const nm=document.getElementById('custom-name')?.value?.trim()||'我的俱乐部';
+ const code=(document.getElementById('custom-code')?.value||'STR').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3)||'STR';
+ const built=buildCustomKit({name:nm,code,shirt,trim});
+ pv.style.setProperty('--kp-shirt',built.shirt);
+ pv.style.setProperty('--kp-trim',built.trim);
+ pv.style.setProperty('--kp-ink',built.ink);
+ const nmEl=document.getElementById('kp-name'),cdEl=document.getElementById('kp-code');
+ if(nmEl)nmEl.textContent=built.name||'我的俱乐部';
+ if(cdEl)cdEl.textContent=built.code+' · 3D 主场实景球衣';
+}
 function render(){
  app.innerHTML=s?office(s,tab,slot,pick,view):lobby(formSlot);paintHeads();
  if(s){
@@ -58,7 +76,7 @@ function render(){
 function load(n){
  const value=read(n);if(!value)throw Error('此存档不存在');
  select(n);slot=n;view=blank();s=value;formSlot=0;tab='home';pick=s.world.clubs[s.club].shirts[0];render();
- if(value[MIGRATED_SAVE])tell('已为旧版本存档平滑升级至 V8.2（三级金字塔、8 项王牌绝活、自由战术、定位球主罚与伤病体系，原进度完全保留）',true);
+ if(value[MIGRATED_SAVE])tell('已为旧版本存档平滑升级至 V8.5（功勋告别战、动态宿敌德比、江湖外号传记与 20 项成就墙，原进度完全保留）',true);
 }
 function editingMatchday(live){
  const w=currentWeek(live);
@@ -78,7 +96,7 @@ async function write(n,value){
  if(raw&&!confirm('将覆盖存档 0'+n+'。可读的旧进度将成为唯一的回退点，确认覆盖？'))return;
  const migrated=Boolean(value?.[MIGRATED_SAVE]);
  await install(n,value,raw);load(n);
- if(migrated)tell('导入成功：已自动扩容至 V8.1 三级 30 队金字塔、固定大盘与三档薪制',true);
+ if(migrated)tell('导入成功：已自动升级至 V8.5 江湖体系与三级 30 队金字塔',true);
 }
 async function run(fn){
  if(busy)return;
@@ -106,7 +124,7 @@ async function simulate(){
  box.innerHTML='<div><small>比赛日</small><h3></h3><progress max="'+games.length+'"></progress><p>每场独立保存，停止后可继续。</p><button>本场结束后停止</button> <button class="browse">边等边查看球队</button></div>';
  const lines=games.map(f=>{
   const item=document.createElement('div');item.className='live-line';
-  for(const text of [CLUBS[f.home],'待赛',CLUBS[f.away]]){
+  for(const text of [clubName(s,f.home),'待赛',clubName(s,f.away)]){
    const span=document.createElement('span');span.textContent=text;item.append(span);
   }
   box.querySelector('progress').before(item);return item.children[1];
@@ -156,10 +174,25 @@ app.addEventListener('submit',e=>{
   const coach=document.querySelector('#coach').value.trim();
   if(!coach||/[<>]/.test(coach))throw Error('请输入有效姓名');
   const seed=Number(document.querySelector('#seed').value),mode=document.querySelector('#mode').value;
-  await write(formSlot,createSeason(Number(document.querySelector('#club').value),seeded(seed),null,{coach,seed,mode}));
+  const clubIdx=Number(document.querySelector('#club').value);
+  let customClub=null;
+  if(document.querySelector('#custom-club-on')?.checked){
+   const cname=document.querySelector('#custom-name')?.value?.trim()||'';
+   if(cname.length<2||cname.length>8||/[<>]/.test(cname))throw Error('自建俱乐部队名需为 2–8 个有效字符');
+   const ccode=document.querySelector('#custom-code')?.value?.trim()||'MYC';
+   const activeSw=document.querySelector('.kit-swatch.active')?.dataset?.preset||'royal_blue';
+   const shirt=document.querySelector('#custom-shirt')?.value||null;
+   const trim=document.querySelector('#custom-trim')?.value||null;
+   customClub=buildCustomKit({name:cname,code:ccode,presetId:activeSw,shirt,trim});
+  }
+  await write(formSlot,createSeason(clubIdx,seeded(seed),null,{coach,seed,mode,customClub}));
  });
 });
  app.addEventListener('input',e=>{
+  if(['custom-name','custom-code','custom-shirt','custom-trim'].includes(e.target.id)){
+   syncCustomKitPreview();
+   return;
+  }
   if(!s)return;
   if(e.target.id==='inject-points'){
    const pts=+e.target.value,pv=previewBoardInject(s,pts);
@@ -170,6 +203,12 @@ app.addEventListener('submit',e=>{
   }
  });
  app.addEventListener('change',e=>{
+  if(e.target.id==='custom-club-on'){
+   const box=document.getElementById('custom-club-fields');
+   if(box)box.hidden=!e.target.checked;
+   syncCustomKitPreview();
+   return;
+  }
   if(['club','mode','seed'].includes(e.target.id)){
    const clubEl=document.getElementById('club'),modeEl=document.getElementById('mode'),seedEl=document.getElementById('seed'),noteEl=document.getElementById('club-note');
    if(clubEl&&noteEl)noteEl.innerHTML=identity(+clubEl.value,modeEl?.value||'tiered',Number(seedEl?.value)||12345);
@@ -220,6 +259,18 @@ app.addEventListener('submit',e=>{
   await write(importSlot,decode(raw,prior));
  });
  app.addEventListener('click',e=>{
+  const sw=e.target.closest('button.kit-swatch[data-preset]');
+  if(sw){
+   const preset=CUSTOM_KIT_PRESETS.find(x=>x.id===sw.dataset.preset);
+   if(preset){
+    for(const el of app.querySelectorAll('button.kit-swatch'))el.classList.toggle('active',el===sw);
+    const sh=document.getElementById('custom-shirt'),tr=document.getElementById('custom-trim');
+    if(sh)sh.value=preset.shirt;
+    if(tr)tr.value=preset.trim;
+    syncCustomKitPreview();
+   }
+   return;
+  }
   const b=e.target.closest('button[data-do],button[data-award]');if(!b)return;
   const [cmd,a,value]=(b.dataset.do||'claim').split('/');
   if(browsing&&busy){
@@ -239,6 +290,31 @@ app.addEventListener('submit',e=>{
    if(cmd==='lifeOk'){await commit(l=>{l.life.note=null});tab='home';render();return}
    if(cmd==='chapter'){await commit(l=>resolveChapter(l,+a,+value));render();return}
    if(cmd==='ackCeremony'){await commit(l=>{if(l.ceremonies?.length)l.ceremonies.shift()});render();return}
+   if(cmd==='retireShirt'){
+    let res;
+    await commit(l=>{
+     res=retireShirtNumber(l,l.club,a,Number(value));
+     if(!res.ok)throw Error(res.reason);
+     syncAchievements(l);
+     if(l.ceremonies?.length)l.ceremonies.shift();
+    });
+    playCue('ceremony');
+    render();tell('🏛️ 已永久封存 #'+res.num+' 号球衣，载入俱乐部荣誉墙！');return;
+   }
+   if(cmd==='passTorch'){
+    const sel=document.getElementById('torch-protege');
+    const protegeId=sel?.value||'';
+    if(!protegeId)throw Error('请先选择接班新秀');
+    let res;
+    await commit(l=>{
+     res=passTorchNumber(l,l.club,a,protegeId);
+     if(!res.ok)throw Error(res.reason);
+     syncAchievements(l);
+     if(l.ceremonies?.length)l.ceremonies.shift();
+    });
+    playCue('ceremony');
+    render();tell('✨ 衣钵传承完成！'+res.protegeName+' 正式披上传奇 #'+res.num+' 号（下季实战成长 +35%）！');return;
+   }
    if(cmd==='openGala'){
     await commit(l=>{
      if(!l.seasonAwards?.length)return;
@@ -294,7 +370,7 @@ app.addEventListener('submit',e=>{
    if(cmd==='acceptOffer'){
     const off=(s.offers||[]).find(o=>o.id===a);
     const pName=off?s.world.people[off.uid]?.name:'';
-    const bName=off?CLUBS[off.buyerClub]:'';
+    const bName=off?clubName(s,off.buyerClub):'';
     if(off&&!confirm('确认以 '+(off.fee/10).toFixed(1)+' 万一口价将 '+pName+' 出售给 '+bName+'（0 解约赔偿，转会费直接存入跨季卖人留存专户，并免签自由替补补齐 18 人）？'))return;
     let res;
     await commit(l=>{res=acceptOffer(l,a);if(!res.ok)throw Error(res.reason)});
@@ -478,7 +554,7 @@ app.addEventListener('submit',e=>{
   if(cmd==='nextClub'){
    const targetClub=Number(a);
    if(!Number.isInteger(targetClub)||!CLUBS[targetClub]||targetClub===s.club)throw Error('目标俱乐部无效');
-   if(!confirm('确定前往 '+CLUBS[targetClub]+' 执教？新赛季将完成财年结账（日常余额清零归股东，卖人留存至多结转 2,500 万），按该队固定基本盘 + 最新中间盘份额重新开账并参加选秀。继续吗？'))return;
+   if(!confirm('确定前往 '+clubName(s,targetClub)+' 执教？新赛季将完成财年结账（日常余额清零归股东，卖人留存至多结转 2,500 万），按该队固定基本盘 + 最新中间盘份额重新开账并参加选秀。继续吗？'))return;
    view=blank();s=await change(l=>currentWeek(l)?null:createSeason(targetClub,seeded(l.world.seed+l.season*7381),l),slot,s);
    pick=s.world.clubs[s.club].shirts[0];tab='home';render();return;
   }
@@ -496,7 +572,7 @@ app.addEventListener('submit',e=>{
   }
   if(cmd==='jersey'){
    const num=Number(document.querySelector('#jersey-num').value);
-   await commit(l=>{if(!setShirtNumber(l,l.club,pick,num))throw Error('无法修改为此号码（请检查是否与本场应急号码冲突）')});
+   await commit(l=>{if(!setShirtNumber(l,l.club,pick,num))throw Error('无法修改为此号码（可能已被永久封存或与本场应急号码冲突）')});
    tell('球衣号码已更新为 '+num+' 号');render();return;
   }
   if(cmd==='answer'){

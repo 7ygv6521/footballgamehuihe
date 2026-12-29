@@ -152,7 +152,7 @@ export function publishRoundBuzz(s, w, rows) {
     else if (gf > ga) text = `【赛后评点】${myClub.name} ${gf}–${ga} 拿下${oppName}，关键三分让队内士气明显回温。`;
     else if (gf === ga) text = `【赛后观察】${myClub.name}与${oppName} ${gf}–${ga} 握手言和，双方各有机会但都差一口气。`;
     else text = `【赛后观察】${myClub.name} ${gf}–${ga} 惜败${oppName}，接下来几轮得赶紧止颓。`;
-    pushBuzz(s, { kind: 'media', author: pun ? pun.name : pick(MEDIA_NAMES), tag: stakes ? stakes.title : punTag, uid: pun?.id || null, text });
+    pushBuzz(s, { kind: 'media', author: pun ? pun.name : pick(MEDIA_NAMES), tag: stakes ? (pun ? `${punTag} · ${stakes.title}` : stakes.title) : punTag, uid: pun?.id || null, text });
   }
 
   // 2. Rival coach (if former player) or rival player social post reacting to coach's reputation or upcoming clash

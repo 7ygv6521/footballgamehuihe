@@ -770,4 +770,74 @@ tr.zone-down{background:#2d151655}
  .duties-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 }
 
+/* V8.5: Folklore Nicknames, Biographies, Farewell Ceremony, Retired Wall, Rivalries, Achievements & Custom Club */
+.nick-chip{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:800;background:linear-gradient(135deg,#47330c,#2e2008);border:1px solid #e6b84c;color:#ffe799;vertical-align:1px;white-space:nowrap}
+.torch-chip{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:700;background:#163826;border:1px solid #6bd48a;color:#c8ffaa;vertical-align:1px;white-space:nowrap}
+.bio-box{margin:10px 0;padding:10px 12px;border-radius:10px;background:linear-gradient(135deg,#11261e,#0c1b15);border:1px solid #2e5344;border-left:3px solid var(--gold)}
+.bio-box>small{display:block;font-size:11.5px;font-weight:700;color:var(--gold);margin-bottom:4px}
+.bio-box>p{margin:0;font-size:13px;line-height:1.65;color:#dcece3}
+
+.farewell-ceremony{border-color:#e6bc55!important;border-top-color:#ffe38c!important;background:linear-gradient(160deg,#1c1810,#101d18)!important}
+.farewell-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.fw-card{padding:11px 12px;border-radius:10px;background:#12221b;border:1px solid #3c5d4c;display:flex;flex-direction:column;gap:7px}
+.fw-card h4{margin:0;font-size:14px;color:#ffe28a}
+.fw-card p{margin:0;line-height:1.45}
+.fw-card select{width:100%;font-size:12.5px}
+
+.retired-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px}
+.retired-plaque{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;background:linear-gradient(135deg,#2a2110,#13221b);border:1px solid #c99d3b}
+.retired-plaque>b{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;border-radius:9px;background:#12171f;border:2px solid #f0c95c;color:#ffe694;font-size:18px;font-weight:900;flex-shrink:0}
+.retired-plaque strong{font-size:14px;color:#fff6d6}
+.retired-plaque small{display:block;font-size:11.5px;color:#cbbd96;margin-top:2px}
+
+.rivalry-list{display:grid;gap:8px}
+.rivalry-item{padding:9px 11px;border-radius:9px;background:#0e211a;border:1px solid #2b4c3d;display:grid;gap:3px}
+.rivalry-item.derby{border-left:3px solid #f08d68;background:linear-gradient(110deg,#291a16,#0f221b)}
+.rivalry-item.rival{border-left:3px solid #e6bc55;background:linear-gradient(110deg,#262011,#0f221b)}
+.rivalry-item.dormant{border-left:3px solid #6ab4de}
+.rivalry-item.grudge{border-left:3px solid #d47b7b}
+
+.ach-summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:9px 12px;border-radius:9px;background:#0d1f18;border:1px solid #2b4d3e;font-size:13px;color:#cfe3d8}
+.ach-summary b{color:var(--lime);margin-left:3px}
+.ach-tier-block{margin-bottom:14px}
+.ach-tier-block h4{margin:0 0 8px;font-size:14px;color:#e7f3ec}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:9px}
+.ach-card{padding:10px 12px;border-radius:10px;background:#0e1f19;border:1px solid #264236;display:flex;flex-direction:column;gap:4px}
+.ach-card.locked{opacity:.66}
+.ach-card.unlocked.legend{background:linear-gradient(135deg,#33250c,#18241d);border-color:#f0c452;box-shadow:0 0 0 1px #f0c45240}
+.ach-card.unlocked.gold{background:linear-gradient(135deg,#2b2210,#15251d);border-color:#cfa244}
+.ach-card.unlocked.silver{background:linear-gradient(135deg,#182936,#13241d);border-color:#68a9cf}
+.ach-card.unlocked.bronze{background:linear-gradient(135deg,#291e14,#13241d);border-color:#b87e52}
+.ach-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ach-head b{font-size:13.5px;color:#fff}
+.ach-head small{font-size:11px;color:#9fc0b0;white-space:nowrap}
+.ach-card.unlocked .ach-head small{color:#ffe28a}
+.ach-card p{margin:0;font-size:12px;color:#bfd5c9;line-height:1.45}
+.ach-detail{font-size:11px;color:var(--lime)}
+
+.custom-club-box{margin:12px 0;padding:11px 13px;border-radius:11px;background:#0e231c;border:1px solid #355b4b;display:grid;gap:10px}
+.custom-club-toggle{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;cursor:pointer;font-weight:700;color:#e6f7ed;margin:0}
+.custom-club-toggle input{width:17px;height:17px;accent-color:var(--lime);margin:0;flex:none}
+.custom-club-fields{display:grid;gap:10px;padding-top:8px;border-top:1px dashed #2e5243}
+.custom-club-fields[hidden]{display:none}
+.custom-club-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.custom-club-row.color-row{grid-template-columns:auto auto 1fr;align-items:center}
+.custom-club-row input[type="color"]{width:48px;height:34px;padding:2px;border-radius:7px;background:#0a1813;border:1px solid #3a6050;cursor:pointer}
+.kit-swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.kit-swatch{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 4px;border-radius:8px;background:#10251e;border:1px solid #2b4d3e;color:#cfe2d8;font-size:11px;min-height:auto}
+.kit-swatch.active{border-color:var(--lime);background:#1b3b2c;color:#fff;box-shadow:0 0 0 1px var(--lime)}
+.kit-swatch>i{display:block;width:22px;height:22px;border-radius:6px;background:var(--sw-p);border:2px solid var(--sw-t)}
+.kit-preview{display:flex;align-items:center;gap:10px;padding:7px 11px;border-radius:9px;background:#0a1914;border:1px solid #2d5142;min-width:0}
+.kp-jersey{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;background:var(--kp-shirt);border:2.5px solid var(--kp-trim);color:var(--kp-ink);font-weight:900;font-size:15px;flex-shrink:0}
+.kit-preview b{display:block;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kit-preview small{display:block;font-size:11px;color:#9ebdb0}
+
+@media(max-width:650px){
+ .farewell-choices{grid-template-columns:1fr}
+ .custom-club-row,.custom-club-row.color-row{grid-template-columns:1fr}
+ .kit-swatches{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .ach-grid{grid-template-columns:1fr}
+}
+
+
 

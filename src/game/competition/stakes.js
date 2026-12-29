@@ -1,5 +1,6 @@
 // Objective big-match stakes detector (zero RNG, zero prescriptive advice, zero simulation impact).
 import {divOfClub,clubsInDiv,myDivOf,divLabel,cupFinalRound} from './pyramid.js';
+import {getFarewellForFixture,getMatchRivalry} from './folklore.js';
 
 function computeStandings(s, excludeFixtureId = null) {
   const cids = clubsInDiv(s, myDivOf(s));
@@ -32,6 +33,22 @@ export function detectMatchStakes(s, w, f, { excludeFixtureId = null } = {}) {
   const myDiv = divOfClub(s, self);
   const oppDiv = divOfClub(s, oppClub);
   const finalR = cupFinalRound(s);
+  const riv = getMatchRivalry(s, f.home, f.away);
+
+  // Ceremonial Priority 0: Club Icon Home Farewell Match
+  const farewells = getFarewellForFixture(s, f);
+  if (farewells.length) {
+    const names = farewells.map(x => `#${x.num} ${x.name}`).join('、');
+    return {
+      kind: 'farewell',
+      tier: 'gold',
+      badge: `💐 功勋告别战`,
+      title: `功勋老将主场告别战 · ${names}`,
+      subtitle: `本场为 ${names} 主场谢幕之战 · 登场出战即可在赛后举行黑金告别仪式并决定球衣归属`,
+      trophyPossible: false,
+      rivalry: riv,
+    };
+  }
 
   // Priority 1: Cup Final / Cup Semi-Final / Cross-Tier Giant Killing
   if (w.kind === 'cup') {
@@ -39,10 +56,11 @@ export function detectMatchStakes(s, w, f, { excludeFixtureId = null } = {}) {
       return {
         kind: 'cup_final',
         tier: 'gold',
-        badge: '🏆 足协杯决赛',
+        badge: riv ? `🏆 足协杯决赛 · ${riv.title}` : '🏆 足协杯决赛',
         title: '足协杯决赛',
         subtitle: `一场定胜负 · 胜者直接捧起全国足协杯冠军奖杯（平局直接点球）`,
         trophyPossible: true,
+        rivalry: riv,
       };
     }
     if (w.round === finalR - 1) {
@@ -150,6 +168,21 @@ export function detectMatchStakes(s, w, f, { excludeFixtureId = null } = {}) {
         };
       }
     }
+  }
+
+  // Priority 3.5: Regional Derby / Dynamic Era Rivalry / Grudge Match
+  if (riv) {
+    const tier = riv.level === 'derby' || riv.level === 'rival' ? 'flame' : 'sky';
+    const subParts = [riv.reason, riv.h2hText].filter(Boolean);
+    return {
+      kind: riv.kind,
+      tier,
+      badge: riv.badge,
+      title: riv.title,
+      subtitle: subParts.join(' · '),
+      trophyPossible: false,
+      rivalry: riv,
+    };
   }
 
   // Priority 4: Former player / disciple reunion

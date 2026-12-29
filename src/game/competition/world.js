@@ -45,7 +45,8 @@ export function uidByShirt(s,club,num){
 }
 export function freeShirtNumber(s,club,preferred=null,extraUsed=[]){
  const t=s.world.clubs[club];
- const used=new Set([...Object.values(t?.numbers||{}),...(s.cover||[]).filter(x=>x.c===club).map(x=>x.num),...extraUsed]);
+ const retired=Object.keys(t?.retiredNumbers||{}).map(Number);
+ const used=new Set([...Object.values(t?.numbers||{}),...retired,...(s.cover||[]).filter(x=>x.c===club).map(x=>x.num),...extraUsed]);
  if(Number.isInteger(preferred)&&preferred>=1&&preferred<=99&&!used.has(preferred))return preferred;
  for(let n=1;n<=99;n++)if(!used.has(n))return n;
  return 99;
@@ -53,6 +54,7 @@ export function freeShirtNumber(s,club,preferred=null,extraUsed=[]){
 export function setShirtNumber(s,club,uid,newNum){
  const t=s.world.clubs[club],n=Number(newNum);
  if(!t||!t.shirts.includes(uid)||!Number.isInteger(n)||n<1||n>99)return false;
+ if(t.retiredNumbers?.[n])return false;
  if(s.cover?.some(x=>x.c===club&&x.num===n))return false;
  const oldNum=t.numbers[uid];
  if(oldNum===n)return true;
@@ -101,7 +103,7 @@ export function buildClubEntry(c,name,strengthClub,{club=0,coach='林教练',mod
  const teamPersona=classic
   ?{tierKey:'classic',tierLabel:div===0?'超联经典':div===1?'甲级经典':'乙级经典',formation:0,defaultOrder:'attack',defaultLane:'balanced',strengthText:'沿用均衡名单模板',weaknessText:'同级各队整体实力接近'}
   :{tierKey:powerMeta.tierKey,tierLabel:powerMeta.tierLabel,formation:persona.formation,defaultOrder:persona.defaultOrder,defaultLane:persona.defaultLane,strengthText:persona.strengthText,weaknessText:persona.weaknessText};
- const team={id:c,name:name||ALL_CLUBS[c]||('球队'+c),div,boss,shirts,numbers,youth:[],balance:30000,ledger:[],staff:[],target:5,operations:'normal',fanHeat:heatBase,boardFactor:100,pool:30000,wageBill:18000,persona:teamPersona};
+ const team={id:c,name:name||ALL_CLUBS[c]||('球队'+c),div,boss,shirts,numbers,retiredNumbers:{},youth:[],balance:30000,ledger:[],staff:[],target:5,operations:'normal',fanHeat:heatBase,boardFactor:100,pool:30000,wageBill:18000,persona:teamPersona};
  for(let n=1;n<=18;n++){
   const reserve=n>16;
   const pd=personaPlayerData(c,strengthClub,n,mode,rng,reserve);
@@ -121,7 +123,7 @@ export function buildClubEntry(c,name,strengthClub,{club=0,coach='林教练',mod
  }
  return team;
 }
-export function buildWorld(names,club,{coach='林教练',seed=12345,mode='tiered',worldId=id()}={}){
+export function buildWorld(names,club,{coach='林教练',seed=12345,mode='tiered',worldId=id(),customClub=null}={}){
  const rng=seeded(seed),people={},contracts={},clubs=[],random=mode==='random';
  const strengthOrder=Array.from({length:names.length},(_,i)=>i);
  if(random){
@@ -135,9 +137,14 @@ export function buildWorld(names,club,{coach='林教练',seed=12345,mode='tiered
   }
  }
  for(let c=0;c<names.length;c++){
-  clubs.push(buildClubEntry(c,names[c],strengthOrder[c],{club,coach,mode,rng,people,contracts,season:1}));
+  const team=buildClubEntry(c,names[c],strengthOrder[c],{club,coach,mode,rng,people,contracts,season:1});
+  if(c===club&&customClub?.name){
+   team.name=customClub.name;
+   team.customKit={...customClub};
+  }
+  clubs.push(team);
  }
- return {id:worldId,mode,seed,people,contracts,clubs,managerId:clubs[club].boss};
+ return {id:worldId,mode,seed,people,contracts,clubs,managerId:clubs[club].boss,usedNicknames:{}};
 }
 export function matchEntityById(s,club,uid,numOverride=null){
  const p=s.world.people[uid];
@@ -166,7 +173,7 @@ export function exchange(s,c,a,d,b){
  const numA=clubs[c].numbers[uidA],numB=clubs[d].numbers[uidB];
  clubs[c].shirts[iA]=uidB;clubs[d].shirts[iB]=uidA;
  delete clubs[c].numbers[uidA];delete clubs[d].numbers[uidB];
- clubs[c].numbers[uidB]=numA;clubs[d].numbers[uidA]=numB;
+ clubs[c].numbers[uidB]=freeShirtNumber(s,c,numA);clubs[d].numbers[uidA]=freeShirtNumber(s,d,numB);
  contracts[uidA].club=d;contracts[uidB].club=c;
  if(c===s.club&&s.plan?.starters)s.plan.starters=s.plan.starters.map(id=>id===uidA?uidB:id);
  if(d===s.club&&s.plan?.starters)s.plan.starters=s.plan.starters.map(id=>id===uidB?uidA:id);

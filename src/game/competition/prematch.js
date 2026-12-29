@@ -10,12 +10,13 @@ import {divOfClub,divLabel,clubsInDiv,divPoolCfg} from './pyramid.js';
 import {rating,clamp} from './talent.js';
 import {dateLabel,matchDay} from './calendar.js';
 import {plans} from './life-game.js';
-import {careerPlayerContext} from './studio.js';
+import {careerPlayerContext,nickBadge,torchBadge} from './studio.js';
 import {playerXp,seasonBreaksUsed,maxSeasonBreaks} from './progression.js';
 import {detectMatchStakes} from './stakes.js';
-import {esc,mark,money,opts,select,btn,orders,lanes} from './club-dialog.js';
+import {esc,mark,clubName,money,opts,select,btn,orders,lanes} from './club-dialog.js';
 import {aceSkillMeta,playerAceSkill,resolveClubDuties} from '../ace-skills.js';
 import {injuryOf,preMatchRisk} from './injuries.js';
+import {getFarewellForFixture} from './folklore.js';
 
 const previewCache=new Map();
 function getPreviewWorld(mode='tiered',seed=12345){
@@ -95,6 +96,8 @@ function contextBadgesHtml(s,uid,w,covers,en,isStarter){
  const banned=w?banById(s,w.kind,uid):0;
  const onLeave=Boolean(s.life?.people?.[uid]?.out);
  const ace=aceSkillMeta(playerAceSkill(p));
+ if(p?.nickname?.title)out.push('<span class="ctx-b ace" title="'+esc(p.nickname.reason||'')+'">「'+esc(p.nickname.title)+'」</span>');
+ if(p?.torchBearer)out.push('<span class="ctx-b focus" title="承接 '+esc(p.torchBearer.fromName)+' #'+p.torchBearer.num+' 衣钵">✨#'+p.torchBearer.num+'</span>');
  if(ace)out.push('<span class="ctx-b ace" title="'+esc(ace.name+'：'+ace.desc)+'">◆'+esc(ace.short)+'</span>');
  if(inj)out.push('<span class="ctx-b inj" title="'+esc(inj.name+' · 预计休战 '+inj.rounds+' 轮')+'">伤'+inj.rounds+'</span>');
  else if(onLeave)out.push('<span class="ctx-b '+( /轮休/.test(s.life?.outReason?.[uid]||'')?'rest">轮休':'bad">请假')+'</span>');
@@ -172,6 +175,12 @@ export function renderLineupBoard(s,state,{mode='plan',showLaunch=false,fixture=
  if(showLaunch&&fixture){
   const activePlans=plans(s);
   const warns=[];
+  const farewells=getFarewellForFixture(s,fixture);
+  for(const fw of farewells){
+   if(!p.starters.includes(fw.uid)){
+    warns.push('<div class="launch-warn">💐 功勋告别战提醒：<b>#'+fw.num+' '+esc(fw.name)+'</b> 尚未进入首发；安排他首发或盘中替补登场，赛后将触发黑金告别仪式与球衣封存/传承抉择！</div>');
+   }
+  }
   for(const q of activePlans){
    const starting=p.starters.includes(q.a);
    if(q.tag.includes('出场承诺')&&!starting){
@@ -290,7 +299,7 @@ export function renderMatchdayWarRoom(s,w,f,state,dailyFoldHtml=''){
   const ace=aceSkillMeta(playerAceSkill(th.player));
   const statTxt=th.games?('本季 '+th.games+'场 '+th.goals+'球 '+th.assists+'助'):'评分 '+th.r;
   return '<div class="threat-row">'+
-   '<div class="threat-head">'+btn('scout/'+th.uid,th.num+'号 '+esc(th.player.name),'link')+(ace?'<span class="ace-chip">◆ '+esc(ace.name)+'</span>':'')+
+   '<div class="threat-head">'+btn('scout/'+th.uid,th.num+'号 '+esc(th.player.name),'link')+nickBadge(th.player)+(ace?'<span class="ace-chip">◆ '+esc(ace.name)+'</span>':'')+
    '<span class="threat-meta">'+esc(th.role)+' · '+statTxt+'</span></div>'+
    '<small>'+esc(tr.summaryText)+'</small>'+
   '</div>';
@@ -321,12 +330,12 @@ export function renderMatchdayWarRoom(s,w,f,state,dailyFoldHtml=''){
  const stakes=detectMatchStakes(s,w,f);
  const banner='<div class="warroom-head'+(stakes?' stakes-'+stakes.tier:'')+'">'+
   '<div class="warroom-match-meta"><small>'+label(w,s)+' · '+dateLabel(s,matchDay(w))+' · '+venue+'</small>'+(stakes?'<small class="stakes-sub">'+esc(stakes.subtitle)+'</small>':'')+'</div>'+
-  '<div class="warroom-vs"><div>'+mark(f.home,'sm')+'<b>'+CLUBS[f.home]+'</b></div><i>VS</i><div>'+mark(f.away,'sm')+'<b>'+CLUBS[f.away]+'</b></div></div>'+
+  '<div class="warroom-vs"><div>'+mark(f.home,'sm',s)+'<b>'+esc(clubName(s,f.home))+'</b></div><i>VS</i><div>'+mark(f.away,'sm',s)+'<b>'+esc(clubName(s,f.away))+'</b></div></div>'+
   (stakes?'<div class="warroom-stakes-badge '+stakes.tier+'">'+esc(stakes.badge)+'</div>':'<div class="warroom-tag">同屏战前备战室</div>')+
  '</div>';
  const intelCol='<section class="warroom-intel">'+
-  '<div class="intel-head">'+mark(oppClub,'sm')+
-   '<div><div class="identity-title"><h3>对手战前情报 · '+CLUBS[oppClub]+'</h3><span class="tier-pill tier-'+(oppMeta.tierKey||'contender')+'">'+esc(oppMeta.tierLabel)+'</span></div>'+
+  '<div class="intel-head">'+mark(oppClub,'sm',s)+
+   '<div><div class="identity-title"><h3>对手战前情报 · '+esc(clubName(s,oppClub))+'</h3><span class="tier-pill tier-'+(oppMeta.tierKey||'contender')+'">'+esc(oppMeta.tierLabel)+'</span></div>'+
    '<small>排名第 '+(oppRankIdx+1)+' / 10（'+oppRow.pts+' 分） · 近 3 场：'+formHtml+'</small></div>'+
   '</div>'+
   '<div class="intel-coach"><div><b>'+esc(opp.coach?.name||'主教练')+'</b> · '+levels[cLevel]+'·'+styles[cStyle]+' · 预计 <b>'+esc(opp.formationName)+'</b> · '+esc(orderLabel)+'</div><small>'+coachNote+'</small></div>'+

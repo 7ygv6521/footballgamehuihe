@@ -12,6 +12,7 @@ import {
  playerTargetTier,playerTierWage,contractTier,tierLabel,
 } from './economy.js';
 import {divOfClub,divLabel} from './pyramid.js';
+import {recordRivalryIncident} from './folklore.js';
 
 export {roster};
 export const isSummerWindow=s=>!s.draft.active&&s.day<0;
@@ -376,6 +377,7 @@ export function request(s,action,id,boostOrPts=0,out=''){
   if(Array.isArray(s.shortlist))s.shortlist=s.shortlist.filter(x=>x!==id);
   memory(s,id,'冬窗与'+t.name+'签下下赛季免签预签协议（0 转会费）');
   pushBuzz(s,{kind:'media',author:'足坛风向标',tag:'冬窗免签',uid:id,club:s.club,text:'【冬窗抢签】'+t.name+'与'+club(s,q.other).name+'合同年球员'+p.name+'达成下季免签预签协议，0 转会费锁定强援！'});
+  if(q.other!=null&&rating(p)>=78)recordRivalryIncident(s,s.club,q.other,'poach_star','第'+s.season+'季冬窗免签挖走核心'+p.name);
   return finish('已与 '+p.name+' 达成下季免签预签（0 转会费 · 新周薪 '+(q.offerWage/10).toFixed(1)+' 万），将于第 '+(s.season+1)+' 季初接替 '+outPlayer.name+(q.nextSeasonCost>0?'（下季初需付 '+outPlayer.name+' 剩余合同赔偿 '+(q.nextSeasonCost/10).toFixed(1)+' 万）':'（合同到期无缝交接，0 赔偿金）'),0);
  }
 
@@ -388,7 +390,9 @@ export function request(s,action,id,boostOrPts=0,out=''){
   const sellerNum=shirtOf(s,q.other,id);
   const fill=w.free.map(k=>w.people[k]).filter(v=>group(v)===group(p)&&!retiring(s,v)).sort((x,y)=>rating(y)-rating(x))[0]||scout(s,group(p));
   sign(s,q.other,id,fill,Math.min(w.contracts[id]?.wageK||fairWage(s,fill),fairWage(s,fill)),2,sellerNum);
+  const wasListed=(seller.listed||[]).includes(id);
   if(Array.isArray(seller.listed))seller.listed=seller.listed.filter(x=>x!==id);
+  if(rating(p)>=78&&!wasListed)recordRivalryIncident(s,s.club,q.other,'poach_star','第'+s.season+'季挖走主力核心'+p.name);
   memory(s,fill.id,'加盟'+seller.name+'接替'+p.name);
   syncClubEconomyFields(s,q.other);
   if(Array.isArray(s.shortlist)&&s.shortlist.includes(fill.id)){

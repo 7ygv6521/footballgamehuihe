@@ -103,6 +103,10 @@ export function applyDeterministicBreakthrough(s,p,c,why){
  }
  p.breakYear=s.season;
  p.breakCount=usedB+1;
+ if(c===s.club&&p.torchBearer){
+  s.folkloreMeta??={};
+  s.folkloreMeta.torchBreakCount=(s.folkloreMeta.torchBreakCount||0)+1;
+ }
  memory(s,p.id,why+'，'+detail);
  eventLog(s,c,'突破',p.id,why+'，'+detail);
  if(c===s.club){
@@ -175,6 +179,7 @@ export function calcMatchXpGain(s,p,c,{goals=0,assists=0,cleanSheet=false}={}){
  if(goals>0)gain+=Math.min(10,goals*(isVet?2:5));
  if(assists>0)gain+=Math.min(6,assists*(isVet?1:3));
  if(cleanSheet&&group(p)<=1&&(a<lc.declineStart||focused))gain+=a<=lc.growthEnd?3:1;
+ if(p.torchBearer&&s.season<=p.torchBearer.bonusUntilSeason)gain=Math.round(gain*1.35);
  return Math.max(0,Math.round(gain));
 }
 

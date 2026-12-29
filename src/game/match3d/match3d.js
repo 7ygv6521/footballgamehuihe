@@ -403,7 +403,7 @@ async function boot() {
   $('awayClubBox').title = cfg.clubNames[1];
   applyBadgeColors($('homeBadge'), cfg.kits[0]);
   applyBadgeColors($('awayBadge'), cfg.kits[1]);
-  put('compBanner', `${cfg.competitionLabel} · ${cfg.clubNames[0]} vs ${cfg.clubNames[1]}`);
+  put('compBanner', `${cfg.stakesBadge ? cfg.stakesBadge + ' · ' : ''}${cfg.competitionLabel} · ${cfg.clubNames[0]} vs ${cfg.clubNames[1]}`);
   document.title = `${cfg.clubNames[0]} vs ${cfg.clubNames[1]} · 3D 实时赛场`;
 
   // Initialize simulation world & live incremental frame buffer
@@ -637,9 +637,10 @@ async function boot() {
 
     if (w.goalRecords.length) {
       $('ftGoals').hidden = false;
-      $('ftGoals').innerHTML = w.goalRecords.map(g =>
-        `<div>⚽ <b>${g.minute}′</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? '乌龙球' : `#${g.scorerNum} ${g.scorerName}`}（${g.score[0]} – ${g.score[1]}）</div>`
-      ).join('');
+      $('ftGoals').innerHTML = w.goalRecords.map(g => {
+        const nick = !g.ownGoal ? (cfg.nickByUid?.[g.scorerUid] || cfg.nickByKey?.[`${g.side}:${g.scorerNum}`] || '') : '';
+        return `<div>⚽ <b>${g.minute}′</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? '乌龙球' : `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}`}（${g.score[0]} – ${g.score[1]}）</div>`;
+      }).join('');
     } else {
       $('ftGoals').hidden = false;
       $('ftGoals').innerHTML = '<div>双方 90 分钟严防死守，均未能攻破球门。</div>';
@@ -728,7 +729,8 @@ async function boot() {
     if (g) {
       put('goalScore', g.result);
       put('team', `${cfg.clubNames[g.team]} · ${g.minute}′`);
-      put('scorer', !g.ownGoal && g.scorerName ? `#${g.scorerNum} ${g.scorerName}` : '乌龙球');
+      const nick = !g.ownGoal ? (cfg.nickByKey?.[`${g.team}:${g.scorerNum}`] || '') : '';
+      put('scorer', !g.ownGoal && g.scorerName ? `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}` : '乌龙球');
       applyBadgeColors($('goalBadge'), cfg.kits[g.team]);
     } else {
       drawMini(f);

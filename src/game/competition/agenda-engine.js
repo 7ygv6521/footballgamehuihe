@@ -7,6 +7,7 @@ import {ensureJianghu,recordRep,pushBuzz,isFormerPlayer} from './jianghu.js';
 import {remember} from './honours.js';
 import {computeLifecycle,agedResistChance,grantEventXp,playerXp} from './progression.js';
 import {creditClubCash,spendClubCash,spendableCash,contractTier,playerTierWage} from './economy.js';
+import {recordRivalryIncident} from './folklore.js';
 
 const POS_NAME = ['门将', '后卫', '中场', '前锋'];
 const BOARD_NAMES = ['高文祥','吴云杉','金敬之','童卓寒','薛靳','艾南','安正岩','林凡江','丁可一','温少云'];
@@ -1356,6 +1357,9 @@ export function applyChoice(L, s, e, idx) {
         shiftRel(L, s, e, a, staff.coach, -1);
         shiftSquadEnergy(s, 4);
         addMech(e, '全队体能/劲头 +4%', 'good');
+        if (pl.oppClub != null && pl.oppClub !== s.club) {
+          recordRivalryIncident(s, s.club, pl.oppClub, 'press_clash', `第${s.season}季赛前发布会隔空硬怼${oppClub}核心${x}`);
+        }
         recordRep(s, { bold: 2 }, { author: '足坛风向标', tag: '赛前火花', uid: a, club: pl.oppClub, text: `【火药味拉满】赛前发布会隔空喊话${oppClub}的${x}！全队斗志被直接点燃。` });
         return `你一句硬话直接引爆媒体头条！${x}冷哼回应“场上见”，自家更衣室倒是热血沸腾。`;
       }

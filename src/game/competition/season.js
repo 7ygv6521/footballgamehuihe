@@ -30,6 +30,12 @@ import {
  isSeededCup,cupFinalRound,cupLabelFor,allocateDivisionBasePools,fastSimulateMatch,
 } from './pyramid.js';
 import {CLUB_PERSONAS,selectXIForFormation} from './club-personas.js';
+import {detectMatchStakes} from './stakes.js';
+import {
+ ensureFolkloreState,evolveRivalriesOffseason,settleRivalryMatch,getMatchRivalry,
+ planFarewellMatches,settleFarewellMatch,evaluateMatchNicknames,evaluateSeasonNicknames,
+ syncAchievements,clubName,
+} from './folklore.js';
 
 export const CLUBS = ALL_CLUBS;
 export const CUP = CUP_SEEDED_LABELS;
@@ -73,12 +79,12 @@ function commitMatchStatsAndCards(s,w,f,result){
     }
   }
   if(matchResult.report){
-    const {goals,counts,metrics,coachNotes,turnaround}=matchResult.report;
+    const {goals,counts,metrics,coachNotes,turnaround,subScorers}=matchResult.report;
     f.report={counts,goals:goals.map(([r,c,uidOrNum,a,b,kind,shirtOrActor])=>{
       const uid=typeof uidOrNum==='string'&&s.world.people[uidOrNum]?uidOrNum:(uidOrNum?personId(s,shirtOrActor,uidOrNum):null);
       const shirt=Number.isInteger(shirtOrActor)&&shirtOrActor>=1&&shirtOrActor<=99?shirtOrActor:(uid?shirtOf(s,c,uid):null);
       return [r,c,uid,a,b,kind,shirt];
-    }),...(metrics?{metrics}:{}),...(Array.isArray(coachNotes)&&coachNotes.length?{coachNotes}:{}),...(turnaround?{turnaround:1}:{})};
+    }),...(metrics?{metrics}:{}),...(Array.isArray(coachNotes)&&coachNotes.length?{coachNotes}:{}),...(turnaround?{turnaround:1}:{}),...(Array.isArray(subScorers)&&subScorers.length?{subScorers}:{})};
     delete matchResult.report;
   }
   f.result=matchResult;
@@ -239,8 +245,15 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
 
   const nextHistory=previous?[...previous.history.map((h,idx,arr)=>idx<arr.length-24?{...h,matches:[],news:[],decisions:[],tables:undefined}:h),archive(previous,table(previous),cupWinner(previous),allTables(previous))]:[];
   const s={schema:6,session:previous?.session,revision:previous?.revision||0,world,stats:{},strength:initStrengths,manager,season:(previous?.season||0)+1,club,weeks,cupFormat:'seeded6',cupSeeds:{q2Byes:cupDraw.q2Byes,r16Byes:cupDraw.r16Byes},promotedThisSeason,relegatedThisSeason,seasonMovements:null,plan:previous&&!switched?structuredClone(previous.plan):defaultPlan(world,club),matchday:null,cover:[],focusTraining:{},buzz:[],buzzSeq:0,ceremonies:[],offseason:null,shortlist:(previous?.shortlist||[]).slice(0,12),lastGrowth:null,growthAlerts:[],offers:[],preContracts:[],injuries:previous?.injuries?structuredClone(previous.injuries):{},
+    rivalries:previous?.rivalries?structuredClone(previous.rivalries):{},
+    farewell:[],
+    achievements:previous?.achievements?structuredClone(previous.achievements):{},
+    folkloreMeta:previous?.folkloreMeta?structuredClone(previous.folkloreMeta):{startedDiv:myDiv,totalWins:0,derbyWins:0,derbyStreak:0,retiredShirtsCount:0,torchPassedCount:0,torchBreakCount:0,cupUpsets:0,youthAwardsCount:0},
     discipline:previous?Object.fromEntries(Object.entries(previous.discipline).filter(([,v])=>v.ban>0).map(([k,v])=>[k,{ban:v.ban,yellow:0}])):{},
     history:nextHistory};
+  ensureFolkloreState(s);
+  if(s.folkloreMeta.startedDiv==null)s.folkloreMeta.startedDiv=myDiv;
+  if(previous)evolveRivalriesOffseason(s);
   if(previous?.life)s.life=structuredClone(previous.life);
   rehabOffseasonInjuries(s);
   openYear(s);refreshGoals(s);beginCareer(s,previous);
@@ -255,6 +268,7 @@ export function createSeason(club,random=Math.random,previous=null,options={}) {
     }
   }
   s.strength=world.clubs.map((_,i)=>strength(s,i));
+  syncAchievements(s);
   if(!s.draft.active)promptSeasonSponsor(s);
   return s;
 }
@@ -357,10 +371,17 @@ export function recordResult(s,id,result) {
   if(![result.home,result.away].every(n=>Number.isInteger(n)&&n>=0))throw Error('比分无效');
   if(w.kind==='cup'&&result.home===result.away&&![f.home,f.away].includes(result.penaltyWinner))throw Error('杯赛需要决出胜负');
   ensureCareer(s);checkEligible(s,w,f);
+  const rowsBefore=(w.kind==='league'&&w.round>=16&&(f.home===s.club||f.away===s.club))?table(s):null;
+  const preStakes=detectMatchStakes(s,w,f);
+  const preRiv=getMatchRivalry(s,f.home,f.away);
   commitMatchStatsAndCards(s,w,f,result);
+  settleRivalryMatch(s,w,f,rowsBefore);
+  settleFarewellMatch(s,w,f);
+  evaluateMatchNicknames(s,w,f,preStakes,preRiv);
   // When the last match of a league round finishes, fast-simulate the other 2 divisions in parallel (<1ms)!
   const weekDone=w.games.every(g=>g.away===null||g.result);
   if(w.kind==='league'&&weekDone)simOtherDivsForWeek(s,w);
+  if(w.kind==='league'&&w.round===15&&weekDone)planFarewellMatches(s,w);
   advanceCupBracket(s,w);
   noteMatch(s,w,f);
   if(w.kind==='league'&&w.round===18&&weekDone)closeLeague(s);
@@ -377,8 +398,10 @@ export function recordResult(s,id,result) {
     const champ=cupWinner(s);
     endLifeYear(s);
     settleSeasonHonours(s,myRows,champ,tables);
+    evaluateSeasonNicknames(s,myRows,champ,tables);
     seasonEnd(s,myRows,champ,tables);
   }
+  syncAchievements(s);
   return true;
 }
 
@@ -388,7 +411,7 @@ function noteMatch(s,w,f){
  const r=f.result,a=home?r.home:r.away,b=home?r.away:r.home;
  const deficit=home?r.homeDeficit:r.awayDeficit;
  if(a>b&&deficit>=3)remember(s,'turnaround',
-  label(w,s)+'，一度落后 '+deficit+' 球，最终 '+a+'–'+b+' 击败'+CLUBS[opponent],f.id);
+  label(w,s)+'，一度落后 '+deficit+' 球，最终 '+a+'–'+b+' 击败'+clubName(s,opponent),f.id);
 }
 function closeLeague(s){
  const rows=table(s);
@@ -408,7 +431,7 @@ function closeLeague(s){
 function closeCup(s){
  if(cupWinner(s)!==s.club)return;
  const f=s.weeks.at(-1).games[0],r=f.result;
- const final='决赛 '+CLUBS[f.home]+' '+r.home+'–'+r.away+' '+CLUBS[f.away];
+ const final='决赛 '+clubName(s,f.home)+' '+r.home+'–'+r.away+' '+clubName(s,f.away);
  remember(s,'cup',final+(r.penalties?'，点球 '+r.penalties.join('–'):''));
  if(table(s)[0].club===s.club)remember(s,'double','同一赛季赢得联赛和杯赛');
 }
@@ -603,6 +626,12 @@ export function migrateCareerSave(s){
  }
  if(s.plan&&!s.plan.duties){
   s.plan.duties=resolveClubDuties(s,s.club,s.plan.starters);
+  touched=true;
+ }
+ if(!s.rivalries||!s.achievements||!s.folkloreMeta||!Array.isArray(s.farewell)||!w.usedNicknames||w.clubs.some(t=>!t.retiredNumbers)){
+  ensureFolkloreState(s);
+  if(s.folkloreMeta.startedDiv==null)s.folkloreMeta.startedDiv=myDivOf(s);
+  syncAchievements(s);
   touched=true;
  }
  ensureJianghuWorld(s);

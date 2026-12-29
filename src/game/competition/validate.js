@@ -77,6 +77,8 @@ export function validateDirector(s){
   let gk=0;
   for(const id of t.shirts){
    assert(validID(id)&&int(w.people[id].aim,0,4)&&list(w.people[id].life)&&int(t.numbers?.[id],1,99),'注册球员 '+id);
+   const ret=t.retiredNumbers?.[t.numbers[id]];
+   assert(!ret||ret.uid===id,'封存球衣号保护');
    if(isKeeper(w.people[id]))gk++;
   }
   assert(gk===2,'门将数量');

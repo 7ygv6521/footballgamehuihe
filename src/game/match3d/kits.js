@@ -60,9 +60,11 @@ export function kitForClub(clubId) {
   return CLUB_KITS[((Number(clubId) || 0) % CLUB_KITS.length + CLUB_KITS.length) % CLUB_KITS.length];
 }
 
-export function resolveMatchKits(homeId, awayId) {
-  const h = kitForClub(homeId);
-  const aBase = kitForClub(awayId);
+export function resolveMatchKits(homeId, awayId, customKits = [null, null]) {
+  const hBase = kitForClub(homeId);
+  const aRaw = kitForClub(awayId);
+  const h = customKits?.[0] ? { ...hBase, ...customKits[0], away: customKits[0].away || hBase.away } : hBase;
+  const aBase = customKits?.[1] ? { ...aRaw, ...customKits[1], away: customKits[1].away || aRaw.away } : aRaw;
   const home = {
     code: h.code,
     shirt: h.shirt,
