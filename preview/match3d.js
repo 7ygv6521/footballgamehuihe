@@ -23747,6 +23747,8 @@ function player(slotId, scene, inGoal, ctx, spec) {
       d > range && body.position.addScaledVector(delta2, alpha * (d - range) / d);
     };
     heading && reachBody(p.hit.point, heading, 0, 0.77, 0.115, 0.136), p.gather && (body.position.y -= 0.077 * p.gather), brace && block.point && reachBody(block.point, brace, 0, 0.31, 0.13, 0.115), p.throwing && (body.position.y = mix(body.position.y, 0.928 - 0.094 * (p.heave || 0) * (1 - smooth((p.saveY - 1.45) / 0.46)), p.throwing), body.rotation.x = mix(body.rotation.x, 0.048, p.throwing));
+    let kneeSlide = p.scorer && cheer > 0.2 && p.celebKind === 0 ? smooth(((p.celebrationTime || 0) - 0.55) / 0.26) * (1 - smooth(((p.celebrationTime || 0) - 1.95) / 0.34)) : 0, airplane = p.scorer && cheer > 0.2 && p.celebKind === 1 ? cheer : 0;
+    kneeSlide > 0.01 ? (body.position.y = mix(body.position.y, 0.44, kneeSlide), body.rotation.x = mix(body.rotation.x, -0.34, kneeSlide), chest.rotation.x = mix(chest.rotation.x, -0.38, kneeSlide), head.rotation.x = mix(head.rotation.x, -0.24, kneeSlide)) : airplane > 0.01 && (chest.rotation.x += 0.22 * airplane, chest.rotation.z += 0.14 * airplane * sin(t * 3.8));
     let parry = keeper && !p.hold && p.punch && p.saveY > 0.68 && abs(p.saveX) > 1.09, palm, extend = 0;
     if (p.punch || p.hold) {
       let a = max(p.punch || 0, p.hold || 0, p.throwing || 0);
@@ -23818,7 +23820,7 @@ function player(slotId, scene, inGoal, ctx, spec) {
         let extended = side2 === p.leadLeg, fold = p.fold || 0;
         az = mix(az, extended ? 0.78 : 0.26, p.slide), az = mix(az, extended ? 0.21 : -0.36, fold), ay = mix(ay, 0.108, p.slide), ay = mix(ay, 0.097, fold), ax = mix(ax, side2 * (extended ? 0.174 : 0.26), p.slide), toe *= 1 - p.slide;
       }
-      if (p.contact?.side === side2 && p.contact.weight > 0) {
+      if (kneeSlide > 0.01 && (az = mix(az, -0.38, kneeSlide), ay = mix(ay, 0.11, kneeSlide), ax = mix(ax, side2 * 0.16, kneeSlide), toe = mix(toe, -0.35, kneeSlide)), p.contact?.side === side2 && p.contact.weight > 0) {
         let c = p.contact, w2 = c.weight, angle2 = clamp2(Math.atan2(c.x - side2 * 0.112, c.z), -1.36, 1.36);
         ax = mix(ax, c.x / size - body.position.x - 0.276 * sin(angle2), w2), az = mix(az, c.z / size - 0.276 * cos(angle2), w2), ay = mix(ay, max(0.096, c.y / size - 8e-3), w2), turn2 = mix(turn2, angle2, w2), toe = mix(toe, -0.025, w2);
       }
@@ -23836,9 +23838,9 @@ function player(slotId, scene, inGoal, ctx, spec) {
       axis.set(0, 0, 1).addScaledVector(dir2, -dir2.z).normalize(), knee.copy(dir2).multiplyScalar(along).addScaledVector(axis, sqrt(max(0, 0.439 * 0.439 - along * along))), thigh.quaternion.setFromUnitVectors(down, knee.normalize()), delta.copy(dir2).multiplyScalar(d).addScaledVector(knee, -0.439).normalize(), shin.quaternion.setFromUnitVectors(down, delta).premultiply(q.copy(thigh.quaternion).invert()), q.copy(thigh.quaternion).multiply(shin.quaternion), q.premultiply(body.quaternion.clone().slerp(new Quaternion(), legRoll)), foot.rotation.set(toe, side2 * 0.09 + turn2, 0), foot.quaternion.premultiply(q.invert());
     }
     for (let { side: side2, upper: upper2, fore, hand, knuckles } of arms) {
-      let recovery = keeper ? p.recovery ?? (t < 16 ? smooth((t - 9.98) / 0.63) : 0) : 0, celebrationTime = p.celebrationTime ?? t - 10.92, signal = side2 === (id2 % 2 ? -1 : 1), wave = cheer && !p.scorer ? cheer * smooth((celebrationTime - 0.28 - id2 * 7 % 9 * 0.135) / 0.54) * (id2 % 3 === 1 ? 0.05 : id2 % 3 === 0 ? 0.86 : 1) : 0, style2 = (id2 + Math.round((t - celebrationTime) * 50)) % 3, pull = p.scorer && style2 === 0 ? smooth((celebrationTime - (side2 > 0 ? 1.13 : 1.83)) / 0.58) : 0, saluteArm = style2 === 0 ? 1 - 0.77 * pull : style2 === 1 ? signal ? 1 : 0.08 : 0.89, up = p.scorer ? cheer * saluteArm * (0.96 + 0.035 * sin(t * 4 + side2 * 1.7)) : wave * (signal ? 0.99 : 0.05), pump = 0.5 + 0.5 * sin(7.1 * celebrationTime + id2 * 2.4), x2 = -side2 * (0.54 + 0.32 * run) * move * stride * (keeper ? 1 - 1.72 * (p.backstep || 0) : 1) + 0.22 * run + 0.12 - 0.34 * set - side2 * 0.28 * back, spread = 0.15 + run * 0.15 + 0.43 * set + 0.55 * (follow2 + back) + 0.4 * weight * bell(dt / 0.2);
+      let recovery = keeper ? p.recovery ?? (t < 16 ? smooth((t - 9.98) / 0.63) : 0) : 0, celebrationTime = p.celebrationTime ?? t - 10.92, signal = side2 === (id2 % 2 ? -1 : 1), wave = cheer && !p.scorer ? cheer * smooth((celebrationTime - 0.28 - id2 * 7 % 9 * 0.135) / 0.54) * (id2 % 3 === 1 ? 0.05 : id2 % 3 === 0 ? 0.86 : 1) : 0, style2 = p.scorer && p.celebKind != null ? p.celebKind : (id2 + Math.round((t - celebrationTime) * 50)) % 3, pull = p.scorer && style2 === 2 ? smooth((celebrationTime - (side2 > 0 ? 1.13 : 1.83)) / 0.58) : 0, saluteArm = style2 === 0 ? 0.96 : style2 === 1 ? 0.92 : 1 - 0.77 * pull, up = p.scorer ? cheer * saluteArm * (0.96 + 0.035 * sin(t * 4 + side2 * 1.7)) : wave * (signal ? 0.99 : 0.05), pump = 0.5 + 0.5 * sin(7.1 * celebrationTime + id2 * 2.4), x2 = -side2 * (0.54 + 0.32 * run) * move * stride * (keeper ? 1 - 1.72 * (p.backstep || 0) : 1) + 0.22 * run + 0.12 - 0.34 * set - side2 * 0.28 * back, spread = 0.15 + run * 0.15 + 0.43 * set + 0.55 * (follow2 + back) + 0.4 * weight * bell(dt / 0.2);
       x2 = mix(x2, -0.36, brace), spread = mix(spread, 0.48 + 0.18 * recoil, brace), gather && (x2 = mix(x2, -0.12 + side2 * 0.32 + 0.59 * (prep - land) + 0.24 * sin(ht * 11), gather), spread = mix(spread, 0.44 + heading * (0.57 + side2 * 0.18) + 0.21 * land, gather));
-      let salute = p.scorer ? style2 === 2 ? 1.65 + 0.12 * sin(5 * t + side2) : 2.19 + 0.21 * side2 + 0.75 * smooth((celebrationTime - 0.83) / 1.24) + 0.12 * sin(t * 6 + side2) : 2.81 + 0.27 * pump;
+      let salute = p.scorer ? style2 === 1 ? 1.52 + 0.08 * sin(4 * t + side2) : style2 === 0 ? 2.05 + 0.15 * sin(6 * t + side2) : 2.19 + 0.21 * side2 + 0.75 * smooth((celebrationTime - 0.83) / 1.24) + 0.12 * sin(t * 6 + side2) : 2.81 + 0.27 * pump;
       spread = mix(spread, salute, up), wave && signal && (spread += wave * 0.48);
       let spreadWeight = keeper ? dive * (0.41 + 0.59 * smooth((dive - 0.46) / 0.37)) : dive;
       if (p.trackSave && side2 !== diveSign && (x2 -= 0.32 * abs(p.trackSave), spread += 0.08 * abs(p.trackSave)), spread = mix(spread, side2 * diveSign > 0 ? 3.28 : 2.99 - 0.37 * recovery, spreadWeight), guard && (x2 = mix(x2, -0.28, guard), spread = mix(spread, 0.052, guard)), stretch) {
@@ -24088,12 +24090,14 @@ function world(seed2 = 1, options = {}) {
     // { minute, side, scorerUid, scorerNum, assisterUid, ownGoal, score }
     lastPassBy: [null, null],
     // { uid, num, toId, t }
-    ball: { x: 52.5, z: 34, y: 0.112, vx: 0, vz: 0, vy: 0 },
+    ball: { x: 52.5, z: 34, y: 0.112, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 },
     own: null,
     last: null,
     flight: null,
     phase: "open",
-    half: 1
+    half: 1,
+    setPieceRuns: null,
+    wallIds: null
   }, base = [[5, 34], [31, 8], [29, 26], [29, 42], [31, 60], [38, 34], [41, 18], [41, 50], [49, 7], [49, 34], [49, 61]], rosters = options.rosters, benches = options.benches || [[], []];
   for (let s = 0; s < 2; s++) {
     let list2 = rosters?.[s] || [];
@@ -24118,7 +24122,8 @@ function world(seed2 = 1, options = {}) {
         skill: 0,
         out: !1,
         book: 0,
-        subVersion: 0
+        subVersion: 0,
+        runArrow: null
       };
       applyPlayerSpec(p, spec, w), target(p, p.x, p.z, 0, "hold"), w.by[id2] = p, w.players.push(p), w.teams[s].push(p), w.played[s].set(p.uid, { num: p.num, goals: 0, assists: 0, subbedIn: !1 });
     }
@@ -24134,13 +24139,38 @@ function note(w, type, p, info = {}) {
   let a = { t: w.t, type, id: p?.id || 0, uid: p?.uid || null, num: p?.num || 0, x: w.ball.x, z: w.ball.z, y: w.ball.y, ...info };
   return w.log.push(a), w.stats[type] = (w.stats[type] || 0) + 1, a;
 }
-function strike(b, x, z, speed, loft = 0) {
+function strike(b, x, z, speed, loft = 0, spinY = 0, spinTop = 0) {
   let g = Math.max(1e-7, len(x - b.x, z - b.z));
-  b.vx = speed * (x - b.x) / g, b.vz = speed * (z - b.z) / g, b.vy = loft;
+  b.vx = speed * (x - b.x) / g, b.vz = speed * (z - b.z) / g, b.vy = loft, b.spinY = clamp3(Number(spinY) || 0, -14, 14), b.spinTop = clamp3(Number(spinTop) || 0, -10, 12);
 }
 function roll(b, h = 0.02) {
-  let air = b.y > 0.11201 || b.vy > 0, v = len(b.vx, b.vz), drag = air ? 0.064 * v : 1.32 + 0.067 * v, m = v > 0 ? Math.max(0, 1 - h * drag / v) : 0;
-  b.x += b.vx * h * (1 + m) * 0.5, b.z += b.vz * h * (1 + m) * 0.5, b.vx *= m, b.vz *= m, air ? (b.y += h * (b.vy - 4.905 * h), b.vy -= 9.81 * h, b.y <= 0.112 && (b.y = 0.112, b.vy = b.vy < -1.4 ? -b.vy * 0.46 : 0, b.vx *= 0.83, b.vz *= 0.83)) : (b.y = 0.112, b.vy = 0);
+  let air = b.y > 0.11201 || b.vy > 0, v = len(b.vx, b.vz), drag = air ? 0.064 * v : 1.32 + 0.067 * v, m = v > 0 ? Math.max(0, 1 - h * drag / v) : 0, sy = b.spinY || 0, st = b.spinTop || 0;
+  if (air && v > 2.2) {
+    let invV = 1 / v, nx = -b.vz * invV, nz = b.vx * invV;
+    if (Math.abs(sy) > 0.05) {
+      let aLat = sy * v * 0.0155;
+      b.vx += nx * aLat * h, b.vz += nz * aLat * h;
+    }
+    if (Math.abs(st) > 0.05) {
+      let aDip = st * v * 0.0115;
+      b.vy -= aDip * h;
+    }
+    b.spinY = sy * Math.max(0, 1 - 0.34 * h), b.spinTop = st * Math.max(0, 1 - 0.3 * h);
+  } else air || (b.spinY = sy * Math.max(0, 1 - 2.6 * h), b.spinTop = st * Math.max(0, 1 - 2.8 * h));
+  if (b.x += b.vx * h * (1 + m) * 0.5, b.z += b.vz * h * (1 + m) * 0.5, b.vx *= m, b.vz *= m, air) {
+    if (b.y += h * (b.vy - 4.905 * h), b.vy -= 9.81 * h, b.y <= 0.112) {
+      b.y = 0.112;
+      let bounce = b.vy < -1.4;
+      b.vy = bounce ? -b.vy * 0.46 : 0;
+      let topKick = 1 + 0.016 * clamp3(b.spinTop || 0, -5, 10);
+      if (b.vx *= 0.83 * topKick, b.vz *= 0.83 * topKick, bounce && Math.abs(b.spinY || 0) > 0.5 && v > 2) {
+        let nx = -b.vz / Math.max(2, v), nz = b.vx / Math.max(2, v);
+        b.vx += nx * b.spinY * 0.095, b.vz += nz * b.spinY * 0.095;
+      }
+      b.spinY = (b.spinY || 0) * 0.45, b.spinTop = (b.spinTop || 0) * 0.42;
+    }
+  } else
+    b.y = 0.112, b.vy = 0;
 }
 function topSpeed(p) {
   let formMult = 1 + 0.015 * clamp3(Number(p.formTier) || 0, -2, 2);
@@ -24219,7 +24249,7 @@ function gain(w, p) {
   let turnover = w.flight && w.flight.s !== p.s || w.last && w.last.s !== p.s;
   w.flight?.type === "pass" && w.flight.s === p.s && w.flight.from !== p.id ? (w.teamStats?.[p.s] && w.teamStats[p.s].passesOk++, w.lastPassBy[p.s] = { uid: w.flight.fromUid, num: w.flight.fromNum, toUid: p.uid, toId: p.id, t: w.t }) : turnover && (w.lastPassBy[1 - p.s] = null, w.counterWindowUntil && (w.counterWindowUntil[p.s] = w.t + 4.5), w.teamStats?.[p.s] && depth(w, p.s, p.x) > 56 && w.teamStats[p.s].highRegains++), w.deflected = null, w.own = p, w.last = p, w.flight = null, p.since = w.t, p.next = w.t + 0.045 + w.rand() * 0.045, p.lastContact = w.t, p.touch = w.t + 0.08, p.pending = null, p.idea = null, w.claimUntil = w.t + 0.12;
   let b = w.ball;
-  b.vx = p.vx * 0.56, b.vz = p.vz * 0.56, b.vy = 0, note(w, "trap", p);
+  b.vx = p.vx * 0.56, b.vz = p.vz * 0.56, b.vy = 0, b.spinY = 0, b.spinTop = 0, note(w, "trap", p);
 }
 function value(w, p) {
   let d = dir(w, p.s), D = depth(w, p.s, p.x), g = 105 - D, u = Math.abs(p.z - 34), opposing = w.teams[1 - p.s], pressure = nearest(w, 1 - p.s, p)[1], goal = pos(w, p.s, 105, 34), range = gap(p, goal), deep = D > 85 && u > 14, carryTime = w.t - p.since, line = offLine(w, p.s), order = w.orders?.[p.s] || "balanced", focusLane = w.lanes?.[p.s] || "balanced", targetWingSign = focusLane === "left" ? -d : focusLane === "right" ? d : 0, obey = obeyFactor(w, p), indWeight = clamp3(1.32 - 0.32 * obey, 0.72, 1.38), inCounter = order === "counter" && w.t < (w.counterWindowUntil?.[p.s] || 0), invertedSide = p.foot * Math.sign(p.z - 34 || 1) * d > 0, plan = { score: -100 };
@@ -24298,8 +24328,15 @@ function release(w, p, a) {
     let label2 = a.restart === "penalty" ? "\u70B9\u7403\u4E3B\u7F5A" : a.restart === "corner" ? "\u7CBE\u51C6\u89D2\u7403" : shot ? "\u76F4\u63A5\u4EFB\u610F\u7403" : "\u5B9A\u4F4D\u7403\u4F20\u7403";
     aceInfo = recordAceTrigger(w, p, "set_piece", label2), aceErrMult = shot ? 0.68 : 0.7, aceSpeedMult = shot ? 1.1 : 1.06, aceVyVarMult = 0.76, shot && (gkMod = -0.08);
   } else shot && !a.restart && p.aceSkill === "long_shot" && !inOppBox && dist <= 34 ? (aceInfo = recordAceTrigger(w, p, "long_shot", "\u7981\u533A\u5916\u91CD\u70AE"), aceErrMult = 0.78, aceSpeedMult = 1.18, aceVyVarMult = 0.76, gkMod = -0.07) : shot && !a.restart && p.aceSkill === "poacher" && inOppBox ? (aceInfo = recordAceTrigger(w, p, "poacher", "\u7981\u533A\u62A2\u70B9"), aceErrMult = 0.72, aceSpeedMult = 1.09, aceVyVarMult = 0.74, gkMod = -0.075) : a.type === "pass" && !a.restart && !loft && p.aceSkill === "through_pass" && progressX >= 14 ? (aceInfo = recordAceTrigger(w, p, "through_pass", "\u7A7F\u900F\u76F4\u585E"), aceErrMult = 0.74, aceSpeedMult = 1.15, slicePass = !0) : a.type === "pass" && p.aceSkill === "whipped_cross" && (a.cross || a.restart === "corner" || Math.abs(p.z - 34) > 15 && dist >= 22) && (aceInfo = recordAceTrigger(w, p, "whipped_cross", a.cross || a.restart === "corner" ? "\u7CBE\u51C6\u5F27\u7EBF\u4F20\u4E2D" : "\u5927\u8303\u56F4\u7CBE\u51C6\u8F6C\u79FB"), aceErrMult = 0.72, aceSpeedMult = 1.08);
-  let err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult * aceErrMult, noise = () => w.rand() + w.rand() + w.rand() - 1.5, formPassSpeed = shot ? 1 : clamp3(1 + 0.03 * formTier, 0.93, 1.07), baseStrength = shot ? (fastMode ? 24 : 21) + p.shoot * (fastMode ? 0.74 : 0.62) + w.rand() * 2.5 : (loft ? clamp3(dist * 0.55 + 3, 12, 25) : clamp3((fastMode ? 12 : 10) + dist * 0.5, 12, 26)) * formPassSpeed, strength2 = clamp3(baseStrength * aceSpeedMult, 12, shot ? 36 : 29), vy = shot ? (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale * formErrMult * aceVyVarMult : loft ? clamp3(dist / strength2 * 4.9 - 1, 3, 9.4) : 0, x = a.x + noise() * err, z = a.z + noise() * err * (shot ? fastMode ? 2.1 : 2.95 : 1.25);
-  if (strike(b, x, z, strength2, vy), w.own = null, w.last = p, p.pending = null, p.idea = null, p.lock = w.t + 0.16, p.next = w.t + 0.06, p.face = bearing(x - b.x, z - b.z), p.faceUntil = w.t + 0.13, w.teamStats?.[p.s]) {
+  let err = (shot ? (0.56 + 0.13 * (10 - p.shoot)) * (0.48 + dist / 23) * errScale * footShotMult : (0.13 + 0.061 * (10 - p.pass)) * Math.min(2.1, dist / 15)) * formErrMult * aceErrMult, noise = () => w.rand() + w.rand() + w.rand() - 1.5, formPassSpeed = shot ? 1 : clamp3(1 + 0.03 * formTier, 0.93, 1.07), baseStrength = shot ? (fastMode ? 24 : 21) + p.shoot * (fastMode ? 0.74 : 0.62) + w.rand() * 2.5 : (loft ? clamp3(dist * 0.55 + 3, 12, 25) : clamp3((fastMode ? 12 : 10) + dist * 0.5, 12, 26)) * formPassSpeed, strength2 = clamp3(baseStrength * aceSpeedMult, 12, shot ? 36 : 29), spinY = 0, spinTop = 0, footCurl = (p.foot || -1) * d;
+  shot && !a.penalty ? a.restart === "free" ? (spinY = footCurl * (p.aceSkill === "set_piece" ? 10.6 : 6.8), spinTop = p.aceSkill === "set_piece" ? 7.2 : 4.2) : aceInfo?.aceId === "long_shot" ? (spinY = footCurl * (Math.abs(p.z - 34) > 5 ? 6.8 : 4.2), spinTop = 8.4) : dist > 18 ? (spinY = footCurl * (Math.abs(p.z - 34) > 7 ? 5.6 : 2.8), spinTop = 4.6) : Math.abs(p.z - 34) > 6 && (spinY = footCurl * 5.2, spinTop = 2.6) : a.type === "pass" && !a.throw && (a.restart === "corner" ? (spinY = (b.z < 34 ? -1 : 1) * d * (p.aceSkill === "set_piece" || p.aceSkill === "whipped_cross" ? 10.2 : 6.4), spinTop = 2.8) : a.cross || aceInfo?.aceId === "whipped_cross" ? (spinY = (p.z < 34 ? -1 : 1) * d * (aceInfo?.aceId === "whipped_cross" ? 10.4 : 5.4), spinTop = aceInfo?.aceId === "whipped_cross" ? 3.2 : 1.8) : aceInfo?.aceId === "through_pass" ? spinY = footCurl * 4.2 : loft && dist > 20 && (spinY = footCurl * 3, spinTop = 1.6));
+  let vy = shot ? (a.penalty ? 1.8 : fastMode ? 0.95 : 1.1) + dist * (fastMode ? 0.162 : 0.192) + noise() * (fastMode ? 1.15 : 2.1) * errScale * formErrMult * aceVyVarMult : loft ? clamp3(dist / strength2 * 4.9 - 1, 3, 9.4) : 0, x = a.x + noise() * err, z = a.z + noise() * err * (shot ? fastMode ? 2.1 : 2.95 : 1.25);
+  if ((Math.abs(spinY) > 0.2 || Math.abs(spinTop) > 0.2) && (vy > 0.25 || b.y > 0.25)) {
+    let aimDist = Math.max(1, len(x - b.x, z - b.z)), tF = clamp3(aimDist / Math.max(8, strength2), 0.18, 1.55), fx = (x - b.x) / aimDist, nx = -((z - b.z) / aimDist), nz = fx, compLat = -0.37 * spinY * strength2 * 0.0155 * tF * tF;
+    x += nx * compLat, z += nz * compLat, spinTop > 0.2 && (vy += 0.4 * spinTop * strength2 * 0.0115 * tF);
+  }
+  let isVolley = !!(shot && !a.restart && b.y >= 0.42);
+  if (strike(b, x, z, strength2, vy, spinY, spinTop), w.own = null, w.last = p, p.pending = null, p.idea = null, p.lock = w.t + 0.16, p.next = w.t + 0.06, p.face = bearing(x - b.x, z - b.z), p.faceUntil = w.t + 0.13, w.teamStats?.[p.s]) {
     let st = w.teamStats[p.s];
     if (shot) st.shots++;
     else if (a.type === "pass") {
@@ -24313,6 +24350,11 @@ function release(w, p, a) {
     to: a.to || 0,
     loft: !!loft,
     cross: !!a.cross,
+    volley: isVolley,
+    foot: p.foot,
+    speed: +strength2.toFixed(1),
+    spinY: +spinY.toFixed(2),
+    spinTop: +spinTop.toFixed(2),
     ...aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {}
   });
   return w.flight = {
@@ -24326,6 +24368,7 @@ function release(w, p, a) {
     hit,
     loft,
     ignore: w.t + 0.23,
+    cross: !!a.cross,
     ...aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {},
     ...gkMod ? { gkMod } : {},
     ...slicePass ? { slicePass: !0 } : {}
@@ -24434,33 +24477,62 @@ function originSpeed(w, s) {
   return w.own?.s === s ? w.own.vx * dir(w, s) : 0;
 }
 function attackMap(w, s) {
-  let b = w.ball, d = dir(w, s), x = depth(w, s, b.x), side = b.z < 34 ? -1 : 1, lane = Math.abs(b.z - 34), box = ((w.orders?.[s] || "balanced") === "wing" ? x > 60 && lane > 9 : !1) || (x > 71 || x > 65 && originSpeed(w, s) > 3.8) && lane > 12, origin = w.own || w.by[w.flight?.from], players = w.teams[s].filter((p) => p.i && !p.out && p !== origin), net = pos(w, s, 95, 34 + side * 5), urgency = (p) => gap(p, net) - 9 * p.band + (p.wide ? 2 : 0) - (p.job === "near-post" ? 5 : p.job === "far-post" ? 2.2 : 0), runners = box ? players.filter((p) => !p.back).sort((a, b2) => urgency(a) - urgency(b2)) : null;
-  return { x, b, d, side, box, runners, origin, line: offLine(w, s) };
+  let b = w.ball, d = dir(w, s), x = depth(w, s, b.x), side = b.z < 34 ? -1 : 1, lane = Math.abs(b.z - 34), box = ((w.orders?.[s] || "balanced") === "wing" ? x > 60 && lane > 9 : !1) || (x > 71 || x > 65 && originSpeed(w, s) > 3.8) && lane > 12, origin = w.own || w.by[w.flight?.from], players = w.teams[s].filter((p) => p.i && !p.out && p !== origin), net = pos(w, s, 95, 34 + side * 5), urgency = (p) => gap(p, net) - 9 * p.band + (p.wide ? 2 : 0) - (p.aceSkill === "aerial_king" || p.aceSkill === "poacher" ? 3.2 : 0) - (p.job === "near-post" ? 5 : p.job === "far-post" ? 2.2 : 0), runners = box ? players.filter((p) => !p.back).sort((a, b2) => urgency(a) - urgency(b2)) : null, triangleHelper = null;
+  if (w.own?.s === s && nearest(w, 1 - s, w.own)[1] < 3.6) {
+    let bestTri = 1e4;
+    for (let p of players) {
+      if (p.front && x < 55) continue;
+      let g = gap(p, w.own);
+      g >= 6 && g <= 22 && g < bestTri && (bestTri = g, triangleHelper = p);
+    }
+  }
+  return { x, b, d, side, box, runners, origin, line: offLine(w, s), triangleHelper };
 }
 function support(w, s) {
-  let a = attackMap(w, s), { x, b, d, side, box, runners, origin, line } = a, order = w.orders?.[s] || "balanced", focusLane = w.lanes?.[s] || "balanced", inCounter = order === "counter" && w.t < (w.counterWindowUntil?.[s] || 0), targetWingSign = focusLane === "left" ? -d : focusLane === "right" ? d : 0, baseDepth = order === "attack" ? 7.8 : order === "wing" ? 4.2 : order === "possession" ? 3 : order === "counter" ? inCounter ? 9.5 : -5.5 : order === "defend" ? -9.5 : 0, basePace = order === "attack" ? 0.18 : order === "wing" ? 0.08 : order === "possession" ? -0.18 : order === "counter" ? inCounter ? 0.48 : -0.22 : order === "defend" ? -0.35 : 0;
+  let a = attackMap(w, s), { x, b, d, side, box, runners, origin, line, triangleHelper } = a, order = w.orders?.[s] || "balanced", focusLane = w.lanes?.[s] || "balanced", inCounter = order === "counter" && w.t < (w.counterWindowUntil?.[s] || 0), targetWingSign = focusLane === "left" ? -d : focusLane === "right" ? d : 0, spRuns = w.setPieceRuns && w.setPieceRuns.side === s && w.t <= w.setPieceRuns.until ? w.setPieceRuns.map : null, oppBacks = w.teams[1 - s].filter((q) => !q.out && q.i && q.back), baseDepth = order === "attack" ? 7.8 : order === "wing" ? 4.2 : order === "possession" ? 3 : order === "counter" ? inCounter ? 9.5 : -5.5 : order === "defend" ? -9.5 : 0, basePace = order === "attack" ? 0.18 : order === "wing" ? 0.08 : order === "possession" ? -0.18 : order === "counter" ? inCounter ? 0.48 : -0.22 : order === "defend" ? -0.35 : 0;
   for (let p of w.teams[s]) {
     if (!p.i || p.out || p === w.own || p.lock > w.t || p.next > w.t) continue;
+    if (p.runArrow && w.t > p.runArrow.until && (p.runArrow = null), spRuns && spRuns[p.id]) {
+      let sp = spRuns[p.id];
+      read(w, p, 0.14);
+      let spPt = pos(w, s, sp.tx, sp.tz);
+      p.runArrow = sp.kind !== "edge" ? { tx: spPt.x, tz: spPt.z, kind: sp.kind, until: w.t + 1.15 } : null, go(p, spPt, sp.kind === "edge" ? 6.2 : 8.45, sp.kind);
+      continue;
+    }
     let near = gap(p, b) < 19, sign2 = Math.sign(p.lane), obey = obeyFactor(w, p), depthBias = baseDepth * (0.55 + 0.45 * obey), paceBoost = basePace + 0.12 * clamp3(p.formTier || 0, -2, 2), wingPull = targetWingSign * 6.8 * obey, centerPinch = focusLane === "center" ? 5.2 * obey : 0, wingStretch = order === "wing" ? 1.15 : order === "possession" ? 0.9 : order === "defend" ? 0.86 : 1;
     read(w, p, near ? 0.21 : 0.42);
-    let rank = box ? runners.indexOf(p) : -1, ownDepth = depth(w, s, p.x), tx, tz, task = "support", pace = (near ? 5.3 : 4.4) + paceBoost;
-    if (box && rank >= 0 && rank < 3 && order !== "defend")
-      tx = [98, 96, 87][rank], tz = 34 + side * [5, -6, 1][rank], task = ["near-post", "far-post", "cutback"][rank], pace = 8.35;
+    let rank = box ? runners.indexOf(p) : -1, ownDepth = depth(w, s, p.x), tx, tz, task = "support", pace = (near ? 5.3 : 4.4) + paceBoost, showArrow = !1;
+    if (box && rank >= 0 && rank < 4 && order !== "defend")
+      tx = [98, 96, 88, 82][rank], tz = 34 + side * [4.8, -6.2, 1.4, -1.5][rank], task = ["near-post", "far-post", "cutback", "edge"][rank], pace = rank < 3 ? 8.45 : 6.8, rank < 2 && (showArrow = !0);
     else if (p.back) {
       let overlapX = order === "attack" ? 40 : order === "wing" ? 38 : targetWingSign !== 0 && sign2 === targetWingSign ? 40 : 48, over = order !== "defend" && order !== "counter" && p.wide && sign2 === side && x > overlapX && x < 89 && gap(p, b) < 32 && Math.abs(b.z - 34) < 23;
-      tx = over ? x + 9.5 : clamp3(depth(w, s, w.center?.x ?? b.x) - 21 + (p.wide ? 7 : 0) + depthBias * 0.72, 10, p.wide ? order === "wing" || order === "attack" ? 82 : 77 : 68), tz = over ? 34 + sign2 * 28.5 : 34 + p.lane * 22 * wingStretch + (b.z - 34) * 0.19 + wingPull * 0.32, task = over ? "overlap" : "protect", pace = over ? 7.8 : gap(p, b) > 37 ? 5.8 : 4.3;
+      tx = over ? x + 10.5 : clamp3(depth(w, s, w.center?.x ?? b.x) - 21 + (p.wide ? 7 : 0) + depthBias * 0.72, 10, p.wide ? order === "wing" || order === "attack" ? 82 : 77 : 68), tz = over ? 34 + sign2 * 28.5 : 34 + p.lane * 22 * wingStretch + (b.z - 34) * 0.19 + wingPull * 0.32, task = over ? "overlap" : "protect", pace = over ? 7.95 : gap(p, b) > 37 ? 5.8 : 4.3, over && x > 54 && (showArrow = !0);
     } else if (p.front) {
-      let run = line - ownDepth > 0.8 && (inCounter ? x > 20 : x > (order === "counter" ? 28 : 33)) && (inCounter || origin && origin.vx * d > 1.3), possDrop = order === "possession" && x < 64 && gap(p, b) > 17 ? -3.2 * obey : 0;
-      tx = Math.max(x + (order === "possession" ? 6 : 7), Math.min(x + (inCounter ? 27 : 23), line - 1.1)) + p.pref.xRun * 1.5 + depthBias * 0.55 + possDrop, run && (tx = Math.max(tx, line + 0.85));
+      let available = line - ownDepth, run = available > 0.7 && (inCounter ? x > 20 : x > (order === "counter" ? 28 : 34)), possDrop = order === "possession" && x < 64 && gap(p, b) > 17 ? -3.2 * obey : 0;
+      tx = Math.max(x + (order === "possession" ? 6 : 7), Math.min(x + (inCounter ? 27 : 23), line - 1.1)) + p.pref.xRun * 1.5 + depthBias * 0.55 + possDrop;
       let baseSpan = p.wide && x < 82 ? 24.5 * wingStretch : 14;
-      tz = 34 + p.lane * baseSpan + (b.z - 34) * 0.12 + (centerPinch ? -(p.lane * centerPinch) : wingPull * 0.72);
+      if (tz = 34 + p.lane * baseSpan + (b.z - 34) * 0.12 + (centerPinch ? -(p.lane * centerPinch) : wingPull * 0.72), run && x > 38 && x < 86) {
+        let nearCb = null, cbDist = 99;
+        for (let q of oppBacks) {
+          let gd = gap(p, q);
+          gd < cbDist && (cbDist = gd, nearCb = q);
+        }
+        let diagSign = nearCb ? p.z >= nearCb.z ? 1 : -1 : p.z < 34 ? 1 : -1;
+        available < 2.2 ? (tx = Math.min(line - 0.35, tx), tz = clamp3(tz + diagSign * 4.2, 5.5, 62.5)) : (tx = Math.max(tx, line + 0.75), tz = clamp3(tz + diagSign * 3.2, 6, 62)), showArrow = gap(p, b) < 38 && x > 46;
+      } else run && (tx = Math.max(tx, line + 0.8));
       let inverted = p.wide && p.foot * Math.sign(p.z - 34) * d > 0;
-      p.wide && x > 68 && (inverted ? tz += (34 - tz) * 0.26 : order === "wing" && x < 86 && (tz = clamp3(34 + sign2 * 24.5, 5.5, 62.5))), p.wide && side === sign2 && Math.abs(b.z - 34) > 19 && x > 59 && order !== "wing" && (tz = 34 + sign2 * 12), task = p.wide ? "width" : "break", pace = (run || x > 62 || inCounter ? 8.15 : 6.15) + paceBoost;
+      p.wide && x > 68 && (inverted ? tz += (34 - tz) * 0.26 : order === "wing" && x < 86 && (tz = clamp3(34 + sign2 * 24.5, 5.5, 62.5))), p.wide && side === sign2 && Math.abs(b.z - 34) > 19 && x > 59 && order !== "wing" && (tz = 34 + sign2 * 12), task = run ? "break" : p.wide ? "width" : "break", pace = (run || x > 62 || inCounter ? 8.2 : 6.15) + paceBoost;
+    } else if (p === triangleHelper && w.own) {
+      let sideSign = p.z >= w.own.z ? 1 : -1;
+      tx = clamp3(x + (x > 60 ? 5.5 : -2.5), 14, Math.min(92, line - 1.5)), tz = clamp3(w.own.z + sideSign * 11.5, 5, 63), task = "support", pace = 6.75 + paceBoost;
     } else {
       let possPull = order === "possession" && x < 72 && gap(p, b) > 11 && gap(p, b) < 26 ? 0.22 * obey : 0;
       tx = clamp3(depth(w, s, w.center?.x ?? b.x) - 9 + 13 * (p.band - 0.42) + p.pref.xRun * 2 + (p.i % 2 && x > (order === "attack" ? 39 : 43) ? 9 : 0) + depthBias, 14, 91), tz = 34 + p.lane * (p.wide ? 23 * wingStretch : 15) + (b.z - 34) * (0.32 + possPull) + (centerPinch ? -(p.lane * (centerPinch * 0.8)) : wingPull * 0.78), possPull > 0 && (tx = tx + (x - tx) * 0.18), x > 69 && !p.wide && p.band >= 0.5 && order !== "defend" && (tx = Math.max(tx, x - 1)), sign2 === side && near && Math.abs(b.z - 34) > 21 && order !== "wing" && (tz = 34 + side * 16), pace = (x > 68 || inCounter ? 6.85 : 5.45) + paceBoost;
     }
-    p === origin && w.flight && w.t - w.flight.time < 0.85 && (tx = ownDepth + (p.back ? 2 : 6), tz = p.z + (34 - p.z) * 0.07, task = "follow", pace = 6);
+    if (p === origin && w.flight && w.t - w.flight.time < 1.05) {
+      let quickCombo = w.flight.type === "pass" && !w.flight.loft && !p.back && x > 42;
+      tx = ownDepth + (quickCombo ? 11.5 : p.back ? 2 : 6), tz = p.z + (34 - p.z) * (quickCombo ? 0.18 : 0.07), task = quickCombo ? "give-and-go" : "follow", pace = quickCombo ? 7.85 : 6, quickCombo && x > 50 && (showArrow = !0);
+    }
     let ceiling = Math.min(101, Math.max(ownDepth > line ? line - 1.3 : line - 0.35, 12));
     tx = clamp3(tx, 4, ceiling), tz = clamp3(tz, 3.2, 64.8);
     let point = pos(w, s, tx, tz);
@@ -24480,7 +24552,7 @@ function support(w, s) {
       let g = gap(f, point);
       g < 5 && (point.z += Math.sign(point.z - f.z || p.i - f.i) * (5 - g) * 0.71);
     }
-    p === origin && w.flight && w.t - w.flight.time < 0.3 && (pace = 3), ownDepth > line + 0.1 && (point.x = pos(w, s, line - 2, 34).x, pace = 7.6, task = "onside"), go(p, point, pace, task);
+    p === origin && w.flight && w.t - w.flight.time < 0.3 && (pace = 3), ownDepth > line + 0.1 && (point.x = pos(w, s, line - 2, 34).x, pace = 7.6, task = "onside", showArrow = !1), showArrow && gap(p, point) >= 4.2 ? p.runArrow = { tx: point.x, tz: point.z, kind: task, until: w.t + 0.95 } : !showArrow && p.runArrow && w.t > p.runArrow.until - 0.3 && (p.runArrow = null), go(p, point, pace, task);
   }
 }
 
@@ -24555,7 +24627,7 @@ function defend(w, s) {
     else if (p === cover2)
       go(p, screen2Point, 8.05 + formPace, "screen");
     else {
-      let rest = counterBlock ? p === counterOutlet && X > 24 || p.front && X > 50 : lowBlock ? p.front && X > 72 : p.front && X > 19, tx = rest ? clamp3(pivot + (counterBlock ? 15 : 8) + p.pref.xRun * 1.6, 42, counterBlock ? 86 : 82) : p.back ? line + (p.wide ? 1.9 : 0) : clamp3(pivot - 3 + 5 * p.band + lineBias * 0.72, lowBlock ? 13 : 8.5, highPress ? 74 : 68), compactW = lowBlock ? 0.74 : counterBlock ? 0.78 : order === "wing" ? 0.98 : 1, tz = 34 + (p.lane || 0) * (p.back ? 16 : 18) * compactW + (z - 34) * (p.back ? 0.32 : 0.39);
+      let rest = counterBlock ? p === counterOutlet && X > 24 || p.front && X > 50 : lowBlock ? p.front && X > 72 : p.front && X > 19, tx = rest ? clamp3(pivot + (counterBlock ? 15 : 8) + p.pref.xRun * 1.6, 42, counterBlock ? 86 : 82) : p.back ? line + (p.wide ? 1.9 : 0) : clamp3(pivot - 3 + 5 * p.band + lineBias * 0.72, lowBlock ? 13 : 8.5, highPress ? 74 : 68), farPostTuck = p.back && p.wide && X < 26 && (z - 34) * (p.lane || 0) < -4 ? 0.88 : 1, compactW = (lowBlock ? 0.74 : counterBlock ? 0.78 : order === "wing" ? 0.98 : 1) * farPostTuck, tz = 34 + (p.lane || 0) * (p.back ? 16 : 18) * compactW + (z - 34) * (p.back ? 0.32 : 0.39);
       go(p, pos(w, s, tx, clamp3(tz, 5, 63)), (depth(w, s, p.x) > tx + 3 ? 8.2 : 5.4) + formPace, rest ? "outlet" : "cover");
     }
   }
@@ -24622,7 +24694,7 @@ function challenge(w, p) {
   if (!(w.t < w.claimUntil || p.hands > w.t || b.y > 0.68))
     for (let q of w.teams[1 - p.s]) {
       if (q.out || q.lock > w.t || q.ready > w.t || q.tryAt > w.t || !q.i && (!w.rules || depth(w, q.s, q.x) > 16.5 || Math.abs(q.z - 34) > 20)) continue;
-      let isIron = q.aceSkill === "iron_wall", standReach = isIron ? 0.87 : 0.82, slideReach = isIron ? 1.18 : 1.13, toBall = gap(q, b);
+      let isIron = q.aceSkill === "iron_wall", standReach = 0.82, slideReach = 1.13, toBall = gap(q, b);
       if (toBall > slideReach) continue;
       let body = gap(p, q), ahead = ((q.x - p.x) * sine(p.yaw) + (q.z - p.z) * cosine(p.yaw)) / Math.max(0.01, body), rear = ahead < -0.34, exposed = gap(b, p) > 0.68 || len(p.vx, p.vz) > 5.7, slide = rear || toBall > standReach && exposed && q.pref.xTough >= 0;
       if (toBall > (slide ? slideReach : standReach) || rear && body > 1.3) continue;
@@ -24630,8 +24702,8 @@ function challenge(w, p) {
       q.tryAt = w.t + ((fastMode ? 1.18 : 0.84) + w.rand() * 0.53) / (qOrder === "attack" && qDepth > 42 || (qOrder === "defend" || qOrder === "counter") && qDepth < 44 ? 1.14 : 1);
       let risk = (rear ? 0.058 : slide ? 0.145 : exposed ? 0.65 : 0.32) * (fastMode ? 0.78 : 1) * pressMult, restraint = (q.book ? 0.61 : 1) * (depth(w, q.s, p.x) < 16.5 ? 0.62 : 1);
       if (w.rand() > risk * restraint * (1 + 0.13 * q.pref.xTough)) continue;
-      let foulBase = (rear ? ahead < -0.78 ? 0.34 : 0.235 : slide ? 0.16 : 0.055) + q.pref.xTough * 0.01 + (agitateActive ? 0.018 : 0), foul2 = clamp3(foulBase * (calmActive ? 0.8 : 1) * (isIron ? 0.75 : 1), 0.015, 0.52), formDiff = clamp3((q.formTier || 0) - (p.formTier || 0), -4, 4), defOwnBoxBonus = qOrder === "defend" && qDepth < 44 ? 0.045 : qOrder === "counter" && qDepth < 44 || qOrder === "attack" && qDepth > 52 ? 0.04 : qOrder === "attack" && qDepth < 36 ? -0.04 : 0, ironBonus = isIron ? 0.11 : 0, win = clamp3(0.35 + (slide ? 0.082 : 0) + 0.036 * (q.press - p.dribble) + 0.024 * (q.strength - p.strength) + 0.16 * (q.energy - p.energy) + 0.028 * formDiff + defOwnBoxBonus + ironBonus + (gap(b, p) > 0.77 ? 0.26 : 0) - (fastMode ? 0.06 : 0), 0.1, 0.9);
-      q.lock = w.t + (slide ? isIron ? 0.42 : 0.55 : 0.21), q.ready = q.lock + 0.17, q.tryAt = q.ready + 0.38;
+      let foulBase = (rear ? ahead < -0.78 ? 0.34 : 0.235 : slide ? 0.16 : 0.055) + q.pref.xTough * 0.01 + (agitateActive ? 0.018 : 0), foul2 = clamp3(foulBase * (calmActive ? 0.8 : 1) * (isIron ? 0.7 : 1), 0.015, 0.52), formDiff = clamp3((q.formTier || 0) - (p.formTier || 0), -4, 4), defOwnBoxBonus = qOrder === "defend" && qDepth < 44 ? 0.045 : qOrder === "counter" && qDepth < 44 || qOrder === "attack" && qDepth > 52 ? 0.04 : qOrder === "attack" && qDepth < 36 ? -0.04 : 0, ironBonus = isIron ? 0.16 : 0, win = clamp3(0.35 + (slide ? 0.082 : 0) + 0.036 * (q.press - p.dribble) + 0.024 * (q.strength - p.strength) + 0.16 * (q.energy - p.energy) + 0.028 * formDiff + defOwnBoxBonus + ironBonus + (gap(b, p) > 0.77 ? 0.26 : 0) - (fastMode ? 0.06 : 0), 0.1, 0.92);
+      q.lock = w.t + (slide ? isIron ? 0.36 : 0.55 : isIron ? 0.16 : 0.21), q.ready = q.lock + (isIron ? 0.12 : 0.17), q.tryAt = q.ready + 0.36;
       let n = w.rand();
       if (note(w, slide ? "slide" : "tackle", q, { victim: p.id, rear }), n < foul2 && w.foul) {
         w.foul(w, q, p, slide, rear);
@@ -24663,6 +24735,12 @@ function headBall(w, p, b, contested = !1) {
   }
   w.last = p, p.ready = w.t + 0.37, w.onRelease && w.onRelease(w, p, { type: "header" }), spur(w);
 }
+function volleyShot(w, p, b) {
+  let goal = pos(w, p.s, 105, 34), d = dir(w, p.s), isPoacher = p.aceSkill === "poacher", formAim = clamp3(1 - 0.07 * (p.formTier || 0), 0.8, 1.2) * (isPoacher ? 0.76 : 1), aimZ = 34 + (w.teams[1 - p.s][0].z > 34 ? -1 : 1) * 2.55 + (w.rand() - 0.5) * 6.2 * formAim, vSpeed = clamp3((22.5 + p.shoot * 0.82) * (isPoacher ? 1.08 : 1), 20, 33), spinY = p.foot * d * (isPoacher ? 7.2 : 4.8), spinTop = isPoacher ? 6.4 : 4.2, tF = clamp3(gap(b, { x: goal.x, z: aimZ }) / Math.max(12, vSpeed), 0.18, 1.1), dist = Math.max(0.5, gap(b, { x: goal.x, z: aimZ })), fx = (goal.x - b.x) / dist, nx = -((aimZ - b.z) / dist), nz = fx, compLat = -0.38 * spinY * vSpeed * 0.0155 * tF * tF, vy = clamp3(1.05 + dist * 0.12 + 0.42 * spinTop * vSpeed * 0.0115 * tF + (w.rand() - 0.5) * 1.2, 0.4, 7.8);
+  strike(b, goal.x + nx * compLat, aimZ + nz * compLat, vSpeed, vy, spinY, spinTop), w.teamStats?.[p.s] && w.teamStats[p.s].shots++;
+  let ace = isPoacher ? recordAceTrigger(w, p, "poacher", "\u51CC\u7A7A\u62A2\u70B9") : null, hit = note(w, "shot", p, { volley: !0, foot: p.foot, speed: vSpeed, spinY, spinTop, ...ace ? { aceId: ace.aceId, aceName: ace.aceName } : {} });
+  w.flight = { from: p.id, type: "shot", s: p.s, time: w.t, ignore: w.t + 0.2, hit, ...ace ? { aceId: ace.aceId, aceName: ace.aceName, gkMod: -0.075 } : { gkMod: -0.025 } }, w.last = p, p.ready = w.t + 0.32, p.lock = w.t + 0.18, w.onRelease && w.onRelease(w, p, { type: "shot", volley: !0 }), spur(w);
+}
 function freeContact(w) {
   let b = w.ball, f = w.flight;
   if (b.y > 2.28) return;
@@ -24671,7 +24749,7 @@ function freeContact(w) {
     if (p2.out || p2.ready > w.t || p2.lock > w.t || f && f.from === p2.id && w.t < f.ignore || Math.abs(p2.x - b.x) > 0.88 || Math.abs(p2.z - b.z) > 0.88) continue;
     let h = b.y, d2 = gap(p2, b);
     if (f && w.t - f.time < 0.16 && p2.s !== f.s && d2 > 0.24 && (b.x - p2.x) * (b.vx - p2.vx) + (b.z - p2.z) * (b.vz - p2.vz) > 0) continue;
-    let blockReachBonus = f && p2.s !== f.s && f.type === "shot" && depth(w, p2.s, b.x) < 36 ? w.orders?.[p2.s] === "defend" ? 0.08 : w.orders?.[p2.s] === "counter" ? 0.06 : 0 : 0, ironReach = f && p2.s !== f.s && p2.aceSkill === "iron_wall" ? f.type === "shot" ? 0.07 : 0.06 : 0, slicePenalty = f && p2.s !== f.s && f.slicePass ? -0.14 : 0, groundReach = clamp3((fastMode && f && p2.s !== f.s && f.type === "shot" ? 0.46 : fastMode && f && p2.s !== f.s ? 0.62 : 0.777) + blockReachBonus + ironReach + slicePenalty, 0.3, 0.795), headCeiling = 1.84 + p2.head * 0.033 + (p2.aceSkill === "aerial_king" ? 0.18 : 0);
+    let blockReachBonus = f && p2.s !== f.s && f.type === "shot" && depth(w, p2.s, b.x) < 36 ? w.orders?.[p2.s] === "defend" ? 0.08 : w.orders?.[p2.s] === "counter" ? 0.06 : 0 : 0, ironReach = f && p2.s !== f.s && p2.aceSkill === "iron_wall" ? f.type === "shot" ? 0.09 : 0.07 : 0, slicePenalty = f && p2.s !== f.s && f.slicePass ? -0.14 : 0, groundReach = clamp3((fastMode && f && p2.s !== f.s && f.type === "shot" ? 0.46 : fastMode && f && p2.s !== f.s ? 0.62 : 0.777) + blockReachBonus + ironReach + slicePenalty, 0.3, 0.795), headCeiling = 1.84 + p2.head * 0.033 + (p2.aceSkill === "aerial_king" ? 0.18 : 0);
     h > headCeiling || d2 > (h > 1.55 ? p2.aceSkill === "aerial_king" ? 0.54 : 0.39 : h > 1 ? p2.aceSkill === "aerial_king" ? 0.56 : 0.48 : groundReach) || !p2.i && w.keeperTouch && !(f?.s === p2.s && f.type === "pass") && depth(w, p2.s, p2.x) < 16.5 && Math.abs(p2.z - 34) < 20.16 || eligible2.push({ p: p2, d: d2 });
   }
   if (!eligible2.length) return;
@@ -24692,6 +24770,13 @@ function freeContact(w) {
   if (b.y > 1.56 || p.aceSkill === "aerial_king" && b.y > 1.26 && f?.loft) {
     headBall(w, p, b, contested);
     return;
+  }
+  if (p.i && b.y >= 0.44 && b.y <= 1.28 && (!f || f.type !== "shot") && depth(w, p.s, p.x) > 85 && Math.abs(p.z - 34) < 17.5) {
+    let volleyChance = clamp3(0.32 + 0.045 * p.shoot + (p.aceSkill === "poacher" ? 0.26 : 0) + (f?.cross || f?.hit?.restart === "corner" ? 0.2 : 0), 0.2, 0.88);
+    if (w.rand() < volleyChance) {
+      volleyShot(w, p, b);
+      return;
+    }
   }
   let opposing = f && p.s !== f.s;
   if (f && v > 6) {
@@ -25174,7 +25259,8 @@ function pickDutyTaker(w, s, kind, active2, X) {
 function setup(w, r) {
   flushSubstitutions(w);
   let { kind, s, x, z } = r, d = dir(w, s), X = depth(w, s, x), b = w.ball;
-  Object.assign(b, { x, z, y: 0.112, vx: 0, vz: 0, vy: 0 });
+  Object.assign(b, { x, z, y: 0.112, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 }), w.setPieceRuns = null, w.wallIds = null;
+  for (let p of w.players) p.runArrow = null;
   let a = w.teams[s].filter((p) => !p.out), def = w.teams[1 - s].filter((p) => !p.out), pick = kind === "goalKick" ? a[0] : kind === "kickoff" ? a.find((p) => p.i === 9) || a.at(-1) : pickDutyTaker(w, s, kind, a, X);
   if (kind === "kickoff") {
     for (let p of w.players) {
@@ -25193,16 +25279,31 @@ function setup(w, r) {
       let xx = far ? 80 - p.band * 48 : 19 + p.band * 41;
       moveTo(p, pos(w, s, xx, 34 + p.lane * 23 + (w.rand() - 0.5) * 4));
     }
-  else if (kind === "corner" || kind === "penalty" || kind === "free" && X > 76) {
-    let penalty = kind === "penalty", freekick = kind === "free", edge = penalty ? 82 : 89;
-    for (let [i, p] of a.entries())
-      !p.i || p === pick || moveTo(p, pos(w, s, p.back ? 56 + 1.6 * i : edge + (penalty ? -w.rand() * 4 : w.rand() * 10), 34 + p.lane * 13 + (w.rand() - 0.5) * 4));
+  else if (kind === "corner" || kind === "penalty" || kind === "free" && X > 74) {
+    let penalty = kind === "penalty", freekick = kind === "free", side = z < 34 ? -1 : 1;
+    if (penalty)
+      for (let [i, p] of a.entries())
+        !p.i || p === pick || moveTo(p, pos(w, s, p.back ? 56 + 1.6 * i : 82 - w.rand() * 4, 34 + p.lane * 13 + (w.rand() - 0.5) * 4));
+    else {
+      let attackers = a.filter((p) => p.i && p !== pick), backHold = attackers.filter((p) => p.back && !p.wide).slice(0, 2), boxCandidates = attackers.filter((p) => !backHold.includes(p)), central = boxCandidates.slice().sort(
+        (u, v) => (v.aceSkill === "aerial_king" ? 12 : 0) + v.head * 2 + v.strength - ((u.aceSkill === "aerial_king" ? 12 : 0) + u.head * 2 + u.strength)
+      )[0], rem1 = boxCandidates.filter((p) => p !== central), nearRunner = rem1.slice().sort(
+        (u, v) => (v.aceSkill === "poacher" ? 8 : 0) + v.run + v.shoot - ((u.aceSkill === "poacher" ? 8 : 0) + u.run + u.shoot)
+      )[0], rem2 = rem1.filter((p) => p !== nearRunner), farRunner = rem2[0], edgeShooter = rem2.slice(1).sort(
+        (u, v) => (v.aceSkill === "long_shot" ? 12 : 0) + v.shoot * 2 - ((u.aceSkill === "long_shot" ? 12 : 0) + u.shoot * 2)
+      )[0], runMap = {};
+      for (let [i, p] of attackers.entries())
+        backHold.includes(p) ? moveTo(p, pos(w, s, 56 + 2.2 * i, 34 + (i % 2 ? 10 : -10))) : p === central ? (moveTo(p, pos(w, s, 89.5, 34 + (w.rand() - 0.5) * 2.4)), runMap[p.id] = { tx: 97.5, tz: 34, kind: "central-target" }) : p === nearRunner ? (moveTo(p, pos(w, s, 90.5, 34 + side * 10.5)), runMap[p.id] = { tx: 98.8, tz: 34 + side * 4.5, kind: "near-post" }) : p === farRunner ? (moveTo(p, pos(w, s, 88.5, 34 - side * 10.8)), runMap[p.id] = { tx: 96.8, tz: 34 - side * 5.8, kind: "far-post" }) : p === edgeShooter ? (moveTo(p, pos(w, s, 81.5, 34 + (w.rand() - 0.5) * 4)), runMap[p.id] = { tx: 84.5, tz: 34 - side * 2.2, kind: "edge" }) : moveTo(p, pos(w, s, 87 + w.rand() * 6, 34 + p.lane * 14));
+      w.setPieceRuns = { side: s, until: w.t + 3, map: runMap };
+    }
+    let wallList = [];
     for (let [i, p] of def.entries())
       if (!p.i) moveTo(p, pos(w, s, penalty ? 104.84 : 103.5, 34));
       else if (freekick && i <= 3) {
         let t = 9.3 / Math.max(1, len(105 - X, 34 - z));
-        moveTo(p, pos(w, s, X + (105 - X) * t, z + (34 - z) * t + (i - 2) * 0.95));
-      } else moveTo(p, pos(w, s, p.front ? 62 : penalty ? 81 - w.rand() * 4 : 92 + w.rand() * 9, 34 + p.lane * 14 + (w.rand() - 0.5) * 4));
+        moveTo(p, pos(w, s, X + (105 - X) * t, z + (34 - z) * t + (i - 2) * 0.92)), wallList.push(p.id);
+      } else moveTo(p, pos(w, s, p.front ? 62 : penalty ? 81 - w.rand() * 4 : 92 + w.rand() * 8.5, 34 + p.lane * 13.5 + (w.rand() - 0.5) * 3.5));
+    wallList.length && (w.wallIds = wallList);
   } else if (kind === "throw") {
     let mate = a.filter((p) => p !== pick && p.i).sort((p, q) => gap(p, b) - gap(q, b))[0];
     mate && moveTo(mate, pos(w, s, clamp3(X - 4, 4, 101), z < 34 ? 6 : 62));
@@ -25217,12 +25318,12 @@ function setup(w, r) {
     }
     p.yaw = bearing(x - p.x, z - p.z), p.lock = p.ready = p.faceUntil = 0, p.vx = p.vz = 0, target(p, p.x, p.z, 0, "restart");
   }
-  pick.yaw = kind === "throw" ? z < 34 ? 0 : Math.PI : bearing(d, 0), w.deflected = null, w.last = pick, w.own = null, w.phase = "set", w.resume = { ...r, pick, at: w.t + 0.8 }, w.flight = null, w.center = { x, z }, w.cut = w.t, note(w, "setup", pick, { kind });
+  pick.yaw = kind === "throw" ? z < 34 ? 0 : Math.PI : bearing(d, 0), w.deflected = null, w.last = pick, w.own = null, w.phase = "set", w.resume = { ...r, pick, at: w.t + 0.8 }, w.flight = null, w.center = { x, z }, w.cut = w.t, note(w, "setup", pick, { kind, wallIds: w.wallIds ? [...w.wallIds] : null });
 }
 function restart(w) {
   let a = w.resume, p = a.pick, { kind, s } = a, b = w.ball, teammates = w.teams[s].filter((q) => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34)), chosen, directFkRange = p.aceSkill === "set_piece" ? 31 : 28, directFkProb = p.aceSkill === "set_piece" ? 0.85 : 0.64;
   if (kind === "penalty" || kind === "free" && D < directFkRange && w.rand() < directFkProb)
-    chosen = { type: "shot", x: end(w, s), z: 34 + (w.rand() < 0.5 ? -2.6 : 2.6), penalty: kind === "penalty" };
+    chosen = { type: "shot", x: end(w, s), z: 34 + (w.rand() < 0.5 ? -2.6 : 2.6), penalty: kind === "penalty" }, kind === "free" && w.wallIds?.length && note(w, "wallJump", null, { team: 1 - s, ids: [...w.wallIds] });
   else {
     let best = -1e4, q = null;
     for (let m of teammates) {
@@ -25231,10 +25332,12 @@ function restart(w) {
         let [t, g] = aimLine(b, m, opp);
         t > 0.03 && t < 1 && (risk += Math.max(0, 2.4 - g));
       }
-      let score = (kind === "corner" ? -gap(m, pos(w, s, 96, 34)) * 0.58 : -0.42 * l) + Math.min(space, 8) - risk * 4 + w.rand() * 1.6;
+      let spBonus = w.setPieceRuns?.map?.[m.id] ? w.setPieceRuns.map[m.id].kind === "central-target" ? 3.2 : 2.2 : 0, score = (kind === "corner" ? -gap(m, pos(w, s, 96, 34)) * 0.58 : -0.42 * l) + Math.min(space, 8) + spBonus - risk * 4 + w.rand() * 1.6;
       score > best && (best = score, q = m);
     }
-    q || (q = teammates[0] || w.teams[s][0]), chosen = { type: "pass", x: q.x, z: q.z, to: q.id, loft: kind === "corner" || gap(q, b) > 25 || kind === "throw" }, kind === "throw" && (chosen.throw = !0);
+    q || (q = teammates[0] || w.teams[s][0]);
+    let spDest = w.setPieceRuns?.map?.[q.id] ? pos(w, s, w.setPieceRuns.map[q.id].tx, w.setPieceRuns.map[q.id].tz) : null, tx = spDest ? q.x * 0.35 + spDest.x * 0.65 : q.x, tz = spDest ? q.z * 0.35 + spDest.z * 0.65 : q.z;
+    chosen = { type: "pass", x: tx, z: tz, to: q.id, loft: kind === "corner" || gap(q, b) > 25 || kind === "throw", cross: kind === "corner" }, kind === "throw" && (chosen.throw = !0);
   }
   w.phase = "open", w.resume = null, release(w, p, { ...chosen, restart: kind }) || (moveTo(p, { x: b.x - dir(w, s) * 0.45, z: b.z }), release(w, p, { ...chosen, restart: kind })), w.stats[kind] = (w.stats[kind] || 0) + 1, w.attacker = p, spur(w);
 }
@@ -25278,11 +25381,23 @@ function tick(w) {
     }
     if (w.phase === "open")
       w.n % 50 === 0 && (maybeCaptainTalk(w), maybeAiTactics(w), maybeAiSubstitute(w)), liveStep(w);
-    else if (advance(w), w.phase === "dead") {
-      let b = w.ball;
-      roll(b), w.t - w.celebrate < 3.25 ? ((b.x < -1.65 || b.x > 106.65) && (b.vx *= -0.12, b.x = clamp3(b.x, -1.65, 106.65)), b.z = clamp3(b.z, 30.46, 37.54), b.vz *= 0.89, w.t - w.celebrate > 0.4 && (b.vx *= 0.78)) : (b.vx *= 0.87, b.vz *= 0.87), w.t >= w.resume.at && setup(w, w.resume);
-    } else
-      w.resume.kind === "throw" && (w.ball.y = 0.112 + (2.15 - 0.112) * clamp3((w.t - w.cut) / 0.55)), w.t >= w.resume.at && restart(w);
+    else {
+      if (w.phase === "set" && w.setPieceRuns && w.resume && w.resume.at - w.t <= 0.28) {
+        let spSide = w.setPieceRuns.side;
+        for (let p of w.teams[spSide]) {
+          let sp = w.setPieceRuns.map[p.id];
+          if (sp && !p.out) {
+            let dest = pos(w, spSide, sp.tx, sp.tz);
+            target(p, dest.x, dest.z, sp.kind === "edge" ? 5.8 : 8.2, sp.kind), sp.kind !== "edge" && (p.runArrow = { tx: dest.x, tz: dest.z, kind: sp.kind, until: w.t + 1.1 });
+          }
+        }
+      }
+      if (advance(w), w.phase === "dead") {
+        let b = w.ball;
+        roll(b), w.t - w.celebrate < 3.25 ? ((b.x < -1.65 || b.x > 106.65) && (b.vx *= -0.12, b.x = clamp3(b.x, -1.65, 106.65)), b.z = clamp3(b.z, 30.46, 37.54), b.vz *= 0.89, w.t - w.celebrate > 0.4 && (b.vx *= 0.78)) : (b.vx *= 0.87, b.vz *= 0.87), w.t >= w.resume.at && setup(w, w.resume);
+      } else
+        w.resume.kind === "throw" && (w.ball.y = 0.112 + (2.15 - 0.112) * clamp3((w.t - w.cut) / 0.55)), w.t >= w.resume.at && restart(w);
+    }
     if (w.n >= Math.round(w.halfSecs * w.half / 0.02) + (w.extra || 0)) {
       if (w.resume?.kind === "penalty" || w.flight?.hit?.restart === "penalty") {
         w.extra = (w.extra || 0) + 1;
@@ -25351,16 +25466,16 @@ function upper(events2, key2, t) {
   }
   return a;
 }
-var ease = (a) => (a = clamp3(a), a * a * (3 - 2 * a)), turn = (dx, dz, yaw) => ({ x: dx * Math.cos(yaw) - dz * Math.sin(yaw), z: dz * Math.cos(yaw) + dx * Math.sin(yaw) });
+var ease = (a) => (a = clamp3(a), a * a * (3 - 2 * a)), turn = (dx, dz, yaw) => ({ x: dx * Math.cos(yaw) - dz * Math.sin(yaw), z: dz * Math.cos(yaw) + dx * Math.sin(yaw) }), ACE_CODE_LIST = ["", "long_shot", "poacher", "through_pass", "whipped_cross", "aerial_king", "iron_wall", "miracle_save", "set_piece"], ACE_CODE_MAP = Object.fromEntries(ACE_CODE_LIST.map((id2, i) => [id2, i]));
 function createLiveStream(w) {
-  let cap = Math.ceil((w.halfSecs * 2 + 180) * steps), M = new Uint16Array(cap * P * S), B = new Float32Array(cap * 4), I = new Uint16Array(cap * 5), SPEC_IDX = new Uint8Array(cap * P), FORM = new Int8Array(cap * P), CAP = new Uint8Array(cap * P), ids = w.players.map((p) => p.id), by = Object.fromEntries(ids.map((id2) => [id2, []])), specCatalog = [], specLookup = /* @__PURE__ */ new Map();
+  let cap = Math.ceil((w.halfSecs * 2 + 180) * steps), M = new Uint16Array(cap * P * S), B = new Float32Array(cap * 4), I = new Uint16Array(cap * 5), SPEC_IDX = new Uint8Array(cap * P), FORM = new Int8Array(cap * P), CAP = new Uint8Array(cap * P), SPIN = new Int16Array(cap * 2), FLIGHT = new Uint8Array(cap * 2), ARROWS = new Uint16Array(cap * 10), ids = w.players.map((p) => p.id), by = Object.fromEntries(ids.map((id2) => [id2, []])), specCatalog = [], specLookup = /* @__PURE__ */ new Map();
   function registerSpec(p) {
     let key2 = p.s + ":" + p.uid;
     if (specLookup.has(key2)) return specLookup.get(key2);
     let idx = specCatalog.length;
     return specCatalog.push({ uid: p.uid, num: p.num, name: p.name, side: p.s }), specLookup.set(key2, idx), idx;
   }
-  let events2 = [], live = [], markers = [], goals = [], cuts = [], whistles = [], listOfSlides = /* @__PURE__ */ new Set(), throws = [], subEvents = [], shoutEvents = [], aiShiftEvents = [], aceEvents = [], captainEvents = [], count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
+  let events2 = [], live = [], markers = [], goals = [], cuts = [], whistles = [], listOfSlides = /* @__PURE__ */ new Set(), throws = [], subEvents = [], shoutEvents = [], aiShiftEvents = [], aceEvents = [], captainEvents = [], wallSetups = [], wallJumps = [], fxEvents = [], count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
   function recordFrame() {
     if (count >= cap) return;
     for (count && w.t - B[(count - 1) * 4 + 3] > 0.02 * 1.5 && w.cut !== w.t && cut++; cursor < w.log.length; ) {
@@ -25368,15 +25483,36 @@ function createLiveStream(w) {
       if (e.type === "goal") {
         walk = { n: w.n, t: w.t, phase: "dead", players: w.players.map((p) => ({ ...p })), ball: { ...w.ball } };
         for (let q of walk.players)
-          q.out || !q.i || (q.s !== e.team && q.i % 3 !== 0 ? target(q, q.x - dir(w, e.team) * (1.7 + q.i % 4 * 0.83), q.z + (34 - q.z) * 0.13, 0.62 + 0.14 * (q.i % 5), "reset") : q.job === "celebrate" && q.id !== e.id && (q.pace = 4.9 + 0.28 * (q.i % 5)));
+          q.out || !q.i || (q.s !== e.team && q.i % 3 !== 0 ? target(q, q.x - dir(w, e.team) * (1.7 + q.i % 4 * 0.83), q.z + (34 - q.z) * 0.13, 0.62 + 0.14 * (q.i % 5), "reset") : q.job === "celebrate" && q.id !== e.id && (q.pace = 5.4 + 0.3 * (q.i % 5)));
       }
-      if (e.type === "red" && (sent = e.id), e.type === "emergencyKeeper" && (standIn = e.id), e.type === "setup" && (walk = null, sent = null, standIn = null, cut++), e.frame = Math.max(0, count - (e.t < w.t ? 1 : 0)), e.time = e.frame * 0.02, e.cut = cut, events2.push(e), e.type === "setup" && (cuts.push(e.time), activeShot = null), e.type === "foul" && whistles.push(e), e.type === "slide" && listOfSlides.add(e.frame), e.type === "pass" && e.restart === "throw" && throws.push(e), e.type === "sub" && subEvents.push(e), e.type === "shout" && shoutEvents.push(e), e.type === "tactic" && e.kind === "aiShift" && aiShiftEvents.push(e), e.type === "ace" && aceEvents.push(e), (e.type === "captainTalk" || e.type === "captainChange") && captainEvents.push(e), EVENT_LABELS[e.type] && e.id) {
+      if (e.type === "red" && (sent = e.id), e.type === "emergencyKeeper" && (standIn = e.id), e.type === "setup" && (walk = null, sent = null, standIn = null, cut++), e.frame = Math.max(0, count - (e.t < w.t ? 1 : 0)), e.time = e.frame * 0.02, e.cut = cut, events2.push(e), e.type === "setup" && (cuts.push(e.time), activeShot = null, e.wallIds?.length && wallSetups.push({ time: e.time, cut, ids: e.wallIds })), e.type === "wallJump" && e.ids?.length && wallJumps.push({ time: e.time, cut, ids: e.ids }), e.type === "foul" && whistles.push(e), e.type === "slide" && (listOfSlides.add(e.frame), fxEvents.push({ time: e.time, type: "slide", x: e.x, y: 0.08, z: e.z, id: e.id })), (e.type === "shot" || e.type === "header") && fxEvents.push({ time: e.time, type: "kick", x: e.x, y: e.y, z: e.z, id: e.id, heavy: (e.speed || 0) >= 24 || e.type === "shot", volley: !!e.volley, aceId: e.aceId || null }), e.type === "post" && fxEvents.push({ time: e.time, type: "post", x: e.x, y: e.y, z: e.z, id: e.id }), e.type === "pass" && e.restart === "throw" && throws.push(e), e.type === "sub" && subEvents.push(e), e.type === "shout" && shoutEvents.push(e), e.type === "tactic" && e.kind === "aiShift" && aiShiftEvents.push(e), e.type === "ace") {
+        aceEvents.push(e);
+        let major = ["long_shot", "poacher", "miracle_save", "set_piece", "aerial_king"].includes(e.aceId) && !(e.aceId === "aerial_king" && e.action === "\u9AD8\u7A7A\u4E89\u9876") && !(e.aceId === "set_piece" && e.action === "\u5B9A\u4F4D\u7403\u4F20\u7403");
+        fxEvents.push({
+          time: e.time,
+          type: "ace",
+          x: e.x,
+          y: e.y,
+          z: e.z,
+          id: e.id,
+          uid: e.uid,
+          num: e.num,
+          name: e.name,
+          team: e.team,
+          aceId: e.aceId,
+          aceName: e.aceName,
+          action: e.action || "",
+          major,
+          quiet: !!e.quiet
+        });
+      }
+      if ((e.type === "captainTalk" || e.type === "captainChange") && captainEvents.push(e), EVENT_LABELS[e.type] && e.id) {
         let last = live.at(-1);
         e.type === "post" && last?.cut === e.cut && last.id === e.id && ((last.type === "block" || last.type === "deflect") && (e.postLabel = last.type === "block" ? "\u5C01\u5835\u540E\u4E2D\u67F1" : "\u6298\u5C04\u540E\u4E2D\u67F1"), last.type === "save" && (e.postLabel = "\u6251\u6551\u540E\u4E2D\u67F1"));
         let detail = e.type === "trap" || e.type === "cushion", keep2 = last?.id === e.id && last.cut === e.cut && e.time - last.time < 0.39 && ["intercept", "won", "poke", "recover", "catch", "save", "block", "complete"].includes(last.type);
         (!detail || !keep2) && live.push(e);
       }
-      e.id && by[e.id] && by[e.id].push(e), (e.type === "shot" || e.type === "header") && (activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: !1, index: markers.length, cut: e.cut, restart: e.restart }, markers.push(activeShot)), e.type === "goal" && ((!activeShot || e.time - activeShot.time > 2.6 || e.ownGoal) && (activeShot = { actor: e.id, time: Math.max(0, e.time - 0.8), index: markers.length, cut: e.cut }, markers.push(activeShot)), Object.assign(activeShot, {
+      e.id && by[e.id] && by[e.id].push(e), (e.type === "shot" || e.type === "header") && (activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: !1, index: markers.length, cut: e.cut, restart: e.restart, aceId: e.aceId || null }, markers.push(activeShot)), e.type === "goal" && ((!activeShot || e.time - activeShot.time > 2.6 || e.ownGoal) && (activeShot = { actor: e.id, time: Math.max(0, e.time - 0.8), index: markers.length, cut: e.cut }, markers.push(activeShot)), Object.assign(activeShot, {
         finish: e.time,
         goal: !0,
         team: e.team,
@@ -25385,19 +25521,26 @@ function createLiveStream(w) {
         scorerName: e.id ? w.names[e.id] : "\u4E4C\u9F99\u7403",
         scorerNum: e.id ? w.shirts[e.id] : 0,
         minute: e.minute,
-        scoreAfter: e.score ? [...e.score] : [...w.score]
-      }), goals.push(activeShot), activeShot = null);
+        scoreAfter: e.score ? [...e.score] : [...w.score],
+        aceId: e.aceId || activeShot.aceId || null,
+        aceName: e.aceName || null
+      }), goals.push(activeShot), fxEvents.push({ time: e.time, type: "goal", x: e.x, y: e.y, z: e.z, team: e.team, id: activeShot.actor }), activeShot = null);
     }
     let b = w.ball, j = count * 4;
-    B[j] = b.x, B[j + 1] = b.y, B[j + 2] = b.z, B[j + 3] = w.t, j = count * 5, I[j] = cut, I[j + 1] = w.own?.id || 0, I[j + 2] = w.score[0], I[j + 3] = w.score[1], I[j + 4] = w.half;
+    B[j] = b.x, B[j + 1] = b.y, B[j + 2] = b.z, B[j + 3] = w.t, SPIN[count * 2] = clamp3(Math.round((b.spinY || 0) * 100), -3e4, 3e4), SPIN[count * 2 + 1] = clamp3(Math.round((b.spinTop || 0) * 100), -3e4, 3e4);
+    let bSpd = Math.hypot(b.vx || 0, b.vz || 0, b.vy || 0), flAce = w.flight?.aceId && ACE_CODE_MAP[w.flight.aceId] || 0;
+    FLIGHT[count * 2] = flAce, FLIGHT[count * 2 + 1] = clamp3(Math.round(bSpd * 5), 0, 255), j = count * 5, I[j] = cut, I[j + 1] = w.own?.id || 0, I[j + 2] = w.score[0], I[j + 3] = w.score[1], I[j + 4] = w.half;
     let srcPlayers = walk?.players ?? w.players;
     j = count * P * S;
-    let sOff = count * P;
+    let sOff = count * P, arrowBase = count * 10, arrowCount = 0;
     for (let k = 0; k < P; k++) {
       let p = srcPlayers[k];
       SPEC_IDX[sOff + k] = registerSpec(p), FORM[sOff + k] = clamp3(Math.round(p.formTier || 0), -2, 2), CAP[sOff + k] = p.isCaptain ? 1 : 0;
       let dismissed = p.id === sent;
-      M[j++] = p.out && !dismissed ? 65535 : Math.round((p.x + 2) * 500), M[j++] = Math.round((p.z + 2) * 500), M[j++] = Math.round((wrap(p.yaw) + Math.PI) * 1e4), M[j++] = Math.round(p.stride % 1 * 6e4), M[j++] = dismissed ? 0 : Math.round(len(p.vx, p.vz) * 5e3), M[j++] = Math.round(p.energy * 1e4) + (p.hands > w.t ? 16384 : 0) + (standIn && dismissed || !p.i && p.id !== standIn ? 32768 : 0);
+      if (M[j++] = p.out && !dismissed ? 65535 : Math.round((p.x + 2) * 500), M[j++] = Math.round((p.z + 2) * 500), M[j++] = Math.round((wrap(p.yaw) + Math.PI) * 1e4), M[j++] = Math.round(p.stride % 1 * 6e4), M[j++] = dismissed ? 0 : Math.round(len(p.vx, p.vz) * 5e3), M[j++] = Math.round(p.energy * 1e4) + (p.hands > w.t ? 16384 : 0) + (standIn && dismissed || !p.i && p.id !== standIn ? 32768 : 0), arrowCount < 2 && !walk && !p.out && p.runArrow && w.t <= p.runArrow.until) {
+        let ao = arrowBase + arrowCount * 5;
+        ARROWS[ao] = k + 1, ARROWS[ao + 1] = clamp3(Math.round((p.x + 2) * 500), 0, 65e3), ARROWS[ao + 2] = clamp3(Math.round((p.z + 2) * 500), 0, 65e3), ARROWS[ao + 3] = clamp3(Math.round((p.runArrow.tx + 2) * 500), 0, 65e3), ARROWS[ao + 4] = clamp3(Math.round((p.runArrow.tz + 2) * 500), 0, 65e3), arrowCount++;
+      }
     }
     if (count++, throws.length) {
       let lastThrow = throws.at(-1);
@@ -25437,7 +25580,7 @@ function createLiveStream(w) {
   function sample(t) {
     let dur = Math.max(0, (count - 1) * 0.02);
     t = clamp3(t, 0, dur);
-    let [i, j, h] = at(t), a = i * 5, cutVal = I[a], own = I[a + 1], ball = ballAt(t), ps = {}, last = live[upper(live, "time", t + 1e-7) - 1], goal = goals[upper(goals, "finish", t + 1e-7) - 1], wh = whistles[upper(whistles, "time", t) - 1], cheer = goal && goal.cut === cutVal ? ease((t - goal.finish) / 0.45) : 0, offside2 = last?.type === "offside" && last.cut === cutVal && t - last.time < 1.4 ? last : null, card = last?.cut === cutVal && (last.type === "red" || last.type === "yellow") ? last.type : null, focus = card ? last.id : own || last?.id, baseLabel = last?.postLabel || (last?.type === "setup" ? RESTART_NAMES[last.kind] : EVENT_LABELS[last?.type] || ""), label2 = last?.aceName ? `${last.aceName} \xB7 ${baseLabel}` : baseLabel;
+    let [i, j, h] = at(t), a = i * 5, cutVal = I[a], own = I[a + 1], ball = ballAt(t), ps = {}, last = live[upper(live, "time", t + 1e-7) - 1], goal = goals[upper(goals, "finish", t + 1e-7) - 1], wh = whistles[upper(whistles, "time", t) - 1], wSetup = wallSetups[upper(wallSetups, "time", t + 1e-7) - 1], wJump = wallJumps[upper(wallJumps, "time", t + 1e-7) - 1], activeWallSet = wSetup && wSetup.cut === cutVal && t - wSetup.time < 2.2 ? wSetup : null, activeWallJump = wJump && wJump.cut === cutVal && t - wJump.time >= 0 && t - wJump.time < 0.62 ? wJump : null, cheer = goal && goal.cut === cutVal ? ease((t - goal.finish) / 0.45) : 0, offside2 = last?.type === "offside" && last.cut === cutVal && t - last.time < 1.4 ? last : null, card = last?.cut === cutVal && (last.type === "red" || last.type === "yellow") ? last.type : null, focus = card ? last.id : own || last?.id, baseLabel = last?.postLabel || (last?.type === "setup" ? RESTART_NAMES[last.kind] : EVENT_LABELS[last?.type] || ""), label2 = last?.aceName ? `${last.aceName} \xB7 ${baseLabel}` : baseLabel;
     for (let k = 0; k < P; k++) {
       let id2 = ids[k], l = (i * P + k) * S, r = M[(j * P + k) * S] === 65535 ? l : (j * P + k) * S;
       if (M[l] === 65535) continue;
@@ -25465,8 +25608,16 @@ function createLiveStream(w) {
         let gVal = Math.max(0, 3 - Math.abs(n - h));
         bank += gVal * clamp3(wrap((M[mark + 2] - M[before + 2]) / 1e4) * 11, -1, 1), brake += gVal * clamp3((M[before + 4] - M[mark + 4]) / 940), wt += gVal;
       }
-      if (p.bank = bank / Math.max(1, wt) * Math.min(1, speed / 4), p.brake = brake / Math.max(1, wt), cheer && +(id2 > 100) === goal.team)
-        p.scorer = id2 === goal.actor, p.cheer = cheer * (p.scorer ? 1 : 0.7), p.celebrationTime = t - goal.finish;
+      if (p.bank = bank / Math.max(1, wt) * Math.min(1, speed / 4), p.brake = brake / Math.max(1, wt), activeWallSet && activeWallSet.ids.includes(id2)) {
+        let age3 = t - activeWallSet.time;
+        p.wall = 1 - ease((age3 - 1.35) / 0.45);
+      }
+      if (activeWallJump && activeWallJump.ids.includes(id2)) {
+        let ju = clamp3((t - activeWallJump.time) / 0.5);
+        p.wall = Math.max(p.wall || 0, 1 - ju * 0.5), p.wallLift = Math.sin(ju * Math.PI) * 0.46;
+      }
+      if (cheer && +(id2 > 100) === goal.team)
+        p.scorer = id2 === goal.actor, p.cheer = cheer * (p.scorer ? 1 : 0.72), p.celebrationTime = t - goal.finish, p.scorer && (p.celebKind = (goal.index + id2) % 3);
       else if (cheer && !p.keeper) {
         let age3 = t - goal.finish;
         p.concede = ease((age3 - 0.18 - id2 % 5 * 0.14) / 0.58) * (1 - clamp3(speed / 3.4)), p.ask = p.concede * ease((age3 - 0.67) / 0.55) * (1 - ease((age3 - 1.95) / 0.74));
@@ -25500,8 +25651,8 @@ function createLiveStream(w) {
           }
           if ((e.type === "save" || e.type === "catch" || e.type === "dive") && age3 < closestGlove) {
             closestGlove = age3;
-            let side = turn(e.dx, e.dz, M[(e.frame * P + k) * S + 2] / 1e4 - Math.PI), amount = clamp3((Math.abs(side.x) - 0.25) * 0.79 + Math.max(0, 0.88 - e.y) * 0.72 - Math.max(0, e.y - 1.25) * 0.56);
-            if (p.diveSign = Math.sign(side.x) || 1, p.dive = ease((dt + 0.29) / 0.34) * (1 - ease((dt - 0.34) / 0.51)) * amount, p.recovery = ease((dt - 0.22) / 0.53), dt > 0 && amount > 0.23 && !p.hold) {
+            let side = turn(e.dx, e.dz, M[(e.frame * P + k) * S + 2] / 1e4 - Math.PI), isMiracle = e.aceId === "miracle_save", amount = clamp3((Math.abs(side.x) - 0.25) * (isMiracle ? 0.92 : 0.79) + Math.max(0, 0.88 - e.y) * 0.72 - Math.max(0, e.y - 1.25) * 0.56 + (isMiracle ? 0.14 : 0));
+            if (p.diveSign = Math.sign(side.x) || 1, p.dive = ease((dt + 0.29) / 0.34) * (1 - ease((dt - 0.34) / 0.51)) * amount, isMiracle && (p.stretch = Math.max(p.stretch || 0, p.dive * 0.92)), p.recovery = ease((dt - 0.22) / 0.53), dt > 0 && amount > 0.23 && !p.hold) {
               let grounded = ease((0.66 - amount) / 0.18) * ease((e.y - 0.51) / 0.39), rise = ease((dt - 0.39 + 0.28 * grounded) / (0.69 - 0.28 * grounded));
               p.dive = (1 - rise) * amount, p.recovery = rise, p.landed = ease(dt / 0.23) * (1 - rise) * amount, p.getUp = ease((dt - 0.23) / 0.31) * (1 - ease((dt - 0.76) / 0.45)) * amount * (1 - grounded);
             }
@@ -25513,14 +25664,14 @@ function createLiveStream(w) {
           }
           if ((e.type === "pass" || e.type === "shot" || e.type === "clear" || e.type === "nod" || e.type === "header") && age3 < 0.39 && age3 < bestHit) {
             bestHit = age3;
-            let cIdx = (e.frame * P + k) * S;
+            let cIdx = (e.frame * P + k) * S, pt = { ...turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 1e4 - Math.PI), y: e.y }, isVolley = !!(e.volley || e.type === "shot" && e.y >= 0.42), pow = e.aceId === "long_shot" ? 1.24 : e.type === "shot" ? 1.06 : e.loft ? 0.85 : 0.62;
             p.hit = {
-              point: { ...turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 1e4 - Math.PI), y: e.y },
+              point: pt,
               time: e.time,
-              power: e.type === "shot" ? 1 : e.loft ? 0.83 : 0.6,
+              power: pow,
               header: e.type === "nod" || e.type === "header",
-              kind: e.type
-            }, p.hit.side = p.hit.point.x > 0.045 ? 1 : -1;
+              kind: isVolley ? "volley" : e.type
+            }, p.hit.side = e.foot && Math.abs(pt.x) < 0.26 ? e.foot : pt.x > 0.045 ? 1 : -1;
           }
           if (age3 < (e.y > 0.92 ? 0.35 : 0.22) && age3 < best && ["pass", "clear", "shot", "drive", "trap", "block", "poke", "tackle", "slide", "deflect", "cushion"].includes(e.type)) {
             let cIdx = (e.frame * P + k) * S, off = turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 1e4 - Math.PI);
@@ -25535,7 +25686,20 @@ function createLiveStream(w) {
       p.hit && p.contact && p.contact.at !== p.hit.time && (p.hit.mix = 1 - ease((p.contact.weight - 0.01) / 0.62));
     }
     ps[focus] || (focus = Object.keys(ps).map(Number)[0]);
-    let held = own && (i < 5 || I[a - 25] !== cutVal || [1, 2, 3, 4, 5].every((back) => I[a + 1 - 5 * back] === own)), simSec = B[i * 4 + 3] + h * (B[j * 4 + 3] - B[i * 4 + 3]);
+    let held = own && (i < 5 || I[a - 25] !== cutVal || [1, 2, 3, 4, 5].every((back) => I[a + 1 - 5 * back] === own)), simSec = B[i * 4 + 3] + h * (B[j * 4 + 3] - B[i * 4 + 3]), runArrows = [], arrowOff = i * 10;
+    for (let ai = 0; ai < 2; ai++) {
+      let slot1 = ARROWS[arrowOff + ai * 5];
+      if (!slot1) break;
+      let pid = ids[slot1 - 1], liveP = ps[pid];
+      liveP && runArrows.push({
+        id: pid,
+        team: pid > 100 ? 1 : 0,
+        sx: liveP.x,
+        sz: liveP.z,
+        tx: ARROWS[arrowOff + ai * 5 + 3] / 500 - 2,
+        tz: ARROWS[arrowOff + ai * 5 + 4] / 500 - 2
+      });
+    }
     return {
       time: t,
       poseTime: t,
@@ -25551,7 +25715,12 @@ function createLiveStream(w) {
       half: I[a + 4],
       cut: cutVal,
       score: [I[a + 2], I[a + 3]],
-      seconds: simSec
+      seconds: simSec,
+      spinY: SPIN[i * 2] / 100,
+      spinTop: SPIN[i * 2 + 1] / 100,
+      flightAce: ACE_CODE_LIST[FLIGHT[i * 2]] || null,
+      ballSpeed: FLIGHT[i * 2 + 1] / 5,
+      runArrows
     };
   }
   return {
@@ -25571,12 +25740,316 @@ function createLiveStream(w) {
     aiShiftEvents,
     aceEvents,
     captainEvents,
+    fxEvents,
+    wallJumps,
     stepOne,
     stepUntil,
     recordFrame,
     ballAt,
     cutBetween,
     sample
+  };
+}
+
+// src/game/match3d/vfx.js
+var V2 = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), clamp4 = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x)), ACE_VFX_PALETTE = Object.freeze({
+  long_shot: { core: 16774328, outer: 16738842, css: "#ff8c24", text: "\u8FDC\u5C04\u91CD\u70AE!!" },
+  poacher: { core: 16770278, outer: 16007006, css: "#fb526f", text: "\u7981\u533A\u55C5\u89C9!!" },
+  through_pass: { core: 13761253, outer: 1096065, css: "#2ee6a6", text: "\u624B\u672F\u5200\u76F4\u585E!" },
+  whipped_cross: { core: 14742270, outer: 959977, css: "#38bdf8", text: "\u5706\u6708\u5F2F\u5200!!" },
+  aerial_king: { core: 15792639, outer: 6333946, css: "#7dd3fc", text: "\u5236\u7A7A\u9738\u4E3B!!" },
+  iron_wall: { core: 16710083, outer: 3900150, css: "#60a5fa", text: "\u94C1\u95F8\u62E6\u622A!" },
+  miracle_save: { core: 13433841, outer: 1357990, css: "#2dd4bf", text: "\u95E8\u7EBF\u795E\u6251!!" },
+  set_piece: { core: 16708551, outer: 11032055, css: "#c084fc", text: "\u5B9A\u4F4D\u7403\u5927\u5E08!!" }
+});
+function makeRibbonGeometry(segments) {
+  let geo = new BufferGeometry(), pos2 = new Float32Array((segments + 1) * 2 * 3), col = new Float32Array((segments + 1) * 2 * 3), uvs = new Float32Array((segments + 1) * 2 * 2), idx = [];
+  for (let i = 0; i <= segments; i++) {
+    let u = i / segments;
+    if (uvs[i * 4] = u, uvs[i * 4 + 1] = 0, uvs[i * 4 + 2] = u, uvs[i * 4 + 3] = 1, i < segments) {
+      let a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  return geo.setAttribute("position", new BufferAttribute(pos2, 3)), geo.setAttribute("color", new BufferAttribute(col, 3)), geo.setAttribute("uv", new BufferAttribute(uvs, 2)), geo.setIndex(idx), geo;
+}
+function makeFlameTexture() {
+  let c = document.createElement("canvas");
+  c.width = 256, c.height = 64;
+  let g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, 256, 0);
+  grad.addColorStop(0, "rgba(255,255,255,0)"), grad.addColorStop(0.28, "rgba(255,255,255,0.28)"), grad.addColorStop(0.75, "rgba(255,255,255,0.88)"), grad.addColorStop(1, "rgba(255,255,255,1.0)"), g.fillStyle = grad, g.fillRect(0, 0, 256, 64), g.globalCompositeOperation = "destination-in";
+  let vGrad = g.createLinearGradient(0, 0, 0, 64);
+  vGrad.addColorStop(0, "rgba(255,255,255,0)"), vGrad.addColorStop(0.22, "rgba(255,255,255,0.75)"), vGrad.addColorStop(0.5, "rgba(255,255,255,1.0)"), vGrad.addColorStop(0.78, "rgba(255,255,255,0.75)"), vGrad.addColorStop(1, "rgba(255,255,255,0)"), g.fillStyle = vGrad, g.fillRect(0, 0, 256, 64), g.globalCompositeOperation = "source-over", g.strokeStyle = "rgba(255,255,255,0.9)", g.lineWidth = 2.5, g.beginPath();
+  for (let x = 20; x <= 254; x += 18) {
+    let y = 32 + Math.sin(x * 0.17) * 7 * (1 - x / 280);
+    x === 20 ? g.moveTo(x, y) : g.lineTo(x, y);
+  }
+  g.stroke();
+  let tex = new CanvasTexture(c);
+  return tex.colorSpace = SRGBColorSpace, tex;
+}
+function makeSpikyBurstGeometry(spikes = 16, innerR = 0.42, outerR = 1) {
+  let verts = [0, 0, 0], cols = [1, 1, 1], idx = [], total = spikes * 2;
+  for (let i = 0; i < total; i++) {
+    let a = i / total * Math.PI * 2, isOuter = i % 2 === 0, jitter = isOuter ? i % 4 === 0 ? 1.14 : 0.92 : 1, r = (isOuter ? outerR : innerR) * jitter;
+    verts.push(Math.cos(a) * r, Math.sin(a) * r, 0);
+    let bright = isOuter ? 0.85 : 1;
+    cols.push(bright, bright, bright);
+  }
+  for (let i = 0; i < total; i++)
+    idx.push(0, 1 + i, 1 + (i + 1) % total);
+  let geo = new BufferGeometry();
+  return geo.setAttribute("position", new Float32BufferAttribute(verts, 3)), geo.setAttribute("color", new Float32BufferAttribute(cols, 3)), geo.setIndex(idx), geo;
+}
+function makeRunArrowTexture() {
+  let c = document.createElement("canvas");
+  c.width = 512, c.height = 96;
+  let g = c.getContext("2d");
+  g.clearRect(0, 0, 512, 96);
+  let grad = g.createLinearGradient(0, 0, 512, 0);
+  grad.addColorStop(0, "rgba(255,255,255,0.04)"), grad.addColorStop(0.25, "rgba(255,255,255,0.42)"), grad.addColorStop(0.84, "rgba(255,255,255,0.82)"), grad.addColorStop(1, "rgba(255,255,255,0.92)"), g.fillStyle = grad;
+  for (let x = 18; x < 395; x += 58)
+    g.beginPath(), g.roundRect(x, 38, 36, 20, 6), g.fill();
+  g.beginPath(), g.moveTo(410, 14), g.lineTo(504, 48), g.lineTo(410, 82), g.lineTo(426, 48), g.closePath(), g.fill();
+  let tex = new CanvasTexture(c);
+  return tex.colorSpace = SRGBColorSpace, tex;
+}
+function createMatchVFX(scene) {
+  let flameTex = makeFlameTexture(), outerGeo = makeRibbonGeometry(16), coreGeo = makeRibbonGeometry(16), outerMat = new MeshBasicMaterial({
+    map: flameTex,
+    vertexColors: !0,
+    transparent: !0,
+    opacity: 0.92,
+    depthWrite: !1,
+    side: DoubleSide,
+    blending: AdditiveBlending,
+    fog: !1
+  }), coreMat = new MeshBasicMaterial({
+    map: flameTex,
+    vertexColors: !0,
+    transparent: !0,
+    opacity: 0.95,
+    depthWrite: !1,
+    side: DoubleSide,
+    blending: AdditiveBlending,
+    fog: !1
+  }), outerMesh = new Mesh(outerGeo, outerMat), coreMesh = new Mesh(coreGeo, coreMat);
+  outerMesh.frustumCulled = !1, coreMesh.frustumCulled = !1, outerMesh.visible = !1, coreMesh.visible = !1, scene.add(outerMesh, coreMesh);
+  let burstGeo = makeSpikyBurstGeometry(16, 0.4, 1), bursts = [];
+  for (let i = 0; i < 4; i++) {
+    let outer = new Mesh(burstGeo, new MeshBasicMaterial({
+      color: 16751396,
+      vertexColors: !0,
+      transparent: !0,
+      opacity: 0,
+      depthWrite: !1,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      fog: !1
+    })), rim = new Mesh(new RingGeometry(0.68, 0.86, 32), new MeshBasicMaterial({
+      color: 16775388,
+      transparent: !0,
+      opacity: 0,
+      depthWrite: !1,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      fog: !1
+    })), grp = new Group();
+    grp.add(outer, rim), grp.visible = !1, scene.add(grp), bursts.push({ grp, outer, rim, active: !1, age: 0, dur: 0.5, billboard: !1, maxScale: 1.8 });
+  }
+  let MAX_P = 128, pMesh = new InstancedMesh(
+    new PlaneGeometry(0.11, 0.11),
+    new MeshBasicMaterial({ color: 16777215, transparent: !0, opacity: 0.92, side: DoubleSide, depthWrite: !1 }),
+    MAX_P
+  );
+  pMesh.frustumCulled = !1, pMesh.count = 0, scene.add(pMesh);
+  let parts = Array.from({ length: MAX_P }, () => ({
+    alive: !1,
+    x: 0,
+    y: 0,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    age: 0,
+    life: 0.5,
+    scale: 1,
+    gravity: 9.8,
+    col: new Color()
+  })), pCursor = 0, arrowTex = makeRunArrowTexture(), arrowMeshes = [];
+  for (let i = 0; i < 2; i++) {
+    let geo = new PlaneGeometry(1, 1, 12, 1), mat = new MeshBasicMaterial({
+      map: arrowTex,
+      color: 15269877,
+      transparent: !0,
+      opacity: 0.44,
+      depthWrite: !1,
+      side: DoubleSide,
+      fog: !1
+    }), m = new Mesh(geo, mat);
+    m.frustumCulled = !1, m.visible = !1, scene.add(m), arrowMeshes.push({ mesh: m, geo, mat });
+  }
+  let protagRing = new Group(), innerR = new Mesh(new RingGeometry(0.42, 0.5, 48), new MeshBasicMaterial({
+    color: 7795909,
+    transparent: !0,
+    opacity: 0.92,
+    depthWrite: !1,
+    side: DoubleSide,
+    fog: !1
+  })), outerR = new Mesh(new RingGeometry(0.57, 0.63, 48), new MeshBasicMaterial({
+    color: 16777215,
+    transparent: !0,
+    opacity: 0.45,
+    depthWrite: !1,
+    side: DoubleSide,
+    fog: !1
+  }));
+  innerR.rotation.x = -Math.PI / 2, outerR.rotation.x = -Math.PI / 2, protagRing.add(innerR, outerR), protagRing.visible = !1, scene.add(protagRing);
+  let tmpDummy = new Object3D(), tmpCamDir = V2(), tmpTan = V2(), tmpSide = V2(), tmpCol = new Color(), silverCore = new Color(16777215), silverOuter = new Color(13165823), cCore = new Color(), cOuter = new Color();
+  function spawnParticle(x, y, z, vx, vy, vz, life, scale, hex, gravity = 9.5) {
+    let p = parts[pCursor];
+    pCursor = (pCursor + 1) % MAX_P, p.alive = !0, p.x = x, p.y = y, p.z = z, p.vx = vx, p.vy = vy, p.vz = vz, p.age = 0, p.life = life, p.scale = scale, p.gravity = gravity, p.col.setHex(hex);
+  }
+  function spawnGrass(x, z, count = 10, spread = 2.6, lift = 2.4) {
+    let greens = [4028982, 5674564, 3104298, 7363640];
+    for (let i = 0; i < count; i++) {
+      let a = Math.random() * Math.PI * 2, spd = (0.35 + Math.random() * 0.85) * spread;
+      spawnParticle(
+        x + (Math.random() - 0.5) * 0.35,
+        0.06 + Math.random() * 0.08,
+        z + (Math.random() - 0.5) * 0.35,
+        Math.cos(a) * spd,
+        (0.45 + Math.random() * 0.75) * lift,
+        Math.sin(a) * spd,
+        0.38 + Math.random() * 0.32,
+        0.65 + Math.random() * 0.8,
+        greens[i % greens.length],
+        9.8
+      );
+    }
+  }
+  function spawnSparks(x, y, z, colorHex = 16760379, count = 16, speed = 5.4) {
+    for (let i = 0; i < count; i++) {
+      let a = Math.random() * Math.PI * 2, elev = (Math.random() - 0.25) * Math.PI * 0.65, spd = (0.4 + Math.random() * 0.85) * speed;
+      spawnParticle(
+        x,
+        y,
+        z,
+        Math.cos(a) * Math.cos(elev) * spd,
+        Math.sin(elev) * spd + 1.2,
+        Math.sin(a) * Math.cos(elev) * spd,
+        0.26 + Math.random() * 0.24,
+        0.85 + Math.random() * 0.9,
+        i % 3 === 0 ? 16777215 : colorHex,
+        4.2
+      );
+    }
+  }
+  function spawnBurst(x, y, z, colorHex = 16747556, maxScale = 2.1, billboard = !1, dur = 0.52) {
+    let slot = bursts.find((b) => !b.active) || bursts[0];
+    slot.active = !0, slot.age = 0, slot.dur = dur, slot.billboard = billboard, slot.maxScale = maxScale, slot.grp.visible = !0, slot.grp.position.set(x, billboard ? y : 0.045, z), slot.grp.rotation.set(billboard ? 0 : -Math.PI / 2, 0, Math.random() * Math.PI), slot.outer.material.color.setHex(colorHex), slot.rim.material.color.setHex(16776166);
+  }
+  function updateBallTrail(clip, t, f, cam) {
+    let aceId = f.flightAce, spd = f.ballSpeed || 0, isAce = !!(aceId && ACE_VFX_PALETTE[aceId]);
+    if (!(isAce || spd >= 18.5)) {
+      outerMesh.visible = !1, coreMesh.visible = !1;
+      return;
+    }
+    let span = isAce ? 0.34 : 0.2, pts = [];
+    for (let i = 0; i <= 16; i++) {
+      let frac = i / 16, ts = Math.max(0, t - span * (1 - frac));
+      clip.cutBetween(ts, t) ? pts.push(f.ball) : pts.push(clip.ballAt(ts));
+    }
+    let pal = isAce ? ACE_VFX_PALETTE[aceId] : null;
+    cCore.copy(pal ? tmpCol.setHex(pal.core) : silverCore), cOuter.copy(pal ? tmpCol.setHex(pal.outer) : silverOuter);
+    let baseWidth = isAce ? aceId === "long_shot" ? 0.34 : 0.26 : clamp4((spd - 17) / 16, 0.08, 0.16), coreWidth = baseWidth * 0.42, oPos = outerGeo.attributes.position.array, oCol = outerGeo.attributes.color.array, cPos = coreGeo.attributes.position.array, cCol = coreGeo.attributes.color.array;
+    for (let i = 0; i <= 16; i++) {
+      let frac = i / 16, p = pts[i], pPrev = pts[Math.max(0, i - 1)], pNext = pts[Math.min(16, i + 1)];
+      tmpTan.set(pNext[0] - pPrev[0], pNext[1] - pPrev[1], pNext[2] - pPrev[2]), tmpTan.lengthSq() < 1e-6 ? tmpTan.set(1, 0, 0) : tmpTan.normalize(), tmpCamDir.set(cam.position.x - p[0], cam.position.y - p[1], cam.position.z - p[2]).normalize(), tmpSide.crossVectors(tmpTan, tmpCamDir), tmpSide.lengthSq() < 1e-6 ? tmpSide.set(0, 1, 0) : tmpSide.normalize();
+      let ripple = isAce ? 1 + 0.22 * Math.sin(frac * 18 - t * 38) * (1 - frac) : 1, taper = Math.pow(frac, 0.72) * (1 - 0.15 * Math.pow(frac, 4)) * ripple, hwO = baseWidth * taper, hwC = coreWidth * taper, vi = i * 6;
+      oPos[vi] = p[0] - tmpSide.x * hwO, oPos[vi + 1] = p[1] - tmpSide.y * hwO, oPos[vi + 2] = p[2] - tmpSide.z * hwO, oPos[vi + 3] = p[0] + tmpSide.x * hwO, oPos[vi + 4] = p[1] + tmpSide.y * hwO, oPos[vi + 5] = p[2] + tmpSide.z * hwO, cPos[vi] = p[0] - tmpSide.x * hwC, cPos[vi + 1] = p[1] - tmpSide.y * hwC, cPos[vi + 2] = p[2] - tmpSide.z * hwC, cPos[vi + 3] = p[0] + tmpSide.x * hwC, cPos[vi + 4] = p[1] + tmpSide.y * hwC, cPos[vi + 5] = p[2] + tmpSide.z * hwC;
+      let fade = frac * frac * (isAce ? 1 : 0.65);
+      oCol[vi] = cOuter.r * fade, oCol[vi + 1] = cOuter.g * fade, oCol[vi + 2] = cOuter.b * fade, oCol[vi + 3] = cOuter.r * fade, oCol[vi + 4] = cOuter.g * fade, oCol[vi + 5] = cOuter.b * fade;
+      let cFade = frac * (isAce ? 1 : 0.72);
+      cCol[vi] = cCore.r * cFade, cCol[vi + 1] = cCore.g * cFade, cCol[vi + 2] = cCore.b * cFade, cCol[vi + 3] = cCore.r * cFade, cCol[vi + 4] = cCore.g * cFade, cCol[vi + 5] = cCore.b * cFade;
+    }
+    outerGeo.attributes.position.needsUpdate = !0, outerGeo.attributes.color.needsUpdate = !0, coreGeo.attributes.position.needsUpdate = !0, coreGeo.attributes.color.needsUpdate = !0, outerMat.opacity = isAce ? 0.92 : 0.56, coreMat.opacity = isAce ? 0.96 : 0.62, outerMesh.visible = !0, coreMesh.visible = !0, isAce && Math.random() < 0.55 && spawnParticle(
+      f.ball[0] + (Math.random() - 0.5) * 0.16,
+      f.ball[1] + (Math.random() - 0.5) * 0.16,
+      f.ball[2] + (Math.random() - 0.5) * 0.16,
+      (Math.random() - 0.5) * 1.4,
+      (Math.random() - 0.3) * 1.2,
+      (Math.random() - 0.5) * 1.4,
+      0.22 + Math.random() * 0.14,
+      0.55 + Math.random() * 0.55,
+      pal.outer,
+      1.5
+    );
+  }
+  function updateRunArrows(f, show, homeAccentHex, awayAccentHex) {
+    let arrows = show && f.runArrows ? f.runArrows : [];
+    for (let i = 0; i < arrowMeshes.length; i++) {
+      let slot = arrowMeshes[i], a = arrows[i];
+      if (!a) {
+        slot.mesh.visible = !1;
+        continue;
+      }
+      let dx = a.tx - a.sx, dz = a.tz - a.sz, dist = Math.hypot(dx, dz);
+      if (dist < 3.4) {
+        slot.mesh.visible = !1;
+        continue;
+      }
+      let len2 = Math.min(dist, 12.5), ux = dx / dist, uz = dz / dist, px = -uz, pz = ux, arch = clamp4((34 - a.sz) * 0.04, -1.2, 1.2), posArr = slot.geo.attributes.position.array, halfW = 0.44, cols = 13;
+      for (let c = 0; c < cols; c++) {
+        let u = c / (cols - 1), startOff = 0.75 + u * (len2 - 0.75), bend = Math.sin(u * Math.PI) * arch, cx = a.sx + ux * startOff + px * bend, cz = a.sz + uz * startOff + pz * bend, topIdx = c * 3, botIdx = (cols + c) * 3;
+        posArr[topIdx] = cx + px * halfW, posArr[topIdx + 1] = 0.036, posArr[topIdx + 2] = cz + pz * halfW, posArr[botIdx] = cx - px * halfW, posArr[botIdx + 1] = 0.036, posArr[botIdx + 2] = cz - pz * halfW;
+      }
+      slot.geo.attributes.position.needsUpdate = !0, slot.mat.color.setHex(a.team === 0 ? homeAccentHex : awayAccentHex).lerp(silverCore, 0.48), slot.mat.opacity = clamp4((dist - 3) / 5, 0.14, 0.42), slot.mesh.visible = !0;
+    }
+  }
+  function updateProtagRing(owner, accentHex, t, visible) {
+    if (protagRing.visible = visible && !!owner, !protagRing.visible) return;
+    protagRing.position.set(owner.x, 0.025, owner.z), innerR.material.color.setHex(accentHex);
+    let pulse = 1 + 0.09 * Math.sin(t * 7.5);
+    outerR.scale.setScalar(pulse), outerR.material.color.setHex(accentHex).lerp(silverCore, 0.55);
+  }
+  function step(dt, cam) {
+    let h = clamp4(dt, 0, 0.05);
+    for (let b of bursts) {
+      if (!b.active) continue;
+      b.age += h;
+      let u = b.age / b.dur;
+      if (u >= 1) {
+        b.active = !1, b.grp.visible = !1;
+        continue;
+      }
+      let scale = 0.35 + (1 - Math.pow(1 - u, 3)) * b.maxScale;
+      b.grp.scale.setScalar(scale), b.billboard && b.grp.quaternion.copy(cam.quaternion);
+      let alpha = u < 0.18 ? u / 0.18 : 1 - (u - 0.18) / 0.82;
+      b.outer.material.opacity = clamp4(alpha * 0.92), b.rim.material.opacity = clamp4(alpha * 0.85);
+    }
+    let activeCount = 0;
+    for (let i = 0; i < MAX_P; i++) {
+      let p = parts[i];
+      if (!p.alive) continue;
+      if (p.age += h, p.age >= p.life) {
+        p.alive = !1;
+        continue;
+      }
+      p.x += p.vx * h, p.y += p.vy * h, p.z += p.vz * h, p.vy -= p.gravity * h, p.y < 0.02 && (p.y = 0.02, p.vx *= 0.65, p.vz *= 0.65, p.vy *= -0.25);
+      let fade = 1 - p.age / p.life;
+      tmpDummy.position.set(p.x, p.y, p.z), tmpDummy.quaternion.copy(cam.quaternion), tmpDummy.scale.setScalar(p.scale * (0.4 + 0.6 * fade)), tmpDummy.updateMatrix(), pMesh.setMatrixAt(activeCount, tmpDummy.matrix), pMesh.setColorAt(activeCount, p.col), activeCount++;
+    }
+    pMesh.count = activeCount, activeCount > 0 && (pMesh.instanceMatrix.needsUpdate = !0, pMesh.instanceColor && (pMesh.instanceColor.needsUpdate = !0));
+  }
+  return {
+    spawnGrass,
+    spawnSparks,
+    spawnBurst,
+    updateBallTrail,
+    updateRunArrows,
+    updateProtagRing,
+    step
   };
 }
 
@@ -27098,19 +27571,19 @@ function personaPlayerData(personaClub, strengthClub, num, mode = "tiered", rng 
       wageK: reserve ? Math.max(20, Math.round(src.wageK * 0.4)) : src.wageK
     };
   }
-  let rolePersona = CLUB_PERSONAS[personaClub] || CLUB_PERSONAS[0], powerPersona = CLUB_PERSONAS[strengthClub] || rolePersona, clamp10 = (v) => Math.max(1, Math.min(10, Math.round(v))), isGk = num === 1 || num === 16, roleOvr = reserve ? null : rolePersona.roleOverrides[num], primaryPos = roleOvr?.primaryPos || src.primaryPos, secondaryPos = roleOvr?.secondaryPos || src.secondaryPos, isDef = !isGk && /卫/.test(primaryPos), isAtt = !isGk && /锋|攻击中场/.test(primaryPos), bias = powerPersona.attrBias || [], starHit = !reserve && num === rolePersona.starSlot, benchHit = !reserve && num >= 12 && num <= 15, noise = (i) => rng && (personaClub * 7 + num * 3 + i * 5) % 3 === 0 ? rng() < 0.5 ? 0 : rng() < 0.5 ? 1 : -1 : 0, attributes = src.attributes.map((base, i) => {
+  let rolePersona = CLUB_PERSONAS[personaClub] || CLUB_PERSONAS[0], powerPersona = CLUB_PERSONAS[strengthClub] || rolePersona, clamp102 = (v) => Math.max(1, Math.min(10, Math.round(v))), isGk = num === 1 || num === 16, roleOvr = reserve ? null : rolePersona.roleOverrides[num], primaryPos = roleOvr?.primaryPos || src.primaryPos, secondaryPos = roleOvr?.secondaryPos || src.secondaryPos, isDef = !isGk && /卫/.test(primaryPos), isAtt = !isGk && /锋|攻击中场/.test(primaryPos), bias = powerPersona.attrBias || [], starHit = !reserve && num === rolePersona.starSlot, benchHit = !reserve && num >= 12 && num <= 15, noise = (i) => rng && (personaClub * 7 + num * 3 + i * 5) % 3 === 0 ? rng() < 0.5 ? 0 : rng() < 0.5 ? 1 : -1 : 0, attributes = src.attributes.map((base, i) => {
     let v = base;
     if (i === 9) {
       let [lo, hi] = powerPersona.mentalRange || [4, 8];
-      return v = Math.max(lo, Math.min(hi, base + (starHit && powerPersona.starBoost?.[9] ? powerPersona.starBoost[9] : 0))), reserve && (v = Math.max(3, v - 1)), clamp10(v);
+      return v = Math.max(lo, Math.min(hi, base + (starHit && powerPersona.starBoost?.[9] ? powerPersona.starBoost[9] : 0))), reserve && (v = Math.max(3, v - 1)), clamp102(v);
     }
     if (isGk && i !== 11)
-      return v = base + Math.round(powerPersona.tierDelta * 0.4) + (reserve ? -1 : 0), clamp10(v);
+      return v = base + Math.round(powerPersona.tierDelta * 0.4) + (reserve ? -1 : 0), clamp102(v);
     if (!isGk && i === 11) return 1;
     let delta = powerPersona.tierDelta + (reserve ? -0.9 : benchHit && powerPersona.benchDelta || 0);
-    return v = base + delta + (bias[i] || 0) * 0.5 + noise(i) * 0.3, isDef && [6].includes(i) && (v = base + delta * 0.5), isAtt && [7].includes(i) && (v = base + delta * 0.5), starHit && rolePersona.starBoost?.[i] && (v += rolePersona.starBoost[i] * 0.8), clamp10(v);
+    return v = base + delta + (bias[i] || 0) * 0.5 + noise(i) * 0.3, isDef && [6].includes(i) && (v = base + delta * 0.5), isAtt && [7].includes(i) && (v = base + delta * 0.5), starHit && rolePersona.starBoost?.[i] && (v += rolePersona.starBoost[i] * 0.8), clamp102(v);
   });
-  starHit && powerPersona.tierKey === "underdog" && !isGk && (attributes[0] = clamp10(Math.max(attributes[0], 8)), attributes[6] = clamp10(Math.max(attributes[6], 8)));
+  starHit && powerPersona.tierKey === "underdog" && !isGk && (attributes[0] = clamp102(Math.max(attributes[0], 8)), attributes[6] = clamp102(Math.max(attributes[6], 8)));
   let preferences2 = { ...src.preferences }, po = rolePersona.prefOverrides || {};
   for (let group5 of [po.all, isDef ? po.def : null, isAtt ? po.att : null])
     if (group5)
@@ -27828,10 +28301,10 @@ function coachOfYear(s, rows) {
 var COHESION_INIT = 58, MAX_SHORTLIST = 12, TECH_KEYS = [[11, 4, 3, 9], [7, 10, 3, 4, 9], [3, 4, 5, 7, 9], [6, 4, 10, 5, 9]], PHYS_POOL = [0, 2, 1, 8];
 function computeLifecycle(p) {
   if (!p) return { growthEnd: 22, declineStart: 30, retireAt: 35, gRand: 0, dRand: 0, explosive: 5, tech: 5, durability: 5 };
-  let posGroup = group2(p), posName = p.primaryPos || "", isWing = /边|翼/.test(posName), isCbDm = /中卫|后腰/.test(posName), a = p.attributes || [], pace = a[0] || 5, carry = a[1] || 5, stam = a[2] || 5, pass = a[3] || 5, ctrl = a[4] || 5, drib = a[5] || 5, shot = a[6] || 5, tack = a[7] || 5, phys = a[8] || 5, mental = a[9] || 5, head = a[10] || 5, gk = a[11] || 5, obey = clamp4(Number(p.preferences?.xObey) || 0, -2, 2), explosive = (pace + drib + carry) / 3, tech = posGroup === 0 ? gk * 0.7 + pass * 0.3 : posGroup === 1 ? (tack + pass + ctrl + head) / 4 : posGroup === 3 ? (shot + ctrl + pass + head) / 4 : (pass + ctrl + shot + tack) / 4, durability = (stam + phys) / 2, lcSeed = Number.isInteger(p.lcSeed) ? p.lcSeed : hash("lc/" + (p.id || "")) % 1e3, uG = hash("lcg/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, gRand = uG < 0.12 ? -1 : uG >= 0.94 ? 2 : uG >= 0.85 ? 1 : 0, uD = hash("lcd/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, dRand = uD < 0.13 ? -2 : uD < 0.32 ? -1 : uD >= 0.88 ? 2 : uD >= 0.69 ? 1 : 0, uR = hash("lcr/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, rRand = uR < 0.25 ? -1 : uR >= 0.75 ? 1 : 0, baseG = posGroup === 0 ? 25 : isCbDm ? 24 : posGroup === 3 || isWing ? 22 : 23, attrG = clamp4((explosive - tech >= 1.3 ? -1 : 0) + (tech >= 7.2 && tech - explosive >= 0.6 || mental >= 8 ? 1 : 0) + (obey >= 1 && mental >= 7 ? 1 : 0), -1, 2), growthEnd = clamp4(baseG + attrG + gRand + (p.lc?.gBonus || 0), posGroup === 0 ? 23 : 20, posGroup === 0 ? 28 : 26), baseD = posGroup === 0 ? 33 : isCbDm ? 31 : posGroup === 3 || isWing ? 29 : 30, durD = durability >= 8.5 ? 2 : durability >= 7.5 ? 1 : durability <= 5 ? -2 : durability <= 5.8 ? -1 : 0, mindD = mental >= 8 && obey >= 1 ? 2 : mental >= 7 && obey >= 1 || mental >= 9 ? 1 : mental <= 5 && obey <= -1 ? -2 : mental <= 4 || obey <= -2 ? -1 : 0, speedPen = posGroup !== 0 && pace - (pass + ctrl) / 2 >= 2 ? -1 : 0, attrD = clamp4(durD + mindD + speedPen, -3, 3), declineStart = clamp4(baseD + attrD + dRand + (p.lc?.dBonus || 0), posGroup === 0 ? 31 : 27, posGroup === 0 ? 37 : 34), healthTweak = stam >= 8 && mental >= 8 ? 1 : stam <= 4 && mental <= 5 ? -1 : 0, minRetire = Math.min(posGroup === 0 ? 40 : 38, declineStart + 2), retireAt = Math.max(minRetire, clamp4(declineStart + 5 + rRand + healthTweak + (p.lc?.rBonus || 0), posGroup === 0 ? 34 : 31, posGroup === 0 ? 40 : 38));
+  let posGroup = group2(p), posName = p.primaryPos || "", isWing = /边|翼/.test(posName), isCbDm = /中卫|后腰/.test(posName), a = p.attributes || [], pace = a[0] || 5, carry = a[1] || 5, stam = a[2] || 5, pass = a[3] || 5, ctrl = a[4] || 5, drib = a[5] || 5, shot = a[6] || 5, tack = a[7] || 5, phys = a[8] || 5, mental = a[9] || 5, head = a[10] || 5, gk = a[11] || 5, obey = clamp5(Number(p.preferences?.xObey) || 0, -2, 2), explosive = (pace + drib + carry) / 3, tech = posGroup === 0 ? gk * 0.7 + pass * 0.3 : posGroup === 1 ? (tack + pass + ctrl + head) / 4 : posGroup === 3 ? (shot + ctrl + pass + head) / 4 : (pass + ctrl + shot + tack) / 4, durability = (stam + phys) / 2, lcSeed = Number.isInteger(p.lcSeed) ? p.lcSeed : hash("lc/" + (p.id || "")) % 1e3, uG = hash("lcg/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, gRand = uG < 0.12 ? -1 : uG >= 0.94 ? 2 : uG >= 0.85 ? 1 : 0, uD = hash("lcd/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, dRand = uD < 0.13 ? -2 : uD < 0.32 ? -1 : uD >= 0.88 ? 2 : uD >= 0.69 ? 1 : 0, uR = hash("lcr/" + lcSeed + "/" + (p.id || "")) % 1e3 / 1e3, rRand = uR < 0.25 ? -1 : uR >= 0.75 ? 1 : 0, baseG = posGroup === 0 ? 25 : isCbDm ? 24 : posGroup === 3 || isWing ? 22 : 23, attrG = clamp5((explosive - tech >= 1.3 ? -1 : 0) + (tech >= 7.2 && tech - explosive >= 0.6 || mental >= 8 ? 1 : 0) + (obey >= 1 && mental >= 7 ? 1 : 0), -1, 2), growthEnd = clamp5(baseG + attrG + gRand + (p.lc?.gBonus || 0), posGroup === 0 ? 23 : 20, posGroup === 0 ? 28 : 26), baseD = posGroup === 0 ? 33 : isCbDm ? 31 : posGroup === 3 || isWing ? 29 : 30, durD = durability >= 8.5 ? 2 : durability >= 7.5 ? 1 : durability <= 5 ? -2 : durability <= 5.8 ? -1 : 0, mindD = mental >= 8 && obey >= 1 ? 2 : mental >= 7 && obey >= 1 || mental >= 9 ? 1 : mental <= 5 && obey <= -1 ? -2 : mental <= 4 || obey <= -2 ? -1 : 0, speedPen = posGroup !== 0 && pace - (pass + ctrl) / 2 >= 2 ? -1 : 0, attrD = clamp5(durD + mindD + speedPen, -3, 3), declineStart = clamp5(baseD + attrD + dRand + (p.lc?.dBonus || 0), posGroup === 0 ? 31 : 27, posGroup === 0 ? 37 : 34), healthTweak = stam >= 8 && mental >= 8 ? 1 : stam <= 4 && mental <= 5 ? -1 : 0, minRetire = Math.min(posGroup === 0 ? 40 : 38, declineStart + 2), retireAt = Math.max(minRetire, clamp5(declineStart + 5 + rRand + healthTweak + (p.lc?.rBonus || 0), posGroup === 0 ? 34 : 31, posGroup === 0 ? 40 : 38));
   return { growthEnd, declineStart, retireAt, gRand, dRand, explosive, tech, durability };
 }
-var isInGrowthPhase = (s, p) => !!(p && years(s, p) <= computeLifecycle(p).growthEnd), maxSeasonBreaks = (s, p, c) => isInGrowthPhase(s, p) || c === s.club && s.focusTraining?.[p.id] ? 2 : 1, seasonBreaksUsed = (s, p) => p?.breakYear === s.season ? p.breakCount || 1 : 0, playerXp = (p) => clamp4(Number.isInteger(p?.xp) ? p.xp : 0, 0, 99);
+var isInGrowthPhase = (s, p) => !!(p && years(s, p) <= computeLifecycle(p).growthEnd), maxSeasonBreaks = (s, p, c) => isInGrowthPhase(s, p) || c === s.club && s.focusTraining?.[p.id] ? 2 : 1, seasonBreaksUsed = (s, p) => p?.breakYear === s.season ? p.breakCount || 1 : 0, playerXp = (p) => clamp5(Number.isInteger(p?.xp) ? p.xp : 0, 0, 99);
 function applyDeterministicBreakthrough(s, p, c, why) {
   if (!p || !why) return { ok: !1 };
   let maxB = maxSeasonBreaks(s, p, c), usedB = seasonBreaksUsed(s, p);
@@ -27865,7 +28338,7 @@ function grantEventXp(s, p, c, deltaXp, why) {
   if (total >= 100) {
     let res = applyDeterministicBreakthrough(s, p, c, why);
     if (res.ok) {
-      if (broke = !0, detail = res.detail, p.xp = seasonBreaksUsed(s, p) >= maxB ? 0 : clamp4(total - 100, 0, 95), c === s.club && s.world.clubs[c]?.shirts?.includes(p.id)) {
+      if (broke = !0, detail = res.detail, p.xp = seasonBreaksUsed(s, p) >= maxB ? 0 : clamp5(total - 100, 0, 95), c === s.club && s.world.clubs[c]?.shirts?.includes(p.id)) {
         s.growthAlerts ??= [];
         let alertId = "ga-" + s.season + "-ev-" + s.day + "-" + p.id + "-" + p.breakCount;
         s.growthAlerts.some((a) => a.id === alertId) || (s.growthAlerts.push({
@@ -27884,12 +28357,12 @@ function grantEventXp(s, p, c, deltaXp, why) {
     } else
       p.xp = 99;
   } else
-    p.xp = clamp4(total, 0, 99);
+    p.xp = clamp5(total, 0, 99);
   return { ok: !0, gained: broke ? 100 - xpBefore + p.xp : p.xp - xpBefore, xp: playerXp(p), broke, detail, capped: !1 };
 }
 function calcMatchXpGain(s, p, c, { goals = 0, assists = 0, cleanSheet = !1 } = {}) {
   if (!p || p.job !== "player") return 0;
-  let a = years(s, p), lc = computeLifecycle(p), obey = clamp4(Number(p.preferences?.xObey) || 0, -2, 2), mental = p.attributes?.[9] ?? 5, focused = c === s.club && !!s.focusTraining?.[p.id], gain2 = 0;
+  let a = years(s, p), lc = computeLifecycle(p), obey = clamp5(Number(p.preferences?.xObey) || 0, -2, 2), mental = p.attributes?.[9] ?? 5, focused = c === s.club && !!s.focusTraining?.[p.id], gain2 = 0;
   a <= lc.growthEnd ? gain2 = (a <= lc.growthEnd - 2 ? 5 : 3) + (mental >= 7 && obey >= 1 ? 1 : 0) : a < lc.declineStart ? gain2 = a <= lc.growthEnd + 2 ? 2 : 1 : gain2 = 0, focused && (gain2 += 7);
   let t = club(s, c), trainer = t?.staff?.[2], asst = t?.staff?.[0], eff = (trainer?.level || 1) + (trainer?.trait === "academy" && a <= lc.growthEnd ? 2 : 0);
   (a < lc.declineStart || focused) && (eff >= 7 ? gain2 += 2 : eff >= 4 && (gain2 += 1)), (trainer?.trait === "oldguard" || asst?.trait === "oldguard") && a >= lc.declineStart - 2 && (goals > 0 || assists > 0 || cleanSheet) && (gain2 += 1);
@@ -27906,7 +28379,7 @@ function calcOffseasonDecline(s, p, c, rng) {
   if (!p || p.job !== "player") return [];
   let lc = computeLifecycle(p), over = years(s, p) - lc.declineStart;
   if (over < 0 || p.lc?.shieldYear === s.season) return [];
-  let baseChance = over === 0 ? 0.42 : over === 1 ? 0.58 : over === 2 ? 0.74 : Math.min(0.94, 0.84 + (over - 3) * 0.05), stam = p.attributes?.[2] || 5, mental = p.attributes?.[9] || 5, obey = clamp4(Number(p.preferences?.xObey) || 0, -2, 2), resMod = (stam >= 8 ? -0.07 : stam <= 5 ? 0.09 : 0) + (mental >= 8 ? -0.06 : mental <= 5 ? 0.07 : 0) + (obey >= 1 ? -0.06 : obey <= -1 ? 0.08 : 0), t = club(s, c), doc = t?.staff?.[3], fit2 = t?.staff?.[4], avgStaff = ((doc?.level || 3) + (fit2?.level || 3)) / 2, staffMod = clamp4(-Math.max(0, avgStaff - 4) * 0.035 - (doc?.trait === "academy" || doc?.trait === "oldguard" ? 0.025 : 0), -0.18, 0), riskMod = (p.lc?.riskYear === s.season ? 0.2 : 0) + (p.lc?.halfShieldYear === s.season ? -0.2 : 0), chance1 = clamp4(baseChance + resMod + staffMod + riskMod, 0.08, 0.96);
+  let baseChance = over === 0 ? 0.42 : over === 1 ? 0.58 : over === 2 ? 0.74 : Math.min(0.94, 0.84 + (over - 3) * 0.05), stam = p.attributes?.[2] || 5, mental = p.attributes?.[9] || 5, obey = clamp5(Number(p.preferences?.xObey) || 0, -2, 2), resMod = (stam >= 8 ? -0.07 : stam <= 5 ? 0.09 : 0) + (mental >= 8 ? -0.06 : mental <= 5 ? 0.07 : 0) + (obey >= 1 ? -0.06 : obey <= -1 ? 0.08 : 0), t = club(s, c), doc = t?.staff?.[3], fit2 = t?.staff?.[4], avgStaff = ((doc?.level || 3) + (fit2?.level || 3)) / 2, staffMod = clamp5(-Math.max(0, avgStaff - 4) * 0.035 - (doc?.trait === "academy" || doc?.trait === "oldguard" ? 0.025 : 0), -0.18, 0), riskMod = (p.lc?.riskYear === s.season ? 0.2 : 0) + (p.lc?.halfShieldYear === s.season ? -0.2 : 0), chance1 = clamp5(baseChance + resMod + staffMod + riskMod, 0.08, 0.96);
   if (rng() > chance1) return [];
   let pool = PHYS_POOL.filter((k) => (p.attributes[k] || 1) > 1);
   if (!pool.length) return [];
@@ -27914,7 +28387,7 @@ function calcOffseasonDecline(s, p, c, rng) {
   if (dropped.push(j1), over >= 2) {
     let pool2 = pool.filter((k) => k !== j1);
     if (pool2.length) {
-      let chance2 = clamp4((over - 1) * 0.2 + resMod * 0.5 + staffMod * 0.6 + riskMod * 0.5, 0.05, 0.7);
+      let chance2 = clamp5((over - 1) * 0.2 + resMod * 0.5 + staffMod * 0.6 + riskMod * 0.5, 0.05, 0.7);
       rng() < chance2 && dropped.push(weightedPickAttr(pool2, p, rng));
     }
   }
@@ -27934,9 +28407,9 @@ function settleMatchProgression(s, w, f, day = 0) {
           let rawGain = calcMatchXpGain(s, p, c, { goals, assists, cleanSheet }), total = xpBefore + rawGain;
           if (total >= 100) {
             let why = goals >= 2 ? "\u5355\u573A\u6885\u5F00\u4E8C\u5EA6\u5B9E\u6218\u7A81\u7834" : goals === 1 ? "\u7834\u95E8\u5EFA\u529F\u5B9E\u6218\u7A81\u7834" : assists >= 1 ? "\u9001\u51FA\u52A9\u653B\u5B9E\u6218\u7A81\u7834" : cleanSheet && group2(p) <= 1 ? "\u96F6\u5C01\u9632\u7EBF\u5B9E\u6218\u7A81\u7834" : c === s.club && s.focusTraining?.[uid] ? "\u91CD\u70B9\u57F9\u517B\u5B9E\u6218\u7A81\u7834" : "\u6301\u7EED\u5B9E\u6218\u5386\u7EC3\u7A81\u7834", res = applyDeterministicBreakthrough(s, p, c, why);
-            res.ok ? (broke = !0, breakDetail = res.detail, p.xp = seasonBreaksUsed(s, p) >= maxB ? 0 : clamp4(total - 100, 0, 95)) : p.xp = 99;
+            res.ok ? (broke = !0, breakDetail = res.detail, p.xp = seasonBreaksUsed(s, p) >= maxB ? 0 : clamp5(total - 100, 0, 95)) : p.xp = 99;
           } else
-            p.xp = clamp4(total, 0, 99);
+            p.xp = clamp5(total, 0, 99);
           gain2 = broke ? 100 - xpBefore + p.xp : p.xp - xpBefore;
         }
         rows.push({
@@ -27992,7 +28465,7 @@ function pruneShortlist(s) {
 }
 
 // src/game/competition/economy.js
-var clamp5 = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), retiring2 = (s, p) => !!(p && age(p, s.season) >= computeLifecycle(p).retireAt), R_KEYS = [[11, 11, 11, 11, 11, 4, 3, 8], [7, 8, 0, 7, 10, 3, 2, 4], [3, 4, 0, 5, 7, 3, 2, 1], [6, 1, 5, 4, 0, 6, 10, 2]], pGroup = (p) => /门将/.test(p?.primaryPos || "") ? 0 : /卫/.test(p?.primaryPos || "") ? 1 : /锋/.test(p?.primaryPos || "") ? 3 : 2, calcRating = (p) => p?.attributes ? Math.round(R_KEYS[pGroup(p)].reduce((a, i) => a + (p.attributes[i] || 0), 0) * 10 / 8) : 60, LEAGUE_BASE_POOL = DIV_POOLS[0].base, LEAGUE_MID_POOL = DIV_POOLS[0].mid, LEAGUE_TOTAL_POOL = DIV_POOLS[0].total, MIN_MID_SHARE = DIV_POOLS[0].minShare, MAX_MID_SHARE = DIV_POOLS[0].maxShare, MAX_SALES_CARRY = 25e3, MAX_CASH_VAULT = 2e5;
+var clamp6 = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), retiring2 = (s, p) => !!(p && age(p, s.season) >= computeLifecycle(p).retireAt), R_KEYS = [[11, 11, 11, 11, 11, 4, 3, 8], [7, 8, 0, 7, 10, 3, 2, 4], [3, 4, 0, 5, 7, 3, 2, 1], [6, 1, 5, 4, 0, 6, 10, 2]], pGroup = (p) => /门将/.test(p?.primaryPos || "") ? 0 : /卫/.test(p?.primaryPos || "") ? 1 : /锋/.test(p?.primaryPos || "") ? 3 : 2, calcRating = (p) => p?.attributes ? Math.round(R_KEYS[pGroup(p)].reduce((a, i) => a + (p.attributes[i] || 0), 0) * 10 / 8) : 60, LEAGUE_BASE_POOL = DIV_POOLS[0].base, LEAGUE_MID_POOL = DIV_POOLS[0].mid, LEAGUE_TOTAL_POOL = DIV_POOLS[0].total, MIN_MID_SHARE = DIV_POOLS[0].minShare, MAX_MID_SHARE = DIV_POOLS[0].maxShare, MAX_SALES_CARRY = 25e3, MAX_CASH_VAULT = 2e5;
 var PLAYER_TIER_WAGES = Object.freeze({ 1: 150, 2: 70, 3: 20 }), STAFF_TIER_WAGES = Object.freeze({ 1: 50, 2: 25, 3: 10 }), TIER_NAMES = Object.freeze({ 1: "\u4E00\u6863\xB7\u9876\u85AA", 2: "\u4E8C\u6863\xB7\u4E3B\u529B", 3: "\u4E09\u6863\xB7\u8F6E\u6362" }), STAFF_TIER_NAMES = Object.freeze({ 1: "\u4E00\u6863\xB7\u540D\u5BBF", 2: "\u4E8C\u6863\xB7\u8D44\u6DF1", 3: "\u4E09\u6863\xB7\u65B0\u9510" }), LEDGER_CATS = Object.freeze({
   base_pool: { label: "\u4FF1\u4E50\u90E8\u57FA\u672C\u76D8\uFF08\u6B7B\u5FE0\u4FDD\u5E95\uFF09", dir: "in" },
   mid_pool: { label: "\u8054\u8D5B\u4E2D\u95F4\u76D8\uFF08\u5546\u4E1A\u62A2\u593A\uFF09", dir: "in" },
@@ -28062,7 +28535,7 @@ function tierLabel(tier) {
   return TIER_NAMES[tier] || TIER_NAMES[3];
 }
 function staffTier(m) {
-  let lvl = clamp5(Number(m?.level) || 2, 1, 10);
+  let lvl = clamp6(Number(m?.level) || 2, 1, 10);
   return lvl >= 7 ? 1 : lvl >= 4 ? 2 : 3;
 }
 function staffWeeklyWage(m) {
@@ -28100,7 +28573,7 @@ function allocateMidPool(weights, div = 0) {
     locked[i] != null ? out[i] = locked[i] : (sumW += cleanW[i], freeIdx.push(i));
   let used = out.reduce((a, b) => a + b, 0);
   for (let i of freeIdx) {
-    let v = sumW > 0 ? clamp5(Math.round(remPool * (cleanW[i] / sumW) / 10) * 10, minAmt, maxAmt) : minAmt;
+    let v = sumW > 0 ? clamp6(Math.round(remPool * (cleanW[i] / sumW) / 10) * 10, minAmt, maxAmt) : minAmt;
     out[i] = v, used += v;
   }
   let diff = poolTotal - used;
@@ -28108,7 +28581,7 @@ function allocateMidPool(weights, div = 0) {
     let order = (freeIdx.length ? freeIdx : Array.from({ length: n }, (_, i) => i)).slice().sort((a, b) => cleanW[b] - cleanW[a]);
     for (let i of order) {
       if (diff === 0) break;
-      let next2 = clamp5(out[i] + diff, minAmt, maxAmt);
+      let next2 = clamp6(out[i] + diff, minAmt, maxAmt);
       diff -= next2 - out[i], out[i] = next2;
     }
   }
@@ -28128,8 +28601,8 @@ function allocateDivisionMidPools(s, div = 0, rows = null, cupChamp = null) {
   return cids.forEach((cid, idx) => out.set(cid, allocs[idx])), out;
 }
 function calcBoardInjectCap(heat, boardFactor = 100, div = 0) {
-  let cfg = divPoolCfg(div), h = clamp5(Number(heat) || 55, 25, 100), f = clamp5(Number(boardFactor) || 100, 80, 125);
-  return clamp5(Math.round((cfg.injectBase + h * cfg.injectSlope) * f / 100 / 10) * 10, cfg.injectLo, cfg.injectHi);
+  let cfg = divPoolCfg(div), h = clamp6(Number(heat) || 55, 25, 100), f = clamp6(Number(boardFactor) || 100, 80, 125);
+  return clamp6(Math.round((cfg.injectBase + h * cfg.injectSlope) * f / 100 / 10) * 10, cfg.injectLo, cfg.injectHi);
 }
 function sponsorQuote(key2, heat = 60, t = null) {
   let div = t != null ? Number.isInteger(t.div) ? t.div : Math.min(2, Math.floor((t.id ?? 0) / 10)) : 0, cfg = divPoolCfg(div), base = t?.basePool || clubBasePoolFixed(t || { id: 5, div }, div), mid = t?.midPool || Math.round(cfg.mid / 10), total = base + mid;
@@ -28202,7 +28675,7 @@ function ensureClubVault(s, clubId) {
     let fallback = Number.isInteger(t.cash) && t.cash >= 0 ? t.cash : Number.isInteger(t.balance) && t.balance >= 0 ? Math.min(t.balance, t.basePool + t.midPool) : Math.round((t.basePool + t.midPool) * 0.4);
     t.opCash = Math.max(0, fallback - t.salesCash);
   }
-  return t.opCash = clamp5(Math.round(t.opCash), 0, MAX_CASH_VAULT), t.salesCash = clamp5(Math.round(t.salesCash), 0, MAX_CASH_VAULT), t.cash = t.opCash + t.salesCash, t.balance = t.cash, Number.isInteger(t.boardInjectCap) || (t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor, div)), Number.isInteger(t.boardInjectUsed) || (t.boardInjectUsed = 0), t.boardInjectUsed = clamp5(t.boardInjectUsed, 0, t.boardInjectCap), Array.isArray(t.ledger) || (t.ledger = []), Array.isArray(t.listed) || (t.listed = []), t.wageBill = clubWeeklyPayroll(s, clubId) * 18, t;
+  return t.opCash = clamp6(Math.round(t.opCash), 0, MAX_CASH_VAULT), t.salesCash = clamp6(Math.round(t.salesCash), 0, MAX_CASH_VAULT), t.cash = t.opCash + t.salesCash, t.balance = t.cash, Number.isInteger(t.boardInjectCap) || (t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor, div)), Number.isInteger(t.boardInjectUsed) || (t.boardInjectUsed = 0), t.boardInjectUsed = clamp6(t.boardInjectUsed, 0, t.boardInjectCap), Array.isArray(t.ledger) || (t.ledger = []), Array.isArray(t.listed) || (t.listed = []), t.wageBill = clubWeeklyPayroll(s, clubId) * 18, t;
 }
 function clubSalesCash(s, clubId = s.club) {
   let t = ensureClubVault(s, clubId);
@@ -28224,11 +28697,11 @@ function canAffordWithWage(s, clubId, cashCost, weeklyWageDelta = 0) {
 }
 function syncClubEconomyFields(s, clubId) {
   let t = ensureClubVault(s, clubId);
-  t && (t.opCash = clamp5(Math.round(t.opCash), 0, MAX_CASH_VAULT), t.salesCash = clamp5(Math.round(t.salesCash), 0, MAX_CASH_VAULT), t.cash = t.opCash + t.salesCash, t.balance = t.cash, t.wageBill = clubWeeklyPayroll(s, clubId) * 18, t.pool = (t.basePool || 0) + (t.midPool || 0), t.budget = spendableCash(s, clubId));
+  t && (t.opCash = clamp6(Math.round(t.opCash), 0, MAX_CASH_VAULT), t.salesCash = clamp6(Math.round(t.salesCash), 0, MAX_CASH_VAULT), t.cash = t.opCash + t.salesCash, t.balance = t.cash, t.wageBill = clubWeeklyPayroll(s, clubId) * 18, t.pool = (t.basePool || 0) + (t.midPool || 0), t.budget = spendableCash(s, clubId));
 }
 function creditClubCash(s, clubId, cat, reason, amount) {
   let t = ensureClubVault(s, clubId), val = Math.round(amount);
-  return !t || val <= 0 ? 0 : (t.opCash = clamp5(t.opCash + val, 0, MAX_CASH_VAULT), t.cash = t.opCash + t.salesCash, t.balance = t.cash, t.ledger.push({ day: s.day ?? 0, cat: LEDGER_CATS[cat] ? cat : "other_in", reason, amount: val }), syncClubEconomyFields(s, clubId), val);
+  return !t || val <= 0 ? 0 : (t.opCash = clamp6(t.opCash + val, 0, MAX_CASH_VAULT), t.cash = t.opCash + t.salesCash, t.balance = t.cash, t.ledger.push({ day: s.day ?? 0, cat: LEDGER_CATS[cat] ? cat : "other_in", reason, amount: val }), syncClubEconomyFields(s, clubId), val);
 }
 function spendClubCash(s, clubId, cat, reason, amount, { allowEmergency = !1, preferOp = !1 } = {}) {
   let t = ensureClubVault(s, clubId), val = Math.round(amount);
@@ -28248,7 +28721,7 @@ function transferClubCash(s, fromClubId, toClubId, reasonFrom, reasonTo, amount)
   let fromT = ensureClubVault(s, fromClubId), toT = ensureClubVault(s, toClubId);
   if (!fromT || !toT || fromT.cash < val) return !1;
   let fromSales = Math.min(fromT.salesCash, val), fromOp = val - fromSales;
-  return fromT.salesCash -= fromSales, fromT.opCash -= fromOp, fromT.cash = fromT.opCash + fromT.salesCash, fromT.balance = fromT.cash, fromT.ledger.push({ day: s.day ?? 0, cat: "transfer_out", reason: reasonFrom, amount: -val }), toT.salesCash = clamp5(toT.salesCash + val, 0, MAX_CASH_VAULT), toT.cash = toT.opCash + toT.salesCash, toT.balance = toT.cash, toT.ledger.push({ day: s.day ?? 0, cat: "transfer_in", reason: reasonTo, amount: val }), syncClubEconomyFields(s, fromClubId), syncClubEconomyFields(s, toClubId), !0;
+  return fromT.salesCash -= fromSales, fromT.opCash -= fromOp, fromT.cash = fromT.opCash + fromT.salesCash, fromT.balance = fromT.cash, fromT.ledger.push({ day: s.day ?? 0, cat: "transfer_out", reason: reasonFrom, amount: -val }), toT.salesCash = clamp6(toT.salesCash + val, 0, MAX_CASH_VAULT), toT.cash = toT.opCash + toT.salesCash, toT.balance = toT.cash, toT.ledger.push({ day: s.day ?? 0, cat: "transfer_in", reason: reasonTo, amount: val }), syncClubEconomyFields(s, fromClubId), syncClubEconomyFields(s, toClubId), !0;
 }
 function settleSeasonFiscalClose(s, clubId) {
   let t = s.world.clubs[clubId];
@@ -28278,7 +28751,7 @@ function buyoutCost(s, uid, { nextSeason = !1 } = {}) {
 }
 
 // src/game/competition/talent.js
-var clamp4 = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+var clamp5 = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 var skills = ["\u8DD1\u52A8", "\u5E26\u7403", "\u4F53\u80FD", "\u4F20\u7403", "\u505C\u7403", "\u76D8\u5E26", "\u5C04\u95E8", "\u62A2\u65AD", "\u8EAB\u4F53", "\u7CBE\u795E", "\u5934\u7403", "\u5B88\u95E8"], keys = [[11, 11, 11, 11, 11, 4, 3, 8], [7, 8, 0, 7, 10, 3, 2, 4], [3, 4, 0, 5, 7, 3, 2, 1], [6, 1, 5, 4, 0, 6, 10, 2]], group2 = (p) => /门将/.test(p.primaryPos) ? 0 : /卫/.test(p.primaryPos) ? 1 : /锋/.test(p.primaryPos) ? 3 : 2, rating = (p) => Math.round(keys[group2(p)].reduce((a, i) => a + p.attributes[i], 0) * 10 / 8), years = (s, p) => age(p, s.season), club = (s, n = s.club) => s.world.clubs[n];
 function hash(str) {
   let v = 2166136261;
@@ -28295,14 +28768,14 @@ function eventLog(s, c, what, uid, detail) {
   s.news.unshift({ day: s.day, c, what, uid, detail, name: s.world.people[uid]?.name || "" });
 }
 var familyNames = "\u5F20\u987E\u6797\u9AD8\u5468\u5B59\u8303\u8D3A\u674E\u8D75\u6C60\u8C37\u79E6\u6C5F\u5ED6\u675C\u5F90\u4EFB\u5B89\u83AB\u9646\u7A0B\u66F9\u9648\u6BB5\u59DA\u795D\u738B\u8C2D\u66FE\u5434\u5085\u5B8B\u6768\u9C81\u91D1\u5F6D\u6613\u8BB8\u53EF\u767D\u84DD\u9B4F\u4F59\u7B80\u90D1\u8C22\u8463\u848B\u9ECE", first = "\u4E91\u8FDC\u660E\u7ECD\u601D\u666F\u542F\u5B89\u5B81\u6587\u81F4\u8F69\u4E88\u5B8F\u535A\u677E\u4E4B\u5176\u6E05\u5BB6\u4EA6\u4E00\u6D69\u8FB0\u5353\u661F\u4EF2\u65ED\u4FEE\u5174\u6B63\u5982\u9526\u5BD2\u65B9\u9756\u54F2\u7ACB\u9A8F\u6210\u77E5\u4FCA", final = "\u98DE\u8FDC\u6D0B\u5B81\u6D77\u8BDA\u5C27\u822A\u6587\u5E06\u626C\u9633\u8D85\u5CA9\u677E\u4F26\u98CE\u6668\u4E91\u8F69\u4E1C\u5DDD\u9510\u7EF4\u6E05\u4E50\u6D32\u91CE\u6052\u5149\u6CFD\u8F89\u8302\u7FF0\u7136\u660A\u5143\u6850\u9716\u5EF7", roster = (s, c = s.club) => club(s, c).shirts.map((id2) => s.world.people[id2]), pair = (a, b) => [a, b].sort().join("/"), bond = (s, a, b) => s.world.bonds[pair(a, b)] ?? 50, friends = (s, id2, c = s.club) => roster(s, c).filter((p) => p.id !== id2 && bond(s, id2, p.id) >= 65);
-var retireAge = (p) => computeLifecycle(p).retireAt, retiring = (s, p) => years(s, p) >= retireAge(p), price = (s, p) => clamp4(Math.round(((rating(p) - 30) ** 2 * 2.3 + 95 * Math.max(0, 26 - years(s, p)) - 150 * Math.max(0, years(s, p) - 28)) / 10) * 10, 450, 12e3), fairWage = (s, p) => playerTierWage(playerTargetTier(p));
+var retireAge = (p) => computeLifecycle(p).retireAt, retiring = (s, p) => years(s, p) >= retireAge(p), price = (s, p) => clamp5(Math.round(((rating(p) - 30) ** 2 * 2.3 + 95 * Math.max(0, 26 - years(s, p)) - 150 * Math.max(0, years(s, p) - 28)) / 10) * 10, 450, 12e3), fairWage = (s, p) => playerTierWage(playerTargetTier(p));
 function memory(s, id2, detail, peer = null) {
   let p = s.world.people[id2];
   p && (p.life ??= []).push([s.season, s.day, detail, peer]);
 }
 function link(s, a, b, delta, reason) {
   if (!reason || a === b || !s.world.people[a] || !s.world.people[b]) throw Error("\u4EBA\u7269\u4E8B\u4EF6\u65E0\u6548");
-  let before = bond(s, a, b), now = clamp4(before + delta, 0, 100);
+  let before = bond(s, a, b), now = clamp5(before + delta, 0, 100);
   s.world.bonds[pair(a, b)] = now;
   for (let [x, y] of [[a, b], [b, a]]) memory(s, x, reason + " \xB7 \u4E0E" + s.world.people[y].name + "\u7684\u5173\u7CFB " + before + " \u2192 " + now, y);
   return now;
@@ -28314,7 +28787,7 @@ function initPlayer(s, p, c, i) {
     if (migrated)
       p.aceSkill = migrated;
     else {
-      let div = c != null ? s.world.clubs[c]?.div ?? Math.floor(c / 10) : 1, r = rating(p), baseChance = div === 0 ? 0.26 : div === 1 ? 0.15 : 0.095, starBoost = div === 2 ? r >= 62 ? 0.05 : 0 : r >= 78 ? 0.18 : r >= 73 ? 0.06 : r < 60 ? -0.04 : 0, chance = clamp4(baseChance + starBoost, 0.06, 0.5), roll2 = hash("ace/" + seed2) % 1e3 / 1e3;
+      let div = c != null ? s.world.clubs[c]?.div ?? Math.floor(c / 10) : 1, r = rating(p), baseChance = div === 0 ? 0.26 : div === 1 ? 0.15 : 0.095, starBoost = div === 2 ? r >= 62 ? 0.05 : 0 : r >= 78 ? 0.18 : r >= 73 ? 0.06 : r < 60 ? -0.04 : 0, chance = clamp5(baseChance + starBoost, 0.06, 0.5), roll2 = hash("ace/" + seed2) % 1e3 / 1e3;
       p.aceSkill = roll2 < chance ? pickAceSkillForPlayer(p, () => hash("acepick/" + seed2) % 1e3 / 1e3) : null;
     }
   }
@@ -28325,7 +28798,7 @@ function scout(s, g, kind = "market", bonus = 0, div = 0) {
   do
     name = pick(familyNames) + pick(first) + pick(final) + (guard++ > 40 ? String(n % 100) : "");
   while (Object.values(world2.people).some((p2) => p2.name === name));
-  let wildGem = y && div === 2 && rng() < 0.1, tierShift = y && wildGem ? 0 : div === 1 ? -1 : div === 2 ? -2 : 0, id2 = "gen-" + n, attrs = base.attributes.map((x, i) => clamp4(i === 9 ? x + pick([-1, 0, 0, 1]) + (div === 2 && !wildGem ? -1 : 0) : x + pick([-1, -1, 0, 0, 1]) - (y ? 1 : 0) + tierShift + (rng() < bonus * 0.1 ? 1 : 0), 1, 10)), style = Object.fromEntries(Object.entries(base.preferences).map(([k, x]) => [k, clamp4(x + pick([-1, 0, 0, 1]), -2, 2)])), p = {
+  let wildGem = y && div === 2 && rng() < 0.1, tierShift = y && wildGem ? 0 : div === 1 ? -1 : div === 2 ? -2 : 0, id2 = "gen-" + n, attrs = base.attributes.map((x, i) => clamp5(i === 9 ? x + pick([-1, 0, 0, 1]) + (div === 2 && !wildGem ? -1 : 0) : x + pick([-1, -1, 0, 0, 1]) - (y ? 1 : 0) + tierShift + (rng() < bonus * 0.1 ? 1 : 0), 1, 10)), style = Object.fromEntries(Object.entries(base.preferences).map(([k, x]) => [k, clamp5(x + pick([-1, 0, 0, 1]), -2, 2)])), p = {
     ...base,
     id: id2,
     entityId: id2,
@@ -28360,7 +28833,7 @@ function sign(s, c, outOrSlot, p, salary, term = 2, preferredNum = null) {
   let idx = typeof outOrSlot == "string" ? t.shirts.indexOf(outOrSlot) : Number(outOrSlot) - 1;
   if (idx < 0 || idx >= t.shirts.length) throw Error("\u7B7E\u7EA6\u540D\u989D\u65E0\u6548");
   let oldId = t.shirts[idx], oldNum = t.numbers[oldId];
-  return oldId && oldId !== p.id && delete t.numbers[oldId], t.shirts[idx] = p.id, t.numbers[p.id] = freeShirtNumber(s, c, preferredNum ?? oldNum), s.world.contracts[p.id] = { job: "player", club: c, wageK: salary, tier: contractTier(salary), until: s.season + term - 1, since: s.season, signedSeason: s.season }, s.world.free = s.world.free.filter((k) => k !== p.id), c === s.club && Array.isArray(s.shortlist) && (s.shortlist = s.shortlist.filter((id2) => id2 !== p.id)), !s.draft?.active && Number.isInteger(t.cohesion) && (t.cohesion = clamp4(t.cohesion - 4, 15, 100)), c === s.club && oldId && oldId !== p.id && (s.plan?.starters && (s.plan.starters = s.plan.starters.map((uid) => uid === oldId ? p.id : uid)), s.matchday?.starters && (s.matchday.starters = s.matchday.starters.map((uid) => uid === oldId ? p.id : uid))), t.numbers[p.id];
+  return oldId && oldId !== p.id && delete t.numbers[oldId], t.shirts[idx] = p.id, t.numbers[p.id] = freeShirtNumber(s, c, preferredNum ?? oldNum), s.world.contracts[p.id] = { job: "player", club: c, wageK: salary, tier: contractTier(salary), until: s.season + term - 1, since: s.season, signedSeason: s.season }, s.world.free = s.world.free.filter((k) => k !== p.id), c === s.club && Array.isArray(s.shortlist) && (s.shortlist = s.shortlist.filter((id2) => id2 !== p.id)), !s.draft?.active && Number.isInteger(t.cohesion) && (t.cohesion = clamp5(t.cohesion - 4, 15, 100)), c === s.club && oldId && oldId !== p.id && (s.plan?.starters && (s.plan.starters = s.plan.starters.map((uid) => uid === oldId ? p.id : uid)), s.matchday?.starters && (s.matchday.starters = s.matchday.starters.map((uid) => uid === oldId ? p.id : uid))), t.numbers[p.id];
 }
 function cleanPool(s) {
   let w = s.world, valid = w.free.filter((id2) => w.people[id2] && !retiring(s, w.people[id2])).slice(-48);
@@ -28383,7 +28856,7 @@ function cleanPool(s) {
 }
 
 // src/game/competition/legends.js
-var CLUB_NAMES = ALL_CLUBS, STAFF_TITLES = ["\u52A9\u6559", "\u8F6C\u4F1A\u4E3B\u7BA1", "\u57F9\u517B\u5E08", "\u961F\u533B", "\u4F53\u80FD\u6559\u7EC3"], STAFF_SURNAMES = "\u5F90\u5415\u5434\u6BB7\u8C22\u90D1\u9648\u7AE5\u9A6C\u5218\u675C\u94B1\u6C88\u5468\u9F50\u9B4F\u97E9\u5B8B\u79E6\u59DC\u7F57\u51AF\u66F9\u5F6D", STAFF_GIVEN = ["\u7ACB", "\u96E8\u65B0", "\u97E6", "\u742A", "\u5EB7", "\u821F", "\u6BC5", "\u5929\u5B87", "\u96E8", "\u4E50", "\u598D", "\u5411\u5317", "\u5C0F\u677E", "\u6587\u535A", "\u5FD7\u8FDC", "\u6210\u8E4A", "\u5B50\u6602", "\u4FEE\u8FDC"], cleanText = (v) => String(v ?? "").replaceAll("<", "\u2039").replaceAll(">", "\u203A"), rel5 = (s, a, b) => clamp4(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0, clubName = (c) => CLUB_NAMES[c] || "\u5916\u961F", fmtPrestige = (n) => (Number(n || 30) / 10).toFixed(1), TRAIT_META = {
+var CLUB_NAMES = ALL_CLUBS, STAFF_TITLES = ["\u52A9\u6559", "\u8F6C\u4F1A\u4E3B\u7BA1", "\u57F9\u517B\u5E08", "\u961F\u533B", "\u4F53\u80FD\u6559\u7EC3"], STAFF_SURNAMES = "\u5F90\u5415\u5434\u6BB7\u8C22\u90D1\u9648\u7AE5\u9A6C\u5218\u675C\u94B1\u6C88\u5468\u9F50\u9B4F\u97E9\u5B8B\u79E6\u59DC\u7F57\u51AF\u66F9\u5F6D", STAFF_GIVEN = ["\u7ACB", "\u96E8\u65B0", "\u97E6", "\u742A", "\u5EB7", "\u821F", "\u6BC5", "\u5929\u5B87", "\u96E8", "\u4E50", "\u598D", "\u5411\u5317", "\u5C0F\u677E", "\u6587\u535A", "\u5FD7\u8FDC", "\u6210\u8E4A", "\u5B50\u6602", "\u4FEE\u8FDC"], cleanText = (v) => String(v ?? "").replaceAll("<", "\u2039").replaceAll(">", "\u203A"), rel5 = (s, a, b) => clamp5(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0, clubName = (c) => CLUB_NAMES[c] || "\u5916\u961F", fmtPrestige = (n) => (Number(n || 30) / 10).toFixed(1), TRAIT_META = {
   oldguard: ["\u540D\u5BBF\u5A01\u671B", "\u9000\u5F79\u540D\u5C06\u8F6C\u578B\uFF0C\u672C\u961F\u7403\u5458\u5B9E\u6218\u7A81\u7834\u7387\u5FAE\u5347"],
   network: ["\u6C5F\u6E56\u4EBA\u8109", "\u719F\u4EBA\u51FA\u9762\u6E38\u8BF4\uFF0C\u5F15\u8FDB\u524D\u4E1C\u5BB6\u6216\u4EA4\u60C5\u7403\u5458\u610F\u613F +12%"],
   exclub: ["\u524D\u4E1C\u5BB6\u73ED\u5E95", "\u719F\u77E5\u524D\u4E1C\u5BB6\u5E95\u7EC6\uFF0C\u5F15\u8FDB\u8BE5\u961F\u7403\u5458\u610F\u613F +10% \u4E14\u540E\u52E4\u66F4\u7A33"],
@@ -28443,7 +28916,7 @@ function rollAptitude(id2, seed2) {
 function createCareerStaff(s, roleIdx, level, keySuffix = "", opts = {}) {
   let w = s.world;
   w.sequence = (w.sequence || 0) + 1;
-  let seq = w.sequence, sid = "staffp-" + roleIdx + "-" + s.season + "-" + seq + (keySuffix ? "_" + String(keySuffix).replace(/[^A-Za-z0-9_-]/g, "") : ""), rng = seeded(hash(sid + "/" + w.seed)), name = uniqueName(w, sid + "/" + w.seed), origin = roleIdx === 3 ? "pro" : opts.origin || "pro", maxC = w.clubs?.length || 30, formerClubs = Array.isArray(opts.formerClubs) ? opts.formerClubs.filter((c) => Number.isInteger(c) && c >= 0 && c < maxC).slice(-3) : [], trait = opts.trait || (origin === "player" ? roleIdx === 1 ? "network" : "oldguard" : roleIdx === 1 ? "network" : formerClubs.length ? "exclub" : "academy"), lvl = clamp4(Math.round(level || 4), 1, 10), bornYear = 2025 + s.season - (origin === "player" ? 38 + Math.floor(rng() * 8) : 32 + Math.floor(rng() * 20)), p = {
+  let seq = w.sequence, sid = "staffp-" + roleIdx + "-" + s.season + "-" + seq + (keySuffix ? "_" + String(keySuffix).replace(/[^A-Za-z0-9_-]/g, "") : ""), rng = seeded(hash(sid + "/" + w.seed)), name = uniqueName(w, sid + "/" + w.seed), origin = roleIdx === 3 ? "pro" : opts.origin || "pro", maxC = w.clubs?.length || 30, formerClubs = Array.isArray(opts.formerClubs) ? opts.formerClubs.filter((c) => Number.isInteger(c) && c >= 0 && c < maxC).slice(-3) : [], trait = opts.trait || (origin === "player" ? roleIdx === 1 ? "network" : "oldguard" : roleIdx === 1 ? "network" : formerClubs.length ? "exclub" : "academy"), lvl = clamp5(Math.round(level || 4), 1, 10), bornYear = 2025 + s.season - (origin === "player" ? 38 + Math.floor(rng() * 8) : 32 + Math.floor(rng() * 20)), p = {
     id: sid,
     name,
     job: "staff",
@@ -28506,7 +28979,7 @@ function ensureJianghuWorld(s) {
     }
     for (let [i, m] of (t.staff || []).entries()) {
       let ref = w.people[m.id] || m;
-      if (w.people[ref.id] = ref, ref.job = "staff", ref.role = i, ref.club = t.id, ref.level = clamp4(Number(ref.level) || 2, 1, 10), ref.portrait ??= [(t.id + i) % 2, 1 + (t.id * 5 + i * 3) % 16], ref.born ??= 1974 + (t.id * 7 + i * 5) % 22 + "-01-01", ref.honours ??= [], ref.life ??= [], ref.careerAptitude ??= rollAptitude(ref.id, w.seed), i === 3 ? ref.origin ??= "pro" : ref.origin ??= hash(ref.id) % 4 === 0 ? "player" : "pro", !Array.isArray(ref.formerClubs))
+      if (w.people[ref.id] = ref, ref.job = "staff", ref.role = i, ref.club = t.id, ref.level = clamp5(Number(ref.level) || 2, 1, 10), ref.portrait ??= [(t.id + i) % 2, 1 + (t.id * 5 + i * 3) % 16], ref.born ??= 1974 + (t.id * 7 + i * 5) % 22 + "-01-01", ref.honours ??= [], ref.life ??= [], ref.careerAptitude ??= rollAptitude(ref.id, w.seed), i === 3 ? ref.origin ??= "pro" : ref.origin ??= hash(ref.id) % 4 === 0 ? "player" : "pro", !Array.isArray(ref.formerClubs))
         if (hash(ref.id + "fc") % 2 === 0) {
           let prevC = (t.id + 3 + i * 2) % nClubs;
           ref.formerClubs = prevC !== t.id ? [prevC] : [];
@@ -28669,7 +29142,7 @@ function hireFromStaffPool(s, clubId, roleIdx, candId = null) {
       bond(s, old.id, vp.id) === 50 && link(s, old.id, vp.id, 16, "\u524D\u4E1C\u5BB6\u5171\u4E8B\u4E4B\u8C0A");
     pushLife(old, s.season, s.day ?? -7, "\u5378\u4EFB" + clubName(clubId) + STAFF_TITLES[roleIdx] + "\uFF0C\u8FDB\u5165\u5F85\u8058\u6C60"), w.staffPool.includes(old.id) || w.staffPool.unshift(old.id);
   }
-  return w.staffPool = w.staffPool.filter((id2) => id2 !== cand.id), cand.job = "staff", cand.role = roleIdx, cand.level = clamp4(Number(cand.level) || 3, 1, 10), cand.club = clubId, delete w.contracts[cand.id], t.staff[roleIdx] = cand, pushLife(cand, s.season, s.day ?? -7, "\u53D7\u8058\u51FA\u4EFB" + clubName(clubId) + STAFF_TITLES[roleIdx]), ensureRoleCandidates(s, roleIdx, 2), { cand, old };
+  return w.staffPool = w.staffPool.filter((id2) => id2 !== cand.id), cand.job = "staff", cand.role = roleIdx, cand.level = clamp5(Number(cand.level) || 3, 1, 10), cand.club = clubId, delete w.contracts[cand.id], t.staff[roleIdx] = cand, pushLife(cand, s.season, s.day ?? -7, "\u53D7\u8058\u51FA\u4EFB" + clubName(clubId) + STAFF_TITLES[roleIdx]), ensureRoleCandidates(s, roleIdx, 2), { cand, old };
 }
 function retireDisplacedCoach(s, oldCoachId, clubId) {
   let w = s.world, old = w.people[oldCoachId];
@@ -28807,16 +29280,16 @@ function settleSeasonHonours(s, rows, cupChamp, allRows = null) {
   for (let aw of winners) {
     let p = w.people[aw.uid], t = w.clubs[aw.club];
     if (!p || !t) continue;
-    clubAwardCount[aw.club]++, (p.honours ??= []).push({ season: s.season, code: aw.code, label: aw.label, club: aw.club }), p.impression = (p.impression || 0) + 25, memory(s, aw.uid, "\u8363\u81BA\u7B2C " + s.season + " \u8D5B\u5B63" + divLabel(myDiv) + aw.label + "\uFF08" + aw.detail + "\uFF09"), aw.code === "mvp" || aw.code === "boot" ? t.fanHeat = clamp4((t.fanHeat ?? 60) + 2, 25, 100) : t.fanHeat = clamp4((t.fanHeat ?? 60) + 1, 25, 100);
+    clubAwardCount[aw.club]++, (p.honours ??= []).push({ season: s.season, code: aw.code, label: aw.label, club: aw.club }), p.impression = (p.impression || 0) + 25, memory(s, aw.uid, "\u8363\u81BA\u7B2C " + s.season + " \u8D5B\u5B63" + divLabel(myDiv) + aw.label + "\uFF08" + aw.detail + "\uFF09"), aw.code === "mvp" || aw.code === "boot" ? t.fanHeat = clamp5((t.fanHeat ?? 60) + 2, 25, 100) : t.fanHeat = clamp5((t.fanHeat ?? 60) + 1, 25, 100);
     let fameGain = aw.code === "mvp" ? 12 : aw.code === "boot" ? 9 : 7;
-    p.fame = Math.max(p.fame || 20, Math.max(20, rating(p) - 24)) + fameGain, aw.club === s.club && (aw.code === "rookie" && s.life?.rep && (s.life.rep.youth = clamp4((s.life.rep.youth || 0) + 2, -10, 10)), ["mvp", "boot", "rookie"].includes(aw.code) && ownPrestigeAward++);
+    p.fame = Math.max(p.fame || 20, Math.max(20, rating(p) - 24)) + fameGain, aw.club === s.club && (aw.code === "rookie" && s.life?.rep && (s.life.rep.youth = clamp5((s.life.rep.youth || 0) + 2, -10, 10)), ["mvp", "boot", "rookie"].includes(aw.code) && ownPrestigeAward++);
   }
   for (let x of bestXI) {
     let p = w.people[x.uid];
     p && (xiCount[x.club]++, (p.honours ??= []).push({ season: s.season, code: "xi", label: "\u6700\u4F73\u9635\u5BB9", club: x.club }), p.fame = Math.max(p.fame || 20, Math.max(20, rating(p) - 24)) + 4, p.impression = (p.impression || 0) + 18, memory(s, x.uid, "\u5165\u9009\u7B2C " + s.season + " \u8D5B\u5B63" + divLabel(myDiv) + "\u6700\u4F73\u9635\u5BB9\uFF08" + x.detail + "\uFF09"));
   }
   for (let t of w.clubs) {
-    xiCount[t.id] >= 2 && (t.fanHeat = clamp4((t.fanHeat ?? 60) + 1, 28, 98));
+    xiCount[t.id] >= 2 && (t.fanHeat = clamp5((t.fanHeat ?? 60) + 1, 28, 98));
     let honorsN = (clubAwardCount[t.id] || 0) + (xiCount[t.id] || 0);
     t.seasonHonorsCount = honorsN;
   }
@@ -28899,7 +29372,7 @@ function transitionRetiringPlayer(s, p, lastClubId = null, forceRole = null) {
   if (pick === "pundit")
     return p.job = "pundit", p.punditStyle = (p.preferences?.xObey ?? 0) <= -1 ? "sharp" : rel >= 1 ? "warm" : "tactical", w.pundits.includes(p.id) || w.pundits.unshift(p.id), appendCareerPath(p, "\u8BC4\u8BBA\u5458"), pushLife(p, s.season, s.day ?? -7, "\u9000\u5F79\u540E\u53D7\u9080\u5750\u9547\u7535\u89C6\u89E3\u8BF4\u5E2D\uFF0C\u8F6C\u578B\u7403\u5708\u540D\u5634"), eventLog(s, lastClubId ?? s.club, "\u8F6C\u578B", p.id, "\u9000\u5F79\u7B7E\u7EA6\u62C5\u4EFB\u7535\u89C6\u8DB3\u7403\u8BC4\u8BBA\u5458"), pushBuzzSafe(s, { kind: "media", author: "\u8DB3\u575B\u98CE\u5411\u6807", tag: "\u540D\u5BBF\u52A8\u5411", uid: p.id, club: lastClubId, text: p.name + "\u9000\u5F79\u540E\u6B63\u5F0F\u7B7E\u7EA6\u62C5\u4EFB\u7535\u89C6\u8DB3\u7403\u8BC4\u8BBA\u5458\uFF0C\u65B0\u5B63\u5C06\u5728\u89E3\u8BF4\u5E2D\u8BC4\u70B9\u98CE\u4E91\uFF01" }), "pundit";
   let role = Number(String(pick).replace("staff", "")) || 0, trait = role === 1 ? "network" : role === 3 ? "academy" : "oldguard";
-  p.job = "staff", p.role = role, p.club = null, p.trait = trait, p.level = clamp4(Math.round((curRating - 48) / 7) + (p.careerAptitude >= 8 ? 2 : 0), 2, 8), w.staffPool.includes(p.id) || w.staffPool.unshift(p.id), appendCareerPath(p, STAFF_TITLES[role]);
+  p.job = "staff", p.role = role, p.club = null, p.trait = trait, p.level = clamp5(Math.round((curRating - 48) / 7) + (p.careerAptitude >= 8 ? 2 : 0), 2, 8), w.staffPool.includes(p.id) || w.staffPool.unshift(p.id), appendCareerPath(p, STAFF_TITLES[role]);
   let bio = role === 3 ? "\u6302\u9774\u540E\u6F5C\u5FC3\u653B\u8BFB\u8FD0\u52A8\u533B\u5B66\u4E0E\u5EB7\u590D\uFF0C\u8003\u53D6\u961F\u533B\u8D44\u683C\u5F00\u542F\u7B2C\u4E8C\u4EBA\u751F\uFF08\u6C34\u5E73 " + p.level + "\uFF09" : "\u6302\u9774\u540E\u8F6C\u578B\u51FA\u4EFB" + STAFF_TITLES[role] + "\uFF08\u6C34\u5E73 " + p.level + " \xB7 " + TRAIT_META[trait][0] + "\uFF09";
   return pushLife(p, s.season, s.day ?? -7, bio), eventLog(s, lastClubId ?? s.club, "\u8F6C\u578B", p.id, "\u6302\u9774\u8F6C\u578B" + STAFF_TITLES[role] + "\u8FDB\u5165\u5F85\u8058\u6C60"), pushBuzzSafe(s, { kind: "media", author: "\u8DB3\u575B\u98CE\u5411\u6807", tag: "\u540D\u5BBF\u52A8\u5411", uid: p.id, club: lastClubId, text: p.name + "\u6302\u9774\u4E0D\u79BB\u7EFF\u8335\uFF0C" + (role === 3 ? "\u8DE8\u754C\u8003\u8BC1\u6210\u4E3A\u961F\u533B" : "\u8F6C\u578B\u6210\u4E3A" + STAFF_TITLES[role]) + "\u8FDB\u5165\u8DB3\u575B\u5F85\u8058\u6C60\u3002" }), "staff";
 }
@@ -28908,7 +29381,7 @@ function evolveJianghuCareers(s) {
   if (!w) return 0;
   let myStaffIds = new Set((w.clubs[s.club]?.staff || []).map((m) => m.id));
   for (let p of Object.values(w.people))
-    !p || p.human || !["staff", "pundit", "coach"].includes(p.job) || (p.careerAptitude ??= rollAptitude(p.id, w.seed), p.job === "staff" ? p.careerAptitude >= 7 && hash(p.id + "/grow/" + s.season) % 3 !== 0 && (p.level = clamp4((p.level || 3) + 1, 1, 10), p.fame = (p.fame || 30) + 5, p.club != null && w.clubs[p.club]?.staff?.[p.role]?.id === p.id && (w.clubs[p.club].staff[p.role] = p)) : (p.job === "pundit" || p.job === "coach" && !w.contracts[p.id]) && p.careerAptitude >= 8 && (p.fame = (p.fame || 45) + 5), p.origin === "player" && (p.playerPeak || 75) <= 70 && !p.comebackNoted && (p.job === "staff" && p.level >= 8 || (p.fame || 0) >= 82 || p.job === "coach" && w.contracts[p.id]?.club != null) && (p.comebackNoted = !0, (p.honours ??= []).push({ season: s.season, code: "comeback", label: "\u8DE8\u754C\u540D\u5BB6", club: p.club ?? null }), p.fame = (p.fame || 50) + 10, pushLife(p, s.season, -6, "\u6614\u65E5\u8E22\u7403\u5E73\u5E73\u65E0\u5947\uFF0C\u8F6C\u884C\u540E\u5927\u653E\u5F02\u5F69\u9006\u88AD\u6210\u4E3A\u8DB3\u575B\u540D\u5BB6"), pushBuzzSafe(s, { kind: "media", author: "\u7EFF\u8335\u591C\u8BDD", tag: "\u8DE8\u754C\u4F20\u5947", uid: p.id, text: "\u3010\u9006\u88AD\u4F73\u8BDD\u3011\u5F53\u5E74\u8E22\u7403\u65F6\u5E76\u4E0D\u663E\u5C71\u9732\u6C34\u7684" + p.name + "\uFF0C\u8F6C\u884C\u6DF1\u8015\u65B0\u5C97\u4F4D\u540E\u5927\u653E\u5F02\u5F69\uFF0C\u5982\u4ECA\u5DF2\u6210\u5708\u5185\u516C\u8BA4\u7684\u91D1\u724C\u540D\u5BB6\uFF01" })));
+    !p || p.human || !["staff", "pundit", "coach"].includes(p.job) || (p.careerAptitude ??= rollAptitude(p.id, w.seed), p.job === "staff" ? p.careerAptitude >= 7 && hash(p.id + "/grow/" + s.season) % 3 !== 0 && (p.level = clamp5((p.level || 3) + 1, 1, 10), p.fame = (p.fame || 30) + 5, p.club != null && w.clubs[p.club]?.staff?.[p.role]?.id === p.id && (w.clubs[p.club].staff[p.role] = p)) : (p.job === "pundit" || p.job === "coach" && !w.contracts[p.id]) && p.careerAptitude >= 8 && (p.fame = (p.fame || 45) + 5), p.origin === "player" && (p.playerPeak || 75) <= 70 && !p.comebackNoted && (p.job === "staff" && p.level >= 8 || (p.fame || 0) >= 82 || p.job === "coach" && w.contracts[p.id]?.club != null) && (p.comebackNoted = !0, (p.honours ??= []).push({ season: s.season, code: "comeback", label: "\u8DE8\u754C\u540D\u5BB6", club: p.club ?? null }), p.fame = (p.fame || 50) + 10, pushLife(p, s.season, -6, "\u6614\u65E5\u8E22\u7403\u5E73\u5E73\u65E0\u5947\uFF0C\u8F6C\u884C\u540E\u5927\u653E\u5F02\u5F69\u9006\u88AD\u6210\u4E3A\u8DB3\u575B\u540D\u5BB6"), pushBuzzSafe(s, { kind: "media", author: "\u7EFF\u8335\u591C\u8BDD", tag: "\u8DE8\u754C\u4F20\u5947", uid: p.id, text: "\u3010\u9006\u88AD\u4F73\u8BDD\u3011\u5F53\u5E74\u8E22\u7403\u65F6\u5E76\u4E0D\u663E\u5C71\u9732\u6C34\u7684" + p.name + "\uFF0C\u8F6C\u884C\u6DF1\u8015\u65B0\u5C97\u4F4D\u540E\u5927\u653E\u5F02\u5F69\uFF0C\u5982\u4ECA\u5DF2\u6210\u5708\u5185\u516C\u8BA4\u7684\u91D1\u724C\u540D\u5BB6\uFF01" })));
   let switches = 0, rng = seeded(hash(w.seed + "/switch/" + s.season)), candidates = [
     ...(w.coachPool || []).filter((id2) => w.people[id2]?.job === "coach" && !w.contracts[id2] && !w.people[id2].human && years(s, w.people[id2]) < 60),
     ...(w.pundits || []).filter((id2) => w.pundits.length > 4 && w.people[id2]?.job === "pundit" && years(s, w.people[id2]) < 60),
@@ -28928,14 +29401,14 @@ function evolveJianghuCareers(s) {
         p.job = "pundit", p.punditStyle ??= "tactical", w.pundits.unshift(id2), appendCareerPath(p, "\u8BC4\u8BBA\u5458"), pushLife(p, s.season, -6, "\u518D\u6B21\u8DE8\u754C\u8F6C\u578B\uFF0C\u7531\u4E3B\u5E05\u6539\u4EFB\u7535\u89C6\u89E3\u8BF4\u8BC4\u8BBA\u5458"), pushBuzzSafe(s, { kind: "media", author: "\u4F53\u575B\u98CE\u5411\u6807", tag: "\u8DE8\u754C\u8F6C\u884C", uid: id2, text: p.name + "\u653E\u4E0B\u6559\u97AD\u8DE8\u754C\u7535\u89C6\u89E3\u8BF4\u5E2D\uFF0C\u4E0B\u5B63\u5C06\u5728\u6F14\u64AD\u5BA4\u70B9\u8BC4\u8BF8\u5F3A\uFF01" });
       else {
         let role = rng() < 0.5 ? 1 : 0;
-        p.job = "staff", p.role = role, p.club = null, p.trait = role === 1 ? "network" : "oldguard", p.level = clamp4(Math.round((p.fame || 50) / 11), 4, 9), w.staffPool.unshift(id2), appendCareerPath(p, STAFF_TITLES[role]), pushLife(p, s.season, -6, "\u518D\u6B21\u8DE8\u754C\u8F6C\u578B\uFF0C\u6539\u4EFB" + STAFF_TITLES[role] + "\uFF08\u6C34\u5E73 " + p.level + "\uFF09"), pushBuzzSafe(s, { kind: "media", author: "\u4F53\u575B\u98CE\u5411\u6807", tag: "\u8DE8\u754C\u8F6C\u884C", uid: id2, text: "\u8D4B\u95F2\u4E3B\u5E05" + p.name + "\u8F6C\u578B" + STAFF_TITLES[role] + "\u8FDB\u5165\u6C5F\u6E56\u5F85\u8058\u6C60\u3002" });
+        p.job = "staff", p.role = role, p.club = null, p.trait = role === 1 ? "network" : "oldguard", p.level = clamp5(Math.round((p.fame || 50) / 11), 4, 9), w.staffPool.unshift(id2), appendCareerPath(p, STAFF_TITLES[role]), pushLife(p, s.season, -6, "\u518D\u6B21\u8DE8\u754C\u8F6C\u578B\uFF0C\u6539\u4EFB" + STAFF_TITLES[role] + "\uFF08\u6C34\u5E73 " + p.level + "\uFF09"), pushBuzzSafe(s, { kind: "media", author: "\u4F53\u575B\u98CE\u5411\u6807", tag: "\u8DE8\u754C\u8F6C\u884C", uid: id2, text: "\u8D4B\u95F2\u4E3B\u5E05" + p.name + "\u8F6C\u578B" + STAFF_TITLES[role] + "\u8FDB\u5165\u6C5F\u6E56\u5F85\u8058\u6C60\u3002" });
       }
     else if (from === "pundit")
       if (rng() < 0.55)
         p.job = "coach", p.profile = deriveCoachProfile(p, p.formerClubs?.[0] || 0), w.coachPool.push(id2), appendCareerPath(p, "\u4E3B\u5E05"), pushLife(p, s.season, -6, "\u544A\u522B\u89E3\u8BF4\u5E2D\u518D\u6B21\u8DE8\u754C\uFF0C\u8003\u8BC1\u8FDB\u5165\u5F85\u4E1A\u6559\u7EC3\u6C60\u7B49\u5F85\u51FA\u5C71"), pushBuzzSafe(s, { kind: "media", author: "\u4F53\u575B\u98CE\u5411\u6807", tag: "\u8DE8\u754C\u8F6C\u884C", uid: id2, text: "\u540D\u5634" + p.name + "\u5BA3\u5E03\u6682\u522B\u89E3\u8BF4\u5E2D\uFF0C\u51C6\u5907\u51FA\u5C71\u6267\u6559\u7403\u961F\uFF01" });
       else {
         let role = Math.floor(rng() * 3);
-        p.job = "staff", p.role = role, p.club = null, p.trait = role === 1 ? "network" : "oldguard", p.level = clamp4(Math.round((p.fame || 50) / 12), 4, 8), w.staffPool.unshift(id2), appendCareerPath(p, STAFF_TITLES[role]), pushLife(p, s.season, -6, "\u4ECE\u8BC4\u8BBA\u5458\u518D\u6B21\u8DE8\u754C\uFF0C\u8F6C\u4EFB" + STAFF_TITLES[role]), pushBuzzSafe(s, { kind: "media", author: "\u4F53\u575B\u98CE\u5411\u6807", tag: "\u8DE8\u754C\u8F6C\u884C", uid: id2, text: "\u8BC4\u8BBA\u5458" + p.name + "\u8F6C\u884C\u51FA\u4EFB" + STAFF_TITLES[role] + "\uFF0C\u8FDB\u5165\u5F85\u8058\u6C60\u3002" });
+        p.job = "staff", p.role = role, p.club = null, p.trait = role === 1 ? "network" : "oldguard", p.level = clamp5(Math.round((p.fame || 50) / 12), 4, 8), w.staffPool.unshift(id2), appendCareerPath(p, STAFF_TITLES[role]), pushLife(p, s.season, -6, "\u4ECE\u8BC4\u8BBA\u5458\u518D\u6B21\u8DE8\u754C\uFF0C\u8F6C\u4EFB" + STAFF_TITLES[role]), pushBuzzSafe(s, { kind: "media", author: "\u4F53\u575B\u98CE\u5411\u6807", tag: "\u8DE8\u754C\u8F6C\u884C", uid: id2, text: "\u8BC4\u8BBA\u5458" + p.name + "\u8F6C\u884C\u51FA\u4EFB" + STAFF_TITLES[role] + "\uFF0C\u8FDB\u5165\u5F85\u8058\u6C60\u3002" });
       }
     else {
       let roll2 = rng();
@@ -29022,7 +29495,7 @@ function pruneJianghuFigures(s) {
 }
 
 // src/game/competition/folklore.js
-var clamp6 = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), clubName2 = (s, id2) => s?.world?.clubs?.[id2]?.name || ALL_CLUBS[id2] || "\u7403\u961F" + id2, pairKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`, CUSTOM_KIT_PRESETS = Object.freeze([
+var clamp7 = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), clubName2 = (s, id2) => s?.world?.clubs?.[id2]?.name || ALL_CLUBS[id2] || "\u7403\u961F" + id2, pairKey = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`, CUSTOM_KIT_PRESETS = Object.freeze([
   { id: "royal_blue", label: "\u7687\u5BB6\u6DF1\u84DD", shirt: "#1749b8", trim: "#ffd85e", shorts: "#102f7a", socks: "#1749b8", ink: "#fff8db", crest: "#0f3387", gk: "#20cb89", away: { shirt: "#f5f6f8", trim: "#1749b8", shorts: "#102f7a", socks: "#f5f6f8", ink: "#122a5c", crest: "#1749b8" } },
   { id: "crimson_gold", label: "\u7EEF\u7EA2\u938F\u91D1", shirt: "#c9182b", trim: "#ffe184", shorts: "#1e161a", socks: "#c9182b", ink: "#fff5cc", crest: "#940d1d", gk: "#20cb89", away: { shirt: "#f7f5f0", trim: "#c9182b", shorts: "#21181c", socks: "#f7f5f0", ink: "#291216", crest: "#c9182b" } },
   { id: "emerald", label: "\u7FE1\u7FE0\u68EE\u6797", shirt: "#14804a", trim: "#e8fff0", shorts: "#0d472a", socks: "#14804a", ink: "#ffffff", crest: "#0d5e35", gk: "#ffb11a", away: { shirt: "#f3f7f4", trim: "#14804a", shorts: "#0f4d2e", socks: "#f3f7f4", ink: "#103622", crest: "#14804a" } },
@@ -29191,7 +29664,7 @@ function settleRivalryMatch(s, w, f, rowsBefore = null) {
   }
   if (involvesPlayer && (home2 === s.club && homeWon || away === s.club && awayWon) && (s.folkloreMeta.totalWins = (s.folkloreMeta.totalWins || 0) + 1), involvesPlayer && preRiv && (preRiv.level === "derby" || preRiv.level === "rival")) {
     let myWon = home2 === s.club && homeWon || away === s.club && awayWon, myLost = home2 === s.club && awayWon || away === s.club && homeWon, opp = home2 === s.club ? away : home2, myClub = s.world.clubs[s.club];
-    myWon ? (myClub.fanHeat = clamp6((myClub.fanHeat ?? 60) + 4, 20, 100), s.manager && (s.manager.prestige = (s.manager.prestige || 30) + 2), s.folkloreMeta.derbyWins = (s.folkloreMeta.derbyWins || 0) + 1, s.folkloreMeta.derbyStreak = (s.folkloreMeta.derbyStreak || 0) + 1, pushBuzz(s, `${preRiv.badge} \u6377\u62A5`, `${clubName2(s, s.club)} \u5728${preRiv.title}\u4E2D ${result.home}\u2013${result.away} \u529B\u514B ${clubName2(s, opp)}\uFF0C\u5168\u57CE\u6CB8\u817E\uFF08\u7403\u8FF7\u70ED\u5EA6 +4\uFF0C\u5A01\u671B +0.2\uFF09\uFF01`)) : myLost ? (s.folkloreMeta.derbyStreak = 0, home2 === s.club && (myClub.fanHeat = clamp6((myClub.fanHeat ?? 60) - 3, 20, 100), pushBuzz(s, `${preRiv.badge} \u5931\u5229`, `${clubName2(s, s.club)} \u4E3B\u573A\u8F93\u6389${preRiv.title}\uFF08${result.home}\u2013${result.away} \u4E0D\u654C ${clubName2(s, opp)}\uFF09\uFF0C\u770B\u53F0\u5618\u58F0\u56DB\u8D77\uFF08\u7403\u8FF7\u70ED\u5EA6 \u22123\uFF09\u3002`))) : s.folkloreMeta.derbyStreak = 0;
+    myWon ? (myClub.fanHeat = clamp7((myClub.fanHeat ?? 60) + 4, 20, 100), s.manager && (s.manager.prestige = (s.manager.prestige || 30) + 2), s.folkloreMeta.derbyWins = (s.folkloreMeta.derbyWins || 0) + 1, s.folkloreMeta.derbyStreak = (s.folkloreMeta.derbyStreak || 0) + 1, pushBuzz(s, `${preRiv.badge} \u6377\u62A5`, `${clubName2(s, s.club)} \u5728${preRiv.title}\u4E2D ${result.home}\u2013${result.away} \u529B\u514B ${clubName2(s, opp)}\uFF0C\u5168\u57CE\u6CB8\u817E\uFF08\u7403\u8FF7\u70ED\u5EA6 +4\uFF0C\u5A01\u671B +0.2\uFF09\uFF01`)) : myLost ? (s.folkloreMeta.derbyStreak = 0, home2 === s.club && (myClub.fanHeat = clamp7((myClub.fanHeat ?? 60) - 3, 20, 100), pushBuzz(s, `${preRiv.badge} \u5931\u5229`, `${clubName2(s, s.club)} \u4E3B\u573A\u8F93\u6389${preRiv.title}\uFF08${result.home}\u2013${result.away} \u4E0D\u654C ${clubName2(s, opp)}\uFF09\uFF0C\u770B\u53F0\u5618\u58F0\u56DB\u8D77\uFF08\u7403\u8FF7\u70ED\u5EA6 \u22123\uFF09\u3002`))) : s.folkloreMeta.derbyStreak = 0;
   }
 }
 function evolveRivalriesOffseason(s) {
@@ -29283,7 +29756,7 @@ function settleFarewellMatch(s, w, f) {
     }
     let tot = careerClubTotals(s, s.club, fw.uid);
     if (fw.apps = tot.apps, fw.goals = tot.goals, fw.assists = tot.assists, lineupIds.has(fw.uid) || playedMap[fw.uid])
-      fw.honored = !0, t.fanHeat = clamp6((t.fanHeat ?? 60) + 4, 20, 100), s.manager && (s.manager.prestige = (s.manager.prestige || 30) + 2), pushBuzz(s, "\u{1F490} \u5168\u573A\u8D77\u7ACB\u9F13\u638C", `\u52A8\u4EBA\u4E00\u5E55\uFF01${clubName2(s, s.club)} \u529F\u52CB\u8001\u5C06 #${fw.num} ${p.name} \u5B8C\u6210\u4E3B\u573A\u544A\u522B\u6218\uFF08\u961F\u53F2 ${tot.apps} \u573A ${tot.goals} \u7403\uFF09\uFF0C\u5168\u573A\u7403\u8FF7\u9AD8\u547C\u4ED6\u7684\u540D\u5B57\u4E45\u4E45\u4E0D\u613F\u79BB\u53BB\uFF01`, fw.uid), s.ceremonies ??= [], s.ceremonies.unshift({
+      fw.honored = !0, t.fanHeat = clamp7((t.fanHeat ?? 60) + 4, 20, 100), s.manager && (s.manager.prestige = (s.manager.prestige || 30) + 2), pushBuzz(s, "\u{1F490} \u5168\u573A\u8D77\u7ACB\u9F13\u638C", `\u52A8\u4EBA\u4E00\u5E55\uFF01${clubName2(s, s.club)} \u529F\u52CB\u8001\u5C06 #${fw.num} ${p.name} \u5B8C\u6210\u4E3B\u573A\u544A\u522B\u6218\uFF08\u961F\u53F2 ${tot.apps} \u573A ${tot.goals} \u7403\uFF09\uFF0C\u5168\u573A\u7403\u8FF7\u9AD8\u547C\u4ED6\u7684\u540D\u5B57\u4E45\u4E45\u4E0D\u613F\u79BB\u53BB\uFF01`, fw.uid), s.ceremonies ??= [], s.ceremonies.unshift({
         id: `farewell-${s.season}-${fw.uid}`,
         kind: "farewell",
         season: s.season,
@@ -29300,7 +29773,7 @@ function settleFarewellMatch(s, w, f) {
       });
     else {
       let wasInjOrBan = s.injuries?.[fw.uid]?.rounds > 0;
-      fw.honored = !1, fw.choiceDone = !0, wasInjOrBan || (t.fanHeat = clamp6((t.fanHeat ?? 60) - 3, 20, 100), pushBuzz(s, "\u8206\u8BBA\u9057\u61BE", `\u7403\u8FF7\u550F\u5618\uFF1A${clubName2(s, s.club)} \u5728\u4E3B\u573A\u544A\u522B\u6218\u5168\u7A0B\u672A\u6D3E\u529F\u52CB\u8001\u5C06 #${fw.num} ${p.name} \u767B\u573A\uFF0C\u770B\u53F0\u54CD\u8D77\u4E0D\u6EE1\u58F0\uFF08\u7403\u8FF7\u70ED\u5EA6 \u22123\uFF09\u3002`, fw.uid));
+      fw.honored = !1, fw.choiceDone = !0, wasInjOrBan || (t.fanHeat = clamp7((t.fanHeat ?? 60) - 3, 20, 100), pushBuzz(s, "\u8206\u8BBA\u9057\u61BE", `\u7403\u8FF7\u550F\u5618\uFF1A${clubName2(s, s.club)} \u5728\u4E3B\u573A\u544A\u522B\u6218\u5168\u7A0B\u672A\u6D3E\u529F\u52CB\u8001\u5C06 #${fw.num} ${p.name} \u767B\u573A\uFF0C\u770B\u53F0\u54CD\u8D77\u4E0D\u6EE1\u58F0\uFF08\u7403\u8FF7\u70ED\u5EA6 \u22123\uFF09\u3002`, fw.uid));
     }
   }
 }
@@ -29630,7 +30103,7 @@ function detectMatchStakes(s, w, f, { excludeFixtureId = null } = {}) {
 }
 
 // src/game/competition/jianghu.js
-var cleanText2 = (v) => String(v ?? "").replaceAll("<", "\u2039").replaceAll(">", "\u203A"), rel52 = (s, a, b) => clamp4(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0, MEDIA_NAMES = ["\u8DB3\u575B\u9510\u8BC4", "\u7EFF\u8335\u591C\u8BDD", "\u4F53\u575B\u98CE\u5411\u6807", "\u66F4\u8863\u5BA4\u89C2\u5BDF"];
+var cleanText2 = (v) => String(v ?? "").replaceAll("<", "\u2039").replaceAll(">", "\u203A"), rel52 = (s, a, b) => clamp5(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0, MEDIA_NAMES = ["\u8DB3\u575B\u9510\u8BC4", "\u7EFF\u8335\u591C\u8BDD", "\u4F53\u575B\u98CE\u5411\u6807", "\u66F4\u8863\u5BA4\u89C2\u5BDF"];
 function ensureJianghu(s) {
   if (ensureJianghuWorld(s), s.buzz ??= [], Array.isArray(s.buzz) || (s.buzz = []), !s.life || typeof s.life != "object") return null;
   s.life.rep ??= { youth: 0, kind: 0, trust: 0, bold: 0 };
@@ -29668,7 +30141,7 @@ function recordRep(s, deltas = {}, headline = null) {
   let L = ensureJianghu(s);
   if (L) {
     for (let [k, d] of Object.entries(deltas || {}))
-      !["youth", "kind", "trust", "bold"].includes(k) || !d || (L.rep[k] = clamp4((L.rep[k] || 0) + d, -10, 10));
+      !["youth", "kind", "trust", "bold"].includes(k) || !d || (L.rep[k] = clamp5((L.rep[k] || 0) + d, -10, 10));
     headline && headline.text && (L.lastChoiceHeadline = {
       author: cleanText2(headline.author || MEDIA_NAMES[Math.abs(hash(headline.text)) % MEDIA_NAMES.length]),
       tag: cleanText2(headline.tag || "\u5A92\u4F53"),
@@ -29850,7 +30323,7 @@ function settleJianghuReputation(s, phase = "mid") {
 // src/game/competition/agenda-engine.js
 var BOARD_NAMES = ["\u9AD8\u6587\u7965", "\u5434\u4E91\u6749", "\u91D1\u656C\u4E4B", "\u7AE5\u5353\u5BD2", "\u859B\u9773", "\u827E\u5357", "\u5B89\u6B63\u5CA9", "\u6797\u51E1\u6C5F", "\u4E01\u53EF\u4E00", "\u6E29\u5C11\u4E91"], FAN_NAMES = ["\u5B8B\u84C9", "\u738B\u5C0F\u6EE1", "\u5F20\u5411\u9633", "\u6C5F\u60A6", "\u4E01\u53CC", "\u5B5F\u826F", "\u9648\u6B4C", "\u9646\u9F50", "\u65B9\u7F07", "\u9AD8\u6210"];
 function rel53(s, a, b) {
-  return clamp4(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0;
+  return clamp5(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0;
 }
 function pName(s, id2) {
   return s.world.people[id2]?.name || id2;
@@ -29862,7 +30335,7 @@ function slotLineGroup(formationIdx, slotIdx) {
 function shiftEnergy(s, uid, delta) {
   if (!uid || !delta) return;
   let cur = availableEnergyById(s, null, uid);
-  (s.energy ??= {})[uid] = { day: s.day, value: clamp4(Math.round(cur + delta), 10, 100) };
+  (s.energy ??= {})[uid] = { day: s.day, value: clamp5(Math.round(cur + delta), 10, 100) };
 }
 function recordClubCash(s, reason, amount) {
   if (!(!s.world.clubs[s.club] || !Number.isInteger(amount) || amount === 0))
@@ -29877,7 +30350,7 @@ function addMech(e, label2, tone = "neutral") {
 }
 function shiftRel(L, s, e, a, b, delta) {
   if (!a || !b || a === b || !delta) return;
-  let was = rel53(s, a, b), now = clamp4(was + delta, -2, 2);
+  let was = rel53(s, a, b), now = clamp5(was + delta, -2, 2);
   now !== was && (link(s, a, b, now * 20 + 50 - bond(s, a, b), e.title), (e.effects ??= []).push({ a, b, aName: pName(s, a), bName: pName(s, b), was, now }));
 }
 function createAgendaLife() {
@@ -30275,11 +30748,11 @@ function setup2(s, t) {
     if (s.season === 1 || current.retained === s.season - 1 || random(s, "staff-turn/" + m.id)() > 0.17) return current;
     let { cand } = hireFromStaffPool(s, t.id, i);
     return eventLog(s, t.id, "\u804C\u5458", cand.id, staffRoles[i][0] + " " + current.name + " \u5408\u7EA6\u671F\u6EE1\u79BB\u4EFB\uFF0C\u7531" + cand.name + "\u63A5\u4EFB"), cand;
-  }), t.fanHeat = clamp4(Number.isInteger(t.fanHeat) ? t.fanHeat : INIT_HEAT[t.id] ?? cfg.heatTarget, 25, 100), t.boardFactor = clamp4(Number.isInteger(t.boardFactor) ? t.boardFactor : 100, 80, 125), t.basePool = clubBasePoolFixed(t, div), s.season > 1 ? settleSeasonFiscalClose(s, t.id) : (t.opCash = 0, t.salesCash = 0, t.cash = 0, t.balance = 0, t.basePaid = 0, t.midPaid = 0), t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor, div), t.boardInjectUsed = 0, t.listed = (Array.isArray(t.listed) ? t.listed : []).filter((id2) => t.shirts.includes(id2)).slice(0, 4), t.wageBill = clubWeeklyPayroll(s, t.id) * 18, t.spent = 0, t.sponsorEarned = 0, t.stylePoints = 0, t.seasonHonorsCount = 0, syncClubEconomyFields(s, t.id), s.season === 1 && !Number.isInteger(t.cohesion) ? t.cohesion = 58 : s.season > 1 ? t.cohesion = clamp4(Math.round(52 + ((Number.isInteger(t.cohesion) ? t.cohesion : 58) - 52) * 0.55), 38, 74) : t.cohesion = clamp4(t.cohesion, 0, 100);
+  }), t.fanHeat = clamp5(Number.isInteger(t.fanHeat) ? t.fanHeat : INIT_HEAT[t.id] ?? cfg.heatTarget, 25, 100), t.boardFactor = clamp5(Number.isInteger(t.boardFactor) ? t.boardFactor : 100, 80, 125), t.basePool = clubBasePoolFixed(t, div), s.season > 1 ? settleSeasonFiscalClose(s, t.id) : (t.opCash = 0, t.salesCash = 0, t.cash = 0, t.balance = 0, t.basePaid = 0, t.midPaid = 0), t.boardInjectCap = calcBoardInjectCap(t.fanHeat, t.boardFactor, div), t.boardInjectUsed = 0, t.listed = (Array.isArray(t.listed) ? t.listed : []).filter((id2) => t.shirts.includes(id2)).slice(0, 4), t.wageBill = clubWeeklyPayroll(s, t.id) * 18, t.spent = 0, t.sponsorEarned = 0, t.stylePoints = 0, t.seasonHonorsCount = 0, syncClubEconomyFields(s, t.id), s.season === 1 && !Number.isInteger(t.cohesion) ? t.cohesion = 58 : s.season > 1 ? t.cohesion = clamp5(Math.round(52 + ((Number.isInteger(t.cohesion) ? t.cohesion : 58) - 52) * 0.55), 38, 74) : t.cohesion = clamp5(t.cohesion, 0, 100);
 }
 function stay(s, p, c) {
   let t = club(s, c), a = s.world.contracts[p.id], tenure = s.season - a.since, close = friends(s, p.id, c).length, relation = bond(s, p.id, t.boss), appeal = (5 - t.target) * (p.aim - 2) * 0.022, unhappyPenalty = a.wageUnhappy ? -0.45 : 0;
-  return { tenure, close, relation, chance: clamp4(0.65 + 0.04 * Math.min(6, tenure) + 0.07 * close + 6e-3 * (relation - 50) + appeal + unhappyPenalty, 0.08, 0.98) };
+  return { tenure, close, relation, chance: clamp5(0.65 + 0.04 * Math.min(6, tenure) + 0.07 * close + 6e-3 * (relation - 50) + appeal + unhappyPenalty, 0.08, 0.98) };
 }
 function teamCare(s, c, ids) {
   for (let id2 of ids) {
@@ -30299,7 +30772,7 @@ function seasonEnd(s, rows, cupChamp = null, allRows = null) {
         let nextCoach = pickNewHeadCoach(s, t.id, "dismiss" + c);
         dismissed.add(t.id), t.cohesion = Math.min(t.cohesion ?? 58, 46), delete t.lastFormation, delete t.lastStarters, s.world.changes.push({ season: s.season, c: t.id, prior: old.id, name: old.name, detail: t.name + " \u7531" + nextCoach.name + "\u63A5\u66FF" + old.name }), s.world.changes = s.world.changes.slice(-30), eventLog(s, t.id, "\u6362\u5E05", nextCoach.id, divLabel(d) + "\u7B2C " + place + " \u540D\uFF0C" + nextCoach.name + " \u63A5\u66FF " + old.name);
       }
-      let met = place <= t.target, gap2 = t.target - place, nextFactor = met ? clamp4(108 + Math.max(0, gap2) * 3 + (cupChamp === c ? 5 : 0), 105, 122) : clamp4(90 - Math.max(0, -gap2 - 1) * 3 + (cupChamp === c ? 8 : 0), 82, 96), heatBefore = Number.isInteger(t.fanHeat) ? t.fanHeat : cfg.heatTarget, cooling = -Math.round((heatBefore - cfg.heatTarget) * 0.22), promoBonus = hasPyramid && d > 0 && place <= 2 ? 5 : 0, relPen = hasPyramid && d < 2 && place >= 9 ? -6 : 0, heatDelta = Math.round((5.5 - place) * 1.4) + cooling + (r.gf >= 28 ? 2 : r.gf <= 14 ? -2 : 0) + (roster(s, c).some((p) => rating(p) >= (d === 0 ? 82 : d === 1 ? 73 : 65)) ? 1 : 0) + (cupChamp === c ? 3 : 0) + (t.sponsor === "glory" && (place <= 3 || cupChamp === c) ? 6 : 0) + promoBonus + relPen, heatAfter = clamp4(heatBefore + heatDelta, 28, 98);
+      let met = place <= t.target, gap2 = t.target - place, nextFactor = met ? clamp5(108 + Math.max(0, gap2) * 3 + (cupChamp === c ? 5 : 0), 105, 122) : clamp5(90 - Math.max(0, -gap2 - 1) * 3 + (cupChamp === c ? 8 : 0), 82, 96), heatBefore = Number.isInteger(t.fanHeat) ? t.fanHeat : cfg.heatTarget, cooling = -Math.round((heatBefore - cfg.heatTarget) * 0.22), promoBonus = hasPyramid && d > 0 && place <= 2 ? 5 : 0, relPen = hasPyramid && d < 2 && place >= 9 ? -6 : 0, heatDelta = Math.round((5.5 - place) * 1.4) + cooling + (r.gf >= 28 ? 2 : r.gf <= 14 ? -2 : 0) + (roster(s, c).some((p) => rating(p) >= (d === 0 ? 82 : d === 1 ? 73 : 65)) ? 1 : 0) + (cupChamp === c ? 3 : 0) + (t.sponsor === "glory" && (place <= 3 || cupChamp === c) ? 6 : 0) + promoBonus + relPen, heatAfter = clamp5(heatBefore + heatDelta, 28, 98);
       t.fanHeat = heatAfter, t.boardFactor = nextFactor, t._tmpAssess = { div: d, place, target: t.target, met, heatBefore, heatAfter, heatDelta: heatAfter - heatBefore, nextFactor };
     }
   }
@@ -30440,7 +30913,7 @@ function seasonEnd(s, rows, cupChamp = null, allRows = null) {
 }
 
 // src/game/competition/deals.js
-var rel54 = (s, a, b) => clamp4(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0;
+var rel54 = (s, a, b) => clamp5(Math.round((bond(s, a, b) - 50) / 20), -2, 2) || 0;
 function isClubStar(s, clubId, uid) {
   let t = club(s, clubId);
   if (!t) return !1;
@@ -31077,7 +31550,7 @@ function clubInjuries(s, clubId) {
   return !t || !s?.injuries ? [] : t.shirts.map((uid) => s.injuries[uid]?.rounds > 0 ? { uid, ...s.injuries[uid] } : null).filter(Boolean);
 }
 function doctorStats(team) {
-  let doc = team?.staff?.[3], lvl = clamp4(Number(doc?.level) || 1, 1, 10), traitBonus = doc?.trait === "academy" || doc?.trait === "oldguard" ? 0.05 : 0, reduction = clamp4((lvl - 1) * 0.043 + traitBonus, 0, 0.35), earlyHeal = clamp4(0.06 + (lvl - 1) * 0.032 + (doc?.trait === "academy" ? 0.04 : 0), 0.06, 0.34);
+  let doc = team?.staff?.[3], lvl = clamp5(Number(doc?.level) || 1, 1, 10), traitBonus = doc?.trait === "academy" || doc?.trait === "oldguard" ? 0.05 : 0, reduction = clamp5((lvl - 1) * 0.043 + traitBonus, 0, 0.35), earlyHeal = clamp5(0.06 + (lvl - 1) * 0.032 + (doc?.trait === "academy" ? 0.04 : 0), 0.06, 0.34);
   return {
     level: lvl,
     reduction,
@@ -31087,7 +31560,7 @@ function doctorStats(team) {
   };
 }
 function fitnessStats(team) {
-  let fit2 = team?.staff?.[4], lvl = clamp4(Number(fit2?.level) || 1, 1, 10), traitBonus = fit2?.trait === "academy" ? 0.2 : 0, extraPerDay = clamp4((lvl - 1) * 0.22 + traitBonus, 0, 1.8);
+  let fit2 = team?.staff?.[4], lvl = clamp5(Number(fit2?.level) || 1, 1, 10), traitBonus = fit2?.trait === "academy" ? 0.2 : 0, extraPerDay = clamp5((lvl - 1) * 0.22 + traitBonus, 0, 1.8);
   return {
     level: lvl,
     recoveryPerDay: Number((7.5 + extraPerDay).toFixed(2)),
@@ -31095,10 +31568,10 @@ function fitnessStats(team) {
   };
 }
 function calcInjuryChance(s, clubId, p, postEnergy) {
-  let e = clamp4(Number.isFinite(Number(postEnergy)) ? Number(postEnergy) : 75, 0, 100), base;
+  let e = clamp5(Number.isFinite(Number(postEnergy)) ? Number(postEnergy) : 75, 0, 100), base;
   e >= 65 ? base = 5e-3 : e >= 45 ? base = 0.045 + (65 - e) / 20 * 0.025 : base = 0.14 + Math.min(1, (45 - e) / 25) * 0.08;
   let pAge = years(s, p), stam = p.attributes?.[2] ?? 5, ageMod = pAge >= 31 ? 1.12 : pAge <= 21 ? 0.92 : 1, durMod = stam >= 8 ? 0.85 : stam <= 4 ? 1.18 : 1, gkMod = isKeeper(p) ? 0.5 : 1, doc = doctorStats(club(s, clubId));
-  return clamp4(base * ageMod * durMod * gkMod * (1 - doc.reduction), 1e-3, 0.28);
+  return clamp5(base * ageMod * durMod * gkMod * (1 - doc.reduction), 1e-3, 0.28);
 }
 function rollInjuryDetail(postEnergy, rng) {
   let rounds, tier;
@@ -31111,7 +31584,7 @@ function rollInjuryDetail(postEnergy, rng) {
     let r = rng();
     rounds = r < 0.22 ? 2 : r < 0.55 ? 3 : r < 0.78 ? 4 : r < 0.92 ? 5 : 6, tier = rounds <= 2 ? "light" : rounds <= 4 ? "mild" : "moderate";
   }
-  rounds = clamp4(rounds, 1, MAX_INJURY_ROUNDS);
+  rounds = clamp5(rounds, 1, MAX_INJURY_ROUNDS);
   let list2 = INJURY_CATALOG[tier], picked = list2[Math.floor(rng() * list2.length)];
   return { rounds, total: rounds, name: picked.name, kind: picked.kind };
 }
@@ -31191,7 +31664,7 @@ function tickAndSettleWeekInjuries(s, w) {
       let healthy = t.shirts.filter((uid) => !isInjured(s, uid)), gks = healthy.filter((uid) => isKeeper(s.world.people[uid])).slice(0, 1), outs = healthy.filter((uid) => !isKeeper(s.world.people[uid])).slice(0, 10);
       participants = [...gks, ...outs].map((uid) => {
         let prev = s.energy?.[uid], preE = prev ? Math.min(100, prev.value + fitnessStats(t).recoveryPerDay * Math.max(0, (s.day || 0) - prev.day)) : 95, drain = isKeeper(s.world.people[uid]) ? 10 : 28;
-        return { uid, stamina: clamp4(Math.round(preE - drain), 28, 95) };
+        return { uid, stamina: clamp5(Math.round(preE - drain), 28, 95) };
       });
     }
     for (let { uid, stamina } of participants) {
@@ -35174,7 +35647,7 @@ function migrateCareerSave(s) {
         if (mig)
           p.aceSkill = mig;
         else {
-          let cid = w.contracts?.[p.id]?.club, div = cid != null ? w.clubs[cid]?.div ?? Math.floor(cid / 10) : 1, r = rating(p), chance = clamp4((div === 0 ? 0.28 : div === 1 ? 0.15 : 0.09) + (r >= 78 ? 0.18 : r >= 73 ? 0.06 : r < 60 ? -0.04 : 0), 0.04, 0.52), seed2 = hash(p.id + "/" + (w.seed || 1));
+          let cid = w.contracts?.[p.id]?.club, div = cid != null ? w.clubs[cid]?.div ?? Math.floor(cid / 10) : 1, r = rating(p), chance = clamp5((div === 0 ? 0.28 : div === 1 ? 0.15 : 0.09) + (r >= 78 ? 0.18 : r >= 73 ? 0.06 : r < 60 ? -0.04 : 0), 0.04, 0.52), seed2 = hash(p.id + "/" + (w.seed || 1));
           p.aceSkill = hash("ace/" + seed2) % 1e3 / 1e3 < chance ? pickAceSkillForPlayer(p, () => hash("acepick/" + seed2) % 1e3 / 1e3) : null;
         }
         p.special = null, touched = !0;
@@ -35735,14 +36208,14 @@ function copyFinished(s) {
         if (!h.stats?.some(([uid, k]) => uid === id2 && k === c2)) break;
         w.contracts[id2].since = h.season;
       }
-      Number.isFinite(trust) && trust !== 50 && link(s, w.clubs[c2].boss, id2, clamp4(Math.round(trust), 0, 100) - 50, "\u65E7\u6863\u5173\u7CFB\u63A5\u7EED");
+      Number.isFinite(trust) && trust !== 50 && link(s, w.clubs[c2].boss, id2, clamp5(Math.round(trust), 0, 100) - 50, "\u65E7\u6863\u5173\u7CFB\u63A5\u7EED");
     }
     s.stats[id2]?.games && (p.debut = s.season), s.stats[id2]?.goals && (p.firstGoal = s.season);
   }
   for (let t of w.clubs) {
     setup2(s, t);
     let crew = source.clubs[t.id].crew;
-    for (let [i, m] of t.staff.entries()) crew?.[i] && (m.name = crew[i].name, m.level = clamp4(crew[i].level * 2, 1, 10));
+    for (let [i, m] of t.staff.entries()) crew?.[i] && (m.name = crew[i].name, m.level = clamp5(crew[i].level * 2, 1, 10));
   }
   let c = s.manager;
   s.manager = { prestige: c.prestige, awards: c.awards, journal: c.journal };
@@ -35934,7 +36407,7 @@ function warm(s, w, token = null) {
 typeof window < "u" && window.addEventListener("pagehide", cancelWarm);
 
 // src/game/match3d/match3d.js
-var $ = (id2) => document.getElementById(id2), V2 = (...a) => new Vector3(...a), clamp9 = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x)), smooth2 = (x) => (x = clamp9(x), x * x * (3 - 2 * x)), put = (id2, text) => {
+var $ = (id2) => document.getElementById(id2), V3 = (...a) => new Vector3(...a), clamp10 = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x)), smooth2 = (x) => (x = clamp10(x), x * x * (3 - 2 * x)), put = (id2, text) => {
   let el = $(id2);
   el && el.textContent !== text && (el.textContent = text);
 }, FORMATIONS = PLAYER_DATA.formations || [];
@@ -35958,7 +36431,7 @@ function makeMinimap(kits) {
       g.strokeRect(sx, 55, 51 * side, 124), g.strokeRect(sx, 89, 17 * side, 56), g.strokeRect(sx, 106, -6 * side, 22);
     }
     let dot = (a, b, r, color) => {
-      g.fillStyle = color, g.beginPath(), g.arc(x + clamp9(a / 105) * w, y + clamp9(b / 68) * h, r, 0, Math.PI * 2), g.fill();
+      g.fillStyle = color, g.beginPath(), g.arc(x + clamp10(a / 105) * w, y + clamp10(b / 68) * h, r, 0, Math.PI * 2), g.fill();
     }, fp = f.p[f.focus];
     fp && dot(fp.x, fp.z, 11.2, "#57ffc8");
     for (let id2 in f.p) {
@@ -35971,8 +36444,10 @@ function makeMinimap(kits) {
   };
 }
 function follow(clip) {
-  let jump = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 > 7.290000000000001;
-  return (t, raw, cam, sun, replay) => {
+  let jump = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 > 7.290000000000001, zoomFactor = 0, lastWallNow = performance.now();
+  return (t, raw, cam, sun, replay, opts = {}) => {
+    let nowMs = performance.now(), wallDt = clamp10((nowMs - lastWallNow) * 1e-3, 1e-3, 0.12);
+    lastWallNow = nowMs;
     let dur = clip.duration, last = Math.ceil(dur * 20), center = Math.round(t * 20), span = replay ? 0.47 : 0.92, lead = replay ? 0.062 : 0.11, X = 0, Y2 = 0, Z = 0, total = 0;
     for (let dir2 of [-1, 1]) {
       let b = raw;
@@ -35986,17 +36461,19 @@ function follow(clip) {
         X += w * a[0], Y2 += w * a[1], Z += w * a[2], total += w;
       }
     }
-    let x = total ? X / total : raw[0], z = total ? Z / total : raw[2], high = total ? Y2 / total : raw[1], box = smooth2((Math.abs(x - 52.5) - 23) / 24), close = smooth2((z - 32) / 32), knee = (a) => a <= -4 ? 0 : a >= 4 ? a : (a + 4) ** 2 / 16, cx = 6.5 + knee(x - 6.5) - knee(x - 98.5), flank = smooth2((Math.abs(z - 34) - 13) / 21), far = smooth2((33 - z) / 29) * (1 - box * 0.87), cz = z + (34 - z) * (0.17 * box + (1 - 0.17 * box) * (0.13 + 0.18 * flank)) + 0.88 * far, cy = 0.78 + Math.min(2.45, Math.max(0, high - 0.35)) * 0.42, mouth = replay ? 0 : box * (1 - smooth2((Math.abs(z - 34) - 9) / 21)), ax = 52.5 + (cx - 52.5) * (replay ? 0.75 : 0.57 + 0.11 * close + 0.198 * mouth), ay = replay ? 11.8 + close * 6 : 23.8 - 2.15 * box + close * 5.8 + 5.3 * far + 9.35 * mouth, az = replay ? 76 + 7 * close : 79 + 9 * close - 3.15 * mouth;
-    cam.position.set(ax, ay, az), cam.lookAt(cx, cy, cz);
-    let depth2 = Math.hypot(cx - ax, cy - ay, cz - az), reach = replay ? 17.2 + 2 * close : 24.8 - 4.1 * box + 3.4 * close - 5.75 * far - 2.56 * mouth, flat = Math.hypot(cx - ax, cz - az), fit2 = (fx, fy, fz) => {
+    let x = total ? X / total : raw[0], z = total ? Z / total : raw[2], high = total ? Y2 / total : raw[1], distMid = Math.abs(x - 52.5), zoneZoom = smooth2((distMid - 22) / 21), spdZoom = smooth2(((opts.ballSpeed || 0) - 17) / 9) * (0.42 + 0.58 * zoneZoom), targetZoom = replay ? 0 : clamp10(Math.max(zoneZoom, spdZoom, opts.bulletActive ? 0.96 : 0)), rate = targetZoom > zoomFactor ? 3.2 : 1.7;
+    zoomFactor += (targetZoom - zoomFactor) * (1 - Math.exp(-rate * wallDt));
+    let z4d = replay ? 0 : zoomFactor, box = smooth2((distMid - 23) / 24), close = smooth2((z - 32) / 32), knee = (a) => a <= -4 ? 0 : a >= 4 ? a : (a + 4) ** 2 / 16, cx = 6.5 + knee(x - 6.5) - knee(x - 98.5), flank = smooth2((Math.abs(z - 34) - 13) / 21), far = smooth2((33 - z) / 29) * (1 - box * 0.87), cz = z + (34 - z) * (0.17 * box + (1 - 0.17 * box) * (0.13 + 0.18 * flank)) + 0.88 * far, cy = 0.78 + Math.min(2.45, Math.max(0, high - 0.35)) * 0.42, mouth = replay ? 0 : box * (1 - smooth2((Math.abs(z - 34) - 9) / 21)), ax = 52.5 + (cx - 52.5) * (replay ? 0.75 : 0.57 + 0.11 * close + 0.198 * mouth + 0.055 * z4d), ayBase = replay ? 11.8 + close * 6 : 23.8 - 2.15 * box + close * 5.8 + 5.3 * far + 9.35 * mouth, ay = replay ? ayBase : Math.max(14.2, ayBase - 4.6 * z4d), azBase = replay ? 76 + 7 * close : 79 + 9 * close - 3.15 * mouth, az = replay ? azBase : azBase - 7.2 * z4d, sh = opts.shakeOff, sx = sh ? sh[0] : 0, sy = sh ? sh[1] : 0, sz = sh ? sh[2] : 0;
+    cam.position.set(ax + sx, ay + sy, az + sz), cam.lookAt(cx + sx * 0.55, cy + sy * 0.55, cz + sz * 0.55);
+    let depth2 = Math.hypot(cx - ax, cy - ay, cz - az), reachBase = replay ? 17.2 + 2 * close : 24.8 - 4.1 * box + 3.4 * close - 5.75 * far - 2.56 * mouth, reach = replay ? reachBase : reachBase * (1 - 0.16 * z4d), flat = Math.hypot(cx - ax, cz - az), fit2 = (fx, fy, fz) => {
       let u = fx - ax, v = fy - ay, ww = fz - az, k = (u * (cx - ax) + ww * (cz - az)) / flat, fwd = Math.max(1, (k * flat + v * (cy - ay)) / depth2);
       return Math.max(Math.abs(ww * (cx - ax) - u * (cz - az)) / flat / 1.55, Math.abs(v * flat - k * (cy - ay)) / depth2 / 0.8) / fwd;
     }, lens = Math.max(reach / depth2 * 9 / 16, fit2(...raw));
-    if (Math.abs(x - 52.5) > 20) {
-      let end2 = x < 52.5 ? 0 : 105, visible = smooth2((Math.abs(x - 52.5) - 20) / 16);
+    if (distMid > 20) {
+      let end2 = x < 52.5 ? 0 : 105, visible = smooth2((distMid - 20) / 16);
       lens += visible * Math.max(0, fit2(end2, 2.44, 30.34) - lens, fit2(end2, 0.1, 37.66) - lens, fit2(end2, 2.44, 37.66) - lens, fit2(end2, 0.1, 30.34) - lens);
     }
-    cam.fov = 360 / Math.PI * Math.atan(lens), cam.updateProjectionMatrix(), cam.updateMatrixWorld(!0), sun.target.position.set(cx, 0, cz), sun.position.set(cx + 30, 41, cz + 17);
+    return cam.fov = 360 / Math.PI * Math.atan(lens), cam.updateProjectionMatrix(), cam.updateMatrixWorld(!0), sun.target.position.set(cx, 0, cz), sun.position.set(cx + 30, 41, cz + 17), z4d;
   };
 }
 function replayLens(clip, t, cam, view, g) {
@@ -36006,12 +36483,12 @@ function replayLens(clip, t, cam, view, g) {
     cam.position.set((start[0] + end2[0]) * 0.5 - 2 * dir2, 5.4, (start[2] + end2[2]) * 0.5 + dist), cam.fov = 28 + Math.min(7, d * 0.26), tx = x * 0.44 + (start[0] + dx * (0.34 + 0.34 * u)) * 0.56, tz = z * 0.44 + (start[2] + dz * (0.34 + 0.34 * u)) * 0.56;
   } else
     cam.position.set(end2[0] + dir2 * 4.2, 2.5, 34 + side * 8.4), tx = x * 0.68 + (end2[0] - dir2 * 2) * 0.32, tz = z * 0.68 + 34 * 0.32, cam.fov = 31 + 4 * u;
-  cam.lookAt(tx, ty + clamp9(bx[1] - 0.65, 0, 2) * 0.48, tz), cam.updateProjectionMatrix(), cam.updateMatrixWorld(!0);
+  cam.lookAt(tx, ty + clamp10(bx[1] - 0.65, 0, 2) * 0.48, tz), cam.updateProjectionMatrix(), cam.updateMatrixWorld(!0);
 }
 function footballMesh(scene) {
   let ico = new IcosahedronGeometry(1, 0).attributes.position, vertices = [], facets = [], panels = [], hexagons = [];
   for (let j = 0; j < ico.count; j++) {
-    let v = V2().fromBufferAttribute(ico, j), index = vertices.findIndex((q) => q.distanceToSquared(v) < 1e-5);
+    let v = V3().fromBufferAttribute(ico, j), index = vertices.findIndex((q) => q.distanceToSquared(v) < 1e-5);
     index < 0 && (index = vertices.push(v) - 1, panels.push(/* @__PURE__ */ new Set())), facets.push(index);
   }
   let corner = (a, b) => vertices[a].clone().lerp(vertices[b], 1 / 3).normalize();
@@ -36042,10 +36519,10 @@ function footballMesh(scene) {
     }
   }
   panels.forEach((s, i) => {
-    let n = vertices[i], east = V2(0, 1, 0).cross(n).normalize(), north = n.clone().cross(east), ang = (v) => Math.atan2(north.dot(v), east.dot(v)), edge2 = Array.from(s, (j) => corner(i, j)).sort((a, b) => ang(a) - ang(b));
+    let n = vertices[i], east = V3(0, 1, 0).cross(n).normalize(), north = n.clone().cross(east), ang = (v) => Math.atan2(north.dot(v), east.dot(v)), edge2 = Array.from(s, (j) => corner(i, j)).sort((a, b) => ang(a) - ang(b));
     patch(edge2, n, 1055017);
   });
-  for (let h of hexagons) patch(h, h.reduce((a, b) => a.add(b), V2()).normalize(), 16776952);
+  for (let h of hexagons) patch(h, h.reduce((a, b) => a.add(b), V3()).normalize(), 16776952);
   let g = new BufferGeometry();
   for (let [k, a] of [["position", pts], ["normal", ns], ["color", cols]]) g.setAttribute(k, new Float32BufferAttribute(a, 3));
   let m = new Mesh(g, new MeshStandardMaterial({ vertexColors: !0, roughness: 0.52 }));
@@ -36077,9 +36554,7 @@ function createSceneRig(clip, cfg) {
     pane.position.z = offset, caution.add(pane);
   }
   scene.add(caution);
-  let feet = new Mesh(new RingGeometry(0.47, 0.532, 48), new MeshBasicMaterial({ transparent: !0, opacity: 0.9, depthWrite: !1, side: DoubleSide }));
-  feet.rotation.x = -Math.PI / 2, scene.add(feet);
-  let sc = canvas(64, 64), sg = sc.getContext("2d"), grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+  let vfx = createMatchVFX(scene), sc = canvas(64, 64), sg = sc.getContext("2d"), grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
   grad.addColorStop(0, "rgba(4,15,9,.69)"), grad.addColorStop(0.32, "rgba(4,16,10,.34)"), grad.addColorStop(1, "rgba(4,15,9,0)"), sg.fillStyle = grad, sg.fillRect(0, 0, 64, 64);
   let shadow = new InstancedMesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: texture(sc), transparent: !0, depthWrite: !1 }), 23);
   shadow.frustumCulled = !1, scene.add(shadow);
@@ -36087,17 +36562,28 @@ function createSceneRig(clip, cfg) {
   dummy.rotation.x = -Math.PI / 2;
   let patchShadow = (i, x, z, s) => {
     dummy.position.set(x, 0.015, z), dummy.scale.set(s, s * 0.75, 1), dummy.updateMatrix(), shadow.setMatrixAt(i, dummy.matrix);
-  }, actors = /* @__PURE__ */ new Map(), frustum = new Frustum(), bound = new Sphere(V2(), 3.5), pv = new Matrix4(), steps2 = [1600, 1280, 960], level = innerWidth < 850 ? 2 : 0, avg = 0, samples = 0, fast = 0, resize = () => renderer.setSize(steps2[level], steps2[level] * 9 / 16, !1);
+  }, actors = /* @__PURE__ */ new Map(), frustum = new Frustum(), bound = new Sphere(V3(), 3.5), pv = new Matrix4(), projVec = V3(), spinAxis = V3(), upAxis = V3(0, 1, 0), deltaQ = new Quaternion(), prevBallX = 52.5, prevBallZ = 34, prevCut = -1, prevSampleT = -1, lastZoom4D = 0, steps2 = [1600, 1280, 960], level = innerWidth < 850 ? 2 : 0, avg = 0, samples = 0, fast = 0, resize = () => renderer.setSize(steps2[level], steps2[level] * 9 / 16, !1);
   resize();
   function budget(dt) {
     if (dt > 250 || (avg += dt, ++samples < 40)) return;
     let ms = avg / samples;
     avg = 0, samples = 0, fast = ms < 19 ? fast + 1 : 0;
-    let next2 = clamp9(level + (ms > 35 ? 1 : fast >= 4 ? -1 : 0), innerWidth < 850 ? 1 : 0, steps2.length - 1);
+    let next2 = clamp10(level + (ms > 35 ? 1 : fast >= 4 ? -1 : 0), innerWidth < 850 ? 1 : 0, steps2.length - 1);
     next2 !== level && (level = next2, fast = 0, resize());
   }
-  function draw(f, t, replay, goal) {
-    lens(t, f.ball, cam, sun, replay), replay?.goal && replay.view && replayLens(clip, t, cam, replay.view, replay.goal), frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  function project3D(x, y, z) {
+    return projVec.set(x, y, z).project(cam), {
+      visible: projVec.z >= -1 && projVec.z <= 1,
+      xPct: (projVec.x * 0.5 + 0.5) * 100,
+      yPct: (-projVec.y * 0.5 + 0.5) * 100
+    };
+  }
+  function draw(f, t, replay, goal, frameDt = 0.016, fxOpts = null) {
+    lastZoom4D = lens(t, f.ball, cam, sun, replay, {
+      ballSpeed: f.ballSpeed || 0,
+      bulletActive: !!fxOpts?.bulletActive,
+      shakeOff: fxOpts?.shakeOff || null
+    }), replay?.goal && replay.view && replayLens(clip, t, cam, replay.view, replay.goal), frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     let count = 0;
     for (let id2 of clip.ids) {
       let p = f.p[id2], actor = actors.get(id2);
@@ -36109,20 +36595,31 @@ function createSceneRig(clip, cfg) {
         actor && (actor.root.visible = !1);
         continue;
       }
-      (!actor || actor.isKeeper !== p.keeper || actor.uid !== p.uid || actor.isCaptain !== !!p.isCaptain) && (actor && scene.remove(actor.root), actor = player(id2, scene, p.keeper, kitCtx, p), actor.isKeeper = p.keeper, actor.uid = p.uid, actor.isCaptain = !!p.isCaptain, actors.set(id2, actor)), actor.root.visible = !0, actor.pose(p, f.poseTime ?? t), patchShadow(count++, p.x, p.z, 1.3);
+      (!actor || actor.isKeeper !== p.keeper || actor.uid !== p.uid || actor.isCaptain !== !!p.isCaptain) && (actor && scene.remove(actor.root), actor = player(id2, scene, p.keeper, kitCtx, p), actor.isKeeper = p.keeper, actor.uid = p.uid, actor.isCaptain = !!p.isCaptain, actors.set(id2, actor)), actor.root.visible = !0, actor.pose(p, f.poseTime ?? t), patchShadow(count++, p.x, p.z, 1.3), p.scorer && p.celebKind === 0 && p.celebrationTime > 0.55 && p.celebrationTime < 1.95 && frameDt > 1e-3 && Math.random() < 0.45 && vfx.spawnGrass(p.x, p.z, 3, 2, 1.4);
     }
     let [bx, by, bz] = f.ball;
-    ball.position.set(bx, by, bz), ball.userData.edge.scale.setScalar(0.9 + 0.1 * smooth2((cam.position.distanceTo(ball.position) - 16) / 23));
-    let owner = f.p[f.own];
-    marker.visible = !!owner && !!f.held && !goal && !replay && Math.hypot(owner.x - bx, owner.z - bz) < 2.4, feet.visible = !1;
-    let culprit = f.p[f.focus];
-    if (caution.visible = !!(culprit && f.showCard && !goal && !replay), caution.visible && (caution.position.set(culprit.x, 2.61, culprit.z), caution.quaternion.copy(cam.quaternion), caution.rotateZ(-0.12), caution.children[1].material.color.set(f.card === "red" ? 16720701 : 16768301), caution.scale.setScalar(clamp9(cam.position.distanceTo(caution.position) / 42, 1.14, 2.5)), marker.visible = !1), marker.visible) {
-      let accent = f.own > 100 ? awayAccentHex : homeAccentHex;
-      marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.42, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp9(cam.position.distanceTo(marker.position) / 57, 0.95, 1.45)), feet.visible = !0, feet.position.set(owner.x, 0.022, owner.z), feet.material.color.set(accent);
+    if (ball.position.set(bx, by, bz), ball.userData.edge.scale.setScalar(0.9 + 0.1 * smooth2((cam.position.distanceTo(ball.position) - 16) / 23)), prevCut === f.cut && prevSampleT >= 0 && Math.abs(t - prevSampleT) < 0.35) {
+      let dtSpin = t - prevSampleT, dx = bx - prevBallX, dz = bz - prevBallZ, stepDist = Math.hypot(dx, dz);
+      if (by < 0.3 && stepDist > 1e-4)
+        spinAxis.set(dz / stepDist, 0, -dx / stepDist), deltaQ.setFromAxisAngle(spinAxis, stepDist / 0.112), ball.quaternion.premultiply(deltaQ);
+      else if (stepDist > 1e-4) {
+        spinAxis.set(dz / stepDist, 0, -dx / stepDist);
+        let topAng = (f.spinTop || 0) * dtSpin * 1.15 + stepDist / 0.112 * 0.38;
+        Math.abs(topAng) > 1e-5 && (deltaQ.setFromAxisAngle(spinAxis, topAng), ball.quaternion.premultiply(deltaQ));
+      }
+      Math.abs(f.spinY || 0) > 0.15 && Math.abs(dtSpin) > 1e-5 && (deltaQ.setFromAxisAngle(upAxis, f.spinY * dtSpin * 1.15), ball.quaternion.premultiply(deltaQ));
     }
-    ball.rotation.set(bz / 0.112, 0, -bx / 0.112, "XZY"), patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam);
+    prevBallX = bx, prevBallZ = bz, prevCut = f.cut, prevSampleT = t;
+    let owner = f.p[f.own], showProtag = !!owner && !!f.held && !goal && !replay && Math.hypot(owner.x - bx, owner.z - bz) < 2.4, culprit = f.p[f.focus];
+    caution.visible = !!(culprit && f.showCard && !goal && !replay), caution.visible && (caution.position.set(culprit.x, 2.61, culprit.z), caution.quaternion.copy(cam.quaternion), caution.rotateZ(-0.12), caution.children[1].material.color.set(f.card === "red" ? 16720701 : 16768301), caution.scale.setScalar(clamp10(cam.position.distanceTo(caution.position) / 42, 1.14, 2.5)));
+    let protagOn = showProtag && !caution.visible;
+    marker.visible = protagOn;
+    let accent = f.own > 100 ? awayAccentHex : homeAccentHex;
+    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.14, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp10(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D };
   }
-  return { cam, scene, renderer, draw, budget };
+  return { cam, scene, renderer, vfx, project3D, draw, budget, get zoom4D() {
+    return lastZoom4D;
+  } };
 }
 function renderStatsRows(container, w, names) {
   let s0 = w.teamStats[0], s1 = w.teamStats[1], possTotal = Math.max(1, s0.possession + s1.possession), p0 = Math.round(s0.possession * 100 / possTotal), p1 = 100 - p0, rows = [
@@ -36189,7 +36686,67 @@ async function boot() {
     }, $("fallbackBackBtn").onclick = () => location.assign(backUrl);
     return;
   }
-  let drawMini = makeMinimap(cfg.kits), viewport = $("stage"), playIcon = document.querySelector("#play use"), t = 0, paused = !1, speed = 1, replay = null, halftimeOpened = !1, fulltimeOpened = !1, selectedOutSlot = null, lastFrameNow = performance.now(), hideTimer = null, lastSubToastIdx = 0, subToastUntil = 0, lastAiShiftIdx = 0, lastAceToastIdx = 0, lastCaptainToastIdx = 0, touchToastUntil = 0, touchToastPrio = 0, lastFocusBadgeKey = "", shownAutoReplays = /* @__PURE__ */ new Set();
+  let drawMini = makeMinimap(cfg.kits), viewport = $("stage"), playIcon = document.querySelector("#play use"), t = 0, paused = !1, speed = 1, replay = null, halftimeOpened = !1, fulltimeOpened = !1, selectedOutSlot = null, lastFrameNow = performance.now(), hideTimer = null, lastSubToastIdx = 0, subToastUntil = 0, lastAiShiftIdx = 0, lastAceToastIdx = 0, lastCaptainToastIdx = 0, touchToastUntil = 0, touchToastPrio = 0, lastFocusBadgeKey = "", lastProtagKey = "", shownAutoReplays = /* @__PURE__ */ new Set(), lastFxIdx = 0, speedLinesUntil = 0, aceCalloutUntil = 0, replayWipeUntil = 0, hitstopRemain = 0, bulletRemain = 0, lastBulletAt = -99, shakeAmp = 0, shakeDur = 0, shakeAge = 0, shakeVec = [0, 0, 0], vfxStats = {
+    bursts: 0,
+    callouts: 0,
+    speedLines: 0,
+    bulletTimes: 0,
+    runArrowFrames: 0,
+    volleysSeen: 0,
+    replaysWiped: 0,
+    maxZoom4D: 0,
+    minZoom4D: 1
+  };
+  function clearTransientFx() {
+    hitstopRemain = 0, bulletRemain = 0, shakeAmp = 0, shakeDur = 0, speedLinesUntil = 0, aceCalloutUntil = 0, $("speedLines")?.classList.remove("on");
+    let ac = $("aceCallout");
+    ac && (ac.hidden = !0, ac.classList.remove("pop"));
+    let pt = $("protagTag");
+    pt && (pt.hidden = !0);
+  }
+  function triggerShake(amp, durSec) {
+    shakeAmp = Math.max(shakeAmp, amp), shakeDur = Math.max(shakeDur, durSec), shakeAge = 0;
+  }
+  function sampleShake(stepDt, nowMs) {
+    if (shakeDur <= 0 || shakeAge >= shakeDur)
+      return shakeAmp = 0, shakeDur = 0, null;
+    shakeAge += stepDt;
+    let decay = Math.pow(clamp10(1 - shakeAge / shakeDur), 2), mag = shakeAmp * decay;
+    return shakeVec[0] = Math.sin(nowMs * 0.088) * mag, shakeVec[1] = Math.cos(nowMs * 0.122) * mag * 0.65, shakeVec[2] = Math.sin(nowMs * 0.064) * mag * 0.4, shakeVec;
+  }
+  function flashSpeedLines(durMs = 360) {
+    let el = $("speedLines");
+    el && (el.classList.add("on"), speedLinesUntil = Math.max(speedLinesUntil, performance.now() + durMs), vfxStats.speedLines++);
+  }
+  function showAceCallout(ev, pal) {
+    let el = $("aceCallout");
+    if (!el) return;
+    let proj = rig.project3D(ev.x, Math.max(1.5, (ev.y || 0) + 1.25), ev.z), xPct = proj.visible ? clamp10(proj.xPct, 20, 80) : 50, yPct = proj.visible ? clamp10(proj.yPct - 4, 22, 68) : 38;
+    el.style.left = xPct.toFixed(1) + "%", el.style.top = yPct.toFixed(1) + "%", el.style.setProperty("--ace-accent", pal.css || "#ff8c24"), put("aceCalloutText", pal.text || (ev.aceName || "\u738B\u724C\u7EDD\u6D3B") + "!!"), el.hidden = !1, el.classList.remove("pop"), el.offsetWidth, el.classList.add("pop"), aceCalloutUntil = performance.now() + 880, vfxStats.callouts++;
+  }
+  function triggerReplayWipe(accentCss) {
+    let el = $("replayWipe");
+    el && (el.style.setProperty("--wipe-c", accentCss || "#6ff3c4"), el.hidden = !1, el.classList.remove("sweep"), el.offsetWidth, el.classList.add("sweep"), replayWipeUntil = performance.now() + 480, vfxStats.replaysWiped++);
+  }
+  function processLiveFxEvents() {
+    if (replay) return;
+    let nowSec = performance.now() * 1e-3;
+    for (; lastFxIdx < clip.fxEvents.length && clip.fxEvents[lastFxIdx].time <= t + 0.03; ) {
+      let ev = clip.fxEvents[lastFxIdx++];
+      if (ev.type === "slide")
+        rig.vfx.spawnGrass(ev.x, ev.z, 10, 2.8, 2.2);
+      else if (ev.type === "kick")
+        ev.volley && vfxStats.volleysSeen++, (ev.heavy || ev.volley) && rig.vfx.spawnGrass(ev.x, ev.z, ev.volley ? 8 : 6, 2.2, 1.8);
+      else if (ev.type === "post")
+        rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 16774056, 22, 6.2), rig.vfx.spawnBurst(ev.x, ev.y, ev.z, 16766287, 1.65, !0, 0.42), vfxStats.bursts++, triggerShake(0.28, 0.26), flashSpeedLines(280);
+      else if (ev.type === "goal")
+        rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 16770180, 24, 6.5), triggerShake(0.36, 0.3), flashSpeedLines(360);
+      else if (ev.type === "ace") {
+        let pal = ACE_VFX_PALETTE[ev.aceId] || ACE_VFX_PALETTE.long_shot, isSave = ev.aceId === "miracle_save";
+        rig.vfx.spawnBurst(ev.x, Math.max(0.15, ev.y || 0), ev.z, pal.outer, isSave ? 2.1 : 2.3, isSave, 0.54), vfxStats.bursts++, rig.vfx.spawnSparks(ev.x, Math.max(0.2, ev.y || 0), ev.z, pal.outer, 16, 5.2), ev.quiet || showAceCallout(ev, pal), ev.major && speed <= 2 && !paused && (flashSpeedLines(380), nowSec - lastBulletAt >= 6 && (hitstopRemain = 0.05, bulletRemain = 0.42, lastBulletAt = nowSec, vfxStats.bulletTimes++));
+      }
+    }
+  }
   $("coachFormation").innerHTML = FORMATIONS.map((f, i) => `<option value="${i}">${f.name}</option>`).join("");
   function formArrowText(tier) {
     return tier >= 2 ? "\u2191\u2191" : tier === 1 ? "\u2191" : tier <= -2 ? "\u2193\u2193" : tier === -1 ? "\u2193" : "";
@@ -36326,20 +36883,20 @@ async function boot() {
     }).join("");
   }
   function openCoachDrawer() {
-    w.phase !== "end" && ($("shoutPop").hidden = !0, setPaused(!0), selectedOutSlot = null, showCoachNotice(""), $("coachPanel").hidden = !1, $("coachTitle").textContent = `${cfg.clubNames[hs]} \xB7 \u4E34\u573A\u6267\u6559`, $("coachClose").textContent = w.phase === "interval" ? "\u8FD4\u56DE\u4E2D\u573A\u9762\u677F" : "\u6062\u590D\u6BD4\u8D5B", renderCoachDrawer());
+    w.phase !== "end" && ($("shoutPop").hidden = !0, clearTransientFx(), setPaused(!0), selectedOutSlot = null, showCoachNotice(""), $("coachPanel").hidden = !1, $("coachTitle").textContent = `${cfg.clubNames[hs]} \xB7 \u4E34\u573A\u6267\u6559`, $("coachClose").textContent = w.phase === "interval" ? "\u8FD4\u56DE\u4E2D\u573A\u9762\u677F" : "\u6062\u590D\u6BD4\u8D5B", renderCoachDrawer());
   }
   function closeCoachDrawer() {
     $("coachPanel").hidden = !0, selectedOutSlot = null, w.phase === "interval" ? ($("halftimeModal").hidden = !1, updatePendingBadges(), updateShoutUI()) : w.phase !== "end" && setPaused(!1), showControls();
   }
   function openHalftimeModal() {
     if (halftimeOpened) return;
-    halftimeOpened = !0, $("shoutPop").hidden = !0, setPaused(!0), put("htScoreTitle", `${cfg.clubNames[0]}  ${w.score[0]} \u2013 ${w.score[1]}  ${cfg.clubNames[1]}`), renderStatsRows($("htStats"), w, cfg.clubNames);
+    halftimeOpened = !0, $("shoutPop").hidden = !0, clearTransientFx(), setPaused(!0), put("htScoreTitle", `${cfg.clubNames[0]}  ${w.score[0]} \u2013 ${w.score[1]}  ${cfg.clubNames[1]}`), renderStatsRows($("htStats"), w, cfg.clubNames);
     let tired = w.teams[hs].filter((p) => p.i > 0 && !p.out && p.energy * 100 <= 72).sort((a, b) => a.energy - b.energy).slice(0, 3);
     put("htNotice", tired.length ? `\u4F53\u80FD\u504F\u4F4E\u63D0\u9192\uFF1A${tired.map((p) => `#${p.num} ${p.name}(${Math.round(p.energy * 100)}%)`).join("\u3001")}\uFF0C\u53EF\u5728\u4E2D\u573A\u6362\u4EBA\u6216\u8C03\u6574\u6218\u672F\u3002` : "\u5168\u961F\u4E0A\u534A\u573A\u4F53\u80FD\u5145\u6C9B\uFF0C\u53EF\u76F4\u63A5\u5F00\u542F\u4E0B\u534A\u573A\u6216\u5FAE\u8C03\u9635\u578B\u6253\u6CD5\u3002"), $("htShoutFeedback").hidden = !0, populateShoutTargets("htShoutTarget"), updateShoutUI(), $("halftimeModal").hidden = !1;
   }
   async function openFulltimeModal() {
     if (!fulltimeOpened) {
-      fulltimeOpened = !0, setPaused(!0), $("shoutPop").hidden = !0, $("coachPanel").hidden = !0, $("halftimeModal").hidden = !0, $("fulltimeModal").hidden = !1, put("ftKicker", `${cfg.competitionLabel} \xB7 \u5168\u573A\u6218\u62A5`), put("ftScoreTitle", `${cfg.clubNames[0]}  ${w.score[0]} \u2013 ${w.score[1]}  ${cfg.clubNames[1]}`), renderStatsRows($("ftStats"), w, cfg.clubNames), w.goalRecords.length ? ($("ftGoals").hidden = !1, $("ftGoals").innerHTML = w.goalRecords.map((g) => {
+      fulltimeOpened = !0, clearTransientFx(), setPaused(!0), $("shoutPop").hidden = !0, $("coachPanel").hidden = !0, $("halftimeModal").hidden = !0, $("fulltimeModal").hidden = !1, put("ftKicker", `${cfg.competitionLabel} \xB7 \u5168\u573A\u6218\u62A5`), put("ftScoreTitle", `${cfg.clubNames[0]}  ${w.score[0]} \u2013 ${w.score[1]}  ${cfg.clubNames[1]}`), renderStatsRows($("ftStats"), w, cfg.clubNames), w.goalRecords.length ? ($("ftGoals").hidden = !1, $("ftGoals").innerHTML = w.goalRecords.map((g) => {
         let nick = g.ownGoal ? "" : cfg.nickByUid?.[g.scorerUid] || cfg.nickByKey?.[`${g.side}:${g.scorerNum}`] || "", am = !g.ownGoal && g.aceId ? cfg.metaByUid?.[g.scorerUid]?.aceMeta : null, aceTag = !g.ownGoal && g.aceName ? ` <span class="ace-pill" style="--ace-c:${am?.color || "#f59e0b"}">\u25C6 ${g.aceName}</span>` : "";
         return `<div>\u26BD <b>${g.minute}\u2032</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? "\u4E4C\u9F99\u7403" : `${nick ? `\u300C${nick}\u300D` : ""}#${g.scorerNum} ${g.scorerName}${aceTag}`}\uFF08${g.score[0]} \u2013 ${g.score[1]}\uFF09</div>`;
       }).join("")) : ($("ftGoals").hidden = !1, $("ftGoals").innerHTML = "<div>\u53CC\u65B9 90 \u5206\u949F\u4E25\u9632\u6B7B\u5B88\uFF0C\u5747\u672A\u80FD\u653B\u7834\u7403\u95E8\u3002</div>"), $("ftDigest").innerHTML = "<p>\u6B63\u5728\u5199\u5165\u751F\u6DAF\u5B58\u6863\u5E76\u7ED3\u7B97\u5B9E\u6218\u6210\u957F\u4E0E\u8D5B\u540E\u72B6\u6001\u2026</p>", $("ftReturnBtn").disabled = !0;
@@ -36363,12 +36920,12 @@ async function boot() {
   function updateTicks() {
     $("ticks").replaceChildren(...clip.goals.map((g) => {
       let dot = document.createElement("i");
-      return dot.className = "scored", dot.style.left = clamp9(g.finish / totalSimDur) * 100 + "%", dot;
+      return dot.className = "scored", dot.style.left = clamp10(g.finish / totalSimDur) * 100 + "%", dot;
     }));
   }
   function describeGoal(g) {
     if (g.point) return;
-    let f = clip.sample(clamp9(g.finish, 0, clip.duration));
+    let f = clip.sample(clamp10(g.finish, 0, clip.duration));
     g.point = f.ball.slice(), g.point[0] = g.point[0] < 52.5 ? 0 : 105, g.minute = g.minute || mappedMinute(w, f.seconds), g.result = (g.scoreAfter || f.score).join(" \u2013 ");
   }
   function updateHud(f, g) {
@@ -36391,7 +36948,7 @@ async function boot() {
         let fb = $("focusBadges");
         fb && (fb.innerHTML = (q2.isCaptain ? '<span class="focus-cap" title="\u573A\u4E0A\u961F\u957F">C</span>' : "") + (am ? `<span class="focus-ace" style="--ace-c:${am.color}">${am.short || am.name}</span>` : ""));
       }
-      $("event").dataset.card = subject || !f.showCard ? "" : f.card || "", put("event", subject ? "\u8FDB\u7403\u56DE\u653E" : f.card && !f.showCard ? "\u72AF\u89C4" : f.label || ""), $("energy").style.transform = "scaleX(" + clamp9(q2.energy) + ")", $("focus").style.setProperty("--focus-accent", cfg.kits[focusSide].accent), applyBadgeColors($("focusBadge"), cfg.kits[focusSide]);
+      $("event").dataset.card = subject || !f.showCard ? "" : f.card || "", put("event", subject ? "\u8FDB\u7403\u56DE\u653E" : f.card && !f.showCard ? "\u72AF\u89C4" : f.label || ""), $("energy").style.transform = "scaleX(" + clamp10(q2.energy) + ")", $("focus").style.setProperty("--focus-accent", cfg.kits[focusSide].accent), applyBadgeColors($("focusBadge"), cfg.kits[focusSide]);
     }
     for (; lastSubToastIdx < clip.subEvents.length && clip.subEvents[lastSubToastIdx].time <= t + 0.05; ) {
       let se = clip.subEvents[lastSubToastIdx++];
@@ -36409,13 +36966,50 @@ async function boot() {
       let ae = clip.aceEvents[lastAceToastIdx++];
       ae.quiet || (ae.team === hs ? showTouchToast("\u738B\u724C\u7EDD\u6D3B", `#${ae.num} ${ae.name} \u89E6\u53D1\u300C${ae.aceName}\u300D${ae.action ? " \xB7 " + ae.action : ""}`, "ace", 2400, 1) : showTouchToast("\u5BF9\u624B\u738B\u724C", `${cfg.clubNames[ae.team]} #${ae.num} ${ae.name} \u89E6\u53D1\u300C${ae.aceName}\u300D`, "ai", 2400, 1));
     }
-    !$("touchToast").hidden && performance.now() > touchToastUntil && ($("touchToast").hidden = !0, touchToastPrio = 0), $("progress").style.setProperty("--at", clamp9(f.seconds / totalSimDur) * 100 + "%"), put("elapsed", mappedMinute(w, f.seconds) + "\u2032"), $("again").disabled = !replay && t < 0.8, $("again").lastElementChild.textContent = replay ? "\u8FD4\u56DE\u76F4\u64AD" : "\u6162\u653E";
+    !$("touchToast").hidden && performance.now() > touchToastUntil && ($("touchToast").hidden = !0, touchToastPrio = 0);
+    let nowMs = performance.now();
+    if (speedLinesUntil && nowMs >= speedLinesUntil && (speedLinesUntil = 0, $("speedLines")?.classList.remove("on")), aceCalloutUntil && nowMs >= aceCalloutUntil) {
+      aceCalloutUntil = 0;
+      let ac = $("aceCallout");
+      ac && (ac.hidden = !0, ac.classList.remove("pop"));
+    }
+    if (replayWipeUntil && nowMs >= replayWipeUntil) {
+      replayWipeUntil = 0;
+      let rw = $("replayWipe");
+      rw && (rw.hidden = !0, rw.classList.remove("sweep"));
+    }
+    let pt = $("protagTag");
+    if (pt) {
+      let modalOpen = !$("coachPanel").hidden || !$("halftimeModal").hidden || !$("fulltimeModal").hidden, drawOwner = drawInfo?.protagOn && !modalOpen ? drawInfo.owner : null;
+      if (drawOwner) {
+        let proj = rig.project3D(drawOwner.x, 2.46, drawOwner.z);
+        if (proj.visible) {
+          pt.hidden = !1, pt.style.left = clamp10(proj.xPct, 8, 92).toFixed(2) + "%", pt.style.top = clamp10(proj.yPct, 12, 84).toFixed(2) + "%";
+          let sideIdx = f.own > 100 ? 1 : 0, pKey = `${drawOwner.uid}:${drawOwner.isCaptain ? 1 : 0}:${sideIdx}`;
+          pKey !== lastProtagKey && (lastProtagKey = pKey, pt.style.borderColor = cfg.kits[sideIdx].accent, pt.innerHTML = `<span class="pt-num">#${drawOwner.num}</span><span>${drawOwner.name}</span>${drawOwner.isCaptain ? '<span class="pt-cap">C</span>' : ""}`);
+        } else
+          pt.hidden = !0;
+      } else
+        pt.hidden = !0;
+    }
+    $("progress").style.setProperty("--at", clamp10(f.seconds / totalSimDur) * 100 + "%"), put("elapsed", mappedMinute(w, f.seconds) + "\u2032"), $("again").disabled = !replay && t < 0.8, $("again").lastElementChild.textContent = replay ? "\u8FD4\u56DE\u76F4\u64AD" : "\u6162\u653E";
   }
-  function renderFrame() {
+  let drawInfo = null;
+  function renderFrame(frameDt = 0.016, nowMs = performance.now()) {
     let g = clip.goals.find((q2) => t >= q2.finish && t < q2.finish + 3.1 && !clip.cutBetween(q2.finish, t));
     g && describeGoal(g);
     let f = clip.sample(t);
-    return rig.draw(f, t, replay, g), updateHud(f, g), f;
+    processLiveFxEvents();
+    let shakeOff = sampleShake(frameDt, nowMs);
+    if (drawInfo = rig.draw(f, t, replay, g, frameDt, {
+      bulletActive: bulletRemain > 0 || hitstopRemain > 0,
+      shakeOff
+    }), !replay && !g) {
+      f.runArrows?.length && vfxStats.runArrowFrames++;
+      let z4d = drawInfo?.zoom4D ?? 0;
+      z4d > vfxStats.maxZoom4D && (vfxStats.maxZoom4D = Number(z4d.toFixed(3))), z4d < vfxStats.minZoom4D && (vfxStats.minZoom4D = Number(z4d.toFixed(3)));
+    }
+    return updateHud(f, g), f;
   }
   function loop(now) {
     let dt = Math.max(0, now - lastFrameNow);
@@ -36426,37 +37020,40 @@ async function boot() {
         if (t = Math.min(clip.duration, t + stepDt * 0.5), replay.goal && replay.auto && replay.view === 1 && t >= replay.goal.finish + 0.55)
           replay.view = 2, t = Math.max(0, replay.goal.time - 0.55, clip.cuts.findLast((c) => c <= replay.goal.time) ?? 0);
         else if (t >= (replay.auto ? replay.goal.finish + 0.6 : replay.back)) {
+          let wipeAccent = replay.goal ? cfg.kits[replay.goal.team]?.accent : null;
           t = replay.back;
-          let stay2 = replay.stay;
-          replay = null, setPaused(stay2);
+          let stay2 = replay.stay, wasAuto = !!replay.auto;
+          replay = null, wasAuto && triggerReplayWipe(wipeAccent), setPaused(stay2);
         }
       } else {
-        let nextT = t + stepDt * speed, targetSim = nextT + 0.38;
+        let effSpeed = speed;
+        speed > 2 ? (hitstopRemain = 0, bulletRemain = 0) : hitstopRemain > 0 ? (hitstopRemain = Math.max(0, hitstopRemain - stepDt), effSpeed = 0) : bulletRemain > 0 && (bulletRemain = Math.max(0, bulletRemain - stepDt), effSpeed = 0.28);
+        let nextT = t + stepDt * effSpeed, targetSim = nextT + 0.38;
         if (w.phase !== "interval" && w.phase !== "end") {
           let prevGoalCount = clip.goals.length;
-          clip.stepUntil(targetSim, Math.max(30, Math.ceil(stepDt * speed * 50) + 25)), clip.goals.length !== prevGoalCount && updateTicks();
+          clip.stepUntil(targetSim, Math.max(30, Math.ceil(stepDt * Math.max(speed, 1) * 50) + 25)), clip.goals.length !== prevGoalCount && updateTicks();
         }
         if (t = Math.min(clip.duration, nextT), speed <= 1) {
           let g = clip.goals.find((q2) => !shownAutoReplays.has(q2.index) && q2.finish + 2.85 > old && q2.finish + 2.85 <= t);
-          g && (shownAutoReplays.add(g.index), replay = { back: t, stay: !1, goal: g, auto: !0, view: 1 }, t = Math.max(0, g.time - 0.85, clip.cuts.findLast((c) => c <= g.time) ?? 0));
+          g && (shownAutoReplays.add(g.index), hitstopRemain = 0, bulletRemain = 0, triggerReplayWipe(cfg.kits[g.team]?.accent), replay = { back: t, stay: !1, goal: g, auto: !0, view: 1 }, t = Math.max(0, g.time - 0.85, clip.cuts.findLast((c) => c <= g.time) ?? 0));
         }
         w.phase === "interval" && t >= clip.duration - 0.03 && !halftimeOpened && openHalftimeModal(), w.phase === "end" && t >= clip.duration - 0.03 && !fulltimeOpened && openFulltimeModal();
       }
-      renderFrame();
+      renderFrame(stepDt, now);
     }
     requestAnimationFrame(loop);
   }
   $("play").onclick = () => {
     w.phase === "end" || w.phase === "interval" || (setPaused(!paused), showControls());
   }, $("speed").onchange = (e) => {
-    speed = Number(e.target.value) || 1, showControls();
+    speed = Number(e.target.value) || 1, speed > 2 && (hitstopRemain = 0, bulletRemain = 0), showControls();
   }, $("again").onclick = () => {
     if (replay) {
       t = replay.back;
       let stay2 = replay.stay;
       replay = null, setPaused(stay2);
-    } else t > 0.8 && (replay = { back: t, stay: paused }, t = Math.max(0, t - 5.2), setPaused(!1));
-    renderFrame(), showControls();
+    } else t > 0.8 && (hitstopRemain = 0, bulletRemain = 0, replay = { back: t, stay: paused }, t = Math.max(0, t - 5.2), setPaused(!1));
+    renderFrame(0.016, performance.now()), showControls();
   }, $("shoutBtn").onclick = (e) => {
     if (e?.stopPropagation?.(), w.phase === "end" || w.phase === "interval") return;
     let pop = $("shoutPop"), willOpen = pop.hidden;
@@ -36506,9 +37103,9 @@ async function boot() {
   }), $("htCoachBtn").onclick = () => {
     $("halftimeModal").hidden = !0, openCoachDrawer();
   }, $("htResumeBtn").onclick = () => {
-    $("halftimeModal").hidden = !0, $("coachPanel").hidden = !0, resumeSecondHalf(w), clip.recordFrame(), clip.stepUntil(clip.duration + 0.42, 30), t = Math.max(0, clip.duration - 0.4), updatePendingBadges(), updateShoutUI(), setPaused(!1), renderFrame(), showControls();
+    $("halftimeModal").hidden = !0, $("coachPanel").hidden = !0, resumeSecondHalf(w), clip.recordFrame(), clip.stepUntil(clip.duration + 0.42, 30), t = Math.max(0, clip.duration - 0.4), lastFxIdx = clip.fxEvents.length, updatePendingBadges(), updateShoutUI(), setPaused(!1), renderFrame(0.016, performance.now()), showControls();
   }, $("skipBtn").onclick = () => {
-    fulltimeOpened || (replay = null, fastFinish(w), clip.recordFrame(), t = clip.duration, updateTicks(), renderFrame(), openFulltimeModal());
+    fulltimeOpened || (replay = null, clearTransientFx(), fastFinish(w), clip.recordFrame(), lastFxIdx = clip.fxEvents.length, t = clip.duration, updateTicks(), renderFrame(0, performance.now()), openFulltimeModal());
   }, $("ftReturnBtn").onclick = () => location.assign(backUrl), $("backBtn").onclick = () => {
     !settled && !confirm("\u6BD4\u8D5B\u5C1A\u672A\u7ED3\u675F\uFF0C\u76F4\u63A5\u8FD4\u56DE\u529E\u516C\u5BA4\u4E0D\u4F1A\u4FDD\u5B58\u5F53\u524D\u8FDB\u5EA6\uFF0C\u786E\u5B9A\u8FD4\u56DE\u5417\uFF1F") || location.assign(backUrl);
   };
@@ -36540,6 +37137,7 @@ async function boot() {
     cfg,
     w,
     clip,
+    vfxStats,
     get time() {
       return t;
     },
@@ -36549,11 +37147,14 @@ async function boot() {
     get settled() {
       return settled;
     },
+    get zoom4D() {
+      return rig.zoom4D;
+    },
     fastToHalftime() {
       for (; w.phase !== "interval" && w.phase !== "end"; ) clip.stepOne();
-      t = clip.duration, renderFrame(), w.phase === "interval" && openHalftimeModal();
+      lastFxIdx = clip.fxEvents.length, t = clip.duration, renderFrame(0, performance.now()), w.phase === "interval" && openHalftimeModal();
     }
-  }, updatePendingBadges(), updateShoutUI(), renderFrame(), $("loading").hidden = !0, showControls(), lastFrameNow = performance.now(), requestAnimationFrame(loop);
+  }, updatePendingBadges(), updateShoutUI(), renderFrame(0.016, performance.now()), $("loading").hidden = !0, showControls(), lastFrameNow = performance.now(), requestAnimationFrame(loop);
 }
 boot().catch((err) => {
   console.error("match3d boot error:", err), put("message", "\u52A0\u8F7D 3D \u8D5B\u573A\u65F6\u51FA\u73B0\u5F02\u5E38\uFF0C\u8BF7\u8FD4\u56DE\u529E\u516C\u5BA4\u91CD\u8BD5\u3002"), $("fallbackActions").hidden = !1, $("fallbackSimBtn").hidden = !0, $("fallbackBackBtn").onclick = () => location.assign("./career.html");

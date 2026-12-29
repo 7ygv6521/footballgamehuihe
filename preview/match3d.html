@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070e19">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./match3d.css?v=8.4b">
+<link rel="stylesheet" href="./match3d.css?v=8.4c">
 <title>3D 实时赛场 · 足球战术教练</title>
 </head>
 <body>
@@ -27,6 +27,62 @@
 <main id="stage" class="show">
   <div id="picture">
     <div id="glass"></div>
+
+    <!-- 2B Corner Black-and-White Manga Focus Speedlines (outer edges only, center 100% open) -->
+    <svg id="speedLines" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+      <g fill="#050910" fill-opacity="0.72">
+        <polygon points="0,0 130,0 260,155"/>
+        <polygon points="180,0 260,0 350,125"/>
+        <polygon points="360,0 420,0 470,95"/>
+        <polygon points="1600,0 1470,0 1340,155"/>
+        <polygon points="1420,0 1340,0 1250,125"/>
+        <polygon points="1240,0 1180,0 1130,95"/>
+        <polygon points="0,900 140,900 265,735"/>
+        <polygon points="200,900 280,900 365,775"/>
+        <polygon points="380,900 440,900 490,805"/>
+        <polygon points="1600,900 1460,900 1335,735"/>
+        <polygon points="1400,900 1320,900 1235,775"/>
+        <polygon points="1220,900 1160,900 1110,805"/>
+        <polygon points="0,140 0,255 215,310"/>
+        <polygon points="0,335 0,415 165,425"/>
+        <polygon points="0,485 0,565 165,475"/>
+        <polygon points="0,645 0,760 215,590"/>
+        <polygon points="1600,140 1600,255 1385,310"/>
+        <polygon points="1600,335 1600,415 1435,425"/>
+        <polygon points="1600,485 1600,565 1435,475"/>
+        <polygon points="1600,645 1600,760 1385,590"/>
+      </g>
+      <g fill="#ffffff" fill-opacity="0.82">
+        <polygon points="75,0 118,0 245,140"/>
+        <polygon points="295,0 325,0 400,108"/>
+        <polygon points="1525,0 1482,0 1355,140"/>
+        <polygon points="1305,0 1275,0 1200,108"/>
+        <polygon points="85,900 128,900 250,750"/>
+        <polygon points="310,900 340,900 415,790"/>
+        <polygon points="1515,900 1472,900 1350,750"/>
+        <polygon points="1290,900 1260,900 1185,790"/>
+        <polygon points="0,275 0,312 195,355"/>
+        <polygon points="0,590 0,625 195,545"/>
+        <polygon points="1600,275 1600,312 1405,355"/>
+        <polygon points="1600,590 1600,625 1405,545"/>
+      </g>
+    </svg>
+
+    <!-- 3B Single Active Ball-Carrier Minimal Pill Tag -->
+    <div id="protagTag" hidden aria-hidden="true"></div>
+
+    <!-- 2B Spiky Comic Burst Ace Skill Callout -->
+    <div id="aceCallout" hidden aria-hidden="true">
+      <svg class="ace-burst-svg" viewBox="0 0 320 116" preserveAspectRatio="none">
+        <polygon points="18,22 62,32 76,6 118,26 168,4 206,24 258,8 266,34 314,22 290,56 312,86 266,84 250,110 202,90 156,112 114,90 64,108 58,82 8,92 32,56" fill="#ffffff" stroke="#0b101b" stroke-width="6.5" stroke-linejoin="miter"/>
+      </svg>
+      <span id="aceCalloutText">远射重炮!!</span>
+    </div>
+
+    <!-- TV Broadcast Diagonal Club-Color Replay Wipe -->
+    <div id="replayWipe" hidden aria-hidden="true">
+      <span class="rw-bar">▶ REPLAY</span>
+    </div>
 
     <!-- Broadcast Scoreboard -->
     <div id="score" aria-label="比赛时间和比分">
@@ -236,6 +292,6 @@
   </section>
 </main>
 
-<script type="module" src="./match3d.js?v=8.4b"></script>
+<script type="module" src="./match3d.js?v=8.4c"></script>
 </body>
 </html>
