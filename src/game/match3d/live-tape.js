@@ -369,13 +369,14 @@ export function createLiveStream(w) {
         p.hold = (M[l + 5] & 16384) ? 1 : 0;
         const length = Math.max(12, localLen);
         p.shuffle = localV.x / length; p.backstep = clamp(-localV.z / length);
-      } else if (localLen > 6 && speed > 0.45) {
-        // Outfield realistic jockeying footwork: backpedal (withdraw) & lateral strafe (shuffle) when facing ball!
+      } else if (localLen > 6 && speed > 0.45 && speed < 4.05) {
+        // Outfield realistic jockeying footwork: ONLY at low-to-moderate jockeying speeds (<4.0 m/s), never during full runs!
         const invL = 1 / localLen;
+        const speedFade = clamp((4.05 - speed) / 1.15);
         const backRatio = -localV.z * invL;
         const sideRatio = localV.x * invL;
-        const wd = clamp((backRatio - 0.34) / 0.58);
-        const sh = clamp((Math.abs(sideRatio) - 0.44) / 0.48) * Math.sign(sideRatio);
+        const wd = clamp((backRatio - 0.36) / 0.56) * speedFade;
+        const sh = clamp((Math.abs(sideRatio) - 0.48) / 0.46) * Math.sign(sideRatio) * speedFade;
         if (wd > 0.02) p.withdraw = wd;
         if (Math.abs(sh) > 0.02) p.shuffle = sh;
       }
@@ -406,18 +407,24 @@ export function createLiveStream(w) {
         if (e.type === 'stagger' && dt >= 0 && dt < 0.54) {
           const sa = ease(dt / 0.11) * (1 - ease((dt - 0.18) / 0.36));
           p.stumble = Math.max(p.stumble || 0, sa * 0.72);
+          p.hurdle = p.hurdle || 0;
           p.catchStep = Math.max(p.catchStep || 0, ease((dt - 0.06) / 0.14) * (1 - ease((dt - 0.24) / 0.30)) * 0.68);
           p.impactSide = p.impactSide || ((e.from || id) % 2 ? 1 : -1);
           continue;
         }
-        if (e.type === 'scan' && dt >= 0 && dt < (e.dur || 0.55) + 0.12) {
-          const sDur = Math.max(0.22, e.dur || 0.55);
+        if (e.type === 'scan' && dt >= 0 && dt < (e.dur || 0.65) + 0.12) {
+          const sDur = Math.max(0.24, e.dur || 0.65);
           const uScan = clamp(dt / sDur);
-          const env = ease(uScan / 0.25) * (1 - ease((uScan - 0.78) / 0.22));
+          const env = ease(uScan / 0.20) * (1 - ease((uScan - 0.80) / 0.20));
           if (env > (p.scanning || 0)) {
-            const targetLook = clamp(wrap((e.yaw ?? yaw) - yaw), -0.96, 0.96);
-            const sweep = sDur > 0.42 ? Math.sin(uScan * Math.PI * 1.4) * 0.20 * (e.tier === 'rough' ? 1.15 : 0.85) : 0;
-            p.look = p.look * (1 - env) + clamp(targetLook + sweep, -0.96, 0.96) * env;
+            const look1 = clamp(wrap((e.checkYaw ?? e.yaw ?? yaw) - yaw), -1.05, 1.05);
+            const look2 = clamp(wrap((e.yaw ?? yaw) - yaw), -1.05, 1.05);
+            const blend2 = e.checkYaw != null ? ease((uScan - 0.42) / 0.30) : 1;
+            const targetLook = look1 + (look2 - look1) * blend2;
+            const sweep = sDur > 0.36 ? Math.sin(uScan * Math.PI * 1.6) * 0.26 * (e.tier === 'rough' ? 1.2 : 0.9) : 0;
+            const finalLook = clamp(targetLook + sweep, -1.05, 1.05);
+            p.look = p.look * (1 - env) + finalLook * env;
+            p.scanChest = clamp(finalLook * 0.85, -1, 1);
             p.scanning = env;
           }
           continue;

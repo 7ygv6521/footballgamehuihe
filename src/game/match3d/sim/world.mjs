@@ -303,7 +303,8 @@ export function strike(b, x, z, speed, loft = 0, spinY = 0, spinTop = 0) {
 
 export function roll(b, h = DT) {
   const air = b.y > R + 0.00001 || b.vy > 0;
-  const v = len(b.vx, b.vz), drag = air ? 0.064 * v : 1.32 + 0.067 * v;
+  // Authentic natural FIFA turf rolling friction (eliminates ice-rink gliding: 12m/s stops ~22.5m, 20m/s stops ~53m!)
+  const v = len(b.vx, b.vz), drag = air ? 0.068 * v : 2.45 + 0.085 * v;
   const m = v > 0 ? Math.max(0, 1 - h * drag / v) : 0;
   const sy = b.spinY || 0, st = b.spinTop || 0;
   if (air && v > 2.2) {
@@ -322,8 +323,8 @@ export function roll(b, h = DT) {
     b.spinY = sy * Math.max(0, 1 - 0.34 * h);
     b.spinTop = st * Math.max(0, 1 - 0.30 * h);
   } else if (!air) {
-    b.spinY = sy * Math.max(0, 1 - 2.6 * h);
-    b.spinTop = st * Math.max(0, 1 - 2.8 * h);
+    b.spinY = sy * Math.max(0, 1 - 3.2 * h);
+    b.spinTop = st * Math.max(0, 1 - 3.4 * h);
   }
   b.x += b.vx * h * (1 + m) * 0.5;
   b.z += b.vz * h * (1 + m) * 0.5;
@@ -334,16 +335,17 @@ export function roll(b, h = DT) {
     if (b.y <= R) {
       b.y = R;
       const bounce = b.vy < -1.4;
-      b.vy = bounce ? -b.vy * 0.46 : 0;
-      const topKick = 1 + 0.016 * clamp(b.spinTop || 0, -5, 10);
-      b.vx *= 0.83 * topKick; b.vz *= 0.83 * topKick;
+      // Natural grass bounce bite: higher vertical & horizontal damping so bouncing balls settle onto the turf!
+      b.vy = bounce ? -b.vy * 0.43 : 0;
+      const topKick = 1 + 0.014 * clamp(b.spinTop || 0, -5, 10);
+      b.vx *= 0.80 * topKick; b.vz *= 0.80 * topKick;
       if (bounce && Math.abs(b.spinY || 0) > 0.5 && v > 2) {
         const nx = -b.vz / Math.max(2, v), nz = b.vx / Math.max(2, v);
         b.vx += nx * b.spinY * 0.095;
         b.vz += nz * b.spinY * 0.095;
       }
-      b.spinY = (b.spinY || 0) * 0.45;
-      b.spinTop = (b.spinTop || 0) * 0.42;
+      b.spinY = (b.spinY || 0) * 0.42;
+      b.spinTop = (b.spinTop || 0) * 0.40;
     }
   } else {
     b.y = R; b.vy = 0;
@@ -403,9 +405,35 @@ export function advance(w) {
     const runAccel = (isPress ? (4.9 + p.run * 0.32) : (5.55 + p.run * 0.35)) * firstStepBurst;
     const t = Math.min(1, (brake ? brakeAccel : runAccel) * DT / Math.max(0.00001, len(ax, az)));
     p.vx += t * ax; p.vz += t * az;
-    let yaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z);
-    if (p.faceUntil > w.t) yaw = p.face;
-    p.yaw += clamp(wrap(yaw - p.yaw), -DT * (7.3 - speed * 0.37), DT * (7.3 - speed * 0.37));
+    const velYaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z);
+    let yaw = velYaw;
+    if (p.faceUntil > w.t) {
+      const angOffVel = speed > 1.0 ? Math.abs(wrap(p.face - velYaw)) : 0;
+      const isCrabMove = p.i > 0 && speed > 1.15 && angOffVel > 0.68;
+      const isKickPlant = p.job === 'windup' && speed < 1.55 && gap(p, w.ball) < 0.62 && (p.crabTime || 0) < 0.34;
+      if (!isCrabMove) {
+        yaw = p.face;
+        p.crabTime = Math.max(0, (p.crabTime || 0) - DT * 2.5);
+      } else if (isKickPlant) {
+        yaw = p.face;
+        p.crabTime = (p.crabTime || 0) + DT;
+      } else {
+        // Real footballers only side-shuffle/backpedal 1–2 brief steps (<0.28s) at low jockey speed (<2.85 m/s) over short range!
+        const canCrab = speed <= 2.85 && r <= 2.25 && (p.crabCdUntil || 0) <= w.t && (p.crabTime || 0) < 0.28;
+        if (canCrab) {
+          yaw = p.face;
+          p.crabTime = (p.crabTime || 0) + DT;
+          if (p.crabTime >= 0.28) p.crabCdUntil = w.t + 1.25;
+        } else {
+          if ((p.crabTime || 0) > 0.08 && (p.crabCdUntil || 0) <= w.t) p.crabCdUntil = w.t + 1.15;
+          p.crabTime = 0;
+        }
+      }
+    } else {
+      p.crabTime = Math.max(0, (p.crabTime || 0) - DT * 2.4);
+    }
+    const turnRate = 9.2 - speed * 0.26;
+    p.yaw += clamp(wrap(yaw - p.yaw), -DT * turnRate, DT * turnRate);
     p.x += p.vx * DT; p.z += p.vz * DT;
     // Athletic Premier League stride cadence (matched 1:1 to players.js leg length mix(1.16, 3.14) for zero foot-sliding!)
     p.stride += DT * speed / (1.16 + 1.98 * clamp(speed / 7.2));

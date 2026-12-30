@@ -38,6 +38,8 @@ function makeRibbonGeometry(segments) {
   return geo;
 }
 
+import { texture } from './field.js';
+
 function makeFlameTexture() {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 64;
@@ -73,9 +75,7 @@ function makeFlameTexture() {
   }
   g.stroke();
 
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  return tex;
+  return texture(c, false, { srgb: true, anisotropy: 1 });
 }
 
 function makeSpikyBurstGeometry(spikes = 16, innerR = 0.42, outerR = 1.0) {
@@ -128,9 +128,7 @@ function makeRunArrowTexture() {
   g.closePath();
   g.fill();
 
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  return tex;
+  return texture(c, false, { srgb: true, anisotropy: 1 });
 }
 
 export function createMatchVFX(scene) {

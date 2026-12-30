@@ -10,7 +10,7 @@ export function spur(w){
 function lose(w,p,stagger=false,winner=null){
  w.last=p;w.own=null;w.flight=null;w.off=null;p.pending=null;p.idea=null;p.scrumSince=0;
  if(stagger){
-  p.lock=w.t+.30;p.ready=w.t+.48;
+  p.lock=w.t+.32;p.ready=w.t+.52;p.tryAt=Math.max(p.tryAt||0,w.t+1.05);
   note(w,'stagger',p,{from:winner?.id||0});
  }else{
   p.ready=w.t+.24;
@@ -60,10 +60,18 @@ export function compete(w){
    if(f&&intended&&p.s!==f.s&&p.cost>(last.t||0)+.7&&gap(p,b)>3.2)continue;
    if(first===p||rec||gap(b,p)<5&&p.cost<best+.49){
     const a=p.pursuit;
+    // Symmetric human reaction beat after pass release: neither receiver nor opposing defender telepathically bursts at t=0.00s!
+    const isPassFlight = f?.type === 'pass';
+    const isAcePass = Boolean(f?.aceId && ['through_pass', 'whipped_cross', 'set_piece'].includes(f.aceId));
+    const passAge = isPassFlight ? (w.t - f.time) : 99;
+    const recLag = rec && isPassFlight && !isAcePass ? clamp(0.155 - 0.009 * (p.mental || 5.5), 0.08, 0.16) : 0;
+    const defLag = !rec && isPassFlight && p.s !== f.s ? clamp(0.19 - 0.009 * (p.mental || 5.5), 0.11, 0.20) : 0;
+    const reacting = (rec && passAge < recLag) || (!rec && defLag > 0 && passAge < defLag);
+    const runPace = reacting ? clamp(len(p.vx, p.vz) + 1.15, 3.6, 5.2) : 8.95;
     // Aim slightly past the contact so the receiver need not plant on a spot.
     const m=clamp((gap(a,p)-1)/2)*.75,scale=m/Math.max(.2,gap(a,p));
-    target(p,a.x+scale*(a.x-p.x),a.z+scale*(a.z-p.z),8.95,rec?'receive-run':'race');
-    p.next=w.t+.15
+    target(p,a.x+scale*(a.x-p.x),a.z+scale*(a.z-p.z),runPace,rec?'receive-run':'race');
+    p.next=w.t+(reacting ? .075 : .15)
    }else if(!f&&p.next<=w.t){
     read(w,p,.27);const q=pos(w,s,clamp(depth(w,s,last.x)-5,2,100),last.z+(p.z<last.z?-1:1)*6);
     if(gap(p,last)<18)go(p,q,5.6,'second')
@@ -77,8 +85,8 @@ function challenge(w,p){
  for(const q of w.teams[1-p.s]){
    if(q.out||q.lock>w.t||q.ready>w.t||q.tryAt>w.t||!q.i&&(!w.rules||depth(w,q.s,q.x)>16.5||Math.abs(q.z-34)>20))continue;
    const isIron = q.aceSkill === 'iron_wall';
-   const standReach = 0.82;
-   const slideReach = 1.13;
+   const standReach = isIron ? 0.87 : 0.82;
+   const slideReach = isIron ? 1.18 : 1.13;
    const toBall=gap(q,b);if(toBall>slideReach)continue;
    const body=gap(p,q),ahead=((q.x-p.x)*sine(p.yaw)+(q.z-p.z)*cosine(p.yaw))/Math.max(.01,body);
    const rear=ahead<-.34;
@@ -90,24 +98,24 @@ function challenge(w,p){
    const qDepth = depth(w, q.s, b.x);
    const calmActive = (w.calmUntil?.[q.s] || 0) > w.t;
    const agitateActive = (w.agitateUntil?.[q.s] || 0) > w.t;
-   const orderPress = qOrder === 'attack' ? (qDepth > 40 ? 1.28 : 0.82)
+   const orderPress = qOrder === 'attack' ? (qDepth > 44 ? 1.14 : 0.58)
      : qOrder === 'possession' ? (qDepth > 40 ? 1.04 : 0.98)
-     : qOrder === 'defend' ? (qDepth < 46 ? 1.48 : 0.72)
+     : qOrder === 'defend' ? (qDepth < 46 ? 1.74 : 0.72)
      : qOrder === 'counter' ? (qDepth < 46 ? 1.24 : 0.82)
      : 1.0;
    const pressMult = orderPress * (agitateActive ? 1.12 : calmActive ? 0.94 : 1.0);
-   q.tryAt=w.t+((fastMode?1.16:.84)+w.rand()*.50)/(qOrder==='attack'&&qDepth>40||((qOrder==='defend'||qOrder==='counter')&&qDepth<44)?1.18:1);
-   const risk=(rear?.058:slide?.195:exposed?.64:.33)*(fastMode?.78:1)*pressMult;
+   q.tryAt=w.t+((fastMode?1.16:.84)+w.rand()*.50)/(qOrder==='attack'&&qDepth>40||((qOrder==='defend'||qOrder==='counter')&&qDepth<44)||isIron?1.16:1);
+   const risk=(rear?.058:slide?.195:exposed?.64:.33)*(fastMode?.78:1)*pressMult*(isIron?1.14:1);
    const restraint=(q.book?.61:1)*(depth(w,q.s,p.x)<16.5?.62:1);
    if(w.rand()>risk*restraint*(1+.13*q.pref.xTough))continue;
    const foulBase=(rear?ahead<-.78?.34:.235:slide?.16:.055)+q.pref.xTough*.01+(agitateActive?.018:0);
-   const foul=clamp(foulBase*(calmActive?.80:1)*(isIron?.70:1),.015,.52);
+   const foul=clamp(foulBase*(calmActive?.80:1)*(isIron?.55:1),.015,.52);
    const formDiff=clamp((q.formTier||0)-(p.formTier||0),-4,4);
    const defOwnBoxBonus = (qOrder === 'defend' && qDepth < 46) ? 0.085 : (qOrder === 'counter' && qDepth < 44) ? 0.045 : (qOrder === 'attack' && qDepth > 46) ? 0.065 : (qOrder === 'attack' && qDepth < 36) ? -0.04 : 0;
    const ironBonus = isIron ? 0.16 : 0;
    const win=clamp(.35+(slide?.082:0)+.036*(q.press-p.dribble)+.024*(q.strength-p.strength)
-    +.16*(q.energy-p.energy)+.028*formDiff+defOwnBoxBonus+ironBonus+(gap(b,p)>.77?.26:0)-(fastMode?.06:0),.10,.92);
-   q.lock=w.t+(slide?(isIron?.36:.55):(isIron?.16:.21));q.ready=q.lock+(isIron?.12:.17);q.tryAt=q.ready+.36;
+    +.16*(q.energy-p.energy)+.028*formDiff+defOwnBoxBonus+ironBonus+(gap(b,p)>.77?.26:0)-(fastMode?.06:0),.10,.94);
+   q.lock=w.t+(slide?(isIron?.30:.55):(isIron?.12:.21));q.ready=q.lock+(isIron?.10:.17);q.tryAt=q.ready+.36;
    const n=w.rand(),type=slide?'slide':'tackle';
    note(w,type,q,{victim:p.id,rear});
    if(n<foul&&w.foul){w.foul(w,q,p,slide,rear);return}
@@ -118,16 +126,16 @@ function challenge(w,p){
     if(isIron)recordAceTrigger(w,q,'iron_wall','铁闸抢断');
     // If another opponent is already crowded within 2.5m of the tackle spot, cleanly poke the ball out of traffic instead of trapping in a pile!
     const crowdedDuel = w.teams[p.s].some(o => o !== p && !o.out && gap(o, b) < 2.6);
-    const clean = !crowdedDuel && toBall < .78 && w.rand() < (isIron ? .74 : .58);
+    const clean = !crowdedDuel && toBall < .78 && w.rand() < (isIron ? .72 : .58);
     lose(w,p,true,q);
     if(clean){
-      q.lock=w.t;q.ready=w.t;gain(w,q,{fromTackle:true,loser:p});note(w,'won',q);return
+      q.lock=w.t;q.ready=w.t;gain(w,q,{fromTackle:true,loser:p});w.claimUntil=Math.max(w.claimUntil||0,w.t+.74);note(w,'won',q);return
     }
-    // Crisp poke cleanly out of the duel zone (8.8-12.4 m/s -> 5.5-8m separation into clean second-ball contest!)
+    // Crisp poke cleanly out of the duel zone (10.4-14.0 m/s under real grass drag -> clean separation into second-ball contest!)
     const outX=dir(w,q.s)*6.6+(b.x-p.x)*2.4;
     const outZ=(b.z<34?-1:1)*(2.8+w.rand()*4.2)+(w.rand()-.5)*4.0;
     w.last=q;q.ready=w.t+.32;
-    strike(b,b.x+outX,b.z+outZ,8.8+3.6*w.rand(),.32+.35*w.rand());
+    strike(b,b.x+outX,b.z+outZ,10.4+3.6*w.rand(),.34+.35*w.rand());
     const pHit=note(w,'poke',q);
     w.flight={type:'poke',from:q.id,s:q.s,time:w.t,ignore:w.t+.36,hit:pHit};return
    }
@@ -138,13 +146,15 @@ function headBall(w,p,b,contested=false){
  const isAerial = p.aceSkill === 'aerial_king';
  const nearOpp = contested || w.teams[1-p.s].some(q=>!q.out&&gap(q,p)<3.6);
  if(gap(p,goal)<18.5){
-   const formAim=clamp(1-.07*(p.formTier||0),.82,1.18)*(isAerial?0.74:1);
-   const hSpeed=(10+.7*p.head)*(isAerial?1.16:1);
-   strike(b,goal.x,34+(w.rand()-.5)*11*formAim,hSpeed,1.6*(w.rand()-.53)*(isAerial?0.80:1));
+   const formAim=clamp(1-.07*(p.formTier||0),.82,1.18)*(isAerial?0.58:1);
+   const corner=w.teams[1-p.s][0].z>34?-1:1;
+   const aimZ=isAerial?(34+corner*2.55+(w.rand()-.5)*3.0*formAim):(34+(w.rand()-.5)*11*formAim);
+   const hSpeed=isAerial?((16.5+.90*p.head)*1.24):(10+.7*p.head);
+   strike(b,goal.x,aimZ,hSpeed,isAerial?(0.72*(w.rand()-.45)):(1.6*(w.rand()-.53)));
    if(w.teamStats?.[p.s])w.teamStats[p.s].shots++;
    const ace = isAerial ? recordAceTrigger(w,p,'aerial_king','头球攻门') : null;
    const hit=note(w,'header',p,ace?{aceId:ace.aceId,aceName:ace.aceName}:{});
-   w.flight={from:p.id,type:'shot',s:p.s,time:w.t,ignore:w.t+.19,hit,...(ace?{aceId:ace.aceId,aceName:ace.aceName,gkMod:-0.055}:{})};
+   w.flight={from:p.id,type:'shot',s:p.s,time:w.t,ignore:w.t+.19,hit,...(ace?{aceId:ace.aceId,aceName:ace.aceName,gkMod:-0.24}:{})};
  }else{
    if(isAerial&&nearOpp)recordAceTrigger(w,p,'aerial_king','高空争顶');
    strike(b,b.x+dir(w,p.s)*15,34+(w.rand()-.5)*53,8+w.rand()*6+(isAerial?2.2:0),3.3);
@@ -156,10 +166,10 @@ function headBall(w,p,b,contested=false){
 function volleyShot(w,p,b){
  const goal=pos(w,p.s,105,34),d=dir(w,p.s);
  const isPoacher=p.aceSkill==='poacher';
- const formAim=clamp(1-.07*(p.formTier||0),.80,1.20)*(isPoacher?.76:1);
+ const formAim=clamp(1-.07*(p.formTier||0),.80,1.20)*(isPoacher?.48:1);
  const corner=w.teams[1-p.s][0].z>34?-1:1;
- const aimZ=34+corner*2.55+(w.rand()-.5)*6.2*formAim;
- const vSpeed=clamp((22.5+p.shoot*.82)*(isPoacher?1.08:1),20,33);
+ const aimZ=34+corner*(isPoacher?2.85:2.55)+(w.rand()-.5)*(isPoacher?1.9:4.6)*formAim;
+ const vSpeed=clamp((22.5+p.shoot*.82)*(isPoacher?1.16:1),20,34);
  const spinY=p.foot*d*(isPoacher?7.2:4.8);
  const spinTop=isPoacher?6.4:4.2;
  const tF=clamp(gap(b,{x:goal.x,z:aimZ})/Math.max(12,vSpeed),.18,1.1);
@@ -172,7 +182,7 @@ function volleyShot(w,p,b){
  if(w.teamStats?.[p.s])w.teamStats[p.s].shots++;
  const ace=isPoacher?recordAceTrigger(w,p,'poacher','凌空抢点'):null;
  const hit=note(w,'shot',p,{volley:true,foot:p.foot,speed:vSpeed,spinY,spinTop,...(ace?{aceId:ace.aceId,aceName:ace.aceName}:{})});
- w.flight={from:p.id,type:'shot',s:p.s,time:w.t,ignore:w.t+.2,hit,...(ace?{aceId:ace.aceId,aceName:ace.aceName,gkMod:-0.075}:{gkMod:-0.025})};
+ w.flight={from:p.id,type:'shot',s:p.s,time:w.t,ignore:w.t+.2,hit,...(ace?{aceId:ace.aceId,aceName:ace.aceName,gkMod:-0.42,aceShot:true}:{gkMod:-0.025})};
  w.last=p;p.ready=w.t+.32;p.lock=w.t+.18;if(w.onRelease)w.onRelease(w,p,{type:'shot',volley:true});spur(w)
 }
 function tryOneTouch(w,p,b,f,v){
@@ -180,34 +190,34 @@ function tryOneTouch(w,p,b,f,v){
  const aceDelivery=Boolean(f&&['through_pass','whipped_cross','set_piece'].includes(f.aceId));
  if(!p.i||!f||f.s!==p.s||f.type!=='pass'||b.y>0.44||v<3.6||v>(aceDelivery?29.5:24.5)||gap(p,b)>0.76)return false;
  const D=depth(w,p.s,p.x),d=dir(w,p.s),goal=pos(w,p.s,105,34);
- // 1. First-time box finish when square to goal
- if(D>83&&Math.abs(p.z-34)<16.5){
+ // 1. First-time box finish when square to goal strictly inside the 16.5m penalty box (D >= 88.5)
+ const boxFinishD = p.aceSkill === 'poacher' ? 88.2 : 88.6;
+ if(D>boxFinishD&&Math.abs(p.z-34)<14.8){
   const toGoalAng=Math.abs(wrap(bearing(goal.x-p.x,34-p.z)-p.yaw));
-  if(toGoalAng<1.48){
-   const oppDefBus=w.orders?.[1-p.s]==='defend'?-0.22:w.orders?.[1-p.s]==='attack'?0.10:0;
-   const shotProb=clamp(0.42+0.045*p.shoot+(p.aceSkill==='poacher'?0.30:0)+(aceDelivery?0.22:0)+oppDefBus,0.18,0.94);
+  if(toGoalAng<(p.aceSkill==='poacher'?1.42:1.52)){
+   const oppDefBus=w.orders?.[1-p.s]==='defend'?-0.24:w.orders?.[1-p.s]==='attack'?0.12:0;
+   const shotProb=clamp(0.55+0.048*p.shoot+(p.aceSkill==='poacher'?0.34:0)+(aceDelivery?0.24:0)+oppDefBus,0.22,0.96);
    if(w.rand()<shotProb){
     if(w.teamStats?.[p.s])w.teamStats[p.s].passesOk++;
     w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,toUid:p.uid,toId:p.id,t:w.t};
     const corner=w.teams[1-p.s][0].z>34?-1:1;
-    const ok=release(w,p,{type:'shot',x:goal.x,z:34+corner*2.65,oneTouch:true,aceAssist:aceDelivery});
+    const aimOff = (p.aceSkill === 'poacher' || aceDelivery) ? 2.90 : 2.65;
+    const ok=release(w,p,{type:'shot',x:goal.x,z:34+corner*aimOff,oneTouch:true,aceAssist:aceDelivery});
     if(ok){w.stats.oneTouch=(w.stats.oneTouch||0)+1;p.ready=w.t+.24;return true}
    }
   }
  }
  // 2. First-time crisp pass (give-and-go / beating tight press / fast combo) — strictly gated by 3-tier human vision!
- // Let long_shot and poacher specialists keep the ball to unleash their signature finish!
- if(p.aceSkill==='long_shot'&&D>=66&&D<=88&&Math.abs(p.z-34)<18)return false;
- if(p.aceSkill==='poacher'&&D>=78&&Math.abs(p.z-34)<17)return false;
- if(D>82&&Math.abs(p.z-34)<14)return false;
  const [,oppDist]=nearest(w,1-p.s,p);
+ if(p.aceSkill==='long_shot'&&D>=66&&D<=88&&Math.abs(p.z-34)<18&&oppDist>3.2)return false;
+ if(D>82&&Math.abs(p.z-34)<14)return false;
  const order=w.orders?.[p.s]||'balanced';
  const ft=clamp(p.formTier||0,-2,2);
  const vp=passVisionProfile(p);
- const passProb=clamp((0.17+0.024*p.control+0.020*p.pass+0.040*ft+(oppDist<3.4?0.16:0)+(order==='possession'?0.08:order==='counter'?0.06:0)-0.010*Math.max(0,v-14))*vp.oneTouchMult,0.03,0.58);
+ const passProb=clamp((0.14+0.022*p.control+0.018*p.pass+0.036*ft+(oppDist<3.2?0.15:0)+(order==='possession'?0.07:order==='counter'?0.05:0)-0.011*Math.max(0,v-13))*vp.oneTouchMult,0.02,0.52);
  if(w.rand()>passProb)return false;
  const line=offLine(w,p.s);
- const maxOneTouchDist=vp.tier==='rough'?12.5:vp.tier==='regular'?18.5:23.0;
+ const maxOneTouchDist=vp.tier==='rough'?12.0:vp.tier==='regular'?17.5:22.5;
  let best=null,bestScore=-1e4;
  for(const q of w.teams[p.s]){
   if(q===p||q.out||!q.i||q.id===f.from&&oppDist>3.4&&q.job!=='give-and-go')continue;
@@ -229,7 +239,7 @@ function tryOneTouch(w,p,b,f,v){
   if(sc>bestScore){bestScore=sc;best=q}
  }
  if(!best||bestScore<1.25)return false;
- const eta=clamp(gap(p,best)/16,0.22,1.1);
+ const eta=clamp(gap(p,best)/14.5,0.24,1.2);
  const tx=clamp(best.x+best.vx*eta*vp.leadSkill,1,104),tz=clamp(best.z+best.vz*eta*vp.leadSkill,1.2,66.8);
  if(w.teamStats?.[p.s])w.teamStats[p.s].passesOk++;
  w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,toUid:p.uid,toId:p.id,t:w.t};
@@ -253,13 +263,15 @@ export function freeContact(w){
   if(f&&w.t-f.time<.16&&p.s!==f.s&&d>.24&&
     (b.x-p.x)*(b.vx-p.vx)+(b.z-p.z)*(b.vz-p.vz)>0)continue;
   const blockReachBonus = (f && p.s !== f.s && f.type === 'shot' && depth(w, p.s, b.x) < 36)
-    ? (w.orders?.[p.s] === 'defend' ? 0.14 : w.orders?.[p.s] === 'counter' ? 0.06 : w.orders?.[p.s] === 'attack' ? -0.04 : 0)
+    ? (w.orders?.[p.s] === 'defend' ? 0.16 : w.orders?.[p.s] === 'counter' ? 0.06 : w.orders?.[p.s] === 'attack' ? -0.05 : 0)
     : 0;
-  const ironReach = (f && p.s !== f.s && p.aceSkill === 'iron_wall') ? (f.type === 'shot' ? 0.09 : 0.07) : 0;
+  const ironReach = (f && p.s !== f.s && p.aceSkill === 'iron_wall') ? (f.type === 'shot' ? 0.14 : 0.09) : 0;
   const slicePenalty = (f && p.s !== f.s && f.slicePass) ? -0.18 : 0;
-  const groundReach=clamp(((fastMode&&f&&p.s!==f.s&&f.type==='shot')?.46:(fastMode&&f&&p.s!==f.s)?.62:.777) + blockReachBonus + ironReach + slicePenalty, 0.30, 0.795);
-  const headCeiling = 1.84 + p.head * .033 + (p.aceSkill === 'aerial_king' ? 0.18 : 0);
-  if(h>headCeiling||d>(h>1.55?(p.aceSkill==='aerial_king'?.54:.39):h>1?(p.aceSkill==='aerial_king'?.56:.48):groundReach))continue;
+  const aceShotSlip = (f && p.s !== f.s && f.type === 'shot' && p.aceSkill !== 'iron_wall' && (f.aceShot || (f.gkMod || 0) < -0.15)) ? -0.14 : 0;
+  const groundReach=clamp(((fastMode&&f&&p.s!==f.s&&f.type==='shot')?.39:(fastMode&&f&&p.s!==f.s)?.62:.777) + blockReachBonus + ironReach + slicePenalty + aceShotSlip, 0.24, 0.795);
+  const isAerialKing = p.aceSkill === 'aerial_king';
+  const headCeiling = 1.84 + p.head * .033 + (isAerialKing ? 0.38 : 0);
+  if(h>headCeiling||d>(h>1.55?(isAerialKing?.72:.39):h>1?(isAerialKing?.74:.48):groundReach))continue;
   if(!p.i&&w.keeperTouch&&!(f?.s===p.s&&f.type==='pass')&&depth(w,p.s,p.x)<16.5&&Math.abs(p.z-34)<20.16)continue;
   eligible.push({p,d})
  }
@@ -279,7 +291,10 @@ export function freeContact(w){
  const v=len(b.vx,b.vz);
  // Friendly throw-in receivers chest/foot-control the ball cleanly instead of blindly nodding it 20m to an opponent!
  const friendlyThrowChest = f?.hit?.restart === 'throw' && f.s === p.s && !contested && b.y < 1.92;
- if(!friendlyThrowChest && (b.y>1.56||(p.aceSkill==='aerial_king'&&b.y>1.26&&f?.loft))){headBall(w,p,b,contested);return}
+ const inBoxHeadZone = depth(w, p.s, p.x) > 83 && Math.abs(p.z - 34) < 19.0;
+ const aerialDelivery = Boolean(f?.loft || f?.cross || f?.hit?.restart === 'corner' || f?.aceId === 'whipped_cross' || f?.aceId === 'set_piece');
+ // Aerial king attacks crosses/corners above 1.20m in the box or contested 50/50 aerial duels (never steals uncontested midfield passes or low volleys!)
+ if(!friendlyThrowChest && (b.y>1.56||(p.aceSkill==='aerial_king'&&((inBoxHeadZone&&b.y>1.20&&aerialDelivery)||(contested&&b.y>1.18))))){headBall(w,p,b,contested);return}
  // Authentic first-time box volley when meeting a waist-high cross/bounce in shooting range
  if(p.i&&b.y>=0.44&&b.y<=1.28&&(!f||f.type!=='shot')&&depth(w,p.s,p.x)>85&&Math.abs(p.z-34)<17.5){
   const volleyChance=clamp(0.32+0.045*p.shoot+(p.aceSkill==='poacher'?0.26:0)+(f?.cross||f?.hit?.restart==='corner'||f?.aceId==='whipped_cross'?0.24:0),0.2,0.90);
@@ -302,11 +317,11 @@ export function freeContact(w){
    const ironBlock=opposing&&shot&&p.aceSkill==='iron_wall';
    const glancing=opposing&&((shot&&!ironBlock)||f.cross||f.hit?.cross)&&d>.38;
    const h=glancing?clamp(.35+(d-.38)*.75):0;
-   const vx=h*b.vx+dir(w,p.s)*(ironBlock?5.2:opposing?3.8:2.2)*(1-h);
-   const vz=h*b.vz+side*(glancing?23:14);
-   // Crisp deflection velocity (>=6.8 m/s) so miscontrols bounce 4-6.5m away instead of shin-trapping inside a scrum!
-   const defSpd=clamp(v*(glancing?.54+w.rand()*.24:.34+w.rand()*.28),6.8,15.5);
-   strike(b,b.x+vx,b.z+vz,defSpd,b.y>.45?1.9+w.rand()*.8:.42+w.rand()*.35);
+   const vx=ironBlock?dir(w,p.s)*18:(h*b.vx+dir(w,p.s)*(opposing?3.8:2.2)*(1-h));
+   const vz=ironBlock?(side*6.5):(h*b.vz+side*(glancing?23:14));
+   // Iron Wall blocks clear decisively upfield out of danger; regular deflections bounce 4-6.5m away cleanly!
+   const defSpd=ironBlock?clamp(13.5+w.rand()*4.5,13.5,18.0):clamp(v*(glancing?.54+w.rand()*.24:.34+w.rand()*.28),6.8,15.5);
+   strike(b,b.x+vx,b.z+vz,defSpd,ironBlock?(2.6+w.rand()*1.1):(b.y>.45?1.9+w.rand()*.8:.42+w.rand()*.35));
    if(shot&&opposing)w.deflected=w.by[f.from];
    if(opposing&&p.aceSkill==='iron_wall')recordAceTrigger(w,p,'iron_wall',shot?'门前封堵':'铁闸拦截');
    const dHit=note(w,shot?'block':'deflect',p,{from:f.from});
@@ -333,12 +348,64 @@ export function freeContact(w){
   }
  }
  gain(w,p);
- if(contested||opposing||!f)w.claimUntil=Math.max(w.claimUntil||0,w.t+.64);
+ if(contested||opposing||!f)w.claimUntil=Math.max(w.claimUntil||0,w.t+.74);
  w.off=null;spur(w)
+}
+function gkCarryInHands(w, p) {
+ // Authentic goalkeeper ball-in-hands walk/jog: carries 2-4 steps toward clean box edge away from pressing striker!
+ const d = dir(w, p.s);
+ let frontBlocker = null, minFrontD = 99;
+ let nearOpp = null, nearOppD = 99;
+ for (const opp of w.teams[1 - p.s]) {
+  if (opp.out) continue;
+  const dist = gap(p, opp);
+  if (dist < nearOppD) { nearOppD = dist; nearOpp = opp; }
+  const dx = (opp.x - p.x) * d, dz = Math.abs(opp.z - p.z);
+  if (dx > -1.0 && dx < 8.5 && dz < 3.8 && dist < minFrontD) {
+   minFrontD = dist; frontBlocker = opp;
+  }
+ }
+ // If an opponent is standing in front as GK is about to drop the ball, hold slightly longer and sidestep cleanly away!
+ const heldDur = w.t - (p.handsStart || w.t);
+ if (frontBlocker && (p.hands - w.t) <= 0.18 && heldDur < 2.85) {
+  p.hands = w.t + 0.55;
+  p.next = p.hands;
+  p.touch = p.hands;
+ }
+ if (w.t >= (p.handsMoveAt || 0)) {
+  p.handsMoveAt = w.t + 0.22;
+  const curD = depth(w, p.s, p.x);
+  let aimD = clamp(curD + 1.6, 6.2, 12.2);
+  if (frontBlocker) {
+   const blkD = depth(w, p.s, frontBlocker.x);
+   // Never walk straight into a striker blocking our front lane: hold depth or step slightly back while moving laterally!
+   if (blkD > curD - 0.5 && blkD < curD + 6.5) {
+    aimD = clamp(curD - 0.4, 5.2, 11.2);
+   }
+  }
+  const dodgeOpp = frontBlocker || (nearOppD < 10.5 ? nearOpp : null);
+  let aimZ = p.z;
+  if (dodgeOpp) {
+   const away = p.z >= dodgeOpp.z ? 1 : -1;
+   const stepZ = frontBlocker ? 4.4 : 3.2;
+   const alt = (p.z + away * stepZ > 48.5 || p.z + away * stepZ < 19.5) ? -away : away;
+   aimZ = clamp(p.z + alt * stepZ, 19.5, 48.5);
+  } else {
+   aimZ = clamp(p.z + (34 - p.z) * 0.18, 21, 47);
+  }
+  const dest = pos(w, p.s, aimD, aimZ);
+  const distToDest = gap(p, dest);
+  target(p, dest.x, dest.z, distToDest > 1.0 ? 2.55 : 1.05, 'hands');
+  p.face = bearing(d, (34 - p.z) * 0.04);
+  p.faceUntil = w.t + 0.24;
+ }
 }
 export function liveStep(w){
  const p=w.own;
- if(p&&p.lock<=w.t&&!(p.hands>w.t))control(w,p);
+ if(p&&p.lock<=w.t){
+  if(p.hands>w.t)gkCarryInHands(w,p);
+  else control(w,p);
+ }
  const center=w.center||={x:w.ball.x,z:w.ball.z};
  center.x+=DT*1.45*(w.ball.x-center.x);center.z+=DT*1.45*(w.ball.z-center.z);
  const side=w.own?.s??w.flight?.s??w.last?.s;
@@ -348,8 +415,8 @@ export function liveStep(w){
  const b=w.ball,ox=b.x,oz=b.z,oy=b.y;
  advance(w);
  if(p&&p.hands>w.t){
-   const t=p.hands-w.t,a=0.24421625854427453;
-   b.x+=(p.x+dir(w,p.s)*.39-b.x)*a;b.z+=(p.z-b.z)*a;
+   const t=p.hands-w.t,a=0.34;
+   b.x+=(p.x+sine(p.yaw)*.36-b.x)*a;b.z+=(p.z+cosine(p.yaw)*.36-b.z)*a;
    b.y+=(R+1.02*clamp((t-.06)/.27)-b.y)*a;
    b.vx=b.vz=b.vy=0
  }else roll(b);
@@ -380,8 +447,8 @@ export function liveStep(w){
     const crowd=w.teams[1-carrier.s].some(q=>!q.out&&gap(q,b)<2.4);
     if(crowd){
      const ax=dir(w,1-carrier.s)*4.5+(b.x-carrier.x)*2.5,az=(b.z<34?-1:1)*3.6+(w.rand()-.5)*2.5;
-     strike(b,b.x+ax,b.z+az,6.4+2.2*w.rand(),.22);
-     w.flight={type:'poke',from:carrier.id,s:carrier.s,time:w.t,ignore:w.t+.32};
+     strike(b,b.x+ax,b.z+az,8.2+2.4*w.rand(),.28);
+     w.flight={type:'poke',from:carrier.id,s:carrier.s,time:w.t,ignore:w.t+.34};
     }
    }
   }else challenge(w,carrier)

@@ -21,7 +21,8 @@ function hashUid(str) {
 }
 
 export function createKitContext(kits, squads) {
-  const c = canvas(2048, 2048), ctx = c.getContext('2d');
+  const c = canvas(1024, 1024), ctx = c.getContext('2d');
+  ctx.scale(0.5, 0.5);
   ctx.fillStyle = 'white'; ctx.fillRect(0, 0, CELL, CELL);
 
   const tileMap = [new Map(), new Map()];
@@ -82,8 +83,11 @@ export function createKitContext(kits, squads) {
     ctx.fillRect(-10, 10, 20, 2);
     ctx.restore();
   }
-  const atlas = texture(c);
-  return { atlas, kits, tileMap };
+  const atlas = texture(c, false, { srgb: true, anisotropy: 2 });
+  // Separate solid vertex-color body material (ZERO texture/alphaTest so players can never be discarded on mobile GPUs!)
+  const bodyMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.83, side: T.DoubleSide });
+  const printMat = new T.MeshStandardMaterial({ map: atlas, alphaTest: 0.48, vertexColors: true, roughness: 0.83, side: T.DoubleSide });
+  return { atlas, bodyMat, printMat, kits, tileMap };
 }
 
 const ellipsoid=new T.SphereGeometry(1,12,9),low=new T.SphereGeometry(1,8,6),tiny=new T.SphereGeometry(1,6,4);
@@ -112,11 +116,12 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     const b=new T.Bone();b.position.set(x,y,z);p.add(b);bones.push(b);return b;
   }
   const body=joint(root),chest=joint(body),head=joint(chest,0,.61,.018);
-  const attr={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[],color:[]},indices=[];
+  const attr={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[],color:[]},indices=[],printIndices=[],chestPrintSlots=new Set();
   function shape(parent,g,color,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,patch=0){
     const mat=new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),V(sx,sy,sz));
     const norm=new T.Matrix3().getNormalMatrix(mat),bone=bones.indexOf(parent);
     const col=new T.Color(color),{position,normal,uv}=g.attributes,off=attr.position.length/3,temp=V();
+    const targetIdx=patch?printIndices:indices;
     for(let i=0;i<position.count;i++){
       temp.fromBufferAttribute(position,i).applyMatrix4(mat);attr.position.push(temp.x,temp.y,temp.z);
       temp.fromBufferAttribute(normal,i).applyMatrix3(norm).normalize();attr.normal.push(temp.x,temp.y,temp.z);
@@ -127,7 +132,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
       attr.skinIndex.push(bone,0,0,0);attr.skinWeight.push(1,0,0,0);
       attr.color.push(col.r,col.g,col.b);
     }
-    if(g.index)for(const k of g.index.array)indices.push(off+k);else for(let i=0;i<position.count;i++)indices.push(off+i);
+    if(g.index)for(const k of g.index.array)targetIdx.push(off+k);else for(let i=0;i<position.count;i++)targetIdx.push(off+i);
   }
   function oval(parent,color,x,y,z,a,b,c,rx=0,ry=0,rz=0,hi=false){
     shape(parent,hi?ellipsoid:max(a,b,c)<.047?tiny:low,color,x,y,z,a,b,c,rx,ry,rz);
@@ -178,7 +183,8 @@ export function player(slotId, scene, inGoal, ctx, spec) {
           attr.uv.push((colIdx*CELL+4+(CELL-12)*u)/2048,1-(rowIdx*CELL+4+(CELL-12)*(1-v))/2048);
           attr.color.push(shadeGain,shadeGain,shadeGain);copy.set(old,next);
         }
-        indices[ix]=copy.get(old);
+        printIndices.push(copy.get(old));
+        chestPrintSlots.add(ix);
       }
     }
   }
@@ -350,8 +356,11 @@ export function player(slotId, scene, inGoal, ctx, spec) {
  }
  const geom=new T.BufferGeometry();
  for(let [key,x] of Object.entries(attr))geom.setAttribute(key,new (key==='skinIndex'?T.Uint16BufferAttribute:T.Float32BufferAttribute)(x,key==='uv'?2:key.startsWith('skin')?4:3));
- geom.setIndex(indices);
- const mesh=new T.SkinnedMesh(geom,new T.MeshStandardMaterial({map:atlas,alphaTest:.48,vertexColors:true,roughness:.83,side:T.DoubleSide}));
+ const solidIdx=chestPrintSlots.size?indices.filter((_,ix)=>!chestPrintSlots.has(ix)):indices;
+ geom.setIndex([...solidIdx,...printIndices]);
+ geom.addGroup(0,solidIdx.length,0);
+ if(printIndices.length)geom.addGroup(solidIdx.length,printIndices.length,1);
+ const mesh=new T.SkinnedMesh(geom,printIndices.length?[ctx.bodyMat,ctx.printMat]:ctx.bodyMat);
  mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
  root.add(mesh);scene.add(root);
  // Geometry is already expressed in local joint coordinates.
@@ -382,7 +391,9 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   root.position.set(x,p.wallLift||0,z);root.rotation.y=yaw;
   body.position.set(-.028*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+air*(.072+.42*(p.lift||0)),0);
   body.rotation.set(.032+run*.135+landed*.14,+.125*stride*move+.15*(follow-back),-dive*1.535*diveSign-.034*move*swing);
-  chest.rotation.set(.048+.23*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer,-.295*stride*move+.48*(back-follow),-.036*swing*move-.105*follow-.195*bank);
+  const scanAmt=p.scanning||0;
+  const scanChest=p.scanChest||0;
+  chest.rotation.set(.048+.23*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer-scanAmt*.08,-.295*stride*move+.48*(back-follow)+scanAmt*scanChest*.36,-.036*swing*move-.105*follow-.195*bank);
   if(supportHand){
    // Roll the shoulders off the grass first. The trailing knee comes under the hip.
    body.position.y-=.145*supportHand*(1-dive);
@@ -398,9 +409,9 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const shout=cheer*(p.scorer?1:.64)*(.7+.3*sin(t*5.3+id*2.2));
   jaw.scale.y=.28+.14*run+.99*shout;jaw.position.y=.047-.005*shout;
   jaw.scale.x=1+.09*cheer;
-  const scanLift=(p.scanning||0)*.16;
-  const lookGain=.68+(p.scanning||0)*.24;
-  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14-scanLift+.14*set+.14*dive+.145*follow,p.look*lookGain+.13*bank-chest.rotation.y*.7+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
+  const scanLift=scanAmt*.24;
+  const lookGain=.70+scanAmt*.34;
+  head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14-scanLift+.14*set+.14*dive+.145*follow,(p.look||0)*lookGain+.13*bank-chest.rotation.y*.55+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
   // At rest keep an athletic, alert ready stance (slight knee bend + active scan instead of flat slouching).
   const calm=keeper?0:(1-smooth(speed/.85))*(1-max(cheer,guard,brace,gather,p.stumble||0,p.wall||0,p.throwing||0,p.slide||0,p.contact?.weight||0,smooth((.44-abs(dt))/.27)));
   const rear=id%3===1||id%5===2?-1:1;
@@ -430,12 +441,13 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    head.rotation.x-=.11*abs(p.trackSave)
   }
   if(p.stumble){
+   const hurdle=p.hurdle||0,catchStep=p.catchStep||0,impSide=p.impactSide||1;
    chest.rotation.x+=p.stumble*.38;
-   chest.rotation.z+=p.stumble*p.impactSide*.24;
-   body.position.y+=.093*p.hurdle-.164*p.catchStep;
-   body.position.x-=.098*p.catchStep*p.impactSide;
-   chest.rotation.x+=.17*p.catchStep;
-   chest.rotation.y-=.27*p.hurdle*p.impactSide;
+   chest.rotation.z+=p.stumble*impSide*.24;
+   body.position.y+=.093*hurdle-.164*catchStep;
+   body.position.x-=.098*catchStep*impSide;
+   chest.rotation.x+=.17*catchStep;
+   chest.rotation.y-=.27*hurdle*impSide;
    head.rotation.x+=.19*p.stumble
   }
   if(gather){
@@ -618,8 +630,9 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     ax=mix(ax,side*.199,w);ay=mix(ay,.1,w)
    }
    if(p.stumble){
-    const clipped=side===p.impactSide;
-    const step=clipped?p.hurdle:p.catchStep;
+    const impSide=p.impactSide||1;
+    const clipped=side===impSide;
+    const step=clipped?(p.hurdle||0):(p.catchStep||0);
     az=mix(az,clipped?-.275:.247,step);
     ax=mix(ax,side*(clipped?.123:.21),step);
     ay=mix(ay,clipped?.413:.104,step);
@@ -666,7 +679,8 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    delta.x-=side*.092;
    const d=clamp(delta.length(),.13,.872);dir.copy(delta).normalize();
    const along=(.439*.439-.434*.434+d*d)/(2*d);
-   axis.set(0,0,1).addScaledVector(dir,-dir.z).normalize();
+   axis.set(0,0,1).addScaledVector(dir,-dir.z);
+   if(axis.lengthSq()<1e-6)axis.set(1,0,0);else axis.normalize();
    knee.copy(dir).multiplyScalar(along).addScaledVector(axis,sqrt(max(0,.439*.439-along*along)));
    thigh.quaternion.setFromUnitVectors(down,knee.normalize());
    delta.copy(dir).multiplyScalar(d).addScaledVector(knee,-.439).normalize();
@@ -726,7 +740,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     fore.rotation.x=mix(fore.rotation.x,-1.54+.28*swing-.13*pump,pull)
    }
    if(supportHand)fore.rotation.x=mix(fore.rotation.x,side===diveSign?-.3:-.98,supportHand);
-   const protest=(p.question||0)*(side===p.impactSide?.66:1)+(p.protest||0)*(1-(p.slide||0))*.74;
+   const protest=(p.question||0)*(side===(p.impactSide||1)?.66:1)+(p.protest||0)*(1-(p.slide||0))*.74;
    upper.rotation.z+=side*(.8*(p.stumble||0)+.89*protest);
    upper.rotation.x-=.33*protest;fore.rotation.x-=.74*protest;
    if(appeal){upper.rotation.z+=side*appeal*(signal?.87:.38);fore.rotation.x-=.65*appeal}
@@ -765,9 +779,10 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    upper.position.y=.461+(p.throwing||0)*.096*smooth(((p.saveY||0)-1.47)/.39);
    const reach=max(p.hold||0,p.punch||0,p.throwing||0,plant);
    if((keeper||p.throwing||braceSlide)&&reach>0){
-    const local=V((p.saveX||0)/size+side*.12,p.saveY/size+(p.throwing?-.074:.058),p.saveZ/size);
+    const sx=p.saveX||0,sy=p.saveY??1.0,sz=p.saveZ||0;
+    const local=V(sx/size+side*.12,sy/size+(p.throwing?-.074:.058),sz/size);
     const lead=parry&&side===-diveSign;
-    if(lead)local.lerp(palm,extend);
+    if(lead&&palm)local.lerp(palm,extend);
     if(parry&&!lead){
      const anchor=upper.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
      anchor.x+=side*.32;anchor.z+=.34;anchor.y=max(.15,anchor.y-.14);
@@ -779,10 +794,12 @@ export function player(slotId, scene, inGoal, ctx, spec) {
      else local.set(shoulder.x+side*mix(.49,.12,supportHand),.163,shoulder.z+mix(.08,.21,supportHand))
     }
     local.sub(body.position).applyQuaternion(body.quaternion.clone().invert()).applyQuaternion(chest.quaternion.clone().invert()).sub(upper.position);
-    const len=clamp(local.length(),.1,.569),aim=local.normalize();
+    const rawLen=local.length();
+    const len=clamp(rawLen,.1,.569),aim=rawLen>1e-5?local.normalize():V(0,-1,0);
     const mid=(.316*.316-.254*.254+len*len)/(2*len);
     const pole=plant?V(side*.43,.68,-.58):p.throwing?V(side*.63,.36,-.61):V(side*.53,-1,-.43);
-    pole.addScaledVector(aim,-pole.dot(aim)).normalize();
+    pole.addScaledVector(aim,-pole.dot(aim));
+    if(pole.lengthSq()<1e-6)pole.set(side,0,0);else pole.normalize();
     const elbow=aim.clone().multiplyScalar(mid).addScaledVector(pole,sqrt(max(0,.316*.316-mid*mid)));
     const upQ=new T.Quaternion().setFromUnitVectors(down,elbow.clone().normalize());
     const foreQ=new T.Quaternion().setFromUnitVectors(down,aim.multiplyScalar(len).sub(elbow).normalize());
@@ -793,6 +810,16 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     if(p.throwing)handQ.multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-3.06));
     if(lead)handQ.slerp(new T.Quaternion(),extend);
     hand.quaternion.slerp(handQ,reach)
+   }
+  }
+  // Final safety guard: never allow any NaN bone transform to make a player vanish!
+  if(!Number.isFinite(body.position.x)||!Number.isFinite(body.position.y)||!Number.isFinite(body.position.z)){
+   body.position.set(0,.9,0);
+  }
+  for(let bi=0;bi<bones.length;bi++){
+   const b=bones[bi];
+   if(!Number.isFinite(b.quaternion.x)||!Number.isFinite(b.quaternion.y)||!Number.isFinite(b.quaternion.z)||!Number.isFinite(b.quaternion.w)){
+    b.quaternion.identity();
    }
   }
  }

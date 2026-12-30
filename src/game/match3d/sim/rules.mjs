@@ -702,32 +702,37 @@ function keeperTouch(w) {
     const g = team[0]; if (w.flight?.s === g.s && w.flight.type === 'pass') continue;
     if (g.out || !inbox(w, g.s, b) || g.ready > w.t || w.flight?.from === g.id && w.t < w.flight.ignore) continue;
     const dist = gap(g, b), v = len(b.vx, b.vz);
-    const incoming = -b.vx * dir(w, g.s), inLine = incoming > 3 && Math.abs(b.z + b.vz * depth(w, g.s, b.x) / incoming - 34) < 4.25;
+    const incoming = -b.vx * dir(w, g.s);
+    const crossAtLine = incoming > 2 ? (b.z + b.vz * depth(w, g.s, b.x) / incoming) : b.z;
+    const inLine = incoming > 3 && Math.abs(crossAtLine - 34) < 4.25;
     const isMiracleGk = g.aceSkill === 'miracle_save';
     const shot = w.flight?.type === 'shot' || !!w.flight && inLine;
-    const reach = shot ? 1.48 + 0.046 * g.keep + (isMiracleGk ? 0.16 : 0) : 1.02;
-    if (dist > reach || b.y > 2.36 + 0.042 * g.keep + (isMiracleGk ? 0.09 : 0)) continue;
+    // Do not dive-parry clearly wide shots (>1m outside the post) into unnecessary corners or box rebounds
+    if (shot && incoming > 2 && Math.abs(crossAtLine - 34) > 4.65 && dist > 0.72) continue;
+    const reach = shot ? 1.48 + 0.046 * g.keep + (isMiracleGk ? 0.36 : 0) : 1.02;
+    if (dist > reach || b.y > 2.36 + 0.042 * g.keep + (isMiracleGk ? 0.16 : 0)) continue;
     if (dist > 0.79 && v < 6) continue;
     if (shot) {
       const dx = b.x - g.x, dz = b.z - g.z, rvx = b.vx - g.vx, rvz = b.vz - g.vz;
       const speed = Math.max(1, len(rvx, rvz)), along = -(dx * rvx + dz * rvz) / speed;
       if (along > 0.27 + speed * DT * 0.68 && depth(w, g.s, b.x) > speed * DT) continue;
       const lateral = Math.abs(dx * rvz - dz * rvx) / speed;
-      if (lateral > reach - 0.66 * Math.max(0, b.y - 1.57) - 0.12 * Math.max(0, 0.6 - b.y) || b.y > 2.46 + (isMiracleGk ? 0.08 : 0)) continue;
+      if (lateral > reach - 0.66 * Math.max(0, b.y - 1.57) - 0.12 * Math.max(0, 0.6 - b.y) || b.y > 2.46 + (isMiracleGk ? 0.14 : 0)) continue;
     }
-    if (shot && dist > 0.59 && g.testShot !== w.flight) {
+    const shotAcePen = Number(w.flight?.gkMod || 0);
+    const autoBodyDist = shotAcePen < -0.10 ? 0.30 : 0.59;
+    if (shot && dist > autoBodyDist && g.testShot !== w.flight) {
       g.testShot = w.flight;
       const gkSaveBias = w.options?.gkSaveBias || 0;
       const gkForm = 0.025 * clamp(g.formTier || 0, -2, 2);
-      const gkAce = isMiracleGk ? 0.13 : 0;
-      const shotAcePen = Number(w.flight?.gkMod || 0);
-      g.missed = w.rand() > clamp(0.82 + 0.044 * g.keep + gkForm + gkAce + shotAcePen - 0.25 * dist - 0.017 * Math.max(0, v - 16) + gkSaveBias, 0.14, 0.96);
+      const gkAce = isMiracleGk ? 0.38 : 0;
+      g.missed = w.rand() > clamp(0.56 + 0.044 * g.keep + gkForm + gkAce + shotAcePen - 0.25 * dist - 0.017 * Math.max(0, v - 16) + gkSaveBias, 0.14, 0.985);
     }
-    if (shot && g.testShot === w.flight && g.missed && dist > 0.59) {
+    if (shot && g.testShot === w.flight && g.missed && dist > autoBodyDist) {
       if (g.didDive !== w.flight) { g.didDive = w.flight; note(w, 'dive', g, { dist, dx: b.x - g.x, dz: b.z - g.z }); }
       continue;
     }
-    const take = dist < 0.788 && b.y < 1.95 && (!shot || w.rand() < (isMiracleGk ? 0.62 : 0.48));
+    const take = dist < 0.788 && b.y < 1.95 && (!shot || w.rand() < (isMiracleGk ? 0.80 : 0.48));
     if (shot && w.teamStats) {
       w.teamStats[g.s].saves++;
       w.teamStats[1 - g.s].onTarget++;
@@ -740,17 +745,45 @@ function keeperTouch(w) {
     });
     if (take) {
       w.off = null;
-      gain(w, g, { catchHands: true }); g.hands = w.t + 1.1 + 1.1 * w.rand(); g.next = g.hands; g.touch = g.next;
-      target(g, g.x, g.z, 0, 'hands'); g.vx = g.vz = 0;
+      gain(w, g, { catchHands: true });
+      g.handsStart = w.t;
+      g.hands = w.t + 1.25 + 0.65 * w.rand();
+      g.next = g.hands;
+      g.touch = g.hands;
+      // Actively carry ball in hands 2-4 natural strides away from nearest pressing opponent toward clean box space!
+      const [nearOpp, nearOppD] = nearest(w, 1 - g.s, g);
+      const curD = depth(w, g.s, g.x);
+      const carryD = clamp(curD + 2.8, 6.2, 12.6);
+      const awaySide = nearOpp && nearOppD < 12
+        ? (g.z >= nearOpp.z ? 1 : -1)
+        : (g.z < 34 ? -1 : 1);
+      const carryZ = clamp(g.z + awaySide * (nearOpp && nearOppD < 9 ? 3.8 : 1.8), 19.0, 49.0);
+      const carryTo = pos(w, g.s, carryD, carryZ);
+      target(g, carryTo.x, carryTo.z, 2.75, 'hands');
+      g.handsMoveAt = w.t + 0.22;
+      g.face = bearing(dir(w, g.s), (34 - g.z) * 0.04);
+      g.faceUntil = w.t + 0.35;
       b.vx = b.vz = 0;
     } else {
       if (w.flight?.type === 'shot') w.deflected = w.by[w.flight.from];
-      const side = b.z < g.z ? -1 : 1;
+      // Always push parries AWAY from goal center (z=34) so a keeper never palms a save across the goalmouth or into own net!
+      const awaySide = Math.abs(b.z - 34) > 0.35 ? (b.z >= 34 ? 1 : -1) : (b.z >= g.z ? 1 : -1);
       const stretch = clamp(Math.abs(b.z - g.z) / 1.55 + 0.17 * Math.abs(b.y - 1.15) + 0.035 * Math.max(0, v - 18));
-      const edge = shot && w.rand() < 0.21 + 0.71 * stretch;
-      const forward = edge ? -(0.38 + stretch * 0.57) : (0.36 + w.rand() * 0.63);
-      const away = clamp(v * (edge ? 0.62 : 0.36), 4, 17);
-      strike(b, b.x + dir(w, g.s) * forward, b.z + side, away, edge ? 1.15 + w.rand() * 1.85 : 1 + w.rand() * 2);
+      const edge = shot && w.rand() < (isMiracleGk ? (0.08 + 0.28 * stretch) : (0.24 + 0.64 * stretch));
+      if (edge) {
+        // Fingertip tip cleanly outside the far side of the goalpost (|z-34| >= 5.6m at goal line -> corner, zero own-net parries!)
+        const curDepth = depth(w, g.s, b.x);
+        const goalLineX = pos(w, g.s, -1.4, 34).x;
+        const safePostZ = 34 + awaySide * (5.6 + w.rand() * 2.8 + Math.max(0, curDepth - 1.5) * 0.65);
+        const tipSpd = clamp(v * (isMiracleGk ? 0.66 : 0.58), 9.0, 17.5);
+        strike(b, goalLineX, safePostZ, tipSpd, 1.35 + w.rand() * 1.9);
+      } else {
+        // Firm outward-and-wide parry toward the flank cleanly outside the penalty-box danger zone!
+        const outFwd = (isMiracleGk ? 7.8 : 2.6) + w.rand() * (isMiracleGk ? 4.4 : 2.6);
+        const outWide = awaySide * ((isMiracleGk ? 9.5 : 5.0) + w.rand() * (isMiracleGk ? 4.5 : 3.2));
+        const parrySpd = clamp(v * (isMiracleGk ? 0.64 : 0.44), isMiracleGk ? 13.0 : 7.5, isMiracleGk ? 19.5 : 16.0);
+        strike(b, b.x + dir(w, g.s) * outFwd, b.z + outWide, parrySpd, 1.15 + w.rand() * 1.5);
+      }
       w.flight = null; w.last = g; g.ready = w.t + 0.75; g.lock = w.t + 0.62;
     }
     spur(w); if (take) g.next = g.hands;
@@ -950,10 +983,10 @@ function restart(w) {
       if (kind === 'throw' && l > 22) continue;
 
       const space = nearest(w, 1 - s, candPt)[1];
-      const estSpd = kind === 'kickoff' ? clamp(l * 0.78 + 3.6, 7.2, 11.2)
+      const estSpd = kind === 'kickoff' ? clamp(l * 0.85 + 4.4, 8.4, 12.6)
         : kind === 'throw' ? clamp(l * 0.62 + 5.2, 7.6, 15.8)
         : kind === 'corner' ? 18.0
-        : clamp(l * 0.56 + 6.2, 8.8, 20.0);
+        : clamp(l * 0.62 + 7.2, 9.8, 21.0);
       const tEst = l / Math.max(6, estSpd);
       const mateEta = arrival(m, candPt);
       let risk = 0;
@@ -961,8 +994,8 @@ function restart(w) {
       for (const opp of w.teams[1 - s]) if (!opp.out) {
         const [t, g] = aimLine(b, candPt, opp);
         if (t > 0.04 && t < 0.96) {
-          const laneTol = kind === 'corner' ? 1.8 : 2.55;
-          if (g < laneTol) risk += (laneTol - g);
+          const laneTol = kind === 'corner' ? 1.8 : kind === 'goalKick' ? 3.1 : 2.55;
+          if (g < laneTol) risk += (laneTol - g) * (kind === 'goalKick' && gap(b, opp) < 14 ? 2.5 : 1.0);
         }
         // Real arrival-time race check: never pass straight to a spot an opponent reaches before our teammate!
         const oppEta = arrival(opp, candPt);
@@ -986,8 +1019,14 @@ function restart(w) {
     }
     targetMate = q;
     const distToQ = gap(b, targetPt);
+    // Goal kick: automatically loft over any pressing forward near the front cone!
+    const gkFrontBlocked = kind === 'goalKick' && w.teams[1 - s].some(opp => {
+      if (opp.out) return false;
+      const [t, g] = aimLine(b, targetPt, opp);
+      return t > 0.02 && t < 0.75 && gap(b, opp) < 13 && g < 2.8;
+    });
     // Throw-ins use dedicated overhead ballistic physics (never loft: true high-lob over head!)
-    const useLoft = kind === 'corner' || (kind !== 'throw' && kind !== 'kickoff' && distToQ > 24);
+    const useLoft = kind === 'corner' || gkFrontBlocked || (kind !== 'throw' && kind !== 'kickoff' && distToQ > 24);
     chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: q.id, loft: useLoft, cross: kind === 'corner' };
     if (kind === 'throw') chosen.throw = true;
   }

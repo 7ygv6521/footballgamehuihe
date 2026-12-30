@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as T from 'three';
 import { createSeason, currentWeek } from '../../src/game/competition/season.js';
 import { answer, waiting } from '../../src/game/competition/calendar.js';
 import { prepareCareerMatch3D } from '../../src/game/match3d/career-bridge.js';
 import { match, tick, fastFinish, resumeSecondHalf } from '../../src/game/match3d/sim/rules.mjs';
-import { gap, len, depth, dir, bearing, wrap, cosine } from '../../src/game/match3d/sim/world.mjs';
+import { gap, len, depth, dir, bearing, wrap, cosine, roll, DT, R } from '../../src/game/match3d/sim/world.mjs';
 import { gain } from '../../src/game/match3d/sim/onball.mjs';
 import { freeContact } from '../../src/game/match3d/sim/contest.mjs';
 import { createLiveStream } from '../../src/game/match3d/live-tape.js';
+import { createKitContext, player as make3DPlayer } from '../../src/game/match3d/players.js';
 
 let _seed = 84301;
 const detRand = () => { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; };
@@ -468,6 +471,195 @@ const cfg = prepareCareerMatch3D(s, wk, fx);
   assert(scanFrames >= 25, `3D head-lift scanning animation frames must activate >=25/match (got ${scanFrames})`);
   assert(eliteOk >= roughOk + 6.0, `Elite pass accuracy must clearly beat Rough (${eliteOk}% vs ${roughOk}%)`);
   assert(roughHold >= eliteHold + 0.18, `Rough passers must visibly take longer to control/aim than Elite (${roughHold}s vs ${eliteHold}s)`);
+}
+
+// 6. V8.4-C.6 Rendering Hardening (Zero Bone-NaN & Mobile 2nd-Half Protection), No Sustained Crab-Running, Natural Turf Friction, GK Carry & Passing Hesitation
+{
+  // 6a. Real turf rolling friction curve
+  function rollStop(v0) {
+    const b = { x: 0, z: 34, y: R, vx: v0, vz: 0, vy: 0, spinY: 0, spinTop: 0 };
+    let t = 0;
+    while (len(b.vx, b.vz) > 0.05 && t < 20) { roll(b); t += DT; }
+    return { dist: +b.x.toFixed(1), t: +t.toFixed(2) };
+  }
+  const d12 = rollStop(12), d20 = rollStop(20);
+  assert(d12.dist >= 18 && d12.dist <= 26.5, `12 m/s turf roll must stop in [18, 26.5]m (was 39.2m ice rink, got ${d12.dist}m)`);
+  assert(d20.dist >= 44 && d20.dist <= 62, `20 m/s turf roll must stop in [44, 62]m (was 92.4m ice rink, got ${d20.dist}m)`);
+
+  // 6b. Headless Three.js bone-NaN & mobile GPU rendering hardening audit across full 2-half matches (including halftime resume!)
+  const noop = () => {};
+  const mockCtx = {
+    scale: noop, fillRect: noop, save: noop, restore: noop, translate: noop,
+    fillText: noop, beginPath: noop, moveTo: noop, lineTo: noop, quadraticCurveTo: noop,
+    closePath: noop, fill: noop, stroke: noop,
+    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h * 4)) }),
+  };
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    createElement: () => ({ width: 0, height: 0, getContext: () => mockCtx }),
+  };
+  let boneNaNs = 0, missingPlayers = 0, scanChestFrames = 0;
+  let kitCtx;
+  try {
+    kitCtx = createKitContext(cfg.kits, [
+      [...cfg.rosters[0], ...cfg.benches[0]],
+      [...cfg.rosters[1], ...cfg.benches[1]],
+    ]);
+    assert(kitCtx.atlas.isDataTexture === true, 'Kit atlas must be CPU-backed DataTexture (immune to mobile CanvasTexture purge)');
+    assert(kitCtx.bodyMat.alphaTest === 0 && kitCtx.bodyMat.map === null, 'Player body material must be solid vertex-color with zero alphaTest');
+    assert(kitCtx.printMat.alphaTest > 0, 'Player decal material must remain alpha-tested for jersey prints only');
+
+    const scene = new T.Scene();
+    const actors = new Map();
+    for (let mIdx = 0; mIdx < 2; mIdx++) {
+      const w = match(96100 + mIdx * 37, {
+        rosters: cfg.rosters, benches: cfg.benches, shapes: cfg.shapes,
+        orders: cfg.orders, lanes: cfg.lanes, duties: cfg.duties,
+        halfSecs: 105, pauseAtHalftime: true,
+      });
+      const clip = createLiveStream(w);
+      while (w.phase !== 'interval' && w.phase !== 'end') clip.stepOne();
+      if (w.phase === 'interval') {
+        resumeSecondHalf(w);
+        clip.recordFrame();
+        while (w.phase !== 'end') clip.stepOne();
+      }
+      for (let ts = 0; ts <= clip.duration; ts += 0.1) {
+        const f = clip.sample(ts);
+        for (const id of clip.ids) {
+          const p = f.p[id];
+          if (!p) { missingPlayers++; continue; }
+          if (Math.abs(p.scanChest || 0) > 0.08) scanChestFrames++;
+          let actor = actors.get(id);
+          if (!actor) {
+            actor = make3DPlayer(id, scene, p.keeper, kitCtx, p);
+            actors.set(id, actor);
+          }
+          actor.pose(p, f.poseTime ?? ts);
+          for (const bone of actor.mesh.skeleton.bones) {
+            const bp = bone.position, br = bone.rotation;
+            if (!Number.isFinite(bp.x) || !Number.isFinite(bp.y) || !Number.isFinite(bp.z)
+              || !Number.isFinite(br.x) || !Number.isFinite(br.y) || !Number.isFinite(br.z)) {
+              boneNaNs++;
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    globalThis.document = prevDoc;
+  }
+  const match3dSrc = fs.readFileSync(new URL('../../src/game/match3d/match3d.js', import.meta.url), 'utf8');
+  assert(match3dSrc.includes('webglcontextlost') && match3dSrc.includes('webglcontextrestored'), 'match3d.js must handle WebGL context loss/restore');
+  assert(match3dSrc.includes('actor.mesh?.geometry?.dispose'), 'match3d.js must dispose replaced actor geometry');
+  assert(boneNaNs === 0, `Three.js skeleton must produce 0 NaN bones across full 2-half matches (was 1723, got ${boneNaNs})`);
+  assert(missingPlayers === 0, `Zero non-dismissed players may disappear from sampled frames (got ${missingPlayers})`);
+  assert(scanChestFrames >= 20, `3D shoulder-check scanChest animation must activate >=20 frames (got ${scanChestFrames})`);
+
+  // 6c. 10-match crab-running, GK carry-in-hands/clearance safety & passing hesitation audit
+  let movF = 0, crabF = 0, gkCatch = 0, gkCarrySum = 0, gkCatchClose = 0, gkOpen = 0, gkOpenClose = 0, gkRestarts = 0, gkRestartInt = 0;
+  let openPasses = 0, hesScans = 0;
+  const streaks = [], holds = [];
+  for (let i = 0; i < 10; i++) {
+    const fx2 = wk.games[i % wk.games.length];
+    const cfg2 = prepareCareerMatch3D(s, wk, fx2);
+    const w = match(96401 + i * 71, {
+      rosters: cfg2.rosters, benches: cfg2.benches, shapes: cfg2.shapes,
+      orders: cfg2.orders, lanes: cfg2.lanes, duties: cfg2.duties,
+      halfSecs: 105, pauseAtHalftime: false,
+    });
+    const curS = new Map(), catchStart = new Map();
+    while (w.phase !== 'end') {
+      if (w.phase === 'interval') resumeSecondHalf(w);
+      tick(w);
+      if (w.phase !== 'open') continue;
+      for (const p of w.players) {
+        if (p.out || !p.i) continue;
+        const spd = len(p.vx, p.vz);
+        if (spd > 1.35) {
+          movF++;
+          if (Math.abs(wrap(p.yaw - bearing(p.vx, p.vz))) > 0.72) {
+            crabF++;
+            curS.set(p.id, (curS.get(p.id) || 0) + 1);
+          } else {
+            const st = curS.get(p.id) || 0;
+            if (st > 0) { streaks.push(st * DT); curS.set(p.id, 0); }
+          }
+        } else {
+          const st = curS.get(p.id) || 0;
+          if (st > 0) { streaks.push(st * DT); curS.set(p.id, 0); }
+        }
+      }
+      for (const g of [w.teams[0][0], w.teams[1][0]]) {
+        if (g.hands > w.t && !catchStart.has(g.id)) catchStart.set(g.id, { x: g.x, z: g.z, maxD: 0 });
+        if (catchStart.has(g.id)) {
+          const c = catchStart.get(g.id);
+          c.maxD = Math.max(c.maxD, gap(g, c));
+          if (g.hands <= w.t) { gkCatch++; gkCarrySum += c.maxD; catchStart.delete(g.id); }
+        }
+      }
+    }
+    for (let k = 0; k < w.log.length; k++) {
+      const e = w.log[k];
+      if (e.type === 'scan' && e.hesitate) hesScans++;
+      if (e.type === 'pass' && !e.restart) {
+        openPasses++;
+        if (typeof e.hold === 'number') holds.push(e.hold);
+      }
+      const isGk = e.id === 1 || e.id === 101;
+      if (isGk && (e.type === 'pass' || e.type === 'clear')) {
+        const nextEv = w.log.slice(k + 1, k + 8).find(x =>
+          (x.type === 'intercept' || x.type === 'block' || x.type === 'deflect' || x.type === 'trap')
+          && x.t - e.t < 1.2 && Math.floor(x.id / 100) !== Math.floor(e.id / 100)
+        );
+        const closeHit = Boolean(nextEv && len(nextEv.x - e.x, nextEv.z - e.z) < 9.5);
+        if (e.restart === 'goalKick') { gkRestarts++; if (closeHit) gkRestartInt++; }
+        else {
+          const prevCatch = w.log.slice(Math.max(0, k - 8), k).reverse().find(x => x.type === 'catch' && x.id === e.id && e.t - x.t < 5.5);
+          if (prevCatch) { if (closeHit) gkCatchClose++; }
+          else { gkOpen++; if (closeHit) gkOpenClose++; }
+        }
+      }
+    }
+  }
+  streaks.sort((a, b) => a - b);
+  holds.sort((a, b) => a - b);
+  const crabPct = +(100 * crabF / Math.max(1, movF)).toFixed(2);
+  const crabP90 = streaks.length ? +streaks[Math.min(streaks.length - 1, Math.floor(streaks.length * 0.9))].toFixed(2) : 0;
+  const crabP99 = streaks.length ? +streaks[Math.min(streaks.length - 1, Math.floor(streaks.length * 0.99))].toFixed(2) : 0;
+  const avgGkCarry = +(gkCarrySum / Math.max(1, gkCatch)).toFixed(2);
+  const holdP50 = holds.length ? +holds[Math.floor(holds.length * 0.5)].toFixed(2) : 0;
+  const hesPerMatch = +(hesScans / 10).toFixed(1);
+
+  console.log('TEST6_V84C6_REALISM_AND_RENDER_OK', {
+    boneNaNs,
+    missingPlayers,
+    scanChestFrames,
+    turfRoll12m: d12.dist,
+    turfRoll20m: d20.dist,
+    crabPct: `${crabPct}%`,
+    crabP90s: crabP90,
+    crabP99s: crabP99,
+    gkCatch,
+    avgGkCarryM: avgGkCarry,
+    gkCatchClose,
+    gkOpen,
+    gkOpenClose,
+    gkRestarts,
+    gkRestartInt,
+    holdP50s: holdP50,
+    hesitateScansPerMatch: hesPerMatch,
+  });
+
+  assert(crabPct <= 1.8, `Crab-running frame share must be <=1.8% (was 5.4%, got ${crabPct}%)`);
+  assert(crabP90 <= 0.35, `Crab-running p90 duration must be <=0.35s (got ${crabP90}s)`);
+  assert(crabP99 <= 0.72, `Crab-running p99 duration must be <=0.72s (got ${crabP99}s)`);
+  if (gkCatch > 0) assert(avgGkCarry >= 2.0, `GK must actively carry ball in hands >=2.0m (was 0.26m, got ${avgGkCarry}m)`);
+  assert(gkCatchClose === 0, `GK catch distribution must have 0 close blocked kicks (got ${gkCatchClose})`);
+  assert(gkRestartInt === 0, `GK goal kicks must have 0 close interceptions (got ${gkRestartInt})`);
+  assert(gkOpenClose <= Math.max(2, Math.ceil(gkOpen * 0.06)), `GK open-play close blocks too high (${gkOpenClose}/${gkOpen})`);
+  assert(holdP50 >= 0.70, `Median open-play pass hold must reflect visible observation >=0.70s (got ${holdP50}s)`);
+  assert(hesPerMatch >= 5.0, `Human double-look hesitation scans must activate >=5/match (got ${hesPerMatch})`);
 }
 
 console.log('ALL_V84C2_BALL_FEEL_CHECKS_PASSED');

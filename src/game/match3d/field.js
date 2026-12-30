@@ -3,14 +3,33 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 let seed=19074;
 const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 export const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
-export function texture(c,repeat=false){
- const t=new T.CanvasTexture(c);
- t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+export function texture(c,repeat=false,{srgb=true,anisotropy=4}={}){
+ const w=c.width||1,h=c.height||1;
+ const ctx=c.getContext('2d');
+ let t;
+ if(ctx&&typeof ctx.getImageData==='function'){
+  const img=ctx.getImageData(0,0,w,h);
+  const src=img.data, rowBytes=w*4;
+  const data=new Uint8Array(src.length);
+  for(let y=0;y<h;y++) data.set(src.subarray((h-1-y)*rowBytes,(h-y)*rowBytes),y*rowBytes);
+  t=new T.DataTexture(data,w,h,T.RGBAFormat);
+  t.flipY=false;
+  t.generateMipmaps=true;
+  t.minFilter=T.LinearMipmapLinearFilter;
+  t.magFilter=T.LinearFilter;
+  t.needsUpdate=true;
+  // Release detached 2D canvas GPU backing store immediately to prevent mobile VRAM pressure!
+  c.width=0;c.height=0;
+ }else{
+  t=new T.CanvasTexture(c);
+ }
+ t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;
+ t.anisotropy=anisotropy;
  if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;
  return t
 }
 function turf(){
- const c=canvas(4096,2760),g=c.getContext('2d'),pix=g.createImageData(c.width,c.height),p=pix.data;
+ const c=canvas(2048,1380),g=c.getContext('2d'),pix=g.createImageData(c.width,c.height),p=pix.data;
  const sw=c.width/113,sh=c.height/76;
  // The crossing pass of the mower is faint. Keep the primary bands aligned
  // with the penalty areas, and take the sharpness out of their edges.
@@ -28,11 +47,11 @@ function turf(){
  }
  g.putImageData(pix,0,0);g.scale(sw,sh);g.translate(4,4);
  g.lineCap='round';g.strokeStyle='rgba(6,40,8,.105)';g.lineWidth=.055;
- for(let i=0;i<13000;i++){const x=rnd()*105,y=rnd()*68;g.beginPath();g.moveTo(x,y);g.lineTo(x+.09,y+rnd()*.17);g.stroke()}
+ for(let i=0;i<9000;i++){const x=rnd()*105,y=rnd()*68;g.beginPath();g.moveTo(x,y);g.lineTo(x+.09,y+rnd()*.17);g.stroke()}
  // Worn goalmouths and scuff marks are painted before the chalk.
  for(const side of [0,1]){
   g.save();if(side){g.translate(105,68);g.rotate(Math.PI)}
-  for(let j=0;j<370;j++){
+  for(let j=0;j<320;j++){
    const x=2.15+(rnd()+rnd()-1)*2.5,y=34+(rnd()+rnd()-1)*4.8;
    g.fillStyle=j%3?'rgba(142,118,57,.115)':'rgba(230,184,115,.174)';
    g.beginPath();g.ellipse(x,y,.05+.23*rnd(),.022+.075*rnd(),rnd()*2-1,0,7);g.fill();
@@ -49,7 +68,7 @@ function turf(){
   g.strokeRect(0,13.84,16.5,40.32);g.strokeRect(0,24.84,5.5,18.32);
   arc(11,34,.115);g.fill();arc(11,34,9.15,-.926,.926);arc(0,0,1,0,Math.PI/2);arc(0,68,1,-Math.PI/2,0);g.restore()
  }
- return texture(c)
+ return texture(c,false,{srgb:true,anisotropy:4})
 }
 // A second, fine-grained blade pattern resolves much smaller than the main pitch
 // map. Hardware mipmaps blend it back to neutral as the camera pulls away.
@@ -57,12 +76,13 @@ function pitchMaterial(){
  const mat=new T.MeshStandardMaterial({map:turf(),roughness:.95});
  const c=canvas(256,256),g=c.getContext('2d');
  g.fillStyle='#808080';g.fillRect(0,0,256,256);
- for(let i=0;i<15000;i++){
+ for(let i=0;i<12000;i++){
   const x=rnd()*256,y=rnd()*256;
   g.strokeStyle=i%2?'#2222228a':'#dedede8a';
   g.beginPath();g.moveTo(x,y);g.lineTo(x+1.7*rnd()-1.4,y+.8+4*rnd());g.stroke()
  }
- const detail=texture(c,true);detail.colorSpace=T.NoColorSpace;detail.anisotropy=4;
+ const detail=texture(c,true,{srgb:false,anisotropy:2});
+ mat.userData.extraTextures=[detail];
  mat.onBeforeCompile=s=>{
   s.uniforms.grassBlades={value:detail};
   s.fragmentShader='uniform sampler2D grassBlades;\n'+s.fragmentShader.replace('#include <map_fragment>',`
@@ -74,19 +94,20 @@ function pitchMaterial(){
  return mat
 }
 function ad(){
- const c=canvas(4096,92),g=c.getContext('2d');
+ const c=canvas(2048,64),g=c.getContext('2d');
  const copy=['◈  VANTA','NORTH / 11','∕∕∕   AERO','PRISM   ◀','✳   HALO','NORTH / 11','◇  APEX','∕∕∕   AERO'];
  copy.forEach((s,i)=>{
-  const x=i*512;g.fillStyle=['#153669','#08172a','#00b4a5','#c72a39','#202e48','#131c31','#195b93','#152d51'][i];g.fillRect(x,0,512,92);
-  g.fillStyle=i===4?'#89b1bc':'#fff';g.textAlign='center';g.font='italic 900 57px Arial';g.fillText(s,x+256,68,464)
- });return texture(c,true)
+  const x=i*256;g.fillStyle=['#153669','#08172a','#00b4a5','#c72a39','#202e48','#131c31','#195b93','#152d51'][i];g.fillRect(x,0,256,64);
+  g.fillStyle=i===4?'#89b1bc':'#fff';g.textAlign='center';g.font='italic 900 36px Arial';g.fillText(s,x+128,46,232)
+ });return texture(c,true,{srgb:true,anisotropy:2})
 }
 function fans(home,chant=false){
  let local=home?81818:60906;
  const rnd=()=>((local=(Math.imul(local,1664525)+1013904223)>>>0)/4294967296);
  // One row of transparent supporters per terrace riser. Each figure has a different
  // silhouette; the offset changes on each step, so the gaps reveal the next row.
- const c=canvas(4096,192),g=c.getContext('2d');
+ const c=canvas(2048,128),g=c.getContext('2d');
+ g.scale(0.5,128/192);
  function ellipse(x,y,w,h,col){g.fillStyle=col;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()}
  function line(x,y,u,v,w,col){g.strokeStyle=col;g.lineCap='round';g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()}
  for(let i=0;i<64;i++){
@@ -112,9 +133,10 @@ function fans(home,chant=false){
   if(rnd()<.32)line(-16,3,16,3,4,'#ece6d2');
   g.restore()
  }
- const fade=g.createLinearGradient(0,0,0,192);fade.addColorStop(0,'rgba(4,8,18,.06)');fade.addColorStop(.5,'rgba(9,12,24,.21)');fade.addColorStop(1,'rgba(1,7,16,.91)');
- g.globalCompositeOperation='source-atop';g.fillStyle=fade;g.fillRect(0,0,4096,192);
- return texture(c,true)
+ g.setTransform(1,0,0,1,0,0);
+ const fade=g.createLinearGradient(0,0,0,128);fade.addColorStop(0,'rgba(4,8,18,.06)');fade.addColorStop(.5,'rgba(9,12,24,.21)');fade.addColorStop(1,'rgba(1,7,16,.91)');
+ g.globalCompositeOperation='source-atop';g.fillStyle=fade;g.fillRect(0,0,2048,128);
+ return texture(c,true,{srgb:true,anisotropy:2})
 }
 export function stadium(scene,{openCameraBay=false}={}){
  const ground=new T.Mesh(new T.PlaneGeometry(113,76),pitchMaterial());
@@ -136,20 +158,20 @@ export function stadium(scene,{openCameraBay=false}={}){
   q.uv.push(off,0,off+u,0,off+u,v,off,0,off+u,v,off,v)
  }
  box([52.5,-.32,34],[205,.56,160],0x3d634f);
- const adtex=ad(),fansH=fans(true),fansA=fans(false),redCheer=fans(true,true),blueCheer=fans(false,true),banner=canvas(2048,124),bg=banner.getContext('2d');
- bg.fillStyle='#931b2c';bg.fillRect(0,0,2048,124);bg.fillStyle='#ffecdb';bg.font='900 76px Arial';bg.textAlign='center';bg.fillText('★   HARBOUR  CITY   •   EST.  1984   ★',1024,92);
- const ban=texture(banner,true);
- const away=canvas(2048,124),ab=away.getContext('2d');
- ab.fillStyle='#185795';ab.fillRect(0,0,2048,124);ab.font='italic 900 76px Arial';ab.textAlign='center';ab.fillStyle='#f0f7ff';
- ab.fillText('★   BAY   •   BLUE AND WHITE   ★',1024,92);
- const blueBan=texture(away,true);
+ const adtex=ad(),fansH=fans(true),fansA=fans(false),redCheer=fans(true,true),blueCheer=fans(false,true),banner=canvas(1024,96),bg=banner.getContext('2d');
+ bg.fillStyle='#931b2c';bg.fillRect(0,0,1024,96);bg.fillStyle='#ffecdb';bg.font='900 46px Arial';bg.textAlign='center';bg.fillText('★   HARBOUR  CITY   •   EST.  1984   ★',512,68);
+ const ban=texture(banner,true,{srgb:true,anisotropy:2});
+ const away=canvas(1024,96),ab=away.getContext('2d');
+ ab.fillStyle='#185795';ab.fillRect(0,0,1024,96);ab.font='italic 900 46px Arial';ab.textAlign='center';ab.fillStyle='#f0f7ff';
+ ab.fillText('★   BAY   •   BLUE AND WHITE   ★',512,68);
+ const blueBan=texture(away,true,{srgb:true,anisotropy:2});
  function flagMap(color,reverse){
-  const flag=canvas(256,156),ctx=flag.getContext('2d');
-  ctx.fillStyle=color;ctx.fillRect(0,0,256,156);
+  const flag=canvas(128,80),ctx=flag.getContext('2d');
+  ctx.fillStyle=color;ctx.fillRect(0,0,128,80);
   ctx.fillStyle=reverse?'#c92532':'#fff3eb';
-  ctx.fillRect(0,10,256,7);ctx.fillRect(0,139,256,7);
-  ctx.font='900 82px Arial';ctx.textAlign='center';ctx.fillText('★',128,105);
-  return texture(flag)
+  ctx.fillRect(0,5,128,4);ctx.fillRect(0,71,128,4);
+  ctx.font='900 44px Arial';ctx.textAlign='center';ctx.fillText('★',64,54);
+  return texture(flag,false,{srgb:true,anisotropy:2})
  }
  const pennants=[flagMap('#c91e32'),flagMap('#fff4ea',true),flagMap('#287ac9')];
  // Tiered terraces in an octagonal bowl. Every stand is built in local metres.
@@ -234,9 +256,11 @@ export function stadium(scene,{openCameraBay=false}={}){
     col.push(light,light,light+.04)
    }
    geo.setAttribute('color',new T.Float32BufferAttribute(col,3));material.vertexColors=true;
+   const chantTex=map===fansH?redCheer:blueCheer;
+   material.userData.extraTextures=[chantTex];
    material.onBeforeCompile=s=>{
     s.uniforms.terraceTime=map===fansH?redTime:blueTime;
-    s.uniforms.chantMap={value:map===fansH?redCheer:blueCheer};
+    s.uniforms.chantMap={value:chantTex};
     s.fragmentShader='uniform sampler2D chantMap;uniform vec3 terraceTime;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       vec4 watching=texture2D(map,vMapUv,terraceTime.z);
       float delay=.14*fract(sin(floor(vMapUv.x*64.)*12.47)*211.);

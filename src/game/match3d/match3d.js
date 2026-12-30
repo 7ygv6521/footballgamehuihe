@@ -247,7 +247,9 @@ function createSceneRig(clip, cfg) {
   scene.add(sun, sun.target);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 1, far: 122 });
-  sun.shadow.mapSize.set(2048, 2048);
+  const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy?.() || 1);
+  const shadowSize = innerWidth < 1100 ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.normalBias = 0.018;
   sun.shadow.bias = -0.00015;
   scene.add(new T.HemisphereLight(0xe4f3ff, 0x9baf8b, 1.61));
@@ -263,6 +265,14 @@ function createSceneRig(clip, cfg) {
     [...cfg.rosters[0], ...cfg.benches[0]],
     [...cfg.rosters[1], ...cfg.benches[1]],
   ]);
+  // Clamp anisotropy on all scene textures to device capability
+  scene.traverse(obj => {
+    const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    for (const m of mats) {
+      if (m.map) m.map.anisotropy = Math.min(m.map.anisotropy || 1, maxAniso);
+    }
+  });
+  kitCtx.atlas.anisotropy = Math.min(kitCtx.atlas.anisotropy || 1, maxAniso);
 
   const homeAccentHex = new T.Color(cfg.kits[0].accent).getHex();
   const awayAccentHex = new T.Color(cfg.kits[1].accent).getHex();
@@ -289,29 +299,51 @@ function createSceneRig(clip, cfg) {
   const grad = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
   grad.addColorStop(0, 'rgba(4,15,9,.69)'); grad.addColorStop(0.32, 'rgba(4,16,10,.34)'); grad.addColorStop(1, 'rgba(4,15,9,0)');
   sg.fillStyle = grad; sg.fillRect(0, 0, 64, 64);
-  const shadow = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: texture(sc), transparent: true, depthWrite: false }), 23);
+  const shadow = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: texture(sc, false, { srgb: true, anisotropy: 1 }), transparent: true, depthWrite: false }), 23);
   shadow.frustumCulled = false; scene.add(shadow);
   const dummy = new T.Object3D(); dummy.rotation.x = -Math.PI / 2;
   const patchShadow = (i, x, z, s) => { dummy.position.set(x, 0.015, z); dummy.scale.set(s, s * 0.75, 1); dummy.updateMatrix(); shadow.setMatrixAt(i, dummy.matrix); };
 
   const actors = new Map();
-  const frustum = new T.Frustum(), bound = new T.Sphere(V(), 3.5), pv = new T.Matrix4();
+  const frustum = new T.Frustum(), bound = new T.Sphere(V(), 4.5), pv = new T.Matrix4();
   const projVec = V(), spinAxis = V(), upAxis = V(0, 1, 0), deltaQ = new T.Quaternion();
   let prevBallX = 52.5, prevBallZ = 34, prevCut = -1, prevSampleT = -1;
   let lastZoom4D = 0;
+  let contextLost = false;
+
+  renderer.domElement.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    contextLost = true;
+  }, false);
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    // Re-upload all CPU-backed DataTextures & materials cleanly after Android/mobile GPU context restore!
+    const markTex = tex => { if (tex) tex.needsUpdate = true; };
+    markTex(kitCtx.atlas);
+    scene.traverse(obj => {
+      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (const m of mats) {
+        markTex(m.map);
+        if (m.userData?.extraTextures) for (const et of m.userData.extraTextures) markTex(et);
+        m.needsUpdate = true;
+      }
+    });
+    renderer.shadowMap.needsUpdate = true;
+  }, false);
 
   const steps = [1600, 1280, 960];
-  let level = innerWidth < 850 ? 2 : 0, avg = 0, samples = 0, fast = 0;
+  let level = innerWidth < 850 ? 2 : innerWidth < 1200 ? 1 : 0, avg = 0, samples = 0, fast = 0;
   const resize = () => renderer.setSize(steps[level], steps[level] * 9 / 16, false);
   resize();
 
   function budget(dt) {
-    if (dt > 250) return;
+    if (dt > 250 || contextLost) return;
     avg += dt;
-    if (++samples < 40) return;
+    if (++samples < 60) return;
     const ms = avg / samples; avg = 0; samples = 0;
     fast = ms < 19 ? fast + 1 : 0;
-    const next = clamp(level + (ms > 35 ? 1 : fast >= 4 ? -1 : 0), innerWidth < 850 ? 1 : 0, steps.length - 1);
+    const minLevel = innerWidth < 850 ? 2 : innerWidth < 1200 ? 1 : 0;
+    const next = clamp(level + (ms > 38 ? 1 : fast >= 5 ? -1 : 0), minLevel, steps.length - 1);
     if (next !== level) { level = next; fast = 0; resize(); }
   }
 
@@ -325,6 +357,7 @@ function createSceneRig(clip, cfg) {
   }
 
   function draw(f, t, replay, goal, frameDt = 0.016, fxOpts = null) {
+    if (contextLost) return { protagOn: false, owner: null, zoom4D: lastZoom4D };
     lastZoom4D = lens(t, f.ball, cam, sun, replay, {
       ballSpeed: f.ballSpeed || 0,
       bulletActive: Boolean(fxOpts?.bulletActive),
@@ -341,7 +374,10 @@ function createSceneRig(clip, cfg) {
       bound.center.set(p.x, 1, p.z);
       if (!frustum.intersectsSphere(bound)) { if (actor) actor.root.visible = false; continue; }
       if (!actor || actor.isKeeper !== p.keeper || actor.uid !== p.uid || actor.isCaptain !== Boolean(p.isCaptain)) {
-        if (actor) scene.remove(actor.root);
+        if (actor) {
+          scene.remove(actor.root);
+          actor.mesh?.geometry?.dispose?.();
+        }
         actor = player(id, scene, p.keeper, kitCtx, p);
         actor.isKeeper = p.keeper;
         actor.uid = p.uid;
