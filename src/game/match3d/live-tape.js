@@ -105,13 +105,21 @@ export function createLiveStream(w) {
         if (e.wallIds?.length) wallSetups.push({ time: e.time, cut, ids: e.wallIds });
       }
       if (e.type === 'wallJump' && e.ids?.length) wallJumps.push({ time: e.time, cut, ids: e.ids });
-      if (e.type === 'foul') whistles.push(e);
+      if (e.type === 'foul' || e.type === 'offside') {
+        whistles.push(e);
+        fxEvents.push({ time: e.time, type: 'foul', x: e.x, y: e.y, z: e.z, id: e.id });
+      }
+      if (e.type === 'save' || e.type === 'catch' || e.type === 'block') {
+        fxEvents.push({ time: e.time, type: 'save', kind: e.type, x: e.x, y: e.y, z: e.z, id: e.id });
+      }
       if (e.type === 'slide') {
         listOfSlides.add(e.frame);
         fxEvents.push({ time: e.time, type: 'slide', x: e.x, y: 0.08, z: e.z, id: e.id });
       }
       if (e.type === 'shot' || e.type === 'header') {
-        fxEvents.push({ time: e.time, type: 'kick', x: e.x, y: e.y, z: e.z, id: e.id, heavy: (e.speed || 0) >= 24 || e.type === 'shot', volley: !!e.volley, aceId: e.aceId || null });
+        fxEvents.push({ time: e.time, type: 'kick', shot: true, x: e.x, y: e.y, z: e.z, id: e.id, heavy: (e.speed || 0) >= 24 || e.type === 'shot', volley: !!e.volley, aceId: e.aceId || null });
+      } else if ((e.type === 'pass' && !e.restart && ((e.speed || 0) >= 16 || e.cross || e.loft)) || e.type === 'clear') {
+        fxEvents.push({ time: e.time, type: 'kick', shot: false, x: e.x, y: e.y, z: e.z, id: e.id, heavy: false, volley: false, aceId: e.aceId || null });
       }
       if (e.type === 'post') {
         fxEvents.push({ time: e.time, type: 'post', x: e.x, y: e.y, z: e.z, id: e.id });
@@ -160,8 +168,12 @@ export function createLiveStream(w) {
           team: e.team,
           ownGoal: e.ownGoal,
           actor: e.id || activeShot.actor,
+          scorerUid: e.uid || null,
           scorerName: e.id ? w.names[e.id] : '乌龙球',
           scorerNum: e.id ? w.shirts[e.id] : 0,
+          assisterUid: e.assisterUid || null,
+          assisterNum: e.assisterNum || 0,
+          assisterName: e.assisterName || '',
           minute: e.minute,
           scoreAfter: e.score ? [...e.score] : [...w.score],
           aceId: e.aceId || activeShot.aceId || null,

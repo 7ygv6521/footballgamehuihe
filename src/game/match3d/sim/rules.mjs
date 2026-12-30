@@ -96,9 +96,9 @@ export function applyShout(w, side, mode, targetUid = null) {
       const negProb = clamp(0.14 - (auth - 0.5) * 0.22 - ctx * 0.72 - relTerm * 1.1 - obeyTerm * 0.9 - mentalTerm * 0.8 + tiredPen + fatiguePen, 0.03, 0.58);
       const r = w.rand();
       if (r < posProb && lifted.length < 3) {
-        if (shiftLiveForm(p, 1, dur) > 0) lifted.push(`#${p.num} ${p.name}`);
+        if (shiftLiveForm(p, 1, dur, '主帅激将') > 0) lifted.push(`#${p.num} ${p.name}`);
       } else if (r >= 1 - negProb && dropped.length < 2) {
-        const dForm = shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 18));
+        const dForm = shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 18), '激将受挫');
         p.obeyMod = -0.18;
         p.obeyModUntil = w.t + matchMinsToSim(w, 16);
         if (dForm < 0) dropped.push(`#${p.num} ${p.name}`);
@@ -132,9 +132,9 @@ export function applyShout(w, side, mode, targetUid = null) {
       const negProb = clamp(0.11 - (auth - 0.5) * 0.18 - ctx * 0.78 - relTerm + (diff < 0 ? fiery * 1.4 : fiery * 0.4) + fatiguePen, 0.02, 0.56);
       const r = w.rand();
       if (r < posProb && lifted.length < 3) {
-        if (shiftLiveForm(p, 1, dur) > 0) lifted.push(`#${p.num} ${p.name}`);
+        if (shiftLiveForm(p, 1, dur, '稳住心态') > 0) lifted.push(`#${p.num} ${p.name}`);
       } else if (r >= 1 - negProb && dropped.length < 2) {
-        if (shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 16)) < 0) dropped.push(`#${p.num} ${p.name}`);
+        if (shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 16), '压抑不满') < 0) dropped.push(`#${p.num} ${p.name}`);
       }
     }
     extraNote = '（动作趋于冷静，减少鲁莽犯规）';
@@ -162,14 +162,14 @@ export function applyShout(w, side, mode, targetUid = null) {
         if (w.rand() < clamp(0.32 + auth * 0.30 + ctx + relTerm - fatiguePen, 0.08, 0.72)) {
           p.obeyMod = 0.22;
           p.obeyModUntil = dur;
-          if (shiftLiveForm(p, 1, dur) > 0) lifted.push(`#${p.num} ${p.name}`);
+          if (shiftLiveForm(p, 1, dur, '铁腕纪律') > 0) lifted.push(`#${p.num} ${p.name}`);
         }
       } else if ((obey <= -1 || (p.relation ?? 50) < 44) && dropped.length < 2) {
         const resistProb = clamp(0.24 - (auth - 0.5) * 0.38 - ctx * 0.65 - relTerm * 1.3 + Math.abs(Math.min(0, obey)) * 0.09 + fatiguePen, 0.04, 0.68);
         if (w.rand() < resistProb) {
           p.obeyMod = -0.26;
           p.obeyModUntil = w.t + matchMinsToSim(w, 18);
-          if (shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 18)) < 0) dropped.push(`#${p.num} ${p.name}`);
+          if (shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 18), '纪律抵触') < 0) dropped.push(`#${p.num} ${p.name}`);
         }
       }
     }
@@ -198,13 +198,13 @@ export function applyShout(w, side, mode, targetUid = null) {
     const dur = w.t + matchMinsToSim(w, 26);
     const r = w.rand();
     if (r < posProb) {
-      const ch = shiftLiveForm(p, 1, dur);
+      const ch = shiftLiveForm(p, 1, dur, '点名激励');
       p.obeyMod = 0.20;
       p.obeyModUntil = dur;
       if (ch > 0) lifted.push(`#${p.num} ${p.name}`);
       else extraNote = `（#${p.num} ${p.name} 已在巅峰脚感，继续保持专注）`;
     } else if (r >= 1 - negProb) {
-      const ch = shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 20));
+      const ch = shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 20), '点名紧张');
       p.obeyMod = -0.24;
       p.obeyModUntil = w.t + matchMinsToSim(w, 18);
       if (ch < 0) dropped.push(`#${p.num} ${p.name}`);
@@ -230,11 +230,41 @@ export function applyShout(w, side, mode, targetUid = null) {
   const summary = `${WIN_LABELS[win]}·${modeLabel}：${parts.join('；')}${parts.length && extraNote && (lifted.length || dropped.length) ? extraNote : ''}`;
   const ev = note(w, 'shout', targetPlayer, {
     team: side, win, mode, tone, summary,
+    targetUid: targetPlayer?.uid || null,
     lifted: lifted.slice(), dropped: dropped.slice(),
     minute: min,
   });
-  w.shoutLogs.push({ minute: min, side, win, mode, tone, summary, lifted, dropped });
+  w.shoutLogs.push({ minute: min, side, win, mode, tone, summary, targetUid: targetPlayer?.uid || null, lifted, dropped });
   return { ok: true, tone, summary, win, lifted, dropped, event: ev };
+}
+
+const FORMATION_NAMES = ['4-3-3', '4-4-2', '3-5-2', '4-2-3-1', '4-1-4-1', '5-4-1', '4-2-2-2', '3-4-3', '3-4-2-1', '5-3-2'];
+const LANE_LABELS = { left: '主攻左路', center: '主攻中路', right: '主攻右路', balanced: '均衡通道' };
+
+function recordTacticSnapshot(w, side, moveDesc) {
+  if ((w.t || 0) <= 0.05) return; // Ignore initial kickoff setup
+  w.tacticSnapshots ??= [];
+  const min = mappedMinute(w);
+  const last = w.tacticSnapshots[w.tacticSnapshots.length - 1];
+  if (last && last.side === side && Math.abs(w.t - last.t) <= 8) {
+    if (!last.moves.includes(moveDesc)) last.moves.push(moveDesc);
+    last.shape = w.shapes[side];
+    last.order = w.orders[side];
+    last.lane = w.lanes[side];
+    return;
+  }
+  w.tacticSnapshots.push({
+    side,
+    minute: min,
+    t: w.t,
+    moves: [moveDesc],
+    shape: w.shapes[side],
+    order: w.orders[side],
+    lane: w.lanes[side],
+    score: [...w.score],
+    shots: [w.teamStats[0]?.shots || 0, w.teamStats[1]?.shots || 0],
+    onTarget: [w.teamStats[0]?.onTarget || 0, w.teamStats[1]?.onTarget || 0],
+  });
 }
 
 export function setFormation(w, side, formIndex) {
@@ -242,6 +272,7 @@ export function setFormation(w, side, formIndex) {
   if (w.shapes[side] === idx) return false;
   w.shapes[side] = idx;
   roles(w);
+  recordTacticSnapshot(w, side, `变阵 ${FORMATION_NAMES[idx] || idx}`);
   note(w, 'tactic', null, { team: side, kind: 'formation', value: idx, minute: mappedMinute(w) });
   return true;
 }
@@ -250,6 +281,7 @@ export function setOrder(w, side, order) {
   const ok = normalizeOrder(order);
   if (w.orders[side] === ok) return false;
   w.orders[side] = ok;
+  recordTacticSnapshot(w, side, ORDER_LABELS[ok] || ok);
   note(w, 'tactic', null, { team: side, kind: 'order', value: ok, label: ORDER_LABELS[ok] || ok, minute: mappedMinute(w) });
   return true;
 }
@@ -258,6 +290,7 @@ export function setLane(w, side, lane) {
   const ok = ['left', 'center', 'right', 'balanced'].includes(lane) ? lane : 'balanced';
   if (w.lanes[side] === ok) return false;
   w.lanes[side] = ok;
+  recordTacticSnapshot(w, side, LANE_LABELS[ok] || ok);
   note(w, 'tactic', null, { team: side, kind: 'lane', value: ok, minute: mappedMinute(w) });
   return true;
 }
@@ -359,7 +392,7 @@ export function triggerCaptainTalk(w, side, reason = 'crunch') {
       .sort((a, b) => (a.formTier || 0) - (b.formTier || 0) || (b.pref?.xObey || 0) - (a.pref?.xObey || 0));
     for (const q of mates) {
       if (lifted.length >= 2) break;
-      if ((q.formTier || 0) <= 0 && shiftLiveForm(q, 1, dur) > 0) {
+      if ((q.formTier || 0) <= 0 && shiftLiveForm(q, 1, dur, '队长鼓舞') > 0) {
         lifted.push(`#${q.num} ${q.name}`);
       }
     }
@@ -412,39 +445,63 @@ function maybeAiTactics(w) {
   const aiSides = w.options?.aiSides;
   if (!aiSides) return;
   const min = mappedMinute(w);
-  if (min < 56) return;
+  if (min < 50) return;
   w.aiTacticDone ??= new Set();
   for (let side = 0; side < 2; side++) {
     if (!aiSides[side]) continue;
+    const lvl = clamp(Math.round(Number(w.aiCoachLevels?.[side] ?? 1)), 0, 2);
+    // Honor Pre-Match War Room promise:
+    // lvl 0 (初级主帅): sticks stubbornly to signature formation (0 formation shifts), only late >=78' order push when trailing
+    // lvl 1 (中级主帅): adjusts at 56'/74' milestones
+    // lvl 2 (高级主帅): adapts earlier at 50'/70' including formation, order, and flank exploitation
+    const midGate = lvl === 2 ? 50 : lvl === 1 ? 56 : 78;
+    const lateGate = lvl === 2 ? 70 : lvl === 1 ? 74 : 84;
+    if (min < midGate) continue;
+
     const diff = w.score[side] - w.score[1 - side];
-    const phaseKey = min >= 74 ? 'late' : 'mid';
+    const phaseKey = min >= lateGate ? 'late' : 'mid';
     const key = `${side}-${phaseKey}`;
     if (w.aiTacticDone.has(key)) continue;
 
     if (diff < 0) {
-      // Trailing: push harder with high press or wing onslaught; late trailing can shift to 3-4-3 (7) or 4-3-3 (0)
-      const nextOrder = diff <= -2 || min >= 74 ? 'attack' : (w.orders[side] === 'attack' ? 'wing' : 'attack');
+      if (lvl === 0 && min < 78) continue;
+      const nextOrder = diff <= -2 || min >= lateGate ? 'attack' : (w.orders[side] === 'attack' ? 'wing' : 'attack');
       let changed = false;
       if (w.orders[side] !== nextOrder) {
         w.orders[side] = nextOrder;
         changed = true;
       }
       let shapeChanged = false;
-      if (min >= 74 && ![0, 7].includes(w.shapes[side])) {
+      const canMorph = lvl === 2 ? (min >= 66 || diff <= -2) : lvl === 1 ? (min >= 74) : false;
+      if (canMorph && ![0, 7].includes(w.shapes[side])) {
         w.shapes[side] = diff <= -2 ? 7 : 0;
         roles(w);
         shapeChanged = true;
         changed = true;
       }
+      if (lvl === 2 && nextOrder === 'wing' && w.lanes[side] === 'balanced') {
+        w.lanes[side] = w.rand() < 0.5 ? 'left' : 'right';
+        changed = true;
+      }
       if (changed) {
         w.aiTacticDone.add(key);
         const msg = shapeChanged
-          ? `变阵并切换「${ORDER_LABELS[nextOrder]}」全力反扑`
+          ? `变阵 ${FORMATION_NAMES[w.shapes[side]] || ''} 并切「${ORDER_LABELS[nextOrder]}」全力反扑`
           : `切换「${ORDER_LABELS[nextOrder]}」加强进攻`;
-        note(w, 'tactic', null, { team: side, kind: 'aiShift', order: nextOrder, shape: w.shapes[side], label: msg, minute: min });
+        note(w, 'tactic', null, { team: side, kind: 'aiShift', coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: msg, minute: min });
       }
-    } else if (diff === 1 && min >= 74) {
-      // Protecting a tight 1-goal lead late: tighten into low block or counter
+    } else if (diff === 0 && lvl === 2 && min >= 68) {
+      // Elite Level-2 coach proactively probes deadlock in tied late match
+      const myShots = w.teamStats[side]?.shots || 0;
+      const oppShots = w.teamStats[1 - side]?.shots || 0;
+      const nextOrder = myShots <= oppShots ? 'wing' : 'attack';
+      if (w.orders[side] !== nextOrder) {
+        w.orders[side] = nextOrder;
+        w.aiTacticDone.add(key);
+        note(w, 'tactic', null, { team: side, kind: 'aiShift', coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: `打破僵局切换「${ORDER_LABELS[nextOrder]}」`, minute: min });
+      }
+    } else if (diff === 1 && min >= lateGate) {
+      if (lvl === 0) continue; // Rookie coach rarely parks the bus cleanly
       const nextOrder = w.orders[side] === 'counter' ? 'defend' : (w.rand() < 0.55 ? 'defend' : 'counter');
       let changed = false;
       if (w.orders[side] !== nextOrder) {
@@ -452,7 +509,8 @@ function maybeAiTactics(w) {
         changed = true;
       }
       let shapeChanged = false;
-      if (min >= 78 && ![5, 9].includes(w.shapes[side])) {
+      const lockMin = lvl === 2 ? 72 : 78;
+      if (min >= lockMin && ![5, 9].includes(w.shapes[side])) {
         w.shapes[side] = 5; // 5-4-1 compact lock
         roles(w);
         shapeChanged = true;
@@ -463,7 +521,7 @@ function maybeAiTactics(w) {
         const msg = shapeChanged
           ? `改打五后卫并切「${ORDER_LABELS[nextOrder]}」稳守胜果`
           : `切换「${ORDER_LABELS[nextOrder]}」收缩防线`;
-        note(w, 'tactic', null, { team: side, kind: 'aiShift', order: nextOrder, shape: w.shapes[side], label: msg, minute: min });
+        note(w, 'tactic', null, { team: side, kind: 'aiShift', coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: msg, minute: min });
       }
     }
   }
@@ -474,9 +532,14 @@ function maybeAiSubstitute(w) {
   if (!aiSides) return;
   const min = mappedMinute(w);
   for (let side = 0; side < 2; side++) {
-    if (!aiSides[side] || w.subsUsed[side] + w.subQueue[side].length >= 3) continue;
-    const markKey = side + '-' + (min >= 74 ? 74 : min >= 60 ? 60 : 0);
-    if (min < 60 || w.aiSubDone?.has(markKey)) continue;
+    const lvl = clamp(Math.round(Number(w.aiCoachLevels?.[side] ?? 1)), 0, 2);
+    const maxSubs = lvl === 2 ? 4 : lvl === 1 ? 3 : 2;
+    const firstSubMin = lvl === 2 ? 55 : lvl === 1 ? 60 : 70;
+    const secondSubMin = lvl === 2 ? 68 : lvl === 1 ? 74 : 82;
+    if (!aiSides[side] || w.subsUsed[side] + w.subQueue[side].length >= maxSubs) continue;
+    const slotMark = lvl === 2 && min >= 79 ? 79 : min >= secondSubMin ? secondSubMin : min >= firstSubMin ? firstSubMin : 0;
+    const markKey = side + '-' + slotMark;
+    if (min < firstSubMin || !slotMark || w.aiSubDone?.has(markKey)) continue;
     w.aiSubDone ??= new Set();
     w.aiSubDone.add(markKey);
     const diff = w.score[side] - w.score[1 - side];
@@ -485,7 +548,8 @@ function maybeAiSubstitute(w) {
     const cand = w.teams[side]
       .filter(p => p.i > 0 && !p.out && !queuedSlots.has(p.slot))
       .sort((a, b) => (a.energy - (a.book ? 0.16 : 0)) - (b.energy - (b.book ? 0.16 : 0)))[0];
-    if (!cand || (cand.energy > 0.68 && !cand.book && diff >= 0)) continue;
+    const energyGate = lvl === 2 ? 0.72 : 0.68;
+    if (!cand || (cand.energy > energyGate && !cand.book && diff >= 0)) continue;
     const queuedBench = new Set(w.subQueue[side].map(q => q.benchUid));
     const sub = w.benches[side]
       .filter(b => !b.used && !b.isKeeper && !queuedBench.has(b.uid))
@@ -566,19 +630,21 @@ function outside(w, x, z, y) {
     if (w.teamStats?.[s]) w.teamStats[s].onTarget++;
     w.maxDeficit[0] = Math.max(w.maxDeficit[0], w.score[1] - w.score[0]);
     w.maxDeficit[1] = Math.max(w.maxDeficit[1], w.score[0] - w.score[1]);
-    let assisterUid = null;
+    let assisterUid = null, assisterNum = null, assisterName = null;
     if (scorer) {
       const rec = w.played[s].get(scorer.uid);
       if (rec) rec.goals++;
-      shiftLiveForm(scorer, 1, w.t + matchMinsToSim(w, 18));
+      shiftLiveForm(scorer, 1, w.t + matchMinsToSim(w, 18), '进球自信');
       const lp = w.lastPassBy[s];
       if (lp && lp.uid && lp.uid !== scorer.uid && w.t - lp.t <= 6.5) {
         assisterUid = lp.uid;
+        assisterNum = lp.num || null;
+        assisterName = lp.name || null;
         const aRec = w.played[s].get(lp.uid);
         if (aRec) aRec.assists++;
       }
     }
-    // Track concession timestamp for autonomous captain rally & agitate risk
+    // Track concession timestamp for autonomous captain rally, agitate risk & mental resilience (顺风型 vs 大心脏)
     const concededSide = 1 - s;
     if (w.lastConcededAt) w.lastConcededAt[concededSide] = w.t;
     if ((w.agitateUntil?.[concededSide] || 0) > w.t) {
@@ -586,10 +652,19 @@ function outside(w, x, z, y) {
       for (const q of w.teams[concededSide]) {
         if (q.out || !q.i || rattled >= 2) continue;
         if (q.mental <= 5 && w.rand() < 0.65) {
-          if (shiftLiveForm(q, -1, w.t + matchMinsToSim(w, 18)) < 0) rattled++;
+          if (shiftLiveForm(q, -1, w.t + matchMinsToSim(w, 18), '激将失球受挫') < 0) rattled++;
         }
       }
       w.agitateUntil[concededSide] = 0;
+    } else if (w.score[s] - w.score[concededSide] >= 2) {
+      // Falling >=2 behind tests low-mental (顺风型 mental<=4) outfielders while 大心脏 (mental>=8) stay immune
+      for (const q of w.teams[concededSide]) {
+        if (q.out || !q.i) continue;
+        if (q.mental <= 4 && (q.formTier || 0) >= 0 && w.rand() < 0.40) {
+          shiftLiveForm(q, -1, w.t + matchMinsToSim(w, 22), '逆风受挫');
+          break;
+        }
+      }
     }
     w.lastPassBy[0] = null; w.lastPassBy[1] = null;
     const min = mappedMinute(w);
@@ -600,12 +675,15 @@ function outside(w, x, z, y) {
       scorerNum: scorer?.num || null,
       scorerName: scorer?.name || null,
       assisterUid,
+      assisterNum,
+      assisterName,
       ownGoal: !scorer,
       score: [...w.score],
       ...(goalAceId ? { aceId: goalAceId, aceName: goalAceName } : {}),
     });
     note(w, 'goal', scorer, {
       team: s, ownGoal: !scorer, score: [...w.score], minute: min,
+      assisterUid, assisterNum, assisterName,
       ...(goalAceId ? { aceId: goalAceId, aceName: goalAceName } : {}),
     });
     stop(w, 'kickoff', 1 - s, 52.5, 34, 3.15); w.celebrate = w.t;
@@ -1052,8 +1130,15 @@ export function resumeSecondHalf(w) {
   if (w.phase !== 'interval') return false;
   advance(w);
   w.half = 2; w.orientation = -1; w.off = null; w.race = null; w.celebrate = -100;
-  // Authentic halftime breather (+4.5%) so 45' (~78-82%) naturally transitions to 90' (~55-63%)!
-  for (const p of w.players) if (!p.out) p.energy = Math.min(1, p.energy + 0.045);
+  if (w.lastShotAt) { w.lastShotAt[0] = w.t; w.lastShotAt[1] = w.t; }
+  // Authentic halftime breather (+4.5%) + 大心脏 (mental >= 8) locker-room composure recovery (+1 toward 0)!
+  for (const p of w.players) {
+    if (p.out) continue;
+    p.energy = Math.min(1, p.energy + 0.045);
+    if ((p.mental ?? 5) >= 8 && (p.formTier || 0) < 0) {
+      shiftLiveForm(p, 1, 0, '老将平复');
+    }
+  }
   setup(w, { kind: 'kickoff', s: 1, x: 52.5, z: 34 });
   return true;
 }

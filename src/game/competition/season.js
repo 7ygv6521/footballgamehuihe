@@ -79,8 +79,8 @@ function commitMatchStatsAndCards(s,w,f,result){
     }
   }
   if(matchResult.report){
-    const {goals,counts,metrics,coachNotes,turnaround,subScorers}=matchResult.report;
-    f.report={counts,goals:goals.map(([r,c,uidOrNum,a,b,kind,shirtOrActor])=>{
+    const {is3d,goals,counts,metrics,coachNotes,turnaround,subScorers}=matchResult.report;
+    f.report={...(is3d?{is3d:1}:{}),counts,goals:goals.map(([r,c,uidOrNum,a,b,kind,shirtOrActor])=>{
       const uid=typeof uidOrNum==='string'&&s.world.people[uidOrNum]?uidOrNum:(uidOrNum?personId(s,shirtOrActor,uidOrNum):null);
       const shirt=Number.isInteger(shirtOrActor)&&shirtOrActor>=1&&shirtOrActor<=99?shirtOrActor:(uid?shirtOf(s,c,uid):null);
       return [r,c,uid,a,b,kind,shirt];

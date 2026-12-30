@@ -154,36 +154,37 @@ export function matchDiagnosis(s,f,clubId=s.club){
  const shots=c[0]||0,passes=c[2]||0,oppShots=oc[0]||0;
  const [onTarget,passOk,tired,cold,hot,subs]=m||[0,0,0,0,0,0];
  const passPct=passes>0&&m?Math.round(passOk*100/passes):null;
- const h2Conceded=(f.report.goals||[]).filter(([r,side])=>r>40&&side!==clubId).length;
+ const h2Mark=f.report.is3d?45:40;
+ const h2Conceded=(f.report.goals||[]).filter(([r,side])=>r>h2Mark&&side!==clubId).length;
  const lines=[];
  if(m&&tired>=3&&h2Conceded>=1){
-  lines.push(`下半场体能吃紧（终场 ${tired} 人体能 ≤45%），40 回合后丢了 ${h2Conceded} 球；建议下轮适度轮换或更早换人。`);
+  lines.push(`下半场体能明显下滑（终场 ${tired} 人体能 ≤45%，下半场失 ${h2Conceded} 球）。`);
  }else if(m&&tired>=4){
-  lines.push(`全队消耗偏大（终场 ${tired} 人体能 ≤45%），下轮注意检查体能与替补轮换。`);
+  lines.push(`全队本场跑动消耗较大（终场 ${tired} 人体能 ≤45%）。`);
  }
  if(shots>=9&&gf<=1&&shots>=oppShots+3){
-  lines.push(`场面占优但转化偏低（${shots} 次射门仅进 ${gf} 球${m?`，射正 ${onTarget} 次`:''}），可调整进攻方向或启用射门/精神更高的前锋。`);
+  lines.push(`场面占优但终结转化偏低（全场 ${shots} 次射门${m?`、射正 ${onTarget} 次`:''}，仅入 ${gf} 球）。`);
  }else if(oppShots>=shots+5&&ga>=2){
-  lines.push(`防线承压过重（被对手轰出 ${oppShots} 脚射门、丢 ${ga} 球），建议改稳守/反击阵型或补强防守位。`);
+  lines.push(`防线持续承压（被对手完成 ${oppShots} 次射门、失 ${ga} 球）。`);
  }
  if(m&&cold>=2&&gf<=ga&&lines.length<2){
-  lines.push(`终场有 ${cold} 名场上球员状态低迷（↓/↓↓），逆风下执行打折，遇强敌建议多用高精神球员或半场及时换人。`);
+  lines.push(`终场有 ${cold} 名场上球员状态低迷（↓/↓↓），逆风阶段技术执行受影响。`);
  }else if(m&&hot>=2&&gf>ga&&lines.length<2){
-  lines.push(`全队士气在线（${hot} 人状态火热 ↑/↑↑），乘势连胜更容易把主力状态延续到下轮。`);
+  lines.push(`全队竞技状态高涨（终场 ${hot} 人处于手热/火热状态 ↑/↑↑）。`);
  }
  if(!lines.length){
   if(passPct!==null&&passes>=12&&passPct<65){
-   lines.push(`出球受阻（传球成功率仅 ${passPct}%），建议降低冒险度或调整进攻通道避开对手强侧。`);
+   lines.push(`中后场出球受阻明显（全场传球成功率 ${passPct}%）。`);
   }else if(gf>ga){
-   lines.push(`攻防节奏把控稳健（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}），保持当前阵型框架即可。`);
+   lines.push(`攻防节奏稳健（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}），顺利拿下胜利。`);
   }else if(gf===ga){
-   lines.push(`双方势均力敌（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}），微调边路主攻或下半场冲刺换人有望破局。`);
+   lines.push(`双方场面胶着（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}），握手言和。`);
   }else{
-   lines.push(`整体机会略处下风（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}），赛前可针对对手弱侧调整阵型与战术指令。`);
+   lines.push(`全场机会创造略处下风（射门 ${shots}–${oppShots}${passPct!==null?`，传球成功率 ${passPct}%`:''}）。`);
   }
  }
  if(m&&subs===0&&tired>=2&&lines.length<2){
-  lines.push('本场未动用换人名额，体能下滑阶段可善用 5 个换人名额提速。');
+  lines.push(`本场未动用换人名额（终场 ${tired} 名主力体能 ≤45%）。`);
  }
  const pills=[m?`射门 ${shots}（正 ${onTarget}）`:`射门 ${shots}`];
  if(passPct!==null)pills.push(`传球 ${passPct}%`);

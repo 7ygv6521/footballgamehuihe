@@ -1,15 +1,43 @@
 import { availableEnergyById, banById } from '../competition/calendar.js';
 import { isKeeper, shirtOf, age as ageOf } from '../competition/world.js';
-import { bond } from '../competition/talent.js';
+import { bond, random } from '../competition/talent.js';
 import { plans } from '../competition/life-game.js';
 import { eligibleXI, predictOpponentSetup } from '../competition/fixture.js';
-import { label, CLUBS } from '../competition/season.js';
+import { label } from '../competition/season.js';
 import { isInjured } from '../competition/injuries.js';
 import { detectMatchStakes } from '../competition/stakes.js';
-import { clubName } from '../competition/folklore.js';
+import { clubName, getFarewellForFixture } from '../competition/folklore.js';
 import { playerAceSkill, aceSkillMeta, resolveClubDuties } from '../ace-skills.js';
 import { extractPlayerTraits } from '../coach/tactical-feedback.js';
+import { profile as coachProfile } from '../coach/policy.js';
+import { applyPreMatchContext, shiftPlayerForm } from '../mental-form.js';
+import { PLAYER_DATA } from '../data/player-data.js';
 import { resolveMatchKits } from './kits.js';
+
+function recentStreak(s, club) {
+  const past = [];
+  for (const wk of s.weeks || []) {
+    for (const f of wk.games || []) {
+      if (!f.result || f.away === null || ![f.home, f.away].includes(club)) continue;
+      const gf = f.home === club ? f.result.home : f.result.away;
+      const ga = f.home === club ? f.result.away : f.result.home;
+      past.push(gf > ga ? 'W' : gf < ga ? 'L' : 'D');
+    }
+  }
+  const last3 = past.slice(-3);
+  if (last3.length < 3) return 'normal';
+  if (last3.every(x => x === 'W')) return 'winning_streak';
+  if (last3.every(x => x === 'L')) return 'losing_streak';
+  return 'normal';
+}
+
+function playedForClub(s, uid, oppClub) {
+  if (oppClub == null) return false;
+  const p = s.world?.people?.[uid];
+  if (p?.formerClubs?.includes(oppClub)) return true;
+  if (s.stats?.[uid]?.teams?.[oppClub]) return true;
+  return (s.history || []).some(h => (h.stats || []).some(r => r[0] === uid && r[1] === oppClub));
+}
 
 function squadEntries(s, club, kind) {
   const t = s.world.clubs[club];
@@ -30,30 +58,28 @@ function squadEntries(s, club, kind) {
   return [...seniors, ...covers].filter(x => !banById(s, kind, x.uid) && !isInjured(s, x.uid));
 }
 
-function playerMatchContext(s, uid, club, oppClub) {
+function playerMatchContext(s, uid, club, oppClub, isStarter = true, farewellSet = null) {
   const p = s.world?.people?.[uid];
   if (!p || p.job !== 'player') return {};
   const ctx = {};
-  if (oppClub != null && (
-    p.formerClubs?.includes(oppClub) ||
-    s.stats?.[uid]?.teams?.[oppClub] ||
-    (s.history || []).some(h => (h.stats || []).some(r => r[0] === uid && r[1] === oppClub))
-  )) {
+  if (playedForClub(s, uid, oppClub)) {
     ctx.formerClub = true;
   }
   if (club === s.club) {
     if (s.focusTraining?.[uid]) ctx.focus = true;
+    if (farewellSet?.has(uid)) ctx.farewell = true;
     const q = plans(s).find(x => x.a === uid && !x.out);
     if (q) {
       if (q.tag.includes('队医轮休')) ctx.promise = 'rest';
-      else if (q.final && !q.starter && q.tag.includes('出场承诺')) ctx.promise = 'benched_final';
+      else if (isStarter) ctx.promise = 'active';
+      else if (q.final && q.tag.includes('出场承诺')) ctx.promise = 'benched_final';
       else ctx.promise = 'active';
     }
   }
   return ctx;
 }
 
-function toSimPlayer(s, w, club, entry, oppClub) {
+function toSimPlayer(s, w, club, entry, oppClub, isStarter = true, farewellSet = null) {
   const p = s.world.people[entry.uid];
   const preEnergy = availableEnergyById(s, w, entry.uid);
   const attrs = Array.isArray(p?.attributes) && p.attributes.length === 12
@@ -62,7 +88,8 @@ function toSimPlayer(s, w, club, entry, oppClub) {
   const bossId = club === s.club ? (s.world.managerId ?? s.world.clubs[club]?.boss) : s.world.clubs[club]?.boss;
   const relation = bossId != null ? bond(s, entry.uid, bossId) : 50;
   const aceSkill = playerAceSkill(p);
-  const tr = p ? extractPlayerTraits(p, playerMatchContext(s, entry.uid, club, oppClub)) : { styleTags: [], mindsetTags: [], contextTags: [], allTags: [], summaryText: '' };
+  const preContext = playerMatchContext(s, entry.uid, club, oppClub, isStarter, farewellSet);
+  const tr = p ? extractPlayerTraits(p, preContext) : { styleTags: [], mindsetTags: [], contextTags: [], allTags: [], summaryText: '' };
   const traits = [
     ...(tr.styleTags || []).slice(0, 1),
     ...(tr.mindsetTags || []).slice(0, 1),
@@ -81,12 +108,16 @@ function toSimPlayer(s, w, club, entry, oppClub) {
     traits: traits.slice(0, 3),
     traitSummary: tr.summaryText || '',
     attributes: attrs,
+    mental: attrs[9] ?? 5,
     preferences: { ...(p?.preferences || {}) },
     energy: Math.max(0.25, Math.min(1, preEnergy / 100)),
     preEnergy,
     formTier: Number(p?.formTier || 0),
+    formReason: '',
+    preContext,
     relation,
     isKeeper: entry.keeper,
+    isStarter,
   };
 }
 
@@ -114,9 +145,16 @@ function hashSeed(str) {
 export function prepareCareerMatch3D(s, w, fixture) {
   const clubIds = [fixture.home, fixture.away]; // Side 0 = Home, Side 1 = Away
   const humanSide = fixture.home === s.club ? 0 : 1;
+  const involvesHuman = clubIds.includes(s.club);
   const customKits = clubIds.map(id => s.world.clubs[id]?.customKit || null);
   const kits = resolveMatchKits(clubIds[0], clubIds[1], customKits);
   const stakes = detectMatchStakes(s, w, fixture);
+  const farewellSet = new Set((getFarewellForFixture(s, fixture) || []).map(fw => fw.uid));
+  const activePlans = plans(s);
+  const pressBacked = (s.inbox || []).some(m =>
+    m.answer && m.day != null && (s.day || 0) - m.day <= 6 &&
+    /press|力挺|回应|发布/.test(String(m.story || m.kind || m.title || ''))
+  );
   const humanPlan = s.matchday?.key === w.kind + '-' + w.round ? s.matchday : s.plan;
 
   const rosters = [[], []];
@@ -125,8 +163,10 @@ export function prepareCareerMatch3D(s, w, fixture) {
   const orders = ['possession', 'possession'];
   const lanes = ['balanced', 'balanced'];
   const duties = [{}, {}];
+  const aiCoachLevels = [1, 1];
   const authority = [computeAuthority(s, clubIds[0]), computeAuthority(s, clubIds[1])];
   const preEnergyMap = [{}, {}];
+  const preMatchHighlights = [];
 
   for (let side = 0; side < 2; side++) {
     const club = clubIds[side];
@@ -140,12 +180,15 @@ export function prepareCareerMatch3D(s, w, fixture) {
       orders[side] = humanPlan?.order || 'possession';
       lanes[side] = humanPlan?.lane || 'balanced';
       starterUids = eligibleXI(s, w.kind, club, humanPlan?.starters || []);
+      aiCoachLevels[side] = 1;
     } else {
       const opp = predictOpponentSetup(s, w, club);
+      const bossProf = opp.profile ?? s.world.people[s.world.clubs[club]?.boss]?.profile ?? coachProfile(club);
       shapes[side] = Number.isInteger(opp.formationIndex) ? opp.formationIndex : 0;
       orders[side] = opp.order || 'attack';
       lanes[side] = 'balanced';
       starterUids = opp.starters;
+      aiCoachLevels[side] = Number.isInteger(bossProf?.level) ? Math.max(0, Math.min(2, bossProf.level)) : 1;
     }
 
     const starterSet = new Set(starterUids);
@@ -168,16 +211,70 @@ export function prepareCareerMatch3D(s, w, fixture) {
     const finalStarterUids = finalStarterEntries.map(e => e.uid);
     duties[side] = resolveClubDuties(s, club, finalStarterUids, side === humanSide ? (humanPlan?.duties || s.plan?.duties) : null);
 
-    rosters[side] = finalStarterEntries.map(e => toSimPlayer(s, w, club, e, oppClub));
+    rosters[side] = finalStarterEntries.map(e => toSimPlayer(s, w, club, e, oppClub, true, farewellSet));
 
     // Bench: up to 7 available non-starters (include 1 backup GK first if available)
     const rest = pool.filter(e => !starterSet.has(e.uid));
     const bkGk = rest.filter(e => e.keeper).slice(0, 1);
     const bkOut = rest.filter(e => !e.keeper);
-    benches[side] = [...bkGk, ...bkOut].slice(0, 7).map(e => toSimPlayer(s, w, club, e, oppClub));
+    benches[side] = [...bkGk, ...bkOut].slice(0, 7).map(e => toSimPlayer(s, w, club, e, oppClub, false, farewellSet));
 
-    for (const p of [...rosters[side], ...benches[side]]) {
+    // Apply deterministic pre-match off-pitch form causality (streak, ex-club, promises, focus, press backing, farewell)
+    const allPlayers = [...rosters[side], ...benches[side]];
+    const streak = recentStreak(s, club);
+    const rng = random(s, 'ctx/' + fixture.id + '/' + club);
+    applyPreMatchContext(allPlayers, streak, rng);
+
+    for (const p of allPlayers) {
+      p.preContext = p.preContext || {};
+      p.preContext.streak = streak;
+      if (p.formReason === '平稳开局' && p.formTier === 0) p.formReason = '';
+
+      if (p.preContext.formerClub && (p.mental ?? 5) >= 5 && rng() < 0.68) {
+        if (shiftPlayerForm(p, 1, '反戈旧主')) p.preContext.causalReason = '反戈旧主';
+      }
+      if (club === s.club) {
+        const pPlan = activePlans.find(q => q.a === p.uid && !q.out);
+        if (pPlan && !pPlan.tag.includes('队医轮休')) {
+          if (p.isStarter) {
+            if (rng() < 0.72 && shiftPlayerForm(p, 1, '兑现承诺')) p.preContext.causalReason = '兑现承诺';
+          } else if (pPlan.final && pPlan.tag.includes('出场承诺')) {
+            if (rng() < 0.60 && shiftPlayerForm(p, -1, '承诺落空')) p.preContext.causalReason = '承诺落空';
+          }
+        }
+        if (p.preContext.farewell && p.isStarter) {
+          if (shiftPlayerForm(p, 1, '主场谢幕')) p.preContext.causalReason = '主场谢幕';
+          else if (!p.formReason) { p.formReason = '主场谢幕'; p.preContext.causalReason = '主场谢幕'; }
+        }
+        if (p.preContext.focus && bond(s, s.world.managerId, p.uid) >= 60 && (p.formTier || 0) === 0 && rng() < 0.45) {
+          if (shiftPlayerForm(p, 1, '重点培养')) p.preContext.causalReason = '重点培养';
+        }
+        if (pressBacked && p.isStarter) {
+          p.preContext.pressBacked = true;
+          if ((p.formTier || 0) === 0 && rng() < 0.35 && shiftPlayerForm(p, 1, '主帅力挺')) {
+            p.preContext.causalReason = '主帅力挺';
+          }
+        }
+      }
       preEnergyMap[side][p.uid] = p.preEnergy;
+    }
+
+    if (club === s.club) {
+      // Summarize notable pre-match form shifts for kickoff broadcast toast
+      const special = rosters[side].filter(p => p.preContext?.causalReason && p.formTier !== 0);
+      for (const sp of special.slice(0, 2)) {
+        const arrow = sp.formTier > 0 ? '↑' : '↓';
+        preMatchHighlights.push(`#${sp.num} ${sp.name}（${sp.formReason}${arrow}）`);
+      }
+      if (preMatchHighlights.length < 2) {
+        const hotCount = rosters[side].filter(p => p.formTier > 0).length;
+        const coldCount = rosters[side].filter(p => p.formTier < 0).length;
+        if (streak === 'winning_streak' && hotCount > 0) {
+          preMatchHighlights.push(`三连胜士气高昂（首发 ${hotCount} 人状态↑）`);
+        } else if (streak === 'losing_streak' && coldCount > 0) {
+          preMatchHighlights.push(`连败承压（首发 ${coldCount} 人状态↓）`);
+        }
+      }
     }
   }
 
@@ -195,6 +292,8 @@ export function prepareCareerMatch3D(s, w, fixture) {
         aceMeta: p.aceSkill ? aceSkillMeta(p.aceSkill) : null,
         traits: p.traits || [],
         traitSummary: p.traitSummary || '',
+        formReason: p.formReason || '',
+        causalReason: p.preContext?.causalReason || '',
       };
     }
   }
@@ -208,10 +307,13 @@ export function prepareCareerMatch3D(s, w, fixture) {
     competitionLabel: label(w, s),
     stakesBadge: stakes?.badge || '',
     stakesTitle: stakes?.title || '',
+    stakesTrophy: Boolean(stakes?.trophyPossible),
     clubIds,
     clubNames: clubIds.map(id => clubName(s, id)),
     humanSide,
     aiSides: [humanSide !== 0, humanSide !== 1],
+    aiCoachLevels,
+    preMatchHighlights,
     kits,
     nickByUid,
     nickByKey,
@@ -269,6 +371,75 @@ function penaltyShootout(w, clubIds, random = Math.random) {
   const winSide = random() < 0.5 ? 0 : 1;
   score[winSide]++;
   return { score, winner: clubIds[winSide], kicks };
+}
+
+const ORDER_NAMES_ZH = {
+  attack: '高位压迫',
+  possession: '控球渗透',
+  wing: '边路进攻',
+  counter: '防守反击',
+  defend: '低位固守',
+  balanced: '均衡控制',
+};
+
+const LANE_NAMES_ZH = {
+  left: '主攻左路',
+  center: '主攻中路',
+  right: '主攻右路',
+  balanced: '均衡通道',
+};
+
+function buildHonestTacticalNote(w, hs) {
+  const snaps = (w.tacticSnapshots || []).filter(x => x.side === hs && x.minute < 89);
+  if (!snaps.length) return { note: '', tacticalTurnaround: false };
+  const first = snaps[0];
+  const last = snaps[snaps.length - 1];
+  const allMoves = [...new Set(snaps.flatMap(s => s.moves || []))].slice(0, 3);
+  const movesLabel = allMoves.join(' · ') || '战术微调';
+
+  const myGoals = w.score[hs], oppGoals = w.score[1 - hs];
+  const scoreBefore = first.score[hs] - first.score[1 - hs];
+  const scoreNow = myGoals - oppGoals;
+  const myGoalsAfter = myGoals - first.score[hs];
+  const oppGoalsAfter = oppGoals - first.score[1 - hs];
+  const myShotsAfter = Math.max(0, (w.teamStats[hs]?.shots || 0) - (first.shots?.[hs] || 0));
+  const oppShotsAfter = Math.max(0, (w.teamStats[1 - hs]?.shots || 0) - (first.shots?.[1 - hs] || 0));
+  const isDefLock = last.order === 'defend' || last.order === 'counter';
+
+  if (myGoalsAfter > oppGoalsAfter && scoreBefore <= 0 && scoreNow >= scoreBefore + 1) {
+    return {
+      note: `${first.minute}′ 临场变招（${movesLabel}）奏效：调整后起脚 ${myShotsAfter} 次攻入 ${myGoalsAfter} 球，直接改写走势！`,
+      tacticalTurnaround: scoreBefore < 0 && scoreNow > 0,
+    };
+  }
+  if (isDefLock && scoreBefore > 0 && oppGoalsAfter === 0) {
+    return {
+      note: `${first.minute}′ 临场收紧（${movesLabel}）奏效：此后仅让对手起脚 ${oppShotsAfter} 次，零失球守住胜果。`,
+      tacticalTurnaround: false,
+    };
+  }
+  if (oppGoalsAfter > myGoalsAfter && scoreNow < scoreBefore) {
+    return {
+      note: `${first.minute}′ 临场变招（${movesLabel}）后防线承压：此后丢了 ${oppGoalsAfter} 球，未能稳住局面。`,
+      tacticalTurnaround: false,
+    };
+  }
+  if (scoreBefore <= 0 && myGoalsAfter === 0 && myShotsAfter <= 1) {
+    return {
+      note: `${first.minute}′ 临场变招（${movesLabel}）仍未破局：调整后仅获 ${myShotsAfter} 次射门，未能撕开防线。`,
+      tacticalTurnaround: false,
+    };
+  }
+  if (myGoalsAfter > 0) {
+    return {
+      note: `${first.minute}′ 临场变招（${movesLabel}）后打出 ${myShotsAfter} 脚射门并收获 ${myGoalsAfter} 球。`,
+      tacticalTurnaround: false,
+    };
+  }
+  return {
+    note: `${first.minute}′ 临场变招（${movesLabel}）后创造 ${myShotsAfter} 次射门，但未能改写比分。`,
+    tacticalTurnaround: false,
+  };
 }
 
 export function buildCareerResult3D(w, config, random = Math.random) {
@@ -330,41 +501,89 @@ export function buildCareerResult3D(w, config, random = Math.random) {
     return [st.onTarget, st.passesOk, tired, cold, hot, w.subsUsed[side] || 0];
   });
 
-  const coachNotes = [];
+  const rawNotes = [];
   const hs = config.humanSide;
   const myGoals = w.score[hs], oppGoals = w.score[1 - hs];
+
+  // 1. Honest before/after live tactical adjustment review (positive, neutral, or ineffective/negative)
+  const { note: tacNote, tacticalTurnaround } = buildHonestTacticalNote(w, hs);
+  if (tacNote) rawNotes.push(tacNote);
+
+  // 2. Super-sub or substitution impact
   if (w.subsUsed[hs] > 0) {
     const subScorer = (w.goalRecords || []).find(g => g.side === hs && g.scorerUid && w.played[hs].get(g.scorerUid)?.subbedIn);
-    if (subScorer) coachNotes.push(`神级换人：替补登场的 ${subScorer.scorerName} 在第 ${subScorer.minute}′ 破门建功！`);
-    else coachNotes.push(`临场调度：本场动用 ${w.subsUsed[hs]} 次换人调整保持阵容冲击力。`);
+    const subAssister = !subScorer && (w.goalRecords || []).find(g => g.side === hs && g.assisterUid && w.played[hs].get(g.assisterUid)?.subbedIn);
+    if (subScorer) {
+      rawNotes.push(`神级换人：替补登场的 #${subScorer.scorerNum} ${subScorer.scorerName} 在第 ${subScorer.minute}′ 破门建功！`);
+    } else if (subAssister) {
+      rawNotes.push(`换人见效：替补登场的 #${subAssister.assisterNum || ''} ${subAssister.assisterName} 在第 ${subAssister.minute}′ 送出关键助攻！`);
+    } else if (!tacNote) {
+      rawNotes.push(`临场调度：本场动用 ${w.subsUsed[hs]} 次换人调整保持阵容冲击力。`);
+    }
   }
+
+  // 3. Pre-match personnel selection & targeted player-shout causality payoff
+  const motivatedUids = new Set(
+    (w.shoutLogs || [])
+      .filter(x => x.side === hs && x.mode === 'player' && x.tone === 'good' && x.targetUid)
+      .map(x => x.targetUid)
+  );
+  let personnelCredited = false;
+  for (const g of (w.goalRecords || [])) {
+    if (g.side !== hs || g.ownGoal) continue;
+    const scReason = config.metaByUid?.[g.scorerUid]?.causalReason;
+    if (scReason && scReason !== '承诺落空') {
+      rawNotes.push(`知人善任：带着「${scReason}」首发的 #${g.scorerNum} ${g.scorerName} 第 ${g.minute}′ 破门建功！`);
+      personnelCredited = true;
+      break;
+    }
+    if (g.scorerUid && motivatedUids.has(g.scorerUid)) {
+      rawNotes.push(`点名奏效：获场边点名激励的 #${g.scorerNum} ${g.scorerName} 第 ${g.minute}′ 破门回报信任！`);
+      personnelCredited = true;
+      break;
+    }
+    const asReason = g.assisterUid ? config.metaByUid?.[g.assisterUid]?.causalReason : '';
+    if (asReason && asReason !== '承诺落空') {
+      rawNotes.push(`用人收到回报：带着「${asReason}」出战的 #${g.assisterNum || ''} ${g.assisterName} 第 ${g.minute}′ 送出助攻！`);
+      personnelCredited = true;
+      break;
+    }
+  }
+
+  // 4. Comeback, Touchline Shouts, Captain Rally, and Ace Skills
   if (myGoals > oppGoals && w.maxDeficit[hs] >= 1) {
-    coachNotes.push(`逆风翻盘：一度落后 ${w.maxDeficit[hs]} 球仍稳住阵脚完成逆转。`);
+    rawNotes.push(`逆风翻盘：一度落后 ${w.maxDeficit[hs]} 球仍稳住阵脚完成逆转。`);
   }
   const myShouts = (w.shoutLogs || []).filter(x => x.side === hs);
-  if (myShouts.length) {
+  if (myShouts.length && !personnelCredited) {
     const goodShouts = myShouts.filter(x => x.tone === 'good');
     const badShouts = myShouts.filter(x => x.tone === 'bad');
     if (goodShouts.length && !badShouts.length) {
-      coachNotes.push(`场边鼓舞奏效：${goodShouts[0].summary}`);
+      rawNotes.push(`场边鼓舞奏效：${goodShouts[0].summary}`);
     } else if (badShouts.length) {
-      coachNotes.push(`喊话引发波动：${badShouts[0].summary}`);
+      rawNotes.push(`喊话引发波动：${badShouts[0].summary}`);
     }
   }
   const myCapGood = (w.captainLogs || []).find(x => x.side === hs && x.effective);
   if (myCapGood) {
-    coachNotes.push(`队长稳盘：${myCapGood.summary}`);
+    rawNotes.push(`队长稳盘：${myCapGood.summary}`);
   }
   const myAceGoal = (w.goalRecords || []).find(g => g.side === hs && g.aceName);
   if (myAceGoal) {
-    coachNotes.push(`王牌破门：#${myAceGoal.scorerNum} ${myAceGoal.scorerName} 第 ${myAceGoal.minute}′ 凭借「${myAceGoal.aceName}」建功！`);
+    rawNotes.push(`王牌破门：#${myAceGoal.scorerNum} ${myAceGoal.scorerName} 第 ${myAceGoal.minute}′ 凭借「${myAceGoal.aceName}」建功！`);
   } else {
     const myAce = (w.aceLogs || []).find(x => x.side === hs);
     if (myAce) {
       const cnt = (w.aceLogs || []).filter(x => x.side === hs).length;
-      coachNotes.push(`王牌绝活：#${myAce.num} ${myAce.name} 触发「${myAce.aceName}」${cnt > 1 ? `（全队共 ${cnt} 次高光绝活）` : ''}。`);
+      rawNotes.push(`王牌绝活：#${myAce.num} ${myAce.name} 触发「${myAce.aceName}」${cnt > 1 ? `（全队共 ${cnt} 次高光绝活）` : ''}。`);
     }
   }
+
+  // Strictly obey validate.js (<=4 items, <=180 chars) & save.js (zero '<' or '>' chars)
+  const coachNotes = rawNotes
+    .filter(Boolean)
+    .map(s => String(s).replace(/[<>]/g, '').slice(0, 165))
+    .slice(0, 4);
 
   const subScorers = [...new Set(
     (w.goalRecords || [])
@@ -372,12 +591,15 @@ export function buildCareerResult3D(w, config, random = Math.random) {
       .map(g => g.scorerUid)
   )];
 
+  const isTurnaround = myGoals > oppGoals && (w.maxDeficit[hs] >= 2 || (tacticalTurnaround && w.maxDeficit[hs] >= 1));
+
   const report = {
+    is3d: 1,
     goals,
     counts,
     metrics,
     ...(coachNotes.length ? { coachNotes } : {}),
-    ...(myGoals > oppGoals && w.maxDeficit[hs] >= 2 ? { turnaround: 1 } : {}),
+    ...(isTurnaround ? { turnaround: 1 } : {}),
     ...(subScorers.length ? { subScorers } : {}),
   };
 
@@ -401,3 +623,4 @@ export function buildCareerResult3D(w, config, random = Math.random) {
 
   return result;
 }
+export { ORDER_NAMES_ZH, LANE_NAMES_ZH };

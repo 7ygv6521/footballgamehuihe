@@ -68,10 +68,14 @@ export function obeyFactor(w, p) {
   return clamp(base + teamDisc + indMod, 0.45, 1.55);
 }
 
-export function shiftLiveForm(p, delta, until = 0) {
+export function shiftLiveForm(p, delta, until = 0, reason = '') {
   const prev = clamp(Math.round(Number(p.formTier) || 0), -2, 2);
   const next = clamp(prev + delta, -2, 2);
   p.formTier = next;
+  if (next !== prev) {
+    if (reason) p.formReason = reason;
+    else if (next === 0) p.formReason = '';
+  }
   if (until > 0) p.formUntil = Math.max(p.formUntil || 0, until);
   return next - prev;
 }
@@ -146,6 +150,7 @@ function normalizePlayerSpec(r, side, slot, delta = 0) {
   const pref = { ...DEFAULT_PREF, ...(r.preferences || r.pref || {}) };
   const energy = r.energy != null ? clamp(Number(r.energy), 0.25, 1) : 1;
   const formTier = clamp(Math.round(Number(r.formTier || 0)), -2, 2);
+  const formReason = String(r.formReason || '');
   const relation = Number.isFinite(Number(r.relation)) ? clamp(Number(r.relation), 0, 100) : 50;
   return {
     uid: r.uid || r.entityId || (side + '-' + slot),
@@ -161,6 +166,7 @@ function normalizePlayerSpec(r, side, slot, delta = 0) {
     pref,
     energy,
     formTier,
+    formReason,
     relation,
   };
 }
@@ -185,6 +191,8 @@ export function applyPlayerSpec(p, spec, w) {
   p.energy = spec.energy;
   p.baseFormTier = spec.formTier;
   p.formTier = spec.formTier;
+  p.baseFormReason = spec.formReason || '';
+  p.formReason = spec.formReason || '';
   p.formUntil = 0;
   p.relation = spec.relation ?? 50;
   p.obeyMod = 0;
@@ -213,6 +221,12 @@ export function world(seed = 1, options = {}) {
       { ...(options.duties?.[0] || {}) },
       { ...(options.duties?.[1] || {}) },
     ],
+    aiCoachLevels: [
+      clamp(Math.round(Number(options.aiCoachLevels?.[0] ?? 1)), 0, 2),
+      clamp(Math.round(Number(options.aiCoachLevels?.[1] ?? 1)), 0, 2),
+    ],
+    tacticSnapshots: [],
+    lastShotAt: [0, 0],
     activeCaptainUid: [null, null],
     captainIsVice: [false, false],
     captainTalksUsed: [
@@ -244,8 +258,8 @@ export function world(seed = 1, options = {}) {
     cards: [{}, {}], // uid -> 'yellow' | 'secondYellow' | 'red'
     teamStats: [makeStats(), makeStats()],
     maxDeficit: [0, 0],
-    goalRecords: [], // { minute, side, scorerUid, scorerNum, assisterUid, ownGoal, score }
-    lastPassBy: [null, null], // { uid, num, toId, t }
+    goalRecords: [], // { minute, side, scorerUid, scorerNum, assisterUid, assisterNum, assisterName, ownGoal, score }
+    lastPassBy: [null, null], // { uid, num, name, toId, t }
     ball: { x: 52.5, z: 34, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 },
     own: null, last: null, flight: null, phase: 'open', half: 1,
     setPieceRuns: null, wallIds: null,
@@ -389,6 +403,7 @@ export function advance(w) {
     if (p.formUntil > 0 && w.t >= p.formUntil) {
       p.formUntil = 0;
       p.formTier = p.baseFormTier ?? 0;
+      p.formReason = p.baseFormReason || '';
     }
     if (p.obeyModUntil > 0 && w.t >= p.obeyModUntil) {
       p.obeyModUntil = 0;

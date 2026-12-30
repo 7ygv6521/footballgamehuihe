@@ -9,6 +9,7 @@ import { read, change } from '../competition/save.js';
 import { currentWeek, recordResult } from '../competition/season.js';
 import { warm } from '../competition/fast.js';
 import { PLAYER_DATA } from '../data/player-data.js';
+import { loadAudioManifest, unlockAudioEngine, playCue, syncBgm, getAudioPrefs, toggleSfx, toggleBgm } from '../audio/sfx-engine.js';
 
 const $ = id => document.getElementById(id);
 const V = (...a) => new T.Vector3(...a);
@@ -1208,6 +1209,10 @@ async function boot() {
   put('compBanner', `${cfg.stakesBadge ? cfg.stakesBadge + ' · ' : ''}${cfg.competitionLabel} · ${cfg.clubNames[0]} vs ${cfg.clubNames[1]}`);
   document.title = `${cfg.clubNames[0]} vs ${cfg.clubNames[1]} · 3D 实时赛场`;
 
+  // Load replaceable audio manifest (./assets/audio/manifest.json) without blocking match start
+  const audioStats = { manifestLoaded: false, cuesPlayed: 0, lastCue: '' };
+  loadAudioManifest('./assets/audio/').then(() => { audioStats.manifestLoaded = true; }).catch(() => {});
+
   // Initialize simulation world & live incremental frame buffer
   const w = match(cfg.seed, {
     rosters: cfg.rosters,
@@ -1218,6 +1223,7 @@ async function boot() {
     duties: cfg.duties,
     authority: cfg.authority,
     aiSides: cfg.aiSides,
+    aiCoachLevels: cfg.aiCoachLevels,
     halfSecs,
     pauseAtHalftime: true,
   });
@@ -1322,8 +1328,11 @@ async function boot() {
   let lastProtagKey = '';
   let shownAutoReplays = new Set();
 
-  // V8.4-C: 2B Manga VFX, Hitstop/Bullet-Time, 3D Impact Shake, 3B Protagonist Tag & Replay Wipe
+  // V8.4-C: 2B Manga VFX, Hitstop/Bullet-Time, 3D Impact Shake, 3B Protagonist Tag, Replay Wipe & Audio Throttle
   let lastFxIdx = 0;
+  let lastKickCueAt = -99;
+  let lastSaveCueAt = -99;
+  let lastFoulCueAt = -99;
   let speedLinesUntil = 0;
   let aceCalloutUntil = 0;
   let replayWipeUntil = 0;
@@ -1345,6 +1354,37 @@ async function boot() {
     maxZoom4D: 0,
     minZoom4D: 1,
   };
+
+  function playMatchCue(key, opts) {
+    if (playCue(key, opts)) {
+      audioStats.cuesPlayed++;
+      audioStats.lastCue = key;
+      return true;
+    }
+    return false;
+  }
+
+  function syncMatchBgm() {
+    const want = !paused && !document.hidden && !tabSuperseded && w.phase !== 'interval' && w.phase !== 'end' && $('coachPanel').hidden;
+    syncBgm(want);
+  }
+
+  function updateAudioButtons() {
+    const prefs = getAudioPrefs();
+    const sBtn = $('sfxBtn');
+    const bBtn = $('bgmBtn');
+    if (sBtn) {
+      sBtn.textContent = prefs.sfx ? '🔊' : '🔇';
+      sBtn.classList.toggle('on', prefs.sfx);
+      sBtn.classList.toggle('off', !prefs.sfx);
+      sBtn.setAttribute('aria-pressed', String(prefs.sfx));
+    }
+    if (bBtn) {
+      bBtn.classList.toggle('on', prefs.bgm);
+      bBtn.classList.toggle('off', !prefs.bgm);
+      bBtn.setAttribute('aria-pressed', String(prefs.bgm));
+    }
+  }
 
   function clearTransientFx() {
     hitstopRemain = 0;
@@ -1428,16 +1468,32 @@ async function boot() {
         if (ev.heavy || ev.volley) {
           rig.vfx.spawnGrass(ev.x, ev.z, ev.volley ? 8 : 6, 2.2, 1.8);
         }
+        if (speed <= 2 && nowSec - lastKickCueAt >= (ev.shot ? 0.14 : 0.30)) {
+          lastKickCueAt = nowSec;
+          playMatchCue('kick', { volumeScale: ev.shot ? 1.0 : 0.52 });
+        }
+      } else if (ev.type === 'save') {
+        if (speed <= 2 && nowSec - lastSaveCueAt >= 0.22) {
+          lastSaveCueAt = nowSec;
+          playMatchCue('save', { volumeScale: ev.kind === 'block' ? 0.72 : 1.0 });
+        }
+      } else if (ev.type === 'foul') {
+        if (nowSec - lastFoulCueAt >= 0.45) {
+          lastFoulCueAt = nowSec;
+          playMatchCue('whistle_foul');
+        }
       } else if (ev.type === 'post') {
         rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 0xfff3a8, 22, 6.2);
         rig.vfx.spawnBurst(ev.x, ev.y, ev.z, 0xffd54f, 1.65, true, 0.42);
         vfxStats.bursts++;
         triggerShake(0.28, 0.26);
         flashSpeedLines(280);
+        playMatchCue('save', { volumeScale: 0.9 });
       } else if (ev.type === 'goal') {
         rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 0xffe484, 24, 6.5);
         triggerShake(0.36, 0.30);
         flashSpeedLines(360);
+        playMatchCue('goal');
       } else if (ev.type === 'ace') {
         const pal = ACE_VFX_PALETTE[ev.aceId] || ACE_VFX_PALETTE.long_shot;
         const isSave = ev.aceId === 'miracle_save';
@@ -1469,10 +1525,25 @@ async function boot() {
     return '';
   }
 
-  function formPillHtml(tier) {
+  function formPillHtml(tier, reason = '') {
     if (!tier) return '';
-    const txt = tier >= 2 ? '↑↑火热' : tier === 1 ? '↑手热' : tier <= -2 ? '↓↓冰冷' : '↓低迷';
-    return `<span class="form-pill ${tier > 0 ? 'up' : 'down'}">${txt}</span>`;
+    const arrow = formArrowText(tier);
+    const shortReason = reason && reason !== '平稳开局' && reason !== '进球自信' ? reason : '';
+    const baseTxt = tier >= 2 ? '火热' : tier === 1 ? '手热' : tier <= -2 ? '冰冷' : '低迷';
+    const txt = shortReason ? `${arrow}${shortReason}` : `${arrow}${baseTxt}`;
+    const titleAttr = reason ? ` title="状态动因：${reason}"` : '';
+    return `<span class="form-pill ${tier > 0 ? 'up' : 'down'}"${titleAttr}>${txt}</span>`;
+  }
+
+  function goalCausalLabel(side, scorerUid) {
+    if (!scorerUid) return '';
+    if (w.played[side]?.get(scorerUid)?.subbedIn) return '替补奇兵';
+    const pre = cfg.metaByUid?.[scorerUid]?.causalReason;
+    if (pre && pre !== '承诺落空') return pre;
+    if ((w.shoutLogs || []).some(x => x.side === side && x.mode === 'player' && x.tone === 'good' && x.targetUid === scorerUid)) {
+      return '点名激励';
+    }
+    return '';
   }
 
   function showTouchToast(tag, text, tone = 'good', durationMs = 3800, prio = 2) {
@@ -1530,12 +1601,14 @@ async function boot() {
   }
 
   function triggerShout(mode, targetUid, fromHalftime = false) {
+    unlockAudioEngine();
     const res = applyShout(w, hs, mode, targetUid);
     if (!res.ok) {
       showTouchToast('喊话', res.summary, 'mixed', 2400, 3);
       updateShoutUI();
       return;
     }
+    playMatchCue(res.tone === 'bad' ? 'shout_bad' : 'shout_good');
     clip.recordFrame();
     updateShoutUI();
     if (fromHalftime) {
@@ -1565,6 +1638,7 @@ async function boot() {
     playIcon.setAttribute('href', paused ? '#start' : '#stop');
     $('play').setAttribute('aria-label', paused ? '播放' : '暂停');
     lastFrameNow = performance.now();
+    syncMatchBgm();
   }
 
   function updatePendingBadges() {
@@ -1651,7 +1725,7 @@ async function boot() {
       const isSel = selectedOutSlot === slot;
       const cardHtml = p.out ? '<i class="card-dot red"></i>' : p.book ? '<i class="card-dot yellow"></i>' : '';
       const capHtml = p.isCaptain ? '<span class="cap-chip" title="场上队长">C</span>' : '';
-      const formHtml = formPillHtml(p.formTier);
+      const formHtml = formPillHtml(p.formTier, p.formReason || metaOf(p.uid).formReason);
       return `<button type="button" class="prow${isSel ? ' selected' : ''}${isQueued ? ' queued' : ''}" data-out-slot="${slot}" ${p.out || isQueued ? 'disabled' : ''}>
         <span class="pnum">${p.num}</span>
         <div class="pinfo">
@@ -1672,10 +1746,11 @@ async function boot() {
       const isQueued = queuedBenchUids.has(b.uid);
       const disabled = b.used || isQueued || noQuota || selectedOutSlot === null;
       const tag = b.used ? '<span class="tag-pill">已登场</span>' : isQueued ? '<span class="tag-pill">待登场</span>' : '';
+      const bFormHtml = formPillHtml(b.formTier, b.formReason || metaOf(b.uid).formReason);
       return `<button type="button" class="prow${isQueued ? ' queued' : ''}" data-bench-uid="${b.uid}" ${disabled ? 'disabled' : ''}>
         <span class="pnum">${b.num}</span>
         <div class="pinfo">
-          <div class="pname">${b.name} ${acePillHtml(b.uid)}${tag}</div>
+          <div class="pname">${b.name} ${acePillHtml(b.uid)}${bFormHtml}${tag}</div>
           <div class="ppos">${b.primaryPos} · 综评 ${ovr}</div>
           ${traitLineHtml(b.uid)}
           <div class="pbar"><i style="width:${pct}%"></i></div>
@@ -1717,6 +1792,7 @@ async function boot() {
     $('shoutPop').hidden = true;
     clearTransientFx();
     setPaused(true);
+    playMatchCue('whistle_half');
     put('htScoreTitle', `${cfg.clubNames[0]}  ${w.score[0]} – ${w.score[1]}  ${cfg.clubNames[1]}`);
     renderStatsRows($('htStats'), w, cfg.clubNames);
     const tired = w.teams[hs].filter(p => p.i > 0 && !p.out && p.energy * 100 <= 72).sort((a, b) => a.energy - b.energy).slice(0, 3);
@@ -1734,6 +1810,7 @@ async function boot() {
     fulltimeOpened = true;
     clearTransientFx();
     setPaused(true);
+    playMatchCue('whistle_end');
     $('shoutPop').hidden = true;
     $('coachPanel').hidden = true;
     $('halftimeModal').hidden = true;
@@ -1748,7 +1825,12 @@ async function boot() {
         const nick = !g.ownGoal ? (cfg.nickByUid?.[g.scorerUid] || cfg.nickByKey?.[`${g.side}:${g.scorerNum}`] || '') : '';
         const am = !g.ownGoal && g.aceId ? cfg.metaByUid?.[g.scorerUid]?.aceMeta : null;
         const aceTag = !g.ownGoal && g.aceName ? ` <span class="ace-pill" style="--ace-c:${am?.color || '#f59e0b'}">◆ ${g.aceName}</span>` : '';
-        return `<div>⚽ <b>${g.minute}′</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? '乌龙球' : `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}${aceTag}`}（${g.score[0]} – ${g.score[1]}）</div>`;
+        const causal = !g.ownGoal ? goalCausalLabel(g.side, g.scorerUid) : '';
+        const causalHtml = causal ? `<span class="causal-chip">[${causal}]</span>` : '';
+        const assistHtml = !g.ownGoal && g.assisterName
+          ? `<span class="assist-txt">（助攻 ${g.assisterNum ? '#' + g.assisterNum + ' ' : ''}${g.assisterName}）</span>`
+          : '';
+        return `<div>⚽ <b>${g.minute}′</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? '乌龙球' : `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}${aceTag}${causalHtml}${assistHtml}`} <b>${g.score[0]} – ${g.score[1]}</b></div>`;
       }).join('');
     } else {
       $('ftGoals').hidden = false;
@@ -1765,7 +1847,24 @@ async function boot() {
         $('ftPenalties').hidden = false;
         $('ftPenalties').textContent = `🏆 足协杯点球大战：${result.penalties[0]} – ${result.penalties[1]}（${winName} 胜出晋级）`;
       }
+      const humanWon = w.score[hs] > w.score[1 - hs] || result.penaltyWinner === cfg.clubIds[hs];
+      if (cfg.stakesTrophy && humanWon) {
+        setTimeout(() => playMatchCue('ceremony'), 420);
+      } else if (saved?.lastGrowth?.breaks?.length) {
+        setTimeout(() => playMatchCue('breakthrough'), 380);
+      }
+
       const lines = [];
+      if (result.report?.coachNotes?.length) {
+        lines.push(`<p><b>执教复盘</b>：${result.report.coachNotes.join(' ')}</p>`);
+      }
+      // Objective finishing stamina summary (zero prescriptive advice)
+      const outfieldNow = w.teams[hs].filter(p => p.i > 0 && !p.out);
+      if (outfieldNow.length) {
+        const avgPct = Math.round(outfieldNow.reduce((a, p) => a + p.energy * 100, 0) / outfieldNow.length);
+        const lowTwo = outfieldNow.slice().sort((a, b) => a.energy - b.energy).slice(0, 2);
+        lines.push(`<p><b>完赛体能</b>：场上非门将均余 ${avgPct}%（消耗最大：${lowTwo.map(p => `#${p.num} ${p.name} ${Math.round(p.energy * 100)}%`).join('、')}）</p>`);
+      }
       const g = saved?.lastGrowth;
       if (g?.top?.length) {
         lines.push(`<p><b>实战成长</b>：${g.top.map(x => `${x.num ? '#' + x.num + ' ' : ''}${x.name} +${x.gain}%${x.broke ? '（★突破·' + x.detail + '）' : ''}`).join(' · ')}</p>`);
@@ -1776,9 +1875,6 @@ async function boot() {
       const inj = (saved?.lastInjuries || []).filter(x => x.club === s.club);
       if (inj.length) {
         lines.push(`<p style="color:#ff9aa6"><b>🏥 赛后伤情</b>：${inj.map(x => `${x.name}（${x.label} · 预计休战 ${x.rounds} 轮）`).join('、')}</p>`);
-      }
-      if (result.report?.coachNotes?.length) {
-        lines.push(`<p><b>执教手笔</b>：${result.report.coachNotes.join(' ')}</p>`);
       }
       if (!lines.length) lines.push('<p>本场战绩、出场统计与球员体能已成功写入生涯存档。</p>');
       $('ftDigest').innerHTML = lines.join('');
@@ -1844,9 +1940,13 @@ async function boot() {
 
     if (g) {
       put('goalScore', g.result);
-      put('team', `${cfg.clubNames[g.team]} · ${g.minute}′`);
+      const assistSub = !g.ownGoal && g.assisterName
+        ? ` · 助攻 ${g.assisterNum ? '#' + g.assisterNum + ' ' : ''}${g.assisterName}`
+        : '';
+      put('team', `${cfg.clubNames[g.team]} · ${g.minute}′${assistSub}`);
       const nick = !g.ownGoal ? (cfg.nickByKey?.[`${g.team}:${g.scorerNum}`] || '') : '';
-      put('scorer', !g.ownGoal && g.scorerName ? `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}` : '乌龙球');
+      const causal = !g.ownGoal ? goalCausalLabel(g.team, g.scorerUid) : '';
+      put('scorer', !g.ownGoal && g.scorerName ? `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}${causal ? ` [${causal}]` : ''}` : '乌龙球');
       applyBadgeColors($('goalBadge'), cfg.kits[g.team]);
     } else {
       if (rig.mode !== '2d') drawMini(f);
@@ -2072,16 +2172,19 @@ async function boot() {
 
   // Controls event wiring
   $('play').onclick = () => {
+    unlockAudioEngine();
     if (w.phase === 'end' || w.phase === 'interval') return;
     setPaused(!paused);
     showControls();
   };
   $('speed').onchange = e => {
+    unlockAudioEngine();
     speed = Number(e.target.value) || 1;
     if (speed > 2) { hitstopRemain = 0; bulletRemain = 0; }
     showControls();
   };
   $('again').onclick = () => {
+    unlockAudioEngine();
     if (replay) {
       t = replay.back;
       const stay = replay.stay;
@@ -2097,9 +2200,28 @@ async function boot() {
     renderFrame(0.016, performance.now());
     showControls();
   };
+  if ($('sfxBtn')) {
+    $('sfxBtn').onclick = () => {
+      unlockAudioEngine();
+      const next = toggleSfx();
+      updateAudioButtons();
+      if (next.sfx) playMatchCue('whistle_foul', { volumeScale: 0.7 });
+      showControls();
+    };
+  }
+  if ($('bgmBtn')) {
+    $('bgmBtn').onclick = () => {
+      unlockAudioEngine();
+      toggleBgm();
+      updateAudioButtons();
+      syncMatchBgm();
+      showControls();
+    };
+  }
 
   // Non-pausing touchline shout popover
   $('shoutBtn').onclick = e => {
+    unlockAudioEngine();
     e?.stopPropagation?.();
     if (w.phase === 'end' || w.phase === 'interval') return;
     const pop = $('shoutPop');
@@ -2121,6 +2243,7 @@ async function boot() {
     if (e.target.closest('#shoutPopClose')) closeShoutPop(e);
   });
   $('picture').addEventListener('pointerdown', () => {
+    unlockAudioEngine();
     if (!$('shoutPop').hidden) $('shoutPop').hidden = true;
   });
   $('liveShoutModes').addEventListener('click', e => {
@@ -2145,6 +2268,7 @@ async function boot() {
   };
 
   $('coachBtn').onclick = () => {
+    unlockAudioEngine();
     if (!$('coachPanel').hidden) closeCoachDrawer();
     else openCoachDrawer();
   };
@@ -2206,6 +2330,7 @@ async function boot() {
     openCoachDrawer();
   };
   $('htResumeBtn').onclick = () => {
+    unlockAudioEngine();
     $('halftimeModal').hidden = true;
     $('coachPanel').hidden = true;
     resumeSecondHalf(w);
@@ -2216,11 +2341,13 @@ async function boot() {
     updatePendingBadges();
     updateShoutUI();
     setPaused(false);
+    playMatchCue('whistle_start');
     renderFrame(0.016, performance.now());
     showControls();
   };
 
   $('skipBtn').onclick = () => {
+    unlockAudioEngine();
     if (fulltimeOpened) return;
     replay = null;
     clearTransientFx();
@@ -2233,9 +2360,10 @@ async function boot() {
     openFulltimeModal();
   };
 
-  $('ftReturnBtn').onclick = () => location.assign(backUrl);
+  $('ftReturnBtn').onclick = () => { syncBgm(false); location.assign(backUrl); };
   $('backBtn').onclick = () => {
     if (!settled && !confirm('比赛尚未结束，直接返回办公室不会保存当前进度，确定返回吗？')) return;
+    syncBgm(false);
     location.assign(backUrl);
   };
 
@@ -2260,20 +2388,23 @@ async function boot() {
     tabClaimTs = Date.now();
     try { gpuBus?.postMessage({ type: 'claim', tabId, ts: tabClaimTs }); } catch {}
     rig.checkHealth();
+    syncMatchBgm();
     if (wasSuperseded) renderFrame(0, performance.now());
   };
   onGpuRelease = reclaimGpu;
 
   document.addEventListener('visibilitychange', () => {
     lastFrameNow = performance.now();
+    syncMatchBgm();
     if (!document.hidden) {
       reclaimGpu();
       renderFrame(0, performance.now());
     }
   });
   window.addEventListener('focus', reclaimGpu);
-  viewport.addEventListener('pointerdown', () => { if (tabSuperseded) reclaimGpu(); }, true);
+  viewport.addEventListener('pointerdown', () => { unlockAudioEngine(); if (tabSuperseded) reclaimGpu(); }, true);
   window.addEventListener('pagehide', e => {
+    syncBgm(false);
     if (!e.persisted) {
       try { gpuBus?.postMessage({ type: 'release', tabId }); } catch {}
       try { gpuBus?.close?.(); } catch {}
@@ -2282,6 +2413,7 @@ async function boot() {
   });
 
   document.addEventListener('keydown', e => {
+    unlockAudioEngine();
     if (e.key === 'Escape') {
       if (!$('shoutPop').hidden) { $('shoutPop').hidden = true; showControls(); return; }
       if (!$('coachPanel').hidden) { closeCoachDrawer(); return; }
@@ -2296,7 +2428,8 @@ async function boot() {
 
   // Expose debug handle for automated browser E2E testing
   window.match3dDebug = {
-    cfg, w, clip, vfxStats,
+    cfg, w, clip, vfxStats, audioStats,
+    get audioPrefs() { return getAudioPrefs(); },
     get time() { return t; },
     get paused() { return paused; },
     get settled() { return settled; },
@@ -2313,10 +2446,16 @@ async function boot() {
     },
   };
 
+  updateAudioButtons();
   updatePendingBadges();
   updateShoutUI();
   renderFrame(0.016, performance.now());
   $('loading').hidden = true;
+  playMatchCue('whistle_start');
+  syncMatchBgm();
+  if (cfg.preMatchHighlights?.length) {
+    showTouchToast('赛前军心', cfg.preMatchHighlights.join(' · '), 'good', 4800, 2);
+  }
   showControls();
   lastFrameNow = performance.now();
   requestAnimationFrame(loop);

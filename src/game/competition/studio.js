@@ -798,7 +798,7 @@ export function gameNotes(s,f){
   const a=report.counts[0][i],b=report.counts[1][i];
   return '<div><span>'+a+'</span><small>'+name+'动作</small><span>'+b+'</span></div>';
  }).join('')+'</div>'+
- report.goals.map(([r,c,id,a,b,kind,shirt])=>'<div class="goal-line"><small>第 '+r+' 回合</small><b>'+a+' – '+b+'</b><span>'+esc(clubName(s,c))+'　'+(id?(shirt?shirt+'号 ':'')+reportLink(s,id)+(kind==='own'?' 乌龙':''):'未记录得分者')+'</span></div>').join(''):'';
+ report.goals.map(([r,c,id,a,b,kind,shirt])=>{const mTxt=report.is3d?(r+'′'):(Math.max(1,Math.min(95,Math.ceil((Number(r)||1)*90/80)))+'′');return '<div class="goal-line"><small>'+mTxt+'</small><b>'+a+' – '+b+'</b><span>'+esc(clubName(s,c))+'　'+(id?(shirt?shirt+'号 ':'')+reportLink(s,id)+(kind==='own'?' 乌龙':''):'未记录得分者')+'</span></div>';}).join(''):'';
  const legacy=!report?[f.home,f.away].map(c=>{
   const missing=(f.home===c?f.result.home:f.result.away)-(f.lineups[c]||[]).reduce((a,l)=>a+l[1],0);
   return missing>0?'<small>'+esc(clubName(s,c))+' · 旧记录有 '+missing+' 球未归入个人统计</small>':'';

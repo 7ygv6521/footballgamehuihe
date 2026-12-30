@@ -103,7 +103,7 @@ export function gain(w, p, ctx = {}) {
   const turnover = (w.flight && w.flight.s !== p.s) || (w.last && w.last.s !== p.s);
   if (w.flight?.type === 'pass' && w.flight.s === p.s && w.flight.from !== p.id) {
     if (w.teamStats?.[p.s]) w.teamStats[p.s].passesOk++;
-    w.lastPassBy[p.s] = { uid: w.flight.fromUid, num: w.flight.fromNum, toUid: p.uid, toId: p.id, t: w.t };
+    w.lastPassBy[p.s] = { uid: w.flight.fromUid, num: w.flight.fromNum, name: w.flight.fromName || w.names[w.flight.from] || '', toUid: p.uid, toId: p.id, t: w.t };
   } else if (turnover) {
     w.lastPassBy[1 - p.s] = null;
     if (w.counterWindowUntil) w.counterWindowUntil[p.s] = w.t + 4.5;
@@ -482,24 +482,26 @@ function value(w, p) {
       : p.aceSkill === 'poacher' && inOppBoxVal && u <= 14.0 && congestion < 1.05 ? 3.60
       : 0) + (aceAssistNow && (inOppBoxVal || range <= 18.5) && congestion < 1.05 ? 2.80 : 0);
     // Zone-weighted tempo & Box-Penetration Priority: feed open box runners first (-4.8 when inBox>=1), require clean lane vs low-block defend, instant finish inside 16.5m!
+    const shotDrought = (w.teamStats?.[p.s]?.shots || 0) === 0 && w.t > 92 && inBox < 1 && range <= 22.5 && u <= 14.5 && congestion < (oppOrder === 'defend' ? 0.95 : 1.45);
     const maxDZoneCong = oppOrder === 'defend' ? 0.72 : oppOrder === 'attack' ? 1.95 : 1.44;
     const dZoneOpen = oppOrder === 'attack'
       ? (range <= 25.5 && u <= 16.5 && congestion < maxDZoneCong)
       : (range <= 22.4 && u <= 14.2 && congestion < maxDZoneCong);
     const boxFeedWait = (!inOppBoxVal && !isLongAce && inBox >= 1 && range > 17.6) ? -4.8 : 0;
+    const droughtBonus = shotDrought ? 4.5 : 0;
     const zoneTempo = (inOppBoxVal ? fastTempo * 4.10
-      : dZoneOpen ? fastTempo * 0.88
+      : (dZoneOpen || shotDrought) ? fastTempo * 0.88
       : isLongAce ? fastTempo * 1.45
       : fastTempo * 0.13) * oppTempoMult;
     const longShotDet = (!isLongAce && !inOppBoxVal && range > 17.5)
       ? ((range - 17.5) * 0.55 + Math.max(0, range - 22.4) * 2.05 + congestion * 1.18) * (oppOrder === 'attack' ? 0.30 : 1.0)
       : 0;
     const boxUrgency = (inOppBoxVal ? 105.0
-      : dZoneOpen ? 12.2
+      : (dZoneOpen || shotDrought) ? 12.2
       : isLongAce ? 19.0
       : 0) * oppTempoMult;
     const score = 24.90 - (fastMode ? 0.28 : 0.48) * range - (fastMode ? 0.14 : 0.30) * u - (fastMode ? 0.52 : 2.3) * congestion - 2.4 * Math.max(0, u / Math.max(1, g) - 0.86)
-      - longShotDet + boxUrgency + boxFeedWait + oppOrderShot
+      - longShotDet + boxUrgency + boxFeedWait + droughtBonus + oppOrderShot
       + 0.72 * p.pref.xFinish * indWeight + 0.45 * (p.shoot - 5) + orderShot + formShot + footShot + aceShotPref + zoneTempo;
     const cornerAim = w.teams[1 - p.s][0].z > 34 ? -1 : 1;
     const cornerOffset = (isLongAce || p.aceSkill === 'poacher' || aceAssistNow) ? 2.86 : (fastMode ? 2.34 : 2.04);
@@ -703,6 +705,7 @@ export function release(w, p, a) {
   strike(b, x, z, strength, vy, spinY, spinTop);
   w.own = null; w.last = p; p.pending = null; p.idea = null; p.lock = w.t + 0.16; p.next = w.t + 0.06;
   p.face = bearing(x - b.x, z - b.z); p.faceUntil = w.t + 0.13;
+  if (shot && w.lastShotAt) w.lastShotAt[p.s] = w.t;
   if (w.teamStats?.[p.s]) {
     const st = w.teamStats[p.s];
     if (shot) st.shots++;
@@ -732,7 +735,7 @@ export function release(w, p, a) {
     ...(aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {}),
   });
   w.flight = {
-    type: a.type, from: p.id, fromUid: p.uid, fromNum: p.num, s: p.s, to: a.to || 0, time: w.t, hit, loft, ignore: w.t + 0.23,
+    type: a.type, from: p.id, fromUid: p.uid, fromNum: p.num, fromName: p.name, s: p.s, to: a.to || 0, time: w.t, hit, loft, ignore: w.t + 0.23,
     cross: !!a.cross,
     ...(aceInfo ? { aceId: aceInfo.aceId, aceName: aceInfo.aceName } : {}),
     ...(gkMod ? { gkMod } : {}),
