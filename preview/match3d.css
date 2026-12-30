@@ -123,6 +123,7 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
 #touchToast[data-tone="ai"]{border-left-color:#6bc8ff}
 #touchToast[data-tone="ace"]{border-left-color:#f59e0b}
 #touchToast[data-tone="captain"]{border-left-color:#ffca28}
+#touchToast[data-tone="maverick"]{border-left-color:#fb923c}
 #touchToast[data-tone="flat"]{border-left-color:#93adc6}
 #touchTag{
   flex:0 0 auto;background:var(--mint);color:var(--ink);
@@ -133,8 +134,36 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
 #touchToast[data-tone="ai"] #touchTag{background:#6bc8ff;color:#061425}
 #touchToast[data-tone="ace"] #touchTag{background:#f59e0b;color:#111827}
 #touchToast[data-tone="captain"] #touchTag{background:linear-gradient(135deg,#ffd54f,#f59e0b);color:#0b1526}
+#touchToast[data-tone="maverick"] #touchTag{background:#fb923c;color:#180c03}
 #touchToast[data-tone="flat"] #touchTag{background:#647f99;color:#eef6ff}
 #touchText{color:#ebf4fc;font-weight:700}
+
+/* Auto-closing quick tactical instruction flash (~0.75s) */
+#tacticFlash{
+  position:absolute;left:50%;top:15.5%;transform:translateX(-50%);
+  max-width:min(60cqw,520px);display:flex;align-items:center;gap:.65cqw;
+  padding:.58cqw 1.15cqw;border-radius:.44cqw;
+  background:#07192df2;border:1px solid #76f4c566;border-left:.38cqw solid var(--mint);
+  box-shadow:0 .55cqw 1.6cqw #000a;pointer-events:none;z-index:15;
+  font-size:clamp(11px,1.12cqw,15px);line-height:1.3;
+}
+#tacticFlash[data-tone="warn"]{border-color:#fb923c66;border-left-color:#fb923c}
+#tacticFlash.flash-in{animation:tacticFlashAnim .78s cubic-bezier(.22,1,.36,1) forwards}
+#tacticFlashTag{
+  flex:0 0 auto;background:var(--mint);color:var(--ink);
+  font-size:.78em;font-weight:900;padding:.22em .55em;border-radius:4px;white-space:nowrap;
+}
+#tacticFlash[data-tone="warn"] #tacticFlashTag{background:#fb923c;color:#180c03}
+.tf-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+#tacticFlashMain{color:#f5fbff;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tacticFlashSub{color:#a9c7df;font-size:.82em;font-weight:700}
+#tacticFlash[data-tone="warn"] #tacticFlashSub{color:#fdba74}
+@keyframes tacticFlashAnim{
+  0%{opacity:0;transform:translate(-50%,-10px) scale(.96)}
+  14%{opacity:1;transform:translate(-50%,0) scale(1)}
+  72%{opacity:1;transform:translate(-50%,0) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-6px) scale(.98)}
+}
 
 /* Lightweight floating Touchline Shout Popover (non-pausing) */
 #shoutPop{
