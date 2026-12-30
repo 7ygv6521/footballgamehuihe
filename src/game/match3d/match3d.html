@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070e19">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./match3d.css?v=8.4c3">
+<link rel="stylesheet" href="./match3d.css?v=8.4c61">
 <title>3D 实时赛场 · 足球战术教练</title>
 </head>
 <body>
@@ -26,6 +26,7 @@
 
 <main id="stage" class="show">
   <div id="picture">
+    <canvas id="pitch2d" width="1280" height="720" hidden aria-label="赛场兼容视图"></canvas>
     <div id="glass"></div>
 
     <!-- 2B Corner Black-and-White Manga Focus Speedlines (outer edges only, center 100% open) -->
@@ -292,6 +293,6 @@
   </section>
 </main>
 
-<script type="module" src="./match3d.js?v=8.4c6"></script>
+<script type="module" src="./match3d.js?v=8.4c61"></script>
 </body>
 </html>

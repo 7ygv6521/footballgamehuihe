@@ -103,10 +103,12 @@ function makeSpikyBurstGeometry(spikes = 16, innerR = 0.42, outerR = 1.0) {
 }
 
 function makeRunArrowTexture() {
+  // Strict POT dimensions (512x128) for WebGL1/Adreno compatibility
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 96;
+  c.width = 512; c.height = 128;
   const g = c.getContext('2d');
-  g.clearRect(0, 0, 512, 96);
+  g.clearRect(0, 0, 512, 128);
+  g.scale(1, 128 / 96);
   // Translucent fading dashed shafts leading into a sleek translucent arrowhead
   const grad = g.createLinearGradient(0, 0, 512, 0);
   grad.addColorStop(0.0, 'rgba(255,255,255,0.04)');
@@ -468,6 +470,25 @@ export function createMatchVFX(scene) {
     }
   }
 
+  function dispose() {
+    flameTex.dispose?.();
+    arrowTex.dispose?.();
+    outerGeo.dispose?.(); coreGeo.dispose?.();
+    outerMat.dispose?.(); coreMat.dispose?.();
+    burstGeo.dispose?.();
+    for (const b of bursts) {
+      b.outer.material?.dispose?.();
+      b.rim.geometry?.dispose?.();
+      b.rim.material?.dispose?.();
+    }
+    pMesh.geometry?.dispose?.();
+    pMesh.material?.dispose?.();
+    for (const m of arrowMeshes) {
+      m.geometry?.dispose?.();
+      m.material?.dispose?.();
+    }
+  }
+
   return {
     spawnGrass,
     spawnSparks,
@@ -476,5 +497,6 @@ export function createMatchVFX(scene) {
     updateRunArrows,
     updateProtagRing,
     step,
+    dispose,
   };
 }

@@ -232,23 +232,387 @@ function footballMesh(scene) {
   return m;
 }
 
-function createSceneRig(clip, cfg) {
-  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', alpha: false });
+const TIER_SPECS = Object.freeze({
+  desktop:      { antialias: true,  powerPreference: 'high-performance', lite: false, atlasSize: 1024, shadowEnabled: true,  shadowSize: 2048, shadowType: T.PCFShadowMap,   steps: [1600, 1280, 960], maxAniso: 4 },
+  desktop_igpu: { antialias: true,  powerPreference: 'default',          lite: false, atlasSize: 1024, shadowEnabled: true,  shadowSize: 1024, shadowType: T.BasicShadowMap, steps: [1280, 1024, 854], maxAniso: 2 },
+  tablet:       { antialias: false, powerPreference: 'default',          lite: true,  atlasSize: 1024, shadowEnabled: true,  shadowSize: 1024, shadowType: T.BasicShadowMap, steps: [1280, 1024, 854], maxAniso: 2 },
+  phone:        { antialias: false, powerPreference: 'default',          lite: true,  atlasSize: 1024, shadowEnabled: true,  shadowSize: 512,  shadowType: T.BasicShadowMap, steps: [960, 800, 720],   maxAniso: 1 },
+  safe:         { antialias: false, powerPreference: 'low-power',        lite: true,  atlasSize: 512,  shadowEnabled: false, shadowSize: 512,  shadowType: T.BasicShadowMap, steps: [960, 800, 640],   maxAniso: 1 },
+});
+
+function detectInitialTier(searchStr = location.search) {
+  const q = new URLSearchParams(searchStr);
+  const forced = (q.get('gpu') || '').toLowerCase();
+  if (forced === '2d' || forced in TIER_SPECS) return forced;
+
+  const ua = navigator.userAgent || '';
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+  const isMobileUA = isAndroid || isIOS || /Mobile|Tablet|HarmonyOS|OpenHarmony|MIUI|HyperOS|Pad|Silk|Kindle/i.test(ua);
+  const isCoarseTouch = (navigator.maxTouchPoints || 0) > 1 && Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+  const isTouch = isMobileUA || isCoarseTouch;
+  const minDim = Math.min(window.innerWidth || 1280, window.innerHeight || 720);
+  const maxDim = Math.max(window.innerWidth || 1280, window.innerHeight || 720);
+  const devMem = Number(navigator.deviceMemory || 0);
+  const lowMem = devMem > 0 && devMem <= 4;
+
+  // Distinguish Phone vs Android/iOS Tablet (e.g., Redmi Pad 2 Pro @ 1280x800 landscape!) instead of misclassifying tablets as discrete-GPU PCs
+  if ((isTouch && minDim < 620) || maxDim < 860) return 'phone';
+  if (isTouch) return 'tablet';
+  if (lowMem) return 'desktop_igpu';
+  return 'desktop';
+}
+
+function inspectGpuInfo(renderer) {
+  const gl = renderer.getContext();
+  let gpuRenderer = '';
+  try {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    gpuRenderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+  } catch {}
+  const isWebGL2 = Boolean(renderer.capabilities?.isWebGL2);
+  const maxTextureSize = Number(renderer.capabilities?.maxTextureSize || 4096);
+  const isSoftware = /SwiftShader|llvmpipe|Software|Softpipe|Microsoft Basic Render|Mesa OffScreen/i.test(gpuRenderer);
+  const isMobileGpu = /Adreno|Mali|PowerVR|Apple GPU|Immortalis|Xclipse|Maleoon|Tegra|Vivante|VideoCore/i.test(gpuRenderer);
+  const isIntegratedPc = /Intel\(R\)\s*(HD|UHD|Iris)|AMD Radeon\(TM\) Graphics|Radeon Vega/i.test(gpuRenderer);
+  return { gpuRenderer, isWebGL2, maxTextureSize, isSoftware, isMobileGpu, isIntegratedPc };
+}
+
+function collectTextureAudit(scene, extra = []) {
+  const isPot = n => n > 0 && (n & (n - 1)) === 0;
+  const set = new Set(extra.filter(Boolean));
+  scene.traverse(obj => {
+    const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    for (const m of mats) {
+      if (m?.map) set.add(m.map);
+      if (m?.userData?.extraTextures) for (const et of m.userData.extraTextures) if (et) set.add(et);
+    }
+  });
+  let mb = 0, allPot = true;
+  for (const tex of set) {
+    const w = tex.image?.width || 0, h = tex.image?.height || 0;
+    if (!isPot(w) || !isPot(h)) allPot = false;
+    mb += (w * h * 4 * (tex.generateMipmaps ? 1.333 : 1)) / (1024 * 1024);
+  }
+  return { textureCount: set.size, textureMB: Number(mb.toFixed(2)), allTexturesPot: allPot };
+}
+
+function createFallback2DRenderer(clip, cfg) {
+  const el = $('pitch2d');
+  const W = 1280, H = 720;
+  el.width = W;
+  el.height = H;
+  const ctx = el.getContext('2d');
+
+  // Pitch geometry mapped cleanly inside 16:9 viewport with generous broadcast margins for top/bottom HUDs
+  const padX = 86, padTop = 76, padBot = 86;
+  const pw = W - padX * 2;
+  const ph = H - padTop - padBot;
+  const sx = x => padX + clamp(x / 105, -0.05, 1.05) * pw;
+  const sz = z => padTop + clamp(z / 68, -0.05, 1.05) * ph;
+
+  // Pre-render static broadcast turf + chalk lines ONCE into an offscreen canvas for <1ms live frame time
+  const bg = canvas(W, H);
+  const g = bg.getContext('2d');
+  const gradBg = g.createRadialGradient(W * 0.5, H * 0.5, 140, W * 0.5, H * 0.5, W * 0.72);
+  gradBg.addColorStop(0, '#143824');
+  gradBg.addColorStop(1, '#071512');
+  g.fillStyle = gradBg;
+  g.fillRect(0, 0, W, H);
+
+  // Subtle stadium track border
+  g.fillStyle = '#1d4d2c';
+  g.fillRect(padX - 24, padTop - 18, pw + 48, ph + 36);
+
+  // Alternating mowed grass stripes
+  const stripes = 18;
+  const stripeW = pw / stripes;
+  for (let i = 0; i < stripes; i++) {
+    g.fillStyle = i % 2 === 0 ? '#2b8240' : '#319048';
+    g.fillRect(padX + i * stripeW, padTop, stripeW + 0.5, ph);
+  }
+  // Subtle pitch vignette lighting
+  const turfGlow = g.createRadialGradient(W * 0.5, H * 0.48, 60, W * 0.5, H * 0.5, pw * 0.62);
+  turfGlow.addColorStop(0, 'rgba(255,255,230,0.06)');
+  turfGlow.addColorStop(1, 'rgba(0,18,8,0.16)');
+  g.fillStyle = turfGlow;
+  g.fillRect(padX, padTop, pw, ph);
+
+  // Crisp FIFA chalk markings
+  g.strokeStyle = 'rgba(246,252,238,0.92)';
+  g.fillStyle = 'rgba(246,252,238,0.92)';
+  g.lineWidth = 2.4;
+  g.strokeRect(padX, padTop, pw, ph);
+  // Halfway line & center circle
+  g.beginPath();
+  g.moveTo(sx(52.5), padTop);
+  g.lineTo(sx(52.5), padTop + ph);
+  g.stroke();
+  const rCenterX = (9.15 / 105) * pw;
+  const rCenterY = (9.15 / 68) * ph;
+  g.beginPath();
+  g.ellipse(sx(52.5), sz(34), rCenterX, rCenterY, 0, 0, Math.PI * 2);
+  g.stroke();
+  g.beginPath();
+  g.arc(sx(52.5), sz(34), 3.4, 0, Math.PI * 2);
+  g.fill();
+
+  // Penalty boxes, 6-yard boxes, penalty spots, arcs, corner arcs & goals
+  for (const end of [0, 1]) {
+    const dir = end ? -1 : 1;
+    const gx = end ? padX + pw : padX;
+    const penW = (16.5 / 105) * pw * dir;
+    const penH = (40.32 / 68) * ph;
+    const sixW = (5.5 / 105) * pw * dir;
+    const sixH = (18.32 / 68) * ph;
+    g.strokeRect(gx, sz(13.84), penW, penH);
+    g.strokeRect(gx, sz(24.84), sixW, sixH);
+    const spotX = sx(end ? 94 : 11);
+    g.beginPath();
+    g.arc(spotX, sz(34), 3.1, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(spotX, sz(34), rCenterX, rCenterY, 0, end ? Math.PI - 0.92 : -0.92, end ? Math.PI + 0.92 : 0.92);
+    g.stroke();
+
+    // Goalmouth frame & net fill
+    const netDepth = 16;
+    const netX = end ? gx : gx - netDepth;
+    const netTop = sz(30.34), netBot = sz(37.66);
+    g.fillStyle = 'rgba(255,255,255,0.16)';
+    g.fillRect(netX, netTop, netDepth, netBot - netTop);
+    g.strokeStyle = 'rgba(255,255,255,0.95)';
+    g.lineWidth = 2.6;
+    g.strokeRect(netX, netTop, netDepth, netBot - netTop);
+    g.lineWidth = 2.4;
+    g.strokeStyle = 'rgba(246,252,238,0.92)';
+    g.fillStyle = 'rgba(246,252,238,0.92)';
+  }
+
+  function project2D(x, y, z) {
+    const px = sx(x);
+    const py = sz(z) - Math.max(0, y || 0) * 14;
+    return {
+      visible: true,
+      xPct: (px / W) * 100,
+      yPct: (py / H) * 100,
+    };
+  }
+
+  function draw(f, t, replay, goal) {
+    if (!ctx) return { protagOn: false, owner: null, zoom4D: 0 };
+    ctx.drawImage(bg, 0, 0);
+
+    // Subtle goal highlight pulse on scoring net
+    if (goal?.point) {
+      const rightEnd = goal.point[0] > 52.5;
+      const gx = rightEnd ? padX + pw : padX - 18;
+      ctx.fillStyle = 'rgba(118,244,197,0.34)';
+      ctx.fillRect(gx, sz(29.5), 18, sz(38.5) - sz(29.5));
+    }
+
+    // 3B Off-ball run dashed arrows on turf
+    if (f.runArrows?.length && !goal && !replay) {
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 2.4;
+      for (const a of f.runArrows) {
+        const ax = sx(a.x0), az = sz(a.z0), bx = sx(a.x1), bz = sz(a.z1);
+        const col = cfg.kits[a.side ? 1 : 0]?.accent || '#76f4c5';
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.56;
+        ctx.beginPath();
+        ctx.moveTo(ax, az);
+        ctx.lineTo(bx, bz);
+        ctx.stroke();
+        const ang = Math.atan2(bz - az, bx - ax);
+        ctx.setLineDash([]);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(bx, bz);
+        ctx.lineTo(bx - 10 * Math.cos(ang - 0.48), bz - 10 * Math.sin(ang - 0.48));
+        ctx.lineTo(bx - 10 * Math.cos(ang + 0.48), bz - 10 * Math.sin(ang + 0.48));
+        ctx.closePath();
+        ctx.fill();
+        ctx.setLineDash([7, 6]);
+      }
+      ctx.restore();
+    }
+
+    // Ball comet trail
+    const trailPts = [];
+    for (let i = 10; i >= 0; i--) {
+      const st = Math.max(0, t - i * 0.045);
+      if (clip.cutBetween(st, t)) continue;
+      const b = clip.ballAt(st);
+      trailPts.push([sx(b[0]), sz(b[2]) - Math.min(4.5, b[1]) * 11]);
+    }
+    if (trailPts.length >= 2) {
+      const hot = (f.ballSpeed || 0) >= 18;
+      for (let i = 1; i < trailPts.length; i++) {
+        const frac = i / trailPts.length;
+        ctx.strokeStyle = hot ? `rgba(255,156,42,${(frac * 0.72).toFixed(2)})` : `rgba(235,252,255,${(frac * 0.42).toFixed(2)})`;
+        ctx.lineWidth = (hot ? 7.5 : 4.5) * frac;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(trailPts[i - 1][0], trailPts[i - 1][1]);
+        ctx.lineTo(trailPts[i][0], trailPts[i][1]);
+        ctx.stroke();
+      }
+    }
+
+    const [bx, by, bz] = f.ball;
+    const owner = f.p[f.own];
+    const protagOn = Boolean(owner && f.held && !goal && !replay && Math.hypot(owner.x - bx, owner.z - bz) < 2.4);
+
+    // Draw players sorted front-to-back by z
+    const list = [];
+    for (const id of clip.ids) {
+      const p = f.p[id];
+      if (p) list.push({ id, p });
+    }
+    list.sort((a, b) => a.p.z - b.p.z);
+
+    for (const { id, p } of list) {
+      const side = id > 100 ? 1 : 0;
+      const kit = cfg.kits[side];
+      const px = sx(p.x), py = sz(p.z);
+      const isOwner = protagOn && id === f.own;
+
+      // Ground contact shadow
+      ctx.fillStyle = 'rgba(4,16,9,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(px, py + 7, 13, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Active ball-carrier halo ring
+      if (isOwner) {
+        const pulse = 17 + Math.sin(t * 9) * 2.2;
+        ctx.strokeStyle = kit.accent || '#76f4c5';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(px, py, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Facing direction wedge (yaw: 0 = +z, PI/2 = +x -> standard atan2(x, z))
+      const yaw = Number.isFinite(p.yaw) ? p.yaw : 0;
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.beginPath();
+      ctx.moveTo(px + fx * 17, py + fz * 17);
+      ctx.lineTo(px + fx * 10 - fz * 4.5, py + fz * 10 + fx * 4.5);
+      ctx.lineTo(px + fx * 10 + fz * 4.5, py + fz * 10 - fx * 4.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Jersey disk + trim + captain gold ring
+      const fillCol = p.keeper ? kit.gk : kit.shirt;
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.arc(px, py, 12.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = p.isCaptain ? '#ffd54f' : (kit.trim || '#ffffff');
+      ctx.lineWidth = p.isCaptain ? 3.0 : 2.1;
+      ctx.stroke();
+
+      // Jersey number
+      ctx.fillStyle = p.keeper ? '#0d223c' : (kit.ink || '#ffffff');
+      ctx.font = '900 11px Arial,sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(p.num ?? (id % 100)), px, py + 0.5);
+    }
+
+    // Ball shadow & airborne-scaled football
+    const bpx = sx(bx), bpz = sz(bz);
+    const lift = Math.min(4.8, Math.max(0, by));
+    const ballR = 6.2 + lift * 1.15;
+    ctx.fillStyle = 'rgba(3,12,8,0.48)';
+    ctx.beginPath();
+    ctx.ellipse(bpx + lift * 1.5, bpz + 3 + lift * 0.9, 6.2 + lift * 0.6, 3.8 + lift * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bpy = bpz - lift * 11;
+    ctx.fillStyle = '#fffef8';
+    ctx.beginPath();
+    ctx.arc(bpx, bpy, ballR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#121b28';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#182230';
+    ctx.beginPath();
+    ctx.arc(bpx, bpy, ballR * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+
+    return { protagOn, owner, zoom4D: 0 };
+  }
+
+  return { el, draw, project2D };
+}
+
+function createSceneRig(clip, cfg, opts = {}) {
+  const requestedTier = opts.tier || detectInitialTier();
+  let tier = requestedTier in TIER_SPECS ? requestedTier : 'desktop';
+  let spec = TIER_SPECS[tier];
+
+  const makeRenderer = s => {
+    const r = new T.WebGLRenderer({
+      antialias: s.antialias,
+      powerPreference: s.powerPreference,
+      alpha: false,
+      depth: true,
+      stencil: false,
+      failIfMajorPerformanceCaveat: false,
+    });
+    // Explicitly pin pixelRatio to 1 so setSize(steps[level], ...) never inflates by 2.5x-3x DPR on Android pads/phones!
+    r.setPixelRatio(1);
+    return r;
+  };
+
+  let renderer = makeRenderer(spec);
+  let gpuInfo = inspectGpuInfo(renderer);
+
+  // Post-context GPU reality check: catches Android tablets using Chrome "Desktop Site" UA (Adreno/Mali!) and SwiftShader/iGPU PCs
+  if (!opts.lockedTier && tier === 'desktop') {
+    let downgraded = null;
+    if (gpuInfo.isSoftware) downgraded = 'safe';
+    else if (gpuInfo.isMobileGpu || gpuInfo.maxTextureSize < 4096) downgraded = 'tablet';
+    else if (gpuInfo.isIntegratedPc || !gpuInfo.isWebGL2) downgraded = 'desktop_igpu';
+
+    if (downgraded) {
+      const nextSpec = TIER_SPECS[downgraded];
+      // Recreate tiny empty context BEFORE building any meshes/textures if antialias must be turned OFF!
+      if (spec.antialias && !nextSpec.antialias) {
+        renderer.dispose();
+        renderer = makeRenderer(nextSpec);
+        gpuInfo = inspectGpuInfo(renderer);
+      }
+      tier = downgraded;
+      spec = nextSpec;
+    }
+  }
+
   const cam = new T.PerspectiveCamera(25, 16 / 9, 0.065, 245);
   const scene = new T.Scene();
   renderer.domElement.id = 'pitch';
+  if (opts.startHidden) renderer.domElement.hidden = true;
   $('picture').prepend(renderer.domElement);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFShadowMap;
+
+  const shadowEnabled = Boolean(spec.shadowEnabled);
+  renderer.shadowMap.enabled = shadowEnabled;
+  renderer.shadowMap.type = spec.shadowType;
   scene.background = new T.Color(0x9ec9ec);
   scene.fog = new T.FogExp2(0xc5d5df, 0.00445);
 
   const sun = new T.DirectionalLight(0xffebce, 2.16);
   scene.add(sun, sun.target);
-  sun.castShadow = true;
+  sun.castShadow = shadowEnabled;
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 1, far: 122 });
-  const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy?.() || 1);
-  const shadowSize = innerWidth < 1100 ? 1024 : 2048;
+  const maxAniso = Math.min(spec.maxAniso, renderer.capabilities.getMaxAnisotropy?.() || 1);
+  const shadowSize = Math.min(spec.shadowSize, gpuInfo.maxTextureSize);
   sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.normalBias = 0.018;
   sun.shadow.bias = -0.00015;
@@ -257,19 +621,23 @@ function createSceneRig(clip, cfg) {
   rim.position.set(-8, 6, -5);
   scene.add(rim);
 
-  const animate = stadium(scene, { openCameraBay: true });
+  const animate = stadium(scene, { openCameraBay: true, lite: spec.lite });
   const lens = follow(clip);
   const ball = footballMesh(scene);
+  ball.castShadow = shadowEnabled;
 
   const kitCtx = createKitContext(cfg.kits, [
     [...cfg.rosters[0], ...cfg.benches[0]],
     [...cfg.rosters[1], ...cfg.benches[1]],
-  ]);
-  // Clamp anisotropy on all scene textures to device capability
+  ], { lite: spec.lite, atlasSize: spec.atlasSize, noShadow: !shadowEnabled });
+  // Clamp anisotropy on all scene textures to device capability & tier ceiling
   scene.traverse(obj => {
     const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
     for (const m of mats) {
       if (m.map) m.map.anisotropy = Math.min(m.map.anisotropy || 1, maxAniso);
+      if (m.userData?.extraTextures) {
+        for (const et of m.userData.extraTextures) if (et) et.anisotropy = Math.min(et.anisotropy || 1, maxAniso);
+      }
     }
   });
   kitCtx.atlas.anisotropy = Math.min(kitCtx.atlas.anisotropy || 1, maxAniso);
@@ -310,14 +678,18 @@ function createSceneRig(clip, cfg) {
   let prevBallX = 52.5, prevBallZ = 34, prevCut = -1, prevSampleT = -1;
   let lastZoom4D = 0;
   let contextLost = false;
+  let disposed = false;
 
-  renderer.domElement.addEventListener('webglcontextlost', e => {
-    e.preventDefault();
+  const onLost = e => {
+    if (e?.preventDefault) e.preventDefault();
+    if (disposed) return;
     contextLost = true;
-  }, false);
-  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    opts.onContextLost?.();
+  };
+  const onRestored = () => {
+    if (disposed) return;
     contextLost = false;
-    // Re-upload all CPU-backed DataTextures & materials cleanly after Android/mobile GPU context restore!
+    // Re-upload all CPU-backed DataTextures & materials cleanly after GPU context restore!
     const markTex = tex => { if (tex) tex.needsUpdate = true; };
     markTex(kitCtx.atlas);
     scene.traverse(obj => {
@@ -329,21 +701,25 @@ function createSceneRig(clip, cfg) {
       }
     });
     renderer.shadowMap.needsUpdate = true;
-  }, false);
+    opts.onContextRestored?.();
+  };
+  renderer.domElement.addEventListener('webglcontextlost', onLost, false);
+  renderer.domElement.addEventListener('webglcontextrestored', onRestored, false);
 
-  const steps = [1600, 1280, 960];
-  let level = innerWidth < 850 ? 2 : innerWidth < 1200 ? 1 : 0, avg = 0, samples = 0, fast = 0;
-  const resize = () => renderer.setSize(steps[level], steps[level] * 9 / 16, false);
+  const steps = spec.steps;
+  let level = 0, avg = 0, samples = 0, fast = 0;
+  if (tier === 'desktop' && innerWidth < 1200) level = 1;
+  const resize = () => renderer.setSize(steps[level], Math.round(steps[level] * 9 / 16), false);
   resize();
 
   function budget(dt) {
-    if (dt > 250 || contextLost) return;
+    if (dt > 250 || contextLost || disposed) return;
     avg += dt;
     if (++samples < 60) return;
     const ms = avg / samples; avg = 0; samples = 0;
     fast = ms < 19 ? fast + 1 : 0;
-    const minLevel = innerWidth < 850 ? 2 : innerWidth < 1200 ? 1 : 0;
-    const next = clamp(level + (ms > 38 ? 1 : fast >= 5 ? -1 : 0), minLevel, steps.length - 1);
+    const minLevel = tier === 'desktop' && innerWidth < 1200 ? 1 : 0;
+    const next = clamp(level + (ms > 36 ? 1 : fast >= 5 ? -1 : 0), minLevel, steps.length - 1);
     if (next !== level) { level = next; fast = 0; resize(); }
   }
 
@@ -356,8 +732,13 @@ function createSceneRig(clip, cfg) {
     };
   }
 
+  function isContextLost() {
+    if (disposed || contextLost) return true;
+    try { return Boolean(renderer.getContext()?.isContextLost?.()); } catch { return true; }
+  }
+
   function draw(f, t, replay, goal, frameDt = 0.016, fxOpts = null) {
-    if (contextLost) return { protagOn: false, owner: null, zoom4D: lastZoom4D };
+    if (isContextLost()) return { protagOn: false, owner: null, zoom4D: lastZoom4D, lost: true };
     lastZoom4D = lens(t, f.ball, cam, sun, replay, {
       ballSpeed: f.ballSpeed || 0,
       bulletActive: Boolean(fxOpts?.bulletActive),
@@ -450,10 +831,322 @@ function createSceneRig(clip, cfg) {
     shadow.count = count; shadow.instanceMatrix.needsUpdate = true;
     animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net);
     renderer.render(scene, cam);
-    return { protagOn, owner, zoom4D: lastZoom4D };
+    return { protagOn, owner, zoom4D: lastZoom4D, lost: false };
   }
 
-  return { cam, scene, renderer, vfx, project3D, draw, budget, get zoom4D() { return lastZoom4D; } };
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    try {
+      renderer.domElement.removeEventListener('webglcontextlost', onLost, false);
+      renderer.domElement.removeEventListener('webglcontextrestored', onRestored, false);
+    } catch {}
+    try { vfx.dispose?.(); } catch {}
+    const texSeen = new Set();
+    const matSeen = new Set();
+    scene.traverse(obj => {
+      try { obj.geometry?.dispose?.(); } catch {}
+      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (const m of mats) {
+        if (!m || matSeen.has(m)) continue;
+        matSeen.add(m);
+        if (m.map && !texSeen.has(m.map)) { texSeen.add(m.map); try { m.map.dispose?.(); } catch {} }
+        if (m.userData?.extraTextures) {
+          for (const et of m.userData.extraTextures) {
+            if (et && !texSeen.has(et)) { texSeen.add(et); try { et.dispose?.(); } catch {} }
+          }
+        }
+        try { m.dispose?.(); } catch {}
+      }
+    });
+    for (const m of [kitCtx.bodyMat, kitCtx.printMat, kitCtx.depthMat]) {
+      if (m && !matSeen.has(m)) { try { m.dispose?.(); } catch {} }
+    }
+    if (kitCtx.atlas && !texSeen.has(kitCtx.atlas)) { try { kitCtx.atlas.dispose?.(); } catch {} }
+    actors.clear();
+    try { renderer.renderLists?.dispose?.(); } catch {}
+    try { renderer.dispose(); } catch {}
+    try { renderer.domElement.remove(); } catch {}
+  }
+
+  function simulateContextLoss() {
+    if (disposed) return false;
+    try {
+      const gl = renderer.getContext();
+      const ext = gl?.getExtension?.('WEBGL_lose_context');
+      if (ext) { ext.loseContext(); return true; }
+    } catch {}
+    const ev = new Event('webglcontextlost', { cancelable: true });
+    renderer.domElement.dispatchEvent(ev);
+    return true;
+  }
+
+  const texAudit = collectTextureAudit(scene, [kitCtx.atlas]);
+  function getStats() {
+    return {
+      tier,
+      gpuRenderer: gpuInfo.gpuRenderer,
+      isWebGL2: gpuInfo.isWebGL2,
+      antialias: Boolean(spec.antialias),
+      shadowEnabled,
+      shadowSize: shadowEnabled ? shadowSize : 0,
+      renderWidth: steps[level],
+      renderHeight: Math.round(steps[level] * 9 / 16),
+      lite: Boolean(spec.lite),
+      ...texAudit,
+    };
+  }
+
+  return {
+    cam, scene, renderer, vfx, project3D, draw, budget, dispose, isContextLost, simulateContextLoss, getStats,
+    get zoom4D() { return lastZoom4D; },
+  };
+}
+
+// Unified Self-Healing Stage Renderer: eliminates Chromium's white Sad-Face canvas permanently!
+// Instantly takes over with the Live 2D Broadcast Pitch on any WebGL context loss or GPU failure,
+// attempts Safe-Mode 3D rebuild cleanly behind the scenes, and falls back smoothly to 2D if the GPU refuses WebGL.
+function createStageRenderer(clip, cfg, onNotice = () => {}) {
+  const fb2d = createFallback2DRenderer(clip, cfg);
+  let glRig = null;
+  let activeMode = '3d';
+  let recoveryAttempts = 0;
+  let contextLostCount = 0;
+  let recoveryTimer = null;
+  let verifyFrames = 0;
+  let recoveringRig = null;
+  let lastDrawArgs = null;
+  let deferredRebuild = false;
+  let disposed = false;
+
+  const MAX_RECOVERIES = 2;
+
+  function show2DImmediately() {
+    activeMode = '2d';
+    if (glRig?.renderer?.domElement) glRig.renderer.domElement.hidden = true;
+    fb2d.el.hidden = false;
+    if (lastDrawArgs) {
+      try { fb2d.draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal); } catch {}
+    }
+  }
+
+  function show3DCanvas(targetRig) {
+    activeMode = '3d';
+    if (targetRig?.renderer?.domElement) targetRig.renderer.domElement.hidden = false;
+    fb2d.el.hidden = true;
+  }
+
+  function scheduleSafeRebuild(delayMs = 1100) {
+    clearTimeout(recoveryTimer);
+    if (disposed) return;
+    // Never allocate a new WebGL context from a hidden background tab (prevents multi-tab Adreno VRAM eviction!)
+    if (document.hidden) {
+      if (glRig) { glRig.dispose(); glRig = null; }
+      deferredRebuild = true;
+      return;
+    }
+    recoveryTimer = setTimeout(() => {
+      recoveryTimer = null;
+      if (disposed || activeMode === '3d') return;
+      if (document.hidden) {
+        if (glRig) { glRig.dispose(); glRig = null; }
+        deferredRebuild = true;
+        return;
+      }
+      // If native restore already happened and context is healthy, verify & show it
+      if (glRig && !glRig.isContextLost()) {
+        verifyFrames = 2;
+        recoveringRig = glRig;
+        if (lastDrawArgs) draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal, 0, null);
+        return;
+      }
+      // Dispose dead WebGL canvas completely so Chromium never keeps a broken Sad-Face surface around
+      if (glRig) {
+        glRig.dispose();
+        glRig = null;
+      }
+      if (recoveryAttempts >= MAX_RECOVERIES) {
+        onNotice('兼容视图', '检测到显卡上下文反复中断，已稳定运行流畅赛场视图，比赛与临场执教不受影响', 'ai');
+        return;
+      }
+      recoveryAttempts++;
+      try {
+        const nextRig = createSceneRig(clip, cfg, {
+          tier: 'safe',
+          lockedTier: true,
+          startHidden: true,
+          onContextLost: handleContextLost,
+          onContextRestored: handleContextRestored,
+        });
+        glRig = nextRig;
+        recoveringRig = nextRig;
+        verifyFrames = 2;
+        if (lastDrawArgs) {
+          draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal, 0, null);
+          draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal, 0, null);
+        }
+      } catch (err) {
+        console.warn('Safe-mode WebGL rebuild failed, staying in live 2D broadcast pitch:', err);
+        glRig = null;
+        recoveringRig = null;
+        onNotice('兼容视图', '已自动切换流畅赛场视图，比赛与临场执教完全不受影响', 'ai');
+      }
+    }, delayMs);
+  }
+
+  function handleContextLost() {
+    if (disposed) return;
+    // Deduplicate when both draw() isContextLost() check and async webglcontextlost event fire for the same loss
+    if (activeMode === '2d' && !recoveringRig && recoveryTimer !== null) return;
+    contextLostCount++;
+    recoveringRig = null;
+    verifyFrames = 0;
+    show2DImmediately();
+    scheduleSafeRebuild(1100);
+  }
+
+  function handleContextRestored() {
+    if (disposed || !glRig) return;
+    clearTimeout(recoveryTimer);
+    recoveryTimer = null;
+    deferredRebuild = false;
+    recoveringRig = glRig;
+    verifyFrames = 2;
+    if (lastDrawArgs) {
+      draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal, 0, null);
+    }
+  }
+
+  // Initial mount: honor ?gpu=2d directly or start 3D with automatic 2D fallback on WebGL failure
+  const initTier = detectInitialTier();
+  if (initTier === '2d') {
+    show2DImmediately();
+  } else {
+    try {
+      glRig = createSceneRig(clip, cfg, {
+        tier: initTier,
+        onContextLost: handleContextLost,
+        onContextRestored: handleContextRestored,
+      });
+      show3DCanvas(glRig);
+    } catch (err) {
+      console.warn('WebGL unavailable on this device, using live 2D broadcast pitch:', err);
+      glRig = null;
+      show2DImmediately();
+      setTimeout(() => onNotice('兼容视图', '当前设备未启用 3D 显卡加速，已自动开启流畅赛场视图', 'ai'), 250);
+    }
+  }
+
+  // Safe VFX proxy (delegates to active 3D rig; silent no-op when in 2D mode)
+  const vfxProxy = {
+    spawnGrass: (...a) => { if (activeMode === '3d') glRig?.vfx?.spawnGrass?.(...a); },
+    spawnSparks: (...a) => { if (activeMode === '3d') glRig?.vfx?.spawnSparks?.(...a); },
+    spawnBurst: (...a) => { if (activeMode === '3d') glRig?.vfx?.spawnBurst?.(...a); },
+  };
+
+  function draw(f, t, replay, goal, frameDt = 0.016, fxOpts = null) {
+    lastDrawArgs = { f, t, replay, goal };
+
+    // If a Safe-Mode 3D rig is verifying frames behind #pitch2d, render into it and swap only after clean frames!
+    if (recoveringRig && activeMode === '2d') {
+      try {
+        const res = recoveringRig.draw(f, t, replay, goal, frameDt, fxOpts);
+        if (res.lost || recoveringRig.isContextLost()) {
+          recoveringRig = null;
+          verifyFrames = 0;
+          handleContextLost();
+        } else if (--verifyFrames <= 0) {
+          const ready = recoveringRig;
+          recoveringRig = null;
+          show3DCanvas(ready);
+          if (recoveryAttempts > 0) {
+            onNotice('画面保护', '3D 赛场已自动切换节能模式并恢复显示', 'ai');
+          }
+          return res;
+        }
+      } catch (err) {
+        console.warn('3D recovery verification draw failed:', err);
+        recoveringRig = null;
+        verifyFrames = 0;
+        handleContextLost();
+      }
+      return fb2d.draw(f, t, replay, goal);
+    }
+
+    if (activeMode === '3d' && glRig) {
+      try {
+        const res = glRig.draw(f, t, replay, goal, frameDt, fxOpts);
+        if (!res.lost && !glRig.isContextLost()) return res;
+        handleContextLost();
+      } catch (err) {
+        console.warn('WebGL draw error, failing over cleanly to 2D pitch:', err);
+        handleContextLost();
+      }
+    }
+
+    return fb2d.draw(f, t, replay, goal);
+  }
+
+  function project3D(x, y, z) {
+    if (activeMode === '3d' && glRig && !glRig.isContextLost()) return glRig.project3D(x, y, z);
+    return fb2d.project2D(x, y, z);
+  }
+
+  function budget(dt) {
+    if (activeMode === '3d' && glRig) glRig.budget(dt);
+  }
+
+  function checkHealth() {
+    if (disposed) return;
+    if (deferredRebuild && !document.hidden) {
+      deferredRebuild = false;
+      scheduleSafeRebuild(80);
+      return;
+    }
+    if (activeMode === '3d' && (!glRig || glRig.isContextLost())) {
+      handleContextLost();
+    }
+  }
+
+  function simulateContextLoss() {
+    if (glRig) return glRig.simulateContextLoss();
+    return false;
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    clearTimeout(recoveryTimer);
+    if (glRig) { glRig.dispose(); glRig = null; }
+    recoveringRig = null;
+  }
+
+  function getState() {
+    const glStats = glRig ? glRig.getStats() : {
+      tier: '2d', gpuRenderer: '', isWebGL2: false, antialias: false,
+      shadowEnabled: false, shadowSize: 0, renderWidth: 1280, renderHeight: 720,
+      lite: true, textureCount: 0, textureMB: 0, allTexturesPot: true,
+    };
+    return {
+      mode: activeMode,
+      recoveryAttempts,
+      contextLostCount,
+      ...glStats,
+    };
+  }
+
+  return {
+    vfx: vfxProxy,
+    draw,
+    project3D,
+    budget,
+    checkHealth,
+    dispose,
+    simulateContextLoss,
+    getState,
+    get mode() { return activeMode; },
+    get zoom4D() { return activeMode === '3d' ? (glRig?.zoom4D ?? 0) : 0; },
+  };
 }
 
 function renderStatsRows(container, w, names) {
@@ -558,13 +1251,41 @@ async function boot() {
     return settlingPromise;
   }
 
-  // Try WebGL initialization with safe fallback if GPU/WebGL unavailable
+  // Early multi-tab GPU claim: pause any older match3d tab BEFORE creating a new WebGL context
+  // (prevents two open match3d tabs on Android tablets / low-VRAM GPUs from thrashing concurrently!)
+  let tabSuperseded = false;
+  let tabClaimTs = Date.now();
+  const tabId = `${tabClaimTs.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  let gpuBus = null;
+  let onGpuRelease = null;
+  try {
+    if (typeof BroadcastChannel === 'function') {
+      gpuBus = new BroadcastChannel('football-match3d-gpu-v1');
+      gpuBus.onmessage = ev => {
+        const d = ev?.data;
+        if (!d || d.tabId === tabId) return;
+        if (d.type === 'claim' && ((d.ts || 0) >= tabClaimTs || document.hidden || !document.hasFocus())) {
+          tabSuperseded = true;
+        } else if (d.type === 'release' && !document.hidden) {
+          onGpuRelease?.();
+        }
+      };
+      if (!document.hidden) gpuBus.postMessage({ type: 'claim', tabId, ts: tabClaimTs });
+    }
+  } catch {}
+  // Yield one short tick so any older match3d tab finishes its current frame and stops hitting the GPU
+  await new Promise(r => setTimeout(r, 24));
+
+  // Resilient Stage Renderer: auto-detects device/GPU tier (desktop/tablet/phone/safe), self-heals WebGL context loss,
+  // and seamlessly runs Live 2D Broadcast Pitch if WebGL is disabled or crashes repeatedly (0 white Sad-Face screens!)
   let rig;
   try {
-    rig = createSceneRig(clip, cfg);
+    rig = createStageRenderer(clip, cfg, (tag, text, tone = 'ai') => {
+      try { showTouchToast(tag, text, tone, 4800, 3); } catch {}
+    });
   } catch (err) {
-    console.error('WebGL init failed:', err);
-    put('message', '当前设备无法开启 WebGL 3D 渲染，可直接极速演算本场结果并返回办公室。');
+    console.error('Stage renderer init failed:', err);
+    put('message', '当前设备赛场画面初始化异常，可直接极速演算本场结果并返回办公室。');
     $('fallbackActions').hidden = false;
     $('fallbackSimBtn').onclick = async () => {
       $('fallbackSimBtn').disabled = true;
@@ -1110,8 +1831,15 @@ async function boot() {
       detail.hidden = true;
     }
 
+    const stationBadge = document.querySelector('#station b');
+    const wantBadge = rig.mode === '2d' ? 'LIVE' : '3D';
+    if (stationBadge && stationBadge.textContent !== wantBadge) stationBadge.textContent = wantBadge;
+    if (viewport.dataset.renderMode !== rig.mode) viewport.dataset.renderMode = rig.mode;
+    const stTier = rig.getState().tier;
+    if (viewport.dataset.gpuTier !== stTier) viewport.dataset.gpuTier = stTier;
+
     $('goal').hidden = !g;
-    $('map').hidden = !!g || !!subject;
+    $('map').hidden = !!g || !!subject || rig.mode === '2d';
     $('focus').hidden = !!g || !q;
 
     if (g) {
@@ -1121,7 +1849,7 @@ async function boot() {
       put('scorer', !g.ownGoal && g.scorerName ? `${nick ? `「${nick}」` : ''}#${g.scorerNum} ${g.scorerName}` : '乌龙球');
       applyBadgeColors($('goalBadge'), cfg.kits[g.team]);
     } else {
-      drawMini(f);
+      if (rig.mode !== '2d') drawMini(f);
       if (q) {
         put('number', String(q.num).padStart(2, '0'));
         const fArr = formArrowText(q.formTier);
@@ -1272,7 +2000,7 @@ async function boot() {
     const dt = Math.max(0, now - lastFrameNow);
     lastFrameNow = now;
 
-    if (!paused && !document.hidden) {
+    if (!paused && !document.hidden && !tabSuperseded) {
       rig.budget(dt);
       const old = t;
       const stepDt = Math.min(dt, 90) * 0.001;
@@ -1523,7 +2251,36 @@ async function boot() {
 
   viewport.addEventListener('pointermove', showControls);
   viewport.addEventListener('pointerdown', showControls, true);
-  document.addEventListener('visibilitychange', () => { lastFrameNow = performance.now(); });
+
+  const reclaimGpu = () => {
+    lastFrameNow = performance.now();
+    if (document.hidden) return;
+    const wasSuperseded = tabSuperseded;
+    tabSuperseded = false;
+    tabClaimTs = Date.now();
+    try { gpuBus?.postMessage({ type: 'claim', tabId, ts: tabClaimTs }); } catch {}
+    rig.checkHealth();
+    if (wasSuperseded) renderFrame(0, performance.now());
+  };
+  onGpuRelease = reclaimGpu;
+
+  document.addEventListener('visibilitychange', () => {
+    lastFrameNow = performance.now();
+    if (!document.hidden) {
+      reclaimGpu();
+      renderFrame(0, performance.now());
+    }
+  });
+  window.addEventListener('focus', reclaimGpu);
+  viewport.addEventListener('pointerdown', () => { if (tabSuperseded) reclaimGpu(); }, true);
+  window.addEventListener('pagehide', e => {
+    if (!e.persisted) {
+      try { gpuBus?.postMessage({ type: 'release', tabId }); } catch {}
+      try { gpuBus?.close?.(); } catch {}
+      rig.dispose();
+    }
+  });
+
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (!$('shoutPop').hidden) { $('shoutPop').hidden = true; showControls(); return; }
@@ -1544,6 +2301,9 @@ async function boot() {
     get paused() { return paused; },
     get settled() { return settled; },
     get zoom4D() { return rig.zoom4D; },
+    get rigState() { return rig.getState(); },
+    simulateContextLoss() { return rig.simulateContextLoss(); },
+    checkHealth() { rig.checkHealth(); return rig.getState(); },
     fastToHalftime() {
       while (w.phase !== 'interval' && w.phase !== 'end') clip.stepOne();
       lastFxIdx = clip.fxEvents.length;

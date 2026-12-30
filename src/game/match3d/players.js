@@ -20,9 +20,10 @@ function hashUid(str) {
   return (h >>> 0) % 997;
 }
 
-export function createKitContext(kits, squads) {
-  const c = canvas(1024, 1024), ctx = c.getContext('2d');
-  ctx.scale(0.5, 0.5);
+export function createKitContext(kits, squads, { lite = false, atlasSize = 1024, noShadow = false } = {}) {
+  const sz = atlasSize === 512 ? 512 : 1024;
+  const c = canvas(sz, sz), ctx = c.getContext('2d');
+  ctx.scale(sz / 2048, sz / 2048);
   ctx.fillStyle = 'white'; ctx.fillRect(0, 0, CELL, CELL);
 
   const tileMap = [new Map(), new Map()];
@@ -83,17 +84,21 @@ export function createKitContext(kits, squads) {
     ctx.fillRect(-10, 10, 20, 2);
     ctx.restore();
   }
-  const atlas = texture(c, false, { srgb: true, anisotropy: 2 });
+  const atlas = texture(c, false, { srgb: true, anisotropy: lite ? 1 : 2 });
   // Separate solid vertex-color body material (ZERO texture/alphaTest so players can never be discarded on mobile GPUs!)
   const bodyMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.83, side: T.DoubleSide });
   const printMat = new T.MeshStandardMaterial({ map: atlas, alphaTest: 0.48, vertexColors: true, roughness: 0.83, side: T.DoubleSide });
-  return { atlas, bodyMat, printMat, kits, tileMap };
+  // Alpha-free depth material avoids costly texture fetch + discard inside shadow-map pass on mobile TBDR GPUs
+  const depthMat = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
+  return { atlas, bodyMat, printMat, depthMat, kits, tileMap, lite: Boolean(lite), noShadow: Boolean(noShadow) };
 }
 
 const ellipsoid=new T.SphereGeometry(1,12,9),low=new T.SphereGeometry(1,8,6),tiny=new T.SphereGeometry(1,6,4);
+const ellipsoidLite=new T.SphereGeometry(1,8,6),lowLite=new T.SphereGeometry(1,6,4),tinyLite=new T.SphereGeometry(1,5,3);
 
 export function player(slotId, scene, inGoal, ctx, spec) {
-  const atlas = ctx.atlas;
+  const lite = Boolean(ctx.lite);
+  const seg = (k, minK = 6) => lite ? Math.max(minK, Math.round(k * 0.5)) : k;
   const side = slotId > 100 ? 1 : 0;
   const red = side === 1;
   const n = slotId % 100;
@@ -135,7 +140,10 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     if(g.index)for(const k of g.index.array)targetIdx.push(off+k);else for(let i=0;i<position.count;i++)targetIdx.push(off+i);
   }
   function oval(parent,color,x,y,z,a,b,c,rx=0,ry=0,rz=0,hi=false){
-    shape(parent,hi?ellipsoid:max(a,b,c)<.047?tiny:low,color,x,y,z,a,b,c,rx,ry,rz);
+    const sph = lite
+      ? (hi ? ellipsoidLite : max(a,b,c) < .047 ? tinyLite : lowLite)
+      : (hi ? ellipsoid : max(a,b,c) < .047 ? tiny : low);
+    shape(parent,sph,color,x,y,z,a,b,c,rx,ry,rz);
   }
   function tube(p,c,rings,K=12,tone=null){
     let points=[],ix=[];
@@ -158,24 +166,28 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     }
   }
   oval(body,shorts,0,.006,-.008,.177,.116,.127);
-  tube(body,shorts,[[-.062,.174,.125],[-.023,.181,.133],[.012,.177,.126]],28);
+  tube(body,shorts,[[-.062,.174,.125],[-.023,.181,.133],[.012,.177,.126]],seg(28,14));
+  const K_J = lite ? 16 : 32;
+  const K_J_HALF = K_J >> 1;
+  const chestHalfSpan = lite ? 3 : 6;
   const jerseyStart=attr.position.length/3,jerseyFaces=indices.length;
   const jersey=[[.018,.19,.143],[.056,.19,.14],[.092,.173,.124],[.119,.18,.13],[.154,.167,.12],[.225,.158,.117],[.31,.182,.13],[.415,.211,.147,.008],[.485,.215,.13],[.521,.189,.112],[.54,.143,.101],[.543,.136,.099],[.548,.122,.096],[.552,.113,.093],[.562,.088,.084]];
-  tube(chest,shade,jersey,32,(x,y,z,k)=>{
-    const seam=abs(k%16-8);
-    return (seam<2?.66:seam===2?.9:1)*(.969+.045*cos(k*4.6+y*31))*(.88+.12*smooth((y-.04)/.24));
+  tube(chest,shade,jersey,K_J,(x,y,z,k)=>{
+    const kScaled = lite ? k * 2 : k;
+    const seam=abs(kScaled%16-8);
+    return (seam<2?.66:seam===2?.9:1)*(.969+.045*cos(kScaled*4.6+y*31))*(.88+.12*smooth((y-.04)/.24));
   });
   if(!keeper){
     const tile=red?37:38,copy=new Map(),base=new T.Color(shade);
     const colIdx=tile%GRID,rowIdx=Math.floor(tile/GRID);
-    for(let row=3;row<9;row++)for(let column=-6;column<6;column++){
-      const start=jerseyFaces+6*(32*row+(column+32)%32);
+    for(let row=3;row<9;row++)for(let column=-chestHalfSpan;column<chestHalfSpan;column++){
+      const start=jerseyFaces+6*(K_J*row+(column+K_J)%K_J);
       for(let ix=start;ix<start+6;ix++){
         const old=indices[ix];
         if(!copy.has(old)){
           const next=attr.position.length/3;
-          const segment=(old-jerseyStart+16)%32-16;
-          const u=segment/12+.5,v=(attr.position[old*3+1]-.119)/.402;
+          const segment=(old-jerseyStart+K_J_HALF)%K_J-K_J_HALF;
+          const u=segment/(chestHalfSpan*2)+.5,v=(attr.position[old*3+1]-.119)/.402;
           const shadeGain=base.r>.01?attr.color[old*3]/base.r:1;
           for(const [key,count] of [['position',3],['normal',3],['skinIndex',4],['skinWeight',4]]){
             const a=attr[key];a.push(...a.slice(old*count,(old+1)*count));
@@ -188,15 +200,15 @@ export function player(slotId, scene, inGoal, ctx, spec) {
       }
     }
   }
-  tube(chest,skin,[[.515,.08,.079],[.603,.075,.073,.009],[.643,.071,.07,.018]],18,(x,y,z)=>.91-.28*smooth((y-.57)/.05));
+  tube(chest,skin,[[.515,.08,.079],[.603,.075,.073,.009],[.643,.071,.07,.018]],seg(18,10),(x,y,z)=>.91-.28*smooth((y-.57)/.05));
   const piping=new T.Color(shade).multiplyScalar(.55),band=new T.Color(trim);
-  for(let k=jerseyStart+11*32;k<jerseyStart+jersey.length*32;k++){
-    const c=k<jerseyStart+13*32?piping:band;
+  for(let k=jerseyStart+11*K_J;k<jerseyStart+jersey.length*K_J;k++){
+    const c=k<jerseyStart+13*K_J?piping:band;
     attr.color[k*3]=c.r;attr.color[k*3+1]=c.g;attr.color[k*3+2]=c.b;
   }
-  tube(chest,trim,[[.026,.193,.146],[.039,.193,.146]],32);
+  tube(chest,trim,[[.026,.193,.146],[.039,.193,.146]],K_J);
   function print(back,patch,tint){
-    const surf=new T.PlaneGeometry(1,1,14,20),{position,uv}=surf.attributes;
+    const surf=new T.PlaneGeometry(1,1,lite?6:14,lite?8:20),{position,uv}=surf.attributes;
     for(let j=0;j<position.count;j++){
       let y=(back?.15:.125)+uv.getY(j)*(back?.355:.393),t=(uv.getX(j)-.5)*(back?1.79:2.14);
       let i=jersey.findIndex(row=>row[0]>=y),a=jersey[i-1],b=jersey[i],w=(y-a[0])/(b[0]-a[0]);
@@ -217,16 +229,17 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   [.051,.085*w,.086,.022],[.072,.09*w,.099,.011],[.088,.092*w,.104,.007],[.106,.092*w,.102,.006],
   [.119,.092*w,.105,.004],[.132,.093*w,.108,.003],[.159,.091*w,.104,-.001],[.178,.09*w,.098,-.003],
   [.213,.057,.066,-.014],[.225,.02,.02,-.018]];
+ const K_F = lite ? 14 : 28;
  const faceFirst=attr.position.length/3;
- tube(head,skin,face,28,(x,y,z)=>{
+ tube(head,skin,face,K_F,(x,y,z)=>{
   const cheek=abs(x)/.092;
   let stubble=1-beard*smooth((.04+.036*cheek-y)/.026);
   return stubble*(.78+.22*smooth((z+.005)/.08))*(1-.18*bell((y-.106)/.01)-.12*bell((y-.056)/.011))
  });
  // Skin beneath the hairline should never shine through the tapered nape.
  const under=new T.Color(hair).toArray();
- for(let k=0;k<face.length*28;k++){
-  const i=(faceFirst+k)*3,v=cos(k%28*2*PI/28);
+ for(let k=0;k<face.length*K_F;k++){
+  const i=(faceFirst+k)*3,v=cos(k%K_F*2*PI/K_F);
   const seam=.069+.054*smooth((v+.65)/.8)+.057*smooth((v-.11)/.64);
   const tint=smooth((attr.position[i+1]-seam+.016)/.018);
   for(let q=0;q<3;q++)attr.color[i+q]=mix(attr.color[i+q],under[q],tint)
@@ -238,27 +251,31 @@ export function player(slotId, scene, inGoal, ctx, spec) {
  const eyeOffset=.032+((id*11)%5)*.0009;
  for(let s of [-1,1]){
   oval(head,skin,s*.091*w,.083,-.001,.015,.031,.019,-.18);
-  oval(head,new T.Color(skin).multiplyScalar(.63),s*.102*w,.083,.005,.005,.018,.009,-.18);
   oval(head,hair,s*eyeOffset,.124,.103,.023,.0045,.005,-.04,s*.37,s*(.098+.03*(id%4)));
-  oval(head,skin,s*.011,.074,.119,.009,.006,.008);
-  oval(head,0x633423,s*.009,.071,.124,.003,.002,.003);
   oval(eyeLine,0x40231d,s*eyeOffset,.002,.101,.017,.006,.004,0,s*.39,s*.08);
   oval(eyeLine,0xe8ded0,s*eyeOffset,.001,.103,.015,.0045,.004,0,s*.39,s*.08);
   oval(eyeLine,0x261e19,s*eyeOffset,.001,.106,.0055,.005,.004);
-  oval(eyeLine,0xeadac8,s*eyeOffset-.001,.003,.11,.0015,.0015,.0006)
+  if(!lite){
+   oval(head,new T.Color(skin).multiplyScalar(.63),s*.102*w,.083,.005,.005,.018,.009,-.18);
+   oval(head,skin,s*.011,.074,.119,.009,.006,.008);
+   oval(head,0x633423,s*.009,.071,.124,.003,.002,.003);
+   oval(eyeLine,0xeadac8,s*eyeOffset-.001,.003,.11,.0015,.0015,.0006)
+  }
  }
  oval(jaw,0x713b2f,0,0,-.004,.028,.011,.006);
- oval(jaw,0x351a20,0,.001,-.001,.026,.009,.004);
- oval(jaw,0xffead4,0,.005,.002,.023,.003,.002);
- for(let s of [-1,1]){
-  oval(jaw,0x663324,s*.024,.002,-.005,.007,.004,.003,0,s*.38,s*.34)
+ if(!lite){
+  oval(jaw,0x351a20,0,.001,-.001,.026,.009,.004);
+  oval(jaw,0xffead4,0,.005,.002,.023,.003,.002);
+  for(let s of [-1,1]){
+   oval(jaw,0x663324,s*.024,.002,-.005,.007,.004,.003,0,s*.38,s*.34)
+  }
  }
  // A continuous scalp with a low nape and a swept forehead. The silhouette,
  // part and highlight bands vary by player without separate hair objects.
  const style=hero?2:(id*5)%7,short=style===0||style===4;
  const direction=(id%2?1:-1),height=short?.002:style===1?.043:style===5?.029:.019;
  {
-  const sectors=28,levels=9,points=[],ix=[],tones=[];
+  const sectors=lite?14:28,levels=lite?5:9,points=[],ix=[],tones=[];
   for(let j=0;j<=levels;j++)for(let i=0;i<sectors;i++){
    const a=2*PI*i/sectors,u=sin(a),v=cos(a),f=j/levels;
    const line=.045+.049*smooth((v+.7)/.8)+.066*smooth((v-.13)/.64)-.005*cos(a*6);
@@ -280,30 +297,32 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   tones.forEach((t,k)=>{for(let j=0;j<3;j++)attr.color[base+k*3+j]*=t})
  }
  if(style===2||style===6){
-  for(let i=0;i<19;i++){
-   const a=i*2.4,v=.082*sqrt((i+.3)/19);
+  const curls=lite?9:19;
+  for(let i=0;i<curls;i++){
+   const a=i*2.4,v=.082*sqrt((i+.3)/curls);
    oval(head,hair,v*cos(a),.242-.034*v/.082+.006*sin(i),v*sin(a)*1.12+.006,.023,.027,.029,-.35,.44*i)
   }
  }else if(!short){
-  for(let i=-3;i<=3;i++){
-   const arc=i/3;
+  const lim=lite?2:3;
+  for(let i=-lim;i<=lim;i++){
+   const arc=i/lim;
    oval(head,hair,arc*.021,.222-.023*arc*arc,.025,.03,.022,.079,-.22,direction*.34,-.2,true)
   }
   if(style===3)oval(head,hair,0,.201,-.114,.045,.041,.049)
  }
- if(beard>.4)for(let s of [-1,1]){
+ if(beard>.4&&!lite)for(let s of [-1,1]){
   oval(head,hair,s*.015,.058,.108,.016,.003,.002,0,s*.21,-s*.12)
  }
  const legs=[],arms=[];
  for(const side of [-1,1]){
   let thigh=joint(body,.092*side,0,0),shin=joint(thigh,0,-.439),foot=joint(shin,0,-.434);
-  tube(thigh,skin,[[-.47,.058,.061],[-.373,.071,.078],[-.226,.087,.092],[-.1,.089,.098]]);
-  tube(thigh,shorts,[[-.284,.101,.105],[-.252,.099,.105],[-.23,.098,.102],[-.17,.096,.11],[-.09,.1,.11],[-.032,.089,.083],[.012,.073,.059]],18,
+  tube(thigh,skin,[[-.47,.058,.061],[-.373,.071,.078],[-.226,.087,.092],[-.1,.089,.098]],seg(12,7));
+  tube(thigh,shorts,[[-.284,.101,.105],[-.252,.099,.105],[-.23,.098,.102],[-.17,.096,.11],[-.09,.1,.11],[-.032,.089,.083],[.012,.073,.059]],seg(18,10),
     (x,y,z)=>side*x>.091?.79:.97+.04*sin(x*124+y*5));
-  tube(thigh,keeper||red?shade:0xe5ecfd,[[-.281,.104,.108],[-.27,.103,.107]],18);
-  tube(thigh,keeper?trim:red?0x901229:0x9cbbe4,[[-.269,.102,.107],[-.264,.101,.107]],18);
+  tube(thigh,keeper||red?shade:0xe5ecfd,[[-.281,.104,.108],[-.27,.103,.107]],seg(18,10));
+  tube(thigh,keeper?trim:red?0x901229:0x9cbbe4,[[-.269,.102,.107],[-.264,.101,.107]],seg(18,10));
   // Follow the outer edge of the shorts without a separate flat plane.
-  const piping=new T.PlaneGeometry(1,1,2,4);
+  const piping=new T.PlaneGeometry(1,1,lite?1:2,lite?2:4);
   const {position:edge,uv:st}=piping.attributes;
   for(let k=0;k<edge.count;k++){
    const v=st.getY(k),z=.027*(st.getX(k)-.5)*side;
@@ -311,41 +330,48 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   }
   piping.computeVertexNormals();shape(thigh,piping,keeper||red?shade:0xc6d9f9);
   oval(shin,skin,0,.001,.006,.063,.079,.064);
-  tube(shin,socks,[[-.46,.037,.041],[-.393,.042,.045],[-.374,.04,.042],[-.359,.044,.047],[-.338,.041,.046],[-.22,.058,.06,-.01],[-.148,.064,.07,-.014],[-.089,.058,.063,-.002],[-.043,.058,.061]],16,(x,y,z)=>.91+.09*smooth((z+.024)/.061));
-  tube(shin,trim,[[-.089,.061,.067,-.003],[-.077,.061,.066,-.003]],16);
-  tube(shin,trim,[[-.068,.06,.065,-.003],[-.063,.06,.065,-.003]],16);
+  tube(shin,socks,[[-.46,.037,.041],[-.393,.042,.045],[-.374,.04,.042],[-.359,.044,.047],[-.338,.041,.046],[-.22,.058,.06,-.01],[-.148,.064,.07,-.014],[-.089,.058,.063,-.002],[-.043,.058,.061]],seg(16,9),(x,y,z)=>.91+.09*smooth((z+.024)/.061));
+  tube(shin,trim,[[-.089,.061,.067,-.003],[-.077,.061,.066,-.003]],seg(16,9));
+  tube(shin,trim,[[-.068,.06,.065,-.003],[-.063,.06,.065,-.003]],seg(16,9));
   // A tapered boot upper, laces and a dark sole. Preserve the strike point.
-  tube(foot,shoe,[[-.055,.047,.082,.018],[-.003,.046,.059,.009],[.017,.04,.045]],12);
-  tube(foot,0x273245,[[.009,.042,.049],[.014,.041,.048]],12);
+  tube(foot,shoe,[[-.055,.047,.082,.018],[-.003,.046,.059,.009],[.017,.04,.045]],seg(12,7));
+  tube(foot,0x273245,[[.009,.042,.049],[.014,.041,.048]],seg(12,7));
   oval(foot,shoe,0,-.029,.055,.06,.059,.136,.11,0,0,true);
   oval(foot,0x151923,0,-.069,.054,.061,.018,.136);
-  for(let j=0;j<3;j++){
-   oval(foot,0xeceadd,0,.031-j*.004,.052+.019*j,.026,.004,.004,.05,0,.06);
-   oval(foot,0x212c36,side*.056,-.028,.027+j*.021,.005,.02-j*.003,.006,-.47)
+  if(!lite){
+   for(let j=0;j<3;j++){
+    oval(foot,0xeceadd,0,.031-j*.004,.052+.019*j,.026,.004,.004,.05,0,.06);
+    oval(foot,0x212c36,side*.056,-.028,.027+j*.021,.005,.02-j*.003,.006,-.47)
+   }
   }
   let upper=joint(chest,side*.206,.461),fore=joint(upper,0,-.316),hand=joint(fore,0,-.254);
   oval(upper,shade,0,-.054,0,.086,.124,.093);
-  tube(upper,shade,[[-.183,.071,.078],[-.075,.081,.088],[.02,.07,.065]]);
-  tube(upper,trim,[[-.184,.074,.08],[-.169,.074,.081]],16);
-  tube(upper,red?0x8e132e:0x102f64,[[-.168,.074,.081],[-.16,.075,.082]],16);
+  tube(upper,shade,[[-.183,.071,.078],[-.075,.081,.088],[.02,.07,.065]],seg(12,7));
+  tube(upper,trim,[[-.184,.074,.08],[-.169,.074,.081]],seg(16,9));
+  tube(upper,red?0x8e132e:0x102f64,[[-.168,.074,.081],[-.16,.075,.082]],seg(16,9));
   if(spec?.isCaptain&&side<0){
-   tube(upper,0xfff3c4,[[-.155,.083,.090],[-.145,.084,.091]],16);
-   tube(upper,0xffca28,[[-.145,.084,.091],[-.129,.085,.092]],16);
-   tube(upper,0x0c1b33,[[-.129,.085,.092],[-.118,.085,.092]],16);
-   tube(upper,0xffca28,[[-.118,.085,.092],[-.102,.084,.091]],16);
-   tube(upper,0xfff3c4,[[-.102,.084,.091],[-.092,.083,.090]],16);
+   tube(upper,0xfff3c4,[[-.155,.083,.090],[-.145,.084,.091]],seg(16,9));
+   tube(upper,0xffca28,[[-.145,.084,.091],[-.129,.085,.092]],seg(16,9));
+   tube(upper,0x0c1b33,[[-.129,.085,.092],[-.118,.085,.092]],seg(16,9));
+   tube(upper,0xffca28,[[-.118,.085,.092],[-.102,.084,.091]],seg(16,9));
+   tube(upper,0xfff3c4,[[-.102,.084,.091],[-.092,.083,.090]],seg(16,9));
   }
-  tube(upper,skin,[[-.342,.043,.043],[-.25,.061,.062],[-.17,.058,.064]]);
+  tube(upper,skin,[[-.342,.043,.043],[-.25,.061,.062],[-.17,.058,.064]],seg(12,7));
   oval(fore,skin,0,0,0,.045,.046,.048);
-  tube(fore,skin,[[-.266,.031,.031],[-.18,.041,.038],[-.07,.053,.053],[.014,.044,.044]]);
-  if(keeper)tube(fore,shade,[[-.226,.041,.044],[-.181,.045,.045],[-.072,.057,.056],[.017,.047,.047]]);
-  if(keeper||side===1)tube(fore,0xefefdf,[[-.27,.04,.04],[-.227,.039,.04]]);
+  tube(fore,skin,[[-.266,.031,.031],[-.18,.041,.038],[-.07,.053,.053],[.014,.044,.044]],seg(12,7));
+  if(keeper)tube(fore,shade,[[-.226,.041,.044],[-.181,.045,.045],[-.072,.057,.056],[.017,.047,.047]],seg(12,7));
+  if(keeper||side===1)tube(fore,0xefefdf,[[-.27,.04,.04],[-.227,.039,.04]],seg(12,7));
   oval(hand,keeper?0xf5efdd:skin,0,-.047,.008,keeper?.05:.031,keeper?.11:.054,keeper?.078:.046);
   // Curl the fingers together at the knuckles, leaving the keeper's glove intact.
   const knuckles=keeper?null:joint(hand,side*.002,-.078,0);
-  for(let j=0;j<4;j++){
+  if(lite){
    const h=keeper?1.22:1;
-   oval(knuckles||hand,keeper?0xf4f5e8:skin,side*(keeper?.008:.006),(-.109+j*.003)*h+(keeper?0:.078),(.04-j*.021)*h,.013*h,(.041-.003*j)*h,.012*h,.02,0,.17*side)
+   oval(knuckles||hand,keeper?0xf4f5e8:skin,side*(keeper?.008:.006),(-.104)*h+(keeper?0:.078),(.01)*h,.016*h,.038*h,.036*h,.02,0,.17*side);
+  }else{
+   for(let j=0;j<4;j++){
+    const h=keeper?1.22:1;
+    oval(knuckles||hand,keeper?0xf4f5e8:skin,side*(keeper?.008:.006),(-.109+j*.003)*h+(keeper?0:.078),(.04-j*.021)*h,.013*h,(.041-.003*j)*h,.012*h,.02,0,.17*side)
+   }
   }
   if(keeper){
    oval(hand,0x142343,side*.041,-.055,.005,.011,.05,.049);
@@ -361,7 +387,10 @@ export function player(slotId, scene, inGoal, ctx, spec) {
  geom.addGroup(0,solidIdx.length,0);
  if(printIndices.length)geom.addGroup(solidIdx.length,printIndices.length,1);
  const mesh=new T.SkinnedMesh(geom,printIndices.length?[ctx.bodyMat,ctx.printMat]:ctx.bodyMat);
- mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+ mesh.frustumCulled=false;
+ mesh.castShadow=!ctx.noShadow;
+ mesh.receiveShadow=!ctx.noShadow;
+ if(!ctx.noShadow&&ctx.depthMat)mesh.customDepthMaterial=ctx.depthMat;
  root.add(mesh);scene.add(root);
  // Geometry is already expressed in local joint coordinates.
  mesh.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4());

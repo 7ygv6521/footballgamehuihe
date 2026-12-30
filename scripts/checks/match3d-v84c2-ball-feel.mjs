@@ -9,7 +9,9 @@ import { gap, len, depth, dir, bearing, wrap, cosine, roll, DT, R } from '../../
 import { gain } from '../../src/game/match3d/sim/onball.mjs';
 import { freeContact } from '../../src/game/match3d/sim/contest.mjs';
 import { createLiveStream } from '../../src/game/match3d/live-tape.js';
+import { stadium } from '../../src/game/match3d/field.js';
 import { createKitContext, player as make3DPlayer } from '../../src/game/match3d/players.js';
+import { createMatchVFX } from '../../src/game/match3d/vfx.js';
 
 let _seed = 84301;
 const detRand = () => { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; };
@@ -660,6 +662,119 @@ const cfg = prepareCareerMatch3D(s, wk, fx);
   assert(gkOpenClose <= Math.max(2, Math.ceil(gkOpen * 0.06)), `GK open-play close blocks too high (${gkOpenClose}/${gkOpen})`);
   assert(holdP50 >= 0.70, `Median open-play pass hold must reflect visible observation >=0.70s (got ${holdP50}s)`);
   assert(hesPerMatch >= 5.0, `Human double-look hesitation scans must activate >=5/match (got ${hesPerMatch})`);
+}
+
+// 7. V8.4-C.6.1 Cross-Device WebGL Hardening: 100% POT textures, Tablet/Safe LOD, 0 lite bone NaNs & self-healing guards
+{
+  const prevDoc = globalThis.document;
+  const makeFakeCtx = (c) => new Proxy({
+    canvas: c,
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
+    getImageData: (x, y, rw, rh) => ({ data: new Uint8ClampedArray(rw * rh * 4), width: rw, height: rh }),
+    measureText: (txt) => ({ width: String(txt).length * 8 }),
+  }, { get(t, k) { return k in t ? t[k] : () => {}; } });
+  globalThis.document = {
+    createElement: () => {
+      const c = { width: 512, height: 512 };
+      c.getContext = () => makeFakeCtx(c);
+      return c;
+    },
+  };
+  const isPot = n => n > 0 && (n & (n - 1)) === 0;
+  const tierReport = {};
+  let liteBoneNaNs = 0;
+  try {
+    for (const [tierName, opts] of [
+      ['desktop', { lite: false, atlasSize: 1024, noShadow: false }],
+      ['tablet',  { lite: true,  atlasSize: 1024, noShadow: false }],
+      ['safe',    { lite: true,  atlasSize: 512,  noShadow: true  }],
+    ]) {
+      const scene = new T.Scene();
+      stadium(scene, { openCameraBay: true, lite: opts.lite });
+      const vfx = createMatchVFX(scene);
+      const kitCtx = createKitContext(cfg.kits, [
+        [...cfg.rosters[0], ...cfg.benches[0]],
+        [...cfg.rosters[1], ...cfg.benches[1]],
+      ], opts);
+      const actors = [];
+      for (let i = 1; i <= 11; i++) {
+        actors.push(make3DPlayer(i, scene, i === 1, kitCtx, { uid: cfg.rosters[0][i - 1]?.uid || `h${i}`, isCaptain: i === 2 }));
+        actors.push(make3DPlayer(100 + i, scene, i === 1, kitCtx, { uid: cfg.rosters[1][i - 1]?.uid || `a${i}`, isCaptain: i === 2 }));
+      }
+      if (tierName === 'tablet') {
+        // Verify lite LOD skeleton has 0 bone NaNs across a full 2-half match
+        const w = match(96901, {
+          rosters: cfg.rosters, benches: cfg.benches, shapes: cfg.shapes,
+          orders: cfg.orders, lanes: cfg.lanes, duties: cfg.duties,
+          halfSecs: 90, pauseAtHalftime: true,
+        });
+        const clip = createLiveStream(w);
+        while (w.phase !== 'interval' && w.phase !== 'end') clip.stepOne();
+        if (w.phase === 'interval') { resumeSecondHalf(w); clip.recordFrame(); while (w.phase !== 'end') clip.stepOne(); }
+        for (let ts = 0; ts <= clip.duration; ts += 0.25) {
+          const f = clip.sample(ts);
+          for (let ai = 0; ai < clip.ids.length && ai < actors.length; ai++) {
+            const p = f.p[clip.ids[ai]];
+            if (!p) continue;
+            actors[ai].pose(p, f.poseTime ?? ts);
+            for (const bone of actors[ai].mesh.skeleton.bones) {
+              const bp = bone.position, br = bone.rotation;
+              if (!Number.isFinite(bp.x) || !Number.isFinite(bp.y) || !Number.isFinite(bp.z)
+                || !Number.isFinite(br.x) || !Number.isFinite(br.y) || !Number.isFinite(br.z)) {
+                liteBoneNaNs++;
+              }
+            }
+          }
+        }
+      }
+      const texSet = new Set([kitCtx.atlas]);
+      let tris = 0, shadowTris = 0;
+      scene.traverse(o => {
+        if (!o.isMesh) return;
+        const g = o.geometry;
+        const t = (g.index ? g.index.count / 3 : g.attributes.position.count / 3) * (o.isInstancedMesh ? o.count : 1);
+        tris += t;
+        if (o.castShadow) shadowTris += t;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m?.map) texSet.add(m.map);
+          if (m?.userData?.extraTextures) for (const et of m.userData.extraTextures) texSet.add(et);
+        }
+      });
+      let texMB = 0, npot = 0;
+      for (const tex of texSet) {
+        const w = tex.image?.width || 0, h = tex.image?.height || 0;
+        if (!isPot(w) || !isPot(h)) npot++;
+        texMB += (w * h * 4 * (tex.generateMipmaps ? 1.333 : 1)) / (1024 * 1024);
+      }
+      vfx.dispose();
+      tierReport[tierName] = {
+        tris: Math.round(tris),
+        shadowTris: Math.round(shadowTris),
+        totalPassTris: Math.round(tris + shadowTris),
+        texCount: texSet.size,
+        texMB: +texMB.toFixed(2),
+        npot,
+      };
+    }
+  } finally {
+    globalThis.document = prevDoc;
+  }
+  const match3dSrc = fs.readFileSync(new URL('../../src/game/match3d/match3d.js', import.meta.url), 'utf8');
+  const match3dHtml = fs.readFileSync(new URL('../../src/game/match3d/match3d.html', import.meta.url), 'utf8');
+  assert(match3dSrc.includes('detectInitialTier') && match3dSrc.includes('inspectGpuInfo'), 'match3d.js must perform device & GPU tier detection');
+  assert(match3dSrc.includes('createFallback2DRenderer') && match3dSrc.includes('createStageRenderer'), 'match3d.js must include self-healing 2D broadcast fallback');
+  assert(match3dSrc.includes('BroadcastChannel') && match3dSrc.includes('pagehide') && match3dSrc.includes('deferredRebuild'), 'match3d.js must guard multi-tab GPU contention and dispose on pagehide');
+  assert(match3dSrc.includes('setPixelRatio(1)') && match3dSrc.includes('stencil: false'), 'match3d.js must pin pixelRatio=1 and disable stencil buffer');
+  assert(match3dHtml.includes('id="pitch2d"'), 'match3d.html must include #pitch2d fallback canvas');
+  assert(tierReport.desktop.npot === 0 && tierReport.tablet.npot === 0 && tierReport.safe.npot === 0, `All tiers must have 0 NPOT textures (got ${JSON.stringify(tierReport)})`);
+  assert(tierReport.tablet.texMB <= 13.0, `Tablet texture VRAM must be <=13MB (got ${tierReport.tablet.texMB}MB)`);
+  assert(tierReport.tablet.totalPassTris <= tierReport.desktop.totalPassTris * 0.5, `Tablet total triangles must cut >=50% vs desktop (${tierReport.tablet.totalPassTris} vs ${tierReport.desktop.totalPassTris})`);
+  assert(tierReport.safe.shadowTris === 0 && tierReport.safe.texMB <= 9.0, `Safe tier must disable shadows and keep VRAM <=9MB (got ${JSON.stringify(tierReport.safe)})`);
+  assert(liteBoneNaNs === 0, `Lite LOD player skeleton must have 0 NaN bones (got ${liteBoneNaNs})`);
+  console.log('TEST7_CROSS_DEVICE_RENDER_HARDENING_OK', { ...tierReport, liteBoneNaNs });
 }
 
 console.log('ALL_V84C2_BALL_FEEL_CHECKS_PASSED');
