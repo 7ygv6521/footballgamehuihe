@@ -777,4 +777,166 @@ const cfg = prepareCareerMatch3D(s, wk, fx);
   console.log('TEST7_CROSS_DEVICE_RENDER_HARDENING_OK', { ...tierReport, liteBoneNaNs });
 }
 
+// 8. V8.4-C.7 Real Off-Ball Positioning, 4-Min Match Stats Realism & 90-Min Stamina Curve
+{
+  const N8 = 20, SP8 = 8;
+  let shots = 0, saves = 0, corners = 0, goals = 0, passes = 0, passesOk = 0, inBox = 0, outBox = 0;
+  const htAllE = [], htFwdE = [], ftAllE = [];
+  let spFrames = 0, bankUnder5 = 0, attWidthSum = 0, wideBallF = 0, weakSide22 = 0;
+  let deepFtF = 0, deepFtBoxSum = 0, steadySteps = 0, steadyRev = 0, steadyFlip = 0;
+  const bankGaps = [], cbStaggers = [];
+
+  for (let i = 0; i < N8; i++) {
+    const fx8 = wk.games[i % wk.games.length];
+    const cfg8 = prepareCareerMatch3D(s, wk, fx8);
+    const w = match(98701 + i * 41, {
+      rosters: cfg8.rosters, benches: cfg8.benches, shapes: cfg8.shapes,
+      orders: cfg8.orders, lanes: cfg8.lanes, duties: cfg8.duties,
+      halfSecs: 120, pauseAtHalftime: true,
+    });
+    const trackSp = i < SP8;
+    const prevAng = new Map(), prevJob = new Map();
+    let prevPoss = -1, prevOwnId = -1, possStartT = 0, capturedHT = false, step = 0;
+    while (w.phase !== 'end') {
+      if (w.phase === 'interval') {
+        if (!capturedHT) {
+          capturedHT = true;
+          for (const p of w.players) {
+            if (!p.i || p.out) continue;
+            htAllE.push(p.energy);
+            if (p.front) htFwdE.push(p.energy);
+          }
+        }
+        resumeSecondHalf(w);
+        prevPoss = -1; prevOwnId = -1;
+      }
+      tick(w);
+      step++;
+      if (!trackSp || step % 10 !== 0) continue;
+      if (w.phase !== 'open' || !w.own) { prevPoss = -1; prevOwnId = -1; continue; }
+      const attS = w.own.s, defS = 1 - attS, b = w.ball;
+      const ballAttX = depth(w, attS, b.x);
+      const attOut = w.teams[attS].filter(p => p.i && !p.out);
+      const defOut = w.teams[defS].filter(p => p.i && !p.out);
+      if (prevPoss !== attS) possStartT = w.t;
+      spFrames++;
+      const defBacks = defOut.filter(p => p.back), defCbs = defBacks.filter(p => !p.wide);
+      const defMids = defOut.filter(p => !p.back && !p.front);
+      if (defBacks.length && defMids.length) {
+        const bAvg = defBacks.reduce((a, p) => a + depth(w, defS, p.x), 0) / defBacks.length;
+        const mAvg = defMids.reduce((a, p) => a + depth(w, defS, p.x), 0) / defMids.length;
+        const bg = mAvg - bAvg;
+        bankGaps.push(bg);
+        if (bg < 5.0) bankUnder5++;
+      }
+      if (defCbs.length >= 2) {
+        const cbd = defCbs.map(p => depth(w, defS, p.x));
+        cbStaggers.push(Math.max(...cbd) - Math.min(...cbd));
+      }
+      const attZs = attOut.map(p => p.z);
+      attWidthSum += Math.max(...attZs) - Math.min(...attZs);
+      if (Math.abs(b.z - 34) > 16) {
+        wideBallF++;
+        const bs = Math.sign(b.z - 34);
+        if (attOut.some(p => p !== w.own && (p.z - 34) * bs < 0 && Math.abs(p.z - 34) >= 22)) weakSide22++;
+      }
+      if (ballAttX > 76) {
+        deepFtF++;
+        deepFtBoxSum += attOut.filter(p => p !== w.own && depth(w, attS, p.x) > 88.5 && Math.abs(p.z - 34) < 20.16).length;
+      }
+      if (prevPoss === attS && prevOwnId === w.own.id && (w.t - possStartT) >= 0.45) {
+        steadySteps++;
+        for (const p of w.players) {
+          if (!p.i || p.out || p === w.own) continue;
+          const pj = prevJob.get(p.id);
+          if (pj && pj !== p.job) steadyFlip++;
+          const dx = p.tx - p.x, dz = p.tz - p.z;
+          const ang = len(dx, dz) > 1.2 ? Math.atan2(dz, dx) : null;
+          const pa = prevAng.get(p.id);
+          if (ang != null && pa != null && len(p.vx, p.vz) > 2.2) {
+            let diff = Math.abs(ang - pa);
+            if (diff > Math.PI) diff = 2 * Math.PI - diff;
+            if (diff > 110 * Math.PI / 180) steadyRev++;
+          }
+        }
+      }
+      for (const p of w.players) {
+        if (!p.i || p.out) continue;
+        const dx = p.tx - p.x, dz = p.tz - p.z;
+        prevAng.set(p.id, len(dx, dz) > 1.2 ? Math.atan2(dz, dx) : null);
+        prevJob.set(p.id, p.job);
+      }
+      prevPoss = attS; prevOwnId = w.own.id;
+    }
+    const s0 = w.teamStats[0], s1 = w.teamStats[1];
+    shots += s0.shots + s1.shots;
+    saves += s0.saves + s1.saves;
+    corners += s0.corners + s1.corners;
+    goals += w.score[0] + w.score[1];
+    passes += s0.passes + s1.passes;
+    passesOk += s0.passesOk + s1.passesOk;
+    for (const e of w.log) {
+      if (e.type === 'shot' && !e.restart) {
+        if (Math.min(e.x, 105 - e.x) <= 16.5 && Math.abs(e.z - 34) <= 20.16) inBox++;
+        else outBox++;
+      }
+    }
+    for (const p of w.players) if (p.i && !p.out) ftAllE.push(p.energy);
+  }
+  const med = arr => { const a = arr.slice().sort((x, y) => x - y); return a.length ? a[Math.floor(a.length * 0.5)] : 0; };
+  const avgA = arr => arr.reduce((a, v) => a + v, 0) / Math.max(1, arr.length);
+  const avgShots = +(shots / N8).toFixed(2);
+  const avgSaves = +(saves / N8).toFixed(2);
+  const avgCorners = +(corners / N8).toFixed(2);
+  const avgGoals = +(goals / N8).toFixed(2);
+  const goalPerShotPct = +(100 * goals / Math.max(1, shots)).toFixed(1);
+  const inBoxPct8 = +(100 * inBox / Math.max(1, inBox + outBox)).toFixed(1);
+  const passAccPct8 = +(100 * passesOk / Math.max(1, passes)).toFixed(1);
+  const htAvgE = +(100 * avgA(htAllE)).toFixed(1);
+  const htFwdMinE = +(100 * Math.min(...htFwdE)).toFixed(1);
+  const ftAvgE = +(100 * avgA(ftAllE)).toFixed(1);
+  const bankGapMed = +med(bankGaps).toFixed(2);
+  const bankUnder5Pct = +(100 * bankUnder5 / Math.max(1, bankGaps.length)).toFixed(1);
+  const cbStaggerMed = +med(cbStaggers).toFixed(2);
+  const attWidthM = +(attWidthSum / Math.max(1, spFrames)).toFixed(1);
+  const weakSide22Pct = +(100 * weakSide22 / Math.max(1, wideBallF)).toFixed(1);
+  const deepFtBoxAvg = +(deepFtBoxSum / Math.max(1, deepFtF)).toFixed(2);
+  const steadyMins = SP8 * 4;
+  const steadyRevPM = +(steadyRev / steadyMins).toFixed(1);
+  const steadyFlipPM = +(steadyFlip / steadyMins).toFixed(1);
+
+  console.log('TEST8_V84C7_POSITIONING_AND_STATS_OK', {
+    avgShots, avgSaves, avgCorners, avgGoals,
+    goalPerShotPct: `${goalPerShotPct}%`,
+    inBoxShotPct: `${inBoxPct8}%`,
+    passAccPct: `${passAccPct8}%`,
+    staminaPct: { htAvg: htAvgE, htFwdMin: htFwdMinE, ftAvg: ftAvgE },
+    spatial: {
+      bankGapMedM: bankGapMed,
+      bankUnder5Pct: `${bankUnder5Pct}%`,
+      cbStaggerMedM: cbStaggerMed,
+      attWidthM,
+      weakSide22Pct: `${weakSide22Pct}%`,
+      deepFt76BoxAvg: deepFtBoxAvg,
+      steadyRevPerMin: steadyRevPM,
+      steadyFlipPerMin: steadyFlipPM,
+    },
+  });
+
+  assert(avgShots >= 9.5 && avgShots <= 14.5, `4-min combined shots must be in [9.5, 14.5] (got ${avgShots})`);
+  assert(avgSaves >= 3.0 && avgSaves <= 5.5, `4-min combined saves must be in [3.0, 5.5] (got ${avgSaves})`);
+  assert(avgCorners >= 3.0 && avgCorners <= 5.5, `4-min combined corners must be in [3.0, 5.5] (got ${avgCorners})`);
+  assert(avgGoals >= 1.85 && avgGoals <= 2.95, `4-min combined goals must be in [1.85, 2.95] (got ${avgGoals})`);
+  assert(goalPerShotPct >= 15.0 && goalPerShotPct <= 24.5, `Goal conversion must stay realistic [15%, 24.5%] (got ${goalPerShotPct}%)`);
+  assert(inBoxPct8 >= 54.0, `Career in-box shot share must be >=54% (got ${inBoxPct8}%)`);
+  assert(passAccPct8 >= 80.0 && passAccPct8 <= 90.0, `Career pass accuracy must sit in [80%, 90%] (got ${passAccPct8}%)`);
+  assert(htAvgE >= 75.0 && htAvgE <= 85.0 && htFwdMinE >= 64.0, `Halftime stamina must be realistic [75-85%] with FWD_min>=64% (got ${htAvgE}%, min ${htFwdMinE}%)`);
+  assert(ftAvgE >= 50.0 && ftAvgE <= 66.0 && ftAvgE <= htAvgE - 12.0, `Fulltime stamina must drop authentically to [50-66%] (got ${ftAvgE}% vs HT ${htAvgE}%)`);
+  assert(bankGapMed >= 7.0 && bankGapMed <= 10.5 && bankUnder5Pct <= 27.5, `Two-bank defensive gap must stay distinct (got med ${bankGapMed}m, <5m ${bankUnder5Pct}%)`);
+  assert(cbStaggerMed <= 2.2, `Center-back pair must hold flat line <=2.2m (got ${cbStaggerMed}m)`);
+  assert(attWidthM >= 45.5 && weakSide22Pct >= 48.0, `Attacking shape must hold width >=45.5m & weak-side >=48% (got ${attWidthM}m, ${weakSide22Pct}%)`);
+  assert(deepFtBoxAvg >= 1.0, `Deep final-third (x>76) must average >=1.0 box runners (got ${deepFtBoxAvg})`);
+  assert(steadyRevPM <= 22.0 && steadyFlipPM <= 68.0, `Off-ball hysteresis must cut steady reversals <=22/m & job flips <=68/m (got ${steadyRevPM}, ${steadyFlipPM})`);
+}
+
 console.log('ALL_V84C2_BALL_FEEL_CHECKS_PASSED');

@@ -354,7 +354,9 @@ export function roll(b, h = DT) {
 
 export function topSpeed(p) {
   const formMult = 1 + 0.015 * clamp(Number(p.formTier) || 0, -2, 2);
-  return (6.12 + p.run * 0.292) * (0.72 + 0.28 * Math.min(1, p.energy * 1.65)) * formMult;
+  // Crisp full speed through first ~65' (energy >= 0.70), then tangible late-match fatigue drop after ~70' so subs shine!
+  const energyCurve = 0.74 + 0.26 * clamp((p.energy - 0.14) / 0.56, 0, 1);
+  return (6.12 + p.run * 0.292) * energyCurve * formMult;
 }
 
 export function wakeTeam(w, side = -1, delay = 0.025) {
@@ -369,9 +371,9 @@ const ORDER_ENERGY_MULT = {
   attack: 1.07,
   wing: 1.0,
   balanced: 1.0,
-  possession: 0.93,
-  counter: 0.90,
-  defend: 0.80,
+  possession: 0.94,
+  counter: 0.92,
+  defend: 0.84,
 };
 
 export function advance(w) {
@@ -380,7 +382,7 @@ export function advance(w) {
     const possSide = w.own ? w.own.s : (w.flight?.type === 'pass' ? w.flight.s : null);
     if (possSide != null) w.teamStats[possSide].possession++;
   }
-  // Scale energy drain inversely to match length so a 4-min match drains realistic ~32-40% outfield energy!
+  // Scale energy drain inversely to match length so a 4-min match follows a true 90-min curve (HT 76-84%, FT 50-65%)!
   const energyScale = w.halfSecs ? clamp((2700 / Math.max(90, w.halfSecs)) * 1.15, 1, 32) : 1;
   for (const p of w.players) {
     if (p.out) continue;
@@ -441,7 +443,10 @@ export function advance(w) {
     if (w.phase === 'open') {
       const orderMult = ORDER_ENERGY_MULT[w.orders?.[p.s]] ?? 1.0;
       const gkMult = p.i === 0 ? 0.35 : 1.0;
-      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.000040 - 0.0000056 * speed * speed * orderMult * (1.48 - 0.08 * p.stamina)), 0.12, 1);
+      // Blended aerobic + anaerobic cost: keeps 45' starters ~78-81% (FWD_min >=66%) and 90' starters ~60-64%!
+      const effort = speed * 3.62 + 0.20 * speed * speed;
+      const stamMult = clamp(1.16 - 0.036 * p.stamina, 0.80, 1.10);
+      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.0000395 - 0.0000055 * effort * orderMult * stamMult), 0.16, 1);
     }
   }
   // Local contact separation
