@@ -62,10 +62,22 @@ export function normalizeOrder(order) {
 }
 
 export function obeyFactor(w, p) {
-  const base = 1 + 0.16 * clamp(Number(p?.pref?.xObey) || 0, -2, 2);
-  const teamDisc = (w?.disciplineUntil?.[p.s] || 0) > (w?.t || 0) ? 0.26 : 0;
+  const xObey = clamp(Number(p?.pref?.xObey) || 0, -2, 2);
+  const auth = clamp(Number(w?.authority?.[p?.s] ?? 0.55), 0.1, 1.0);
+  const rel = clamp(Number(p?.relation ?? 50), 0, 100);
+  // Core obedience driven by player's xObey trait, gently reinforced by manager authority & personal bond
+  const authTerm = (auth - 0.55) * 0.22;
+  const relTerm = ((rel - 50) / 50) * 0.12;
+  const base = 1.0 + 0.23 * xObey + authTerm + relTerm;
+  // Touchline "紧抓纪律" shout decisively pulls even rebellious mavericks back into tactical shape
+  const teamDisc = (w?.disciplineUntil?.[p?.s] || 0) > (w?.t || 0) ? 0.50 : 0;
   const indMod = (p?.obeyModUntil || 0) > (w?.t || 0) ? (p.obeyMod || 0) : 0;
-  return clamp(base + teamDisc + indMod, 0.45, 1.55);
+  return clamp(base + teamDisc + indMod, 0.22, 1.60);
+}
+
+export function isMaverickNow(w, p) {
+  if (!p || !p.i) return false;
+  return obeyFactor(w, p) < 0.76;
 }
 
 export function shiftLiveForm(p, delta, until = 0, reason = '') {
@@ -373,21 +385,32 @@ export function topSpeed(p) {
   return (6.12 + p.run * 0.292) * energyCurve * formMult;
 }
 
-export function wakeTeam(w, side = -1, delay = 0.025) {
+export function wakeTeam(w, side = -1, delay = 0.025, onTacticShift = false) {
   for (const p of w.players) {
     if (p.out || !p.i) continue;
     if (side >= 0 && p.s !== side) continue;
-    p.next = Math.min(p.next, w.t + delay + (p.i % 4) * 0.012);
+    if (onTacticShift) {
+      const obey = obeyFactor(w, p);
+      // Obedient & standard players immediately break old plans to execute the coach's new instruction;
+      // low-obedience mavericks respond noticeably more sluggishly.
+      p.next = Math.min(p.next, w.t + (obey >= 0.80 ? delay : 0.28) + (p.i % 4) * 0.014);
+      if (obey >= 0.82 && p.pending && p.pending.type === 'pass' && p.pending.at - w.t > 0.12) {
+        p.pending = null;
+        p.idea = null;
+      }
+    } else {
+      p.next = Math.min(p.next, w.t + delay + (p.i % 4) * 0.012);
+    }
   }
 }
 
 const ORDER_ENERGY_MULT = {
-  attack: 1.07,
-  wing: 1.0,
+  attack: 1.11,
+  wing: 1.02,
   balanced: 1.0,
   possession: 0.94,
   counter: 0.92,
-  defend: 0.84,
+  defend: 0.82,
 };
 
 export function advance(w) {
@@ -458,10 +481,10 @@ export function advance(w) {
     if (w.phase === 'open') {
       const orderMult = ORDER_ENERGY_MULT[w.orders?.[p.s]] ?? 1.0;
       const gkMult = p.i === 0 ? 0.35 : 1.0;
-      // Blended aerobic + anaerobic cost: keeps 45' starters ~78-81% (FWD_min >=66%) and 90' starters ~60-64%!
-      const effort = speed * 3.62 + 0.20 * speed * speed;
+      // Blended aerobic + anaerobic cost: keeps 45' starters ~78-81% (FWD_min >=65%) and 90' starters ~61-65%!
+      const effort = speed * 3.76 + 0.155 * speed * speed;
       const stamMult = clamp(1.16 - 0.036 * p.stamina, 0.80, 1.10);
-      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.0000395 - 0.0000055 * effort * orderMult * stamMult), 0.16, 1);
+      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.0000395 - 0.00000585 * effort * orderMult * stamMult), 0.16, 1);
     }
   }
   // Local contact separation

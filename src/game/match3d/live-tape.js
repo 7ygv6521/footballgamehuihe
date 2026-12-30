@@ -72,6 +72,7 @@ export function createLiveStream(w) {
   const aiShiftEvents = [];
   const aceEvents = [];
   const captainEvents = [];
+  const maverickEvents = [];
   const wallSetups = [];
   const wallJumps = [];
   const fxEvents = [];
@@ -140,6 +141,7 @@ export function createLiveStream(w) {
         });
       }
       if (e.type === 'captainTalk' || e.type === 'captainChange') captainEvents.push(e);
+      if (e.type === 'maverick') maverickEvents.push(e);
 
       if (EVENT_LABELS[e.type] && e.id) {
         const last = live.at(-1);
@@ -574,7 +576,7 @@ export function createLiveStream(w) {
     ids,
     get count() { return count; },
     get duration() { return Math.max(0, (count - 1) * DT); },
-    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents, aceEvents, captainEvents, fxEvents, wallJumps,
+    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents, aceEvents, captainEvents, maverickEvents, fxEvents, wallJumps,
     stepOne, stepUntil, recordFrame, ballAt, cutBetween, sample,
   };
 }

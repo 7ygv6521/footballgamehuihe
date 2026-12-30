@@ -4,6 +4,7 @@ import { createKitContext, player } from './players.js';
 import { createLiveStream } from './live-tape.js';
 import { createMatchVFX, ACE_VFX_PALETTE } from './vfx.js';
 import { match, resumeSecondHalf, queueSubstitution, cancelSubstitution, setFormation, setOrder, setLane, fastFinish, mappedMinute, applyShout, canShout, currentShoutWindow, ORDER_LABELS } from './sim/rules.mjs';
+import { isMaverickNow } from './sim/world.mjs';
 import { prepareCareerMatch3D, buildCareerResult3D } from './career-bridge.js';
 import { read, change } from '../competition/save.js';
 import { currentWeek, recordResult } from '../competition/season.js';
@@ -1322,6 +1323,9 @@ async function boot() {
   let lastAiShiftIdx = 0;
   let lastAceToastIdx = 0;
   let lastCaptainToastIdx = 0;
+  let lastMaverickToastIdx = 0;
+  let tacticFlashTimer = null;
+  let pendingTacticFlash = null;
   let touchToastUntil = 0;
   let touchToastPrio = 0;
   let lastFocusBadgeKey = '';
@@ -1558,6 +1562,44 @@ async function boot() {
     touchToastPrio = prio;
   }
 
+  const LANE_LABELS_UI = { left: '主攻左路', center: '主攻中路', right: '主攻右路', balanced: '进攻均衡' };
+
+  function buildTacticObedienceInfo() {
+    const active = (w.teams?.[hs] || []).filter(p => p.i && !p.out);
+    if ((w.disciplineUntil?.[hs] || 0) > w.t) {
+      return { sub: '全队纪律已收紧 · 立即按新指令执行', tone: 'ok' };
+    }
+    const mavericks = active.filter(p => isMaverickNow(w, p));
+    if (!mavericks.length) {
+      return { sub: '全队听令响应 · 立即调整跑位与出球', tone: 'ok' };
+    }
+    const names = mavericks.slice(0, 2).map(p => `#${p.num} ${p.name}`).join('、');
+    const more = mavericks.length > 2 ? `等 ${mavericks.length} 人` : '';
+    return { sub: `多数队员响应 · ${names}${more}服从度偏低（可喊话紧抓纪律）`, tone: 'warn' };
+  }
+
+  function triggerTacticFlash(mainText, subText, tone = 'ok', durationMs = 780) {
+    const el = $('tacticFlash');
+    if (!el) return;
+    if (tacticFlashTimer) {
+      clearTimeout(tacticFlashTimer);
+      tacticFlashTimer = null;
+    }
+    el.dataset.tone = tone;
+    put('tacticFlashTag', tone === 'warn' ? '战术 · 留意服从' : '战术指令');
+    put('tacticFlashMain', mainText);
+    put('tacticFlashSub', subText || '');
+    el.hidden = false;
+    el.classList.remove('flash-in');
+    void el.offsetWidth;
+    el.classList.add('flash-in');
+    tacticFlashTimer = setTimeout(() => {
+      el.hidden = true;
+      el.classList.remove('flash-in');
+      tacticFlashTimer = null;
+    }, durationMs);
+  }
+
   function populateShoutTargets(selectId) {
     const sel = $(selectId);
     if (!sel) return;
@@ -1782,6 +1824,11 @@ async function boot() {
       updateShoutUI();
     } else if (w.phase !== 'end') {
       setPaused(false);
+    }
+    if (pendingTacticFlash) {
+      const pf = pendingTacticFlash;
+      pendingTacticFlash = null;
+      triggerTacticFlash(pf.main, pf.sub, pf.tone, 780);
     }
     showControls();
   }
@@ -2018,6 +2065,14 @@ async function boot() {
         showTouchToast('王牌绝活', `#${ae.num} ${ae.name} 触发「${ae.aceName}」${ae.action ? ' · ' + ae.action : ''}`, 'ace', 2400, 1);
       } else {
         showTouchToast('对手王牌', `${cfg.clubNames[ae.team]} #${ae.num} ${ae.name} 触发「${ae.aceName}」`, 'ai', 2400, 1);
+      }
+    }
+
+    // Obedience transparency cue: when a low-obedience maverick visibly defies coach tactics, clarify it's obedience (not a bug!)
+    while (lastMaverickToastIdx < (clip.maverickEvents?.length || 0) && clip.maverickEvents[lastMaverickToastIdx].time <= t + 0.05) {
+      const me = clip.maverickEvents[lastMaverickToastIdx++];
+      if (me.team === hs) {
+        showTouchToast('服从度', `#${me.num} ${me.name} 我行我素：${me.reason}`, 'maverick', 2600, 1);
       }
     }
 
@@ -2274,24 +2329,43 @@ async function boot() {
   };
   $('coachClose').onclick = closeCoachDrawer;
 
+  function onCoachTacticChanged(mainText) {
+    const ob = buildTacticObedienceInfo();
+    const curForm = FORMATIONS[w.shapes[hs]]?.name || '';
+    const curOrd = ORDER_LABELS[w.orders[hs]] || '控球渗透';
+    const curLane = LANE_LABELS_UI[w.lanes[hs]] || '进攻均衡';
+    pendingTacticFlash = {
+      main: `${curForm} · ${curOrd} · ${curLane}`,
+      sub: ob.sub,
+      tone: ob.tone,
+    };
+    triggerTacticFlash(mainText, ob.sub, ob.tone, 720);
+  }
+
   $('coachFormation').onchange = e => {
     const idx = Number(e.target.value);
-    setFormation(w, hs, idx);
-    showCoachNotice(`阵型已切换为 ${FORMATIONS[idx]?.name || idx}，恢复比赛后立即执行。`);
+    if (!setFormation(w, hs, idx)) return;
+    const fName = FORMATIONS[idx]?.name || idx;
+    showCoachNotice(`阵型已切换为 ${fName}，恢复比赛后立即执行。`);
+    onCoachTacticChanged(`阵型切换 · ${fName}`);
     renderCoachDrawer();
   };
   $('orderSeg').addEventListener('click', e => {
     const btn = e.target.closest('button[data-order]');
     if (!btn) return;
-    setOrder(w, hs, btn.dataset.order);
-    showCoachNotice(`战术打法已切换为「${ORDER_LABELS[btn.dataset.order] || btn.textContent}」，球员将立即按新思路跑位出球。`);
+    if (!setOrder(w, hs, btn.dataset.order)) return;
+    const lbl = ORDER_LABELS[btn.dataset.order] || btn.textContent;
+    showCoachNotice(`战术打法已切换为「${lbl}」，球员将立即按新思路跑位出球。`);
+    onCoachTacticChanged(`打法切换 · ${lbl}`);
     renderCoachDrawer();
   });
   $('laneSeg').addEventListener('click', e => {
     const btn = e.target.closest('button[data-lane]');
     if (!btn) return;
-    setLane(w, hs, btn.dataset.lane);
-    showCoachNotice(`主攻方向已调整为「${btn.textContent}」，立即生效。`);
+    if (!setLane(w, hs, btn.dataset.lane)) return;
+    const lbl = LANE_LABELS_UI[btn.dataset.lane] || btn.textContent;
+    showCoachNotice(`主攻方向已调整为「${lbl}」，立即生效。`);
+    onCoachTacticChanged(`方向调整 · ${lbl}`);
     renderCoachDrawer();
   });
 

@@ -304,7 +304,7 @@ console.log('=== V8.4-C.8 Coaching Causality, Replaceable Audio, Tiered AI Coach
   const html = fs.readFileSync(path.resolve('src/game/match3d/match3d.html'), 'utf8');
   const js = fs.readFileSync(path.resolve('src/game/match3d/match3d.js'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(path.resolve('src/game/assets/audio/manifest.json'), 'utf8'));
-  assert.ok(html.includes('id="sfxBtn"') && html.includes('id="bgmBtn"') && html.includes('?v=8.4c8'), 'match3d.html includes audio buttons and ?v=8.4c8');
+  assert.ok(html.includes('id="sfxBtn"') && html.includes('id="bgmBtn"') && /\?v=8\.4c[89]/.test(html), 'match3d.html includes audio buttons and >=8.4c8 cache version');
   assert.ok(js.includes("loadAudioManifest('./assets/audio/')") && js.includes("playMatchCue('whistle_start')") && js.includes("playMatchCue('goal')"), 'match3d.js wires replaceable audio engine cues');
   for (const key of ['bgm', 'kick', 'goal', 'whistle_start', 'whistle_foul', 'whistle_half', 'whistle_end', 'save', 'shout_good', 'shout_bad', 'ceremony']) {
     assert.ok(manifest[key]?.file, `src/game/assets/audio/manifest.json contains replaceable entry for ${key}`);

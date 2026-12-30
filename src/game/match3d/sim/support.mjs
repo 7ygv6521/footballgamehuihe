@@ -143,11 +143,11 @@ function attackMap(w, s) {
     runners = [];
     const singleStriker = players.filter(p => p.front).length <= 1;
     let midRunners = 0, extraAttMid = 0;
-    const maxMidRunners = x >= 66 ? 2 : x >= 56 ? 1 : 0;
+    const maxMidRunners = x >= 60 ? 2 : x >= 50 ? 1 : 0;
     for (const p of rawRunners) {
       const isMid = !p.front && !p.back;
       if (isMid) {
-        if (singleStriker && p.band >= 0.60 && x >= 55 && extraAttMid < 1) {
+        if (singleStriker && p.band >= 0.58 && x >= 50 && extraAttMid < 1) {
           extraAttMid++;
         } else {
           if (midRunners >= maxMidRunners) continue;
@@ -274,17 +274,17 @@ export function support(w, s) {
     : (oppBackX - 5.5);
   const pocketX = clamp(rawPocketX, Math.max(32, x + 2.5), Math.min(85, oppBackX - 1.35, line - 1.8));
 
-  const baseDepth = order === 'attack' ? 7.4
-    : order === 'wing' ? 4.2
-    : order === 'possession' ? 3.0
-    : order === 'counter' ? (inCounter ? 9.5 : -4.8)
-    : order === 'defend' ? -8.8
+  const baseDepth = order === 'attack' ? 6.4
+    : order === 'wing' ? 4.8
+    : order === 'possession' ? 4.2
+    : order === 'counter' ? (inCounter ? 12.5 : -6.2)
+    : order === 'defend' ? -11.5
     : 0;
-  const basePace = order === 'attack' ? 0.20
-    : order === 'wing' ? 0.10
+  const basePace = order === 'attack' ? 0.25
+    : order === 'wing' ? 0.14
     : order === 'possession' ? -0.10
-    : order === 'counter' ? (inCounter ? 0.48 : -0.18)
-    : order === 'defend' ? -0.32
+    : order === 'counter' ? (inCounter ? 0.62 : -0.22)
+    : order === 'defend' ? -0.35
     : 0;
 
   // Track already-assigned attacking targets this tick for smooth 2D anti-clumping
@@ -308,11 +308,13 @@ export function support(w, s) {
 
     const near = gap(p, b) < 22, sign = Math.sign(p.lane);
     const obey = obeyFactor(w, p);
-    const depthBias = baseDepth * (0.55 + 0.45 * obey);
+    const laneObey = obey >= 0.76 ? obey : 0;
+    const effWingSign = laneObey > 0 ? targetWingSign : 0;
+    const depthBias = baseDepth * (0.28 + 0.72 * obey);
     const paceBoost = basePace + 0.12 * clamp(p.formTier || 0, -2, 2);
-    const wingPull = targetWingSign * 6.2 * obey;
-    const centerPinch = focusLane === 'center' ? 4.8 * obey : 0;
-    const wingStretch = order === 'wing' ? 1.18 : order === 'possession' ? 0.98 : order === 'defend' ? 0.90 : 1.08;
+    const wingPull = effWingSign * 8.6 * laneObey;
+    const centerPinch = (focusLane === 'center' && laneObey > 0) ? 6.4 * laneObey : 0;
+    const wingStretch = order === 'wing' ? (1.16 + 0.16 * obey) : order === 'possession' ? 0.99 : order === 'defend' ? 0.80 : order === 'attack' ? 1.14 : 1.10;
 
     const rank = box && runners ? runners.indexOf(p) : -1;
     read(w, p, (box && rank >= 0 && rank < 4) ? 0.16 : near ? 0.22 : 0.34);
@@ -322,7 +324,7 @@ export function support(w, s) {
     let isBoxSlot = false;
 
     // 2. Final-Third 4-Slot Box Matrix (Wide Cross Matrix OR Central/Half-Space Penetration Matrix!)
-    if (box && rank >= 0 && rank < 4 && (order !== 'defend' || (p.front && x > 58))) {
+    if (box && rank >= 0 && rank < 4 && (order !== 'defend' || (p.front && rank < 2 && x > 60))) {
       isBoxSlot = rank < 3 || x > 58;
       const edgeX = x > 58 ? 91.8 : 89.0;
       if (boxMode === 'wide') {
@@ -343,9 +345,9 @@ export function support(w, s) {
       // 3. Dedicated Weak-Side Width Holder: snaps touchline-wide quickly, and front wingers attack back post inside box from x>64!
       const weakSign = -side;
       const crashBackPost = p.front && x > 62 && order !== 'defend';
-      const targetLat = crashBackPost ? 15.8 : (order === 'wing' ? 30.8 : order === 'possession' ? 29.4 : 30.4);
+      const targetLat = crashBackPost ? 15.8 : (order === 'wing' ? 31.8 : order === 'possession' ? 29.0 : 30.4);
       const tuckLate = (!crashBackPost && x > 86) ? 0.90 : 1.0;
-      tz = clamp(34 + weakSign * targetLat * tuckLate, 2.4, 65.6);
+      tz = clamp(34 + weakSign * targetLat * tuckLate, 2.0, 66.0);
       const baseWDepth = crashBackPost
         ? Math.max(92.4, Math.min(96.4, line - 0.25))
         : p.front
@@ -361,37 +363,37 @@ export function support(w, s) {
     } else if (p === pocketMan && x >= 24 && x <= 78) {
       // 4. Between-the-Lines Pocket / Link-Up Playmaker (#10 or Dropping 2nd Striker)
       tx = pocketX;
-      const halfSpaceSign = lane > 10 ? side : (p.lane >= 0 ? 1 : -1);
-      tz = clamp(34 + halfSpaceSign * (lane > 14 ? 9.5 : 8.2) + (b.z - 34) * 0.16, 15.0, 53.0);
+      const halfSpaceSign = effWingSign !== 0 ? effWingSign : lane > 10 ? side : (p.lane >= 0 ? 1 : -1);
+      tz = clamp(34 + halfSpaceSign * (lane > 14 ? 9.5 : 8.2) + (b.z - 34) * 0.16 + wingPull * 0.35, 13.0, 55.0);
       task = 'pocket';
       pace = (gap(p, pos(w, s, tx, tz)) > 8 ? 7.35 : 6.25) + paceBoost;
     } else if (p === triangleHelper && w.own) {
-      // 5. Forward-Diagonal Passing Triangle Option (slots cleanly into between-the-lines pocket in middle third!)
+      // 5. Forward-Diagonal Passing Triangle Option (tighter triangles in Possession, wider channels in Wing!)
       const isPoss = order === 'possession';
       const isWing = order === 'wing';
-      const prefSign = isPoss
-        ? (w.own.z > 34 ? -1 : 1)
+      const prefSign = effWingSign !== 0 ? effWingSign
+        : isPoss ? (w.own.z > 34 ? -1 : 1)
         : isWing ? (w.own.z >= 34 ? 1 : -1)
         : Math.abs(w.own.z - 34) > 16 ? (w.own.z > 34 ? -1 : 1) : (p.z >= w.own.z ? 1 : -1);
-      const fwdStep = x > 76 ? 5.5 : isPoss ? 9.5 : 12.2;
-      const latStep = isPoss ? 12.0 : isWing ? 16.0 : 14.0;
+      const fwdStep = x > 76 ? 5.5 : isPoss ? 8.4 : inCounter ? 15.5 : 12.2;
+      const latStep = isPoss ? 10.4 : isWing ? 17.5 : 13.8;
       const inMidPocketZone = x >= 34 && x <= 70 && oppBackX - oppMidX >= 4.2 && Math.abs(pocketX - (x + fwdStep)) < 18;
       tx = clamp(inMidPocketZone ? pocketX : (x + fwdStep), 18, Math.min(94, line - 1.1));
-      tz = clamp(w.own.z + prefSign * latStep, isPoss ? 10.0 : 4.2, isPoss ? 58.0 : 63.8);
+      tz = clamp(w.own.z + prefSign * latStep, isPoss ? 10.5 : 3.2, isPoss ? 57.5 : 64.8);
       task = 'triangle';
-      pace = 7.25 + paceBoost;
+      pace = (inCounter ? 8.2 : 7.25) + paceBoost;
     } else if (p === pivotHelper && w.own) {
-      // 6. Secondary Pivot / Recycling Option (opposite angle, clean 12-15m separation!)
+      // 6. Secondary Pivot / Recycling Option (opposite angle, clean 11-15m separation!)
       const isPoss = order === 'possession';
       const triZ = triangleHelper?.z ?? w.own.z;
       const oppSign = isPoss ? (w.own.z > 34 ? -1 : 1) : (triZ >= w.own.z ? -1 : 1);
       const stepX = x < 38 ? 7.0 : x > 74 ? -6.5 : -4.0;
       tx = clamp(x + stepX, 15, Math.min(84, line - 2.5));
-      tz = clamp(isPoss ? (34 + (w.own.z - 34) * 0.30 + oppSign * 11.5) : (w.own.z + oppSign * 14.0), isPoss ? 10.5 : 5.0, isPoss ? 57.5 : 63.0);
+      tz = clamp(isPoss ? (34 + (w.own.z - 34) * 0.28 + oppSign * 10.5) : (w.own.z + oppSign * 13.8), isPoss ? 11.0 : 5.0, isPoss ? 57.0 : 63.0);
       task = 'support';
       pace = 6.75 + paceBoost;
     } else if (p.back) {
-      // 7. Back-Four Build-Up Split (CBs split 20-25m wide!) & Compact Rest-Defense Back-3/4 Discipline
+      // 7. Back-Four Build-Up Split (CBs split 20-25m wide!) & Tactical Rest-Defense Discipline
       if (inBuildUp) {
         if (!p.wide) {
           const cbSide = Math.sign(p.lane || (p.i % 2 ? 1 : -1));
@@ -403,17 +405,18 @@ export function support(w, s) {
           pace = 7.95;
         } else {
           // Fullbacks hold compact build-up height (+6m ahead of CBs) and split briskly to the touchline!
-          tx = clamp(x + 7.0, 19.0, 30.0);
-          tz = clamp(34 + sign * 30.2, 2.4, 65.6);
+          tx = clamp(x + (order === 'wing' ? 9.0 : 7.0), 19.0, 32.0);
+          tz = clamp(34 + sign * (order === 'wing' ? 32.0 : order === 'defend' ? 23.0 : 30.2), 1.8, 66.2);
           task = 'width';
-          pace = Math.abs(p.z - 34) < 25.0 ? 8.35 : 6.85;
+          pace = Math.abs(p.z - 34) < (order === 'defend' ? 20.0 : 25.0) ? 8.35 : 6.85;
         }
       } else {
-        const overlapX = order === 'attack' ? 54 : order === 'wing' ? 50 : (targetWingSign !== 0 && sign === targetWingSign) ? 52 : 60;
+        const focusFb = effWingSign !== 0 && sign === effWingSign;
+        const overlapX = order === 'wing' ? 44 : focusFb ? 46 : order === 'attack' ? 52 : order === 'possession' ? 58 : 60;
         const canOver = order !== 'defend' && order !== 'counter';
-        const isBallSideFb = p.wide && sign === side;
-        const over = canOver && isBallSideFb && x > overlapX && x < 86 && gap(p, b) < 26 && Math.abs(b.z - 34) < 22;
-        let cbCap = order === 'attack' ? 58 : order === 'possession' ? 47 : order === 'defend' ? 39 : order === 'counter' ? 44 : 45;
+        const isBallSideFb = p.wide && (sign === side || (focusFb && x > 48));
+        const over = canOver && isBallSideFb && x > overlapX && x < 88 && gap(p, b) < (order === 'wing' ? 32 : 26) && (order === 'wing' || Math.abs(b.z - 34) < 24);
+        let cbCap = order === 'attack' ? 54 : order === 'possession' ? 51 : order === 'wing' ? 47 : order === 'counter' ? 41 : order === 'defend' ? 34 : 45;
         if (!p.wide && order !== 'attack') {
           let highestOppX = 99;
           for (const opp of w.teams[1 - s]) {
@@ -424,32 +427,33 @@ export function support(w, s) {
           // Rest-Defense Goal-Side Law: never push CBs past the opponent's highest counter-outlet striker!
           if (highestOppX < 70) cbCap = Math.min(cbCap, Math.max(19.5, highestOppX - 3.8));
         }
-        // Rest-Defense 3+1 Law: squeeze back-four up compactly behind our midfield (keeps CB pair central & counter-safe!)
-        const fbCap = over ? Math.min(68, cbCap + 10) : isBallSideFb ? Math.min(54, cbCap + 3.0) : Math.min(50, cbCap + 1.2);
-        const fbStep = over ? 5.5 : isBallSideFb ? 2.0 : 0.4;
+        // Rest-Defense 3+1 Law: squeeze back-four up compactly behind our midfield (wing fullbacks push aggressively forward!)
+        const fbCap = over ? Math.min(order === 'wing' ? 76 : 70, cbCap + (order === 'wing' ? 18 : 12)) : isBallSideFb ? Math.min(56, cbCap + 3.5) : Math.min(51, cbCap + 1.4);
+        const fbStep = over ? (order === 'wing' ? 8.5 : 6.0) : isBallSideFb ? 2.2 : 0.4;
         tx = over ? Math.min(x + fbStep, fbCap) : clamp(attAnchorX - 15.6 + (p.wide ? fbStep : 0) + depthBias * 0.65, 14, p.wide ? fbCap : cbCap);
-        const backSpan = p.wide ? 29.8 * wingStretch : 18.0;
+        const backSpan = p.wide ? 30.2 * wingStretch : 18.0;
         const weakSideFbHold = p.wide && !over && sign === -side && lane > 4.0;
-        tz = over ? 34 + sign * 30.2
-          : weakSideFbHold ? clamp(34 + sign * (order === 'defend' ? 26.5 : 30.2), 2.4, 65.6)
+        tz = over ? 34 + sign * (order === 'wing' ? 32.0 : 30.4)
+          : weakSideFbHold ? clamp(34 + sign * (order === 'defend' ? 22.0 : order === 'wing' ? 32.0 : 30.2), 1.8, 66.2)
           : 34 + p.lane * backSpan + (b.z - 34) * (p.wide ? 0.14 : 0.34) + wingPull * 0.25;
         task = over ? 'overlap' : 'protect';
-        const fbWideSnap = weakSideFbHold && Math.abs(p.z - 34) < (order === 'defend' ? 23.5 : 26.5);
-        pace = over ? 8.05 : (!p.wide && ownDepth > cbCap + 2.0) ? 8.65 : fbWideSnap ? 8.55 : gap(p, b) > 32 ? 6.6 : 5.55;
-        if (over && x > 56) showArrow = true;
+        const fbWideSnap = weakSideFbHold && Math.abs(p.z - 34) < (order === 'defend' ? 19.5 : 26.5);
+        pace = over ? 8.35 : (!p.wide && ownDepth > cbCap + 2.0) ? 8.65 : fbWideSnap ? 8.55 : gap(p, b) > 32 ? 6.6 : 5.55;
+        if (over && x > 50) showArrow = true;
       }
     } else if (p.front) {
-      // 8. Front-Line Attackers: Pre-Box Staging (x >= 48) + Selective Blindside Runs
+      // 8. Front-Line Attackers: Pre-Box Staging + Tactical Identity Runs (Wing stretch, Counter break, Anti-High-Line runs, Possession link)
       const available = line - ownDepth;
+      const oppHighLine = (w.orders?.[1 - s] === 'attack' || oppBackX < 58) && x >= 22 && x <= 68;
       const preBoxStage = x >= 48 && x <= 70 && order !== 'defend';
-      const sprintTrigger = inCounter || (carrierFacingAhead && available > 1.2 && x > 48 && gap(p, b) < 34);
-      const run = available > 0.8 && (inCounter ? x > 22 : x > (order === 'counter' ? 30 : 40));
-      const possDrop = order === 'possession' && x < 62 && gap(p, b) > 18 ? -3.0 * obey : 0;
-      const stagedMin = preBoxStage ? Math.min(91.0, line - 0.5) : (x + (order === 'possession' ? 7 : 9));
-      tx = Math.max(stagedMin, Math.min(x + (inCounter ? 27 : 23), line - 0.7)) + p.pref.xRun * 1.4 + depthBias * 0.50 + possDrop;
-      const baseSpan = p.wide && x < 82 ? 30.4 * wingStretch : 15.5;
-      tz = 34 + p.lane * baseSpan + (b.z - 34) * 0.08 + (centerPinch ? -(p.lane * centerPinch) : wingPull * 0.65);
-      if (run && sprintTrigger && x > 42 && x < 86) {
+      const sprintTrigger = inCounter || (oppHighLine && carrierFacingAhead && available > 0.6 && gap(p, b) < 42) || (carrierFacingAhead && available > 1.2 && x > 48 && gap(p, b) < 34);
+      const run = available > 0.8 && (inCounter || oppHighLine ? x > 20 : x > (order === 'counter' ? 28 : 40));
+      const possDrop = order === 'possession' && x < 64 && gap(p, b) > 16 ? -4.2 * obey : 0;
+      const stagedMin = preBoxStage ? Math.min(91.0, line - 0.5) : (x + (order === 'possession' ? 6.5 : 9));
+      tx = Math.max(stagedMin, Math.min(x + (inCounter || oppHighLine ? 32 : 23), line - 0.7)) + p.pref.xRun * 1.4 + depthBias * 0.55 + possDrop;
+      const baseSpan = p.wide && x < 84 ? 30.8 * wingStretch : 15.5;
+      tz = 34 + p.lane * baseSpan + (b.z - 34) * 0.08 + (centerPinch ? -(p.lane * centerPinch) : wingPull * 0.75);
+      if (run && sprintTrigger && (oppHighLine ? x > 22 : x > 42) && x < 86) {
         let nearCb = null, cbDist = 99;
         for (const q of oppBacks) {
           const gd = gap(p, q);
@@ -463,46 +467,52 @@ export function support(w, s) {
           tx = Math.max(tx, line + 0.55);
           tz = clamp(tz + diagSign * 3.0, 6.0, 62.0);
         }
-        showArrow = gap(p, b) < 36 && x > 48;
+        showArrow = gap(p, b) < 38 && (inCounter || oppHighLine || x > 48);
       }
       const inverted = p.wide && (p.foot * Math.sign(p.z - 34) * d > 0);
-      if (p.wide && x > 62) {
-        if (inverted && order !== 'wing') tz += (34 - tz) * 0.25;
-        else if (order === 'wing' && x < 86) tz = clamp(34 + sign * 29.8, 2.6, 65.4);
+      if (p.wide && x > 56) {
+        if (order === 'wing' && x < 88 && obey >= 0.80) tz = clamp(34 + sign * 31.4, 2.0, 66.0);
+        else if (inverted && order !== 'wing') tz += (34 - tz) * 0.25;
       }
       if (p.wide && side === sign && Math.abs(b.z - 34) > 19 && x > 58 && order !== 'wing') tz = 34 + sign * 12.5;
       task = (run && sprintTrigger) ? 'break' : p.wide ? 'width' : 'support';
-      pace = (inCounter ? 8.50 : (run && sprintTrigger) ? 8.15 : preBoxStage ? 7.95 : 6.45) + paceBoost;
+      pace = (inCounter ? 8.95 : (run && sprintTrigger) ? 8.20 : preBoxStage ? 7.95 : 6.45) + paceBoost;
     } else {
       // 9. Midfielders: Differentiated #6 DM Rest-Defense Anchor, #8 Half-Space Pocket Runner, and Wide Midfielder
       const isDm = p === dmPlayer;
       if (inBuildUp && isDm) {
         tx = clamp(x + 11.5, 22, 42);
-        tz = clamp(34 + (b.z - 34) * 0.18, 22.0, 46.0);
+        tz = clamp(34 + (b.z - 34) * 0.18 + wingPull * 0.25, 20.0, 48.0);
         task = 'support';
         pace = 6.45;
       } else {
-        const possPull = order === 'possession' && x < 70 && gap(p, b) > 11 && gap(p, b) < 26 ? 0.08 * obey : 0;
-        const midCap = order === 'attack' ? (isDm ? 56 : 72) : isDm ? 46 : !p.wide ? 64 : 68;
+        const possPull = order === 'possession' && x < 72 && gap(p, b) > 10 && gap(p, b) < 26 ? 0.12 * obey : 0;
+        const midCap = order === 'attack' ? (isDm ? 54 : 70)
+          : order === 'possession' ? (isDm ? 52 : 70)
+          : order === 'wing' ? (isDm ? 48 : p.wide ? 75 : 66)
+          : order === 'defend' ? (isDm ? 36 : 48)
+          : order === 'counter' ? (inCounter ? (isDm ? 52 : 74) : (isDm ? 42 : 56))
+          : isDm ? 46 : !p.wide ? 64 : 68;
         const underlapBoost = (!p.wide && !isDm && x > 54 && lane > 14 && sign === side && order !== 'defend') ? 5.2 : 0;
         const dmAnchorShift = isDm ? -7.5 : 0;
         const midPocketSlot = !isDm && !p.wide && x >= 34 && x <= 70 && oppBackX - oppMidX >= 4.2 && order !== 'defend';
         const rawMidX = midPocketSlot
           ? clamp(pocketX, 32, midCap)
-          : clamp(attAnchorX - 5.4 + dmAnchorShift + 9.5 * (p.band - 0.42) + p.pref.xRun * 1.4 + underlapBoost + depthBias * 0.8, 16, midCap);
-        // Keep non-pocket midfielders compactly tethered to rest-defense line in own/mid third so turnovers never leave 25m chasms!
-        const linkCap = (x < 74 && !midPocketSlot) ? Math.min(midCap, Math.max(43, attAnchorX + (isDm ? -5.8 : 2.2))) : midCap;
+          : clamp(attAnchorX - 5.4 + dmAnchorShift + 9.5 * (p.band - 0.42) + p.pref.xRun * 1.4 + underlapBoost + depthBias * 0.85, 16, midCap);
+        // Keep non-pocket midfielders compactly tethered to rest-defense line while allowing High Press & Wing mids more thrust!
+        const extraLink = order === 'attack' ? 3.2 : order === 'wing' && p.wide ? 5.5 : order === 'defend' ? -5.0 : 0;
+        const linkCap = (x < 74 && !midPocketSlot) ? Math.min(midCap, Math.max(order === 'defend' ? 35 : 43, attAnchorX + (isDm ? -5.8 : 2.4 + extraLink))) : midCap;
         tx = Math.min(rawMidX, linkCap);
-        const midSpan = p.wide ? 30.2 * wingStretch : 18.2;
+        const midSpan = p.wide ? 30.6 * wingStretch : 18.2;
         const weakSideMidHold = p.wide && sign === -side && lane > 6.5;
         tz = weakSideMidHold
-          ? clamp(34 + sign * (order === 'defend' ? 26.2 : 29.8), 2.6, 65.4)
-          : 34 + p.lane * midSpan + (b.z - 34) * (0.16 + possPull) + (centerPinch ? -(p.lane * (centerPinch * 0.75)) : wingPull * 0.68);
+          ? clamp(34 + sign * (order === 'defend' ? 21.0 : order === 'wing' ? 32.0 : 29.8), 1.8, 66.2)
+          : 34 + p.lane * midSpan + (b.z - 34) * (0.16 + possPull) + (centerPinch ? -(p.lane * (centerPinch * 0.78)) : wingPull * 0.78);
         if (underlapBoost > 0) tz = clamp(34 + side * 12.0, 14.0, 54.0);
-        if (possPull > 0) tx = tx + (x - tx) * 0.18;
+        if (possPull > 0) tx = tx + (x - tx) * 0.22;
         if (x > 68 && !p.wide && !isDm && p.band >= 0.5 && order !== 'defend') tx = Math.max(tx, Math.min(midCap, x + 1.5));
-        const midWideSnap = weakSideMidHold && Math.abs(p.z - 34) < 25.5;
-        pace = (midWideSnap ? 8.25 : x > 68 || inCounter || ownDepth < attAnchorX - 11 ? 7.25 : 6.15) + paceBoost;
+        const midWideSnap = weakSideMidHold && Math.abs(p.z - 34) < (order === 'defend' ? 19.0 : 25.5);
+        pace = (midWideSnap ? 8.25 : x > 68 || inCounter || ownDepth < attAnchorX - 11 ? 7.35 : 6.15) + paceBoost;
       }
     }
 
@@ -518,7 +528,7 @@ export function support(w, s) {
 
     const offMargin = isBoxSlot ? 0.15 : 0.35;
     const ceiling = Math.min(101, Math.max(ownDepth > line ? line - 1.2 : line - offMargin, 12));
-    tx = clamp(tx, 4, ceiling); tz = clamp(tz, 2.6, 65.4);
+    tx = clamp(tx, 4, ceiling); tz = clamp(tz, order === 'wing' ? 1.8 : 2.6, order === 'wing' ? 66.2 : 65.4);
     let point = pos(w, s, tx, tz);
 
     // 11. Memory-Biased Passing-Lane Dodge (replaces stateless [0,-3.7,+3.7] flip-flopping!)

@@ -267,11 +267,28 @@ function recordTacticSnapshot(w, side, moveDesc) {
   });
 }
 
+function resetSideLocksAndWake(w, side) {
+  if (w.defLocks?.[side]) {
+    w.defLocks[side].leadUntil = 0;
+    w.defLocks[side].secondUntil = 0;
+    w.defLocks[side].coverUntil = 0;
+    w.defLocks[side].cover2Until = 0;
+  }
+  if (w.attLocks?.[side]) {
+    w.attLocks[side].triUntil = 0;
+    w.attLocks[side].pivUntil = 0;
+    w.attLocks[side].widthUntil = 0;
+    w.attLocks[side].pocketUntil = 0;
+  }
+  wakeTeam(w, side, 0.015, true);
+}
+
 export function setFormation(w, side, formIndex) {
   const idx = clamp(Math.round(Number(formIndex) || 0), 0, 9);
   if (w.shapes[side] === idx) return false;
   w.shapes[side] = idx;
   roles(w);
+  resetSideLocksAndWake(w, side);
   recordTacticSnapshot(w, side, `变阵 ${FORMATION_NAMES[idx] || idx}`);
   note(w, 'tactic', null, { team: side, kind: 'formation', value: idx, minute: mappedMinute(w) });
   return true;
@@ -281,6 +298,7 @@ export function setOrder(w, side, order) {
   const ok = normalizeOrder(order);
   if (w.orders[side] === ok) return false;
   w.orders[side] = ok;
+  resetSideLocksAndWake(w, side);
   recordTacticSnapshot(w, side, ORDER_LABELS[ok] || ok);
   note(w, 'tactic', null, { team: side, kind: 'order', value: ok, label: ORDER_LABELS[ok] || ok, minute: mappedMinute(w) });
   return true;
@@ -290,6 +308,7 @@ export function setLane(w, side, lane) {
   const ok = ['left', 'center', 'right', 'balanced'].includes(lane) ? lane : 'balanced';
   if (w.lanes[side] === ok) return false;
   w.lanes[side] = ok;
+  resetSideLocksAndWake(w, side);
   recordTacticSnapshot(w, side, LANE_LABELS[ok] || ok);
   note(w, 'tactic', null, { team: side, kind: 'lane', value: ok, minute: mappedMinute(w) });
   return true;
@@ -1148,9 +1167,9 @@ export function match(seed = 1, options = {}) {
   const opts = {
     halfSecs,
     // Calibrated for 4-min realistic compact stats: 10-14 shots, 3-5 saves, 3-5 corners, 2.1-2.7 goals/match!
-    tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 37.5 : 0),
-    shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.50 : 1),
-    gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? -0.022 : 0),
+    tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 53.5 : 0),
+    shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.49 : 1),
+    gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? -0.052 : 0),
     pauseAtHalftime: options.pauseAtHalftime ?? true,
     ...options,
   };
