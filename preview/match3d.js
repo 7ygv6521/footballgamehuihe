@@ -1,6 +1,6 @@
 // node_modules/three/build/three.core.js
 var CullFaceNone = 0, CullFaceBack = 1, CullFaceFront = 2;
-var PCFShadowMap = 1, PCFSoftShadowMap = 2, VSMShadowMap = 3, FrontSide = 0, BackSide = 1, DoubleSide = 2, NoBlending = 0, NormalBlending = 1, AdditiveBlending = 2, SubtractiveBlending = 3, MultiplyBlending = 4, CustomBlending = 5;
+var BasicShadowMap = 0, PCFShadowMap = 1, PCFSoftShadowMap = 2, VSMShadowMap = 3, FrontSide = 0, BackSide = 1, DoubleSide = 2, NoBlending = 0, NormalBlending = 1, AdditiveBlending = 2, SubtractiveBlending = 3, MultiplyBlending = 4, CustomBlending = 5;
 var AddEquation = 100, SubtractEquation = 101, ReverseSubtractEquation = 102, MinEquation = 103, MaxEquation = 104, ZeroFactor = 200, OneFactor = 201, SrcColorFactor = 202, OneMinusSrcColorFactor = 203, SrcAlphaFactor = 204, OneMinusSrcAlphaFactor = 205, DstAlphaFactor = 206, OneMinusDstAlphaFactor = 207, DstColorFactor = 208, OneMinusDstColorFactor = 209, SrcAlphaSaturateFactor = 210, ConstantColorFactor = 211, OneMinusConstantColorFactor = 212, ConstantAlphaFactor = 213, OneMinusConstantAlphaFactor = 214, NeverDepth = 0, AlwaysDepth = 1, LessDepth = 2, LessEqualDepth = 3, EqualDepth = 4, GreaterEqualDepth = 5, GreaterDepth = 6, NotEqualDepth = 7, MultiplyOperation = 0, MixOperation = 1, AddOperation = 2, NoToneMapping = 0, LinearToneMapping = 1, ReinhardToneMapping = 2, CineonToneMapping = 3, ACESFilmicToneMapping = 4, CustomToneMapping = 5, AgXToneMapping = 6, NeutralToneMapping = 7, AttachedBindMode = "attached", DetachedBindMode = "detached", UVMapping = 300, CubeReflectionMapping = 301, CubeRefractionMapping = 302, EquirectangularReflectionMapping = 303, EquirectangularRefractionMapping = 304, RepeatWrapping = 1e3, ClampToEdgeWrapping = 1001, MirroredRepeatWrapping = 1002, NearestFilter = 1003, NearestMipmapNearestFilter = 1004;
 var NearestMipmapLinearFilter = 1005;
 var LinearFilter = 1006, LinearMipmapNearestFilter = 1007;
@@ -8,7 +8,7 @@ var LinearMipmapLinearFilter = 1008;
 var UnsignedByteType = 1009, ByteType = 1010, ShortType = 1011, UnsignedShortType = 1012, IntType = 1013, UnsignedIntType = 1014, FloatType = 1015, HalfFloatType = 1016, UnsignedShort4444Type = 1017, UnsignedShort5551Type = 1018, UnsignedInt248Type = 1020, UnsignedInt5999Type = 35902, UnsignedInt101111Type = 35899, AlphaFormat = 1021, RGBFormat = 1022, RGBAFormat = 1023, DepthFormat = 1026, DepthStencilFormat = 1027, RedFormat = 1028, RedIntegerFormat = 1029, RGFormat = 1030, RGIntegerFormat = 1031;
 var RGBAIntegerFormat = 1033, RGB_S3TC_DXT1_Format = 33776, RGBA_S3TC_DXT1_Format = 33777, RGBA_S3TC_DXT3_Format = 33778, RGBA_S3TC_DXT5_Format = 33779, RGB_PVRTC_4BPPV1_Format = 35840, RGB_PVRTC_2BPPV1_Format = 35841, RGBA_PVRTC_4BPPV1_Format = 35842, RGBA_PVRTC_2BPPV1_Format = 35843, RGB_ETC1_Format = 36196, RGB_ETC2_Format = 37492, RGBA_ETC2_EAC_Format = 37496, R11_EAC_Format = 37488, SIGNED_R11_EAC_Format = 37489, RG11_EAC_Format = 37490, SIGNED_RG11_EAC_Format = 37491, RGBA_ASTC_4x4_Format = 37808, RGBA_ASTC_5x4_Format = 37809, RGBA_ASTC_5x5_Format = 37810, RGBA_ASTC_6x5_Format = 37811, RGBA_ASTC_6x6_Format = 37812, RGBA_ASTC_8x5_Format = 37813, RGBA_ASTC_8x6_Format = 37814, RGBA_ASTC_8x8_Format = 37815, RGBA_ASTC_10x5_Format = 37816, RGBA_ASTC_10x6_Format = 37817, RGBA_ASTC_10x8_Format = 37818, RGBA_ASTC_10x10_Format = 37819, RGBA_ASTC_12x10_Format = 37820, RGBA_ASTC_12x12_Format = 37821, RGBA_BPTC_Format = 36492, RGB_BPTC_SIGNED_Format = 36494, RGB_BPTC_UNSIGNED_Format = 36495, RED_RGTC1_Format = 36283, SIGNED_RED_RGTC1_Format = 36284, RED_GREEN_RGTC2_Format = 36285, SIGNED_RED_GREEN_RGTC2_Format = 36286;
 var InterpolateDiscrete = 2300, InterpolateLinear = 2301, InterpolateSmooth = 2302, InterpolateBezier = 2303, ZeroCurvatureEnding = 2400, ZeroSlopeEnding = 2401, WrapAroundEnding = 2402;
-var BasicDepthPacking = 3200;
+var BasicDepthPacking = 3200, RGBADepthPacking = 3201;
 var TangentSpaceNormalMap = 0, ObjectSpaceNormalMap = 1, NoColorSpace = "", SRGBColorSpace = "srgb", LinearSRGBColorSpace = "srgb-linear", LinearTransfer = "linear", SRGBTransfer = "srgb";
 var KeepStencilOp = 7680;
 var AlwaysStencilFunc = 519, NeverCompare = 512, LessCompare = 513, EqualCompare = 514, LessEqualCompare = 515, GreaterCompare = 516, NotEqualCompare = 517, GreaterEqualCompare = 518, AlwaysCompare = 519, StaticDrawUsage = 35044;
@@ -23245,19 +23245,19 @@ function mergeAttributes(attributes) {
 var _hashFloat64 = new Float64Array(1), _hashInt32 = new Int32Array(_hashFloat64.buffer);
 
 // src/game/match3d/field.js
-var seed = 19074, rnd = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296, canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
-function texture(c, repeat = !1, { srgb = !0, anisotropy = 4 } = {}) {
-  let w = c.width || 1, h = c.height || 1, ctx = c.getContext("2d"), t;
+var seed = 19074, rnd = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296, isPot = (n) => n > 0 && (n & n - 1) === 0, canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+function texture(c, repeat = !1, { srgb = !0, anisotropy = 4, mipmaps = !0 } = {}) {
+  let w = c.width || 1, h = c.height || 1, pot = isPot(w) && isPot(h), useMip = !!(mipmaps && pot), ctx = c.getContext("2d"), t;
   if (ctx && typeof ctx.getImageData == "function") {
     let src = ctx.getImageData(0, 0, w, h).data, rowBytes = w * 4, data2 = new Uint8Array(src.length);
     for (let y = 0; y < h; y++) data2.set(src.subarray((h - 1 - y) * rowBytes, (h - y) * rowBytes), y * rowBytes);
-    t = new DataTexture(data2, w, h, RGBAFormat), t.flipY = !1, t.generateMipmaps = !0, t.minFilter = LinearMipmapLinearFilter, t.magFilter = LinearFilter, t.needsUpdate = !0, c.width = 0, c.height = 0;
+    t = new DataTexture(data2, w, h, RGBAFormat), t.flipY = !1, t.generateMipmaps = useMip, t.minFilter = useMip ? LinearMipmapLinearFilter : LinearFilter, t.magFilter = LinearFilter, t.needsUpdate = !0, c.width = 0, c.height = 0;
   } else
-    t = new CanvasTexture(c);
-  return t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace, t.anisotropy = anisotropy, repeat && (t.wrapS = t.wrapT = RepeatWrapping), t;
+    t = new CanvasTexture(c), t.generateMipmaps = useMip, t.minFilter = useMip ? LinearMipmapLinearFilter : LinearFilter;
+  return t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace, t.anisotropy = useMip ? anisotropy : 1, repeat && pot && (t.wrapS = t.wrapT = RepeatWrapping), t;
 }
-function turf() {
-  let c = canvas(2048, 1380), g = c.getContext("2d"), pix = g.createImageData(c.width, c.height), p = pix.data, sw = c.width / 113, sh = c.height / 76, lanes = Float32Array.from({ length: c.width }, (_, i) => 6.4 * Math.tanh(56 * Math.cos((i / sw - 56.5) * Math.PI / 5.833))), col = 0;
+function turf(lite = !1) {
+  let c = canvas(lite ? 1024 : 2048, lite ? 512 : 1024), g = c.getContext("2d"), pix = g.createImageData(c.width, c.height), p = pix.data, sw = c.width / 113, sh = c.height / 76, lanes = Float32Array.from({ length: c.width }, (_, i) => 6.4 * Math.tanh(56 * Math.cos((i / sw - 56.5) * Math.PI / 5.833))), col = 0;
   for (let j = 0; j < c.height; j++) {
     let y = j / sh - 4, scan = (rnd() - 0.5) * 1.5 + 1.52 * Math.tanh(65 * Math.cos((y - 34) * Math.PI / 5.67));
     for (let i = 0; i < c.width; i++) {
@@ -23266,13 +23266,15 @@ function turf() {
     }
   }
   g.putImageData(pix, 0, 0), g.scale(sw, sh), g.translate(4, 4), g.lineCap = "round", g.strokeStyle = "rgba(6,40,8,.105)", g.lineWidth = 0.055;
-  for (let i = 0; i < 9e3; i++) {
+  let blades = lite ? 4500 : 9e3;
+  for (let i = 0; i < blades; i++) {
     let x = rnd() * 105, y = rnd() * 68;
     g.beginPath(), g.moveTo(x, y), g.lineTo(x + 0.09, y + rnd() * 0.17), g.stroke();
   }
   for (let side of [0, 1]) {
     g.save(), side && (g.translate(105, 68), g.rotate(Math.PI));
-    for (let j = 0; j < 320; j++) {
+    let scuffs = lite ? 180 : 320;
+    for (let j = 0; j < scuffs; j++) {
       let x = 2.15 + (rnd() + rnd() - 1) * 2.5, y = 34 + (rnd() + rnd() - 1) * 4.8;
       g.fillStyle = j % 3 ? "rgba(142,118,57,.115)" : "rgba(230,184,115,.174)", g.beginPath(), g.ellipse(x, y, 0.05 + 0.23 * rnd(), 0.022 + 0.075 * rnd(), rnd() * 2 - 1, 0, 7), g.fill();
     }
@@ -23288,16 +23290,17 @@ function turf() {
   line(52.5, 0, 52.5, 68), arc(52.5, 34, 9.15), arc(52.5, 34, 0.11), g.fill();
   for (let i = 0; i < 2; i++)
     g.save(), i && (g.translate(105, 68), g.rotate(Math.PI)), g.strokeRect(0, 13.84, 16.5, 40.32), g.strokeRect(0, 24.84, 5.5, 18.32), arc(11, 34, 0.115), g.fill(), arc(11, 34, 9.15, -0.926, 0.926), arc(0, 0, 1, 0, Math.PI / 2), arc(0, 68, 1, -Math.PI / 2, 0), g.restore();
-  return texture(c, !1, { srgb: !0, anisotropy: 4 });
+  return texture(c, !1, { srgb: !0, anisotropy: lite ? 2 : 4 });
 }
-function pitchMaterial() {
-  let mat = new MeshStandardMaterial({ map: turf(), roughness: 0.95 }), c = canvas(256, 256), g = c.getContext("2d");
-  g.fillStyle = "#808080", g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 12e3; i++) {
-    let x = rnd() * 256, y = rnd() * 256;
+function pitchMaterial(lite = !1) {
+  let mat = new MeshStandardMaterial({ map: turf(lite), roughness: 0.95 }), sz = lite ? 128 : 256, c = canvas(sz, sz), g = c.getContext("2d");
+  g.fillStyle = "#808080", g.fillRect(0, 0, sz, sz);
+  let count = lite ? 3e3 : 12e3;
+  for (let i = 0; i < count; i++) {
+    let x = rnd() * sz, y = rnd() * sz;
     g.strokeStyle = i % 2 ? "#2222228a" : "#dedede8a", g.beginPath(), g.moveTo(x, y), g.lineTo(x + 1.7 * rnd() - 1.4, y + 0.8 + 4 * rnd()), g.stroke();
   }
-  let detail = texture(c, !0, { srgb: !1, anisotropy: 2 });
+  let detail = texture(c, !0, { srgb: !1, anisotropy: lite ? 1 : 2 });
   return mat.userData.extraTextures = [detail], mat.onBeforeCompile = (s) => {
     s.uniforms.grassBlades = { value: detail }, s.fragmentShader = `uniform sampler2D grassBlades;
 ` + s.fragmentShader.replace("#include <map_fragment>", `
@@ -23307,16 +23310,16 @@ function pitchMaterial() {
   `);
   }, mat;
 }
-function ad() {
-  let c = canvas(2048, 64), g = c.getContext("2d");
-  return ["\u25C8  VANTA", "NORTH / 11", "\u2215\u2215\u2215   AERO", "PRISM   \u25C0", "\u2733   HALO", "NORTH / 11", "\u25C7  APEX", "\u2215\u2215\u2215   AERO"].forEach((s, i) => {
+function ad(lite = !1) {
+  let w = lite ? 1024 : 2048, c = canvas(w, 64), g = c.getContext("2d");
+  return lite && g.scale(0.5, 1), ["\u25C8  VANTA", "NORTH / 11", "\u2215\u2215\u2215   AERO", "PRISM   \u25C0", "\u2733   HALO", "NORTH / 11", "\u25C7  APEX", "\u2215\u2215\u2215   AERO"].forEach((s, i) => {
     let x = i * 256;
     g.fillStyle = ["#153669", "#08172a", "#00b4a5", "#c72a39", "#202e48", "#131c31", "#195b93", "#152d51"][i], g.fillRect(x, 0, 256, 64), g.fillStyle = i === 4 ? "#89b1bc" : "#fff", g.textAlign = "center", g.font = "italic 900 36px Arial", g.fillText(s, x + 128, 46, 232);
-  }), texture(c, !0, { srgb: !0, anisotropy: 2 });
+  }), texture(c, !0, { srgb: !0, anisotropy: lite ? 1 : 2 });
 }
-function fans(home2, chant = !1) {
-  let local = home2 ? 81818 : 60906, rnd2 = () => (local = Math.imul(local, 1664525) + 1013904223 >>> 0) / 4294967296, c = canvas(2048, 128), g = c.getContext("2d");
-  g.scale(0.5, 128 / 192);
+function fans(home2, chant = !1, lite = !1) {
+  let local = home2 ? 81818 : 60906, rnd2 = () => (local = Math.imul(local, 1664525) + 1013904223 >>> 0) / 4294967296, fw = lite ? 1024 : 2048, c = canvas(fw, 128), g = c.getContext("2d");
+  g.scale(lite ? 0.25 : 0.5, 128 / 192);
   function ellipse(x, y, w, h, col) {
     g.fillStyle = col, g.beginPath(), g.ellipse(x, y, w, h, 0, 0, 7), g.fill();
   }
@@ -23335,10 +23338,10 @@ function fans(home2, chant = !1) {
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   let fade = g.createLinearGradient(0, 0, 0, 128);
-  return fade.addColorStop(0, "rgba(4,8,18,.06)"), fade.addColorStop(0.5, "rgba(9,12,24,.21)"), fade.addColorStop(1, "rgba(1,7,16,.91)"), g.globalCompositeOperation = "source-atop", g.fillStyle = fade, g.fillRect(0, 0, 2048, 128), texture(c, !0, { srgb: !0, anisotropy: 2 });
+  return fade.addColorStop(0, "rgba(4,8,18,.06)"), fade.addColorStop(0.5, "rgba(9,12,24,.21)"), fade.addColorStop(1, "rgba(1,7,16,.91)"), g.globalCompositeOperation = "source-atop", g.fillStyle = fade, g.fillRect(0, 0, fw, 128), texture(c, !0, { srgb: !0, anisotropy: lite ? 1 : 2 });
 }
-function stadium(scene, { openCameraBay = !1 } = {}) {
-  let ground = new Mesh(new PlaneGeometry(113, 76), pitchMaterial());
+function stadium(scene, { openCameraBay = !1, lite = !1 } = {}) {
+  let ground = new Mesh(new PlaneGeometry(113, 76), pitchMaterial(lite));
   ground.rotation.x = -Math.PI / 2, ground.position.set(52.5, 0, 34), ground.receiveShadow = !0, scene.add(ground);
   let pieces = [], panels = /* @__PURE__ */ new Map(), flags = [], redTime = { value: new Vector3() }, blueTime = { value: new Vector3() };
   function addGeo(geo, color, pos2, rot) {
@@ -23352,7 +23355,7 @@ function stadium(scene, { openCameraBay = !1 } = {}) {
   }
   function pole(a, b, r, c) {
     let v = new Vector3(...b).sub(new Vector3(...a));
-    addGeo(new CylinderGeometry(r, r, v.length(), 12), c, a.map((f, i) => (f + b[i]) / 2), new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), v.normalize()));
+    addGeo(new CylinderGeometry(r, r, v.length(), lite ? 8 : 12), c, a.map((f, i) => (f + b[i]) / 2), new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), v.normalize()));
   }
   function rect(map, a, b, c, d, u = 1, v = 1, off = 0) {
     panels.has(map) || panels.set(map, { pt: [], uv: [] });
@@ -23360,14 +23363,14 @@ function stadium(scene, { openCameraBay = !1 } = {}) {
     q.pt.push(...a, ...b, ...c, ...a, ...c, ...d), q.uv.push(off, 0, off + u, 0, off + u, v, off, 0, off + u, v, off, v);
   }
   box([52.5, -0.32, 34], [205, 0.56, 160], 4023119);
-  let adtex = ad(), fansH = fans(!0), fansA = fans(!1), redCheer = fans(!0, !0), blueCheer = fans(!1, !0), banner = canvas(1024, 96), bg = banner.getContext("2d");
-  bg.fillStyle = "#931b2c", bg.fillRect(0, 0, 1024, 96), bg.fillStyle = "#ffecdb", bg.font = "900 46px Arial", bg.textAlign = "center", bg.fillText("\u2605   HARBOUR  CITY   \u2022   EST.  1984   \u2605", 512, 68);
-  let ban2 = texture(banner, !0, { srgb: !0, anisotropy: 2 }), away = canvas(1024, 96), ab = away.getContext("2d");
-  ab.fillStyle = "#185795", ab.fillRect(0, 0, 1024, 96), ab.font = "italic 900 46px Arial", ab.textAlign = "center", ab.fillStyle = "#f0f7ff", ab.fillText("\u2605   BAY   \u2022   BLUE AND WHITE   \u2605", 512, 68);
-  let blueBan = texture(away, !0, { srgb: !0, anisotropy: 2 });
+  let adtex = ad(lite), fansH = fans(!0, !1, lite), fansA = fans(!1, !1, lite), redCheer = fans(!0, !0, lite), blueCheer = fans(!1, !0, lite), bw = lite ? 512 : 1024, bh = lite ? 64 : 128, banner = canvas(bw, bh), bg = banner.getContext("2d");
+  lite && bg.scale(0.5, 0.5), bg.fillStyle = "#931b2c", bg.fillRect(0, 0, 1024, 128), bg.fillStyle = "#ffecdb", bg.font = "900 50px Arial", bg.textAlign = "center", bg.fillText("\u2605   HARBOUR  CITY   \u2022   EST.  1984   \u2605", 512, 82);
+  let ban2 = texture(banner, !0, { srgb: !0, anisotropy: lite ? 1 : 2 }), away = canvas(bw, bh), ab = away.getContext("2d");
+  lite && ab.scale(0.5, 0.5), ab.fillStyle = "#185795", ab.fillRect(0, 0, 1024, 128), ab.font = "italic 900 50px Arial", ab.textAlign = "center", ab.fillStyle = "#f0f7ff", ab.fillText("\u2605   BAY   \u2022   BLUE AND WHITE   \u2605", 512, 82);
+  let blueBan = texture(away, !0, { srgb: !0, anisotropy: lite ? 1 : 2 });
   function flagMap(color, reverse) {
-    let flag = canvas(128, 80), ctx = flag.getContext("2d");
-    return ctx.fillStyle = color, ctx.fillRect(0, 0, 128, 80), ctx.fillStyle = reverse ? "#c92532" : "#fff3eb", ctx.fillRect(0, 5, 128, 4), ctx.fillRect(0, 71, 128, 4), ctx.font = "900 44px Arial", ctx.textAlign = "center", ctx.fillText("\u2605", 64, 54), texture(flag, !1, { srgb: !0, anisotropy: 2 });
+    let flag = canvas(128, 64), ctx = flag.getContext("2d");
+    return ctx.fillStyle = color, ctx.fillRect(0, 0, 128, 64), ctx.fillStyle = reverse ? "#c92532" : "#fff3eb", ctx.fillRect(0, 4, 128, 4), ctx.fillRect(0, 56, 128, 4), ctx.font = "900 38px Arial", ctx.textAlign = "center", ctx.fillText("\u2605", 64, 45), texture(flag, !1, { srgb: !0, anisotropy: lite ? 1 : 2 });
   }
   let pennants = [flagMap("#c91e32"), flagMap("#fff4ea", !0), flagMap("#287ac9")], outline = [[-2, -9], [107, -9], [115, -1], [115, 69], [107, 77], [-2, 77], [-10, 69], [-10, -1]];
   for (let i = 0; i < 8; i++) {
@@ -23375,7 +23378,7 @@ function stadium(scene, { openCameraBay = !1 } = {}) {
       let e = z * 0.415, f = (z + d) * 0.415;
       rect(tex, p(-e, y, z), p(w + e, y, z), p(w + f, y + h, z + d), p(-f, y + h, z + d), cells, rows, rnd());
     }, bank = function(y, z, e) {
-      let stride = (w + 2 * e) / n, parts = Math.max(2, Math.ceil(stride / 2.15)), offset = rnd();
+      let stride = (w + 2 * e) / n, parts = Math.max(2, Math.ceil(stride / (lite ? 4.2 : 2.15))), offset = rnd();
       for (let j = 0; j < n; j++) for (let s = 0; s < parts; s++) {
         let left = -e + j * stride + 0.47, a = left + (stride - 0.94) * s / parts, b = left + (stride - 0.94) * (s + 1) / parts;
         rect(seats, p(a, y, z), p(b, y, z), p(b, y + 1.92, z + 0.09), p(a, y + 1.92, z + 0.09), (b - a) / 39, 1, offset + a / 39);
@@ -23393,22 +23396,25 @@ function stadium(scene, { openCameraBay = !1 } = {}) {
     for (let j = 0; j <= n; j++) {
       let e = j / n, mid = e * w;
       for (let [z, h] of [[0, 1.42], [17, 11.34]]) {
-        let length = z ? 18 : 17, shift = (e - 0.5) * 0.83;
-        for (let k = 0; k < 18; k++) {
-          let t = k / 18;
-          box(p(mid + shift * (z + t * length), h + t * (z ? 11 : 8.7), z + t * length), [1, 0.18, 1.25], 8815484, -Math.atan2(dz, dx));
+        let length = z ? 18 : 17, shift = (e - 0.5) * 0.83, stairSteps = lite ? 10 : 18;
+        for (let k = 0; k < stairSteps; k++) {
+          let t = k / stairSteps;
+          box(p(mid + shift * (z + t * length), h + t * (z ? 11 : 8.7), z + t * length), [1, 0.18, lite ? 2.1 : 1.25], 8815484, -Math.atan2(dz, dx));
         }
       }
       let ceiling = !(openCameraBay && i === 4);
       if (ceiling && (pole(p(mid, 23, 34), p(mid, 21, 5), 0.16, 3359827), pole(p(mid, 25, 33), p(mid, 21, 5), 0.09, 6647931), pole(p(mid, 11.4, 17), p(mid, 25, 35), 0.22, 2438212)), j < n) {
         if (ceiling) {
           box(p(mid + w / n / 2, 21.6, 18), [w / n + 0.22, 0.26, 30], 2174269, -Math.atan2(dz, dx)), box(p(mid + w / n / 2, 20.89, 5), [w / n, 0.75, 1.5], 1517879, -Math.atan2(dz, dx));
-          for (let k = 0; k < 8; k++) box(p(mid + w / n * (k + 0.5) / 8, 20.68, 4.2), [w / n / 9, 0.25, 0.22], 16318463, -Math.atan2(dz, dx));
+          let lampCount = lite ? 4 : 8;
+          for (let k = 0; k < lampCount; k++) box(p(mid + w / n * (k + 0.5) / lampCount, 20.68, 4.2), [w / n / (lampCount + 1), 0.25, 0.22], 16318463, -Math.atan2(dz, dx));
         }
-        let x = mid + 2 + rnd() * 4, z = 3 + rnd() * 5, h = 2 + z * 0.51;
-        pole(p(x, h, z), p(x, h + 2.55, z), 0.022, 4473941);
-        let a = p(x, h + 2.5, z), b = p(x + 2, h + 2.5, z), flag = new Mesh(new PlaneGeometry(2, 1.22, 9, 2), new MeshBasicMaterial({ map: pennants[seats === fansA ? 2 : j % 2], side: DoubleSide }));
-        flag.position.set((a[0] + b[0]) / 2, h + 1.92, (a[2] + b[2]) / 2), flag.rotation.y = -Math.atan2(dz, dx), flag.userData.red = seats === fansH, scene.add(flag), flags.push(flag);
+        if (!lite || j % 2 === 0) {
+          let x = mid + 2 + rnd() * 4, z = 3 + rnd() * 5, h = 2 + z * 0.51;
+          pole(p(x, h, z), p(x, h + 2.55, z), 0.022, 4473941);
+          let a = p(x, h + 2.5, z), b = p(x + 2, h + 2.5, z), flag = new Mesh(new PlaneGeometry(2, 1.22, lite ? 4 : 9, lite ? 1 : 2), new MeshBasicMaterial({ map: pennants[seats === fansA ? 2 : j % 2], side: DoubleSide }));
+          flag.position.set((a[0] + b[0]) / 2, h + 1.92, (a[2] + b[2]) / 2), flag.rotation.y = -Math.atan2(dz, dx), flag.userData.red = seats === fansH, scene.add(flag), flags.push(flag);
+        }
       }
     }
     for (let u = 0; u < 2; u++) pole(p(4.7 * 0.415, 1.12 + u * 0.12, -4.7), p(w - 4.7 * 0.415, 1.12 + u * 0.12, -4.7), 0.045, 1187113);
@@ -23430,14 +23436,17 @@ function stadium(scene, { openCameraBay = !1 } = {}) {
       }
       geo.setAttribute("color", new Float32BufferAttribute(col, 3)), material.vertexColors = !0;
       let chantTex = map === fansH ? redCheer : blueCheer;
-      material.userData.extraTextures = [chantTex], material.onBeforeCompile = (s) => {
+      material.userData.extraTextures = [chantTex];
+      let sampleCall = lite ? `vec4 watching=texture2D(map,vMapUv);
+       float delay=.14*fract(sin(floor(vMapUv.x*64.)*12.47)*211.);
+       float response=smoothstep(delay,.84+delay,terraceTime.y);
+       diffuseColor*=mix(watching,texture2D(chantMap,vMapUv),response);` : `vec4 watching=texture2D(map,vMapUv,terraceTime.z);
+       float delay=.14*fract(sin(floor(vMapUv.x*64.)*12.47)*211.);
+       float response=smoothstep(delay,.84+delay,terraceTime.y);
+       diffuseColor*=mix(watching,texture2D(chantMap,vMapUv,terraceTime.z),response);`;
+      material.onBeforeCompile = (s) => {
         s.uniforms.terraceTime = map === fansH ? redTime : blueTime, s.uniforms.chantMap = { value: chantTex }, s.fragmentShader = `uniform sampler2D chantMap;uniform vec3 terraceTime;
-` + s.fragmentShader.replace("#include <map_fragment>", `
-      vec4 watching=texture2D(map,vMapUv,terraceTime.z);
-      float delay=.14*fract(sin(floor(vMapUv.x*64.)*12.47)*211.);
-      float response=smoothstep(delay,.84+delay,terraceTime.y);
-      diffuseColor*=mix(watching,texture2D(chantMap,vMapUv,terraceTime.z),response);
-    `), s.vertexShader = `uniform vec3 terraceTime;
+` + s.fragmentShader.replace("#include <map_fragment>", sampleCall), s.vertexShader = `uniform vec3 terraceTime;
 ` + s.vertexShader.replace("#include <begin_vertex>", `
      #include <begin_vertex>
      float phase=dot(position,vec3(.79,9.31,.97));
@@ -23457,7 +23466,7 @@ function stadium(scene, { openCameraBay = !1 } = {}) {
     let dx = x === 0 ? 1 : -1, dz = z < 34 ? 0.27 : -0.27, at = (forward, h, offset = 0) => [x + dx * (-3.6 + forward), h, z + dz * forward + offset];
     box(at(0, 0.04), [0.79, 0.075, 0.65], 1516338), pole(at(0, 0.08), at(0, 0.68), 0.061, 4477537), box(at(0, 0.69), [0.57, 0.32, 0.32], 2240579, -Math.atan2(dz, dx)), pole(at(0.25, 0.7), at(0.55, 0.7), 0.109, 15656919), pole(at(0.51, 0.7), at(0.66, 0.7), 0.127, 1515818), pole(at(0.65, 0.7), at(0.675, 0.7), 0.086, 3426390);
   }
-  let nets = [];
+  let nets = [], netW = lite ? 36 : 66, netH = lite ? 13 : 22, netSide = lite ? 11 : 19, netTop = lite ? 9 : 15;
   for (let x of [0, 105]) {
     let net = function(n, m, at) {
       for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
@@ -23469,23 +23478,25 @@ function stadium(scene, { openCameraBay = !1 } = {}) {
       pole(p(0, 0, side), p(0, 2.44, side), 0.064, 16777215), pole(p(0, 0.03, side), p(2.3, 0.03, side), 0.037, 14542055), pole(p(2.36, 0, side), p(1.73, 2.47, side), 0.017, 13555161), pole(p(1.73, 2.47, side), p(0, 2.44, side), 0.015, 14869995);
     pole(p(0, 2.44, -3.66), p(0, 2.44, 3.66), 0.066, 16777215);
     let coords = [];
-    net(66, 22, (u, v) => p(2.3 - 0.62 * v, 2.44 * v, 7.32 * u - 3.66));
-    for (let z of [-3.66, 3.66]) net(19, 22, (u, v) => p((2.3 - 0.62 * v) * u, 2.44 * v, z));
-    net(66, 15, (u, v) => p(v * 1.68, 2.44, 7.32 * u - 3.66));
+    net(netW, netH, (u, v) => p(2.3 - 0.62 * v, 2.44 * v, 7.32 * u - 3.66));
+    for (let z of [-3.66, 3.66]) net(netSide, netH, (u, v) => p((2.3 - 0.62 * v) * u, 2.44 * v, z));
+    net(netW, netTop, (u, v) => p(v * 1.68, 2.44, 7.32 * u - 3.66));
     let geo = new BufferGeometry();
     geo.setAttribute("position", new Float32BufferAttribute(coords, 3));
     let obj = new LineSegments(geo, new LineBasicMaterial({ color: 16383231, transparent: !0, opacity: 0.32, depthWrite: !1 }));
     scene.add(obj), nets.push({ x, sign: sign2, geo, coords });
   }
   let joined = new Mesh(mergeGeometries(pieces), new MeshStandardMaterial({ vertexColors: !0, side: DoubleSide }));
-  return joined.name = "structure", scene.add(joined), joined.receiveShadow = !0, function(t, impact, point, team, close = !1, hit) {
+  joined.name = "structure", scene.add(joined), joined.receiveShadow = !0;
+  let flagTick = 0;
+  return function(t, impact, point, team, close = !1, hit) {
     let roar = impact > 0 ? Math.min(1, impact * 3.2) * Math.exp(-Math.max(0, impact - 2) * 0.48) : 0;
-    redTime.value.set(t, team === 0 ? 0 : roar, close ? 2.6 : 0), blueTime.value.set(t, team === 1 ? 0 : roar, close ? 2.6 : 0);
-    for (let i = 0; i < flags.length; i++) {
-      let q = flags[i].geometry.attributes.position;
-      for (let j = 0; j < q.count; j++) q.setZ(j, (0.16 + (flags[i].userData.red ? redTime : blueTime).value.y * 0.105) * (q.getX(j) + 1) * Math.sin(q.getX(j) * 4 + t * 4 + i + q.getY(j) * 0.7));
-      q.needsUpdate = !0;
-    }
+    if (redTime.value.set(t, team === 0 ? 0 : roar, close && !lite ? 2.2 : 0), blueTime.value.set(t, team === 1 ? 0 : roar, close && !lite ? 2.2 : 0), !lite || flagTick++ % 3 === 0)
+      for (let i = 0; i < flags.length; i++) {
+        let q = flags[i].geometry.attributes.position;
+        for (let j = 0; j < q.count; j++) q.setZ(j, (0.16 + (flags[i].userData.red ? redTime : blueTime).value.y * 0.105) * (q.getX(j) + 1) * Math.sin(q.getX(j) * 4 + t * 4 + i + q.getY(j) * 0.7));
+        q.needsUpdate = !0;
+      }
     hit && (impact = t - hit.at);
     for (let net of nets) {
       let { x, sign: sign2, coords, geo } = net, attr = geo.attributes.position;
@@ -23514,9 +23525,9 @@ function hashUid(str) {
     h ^= s.charCodeAt(i), h = Math.imul(h, 16777619);
   return (h >>> 0) % 997;
 }
-function createKitContext(kits, squads) {
-  let c = canvas(1024, 1024), ctx = c.getContext("2d");
-  ctx.scale(0.5, 0.5), ctx.fillStyle = "white", ctx.fillRect(0, 0, CELL, CELL);
+function createKitContext(kits, squads, { lite = !1, atlasSize = 1024, noShadow = !1 } = {}) {
+  let sz = atlasSize === 512 ? 512 : 1024, c = canvas(sz, sz), ctx = c.getContext("2d");
+  ctx.scale(sz / 2048, sz / 2048), ctx.fillStyle = "white", ctx.fillRect(0, 0, CELL, CELL);
   let tileMap = [/* @__PURE__ */ new Map(), /* @__PURE__ */ new Map()];
   for (let side = 0; side < 2; side++) {
     let kit = kits[side], list2 = (squads?.[side] || []).slice(0, 18), baseTile = side === 0 ? 1 : 19;
@@ -23541,12 +23552,12 @@ function createKitContext(kits, squads) {
     }
     ctx.textAlign = "center", ctx.fillStyle = ink, ctx.font = "italic 900 46px Arial,sans-serif", ctx.fillText(kit.code || "FC", CELL / 2, 148, CELL - 50), ctx.fillRect(CELL / 2 - 42, 158, 84, 4), ctx.translate(208, 48), ctx.scale(0.96, 0.96), ctx.beginPath(), ctx.moveTo(-20, -19), ctx.lineTo(0, -24), ctx.lineTo(20, -19), ctx.lineTo(19, 4), ctx.quadraticCurveTo(18, 18, 0, 24), ctx.quadraticCurveTo(-18, 18, -19, 4), ctx.closePath(), ctx.fillStyle = field, ctx.fill(), ctx.lineWidth = 3, ctx.strokeStyle = ink, ctx.stroke(), ctx.fillStyle = ink, ctx.beginPath(), ctx.moveTo(-14, 6), ctx.lineTo(-5, -10), ctx.lineTo(0, -2), ctx.lineTo(7, -13), ctx.lineTo(14, 6), ctx.lineTo(0, 1), ctx.fill(), ctx.fillRect(-10, 10, 20, 2), ctx.restore();
   }
-  let atlas = texture(c, !1, { srgb: !0, anisotropy: 2 }), bodyMat = new MeshStandardMaterial({ vertexColors: !0, roughness: 0.83, side: DoubleSide }), printMat = new MeshStandardMaterial({ map: atlas, alphaTest: 0.48, vertexColors: !0, roughness: 0.83, side: DoubleSide });
-  return { atlas, bodyMat, printMat, kits, tileMap };
+  let atlas = texture(c, !1, { srgb: !0, anisotropy: lite ? 1 : 2 }), bodyMat = new MeshStandardMaterial({ vertexColors: !0, roughness: 0.83, side: DoubleSide }), printMat = new MeshStandardMaterial({ map: atlas, alphaTest: 0.48, vertexColors: !0, roughness: 0.83, side: DoubleSide }), depthMat = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
+  return { atlas, bodyMat, printMat, depthMat, kits, tileMap, lite: !!lite, noShadow: !!noShadow };
 }
-var ellipsoid = new SphereGeometry(1, 12, 9), low = new SphereGeometry(1, 8, 6), tiny = new SphereGeometry(1, 6, 4);
+var ellipsoid = new SphereGeometry(1, 12, 9), low = new SphereGeometry(1, 8, 6), tiny = new SphereGeometry(1, 6, 4), ellipsoidLite = new SphereGeometry(1, 8, 6), lowLite = new SphereGeometry(1, 6, 4), tinyLite = new SphereGeometry(1, 5, 3);
 function player(slotId, scene, inGoal, ctx, spec) {
-  let atlas = ctx.atlas, side = slotId > 100 ? 1 : 0, red = side === 1, n = slotId % 100, keeper = inGoal ?? n === 1, kit = ctx.kits[side], uid = spec?.uid || String(slotId), id2 = hashUid(uid), hero = !1, shade = new Color(keeper ? kit.gk : kit.shirt).getHex(), trim = new Color(keeper ? "#122037" : kit.trim).getHex(), shorts = new Color(keeper ? "#122533" : kit.shorts).getHex(), socks = new Color(keeper ? kit.gk : kit.socks).getHex(), shoe = [16757270, 1054242, 16052175, 13428006, 1515056, 16730150][(id2 + 1) % 6], hair = [2168342, 1709592, 6701612, 1250068, 3416348, 9201472][id2 * 5 % 6], skin = [13468502, 10772799, 9327158, 15182718, 13668966, 7224105, 14459515][id2 * 3 % 7], size = keeper ? 1.052 : 0.96 + id2 * 7 % 10 * 9e-3, root = new Group(), bones = [];
+  let lite = !!ctx.lite, seg = (k, minK = 6) => lite ? Math.max(minK, Math.round(k * 0.5)) : k, side = slotId > 100 ? 1 : 0, red = side === 1, n = slotId % 100, keeper = inGoal ?? n === 1, kit = ctx.kits[side], uid = spec?.uid || String(slotId), id2 = hashUid(uid), hero = !1, shade = new Color(keeper ? kit.gk : kit.shirt).getHex(), trim = new Color(keeper ? "#122037" : kit.trim).getHex(), shorts = new Color(keeper ? "#122533" : kit.shorts).getHex(), socks = new Color(keeper ? kit.gk : kit.socks).getHex(), shoe = [16757270, 1054242, 16052175, 13428006, 1515056, 16730150][(id2 + 1) % 6], hair = [2168342, 1709592, 6701612, 1250068, 3416348, 9201472][id2 * 5 % 6], skin = [13468502, 10772799, 9327158, 15182718, 13668966, 7224105, 14459515][id2 * 3 % 7], size = keeper ? 1.052 : 0.96 + id2 * 7 % 10 * 9e-3, root = new Group(), bones = [];
   function joint(p, x = 0, y = 0, z = 0) {
     let b = new Bone();
     return b.position.set(x, y, z), p.add(b), bones.push(b), b;
@@ -23565,7 +23576,8 @@ function player(slotId, scene, inGoal, ctx, spec) {
     else for (let i = 0; i < position.count; i++) targetIdx.push(off + i);
   }
   function oval(parent, color, x, y, z, a, b, c, rx = 0, ry = 0, rz = 0, hi = !1) {
-    shape(parent, hi ? ellipsoid : max(a, b, c) < 0.047 ? tiny : low, color, x, y, z, a, b, c, rx, ry, rz);
+    let sph = lite ? hi ? ellipsoidLite : max(a, b, c) < 0.047 ? tinyLite : lowLite : hi ? ellipsoid : max(a, b, c) < 0.047 ? tiny : low;
+    shape(parent, sph, color, x, y, z, a, b, c, rx, ry, rz);
   }
   function tube(p, c, rings, K = 12, tone = null) {
     let points = [], ix = [];
@@ -23591,19 +23603,19 @@ function player(slotId, scene, inGoal, ctx, spec) {
       for (let j = 0; j < 3; j++) attr.color[base + i + j] *= gain2;
     }
   }
-  oval(body, shorts, 0, 6e-3, -8e-3, 0.177, 0.116, 0.127), tube(body, shorts, [[-0.062, 0.174, 0.125], [-0.023, 0.181, 0.133], [0.012, 0.177, 0.126]], 28);
-  let jerseyStart = attr.position.length / 3, jerseyFaces = indices.length, jersey = [[0.018, 0.19, 0.143], [0.056, 0.19, 0.14], [0.092, 0.173, 0.124], [0.119, 0.18, 0.13], [0.154, 0.167, 0.12], [0.225, 0.158, 0.117], [0.31, 0.182, 0.13], [0.415, 0.211, 0.147, 8e-3], [0.485, 0.215, 0.13], [0.521, 0.189, 0.112], [0.54, 0.143, 0.101], [0.543, 0.136, 0.099], [0.548, 0.122, 0.096], [0.552, 0.113, 0.093], [0.562, 0.088, 0.084]];
-  if (tube(chest, shade, jersey, 32, (x, y, z, k) => {
-    let seam = abs(k % 16 - 8);
-    return (seam < 2 ? 0.66 : seam === 2 ? 0.9 : 1) * (0.969 + 0.045 * cos(k * 4.6 + y * 31)) * (0.88 + 0.12 * smooth((y - 0.04) / 0.24));
+  oval(body, shorts, 0, 6e-3, -8e-3, 0.177, 0.116, 0.127), tube(body, shorts, [[-0.062, 0.174, 0.125], [-0.023, 0.181, 0.133], [0.012, 0.177, 0.126]], seg(28, 14));
+  let K_J = lite ? 16 : 32, K_J_HALF = K_J >> 1, chestHalfSpan = lite ? 3 : 6, jerseyStart = attr.position.length / 3, jerseyFaces = indices.length, jersey = [[0.018, 0.19, 0.143], [0.056, 0.19, 0.14], [0.092, 0.173, 0.124], [0.119, 0.18, 0.13], [0.154, 0.167, 0.12], [0.225, 0.158, 0.117], [0.31, 0.182, 0.13], [0.415, 0.211, 0.147, 8e-3], [0.485, 0.215, 0.13], [0.521, 0.189, 0.112], [0.54, 0.143, 0.101], [0.543, 0.136, 0.099], [0.548, 0.122, 0.096], [0.552, 0.113, 0.093], [0.562, 0.088, 0.084]];
+  if (tube(chest, shade, jersey, K_J, (x, y, z, k) => {
+    let kScaled = lite ? k * 2 : k, seam = abs(kScaled % 16 - 8);
+    return (seam < 2 ? 0.66 : seam === 2 ? 0.9 : 1) * (0.969 + 0.045 * cos(kScaled * 4.6 + y * 31)) * (0.88 + 0.12 * smooth((y - 0.04) / 0.24));
   }), !keeper) {
     let tile = red ? 37 : 38, copy2 = /* @__PURE__ */ new Map(), base = new Color(shade), colIdx = tile % GRID, rowIdx = Math.floor(tile / GRID);
-    for (let row = 3; row < 9; row++) for (let column = -6; column < 6; column++) {
-      let start = jerseyFaces + 6 * (32 * row + (column + 32) % 32);
+    for (let row = 3; row < 9; row++) for (let column = -chestHalfSpan; column < chestHalfSpan; column++) {
+      let start = jerseyFaces + 6 * (K_J * row + (column + K_J) % K_J);
       for (let ix = start; ix < start + 6; ix++) {
         let old = indices[ix];
         if (!copy2.has(old)) {
-          let next2 = attr.position.length / 3, u = ((old - jerseyStart + 16) % 32 - 16) / 12 + 0.5, v = (attr.position[old * 3 + 1] - 0.119) / 0.402, shadeGain = base.r > 0.01 ? attr.color[old * 3] / base.r : 1;
+          let next2 = attr.position.length / 3, u = ((old - jerseyStart + K_J_HALF) % K_J - K_J_HALF) / (chestHalfSpan * 2) + 0.5, v = (attr.position[old * 3 + 1] - 0.119) / 0.402, shadeGain = base.r > 0.01 ? attr.color[old * 3] / base.r : 1;
           for (let [key2, count] of [["position", 3], ["normal", 3], ["skinIndex", 4], ["skinWeight", 4]]) {
             let a = attr[key2];
             a.push(...a.slice(old * count, (old + 1) * count));
@@ -23614,15 +23626,15 @@ function player(slotId, scene, inGoal, ctx, spec) {
       }
     }
   }
-  tube(chest, skin, [[0.515, 0.08, 0.079], [0.603, 0.075, 0.073, 9e-3], [0.643, 0.071, 0.07, 0.018]], 18, (x, y, z) => 0.91 - 0.28 * smooth((y - 0.57) / 0.05));
+  tube(chest, skin, [[0.515, 0.08, 0.079], [0.603, 0.075, 0.073, 9e-3], [0.643, 0.071, 0.07, 0.018]], seg(18, 10), (x, y, z) => 0.91 - 0.28 * smooth((y - 0.57) / 0.05));
   let piping = new Color(shade).multiplyScalar(0.55), band = new Color(trim);
-  for (let k = jerseyStart + 352; k < jerseyStart + jersey.length * 32; k++) {
-    let c = k < jerseyStart + 416 ? piping : band;
+  for (let k = jerseyStart + 11 * K_J; k < jerseyStart + jersey.length * K_J; k++) {
+    let c = k < jerseyStart + 13 * K_J ? piping : band;
     attr.color[k * 3] = c.r, attr.color[k * 3 + 1] = c.g, attr.color[k * 3 + 2] = c.b;
   }
-  tube(chest, trim, [[0.026, 0.193, 0.146], [0.039, 0.193, 0.146]], 32);
+  tube(chest, trim, [[0.026, 0.193, 0.146], [0.039, 0.193, 0.146]], K_J);
   function print(back, patch, tint) {
-    let surf = new PlaneGeometry(1, 1, 14, 20), { position, uv } = surf.attributes;
+    let surf = new PlaneGeometry(1, 1, lite ? 6 : 14, lite ? 8 : 20), { position, uv } = surf.attributes;
     for (let j = 0; j < position.count; j++) {
       let y = (back ? 0.15 : 0.125) + uv.getY(j) * (back ? 0.355 : 0.393), t = (uv.getX(j) - 0.5) * (back ? 1.79 : 2.14), i = jersey.findIndex((row) => row[0] >= y), a = jersey[i - 1], b = jersey[i], w2 = (y - a[0]) / (b[0] - a[0]), x = (mix(a[1], b[1], w2) + 3e-3) * sin(t), z = (mix(a[2], b[2], w2) + 3e-3) * cos(t);
       position.setXYZ(j, back ? -x : x, y, (back ? -z : z) + mix(a[3] || 0, b[3] || 0, w2));
@@ -23645,31 +23657,33 @@ function player(slotId, scene, inGoal, ctx, spec) {
     [0.178, 0.09 * w, 0.098, -3e-3],
     [0.213, 0.057, 0.066, -0.014],
     [0.225, 0.02, 0.02, -0.018]
-  ], faceFirst = attr.position.length / 3;
-  tube(head, skin, face, 28, (x, y, z) => {
+  ], K_F = lite ? 14 : 28, faceFirst = attr.position.length / 3;
+  tube(head, skin, face, K_F, (x, y, z) => {
     let cheek = abs(x) / 0.092;
     return (1 - beard * smooth((0.04 + 0.036 * cheek - y) / 0.026)) * (0.78 + 0.22 * smooth((z + 5e-3) / 0.08)) * (1 - 0.18 * bell((y - 0.106) / 0.01) - 0.12 * bell((y - 0.056) / 0.011));
   });
   let under = new Color(hair).toArray();
-  for (let k = 0; k < face.length * 28; k++) {
-    let i = (faceFirst + k) * 3, v = cos(k % 28 * 2 * PI / 28), seam = 0.069 + 0.054 * smooth((v + 0.65) / 0.8) + 0.057 * smooth((v - 0.11) / 0.64), tint = smooth((attr.position[i + 1] - seam + 0.016) / 0.018);
+  for (let k = 0; k < face.length * K_F; k++) {
+    let i = (faceFirst + k) * 3, v = cos(k % K_F * 2 * PI / K_F), seam = 0.069 + 0.054 * smooth((v + 0.65) / 0.8) + 0.057 * smooth((v - 0.11) / 0.64), tint = smooth((attr.position[i + 1] - seam + 0.016) / 0.018);
     for (let q2 = 0; q2 < 3; q2++) attr.color[i + q2] = mix(attr.color[i + q2], under[q2], tint);
   }
   oval(head, skin, 0, 0.093, 0.11, 0.012, 0.032, 0.013, -0.29, 0, 0, !0), oval(head, skin, 0, 0.076, 0.123, 0.011, 8e-3, 9e-3);
   let eyeLine = joint(head, 0, 0.108, 0), eyeOffset = 0.032 + id2 * 11 % 5 * 9e-4;
   for (let s of [-1, 1])
-    oval(head, skin, s * 0.091 * w, 0.083, -1e-3, 0.015, 0.031, 0.019, -0.18), oval(head, new Color(skin).multiplyScalar(0.63), s * 0.102 * w, 0.083, 5e-3, 5e-3, 0.018, 9e-3, -0.18), oval(head, hair, s * eyeOffset, 0.124, 0.103, 0.023, 45e-4, 5e-3, -0.04, s * 0.37, s * (0.098 + 0.03 * (id2 % 4))), oval(head, skin, s * 0.011, 0.074, 0.119, 9e-3, 6e-3, 8e-3), oval(head, 6501411, s * 9e-3, 0.071, 0.124, 3e-3, 2e-3, 3e-3), oval(eyeLine, 4203293, s * eyeOffset, 2e-3, 0.101, 0.017, 6e-3, 4e-3, 0, s * 0.39, s * 0.08), oval(eyeLine, 15261392, s * eyeOffset, 1e-3, 0.103, 0.015, 45e-4, 4e-3, 0, s * 0.39, s * 0.08), oval(eyeLine, 2498073, s * eyeOffset, 1e-3, 0.106, 55e-4, 5e-3, 4e-3), oval(eyeLine, 15391432, s * eyeOffset - 1e-3, 3e-3, 0.11, 15e-4, 15e-4, 6e-4);
-  oval(jaw, 7420719, 0, 0, -4e-3, 0.028, 0.011, 6e-3), oval(jaw, 3480096, 0, 1e-3, -1e-3, 0.026, 9e-3, 4e-3), oval(jaw, 16771796, 0, 5e-3, 2e-3, 0.023, 3e-3, 2e-3);
-  for (let s of [-1, 1])
-    oval(jaw, 6697764, s * 0.024, 2e-3, -5e-3, 7e-3, 4e-3, 3e-3, 0, s * 0.38, s * 0.34);
+    oval(head, skin, s * 0.091 * w, 0.083, -1e-3, 0.015, 0.031, 0.019, -0.18), oval(head, hair, s * eyeOffset, 0.124, 0.103, 0.023, 45e-4, 5e-3, -0.04, s * 0.37, s * (0.098 + 0.03 * (id2 % 4))), oval(eyeLine, 4203293, s * eyeOffset, 2e-3, 0.101, 0.017, 6e-3, 4e-3, 0, s * 0.39, s * 0.08), oval(eyeLine, 15261392, s * eyeOffset, 1e-3, 0.103, 0.015, 45e-4, 4e-3, 0, s * 0.39, s * 0.08), oval(eyeLine, 2498073, s * eyeOffset, 1e-3, 0.106, 55e-4, 5e-3, 4e-3), lite || (oval(head, new Color(skin).multiplyScalar(0.63), s * 0.102 * w, 0.083, 5e-3, 5e-3, 0.018, 9e-3, -0.18), oval(head, skin, s * 0.011, 0.074, 0.119, 9e-3, 6e-3, 8e-3), oval(head, 6501411, s * 9e-3, 0.071, 0.124, 3e-3, 2e-3, 3e-3), oval(eyeLine, 15391432, s * eyeOffset - 1e-3, 3e-3, 0.11, 15e-4, 15e-4, 6e-4));
+  if (oval(jaw, 7420719, 0, 0, -4e-3, 0.028, 0.011, 6e-3), !lite) {
+    oval(jaw, 3480096, 0, 1e-3, -1e-3, 0.026, 9e-3, 4e-3), oval(jaw, 16771796, 0, 5e-3, 2e-3, 0.023, 3e-3, 2e-3);
+    for (let s of [-1, 1])
+      oval(jaw, 6697764, s * 0.024, 2e-3, -5e-3, 7e-3, 4e-3, 3e-3, 0, s * 0.38, s * 0.34);
+  }
   let style = hero ? 2 : id2 * 5 % 7, short = style === 0 || style === 4, direction = id2 % 2 ? 1 : -1, height = short ? 2e-3 : style === 1 ? 0.043 : style === 5 ? 0.029 : 0.019;
   {
-    let points = [], ix = [], tones = [];
-    for (let j = 0; j <= 9; j++) for (let i = 0; i < 28; i++) {
-      let a = 2 * PI * i / 28, u = sin(a), v = cos(a), f = j / 9, line = 0.045 + 0.049 * smooth((v + 0.7) / 0.8) + 0.066 * smooth((v - 0.13) / 0.64) - 5e-3 * cos(a * 6), part = bell((u + 0.48 * direction) * 9) * smooth(v) * 8e-3, lift = height * (0.65 + 0.35 * v + 0.26 * u * direction) - part, taper = mix(1.51, 1.16, smooth((v + 0.24) / 1.04)), radius = (j === 0 ? 0.885 : 1 + 0.017 * cos(8 * a + f * 3)) * cos(f ** taper * PI / 2), y = mix(line, 0.231 + mix(lift, height * 0.53, smooth((f - 0.6) / 0.39)), sin(f * PI / 2)), x = w * 0.098 * radius * u + direction * height * f * f * 0.39, z = -9e-3 + 0.119 * radius * v * (v >= 0 ? 1 : 0.64 + 0.36 * smooth((y - 0.05) / 0.08)) + (short ? 0 : 0.012) * f * f;
+    let sectors = lite ? 14 : 28, levels2 = lite ? 5 : 9, points = [], ix = [], tones = [];
+    for (let j = 0; j <= levels2; j++) for (let i = 0; i < sectors; i++) {
+      let a = 2 * PI * i / sectors, u = sin(a), v = cos(a), f = j / levels2, line = 0.045 + 0.049 * smooth((v + 0.7) / 0.8) + 0.066 * smooth((v - 0.13) / 0.64) - 5e-3 * cos(a * 6), part = bell((u + 0.48 * direction) * 9) * smooth(v) * 8e-3, lift = height * (0.65 + 0.35 * v + 0.26 * u * direction) - part, taper = mix(1.51, 1.16, smooth((v + 0.24) / 1.04)), radius = (j === 0 ? 0.885 : 1 + 0.017 * cos(8 * a + f * 3)) * cos(f ** taper * PI / 2), y = mix(line, 0.231 + mix(lift, height * 0.53, smooth((f - 0.6) / 0.39)), sin(f * PI / 2)), x = w * 0.098 * radius * u + direction * height * f * f * 0.39, z = -9e-3 + 0.119 * radius * v * (v >= 0 ? 1 : 0.64 + 0.36 * smooth((y - 0.05) / 0.08)) + (short ? 0 : 0.012) * f * f;
       if (points.push(x, y, z), tones.push((0.86 + 0.17 * cos(a * 16 - 4 * f) + 0.14 * sin(7 * a + f * 2)) * (0.82 + 0.5 * f)), j) {
-        let m = j * 28 + i, q2 = j * 28 + (i + 1) % 28;
-        ix.push(m - 28, q2 - 28, m, q2 - 28, q2, m);
+        let m = j * sectors + i, q2 = j * sectors + (i + 1) % sectors;
+        ix.push(m - sectors, q2 - sectors, m, q2 - sectors, q2, m);
       }
     }
     let g = new BufferGeometry();
@@ -23679,45 +23693,51 @@ function player(slotId, scene, inGoal, ctx, spec) {
       for (let j = 0; j < 3; j++) attr.color[base + k * 3 + j] *= t;
     });
   }
-  if (style === 2 || style === 6)
-    for (let i = 0; i < 19; i++) {
-      let a = i * 2.4, v = 0.082 * sqrt((i + 0.3) / 19);
+  if (style === 2 || style === 6) {
+    let curls = lite ? 9 : 19;
+    for (let i = 0; i < curls; i++) {
+      let a = i * 2.4, v = 0.082 * sqrt((i + 0.3) / curls);
       oval(head, hair, v * cos(a), 0.242 - 0.034 * v / 0.082 + 6e-3 * sin(i), v * sin(a) * 1.12 + 6e-3, 0.023, 0.027, 0.029, -0.35, 0.44 * i);
     }
-  else if (!short) {
-    for (let i = -3; i <= 3; i++) {
-      let arc = i / 3;
+  } else if (!short) {
+    let lim = lite ? 2 : 3;
+    for (let i = -lim; i <= lim; i++) {
+      let arc = i / lim;
       oval(head, hair, arc * 0.021, 0.222 - 0.023 * arc * arc, 0.025, 0.03, 0.022, 0.079, -0.22, direction * 0.34, -0.2, !0);
     }
     style === 3 && oval(head, hair, 0, 0.201, -0.114, 0.045, 0.041, 0.049);
   }
-  if (beard > 0.4) for (let s of [-1, 1])
+  if (beard > 0.4 && !lite) for (let s of [-1, 1])
     oval(head, hair, s * 0.015, 0.058, 0.108, 0.016, 3e-3, 2e-3, 0, s * 0.21, -s * 0.12);
   let legs = [], arms = [];
   for (let side2 of [-1, 1]) {
     let thigh = joint(body, 0.092 * side2, 0, 0), shin = joint(thigh, 0, -0.439), foot = joint(shin, 0, -0.434);
-    tube(thigh, skin, [[-0.47, 0.058, 0.061], [-0.373, 0.071, 0.078], [-0.226, 0.087, 0.092], [-0.1, 0.089, 0.098]]), tube(
+    tube(thigh, skin, [[-0.47, 0.058, 0.061], [-0.373, 0.071, 0.078], [-0.226, 0.087, 0.092], [-0.1, 0.089, 0.098]], seg(12, 7)), tube(
       thigh,
       shorts,
       [[-0.284, 0.101, 0.105], [-0.252, 0.099, 0.105], [-0.23, 0.098, 0.102], [-0.17, 0.096, 0.11], [-0.09, 0.1, 0.11], [-0.032, 0.089, 0.083], [0.012, 0.073, 0.059]],
-      18,
+      seg(18, 10),
       (x, y, z) => side2 * x > 0.091 ? 0.79 : 0.97 + 0.04 * sin(x * 124 + y * 5)
-    ), tube(thigh, keeper || red ? shade : 15068413, [[-0.281, 0.104, 0.108], [-0.27, 0.103, 0.107]], 18), tube(thigh, keeper ? trim : red ? 9441833 : 10271716, [[-0.269, 0.102, 0.107], [-0.264, 0.101, 0.107]], 18);
-    let piping2 = new PlaneGeometry(1, 1, 2, 4), { position: edge, uv: st } = piping2.attributes;
+    ), tube(thigh, keeper || red ? shade : 15068413, [[-0.281, 0.104, 0.108], [-0.27, 0.103, 0.107]], seg(18, 10)), tube(thigh, keeper ? trim : red ? 9441833 : 10271716, [[-0.269, 0.102, 0.107], [-0.264, 0.101, 0.107]], seg(18, 10));
+    let piping2 = new PlaneGeometry(1, 1, lite ? 1 : 2, lite ? 2 : 4), { position: edge, uv: st } = piping2.attributes;
     for (let k = 0; k < edge.count; k++) {
       let v = st.getY(k), z = 0.027 * (st.getX(k) - 0.5) * side2;
       edge.setXYZ(k, side2 * (0.103 - 4e-3 * sin(v * PI)), mix(-0.26, -0.074, v), z);
     }
-    piping2.computeVertexNormals(), shape(thigh, piping2, keeper || red ? shade : 13031929), oval(shin, skin, 0, 1e-3, 6e-3, 0.063, 0.079, 0.064), tube(shin, socks, [[-0.46, 0.037, 0.041], [-0.393, 0.042, 0.045], [-0.374, 0.04, 0.042], [-0.359, 0.044, 0.047], [-0.338, 0.041, 0.046], [-0.22, 0.058, 0.06, -0.01], [-0.148, 0.064, 0.07, -0.014], [-0.089, 0.058, 0.063, -2e-3], [-0.043, 0.058, 0.061]], 16, (x, y, z) => 0.91 + 0.09 * smooth((z + 0.024) / 0.061)), tube(shin, trim, [[-0.089, 0.061, 0.067, -3e-3], [-0.077, 0.061, 0.066, -3e-3]], 16), tube(shin, trim, [[-0.068, 0.06, 0.065, -3e-3], [-0.063, 0.06, 0.065, -3e-3]], 16), tube(foot, shoe, [[-0.055, 0.047, 0.082, 0.018], [-3e-3, 0.046, 0.059, 9e-3], [0.017, 0.04, 0.045]], 12), tube(foot, 2568773, [[9e-3, 0.042, 0.049], [0.014, 0.041, 0.048]], 12), oval(foot, shoe, 0, -0.029, 0.055, 0.06, 0.059, 0.136, 0.11, 0, 0, !0), oval(foot, 1382691, 0, -0.069, 0.054, 0.061, 0.018, 0.136);
-    for (let j = 0; j < 3; j++)
-      oval(foot, 15526621, 0, 0.031 - j * 4e-3, 0.052 + 0.019 * j, 0.026, 4e-3, 4e-3, 0.05, 0, 0.06), oval(foot, 2174006, side2 * 0.056, -0.028, 0.027 + j * 0.021, 5e-3, 0.02 - j * 3e-3, 6e-3, -0.47);
+    if (piping2.computeVertexNormals(), shape(thigh, piping2, keeper || red ? shade : 13031929), oval(shin, skin, 0, 1e-3, 6e-3, 0.063, 0.079, 0.064), tube(shin, socks, [[-0.46, 0.037, 0.041], [-0.393, 0.042, 0.045], [-0.374, 0.04, 0.042], [-0.359, 0.044, 0.047], [-0.338, 0.041, 0.046], [-0.22, 0.058, 0.06, -0.01], [-0.148, 0.064, 0.07, -0.014], [-0.089, 0.058, 0.063, -2e-3], [-0.043, 0.058, 0.061]], seg(16, 9), (x, y, z) => 0.91 + 0.09 * smooth((z + 0.024) / 0.061)), tube(shin, trim, [[-0.089, 0.061, 0.067, -3e-3], [-0.077, 0.061, 0.066, -3e-3]], seg(16, 9)), tube(shin, trim, [[-0.068, 0.06, 0.065, -3e-3], [-0.063, 0.06, 0.065, -3e-3]], seg(16, 9)), tube(foot, shoe, [[-0.055, 0.047, 0.082, 0.018], [-3e-3, 0.046, 0.059, 9e-3], [0.017, 0.04, 0.045]], seg(12, 7)), tube(foot, 2568773, [[9e-3, 0.042, 0.049], [0.014, 0.041, 0.048]], seg(12, 7)), oval(foot, shoe, 0, -0.029, 0.055, 0.06, 0.059, 0.136, 0.11, 0, 0, !0), oval(foot, 1382691, 0, -0.069, 0.054, 0.061, 0.018, 0.136), !lite)
+      for (let j = 0; j < 3; j++)
+        oval(foot, 15526621, 0, 0.031 - j * 4e-3, 0.052 + 0.019 * j, 0.026, 4e-3, 4e-3, 0.05, 0, 0.06), oval(foot, 2174006, side2 * 0.056, -0.028, 0.027 + j * 0.021, 5e-3, 0.02 - j * 3e-3, 6e-3, -0.47);
     let upper2 = joint(chest, side2 * 0.206, 0.461), fore = joint(upper2, 0, -0.316), hand = joint(fore, 0, -0.254);
-    oval(upper2, shade, 0, -0.054, 0, 0.086, 0.124, 0.093), tube(upper2, shade, [[-0.183, 0.071, 0.078], [-0.075, 0.081, 0.088], [0.02, 0.07, 0.065]]), tube(upper2, trim, [[-0.184, 0.074, 0.08], [-0.169, 0.074, 0.081]], 16), tube(upper2, red ? 9311022 : 1060708, [[-0.168, 0.074, 0.081], [-0.16, 0.075, 0.082]], 16), spec?.isCaptain && side2 < 0 && (tube(upper2, 16774084, [[-0.155, 0.083, 0.09], [-0.145, 0.084, 0.091]], 16), tube(upper2, 16763432, [[-0.145, 0.084, 0.091], [-0.129, 0.085, 0.092]], 16), tube(upper2, 793395, [[-0.129, 0.085, 0.092], [-0.118, 0.085, 0.092]], 16), tube(upper2, 16763432, [[-0.118, 0.085, 0.092], [-0.102, 0.084, 0.091]], 16), tube(upper2, 16774084, [[-0.102, 0.084, 0.091], [-0.092, 0.083, 0.09]], 16)), tube(upper2, skin, [[-0.342, 0.043, 0.043], [-0.25, 0.061, 0.062], [-0.17, 0.058, 0.064]]), oval(fore, skin, 0, 0, 0, 0.045, 0.046, 0.048), tube(fore, skin, [[-0.266, 0.031, 0.031], [-0.18, 0.041, 0.038], [-0.07, 0.053, 0.053], [0.014, 0.044, 0.044]]), keeper && tube(fore, shade, [[-0.226, 0.041, 0.044], [-0.181, 0.045, 0.045], [-0.072, 0.057, 0.056], [0.017, 0.047, 0.047]]), (keeper || side2 === 1) && tube(fore, 15724511, [[-0.27, 0.04, 0.04], [-0.227, 0.039, 0.04]]), oval(hand, keeper ? 16117725 : skin, 0, -0.047, 8e-3, keeper ? 0.05 : 0.031, keeper ? 0.11 : 0.054, keeper ? 0.078 : 0.046);
+    oval(upper2, shade, 0, -0.054, 0, 0.086, 0.124, 0.093), tube(upper2, shade, [[-0.183, 0.071, 0.078], [-0.075, 0.081, 0.088], [0.02, 0.07, 0.065]], seg(12, 7)), tube(upper2, trim, [[-0.184, 0.074, 0.08], [-0.169, 0.074, 0.081]], seg(16, 9)), tube(upper2, red ? 9311022 : 1060708, [[-0.168, 0.074, 0.081], [-0.16, 0.075, 0.082]], seg(16, 9)), spec?.isCaptain && side2 < 0 && (tube(upper2, 16774084, [[-0.155, 0.083, 0.09], [-0.145, 0.084, 0.091]], seg(16, 9)), tube(upper2, 16763432, [[-0.145, 0.084, 0.091], [-0.129, 0.085, 0.092]], seg(16, 9)), tube(upper2, 793395, [[-0.129, 0.085, 0.092], [-0.118, 0.085, 0.092]], seg(16, 9)), tube(upper2, 16763432, [[-0.118, 0.085, 0.092], [-0.102, 0.084, 0.091]], seg(16, 9)), tube(upper2, 16774084, [[-0.102, 0.084, 0.091], [-0.092, 0.083, 0.09]], seg(16, 9))), tube(upper2, skin, [[-0.342, 0.043, 0.043], [-0.25, 0.061, 0.062], [-0.17, 0.058, 0.064]], seg(12, 7)), oval(fore, skin, 0, 0, 0, 0.045, 0.046, 0.048), tube(fore, skin, [[-0.266, 0.031, 0.031], [-0.18, 0.041, 0.038], [-0.07, 0.053, 0.053], [0.014, 0.044, 0.044]], seg(12, 7)), keeper && tube(fore, shade, [[-0.226, 0.041, 0.044], [-0.181, 0.045, 0.045], [-0.072, 0.057, 0.056], [0.017, 0.047, 0.047]], seg(12, 7)), (keeper || side2 === 1) && tube(fore, 15724511, [[-0.27, 0.04, 0.04], [-0.227, 0.039, 0.04]], seg(12, 7)), oval(hand, keeper ? 16117725 : skin, 0, -0.047, 8e-3, keeper ? 0.05 : 0.031, keeper ? 0.11 : 0.054, keeper ? 0.078 : 0.046);
     let knuckles = keeper ? null : joint(hand, side2 * 2e-3, -0.078, 0);
-    for (let j = 0; j < 4; j++) {
+    if (lite) {
       let h = keeper ? 1.22 : 1;
-      oval(knuckles || hand, keeper ? 16053736 : skin, side2 * (keeper ? 8e-3 : 6e-3), (-0.109 + j * 3e-3) * h + (keeper ? 0 : 0.078), (0.04 - j * 0.021) * h, 0.013 * h, (0.041 - 3e-3 * j) * h, 0.012 * h, 0.02, 0, 0.17 * side2);
-    }
+      oval(knuckles || hand, keeper ? 16053736 : skin, side2 * (keeper ? 8e-3 : 6e-3), -0.104 * h + (keeper ? 0 : 0.078), 0.01 * h, 0.016 * h, 0.038 * h, 0.036 * h, 0.02, 0, 0.17 * side2);
+    } else
+      for (let j = 0; j < 4; j++) {
+        let h = keeper ? 1.22 : 1;
+        oval(knuckles || hand, keeper ? 16053736 : skin, side2 * (keeper ? 8e-3 : 6e-3), (-0.109 + j * 3e-3) * h + (keeper ? 0 : 0.078), (0.04 - j * 0.021) * h, 0.013 * h, (0.041 - 3e-3 * j) * h, 0.012 * h, 0.02, 0, 0.17 * side2);
+      }
     keeper && (oval(hand, 1319747, side2 * 0.041, -0.055, 5e-3, 0.011, 0.05, 0.049), oval(hand, 8907740, side2 * 0.052, -0.054, 5e-3, 4e-3, 0.011, 0.045, -0.32)), oval(hand, keeper ? 1979713 : skin, -side2 * 0.018, -0.05, 0.048, 0.021, 0.044, 0.02, -0.58), legs.push({ side: side2, thigh, shin, foot }), arms.push({ side: side2, upper: upper2, fore, hand, knuckles });
   }
   let geom = new BufferGeometry();
@@ -23725,7 +23745,7 @@ function player(slotId, scene, inGoal, ctx, spec) {
   let solidIdx = chestPrintSlots.size ? indices.filter((_, ix) => !chestPrintSlots.has(ix)) : indices;
   geom.setIndex([...solidIdx, ...printIndices]), geom.addGroup(0, solidIdx.length, 0), printIndices.length && geom.addGroup(solidIdx.length, printIndices.length, 1);
   let mesh = new SkinnedMesh(geom, printIndices.length ? [ctx.bodyMat, ctx.printMat] : ctx.bodyMat);
-  mesh.frustumCulled = !1, mesh.castShadow = !0, mesh.receiveShadow = !0, root.add(mesh), scene.add(root), mesh.bind(new Skeleton(bones, bones.map(() => new Matrix4())), new Matrix4()), root.scale.setScalar(size);
+  mesh.frustumCulled = !1, mesh.castShadow = !ctx.noShadow, mesh.receiveShadow = !ctx.noShadow, !ctx.noShadow && ctx.depthMat && (mesh.customDepthMaterial = ctx.depthMat), root.add(mesh), scene.add(root), mesh.bind(new Skeleton(bones, bones.map(() => new Matrix4())), new Matrix4()), root.scale.setScalar(size);
   let q = new Quaternion(), down = V(0, -1, 0), delta = V(), dir2 = V(), knee = V(), axis = V();
   function pose(p, t) {
     let { x, z, yaw, speed, phase, cheer = 0, dive = 0 } = p, diveSign = p.diveSign || 1, supportHand = p.getUp || 0, guard = p.brace || 0, sideOn = guard * (p.coverSide || 1), air = p.air || 0, stretch = p.stretch || 0, landed = p.landed || 0, run = clamp2(speed / 7.2) * (1 - dive), move = clamp2(speed / 0.85) * (1 - dive) * (p.approach ?? 1), swing = sin(phase * PI * 2), stride = sin((0.5 * (0.56 - 0.34 * run) - phase) * PI * 2), block = p.block, bt = block ? t - block.time : 1, brace = block ? smooth((bt + 0.27) / 0.2) * (1 - smooth((bt - 0.035) / 0.31)) : 0, recoil = brace * smooth(bt / 0.1), intercept = p.trap?.kind === "intercept" ? bell((t - p.trap.time) / 0.18) : 0, ht = p.hit?.header ? t - p.hit.time : 1, heading = smooth((ht + 0.25) / 0.22) * (1 - smooth((ht - 0.02) / 0.235)), aerial = heading ? smooth((p.hit.point.y / size - 1.53) / 0.35) : 0, prep = bell((ht + 0.187) / 0.075), land = bell((ht - 0.208) / 0.08), gather = smooth((ht + 0.32) / 0.18) * (1 - smooth((ht - 0.14) / 0.204)), hit = p.hit?.header ? null : p.hit, dt = hit ? t - hit.time : 100, weight = (hit?.power || 0) * (hit?.mix ?? 1), back = bell((dt + 0.17) / 0.115) * weight, follow2 = bell((dt - 0.117) / 0.141) * weight, strikeSide = hit?.side ?? p.contact?.side ?? -1, set = keeper && p.ready || 0, brake = p.brake || 0, bank = p.bank || 0, hip = 0.906 - 0.042 * max(0, brake) - 0.022 * abs(bank) - 0.052 * run - 0.036 * move * cos(phase * PI * 4) + 6e-3 * sin(t * 4.6 + id2) - 0.13 * set - 0.043 * back;
@@ -26282,9 +26302,9 @@ function makeSpikyBurstGeometry(spikes = 16, innerR = 0.42, outerR = 1) {
 }
 function makeRunArrowTexture() {
   let c = document.createElement("canvas");
-  c.width = 512, c.height = 96;
+  c.width = 512, c.height = 128;
   let g = c.getContext("2d");
-  g.clearRect(0, 0, 512, 96);
+  g.clearRect(0, 0, 512, 128), g.scale(1, 128 / 96);
   let grad = g.createLinearGradient(0, 0, 512, 0);
   grad.addColorStop(0, "rgba(255,255,255,0.04)"), grad.addColorStop(0.25, "rgba(255,255,255,0.42)"), grad.addColorStop(0.84, "rgba(255,255,255,0.82)"), grad.addColorStop(1, "rgba(255,255,255,0.92)"), g.fillStyle = grad;
   for (let x = 18; x < 395; x += 58)
@@ -26519,6 +26539,14 @@ function createMatchVFX(scene) {
     }
     pMesh.count = activeCount, activeCount > 0 && (pMesh.instanceMatrix.needsUpdate = !0, pMesh.instanceColor && (pMesh.instanceColor.needsUpdate = !0));
   }
+  function dispose() {
+    flameTex.dispose?.(), arrowTex.dispose?.(), outerGeo.dispose?.(), coreGeo.dispose?.(), outerMat.dispose?.(), coreMat.dispose?.(), burstGeo.dispose?.();
+    for (let b of bursts)
+      b.outer.material?.dispose?.(), b.rim.geometry?.dispose?.(), b.rim.material?.dispose?.();
+    pMesh.geometry?.dispose?.(), pMesh.material?.dispose?.();
+    for (let m of arrowMeshes)
+      m.geometry?.dispose?.(), m.material?.dispose?.();
+  }
   return {
     spawnGrass,
     spawnSparks,
@@ -26526,7 +26554,8 @@ function createMatchVFX(scene) {
     updateBallTrail,
     updateRunArrows,
     updateProtagRing,
-    step
+    step,
+    dispose
   };
 }
 
@@ -37007,23 +37036,165 @@ function footballMesh(scene) {
   let edge = new Mesh(new SphereGeometry(0.122, 24, 16), new MeshBasicMaterial({ side: BackSide, color: 1845558 }));
   return m.add(edge), m.userData.edge = edge, m.castShadow = !0, scene.add(m), m;
 }
-function createSceneRig(clip, cfg) {
-  let renderer = new WebGLRenderer({ antialias: !0, powerPreference: "high-performance", alpha: !1 }), cam = new PerspectiveCamera(25, 16 / 9, 0.065, 245), scene = new Scene();
-  renderer.domElement.id = "pitch", $("picture").prepend(renderer.domElement), renderer.shadowMap.enabled = !0, renderer.shadowMap.type = PCFShadowMap, scene.background = new Color(10406380), scene.fog = new FogExp2(12965343, 445e-5);
-  let sun = new DirectionalLight(16772046, 2.16);
-  scene.add(sun, sun.target), sun.castShadow = !0, Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 1, far: 122 });
-  let maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy?.() || 1), shadowSize = innerWidth < 1100 ? 1024 : 2048;
-  sun.shadow.mapSize.set(shadowSize, shadowSize), sun.shadow.normalBias = 0.018, sun.shadow.bias = -15e-5, scene.add(new HemisphereLight(15004671, 10203019, 1.61));
-  let rim = new DirectionalLight(16774622, 1);
-  rim.position.set(-8, 6, -5), scene.add(rim);
-  let animate = stadium(scene, { openCameraBay: !0 }), lens = follow(clip), ball = footballMesh(scene), kitCtx = createKitContext(cfg.kits, [
-    [...cfg.rosters[0], ...cfg.benches[0]],
-    [...cfg.rosters[1], ...cfg.benches[1]]
-  ]);
+var TIER_SPECS = Object.freeze({
+  desktop: { antialias: !0, powerPreference: "high-performance", lite: !1, atlasSize: 1024, shadowEnabled: !0, shadowSize: 2048, shadowType: PCFShadowMap, steps: [1600, 1280, 960], maxAniso: 4 },
+  desktop_igpu: { antialias: !0, powerPreference: "default", lite: !1, atlasSize: 1024, shadowEnabled: !0, shadowSize: 1024, shadowType: BasicShadowMap, steps: [1280, 1024, 854], maxAniso: 2 },
+  tablet: { antialias: !1, powerPreference: "default", lite: !0, atlasSize: 1024, shadowEnabled: !0, shadowSize: 1024, shadowType: BasicShadowMap, steps: [1280, 1024, 854], maxAniso: 2 },
+  phone: { antialias: !1, powerPreference: "default", lite: !0, atlasSize: 1024, shadowEnabled: !0, shadowSize: 512, shadowType: BasicShadowMap, steps: [960, 800, 720], maxAniso: 1 },
+  safe: { antialias: !1, powerPreference: "low-power", lite: !0, atlasSize: 512, shadowEnabled: !1, shadowSize: 512, shadowType: BasicShadowMap, steps: [960, 800, 640], maxAniso: 1 }
+});
+function detectInitialTier(searchStr = location.search) {
+  let forced = (new URLSearchParams(searchStr).get("gpu") || "").toLowerCase();
+  if (forced === "2d" || forced in TIER_SPECS) return forced;
+  let ua = navigator.userAgent || "", isAndroid = /Android/i.test(ua), isIOS = /iPhone|iPad|iPod/i.test(ua) || navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1, isMobileUA = isAndroid || isIOS || /Mobile|Tablet|HarmonyOS|OpenHarmony|MIUI|HyperOS|Pad|Silk|Kindle/i.test(ua), isCoarseTouch = (navigator.maxTouchPoints || 0) > 1 && !!window.matchMedia?.("(pointer: coarse)")?.matches, isTouch = isMobileUA || isCoarseTouch, minDim = Math.min(window.innerWidth || 1280, window.innerHeight || 720), maxDim = Math.max(window.innerWidth || 1280, window.innerHeight || 720), devMem = Number(navigator.deviceMemory || 0), lowMem = devMem > 0 && devMem <= 4;
+  return isTouch && minDim < 620 || maxDim < 860 ? "phone" : isTouch ? "tablet" : lowMem ? "desktop_igpu" : "desktop";
+}
+function inspectGpuInfo(renderer) {
+  let gl = renderer.getContext(), gpuRenderer = "";
+  try {
+    let ext = gl.getExtension("WEBGL_debug_renderer_info");
+    gpuRenderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "" : gl.getParameter(gl.RENDERER) || "");
+  } catch {
+  }
+  let isWebGL2 = !!renderer.capabilities?.isWebGL2, maxTextureSize = Number(renderer.capabilities?.maxTextureSize || 4096), isSoftware = /SwiftShader|llvmpipe|Software|Softpipe|Microsoft Basic Render|Mesa OffScreen/i.test(gpuRenderer), isMobileGpu = /Adreno|Mali|PowerVR|Apple GPU|Immortalis|Xclipse|Maleoon|Tegra|Vivante|VideoCore/i.test(gpuRenderer), isIntegratedPc = /Intel\(R\)\s*(HD|UHD|Iris)|AMD Radeon\(TM\) Graphics|Radeon Vega/i.test(gpuRenderer);
+  return { gpuRenderer, isWebGL2, maxTextureSize, isSoftware, isMobileGpu, isIntegratedPc };
+}
+function collectTextureAudit(scene, extra = []) {
+  let isPot2 = (n) => n > 0 && (n & n - 1) === 0, set = new Set(extra.filter(Boolean));
   scene.traverse((obj) => {
     let mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
     for (let m of mats)
-      m.map && (m.map.anisotropy = Math.min(m.map.anisotropy || 1, maxAniso));
+      if (m?.map && set.add(m.map), m?.userData?.extraTextures) for (let et of m.userData.extraTextures) et && set.add(et);
+  });
+  let mb = 0, allPot = !0;
+  for (let tex of set) {
+    let w = tex.image?.width || 0, h = tex.image?.height || 0;
+    (!isPot2(w) || !isPot2(h)) && (allPot = !1), mb += w * h * 4 * (tex.generateMipmaps ? 1.333 : 1) / (1024 * 1024);
+  }
+  return { textureCount: set.size, textureMB: Number(mb.toFixed(2)), allTexturesPot: allPot };
+}
+function createFallback2DRenderer(clip, cfg) {
+  let el = $("pitch2d"), W = 1280, H = 720;
+  el.width = W, el.height = H;
+  let ctx = el.getContext("2d"), padX = 86, padTop = 76, padBot = 86, pw = W - padX * 2, ph = H - padTop - padBot, sx = (x) => padX + clamp10(x / 105, -0.05, 1.05) * pw, sz = (z) => padTop + clamp10(z / 68, -0.05, 1.05) * ph, bg = canvas(W, H), g = bg.getContext("2d"), gradBg = g.createRadialGradient(W * 0.5, H * 0.5, 140, W * 0.5, H * 0.5, W * 0.72);
+  gradBg.addColorStop(0, "#143824"), gradBg.addColorStop(1, "#071512"), g.fillStyle = gradBg, g.fillRect(0, 0, W, H), g.fillStyle = "#1d4d2c", g.fillRect(padX - 24, padTop - 18, pw + 48, ph + 36);
+  let stripes = 18, stripeW = pw / stripes;
+  for (let i = 0; i < stripes; i++)
+    g.fillStyle = i % 2 === 0 ? "#2b8240" : "#319048", g.fillRect(padX + i * stripeW, padTop, stripeW + 0.5, ph);
+  let turfGlow = g.createRadialGradient(W * 0.5, H * 0.48, 60, W * 0.5, H * 0.5, pw * 0.62);
+  turfGlow.addColorStop(0, "rgba(255,255,230,0.06)"), turfGlow.addColorStop(1, "rgba(0,18,8,0.16)"), g.fillStyle = turfGlow, g.fillRect(padX, padTop, pw, ph), g.strokeStyle = "rgba(246,252,238,0.92)", g.fillStyle = "rgba(246,252,238,0.92)", g.lineWidth = 2.4, g.strokeRect(padX, padTop, pw, ph), g.beginPath(), g.moveTo(sx(52.5), padTop), g.lineTo(sx(52.5), padTop + ph), g.stroke();
+  let rCenterX = 9.15 / 105 * pw, rCenterY = 9.15 / 68 * ph;
+  g.beginPath(), g.ellipse(sx(52.5), sz(34), rCenterX, rCenterY, 0, 0, Math.PI * 2), g.stroke(), g.beginPath(), g.arc(sx(52.5), sz(34), 3.4, 0, Math.PI * 2), g.fill();
+  for (let end2 of [0, 1]) {
+    let dir2 = end2 ? -1 : 1, gx = end2 ? padX + pw : padX, penW = 16.5 / 105 * pw * dir2, penH = 40.32 / 68 * ph, sixW = 5.5 / 105 * pw * dir2, sixH = 18.32 / 68 * ph;
+    g.strokeRect(gx, sz(13.84), penW, penH), g.strokeRect(gx, sz(24.84), sixW, sixH);
+    let spotX = sx(end2 ? 94 : 11);
+    g.beginPath(), g.arc(spotX, sz(34), 3.1, 0, Math.PI * 2), g.fill(), g.beginPath(), g.ellipse(spotX, sz(34), rCenterX, rCenterY, 0, end2 ? Math.PI - 0.92 : -0.92, end2 ? Math.PI + 0.92 : 0.92), g.stroke();
+    let netDepth = 16, netX = end2 ? gx : gx - netDepth, netTop = sz(30.34), netBot = sz(37.66);
+    g.fillStyle = "rgba(255,255,255,0.16)", g.fillRect(netX, netTop, netDepth, netBot - netTop), g.strokeStyle = "rgba(255,255,255,0.95)", g.lineWidth = 2.6, g.strokeRect(netX, netTop, netDepth, netBot - netTop), g.lineWidth = 2.4, g.strokeStyle = "rgba(246,252,238,0.92)", g.fillStyle = "rgba(246,252,238,0.92)";
+  }
+  function project2D(x, y, z) {
+    let px = sx(x), py = sz(z) - Math.max(0, y || 0) * 14;
+    return {
+      visible: !0,
+      xPct: px / W * 100,
+      yPct: py / H * 100
+    };
+  }
+  function draw(f, t, replay, goal) {
+    if (!ctx) return { protagOn: !1, owner: null, zoom4D: 0 };
+    if (ctx.drawImage(bg, 0, 0), goal?.point) {
+      let gx = goal.point[0] > 52.5 ? padX + pw : padX - 18;
+      ctx.fillStyle = "rgba(118,244,197,0.34)", ctx.fillRect(gx, sz(29.5), 18, sz(38.5) - sz(29.5));
+    }
+    if (f.runArrows?.length && !goal && !replay) {
+      ctx.save(), ctx.setLineDash([7, 6]), ctx.lineWidth = 2.4;
+      for (let a of f.runArrows) {
+        let ax = sx(a.x0), az = sz(a.z0), bx2 = sx(a.x1), bz2 = sz(a.z1), col = cfg.kits[a.side ? 1 : 0]?.accent || "#76f4c5";
+        ctx.strokeStyle = col, ctx.globalAlpha = 0.56, ctx.beginPath(), ctx.moveTo(ax, az), ctx.lineTo(bx2, bz2), ctx.stroke();
+        let ang = Math.atan2(bz2 - az, bx2 - ax);
+        ctx.setLineDash([]), ctx.fillStyle = col, ctx.beginPath(), ctx.moveTo(bx2, bz2), ctx.lineTo(bx2 - 10 * Math.cos(ang - 0.48), bz2 - 10 * Math.sin(ang - 0.48)), ctx.lineTo(bx2 - 10 * Math.cos(ang + 0.48), bz2 - 10 * Math.sin(ang + 0.48)), ctx.closePath(), ctx.fill(), ctx.setLineDash([7, 6]);
+      }
+      ctx.restore();
+    }
+    let trailPts = [];
+    for (let i = 10; i >= 0; i--) {
+      let st = Math.max(0, t - i * 0.045);
+      if (clip.cutBetween(st, t)) continue;
+      let b = clip.ballAt(st);
+      trailPts.push([sx(b[0]), sz(b[2]) - Math.min(4.5, b[1]) * 11]);
+    }
+    if (trailPts.length >= 2) {
+      let hot = (f.ballSpeed || 0) >= 18;
+      for (let i = 1; i < trailPts.length; i++) {
+        let frac = i / trailPts.length;
+        ctx.strokeStyle = hot ? `rgba(255,156,42,${(frac * 0.72).toFixed(2)})` : `rgba(235,252,255,${(frac * 0.42).toFixed(2)})`, ctx.lineWidth = (hot ? 7.5 : 4.5) * frac, ctx.lineCap = "round", ctx.beginPath(), ctx.moveTo(trailPts[i - 1][0], trailPts[i - 1][1]), ctx.lineTo(trailPts[i][0], trailPts[i][1]), ctx.stroke();
+      }
+    }
+    let [bx, by, bz] = f.ball, owner = f.p[f.own], protagOn = !!(owner && f.held && !goal && !replay && Math.hypot(owner.x - bx, owner.z - bz) < 2.4), list2 = [];
+    for (let id2 of clip.ids) {
+      let p = f.p[id2];
+      p && list2.push({ id: id2, p });
+    }
+    list2.sort((a, b) => a.p.z - b.p.z);
+    for (let { id: id2, p } of list2) {
+      let side = id2 > 100 ? 1 : 0, kit = cfg.kits[side], px = sx(p.x), py = sz(p.z), isOwner = protagOn && id2 === f.own;
+      if (ctx.fillStyle = "rgba(4,16,9,0.42)", ctx.beginPath(), ctx.ellipse(px, py + 7, 13, 6.5, 0, 0, Math.PI * 2), ctx.fill(), isOwner) {
+        let pulse = 17 + Math.sin(t * 9) * 2.2;
+        ctx.strokeStyle = kit.accent || "#76f4c5", ctx.lineWidth = 2.8, ctx.beginPath(), ctx.arc(px, py, pulse, 0, Math.PI * 2), ctx.stroke();
+      }
+      let yaw = Number.isFinite(p.yaw) ? p.yaw : 0, fx = Math.sin(yaw), fz = Math.cos(yaw);
+      ctx.fillStyle = "rgba(255,255,255,0.65)", ctx.beginPath(), ctx.moveTo(px + fx * 17, py + fz * 17), ctx.lineTo(px + fx * 10 - fz * 4.5, py + fz * 10 + fx * 4.5), ctx.lineTo(px + fx * 10 + fz * 4.5, py + fz * 10 - fx * 4.5), ctx.closePath(), ctx.fill();
+      let fillCol = p.keeper ? kit.gk : kit.shirt;
+      ctx.fillStyle = fillCol, ctx.beginPath(), ctx.arc(px, py, 12.2, 0, Math.PI * 2), ctx.fill(), ctx.strokeStyle = p.isCaptain ? "#ffd54f" : kit.trim || "#ffffff", ctx.lineWidth = p.isCaptain ? 3 : 2.1, ctx.stroke(), ctx.fillStyle = p.keeper ? "#0d223c" : kit.ink || "#ffffff", ctx.font = "900 11px Arial,sans-serif", ctx.textAlign = "center", ctx.textBaseline = "middle", ctx.fillText(String(p.num ?? id2 % 100), px, py + 0.5);
+    }
+    let bpx = sx(bx), bpz = sz(bz), lift = Math.min(4.8, Math.max(0, by)), ballR = 6.2 + lift * 1.15;
+    ctx.fillStyle = "rgba(3,12,8,0.48)", ctx.beginPath(), ctx.ellipse(bpx + lift * 1.5, bpz + 3 + lift * 0.9, 6.2 + lift * 0.6, 3.8 + lift * 0.35, 0, 0, Math.PI * 2), ctx.fill();
+    let bpy = bpz - lift * 11;
+    return ctx.fillStyle = "#fffef8", ctx.beginPath(), ctx.arc(bpx, bpy, ballR, 0, Math.PI * 2), ctx.fill(), ctx.strokeStyle = "#121b28", ctx.lineWidth = 1.6, ctx.stroke(), ctx.fillStyle = "#182230", ctx.beginPath(), ctx.arc(bpx, bpy, ballR * 0.36, 0, Math.PI * 2), ctx.fill(), { protagOn, owner, zoom4D: 0 };
+  }
+  return { el, draw, project2D };
+}
+function createSceneRig(clip, cfg, opts = {}) {
+  let requestedTier = opts.tier || detectInitialTier(), tier = requestedTier in TIER_SPECS ? requestedTier : "desktop", spec = TIER_SPECS[tier], makeRenderer = (s) => {
+    let r = new WebGLRenderer({
+      antialias: s.antialias,
+      powerPreference: s.powerPreference,
+      alpha: !1,
+      depth: !0,
+      stencil: !1,
+      failIfMajorPerformanceCaveat: !1
+    });
+    return r.setPixelRatio(1), r;
+  }, renderer = makeRenderer(spec), gpuInfo = inspectGpuInfo(renderer);
+  if (!opts.lockedTier && tier === "desktop") {
+    let downgraded = null;
+    if (gpuInfo.isSoftware ? downgraded = "safe" : gpuInfo.isMobileGpu || gpuInfo.maxTextureSize < 4096 ? downgraded = "tablet" : (gpuInfo.isIntegratedPc || !gpuInfo.isWebGL2) && (downgraded = "desktop_igpu"), downgraded) {
+      let nextSpec = TIER_SPECS[downgraded];
+      spec.antialias && !nextSpec.antialias && (renderer.dispose(), renderer = makeRenderer(nextSpec), gpuInfo = inspectGpuInfo(renderer)), tier = downgraded, spec = nextSpec;
+    }
+  }
+  let cam = new PerspectiveCamera(25, 16 / 9, 0.065, 245), scene = new Scene();
+  renderer.domElement.id = "pitch", opts.startHidden && (renderer.domElement.hidden = !0), $("picture").prepend(renderer.domElement);
+  let shadowEnabled = !!spec.shadowEnabled;
+  renderer.shadowMap.enabled = shadowEnabled, renderer.shadowMap.type = spec.shadowType, scene.background = new Color(10406380), scene.fog = new FogExp2(12965343, 445e-5);
+  let sun = new DirectionalLight(16772046, 2.16);
+  scene.add(sun, sun.target), sun.castShadow = shadowEnabled, Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 1, far: 122 });
+  let maxAniso = Math.min(spec.maxAniso, renderer.capabilities.getMaxAnisotropy?.() || 1), shadowSize = Math.min(spec.shadowSize, gpuInfo.maxTextureSize);
+  sun.shadow.mapSize.set(shadowSize, shadowSize), sun.shadow.normalBias = 0.018, sun.shadow.bias = -15e-5, scene.add(new HemisphereLight(15004671, 10203019, 1.61));
+  let rim = new DirectionalLight(16774622, 1);
+  rim.position.set(-8, 6, -5), scene.add(rim);
+  let animate = stadium(scene, { openCameraBay: !0, lite: spec.lite }), lens = follow(clip), ball = footballMesh(scene);
+  ball.castShadow = shadowEnabled;
+  let kitCtx = createKitContext(cfg.kits, [
+    [...cfg.rosters[0], ...cfg.benches[0]],
+    [...cfg.rosters[1], ...cfg.benches[1]]
+  ], { lite: spec.lite, atlasSize: spec.atlasSize, noShadow: !shadowEnabled });
+  scene.traverse((obj) => {
+    let mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+    for (let m of mats)
+      if (m.map && (m.map.anisotropy = Math.min(m.map.anisotropy || 1, maxAniso)), m.userData?.extraTextures)
+        for (let et of m.userData.extraTextures) et && (et.anisotropy = Math.min(et.anisotropy || 1, maxAniso));
   }), kitCtx.atlas.anisotropy = Math.min(kitCtx.atlas.anisotropy || 1, maxAniso);
   let homeAccentHex = new Color(cfg.kits[0].accent).getHex(), awayAccentHex = new Color(cfg.kits[1].accent).getHex(), marker = new Group();
   for (let [size, colour, y] of [[0.31, 1253421, 0], [0.224, 16773007, 0.022]]) {
@@ -37047,10 +37218,10 @@ function createSceneRig(clip, cfg) {
   dummy.rotation.x = -Math.PI / 2;
   let patchShadow = (i, x, z, s) => {
     dummy.position.set(x, 0.015, z), dummy.scale.set(s, s * 0.75, 1), dummy.updateMatrix(), shadow.setMatrixAt(i, dummy.matrix);
-  }, actors = /* @__PURE__ */ new Map(), frustum = new Frustum(), bound = new Sphere(V3(), 4.5), pv = new Matrix4(), projVec = V3(), spinAxis = V3(), upAxis = V3(0, 1, 0), deltaQ = new Quaternion(), prevBallX = 52.5, prevBallZ = 34, prevCut = -1, prevSampleT = -1, lastZoom4D = 0, contextLost = !1;
-  renderer.domElement.addEventListener("webglcontextlost", (e) => {
-    e.preventDefault(), contextLost = !0;
-  }, !1), renderer.domElement.addEventListener("webglcontextrestored", () => {
+  }, actors = /* @__PURE__ */ new Map(), frustum = new Frustum(), bound = new Sphere(V3(), 4.5), pv = new Matrix4(), projVec = V3(), spinAxis = V3(), upAxis = V3(0, 1, 0), deltaQ = new Quaternion(), prevBallX = 52.5, prevBallZ = 34, prevCut = -1, prevSampleT = -1, lastZoom4D = 0, contextLost = !1, disposed = !1, onLost = (e) => {
+    e?.preventDefault && e.preventDefault(), !disposed && (contextLost = !0, opts.onContextLost?.());
+  }, onRestored = () => {
+    if (disposed) return;
     contextLost = !1;
     let markTex = (tex) => {
       tex && (tex.needsUpdate = !0);
@@ -37061,15 +37232,18 @@ function createSceneRig(clip, cfg) {
         if (markTex(m.map), m.userData?.extraTextures) for (let et of m.userData.extraTextures) markTex(et);
         m.needsUpdate = !0;
       }
-    }), renderer.shadowMap.needsUpdate = !0;
-  }, !1);
-  let steps2 = [1600, 1280, 960], level = innerWidth < 850 ? 2 : innerWidth < 1200 ? 1 : 0, avg = 0, samples = 0, fast = 0, resize = () => renderer.setSize(steps2[level], steps2[level] * 9 / 16, !1);
+    }), renderer.shadowMap.needsUpdate = !0, opts.onContextRestored?.();
+  };
+  renderer.domElement.addEventListener("webglcontextlost", onLost, !1), renderer.domElement.addEventListener("webglcontextrestored", onRestored, !1);
+  let steps2 = spec.steps, level = 0, avg = 0, samples = 0, fast = 0;
+  tier === "desktop" && innerWidth < 1200 && (level = 1);
+  let resize = () => renderer.setSize(steps2[level], Math.round(steps2[level] * 9 / 16), !1);
   resize();
   function budget(dt) {
-    if (dt > 250 || contextLost || (avg += dt, ++samples < 60)) return;
+    if (dt > 250 || contextLost || disposed || (avg += dt, ++samples < 60)) return;
     let ms = avg / samples;
     avg = 0, samples = 0, fast = ms < 19 ? fast + 1 : 0;
-    let minLevel = innerWidth < 850 ? 2 : innerWidth < 1200 ? 1 : 0, next2 = clamp10(level + (ms > 38 ? 1 : fast >= 5 ? -1 : 0), minLevel, steps2.length - 1);
+    let minLevel = tier === "desktop" && innerWidth < 1200 ? 1 : 0, next2 = clamp10(level + (ms > 36 ? 1 : fast >= 5 ? -1 : 0), minLevel, steps2.length - 1);
     next2 !== level && (level = next2, fast = 0, resize());
   }
   function project3D(x, y, z) {
@@ -37079,8 +37253,16 @@ function createSceneRig(clip, cfg) {
       yPct: (-projVec.y * 0.5 + 0.5) * 100
     };
   }
+  function isContextLost() {
+    if (disposed || contextLost) return !0;
+    try {
+      return !!renderer.getContext()?.isContextLost?.();
+    } catch {
+      return !0;
+    }
+  }
   function draw(f, t, replay, goal, frameDt = 0.016, fxOpts = null) {
-    if (contextLost) return { protagOn: !1, owner: null, zoom4D: lastZoom4D };
+    if (isContextLost()) return { protagOn: !1, owner: null, zoom4D: lastZoom4D, lost: !0 };
     lastZoom4D = lens(t, f.ball, cam, sun, replay, {
       ballSpeed: f.ballSpeed || 0,
       bulletActive: !!fxOpts?.bulletActive,
@@ -37117,11 +37299,283 @@ function createSceneRig(clip, cfg) {
     let protagOn = showProtag && !caution.visible;
     marker.visible = protagOn;
     let accent = f.own > 100 ? awayAccentHex : homeAccentHex;
-    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.14, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp10(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D };
+    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.14, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp10(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D, lost: !1 };
   }
-  return { cam, scene, renderer, vfx, project3D, draw, budget, get zoom4D() {
-    return lastZoom4D;
-  } };
+  function dispose() {
+    if (disposed) return;
+    disposed = !0;
+    try {
+      renderer.domElement.removeEventListener("webglcontextlost", onLost, !1), renderer.domElement.removeEventListener("webglcontextrestored", onRestored, !1);
+    } catch {
+    }
+    try {
+      vfx.dispose?.();
+    } catch {
+    }
+    let texSeen = /* @__PURE__ */ new Set(), matSeen = /* @__PURE__ */ new Set();
+    scene.traverse((obj) => {
+      try {
+        obj.geometry?.dispose?.();
+      } catch {
+      }
+      let mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (let m of mats)
+        if (!(!m || matSeen.has(m))) {
+          if (matSeen.add(m), m.map && !texSeen.has(m.map)) {
+            texSeen.add(m.map);
+            try {
+              m.map.dispose?.();
+            } catch {
+            }
+          }
+          if (m.userData?.extraTextures) {
+            for (let et of m.userData.extraTextures)
+              if (et && !texSeen.has(et)) {
+                texSeen.add(et);
+                try {
+                  et.dispose?.();
+                } catch {
+                }
+              }
+          }
+          try {
+            m.dispose?.();
+          } catch {
+          }
+        }
+    });
+    for (let m of [kitCtx.bodyMat, kitCtx.printMat, kitCtx.depthMat])
+      if (m && !matSeen.has(m))
+        try {
+          m.dispose?.();
+        } catch {
+        }
+    if (kitCtx.atlas && !texSeen.has(kitCtx.atlas))
+      try {
+        kitCtx.atlas.dispose?.();
+      } catch {
+      }
+    actors.clear();
+    try {
+      renderer.renderLists?.dispose?.();
+    } catch {
+    }
+    try {
+      renderer.dispose();
+    } catch {
+    }
+    try {
+      renderer.domElement.remove();
+    } catch {
+    }
+  }
+  function simulateContextLoss() {
+    if (disposed) return !1;
+    try {
+      let ext = renderer.getContext()?.getExtension?.("WEBGL_lose_context");
+      if (ext)
+        return ext.loseContext(), !0;
+    } catch {
+    }
+    let ev = new Event("webglcontextlost", { cancelable: !0 });
+    return renderer.domElement.dispatchEvent(ev), !0;
+  }
+  let texAudit = collectTextureAudit(scene, [kitCtx.atlas]);
+  function getStats() {
+    return {
+      tier,
+      gpuRenderer: gpuInfo.gpuRenderer,
+      isWebGL2: gpuInfo.isWebGL2,
+      antialias: !!spec.antialias,
+      shadowEnabled,
+      shadowSize: shadowEnabled ? shadowSize : 0,
+      renderWidth: steps2[level],
+      renderHeight: Math.round(steps2[level] * 9 / 16),
+      lite: !!spec.lite,
+      ...texAudit
+    };
+  }
+  return {
+    cam,
+    scene,
+    renderer,
+    vfx,
+    project3D,
+    draw,
+    budget,
+    dispose,
+    isContextLost,
+    simulateContextLoss,
+    getStats,
+    get zoom4D() {
+      return lastZoom4D;
+    }
+  };
+}
+function createStageRenderer(clip, cfg, onNotice = () => {
+}) {
+  let fb2d = createFallback2DRenderer(clip, cfg), glRig = null, activeMode = "3d", recoveryAttempts = 0, contextLostCount = 0, recoveryTimer = null, verifyFrames = 0, recoveringRig = null, lastDrawArgs = null, deferredRebuild = !1, disposed = !1, MAX_RECOVERIES = 2;
+  function show2DImmediately() {
+    if (activeMode = "2d", glRig?.renderer?.domElement && (glRig.renderer.domElement.hidden = !0), fb2d.el.hidden = !1, lastDrawArgs)
+      try {
+        fb2d.draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal);
+      } catch {
+      }
+  }
+  function show3DCanvas(targetRig) {
+    activeMode = "3d", targetRig?.renderer?.domElement && (targetRig.renderer.domElement.hidden = !1), fb2d.el.hidden = !0;
+  }
+  function scheduleSafeRebuild(delayMs = 1100) {
+    if (clearTimeout(recoveryTimer), !disposed) {
+      if (document.hidden) {
+        glRig && (glRig.dispose(), glRig = null), deferredRebuild = !0;
+        return;
+      }
+      recoveryTimer = setTimeout(() => {
+        if (recoveryTimer = null, !(disposed || activeMode === "3d")) {
+          if (document.hidden) {
+            glRig && (glRig.dispose(), glRig = null), deferredRebuild = !0;
+            return;
+          }
+          if (glRig && !glRig.isContextLost()) {
+            verifyFrames = 2, recoveringRig = glRig, lastDrawArgs && draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal, 0, null);
+            return;
+          }
+          if (glRig && (glRig.dispose(), glRig = null), recoveryAttempts >= MAX_RECOVERIES) {
+            onNotice("\u517C\u5BB9\u89C6\u56FE", "\u68C0\u6D4B\u5230\u663E\u5361\u4E0A\u4E0B\u6587\u53CD\u590D\u4E2D\u65AD\uFF0C\u5DF2\u7A33\u5B9A\u8FD0\u884C\u6D41\u7545\u8D5B\u573A\u89C6\u56FE\uFF0C\u6BD4\u8D5B\u4E0E\u4E34\u573A\u6267\u6559\u4E0D\u53D7\u5F71\u54CD", "ai");
+            return;
+          }
+          recoveryAttempts++;
+          try {
+            let nextRig = createSceneRig(clip, cfg, {
+              tier: "safe",
+              lockedTier: !0,
+              startHidden: !0,
+              onContextLost: handleContextLost,
+              onContextRestored: handleContextRestored
+            });
+            glRig = nextRig, recoveringRig = nextRig, verifyFrames = 2, lastDrawArgs && (draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal, 0, null), draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal, 0, null));
+          } catch (err) {
+            console.warn("Safe-mode WebGL rebuild failed, staying in live 2D broadcast pitch:", err), glRig = null, recoveringRig = null, onNotice("\u517C\u5BB9\u89C6\u56FE", "\u5DF2\u81EA\u52A8\u5207\u6362\u6D41\u7545\u8D5B\u573A\u89C6\u56FE\uFF0C\u6BD4\u8D5B\u4E0E\u4E34\u573A\u6267\u6559\u5B8C\u5168\u4E0D\u53D7\u5F71\u54CD", "ai");
+          }
+        }
+      }, delayMs);
+    }
+  }
+  function handleContextLost() {
+    disposed || activeMode === "2d" && !recoveringRig && recoveryTimer !== null || (contextLostCount++, recoveringRig = null, verifyFrames = 0, show2DImmediately(), scheduleSafeRebuild(1100));
+  }
+  function handleContextRestored() {
+    disposed || !glRig || (clearTimeout(recoveryTimer), recoveryTimer = null, deferredRebuild = !1, recoveringRig = glRig, verifyFrames = 2, lastDrawArgs && draw(lastDrawArgs.f, lastDrawArgs.t, lastDrawArgs.replay, lastDrawArgs.goal, 0, null));
+  }
+  let initTier = detectInitialTier();
+  if (initTier === "2d")
+    show2DImmediately();
+  else
+    try {
+      glRig = createSceneRig(clip, cfg, {
+        tier: initTier,
+        onContextLost: handleContextLost,
+        onContextRestored: handleContextRestored
+      }), show3DCanvas(glRig);
+    } catch (err) {
+      console.warn("WebGL unavailable on this device, using live 2D broadcast pitch:", err), glRig = null, show2DImmediately(), setTimeout(() => onNotice("\u517C\u5BB9\u89C6\u56FE", "\u5F53\u524D\u8BBE\u5907\u672A\u542F\u7528 3D \u663E\u5361\u52A0\u901F\uFF0C\u5DF2\u81EA\u52A8\u5F00\u542F\u6D41\u7545\u8D5B\u573A\u89C6\u56FE", "ai"), 250);
+    }
+  let vfxProxy = {
+    spawnGrass: (...a) => {
+      activeMode === "3d" && glRig?.vfx?.spawnGrass?.(...a);
+    },
+    spawnSparks: (...a) => {
+      activeMode === "3d" && glRig?.vfx?.spawnSparks?.(...a);
+    },
+    spawnBurst: (...a) => {
+      activeMode === "3d" && glRig?.vfx?.spawnBurst?.(...a);
+    }
+  };
+  function draw(f, t, replay, goal, frameDt = 0.016, fxOpts = null) {
+    if (lastDrawArgs = { f, t, replay, goal }, recoveringRig && activeMode === "2d") {
+      try {
+        let res = recoveringRig.draw(f, t, replay, goal, frameDt, fxOpts);
+        if (res.lost || recoveringRig.isContextLost())
+          recoveringRig = null, verifyFrames = 0, handleContextLost();
+        else if (--verifyFrames <= 0) {
+          let ready2 = recoveringRig;
+          return recoveringRig = null, show3DCanvas(ready2), recoveryAttempts > 0 && onNotice("\u753B\u9762\u4FDD\u62A4", "3D \u8D5B\u573A\u5DF2\u81EA\u52A8\u5207\u6362\u8282\u80FD\u6A21\u5F0F\u5E76\u6062\u590D\u663E\u793A", "ai"), res;
+        }
+      } catch (err) {
+        console.warn("3D recovery verification draw failed:", err), recoveringRig = null, verifyFrames = 0, handleContextLost();
+      }
+      return fb2d.draw(f, t, replay, goal);
+    }
+    if (activeMode === "3d" && glRig)
+      try {
+        let res = glRig.draw(f, t, replay, goal, frameDt, fxOpts);
+        if (!res.lost && !glRig.isContextLost()) return res;
+        handleContextLost();
+      } catch (err) {
+        console.warn("WebGL draw error, failing over cleanly to 2D pitch:", err), handleContextLost();
+      }
+    return fb2d.draw(f, t, replay, goal);
+  }
+  function project3D(x, y, z) {
+    return activeMode === "3d" && glRig && !glRig.isContextLost() ? glRig.project3D(x, y, z) : fb2d.project2D(x, y, z);
+  }
+  function budget(dt) {
+    activeMode === "3d" && glRig && glRig.budget(dt);
+  }
+  function checkHealth() {
+    if (!disposed) {
+      if (deferredRebuild && !document.hidden) {
+        deferredRebuild = !1, scheduleSafeRebuild(80);
+        return;
+      }
+      activeMode === "3d" && (!glRig || glRig.isContextLost()) && handleContextLost();
+    }
+  }
+  function simulateContextLoss() {
+    return glRig ? glRig.simulateContextLoss() : !1;
+  }
+  function dispose() {
+    disposed || (disposed = !0, clearTimeout(recoveryTimer), glRig && (glRig.dispose(), glRig = null), recoveringRig = null);
+  }
+  function getState() {
+    let glStats = glRig ? glRig.getStats() : {
+      tier: "2d",
+      gpuRenderer: "",
+      isWebGL2: !1,
+      antialias: !1,
+      shadowEnabled: !1,
+      shadowSize: 0,
+      renderWidth: 1280,
+      renderHeight: 720,
+      lite: !0,
+      textureCount: 0,
+      textureMB: 0,
+      allTexturesPot: !0
+    };
+    return {
+      mode: activeMode,
+      recoveryAttempts,
+      contextLostCount,
+      ...glStats
+    };
+  }
+  return {
+    vfx: vfxProxy,
+    draw,
+    project3D,
+    budget,
+    checkHealth,
+    dispose,
+    simulateContextLoss,
+    getState,
+    get mode() {
+      return activeMode;
+    },
+    get zoom4D() {
+      return activeMode === "3d" ? glRig?.zoom4D ?? 0 : 0;
+    }
+  };
 }
 function renderStatsRows(container, w, names) {
   let s0 = w.teamStats[0], s1 = w.teamStats[1], possTotal = Math.max(1, s0.possession + s1.possession), p0 = Math.round(s0.possession * 100 / possTotal), p1 = 100 - p0, rows = [
@@ -37179,11 +37633,25 @@ async function boot() {
       return settled = !0, { result, saved };
     })(), settlingPromise);
   }
+  let tabSuperseded = !1, tabClaimTs = Date.now(), tabId = `${tabClaimTs.toString(36)}-${Math.random().toString(36).slice(2, 7)}`, gpuBus = null, onGpuRelease = null;
+  try {
+    typeof BroadcastChannel == "function" && (gpuBus = new BroadcastChannel("football-match3d-gpu-v1"), gpuBus.onmessage = (ev) => {
+      let d = ev?.data;
+      !d || d.tabId === tabId || (d.type === "claim" && ((d.ts || 0) >= tabClaimTs || document.hidden || !document.hasFocus()) ? tabSuperseded = !0 : d.type === "release" && !document.hidden && onGpuRelease?.());
+    }, document.hidden || gpuBus.postMessage({ type: "claim", tabId, ts: tabClaimTs }));
+  } catch {
+  }
+  await new Promise((r) => setTimeout(r, 24));
   let rig;
   try {
-    rig = createSceneRig(clip, cfg);
+    rig = createStageRenderer(clip, cfg, (tag, text, tone = "ai") => {
+      try {
+        showTouchToast(tag, text, tone, 4800, 3);
+      } catch {
+      }
+    });
   } catch (err) {
-    console.error("WebGL init failed:", err), put("message", "\u5F53\u524D\u8BBE\u5907\u65E0\u6CD5\u5F00\u542F WebGL 3D \u6E32\u67D3\uFF0C\u53EF\u76F4\u63A5\u6781\u901F\u6F14\u7B97\u672C\u573A\u7ED3\u679C\u5E76\u8FD4\u56DE\u529E\u516C\u5BA4\u3002"), $("fallbackActions").hidden = !1, $("fallbackSimBtn").onclick = async () => {
+    console.error("Stage renderer init failed:", err), put("message", "\u5F53\u524D\u8BBE\u5907\u8D5B\u573A\u753B\u9762\u521D\u59CB\u5316\u5F02\u5E38\uFF0C\u53EF\u76F4\u63A5\u6781\u901F\u6F14\u7B97\u672C\u573A\u7ED3\u679C\u5E76\u8FD4\u56DE\u529E\u516C\u5BA4\u3002"), $("fallbackActions").hidden = !1, $("fallbackSimBtn").onclick = async () => {
       $("fallbackSimBtn").disabled = !0, put("message", "\u6B63\u5728\u6F14\u7B97\u6BD4\u8D5B\u5E76\u7ED3\u7B97\u751F\u6DAF\u6570\u636E\u2026"), fastFinish(w), await persistMatchResult(), location.assign(backUrl);
     }, $("fallbackBackBtn").onclick = () => location.assign(backUrl);
     return;
@@ -37436,11 +37904,15 @@ async function boot() {
     let focusId = subject && !subject.ownGoal ? subject.actor : f.focus, q2 = f.p[focusId], focusSide = focusId > 100 ? 1 : 0;
     put("minute", formatFootballClock(f.seconds, halfSecs)), put("result", subject?.result ?? f.score.join(" \u2013 ")), put("status", replay ? "\u6162\u52A8\u4F5C\u56DE\u653E" : w.phase === "end" ? "\u5168\u573A\u7ED3\u675F" : w.phase === "interval" ? "\u4E2D\u573A\u4F11\u606F" : f.half === 2 ? "\u4E0B\u534A\u573A" : "\u4E0A\u534A\u573A"), $("lamp").style.background = replay || w.phase === "end" || w.phase === "interval" ? "var(--mint)" : "#ff445c";
     let detail = $("detail");
-    if (replay ? (detail.hidden = !1, detail.textContent = replay.view ? `REPLAY ${replay.view} / 2 \xB7 0.5\xD7` : "REPLAY \xB7 0.5\xD7") : w.phase === "end" ? (detail.hidden = !1, detail.textContent = "FULL TIME") : detail.hidden = !0, $("goal").hidden = !g, $("map").hidden = !!g || !!subject, $("focus").hidden = !!g || !q2, g) {
+    replay ? (detail.hidden = !1, detail.textContent = replay.view ? `REPLAY ${replay.view} / 2 \xB7 0.5\xD7` : "REPLAY \xB7 0.5\xD7") : w.phase === "end" ? (detail.hidden = !1, detail.textContent = "FULL TIME") : detail.hidden = !0;
+    let stationBadge = document.querySelector("#station b"), wantBadge = rig.mode === "2d" ? "LIVE" : "3D";
+    stationBadge && stationBadge.textContent !== wantBadge && (stationBadge.textContent = wantBadge), viewport.dataset.renderMode !== rig.mode && (viewport.dataset.renderMode = rig.mode);
+    let stTier = rig.getState().tier;
+    if (viewport.dataset.gpuTier !== stTier && (viewport.dataset.gpuTier = stTier), $("goal").hidden = !g, $("map").hidden = !!g || !!subject || rig.mode === "2d", $("focus").hidden = !!g || !q2, g) {
       put("goalScore", g.result), put("team", `${cfg.clubNames[g.team]} \xB7 ${g.minute}\u2032`);
       let nick = g.ownGoal ? "" : cfg.nickByKey?.[`${g.team}:${g.scorerNum}`] || "";
       put("scorer", !g.ownGoal && g.scorerName ? `${nick ? `\u300C${nick}\u300D` : ""}#${g.scorerNum} ${g.scorerName}` : "\u4E4C\u9F99\u7403"), applyBadgeColors($("goalBadge"), cfg.kits[g.team]);
-    } else if (drawMini(f), q2) {
+    } else if (rig.mode !== "2d" && drawMini(f), q2) {
       put("number", String(q2.num).padStart(2, "0"));
       let fArr = formArrowText(q2.formTier);
       put("name", `${q2.name || ""}${fArr ? " " + fArr : ""}`);
@@ -37515,7 +37987,7 @@ async function boot() {
   }
   function loop(now) {
     let dt = Math.max(0, now - lastFrameNow);
-    if (lastFrameNow = now, !paused && !document.hidden) {
+    if (lastFrameNow = now, !paused && !document.hidden && !tabSuperseded) {
       rig.budget(dt);
       let old = t, stepDt = Math.min(dt, 90) * 1e-3;
       if (replay) {
@@ -37621,8 +38093,33 @@ async function boot() {
       viewport.requestFullscreen ? await viewport.requestFullscreen() : viewport.webkitRequestFullscreen && viewport.webkitRequestFullscreen();
     } catch {
     }
-  }, viewport.addEventListener("pointermove", showControls), viewport.addEventListener("pointerdown", showControls, !0), document.addEventListener("visibilitychange", () => {
-    lastFrameNow = performance.now();
+  }, viewport.addEventListener("pointermove", showControls), viewport.addEventListener("pointerdown", showControls, !0);
+  let reclaimGpu = () => {
+    if (lastFrameNow = performance.now(), document.hidden) return;
+    let wasSuperseded = tabSuperseded;
+    tabSuperseded = !1, tabClaimTs = Date.now();
+    try {
+      gpuBus?.postMessage({ type: "claim", tabId, ts: tabClaimTs });
+    } catch {
+    }
+    rig.checkHealth(), wasSuperseded && renderFrame(0, performance.now());
+  };
+  onGpuRelease = reclaimGpu, document.addEventListener("visibilitychange", () => {
+    lastFrameNow = performance.now(), document.hidden || (reclaimGpu(), renderFrame(0, performance.now()));
+  }), window.addEventListener("focus", reclaimGpu), viewport.addEventListener("pointerdown", () => {
+    tabSuperseded && reclaimGpu();
+  }, !0), window.addEventListener("pagehide", (e) => {
+    if (!e.persisted) {
+      try {
+        gpuBus?.postMessage({ type: "release", tabId });
+      } catch {
+      }
+      try {
+        gpuBus?.close?.();
+      } catch {
+      }
+      rig.dispose();
+    }
   }), document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!$("shoutPop").hidden) {
@@ -37651,6 +38148,15 @@ async function boot() {
     },
     get zoom4D() {
       return rig.zoom4D;
+    },
+    get rigState() {
+      return rig.getState();
+    },
+    simulateContextLoss() {
+      return rig.simulateContextLoss();
+    },
+    checkHealth() {
+      return rig.checkHealth(), rig.getState();
     },
     fastToHalftime() {
       for (; w.phase !== "interval" && w.phase !== "end"; ) clip.stepOne();
