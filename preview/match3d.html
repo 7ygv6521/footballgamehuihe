@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070e19">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./match3d.css?v=8.4c7">
+<link rel="stylesheet" href="./match3d.css?v=8.4c8">
 <title>3D 实时赛场 · 足球战术教练</title>
 </head>
 <body>
@@ -170,6 +170,8 @@
         <option value="4">4×</option>
       </select>
       <button id="again" type="button" title="慢放刚才 5 秒画面 (R)"><svg><use href="#repeat"/></svg><span>慢放</span></button>
+      <button id="sfxBtn" type="button" class="audio-btn on" title="赛场音效开关（支持替换 assets/audio 音频）" aria-label="赛场音效开关">🔊</button>
+      <button id="bgmBtn" type="button" class="audio-btn off" title="比赛背景音乐开关" aria-label="背景音乐开关">🎵</button>
       <button id="shoutBtn" type="button" class="shout-capsule" title="场边喊话（不暂停比赛，快捷键 S）"><span>⚡ 喊话</span><em id="shoutCountBadge">1</em></button>
       <button id="coachBtn" type="button" class="accent" title="暂停并打开临场换人/战术面板 (T)"><svg><use href="#tactics"/></svg><span>临场执教</span><em id="subCountBadge">5</em></button>
       <button id="skipBtn" type="button" title="跳过剩余时间直接结算"><svg><use href="#fastfwd"/></svg><span>跳过结算</span></button>
@@ -293,6 +295,6 @@
   </section>
 </main>
 
-<script type="module" src="./match3d.js?v=8.4c7"></script>
+<script type="module" src="./match3d.js?v=8.4c8"></script>
 </body>
 </html>

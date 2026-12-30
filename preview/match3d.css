@@ -217,7 +217,15 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
   padding:.08em .45em;border-radius:99px;font-weight:900;
 }
 #row button.ghost-btn{background:#ffffff10;color:#cde0f2}
+#row button.audio-btn{padding:.32cqw .54cqw;font-size:.98em}
+#row button.audio-btn.on{color:var(--mint);background:#76f4c520;border:1px solid #76f4c545}
+#row button.audio-btn.off{opacity:.52;color:#8aa2b8}
 #row button:disabled{opacity:.42;cursor:default}
+.causal-chip{
+  display:inline-block;margin-left:5px;padding:1px 6px;border-radius:4px;
+  font-size:10.5px;font-weight:800;background:#76f4c524;color:var(--mint);border:1px solid #76f4c555;
+}
+.assist-txt{color:#9fc2e0;font-size:11.5px;margin-left:6px;font-weight:600}
 
 /* Slide-out Coaching & Substitution Drawer */
 #coachPanel{

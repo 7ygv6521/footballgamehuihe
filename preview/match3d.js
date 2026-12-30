@@ -23978,9 +23978,9 @@ function obeyFactor(w, p) {
   let base = 1 + 0.16 * clamp3(Number(p?.pref?.xObey) || 0, -2, 2), teamDisc = (w?.disciplineUntil?.[p.s] || 0) > (w?.t || 0) ? 0.26 : 0, indMod = (p?.obeyModUntil || 0) > (w?.t || 0) && p.obeyMod || 0;
   return clamp3(base + teamDisc + indMod, 0.45, 1.55);
 }
-function shiftLiveForm(p, delta, until = 0) {
+function shiftLiveForm(p, delta, until = 0, reason = "") {
   let prev = clamp3(Math.round(Number(p.formTier) || 0), -2, 2), next2 = clamp3(prev + delta, -2, 2);
-  return p.formTier = next2, until > 0 && (p.formUntil = Math.max(p.formUntil || 0, until)), next2 - prev;
+  return p.formTier = next2, next2 !== prev && (reason ? p.formReason = reason : next2 === 0 && (p.formReason = "")), until > 0 && (p.formUntil = Math.max(p.formUntil || 0, until)), next2 - prev;
 }
 var ACE_NAMES = Object.freeze({
   long_shot: "\u8FDC\u5C04\u91CD\u70AE",
@@ -24035,7 +24035,7 @@ function syncCaptains(w, announce = !1) {
   }
 }
 function normalizePlayerSpec(r, side, slot, delta = 0) {
-  let attrs = (r.attributes || [6, 6, 7, 6, 6, 6, 5, 6, 6, 6, 5, slot === 0 ? 8 : 1]).map((n) => clamp3(Number(n) + (side ? -1 : 1) * delta, 1, 10)), pref = { ...DEFAULT_PREF, ...r.preferences || r.pref || {} }, energy = r.energy != null ? clamp3(Number(r.energy), 0.25, 1) : 1, formTier = clamp3(Math.round(Number(r.formTier || 0)), -2, 2), relation = Number.isFinite(Number(r.relation)) ? clamp3(Number(r.relation), 0, 100) : 50;
+  let attrs = (r.attributes || [6, 6, 7, 6, 6, 6, 5, 6, 6, 6, 5, slot === 0 ? 8 : 1]).map((n) => clamp3(Number(n) + (side ? -1 : 1) * delta, 1, 10)), pref = { ...DEFAULT_PREF, ...r.preferences || r.pref || {} }, energy = r.energy != null ? clamp3(Number(r.energy), 0.25, 1) : 1, formTier = clamp3(Math.round(Number(r.formTier || 0)), -2, 2), formReason = String(r.formReason || ""), relation = Number.isFinite(Number(r.relation)) ? clamp3(Number(r.relation), 0, 100) : 50;
   return {
     uid: r.uid || r.entityId || side + "-" + slot,
     num: Number.isInteger(r.num) ? r.num : slot + 1,
@@ -24050,12 +24050,13 @@ function normalizePlayerSpec(r, side, slot, delta = 0) {
     pref,
     energy,
     formTier,
+    formReason,
     relation
   };
 }
 function applyPlayerSpec(p, spec, w) {
   let [run, carry, stamina, pass, control2, dribble, shoot, press, strength2, mental, head, keep2] = spec.attrs;
-  p.uid = spec.uid, p.entity = spec.uid, p.num = spec.num, p.name = spec.name, p.primaryPos = spec.primaryPos, p.pref = spec.pref, p.foot = spec.foot, p.age = spec.age ?? 25, p.aceSkill = spec.aceSkill || null, p.traits = Array.isArray(spec.traits) ? spec.traits.slice() : [], p.traitSummary = spec.traitSummary || "", p.isCaptain = !1, p.run = run, p.carry = carry, p.stamina = stamina, p.pass = pass, p.control = control2, p.dribble = dribble, p.shoot = shoot, p.press = press, p.strength = strength2, p.mental = mental, p.head = head, p.keep = keep2, p.energy = spec.energy, p.baseFormTier = spec.formTier, p.formTier = spec.formTier, p.formUntil = 0, p.relation = spec.relation ?? 50, p.obeyMod = 0, p.obeyModUntil = 0, p.book = 0, p.out = !1, p.subVersion = (p.subVersion || 0) + 1, w?.names && (w.names[p.id] = p.name), w?.shirts && (w.shirts[p.id] = p.num);
+  p.uid = spec.uid, p.entity = spec.uid, p.num = spec.num, p.name = spec.name, p.primaryPos = spec.primaryPos, p.pref = spec.pref, p.foot = spec.foot, p.age = spec.age ?? 25, p.aceSkill = spec.aceSkill || null, p.traits = Array.isArray(spec.traits) ? spec.traits.slice() : [], p.traitSummary = spec.traitSummary || "", p.isCaptain = !1, p.run = run, p.carry = carry, p.stamina = stamina, p.pass = pass, p.control = control2, p.dribble = dribble, p.shoot = shoot, p.press = press, p.strength = strength2, p.mental = mental, p.head = head, p.keep = keep2, p.energy = spec.energy, p.baseFormTier = spec.formTier, p.formTier = spec.formTier, p.baseFormReason = spec.formReason || "", p.formReason = spec.formReason || "", p.formUntil = 0, p.relation = spec.relation ?? 50, p.obeyMod = 0, p.obeyModUntil = 0, p.book = 0, p.out = !1, p.subVersion = (p.subVersion || 0) + 1, w?.names && (w.names[p.id] = p.name), w?.shirts && (w.shirts[p.id] = p.num);
 }
 function world(seed2 = 1, options = {}) {
   let makeStats = () => ({
@@ -24098,6 +24099,12 @@ function world(seed2 = 1, options = {}) {
       { ...options.duties?.[0] || {} },
       { ...options.duties?.[1] || {} }
     ],
+    aiCoachLevels: [
+      clamp3(Math.round(Number(options.aiCoachLevels?.[0] ?? 1)), 0, 2),
+      clamp3(Math.round(Number(options.aiCoachLevels?.[1] ?? 1)), 0, 2)
+    ],
+    tacticSnapshots: [],
+    lastShotAt: [0, 0],
     activeCaptainUid: [null, null],
     captainIsVice: [!1, !1],
     captainTalksUsed: [
@@ -24133,9 +24140,9 @@ function world(seed2 = 1, options = {}) {
     teamStats: [makeStats(), makeStats()],
     maxDeficit: [0, 0],
     goalRecords: [],
-    // { minute, side, scorerUid, scorerNum, assisterUid, ownGoal, score }
+    // { minute, side, scorerUid, scorerNum, assisterUid, assisterNum, assisterName, ownGoal, score }
     lastPassBy: [null, null],
-    // { uid, num, toId, t }
+    // { uid, num, name, toId, t }
     ball: { x: 52.5, z: 34, y: 0.112, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 },
     own: null,
     last: null,
@@ -24244,7 +24251,7 @@ function advance(w) {
   let energyScale = w.halfSecs ? clamp3(2700 / Math.max(90, w.halfSecs) * 1.15, 1, 32) : 1;
   for (let p of w.players) {
     if (p.out) continue;
-    p.formUntil > 0 && w.t >= p.formUntil && (p.formUntil = 0, p.formTier = p.baseFormTier ?? 0), p.obeyModUntil > 0 && w.t >= p.obeyModUntil && (p.obeyModUntil = 0, p.obeyMod = 0);
+    p.formUntil > 0 && w.t >= p.formUntil && (p.formUntil = 0, p.formTier = p.baseFormTier ?? 0, p.formReason = p.baseFormReason || ""), p.obeyModUntil > 0 && w.t >= p.obeyModUntil && (p.obeyModUntil = 0, p.obeyMod = 0);
     let dx = p.tx - p.x, dz = p.tz - p.z, r = len(dx, dz), speed = len(p.vx, p.vz), top = topSpeed(p), want = Math.min(p.pace, top, Math.sqrt(Math.max(0, r - 0.03) * 16.8), r * 5.9), scale = want / Math.max(0.01, r), ax = dx * scale - p.vx, az = dz * scale - p.vz, brake = ax * p.vx + az * p.vz < 0, brakeAccel = speed > 5 ? 6.65 : 7.65, isPress = p.job === "press" || p.job === "mark", firstStepBurst = !brake && !isPress && speed < 3.4 && want > 4.8 ? 1.18 : 1, runAccel = (isPress ? 4.9 + p.run * 0.32 : 5.55 + p.run * 0.35) * firstStepBurst, t = Math.min(1, (brake ? brakeAccel : runAccel) * 0.02 / Math.max(1e-5, len(ax, az)));
     p.vx += t * ax, p.vz += t * az;
     let velYaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z), yaw = velYaw;
@@ -24367,7 +24374,7 @@ function gain(w, p, ctx = {}) {
   if (gap(p, w.ball) > 0.8) throw Error("control beyond reach");
   let b = w.ball, inVx = b.vx || 0, inVz = b.vz || 0, inV = len(inVx, inVz), inY = b.y || 0.11, friendlyAcePass = !!(w.flight && w.flight.s === p.s && ["through_pass", "whipped_cross", "set_piece"].includes(w.flight.aceId)), turnover = w.flight && w.flight.s !== p.s || w.last && w.last.s !== p.s;
   if (w.flight?.type === "pass" && w.flight.s === p.s && w.flight.from !== p.id)
-    w.teamStats?.[p.s] && w.teamStats[p.s].passesOk++, w.lastPassBy[p.s] = { uid: w.flight.fromUid, num: w.flight.fromNum, toUid: p.uid, toId: p.id, t: w.t };
+    w.teamStats?.[p.s] && w.teamStats[p.s].passesOk++, w.lastPassBy[p.s] = { uid: w.flight.fromUid, num: w.flight.fromNum, name: w.flight.fromName || w.names[w.flight.from] || "", toUid: p.uid, toId: p.id, t: w.t };
   else if (turnover) {
     w.lastPassBy[1 - p.s] = null, w.counterWindowUntil && (w.counterWindowUntil[p.s] = w.t + 4.5), w.teamStats?.[p.s] && depth(w, p.s, p.x) > 56 && w.teamStats[p.s].highRegains++;
     let ownHalfLoss = depth(w, 1 - p.s, p.x) < 42;
@@ -24472,7 +24479,7 @@ function value(w, p) {
       t > 0 && t < 1 && (congestion += Math.max(0, 1 - h / laneDiv));
     }
     oppOrder === "defend" ? congestion += range > 18.5 ? 0.55 : 0.3 : oppOrder === "counter" && range > 19 ? congestion += 0.16 : oppOrder === "attack" && (congestion *= 0.2);
-    let oppOrderShot = oppOrder === "defend" ? -3 : oppOrder === "attack" ? 18 : 0, oppTempoMult = oppOrder === "defend" ? 0.88 : oppOrder === "attack" ? 1.42 : 1, orderShot = order === "attack" ? 1.55 * obey : order === "possession" ? range < 18.5 ? 5.65 * obey : range < 21 ? 2.4 * obey : -0.45 * obey : order === "counter" ? inCounter ? 2.45 * obey : 1.15 : order === "defend" ? -0.15 * obey : order === "wing" ? range < 20.5 ? 2.95 * obey : 0.65 : 0, fastTempo = w.options?.tempoBoost || 0, formShot = 0.32 * clamp3(p.formTier || 0, -2, 2), footShot = invertedSide && u > 5 ? 0.65 : 0, inOppBoxVal = 105 - D <= 16.5 && u <= 20.16, isLongAce = p.aceSkill === "long_shot", aceAssistNow = w.t < (p.aceAssistUntil || 0), aceShotPref = (isLongAce && !inOppBoxVal && range <= 29.5 && congestion < 0.85 ? 3.8 : p.aceSkill === "poacher" && inOppBoxVal && u <= 14 && congestion < 1.05 ? 3.6 : 0) + (aceAssistNow && (inOppBoxVal || range <= 18.5) && congestion < 1.05 ? 2.8 : 0), maxDZoneCong = oppOrder === "defend" ? 0.72 : oppOrder === "attack" ? 1.95 : 1.44, dZoneOpen = oppOrder === "attack" ? range <= 25.5 && u <= 16.5 && congestion < maxDZoneCong : range <= 22.4 && u <= 14.2 && congestion < maxDZoneCong, boxFeedWait = !inOppBoxVal && !isLongAce && inBox >= 1 && range > 17.6 ? -4.8 : 0, zoneTempo = (inOppBoxVal ? fastTempo * 4.1 : dZoneOpen ? fastTempo * 0.88 : isLongAce ? fastTempo * 1.45 : fastTempo * 0.13) * oppTempoMult, longShotDet = !isLongAce && !inOppBoxVal && range > 17.5 ? ((range - 17.5) * 0.55 + Math.max(0, range - 22.4) * 2.05 + congestion * 1.18) * (oppOrder === "attack" ? 0.3 : 1) : 0, boxUrgency = (inOppBoxVal ? 105 : dZoneOpen ? 12.2 : isLongAce ? 19 : 0) * oppTempoMult, score = 24.9 - (fastMode ? 0.28 : 0.48) * range - (fastMode ? 0.14 : 0.3) * u - (fastMode ? 0.52 : 2.3) * congestion - 2.4 * Math.max(0, u / Math.max(1, g) - 0.86) - longShotDet + boxUrgency + boxFeedWait + oppOrderShot + 0.72 * p.pref.xFinish * indWeight + 0.45 * (p.shoot - 5) + orderShot + formShot + footShot + aceShotPref + zoneTempo, cornerAim = w.teams[1 - p.s][0].z > 34 ? -1 : 1, cornerOffset = isLongAce || p.aceSkill === "poacher" || aceAssistNow ? 2.86 : fastMode ? 2.34 : 2.04;
+    let oppOrderShot = oppOrder === "defend" ? -3 : oppOrder === "attack" ? 18 : 0, oppTempoMult = oppOrder === "defend" ? 0.88 : oppOrder === "attack" ? 1.42 : 1, orderShot = order === "attack" ? 1.55 * obey : order === "possession" ? range < 18.5 ? 5.65 * obey : range < 21 ? 2.4 * obey : -0.45 * obey : order === "counter" ? inCounter ? 2.45 * obey : 1.15 : order === "defend" ? -0.15 * obey : order === "wing" ? range < 20.5 ? 2.95 * obey : 0.65 : 0, fastTempo = w.options?.tempoBoost || 0, formShot = 0.32 * clamp3(p.formTier || 0, -2, 2), footShot = invertedSide && u > 5 ? 0.65 : 0, inOppBoxVal = 105 - D <= 16.5 && u <= 20.16, isLongAce = p.aceSkill === "long_shot", aceAssistNow = w.t < (p.aceAssistUntil || 0), aceShotPref = (isLongAce && !inOppBoxVal && range <= 29.5 && congestion < 0.85 ? 3.8 : p.aceSkill === "poacher" && inOppBoxVal && u <= 14 && congestion < 1.05 ? 3.6 : 0) + (aceAssistNow && (inOppBoxVal || range <= 18.5) && congestion < 1.05 ? 2.8 : 0), shotDrought = (w.teamStats?.[p.s]?.shots || 0) === 0 && w.t > 92 && inBox < 1 && range <= 22.5 && u <= 14.5 && congestion < (oppOrder === "defend" ? 0.95 : 1.45), maxDZoneCong = oppOrder === "defend" ? 0.72 : oppOrder === "attack" ? 1.95 : 1.44, dZoneOpen = oppOrder === "attack" ? range <= 25.5 && u <= 16.5 && congestion < maxDZoneCong : range <= 22.4 && u <= 14.2 && congestion < maxDZoneCong, boxFeedWait = !inOppBoxVal && !isLongAce && inBox >= 1 && range > 17.6 ? -4.8 : 0, droughtBonus = shotDrought ? 4.5 : 0, zoneTempo = (inOppBoxVal ? fastTempo * 4.1 : dZoneOpen || shotDrought ? fastTempo * 0.88 : isLongAce ? fastTempo * 1.45 : fastTempo * 0.13) * oppTempoMult, longShotDet = !isLongAce && !inOppBoxVal && range > 17.5 ? ((range - 17.5) * 0.55 + Math.max(0, range - 22.4) * 2.05 + congestion * 1.18) * (oppOrder === "attack" ? 0.3 : 1) : 0, boxUrgency = (inOppBoxVal ? 105 : dZoneOpen || shotDrought ? 12.2 : isLongAce ? 19 : 0) * oppTempoMult, score = 24.9 - (fastMode ? 0.28 : 0.48) * range - (fastMode ? 0.14 : 0.3) * u - (fastMode ? 0.52 : 2.3) * congestion - 2.4 * Math.max(0, u / Math.max(1, g) - 0.86) - longShotDet + boxUrgency + boxFeedWait + droughtBonus + oppOrderShot + 0.72 * p.pref.xFinish * indWeight + 0.45 * (p.shoot - 5) + orderShot + formShot + footShot + aceShotPref + zoneTempo, cornerAim = w.teams[1 - p.s][0].z > 34 ? -1 : 1, cornerOffset = isLongAce || p.aceSkill === "poacher" || aceAssistNow ? 2.86 : fastMode ? 2.34 : 2.04;
     offer("shot", goal.x, 34 + cornerAim * cornerOffset, score);
   }
   let defendClear = order === "defend" && p.i && D < 35 && pressure < 3 && plan.score < 9.2;
@@ -24527,7 +24534,7 @@ function release(w, p, a) {
     x += nx * compLat, z += nz * compLat, spinTop > 0.2 && (vy += 0.4 * spinTop * strength2 * 0.0115 * tF);
   }
   let isVolley = !!(shot && !a.restart && b.y >= 0.42);
-  if (strike(b, x, z, strength2, vy, spinY, spinTop), w.own = null, w.last = p, p.pending = null, p.idea = null, p.lock = w.t + 0.16, p.next = w.t + 0.06, p.face = bearing(x - b.x, z - b.z), p.faceUntil = w.t + 0.13, w.teamStats?.[p.s]) {
+  if (strike(b, x, z, strength2, vy, spinY, spinTop), w.own = null, w.last = p, p.pending = null, p.idea = null, p.lock = w.t + 0.16, p.next = w.t + 0.06, p.face = bearing(x - b.x, z - b.z), p.faceUntil = w.t + 0.13, shot && w.lastShotAt && (w.lastShotAt[p.s] = w.t), w.teamStats?.[p.s]) {
     let st = w.teamStats[p.s];
     if (shot) st.shots++;
     else if (a.type === "pass") {
@@ -24554,6 +24561,7 @@ function release(w, p, a) {
     from: p.id,
     fromUid: p.uid,
     fromNum: p.num,
+    fromName: p.name,
     s: p.s,
     to: a.to || 0,
     time: w.t,
@@ -25518,9 +25526,9 @@ function applyShout(w, side, mode, targetUid = null) {
       if (lifted.length >= 3 && dropped.length >= 2) break;
       let relTerm = ((p.relation ?? 50) - 50) * 4e-3, obeyTerm = (p.pref.xObey || 0) * 0.045, toughTerm = (p.pref.xTough || 0) * 0.04, mentalTerm = (p.mental - 5.5) * 0.032, tiredPen = p.energy < 0.5 ? 0.14 : p.energy < 0.62 ? 0.05 : 0, posProb = clamp3(0.3 + (auth - 0.5) * 0.34 + ctx + relTerm + obeyTerm + toughTerm + mentalTerm - tiredPen - fatiguePen, 0.06, 0.78), negProb = clamp3(0.14 - (auth - 0.5) * 0.22 - ctx * 0.72 - relTerm * 1.1 - obeyTerm * 0.9 - mentalTerm * 0.8 + tiredPen + fatiguePen, 0.03, 0.58), r = w.rand();
       if (r < posProb && lifted.length < 3)
-        shiftLiveForm(p, 1, dur) > 0 && lifted.push(`#${p.num} ${p.name}`);
+        shiftLiveForm(p, 1, dur, "\u4E3B\u5E05\u6FC0\u5C06") > 0 && lifted.push(`#${p.num} ${p.name}`);
       else if (r >= 1 - negProb && dropped.length < 2) {
-        let dForm = shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 18));
+        let dForm = shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 18), "\u6FC0\u5C06\u53D7\u632B");
         p.obeyMod = -0.18, p.obeyModUntil = w.t + matchMinsToSim(w, 16), dForm < 0 && dropped.push(`#${p.num} ${p.name}`);
       }
     }
@@ -25534,7 +25542,7 @@ function applyShout(w, side, mode, targetUid = null) {
     for (let p of pool) {
       if (lifted.length >= 3 && dropped.length >= 2) break;
       let relTerm = ((p.relation ?? 50) - 50) * 4e-3, obeyTerm = (p.pref.xObey || 0) * 0.04, fiery = Math.max(0, (p.pref.xTough || 0) + (p.pref.xFinish || 0) - (p.pref.xObey || 0)) * 0.032, needsCalm = (p.formTier || 0) < 0 ? 0.16 : p.book > 0 ? 0.08 : 0, posProb = clamp3(0.32 + (auth - 0.5) * 0.3 + ctx + relTerm + obeyTerm + needsCalm - fatiguePen, 0.06, 0.8), negProb = clamp3(0.11 - (auth - 0.5) * 0.18 - ctx * 0.78 - relTerm + (diff < 0 ? fiery * 1.4 : fiery * 0.4) + fatiguePen, 0.02, 0.56), r = w.rand();
-      r < posProb && lifted.length < 3 ? shiftLiveForm(p, 1, dur) > 0 && lifted.push(`#${p.num} ${p.name}`) : r >= 1 - negProb && dropped.length < 2 && shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 16)) < 0 && dropped.push(`#${p.num} ${p.name}`);
+      r < posProb && lifted.length < 3 ? shiftLiveForm(p, 1, dur, "\u7A33\u4F4F\u5FC3\u6001") > 0 && lifted.push(`#${p.num} ${p.name}`) : r >= 1 - negProb && dropped.length < 2 && shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 16), "\u538B\u6291\u4E0D\u6EE1") < 0 && dropped.push(`#${p.num} ${p.name}`);
     }
     extraNote = "\uFF08\u52A8\u4F5C\u8D8B\u4E8E\u51B7\u9759\uFF0C\u51CF\u5C11\u9C81\u83BD\u72AF\u89C4\uFF09";
   } else if (mode === "discipline") {
@@ -25546,10 +25554,10 @@ function applyShout(w, side, mode, targetUid = null) {
       if (lifted.length >= 2 && dropped.length >= 2) break;
       let relTerm = ((p.relation ?? 50) - 50) * 45e-4, obey = p.pref.xObey || 0;
       if (obey >= 1 && teamLocked && lifted.length < 2)
-        w.rand() < clamp3(0.32 + auth * 0.3 + ctx + relTerm - fatiguePen, 0.08, 0.72) && (p.obeyMod = 0.22, p.obeyModUntil = dur, shiftLiveForm(p, 1, dur) > 0 && lifted.push(`#${p.num} ${p.name}`));
+        w.rand() < clamp3(0.32 + auth * 0.3 + ctx + relTerm - fatiguePen, 0.08, 0.72) && (p.obeyMod = 0.22, p.obeyModUntil = dur, shiftLiveForm(p, 1, dur, "\u94C1\u8155\u7EAA\u5F8B") > 0 && lifted.push(`#${p.num} ${p.name}`));
       else if ((obey <= -1 || (p.relation ?? 50) < 44) && dropped.length < 2) {
         let resistProb = clamp3(0.24 - (auth - 0.5) * 0.38 - ctx * 0.65 - relTerm * 1.3 + Math.abs(Math.min(0, obey)) * 0.09 + fatiguePen, 0.04, 0.68);
-        w.rand() < resistProb && (p.obeyMod = -0.26, p.obeyModUntil = w.t + matchMinsToSim(w, 18), shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 18)) < 0 && dropped.push(`#${p.num} ${p.name}`));
+        w.rand() < resistProb && (p.obeyMod = -0.26, p.obeyModUntil = w.t + matchMinsToSim(w, 18), shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 18), "\u7EAA\u5F8B\u62B5\u89E6") < 0 && dropped.push(`#${p.num} ${p.name}`));
       }
     }
     extraNote = teamLocked ? `\uFF08\u7EA6 ${durMins} \u5206\u949F\u5185\u5168\u961F\u6218\u672F\u4E0E\u901A\u9053\u6267\u884C\u529B\u663E\u8457\u6536\u7D27\uFF09` : "\uFF08\u5A01\u4FE1\u4E0D\u8DB3\u6216\u65F6\u673A\u6B20\u4F73\uFF0C\u672A\u80FD\u5B8C\u5168\u7EDF\u4E00\u5168\u961F\u9635\u578B\u7EAA\u5F8B\uFF09";
@@ -25557,10 +25565,10 @@ function applyShout(w, side, mode, targetUid = null) {
     if (targetPlayer = team.find((p2) => p2.uid === targetUid) || outfield.find((p2) => (p2.formTier || 0) < 0) || outfield.find((p2) => p2.front) || outfield[0], !targetPlayer) return { ok: !1, summary: "\u672A\u627E\u5230\u53EF\u70B9\u540D\u7684\u573A\u4E0A\u7403\u5458" };
     let p = targetPlayer, relTerm = ((p.relation ?? 50) - 50) * 85e-4, obeyTerm = (p.pref.xObey || 0) * 0.065, mentalTerm = (p.mental - 5.5) * 0.032, alreadyHotPen = (p.formTier || 0) >= 2 ? -0.22 : (p.formTier || 0) === 1 ? -0.06 : 0, coldNeed = (p.formTier || 0) < 0 ? 0.14 : 0, trailingStress = diff <= -2 && p.mental <= 5 ? -0.12 : 0, posProb = clamp3(0.44 + (auth - 0.5) * 0.42 + relTerm + obeyTerm + mentalTerm + coldNeed + alreadyHotPen + trailingStress - fatiguePen, 0.1, 0.86), negProb = clamp3(0.16 - (auth - 0.5) * 0.3 - relTerm * 1.25 - obeyTerm * 1.15 - mentalTerm * 0.7 - alreadyHotPen * 0.65 - trailingStress + fatiguePen, 0.04, 0.64), dur = w.t + matchMinsToSim(w, 26), r = w.rand();
     if (r < posProb) {
-      let ch = shiftLiveForm(p, 1, dur);
+      let ch = shiftLiveForm(p, 1, dur, "\u70B9\u540D\u6FC0\u52B1");
       p.obeyMod = 0.2, p.obeyModUntil = dur, ch > 0 ? lifted.push(`#${p.num} ${p.name}`) : extraNote = `\uFF08#${p.num} ${p.name} \u5DF2\u5728\u5DC5\u5CF0\u811A\u611F\uFF0C\u7EE7\u7EED\u4FDD\u6301\u4E13\u6CE8\uFF09`;
     } else if (r >= 1 - negProb) {
-      let ch = shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 20));
+      let ch = shiftLiveForm(p, -1, w.t + matchMinsToSim(w, 20), "\u70B9\u540D\u7D27\u5F20");
       p.obeyMod = -0.24, p.obeyModUntil = w.t + matchMinsToSim(w, 18), ch < 0 ? dropped.push(`#${p.num} ${p.name}`) : extraNote = `\uFF08#${p.num} ${p.name} \u60C5\u7EEA\u504F\u7D27\uFF0C\u7565\u663E\u62B5\u89E6\uFF09`;
     } else
       extraNote = `\uFF08#${p.num} ${p.name} \u70B9\u5934\u793A\u610F\uFF0C\u72B6\u6001\u6682\u7A33\uFF09`;
@@ -25574,23 +25582,46 @@ function applyShout(w, side, mode, targetUid = null) {
     mode,
     tone,
     summary,
+    targetUid: targetPlayer?.uid || null,
     lifted: lifted.slice(),
     dropped: dropped.slice(),
     minute: min2
   });
-  return w.shoutLogs.push({ minute: min2, side, win, mode, tone, summary, lifted, dropped }), { ok: !0, tone, summary, win, lifted, dropped, event: ev };
+  return w.shoutLogs.push({ minute: min2, side, win, mode, tone, summary, targetUid: targetPlayer?.uid || null, lifted, dropped }), { ok: !0, tone, summary, win, lifted, dropped, event: ev };
+}
+var FORMATION_NAMES = ["4-3-3", "4-4-2", "3-5-2", "4-2-3-1", "4-1-4-1", "5-4-1", "4-2-2-2", "3-4-3", "3-4-2-1", "5-3-2"], LANE_LABELS = { left: "\u4E3B\u653B\u5DE6\u8DEF", center: "\u4E3B\u653B\u4E2D\u8DEF", right: "\u4E3B\u653B\u53F3\u8DEF", balanced: "\u5747\u8861\u901A\u9053" };
+function recordTacticSnapshot(w, side, moveDesc) {
+  if ((w.t || 0) <= 0.05) return;
+  w.tacticSnapshots ??= [];
+  let min2 = mappedMinute(w), last = w.tacticSnapshots[w.tacticSnapshots.length - 1];
+  if (last && last.side === side && Math.abs(w.t - last.t) <= 8) {
+    last.moves.includes(moveDesc) || last.moves.push(moveDesc), last.shape = w.shapes[side], last.order = w.orders[side], last.lane = w.lanes[side];
+    return;
+  }
+  w.tacticSnapshots.push({
+    side,
+    minute: min2,
+    t: w.t,
+    moves: [moveDesc],
+    shape: w.shapes[side],
+    order: w.orders[side],
+    lane: w.lanes[side],
+    score: [...w.score],
+    shots: [w.teamStats[0]?.shots || 0, w.teamStats[1]?.shots || 0],
+    onTarget: [w.teamStats[0]?.onTarget || 0, w.teamStats[1]?.onTarget || 0]
+  });
 }
 function setFormation(w, side, formIndex) {
   let idx = clamp3(Math.round(Number(formIndex) || 0), 0, 9);
-  return w.shapes[side] === idx ? !1 : (w.shapes[side] = idx, roles(w), note(w, "tactic", null, { team: side, kind: "formation", value: idx, minute: mappedMinute(w) }), !0);
+  return w.shapes[side] === idx ? !1 : (w.shapes[side] = idx, roles(w), recordTacticSnapshot(w, side, `\u53D8\u9635 ${FORMATION_NAMES[idx] || idx}`), note(w, "tactic", null, { team: side, kind: "formation", value: idx, minute: mappedMinute(w) }), !0);
 }
 function setOrder(w, side, order) {
   let ok = normalizeOrder(order);
-  return w.orders[side] === ok ? !1 : (w.orders[side] = ok, note(w, "tactic", null, { team: side, kind: "order", value: ok, label: ORDER_LABELS[ok] || ok, minute: mappedMinute(w) }), !0);
+  return w.orders[side] === ok ? !1 : (w.orders[side] = ok, recordTacticSnapshot(w, side, ORDER_LABELS[ok] || ok), note(w, "tactic", null, { team: side, kind: "order", value: ok, label: ORDER_LABELS[ok] || ok, minute: mappedMinute(w) }), !0);
 }
 function setLane(w, side, lane) {
   let ok = ["left", "center", "right", "balanced"].includes(lane) ? lane : "balanced";
-  return w.lanes[side] === ok ? !1 : (w.lanes[side] = ok, note(w, "tactic", null, { team: side, kind: "lane", value: ok, minute: mappedMinute(w) }), !0);
+  return w.lanes[side] === ok ? !1 : (w.lanes[side] = ok, recordTacticSnapshot(w, side, LANE_LABELS[ok] || ok), note(w, "tactic", null, { team: side, kind: "lane", value: ok, minute: mappedMinute(w) }), !0);
 }
 function queueSubstitution(w, side, outSlot, benchUid) {
   if (w.phase === "end") return { ok: !1, reason: "\u6BD4\u8D5B\u5DF2\u7ED3\u675F" };
@@ -25654,7 +25685,7 @@ function triggerCaptainTalk(w, side, reason = "crunch") {
     let dur = w.t + matchMinsToSim(w, 16), mates = active2.filter((p) => p !== cap).sort((a, b) => (a.formTier || 0) - (b.formTier || 0) || (b.pref?.xObey || 0) - (a.pref?.xObey || 0));
     for (let q of mates) {
       if (lifted.length >= 2) break;
-      (q.formTier || 0) <= 0 && shiftLiveForm(q, 1, dur) > 0 && lifted.push(`#${q.num} ${q.name}`);
+      (q.formTier || 0) <= 0 && shiftLiveForm(q, 1, dur, "\u961F\u957F\u9F13\u821E") > 0 && lifted.push(`#${q.num} ${q.name}`);
     }
     lifted.length || (w.disciplineUntil[side] = Math.max(w.disciplineUntil[side] || 0, w.t + matchMinsToSim(w, 12)));
     let callPhrase = reason === "conceded" ? "\u62CD\u624B\u5927\u558A\u7A33\u4F4F\u519B\u5FC3" : reason === "rattled" ? "\u5927\u58F0\u62DB\u547C\u961F\u53CB\u96C6\u4E2D\u6CE8\u610F\u529B" : "\u9AD8\u4E3E\u53CC\u81C2\u9F13\u821E\u5168\u961F";
@@ -25692,29 +25723,36 @@ function maybeAiTactics(w) {
   let aiSides = w.options?.aiSides;
   if (!aiSides) return;
   let min2 = mappedMinute(w);
-  if (!(min2 < 56)) {
+  if (!(min2 < 50)) {
     w.aiTacticDone ??= /* @__PURE__ */ new Set();
     for (let side = 0; side < 2; side++) {
       if (!aiSides[side]) continue;
-      let diff = w.score[side] - w.score[1 - side], phaseKey = min2 >= 74 ? "late" : "mid", key2 = `${side}-${phaseKey}`;
+      let lvl = clamp3(Math.round(Number(w.aiCoachLevels?.[side] ?? 1)), 0, 2), midGate = lvl === 2 ? 50 : lvl === 1 ? 56 : 78, lateGate = lvl === 2 ? 70 : lvl === 1 ? 74 : 84;
+      if (min2 < midGate) continue;
+      let diff = w.score[side] - w.score[1 - side], phaseKey = min2 >= lateGate ? "late" : "mid", key2 = `${side}-${phaseKey}`;
       if (!w.aiTacticDone.has(key2)) {
         if (diff < 0) {
-          let nextOrder = diff <= -2 || min2 >= 74 ? "attack" : w.orders[side] === "attack" ? "wing" : "attack", changed = !1;
+          if (lvl === 0 && min2 < 78) continue;
+          let nextOrder = diff <= -2 || min2 >= lateGate ? "attack" : w.orders[side] === "attack" ? "wing" : "attack", changed = !1;
           w.orders[side] !== nextOrder && (w.orders[side] = nextOrder, changed = !0);
           let shapeChanged = !1;
-          if (min2 >= 74 && ![0, 7].includes(w.shapes[side]) && (w.shapes[side] = diff <= -2 ? 7 : 0, roles(w), shapeChanged = !0, changed = !0), changed) {
+          if ((lvl === 2 ? min2 >= 66 || diff <= -2 : lvl === 1 && min2 >= 74) && ![0, 7].includes(w.shapes[side]) && (w.shapes[side] = diff <= -2 ? 7 : 0, roles(w), shapeChanged = !0, changed = !0), lvl === 2 && nextOrder === "wing" && w.lanes[side] === "balanced" && (w.lanes[side] = w.rand() < 0.5 ? "left" : "right", changed = !0), changed) {
             w.aiTacticDone.add(key2);
-            let msg = shapeChanged ? `\u53D8\u9635\u5E76\u5207\u6362\u300C${ORDER_LABELS[nextOrder]}\u300D\u5168\u529B\u53CD\u6251` : `\u5207\u6362\u300C${ORDER_LABELS[nextOrder]}\u300D\u52A0\u5F3A\u8FDB\u653B`;
-            note(w, "tactic", null, { team: side, kind: "aiShift", order: nextOrder, shape: w.shapes[side], label: msg, minute: min2 });
+            let msg = shapeChanged ? `\u53D8\u9635 ${FORMATION_NAMES[w.shapes[side]] || ""} \u5E76\u5207\u300C${ORDER_LABELS[nextOrder]}\u300D\u5168\u529B\u53CD\u6251` : `\u5207\u6362\u300C${ORDER_LABELS[nextOrder]}\u300D\u52A0\u5F3A\u8FDB\u653B`;
+            note(w, "tactic", null, { team: side, kind: "aiShift", coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: msg, minute: min2 });
           }
-        } else if (diff === 1 && min2 >= 74) {
+        } else if (diff === 0 && lvl === 2 && min2 >= 68) {
+          let myShots = w.teamStats[side]?.shots || 0, oppShots = w.teamStats[1 - side]?.shots || 0, nextOrder = myShots <= oppShots ? "wing" : "attack";
+          w.orders[side] !== nextOrder && (w.orders[side] = nextOrder, w.aiTacticDone.add(key2), note(w, "tactic", null, { team: side, kind: "aiShift", coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: `\u6253\u7834\u50F5\u5C40\u5207\u6362\u300C${ORDER_LABELS[nextOrder]}\u300D`, minute: min2 }));
+        } else if (diff === 1 && min2 >= lateGate) {
+          if (lvl === 0) continue;
           let nextOrder = w.orders[side] === "counter" || w.rand() < 0.55 ? "defend" : "counter", changed = !1;
           w.orders[side] !== nextOrder && (w.orders[side] = nextOrder, changed = !0);
           let shapeChanged = !1;
-          if (min2 >= 78 && ![5, 9].includes(w.shapes[side]) && (w.shapes[side] = 5, roles(w), shapeChanged = !0, changed = !0), changed) {
+          if (min2 >= (lvl === 2 ? 72 : 78) && ![5, 9].includes(w.shapes[side]) && (w.shapes[side] = 5, roles(w), shapeChanged = !0, changed = !0), changed) {
             w.aiTacticDone.add(key2);
             let msg = shapeChanged ? `\u6539\u6253\u4E94\u540E\u536B\u5E76\u5207\u300C${ORDER_LABELS[nextOrder]}\u300D\u7A33\u5B88\u80DC\u679C` : `\u5207\u6362\u300C${ORDER_LABELS[nextOrder]}\u300D\u6536\u7F29\u9632\u7EBF`;
-            note(w, "tactic", null, { team: side, kind: "aiShift", order: nextOrder, shape: w.shapes[side], label: msg, minute: min2 });
+            note(w, "tactic", null, { team: side, kind: "aiShift", coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: msg, minute: min2 });
           }
         }
       }
@@ -25726,12 +25764,13 @@ function maybeAiSubstitute(w) {
   if (!aiSides) return;
   let min2 = mappedMinute(w);
   for (let side = 0; side < 2; side++) {
-    if (!aiSides[side] || w.subsUsed[side] + w.subQueue[side].length >= 3) continue;
-    let markKey = side + "-" + (min2 >= 74 ? 74 : min2 >= 60 ? 60 : 0);
-    if (min2 < 60 || w.aiSubDone?.has(markKey)) continue;
+    let lvl = clamp3(Math.round(Number(w.aiCoachLevels?.[side] ?? 1)), 0, 2), maxSubs = lvl === 2 ? 4 : lvl === 1 ? 3 : 2, firstSubMin = lvl === 2 ? 55 : lvl === 1 ? 60 : 70, secondSubMin = lvl === 2 ? 68 : lvl === 1 ? 74 : 82;
+    if (!aiSides[side] || w.subsUsed[side] + w.subQueue[side].length >= maxSubs) continue;
+    let slotMark = lvl === 2 && min2 >= 79 ? 79 : min2 >= secondSubMin ? secondSubMin : min2 >= firstSubMin ? firstSubMin : 0, markKey = side + "-" + slotMark;
+    if (min2 < firstSubMin || !slotMark || w.aiSubDone?.has(markKey)) continue;
     w.aiSubDone ??= /* @__PURE__ */ new Set(), w.aiSubDone.add(markKey);
-    let diff = w.score[side] - w.score[1 - side], queuedSlots = new Set(w.subQueue[side].map((q) => q.outSlot)), cand = w.teams[side].filter((p) => p.i > 0 && !p.out && !queuedSlots.has(p.slot)).sort((a, b) => a.energy - (a.book ? 0.16 : 0) - (b.energy - (b.book ? 0.16 : 0)))[0];
-    if (!cand || cand.energy > 0.68 && !cand.book && diff >= 0) continue;
+    let diff = w.score[side] - w.score[1 - side], queuedSlots = new Set(w.subQueue[side].map((q) => q.outSlot)), cand = w.teams[side].filter((p) => p.i > 0 && !p.out && !queuedSlots.has(p.slot)).sort((a, b) => a.energy - (a.book ? 0.16 : 0) - (b.energy - (b.book ? 0.16 : 0)))[0], energyGate = lvl === 2 ? 0.72 : 0.68;
+    if (!cand || cand.energy > energyGate && !cand.book && diff >= 0) continue;
     let queuedBench = new Set(w.subQueue[side].map((q) => q.benchUid)), sub = w.benches[side].filter((b) => !b.used && !b.isKeeper && !queuedBench.has(b.uid)).sort((a, b) => {
       let atkA = diff < 0 && /锋|边|翼|前腰/.test(a.primaryPos) ? 8 : diff > 0 && /卫|后腰/.test(a.primaryPos) ? 7 : 0, atkB = diff < 0 && /锋|边|翼|前腰/.test(b.primaryPos) ? 8 : diff > 0 && /卫|后腰/.test(b.primaryPos) ? 7 : 0, ovrA = a.attrs.reduce((x, y) => x + y, 0) + a.energy * 15 + atkA;
       return b.attrs.reduce((x, y) => x + y, 0) + b.energy * 15 + atkB - ovrA;
@@ -25781,13 +25820,13 @@ function outside(w, x, z, y) {
   if (width < 3.66 - 0.112 && h < 2.44 - 0.112 && w.flight?.hit?.restart !== "throw" && !(w.flight?.hit?.restart && last !== s)) {
     let scorer = w.last?.s === s ? w.last : w.deflected?.s === s ? w.deflected : null, goalAceId = w.flight?.aceId && scorer && w.flight.from === scorer.id ? w.flight.aceId : null, goalAceName = goalAceId ? w.flight.aceName : null;
     w.score[s]++, w.teamStats?.[s] && w.teamStats[s].onTarget++, w.maxDeficit[0] = Math.max(w.maxDeficit[0], w.score[1] - w.score[0]), w.maxDeficit[1] = Math.max(w.maxDeficit[1], w.score[0] - w.score[1]);
-    let assisterUid = null;
+    let assisterUid = null, assisterNum = null, assisterName = null;
     if (scorer) {
       let rec = w.played[s].get(scorer.uid);
-      rec && rec.goals++, shiftLiveForm(scorer, 1, w.t + matchMinsToSim(w, 18));
+      rec && rec.goals++, shiftLiveForm(scorer, 1, w.t + matchMinsToSim(w, 18), "\u8FDB\u7403\u81EA\u4FE1");
       let lp = w.lastPassBy[s];
       if (lp && lp.uid && lp.uid !== scorer.uid && w.t - lp.t <= 6.5) {
-        assisterUid = lp.uid;
+        assisterUid = lp.uid, assisterNum = lp.num || null, assisterName = lp.name || null;
         let aRec = w.played[s].get(lp.uid);
         aRec && aRec.assists++;
       }
@@ -25796,8 +25835,14 @@ function outside(w, x, z, y) {
     if (w.lastConcededAt && (w.lastConcededAt[concededSide] = w.t), (w.agitateUntil?.[concededSide] || 0) > w.t) {
       let rattled = 0;
       for (let q of w.teams[concededSide])
-        q.out || !q.i || rattled >= 2 || q.mental <= 5 && w.rand() < 0.65 && shiftLiveForm(q, -1, w.t + matchMinsToSim(w, 18)) < 0 && rattled++;
+        q.out || !q.i || rattled >= 2 || q.mental <= 5 && w.rand() < 0.65 && shiftLiveForm(q, -1, w.t + matchMinsToSim(w, 18), "\u6FC0\u5C06\u5931\u7403\u53D7\u632B") < 0 && rattled++;
       w.agitateUntil[concededSide] = 0;
+    } else if (w.score[s] - w.score[concededSide] >= 2) {
+      for (let q of w.teams[concededSide])
+        if (!(q.out || !q.i) && q.mental <= 4 && (q.formTier || 0) >= 0 && w.rand() < 0.4) {
+          shiftLiveForm(q, -1, w.t + matchMinsToSim(w, 22), "\u9006\u98CE\u53D7\u632B");
+          break;
+        }
     }
     w.lastPassBy[0] = null, w.lastPassBy[1] = null;
     let min2 = mappedMinute(w);
@@ -25808,6 +25853,8 @@ function outside(w, x, z, y) {
       scorerNum: scorer?.num || null,
       scorerName: scorer?.name || null,
       assisterUid,
+      assisterNum,
+      assisterName,
       ownGoal: !scorer,
       score: [...w.score],
       ...goalAceId ? { aceId: goalAceId, aceName: goalAceName } : {}
@@ -25816,6 +25863,9 @@ function outside(w, x, z, y) {
       ownGoal: !scorer,
       score: [...w.score],
       minute: min2,
+      assisterUid,
+      assisterNum,
+      assisterName,
       ...goalAceId ? { aceId: goalAceId, aceName: goalAceName } : {}
     }), stop(w, "kickoff", 1 - s, 52.5, 34, 3.15), w.celebrate = w.t, scorer) {
       let to = pos(w, s, 99, scorer.z > 34 ? 58 : 10);
@@ -26069,8 +26119,9 @@ function restart(w) {
 }
 function resumeSecondHalf(w) {
   if (w.phase !== "interval") return !1;
-  advance(w), w.half = 2, w.orientation = -1, w.off = null, w.race = null, w.celebrate = -100;
-  for (let p of w.players) p.out || (p.energy = Math.min(1, p.energy + 0.045));
+  advance(w), w.half = 2, w.orientation = -1, w.off = null, w.race = null, w.celebrate = -100, w.lastShotAt && (w.lastShotAt[0] = w.t, w.lastShotAt[1] = w.t);
+  for (let p of w.players)
+    p.out || (p.energy = Math.min(1, p.energy + 0.045), (p.mental ?? 5) >= 8 && (p.formTier || 0) < 0 && shiftLiveForm(p, 1, 0, "\u8001\u5C06\u5E73\u590D"));
   return setup(w, { kind: "kickoff", s: 1, x: 52.5, z: 34 }), !0;
 }
 function match(seed2 = 1, options = {}) {
@@ -26211,7 +26262,7 @@ function createLiveStream(w) {
         for (let q of walk.players)
           q.out || !q.i || (q.s !== e.team && q.i % 3 !== 0 ? target(q, q.x - dir(w, e.team) * (1.7 + q.i % 4 * 0.83), q.z + (34 - q.z) * 0.13, 0.62 + 0.14 * (q.i % 5), "reset") : q.job === "celebrate" && q.id !== e.id && (q.pace = 5.4 + 0.3 * (q.i % 5)));
       }
-      if (e.type === "red" && (sent = e.id), e.type === "emergencyKeeper" && (standIn = e.id), e.type === "setup" && (walk = null, sent = null, standIn = null, cut++), e.frame = Math.max(0, count - (e.t < w.t ? 1 : 0)), e.time = e.frame * 0.02, e.cut = cut, events2.push(e), e.type === "setup" && (cuts.push(e.time), activeShot = null, e.wallIds?.length && wallSetups.push({ time: e.time, cut, ids: e.wallIds })), e.type === "wallJump" && e.ids?.length && wallJumps.push({ time: e.time, cut, ids: e.ids }), e.type === "foul" && whistles.push(e), e.type === "slide" && (listOfSlides.add(e.frame), fxEvents.push({ time: e.time, type: "slide", x: e.x, y: 0.08, z: e.z, id: e.id })), (e.type === "shot" || e.type === "header") && fxEvents.push({ time: e.time, type: "kick", x: e.x, y: e.y, z: e.z, id: e.id, heavy: (e.speed || 0) >= 24 || e.type === "shot", volley: !!e.volley, aceId: e.aceId || null }), e.type === "post" && fxEvents.push({ time: e.time, type: "post", x: e.x, y: e.y, z: e.z, id: e.id }), e.type === "pass" && e.restart === "throw" && throws.push(e), e.type === "sub" && subEvents.push(e), e.type === "shout" && shoutEvents.push(e), e.type === "tactic" && e.kind === "aiShift" && aiShiftEvents.push(e), e.type === "ace") {
+      if (e.type === "red" && (sent = e.id), e.type === "emergencyKeeper" && (standIn = e.id), e.type === "setup" && (walk = null, sent = null, standIn = null, cut++), e.frame = Math.max(0, count - (e.t < w.t ? 1 : 0)), e.time = e.frame * 0.02, e.cut = cut, events2.push(e), e.type === "setup" && (cuts.push(e.time), activeShot = null, e.wallIds?.length && wallSetups.push({ time: e.time, cut, ids: e.wallIds })), e.type === "wallJump" && e.ids?.length && wallJumps.push({ time: e.time, cut, ids: e.ids }), (e.type === "foul" || e.type === "offside") && (whistles.push(e), fxEvents.push({ time: e.time, type: "foul", x: e.x, y: e.y, z: e.z, id: e.id })), (e.type === "save" || e.type === "catch" || e.type === "block") && fxEvents.push({ time: e.time, type: "save", kind: e.type, x: e.x, y: e.y, z: e.z, id: e.id }), e.type === "slide" && (listOfSlides.add(e.frame), fxEvents.push({ time: e.time, type: "slide", x: e.x, y: 0.08, z: e.z, id: e.id })), e.type === "shot" || e.type === "header" ? fxEvents.push({ time: e.time, type: "kick", shot: !0, x: e.x, y: e.y, z: e.z, id: e.id, heavy: (e.speed || 0) >= 24 || e.type === "shot", volley: !!e.volley, aceId: e.aceId || null }) : (e.type === "pass" && !e.restart && ((e.speed || 0) >= 16 || e.cross || e.loft) || e.type === "clear") && fxEvents.push({ time: e.time, type: "kick", shot: !1, x: e.x, y: e.y, z: e.z, id: e.id, heavy: !1, volley: !1, aceId: e.aceId || null }), e.type === "post" && fxEvents.push({ time: e.time, type: "post", x: e.x, y: e.y, z: e.z, id: e.id }), e.type === "pass" && e.restart === "throw" && throws.push(e), e.type === "sub" && subEvents.push(e), e.type === "shout" && shoutEvents.push(e), e.type === "tactic" && e.kind === "aiShift" && aiShiftEvents.push(e), e.type === "ace") {
         aceEvents.push(e);
         let major = ["long_shot", "poacher", "miracle_save", "set_piece", "aerial_king"].includes(e.aceId) && !(e.aceId === "aerial_king" && e.action === "\u9AD8\u7A7A\u4E89\u9876") && !(e.aceId === "set_piece" && e.action === "\u5B9A\u4F4D\u7403\u4F20\u7403");
         fxEvents.push({
@@ -26244,8 +26295,12 @@ function createLiveStream(w) {
         team: e.team,
         ownGoal: e.ownGoal,
         actor: e.id || activeShot.actor,
+        scorerUid: e.uid || null,
         scorerName: e.id ? w.names[e.id] : "\u4E4C\u9F99\u7403",
         scorerNum: e.id ? w.shirts[e.id] : 0,
+        assisterUid: e.assisterUid || null,
+        assisterNum: e.assisterNum || 0,
+        assisterName: e.assisterName || "",
         minute: e.minute,
         scoreAfter: e.score ? [...e.score] : [...w.score],
         aceId: e.aceId || activeShot.aceId || null,
@@ -32265,8 +32320,8 @@ function matchDiagnosis(s, f, clubId = s.club) {
   if (!f?.result || !f.report) return { lines: [], pills: [] };
   let idx = f.home === clubId ? 0 : f.away === clubId ? 1 : -1;
   if (idx < 0) return { lines: [], pills: [] };
-  let oppIdx = 1 - idx, gf = idx === 0 ? f.result.home : f.result.away, ga = idx === 0 ? f.result.away : f.result.home, c = f.report.counts?.[idx] || [0, 0, 0], oc = f.report.counts?.[oppIdx] || [0, 0, 0], m = f.report.metrics?.[idx] || null, shots = c[0] || 0, passes = c[2] || 0, oppShots = oc[0] || 0, [onTarget, passOk, tired, cold, hot, subs] = m || [0, 0, 0, 0, 0, 0], passPct = passes > 0 && m ? Math.round(passOk * 100 / passes) : null, h2Conceded = (f.report.goals || []).filter(([r, side]) => r > 40 && side !== clubId).length, lines = [];
-  m && tired >= 3 && h2Conceded >= 1 ? lines.push(`\u4E0B\u534A\u573A\u4F53\u80FD\u5403\u7D27\uFF08\u7EC8\u573A ${tired} \u4EBA\u4F53\u80FD \u226445%\uFF09\uFF0C40 \u56DE\u5408\u540E\u4E22\u4E86 ${h2Conceded} \u7403\uFF1B\u5EFA\u8BAE\u4E0B\u8F6E\u9002\u5EA6\u8F6E\u6362\u6216\u66F4\u65E9\u6362\u4EBA\u3002`) : m && tired >= 4 && lines.push(`\u5168\u961F\u6D88\u8017\u504F\u5927\uFF08\u7EC8\u573A ${tired} \u4EBA\u4F53\u80FD \u226445%\uFF09\uFF0C\u4E0B\u8F6E\u6CE8\u610F\u68C0\u67E5\u4F53\u80FD\u4E0E\u66FF\u8865\u8F6E\u6362\u3002`), shots >= 9 && gf <= 1 && shots >= oppShots + 3 ? lines.push(`\u573A\u9762\u5360\u4F18\u4F46\u8F6C\u5316\u504F\u4F4E\uFF08${shots} \u6B21\u5C04\u95E8\u4EC5\u8FDB ${gf} \u7403${m ? `\uFF0C\u5C04\u6B63 ${onTarget} \u6B21` : ""}\uFF09\uFF0C\u53EF\u8C03\u6574\u8FDB\u653B\u65B9\u5411\u6216\u542F\u7528\u5C04\u95E8/\u7CBE\u795E\u66F4\u9AD8\u7684\u524D\u950B\u3002`) : oppShots >= shots + 5 && ga >= 2 && lines.push(`\u9632\u7EBF\u627F\u538B\u8FC7\u91CD\uFF08\u88AB\u5BF9\u624B\u8F70\u51FA ${oppShots} \u811A\u5C04\u95E8\u3001\u4E22 ${ga} \u7403\uFF09\uFF0C\u5EFA\u8BAE\u6539\u7A33\u5B88/\u53CD\u51FB\u9635\u578B\u6216\u8865\u5F3A\u9632\u5B88\u4F4D\u3002`), m && cold >= 2 && gf <= ga && lines.length < 2 ? lines.push(`\u7EC8\u573A\u6709 ${cold} \u540D\u573A\u4E0A\u7403\u5458\u72B6\u6001\u4F4E\u8FF7\uFF08\u2193/\u2193\u2193\uFF09\uFF0C\u9006\u98CE\u4E0B\u6267\u884C\u6253\u6298\uFF0C\u9047\u5F3A\u654C\u5EFA\u8BAE\u591A\u7528\u9AD8\u7CBE\u795E\u7403\u5458\u6216\u534A\u573A\u53CA\u65F6\u6362\u4EBA\u3002`) : m && hot >= 2 && gf > ga && lines.length < 2 && lines.push(`\u5168\u961F\u58EB\u6C14\u5728\u7EBF\uFF08${hot} \u4EBA\u72B6\u6001\u706B\u70ED \u2191/\u2191\u2191\uFF09\uFF0C\u4E58\u52BF\u8FDE\u80DC\u66F4\u5BB9\u6613\u628A\u4E3B\u529B\u72B6\u6001\u5EF6\u7EED\u5230\u4E0B\u8F6E\u3002`), lines.length || (passPct !== null && passes >= 12 && passPct < 65 ? lines.push(`\u51FA\u7403\u53D7\u963B\uFF08\u4F20\u7403\u6210\u529F\u7387\u4EC5 ${passPct}%\uFF09\uFF0C\u5EFA\u8BAE\u964D\u4F4E\u5192\u9669\u5EA6\u6216\u8C03\u6574\u8FDB\u653B\u901A\u9053\u907F\u5F00\u5BF9\u624B\u5F3A\u4FA7\u3002`) : gf > ga ? lines.push(`\u653B\u9632\u8282\u594F\u628A\u63A7\u7A33\u5065\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u4FDD\u6301\u5F53\u524D\u9635\u578B\u6846\u67B6\u5373\u53EF\u3002`) : gf === ga ? lines.push(`\u53CC\u65B9\u52BF\u5747\u529B\u654C\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u5FAE\u8C03\u8FB9\u8DEF\u4E3B\u653B\u6216\u4E0B\u534A\u573A\u51B2\u523A\u6362\u4EBA\u6709\u671B\u7834\u5C40\u3002`) : lines.push(`\u6574\u4F53\u673A\u4F1A\u7565\u5904\u4E0B\u98CE\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u8D5B\u524D\u53EF\u9488\u5BF9\u5BF9\u624B\u5F31\u4FA7\u8C03\u6574\u9635\u578B\u4E0E\u6218\u672F\u6307\u4EE4\u3002`)), m && subs === 0 && tired >= 2 && lines.length < 2 && lines.push("\u672C\u573A\u672A\u52A8\u7528\u6362\u4EBA\u540D\u989D\uFF0C\u4F53\u80FD\u4E0B\u6ED1\u9636\u6BB5\u53EF\u5584\u7528 5 \u4E2A\u6362\u4EBA\u540D\u989D\u63D0\u901F\u3002");
+  let oppIdx = 1 - idx, gf = idx === 0 ? f.result.home : f.result.away, ga = idx === 0 ? f.result.away : f.result.home, c = f.report.counts?.[idx] || [0, 0, 0], oc = f.report.counts?.[oppIdx] || [0, 0, 0], m = f.report.metrics?.[idx] || null, shots = c[0] || 0, passes = c[2] || 0, oppShots = oc[0] || 0, [onTarget, passOk, tired, cold, hot, subs] = m || [0, 0, 0, 0, 0, 0], passPct = passes > 0 && m ? Math.round(passOk * 100 / passes) : null, h2Mark = f.report.is3d ? 45 : 40, h2Conceded = (f.report.goals || []).filter(([r, side]) => r > h2Mark && side !== clubId).length, lines = [];
+  m && tired >= 3 && h2Conceded >= 1 ? lines.push(`\u4E0B\u534A\u573A\u4F53\u80FD\u660E\u663E\u4E0B\u6ED1\uFF08\u7EC8\u573A ${tired} \u4EBA\u4F53\u80FD \u226445%\uFF0C\u4E0B\u534A\u573A\u5931 ${h2Conceded} \u7403\uFF09\u3002`) : m && tired >= 4 && lines.push(`\u5168\u961F\u672C\u573A\u8DD1\u52A8\u6D88\u8017\u8F83\u5927\uFF08\u7EC8\u573A ${tired} \u4EBA\u4F53\u80FD \u226445%\uFF09\u3002`), shots >= 9 && gf <= 1 && shots >= oppShots + 3 ? lines.push(`\u573A\u9762\u5360\u4F18\u4F46\u7EC8\u7ED3\u8F6C\u5316\u504F\u4F4E\uFF08\u5168\u573A ${shots} \u6B21\u5C04\u95E8${m ? `\u3001\u5C04\u6B63 ${onTarget} \u6B21` : ""}\uFF0C\u4EC5\u5165 ${gf} \u7403\uFF09\u3002`) : oppShots >= shots + 5 && ga >= 2 && lines.push(`\u9632\u7EBF\u6301\u7EED\u627F\u538B\uFF08\u88AB\u5BF9\u624B\u5B8C\u6210 ${oppShots} \u6B21\u5C04\u95E8\u3001\u5931 ${ga} \u7403\uFF09\u3002`), m && cold >= 2 && gf <= ga && lines.length < 2 ? lines.push(`\u7EC8\u573A\u6709 ${cold} \u540D\u573A\u4E0A\u7403\u5458\u72B6\u6001\u4F4E\u8FF7\uFF08\u2193/\u2193\u2193\uFF09\uFF0C\u9006\u98CE\u9636\u6BB5\u6280\u672F\u6267\u884C\u53D7\u5F71\u54CD\u3002`) : m && hot >= 2 && gf > ga && lines.length < 2 && lines.push(`\u5168\u961F\u7ADE\u6280\u72B6\u6001\u9AD8\u6DA8\uFF08\u7EC8\u573A ${hot} \u4EBA\u5904\u4E8E\u624B\u70ED/\u706B\u70ED\u72B6\u6001 \u2191/\u2191\u2191\uFF09\u3002`), lines.length || (passPct !== null && passes >= 12 && passPct < 65 ? lines.push(`\u4E2D\u540E\u573A\u51FA\u7403\u53D7\u963B\u660E\u663E\uFF08\u5168\u573A\u4F20\u7403\u6210\u529F\u7387 ${passPct}%\uFF09\u3002`) : gf > ga ? lines.push(`\u653B\u9632\u8282\u594F\u7A33\u5065\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u987A\u5229\u62FF\u4E0B\u80DC\u5229\u3002`) : gf === ga ? lines.push(`\u53CC\u65B9\u573A\u9762\u80F6\u7740\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\uFF0C\u63E1\u624B\u8A00\u548C\u3002`) : lines.push(`\u5168\u573A\u673A\u4F1A\u521B\u9020\u7565\u5904\u4E0B\u98CE\uFF08\u5C04\u95E8 ${shots}\u2013${oppShots}${passPct !== null ? `\uFF0C\u4F20\u7403\u6210\u529F\u7387 ${passPct}%` : ""}\uFF09\u3002`)), m && subs === 0 && tired >= 2 && lines.length < 2 && lines.push(`\u672C\u573A\u672A\u52A8\u7528\u6362\u4EBA\u540D\u989D\uFF08\u7EC8\u573A ${tired} \u540D\u4E3B\u529B\u4F53\u80FD \u226445%\uFF09\u3002`);
   let pills = [m ? `\u5C04\u95E8 ${shots}\uFF08\u6B63 ${onTarget}\uFF09` : `\u5C04\u95E8 ${shots}`];
   if (passPct !== null && pills.push(`\u4F20\u7403 ${passPct}%`), m && (pills.push(`\u6362\u4EBA ${subs}`), tired > 0 && pills.push(`\u75B2\u60EB ${tired}\u4EBA`), cold > 0 && pills.push(`\u4F4E\u8FF7 ${cold}\u4EBA`)), clubId === s.club && f.report?.coachNotes?.length) {
     let merged = [...f.report.coachNotes];
@@ -35936,7 +35991,7 @@ deepFreeze(BALANCE_DEFAULTS);
 var BALANCE = createBalanceConfig();
 
 // src/game/mental-form.js
-var FORM_LEVELS = Object.freeze([-2, -1, 0, 1, 2]);
+var clamp10 = (v, a, b) => Math.max(a, Math.min(b, v)), FORM_LEVELS = Object.freeze([-2, -1, 0, 1, 2]);
 var FORM_META = Object.freeze({
   "-2": Object.freeze({ tier: -2, arrow: "\u2193\u2193", short: "\u2193\u2193\u6781\u5DEE", label: "\u6781\u5DEE (\u22122 \xB7 \u6267\u884C\u221212%)", tone: "bad2" }),
   "-1": Object.freeze({ tier: -1, arrow: "\u2193", short: "\u2193\u4F4E\u8FF7", label: "\u4F4E\u8FF7 (\u22121 \xB7 \u6267\u884C\u22126%)", tone: "bad1" }),
@@ -35944,6 +35999,30 @@ var FORM_META = Object.freeze({
   1: Object.freeze({ tier: 1, arrow: "\u2191", short: "\u2191\u826F\u597D", label: "\u826F\u597D (+1 \xB7 \u6267\u884C+6%)", tone: "good1" }),
   2: Object.freeze({ tier: 2, arrow: "\u2191\u2191", short: "\u2191\u2191\u706B\u70ED", label: "\u706B\u70ED (+2 \xB7 \u6267\u884C+12%)", tone: "good2" })
 });
+function mentalDropProbability(mental = 5, severity = 1) {
+  let resilience = (clamp10(Number(mental) || 5, 1, 10) - 1) / 9;
+  return clamp10(severity * (0.88 - 0.78 * resilience), 0.04, 0.94);
+}
+function mentalBoostProbability(mental = 5, baseBoost = 0.42) {
+  let m = clamp10(Number(mental) || 5, 1, 10);
+  return clamp10(baseBoost + (m - 5) * 0.04, 0.18, 0.85);
+}
+function shiftPlayerForm(player2, delta, reason = "") {
+  if (!player2 || !delta) return !1;
+  let prev = clamp10(Math.round(Number(player2.formTier) || 0), -2, 2), next2 = clamp10(prev + delta, -2, 2);
+  return next2 === prev ? !1 : (player2.formTier = next2, reason && (player2.formReason = reason), !0);
+}
+function applyPreMatchContext(players, context = "normal", nextRand = Math.random) {
+  for (let p of players)
+    if (p.formTier = 0, p.frustrationCount = 0, p.formReason = "\u5E73\u7A33\u5F00\u5C40", context === "losing_streak") {
+      let m = p.mental ?? 5, p1 = mentalDropProbability(m, 1.15);
+      if (nextRand() < p1) {
+        let severe = m <= 4 && nextRand() < mentalDropProbability(m, 0.85);
+        p.formTier = severe ? -2 : -1, p.formReason = severe ? "\u8FDE\u8D25\u5D29\u76D8" : "\u8FDE\u8D25\u4F4E\u8FF7";
+      } else
+        p.formReason = "\u5927\u5FC3\u810F\u6297\u538B";
+    } else context === "winning_streak" && nextRand() < mentalBoostProbability(p.mental ?? 5, 0.55) && (p.formTier = 1, p.formReason = "\u8FDE\u80DC\u81EA\u4FE1");
+}
 
 // src/game/ability-engine.js
 var profiles = PLAYER_DATA.attributes;
@@ -36094,8 +36173,8 @@ function commitMatchStatsAndCards(s, w, f, result) {
       uid && Number.isFinite(value2) && ((s.energy ??= {})[uid] = { day: matchDay(w), value: Math.max(0, Math.min(100, value2)) });
     }
   if (matchResult.report) {
-    let { goals, counts, metrics, coachNotes, turnaround, subScorers } = matchResult.report;
-    f.report = { counts, goals: goals.map(([r, c, uidOrNum, a, b, kind, shirtOrActor]) => {
+    let { is3d, goals, counts, metrics, coachNotes, turnaround, subScorers } = matchResult.report;
+    f.report = { ...is3d ? { is3d: 1 } : {}, counts, goals: goals.map(([r, c, uidOrNum, a, b, kind, shirtOrActor]) => {
       let uid = typeof uidOrNum == "string" && s.world.people[uidOrNum] ? uidOrNum : uidOrNum ? personId(s, shirtOrActor, uidOrNum) : null, shirt = Number.isInteger(shirtOrActor) && shirtOrActor >= 1 && shirtOrActor <= 99 ? shirtOrActor : uid ? shirtOf2(s, c, uid) : null;
       return [r, c, uid, a, b, kind, shirt];
     }), ...metrics ? { metrics } : {}, ...Array.isArray(coachNotes) && coachNotes.length ? { coachNotes } : {}, ...turnaround ? { turnaround: 1 } : {}, ...Array.isArray(subScorers) && subScorers.length ? { subScorers } : {} }, delete matchResult.report;
@@ -36608,6 +36687,20 @@ function resolveMatchKits(homeId, awayId, customKits = [null, null]) {
 }
 
 // src/game/match3d/career-bridge.js
+function recentStreak(s, club2) {
+  let past = [];
+  for (let wk of s.weeks || [])
+    for (let f of wk.games || []) {
+      if (!f.result || f.away === null || ![f.home, f.away].includes(club2)) continue;
+      let gf = f.home === club2 ? f.result.home : f.result.away, ga = f.home === club2 ? f.result.away : f.result.home;
+      past.push(gf > ga ? "W" : gf < ga ? "L" : "D");
+    }
+  let last3 = past.slice(-3);
+  return last3.length < 3 ? "normal" : last3.every((x) => x === "W") ? "winning_streak" : last3.every((x) => x === "L") ? "losing_streak" : "normal";
+}
+function playedForClub(s, uid, oppClub) {
+  return oppClub == null ? !1 : s.world?.people?.[uid]?.formerClubs?.includes(oppClub) || s.stats?.[uid]?.teams?.[oppClub] ? !0 : (s.history || []).some((h) => (h.stats || []).some((r) => r[0] === uid && r[1] === oppClub));
+}
 function squadEntries(s, club2, kind) {
   let seniors = s.world.clubs[club2].shirts.map((uid) => ({
     uid,
@@ -36622,19 +36715,19 @@ function squadEntries(s, club2, kind) {
   }));
   return [...seniors, ...covers].filter((x) => !banById(s, kind, x.uid) && !isInjured(s, x.uid));
 }
-function playerMatchContext(s, uid, club2, oppClub) {
+function playerMatchContext(s, uid, club2, oppClub, isStarter = !0, farewellSet = null) {
   let p = s.world?.people?.[uid];
   if (!p || p.job !== "player") return {};
   let ctx = {};
-  if (oppClub != null && (p.formerClubs?.includes(oppClub) || s.stats?.[uid]?.teams?.[oppClub] || (s.history || []).some((h) => (h.stats || []).some((r) => r[0] === uid && r[1] === oppClub))) && (ctx.formerClub = !0), club2 === s.club) {
-    s.focusTraining?.[uid] && (ctx.focus = !0);
+  if (playedForClub(s, uid, oppClub) && (ctx.formerClub = !0), club2 === s.club) {
+    s.focusTraining?.[uid] && (ctx.focus = !0), farewellSet?.has(uid) && (ctx.farewell = !0);
     let q = plans(s).find((x) => x.a === uid && !x.out);
-    q && (q.tag.includes("\u961F\u533B\u8F6E\u4F11") ? ctx.promise = "rest" : q.final && !q.starter && q.tag.includes("\u51FA\u573A\u627F\u8BFA") ? ctx.promise = "benched_final" : ctx.promise = "active");
+    q && (q.tag.includes("\u961F\u533B\u8F6E\u4F11") ? ctx.promise = "rest" : isStarter ? ctx.promise = "active" : q.final && q.tag.includes("\u51FA\u573A\u627F\u8BFA") ? ctx.promise = "benched_final" : ctx.promise = "active");
   }
   return ctx;
 }
-function toSimPlayer(s, w, club2, entry, oppClub) {
-  let p = s.world.people[entry.uid], preEnergy = availableEnergyById(s, w, entry.uid), attrs = Array.isArray(p?.attributes) && p.attributes.length === 12 ? p.attributes.slice() : [6, 6, 7, 6, 6, 6, 5, 6, 6, 6, 5, entry.keeper ? 8 : 1], bossId = club2 === s.club ? s.world.managerId ?? s.world.clubs[club2]?.boss : s.world.clubs[club2]?.boss, relation = bossId != null ? bond(s, entry.uid, bossId) : 50, aceSkill = playerAceSkill(p), tr = p ? extractPlayerTraits(p, playerMatchContext(s, entry.uid, club2, oppClub)) : { styleTags: [], mindsetTags: [], contextTags: [], allTags: [], summaryText: "" }, traits = [
+function toSimPlayer(s, w, club2, entry, oppClub, isStarter = !0, farewellSet = null) {
+  let p = s.world.people[entry.uid], preEnergy = availableEnergyById(s, w, entry.uid), attrs = Array.isArray(p?.attributes) && p.attributes.length === 12 ? p.attributes.slice() : [6, 6, 7, 6, 6, 6, 5, 6, 6, 6, 5, entry.keeper ? 8 : 1], bossId = club2 === s.club ? s.world.managerId ?? s.world.clubs[club2]?.boss : s.world.clubs[club2]?.boss, relation = bossId != null ? bond(s, entry.uid, bossId) : 50, aceSkill = playerAceSkill(p), preContext = playerMatchContext(s, entry.uid, club2, oppClub, isStarter, farewellSet), tr = p ? extractPlayerTraits(p, preContext) : { styleTags: [], mindsetTags: [], contextTags: [], allTags: [], summaryText: "" }, traits = [
     ...(tr.styleTags || []).slice(0, 1),
     ...(tr.mindsetTags || []).slice(0, 1),
     ...(tr.contextTags || []).slice(0, 1)
@@ -36651,12 +36744,16 @@ function toSimPlayer(s, w, club2, entry, oppClub) {
     traits: traits.slice(0, 3),
     traitSummary: tr.summaryText || "",
     attributes: attrs,
+    mental: attrs[9] ?? 5,
     preferences: { ...p?.preferences || {} },
     energy: Math.max(0.25, Math.min(1, preEnergy / 100)),
     preEnergy,
     formTier: Number(p?.formTier || 0),
+    formReason: "",
+    preContext,
     relation,
-    isKeeper: entry.keeper
+    isKeeper: entry.keeper,
+    isStarter
   };
 }
 function computeAuthority(s, club2) {
@@ -36674,14 +36771,16 @@ function hashSeed(str) {
   return h >>> 0 || 1337;
 }
 function prepareCareerMatch3D(s, w, fixture) {
-  let clubIds = [fixture.home, fixture.away], humanSide = fixture.home === s.club ? 0 : 1, customKits = clubIds.map((id2) => s.world.clubs[id2]?.customKit || null), kits = resolveMatchKits(clubIds[0], clubIds[1], customKits), stakes = detectMatchStakes(s, w, fixture), humanPlan = s.matchday?.key === w.kind + "-" + w.round ? s.matchday : s.plan, rosters = [[], []], benches = [[], []], shapes = [0, 0], orders = ["possession", "possession"], lanes = ["balanced", "balanced"], duties = [{}, {}], authority = [computeAuthority(s, clubIds[0]), computeAuthority(s, clubIds[1])], preEnergyMap = [{}, {}];
+  let clubIds = [fixture.home, fixture.away], humanSide = fixture.home === s.club ? 0 : 1, involvesHuman = clubIds.includes(s.club), customKits = clubIds.map((id2) => s.world.clubs[id2]?.customKit || null), kits = resolveMatchKits(clubIds[0], clubIds[1], customKits), stakes = detectMatchStakes(s, w, fixture), farewellSet = new Set((getFarewellForFixture(s, fixture) || []).map((fw) => fw.uid)), activePlans = plans(s), pressBacked = (s.inbox || []).some(
+    (m) => m.answer && m.day != null && (s.day || 0) - m.day <= 6 && /press|力挺|回应|发布/.test(String(m.story || m.kind || m.title || ""))
+  ), humanPlan = s.matchday?.key === w.kind + "-" + w.round ? s.matchday : s.plan, rosters = [[], []], benches = [[], []], shapes = [0, 0], orders = ["possession", "possession"], lanes = ["balanced", "balanced"], duties = [{}, {}], aiCoachLevels = [1, 1], authority = [computeAuthority(s, clubIds[0]), computeAuthority(s, clubIds[1])], preEnergyMap = [{}, {}], preMatchHighlights = [];
   for (let side = 0; side < 2; side++) {
     let club2 = clubIds[side], oppClub = clubIds[1 - side], pool = squadEntries(s, club2, w.kind), byUid = new Map(pool.map((x) => [x.uid, x])), starterUids;
     if (side === humanSide)
-      shapes[side] = Number.isInteger(humanPlan?.formation) ? humanPlan.formation : 0, orders[side] = humanPlan?.order || "possession", lanes[side] = humanPlan?.lane || "balanced", starterUids = eligibleXI(s, w.kind, club2, humanPlan?.starters || []);
+      shapes[side] = Number.isInteger(humanPlan?.formation) ? humanPlan.formation : 0, orders[side] = humanPlan?.order || "possession", lanes[side] = humanPlan?.lane || "balanced", starterUids = eligibleXI(s, w.kind, club2, humanPlan?.starters || []), aiCoachLevels[side] = 1;
     else {
-      let opp = predictOpponentSetup(s, w, club2);
-      shapes[side] = Number.isInteger(opp.formationIndex) ? opp.formationIndex : 0, orders[side] = opp.order || "attack", lanes[side] = "balanced", starterUids = opp.starters;
+      let opp = predictOpponentSetup(s, w, club2), bossProf = opp.profile ?? s.world.people[s.world.clubs[club2]?.boss]?.profile ?? profile(club2);
+      shapes[side] = Number.isInteger(opp.formationIndex) ? opp.formationIndex : 0, orders[side] = opp.order || "attack", lanes[side] = "balanced", starterUids = opp.starters, aiCoachLevels[side] = Number.isInteger(bossProf?.level) ? Math.max(0, Math.min(2, bossProf.level)) : 1;
     }
     let starterSet = new Set(starterUids), orderedStarters = starterUids.map((uid) => byUid.get(uid) || {
       uid,
@@ -36693,11 +36792,29 @@ function prepareCareerMatch3D(s, w, fixture) {
       starterSet.has(entry.uid) || (starterSet.add(entry.uid), orderedStarters.push(entry));
     }
     let finalStarterEntries = orderedStarters.slice(0, 11), finalStarterUids = finalStarterEntries.map((e) => e.uid);
-    duties[side] = resolveClubDuties(s, club2, finalStarterUids, side === humanSide ? humanPlan?.duties || s.plan?.duties : null), rosters[side] = finalStarterEntries.map((e) => toSimPlayer(s, w, club2, e, oppClub));
+    duties[side] = resolveClubDuties(s, club2, finalStarterUids, side === humanSide ? humanPlan?.duties || s.plan?.duties : null), rosters[side] = finalStarterEntries.map((e) => toSimPlayer(s, w, club2, e, oppClub, !0, farewellSet));
     let rest = pool.filter((e) => !starterSet.has(e.uid)), bkGk = rest.filter((e) => e.keeper).slice(0, 1), bkOut = rest.filter((e) => !e.keeper);
-    benches[side] = [...bkGk, ...bkOut].slice(0, 7).map((e) => toSimPlayer(s, w, club2, e, oppClub));
-    for (let p of [...rosters[side], ...benches[side]])
+    benches[side] = [...bkGk, ...bkOut].slice(0, 7).map((e) => toSimPlayer(s, w, club2, e, oppClub, !1, farewellSet));
+    let allPlayers = [...rosters[side], ...benches[side]], streak = recentStreak(s, club2), rng = random(s, "ctx/" + fixture.id + "/" + club2);
+    applyPreMatchContext(allPlayers, streak, rng);
+    for (let p of allPlayers) {
+      if (p.preContext = p.preContext || {}, p.preContext.streak = streak, p.formReason === "\u5E73\u7A33\u5F00\u5C40" && p.formTier === 0 && (p.formReason = ""), p.preContext.formerClub && (p.mental ?? 5) >= 5 && rng() < 0.68 && shiftPlayerForm(p, 1, "\u53CD\u6208\u65E7\u4E3B") && (p.preContext.causalReason = "\u53CD\u6208\u65E7\u4E3B"), club2 === s.club) {
+        let pPlan = activePlans.find((q) => q.a === p.uid && !q.out);
+        pPlan && !pPlan.tag.includes("\u961F\u533B\u8F6E\u4F11") && (p.isStarter ? rng() < 0.72 && shiftPlayerForm(p, 1, "\u5151\u73B0\u627F\u8BFA") && (p.preContext.causalReason = "\u5151\u73B0\u627F\u8BFA") : pPlan.final && pPlan.tag.includes("\u51FA\u573A\u627F\u8BFA") && rng() < 0.6 && shiftPlayerForm(p, -1, "\u627F\u8BFA\u843D\u7A7A") && (p.preContext.causalReason = "\u627F\u8BFA\u843D\u7A7A")), p.preContext.farewell && p.isStarter && (shiftPlayerForm(p, 1, "\u4E3B\u573A\u8C22\u5E55") ? p.preContext.causalReason = "\u4E3B\u573A\u8C22\u5E55" : p.formReason || (p.formReason = "\u4E3B\u573A\u8C22\u5E55", p.preContext.causalReason = "\u4E3B\u573A\u8C22\u5E55")), p.preContext.focus && bond(s, s.world.managerId, p.uid) >= 60 && (p.formTier || 0) === 0 && rng() < 0.45 && shiftPlayerForm(p, 1, "\u91CD\u70B9\u57F9\u517B") && (p.preContext.causalReason = "\u91CD\u70B9\u57F9\u517B"), pressBacked && p.isStarter && (p.preContext.pressBacked = !0, (p.formTier || 0) === 0 && rng() < 0.35 && shiftPlayerForm(p, 1, "\u4E3B\u5E05\u529B\u633A") && (p.preContext.causalReason = "\u4E3B\u5E05\u529B\u633A"));
+      }
       preEnergyMap[side][p.uid] = p.preEnergy;
+    }
+    if (club2 === s.club) {
+      let special = rosters[side].filter((p) => p.preContext?.causalReason && p.formTier !== 0);
+      for (let sp of special.slice(0, 2)) {
+        let arrow = sp.formTier > 0 ? "\u2191" : "\u2193";
+        preMatchHighlights.push(`#${sp.num} ${sp.name}\uFF08${sp.formReason}${arrow}\uFF09`);
+      }
+      if (preMatchHighlights.length < 2) {
+        let hotCount = rosters[side].filter((p) => p.formTier > 0).length, coldCount = rosters[side].filter((p) => p.formTier < 0).length;
+        streak === "winning_streak" && hotCount > 0 ? preMatchHighlights.push(`\u4E09\u8FDE\u80DC\u58EB\u6C14\u9AD8\u6602\uFF08\u9996\u53D1 ${hotCount} \u4EBA\u72B6\u6001\u2191\uFF09`) : streak === "losing_streak" && coldCount > 0 && preMatchHighlights.push(`\u8FDE\u8D25\u627F\u538B\uFF08\u9996\u53D1 ${coldCount} \u4EBA\u72B6\u6001\u2193\uFF09`);
+      }
+    }
   }
   let nickByUid = {}, nickByKey = {}, metaByUid = {};
   for (let side = 0; side < 2; side++)
@@ -36706,7 +36823,9 @@ function prepareCareerMatch3D(s, w, fixture) {
         aceSkill: p.aceSkill || null,
         aceMeta: p.aceSkill ? aceSkillMeta(p.aceSkill) : null,
         traits: p.traits || [],
-        traitSummary: p.traitSummary || ""
+        traitSummary: p.traitSummary || "",
+        formReason: p.formReason || "",
+        causalReason: p.preContext?.causalReason || ""
       };
   return {
     seed: hashSeed(`${s.session || 1}:${s.season}:${fixture.id}:${clubIds[0]}v${clubIds[1]}`),
@@ -36716,10 +36835,13 @@ function prepareCareerMatch3D(s, w, fixture) {
     competitionLabel: label(w, s),
     stakesBadge: stakes?.badge || "",
     stakesTitle: stakes?.title || "",
+    stakesTrophy: !!stakes?.trophyPossible,
     clubIds,
     clubNames: clubIds.map((id2) => clubName2(s, id2)),
     humanSide,
     aiSides: [humanSide !== 0, humanSide !== 1],
+    aiCoachLevels,
+    preMatchHighlights,
     kits,
     nickByUid,
     nickByKey,
@@ -36761,6 +36883,30 @@ function penaltyShootout(w, clubIds, random2 = Math.random) {
   let winSide = random2() < 0.5 ? 0 : 1;
   return score[winSide]++, { score, winner: clubIds[winSide], kicks };
 }
+function buildHonestTacticalNote(w, hs) {
+  let snaps = (w.tacticSnapshots || []).filter((x) => x.side === hs && x.minute < 89);
+  if (!snaps.length) return { note: "", tacticalTurnaround: !1 };
+  let first2 = snaps[0], last = snaps[snaps.length - 1], movesLabel = [...new Set(snaps.flatMap((s) => s.moves || []))].slice(0, 3).join(" \xB7 ") || "\u6218\u672F\u5FAE\u8C03", myGoals = w.score[hs], oppGoals = w.score[1 - hs], scoreBefore = first2.score[hs] - first2.score[1 - hs], scoreNow = myGoals - oppGoals, myGoalsAfter = myGoals - first2.score[hs], oppGoalsAfter = oppGoals - first2.score[1 - hs], myShotsAfter = Math.max(0, (w.teamStats[hs]?.shots || 0) - (first2.shots?.[hs] || 0)), oppShotsAfter = Math.max(0, (w.teamStats[1 - hs]?.shots || 0) - (first2.shots?.[1 - hs] || 0)), isDefLock = last.order === "defend" || last.order === "counter";
+  return myGoalsAfter > oppGoalsAfter && scoreBefore <= 0 && scoreNow >= scoreBefore + 1 ? {
+    note: `${first2.minute}\u2032 \u4E34\u573A\u53D8\u62DB\uFF08${movesLabel}\uFF09\u594F\u6548\uFF1A\u8C03\u6574\u540E\u8D77\u811A ${myShotsAfter} \u6B21\u653B\u5165 ${myGoalsAfter} \u7403\uFF0C\u76F4\u63A5\u6539\u5199\u8D70\u52BF\uFF01`,
+    tacticalTurnaround: scoreBefore < 0 && scoreNow > 0
+  } : isDefLock && scoreBefore > 0 && oppGoalsAfter === 0 ? {
+    note: `${first2.minute}\u2032 \u4E34\u573A\u6536\u7D27\uFF08${movesLabel}\uFF09\u594F\u6548\uFF1A\u6B64\u540E\u4EC5\u8BA9\u5BF9\u624B\u8D77\u811A ${oppShotsAfter} \u6B21\uFF0C\u96F6\u5931\u7403\u5B88\u4F4F\u80DC\u679C\u3002`,
+    tacticalTurnaround: !1
+  } : oppGoalsAfter > myGoalsAfter && scoreNow < scoreBefore ? {
+    note: `${first2.minute}\u2032 \u4E34\u573A\u53D8\u62DB\uFF08${movesLabel}\uFF09\u540E\u9632\u7EBF\u627F\u538B\uFF1A\u6B64\u540E\u4E22\u4E86 ${oppGoalsAfter} \u7403\uFF0C\u672A\u80FD\u7A33\u4F4F\u5C40\u9762\u3002`,
+    tacticalTurnaround: !1
+  } : scoreBefore <= 0 && myGoalsAfter === 0 && myShotsAfter <= 1 ? {
+    note: `${first2.minute}\u2032 \u4E34\u573A\u53D8\u62DB\uFF08${movesLabel}\uFF09\u4ECD\u672A\u7834\u5C40\uFF1A\u8C03\u6574\u540E\u4EC5\u83B7 ${myShotsAfter} \u6B21\u5C04\u95E8\uFF0C\u672A\u80FD\u6495\u5F00\u9632\u7EBF\u3002`,
+    tacticalTurnaround: !1
+  } : myGoalsAfter > 0 ? {
+    note: `${first2.minute}\u2032 \u4E34\u573A\u53D8\u62DB\uFF08${movesLabel}\uFF09\u540E\u6253\u51FA ${myShotsAfter} \u811A\u5C04\u95E8\u5E76\u6536\u83B7 ${myGoalsAfter} \u7403\u3002`,
+    tacticalTurnaround: !1
+  } : {
+    note: `${first2.minute}\u2032 \u4E34\u573A\u53D8\u62DB\uFF08${movesLabel}\uFF09\u540E\u521B\u9020 ${myShotsAfter} \u6B21\u5C04\u95E8\uFF0C\u4F46\u672A\u80FD\u6539\u5199\u6BD4\u5206\u3002`,
+    tacticalTurnaround: !1
+  };
+}
 function buildCareerResult3D(w, config, random2 = Math.random) {
   if (w.phase !== "end") throw new Error("\u6BD4\u8D5B\u5C1A\u672A\u7ED3\u675F");
   let [homeClub, awayClub] = config.clubIds, clubIds = [homeClub, awayClub], appearances2 = { [homeClub]: {}, [awayClub]: {} }, cards = { [homeClub]: {}, [awayClub]: {} }, energy = { [homeClub]: {}, [awayClub]: {} };
@@ -36793,38 +36939,59 @@ function buildCareerResult3D(w, config, random2 = Math.random) {
     for (let p of team)
       p.energy * 100 <= 45 && tired++, (p.formTier || 0) <= -1 && cold++, (p.formTier || 0) >= 1 && hot++;
     return [st.onTarget, st.passesOk, tired, cold, hot, w.subsUsed[side] || 0];
-  }), coachNotes = [], hs = config.humanSide, myGoals = w.score[hs], oppGoals = w.score[1 - hs];
-  if (w.subsUsed[hs] > 0) {
-    let subScorer = (w.goalRecords || []).find((g) => g.side === hs && g.scorerUid && w.played[hs].get(g.scorerUid)?.subbedIn);
-    subScorer ? coachNotes.push(`\u795E\u7EA7\u6362\u4EBA\uFF1A\u66FF\u8865\u767B\u573A\u7684 ${subScorer.scorerName} \u5728\u7B2C ${subScorer.minute}\u2032 \u7834\u95E8\u5EFA\u529F\uFF01`) : coachNotes.push(`\u4E34\u573A\u8C03\u5EA6\uFF1A\u672C\u573A\u52A8\u7528 ${w.subsUsed[hs]} \u6B21\u6362\u4EBA\u8C03\u6574\u4FDD\u6301\u9635\u5BB9\u51B2\u51FB\u529B\u3002`);
+  }), rawNotes = [], hs = config.humanSide, myGoals = w.score[hs], oppGoals = w.score[1 - hs], { note: tacNote, tacticalTurnaround } = buildHonestTacticalNote(w, hs);
+  if (tacNote && rawNotes.push(tacNote), w.subsUsed[hs] > 0) {
+    let subScorer = (w.goalRecords || []).find((g) => g.side === hs && g.scorerUid && w.played[hs].get(g.scorerUid)?.subbedIn), subAssister = !subScorer && (w.goalRecords || []).find((g) => g.side === hs && g.assisterUid && w.played[hs].get(g.assisterUid)?.subbedIn);
+    subScorer ? rawNotes.push(`\u795E\u7EA7\u6362\u4EBA\uFF1A\u66FF\u8865\u767B\u573A\u7684 #${subScorer.scorerNum} ${subScorer.scorerName} \u5728\u7B2C ${subScorer.minute}\u2032 \u7834\u95E8\u5EFA\u529F\uFF01`) : subAssister ? rawNotes.push(`\u6362\u4EBA\u89C1\u6548\uFF1A\u66FF\u8865\u767B\u573A\u7684 #${subAssister.assisterNum || ""} ${subAssister.assisterName} \u5728\u7B2C ${subAssister.minute}\u2032 \u9001\u51FA\u5173\u952E\u52A9\u653B\uFF01`) : tacNote || rawNotes.push(`\u4E34\u573A\u8C03\u5EA6\uFF1A\u672C\u573A\u52A8\u7528 ${w.subsUsed[hs]} \u6B21\u6362\u4EBA\u8C03\u6574\u4FDD\u6301\u9635\u5BB9\u51B2\u51FB\u529B\u3002`);
   }
-  myGoals > oppGoals && w.maxDeficit[hs] >= 1 && coachNotes.push(`\u9006\u98CE\u7FFB\u76D8\uFF1A\u4E00\u5EA6\u843D\u540E ${w.maxDeficit[hs]} \u7403\u4ECD\u7A33\u4F4F\u9635\u811A\u5B8C\u6210\u9006\u8F6C\u3002`);
+  let motivatedUids = new Set(
+    (w.shoutLogs || []).filter((x) => x.side === hs && x.mode === "player" && x.tone === "good" && x.targetUid).map((x) => x.targetUid)
+  ), personnelCredited = !1;
+  for (let g of w.goalRecords || []) {
+    if (g.side !== hs || g.ownGoal) continue;
+    let scReason = config.metaByUid?.[g.scorerUid]?.causalReason;
+    if (scReason && scReason !== "\u627F\u8BFA\u843D\u7A7A") {
+      rawNotes.push(`\u77E5\u4EBA\u5584\u4EFB\uFF1A\u5E26\u7740\u300C${scReason}\u300D\u9996\u53D1\u7684 #${g.scorerNum} ${g.scorerName} \u7B2C ${g.minute}\u2032 \u7834\u95E8\u5EFA\u529F\uFF01`), personnelCredited = !0;
+      break;
+    }
+    if (g.scorerUid && motivatedUids.has(g.scorerUid)) {
+      rawNotes.push(`\u70B9\u540D\u594F\u6548\uFF1A\u83B7\u573A\u8FB9\u70B9\u540D\u6FC0\u52B1\u7684 #${g.scorerNum} ${g.scorerName} \u7B2C ${g.minute}\u2032 \u7834\u95E8\u56DE\u62A5\u4FE1\u4EFB\uFF01`), personnelCredited = !0;
+      break;
+    }
+    let asReason = g.assisterUid ? config.metaByUid?.[g.assisterUid]?.causalReason : "";
+    if (asReason && asReason !== "\u627F\u8BFA\u843D\u7A7A") {
+      rawNotes.push(`\u7528\u4EBA\u6536\u5230\u56DE\u62A5\uFF1A\u5E26\u7740\u300C${asReason}\u300D\u51FA\u6218\u7684 #${g.assisterNum || ""} ${g.assisterName} \u7B2C ${g.minute}\u2032 \u9001\u51FA\u52A9\u653B\uFF01`), personnelCredited = !0;
+      break;
+    }
+  }
+  myGoals > oppGoals && w.maxDeficit[hs] >= 1 && rawNotes.push(`\u9006\u98CE\u7FFB\u76D8\uFF1A\u4E00\u5EA6\u843D\u540E ${w.maxDeficit[hs]} \u7403\u4ECD\u7A33\u4F4F\u9635\u811A\u5B8C\u6210\u9006\u8F6C\u3002`);
   let myShouts = (w.shoutLogs || []).filter((x) => x.side === hs);
-  if (myShouts.length) {
+  if (myShouts.length && !personnelCredited) {
     let goodShouts = myShouts.filter((x) => x.tone === "good"), badShouts = myShouts.filter((x) => x.tone === "bad");
-    goodShouts.length && !badShouts.length ? coachNotes.push(`\u573A\u8FB9\u9F13\u821E\u594F\u6548\uFF1A${goodShouts[0].summary}`) : badShouts.length && coachNotes.push(`\u558A\u8BDD\u5F15\u53D1\u6CE2\u52A8\uFF1A${badShouts[0].summary}`);
+    goodShouts.length && !badShouts.length ? rawNotes.push(`\u573A\u8FB9\u9F13\u821E\u594F\u6548\uFF1A${goodShouts[0].summary}`) : badShouts.length && rawNotes.push(`\u558A\u8BDD\u5F15\u53D1\u6CE2\u52A8\uFF1A${badShouts[0].summary}`);
   }
   let myCapGood = (w.captainLogs || []).find((x) => x.side === hs && x.effective);
-  myCapGood && coachNotes.push(`\u961F\u957F\u7A33\u76D8\uFF1A${myCapGood.summary}`);
+  myCapGood && rawNotes.push(`\u961F\u957F\u7A33\u76D8\uFF1A${myCapGood.summary}`);
   let myAceGoal = (w.goalRecords || []).find((g) => g.side === hs && g.aceName);
   if (myAceGoal)
-    coachNotes.push(`\u738B\u724C\u7834\u95E8\uFF1A#${myAceGoal.scorerNum} ${myAceGoal.scorerName} \u7B2C ${myAceGoal.minute}\u2032 \u51ED\u501F\u300C${myAceGoal.aceName}\u300D\u5EFA\u529F\uFF01`);
+    rawNotes.push(`\u738B\u724C\u7834\u95E8\uFF1A#${myAceGoal.scorerNum} ${myAceGoal.scorerName} \u7B2C ${myAceGoal.minute}\u2032 \u51ED\u501F\u300C${myAceGoal.aceName}\u300D\u5EFA\u529F\uFF01`);
   else {
     let myAce = (w.aceLogs || []).find((x) => x.side === hs);
     if (myAce) {
       let cnt = (w.aceLogs || []).filter((x) => x.side === hs).length;
-      coachNotes.push(`\u738B\u724C\u7EDD\u6D3B\uFF1A#${myAce.num} ${myAce.name} \u89E6\u53D1\u300C${myAce.aceName}\u300D${cnt > 1 ? `\uFF08\u5168\u961F\u5171 ${cnt} \u6B21\u9AD8\u5149\u7EDD\u6D3B\uFF09` : ""}\u3002`);
+      rawNotes.push(`\u738B\u724C\u7EDD\u6D3B\uFF1A#${myAce.num} ${myAce.name} \u89E6\u53D1\u300C${myAce.aceName}\u300D${cnt > 1 ? `\uFF08\u5168\u961F\u5171 ${cnt} \u6B21\u9AD8\u5149\u7EDD\u6D3B\uFF09` : ""}\u3002`);
     }
   }
-  let subScorers = [...new Set(
+  let coachNotes = rawNotes.filter(Boolean).map((s) => String(s).replace(/[<>]/g, "").slice(0, 165)).slice(0, 4), subScorers = [...new Set(
     (w.goalRecords || []).filter((g) => !g.ownGoal && g.scorerUid && w.played[g.side]?.get(g.scorerUid)?.subbedIn).map((g) => g.scorerUid)
-  )], result = {
+  )], isTurnaround = myGoals > oppGoals && (w.maxDeficit[hs] >= 2 || tacticalTurnaround && w.maxDeficit[hs] >= 1), result = {
     report: {
+      is3d: 1,
       goals,
       counts,
       metrics,
       ...coachNotes.length ? { coachNotes } : {},
-      ...myGoals > oppGoals && w.maxDeficit[hs] >= 2 ? { turnaround: 1 } : {},
+      ...isTurnaround ? { turnaround: 1 } : {},
       ...subScorers.length ? { subScorers } : {}
     },
     appearances: appearances2,
@@ -37167,8 +37334,189 @@ function warm(s, w, token = null) {
 }
 typeof window < "u" && window.addEventListener("pagehide", cancelWarm);
 
+// src/game/audio/sfx-engine.js
+var PREFS_KEY = "football-audio-prefs", DEFAULT_AUDIO_MANIFEST = {
+  bgm: { file: "match-music.mp3", volume: 0.22, loop: !0, label: "\u6BD4\u8D5B\u80CC\u666F\u97F3\u4E50" },
+  kick: { file: "kick.mp3", volume: 0.55, label: "\u4F20\u5C04\u8E22\u7403\u58F0" },
+  goal: { file: "goal-cheer.mp3", volume: 0.72, label: "\u8FDB\u7403\u6B22\u547C\u58F0" },
+  whistle_start: { file: "whistle-start.wav", volume: 0.45, label: "\u5F00\u7403\u54E8\u58F0" },
+  whistle_foul: { file: "whistle-foul.wav", volume: 0.42, label: "\u5224\u7F5A\u77ED\u54E8" },
+  whistle_half: { file: "whistle-half.wav", volume: 0.45, label: "\u4E2D\u573A\u53CC\u54E8" },
+  whistle_end: { file: "whistle-end.wav", volume: 0.48, label: "\u7EC8\u573A\u54E8\u58F0" },
+  save: { file: "save.wav", volume: 0.55, label: "\u6251\u6551/\u5C01\u5835" },
+  shout_good: { file: "shout-good.wav", volume: 0.42, label: "\u558A\u8BDD\u9F13\u821E" },
+  shout_bad: { file: "shout-bad.wav", volume: 0.4, label: "\u558A\u8BDD\u62B5\u89E6" },
+  breakthrough: { file: "breakthrough.wav", volume: 0.48, label: "\u7A81\u7834\u559C\u62A5" },
+  ceremony: { file: "ceremony.wav", volume: 0.56, label: "\u593A\u51A0/\u76DB\u5178\u793C\u4E50" },
+  event: { file: "event.wav", volume: 0.4, label: "\u91CD\u5927\u4E8B\u4EF6\u63D0\u793A" },
+  deal: { file: "deal.wav", volume: 0.45, label: "\u7B7E\u7EA6/\u9009\u79C0\u786E\u8BA4" }
+}, FALLBACK_TONES = {
+  whistle_start: [[0, 0.3, 1850]],
+  whistle_foul: [[0, 0.16, 1960]],
+  whistle_half: [[0, 0.15, 1850], [0.22, 0.28, 1780]],
+  whistle_end: [[0, 0.12, 1850], [0.18, 0.12, 1820], [0.36, 0.48, 1720]],
+  save: [[0, 0.14, 150]],
+  kick: [[0, 0.08, 180]],
+  goal: [[0, 0.22, 523.25], [0.12, 0.32, 659.25], [0.24, 0.45, 783.99]],
+  shout_good: [[0, 0.16, 523.25], [0.1, 0.22, 659.25]],
+  shout_bad: [[0, 0.16, 330], [0.1, 0.22, 247]],
+  breakthrough: [[0, 0.16, 523.25], [0.1, 0.16, 659.25], [0.2, 0.2, 784], [0.3, 0.32, 1046.5]],
+  ceremony: [[0, 0.26, 523.25], [0.2, 0.26, 659.25], [0.4, 0.55, 783.99]],
+  event: [[0, 0.16, 440], [0.11, 0.22, 587.33]],
+  deal: [[0, 0.14, 587.33], [0.1, 0.24, 880]]
+}, manifest = { ...DEFAULT_AUDIO_MANIFEST }, baseDir = "./assets/audio/", manifestPromise = null, bgmEl = null, audioCtx = null, unlocked = !1, sfxPool = /* @__PURE__ */ new Map();
+function hasBrowserAudio() {
+  return typeof globalThis.Audio == "function" && typeof globalThis.window < "u";
+}
+function clampVol(v, fallback = 0.5) {
+  let n = Number(v);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fallback;
+}
+function getAudioPrefs() {
+  try {
+    let raw = globalThis.localStorage?.getItem(PREFS_KEY);
+    if (!raw) return { sfx: !0, bgm: !1 };
+    let parsed = JSON.parse(raw);
+    return {
+      sfx: typeof parsed?.sfx == "boolean" ? parsed.sfx : !0,
+      bgm: typeof parsed?.bgm == "boolean" ? parsed.bgm : !1
+    };
+  } catch {
+    return { sfx: !0, bgm: !1 };
+  }
+}
+function setAudioPrefs(next2) {
+  let cur = getAudioPrefs(), merged = {
+    sfx: typeof next2?.sfx == "boolean" ? next2.sfx : cur.sfx,
+    bgm: typeof next2?.bgm == "boolean" ? next2.bgm : cur.bgm
+  };
+  try {
+    globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify(merged));
+  } catch {
+  }
+  if (!merged.bgm && bgmEl)
+    try {
+      bgmEl.pause();
+    } catch {
+    }
+  return merged;
+}
+function toggleSfx() {
+  let cur = getAudioPrefs();
+  return setAudioPrefs({ sfx: !cur.sfx });
+}
+function toggleBgm() {
+  let cur = getAudioPrefs();
+  return setAudioPrefs({ bgm: !cur.bgm });
+}
+function normalizeUrl(file) {
+  return /^(https?:|data:|\/|\.\/)/.test(file) ? file : (baseDir.endsWith("/") ? baseDir : baseDir + "/") + file;
+}
+function loadAudioManifest(url = "./assets/audio/") {
+  if (baseDir = url.endsWith(".json") ? url.slice(0, url.lastIndexOf("/") + 1) : url.endsWith("/") ? url : url + "/", typeof globalThis.fetch != "function" || !hasBrowserAudio())
+    return Promise.resolve(manifest);
+  if (manifestPromise) return manifestPromise;
+  let jsonUrl = url.endsWith(".json") ? url : baseDir + "manifest.json";
+  return manifestPromise = globalThis.fetch(jsonUrl, { cache: "no-cache" }).then((r) => r && r.ok ? r.json() : null).then((data2) => {
+    if (data2 && typeof data2 == "object") {
+      let next2 = { ...DEFAULT_AUDIO_MANIFEST };
+      for (let [key2, entry] of Object.entries(data2)) {
+        if (!entry || typeof entry != "object" || typeof entry.file != "string" || !entry.file.trim()) continue;
+        let prev = DEFAULT_AUDIO_MANIFEST[key2] || {};
+        next2[key2] = {
+          ...prev,
+          ...entry,
+          file: entry.file.trim(),
+          volume: clampVol(entry.volume, prev.volume ?? 0.5)
+        };
+      }
+      if (manifest = next2, sfxPool.clear(), bgmEl) {
+        let prevPlaying = !bgmEl.paused;
+        try {
+          bgmEl.pause();
+        } catch {
+        }
+        bgmEl = null, prevPlaying && getAudioPrefs().bgm && syncBgm(!0);
+      }
+    }
+    return manifest;
+  }).catch(() => manifest), manifestPromise;
+}
+function ensureAudioCtx() {
+  if (audioCtx) return audioCtx;
+  let Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (typeof Ctor != "function") return null;
+  try {
+    audioCtx = new Ctor();
+  } catch {
+    return null;
+  }
+  return audioCtx;
+}
+function unlockAudioEngine() {
+  if (unlocked = !0, !hasBrowserAudio()) return;
+  let ctx = ensureAudioCtx();
+  ctx && ctx.state === "suspended" && ctx.resume?.().catch(() => {
+  });
+}
+function playFallbackTone(key2, vol = 0.25) {
+  let seq = FALLBACK_TONES[key2];
+  if (!seq || !hasBrowserAudio()) return;
+  let ctx = ensureAudioCtx();
+  if (ctx)
+    try {
+      ctx.state === "suspended" && ctx.resume?.().catch(() => {
+      });
+      let now = ctx.currentTime, gainVal = Math.max(0.02, Math.min(0.22, vol * 0.28));
+      for (let [start, dur, freq] of seq) {
+        let osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = key2.startsWith("whistle") ? "sine" : "triangle", osc.frequency.setValueAtTime(freq, now + start), g.gain.setValueAtTime(1e-4, now + start), g.gain.linearRampToValueAtTime(gainVal, now + start + 0.015), g.gain.exponentialRampToValueAtTime(1e-4, now + start + dur), osc.connect(g), g.connect(ctx.destination), osc.start(now + start), osc.stop(now + start + dur + 0.02);
+      }
+    } catch {
+    }
+}
+function playCue(key2, { volumeScale = 1, force = !1 } = {}) {
+  if (!hasBrowserAudio() || !force && !getAudioPrefs().sfx) return !1;
+  let entry = manifest[key2] || DEFAULT_AUDIO_MANIFEST[key2];
+  if (!entry) return !1;
+  let vol = clampVol(entry.volume * volumeScale, 0.45);
+  if (vol <= 0) return !1;
+  try {
+    let base = sfxPool.get(key2);
+    base || (base = new globalThis.Audio(normalizeUrl(entry.file)), base.preload = "auto", sfxPool.set(key2, base));
+    let inst = base.paused ? base : base.cloneNode();
+    inst.volume = vol, inst.currentTime = 0;
+    let p = inst.play?.();
+    return p && typeof p.catch == "function" && p.catch(() => {
+      unlocked && playFallbackTone(key2, vol);
+    }), !0;
+  } catch {
+    return unlocked && playFallbackTone(key2, vol), !1;
+  }
+}
+function syncBgm(shouldPlay) {
+  if (!hasBrowserAudio()) return !1;
+  if (!!!(shouldPlay && getAudioPrefs().bgm)) {
+    if (bgmEl)
+      try {
+        bgmEl.pause();
+      } catch {
+      }
+    return !1;
+  }
+  let entry = manifest.bgm || DEFAULT_AUDIO_MANIFEST.bgm;
+  try {
+    bgmEl || (bgmEl = new globalThis.Audio(normalizeUrl(entry.file)), bgmEl.loop = entry.loop !== !1), bgmEl.volume = clampVol(entry.volume, 0.22);
+    let p = bgmEl.play?.();
+    return p && typeof p.catch == "function" && p.catch(() => {
+    }), !0;
+  } catch {
+    return !1;
+  }
+}
+
 // src/game/match3d/match3d.js
-var $ = (id2) => document.getElementById(id2), V3 = (...a) => new Vector3(...a), clamp10 = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x)), smooth2 = (x) => (x = clamp10(x), x * x * (3 - 2 * x)), put = (id2, text) => {
+var $ = (id2) => document.getElementById(id2), V3 = (...a) => new Vector3(...a), clamp11 = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x)), smooth2 = (x) => (x = clamp11(x), x * x * (3 - 2 * x)), put = (id2, text) => {
   let el = $(id2);
   el && el.textContent !== text && (el.textContent = text);
 }, FORMATIONS = PLAYER_DATA.formations || [];
@@ -37192,7 +37540,7 @@ function makeMinimap(kits) {
       g.strokeRect(sx, 55, 51 * side, 124), g.strokeRect(sx, 89, 17 * side, 56), g.strokeRect(sx, 106, -6 * side, 22);
     }
     let dot = (a, b, r, color) => {
-      g.fillStyle = color, g.beginPath(), g.arc(x + clamp10(a / 105) * w, y + clamp10(b / 68) * h, r, 0, Math.PI * 2), g.fill();
+      g.fillStyle = color, g.beginPath(), g.arc(x + clamp11(a / 105) * w, y + clamp11(b / 68) * h, r, 0, Math.PI * 2), g.fill();
     }, fp = f.p[f.focus];
     fp && dot(fp.x, fp.z, 11.2, "#57ffc8");
     for (let id2 in f.p) {
@@ -37207,7 +37555,7 @@ function makeMinimap(kits) {
 function follow(clip) {
   let jump = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 > 7.290000000000001, zoomFactor = 0, lastWallNow = performance.now();
   return (t, raw, cam, sun, replay, opts = {}) => {
-    let nowMs = performance.now(), wallDt = clamp10((nowMs - lastWallNow) * 1e-3, 1e-3, 0.12);
+    let nowMs = performance.now(), wallDt = clamp11((nowMs - lastWallNow) * 1e-3, 1e-3, 0.12);
     lastWallNow = nowMs;
     let dur = clip.duration, last = Math.ceil(dur * 20), center = Math.round(t * 20), span = replay ? 0.47 : 0.92, lead = replay ? 0.062 : 0.11, X = 0, Y2 = 0, Z = 0, total = 0;
     for (let dir2 of [-1, 1]) {
@@ -37222,7 +37570,7 @@ function follow(clip) {
         X += w * a[0], Y2 += w * a[1], Z += w * a[2], total += w;
       }
     }
-    let x = total ? X / total : raw[0], z = total ? Z / total : raw[2], high = total ? Y2 / total : raw[1], distMid = Math.abs(x - 52.5), zoneZoom = smooth2((distMid - 22) / 21), spdZoom = smooth2(((opts.ballSpeed || 0) - 17) / 9) * (0.42 + 0.58 * zoneZoom), targetZoom = replay ? 0 : clamp10(Math.max(zoneZoom, spdZoom, opts.bulletActive ? 0.96 : 0)), rate = targetZoom > zoomFactor ? 3.2 : 1.7;
+    let x = total ? X / total : raw[0], z = total ? Z / total : raw[2], high = total ? Y2 / total : raw[1], distMid = Math.abs(x - 52.5), zoneZoom = smooth2((distMid - 22) / 21), spdZoom = smooth2(((opts.ballSpeed || 0) - 17) / 9) * (0.42 + 0.58 * zoneZoom), targetZoom = replay ? 0 : clamp11(Math.max(zoneZoom, spdZoom, opts.bulletActive ? 0.96 : 0)), rate = targetZoom > zoomFactor ? 3.2 : 1.7;
     zoomFactor += (targetZoom - zoomFactor) * (1 - Math.exp(-rate * wallDt));
     let z4d = replay ? 0 : zoomFactor, box = smooth2((distMid - 23) / 24), close = smooth2((z - 32) / 32), knee = (a) => a <= -4 ? 0 : a >= 4 ? a : (a + 4) ** 2 / 16, cx = 6.5 + knee(x - 6.5) - knee(x - 98.5), flank = smooth2((Math.abs(z - 34) - 13) / 21), far = smooth2((33 - z) / 29) * (1 - box * 0.87), cz = z + (34 - z) * (0.17 * box + (1 - 0.17 * box) * (0.13 + 0.18 * flank)) + 0.88 * far, cy = 0.78 + Math.min(2.45, Math.max(0, high - 0.35)) * 0.42, mouth = replay ? 0 : box * (1 - smooth2((Math.abs(z - 34) - 9) / 21)), ax = 52.5 + (cx - 52.5) * (replay ? 0.75 : 0.57 + 0.11 * close + 0.198 * mouth + 0.055 * z4d), ayBase = replay ? 11.8 + close * 6 : 23.8 - 2.15 * box + close * 5.8 + 5.3 * far + 9.35 * mouth, ay = replay ? ayBase : Math.max(14.2, ayBase - 4.6 * z4d), azBase = replay ? 76 + 7 * close : 79 + 9 * close - 3.15 * mouth, az = replay ? azBase : azBase - 7.2 * z4d, sh = opts.shakeOff, sx = sh ? sh[0] : 0, sy = sh ? sh[1] : 0, sz = sh ? sh[2] : 0;
     cam.position.set(ax + sx, ay + sy, az + sz), cam.lookAt(cx + sx * 0.55, cy + sy * 0.55, cz + sz * 0.55);
@@ -37244,7 +37592,7 @@ function replayLens(clip, t, cam, view, g) {
     cam.position.set((start[0] + end2[0]) * 0.5 - 2 * dir2, 5.4, (start[2] + end2[2]) * 0.5 + dist), cam.fov = 28 + Math.min(7, d * 0.26), tx = x * 0.44 + (start[0] + dx * (0.34 + 0.34 * u)) * 0.56, tz = z * 0.44 + (start[2] + dz * (0.34 + 0.34 * u)) * 0.56;
   } else
     cam.position.set(end2[0] + dir2 * 4.2, 2.5, 34 + side * 8.4), tx = x * 0.68 + (end2[0] - dir2 * 2) * 0.32, tz = z * 0.68 + 34 * 0.32, cam.fov = 31 + 4 * u;
-  cam.lookAt(tx, ty + clamp10(bx[1] - 0.65, 0, 2) * 0.48, tz), cam.updateProjectionMatrix(), cam.updateMatrixWorld(!0);
+  cam.lookAt(tx, ty + clamp11(bx[1] - 0.65, 0, 2) * 0.48, tz), cam.updateProjectionMatrix(), cam.updateMatrixWorld(!0);
 }
 function footballMesh(scene) {
   let ico = new IcosahedronGeometry(1, 0).attributes.position, vertices = [], facets = [], panels = [], hexagons = [];
@@ -37331,7 +37679,7 @@ function collectTextureAudit(scene, extra = []) {
 function createFallback2DRenderer(clip, cfg) {
   let el = $("pitch2d"), W = 1280, H = 720;
   el.width = W, el.height = H;
-  let ctx = el.getContext("2d"), padX = 86, padTop = 76, padBot = 86, pw = W - padX * 2, ph = H - padTop - padBot, sx = (x) => padX + clamp10(x / 105, -0.05, 1.05) * pw, sz = (z) => padTop + clamp10(z / 68, -0.05, 1.05) * ph, bg = canvas(W, H), g = bg.getContext("2d"), gradBg = g.createRadialGradient(W * 0.5, H * 0.5, 140, W * 0.5, H * 0.5, W * 0.72);
+  let ctx = el.getContext("2d"), padX = 86, padTop = 76, padBot = 86, pw = W - padX * 2, ph = H - padTop - padBot, sx = (x) => padX + clamp11(x / 105, -0.05, 1.05) * pw, sz = (z) => padTop + clamp11(z / 68, -0.05, 1.05) * ph, bg = canvas(W, H), g = bg.getContext("2d"), gradBg = g.createRadialGradient(W * 0.5, H * 0.5, 140, W * 0.5, H * 0.5, W * 0.72);
   gradBg.addColorStop(0, "#143824"), gradBg.addColorStop(1, "#071512"), g.fillStyle = gradBg, g.fillRect(0, 0, W, H), g.fillStyle = "#1d4d2c", g.fillRect(padX - 24, padTop - 18, pw + 48, ph + 36);
   let stripes = 18, stripeW = pw / stripes;
   for (let i = 0; i < stripes; i++)
@@ -37498,7 +37846,7 @@ function createSceneRig(clip, cfg, opts = {}) {
     if (dt > 250 || contextLost || disposed || (avg += dt, ++samples < 60)) return;
     let ms = avg / samples;
     avg = 0, samples = 0, fast = ms < 19 ? fast + 1 : 0;
-    let minLevel = tier === "desktop" && innerWidth < 1200 ? 1 : 0, next2 = clamp10(level + (ms > 36 ? 1 : fast >= 5 ? -1 : 0), minLevel, steps2.length - 1);
+    let minLevel = tier === "desktop" && innerWidth < 1200 ? 1 : 0, next2 = clamp11(level + (ms > 36 ? 1 : fast >= 5 ? -1 : 0), minLevel, steps2.length - 1);
     next2 !== level && (level = next2, fast = 0, resize());
   }
   function project3D(x, y, z) {
@@ -37550,11 +37898,11 @@ function createSceneRig(clip, cfg, opts = {}) {
     }
     prevBallX = bx, prevBallZ = bz, prevCut = f.cut, prevSampleT = t;
     let owner = f.p[f.own], showProtag = !!owner && !!f.held && !goal && !replay && Math.hypot(owner.x - bx, owner.z - bz) < 2.4, culprit = f.p[f.focus];
-    caution.visible = !!(culprit && f.showCard && !goal && !replay), caution.visible && (caution.position.set(culprit.x, 2.61, culprit.z), caution.quaternion.copy(cam.quaternion), caution.rotateZ(-0.12), caution.children[1].material.color.set(f.card === "red" ? 16720701 : 16768301), caution.scale.setScalar(clamp10(cam.position.distanceTo(caution.position) / 42, 1.14, 2.5)));
+    caution.visible = !!(culprit && f.showCard && !goal && !replay), caution.visible && (caution.position.set(culprit.x, 2.61, culprit.z), caution.quaternion.copy(cam.quaternion), caution.rotateZ(-0.12), caution.children[1].material.color.set(f.card === "red" ? 16720701 : 16768301), caution.scale.setScalar(clamp11(cam.position.distanceTo(caution.position) / 42, 1.14, 2.5)));
     let protagOn = showProtag && !caution.visible;
     marker.visible = protagOn;
     let accent = f.own > 100 ? awayAccentHex : homeAccentHex;
-    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.14, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp10(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D, lost: !1 };
+    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.14, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp11(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D, lost: !1 };
   }
   function dispose() {
     if (disposed) return;
@@ -37864,6 +38212,11 @@ async function boot() {
   }
   let cfg = prepareCareerMatch3D(s, wk, fx), hs = cfg.humanSide, halfSecs = cfg.halfSecs, totalSimDur = halfSecs * 2;
   document.documentElement.style.setProperty("--home-accent", cfg.kits[0].accent), document.documentElement.style.setProperty("--away-accent", cfg.kits[1].accent), put("homeCode", cfg.kits[0].code), put("awayCode", cfg.kits[1].code), $("homeClubBox").title = cfg.clubNames[0], $("awayClubBox").title = cfg.clubNames[1], applyBadgeColors($("homeBadge"), cfg.kits[0]), applyBadgeColors($("awayBadge"), cfg.kits[1]), put("compBanner", `${cfg.stakesBadge ? cfg.stakesBadge + " \xB7 " : ""}${cfg.competitionLabel} \xB7 ${cfg.clubNames[0]} vs ${cfg.clubNames[1]}`), document.title = `${cfg.clubNames[0]} vs ${cfg.clubNames[1]} \xB7 3D \u5B9E\u65F6\u8D5B\u573A`;
+  let audioStats = { manifestLoaded: !1, cuesPlayed: 0, lastCue: "" };
+  loadAudioManifest("./assets/audio/").then(() => {
+    audioStats.manifestLoaded = !0;
+  }).catch(() => {
+  });
   let w = match(cfg.seed, {
     rosters: cfg.rosters,
     benches: cfg.benches,
@@ -37873,6 +38226,7 @@ async function boot() {
     duties: cfg.duties,
     authority: cfg.authority,
     aiSides: cfg.aiSides,
+    aiCoachLevels: cfg.aiCoachLevels,
     halfSecs,
     pauseAtHalftime: !0
   }), clip = createLiveStream(w);
@@ -37911,7 +38265,7 @@ async function boot() {
     }, $("fallbackBackBtn").onclick = () => location.assign(backUrl);
     return;
   }
-  let drawMini = makeMinimap(cfg.kits), viewport = $("stage"), playIcon = document.querySelector("#play use"), t = 0, paused = !1, speed = 1, replay = null, halftimeOpened = !1, fulltimeOpened = !1, selectedOutSlot = null, lastFrameNow = performance.now(), hideTimer = null, lastSubToastIdx = 0, subToastUntil = 0, lastAiShiftIdx = 0, lastAceToastIdx = 0, lastCaptainToastIdx = 0, touchToastUntil = 0, touchToastPrio = 0, lastFocusBadgeKey = "", lastProtagKey = "", shownAutoReplays = /* @__PURE__ */ new Set(), lastFxIdx = 0, speedLinesUntil = 0, aceCalloutUntil = 0, replayWipeUntil = 0, hitstopRemain = 0, bulletRemain = 0, lastBulletAt = -99, shakeAmp = 0, shakeDur = 0, shakeAge = 0, shakeVec = [0, 0, 0], vfxStats = {
+  let drawMini = makeMinimap(cfg.kits), viewport = $("stage"), playIcon = document.querySelector("#play use"), t = 0, paused = !1, speed = 1, replay = null, halftimeOpened = !1, fulltimeOpened = !1, selectedOutSlot = null, lastFrameNow = performance.now(), hideTimer = null, lastSubToastIdx = 0, subToastUntil = 0, lastAiShiftIdx = 0, lastAceToastIdx = 0, lastCaptainToastIdx = 0, touchToastUntil = 0, touchToastPrio = 0, lastFocusBadgeKey = "", lastProtagKey = "", shownAutoReplays = /* @__PURE__ */ new Set(), lastFxIdx = 0, lastKickCueAt = -99, lastSaveCueAt = -99, lastFoulCueAt = -99, speedLinesUntil = 0, aceCalloutUntil = 0, replayWipeUntil = 0, hitstopRemain = 0, bulletRemain = 0, lastBulletAt = -99, shakeAmp = 0, shakeDur = 0, shakeAge = 0, shakeVec = [0, 0, 0], vfxStats = {
     bursts: 0,
     callouts: 0,
     speedLines: 0,
@@ -37922,6 +38276,17 @@ async function boot() {
     maxZoom4D: 0,
     minZoom4D: 1
   };
+  function playMatchCue(key2, opts) {
+    return playCue(key2, opts) ? (audioStats.cuesPlayed++, audioStats.lastCue = key2, !0) : !1;
+  }
+  function syncMatchBgm() {
+    let want = !paused && !document.hidden && !tabSuperseded && w.phase !== "interval" && w.phase !== "end" && $("coachPanel").hidden;
+    syncBgm(want);
+  }
+  function updateAudioButtons() {
+    let prefs = getAudioPrefs(), sBtn = $("sfxBtn"), bBtn = $("bgmBtn");
+    sBtn && (sBtn.textContent = prefs.sfx ? "\u{1F50A}" : "\u{1F507}", sBtn.classList.toggle("on", prefs.sfx), sBtn.classList.toggle("off", !prefs.sfx), sBtn.setAttribute("aria-pressed", String(prefs.sfx))), bBtn && (bBtn.classList.toggle("on", prefs.bgm), bBtn.classList.toggle("off", !prefs.bgm), bBtn.setAttribute("aria-pressed", String(prefs.bgm)));
+  }
   function clearTransientFx() {
     hitstopRemain = 0, bulletRemain = 0, shakeAmp = 0, shakeDur = 0, speedLinesUntil = 0, aceCalloutUntil = 0, $("speedLines")?.classList.remove("on");
     let ac = $("aceCallout");
@@ -37936,7 +38301,7 @@ async function boot() {
     if (shakeDur <= 0 || shakeAge >= shakeDur)
       return shakeAmp = 0, shakeDur = 0, null;
     shakeAge += stepDt;
-    let decay = Math.pow(clamp10(1 - shakeAge / shakeDur), 2), mag = shakeAmp * decay;
+    let decay = Math.pow(clamp11(1 - shakeAge / shakeDur), 2), mag = shakeAmp * decay;
     return shakeVec[0] = Math.sin(nowMs * 0.088) * mag, shakeVec[1] = Math.cos(nowMs * 0.122) * mag * 0.65, shakeVec[2] = Math.sin(nowMs * 0.064) * mag * 0.4, shakeVec;
   }
   function flashSpeedLines(durMs = 360) {
@@ -37946,7 +38311,7 @@ async function boot() {
   function showAceCallout(ev, pal) {
     let el = $("aceCallout");
     if (!el) return;
-    let proj = rig.project3D(ev.x, Math.max(1.5, (ev.y || 0) + 1.25), ev.z), xPct = proj.visible ? clamp10(proj.xPct, 20, 80) : 50, yPct = proj.visible ? clamp10(proj.yPct - 4, 22, 68) : 38;
+    let proj = rig.project3D(ev.x, Math.max(1.5, (ev.y || 0) + 1.25), ev.z), xPct = proj.visible ? clamp11(proj.xPct, 20, 80) : 50, yPct = proj.visible ? clamp11(proj.yPct - 4, 22, 68) : 38;
     el.style.left = xPct.toFixed(1) + "%", el.style.top = yPct.toFixed(1) + "%", el.style.setProperty("--ace-accent", pal.css || "#ff8c24"), put("aceCalloutText", pal.text || (ev.aceName || "\u738B\u724C\u7EDD\u6D3B") + "!!"), el.hidden = !1, el.classList.remove("pop"), el.offsetWidth, el.classList.add("pop"), aceCalloutUntil = performance.now() + 880, vfxStats.callouts++;
   }
   function triggerReplayWipe(accentCss) {
@@ -37961,11 +38326,15 @@ async function boot() {
       if (ev.type === "slide")
         rig.vfx.spawnGrass(ev.x, ev.z, 10, 2.8, 2.2);
       else if (ev.type === "kick")
-        ev.volley && vfxStats.volleysSeen++, (ev.heavy || ev.volley) && rig.vfx.spawnGrass(ev.x, ev.z, ev.volley ? 8 : 6, 2.2, 1.8);
+        ev.volley && vfxStats.volleysSeen++, (ev.heavy || ev.volley) && rig.vfx.spawnGrass(ev.x, ev.z, ev.volley ? 8 : 6, 2.2, 1.8), speed <= 2 && nowSec - lastKickCueAt >= (ev.shot ? 0.14 : 0.3) && (lastKickCueAt = nowSec, playMatchCue("kick", { volumeScale: ev.shot ? 1 : 0.52 }));
+      else if (ev.type === "save")
+        speed <= 2 && nowSec - lastSaveCueAt >= 0.22 && (lastSaveCueAt = nowSec, playMatchCue("save", { volumeScale: ev.kind === "block" ? 0.72 : 1 }));
+      else if (ev.type === "foul")
+        nowSec - lastFoulCueAt >= 0.45 && (lastFoulCueAt = nowSec, playMatchCue("whistle_foul"));
       else if (ev.type === "post")
-        rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 16774056, 22, 6.2), rig.vfx.spawnBurst(ev.x, ev.y, ev.z, 16766287, 1.65, !0, 0.42), vfxStats.bursts++, triggerShake(0.28, 0.26), flashSpeedLines(280);
+        rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 16774056, 22, 6.2), rig.vfx.spawnBurst(ev.x, ev.y, ev.z, 16766287, 1.65, !0, 0.42), vfxStats.bursts++, triggerShake(0.28, 0.26), flashSpeedLines(280), playMatchCue("save", { volumeScale: 0.9 });
       else if (ev.type === "goal")
-        rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 16770180, 24, 6.5), triggerShake(0.36, 0.3), flashSpeedLines(360);
+        rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 16770180, 24, 6.5), triggerShake(0.36, 0.3), flashSpeedLines(360), playMatchCue("goal");
       else if (ev.type === "ace") {
         let pal = ACE_VFX_PALETTE[ev.aceId] || ACE_VFX_PALETTE.long_shot, isSave = ev.aceId === "miracle_save";
         rig.vfx.spawnBurst(ev.x, Math.max(0.15, ev.y || 0), ev.z, pal.outer, isSave ? 2.1 : 2.3, isSave, 0.54), vfxStats.bursts++, rig.vfx.spawnSparks(ev.x, Math.max(0.2, ev.y || 0), ev.z, pal.outer, 16, 5.2), ev.quiet || showAceCallout(ev, pal), ev.major && speed <= 2 && !paused && (flashSpeedLines(380), nowSec - lastBulletAt >= 6 && (hitstopRemain = 0.05, bulletRemain = 0.42, lastBulletAt = nowSec, vfxStats.bulletTimes++));
@@ -37976,10 +38345,16 @@ async function boot() {
   function formArrowText(tier) {
     return tier >= 2 ? "\u2191\u2191" : tier === 1 ? "\u2191" : tier <= -2 ? "\u2193\u2193" : tier === -1 ? "\u2193" : "";
   }
-  function formPillHtml(tier) {
+  function formPillHtml(tier, reason = "") {
     if (!tier) return "";
-    let txt = tier >= 2 ? "\u2191\u2191\u706B\u70ED" : tier === 1 ? "\u2191\u624B\u70ED" : tier <= -2 ? "\u2193\u2193\u51B0\u51B7" : "\u2193\u4F4E\u8FF7";
-    return `<span class="form-pill ${tier > 0 ? "up" : "down"}">${txt}</span>`;
+    let arrow = formArrowText(tier), shortReason = reason && reason !== "\u5E73\u7A33\u5F00\u5C40" && reason !== "\u8FDB\u7403\u81EA\u4FE1" ? reason : "", baseTxt = tier >= 2 ? "\u706B\u70ED" : tier === 1 ? "\u624B\u70ED" : tier <= -2 ? "\u51B0\u51B7" : "\u4F4E\u8FF7", txt = shortReason ? `${arrow}${shortReason}` : `${arrow}${baseTxt}`, titleAttr = reason ? ` title="\u72B6\u6001\u52A8\u56E0\uFF1A${reason}"` : "";
+    return `<span class="form-pill ${tier > 0 ? "up" : "down"}"${titleAttr}>${txt}</span>`;
+  }
+  function goalCausalLabel(side, scorerUid) {
+    if (!scorerUid) return "";
+    if (w.played[side]?.get(scorerUid)?.subbedIn) return "\u66FF\u8865\u5947\u5175";
+    let pre = cfg.metaByUid?.[scorerUid]?.causalReason;
+    return pre && pre !== "\u627F\u8BFA\u843D\u7A7A" ? pre : (w.shoutLogs || []).some((x) => x.side === side && x.mode === "player" && x.tone === "good" && x.targetUid === scorerUid) ? "\u70B9\u540D\u6FC0\u52B1" : "";
   }
   function showTouchToast(tag, text, tone = "good", durationMs = 3800, prio = 2) {
     let now = performance.now(), el = $("touchToast");
@@ -38009,12 +38384,13 @@ async function boot() {
     $("htShoutTarget").disabled = !htAvail;
   }
   function triggerShout(mode, targetUid, fromHalftime = !1) {
+    unlockAudioEngine();
     let res = applyShout(w, hs, mode, targetUid);
     if (!res.ok) {
       showTouchToast("\u558A\u8BDD", res.summary, "mixed", 2400, 3), updateShoutUI();
       return;
     }
-    if (clip.recordFrame(), updateShoutUI(), fromHalftime) {
+    if (playMatchCue(res.tone === "bad" ? "shout_bad" : "shout_good"), clip.recordFrame(), updateShoutUI(), fromHalftime) {
       let fb = $("htShoutFeedback");
       fb.dataset.tone = res.tone || "good", fb.textContent = res.summary, fb.hidden = !1;
     } else {
@@ -38030,7 +38406,7 @@ async function boot() {
     }, 2600);
   }
   function setPaused(next2) {
-    paused = next2, viewport.classList.toggle("paused", paused), playIcon.setAttribute("href", paused ? "#start" : "#stop"), $("play").setAttribute("aria-label", paused ? "\u64AD\u653E" : "\u6682\u505C"), lastFrameNow = performance.now();
+    paused = next2, viewport.classList.toggle("paused", paused), playIcon.setAttribute("href", paused ? "#start" : "#stop"), $("play").setAttribute("aria-label", paused ? "\u64AD\u653E" : "\u6682\u505C"), lastFrameNow = performance.now(), syncMatchBgm();
   }
   function updatePendingBadges() {
     let qList = w.subQueue[hs], remain = Math.max(0, 5 - w.subsUsed[hs] - qList.length);
@@ -38080,7 +38456,7 @@ async function boot() {
       return list2.length ? `<div class="trait-line">${list2.join(" \xB7 ")}</div>` : "";
     };
     $("pitchList").innerHTML = w.teams[hs].map((p, slot2) => {
-      let pct = Math.round(p.energy * 100), barCls = pct <= 45 ? "crit" : pct <= 65 ? "low" : "", isQueued = queuedOutSlots.has(slot2), isSel = selectedOutSlot === slot2, cardHtml = p.out ? '<i class="card-dot red"></i>' : p.book ? '<i class="card-dot yellow"></i>' : "", capHtml = p.isCaptain ? '<span class="cap-chip" title="\u573A\u4E0A\u961F\u957F">C</span>' : "", formHtml = formPillHtml(p.formTier);
+      let pct = Math.round(p.energy * 100), barCls = pct <= 45 ? "crit" : pct <= 65 ? "low" : "", isQueued = queuedOutSlots.has(slot2), isSel = selectedOutSlot === slot2, cardHtml = p.out ? '<i class="card-dot red"></i>' : p.book ? '<i class="card-dot yellow"></i>' : "", capHtml = p.isCaptain ? '<span class="cap-chip" title="\u573A\u4E0A\u961F\u957F">C</span>' : "", formHtml = formPillHtml(p.formTier, p.formReason || metaOf(p.uid).formReason);
       return `<button type="button" class="prow${isSel ? " selected" : ""}${isQueued ? " queued" : ""}" data-out-slot="${slot2}" ${p.out || isQueued ? "disabled" : ""}>
         <span class="pnum">${p.num}</span>
         <div class="pinfo">
@@ -38094,11 +38470,11 @@ async function boot() {
     }).join("");
     let noQuota = w.subsUsed[hs] + qList.length >= 5;
     $("benchList").innerHTML = w.benches[hs].map((b) => {
-      let pct = Math.round(b.energy * 100), ovr = Math.round(b.attrs.reduce((a, c) => a + c, 0) / 1.2), isQueued = queuedBenchUids.has(b.uid), disabled = b.used || isQueued || noQuota || selectedOutSlot === null, tag = b.used ? '<span class="tag-pill">\u5DF2\u767B\u573A</span>' : isQueued ? '<span class="tag-pill">\u5F85\u767B\u573A</span>' : "";
+      let pct = Math.round(b.energy * 100), ovr = Math.round(b.attrs.reduce((a, c) => a + c, 0) / 1.2), isQueued = queuedBenchUids.has(b.uid), disabled = b.used || isQueued || noQuota || selectedOutSlot === null, tag = b.used ? '<span class="tag-pill">\u5DF2\u767B\u573A</span>' : isQueued ? '<span class="tag-pill">\u5F85\u767B\u573A</span>' : "", bFormHtml = formPillHtml(b.formTier, b.formReason || metaOf(b.uid).formReason);
       return `<button type="button" class="prow${isQueued ? " queued" : ""}" data-bench-uid="${b.uid}" ${disabled ? "disabled" : ""}>
         <span class="pnum">${b.num}</span>
         <div class="pinfo">
-          <div class="pname">${b.name} ${acePillHtml(b.uid)}${tag}</div>
+          <div class="pname">${b.name} ${acePillHtml(b.uid)}${bFormHtml}${tag}</div>
           <div class="ppos">${b.primaryPos} \xB7 \u7EFC\u8BC4 ${ovr}</div>
           ${traitLineHtml(b.uid)}
           <div class="pbar"><i style="width:${pct}%"></i></div>
@@ -38115,15 +38491,15 @@ async function boot() {
   }
   function openHalftimeModal() {
     if (halftimeOpened) return;
-    halftimeOpened = !0, $("shoutPop").hidden = !0, clearTransientFx(), setPaused(!0), put("htScoreTitle", `${cfg.clubNames[0]}  ${w.score[0]} \u2013 ${w.score[1]}  ${cfg.clubNames[1]}`), renderStatsRows($("htStats"), w, cfg.clubNames);
+    halftimeOpened = !0, $("shoutPop").hidden = !0, clearTransientFx(), setPaused(!0), playMatchCue("whistle_half"), put("htScoreTitle", `${cfg.clubNames[0]}  ${w.score[0]} \u2013 ${w.score[1]}  ${cfg.clubNames[1]}`), renderStatsRows($("htStats"), w, cfg.clubNames);
     let tired = w.teams[hs].filter((p) => p.i > 0 && !p.out && p.energy * 100 <= 72).sort((a, b) => a.energy - b.energy).slice(0, 3);
     put("htNotice", tired.length ? `\u4F53\u80FD\u504F\u4F4E\u63D0\u9192\uFF1A${tired.map((p) => `#${p.num} ${p.name}(${Math.round(p.energy * 100)}%)`).join("\u3001")}\uFF0C\u53EF\u5728\u4E2D\u573A\u6362\u4EBA\u6216\u8C03\u6574\u6218\u672F\u3002` : "\u5168\u961F\u4E0A\u534A\u573A\u4F53\u80FD\u5145\u6C9B\uFF0C\u53EF\u76F4\u63A5\u5F00\u542F\u4E0B\u534A\u573A\u6216\u5FAE\u8C03\u9635\u578B\u6253\u6CD5\u3002"), $("htShoutFeedback").hidden = !0, populateShoutTargets("htShoutTarget"), updateShoutUI(), $("halftimeModal").hidden = !1;
   }
   async function openFulltimeModal() {
     if (!fulltimeOpened) {
-      fulltimeOpened = !0, clearTransientFx(), setPaused(!0), $("shoutPop").hidden = !0, $("coachPanel").hidden = !0, $("halftimeModal").hidden = !0, $("fulltimeModal").hidden = !1, put("ftKicker", `${cfg.competitionLabel} \xB7 \u5168\u573A\u6218\u62A5`), put("ftScoreTitle", `${cfg.clubNames[0]}  ${w.score[0]} \u2013 ${w.score[1]}  ${cfg.clubNames[1]}`), renderStatsRows($("ftStats"), w, cfg.clubNames), w.goalRecords.length ? ($("ftGoals").hidden = !1, $("ftGoals").innerHTML = w.goalRecords.map((g) => {
-        let nick = g.ownGoal ? "" : cfg.nickByUid?.[g.scorerUid] || cfg.nickByKey?.[`${g.side}:${g.scorerNum}`] || "", am = !g.ownGoal && g.aceId ? cfg.metaByUid?.[g.scorerUid]?.aceMeta : null, aceTag = !g.ownGoal && g.aceName ? ` <span class="ace-pill" style="--ace-c:${am?.color || "#f59e0b"}">\u25C6 ${g.aceName}</span>` : "";
-        return `<div>\u26BD <b>${g.minute}\u2032</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? "\u4E4C\u9F99\u7403" : `${nick ? `\u300C${nick}\u300D` : ""}#${g.scorerNum} ${g.scorerName}${aceTag}`}\uFF08${g.score[0]} \u2013 ${g.score[1]}\uFF09</div>`;
+      fulltimeOpened = !0, clearTransientFx(), setPaused(!0), playMatchCue("whistle_end"), $("shoutPop").hidden = !0, $("coachPanel").hidden = !0, $("halftimeModal").hidden = !0, $("fulltimeModal").hidden = !1, put("ftKicker", `${cfg.competitionLabel} \xB7 \u5168\u573A\u6218\u62A5`), put("ftScoreTitle", `${cfg.clubNames[0]}  ${w.score[0]} \u2013 ${w.score[1]}  ${cfg.clubNames[1]}`), renderStatsRows($("ftStats"), w, cfg.clubNames), w.goalRecords.length ? ($("ftGoals").hidden = !1, $("ftGoals").innerHTML = w.goalRecords.map((g) => {
+        let nick = g.ownGoal ? "" : cfg.nickByUid?.[g.scorerUid] || cfg.nickByKey?.[`${g.side}:${g.scorerNum}`] || "", am = !g.ownGoal && g.aceId ? cfg.metaByUid?.[g.scorerUid]?.aceMeta : null, aceTag = !g.ownGoal && g.aceName ? ` <span class="ace-pill" style="--ace-c:${am?.color || "#f59e0b"}">\u25C6 ${g.aceName}</span>` : "", causal = g.ownGoal ? "" : goalCausalLabel(g.side, g.scorerUid), causalHtml = causal ? `<span class="causal-chip">[${causal}]</span>` : "", assistHtml = !g.ownGoal && g.assisterName ? `<span class="assist-txt">\uFF08\u52A9\u653B ${g.assisterNum ? "#" + g.assisterNum + " " : ""}${g.assisterName}\uFF09</span>` : "";
+        return `<div>\u26BD <b>${g.minute}\u2032</b> [${cfg.clubNames[g.side]}] ${g.ownGoal ? "\u4E4C\u9F99\u7403" : `${nick ? `\u300C${nick}\u300D` : ""}#${g.scorerNum} ${g.scorerName}${aceTag}${causalHtml}${assistHtml}`} <b>${g.score[0]} \u2013 ${g.score[1]}</b></div>`;
       }).join("")) : ($("ftGoals").hidden = !1, $("ftGoals").innerHTML = "<div>\u53CC\u65B9 90 \u5206\u949F\u4E25\u9632\u6B7B\u5B88\uFF0C\u5747\u672A\u80FD\u653B\u7834\u7403\u95E8\u3002</div>"), $("ftDigest").innerHTML = "<p>\u6B63\u5728\u5199\u5165\u751F\u6DAF\u5B58\u6863\u5E76\u7ED3\u7B97\u5B9E\u6218\u6210\u957F\u4E0E\u8D5B\u540E\u72B6\u6001\u2026</p>", $("ftReturnBtn").disabled = !0;
       try {
         let { result, saved } = await persistMatchResult();
@@ -38131,10 +38507,19 @@ async function boot() {
           let winName = cfg.clubNames[cfg.clubIds.indexOf(result.penaltyWinner)];
           $("ftPenalties").hidden = !1, $("ftPenalties").textContent = `\u{1F3C6} \u8DB3\u534F\u676F\u70B9\u7403\u5927\u6218\uFF1A${result.penalties[0]} \u2013 ${result.penalties[1]}\uFF08${winName} \u80DC\u51FA\u664B\u7EA7\uFF09`;
         }
-        let lines = [], g = saved?.lastGrowth;
+        let humanWon = w.score[hs] > w.score[1 - hs] || result.penaltyWinner === cfg.clubIds[hs];
+        cfg.stakesTrophy && humanWon ? setTimeout(() => playMatchCue("ceremony"), 420) : saved?.lastGrowth?.breaks?.length && setTimeout(() => playMatchCue("breakthrough"), 380);
+        let lines = [];
+        result.report?.coachNotes?.length && lines.push(`<p><b>\u6267\u6559\u590D\u76D8</b>\uFF1A${result.report.coachNotes.join(" ")}</p>`);
+        let outfieldNow = w.teams[hs].filter((p) => p.i > 0 && !p.out);
+        if (outfieldNow.length) {
+          let avgPct = Math.round(outfieldNow.reduce((a, p) => a + p.energy * 100, 0) / outfieldNow.length), lowTwo = outfieldNow.slice().sort((a, b) => a.energy - b.energy).slice(0, 2);
+          lines.push(`<p><b>\u5B8C\u8D5B\u4F53\u80FD</b>\uFF1A\u573A\u4E0A\u975E\u95E8\u5C06\u5747\u4F59 ${avgPct}%\uFF08\u6D88\u8017\u6700\u5927\uFF1A${lowTwo.map((p) => `#${p.num} ${p.name} ${Math.round(p.energy * 100)}%`).join("\u3001")}\uFF09</p>`);
+        }
+        let g = saved?.lastGrowth;
         g?.top?.length && lines.push(`<p><b>\u5B9E\u6218\u6210\u957F</b>\uFF1A${g.top.map((x) => `${x.num ? "#" + x.num + " " : ""}${x.name} +${x.gain}%${x.broke ? "\uFF08\u2605\u7A81\u7834\xB7" + x.detail + "\uFF09" : ""}`).join(" \xB7 ")}</p>`), g?.breaks?.length && lines.push(`<p style="color:#ffd56b"><b>\u{1F389} \u6EE1 100% \u7A81\u7834</b>\uFF1A${g.breaks.map((x) => `${x.name}\uFF08${x.detail}\uFF09`).join("\u3001")}</p>`);
         let inj = (saved?.lastInjuries || []).filter((x) => x.club === s.club);
-        inj.length && lines.push(`<p style="color:#ff9aa6"><b>\u{1F3E5} \u8D5B\u540E\u4F24\u60C5</b>\uFF1A${inj.map((x) => `${x.name}\uFF08${x.label} \xB7 \u9884\u8BA1\u4F11\u6218 ${x.rounds} \u8F6E\uFF09`).join("\u3001")}</p>`), result.report?.coachNotes?.length && lines.push(`<p><b>\u6267\u6559\u624B\u7B14</b>\uFF1A${result.report.coachNotes.join(" ")}</p>`), lines.length || lines.push("<p>\u672C\u573A\u6218\u7EE9\u3001\u51FA\u573A\u7EDF\u8BA1\u4E0E\u7403\u5458\u4F53\u80FD\u5DF2\u6210\u529F\u5199\u5165\u751F\u6DAF\u5B58\u6863\u3002</p>"), $("ftDigest").innerHTML = lines.join("");
+        inj.length && lines.push(`<p style="color:#ff9aa6"><b>\u{1F3E5} \u8D5B\u540E\u4F24\u60C5</b>\uFF1A${inj.map((x) => `${x.name}\uFF08${x.label} \xB7 \u9884\u8BA1\u4F11\u6218 ${x.rounds} \u8F6E\uFF09`).join("\u3001")}</p>`), lines.length || lines.push("<p>\u672C\u573A\u6218\u7EE9\u3001\u51FA\u573A\u7EDF\u8BA1\u4E0E\u7403\u5458\u4F53\u80FD\u5DF2\u6210\u529F\u5199\u5165\u751F\u6DAF\u5B58\u6863\u3002</p>"), $("ftDigest").innerHTML = lines.join("");
       } catch (err) {
         console.error("Save error:", err), $("ftDigest").innerHTML = '<p style="color:#ff9aa6">\u5B58\u6863\u540C\u6B65\u9047\u5230\u5F02\u5E38\uFF0C\u8BF7\u8FD4\u56DE\u529E\u516C\u5BA4\u6838\u5BF9\u3002</p>';
       } finally {
@@ -38145,12 +38530,12 @@ async function boot() {
   function updateTicks() {
     $("ticks").replaceChildren(...clip.goals.map((g) => {
       let dot = document.createElement("i");
-      return dot.className = "scored", dot.style.left = clamp10(g.finish / totalSimDur) * 100 + "%", dot;
+      return dot.className = "scored", dot.style.left = clamp11(g.finish / totalSimDur) * 100 + "%", dot;
     }));
   }
   function describeGoal(g) {
     if (g.point) return;
-    let f = clip.sample(clamp10(g.finish, 0, clip.duration));
+    let f = clip.sample(clamp11(g.finish, 0, clip.duration));
     g.point = f.ball.slice(), g.point[0] = g.point[0] < 52.5 ? 0 : 105, g.minute = g.minute || mappedMinute(w, f.seconds), g.result = (g.scoreAfter || f.score).join(" \u2013 ");
   }
   function updateHud(f, g) {
@@ -38164,9 +38549,11 @@ async function boot() {
     stationBadge && stationBadge.textContent !== wantBadge && (stationBadge.textContent = wantBadge), viewport.dataset.renderMode !== rig.mode && (viewport.dataset.renderMode = rig.mode);
     let stTier = rig.getState().tier;
     if (viewport.dataset.gpuTier !== stTier && (viewport.dataset.gpuTier = stTier), $("goal").hidden = !g, $("map").hidden = !!g || !!subject || rig.mode === "2d", $("focus").hidden = !!g || !q2, g) {
-      put("goalScore", g.result), put("team", `${cfg.clubNames[g.team]} \xB7 ${g.minute}\u2032`);
-      let nick = g.ownGoal ? "" : cfg.nickByKey?.[`${g.team}:${g.scorerNum}`] || "";
-      put("scorer", !g.ownGoal && g.scorerName ? `${nick ? `\u300C${nick}\u300D` : ""}#${g.scorerNum} ${g.scorerName}` : "\u4E4C\u9F99\u7403"), applyBadgeColors($("goalBadge"), cfg.kits[g.team]);
+      put("goalScore", g.result);
+      let assistSub = !g.ownGoal && g.assisterName ? ` \xB7 \u52A9\u653B ${g.assisterNum ? "#" + g.assisterNum + " " : ""}${g.assisterName}` : "";
+      put("team", `${cfg.clubNames[g.team]} \xB7 ${g.minute}\u2032${assistSub}`);
+      let nick = g.ownGoal ? "" : cfg.nickByKey?.[`${g.team}:${g.scorerNum}`] || "", causal = g.ownGoal ? "" : goalCausalLabel(g.team, g.scorerUid);
+      put("scorer", !g.ownGoal && g.scorerName ? `${nick ? `\u300C${nick}\u300D` : ""}#${g.scorerNum} ${g.scorerName}${causal ? ` [${causal}]` : ""}` : "\u4E4C\u9F99\u7403"), applyBadgeColors($("goalBadge"), cfg.kits[g.team]);
     } else if (rig.mode !== "2d" && drawMini(f), q2) {
       put("number", String(q2.num).padStart(2, "0"));
       let fArr = formArrowText(q2.formTier);
@@ -38177,7 +38564,7 @@ async function boot() {
         let fb = $("focusBadges");
         fb && (fb.innerHTML = (q2.isCaptain ? '<span class="focus-cap" title="\u573A\u4E0A\u961F\u957F">C</span>' : "") + (am ? `<span class="focus-ace" style="--ace-c:${am.color}">${am.short || am.name}</span>` : ""));
       }
-      $("event").dataset.card = subject || !f.showCard ? "" : f.card || "", put("event", subject ? "\u8FDB\u7403\u56DE\u653E" : f.card && !f.showCard ? "\u72AF\u89C4" : f.label || ""), $("energy").style.transform = "scaleX(" + clamp10(q2.energy) + ")", $("focus").style.setProperty("--focus-accent", cfg.kits[focusSide].accent), applyBadgeColors($("focusBadge"), cfg.kits[focusSide]);
+      $("event").dataset.card = subject || !f.showCard ? "" : f.card || "", put("event", subject ? "\u8FDB\u7403\u56DE\u653E" : f.card && !f.showCard ? "\u72AF\u89C4" : f.label || ""), $("energy").style.transform = "scaleX(" + clamp11(q2.energy) + ")", $("focus").style.setProperty("--focus-accent", cfg.kits[focusSide].accent), applyBadgeColors($("focusBadge"), cfg.kits[focusSide]);
     }
     for (; lastSubToastIdx < clip.subEvents.length && clip.subEvents[lastSubToastIdx].time <= t + 0.05; ) {
       let se = clip.subEvents[lastSubToastIdx++];
@@ -38213,7 +38600,7 @@ async function boot() {
       if (drawOwner) {
         let proj = rig.project3D(drawOwner.x, 2.46, drawOwner.z);
         if (proj.visible) {
-          pt.hidden = !1, pt.style.left = clamp10(proj.xPct, 8, 92).toFixed(2) + "%", pt.style.top = clamp10(proj.yPct, 12, 84).toFixed(2) + "%";
+          pt.hidden = !1, pt.style.left = clamp11(proj.xPct, 8, 92).toFixed(2) + "%", pt.style.top = clamp11(proj.yPct, 12, 84).toFixed(2) + "%";
           let sideIdx = f.own > 100 ? 1 : 0, pKey = `${drawOwner.uid}:${drawOwner.isCaptain ? 1 : 0}:${sideIdx}`;
           pKey !== lastProtagKey && (lastProtagKey = pKey, pt.style.borderColor = cfg.kits[sideIdx].accent, pt.innerHTML = `<span class="pt-num">#${drawOwner.num}</span><span>${drawOwner.name}</span>${drawOwner.isCaptain ? '<span class="pt-cap">C</span>' : ""}`);
         } else
@@ -38221,7 +38608,7 @@ async function boot() {
       } else
         pt.hidden = !0;
     }
-    $("progress").style.setProperty("--at", clamp10(f.seconds / totalSimDur) * 100 + "%"), put("elapsed", mappedMinute(w, f.seconds) + "\u2032"), $("again").disabled = !replay && t < 0.8, $("again").lastElementChild.textContent = replay ? "\u8FD4\u56DE\u76F4\u64AD" : "\u6162\u653E";
+    $("progress").style.setProperty("--at", clamp11(f.seconds / totalSimDur) * 100 + "%"), put("elapsed", mappedMinute(w, f.seconds) + "\u2032"), $("again").disabled = !replay && t < 0.8, $("again").lastElementChild.textContent = replay ? "\u8FD4\u56DE\u76F4\u64AD" : "\u6162\u653E";
   }
   let drawInfo = null;
   function renderFrame(frameDt = 0.016, nowMs = performance.now()) {
@@ -38273,18 +38660,24 @@ async function boot() {
     requestAnimationFrame(loop);
   }
   $("play").onclick = () => {
-    w.phase === "end" || w.phase === "interval" || (setPaused(!paused), showControls());
+    unlockAudioEngine(), !(w.phase === "end" || w.phase === "interval") && (setPaused(!paused), showControls());
   }, $("speed").onchange = (e) => {
-    speed = Number(e.target.value) || 1, speed > 2 && (hitstopRemain = 0, bulletRemain = 0), showControls();
+    unlockAudioEngine(), speed = Number(e.target.value) || 1, speed > 2 && (hitstopRemain = 0, bulletRemain = 0), showControls();
   }, $("again").onclick = () => {
-    if (replay) {
+    if (unlockAudioEngine(), replay) {
       t = replay.back;
       let stay2 = replay.stay;
       replay = null, setPaused(stay2);
     } else t > 0.8 && (hitstopRemain = 0, bulletRemain = 0, replay = { back: t, stay: paused }, t = Math.max(0, t - 5.2), setPaused(!1));
     renderFrame(0.016, performance.now()), showControls();
-  }, $("shoutBtn").onclick = (e) => {
-    if (e?.stopPropagation?.(), w.phase === "end" || w.phase === "interval") return;
+  }, $("sfxBtn") && ($("sfxBtn").onclick = () => {
+    unlockAudioEngine();
+    let next2 = toggleSfx();
+    updateAudioButtons(), next2.sfx && playMatchCue("whistle_foul", { volumeScale: 0.7 }), showControls();
+  }), $("bgmBtn") && ($("bgmBtn").onclick = () => {
+    unlockAudioEngine(), toggleBgm(), updateAudioButtons(), syncMatchBgm(), showControls();
+  }), $("shoutBtn").onclick = (e) => {
+    if (unlockAudioEngine(), e?.stopPropagation?.(), w.phase === "end" || w.phase === "interval") return;
     let pop = $("shoutPop"), willOpen = pop.hidden;
     pop.hidden = !willOpen, willOpen && (populateShoutTargets("shoutTarget"), updateShoutUI()), showControls();
   };
@@ -38294,7 +38687,7 @@ async function boot() {
   $("shoutPopClose").addEventListener("click", closeShoutPop), $("shoutPop").addEventListener("click", (e) => {
     e.target.closest("#shoutPopClose") && closeShoutPop(e);
   }), $("picture").addEventListener("pointerdown", () => {
-    $("shoutPop").hidden || ($("shoutPop").hidden = !0);
+    unlockAudioEngine(), $("shoutPop").hidden || ($("shoutPop").hidden = !0);
   }), $("liveShoutModes").addEventListener("click", (e) => {
     let btn = e.target.closest("button[data-shout]");
     !btn || btn.disabled || triggerShout(btn.dataset.shout, null, !1);
@@ -38306,7 +38699,7 @@ async function boot() {
   }), $("htShoutPlayerBtn").onclick = () => {
     $("htShoutPlayerBtn").disabled || triggerShout("player", $("htShoutTarget").value || null, !0);
   }, $("coachBtn").onclick = () => {
-    $("coachPanel").hidden ? openCoachDrawer() : closeCoachDrawer();
+    unlockAudioEngine(), $("coachPanel").hidden ? openCoachDrawer() : closeCoachDrawer();
   }, $("coachClose").onclick = closeCoachDrawer, $("coachFormation").onchange = (e) => {
     let idx = Number(e.target.value);
     setFormation(w, hs, idx), showCoachNotice(`\u9635\u578B\u5DF2\u5207\u6362\u4E3A ${FORMATIONS[idx]?.name || idx}\uFF0C\u6062\u590D\u6BD4\u8D5B\u540E\u7ACB\u5373\u6267\u884C\u3002`), renderCoachDrawer();
@@ -38332,11 +38725,13 @@ async function boot() {
   }), $("htCoachBtn").onclick = () => {
     $("halftimeModal").hidden = !0, openCoachDrawer();
   }, $("htResumeBtn").onclick = () => {
-    $("halftimeModal").hidden = !0, $("coachPanel").hidden = !0, resumeSecondHalf(w), clip.recordFrame(), clip.stepUntil(clip.duration + 0.42, 30), t = Math.max(0, clip.duration - 0.4), lastFxIdx = clip.fxEvents.length, updatePendingBadges(), updateShoutUI(), setPaused(!1), renderFrame(0.016, performance.now()), showControls();
+    unlockAudioEngine(), $("halftimeModal").hidden = !0, $("coachPanel").hidden = !0, resumeSecondHalf(w), clip.recordFrame(), clip.stepUntil(clip.duration + 0.42, 30), t = Math.max(0, clip.duration - 0.4), lastFxIdx = clip.fxEvents.length, updatePendingBadges(), updateShoutUI(), setPaused(!1), playMatchCue("whistle_start"), renderFrame(0.016, performance.now()), showControls();
   }, $("skipBtn").onclick = () => {
-    fulltimeOpened || (replay = null, clearTransientFx(), fastFinish(w), clip.recordFrame(), lastFxIdx = clip.fxEvents.length, t = clip.duration, updateTicks(), renderFrame(0, performance.now()), openFulltimeModal());
-  }, $("ftReturnBtn").onclick = () => location.assign(backUrl), $("backBtn").onclick = () => {
-    !settled && !confirm("\u6BD4\u8D5B\u5C1A\u672A\u7ED3\u675F\uFF0C\u76F4\u63A5\u8FD4\u56DE\u529E\u516C\u5BA4\u4E0D\u4F1A\u4FDD\u5B58\u5F53\u524D\u8FDB\u5EA6\uFF0C\u786E\u5B9A\u8FD4\u56DE\u5417\uFF1F") || location.assign(backUrl);
+    unlockAudioEngine(), !fulltimeOpened && (replay = null, clearTransientFx(), fastFinish(w), clip.recordFrame(), lastFxIdx = clip.fxEvents.length, t = clip.duration, updateTicks(), renderFrame(0, performance.now()), openFulltimeModal());
+  }, $("ftReturnBtn").onclick = () => {
+    syncBgm(!1), location.assign(backUrl);
+  }, $("backBtn").onclick = () => {
+    !settled && !confirm("\u6BD4\u8D5B\u5C1A\u672A\u7ED3\u675F\uFF0C\u76F4\u63A5\u8FD4\u56DE\u529E\u516C\u5BA4\u4E0D\u4F1A\u4FDD\u5B58\u5F53\u524D\u8FDB\u5EA6\uFF0C\u786E\u5B9A\u8FD4\u56DE\u5417\uFF1F") || (syncBgm(!1), location.assign(backUrl));
   };
   let fullBtn = $("full");
   !viewport.requestFullscreen && !viewport.webkitRequestFullscreen && (fullBtn.hidden = !0), fullBtn.onclick = async () => {
@@ -38357,14 +38752,14 @@ async function boot() {
       gpuBus?.postMessage({ type: "claim", tabId, ts: tabClaimTs });
     } catch {
     }
-    rig.checkHealth(), wasSuperseded && renderFrame(0, performance.now());
+    rig.checkHealth(), syncMatchBgm(), wasSuperseded && renderFrame(0, performance.now());
   };
   onGpuRelease = reclaimGpu, document.addEventListener("visibilitychange", () => {
-    lastFrameNow = performance.now(), document.hidden || (reclaimGpu(), renderFrame(0, performance.now()));
+    lastFrameNow = performance.now(), syncMatchBgm(), document.hidden || (reclaimGpu(), renderFrame(0, performance.now()));
   }), window.addEventListener("focus", reclaimGpu), viewport.addEventListener("pointerdown", () => {
-    tabSuperseded && reclaimGpu();
+    unlockAudioEngine(), tabSuperseded && reclaimGpu();
   }, !0), window.addEventListener("pagehide", (e) => {
-    if (!e.persisted) {
+    if (syncBgm(!1), !e.persisted) {
       try {
         gpuBus?.postMessage({ type: "release", tabId });
       } catch {
@@ -38376,7 +38771,7 @@ async function boot() {
       rig.dispose();
     }
   }), document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
+    if (unlockAudioEngine(), e.key === "Escape") {
       if (!$("shoutPop").hidden) {
         $("shoutPop").hidden = !0, showControls();
         return;
@@ -38392,6 +38787,10 @@ async function boot() {
     w,
     clip,
     vfxStats,
+    audioStats,
+    get audioPrefs() {
+      return getAudioPrefs();
+    },
     get time() {
       return t;
     },
@@ -38417,7 +38816,7 @@ async function boot() {
       for (; w.phase !== "interval" && w.phase !== "end"; ) clip.stepOne();
       lastFxIdx = clip.fxEvents.length, t = clip.duration, renderFrame(0, performance.now()), w.phase === "interval" && openHalftimeModal();
     }
-  }, updatePendingBadges(), updateShoutUI(), renderFrame(0.016, performance.now()), $("loading").hidden = !0, showControls(), lastFrameNow = performance.now(), requestAnimationFrame(loop);
+  }, updateAudioButtons(), updatePendingBadges(), updateShoutUI(), renderFrame(0.016, performance.now()), $("loading").hidden = !0, playMatchCue("whistle_start"), syncMatchBgm(), cfg.preMatchHighlights?.length && showTouchToast("\u8D5B\u524D\u519B\u5FC3", cfg.preMatchHighlights.join(" \xB7 "), "good", 4800, 2), showControls(), lastFrameNow = performance.now(), requestAnimationFrame(loop);
 }
 boot().catch((err) => {
   console.error("match3d boot error:", err), put("message", "\u52A0\u8F7D 3D \u8D5B\u573A\u65F6\u51FA\u73B0\u5F02\u5E38\uFF0C\u8BF7\u8FD4\u56DE\u529E\u516C\u5BA4\u91CD\u8BD5\u3002"), $("fallbackActions").hidden = !1, $("fallbackSimBtn").hidden = !0, $("fallbackBackBtn").onclick = () => location.assign("./career.html");
