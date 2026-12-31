@@ -400,7 +400,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
   const supportHand=p.getUp||0,guard=p.brace||0,sideOn=guard*(p.coverSide||1);
   const air=p.air||0,stretch=p.stretch||0,landed=p.landed||0;
-  const run=clamp(speed/7.2)*(1-dive),move=clamp(speed/.85)*(1-dive)*(p.approach??1),swing=sin(phase*PI*2),stride=sin((.5*(.56-.34*run)-phase)*PI*2);
+  const run=clamp(speed/7.1)*(1-dive),move=clamp(speed/.85)*(1-dive)*(p.approach??1),swing=sin(phase*PI*2),stride=sin((.5*(.56-.34*run)-phase)*PI*2);
   const block=p.block,bt=block?t-block.time:1;
   const brace=block?smooth((bt+.27)/.2)*(1-smooth((bt-.035)/.31)):0;
   const recoil=brace*smooth(bt/.1);
@@ -415,6 +415,8 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const strikeSide=hit?.side??p.contact?.side??-1;
   const set=keeper?p.ready||0:0;
   const brake=p.brake||0,bank=p.bank||0;
+  const kd=p.knockdown||0,kr=p.knockRoll||0,ku=p.knockUp||0,ks=p.knockSide||1;
+  const gkt=p.gkThrow?smooth((t-p.gkThrow.time+.28)/.16)*(1-smooth((t-p.gkThrow.time-.16)/.26)):0;
   // Athletic low center-of-gravity & dynamic forward sprint lean (distinctly separates urgent sprint from upright jog!)
   const hip=.906-.042*max(0,brake)-.022*abs(bank)-.052*run-.036*move*cos(phase*PI*4)+.006*sin(t*4.6+id)-.13*set-.043*back;
   root.position.set(x,p.wallLift||0,z);root.rotation.y=yaw;
@@ -442,7 +444,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const lookGain=.70+scanAmt*.34;
   head.rotation.set(.02+.04*sin(phase*PI*2)-cheer*.14-scanLift+.14*set+.14*dive+.145*follow,(p.look||0)*lookGain+.13*bank-chest.rotation.y*.55+cheer*.22*sin(t*3+(p.scorer?0:id)),-.5*chest.rotation.z);
   // At rest keep an athletic, alert ready stance (slight knee bend + active scan instead of flat slouching).
-  const calm=keeper?0:(1-smooth(speed/.85))*(1-max(cheer,guard,brace,gather,p.stumble||0,p.wall||0,p.throwing||0,p.slide||0,p.contact?.weight||0,smooth((.44-abs(dt))/.27)));
+  const calm=keeper?0:(1-smooth(speed/.85))*(1-max(cheer,guard,brace,gather,kd,p.stumble||0,p.wall||0,p.throwing||0,p.slide||0,p.contact?.weight||0,smooth((.44-abs(dt))/.27)));
   const rear=id%3===1||id%5===2?-1:1;
   const exhale=sin(t*(2.85+.07*(id%7))+id*2.38);
   if(calm>0){
@@ -469,15 +471,30 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    head.rotation.y+=.14*p.trackSave;
    head.rotation.x-=.11*abs(p.trackSave)
   }
-  if(p.stumble){
+  if(p.stumble&&kd<.35){
+   const stMix=1-clamp(kd*2.2);
    const hurdle=p.hurdle||0,catchStep=p.catchStep||0,impSide=p.impactSide||1;
-   chest.rotation.x+=p.stumble*.38;
-   chest.rotation.z+=p.stumble*impSide*.24;
-   body.position.y+=.093*hurdle-.164*catchStep;
-   body.position.x-=.098*catchStep*impSide;
-   chest.rotation.x+=.17*catchStep;
-   chest.rotation.y-=.27*hurdle*impSide;
-   head.rotation.x+=.19*p.stumble
+   chest.rotation.x+=p.stumble*.38*stMix;
+   chest.rotation.z+=p.stumble*impSide*.24*stMix;
+   body.position.y+=(.093*hurdle-.164*catchStep)*stMix;
+   body.position.x-=.098*catchStep*impSide*stMix;
+   chest.rotation.x+=.17*catchStep*stMix;
+   chest.rotation.y-=.27*hurdle*impSide*stMix;
+   head.rotation.x+=.19*p.stumble*stMix
+  }
+  // V8.4-C.10 #25: Slide-foul victim grass knockdown, side roll, and push-up recovery!
+  if(kd>.01){
+   body.position.y=mix(body.position.y,.245+.15*ku,kd);
+   body.rotation.x=mix(body.rotation.x,1.16-.44*ku,kd);
+   body.rotation.z+=ks*(.62*kd+.78*kr);
+   chest.rotation.x+=.34*kd-.26*ku;
+   head.rotation.x-=.24*kd;
+  }
+  if(gkt>.01){
+   const gSide=p.gkThrow.side||-1,pre=t<p.gkThrow.time?-1:1;
+   chest.rotation.y+=gSide*pre*(p.gkThrow.roll?.26:.42)*gkt;
+   chest.rotation.x+=(p.gkThrow.roll?.36:.14)*gkt;
+   body.position.y-=(p.gkThrow.roll?.12:.04)*gkt;
   }
   if(gather){
    // Gather for a contact at head height. Bend through a lower cross and land on staggered feet.
@@ -565,8 +582,8 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   }
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
-   // Exact match with world.mjs stride denominator (1.16 + 1.98*run) -> athletic cadence with zero foot-sliding!
-   const support=.56-.34*run,length=mix(1.16,3.14,run);
+   // Exact 1:1 match with world.mjs U1 stride denominator (1.15 + 1.95*run) -> athletic cadence with zero foot-sliding!
+   const support=.56-.34*run,length=mix(1.15,3.10,run);
    let a=clamp((u-support)/(1-support)),amp=length*support*.5;
    let f=(u<support?amp-length*u:-amp+2*amp*smooth(a)-.14*run*sin(a*2*PI));
    let lift=Math.sin(a*PI)*(.12+.42*run*(1-a)*1.6);
@@ -627,10 +644,17 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    if(side===strikeSide&&hit){
     const bind=(hit.mix??1)*smooth((dt+.35)/.19)*(1-smooth((dt-.16)/.23));
     const volley=hit.kind==='volley';
+    const kStyle=hit.style||'push';
+    const styleScale=kStyle==='push'?.78:kStyle==='chip'?.74:kStyle==='power'?1.10:1.0;
     const strike=(volley?.79:.615)/size-.298;
-    const drive=dt<0?mix(-.57*weight,strike,smooth((dt+.16)/.16)):mix(strike,.63*weight,smooth(dt/.14));
-    const arc=volley?mix(.515,.61,smooth(dt/.17))*smooth((dt+.22)/.22):dt<0?.4*back*(1-smooth((dt+.14)/.14)):.62*weight*smooth(dt/.16);
-    az=mix(az,drive,bind);ay=mix(ay,.115+arc,bind);toe=mix(toe,.25*back-.37*follow,bind);ax=mix(ax,side*.145/size-body.position.x,bind)
+    const drive=dt<0?mix(-.57*weight*styleScale,strike,smooth((dt+.16)/.16)):mix(strike,.63*weight*styleScale,smooth(dt/.14));
+    const arc=volley?mix(.515,.61,smooth(dt/.17))*smooth((dt+.22)/.22):dt<0?.4*back*styleScale*(1-smooth((dt+.14)/.14)):.62*weight*styleScale*smooth(dt/.16);
+    // V8.4-C.10 #26: Distinct kick biomechanics — inside-foot push (+64° open foot), finesse wrap-around, deft chip scoop, and toe-down power drive!
+    const styleToe=kStyle==='push'?-.06:kStyle==='chip'?-.34:kStyle==='power'?(.48*back+.24*follow):(.25*back-.37*follow);
+    const styleAx=kStyle==='finesse'&&dt>-0.04?mix(side*.145,-side*.09,smooth((dt+.04)/.16)):side*.145;
+    az=mix(az,drive,bind);ay=mix(ay,.115+arc,bind);toe=mix(toe,styleToe,bind);ax=mix(ax,styleAx/size-body.position.x,bind);
+    if(kStyle==='push')turn=mix(turn,-side*1.12,bind);
+    else if(kStyle==='finesse')turn=mix(turn,-side*.58,bind);
    }else if(side!==strikeSide&&hit){
     let a=(hit.mix??1)*smooth((dt+.24)/.17)*(1-smooth((dt-.1)/.25));
     az=mix(az,.032,a);ay=mix(ay,.096,a);toe*=1-a
@@ -658,14 +682,21 @@ export function player(slotId, scene, inGoal, ctx, spec) {
     az=mix(az,side===diveSign?.18:-.38,w);
     ax=mix(ax,side*.199,w);ay=mix(ay,.1,w)
    }
-   if(p.stumble){
+   if(p.stumble&&kd<.35){
+    const stMix=1-clamp(kd*2.2);
     const impSide=p.impactSide||1;
     const clipped=side===impSide;
-    const step=clipped?(p.hurdle||0):(p.catchStep||0);
+    const step=(clipped?(p.hurdle||0):(p.catchStep||0))*stMix;
     az=mix(az,clipped?-.275:.247,step);
     ax=mix(ax,side*(clipped?.123:.21),step);
     ay=mix(ay,clipped?.413:.104,step);
     toe=mix(toe,clipped?.54:0,step)
+   }
+   if(kd>.01){
+    az=mix(az,side===ks?-.24:.22,kd);
+    ay=mix(ay,.15+.10*kr,kd);
+    ax=mix(ax,side*.19,kd);
+    toe=mix(toe,.28,kd);
    }
    if(p.slide){
     const extended=side===p.leadLeg,fold=p.fold||0;
@@ -773,6 +804,23 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    upper.rotation.z+=side*(.8*(p.stumble||0)+.89*protest);
    upper.rotation.x-=.33*protest;fore.rotation.x-=.74*protest;
    if(appeal){upper.rotation.z+=side*appeal*(signal?.87:.38);fore.rotation.x-=.65*appeal}
+   if(kd>.01){
+    upper.rotation.x=mix(upper.rotation.x,-.82-.34*ku,kd);
+    upper.rotation.z=mix(upper.rotation.z,side*(.92-.32*ku),kd);
+    fore.rotation.x=mix(fore.rotation.x,-.60-.44*ku,kd);
+   }
+   if(gkt>.01&&side===(p.gkThrow.side||-1)){
+    const pre=t<p.gkThrow.time;
+    if(p.gkThrow.roll){
+     upper.rotation.x=mix(upper.rotation.x,pre?.72:-.94,gkt);
+     upper.rotation.z=mix(upper.rotation.z,side*.28,gkt);
+     fore.rotation.x=mix(fore.rotation.x,-.16,gkt);
+    }else{
+     upper.rotation.z=mix(upper.rotation.z,side*(pre?2.42:1.12),gkt);
+     upper.rotation.x=mix(upper.rotation.x,pre?-.42:-1.52,gkt);
+     fore.rotation.x=mix(fore.rotation.x,-.22,gkt);
+    }
+   }
    if(calm>0){
     upper.rotation.x+=calm*(side*rear*.19-.072*exhale);
     upper.rotation.z+=side*calm*(.06+.029*(id%4));
@@ -807,7 +855,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    const plant=braceSlide|| (side===diveSign&&keeper&&!p.hold&&!p.punch?max(supportHand,landed):0);
    upper.position.y=.461+(p.throwing||0)*.096*smooth(((p.saveY||0)-1.47)/.39);
    const reach=max(p.hold||0,p.punch||0,p.throwing||0,plant);
-   if((keeper||p.throwing||braceSlide)&&reach>0){
+   if((keeper||p.throwing||braceSlide)&&reach>0&&gkt<.1){
     const sx=p.saveX||0,sy=p.saveY??1.0,sz=p.saveZ||0;
     const local=V(sx/size+side*.12,sy/size+(p.throwing?-.074:.058),sz/size);
     const lead=parry&&side===-diveSign;

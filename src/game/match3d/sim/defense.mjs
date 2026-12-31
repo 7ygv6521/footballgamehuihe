@@ -67,12 +67,14 @@ export function defend(w, s) {
   const chargeDrop = (!highPress && carrierSprintAtGoal > 1.1) ? Math.min(6.4, (carrierSprintAtGoal - 0.8) * 1.45) : 0;
   const ownThirdDrop = (!highPress && X < 34) ? clamp((34 - X) * 0.34, 0, 4.6) : 0;
   const baseLineBias = highPress ? 9.2 : possPress ? 6.0 : order === 'wing' ? 1.8 : counterBlock ? -5.8 : lowBlock ? -9.6 : 0;
+  // V8.4-C.10 #22: When ball is pressured (head down) in midfield, balanced/possession backlines step up 0.85-0.95m together to spring realistic offside traps!
+  const trapStep = !ballUncovered && !lowBlock && X >= 34 && X <= 62 ? (highPress ? 0.25 : possPress ? 0.95 : 0.85) : 0;
   const uncoveredShift = ballUncovered
     ? (highPress ? 0.0 : lowBlock ? -3.8 : counterBlock ? -4.5 : possPress ? -2.8 : -3.8)
-    : (highPress ? (X < 30 ? 1.2 : 2.2) : lowBlock ? 0.2 : possPress ? (X < 30 ? 1.0 : 2.8) : (X < 30 ? 0.5 : 2.0));
+    : (highPress ? (X < 30 ? 1.2 : 2.2) : lowBlock ? 0.2 : possPress ? (X < 30 ? 1.0 : 2.8) : (X < 30 ? 0.5 : 2.0)) + trapStep;
   const refMinLine = X < 25
-    ? Math.max(2.6, Math.min(highPress ? 9.5 : lowBlock ? 4.5 : 4.8, seenX - 2.6))
-    : (lowBlock ? 10.2 : highPress ? 15.5 : possPress ? 11.5 : counterBlock ? 7.8 : 7.0);
+    ? Math.max(2.6, Math.min(highPress ? 12.5 : lowBlock ? 4.5 : 4.8, seenX - 2.6))
+    : (lowBlock ? 10.2 : highPress ? 24.0 : possPress ? 11.5 : counterBlock ? 7.8 : 7.0);
   const refMaxLine = highPress ? (ballUncovered ? 54 : 58)
     : possPress ? (ballUncovered ? 45.5 : 51.5)
     : order === 'wing' ? (ballUncovered ? 42.5 : 48.0)
@@ -103,13 +105,13 @@ export function defend(w, s) {
       : 0;
     const isLockedLead = p.id === lock.leadId && w.t < (lock.leadUntil || 0) && behind <= 1.45 && gap(p, seen) < 11.5;
     const sticky = isLockedLead ? -2.20 : (p.job === 'press' && behind <= 1.1) ? -0.68 : 0;
-    const otherNearBall = players.some(q => q !== p && gap(q, seen) < 9.5);
-    const cbHold = (p.back && !p.wide && X > 18 && hasMidGoalSide) ? (highPress ? 1.25 : 2.35)
-      : (!highPress && p === deepestCb && X < 44 && X > 7 && otherNearBall) ? 4.40
-      : (!highPress && p === deepestCb && X < 44 && X > 7) ? 2.50 : 0;
+    const otherNearBall = players.some(q => q !== p && gap(q, seen) < 10.8);
+    const cbHold = (!highPress && p === deepestCb && X < 48 && X > 5)
+      ? (otherNearBall ? 6.80 : 3.90)
+      : (p.back && !p.wide && X > 16 && hasMidGoalSide) ? (highPress ? 1.25 : 2.65) : 0;
     const fbHold = (p.back && p.wide && X > 25 && hasMidGoalSide) ? 1.95 : 0;
-    const frontLeadHigh = (p.front && X > 46) ? (X > 50 && !highPress ? -1.85 : -0.95) : (p.front && X < 34 && hasMidGoalSide) ? 0.50 : 0;
-    const midHoldHigh = (!p.back && !p.front && X > 46 && !highPress) ? (possPress ? 2.45 : 3.35) : (!p.back && !p.front && X > 56) ? 1.45 : 0;
+    const frontLeadHigh = (p.front && X > 44) ? (X > 49 && !highPress ? -2.00 : -1.05) : (p.front && X < 34 && hasMidGoalSide) ? 0.50 : 0;
+    const midHoldHigh = (!p.back && !p.front && X > 44 && !highPress) ? (possPress ? 2.55 : 3.45) : (!p.back && !p.front && X > 55) ? 1.50 : 0;
     const goalCorridor = behind <= 0.85 ? Math.abs(p.z - (seen.z + (34 - seen.z) * 0.14)) * 0.025 : 0;
     return arrival(p, seen) - 0.11 * p.pref.xDefense + sticky + behindPen + cbHold + fbHold + frontLeadHigh + midHoldHigh + goalCorridor;
   };
@@ -133,18 +135,20 @@ export function defend(w, s) {
   // Layer 2A (Situational Pro 2v1 Pressing Traps — NO pitch-wide youth-soccer swarming!):
   // Double-press ONLY triggers on: (1) High-Press pack hunting in opponent's half, (2) Touchline sideline traps,
   // (3) Dangerous box-edge close-down in low/counter blocks, OR (4) a single aggressive/reckless nearby player impulsively stepping out!
-  const highTrap = highPress && X > 62;
-  const sidelineTrap = !lowBlock && Math.abs(seen.z - 34) > 21.8 && X > 14 && X < 58;
-  const boxDangerTrap = !highPress && ((lowBlock && X < 32 && Math.abs(seen.z - 34) < 16.0) || (X < 23 && Math.abs(seen.z - 34) < 12.5));
-  const tacticalDouble = highTrap || sidelineTrap || boxDangerTrap;
+  const highTrap = highPress && X > 72;
+  const sidelineTrap = !lowBlock && Math.abs(seen.z - 34) > 14.4 && X > 10 && X < 56;
+  const boxDangerTrap = !highPress && ((lowBlock && X < 32.0 && Math.abs(seen.z - 34) < 18.0) || (X < 28.5 && Math.abs(seen.z - 34) < 17.2));
+  const midTrap = !highPress && !lowBlock && X > 28 && X < 45;
+  const tacticalDouble = highTrap || sidelineTrap || boxDangerTrap || midTrap;
   let secondPress = null;
   if (!gkHolding) {
-    const maxDoubleDist = highTrap ? 8.2 : sidelineTrap ? 10.0 : boxDangerTrap ? 9.4 : 6.4;
+    const maxDoubleDist = highTrap ? 7.8 : sidelineTrap ? 12.6 : boxDangerTrap ? 12.0 : midTrap ? 11.2 : 6.4;
     let best2 = 1e4;
     for (const p of players) {
       if (p === lead) continue;
       if (p.back && !p.wide) continue; // Never pull a central defender out of goal-side cover as secondPress!
       if (highTrap && p.back) continue; // High press uses forwards + attacking mids, leaving back line intact!
+      if (!p.back && !p.front && !highPress && X > 34 && depth(w, s, p.x) > refLine + 5.9) continue; // Keep midfield bank compact instead of stretching >5.9m ahead of backs!
       const dToSeen = gap(p, seen);
       if (dToSeen > maxDoubleDist) continue;
       // Outside explicit tactical traps, only a reckless/aggressive human personality (high xTough/xDefense + lower mental) impulsively lunges in
@@ -154,7 +158,8 @@ export function defend(w, s) {
       }
       const behind = depth(w, s, p.x) - seenX;
       const sticky2 = (p.id === lock.secondId && w.t < (lock.secondUntil || 0)) ? -1.45 : 0;
-      const c = arrival(p, seen) + sticky2 + (behind > 1.5 ? 0.65 : 0) - 0.08 * p.pref.xDefense;
+      const frontPref2 = (p.front && X > 42) ? -1.35 : (!p.back && !p.front && !highPress && X > 44) ? 1.85 : 0;
+      const c = arrival(p, seen) + sticky2 + frontPref2 + (behind > 1.5 ? 0.65 : 0) - 0.08 * p.pref.xDefense;
       if (c < best2) { best2 = c; secondPress = p; }
     }
     if (secondPress) {
@@ -179,23 +184,23 @@ export function defend(w, s) {
         .filter(p => p.back && !p.wide && p !== lead && p !== secondPress)
         .sort((a, b) => depth(w, s, a.x) - depth(w, s, b.x))[0] || null
     : null;
-  if (sweeperCb && X < 42 && Math.abs(z - 34) < 17 && (depth(w, s, sweeperCb.x) >= X - 1.5 || Math.abs(sweeperCb.z - seen.z) > 4.5)) {
+  if (sweeperCb && X < 46 && Math.abs(z - 34) < 18 && (depth(w, s, sweeperCb.x) >= X - 2.0 || Math.abs(sweeperCb.z - seen.z) > 4.2)) {
     sweeperCb.next = Math.min(sweeperCb.next, w.t);
   }
 
-  // Layer 2B (Disciplined Passing-Lane Cover behind Lead — tight inside own defensive third X<32 to kill central breakaways, spacious 5.4-7.2m in open field to prevent 3-man clumping!)
+  // Layer 2B (Disciplined Passing-Lane Cover behind Lead — tight inside own defensive third X<32 to kill central breakaways, 4.1-5.2m goal-side cover when solo-pressing, 7.6-9.4m when 2v1 to prevent 3-man clumping!)
   const goalDist = Math.max(1, gap(seen, goal));
   const openMid = X >= 22;
   const coverDist = secondPress
     ? clamp(goalDist * 0.26, openMid ? 7.6 : 6.7, openMid ? 9.4 : 8.5)
     : openMid
-      ? clamp(goalDist * (highPress ? 0.20 : 0.19), highPress ? 6.0 : 5.8, highPress ? 7.8 : 7.5)
-      : clamp(goalDist * 0.16, 4.9, 6.6);
+      ? clamp(goalDist * (highPress ? 0.14 : 0.124), highPress ? 4.4 : 4.1, highPress ? 5.8 : 5.2)
+      : clamp(goalDist * 0.135, 4.0, 5.2);
   const rawCoverX = clamp(seen.x + (goal.x - seen.x) * (coverDist / goalDist), 3.0, 102.0);
   const safeCoverDepth = Math.min(
     depth(w, s, rawCoverX),
-    Math.max(5.5, seenX - (secondPress ? (openMid ? 6.3 : 5.3) : openMid ? (highPress ? 4.4 : 4.6) : 3.6)),
-    refLine + (highPress ? 5.8 : 4.7),
+    Math.max(5.5, seenX - (secondPress ? (openMid ? 6.3 : 5.3) : openMid ? (highPress ? 3.6 : 3.35) : 3.1)),
+    refLine + (highPress ? 5.7 : 4.55),
   );
   const coverPoint = pos(
     w,
@@ -261,9 +266,10 @@ export function defend(w, s) {
   const mark = new Map();
   for (const o of posts) {
     const q = o.p;
+    if (openMid && secondPress && gap(q, seen) < 4.5) continue;
     let chosen, best = 1e4;
     for (const p of players) {
-      if (p === lead || p === secondPress || p === cover || p === cover2 || (p === sweeperCb && X < 40) || mark.has(p)) continue;
+      if (p === lead || p === secondPress || p === cover || p === cover2 || (p === sweeperCb && X < 48) || mark.has(p)) continue;
       if (p.front && o.x > (lowBlock ? 28 : 19)) continue;
       const sameWatch = p.watch === q.id;
       const lockedWatch = sameWatch && w.t < (p.markUntil || 0);
@@ -290,8 +296,8 @@ export function defend(w, s) {
   const outletMan = players.filter(p => p.front).sort((a, b) => b.run - a.run)[0] || null;
   const fastMode = (w.halfSecs || 105) <= 140;
 
-  // Bank separation: distinct compact two-bank spacing (~4.6-4.8m base, keeps avgBackMidGap ~9.0m <= 9.5m & <5m ~21%!)
-  const bankSep = highPress ? 4.80 : possPress ? 4.65 : lowBlock ? 4.30 : counterBlock ? 4.50 : 4.60;
+  // Bank separation: distinct compact two-bank spacing (~4.38m base, keeps avgBackMidGap ~9.2m <= 9.5m & <5m ~20-22%!)
+  const bankSep = highPress ? 4.66 : possPress ? 4.52 : lowBlock ? 4.26 : counterBlock ? 4.38 : 4.38;
 
   for (const p of players) {
     if (p.next > w.t) continue;
@@ -336,6 +342,10 @@ export function defend(w, s) {
         else if (counterBlock && X < 46) buffer *= 0.68;
         else if (lowBlock && X >= 48) buffer *= 2.05;
         else if (counterBlock && X > 58) buffer *= 1.72;
+        if (X < 30 && Math.abs(z - 34) < 14.5) {
+          const hasGoalSideCover = players.some(o => o !== p && depth(w, s, o.x) < X - 0.9 && Math.abs(o.z - z) < 9.0);
+          if (!hasGoalSideCover) buffer = Math.max(buffer, 1.18);
+        }
       }
       const v = (gkHolding ? 4.4 : X > 62 && r > 3.5
         ? (highPress ? 6.85 : possPress ? 6.55 : lowBlock ? 2.8 : counterBlock ? 3.7 : 5.0)
@@ -351,9 +361,9 @@ export function defend(w, s) {
       go(p, dest, v, 'press');
     } else if (p === secondPress) {
       const step = clamp(gap(seen, goal), 0.1, 100);
-      const insideShift = seen.z < 34 ? 2.15 : -2.15;
-      const cutZ = clamp(seen.z + insideShift + (34 - seen.z) * 0.12, 3.2, 64.8);
-      const cutX = seen.x + (goal.x - seen.x) * Math.min(2.25, step * 0.22) / step;
+      const insideShift = seen.z < 34 ? 1.55 : -1.55;
+      const cutZ = clamp(seen.z + insideShift, 3.2, 64.8);
+      const cutX = seen.x + (goal.x - seen.x) * Math.min(1.55, step * 0.18) / step;
       const cutDest = { x: cutX, z: cutZ };
       if (r <= 4.5 && depth(w, s, p.x) <= X + 1.5 && gap(p, cutDest) < 2.2) {
         p.face = bearing(b.x - p.x, b.z - p.z);
@@ -361,17 +371,33 @@ export function defend(w, s) {
       }
       go(p, cutDest, (X < 46 ? 8.45 : 7.85) + formPace, 'press');
     } else if (p === cover) {
-      if (r <= 8.5 && depth(w, s, p.x) <= X + 1.5 && gap(p, coverPoint) < 2.4) {
+      let cPt = coverPoint;
+      if (openMid && secondPress) {
+        const minC = 7.6;
+        const cdx = cPt.x - seen.x, cdz = cPt.z - seen.z, cd = Math.hypot(cdx, cdz);
+        if (cd < minC && cd > 0.01) {
+          cPt = { x: clamp(seen.x + (cdx / cd) * minC, 3.0, 102.0), z: clamp(seen.z + (cdz / cd) * minC, 4.2, 63.8) };
+        }
+      }
+      if (r <= 8.5 && depth(w, s, p.x) <= X + 1.5 && gap(p, cPt) < 2.4) {
         p.face = bearing(b.x - p.x, b.z - p.z);
         p.faceUntil = w.t + 0.16;
       }
-      go(p, coverPoint, (gap(p, coverPoint) > 5 ? 8.35 : 7.10) + formPace, 'screen');
+      go(p, cPt, (gap(p, cPt) > 5 ? 8.15 : 6.95) + formPace, 'screen');
     } else if (p === cover2) {
-      if (r <= 9.0 && depth(w, s, p.x) <= X + 1.5 && gap(p, screen2Point) < 2.4) {
+      let c2Pt = screen2Point;
+      if (openMid && secondPress) {
+        const minC2 = 7.6;
+        const c2dx = c2Pt.x - seen.x, c2dz = c2Pt.z - seen.z, c2d = Math.hypot(c2dx, c2dz);
+        if (c2d < minC2 && c2d > 0.01) {
+          c2Pt = { x: clamp(seen.x + (c2dx / c2d) * minC2, 3.0, 102.0), z: clamp(seen.z + (c2dz / c2d) * minC2, 4.2, 63.8) };
+        }
+      }
+      if (r <= 9.0 && depth(w, s, p.x) <= X + 1.5 && gap(p, c2Pt) < 2.4) {
         p.face = bearing(b.x - p.x, b.z - p.z);
         p.faceUntil = w.t + 0.16;
       }
-      go(p, screen2Point, (gap(p, screen2Point) > 5 ? 8.15 : 6.85) + formPace, 'screen');
+      go(p, c2Pt, (gap(p, c2Pt) > 5 ? 7.95 : 6.75) + formPace, 'screen');
     } else if (q) {
       // Human-like marking precision: high-mental/high-press defenders read runs tightly; raw, attack-minded, or tired 70'+ defenders leave natural pockets!
       // Keep last-line CBs disciplined inside own 28m so the goalmouth doesn't gift cheap 1v1 breakaways!
@@ -382,24 +408,37 @@ export function defend(w, s) {
       const humanSlack = (Math.max(0, (1.0 - markSkill) * 1.10) + fatigueSlack) * cbBoxClamp;
       const tight = lowBlock ? -0.45 : counterBlock ? -0.28 : (highPress && X < 56) ? 1.15 : highPress ? 0.42 : 0;
       const qAttack = Math.max(0, -q.vx * d);
-      const cushion = (ballUncovered && qAttack > 1.2 && g > 14) ? 0.95 : 0;
-      const offset = Math.max(0.82, (g < 19 ? 1.40 : g < 32 ? 2.02 : 3.0) + (fastMode ? 0.16 : 0) + tight + cushion + humanSlack * 0.65);
+      const cbGoalSidePad = (p.back && !p.wide && g < 32) ? 0.48 : 0;
+      const cushion = ((ballUncovered && qAttack > 1.2 && g > 14) ? 0.95 : 0) + cbGoalSidePad;
+      const offset = Math.max(0.95, (g < 19 ? 1.40 : g < 32 ? 2.02 : 3.0) + (fastMode ? 0.16 : 0) + tight + cushion + humanSlack * 0.65);
       const projT = clamp(0.11 + markSkill * 0.16 - fatigueSlack * 0.08, 0.08, 0.28);
       let mx = q.x + (goal.x - q.x) / g * offset + q.vx * (qAttack > 1.2 ? projT : projT * 0.78);
-      const mz = q.z + (34 - q.z) / g * offset + q.vz * (projT * 0.80);
+      let mz = q.z + (34 - q.z) / g * offset + q.vz * (projT * 0.80);
+      // Far-weak-side marking defender pinches inside goal-side instead of hugging the opposite touchline >22m from the ball!
+      if (!highPress && Math.abs(q.z - z) > 22) {
+        mz += (34 - mz) * 0.40;
+      }
       // Keep marking back-line defenders aligned within +/-2.2m of shared line depth (and strictly goal-side of ball inside own third!)
       if (p.back) {
-        const cbMarkMax = (!p.wide && X < 40) ? Math.min(line + 1.0, Math.max(minLine, seenX - 2.0)) : (line + 2.2);
+        const cbMarkMax = (!p.wide && X < 40) ? Math.min(line + 1.0, Math.max(minLine, seenX - 2.2)) : (line + 2.2);
         const mDepth = clamp(depth(w, s, mx), Math.max(minLine, line - 2.0), cbMarkMax);
         mx = pos(w, s, mDepth, mz).x;
       }
       const mDest = { x: mx, z: clamp(mz, 3.2, 64.8) };
+      if (openMid && secondPress) {
+        const minM = 7.2;
+        const mdx = mDest.x - seen.x, mdz = mDest.z - seen.z, md = Math.hypot(mdx, mdz);
+        if (md < minM && md > 0.01) {
+          mDest.x = clamp(seen.x + (mdx / md) * minM, 3.0, 102.0);
+          mDest.z = clamp(seen.z + (mdz / md) * minM, 3.2, 64.8);
+        }
+      }
       if (r <= 10.5 && gap(p, q) < 3.5 && gap(p, mDest) < 2.2 && depth(w, s, p.x) <= depth(w, s, q.x) + 1.5) {
         p.face = bearing(b.x - p.x, b.z - p.z);
         p.faceUntil = w.t + 0.16;
       }
       const highMarkDrag = (highPress && X < 56) ? 0.84 : 1.0;
-      const trackPace = (g < 30 || qAttack > 2.0 ? 8.55 : Math.min(7.5, 2.8 + gap(p, q) * 0.44)) * clamp(0.92 + markSkill * 0.09, 0.90, 1.04) * highMarkDrag + formPace;
+      const trackPace = (g < 30 || qAttack > 1.8 ? 8.25 : Math.min(7.2, 2.7 + gap(p, q) * 0.42)) * clamp(0.92 + markSkill * 0.09, 0.90, 1.04) * highMarkDrag + formPace;
       go(p, mDest, trackPace, 'mark');
     } else {
       // Layer 3: Disciplined Two-Bank Positional Shifting Block (no youth ball-chasing, with authentic player workrate differences!)
@@ -410,17 +449,17 @@ export function defend(w, s) {
       )) || (counterBlock && p.front && p.pref.xRun >= 1 && X > 28 && obey >= 0.80);
       const pX = depth(w, s, p.x);
       const isSweeperCb = p === sweeperCb || (cbSteppedOut && p.back && !p.wide);
-      const centralDanger = isSweeperCb && X < 44 && Math.abs(z - 34) < 18.0;
+      const centralDanger = isSweeperCb && X < 46 && Math.abs(z - 34) < 18.5;
       let tx;
       if (isOutlet) {
         tx = clamp(anchorX + (counterBlock ? 20 : 11) + p.pref.xRun * 1.6, 40, counterBlock ? 82 : 76);
       } else if (p.back) {
         // Flat Back-Four Law + Own-Third Central Corridor Lock against 1v1 central breakaways!
         const ballSideFb = p.wide && Math.sign(p.lane) === Math.sign(z - 34) && Math.abs(z - 34) > 10;
-        const offset = isSweeperCb ? -1.25 : ballSideFb ? 0.5 : 0.0;
+        const offset = isSweeperCb ? -1.35 : ballSideFb ? 0.5 : 0.0;
         tx = line + offset;
-        if (centralDanger) tx = clamp(Math.min(tx, Math.min(seenX, X) - 4.4), 2.4, 36.0);
-        else if (!p.wide && X < 42) tx = Math.min(tx, Math.max(minLine, seenX - (isSweeperCb ? 4.8 : 3.0)));
+        if (centralDanger) tx = clamp(Math.min(tx, Math.min(seenX, X) - 4.6), 2.4, 36.0);
+        else if (!p.wide && X < 44) tx = Math.min(tx, Math.max(minLine, seenX - (isSweeperCb ? 4.8 : 3.2)));
         else if (isSweeperCb) tx = Math.min(tx, Math.max(minLine, seenX - 3.6));
         tx = Math.max(centralDanger ? 2.4 : minLine, tx);
       } else if (p.front) {
@@ -430,17 +469,17 @@ export function defend(w, s) {
         // Second Parallel Bank (Midfield Line): clearly tracks tactical height across all 5 orders while staying compactly linked!
         const bandStagger = (p.band - 0.5) * 1.1;
         const desiredMid = line + bankSep + bandStagger + lineBias * 0.08;
-        const minMidAhead = X < 26 ? line + 4.65 : line + 5.00;
-        const maxMidX = highPress ? 54 : possPress ? 49 : order === 'wing' ? 46 : counterBlock ? 37 : lowBlock ? 32 : 44;
-        const maxMidGap = line + (highPress ? 5.25 : possPress ? 5.10 : lowBlock ? 4.80 : 5.00);
+        const minMidAhead = X < 26 ? line + 4.82 : line + 4.96;
+        const maxMidX = highPress ? 48.8 : possPress ? 42.6 : order === 'wing' ? 40.6 : counterBlock ? 33.8 : lowBlock ? 28.9 : 38.6;
+        const maxMidGap = line + (highPress ? 5.02 : possPress ? 4.96 : lowBlock ? 4.78 : 4.90);
         const ballLinkedCap = X < 64 ? Math.min(desiredMid, X - 0.6) : desiredMid;
         tx = clamp(Math.max(minMidAhead, ballLinkedCap), minMidAhead, Math.max(minMidAhead, Math.min(maxMidX, maxMidGap)));
       }
 
       const isWeakSide = (z - 34) * (p.lane || 0) < -4.0;
       const farWideBall = Math.abs(z - 34) > 14.0;
-      const weakTuck = isWeakSide ? (farWideBall ? 0.82 : X < 30 ? 0.72 : 0.78) : 0.94;
-      const tacticalW = lowBlock ? 0.72 : counterBlock ? 0.78 : order === 'wing' ? 0.86 : 0.81;
+      const weakTuck = isWeakSide ? (farWideBall ? 0.60 : X < 30 ? 0.58 : 0.61) : 0.85;
+      const tacticalW = lowBlock ? 0.68 : counterBlock ? 0.73 : order === 'wing' ? 0.81 : 0.75;
       const ownThirdCentral = !highPress && X < 40 && Math.abs(z - 34) < 17;
       const backHalfSpan = (ownThirdCentral && !p.wide) ? 5.4 : X < 38 ? 12.2 : 14.5;
       const laneHalfSpan = (isSweeperCb ? (ownThirdCentral ? 2.2 : 3.0) : isOutlet ? 10.2 : p.back ? backHalfSpan : p.front ? 13.6 : 14.2) * tacticalW * weakTuck;
@@ -448,7 +487,7 @@ export function defend(w, s) {
       const basePull = isSweeperCb ? (ownThirdCentral ? 0.84 : 0.70) : isOutlet ? 0.30 : p.back ? (ownThirdCentral && !p.wide ? 0.74 : X < 40 ? 0.56 : 0.42) : p.front ? 0.36 : 0.42;
       const ballPull = (isWeakSide && farWideBall && p.wide && !isSweeperCb) ? Math.min(basePull, 0.25) : basePull;
       let tz = centralDanger
-        ? clamp(seen.z + (34 - seen.z) * 0.16, 19.5, 48.5)
+        ? clamp(seen.z + (34 - seen.z) * 0.14, 20.0, 48.0)
         : clamp(34 + (p.lane || 0) * laneHalfSpan + (z - 34) * ballPull, 4.5, 63.5);
 
       // If partner CB stepped up to press, weak-side fullback tucks inside slightly to seal the back-post lane!
@@ -474,27 +513,39 @@ export function defend(w, s) {
             if (fGroup !== 0) dest.x = clamp(dest.x + (dx / gd) * push * 0.24, 3.0, 102.0);
           }
         }
-        // Keep non-pressing zonal defenders >= 8.0m away from ball-side traffic in open field (mids/fwds X>=23, backs X>=28) while staying compact inside own defensive third!
-        if (X >= 28 || (!p.back && X >= 23)) {
+        // Keep non-pressing zonal defenders >= 8.0m away from ball-side traffic in open field (X>=21.5) while staying compact inside own box!
+        if (openMid) {
           const bdx = dest.x - seen.x, bdz = dest.z - seen.z;
           const bd = Math.hypot(bdx, bdz);
-          if (bd < 8.0 && bd > 0.01) {
-            const pushB = (8.0 - bd) * 0.78;
+          const minBallSep = secondPress ? 8.4 : (p.back && X < 27 ? 7.4 : 8.0);
+          if (bd < minBallSep && bd > 0.01) {
+            const pushB = (minBallSep - bd) * 0.85;
             dest.z = clamp(dest.z + (bdz / bd) * pushB * 0.90, 4.2, 63.8);
-            if (!p.back) dest.x = clamp(dest.x + (bdx / bd) * pushB * 0.32, 4.0, 101.0);
+            dest.x = clamp(dest.x + (bdx / bd) * pushB * (p.back ? 0.25 : 0.34), 4.0, 101.0);
           }
+        }
+      } else if (!isSweeperCb && openMid && secondPress) {
+        // Non-sweeper CB keeps goalmouth lane without drifting inside the 5m ball circle when 2 pressers are already engaged (never push upfield past ball)!
+        const bdx = dest.x - seen.x, bdz = dest.z - seen.z;
+        const bd = Math.hypot(bdx, bdz);
+        const minCbSep = 6.8;
+        if (bd < minCbSep && bd > 0.01) {
+          const pushB = (minCbSep - bd) * 0.75;
+          dest.z = clamp(dest.z + (bdz / bd) * pushB * 0.80, 16.0, 52.0);
+          const safeGoalSideX = pos(w, s, Math.max(2.4, Math.min(depth(w, s, dest.x), seenX - 2.4)), dest.z).x;
+          dest.x = safeGoalSideX;
         }
       }
 
       const distDest = gap(p, dest);
-      const sweeperUrgent = centralDanger && (pX > tx + 0.8 || Math.abs(p.z - tz) > 3.5);
+      const sweeperUrgent = centralDanger && (pX > tx + 0.35 || Math.abs(p.z - tz) > 2.2);
       const fbCatchup = sweeperUrgent || (p.back && (pX > tx + 1.8 || (!p.wide && Math.abs(p.z - tz) > 7.5)));
       const midCatchup = !p.back && !p.front && pX > tx + 1.1;
       const outOfPosition = fbCatchup || midCatchup || pX > tx + 1.6 || distDest > 4.6 || (p.back && pX > seenX - 1.2) || (ballUncovered && p.back && pX > tx + 1.1);
       // Human workrate differentiation: attack-minded/low-defense wingers & forwards recover a beat slower than disciplined workhorses!
       const lazyRecovery = ((p.front || p.wide) && !p.back && ((p.pref.xDefense || 0) < 0 || ((p.pref.xRun || 0) > 0 && (p.pref.xObey || 0) <= 0))) ? 0.88 : 1.0;
-      const catchupV = highPress ? 7.65 : 9.85;
-      const v = (fbCatchup || midCatchup ? catchupV : outOfPosition ? (highPress ? 7.45 : 8.85) * lazyRecovery : isOutlet ? 5.45 : 6.25) + formPace;
+      const catchupV = highPress ? 7.65 : 9.40;
+      const v = (fbCatchup || midCatchup ? catchupV : outOfPosition ? (highPress ? 7.35 : 8.55) * lazyRecovery : isOutlet ? 5.25 : 6.05) + formPace;
       if (!outOfPosition && distDest < 1.8 && r < 14) {
         p.face = bearing(b.x - p.x, b.z - p.z);
         p.faceUntil = w.t + 0.16;

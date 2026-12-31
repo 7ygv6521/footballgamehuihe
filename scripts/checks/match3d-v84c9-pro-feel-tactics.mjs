@@ -264,7 +264,7 @@ const div2Games = wkDiv2.games.filter(g => g.away !== null);
   const html = fs.readFileSync(new URL('../../src/game/match3d/match3d.html', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../../src/game/match3d/match3d.css', import.meta.url), 'utf8');
   const js = fs.readFileSync(new URL('../../src/game/match3d/match3d.js', import.meta.url), 'utf8');
-  assert(html.includes('id="tacticFlash"') && html.includes('v=8.4c9'), 'match3d.html must include #tacticFlash & v=8.4c9');
+  assert(html.includes('id="tacticFlash"') && /v=8\.4c(9|10)/.test(html), 'match3d.html must include #tacticFlash & v=8.4c9+');
   assert(css.includes('#tacticFlash') && css.includes('tacticFlashAnim') && css.includes('data-tone="maverick"'), 'match3d.css must style #tacticFlash and maverick toast');
   assert(js.includes('triggerTacticFlash') && js.includes('buildTacticObedienceInfo') && js.includes('maverickEvents'), 'match3d.js must wire auto-closing tactical flash and maverick obedience cues');
   console.log('TEST4_WAKEUP_AND_UI_FLASH_WIRING_OK', { obedWoke, mavLag });

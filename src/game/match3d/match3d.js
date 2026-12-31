@@ -106,9 +106,12 @@ function follow(clip) {
     const high = total ? Y / total : raw[1];
     const distMid = Math.abs(x - 52.5);
 
-    // 4A classic high-and-wide in midfield -> smoothly breathe lower & closer into 4D in attacking final third / shots / Ace bullet-time
-    const zoneZoom = smooth((distMid - 22) / 21);
-    const spdZoom = smooth(((opts.ballSpeed || 0) - 17) / 9) * (0.42 + 0.58 * zoneZoom);
+    // V8.4-C.10 #29: Keep broadcast camera wide (4A) on own GK goal-kicks/hands & corner setups (camHint === 2);
+    // smoothly breathe into 4D ONLY on true attacking-third play (camHint === 1), shots, or Ace bullet-time!
+    const suppressZoom = opts.camHint === 2;
+    const rawZone = smooth((distMid - 22) / 21);
+    const zoneZoom = suppressZoom ? 0 : rawZone * (opts.camHint === 1 ? 1.0 : 0.45);
+    const spdZoom = suppressZoom ? 0 : smooth(((opts.ballSpeed || 0) - 17) / 9) * (0.42 + 0.58 * zoneZoom);
     const targetZoom = replay ? 0 : clamp(Math.max(zoneZoom, spdZoom, opts.bulletActive ? 0.96 : 0));
     const rate = targetZoom > zoomFactor ? 3.2 : 1.7;
     zoomFactor += (targetZoom - zoomFactor) * (1 - Math.exp(-rate * wallDt));
@@ -743,6 +746,7 @@ function createSceneRig(clip, cfg, opts = {}) {
     if (isContextLost()) return { protagOn: false, owner: null, zoom4D: lastZoom4D, lost: true };
     lastZoom4D = lens(t, f.ball, cam, sun, replay, {
       ballSpeed: f.ballSpeed || 0,
+      camHint: f.camHint || 0,
       bulletActive: Boolean(fxOpts?.bulletActive),
       shakeOff: fxOpts?.shakeOff || null,
     });
@@ -1466,7 +1470,7 @@ async function boot() {
     while (lastFxIdx < clip.fxEvents.length && clip.fxEvents[lastFxIdx].time <= t + 0.03) {
       const ev = clip.fxEvents[lastFxIdx++];
       if (ev.type === 'slide') {
-        rig.vfx.spawnGrass(ev.x, ev.z, 10, 2.8, 2.2);
+        rig.vfx.spawnGrass(ev.x, ev.z, ev.standing ? 6 : 10, ev.standing ? 2.1 : 2.8, ev.standing ? 1.7 : 2.2);
       } else if (ev.type === 'kick') {
         if (ev.volley) vfxStats.volleysSeen++;
         if (ev.heavy || ev.volley) {

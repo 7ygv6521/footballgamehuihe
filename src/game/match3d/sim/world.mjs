@@ -274,7 +274,7 @@ export function world(seed = 1, options = {}) {
     lastPassBy: [null, null], // { uid, num, name, toId, t }
     ball: { x: 52.5, z: 34, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 },
     own: null, last: null, flight: null, phase: 'open', half: 1,
-    setPieceRuns: null, wallIds: null,
+    setPieceRuns: null, wallIds: null, wallJumpWindow: null, pendingAdvantage: null,
   };
 
   const base = [[5, 34], [31, 8], [29, 26], [29, 42], [31, 60], [38, 34], [41, 18], [41, 50], [49, 7], [49, 34], [49, 61]];
@@ -329,8 +329,8 @@ export function strike(b, x, z, speed, loft = 0, spinY = 0, spinTop = 0) {
 
 export function roll(b, h = DT) {
   const air = b.y > R + 0.00001 || b.vy > 0;
-  // Authentic natural FIFA turf rolling friction (eliminates ice-rink gliding: 12m/s stops ~22.5m, 20m/s stops ~53m!)
-  const v = len(b.vx, b.vz), drag = air ? 0.068 * v : 2.45 + 0.085 * v;
+  // V8.4-C.10 U3: Richer FIFA grass rolling drag (~19% shorter roll: 12m/s -> ~18.2m, 20m/s -> ~44.4m) to stop ice-rink touchline glide
+  const v = len(b.vx, b.vz), drag = air ? 0.068 * v : 3.08 + 0.110 * v;
   const m = v > 0 ? Math.max(0, 1 - h * drag / v) : 0;
   const sy = b.spinY || 0, st = b.spinTop || 0;
   if (air && v > 2.2) {
@@ -360,18 +360,18 @@ export function roll(b, h = DT) {
     b.vy -= 9.81 * h;
     if (b.y <= R) {
       b.y = R;
-      const bounce = b.vy < -1.4;
-      // Natural grass bounce bite: higher vertical & horizontal damping so bouncing balls settle onto the turf!
-      b.vy = bounce ? -b.vy * 0.43 : 0;
-      const topKick = 1 + 0.014 * clamp(b.spinTop || 0, -5, 10);
-      b.vx *= 0.80 * topKick; b.vz *= 0.80 * topKick;
+      // V8.4-C.10 U4: Lively authentic FIFA turf elasticity (2.0m drop rebounds ~0.97m -> 0.51m -> 0.32m 3-bounce decay, then settles cleanly!)
+      const bounce = b.vy < -1.42;
+      b.vy = bounce ? -b.vy * 0.64 : 0;
+      const topKick = 1 + 0.015 * clamp(b.spinTop || 0, -5, 10);
+      b.vx *= 0.83 * topKick; b.vz *= 0.83 * topKick;
       if (bounce && Math.abs(b.spinY || 0) > 0.5 && v > 2) {
         const nx = -b.vz / Math.max(2, v), nz = b.vx / Math.max(2, v);
-        b.vx += nx * b.spinY * 0.095;
-        b.vz += nz * b.spinY * 0.095;
+        b.vx += nx * b.spinY * 0.105;
+        b.vz += nz * b.spinY * 0.105;
       }
-      b.spinY = (b.spinY || 0) * 0.42;
-      b.spinTop = (b.spinTop || 0) * 0.40;
+      b.spinY = (b.spinY || 0) * 0.48;
+      b.spinTop = (b.spinTop || 0) * 0.46;
     }
   } else {
     b.y = R; b.vy = 0;
@@ -382,7 +382,8 @@ export function topSpeed(p) {
   const formMult = 1 + 0.015 * clamp(Number(p.formTier) || 0, -2, 2);
   // Crisp full speed through first ~65' (energy >= 0.70), then tangible late-match fatigue drop after ~70' so subs shine!
   const energyCurve = 0.74 + 0.26 * clamp((p.energy - 0.14) / 0.56, 0, 1);
-  return (6.12 + p.run * 0.292) * energyCurve * formMult;
+  // V8.4-C.10 U1: Genuine athletic sprint ceiling (~7.7m/s) paired with calm off-ball jogging in advance() for true Premier League pace contrast!
+  return (6.05 + p.run * 0.290) * energyCurve * formMult;
 }
 
 export function wakeTeam(w, side = -1, delay = 0.025, onTacticShift = false) {
@@ -434,15 +435,41 @@ export function advance(w) {
     }
     const dx = p.tx - p.x, dz = p.tz - p.z, r = len(dx, dz), speed = len(p.vx, p.vz);
     const top = topSpeed(p);
-    const want = Math.min(p.pace, top, Math.sqrt(Math.max(0, r - 0.03) * 16.8), r * 5.9);
+    const distBall = gap(p, w.ball);
+    // V8.4-C.10 U1: True Premier League jog-vs-sprint contrast — far off-ball positional players jog calmly (3.65-4.40m/s),
+    // while carriers, active receivers, attacking runners, box crashers & active defenders explode at full athletic pace (~7.2-7.8m/s)!
+    const attSide = w.own ? w.own.s : (w.flight ? w.flight.s : -1);
+    const isDefending = Boolean(w.own && w.own.s !== p.s);
+    const defRecovering = isDefending && r > 4.7;
+    const cbDeepTrack = p.back && !p.wide && attSide >= 0 && attSide !== p.s && depth(w, p.s, w.ball.x) < 44 && r > 2.0;
+    const attHalfSupport = !isDefending && attSide === p.s && depth(w, p.s, w.ball.x) > 48
+      && (p.job === 'width' || p.job === 'pocket' || p.job === 'triangle' || p.job === 'support');
+    const isUrgentJob = !p.i || w.own === p || w.flight?.to === p.id || defRecovering || cbDeepTrack || attHalfSupport
+      || p.job === 'pursue' || p.job === 'chase' || p.job === 'receive-run' || p.job === 'receive' || p.job === 'loose'
+      || p.job === 'feint'
+      || p.job === 'break' || p.job === 'overlap' || p.job === 'cutback' || p.job === 'give-and-go'
+      || p.job === 'near-post' || p.job === 'far-post' || p.job === 'back-post' || p.job === 'edge' || p.job === 'follow-shot'
+      || p.job === 'channel-run' || p.job === 'pin-cb' || p.job === 'press' || p.job === 'windup'
+      || p.job === 'box-stage'
+      || (p.job === 'width' && Math.abs(p.z - 34) < 26.5)
+      || ((p.job === 'width' || p.job === 'pocket' || p.job === 'triangle') && distBall < 30)
+      || (p.job === 'support' && distBall < 22)
+      || (p.job === 'screen' && distBall < 22)
+      || (p.job === 'mark' && (distBall < 16 || r > 3.7))
+      || (p.back && depth(w, p.s, p.x) > depth(w, p.s, w.ball.x) - 1.5);
+    const roleCap = isUrgentJob ? top
+      : distBall < 16 ? Math.min(top, 6.05)
+      : distBall < 26 ? Math.min(top, 4.14)
+      : Math.min(top, 3.24);
+    const want = Math.min(p.pace, roleCap, Math.sqrt(Math.max(0, r - 0.03) * 16.5), r * 5.9);
     const scale = want / Math.max(0.01, r);
     let ax = dx * scale - p.vx, az = dz * scale - p.vz;
     const brake = ax * p.vx + az * p.vz < 0;
-    const brakeAccel = speed > 5.0 ? 6.65 : 7.65;
+    const brakeAccel = speed > 5.0 ? 6.65 : 7.60;
     // Explosive first-3-step burst for off-ball runs & transitions while keeping close pressing disciplined!
     const isPress = p.job === 'press' || p.job === 'mark';
-    const firstStepBurst = !brake && !isPress && speed < 3.4 && want > 4.8 ? 1.18 : 1.0;
-    const runAccel = (isPress ? (4.9 + p.run * 0.32) : (5.55 + p.run * 0.35)) * firstStepBurst;
+    const firstStepBurst = !brake && !isPress && speed < 3.4 && want > 4.7 ? 1.18 : 1.0;
+    const runAccel = (isPress ? (4.85 + p.run * 0.31) : (5.50 + p.run * 0.34)) * firstStepBurst;
     const t = Math.min(1, (brake ? brakeAccel : runAccel) * DT / Math.max(0.00001, len(ax, az)));
     p.vx += t * ax; p.vz += t * az;
     const velYaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z);
@@ -458,8 +485,8 @@ export function advance(w) {
         yaw = p.face;
         p.crabTime = (p.crabTime || 0) + DT;
       } else {
-        // Real footballers only side-shuffle/backpedal 1–2 brief steps (<0.28s) at low jockey speed (<2.85 m/s) over short range!
-        const canCrab = speed <= 2.85 && r <= 2.25 && (p.crabCdUntil || 0) <= w.t && (p.crabTime || 0) < 0.28;
+        // Real footballers only side-shuffle/backpedal 1–2 brief steps (<0.28s) at low jockey speed (<2.65 m/s) over short range!
+        const canCrab = speed <= 2.65 && r <= 2.25 && (p.crabCdUntil || 0) <= w.t && (p.crabTime || 0) < 0.28;
         if (canCrab) {
           yaw = p.face;
           p.crabTime = (p.crabTime || 0) + DT;
@@ -475,14 +502,14 @@ export function advance(w) {
     const turnRate = 9.2 - speed * 0.26;
     p.yaw += clamp(wrap(yaw - p.yaw), -DT * turnRate, DT * turnRate);
     p.x += p.vx * DT; p.z += p.vz * DT;
-    // Athletic Premier League stride cadence (matched 1:1 to players.js leg length mix(1.16, 3.14) for zero foot-sliding!)
-    p.stride += DT * speed / (1.16 + 1.98 * clamp(speed / 7.2));
+    // Athletic Premier League stride cadence (matched 1:1 to players.js leg length mix(1.15, 3.10) for zero foot-sliding!)
+    p.stride += DT * speed / (1.15 + 1.95 * clamp(speed / 7.1));
     if (w.phase === 'open') p.distance = (p.distance || 0) + DT * speed;
     if (w.phase === 'open') {
       const orderMult = ORDER_ENERGY_MULT[w.orders?.[p.s]] ?? 1.0;
       const gkMult = p.i === 0 ? 0.35 : 1.0;
-      // Blended aerobic + anaerobic cost: keeps 45' starters ~78-81% (FWD_min >=65%) and 90' starters ~61-65%!
-      const effort = speed * 3.76 + 0.155 * speed * speed;
+      // Blended aerobic + anaerobic cost recalibrated for jog-vs-sprint contrast (keeps 45' ~78-81%, FWD min>=66% & 90' ~60-64%)!
+      const effort = speed * 4.30 + 0.156 * speed * speed;
       const stamMult = clamp(1.16 - 0.036 * p.stamina, 0.80, 1.10);
       p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.0000395 - 0.00000585 * effort * orderMult * stamMult), 0.16, 1);
     }

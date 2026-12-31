@@ -11,7 +11,7 @@ export const EVENT_LABELS = {
   block: '封堵', save: '扑救', catch: '抱球', slide: '铲球', tackle: '上抢', goal: '进球',
   foul: '犯规', offside: '越位', post: '中柱', poke: '断球', won: '抢断', nod: '争顶',
   deflect: '折射', loose: '争抢', red: '红牌', yellow: '黄牌', cushion: '停球',
-  setup: '准备开球', complete: '接应', sub: '换人登场',
+  setup: '准备开球', complete: '接应', sub: '换人登场', advantage: '有利进攻',
 };
 
 const RESTART_NAMES = {
@@ -45,6 +45,7 @@ export function createLiveStream(w) {
   const SPIN = new Int16Array(cap * 2); // [spinY*100, spinTop*100] per frame for authentic 3D ball spin
   const FLIGHT = new Uint8Array(cap * 2); // [aceCode (0..8), ballSpeedClamped] per frame for replay-safe ball trail
   const ARROWS = new Uint16Array(cap * 10); // up to 2 genuine off-ball run arrows per frame: [slot+1, sx, sz, tx, tz]
+  const CAM_HINT = new Uint8Array(cap); // V8.4-C.10 #29: 0=normal, 1=attacking-third zoom OK, 2=wide-only (GK kick/hands/corner setup)
 
   const ids = w.players.map(p => p.id);
   const by = Object.fromEntries(ids.map(id => [id, []]));
@@ -113,13 +114,13 @@ export function createLiveStream(w) {
       if (e.type === 'save' || e.type === 'catch' || e.type === 'block') {
         fxEvents.push({ time: e.time, type: 'save', kind: e.type, x: e.x, y: e.y, z: e.z, id: e.id });
       }
-      if (e.type === 'slide') {
-        listOfSlides.add(e.frame);
-        fxEvents.push({ time: e.time, type: 'slide', x: e.x, y: 0.08, z: e.z, id: e.id });
+      if (e.type === 'slide' || e.type === 'tackle') {
+        if (e.type === 'slide') listOfSlides.add(e.frame);
+        fxEvents.push({ time: e.time, type: 'slide', x: e.x, y: 0.08, z: e.z, id: e.id, standing: e.type === 'tackle' });
       }
       if (e.type === 'shot' || e.type === 'header') {
         fxEvents.push({ time: e.time, type: 'kick', shot: true, x: e.x, y: e.y, z: e.z, id: e.id, heavy: (e.speed || 0) >= 24 || e.type === 'shot', volley: !!e.volley, aceId: e.aceId || null });
-      } else if ((e.type === 'pass' && !e.restart && ((e.speed || 0) >= 16 || e.cross || e.loft)) || e.type === 'clear') {
+      } else if ((e.type === 'pass' && !e.restart && !e.gkThrow && ((e.speed || 0) >= 16 || e.cross || e.loft)) || e.type === 'clear') {
         fxEvents.push({ time: e.time, type: 'kick', shot: false, x: e.x, y: e.y, z: e.z, id: e.id, heavy: false, volley: false, aceId: e.aceId || null });
       }
       if (e.type === 'post') {
@@ -196,6 +197,24 @@ export function createLiveStream(w) {
     const flAce = w.flight?.aceId ? (ACE_CODE_MAP[w.flight.aceId] || 0) : 0;
     FLIGHT[count * 2] = flAce;
     FLIGHT[count * 2 + 1] = clamp(Math.round(bSpd * 5), 0, 255);
+
+    // V8.4-C.10 #29: Semantic camera zoom hint (keep broadcast wide on own GK kicks/hands & corners, zoom on true attacking danger!)
+    let camHint = 0;
+    const isWideSetPiece = (w.phase === 'set' || w.phase === 'dead') && (w.resume?.kind === 'goalKick' || w.resume?.kind === 'corner');
+    const isOwnGkPlay = Boolean(w.own && !w.own.i && (w.own.hands > w.t || (dir(w, w.own.s) === 1 ? b.x < 24 : b.x > 81)));
+    const isGkRestartFlight = Boolean(w.flight && (w.flight.hit?.restart === 'goalKick' || w.flight.gkThrow));
+    if (isWideSetPiece || isOwnGkPlay || isGkRestartFlight) {
+      camHint = 2;
+    } else if (w.flight?.type === 'shot') {
+      camHint = 1;
+    } else {
+      const attSide = w.own?.s ?? w.flight?.s;
+      if (attSide != null) {
+        const attD = dir(w, attSide) === 1 ? b.x : 105 - b.x;
+        if (attD > 72) camHint = 1;
+      }
+    }
+    CAM_HINT[count] = camHint;
 
     j = count * 5;
     I[j] = cut; I[j + 1] = w.own?.id || 0; I[j + 2] = w.score[0]; I[j + 3] = w.score[1]; I[j + 4] = w.half;
@@ -365,14 +384,31 @@ export function createLiveStream(w) {
         if (wh.victim === id) {
           const other = ids.indexOf(wh.id), idx = (wh.frame * P + other) * S, base = (wh.frame * P + k) * S;
           p.impactSide = Math.sign(turn(M[idx] - M[base], M[idx + 1] - M[base + 1], M[base + 2] / 10000 - Math.PI).x) || 1;
+          const wasSlideFoul = Boolean(wh.slide || listOfSlides.has(wh.frame));
+          if (wasSlideFoul && age >= 0 && age < 1.38) {
+            // V8.4-C.10 #25: Genuine grass-tumble knockdown, roll, and push-up recovery when taken out by a slide foul!
+            p.knockdown = ease(age / 0.16) * (1 - ease((age - 0.78) / 0.48));
+            p.knockRoll = ease((age - 0.14) / 0.28) * (1 - ease((age - 0.72) / 0.36));
+            p.knockUp = ease((age - 0.68) / 0.24) * (1 - ease((age - 1.05) / 0.28));
+            p.knockSide = p.impactSide || 1;
+          }
           p.stumble = ease(age / 0.13) * (1 - ease((age - 0.22) / 0.55));
-          p.hurdle = (listOfSlides.has(wh.frame) ? 1 : 0.38) * ease(age / 0.118) * (1 - ease((age - 0.14) / 0.216));
+          p.hurdle = (wasSlideFoul ? 1 : 0.38) * ease(age / 0.118) * (1 - ease((age - 0.14) / 0.216));
           p.catchStep = ease((age - 0.076) / 0.15) * (1 - ease((age - 0.339) / 0.34));
           p.question = ease((age - 0.24) / 0.3) * (1 - ease((age - 0.83) / 0.34));
         } else if (wh.id === id) {
           p.protest = ease((age - 0.29) / 0.36) * (1 - ease((age - 0.85) / 0.35));
         }
       }
+      // V8.4-C.10 #24: Defenders appeal for offside with raised arm!
+      if (offside && !p.keeper && Number(id > 100) !== Number(offside.id > 100)) {
+        const oAge = t - offside.time;
+        if (Math.hypot(x - offside.x, z - offside.z) < 22) {
+          p.flag = Math.max(p.flag || 0, ease(oAge / 0.18) * (1 - ease((oAge - 0.74) / 0.45)));
+          p.signalSide = 1;
+        }
+      }
+
       const rel = turn(ball[0] - x, ball[2] - z, yaw);
       const front = r === l ? l : r;
       const localV = turn(M[front] - M[prev], M[front + 1] - M[prev + 1], p.yaw);
@@ -393,6 +429,11 @@ export function createLiveStream(w) {
         const sh = clamp((Math.abs(sideRatio) - 0.48) / 0.46) * Math.sign(sideRatio) * speedFade;
         if (wd > 0.02) p.withdraw = wd;
         if (Math.abs(sh) > 0.02) p.shuffle = sh;
+        // V8.4-C.10 #24: Low defensive jockeying stance engages subtle guard/brace posture!
+        if (wd > 0.16 && Math.hypot(rel.x, rel.z) < 5.5) {
+          p.brace = Math.max(p.brace || 0, wd * 0.52);
+          p.coverSide = Math.sign(rel.x) || 1;
+        }
       }
 
       // Low-speed pivot footwork: eliminates ice-skating spins during sharp turns!
@@ -425,6 +466,12 @@ export function createLiveStream(w) {
           p.catchStep = Math.max(p.catchStep || 0, ease((dt - 0.06) / 0.14) * (1 - ease((dt - 0.24) / 0.30)) * 0.68);
           p.impactSide = p.impactSide || ((e.from || id) % 2 ? 1 : -1);
           continue;
+        }
+        // V8.4-C.10 #24: Shielding carrier raises forearm & drops shoulder (`brace` + `coverSide`)
+        if (e.type === 'drive' && e.shield && dt >= -0.06 && dt < 0.34) {
+          const shA = ease((dt + 0.06) / 0.08) * (1 - ease((dt - 0.14) / 0.20));
+          p.brace = Math.max(p.brace || 0, shA * 0.88);
+          p.coverSide = (id % 2 ? 1 : -1);
         }
         if (e.type === 'scan' && dt >= 0 && dt < (e.dur || 0.65) + 0.12) {
           const sDur = Math.max(0.24, e.dur || 0.65);
@@ -462,17 +509,37 @@ export function createLiveStream(w) {
           p.release = ease((dt + 0.11) / 0.135) * (1 - ease((dt - 0.045) / 0.34));
           continue;
         }
+        // V8.4-C.10 #16: Goalkeeper hand-throw / low roll-out animation hook
+        if (e.type === 'pass' && e.gkThrow && dt >= -0.30 && dt < 0.44) {
+          p.gkThrow = { time: e.time, roll: !!e.gkRoll, side: e.foot || -1 };
+          continue;
+        }
         if ((e.type === 'save' || e.type === 'catch' || e.type === 'dive') && age < closestGlove) {
           closestGlove = age;
-          const side = turn(e.dx, e.dz, M[(e.frame * P + k) * S + 2] / 10000 - Math.PI);
+          const side = turn(e.dx || 0, e.dz || 0, M[(e.frame * P + k) * S + 2] / 10000 - Math.PI);
           const isMiracle = e.aceId === 'miracle_save';
-          const amount = clamp((Math.abs(side.x) - 0.25) * (isMiracle ? 0.92 : 0.79) + Math.max(0, 0.88 - e.y) * 0.72 - Math.max(0, e.y - 1.25) * 0.56 + (isMiracle ? 0.14 : 0));
+          const ey = e.y ?? 1.0;
+          const amount = clamp((Math.abs(side.x) - 0.25) * (isMiracle || e.fullStretch ? 0.94 : 0.80) + Math.max(0, 0.88 - ey) * 0.72 - Math.max(0, ey - 1.25) * 0.46 + (isMiracle || e.fullStretch ? 0.22 : 0));
           p.diveSign = Math.sign(side.x) || 1;
+          // V8.4-C.10 #24: Wire dormant `trackSave`, `air`, `lift`, `sweep`, and `stretch` for genuine airborne GK flight!
+          if (dt >= -0.55 && dt < -0.04) {
+            const trackEnv = ease((dt + 0.55) / 0.22) * (1 - ease((dt + 0.14) / 0.12));
+            p.trackSave = clamp(p.diveSign * trackEnv, -1, 1);
+          }
           p.dive = ease((dt + 0.29) / 0.34) * (1 - ease((dt - 0.34) / 0.51)) * amount;
-          if (isMiracle) p.stretch = Math.max(p.stretch || 0, p.dive * 0.92);
+          if (dt >= -0.18 && dt < 0.42 && amount > 0.24) {
+            const uAir = clamp((dt + 0.18) / 0.54);
+            const airArc = Math.sin(uAir * Math.PI) * clamp((amount - 0.18) / 0.52);
+            p.air = Math.max(p.air || 0, airArc);
+            p.lift = Math.max(p.lift || 0, clamp((ey - 0.32) / 1.45, 0.14, 1.0));
+            p.sweep = p.diveSign * airArc * (0.28 + 0.26 * amount);
+          }
+          if (isMiracle || e.fullStretch || amount > 0.52) {
+            p.stretch = Math.max(p.stretch || 0, p.dive * (isMiracle || e.fullStretch ? 0.95 : 0.74));
+          }
           p.recovery = ease((dt - 0.22) / 0.53);
           if (dt > 0 && amount > 0.23 && !p.hold) {
-            const grounded = ease((0.66 - amount) / 0.18) * ease((e.y - 0.51) / 0.39);
+            const grounded = ease((0.66 - amount) / 0.18) * ease((ey - 0.51) / 0.39);
             const rise = ease((dt - 0.39 + 0.28 * grounded) / (0.69 - 0.28 * grounded));
             p.dive = (1 - rise) * amount;
             p.recovery = rise;
@@ -481,7 +548,7 @@ export function createLiveStream(w) {
           }
           if (!p.hold && e.type !== 'dive') {
             p.punch = ease((dt + 0.28) / 0.25) * (1 - ease((dt - 0.02) / 0.26));
-            p.saveX = side.x; p.saveY = e.y; p.saveZ = side.z;
+            p.saveX = side.x; p.saveY = ey; p.saveZ = side.z;
           }
         }
         if (e.type === 'slide' && dt >= -0.47 && dt < 0.94) {
@@ -495,23 +562,35 @@ export function createLiveStream(w) {
           p.fold = ease((dt - 0.13) / 0.24) * (1 - ease((dt - span * 0.64) / (span * 0.36)));
           if (dt > 0) p.speed *= 1 - fade;
         }
-        if ((e.type === 'pass' || e.type === 'shot' || e.type === 'clear' || e.type === 'nod' || e.type === 'header') && age < 0.39 && age < bestHit) {
+        if ((e.type === 'pass' || e.type === 'shot' || e.type === 'clear' || e.type === 'nod' || e.type === 'header') && !e.gkThrow && age < 0.39 && age < bestHit) {
           bestHit = age;
           const cIdx = (e.frame * P + k) * S;
           const pt = { ...turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI), y: e.y };
           const isVolley = Boolean(e.volley || (e.type === 'shot' && e.y >= 0.42));
+          const isHead = e.type === 'nod' || e.type === 'header';
           const pow = e.aceId === 'long_shot' ? 1.24 : e.type === 'shot' ? 1.06 : e.loft ? 0.85 : 0.62;
           p.hit = {
             point: pt,
             time: e.time,
             power: pow,
-            header: e.type === 'nod' || e.type === 'header',
+            header: isHead,
             kind: isVolley ? 'volley' : e.type,
+            style: e.kickStyle || 'push',
           };
           // Honor authentic strong foot (p.foot: 1=left, -1=right) whenever ball isn't sharply on opposite side
           p.hit.side = (e.foot && Math.abs(pt.x) < 0.26) ? e.foot : (pt.x > 0.045 ? 1 : -1);
+          // V8.4-C.10 #24: Pre-header takeoff crouch (`gather`) + planted non-kicking foot (`leftPlant`/`rightPlant`)!
+          if (isHead && dt >= -0.34 && dt < 0.02) {
+            p.gather = Math.max(p.gather || 0, ease((dt + 0.34) / 0.14) * (1 - ease((dt + 0.12) / 0.14)));
+          } else if (!isHead && !isVolley) {
+            const plantSide = -p.hit.side;
+            const pw = ease((dt + 0.22) / 0.14) * (1 - ease((dt - 0.08) / 0.18));
+            if (pw > 0.01) {
+              p[plantSide < 0 ? 'leftPlant' : 'rightPlant'] = { x: plantSide * 0.24, z: 0.04, turn: plantSide * 0.14, weight: pw };
+            }
+          }
         }
-        if (age < (e.y > 0.92 ? 0.35 : 0.24) && age < best && ['pass', 'clear', 'shot', 'drive', 'trap', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type)) {
+        if (age < (e.y > 0.92 ? 0.35 : 0.24) && (age < best || (age <= best + 0.001 && (e.type === 'intercept' || e.type === 'block'))) && ['pass', 'clear', 'shot', 'drive', 'trap', 'intercept', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type) && !e.gkThrow) {
           const cIdx = (e.frame * P + k) * S;
           const off = turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI);
           if (e.y > 0.92) { p.block = { time: e.time, limb: 'chest', point: { ...off, y: e.y } }; continue; }
@@ -519,9 +598,12 @@ export function createLiveStream(w) {
           const sideC = (e.foot && Math.abs(off.x) < 0.24) ? e.foot : (off.x > 0.045 ? 1 : -1);
           p.contact = { ...off, y: e.y, weight: 1 - ease(age / spanC), side: sideC, at: e.time };
           delete p.trap;
-          if (e.type === 'trap') {
+          if (e.type === 'trap' || e.type === 'intercept') {
             p.trap = { time: e.time, kind: e.type, side: sideC };
             p.openChest = sideC * 0.26 * (1 - ease(age / 0.24));
+          } else if (e.type === 'block') {
+            // V8.4-C.10 #24: Low shot-block leg extension (`limb: 'foot'`)!
+            p.block = { time: e.time, limb: 'foot', side: sideC, point: { ...off, y: e.y } };
           } else if (e.type === 'drive' && !e.shield) {
             p.dribble = Math.max(p.dribble || 0, (1 - ease(age / 0.18)) * 0.85);
             p.dribbleSide = e.foot || sideC;
@@ -538,7 +620,7 @@ export function createLiveStream(w) {
     const held = own && (i < 5 || I[a - 25] !== cutVal || [1, 2, 3, 4, 5].every(back => I[a + 1 - 5 * back] === own));
     const simSec = B[i * 4 + 3] + h * (B[j * 4 + 3] - B[i * 4 + 3]);
 
-    // Extract active 3B off-ball run arrows for this frame
+    // Extract active 3B off-ball run arrows for this frame & raise arm calling for the pass (#24)!
     const runArrows = [];
     const arrowOff = i * 10;
     for (let ai = 0; ai < 2; ai++) {
@@ -547,6 +629,10 @@ export function createLiveStream(w) {
       const pid = ids[slot1 - 1];
       const liveP = ps[pid];
       if (liveP) {
+        if (!liveP.keeper && liveP.speed > 2.6 && !liveP.hit && !liveP.slide && !liveP.knockdown) {
+          liveP.flag = Math.max(liveP.flag || 0, 0.72);
+          liveP.signalSide = (pid % 2 ? 1 : -1);
+        }
         runArrows.push({
           id: pid,
           team: pid > 100 ? 1 : 0,
@@ -568,6 +654,7 @@ export function createLiveStream(w) {
       spinTop: SPIN[i * 2 + 1] / 100,
       flightAce: ACE_CODE_LIST[FLIGHT[i * 2]] || null,
       ballSpeed: FLIGHT[i * 2 + 1] / 5,
+      camHint: CAM_HINT[i] || 0,
       runArrows,
     };
   }

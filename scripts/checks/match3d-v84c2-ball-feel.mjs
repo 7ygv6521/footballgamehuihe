@@ -485,8 +485,8 @@ const cfg = prepareCareerMatch3D(s, wk, fx);
     return { dist: +b.x.toFixed(1), t: +t.toFixed(2) };
   }
   const d12 = rollStop(12), d20 = rollStop(20);
-  assert(d12.dist >= 18 && d12.dist <= 26.5, `12 m/s turf roll must stop in [18, 26.5]m (was 39.2m ice rink, got ${d12.dist}m)`);
-  assert(d20.dist >= 44 && d20.dist <= 62, `20 m/s turf roll must stop in [44, 62]m (was 92.4m ice rink, got ${d20.dist}m)`);
+  assert(d12.dist >= 13.5 && d12.dist <= 19.5, `12 m/s turf roll must stop in [13.5, 19.5]m (V8.4-C.10 U3 grass drag, got ${d12.dist}m)`);
+  assert(d20.dist >= 33 && d20.dist <= 46, `20 m/s turf roll must stop in [33, 46]m (V8.4-C.10 U3 grass drag, got ${d20.dist}m)`);
 
   // 6b. Headless Three.js bone-NaN & mobile GPU rendering hardening audit across full 2-half matches (including halftime resume!)
   const noop = () => {};
