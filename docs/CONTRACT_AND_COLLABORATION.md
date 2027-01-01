@@ -53,6 +53,10 @@
     { targetDiff: 0, stakes: 0.5, label: '' }, // targetDiff=+1/+2 表示必须净胜至少 1/2 球
     { targetDiff: 0, stakes: 0.5, label: '' },
   ],
+  aiCoachProfiles: [           // 可选：双方主帅 5 维执教人格与习惯（不传自动按开局打法兜底）
+    { level: 2, philosophy: 'possession', stubbornness: 0.78, riskAppetite: 0.58, temperament: 0.36, subHabit: 'trust_xi' },
+    { level: 1, philosophy: 'counter',    stubbornness: 0.52, riskAppetite: 0.44, temperament: 0.48, subHabit: 'fitness_card' },
+  ],
 }
 ```
 

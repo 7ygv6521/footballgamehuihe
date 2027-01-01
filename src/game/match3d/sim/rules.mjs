@@ -4,6 +4,7 @@ import { gain, release, offLine, nearest, aimLine } from './onball.mjs';
 import { liveStep, spur } from './contest.mjs';
 import { roles, go, read } from './support.mjs';
 import { arrival } from './defense.mjs';
+import { stepAiCoaches, runAiCoachHalftime, observePitchForCoach } from './ai-coach.mjs';
 
 const inbox = (w, s, o) => depth(w, s, o.x) < 16.5 && Math.abs(o.z - 34) < 20.16;
 const end = (w, s) => dir(w, s) === 1 ? 105 : 0;
@@ -460,154 +461,12 @@ function maybeCaptainTalk(w) {
   }
 }
 
-function maybeAiTactics(w) {
-  const aiSides = w.options?.aiSides;
-  if (!aiSides) return;
-  const min = mappedMinute(w);
-  if (min < 50) return;
-  w.aiTacticDone ??= new Set();
-  for (let side = 0; side < 2; side++) {
-    if (!aiSides[side]) continue;
-    const lvl = clamp(Math.round(Number(w.aiCoachLevels?.[side] ?? 1)), 0, 2);
-    // Honor Pre-Match War Room promise:
-    // lvl 0 (初级主帅): sticks stubbornly to signature formation (0 formation shifts), only late >=78' order push when trailing
-    // lvl 1 (中级主帅): adjusts at 56'/74' milestones
-    // lvl 2 (高级主帅): adapts earlier at 50'/70' including formation, order, and flank exploitation
-    const midGate = lvl === 2 ? 50 : lvl === 1 ? 56 : 78;
-    const lateGate = lvl === 2 ? 70 : lvl === 1 ? 74 : 84;
-    if (min < midGate) continue;
-
-    const diff = w.score[side] - w.score[1 - side];
-    const phaseKey = min >= lateGate ? 'late' : 'mid';
-    const key = `${side}-${phaseKey}`;
-    if (w.aiTacticDone.has(key)) continue;
-
-    if (diff < 0) {
-      if (lvl === 0 && min < 78) continue;
-      const nextOrder = diff <= -2 || min >= lateGate ? 'attack' : (w.orders[side] === 'attack' ? 'wing' : 'attack');
-      let changed = false;
-      if (w.orders[side] !== nextOrder) {
-        w.orders[side] = nextOrder;
-        changed = true;
-      }
-      let shapeChanged = false;
-      const canMorph = lvl === 2 ? (min >= 66 || diff <= -2) : lvl === 1 ? (min >= 74) : false;
-      if (canMorph && ![0, 7].includes(w.shapes[side])) {
-        w.shapes[side] = diff <= -2 ? 7 : 0;
-        roles(w);
-        shapeChanged = true;
-        changed = true;
-      }
-      if (lvl === 2 && nextOrder === 'wing' && w.lanes[side] === 'balanced') {
-        w.lanes[side] = w.rand() < 0.5 ? 'left' : 'right';
-        changed = true;
-      }
-      if (changed) {
-        w.aiTacticDone.add(key);
-        const msg = shapeChanged
-          ? `变阵 ${FORMATION_NAMES[w.shapes[side]] || ''} 并切「${ORDER_LABELS[nextOrder]}」全力反扑`
-          : `切换「${ORDER_LABELS[nextOrder]}」加强进攻`;
-        note(w, 'tactic', null, { team: side, kind: 'aiShift', coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: msg, minute: min });
-      }
-    } else if (diff === 0 && lvl === 2 && min >= 68) {
-      // Elite Level-2 coach proactively probes deadlock in tied late match
-      const myShots = w.teamStats[side]?.shots || 0;
-      const oppShots = w.teamStats[1 - side]?.shots || 0;
-      const nextOrder = myShots <= oppShots ? 'wing' : 'attack';
-      if (w.orders[side] !== nextOrder) {
-        w.orders[side] = nextOrder;
-        w.aiTacticDone.add(key);
-        note(w, 'tactic', null, { team: side, kind: 'aiShift', coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: `打破僵局切换「${ORDER_LABELS[nextOrder]}」`, minute: min });
-      }
-    } else if (diff === 1 && min >= lateGate) {
-      if (lvl === 0) continue; // Rookie coach rarely parks the bus cleanly
-      // V6.1: Stay dangerous on the break (`counter`) at 70-81', only lock into `defend` / 5-4-1 in the final ~8 minutes!
-      const veryLate = min >= 82;
-      const nextOrder = veryLate ? 'defend' : 'counter';
-      let changed = false;
-      if (w.orders[side] !== nextOrder) {
-        w.orders[side] = nextOrder;
-        changed = true;
-      }
-      let shapeChanged = false;
-      if (veryLate && ![5, 9].includes(w.shapes[side])) {
-        w.shapes[side] = 5; // 5-4-1 compact lock only in final stretch
-        roles(w);
-        shapeChanged = true;
-        changed = true;
-      }
-      if (changed) {
-        w.aiTacticDone.add(key);
-        const msg = shapeChanged
-          ? `改打五后卫并切「${ORDER_LABELS[nextOrder]}」稳守胜果`
-          : `切换「${ORDER_LABELS[nextOrder]}」稳守反击`;
-        note(w, 'tactic', null, { team: side, kind: 'aiShift', coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: msg, minute: min });
-      }
-    }
-  }
-}
-
-// V6.1: Symmetric AI Coach Touchline Shouts (uses exact same applyShout rules, cooldowns & authority double-edge as human!)
-function maybeAiShout(w) {
-  const aiSides = w.options?.aiSides;
-  if (!aiSides) return;
-  const min = mappedMinute(w);
-  for (let side = 0; side < 2; side++) {
-    if (!aiSides[side]) continue;
-    const lvl = clamp(Math.round(Number(w.aiCoachLevels?.[side] ?? 1)), 0, 2);
-    if (lvl === 0) continue; // Rookie coach rarely delivers effective touchline talks
-    const win = currentShoutWindow(w);
-    if (!canShout(w, side, win)) continue;
-    const diff = w.score[side] - w.score[1 - side];
-    const team = w.teams[side].filter(p => !p.out);
-    const coldCount = team.filter(p => (p.formTier || 0) < 0).length;
-    const bookedCount = team.filter(p => p.book > 0).length;
-    // Halftime / early 2nd half (lvl>=1) or late 2nd half (lvl===2, min>=66)
-    const shouldH1 = lvl === 2 && win === 'h1' && min >= 28 && (diff < 0 || coldCount >= 3);
-    const shouldHalf = win === 'half' && (diff <= 0 || coldCount >= 2);
-    const shouldH2 = win === 'h2' && min >= (lvl === 2 ? 64 : 72) && (diff < 0 || (diff === 0 && lvl === 2) || (diff > 0 && (coldCount >= 2 || bookedCount >= 2)));
-    if (!shouldH1 && !shouldHalf && !shouldH2) continue;
-    const mode = diff < 0 ? 'attack' : (diff > 0 ? (bookedCount >= 2 ? 'discipline' : 'calm') : (coldCount >= 2 ? 'calm' : 'attack'));
-    applyShout(w, side, mode);
-  }
-}
-
-function maybeAiSubstitute(w) {
-  const aiSides = w.options?.aiSides;
-  if (!aiSides) return;
-  const min = mappedMinute(w);
-  for (let side = 0; side < 2; side++) {
-    const lvl = clamp(Math.round(Number(w.aiCoachLevels?.[side] ?? 1)), 0, 2);
-    const maxSubs = lvl === 2 ? 4 : lvl === 1 ? 3 : 2;
-    const firstSubMin = lvl === 2 ? 55 : lvl === 1 ? 60 : 70;
-    const secondSubMin = lvl === 2 ? 68 : lvl === 1 ? 74 : 82;
-    if (!aiSides[side] || w.subsUsed[side] + w.subQueue[side].length >= maxSubs) continue;
-    const slotMark = lvl === 2 && min >= 79 ? 79 : min >= secondSubMin ? secondSubMin : min >= firstSubMin ? firstSubMin : 0;
-    const markKey = side + '-' + slotMark;
-    if (min < firstSubMin || !slotMark || w.aiSubDone?.has(markKey)) continue;
-    w.aiSubDone ??= new Set();
-    w.aiSubDone.add(markKey);
-    const diff = w.score[side] - w.score[1 - side];
-    // Find most fatigued or booked outfield player not already queued
-    const queuedSlots = new Set(w.subQueue[side].map(q => q.outSlot));
-    const cand = w.teams[side]
-      .filter(p => p.i > 0 && !p.out && !queuedSlots.has(p.slot))
-      .sort((a, b) => (a.energy - (a.book ? 0.16 : 0)) - (b.energy - (b.book ? 0.16 : 0)))[0];
-    const energyGate = lvl === 2 ? 0.72 : 0.68;
-    if (!cand || (cand.energy > energyGate && !cand.book && diff >= 0)) continue;
-    const queuedBench = new Set(w.subQueue[side].map(q => q.benchUid));
-    const sub = w.benches[side]
-      .filter(b => !b.used && !b.isKeeper && !queuedBench.has(b.uid))
-      .sort((a, b) => {
-        const atkA = diff < 0 && /锋|边|翼|前腰/.test(a.primaryPos) ? 8 : diff > 0 && /卫|后腰/.test(a.primaryPos) ? 7 : 0;
-        const atkB = diff < 0 && /锋|边|翼|前腰/.test(b.primaryPos) ? 8 : diff > 0 && /卫|后腰/.test(b.primaryPos) ? 7 : 0;
-        const ovrA = a.attrs.reduce((x, y) => x + y, 0) + a.energy * 15 + atkA;
-        const ovrB = b.attrs.reduce((x, y) => x + y, 0) + b.energy * 15 + atkB;
-        return ovrB - ovrA;
-      })[0];
-    if (sub) queueSubstitution(w, side, cand.slot, sub.uid);
-  }
-}
+const aiCoachDeps = {
+  applyShout,
+  canShout,
+  currentShoutWindow,
+  queueSubstitution,
+};
 
 function onRelease(w, p, a) {
   w.off = null;
@@ -1490,6 +1349,9 @@ function restart(w) {
 
 export function resumeSecondHalf(w) {
   if (w.phase !== 'interval') return false;
+  // Let AI coaches deliver halftime talks, tactical adjustments & urgent halftime subs before H2 kickoff!
+  runAiCoachHalftime(w, aiCoachDeps);
+  flushSubstitutions(w);
   advance(w);
   w.half = 2; w.orientation = -1; w.off = null; w.race = null; w.celebrate = -100;
   // V8.4-C.10 #6: Re-compute attack-facing left/right flank lanes after half-time side switch!
@@ -1540,11 +1402,10 @@ export function tick(w) {
   }
   const shotActiveBefore = w.flight?.type === 'shot';
   if (w.phase === 'open') {
+    if (w.n % 10 === 0) observePitchForCoach(w);
     if (w.n % 50 === 0) {
       maybeCaptainTalk(w);
-      maybeAiTactics(w);
-      maybeAiShout(w);
-      maybeAiSubstitute(w);
+      stepAiCoaches(w, aiCoachDeps);
     }
     liveStep(w);
   } else {

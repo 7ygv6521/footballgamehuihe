@@ -25,7 +25,8 @@ export function defend(w, s) {
   w.defLocks ||= [{}, {}];
   const lock = w.defLocks[s];
   const curCarrierKey = w.own ? `${w.own.s}:${w.own.id}` : `free:${w.flight?.s ?? -1}`;
-  if (lock.carrierKey !== curCarrierKey) {
+  lock.carrierChanged = lock.carrierKey !== curCarrierKey;
+  if (lock.carrierChanged) {
     lock.carrierKey = curCarrierKey;
     lock.leadUntil = 0; lock.secondUntil = 0; lock.coverUntil = 0;
   }
@@ -144,9 +145,15 @@ export function defend(w, s) {
 
   const secondPress = pressers[1] || null;
   const cbSteppedOut = pressers.some(p => p.back && !p.wide);
-  const openMid = X >= 17.5;
+  // Protect box AND D-arc (up to 27.5m): never repel zonal defenders 7.4m away from a shooter standing at the D-arc!
+  const openMid = X >= 27.5;
   const secondPressNear = Boolean(secondPress && gap(secondPress, seen) < 4.2);
   const outletMan = players.filter(p => p.front).sort((a, b) => b.run - a.run)[0] || null;
+
+  // If an attacker gets the ball uncontested inside 28m (box/D-arc), wake the closest defender immediately!
+  if (!gkHolding && X < 28.0 && ballPressure > 2.8 && pressers[0]) {
+    pressers[0].next = Math.min(pressers[0].next, w.t);
+  }
 
   for (const p of players) {
     if (p.next > w.t) continue;
@@ -418,7 +425,10 @@ export function defend(w, s) {
       const transitionSprint = inTransition && pX > X + 1.5 && distDest > 2.4;
       const outOfPosition = transitionSprint || backCatchup || midCatchup || fwdElasticBack || pX > tx + 2.2 || distDest > 5.5 || (p.back && pX > seenX - 1.2) || (ballUncovered && p.back && pX > tx + 1.4);
       const lazyRecovery = (!transitionSprint && (p.front || p.wide) && !p.back && ((p.pref.xDefense || 0) < 0 || ((p.pref.xRun || 0) > 0 && (p.pref.xObey || 0) <= 0))) ? 0.88 : 1.0;
-      const v = (backCatchup || midCatchup ? 8.85 : transitionSprint ? 8.65 : fwdElasticBack ? 8.35 : outOfPosition ? 7.35 * lazyRecovery : (X > 66 ? 3.55 : isOutlet ? 3.85 : 4.45)) + formPace;
+      const highPressTired = (w.orders?.[s] === 'attack' && p.energy < 0.68 && ballUncovered && X > 24 && (p.back || !p.front))
+        ? clamp(0.84 + (p.energy - 0.48) * 0.80, 0.84, 1.0)
+        : 1.0;
+      const v = ((backCatchup || midCatchup ? 8.85 : transitionSprint ? 8.65 : fwdElasticBack ? 8.35 : outOfPosition ? 7.35 * lazyRecovery : (X > 66 ? 3.55 : isOutlet ? 3.85 : 4.45)) * highPressTired) + formPace;
       if (!outOfPosition && distDest < 1.8 && r < 14) {
         p.face = bearing(b.x - p.x, b.z - p.z); p.faceUntil = w.t + 0.16;
       }

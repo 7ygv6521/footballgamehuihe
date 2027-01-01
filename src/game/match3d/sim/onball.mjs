@@ -445,8 +445,8 @@ function value(w, p) {
   const frontPS = w.tuning?.frontPassSpeed ?? 8.95;
   const etaScale = D >= 38 ? (frontPS === 8.95 ? 1 : frontPS / 8.95) : (ownPS === 7.85 ? 1 : ownPS / 7.85);
   const gkMaxD = 42 + dna.patience * 10;
-  const crossThreshU = 15.2 - dna.crossBias * 7.2;
-  const crossThreshD = 75.0 - dna.crossBias * 20.0;
+  const crossThreshU = 15.2 - dna.crossBias * 6.4;
+  const crossThreshD = 78.0 - dna.crossBias * 11.0;
   const gkSp = w.tuning?.gkShortPref ?? 1;
   const safeSideIQ = clamp(((p.mental || 5.5) - 3.8) / 4.8, 0.20, 1.0);
 
@@ -462,8 +462,12 @@ function value(w, p) {
     const eta = clamp(length / ((D >= 38 ? (8.2 + length * 0.33) : (7.2 + length * 0.29)) * etaScale), 0.22, 2.05);
     const leadMult = vp.leadSkill * (1 + (w.rand() - 0.5) * vp.leadJitter);
     // Natural through-ball lead when target is genuinely sprinting into empty space behind opponent back line
+    const oppLineSpace = 105 - line;
     const isPenetratingRunner = q.job === 'break' || q.job === 'channel-run' || q.job === 'third-man' || q.job === 'late-run';
-    const breakRunLead = (isPenetratingRunner && foot > 44 && foot < 88 && q.vx * d > 1.5 && line - foot < 10) ? d * 2.6 : 0;
+    const highLineBreakRun = isPenetratingRunner && oppLineSpace >= 27 && foot >= 34 && foot < 86 && q.vx * d > 1.0 && pressure >= 1.9;
+    const breakRunLead = highLineBreakRun
+      ? d * clamp(3.4 + (oppLineSpace - 24) * 0.20, 3.4, 7.4)
+      : (isPenetratingRunner && foot > 44 && foot < 88 && q.vx * d > 1.5 && line - foot < 10) ? d * 2.6 : 0;
     // Safe-Side Pass IQ: bias pass target 0.5-0.9m away from a closely marking defender ("pass to the safe foot")!
     let safeOffX = 0, safeOffZ = 0;
     if (q.i && !isPenetratingRunner) {
@@ -501,7 +505,8 @@ function value(w, p) {
     if (!p.i && gkCloseBlock && length < 12) continue;
 
     const wantLowCross = cross && q.job !== 'far-post' && length <= 30 && block < 0.65 && (q.job === 'cutback' || (D > 68 && w.rand() < 0.66) || w.rand() < 0.52);
-    const loft = (cross && !wantLowCross && length > 11) || (!p.i && gkCloseBlock) || (!wantLowCross && length > 23 && block > 0.18) || (!wantLowCross && dna.inCounter && length > 22 && progress > 14);
+    const highLineChip = !wantLowCross && highLineBreakRun && oppLineSpace >= 29 && length > 19 && progress > 12 && block > 0.14;
+    const loft = (cross && !wantLowCross && length > 11) || (!p.i && gkCloseBlock) || highLineChip || (!wantLowCross && length > 23 && block > 0.18) || (!wantLowCross && dna.inCounter && length > 22 && progress > 14);
 
     // Human FOV Vision Cone
     const latSpan = Math.abs(z - p.z);
@@ -509,7 +514,7 @@ function value(w, p) {
     const targetAng = Math.abs(wrap(bearing(x - p.x, z - p.z) - p.yaw));
     const blindExcess = Math.max(0, targetAng - effCone);
     const buildUpKnownMate = D < 44 && pressure > 2.8 && q.i && (q.back || q.job === 'support' || q.job === 'width' || q.job === 'protect') && length <= 30;
-    const boxSightMult = buildUpKnownMate ? 0.20 : isCleanSwitch ? 0.28 : (cross || inBoxPass || (slot && D > 70) || q.job === 'overlap' || q.job === 'third-man' || q.job === 'late-run' || q.job === 'cutback' || q.job === 'give-and-go') ? 0.42 : 1.0;
+    const boxSightMult = buildUpKnownMate ? 0.20 : isCleanSwitch ? 0.28 : (cross || inBoxPass || (slot && D > 70) || q.job === 'overlap' || q.job === 'third-man' || q.job === 'late-run' || q.job === 'cutback' || q.job === 'give-and-go' || highLineBreakRun) ? 0.42 : 1.0;
     const visionPen = p.i === 0 ? 0 : (blindExcess * vp.conePenPerRad + (targetAng > 2.05 ? (targetAng - 2.05) * 1.45 : 0)) * boxSightMult;
 
     // Focus Lane (left / center / right)
@@ -549,7 +554,7 @@ function value(w, p) {
     if (dna.urgency < -0.35 && D >= 40 && block < 0.14 && space >= 3.4 && length <= 22) {
       dnaBonus += (-dna.urgency) * (dna.patience > 0.55 ? 3.2 : 1.6);
     }
-    const longPenaltyMult = isCleanSwitch ? 0.50 : clamp(1.45 - dna.directness * 1.05, 0.42, 1.55);
+    const longPenaltyMult = isCleanSwitch ? 0.50 : highLineBreakRun ? 0.35 : clamp(1.45 - dna.directness * 1.05, 0.42, 1.55);
 
     // Unified Expected-Threat (xT) * Maturity * Completion + Conditional Switch + Stall Urgency
     const passNextXT = pitchXT(tgtDepth, left);
@@ -607,6 +612,7 @@ function value(w, p) {
     const isOverlapPass = q.job === 'overlap' && progress > 1.5 && block < 0.32 && space > 2.2;
     const isThirdManPass = (q.job === 'third-man' || q.job === 'late-run') && progress > 4.0 && block < 0.24 && space > 2.3;
     const isThroughSplit = q.i && progress > 10.5 && tgtDepth > 56 && block < 0.20 && space > 2.4 && q.vx * d > 1.2;
+    const isHighLineBreakPass = q.i && highLineBreakRun && progress >= 10.0 && tgtDepth >= line - 2.5 && block < 0.34 && space >= 1.9;
     const isTapInPass = openTapInId && q.id === openTapInId;
     const comboJobBonus = (q.job === 'give-and-go' ? 4.6
       : isCutbackPass ? 12.5
@@ -614,10 +620,11 @@ function value(w, p) {
       : isOverlapPass ? 8.0
       : q.job === 'pocket' ? (dna.lowDefClear ? 0.8 : 4.2)
       : q.job === 'triangle' ? (dna.lowDefClear ? 0.4 : D < 78 ? 2.2 : 1.0)
-      : q.job === 'break' ? 5.2
+      : q.job === 'break' ? 5.6
       : isBoxRunnerJob ? 7.6
       : 0) * (block < 0.42 ? 1 : 0.30)
       + (isThroughSplit ? (4.8 + dna.directness * 3.4) : 0)
+      + (isHighLineBreakPass ? (6.8 + dna.directness * 5.0 + (dna.inCounter ? 4.4 : 0)) : 0)
       + (isTapInPass ? 22.0 : 0);
     const cleanComboBonus = (q.i && !dna.lowDefClear && D < 78 && length <= 22 && block < 0.16 && space >= 3.0) ? 1.55 : 0;
     const bouncePen = p.prev === q.id ? (q.job === 'give-and-go' ? 0 : pressure > 4.2 ? -6.8 : carryTime < 1.4 ? -2.6 : -1.4) : 0;
@@ -675,7 +682,7 @@ function value(w, p) {
     }
 
     const counterSurgeBonus = (dna.inCounter && progress >= 9.0 && block < 0.30 && space >= 1.8)
-      ? (3.2 + (q.job === 'break' ? 1.8 : 0))
+      ? (4.2 + (q.job === 'break' ? 2.6 : 0))
       : (w.orders?.[p.s] === 'possession' && q.i && block < 0.14 && length <= 19 && space >= 2.1 && progress > -7)
         ? 1.15 : 0;
 
@@ -691,7 +698,7 @@ function value(w, p) {
       to: q.id, loft, cross, lowCross: wantLowCross,
       planNextId: twoPly.nextId || 0,
       comboKind: isCutbackPass ? 'cutback' : isOverlapPass ? 'overlap' : q.job === 'give-and-go' ? 'give-and-go' : twoPly.nextId ? 'up-back-through' : isTapInPass ? 'tap-in' : null,
-      counterPass: (dna.inCounter || brain.phase === 'COUNTER') && progress > 10,
+      counterPass: (dna.inCounter || brain.phase === 'COUNTER' || isHighLineBreakPass) && progress > 10,
     });
   }
 
@@ -714,13 +721,15 @@ function value(w, p) {
     const aceAssistNow = w.t < (p.aceAssistUntil || 0);
     const aceShotPref = (isLongAce && !inOppBoxVal && range <= 29.5 && congestion < 0.85 ? 4.2 : p.aceSkill === 'poacher' && inOppBoxVal && u <= 14.0 && congestion < 1.05 ? 3.8 : 0)
       + (aceAssistNow && (inOppBoxVal || range <= 18.5) && congestion < 1.05 ? 2.8 : 0);
-    const shotDrought = (w.teamStats?.[p.s]?.shots || 0) === 0 && w.t > 92 && inBox < 1 && range <= 22.5 && u <= 14.5 && congestion < 1.35;
-    const edgeNoBoxPass = !inOppBoxVal && !hasOpenBoxPass && !canDriveIntoBox && range <= 20.6 && u <= 13.2 && congestion < 1.45;
-    const dZoneOpen = (inBox <= 1 && !hasOpenBoxPass && !canDriveIntoBox && range <= 20.4 && u <= 13.0 && congestion < 1.40) || edgeNoBoxPass;
-    const boxFeedWait = (!inOppBoxVal && !isLongAce && (hasOpenBoxPass || canDriveIntoBox) && range > 17.5) ? -8.5 : 0;
-    const longShotDet = (!isLongAce && !inOppBoxVal && range > 17.8)
-      ? ((range - 17.8) * 0.72 + Math.max(0, range - 21.5) * 2.25 + congestion * 1.40)
-      : 0;
+    const shotDrought = (w.teamStats?.[p.s]?.shots || 0) === 0 && w.t > 92 && inBox < 1 && range <= 22.0 && u <= 13.5 && congestion < 1.15 && pressure >= 2.0;
+    // Require genuine uncontested space (pressure >= 2.15m) & clean lane for outside-box edge shots so AI stops firing 8/11 blind 20m prayers into defenders!
+    const edgeNoBoxPass = !inOppBoxVal && !hasOpenBoxPass && !canDriveIntoBox && range <= 20.2 && u <= 12.5 && congestion < 1.15 && pressure >= 2.15;
+    const dZoneOpen = (inBox <= 1 && !hasOpenBoxPass && !canDriveIntoBox && range <= 20.0 && u <= 12.5 && congestion < 1.05 && pressure >= 2.25) || edgeNoBoxPass;
+    const boxFeedWait = (!inOppBoxVal && !isLongAce && (hasOpenBoxPass || canDriveIntoBox) && range > 17.0) ? -9.5 : 0;
+    const tightLongPen = (!inOppBoxVal && !isLongAce && range > 16.8 && pressure < 2.25) ? (2.25 - pressure) * 5.2 : 0;
+    const longShotDet = (!isLongAce && !inOppBoxVal && range > 17.5)
+      ? ((range - 17.5) * 0.92 + Math.max(0, range - 21.0) * 2.45 + congestion * 1.85 + tightLongPen)
+      : tightLongPen * 0.45;
     // Late trailing desperation: slightly bolder edge-of-box shooting (stronger for impatient / low-mental players)
     const lateDespShot = dna.urgency > 0.35 && range < 23 && congestion < 1.8
       ? dna.urgency * (2.8 + Math.max(0, 6.2 - (p.mental || 5.5)) * 0.75)
@@ -728,15 +737,15 @@ function value(w, p) {
     const boxUrgency = clearBoxShot ? 46.0
       : wideBoxWithOpenMate ? 0
       : primeBoxAngle ? 34.0
-      : edgeNoBoxPass ? 13.5
-      : (dZoneOpen || shotDrought) ? 11.0
+      : edgeNoBoxPass ? 5.8
+      : (dZoneOpen || shotDrought) ? 4.8
       : isLongAce ? 10.0
       : 0;
-    const dnaShotBias = inOppBoxVal ? (4.5 + dna.directness * 3.0) : (range < 21 ? (dna.directness - 0.35) * 4.2 : 0);
+    const dnaShotBias = inOppBoxVal ? (4.5 + dna.directness * 3.0) : (range < 21 ? (dna.directness - 0.35) * 3.8 : 0);
     const fastTempo = w.options?.tempoBoost || 0;
-    const zoneTempo = clearBoxShot ? fastTempo * 2.2 : primeBoxAngle ? fastTempo * 1.3 : (dZoneOpen || isLongAce) ? fastTempo * 0.8 : 0;
+    const zoneTempo = clearBoxShot ? fastTempo * 2.2 : primeBoxAngle ? fastTempo * 1.3 : (dZoneOpen || isLongAce) ? fastTempo * 0.55 : 0;
     const score = 25.5 - 0.32 * range - 0.16 * u - 1.85 * congestion - 2.4 * Math.max(0, u / Math.max(1, g) - 0.86)
-      - longShotDet + boxUrgency + boxFeedWait + (shotDrought ? 5.0 : 0) + lateDespShot
+      - longShotDet + boxUrgency + boxFeedWait + (shotDrought ? 4.2 : 0) + lateDespShot
       + 0.72 * p.pref.xFinish * indWeight + 0.45 * (p.shoot - 5) + dnaShotBias + formShot + footShot + aceShotPref + zoneTempo;
 
     const gkZ = oppGkVal?.z ?? 34;

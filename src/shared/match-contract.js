@@ -70,6 +70,47 @@ function normalizeContextItem(raw) {
   };
 }
 
+const COACH_PHILOSOPHIES = ['possession', 'pressing', 'counter', 'wing', 'bus', 'pragmatic'];
+const COACH_SUB_HABITS = ['early_impact', 'fitness_card', 'trust_xi', 'gambler'];
+const PHILOSOPHY_DEFAULTS = {
+  possession: { stubbornness: 0.78, riskAppetite: 0.58, temperament: 0.36, subHabit: 'trust_xi', title: '控球执念' },
+  pressing:   { stubbornness: 0.64, riskAppetite: 0.80, temperament: 0.82, subHabit: 'early_impact', title: '高位铁血' },
+  counter:    { stubbornness: 0.56, riskAppetite: 0.44, temperament: 0.48, subHabit: 'fitness_card', title: '防反刺客' },
+  wing:       { stubbornness: 0.50, riskAppetite: 0.66, temperament: 0.64, subHabit: 'early_impact', title: '边路爆破' },
+  bus:        { stubbornness: 0.74, riskAppetite: 0.22, temperament: 0.42, subHabit: 'fitness_card', title: '铁血大巴' },
+  pragmatic:  { stubbornness: 0.28, riskAppetite: 0.54, temperament: 0.52, subHabit: 'fitness_card', title: '务实变招' },
+};
+
+function inferPhilosophyFromOrder(order) {
+  if (order === 'possession') return 'possession';
+  if (order === 'attack') return 'pressing';
+  if (order === 'counter') return 'counter';
+  if (order === 'wing') return 'wing';
+  if (order === 'defend') return 'bus';
+  return 'pragmatic';
+}
+
+export function normalizeCoachProfile(raw, fallbackLevel = 1, fallbackOrder = 'balanced', fallbackShape = 0) {
+  const c = raw && typeof raw === 'object' ? raw : {};
+  const philosophy = COACH_PHILOSOPHIES.includes(c.philosophy) ? c.philosophy : inferPhilosophyFromOrder(fallbackOrder);
+  const base = PHILOSOPHY_DEFAULTS[philosophy] || PHILOSOPHY_DEFAULTS.pragmatic;
+  const level = clamp(Math.round(Number(c.level ?? fallbackLevel ?? 1)), 0, 2);
+  const subHabit = COACH_SUB_HABITS.includes(c.subHabit) ? c.subHabit : base.subHabit;
+  const prefForm = Number.isInteger(Number(c.preferredFormation))
+    ? clamp(Math.round(Number(c.preferredFormation)), 0, FORMATIONS_CATALOG.length - 1)
+    : clamp(Math.round(Number(fallbackShape ?? 0)), 0, FORMATIONS_CATALOG.length - 1);
+  return {
+    level,
+    philosophy,
+    stubbornness: Number(clamp(c.stubbornness ?? base.stubbornness, 0, 1).toFixed(2)),
+    riskAppetite: Number(clamp(c.riskAppetite ?? base.riskAppetite, 0, 1).toFixed(2)),
+    temperament: Number(clamp(c.temperament ?? base.temperament, 0, 1).toFixed(2)),
+    subHabit,
+    preferredFormation: prefForm,
+    title: typeof c.title === 'string' && c.title ? c.title.slice(0, 24) : base.title,
+  };
+}
+
 function defaultKit(side) {
   return side === 0
     ? { code: 'HOM', shirt: '#dc2626', trim: '#ffffff', shorts: '#ffffff', socks: '#dc2626', ink: '#ffffff', crest: '#991b1b', gk: '#20cb89', accent: '#ef4444', isLight: false }
@@ -107,7 +148,8 @@ export function normalizeMatchInput(raw) {
   const aiSides = Array.isArray(src.aiSides) && src.aiSides.length === 2
     ? [Boolean(src.aiSides[0]), Boolean(src.aiSides[1])]
     : [humanSide !== 0, humanSide !== 1];
-  const aiCoachLevels = [0, 1].map(s => clamp(Math.round(src.aiCoachLevels?.[s] ?? 2), 1, 3));
+  const aiCoachLevels = [0, 1].map(s => clamp(Math.round(src.aiCoachLevels?.[s] ?? 1), 0, 2));
+  const aiCoachProfiles = [0, 1].map(s => normalizeCoachProfile(src.aiCoachProfiles?.[s], aiCoachLevels[s], orders[s], shapes[s]));
 
   return {
     ...src,
@@ -127,6 +169,7 @@ export function normalizeMatchInput(raw) {
     humanSide,
     aiSides,
     aiCoachLevels,
+    aiCoachProfiles,
     preMatchHighlights: Array.isArray(src.preMatchHighlights) ? src.preMatchHighlights : [],
     kits: [0, 1].map(s => (src.kits?.[s] && typeof src.kits[s] === 'object' ? { ...defaultKit(s), ...src.kits[s] } : defaultKit(s))),
     nickByUid: src.nickByUid && typeof src.nickByUid === 'object' ? src.nickByUid : {},

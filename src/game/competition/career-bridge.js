@@ -165,9 +165,42 @@ export function prepareCareerMatch3D(s, w, fixture) {
   const lanes = ['balanced', 'balanced'];
   const duties = [{}, {}];
   const aiCoachLevels = [1, 1];
+  const aiCoachProfiles = [null, null];
   const authority = [computeAuthority(s, clubIds[0]), computeAuthority(s, clubIds[1])];
   const preEnergyMap = [{}, {}];
   const preMatchHighlights = [];
+
+  const STYLE_TO_PHILOSOPHY = ['pragmatic', 'wing', 'bus', 'possession', 'counter', 'pressing'];
+  const deriveBossPersonality = (club, bossProf, fallbackOrder, fallbackShape) => {
+    const boss = s.world.people[s.world.clubs[club]?.boss];
+    const level = Number.isInteger(bossProf?.level) ? Math.max(0, Math.min(2, bossProf.level)) : 1;
+    const philosophy = bossProf?.philosophy || STYLE_TO_PHILOSOPHY[bossProf?.style] || (fallbackOrder === 'attack' ? 'pressing' : fallbackOrder === 'defend' ? 'bus' : fallbackOrder === 'counter' ? 'counter' : fallbackOrder === 'wing' ? 'wing' : fallbackOrder === 'possession' ? 'possession' : 'pragmatic');
+    // Deterministic per-coach personality jitter from coach id / club id so two coaches of the same philosophy still have distinct habits!
+    const h = hashSeed(`coach-persona:${boss?.id ?? club}:${philosophy}`);
+    const j1 = ((h & 255) / 255 - 0.5) * 0.24;
+    const j2 = (((h >>> 8) & 255) / 255 - 0.5) * 0.24;
+    const j3 = (((h >>> 16) & 255) / 255 - 0.5) * 0.26;
+    const baseMap = {
+      possession: { s: 0.78, r: 0.58, t: 0.36, sub: ['trust_xi', 'fitness_card'] },
+      pressing:   { s: 0.62, r: 0.80, t: 0.82, sub: ['early_impact', 'gambler'] },
+      counter:    { s: 0.54, r: 0.44, t: 0.48, sub: ['fitness_card', 'early_impact'] },
+      wing:       { s: 0.48, r: 0.66, t: 0.64, sub: ['early_impact', 'gambler'] },
+      bus:        { s: 0.74, r: 0.22, t: 0.42, sub: ['fitness_card', 'trust_xi'] },
+      pragmatic:  { s: 0.28, r: 0.54, t: 0.52, sub: ['fitness_card', 'early_impact'] },
+    };
+    const b = baseMap[philosophy] || baseMap.pragmatic;
+    const clamp01 = v => Number(Math.max(0.08, Math.min(0.95, v)).toFixed(2));
+    const subPick = bossProf?.subHabit || b.sub[(h >>> 24) % b.sub.length];
+    return {
+      level,
+      philosophy,
+      stubbornness: bossProf?.stubbornness ?? clamp01(b.s + j1 + (level === 0 ? 0.14 : 0)),
+      riskAppetite: bossProf?.riskAppetite ?? clamp01(b.r + j2),
+      temperament: bossProf?.temperament ?? clamp01(b.t + j3),
+      subHabit: subPick,
+      preferredFormation: Number.isInteger(bossProf?.preferredFormation) ? bossProf.preferredFormation : fallbackShape,
+    };
+  };
 
   for (let side = 0; side < 2; side++) {
     const club = clubIds[side];
@@ -182,6 +215,7 @@ export function prepareCareerMatch3D(s, w, fixture) {
       lanes[side] = humanPlan?.lane || 'balanced';
       starterUids = eligibleXI(s, w.kind, club, humanPlan?.starters || []);
       aiCoachLevels[side] = 1;
+      aiCoachProfiles[side] = deriveBossPersonality(club, null, orders[side], shapes[side]);
     } else {
       const opp = predictOpponentSetup(s, w, club);
       const bossProf = opp.profile ?? s.world.people[s.world.clubs[club]?.boss]?.profile ?? coachProfile(club);
@@ -190,6 +224,7 @@ export function prepareCareerMatch3D(s, w, fixture) {
       lanes[side] = 'balanced';
       starterUids = opp.starters;
       aiCoachLevels[side] = Number.isInteger(bossProf?.level) ? Math.max(0, Math.min(2, bossProf.level)) : 1;
+      aiCoachProfiles[side] = deriveBossPersonality(club, bossProf, orders[side], shapes[side]);
     }
 
     const starterSet = new Set(starterUids);
@@ -341,6 +376,7 @@ export function prepareCareerMatch3D(s, w, fixture) {
     humanSide,
     aiSides: [humanSide !== 0, humanSide !== 1],
     aiCoachLevels,
+    aiCoachProfiles,
     preMatchHighlights,
     kits,
     nickByUid,

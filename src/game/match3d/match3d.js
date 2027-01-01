@@ -1245,6 +1245,7 @@ async function boot() {
     authority: cfg.authority,
     aiSides: cfg.aiSides,
     aiCoachLevels: cfg.aiCoachLevels,
+    aiCoachProfiles: cfg.aiCoachProfiles,
     teamCohesion: cfg.teamCohesion,
     matchContext: cfg.matchContext,
     halfSecs,
@@ -2688,6 +2689,7 @@ async function boot() {
           shapes: cfg.shapes, orders: cfg.orders, lanes: cfg.lanes,
           authority: cfg.authority, teamCohesion: cfg.teamCohesion,
           matchContext: cfg.matchContext, aiCoachLevels: cfg.aiCoachLevels,
+          aiCoachProfiles: cfg.aiCoachProfiles,
         },
         final: {
           min: mappedMinute(w), phase: w.phase, score: [...w.score],

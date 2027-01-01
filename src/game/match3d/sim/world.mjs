@@ -1,6 +1,7 @@
 // Career-aware 50Hz real-time physics world (based on V6 motion R30d)
 // One physical clock, metres and seconds. X runs goal to goal, Z touchline to touchline.
 import { normalizeTuning } from './tuning.mjs';
+import { normalizeCoachProfile } from '../../../shared/match-contract.js';
 export const DT = 0.02, R = 0.112, PI = Math.PI;
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
@@ -238,6 +239,12 @@ export function world(seed = 1, options = {}) {
       clamp(Math.round(Number(options.aiCoachLevels?.[0] ?? 1)), 0, 2),
       clamp(Math.round(Number(options.aiCoachLevels?.[1] ?? 1)), 0, 2),
     ],
+    aiCoachProfiles: [0, 1].map(i => normalizeCoachProfile(
+      options.aiCoachProfiles?.[i],
+      clamp(Math.round(Number(options.aiCoachLevels?.[i] ?? 1)), 0, 2),
+      normalizeOrder(options.orders?.[i]),
+      options.shapes?.[i] ?? 0
+    )),
     // External Match Context Hook (fed by career/cup/meta system; defaults to normal league match!)
     // targetDiff: desired goal margin (e.g. 0 = draw acceptable, 1 = must win, 2 = must win by >=2)
     // stakes: importance weight 0..1 (0.2 = low-stakes, 0.5 = normal league, 1.0 = final/relegation/knockout)
@@ -424,8 +431,8 @@ export function wakeTeam(w, side = -1, delay = 0.025, onTacticShift = false) {
 }
 
 const ORDER_ENERGY_MULT = {
-  attack: 1.11,
-  wing: 1.02,
+  attack: 1.20,
+  wing: 1.03,
   balanced: 1.0,
   possession: 0.94,
   counter: 0.92,

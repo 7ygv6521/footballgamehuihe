@@ -17,12 +17,12 @@ import { dir, depth, gap, clamp, obeyFactor } from './world.mjs';
  */
 export const TACTIC_DNA = {
   attack: {
-    lineBias: 9.6, lineMin: 22.0, lineMax: 56.5,
-    pressTrigger: 96, pressAppetite: 1.22,
-    attBackCap: 61.0, attDepthBias: 5.8, attPaceBoost: 0.22,
-    bankSep: 10.6, maxBlockLen: 31.0, width: 1.00,
-    directness: 0.66, crossBias: 0.55, patience: 0.46,
-    overlapX: 46, overlapNeed: 0.36, midSurge: 1.00, lowDefClear: false,
+    lineBias: 9.8, lineMin: 24.5, lineMax: 57.5,
+    pressTrigger: 88, pressAppetite: 1.13,
+    attBackCap: 60.5, attDepthBias: 4.2, attPaceBoost: 0.13,
+    bankSep: 10.6, maxBlockLen: 31.5, width: 1.00,
+    directness: 0.66, crossBias: 0.55, patience: 0.44,
+    overlapX: 46, overlapNeed: 0.38, midSurge: 0.90, lowDefClear: false,
   },
   possession: {
     lineBias: 5.4, lineMin: 12.5, lineMax: 50.5,
@@ -33,12 +33,12 @@ export const TACTIC_DNA = {
     overlapX: 48, overlapNeed: 0.42, midSurge: 0.88, lowDefClear: false,
   },
   wing: {
-    lineBias: 2.0, lineMin: 11.0, lineMax: 45.5,
-    pressTrigger: 68, pressAppetite: 0.96,
-    attBackCap: 54.5, attDepthBias: 4.5, attPaceBoost: 0.14,
+    lineBias: 2.4, lineMin: 11.5, lineMax: 46.5,
+    pressTrigger: 70, pressAppetite: 1.00,
+    attBackCap: 55.0, attDepthBias: 4.8, attPaceBoost: 0.15,
     bankSep: 9.6, maxBlockLen: 28.5, width: 1.08,
-    directness: 0.56, crossBias: 0.92, patience: 0.52,
-    overlapX: 40, overlapNeed: 0.30, midSurge: 0.86, lowDefClear: false,
+    directness: 0.56, crossBias: 0.78, patience: 0.58,
+    overlapX: 40, overlapNeed: 0.30, midSurge: 0.88, lowDefClear: false,
   },
   balanced: {
     lineBias: 0.0, lineMin: 10.0, lineMax: 43.0,
@@ -51,7 +51,7 @@ export const TACTIC_DNA = {
   counter: {
     lineBias: -3.2, lineMin: 12.5, lineMax: 41.0,
     pressTrigger: 64, pressAppetite: 0.92,
-    attBackCap: 48.5, attDepthBias: -1.5, attPaceBoost: 0.10,
+    attBackCap: 48.5, attDepthBias: -1.5, attPaceBoost: 0.12,
     bankSep: 8.6, maxBlockLen: 26.0, width: 0.91,
     directness: 0.88, crossBias: 0.48, patience: 0.36,
     overlapX: 50, overlapNeed: 0.52, midSurge: 0.84, lowDefClear: false,
@@ -513,10 +513,15 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
   }
 
   if (pressers[0]) {
-    if (pressers[0].id !== lock.leadId) {
+    const newLead = pressers[0].id !== lock.leadId;
+    if (newLead) {
       lock.leadId = pressers[0].id;
       lock.leadUntil = w.t + 0.80;
       if (pressers[0].job !== 'press') pressers[0].next = Math.min(pressers[0].next, w.t);
+    }
+    // Immediate reaction whenever ball switches carrier inside box/D-arc (<32m) so defenders never freeze 0.2s while shooter winds up!
+    if (lock.carrierChanged && X < 32.0) {
+      pressers[0].next = Math.min(pressers[0].next, w.t);
     }
   }
   if (pressers[1]) {
@@ -530,11 +535,12 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
   }
 
   // 4. Emergent Danger-Zone Man-Marking Handover:
-  //    - Every runner inside 29.5m (penalty box + edge-of-box, especially weak-side!) earns tight marking;
-  //    - Only skip decoys standing right on top of the ball carrier (<2.6m) or outside 29.5m when ball is pressed.
+  //    - Every runner inside 29.5m (penalty box + edge-of-box / D-arc, especially weak-side!) earns tight marking;
+  //    - Only skip decoys standing right on top of the ball carrier (<2.2m) or outside 25m central / 29.5m edge when ball is pressed.
   for (const t of threats) {
     const q = t.q;
-    if (X >= 17.0 && pressers.length >= 1 && !t.inPenaltyBox && (gap(q, seen) < 2.6 || (!t.inEdgeZone && gap(q, seen) < 4.5))) continue;
+    const inArcDanger = t.qx <= 25.5 && Math.abs(q.z - 34) <= 20.5;
+    if (X >= 17.0 && pressers.length >= 1 && !t.inPenaltyBox && !inArcDanger && (gap(q, seen) < 2.4 || (!t.inEdgeZone && gap(q, seen) < 4.5))) continue;
     let bestP = null, bestU = 0;
     for (const p of players) {
       if (assigned.has(p)) continue;

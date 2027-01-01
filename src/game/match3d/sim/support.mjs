@@ -247,11 +247,14 @@ export function support(w, s) {
   const brain = getTeamBrain(w, s);
   const a = attackMap(w, s, dna);
   const { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX } = a;
-  // Lightning Counter Sprinters (Real Madrid / Liverpool style staggered shoulder break when brain.phase === 'COUNTER')
-  const counterSprinters = (brain.elite > 0.15 && brain.phase === 'COUNTER')
+  // Lightning Counter Sprinters: triggered geometrically for ANY team during transition when opponent's actual backline leaves >=31m behind!
+  // (Higher cohesion adds a 3rd staggered runner and sharper synchronization; zero oppOrder peeking!)
+  const spaceBehindOpp = 105 - oppBackX;
+  const oppLineExposed = Boolean((dna.inCounter || (w.counterWindowUntil?.[s] || 0) > w.t) && spaceBehindOpp >= 31 && x >= 15 && x <= 72);
+  const counterSprinters = (oppLineExposed || (brain.elite > 0.15 && brain.phase === 'COUNTER'))
     ? w.teams[s].filter(q => q.i && !q.out && !q.back && q !== w.own && q !== dmPlayer)
         .sort((u, v) => (v.run + (v.front ? 2.5 : 0) + (v.wide ? 1.0 : 0)) - (u.run + (u.front ? 2.5 : 0) + (u.wide ? 1.0 : 0)))
-        .slice(0, 3)
+        .slice(0, brain.elite > 0.15 ? 3 : 2)
     : [];
   const focusLane = w.lanes?.[s] || 'balanced';
   const targetWingSign = focusLane === 'left' ? -d : focusLane === 'right' ? d : 0;
@@ -569,19 +572,20 @@ export function support(w, s) {
       if (quickCombo && x > 44) showArrow = true;
     }
 
-    // 10b. V6 Team Tactical Brain (cohesion > 0.55): 3-2-5 Five-Corridor Siege, BREAK Half-Space Surges & COUNTER Lightning Sprints!
-    if (brain.elite > 0.12 && !looseBall && !gkBuild) {
-      const cIdx = counterSprinters.indexOf(p);
-      if (brain.phase === 'COUNTER' && cIdx >= 0 && !isBoxSlot) {
-        // Real Madrid style staggered diagonal shoulder runs behind high backline (left / right / central channels)
-        const cLat = cIdx === 0 ? (b.z >= 34 ? -15.5 : 15.5) : cIdx === 1 ? (b.z >= 34 ? 17.5 : -17.5) : 0;
-        const cDepth = clamp(Math.max(x + 20.0, oppBackX + 0.3), 56.0, Math.min(97.5, line - 0.30));
-        tx = tx * (1 - brain.elite) + cDepth * brain.elite;
-        tz = tz * (1 - brain.elite) + clamp(34 + cLat, 5.5, 62.5) * brain.elite;
-        task = 'break';
-        pace = Math.max(pace, 8.95 + brain.elite * 0.30);
-        showArrow = true;
-      } else if (brain.grid325 && !isBoxSlot && task !== 'give-and-go' && task !== 'overlap') {
+    // 10b. Geometric Counter-Behind Sprints (all teams vs exposed high line!) + V6 Team Tactical Brain 3-2-5 Siege (cohesion > 0.55)
+    const cIdx = counterSprinters.indexOf(p);
+    if (!looseBall && !gkBuild && cIdx >= 0 && !isBoxSlot && (oppLineExposed || (brain.elite > 0.12 && brain.phase === 'COUNTER'))) {
+      // Staggered diagonal shoulder runs behind high backline (left / right / central channels)
+      const cBlend = oppLineExposed ? clamp(0.76 + brain.elite * 0.24, 0.76, 1.0) : brain.elite;
+      const cLat = cIdx === 0 ? (b.z >= 34 ? -15.5 : 15.5) : cIdx === 1 ? (b.z >= 34 ? 17.5 : -17.5) : 0;
+      const cDepth = clamp(Math.max(x + 21.0, oppBackX + 1.2), 54.0, Math.min(97.5, line - 0.30));
+      tx = tx * (1 - cBlend) + cDepth * cBlend;
+      tz = tz * (1 - cBlend) + clamp(34 + cLat, 5.5, 62.5) * cBlend;
+      task = 'break';
+      pace = Math.max(pace, 9.05 + brain.elite * 0.25);
+      showArrow = true;
+    } else if (brain.elite > 0.12 && !looseBall && !gkBuild) {
+      if (brain.grid325 && !isBoxSlot && task !== 'give-and-go' && task !== 'overlap') {
         const sl = brain.grid325.get(p.id);
         if (sl) {
           let gx = sl.x, gz = sl.z;
