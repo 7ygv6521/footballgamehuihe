@@ -521,16 +521,17 @@ function maybeAiTactics(w) {
       }
     } else if (diff === 1 && min >= lateGate) {
       if (lvl === 0) continue; // Rookie coach rarely parks the bus cleanly
-      const nextOrder = w.orders[side] === 'counter' ? 'defend' : (w.rand() < 0.55 ? 'defend' : 'counter');
+      // V6.1: Stay dangerous on the break (`counter`) at 70-81', only lock into `defend` / 5-4-1 in the final ~8 minutes!
+      const veryLate = min >= 82;
+      const nextOrder = veryLate ? 'defend' : 'counter';
       let changed = false;
       if (w.orders[side] !== nextOrder) {
         w.orders[side] = nextOrder;
         changed = true;
       }
       let shapeChanged = false;
-      const lockMin = lvl === 2 ? 72 : 78;
-      if (min >= lockMin && ![5, 9].includes(w.shapes[side])) {
-        w.shapes[side] = 5; // 5-4-1 compact lock
+      if (veryLate && ![5, 9].includes(w.shapes[side])) {
+        w.shapes[side] = 5; // 5-4-1 compact lock only in final stretch
         roles(w);
         shapeChanged = true;
         changed = true;
@@ -539,10 +540,35 @@ function maybeAiTactics(w) {
         w.aiTacticDone.add(key);
         const msg = shapeChanged
           ? `改打五后卫并切「${ORDER_LABELS[nextOrder]}」稳守胜果`
-          : `切换「${ORDER_LABELS[nextOrder]}」收缩防线`;
+          : `切换「${ORDER_LABELS[nextOrder]}」稳守反击`;
         note(w, 'tactic', null, { team: side, kind: 'aiShift', coachLevel: lvl, order: nextOrder, shape: w.shapes[side], label: msg, minute: min });
       }
     }
+  }
+}
+
+// V6.1: Symmetric AI Coach Touchline Shouts (uses exact same applyShout rules, cooldowns & authority double-edge as human!)
+function maybeAiShout(w) {
+  const aiSides = w.options?.aiSides;
+  if (!aiSides) return;
+  const min = mappedMinute(w);
+  for (let side = 0; side < 2; side++) {
+    if (!aiSides[side]) continue;
+    const lvl = clamp(Math.round(Number(w.aiCoachLevels?.[side] ?? 1)), 0, 2);
+    if (lvl === 0) continue; // Rookie coach rarely delivers effective touchline talks
+    const win = currentShoutWindow(w);
+    if (!canShout(w, side, win)) continue;
+    const diff = w.score[side] - w.score[1 - side];
+    const team = w.teams[side].filter(p => !p.out);
+    const coldCount = team.filter(p => (p.formTier || 0) < 0).length;
+    const bookedCount = team.filter(p => p.book > 0).length;
+    // Halftime / early 2nd half (lvl>=1) or late 2nd half (lvl===2, min>=66)
+    const shouldH1 = lvl === 2 && win === 'h1' && min >= 28 && (diff < 0 || coldCount >= 3);
+    const shouldHalf = win === 'half' && (diff <= 0 || coldCount >= 2);
+    const shouldH2 = win === 'h2' && min >= (lvl === 2 ? 64 : 72) && (diff < 0 || (diff === 0 && lvl === 2) || (diff > 0 && (coldCount >= 2 || bookedCount >= 2)));
+    if (!shouldH1 && !shouldHalf && !shouldH2) continue;
+    const mode = diff < 0 ? 'attack' : (diff > 0 ? (bookedCount >= 2 ? 'discipline' : 'calm') : (coldCount >= 2 ? 'calm' : 'attack'));
+    applyShout(w, side, mode);
   }
 }
 
@@ -860,9 +886,11 @@ function keepers(w) {
     if (job !== 'save' && job !== 'claim') {
       if (!w.own && inbox(w, s, b) && dist < 10.5 && len(b.vx, b.vz) < 12.5 && w.flight?.from !== g.id) {
         to = { x: b.x + b.vx * 0.20, z: b.z + b.vz * 0.20 }; job = 'collect'; pace = 7.1;
-      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < 26 && Math.abs(b.z - 34) < 22) {
-        const meet = { x: clamp(b.x + b.vx * 0.45, 1, 104), z: clamp(b.z + b.vz * 0.45, 6, 62) };
-        if (depth(w, s, meet.x) < 20.5) {
+      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < 33 && Math.abs(b.z - 34) < 24) {
+        const leadT = clamp(0.45 + ((g.mental || 5.5) - 5.0) * 0.05, 0.38, 0.65);
+        const meet = { x: clamp(b.x + b.vx * leadT, 1, 104), z: clamp(b.z + b.vz * leadT, 6, 62) };
+        const meetD = depth(w, s, meet.x);
+        if (meetD < 26.5) {
           let oppArr = 99;
           for (const opp of w.teams[1 - s]) {
             if (!opp.i || opp.out) continue;
@@ -870,8 +898,9 @@ function keepers(w) {
             if (a < oppArr) oppArr = a;
           }
           const gkArr = arrival(g, meet);
-          if (gkArr < oppArr - 0.04 || (depth(w, s, meet.x) < 16.5 && gkArr < oppArr + 0.14)) {
-            to = meet; job = 'sweep'; pace = isMiracle ? 7.8 : 7.4;
+          const defBetween = squad.some(q => q.i && !q.out && depth(w, s, q.x) < meetD + 1.5 && gap(q, meet) < 6.5);
+          if (!defBetween && (gkArr < oppArr + 0.08 || (meetD < 17.5 && gkArr < oppArr + 0.22))) {
+            to = meet; job = 'sweep'; pace = isMiracle ? 8.3 : 7.95;
           }
         }
       } else if (w.own && w.own.s !== s && x < 29 && Math.abs(b.z - 34) < 18) {
@@ -1114,13 +1143,15 @@ export function setup(w, r) {
     : pickDutyTaker(w, s, kind, a, X);
   if (kind === 'kickoff') {
     for (const p of w.players) {
-      const xx = p.i ? 24 + 21 * p.band : 3, zz = p.i ? 34 + p.lane * (p.wide ? 23 : 15) : 34;
+      const isKickingBack = p.s === s && p.i && p.back;
+      const xx = !p.i ? 3 : isKickingBack ? (p.wide ? 32.5 : 26.5) : 24 + 21 * p.band;
+      const zz = !p.i ? 34 : isKickingBack ? (34 + Math.sign(p.lane || 1) * (p.wide ? 23.5 : 11.5)) : 34 + p.lane * (p.wide ? 23 : 15);
       moveTo(p, pos(w, p.s, xx, zz));
     }
     const mate = a.find(p => p.i === 6) || a[2];
-    if (mate && mate !== pick) moveTo(mate, pos(w, s, 45.2, 35.4));
+    if (mate && mate !== pick) moveTo(mate, pos(w, s, 38.5, 35.4));
     const mate2 = a.find(p => p.i === 5 && p !== pick && p !== mate);
-    if (mate2) moveTo(mate2, pos(w, s, 42.5, 28.5));
+    if (mate2) moveTo(mate2, pos(w, s, 34.5, 28.5));
   } else if (kind === 'goalKick') {
     const cbs = a.filter(p => p.i && p.back && !p.wide);
     for (const p of w.players) {
@@ -1491,6 +1522,7 @@ export function match(seed = 1, options = {}) {
   roles(w);
   Object.assign(w, {
     rules: true,
+    teamCohesion: Array.isArray(opts.teamCohesion) ? [...opts.teamCohesion] : [0.55, 0.55],
     onRelease: (w, p, a) => { w.attacker = p; onRelease(w, p, a); },
     outside, offside, keepers, keeperTouch, foul, pullBackAdvantage,
     halfSecs: opts.halfSecs, celebrate: -100, cut: 0,
@@ -1511,6 +1543,7 @@ export function tick(w) {
     if (w.n % 50 === 0) {
       maybeCaptainTalk(w);
       maybeAiTactics(w);
+      maybeAiShout(w);
       maybeAiSubstitute(w);
     }
     liveStep(w);

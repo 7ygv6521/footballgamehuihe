@@ -6,6 +6,7 @@ await build({entryPoints:['src/game/browser.js'],bundle:true,format:'esm',target
 await build({entryPoints:['src/game/presentation/continuous-worker.js'],bundle:true,format:'esm',target:'es2022',outfile:out+'/continuous-worker.js',minifySyntax:true,treeShaking:true,legalComments:'none'});
 await build({entryPoints:{career:'src/game/competition/career.js'},bundle:true,format:'esm',target:'es2022',outdir:out,minifySyntax:true,legalComments:'none'});
 await build({entryPoints:['src/game/competition/week-worker.js'],bundle:true,format:'iife',platform:'browser',target:'es2022',outfile:out+'/career-worker.js',minifySyntax:true,legalComments:'none'});
+await build({entryPoints:['src/game/competition/career-host.js'],bundle:true,format:'esm',target:'es2022',outfile:out+'/career-host.js',minifySyntax:true,treeShaking:true,legalComments:'none'});
 await build({entryPoints:['src/game/match3d/match3d.js'],bundle:true,format:'esm',target:'es2022',outfile:out+'/match3d.js',minifySyntax:true,treeShaking:true,legalComments:'none'});
 for(const name of ['career.html','career.css'])fs.copyFileSync('src/game/competition/'+name,out+'/'+name);
 for(const name of ['match3d.html','match3d.css'])fs.copyFileSync('src/game/match3d/'+name,out+'/'+name);

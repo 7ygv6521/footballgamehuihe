@@ -1,0 +1,29 @@
+# ==============================================================================
+# Football Tactics Coach — Two-Account Ownership Rules (CODEOWNERS)
+# ==============================================================================
+# Replace @FRIEND_GITHUB_HANDLE with your collaborator's GitHub username once
+# they are added to this repository as a collaborator.
+#
+# Branching convention:
+#   - On-Pitch (球场之内):  feat/onpitch-*   -> PR into main/work branch
+#   - Off-Pitch (球场之外): feat/offpitch-*  -> PR into main/work branch
+#   - Shared Contract:     requires review from BOTH owners!
+# ==============================================================================
+
+# --- Zone A: On-Pitch / Match Engine & 3D Broadcast (Account A) ---
+/src/game/match3d/                   @7ygv6521
+/src/game/audio/                     @7ygv6521
+
+# --- Zone B: Off-Pitch / Career, Economy, Training & Meta (Account B) ---
+/src/game/competition/               @FRIEND_GITHUB_HANDLE
+/src/game/coach/                     @FRIEND_GITHUB_HANDLE
+/src/game/mental-form.js             @FRIEND_GITHUB_HANDLE
+/src/game/data/                      @FRIEND_GITHUB_HANDLE
+
+# --- Zone C: Frozen Shared Contract & Integration (BOTH owners must approve) ---
+/src/shared/                         @7ygv6521 @FRIEND_GITHUB_HANDLE
+/src/game/ace-skills.js              @7ygv6521 @FRIEND_GITHUB_HANDLE
+/scripts/build-game.mjs              @7ygv6521 @FRIEND_GITHUB_HANDLE
+/scripts/deploy-preview-pages.mjs    @7ygv6521 @FRIEND_GITHUB_HANDLE
+/scripts/checks/check-boundary.mjs   @7ygv6521 @FRIEND_GITHUB_HANDLE
+/docs/CONTRACT_AND_COLLABORATION.md  @7ygv6521 @FRIEND_GITHUB_HANDLE

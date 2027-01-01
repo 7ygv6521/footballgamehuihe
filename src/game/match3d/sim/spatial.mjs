@@ -1,0 +1,620 @@
+// Unified Football Ecosystem Brain: TACTIC_DNA, Match-State Urgency Hook, Spatial Fields & Emergent Defense Allocator
+// Single source of truth shared by onball.mjs, support.mjs, and defense.mjs.
+// Eliminates scattered tactical if/else patch piles and zero-cheating (NEVER reads opponent's secret tactic label!).
+import { dir, depth, gap, clamp, obeyFactor } from './world.mjs';
+
+/**
+ * Unified 6-Tactic Continuous Ecosystem DNA Table.
+ * Every tactical style expresses itself through continuous physical/spatial tendencies:
+ *  - lineBias / lineMin / lineMax: defensive back-line baseline & range
+ *  - pressTrigger / pressAppetite: where & how aggressively pressing emerges
+ *  - attBackCap / attDepthBias: attacking rest-defense & forward support height
+ *  - bankSep: natural longitudinal elastic spacing between Back-Mid-Fwd lines (m)
+ *  - width: horizontal pitch expansion (0.86..1.08)
+ *  - directness: vertical through-ball / long-pass appetite (0..1)
+ *  - crossBias: wide crossing appetite (0..1)
+ *  - patience: short-pass retention & build-up composure (0..1)
+ */
+export const TACTIC_DNA = {
+  attack: {
+    lineBias: 9.6, lineMin: 22.0, lineMax: 56.5,
+    pressTrigger: 96, pressAppetite: 1.22,
+    attBackCap: 61.0, attDepthBias: 5.8, attPaceBoost: 0.22,
+    bankSep: 10.6, maxBlockLen: 31.0, width: 1.00,
+    directness: 0.66, crossBias: 0.55, patience: 0.46,
+    overlapX: 46, overlapNeed: 0.36, midSurge: 1.00, lowDefClear: false,
+  },
+  possession: {
+    lineBias: 5.4, lineMin: 12.5, lineMax: 50.5,
+    pressTrigger: 84, pressAppetite: 1.08,
+    attBackCap: 58.0, attDepthBias: 4.0, attPaceBoost: -0.06,
+    bankSep: 9.5, maxBlockLen: 27.5, width: 1.00,
+    directness: 0.30, crossBias: 0.16, patience: 0.94,
+    overlapX: 48, overlapNeed: 0.42, midSurge: 0.88, lowDefClear: false,
+  },
+  wing: {
+    lineBias: 2.0, lineMin: 11.0, lineMax: 45.5,
+    pressTrigger: 68, pressAppetite: 0.96,
+    attBackCap: 54.5, attDepthBias: 4.5, attPaceBoost: 0.14,
+    bankSep: 9.6, maxBlockLen: 28.5, width: 1.08,
+    directness: 0.56, crossBias: 0.92, patience: 0.52,
+    overlapX: 40, overlapNeed: 0.30, midSurge: 0.86, lowDefClear: false,
+  },
+  balanced: {
+    lineBias: 0.0, lineMin: 10.0, lineMax: 43.0,
+    pressTrigger: 66, pressAppetite: 0.94,
+    attBackCap: 53.0, attDepthBias: 0.0, attPaceBoost: 0.0,
+    bankSep: 9.4, maxBlockLen: 28.5, width: 0.97,
+    directness: 0.52, crossBias: 0.50, patience: 0.62,
+    overlapX: 50, overlapNeed: 0.48, midSurge: 0.78, lowDefClear: false,
+  },
+  counter: {
+    lineBias: -3.2, lineMin: 12.5, lineMax: 41.0,
+    pressTrigger: 64, pressAppetite: 0.92,
+    attBackCap: 48.5, attDepthBias: -1.5, attPaceBoost: 0.10,
+    bankSep: 8.6, maxBlockLen: 26.0, width: 0.91,
+    directness: 0.88, crossBias: 0.48, patience: 0.36,
+    overlapX: 50, overlapNeed: 0.52, midSurge: 0.84, lowDefClear: false,
+  },
+  defend: {
+    lineBias: -6.2, lineMin: 13.5, lineMax: 35.5,
+    pressTrigger: 58, pressAppetite: 0.84,
+    attBackCap: 43.0, attDepthBias: -5.5, attPaceBoost: -0.10,
+    bankSep: 8.0, maxBlockLen: 23.5, width: 0.83,
+    directness: 0.74, crossBias: 0.42, patience: 0.46,
+    overlapX: 56, overlapNeed: 0.76, midSurge: 0.44, lowDefClear: true,
+  },
+};
+
+/**
+ * Individual player's natural attacking forward-surge drive (0..1) from personality, role band, attributes & stamina.
+ * Allows aggressive B2B midfielders, attacking wing-backs, and ball-playing CBs to stand out organically!
+ */
+export function playerAttackDrive(p) {
+  if (!p || !p.i) return 0;
+  const xRun = p.pref?.xRun || 0;
+  const xDef = p.pref?.xDefense || 0;
+  const xCarry = p.pref?.xBall || 0;
+  const band = p.band ?? 0.45;
+  const paceNorm = clamp(((p.run || 5.5) - 4.0) / 5.0, 0, 1);
+  const shootNorm = clamp(((p.shoot || 5.0) - 4.0) / 5.0, 0, 1);
+  const fatigueMult = clamp(0.45 + (p.energy ?? 1) * 0.65, 0.45, 1.05);
+  const raw = 0.28 + band * 0.24 + xRun * 0.20 - xDef * 0.14 + xCarry * 0.08 + paceNorm * 0.14 + shootNorm * 0.10;
+  return clamp(raw * fatigueMult, 0.08, 1.0);
+}
+
+/**
+ * Count how many outfield rest-defense teammates (backs + deep mids) remain goal-side of `refDepth`
+ * so forward surges, overlaps & CB carries are always self-regulated by real defensive cover!
+ */
+export function restDefenseCount(w, s, refDepth, excludePlayer = null) {
+  let cnt = 0;
+  for (const m of w.teams[s]) {
+    if (!m.i || m.out || m === excludePlayer) continue;
+    const md = depth(w, s, m.x);
+    if (md <= refDepth + 3.5 && (m.back || (!m.front && (m.band ?? 0.5) < 0.48))) cnt++;
+  }
+  return cnt;
+}
+
+/**
+ * External Match-Context & Late-Game Psychological Urgency Hook.
+ * Reads optional `w.matchContext[s] = { targetDiff, stakes }` (defaults `{ targetDiff: 0, stakes: 0.5 }`).
+ *  - `targetDiff`: external goal-margin requirement (0 = draw acceptable, 1 = must win, 2 = must win by >=2)
+ *  - `stakes`: match importance 0..1 (0.2 = low-stakes, 0.5 = standard league, 1.0 = must-win/cup/relegation)
+ * Nonlinear time curve: almost zero in first 60% of match, rises smoothly in 60%-75%, peaks in final 25%.
+ * Returns `urgency ∈ [-1, +1]`:
+ *  - `+1`: late-game trailing / below targetDiff in high-stakes match -> push higher, play more direct, press harder
+ *  - ` 0`: normal tactical equilibrium
+ *  - `-1`: late-game safely ahead -> conserve energy, lower reckless verticality, control tempo in safe zones
+ */
+export function matchUrgency(w, s) {
+  const ctx = w.matchContext?.[s] || {};
+  const targetDiff = Number.isFinite(Number(ctx.targetDiff)) ? Number(ctx.targetDiff) : 0;
+  const stakes = clamp(Number(ctx.stakes ?? 0.5), 0, 1);
+  const fullSecs = Math.max(60, (w.halfSecs || 120) * 2);
+  const progress = clamp((w.t || 0) / fullSecs, 0, 1);
+  // Nonlinear time ramp: ~0 before 58% of match, gentle 58%-75%, strong in final 25%
+  const timeWeight = progress < 0.58
+    ? 0
+    : progress < 0.75
+      ? ((progress - 0.58) / 0.17) * 0.38
+      : 0.38 + ((progress - 0.75) / 0.25) * 0.62;
+
+  const curDiff = (w.score?.[s] || 0) - (w.score?.[1 - s] || 0);
+  const relDiff = curDiff - targetDiff;
+  let rawSignal = 0;
+  if (relDiff < 0) {
+    rawSignal = clamp(-relDiff * 0.68, 0, 1.0) * (0.55 + 0.45 * stakes);
+  } else if (relDiff === 0) {
+    rawSignal = stakes > 0.65 ? (stakes - 0.65) * 0.45 : 0;
+  } else if (relDiff === 1) {
+    rawSignal = -(0.52 + 0.36 * stakes);
+  } else {
+    rawSignal = -(0.68 + 0.22 * stakes);
+  }
+  const urgency = clamp(rawSignal * timeWeight, -1, 1);
+  return { urgency, timeWeight, relDiff, curDiff, targetDiff, stakes };
+}
+
+/**
+ * Compute Effective Continuous DNA for team `s` (optionally modulated by player `p`'s obedience & composure).
+ * Bounds urgency shift so the manager's chosen tactic ALWAYS remains the primary chassis (no double-overshoot!).
+ */
+export function effectiveDNA(w, s, p = null) {
+  const order = w.orders?.[s] || 'balanced';
+  const base = TACTIC_DNA[order] || TACTIC_DNA.balanced;
+  const inCounter = order === 'counter' && w.t < (w.counterWindowUntil?.[s] || 0);
+  const { urgency, relDiff, stakes } = matchUrgency(w, s);
+
+  const obey = p ? obeyFactor(w, p) : 0.85;
+  const mental = p ? (p.mental || 5.5) : 5.5;
+  const anxietyMult = p ? clamp(1.15 - (mental - 5.5) * 0.08 + (1 - obey) * 0.35, 0.72, 1.42) : 1.0;
+  const effU = clamp(urgency * anxietyMult, -1, 1);
+
+  const lineShift = effU * 4.2;
+  const pressShift = effU * 9.5;
+  const backCapShift = effU * 4.5;
+
+  return {
+    order,
+    inCounter,
+    urgency: effU,
+    rawUrgency: urgency,
+    relDiff,
+    stakes,
+    lineBias: clamp(base.lineBias + lineShift, -11.0, 12.0),
+    lineMin: base.lineMin,
+    lineMax: clamp(base.lineMax + lineShift * 0.85, 27.0, 58.0),
+    pressTrigger: clamp(base.pressTrigger + pressShift, 44, 99),
+    pressAppetite: clamp(base.pressAppetite + effU * 0.16, 0.58, 1.35),
+    attBackCap: clamp(base.attBackCap + backCapShift + (inCounter ? 4.0 : 0), 42.0, 64.0),
+    attDepthBias: base.attDepthBias + effU * 3.8 + (inCounter ? 9.5 : 0),
+    attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + (inCounter ? 0.55 : 0),
+    bankSep: clamp(base.bankSep + effU * 0.35, 8.6, 10.4),
+    maxBlockLen: clamp(base.maxBlockLen + effU * 1.2, 25.5, 31.5),
+    width: clamp(base.width + (effU > 0.3 ? 0.03 : effU < -0.3 ? -0.03 : 0), 0.86, 1.10),
+    directness: clamp(base.directness + effU * 0.22 + (inCounter ? 0.22 : 0), 0.22, 0.96),
+    crossBias: clamp(base.crossBias + Math.max(0, effU) * 0.22, 0.14, 0.98),
+    patience: clamp(base.patience - effU * 0.24 - (inCounter ? 0.22 : 0), 0.18, 0.95),
+    overlapX: clamp(base.overlapX - Math.max(0, effU) * 5.0, 38, 60),
+    overlapNeed: clamp(base.overlapNeed - effU * 0.14 - (inCounter ? 0.08 : 0), 0.24, 0.88),
+    midSurge: clamp(base.midSurge + effU * 0.18 + (inCounter ? 0.16 : 0), 0.32, 1.12),
+    lowDefClear: base.lowDefClear || (effU < -0.55 && base.patience < 0.50),
+  };
+}
+
+/**
+ * Evaluate local crowd density and numerical balance in the forward cone/corridor
+ * from carrier `p` toward `(aimX, aimZ)`.
+ */
+export function crowdAhead(w, p, aimX, aimZ, coneLen = 11.5, coneHalfW = 6.2) {
+  const dx0 = aimX - p.x, dz0 = aimZ - p.z;
+  const dist0 = Math.max(0.01, Math.hypot(dx0, dz0));
+  const ux = dx0 / dist0, uz = dz0 / dist0;
+  let oppCnt = 0, mateCnt = 0, nearestOpp = 99;
+  for (const o of w.teams[1 - p.s]) {
+    if (!o.i || o.out) continue;
+    const rx = o.x - p.x, rz = o.z - p.z;
+    const fwd = rx * ux + rz * uz;
+    const lat = Math.abs(rx * uz - rz * ux);
+    if (fwd > -0.8 && fwd < coneLen && lat < coneHalfW) {
+      oppCnt++;
+      const d = Math.hypot(rx, rz);
+      if (d < nearestOpp) nearestOpp = d;
+    }
+  }
+  for (const m of w.teams[p.s]) {
+    if (m === p || !m.i || m.out) continue;
+    const rx = m.x - p.x, rz = m.z - p.z;
+    const fwd = rx * ux + rz * uz;
+    const lat = Math.abs(rx * uz - rz * ux);
+    if (fwd > -0.8 && fwd < coneLen && lat < coneHalfW + 1.0) mateCnt++;
+  }
+  const netCrowd = oppCnt - mateCnt;
+  const trapped = (oppCnt >= 3 && oppCnt > mateCnt + 1) || (oppCnt >= 2 && nearestOpp < 3.5 && mateCnt === 0);
+  return { oppCnt, mateCnt, netCrowd, nearestOpp, trapped };
+}
+
+/**
+ * Left / Center / Right corridor defensive density for weak-side switch detection.
+ */
+export function corridorDensity(w, attSide) {
+  const def = [0, 0, 0];
+  const att = [0, 0, 0];
+  const bin = z => (z < 22.5 ? 0 : z > 45.5 ? 2 : 1);
+  for (const o of w.teams[1 - attSide]) if (o.i && !o.out) def[bin(o.z)]++;
+  for (const m of w.teams[attSide]) if (m.i && !m.out) att[bin(m.z)]++;
+  return { def, att, bin };
+}
+
+/**
+ * Universal Expected-Threat (xT) Pitch Value Surface (0..36).
+ */
+export function pitchXT(d, absZ) {
+  const dn = clamp(d / 105, 0, 1);
+  const baseDepth = 3.2 * dn + 11.5 * dn * dn + 18.0 * dn * dn * dn;
+  const centerWeight = d > 68 ? clamp((18 - absZ) * 0.22, -1.6, 3.8)
+    : d > 42 ? clamp((16 - absZ) * 0.05, -0.5, 0.8)
+    : 0;
+  return baseDepth + centerWeight;
+}
+
+/**
+ * Conditional weak-side switch utility: ONLY earns positive score when ball-side is crowded
+ * (>=2 more defenders) OR forward lanes are blocked — zero sterile own-third horizontal churn!
+ */
+export function weakSideSwitchValue(corr, fromZ, toZ, toSpace, toBlock, forwardBlocked = false) {
+  const latSpan = Math.abs(toZ - fromZ);
+  if (latSpan < 17 || toBlock > 0.22 || toSpace < 3.6) return 0;
+  const fromBin = corr.bin(fromZ);
+  const toBin = corr.bin(toZ);
+  if (fromBin === toBin) return 0;
+  const crowdDiff = corr.def[fromBin] - corr.def[toBin];
+  if (crowdDiff < 2 && !forwardBlocked) return 0;
+  const openRoom = clamp((toSpace - 3.6) * 0.45, 0, 2.6);
+  const widthGain = clamp((latSpan - 17) * 0.11, 0, 2.4);
+  const crowdGain = clamp(crowdDiff * 1.05, 0, 3.4) + (forwardBlocked ? 1.8 : 0);
+  return (openRoom + widthGain + crowdGain) * (1 - toBlock * 2.0);
+}
+
+/**
+ * Read opposing team's retreat depth in attacking team `s` coordinates (0 = own goal, 105 = opp goal).
+ */
+export function spaceAheadLine(w, s) {
+  let oppFrontDepth = 100;
+  let oppBackSum = 0, oppBackN = 0;
+  for (const o of w.teams[1 - s]) {
+    if (!o.i || o.out) continue;
+    const od = depth(w, s, o.x);
+    if (od < oppFrontDepth) oppFrontDepth = od;
+    if (o.back) { oppBackSum += od; oppBackN++; }
+  }
+  const oppBackDepth = oppBackN ? oppBackSum / oppBackN : 75;
+  return { oppFrontDepth, oppBackDepth };
+}
+
+/**
+ * 5-Corridor Horizontal Occupancy Field:
+ *   0: Left Wing (0..13.5), 1: Left Half-Space (13.5..25.5), 2: Center (25.5..42.5),
+ *   3: Right Half-Space (42.5..54.5), 4: Right Wing (54.5..68).
+ */
+export const CORRIDOR_CENTERS = [7.0, 19.5, 34.0, 48.5, 61.0];
+export function corridorBin5(z) {
+  return z < 13.5 ? 0 : z < 25.5 ? 1 : z <= 42.5 ? 2 : z <= 54.5 ? 3 : 4;
+}
+export function corridorOccupancy5(w, side, excludePlayer = null, useTargets = true) {
+  const counts = [0, 0, 0, 0, 0];
+  for (const p of w.teams[side]) {
+    if (!p.i || p.out || p === excludePlayer) continue;
+    const pz = useTargets && typeof p.tz === 'number' ? (p.z * 0.45 + p.tz * 0.55) : p.z;
+    counts[corridorBin5(pz)]++;
+  }
+  return counts;
+}
+export function balanceCorridorZ(counts, p, tz, { isBoxSlot = false, protectCenter = false } = {}) {
+  if (isBoxSlot || protectCenter) return tz;
+  const b = corridorBin5(tz);
+  const centralThree = counts[1] + counts[2] + counts[3];
+  const cap = b === 2 ? 2 : 1;
+  const excess = counts[b] - cap;
+  // Smooth central-strip relief: if 7+ outfielders pack the middle 3 lanes while wings are open, widen half-space holders naturally
+  if (centralThree >= 7 && (b === 1 || b === 3)) {
+    const wingIdx = b === 1 ? 0 : 4;
+    if (counts[wingIdx] <= 1) {
+      const pullOut = p.wide ? 0.62 : 0.36;
+      return clamp(tz + (CORRIDOR_CENTERS[wingIdx] - tz) * pullOut, 2.8, 65.2);
+    }
+  }
+  if (excess <= 0) return tz;
+  const leftIdx = Math.max(0, b - 1);
+  const rightIdx = Math.min(4, b + 1);
+  let targetBin = b;
+  if (b === 0) targetBin = counts[1] < counts[0] ? 1 : 0;
+  else if (b === 4) targetBin = counts[3] < counts[4] ? 3 : 4;
+  else {
+    const lCnt = counts[leftIdx] + (b === 2 && (p.lane || 0) > 0.15 ? 0.35 : 0);
+    const rCnt = counts[rightIdx] + (b === 2 && (p.lane || 0) < -0.15 ? 0.35 : 0);
+    if (lCnt < counts[b] || rCnt < counts[b]) {
+      targetBin = lCnt <= rCnt ? leftIdx : rightIdx;
+    }
+  }
+  if (targetBin === b) return tz;
+  const pull = clamp(0.35 + excess * 0.18, 0.35, 0.74);
+  return clamp(tz + (CORRIDOR_CENTERS[targetBin] - tz) * pull, 2.8, 65.2);
+}
+
+/**
+ * Attacking formation maturity / spread (0 = compressed fresh turnover/kickoff, 1 = spread & ready to accelerate).
+ */
+export function formationMaturity(w, s) {
+  const possAge = (w.possState?.side === s) ? Math.max(0, w.t - (w.possState.startT ?? w.t)) : 0;
+  const outs = w.teams[s].filter(p => p.i && !p.out);
+  const bs = outs.filter(p => p.back);
+  const fs = outs.filter(p => p.front);
+  const bD = bs.length ? bs.reduce((u, p) => u + depth(w, s, p.x), 0) / bs.length : 30;
+  const fD = fs.length ? fs.reduce((u, p) => u + depth(w, s, p.x), 0) / fs.length : 60;
+  const spread = Math.max(0, fD - bD);
+  const ageFactor = clamp(possAge / 2.6, 0, 1);
+  const spreadFactor = clamp((spread - 13) / 14, 0, 1);
+  const maturity = clamp(Math.max(ageFactor, spreadFactor * 0.75 + ageFactor * 0.45), 0, 1);
+  return { possAge, spread, maturity };
+}
+
+/**
+ * Smooth turnover danger curve (0..1) by attacking depth `d` (0=own goal, 105=opp goal).
+ */
+export function turnoverDanger(d) {
+  return clamp(1.06 - d * 0.0112, 0.12, 1.0);
+}
+
+/**
+ * Probabilistic Boltzmann/Softmax action picker among viable top options.
+ */
+export function softmaxPick(options, temp, rand) {
+  if (!options.length) return null;
+  if (options.length === 1 || temp <= 0.08) {
+    let best = options[0];
+    for (let i = 1; i < options.length; i++) if (options[i].score > best.score) best = options[i];
+    return best;
+  }
+  const sorted = options.slice().sort((a, b) => b.score - a.score);
+  const top = sorted[0].score;
+  const maxGap = Math.max(2.6, temp * 2.25);
+  const pool = sorted.filter(o => top - o.score <= maxGap).slice(0, 4);
+  if (pool.length <= 1) return pool[0];
+  let sum = 0;
+  const weights = new Array(pool.length);
+  for (let i = 0; i < pool.length; i++) {
+    const wt = Math.exp((pool[i].score - top) / temp);
+    weights[i] = wt;
+    sum += wt;
+  }
+  let r = rand() * sum;
+  for (let i = 0; i < pool.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return pool[i];
+  }
+  return pool[0];
+}
+
+/**
+ * Emergent Defensive Utility Allocator (NO hardcoded pressing counts, driven purely by `dna` + opportunity cost!).
+ * Includes Midfield-Beaten CB Step-Out Law & True-Box vs Edge-of-Box Weak-Side Handover.
+ */
+export function allocateDefendersEmergent(w, s, players, ctx) {
+  const {
+    seen, seenX, X, goal, d, refLine, dna, gkHolding,
+    ballUncovered, sweeperCb, lock, arrivalFn,
+  } = ctx;
+
+  // 1. Score all off-ball opposing threats with continuous Penalty-Box -> Edge-of-Box -> Danger-Zone gradient
+  //    and explicit Weak-Side Blindspot Opportunity Cost so far-side runners aren't abandoned!
+  const threats = [];
+  for (const q of w.teams[1 - s]) {
+    if (!q.i || q.out || q === w.own) continue;
+    const qx = depth(w, s, q.x);
+    if (qx > 54) continue;
+    const gDist = gap(q, goal);
+    const attackVel = Math.max(0, -q.vx * d);
+    const isWideCrossDanger = X < 36 && Math.abs(seen.z - 34) > 15.0;
+    const isBackPostCross = isWideCrossDanger && qx <= 23.0 && (q.z - 34) * (seen.z - 34) <= 4.0 && Math.abs(q.z - 34) <= 21.5;
+    const inPenaltyBox = (qx <= 17.8 && Math.abs(q.z - 34) <= 21.0) || isBackPostCross;
+    const inEdgeZone = qx <= 29.5 && Math.abs(q.z - 34) <= 24.0;
+    const inDangerZone = qx <= 39.0 && Math.abs(q.z - 34) <= 27.0;
+    const isWeakSideThreat = inEdgeZone && (q.z - 34) * (seen.z - 34) < 0 && Math.abs(q.z - seen.z) > 12.0;
+    const baseThreat = (inPenaltyBox ? 22.0 : inEdgeZone ? 16.5 : inDangerZone ? 10.5 : 4.2)
+      + clamp((46 - qx) * 0.24, 0, 10.2)
+      + clamp((34 - gDist) * 0.16, 0, 5.2)
+      + attackVel * 1.55
+      + (isBackPostCross ? 9.5 : isWeakSideThreat ? 4.8 : 0)
+      + (ballUncovered && attackVel > 1.2 && qx < 44 ? 3.2 : 0)
+      - (Math.abs(q.z - 34) > 25 && qx > 24 ? 2.4 : 0);
+    if (baseThreat > 5.0) {
+      threats.push({ q, qx, gDist, attackVel, inPenaltyBox, inEdgeZone, inDangerZone, isWeakSideThreat, isBackPostCross, threat: baseThreat, markedBy: null });
+    }
+  }
+  threats.sort((a, b) => b.threat - a.threat);
+
+  // 2. Smooth DNA-driven pressing appetite + carrier advance urgency + Pressing Triggers (heavy touch / back-to-goal / ball travel)
+  const carrierAtGoal = w.own ? Math.max(0, -w.own.vx * d) : 0;
+  const carrierHold = w.own ? Math.max(0, w.t - (w.own.since || w.t)) : 0;
+  const heavyTouchTrig = Boolean(w.own?.lastTrapHeavy && (w.t - (w.own.lastTrapAt ?? -99)) < 0.90);
+  const flightPressTrig = Boolean(!w.own && w.flight?.type === 'pass' && w.flight.s !== s && (w.t - w.flight.time) >= 0.14);
+  const distPastTrigger = Math.max(0, X - dna.pressTrigger);
+  const triggerAtten = dna.pressTrigger >= 92 ? 1.0 : clamp(1.0 - distPastTrigger * 0.095, 0.14, 1.0);
+  const sidelineFactor = (dna.pressAppetite >= 0.80 && Math.abs(seen.z - 34) > 15 && X > 10 && X < dna.pressTrigger + 4) ? 1.24 : 1.0;
+  const triggerBoost = (heavyTouchTrig ? 0.34 : 0) + (flightPressTrig && X < dna.pressTrigger + 8 ? 0.22 : 0);
+  const advanceUrgency = (X < 62 ? clamp((62 - X) * 0.013, 0, 0.45) : 0)
+    + (X < 66 && carrierAtGoal > 1.6 ? 0.28 : 0)
+    + (X < 68 && carrierHold > 0.95 ? clamp((carrierHold - 0.95) * 0.22, 0, 0.36) : 0)
+    + triggerBoost;
+  const boxUrgency = (X < 34 ? 1.42 : X < 48 ? 1.18 : 1.0) + advanceUrgency;
+
+  const assigned = new Map();
+  const pressers = [];
+  const cbs = players.filter(p => p.back && !p.wide).sort((a, b) => depth(w, s, a.x) - depth(w, s, b.x));
+  const deepestCb = cbs[0] || null;
+  const hasGoalSide = players.some(p => depth(w, s, p.x) <= seenX + 1.0 && gap(p, seen) < 26);
+  const midGoalSideNear = players.some(p => !p.back && depth(w, s, p.x) <= seenX + 1.2 && gap(p, seen) < 10.5);
+  const hasPartnerBack = players.filter(p => p.back && depth(w, s, p.x) <= seenX + 2.0).length >= 2;
+  const cbMustStepOut = !gkHolding && X < 48 && !midGoalSideNear && hasPartnerBack && (carrierAtGoal > 1.2 || carrierHold > 0.7 || X < 34);
+
+  const unguardedLocalThreat = (p) => {
+    let worst = 0;
+    for (const t of threats) {
+      if (t.markedBy || t.qx > 36) continue;
+      const dPQ = gap(p, t.q);
+      if (dPQ > 13.0) continue;
+      let closerAvail = 0;
+      for (const o of players) {
+        if (o === p || assigned.has(o)) continue;
+        if (gap(o, t.q) + 1.2 < dPQ) closerAvail++;
+      }
+      if (closerAvail === 0) {
+        worst = Math.max(worst, t.threat * clamp(1.2 - dPQ * 0.06, 0.35, 1.0));
+      }
+    }
+    return worst;
+  };
+
+  // 3. Emergent Press Commitments (marginal return diminishes naturally with pressers.length & local unguarded threat!)
+  for (let pass = 0; pass < 3; pass++) {
+    if (gkHolding && pressers.length >= 1) break;
+    let bestP = null, bestU = 0;
+    const dimPenalty = pressers.length === 0 ? 0 : pressers.length === 1 ? 9.5 : 26.0;
+    for (const p of players) {
+      if (assigned.has(p)) continue;
+      const pX = depth(w, s, p.x);
+      const behind = pX - seenX;
+      if (pressers.length >= 1 && behind > 1.5) continue;
+      if (pressers.length >= 1 && p.back && !p.wide && X > 14) continue;
+      const arr = arrivalFn(p, seen);
+      if (pressers.length >= 1 && gap(p, seen) > (dna.pressAppetite > 1.1 ? 13.5 : 11.8)) continue;
+
+      const sticky = (p.id === lock.leadId && pressers.length === 0 && w.t < (lock.leadUntil || 0) && behind <= 0.8 && gap(p, seen) < 12)
+        ? 2.4
+        : (p.id === lock.secondId && pressers.length === 1 && w.t < (lock.secondUntil || 0) && gap(p, seen) < 10)
+          ? 1.6
+          : 0;
+      const behindPen = behind > 0.6 ? (hasGoalSide ? 3.8 + behind * 0.62 : 0.7 + behind * 0.16) : 0;
+
+      let cbProtectPen = 0;
+      if (p.back && !p.wide) {
+        if (cbMustStepOut && pressers.length === 0) {
+          const otherCb = cbs.find(c => c !== p);
+          const isCloserCb = !otherCb || gap(p, seen) <= gap(otherCb, seen) + 0.8;
+          cbProtectPen = isCloserCb ? -2.2 : 6.0;
+        } else if (p === deepestCb && X < 44 && X > 14 && pressers.length >= 1) {
+          cbProtectPen = 6.2;
+        } else if (p === deepestCb && X < 44 && X > 20) {
+          cbProtectPen = 3.2;
+        } else if (X > 26) {
+          cbProtectPen = 2.4;
+        }
+      }
+
+      const rolePref = (p.front && X > 46) ? 2.4 : (!p.back && !p.front && X > 56 && dna.pressAppetite < 0.96) ? -1.8 : 0;
+      const persAgg = (p.pref.xDefense || 0) * 0.55 + (p.pref.xTough || 0) * 0.45 + ((p.press || 5.5) - 5.5) * 0.28;
+      const oppCost = unguardedLocalThreat(p) * (pressers.length === 0 ? 0.26 : 1.10);
+      const pressVal = (15.4 * dna.pressAppetite * triggerAtten * sidelineFactor * boxUrgency)
+        - arr * 1.55
+        - behindPen
+        - cbProtectPen
+        - dimPenalty
+        - oppCost
+        + rolePref + persAgg + sticky;
+      const netU = pressVal - 5.1;
+      if (netU > bestU) { bestU = netU; bestP = p; }
+    }
+    if (!bestP) break;
+    pressers.push(bestP);
+    assigned.set(bestP, { kind: 'press', pressRank: pressers.length - 1 });
+  }
+
+  if (pressers[0]) {
+    if (pressers[0].id !== lock.leadId) {
+      lock.leadId = pressers[0].id;
+      lock.leadUntil = w.t + 0.80;
+      if (pressers[0].job !== 'press') pressers[0].next = Math.min(pressers[0].next, w.t);
+    }
+  }
+  if (pressers[1]) {
+    if (pressers[1].id !== lock.secondId) {
+      lock.secondId = pressers[1].id;
+      lock.secondUntil = w.t + 0.55;
+      if (pressers[1].job !== 'press') pressers[1].next = Math.min(pressers[1].next, w.t);
+    }
+  } else {
+    lock.secondId = 0; lock.secondUntil = 0;
+  }
+
+  // 4. Emergent Danger-Zone Man-Marking Handover:
+  //    - Every runner inside 29.5m (penalty box + edge-of-box, especially weak-side!) earns tight marking;
+  //    - Only skip decoys standing right on top of the ball carrier (<2.6m) or outside 29.5m when ball is pressed.
+  for (const t of threats) {
+    const q = t.q;
+    if (X >= 17.0 && pressers.length >= 1 && !t.inPenaltyBox && (gap(q, seen) < 2.6 || (!t.inEdgeZone && gap(q, seen) < 4.5))) continue;
+    let bestP = null, bestU = 0;
+    for (const p of players) {
+      if (assigned.has(p)) continue;
+      if (p.front && t.qx > (dna.pressAppetite < 0.78 ? 20 : 14)) continue;
+      if (p === sweeperCb && X < 44 && Math.abs(q.z - 34) > 20 && !t.inPenaltyBox) continue;
+
+      const dPQ = gap(p, q);
+      const maxReach = t.inPenaltyBox ? 27.0 : t.inEdgeZone ? 26.0 : t.inDangerZone ? 18.0 : 12.5;
+      if (dPQ > maxReach) continue;
+
+      const pLaneZ = 34 + (p.lane || 0) * 20;
+      const laneDiff = Math.abs(q.z - pLaneZ);
+      let roleFit = 0;
+      if (p.back) {
+        if (!p.wide && t.qx > refLine + 9.0 && !t.inPenaltyBox && !t.inEdgeZone) continue;
+        roleFit = t.isBackPostCross ? 9.5 : t.inPenaltyBox ? 6.8 : (t.qx <= refLine + 7.5 ? 4.4 : -1.2);
+      } else if (!p.front) {
+        const behindBackLine = t.qx < refLine - 1.2 && !t.inPenaltyBox && !t.inEdgeZone;
+        roleFit = behindBackLine ? -3.0
+          : (t.qx >= refLine + 1.5 && t.qx <= refLine + dna.bankSep + 12.5) ? 4.8
+          : (t.inPenaltyBox || t.inEdgeZone) ? 3.2 : -1.2;
+      }
+      const sameWatch = p.watch === q.id;
+      const lockedWatch = sameWatch && w.t < (p.markUntil || 0);
+      // True football handover: keep sticky mark while tight (<6m), release immediately if burned so a closer teammate picks up the runner!
+      const stickyM = dPQ < 6.0 ? (lockedWatch ? 4.2 : sameWatch ? 2.2 : 0) : 0;
+
+      const markU = t.threat + roleFit + stickyM - dPQ * 0.86 - laneDiff * 0.08;
+      const threshold = t.inPenaltyBox ? 0.1 : t.inEdgeZone ? 0.25 : t.inDangerZone ? 3.6 : 7.8;
+      if (markU - threshold > bestU) {
+        bestU = markU - threshold;
+        bestP = p;
+      }
+    }
+    if (bestP) {
+      t.markedBy = bestP;
+      assigned.set(bestP, { kind: 'mark', target: q, inBox: t.inPenaltyBox, inEdge: t.inEdgeZone });
+      if (bestP.watch !== q.id) {
+        bestP.markUntil = w.t + 1.0;
+        if (t.inPenaltyBox || t.inEdgeZone) bestP.next = Math.min(bestP.next, w.t);
+      } else if ((t.inPenaltyBox || t.inEdgeZone) && gap(bestP, q) > 3.6) {
+        // Immediate reaction if an already-marked danger-zone runner cuts loose beyond 3.6m!
+        bestP.next = Math.min(bestP.next, w.t);
+      }
+    }
+  }
+
+  // 5. Emergent Passing-Lane Screen (at most 1 unassigned mid/fwd cuts the central forward lane)
+  if (pressers.length <= 1 && X > 12) {
+    const coverDist = X > dna.pressTrigger ? 10.8 : clamp(gap(seen, goal) * 0.20, 6.8, 9.5);
+    const gDist = Math.max(1, gap(seen, goal));
+    const sPt = {
+      x: clamp(seen.x + (goal.x - seen.x) * (coverDist / gDist), 4.0, 101.0),
+      z: clamp(seen.z + (34 - seen.z) * 0.24, 9.0, 59.0),
+    };
+    const sDepth = depth(w, s, sPt.x);
+    let bestS = null, bestSU = 0;
+    for (const p of players) {
+      if (assigned.has(p)) continue;
+      if (p.back && !p.wide && sDepth > refLine + 4.5) continue;
+      if (p === sweeperCb && X < 44) continue;
+      const dS = gap(p, sPt);
+      if (dS > 14.5) continue;
+      const stickyS = (p.id === lock.coverId && w.t < (lock.coverUntil || 0)) ? 2.5 : 0;
+      const roleS = (!p.back && !p.front) ? 2.0 : (p.front && X > dna.pressTrigger) ? 3.4 : -2.2;
+      const su = 9.5 + roleS + stickyS - dS * 0.72;
+      if (su > bestSU) { bestSU = su; bestS = p; }
+    }
+    if (bestS) {
+      assigned.set(bestS, { kind: 'screen', point: sPt });
+      if (bestS.id !== lock.coverId) {
+        lock.coverId = bestS.id;
+        lock.coverUntil = w.t + 0.85;
+      }
+    }
+  }
+
+  for (const p of players) {
+    if (!assigned.has(p)) assigned.set(p, { kind: 'zone' });
+  }
+
+  return { assigned, pressers, threats };
+}

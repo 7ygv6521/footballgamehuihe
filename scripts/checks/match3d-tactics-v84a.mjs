@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createSeason, currentWeek } from '../../src/game/competition/season.js';
 import { answer, waiting } from '../../src/game/competition/calendar.js';
-import { prepareCareerMatch3D } from '../../src/game/match3d/career-bridge.js';
+import { prepareCareerMatch3D } from '../../src/game/competition/career-bridge.js';
 import {
   match, tick, fastFinish, resumeSecondHalf, applyShout, canShout, currentShoutWindow,
   setOrder, setLane,

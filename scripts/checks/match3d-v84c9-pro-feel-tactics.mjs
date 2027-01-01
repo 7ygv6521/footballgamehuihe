@@ -4,7 +4,7 @@ import { createSeason, currentWeek, table } from '../../src/game/competition/sea
 import { advanceDate, answer, waiting } from '../../src/game/competition/calendar.js';
 import { seeded } from '../../src/game/competition/world.js';
 import { blocked, response, resolveChapter } from '../../src/game/competition/life-game.js';
-import { prepareCareerMatch3D } from '../../src/game/match3d/career-bridge.js';
+import { prepareCareerMatch3D } from '../../src/game/competition/career-bridge.js';
 import { depth, gap, obeyFactor } from '../../src/game/match3d/sim/world.mjs';
 import { match, tick, fastFinish, setOrder, setLane, setFormation } from '../../src/game/match3d/sim/rules.mjs';
 import { createLiveStream } from '../../src/game/match3d/live-tape.js';

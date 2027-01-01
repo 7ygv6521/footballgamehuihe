@@ -10,7 +10,7 @@ import { decode } from '../../src/game/competition/save.js';
 import { matchDiagnosis } from '../../src/game/competition/reports.js';
 import { office } from '../../src/game/competition/office.js';
 import { planFarewellMatches } from '../../src/game/competition/folklore.js';
-import { prepareCareerMatch3D, buildCareerResult3D } from '../../src/game/match3d/career-bridge.js';
+import { prepareCareerMatch3D, buildCareerResult3D } from '../../src/game/competition/career-bridge.js';
 import { match, tick, resumeSecondHalf, setFormation, setOrder, setLane, fastFinish } from '../../src/game/match3d/sim/rules.mjs';
 import { createLiveStream } from '../../src/game/match3d/live-tape.js';
 

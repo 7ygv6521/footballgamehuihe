@@ -1,18 +1,19 @@
-import { availableEnergyById, banById } from '../competition/calendar.js';
-import { isKeeper, shirtOf, age as ageOf } from '../competition/world.js';
-import { bond, random } from '../competition/talent.js';
-import { plans } from '../competition/life-game.js';
-import { eligibleXI, predictOpponentSetup } from '../competition/fixture.js';
-import { label } from '../competition/season.js';
-import { isInjured } from '../competition/injuries.js';
-import { detectMatchStakes } from '../competition/stakes.js';
-import { clubName, getFarewellForFixture } from '../competition/folklore.js';
+import { availableEnergyById, banById } from './calendar.js';
+import { isKeeper, shirtOf, age as ageOf } from './world.js';
+import { bond, random } from './talent.js';
+import { plans } from './life-game.js';
+import { eligibleXI, predictOpponentSetup } from './fixture.js';
+import { label } from './season.js';
+import { isInjured } from './injuries.js';
+import { detectMatchStakes } from './stakes.js';
+import { clubName, getFarewellForFixture } from './folklore.js';
 import { playerAceSkill, aceSkillMeta, resolveClubDuties } from '../ace-skills.js';
 import { extractPlayerTraits } from '../coach/tactical-feedback.js';
 import { profile as coachProfile } from '../coach/policy.js';
 import { applyPreMatchContext, shiftPlayerForm } from '../mental-form.js';
 import { PLAYER_DATA } from '../data/player-data.js';
-import { resolveMatchKits } from './kits.js';
+import { resolveMatchKits } from '../../shared/kits.js';
+import { normalizeMatchInput } from '../../shared/match-contract.js';
 
 function recentStreak(s, club) {
   const past = [];
@@ -298,8 +299,35 @@ export function prepareCareerMatch3D(s, w, fixture) {
     }
   }
 
+
+  // Derive teamCohesion [0..1] for V6 Team Brain (reads explicit Off-Pitch s.teamCohesion if provided, else natural bond/authority default centered near 0.55)
+  const teamCohesion = clubIds.map((club, side) => {
+    const explicit = s.teamCohesion?.[club] ?? s.formationCohesion?.[club];
+    if (Number.isFinite(Number(explicit))) return Math.max(0, Math.min(1, Number(explicit)));
+    const rels = rosters[side].map(p => Number(p.relation ?? 55));
+    const avgRel = rels.length ? rels.reduce((a, b) => a + b, 0) / rels.length : 55;
+    const auth = authority[side] ?? 0.65;
+    // Naturally spans ~0.48 (unsettled) to ~0.78 (high trust & strong locker room), leaving 0.80..1.00 for dedicated Off-Pitch chemistry training
+    return Number(Math.max(0.35, Math.min(0.86, 0.36 + (avgRel / 100) * 0.24 + auth * 0.20)).toFixed(2));
+  });
+
+  // Derive matchContext [{ targetDiff, stakes, label }] from stakes detector (Off-Pitch can override via s.matchContextOverride)
+  const baseStakes = stakes?.trophyPossible ? 0.96 : stakes?.tier === 'gold' ? 0.88 : stakes?.tier === 'red' ? 0.82 : w.kind === 'cup' ? 0.80 : 0.50;
+  const matchContext = clubIds.map((club, side) => {
+    const ov = s.matchContextOverride?.[club];
+    if (ov && typeof ov === 'object') return ov;
+    const mustWin = Boolean(stakes?.trophyPossible || (stakes?.kind === 'relegation' && club === s.club));
+    return {
+      targetDiff: mustWin ? 1 : 0,
+      stakes: baseStakes,
+      label: stakes?.badge || '',
+    };
+  });
+
   const seed = hashSeed(`${s.session || 1}:${s.season}:${fixture.id}:${clubIds[0]}v${clubIds[1]}`);
-  return {
+  return normalizeMatchInput({
+    mode: 'career',
+    season: s.season,
     seed,
     fixtureId: fixture.id,
     weekKind: w.kind,
@@ -325,9 +353,11 @@ export function prepareCareerMatch3D(s, w, fixture) {
     lanes,
     duties,
     authority,
+    teamCohesion,
+    matchContext,
     preEnergyMap,
     halfSecs: 120, // 4m 00s fast-paced full match (2m at 2x, 1m at 4x)
-  };
+  });
 }
 
 function penaltyShootout(w, clubIds, random = Math.random) {

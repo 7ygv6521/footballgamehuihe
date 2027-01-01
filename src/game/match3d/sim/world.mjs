@@ -238,6 +238,13 @@ export function world(seed = 1, options = {}) {
       clamp(Math.round(Number(options.aiCoachLevels?.[0] ?? 1)), 0, 2),
       clamp(Math.round(Number(options.aiCoachLevels?.[1] ?? 1)), 0, 2),
     ],
+    // External Match Context Hook (fed by career/cup/meta system; defaults to normal league match!)
+    // targetDiff: desired goal margin (e.g. 0 = draw acceptable, 1 = must win, 2 = must win by >=2)
+    // stakes: importance weight 0..1 (0.2 = low-stakes, 0.5 = normal league, 1.0 = final/relegation/knockout)
+    matchContext: [0, 1].map(i => ({
+      targetDiff: Number.isFinite(Number(options.matchContext?.[i]?.targetDiff)) ? Number(options.matchContext[i].targetDiff) : 0,
+      stakes: clamp(Number(options.matchContext?.[i]?.stakes ?? 0.5), 0, 1),
+    })),
     tacticSnapshots: [],
     lastShotAt: [0, 0],
     activeCaptainUid: [null, null],
@@ -452,15 +459,17 @@ export function advance(w) {
     const dx = p.tx - p.x, dz = p.tz - p.z, r = len(dx, dz), speed = len(p.vx, p.vz);
     const top = topSpeed(p);
     const distBall = gap(p, w.ball);
-    // V8.4-C.10.1: 6-tier Premier League speed hierarchy (T0 Walk -> T1 Build-up Jog -> T2 Cruise -> T3 Tempo Accel -> T4 HSR -> T5 Explosive Sprint)
-    const isDefending = Boolean(w.own && w.own.s !== p.s);
+    // V8.4-C.10.1 + V5.3: 6-tier Premier League speed hierarchy (now active during opposing pass-flight & 3s transition recovery!)
+    const isDefending = Boolean((w.own && w.own.s !== p.s) || (!w.own && w.flight?.type === 'pass' && w.flight.s !== p.s));
     const defBallDepth = depth(w, p.s, w.ball.x);
     const myDepth = depth(w, p.s, p.x);
     const pOrder = w.orders?.[p.s] || 'balanced';
     const isReceiver = w.flight?.to === p.id;
     const isBoxSprintJob = p.job === 'near-post' || p.job === 'far-post' || p.job === 'back-post' || p.job === 'cutback'
-      || p.job === 'channel-run' || p.job === 'pin-cb' || p.job === 'overlap' || p.job === 'give-and-go';
+      || p.job === 'channel-run' || p.job === 'pin-cb' || p.job === 'overlap' || p.job === 'give-and-go'
+      || p.job === 'third-man' || p.job === 'late-run';
     const isLastDitchDef = isDefending && p.back && defBallDepth < 44 && (pOrder !== 'attack' || defBallDepth < 20) && (myDepth > defBallDepth - 0.8 || r > 7.5);
+    const isDefTransitionRecovery = isDefending && w.lastTurnoverSide === p.s && (w.t - (w.lastTurnoverAt ?? -99)) <= 3.0 && myDepth > defBallDepth + 1.5 && r > 2.2;
     const isCounterArrow = inTransition && attSide === p.s && (p.front || p.wide) && (isBoxSprintJob || p.job === 'break' || p.job === 'width');
 
     let roleCap;
@@ -474,22 +483,21 @@ export function advance(w) {
       p.job === 'break' || p.job === 'race' || p.job === 'loose' || p.job === 'follow-shot' || p.job === 'feint'
       || isCounterArrow || isLastDitchDef
       || (isBoxSprintJob && attBallDepth > 50)
+      || (p.job === 'mark' && (myDepth < 34 || depth(w, p.s, p.tx) < 31) && r > 2.6)
       || (isReceiver && (!inOwnBuildUp || r > 4.5))
     ) {
-      // T5: Explosive Maximal Sprint (1.00 * top, strictly reserved for transitions, breaks, box-crashing runs, 50/50 races & emergency saves!)
+      // T5: Explosive Maximal Sprint (1.00 * top, strictly reserved for transitions, breaks, box-crashing runs, danger-zone tracking, 50/50 races & emergency saves!)
       roleCap = top;
     } else if (
       isBoxSprintJob || p.job === 'edge' || p.job === 'receive-run' || p.job === 'pursue'
-      || (isDefending && pOrder !== 'attack' && defBallDepth < 54 && r > 4.8)
-      || (p.job === 'mark' && pOrder !== 'attack' && defBallDepth < 46 && r > 2.2)
-      || (p.job === 'press' && !inOwnBuildUp && (pOrder !== 'attack' ? (defBallDepth < 68 || distBall < 14) : defBallDepth > 54))
-      || (p.job === 'screen' && pOrder !== 'attack' && distBall < 18 && defBallDepth < 78)
+      || isDefTransitionRecovery
+      || (isDefending && defBallDepth < 54 && r > 4.6)
+      || (p.job === 'mark' && defBallDepth < 54 && r > 2.2)
+      || (p.job === 'press' && !inOwnBuildUp && (defBallDepth < 68 || distBall < 14 || pOrder === 'attack'))
+      || (p.job === 'screen' && distBall < 18 && defBallDepth < 78)
     ) {
       // T4: High-Speed Run / HSR (~0.92 * top -> ~6.1-8.5 m/s scaled by run attribute)
       roleCap = top * 0.92;
-    } else if (isDefending && pOrder === 'attack' && defBallDepth < 54) {
-      // All-out high-press attack leaves genuine space & slower transition recovery when beaten behind the 52m line!
-      roleCap = top * 0.64;
     } else if (
       p.job === 'press' || p.job === 'receive' || p.job === 'mark'
       || (!inOwnBuildUp && (p.job === 'triangle' || p.job === 'pocket' || p.job === 'screen'))
@@ -501,10 +509,17 @@ export function advance(w) {
       const pressCalm = (p.job === 'press' && inOwnBuildUp && pOrder !== 'attack') ? 0.65 : 0.81;
       roleCap = top * pressCalm;
     } else if (inOwnBuildUp) {
-      // T0 / T1: Calm Own-Third Build-Up Rhythm (~2.2-3.3 m/s) — true contrast vs full-field counter sprints!
+      // T0 / T1: Calm Own-Third Build-Up Rhythm for distant players, while nearby outlets & backs pushing up into vacated grass move briskly!
       const bp = w.tuning?.buildUpPace ?? 0.41;
+      const backPushUp = !isDefending && p.back && myDepth < 44 && depth(w, p.s, p.tx) > myDepth + 2.5 && r > 3.2;
+      const gkExitBox = !isDefending && Boolean(w.own && !w.own.i && w.own.s === p.s) && myDepth < 28 && depth(w, p.s, p.tx) > myDepth + 2.5 && r > 2.5;
+      const activeOutlet = !isDefending && (distBall < 30 || (p.back && r > 4.5)) && (p.job === 'support' || p.job === 'triangle' || p.job === 'width' || p.job === 'protect') && r > 2.2;
+      const fwdDropToBlock = isDefending && p.front && myDepth > depth(w, p.s, p.tx) + 6.0 && r > 5.0;
       const farWeak = distBall > 34 && r < 6.0;
-      roleCap = top * (farWeak ? Math.min(0.30, bp * 0.74) : r > 7.5 ? Math.min(0.95, bp + 0.09) : bp);
+      roleCap = top * (gkExitBox ? Math.max(bp, 0.81) : backPushUp ? Math.max(bp, 0.74) : activeOutlet ? Math.max(bp, 0.68) : fwdDropToBlock ? Math.max(bp, 0.72) : farWeak ? Math.min(0.30, bp * 0.74) : r > 7.5 ? Math.min(0.95, bp + 0.09) : bp);
+    } else if (!isDefending && p.back && myDepth < 44 && attBallDepth < 60 && depth(w, p.s, p.tx) > myDepth + 3.0 && r > 3.5) {
+      // Attacking backs pushing up from own half into vacated grass step up briskly without compressing high-line attacks
+      roleCap = top * 0.72;
     } else if (distBall < 26 || r > 6.8) {
       // T2: Cruising Positional Run (~0.57 * top -> ~3.8-5.2 m/s)
       roleCap = top * (r > 8.2 ? 0.68 : 0.57);

@@ -6,11 +6,10 @@ import { createMatchVFX, ACE_VFX_PALETTE } from './vfx.js';
 import { match, resumeSecondHalf, queueSubstitution, cancelSubstitution, setFormation, setOrder, setLane, fastFinish, mappedMinute, applyShout, canShout, currentShoutWindow, ORDER_LABELS } from './sim/rules.mjs';
 import { isMaverickNow } from './sim/world.mjs';
 import { TUNING_GROUPS, TUNING_SPECS, TUNING_DEFAULTS, TUNING_STORAGE_KEY, normalizeTuning, countModifiedTuning, formatTuningSummary } from './sim/tuning.mjs';
-import { prepareCareerMatch3D, buildCareerResult3D } from './career-bridge.js';
-import { read, change } from '../competition/save.js';
-import { currentWeek, recordResult } from '../competition/season.js';
-import { warm } from '../competition/fast.js';
-import { PLAYER_DATA } from '../data/player-data.js';
+import { getTeamBrain } from './sim/team-brain.mjs';
+import { SANDBOX_PRESETS, buildSandboxMatchInput } from './sandbox-presets.js';
+import { FORMATIONS_CATALOG } from '../../shared/catalog.js';
+import { normalizeMatchInput, buildMatchOutput, OFF_PITCH_HOST_GLOBAL } from '../../shared/match-contract.js';
 import { loadAudioManifest, unlockAudioEngine, playCue, syncBgm, getAudioPrefs, toggleSfx, toggleBgm } from '../audio/sfx-engine.js';
 
 const $ = id => document.getElementById(id);
@@ -19,7 +18,7 @@ const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const put = (id, text) => { const el = $(id); if (el && el.textContent !== text) el.textContent = text; };
 
-const FORMATIONS = PLAYER_DATA.formations || [];
+const FORMATIONS = FORMATIONS_CATALOG;
 
 function formatFootballClock(simSeconds, halfSecs) {
   const totalSim = Math.max(1, halfSecs * 2);
@@ -1177,29 +1176,31 @@ function renderStatsRows(container, w, names) {
 
 async function boot() {
   const q = new URLSearchParams(location.search);
-  const slot = Number(q.get('slot'));
-  const token = q.get('token');
-  const fixtureId = q.get('fixture');
-  const backUrl = [1, 2, 3].includes(slot) ? './career.html?return=' + slot : './career.html';
-
-  if (![1, 2, 3].includes(slot) || !token || !fixtureId) {
-    location.replace('./career.html');
+  // Load match via decoupled Off-Pitch Host (Zone B) or Standalone On-Pitch 3D Sandbox (Zone A)
+  const host = typeof window !== 'undefined' ? window[OFF_PITCH_HOST_GLOBAL] : null;
+  const hostSession = host?.loadMatch ? host.loadMatch(q) : { mode: 'sandbox' };
+  if (hostSession?.mode === 'career' && hostSession.ok === false) {
+    location.replace(hostSession.redirectUrl || './career.html');
     return;
   }
 
-  const s = read(slot);
-  const wk = s && currentWeek(s);
-  const fx = wk?.games.find(x => x.id === fixtureId && !x.result && x.away !== null);
-  if (!fx || s.matchToken !== token || ![fx.home, fx.away].includes(s.club) || Number(q.get('season')) !== s.season) {
-    location.replace(backUrl);
-    return;
-  }
+  const isSandboxMode = !hostSession || hostSession.mode === 'sandbox' || !hostSession.matchInput;
+  const activePresetId = q.get('preset') || 'peak_mci_ars';
+  const rawCfg = isSandboxMode
+    ? buildSandboxMatchInput(activePresetId, q.has('seed') ? Number(q.get('seed')) : undefined)
+    : hostSession.matchInput;
+  const cfg = normalizeMatchInput(rawCfg);
 
-  // Warm background week simulation while player watches 3D match
-  try { warm(s, wk, token); } catch {}
+  // Allow URL overrides for cohesion & stakes in preview/sandbox (?coh0=1&coh1=0.55&td0=2)
+  if (q.has('coh0')) cfg.teamCohesion[0] = clamp(Number(q.get('coh0')), 0, 1);
+  if (q.has('coh1')) cfg.teamCohesion[1] = clamp(Number(q.get('coh1')), 0, 1);
+  if (q.has('td0')) cfg.matchContext[0].targetDiff = clamp(Math.round(Number(q.get('td0'))), -3, 4);
 
-  const cfg = prepareCareerMatch3D(s, wk, fx);
-  const hs = cfg.humanSide;
+  const backUrl = isSandboxMode
+    ? `./match3d.html?sandbox=1&preset=${encodeURIComponent(activePresetId)}&seed=${202700 + Math.floor(Math.random() * 9000)}`
+    : (hostSession.backUrl || './career.html');
+
+  const hs = cfg.humanSide >= 0 ? cfg.humanSide : 0;
   const halfSecs = cfg.halfSecs;
   const totalSimDur = halfSecs * 2;
 
@@ -1219,11 +1220,12 @@ async function boot() {
   const audioStats = { manifestLoaded: false, cuesPlayed: 0, lastCue: '' };
   loadAudioManifest('./assets/audio/').then(() => { audioStats.manifestLoaded = true; }).catch(() => {});
 
-  // Preview-only live physics tuner detection & persistence (never exposed in production root /)
-  const isPreviewMode = /\/preview(\/|$)/i.test(location.pathname)
+  // Preview-only live physics tuner & V6 sandbox detection (never exposed in production root /)
+  const isPreviewMode = isSandboxMode
+    || /\/preview(\/|$)/i.test(location.pathname)
     || location.hostname === 'localhost'
     || location.hostname === '127.0.0.1'
-    || new URLSearchParams(location.search).has('tuner');
+    || q.has('tuner');
   let initialTuning = null;
   if (isPreviewMode) {
     try {
@@ -1232,7 +1234,7 @@ async function boot() {
     } catch {}
   }
 
-  // Initialize simulation world & live incremental frame buffer
+  // Initialize simulation world & live incremental frame buffer (with V6 teamCohesion & matchContext)
   const w = match(cfg.seed, {
     rosters: cfg.rosters,
     benches: cfg.benches,
@@ -1243,6 +1245,8 @@ async function boot() {
     authority: cfg.authority,
     aiSides: cfg.aiSides,
     aiCoachLevels: cfg.aiCoachLevels,
+    teamCohesion: cfg.teamCohesion,
+    matchContext: cfg.matchContext,
     halfSecs,
     pauseAtHalftime: true,
     ...(initialTuning ? { tuning: initialTuning } : {}),
@@ -1257,22 +1261,14 @@ async function boot() {
   async function persistMatchResult() {
     if (settlingPromise) return settlingPromise;
     settlingPromise = (async () => {
-      const result = buildCareerResult3D(w, cfg);
-      const saved = await change(live => {
-        if (!live || live.matchToken !== token || live.session !== s.session || live.season !== s.season || live.club !== s.club) return;
-        const cw = currentWeek(live);
-        if (cw?.games.find(x => x.id === fx.id)?.result !== null) return;
-        // Persist any live formation/order/lane edits back to matchday plan
-        const key = wk.kind + '-' + wk.round;
-        const base = live.matchday?.key === key ? live.matchday : { key, ...structuredClone(live.plan) };
-        live.matchday = { ...base, formation: w.shapes[hs], order: w.orders[hs], lane: w.lanes[hs] };
-        if (!recordResult(live, fx.id, result)) return null;
-        live.warmToken = token;
-        delete live.matchToken;
-        return live;
-      }, slot, null, true);
+      const matchOutput = buildMatchOutput(w, cfg);
+      if (isSandboxMode || !hostSession?.persistResult) {
+        settled = true;
+        return { matchOutput, result: { report: {}, home: matchOutput.score[0], away: matchOutput.score[1] }, saved: null };
+      }
+      const { result, saved } = await hostSession.persistResult(matchOutput, w);
       settled = true;
-      return { result, saved };
+      return { matchOutput, result, saved };
     })();
     return settlingPromise;
   }
@@ -1903,11 +1899,14 @@ async function boot() {
       $('ftGoals').innerHTML = '<div>双方 90 分钟严防死守，均未能攻破球门。</div>';
     }
 
-    $('ftDigest').innerHTML = '<p>正在写入生涯存档并结算实战成长与赛后状态…</p>';
+    $('ftDigest').innerHTML = isSandboxMode
+      ? '<p>正在汇总本场 V6 战术与默契度数据…</p>'
+      : '<p>正在写入生涯存档并结算实战成长与赛后状态…</p>';
+    $('ftReturnBtn').textContent = isSandboxMode ? '换随机种子再来一场 ↻' : '返回主教练办公室';
     $('ftReturnBtn').disabled = true;
 
     try {
-      const { result, saved } = await persistMatchResult();
+      const { matchOutput, result, saved } = await persistMatchResult();
       if (result.penalties) {
         const winName = cfg.clubNames[cfg.clubIds.indexOf(result.penaltyWinner)];
         $('ftPenalties').hidden = false;
@@ -1921,7 +1920,14 @@ async function boot() {
       }
 
       const lines = [];
-      if (result.report?.coachNotes?.length) {
+      if (isSandboxMode) {
+        const c0 = (w.teamCohesion?.[0] ?? 0.55).toFixed(2);
+        const c1 = (w.teamCohesion?.[1] ?? 0.55).toFixed(2);
+        const ot = matchOutput?.simStats?.oneTouch || 0;
+        const ubt = matchOutput?.simStats?.upBackThrough || 0;
+        lines.push(`<p><b>V6 默契与球商战报</b>：默契度 ${c0} vs ${c1} · 全场一脚出球 ${ot} 次 · 第三人上墙穿透（Up-Back-Through）${ubt} 次。</p>`);
+        lines.push(`<p><b>架构解耦验证</b>：本场已通过冻结契约 <code>MatchInput / MatchOutput v1</code> 独立完赛（球场内零依赖生涯存档）。</p>`);
+      } else if (result.report?.coachNotes?.length) {
         lines.push(`<p><b>执教复盘</b>：${result.report.coachNotes.join(' ')}</p>`);
       }
       // Objective finishing stamina summary (zero prescriptive advice)
@@ -1938,7 +1944,7 @@ async function boot() {
       if (g?.breaks?.length) {
         lines.push(`<p style="color:#ffd56b"><b>🎉 满 100% 突破</b>：${g.breaks.map(x => `${x.name}（${x.detail}）`).join('、')}</p>`);
       }
-      const inj = (saved?.lastInjuries || []).filter(x => x.club === s.club);
+      const inj = (saved?.lastInjuries || []).filter(x => x.club === cfg.clubIds[hs]);
       if (inj.length) {
         lines.push(`<p style="color:#ff9aa6"><b>🏥 赛后伤情</b>：${inj.map(x => `${x.name}（${x.label} · 预计休战 ${x.rounds} 轮）`).join('、')}</p>`);
       }
@@ -2454,7 +2460,13 @@ async function boot() {
   };
 
   $('ftReturnBtn').onclick = () => { syncBgm(false); location.assign(backUrl); };
+  if (isSandboxMode) $('backBtn').textContent = '进入生涯';
   $('backBtn').onclick = () => {
+    if (isSandboxMode) {
+      syncBgm(false);
+      location.assign('./career.html');
+      return;
+    }
     if (!settled && !confirm('比赛尚未结束，直接返回办公室不会保存当前进度，确定返回吗？')) return;
     syncBgm(false);
     location.assign(backUrl);
@@ -2558,6 +2570,197 @@ async function boot() {
     };
 
     const frag = document.createDocumentFragment();
+
+    // V6 Team Brain & Standalone 3D Sandbox controls (Preview / Sandbox only)
+    const v6Group = document.createElement('details');
+    v6Group.className = 'tuner-group';
+    v6Group.open = true;
+    const v6Sum = document.createElement('summary');
+    v6Sum.textContent = isSandboxMode ? 'V6 战术大脑 · 3D 独立沙盒' : 'V6 战术大脑 · 默契与紧迫度';
+    v6Group.appendChild(v6Sum);
+    const v6Wrap = document.createElement('div');
+    v6Wrap.className = 'tuner-rows';
+
+    // 1. Sandbox preset selector (lets user jump straight to Man City vs Arsenal / Barca vs Real / Cohesion 1.0 vs 0.55)
+    const presetRow = document.createElement('div');
+    presetRow.className = 'tuner-row';
+    const presetTop = document.createElement('div');
+    presetTop.className = 'tuner-row-top';
+    const presetLab = document.createElement('label');
+    presetLab.textContent = '对阵预设（独立 3D 沙盒）';
+    const presetSel = document.createElement('select');
+    presetSel.id = 'sandboxPresetSel';
+    presetSel.style.cssText = 'width:100%;margin-top:4px;padding:6px 8px;border-radius:8px;background:#0e1726;color:#f1f5f9;border:1px solid rgba(148,163,184,0.35);font-size:12px;';
+    for (const pr of SANDBOX_PRESETS) {
+      const opt = document.createElement('option');
+      opt.value = pr.id;
+      opt.textContent = pr.label;
+      if (isSandboxMode && pr.id === activePresetId) opt.selected = true;
+      presetSel.appendChild(opt);
+    }
+    const presetGo = document.createElement('button');
+    presetGo.type = 'button';
+    presetGo.textContent = '切换对阵 ▶';
+    presetGo.style.cssText = 'margin-top:6px;width:100%;padding:6px 10px;border-radius:8px;border:0;background:#0284c7;color:#fff;font-weight:700;font-size:12px;cursor:pointer;';
+    presetGo.addEventListener('click', () => {
+      const nextPreset = presetSel.value || 'peak_mci_ars';
+      location.assign(`./match3d.html?sandbox=1&preset=${encodeURIComponent(nextPreset)}`);
+    });
+    presetTop.appendChild(presetLab);
+    presetRow.append(presetTop, presetSel, presetGo);
+    v6Wrap.appendChild(presetRow);
+
+    // 2. Live Home / Away Team Cohesion sliders (0.00 -> 1.00)
+    const makeCohSlider = (side, labelText) => {
+      const r = document.createElement('div');
+      r.className = 'tuner-row';
+      const top = document.createElement('div');
+      top.className = 'tuner-row-top';
+      const lb = document.createElement('label');
+      lb.textContent = labelText;
+      const valEl = document.createElement('span');
+      valEl.className = 'tuner-val';
+      valEl.textContent = (w.teamCohesion[side] ?? 0.55).toFixed(2);
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = '0';
+      inp.max = '1';
+      inp.step = '0.05';
+      inp.value = String(w.teamCohesion[side] ?? 0.55);
+      inp.addEventListener('input', () => {
+        const next = clamp(Number(inp.value), 0, 1);
+        w.teamCohesion[side] = next;
+        valEl.textContent = next.toFixed(2);
+      });
+      const hint = document.createElement('div');
+      hint.className = 'tuner-hint';
+      hint.textContent = side === 0 ? '0.55=英超中游基线 · 1.00=满默契五走廊传控+Route2协同' : '调低可测试默契差红利，调满可测试巅峰对决';
+      top.append(lb, valEl);
+      r.append(top, inp, hint);
+      return r;
+    };
+    v6Wrap.appendChild(makeCohSlider(0, `${cfg.clubNames[0]} 阵型默契度`));
+    v6Wrap.appendChild(makeCohSlider(1, `${cfg.clubNames[1]} 阵型默契度`));
+
+    // 3. Live matchContext targetDiff selector for home team
+    const ctxRow = document.createElement('div');
+    ctxRow.className = 'tuner-row';
+    const ctxTop = document.createElement('div');
+    ctxTop.className = 'tuner-row-top';
+    const ctxLab = document.createElement('label');
+    ctxLab.textContent = `${cfg.clubNames[0]} 本场净胜球目标（外部接口）`;
+    const ctxVal = document.createElement('span');
+    ctxVal.className = 'tuner-val';
+    const fmtCtx = td => td > 0 ? `必胜 ≥+${td}` : '正常联赛 (0)';
+    ctxVal.textContent = fmtCtx(w.matchContext?.[0]?.targetDiff ?? 0);
+    const ctxInp = document.createElement('input');
+    ctxInp.type = 'range';
+    ctxInp.min = '0';
+    ctxInp.max = '3';
+    ctxInp.step = '1';
+    ctxInp.value = String(clamp(w.matchContext?.[0]?.targetDiff ?? 0, 0, 3));
+    ctxInp.addEventListener('input', () => {
+      const td = Math.round(Number(ctxInp.value));
+      w.matchContext = w.matchContext || [{ targetDiff: 0, stakes: 0.5 }, { targetDiff: 0, stakes: 0.5 }];
+      w.matchContext[0] = { ...(w.matchContext[0] || {}), targetDiff: td, stakes: td > 0 ? 0.95 : 0.55 };
+      ctxVal.textContent = fmtCtx(td);
+    });
+    ctxTop.append(ctxLab, ctxVal);
+    ctxRow.append(ctxTop, ctxInp);
+    v6Wrap.appendChild(ctxRow);
+
+    // 4. Deterministic Match Replay Code exporter (lets user paste exact browser match for 1:1 replay diagnosis)
+    const buildMatchReplayCode = () => {
+      const compactRoster = side => (cfg.rosters?.[side] || []).map(p => ({
+        n: p.num, nm: p.name, pos: p.primaryPos, a: p.attributes,
+        e: Number((p.energy ?? 1).toFixed(2)), f: p.formTier || 0,
+        ...(p.aceSkill ? { ace: p.aceSkill } : {}),
+      }));
+      const payload = {
+        v: 1,
+        mode: isSandboxMode ? 'sandbox' : 'career',
+        seed: cfg.seed,
+        fixtureId: cfg.fixtureId,
+        clubNames: cfg.clubNames,
+        humanSide: cfg.humanSide,
+        halfSecs: cfg.halfSecs,
+        init: {
+          shapes: cfg.shapes, orders: cfg.orders, lanes: cfg.lanes,
+          authority: cfg.authority, teamCohesion: cfg.teamCohesion,
+          matchContext: cfg.matchContext, aiCoachLevels: cfg.aiCoachLevels,
+        },
+        final: {
+          min: mappedMinute(w), phase: w.phase, score: [...w.score],
+          shapes: [...w.shapes], orders: [...w.orders], lanes: [...w.lanes],
+          teamCohesion: [...(w.teamCohesion || cfg.teamCohesion)],
+        },
+        stats: [0, 1].map(s => ({
+          sh: w.teamStats?.[s]?.shots || 0, on: w.teamStats?.[s]?.onTarget || 0,
+          pOk: w.teamStats?.[s]?.passesOk || 0, pAtt: w.teamStats?.[s]?.passes || 0,
+          sv: w.teamStats?.[s]?.saves || 0, cr: w.teamStats?.[s]?.crosses || 0,
+          hr: w.teamStats?.[s]?.highRegains || 0, cp: w.teamStats?.[s]?.counterPasses || 0,
+          poss: Math.round(w.teamStats?.[s]?.possession || 0),
+        })),
+        goals: (w.goalRecords || []).map(g => ({
+          min: g.minute, s: g.side, sc: g.scorerName, as: g.assisterName || '',
+          ...(g.aceName ? { ace: g.aceName } : {}), ...(g.ownGoal ? { og: 1 } : {}),
+        })),
+        tactics: (w.tacticSnapshots || []).slice(-12),
+        shouts: (w.shoutLogs || []).map(x => ({ min: x.minute, s: x.side, mode: x.mode, tone: x.tone, lifted: x.lifted, dropped: x.dropped })),
+        aces: (w.aceLogs || []).slice(0, 16).map(x => ({ min: x.minute, s: x.side, nm: x.name, id: x.aceId })),
+        rosters: [compactRoster(0), compactRoster(1)],
+      };
+      return 'MATCH3D_REPLAY_V1:' + JSON.stringify(payload);
+    };
+
+    const copyReplayCode = async (btn, fallbackBox) => {
+      const code = buildMatchReplayCode();
+      let copied = false;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(code);
+          copied = true;
+        }
+      } catch {}
+      if (fallbackBox) {
+        fallbackBox.value = code;
+        fallbackBox.hidden = false;
+        try { fallbackBox.select(); } catch {}
+      }
+      if (btn) {
+        const prev = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = prev;
+        btn.textContent = copied ? '✓ 已复制复盘码（直接发给AI即可）' : '已展开复盘码（请全选复制）';
+        setTimeout(() => { btn.textContent = prev; }, 2600);
+      }
+    };
+
+    const replayRow = document.createElement('div');
+    replayRow.className = 'tuner-row';
+    const replayBtn = document.createElement('button');
+    replayBtn.id = 'tunerReplayCodeBtn';
+    replayBtn.type = 'button';
+    replayBtn.textContent = '📋 复制当前复盘码（给 AI 1:1 复盘）';
+    replayBtn.style.cssText = 'width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,116,144,0.28);color:#e0f2fe;font-weight:700;font-size:12px;cursor:pointer;';
+    const replayBox = document.createElement('textarea');
+    replayBox.hidden = true;
+    replayBox.readOnly = true;
+    replayBox.rows = 3;
+    replayBox.style.cssText = 'width:100%;margin-top:6px;padding:6px;border-radius:6px;background:#09111d;color:#cbd5e1;border:1px solid rgba(148,163,184,0.3);font-size:10px;font-family:monospace;';
+    replayBtn.addEventListener('click', () => copyReplayCode(replayBtn, replayBox));
+    replayRow.append(replayBtn, replayBox);
+    v6Wrap.appendChild(replayRow);
+
+    const ftReplayBtn = $('ftReplayCodeBtn');
+    const ftReplayBox = $('ftReplayCodeBox');
+    if (ftReplayBtn) {
+      ftReplayBtn.hidden = false;
+      ftReplayBtn.onclick = () => copyReplayCode(ftReplayBtn, ftReplayBox);
+    }
+
+    v6Group.appendChild(v6Wrap);
+    frag.appendChild(v6Group);
+
     for (const grp of TUNING_GROUPS) {
       const details = document.createElement('details');
       details.className = 'tuner-group';
@@ -2689,13 +2892,16 @@ async function boot() {
 
   // Expose debug handle for automated browser E2E testing
   window.match3dDebug = {
-    cfg, w, clip, vfxStats, audioStats, tuning: w.tuning, isPreviewMode,
+    cfg, w, clip, vfxStats, audioStats, tuning: w.tuning, isPreviewMode, isSandboxMode,
     get audioPrefs() { return getAudioPrefs(); },
     get time() { return t; },
     get paused() { return paused; },
     get settled() { return settled; },
     get zoom4D() { return rig.zoom4D; },
     get rigState() { return rig.getState(); },
+    get teamCohesion() { return w.teamCohesion; },
+    get matchContext() { return w.matchContext; },
+    brainSnapshot(side = 0) { return getTeamBrain(w, side); },
     simulateContextLoss() { return rig.simulateContextLoss(); },
     checkHealth() { rig.checkHealth(); return rig.getState(); },
     fastToHalftime() {

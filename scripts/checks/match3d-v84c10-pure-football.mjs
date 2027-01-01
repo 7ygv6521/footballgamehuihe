@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createSeason, currentWeek } from '../../src/game/competition/season.js';
 import { answer, waiting } from '../../src/game/competition/calendar.js';
-import { prepareCareerMatch3D } from '../../src/game/match3d/career-bridge.js';
+import { prepareCareerMatch3D } from '../../src/game/competition/career-bridge.js';
 import { match, tick, resumeSecondHalf, setup } from '../../src/game/match3d/sim/rules.mjs';
 import { DT, R, roll, gap, len, depth, dir, pos, wrap, bearing, strike } from '../../src/game/match3d/sim/world.mjs';
 import { gain } from '../../src/game/match3d/sim/onball.mjs';

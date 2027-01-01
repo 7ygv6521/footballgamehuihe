@@ -23,7 +23,7 @@ import {
   evaluateManagerNickname, buildBiography, ACHIEVEMENTS, syncAchievements, clubName, MAX_RETIRED_SHIRTS,
 } from '../../src/game/competition/folklore.js';
 import { resolveMatchKits } from '../../src/game/match3d/kits.js';
-import { prepareCareerMatch3D } from '../../src/game/match3d/career-bridge.js';
+import { prepareCareerMatch3D } from '../../src/game/competition/career-bridge.js';
 import { office, lobby } from '../../src/game/competition/office.js';
 import { ceremonyModal, honours, inspectPlayer } from '../../src/game/competition/studio.js';
 import { blocked, response, resolveChapter } from '../../src/game/competition/life-game.js';
