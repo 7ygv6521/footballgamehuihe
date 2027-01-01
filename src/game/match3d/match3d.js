@@ -5,6 +5,7 @@ import { createLiveStream } from './live-tape.js';
 import { createMatchVFX, ACE_VFX_PALETTE } from './vfx.js';
 import { match, resumeSecondHalf, queueSubstitution, cancelSubstitution, setFormation, setOrder, setLane, fastFinish, mappedMinute, applyShout, canShout, currentShoutWindow, ORDER_LABELS } from './sim/rules.mjs';
 import { isMaverickNow } from './sim/world.mjs';
+import { TUNING_GROUPS, TUNING_SPECS, TUNING_DEFAULTS, TUNING_STORAGE_KEY, normalizeTuning, countModifiedTuning, formatTuningSummary } from './sim/tuning.mjs';
 import { prepareCareerMatch3D, buildCareerResult3D } from './career-bridge.js';
 import { read, change } from '../competition/save.js';
 import { currentWeek, recordResult } from '../competition/season.js';
@@ -1218,6 +1219,19 @@ async function boot() {
   const audioStats = { manifestLoaded: false, cuesPlayed: 0, lastCue: '' };
   loadAudioManifest('./assets/audio/').then(() => { audioStats.manifestLoaded = true; }).catch(() => {});
 
+  // Preview-only live physics tuner detection & persistence (never exposed in production root /)
+  const isPreviewMode = /\/preview(\/|$)/i.test(location.pathname)
+    || location.hostname === 'localhost'
+    || location.hostname === '127.0.0.1'
+    || new URLSearchParams(location.search).has('tuner');
+  let initialTuning = null;
+  if (isPreviewMode) {
+    try {
+      const savedRaw = localStorage.getItem(TUNING_STORAGE_KEY);
+      if (savedRaw) initialTuning = normalizeTuning(JSON.parse(savedRaw));
+    } catch {}
+  }
+
   // Initialize simulation world & live incremental frame buffer
   const w = match(cfg.seed, {
     rosters: cfg.rosters,
@@ -1231,6 +1245,7 @@ async function boot() {
     aiCoachLevels: cfg.aiCoachLevels,
     halfSecs,
     pauseAtHalftime: true,
+    ...(initialTuning ? { tuning: initialTuning } : {}),
   });
   const clip = createLiveStream(w);
   // Pre-step initial 0.4s lookahead for silky kickoff camera
@@ -2490,13 +2505,181 @@ async function boot() {
     }
   });
 
+  // Preview-only live physics & tempo tuner panel (real-time mutation of w.tuning without pausing)
+  const tunerBtn = $('tunerBtn');
+  const tunerPanel = $('tunerPanel');
+  const tunerBody = $('tunerBody');
+  const tunerModBadge = $('tunerModBadge');
+  const tunerCopyBox = $('tunerCopyBox');
+  const tunerCopyText = $('tunerCopyText');
+  const tunerCopyBtn = $('tunerCopy');
+  const tunerResetBtn = $('tunerReset');
+  const tunerCloseBtn = $('tunerClose');
+  const tunerStatus = $('tunerStatus');
+
+  if (isPreviewMode && tunerBtn && tunerPanel && tunerBody) {
+    tunerBtn.hidden = false;
+    const rowRefs = new Map();
+
+    const formatVal = (spec, v) => `${Number(v).toFixed(spec.digits)}${spec.unit}`;
+
+    const syncTunerBadges = () => {
+      const modN = countModifiedTuning(w.tuning);
+      tunerBtn.classList.toggle('modified', modN > 0);
+      if (tunerModBadge) {
+        tunerModBadge.hidden = modN === 0;
+        tunerModBadge.textContent = String(modN);
+      }
+      if (tunerStatus) {
+        tunerStatus.textContent = modN > 0
+          ? `已调 ${modN} 项 · 实时生效并自动记住`
+          : '拖动即刻生效 · 自动记住当前配置';
+      }
+    };
+
+    const persistTuning = () => {
+      try {
+        if (countModifiedTuning(w.tuning) === 0) localStorage.removeItem(TUNING_STORAGE_KEY);
+        else localStorage.setItem(TUNING_STORAGE_KEY, JSON.stringify(w.tuning));
+      } catch {}
+    };
+
+    const syncAllSliders = () => {
+      for (const spec of TUNING_SPECS) {
+        const ref = rowRefs.get(spec.key);
+        if (!ref) continue;
+        const val = w.tuning[spec.key];
+        const changed = Math.abs(val - spec.def) > 1e-6;
+        ref.input.value = String(val);
+        ref.valEl.textContent = formatVal(spec, val);
+        ref.row.classList.toggle('changed', changed);
+      }
+      syncTunerBadges();
+    };
+
+    const frag = document.createDocumentFragment();
+    for (const grp of TUNING_GROUPS) {
+      const details = document.createElement('details');
+      details.className = 'tuner-group';
+      details.open = true;
+      const sum = document.createElement('summary');
+      sum.textContent = `${grp.title} (${grp.count})`;
+      details.appendChild(sum);
+      const wrap = document.createElement('div');
+      wrap.className = 'tuner-items';
+      for (const spec of TUNING_SPECS.filter(s => s.group === grp.id)) {
+        const row = document.createElement('div');
+        row.className = 'tuner-row';
+        const top = document.createElement('div');
+        top.className = 'tuner-row-top';
+        const lbl = document.createElement('label');
+        lbl.className = 'tuner-label';
+        lbl.htmlFor = `tune_${spec.key}`;
+        lbl.textContent = spec.label;
+        const valWrap = document.createElement('span');
+        valWrap.className = 'tuner-val';
+        const valEl = document.createElement('span');
+        valEl.textContent = formatVal(spec, w.tuning[spec.key]);
+        const defEl = document.createElement('span');
+        defEl.className = 'tuner-def';
+        defEl.textContent = `(默认 ${formatVal(spec, spec.def)})`;
+        valWrap.append(valEl, defEl);
+        top.append(lbl, valWrap);
+
+        const input = document.createElement('input');
+        input.id = `tune_${spec.key}`;
+        input.type = 'range';
+        input.className = 'tuner-slider';
+        input.min = String(spec.min);
+        input.max = String(spec.max);
+        input.step = String(spec.step);
+        input.value = String(w.tuning[spec.key]);
+        input.dataset.tuneKey = spec.key;
+
+        const hint = document.createElement('span');
+        hint.className = 'tuner-hint';
+        hint.textContent = spec.hint;
+
+        input.addEventListener('input', () => {
+          const next = Number(Number(input.value).toFixed(spec.digits));
+          w.tuning[spec.key] = Math.max(spec.min, Math.min(spec.max, next));
+          valEl.textContent = formatVal(spec, w.tuning[spec.key]);
+          row.classList.toggle('changed', Math.abs(w.tuning[spec.key] - spec.def) > 1e-6);
+          syncTunerBadges();
+          persistTuning();
+          if (tunerCopyBox) tunerCopyBox.hidden = true;
+        });
+
+        row.append(top, input, hint);
+        wrap.appendChild(row);
+        rowRefs.set(spec.key, { row, input, valEl });
+      }
+      details.appendChild(wrap);
+      frag.appendChild(details);
+    }
+    tunerBody.appendChild(frag);
+    syncAllSliders();
+
+    const setTunerOpen = open => {
+      tunerPanel.hidden = !open;
+      tunerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open && !$('shoutPop').hidden) $('shoutPop').hidden = true;
+    };
+
+    const stopBubble = e => e.stopPropagation();
+    tunerBtn.addEventListener('pointerdown', stopBubble);
+    tunerPanel.addEventListener('pointerdown', stopBubble);
+    tunerPanel.addEventListener('click', stopBubble);
+
+    tunerBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      setTunerOpen(tunerPanel.hidden);
+    });
+    tunerCloseBtn?.addEventListener('click', () => setTunerOpen(false));
+
+    let resetTimer = 0;
+    tunerResetBtn?.addEventListener('click', () => {
+      for (const spec of TUNING_SPECS) w.tuning[spec.key] = TUNING_DEFAULTS[spec.key];
+      syncAllSliders();
+      persistTuning();
+      if (tunerCopyBox) tunerCopyBox.hidden = true;
+      clearTimeout(resetTimer);
+      tunerResetBtn.textContent = '✓ 已恢复默认';
+      resetTimer = setTimeout(() => { tunerResetBtn.textContent = '↺ 恢复默认'; }, 1600);
+    });
+
+    let copyTimer = 0;
+    tunerCopyBtn?.addEventListener('click', async () => {
+      const text = formatTuningSummary(w.tuning);
+      let copied = false;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch {}
+      if (tunerCopyText && tunerCopyBox) {
+        tunerCopyText.value = text;
+        tunerCopyBox.hidden = false;
+        const msg = $('tunerCopyMsg');
+        if (msg) msg.textContent = copied ? '✓ 已复制到剪贴板，直接粘贴发回即可：' : '请全选下方参数复制发回：';
+        tunerCopyText.focus();
+        tunerCopyText.select();
+      }
+      clearTimeout(copyTimer);
+      tunerCopyBtn.textContent = copied ? '✓ 已复制参数' : '📋 参数已展开';
+      copyTimer = setTimeout(() => { tunerCopyBtn.textContent = '📋 一键复制参数'; }, 2200);
+    });
+  }
+
   document.addEventListener('keydown', e => {
     unlockAudioEngine();
     if (e.key === 'Escape') {
+      if (tunerPanel && !tunerPanel.hidden) { tunerPanel.hidden = true; tunerBtn?.setAttribute('aria-expanded', 'false'); return; }
       if (!$('shoutPop').hidden) { $('shoutPop').hidden = true; showControls(); return; }
       if (!$('coachPanel').hidden) { closeCoachDrawer(); return; }
     }
-    if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button,a')) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('select,input,button,a,textarea')) return;
     if (e.key === ' ') { e.preventDefault(); $('play').click(); }
     else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); $('again').click(); }
     else if (e.key === 's' || e.key === 'S') { e.preventDefault(); $('shoutBtn').click(); }
@@ -2506,7 +2689,7 @@ async function boot() {
 
   // Expose debug handle for automated browser E2E testing
   window.match3dDebug = {
-    cfg, w, clip, vfxStats, audioStats,
+    cfg, w, clip, vfxStats, audioStats, tuning: w.tuning, isPreviewMode,
     get audioPrefs() { return getAudioPrefs(); },
     get time() { return t; },
     get paused() { return paused; },

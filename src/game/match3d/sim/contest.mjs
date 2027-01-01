@@ -172,7 +172,8 @@ function challenge(w,p){
    const pressMult = orderPress * (agitateActive ? 1.12 : calmActive ? 0.94 : 1.0);
    q.tryAt=w.t+((fastMode?1.30:.86)+w.rand()*.50)/(((qOrder==='defend'||qOrder==='counter')&&qDepth<44)||isIron?1.16:1);
    const boxJockey = (qDepth < 26 && qOrder !== 'defend' && !isIron) ? 0.28 : (qDepth < 34 && qOrder !== 'defend' && !isIron) ? 0.52 : (qDepth < 34 && exposed ? 1.06 : 1);
-   const risk=(rear?.13:slide?.52:exposed?.48:.27)*(fastMode?.58:1)*pressMult*(isIron?1.08:1)*boxJockey;
+   const ta = w.tuning?.tackleAggro ?? 1;
+   const risk=(rear?.13:slide?.52:exposed?.48:.27)*(fastMode?.58:1)*pressMult*(isIron?1.08:1)*boxJockey*ta;
    const restraint=(q.book?.61:1)*(depth(w,q.s,p.x)<16.5?.40:1);
    if(w.rand()>risk*restraint*(1+.13*q.pref.xTough))continue;
    const foulBase=(rear?ahead<-.78?.40:.28:slide?.26:.135)+q.pref.xTough*.01+(agitateActive?.018:0);
@@ -180,7 +181,7 @@ function challenge(w,p){
    const formDiff=clamp((q.formTier||0)-(p.formTier||0),-4,4);
    const defOwnBoxBonus = (qOrder === 'defend' && qDepth < 46) ? 0.13 : (qOrder === 'counter' && qDepth < 44) ? 0.045 : (qOrder === 'attack' && qDepth < 52) ? -0.14 : 0;
    const ironBonus = isIron ? 0.10 : 0;
-   const win=clamp(.34+(slide?.08:0)+.036*(q.press-p.dribble)+.024*(q.strength-p.strength)
+   const win=clamp(.34*(0.75+0.25*ta)+(slide?.08:0)+.036*(q.press-p.dribble)+.024*(q.strength-p.strength)
     +.16*(q.energy-p.energy)+.028*formDiff+defOwnBoxBonus+ironBonus+(gap(b,p)>.77?.26:0)-(fastMode?.07:0),.10,.94);
    q.lock=w.t+(slide?(isIron?.30:.55):(isIron?.16:.29));q.ready=q.lock+(isIron?.12:.20);q.tryAt=q.ready+.42;
    const n=w.rand(),type=slide?'slide':'tackle';

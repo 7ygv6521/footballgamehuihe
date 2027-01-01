@@ -1,5 +1,6 @@
 // Career-aware 50Hz real-time physics world (based on V6 motion R30d)
 // One physical clock, metres and seconds. X runs goal to goal, Z touchline to touchline.
+import { normalizeTuning } from './tuning.mjs';
 export const DT = 0.02, R = 0.112, PI = Math.PI;
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
@@ -272,10 +273,12 @@ export function world(seed = 1, options = {}) {
     maxDeficit: [0, 0],
     goalRecords: [], // { minute, side, scorerUid, scorerNum, assisterUid, assisterNum, assisterName, ownGoal, score }
     lastPassBy: [null, null], // { uid, num, name, toId, t }
+    tuning: normalizeTuning(options.tuning),
     ball: { x: 52.5, z: 34, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 },
     own: null, last: null, flight: null, phase: 'open', half: 1,
     setPieceRuns: null, wallIds: null, wallJumpWindow: null, pendingAdvantage: null,
   };
+  w.ball._t = w.tuning;
 
   const base = [[5, 34], [31, 8], [29, 26], [29, 42], [31, 60], [38, 34], [41, 18], [41, 50], [49, 7], [49, 34], [49, 61]];
   const rosters = options.rosters; // [[11 starters], [11 starters]]
@@ -292,7 +295,7 @@ export function world(seed = 1, options = {}) {
         x: s ? 105 - x : x, z: s ? 68 - z : z,
         yaw: s ? -PI / 2 : PI / 2, vx: 0, vz: 0, pace: 0, job: 'hold', stride: 0,
         next: w.rand() * 0.24, lock: 0, ready: 0, since: -10, skill: 0, out: false, book: 0,
-        subVersion: 0, runArrow: null, scrumSince: 0, graceUntil: 0,
+        subVersion: 0, runArrow: null, scrumSince: 0, graceUntil: 0, _t: w.tuning,
       };
       applyPlayerSpec(p, spec, w);
       target(p, p.x, p.z, 0, 'hold');
@@ -330,7 +333,8 @@ export function strike(b, x, z, speed, loft = 0, spinY = 0, spinTop = 0) {
 export function roll(b, h = DT) {
   const air = b.y > R + 0.00001 || b.vy > 0;
   // V8.4-C.10 U3: Richer FIFA grass rolling drag (~19% shorter roll: 12m/s -> ~18.2m, 20m/s -> ~44.4m) to stop ice-rink touchline glide
-  const v = len(b.vx, b.vz), drag = air ? 0.068 * v : 3.08 + 0.110 * v;
+  const td = b._t?.turfDrag ?? 3.08;
+  const v = len(b.vx, b.vz), drag = air ? 0.068 * v : td + 0.110 * v;
   const m = v > 0 ? Math.max(0, 1 - h * drag / v) : 0;
   const sy = b.spinY || 0, st = b.spinTop || 0;
   if (air && v > 2.2) {
@@ -383,12 +387,13 @@ export function topSpeed(p) {
   // Crisp full speed through first ~65' (energy >= 0.70), then tangible late-match fatigue drop after ~70' so subs shine!
   const energyCurve = 0.74 + 0.26 * clamp((p.energy - 0.14) / 0.56, 0, 1);
   // V8.4-C.10.1: True 4-tier Premier League attribute spread (run=3 -> ~6.72m/s slow CB vs run=9 -> ~8.85m/s elite sprinter)
-  return (5.65 + p.run * 0.355) * energyCurve * formMult;
+  return (5.65 + p.run * 0.355) * energyCurve * formMult * (p._t?.speedMult ?? 1);
 }
 
 export function dribbleTopSpeed(p) {
   // Carry + dribble attributes govern how close to full athletic top speed a carrier can run with the ball
-  const carryRatio = clamp(0.75 + 0.018 * (p.carry || 5) + 0.006 * (p.dribble || 5), 0.79, 0.94);
+  const dr = p._t?.dribbleRatio ?? 0.75;
+  const carryRatio = clamp(dr + 0.018 * (p.carry || 5) + 0.006 * (p.dribble || 5), dr + 0.04, Math.min(0.99, dr + 0.19));
   return topSpeed(p) * carryRatio;
 }
 
@@ -497,8 +502,9 @@ export function advance(w) {
       roleCap = top * pressCalm;
     } else if (inOwnBuildUp) {
       // T0 / T1: Calm Own-Third Build-Up Rhythm (~2.2-3.3 m/s) — true contrast vs full-field counter sprints!
+      const bp = w.tuning?.buildUpPace ?? 0.41;
       const farWeak = distBall > 34 && r < 6.0;
-      roleCap = top * (farWeak ? 0.30 : r > 7.5 ? 0.50 : 0.41);
+      roleCap = top * (farWeak ? Math.min(0.30, bp * 0.74) : r > 7.5 ? Math.min(0.95, bp + 0.09) : bp);
     } else if (distBall < 26 || r > 6.8) {
       // T2: Cruising Positional Run (~0.57 * top -> ~3.8-5.2 m/s)
       roleCap = top * (r > 8.2 ? 0.68 : 0.57);
@@ -510,11 +516,12 @@ export function advance(w) {
     const scale = want / Math.max(0.01, r);
     let ax = dx * scale - p.vx, az = dz * scale - p.vz;
     const brake = ax * p.vx + az * p.vz < 0;
-    const brakeAccel = speed > 5.0 ? 6.65 : 7.60;
+    const ag = w.tuning?.agilityMult ?? 1;
+    const brakeAccel = (speed > 5.0 ? 6.65 : 7.60) * ag;
     // Explosive first-3-step burst scaled by run attribute so fast wingers visibly separate from slow defenders!
     const isPress = p.job === 'press' || p.job === 'mark';
     const firstStepBurst = !brake && !isPress && speed < 3.4 && want > 4.7 ? 1.18 : 1.0;
-    const runAccel = (isPress ? (4.45 + p.run * 0.36) : (4.65 + p.run * 0.42)) * firstStepBurst;
+    const runAccel = (isPress ? (4.45 + p.run * 0.36) : (4.65 + p.run * 0.42)) * firstStepBurst * ag;
     const t = Math.min(1, (brake ? brakeAccel : runAccel) * DT / Math.max(0.00001, len(ax, az)));
     p.vx += t * ax; p.vz += t * az;
     const velYaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z);
@@ -544,7 +551,7 @@ export function advance(w) {
     } else {
       p.crabTime = Math.max(0, (p.crabTime || 0) - DT * 2.4);
     }
-    const turnRate = 9.2 - speed * 0.26;
+    const turnRate = (9.2 - speed * 0.26) * ag;
     p.yaw += clamp(wrap(yaw - p.yaw), -DT * turnRate, DT * turnRate);
     p.x += p.vx * DT; p.z += p.vz * DT;
     // Athletic Premier League stride cadence (matched 1:1 to players.js leg length mix(1.12, 3.16) over 7.4 m/s for zero foot-sliding!)
