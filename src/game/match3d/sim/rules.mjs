@@ -645,10 +645,10 @@ function foul(w, p, v, slide, rear) {
   // V8.4-C.10 #23: Advantage Rule — if non-penalty, non-red foul leaves an open attacking teammate ready to continue!
   if (!penalty && !directRed && issuedCard !== 'secondYellow') {
     const advMate = w.teams[v.s]
-      .filter(m => m.i && !m.out && m !== v && gap(m, w.ball) >= 1.0 && gap(m, w.ball) <= 16.5 && depth(w, v.s, m.x) >= depth(w, v.s, w.ball.x) - 6.0)
+      .filter(m => m.i && !m.out && m !== v && gap(m, w.ball) >= 1.0 && gap(m, w.ball) <= 19.5 && depth(w, v.s, m.x) >= depth(w, v.s, w.ball.x) - 7.5)
       .sort((a, b) => gap(a, w.ball) - gap(b, w.ball))
-      .find(m => nearest(w, p.s, m)[1] >= 2.0);
-    if (advMate && depth(w, v.s, w.ball.x) > 30 && w.rand() < 0.78) {
+      .find(m => nearest(w, p.s, m)[1] >= 1.6);
+    if (advMate && depth(w, v.s, w.ball.x) > 22 && w.rand() < 0.88) {
       w.pendingAdvantage = { team: v.s, foulSide: p.s, x: w.ball.x, z: w.ball.z, until: w.t + 3.2 };
       note(w, 'advantage', p, { team: v.s, victim: v.id, to: advMate.id });
       // Release fouled carrier cleanly into knockdown/stagger while ball rolls smoothly on to advantage runner
@@ -839,7 +839,7 @@ function keepers(w) {
       pace = 5.0;
     }
     // 3. Shot-stopping line tracking (highest defensive priority when an opposing shot is flying!)
-    if (!w.own && w.flight?.s !== s && b.vx * d < -0.5) {
+    if (!w.own && w.flight?.type === 'shot' && w.flight?.s !== s && b.vx * d < -0.5) {
       const t = (g.x - b.x) / b.vx;
       if (t > 0 && t < 1.75) {
         const meet = b.z + b.vz * t;
@@ -847,13 +847,13 @@ function keepers(w) {
       }
     }
     // 3b. V8.4-C.10 #15: Aggressive goalkeeper aerial cross/corner claim into the box (high aerial deliveries only)!
-    if (job !== 'save' && !w.own && w.flight && w.flight.s !== s && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.longThrow) && b.y >= 1.15) {
-      const meetX = clamp(b.x + b.vx * 0.42, 0.8, 104.2);
-      const meetZ = clamp(b.z + b.vz * 0.42, 22.8, 45.2);
-      if (depth(w, s, meetX) < 10.2 && Math.abs(meetZ - 34) < 11.2 && gap(g, { x: meetX, z: meetZ }) < 10.5) {
+    if (job !== 'save' && !w.own && w.flight && w.flight.s !== s && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.longThrow) && b.y >= 0.72) {
+      const meetX = clamp(b.x + b.vx * 0.65, 0.8, 104.2);
+      const meetZ = clamp(b.z + b.vz * 0.65, 22.0, 46.0);
+      if (depth(w, s, meetX) < 13.4 && Math.abs(meetZ - 34) < 12.8 && gap(g, { x: meetX, z: meetZ }) < 13.5) {
         to = { x: meetX, z: meetZ };
         job = 'claim';
-        pace = isMiracle ? 7.8 : 7.3;
+        pace = isMiracle ? 8.0 : 7.6;
       }
     }
     // 4. Sweeper-Keeper: collect loose balls in box, sweep through-balls behind backline, or rush out early on 1v1 breakaways!
@@ -926,8 +926,8 @@ function keeperTouch(w) {
     }
 
     // V8.4-C.10 #15: Goalkeeper aerial cross / corner / long-throw claim OR two-fist punch (high aerial balls only — low driven crosses flash past!)
-    const isCrossBall = Boolean(w.flight && w.flight.s !== g.s && !shot && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.longThrow));
-    if (isCrossBall && b.y >= 1.15 && depth(w, g.s, b.x) < 10.2 && Math.abs(b.z - 34) < 11.2 && dist <= Math.min(2.05, 1.62 + 0.035 * g.keep + (isMiracleGk ? 0.14 : 0)) && b.y <= (2.82 + 0.04 * g.keep)) {
+    const isCrossBall = Boolean(w.flight && w.flight.s !== g.s && w.flight.type !== 'shot' && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.longThrow));
+    if (isCrossBall && b.y >= 0.72 && depth(w, g.s, b.x) < 14.0 && Math.abs(b.z - 34) < 13.4 && dist <= Math.min(2.58, 2.20 + 0.048 * g.keep + (isMiracleGk ? 0.16 : 0)) && b.y <= (3.02 + 0.045 * g.keep)) {
       const crowdOpps = w.teams[1 - g.s].filter(q => !q.out && gap(q, b) < 2.5).length;
       const claimProb = clamp(0.54 + 0.032 * g.keep + (isMiracleGk ? 0.14 : 0) - crowdOpps * 0.24, 0.20, 0.90);
       if (crowdOpps <= 1 && w.rand() < claimProb) {
@@ -985,7 +985,7 @@ function keeperTouch(w) {
       const gkSaveBias = w.options?.gkSaveBias || 0;
       const gkForm = 0.025 * clamp(g.formTier || 0, -2, 2);
       const gkAce = isMiracleGk ? 0.115 : 0;
-      g.missed = w.rand() > clamp(0.742 + 0.018 * g.keep + gkForm + gkAce + shotAcePen - 0.178 * dist - 0.013 * Math.max(0, v - 16) + gkSaveBias, 0.15, 0.984);
+      g.missed = w.rand() > clamp(0.785 + 0.018 * g.keep + gkForm + gkAce + shotAcePen - 0.178 * dist - 0.013 * Math.max(0, v - 16) + gkSaveBias, 0.18, 0.986);
     }
     if (shot && g.testShot === w.flight && g.missed && dist > autoBodyDist) {
       if (g.didDive !== w.flight) { g.didDive = w.flight; note(w, 'dive', g, { dist, dx: b.x - g.x, dz: b.z - g.z, y: +b.y.toFixed(2), fullStretch: true }); }
@@ -1029,8 +1029,8 @@ function keeperTouch(w) {
       // Always push parries AWAY from goal center (z=34) so a keeper never palms a save across the goalmouth or into own net!
       const awaySide = Math.abs(b.z - 34) > 0.35 ? (b.z >= 34 ? 1 : -1) : (b.z >= g.z ? 1 : -1);
       const stretch = clamp(Math.abs(b.z - g.z) / 1.55 + 0.17 * Math.abs(b.y - 1.15) + 0.035 * Math.max(0, v - 18));
-      // V8.4-C.10 #12: Balance live rebounds (~37-44%) vs fingertip tips over post for corners (~56-63%)!
-      const edge = shot && w.rand() < (isMiracleGk ? (0.54 + 0.115 * stretch) : (0.55 + 0.115 * stretch));
+      // V8.4-C.10 #12: Balance live rebounds (~39-46%) vs fingertip tips over post for corners (~54-61%)!
+      const edge = shot && w.rand() < (isMiracleGk ? (0.46 + 0.11 * stretch) : (0.47 + 0.11 * stretch));
       if (edge) {
         // Fingertip tip cleanly outside the far side of the goalpost (|z-34| >= 5.6m at goal line -> corner, zero own-net parries!)
         const curDepth = depth(w, g.s, b.x);
@@ -1370,9 +1370,9 @@ function restart(w) {
       targetPt = { x: clamp(targetLong.x - dir(w, s) * 1.4, 4, 101), z: targetLong.z };
       chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: targetLong.id, loft: true, cross: false };
     }
-  } else if (kind === 'throw' && depth(w, s, b.x) >= 74 && (p.strength >= 5.2 || ord === 'wing' || ord === 'defend' || ord === 'balanced') && w.rand() < 0.62) {
+  } else if (kind === 'throw' && depth(w, s, b.x) >= 70 && (p.strength >= 5.0 || ord === 'wing' || ord === 'defend' || ord === 'balanced') && w.rand() < 0.58) {
     // V8.4-C.10 #21: Long Delap-style attacking throw-in launched into the penalty box!
-    const boxMates = teammates.filter(m => depth(w, s, m.x) >= 82 && gap(b, m) >= 10 && gap(b, m) <= 34);
+    const boxMates = teammates.filter(m => depth(w, s, m.x) >= 78 && gap(b, m) >= 10 && gap(b, m) <= 35);
     const bm = boxMates.sort((u, v) => (v.head + v.strength) - (u.head + u.strength))[0];
     if (bm) {
       targetMate = bm;
@@ -1482,8 +1482,8 @@ export function match(seed = 1, options = {}) {
     halfSecs,
     // Calibrated for 4-min realistic compact stats under U1 calmer pace: 10-14 shots, 3-5 saves, 3-5 corners, 2.1-2.6 goals/match!
     tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 76.0 : 0),
-    shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.48 : 1),
-    gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? -0.019 : 0),
+    shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.59 : 1),
+    gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? 0.009 : 0),
     pauseAtHalftime: options.pauseAtHalftime ?? true,
     ...options,
   };

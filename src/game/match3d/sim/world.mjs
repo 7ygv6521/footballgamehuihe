@@ -382,8 +382,14 @@ export function topSpeed(p) {
   const formMult = 1 + 0.015 * clamp(Number(p.formTier) || 0, -2, 2);
   // Crisp full speed through first ~65' (energy >= 0.70), then tangible late-match fatigue drop after ~70' so subs shine!
   const energyCurve = 0.74 + 0.26 * clamp((p.energy - 0.14) / 0.56, 0, 1);
-  // V8.4-C.10 U1: Genuine athletic sprint ceiling (~7.7m/s) paired with calm off-ball jogging in advance() for true Premier League pace contrast!
-  return (6.05 + p.run * 0.290) * energyCurve * formMult;
+  // V8.4-C.10.1: True 4-tier Premier League attribute spread (run=3 -> ~6.72m/s slow CB vs run=9 -> ~8.85m/s elite sprinter)
+  return (5.65 + p.run * 0.355) * energyCurve * formMult;
+}
+
+export function dribbleTopSpeed(p) {
+  // Carry + dribble attributes govern how close to full athletic top speed a carrier can run with the ball
+  const carryRatio = clamp(0.75 + 0.018 * (p.carry || 5) + 0.006 * (p.dribble || 5), 0.79, 0.94);
+  return topSpeed(p) * carryRatio;
 }
 
 export function wakeTeam(w, side = -1, delay = 0.025, onTacticShift = false) {
@@ -422,6 +428,11 @@ export function advance(w) {
   }
   // Scale energy drain inversely to match length so a 4-min match follows a true 90-min curve (HT 76-84%, FT 50-65%)!
   const energyScale = w.halfSecs ? clamp((2700 / Math.max(90, w.halfSecs)) * 1.15, 1, 32) : 1;
+  const attSide = w.own ? w.own.s : (w.flight ? w.flight.s : -1);
+  const attBallDepth = attSide >= 0 ? depth(w, attSide, w.ball.x) : 52.5;
+  const inTransition = attSide >= 0 && (w.counterWindowUntil?.[attSide] || 0) > w.t;
+  const vsHighPress = attSide >= 0 && w.orders?.[1 - attSide] === 'attack';
+  const inOwnBuildUp = attSide >= 0 && attBallDepth < 35 && !inTransition && !vsHighPress;
   for (const p of w.players) {
     if (p.out) continue;
     if (p.formUntil > 0 && w.t >= p.formUntil) {
@@ -436,40 +447,74 @@ export function advance(w) {
     const dx = p.tx - p.x, dz = p.tz - p.z, r = len(dx, dz), speed = len(p.vx, p.vz);
     const top = topSpeed(p);
     const distBall = gap(p, w.ball);
-    // V8.4-C.10 U1: True Premier League jog-vs-sprint contrast — far off-ball positional players jog calmly (3.65-4.40m/s),
-    // while carriers, active receivers, attacking runners, box crashers & active defenders explode at full athletic pace (~7.2-7.8m/s)!
-    const attSide = w.own ? w.own.s : (w.flight ? w.flight.s : -1);
+    // V8.4-C.10.1: 6-tier Premier League speed hierarchy (T0 Walk -> T1 Build-up Jog -> T2 Cruise -> T3 Tempo Accel -> T4 HSR -> T5 Explosive Sprint)
     const isDefending = Boolean(w.own && w.own.s !== p.s);
-    const defRecovering = isDefending && r > 4.7;
-    const cbDeepTrack = p.back && !p.wide && attSide >= 0 && attSide !== p.s && depth(w, p.s, w.ball.x) < 44 && r > 2.0;
-    const attHalfSupport = !isDefending && attSide === p.s && depth(w, p.s, w.ball.x) > 48
-      && (p.job === 'width' || p.job === 'pocket' || p.job === 'triangle' || p.job === 'support');
-    const isUrgentJob = !p.i || w.own === p || w.flight?.to === p.id || defRecovering || cbDeepTrack || attHalfSupport
-      || p.job === 'pursue' || p.job === 'chase' || p.job === 'receive-run' || p.job === 'receive' || p.job === 'loose'
-      || p.job === 'feint'
-      || p.job === 'break' || p.job === 'overlap' || p.job === 'cutback' || p.job === 'give-and-go'
-      || p.job === 'near-post' || p.job === 'far-post' || p.job === 'back-post' || p.job === 'edge' || p.job === 'follow-shot'
-      || p.job === 'channel-run' || p.job === 'pin-cb' || p.job === 'press' || p.job === 'windup'
-      || p.job === 'box-stage'
-      || (p.job === 'width' && Math.abs(p.z - 34) < 26.5)
-      || ((p.job === 'width' || p.job === 'pocket' || p.job === 'triangle') && distBall < 30)
-      || (p.job === 'support' && distBall < 22)
-      || (p.job === 'screen' && distBall < 22)
-      || (p.job === 'mark' && (distBall < 16 || r > 3.7))
-      || (p.back && depth(w, p.s, p.x) > depth(w, p.s, w.ball.x) - 1.5);
-    const roleCap = isUrgentJob ? top
-      : distBall < 16 ? Math.min(top, 6.05)
-      : distBall < 26 ? Math.min(top, 4.14)
-      : Math.min(top, 3.24);
+    const defBallDepth = depth(w, p.s, w.ball.x);
+    const myDepth = depth(w, p.s, p.x);
+    const pOrder = w.orders?.[p.s] || 'balanced';
+    const isReceiver = w.flight?.to === p.id;
+    const isBoxSprintJob = p.job === 'near-post' || p.job === 'far-post' || p.job === 'back-post' || p.job === 'cutback'
+      || p.job === 'channel-run' || p.job === 'pin-cb' || p.job === 'overlap' || p.job === 'give-and-go';
+    const isLastDitchDef = isDefending && p.back && defBallDepth < 44 && (pOrder !== 'attack' || defBallDepth < 20) && (myDepth > defBallDepth - 0.8 || r > 7.5);
+    const isCounterArrow = inTransition && attSide === p.s && (p.front || p.wide) && (isBoxSprintJob || p.job === 'break' || p.job === 'width');
+
+    let roleCap;
+    if (!p.i) {
+      roleCap = top;
+    } else if (w.own === p) {
+      // Ball carrier capped by carry+dribble curve (calm in own build-up unless driving into open space, explosive on breaks!)
+      const dTop = dribbleTopSpeed(p);
+      roleCap = (p.job === 'windup' || p.job === 'scan' || p.job === 'shield') ? Math.min(dTop, 5.4) : dTop;
+    } else if (
+      p.job === 'break' || p.job === 'race' || p.job === 'loose' || p.job === 'follow-shot' || p.job === 'feint'
+      || isCounterArrow || isLastDitchDef
+      || (isBoxSprintJob && attBallDepth > 50)
+      || (isReceiver && (!inOwnBuildUp || r > 4.5))
+    ) {
+      // T5: Explosive Maximal Sprint (1.00 * top, strictly reserved for transitions, breaks, box-crashing runs, 50/50 races & emergency saves!)
+      roleCap = top;
+    } else if (
+      isBoxSprintJob || p.job === 'edge' || p.job === 'receive-run' || p.job === 'pursue'
+      || (isDefending && pOrder !== 'attack' && defBallDepth < 54 && r > 4.8)
+      || (p.job === 'mark' && pOrder !== 'attack' && defBallDepth < 46 && r > 2.2)
+      || (p.job === 'press' && !inOwnBuildUp && (pOrder !== 'attack' ? (defBallDepth < 68 || distBall < 14) : defBallDepth > 54))
+      || (p.job === 'screen' && pOrder !== 'attack' && distBall < 18 && defBallDepth < 78)
+    ) {
+      // T4: High-Speed Run / HSR (~0.92 * top -> ~6.1-8.5 m/s scaled by run attribute)
+      roleCap = top * 0.92;
+    } else if (isDefending && pOrder === 'attack' && defBallDepth < 54) {
+      // All-out high-press attack leaves genuine space & slower transition recovery when beaten behind the 52m line!
+      roleCap = top * 0.64;
+    } else if (
+      p.job === 'press' || p.job === 'receive' || p.job === 'mark'
+      || (!inOwnBuildUp && (p.job === 'triangle' || p.job === 'pocket' || p.job === 'screen'))
+      || (!inOwnBuildUp && (p.job === 'support' || p.job === 'width') && (attBallDepth > 54 || r > 5.2))
+      || (isDefending && r > 4.6 && !inOwnBuildUp)
+      || (isDefending && !p.front && myDepth > depth(w, p.s, p.tx) + 3.8 && r > 5.0)
+    ) {
+      // T3: Tempo Acceleration / Active Press / Defensive Shape Recovery (~0.81 * top; calmer when pressing opponent's deep build-up)
+      const pressCalm = (p.job === 'press' && inOwnBuildUp && pOrder !== 'attack') ? 0.65 : 0.81;
+      roleCap = top * pressCalm;
+    } else if (inOwnBuildUp) {
+      // T0 / T1: Calm Own-Third Build-Up Rhythm (~2.2-3.3 m/s) — true contrast vs full-field counter sprints!
+      const farWeak = distBall > 34 && r < 6.0;
+      roleCap = top * (farWeak ? 0.30 : r > 7.5 ? 0.50 : 0.41);
+    } else if (distBall < 26 || r > 6.8) {
+      // T2: Cruising Positional Run (~0.57 * top -> ~3.8-5.2 m/s)
+      roleCap = top * (r > 8.2 ? 0.68 : 0.57);
+    } else {
+      // T0 / T1: Far Weak-Side Positional Walk/Jog (~2.1-3.3 m/s)
+      roleCap = top * (distBall > 36 && r < 5.5 ? 0.30 : 0.42);
+    }
     const want = Math.min(p.pace, roleCap, Math.sqrt(Math.max(0, r - 0.03) * 16.5), r * 5.9);
     const scale = want / Math.max(0.01, r);
     let ax = dx * scale - p.vx, az = dz * scale - p.vz;
     const brake = ax * p.vx + az * p.vz < 0;
     const brakeAccel = speed > 5.0 ? 6.65 : 7.60;
-    // Explosive first-3-step burst for off-ball runs & transitions while keeping close pressing disciplined!
+    // Explosive first-3-step burst scaled by run attribute so fast wingers visibly separate from slow defenders!
     const isPress = p.job === 'press' || p.job === 'mark';
     const firstStepBurst = !brake && !isPress && speed < 3.4 && want > 4.7 ? 1.18 : 1.0;
-    const runAccel = (isPress ? (4.85 + p.run * 0.31) : (5.50 + p.run * 0.34)) * firstStepBurst;
+    const runAccel = (isPress ? (4.45 + p.run * 0.36) : (4.65 + p.run * 0.42)) * firstStepBurst;
     const t = Math.min(1, (brake ? brakeAccel : runAccel) * DT / Math.max(0.00001, len(ax, az)));
     p.vx += t * ax; p.vz += t * az;
     const velYaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z);
@@ -502,16 +547,17 @@ export function advance(w) {
     const turnRate = 9.2 - speed * 0.26;
     p.yaw += clamp(wrap(yaw - p.yaw), -DT * turnRate, DT * turnRate);
     p.x += p.vx * DT; p.z += p.vz * DT;
-    // Athletic Premier League stride cadence (matched 1:1 to players.js leg length mix(1.15, 3.10) for zero foot-sliding!)
-    p.stride += DT * speed / (1.15 + 1.95 * clamp(speed / 7.1));
+    // Athletic Premier League stride cadence (matched 1:1 to players.js leg length mix(1.12, 3.16) over 7.4 m/s for zero foot-sliding!)
+    p.stride += DT * speed / (1.12 + 2.04 * clamp(speed / 7.4));
     if (w.phase === 'open') p.distance = (p.distance || 0) + DT * speed;
     if (w.phase === 'open') {
       const orderMult = ORDER_ENERGY_MULT[w.orders?.[p.s]] ?? 1.0;
       const gkMult = p.i === 0 ? 0.35 : 1.0;
-      // Blended aerobic + anaerobic cost recalibrated for jog-vs-sprint contrast (keeps 45' ~78-81%, FWD min>=66% & 90' ~60-64%)!
-      const effort = speed * 4.30 + 0.156 * speed * speed;
-      const stamMult = clamp(1.16 - 0.036 * p.stamina, 0.80, 1.10);
-      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.0000395 - 0.00000585 * effort * orderMult * stamMult), 0.16, 1);
+      // Calibrated 90-min physiological stamina curve: base match load + aerobic + relative-intensity anaerobic (HT ~80%, FWD_min ~69%, FT ~62%)!
+      const relSpd = speed / Math.max(6.4, top);
+      const effort = 9.6 + speed * 1.75 + 3.6 * relSpd * relSpd;
+      const stamMult = clamp(1.07 - 0.020 * p.stamina, 0.87, 1.04);
+      p.energy = clamp(p.energy + DT * energyScale * gkMult * (0.0000395 - 0.00000720 * effort * orderMult * stamMult), 0.16, 1);
     }
   }
   // Local contact separation

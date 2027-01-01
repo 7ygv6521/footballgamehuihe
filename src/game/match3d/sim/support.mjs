@@ -326,7 +326,7 @@ export function support(w, s) {
     // 2. Final-Third 4-Slot Box Matrix (Wide Cross Matrix OR Central/Half-Space Penetration Matrix!)
     if (box && rank >= 0 && rank < 4 && (order !== 'defend' || (p.front && rank < 2 && x > 60))) {
       isBoxSlot = rank < 3 || x > 54;
-      const edgeX = x > 50 ? 92.4 : 89.2;
+      const edgeX = x > 60 ? 94.4 : x > 48 ? 92.8 : 89.8;
       if (boxMode === 'wide') {
         const cutbackX = x > 84 ? 92.8 : 93.8;
         tx = [99.0, 97.8, cutbackX, edgeX][rank];
@@ -343,14 +343,14 @@ export function support(w, s) {
         if (rank === 1 || rank === 2) showArrow = true;
       }
     } else if (p === widthHolder) {
-      // 3. Dedicated Weak-Side Width Holder: snaps touchline-wide quickly, and front/att-mid wingers crash back post inside box from x>80/82!
+      // 3. Dedicated Weak-Side Width Holder: snaps touchline-wide quickly, and front/att-mid wingers crash back post inside box from x>64/66!
       const weakSign = -side;
-      const crashBackPost = ((p.front && x > 80) || (!p.back && p.band >= 0.45 && x > 82)) && order !== 'defend';
-      const targetLat = crashBackPost ? 16.8 : (order === 'wing' ? 32.5 : 32.2);
+      const crashBackPost = ((p.front && x > 64) || (!p.back && p.band >= 0.45 && x > 66)) && order !== 'defend';
+      const targetLat = crashBackPost ? 16.2 : (order === 'wing' ? 32.5 : 32.2);
       const tuckLate = (!crashBackPost && x > 90) ? 0.92 : 1.0;
       tz = clamp(34 + weakSign * targetLat * tuckLate, 1.6, 66.4);
       const baseWDepth = crashBackPost
-        ? Math.max(92.4, Math.min(96.4, line - 0.25))
+        ? Math.max(91.5, Math.min(96.4, line - 0.15))
         : p.front
           ? Math.max(x + 12, Math.min(93, line - 0.8))
           : p.back
@@ -403,13 +403,13 @@ export function support(w, s) {
           tx = clamp(gkBuild ? 14.8 : Math.min(x - 3.4, 21.5), 8.2, 22.5);
           tz = clamp(34 + cbSide * cbSpread + (b.z - 34) * (gkBuild ? 0.08 : 0.24), 13.5, 54.5);
           task = 'protect';
-          pace = 7.85;
+          pace = 4.65;
         } else {
-          // Fullbacks hold compact build-up height (+6m ahead of CBs) and split briskly to the touchline!
+          // Fullbacks hold compact build-up height (+6m ahead of CBs) and split calmly to the touchline!
           tx = clamp(x + (order === 'wing' ? 9.0 : 7.0), 19.0, 32.0);
           tz = clamp(34 + sign * (order === 'wing' ? 32.0 : order === 'defend' ? 23.0 : 30.2), 1.8, 66.2);
           task = 'width';
-          pace = Math.abs(p.z - 34) < (order === 'defend' ? 20.0 : 25.0) ? 8.25 : 6.75;
+          pace = Math.abs(p.z - 34) < (order === 'defend' ? 20.0 : 25.0) ? 5.20 : 4.25;
         }
       } else {
         // V8.4-C.10 U2 & #1: Mild possession push (~7 past halfway with cautious rest-defense) + authentic overlapping fullbacks!
@@ -498,7 +498,7 @@ export function support(w, s) {
         tx = clamp(x + 11.5, 22, 42);
         tz = clamp(34 + (b.z - 34) * 0.18 + wingPull * 0.25, 20.0, 48.0);
         task = 'support';
-        pace = 6.35;
+        pace = 4.55;
       } else {
         const possPull = order === 'possession' && x < 72 && gap(p, b) > 10 && gap(p, b) < 26 ? 0.12 * obey : 0;
         const possHigh = order === 'possession' && x >= 56;
@@ -544,7 +544,7 @@ export function support(w, s) {
     // V8.4-C.10 #22: Allow bold breaking runs to occasionally toe/cross the offside line in open midfield (stay onside inside box & vs attack!)
     const vsAttackLine = w.orders?.[1 - s] === 'attack';
     const leadShoulderBreak = !vsAttackLine && isBoxSlot && rank <= 1 && x >= 32 && x <= 82;
-    const offMargin = (!vsAttackLine && (task === 'break' || leadShoulderBreak)) ? -2.05 : isBoxSlot ? 0.05 : 0.35;
+    const offMargin = (!vsAttackLine && (task === 'break' || leadShoulderBreak)) ? -2.05 : isBoxSlot ? -0.15 : 0.35;
     const ceiling = Math.min(101.5, Math.max(ownDepth > line + 2.20 ? line - 1.1 : line - offMargin, 12));
     tx = clamp(tx, 4, ceiling); tz = clamp(tz, order === 'wing' ? 2.2 : 2.8, order === 'wing' ? 65.8 : 65.2);
     let point = pos(w, s, tx, tz);

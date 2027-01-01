@@ -459,11 +459,11 @@ export function createLiveStream(w) {
         const e = list[q], dt = t - e.time, age = Math.abs(dt);
         if (dt > 1.34) break;
         if (e.cut !== cutVal) continue;
-        if (e.type === 'stagger' && dt >= 0 && dt < 0.54) {
-          const sa = ease(dt / 0.11) * (1 - ease((dt - 0.18) / 0.36));
-          p.stumble = Math.max(p.stumble || 0, sa * 0.72);
+        if (e.type === 'stagger' && dt >= 0 && dt < 0.68) {
+          const sa = ease(dt / 0.11) * (1 - ease((dt - 0.24) / 0.44));
+          p.stumble = Math.max(p.stumble || 0, sa * 0.78);
           p.hurdle = p.hurdle || 0;
-          p.catchStep = Math.max(p.catchStep || 0, ease((dt - 0.06) / 0.14) * (1 - ease((dt - 0.24) / 0.30)) * 0.68);
+          p.catchStep = Math.max(p.catchStep || 0, ease((dt - 0.06) / 0.15) * (1 - ease((dt - 0.30) / 0.38)) * 0.72);
           p.impactSide = p.impactSide || ((e.from || id) % 2 ? 1 : -1);
           continue;
         }

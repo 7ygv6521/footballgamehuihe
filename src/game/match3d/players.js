@@ -400,7 +400,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
   const supportHand=p.getUp||0,guard=p.brace||0,sideOn=guard*(p.coverSide||1);
   const air=p.air||0,stretch=p.stretch||0,landed=p.landed||0;
-  const run=clamp(speed/7.1)*(1-dive),move=clamp(speed/.85)*(1-dive)*(p.approach??1),swing=sin(phase*PI*2),stride=sin((.5*(.56-.34*run)-phase)*PI*2);
+  const run=clamp(speed/7.4)*(1-dive),move=clamp(speed/.85)*(1-dive)*(p.approach??1),swing=sin(phase*PI*2),stride=sin((.5*(.56-.34*run)-phase)*PI*2);
   const block=p.block,bt=block?t-block.time:1;
   const brace=block?smooth((bt+.27)/.2)*(1-smooth((bt-.035)/.31)):0;
   const recoil=brace*smooth(bt/.1);
@@ -582,8 +582,8 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   }
   for(const {side,thigh,shin,foot} of legs){
    let u=(phase+(side>0?.5:0))%1;
-   // Exact 1:1 match with world.mjs U1 stride denominator (1.15 + 1.95*run) -> athletic cadence with zero foot-sliding!
-   const support=.56-.34*run,length=mix(1.15,3.10,run);
+   // Exact 1:1 match with world.mjs C.10.1 stride denominator (1.12 + 2.04*run) -> athletic cadence with zero foot-sliding!
+   const support=.56-.34*run,length=mix(1.12,3.16,run);
    let a=clamp((u-support)/(1-support)),amp=length*support*.5;
    let f=(u<support?amp-length*u:-amp+2*amp*smooth(a)-.14*run*sin(a*2*PI));
    let lift=Math.sin(a*PI)*(.12+.42*run*(1-a)*1.6);
