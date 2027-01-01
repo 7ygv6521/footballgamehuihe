@@ -515,3 +515,120 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
   #speedLines,#aceCallout,#replayWipe{animation:none !important;transition:none !important}
 }
 
+/* Preview-Only Top-Right Live Physics & Tempo Tuner */
+#tunerBtn[hidden],#tunerPanel[hidden],#tunerModBadge[hidden],#tunerCopyBox[hidden]{display:none !important}
+#tunerBtn{
+  position:absolute;right:3%;top:calc(4.6% + 3.85cqw);z-index:12;pointer-events:auto;
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border-radius:999px;cursor:pointer;
+  background:rgba(7,21,40,.84);color:#e9f4ff;
+  border:1px solid rgba(118,244,197,.42);
+  box-shadow:0 4px 16px rgba(0,0,0,.45);
+  font:800 12px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:.02em;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:background .15s ease,border-color .15s ease,transform .12s ease;
+}
+#tunerBtn:hover{background:rgba(13,35,64,.95);border-color:rgba(118,244,197,.82)}
+#tunerBtn:active{transform:scale(.97)}
+#tunerBtn.modified{border-color:#76f4c5;box-shadow:0 0 0 1px rgba(118,244,197,.32),0 4px 16px rgba(0,0,0,.5)}
+#tunerModBadge{
+  display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;
+  border-radius:999px;background:#76f4c5;color:#061423;
+  font:900 10.5px/1 Arial,sans-serif;font-style:normal;
+}
+
+#tunerPanel{
+  position:absolute;right:12px;top:52px;bottom:74px;width:min(336px,35vw);z-index:18;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:rgba(6,18,34,.82);color:#e8f3ff;
+  border:1px solid rgba(118,244,197,.32);border-radius:12px;
+  box-shadow:0 14px 36px rgba(0,0,0,.62);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  pointer-events:auto;
+}
+.tuner-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 12px 8px;border-bottom:1px solid rgba(255,255,255,.10);
+  background:rgba(9,25,47,.65);flex:0 0 auto;
+}
+.tuner-title strong{display:block;font-size:13px;font-weight:800;color:#f3f9ff}
+.tuner-title small{display:block;font-size:10.5px;color:#93b6d4;margin-top:2px}
+.tuner-x{
+  width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);color:#d7e9fa;cursor:pointer;font-size:13px;line-height:1;
+}
+.tuner-x:hover{background:rgba(255,255,255,.15)}
+
+.tuner-actions{
+  display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08);
+  flex:0 0 auto;
+}
+.tuner-act{
+  flex:1;padding:6px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.07);color:#e4f2ff;cursor:pointer;
+  font-size:11.5px;font-weight:700;transition:background .14s ease,border-color .14s ease;
+}
+.tuner-act:hover{background:rgba(255,255,255,.14)}
+.tuner-act.primary{
+  background:rgba(118,244,197,.18);border-color:rgba(118,244,197,.52);color:#9dfbd8;
+}
+.tuner-act.primary:hover{background:rgba(118,244,197,.28)}
+
+.tuner-body{
+  flex:1 1 auto;overflow-y:auto;padding:8px 10px 12px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.tuner-group{
+  border:1px solid rgba(255,255,255,.10);border-radius:9px;
+  background:rgba(4,12,24,.45);overflow:hidden;
+}
+.tuner-group summary{
+  list-style:none;cursor:pointer;padding:7px 10px;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11.5px;font-weight:800;color:#8ef7cf;user-select:none;
+  background:rgba(118,244,197,.06);
+}
+.tuner-group summary::-webkit-details-marker{display:none}
+.tuner-group summary::after{content:'▾';font-size:11px;color:#8fb2d1;transition:transform .14s ease}
+.tuner-group:not([open]) summary::after{transform:rotate(-90deg)}
+.tuner-items{padding:6px 10px 9px;display:flex;flex-direction:column;gap:9px}
+
+.tuner-row{display:flex;flex-direction:column;gap:3px}
+.tuner-row-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.tuner-label{font-size:11.5px;font-weight:700;color:#eef6ff}
+.tuner-row.changed .tuner-label{color:#76f4c5}
+.tuner-val{
+  font:800 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:#d3e8fc;white-space:nowrap;
+}
+.tuner-row.changed .tuner-val{color:#ffd66b}
+.tuner-def{font-size:10px;color:#7c9ab8;font-weight:600;margin-left:4px}
+.tuner-slider{
+  width:100%;height:18px;margin:0;accent-color:#76f4c5;cursor:pointer;
+}
+.tuner-hint{font-size:10px;color:#89a8c5;line-height:1.25}
+
+.tuner-copy-box{
+  flex:0 0 auto;padding:8px 10px;border-top:1px solid rgba(118,244,197,.26);
+  background:rgba(5,16,30,.92);display:flex;flex-direction:column;gap:4px;
+}
+.tuner-copy-box small{font-size:10.5px;color:#9dfbd8}
+.tuner-copy-box textarea{
+  width:100%;box-sizing:border-box;resize:none;border-radius:6px;
+  border:1px solid rgba(255,255,255,.18);background:#040d1a;color:#dff2ff;
+  font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;padding:5px 7px;
+}
+
+@media(max-width:820px) and (orientation:portrait){
+  #tunerBtn{
+    right:8px;top:auto;bottom:6px;padding:4px 9px;font-size:11px;
+  }
+  #tunerPanel{
+    top:calc(56.25vw + 48px);left:8px;right:8px;bottom:8px;
+    width:auto;height:auto;border-radius:12px;
+    background:rgba(6,18,34,.94);
+  }
+}
+
+
