@@ -10219,6 +10219,30 @@ function normalizeContextItem(raw) {
     label: typeof c.label == "string" ? c.label.slice(0, 40) : ""
   };
 }
+var COACH_PHILOSOPHIES = ["possession", "pressing", "counter", "wing", "bus", "pragmatic"], COACH_SUB_HABITS = ["early_impact", "fitness_card", "trust_xi", "gambler"], PHILOSOPHY_DEFAULTS = {
+  possession: { stubbornness: 0.78, riskAppetite: 0.58, temperament: 0.36, subHabit: "trust_xi", title: "\u63A7\u7403\u6267\u5FF5" },
+  pressing: { stubbornness: 0.64, riskAppetite: 0.8, temperament: 0.82, subHabit: "early_impact", title: "\u9AD8\u4F4D\u94C1\u8840" },
+  counter: { stubbornness: 0.56, riskAppetite: 0.44, temperament: 0.48, subHabit: "fitness_card", title: "\u9632\u53CD\u523A\u5BA2" },
+  wing: { stubbornness: 0.5, riskAppetite: 0.66, temperament: 0.64, subHabit: "early_impact", title: "\u8FB9\u8DEF\u7206\u7834" },
+  bus: { stubbornness: 0.74, riskAppetite: 0.22, temperament: 0.42, subHabit: "fitness_card", title: "\u94C1\u8840\u5927\u5DF4" },
+  pragmatic: { stubbornness: 0.28, riskAppetite: 0.54, temperament: 0.52, subHabit: "fitness_card", title: "\u52A1\u5B9E\u53D8\u62DB" }
+};
+function inferPhilosophyFromOrder(order) {
+  return order === "possession" ? "possession" : order === "attack" ? "pressing" : order === "counter" ? "counter" : order === "wing" ? "wing" : order === "defend" ? "bus" : "pragmatic";
+}
+function normalizeCoachProfile(raw, fallbackLevel = 1, fallbackOrder = "balanced", fallbackShape = 0) {
+  let c = raw && typeof raw == "object" ? raw : {}, philosophy = COACH_PHILOSOPHIES.includes(c.philosophy) ? c.philosophy : inferPhilosophyFromOrder(fallbackOrder), base = PHILOSOPHY_DEFAULTS[philosophy] || PHILOSOPHY_DEFAULTS.pragmatic, level = clamp7(Math.round(Number(c.level ?? fallbackLevel ?? 1)), 0, 2), subHabit = COACH_SUB_HABITS.includes(c.subHabit) ? c.subHabit : base.subHabit, prefForm = Number.isInteger(Number(c.preferredFormation)) ? clamp7(Math.round(Number(c.preferredFormation)), 0, FORMATIONS_CATALOG.length - 1) : clamp7(Math.round(Number(fallbackShape ?? 0)), 0, FORMATIONS_CATALOG.length - 1);
+  return {
+    level,
+    philosophy,
+    stubbornness: Number(clamp7(c.stubbornness ?? base.stubbornness, 0, 1).toFixed(2)),
+    riskAppetite: Number(clamp7(c.riskAppetite ?? base.riskAppetite, 0, 1).toFixed(2)),
+    temperament: Number(clamp7(c.temperament ?? base.temperament, 0, 1).toFixed(2)),
+    subHabit,
+    preferredFormation: prefForm,
+    title: typeof c.title == "string" && c.title ? c.title.slice(0, 24) : base.title
+  };
+}
 function defaultKit(side) {
   return side === 0 ? { code: "HOM", shirt: "#dc2626", trim: "#ffffff", shorts: "#ffffff", socks: "#dc2626", ink: "#ffffff", crest: "#991b1b", gk: "#20cb89", accent: "#ef4444", isLight: !1 } : { code: "AWY", shirt: "#2563eb", trim: "#ffffff", shorts: "#1e3a8a", socks: "#2563eb", ink: "#ffffff", crest: "#1d4ed8", gk: "#ffb11a", accent: "#3b82f6", isLight: !1 };
 }
@@ -10229,7 +10253,7 @@ function normalizeMatchInput(raw) {
   }), orders = [0, 1].map((s) => ORDER_SET.has(src.orders?.[s]) ? src.orders[s] : "balanced"), lanes = [0, 1].map((s) => LANE_SET.has(src.lanes?.[s]) ? src.lanes[s] : "balanced"), teamCohesion = [0, 1].map((s) => clamp7(src.teamCohesion?.[s] ?? 0.55, 0, 1)), matchContext = [0, 1].map((s) => normalizeContextItem(src.matchContext?.[s])), authority = [0, 1].map((s) => {
     let rawA = src.authority?.[s] ?? 0.65;
     return rawA > 1.5 ? clamp7(rawA / 100, 0.15, 0.98) : clamp7(rawA, 0.15, 0.98);
-  }), humanSide = [-1, 0, 1].includes(src.humanSide) ? src.humanSide : 0, aiSides = Array.isArray(src.aiSides) && src.aiSides.length === 2 ? [!!src.aiSides[0], !!src.aiSides[1]] : [humanSide !== 0, humanSide !== 1], aiCoachLevels = [0, 1].map((s) => clamp7(Math.round(src.aiCoachLevels?.[s] ?? 2), 1, 3));
+  }), humanSide = [-1, 0, 1].includes(src.humanSide) ? src.humanSide : 0, aiSides = Array.isArray(src.aiSides) && src.aiSides.length === 2 ? [!!src.aiSides[0], !!src.aiSides[1]] : [humanSide !== 0, humanSide !== 1], aiCoachLevels = [0, 1].map((s) => clamp7(Math.round(src.aiCoachLevels?.[s] ?? 1), 0, 2)), aiCoachProfiles = [0, 1].map((s) => normalizeCoachProfile(src.aiCoachProfiles?.[s], aiCoachLevels[s], orders[s], shapes[s]));
   return {
     ...src,
     schemaVersion: MATCH_CONTRACT_VERSION,
@@ -10246,6 +10270,7 @@ function normalizeMatchInput(raw) {
     humanSide,
     aiSides,
     aiCoachLevels,
+    aiCoachProfiles,
     preMatchHighlights: Array.isArray(src.preMatchHighlights) ? src.preMatchHighlights : [],
     kits: [0, 1].map((s) => src.kits?.[s] && typeof src.kits[s] == "object" ? { ...defaultKit(s), ...src.kits[s] } : defaultKit(s)),
     nickByUid: src.nickByUid && typeof src.nickByUid == "object" ? src.nickByUid : {},
@@ -10373,14 +10398,32 @@ function hashSeed(str) {
 function prepareCareerMatch3D(s, w, fixture) {
   let clubIds = [fixture.home, fixture.away], humanSide = fixture.home === s.club ? 0 : 1, involvesHuman = clubIds.includes(s.club), customKits = clubIds.map((id2) => s.world.clubs[id2]?.customKit || null), kits = resolveMatchKits(clubIds[0], clubIds[1], customKits), stakes = detectMatchStakes(s, w, fixture), farewellSet = new Set((getFarewellForFixture(s, fixture) || []).map((fw) => fw.uid)), activePlans = plans(s), pressBacked = (s.inbox || []).some(
     (m) => m.answer && m.day != null && (s.day || 0) - m.day <= 6 && /press|力挺|回应|发布/.test(String(m.story || m.kind || m.title || ""))
-  ), humanPlan = s.matchday?.key === w.kind + "-" + w.round ? s.matchday : s.plan, rosters = [[], []], benches = [[], []], shapes = [0, 0], orders = ["possession", "possession"], lanes = ["balanced", "balanced"], duties = [{}, {}], aiCoachLevels = [1, 1], authority = [computeAuthority(s, clubIds[0]), computeAuthority(s, clubIds[1])], preEnergyMap = [{}, {}], preMatchHighlights = [];
+  ), humanPlan = s.matchday?.key === w.kind + "-" + w.round ? s.matchday : s.plan, rosters = [[], []], benches = [[], []], shapes = [0, 0], orders = ["possession", "possession"], lanes = ["balanced", "balanced"], duties = [{}, {}], aiCoachLevels = [1, 1], aiCoachProfiles = [null, null], authority = [computeAuthority(s, clubIds[0]), computeAuthority(s, clubIds[1])], preEnergyMap = [{}, {}], preMatchHighlights = [], STYLE_TO_PHILOSOPHY = ["pragmatic", "wing", "bus", "possession", "counter", "pressing"], deriveBossPersonality = (club2, bossProf, fallbackOrder, fallbackShape) => {
+    let boss = s.world.people[s.world.clubs[club2]?.boss], level = Number.isInteger(bossProf?.level) ? Math.max(0, Math.min(2, bossProf.level)) : 1, philosophy = bossProf?.philosophy || STYLE_TO_PHILOSOPHY[bossProf?.style] || (fallbackOrder === "attack" ? "pressing" : fallbackOrder === "defend" ? "bus" : fallbackOrder === "counter" ? "counter" : fallbackOrder === "wing" ? "wing" : fallbackOrder === "possession" ? "possession" : "pragmatic"), h = hashSeed(`coach-persona:${boss?.id ?? club2}:${philosophy}`), j1 = ((h & 255) / 255 - 0.5) * 0.24, j2 = ((h >>> 8 & 255) / 255 - 0.5) * 0.24, j3 = ((h >>> 16 & 255) / 255 - 0.5) * 0.26, baseMap = {
+      possession: { s: 0.78, r: 0.58, t: 0.36, sub: ["trust_xi", "fitness_card"] },
+      pressing: { s: 0.62, r: 0.8, t: 0.82, sub: ["early_impact", "gambler"] },
+      counter: { s: 0.54, r: 0.44, t: 0.48, sub: ["fitness_card", "early_impact"] },
+      wing: { s: 0.48, r: 0.66, t: 0.64, sub: ["early_impact", "gambler"] },
+      bus: { s: 0.74, r: 0.22, t: 0.42, sub: ["fitness_card", "trust_xi"] },
+      pragmatic: { s: 0.28, r: 0.54, t: 0.52, sub: ["fitness_card", "early_impact"] }
+    }, b = baseMap[philosophy] || baseMap.pragmatic, clamp01 = (v) => Number(Math.max(0.08, Math.min(0.95, v)).toFixed(2)), subPick = bossProf?.subHabit || b.sub[(h >>> 24) % b.sub.length];
+    return {
+      level,
+      philosophy,
+      stubbornness: bossProf?.stubbornness ?? clamp01(b.s + j1 + (level === 0 ? 0.14 : 0)),
+      riskAppetite: bossProf?.riskAppetite ?? clamp01(b.r + j2),
+      temperament: bossProf?.temperament ?? clamp01(b.t + j3),
+      subHabit: subPick,
+      preferredFormation: Number.isInteger(bossProf?.preferredFormation) ? bossProf.preferredFormation : fallbackShape
+    };
+  };
   for (let side = 0; side < 2; side++) {
     let club2 = clubIds[side], oppClub = clubIds[1 - side], pool = squadEntries(s, club2, w.kind), byUid = new Map(pool.map((x) => [x.uid, x])), starterUids;
     if (side === humanSide)
-      shapes[side] = Number.isInteger(humanPlan?.formation) ? humanPlan.formation : 0, orders[side] = humanPlan?.order || "possession", lanes[side] = humanPlan?.lane || "balanced", starterUids = eligibleXI(s, w.kind, club2, humanPlan?.starters || []), aiCoachLevels[side] = 1;
+      shapes[side] = Number.isInteger(humanPlan?.formation) ? humanPlan.formation : 0, orders[side] = humanPlan?.order || "possession", lanes[side] = humanPlan?.lane || "balanced", starterUids = eligibleXI(s, w.kind, club2, humanPlan?.starters || []), aiCoachLevels[side] = 1, aiCoachProfiles[side] = deriveBossPersonality(club2, null, orders[side], shapes[side]);
     else {
       let opp = predictOpponentSetup(s, w, club2), bossProf = opp.profile ?? s.world.people[s.world.clubs[club2]?.boss]?.profile ?? profile(club2);
-      shapes[side] = Number.isInteger(opp.formationIndex) ? opp.formationIndex : 0, orders[side] = opp.order || "attack", lanes[side] = "balanced", starterUids = opp.starters, aiCoachLevels[side] = Number.isInteger(bossProf?.level) ? Math.max(0, Math.min(2, bossProf.level)) : 1;
+      shapes[side] = Number.isInteger(opp.formationIndex) ? opp.formationIndex : 0, orders[side] = opp.order || "attack", lanes[side] = "balanced", starterUids = opp.starters, aiCoachLevels[side] = Number.isInteger(bossProf?.level) ? Math.max(0, Math.min(2, bossProf.level)) : 1, aiCoachProfiles[side] = deriveBossPersonality(club2, bossProf, orders[side], shapes[side]);
     }
     let starterSet = new Set(starterUids), orderedStarters = starterUids.map((uid) => byUid.get(uid) || {
       uid,
@@ -10456,6 +10499,7 @@ function prepareCareerMatch3D(s, w, fixture) {
     humanSide,
     aiSides: [humanSide !== 0, humanSide !== 1],
     aiCoachLevels,
+    aiCoachProfiles,
     preMatchHighlights,
     kits,
     nickByUid,
