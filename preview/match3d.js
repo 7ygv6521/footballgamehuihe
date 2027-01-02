@@ -31503,7 +31503,7 @@ async function boot() {
       let inp = document.createElement("input");
       inp.type = "range", inp.className = "tuner-slider", inp.min = "0", inp.max = "20", inp.step = "1", inp.value = String(activeCameraSettings[key]), valEl.textContent = `${activeCameraSettings[key]} / 20`, inp.addEventListener("input", () => {
         let next = clamp7(Math.round(Number(inp.value)), 0, 20);
-        activeCameraSettings[key] = next, valEl.textContent = `${next} / 20`, saveCameraSettings(activeCameraSettings), tunerStatus && (tunerStatus.textContent = `\u5DF2\u5B9E\u65F6\u751F\u6548\uFF1A${label} = ${next}`);
+        activeCameraSettings[key] = next, valEl.textContent = `${next} / 20`, saveCameraSettings(activeCameraSettings), renderFrame(0.016), tunerStatus && (tunerStatus.textContent = `\u5DF2\u5B9E\u65F6\u751F\u6548\uFF1A${label} = ${next}`);
       });
       let hint = document.createElement("span");
       return hint.className = "tuner-hint", hint.textContent = hintText, top.append(lb, valEl), r.append(top, inp, hint), camSliderRefs.push({ key, inp, valEl }), r;
@@ -31537,7 +31537,7 @@ async function boot() {
       ballSizeSel.value = bestVal;
     };
     syncBallSizeSel(), ballSizeSel.addEventListener("change", () => {
-      activeCameraSettings.ballScale = Number(ballSizeSel.value) || 1.35, saveCameraSettings(activeCameraSettings), tunerStatus && (tunerStatus.textContent = `\u5DF2\u5B9E\u65F6\u751F\u6548\uFF1A\u8DB3\u7403\u5927\u5C0F = ${activeCameraSettings.ballScale.toFixed(2)}\xD7`);
+      activeCameraSettings.ballScale = Number(ballSizeSel.value) || 1.35, saveCameraSettings(activeCameraSettings), renderFrame(0.016), tunerStatus && (tunerStatus.textContent = `\u5DF2\u5B9E\u65F6\u751F\u6548\uFF1A\u8DB3\u7403\u5927\u5C0F = ${activeCameraSettings.ballScale.toFixed(2)}\xD7`);
     });
     let ballSizeHint = document.createElement("span");
     ballSizeHint.className = "tuner-hint", ballSizeHint.textContent = "\u4EC5\u8C03\u89C6\u89C9\u5927\u5C0F\u4E0D\u5F71\u54CD\u7269\u7406\u78B0\u649E\uFF0C\u8FD1\u666F Zoom\u226512 \u63A8\u8350\u9009 A(1.00\xD7) \u6216 B(1.25\xD7)", ballSizeTop.appendChild(ballSizeLab), ballSizeRow.append(ballSizeTop, ballSizeSel, ballSizeHint), camWrap.appendChild(ballSizeRow);
