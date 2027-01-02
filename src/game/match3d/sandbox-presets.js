@@ -171,6 +171,51 @@ export const SANDBOX_PRESETS = Object.freeze([
     },
   },
   {
+    id: 'strong_vs_weak',
+    label: '强弱对话 · 曼城豪门 vs 保级升班马',
+    desc: '满默契顶级豪门围攻 vs 弱旅低位死守偷反击',
+    build(seed = 202706) {
+      const h = buildSquad(0, NAMES_MCI, 1.00, {
+        0: ['sweeper_gk'],
+        2: ['slide_reaper'],
+        5: ['iron_wall', 'press_resist'],
+        6: ['through_pass', 'trivela_switch'],
+        7: ['press_resist'],
+        8: ['finesse_curler'],
+        9: ['poacher', 'aerial_king'],
+        10: ['ankle_breaker', 'turbo_surge'],
+      });
+      const a = buildSquad(1, ['福斯特', '泰勒', '奥谢', '拜尔', '罗伯茨', '库伦', '布朗希尔', '贝尔格', '奥多贝尔', '阿姆杜尼', '福法纳'], -1.15, {
+        0: ['miracle_save'],
+      });
+      return normalizeMatchInput({
+        mode: 'sandbox',
+        seed,
+        fixtureId: 'sandbox_strong_vs_weak',
+        competitionLabel: '3D 沙盒 · 豪门围攻 vs 保级弱旅',
+        stakesBadge: '强队 0.95 vs 弱旅 0.45',
+        clubIds: ['mci', 'bur'],
+        clubNames: ['天蓝曼城', '保级升班马'],
+        humanSide: 0,
+        aiSides: [false, true],
+        aiCoachLevels: [3, 1],
+        kits: [
+          { code: 'MCI', shirt: '#6cabdd', trim: '#ffffff', shorts: '#ffffff', socks: '#6cabdd', ink: '#0b2540', crest: '#1c4f7a', gk: '#f59e0b', accent: '#38bdf8', isLight: false },
+          { code: 'BUR', shirt: '#6c1d45', trim: '#99d6ea', shorts: '#ffffff', socks: '#6c1d45', ink: '#ffffff', crest: '#521333', gk: '#22c55e', accent: '#a8326a', isLight: false },
+        ],
+        rosters: [h.xi, a.xi],
+        benches: [h.bench, a.bench],
+        shapes: [0, 5],
+        orders: ['possession', 'defend'],
+        lanes: ['balanced', 'balanced'],
+        authority: [0.90, 0.60],
+        teamCohesion: [0.95, 0.45],
+        matchContext: [{ targetDiff: 1, stakes: 0.85, label: '争冠必胜局' }, { targetDiff: 0, stakes: 0.90, label: '死守保级分' }],
+        halfSecs: 120,
+      });
+    },
+  },
+  {
     id: 'cohesion_gap',
     label: '默契红利对比 · 同阵容 1.0 vs 0.55',
     desc: '完全相同的中游阵容，直观检验满默契 Route 2 体系压制',
