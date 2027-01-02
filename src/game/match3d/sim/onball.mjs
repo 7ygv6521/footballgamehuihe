@@ -1,6 +1,6 @@
 import { bearing, sine, cosine } from './world.mjs';
 import { topSpeed, dribbleTopSpeed, clamp, len, gap, wrap, dir, depth, pos, target, note, strike, obeyFactor, recordAceTrigger, hasSkill, wakeTeam } from './world.mjs';
-import { crowdAhead, corridorDensity, pitchXT, goalAccess, weakSideSwitchValue, turnoverDanger, softmaxPick, formationMaturity, effectiveDNA, playerAttackDrive, restDefenseCount } from './spatial.mjs';
+import { crowdAhead, corridorDensity, pitchXT, goalAccess, weakSideSwitchValue, turnoverDanger, softmaxPick, formationMaturity, effectiveDNA, playerAttackDrive, restDefenseCount, goalWindowReading } from './spatial.mjs';
 import { getCohesion, getTeamBrain, evaluateTwoPly } from './team-brain.mjs';
 
 export function aimLine(a, b, q) {
@@ -363,6 +363,75 @@ function value(w, p) {
   const myAccess = myGoalAcc.access;
   const goalDirAng = bearing(goal.x - p.x, 34 - p.z);
 
+  const oppGkVal = opposing[0];
+  const gkDistVal = oppGkVal && !oppGkVal.out ? gap(p, oppGkVal) : 99;
+  const gkOffLineVal = oppGkVal && !oppGkVal.out ? depth(w, 1 - p.s, oppGkVal.x) : 0;
+  const isLongAce = hasSkill(p, 'long_shot');
+  const isPoacherAce = hasSkill(p, 'poacher');
+  const isFinesseAce = hasSkill(p, 'finesse_curler');
+  const aceAssistNow = w.t < (p.aceAssistUntil || 0);
+  const shootSkill = clamp(((p.shoot || 5) - 4.0) / 5.2 + 0.04 * clamp(p.formTier || 0, -2, 2) + (aceAssistNow ? 0.12 : 0), 0.12, 1.18);
+
+  // Shared Goal-Mouth Solid-Angle & Flight-Reaction Shot Valuation (used both for immediate Shot and 1s Carry Continuation!)
+  function evaluateShotEV(ptX, ptZ, yawNow, pressNow, futureDt = 0) {
+    const ptD = depth(w, p.s, ptX);
+    const ptG = Math.max(0.35, 105 - ptD);
+    const ptU = Math.abs(ptZ - 34);
+    const ptRange = Math.hypot(ptG, ptU);
+    if (ptRange >= 32 || ptG <= 0.3) return { score: -50, pGoal: 0, inCurlZone: false, gw: null, congestion: 9 };
+    const pt = { x: ptX, z: ptZ };
+    let congestion = 0;
+    for (const f of opposing) {
+      if (!f.out && f.i) {
+        const fx = futureDt > 0 ? clamp(f.x + f.vx * Math.min(0.45, futureDt * 0.55), 0.5, 104.5) : f.x;
+        const fz = futureDt > 0 ? clamp(f.z + f.vz * Math.min(0.45, futureDt * 0.55), 0.5, 67.5) : f.z;
+        const [t, h] = aimLine(pt, goal, { x: fx, z: fz });
+        if (t > 0 && t < 1) congestion += Math.max(0, 1 - h / 1.52);
+      }
+    }
+    const inCurl = isFinesseAce && ptD >= 78 && ptU >= 4.2 && ptU <= 18.5 && ptRange <= 25.0 && congestion < 1.25;
+    const alphaGoal = Math.atan2(7.32 * ptG, Math.max(0.5, ptG * ptG + ptU * ptU - 13.3956));
+    const effAlpha = alphaGoal * (1 + (inCurl ? 0.28 : 0) + (isPoacherAce && ptRange <= 16.5 ? 0.20 : 0) + (invertedSide && ptU > 4.5 ? 0.07 : 0));
+    const pLane = Math.exp(-0.34 * congestion);
+    // Physical GK flight-time & sightline reaction decay: an unsighted GK behind traffic reacts later than a GK with a 100% clear 24m 1v1 sightline!
+    const excessR = Math.max(0, ptRange - 11.2);
+    const farR = Math.max(0, ptRange - 15.6);
+    const clearSight = Math.exp(-congestion * 2.2);
+    const flightSaveDecay = Math.exp(
+      -excessR * (isLongAce || inCurl ? 0.028 : 0.045)
+      - farR * (isLongAce ? 0.033 : inCurl ? 0.043 : (0.086 + 0.030 * clearSight))
+    );
+
+    const ptGoalAng = bearing(goal.x - ptX, 34 - ptZ);
+    const shotTurnAng = Math.abs(wrap(ptGoalAng - yawNow));
+    const turnRateShot = 4.0 + 0.30 * (p.control || 5.5) + (hasSkill(p, 'press_resist') ? 0.55 : 0);
+    const tauTurnShot = Math.max(0, shotTurnAng - 0.62) / turnRateShot;
+    const pTurnSafe = clamp(1 - tauTurnShot * (0.36 + Math.max(0, 2.6 - pressNow) * 0.45), 0.22, 1.0);
+    const offBalancePen = Math.max(0, shotTurnAng - 1.25) * (4.6 + Math.max(0, 2.8 - pressNow) * 2.5);
+
+    const gw = goalWindowReading(w, p.s, pt);
+    // GK is only exposed to a non-chip drive when standing disproportionately high relative to shot distance (not at 5m vs a 24m shot!)
+    const gkOverStep = gkOffLineVal - ptRange * 0.36;
+    const gkExposedBonus = ((oppGkVal && !oppGkVal.out && gkOverStep > 0.4 && defsAheadOfP <= 1) ? clamp(gkOverStep * 0.045, 0, 0.18) : 0)
+      + Math.max(0, gw.exposureBoost) * (ptRange <= 17.5 ? 0.55 : 0.22);
+    const pGoal = clamp((1 - Math.exp(-2.85 * effAlpha)) * flightSaveDecay * pLane * pTurnSafe * (0.76 + 0.46 * shootSkill + gkExposedBonus), 0.005, 0.96);
+
+    const evGoal = pGoal * 114.0;
+    const evRebound = pLane * pTurnSafe * clamp(effAlpha * 0.95, 0.10, 0.48) * (ptRange <= 17.5 ? 9.5 : 4.5);
+    const blockRiskCost = (1 - pLane * pTurnSafe) * clamp((ptRange - 15.0) * 0.62, 1.0, 6.8)
+      + (pressNow < 2.05 && ptRange > 16.5 ? (2.05 - pressNow) * clamp((ptRange - 15.0) * 0.55, 1.0, 4.8) : 0)
+      + offBalancePen;
+    const aceShotDrive = (isLongAce && ptRange > 16.5 && ptRange <= 28.5 && congestion < 1.0 ? 4.2 : 0)
+      + (inCurl ? 3.5 : 0)
+      + (isPoacherAce && ptRange <= 16.0 && congestion < 1.25 ? 2.8 : 0);
+    const lateUrgencyShot = dna.urgency > 0.35 && ptRange < 24.0 && congestion < 1.6
+      ? dna.urgency * (2.6 + Math.max(0, 6.2 - (p.mental || 5.5)) * 0.65)
+      : 0;
+    const personalShotBias = 0.80 * p.pref.xFinish * indWeight + (dna.directness - 0.48) * 1.8;
+    const score = evGoal + evRebound - blockRiskCost + aceShotDrive + lateUrgencyShot + personalShotBias;
+    return { score, pGoal, inCurlZone: inCurl, gw, congestion };
+  }
+
   let plan = { score: -100 };
   const candidates = [];
   function offer(type, x, z, score, extra = {}) {
@@ -375,7 +444,7 @@ function value(w, p) {
   for (const f of w.teams[p.s]) if (!f.out && p !== f && depth(w, p.s, f.x) > 86 && Math.abs(f.z - 34) < 17) inBox++;
   const forward = deep ? bearing(34 - p.z, Math.max(0.2, g - 5)) : bearing((34 - p.z) * 0.64, Math.max(3, g - 1));
 
-  // 1. CARRY OPTIONS (unified ΔEV: open-grass progression to draw defenders + isolated 1v1 take-ons - crowd turnover cost)
+  // 1. CARRY OPTIONS (unified ΔEV: Bellman multi-step sprint continuation + open-grass progression + isolated 1v1 take-ons - crowd turnover cost)
   for (const turn of [0, 0.42, -0.42, 0.86, -0.86, 1.33, -1.33, 2.08, -2.08]) {
     const a = forward + turn, x = p.x + d * 5.1 * cosine(a), z = p.z + 5.1 * sine(a);
     if (x < 0.55 || x > 104.45 || z < 0.6 || z > 67.4) continue;
@@ -490,19 +559,64 @@ function value(w, p) {
       ? (crowd.oppCnt >= 2 ? (2.6 + danger * 4.2 + Math.max(0, 3.4 - pressure) * 2.0) : pressure < 2.35 && crowd.oppCnt >= 1 ? (2.35 - pressure) * (2.4 + danger * 1.8) : 0)
       : 0;
     const pressCarryPen = 1.60 * Math.max(0, 3.1 - pressure) * (takeOn1v1 > 2.5 ? 0.50 : 1.0) + crowdSecurityPen;
-    const merit = 1.55 + Math.min(4.7, room) * 0.95 + cosine(turn) * 3.0 - wallPen - crowdDivePen - unspreadCarryPen
-      + starDribBonus + takeOn1v1 + flankCorridorSurge + holdAndCarryPace + openFieldAdvance + xtCarryGain + Math.max(boxDriveBonus, corridorDrive) + Math.min(boxDriveBonus, corridorDrive) * 0.35 - carryDecay
-      - pressCarryPen + (deep && !inBox ? -3 : 0) + 0.15 * (p.dribble - 5) + carryBias + (p.i === 0 ? -14 : 0);
 
     const paceAdd = (dna.inCounter ? 0.75 : dna.attPaceBoost) + (openSpaceFactor > 0.4 || corridorDrive > 8 || flankCorridorSurge > 3.5 ? 0.55 : 0) + (pTurboSurge && room > 2.5 ? 0.50 : 0);
     const topDribCap = dribbleTopSpeed(p) + (pTurboSurge && room > 2.6 ? 0.55 : 0);
-    offer('carry', x, z, merit, { pace: clamp((D < 32 ? 4.45 : D < 58 ? 5.35 : 6.45) + 0.42 * room + 0.14 * p.carry + paceAdd, 4.25, topDribCap), turboSurge: Boolean(pTurboSurge && flankCorridorSurge > 4.0) });
+    const carryPace = clamp((D < 32 ? 4.45 : D < 58 ? 5.35 : 6.45) + 0.42 * room + 0.14 * p.carry + paceAdd, 4.25, topDribCap);
+
+    // Bellman Multi-Step Sprint Horizon Valuation: projects along the unobstructed open runway (up to 11.2m toward the 11.5-14m 1v1 zone)
+    // so breakaway carriers drive into the box instead of settling for low-xG 22-27m outside-the-box potshots!
+    let bellmanShotCarryVal = -100;
+    if (p.i && D >= 66 && D < 96.5 && dxFwd > 0.85 && goalAlign > 0.36 && room > 1.50 && !crowd.trapped) {
+      const horizonM = (rayFreeM >= 7.0 && goalAlign >= 0.56 && g > 13.0)
+        ? clamp(Math.min(rayFreeM - 1.0, g - 11.8), 5.1, 11.2)
+        : 5.1;
+      const hx = clamp(p.x + rux * horizonM, 1.0, 104.0);
+      const hz = clamp(p.z + ruz * horizonM, 2.0, 66.0);
+      const dtCarry = horizonM / Math.max(4.6, carryPace);
+      const destPt = { x: hx, z: hz };
+      let minPBeat = 1.0;
+      let futureNearest = 9.0;
+      for (const q of opposing) {
+        if (!q.i || q.out) continue;
+        const dDest = gap(q, destPt);
+        if (dDest > 15.5) continue;
+        const vDef = topSpeed(q);
+        const toDestX = hx - q.x, toDestZ = hz - q.z, toDestL = Math.max(0.1, dDest);
+        const alignVel = ((q.vx || 0) * toDestX + (q.vz || 0) * toDestZ) / (toDestL * Math.max(1.5, vDef));
+        const turnLag = clamp(0.24 - alignVel * 0.11, 0.08, 0.36);
+        const effCloseM = Math.max(0, dtCarry - turnLag) * vDef;
+        const remDist = Math.max(0.3, dDest - effCloseM * 0.62);
+        if (remDist < futureNearest) futureNearest = remDist;
+        const isTrailingBehind = ((q.x - p.x) * rux + (q.z - p.z) * ruz) < -0.40 && gap(p, q) >= 1.85;
+        const tackleRad = isTrailingBehind ? 0.86 : 1.15;
+        const etaMargin = (dDest - tackleRad) / Math.max(5.2, vDef) - (dtCarry - turnLag);
+        const pBeat = 1 / (1 + Math.exp(-etaMargin * 5.4));
+        if (pBeat < minPBeat) minPBeat = pBeat;
+      }
+      let pNoGkSmother = 1.0;
+      if (oppGkVal && !oppGkVal.out) {
+        const gkAdvance = (defsAheadOfP === 0 ? 3.5 : 1.2) * dtCarry;
+        const gkFutureDist = Math.max(0.4, gap(oppGkVal, destPt) - gkAdvance);
+        pNoGkSmother = clamp((gkFutureDist - 1.45) / 2.85, 0.08, 1.0);
+      }
+      const carryYaw = bearing(hx - p.x, hz - p.z);
+      const futureShot = evaluateShotEV(hx, hz, carryYaw, futureNearest, dtCarry);
+      if (futureShot.score > 0) {
+        const gammaCarry = clamp(0.93 + (st.dribbleDrive - 0.40) * 0.10 - (isLongAce && !carryWilling ? 0.08 : 0), 0.82, 0.98);
+        bellmanShotCarryVal = minPBeat * pNoGkSmother * gammaCarry * futureShot.score;
+      }
+    }
+
+    const baseMerit = 1.55 + Math.min(4.7, room) * 0.95 + cosine(turn) * 3.0 - wallPen - crowdDivePen - unspreadCarryPen
+      + starDribBonus + takeOn1v1 + flankCorridorSurge + holdAndCarryPace + openFieldAdvance + xtCarryGain + Math.max(boxDriveBonus, corridorDrive) + Math.min(boxDriveBonus, corridorDrive) * 0.35 - carryDecay
+      - pressCarryPen + (deep && !inBox ? -3 : 0) + 0.15 * (p.dribble - 5) + carryBias + (p.i === 0 ? -14 : 0);
+    const merit = Math.max(baseMerit, bellmanShotCarryVal);
+
+    offer('carry', x, z, merit, { pace: carryPace, turboSurge: Boolean(pTurboSurge && flankCorridorSurge > 4.0) });
   }
 
   // 1v1 Round-the-Keeper dribble when keeper rushes close and space opens
-  const oppGkVal = opposing[0];
-  const gkDistVal = oppGkVal && !oppGkVal.out ? gap(p, oppGkVal) : 99;
-  const gkOffLineVal = oppGkVal && !oppGkVal.out ? depth(w, 1 - p.s, oppGkVal.x) : 0;
   const is1v1VsGk = Boolean(p.i && defsAheadOfP === 0 && D >= 74 && D <= 99 && u < 16 && oppGkVal && !oppGkVal.out && (gkOffLineVal > 3.6 || gkDistVal < 9.5));
   if (is1v1VsGk && gkDistVal >= 1.8 && gkDistVal <= 6.8 && p.dribble >= 5.5 && D < 97.5 && w.rand() < 0.42) {
     const roundSide = p.z >= oppGkVal.z ? 1 : -1;
@@ -670,12 +784,13 @@ function value(w, p) {
       const [uF, hF] = aimLine(w.ball, ballPath, f);
       return uF > 0 && uF < 0.25 && hF < 0.95;
     });
+    const patHold = Math.max(0, dna.patience - 0.55); // 0..0.40 continuous ball-retention discipline
     const groundPinched = laneRes.blk >= 0.28 && Math.min(leftCandBlk, rightCandBlk) >= 0.24;
-    const corridorChipLoft = !wantLowCross && !shinBlocked && q.i && groundPinched && chipSkilled && length >= 19.5 && length <= 34.0 && space >= 3.8 && (progress >= 6.0 || Math.abs(z - p.z) >= 16.0);
+    const corridorChipLoft = !wantLowCross && !shinBlocked && q.i && groundPinched && chipSkilled && length >= (19.5 + patHold * 8.0) && length <= 34.0 && space >= (3.8 + patHold * 3.4) && (progress >= 6.0 || Math.abs(z - p.z) >= 16.0);
     const highLineChip = !wantLowCross && !shinBlocked && highLineBreakRun && (chipSkilled || oppLineSpace >= 27) && length >= clamp(18.0 / Math.sqrt(loftBias), 14.5, 23) && progress >= 10.0 && block >= (chipSkilled ? 0.09 : 0.16);
     const latSpan = Math.abs(z - p.z);
-    const switchLoft = !wantLowCross && !shinBlocked && q.i && space >= 3.2 && latSpan >= clamp(20.5 - (loftBias - 1) * 3.0, 15.5, 25) && length >= clamp(24.5 - (loftBias - 1) * 3.0, 18.5, 29);
-    const longLoft = !wantLowCross && !shinBlocked && space >= 3.0 && ((length >= clamp(27.5 - (loftBias - 1) * 4.0, 21, 34) && block > 0.08) || (length >= clamp(23.0 - (loftBias - 1) * 3.5, 18, 29) && block > clamp(0.20 - (loftBias - 1) * 0.08, 0.05, 0.30)));
+    const switchLoft = !wantLowCross && !shinBlocked && q.i && block >= (patHold * 0.32) && space >= (3.2 + patHold * 1.8) && latSpan >= clamp(20.5 - (loftBias - 1) * 3.0 + patHold * 3.5, 15.5, 27) && length >= clamp(24.5 - (loftBias - 1) * 3.0 + patHold * 4.5, 18.5, 32);
+    const longLoft = !wantLowCross && !shinBlocked && space >= (3.0 + patHold * 2.4) && ((length >= clamp(27.5 - (loftBias - 1) * 4.0 + patHold * 6.0, 21, 36) && block > (0.08 + patHold * 0.18)) || (length >= clamp(23.0 - (loftBias - 1) * 3.5 + patHold * 5.5, 18, 33) && block > clamp(0.20 - (loftBias - 1) * 0.08 + patHold * 0.20, 0.05, 0.42)));
     const loft = (cross && !wantLowCross && length > 11) || (!p.i && gkCloseBlock) || corridorChipLoft || highLineChip || switchLoft || longLoft || (!wantLowCross && !shinBlocked && dna.inCounter && length > 23 && progress > 15 && space >= 3.0);
 
     // Continuous Human FOV + Biomechanical Torso-Pivot Time Cost (short <=7.2m flicks/layoffs stay fluid; medium/long passes behind hip price in real turn time!)
@@ -709,17 +824,27 @@ function value(w, p) {
 
     // Continuous DNA Pass Profile (never subsidize sterile sideways passes when open grass lies directly ahead of carrier!)
     const sterileLateralInOpenGrass = hasOpenGrassAhead && progress < 3.2 && latSpan < 17.5 && !inBoxPass && !cross;
+    const stallAllowance = Math.round(clamp(1.5 + dna.patience * 5.2, 2, 7));
     let dnaBonus = 0;
-    if (progress > 6 && block < 0.32) {
-      dnaBonus += clamp(progress, 0, 26) * (dna.directness - 0.45) * 0.24 * tactObey;
+    if (progress > 6 && block < 0.34) {
+      dnaBonus += clamp(progress, 0, 28) * (dna.directness - 0.45) * 0.32 * tactObey;
+    }
+    if (dna.directness > 0.68 && !forwardBlocked && q.i && D < 66 && progress < 2.5 && pressure > 2.6 && !isCleanSwitch) {
+      dnaBonus -= (dna.directness - 0.62) * 4.6 * tactObey;
     }
     if (dna.patience > 0.55) {
       const pat = (dna.patience - 0.50) * 2.0; // 0..0.9
-      const progOrBlocked = progress >= 3.0 || forwardBlocked || isCleanSwitch;
-      if (length <= 20 && block < 0.20 && progOrBlocked && !sterileLateralInOpenGrass) dnaBonus += 4.2 * pat * tactObey;
-      if (length > 26 && !isCleanSwitch && !(foot > 46 && space > 3.2)) dnaBonus -= 3.8 * pat * tactObey;
-      if (D >= 48 && progress > 4 && length <= 22 && block < 0.22) dnaBonus += 3.6 * pat * tactObey;
-      if (p.i === 0 && length <= 24) dnaBonus += 4.2 * pat;
+      const techLink = clamp(((p.pass || 5.5) + (q.control || 5.5) - 10.5) / 6.5, 0.20, 1.0);
+      const isRondoTriangle = q.i && !loft && length >= 4.0 && length <= 14.8 && block < 0.14 && space >= 2.0 && progress >= -5.5;
+      const progOrBlocked = progress >= 1.8 || forwardBlocked || pressure < 4.5 || isCleanSwitch || q.job === 'triangle' || q.job === 'give-and-go' || q.job === 'pocket' || q.job === 'support';
+      if (isRondoTriangle && progOrBlocked && !sterileLateralInOpenGrass && stallCount < stallAllowance) {
+        dnaBonus += (4.4 + 3.0 * techLink + (q.job === 'triangle' || q.job === 'give-and-go' ? 2.0 : 0)) * pat * tactObey;
+      } else if (length <= 20 && !loft && block < 0.18 && progOrBlocked && !sterileLateralInOpenGrass && stallCount < stallAllowance) {
+        dnaBonus += 3.8 * pat * tactObey;
+      }
+      if (length > 23 && !isCleanSwitch && !(foot > 48 && space > 3.8 && block < 0.12)) dnaBonus -= 4.8 * pat * tactObey;
+      if (D >= 48 && progress > 3.5 && length <= 19 && !loft && block < 0.20) dnaBonus += 3.4 * pat * tactObey;
+      if (p.i === 0 && length <= 24) dnaBonus += 4.5 * pat;
     }
     if (sterileLateralInOpenGrass) {
       dnaBonus -= clamp((fwdLaneProbe.nearestOpp - 7.5) * 0.48, 1.2, 3.6);
@@ -761,18 +886,18 @@ function value(w, p) {
 
     // Purposeful circulation under pressure & progressive diagonals into open outlets
     if (q.i && !dna.lowDefClear && block < 0.16 && space >= 3.0) {
-      if (forwardBlocked && D < 52 && latSpan >= 8.0 && progress >= -3.5 && progress <= 6.0 && length <= 30 && stallCount < 2) {
+      if (forwardBlocked && D < 56 && latSpan >= 6.5 && progress >= -4.5 && progress <= 6.5 && length <= 28 && stallCount < stallAllowance) {
         spaceVal += 3.0 + (p.prev === q.id ? -4.5 : 0);
       } else if (D < 48 && latSpan >= 5.5 && progress >= 5.0 && progress <= 18.0 && length <= 28 && space >= 3.2) {
         spaceVal += 3.4 + ((q.job === 'support' || q.job === 'width' || q.job === 'triangle') ? 1.4 : 0) + (p.prev === q.id ? -3.0 : 0);
       }
     }
 
-    // Possession Stall Urgency (prevents sterile own-half horizontal cycling!)
-    if (q.i && stallCount >= 2 && D < 64) {
-      const urg = Math.min(4, stallCount - 1) * (1 + Math.max(0, dna.urgency) * 0.45);
-      if (progress < 4.0 && pressure > 2.8) spaceVal -= 2.6 * urg;
-      else if (progress >= 5.5 && block < 0.22 && space >= 2.8) spaceVal += 2.3 * urg;
+    // Possession Stall Urgency (continuous with dna.patience: Rondo teams build 5-6 passes before forcing; direct teams go vertical after 2!)
+    if (q.i && stallCount >= stallAllowance && D < 68) {
+      const urg = Math.min(4, stallCount - stallAllowance + 1) * (1 + Math.max(0, dna.urgency) * 0.45);
+      if (progress < 4.0 && pressure > 2.8) spaceVal -= 2.4 * urg;
+      else if (progress >= 5.5 && block < 0.22 && space >= 2.8) spaceVal += 2.2 * urg;
     }
 
     // GK reset under genuine pressure
@@ -813,7 +938,10 @@ function value(w, p) {
     const penetratesGoal = penetratesStep || isTapInPass || isCutbackPass;
     if (inBoxPass && penetratesGoal && block < 0.28 && space > 1.55) hasOpenBoxPass = true;
     const boxLaneQuality = clamp((1 - block * 1.12) * clamp(space / 2.35, 0.38, 1.0), 0.22, 1.0);
-    const crossScore = (6.0 + dna.crossBias * 18.0) * (wantLowCross ? 1.08 : 1.0);
+    const earlyRunwayCrossDisc = (cross && hasOpenGrassAhead && D < 84.5 && fwdLaneProbe.nearestOpp >= 8.0)
+      ? clamp(1 - (85.0 - D) * 0.055, 0.50, 1.0)
+      : 1.0;
+    const crossScore = (6.0 + dna.crossBias * 18.0) * (wantLowCross ? 1.08 : 1.0) * earlyRunwayCrossDisc;
     const boxEntryBonus = (inBoxPass && penetratesGoal && laneOpen && space > 0.85) ? (left < u ? 31.0 : 27.0) * boxLaneQuality
       : (cross && block < 0.68) ? crossScore
       : (slot && penetratesGoal && laneOpen && space > 0.95) ? (left < u ? 18.5 : 16.0) * boxLaneQuality
@@ -822,10 +950,17 @@ function value(w, p) {
 
     const possSafeMult = (D < 56 && !inBoxPass && !cross) ? (1.0 + Math.max(0, dna.patience - 0.60) * 0.95) : 1.0;
     const groundBootRespect = (!loft && !cross) ? (1.05 + 0.14 * safeSideIQ + (block > 0.42 ? 0.18 : 0)) : 1.0;
-    const blockWeightEff = (cross ? 2.6 : inBoxPass ? vp.blockWeight * 0.70 : (D > 66 && slot) ? vp.blockWeight * 0.74 : (loft ? 4.2 : vp.blockWeight * 1.12 * groundBootRespect)) * possSafeMult;
+    const loftPatienceMult = (loft && !cross && q.i) ? (1.0 + patHold * 1.65) : 1.0;
+    const blockWeightEff = (cross ? 2.6 : inBoxPass ? vp.blockWeight * 0.70 : (D > 66 && slot) ? vp.blockWeight * 0.74 : (loft ? 4.2 * loftPatienceMult : vp.blockWeight * 1.12 * groundBootRespect)) * possSafeMult;
+    // Continuous Ball-Retention Opportunity Cost V_keep(patience, urgency): high-patience teams refuse 50/50 aerial & risky low-percentage turnovers!
+    const vKeep = clamp((dna.patience - 0.38) * 10.2 - Math.max(0, dna.urgency) * 3.4, 0.35, 6.0) * tactObey;
+    const pRetain = !q.i ? 0.98 : (loft && !cross)
+      ? clamp((1 - effBlockForComp * 0.55) * clamp(0.38 + (space - 2.4) * 0.14 + ((q.head || 6) - 6.5) * 0.05, 0.24, 0.95), 0.08, 0.95)
+      : clamp((1 - block * 0.94) * clamp(space / 2.85, 0.36, 1.0), 0.08, 0.99);
+    const retentionCost = q.i ? (1 - pRetain) * (vKeep + danger * 2.1) * ((inBoxPass && penetratesGoal) ? 0.40 : cross ? 0.55 : 1.0) : 0;
     // Smart aerial selection: non-cross lofted switches/long balls need genuine landing space — elite passers do NOT float hospital balls onto tightly marked teammates!
     const loftTightSpacePen = (loft && !cross && !inBoxPass && q.i && space < 4.6)
-      ? Math.max(0, 4.6 - space) * (1.8 + safeSideIQ * 1.6)
+      ? Math.max(0, 4.6 - space) * (1.8 + safeSideIQ * 1.6 + patHold * 2.5)
       : 0;
     const spacePen = (cross ? Math.max(0, 0.9 - space) * 0.45
       : inBoxPass ? Math.max(0, 1.45 - space) * 0.75
@@ -930,7 +1065,7 @@ function value(w, p) {
     const progressEff = !q.i ? Math.max(-5, progress) : progress;
     const score = 2.95 + clamp(progressEff, -14, 25) * (D < 48 ? 0.14 : 0.26) + 0.42 * Math.min(space, 8)
       - Math.max(0, length - 16) * (cross || isOverlapPass ? 0.04 : 0.12) * longPenaltyMult
-      - blockWeightEff * effBlockForComp - spacePen - visionPen - offsideRiskPen - accessTransferPen
+      - blockWeightEff * effBlockForComp - spacePen - visionPen - offsideRiskPen - accessTransferPen - retentionCost
       + 0.72 * Math.max(0, 3.5 - pressure) - 0.38 * p.pref.xBall * indWeight + 0.88 * Math.min(4, carryTime) * marginalKeep + 0.58 * Math.max(0, 2.8 - pressure)
       + effBoxEntry + effOpenKiller + effTwoPly + effPhase + counterSurgeBonus + squareTapBonus + (p.i === 0 ? 7 : 0) + gkShortTuning + bouncePen + effComboJob + effCleanCombo + spaceVal + gkResetBonus
       + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + effDna + 0.28 * w.rand();
@@ -944,68 +1079,27 @@ function value(w, p) {
     });
   }
 
-  // 3. SHOT OPTIONS (Continuous Goal-Mouth Solid Angle ΔEV + Torso-Turn Biomechanics — ZERO +167 tempoBoost, ZERO shotDrought timer!)
+  // 3. SHOT OPTIONS (Unified evaluateShotEV + Live Open-Window Goal Reading — ZERO +167 tempoBoost, ZERO shotDrought timer!)
   if (p.i && range < 32 && g > 0.3) {
-    let congestion = 0;
-    for (const f of opposing) if (!f.out && f.i) {
-      const [t, h] = aimLine(p, goal, f);
-      if (t > 0 && t < 1) congestion += Math.max(0, 1 - h / 1.52);
-    }
-    const isLongAce = hasSkill(p, 'long_shot');
-    const isPoacherAce = hasSkill(p, 'poacher');
-    const isFinesseAce = hasSkill(p, 'finesse_curler');
-    const inCurlZone = isFinesseAce && D >= 78 && u >= 4.2 && u <= 18.5 && range <= 25.0 && congestion < 1.25;
-    const aceAssistNow = w.t < (p.aceAssistUntil || 0);
-
-    // Physical planar solid angle subtended by the 7.32m goal mouth from (g, u): 3.66^2 = 13.3956
-    const alphaGoal = Math.atan2(7.32 * g, Math.max(0.5, g * g + u * u - 13.3956));
-    const effAlpha = alphaGoal * (1 + (inCurlZone ? 0.28 : 0) + (isPoacherAce && range <= 16.5 ? 0.20 : 0) + (invertedSide && u > 4.5 ? 0.07 : 0));
-    const pLane = Math.exp(-0.34 * congestion);
-    const flightSaveDecay = Math.exp(-Math.max(0, range - 11.5) * (isLongAce ? 0.028 : 0.044));
-
-    // Continuous torso-turn interception cost: back-to-goal carrier under CB pressure naturally prefers laying off over blind spin-shooting!
-    const shotTurnAng = Math.abs(wrap(goalDirAng - p.yaw));
-    const turnRateShot = 4.0 + 0.30 * (p.control || 5.5) + (hasSkill(p, 'press_resist') ? 0.55 : 0);
-    const tauTurnShot = Math.max(0, shotTurnAng - 0.62) / turnRateShot;
-    const pTurnSafe = clamp(1 - tauTurnShot * (0.36 + Math.max(0, 2.6 - pressure) * 0.45), 0.22, 1.0);
-    const offBalancePen = Math.max(0, shotTurnAng - 1.25) * (4.6 + Math.max(0, 2.8 - pressure) * 2.5);
-
-    const shootSkill = clamp(((p.shoot || 5) - 4.0) / 5.2 + 0.04 * clamp(p.formTier || 0, -2, 2) + (aceAssistNow ? 0.12 : 0), 0.12, 1.18);
-    const gkExposedBonus = (oppGkVal && !oppGkVal.out && gkOffLineVal > 3.2 && defsAheadOfP <= 1) ? clamp((gkOffLineVal - 3.0) * 0.045, 0, 0.20) : 0;
-    const pGoal = clamp((1 - Math.exp(-2.85 * effAlpha)) * flightSaveDecay * pLane * pTurnSafe * (0.76 + 0.46 * shootSkill + gkExposedBonus), 0.005, 0.96);
-
-    const evGoal = pGoal * 114.0;
-    const evRebound = pLane * pTurnSafe * clamp(effAlpha * 0.95, 0.10, 0.48) * 9.5;
-    const blockRiskCost = (1 - pLane * pTurnSafe) * clamp((range - 15.0) * 0.62, 1.0, 6.8)
-      + (pressure < 2.05 && range > 16.5 ? (2.05 - pressure) * clamp((range - 15.0) * 0.55, 1.0, 4.8) : 0)
-      + offBalancePen;
-    const aceShotDrive = (isLongAce && range > 16.5 && range <= 28.5 && congestion < 1.0 ? 3.8 : 0)
-      + (inCurlZone ? 3.2 : 0)
-      + (isPoacherAce && range <= 16.0 && congestion < 1.25 ? 2.8 : 0);
-    const lateUrgencyShot = dna.urgency > 0.35 && range < 24.0 && congestion < 1.6
-      ? dna.urgency * (2.6 + Math.max(0, 6.2 - (p.mental || 5.5)) * 0.65)
-      : 0;
-    const personalShotBias = 0.80 * p.pref.xFinish * indWeight + (dna.directness - 0.48) * 2.8;
-    const score = evGoal + evRebound - blockRiskCost + aceShotDrive + lateUrgencyShot + personalShotBias;
-
-    const gkZ = oppGkVal?.z ?? 34;
-    const farSign = gkZ > 34 ? -1 : 1;
-    const nearSign = -farSign;
-    let shotStyle = 'finesse', aimSign = farSign;
+    const shotEv = evaluateShotEV(p.x, p.z, p.yaw, pressure, 0);
+    const inCurlZone = shotEv.inCurlZone;
+    const gw = shotEv.gw || goalWindowReading(w, p.s, p);
     const rollStyle = w.rand();
     const canChip = p.i && defsAheadOfP <= 1 && D >= 76 && D <= 98 && u < 15 && oppGkVal && !oppGkVal.out
       && gkOffLineVal >= 2.2 && gkDistVal >= 2.0 && gkDistVal <= 12.8 && (p.shoot + p.control) >= 10;
-    if (inCurlZone && rollStyle < 0.76) { shotStyle = 'finesse'; aimSign = farSign; }
-    else if (canChip && rollStyle < 0.42) { shotStyle = 'chip'; aimSign = farSign; }
-    else if (u > 3.2 && u < 14.5 && rollStyle < 0.30) { shotStyle = 'nearPost'; aimSign = nearSign; }
-    else if (rollStyle < 0.56) { shotStyle = 'low'; aimSign = farSign; }
-    else if (rollStyle < 0.78) { shotStyle = 'finesse'; aimSign = farSign; }
-    else { shotStyle = 'power'; aimSign = w.rand() < 0.75 ? farSign : nearSign; }
-    const cornerOffset = shotStyle === 'chip' ? (1.10 + w.rand() * 0.95)
-      : (isLongAce || isPoacherAce || inCurlZone || aceAssistNow) ? (2.78 + w.rand() * 0.38)
-      : shotStyle === 'nearPost' ? (2.34 + w.rand() * 0.52)
-      : (2.28 + w.rand() * 0.56);
-    offer('shot', goal.x, 34 + aimSign * cornerOffset, score, { shotStyle });
+    const openPref = clamp(0.50 + gw.openShare * 0.44, 0.70, 0.95);
+    const pickOpen = w.rand() < openPref;
+    let shotStyle = 'finesse';
+    if (inCurlZone && rollStyle < 0.76) { shotStyle = 'finesse'; }
+    else if (canChip && rollStyle < 0.42) { shotStyle = 'chip'; }
+    else if (!pickOpen && u > 2.8 && u < 15.5) { shotStyle = 'nearPost'; }
+    else if (rollStyle < 0.56) { shotStyle = 'low'; }
+    else if (rollStyle < 0.78) { shotStyle = 'finesse'; }
+    else { shotStyle = 'power'; }
+    const baseAimZ = shotStyle === 'chip'
+      ? clamp((gw.openZ * 0.65 + 34 * 0.35) + (w.rand() - 0.5) * 0.70, 31.6, 36.4)
+      : (pickOpen ? gw.openZ : gw.altZ) + (w.rand() - 0.5) * ((isLongAce || isPoacherAce || inCurlZone || aceAssistNow) ? 0.36 : 0.54);
+    offer('shot', goal.x, clamp(baseAimZ, 30.72, 37.28), shotEv.score, { shotStyle });
   }
 
   // 4. CLEARANCE FALLBACK (Smart Defender Relief: clears decisively under tight siege/lead-protection, aiming toward an upfield outlet striker when available!)
@@ -1037,8 +1131,8 @@ function value(w, p) {
     offer('clear', clrX, clrZ, 20, { loft: true });
   }
 
-  // 5. PROBABILISTIC BOLTZMANN SELECTION (composure + fatigue + late-game anxiety variance!)
-  if (p.i && candidates.length > 1 && plan.type !== 'clear' && plan.score < 50) {
+  // 5. PROBABILISTIC BOLTZMANN SELECTION (continuous softmax across all scores — zero plan.score < 50 hard cutoff!)
+  if (p.i && candidates.length > 1 && plan.type !== 'clear') {
     const anxiousTemp = Math.abs(dna.urgency) > 0.35 && (p.mental || 5.5) < 6.0 ? Math.abs(dna.urgency) * 0.25 : 0;
     const temp = clamp(0.90 - ((p.mental || 5.5) - 5.5) * 0.13 + (p.energy < 0.58 ? 0.32 : 0) + anxiousTemp, 0.36, 1.50);
     return softmaxPick(candidates, temp, w.rand) || plan;
@@ -1554,8 +1648,12 @@ export function release(w, p, a) {
       w.possState.stallPasses = (w.possState.stallPasses || 0) + 1;
     }
   }
-  if (a.type === 'pass' && !a.restart && !loft && !a.cross && !isThrow && !isGkThrow && dist <= 20 && progressX > 1.5 && p.i && !p.back && pD >= 40 && pD <= 78 && w.rand() < 0.45) {
-    p.giveGoUntil = w.t + 1.65;
+  const isPossOrder = w.orders?.[p.s] === 'possession';
+  const giveGoAllowed = p.i && (!p.back || (p.wide && pD >= 52)) && pD >= 36 && pD <= 86
+    && ((dist <= 14.5 && progressX >= -2.2 && isPossOrder) || (dist <= 20 && progressX > 1.2));
+  const giveGoProb = clamp(0.32 + ((p.style?.tempoIQ ?? 0.5) - 0.4) * 0.36 + (isPossOrder && dist <= 14.5 ? 0.18 : 0), 0.28, 0.76);
+  if (a.type === 'pass' && !a.restart && !loft && !a.cross && !isThrow && !isGkThrow && giveGoAllowed && w.rand() < giveGoProb) {
+    p.giveGoUntil = w.t + (isPossOrder && dist <= 13.5 ? 1.45 : 1.65);
   }
   if (shot && w.lastShotAt) w.lastShotAt[p.s] = w.t;
   if (a.restart === 'corner') { w.lastCornerAt = w.t; w.lastCornerSide = p.s; }

@@ -4,7 +4,7 @@ import {support,read,go,roles} from './support.mjs';
 import {arrival,defend} from './defense.mjs';
 import {gain,control,release,nearest,aimLine,offLine,passVisionProfile} from './onball.mjs';
 import {getCohesion} from './team-brain.mjs';
-import {goalAccess} from './spatial.mjs';
+import {goalAccess,goalWindowReading} from './spatial.mjs';
 export function spur(w){
  for(const p of w.players)p.next=Math.min(p.next,w.t+.035+w.rand()*.145);
  w.raceAt=0
@@ -329,16 +329,15 @@ function headBall(w,p,b,contested=false){
  const nearOpp = contested || w.teams[1-p.s].some(q=>!q.out&&gap(q,p)<(isAerial?4.8:3.6));
  const oppLowBlock = w.orders?.[1-p.s] === 'defend';
  const maxHeadShotDist = isAerial ? (oppLowBlock ? 15.5 : 21.5) : oppLowBlock ? (nearOpp ? 11.4 : 13.8) : 19.5;
- if(gap(p,goal)<maxHeadShotDist){
+  if(gap(p,goal)<maxHeadShotDist){
    const formAim=clamp(1-.07*(p.formTier||0),.82,1.18)*(isAerial?0.58:1);
-   const farSign=w.teams[1-p.s][0].z>34?-1:1;
-   // V1.1 Authentic Premier League Headers: crisp far-post / near-post glancing & diving headers with realistic frame accuracy!
-   const aimSign = w.rand() < 0.30 ? -farSign : farSign;
+   const gwH=goalWindowReading(w,p.s,p);
+   const pickOpenH=w.rand()<clamp(0.48+gwH.openShare*0.42,0.68,0.92);
    const isCornerHead = f?.hit?.restart === 'corner';
    const headSkillAcc = clamp(1.16 - (p.head || 6.0) * 0.045, 0.72, 1.08);
    const cornerJostle = isCornerHead ? (isAerial ? 1.8 : 3.4) : 0;
-   const aimOffH = isCornerHead ? (isAerial ? 2.45 : 2.05) : (isAerial ? 2.65 : 2.20);
-   const aimZ = 34 + aimSign * aimOffH + (w.rand() - .5) * ((isAerial ? 2.6 : 4.8) + cornerJostle) * formAim * headSkillAcc;
+   const baseAimZ = pickOpenH ? gwH.openZ : gwH.altZ;
+   const aimZ = baseAimZ + (w.rand() - .5) * ((isAerial ? 2.4 : 4.5) + cornerJostle) * formAim * headSkillAcc;
    const hSpeed = isCornerHead
      ? (isAerial ? (15.4 + .76 * p.head) : (13.2 + .70 * p.head))
      : (isAerial ? ((16.8 + .92 * p.head) * 1.18) : (14.6 + .86 * p.head));
@@ -414,11 +413,10 @@ function volleyShot(w,p,b){
  const isCornerVol=f?.hit?.restart==='corner';
  const angErrScale = 1 + Math.pow(1 - Math.cos(toGoalAng), 1.5) * 1.45;
  const formAim=clamp(1-.07*(p.formTier||0),.80,1.20)*(isPoacher?.48:1)*angErrScale;
- const farSign=w.teams[1-p.s][0].z>34?-1:1;
- const aimSign=w.rand()<0.28?-farSign:farSign;
- const aimOff=isCornerVol?(isPoacher?2.05:1.55):(isPoacher?2.85:2.55);
- const aimSpread=(isPoacher?1.9:4.6)+(isCornerVol?5.4:0);
- const aimZ=34+aimSign*aimOff+(w.rand()-.5)*aimSpread*formAim;
+ const gwV=goalWindowReading(w,p.s,p);
+ const pickOpenV=w.rand()<clamp(0.50+gwV.openShare*0.42,0.70,0.94);
+ const aimSpread=(isPoacher?1.8:4.4)+(isCornerVol?5.2:0);
+ const aimZ=(pickOpenV?gwV.openZ:gwV.altZ)+(w.rand()-.5)*aimSpread*formAim;
  const vSpeed=clamp((22.5+p.shoot*.82)*(isPoacher?1.16:1)*(isCornerVol?0.78:1)*(0.52+0.48*etaPow),14.5,33.5);
  const spinY=p.foot*d*(isPoacher?7.2:4.8);
  const spinTop=isPoacher?6.4:4.2;
@@ -444,7 +442,7 @@ function volleyShot(w,p,b){
  strike(b,vxTgt,vzTgt,vSpeed,vy,spinY,spinTop);
  if(w.teamStats?.[p.s])w.teamStats[p.s].shots++;
  const ace=isPoacher?recordAceTrigger(w,p,'poacher','凌空抢点'):null;
- const hit=note(w,'shot',p,{volley:true,foot:p.foot,kickStyle:'power',shotStyle:aimSign!==farSign?'nearPost':'power',speed:vSpeed,vx:+b.vx.toFixed(2),vz:+b.vz.toFixed(2),spinY,spinTop,...(ace?{aceId:ace.aceId,aceName:ace.aceName}:{})});
+ const hit=note(w,'shot',p,{volley:true,foot:p.foot,kickStyle:'power',shotStyle:!pickOpenV?'nearPost':'power',speed:vSpeed,vx:+b.vx.toFixed(2),vz:+b.vz.toFixed(2),spinY,spinTop,...(ace?{aceId:ace.aceId,aceName:ace.aceName}:{})});
  const vGkMod=isCornerVol?(ace?0.02:0.22):(ace?-0.42:-0.025);
  w.flight={from:p.id,type:'shot',s:p.s,time:w.t,ignore:w.t+.2,hit,shotDist:+dist.toFixed(1),shotCombo:!isCornerVol,...(ace?{aceId:ace.aceId,aceName:ace.aceName,gkMod:vGkMod,aceShot:!isCornerVol}:{gkMod:vGkMod})};
  w.last=p;p.ready=w.t+.32;p.lock=w.t+.18;if(w.onRelease)w.onRelease(w,p,{type:'shot',volley:true});spur(w);
@@ -485,14 +483,14 @@ function tryOneTouch(w,p,b,f,v,contested=false){
      w.lastPassBy[p.s]={uid:f.fromUid,num:f.fromNum,name:f.fromName||w.names[f.from]||'',toUid:p.uid,toId:p.id,t:w.t};
      note(w,'complete',p,{from:f.from});
     }
-    const farSign=w.teams[1-p.s][0].z>34?-1:1;
+    const gwOT=goalWindowReading(w,p.s,p);
+    const pickOpenOT=w.rand()<clamp(0.50+gwOT.openShare*0.42,0.72,0.95);
     const rSt = w.rand();
-    const sStyle = rSt < 0.26 ? 'nearPost' : rSt < 0.62 ? 'low' : rSt < 0.84 ? 'finesse' : 'power';
-    const aimSign = sStyle === 'nearPost' ? -farSign : farSign;
-    const aimOff = (isPoacherOT || aceDelivery) ? 2.86 : 2.38;
-    const aimShotAng = Math.abs(wrap(bearing(goal.x - p.x, (34 + aimSign * aimOff) - p.z) - p.yaw));
+    const sStyle = !pickOpenOT ? 'nearPost' : rSt < 0.48 ? 'low' : rSt < 0.78 ? 'finesse' : 'power';
+    const aimZOT = pickOpenOT ? gwOT.openZ : gwOT.altZ;
+    const aimShotAng = Math.abs(wrap(bearing(goal.x - p.x, aimZOT - p.z) - p.yaw));
     if (aimShotAng <= 1.26) {
-     const ok=release(w,p,{type:'shot',x:goal.x,z:34+aimSign*aimOff,oneTouch:true,aceAssist:aceDelivery,shotStyle:sStyle});
+     const ok=release(w,p,{type:'shot',x:goal.x,z:aimZOT,oneTouch:true,aceAssist:aceDelivery,shotStyle:sStyle});
      if(ok){w.stats.oneTouch=(w.stats.oneTouch||0)+1;p.ready=w.t+.24;return true}
     }
    }
@@ -560,7 +558,8 @@ function tryOneTouch(w,p,b,f,v,contested=false){
    ? clamp(0.62 + stOt.tempoIQ * 0.55, 0.58, 1.15)
    : clamp(0.24 + stOt.tempoIQ * 0.96 - Math.max(0, stOt.dribbleDrive - 0.52) * 0.55, 0.14, 1.12);
  const pressOneTouchBoost = underTightPress ? (0.30 + 0.28 * mentalIQ) : 0;
- const passProb=clamp((0.10+0.018*p.control+0.016*p.pass+0.032*ft+pressOneTouchBoost+(hasGiveGoRunner?0.16:0)+(order==='possession'?0.05:order==='counter'?0.04:0)-0.011*Math.max(0,v-13.5))*(underTightPress ? clamp(vp.oneTouchMult + 0.30, 0.44, 0.92) : vp.oneTouchMult)*styleOtMult,0.02,0.72);
+ const rondoOtBoost = order === 'possession' ? (0.10 + 0.14 * clamp(((p.pass || 5.5) + (p.control || 5.5) - 13.5) / 4.5, 0, 1)) : 0;
+ const passProb=clamp((0.10+0.018*p.control+0.016*p.pass+0.032*ft+pressOneTouchBoost+rondoOtBoost+(hasGiveGoRunner?0.16:0)+(order==='possession'?0.06:order==='counter'?0.04:0)-0.011*Math.max(0,v-13.5))*(underTightPress ? clamp(vp.oneTouchMult + 0.30, 0.44, 0.92) : vp.oneTouchMult)*styleOtMult,0.02,0.78);
  if(!needStrictUpgrade && w.rand()>passProb)return false;
  const maxOneTouchDist=vp.tier==='rough'?14.5:vp.tier==='regular'?19.5:25.0;
  const baseOtCone = 0.80 + visionIQ * 0.34 + (underTightPress ? 0.06 : 0);

@@ -52,19 +52,25 @@ function buildGrid325(w, s, dna, ballDepth, line, oppBackX, oppMidX, maxSafeBack
   const wingDepth = clamp(Math.min(line - 0.75, oppBackX - 1.8 - (1 - carrierComposure) * 3.2), Math.max(48.0, pivDepth + 5.0), 94.5);
   const cfDepth = clamp(Math.min(line - 0.48, oppBackX - 0.35), Math.max(52.0, hsDepth + 1.5), 96.5);
 
+  const rondoPull = clamp((dna.patience - 0.55) / 0.40, 0, 1);
+  const ballZ = w.ball?.z ?? 34;
+  const pivPullZ = (ballZ - 34) * (0.28 * rondoPull);
+  const hsLeftPull = ballZ < 34 ? (ballZ - 19.6) * (0.24 * rondoPull) : (ballZ - 34) * (0.14 * rondoPull);
+  const hsRightPull = ballZ >= 34 ? (ballZ - 48.4) * (0.24 * rondoPull) : (ballZ - 34) * (0.14 * rondoPull);
+
   const slots = [
     // Back 3 rest-defense horseshoe
     { kind: 'back3', x: restDepth, z: 18.5, prefBack: true, prefZ: 18.5 },
     { kind: 'back3', x: restDepth - 1.5, z: 34.0, prefBack: true, prefZ: 34.0 },
     { kind: 'back3', x: restDepth, z: 49.5, prefBack: true, prefZ: 49.5 },
-    // Double pivot 2
-    { kind: 'piv2', x: pivDepth, z: 25.5, prefMid: true, prefZ: 25.5 },
-    { kind: 'piv2', x: pivDepth, z: 42.5, prefMid: true, prefZ: 42.5 },
-    // Front 5 vertical corridors (LW, LHS, CF, RHS, RW)
+    // Double pivot 2 (gravitates toward ball-side Rondo for high-patience possession teams)
+    { kind: 'piv2', x: pivDepth, z: clamp(25.5 + pivPullZ, 15.0, 35.0), prefMid: true, prefZ: 25.5 },
+    { kind: 'piv2', x: pivDepth, z: clamp(42.5 + pivPullZ, 33.0, 53.0), prefMid: true, prefZ: 42.5 },
+    // Front 5 vertical corridors (LW & RW stay wide to stretch block; LHS & RHS compress slightly toward ball-side Rondo)
     { kind: 'front5', laneIdx: 0, x: wingDepth, z: 6.2, prefFront: true, prefWide: true, prefZ: 6.2 },
-    { kind: 'front5', laneIdx: 1, x: hsDepth, z: 19.6, prefMid: true, prefZ: 19.6 },
+    { kind: 'front5', laneIdx: 1, x: hsDepth, z: clamp(19.6 + hsLeftPull, 12.0, 29.0), prefMid: true, prefZ: 19.6 },
     { kind: 'front5', laneIdx: 2, x: cfDepth, z: 34.0, prefFront: true, prefZ: 34.0 },
-    { kind: 'front5', laneIdx: 3, x: hsDepth, z: 48.4, prefMid: true, prefZ: 48.4 },
+    { kind: 'front5', laneIdx: 3, x: hsDepth, z: clamp(48.4 + hsRightPull, 39.0, 56.0), prefMid: true, prefZ: 48.4 },
     { kind: 'front5', laneIdx: 4, x: wingDepth, z: 61.8, prefFront: true, prefWide: true, prefZ: 61.8 },
   ];
 
@@ -158,24 +164,26 @@ export function getTeamBrain(w, s) {
     if (leftDef + 2 <= rightDef) gapSide = -1;
     else if (rightDef + 2 <= leftDef) gapSide = 1;
 
-    // Detect if defensive block has been pulled off-balance or a clean final-third pocket is open
-    const blockPulled = (strongDef - weakDef >= 2) || (attDepth >= 77) || (oppGoalSideCount <= 5);
-    const hasOpenPocket = attDepth >= 50 && w.teams[s].some(m => {
+    // Detect if defensive block has genuinely been pulled off-balance or a clean central inter-line pocket has opened
+    const patDiscipline = Math.max(0, dna.patience - 0.55);
+    const blockPulled = (strongDef - weakDef >= 2) || (attDepth >= 80) || (oppGoalSideCount <= 5);
+    const reqPocketSpace = 4.2 + patDiscipline * 3.2;
+    const hasOpenPocket = attDepth >= 56 && w.teams[s].some(m => {
       if (!m.i || m.out || m === w.own) return false;
       const mD = depth(w, s, m.x);
-      if (mD < attDepth + 6.5 || mD > 98) return false;
+      if (mD < attDepth + 6.0 || mD > oppBackX + 1.5 || Math.abs(m.z - 34) > 17.5 || gap(b, m) > 24.0) return false;
       let minO = 99;
       for (const o of oppPlayers) minO = Math.min(minO, gap(o, m));
-      return minO >= 4.2;
+      return minO >= reqPocketSpace;
     });
 
     if (isCounter) {
       phase = 'COUNTER';
       phaseCode = PHASE_CODE.COUNTER;
-    } else if (elite > 0.12 && attDepth >= 52 && (blockPulled || hasOpenPocket || dna.directness >= 0.72)) {
+    } else if (elite > 0.12 && attDepth >= 54 && (blockPulled || hasOpenPocket || dna.directness >= 0.72)) {
       phase = 'BREAK';
       phaseCode = PHASE_CODE.BREAK;
-    } else if (elite > 0.12 && attDepth >= 44 && attDepth < 84 && dna.patience >= 0.42) {
+    } else if (elite > 0.12 && attDepth >= 38 && attDepth < 84 && dna.patience >= 0.42) {
       phase = 'CIRCULATE';
       phaseCode = PHASE_CODE.CIRCULATE;
     } else {
@@ -219,10 +227,10 @@ export function getTeamBrain(w, s) {
     const gegenpressTrap = w.lastTurnoverSide === s && (w.t - (w.lastTurnoverAt ?? -99)) <= 3.5 && defX > 44 && dna.pressAppetite >= 0.85;
     const passInAirTrap = Boolean(!w.own && w.flight?.type === 'pass' && w.flight.s !== s && defX >= 38 && defX < dna.pressTrigger + 5 && Math.abs(b.z - 34) > 16);
 
-    // Law 2: Collective 3-man TRAP only fires in midfield / opp half (>=36m), NEVER pulling defenders out of own box!
-    trapActive = elite > 0.15 && defX >= 36 && defX <= dna.pressTrigger + 10
+    // Law 2: Collective 3-man TRAP respects tactical pressTrigger — mid/low-block counter teams hold compact BLOCK in opponent half!
+    trapActive = elite > 0.15 && defX >= 34 && defX <= dna.pressTrigger + 4
       && (sidelineTrap || backToGoalTrap || heavyTouchTrap || gegenpressTrap || passInAirTrap)
-      && dna.pressAppetite >= 0.72;
+      && (dna.pressAppetite >= 0.88 || (defX <= 48 && dna.pressAppetite >= 0.74));
 
     if (trapActive) {
       phase = 'TRAP';

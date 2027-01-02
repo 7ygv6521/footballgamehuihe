@@ -394,9 +394,12 @@ export function player(slotId, scene, inGoal, ctx, spec) {
  root.add(mesh);scene.add(root);
  // Geometry is already expressed in local joint coordinates.
  mesh.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4());
- root.scale.setScalar(size);
+ let effSize=size*(ctx.playerScale||1);
+ root.scale.setScalar(effSize);
  const q=new T.Quaternion(),down=V(0,-1,0),delta=V(),dir=V(),knee=V(),axis=V();
  function pose(p,t){
+  const targetScale=size*(ctx.playerScale||1);
+  if(abs(targetScale-effSize)>1e-3){effSize=targetScale;root.scale.setScalar(effSize);}
   const {x,z,yaw,speed,phase,cheer=0,dive=0}=p,diveSign=p.diveSign||1;
   const supportHand=p.getUp||0,guard=p.brace||0,sideOn=guard*(p.coverSide||1);
   const air=p.air||0,stretch=p.stretch||0,landed=p.landed||0;
@@ -407,8 +410,8 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const intercept=p.trap?.kind==='intercept'?bell((t-p.trap.time)/.18):0;
   const ht=p.hit?.header?t-p.hit.time:1;
   const heading=smooth((ht+.25)/.22)*(1-smooth((ht-.02)/.235));
-  const aerial=heading?smooth((p.hit.point.y/size-1.32)/.36):0;
-  const stoopHead=heading?smooth((1.44-p.hit.point.y/size)/.40):0;
+  const aerial=heading?smooth((p.hit.point.y/effSize-1.32)/.36):0;
+  const stoopHead=heading?smooth((1.44-p.hit.point.y/effSize)/.40):0;
   const prep=bell((ht+.187)/.075),land=bell((ht-.208)/.08);
   const gather=smooth((ht+.32)/.18)*(1-smooth((ht-.14)/.204));
   const hit=p.hit?.header?null:p.hit,dt=hit?t-hit.time:100,weight=(hit?.power||0)*(hit?.mix??1);
@@ -858,7 +861,7 @@ export function player(slotId, scene, inGoal, ctx, spec) {
    const reach=max(p.hold||0,p.punch||0,p.throwing||0,plant);
    if((keeper||p.throwing||braceSlide)&&reach>0&&gkt<.1){
     const sx=p.saveX||0,sy=p.saveY??1.0,sz=p.saveZ||0;
-    const local=V(sx/size+side*.12,sy/size+(p.throwing?-.074:.058),sz/size);
+    const local=V(sx/effSize+side*.12,sy/effSize+(p.throwing?-.074:.058),sz/effSize);
     const lead=parry&&side===-diveSign;
     if(lead&&palm)local.lerp(palm,extend);
     if(parry&&!lead){

@@ -4,7 +4,7 @@ import { gain, release, offLine, nearest, aimLine } from './onball.mjs';
 import { liveStep, spur } from './contest.mjs';
 import { roles, go, read } from './support.mjs';
 import { arrival } from './defense.mjs';
-import { matchUrgency, pitchXT } from './spatial.mjs';
+import { matchUrgency, pitchXT, gkBisectorZ } from './spatial.mjs';
 import { stepAiCoaches, runAiCoachHalftime, observePitchForCoach } from './ai-coach.mjs';
 
 const inbox = (w, s, o) => depth(w, s, o.x) < 16.5 && Math.abs(o.z - 34) < 20.16;
@@ -723,12 +723,34 @@ function keepers(w) {
     const isSweeper = isSweeperSkill || g.styleTag === '清道夫门将';
     read(w, g, x < 36 ? (isMiracle || isSweeperSkill ? 0.06 : 0.075) : (isMiracle ? 0.16 : 0.22));
     if (x < 36) { g.face = bearing(b.x - g.x, b.z - g.z); g.faceUntil = w.t + 0.26; }
-    // V6.2.6 + V1.1: Sweeper-Keepers naturally hold a higher starting position (up to 19m with sweeper_gk skill) ready to sweep behind a high line,
-    // while line-keepers hold a disciplined goalmouth stance (|z-34| <= 3.05m)!
-    const baseGkD = isSweeper ? clamp(x * (isSweeperSkill ? 0.27 : 0.25), 2.8, isSweeperSkill ? 19.2 : 17.8) : clamp(x * 0.17, 1.6, 12.2);
-    let to = pos(w, s, baseGkD, 34 + clamp((b.z - 34) * Math.min(0.18, 4.2 / Math.max(8, x)), -3.05, 3.05));
+
+    // Continuous Direct-Shot Solid Angle vs Central Cutback Threat -> Pure Angle-Bisector Stance
+    const uBall = Math.abs(b.z - 34);
+    const alphaBall = Math.atan2(7.32 * Math.max(0.8, x), Math.max(0.5, x * x + uBall * uBall - 13.3956));
+    const wideFactor = clamp((uBall - 7.0) / 10.5, 0, 1);
+    let cutbackThreat = 0;
+    if (x < 32 && wideFactor > 0.05) {
+      for (const opp of w.teams[1 - s]) {
+        if (!opp.i || opp.out || opp === w.own) continue;
+        if (depth(w, s, opp.x) < 18.5 && Math.abs(opp.z - 34) < 11.8) {
+          const [, defGap] = nearest(w, s, opp, true);
+          cutbackThreat += wideFactor * clamp((defGap - 0.9) / 3.4, 0.22, 1.0);
+        }
+      }
+    }
+    const sweepGkD = isSweeper ? clamp(x * (isSweeperSkill ? 0.27 : 0.25), 2.8, isSweeperSkill ? 19.2 : 17.8) : clamp(x * 0.17, 1.6, 12.2);
+    const shotStanceD = clamp(
+      (0.68 + x * (isSweeper ? 0.20 : 0.155)) * clamp(0.46 + alphaBall * 1.35, 0.46, 1.16) / (1 + cutbackThreat * 0.88),
+      0.55,
+      isSweeper ? 7.8 : 5.6
+    );
+    const attackBlend = clamp((32 - x) / 6.0, 0, 1);
+    const baseGkD = sweepGkD + (shotStanceD - sweepGkD) * attackBlend;
+    const baseBis = gkBisectorZ(x, b.z, baseGkD, 0.075);
+    let to = pos(w, s, baseBis.d, baseBis.z);
     let job = 'keeper';
-    let pace = isSweeperSkill ? 5.65 : isSweeper ? 5.2 : 4.6;
+    let pace = x < 26 ? (isSweeperSkill ? 6.45 : isSweeper ? 6.10 : 5.65) : (isSweeperSkill ? 5.65 : isSweeper ? 5.2 : 4.6);
+
     // 1. Receiving intentional back-pass from teammate
     if (!w.own && w.flight?.to === g.id) {
       const t = clamp(((g.x - b.x) * b.vx + (g.z - b.z) * b.vz) / Math.max(1, b.vx * b.vx + b.vz * b.vz), 0, 2.8);
@@ -742,12 +764,21 @@ function keepers(w) {
       job = 'keeper-build';
       pace = isSweeper ? 5.6 : 5.0;
     }
-    // 3. Shot-stopping line tracking (highest defensive priority when an opposing shot is flying!)
+    // 3. Shot-stopping perpendicular ray intercept (preserves angle-cutting stance outside posts without pulling back to z=37.35!)
     if (!w.own && w.flight?.type === 'shot' && w.flight?.s !== s && b.vx * d < -0.5) {
-      const t = (g.x - b.x) / b.vx;
-      if (t > 0 && t < 1.75) {
-        const meet = b.z + b.vz * t;
-        if (Math.abs(meet - 34) < 6.8) { to = { x: g.x, z: clamp(meet, 30.65, 37.35) }; job = 'save'; pace = isMiracle ? 8.3 : 7.8; }
+      const tLine = x / Math.max(0.5, -b.vx * d);
+      if (tLine > 0 && tLine < 1.85) {
+        const meetAtLine = b.z + b.vz * tLine;
+        if (Math.abs(meetAtLine - 34) < 5.6) {
+          const v2 = Math.max(1, b.vx * b.vx + b.vz * b.vz);
+          const tPerp = clamp(((g.x - b.x) * b.vx + (g.z - b.z) * b.vz) / v2, 0.02, Math.min(1.75, tLine));
+          const ix = b.x + b.vx * tPerp;
+          const iz = b.z + b.vz * tPerp;
+          const iDepth = clamp(depth(w, s, ix), 0.35, 16.2);
+          to = pos(w, s, iDepth, clamp(iz, 17.5, 50.5));
+          job = 'save';
+          pace = isMiracle ? 8.4 : 7.9;
+        }
       }
     }
     // 3b. Aggressive goalkeeper aerial cross / corner / attacking-FK claim into the box (high deliveries only)!
@@ -764,13 +795,13 @@ function keepers(w) {
         pace = isMiracle ? 8.5 : isSweeperSkill ? 8.7 : isSweeper ? 8.4 : 8.0;
       }
     }
-    // 4. Sweeper-Keeper: collect loose balls in box, sweep through-balls behind backline, or charge out decisively on 1v1s!
+    // 4. Sweeper-Keeper: collect loose balls in box, sweep through-balls behind backline, or advance along angle-bisector on 1v1s!
     if (job !== 'save' && job !== 'claim') {
       if (!w.own && inbox(w, s, b) && dist < 15.2 && len(b.vx, b.vz) < 16.5 && w.flight?.from !== g.id) {
         to = { x: clamp(b.x + b.vx * 0.24, 0.6, 104.4), z: clamp(b.z + b.vz * 0.24, 14.0, 54.0) };
         job = 'collect';
         pace = isSweeperSkill ? 8.65 : isSweeper ? 8.3 : 7.8;
-      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < (isSweeperSkill ? 44 : isSweeper ? 42 : 32) && Math.abs(b.z - 34) < 25) {
+      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < (isSweeperSkill ? 44 : isSweeper ? 42 : 32) && uBall < 25) {
         const leadT = clamp(0.42 + ((g.mental || 5.5) - 5.0) * 0.05 + (isSweeper ? 0.10 : 0) + (isSweeperSkill ? 0.05 : 0), 0.38, 0.86);
         const meet = { x: clamp(b.x + b.vx * leadT, 1, 104), z: clamp(b.z + b.vz * leadT, 6, 62) };
         const meetD = depth(w, s, meet.x);
@@ -789,42 +820,47 @@ function keepers(w) {
             if (a < defArr) defArr = a;
           }
           const gkArr = arrival(g, meet);
-          // Only stand down if our defender clearly beats the attacker to the ball!
           const defComfortablyFirst = defArr < oppArr - 0.18 && defArr < gkArr + 0.12;
           const sweepEdge = isSweeperSkill ? 0.38 : isSweeper ? 0.28 : 0.14;
           if (!defComfortablyFirst && (gkArr < oppArr + sweepEdge || (meetD < 17.5 && gkArr < oppArr + 0.38))) {
             to = meet; job = 'sweep'; pace = isMiracle ? 8.8 : isSweeperSkill ? 9.05 : isSweeper ? 8.75 : 8.2;
           }
         }
-      } else if (w.own && w.own.s !== s && x < (isSweeperSkill ? 31.0 : isSweeper ? 29.5 : 25.0) && Math.abs(b.z - 34) < 20) {
-        const goalSideDef = squad.filter(q => q.i && !q.out && depth(w, s, q.x) < x - 0.5 && Math.abs(q.z - b.z) < 5.8).length;
+      } else if (w.own && w.own.s !== s && x < (isSweeperSkill ? 31.0 : isSweeper ? 29.5 : 25.0) && uBall < 25.5) {
+        const ownGoalCenter = pos(w, s, 0, 34);
+        const goalSideDef = squad.filter(q => {
+          if (!q.i || q.out || depth(w, s, q.x) >= x - 0.35) return false;
+          const [tL, hL] = aimLine(b, ownGoalCenter, q);
+          return tL > 0.02 && tL < 0.98 && hL < 3.9;
+        }).length;
         const tightFrontDef = squad.some(q => q.i && !q.out && depth(w, s, q.x) < x - 0.3 && gap(q, b) < 3.0);
         const heavyTouchLoose = Boolean(w.own.lastTrapHeavy && (w.t - (w.own.lastTrapAt ?? -99)) < 0.85 && x < 21.5);
         const clean1v1 = goalSideDef === 0 && x < (isSweeperSkill ? 30.0 : isSweeper ? 28.5 : 24.5);
-        const boxFreeShot = x < 16.2 && Math.abs(b.z - 34) < 14.5 && !tightFrontDef;
+        const boxFreeShot = x < 16.5 && uBall < 17.5 && !tightFrontDef;
         if (clean1v1 || boxFreeShot || heavyTouchLoose) {
-          // V6.2.6 Fix: Charge FORWARD toward the striker's projected path to close the angle & smother (NEVER back up as x shrinks!)
-          const projX = clamp(b.x + (w.own.vx || 0) * 0.26, 1.0, 104.0);
-          const projZ = clamp(b.z + (w.own.vz || 0) * 0.26, 12.0, 56.0);
+          const projX = clamp(b.x + (w.own.vx || 0) * 0.24, 0.8, 104.2);
+          const projZ = clamp(b.z + (w.own.vz || 0) * 0.24, 9.0, 59.0);
           const pD = depth(w, s, projX);
           const curGkD = depth(w, s, g.x);
-          if (pD <= 15.8 || heavyTouchLoose) {
-            // Inside box or heavy touch: charge directly onto the ball/striker's feet to physically smother!
-            const smD = clamp(pD - 0.50, 1.6, 15.5);
-            const smZ = clamp(projZ * 0.82 + 34 * 0.18, 25.5, 42.5);
-            to = pos(w, s, smD, smZ);
+          if (heavyTouchLoose || (pD <= 14.5 && cutbackThreat < 0.65 && dist < 10.5)) {
+            const smD = clamp(pD - 0.55, 0.85, 14.2);
+            const smBis = gkBisectorZ(pD, projZ, smD, 0.06);
+            to = pos(w, s, smBis.d, smBis.z);
             job = 'rush';
             pace = isMiracle ? 8.7 : isSweeperSkill ? 8.95 : isSweeper ? 8.6 : 8.15;
           } else {
-            // Approaching box in 1v1: sprint out decisively to cut angle (never retreat behind curGkD!)
-            const cutD = clamp(Math.max(curGkD + 0.8, pD * 0.62), 6.5, isSweeperSkill ? 17.0 : isSweeper ? 16.0 : 13.5);
-            const rushZCap = pD > 12 ? 3.8 : 4.6;
-            to = pos(w, s, cutD, 34 + clamp((projZ - 34) * 0.56, -rushZCap, rushZCap));
+            const rushRatio = clamp(0.60 - cutbackThreat * 0.20, 0.26, 0.60);
+            const maxRushD = (isSweeperSkill ? 16.5 : isSweeper ? 15.5 : 13.0) / (1 + cutbackThreat * 0.45);
+            const cutD = clamp(Math.max(curGkD + 0.55, pD * rushRatio), 1.25, maxRushD);
+            const cutBis = gkBisectorZ(pD, projZ, cutD, 0.075);
+            to = pos(w, s, cutBis.d, cutBis.z);
             job = 'rush';
             pace = isMiracle ? 8.5 : isSweeperSkill ? 8.80 : isSweeper ? 8.45 : 7.95;
           }
-        } else if (dist < 14 && Math.abs(b.z - 34) < 13 && x < 18) {
-          to = pos(w, s, clamp(Math.max(depth(w, s, g.x), x * 0.64), 2.2, 8.8), 34 + clamp((b.z - 34) * 0.42, -3.5, 3.5));
+        } else if (dist < 15.5 && x < 19.5) {
+          const setD = clamp(Math.max(depth(w, s, g.x) * 0.85, (x * 0.34) / (1 + cutbackThreat * 0.85)), 0.90, 7.2);
+          const setBis = gkBisectorZ(x, b.z, setD, 0.08);
+          to = pos(w, s, setBis.d, setBis.z);
           job = 'rush';
           pace = 7.4;
         }

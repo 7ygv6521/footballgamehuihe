@@ -27,12 +27,14 @@ function clampNum(v, lo, hi, fallback) {
 export function normalizeCameraForCloud(raw) {
   const mode = raw?.mode === 'broadcast' ? 'broadcast' : 'parallel';
   return {
+    schemaVer: 2,
     mode,
-    height: Math.round(clampNum(raw?.height, 0, 20, 14)),
-    zoom: Math.round(clampNum(raw?.zoom, 0, 20, 4)),
+    height: Math.round(clampNum(raw?.height, 0, 20, 10)),
+    zoom: Math.round(clampNum(raw?.zoom, 0, 20, 11)),
     trackSpeed: Math.round(clampNum(raw?.trackSpeed, 0, 20, 8)),
     shake: Boolean(raw?.shake),
-    ballScale: Number(clampNum(raw?.ballScale, 1.0, 2.2, 1.35).toFixed(2)),
+    playerScale: Number(clampNum(raw?.playerScale, 0.95, 1.35, 1.14).toFixed(2)),
+    ballScale: Number(clampNum(raw?.ballScale, 1.0, 2.2, 1.18).toFixed(2)),
   };
 }
 

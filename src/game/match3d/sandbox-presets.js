@@ -30,18 +30,21 @@ const BENCH_BASE = [
 
 function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-function buildSquad(side, names, ovrOffset = 0, aces = {}) {
+function buildSquad(side, names, ovrOffset = 0, aces = {}, custom = {}) {
+  const attrMods = custom.attrMods || {};
+  const footMap = custom.footMap || {};
   const mk = (list, isStarter) => list.map((tpl, idx) => {
     const raw = isStarter ? aces[idx] : null;
     const skills = Array.isArray(raw) ? raw.filter(Boolean) : (typeof raw === 'string' && raw ? [raw] : []);
+    const mod = isStarter ? (attrMods[idx] || null) : null;
     return {
       uid: `sb_${side}_${isStarter ? 'xi' : 'sub'}_${idx}`,
       num: tpl.num,
       name: names[idx] || `${side === 0 ? '主' : '客'}#${tpl.num}`,
       primaryPos: tpl.pos,
-      foot: (idx === 1 || idx === 8) ? '左脚' : '右脚',
+      foot: (isStarter && footMap[idx]) ? footMap[idx] : ((idx === 1 || idx === 8) ? '左脚' : '右脚'),
       age: 24 + (idx % 6),
-      attributes: tpl.attrs.map((v, k) => (k === 11 && tpl.pos !== '门将') ? 1.0 : Number(clamp(v + ovrOffset, 2.0, 9.8).toFixed(1))),
+      attributes: tpl.attrs.map((v, k) => (k === 11 && tpl.pos !== '门将') ? 1.0 : Number(clamp(v + ovrOffset + (mod ? (mod[k] || 0) : 0), 2.0, 9.8).toFixed(1))),
       energy: 1.0,
       preEnergy: 100,
       relation: 82,
@@ -124,24 +127,52 @@ export const SANDBOX_PRESETS = Object.freeze([
     label: '国家德比 · 巴萨 1.0 vs 皇马 1.0',
     desc: '极致传控渗透 vs 犀利防反推进',
     build(seed = 202702) {
+      // [run, carry, stamina, pass, control, dribble, shoot, press, strength, mental, head, keep]
       const h = buildSquad(0, NAMES_BAR, 1.00, {
         0: ['sweeper_gk'],
         2: ['aerial_king', 'slide_reaper'],
-        5: ['press_resist'],
+        5: ['press_resist', 'through_pass'],
         6: ['through_pass', 'press_resist'],
+        7: ['press_resist', 'finesse_curler'],
         8: ['whipped_cross', 'turbo_surge'],
         9: ['poacher', 'aerial_king'],
         10: ['ankle_breaker', 'finesse_curler'],
+      }, {
+        footMap: { 8: '左脚', 10: '左脚' },
+        attrMods: {
+          0: [0, 0.4, 0, 0.8, 0.8, 0, 0, 0, 0, 0.5, 0, 0.1],           // Ter Stegen: elite ball-playing sweeper GK
+          1: [0.6, 0.5, 0.2, 0.2, 0.3, 0.4, 0, 0, -0.3, 0.1, -0.4, 0], // Balde: rapid overlapping LB
+          2: [0.5, 0, 0.2, -0.3, -0.2, 0, 0, 0.4, 0.6, 0, 0.5, 0],     // Araujo: physical recovery stopper
+          3: [-0.2, 0.3, 0, 0.9, 0.8, 0.3, 0, 0.1, -0.4, 0.8, -0.3, 0],// Cubarsi: La Masia line-breaking passer CB
+          5: [0.2, 0.5, 0.2, 0.8, 0.9, 0.6, -0.2, 0, -0.3, 0.7, -0.5, 0], // De Jong: press-resistant Rondo pivot
+          6: [-0.1, 0.2, 0.1, 0.9, 1.0, 0.6, -0.1, 0.1, -0.6, 0.9, -0.8, 0], // Pedri: pure Tiki-Taka metronome
+          7: [0, 0.2, 0, 0.7, 0.9, 0.5, 0.3, 0, -0.5, 0.7, -0.6, 0],   // Olmo: tight-pocket combination #10
+          8: [0.3, 0.3, 0.5, 0.2, 0.1, 0.1, 0.3, 0.5, 0, 0.2, -0.2, 0],// Raphinha: relentless inside-left runner
+          9: [-0.4, -0.2, -0.1, 0.4, 0.6, 0, 0.6, 0, 0.4, 0.7, 0.5, 0],// Lewandowski: clinical box target & link-up #9
+          10: [0.2, 0.4, 0, 0.7, 0.8, 0.8, 0.1, -0.2, -0.6, 0.6, -0.7, 0], // Yamal: left-footed La Masia Rondo & dribble prodigy
+        },
       });
       const a = buildSquad(1, NAMES_RMA, 1.00, {
         0: ['miracle_save'],
         2: ['iron_wall', 'aerial_king'],
-        5: ['long_shot', 'slide_reaper'],
+        5: ['long_shot', 'turbo_surge'],
         6: ['poacher', 'press_resist'],
-        7: ['trivela_switch', 'set_piece'],
+        7: ['trivela_switch', 'through_pass'],
         8: ['ankle_breaker', 'turbo_surge'],
         9: ['poacher', 'turbo_surge'],
         10: ['finesse_curler'],
+      }, {
+        attrMods: {
+          0: [-0.3, -0.3, 0, -0.2, -0.1, 0, 0, 0, 0.4, 0.4, 0.5, 0.5], // Courtois: giant shot-stopping wall
+          2: [0.6, 0.1, 0.3, -0.2, -0.2, 0, 0, 0.4, 0.6, 0.1, 0.4, 0], // Rudiger: high-speed physical duel monster
+          3: [0.5, 0.2, 0.2, 0, 0, 0.1, 0, 0.3, 0.3, 0, 0.3, 0],       // Militao: athletic recovery CB
+          5: [0.7, 0.7, 0.8, 0, 0, 0.1, 0.7, 0.5, 0.4, 0.2, 0.1, 0],   // Valverde: box-to-box engine & thunderbolt shooter
+          6: [0.3, 0.5, 0.5, 0.1, 0.4, 0.4, 0.7, 0.3, 0.6, 0.5, 0.5, 0], // Bellingham: athletic surging box-crasher
+          7: [-0.5, -0.2, -0.3, 0.8, 0.8, 0.3, 0, -0.1, -0.5, 0.9, -0.6, 0], // Modric: outside-of-boot counter launcher
+          8: [0.6, 0.7, 0.3, -0.1, 0.3, 0.8, 0.3, -0.2, -0.1, 0, -0.3, 0], // Vinicius Jr: explosive 1v1 counter winger
+          9: [0.9, 0.8, 0.2, 0, 0.3, 0.6, 0.6, -0.4, 0.1, 0.3, -0.2, 0], // Mbappe: 36km/h transition breakaway lethal striker
+          10: [0.3, 0.4, 0.2, 0.2, 0.4, 0.4, 0.3, 0.1, -0.2, 0.3, -0.2, 0], // Rodrygo: smooth counter combination forward
+        },
       });
       return normalizeMatchInput({
         mode: 'sandbox',
@@ -154,6 +185,10 @@ export const SANDBOX_PRESETS = Object.freeze([
         humanSide: 0,
         aiSides: [false, true],
         aiCoachLevels: [3, 3],
+        aiCoachProfiles: [
+          { level: 3, philosophy: 'possession', stubbornness: 0.86, riskAppetite: 0.62, temperament: 0.42, subHabit: 'trust_xi', preferredFormation: 0, title: '传控宗师' },
+          { level: 3, philosophy: 'counter', stubbornness: 0.86, riskAppetite: 0.56, temperament: 0.34, subHabit: 'trust_xi', preferredFormation: 0, title: '防反大师' },
+        ],
         kits: [
           { code: 'BAR', shirt: '#1d428a', trim: '#a50044', shorts: '#1d428a', socks: '#a50044', ink: '#ffed02', crest: '#a50044', gk: '#20cb89', accent: '#c81d4e', isLight: false },
           { code: 'RMA', shirt: '#f5f6f8', trim: '#d4af37', shorts: '#f5f6f8', socks: '#f5f6f8', ink: '#1a2438', crest: '#c8a234', gk: '#ffb11a', accent: '#d4af37', isLight: true },

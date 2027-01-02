@@ -80,14 +80,22 @@ function makeMinimap(kits) {
 // - 100% locked elevation, stand depth & FOV during open play (ZERO 5-axis coupled motion, ZERO zoom pumping!)
 // - Generous center deadzone + zero ball-velocity reversal whip + hard pan speed & acceleration caps (true FIFA Ball Tracking Speed)
 // - Frame-synced dt (eliminates 50Hz/60Hz dual-clock micro-judder) & camera shake off by default
-const CAM_STORAGE_KEY = 'football_match3d_camera_v1';
+const CAM_STORAGE_KEY = 'football_match3d_camera_v2';
 const CAM_DEFAULTS = Object.freeze({
-  mode: 'parallel', // 'parallel' (FIFA Co-Op/Tele / PES Wide) | 'broadcast' (gentle TV angle)
-  height: 14,       // 0..20 (EA FC Height slider)
-  zoom: 4,          // 0..20 (EA FC Zoom slider; 0 = widest Co-Op, 20 = closer Tele)
-  trackSpeed: 8,    // 0..20 (EA FC Ball Tracking Speed; lower = calmer grass)
-  shake: false,     // EA FC Camera Shake Visuals: Off by default for zero motion sickness
-  ballScale: 1.35,  // 1.00..2.20 visual 3D ball scale (1.00 = true 22cm, 1.25 = FIFA subtle, 1.45 = TV crisp, 1.65 = large)
+  schemaVer: 2,
+  mode: 'parallel',   // 'parallel' (FIFA Tele Broadcast / PES Dynamic Wide) | 'broadcast' (gentle TV angle)
+  height: 10,         // 0..20 (10 = ~20.6m FIFA Tele Broadcast elevation)
+  zoom: 11,           // 0..20 (11 = ~45m pitch span golden framing; 0 = widest Co-Op panorama)
+  trackSpeed: 8,      // 0..20 (EA FC Ball Tracking Speed; lower = calmer grass)
+  shake: false,       // EA FC Camera Shake Visuals: Off by default for zero motion sickness
+  playerScale: 1.14,  // 0.95..1.35 visual 3D player scale (1.14 = ~8.5-10% screen height like FIFA/eFootball)
+  ballScale: 1.18,    // 1.00..2.20 visual 3D ball scale (1.18 = crisp proportional match to 1.14x player)
+});
+
+const VISUAL_SCALE_PRESETS = Object.freeze({
+  fifa_gold:     { label: '🏆 FIFA/实况转播黄金档（默认推荐 · ~45m画幅 + 人1.14× + 球1.18×）', height: 10, zoom: 11, playerScale: 1.14, ballScale: 1.18 },
+  tactical_wide: { label: '📋 教练战术大视野档（~54m宽画幅 + 人1.20× + 球1.24×）', height: 15, zoom: 5,  playerScale: 1.20, ballScale: 1.24 },
+  realistic_1x:  { label: '🎯 1:1 写实物理近景档（~42m特写 + 人1.00× + 球1.08×）', height: 9,  zoom: 13, playerScale: 1.00, ballScale: 1.08 },
 });
 
 function loadCameraSettings() {
@@ -101,11 +109,13 @@ function loadCameraSettings() {
       if (Number.isFinite(Number(parsed?.zoom))) out.zoom = clamp(Math.round(Number(parsed.zoom)), 0, 20);
       if (Number.isFinite(Number(parsed?.trackSpeed))) out.trackSpeed = clamp(Math.round(Number(parsed.trackSpeed)), 0, 20);
       if (typeof parsed?.shake === 'boolean') out.shake = parsed.shake;
+      if (Number.isFinite(Number(parsed?.playerScale))) out.playerScale = Number(clamp(Number(parsed.playerScale), 0.95, 1.35).toFixed(2));
       if (Number.isFinite(Number(parsed?.ballScale))) out.ballScale = Number(clamp(Number(parsed.ballScale), 1.0, 2.2).toFixed(2));
     }
     const qs = new URLSearchParams(location.search);
     if (qs.has('camHeight') && Number.isFinite(Number(qs.get('camHeight')))) out.height = clamp(Math.round(Number(qs.get('camHeight'))), 0, 20);
     if (qs.has('camZoom') && Number.isFinite(Number(qs.get('camZoom')))) out.zoom = clamp(Math.round(Number(qs.get('camZoom'))), 0, 20);
+    if (qs.has('playerScale') && Number.isFinite(Number(qs.get('playerScale')))) out.playerScale = Number(clamp(Number(qs.get('playerScale')), 0.95, 1.35).toFixed(2));
     if (qs.has('ballScale') && Number.isFinite(Number(qs.get('ballScale')))) out.ballScale = Number(clamp(Number(qs.get('ballScale')), 1.0, 2.2).toFixed(2));
   } catch {}
   return out;
@@ -114,12 +124,14 @@ function loadCameraSettings() {
 function saveCameraSettings(camCfg) {
   try {
     localStorage.setItem(CAM_STORAGE_KEY, JSON.stringify({
+      schemaVer: 2,
       mode: camCfg.mode,
       height: camCfg.height,
       zoom: camCfg.zoom,
       trackSpeed: camCfg.trackSpeed,
       shake: Boolean(camCfg.shake),
-      ballScale: Number(clamp(Number(camCfg.ballScale ?? 1.35), 1.0, 2.2).toFixed(2)),
+      playerScale: Number(clamp(Number(camCfg.playerScale ?? 1.14), 0.95, 1.35).toFixed(2)),
+      ballScale: Number(clamp(Number(camCfg.ballScale ?? 1.18), 1.0, 2.2).toFixed(2)),
     }));
   } catch {}
 }
@@ -156,15 +168,15 @@ function follow(clip, camCfg = activeCameraSettings) {
     const cutVal = opts.cut ?? -1;
     const isReplay = Boolean(replay);
 
-    const height01 = clamp((cfg.height ?? 14) / 20, 0, 1);
-    const zoom01 = clamp((cfg.zoom ?? 4) / 20, 0, 1);
+    const height01 = clamp((cfg.height ?? 10) / 20, 0, 1);
+    const zoom01 = clamp((cfg.zoom ?? 11) / 20, 0, 1);
     const track01 = clamp((cfg.trackSpeed ?? 8) / 20, 0, 1);
     const isParallel = cfg.mode !== 'broadcast';
 
     // Pure ball-position aim (NO vx look-ahead!) — eliminates 6m backward whip whenever a pass is intercepted/deflected!
     const marginX = isReplay ? 6.0 : clamp(23.5 - zoom01 * 9.5, 11.5, 25.0);
     const rawAimX = clamp(bx, marginX, 105 - marginX);
-    const zTrackRatio = isReplay ? 0.78 : (0.24 + zoom01 * 0.24);
+    const zTrackRatio = isReplay ? 0.78 : (0.26 + zoom01 * 0.30);
     const rawAimZ = 34 + (clamp(bz, 2, 66) - 34) * zTrackRatio;
     // Lock vertical lookAt on ground plane during open play so high balls / bounces never bob the horizon!
     const rawAimY = isReplay ? (0.76 + clamp(by - 0.50, 0, 3.0) * 0.18) : 0.75;
@@ -182,8 +194,8 @@ function follow(clip, camCfg = activeCameraSettings) {
       lastReplay = isReplay;
     } else {
       // Generous FIFA/PES center deadzone: short passes & midfield triangles leave background turf 100% still!
-      const deadX = isReplay ? 1.2 : (7.6 - zoom01 * 2.4);
-      const deadZ = isReplay ? 1.0 : (5.2 - zoom01 * 1.4);
+      const deadX = isReplay ? 1.2 : (7.0 - zoom01 * 2.4);
+      const deadZ = isReplay ? 1.0 : (4.8 - zoom01 * 1.4);
       const errX = rawAimX - focusX;
       const errZ = rawAimZ - focusZ;
       const effX = Math.abs(errX) <= deadX
@@ -194,12 +206,12 @@ function follow(clip, camCfg = activeCameraSettings) {
         : focusZ + Math.sign(errZ) * (Math.abs(errZ) - deadZ * 0.96);
 
       // Hard horizontal/vertical pan speed & acceleration caps (FIFA Ball Tracking Speed)
-      const maxPanX = isReplay ? 16.0 : (6.5 + track01 * 7.5);
-      const maxPanZ = isReplay ? 10.0 : (3.0 + track01 * 3.6);
-      const maxAccX = isReplay ? 26.0 : (11.0 + track01 * 11.0);
-      const maxAccZ = isReplay ? 18.0 : (7.0 + track01 * 7.0);
-      const gainX = isReplay ? 3.2 : (1.15 + track01 * 1.25);
-      const gainZ = isReplay ? 2.6 : (0.95 + track01 * 0.95);
+      const maxPanX = isReplay ? 16.0 : (6.8 + track01 * 7.8);
+      const maxPanZ = isReplay ? 10.0 : (3.2 + track01 * 3.8);
+      const maxAccX = isReplay ? 26.0 : (11.5 + track01 * 11.5);
+      const maxAccZ = isReplay ? 18.0 : (7.5 + track01 * 7.5);
+      const gainX = isReplay ? 3.2 : (1.18 + track01 * 1.25);
+      const gainZ = isReplay ? 2.6 : (0.98 + track01 * 0.98);
 
       [focusX, velX] = stepCappedPursuit(focusX, velX, effX, maxPanX, maxAccX, gainX, stepDt);
       [focusZ, velZ] = stepCappedPursuit(focusZ, velZ, effZ, maxPanZ, maxAccZ, gainZ, stepDt);
@@ -208,14 +220,13 @@ function follow(clip, camCfg = activeCameraSettings) {
 
     const cx = focusX, cy = focusY, cz = focusZ;
 
-    // Parallel-Rail Gantry (FIFA Co-Op / Tele & PES Dynamic Wide):
-    // - parallel: 0.94 rail factor -> yaw span <5.5 deg across whole pitch (pitch lines stay straight!)
-    // - broadcast: 0.72 rail factor -> gentle classic TV perspective
-    // - ay & az are 100% LOCKED during open play (ZERO multi-axis drift!)
+    // Parallel-Rail Gantry (FIFA Tele Broadcast / Co-Op & eFootball Dynamic Wide):
+    // - default height=10, zoom=11 -> ay=20.6m, az=76.0m, fov=26.8° (~45m golden broadcast framing, players ~8.5-10% screen height!)
+    // - zoom=0..5, height=15..20 -> ay=25-28m, az=80-84m, fov=29-31° (full Co-Op tactical wide view!)
     const railFactor = isReplay ? 0.74 : (isParallel ? 0.94 : 0.72);
     const ax = 52.5 + (cx - 52.5) * railFactor;
-    const ay = isReplay ? 13.8 : (25.5 + height01 * 10.0);
-    const az = isReplay ? 77.0 : (84.0 + height01 * 3.0);
+    const ay = isReplay ? 13.8 : (15.5 + height01 * 13.0 - zoom01 * 2.5);
+    const az = isReplay ? 77.0 : (78.5 + height01 * 5.5 - zoom01 * 9.5);
 
     // Camera shake strictly off by default (EA FC Accessibility: Camera Shake Off)
     const sh = cfg.shake ? opts.shakeOff : null;
@@ -224,11 +235,10 @@ function follow(clip, camCfg = activeCameraSettings) {
     cam.lookAt(cx, cy, cz);
 
     // 100% LOCKED tactical FOV in open play (ZERO box-zoom pumping, ZERO ball-speed breathing!)
-    const targetFov = isReplay ? 22.0 : clamp(31.8 - zoom01 * 5.8, 24.5, 33.0);
+    const targetFov = isReplay ? 22.0 : clamp(31.0 - zoom01 * 7.6, 22.0, 31.5);
     if (hardReset) {
       curFov = targetFov;
     } else {
-      // Smooth glide ONLY when user actively drags the Zoom slider or toggles Replay
       curFov += (targetFov - curFov) * (1 - Math.exp(-4.0 * stepDt));
     }
     cam.fov = curFov;
@@ -308,29 +318,28 @@ function footballMesh(scene) {
   for (const h of hexagons) patch(h, h.reduce((a, b) => a.add(b), V()).normalize(), 0xffffff);
   const g = new T.BufferGeometry();
   for (const [k, a] of [['position', pts], ['normal', ns], ['color', cols]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3));
-  // V6.2.6: Broadcast-visibility enlarged 3D ball (~1.92x visual scale, pure white/high-contrast panels + subtle self-glow; physics radius untouched!)
-  const VISUAL_BALL_SCALE = clamp(Number(activeCameraSettings.ballScale ?? 1.35), 1.0, 2.2);
+  const VISUAL_BALL_SCALE = clamp(Number(activeCameraSettings.ballScale ?? 1.18), 1.0, 2.2);
   const m = new T.Mesh(g, new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.34,
     metalness: 0.02,
     emissive: new T.Color(0x28303d),
-    emissiveIntensity: 0.55,
+    emissiveIntensity: 0.52,
   }));
   m.add(new T.Mesh(new T.SphereGeometry(0.111, 24, 16), new T.MeshBasicMaterial({ color: 0xd8dfe8 })));
-  const edge = new T.Mesh(new T.SphereGeometry(0.126, 24, 16), new T.MeshBasicMaterial({ side: T.BackSide, color: 0x0d1824 }));
+  const edge = new T.Mesh(new T.SphereGeometry(0.123, 24, 16), new T.MeshBasicMaterial({ side: T.BackSide, color: 0x0d1824 }));
   m.add(edge);
   m.scale.setScalar(VISUAL_BALL_SCALE);
   m.userData.edge = edge;
   m.userData.visualScale = VISUAL_BALL_SCALE;
   m.userData.visualYLift = 0.112 * (VISUAL_BALL_SCALE - 1);
-  // Subtle crisp ground locator ring directly beneath the ball for instant tracking on wide broadcast view & airborne height read
-  const ringGeom = new T.RingGeometry(0.28, 0.40, 28);
+  // Subtle airborne drop-spot locator ring (minimal when rolling on grass so the ball never looks oversized, clear when airborne!)
+  const ringGeom = new T.RingGeometry(0.18, 0.25, 28);
   ringGeom.rotateX(-Math.PI / 2);
   const ringMat = new T.MeshBasicMaterial({
     color: 0xfff3a1,
     transparent: true,
-    opacity: 0.56,
+    opacity: 0.16,
     depthWrite: false,
     fog: false,
   });
@@ -860,6 +869,8 @@ function createSceneRig(clip, cfg, opts = {}) {
     if (replay?.goal && replay.view) replayLens(clip, t, cam, replay.view, replay.goal);
 
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const targetPlayerScale = clamp(Number(activeCameraSettings.playerScale ?? 1.14), 0.95, 1.35);
+    kitCtx.playerScale = targetPlayerScale;
     let count = 0;
     for (const id of clip.ids) {
       const p = f.p[id];
@@ -880,7 +891,7 @@ function createSceneRig(clip, cfg, opts = {}) {
       }
       actor.root.visible = true;
       actor.pose(p, f.poseTime ?? t);
-      patchShadow(count++, p.x, p.z, 1.3);
+      patchShadow(count++, p.x, p.z, 1.28 * targetPlayerScale);
       // Knee-slide celebration grass spray
       if (p.scorer && p.celebKind === 0 && p.celebrationTime > 0.55 && p.celebrationTime < 1.95 && frameDt > 0.001 && Math.random() < 0.45) {
         vfx.spawnGrass(p.x, p.z, 3, 2.0, 1.4);
@@ -888,23 +899,23 @@ function createSceneRig(clip, cfg, opts = {}) {
     }
 
     const [bx, by, bz] = f.ball;
-    const targetBallScale = clamp(Number(activeCameraSettings.ballScale ?? 1.35), 1.0, 2.2);
-    if (Math.abs((ball.userData.visualScale || 1.35) - targetBallScale) > 1e-3) {
+    const targetBallScale = clamp(Number(activeCameraSettings.ballScale ?? 1.18), 1.0, 2.2);
+    if (Math.abs((ball.userData.visualScale || 1.18) - targetBallScale) > 1e-3) {
       ball.scale.setScalar(targetBallScale);
       ball.userData.visualScale = targetBallScale;
       ball.userData.visualYLift = 0.112 * (targetBallScale - 1);
     }
     const ballYLift = ball.userData.visualYLift || 0;
     ball.position.set(bx, by + ballYLift, bz);
-    ball.userData.edge.scale.setScalar(0.95 + 0.12 * smooth((cam.position.distanceTo(ball.position) - 16) / 24));
+    ball.userData.edge.scale.setScalar(0.94 + 0.10 * smooth((cam.position.distanceTo(ball.position) - 16) / 26));
     const groundRing = ball.userData.groundRing;
     if (groundRing) {
-      const airH = Math.max(0, by - 0.14);
-      const ringBase = clamp(targetBallScale / 1.75, 0.62, 1.15);
+      const airH = Math.max(0, by - 0.15);
+      const ringBase = clamp(targetBallScale * 0.84, 0.78, 1.35);
       groundRing.position.set(bx, 0.032, bz);
-      groundRing.scale.setScalar(ringBase * (1.0 + Math.min(0.65, airH * 0.18)));
-      groundRing.material.opacity = airH > 0.35 ? 0.68 : 0.48;
-      groundRing.material.color.setHex(airH > 0.45 ? 0xffe26a : 0xfff8c9);
+      groundRing.scale.setScalar(ringBase * (1.0 + Math.min(0.85, airH * 0.24)));
+      groundRing.material.opacity = clamp(0.14 + airH * 0.28, 0.14, 0.58);
+      groundRing.material.color.setHex(airH > 0.38 ? 0xffe26a : 0xfff8c9);
     }
 
     // True 3D ball quaternion spin integration (rolling + real airborne Magnus side-spin & topspin dip)
@@ -937,7 +948,7 @@ function createSceneRig(clip, cfg, opts = {}) {
     const culprit = f.p[f.focus];
     caution.visible = !!(culprit && f.showCard && !goal && !replay);
     if (caution.visible) {
-      caution.position.set(culprit.x, 2.61, culprit.z);
+      caution.position.set(culprit.x, 2.58 * targetPlayerScale, culprit.z);
       caution.quaternion.copy(cam.quaternion); caution.rotateZ(-0.12);
       caution.children[1].material.color.set(f.card === 'red' ? 0xff233d : 0xffdd2d);
       caution.scale.setScalar(clamp(cam.position.distanceTo(caution.position) / 42, 1.14, 2.5));
@@ -947,7 +958,7 @@ function createSceneRig(clip, cfg, opts = {}) {
     const accent = f.own > 100 ? awayAccentHex : homeAccentHex;
     if (protagOn) {
       marker.quaternion.copy(cam.quaternion);
-      marker.position.set(owner.x, 2.14, owner.z);
+      marker.position.set(owner.x, 2.12 * targetPlayerScale, owner.z);
       marker.children[1].material.color.set(accent);
       marker.scale.setScalar(clamp(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05));
     }
@@ -2772,9 +2783,81 @@ async function boot() {
       camSliderRefs.push({ key, inp, valEl });
       return r;
     };
-    camWrap.appendChild(makeCamSlider('height', '镜头高度 (Height)', '调高视野更开阔、草皮扫屏更慢（FIFA 推荐 14–20）'));
-    camWrap.appendChild(makeCamSlider('zoom', '镜头缩放 (Zoom)', '0=最远最稳不头晕，调大更近（FIFA 防晕推荐 0–6）'));
-    camWrap.appendChild(makeCamSlider('trackSpeed', '追球速度 (Ball Tracking)', '越低镜头越沉稳，短传倒脚背景几乎静止（推荐 4–10）'));
+    const scalePresetRow = document.createElement('div');
+    scalePresetRow.className = 'tuner-row';
+    const scalePresetTop = document.createElement('div');
+    scalePresetTop.className = 'tuner-row-top';
+    const scalePresetLab = document.createElement('label');
+    scalePresetLab.textContent = '🎬 人:球:场 三维比例预设（FIFA / 实况三档）';
+    const scalePresetSel = document.createElement('select');
+    scalePresetSel.id = 'camScalePresetSel';
+    scalePresetSel.style.cssText = 'width:100%;margin-top:4px;padding:6px 8px;border-radius:8px;background:#0e1726;color:#fde68a;border:1px solid rgba(250,204,21,0.42);font-size:12px;font-weight:600;';
+    for (const [key, cfg] of Object.entries(VISUAL_SCALE_PRESETS)) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = cfg.label;
+      scalePresetSel.appendChild(opt);
+    }
+    const customPresetOpt = document.createElement('option');
+    customPresetOpt.value = 'custom';
+    customPresetOpt.textContent = '⚙ 自定义微调（手动调节下方高度/缩放/人球比例）';
+    scalePresetSel.appendChild(customPresetOpt);
+    const detectScalePreset = () => {
+      for (const [key, cfg] of Object.entries(VISUAL_SCALE_PRESETS)) {
+        if (Math.abs((activeCameraSettings.height ?? 10) - cfg.height) <= 0.5
+          && Math.abs((activeCameraSettings.zoom ?? 11) - cfg.zoom) <= 0.5
+          && Math.abs((activeCameraSettings.playerScale ?? 1.14) - cfg.playerScale) < 0.02
+          && Math.abs((activeCameraSettings.ballScale ?? 1.18) - cfg.ballScale) < 0.03) {
+          return key;
+        }
+      }
+      return 'custom';
+    };
+    const scalePresetHint = document.createElement('span');
+    scalePresetHint.className = 'tuner-hint';
+    scalePresetHint.textContent = '头顶光标、阴影与门将/争顶高度自动等比耦合，零物理失真';
+    scalePresetTop.appendChild(scalePresetLab);
+    scalePresetRow.append(scalePresetTop, scalePresetSel, scalePresetHint);
+    camWrap.appendChild(scalePresetRow);
+
+    camWrap.appendChild(makeCamSlider('height', '镜头高度 (Height)', '10=FIFA转播高度(~20.6m)，15–20=教练大视野'));
+    camWrap.appendChild(makeCamSlider('zoom', '镜头缩放 (Zoom)', '11=~45m黄金画幅，0–5=超广角全景，13–18=近景特写'));
+    camWrap.appendChild(makeCamSlider('trackSpeed', '追球速度 (Ball Tracking)', '越低镜头越沉稳，短传倒脚背景几乎静止（推荐 6–10）'));
+
+    const playerSizeRow = document.createElement('div');
+    playerSizeRow.className = 'tuner-row';
+    const playerSizeTop = document.createElement('div');
+    playerSizeTop.className = 'tuner-row-top';
+    const playerSizeLab = document.createElement('label');
+    playerSizeLab.textContent = '🧍 球员模型比例（视觉耦合）';
+    const playerSizeSel = document.createElement('select');
+    playerSizeSel.id = 'camPlayerScaleSel';
+    playerSizeSel.style.cssText = 'width:100%;margin-top:4px;padding:6px 8px;border-radius:8px;background:#0e1726;color:#f1f5f9;border:1px solid rgba(148,163,184,0.35);font-size:12px;';
+    const PLAYER_SIZE_OPTS = [
+      ['1.00', '1.00×（1:1 真实身高 · 适合近景特写）'],
+      ['1.08', '1.08×（轻度微放大）'],
+      ['1.14', '1.14×（FIFA / 实况转播黄金屏占比 · 默认）'],
+      ['1.20', '1.20×（教练宽视野推荐）'],
+      ['1.26', '1.26×（大号清晰识别）'],
+    ];
+    for (const [val, label] of PLAYER_SIZE_OPTS) {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      playerSizeSel.appendChild(opt);
+    }
+    const syncPlayerSizeSel = () => {
+      const cur = Number(activeCameraSettings.playerScale ?? 1.14);
+      let bestVal = '1.14', bestDiff = 99;
+      for (const [val] of PLAYER_SIZE_OPTS) {
+        const diff = Math.abs(Number(val) - cur);
+        if (diff < bestDiff) { bestDiff = diff; bestVal = val; }
+      }
+      playerSizeSel.value = bestVal;
+    };
+    playerSizeTop.appendChild(playerSizeLab);
+    playerSizeRow.append(playerSizeTop, playerSizeSel);
+    camWrap.appendChild(playerSizeRow);
 
     const ballSizeRow = document.createElement('div');
     ballSizeRow.className = 'tuner-row';
@@ -2786,11 +2869,11 @@ async function boot() {
     ballSizeSel.id = 'camBallScaleSel';
     ballSizeSel.style.cssText = 'width:100%;margin-top:4px;padding:6px 8px;border-radius:8px;background:#0e1726;color:#f1f5f9;border:1px solid rgba(148,163,184,0.35);font-size:12px;';
     const BALL_SIZE_OPTS = [
-      ['1.00', 'A. 1.00×（真实 22cm 比例 · 近景最自然）'],
-      ['1.25', 'B. 1.25×（FIFA/实况微放大 · 推荐近景）'],
-      ['1.35', 'C. 1.35×（均衡清晰 · 默认）'],
-      ['1.55', 'D. 1.55×（广角易追踪）'],
-      ['1.92', 'E. 1.92×（旧版超大高亮）'],
+      ['1.00', 'A. 1.00×（真实 22cm 比例）'],
+      ['1.08', 'B. 1.08×（1:1 写实近景推荐）'],
+      ['1.18', 'C. 1.18×（FIFA/实况黄金比例 · 默认）'],
+      ['1.24', 'D. 1.24×（教练宽视野推荐）'],
+      ['1.38', 'E. 1.38×（广角醒目）'],
     ];
     for (const [val, label] of BALL_SIZE_OPTS) {
       const opt = document.createElement('option');
@@ -2799,24 +2882,17 @@ async function boot() {
       ballSizeSel.appendChild(opt);
     }
     const syncBallSizeSel = () => {
-      const cur = Number(activeCameraSettings.ballScale ?? 1.35);
-      let bestVal = '1.35', bestDiff = 99;
+      const cur = Number(activeCameraSettings.ballScale ?? 1.18);
+      let bestVal = '1.18', bestDiff = 99;
       for (const [val] of BALL_SIZE_OPTS) {
         const diff = Math.abs(Number(val) - cur);
         if (diff < bestDiff) { bestDiff = diff; bestVal = val; }
       }
       ballSizeSel.value = bestVal;
     };
-    syncBallSizeSel();
-    ballSizeSel.addEventListener('change', () => {
-      activeCameraSettings.ballScale = Number(ballSizeSel.value) || 1.35;
-      saveCameraSettings(activeCameraSettings);
-      renderFrame(0.016);
-      if (tunerStatus) tunerStatus.textContent = `已实时生效：足球大小 = ${activeCameraSettings.ballScale.toFixed(2)}×`;
-    });
     const ballSizeHint = document.createElement('span');
     ballSizeHint.className = 'tuner-hint';
-    ballSizeHint.textContent = '仅调视觉大小不影响物理碰撞，近景 Zoom≥12 推荐选 A(1.00×) 或 B(1.25×)';
+    ballSizeHint.textContent = '贴地滚动无光圈干扰，高空飞行时自动浮现落点提示圈';
     ballSizeTop.appendChild(ballSizeLab);
     ballSizeRow.append(ballSizeTop, ballSizeSel, ballSizeHint);
     camWrap.appendChild(ballSizeRow);
@@ -2840,9 +2916,39 @@ async function boot() {
         item.inp.value = String(activeCameraSettings[item.key]);
         item.valEl.textContent = `${activeCameraSettings[item.key]} / 20`;
       }
+      syncPlayerSizeSel();
       syncBallSizeSel();
+      scalePresetSel.value = detectScalePreset();
       camShakeInp.checked = Boolean(activeCameraSettings.shake);
     };
+    syncCamControls();
+
+    scalePresetSel.addEventListener('change', () => {
+      const pCfg = VISUAL_SCALE_PRESETS[scalePresetSel.value];
+      if (!pCfg) return;
+      activeCameraSettings.height = pCfg.height;
+      activeCameraSettings.zoom = pCfg.zoom;
+      activeCameraSettings.playerScale = pCfg.playerScale;
+      activeCameraSettings.ballScale = pCfg.ballScale;
+      saveCameraSettings(activeCameraSettings);
+      syncCamControls();
+      renderFrame(0.016);
+      if (tunerStatus) tunerStatus.textContent = `已切换：${pCfg.label}`;
+    });
+    playerSizeSel.addEventListener('change', () => {
+      activeCameraSettings.playerScale = Number(playerSizeSel.value) || 1.14;
+      saveCameraSettings(activeCameraSettings);
+      scalePresetSel.value = detectScalePreset();
+      renderFrame(0.016);
+      if (tunerStatus) tunerStatus.textContent = `已实时生效：球员比例 = ${activeCameraSettings.playerScale.toFixed(2)}×`;
+    });
+    ballSizeSel.addEventListener('change', () => {
+      activeCameraSettings.ballScale = Number(ballSizeSel.value) || 1.18;
+      saveCameraSettings(activeCameraSettings);
+      scalePresetSel.value = detectScalePreset();
+      renderFrame(0.016);
+      if (tunerStatus) tunerStatus.textContent = `已实时生效：足球大小 = ${activeCameraSettings.ballScale.toFixed(2)}×`;
+    });
 
     camGroup.appendChild(camWrap);
     frag.appendChild(camGroup);
@@ -3126,7 +3232,7 @@ async function boot() {
             persistTuning();
             syncAllSliders();
           }
-          if (st.config.camera && typeof st.config.camera === 'object') {
+          if (st.config.camera && typeof st.config.camera === 'object' && Number(st.config.camera.schemaVer || 0) >= 2) {
             Object.assign(activeCameraSettings, normalizeCameraForCloud(st.config.camera));
             saveCameraSettings(activeCameraSettings);
             syncCamControls();

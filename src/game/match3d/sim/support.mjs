@@ -403,26 +403,29 @@ export function support(w, s) {
       task = 'pocket';
       pace = (gap(p, pos(w, s, tx, tz)) > 8 ? 7.45 : 6.35) + paceBoost;
     } else if (p === triangleHelper && w.own) {
-      // 5. Forward-Diagonal Passing Triangle Option (prefers progressive inter-line half-space ahead of carrier)
+      // 5. Forward-Diagonal Passing Triangle Option (compresses smoothly into 6.5-9.2m Rondo triangle for high-patience teams!)
+      const rondoTight = dna.inCounter ? 0 : clamp((dna.patience - 0.55) / 0.40, 0, 1);
       const prefSign = effWingSign !== 0 ? effWingSign
         : dna.width > 1.02 ? (w.own.z >= 34 ? 1 : -1)
         : Math.abs(w.own.z - 34) > 15 ? (w.own.z > 34 ? -1 : 1) : (p.z >= w.own.z ? 1 : -1);
-      const fwdStep = dna.inCounter ? 15.5 : clamp(13.8 - dna.patience * 3.4 + drive * 3.0, 9.5, 15.8);
-      const latStep = clamp(12.8 + (dna.width - 0.90) * 28.0, 12.8, 18.2);
-      const inMidPocket = oppBackX - oppMidX >= 4.2 && Math.abs(pocketX - (x + fwdStep)) < 16;
-      tx = clamp(inMidPocket ? pocketX : (x + fwdStep), 18, Math.min(94, line - 1.1));
+      const fwdStep = dna.inCounter ? 15.5 : clamp(13.6 - rondoTight * 7.2 + drive * (2.6 - rondoTight * 1.1), 5.2, 15.8);
+      const latStep = clamp((13.0 - rondoTight * 6.4) + (dna.width - 0.94) * 20.0, 5.6, 18.0);
+      const inMidPocket = rondoTight < 0.45 && oppBackX - oppMidX >= 4.2 && Math.abs(pocketX - (x + fwdStep)) < 16;
+      tx = clamp(inMidPocket ? pocketX : (x + fwdStep), 16, Math.min(94, line - 1.1));
       tz = clamp(w.own.z + prefSign * latStep, 4.5, 63.5);
       task = 'triangle';
-      pace = (dna.inCounter ? 8.25 : 7.45) + paceBoost;
+      pace = (dna.inCounter ? 8.25 : 7.35 + rondoTight * 0.45) + paceBoost;
     } else if (p === pivotHelper && w.own) {
-      // 6. Strictly Opposite-Side Pivot / Recycling Option
+      // 6. Opposite-Side Pivot / Rondo Recycling Apex (tight 6.8-8.4m outlet for high-patience Rondo, wider 14.5m for direct play)
+      const rondoTight = dna.inCounter ? 0 : clamp((dna.patience - 0.55) / 0.40, 0, 1);
       const triZ = triangleHelper ? (triangleHelper.tz ?? triangleHelper.z) : w.own.z;
       const oppSign = triZ >= w.own.z ? -1 : 1;
-      const stepX = inBuildUp ? 7.0 : (-2.8 + dna.patience * 2.2);
-      tx = clamp(x + stepX, 15, Math.min(84, line - 2.5));
-      tz = clamp(w.own.z + oppSign * 14.6, 5.0, 63.0);
+      const stepX = inBuildUp ? (7.0 - rondoTight * 2.2) : (-2.8 + dna.patience * 2.4);
+      const latPiv = 14.4 - rondoTight * 6.6;
+      tx = clamp(x + stepX, 14, Math.min(85, line - 2.2));
+      tz = clamp(w.own.z + oppSign * latPiv, 5.0, 63.0);
       task = 'support';
-      pace = 6.85 + paceBoost;
+      pace = (6.85 + rondoTight * 0.45) + paceBoost;
     } else if (p.back) {
       // 7. Dynamic Back-Four Push + Speed-Aware Counter-Outlet Guard (CBs NEVER step ahead of opponent's fastest counter outlet!)
       const siegePush = (dna.siegeDrive || 0) * 1.4;
@@ -644,7 +647,8 @@ export function support(w, s) {
             gz = clamp(gz + (b.z - 34) * (sl.kind === 'piv2' ? 0.24 : 0.16), 8.0, 60.0);
             if (sl.kind === 'piv2') task = 'support';
           }
-          const wGrid = clamp((0.28 + 0.36 * brain.elite) * (brain.gridBlend || 0), 0, 0.64);
+          const rondoRoleKeep = (p === triangleHelper || p === pivotHelper) ? clamp((dna.patience - 0.55) / 0.40, 0, 1) * 0.72 : 0;
+          const wGrid = clamp((0.28 + 0.36 * brain.elite) * (brain.gridBlend || 0) * (1 - rondoRoleKeep), 0, 0.64);
           tx = tx * (1 - wGrid) + gx * wGrid;
           tz = tz * (1 - wGrid) + gz * wGrid;
         }
@@ -656,7 +660,8 @@ export function support(w, s) {
     const offMargin = (task === 'break' || leadShoulderBreak) ? -0.40 : isBoxSlot ? 0.15 : 0.45;
     const ceiling = Math.min(101.5, Math.max(ownDepth > line + 0.85 ? line - 0.9 : line - offMargin, 12));
     tx = clamp(tx, 4, ceiling);
-    if (!isBoxSlot && task !== 'width' && task !== 'overlap' && task !== 'third-man') {
+    const preserveRondoTriangle = (p === triangleHelper || p === pivotHelper) && dna.patience >= 0.72;
+    if (!isBoxSlot && !preserveRondoTriangle && task !== 'width' && task !== 'overlap' && task !== 'third-man') {
       const occ5 = corridorOccupancy5(w, s, p, true);
       tz = balanceCorridorZ(occ5, p, tz, { isBoxSlot: false, protectCenter: false });
     }
@@ -692,7 +697,9 @@ export function support(w, s) {
           const md = Math.hypot(test.x - (f.tx ?? f.x), test.z - (f.tz ?? f.z));
           if (md < minMate) minMate = md;
         }
-        const matePen = minMate < 9.0 ? (9.0 - minMate) * 0.92 : 0;
+        const rondoSpace = (!p.back && gap(test, b) < 16.5) ? clamp((dna.patience - 0.55) / 0.40, 0, 1) : 0;
+        const mateComfort = 9.0 - rondoSpace * 3.4;
+        const matePen = minMate < mateComfort ? (mateComfort - minMate) * 0.92 : 0;
         const candXT = pitchXT(cDepth, Math.abs(cZ - 34));
         const progBonus = (!inBuildUp && cDepth > x + 2.5 && lanePen < 0.4) ? Math.max(0, candXT - curBallXT) * 0.24 : 0;
         const moveCost = Math.hypot(dDepth, dLat) * 0.18;
@@ -735,15 +742,16 @@ export function support(w, s) {
       }
     }
 
-    // 12. Full-Team Lateral-Dominant Anti-Clumping (11.2m clean spacing WITHOUT shoving backs backward or disrupting own-third short-pass outlets!)
-    const baseSep = isBoxSlot ? 4.5 : task === 'overlap' || task === 'give-and-go' || task === 'third-man' ? 7.4 : 11.2;
+    // 12. Full-Team Lateral-Dominant Anti-Clumping (ball-side Rondo allows 5.6-6.4m tight triangles for high-patience teams; wide/direct stays 11.2m!)
+    const rondoBallSide = (!isBoxSlot && !p.back && gap(point, b) < 16.5) ? clamp((dna.patience - 0.55) / 0.40, 0, 1) : 0;
+    const baseSep = isBoxSlot ? 4.5 : (task === 'overlap' || task === 'give-and-go' || task === 'third-man') ? 6.8 : (11.2 - rondoBallSide * 4.8);
     const xPushWeight = isBoxSlot ? 0.08 : p.back ? 0.16 : 0.46;
     const repelFrom = (fx, fz, isCar, sameRole) => {
       const dx = point.x - fx, dz = point.z - fz;
       const g = Math.hypot(dx, dz);
       const sep = isCar
-        ? (isBoxSlot ? 4.0 : task === 'give-and-go' || task === 'overlap' || task === 'third-man' ? 6.4 : 9.2)
-        : (sameRole && !isBoxSlot ? baseSep + 0.6 : baseSep);
+        ? (isBoxSlot ? 4.0 : (task === 'give-and-go' || task === 'overlap' || task === 'third-man') ? 5.6 : (9.2 - rondoBallSide * 3.6))
+        : (sameRole && !isBoxSlot ? baseSep + 0.5 : baseSep);
       if (g < sep && g > 0.01) {
         const push = (sep - g) * 0.84;
         point.x = clamp(point.x + (dx / g) * push * xPushWeight, 3.5, 101.5);

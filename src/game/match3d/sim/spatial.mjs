@@ -25,11 +25,11 @@ export const TACTIC_DNA = {
     overlapX: 50, overlapNeed: 0.42, midSurge: 0.86, lowDefClear: false,
   },
   possession: {
-    lineBias: 2.8, lineMin: 12.0, lineMax: 46.5,
-    pressTrigger: 84, pressAppetite: 1.08,
+    lineBias: 3.2, lineMin: 12.5, lineMax: 47.0,
+    pressTrigger: 90, pressAppetite: 1.14,
     attBackCap: 49.5, attDepthBias: 3.4, attPaceBoost: -0.06,
-    bankSep: 9.4, maxBlockLen: 27.5, width: 1.00,
-    directness: 0.30, crossBias: 0.16, patience: 0.94,
+    bankSep: 9.2, maxBlockLen: 27.0, width: 1.00,
+    directness: 0.28, crossBias: 0.16, patience: 0.95,
     overlapX: 52, overlapNeed: 0.46, midSurge: 0.84, lowDefClear: false,
   },
   wing: {
@@ -49,19 +49,19 @@ export const TACTIC_DNA = {
     overlapX: 52, overlapNeed: 0.50, midSurge: 0.76, lowDefClear: false,
   },
   counter: {
-    lineBias: -2.8, lineMin: 9.5, lineMax: 39.0,
-    pressTrigger: 64, pressAppetite: 0.92,
-    attBackCap: 43.5, attDepthBias: -1.5, attPaceBoost: 0.12,
-    bankSep: 8.6, maxBlockLen: 26.0, width: 0.91,
-    directness: 0.88, crossBias: 0.48, patience: 0.36,
+    lineBias: -3.2, lineMin: 9.5, lineMax: 38.0,
+    pressTrigger: 50, pressAppetite: 0.76,
+    attBackCap: 43.5, attDepthBias: -1.5, attPaceBoost: 0.14,
+    bankSep: 8.6, maxBlockLen: 25.5, width: 0.91,
+    directness: 0.90, crossBias: 0.48, patience: 0.32,
     overlapX: 54, overlapNeed: 0.54, midSurge: 0.82, lowDefClear: false,
   },
   defend: {
-    lineBias: -5.4, lineMin: 8.5, lineMax: 34.5,
-    pressTrigger: 58, pressAppetite: 0.84,
+    lineBias: -5.8, lineMin: 8.5, lineMax: 34.0,
+    pressTrigger: 42, pressAppetite: 0.66,
     attBackCap: 39.5, attDepthBias: -5.5, attPaceBoost: -0.10,
-    bankSep: 8.0, maxBlockLen: 23.5, width: 0.83,
-    directness: 0.74, crossBias: 0.42, patience: 0.46,
+    bankSep: 8.0, maxBlockLen: 23.0, width: 0.83,
+    directness: 0.78, crossBias: 0.42, patience: 0.38,
     overlapX: 58, overlapNeed: 0.78, midSurge: 0.42, lowDefClear: true,
   },
 };
@@ -806,3 +806,80 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
 
   return { assigned, pressers, threats };
 }
+
+/**
+ * Pure 2D Shooting-Cone Angle-Bisector Geometry for Goalkeeper Positioning.
+ * Intersects the near-post-weighted angle bisector from ball `(ballDepth, ballZ)` to posts `(0, 30.34)` & `(0, 37.66)`
+ * with `depth = gkDepth`, smoothly blending from central sweeping axis in midfield (`x >= 44m`) into 100% pure
+ * shooting-cone bisector within `x <= 30m`. Zero artificial lateral `±3.05m` clamps!
+ */
+export function gkBisectorZ(ballDepth, ballZ, gkDepth, nearBias = 0.07) {
+  const x = Math.max(0.55, ballDepth);
+  const dGk = clamp(gkDepth, 0.35, Math.max(0.38, x - 0.30));
+  const dz1 = 30.34 - ballZ;
+  const dz2 = 37.66 - ballZ;
+  const L1 = Math.max(0.4, Math.hypot(x, dz1));
+  const L2 = Math.max(0.4, Math.hypot(x, dz2));
+  const w1 = ballZ < 34 ? (1 + nearBias) : (1 - nearBias);
+  const w2 = ballZ >= 34 ? (1 + nearBias) : (1 - nearBias);
+  const rx = w1 * (-x / L1) + w2 * (-x / L2);
+  const rz = w1 * (dz1 / L1) + w2 * (dz2 / L2);
+  const sParam = (x - dGk) / Math.max(0.05, -rx);
+  const pureBisZ = ballZ + sParam * rz;
+  const bisectorBlend = clamp((44 - x) / 14, 0.22, 1.0);
+  const sweepCenterZ = 34 + clamp((ballZ - 34) * 0.16, -3.2, 3.2);
+  const z = sweepCenterZ + (pureBisZ - sweepCenterZ) * bisectorBlend;
+  return { d: dGk, z: clamp(z, 15.5, 52.5), pureBisZ };
+}
+
+/**
+ * Shooter's Live Angular Open-Window Reading of the Goal Mouth `[30.34, 37.66]` around the Goalkeeper's actual 2D body position.
+ * Replaces blind `gkZ > 34 ? -1 : 1` heuristics so shooters naturally punish an off-bisector / out-of-position GK
+ * and place shots into the genuinely larger uncovered angular window!
+ */
+export function goalWindowReading(w, attSide, pt) {
+  const oppSide = 1 - attSide;
+  const x = Math.max(0.6, 105 - depth(w, attSide, pt.x));
+  const thetaL = Math.atan2(30.34 - pt.z, x);
+  const thetaR = Math.atan2(37.66 - pt.z, x);
+  const alphaGoal = Math.max(0.03, thetaR - thetaL);
+  const gk = w.teams?.[oppSide]?.[0];
+  if (!gk || gk.out) {
+    const openSign = pt.z > 34 ? -1 : 1;
+    return {
+      openSign,
+      altSign: -openSign,
+      openZ: 34 + openSign * 2.35,
+      altZ: 34 - openSign * 2.35,
+      openShare: 0.72,
+      exposureBoost: 0.24,
+    };
+  }
+  const gkD = depth(w, oppSide, gk.x);
+  const dxGk = Math.max(0.42, x - gkD);
+  const thetaGk = Math.atan2(gk.z - pt.z, dxGk);
+  const gkDist = Math.max(0.65, Math.hypot(dxGk, gk.z - pt.z));
+  const gkHalfAng = Math.atan2(1.26, gkDist);
+  const gapLow = Math.max(0, (thetaGk - gkHalfAng * 0.52) - thetaL);
+  const gapHigh = Math.max(0, thetaR - (thetaGk + gkHalfAng * 0.52));
+  const openSign = gapLow >= gapHigh ? -1 : 1;
+  const maxGap = Math.max(gapLow, gapHigh);
+  const openShare = clamp(maxGap / Math.max(0.015, gapLow + gapHigh), 0.50, 0.96);
+
+  const zEdgeLow = clamp(pt.z + Math.tan(clamp(thetaGk - gkHalfAng * 0.44, -1.48, 1.48)) * x, 30.34, 37.66);
+  const zEdgeHigh = clamp(pt.z + Math.tan(clamp(thetaGk + gkHalfAng * 0.44, -1.48, 1.48)) * x, 30.34, 37.66);
+  const zAimLow = clamp(30.34 + clamp((zEdgeLow - 30.34) * 0.40, 0.54, 2.42), 30.80, 33.85);
+  const zAimHigh = clamp(37.66 - clamp((37.66 - zEdgeHigh) * 0.40, 0.54, 2.42), 34.15, 37.20);
+
+  const openFrac = maxGap / alphaGoal;
+  const exposureBoost = clamp((openFrac - 0.45) * 0.62, -0.09, 0.26);
+  return {
+    openSign,
+    altSign: -openSign,
+    openZ: openSign < 0 ? zAimLow : zAimHigh,
+    altZ: openSign < 0 ? zAimHigh : zAimLow,
+    openShare,
+    exposureBoost,
+  };
+}
+

@@ -277,6 +277,8 @@ function evaluateAiTactics(w, side, isHalftime = false) {
   const reviewCadence = prof.level === 2 ? 4 : prof.level === 1 ? 6 : 11;
   if (!isHalftime && (min < 18 || min - mem.lastReviewMin < reviewCadence)) return;
   mem.lastReviewMin = min;
+  // Honor War Room scout report promise: Level-0 rookie coach sticks stubbornly to pre-match plan before 75'
+  if (prof.level === 0 && min < 75) return;
 
   const diff = w.score[side] - w.score[1 - side];
   const targetDiff = Number(w.matchContext?.[side]?.targetDiff || 0);
