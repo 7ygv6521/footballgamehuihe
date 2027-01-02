@@ -1,6 +1,6 @@
 // Unified Off-Ball Defensive Brain: driven purely by TACTIC_DNA, matchUrgency, Emergent Allocation & Elastic 3-Line Block.
 // ZERO scattered highPress/lowBlock cliffs, ZERO hardcoded press counts, continuous Engage-Delay-Cover + 5-Corridor Width Balance.
-import { bearing, topSpeed, gap, dir, depth, clamp, pos, obeyFactor, wrap, cosine } from './world.mjs';
+import { bearing, topSpeed, gap, dir, depth, clamp, pos, obeyFactor, wrap, cosine, playerStarThreat } from './world.mjs';
 import { go, read } from './support.mjs';
 import { allocateDefendersEmergent, corridorOccupancy5, balanceCorridorZ, effectiveDNA } from './spatial.mjs';
 import { getTeamBrain } from './team-brain.mjs';
@@ -402,9 +402,14 @@ export function defend(w, s) {
       const laneHalfSpan = baseSpan * clamp(dna.width * 0.96, 0.86, 1.02) * weakTuck;
       const basePull = isSweeperCb ? (ownThirdCentral ? 0.76 : 0.56) : isOutlet ? 0.20 : p.back ? (ownThirdCentral && !p.wide ? 0.58 : p.wide ? 0.24 : 0.36) : p.front ? 0.24 : (p.wide ? 0.22 : 0.30);
       const ballPull = (isWeakSide && farWideBall && p.wide && !isSweeperCb) ? Math.min(basePull, 0.16) : basePull;
+      // Ecological Star Gravity: nearby defenders shade 1.4-2.2m tighter toward a dangerous star carrier inside 38m, naturally freeing weak-side space
+      const carrierStar = (w.own && w.own.s !== s && X < 38) ? playerStarThreat(w.own) : 0;
+      const starShadeZ = (!isOutlet && !isSweeperCb && carrierStar >= 0.56 && gap(p, seen) < 18.0)
+        ? clamp(seen.z - (34 + (p.lane || 0) * laneHalfSpan), -10, 10) * (carrierStar - 0.50) * 0.42
+        : 0;
       let tz = centralDanger
         ? clamp(seen.z + (34 - seen.z) * 0.14, 20.0, 48.0)
-        : clamp(34 + (p.lane || 0) * laneHalfSpan + (z - 34) * ballPull + (!isOutlet ? brain.chainShiftZ * brain.elite * 0.38 : 0), 4.0, 64.0);
+        : clamp(34 + (p.lane || 0) * laneHalfSpan + (z - 34) * ballPull + starShadeZ + (!isOutlet ? brain.chainShiftZ * brain.elite * 0.38 : 0), 4.0, 64.0);
 
       // 5-Corridor occupancy balance: prevent 8-10 defenders cramming into the narrow center strip (even down to X>=10 for non-CBs!)
       const protectCenter = centralDanger || (isSweeperCb && X < 38) || (p.back && !p.wide && X < 26);

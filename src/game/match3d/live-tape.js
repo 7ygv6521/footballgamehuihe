@@ -1,9 +1,10 @@
 // Real-time incremental 50Hz frame buffer & broadcast pose sampler (adapted from V6 R30 tape.mjs).
 // Allows zero-wait live play, instant mid-match tactics/subs, smooth 5s slow-mo (R), and auto 0.5x goal replays.
-import { DT, wrap, clamp, len, advance, dir, target } from './sim/world.mjs';
+import { DT, wrap, clamp, len, advance, dir, target, DRAMA_EVENT_TYPES } from './sim/world.mjs';
 import { tick } from './sim/rules.mjs';
 
 const S = 6, P = 22, steps = 1 / DT;
+const DRAMA_EVENT_SET = new Set(DRAMA_EVENT_TYPES);
 
 export const EVENT_LABELS = {
   touchline: '出边线', behind: '出底线', pass: '传球', clear: '解围', trap: '接球',
@@ -12,6 +13,7 @@ export const EVENT_LABELS = {
   foul: '犯规', offside: '越位', post: '中柱', poke: '断球', won: '抢断', nod: '争顶',
   deflect: '折射', loose: '争抢', red: '红牌', yellow: '黄牌', cushion: '停球',
   setup: '准备开球', complete: '接应', sub: '换人登场', advantage: '有利进攻', scan: '抬头观察',
+  tip_save: '指尖神扑', rebound_scramble: '门前补射混战',
 };
 
 const RESTART_NAMES = {
@@ -46,9 +48,14 @@ export function createLiveStream(w) {
   const FORM = new Int8Array(cap * P); // live formTier (-2..+2) per frame
   const CAP = new Uint8Array(cap * P); // live captaincy (0 | 1) per frame for replay-safe 3D armband
   const SPIN = new Int16Array(cap * 2); // [spinY*100, spinTop*100] per frame for authentic 3D ball spin
-  const FLIGHT = new Uint8Array(cap * 2); // [aceCode (0..8), ballSpeedClamped] per frame for replay-safe ball trail
+  const FLIGHT = new Uint8Array(cap * 2); // [aceCode (0..15), ballSpeedClamped] per frame for replay-safe ball trail
   const ARROWS = new Uint16Array(cap * 10); // up to 2 genuine off-ball run arrows per frame: [slot+1, sx, sz, tx, tz]
   const CAM_HINT = new Uint8Array(cap); // V8.4-C.10 #29: 0=normal, 1=attacking-third zoom OK, 2=wide-only (GK kick/hands/corner setup)
+  // Stage 0 Continuous Drama Channels (replay-safe, zero-GC 50Hz signals for Stages 1-4)
+  const TENSION = new Uint8Array(cap);     // 0..255 -> 0..1 instantaneous suspense level
+  const MOMENTUM = new Int8Array(cap);     // -127..127 -> -1..+1 territorial siege momentum (+ home, - away)
+  const SPOTLIGHT = new Uint16Array(cap);  // active star carrier slot id (0 = none)
+  const STARE = new Uint8Array(cap);       // 0=none, 1=penalty stare, 2=dangerous FK stare
 
   const ids = w.players.map(p => p.id);
   const by = Object.fromEntries(ids.map(id => [id, []]));
@@ -80,6 +87,7 @@ export function createLiveStream(w) {
   const wallSetups = [];
   const wallJumps = [];
   const fxEvents = [];
+  const dramaEvents = [];
 
   let count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
 
@@ -146,6 +154,24 @@ export function createLiveStream(w) {
       }
       if (e.type === 'captainTalk' || e.type === 'captainChange') captainEvents.push(e);
       if (e.type === 'maverick') maverickEvents.push(e);
+      if (DRAMA_EVENT_SET.has(e.type)) {
+        dramaEvents.push(e);
+        fxEvents.push({
+          time: e.time,
+          type: 'drama',
+          dramaType: e.type,
+          kind: e.kind || null,
+          actionCode: e.actionCode || null,
+          team: e.team ?? null,
+          id: e.id || 0,
+          gkId: e.gkId || 0,
+          duration: e.duration || 0,
+          waves: e.waves || 0,
+          x: e.x, y: e.y, z: e.z,
+          name: e.name || (e.id ? w.names[e.id] : ''),
+          num: e.num || (e.id ? w.shirts[e.id] : 0),
+        });
+      }
 
       if (EVENT_LABELS[e.type] && e.id) {
         const last = live.at(-1);
@@ -160,7 +186,7 @@ export function createLiveStream(w) {
       }
       if (e.id && by[e.id]) by[e.id].push(e);
       if (e.type === 'shot' || e.type === 'header') {
-        activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: false, index: markers.length, cut: e.cut, restart: e.restart, aceId: e.aceId || null };
+        activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: false, index: markers.length, cut: e.cut, restart: e.restart, aceId: e.aceId || null, actionCode: e.actionCode || null };
         markers.push(activeShot);
       }
       if (e.type === 'goal') {
@@ -184,9 +210,10 @@ export function createLiveStream(w) {
           scoreAfter: e.score ? [...e.score] : [...w.score],
           aceId: e.aceId || activeShot.aceId || null,
           aceName: e.aceName || null,
+          actionCode: e.actionCode || activeShot.actionCode || null,
         });
         goals.push(activeShot);
-        fxEvents.push({ time: e.time, type: 'goal', x: e.x, y: e.y, z: e.z, team: e.team, id: activeShot.actor });
+        fxEvents.push({ time: e.time, type: 'goal', x: e.x, y: e.y, z: e.z, team: e.team, id: activeShot.actor, actionCode: activeShot.actionCode || null });
         activeShot = null;
       }
     }
@@ -200,6 +227,16 @@ export function createLiveStream(w) {
     const flAce = w.flight?.aceId ? (ACE_CODE_MAP[w.flight.aceId] || 0) : 0;
     FLIGHT[count * 2] = flAce;
     FLIGHT[count * 2 + 1] = clamp(Math.round(bSpd * 5), 0, 255);
+
+    // Stage 0 50Hz Drama Telemetry Recording (replay-safe)
+    const dr = w.drama;
+    TENSION[count] = clamp(Math.round((dr?.tension ?? 0) * 255), 0, 255);
+    MOMENTUM[count] = clamp(Math.round((dr?.momentum ?? 0) * 127), -127, 127);
+    SPOTLIGHT[count] = dr?.starSpotlightId || 0;
+    const stare = dr?.setPieceStare;
+    STARE[count] = (stare && w.phase === 'set' && w.t <= stare.until)
+      ? (stare.kind === 'penalty' ? 1 : 2)
+      : 0;
 
     // V8.4-C.10 #29: Semantic camera zoom hint (keep broadcast wide on own GK kicks/hands & corners, zoom on true attacking danger!)
     let camHint = 0;
@@ -268,7 +305,7 @@ export function createLiveStream(w) {
 
   function stepOne() {
     if (w.phase === 'end' || w.phase === 'interval') return false;
-    if (walk && w.t - w.celebrate < 3.24) {
+    if (walk && w.t - w.celebrate < 3.69) {
       walk.ball = { ...w.ball };
       advance(walk);
     } else walk = null;
@@ -587,6 +624,7 @@ export function createLiveStream(w) {
             header: isHead,
             kind: isVolley ? 'volley' : e.type,
             style: e.kickStyle || 'push',
+            actionCode: e.actionCode || null,
           };
           // Honor authentic strong foot (p.foot: 1=left, -1=right) whenever ball isn't sharply on opposite side
           p.hit.side = (e.foot && Math.abs(pt.x) < 0.26) ? e.foot : (pt.x > 0.045 ? 1 : -1);
@@ -670,6 +708,10 @@ export function createLiveStream(w) {
       flightAce: ACE_CODE_LIST[FLIGHT[i * 2]] || null,
       ballSpeed: FLIGHT[i * 2 + 1] / 5,
       camHint: CAM_HINT[i] || 0,
+      tension: (TENSION[i] || 0) / 255,
+      momentum: (MOMENTUM[i] || 0) / 127,
+      starSpotlight: SPOTLIGHT[i] || 0,
+      stareKind: STARE[i] === 1 ? 'penalty' : STARE[i] === 2 ? 'free' : null,
       runArrows,
     };
   }
@@ -678,7 +720,7 @@ export function createLiveStream(w) {
     ids,
     get count() { return count; },
     get duration() { return Math.max(0, (count - 1) * DT); },
-    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents, aceEvents, captainEvents, maverickEvents, fxEvents, wallJumps,
+    events, markers, goals, cuts, subEvents, shoutEvents, aiShiftEvents, aceEvents, captainEvents, maverickEvents, fxEvents, dramaEvents, wallJumps,
     stepOne, stepUntil, recordFrame, ballAt, cutBetween, sample,
   };
 }

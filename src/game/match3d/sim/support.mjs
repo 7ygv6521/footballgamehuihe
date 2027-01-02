@@ -113,11 +113,13 @@ function attackMap(w, s, dna) {
   const centralFwds = players.filter(p => p.front && !p.wide);
   const dmPlayer = mids.slice().sort((a, b) => (a.band - b.band) || (Math.abs(a.lane) - Math.abs(b.lane)))[0] || null;
   const restDefCnt = restDefenseCount(w, s, Math.min(x, 60));
+  // Ecological risk-reward rest-defense threshold: drops from 3 to 2 during genuine territorial siege or reachable deficit push (never in garbage time!)
+  const restDefReq = (dna.urgency > 0.56 || dna.siegeDrive > 0.72) ? 2 : 3;
 
   // 2. Final-Third Box Attack Matrix (triggers cleanly from x>=58 wide / x>=62 central; allows energetic midfielders to flood box with rest-defense cover!)
-  const wideTrig = 58 - (dna.crossBias - 0.5) * 8.0 - Math.max(0, dna.urgency) * 3.0;
+  const wideTrig = 58 - (dna.crossBias - 0.5) * 8.0 - Math.max(0, dna.urgency) * 3.0 - (dna.siegeDrive || 0) * 2.0;
   const boxWide = (!dna.lowDefClear || x > 66) && (x > wideTrig || (x > wideTrig - 3 && originSpeed(w, s) > 2.6)) && lane > 9.5;
-  const boxCentral = (!dna.lowDefClear || x > 68) && !boxWide && x > (62 - Math.max(0, dna.urgency) * 3.0) && lane <= 9.5;
+  const boxCentral = (!dna.lowDefClear || x > 68) && !boxWide && x > (62 - Math.max(0, dna.urgency) * 3.0 - (dna.siegeDrive || 0) * 2.0) && lane <= 9.5;
   const box = boxWide || boxCentral;
   const boxMode = boxWide ? 'wide' : boxCentral ? 'central' : null;
   let runners = null;
@@ -135,10 +137,17 @@ function attackMap(w, s, dna) {
         + keep + ((p === widthHolder && x < 72) ? 9.5 : 0);
     };
     const rawRunners = players.filter(p => !p.back && p !== dmPlayer).sort((a, b) => urgency(a) - urgency(b));
+    // Reachable high-urgency box wave: allow 1 aerial-strong CB to surge forward as an extra target when cover remains behind!
+    if (dna.urgency > 0.64 && x > 72 && restDefCnt >= 3) {
+      const surgeCb = players
+        .filter(p => p.back && !p.wide && (p.head >= 7.0 || hasSkill(p, 'aerial_king')) && playerAttackDrive(p) >= 0.34 && (p.energy ?? 1) > 0.36)
+        .sort((a, b) => ((hasSkill(b, 'aerial_king') ? 4 : 0) + b.head) - ((hasSkill(a, 'aerial_king') ? 4 : 0) + a.head))[0];
+      if (surgeCb) rawRunners.push(surgeCb);
+    }
     runners = [];
     const singleStriker = players.filter(p => p.front).length <= 1;
     let midRunners = 0, extraAttMid = 0;
-    const maxMidRunners = (x >= 68 || dna.midSurge >= 0.76) && restDefCnt >= 3 ? 2 : 1;
+    const maxMidRunners = (x >= 68 || dna.midSurge >= 0.76) && restDefCnt >= restDefReq ? 2 : 1;
     for (const p of rawRunners) {
       if (!p.front && !p.back) {
         if (singleStriker && (p.band >= 0.50 || playerAttackDrive(p) >= 0.58) && extraAttMid < 1) extraAttMid++;
@@ -151,7 +160,7 @@ function attackMap(w, s, dna) {
 
   // 2b. Emergent Third-Man Overlapping Runner (breaks single-striker isolation & creates diagonal runners past the carrier!)
   const thirdManRunners = [];
-  if (w.own?.s === s && x >= 44 && x <= 78 && restDefCnt >= 3) {
+  if (w.own?.s === s && x >= 44 && x <= 78 && restDefCnt >= restDefReq) {
     const carrierIsFront = Boolean(w.own.front);
     const singleStrikerTeam = players.filter(p => p.front).length + (carrierIsFront ? 1 : 0) <= 1;
     const maxThird = dna.lowDefClear ? (carrierIsFront ? 1 : 0)
@@ -239,14 +248,14 @@ function attackMap(w, s, dna) {
   const oppBackX = oppBacks.length ? oppBacks.reduce((u, q) => u + depth(w, s, q.x), 0) / oppBacks.length : line;
   const oppMidX = oppMids.length ? oppMids.reduce((u, q) => u + depth(w, s, q.x), 0) / oppMids.length : Math.max(20, oppBackX - 11.5);
 
-  return { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX };
+  return { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, restDefReq, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX };
 }
 
 export function support(w, s) {
   const dna = effectiveDNA(w, s);
   const brain = getTeamBrain(w, s);
   const a = attackMap(w, s, dna);
-  const { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX } = a;
+  const { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, restDefReq, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX } = a;
   // Lightning Counter Sprinters: triggered geometrically for ANY team during transition when opponent's actual backline leaves >=31m behind!
   // (Higher cohesion adds a 3rd staggered runner and sharper synchronization; zero oppOrder peeking!)
   const spaceBehindOpp = 105 - oppBackX;
@@ -398,19 +407,21 @@ export function support(w, s) {
       pace = 6.85 + paceBoost;
     } else if (p.back) {
       // 7. Dynamic Back-Four Push + Universal Rest-Defense Rule (CBs NEVER run ahead of opponent's highest cherry-picking striker!)
-      let cbCap = dna.attBackCap;
+      const siegePush = (dna.siegeDrive || 0) * 5.2;
+      let cbCap = Math.min(64.5, dna.attBackCap + (oppRetreated ? siegePush : siegePush * 0.45));
       if (!p.wide && oppFrontDepth < 76) {
-        const restMargin = dna.pressAppetite > 1.05 ? 1.6 : dna.patience > 0.7 ? 2.8 : 3.8;
+        const baseMargin = dna.pressAppetite > 1.05 ? 1.6 : dna.patience > 0.7 ? 2.8 : 3.8;
+        const restMargin = Math.max(0.6, baseMargin - Math.max(0, dna.urgency) * 1.4 - (dna.siegeDrive || 0) * 0.5);
         cbCap = Math.min(cbCap, Math.max(22.0, oppFrontDepth - restMargin));
       }
       if (looseBall && x > 50) {
-        cbCap = Math.min(cbCap, Math.max(28.0, x - 18.5));
+        cbCap = Math.min(cbCap, Math.max(28.0, x - (18.5 - siegePush * 0.6)));
       } else if (!p.wide && x > 68) {
-        cbCap = Math.min(cbCap, Math.max(38.0, x - 15.0));
+        cbCap = Math.min(cbCap, Math.max(38.0, x - (15.0 - siegePush * 0.5)));
       }
       const retreatMargin = dna.lowDefClear ? 7.5 : dna.patience > 0.7 ? 3.2 : 4.2;
-      const retreatFloor = oppRetreated ? clamp(oppFrontDepth - retreatMargin, 36.0, cbCap) : 14.0;
-      const springFloor = (!gkBuild && !looseBall && x >= 48) ? clamp(x - (dna.lowDefClear ? 29.0 : 24.5), 24.0, cbCap) : 14.0;
+      const retreatFloor = oppRetreated ? clamp(oppFrontDepth - Math.max(1.8, retreatMargin - siegePush * 0.25), 36.0, cbCap) : 14.0;
+      const springFloor = (!gkBuild && !looseBall && x >= 48) ? clamp(x - (dna.lowDefClear ? 29.0 : (24.5 - siegePush * 0.85)), 24.0, cbCap) : 14.0;
       const freeSpaceFloor = Math.max(retreatFloor, springFloor);
 
       if (inBuildUp && !oppRetreated) {
@@ -433,14 +444,17 @@ export function support(w, s) {
       } else {
         const focusFb = effWingSign !== 0 && sign === effWingSign;
         const isBallSideFb = p.wide && (sign === side || (focusFb && x > 46));
-        const fbRestSafe = restDefenseCount(w, s, Math.min(x, 58), p) >= 3;
+        const fbRestSafe = restDefenseCount(w, s, Math.min(x, 58), p) >= restDefReq;
         const flankCheckPt = pos(w, s, Math.min(92, x + 10), 34 + sign * 29);
         const openFlankAhead = nearest(w, 1 - s, flankCheckPt)[1] > 6.5;
+        const leadCautionPen = dna.urgency < -0.42 ? (-dna.urgency - 0.35) * 0.28 : 0;
         const overlapScore = drive * 0.54
           + (fbRestSafe ? 0.24 : -0.40)
           + (openFlankAhead ? 0.20 : -0.14)
           + (x > dna.overlapX ? 0.16 : -0.24)
-          + (dna.inCounter ? 0.12 : 0);
+          + (dna.inCounter ? 0.12 : 0)
+          + (dna.siegeDrive || 0) * 0.10
+          - leadCautionPen;
         const over = !looseBall && isBallSideFb && x > 40 && x < 92 && gap(p, b) < 34 && Math.abs(b.z - 34) < 27 && overlapScore >= dna.overlapNeed;
         const fbCap = over ? Math.min(86, cbCap + 24) : looseBall ? Math.min(60, cbCap + 7.0) : isBallSideFb ? Math.min(68, cbCap + 8.5 + drive * 4.5) : Math.min(60, cbCap + 4.5);
         const fbStep = over ? 12.0 : looseBall ? 2.0 : isBallSideFb ? (5.8 + drive * 2.5) : 3.8;

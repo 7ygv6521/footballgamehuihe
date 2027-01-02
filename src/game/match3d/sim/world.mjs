@@ -120,6 +120,52 @@ export function hasSkill(p, id) {
   return Array.isArray(p.skills) && p.skills.includes(id);
 }
 
+// Stage 0 Unified Drama & Semantic Action Contract (frozen for Stages 1-4 & future custom animations)
+export const DRAMA_EVENT_TYPES = Object.freeze([
+  'setpiece_stare',
+  'rebound_scramble',
+  'woodwork_live',
+  'tip_save',
+  'siege_peak',
+  'star_moment',
+]);
+
+export const ACTION_CODES = Object.freeze({
+  chip: 'chip',
+  knuckle: 'knuckle',
+  volley: 'volley',
+  diving_header: 'diving_header',
+  ankle_stumble: 'ankle_stumble',
+  tip_save: 'tip_save',
+  gk_taunt: 'gk_taunt',
+  knee_slide: 'knee_slide',
+  pile_on: 'pile_on',
+});
+
+const OFFENSIVE_STAR_SKILLS = new Set([
+  'long_shot', 'poacher', 'through_pass', 'whipped_cross', 'set_piece',
+  'trivela_switch', 'ankle_breaker', 'turbo_surge', 'press_resist', 'finesse_curler',
+]);
+
+/**
+ * Pure ecological star-threat rating [0..1] derived strictly from real technical attributes,
+ * equipped offensive skills, and live form (ZERO player-name hard-coding).
+ */
+export function playerStarThreat(p) {
+  if (!p || !p.i || p.out) return 0;
+  const offCore = (p.dribble || 5.5) * 0.28 + (p.shoot || 5.5) * 0.26 + (p.pass || 5.5) * 0.24 + (p.control || 5.5) * 0.14 + (p.run || 5.5) * 0.08;
+  let offSkills = 0;
+  if (Array.isArray(p.skills)) {
+    for (const sid of p.skills) if (OFFENSIVE_STAR_SKILLS.has(sid)) offSkills++;
+  } else if (p.aceSkill && OFFENSIVE_STAR_SKILLS.has(p.aceSkill)) {
+    offSkills = 1;
+  }
+  const roleScale = p.front ? 1.0 : !p.back ? 0.92 : p.wide ? 0.72 : 0.42;
+  const formDelta = (p.formTier || 0) * 0.045;
+  const raw = clamp((offCore - 6.65) / 2.25, 0, 1) * 0.68 + Math.min(2, offSkills) * 0.17 + formDelta;
+  return clamp(raw * roleScale, 0, 1);
+}
+
 export function recordAceTrigger(w, p, aceId, action = '') {
   if (!w || !p || !aceId || !ACE_NAMES[aceId]) return null;
   const aceName = ACE_NAMES[aceId];
@@ -467,6 +513,19 @@ export function world(seed = 1, options = {}) {
     ball: { x: 52.5, z: 34, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 },
     own: null, last: null, flight: null, phase: 'open', half: 1,
     setPieceRuns: null, wallIds: null, wallJumpWindow: null, pendingAdvantage: null,
+    // Stage 0 Continuous Drama Telemetry (single source of truth for sim -> live-tape -> audio & directing)
+    drama: {
+      tension: 0,               // 0..1 continuous suspense/excitement reading
+      momentum: 0,              // -1..+1 territorial & sustained-siege pressure (+ home, - away)
+      siegeWaves: [0, 0],       // consecutive sustained attacking-third waves per team
+      siegeClock: [0, 0],       // continuous seconds in opponent's 35m zone
+      siegeEventAt: [-99, -99], // cooldown timestamps for siege_peak events
+      lastDangerAt: [-99, -99],
+      setPieceStare: null,      // { kind, side, takerId, gkId, start, until }
+      starSpotlightId: 0,       // high-threat carrier currently drawing defensive gravity
+      starSpotlightSide: -1,
+      starMomentAt: new Map(),  // uid -> last star_moment event timestamp
+    },
   };
   w.ball._t = w.tuning;
 

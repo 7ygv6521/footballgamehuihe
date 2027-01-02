@@ -1,7 +1,7 @@
 // Unified Football Ecosystem Brain: TACTIC_DNA, Match-State Urgency Hook, Spatial Fields & Emergent Defense Allocator
 // Single source of truth shared by onball.mjs, support.mjs, and defense.mjs.
 // Eliminates scattered tactical if/else patch piles and zero-cheating (NEVER reads opponent's secret tactic label!).
-import { dir, depth, gap, clamp, obeyFactor } from './world.mjs';
+import { dir, depth, gap, clamp, obeyFactor, playerStarThreat } from './world.mjs';
 
 /**
  * Unified 6-Tactic Continuous Ecosystem DNA Table.
@@ -98,43 +98,89 @@ export function restDefenseCount(w, s, refDepth, excludePlayer = null) {
 }
 
 /**
- * External Match-Context & Late-Game Psychological Urgency Hook.
- * Reads optional `w.matchContext[s] = { targetDiff, stakes }` (defaults `{ targetDiff: 0, stakes: 0.5 }`).
- *  - `targetDiff`: external goal-margin requirement (0 = draw acceptable, 1 = must win, 2 = must win by >=2)
- *  - `stakes`: match importance 0..1 (0.2 = low-stakes, 0.5 = standard league, 1.0 = must-win/cup/relegation)
- * Nonlinear time curve: almost zero in first 60% of match, rises smoothly in 60%-75%, peaks in final 25%.
- * Returns `urgency ∈ [-1, +1]`:
- *  - `+1`: late-game trailing / below targetDiff in high-stakes match -> push higher, play more direct, press harder
- *  - ` 0`: normal tactical equilibrium
- *  - `-1`: late-game safely ahead -> conserve energy, lower reckless verticality, control tempo in safe zones
+ * External Match-Context & Ecological Psychological Urgency Model.
+ * Reads optional `w.matchContext[s] = { targetDiff, stakes }` (defaults `{ targetDiff: 0, stakes: 0.5 }`),
+ * coach profile (`riskAppetite`, `philosophy`), and live team energy.
+ * NEVER uses a fake "minute 85 forced siege" switch:
+ *  - Reachable deficit (1 goal behind, or 2 goals behind with enough time left) smoothly raises risk appetite;
+ *  - Unreachable blowouts (>=3 behind late) cool into damage-control / energy conservation instead of suicidal rushing;
+ *  - Acceptable draws in standard-stakes matches stay calm and composed;
+ *  - Aggressive coaches push earlier (~65-72'), conservative coaches stay measured, tired teams press less wildly.
  */
 export function matchUrgency(w, s) {
   const ctx = w.matchContext?.[s] || {};
   const targetDiff = Number.isFinite(Number(ctx.targetDiff)) ? Number(ctx.targetDiff) : 0;
   const stakes = clamp(Number(ctx.stakes ?? 0.5), 0, 1);
+  const coach = w.aiCoachProfiles?.[s] || {};
+  const coachRisk = clamp(Number(coach.riskAppetite ?? 0.55), 0.15, 0.95);
   const fullSecs = Math.max(60, (w.halfSecs || 120) * 2);
   const progress = clamp((w.t || 0) / fullSecs, 0, 1);
-  // Nonlinear time ramp: ~0 before 58% of match, gentle 58%-75%, strong in final 25%
-  const timeWeight = progress < 0.58
+  const remFrac = 1 - progress;
+
+  // Coach risk appetite shifts WHEN and HOW steeply the team begins trading safety for reward
+  const rampStart = clamp(0.56 - (coachRisk - 0.52) * 0.18 - Math.max(0, stakes - 0.65) * 0.10, 0.44, 0.64);
+  const midPt = Math.min(0.84, rampStart + 0.20);
+  const timeWeight = progress < rampStart
     ? 0
-    : progress < 0.75
-      ? ((progress - 0.58) / 0.17) * 0.38
-      : 0.38 + ((progress - 0.75) / 0.25) * 0.62;
+    : progress < midPt
+      ? ((progress - rampStart) / Math.max(0.08, midPt - rampStart)) * 0.40
+      : 0.40 + ((progress - midPt) / Math.max(0.08, 1 - midPt)) * 0.60;
+
+  // Average live outfield energy: exhausted legs naturally damp reckless late-game pressing
+  let eSum = 0, eCnt = 0;
+  const squad = w.teams?.[s] || [];
+  for (let i = 0; i < squad.length; i++) {
+    const q = squad[i];
+    if (q && q.i && !q.out) { eSum += (q.energy ?? 1); eCnt++; }
+  }
+  const avgEnergy = eCnt ? eSum / eCnt : 0.85;
+  const fatigueScale = clamp(0.70 + avgEnergy * 0.42, 0.72, 1.04);
 
   const curDiff = (w.score?.[s] || 0) - (w.score?.[1 - s] || 0);
   const relDiff = curDiff - targetDiff;
   let rawSignal = 0;
+  let isGarbageTime = false;
+
   if (relDiff < 0) {
-    rawSignal = clamp(-relDiff * 0.68, 0, 1.0) * (0.55 + 0.45 * stakes);
+    const deficit = -relDiff;
+    const riskMult = clamp(0.78 + coachRisk * 0.44, 0.82, 1.20);
+    if (deficit === 1) {
+      // 1-goal deficit is always reachable right up to the final whistle
+      rawSignal = (0.62 + 0.38 * stakes) * riskMult * fatigueScale;
+    } else if (deficit === 2) {
+      // 2-goal deficit peaks with enough time left, then cools in the dying minutes when comeback is fading
+      const reach2 = clamp(remFrac / 0.18, 0.22, 1.0);
+      rawSignal = (0.58 + 0.36 * stakes) * reach2 * riskMult * fatigueScale;
+    } else {
+      // >=3-goal deficit late: real teams enter damage-control / leg-saving rather than throwing everyone forward!
+      if (progress > 0.62) {
+        isGarbageTime = true;
+        rawSignal = -0.22 * clamp((progress - 0.62) / 0.22, 0, 1);
+      } else {
+        rawSignal = 0.28 * (0.55 + 0.45 * stakes) * riskMult;
+      }
+    }
   } else if (relDiff === 0) {
-    rawSignal = stakes > 0.65 ? (stakes - 0.65) * 0.45 : 0;
+    // Acceptable draw: calm/slightly cautious in normal league games; gentle winner push only if high stakes + bold coach
+    if (stakes > 0.70 && coachRisk > 0.56) {
+      rawSignal = (stakes - 0.70) * (coachRisk - 0.45) * 1.45 * fatigueScale;
+    } else if (stakes <= 0.58 && coachRisk < 0.48) {
+      rawSignal = -0.16 * (0.55 - coachRisk);
+    } else {
+      rawSignal = 0;
+    }
   } else if (relDiff === 1) {
-    rawSignal = -(0.52 + 0.36 * stakes);
+    // Narrow 1-goal lead: protect value scales with stakes & coach caution
+    const cautionMult = clamp(1.16 - coachRisk * 0.34, 0.84, 1.12);
+    rawSignal = -(0.48 + 0.40 * stakes) * cautionMult;
   } else {
-    rawSignal = -(0.68 + 0.22 * stakes);
+    // Comfortable >=2-goal lead: conserve energy & manage game calmly
+    isGarbageTime = relDiff >= 3 && progress > 0.62;
+    rawSignal = -(0.58 + 0.22 * stakes);
   }
+
   const urgency = clamp(rawSignal * timeWeight, -1, 1);
-  return { urgency, timeWeight, relDiff, curDiff, targetDiff, stakes };
+  return { urgency, timeWeight, relDiff, curDiff, targetDiff, stakes, coachRisk, avgEnergy, isGarbageTime };
 }
 
 /**
@@ -154,16 +200,22 @@ export function effectiveDNA(w, s, p = null) {
   const nonCounterCap = order === 'attack' ? 0.48 : order === 'wing' ? 0.44 : order === 'balanced' ? 0.38 : order === 'possession' ? 0.32 : 0.22;
   const counterPulse = remCounter > 1.2 ? 0.76 : 0.76 * (remCounter / 1.2);
   const transPulse = inCounter ? counterPulse : (remCounter > 3.0 && skillGate > 0.15 ? skillGate * nonCounterCap : 0);
-  const { urgency, relDiff, stakes } = matchUrgency(w, s);
+  const { urgency, relDiff, stakes, coachRisk, isGarbageTime } = matchUrgency(w, s);
 
   const obey = p ? obeyFactor(w, p) : 0.85;
   const mental = p ? (p.mental || 5.5) : 5.5;
   const anxietyMult = p ? clamp(1.15 - (mental - 5.5) * 0.08 + (1 - obey) * 0.35, 0.72, 1.42) : 1.0;
   const effU = clamp(urgency * anxietyMult, -1, 1);
 
-  const lineShift = effU * 2.8;
-  const pressShift = effU * 9.5;
-  const backCapShift = effU * 3.2;
+  // Live territorial momentum for this side (+ when sustaining pressure in opp third, - when pinned back)
+  const rawMom = w.drama?.momentum || 0;
+  const sideMomentum = s === 0 ? rawMom : -rawMom;
+  // Emergent siege drive: arises at ANY minute from sustained territorial wave OR reachable urgency (never in garbage time!)
+  const siegeDrive = isGarbageTime ? 0 : clamp(Math.max(0, sideMomentum) * 0.62 + Math.max(0, effU) * 0.56, 0, 1.0);
+
+  const lineShift = effU * 3.1 + Math.max(0, sideMomentum) * 1.4;
+  const pressShift = effU * 10.0 + Math.max(0, sideMomentum) * 4.0;
+  const backCapShift = effU * 3.8 + siegeDrive * 3.4;
 
   return {
     order,
@@ -173,24 +225,28 @@ export function effectiveDNA(w, s, p = null) {
     rawUrgency: urgency,
     relDiff,
     stakes,
-    lineBias: clamp(base.lineBias + lineShift, -9.5, 8.2),
+    coachRisk,
+    isGarbageTime,
+    sideMomentum,
+    siegeDrive,
+    lineBias: clamp(base.lineBias + lineShift, -9.8, 8.6),
     lineMin: base.lineMin,
-    lineMax: clamp(base.lineMax + lineShift * 0.75, 27.0, 54.0),
+    lineMax: clamp(base.lineMax + lineShift * 0.75, 27.0, 55.5),
     pressTrigger: clamp(base.pressTrigger + pressShift, 44, 99),
-    pressAppetite: clamp(base.pressAppetite + effU * 0.16, 0.58, 1.35),
-    attBackCap: clamp(base.attBackCap + backCapShift + 3.5 * transPulse, 42.0, 59.0),
-    attDepthBias: base.attDepthBias + effU * 3.8 + 9.5 * transPulse,
+    pressAppetite: clamp(base.pressAppetite + effU * 0.17 + Math.max(0, sideMomentum) * 0.06, 0.58, 1.38),
+    attBackCap: clamp(base.attBackCap + backCapShift + 3.5 * transPulse, 41.0, 62.5),
+    attDepthBias: base.attDepthBias + effU * 4.0 + siegeDrive * 2.2 + 9.5 * transPulse,
     attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + 0.55 * transPulse,
     bankSep: clamp(base.bankSep + effU * 0.35, 8.6, 10.4),
     maxBlockLen: clamp(base.maxBlockLen + effU * 1.2, 25.5, 31.5),
     width: clamp(base.width + (effU > 0.3 ? 0.03 : effU < -0.3 ? -0.03 : 0), 0.86, 1.10),
-    directness: clamp(base.directness + effU * 0.22 + 0.22 * transPulse, 0.22, 0.96),
-    crossBias: clamp(base.crossBias + Math.max(0, effU) * 0.22, 0.14, 0.98),
+    directness: clamp(base.directness + effU * 0.24 + 0.22 * transPulse, 0.22, 0.96),
+    crossBias: clamp(base.crossBias + Math.max(0, effU) * 0.24 + siegeDrive * 0.08, 0.14, 0.98),
     patience: clamp(base.patience - effU * 0.24 - 0.22 * transPulse, 0.18, 0.95),
-    overlapX: clamp(base.overlapX - Math.max(0, effU) * 5.0, 38, 60),
-    overlapNeed: clamp(base.overlapNeed - effU * 0.14 - 0.08 * transPulse, 0.24, 0.88),
-    midSurge: clamp(base.midSurge + effU * 0.18 + 0.16 * transPulse, 0.32, 1.12),
-    lowDefClear: base.lowDefClear || (effU < -0.55 && base.patience < 0.50),
+    overlapX: clamp(base.overlapX - Math.max(0, effU) * 5.5 - siegeDrive * 2.5, 36, 60),
+    overlapNeed: clamp(base.overlapNeed - effU * 0.16 - siegeDrive * 0.08 - 0.08 * transPulse, 0.22, 0.88),
+    midSurge: clamp(base.midSurge + effU * 0.18 + siegeDrive * 0.10 + 0.16 * transPulse, 0.32, 1.16),
+    lowDefClear: base.lowDefClear || (effU < -0.52 && base.patience < 0.52),
   };
 }
 
@@ -490,11 +546,13 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
     const inDangerZone = qx <= 48.0 && Math.abs(q.z - 34) <= 28.0;
     const isWeakSideThreat = inEdgeZone && (q.z - 34) * (seen.z - 34) < 0 && Math.abs(q.z - seen.z) > 12.0;
     const nearOutletBonus = (gap(q, seen) >= 4.0 && gap(q, seen) <= 18.0 && qx <= X + 6.0) ? 2.6 : 0;
+    const starOffThreat = playerStarThreat(q) * (inPenaltyBox || inEdgeZone ? 3.4 : 1.4);
     const baseThreat = (inPenaltyBox ? 22.5 : inEdgeZone ? 17.0 : inDangerZone ? 11.4 : 6.2)
       + clamp((54 - qx) * 0.22, 0, 10.6)
       + clamp((36 - gDist) * 0.16, 0, 5.4)
       + attackVel * 1.60
       + nearOutletBonus
+      + starOffThreat
       + (isBackPostCross ? 9.5 : isWeakSideThreat ? 4.8 : 0)
       + (ballUncovered && attackVel > 1.2 && qx < 48 ? 3.2 : 0)
       - (Math.abs(q.z - 34) > 25 && qx > 26 ? 2.0 : 0);
@@ -507,6 +565,7 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
   // 2. Smooth DNA-driven pressing appetite + carrier advance urgency + Pressing Triggers (heavy touch / back-to-goal / ball travel)
   const carrierAtGoal = w.own ? Math.max(0, -w.own.vx * d) : 0;
   const carrierHold = w.own ? Math.max(0, w.t - (w.own.since || w.t)) : 0;
+  const carrierStar = (w.own && w.own.s !== s && X < 38) ? playerStarThreat(w.own) : 0;
   const heavyTouchTrig = Boolean(w.own?.lastTrapHeavy && (w.t - (w.own.lastTrapAt ?? -99)) < 0.90);
   const flightPressTrig = Boolean(!w.own && w.flight?.type === 'pass' && w.flight.s !== s && (w.t - w.flight.time) >= 0.14);
   const distPastTrigger = Math.max(0, X - dna.pressTrigger);
@@ -584,6 +643,10 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
 
       const rolePref = (p.front && X > 46) ? 2.4 : (!p.back && !p.front && X > 56 && dna.pressAppetite < 0.96) ? -1.8 : 0;
       const persAgg = (p.pref.xDefense || 0) * 0.55 + (p.pref.xTough || 0) * 0.45 + ((p.press || 5.5) - 5.5) * 0.28 + ((p.style?.markTightness ?? 0.5) - 0.5) * 1.8;
+      // Ecological Star Gravity: dangerous attacking star inside 36m naturally draws a nearby non-CB cover/double-team (organically opening weak-side space!)
+      const starDoubleBoost = (pressers.length === 1 && carrierStar >= 0.52 && X < 36 && (!p.back || p.wide))
+        ? (carrierStar - 0.48) * 6.8
+        : 0;
       const oppCost = unguardedLocalThreat(p) * (pressers.length === 0 ? 0.26 : 1.10);
       const pressVal = (15.4 * dna.pressAppetite * triggerAtten * sidelineFactor * boxUrgency)
         - arr * 1.55
@@ -591,7 +654,7 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
         - cbProtectPen
         - dimPenalty
         - oppCost
-        + rolePref + persAgg + sticky;
+        + rolePref + persAgg + sticky + starDoubleBoost;
       const netU = pressVal - 5.1;
       if (netU > bestU) { bestU = netU; bestP = p; }
     }

@@ -969,14 +969,33 @@ function value(w, p) {
     offer('shot', goal.x, 34 + aimSign * cornerOffset, score, { shotStyle });
   }
 
-  // 4. CLEARANCE FALLBACK
+  // 4. CLEARANCE FALLBACK (Smart Defender Relief: clears decisively under tight siege/lead-protection, aiming toward an upfield outlet striker when available!)
   const gkClrPress = 2.8 + (1 - gkSp) * 2.2;
   const gkClrScore = (2.6 - dna.patience * 1.8) + (1 - gkSp) * 4.5;
-  // V6.1: Only emergency-clear in low block under genuine tight pressure inside own 26m (stop gifting infinite attack waves!)
-  const defendClear = dna.lowDefClear && ((p.i && D < 26 && pressure < 1.85 && plan.score < 5.5) || (!p.i && pressure < (4.8 + (1 - gkSp) * 1.8) && plan.score < (4.8 + (1 - gkSp) * 2.6)));
+  const isCalmTechnician = p.i && (hasSkill(p, 'press_resist') || ((p.mental || 5.5) >= 7.8 && dna.patience >= 0.72));
+  const siegeOrLeadStress = !isCalmTechnician && p.i && D < 26 && pressure < 2.05
+    && ((dna.urgency < -0.45 && plan.score < 5.2) || ((dna.sideMomentum || 0) < -0.42 && (p.energy ?? 1) < 0.68 && plan.score < 4.4));
+  // V6.1: Only emergency-clear in low block / stressed siege under genuine tight pressure inside own 26m
+  const defendClear = (dna.lowDefClear && ((p.i && D < 26 && pressure < 1.85 && plan.score < 5.5) || (!p.i && pressure < (4.8 + (1 - gkSp) * 1.8) && plan.score < (4.8 + (1 - gkSp) * 2.6)))) || siegeOrLeadStress;
   if (plan.score === -100 || (!p.i && pressure < gkClrPress && plan.score < gkClrScore) || defendClear) {
-    const clrZ = !p.i ? clamp(34 + (p.z - 34) * 0.65, 14, 54) : clamp(34 + (p.z - 34) * 1.15, 7, 61);
-    offer('clear', clamp(p.x + d * 40, 10, 95), clrZ, 20, { loft: true });
+    // Smart defender checks if a fast outlet forward is waiting upfield to turn a clearance into a counter-attack!
+    let clrX = clamp(p.x + d * 40, 10, 95);
+    let clrZ = !p.i ? clamp(34 + (p.z - 34) * 0.65, 14, 54) : clamp(34 + (p.z - 34) * 1.15, 7, 61);
+    if (p.i && pressure >= 1.15) {
+      let bestOutlet = null, bestOutScore = 0;
+      for (const m of w.teams[p.s]) {
+        if (!m.i || m.out || m === p || !m.front) continue;
+        const md = depth(w, p.s, m.x);
+        if (md < 38 || md > 78) continue;
+        const outSc = md * 0.4 + (m.run || 5.5) * 2.0 - Math.abs(m.z - p.z) * 0.15;
+        if (outSc > bestOutScore) { bestOutScore = outSc; bestOutlet = m; }
+      }
+      if (bestOutlet) {
+        clrX = clamp(bestOutlet.x + d * 5.5, 12, 93);
+        clrZ = clamp(bestOutlet.z + (bestOutlet.z >= 34 ? 2.5 : -2.5), 8, 60);
+      }
+    }
+    offer('clear', clrX, clrZ, 20, { loft: true });
   }
 
   // 5. PROBABILISTIC BOLTZMANN SELECTION (composure + fatigue + late-game anxiety variance!)

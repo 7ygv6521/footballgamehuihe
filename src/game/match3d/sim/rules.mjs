@@ -1,9 +1,10 @@
 import { bearing, sine, cosine } from './world.mjs';
-import { DT, R, clamp, world, pos, gap, depth, len, note, dir, strike, advance, roll, target, applyPlayerSpec, normalizeOrder, shiftLiveForm, syncCaptains, recordAceTrigger, hasSkill, wakeTeam } from './world.mjs';
+import { DT, R, clamp, world, pos, gap, depth, len, note, dir, strike, advance, roll, target, applyPlayerSpec, normalizeOrder, shiftLiveForm, syncCaptains, recordAceTrigger, hasSkill, wakeTeam, playerStarThreat } from './world.mjs';
 import { gain, release, offLine, nearest, aimLine } from './onball.mjs';
 import { liveStep, spur } from './contest.mjs';
 import { roles, go, read } from './support.mjs';
 import { arrival } from './defense.mjs';
+import { matchUrgency } from './spatial.mjs';
 import { stepAiCoaches, runAiCoachHalftime, observePitchForCoach } from './ai-coach.mjs';
 
 const inbox = (w, s, o) => depth(w, s, o.x) < 16.5 && Math.abs(o.z - 34) < 20.16;
@@ -657,7 +658,13 @@ function outside(w, x, z, y) {
       assisterUid, assisterNum, assisterName,
       ...(goalAceId ? { aceId: goalAceId, aceName: goalAceName } : {}),
     });
-    stop(w, 'kickoff', 1 - s, 52.5, 34, 3.15); w.celebrate = w.t;
+    stop(w, 'kickoff', 1 - s, 52.5, 34, 3.65); w.celebrate = w.t;
+    if (w.drama) {
+      w.drama.siegeClock[0] = 0; w.drama.siegeClock[1] = 0;
+      w.drama.siegeWaves[0] = 0; w.drama.siegeWaves[1] = 0;
+      w.drama.setPieceStare = null;
+      w.drama.tension = 1.0;
+    }
     if (scorer) {
       const to = pos(w, s, 99, scorer.z > 34 ? 58 : 10); target(scorer, to.x, to.z, 5.8, 'celebrate');
       for (const q of w.teams[s]) if (q !== scorer && !q.out && q.i && gap(q, scorer) < 26)
@@ -1236,6 +1243,15 @@ export function setup(w, r) {
           boxAttackers.push(p);
         }
       }
+      // Genuine football exception: trailing by 1 in stoppage time of a high-stakes match -> GK joins the corner box (leaving own goal open on a counter!)
+      const attUrg = matchUrgency(w, s);
+      const fullS = Math.max(60, (w.halfSecs || 120) * 2);
+      const attGk = a.find(p => !p.i && !p.out);
+      if (corner && attGk && w.half === 2 && (w.t / fullS) >= 0.94 && attUrg.relDiff === -1 && attUrg.stakes >= 0.65) {
+        moveTo(attGk, pos(w, s, 90.8, 34 - side * 2.4));
+        runMap[attGk.id] = { tx: 97.6, tz: 34 - side * 1.4, kind: 'central-target' };
+        boxAttackers.push(attGk);
+      }
       w.setPieceRuns = { side: s, until: w.t + 3.0, map: runMap };
     } else {
       for (const [i, p] of a.entries()) {
@@ -1381,9 +1397,23 @@ export function setup(w, r) {
   }
   pick.yaw = kind === 'throw' ? (z < 34 ? 0 : Math.PI) : bearing(d, 0);
   const baseDelay = (w.halfSecs || 105) <= 140 ? 0.36 : 0.8;
-  const setupDelay = routine === 'quick_free' ? 0.20 : baseDelay;
+  const isDangerDirectFk = kind === 'free' && routine === 'direct_shot' && X >= 70 && Math.abs(z - 34) <= 18;
+  const isStareSetPiece = kind === 'penalty' || isDangerDirectFk;
+  const setupDelay = kind === 'penalty' ? 1.65 : isDangerDirectFk ? 1.35 : routine === 'quick_free' ? 0.20 : baseDelay;
   w.deflected = null; w.last = pick; w.own = null; w.phase = 'set'; w.resume = { ...r, pick, routine, at: w.t + setupDelay }; w.flight = null;
   w.center = { x, z }; w.cut = w.t; note(w, 'setup', pick, { kind, routine, wallIds: w.wallIds ? [...w.wallIds] : null });
+  if (w.drama) {
+    if (isStareSetPiece) {
+      const oppGk = w.teams[1 - s]?.find(q => !q.i && !q.out);
+      w.drama.setPieceStare = { kind, side: s, takerId: pick.id, gkId: oppGk?.id || 0, start: w.t, until: w.t + setupDelay };
+      note(w, 'setpiece_stare', pick, {
+        kind, team: s, gkId: oppGk?.id || 0, duration: setupDelay,
+        actionCode: kind === 'penalty' ? 'gk_taunt' : null,
+      });
+    } else {
+      w.drama.setPieceStare = null;
+    }
+  }
 }
 
 function restart(w) {
@@ -1620,6 +1650,114 @@ export function match(seed = 1, options = {}) {
   return w;
 }
 
+function updateDramaTelemetry(w) {
+  const dr = w.drama;
+  if (!dr) return;
+  const dtObs = DT * 5; // sampled every 5 ticks (0.10s)
+  const b = w.ball;
+
+  // 1. Real Territorial Momentum & Siege Wave Tracking (resets cleanly whenever opponent clears/breaks out!)
+  const activeSide = w.own ? w.own.s : w.flight ? w.flight.s : (w.phase === 'set' ? (w.resume?.s ?? -1) : -1);
+  let targetMom = dr.momentum * 0.965;
+  let attDepth = 0;
+
+  if (activeSide === 0 || activeSide === 1) {
+    const defSide = 1 - activeSide;
+    attDepth = depth(w, activeSide, b.x);
+    const inSiegeZone = attDepth >= 60;
+    const isAttackingSet = w.phase === 'set' && (w.resume?.kind === 'corner' || w.resume?.kind === 'penalty' || (w.resume?.kind === 'free' && attDepth >= 64));
+
+    // If team actually broke out into opponent half (>=48m) with control/flight, opponent's siege is broken!
+    if (attDepth >= 48 && w.phase === 'open') {
+      dr.siegeClock[defSide] = Math.max(0, dr.siegeClock[defSide] - dtObs * 4.5);
+      if (dr.siegeClock[defSide] < 1.2) dr.siegeWaves[defSide] = 0;
+    }
+
+    if ((inSiegeZone && w.phase === 'open') || isAttackingSet) {
+      const rate = attDepth >= 78 ? 1.35 : attDepth >= 68 ? 1.05 : 0.72;
+      dr.siegeClock[activeSide] = Math.min(24, dr.siegeClock[activeSide] + dtObs * rate);
+      dr.lastDangerAt[activeSide] = w.t;
+      const sign = activeSide === 0 ? 1 : -1;
+      const waveMag = clamp(0.26 + dr.siegeClock[activeSide] * 0.068, 0.24, 0.96);
+      targetMom = dr.momentum + (sign * waveMag - dr.momentum) * 0.16;
+
+      const nextWave = dr.siegeClock[activeSide] >= 10.0 ? 3 : dr.siegeClock[activeSide] >= 6.2 ? 2 : dr.siegeClock[activeSide] >= 3.2 ? 1 : 0;
+      if (nextWave > dr.siegeWaves[activeSide]) {
+        dr.siegeWaves[activeSide] = nextWave;
+        if (nextWave >= 2 && (w.t - dr.siegeEventAt[activeSide]) >= 10.0) {
+          dr.siegeEventAt[activeSide] = w.t;
+          note(w, 'siege_peak', w.own || null, { team: activeSide, waves: nextWave });
+        }
+      }
+    } else if (w.phase === 'open') {
+      // Ball outside siege zone: siege clock cools naturally
+      dr.siegeClock[0] = Math.max(0, dr.siegeClock[0] - dtObs * 1.15);
+      dr.siegeClock[1] = Math.max(0, dr.siegeClock[1] - dtObs * 1.15);
+      if (dr.siegeClock[0] < 1.4) dr.siegeWaves[0] = 0;
+      if (dr.siegeClock[1] < 1.4) dr.siegeWaves[1] = 0;
+    }
+  } else {
+    dr.siegeClock[0] = Math.max(0, dr.siegeClock[0] - dtObs * 0.65);
+    dr.siegeClock[1] = Math.max(0, dr.siegeClock[1] - dtObs * 0.65);
+  }
+  dr.momentum = clamp(targetMom, -1, 1);
+
+  // 2. Ecological Star Spotlight (purely from playerStarThreat >= 0.62 in attacking third)
+  if (w.phase === 'open' && w.own && w.own.i && !w.own.out) {
+    const carrierD = depth(w, w.own.s, w.own.x);
+    const st = carrierD >= 66 ? playerStarThreat(w.own) : 0;
+    if (st >= 0.62) {
+      dr.starSpotlightId = w.own.id;
+      dr.starSpotlightSide = w.own.s;
+      const lastStarAt = dr.starMomentAt?.get(w.own.uid) ?? -99;
+      if (carrierD >= 72 && (w.t - lastStarAt) >= 8.5) {
+        dr.starMomentAt?.set(w.own.uid, w.t);
+        note(w, 'star_moment', w.own, { team: w.own.s, threat: +st.toFixed(2) });
+      }
+    } else {
+      dr.starSpotlightId = 0;
+      dr.starSpotlightSide = -1;
+    }
+  } else if (w.phase !== 'set') {
+    dr.starSpotlightId = 0;
+    dr.starSpotlightSide = -1;
+  }
+
+  // 3. Instantaneous Stadium Tension [0..1] (purely computed from live danger, siege, reachable stakes & set-piece stare)
+  const u0 = matchUrgency(w, 0);
+  const u1 = matchUrgency(w, 1);
+  const bothGarbage = u0.isGarbageTime && u1.isGarbageTime;
+  const stakesHeat = bothGarbage ? 0 : Math.max(Math.abs(u0.urgency), Math.abs(u1.urgency)) * 0.16;
+
+  let targetTen = 0.06 + stakesHeat;
+  const stare = dr.setPieceStare;
+  if (stare && w.phase === 'set' && w.t <= stare.until) {
+    targetTen = stare.kind === 'penalty' ? 0.92 : 0.74;
+  } else if (w.phase === 'dead' && (w.t - w.celebrate) < 3.6) {
+    targetTen = Math.max(0.25, 1.0 - (w.t - w.celebrate) * 0.22);
+  } else if (w.phase === 'open') {
+    const terrTen = attDepth >= 66 ? clamp((attDepth - 66) / 34, 0, 1) * 0.36 : 0;
+    const shotLive = w.flight?.type === 'shot' ? 0.36 : 0;
+    const looseBox = !w.own && !w.flight && (b.x < 17.5 || b.x > 87.5) && Math.abs(b.z - 34) < 20.5 ? 0.32 : 0;
+    let boxCarrier = 0;
+    if (w.own && w.own.i && attDepth >= 84 && Math.abs(w.own.z - 34) < 21) {
+      boxCarrier = 0.26;
+    } else if (w.own && w.own.i && attDepth >= 74 && Math.abs(w.own.z - 34) < 16) {
+      // Check if carrier is in a clean 1v1 runway (0-1 defenders ahead)
+      let ahead = 0;
+      for (const q of w.teams[1 - w.own.s]) {
+        if (q.i && !q.out && depth(w, w.own.s, q.x) > attDepth - 0.5) ahead++;
+      }
+      if (ahead <= 1) boxCarrier = 0.28;
+    }
+    const waveTen = (activeSide === 0 || activeSide === 1) ? Math.min(0.22, dr.siegeWaves[activeSide] * 0.09) : 0;
+    targetTen = clamp(targetTen + terrTen + shotLive + looseBox + boxCarrier + waveTen, 0, 1);
+  }
+
+  const alpha = targetTen > dr.tension ? 0.32 : 0.09;
+  dr.tension = clamp(dr.tension + (targetTen - dr.tension) * alpha, 0, 1);
+}
+
 export function tick(w) {
   if (w.phase === 'end') return;
   if (w.phase === 'interval') {
@@ -1651,7 +1789,7 @@ export function tick(w) {
     advance(w);
     if (w.phase === 'dead') {
       const b = w.ball; roll(b);
-      if (w.t - w.celebrate < 3.25) {
+      if (w.t - w.celebrate < 3.70) {
         if (b.x < -1.65 || b.x > 106.65) { b.vx *= -0.12; b.x = clamp(b.x, -1.65, 106.65); }
         b.z = clamp(b.z, 30.46, 37.54); b.vz *= 0.89;
         if (w.t - w.celebrate > 0.4) b.vx *= 0.78;
@@ -1662,6 +1800,7 @@ export function tick(w) {
       if (w.t >= w.resume.at) restart(w);
     }
   }
+  if (w.n % 5 === 0) updateDramaTelemetry(w);
   if (w.n >= Math.round(w.halfSecs * w.half / DT) + (w.extra || 0)) {
     // V8.4-C.10 #23: Referee stoppage-time attack protection — NEVER blow half/full-time mid-shot, live box rebound, penalty, corner, dangerous FK, or celebration!
     const isPen = w.resume?.kind === 'penalty' || w.flight?.hit?.restart === 'penalty';
@@ -1669,7 +1808,7 @@ export function tick(w) {
     const isShotInFlight = liveShotNow || shotActiveBefore;
     const recentShot = Math.max(w.lastShotAt?.[0] ?? -9, w.lastShotAt?.[1] ?? -9) > w.t - 0.55;
     const looseInBox = !w.own && !w.flight && w.phase === 'open' && (w.ball.x < 17 || w.ball.x > 88) && Math.abs(w.ball.z - 34) < 21;
-    const celebrating = w.phase === 'dead' && (w.t - w.celebrate) < 2.8;
+    const celebrating = w.phase === 'dead' && (w.t - w.celebrate) < 3.4;
     const ballD = w.own ? depth(w, w.own.s, w.ball.x) : w.flight ? depth(w, w.flight.s, w.ball.x) : 0;
     const isAttackingSetPiece = w.phase === 'set' && (w.resume?.kind === 'corner' || (w.resume?.kind === 'free' && depth(w, w.resume.s, w.resume.x) > 68));
     const isLiveDanger = isAttackingSetPiece || (w.phase === 'open' && (ballD > 76 || Boolean(w.pendingAdvantage))) || looseInBox || recentShot;
