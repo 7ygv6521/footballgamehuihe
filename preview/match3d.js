@@ -24445,6 +24445,44 @@ var ACE_NAMES = Object.freeze({
 function hasSkill(p, id) {
   return !p || !id ? !1 : p.aceSkill === id ? !0 : Array.isArray(p.skills) && p.skills.includes(id);
 }
+var DRAMA_EVENT_TYPES = Object.freeze([
+  "setpiece_stare",
+  "rebound_scramble",
+  "woodwork_live",
+  "tip_save",
+  "siege_peak",
+  "star_moment"
+]), ACTION_CODES = Object.freeze({
+  chip: "chip",
+  knuckle: "knuckle",
+  volley: "volley",
+  diving_header: "diving_header",
+  ankle_stumble: "ankle_stumble",
+  tip_save: "tip_save",
+  gk_taunt: "gk_taunt",
+  knee_slide: "knee_slide",
+  pile_on: "pile_on"
+}), OFFENSIVE_STAR_SKILLS = /* @__PURE__ */ new Set([
+  "long_shot",
+  "poacher",
+  "through_pass",
+  "whipped_cross",
+  "set_piece",
+  "trivela_switch",
+  "ankle_breaker",
+  "turbo_surge",
+  "press_resist",
+  "finesse_curler"
+]);
+function playerStarThreat(p) {
+  if (!p || !p.i || p.out) return 0;
+  let offCore = (p.dribble || 5.5) * 0.28 + (p.shoot || 5.5) * 0.26 + (p.pass || 5.5) * 0.24 + (p.control || 5.5) * 0.14 + (p.run || 5.5) * 0.08, offSkills = 0;
+  if (Array.isArray(p.skills))
+    for (let sid of p.skills) OFFENSIVE_STAR_SKILLS.has(sid) && offSkills++;
+  else p.aceSkill && OFFENSIVE_STAR_SKILLS.has(p.aceSkill) && (offSkills = 1);
+  let roleScale = p.front ? 1 : p.back ? p.wide ? 0.72 : 0.42 : 0.92, formDelta = (p.formTier || 0) * 0.045, raw = clamp4((offCore - 6.65) / 2.25, 0, 1) * 0.68 + Math.min(2, offSkills) * 0.17 + formDelta;
+  return clamp4(raw * roleScale, 0, 1);
+}
 function recordAceTrigger(w, p, aceId, action = "") {
   if (!w || !p || !aceId || !ACE_NAMES[aceId]) return null;
   let aceName = ACE_NAMES[aceId];
@@ -24696,7 +24734,28 @@ function world(seed2 = 1, options = {}) {
     setPieceRuns: null,
     wallIds: null,
     wallJumpWindow: null,
-    pendingAdvantage: null
+    pendingAdvantage: null,
+    // Stage 0 Continuous Drama Telemetry (single source of truth for sim -> live-tape -> audio & directing)
+    drama: {
+      tension: 0,
+      // 0..1 continuous suspense/excitement reading
+      momentum: 0,
+      // -1..+1 territorial & sustained-siege pressure (+ home, - away)
+      siegeWaves: [0, 0],
+      // consecutive sustained attacking-third waves per team
+      siegeClock: [0, 0],
+      // continuous seconds in opponent's 35m zone
+      siegeEventAt: [-99, -99],
+      // cooldown timestamps for siege_peak events
+      lastDangerAt: [-99, -99],
+      setPieceStare: null,
+      // { kind, side, takerId, gkId, start, until }
+      starSpotlightId: 0,
+      // high-threat carrier currently drawing defensive gravity
+      starSpotlightSide: -1,
+      starMomentAt: /* @__PURE__ */ new Map()
+      // uid -> last star_moment event timestamp
+    }
   };
   w.ball._t = w.tuning;
   let base = [[5, 34], [31, 8], [29, 26], [29, 42], [31, 60], [38, 34], [41, 18], [41, 50], [49, 7], [49, 34], [49, 61]], rosters = options.rosters, benches = options.benches || [[], []];
@@ -24999,11 +25058,32 @@ function restDefenseCount(w, s, refDepth, excludePlayer = null) {
   return cnt;
 }
 function matchUrgency(w, s) {
-  let ctx = w.matchContext?.[s] || {}, targetDiff = Number.isFinite(Number(ctx.targetDiff)) ? Number(ctx.targetDiff) : 0, stakes = clamp4(Number(ctx.stakes ?? 0.5), 0, 1), fullSecs = Math.max(60, (w.halfSecs || 120) * 2), progress = clamp4((w.t || 0) / fullSecs, 0, 1), timeWeight = progress < 0.58 ? 0 : progress < 0.75 ? (progress - 0.58) / 0.17 * 0.38 : 0.38 + (progress - 0.75) / 0.25 * 0.62, curDiff = (w.score?.[s] || 0) - (w.score?.[1 - s] || 0), relDiff = curDiff - targetDiff, rawSignal = 0;
-  return relDiff < 0 ? rawSignal = clamp4(-relDiff * 0.68, 0, 1) * (0.55 + 0.45 * stakes) : relDiff === 0 ? rawSignal = stakes > 0.65 ? (stakes - 0.65) * 0.45 : 0 : relDiff === 1 ? rawSignal = -(0.52 + 0.36 * stakes) : rawSignal = -(0.68 + 0.22 * stakes), { urgency: clamp4(rawSignal * timeWeight, -1, 1), timeWeight, relDiff, curDiff, targetDiff, stakes };
+  let ctx = w.matchContext?.[s] || {}, targetDiff = Number.isFinite(Number(ctx.targetDiff)) ? Number(ctx.targetDiff) : 0, stakes = clamp4(Number(ctx.stakes ?? 0.5), 0, 1), coach = w.aiCoachProfiles?.[s] || {}, coachRisk = clamp4(Number(coach.riskAppetite ?? 0.55), 0.15, 0.95), fullSecs = Math.max(60, (w.halfSecs || 120) * 2), progress = clamp4((w.t || 0) / fullSecs, 0, 1), remFrac = 1 - progress, rampStart = clamp4(0.56 - (coachRisk - 0.52) * 0.18 - Math.max(0, stakes - 0.65) * 0.1, 0.44, 0.64), midPt = Math.min(0.84, rampStart + 0.2), timeWeight = progress < rampStart ? 0 : progress < midPt ? (progress - rampStart) / Math.max(0.08, midPt - rampStart) * 0.4 : 0.4 + (progress - midPt) / Math.max(0.08, 1 - midPt) * 0.6, eSum = 0, eCnt = 0, squad = w.teams?.[s] || [];
+  for (let i = 0; i < squad.length; i++) {
+    let q = squad[i];
+    q && q.i && !q.out && (eSum += q.energy ?? 1, eCnt++);
+  }
+  let avgEnergy = eCnt ? eSum / eCnt : 0.85, fatigueScale = clamp4(0.7 + avgEnergy * 0.42, 0.72, 1.04), curDiff = (w.score?.[s] || 0) - (w.score?.[1 - s] || 0), relDiff = curDiff - targetDiff, rawSignal = 0, isGarbageTime = !1;
+  if (relDiff < 0) {
+    let deficit = -relDiff, riskMult = clamp4(0.78 + coachRisk * 0.44, 0.82, 1.2);
+    if (deficit === 1)
+      rawSignal = (0.62 + 0.38 * stakes) * riskMult * fatigueScale;
+    else if (deficit === 2) {
+      let reach2 = clamp4(remFrac / 0.18, 0.22, 1);
+      rawSignal = (0.58 + 0.36 * stakes) * reach2 * riskMult * fatigueScale;
+    } else
+      progress > 0.62 ? (isGarbageTime = !0, rawSignal = -0.22 * clamp4((progress - 0.62) / 0.22, 0, 1)) : rawSignal = 0.28 * (0.55 + 0.45 * stakes) * riskMult;
+  } else if (relDiff === 0)
+    stakes > 0.7 && coachRisk > 0.56 ? rawSignal = (stakes - 0.7) * (coachRisk - 0.45) * 1.45 * fatigueScale : stakes <= 0.58 && coachRisk < 0.48 ? rawSignal = -0.16 * (0.55 - coachRisk) : rawSignal = 0;
+  else if (relDiff === 1) {
+    let cautionMult = clamp4(1.16 - coachRisk * 0.34, 0.84, 1.12);
+    rawSignal = -(0.48 + 0.4 * stakes) * cautionMult;
+  } else
+    isGarbageTime = relDiff >= 3 && progress > 0.62, rawSignal = -(0.58 + 0.22 * stakes);
+  return { urgency: clamp4(rawSignal * timeWeight, -1, 1), timeWeight, relDiff, curDiff, targetDiff, stakes, coachRisk, avgEnergy, isGarbageTime };
 }
 function effectiveDNA(w, s, p = null) {
-  let order = w.orders?.[s] || "balanced", base = TACTIC_DNA[order] || TACTIC_DNA.balanced, remCounter = Math.max(0, (w.counterWindowUntil?.[s] || 0) - w.t), inCounter = order === "counter" && remCounter > 0, cohVal = clamp4(Number(w.teamCohesion?.[s] ?? 0.55), 0, 1), cohElite = clamp4((cohVal - 0.65) / 0.35, 0, 1), playerIQ = p ? clamp4(((p.mental || 5.5) - 5.8) / 2.8, 0, 1) : cohElite, skillGate = clamp4(cohElite * 0.6 + playerIQ * 0.4, 0, 1), nonCounterCap = order === "attack" ? 0.48 : order === "wing" ? 0.44 : order === "balanced" ? 0.38 : order === "possession" ? 0.32 : 0.22, counterPulse = remCounter > 1.2 ? 0.76 : 0.76 * (remCounter / 1.2), transPulse = inCounter ? counterPulse : remCounter > 3 && skillGate > 0.15 ? skillGate * nonCounterCap : 0, { urgency, relDiff, stakes } = matchUrgency(w, s), obey = p ? obeyFactor(w, p) : 0.85, mental = p && p.mental || 5.5, anxietyMult = p ? clamp4(1.15 - (mental - 5.5) * 0.08 + (1 - obey) * 0.35, 0.72, 1.42) : 1, effU = clamp4(urgency * anxietyMult, -1, 1), lineShift = effU * 2.8, pressShift = effU * 9.5, backCapShift = effU * 3.2;
+  let order = w.orders?.[s] || "balanced", base = TACTIC_DNA[order] || TACTIC_DNA.balanced, remCounter = Math.max(0, (w.counterWindowUntil?.[s] || 0) - w.t), inCounter = order === "counter" && remCounter > 0, cohVal = clamp4(Number(w.teamCohesion?.[s] ?? 0.55), 0, 1), cohElite = clamp4((cohVal - 0.65) / 0.35, 0, 1), playerIQ = p ? clamp4(((p.mental || 5.5) - 5.8) / 2.8, 0, 1) : cohElite, skillGate = clamp4(cohElite * 0.6 + playerIQ * 0.4, 0, 1), nonCounterCap = order === "attack" ? 0.48 : order === "wing" ? 0.44 : order === "balanced" ? 0.38 : order === "possession" ? 0.32 : 0.22, counterPulse = remCounter > 1.2 ? 0.76 : 0.76 * (remCounter / 1.2), transPulse = inCounter ? counterPulse : remCounter > 3 && skillGate > 0.15 ? skillGate * nonCounterCap : 0, { urgency, relDiff, stakes, coachRisk, isGarbageTime } = matchUrgency(w, s), obey = p ? obeyFactor(w, p) : 0.85, mental = p && p.mental || 5.5, anxietyMult = p ? clamp4(1.15 - (mental - 5.5) * 0.08 + (1 - obey) * 0.35, 0.72, 1.42) : 1, effU = clamp4(urgency * anxietyMult, -1, 1), rawMom = w.drama?.momentum || 0, sideMomentum = s === 0 ? rawMom : -rawMom, siegeDrive = isGarbageTime ? 0 : clamp4(Math.max(0, sideMomentum) * 0.62 + Math.max(0, effU) * 0.56, 0, 1), lineShift = effU * 3.1 + Math.max(0, sideMomentum) * 1.4, pressShift = effU * 10 + Math.max(0, sideMomentum) * 4, backCapShift = effU * 3.8 + siegeDrive * 3.4;
   return {
     order,
     inCounter,
@@ -25012,24 +25092,28 @@ function effectiveDNA(w, s, p = null) {
     rawUrgency: urgency,
     relDiff,
     stakes,
-    lineBias: clamp4(base.lineBias + lineShift, -9.5, 8.2),
+    coachRisk,
+    isGarbageTime,
+    sideMomentum,
+    siegeDrive,
+    lineBias: clamp4(base.lineBias + lineShift, -9.8, 8.6),
     lineMin: base.lineMin,
-    lineMax: clamp4(base.lineMax + lineShift * 0.75, 27, 54),
+    lineMax: clamp4(base.lineMax + lineShift * 0.75, 27, 55.5),
     pressTrigger: clamp4(base.pressTrigger + pressShift, 44, 99),
-    pressAppetite: clamp4(base.pressAppetite + effU * 0.16, 0.58, 1.35),
-    attBackCap: clamp4(base.attBackCap + backCapShift + 3.5 * transPulse, 42, 59),
-    attDepthBias: base.attDepthBias + effU * 3.8 + 9.5 * transPulse,
+    pressAppetite: clamp4(base.pressAppetite + effU * 0.17 + Math.max(0, sideMomentum) * 0.06, 0.58, 1.38),
+    attBackCap: clamp4(base.attBackCap + backCapShift + 3.5 * transPulse, 41, 62.5),
+    attDepthBias: base.attDepthBias + effU * 4 + siegeDrive * 2.2 + 9.5 * transPulse,
     attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + 0.55 * transPulse,
     bankSep: clamp4(base.bankSep + effU * 0.35, 8.6, 10.4),
     maxBlockLen: clamp4(base.maxBlockLen + effU * 1.2, 25.5, 31.5),
     width: clamp4(base.width + (effU > 0.3 ? 0.03 : effU < -0.3 ? -0.03 : 0), 0.86, 1.1),
-    directness: clamp4(base.directness + effU * 0.22 + 0.22 * transPulse, 0.22, 0.96),
-    crossBias: clamp4(base.crossBias + Math.max(0, effU) * 0.22, 0.14, 0.98),
+    directness: clamp4(base.directness + effU * 0.24 + 0.22 * transPulse, 0.22, 0.96),
+    crossBias: clamp4(base.crossBias + Math.max(0, effU) * 0.24 + siegeDrive * 0.08, 0.14, 0.98),
     patience: clamp4(base.patience - effU * 0.24 - 0.22 * transPulse, 0.18, 0.95),
-    overlapX: clamp4(base.overlapX - Math.max(0, effU) * 5, 38, 60),
-    overlapNeed: clamp4(base.overlapNeed - effU * 0.14 - 0.08 * transPulse, 0.24, 0.88),
-    midSurge: clamp4(base.midSurge + effU * 0.18 + 0.16 * transPulse, 0.32, 1.12),
-    lowDefClear: base.lowDefClear || effU < -0.55 && base.patience < 0.5
+    overlapX: clamp4(base.overlapX - Math.max(0, effU) * 5.5 - siegeDrive * 2.5, 36, 60),
+    overlapNeed: clamp4(base.overlapNeed - effU * 0.16 - siegeDrive * 0.08 - 0.08 * transPulse, 0.22, 0.88),
+    midSurge: clamp4(base.midSurge + effU * 0.18 + siegeDrive * 0.1 + 0.16 * transPulse, 0.32, 1.16),
+    lowDefClear: base.lowDefClear || effU < -0.52 && base.patience < 0.52
   };
 }
 function crowdAhead(w, p, aimX, aimZ, coneLen = 11.5, coneHalfW = 6.2) {
@@ -25189,11 +25273,11 @@ function allocateDefendersEmergent(w, s, players, ctx) {
     if (!q.i || q.out || q === w.own) continue;
     let qx = depth(w, s, q.x);
     if (qx > 62) continue;
-    let gDist = gap(q, goal), attackVel = Math.max(0, -q.vx * d), isBackPostCross = X < 36 && Math.abs(seen.z - 34) > 15 && qx <= 23 && (q.z - 34) * (seen.z - 34) <= 4 && Math.abs(q.z - 34) <= 21.5, inPenaltyBox = qx <= 17.8 && Math.abs(q.z - 34) <= 21 || isBackPostCross, inEdgeZone = qx <= 31 && Math.abs(q.z - 34) <= 24.5, inDangerZone = qx <= 48 && Math.abs(q.z - 34) <= 28, isWeakSideThreat = inEdgeZone && (q.z - 34) * (seen.z - 34) < 0 && Math.abs(q.z - seen.z) > 12, nearOutletBonus = gap(q, seen) >= 4 && gap(q, seen) <= 18 && qx <= X + 6 ? 2.6 : 0, baseThreat = (inPenaltyBox ? 22.5 : inEdgeZone ? 17 : inDangerZone ? 11.4 : 6.2) + clamp4((54 - qx) * 0.22, 0, 10.6) + clamp4((36 - gDist) * 0.16, 0, 5.4) + attackVel * 1.6 + nearOutletBonus + (isBackPostCross ? 9.5 : isWeakSideThreat ? 4.8 : 0) + (ballUncovered && attackVel > 1.2 && qx < 48 ? 3.2 : 0) - (Math.abs(q.z - 34) > 25 && qx > 26 ? 2 : 0);
+    let gDist = gap(q, goal), attackVel = Math.max(0, -q.vx * d), isBackPostCross = X < 36 && Math.abs(seen.z - 34) > 15 && qx <= 23 && (q.z - 34) * (seen.z - 34) <= 4 && Math.abs(q.z - 34) <= 21.5, inPenaltyBox = qx <= 17.8 && Math.abs(q.z - 34) <= 21 || isBackPostCross, inEdgeZone = qx <= 31 && Math.abs(q.z - 34) <= 24.5, inDangerZone = qx <= 48 && Math.abs(q.z - 34) <= 28, isWeakSideThreat = inEdgeZone && (q.z - 34) * (seen.z - 34) < 0 && Math.abs(q.z - seen.z) > 12, nearOutletBonus = gap(q, seen) >= 4 && gap(q, seen) <= 18 && qx <= X + 6 ? 2.6 : 0, starOffThreat = playerStarThreat(q) * (inPenaltyBox || inEdgeZone ? 3.4 : 1.4), baseThreat = (inPenaltyBox ? 22.5 : inEdgeZone ? 17 : inDangerZone ? 11.4 : 6.2) + clamp4((54 - qx) * 0.22, 0, 10.6) + clamp4((36 - gDist) * 0.16, 0, 5.4) + attackVel * 1.6 + nearOutletBonus + starOffThreat + (isBackPostCross ? 9.5 : isWeakSideThreat ? 4.8 : 0) + (ballUncovered && attackVel > 1.2 && qx < 48 ? 3.2 : 0) - (Math.abs(q.z - 34) > 25 && qx > 26 ? 2 : 0);
     baseThreat > 4.2 && threats.push({ q, qx, gDist, attackVel, inPenaltyBox, inEdgeZone, inDangerZone, isWeakSideThreat, isBackPostCross, threat: baseThreat, markedBy: null });
   }
   threats.sort((a, b) => b.threat - a.threat);
-  let carrierAtGoal = w.own ? Math.max(0, -w.own.vx * d) : 0, carrierHold = w.own ? Math.max(0, w.t - (w.own.since || w.t)) : 0, heavyTouchTrig = !!(w.own?.lastTrapHeavy && w.t - (w.own.lastTrapAt ?? -99) < 0.9), flightPressTrig = !w.own && w.flight?.type === "pass" && w.flight.s !== s && w.t - w.flight.time >= 0.14, distPastTrigger = Math.max(0, X - dna.pressTrigger), triggerAtten = dna.pressTrigger >= 92 ? 1 : clamp4(1 - distPastTrigger * 0.095, 0.14, 1), sidelineFactor = dna.pressAppetite >= 0.8 && Math.abs(seen.z - 34) > 15 && X > 10 && X < dna.pressTrigger + 4 ? 1.24 : 1, triggerBoost = (heavyTouchTrig ? 0.34 : 0) + (flightPressTrig && X < dna.pressTrigger + 8 ? 0.22 : 0), advanceUrgency = (X < 62 ? clamp4((62 - X) * 0.013, 0, 0.45) : 0) + (X < 66 && carrierAtGoal > 1.6 ? 0.28 : 0) + (X < 68 && carrierHold > 0.95 ? clamp4((carrierHold - 0.95) * 0.22, 0, 0.36) : 0) + triggerBoost, boxUrgency = (X < 34 ? 1.42 : X < 48 ? 1.18 : 1) + advanceUrgency, assigned = /* @__PURE__ */ new Map(), pressers = [], cbs = players.filter((p) => p.back && !p.wide).sort((a, b) => depth(w, s, a.x) - depth(w, s, b.x)), deepestCb = cbs[0] || null, hasGoalSide = players.some((p) => depth(w, s, p.x) <= seenX + 1 && gap(p, seen) < 26), midGoalSideNear = players.some((p) => !p.back && depth(w, s, p.x) <= seenX + 1.2 && gap(p, seen) < 10.5), hasPartnerBack = players.filter((p) => p.back && depth(w, s, p.x) <= seenX + 2).length >= 2, cbMustStepOut = !gkHolding && X < 48 && !midGoalSideNear && hasPartnerBack && (carrierAtGoal > 1.2 || carrierHold > 0.7 || X < 34), unguardedLocalThreat = (p) => {
+  let carrierAtGoal = w.own ? Math.max(0, -w.own.vx * d) : 0, carrierHold = w.own ? Math.max(0, w.t - (w.own.since || w.t)) : 0, carrierStar = w.own && w.own.s !== s && X < 38 ? playerStarThreat(w.own) : 0, heavyTouchTrig = !!(w.own?.lastTrapHeavy && w.t - (w.own.lastTrapAt ?? -99) < 0.9), flightPressTrig = !w.own && w.flight?.type === "pass" && w.flight.s !== s && w.t - w.flight.time >= 0.14, distPastTrigger = Math.max(0, X - dna.pressTrigger), triggerAtten = dna.pressTrigger >= 92 ? 1 : clamp4(1 - distPastTrigger * 0.095, 0.14, 1), sidelineFactor = dna.pressAppetite >= 0.8 && Math.abs(seen.z - 34) > 15 && X > 10 && X < dna.pressTrigger + 4 ? 1.24 : 1, triggerBoost = (heavyTouchTrig ? 0.34 : 0) + (flightPressTrig && X < dna.pressTrigger + 8 ? 0.22 : 0), advanceUrgency = (X < 62 ? clamp4((62 - X) * 0.013, 0, 0.45) : 0) + (X < 66 && carrierAtGoal > 1.6 ? 0.28 : 0) + (X < 68 && carrierHold > 0.95 ? clamp4((carrierHold - 0.95) * 0.22, 0, 0.36) : 0) + triggerBoost, boxUrgency = (X < 34 ? 1.42 : X < 48 ? 1.18 : 1) + advanceUrgency, assigned = /* @__PURE__ */ new Map(), pressers = [], cbs = players.filter((p) => p.back && !p.wide).sort((a, b) => depth(w, s, a.x) - depth(w, s, b.x)), deepestCb = cbs[0] || null, hasGoalSide = players.some((p) => depth(w, s, p.x) <= seenX + 1 && gap(p, seen) < 26), midGoalSideNear = players.some((p) => !p.back && depth(w, s, p.x) <= seenX + 1.2 && gap(p, seen) < 10.5), hasPartnerBack = players.filter((p) => p.back && depth(w, s, p.x) <= seenX + 2).length >= 2, cbMustStepOut = !gkHolding && X < 48 && !midGoalSideNear && hasPartnerBack && (carrierAtGoal > 1.2 || carrierHold > 0.7 || X < 34), unguardedLocalThreat = (p) => {
     let worst = 0;
     for (let t of threats) {
       if (t.markedBy || t.qx > 36) continue;
@@ -25220,7 +25304,7 @@ function allocateDefendersEmergent(w, s, players, ctx) {
           let otherCb = cbs.find((c) => c !== p);
           cbProtectPen = !otherCb || gap(p, seen) <= gap(otherCb, seen) + 0.8 ? -2.2 : 6;
         } else p === deepestCb && X < 44 && X > 14 && pressers.length >= 1 ? cbProtectPen = 6.2 : p === deepestCb && X < 44 && X > 20 ? cbProtectPen = 3.2 : X > 26 && (cbProtectPen = 2.4);
-      let rolePref = p.front && X > 46 ? 2.4 : !p.back && !p.front && X > 56 && dna.pressAppetite < 0.96 ? -1.8 : 0, persAgg = (p.pref.xDefense || 0) * 0.55 + (p.pref.xTough || 0) * 0.45 + ((p.press || 5.5) - 5.5) * 0.28 + ((p.style?.markTightness ?? 0.5) - 0.5) * 1.8, oppCost = unguardedLocalThreat(p) * (pressers.length === 0 ? 0.26 : 1.1), netU = 15.4 * dna.pressAppetite * triggerAtten * sidelineFactor * boxUrgency - arr * 1.55 - behindPen - cbProtectPen - dimPenalty - oppCost + rolePref + persAgg + sticky - 5.1;
+      let rolePref = p.front && X > 46 ? 2.4 : !p.back && !p.front && X > 56 && dna.pressAppetite < 0.96 ? -1.8 : 0, persAgg = (p.pref.xDefense || 0) * 0.55 + (p.pref.xTough || 0) * 0.45 + ((p.press || 5.5) - 5.5) * 0.28 + ((p.style?.markTightness ?? 0.5) - 0.5) * 1.8, starDoubleBoost = pressers.length === 1 && carrierStar >= 0.52 && X < 36 && (!p.back || p.wide) ? (carrierStar - 0.48) * 6.8 : 0, oppCost = unguardedLocalThreat(p) * (pressers.length === 0 ? 0.26 : 1.1), netU = 15.4 * dna.pressAppetite * triggerAtten * sidelineFactor * boxUrgency - arr * 1.55 - behindPen - cbProtectPen - dimPenalty - oppCost + rolePref + persAgg + sticky + starDoubleBoost - 5.1;
       netU > bestU && (bestU = netU, bestP = p);
     }
     if (!bestP) break;
@@ -25749,10 +25833,21 @@ function value(w, p) {
     let cornerOffset = shotStyle === "chip" ? 1.1 + w.rand() * 0.95 : isLongAce || isPoacherAce || inCurlZone || aceAssistNow ? 2.78 + w.rand() * 0.38 : shotStyle === "nearPost" ? 2.34 + w.rand() * 0.52 : 2.28 + w.rand() * 0.56;
     offer("shot", goal.x, 34 + aimSign * cornerOffset, score, { shotStyle });
   }
-  let gkClrPress = 2.8 + (1 - gkSp) * 2.2, gkClrScore = 2.6 - dna.patience * 1.8 + (1 - gkSp) * 4.5, defendClear = dna.lowDefClear && (p.i && D < 26 && pressure < 1.85 && plan.score < 5.5 || !p.i && pressure < 4.8 + (1 - gkSp) * 1.8 && plan.score < 4.8 + (1 - gkSp) * 2.6);
+  let gkClrPress = 2.8 + (1 - gkSp) * 2.2, gkClrScore = 2.6 - dna.patience * 1.8 + (1 - gkSp) * 4.5, siegeOrLeadStress = !(p.i && (hasSkill(p, "press_resist") || (p.mental || 5.5) >= 7.8 && dna.patience >= 0.72)) && p.i && D < 26 && pressure < 2.05 && (dna.urgency < -0.45 && plan.score < 5.2 || (dna.sideMomentum || 0) < -0.42 && (p.energy ?? 1) < 0.68 && plan.score < 4.4), defendClear = dna.lowDefClear && (p.i && D < 26 && pressure < 1.85 && plan.score < 5.5 || !p.i && pressure < 4.8 + (1 - gkSp) * 1.8 && plan.score < 4.8 + (1 - gkSp) * 2.6) || siegeOrLeadStress;
   if (plan.score === -100 || !p.i && pressure < gkClrPress && plan.score < gkClrScore || defendClear) {
-    let clrZ = p.i ? clamp4(34 + (p.z - 34) * 1.15, 7, 61) : clamp4(34 + (p.z - 34) * 0.65, 14, 54);
-    offer("clear", clamp4(p.x + d * 40, 10, 95), clrZ, 20, { loft: !0 });
+    let clrX = clamp4(p.x + d * 40, 10, 95), clrZ = p.i ? clamp4(34 + (p.z - 34) * 1.15, 7, 61) : clamp4(34 + (p.z - 34) * 0.65, 14, 54);
+    if (p.i && pressure >= 1.15) {
+      let bestOutlet = null, bestOutScore = 0;
+      for (let m of w.teams[p.s]) {
+        if (!m.i || m.out || m === p || !m.front) continue;
+        let md = depth(w, p.s, m.x);
+        if (md < 38 || md > 78) continue;
+        let outSc = md * 0.4 + (m.run || 5.5) * 2 - Math.abs(m.z - p.z) * 0.15;
+        outSc > bestOutScore && (bestOutScore = outSc, bestOutlet = m);
+      }
+      bestOutlet && (clrX = clamp4(bestOutlet.x + d * 5.5, 12, 93), clrZ = clamp4(bestOutlet.z + (bestOutlet.z >= 34 ? 2.5 : -2.5), 8, 60));
+    }
+    offer("clear", clrX, clrZ, 20, { loft: !0 });
   }
   if (p.i && candidates.length > 1 && plan.type !== "clear" && plan.score < 50) {
     let anxiousTemp = Math.abs(dna.urgency) > 0.35 && (p.mental || 5.5) < 6 ? Math.abs(dna.urgency) * 0.25 : 0, temp = clamp4(0.9 - ((p.mental || 5.5) - 5.5) * 0.13 + (p.energy < 0.58 ? 0.32 : 0) + anxiousTemp, 0.36, 1.5);
@@ -26280,14 +26375,18 @@ function attackMap(w, s, dna) {
     widthHolder && widthHolder.id !== lock.widthId && (lock.widthId = widthHolder.id, lock.widthUntil = w.t + 1.35);
   } else
     lock.widthId = 0, lock.widthUntil = 0;
-  let mids = players.filter((p) => !p.back && !p.front), centralFwds = players.filter((p) => p.front && !p.wide), dmPlayer = mids.slice().sort((a, b2) => a.band - b2.band || Math.abs(a.lane) - Math.abs(b2.lane))[0] || null, restDefCnt = restDefenseCount(w, s, Math.min(x, 60)), wideTrig = 58 - (dna.crossBias - 0.5) * 8 - Math.max(0, dna.urgency) * 3, boxWide = (!dna.lowDefClear || x > 66) && (x > wideTrig || x > wideTrig - 3 && originSpeed(w, s) > 2.6) && lane > 9.5, boxCentral = (!dna.lowDefClear || x > 68) && !boxWide && x > 62 - Math.max(0, dna.urgency) * 3 && lane <= 9.5, box = boxWide || boxCentral, boxMode = boxWide ? "wide" : boxCentral ? "central" : null, runners = null;
+  let mids = players.filter((p) => !p.back && !p.front), centralFwds = players.filter((p) => p.front && !p.wide), dmPlayer = mids.slice().sort((a, b2) => a.band - b2.band || Math.abs(a.lane) - Math.abs(b2.lane))[0] || null, restDefCnt = restDefenseCount(w, s, Math.min(x, 60)), restDefReq = dna.urgency > 0.56 || dna.siegeDrive > 0.72 ? 2 : 3, wideTrig = 58 - (dna.crossBias - 0.5) * 8 - Math.max(0, dna.urgency) * 3 - (dna.siegeDrive || 0) * 2, boxWide = (!dna.lowDefClear || x > 66) && (x > wideTrig || x > wideTrig - 3 && originSpeed(w, s) > 2.6) && lane > 9.5, boxCentral = (!dna.lowDefClear || x > 68) && !boxWide && x > 62 - Math.max(0, dna.urgency) * 3 - (dna.siegeDrive || 0) * 2 && lane <= 9.5, box = boxWide || boxCentral, boxMode = boxWide ? "wide" : boxCentral ? "central" : null, runners = null;
   if (box) {
     let net = pos(w, s, 95, 34 + side * (boxWide ? 4.5 : 0)), urgency = (p) => {
       let keep = p.job === "near-post" || p.job === "pin-cb" ? -8.5 : p.job === "far-post" || p.job === "channel-run" ? -6.5 : p.job === "cutback" || p.job === "back-post" ? -5 : p.job === "edge" ? -2.8 : 0, driveBoost = -playerAttackDrive(p) * 5.2;
       return gap(p, net) - 13 * p.band + (p.front ? -4.5 : 0) + (p.wide ? 1.4 : 0) + driveBoost - (hasSkill(p, "aerial_king") || hasSkill(p, "poacher") ? 3.4 : 0) + keep + (p === widthHolder && x < 72 ? 9.5 : 0);
     }, rawRunners = players.filter((p) => !p.back && p !== dmPlayer).sort((a, b2) => urgency(a) - urgency(b2));
+    if (dna.urgency > 0.64 && x > 72 && restDefCnt >= 3) {
+      let surgeCb = players.filter((p) => p.back && !p.wide && (p.head >= 7 || hasSkill(p, "aerial_king")) && playerAttackDrive(p) >= 0.34 && (p.energy ?? 1) > 0.36).sort((a, b2) => (hasSkill(b2, "aerial_king") ? 4 : 0) + b2.head - ((hasSkill(a, "aerial_king") ? 4 : 0) + a.head))[0];
+      surgeCb && rawRunners.push(surgeCb);
+    }
     runners = [];
-    let singleStriker = players.filter((p) => p.front).length <= 1, midRunners = 0, extraAttMid = 0, maxMidRunners = (x >= 68 || dna.midSurge >= 0.76) && restDefCnt >= 3 ? 2 : 1;
+    let singleStriker = players.filter((p) => p.front).length <= 1, midRunners = 0, extraAttMid = 0, maxMidRunners = (x >= 68 || dna.midSurge >= 0.76) && restDefCnt >= restDefReq ? 2 : 1;
     for (let p of rawRunners) {
       if (!p.front && !p.back)
         if (singleStriker && (p.band >= 0.5 || playerAttackDrive(p) >= 0.58) && extraAttMid < 1) extraAttMid++;
@@ -26299,7 +26398,7 @@ function attackMap(w, s, dna) {
     }
   }
   let thirdManRunners = [];
-  if (w.own?.s === s && x >= 44 && x <= 78 && restDefCnt >= 3) {
+  if (w.own?.s === s && x >= 44 && x <= 78 && restDefCnt >= restDefReq) {
     let carrierIsFront = !!w.own.front, singleStrikerTeam = players.filter((p) => p.front).length + (carrierIsFront ? 1 : 0) <= 1, maxThird = dna.lowDefClear ? carrierIsFront ? 1 : 0 : carrierIsFront || !singleStrikerTeam && (dna.midSurge >= 0.8 || dna.inCounter) ? 2 : 1, cands = [];
     for (let p of players) {
       if (p.back || p === dmPlayer || runners && runners.indexOf(p) >= 0 && runners.indexOf(p) < 3) continue;
@@ -26344,10 +26443,10 @@ function attackMap(w, s, dna) {
     }
   }
   let oppBacks = w.teams[1 - s].filter((q) => !q.out && q.i && q.back), oppMids = w.teams[1 - s].filter((q) => !q.out && q.i && !q.back && !q.front), oppBackX = oppBacks.length ? oppBacks.reduce((u, q) => u + depth(w, s, q.x), 0) / oppBacks.length : line, oppMidX = oppMids.length ? oppMids.reduce((u, q) => u + depth(w, s, q.x), 0) / oppMids.length : Math.max(20, oppBackX - 11.5);
-  return { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX };
+  return { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, restDefReq, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX };
 }
 function support(w, s) {
-  let dna = effectiveDNA(w, s), brain = getTeamBrain(w, s), a = attackMap(w, s, dna), { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX } = a, spaceBehindOpp = 105 - oppBackX, oppLineExposed = !!((dna.inCounter || (w.counterWindowUntil?.[s] || 0) > w.t) && spaceBehindOpp >= 31 && x >= 15 && x <= 72), counterSprinters = oppLineExposed || brain.elite > 0.15 && brain.phase === "COUNTER" ? w.teams[s].filter((q) => q.i && !q.out && !q.back && q !== w.own && q !== dmPlayer).sort((u, v) => v.run + (v.front ? 2.5 : 0) + (v.wide ? 1 : 0) - (u.run + (u.front ? 2.5 : 0) + (u.wide ? 1 : 0))).slice(0, brain.elite > 0.15 ? 3 : 2) : [], focusLane = w.lanes?.[s] || "balanced", targetWingSign = focusLane === "left" ? -d : focusLane === "right" ? d : 0, spRuns = w.setPieceRuns && w.setPieceRuns.side === s && w.t <= w.setPieceRuns.until ? w.setPieceRuns.map : null, attAnchorX = x * 0.65 + depth(w, s, w.center?.x ?? b.x) * 0.35, inBuildUp = w.own?.s === s && x < 36, looseBall = !w.own && x >= 62 && (!w.flight || w.flight.type === "deflect" || w.flight.type === "poke" || w.flight.type === "shot"), carrierFacingAhead = w.own?.s === s ? Math.sin(w.own.yaw) * d > 0.25 : !0, { oppFrontDepth } = spaceAheadLine(w, s), gkBuild = w.own?.i === 0, oppRetreated = oppFrontDepth >= 46 && !gkBuild && !looseBall, rawPocketX = oppBackX - oppMidX >= 4.2 ? oppBackX * 0.52 + oppMidX * 0.48 : oppBackX - 5.5, pocketX = clamp4(rawPocketX, Math.max(32, x + 2.5), Math.min(85, oppBackX - 1.35, line - 1.8)), curBallXT = pitchXT(x, Math.abs(b.z - 34)), assignedAtt = [];
+  let dna = effectiveDNA(w, s), brain = getTeamBrain(w, s), a = attackMap(w, s, dna), { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, restDefReq, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX } = a, spaceBehindOpp = 105 - oppBackX, oppLineExposed = !!((dna.inCounter || (w.counterWindowUntil?.[s] || 0) > w.t) && spaceBehindOpp >= 31 && x >= 15 && x <= 72), counterSprinters = oppLineExposed || brain.elite > 0.15 && brain.phase === "COUNTER" ? w.teams[s].filter((q) => q.i && !q.out && !q.back && q !== w.own && q !== dmPlayer).sort((u, v) => v.run + (v.front ? 2.5 : 0) + (v.wide ? 1 : 0) - (u.run + (u.front ? 2.5 : 0) + (u.wide ? 1 : 0))).slice(0, brain.elite > 0.15 ? 3 : 2) : [], focusLane = w.lanes?.[s] || "balanced", targetWingSign = focusLane === "left" ? -d : focusLane === "right" ? d : 0, spRuns = w.setPieceRuns && w.setPieceRuns.side === s && w.t <= w.setPieceRuns.until ? w.setPieceRuns.map : null, attAnchorX = x * 0.65 + depth(w, s, w.center?.x ?? b.x) * 0.35, inBuildUp = w.own?.s === s && x < 36, looseBall = !w.own && x >= 62 && (!w.flight || w.flight.type === "deflect" || w.flight.type === "poke" || w.flight.type === "shot"), carrierFacingAhead = w.own?.s === s ? Math.sin(w.own.yaw) * d > 0.25 : !0, { oppFrontDepth } = spaceAheadLine(w, s), gkBuild = w.own?.i === 0, oppRetreated = oppFrontDepth >= 46 && !gkBuild && !looseBall, rawPocketX = oppBackX - oppMidX >= 4.2 ? oppBackX * 0.52 + oppMidX * 0.48 : oppBackX - 5.5, pocketX = clamp4(rawPocketX, Math.max(32, x + 2.5), Math.min(85, oppBackX - 1.35, line - 1.8)), curBallXT = pitchXT(x, Math.abs(b.z - 34)), assignedAtt = [];
   w.own?.s === s && assignedAtt.push({ x: w.own.x, z: w.own.z, isCarrier: !0, inBox: !1 });
   let flightReceiverId = w.flight?.to || 0;
   for (let p of w.teams[s]) {
@@ -26404,13 +26503,13 @@ function support(w, s) {
       let oppSign = (triangleHelper ? triangleHelper.tz ?? triangleHelper.z : w.own.z) >= w.own.z ? -1 : 1, stepX = x < 38 ? 7.5 : x > 74 ? -4.8 : -2.8 + dna.patience * 2.4;
       tx = clamp4(x + stepX, 15, Math.min(86, line - 2.5)), tz = clamp4(w.own.z + oppSign * 14.6, 5, 63), task = "support", pace = 6.85 + paceBoost;
     } else if (p.back) {
-      let cbCap = dna.attBackCap;
+      let siegePush = (dna.siegeDrive || 0) * 5.2, cbCap = Math.min(64.5, dna.attBackCap + (oppRetreated ? siegePush : siegePush * 0.45));
       if (!p.wide && oppFrontDepth < 76) {
-        let restMargin = dna.pressAppetite > 1.05 ? 1.6 : dna.patience > 0.7 ? 2.8 : 3.8;
+        let baseMargin = dna.pressAppetite > 1.05 ? 1.6 : dna.patience > 0.7 ? 2.8 : 3.8, restMargin = Math.max(0.6, baseMargin - Math.max(0, dna.urgency) * 1.4 - (dna.siegeDrive || 0) * 0.5);
         cbCap = Math.min(cbCap, Math.max(22, oppFrontDepth - restMargin));
       }
-      looseBall && x > 50 ? cbCap = Math.min(cbCap, Math.max(28, x - 18.5)) : !p.wide && x > 68 && (cbCap = Math.min(cbCap, Math.max(38, x - 15)));
-      let retreatMargin = dna.lowDefClear ? 7.5 : dna.patience > 0.7 ? 3.2 : 4.2, retreatFloor = oppRetreated ? clamp4(oppFrontDepth - retreatMargin, 36, cbCap) : 14, springFloor = !gkBuild && !looseBall && x >= 48 ? clamp4(x - (dna.lowDefClear ? 29 : 24.5), 24, cbCap) : 14, freeSpaceFloor = Math.max(retreatFloor, springFloor);
+      looseBall && x > 50 ? cbCap = Math.min(cbCap, Math.max(28, x - (18.5 - siegePush * 0.6))) : !p.wide && x > 68 && (cbCap = Math.min(cbCap, Math.max(38, x - (15 - siegePush * 0.5))));
+      let retreatMargin = dna.lowDefClear ? 7.5 : dna.patience > 0.7 ? 3.2 : 4.2, retreatFloor = oppRetreated ? clamp4(oppFrontDepth - Math.max(1.8, retreatMargin - siegePush * 0.25), 36, cbCap) : 14, springFloor = !gkBuild && !looseBall && x >= 48 ? clamp4(x - (dna.lowDefClear ? 29 : 24.5 - siegePush * 0.85), 24, cbCap) : 14, freeSpaceFloor = Math.max(retreatFloor, springFloor);
       if (inBuildUp && !oppRetreated)
         if (p.wide) {
           let nearSide = Math.sign(b.z - 34) === sign && Math.abs(b.z - 34) > 3.5;
@@ -26420,7 +26519,7 @@ function support(w, s) {
           tx = clamp4(gkBuild ? 18 : x - 0.4, 10, 29), tz = !gkBuild && Math.abs(w.own.z - 34) > 4.5 ? clamp4(w.own.z + (w.own.z > 34 ? -1 : 1) * (cbSpread + 1.5), 14, 54) : clamp4(34 + cbSide * cbSpread + (b.z - 34) * (gkBuild ? 0.08 : 0.16), 14, 54), task = "protect", pace = gkBuild && ownDepth < 16 ? 7.6 : 5.45;
         }
       else {
-        let focusFb = effWingSign !== 0 && sign === effWingSign, isBallSideFb = p.wide && (sign === side || focusFb && x > 46), fbRestSafe = restDefenseCount(w, s, Math.min(x, 58), p) >= 3, flankCheckPt = pos(w, s, Math.min(92, x + 10), 34 + sign * 29), openFlankAhead = nearest(w, 1 - s, flankCheckPt)[1] > 6.5, overlapScore = drive * 0.54 + (fbRestSafe ? 0.24 : -0.4) + (openFlankAhead ? 0.2 : -0.14) + (x > dna.overlapX ? 0.16 : -0.24) + (dna.inCounter ? 0.12 : 0), over = !looseBall && isBallSideFb && x > 40 && x < 92 && gap(p, b) < 34 && Math.abs(b.z - 34) < 27 && overlapScore >= dna.overlapNeed, fbCap = over ? Math.min(86, cbCap + 24) : looseBall ? Math.min(60, cbCap + 7) : isBallSideFb ? Math.min(68, cbCap + 8.5 + drive * 4.5) : Math.min(60, cbCap + 4.5), fbStep = over ? 12 : looseBall ? 2 : isBallSideFb ? 5.8 + drive * 2.5 : 3.8, baseBackTx = over ? Math.min(x + fbStep, fbCap) : clamp4(attAnchorX - (looseBall ? 16 : dna.patience > 0.7 && x >= 48 ? 8 : 10.5) + (p.wide ? fbStep : 0) + depthBias * 0.6, 14, p.wide ? fbCap : cbCap), pushTarget = p.wide ? Math.min(fbCap, freeSpaceFloor + 6.5) : Math.min(cbCap, freeSpaceFloor);
+        let focusFb = effWingSign !== 0 && sign === effWingSign, isBallSideFb = p.wide && (sign === side || focusFb && x > 46), fbRestSafe = restDefenseCount(w, s, Math.min(x, 58), p) >= restDefReq, flankCheckPt = pos(w, s, Math.min(92, x + 10), 34 + sign * 29), openFlankAhead = nearest(w, 1 - s, flankCheckPt)[1] > 6.5, leadCautionPen = dna.urgency < -0.42 ? (-dna.urgency - 0.35) * 0.28 : 0, overlapScore = drive * 0.54 + (fbRestSafe ? 0.24 : -0.4) + (openFlankAhead ? 0.2 : -0.14) + (x > dna.overlapX ? 0.16 : -0.24) + (dna.inCounter ? 0.12 : 0) + (dna.siegeDrive || 0) * 0.1 - leadCautionPen, over = !looseBall && isBallSideFb && x > 40 && x < 92 && gap(p, b) < 34 && Math.abs(b.z - 34) < 27 && overlapScore >= dna.overlapNeed, fbCap = over ? Math.min(86, cbCap + 24) : looseBall ? Math.min(60, cbCap + 7) : isBallSideFb ? Math.min(68, cbCap + 8.5 + drive * 4.5) : Math.min(60, cbCap + 4.5), fbStep = over ? 12 : looseBall ? 2 : isBallSideFb ? 5.8 + drive * 2.5 : 3.8, baseBackTx = over ? Math.min(x + fbStep, fbCap) : clamp4(attAnchorX - (looseBall ? 16 : dna.patience > 0.7 && x >= 48 ? 8 : 10.5) + (p.wide ? fbStep : 0) + depthBias * 0.6, 14, p.wide ? fbCap : cbCap), pushTarget = p.wide ? Math.min(fbCap, freeSpaceFloor + 6.5) : Math.min(cbCap, freeSpaceFloor);
         tx = over ? baseBackTx : Math.max(baseBackTx, pushTarget);
         let weakSideFbHold = p.wide && !over && sign === -side && lane > 3.5;
         tz = over ? 34 + sign * 30.8 : weakSideFbHold ? clamp4(34 + sign * (dna.lowDefClear ? 23 : 28.4), 1.8, 66.2) : 34 + p.lane * (p.wide ? 30.6 * wingStretch : 18.6) + (b.z - 34) * (p.wide ? 0.12 : 0.24) + wingPull * 0.25;
@@ -26740,7 +26839,7 @@ function defend(w, s) {
         tx = clamp4(sharedMidX + dna.bankSep + 0.5 + p.pref.xRun * 0.3, minFwd, maxFwd);
       } else
         tx = clamp4(sharedMidX + (p.band - 0.5) * 1.4, minMidAhead - 0.4, Math.max(minMidAhead, Math.min(maxMidX + 1, line + dna.bankSep + 3)));
-      let isWeakSide = (z - 34) * (p.lane || 0) < -4, farWideBall = Math.abs(z - 34) > 16, weakTuck = isWeakSide ? farWideBall ? 0.8 : X < 26 ? 0.82 : 0.88 : 0.98, ownThirdCentral = pressHighFactor < 0.8 && X < 34 && Math.abs(z - 34) < 16, chainCompact = brain.elite > 0.15 && !isOutlet ? 1 - 0.18 * brain.elite : 1, laneHalfSpan = (isSweeperCb ? ownThirdCentral ? 2.6 : 4.4 : isOutlet ? p.wide ? 22.5 : 14 : p.back ? p.wide ? X < 34 ? 24.4 : 26 : ownThirdCentral ? 8 : 11.4 : p.front ? p.wide ? 25.4 : 17.6 : p.wide ? 26.4 : 19.6) * chainCompact * clamp4(dna.width * 0.96, 0.86, 1.02) * weakTuck, basePull = isSweeperCb ? ownThirdCentral ? 0.76 : 0.56 : isOutlet ? 0.2 : p.back ? ownThirdCentral && !p.wide ? 0.58 : p.wide ? 0.24 : 0.36 : p.front ? 0.24 : p.wide ? 0.22 : 0.3, ballPull = isWeakSide && farWideBall && p.wide && !isSweeperCb ? Math.min(basePull, 0.16) : basePull, tz = centralDanger ? clamp4(seen.z + (34 - seen.z) * 0.14, 20, 48) : clamp4(34 + (p.lane || 0) * laneHalfSpan + (z - 34) * ballPull + (isOutlet ? 0 : brain.chainShiftZ * brain.elite * 0.38), 4, 64), protectCenter = centralDanger || isSweeperCb && X < 38 || p.back && !p.wide && X < 26;
+      let isWeakSide = (z - 34) * (p.lane || 0) < -4, farWideBall = Math.abs(z - 34) > 16, weakTuck = isWeakSide ? farWideBall ? 0.8 : X < 26 ? 0.82 : 0.88 : 0.98, ownThirdCentral = pressHighFactor < 0.8 && X < 34 && Math.abs(z - 34) < 16, chainCompact = brain.elite > 0.15 && !isOutlet ? 1 - 0.18 * brain.elite : 1, laneHalfSpan = (isSweeperCb ? ownThirdCentral ? 2.6 : 4.4 : isOutlet ? p.wide ? 22.5 : 14 : p.back ? p.wide ? X < 34 ? 24.4 : 26 : ownThirdCentral ? 8 : 11.4 : p.front ? p.wide ? 25.4 : 17.6 : p.wide ? 26.4 : 19.6) * chainCompact * clamp4(dna.width * 0.96, 0.86, 1.02) * weakTuck, basePull = isSweeperCb ? ownThirdCentral ? 0.76 : 0.56 : isOutlet ? 0.2 : p.back ? ownThirdCentral && !p.wide ? 0.58 : p.wide ? 0.24 : 0.36 : p.front ? 0.24 : p.wide ? 0.22 : 0.3, ballPull = isWeakSide && farWideBall && p.wide && !isSweeperCb ? Math.min(basePull, 0.16) : basePull, carrierStar = w.own && w.own.s !== s && X < 38 ? playerStarThreat(w.own) : 0, starShadeZ = !isOutlet && !isSweeperCb && carrierStar >= 0.56 && gap(p, seen) < 18 ? clamp4(seen.z - (34 + (p.lane || 0) * laneHalfSpan), -10, 10) * (carrierStar - 0.5) * 0.42 : 0, tz = centralDanger ? clamp4(seen.z + (34 - seen.z) * 0.14, 20, 48) : clamp4(34 + (p.lane || 0) * laneHalfSpan + (z - 34) * ballPull + starShadeZ + (isOutlet ? 0 : brain.chainShiftZ * brain.elite * 0.38), 4, 64), protectCenter = centralDanger || isSweeperCb && X < 38 || p.back && !p.wide && X < 26;
       if (!protectCenter && X >= 10) {
         let occ5 = corridorOccupancy5(w, s, p, !0);
         tz = balanceCorridorZ(occ5, p, tz, { isBoxSlot: !1, protectCenter });
@@ -27968,7 +28067,7 @@ function outside(w, x, z, y) {
       assisterNum,
       assisterName,
       ...goalAceId ? { aceId: goalAceId, aceName: goalAceName } : {}
-    }), stop(w, "kickoff", 1 - s, 52.5, 34, 3.15), w.celebrate = w.t, scorer) {
+    }), stop(w, "kickoff", 1 - s, 52.5, 34, 3.65), w.celebrate = w.t, w.drama && (w.drama.siegeClock[0] = 0, w.drama.siegeClock[1] = 0, w.drama.siegeWaves[0] = 0, w.drama.siegeWaves[1] = 0, w.drama.setPieceStare = null, w.drama.tension = 1), scorer) {
       let to = pos(w, s, 99, scorer.z > 34 ? 58 : 10);
       target(scorer, to.x, to.z, 5.8, "celebrate");
       for (let q of w.teams[s]) q !== scorer && !q.out && q.i && gap(q, scorer) < 26 && target(q, to.x + (q.i % 3 - 1) * 1.8, to.z + (q.z > 34 ? -3 : 3), 5.3, "celebrate");
@@ -28287,7 +28386,8 @@ function setup(w, r) {
           let farStartZ = routine === "far_overload" ? 34 - side * 11.4 : 34 - side * 10.2;
           moveTo(p, pos(w, s, 88.8, farStartZ)), runMap[p.id] = { tx: 97, tz: 34 - side * (routine === "far_overload" ? 6.2 : 5.4), kind: "far-post" }, boxAttackers.push(p);
         } else p === edgeShooter ? (routine === "edge_cutback" || routine === "edge_switch" ? (moveTo(p, pos(w, s, 83.2, 34 + side * 5.2)), runMap[p.id] = { tx: 85.4, tz: 34 + side * 2.4, kind: "edge" }) : (moveTo(p, pos(w, s, 81.5, 34 + (w.rand() - 0.5) * 4)), runMap[p.id] = { tx: 84.5, tz: 34 - side * 2.2, kind: "edge" }), boxAttackers.push(p)) : (moveTo(p, pos(w, s, 87.5 + w.rand() * 5.5, 34 + p.lane * 13)), boxAttackers.push(p));
-      w.setPieceRuns = { side: s, until: w.t + 3, map: runMap };
+      let attUrg = matchUrgency(w, s), fullS = Math.max(60, (w.halfSecs || 120) * 2), attGk = a.find((p) => !p.i && !p.out);
+      corner && attGk && w.half === 2 && w.t / fullS >= 0.94 && attUrg.relDiff === -1 && attUrg.stakes >= 0.65 && (moveTo(attGk, pos(w, s, 90.8, 34 - side * 2.4)), runMap[attGk.id] = { tx: 97.6, tz: 34 - side * 1.4, kind: "central-target" }, boxAttackers.push(attGk)), w.setPieceRuns = { side: s, until: w.t + 3, map: runMap };
     }
     let wallList = [], defGk = def.find((p) => !p.i);
     defGk && moveTo(defGk, pos(w, s, penalty ? 104.84 : corner ? 103.8 : 103.5, corner ? 34 - side * 0.6 : 34));
@@ -28363,8 +28463,19 @@ function setup(w, r) {
     p.yaw = bearing(x - p.x, z - p.z), p.lock = p.ready = p.faceUntil = 0, p.vx = p.vz = 0, target(p, p.x, p.z, 0, "restart");
   }
   pick.yaw = kind === "throw" ? z < 34 ? 0 : Math.PI : bearing(d, 0);
-  let baseDelay = (w.halfSecs || 105) <= 140 ? 0.36 : 0.8, setupDelay = routine === "quick_free" ? 0.2 : baseDelay;
-  w.deflected = null, w.last = pick, w.own = null, w.phase = "set", w.resume = { ...r, pick, routine, at: w.t + setupDelay }, w.flight = null, w.center = { x, z }, w.cut = w.t, note(w, "setup", pick, { kind, routine, wallIds: w.wallIds ? [...w.wallIds] : null });
+  let baseDelay = (w.halfSecs || 105) <= 140 ? 0.36 : 0.8, isDangerDirectFk = kind === "free" && routine === "direct_shot" && X >= 70 && Math.abs(z - 34) <= 18, isStareSetPiece = kind === "penalty" || isDangerDirectFk, setupDelay = kind === "penalty" ? 1.65 : isDangerDirectFk ? 1.35 : routine === "quick_free" ? 0.2 : baseDelay;
+  if (w.deflected = null, w.last = pick, w.own = null, w.phase = "set", w.resume = { ...r, pick, routine, at: w.t + setupDelay }, w.flight = null, w.center = { x, z }, w.cut = w.t, note(w, "setup", pick, { kind, routine, wallIds: w.wallIds ? [...w.wallIds] : null }), w.drama)
+    if (isStareSetPiece) {
+      let oppGk = w.teams[1 - s]?.find((q) => !q.i && !q.out);
+      w.drama.setPieceStare = { kind, side: s, takerId: pick.id, gkId: oppGk?.id || 0, start: w.t, until: w.t + setupDelay }, note(w, "setpiece_stare", pick, {
+        kind,
+        team: s,
+        gkId: oppGk?.id || 0,
+        duration: setupDelay,
+        actionCode: kind === "penalty" ? "gk_taunt" : null
+      });
+    } else
+      w.drama.setPieceStare = null;
 }
 function restart(w) {
   let a = w.resume, p = a.pick, { kind, s } = a, b = w.ball, routine = a.routine || w.setPiecePlan?.routine || kind, teammates = w.teams[s].filter((q) => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34)), ord = w.orders?.[s] || "balanced", chosen, targetMate = null, targetPt = null, directFkAngleOk = Math.abs(b.z - 34) <= 21.5, directFkRange = hasSkill(p, "set_piece") ? 33.5 : p.shoot >= 7.2 ? 31 : 29, directFkProb = routine === "direct_shot" ? 0.96 : hasSkill(p, "set_piece") ? 0.85 : 0.62;
@@ -28469,6 +28580,54 @@ function match(seed2 = 1, options = {}) {
     cut: 0
   }), setup(w, { kind: "kickoff", s: 0, x: 52.5, z: 34 }), w;
 }
+function updateDramaTelemetry(w) {
+  let dr = w.drama;
+  if (!dr) return;
+  let dtObs = DT * 5, b = w.ball, activeSide = w.own ? w.own.s : w.flight ? w.flight.s : w.phase === "set" ? w.resume?.s ?? -1 : -1, targetMom = dr.momentum * 0.965, attDepth = 0;
+  if (activeSide === 0 || activeSide === 1) {
+    let defSide = 1 - activeSide;
+    attDepth = depth(w, activeSide, b.x);
+    let inSiegeZone = attDepth >= 60, isAttackingSet = w.phase === "set" && (w.resume?.kind === "corner" || w.resume?.kind === "penalty" || w.resume?.kind === "free" && attDepth >= 64);
+    if (attDepth >= 48 && w.phase === "open" && (dr.siegeClock[defSide] = Math.max(0, dr.siegeClock[defSide] - dtObs * 4.5), dr.siegeClock[defSide] < 1.2 && (dr.siegeWaves[defSide] = 0)), inSiegeZone && w.phase === "open" || isAttackingSet) {
+      let rate = attDepth >= 78 ? 1.35 : attDepth >= 68 ? 1.05 : 0.72;
+      dr.siegeClock[activeSide] = Math.min(24, dr.siegeClock[activeSide] + dtObs * rate), dr.lastDangerAt[activeSide] = w.t;
+      let sign = activeSide === 0 ? 1 : -1, waveMag = clamp4(0.26 + dr.siegeClock[activeSide] * 0.068, 0.24, 0.96);
+      targetMom = dr.momentum + (sign * waveMag - dr.momentum) * 0.16;
+      let nextWave = dr.siegeClock[activeSide] >= 10 ? 3 : dr.siegeClock[activeSide] >= 6.2 ? 2 : dr.siegeClock[activeSide] >= 3.2 ? 1 : 0;
+      nextWave > dr.siegeWaves[activeSide] && (dr.siegeWaves[activeSide] = nextWave, nextWave >= 2 && w.t - dr.siegeEventAt[activeSide] >= 10 && (dr.siegeEventAt[activeSide] = w.t, note(w, "siege_peak", w.own || null, { team: activeSide, waves: nextWave })));
+    } else w.phase === "open" && (dr.siegeClock[0] = Math.max(0, dr.siegeClock[0] - dtObs * 1.15), dr.siegeClock[1] = Math.max(0, dr.siegeClock[1] - dtObs * 1.15), dr.siegeClock[0] < 1.4 && (dr.siegeWaves[0] = 0), dr.siegeClock[1] < 1.4 && (dr.siegeWaves[1] = 0));
+  } else
+    dr.siegeClock[0] = Math.max(0, dr.siegeClock[0] - dtObs * 0.65), dr.siegeClock[1] = Math.max(0, dr.siegeClock[1] - dtObs * 0.65);
+  if (dr.momentum = clamp4(targetMom, -1, 1), w.phase === "open" && w.own && w.own.i && !w.own.out) {
+    let carrierD = depth(w, w.own.s, w.own.x), st = carrierD >= 66 ? playerStarThreat(w.own) : 0;
+    if (st >= 0.62) {
+      dr.starSpotlightId = w.own.id, dr.starSpotlightSide = w.own.s;
+      let lastStarAt = dr.starMomentAt?.get(w.own.uid) ?? -99;
+      carrierD >= 72 && w.t - lastStarAt >= 8.5 && (dr.starMomentAt?.set(w.own.uid, w.t), note(w, "star_moment", w.own, { team: w.own.s, threat: +st.toFixed(2) }));
+    } else
+      dr.starSpotlightId = 0, dr.starSpotlightSide = -1;
+  } else w.phase !== "set" && (dr.starSpotlightId = 0, dr.starSpotlightSide = -1);
+  let u0 = matchUrgency(w, 0), u1 = matchUrgency(w, 1), targetTen = 0.06 + (u0.isGarbageTime && u1.isGarbageTime ? 0 : Math.max(Math.abs(u0.urgency), Math.abs(u1.urgency)) * 0.16), stare = dr.setPieceStare;
+  if (stare && w.phase === "set" && w.t <= stare.until)
+    targetTen = stare.kind === "penalty" ? 0.92 : 0.74;
+  else if (w.phase === "dead" && w.t - w.celebrate < 3.6)
+    targetTen = Math.max(0.25, 1 - (w.t - w.celebrate) * 0.22);
+  else if (w.phase === "open") {
+    let terrTen = attDepth >= 66 ? clamp4((attDepth - 66) / 34, 0, 1) * 0.36 : 0, shotLive = w.flight?.type === "shot" ? 0.36 : 0, looseBox = !w.own && !w.flight && (b.x < 17.5 || b.x > 87.5) && Math.abs(b.z - 34) < 20.5 ? 0.32 : 0, boxCarrier = 0;
+    if (w.own && w.own.i && attDepth >= 84 && Math.abs(w.own.z - 34) < 21)
+      boxCarrier = 0.26;
+    else if (w.own && w.own.i && attDepth >= 74 && Math.abs(w.own.z - 34) < 16) {
+      let ahead = 0;
+      for (let q of w.teams[1 - w.own.s])
+        q.i && !q.out && depth(w, w.own.s, q.x) > attDepth - 0.5 && ahead++;
+      ahead <= 1 && (boxCarrier = 0.28);
+    }
+    let waveTen = activeSide === 0 || activeSide === 1 ? Math.min(0.22, dr.siegeWaves[activeSide] * 0.09) : 0;
+    targetTen = clamp4(targetTen + terrTen + shotLive + looseBox + boxCarrier + waveTen, 0, 1);
+  }
+  let alpha = targetTen > dr.tension ? 0.32 : 0.09;
+  dr.tension = clamp4(dr.tension + (targetTen - dr.tension) * alpha, 0, 1);
+}
 function tick(w) {
   if (w.phase === "end") return;
   if (w.phase === "interval") {
@@ -28492,12 +28651,12 @@ function tick(w) {
     }
     if (advance(w), w.phase === "dead") {
       let b = w.ball;
-      roll(b), w.t - w.celebrate < 3.25 ? ((b.x < -1.65 || b.x > 106.65) && (b.vx *= -0.12, b.x = clamp4(b.x, -1.65, 106.65)), b.z = clamp4(b.z, 30.46, 37.54), b.vz *= 0.89, w.t - w.celebrate > 0.4 && (b.vx *= 0.78)) : (b.vx *= 0.87, b.vz *= 0.87), w.t >= w.resume.at && setup(w, w.resume);
+      roll(b), w.t - w.celebrate < 3.7 ? ((b.x < -1.65 || b.x > 106.65) && (b.vx *= -0.12, b.x = clamp4(b.x, -1.65, 106.65)), b.z = clamp4(b.z, 30.46, 37.54), b.vz *= 0.89, w.t - w.celebrate > 0.4 && (b.vx *= 0.78)) : (b.vx *= 0.87, b.vz *= 0.87), w.t >= w.resume.at && setup(w, w.resume);
     } else
       w.resume.kind === "throw" && (w.ball.y = R + (2.15 - R) * clamp4((w.t - w.cut) / 0.55)), w.t >= w.resume.at && restart(w);
   }
-  if (w.n >= Math.round(w.halfSecs * w.half / DT) + (w.extra || 0)) {
-    let isPen = w.resume?.kind === "penalty" || w.flight?.hit?.restart === "penalty", isShotInFlight = w.flight?.type === "shot" && (len(w.ball.vx, w.ball.vz) >= 1.5 || w.ball.y > R + 0.12 || w.t - (w.flight.time || 0) <= 1.3) || shotActiveBefore, recentShot = Math.max(w.lastShotAt?.[0] ?? -9, w.lastShotAt?.[1] ?? -9) > w.t - 0.55, looseInBox = !w.own && !w.flight && w.phase === "open" && (w.ball.x < 17 || w.ball.x > 88) && Math.abs(w.ball.z - 34) < 21, celebrating = w.phase === "dead" && w.t - w.celebrate < 2.8, ballD = w.own ? depth(w, w.own.s, w.ball.x) : w.flight ? depth(w, w.flight.s, w.ball.x) : 0, isLiveDanger = w.phase === "set" && (w.resume?.kind === "corner" || w.resume?.kind === "free" && depth(w, w.resume.s, w.resume.x) > 68) || w.phase === "open" && (ballD > 76 || !!w.pendingAdvantage) || looseInBox || recentShot, halfExtraUsed = (w.extra || 0) - (w.halfExtraBase || 0);
+  if (w.n % 5 === 0 && updateDramaTelemetry(w), w.n >= Math.round(w.halfSecs * w.half / DT) + (w.extra || 0)) {
+    let isPen = w.resume?.kind === "penalty" || w.flight?.hit?.restart === "penalty", isShotInFlight = w.flight?.type === "shot" && (len(w.ball.vx, w.ball.vz) >= 1.5 || w.ball.y > R + 0.12 || w.t - (w.flight.time || 0) <= 1.3) || shotActiveBefore, recentShot = Math.max(w.lastShotAt?.[0] ?? -9, w.lastShotAt?.[1] ?? -9) > w.t - 0.55, looseInBox = !w.own && !w.flight && w.phase === "open" && (w.ball.x < 17 || w.ball.x > 88) && Math.abs(w.ball.z - 34) < 21, celebrating = w.phase === "dead" && w.t - w.celebrate < 3.4, ballD = w.own ? depth(w, w.own.s, w.ball.x) : w.flight ? depth(w, w.flight.s, w.ball.x) : 0, isLiveDanger = w.phase === "set" && (w.resume?.kind === "corner" || w.resume?.kind === "free" && depth(w, w.resume.s, w.resume.x) > 68) || w.phase === "open" && (ballD > 76 || !!w.pendingAdvantage) || looseInBox || recentShot, halfExtraUsed = (w.extra || 0) - (w.halfExtraBase || 0);
     if (isPen && halfExtraUsed < 900 || isShotInFlight && halfExtraUsed < 700 || celebrating && halfExtraUsed < 500 || isLiveDanger && halfExtraUsed < 360) {
       w.extra = (w.extra || 0) + 1;
       return;
@@ -28517,7 +28676,7 @@ function fastFinish(w) {
 }
 
 // src/game/match3d/live-tape.js
-var S = 6, P = 22, steps = 1 / DT, EVENT_LABELS = {
+var S = 6, P = 22, steps = 1 / DT, DRAMA_EVENT_SET = new Set(DRAMA_EVENT_TYPES), EVENT_LABELS = {
   touchline: "\u51FA\u8FB9\u7EBF",
   behind: "\u51FA\u5E95\u7EBF",
   pass: "\u4F20\u7403",
@@ -28549,7 +28708,9 @@ var S = 6, P = 22, steps = 1 / DT, EVENT_LABELS = {
   complete: "\u63A5\u5E94",
   sub: "\u6362\u4EBA\u767B\u573A",
   advantage: "\u6709\u5229\u8FDB\u653B",
-  scan: "\u62AC\u5934\u89C2\u5BDF"
+  scan: "\u62AC\u5934\u89C2\u5BDF",
+  tip_save: "\u6307\u5C16\u795E\u6251",
+  rebound_scramble: "\u95E8\u524D\u8865\u5C04\u6DF7\u6218"
 }, RESTART_NAMES = {
   penalty: "\u70B9\u7403",
   free: "\u4EFB\u610F\u7403",
@@ -28585,14 +28746,14 @@ var ease = (a) => (a = clamp4(a), a * a * (3 - 2 * a)), turn = (dx, dz, yaw) => 
   "sweeper_gk"
 ], ACE_CODE_MAP = Object.fromEntries(ACE_CODE_LIST.map((id, i) => [id, i]));
 function createLiveStream(w) {
-  let cap = Math.ceil((w.halfSecs * 2 + 180) * steps), M = new Uint16Array(cap * P * S), B = new Float32Array(cap * 4), I = new Uint16Array(cap * 5), SPEC_IDX = new Uint8Array(cap * P), FORM = new Int8Array(cap * P), CAP = new Uint8Array(cap * P), SPIN = new Int16Array(cap * 2), FLIGHT = new Uint8Array(cap * 2), ARROWS = new Uint16Array(cap * 10), CAM_HINT = new Uint8Array(cap), ids = w.players.map((p) => p.id), by = Object.fromEntries(ids.map((id) => [id, []])), specCatalog = [], specLookup = /* @__PURE__ */ new Map();
+  let cap = Math.ceil((w.halfSecs * 2 + 180) * steps), M = new Uint16Array(cap * P * S), B = new Float32Array(cap * 4), I = new Uint16Array(cap * 5), SPEC_IDX = new Uint8Array(cap * P), FORM = new Int8Array(cap * P), CAP = new Uint8Array(cap * P), SPIN = new Int16Array(cap * 2), FLIGHT = new Uint8Array(cap * 2), ARROWS = new Uint16Array(cap * 10), CAM_HINT = new Uint8Array(cap), TENSION = new Uint8Array(cap), MOMENTUM = new Int8Array(cap), SPOTLIGHT = new Uint16Array(cap), STARE = new Uint8Array(cap), ids = w.players.map((p) => p.id), by = Object.fromEntries(ids.map((id) => [id, []])), specCatalog = [], specLookup = /* @__PURE__ */ new Map();
   function registerSpec(p) {
     let key = p.s + ":" + p.uid;
     if (specLookup.has(key)) return specLookup.get(key);
     let idx = specCatalog.length;
     return specCatalog.push({ uid: p.uid, num: p.num, name: p.name, side: p.s, styleTag: p.styleTag || "", styleColor: p.styleColor || "" }), specLookup.set(key, idx), idx;
   }
-  let events = [], live = [], markers = [], goals = [], cuts = [], whistles = [], listOfSlides = /* @__PURE__ */ new Set(), throws = [], subEvents = [], shoutEvents = [], aiShiftEvents = [], aceEvents = [], captainEvents = [], maverickEvents = [], wallSetups = [], wallJumps = [], fxEvents = [], count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
+  let events = [], live = [], markers = [], goals = [], cuts = [], whistles = [], listOfSlides = /* @__PURE__ */ new Set(), throws = [], subEvents = [], shoutEvents = [], aiShiftEvents = [], aceEvents = [], captainEvents = [], maverickEvents = [], wallSetups = [], wallJumps = [], fxEvents = [], dramaEvents = [], count = 0, cursor = 0, cut = 0, walk = null, sent = null, standIn = null, activeShot = null;
   function recordFrame() {
     if (count >= cap) return;
     for (count && w.t - B[(count - 1) * 4 + 3] > DT * 1.5 && w.cut !== w.t && cut++; cursor < w.log.length; ) {
@@ -28623,13 +28784,29 @@ function createLiveStream(w) {
           quiet: !!e.quiet
         });
       }
-      if ((e.type === "captainTalk" || e.type === "captainChange") && captainEvents.push(e), e.type === "maverick" && maverickEvents.push(e), EVENT_LABELS[e.type] && e.id) {
+      if ((e.type === "captainTalk" || e.type === "captainChange") && captainEvents.push(e), e.type === "maverick" && maverickEvents.push(e), DRAMA_EVENT_SET.has(e.type) && (dramaEvents.push(e), fxEvents.push({
+        time: e.time,
+        type: "drama",
+        dramaType: e.type,
+        kind: e.kind || null,
+        actionCode: e.actionCode || null,
+        team: e.team ?? null,
+        id: e.id || 0,
+        gkId: e.gkId || 0,
+        duration: e.duration || 0,
+        waves: e.waves || 0,
+        x: e.x,
+        y: e.y,
+        z: e.z,
+        name: e.name || (e.id ? w.names[e.id] : ""),
+        num: e.num || (e.id ? w.shirts[e.id] : 0)
+      })), EVENT_LABELS[e.type] && e.id) {
         let last = live.at(-1);
         e.type === "post" && last?.cut === e.cut && last.id === e.id && ((last.type === "block" || last.type === "deflect") && (e.postLabel = last.type === "block" ? "\u5C01\u5835\u540E\u4E2D\u67F1" : "\u6298\u5C04\u540E\u4E2D\u67F1"), last.type === "save" && (e.postLabel = "\u6251\u6551\u540E\u4E2D\u67F1"));
         let detail = e.type === "trap" || e.type === "cushion", keep = last?.id === e.id && last.cut === e.cut && e.time - last.time < 0.39 && ["intercept", "won", "poke", "recover", "catch", "save", "block", "complete"].includes(last.type);
         (!detail || !keep) && live.push(e);
       }
-      e.id && by[e.id] && by[e.id].push(e), (e.type === "shot" || e.type === "header") && (activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: !1, index: markers.length, cut: e.cut, restart: e.restart, aceId: e.aceId || null }, markers.push(activeShot)), e.type === "goal" && ((!activeShot || e.time - activeShot.time > 2.6 || e.ownGoal) && (activeShot = { actor: e.id, time: Math.max(0, e.time - 0.8), index: markers.length, cut: e.cut }, markers.push(activeShot)), Object.assign(activeShot, {
+      e.id && by[e.id] && by[e.id].push(e), (e.type === "shot" || e.type === "header") && (activeShot = { actor: e.id, actorName: w.names[e.id], actorNum: w.shirts[e.id], time: e.time, finish: e.time + 0.65, goal: !1, index: markers.length, cut: e.cut, restart: e.restart, aceId: e.aceId || null, actionCode: e.actionCode || null }, markers.push(activeShot)), e.type === "goal" && ((!activeShot || e.time - activeShot.time > 2.6 || e.ownGoal) && (activeShot = { actor: e.id, time: Math.max(0, e.time - 0.8), index: markers.length, cut: e.cut }, markers.push(activeShot)), Object.assign(activeShot, {
         finish: e.time,
         goal: !0,
         team: e.team,
@@ -28644,13 +28821,18 @@ function createLiveStream(w) {
         minute: e.minute,
         scoreAfter: e.score ? [...e.score] : [...w.score],
         aceId: e.aceId || activeShot.aceId || null,
-        aceName: e.aceName || null
-      }), goals.push(activeShot), fxEvents.push({ time: e.time, type: "goal", x: e.x, y: e.y, z: e.z, team: e.team, id: activeShot.actor }), activeShot = null);
+        aceName: e.aceName || null,
+        actionCode: e.actionCode || activeShot.actionCode || null
+      }), goals.push(activeShot), fxEvents.push({ time: e.time, type: "goal", x: e.x, y: e.y, z: e.z, team: e.team, id: activeShot.actor, actionCode: activeShot.actionCode || null }), activeShot = null);
     }
     let b = w.ball, j = count * 4;
     B[j] = b.x, B[j + 1] = b.y, B[j + 2] = b.z, B[j + 3] = w.t, SPIN[count * 2] = clamp4(Math.round((b.spinY || 0) * 100), -3e4, 3e4), SPIN[count * 2 + 1] = clamp4(Math.round((b.spinTop || 0) * 100), -3e4, 3e4);
     let bSpd = Math.hypot(b.vx || 0, b.vz || 0, b.vy || 0), flAce = w.flight?.aceId && ACE_CODE_MAP[w.flight.aceId] || 0;
     FLIGHT[count * 2] = flAce, FLIGHT[count * 2 + 1] = clamp4(Math.round(bSpd * 5), 0, 255);
+    let dr = w.drama;
+    TENSION[count] = clamp4(Math.round((dr?.tension ?? 0) * 255), 0, 255), MOMENTUM[count] = clamp4(Math.round((dr?.momentum ?? 0) * 127), -127, 127), SPOTLIGHT[count] = dr?.starSpotlightId || 0;
+    let stare = dr?.setPieceStare;
+    STARE[count] = stare && w.phase === "set" && w.t <= stare.until ? stare.kind === "penalty" ? 1 : 2 : 0;
     let camHint = 0, isWideSetPiece = (w.phase === "set" || w.phase === "dead") && (w.resume?.kind === "goalKick" || w.resume?.kind === "corner"), isOwnGkPlay = !!(w.own && !w.own.i && (w.own.hands > w.t || (dir(w, w.own.s) === 1 ? b.x < 24 : b.x > 81))), isGkRestartFlight = !!(w.flight && (w.flight.hit?.restart === "goalKick" || w.flight.gkThrow));
     if (isWideSetPiece || isOwnGkPlay || isGkRestartFlight)
       camHint = 2;
@@ -28683,7 +28865,7 @@ function createLiveStream(w) {
   }
   recordFrame();
   function stepOne() {
-    return w.phase === "end" || w.phase === "interval" ? !1 : (walk && w.t - w.celebrate < 3.24 ? (walk.ball = { ...w.ball }, advance(walk)) : walk = null, tick(w), recordFrame(), !0);
+    return w.phase === "end" || w.phase === "interval" ? !1 : (walk && w.t - w.celebrate < 3.69 ? (walk.ball = { ...w.ball }, advance(walk)) : walk = null, tick(w), recordFrame(), !0);
   }
   function stepUntil(targetTime, maxSteps = 120) {
     let n = 0;
@@ -28855,7 +29037,8 @@ function createLiveStream(w) {
               power: pow,
               header: isHead,
               kind: isVolley ? "volley" : e.type,
-              style: e.kickStyle || "push"
+              style: e.kickStyle || "push",
+              actionCode: e.actionCode || null
             }, p.hit.side = e.foot && Math.abs(pt.x) < 0.26 ? e.foot : pt.x > 0.045 ? 1 : -1, isHead && dt >= -0.34 && dt < 0.02)
               p.gather = Math.max(p.gather || 0, ease((dt + 0.34) / 0.14) * (1 - ease((dt + 0.12) / 0.14)));
             else if (!isHead && !isVolley) {
@@ -28912,6 +29095,10 @@ function createLiveStream(w) {
       flightAce: ACE_CODE_LIST[FLIGHT[i * 2]] || null,
       ballSpeed: FLIGHT[i * 2 + 1] / 5,
       camHint: CAM_HINT[i] || 0,
+      tension: (TENSION[i] || 0) / 255,
+      momentum: (MOMENTUM[i] || 0) / 127,
+      starSpotlight: SPOTLIGHT[i] || 0,
+      stareKind: STARE[i] === 1 ? "penalty" : STARE[i] === 2 ? "free" : null,
       runArrows
     };
   }
@@ -28934,6 +29121,7 @@ function createLiveStream(w) {
     captainEvents,
     maverickEvents,
     fxEvents,
+    dramaEvents,
     wallJumps,
     stepOne,
     stepUntil,
