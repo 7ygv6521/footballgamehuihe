@@ -712,76 +712,113 @@ function keepers(w) {
     const g = squad.find(p => !p.out && !p.i); if (!g || g === w.own || w.t < g.lock || w.t < g.next) continue;
     const b = w.ball, s = g.s, d = dir(w, s), x = depth(w, s, b.x), dist = gap(g, b);
     const isMiracle = g.aceSkill === 'miracle_save';
-    read(w, g, x < 34 ? (isMiracle ? 0.065 : 0.08) : (isMiracle ? 0.18 : 0.24));
-    if (x < 34) { g.face = bearing(b.x - g.x, b.z - g.z); g.faceUntil = w.t + 0.26; }
-    // V8.4-C.10 #14: Strictly keep goalkeeper inside the ±3.66m goalmouth frame (|z-34| <= 3.15m default) so they NEVER watch shots from outside the post!
-    let to = pos(w, s, clamp(x * 0.16, 1.4, 13.5), 34 + clamp((b.z - 34) * Math.min(0.18, 4.2 / Math.max(8, x)), -3.05, 3.05));
+    const isSweeper = g.styleTag === '清道夫门将';
+    read(w, g, x < 36 ? (isMiracle ? 0.06 : 0.075) : (isMiracle ? 0.16 : 0.22));
+    if (x < 36) { g.face = bearing(b.x - g.x, b.z - g.z); g.faceUntil = w.t + 0.26; }
+    // V6.2.6: Sweeper-Keepers naturally hold a higher starting position (up to 18m) ready to sweep behind a high line,
+    // while line-keepers hold a disciplined goalmouth stance (|z-34| <= 3.05m)!
+    const baseGkD = isSweeper ? clamp(x * 0.25, 2.8, 17.8) : clamp(x * 0.17, 1.6, 12.2);
+    let to = pos(w, s, baseGkD, 34 + clamp((b.z - 34) * Math.min(0.18, 4.2 / Math.max(8, x)), -3.05, 3.05));
     let job = 'keeper';
-    let pace = 4.6;
+    let pace = isSweeper ? 5.2 : 4.6;
     // 1. Receiving intentional back-pass from teammate
     if (!w.own && w.flight?.to === g.id) {
       const t = clamp(((g.x - b.x) * b.vx + (g.z - b.z) * b.vz) / Math.max(1, b.vx * b.vx + b.vz * b.vz), 0, 2.8);
-      go(g, { x: b.x + b.vx * t, z: b.z + b.vz * t }, 7.2, 'receive-run'); g.next = w.t + 0.056; continue;
+      go(g, { x: b.x + b.vx * t, z: b.z + b.vz * t }, 7.4, 'receive-run'); g.next = w.t + 0.056; continue;
     }
-    // 2. Own-possession build-up support: step off goal line while staying centered near the frame!
-    if (w.own && w.own.s === s && x < 54) {
-      const buildX = clamp(4.8 + x * 0.18, 6.0, 12.8);
-      const buildZ = 34 + clamp((b.z - 34) * 0.15, -3.25, 3.25);
+    // 2. Own-possession build-up support: step off goal line (sweepers push to edge of box to act as +1 outlet!)
+    if (w.own && w.own.s === s && x < 68) {
+      const buildX = isSweeper ? clamp(6.4 + x * 0.21, 8.2, 18.6) : clamp(4.8 + x * 0.18, 6.0, 12.8);
+      const buildZ = 34 + clamp((b.z - 34) * 0.16, -3.4, 3.4);
       to = pos(w, s, buildX, buildZ);
       job = 'keeper-build';
-      pace = 5.0;
+      pace = isSweeper ? 5.6 : 5.0;
     }
     // 3. Shot-stopping line tracking (highest defensive priority when an opposing shot is flying!)
     if (!w.own && w.flight?.type === 'shot' && w.flight?.s !== s && b.vx * d < -0.5) {
       const t = (g.x - b.x) / b.vx;
       if (t > 0 && t < 1.75) {
         const meet = b.z + b.vz * t;
-        if (Math.abs(meet - 34) < 6.8) { to = { x: g.x, z: clamp(meet, 30.65, 37.35) }; job = 'save'; pace = isMiracle ? 8.2 : 7.6; }
+        if (Math.abs(meet - 34) < 6.8) { to = { x: g.x, z: clamp(meet, 30.65, 37.35) }; job = 'save'; pace = isMiracle ? 8.3 : 7.8; }
       }
     }
-    // 3b. V8.4-C.10 #15: Aggressive goalkeeper aerial cross/corner claim into the box (high aerial deliveries only)!
-    if (job !== 'save' && !w.own && w.flight && w.flight.s !== s && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.longThrow) && b.y >= 0.72) {
-      const meetX = clamp(b.x + b.vx * 0.65, 0.8, 104.2);
-      const meetZ = clamp(b.z + b.vz * 0.65, 22.0, 46.0);
-      if (depth(w, s, meetX) < 13.4 && Math.abs(meetZ - 34) < 12.8 && gap(g, { x: meetX, z: meetZ }) < 13.5) {
+    // 3b. Aggressive goalkeeper aerial cross / corner / attacking-FK claim into the box (high deliveries only)!
+    if (job !== 'save' && !w.own && w.flight && w.flight.s !== s && !w.flight.lowCross
+      && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.restart === 'free' || w.flight.hit?.longThrow) && b.y >= 0.56) {
+      const tAir = clamp(0.44 + Math.max(0, b.vy) * 0.11, 0.36, 0.90);
+      const meetX = clamp(b.x + b.vx * tAir, 0.8, 104.2);
+      const meetZ = clamp(b.z + b.vz * tAir, 20.5, 47.5);
+      const maxClaimD = isSweeper ? 14.8 : 12.4;
+      const maxClaimR = isSweeper ? 15.6 : 13.4;
+      if (depth(w, s, meetX) < maxClaimD && Math.abs(meetZ - 34) < 13.4 && gap(g, { x: meetX, z: meetZ }) < maxClaimR) {
         to = { x: meetX, z: meetZ };
         job = 'claim';
-        pace = isMiracle ? 8.0 : 7.6;
+        pace = isMiracle ? 8.5 : isSweeper ? 8.4 : 8.0;
       }
     }
-    // 4. Sweeper-Keeper: collect loose balls in box, sweep through-balls behind backline, or rush out early on 1v1 breakaways!
+    // 4. Sweeper-Keeper: collect loose balls in box, sweep through-balls behind backline, or charge out decisively on 1v1s!
     if (job !== 'save' && job !== 'claim') {
-      if (!w.own && inbox(w, s, b) && dist < 10.5 && len(b.vx, b.vz) < 12.5 && w.flight?.from !== g.id) {
-        to = { x: b.x + b.vx * 0.20, z: b.z + b.vz * 0.20 }; job = 'collect'; pace = 7.1;
-      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < 33 && Math.abs(b.z - 34) < 24) {
-        const leadT = clamp(0.45 + ((g.mental || 5.5) - 5.0) * 0.05, 0.38, 0.65);
+      if (!w.own && inbox(w, s, b) && dist < 15.2 && len(b.vx, b.vz) < 16.5 && w.flight?.from !== g.id) {
+        to = { x: clamp(b.x + b.vx * 0.24, 0.6, 104.4), z: clamp(b.z + b.vz * 0.24, 14.0, 54.0) };
+        job = 'collect';
+        pace = isSweeper ? 8.3 : 7.8;
+      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < (isSweeper ? 42 : 32) && Math.abs(b.z - 34) < 25) {
+        const leadT = clamp(0.42 + ((g.mental || 5.5) - 5.0) * 0.05 + (isSweeper ? 0.10 : 0), 0.38, 0.82);
         const meet = { x: clamp(b.x + b.vx * leadT, 1, 104), z: clamp(b.z + b.vz * leadT, 6, 62) };
         const meetD = depth(w, s, meet.x);
-        if (meetD < 26.5) {
+        const maxSweepD = isSweeper ? 29.5 : 21.0;
+        if (meetD < maxSweepD) {
           let oppArr = 99;
           for (const opp of w.teams[1 - s]) {
             if (!opp.i || opp.out) continue;
             const a = arrival(opp, meet);
             if (a < oppArr) oppArr = a;
           }
+          let defArr = 99;
+          for (const q of squad) {
+            if (!q.i || q.out) continue;
+            const a = arrival(q, meet);
+            if (a < defArr) defArr = a;
+          }
           const gkArr = arrival(g, meet);
-          const defBetween = squad.some(q => q.i && !q.out && depth(w, s, q.x) < meetD + 1.5 && gap(q, meet) < 6.5);
-          if (!defBetween && (gkArr < oppArr + 0.08 || (meetD < 17.5 && gkArr < oppArr + 0.22))) {
-            to = meet; job = 'sweep'; pace = isMiracle ? 8.3 : 7.95;
+          // Only stand down if our defender clearly beats the attacker to the ball!
+          const defComfortablyFirst = defArr < oppArr - 0.18 && defArr < gkArr + 0.12;
+          const sweepEdge = isSweeper ? 0.28 : 0.14;
+          if (!defComfortablyFirst && (gkArr < oppArr + sweepEdge || (meetD < 17.5 && gkArr < oppArr + 0.38))) {
+            to = meet; job = 'sweep'; pace = isMiracle ? 8.8 : isSweeper ? 8.75 : 8.2;
           }
         }
-      } else if (w.own && w.own.s !== s && x < 29 && Math.abs(b.z - 34) < 18) {
-        const goalSideDef = squad.filter(q => q.i && !q.out && depth(w, s, q.x) < x - 0.8 && Math.abs(q.z - b.z) < 8.5).length;
-        if (goalSideDef === 0 && x < 27.5) {
-          // True 1v1 breakaway: rush out early while keeping lateral angle anchored inside goalframe!
-          const rushZCap = x > 11 ? 3.35 : 4.15;
-          to = pos(w, s, clamp(x * 0.52, 2.8, 11.8), 34 + clamp((b.z - 34) * 0.52, -rushZCap, rushZCap));
+      } else if (w.own && w.own.s !== s && x < (isSweeper ? 29.5 : 25.0) && Math.abs(b.z - 34) < 20) {
+        const goalSideDef = squad.filter(q => q.i && !q.out && depth(w, s, q.x) < x - 0.5 && Math.abs(q.z - b.z) < 5.8).length;
+        const tightFrontDef = squad.some(q => q.i && !q.out && depth(w, s, q.x) < x - 0.3 && gap(q, b) < 3.0);
+        const heavyTouchLoose = Boolean(w.own.lastTrapHeavy && (w.t - (w.own.lastTrapAt ?? -99)) < 0.85 && x < 21.5);
+        const clean1v1 = goalSideDef === 0 && x < (isSweeper ? 28.5 : 24.5);
+        const boxFreeShot = x < 16.2 && Math.abs(b.z - 34) < 14.5 && !tightFrontDef;
+        if (clean1v1 || boxFreeShot || heavyTouchLoose) {
+          // V6.2.6 Fix: Charge FORWARD toward the striker's projected path to close the angle & smother (NEVER back up as x shrinks!)
+          const projX = clamp(b.x + (w.own.vx || 0) * 0.26, 1.0, 104.0);
+          const projZ = clamp(b.z + (w.own.vz || 0) * 0.26, 12.0, 56.0);
+          const pD = depth(w, s, projX);
+          const curGkD = depth(w, s, g.x);
+          if (pD <= 15.8 || heavyTouchLoose) {
+            // Inside box or heavy touch: charge directly onto the ball/striker's feet to physically smother!
+            const smD = clamp(pD - 0.50, 1.6, 15.5);
+            const smZ = clamp(projZ * 0.82 + 34 * 0.18, 25.5, 42.5);
+            to = pos(w, s, smD, smZ);
+            job = 'rush';
+            pace = isMiracle ? 8.7 : isSweeper ? 8.6 : 8.15;
+          } else {
+            // Approaching box in 1v1: sprint out decisively to cut angle (never retreat behind curGkD!)
+            const cutD = clamp(Math.max(curGkD + 0.8, pD * 0.62), 6.5, isSweeper ? 16.0 : 13.5);
+            const rushZCap = pD > 12 ? 3.8 : 4.6;
+            to = pos(w, s, cutD, 34 + clamp((projZ - 34) * 0.56, -rushZCap, rushZCap));
+            job = 'rush';
+            pace = isMiracle ? 8.5 : isSweeper ? 8.45 : 7.95;
+          }
+        } else if (dist < 14 && Math.abs(b.z - 34) < 13 && x < 18) {
+          to = pos(w, s, clamp(Math.max(depth(w, s, g.x), x * 0.64), 2.2, 8.8), 34 + clamp((b.z - 34) * 0.42, -3.5, 3.5));
           job = 'rush';
-          pace = isMiracle ? 7.9 : 7.5;
-        } else if (dist < 13 && Math.abs(b.z - 34) < 12) {
-          to = pos(w, s, clamp(x * 0.58, 1.2, 6.8), 34 + clamp((b.z - 34) * 0.38, -3.25, 3.25));
-          job = 'rush';
-          pace = 7.0;
+          pace = 7.4;
         }
       }
     }
@@ -821,9 +858,10 @@ function keeperTouch(w) {
       }
     }
 
-    // V8.4-C.10 #15: Goalkeeper aerial cross / corner / long-throw claim OR two-fist punch (high aerial balls only — low driven crosses flash past!)
-    const isCrossBall = Boolean(w.flight && w.flight.s !== g.s && w.flight.type !== 'shot' && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.longThrow));
-    if (isCrossBall && b.y >= 0.72 && depth(w, g.s, b.x) < 14.0 && Math.abs(b.z - 34) < 13.4 && dist <= Math.min(2.58, 2.20 + 0.048 * g.keep + (isMiracleGk ? 0.16 : 0)) && b.y <= (3.02 + 0.045 * g.keep)) {
+    // V8.4-C.10 #15 + V6.2.6: Goalkeeper aerial cross / corner / attacking-FK / long-throw claim OR two-fist punch (high aerial balls only — low driven crosses flash past!)
+    const isSweeperGk = g.styleTag === '清道夫门将';
+    const isCrossBall = Boolean(w.flight && w.flight.s !== g.s && w.flight.type !== 'shot' && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.restart === 'free' || w.flight.hit?.longThrow));
+    if (isCrossBall && b.y >= 0.56 && depth(w, g.s, b.x) < (isSweeperGk ? 15.2 : 14.0) && Math.abs(b.z - 34) < 13.8 && dist <= Math.min(2.60, 2.24 + 0.044 * g.keep + (isSweeperGk ? 0.12 : 0) + (isMiracleGk ? 0.14 : 0)) && b.y <= (3.08 + 0.045 * g.keep)) {
       const crowdOpps = w.teams[1 - g.s].filter(q => !q.out && gap(q, b) < 2.5).length;
       const claimProb = clamp(0.54 + 0.032 * g.keep + (isMiracleGk ? 0.14 : 0) - crowdOpps * 0.24, 0.20, 0.90);
       if (crowdOpps <= 1 && w.rand() < claimProb) {
@@ -1009,21 +1047,43 @@ function pickDutyTaker(w, s, kind, active, X) {
   return pool.slice().sort((p, q) => gap(p, b) - gap(q, b))[0];
 }
 
+function pickSetPieceRoutine(w, s, kind, weightedPool) {
+  w.lastSetPieceRoutine ||= [{}, {}];
+  const prev = w.lastSetPieceRoutine[s][kind] || null;
+  const filtered = weightedPool.length > 1 ? weightedPool.filter(x => x.id !== prev) : weightedPool;
+  const pool = filtered.length ? filtered : weightedPool;
+  const total = pool.reduce((sum, x) => sum + Math.max(0.01, x.w), 0);
+  let r = w.rand() * total;
+  let chosen = pool[0].id;
+  for (const item of pool) {
+    r -= Math.max(0.01, item.w);
+    if (r <= 0) { chosen = item.id; break; }
+  }
+  w.lastSetPieceRoutine[s][kind] = chosen;
+  return chosen;
+}
+
 export function setup(w, r) {
   // Apply any queued substitutions cleanly at dead-ball restart!
   flushSubstitutions(w);
   const { kind, s, x, z } = r, d = dir(w, s), X = depth(w, s, x);
   const b = w.ball; Object.assign(b, { x, z, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 });
   w.setPieceRuns = null;
+  w.setPiecePlan = null;
   w.wallIds = null;
   w.wallJumpWindow = null;
   w.pendingAdvantage = null;
   w.shortCornerMateId = null;
+  w.edgeCutbackMateId = null;
+  w.fkLayoffMateId = null;
+  w.gkFbChipId = null;
   for (const p of w.players) p.runArrow = null;
   const a = w.teams[s].filter(p => !p.out), def = w.teams[1 - s].filter(p => !p.out);
+  const ord = w.orders?.[s] || 'balanced';
   const pick = kind === 'goalKick' ? a[0]
     : kind === 'kickoff' ? a.find(p => p.i === 9) || a.at(-1)
     : pickDutyTaker(w, s, kind, a, X);
+  let routine = kind;
   if (kind === 'kickoff') {
     for (const p of w.players) {
       const isKickingBack = p.s === s && p.i && p.back;
@@ -1036,12 +1096,32 @@ export function setup(w, r) {
     const mate2 = a.find(p => p.i === 5 && p !== pick && p !== mate);
     if (mate2) moveTo(mate2, pos(w, s, 34.5, 28.5));
   } else if (kind === 'goalKick') {
+    // V6.2.6: 4 organic goal-kick build-up variations (split short, Pep/Arteta wide FB chip, midfield pivot switch, long target #9)
+    routine = pickSetPieceRoutine(w, s, 'goalKick', [
+      { id: 'split_short', w: (ord === 'possession' || ord === 'balanced') ? 3.2 : ord === 'attack' ? 2.4 : 1.0 },
+      { id: 'fb_chip', w: (ord === 'possession' || ord === 'wing' || ord === 'attack') ? 2.5 : 1.4 },
+      { id: 'mid_switch', w: 1.9 },
+      { id: 'long_target', w: (ord === 'defend' || ord === 'counter') ? 4.2 : ord === 'wing' ? 1.5 : 0.7 },
+    ]);
     const cbs = a.filter(p => p.i && p.back && !p.wide);
+    const fbs = a.filter(p => p.i && p.back && p.wide);
+    const dm = a.find(p => p.i && !p.back && !p.front) || null;
+    const chipFb = fbs.length ? fbs[Math.floor(w.rand() * fbs.length)] : null;
+    if (routine === 'fb_chip' && chipFb) w.gkFbChipId = chipFb.id;
     for (const p of w.players) {
       const far = p.s !== s;
       if (!p.i) { moveTo(p, pos(w, p.s, 4, 34)); continue; }
-      if (!far && p === cbs[0]) { moveTo(p, pos(w, s, 14.5, 19.5)); continue; }
-      if (!far && p === cbs[1]) { moveTo(p, pos(w, s, 14.5, 48.5)); continue; }
+      if (!far && p === cbs[0]) { moveTo(p, pos(w, s, routine === 'long_target' ? 20.5 : 14.2, routine === 'split_short' ? 18.0 : 21.5)); continue; }
+      if (!far && p === cbs[1]) { moveTo(p, pos(w, s, routine === 'long_target' ? 20.5 : 14.2, routine === 'split_short' ? 50.0 : 46.5)); continue; }
+      if (!far && routine === 'split_short' && p === dm) { moveTo(p, pos(w, s, 21.5, 34 + (w.rand() - 0.5) * 6)); continue; }
+      if (!far && routine === 'fb_chip' && p === chipFb) {
+        moveTo(p, pos(w, s, 32.5 + w.rand() * 4.5, p.lane < 0 ? 6.8 : 61.2));
+        continue;
+      }
+      if (!far && routine === 'long_target' && p.front) {
+        moveTo(p, pos(w, s, 49.0 + w.rand() * 7.0, clamp(34 + p.lane * 16, 12, 56)));
+        continue;
+      }
       // FIFA goal-kick rule: all opposing players must stay outside the penalty area (>=20m from goal line)
       const xx = far ? clamp(82 - p.band * 46, 21.5, 84) : 20 + p.band * 42;
       moveTo(p, pos(w, s, xx, clamp(34 + p.lane * 22 + (w.rand() - 0.5) * 3.5, 5, 63)));
@@ -1051,8 +1131,28 @@ export function setup(w, r) {
     const side = z < 34 ? -1 : 1;
     const boxAttackers = [];
     let shortOpt = null;
+    if (corner) {
+      // V6.2.6: 5 distinct non-repeating corner routines
+      routine = pickSetPieceRoutine(w, s, 'corner', [
+        { id: 'near_flick', w: 2.3 },
+        { id: 'far_overload', w: 2.3 },
+        { id: 'edge_cutback', w: (ord === 'possession' || ord === 'attack') ? 2.1 : 1.5 },
+        { id: 'short_play', w: ord === 'possession' ? 2.6 : (ord === 'balanced' || ord === 'wing') ? 1.9 : 1.2 },
+        { id: 'classic_box', w: 2.0 },
+      ]);
+    } else if (freekick) {
+      const DfkEst = len(105 - X, 34 - z);
+      const canDirect = Math.abs(z - 34) <= 21.5 && DfkEst < (pick.aceSkill === 'set_piece' ? 33.5 : 30.5);
+      // V6.2.6: 5 distinct non-repeating attacking FK routines
+      routine = pickSetPieceRoutine(w, s, 'free_att', [
+        ...(canDirect ? [{ id: 'direct_shot', w: pick.aceSkill === 'set_piece' ? 4.8 : 3.4 }] : []),
+        { id: 'diagonal_far', w: 2.4 },
+        { id: 'driven_near', w: 2.1 },
+        { id: 'quick_layoff', w: (ord === 'possession' || ord === 'attack') ? 2.3 : 1.6 },
+        { id: 'edge_switch', w: 1.5 },
+      ]);
+    }
     if (!penalty) {
-      // Structured 4-lane set-piece attack: near-post, central aerial target, far-post, edge-box (+ short corner option!)
       const attackers = a.filter(p => p.i && p !== pick);
       const backHold = attackers.filter(p => p.back && !p.wide).slice(0, 2);
       const boxCandidates = attackers.filter(p => !backHold.includes(p));
@@ -1069,34 +1169,64 @@ export function setup(w, r) {
       const edgeShooter = rem2.slice(1).sort((u, v) =>
         ((v.aceSkill === 'long_shot' ? 12 : 0) + v.shoot * 2) - ((u.aceSkill === 'long_shot' ? 12 : 0) + u.shoot * 2)
       )[0];
-      // V8.4-C.10 #19: Dedicated short-corner teammate on corners
       if (corner) {
         const rem3 = rem2.filter(p => p !== farRunner && p !== edgeShooter);
         shortOpt = rem3[0] || edgeShooter || null;
         if (shortOpt) w.shortCornerMateId = shortOpt.id;
+        if (edgeShooter) w.edgeCutbackMateId = edgeShooter.id;
+      } else if (freekick && routine === 'quick_layoff') {
+        const layoffOpt = edgeShooter || rem2[1] || nearRunner || null;
+        if (layoffOpt) w.fkLayoffMateId = layoffOpt.id;
       }
 
       const runMap = {};
       for (const [i, p] of attackers.entries()) {
         if (backHold.includes(p)) {
           moveTo(p, pos(w, s, 56 + 2.2 * i, 34 + (i % 2 ? 10 : -10)));
-        } else if (corner && p === shortOpt) {
-          moveTo(p, pos(w, s, 96.4, side < 0 ? 9.4 : 58.6));
+        } else if (corner && p === shortOpt && (routine === 'short_play' || w.rand() < 0.45)) {
+          moveTo(p, pos(w, s, routine === 'short_play' ? 97.6 : 96.2, side < 0 ? (routine === 'short_play' ? 8.2 : 10.0) : (routine === 'short_play' ? 59.8 : 58.0)));
+        } else if (freekick && routine === 'quick_layoff' && p.id === w.fkLayoffMateId) {
+          // Teammate peels into half-space beside the wall for a sharp layoff or wall-bypass pass!
+          const laySide = z < 34 ? 1 : -1;
+          moveTo(p, pos(w, s, clamp(X + 4.8, 68, 93), clamp(z + laySide * 6.8, 10, 58)));
+          runMap[p.id] = { tx: clamp(X + 10.5, 74, 96), tz: clamp(z + laySide * 5.2, 12, 56), kind: 'layoff' };
         } else if (p === central) {
-          moveTo(p, pos(w, s, 90.0, 34 + (w.rand() - 0.5) * 2.2));
-          runMap[p.id] = { tx: 97.6, tz: 34, kind: 'central-target' };
+          if (routine === 'far_overload' || routine === 'diagonal_far') {
+            moveTo(p, pos(w, s, 89.2, 34 - side * 5.8));
+            runMap[p.id] = { tx: 97.2, tz: 34 - side * 5.2, kind: 'far-post' };
+          } else if (routine === 'near_flick' || routine === 'driven_near') {
+            moveTo(p, pos(w, s, 91.5, 34 + side * 5.5));
+            runMap[p.id] = { tx: 99.0, tz: 34 + side * 4.2, kind: 'near-post' };
+          } else if (routine === 'edge_cutback') {
+            moveTo(p, pos(w, s, 94.0, 34 + side * 2.5));
+            runMap[p.id] = { tx: 99.5, tz: 34 + side * 3.0, kind: 'decoy' };
+          } else {
+            moveTo(p, pos(w, s, 90.0, 34 + (w.rand() - 0.5) * 2.2));
+            runMap[p.id] = { tx: 97.6, tz: 34, kind: 'central-target' };
+          }
           boxAttackers.push(p);
         } else if (p === nearRunner) {
-          moveTo(p, pos(w, s, 90.8, 34 + side * 10.2));
-          runMap[p.id] = { tx: 98.8, tz: 34 + side * 4.4, kind: 'near-post' };
+          if (routine === 'far_overload') {
+            moveTo(p, pos(w, s, 89.5, 34 + (w.rand() - 0.5) * 3));
+            runMap[p.id] = { tx: 96.8, tz: 34 - side * 2.5, kind: 'central-target' };
+          } else {
+            moveTo(p, pos(w, s, 91.0, 34 + side * (routine === 'near_flick' ? 9.2 : 10.2)));
+            runMap[p.id] = { tx: 99.0, tz: 34 + side * (routine === 'driven_near' ? 3.8 : 4.6), kind: 'near-post' };
+          }
           boxAttackers.push(p);
         } else if (p === farRunner) {
-          moveTo(p, pos(w, s, 89.0, 34 - side * 10.2));
-          runMap[p.id] = { tx: 96.8, tz: 34 - side * 5.6, kind: 'far-post' };
+          const farStartZ = routine === 'far_overload' ? (34 - side * 11.4) : (34 - side * 10.2);
+          moveTo(p, pos(w, s, 88.8, farStartZ));
+          runMap[p.id] = { tx: 97.0, tz: 34 - side * (routine === 'far_overload' ? 6.2 : 5.4), kind: 'far-post' };
           boxAttackers.push(p);
         } else if (p === edgeShooter) {
-          moveTo(p, pos(w, s, 81.5, 34 + (w.rand() - 0.5) * 4));
-          runMap[p.id] = { tx: 84.5, tz: 34 - side * 2.2, kind: 'edge' };
+          if (routine === 'edge_cutback' || routine === 'edge_switch') {
+            moveTo(p, pos(w, s, 83.2, 34 + side * 5.2));
+            runMap[p.id] = { tx: 85.4, tz: 34 + side * 2.4, kind: 'edge' };
+          } else {
+            moveTo(p, pos(w, s, 81.5, 34 + (w.rand() - 0.5) * 4));
+            runMap[p.id] = { tx: 84.5, tz: 34 - side * 2.2, kind: 'edge' };
+          }
           boxAttackers.push(p);
         } else {
           moveTo(p, pos(w, s, 87.5 + w.rand() * 5.5, 34 + p.lane * 13));
@@ -1173,7 +1303,6 @@ export function setup(w, r) {
         usedDef.add(zoneNear);
         moveTo(zoneNear, pos(w, s, 99.8, 34 + side * 4.8));
       }
-      // Man-mark each attacking box runner shoulder-to-shoulder (~1.5m tight) so both sprint neck-and-neck into a true 50/50 aerial header duel!
       const markers = defOut.filter(p => !usedDef.has(p)).sort((u, v) => (v.head + v.strength) - (u.head + u.strength));
       for (const att of boxAttackers) {
         const mk = markers.find(m => !usedDef.has(m));
@@ -1185,7 +1314,6 @@ export function setup(w, r) {
         const markZ = clamp(att.z + latShift, 14, 54);
         moveTo(mk, pos(w, s, markD, markZ));
       }
-      // Any leftover defender shadows the short-corner option or protects edge of box
       for (const rem of defOut) {
         if (usedDef.has(rem)) continue;
         usedDef.add(rem);
@@ -1197,23 +1325,35 @@ export function setup(w, r) {
       }
     }
     if (wallList.length) w.wallIds = wallList;
+  } else if (kind === 'free') {
+    // Midfield/own-half free kick: alternate between quick forward restart and composed build-up
+    routine = (X >= 36 && X <= 64 && w.rand() < 0.34) ? 'quick_free' : 'build_free';
   } else if (kind === 'throw') {
-    // Provide TWO realistic throw-in options (safe back-inward + down-the-line) + 2 box aerial targets on attacking throws (#21)!
+    // V6.2.6: 4 organic throw-in variations (down-the-line flick, inside half-space pivot bounce, safe back reset, attacking Delap long throw)
+    const canLong = X >= 72 && (pick.strength >= 5.2 || ord === 'wing' || ord === 'defend');
+    routine = pickSetPieceRoutine(w, s, 'throw', [
+      { id: 'line_flick', w: 2.5 },
+      { id: 'inside_pivot', w: 2.4 },
+      { id: 'safe_reset', w: 1.9 },
+      ...(canLong ? [{ id: 'long_throw', w: 2.1 }] : []),
+    ]);
     const nearMates = a.filter(p => p !== pick && p.i).sort((p, q) => gap(p, b) - gap(q, b));
     const shortMate = nearMates[0];
     const lineMate = nearMates[1];
+    const pivotMate = nearMates[2];
     const zIn = z < 34 ? 6.4 : 61.6;
-    const zLine = z < 34 ? 5.4 : 62.6;
-    if (shortMate) moveTo(shortMate, pos(w, s, clamp(X - 3.4, 4, 99), zIn));
-    if (lineMate) moveTo(lineMate, pos(w, s, clamp(X + 9.2, 7, 101), zLine));
-    if (X >= 84) {
+    const zLine = z < 34 ? 5.2 : 62.8;
+    const zPivot = z < 34 ? 13.8 : 54.2;
+    if (shortMate) moveTo(shortMate, pos(w, s, clamp(X - (routine === 'safe_reset' ? 6.2 : 3.4), 4, 99), zIn));
+    if (lineMate) moveTo(lineMate, pos(w, s, clamp(X + (routine === 'line_flick' ? 11.4 : 8.5), 7, 101), zLine));
+    if (pivotMate && routine === 'inside_pivot') moveTo(pivotMate, pos(w, s, clamp(X + 3.2, 8, 98), zPivot));
+    if (X >= 72 && routine === 'long_throw') {
       const boxTargets = a.filter(p => p !== pick && p !== shortMate && p !== lineMate && p.i)
         .sort((u, v) => (v.head + v.strength) - (u.head + u.strength))
         .slice(0, 2);
       if (boxTargets[0]) moveTo(boxTargets[0], pos(w, s, 95.5, z < 34 ? 26.5 : 41.5));
       if (boxTargets[1]) moveTo(boxTargets[1], pos(w, s, 97.2, 34));
     }
-    // Push any opponent crowding right on top of the short throw-in option slightly back to realistic marking distance
     for (const opp of def) {
       if (!opp.i) continue;
       if (shortMate && gap(opp, shortMate) < 3.6) {
@@ -1222,6 +1362,7 @@ export function setup(w, r) {
       }
     }
   }
+  w.setPiecePlan = { kind, routine, side: s };
   moveTo(pick, { x: x - d * 0.49, z });
   if (kind === 'throw' || kind === 'corner') moveTo(pick, { x: clamp(x, 0.42, 104.58), z: z < 34 ? 0.45 : 67.55 });
   for (const p of w.players) {
@@ -1236,19 +1377,21 @@ export function setup(w, r) {
     target(p, p.x, p.z, 0, 'restart');
   }
   pick.yaw = kind === 'throw' ? (z < 34 ? 0 : Math.PI) : bearing(d, 0);
-  const setupDelay = (w.halfSecs || 105) <= 140 ? 0.36 : 0.8;
-  w.deflected = null; w.last = pick; w.own = null; w.phase = 'set'; w.resume = { ...r, pick, at: w.t + setupDelay }; w.flight = null;
-  w.center = { x, z }; w.cut = w.t; note(w, 'setup', pick, { kind, wallIds: w.wallIds ? [...w.wallIds] : null });
+  const baseDelay = (w.halfSecs || 105) <= 140 ? 0.36 : 0.8;
+  const setupDelay = routine === 'quick_free' ? 0.20 : baseDelay;
+  w.deflected = null; w.last = pick; w.own = null; w.phase = 'set'; w.resume = { ...r, pick, routine, at: w.t + setupDelay }; w.flight = null;
+  w.center = { x, z }; w.cut = w.t; note(w, 'setup', pick, { kind, routine, wallIds: w.wallIds ? [...w.wallIds] : null });
 }
 
 function restart(w) {
   const a = w.resume, p = a.pick, { kind, s } = a, b = w.ball;
+  const routine = a.routine || w.setPiecePlan?.routine || kind;
   const teammates = w.teams[s].filter(q => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34));
   const ord = w.orders?.[s] || 'balanced';
   let chosen, targetMate = null, targetPt = null;
   const directFkAngleOk = Math.abs(b.z - 34) <= 21.5;
   const directFkRange = p.aceSkill === 'set_piece' ? 33.5 : p.shoot >= 7.2 ? 31.0 : 29.0;
-  const directFkProb = p.aceSkill === 'set_piece' ? 0.90 : p.shoot >= 7.2 ? 0.80 : 0.68;
+  const directFkProb = routine === 'direct_shot' ? 0.96 : (p.aceSkill === 'set_piece' ? 0.85 : 0.62);
 
   if (kind === 'penalty') {
     // V8.4-C.10 #21: 4 authentic penalty styles + GK pre-dive gamble!
@@ -1259,35 +1402,59 @@ function restart(w) {
       : (34 + (w.rand() < 0.5 ? -1 : 1) * (2.52 + w.rand() * 0.58));
     chosen = { type: 'shot', x: end(w, s), z: aimZ, penalty: true, penStyle };
     w.penGuess = { side: 1 - s, dir: w.rand() < 0.14 ? 0 : (w.rand() < 0.5 ? -1 : 1), until: w.t + 1.6 };
-  } else if (kind === 'free' && directFkAngleOk && D < directFkRange && w.rand() < directFkProb) {
+  } else if (kind === 'free' && routine === 'direct_shot' && directFkAngleOk && D < directFkRange && w.rand() < directFkProb) {
     // V6.2.5: Varied direct FK shot styles — curler over wall (finesse), driven knuckle (power), or sneaky low under/around wall!
     const rFk = w.rand();
     const isCurver = p.aceSkill === 'set_piece' || p.pass >= 7.5;
     const isBomber = !isCurver && p.shoot >= 7.6;
     const fkStyle = isCurver
-      ? (rFk < 0.68 ? 'finesse' : rFk < 0.90 ? 'power' : 'low')
+      ? (rFk < 0.64 ? 'finesse' : rFk < 0.88 ? 'power' : 'low')
       : isBomber
-      ? (rFk < 0.46 ? 'power' : rFk < 0.88 ? 'finesse' : 'low')
-      : (rFk < 0.55 ? 'finesse' : rFk < 0.85 ? 'power' : 'low');
+      ? (rFk < 0.46 ? 'power' : rFk < 0.86 ? 'finesse' : 'low')
+      : (rFk < 0.52 ? 'finesse' : rFk < 0.84 ? 'power' : 'low');
     const cornerSign = w.rand() < 0.5 ? -1 : 1;
     const aimOffset = fkStyle === 'low' ? 2.45 : fkStyle === 'power' ? 2.35 : 2.75;
     chosen = { type: 'shot', x: end(w, s), z: 34 + cornerSign * aimOffset, shotStyle: fkStyle };
     if (w.wallIds?.length) {
-      // V8.4-C.10 #20: Wall jumps physically raising its vertical block height for 0.56s!
       w.wallJumpWindow = { until: w.t + 0.56, ids: new Set(w.wallIds) };
       note(w, 'wallJump', null, { team: 1 - s, ids: [...w.wallIds] });
     }
-  } else if (kind === 'corner' && w.shortCornerMateId && w.rand() < (ord === 'possession' ? 0.26 : (ord === 'balanced' || ord === 'wing') ? 0.18 : 0.12)) {
-    // V8.4-C.10 #19: Tactical short corner on the deck!
+  } else if (kind === 'free' && routine === 'quick_layoff' && w.fkLayoffMateId) {
+    // V6.2.6: Sneaky ground layoff past the wall to a half-space runner!
+    const lm = w.by[w.fkLayoffMateId];
+    if (lm && !lm.out && nearest(w, 1 - s, lm)[1] >= 2.2) {
+      const spDest = w.setPieceRuns?.map?.[lm.id] ? pos(w, s, w.setPieceRuns.map[lm.id].tx, w.setPieceRuns.map[lm.id].tz) : null;
+      targetMate = lm;
+      targetPt = spDest ? { x: lm.x * 0.55 + spDest.x * 0.45, z: lm.z * 0.55 + spDest.z * 0.45 } : { x: lm.x, z: lm.z };
+      chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: lm.id, loft: false, cross: false };
+    }
+  } else if (kind === 'corner' && routine === 'short_play' && w.shortCornerMateId) {
+    // V6.2.6: Tactical short corner 2v1!
     const sm = w.by[w.shortCornerMateId];
     if (sm && !sm.out) {
       targetMate = sm;
       targetPt = { x: sm.x, z: sm.z };
       chosen = { type: 'pass', x: sm.x, z: sm.z, to: sm.id, loft: false, cross: false, shortCorner: true };
     }
-  } else if (kind === 'goalKick' && w.rand() < (ord === 'defend' ? 0.72 : ord === 'counter' ? 0.64 : ord === 'wing' ? 0.16 : 0)) {
-    // V8.4-C.10 #16: Tactic-aware long goal kick toward the most open aerial target (aiming slightly short of CBs prevents direct turnovers)!
-    const minGkSp = (ord === 'defend' || ord === 'counter') ? 4.5 : 5.6;
+  } else if (kind === 'corner' && routine === 'edge_cutback' && w.edgeCutbackMateId) {
+    // V6.2.6: Driven ground cutback corner to the unmarked D-arc shooter!
+    const em = w.by[w.edgeCutbackMateId];
+    if (em && !em.out && nearest(w, 1 - s, em)[1] >= 2.4) {
+      const spDest = w.setPieceRuns?.map?.[em.id] ? pos(w, s, w.setPieceRuns.map[em.id].tx, w.setPieceRuns.map[em.id].tz) : null;
+      targetMate = em;
+      targetPt = spDest ? { x: em.x * 0.45 + spDest.x * 0.55, z: em.z * 0.45 + spDest.z * 0.55 } : { x: em.x, z: em.z };
+      chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: em.id, loft: false, cross: false };
+    }
+  } else if (kind === 'goalKick' && routine === 'fb_chip' && w.gkFbChipId) {
+    // V6.2.6: Modern medium chipped goal kick over the press to the wide fullback!
+    const fb = w.by[w.gkFbChipId];
+    if (fb && !fb.out && nearest(w, 1 - s, fb)[1] >= 3.2) {
+      targetMate = fb;
+      targetPt = { x: clamp(fb.x + dir(w, s) * 1.2, 6, 99), z: clamp(fb.z, 5.5, 62.5) };
+      chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: fb.id, loft: true, cross: false };
+    }
+  } else if (kind === 'goalKick' && routine === 'long_target') {
+    const minGkSp = (ord === 'defend' || ord === 'counter') ? 4.2 : 5.2;
     const longPool = teammates.filter(m => depth(w, s, m.x) >= 36 && gap(b, m) >= 26 && m.z >= 9 && m.z <= 59 && nearest(w, 1 - s, m)[1] >= minGkSp);
     const targetLong = longPool.sort((u, v) => {
       const spU = Math.min(10, nearest(w, 1 - s, u)[1]), spV = Math.min(10, nearest(w, 1 - s, v)[1]);
@@ -1298,8 +1465,8 @@ function restart(w) {
       targetPt = { x: clamp(targetLong.x - dir(w, s) * 1.4, 4, 101), z: clamp(targetLong.z, 10, 58) };
       chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: targetLong.id, loft: true, cross: false };
     }
-  } else if (kind === 'throw' && depth(w, s, b.x) >= 70 && (p.strength >= 5.0 || ord === 'wing' || ord === 'defend' || ord === 'balanced') && w.rand() < 0.58) {
-    // V8.4-C.10 #21: Long Delap-style attacking throw-in launched into the penalty box!
+  } else if (kind === 'throw' && routine === 'long_throw' && depth(w, s, b.x) >= 70) {
+    // V8.4-C.10 #21 + V6.2.6: Long Delap-style attacking throw-in launched into the penalty box!
     const boxMates = teammates.filter(m => depth(w, s, m.x) >= 78 && gap(b, m) >= 10 && gap(b, m) <= 35);
     const bm = boxMates.sort((u, v) => (v.head + v.strength) - (u.head + u.strength))[0];
     if (bm) {
@@ -1310,16 +1477,17 @@ function restart(w) {
   }
 
   if (!chosen) {
-    const gkHasShortSafe = kind === 'goalKick' && teammates.some(o => gap(b, o) <= 22 && nearest(w, 1 - s, o)[1] >= 4.0);
+    const gkHasShortSafe = kind === 'goalKick' && routine !== 'long_target' && teammates.some(o => gap(b, o) <= 24 && nearest(w, 1 - s, o)[1] >= 4.0);
     let best = -1e4, q = null;
     for (const m of teammates) {
       if (kind === 'corner' && (m.id === w.shortCornerMateId || (w.setPieceRuns?.map && !w.setPieceRuns.map[m.id]))) continue;
-      const spDest = w.setPieceRuns?.map?.[m.id] ? pos(w, s, w.setPieceRuns.map[m.id].tx, w.setPieceRuns.map[m.id].tz) : null;
+      const spRun = w.setPieceRuns?.map?.[m.id] || null;
+      const spDest = spRun ? pos(w, s, spRun.tx, spRun.tz) : null;
       const candPt = spDest ? { x: m.x * 0.35 + spDest.x * 0.65, z: m.z * 0.35 + spDest.z * 0.65 } : { x: m.x, z: m.z };
       const l = gap(b, candPt);
       if (kind === 'kickoff' && (depth(w, s, m.x) > 51.5 || l < 4.0 || l > 20)) continue;
       if (kind === 'throw' && l > 22) continue;
-      if (gkHasShortSafe && l > 26) continue;
+      if (gkHasShortSafe && l > 28) continue;
 
       const space = nearest(w, 1 - s, candPt)[1];
       const estSpd = kind === 'kickoff' ? clamp(l * 0.85 + 4.4, 8.4, 12.6)
@@ -1336,24 +1504,37 @@ function restart(w) {
           const laneTol = kind === 'corner' ? 1.8 : kind === 'goalKick' ? 3.1 : 2.55;
           if (g < laneTol) risk += (laneTol - g) * (kind === 'goalKick' && gap(b, opp) < 14 ? 2.5 : 1.0);
         }
-        // Real arrival-time race check: never pass straight to a spot an opponent reaches before our teammate!
         const oppEta = arrival(opp, candPt);
         if (oppEta < Math.max(mateEta, tEst * 0.88) + (kind === 'corner' ? -0.15 : 0.22)) {
           oppBeats = true;
           risk += 2.6;
         }
       }
-      const isFkBoxTarget = kind === 'free' && Boolean(w.setPieceRuns?.map?.[m.id]);
-      const spBonus = w.setPieceRuns?.map?.[m.id]
-        ? (isFkBoxTarget ? (w.setPieceRuns.map[m.id].kind === 'central-target' ? 9.5 : 8.0) : (w.setPieceRuns.map[m.id].kind === 'central-target' ? 3.6 : 2.6))
+      const isFkBoxTarget = kind === 'free' && Boolean(spRun);
+      // V6.2.6: Match target selection cleanly to the active set-piece routine!
+      let routineBonus = 0;
+      if (spRun) {
+        if ((routine === 'near_flick' || routine === 'driven_near') && spRun.kind === 'near-post') routineBonus += 5.5;
+        else if ((routine === 'far_overload' || routine === 'diagonal_far') && spRun.kind === 'far-post') routineBonus += 5.5;
+        else if ((routine === 'edge_cutback' || routine === 'edge_switch') && spRun.kind === 'edge') routineBonus += 5.5;
+        else if (routine === 'classic_box' && spRun.kind === 'central-target') routineBonus += 3.2;
+      }
+      if (kind === 'throw') {
+        const mDepth = depth(w, s, m.x), bDepth = depth(w, s, b.x);
+        if (routine === 'line_flick' && mDepth > bDepth + 4.5) routineBonus += 3.4;
+        else if (routine === 'inside_pivot' && Math.abs(m.z - b.z) > 6.5) routineBonus += 3.4;
+        else if (routine === 'safe_reset' && mDepth < bDepth - 1.5) routineBonus += 3.4;
+      }
+      const spBonus = spRun
+        ? (isFkBoxTarget ? (spRun.kind === 'central-target' ? 8.5 : 7.5) : (spRun.kind === 'central-target' ? 3.2 : 2.4))
         : 0;
-      const distScore = kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.58
-        : isFkBoxTarget ? -gap(candPt, pos(w, s, 95, 34)) * 0.28
-        : kind === 'throw' ? -Math.abs(l - 8.5) * 0.45
+      const distScore = kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.42
+        : isFkBoxTarget ? -gap(candPt, pos(w, s, 95, 34)) * 0.25
+        : kind === 'throw' ? -Math.abs(l - 8.5) * 0.35
         : kind === 'kickoff' ? -Math.abs(l - 7.5) * 0.65
         : -0.34 * l;
       const safeBonus = !oppBeats && space >= 3.5 ? 4.2 : 0;
-      const score = distScore + Math.min(space, 9) * 1.15 + spBonus + safeBonus - risk * (kind === 'corner' || isFkBoxTarget ? 2.6 : 6.2) + w.rand() * (kind === 'kickoff' || kind === 'throw' ? 0.35 : 1.2);
+      const score = distScore + Math.min(space, 9) * 1.15 + spBonus + routineBonus + safeBonus - risk * (kind === 'corner' || isFkBoxTarget ? 2.6 : 6.2) + w.rand() * (kind === 'kickoff' || kind === 'throw' ? 0.45 : 1.4);
       if (score > best) { best = score; q = m; targetPt = candPt; }
     }
     if (!q) {
@@ -1362,24 +1543,23 @@ function restart(w) {
     }
     targetMate = q;
     const distToQ = gap(b, targetPt);
-    // Goal kick: automatically loft over any pressing forward near the front cone!
     const gkFrontBlocked = kind === 'goalKick' && w.teams[1 - s].some(opp => {
       if (opp.out) return false;
       const [t, g] = aimLine(b, targetPt, opp);
       return t > 0.02 && t < 0.75 && gap(b, opp) < 13 && g < 2.8;
     });
-    // V6.2.5: 65-88m attacking free kicks aimed at box runners whip lofted diagonal deliveries into the box!
-    const isFkBoxDelivery = kind === 'free' && depth(w, s, b.x) > 64 && Boolean(w.setPieceRuns?.map?.[q.id]) && distToQ > 14;
-    // Throw-ins use dedicated overhead ballistic physics (never loft: true high-lob over head!)
-    const useLoft = kind === 'corner' || isFkBoxDelivery || gkFrontBlocked || (kind !== 'throw' && kind !== 'kickoff' && distToQ > 24);
-    chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: q.id, loft: useLoft, cross: kind === 'corner' || isFkBoxDelivery };
+    const isFkBoxDelivery = kind === 'free' && depth(w, s, b.x) > 64 && Boolean(w.setPieceRuns?.map?.[q.id]) && distToQ > 12;
+    // Driven near-post whip stays flatter/faster (`lowCross: true`), while far-post & classic corners loop higher!
+    const isDrivenNear = (routine === 'driven_near') || (kind === 'corner' && routine === 'near_flick' && w.rand() < 0.38);
+    const useLoft = !isDrivenNear && (kind === 'corner' || isFkBoxDelivery || gkFrontBlocked || (kind !== 'throw' && kind !== 'kickoff' && distToQ > 24));
+    chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: q.id, loft: useLoft, cross: kind === 'corner' || isFkBoxDelivery, ...(isDrivenNear ? { lowCross: true } : {}) };
     if (kind === 'throw') chosen.throw = true;
   }
   w.phase = 'open'; w.resume = null;
-  if (!release(w, p, { ...chosen, restart: kind })) {
+  if (!release(w, p, { ...chosen, restart: kind, routine })) {
     // Safety fallback if player drifted slightly on restart
     moveTo(p, { x: b.x - dir(w, s) * 0.45, z: b.z });
-    release(w, p, { ...chosen, restart: kind });
+    release(w, p, { ...chosen, restart: kind, routine });
   }
   // Wake intended receiver & teammates immediately so receiver steps onto the ball cleanly!
   if (targetMate && targetPt && !targetMate.out) {

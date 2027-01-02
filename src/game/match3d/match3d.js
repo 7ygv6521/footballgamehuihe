@@ -295,15 +295,41 @@ function footballMesh(scene) {
     const n = vertices[i], east = V(0, 1, 0).cross(n).normalize(), north = n.clone().cross(east);
     const ang = v => Math.atan2(north.dot(v), east.dot(v));
     const edge = Array.from(s, j => corner(i, j)).sort((a, b) => ang(a) - ang(b));
-    patch(edge, n, 0x101929);
+    patch(edge, n, 0x0c1424);
   });
-  for (const h of hexagons) patch(h, h.reduce((a, b) => a.add(b), V()).normalize(), 0xfffef8);
+  for (const h of hexagons) patch(h, h.reduce((a, b) => a.add(b), V()).normalize(), 0xffffff);
   const g = new T.BufferGeometry();
   for (const [k, a] of [['position', pts], ['normal', ns], ['color', cols]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3));
-  const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.52 }));
-  m.add(new T.Mesh(new T.SphereGeometry(0.111, 24, 16), new T.MeshBasicMaterial({ color: 0x8e959d })));
-  const edge = new T.Mesh(new T.SphereGeometry(0.122, 24, 16), new T.MeshBasicMaterial({ side: T.BackSide, color: 0x1c2936 }));
-  m.add(edge); m.userData.edge = edge;
+  // V6.2.6: Broadcast-visibility enlarged 3D ball (~1.92x visual scale, pure white/high-contrast panels + subtle self-glow; physics radius untouched!)
+  const VISUAL_BALL_SCALE = 1.92;
+  const m = new T.Mesh(g, new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.34,
+    metalness: 0.02,
+    emissive: new T.Color(0x28303d),
+    emissiveIntensity: 0.55,
+  }));
+  m.add(new T.Mesh(new T.SphereGeometry(0.111, 24, 16), new T.MeshBasicMaterial({ color: 0xd8dfe8 })));
+  const edge = new T.Mesh(new T.SphereGeometry(0.126, 24, 16), new T.MeshBasicMaterial({ side: T.BackSide, color: 0x0d1824 }));
+  m.add(edge);
+  m.scale.setScalar(VISUAL_BALL_SCALE);
+  m.userData.edge = edge;
+  m.userData.visualScale = VISUAL_BALL_SCALE;
+  m.userData.visualYLift = 0.112 * (VISUAL_BALL_SCALE - 1);
+  // Subtle crisp ground locator ring directly beneath the ball for instant tracking on wide broadcast view & airborne height read
+  const ringGeom = new T.RingGeometry(0.28, 0.40, 28);
+  ringGeom.rotateX(-Math.PI / 2);
+  const ringMat = new T.MeshBasicMaterial({
+    color: 0xfff3a1,
+    transparent: true,
+    opacity: 0.56,
+    depthWrite: false,
+    fog: false,
+  });
+  const groundRing = new T.Mesh(ringGeom, ringMat);
+  groundRing.position.set(0, 0.032, 0);
+  scene.add(groundRing);
+  m.userData.groundRing = groundRing;
   m.castShadow = true; scene.add(m);
   return m;
 }
@@ -854,8 +880,17 @@ function createSceneRig(clip, cfg, opts = {}) {
     }
 
     const [bx, by, bz] = f.ball;
-    ball.position.set(bx, by, bz);
-    ball.userData.edge.scale.setScalar(0.9 + 0.1 * smooth((cam.position.distanceTo(ball.position) - 16) / 23));
+    const ballYLift = ball.userData.visualYLift || 0;
+    ball.position.set(bx, by + ballYLift, bz);
+    ball.userData.edge.scale.setScalar(0.95 + 0.12 * smooth((cam.position.distanceTo(ball.position) - 16) / 24));
+    const groundRing = ball.userData.groundRing;
+    if (groundRing) {
+      const airH = Math.max(0, by - 0.14);
+      groundRing.position.set(bx, 0.032, bz);
+      groundRing.scale.setScalar(1.0 + Math.min(0.65, airH * 0.18));
+      groundRing.material.opacity = airH > 0.35 ? 0.68 : 0.48;
+      groundRing.material.color.setHex(airH > 0.45 ? 0xffe26a : 0xfff8c9);
+    }
 
     // True 3D ball quaternion spin integration (rolling + real airborne Magnus side-spin & topspin dip)
     if (prevCut === f.cut && prevSampleT >= 0 && Math.abs(t - prevSampleT) < 0.35) {
@@ -906,7 +941,7 @@ function createSceneRig(clip, cfg, opts = {}) {
     vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex);
     vfx.step(frameDt, cam);
 
-    patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by));
+    patchShadow(count++, bx, bz, 0.70 + 0.18 * Math.min(2, by));
     shadow.count = count; shadow.instanceMatrix.needsUpdate = true;
     animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net);
     renderer.render(scene, cam);
@@ -2889,6 +2924,8 @@ async function boot() {
         tactics: (w.tacticSnapshots || []).slice(-12),
         shouts: (w.shoutLogs || []).map(x => ({ min: x.minute, s: x.side, mode: x.mode, tone: x.tone, lifted: x.lifted, dropped: x.dropped })),
         aces: (w.aceLogs || []).slice(0, 16).map(x => ({ min: x.minute, s: x.side, nm: x.name, id: x.aceId })),
+        tuning: { ...w.tuning },
+        camera: { ...activeCameraSettings },
         rosters: [compactRoster(0), compactRoster(1)],
       };
       return 'MATCH3D_REPLAY_V1:' + JSON.stringify(payload);
@@ -3040,7 +3077,8 @@ async function boot() {
 
     let copyTimer = 0;
     tunerCopyBtn?.addEventListener('click', async () => {
-      const text = formatTuningSummary(w.tuning);
+      const camLine = `镜头设置: mode=${activeCameraSettings.mode}, height=${activeCameraSettings.height}/20, zoom=${activeCameraSettings.zoom}/20, trackSpeed=${activeCameraSettings.trackSpeed}/20, shake=${activeCameraSettings.shake ? '开' : '关'}`;
+      const text = `${formatTuningSummary(w.tuning)}\n${camLine}`;
       let copied = false;
       try {
         if (navigator.clipboard?.writeText) {

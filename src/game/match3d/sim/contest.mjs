@@ -155,6 +155,38 @@ function challenge(w,p){
  if(w.t<w.claimUntil||p.hands>w.t||b.y>.68)return;
  for(const q of w.teams[1-p.s]){
    if(q.out||q.lock>w.t||q.ready>w.t||q.tryAt>w.t||!q.i&&(!w.rules||depth(w,q.s,q.x)>16.5||Math.abs(q.z-34)>20))continue;
+   // V6.2.6: Dedicated Goalkeeper 1v1 Box Dive-Smother (uses q.keep + hand reach inside own penalty area!)
+   if(!q.i){
+     const toBallGk=gap(q,b);
+     const gkSmotherReach = 1.62 + (q.styleTag === '清道夫门将' ? 0.12 : 0) + (q.aceSkill === 'miracle_save' ? 0.10 : 0);
+     if(toBallGk > gkSmotherReach) continue;
+     q.tryAt = w.t + 0.24;
+     const gkWin = clamp(0.46 + 0.048*(q.keep - p.dribble) + 0.02*(q.mental - p.run) + (gap(b,p) > 0.52 ? 0.16 : 0) + (q.aceSkill === 'miracle_save' ? 0.10 : 0), 0.22, 0.88);
+     const gkFoul = clamp(0.055 + (p.dribble > q.keep ? 0.025 : 0), 0.04, 0.10);
+     const roll = w.rand();
+     note(w, 'dive', q, { dist: +toBallGk.toFixed(2), dx: b.x - q.x, dz: b.z - q.z, y: +b.y.toFixed(2), smother: true });
+     if(roll < gkFoul && w.foul){ q.lock = w.t + 0.42; q.ready = w.t + 0.58; w.foul(w, q, p, true, false); return; }
+     if(roll < gkFoul + gkWin){
+       if(w.teamStats?.[q.s]) w.teamStats[q.s].saves++;
+       const cleanGrab = toBallGk < 1.32 && w.rand() < 0.62;
+       lose(w, p, true, q);
+       if(cleanGrab){
+         q.lock = w.t; q.ready = w.t;
+         gain(w, q, { catchHands: true });
+         q.handsStart = w.t; q.hands = w.t + 1.2 + 0.45 * w.rand(); q.next = q.hands; q.touch = q.hands;
+         b.vx = b.vz = b.vy = 0;
+         note(w, 'catch', q, { dist: +toBallGk.toFixed(2), shot: false, smother: true });
+       } else {
+         const awayZ = (b.z >= 34 ? 1 : -1) * (6.5 + w.rand() * 5.0);
+         strike(b, b.x + dir(w, q.s) * (8.5 + w.rand() * 4.5), b.z + awayZ, 11.5 + w.rand() * 3.5, 0.8 + w.rand() * 0.7);
+         w.last = q; q.lock = w.t + 0.30; q.ready = w.t + 0.40;
+         note(w, 'save', q, { dist: +toBallGk.toFixed(2), shot: false, smother: true });
+       }
+       spur(w); return;
+     }
+     q.lock = w.t + 0.34; q.ready = w.t + 0.48;
+     continue;
+   }
    const isIron = q.aceSkill === 'iron_wall';
    const ta = w.tuning?.tackleAggro ?? 1;
    const taReach = ta === 1 ? 0 : clamp((ta - 1) * 0.16, -0.16, 0.24);
