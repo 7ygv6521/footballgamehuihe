@@ -26860,6 +26860,30 @@ function challenge(w, p) {
   if (!(w.t < w.claimUntil || p.hands > w.t || b.y > 0.68))
     for (let q of w.teams[1 - p.s]) {
       if (q.out || q.lock > w.t || q.ready > w.t || q.tryAt > w.t || !q.i && (!w.rules || depth(w, q.s, q.x) > 16.5 || Math.abs(q.z - 34) > 20)) continue;
+      if (!q.i) {
+        let toBallGk = gap(q, b), gkSmotherReach = 1.62 + (q.styleTag === "\u6E05\u9053\u592B\u95E8\u5C06" ? 0.12 : 0) + (q.aceSkill === "miracle_save" ? 0.1 : 0);
+        if (toBallGk > gkSmotherReach) continue;
+        q.tryAt = w.t + 0.24;
+        let gkWin = clamp4(0.46 + 0.048 * (q.keep - p.dribble) + 0.02 * (q.mental - p.run) + (gap(b, p) > 0.52 ? 0.16 : 0) + (q.aceSkill === "miracle_save" ? 0.1 : 0), 0.22, 0.88), gkFoul = clamp4(0.055 + (p.dribble > q.keep ? 0.025 : 0), 0.04, 0.1), roll2 = w.rand();
+        if (note(w, "dive", q, { dist: +toBallGk.toFixed(2), dx: b.x - q.x, dz: b.z - q.z, y: +b.y.toFixed(2), smother: !0 }), roll2 < gkFoul && w.foul) {
+          q.lock = w.t + 0.42, q.ready = w.t + 0.58, w.foul(w, q, p, !0, !1);
+          return;
+        }
+        if (roll2 < gkFoul + gkWin) {
+          w.teamStats?.[q.s] && w.teamStats[q.s].saves++;
+          let cleanGrab = toBallGk < 1.32 && w.rand() < 0.62;
+          if (lose(w, p, !0, q), cleanGrab)
+            q.lock = w.t, q.ready = w.t, gain(w, q, { catchHands: !0 }), q.handsStart = w.t, q.hands = w.t + 1.2 + 0.45 * w.rand(), q.next = q.hands, q.touch = q.hands, b.vx = b.vz = b.vy = 0, note(w, "catch", q, { dist: +toBallGk.toFixed(2), shot: !1, smother: !0 });
+          else {
+            let awayZ = (b.z >= 34 ? 1 : -1) * (6.5 + w.rand() * 5);
+            strike(b, b.x + dir(w, q.s) * (8.5 + w.rand() * 4.5), b.z + awayZ, 11.5 + w.rand() * 3.5, 0.8 + w.rand() * 0.7), w.last = q, q.lock = w.t + 0.3, q.ready = w.t + 0.4, note(w, "save", q, { dist: +toBallGk.toFixed(2), shot: !1, smother: !0 });
+          }
+          spur(w);
+          return;
+        }
+        q.lock = w.t + 0.34, q.ready = w.t + 0.48;
+        continue;
+      }
       let isIron = q.aceSkill === "iron_wall", ta = w.tuning?.tackleAggro ?? 1, taReach = ta === 1 ? 0 : clamp4((ta - 1) * 0.16, -0.16, 0.24), standReach = (isIron ? 1.1 : 1.04) + taReach, slideReach = (isIron ? 1.3 : 1.24) + taReach, toBall = gap(q, b);
       if (toBall > slideReach) continue;
       let body = gap(p, q), ahead = ((q.x - p.x) * sine(p.yaw) + (q.z - p.z) * cosine(p.yaw)) / Math.max(0.01, body), rear = ahead < -0.34, pSpd = len(p.vx, p.vz), exposed = gap(b, p) > 0.56 || pSpd > 4.55, qDepth = depth(w, q.s, b.x), slide = !1;
@@ -27916,49 +27940,63 @@ function keepers(w) {
   for (let squad of w.teams) {
     let g = squad.find((p) => !p.out && !p.i);
     if (!g || g === w.own || w.t < g.lock || w.t < g.next) continue;
-    let b = w.ball, s = g.s, d = dir(w, s), x = depth(w, s, b.x), dist = gap(g, b), isMiracle = g.aceSkill === "miracle_save";
-    read(w, g, x < 34 ? isMiracle ? 0.065 : 0.08 : isMiracle ? 0.18 : 0.24), x < 34 && (g.face = bearing(b.x - g.x, b.z - g.z), g.faceUntil = w.t + 0.26);
-    let to = pos(w, s, clamp4(x * 0.16, 1.4, 13.5), 34 + clamp4((b.z - 34) * Math.min(0.18, 4.2 / Math.max(8, x)), -3.05, 3.05)), job = "keeper", pace = 4.6;
+    let b = w.ball, s = g.s, d = dir(w, s), x = depth(w, s, b.x), dist = gap(g, b), isMiracle = g.aceSkill === "miracle_save", isSweeper = g.styleTag === "\u6E05\u9053\u592B\u95E8\u5C06";
+    read(w, g, x < 36 ? isMiracle ? 0.06 : 0.075 : isMiracle ? 0.16 : 0.22), x < 36 && (g.face = bearing(b.x - g.x, b.z - g.z), g.faceUntil = w.t + 0.26);
+    let baseGkD = isSweeper ? clamp4(x * 0.25, 2.8, 17.8) : clamp4(x * 0.17, 1.6, 12.2), to = pos(w, s, baseGkD, 34 + clamp4((b.z - 34) * Math.min(0.18, 4.2 / Math.max(8, x)), -3.05, 3.05)), job = "keeper", pace = isSweeper ? 5.2 : 4.6;
     if (!w.own && w.flight?.to === g.id) {
       let t = clamp4(((g.x - b.x) * b.vx + (g.z - b.z) * b.vz) / Math.max(1, b.vx * b.vx + b.vz * b.vz), 0, 2.8);
-      go(g, { x: b.x + b.vx * t, z: b.z + b.vz * t }, 7.2, "receive-run"), g.next = w.t + 0.056;
+      go(g, { x: b.x + b.vx * t, z: b.z + b.vz * t }, 7.4, "receive-run"), g.next = w.t + 0.056;
       continue;
     }
-    if (w.own && w.own.s === s && x < 54) {
-      let buildX = clamp4(4.8 + x * 0.18, 6, 12.8), buildZ = 34 + clamp4((b.z - 34) * 0.15, -3.25, 3.25);
-      to = pos(w, s, buildX, buildZ), job = "keeper-build", pace = 5;
+    if (w.own && w.own.s === s && x < 68) {
+      let buildX = isSweeper ? clamp4(6.4 + x * 0.21, 8.2, 18.6) : clamp4(4.8 + x * 0.18, 6, 12.8), buildZ = 34 + clamp4((b.z - 34) * 0.16, -3.4, 3.4);
+      to = pos(w, s, buildX, buildZ), job = "keeper-build", pace = isSweeper ? 5.6 : 5;
     }
     if (!w.own && w.flight?.type === "shot" && w.flight?.s !== s && b.vx * d < -0.5) {
       let t = (g.x - b.x) / b.vx;
       if (t > 0 && t < 1.75) {
         let meet = b.z + b.vz * t;
-        Math.abs(meet - 34) < 6.8 && (to = { x: g.x, z: clamp4(meet, 30.65, 37.35) }, job = "save", pace = isMiracle ? 8.2 : 7.6);
+        Math.abs(meet - 34) < 6.8 && (to = { x: g.x, z: clamp4(meet, 30.65, 37.35) }, job = "save", pace = isMiracle ? 8.3 : 7.8);
       }
     }
-    if (job !== "save" && !w.own && w.flight && w.flight.s !== s && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === "corner" || w.flight.hit?.longThrow) && b.y >= 0.72) {
-      let meetX = clamp4(b.x + b.vx * 0.65, 0.8, 104.2), meetZ = clamp4(b.z + b.vz * 0.65, 22, 46);
-      depth(w, s, meetX) < 13.4 && Math.abs(meetZ - 34) < 12.8 && gap(g, { x: meetX, z: meetZ }) < 13.5 && (to = { x: meetX, z: meetZ }, job = "claim", pace = isMiracle ? 8 : 7.6);
+    if (job !== "save" && !w.own && w.flight && w.flight.s !== s && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === "corner" || w.flight.hit?.restart === "free" || w.flight.hit?.longThrow) && b.y >= 0.56) {
+      let tAir = clamp4(0.44 + Math.max(0, b.vy) * 0.11, 0.36, 0.9), meetX = clamp4(b.x + b.vx * tAir, 0.8, 104.2), meetZ = clamp4(b.z + b.vz * tAir, 20.5, 47.5), maxClaimD = isSweeper ? 14.8 : 12.4, maxClaimR = isSweeper ? 15.6 : 13.4;
+      depth(w, s, meetX) < maxClaimD && Math.abs(meetZ - 34) < 13.4 && gap(g, { x: meetX, z: meetZ }) < maxClaimR && (to = { x: meetX, z: meetZ }, job = "claim", pace = isMiracle ? 8.5 : isSweeper ? 8.4 : 8);
     }
     if (job !== "save" && job !== "claim") {
-      if (!w.own && inbox(w, s, b) && dist < 10.5 && len(b.vx, b.vz) < 12.5 && w.flight?.from !== g.id)
-        to = { x: b.x + b.vx * 0.2, z: b.z + b.vz * 0.2 }, job = "collect", pace = 7.1;
-      else if (!w.own && w.flight?.s !== s && w.flight?.type !== "shot" && x < 33 && Math.abs(b.z - 34) < 24) {
-        let leadT = clamp4(0.45 + ((g.mental || 5.5) - 5) * 0.05, 0.38, 0.65), meet = { x: clamp4(b.x + b.vx * leadT, 1, 104), z: clamp4(b.z + b.vz * leadT, 6, 62) }, meetD = depth(w, s, meet.x);
-        if (meetD < 26.5) {
+      if (!w.own && inbox(w, s, b) && dist < 15.2 && len(b.vx, b.vz) < 16.5 && w.flight?.from !== g.id)
+        to = { x: clamp4(b.x + b.vx * 0.24, 0.6, 104.4), z: clamp4(b.z + b.vz * 0.24, 14, 54) }, job = "collect", pace = isSweeper ? 8.3 : 7.8;
+      else if (!w.own && w.flight?.s !== s && w.flight?.type !== "shot" && x < (isSweeper ? 42 : 32) && Math.abs(b.z - 34) < 25) {
+        let leadT = clamp4(0.42 + ((g.mental || 5.5) - 5) * 0.05 + (isSweeper ? 0.1 : 0), 0.38, 0.82), meet = { x: clamp4(b.x + b.vx * leadT, 1, 104), z: clamp4(b.z + b.vz * leadT, 6, 62) }, meetD = depth(w, s, meet.x);
+        if (meetD < (isSweeper ? 29.5 : 21)) {
           let oppArr = 99;
           for (let opp of w.teams[1 - s]) {
             if (!opp.i || opp.out) continue;
             let a = arrival(opp, meet);
             a < oppArr && (oppArr = a);
           }
+          let defArr = 99;
+          for (let q of squad) {
+            if (!q.i || q.out) continue;
+            let a = arrival(q, meet);
+            a < defArr && (defArr = a);
+          }
           let gkArr = arrival(g, meet);
-          !squad.some((q) => q.i && !q.out && depth(w, s, q.x) < meetD + 1.5 && gap(q, meet) < 6.5) && (gkArr < oppArr + 0.08 || meetD < 17.5 && gkArr < oppArr + 0.22) && (to = meet, job = "sweep", pace = isMiracle ? 8.3 : 7.95);
+          !(defArr < oppArr - 0.18 && defArr < gkArr + 0.12) && (gkArr < oppArr + (isSweeper ? 0.28 : 0.14) || meetD < 17.5 && gkArr < oppArr + 0.38) && (to = meet, job = "sweep", pace = isMiracle ? 8.8 : isSweeper ? 8.75 : 8.2);
         }
-      } else if (w.own && w.own.s !== s && x < 29 && Math.abs(b.z - 34) < 18)
-        if (squad.filter((q) => q.i && !q.out && depth(w, s, q.x) < x - 0.8 && Math.abs(q.z - b.z) < 8.5).length === 0 && x < 27.5) {
-          let rushZCap = x > 11 ? 3.35 : 4.15;
-          to = pos(w, s, clamp4(x * 0.52, 2.8, 11.8), 34 + clamp4((b.z - 34) * 0.52, -rushZCap, rushZCap)), job = "rush", pace = isMiracle ? 7.9 : 7.5;
-        } else dist < 13 && Math.abs(b.z - 34) < 12 && (to = pos(w, s, clamp4(x * 0.58, 1.2, 6.8), 34 + clamp4((b.z - 34) * 0.38, -3.25, 3.25)), job = "rush", pace = 7);
+      } else if (w.own && w.own.s !== s && x < (isSweeper ? 29.5 : 25) && Math.abs(b.z - 34) < 20) {
+        let goalSideDef = squad.filter((q) => q.i && !q.out && depth(w, s, q.x) < x - 0.5 && Math.abs(q.z - b.z) < 5.8).length, tightFrontDef = squad.some((q) => q.i && !q.out && depth(w, s, q.x) < x - 0.3 && gap(q, b) < 3), heavyTouchLoose = !!(w.own.lastTrapHeavy && w.t - (w.own.lastTrapAt ?? -99) < 0.85 && x < 21.5), clean1v1 = goalSideDef === 0 && x < (isSweeper ? 28.5 : 24.5), boxFreeShot = x < 16.2 && Math.abs(b.z - 34) < 14.5 && !tightFrontDef;
+        if (clean1v1 || boxFreeShot || heavyTouchLoose) {
+          let projX = clamp4(b.x + (w.own.vx || 0) * 0.26, 1, 104), projZ = clamp4(b.z + (w.own.vz || 0) * 0.26, 12, 56), pD = depth(w, s, projX), curGkD = depth(w, s, g.x);
+          if (pD <= 15.8 || heavyTouchLoose) {
+            let smD = clamp4(pD - 0.5, 1.6, 15.5), smZ = clamp4(projZ * 0.82 + 34 * 0.18, 25.5, 42.5);
+            to = pos(w, s, smD, smZ), job = "rush", pace = isMiracle ? 8.7 : isSweeper ? 8.6 : 8.15;
+          } else {
+            let cutD = clamp4(Math.max(curGkD + 0.8, pD * 0.62), 6.5, isSweeper ? 16 : 13.5), rushZCap = pD > 12 ? 3.8 : 4.6;
+            to = pos(w, s, cutD, 34 + clamp4((projZ - 34) * 0.56, -rushZCap, rushZCap)), job = "rush", pace = isMiracle ? 8.5 : isSweeper ? 8.45 : 7.95;
+          }
+        } else dist < 14 && Math.abs(b.z - 34) < 13 && x < 18 && (to = pos(w, s, clamp4(Math.max(depth(w, s, g.x), x * 0.64), 2.2, 8.8), 34 + clamp4((b.z - 34) * 0.42, -3.5, 3.5)), job = "rush", pace = 7.4);
+      }
     }
     go(g, to, pace, job);
   }
@@ -27980,7 +28018,8 @@ function keeperTouch(w) {
         continue;
       }
     }
-    if (!!(w.flight && w.flight.s !== g.s && w.flight.type !== "shot" && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === "corner" || w.flight.hit?.longThrow)) && b.y >= 0.72 && depth(w, g.s, b.x) < 14 && Math.abs(b.z - 34) < 13.4 && dist <= Math.min(2.58, 2.2 + 0.048 * g.keep + (isMiracleGk ? 0.16 : 0)) && b.y <= 3.02 + 0.045 * g.keep) {
+    let isSweeperGk = g.styleTag === "\u6E05\u9053\u592B\u95E8\u5C06";
+    if (!!(w.flight && w.flight.s !== g.s && w.flight.type !== "shot" && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === "corner" || w.flight.hit?.restart === "free" || w.flight.hit?.longThrow)) && b.y >= 0.56 && depth(w, g.s, b.x) < (isSweeperGk ? 15.2 : 14) && Math.abs(b.z - 34) < 13.8 && dist <= Math.min(2.6, 2.24 + 0.044 * g.keep + (isSweeperGk ? 0.12 : 0) + (isMiracleGk ? 0.14 : 0)) && b.y <= 3.08 + 0.045 * g.keep) {
       let crowdOpps = w.teams[1 - g.s].filter((q) => !q.out && gap(q, b) < 2.5).length, claimProb = clamp4(0.54 + 0.032 * g.keep + (isMiracleGk ? 0.14 : 0) - crowdOpps * 0.24, 0.2, 0.9);
       if (crowdOpps <= 1 && w.rand() < claimProb) {
         note(w, "catch", g, { dist, shot: !1, crossClaim: !0, y: +b.y.toFixed(2), dx: b.x - g.x, dz: b.z - g.z }), w.off = null, gain(w, g, { catchHands: !0 }), g.handsStart = w.t, g.hands = w.t + 1.25 + 0.55 * w.rand(), g.next = g.hands, g.touch = g.hands;
@@ -28078,12 +28117,22 @@ function pickDutyTaker(w, s, kind, active, X) {
   }
   return pool.slice().sort((p, q) => gap(p, b) - gap(q, b))[0];
 }
+function pickSetPieceRoutine(w, s, kind, weightedPool) {
+  w.lastSetPieceRoutine ||= [{}, {}];
+  let prev = w.lastSetPieceRoutine[s][kind] || null, filtered = weightedPool.length > 1 ? weightedPool.filter((x) => x.id !== prev) : weightedPool, pool = filtered.length ? filtered : weightedPool, total = pool.reduce((sum, x) => sum + Math.max(0.01, x.w), 0), r = w.rand() * total, chosen = pool[0].id;
+  for (let item of pool)
+    if (r -= Math.max(0.01, item.w), r <= 0) {
+      chosen = item.id;
+      break;
+    }
+  return w.lastSetPieceRoutine[s][kind] = chosen, chosen;
+}
 function setup(w, r) {
   flushSubstitutions(w);
   let { kind, s, x, z } = r, d = dir(w, s), X = depth(w, s, x), b = w.ball;
-  Object.assign(b, { x, z, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 }), w.setPieceRuns = null, w.wallIds = null, w.wallJumpWindow = null, w.pendingAdvantage = null, w.shortCornerMateId = null;
+  Object.assign(b, { x, z, y: R, vx: 0, vz: 0, vy: 0, spinY: 0, spinTop: 0 }), w.setPieceRuns = null, w.setPiecePlan = null, w.wallIds = null, w.wallJumpWindow = null, w.pendingAdvantage = null, w.shortCornerMateId = null, w.edgeCutbackMateId = null, w.fkLayoffMateId = null, w.gkFbChipId = null;
   for (let p of w.players) p.runArrow = null;
-  let a = w.teams[s].filter((p) => !p.out), def = w.teams[1 - s].filter((p) => !p.out), pick = kind === "goalKick" ? a[0] : kind === "kickoff" ? a.find((p) => p.i === 9) || a.at(-1) : pickDutyTaker(w, s, kind, a, X);
+  let a = w.teams[s].filter((p) => !p.out), def = w.teams[1 - s].filter((p) => !p.out), ord = w.orders?.[s] || "balanced", pick = kind === "goalKick" ? a[0] : kind === "kickoff" ? a.find((p) => p.i === 9) || a.at(-1) : pickDutyTaker(w, s, kind, a, X), routine = kind;
   if (kind === "kickoff") {
     for (let p of w.players) {
       let isKickingBack = p.s === s && p.i && p.back, xx = p.i ? isKickingBack ? p.wide ? 32.5 : 26.5 : 24 + 21 * p.band : 3, zz = p.i ? isKickingBack ? 34 + Math.sign(p.lane || 1) * (p.wide ? 23.5 : 11.5) : 34 + p.lane * (p.wide ? 23 : 15) : 34;
@@ -28094,7 +28143,14 @@ function setup(w, r) {
     let mate2 = a.find((p) => p.i === 5 && p !== pick && p !== mate);
     mate2 && moveTo(mate2, pos(w, s, 34.5, 28.5));
   } else if (kind === "goalKick") {
-    let cbs = a.filter((p) => p.i && p.back && !p.wide);
+    routine = pickSetPieceRoutine(w, s, "goalKick", [
+      { id: "split_short", w: ord === "possession" || ord === "balanced" ? 3.2 : ord === "attack" ? 2.4 : 1 },
+      { id: "fb_chip", w: ord === "possession" || ord === "wing" || ord === "attack" ? 2.5 : 1.4 },
+      { id: "mid_switch", w: 1.9 },
+      { id: "long_target", w: ord === "defend" || ord === "counter" ? 4.2 : ord === "wing" ? 1.5 : 0.7 }
+    ]);
+    let cbs = a.filter((p) => p.i && p.back && !p.wide), fbs = a.filter((p) => p.i && p.back && p.wide), dm = a.find((p) => p.i && !p.back && !p.front) || null, chipFb = fbs.length ? fbs[Math.floor(w.rand() * fbs.length)] : null;
+    routine === "fb_chip" && chipFb && (w.gkFbChipId = chipFb.id);
     for (let p of w.players) {
       let far = p.s !== s;
       if (!p.i) {
@@ -28102,11 +28158,23 @@ function setup(w, r) {
         continue;
       }
       if (!far && p === cbs[0]) {
-        moveTo(p, pos(w, s, 14.5, 19.5));
+        moveTo(p, pos(w, s, routine === "long_target" ? 20.5 : 14.2, routine === "split_short" ? 18 : 21.5));
         continue;
       }
       if (!far && p === cbs[1]) {
-        moveTo(p, pos(w, s, 14.5, 48.5));
+        moveTo(p, pos(w, s, routine === "long_target" ? 20.5 : 14.2, routine === "split_short" ? 50 : 46.5));
+        continue;
+      }
+      if (!far && routine === "split_short" && p === dm) {
+        moveTo(p, pos(w, s, 21.5, 34 + (w.rand() - 0.5) * 6));
+        continue;
+      }
+      if (!far && routine === "fb_chip" && p === chipFb) {
+        moveTo(p, pos(w, s, 32.5 + w.rand() * 4.5, p.lane < 0 ? 6.8 : 61.2));
+        continue;
+      }
+      if (!far && routine === "long_target" && p.front) {
+        moveTo(p, pos(w, s, 49 + w.rand() * 7, clamp4(34 + p.lane * 16, 12, 56)));
         continue;
       }
       let xx = far ? clamp4(82 - p.band * 46, 21.5, 84) : 20 + p.band * 42;
@@ -28114,6 +28182,24 @@ function setup(w, r) {
     }
   } else if (kind === "corner" || kind === "penalty" || kind === "free" && X > 64) {
     let penalty = kind === "penalty", freekick = kind === "free", corner = kind === "corner", side = z < 34 ? -1 : 1, boxAttackers = [], shortOpt = null;
+    if (corner)
+      routine = pickSetPieceRoutine(w, s, "corner", [
+        { id: "near_flick", w: 2.3 },
+        { id: "far_overload", w: 2.3 },
+        { id: "edge_cutback", w: ord === "possession" || ord === "attack" ? 2.1 : 1.5 },
+        { id: "short_play", w: ord === "possession" ? 2.6 : ord === "balanced" || ord === "wing" ? 1.9 : 1.2 },
+        { id: "classic_box", w: 2 }
+      ]);
+    else if (freekick) {
+      let DfkEst = len(105 - X, 34 - z), canDirect = Math.abs(z - 34) <= 21.5 && DfkEst < (pick.aceSkill === "set_piece" ? 33.5 : 30.5);
+      routine = pickSetPieceRoutine(w, s, "free_att", [
+        ...canDirect ? [{ id: "direct_shot", w: pick.aceSkill === "set_piece" ? 4.8 : 3.4 }] : [],
+        { id: "diagonal_far", w: 2.4 },
+        { id: "driven_near", w: 2.1 },
+        { id: "quick_layoff", w: ord === "possession" || ord === "attack" ? 2.3 : 1.6 },
+        { id: "edge_switch", w: 1.5 }
+      ]);
+    }
     if (penalty)
       for (let [i, p] of a.entries())
         !p.i || p === pick || moveTo(p, pos(w, s, p.back ? 56 + 1.6 * i : 82 - w.rand() * 4, 34 + p.lane * 13 + (w.rand() - 0.5) * 4));
@@ -28125,10 +28211,29 @@ function setup(w, r) {
       )[0], rem2 = rem1.filter((p) => p !== nearRunner), farRunner = rem2[0], edgeShooter = rem2.slice(1).sort(
         (u, v) => (v.aceSkill === "long_shot" ? 12 : 0) + v.shoot * 2 - ((u.aceSkill === "long_shot" ? 12 : 0) + u.shoot * 2)
       )[0];
-      corner && (shortOpt = rem2.filter((p) => p !== farRunner && p !== edgeShooter)[0] || edgeShooter || null, shortOpt && (w.shortCornerMateId = shortOpt.id));
+      if (corner)
+        shortOpt = rem2.filter((p) => p !== farRunner && p !== edgeShooter)[0] || edgeShooter || null, shortOpt && (w.shortCornerMateId = shortOpt.id), edgeShooter && (w.edgeCutbackMateId = edgeShooter.id);
+      else if (freekick && routine === "quick_layoff") {
+        let layoffOpt = edgeShooter || rem2[1] || nearRunner || null;
+        layoffOpt && (w.fkLayoffMateId = layoffOpt.id);
+      }
       let runMap = {};
       for (let [i, p] of attackers.entries())
-        backHold.includes(p) ? moveTo(p, pos(w, s, 56 + 2.2 * i, 34 + (i % 2 ? 10 : -10))) : corner && p === shortOpt ? moveTo(p, pos(w, s, 96.4, side < 0 ? 9.4 : 58.6)) : p === central ? (moveTo(p, pos(w, s, 90, 34 + (w.rand() - 0.5) * 2.2)), runMap[p.id] = { tx: 97.6, tz: 34, kind: "central-target" }, boxAttackers.push(p)) : p === nearRunner ? (moveTo(p, pos(w, s, 90.8, 34 + side * 10.2)), runMap[p.id] = { tx: 98.8, tz: 34 + side * 4.4, kind: "near-post" }, boxAttackers.push(p)) : p === farRunner ? (moveTo(p, pos(w, s, 89, 34 - side * 10.2)), runMap[p.id] = { tx: 96.8, tz: 34 - side * 5.6, kind: "far-post" }, boxAttackers.push(p)) : p === edgeShooter ? (moveTo(p, pos(w, s, 81.5, 34 + (w.rand() - 0.5) * 4)), runMap[p.id] = { tx: 84.5, tz: 34 - side * 2.2, kind: "edge" }, boxAttackers.push(p)) : (moveTo(p, pos(w, s, 87.5 + w.rand() * 5.5, 34 + p.lane * 13)), boxAttackers.push(p));
+        if (backHold.includes(p))
+          moveTo(p, pos(w, s, 56 + 2.2 * i, 34 + (i % 2 ? 10 : -10)));
+        else if (corner && p === shortOpt && (routine === "short_play" || w.rand() < 0.45))
+          moveTo(p, pos(w, s, routine === "short_play" ? 97.6 : 96.2, side < 0 ? routine === "short_play" ? 8.2 : 10 : routine === "short_play" ? 59.8 : 58));
+        else if (freekick && routine === "quick_layoff" && p.id === w.fkLayoffMateId) {
+          let laySide = z < 34 ? 1 : -1;
+          moveTo(p, pos(w, s, clamp4(X + 4.8, 68, 93), clamp4(z + laySide * 6.8, 10, 58))), runMap[p.id] = { tx: clamp4(X + 10.5, 74, 96), tz: clamp4(z + laySide * 5.2, 12, 56), kind: "layoff" };
+        } else if (p === central)
+          routine === "far_overload" || routine === "diagonal_far" ? (moveTo(p, pos(w, s, 89.2, 34 - side * 5.8)), runMap[p.id] = { tx: 97.2, tz: 34 - side * 5.2, kind: "far-post" }) : routine === "near_flick" || routine === "driven_near" ? (moveTo(p, pos(w, s, 91.5, 34 + side * 5.5)), runMap[p.id] = { tx: 99, tz: 34 + side * 4.2, kind: "near-post" }) : routine === "edge_cutback" ? (moveTo(p, pos(w, s, 94, 34 + side * 2.5)), runMap[p.id] = { tx: 99.5, tz: 34 + side * 3, kind: "decoy" }) : (moveTo(p, pos(w, s, 90, 34 + (w.rand() - 0.5) * 2.2)), runMap[p.id] = { tx: 97.6, tz: 34, kind: "central-target" }), boxAttackers.push(p);
+        else if (p === nearRunner)
+          routine === "far_overload" ? (moveTo(p, pos(w, s, 89.5, 34 + (w.rand() - 0.5) * 3)), runMap[p.id] = { tx: 96.8, tz: 34 - side * 2.5, kind: "central-target" }) : (moveTo(p, pos(w, s, 91, 34 + side * (routine === "near_flick" ? 9.2 : 10.2))), runMap[p.id] = { tx: 99, tz: 34 + side * (routine === "driven_near" ? 3.8 : 4.6), kind: "near-post" }), boxAttackers.push(p);
+        else if (p === farRunner) {
+          let farStartZ = routine === "far_overload" ? 34 - side * 11.4 : 34 - side * 10.2;
+          moveTo(p, pos(w, s, 88.8, farStartZ)), runMap[p.id] = { tx: 97, tz: 34 - side * (routine === "far_overload" ? 6.2 : 5.4), kind: "far-post" }, boxAttackers.push(p);
+        } else p === edgeShooter ? (routine === "edge_cutback" || routine === "edge_switch" ? (moveTo(p, pos(w, s, 83.2, 34 + side * 5.2)), runMap[p.id] = { tx: 85.4, tz: 34 + side * 2.4, kind: "edge" }) : (moveTo(p, pos(w, s, 81.5, 34 + (w.rand() - 0.5) * 4)), runMap[p.id] = { tx: 84.5, tz: 34 - side * 2.2, kind: "edge" }), boxAttackers.push(p)) : (moveTo(p, pos(w, s, 87.5 + w.rand() * 5.5, 34 + p.lane * 13)), boxAttackers.push(p));
       w.setPieceRuns = { side: s, until: w.t + 3, map: runMap };
     }
     let wallList = [], defGk = def.find((p) => !p.i);
@@ -28173,9 +28278,18 @@ function setup(w, r) {
         usedDef.has(rem) || (usedDef.add(rem), shortOpt ? moveTo(rem, pos(w, s, 92.8, side < 0 ? 12.8 : 55.2)) : moveTo(rem, pos(w, s, 85.5, 34 - side * 5)));
     }
     wallList.length && (w.wallIds = wallList);
-  } else if (kind === "throw") {
-    let nearMates = a.filter((p) => p !== pick && p.i).sort((p, q) => gap(p, b) - gap(q, b)), shortMate = nearMates[0], lineMate = nearMates[1], zIn = z < 34 ? 6.4 : 61.6, zLine = z < 34 ? 5.4 : 62.6;
-    if (shortMate && moveTo(shortMate, pos(w, s, clamp4(X - 3.4, 4, 99), zIn)), lineMate && moveTo(lineMate, pos(w, s, clamp4(X + 9.2, 7, 101), zLine)), X >= 84) {
+  } else if (kind === "free")
+    routine = X >= 36 && X <= 64 && w.rand() < 0.34 ? "quick_free" : "build_free";
+  else if (kind === "throw") {
+    let canLong = X >= 72 && (pick.strength >= 5.2 || ord === "wing" || ord === "defend");
+    routine = pickSetPieceRoutine(w, s, "throw", [
+      { id: "line_flick", w: 2.5 },
+      { id: "inside_pivot", w: 2.4 },
+      { id: "safe_reset", w: 1.9 },
+      ...canLong ? [{ id: "long_throw", w: 2.1 }] : []
+    ]);
+    let nearMates = a.filter((p) => p !== pick && p.i).sort((p, q) => gap(p, b) - gap(q, b)), shortMate = nearMates[0], lineMate = nearMates[1], pivotMate = nearMates[2], zIn = z < 34 ? 6.4 : 61.6, zLine = z < 34 ? 5.2 : 62.8, zPivot = z < 34 ? 13.8 : 54.2;
+    if (shortMate && moveTo(shortMate, pos(w, s, clamp4(X - (routine === "safe_reset" ? 6.2 : 3.4), 4, 99), zIn)), lineMate && moveTo(lineMate, pos(w, s, clamp4(X + (routine === "line_flick" ? 11.4 : 8.5), 7, 101), zLine)), pivotMate && routine === "inside_pivot" && moveTo(pivotMate, pos(w, s, clamp4(X + 3.2, 8, 98), zPivot)), X >= 72 && routine === "long_throw") {
       let boxTargets = a.filter((p) => p !== pick && p !== shortMate && p !== lineMate && p.i).sort((u, v) => v.head + v.strength - (u.head + u.strength)).slice(0, 2);
       boxTargets[0] && moveTo(boxTargets[0], pos(w, s, 95.5, z < 34 ? 26.5 : 41.5)), boxTargets[1] && moveTo(boxTargets[1], pos(w, s, 97.2, 34));
     }
@@ -28185,7 +28299,7 @@ function setup(w, r) {
         moveTo(opp, { x: shortMate.x + cosine(ang) * 3.8, z: shortMate.z + sine(ang) * 3.8 });
       }
   }
-  moveTo(pick, { x: x - d * 0.49, z }), (kind === "throw" || kind === "corner") && moveTo(pick, { x: clamp4(x, 0.42, 104.58), z: z < 34 ? 0.45 : 67.55 });
+  w.setPiecePlan = { kind, routine, side: s }, moveTo(pick, { x: x - d * 0.49, z }), (kind === "throw" || kind === "corner") && moveTo(pick, { x: clamp4(x, 0.42, 104.58), z: z < 34 ? 0.45 : 67.55 });
   for (let p of w.players) {
     if (p === pick || p.out) continue;
     let radius = p.s === s ? 2 : kind === "throw" ? 3.5 : kind === "goalKick" ? 14.5 : kind === "penalty" && !p.i ? 0 : 9.15;
@@ -28196,36 +28310,51 @@ function setup(w, r) {
     p.yaw = bearing(x - p.x, z - p.z), p.lock = p.ready = p.faceUntil = 0, p.vx = p.vz = 0, target(p, p.x, p.z, 0, "restart");
   }
   pick.yaw = kind === "throw" ? z < 34 ? 0 : Math.PI : bearing(d, 0);
-  let setupDelay = (w.halfSecs || 105) <= 140 ? 0.36 : 0.8;
-  w.deflected = null, w.last = pick, w.own = null, w.phase = "set", w.resume = { ...r, pick, at: w.t + setupDelay }, w.flight = null, w.center = { x, z }, w.cut = w.t, note(w, "setup", pick, { kind, wallIds: w.wallIds ? [...w.wallIds] : null });
+  let baseDelay = (w.halfSecs || 105) <= 140 ? 0.36 : 0.8, setupDelay = routine === "quick_free" ? 0.2 : baseDelay;
+  w.deflected = null, w.last = pick, w.own = null, w.phase = "set", w.resume = { ...r, pick, routine, at: w.t + setupDelay }, w.flight = null, w.center = { x, z }, w.cut = w.t, note(w, "setup", pick, { kind, routine, wallIds: w.wallIds ? [...w.wallIds] : null });
 }
 function restart(w) {
-  let a = w.resume, p = a.pick, { kind, s } = a, b = w.ball, teammates = w.teams[s].filter((q) => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34)), ord = w.orders?.[s] || "balanced", chosen, targetMate = null, targetPt = null, directFkAngleOk = Math.abs(b.z - 34) <= 21.5, directFkRange = p.aceSkill === "set_piece" ? 33.5 : p.shoot >= 7.2 ? 31 : 29, directFkProb = p.aceSkill === "set_piece" ? 0.9 : p.shoot >= 7.2 ? 0.8 : 0.68;
+  let a = w.resume, p = a.pick, { kind, s } = a, b = w.ball, routine = a.routine || w.setPiecePlan?.routine || kind, teammates = w.teams[s].filter((q) => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34)), ord = w.orders?.[s] || "balanced", chosen, targetMate = null, targetPt = null, directFkAngleOk = Math.abs(b.z - 34) <= 21.5, directFkRange = p.aceSkill === "set_piece" ? 33.5 : p.shoot >= 7.2 ? 31 : 29, directFkProb = routine === "direct_shot" ? 0.96 : p.aceSkill === "set_piece" ? 0.85 : 0.62;
   if (kind === "penalty") {
     let rP = w.rand(), penStyle = rP < 0.42 ? "low" : rP < 0.7 ? "top" : rP < 0.9 ? "power" : p.mental >= 6 ? "panenka" : "low", aimZ = penStyle === "panenka" ? 34 + (w.rand() - 0.5) * 0.65 : 34 + (w.rand() < 0.5 ? -1 : 1) * (2.52 + w.rand() * 0.58);
     chosen = { type: "shot", x: end(w, s), z: aimZ, penalty: !0, penStyle }, w.penGuess = { side: 1 - s, dir: w.rand() < 0.14 ? 0 : w.rand() < 0.5 ? -1 : 1, until: w.t + 1.6 };
-  } else if (kind === "free" && directFkAngleOk && D < directFkRange && w.rand() < directFkProb) {
-    let rFk = w.rand(), isCurver = p.aceSkill === "set_piece" || p.pass >= 7.5, isBomber = !isCurver && p.shoot >= 7.6, fkStyle = isCurver ? rFk < 0.68 ? "finesse" : rFk < 0.9 ? "power" : "low" : isBomber ? rFk < 0.46 ? "power" : rFk < 0.88 ? "finesse" : "low" : rFk < 0.55 ? "finesse" : rFk < 0.85 ? "power" : "low", cornerSign = w.rand() < 0.5 ? -1 : 1, aimOffset = fkStyle === "low" ? 2.45 : fkStyle === "power" ? 2.35 : 2.75;
+  } else if (kind === "free" && routine === "direct_shot" && directFkAngleOk && D < directFkRange && w.rand() < directFkProb) {
+    let rFk = w.rand(), isCurver = p.aceSkill === "set_piece" || p.pass >= 7.5, isBomber = !isCurver && p.shoot >= 7.6, fkStyle = isCurver ? rFk < 0.64 ? "finesse" : rFk < 0.88 ? "power" : "low" : isBomber ? rFk < 0.46 ? "power" : rFk < 0.86 ? "finesse" : "low" : rFk < 0.52 ? "finesse" : rFk < 0.84 ? "power" : "low", cornerSign = w.rand() < 0.5 ? -1 : 1, aimOffset = fkStyle === "low" ? 2.45 : fkStyle === "power" ? 2.35 : 2.75;
     chosen = { type: "shot", x: end(w, s), z: 34 + cornerSign * aimOffset, shotStyle: fkStyle }, w.wallIds?.length && (w.wallJumpWindow = { until: w.t + 0.56, ids: new Set(w.wallIds) }, note(w, "wallJump", null, { team: 1 - s, ids: [...w.wallIds] }));
-  } else if (kind === "corner" && w.shortCornerMateId && w.rand() < (ord === "possession" ? 0.26 : ord === "balanced" || ord === "wing" ? 0.18 : 0.12)) {
+  } else if (kind === "free" && routine === "quick_layoff" && w.fkLayoffMateId) {
+    let lm = w.by[w.fkLayoffMateId];
+    if (lm && !lm.out && nearest(w, 1 - s, lm)[1] >= 2.2) {
+      let spDest = w.setPieceRuns?.map?.[lm.id] ? pos(w, s, w.setPieceRuns.map[lm.id].tx, w.setPieceRuns.map[lm.id].tz) : null;
+      targetMate = lm, targetPt = spDest ? { x: lm.x * 0.55 + spDest.x * 0.45, z: lm.z * 0.55 + spDest.z * 0.45 } : { x: lm.x, z: lm.z }, chosen = { type: "pass", x: targetPt.x, z: targetPt.z, to: lm.id, loft: !1, cross: !1 };
+    }
+  } else if (kind === "corner" && routine === "short_play" && w.shortCornerMateId) {
     let sm = w.by[w.shortCornerMateId];
     sm && !sm.out && (targetMate = sm, targetPt = { x: sm.x, z: sm.z }, chosen = { type: "pass", x: sm.x, z: sm.z, to: sm.id, loft: !1, cross: !1, shortCorner: !0 });
-  } else if (kind === "goalKick" && w.rand() < (ord === "defend" ? 0.72 : ord === "counter" ? 0.64 : ord === "wing" ? 0.16 : 0)) {
-    let minGkSp = ord === "defend" || ord === "counter" ? 4.5 : 5.6, targetLong = teammates.filter((m) => depth(w, s, m.x) >= 36 && gap(b, m) >= 26 && m.z >= 9 && m.z <= 59 && nearest(w, 1 - s, m)[1] >= minGkSp).sort((u, v) => {
+  } else if (kind === "corner" && routine === "edge_cutback" && w.edgeCutbackMateId) {
+    let em = w.by[w.edgeCutbackMateId];
+    if (em && !em.out && nearest(w, 1 - s, em)[1] >= 2.4) {
+      let spDest = w.setPieceRuns?.map?.[em.id] ? pos(w, s, w.setPieceRuns.map[em.id].tx, w.setPieceRuns.map[em.id].tz) : null;
+      targetMate = em, targetPt = spDest ? { x: em.x * 0.45 + spDest.x * 0.55, z: em.z * 0.45 + spDest.z * 0.55 } : { x: em.x, z: em.z }, chosen = { type: "pass", x: targetPt.x, z: targetPt.z, to: em.id, loft: !1, cross: !1 };
+    }
+  } else if (kind === "goalKick" && routine === "fb_chip" && w.gkFbChipId) {
+    let fb = w.by[w.gkFbChipId];
+    fb && !fb.out && nearest(w, 1 - s, fb)[1] >= 3.2 && (targetMate = fb, targetPt = { x: clamp4(fb.x + dir(w, s) * 1.2, 6, 99), z: clamp4(fb.z, 5.5, 62.5) }, chosen = { type: "pass", x: targetPt.x, z: targetPt.z, to: fb.id, loft: !0, cross: !1 });
+  } else if (kind === "goalKick" && routine === "long_target") {
+    let minGkSp = ord === "defend" || ord === "counter" ? 4.2 : 5.2, targetLong = teammates.filter((m) => depth(w, s, m.x) >= 36 && gap(b, m) >= 26 && m.z >= 9 && m.z <= 59 && nearest(w, 1 - s, m)[1] >= minGkSp).sort((u, v) => {
       let spU = Math.min(10, nearest(w, 1 - s, u)[1]);
       return Math.min(10, nearest(w, 1 - s, v)[1]) * 2.8 + v.head + v.strength + (v.front ? 2.5 : 0) - (spU * 2.8 + u.head + u.strength + (u.front ? 2.5 : 0));
     })[0];
     targetLong && (targetMate = targetLong, targetPt = { x: clamp4(targetLong.x - dir(w, s) * 1.4, 4, 101), z: clamp4(targetLong.z, 10, 58) }, chosen = { type: "pass", x: targetPt.x, z: targetPt.z, to: targetLong.id, loft: !0, cross: !1 });
-  } else if (kind === "throw" && depth(w, s, b.x) >= 70 && (p.strength >= 5 || ord === "wing" || ord === "defend" || ord === "balanced") && w.rand() < 0.58) {
+  } else if (kind === "throw" && routine === "long_throw" && depth(w, s, b.x) >= 70) {
     let bm = teammates.filter((m) => depth(w, s, m.x) >= 78 && gap(b, m) >= 10 && gap(b, m) <= 35).sort((u, v) => v.head + v.strength - (u.head + u.strength))[0];
     bm && (targetMate = bm, targetPt = { x: bm.x, z: bm.z }, chosen = { type: "pass", x: bm.x, z: bm.z, to: bm.id, throw: !0, longThrow: !0, loft: !1, cross: !0 });
   }
   if (!chosen) {
-    let gkHasShortSafe = kind === "goalKick" && teammates.some((o) => gap(b, o) <= 22 && nearest(w, 1 - s, o)[1] >= 4), best = -1e4, q = null;
+    let gkHasShortSafe = kind === "goalKick" && routine !== "long_target" && teammates.some((o) => gap(b, o) <= 24 && nearest(w, 1 - s, o)[1] >= 4), best = -1e4, q = null;
     for (let m of teammates) {
       if (kind === "corner" && (m.id === w.shortCornerMateId || w.setPieceRuns?.map && !w.setPieceRuns.map[m.id])) continue;
-      let spDest = w.setPieceRuns?.map?.[m.id] ? pos(w, s, w.setPieceRuns.map[m.id].tx, w.setPieceRuns.map[m.id].tz) : null, candPt = spDest ? { x: m.x * 0.35 + spDest.x * 0.65, z: m.z * 0.35 + spDest.z * 0.65 } : { x: m.x, z: m.z }, l = gap(b, candPt);
-      if (kind === "kickoff" && (depth(w, s, m.x) > 51.5 || l < 4 || l > 20) || kind === "throw" && l > 22 || gkHasShortSafe && l > 26) continue;
+      let spRun = w.setPieceRuns?.map?.[m.id] || null, spDest = spRun ? pos(w, s, spRun.tx, spRun.tz) : null, candPt = spDest ? { x: m.x * 0.35 + spDest.x * 0.65, z: m.z * 0.35 + spDest.z * 0.65 } : { x: m.x, z: m.z }, l = gap(b, candPt);
+      if (kind === "kickoff" && (depth(w, s, m.x) > 51.5 || l < 4 || l > 20) || kind === "throw" && l > 22 || gkHasShortSafe && l > 28) continue;
       let space = nearest(w, 1 - s, candPt)[1], estSpd = kind === "kickoff" ? clamp4(l * 0.85 + 4.4, 8.4, 12.6) : kind === "throw" ? clamp4(l * 0.62 + 5.2, 7.6, 15.8) : kind === "corner" ? 18 : clamp4(l * 0.62 + 7.2, 9.8, 21), tEst = l / Math.max(6, estSpd), mateEta = arrival(m, candPt), risk = 0, oppBeats = !1;
       for (let opp of w.teams[1 - s]) if (!opp.out) {
         let [t, g] = aimLine(b, candPt, opp);
@@ -28235,7 +28364,12 @@ function restart(w) {
         }
         arrival(opp, candPt) < Math.max(mateEta, tEst * 0.88) + (kind === "corner" ? -0.15 : 0.22) && (oppBeats = !0, risk += 2.6);
       }
-      let isFkBoxTarget = kind === "free" && !!w.setPieceRuns?.map?.[m.id], spBonus = w.setPieceRuns?.map?.[m.id] ? isFkBoxTarget ? w.setPieceRuns.map[m.id].kind === "central-target" ? 9.5 : 8 : w.setPieceRuns.map[m.id].kind === "central-target" ? 3.6 : 2.6 : 0, distScore = kind === "corner" ? -gap(m, pos(w, s, 96, 34)) * 0.58 : isFkBoxTarget ? -gap(candPt, pos(w, s, 95, 34)) * 0.28 : kind === "throw" ? -Math.abs(l - 8.5) * 0.45 : kind === "kickoff" ? -Math.abs(l - 7.5) * 0.65 : -0.34 * l, safeBonus = !oppBeats && space >= 3.5 ? 4.2 : 0, score = distScore + Math.min(space, 9) * 1.15 + spBonus + safeBonus - risk * (kind === "corner" || isFkBoxTarget ? 2.6 : 6.2) + w.rand() * (kind === "kickoff" || kind === "throw" ? 0.35 : 1.2);
+      let isFkBoxTarget = kind === "free" && !!spRun, routineBonus = 0;
+      if (spRun && ((routine === "near_flick" || routine === "driven_near") && spRun.kind === "near-post" || (routine === "far_overload" || routine === "diagonal_far") && spRun.kind === "far-post" || (routine === "edge_cutback" || routine === "edge_switch") && spRun.kind === "edge" ? routineBonus += 5.5 : routine === "classic_box" && spRun.kind === "central-target" && (routineBonus += 3.2)), kind === "throw") {
+        let mDepth = depth(w, s, m.x), bDepth = depth(w, s, b.x);
+        (routine === "line_flick" && mDepth > bDepth + 4.5 || routine === "inside_pivot" && Math.abs(m.z - b.z) > 6.5 || routine === "safe_reset" && mDepth < bDepth - 1.5) && (routineBonus += 3.4);
+      }
+      let spBonus = spRun ? isFkBoxTarget ? spRun.kind === "central-target" ? 8.5 : 7.5 : spRun.kind === "central-target" ? 3.2 : 2.4 : 0, distScore = kind === "corner" ? -gap(m, pos(w, s, 96, 34)) * 0.42 : isFkBoxTarget ? -gap(candPt, pos(w, s, 95, 34)) * 0.25 : kind === "throw" ? -Math.abs(l - 8.5) * 0.35 : kind === "kickoff" ? -Math.abs(l - 7.5) * 0.65 : -0.34 * l, safeBonus = !oppBeats && space >= 3.5 ? 4.2 : 0, score = distScore + Math.min(space, 9) * 1.15 + spBonus + routineBonus + safeBonus - risk * (kind === "corner" || isFkBoxTarget ? 2.6 : 6.2) + w.rand() * (kind === "kickoff" || kind === "throw" ? 0.45 : 1.4);
       score > best && (best = score, q = m, targetPt = candPt);
     }
     q || (q = teammates.slice().sort((u, v) => gap(b, u) - gap(b, v))[0] || w.teams[s][0], targetPt = { x: q.x, z: q.z }), targetMate = q;
@@ -28243,10 +28377,10 @@ function restart(w) {
       if (opp.out) return !1;
       let [t, g] = aimLine(b, targetPt, opp);
       return t > 0.02 && t < 0.75 && gap(b, opp) < 13 && g < 2.8;
-    }), isFkBoxDelivery = kind === "free" && depth(w, s, b.x) > 64 && !!w.setPieceRuns?.map?.[q.id] && distToQ > 14, useLoft = kind === "corner" || isFkBoxDelivery || gkFrontBlocked || kind !== "throw" && kind !== "kickoff" && distToQ > 24;
-    chosen = { type: "pass", x: targetPt.x, z: targetPt.z, to: q.id, loft: useLoft, cross: kind === "corner" || isFkBoxDelivery }, kind === "throw" && (chosen.throw = !0);
+    }), isFkBoxDelivery = kind === "free" && depth(w, s, b.x) > 64 && !!w.setPieceRuns?.map?.[q.id] && distToQ > 12, isDrivenNear = routine === "driven_near" || kind === "corner" && routine === "near_flick" && w.rand() < 0.38, useLoft = !isDrivenNear && (kind === "corner" || isFkBoxDelivery || gkFrontBlocked || kind !== "throw" && kind !== "kickoff" && distToQ > 24);
+    chosen = { type: "pass", x: targetPt.x, z: targetPt.z, to: q.id, loft: useLoft, cross: kind === "corner" || isFkBoxDelivery, ...isDrivenNear ? { lowCross: !0 } : {} }, kind === "throw" && (chosen.throw = !0);
   }
-  w.phase = "open", w.resume = null, release(w, p, { ...chosen, restart: kind }) || (moveTo(p, { x: b.x - dir(w, s) * 0.45, z: b.z }), release(w, p, { ...chosen, restart: kind })), targetMate && targetPt && !targetMate.out && (target(targetMate, targetPt.x, targetPt.z, kind === "corner" ? 7.5 : 6.9, "receive-run"), targetMate.next = w.t + 0.14), wakeTeam(w, s, 0.02), w.stats[kind] = (w.stats[kind] || 0) + 1, w.attacker = p, spur(w);
+  w.phase = "open", w.resume = null, release(w, p, { ...chosen, restart: kind, routine }) || (moveTo(p, { x: b.x - dir(w, s) * 0.45, z: b.z }), release(w, p, { ...chosen, restart: kind, routine })), targetMate && targetPt && !targetMate.out && (target(targetMate, targetPt.x, targetPt.z, kind === "corner" ? 7.5 : 6.9, "receive-run"), targetMate.next = w.t + 0.14), wakeTeam(w, s, 0.02), w.stats[kind] = (w.stats[kind] || 0) + 1, w.attacker = p, spur(w);
 }
 function resumeSecondHalf(w) {
   if (w.phase !== "interval") return !1;
@@ -29582,15 +29716,31 @@ function footballMesh(scene) {
   }
   panels.forEach((s, i) => {
     let n = vertices[i], east = V3(0, 1, 0).cross(n).normalize(), north = n.clone().cross(east), ang = (v) => Math.atan2(north.dot(v), east.dot(v)), edge2 = Array.from(s, (j) => corner(i, j)).sort((a, b) => ang(a) - ang(b));
-    patch(edge2, n, 1055017);
+    patch(edge2, n, 791588);
   });
-  for (let h of hexagons) patch(h, h.reduce((a, b) => a.add(b), V3()).normalize(), 16776952);
+  for (let h of hexagons) patch(h, h.reduce((a, b) => a.add(b), V3()).normalize(), 16777215);
   let g = new BufferGeometry();
   for (let [k, a] of [["position", pts], ["normal", ns], ["color", cols]]) g.setAttribute(k, new Float32BufferAttribute(a, 3));
-  let m = new Mesh(g, new MeshStandardMaterial({ vertexColors: !0, roughness: 0.52 }));
-  m.add(new Mesh(new SphereGeometry(0.111, 24, 16), new MeshBasicMaterial({ color: 9344413 })));
-  let edge = new Mesh(new SphereGeometry(0.122, 24, 16), new MeshBasicMaterial({ side: BackSide, color: 1845558 }));
-  return m.add(edge), m.userData.edge = edge, m.castShadow = !0, scene.add(m), m;
+  let VISUAL_BALL_SCALE = 1.92, m = new Mesh(g, new MeshStandardMaterial({
+    vertexColors: !0,
+    roughness: 0.34,
+    metalness: 0.02,
+    emissive: new Color(2633789),
+    emissiveIntensity: 0.55
+  }));
+  m.add(new Mesh(new SphereGeometry(0.111, 24, 16), new MeshBasicMaterial({ color: 14213096 })));
+  let edge = new Mesh(new SphereGeometry(0.126, 24, 16), new MeshBasicMaterial({ side: BackSide, color: 858148 }));
+  m.add(edge), m.scale.setScalar(VISUAL_BALL_SCALE), m.userData.edge = edge, m.userData.visualScale = VISUAL_BALL_SCALE, m.userData.visualYLift = 0.112 * (VISUAL_BALL_SCALE - 1);
+  let ringGeom = new RingGeometry(0.28, 0.4, 28);
+  ringGeom.rotateX(-Math.PI / 2);
+  let ringMat = new MeshBasicMaterial({
+    color: 16774049,
+    transparent: !0,
+    opacity: 0.56,
+    depthWrite: !1,
+    fog: !1
+  }), groundRing = new Mesh(ringGeom, ringMat);
+  return groundRing.position.set(0, 0.032, 0), scene.add(groundRing), m.userData.groundRing = groundRing, m.castShadow = !0, scene.add(m), m;
 }
 var TIER_SPECS = Object.freeze({
   desktop: { antialias: !0, powerPreference: "high-performance", lite: !1, atlasSize: 1024, shadowEnabled: !0, shadowSize: 2048, shadowType: PCFShadowMap, steps: [1600, 1280, 960], maxAniso: 4 },
@@ -29840,8 +29990,14 @@ function createSceneRig(clip, cfg, opts = {}) {
       }
       (!actor || actor.isKeeper !== p.keeper || actor.uid !== p.uid || actor.isCaptain !== !!p.isCaptain) && (actor && (scene.remove(actor.root), actor.mesh?.geometry?.dispose?.()), actor = player(id, scene, p.keeper, kitCtx, p), actor.isKeeper = p.keeper, actor.uid = p.uid, actor.isCaptain = !!p.isCaptain, actors.set(id, actor)), actor.root.visible = !0, actor.pose(p, f.poseTime ?? t), patchShadow(count++, p.x, p.z, 1.3), p.scorer && p.celebKind === 0 && p.celebrationTime > 0.55 && p.celebrationTime < 1.95 && frameDt > 1e-3 && Math.random() < 0.45 && vfx.spawnGrass(p.x, p.z, 3, 2, 1.4);
     }
-    let [bx, by, bz] = f.ball;
-    if (ball.position.set(bx, by, bz), ball.userData.edge.scale.setScalar(0.9 + 0.1 * smooth2((cam.position.distanceTo(ball.position) - 16) / 23)), prevCut === f.cut && prevSampleT >= 0 && Math.abs(t - prevSampleT) < 0.35) {
+    let [bx, by, bz] = f.ball, ballYLift = ball.userData.visualYLift || 0;
+    ball.position.set(bx, by + ballYLift, bz), ball.userData.edge.scale.setScalar(0.95 + 0.12 * smooth2((cam.position.distanceTo(ball.position) - 16) / 24));
+    let groundRing = ball.userData.groundRing;
+    if (groundRing) {
+      let airH = Math.max(0, by - 0.14);
+      groundRing.position.set(bx, 0.032, bz), groundRing.scale.setScalar(1 + Math.min(0.65, airH * 0.18)), groundRing.material.opacity = airH > 0.35 ? 0.68 : 0.48, groundRing.material.color.setHex(airH > 0.45 ? 16769642 : 16775369);
+    }
+    if (prevCut === f.cut && prevSampleT >= 0 && Math.abs(t - prevSampleT) < 0.35) {
       let dtSpin = t - prevSampleT, dx = bx - prevBallX, dz = bz - prevBallZ, stepDist = Math.hypot(dx, dz);
       if (by < 0.3 && stepDist > 1e-4)
         spinAxis.set(dz / stepDist, 0, -dx / stepDist), deltaQ.setFromAxisAngle(spinAxis, stepDist / 0.112), ball.quaternion.premultiply(deltaQ);
@@ -29858,7 +30014,7 @@ function createSceneRig(clip, cfg, opts = {}) {
     let protagOn = showProtag && !caution.visible;
     marker.visible = protagOn;
     let accent = f.own > 100 ? awayAccentHex : homeAccentHex;
-    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.14, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp7(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.49 + 0.16 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D, lost: !1 };
+    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.14, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp7(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.7 + 0.18 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D, lost: !1 };
   }
   function dispose() {
     if (disposed) return;
@@ -30967,6 +31123,8 @@ async function boot() {
         tactics: (w.tacticSnapshots || []).slice(-12),
         shouts: (w.shoutLogs || []).map((x) => ({ min: x.minute, s: x.side, mode: x.mode, tone: x.tone, lifted: x.lifted, dropped: x.dropped })),
         aces: (w.aceLogs || []).slice(0, 16).map((x) => ({ min: x.minute, s: x.side, nm: x.name, id: x.aceId })),
+        tuning: { ...w.tuning },
+        camera: { ...activeCameraSettings },
         rosters: [compactRoster(0), compactRoster(1)]
       };
       return "MATCH3D_REPLAY_V1:" + JSON.stringify(payload);
@@ -31043,7 +31201,8 @@ async function boot() {
     });
     let copyTimer = 0;
     tunerCopyBtn?.addEventListener("click", async () => {
-      let text = formatTuningSummary(w.tuning), copied = !1;
+      let camLine = `\u955C\u5934\u8BBE\u7F6E: mode=${activeCameraSettings.mode}, height=${activeCameraSettings.height}/20, zoom=${activeCameraSettings.zoom}/20, trackSpeed=${activeCameraSettings.trackSpeed}/20, shake=${activeCameraSettings.shake ? "\u5F00" : "\u5173"}`, text = `${formatTuningSummary(w.tuning)}
+${camLine}`, copied = !1;
       try {
         navigator.clipboard?.writeText && (await navigator.clipboard.writeText(text), copied = !0);
       } catch {
