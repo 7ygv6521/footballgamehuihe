@@ -89,6 +89,12 @@ svg{fill:currentColor;display:block;width:1.25em;height:1.25em}
   background:color-mix(in srgb,var(--ace-c,#f59e0b) 22%,#08192d);
   color:var(--ace-c,#ffd56b);border:1px solid color-mix(in srgb,var(--ace-c,#f59e0b) 55%,transparent);
 }
+.focus-style{
+  font-size:.78cqw;font-weight:800;padding:.11cqw .38cqw;border-radius:.22cqw;
+  background:color-mix(in srgb,var(--style-c,#94a3b8) 18%,#071628);
+  color:color-mix(in srgb,var(--style-c,#94a3b8) 88%,#ffffff);
+  border:1px solid color-mix(in srgb,var(--style-c,#94a3b8) 46%,transparent);
+}
 #event{display:block;font-size:.94cqw;color:#bfd7e8;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:19cqw;margin-top:.12cqw}
 #event[data-card=red]::before,#event[data-card=yellow]::before{content:'';display:inline-block;width:.62em;height:.88em;vertical-align:-.08em;border-radius:.09em;background:#ff3548;transform:rotate(-8deg);margin-right:.4em}
 #event[data-card=yellow]::before{background:#ffdc4a}
