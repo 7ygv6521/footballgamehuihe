@@ -5,7 +5,7 @@ export const TUNING_STORAGE_KEY = 'football_preview_match3d_tuning_v1';
 
 export const TUNING_GROUPS = Object.freeze([
   { id: 'pace', title: 'A. 跑动、转身与节奏', count: 4 },
-  { id: 'ball', title: 'B. 球速、高球、停球与出球', count: 7 },
+  { id: 'ball', title: 'B. 球速、高球、停球与出球', count: 8 },
   { id: 'match', title: 'C. 草皮、抢断与门将', count: 3 },
 ]);
 
@@ -132,6 +132,18 @@ export const TUNING_SPECS = Object.freeze([
     unit: '×',
     digits: 2,
     hint: '调大增加传球偏差（在顶级豪门局也明显可见）',
+  },
+  {
+    key: 'longPassPrec',
+    group: 'ball',
+    label: '长传与高球精度',
+    def: 1.00,
+    min: 0.40,
+    max: 2.00,
+    step: 0.05,
+    unit: '×',
+    digits: 2,
+    hint: '调大后顶级传球手的长传、大转移与过顶弧线更准更刁钻（不靠防守犯傻）',
   },
   {
     key: 'hardBallSpd',

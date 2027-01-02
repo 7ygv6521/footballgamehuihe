@@ -213,9 +213,9 @@ export function effectiveDNA(w, s, p = null) {
   // Emergent siege drive: arises at ANY minute from sustained territorial wave OR reachable urgency (never in garbage time!)
   const siegeDrive = isGarbageTime ? 0 : clamp(Math.max(0, sideMomentum) * 0.62 + Math.max(0, effU) * 0.56, 0, 1.0);
 
-  const lineShift = effU * 3.1 + Math.max(0, sideMomentum) * 1.4;
-  const pressShift = effU * 10.0 + Math.max(0, sideMomentum) * 4.0;
-  const backCapShift = effU * 3.8 + siegeDrive * 3.4;
+  const lineShift = effU * 2.4 + Math.max(0, sideMomentum) * 0.7;
+  const pressShift = effU * 8.5 + Math.max(0, sideMomentum) * 2.6;
+  const backCapShift = effU * 2.4 + siegeDrive * 1.6;
 
   return {
     order,
@@ -229,12 +229,12 @@ export function effectiveDNA(w, s, p = null) {
     isGarbageTime,
     sideMomentum,
     siegeDrive,
-    lineBias: clamp(base.lineBias + lineShift, -9.8, 8.6),
+    lineBias: clamp(base.lineBias + lineShift, -9.8, 6.8),
     lineMin: base.lineMin,
-    lineMax: clamp(base.lineMax + lineShift * 0.75, 27.0, 55.5),
+    lineMax: clamp(base.lineMax + lineShift * 0.65, 27.0, 51.5),
     pressTrigger: clamp(base.pressTrigger + pressShift, 44, 99),
-    pressAppetite: clamp(base.pressAppetite + effU * 0.17 + Math.max(0, sideMomentum) * 0.06, 0.58, 1.38),
-    attBackCap: clamp(base.attBackCap + backCapShift + 3.5 * transPulse, 41.0, 62.5),
+    pressAppetite: clamp(base.pressAppetite + effU * 0.15 + Math.max(0, sideMomentum) * 0.04, 0.58, 1.32),
+    attBackCap: clamp(base.attBackCap + backCapShift + 2.8 * transPulse, 41.0, 58.0),
     attDepthBias: base.attDepthBias + effU * 4.0 + siegeDrive * 2.2 + 9.5 * transPulse,
     attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + 0.55 * transPulse,
     bankSep: clamp(base.bankSep + effU * 0.35, 8.6, 10.4),

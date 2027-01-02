@@ -87,6 +87,7 @@ const CAM_DEFAULTS = Object.freeze({
   zoom: 4,          // 0..20 (EA FC Zoom slider; 0 = widest Co-Op, 20 = closer Tele)
   trackSpeed: 8,    // 0..20 (EA FC Ball Tracking Speed; lower = calmer grass)
   shake: false,     // EA FC Camera Shake Visuals: Off by default for zero motion sickness
+  ballScale: 1.35,  // 1.00..2.20 visual 3D ball scale (1.00 = true 22cm, 1.25 = FIFA subtle, 1.45 = TV crisp, 1.65 = large)
 });
 
 function loadCameraSettings() {
@@ -100,7 +101,12 @@ function loadCameraSettings() {
       if (Number.isFinite(Number(parsed?.zoom))) out.zoom = clamp(Math.round(Number(parsed.zoom)), 0, 20);
       if (Number.isFinite(Number(parsed?.trackSpeed))) out.trackSpeed = clamp(Math.round(Number(parsed.trackSpeed)), 0, 20);
       if (typeof parsed?.shake === 'boolean') out.shake = parsed.shake;
+      if (Number.isFinite(Number(parsed?.ballScale))) out.ballScale = Number(clamp(Number(parsed.ballScale), 1.0, 2.2).toFixed(2));
     }
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('camHeight') && Number.isFinite(Number(qs.get('camHeight')))) out.height = clamp(Math.round(Number(qs.get('camHeight'))), 0, 20);
+    if (qs.has('camZoom') && Number.isFinite(Number(qs.get('camZoom')))) out.zoom = clamp(Math.round(Number(qs.get('camZoom'))), 0, 20);
+    if (qs.has('ballScale') && Number.isFinite(Number(qs.get('ballScale')))) out.ballScale = Number(clamp(Number(qs.get('ballScale')), 1.0, 2.2).toFixed(2));
   } catch {}
   return out;
 }
@@ -113,6 +119,7 @@ function saveCameraSettings(camCfg) {
       zoom: camCfg.zoom,
       trackSpeed: camCfg.trackSpeed,
       shake: Boolean(camCfg.shake),
+      ballScale: Number(clamp(Number(camCfg.ballScale ?? 1.35), 1.0, 2.2).toFixed(2)),
     }));
   } catch {}
 }
@@ -302,7 +309,7 @@ function footballMesh(scene) {
   const g = new T.BufferGeometry();
   for (const [k, a] of [['position', pts], ['normal', ns], ['color', cols]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3));
   // V6.2.6: Broadcast-visibility enlarged 3D ball (~1.92x visual scale, pure white/high-contrast panels + subtle self-glow; physics radius untouched!)
-  const VISUAL_BALL_SCALE = 1.92;
+  const VISUAL_BALL_SCALE = clamp(Number(activeCameraSettings.ballScale ?? 1.35), 1.0, 2.2);
   const m = new T.Mesh(g, new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.34,
@@ -881,14 +888,21 @@ function createSceneRig(clip, cfg, opts = {}) {
     }
 
     const [bx, by, bz] = f.ball;
+    const targetBallScale = clamp(Number(activeCameraSettings.ballScale ?? 1.35), 1.0, 2.2);
+    if (Math.abs((ball.userData.visualScale || 1.35) - targetBallScale) > 1e-3) {
+      ball.scale.setScalar(targetBallScale);
+      ball.userData.visualScale = targetBallScale;
+      ball.userData.visualYLift = 0.112 * (targetBallScale - 1);
+    }
     const ballYLift = ball.userData.visualYLift || 0;
     ball.position.set(bx, by + ballYLift, bz);
     ball.userData.edge.scale.setScalar(0.95 + 0.12 * smooth((cam.position.distanceTo(ball.position) - 16) / 24));
     const groundRing = ball.userData.groundRing;
     if (groundRing) {
       const airH = Math.max(0, by - 0.14);
+      const ringBase = clamp(targetBallScale / 1.75, 0.62, 1.15);
       groundRing.position.set(bx, 0.032, bz);
-      groundRing.scale.setScalar(1.0 + Math.min(0.65, airH * 0.18));
+      groundRing.scale.setScalar(ringBase * (1.0 + Math.min(0.65, airH * 0.18)));
       groundRing.material.opacity = airH > 0.35 ? 0.68 : 0.48;
       groundRing.material.color.setHex(airH > 0.45 ? 0xffe26a : 0xfff8c9);
     }
@@ -2761,6 +2775,50 @@ async function boot() {
     camWrap.appendChild(makeCamSlider('zoom', '镜头缩放 (Zoom)', '0=最远最稳不头晕，调大更近（FIFA 防晕推荐 0–6）'));
     camWrap.appendChild(makeCamSlider('trackSpeed', '追球速度 (Ball Tracking)', '越低镜头越沉稳，短传倒脚背景几乎静止（推荐 4–10）'));
 
+    const ballSizeRow = document.createElement('div');
+    ballSizeRow.className = 'tuner-row';
+    const ballSizeTop = document.createElement('div');
+    ballSizeTop.className = 'tuner-row-top';
+    const ballSizeLab = document.createElement('label');
+    ballSizeLab.textContent = '⚽ 足球大小（视觉比例）';
+    const ballSizeSel = document.createElement('select');
+    ballSizeSel.id = 'camBallScaleSel';
+    ballSizeSel.style.cssText = 'width:100%;margin-top:4px;padding:6px 8px;border-radius:8px;background:#0e1726;color:#f1f5f9;border:1px solid rgba(148,163,184,0.35);font-size:12px;';
+    const BALL_SIZE_OPTS = [
+      ['1.00', 'A. 1.00×（真实 22cm 比例 · 近景最自然）'],
+      ['1.25', 'B. 1.25×（FIFA/实况微放大 · 推荐近景）'],
+      ['1.35', 'C. 1.35×（均衡清晰 · 默认）'],
+      ['1.55', 'D. 1.55×（广角易追踪）'],
+      ['1.92', 'E. 1.92×（旧版超大高亮）'],
+    ];
+    for (const [val, label] of BALL_SIZE_OPTS) {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = label;
+      ballSizeSel.appendChild(opt);
+    }
+    const syncBallSizeSel = () => {
+      const cur = Number(activeCameraSettings.ballScale ?? 1.35);
+      let bestVal = '1.35', bestDiff = 99;
+      for (const [val] of BALL_SIZE_OPTS) {
+        const diff = Math.abs(Number(val) - cur);
+        if (diff < bestDiff) { bestDiff = diff; bestVal = val; }
+      }
+      ballSizeSel.value = bestVal;
+    };
+    syncBallSizeSel();
+    ballSizeSel.addEventListener('change', () => {
+      activeCameraSettings.ballScale = Number(ballSizeSel.value) || 1.35;
+      saveCameraSettings(activeCameraSettings);
+      if (tunerStatus) tunerStatus.textContent = `已实时生效：足球大小 = ${activeCameraSettings.ballScale.toFixed(2)}×`;
+    });
+    const ballSizeHint = document.createElement('span');
+    ballSizeHint.className = 'tuner-hint';
+    ballSizeHint.textContent = '仅调视觉大小不影响物理碰撞，近景 Zoom≥12 推荐选 A(1.00×) 或 B(1.25×)';
+    ballSizeTop.appendChild(ballSizeLab);
+    ballSizeRow.append(ballSizeTop, ballSizeSel, ballSizeHint);
+    camWrap.appendChild(ballSizeRow);
+
     const camShakeRow = document.createElement('label');
     camShakeRow.style.cssText = 'display:flex;align-items:center;gap:7px;font-size:11.5px;color:#d7e9fa;cursor:pointer;margin-top:2px;';
     const camShakeInp = document.createElement('input');
@@ -2780,6 +2838,7 @@ async function boot() {
         item.inp.value = String(activeCameraSettings[item.key]);
         item.valEl.textContent = `${activeCameraSettings[item.key]} / 20`;
       }
+      syncBallSizeSel();
       camShakeInp.checked = Boolean(activeCameraSettings.shake);
     };
 

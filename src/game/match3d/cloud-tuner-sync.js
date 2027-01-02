@@ -28,10 +28,11 @@ export function normalizeCameraForCloud(raw) {
   const mode = raw?.mode === 'broadcast' ? 'broadcast' : 'parallel';
   return {
     mode,
-    height: Math.round(clampNum(raw?.height, 0, 20, 16)),
-    zoom: Math.round(clampNum(raw?.zoom, 0, 20, 2)),
-    trackSpeed: Math.round(clampNum(raw?.trackSpeed, 0, 20, 6)),
+    height: Math.round(clampNum(raw?.height, 0, 20, 14)),
+    zoom: Math.round(clampNum(raw?.zoom, 0, 20, 4)),
+    trackSpeed: Math.round(clampNum(raw?.trackSpeed, 0, 20, 8)),
     shake: Boolean(raw?.shake),
+    ballScale: Number(clampNum(raw?.ballScale, 1.0, 2.2, 1.35).toFixed(2)),
   };
 }
 

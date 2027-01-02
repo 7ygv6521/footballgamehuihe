@@ -90,7 +90,7 @@ export function compete(w){
    if(shouldRace){
     const a=p.pursuit;
     // Symmetric human reaction beat after pass release: neither receiver nor opposing defender telepathically bursts at t=0.00s!
-    const isAcePass = Boolean(f?.aceId && ['through_pass', 'whipped_cross', 'set_piece'].includes(f.aceId));
+    const isAcePass = Boolean(f?.aceId && ['through_pass', 'whipped_cross', 'set_piece', 'trivela_switch'].includes(f.aceId));
     const passAge = isPassFlight ? (w.t - f.time) : 99;
     const isAttCross = isPassFlight && (f.cross || depth(w, f.s, last.x) > 78);
     const pCoh = getCohesion(w, p.s);
