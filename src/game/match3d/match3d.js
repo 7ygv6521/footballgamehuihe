@@ -2101,13 +2101,14 @@ async function boot() {
         const fArr = formArrowText(q.formTier);
         put('name', `${q.name || ''}${fArr ? ' ' + fArr : ''}`);
         const am = cfg.metaByUid?.[q.uid]?.aceMeta;
-        const badgeKey = `${q.uid}:${q.isCaptain ? 1 : 0}:${am?.id || ''}`;
+        const badgeKey = `${q.uid}:${q.isCaptain ? 1 : 0}:${am?.id || ''}:${q.styleTag || ''}`;
         if (badgeKey !== lastFocusBadgeKey) {
           lastFocusBadgeKey = badgeKey;
           const fb = $('focusBadges');
           if (fb) {
             fb.innerHTML = (q.isCaptain ? '<span class="focus-cap" title="场上队长">C</span>' : '')
-              + (am ? `<span class="focus-ace" style="--ace-c:${am.color}">${am.short || am.name}</span>` : '');
+              + (am ? `<span class="focus-ace" style="--ace-c:${am.color}">${am.short || am.name}</span>` : '')
+              + (q.styleTag ? `<span class="focus-style" style="--style-c:${q.styleColor || '#94a3b8'}" title="球员个人球风画像">${q.styleTag}</span>` : '');
           }
         }
         $('event').dataset.card = subject || !f.showCard ? '' : (f.card || '');

@@ -304,40 +304,43 @@ export function defend(w, s) {
       }
       go(p, cPt, (gap(p, cPt) > 4.5 ? 8.15 : 6.65) + formPace, 'screen');
     } else if (q) {
-      // 4. Emergent Danger-Zone Man-Marker (tight inside 17.5m box & 29m edge, preserves mid-ahead-of-back integrity!)
+      // 4. Emergent Danger-Zone & Attacking-Half Man-Marker (scaled by personal style.markTightness + fatigue!)
       const g = Math.max(0.2, gap(q, goal));
       const qDepth = depth(w, s, q.x);
       const tightZone = Boolean(role.inBox || role.inEdge);
-      const markSkill = clamp(((p.mental || 5.5) * 0.45 + (p.press || 5.5) * 0.40 + (p.pref.xDefense || 0) * 0.75) / 8.5, 0.50, 1.16);
-      const fatigueSlack = p.energy < 0.62 ? (0.62 - p.energy) * 1.8 : 0;
-      const humanSlack = (Math.max(0, (1.0 - markSkill) * 0.80) + fatigueSlack) * (role.inBox ? 0.18 : role.inEdge ? 0.36 : 1.0) + defGap * (role.inBox ? 0.22 : role.inEdge ? 0.28 : 0.34);
-      const tight = role.inBox ? -0.66 : role.inEdge ? -0.48 : (pressHighFactor < 0.35 ? -0.30 : 0);
+      const stMark = p.style?.markTightness ?? 0.5;
+      const markSkill = clamp(((p.mental || 5.5) * 0.42 + (p.press || 5.5) * 0.36 + stMark * 2.2 + (p.pref.xDefense || 0) * 0.65) / 8.8, 0.48, 1.24);
+      const fatigueSlack = p.energy < 0.62 ? (0.62 - p.energy) * 1.9 : 0;
+      const styleTightAdj = (0.52 - stMark) * (role.inBox ? 0.55 : role.inEdge ? 0.85 : 1.15);
+      const humanSlack = (Math.max(0, (1.0 - markSkill) * 0.72) + fatigueSlack) * (role.inBox ? 0.20 : role.inEdge ? 0.38 : 0.90) + defGap * (role.inBox ? 0.20 : role.inEdge ? 0.26 : 0.30);
+      const tight = role.inBox ? -0.58 : role.inEdge ? -0.44 : (pressHighFactor < 0.35 ? -0.32 : -0.14);
       const qAttack = Math.max(0, -q.vx * d);
-      const cushion = (ballUncovered && qAttack > 1.2 && g > 14 && !tightZone) ? 0.72 : 0;
-      const offset = Math.max(0.72, (role.inBox ? 0.98 : role.inEdge ? 1.22 : g < 24 ? 1.45 : g < 34 ? 1.85 : 2.50) + tight + cushion + humanSlack * 0.42);
-      const projT = clamp(0.12 + markSkill * 0.16 - fatigueSlack * 0.06, 0.08, 0.28);
-      let mx = q.x + (goal.x - q.x) / g * offset + q.vx * (qAttack > 1.2 ? projT : projT * 0.78);
-      let mz = q.z + (34 - q.z) / g * offset + q.vz * (projT * 0.80);
-      if (pressHighFactor < 0.8 && !tightZone && Math.abs(q.z - z) > 28) mz += (34 - mz) * 0.15;
+      const cushion = (ballUncovered && qAttack > 1.2 && g > 14 && !tightZone) ? 0.56 : 0;
+      const offset = clamp((role.inBox ? 0.62 : role.inEdge ? 0.82 : g < 26 ? 1.00 : g < 38 ? 1.22 : 1.52) + tight + cushion + styleTightAdj + humanSlack * 0.34, 0.46, 2.55);
+      const projT = clamp(0.18 + markSkill * 0.18 - fatigueSlack * 0.06, 0.12, 0.34);
+      let mx = q.x + (goal.x - q.x) / g * offset + q.vx * (qAttack > 1.2 ? projT : projT * 0.82);
+      let mz = q.z + (34 - q.z) / g * offset + q.vz * (projT * 0.84);
+      if (pressHighFactor < 0.8 && !tightZone && Math.abs(q.z - z) > 28) mz += (34 - mz) * 0.12;
       if (p.back && !tightZone) {
-        const cbMarkMax = (!p.wide && X < 36) ? Math.min(line + 2.2, Math.max(refMinLine, seenX - 1.8)) : (line + 2.8);
-        mx = pos(w, s, clamp(depth(w, s, mx), Math.max(refMinLine, line - 2.0), cbMarkMax), mz).x;
-      } else if (!p.back && !p.front && !tightZone && qDepth > 29.5) {
-        const midMarkMin = Math.min(qDepth - 0.8, line + 3.0);
+        const cbMarkMax = (!p.wide && X < 32) ? Math.min(line + 3.8, Math.max(refMinLine, seenX - 1.2)) : (line + 7.2);
+        mx = pos(w, s, clamp(depth(w, s, mx), Math.max(refMinLine, line - 2.4), cbMarkMax), mz).x;
+      } else if (!p.back && !p.front && !tightZone && qDepth > 32.0) {
+        const midMarkMin = Math.min(qDepth - 0.8, line + 2.0);
         if (depth(w, s, mx) < midMarkMin) mx = pos(w, s, midMarkMin, mz).x;
       }
       const mDest = { x: clamp(mx, 2.2, 102.8), z: clamp(mz, 3.0, 65.0) };
-      if (openMid && pressers.length >= 2 && !tightZone && qDepth > 30.0) {
+      // Lightweight anti-pileup only (2.6m for non-tight markers so they stay attached to nearby #10 outlets!)
+      if (openMid && pressers.length >= 2 && !tightZone && qDepth > 32.0) {
         const mdx = mDest.x - seen.x, mdz = mDest.z - seen.z, md = Math.hypot(mdx, mdz);
-        if (md < 6.6 && md > 0.01) {
-          mDest.x = clamp(seen.x + (mdx / md) * 6.6, 3.0, 102.0);
-          mDest.z = clamp(seen.z + (mdz / md) * 6.6, 3.2, 64.8);
+        if (md < 2.6 && md > 0.01) {
+          mDest.x = clamp(seen.x + (mdx / md) * 2.6, 3.0, 102.0);
+          mDest.z = clamp(seen.z + (mdz / md) * 2.6, 3.2, 64.8);
         }
       }
       if (r <= 11.5 && gap(p, q) < 3.5 && gap(p, mDest) < 2.2 && depth(w, s, p.x) <= qDepth + 1.5) {
         p.face = bearing(b.x - p.x, b.z - p.z); p.faceUntil = w.t + 0.16;
       }
-      const trackPace = (tightZone || g < 32 || qAttack > 1.6 ? 9.25 : Math.min(7.8, 3.2 + gap(p, q) * 0.48)) * clamp(0.93 + markSkill * 0.08, 0.91, 1.05) + formPace;
+      const trackPace = (tightZone || g < 42 || qAttack > 1.0 ? 9.65 : Math.min(8.8, 4.8 + gap(p, q) * 0.70)) * clamp(0.95 + markSkill * 0.08, 0.92, 1.08) + formPace;
       go(p, mDest, trackPace, 'mark');
     } else if (trapLockMap.has(p.id)) {
       // 4b. V6 Collective Pressing Trap Outlet Lock: snap onto the passing lane of carrier's short escape valve!
@@ -414,34 +417,55 @@ export function defend(w, s) {
       }
 
       let dest = pos(w, s, tx, tz);
+      // V6.2.5 Local Zonal Shadowing: if an opposing attacker stands inside our zone (<=10.5m of zonal anchor) in our half,
+      // gravitate goal-side toward them instead of guarding empty grass!
+      let zoneShadowOpp = null;
+      if (!isOutlet && !centralDanger && !gkHolding) {
+        let bestZD = 10.6;
+        for (const opp of w.teams[1 - s]) {
+          if (!opp.i || opp.out || opp === w.own) continue;
+          const oppD = depth(w, s, opp.x);
+          if (oppD > 56) continue;
+          const dAnchor = gap(dest, opp);
+          if (dAnchor < bestZD) { bestZD = dAnchor; zoneShadowOpp = opp; }
+        }
+        if (zoneShadowOpp) {
+          const gO = Math.max(0.5, gap(zoneShadowOpp, goal));
+          const shOff = clamp(1.25 - ((p.style?.markTightness ?? 0.5) - 0.5) * 0.65, 0.78, 1.75);
+          const shX = clamp(zoneShadowOpp.x + (goal.x - zoneShadowOpp.x) / gO * shOff, 2.4, 102.6);
+          const shZ = clamp(zoneShadowOpp.z + (34 - zoneShadowOpp.z) / gO * shOff, 3.0, 65.0);
+          const blend = clamp(0.64 + (p.style?.markTightness ?? 0.5) * 0.26, 0.62, 0.88);
+          dest = { x: dest.x * (1 - blend) + shX * blend, z: dest.z * (1 - blend) + shZ * blend };
+        }
+      }
       const lockSweeper = (isSweeperCb || (p.back && !p.wide)) && X < 40;
       if (!lockSweeper) {
         const myGroup = p.back ? 0 : p.front ? 2 : 1;
         for (const f of players) {
           if (f === p) continue;
           const fGroup = f.back ? 0 : f.front ? 2 : 1;
-          const minG = fGroup === myGroup ? 6.4 : 4.8;
+          const minG = fGroup === myGroup ? 5.6 : 4.2;
           const dx = dest.x - (f.tx ?? f.x), dz = dest.z - (f.tz ?? f.z);
           const gd = Math.hypot(dx, dz);
           if (gd < minG && gd > 0.01) {
-            const push = (minG - gd) * 0.65;
+            const push = (minG - gd) * 0.58;
             dest.z = clamp(dest.z + (dz / gd) * push * 0.92, 4.0, 64.0);
             if (fGroup !== 0) dest.x = clamp(dest.x + (dx / gd) * push * 0.24, 3.0, 102.0);
           }
         }
-        if (openMid) {
+        if (openMid && !zoneShadowOpp) {
           const bdx = dest.x - seen.x, bdz = dest.z - seen.z, bd = Math.hypot(bdx, bdz);
-          const minBallSep = secondPressNear ? 8.5 : (p.back && X < 27 ? 6.8 : 7.4);
+          const minBallSep = secondPressNear ? 7.2 : (p.back && X < 27 ? 5.8 : 6.2);
           if (bd < minBallSep && bd > 0.01) {
-            const pushB = (minBallSep - bd) * 0.85;
+            const pushB = (minBallSep - bd) * 0.78;
             dest.z = clamp(dest.z + (bdz / bd) * pushB * 0.90, 4.0, 64.0);
             dest.x = clamp(dest.x + (bdx / bd) * pushB * (p.back ? 0.25 : 0.34), 4.0, 101.0);
           }
         }
       } else if (!isSweeperCb && openMid && secondPress) {
         const bdx = dest.x - seen.x, bdz = dest.z - seen.z, bd = Math.hypot(bdx, bdz);
-        if (bd < 6.8 && bd > 0.01) {
-          const pushB = (6.8 - bd) * 0.75;
+        if (bd < 6.0 && bd > 0.01) {
+          const pushB = (6.0 - bd) * 0.70;
           dest.z = clamp(dest.z + (bdz / bd) * pushB * 0.80, 16.0, 52.0);
           dest.x = pos(w, s, Math.max(2.4, Math.min(depth(w, s, dest.x), seenX - 2.4)), dest.z).x;
         }
@@ -458,7 +482,7 @@ export function defend(w, s) {
       const highPressTired = (w.orders?.[s] === 'attack' && p.energy < 0.68 && ballUncovered && X > 24 && (p.back || !p.front))
         ? clamp(0.84 + (p.energy - 0.48) * 0.80, 0.84, 1.0)
         : 1.0;
-      const v = ((backCatchup || midCatchup ? 8.85 : transitionSprint ? 8.65 : fwdElasticBack ? 8.35 : outOfPosition ? 7.35 * lazyRecovery : (X > 66 ? 3.55 : isOutlet ? 3.85 : 4.45)) * highPressTired) + formPace;
+      const v = ((backCatchup || midCatchup ? 8.85 : transitionSprint ? 8.65 : fwdElasticBack ? 8.35 : (outOfPosition || zoneShadowOpp) ? 7.55 * lazyRecovery : (X > 66 ? 3.55 : isOutlet ? 3.85 : 4.45)) * highPressTired) + formPace;
       if (!outOfPosition && distDest < 1.8 && r < 14) {
         p.face = bearing(b.x - p.x, b.z - p.z); p.faceUntil = w.t + 0.16;
       }
@@ -466,20 +490,21 @@ export function defend(w, s) {
     }
   }
 
-  // Open-field 3rd-man anti-swarm discipline (outside own 18m box): 3rd+ defender peels out to passing-lane cover
+  // Open-field 3rd-man anti-swarm discipline (outside own 18m box): peel idle zonal players out, NEVER shove active man-markers off their assigned target!
   if (openMid && !gkHolding) {
     const byBall = players.slice().sort((a, c) => gap(a, b) - gap(c, b));
     for (let k = 2; k < byBall.length; k++) {
       const p = byBall[k];
+      if (p.job === 'mark' || assigned.get(p)?.kind === 'mark' || trapLockMap.has(p.id)) continue;
       const curD = gap(p, b), tgtD = Math.hypot((p.tx ?? p.x) - b.x, (p.tz ?? p.z) - b.z);
-      if (curD < 5.8 || tgtD < 6.8) {
+      if (curD < 5.0 || tgtD < 5.8) {
         const rx = curD > 0.1 ? (p.x - b.x) : (goal.x - b.x);
         const rz = curD > 0.1 ? (p.z - b.z) : (p.lane || 1) * 4;
         const rLen = Math.max(0.1, Math.hypot(rx, rz));
         const gx = (goal.x - b.x) / Math.max(1, gap(b, goal));
         const dirX = (rx / rLen) * 0.65 + gx * 0.35, dirZ = (rz / rLen) * 0.85;
         const dLen = Math.max(0.1, Math.hypot(dirX, dirZ));
-        go(p, { x: clamp(b.x + (dirX / dLen) * 7.8, 3.0, 102.0), z: clamp(b.z + (dirZ / dLen) * 7.8, 3.6, 64.4) }, Math.max(p.pace || 6.5, 7.8), p.job === 'mark' ? 'mark' : 'screen');
+        go(p, { x: clamp(b.x + (dirX / dLen) * 6.8, 3.0, 102.0), z: clamp(b.z + (dirZ / dLen) * 6.8, 3.6, 64.4) }, Math.max(p.pace || 6.5, 7.6), 'screen');
         p.next = Math.min(p.next, w.t + 0.10);
       }
     }

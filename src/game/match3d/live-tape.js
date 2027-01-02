@@ -11,7 +11,7 @@ export const EVENT_LABELS = {
   block: '封堵', save: '扑救', catch: '抱球', slide: '铲球', tackle: '上抢', goal: '进球',
   foul: '犯规', offside: '越位', post: '中柱', poke: '断球', won: '抢断', nod: '争顶',
   deflect: '折射', loose: '争抢', red: '红牌', yellow: '黄牌', cushion: '停球',
-  setup: '准备开球', complete: '接应', sub: '换人登场', advantage: '有利进攻',
+  setup: '准备开球', complete: '接应', sub: '换人登场', advantage: '有利进攻', scan: '抬头观察',
 };
 
 const RESTART_NAMES = {
@@ -55,7 +55,7 @@ export function createLiveStream(w) {
     const key = p.s + ':' + p.uid;
     if (specLookup.has(key)) return specLookup.get(key);
     const idx = specCatalog.length;
-    specCatalog.push({ uid: p.uid, num: p.num, name: p.name, side: p.s });
+    specCatalog.push({ uid: p.uid, num: p.num, name: p.name, side: p.s, styleTag: p.styleTag || '', styleColor: p.styleColor || '' });
     specLookup.set(key, idx);
     return idx;
   }
@@ -321,7 +321,14 @@ export function createLiveStream(w) {
     const offside = last?.type === 'offside' && last.cut === cutVal && t - last.time < 1.4 ? last : null;
     const card = last?.cut === cutVal && (last.type === 'red' || last.type === 'yellow') ? last.type : null;
     let focus = card ? last.id : own || last?.id;
-    const baseLabel = last?.postLabel || (last?.type === 'setup' ? RESTART_NAMES[last.kind] : EVENT_LABELS[last?.type] || '');
+    const baseLabel = last?.postLabel
+      || (last?.type === 'setup' ? RESTART_NAMES[last.kind]
+      : last?.type === 'trap' && last?.chest ? '胸部停球'
+      : last?.type === 'drive' && last?.feint ? '变向过人'
+      : last?.type === 'drive' && last?.surge ? '长途奔袭'
+      : last?.type === 'drive' && last?.shield ? '背身护球'
+      : last?.type === 'foul' && last?.tactical ? '战术犯规'
+      : EVENT_LABELS[last?.type] || '');
     const label = last?.aceName ? `${last.aceName} · ${baseLabel}` : baseLabel;
 
     for (let k = 0; k < P; k++) {
@@ -342,6 +349,7 @@ export function createLiveStream(w) {
         recovery: 0,
         look: clamp(wrap(Math.atan2(ball[0] - x, ball[2] - z) - yaw), -0.86, 0.86),
         uid: spec.uid, num: spec.num, name: spec.name,
+        styleTag: spec.styleTag || '', styleColor: spec.styleColor || '',
       };
       const prev = l >= P * S && I[a - 5] === cutVal ? l - P * S : l;
       let bank = 0, brake = 0, wt = 0;
@@ -590,10 +598,14 @@ export function createLiveStream(w) {
             }
           }
         }
-        if (age < (e.y > 0.92 ? 0.35 : 0.24) && (age < best || (age <= best + 0.001 && (e.type === 'intercept' || e.type === 'block'))) && ['pass', 'clear', 'shot', 'drive', 'trap', 'intercept', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type) && !e.gkThrow) {
+        if (age < (e.chest || e.y > 0.92 ? 0.38 : 0.24) && (age < best || (age <= best + 0.001 && (e.type === 'intercept' || e.type === 'block'))) && ['pass', 'clear', 'shot', 'drive', 'trap', 'intercept', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type) && !e.gkThrow) {
           const cIdx = (e.frame * P + k) * S;
           const off = turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI);
-          if (e.y > 0.92) { p.block = { time: e.time, limb: 'chest', point: { ...off, y: e.y } }; continue; }
+          if (e.chest || e.y > 0.92) {
+            p.block = { time: e.time, limb: 'chest', point: { ...off, y: Math.max(1.12, e.y || 1.24) } };
+            p.openChest = (id % 2 ? 1 : -1) * 0.22 * (1 - ease(age / 0.34));
+            continue;
+          }
           const spanC = e.type === 'drive' ? 0.14 : (e.type === 'pass' || e.type === 'shot') ? 0.175 : 0.18;
           const sideC = (e.foot && Math.abs(off.x) < 0.24) ? e.foot : (off.x > 0.045 ? 1 : -1);
           p.contact = { ...off, y: e.y, weight: 1 - ease(age / spanC), side: sideC, at: e.time };

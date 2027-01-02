@@ -191,14 +191,16 @@ function challenge(w,p){
      : 1.02;
    const pressMult = orderPress * (agitateActive ? 1.12 : calmActive ? 0.94 : 1.0);
    const taCd = ta === 1 ? 1 : clamp(Math.sqrt(ta), 0.55, 1.50);
-   q.tryAt=w.t+(0.40+w.rand()*.22)/((((qOrder==='defend'||qOrder==='counter')&&qDepth<44)||isIron?1.15:1)*taCd);
+   q.tryAt=w.t+(0.33+w.rand()*.18)/((((qOrder==='defend'||qOrder==='counter')&&qDepth<44)||isIron?1.15:1)*taCd);
    // Inside own box, defenders stay cautious about reckless SLIDE tackles — NOT clean standing tackles!
    const boxSlideCaution = (slide && qDepth < 18) ? 0.42 : 1.0;
-   const risk=(rear?.28:slide?.60:exposed?.72:.56)*pressMult*(isIron?1.08:1)*boxSlideCaution*ta;
-   const restraint=(q.book?.74:1)*(slide && depth(w,q.s,p.x)<16.5?.54:1);
+   const risk=(rear?.34:slide?.64:exposed?.78:.64)*pressMult*(isIron?1.08:1)*boxSlideCaution*ta;
+   const restraint=(q.book?.72:1)*(slide && depth(w,q.s,p.x)<16.5?.50:1);
    if(w.rand()>risk*restraint*(1+.13*q.pref.xTough))continue;
-   const foulBase=(rear?ahead<-.78?.36:.24:slide?.24:.105)+q.pref.xTough*.01+(agitateActive?.018:0);
-   const foul=clamp(foulBase*(calmActive?.80:1)*(isIron?.55:1),.015,.48);
+   const stMark = q.style?.markTightness ?? 0.5;
+   const isShieldingBarge = p.idea?.type === 'shield' && qDepth >= 16.5;
+   const foulBase=(rear?ahead<-.78?.44:.34:slide?.36:.215)+(isShieldingBarge?.14:0)+q.pref.xTough*.015+(stMark-.5)*.065+(agitateActive?.025:0);
+   const foul=clamp(foulBase*(calmActive?.80:1)*(isIron?.74:1)*(qDepth<16.5?.65:1),.025,.52);
    const formDiff=clamp((q.formTier||0)-(p.formTier||0),-4,4);
    const defOwnBoxBonus = (qOrder === 'defend' && qDepth < 46) ? 0.08 : (qOrder === 'counter' && qDepth < 44) ? 0.04 : 0;
    const ironBonus = isIron ? 0.10 : 0;
@@ -433,10 +435,15 @@ function tryOneTouch(w,p,b,f,v,contested=false){
  const order=w.orders?.[p.s]||'balanced';
  const ft=clamp(p.formTier||0,-2,2);
  const mentalIQ = clamp(((p.mental || 5.5) - 3.5) / 5.5, 0.15, 1.0);
- const underTightPress = oppDist < 3.7;
+ const stOt = p.style || { tempoIQ: 0.5, dribbleDrive: 0.4 };
+ const underTightPress = oppDist < 3.5;
  const hasGiveGoRunner = w.teams[p.s].some(q => q !== p && !q.out && (q.job === 'give-and-go' || w.t < (q.giveGoUntil || 0)));
- const pressOneTouchBoost = underTightPress ? (0.34 + 0.30 * mentalIQ) : 0;
- const passProb=clamp((0.14+0.022*p.control+0.018*p.pass+0.036*ft+pressOneTouchBoost+(hasGiveGoRunner?0.14:0)+(order==='possession'?0.08:order==='counter'?0.06:0)-0.010*Math.max(0,v-14))*(underTightPress ? clamp(vp.oneTouchMult + 0.35, 0.48, 0.96) : vp.oneTouchMult),0.04,0.78);
+ // Style-driven one-touch gate: high-tempoIQ orchestrators & give-and-go linkups play crisp 1-touch; flair dribblers & low-tempoIQ players settle and observe!
+ const styleOtMult = underTightPress
+   ? clamp(0.62 + stOt.tempoIQ * 0.55, 0.58, 1.15)
+   : clamp(0.24 + stOt.tempoIQ * 0.96 - Math.max(0, stOt.dribbleDrive - 0.52) * 0.55, 0.14, 1.12);
+ const pressOneTouchBoost = underTightPress ? (0.30 + 0.28 * mentalIQ) : 0;
+ const passProb=clamp((0.10+0.018*p.control+0.016*p.pass+0.032*ft+pressOneTouchBoost+(hasGiveGoRunner?0.16:0)+(order==='possession'?0.05:order==='counter'?0.04:0)-0.011*Math.max(0,v-13.5))*(underTightPress ? clamp(vp.oneTouchMult + 0.30, 0.44, 0.92) : vp.oneTouchMult)*styleOtMult,0.02,0.72);
  if(!needStrictUpgrade && w.rand()>passProb)return false;
  const maxOneTouchDist=vp.tier==='rough'?14.5:vp.tier==='regular'?19.5:25.0;
  // V6.2.3 Attribute-Driven One-Touch FOV: players pass inside their real forward cone OR lay off back toward incoming ball; only high-vision playmakers pull off rare disguised blind flicks!
@@ -588,16 +595,25 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
    w.flight = { type: 'deflect', from: p.id, s: p.s, time: w.t, ignore: w.t + 0.36, hit: wHit };
    spur(w); return;
  }
- // Friendly throw-in receivers chest/foot-control the ball cleanly instead of blindly nodding it 20m to an opponent!
+ // Authentic Chest Trap: uncontested 0.84-1.74m aerial deliveries (switches, chips, throws, goal kicks) cushion off the chest instead of blind nodding!
  const friendlyThrowChest = f?.hit?.restart === 'throw' && !f?.hit?.longThrow && f.s === p.s && !contested && b.y < 1.92;
- const inBoxHeadZone = depth(w, p.s, p.x) > 83 && Math.abs(p.z - 34) < 19.0;
+ const pAttD = depth(w, p.s, p.x);
+ const inBoxHeadZone = pAttD > 83 && Math.abs(p.z - 34) < 19.0;
  const aerialDelivery = Boolean(f?.loft || f?.cross || f?.hit?.restart === 'corner' || f?.hit?.longThrow || f?.aceId === 'whipped_cross' || f?.aceId === 'set_piece');
+ const [, nearOppChest] = nearest(w, 1 - p.s, p, true);
+ const pHoldStyle = p.style?.holdUpPower ?? 0.45;
+ const isDefBoxEmergency = pAttD < 21 && nearOppChest < 3.4;
+ const canChestOpen = p.i && (!f || f.type !== 'shot') && !contested && !isDefBoxEmergency && b.y >= 0.84 && b.y <= 1.74
+   && (pAttD < 86
+     ? (nearOppChest >= (pHoldStyle >= 0.56 ? 1.50 : 2.05))
+     : (nearOppChest >= 2.45 && b.y <= 1.56 && (p.control >= 6.4 || pHoldStyle >= 0.58) && w.rand() < (0.28 + pHoldStyle * 0.28)));
+ const wantChestTrap = Boolean(friendlyThrowChest || canChestOpen);
  // Close the 1.38-1.56m box header dead-zone on attacking crosses/corners while allowing packed low-block / corner defenders to head clear!
  const attBoxCrossHead = inBoxHeadZone && aerialDelivery && p.s === f?.s && b.y > 1.38;
- const defBoxCrossHead = depth(w, p.s, p.x) < 22 && Math.abs(p.z - 34) < 20.0 && aerialDelivery && p.s !== f?.s && b.y > 1.24 && (w.orders?.[p.s] === 'defend' || f?.hit?.restart === 'corner');
- if(!friendlyThrowChest && (b.y>1.54||attBoxCrossHead||defBoxCrossHead||(p.aceSkill==='aerial_king'&&((inBoxHeadZone&&b.y>1.20&&aerialDelivery)||(contested&&b.y>1.18))))){headBall(w,p,b,contested);return}
+ const defBoxCrossHead = pAttD < 22 && Math.abs(p.z - 34) < 20.0 && aerialDelivery && p.s !== f?.s && b.y > 1.24 && (w.orders?.[p.s] === 'defend' || f?.hit?.restart === 'corner');
+ if(!wantChestTrap && (b.y>1.54||attBoxCrossHead||defBoxCrossHead||(p.aceSkill==='aerial_king'&&((inBoxHeadZone&&b.y>1.20&&aerialDelivery)||(contested&&b.y>1.18))))){headBall(w,p,b,contested);return}
  // Authentic first-time box volley when meeting a knee-to-chest cross/bounce (0.40-1.38m) inside/at box edge
- if(p.i&&b.y>=0.40&&b.y<=1.38&&(!f||f.type!=='shot')&&depth(w,p.s,p.x)>86.5&&Math.abs(p.z-34)<19.2){
+ if(!wantChestTrap&&p.i&&b.y>=0.40&&b.y<=1.38&&(!f||f.type!=='shot')&&pAttD>86.5&&Math.abs(p.z-34)<19.2){
   const isCornerVolley = f?.hit?.restart === 'corner';
   const defVolleyMult = w.orders?.[1 - p.s] === 'defend' ? 0.16 : 1.0;
   const cornerVolleyMult = isCornerVolley ? 0.16 : 1.0;
@@ -605,12 +621,12 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
   if(w.rand()<volleyChance){volleyShot(w,p,b);return}
  }
  // Authentic one-touch ground pass (uncontested) OR first-time in-box snap-shot (even under tight CB marking!)
- if((!contested||(depth(w,p.s,p.x)>88.5&&Math.abs(p.z-34)<19.6))&&tryOneTouch(w,p,b,f,v,contested))return;
+ if(!wantChestTrap&&(!contested||(pAttD>88.5&&Math.abs(p.z-34)<19.6))&&tryOneTouch(w,p,b,f,v,contested))return;
  const opposing=f&&p.s!==f.s;
  // Pro ball-reception floor: routine uncontested ground passes from teammates NEVER ricochet 10m off shins!
  // Only opposing interceptions/blocks, contested battles, high aerial drops, or scorching bullets can trigger a miscontrol bounce.
- const friendlyHardDelivery = !opposing && (contested || b.y > 0.50 || v > 18.8 || (p.control <= 4.5 && v > 15.2));
- if(f&&v>6&&f.type!=='poke'&&f.type!=='deflect'&&!friendlyThrowChest&&(opposing||friendlyHardDelivery)){
+ const friendlyHardDelivery = !opposing && !wantChestTrap && (contested || b.y > 0.50 || v > 18.8 || (p.control <= 4.5 && v > 15.2));
+ if(f&&v>6&&f.type!=='poke'&&f.type!=='deflect'&&!wantChestTrap&&(opposing||friendlyHardDelivery)){
   const shot=f.type==='shot';
   const ft=clamp(p.formTier||0,-2,2);
   const formTrap=.082*ft;
@@ -660,7 +676,7 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
    spur(w);return
   }
  }
- if(gap(p,b)>0.79)return;
+ if(gap(p,b)>(wantChestTrap ? 0.88 : 0.79))return;
  if(f){
    if(f.type==='pass'&&p.s===f.s)note(w,'complete',p,{from:f.from});
    if(opposing&&f.type!=='poke'){
@@ -677,7 +693,7 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
    rUp.lock=Math.max(rUp.lock,w.t+.32);
   }
  }
- gain(w,p);
+ gain(w,p,{chestTrap:wantChestTrap});
  if(contested||opposing||!f)w.claimUntil=Math.max(w.claimUntil||0,w.t+.85);
  w.off=null;spur(w)
 }

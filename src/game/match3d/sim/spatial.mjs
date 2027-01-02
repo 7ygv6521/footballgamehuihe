@@ -480,23 +480,25 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
   for (const q of w.teams[1 - s]) {
     if (!q.i || q.out || q === w.own) continue;
     const qx = depth(w, s, q.x);
-    if (qx > 54) continue;
+    if (qx > 62) continue;
     const gDist = gap(q, goal);
     const attackVel = Math.max(0, -q.vx * d);
     const isWideCrossDanger = X < 36 && Math.abs(seen.z - 34) > 15.0;
     const isBackPostCross = isWideCrossDanger && qx <= 23.0 && (q.z - 34) * (seen.z - 34) <= 4.0 && Math.abs(q.z - 34) <= 21.5;
     const inPenaltyBox = (qx <= 17.8 && Math.abs(q.z - 34) <= 21.0) || isBackPostCross;
-    const inEdgeZone = qx <= 29.5 && Math.abs(q.z - 34) <= 24.0;
-    const inDangerZone = qx <= 39.0 && Math.abs(q.z - 34) <= 27.0;
+    const inEdgeZone = qx <= 31.0 && Math.abs(q.z - 34) <= 24.5;
+    const inDangerZone = qx <= 48.0 && Math.abs(q.z - 34) <= 28.0;
     const isWeakSideThreat = inEdgeZone && (q.z - 34) * (seen.z - 34) < 0 && Math.abs(q.z - seen.z) > 12.0;
-    const baseThreat = (inPenaltyBox ? 22.0 : inEdgeZone ? 16.5 : inDangerZone ? 10.5 : 4.2)
-      + clamp((46 - qx) * 0.24, 0, 10.2)
-      + clamp((34 - gDist) * 0.16, 0, 5.2)
-      + attackVel * 1.55
+    const nearOutletBonus = (gap(q, seen) >= 4.0 && gap(q, seen) <= 18.0 && qx <= X + 6.0) ? 2.6 : 0;
+    const baseThreat = (inPenaltyBox ? 22.5 : inEdgeZone ? 17.0 : inDangerZone ? 11.4 : 6.2)
+      + clamp((54 - qx) * 0.22, 0, 10.6)
+      + clamp((36 - gDist) * 0.16, 0, 5.4)
+      + attackVel * 1.60
+      + nearOutletBonus
       + (isBackPostCross ? 9.5 : isWeakSideThreat ? 4.8 : 0)
-      + (ballUncovered && attackVel > 1.2 && qx < 44 ? 3.2 : 0)
-      - (Math.abs(q.z - 34) > 25 && qx > 24 ? 2.4 : 0);
-    if (baseThreat > 5.0) {
+      + (ballUncovered && attackVel > 1.2 && qx < 48 ? 3.2 : 0)
+      - (Math.abs(q.z - 34) > 25 && qx > 26 ? 2.0 : 0);
+    if (baseThreat > 4.2) {
       threats.push({ q, qx, gDist, attackVel, inPenaltyBox, inEdgeZone, inDangerZone, isWeakSideThreat, isBackPostCross, threat: baseThreat, markedBy: null });
     }
   }
@@ -581,7 +583,7 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
       }
 
       const rolePref = (p.front && X > 46) ? 2.4 : (!p.back && !p.front && X > 56 && dna.pressAppetite < 0.96) ? -1.8 : 0;
-      const persAgg = (p.pref.xDefense || 0) * 0.55 + (p.pref.xTough || 0) * 0.45 + ((p.press || 5.5) - 5.5) * 0.28;
+      const persAgg = (p.pref.xDefense || 0) * 0.55 + (p.pref.xTough || 0) * 0.45 + ((p.press || 5.5) - 5.5) * 0.28 + ((p.style?.markTightness ?? 0.5) - 0.5) * 1.8;
       const oppCost = unguardedLocalThreat(p) * (pressers.length === 0 ? 0.26 : 1.10);
       const pressVal = (15.4 * dna.pressAppetite * triggerAtten * sidelineFactor * boxUrgency)
         - arr * 1.55
@@ -620,42 +622,40 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
     lock.secondId = 0; lock.secondUntil = 0;
   }
 
-  // 4. Emergent Danger-Zone Man-Marking Handover:
-  //    - Every runner inside 29.5m (penalty box + edge-of-box / D-arc, especially weak-side!) earns tight marking;
-  //    - Only skip decoys standing right on top of the ball carrier (<2.2m) or outside 25m central / 29.5m edge when ball is pressed.
+  // 4. Emergent Danger-Zone & Attacking-Half Man-Marking Handover (covers box, edge, AND active midfield short outlets!)
   for (const t of threats) {
     const q = t.q;
     const inArcDanger = t.qx <= 25.5 && Math.abs(q.z - 34) <= 20.5;
-    if (X >= 17.0 && pressers.length >= 1 && !t.inPenaltyBox && !inArcDanger && (gap(q, seen) < 2.4 || (!t.inEdgeZone && gap(q, seen) < 4.5))) continue;
+    if (X >= 17.0 && pressers.length >= 1 && !t.inPenaltyBox && !inArcDanger && gap(q, seen) < 2.1) continue;
     let bestP = null, bestU = 0;
     for (const p of players) {
       if (assigned.has(p)) continue;
-      if (p.front && t.qx > (dna.pressAppetite < 0.78 ? 20 : 14)) continue;
+      if (p.front && t.qx > (dna.pressAppetite < 0.78 ? 36 : 28)) continue;
       if (p === sweeperCb && X < 44 && Math.abs(q.z - 34) > 20 && !t.inPenaltyBox) continue;
 
       const dPQ = gap(p, q);
-      const maxReach = t.inPenaltyBox ? 27.0 : t.inEdgeZone ? 26.0 : t.inDangerZone ? 18.0 : 12.5;
+      const maxReach = t.inPenaltyBox ? 27.0 : t.inEdgeZone ? 26.0 : t.inDangerZone ? 22.0 : 17.5;
       if (dPQ > maxReach) continue;
 
       const pLaneZ = 34 + (p.lane || 0) * 20;
       const laneDiff = Math.abs(q.z - pLaneZ);
       let roleFit = 0;
       if (p.back) {
-        if (!p.wide && t.qx > refLine + 9.0 && !t.inPenaltyBox && !t.inEdgeZone) continue;
-        roleFit = t.isBackPostCross ? 9.5 : t.inPenaltyBox ? 6.8 : (t.qx <= refLine + 7.5 ? 4.4 : -1.2);
+        if (!p.wide && t.qx > refLine + 12.5 && !t.inPenaltyBox && !t.inEdgeZone) continue;
+        roleFit = t.isBackPostCross ? 9.5 : t.inPenaltyBox ? 7.2 : (t.qx <= refLine + 11.0 ? 5.0 : -0.6);
       } else if (!p.front) {
         const behindBackLine = t.qx < refLine - 1.2 && !t.inPenaltyBox && !t.inEdgeZone;
-        roleFit = behindBackLine ? -3.0
-          : (t.qx >= refLine + 1.5 && t.qx <= refLine + dna.bankSep + 12.5) ? 4.8
-          : (t.inPenaltyBox || t.inEdgeZone) ? 3.2 : -1.2;
+        roleFit = behindBackLine ? -2.2
+          : (t.qx >= refLine + 0.5 && t.qx <= refLine + dna.bankSep + 18.0) ? 5.6
+          : (t.inPenaltyBox || t.inEdgeZone) ? 3.8 : 0.2;
       }
       const sameWatch = p.watch === q.id;
       const lockedWatch = sameWatch && w.t < (p.markUntil || 0);
-      // True football handover: keep sticky mark while tight (<6m), release immediately if burned so a closer teammate picks up the runner!
-      const stickyM = dPQ < 6.0 ? (lockedWatch ? 4.2 : sameWatch ? 2.2 : 0) : 0;
+      const stickyM = dPQ < 6.5 ? (lockedWatch ? 4.2 : sameWatch ? 2.2 : 0) : 0;
+      const styleMarkBoost = (p.style?.markTightness ?? 0.5) * 3.0;
 
-      const markU = t.threat + roleFit + stickyM - dPQ * 0.86 - laneDiff * 0.08;
-      const threshold = t.inPenaltyBox ? 0.1 : t.inEdgeZone ? 0.25 : t.inDangerZone ? 3.6 : 7.8;
+      const markU = t.threat + roleFit + stickyM + styleMarkBoost - dPQ * 0.72 - laneDiff * 0.06;
+      const threshold = t.inPenaltyBox ? 0.05 : t.inEdgeZone ? 0.15 : t.inDangerZone ? 0.9 : 2.2;
       if (markU - threshold > bestU) {
         bestU = markU - threshold;
         bestP = p;
@@ -667,8 +667,7 @@ export function allocateDefendersEmergent(w, s, players, ctx) {
       if (bestP.watch !== q.id) {
         bestP.markUntil = w.t + 1.0;
         if (t.inPenaltyBox || t.inEdgeZone) bestP.next = Math.min(bestP.next, w.t);
-      } else if ((t.inPenaltyBox || t.inEdgeZone) && gap(bestP, q) > 3.6) {
-        // Immediate reaction if an already-marked danger-zone runner cuts loose beyond 3.6m!
+      } else if ((t.inPenaltyBox || t.inEdgeZone) && gap(bestP, q) > 3.2) {
         bestP.next = Math.min(bestP.next, w.t);
       }
     }

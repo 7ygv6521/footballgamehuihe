@@ -185,6 +185,154 @@ function normalizePlayerSpec(r, side, slot, delta = 0) {
   };
 }
 
+function hashString32(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Build a persistent, partially stochastic Personal Playstyle Profile for player `p`.
+ * Attributes !== Playstyle: combines independent per-player seeded quirks (~40%) +
+ * personality preferences (~25%) + loose attribute/role baseline (~35%), so two players
+ * with identical OVR can naturally play as completely different archetypes!
+ */
+export function buildPlayerStyleProfile(p, spec, w) {
+  if (spec?.styleProfile && typeof spec.styleProfile === 'object') {
+    const sp = spec.styleProfile;
+    return {
+      style: {
+        tempoIQ: clamp(Number(sp.tempoIQ ?? 0.5), 0.08, 0.98),
+        dribbleDrive: clamp(Number(sp.dribbleDrive ?? 0.4), 0.06, 0.98),
+        surgeDrive: clamp(Number(sp.surgeDrive ?? 0.35), 0.05, 0.98),
+        holdUpPower: clamp(Number(sp.holdUpPower ?? 0.45), 0.08, 0.98),
+        markTightness: clamp(Number(sp.markTightness ?? 0.5), 0.08, 0.98),
+        offballSlip: clamp(Number(sp.offballSlip ?? 0.48), 0.08, 0.98),
+      },
+      tag: String(sp.tag || '稳健工兵'),
+      color: String(sp.color || '#94a3b8'),
+    };
+  }
+  // Seeded per-player stochastic personality quirks (stable for a given player identity; varied across match seed for anonymous generic squads)
+  const genericUid = !spec?.name || /^球员\d+$/.test(spec.name);
+  const seedKey = `${spec?.uid || p.id}|${spec?.name || ''}|${spec?.primaryPos || ''}|${genericUid ? (w?.seed || 1) : 2027}`;
+  const rng = seedStream(hashString32(seedKey) || 1337);
+  const bell = () => (rng() + rng() - 1); // -1..+1 triangular distribution
+
+  const qTempo = bell() * 0.38;
+  const qFlair = bell() * 0.42;
+  const qSurge = bell() * 0.40;
+  const qHold  = bell() * 0.38;
+  const qBite  = bell() * 0.38;
+  const qSlip  = bell() * 0.38;
+
+  const isGk = p.primaryPos === '门将' || p.i === 0;
+  if (isGk) {
+    const sweeper = (p.run + p.pass) * 0.04 + qTempo * 0.45 > 0.52;
+    return {
+      style: { tempoIQ: 0.5, dribbleDrive: 0.08, surgeDrive: 0.05, holdUpPower: 0.5, markTightness: 0.5, offballSlip: 0.1 },
+      tag: sweeper ? '清道夫门将' : '门线稳健',
+      color: sweeper ? '#38bdf8' : '#94a3b8',
+    };
+  }
+
+  const posStr = String(p.primaryPos || '');
+  const isFwd = /锋|前锋|中锋|影锋/.test(posStr);
+  const isWing = /边锋|边前卫|边翼卫/.test(posStr);
+  const isAm = /前腰|中场/.test(posStr);
+  const isDm = /后腰/.test(posStr);
+  const isCb = /中卫/.test(posStr);
+  const isFb = /左后卫|右后卫|边后卫/.test(posStr);
+
+  const pref = p.pref || DEFAULT_PREF;
+  const nPass = clamp((p.pass - 3.5) / 6.0, 0, 1);
+  const nMent = clamp((p.mental - 3.5) / 6.0, 0, 1);
+  const nCtrl = clamp((p.control - 3.5) / 6.0, 0, 1);
+  const nDrib = clamp((p.dribble - 3.5) / 6.0, 0, 1);
+  const nRun  = clamp((p.run - 3.5) / 6.0, 0, 1);
+  const nStr  = clamp((p.strength - 3.5) / 6.0, 0, 1);
+  const nPres = clamp((p.press - 3.5) / 6.0, 0, 1);
+
+  // Attributes (~38%) + Preferences (~22%) + Stochastic Quirks (~40%) — guarantees Attributes !== Style!
+  const tempoIQ = clamp(
+    0.22 + 0.40 * (nMent * 0.52 + nPass * 0.33 + nCtrl * 0.15)
+    - 0.10 * clamp(pref.xBall, -1, 1) + 0.08 * clamp(pref.xRisk, -1, 1)
+    + (isAm || isDm ? 0.09 : isCb ? -0.06 : 0)
+    + (p.aceSkill === 'through_pass' ? 0.14 : 0)
+    + qTempo,
+    0.10, 0.96
+  );
+
+  const dribbleDrive = clamp(
+    0.18 + 0.36 * (nDrib * 0.62 + nRun * 0.23 + nCtrl * 0.15)
+    + 0.18 * clamp(pref.xBall, -1, 1) + 0.06 * clamp(pref.xWidth, -1, 1)
+    + (isWing ? 0.16 : isAm ? 0.09 : isFwd ? 0.06 : isCb ? -0.20 : isDm ? -0.09 : 0)
+    + qFlair,
+    0.06, 0.96
+  );
+
+  const surgeDrive = clamp(
+    0.10 + 0.32 * (nRun * 0.58 + nDrib * 0.27 + nStr * 0.15)
+    + 0.14 * clamp(pref.xRun, -1, 1) + 0.12 * clamp(pref.xBall, -1, 1)
+    + (isWing ? 0.12 : isFb ? 0.08 : isFwd ? 0.05 : isCb ? -0.16 : 0)
+    + qSurge,
+    0.05, 0.95
+  );
+
+  const holdUpPower = clamp(
+    0.18 + 0.36 * (nStr * 0.52 + nCtrl * 0.33 + clamp((p.head - 3.5) / 6.0, 0, 1) * 0.15)
+    + 0.10 * clamp(pref.xTough, -1, 1) - 0.06 * clamp(pref.xRun, -1, 1)
+    + (isFwd && !isWing ? 0.14 : isDm ? 0.08 : isWing ? -0.08 : 0)
+    + (p.aceSkill === 'aerial_king' || p.aceSkill === 'poacher' ? 0.08 : 0)
+    + qHold,
+    0.10, 0.96
+  );
+
+  const markTightness = clamp(
+    0.18 + 0.34 * (nPres * 0.50 + nMent * 0.32 + nStr * 0.18)
+    + 0.14 * clamp(pref.xDefense, -1, 1) + 0.12 * clamp(pref.xTough, -1, 1)
+    + (isCb || isDm ? 0.14 : isFb ? 0.08 : isFwd ? -0.12 : 0)
+    + (p.aceSkill === 'iron_wall' ? 0.14 : 0)
+    + qBite,
+    0.10, 0.96
+  );
+
+  const offballSlip = clamp(
+    0.16 + 0.34 * (nMent * 0.48 + nRun * 0.37 + nCtrl * 0.15)
+    + 0.16 * clamp(pref.xRun, -1, 1) + 0.08 * clamp(pref.xFinish, -1, 1)
+    + (isFwd || isWing || isAm ? 0.10 : isCb ? -0.14 : 0)
+    + (p.aceSkill === 'poacher' ? 0.12 : 0)
+    + qSlip,
+    0.10, 0.96
+  );
+
+  // Pick a visible, distinct Personal Style Tag from dominant axis (stochastic quirk weighs heavily so identical stats still produce varied tags!)
+  const candidates = [
+    { tag: '爆点盘带', color: '#f59e0b', score: dribbleDrive + qFlair * 0.55 - (isCb ? 0.40 : 0) },
+    { tag: '长途奔袭', color: '#fb7185', score: surgeDrive + qSurge * 0.55 - (isCb ? 0.35 : 0) },
+    { tag: '节拍大师', color: '#38bdf8', score: tempoIQ + qTempo * 0.55 - (isCb ? 0.18 : 0) },
+    { tag: '背身支点', color: '#a78bfa', score: holdUpPower + qHold * 0.55 - (isWing ? 0.22 : 0) },
+    { tag: '铁血盯人', color: '#34d399', score: markTightness + qBite * 0.55 - (isFwd && !isWing ? 0.28 : 0) },
+    { tag: '鬼魅反跑', color: '#2dd4bf', score: offballSlip + qSlip * 0.55 - (isCb || isDm ? 0.26 : 0) },
+  ];
+  candidates.sort((a, b) => b.score - a.score);
+  let chosen = candidates[0];
+  if (chosen.score < 0.56) {
+    chosen = tempoIQ < 0.44 && dribbleDrive > 0.34
+      ? { tag: '控球观察', color: '#93c5fd' }
+      : { tag: '稳健工兵', color: '#94a3b8' };
+  }
+
+  return {
+    style: { tempoIQ, dribbleDrive, surgeDrive, holdUpPower, markTightness, offballSlip },
+    tag: chosen.tag,
+    color: chosen.color,
+  };
+}
+
 export function applyPlayerSpec(p, spec, w) {
   const [run, carry, stamina, pass, control, dribble, shoot, press, strength, mental, head, keep] = spec.attrs;
   p.uid = spec.uid;
@@ -202,6 +350,10 @@ export function applyPlayerSpec(p, spec, w) {
   p.run = run; p.carry = carry; p.stamina = stamina; p.pass = pass;
   p.control = control; p.dribble = dribble; p.shoot = shoot; p.press = press;
   p.strength = strength; p.mental = mental; p.head = head; p.keep = keep;
+  const prof = buildPlayerStyleProfile(p, spec, w);
+  p.style = prof.style;
+  p.styleTag = prof.tag;
+  p.styleColor = prof.color;
   p.energy = spec.energy;
   p.baseFormTier = spec.formTier;
   p.formTier = spec.formTier;

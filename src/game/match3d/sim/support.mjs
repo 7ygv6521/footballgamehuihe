@@ -677,6 +677,25 @@ export function support(w, s) {
       }
       point = best.test;
       if (best.dLat !== 0) { p.dodgeSign = Math.sign(best.dLat); p.dodgeUntil = w.t + 0.95; }
+    } else if (!gkBuild && !looseBall && p.i && (!p.back || p.wide) && gap(p, b) < 36) {
+      // Paired Off-Ball Blindside Separation ("反跑摆脱盯人"): clever movers (high offballSlip) peel off a tight shadow (<2.5m) into open shoulder space!
+      const stSlip = p.style?.offballSlip ?? 0.48;
+      if (stSlip >= 0.44) {
+        let tightMark = null, tightD = 2.55;
+        for (const f of w.teams[1 - s]) {
+          if (!f.i || f.out) continue;
+          const gd = gap(f, point);
+          if (gd < tightD) { tightD = gd; tightMark = f; }
+        }
+        if (tightMark) {
+          const peelSide = (point.z >= tightMark.z ? 1 : -1) * (point.z > 58 ? -1 : point.z < 10 ? 1 : 1);
+          const peelDist = 2.2 + stSlip * 1.8;
+          const peelX = clamp(depth(w, s, point.x) + (isBoxSlot ? -1.4 : 1.6), 14, ceiling);
+          const peelZ = clamp(point.z + peelSide * peelDist, 3.6, 64.4);
+          point = pos(w, s, peelX, peelZ);
+          pace = Math.max(pace, 5.8 + stSlip * 2.1);
+        }
+      }
     }
 
     // 12. Full-Team Lateral-Dominant Anti-Clumping (11.2m clean spacing WITHOUT shoving backs backward or disrupting own-third short-pass outlets!)

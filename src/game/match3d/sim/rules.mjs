@@ -487,26 +487,29 @@ function offside(w, p) {
   note(w, 'offside', p); stop(w, 'free', 1 - p.s, p.x, p.z);
 }
 
-function foul(w, p, v, slide, rear) {
+function foul(w, p, v, slide, rear, extra = {}) {
   const penalty = inbox(w, p.s, w.ball);
   if (w.teamStats?.[p.s]) w.teamStats[p.s].fouls++;
-  // V8.4-C.10 #23: Detect DOGSO (last-man breakaway foul outside box -> straight red) + tactical counter fouls
+  // V8.4-C.10 #23 + V6.2.5: Detect DOGSO (last-man breakaway foul outside box -> straight red) + tactical counter/beat fouls
   const vDepth = depth(w, v.s, v.x);
   const aheadDefs = w.teams[p.s].filter(q => q.i && !q.out && q !== p && depth(w, v.s, q.x) > vDepth - 1.5 && Math.abs(q.z - v.z) < 12.5).length;
   const isDogso = !penalty && vDepth > 58 && Math.abs(v.z - 34) < 22 && aheadDefs === 0;
   const isCounterFoul = (w.counterWindowUntil?.[v.s] || 0) > w.t && vDepth > 42;
-  note(w, 'foul', p, { victim: v.id, penalty, slide: !!slide, rear: !!rear, dogso: isDogso });
+  const isTactical = Boolean(extra?.tactical || isCounterFoul);
+  note(w, 'foul', p, { victim: v.id, penalty, slide: !!slide, rear: !!rear, dogso: isDogso, tactical: isTactical });
 
   const r = w.rand();
-  const yellowGate = isDogso ? 0.98
-    : (slide && rear) ? 0.34
-    : isCounterFoul ? 0.30
-    : slide ? 0.22
-    : 0.14;
+  // V6.2.5: Realistic card rates calibrated for 4.5-7.5 fouls/match (~1.3-2.2 yellows, rare reds unless DOGSO)
+  const baseYellowGate = isDogso ? 0.96
+    : (slide && rear) ? 0.28
+    : isTactical ? 0.26
+    : slide ? 0.16
+    : 0.095;
+  const yellowGate = (p.book >= 1 && !isDogso) ? baseYellowGate * 0.56 : baseYellowGate;
   let directRed = false;
   let issuedCard = null;
   if (r < yellowGate) {
-    directRed = isDogso ? (w.rand() < 0.72) : (slide && rear && w.rand() < 0.035);
+    directRed = isDogso ? (w.rand() < 0.68) : (slide && rear && w.rand() < 0.022);
     if (directRed || ++p.book >= 2) {
       if (w.teams[p.s].filter(q => !q.out).length > 7) {
         p.out = true;
@@ -527,13 +530,18 @@ function foul(w, p, v, slide, rear) {
     }
   }
 
-  // V8.4-C.10 #23: Advantage Rule — if non-penalty, non-red foul leaves an open attacking teammate ready to continue!
+  // V6.2.5: Selective Advantage Rule — NEVER swallow fouls in dangerous direct/delivery FK zone (16.5-39m from goal)
+  // unless an open teammate is already clear ahead; elsewhere only play advantage on genuine forward openings (~28%)!
+  const inDangerousFkZone = vDepth >= 66 && vDepth <= 88.5;
   if (!penalty && !directRed && issuedCard !== 'secondYellow') {
+    const ballDepth = depth(w, v.s, w.ball.x);
     const advMate = w.teams[v.s]
-      .filter(m => m.i && !m.out && m !== v && gap(m, w.ball) >= 1.0 && gap(m, w.ball) <= 19.5 && depth(w, v.s, m.x) >= depth(w, v.s, w.ball.x) - 7.5)
+      .filter(m => m.i && !m.out && m !== v && gap(m, w.ball) >= 1.2 && gap(m, w.ball) <= 12.5 && depth(w, v.s, m.x) >= ballDepth - 1.5)
       .sort((a, b) => gap(a, w.ball) - gap(b, w.ball))
-      .find(m => nearest(w, p.s, m)[1] >= 1.6);
-    if (advMate && depth(w, v.s, w.ball.x) > 22 && w.rand() < 0.88) {
+      .find(m => nearest(w, p.s, m)[1] >= 3.2);
+    const clearBreakawayAdv = inDangerousFkZone && advMate && depth(w, v.s, advMate.x) >= vDepth + 3.5 && nearest(w, p.s, advMate)[1] >= 4.6;
+    const advProb = clearBreakawayAdv ? 0.16 : inDangerousFkZone ? 0.0 : 0.28;
+    if (advMate && ballDepth > 24 && w.rand() < advProb) {
       w.pendingAdvantage = { team: v.s, foulSide: p.s, x: w.ball.x, z: w.ball.z, until: w.t + 3.2 };
       note(w, 'advantage', p, { team: v.s, victim: v.id, to: advMate.id });
       // Release fouled carrier cleanly into knockdown/stagger while ball rolls smoothly on to advantage runner
@@ -1038,7 +1046,7 @@ export function setup(w, r) {
       const xx = far ? clamp(82 - p.band * 46, 21.5, 84) : 20 + p.band * 42;
       moveTo(p, pos(w, s, xx, clamp(34 + p.lane * 22 + (w.rand() - 0.5) * 3.5, 5, 63)));
     }
-  } else if (kind === 'corner' || kind === 'penalty' || kind === 'free' && X > 74) {
+  } else if (kind === 'corner' || kind === 'penalty' || kind === 'free' && X > 64) {
     const penalty = kind === 'penalty', freekick = kind === 'free', corner = kind === 'corner';
     const side = z < 34 ? -1 : 1;
     const boxAttackers = [];
@@ -1111,9 +1119,11 @@ export function setup(w, r) {
         moveTo(p, pos(w, s, p.front ? 62 : 81 - w.rand() * 4, 34 + p.lane * 13.5 + (w.rand() - 0.5) * 3.5));
       }
     } else if (freekick) {
-      // V8.4-C.10 #20: Dynamic 2-4 man perpendicular FK wall (0.54m tight) — NEVER pulls pure CBs out of box marking!
+      // V8.4-C.10 #20 + V6.2.5: Dynamic 1-4 man perpendicular FK wall (0.54m tight) — 65-72m diagonal delivery FKs use 1-2 man screen while keeping defenders on box markers!
       const Dfk = Math.max(1, len(105 - X, 34 - z));
-      const wallCount = (Dfk < 21.5 && Math.abs(z - 34) < 12) ? 4 : Dfk < 28 ? 3 : 2;
+      const inDirectWallZone = X > 72 || (X > 69 && Math.abs(z - 34) < 14);
+      const wallCount = !inDirectWallZone ? (Math.abs(z - 34) > 18 ? 1 : 2)
+        : (Dfk < 21.5 && Math.abs(z - 34) < 12) ? 4 : Dfk < 28 ? 3 : 2;
       const wallEligible = defOut.slice().sort((u, v) => {
         const uCb = (u.back && !u.wide) ? 1 : 0;
         const vCb = (v.back && !v.wide) ? 1 : 0;
@@ -1236,8 +1246,9 @@ function restart(w) {
   const teammates = w.teams[s].filter(q => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34));
   const ord = w.orders?.[s] || 'balanced';
   let chosen, targetMate = null, targetPt = null;
-  const directFkRange = p.aceSkill === 'set_piece' ? 31 : 28;
-  const directFkProb = p.aceSkill === 'set_piece' ? 0.85 : 0.64;
+  const directFkAngleOk = Math.abs(b.z - 34) <= 21.5;
+  const directFkRange = p.aceSkill === 'set_piece' ? 33.5 : p.shoot >= 7.2 ? 31.0 : 29.0;
+  const directFkProb = p.aceSkill === 'set_piece' ? 0.90 : p.shoot >= 7.2 ? 0.80 : 0.68;
 
   if (kind === 'penalty') {
     // V8.4-C.10 #21: 4 authentic penalty styles + GK pre-dive gamble!
@@ -1248,8 +1259,19 @@ function restart(w) {
       : (34 + (w.rand() < 0.5 ? -1 : 1) * (2.52 + w.rand() * 0.58));
     chosen = { type: 'shot', x: end(w, s), z: aimZ, penalty: true, penStyle };
     w.penGuess = { side: 1 - s, dir: w.rand() < 0.14 ? 0 : (w.rand() < 0.5 ? -1 : 1), until: w.t + 1.6 };
-  } else if (kind === 'free' && D < directFkRange && w.rand() < directFkProb) {
-    chosen = { type: 'shot', x: end(w, s), z: 34 + (w.rand() < 0.5 ? -2.65 : 2.65), shotStyle: 'finesse' };
+  } else if (kind === 'free' && directFkAngleOk && D < directFkRange && w.rand() < directFkProb) {
+    // V6.2.5: Varied direct FK shot styles — curler over wall (finesse), driven knuckle (power), or sneaky low under/around wall!
+    const rFk = w.rand();
+    const isCurver = p.aceSkill === 'set_piece' || p.pass >= 7.5;
+    const isBomber = !isCurver && p.shoot >= 7.6;
+    const fkStyle = isCurver
+      ? (rFk < 0.68 ? 'finesse' : rFk < 0.90 ? 'power' : 'low')
+      : isBomber
+      ? (rFk < 0.46 ? 'power' : rFk < 0.88 ? 'finesse' : 'low')
+      : (rFk < 0.55 ? 'finesse' : rFk < 0.85 ? 'power' : 'low');
+    const cornerSign = w.rand() < 0.5 ? -1 : 1;
+    const aimOffset = fkStyle === 'low' ? 2.45 : fkStyle === 'power' ? 2.35 : 2.75;
+    chosen = { type: 'shot', x: end(w, s), z: 34 + cornerSign * aimOffset, shotStyle: fkStyle };
     if (w.wallIds?.length) {
       // V8.4-C.10 #20: Wall jumps physically raising its vertical block height for 0.56s!
       w.wallJumpWindow = { until: w.t + 0.56, ids: new Set(w.wallIds) };
@@ -1321,13 +1343,17 @@ function restart(w) {
           risk += 2.6;
         }
       }
-      const spBonus = w.setPieceRuns?.map?.[m.id] ? (w.setPieceRuns.map[m.id].kind === 'central-target' ? 3.2 : 2.2) : 0;
+      const isFkBoxTarget = kind === 'free' && Boolean(w.setPieceRuns?.map?.[m.id]);
+      const spBonus = w.setPieceRuns?.map?.[m.id]
+        ? (isFkBoxTarget ? (w.setPieceRuns.map[m.id].kind === 'central-target' ? 9.5 : 8.0) : (w.setPieceRuns.map[m.id].kind === 'central-target' ? 3.6 : 2.6))
+        : 0;
       const distScore = kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.58
+        : isFkBoxTarget ? -gap(candPt, pos(w, s, 95, 34)) * 0.28
         : kind === 'throw' ? -Math.abs(l - 8.5) * 0.45
         : kind === 'kickoff' ? -Math.abs(l - 7.5) * 0.65
         : -0.34 * l;
       const safeBonus = !oppBeats && space >= 3.5 ? 4.2 : 0;
-      const score = distScore + Math.min(space, 9) * 1.15 + spBonus + safeBonus - risk * (kind === 'corner' ? 3.2 : 6.2) + w.rand() * (kind === 'kickoff' || kind === 'throw' ? 0.35 : 1.2);
+      const score = distScore + Math.min(space, 9) * 1.15 + spBonus + safeBonus - risk * (kind === 'corner' || isFkBoxTarget ? 2.6 : 6.2) + w.rand() * (kind === 'kickoff' || kind === 'throw' ? 0.35 : 1.2);
       if (score > best) { best = score; q = m; targetPt = candPt; }
     }
     if (!q) {
@@ -1342,9 +1368,11 @@ function restart(w) {
       const [t, g] = aimLine(b, targetPt, opp);
       return t > 0.02 && t < 0.75 && gap(b, opp) < 13 && g < 2.8;
     });
+    // V6.2.5: 65-88m attacking free kicks aimed at box runners whip lofted diagonal deliveries into the box!
+    const isFkBoxDelivery = kind === 'free' && depth(w, s, b.x) > 64 && Boolean(w.setPieceRuns?.map?.[q.id]) && distToQ > 14;
     // Throw-ins use dedicated overhead ballistic physics (never loft: true high-lob over head!)
-    const useLoft = kind === 'corner' || gkFrontBlocked || (kind !== 'throw' && kind !== 'kickoff' && distToQ > 24);
-    chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: q.id, loft: useLoft, cross: kind === 'corner' };
+    const useLoft = kind === 'corner' || isFkBoxDelivery || gkFrontBlocked || (kind !== 'throw' && kind !== 'kickoff' && distToQ > 24);
+    chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: q.id, loft: useLoft, cross: kind === 'corner' || isFkBoxDelivery };
     if (kind === 'throw') chosen.throw = true;
   }
   w.phase = 'open'; w.resume = null;
