@@ -867,13 +867,25 @@ function keeperTouch(w) {
       if (lateral > reach - 0.61 * Math.max(0, b.y - 1.57) - 0.105 * Math.max(0, 0.6 - b.y) || b.y > 2.50 + (isMiracleGk ? 0.16 : 0)) continue;
     }
     const shotAcePen = Number(w.flight?.gkMod || 0);
-    const autoBodyDist = shotAcePen < -0.10 ? 0.28 : 0.56;
+    const shotDist = Number(w.flight?.shotDist ?? 16);
+    const isComboShot = Boolean(w.flight?.shotCombo);
+    const gkLatSpd = Math.abs(g.vz || 0);
+    // V6.2.2 3-Zone Physical GK Reaction Curve:
+    //  - Long shots (>=17.5m): ample flight time -> GK steadier (+0.05..+0.115), stops blind long-shot spam;
+    //  - Solo straight-line counter 1v1 (no recent combo & GK set): 0.0 penalty (counter never becomes OP);
+    //  - Box combination / cutback / lateral-shift close finish (<=15.8m): short reaction + lateral weight shift -> realistic finishing reward!
+    const reactAdj = shotDist >= 17.5
+      ? clamp(0.045 + (shotDist - 17.5) * 0.011, 0.045, 0.125)
+      : (shotDist <= 15.8 && (isComboShot || gkLatSpd >= 1.7))
+        ? (-clamp((16.2 - shotDist) / 9.0, 0.28, 1.0) * (isComboShot ? 0.22 : 0.14) - clamp((gkLatSpd - 1.5) * 0.025, 0, 0.05))
+        : 0;
+    const autoBodyDist = (shotAcePen < -0.10 || reactAdj <= -0.11) ? 0.26 : 0.54;
     if (shot && dist > autoBodyDist && g.testShot !== w.flight) {
       g.testShot = w.flight;
       const gkSaveBias = w.options?.gkSaveBias || 0;
       const gkForm = 0.025 * clamp(g.formTier || 0, -2, 2);
       const gkAce = isMiracleGk ? 0.115 : 0;
-      g.missed = w.rand() > clamp(0.785 + 0.018 * g.keep + gkForm + gkAce + shotAcePen - 0.178 * dist - 0.013 * Math.max(0, v - 16) + gkSaveBias, 0.18, 0.986);
+      g.missed = w.rand() > clamp(0.735 + 0.018 * g.keep + gkForm + gkAce + shotAcePen + reactAdj - 0.178 * dist - 0.013 * Math.max(0, v - 16) + gkSaveBias, 0.14, 0.986);
     }
     if (shot && g.testShot === w.flight && g.missed && dist > autoBodyDist) {
       if (g.didDive !== w.flight) { g.didDive = w.flight; note(w, 'dive', g, { dist, dx: b.x - g.x, dz: b.z - g.z, y: +b.y.toFixed(2), fullStretch: true }); }
@@ -1250,14 +1262,14 @@ function restart(w) {
   } else if (kind === 'goalKick' && w.rand() < (ord === 'defend' ? 0.72 : ord === 'counter' ? 0.64 : ord === 'wing' ? 0.16 : 0)) {
     // V8.4-C.10 #16: Tactic-aware long goal kick toward the most open aerial target (aiming slightly short of CBs prevents direct turnovers)!
     const minGkSp = (ord === 'defend' || ord === 'counter') ? 4.5 : 5.6;
-    const longPool = teammates.filter(m => depth(w, s, m.x) >= 36 && gap(b, m) >= 26 && nearest(w, 1 - s, m)[1] >= minGkSp);
+    const longPool = teammates.filter(m => depth(w, s, m.x) >= 36 && gap(b, m) >= 26 && m.z >= 9 && m.z <= 59 && nearest(w, 1 - s, m)[1] >= minGkSp);
     const targetLong = longPool.sort((u, v) => {
       const spU = Math.min(10, nearest(w, 1 - s, u)[1]), spV = Math.min(10, nearest(w, 1 - s, v)[1]);
       return (spV * 2.8 + v.head + v.strength + (v.front ? 2.5 : 0)) - (spU * 2.8 + u.head + u.strength + (u.front ? 2.5 : 0));
     })[0];
     if (targetLong) {
       targetMate = targetLong;
-      targetPt = { x: clamp(targetLong.x - dir(w, s) * 1.4, 4, 101), z: targetLong.z };
+      targetPt = { x: clamp(targetLong.x - dir(w, s) * 1.4, 4, 101), z: clamp(targetLong.z, 10, 58) };
       chosen = { type: 'pass', x: targetPt.x, z: targetPt.z, to: targetLong.id, loft: true, cross: false };
     }
   } else if (kind === 'throw' && depth(w, s, b.x) >= 70 && (p.strength >= 5.0 || ord === 'wing' || ord === 'defend' || ord === 'balanced') && w.rand() < 0.58) {

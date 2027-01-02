@@ -465,12 +465,13 @@ export function support(w, s) {
       const available = line - ownDepth;
       const oppHighLine = oppBackX < 62 && x >= 26 && x <= 68;
       const oppDeepCompact = oppBackX >= 73 && x >= 38 && x <= 64;
-      const checkShortWall = !looseBall && !p.wide && oppDeepCompact && !dna.inCounter && !dna.lowDefClear
+      const transFast = dna.inCounter || (dna.transPulse || 0) >= 0.42;
+      const checkShortWall = !looseBall && !p.wide && oppDeepCompact && !transFast && !dna.lowDefClear
         && (thirdManRunners.length >= 1 || (dna.patience >= 0.55 && x <= 58))
         && ((p.pass + p.control) >= 10.5 || (p.pref?.xRun || 0) <= 0);
       const preBoxStage = !looseBall && x >= 60 && x <= 78 && !dna.lowDefClear && !checkShortWall;
-      const sprintTrigger = !looseBall && !checkShortWall && (dna.inCounter || (oppHighLine && carrierFacingAhead && available > -0.6 && gap(p, b) < 40) || (carrierFacingAhead && available > -0.6 && x > 48 && gap(p, b) < 36));
-      const run = available > -0.6 && (dna.inCounter || oppHighLine ? x > 28 : x > 44);
+      const sprintTrigger = !looseBall && !checkShortWall && (transFast || (oppHighLine && carrierFacingAhead && available > -0.6 && gap(p, b) < 40) || (carrierFacingAhead && available > -0.6 && x > 48 && gap(p, b) < 36));
+      const run = available > -0.6 && (transFast || oppHighLine ? x > 28 : x > 44);
       const possDrop = dna.patience > 0.70 && x < 54 && gap(p, b) > 16 ? -1.6 * obey : 0;
 
       if (checkShortWall) {
@@ -482,16 +483,16 @@ export function support(w, s) {
         pace = 7.25 + paceBoost;
       } else {
         const stagedMin = gkBuild ? 46.0 : preBoxStage ? Math.min(89.5, Math.min(x + 22, line - 0.5)) : (x + 9.0);
-        tx = Math.max(stagedMin, Math.min(x + (dna.inCounter || oppHighLine ? 26 : 22), line - 0.5)) + p.pref.xRun * 1.4 + depthBias * 0.45 + possDrop;
+        tx = Math.max(stagedMin, Math.min(x + (transFast || oppHighLine ? 26 : 22), line - 0.5)) + p.pref.xRun * 1.4 + depthBias * 0.45 + possDrop;
         tz = 34 + p.lane * (p.wide && x < 84 ? 30.8 * wingStretch : 15.5) + (b.z - 34) * 0.08 + (centerPinch ? -(p.lane * centerPinch) : wingPull * 0.75);
         if (run && sprintTrigger && (oppHighLine ? x > 28 : x > 46) && x < 88) {
           let nearCb = null, cbDist = 99;
           for (const q of oppBacks) { const gd = gap(p, q); if (gd < cbDist) { cbDist = gd; nearCb = q; } }
           const diagSign = nearCb ? (p.z >= nearCb.z ? 1 : -1) : (p.z < 34 ? 1 : -1);
-          const boldLine = oppHighLine ? -0.55 : (p.pref.xRun >= 0 || dna.inCounter) ? (0.15 + Math.max(0, 6.0 - (p.mental || 5.5)) * 0.10) : -0.35;
+          const boldLine = oppHighLine ? -0.55 : (p.pref.xRun >= 0 || transFast) ? (0.15 + Math.max(0, 6.0 - (p.mental || 5.5)) * 0.10) : -0.35;
           tx = available < 1.8 ? Math.min(line + boldLine, tx + 1.0) : Math.max(tx, line + boldLine);
           tz = clamp(tz + diagSign * 4.2, 5.5, 62.5);
-          showArrow = gap(p, b) < 38 && (dna.inCounter || oppHighLine || x > 50);
+          showArrow = gap(p, b) < 38 && (transFast || oppHighLine || x > 50);
         }
         const inverted = p.wide && (p.foot * Math.sign(p.z - 34) * d > 0);
         if (p.wide && x > 56) {
@@ -500,7 +501,7 @@ export function support(w, s) {
         }
         if (p.wide && side === sign && Math.abs(b.z - 34) > 19 && x > 58 && dna.crossBias <= 0.75) tz = 34 + sign * 12.5;
         task = (run && sprintTrigger) ? 'break' : p.wide ? 'width' : 'support';
-        pace = (dna.inCounter ? 8.85 : (run && sprintTrigger) ? 8.30 : (gkBuild && ownDepth < 36) ? 7.85 : preBoxStage ? 7.85 : 6.45) + paceBoost;
+        pace = (transFast ? 8.80 : (run && sprintTrigger) ? 8.30 : (gkBuild && ownDepth < 36) ? 7.85 : preBoxStage ? 7.85 : 6.45) + paceBoost;
       }
     } else {
       // 9. Midfielders: #6 Build-Up Pivot, #8 Half-Space Pocket & Personality-Driven Second-Wave Surges!

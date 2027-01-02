@@ -221,20 +221,25 @@ export function defend(w, s) {
       }
       let buffer;
       if (gkHolding) buffer = 7.2;
-      else if (boxDangerTrig || engageU >= 0.72) buffer = r < 4.5 ? clamp(0.08 + (1 - engageU) * 0.32, 0.08, 0.26) : clamp(0.20 + r * 0.02, 0.20, 0.55);
-      else if (engageU >= 0.52) buffer = r < 3.8 ? clamp(0.22 + (1 - engageU) * 0.50, 0.22, 0.48) : clamp(0.38 + r * 0.03, 0.38, 0.86);
-      else buffer = clamp(0.86 + (1 - engageU) * 0.70 + Math.min(0.35, r * 0.025), 0.78, 1.52);
-      if (isLowBlock && boxDangerTrig && !gkHolding) buffer *= (w.orders?.[s] === 'defend' ? 0.76 : 0.86);
-      if (rashBite) buffer *= 0.84;
+      else if (boxDangerTrig || engageU >= 0.72) buffer = r < 4.5 ? clamp(0.02 + (1 - engageU) * 0.14, 0.02, 0.14) : clamp(0.10 + r * 0.012, 0.10, 0.34);
+      else if (engageU >= 0.52) buffer = r < 4.0 ? clamp(0.10 + (1 - engageU) * 0.30, 0.10, 0.28) : clamp(0.24 + r * 0.02, 0.24, 0.62);
+      else buffer = clamp(0.64 + (1 - engageU) * 0.58 + Math.min(0.28, r * 0.02), 0.56, 1.24);
+      if (isLowBlock && boxDangerTrig && !gkHolding) buffer *= (w.orders?.[s] === 'defend' ? 0.72 : 0.84);
+      if (rashBite) buffer *= 0.80;
 
-      const farShadowV = 5.6 + pressHighFactor * 2.1;
-      const engageV = boxDangerTrig ? 9.45 : X < 58 ? 9.05 : 8.40;
+      const farShadowV = 6.0 + pressHighFactor * 2.1;
+      const engageV = boxDangerTrig ? 9.65 : X < 58 ? 9.35 : 8.75;
       const v = (gkHolding ? 4.4 : (farShadowV + (engageV - farShadowV) * clamp(engageU, 0, 1))) + formPace;
-      let dxPress = (goal.x - seen.x) / step;
-      let dzPress = (34 - seen.z) / step;
+      // Predictive velocity lead on moving ball carrier so presser intercepts their path instead of chasing stale 0.15s-old coords!
+      const leadT = (!gkHolding && w.own && (boxDangerTrig || engageU >= 0.58)) ? clamp(r / 15.0, 0.06, 0.24) : 0;
+      const aimX = clamp(seen.x + (w.own?.vx || 0) * leadT, 1.4, 103.6);
+      const aimZ = clamp(seen.z + (w.own?.vz || 0) * leadT, 2.2, 65.8);
+      const aimStep = clamp(Math.hypot(goal.x - aimX, 34 - aimZ), 0.1, 100);
+      let dxPress = (goal.x - aimX) / aimStep;
+      let dzPress = (34 - aimZ) / aimStep;
 
-      // Curved Cover-Shadow Angle: screen the primary central progressive passing lane while closing down!
-      if (!gkHolding && X >= 18 && X <= 82) {
+      // Curved Cover-Shadow Angle: screen primary central progressive lane while closing down (fade shadow out inside 3.6m so presser attacks the ball!)
+      if (!gkHolding && X >= 18 && X <= 82 && r > 3.2) {
         let coverTgt = null, bestC = -99;
         for (const opp of w.teams[1 - s]) {
           if (!opp.i || opp.out || opp === w.own) continue;
@@ -247,26 +252,26 @@ export function defend(w, s) {
         if (coverTgt) {
           const cd = Math.max(0.5, gap(seen, coverTgt));
           const cx = (coverTgt.x - seen.x) / cd, cz = (coverTgt.z - seen.z) / cd;
-          const wShadow = clamp((r > 2.2 ? 0.68 : 0.42) * pressIQ, 0.22, 0.74);
+          const wShadow = clamp((r > 4.2 ? 0.62 : 0.30) * pressIQ, 0.18, 0.68);
           dxPress = dxPress * (1 - wShadow) + cx * wShadow;
           dzPress = dzPress * (1 - wShadow) + cz * wShadow;
           const dl = Math.max(0.01, Math.hypot(dxPress, dzPress));
           dxPress /= dl; dzPress /= dl;
         }
       }
-      const shadowDist = (!gkHolding && r > 2.5 && !boxDangerTrig) ? Math.max(buffer, clamp(r * 0.22, 0.55, 1.85)) : buffer;
-      let destX = clamp(seen.x + dxPress * shadowDist, 1.8, 103.2);
-      let destZ = clamp(seen.z + dzPress * shadowDist, 2.6, 65.4);
-      // Wide 1v1 Show-Outside IQ: always protect the inside cut-in channel when defending a wide carrier!
-      if (!gkHolding && Math.abs(seen.z - 34) > 14.5 && X < 55) {
+      const shadowDist = (!gkHolding && r > 4.2 && !boxDangerTrig) ? Math.max(buffer, clamp(r * 0.16, 0.45, 1.35)) : buffer;
+      let destX = clamp(aimX + dxPress * shadowDist, 1.8, 103.2);
+      let destZ = clamp(aimZ + dzPress * shadowDist, 2.6, 65.4);
+      // Wide 1v1 Show-Outside IQ: protect inside cut-in channel when approaching (>2.4m), then close directly onto ball inside tackle window!
+      if (!gkHolding && Math.abs(seen.z - 34) > 14.5 && X < 55 && r > 2.4) {
         const wingSign = Math.sign(seen.z - 34);
-        const maxWideZ = 34 + wingSign * Math.max(0, Math.abs(seen.z - 34) - (0.95 + 0.55 * pressIQ));
+        const maxWideZ = 34 + wingSign * Math.max(0, Math.abs(seen.z - 34) - (0.75 + 0.40 * pressIQ));
         if (wingSign > 0) destZ = Math.min(destZ, maxWideZ);
         else destZ = Math.max(destZ, maxWideZ);
       }
       const dest = { x: destX, z: clamp(destZ, 2.6, 65.4) };
-      if (r >= 1.05 && r <= 3.8 && depth(w, s, p.x) <= X + 1.2 && gap(p, dest) < 2.0) {
-        p.face = bearing(b.x - p.x, b.z - p.z); p.faceUntil = w.t + 0.14;
+      if (r >= 1.25 && r <= 3.6 && depth(w, s, p.x) <= X + 1.2 && gap(p, dest) < 1.8 && !boxDangerTrig) {
+        p.face = bearing(b.x - p.x, b.z - p.z); p.faceUntil = w.t + 0.12;
       }
       go(p, dest, v, 'press');
     } else if (role.kind === 'press') {

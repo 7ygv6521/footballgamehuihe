@@ -490,10 +490,11 @@ export function advance(w) {
       p.job === 'break' || p.job === 'race' || p.job === 'loose' || p.job === 'follow-shot' || p.job === 'feint'
       || isCounterArrow || isLastDitchDef
       || (isBoxSprintJob && attBallDepth > 50)
+      || (p.job === 'press' && !inOwnBuildUp && (defBallDepth < 42 || distBall < 7.5))
       || (p.job === 'mark' && (myDepth < 34 || depth(w, p.s, p.tx) < 31) && r > 2.6)
       || (isReceiver && (!inOwnBuildUp || r > 4.5))
     ) {
-      // T5: Explosive Maximal Sprint (1.00 * top, strictly reserved for transitions, breaks, box-crashing runs, danger-zone tracking, 50/50 races & emergency saves!)
+      // T5: Explosive Maximal Sprint (1.00 * top, strictly reserved for transitions, breaks, box-crashing runs, close-range pressing, danger-zone tracking, 50/50 races & emergency saves!)
       roleCap = top;
     } else if (
       isBoxSprintJob || p.job === 'edge' || p.job === 'receive-run' || p.job === 'pursue'
@@ -540,10 +541,11 @@ export function advance(w) {
     const brake = ax * p.vx + az * p.vz < 0;
     const ag = w.tuning?.agilityMult ?? 1;
     const brakeAccel = (speed > 5.0 ? 6.65 : 7.60) * ag;
-    // Explosive first-3-step burst scaled by run attribute so fast wingers visibly separate from slow defenders!
+    // Explosive first-3-step burst scaled by run attribute; pressing defenders also burst when closing into tackle range!
     const isPress = p.job === 'press' || p.job === 'mark';
-    const firstStepBurst = !brake && !isPress && speed < 3.4 && want > 4.7 ? 1.18 : 1.0;
-    const runAccel = (isPress ? (4.45 + p.run * 0.36) : (4.65 + p.run * 0.42)) * firstStepBurst * ag;
+    const pressBurst = p.job === 'press' && distBall < 8.5;
+    const firstStepBurst = !brake && (!isPress || pressBurst) && speed < 3.6 && want > 4.6 ? 1.18 : 1.0;
+    const runAccel = (isPress && !pressBurst ? (4.55 + p.run * 0.39) : (4.70 + p.run * 0.42)) * firstStepBurst * ag;
     const t = Math.min(1, (brake ? brakeAccel : runAccel) * DT / Math.max(0.00001, len(ax, az)));
     p.vx += t * ax; p.vz += t * az;
     const velYaw = speed > 0.75 ? bearing(p.vx, p.vz) : r > 0.7 && want > 0.2 ? bearing(dx, dz) : bearing(w.ball.x - p.x, w.ball.z - p.z);

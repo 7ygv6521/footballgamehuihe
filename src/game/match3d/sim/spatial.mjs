@@ -144,7 +144,16 @@ export function matchUrgency(w, s) {
 export function effectiveDNA(w, s, p = null) {
   const order = w.orders?.[s] || 'balanced';
   const base = TACTIC_DNA[order] || TACTIC_DNA.balanced;
-  const inCounter = order === 'counter' && w.t < (w.counterWindowUntil?.[s] || 0);
+  const remCounter = Math.max(0, (w.counterWindowUntil?.[s] || 0) - w.t);
+  const inCounter = order === 'counter' && remCounter > 0;
+  // V6.2.2: IQ/Cohesion-gated transition pulse (zero free buff for weak/low-IQ teams, moderated counter buff so counter never dominates!)
+  const cohVal = clamp(Number(w.teamCohesion?.[s] ?? 0.55), 0, 1);
+  const cohElite = clamp((cohVal - 0.65) / 0.35, 0, 1);
+  const playerIQ = p ? clamp(((p.mental || 5.5) - 5.8) / 2.8, 0, 1) : cohElite;
+  const skillGate = clamp(cohElite * 0.60 + playerIQ * 0.40, 0, 1);
+  const nonCounterCap = order === 'attack' ? 0.48 : order === 'wing' ? 0.44 : order === 'balanced' ? 0.38 : order === 'possession' ? 0.32 : 0.22;
+  const counterPulse = remCounter > 1.2 ? 0.76 : 0.76 * (remCounter / 1.2);
+  const transPulse = inCounter ? counterPulse : (remCounter > 3.0 && skillGate > 0.15 ? skillGate * nonCounterCap : 0);
   const { urgency, relDiff, stakes } = matchUrgency(w, s);
 
   const obey = p ? obeyFactor(w, p) : 0.85;
@@ -159,6 +168,7 @@ export function effectiveDNA(w, s, p = null) {
   return {
     order,
     inCounter,
+    transPulse,
     urgency: effU,
     rawUrgency: urgency,
     relDiff,
@@ -168,18 +178,18 @@ export function effectiveDNA(w, s, p = null) {
     lineMax: clamp(base.lineMax + lineShift * 0.75, 27.0, 54.0),
     pressTrigger: clamp(base.pressTrigger + pressShift, 44, 99),
     pressAppetite: clamp(base.pressAppetite + effU * 0.16, 0.58, 1.35),
-    attBackCap: clamp(base.attBackCap + backCapShift + (inCounter ? 3.5 : 0), 42.0, 59.0),
-    attDepthBias: base.attDepthBias + effU * 3.8 + (inCounter ? 9.5 : 0),
-    attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + (inCounter ? 0.55 : 0),
+    attBackCap: clamp(base.attBackCap + backCapShift + 3.5 * transPulse, 42.0, 59.0),
+    attDepthBias: base.attDepthBias + effU * 3.8 + 9.5 * transPulse,
+    attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + 0.55 * transPulse,
     bankSep: clamp(base.bankSep + effU * 0.35, 8.6, 10.4),
     maxBlockLen: clamp(base.maxBlockLen + effU * 1.2, 25.5, 31.5),
     width: clamp(base.width + (effU > 0.3 ? 0.03 : effU < -0.3 ? -0.03 : 0), 0.86, 1.10),
-    directness: clamp(base.directness + effU * 0.22 + (inCounter ? 0.22 : 0), 0.22, 0.96),
+    directness: clamp(base.directness + effU * 0.22 + 0.22 * transPulse, 0.22, 0.96),
     crossBias: clamp(base.crossBias + Math.max(0, effU) * 0.22, 0.14, 0.98),
-    patience: clamp(base.patience - effU * 0.24 - (inCounter ? 0.22 : 0), 0.18, 0.95),
+    patience: clamp(base.patience - effU * 0.24 - 0.22 * transPulse, 0.18, 0.95),
     overlapX: clamp(base.overlapX - Math.max(0, effU) * 5.0, 38, 60),
-    overlapNeed: clamp(base.overlapNeed - effU * 0.14 - (inCounter ? 0.08 : 0), 0.24, 0.88),
-    midSurge: clamp(base.midSurge + effU * 0.18 + (inCounter ? 0.16 : 0), 0.32, 1.12),
+    overlapNeed: clamp(base.overlapNeed - effU * 0.14 - 0.08 * transPulse, 0.24, 0.88),
+    midSurge: clamp(base.midSurge + effU * 0.18 + 0.16 * transPulse, 0.32, 1.12),
     lowDefClear: base.lowDefClear || (effU < -0.55 && base.patience < 0.50),
   };
 }
