@@ -31,22 +31,27 @@ const BENCH_BASE = [
 function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 function buildSquad(side, names, ovrOffset = 0, aces = {}) {
-  const mk = (list, isStarter) => list.map((tpl, idx) => ({
-    uid: `sb_${side}_${isStarter ? 'xi' : 'sub'}_${idx}`,
-    num: tpl.num,
-    name: names[idx] || `${side === 0 ? '主' : '客'}#${tpl.num}`,
-    primaryPos: tpl.pos,
-    foot: (idx === 1 || idx === 8) ? '左脚' : '右脚',
-    age: 24 + (idx % 6),
-    attributes: tpl.attrs.map((v, k) => (k === 11 && tpl.pos !== '门将') ? 1.0 : Number(clamp(v + ovrOffset, 2.0, 9.8).toFixed(1))),
-    energy: 1.0,
-    preEnergy: 100,
-    relation: 82,
-    formTier: 0,
-    aceSkill: isStarter ? (aces[idx] || null) : null,
-    isKeeper: tpl.pos === '门将',
-    isStarter,
-  }));
+  const mk = (list, isStarter) => list.map((tpl, idx) => {
+    const raw = isStarter ? aces[idx] : null;
+    const skills = Array.isArray(raw) ? raw.filter(Boolean) : (typeof raw === 'string' && raw ? [raw] : []);
+    return {
+      uid: `sb_${side}_${isStarter ? 'xi' : 'sub'}_${idx}`,
+      num: tpl.num,
+      name: names[idx] || `${side === 0 ? '主' : '客'}#${tpl.num}`,
+      primaryPos: tpl.pos,
+      foot: (idx === 1 || idx === 8) ? '左脚' : '右脚',
+      age: 24 + (idx % 6),
+      attributes: tpl.attrs.map((v, k) => (k === 11 && tpl.pos !== '门将') ? 1.0 : Number(clamp(v + ovrOffset, 2.0, 9.8).toFixed(1))),
+      energy: 1.0,
+      preEnergy: 100,
+      relation: 82,
+      formTier: 0,
+      aceSkill: skills[0] || null,
+      skills,
+      isKeeper: tpl.pos === '门将',
+      isStarter,
+    };
+  });
   return {
     xi: mk(POS_BASE, true),
     bench: mk(BENCH_BASE, false),
@@ -66,8 +71,27 @@ export const SANDBOX_PRESETS = Object.freeze([
     label: '巅峰对决 · 曼城 1.0 vs 阿森纳 1.0',
     desc: '满默契 3-2-5 五走廊围攻 vs 高位联防压迫',
     build(seed = 202701) {
-      const h = buildSquad(0, NAMES_MCI, 1.00, { 5: 'iron_wall', 6: 'through_pass', 9: 'poacher' });
-      const a = buildSquad(1, NAMES_ARS, 1.00, { 3: 'iron_wall', 9: 'poacher', 10: 'whipped_cross' });
+      const h = buildSquad(0, NAMES_MCI, 1.00, {
+        0: ['sweeper_gk'],
+        2: ['slide_reaper'],
+        5: ['iron_wall', 'press_resist'],
+        6: ['through_pass', 'trivela_switch'],
+        7: ['press_resist'],
+        8: ['finesse_curler'],
+        9: ['poacher', 'aerial_king'],
+        10: ['ankle_breaker', 'turbo_surge'],
+      });
+      const a = buildSquad(1, NAMES_ARS, 1.00, {
+        0: ['sweeper_gk'],
+        2: ['aerial_king'],
+        3: ['iron_wall', 'slide_reaper'],
+        5: ['iron_wall', 'press_resist'],
+        6: ['through_pass', 'trivela_switch'],
+        7: ['aerial_king'],
+        8: ['turbo_surge'],
+        9: ['poacher', 'ankle_breaker'],
+        10: ['whipped_cross', 'finesse_curler'],
+      });
       return normalizeMatchInput({
         mode: 'sandbox',
         seed,
@@ -100,8 +124,25 @@ export const SANDBOX_PRESETS = Object.freeze([
     label: '国家德比 · 巴萨 1.0 vs 皇马 1.0',
     desc: '极致传控渗透 vs 犀利防反推进',
     build(seed = 202702) {
-      const h = buildSquad(0, NAMES_BAR, 1.00, { 6: 'through_pass', 9: 'poacher', 10: 'whipped_cross' });
-      const a = buildSquad(1, NAMES_RMA, 1.00, { 0: 'miracle_save', 6: 'long_shot', 9: 'poacher' });
+      const h = buildSquad(0, NAMES_BAR, 1.00, {
+        0: ['sweeper_gk'],
+        2: ['aerial_king', 'slide_reaper'],
+        5: ['press_resist'],
+        6: ['through_pass', 'press_resist'],
+        8: ['whipped_cross', 'turbo_surge'],
+        9: ['poacher', 'aerial_king'],
+        10: ['ankle_breaker', 'finesse_curler'],
+      });
+      const a = buildSquad(1, NAMES_RMA, 1.00, {
+        0: ['miracle_save'],
+        2: ['iron_wall', 'aerial_king'],
+        5: ['long_shot', 'slide_reaper'],
+        6: ['poacher', 'press_resist'],
+        7: ['trivela_switch', 'set_piece'],
+        8: ['ankle_breaker', 'turbo_surge'],
+        9: ['poacher', 'turbo_surge'],
+        10: ['finesse_curler'],
+      });
       return normalizeMatchInput({
         mode: 'sandbox',
         seed,

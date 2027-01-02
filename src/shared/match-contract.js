@@ -54,6 +54,10 @@ function normalizePlayer(raw, side, idx, isStarter) {
     formTier: clamp(Math.round(p.formTier ?? 0), -2, 2),
     formReason: String(p.formReason || ''),
     aceSkill: rawAce,
+    skills: Array.from(new Set([
+      ...(rawAce ? [rawAce] : []),
+      ...(Array.isArray(p.skills) ? p.skills.filter(s => typeof s === 'string' && s) : []),
+    ])).slice(0, 3),
     traits: Array.isArray(p.traits) ? p.traits.slice(0, 4) : [],
     traitSummary: String(p.traitSummary || ''),
     isKeeper: isGk,

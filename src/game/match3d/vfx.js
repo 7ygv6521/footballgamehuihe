@@ -14,6 +14,13 @@ export const ACE_VFX_PALETTE = Object.freeze({
   iron_wall:     { core: 0xfef9c3, outer: 0x3b82f6, css: '#60a5fa', text: '铁闸拦截!' },
   miracle_save:  { core: 0xccfbf1, outer: 0x14b8a6, css: '#2dd4bf', text: '门线神扑!!' },
   set_piece:     { core: 0xfef3c7, outer: 0xa855f7, css: '#c084fc', text: '定位球大师!!' },
+  trivela_switch:{ core: 0xe0e7ff, outer: 0x6366f1, css: '#818cf8', text: '外脚背调度!' },
+  ankle_breaker: { core: 0xfef3c7, outer: 0xf59e0b, css: '#fbbf24', text: '变向魔术师!!' },
+  turbo_surge:   { core: 0xffe4e6, outer: 0xfb7185, css: '#fb7185', text: '边路超车!!' },
+  press_resist:  { core: 0xf3e8ff, outer: 0x8b5cf6, css: '#a78bfa', text: '背身脱压!' },
+  finesse_curler:{ core: 0xffedd5, outer: 0xf97316, css: '#fb923c', text: '内切兜射!!' },
+  slide_reaper:  { core: 0xdcfce7, outer: 0x22c55e, css: '#4ade80', text: '精准放铲!' },
+  sweeper_gk:    { core: 0xcffafe, outer: 0x06b6d4, css: '#22d3ee', text: '清道夫出击!' },
 });
 
 function makeRibbonGeometry(segments) {

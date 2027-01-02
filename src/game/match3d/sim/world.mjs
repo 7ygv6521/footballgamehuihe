@@ -95,15 +95,30 @@ export function shiftLiveForm(p, delta, until = 0, reason = '') {
 }
 
 export const ACE_NAMES = Object.freeze({
+  // 10 Attack & Creative Skills
   long_shot: '远射重炮',
   poacher: '禁区嗅觉',
   through_pass: '手术刀直塞',
   whipped_cross: '圆月弯刀',
+  set_piece: '定位球大师',
+  trivela_switch: '外脚背调度',
+  ankle_breaker: '变向魔术师',
+  turbo_surge: '边路超车',
+  press_resist: '背身脱压',
+  finesse_curler: '内切兜射',
+  // 5 Defense & Goalkeeper Skills
   aerial_king: '制空霸主',
   iron_wall: '铁闸拦截',
   miracle_save: '门线神扑',
-  set_piece: '定位球大师',
+  slide_reaper: '精准放铲',
+  sweeper_gk: '清道夫出击',
 });
+
+export function hasSkill(p, id) {
+  if (!p || !id) return false;
+  if (p.aceSkill === id) return true;
+  return Array.isArray(p.skills) && p.skills.includes(id);
+}
 
 export function recordAceTrigger(w, p, aceId, action = '') {
   if (!w || !p || !aceId || !ACE_NAMES[aceId]) return null;
@@ -173,7 +188,11 @@ function normalizePlayerSpec(r, side, slot, delta = 0) {
     primaryPos: r.primaryPos || (slot === 0 ? '门将' : '中场'),
     foot: r.foot === '左脚' ? 1 : -1,
     age: Number.isFinite(Number(r.age)) ? Number(r.age) : 25,
-    aceSkill: typeof r.aceSkill === 'string' && r.aceSkill ? r.aceSkill : null,
+    aceSkill: typeof r.aceSkill === 'string' && r.aceSkill ? r.aceSkill : (Array.isArray(r.skills) && r.skills[0] ? String(r.skills[0]) : null),
+    skills: Array.from(new Set([
+      ...(typeof r.aceSkill === 'string' && r.aceSkill ? [r.aceSkill] : []),
+      ...(Array.isArray(r.skills) ? r.skills.filter(s => typeof s === 'string' && s) : []),
+    ])).slice(0, 3),
     traits: Array.isArray(r.traits) ? r.traits.slice(0, 4) : [],
     traitSummary: String(r.traitSummary || ''),
     attrs,
@@ -231,7 +250,7 @@ export function buildPlayerStyleProfile(p, spec, w) {
 
   const isGk = p.primaryPos === '门将' || p.i === 0;
   if (isGk) {
-    const sweeper = (p.run + p.pass) * 0.04 + qTempo * 0.45 > 0.52;
+    const sweeper = hasSkill(p, 'sweeper_gk') || ((p.run + p.pass) * 0.04 + qTempo * 0.45 > 0.52);
     return {
       style: { tempoIQ: 0.5, dribbleDrive: 0.08, surgeDrive: 0.05, holdUpPower: 0.5, markTightness: 0.5, offballSlip: 0.1 },
       tag: sweeper ? '清道夫门将' : '门线稳健',
@@ -261,7 +280,7 @@ export function buildPlayerStyleProfile(p, spec, w) {
     0.22 + 0.40 * (nMent * 0.52 + nPass * 0.33 + nCtrl * 0.15)
     - 0.10 * clamp(pref.xBall, -1, 1) + 0.08 * clamp(pref.xRisk, -1, 1)
     + (isAm || isDm ? 0.09 : isCb ? -0.06 : 0)
-    + (p.aceSkill === 'through_pass' ? 0.14 : 0)
+    + (hasSkill(p, 'through_pass') || hasSkill(p, 'trivela_switch') ? 0.14 : 0)
     + qTempo,
     0.10, 0.96
   );
@@ -270,6 +289,7 @@ export function buildPlayerStyleProfile(p, spec, w) {
     0.18 + 0.36 * (nDrib * 0.62 + nRun * 0.23 + nCtrl * 0.15)
     + 0.18 * clamp(pref.xBall, -1, 1) + 0.06 * clamp(pref.xWidth, -1, 1)
     + (isWing ? 0.16 : isAm ? 0.09 : isFwd ? 0.06 : isCb ? -0.20 : isDm ? -0.09 : 0)
+    + (hasSkill(p, 'ankle_breaker') ? 0.22 : hasSkill(p, 'finesse_curler') ? 0.08 : 0)
     + qFlair,
     0.06, 0.96
   );
@@ -278,6 +298,7 @@ export function buildPlayerStyleProfile(p, spec, w) {
     0.10 + 0.32 * (nRun * 0.58 + nDrib * 0.27 + nStr * 0.15)
     + 0.14 * clamp(pref.xRun, -1, 1) + 0.12 * clamp(pref.xBall, -1, 1)
     + (isWing ? 0.12 : isFb ? 0.08 : isFwd ? 0.05 : isCb ? -0.16 : 0)
+    + (hasSkill(p, 'turbo_surge') ? 0.24 : 0)
     + qSurge,
     0.05, 0.95
   );
@@ -286,7 +307,7 @@ export function buildPlayerStyleProfile(p, spec, w) {
     0.18 + 0.36 * (nStr * 0.52 + nCtrl * 0.33 + clamp((p.head - 3.5) / 6.0, 0, 1) * 0.15)
     + 0.10 * clamp(pref.xTough, -1, 1) - 0.06 * clamp(pref.xRun, -1, 1)
     + (isFwd && !isWing ? 0.14 : isDm ? 0.08 : isWing ? -0.08 : 0)
-    + (p.aceSkill === 'aerial_king' || p.aceSkill === 'poacher' ? 0.08 : 0)
+    + (hasSkill(p, 'press_resist') ? 0.22 : (hasSkill(p, 'aerial_king') || hasSkill(p, 'poacher')) ? 0.08 : 0)
     + qHold,
     0.10, 0.96
   );
@@ -295,7 +316,7 @@ export function buildPlayerStyleProfile(p, spec, w) {
     0.18 + 0.34 * (nPres * 0.50 + nMent * 0.32 + nStr * 0.18)
     + 0.14 * clamp(pref.xDefense, -1, 1) + 0.12 * clamp(pref.xTough, -1, 1)
     + (isCb || isDm ? 0.14 : isFb ? 0.08 : isFwd ? -0.12 : 0)
-    + (p.aceSkill === 'iron_wall' ? 0.14 : 0)
+    + (hasSkill(p, 'iron_wall') || hasSkill(p, 'slide_reaper') ? 0.14 : 0)
     + qBite,
     0.10, 0.96
   );
@@ -304,7 +325,7 @@ export function buildPlayerStyleProfile(p, spec, w) {
     0.16 + 0.34 * (nMent * 0.48 + nRun * 0.37 + nCtrl * 0.15)
     + 0.16 * clamp(pref.xRun, -1, 1) + 0.08 * clamp(pref.xFinish, -1, 1)
     + (isFwd || isWing || isAm ? 0.10 : isCb ? -0.14 : 0)
-    + (p.aceSkill === 'poacher' ? 0.12 : 0)
+    + (hasSkill(p, 'poacher') ? 0.12 : 0)
     + qSlip,
     0.10, 0.96
   );
@@ -343,7 +364,10 @@ export function applyPlayerSpec(p, spec, w) {
   p.pref = spec.pref;
   p.foot = spec.foot;
   p.age = spec.age ?? 25;
-  p.aceSkill = spec.aceSkill || null;
+  p.skills = Array.isArray(spec.skills) && spec.skills.length
+    ? spec.skills.slice(0, 3)
+    : (spec.aceSkill ? [spec.aceSkill] : []);
+  p.aceSkill = p.skills[0] || spec.aceSkill || null;
   p.traits = Array.isArray(spec.traits) ? spec.traits.slice() : [];
   p.traitSummary = spec.traitSummary || '';
   p.isCaptain = false;

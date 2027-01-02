@@ -174,20 +174,17 @@
   <aside id="tunerPanel" hidden role="dialog" aria-label="预览实时调参">
     <div class="tuner-head">
       <div class="tuner-title">
-        <strong>⚙ 预览实时调参（12 项）</strong>
-        <small id="tunerStatus">拖动即刻生效 · 自动记住当前配置</small>
+        <strong>⚙ 预览实时调参（14 项）</strong>
+        <small id="tunerStatus">拖动即刻生效 · 支持一键云端保存同步</small>
       </div>
       <button id="tunerClose" type="button" class="tuner-x" aria-label="收回调参面板">✕</button>
     </div>
     <div class="tuner-actions">
-      <button id="tunerCopy" type="button" class="tuner-act primary">📋 一键复制参数</button>
+      <button id="tunerCloudSave" type="button" class="tuner-act primary">☁️ 保存到云端</button>
       <button id="tunerReset" type="button" class="tuner-act">↺ 恢复默认</button>
     </div>
+    <div id="tunerCloudHint" style="padding:4px 12px 2px;font-size:11px;color:#93c5fd;line-height:1.4;">☁️ 调完后点「保存到云端」，我下次仿真会自动同步你的参数与镜头，无需复制</div>
     <div id="tunerBody" class="tuner-body"></div>
-    <div id="tunerCopyBox" class="tuner-copy-box" hidden>
-      <small id="tunerCopyMsg">参数文本已生成（可直接复制发回）：</small>
-      <textarea id="tunerCopyText" readonly rows="3"></textarea>
-    </div>
   </aside>
 
   <!-- Bottom Controls Bar (overlays bottom on desktop; sits cleanly below 16:9 pitch on mobile portrait) -->

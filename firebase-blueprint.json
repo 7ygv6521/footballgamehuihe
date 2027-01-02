@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "TunerConfig": {
+      "title": "Preview Tuner & Camera Configuration",
+      "description": "Per-user saved 3D match physics tuning parameters and broadcast camera settings for cloud sync between the browser preview and simulation tools.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (matches document ID).",
+          "maxLength": 128
+        },
+        "preset": {
+          "type": "string",
+          "description": "Active sandbox preset ID when saved.",
+          "maxLength": 64
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional user-facing note or version tag.",
+          "maxLength": 120
+        },
+        "tuning": {
+          "type": "object",
+          "description": "14 numeric physics & tempo tuning parameters.",
+          "properties": {
+            "speedMult": { "type": "number", "minimum": 0.55, "maximum": 1.35 },
+            "buildUpPace": { "type": "number", "minimum": 0.25, "maximum": 0.85 },
+            "dribbleRatio": { "type": "number", "minimum": 0.60, "maximum": 0.95 },
+            "agilityMult": { "type": "number", "minimum": 0.60, "maximum": 1.60 },
+            "passSpeedMult": { "type": "number", "minimum": 0.55, "maximum": 1.30 },
+            "loftBias": { "type": "number", "minimum": 0.50, "maximum": 2.50 },
+            "scanDelayMult": { "type": "number", "minimum": 0.25, "maximum": 2.20 },
+            "ownPassSpeed": { "type": "number", "minimum": 4.50, "maximum": 11.50 },
+            "frontPassSpeed": { "type": "number", "minimum": 5.00, "maximum": 12.50 },
+            "passErrMult": { "type": "number", "minimum": 0.20, "maximum": 3.00 },
+            "hardBallSpd": { "type": "number", "minimum": 9.0, "maximum": 22.0 },
+            "turfDrag": { "type": "number", "minimum": 1.60, "maximum": 4.80 },
+            "tackleAggro": { "type": "number", "minimum": 0.30, "maximum": 2.00 },
+            "gkShortPref": { "type": "number", "minimum": 0.00, "maximum": 2.00 }
+          },
+          "required": [
+            "speedMult", "buildUpPace", "dribbleRatio", "agilityMult",
+            "passSpeedMult", "loftBias", "scanDelayMult", "ownPassSpeed",
+            "frontPassSpeed", "passErrMult", "hardBallSpd", "turfDrag",
+            "tackleAggro", "gkShortPref"
+          ]
+        },
+        "camera": {
+          "type": "object",
+          "description": "Broadcast camera framing & motion-comfort settings.",
+          "properties": {
+            "mode": { "type": "string", "enum": ["parallel", "broadcast"] },
+            "height": { "type": "number", "minimum": 0, "maximum": 20 },
+            "zoom": { "type": "number", "minimum": 0, "maximum": 20 },
+            "trackSpeed": { "type": "number", "minimum": 0, "maximum": 20 },
+            "shake": { "type": "boolean" }
+          },
+          "required": ["mode", "height", "zoom", "trackSpeed", "shake"]
+        },
+        "updatedAtMs": {
+          "type": "number",
+          "description": "Client epoch milliseconds timestamp when saved."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when first created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when last updated."
+        }
+      },
+      "required": ["ownerId", "preset", "label", "tuning", "camera", "updatedAtMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/tuner_configs/{userId}": {
+      "schema": "TunerConfig",
+      "description": "Single owner-private document storing the user's saved preview physics tuning and camera settings."
+    }
+  }
+}

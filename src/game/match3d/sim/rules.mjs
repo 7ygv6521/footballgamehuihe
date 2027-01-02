@@ -1,5 +1,5 @@
 import { bearing, sine, cosine } from './world.mjs';
-import { DT, R, clamp, world, pos, gap, depth, len, note, dir, strike, advance, roll, target, applyPlayerSpec, normalizeOrder, shiftLiveForm, syncCaptains, recordAceTrigger, wakeTeam } from './world.mjs';
+import { DT, R, clamp, world, pos, gap, depth, len, note, dir, strike, advance, roll, target, applyPlayerSpec, normalizeOrder, shiftLiveForm, syncCaptains, recordAceTrigger, hasSkill, wakeTeam } from './world.mjs';
 import { gain, release, offLine, nearest, aimLine } from './onball.mjs';
 import { liveStep, spur } from './contest.mjs';
 import { roles, go, read } from './support.mjs';
@@ -711,16 +711,17 @@ function keepers(w) {
   for (const squad of w.teams) {
     const g = squad.find(p => !p.out && !p.i); if (!g || g === w.own || w.t < g.lock || w.t < g.next) continue;
     const b = w.ball, s = g.s, d = dir(w, s), x = depth(w, s, b.x), dist = gap(g, b);
-    const isMiracle = g.aceSkill === 'miracle_save';
-    const isSweeper = g.styleTag === '清道夫门将';
-    read(w, g, x < 36 ? (isMiracle ? 0.06 : 0.075) : (isMiracle ? 0.16 : 0.22));
+    const isMiracle = hasSkill(g, 'miracle_save');
+    const isSweeperSkill = hasSkill(g, 'sweeper_gk');
+    const isSweeper = isSweeperSkill || g.styleTag === '清道夫门将';
+    read(w, g, x < 36 ? (isMiracle || isSweeperSkill ? 0.06 : 0.075) : (isMiracle ? 0.16 : 0.22));
     if (x < 36) { g.face = bearing(b.x - g.x, b.z - g.z); g.faceUntil = w.t + 0.26; }
-    // V6.2.6: Sweeper-Keepers naturally hold a higher starting position (up to 18m) ready to sweep behind a high line,
+    // V6.2.6 + V1.1: Sweeper-Keepers naturally hold a higher starting position (up to 19m with sweeper_gk skill) ready to sweep behind a high line,
     // while line-keepers hold a disciplined goalmouth stance (|z-34| <= 3.05m)!
-    const baseGkD = isSweeper ? clamp(x * 0.25, 2.8, 17.8) : clamp(x * 0.17, 1.6, 12.2);
+    const baseGkD = isSweeper ? clamp(x * (isSweeperSkill ? 0.27 : 0.25), 2.8, isSweeperSkill ? 19.2 : 17.8) : clamp(x * 0.17, 1.6, 12.2);
     let to = pos(w, s, baseGkD, 34 + clamp((b.z - 34) * Math.min(0.18, 4.2 / Math.max(8, x)), -3.05, 3.05));
     let job = 'keeper';
-    let pace = isSweeper ? 5.2 : 4.6;
+    let pace = isSweeperSkill ? 5.65 : isSweeper ? 5.2 : 4.6;
     // 1. Receiving intentional back-pass from teammate
     if (!w.own && w.flight?.to === g.id) {
       const t = clamp(((g.x - b.x) * b.vx + (g.z - b.z) * b.vz) / Math.max(1, b.vx * b.vx + b.vz * b.vz), 0, 2.8);
@@ -728,7 +729,7 @@ function keepers(w) {
     }
     // 2. Own-possession build-up support: step off goal line (sweepers push to edge of box to act as +1 outlet!)
     if (w.own && w.own.s === s && x < 68) {
-      const buildX = isSweeper ? clamp(6.4 + x * 0.21, 8.2, 18.6) : clamp(4.8 + x * 0.18, 6.0, 12.8);
+      const buildX = isSweeper ? clamp(6.4 + x * 0.21, 8.2, isSweeperSkill ? 19.8 : 18.6) : clamp(4.8 + x * 0.18, 6.0, 12.8);
       const buildZ = 34 + clamp((b.z - 34) * 0.16, -3.4, 3.4);
       to = pos(w, s, buildX, buildZ);
       job = 'keeper-build';
@@ -748,12 +749,12 @@ function keepers(w) {
       const tAir = clamp(0.44 + Math.max(0, b.vy) * 0.11, 0.36, 0.90);
       const meetX = clamp(b.x + b.vx * tAir, 0.8, 104.2);
       const meetZ = clamp(b.z + b.vz * tAir, 20.5, 47.5);
-      const maxClaimD = isSweeper ? 14.8 : 12.4;
-      const maxClaimR = isSweeper ? 15.6 : 13.4;
+      const maxClaimD = isSweeperSkill ? 15.6 : isSweeper ? 14.8 : 12.4;
+      const maxClaimR = isSweeperSkill ? 16.4 : isSweeper ? 15.6 : 13.4;
       if (depth(w, s, meetX) < maxClaimD && Math.abs(meetZ - 34) < 13.4 && gap(g, { x: meetX, z: meetZ }) < maxClaimR) {
         to = { x: meetX, z: meetZ };
         job = 'claim';
-        pace = isMiracle ? 8.5 : isSweeper ? 8.4 : 8.0;
+        pace = isMiracle ? 8.5 : isSweeperSkill ? 8.7 : isSweeper ? 8.4 : 8.0;
       }
     }
     // 4. Sweeper-Keeper: collect loose balls in box, sweep through-balls behind backline, or charge out decisively on 1v1s!
@@ -761,12 +762,12 @@ function keepers(w) {
       if (!w.own && inbox(w, s, b) && dist < 15.2 && len(b.vx, b.vz) < 16.5 && w.flight?.from !== g.id) {
         to = { x: clamp(b.x + b.vx * 0.24, 0.6, 104.4), z: clamp(b.z + b.vz * 0.24, 14.0, 54.0) };
         job = 'collect';
-        pace = isSweeper ? 8.3 : 7.8;
-      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < (isSweeper ? 42 : 32) && Math.abs(b.z - 34) < 25) {
-        const leadT = clamp(0.42 + ((g.mental || 5.5) - 5.0) * 0.05 + (isSweeper ? 0.10 : 0), 0.38, 0.82);
+        pace = isSweeperSkill ? 8.65 : isSweeper ? 8.3 : 7.8;
+      } else if (!w.own && w.flight?.s !== s && w.flight?.type !== 'shot' && x < (isSweeperSkill ? 44 : isSweeper ? 42 : 32) && Math.abs(b.z - 34) < 25) {
+        const leadT = clamp(0.42 + ((g.mental || 5.5) - 5.0) * 0.05 + (isSweeper ? 0.10 : 0) + (isSweeperSkill ? 0.05 : 0), 0.38, 0.86);
         const meet = { x: clamp(b.x + b.vx * leadT, 1, 104), z: clamp(b.z + b.vz * leadT, 6, 62) };
         const meetD = depth(w, s, meet.x);
-        const maxSweepD = isSweeper ? 29.5 : 21.0;
+        const maxSweepD = isSweeperSkill ? 31.5 : isSweeper ? 29.5 : 21.0;
         if (meetD < maxSweepD) {
           let oppArr = 99;
           for (const opp of w.teams[1 - s]) {
@@ -783,16 +784,16 @@ function keepers(w) {
           const gkArr = arrival(g, meet);
           // Only stand down if our defender clearly beats the attacker to the ball!
           const defComfortablyFirst = defArr < oppArr - 0.18 && defArr < gkArr + 0.12;
-          const sweepEdge = isSweeper ? 0.28 : 0.14;
+          const sweepEdge = isSweeperSkill ? 0.38 : isSweeper ? 0.28 : 0.14;
           if (!defComfortablyFirst && (gkArr < oppArr + sweepEdge || (meetD < 17.5 && gkArr < oppArr + 0.38))) {
-            to = meet; job = 'sweep'; pace = isMiracle ? 8.8 : isSweeper ? 8.75 : 8.2;
+            to = meet; job = 'sweep'; pace = isMiracle ? 8.8 : isSweeperSkill ? 9.05 : isSweeper ? 8.75 : 8.2;
           }
         }
-      } else if (w.own && w.own.s !== s && x < (isSweeper ? 29.5 : 25.0) && Math.abs(b.z - 34) < 20) {
+      } else if (w.own && w.own.s !== s && x < (isSweeperSkill ? 31.0 : isSweeper ? 29.5 : 25.0) && Math.abs(b.z - 34) < 20) {
         const goalSideDef = squad.filter(q => q.i && !q.out && depth(w, s, q.x) < x - 0.5 && Math.abs(q.z - b.z) < 5.8).length;
         const tightFrontDef = squad.some(q => q.i && !q.out && depth(w, s, q.x) < x - 0.3 && gap(q, b) < 3.0);
         const heavyTouchLoose = Boolean(w.own.lastTrapHeavy && (w.t - (w.own.lastTrapAt ?? -99)) < 0.85 && x < 21.5);
-        const clean1v1 = goalSideDef === 0 && x < (isSweeper ? 28.5 : 24.5);
+        const clean1v1 = goalSideDef === 0 && x < (isSweeperSkill ? 30.0 : isSweeper ? 28.5 : 24.5);
         const boxFreeShot = x < 16.2 && Math.abs(b.z - 34) < 14.5 && !tightFrontDef;
         if (clean1v1 || boxFreeShot || heavyTouchLoose) {
           // V6.2.6 Fix: Charge FORWARD toward the striker's projected path to close the angle & smother (NEVER back up as x shrinks!)
@@ -806,14 +807,14 @@ function keepers(w) {
             const smZ = clamp(projZ * 0.82 + 34 * 0.18, 25.5, 42.5);
             to = pos(w, s, smD, smZ);
             job = 'rush';
-            pace = isMiracle ? 8.7 : isSweeper ? 8.6 : 8.15;
+            pace = isMiracle ? 8.7 : isSweeperSkill ? 8.95 : isSweeper ? 8.6 : 8.15;
           } else {
             // Approaching box in 1v1: sprint out decisively to cut angle (never retreat behind curGkD!)
-            const cutD = clamp(Math.max(curGkD + 0.8, pD * 0.62), 6.5, isSweeper ? 16.0 : 13.5);
+            const cutD = clamp(Math.max(curGkD + 0.8, pD * 0.62), 6.5, isSweeperSkill ? 17.0 : isSweeper ? 16.0 : 13.5);
             const rushZCap = pD > 12 ? 3.8 : 4.6;
             to = pos(w, s, cutD, 34 + clamp((projZ - 34) * 0.56, -rushZCap, rushZCap));
             job = 'rush';
-            pace = isMiracle ? 8.5 : isSweeper ? 8.45 : 7.95;
+            pace = isMiracle ? 8.5 : isSweeperSkill ? 8.80 : isSweeper ? 8.45 : 7.95;
           }
         } else if (dist < 14 && Math.abs(b.z - 34) < 13 && x < 18) {
           to = pos(w, s, clamp(Math.max(depth(w, s, g.x), x * 0.64), 2.2, 8.8), 34 + clamp((b.z - 34) * 0.42, -3.5, 3.5));
@@ -835,7 +836,8 @@ function keeperTouch(w) {
     const incoming = -b.vx * dir(w, g.s);
     const crossAtLine = incoming > 2 ? (b.z + b.vz * depth(w, g.s, b.x) / incoming) : b.z;
     const inLine = incoming > 3 && Math.abs(crossAtLine - 34) < 4.25;
-    const isMiracleGk = g.aceSkill === 'miracle_save';
+    const isMiracleGk = hasSkill(g, 'miracle_save');
+    const isSweeperSkill = hasSkill(g, 'sweeper_gk');
     const shot = w.flight?.type === 'shot' || !!w.flight && inLine;
 
     // V8.4-C.10 #21: Penalty kick goalkeeper pre-dive guess (commits early; wrong-way guess dives opposite, stay-center catches Panenka!)
@@ -858,14 +860,15 @@ function keeperTouch(w) {
       }
     }
 
-    // V8.4-C.10 #15 + V6.2.6: Goalkeeper aerial cross / corner / attacking-FK / long-throw claim OR two-fist punch (high aerial balls only — low driven crosses flash past!)
-    const isSweeperGk = g.styleTag === '清道夫门将';
+    // V8.4-C.10 #15 + V6.2.6 + V1.1: Goalkeeper aerial cross / corner / attacking-FK / long-throw claim OR two-fist punch (high aerial balls only — low driven crosses flash past!)
+    const isSweeperGk = isSweeperSkill || g.styleTag === '清道夫门将';
     const isCrossBall = Boolean(w.flight && w.flight.s !== g.s && w.flight.type !== 'shot' && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === 'corner' || w.flight.hit?.restart === 'free' || w.flight.hit?.longThrow));
-    if (isCrossBall && b.y >= 0.56 && depth(w, g.s, b.x) < (isSweeperGk ? 15.2 : 14.0) && Math.abs(b.z - 34) < 13.8 && dist <= Math.min(2.60, 2.24 + 0.044 * g.keep + (isSweeperGk ? 0.12 : 0) + (isMiracleGk ? 0.14 : 0)) && b.y <= (3.08 + 0.045 * g.keep)) {
+    if (isCrossBall && b.y >= 0.56 && depth(w, g.s, b.x) < (isSweeperGk ? 15.2 : 14.0) && Math.abs(b.z - 34) < 13.8 && dist <= Math.min(2.60, 2.24 + 0.044 * g.keep + (isSweeperGk ? 0.14 : 0) + (isMiracleGk ? 0.14 : 0)) && b.y <= (3.08 + 0.045 * g.keep)) {
       const crowdOpps = w.teams[1 - g.s].filter(q => !q.out && gap(q, b) < 2.5).length;
-      const claimProb = clamp(0.54 + 0.032 * g.keep + (isMiracleGk ? 0.14 : 0) - crowdOpps * 0.24, 0.20, 0.90);
+      const claimProb = clamp(0.54 + 0.032 * g.keep + (isMiracleGk ? 0.14 : 0) + (isSweeperSkill ? 0.12 : 0) - crowdOpps * 0.24, 0.20, 0.92);
+      const swAce = isSweeperSkill ? recordAceTrigger(w, g, 'sweeper_gk', '出击摘球') : null;
       if (crowdOpps <= 1 && w.rand() < claimProb) {
-        note(w, 'catch', g, { dist, shot: false, crossClaim: true, y: +b.y.toFixed(2), dx: b.x - g.x, dz: b.z - g.z });
+        note(w, 'catch', g, { dist, shot: false, crossClaim: true, y: +b.y.toFixed(2), dx: b.x - g.x, dz: b.z - g.z, ...(swAce ? { aceId: swAce.aceId, aceName: swAce.aceName } : {}) });
         w.off = null;
         gain(w, g, { catchHands: true });
         g.handsStart = w.t;
@@ -881,7 +884,7 @@ function keeperTouch(w) {
         const outWide = (b.z >= 34 ? 1 : -1) * (8.5 + w.rand() * 7.5);
         const outFwd = 13.5 + w.rand() * 6.5;
         strike(b, b.x + dir(w, g.s) * outFwd, b.z + outWide, clamp(14.8 + w.rand() * 4.5, 14.5, 19.8), 3.2 + w.rand() * 1.4);
-        const pHit = note(w, 'save', g, { dist, shot: false, punch: true, crossClaim: true, y: +b.y.toFixed(2), dx: b.x - g.x, dz: b.z - g.z });
+        const pHit = note(w, 'save', g, { dist, shot: false, punch: true, crossClaim: true, y: +b.y.toFixed(2), dx: b.x - g.x, dz: b.z - g.z, ...(swAce ? { aceId: swAce.aceId, aceName: swAce.aceName } : {}) });
         w.last = g; g.ready = w.t + 0.36; g.lock = w.t + 0.26;
         w.flight = { type: 'deflect', from: g.id, s: g.s, time: w.t, ignore: w.t + 0.34, hit: pHit };
         spur(w); return true;
@@ -1020,8 +1023,8 @@ function pickDutyTaker(w, s, kind, active, X) {
       if (exact) return exact;
     }
     return pool.slice().sort((p, q) =>
-      (q.shoot * 3 + q.mental * 1.4 + (q.aceSkill === 'set_piece' ? 14 : q.aceSkill === 'poacher' ? 5 : 0))
-      - (p.shoot * 3 + p.mental * 1.4 + (p.aceSkill === 'set_piece' ? 14 : p.aceSkill === 'poacher' ? 5 : 0))
+      (q.shoot * 3 + q.mental * 1.4 + (hasSkill(q, 'set_piece') ? 14 : hasSkill(q, 'poacher') ? 5 : 0))
+      - (p.shoot * 3 + p.mental * 1.4 + (hasSkill(p, 'set_piece') ? 14 : hasSkill(p, 'poacher') ? 5 : 0))
     )[0];
   }
   if (kind === 'corner') {
@@ -1030,8 +1033,8 @@ function pickDutyTaker(w, s, kind, active, X) {
       if (exact) return exact;
     }
     return pool.slice().sort((p, q) =>
-      (q.pass * 2.8 + q.control + (q.aceSkill === 'set_piece' ? 15 : q.aceSkill === 'whipped_cross' ? 10 : 0))
-      - (p.pass * 2.8 + p.control + (p.aceSkill === 'set_piece' ? 15 : p.aceSkill === 'whipped_cross' ? 10 : 0))
+      (q.pass * 2.8 + q.control + (hasSkill(q, 'set_piece') ? 15 : hasSkill(q, 'whipped_cross') ? 10 : hasSkill(q, 'trivela_switch') ? 6 : 0))
+      - (p.pass * 2.8 + p.control + (hasSkill(p, 'set_piece') ? 15 : hasSkill(p, 'whipped_cross') ? 10 : hasSkill(p, 'trivela_switch') ? 6 : 0))
     )[0];
   }
   if (kind === 'free' && X >= 65) {
@@ -1040,8 +1043,8 @@ function pickDutyTaker(w, s, kind, active, X) {
       if (exact) return exact;
     }
     return pool.slice().sort((p, q) =>
-      (q.pass * 2.1 + q.shoot * 2.1 + (q.aceSkill === 'set_piece' ? 16 : q.aceSkill === 'long_shot' ? 5 : 0))
-      - (p.pass * 2.1 + p.shoot * 2.1 + (p.aceSkill === 'set_piece' ? 16 : p.aceSkill === 'long_shot' ? 5 : 0))
+      (q.pass * 2.1 + q.shoot * 2.1 + (hasSkill(q, 'set_piece') ? 16 : hasSkill(q, 'finesse_curler') ? 8 : hasSkill(q, 'long_shot') ? 5 : 0))
+      - (p.pass * 2.1 + p.shoot * 2.1 + (hasSkill(p, 'set_piece') ? 16 : hasSkill(p, 'finesse_curler') ? 8 : hasSkill(p, 'long_shot') ? 5 : 0))
     )[0];
   }
   return pool.slice().sort((p, q) => gap(p, b) - gap(q, b))[0];
@@ -1142,10 +1145,10 @@ export function setup(w, r) {
       ]);
     } else if (freekick) {
       const DfkEst = len(105 - X, 34 - z);
-      const canDirect = Math.abs(z - 34) <= 21.5 && DfkEst < (pick.aceSkill === 'set_piece' ? 33.5 : 30.5);
+      const canDirect = Math.abs(z - 34) <= 21.5 && DfkEst < (hasSkill(pick, 'set_piece') ? 33.5 : 30.5);
       // V6.2.6: 5 distinct non-repeating attacking FK routines
       routine = pickSetPieceRoutine(w, s, 'free_att', [
-        ...(canDirect ? [{ id: 'direct_shot', w: pick.aceSkill === 'set_piece' ? 4.8 : 3.4 }] : []),
+        ...(canDirect ? [{ id: 'direct_shot', w: hasSkill(pick, 'set_piece') ? 4.8 : 3.4 }] : []),
         { id: 'diagonal_far', w: 2.4 },
         { id: 'driven_near', w: 2.1 },
         { id: 'quick_layoff', w: (ord === 'possession' || ord === 'attack') ? 2.3 : 1.6 },
@@ -1157,17 +1160,17 @@ export function setup(w, r) {
       const backHold = attackers.filter(p => p.back && !p.wide).slice(0, 2);
       const boxCandidates = attackers.filter(p => !backHold.includes(p));
       const central = boxCandidates.slice().sort((u, v) =>
-        ((v.aceSkill === 'aerial_king' ? 12 : 0) + v.head * 2 + v.strength)
-        - ((u.aceSkill === 'aerial_king' ? 12 : 0) + u.head * 2 + u.strength)
+        ((hasSkill(v, 'aerial_king') ? 12 : 0) + v.head * 2 + v.strength)
+        - ((hasSkill(u, 'aerial_king') ? 12 : 0) + u.head * 2 + u.strength)
       )[0];
       const rem1 = boxCandidates.filter(p => p !== central);
       const nearRunner = rem1.slice().sort((u, v) =>
-        ((v.aceSkill === 'poacher' ? 8 : 0) + v.run + v.shoot) - ((u.aceSkill === 'poacher' ? 8 : 0) + u.run + u.shoot)
+        ((hasSkill(v, 'poacher') ? 8 : 0) + v.run + v.shoot) - ((hasSkill(u, 'poacher') ? 8 : 0) + u.run + u.shoot)
       )[0];
       const rem2 = rem1.filter(p => p !== nearRunner);
       const farRunner = rem2[0];
       const edgeShooter = rem2.slice(1).sort((u, v) =>
-        ((v.aceSkill === 'long_shot' ? 12 : 0) + v.shoot * 2) - ((u.aceSkill === 'long_shot' ? 12 : 0) + u.shoot * 2)
+        ((hasSkill(v, 'long_shot') ? 12 : hasSkill(v, 'finesse_curler') ? 8 : 0) + v.shoot * 2) - ((hasSkill(u, 'long_shot') ? 12 : hasSkill(u, 'finesse_curler') ? 8 : 0) + u.shoot * 2)
       )[0];
       if (corner) {
         const rem3 = rem2.filter(p => p !== farRunner && p !== edgeShooter);
@@ -1390,8 +1393,8 @@ function restart(w) {
   const ord = w.orders?.[s] || 'balanced';
   let chosen, targetMate = null, targetPt = null;
   const directFkAngleOk = Math.abs(b.z - 34) <= 21.5;
-  const directFkRange = p.aceSkill === 'set_piece' ? 33.5 : p.shoot >= 7.2 ? 31.0 : 29.0;
-  const directFkProb = routine === 'direct_shot' ? 0.96 : (p.aceSkill === 'set_piece' ? 0.85 : 0.62);
+  const directFkRange = hasSkill(p, 'set_piece') ? 33.5 : p.shoot >= 7.2 ? 31.0 : 29.0;
+  const directFkProb = routine === 'direct_shot' ? 0.96 : (hasSkill(p, 'set_piece') ? 0.85 : 0.62);
 
   if (kind === 'penalty') {
     // V8.4-C.10 #21: 4 authentic penalty styles + GK pre-dive gamble!
@@ -1405,7 +1408,7 @@ function restart(w) {
   } else if (kind === 'free' && routine === 'direct_shot' && directFkAngleOk && D < directFkRange && w.rand() < directFkProb) {
     // V6.2.5: Varied direct FK shot styles — curler over wall (finesse), driven knuckle (power), or sneaky low under/around wall!
     const rFk = w.rand();
-    const isCurver = p.aceSkill === 'set_piece' || p.pass >= 7.5;
+    const isCurver = hasSkill(p, 'set_piece') || hasSkill(p, 'finesse_curler') || p.pass >= 7.5;
     const isBomber = !isCurver && p.shoot >= 7.6;
     const fkStyle = isCurver
       ? (rFk < 0.64 ? 'finesse' : rFk < 0.88 ? 'power' : 'low')

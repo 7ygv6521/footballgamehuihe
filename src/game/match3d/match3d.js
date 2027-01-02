@@ -6,6 +6,7 @@ import { createMatchVFX, ACE_VFX_PALETTE } from './vfx.js';
 import { match, resumeSecondHalf, queueSubstitution, cancelSubstitution, setFormation, setOrder, setLane, fastFinish, mappedMinute, applyShout, canShout, currentShoutWindow, ORDER_LABELS } from './sim/rules.mjs';
 import { isMaverickNow } from './sim/world.mjs';
 import { TUNING_GROUPS, TUNING_SPECS, TUNING_DEFAULTS, TUNING_STORAGE_KEY, normalizeTuning, countModifiedTuning, formatTuningSummary } from './sim/tuning.mjs';
+import { initCloudTunerSync, saveCloudTunerConfig, normalizeCameraForCloud } from './cloud-tuner-sync.js';
 import { getTeamBrain } from './sim/team-brain.mjs';
 import { SANDBOX_PRESETS, buildSandboxMatchInput } from './sandbox-presets.js';
 import { FORMATIONS_CATALOG } from '../../shared/catalog.js';
@@ -2632,9 +2633,8 @@ async function boot() {
   const tunerPanel = $('tunerPanel');
   const tunerBody = $('tunerBody');
   const tunerModBadge = $('tunerModBadge');
-  const tunerCopyBox = $('tunerCopyBox');
-  const tunerCopyText = $('tunerCopyText');
-  const tunerCopyBtn = $('tunerCopy');
+  const tunerCloudSaveBtn = $('tunerCloudSave');
+  const tunerCloudHint = $('tunerCloudHint');
   const tunerResetBtn = $('tunerReset');
   const tunerCloseBtn = $('tunerClose');
   const tunerStatus = $('tunerStatus');
@@ -3031,7 +3031,6 @@ async function boot() {
             tunerStatus.textContent = `已实时生效：${spec.label} = ${formatVal(spec, w.tuning[spec.key])}`;
           }
           persistTuning();
-          if (tunerCopyBox) tunerCopyBox.hidden = true;
         });
 
         row.append(top, input, hint);
@@ -3043,6 +3042,42 @@ async function boot() {
     }
     tunerBody.appendChild(frag);
     syncAllSliders();
+
+    const fmtSyncTime = ms => {
+      try {
+        return new Date(ms || Date.now()).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } catch {
+        return '刚刚';
+      }
+    };
+
+    // Auto-hydrate saved cloud tuning & camera settings when user is already signed in
+    initCloudTunerSync({
+      onState: st => {
+        if (!tunerCloudHint) return;
+        if (st.offline) {
+          tunerCloudHint.textContent = '本地自动保存已就绪（当前离线，联网后可云端同步）';
+          return;
+        }
+        if (st.signedIn && st.config) {
+          if (st.config.tuning && typeof st.config.tuning === 'object') {
+            Object.assign(w.tuning, normalizeTuning(st.config.tuning));
+            persistTuning();
+            syncAllSliders();
+          }
+          if (st.config.camera && typeof st.config.camera === 'object') {
+            Object.assign(activeCameraSettings, normalizeCameraForCloud(st.config.camera));
+            saveCameraSettings(activeCameraSettings);
+            syncCamControls();
+          }
+          tunerCloudHint.style.color = '#86efac';
+          tunerCloudHint.textContent = `☁️ 已自动同步云端参数与镜头（${fmtSyncTime(st.config.updatedAtMs)}）`;
+        } else if (st.signedIn) {
+          tunerCloudHint.style.color = '#93c5fd';
+          tunerCloudHint.textContent = `☁️ 已登录 ${st.user?.email || ''} · 点「保存到云端」同步当前配置`;
+        }
+      },
+    });
 
     const setTunerOpen = open => {
       tunerPanel.hidden = !open;
@@ -3069,34 +3104,54 @@ async function boot() {
       syncCamControls();
       syncAllSliders();
       persistTuning();
-      if (tunerCopyBox) tunerCopyBox.hidden = true;
+      if (tunerCloudHint) {
+        tunerCloudHint.style.color = '#fde68a';
+        tunerCloudHint.textContent = '已恢复本地默认参数（如需覆盖云端，请再点一次「保存到云端」）';
+      }
       clearTimeout(resetTimer);
       tunerResetBtn.textContent = '✓ 已恢复默认';
       resetTimer = setTimeout(() => { tunerResetBtn.textContent = '↺ 恢复默认'; }, 1600);
     });
 
-    let copyTimer = 0;
-    tunerCopyBtn?.addEventListener('click', async () => {
-      const camLine = `镜头设置: mode=${activeCameraSettings.mode}, height=${activeCameraSettings.height}/20, zoom=${activeCameraSettings.zoom}/20, trackSpeed=${activeCameraSettings.trackSpeed}/20, shake=${activeCameraSettings.shake ? '开' : '关'}`;
-      const text = `${formatTuningSummary(w.tuning)}\n${camLine}`;
-      let copied = false;
-      try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(text);
-          copied = true;
-        }
-      } catch {}
-      if (tunerCopyText && tunerCopyBox) {
-        tunerCopyText.value = text;
-        tunerCopyBox.hidden = false;
-        const msg = $('tunerCopyMsg');
-        if (msg) msg.textContent = copied ? '✓ 已复制到剪贴板，直接粘贴发回即可：' : '请全选下方参数复制发回：';
-        tunerCopyText.focus();
-        tunerCopyText.select();
+    let saveTimer = 0;
+    tunerCloudSaveBtn?.addEventListener('click', async () => {
+      if (tunerCloudSaveBtn.disabled) return;
+      tunerCloudSaveBtn.disabled = true;
+      tunerCloudSaveBtn.textContent = '⏳ 保存中...';
+      if (tunerCloudHint) {
+        tunerCloudHint.style.color = '#93c5fd';
+        tunerCloudHint.textContent = '正在同步至云端（首次保存会弹出 Google 登录确认）...';
       }
-      clearTimeout(copyTimer);
-      tunerCopyBtn.textContent = copied ? '✓ 已复制参数' : '📋 参数已展开';
-      copyTimer = setTimeout(() => { tunerCopyBtn.textContent = '📋 一键复制参数'; }, 2200);
+      try {
+        const res = await saveCloudTunerConfig({
+          tuning: w.tuning,
+          camera: activeCameraSettings,
+          preset: activePresetId || 'peak_mci_ars',
+          label: `V1.1 调参 (${countModifiedTuning(w.tuning)} 项调整)`,
+        });
+        if (res?.redirected) return;
+        clearTimeout(saveTimer);
+        tunerCloudSaveBtn.textContent = '✓ 已保存到云端';
+        if (tunerCloudHint) {
+          tunerCloudHint.style.color = '#86efac';
+          tunerCloudHint.textContent = `✓ 云端已保存（${fmtSyncTime(res?.updatedAtMs)}）· 我下次仿真会自动按你的设置跑`;
+        }
+        saveTimer = setTimeout(() => { tunerCloudSaveBtn.textContent = '☁️ 保存到云端'; }, 2400);
+      } catch (err) {
+        const code = String(err?.code || err?.message || '');
+        const popupBlocked = /popup-blocked|popup-closed|cancelled-popup|unauthorized-domain/i.test(code) || window.self !== window.top;
+        tunerCloudSaveBtn.textContent = '⚠ 保存失败，点此重试';
+        if (tunerCloudHint) {
+          tunerCloudHint.style.color = '#fca5a5';
+          if (popupBlocked) {
+            tunerCloudHint.innerHTML = `弹窗登录被拦截，请 <a href="${location.href}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;text-decoration:underline;">在新标签页打开</a> 后点击保存`;
+          } else {
+            tunerCloudHint.textContent = `保存未完成：${(err?.message || '网络异常').slice(0, 72)}`;
+          }
+        }
+      } finally {
+        tunerCloudSaveBtn.disabled = false;
+      }
     });
   }
 

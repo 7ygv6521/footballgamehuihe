@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "tribal-voyager-vtpdm",
+    "production": "tribal-voyager-vtpdm"
+  }
+}

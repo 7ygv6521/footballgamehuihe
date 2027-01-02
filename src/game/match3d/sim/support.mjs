@@ -1,6 +1,6 @@
 // Unified Off-Ball Attacking Brain: driven by TACTIC_DNA, matchUrgency, 5-Corridor Width Balance & Elastic 3-Line Follow-Up.
 // ZERO oppOrder cheating, ZERO own-half box-flood hacks.
-import { dir, depth, pos, gap, clamp, target, len, obeyFactor } from './world.mjs';
+import { dir, depth, pos, gap, clamp, target, len, obeyFactor, hasSkill } from './world.mjs';
 import { offLine, nearest, aimLine } from './onball.mjs';
 import { spaceAheadLine, corridorOccupancy5, balanceCorridorZ, effectiveDNA, playerAttackDrive, restDefenseCount, pitchXT } from './spatial.mjs';
 import { getTeamBrain } from './team-brain.mjs';
@@ -131,7 +131,7 @@ function attackMap(w, s, dna) {
       const driveBoost = -playerAttackDrive(p) * 5.2;
       return gap(p, net) - 13 * p.band + (p.front ? -4.5 : 0) + (p.wide ? 1.4 : 0)
         + driveBoost
-        - (p.aceSkill === 'aerial_king' || p.aceSkill === 'poacher' ? 3.4 : 0)
+        - (hasSkill(p, 'aerial_king') || hasSkill(p, 'poacher') ? 3.4 : 0)
         + keep + ((p === widthHolder && x < 72) ? 9.5 : 0);
     };
     const rawRunners = players.filter(p => !p.back && p !== dmPlayer).sort((a, b) => urgency(a) - urgency(b));

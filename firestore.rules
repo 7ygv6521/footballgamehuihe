@@ -1,0 +1,119 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection tuner_configs (ID: {userId}, matching Firebase Auth UID) -> fields:
+//   ownerId: string (required, immutable, == userId, size 1..128)
+//   preset: string (required, size <= 64)
+//   label: string (required, size <= 120)
+//   tuning: map (required, strictly 14 bounded numeric physics keys)
+//   camera: map (required, strictly 5 bounded camera keys: mode, height, zoom, trackSpeed, shake)
+//   updatedAtMs: number (required, > 0)
+//   createdAt: timestamp (required, immutable)
+//   updatedAt: timestamp (required)
+//
+// Access Matrix:
+// Collection tuner_configs/{userId} ->
+//   get: owner only (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+//   list: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//   create: owner only (isOwner(userId) && request.resource.data.ownerId == userId && isValidTunerConfig(request.resource.data))
+//   update: owner only (isOwner(userId) && resource.data.ownerId == request.auth.uid && areImmutableFieldsUnchanged(['ownerId', 'createdAt']) && isValidTunerConfig(request.resource.data))
+//   delete: owner only (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+// All other paths: default deny.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function inRange(val, lo, hi) {
+      return val is number && val >= lo && val <= hi;
+    }
+
+    function isValidTuningMap(t) {
+      return t is map
+        && t.keys().hasAll([
+          'speedMult', 'buildUpPace', 'dribbleRatio', 'agilityMult',
+          'passSpeedMult', 'loftBias', 'scanDelayMult', 'ownPassSpeed',
+          'frontPassSpeed', 'passErrMult', 'hardBallSpd', 'turfDrag',
+          'tackleAggro', 'gkShortPref'
+        ])
+        && t.keys().hasOnly([
+          'speedMult', 'buildUpPace', 'dribbleRatio', 'agilityMult',
+          'passSpeedMult', 'loftBias', 'scanDelayMult', 'ownPassSpeed',
+          'frontPassSpeed', 'passErrMult', 'hardBallSpd', 'turfDrag',
+          'tackleAggro', 'gkShortPref'
+        ])
+        && inRange(t.speedMult, 0.55, 1.35)
+        && inRange(t.buildUpPace, 0.25, 0.85)
+        && inRange(t.dribbleRatio, 0.60, 0.95)
+        && inRange(t.agilityMult, 0.60, 1.60)
+        && inRange(t.passSpeedMult, 0.55, 1.30)
+        && inRange(t.loftBias, 0.50, 2.50)
+        && inRange(t.scanDelayMult, 0.25, 2.20)
+        && inRange(t.ownPassSpeed, 4.50, 11.50)
+        && inRange(t.frontPassSpeed, 5.00, 12.50)
+        && inRange(t.passErrMult, 0.20, 3.00)
+        && inRange(t.hardBallSpd, 9.0, 22.0)
+        && inRange(t.turfDrag, 1.60, 4.80)
+        && inRange(t.tackleAggro, 0.30, 2.00)
+        && inRange(t.gkShortPref, 0.00, 2.00);
+    }
+
+    function isValidCameraMap(c) {
+      return c is map
+        && c.keys().hasAll(['mode', 'height', 'zoom', 'trackSpeed', 'shake'])
+        && c.keys().hasOnly(['mode', 'height', 'zoom', 'trackSpeed', 'shake'])
+        && c.mode is string
+        && (c.mode == 'parallel' || c.mode == 'broadcast')
+        && inRange(c.height, 0, 20)
+        && inRange(c.zoom, 0, 20)
+        && inRange(c.trackSpeed, 0, 20)
+        && c.shake is bool;
+    }
+
+    function isValidTunerConfig(data) {
+      return data is map
+        && data.keys().hasAll(['ownerId', 'preset', 'label', 'tuning', 'camera', 'updatedAtMs', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'preset', 'label', 'tuning', 'camera', 'updatedAtMs', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.preset is string
+        && data.preset.size() <= 64
+        && data.label is string
+        && data.label.size() <= 120
+        && isValidTuningMap(data.tuning)
+        && isValidCameraMap(data.camera)
+        && data.updatedAtMs is number
+        && data.updatedAtMs > 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /tuner_configs/{userId} {
+      allow get: if isOwner(userId) && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidTunerConfig(request.resource.data);
+      allow update: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidTunerConfig(request.resource.data);
+      allow delete: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

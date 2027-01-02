@@ -31,7 +31,10 @@ function upper(events, key, t) {
 const ease = a => { a = clamp(a); return a * a * (3 - 2 * a); };
 const turn = (dx, dz, yaw) => ({ x: dx * Math.cos(yaw) - dz * Math.sin(yaw), z: dz * Math.cos(yaw) + dx * Math.sin(yaw) });
 
-const ACE_CODE_LIST = ['', 'long_shot', 'poacher', 'through_pass', 'whipped_cross', 'aerial_king', 'iron_wall', 'miracle_save', 'set_piece'];
+const ACE_CODE_LIST = [
+  '', 'long_shot', 'poacher', 'through_pass', 'whipped_cross', 'aerial_king', 'iron_wall', 'miracle_save', 'set_piece',
+  'trivela_switch', 'ankle_breaker', 'turbo_surge', 'press_resist', 'finesse_curler', 'slide_reaper', 'sweeper_gk',
+];
 const ACE_CODE_MAP = Object.fromEntries(ACE_CODE_LIST.map((id, i) => [id, i]));
 
 export function createLiveStream(w) {
@@ -132,7 +135,7 @@ export function createLiveStream(w) {
       if (e.type === 'tactic' && e.kind === 'aiShift') aiShiftEvents.push(e);
       if (e.type === 'ace') {
         aceEvents.push(e);
-        const major = ['long_shot', 'poacher', 'miracle_save', 'set_piece', 'aerial_king'].includes(e.aceId)
+        const major = ['long_shot', 'poacher', 'miracle_save', 'set_piece', 'aerial_king', 'finesse_curler', 'ankle_breaker', 'turbo_surge'].includes(e.aceId)
           && !(e.aceId === 'aerial_king' && e.action === '高空争顶')
           && !(e.aceId === 'set_piece' && e.action === '定位球传球');
         fxEvents.push({
