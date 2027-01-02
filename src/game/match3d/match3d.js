@@ -2761,6 +2761,7 @@ async function boot() {
         activeCameraSettings[key] = next;
         valEl.textContent = `${next} / 20`;
         saveCameraSettings(activeCameraSettings);
+        renderFrame(0.016);
         if (tunerStatus) tunerStatus.textContent = `已实时生效：${label} = ${next}`;
       });
       const hint = document.createElement('span');
@@ -2810,6 +2811,7 @@ async function boot() {
     ballSizeSel.addEventListener('change', () => {
       activeCameraSettings.ballScale = Number(ballSizeSel.value) || 1.35;
       saveCameraSettings(activeCameraSettings);
+      renderFrame(0.016);
       if (tunerStatus) tunerStatus.textContent = `已实时生效：足球大小 = ${activeCameraSettings.ballScale.toFixed(2)}×`;
     });
     const ballSizeHint = document.createElement('span');
