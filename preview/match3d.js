@@ -23745,10 +23745,14 @@ function player(slotId, scene, inGoal, ctx, spec) {
   let solidIdx = chestPrintSlots.size ? indices.filter((_, ix) => !chestPrintSlots.has(ix)) : indices;
   geom.setIndex([...solidIdx, ...printIndices]), geom.addGroup(0, solidIdx.length, 0), printIndices.length && geom.addGroup(solidIdx.length, printIndices.length, 1);
   let mesh = new SkinnedMesh(geom, printIndices.length ? [ctx.bodyMat, ctx.printMat] : ctx.bodyMat);
-  mesh.frustumCulled = !1, mesh.castShadow = !ctx.noShadow, mesh.receiveShadow = !ctx.noShadow, !ctx.noShadow && ctx.depthMat && (mesh.customDepthMaterial = ctx.depthMat), root.add(mesh), scene.add(root), mesh.bind(new Skeleton(bones, bones.map(() => new Matrix4())), new Matrix4()), root.scale.setScalar(size);
+  mesh.frustumCulled = !1, mesh.castShadow = !ctx.noShadow, mesh.receiveShadow = !ctx.noShadow, !ctx.noShadow && ctx.depthMat && (mesh.customDepthMaterial = ctx.depthMat), root.add(mesh), scene.add(root), mesh.bind(new Skeleton(bones, bones.map(() => new Matrix4())), new Matrix4());
+  let effSize = size * (ctx.playerScale || 1);
+  root.scale.setScalar(effSize);
   let q = new Quaternion(), down = V(0, -1, 0), delta = V(), dir2 = V(), knee = V(), axis = V();
   function pose(p, t) {
-    let { x, z, yaw, speed, phase, cheer = 0, dive = 0 } = p, diveSign = p.diveSign || 1, supportHand = p.getUp || 0, guard = p.brace || 0, sideOn = guard * (p.coverSide || 1), air = p.air || 0, stretch = p.stretch || 0, landed = p.landed || 0, run = clamp2(speed / 7.4) * (1 - dive), move = clamp2(speed / 0.85) * (1 - dive) * (p.approach ?? 1), swing = sin(phase * PI * 2), stride = sin((0.5 * (0.56 - 0.34 * run) - phase) * PI * 2), block = p.block, bt = block ? t - block.time : 1, brace = block ? smooth((bt + 0.27) / 0.2) * (1 - smooth((bt - 0.035) / 0.31)) : 0, recoil = brace * smooth(bt / 0.1), intercept = p.trap?.kind === "intercept" ? bell((t - p.trap.time) / 0.18) : 0, ht = p.hit?.header ? t - p.hit.time : 1, heading = smooth((ht + 0.25) / 0.22) * (1 - smooth((ht - 0.02) / 0.235)), aerial = heading ? smooth((p.hit.point.y / size - 1.32) / 0.36) : 0, stoopHead = heading ? smooth((1.44 - p.hit.point.y / size) / 0.4) : 0, prep = bell((ht + 0.187) / 0.075), land = bell((ht - 0.208) / 0.08), gather = smooth((ht + 0.32) / 0.18) * (1 - smooth((ht - 0.14) / 0.204)), hit = p.hit?.header ? null : p.hit, dt = hit ? t - hit.time : 100, weight = (hit?.power || 0) * (hit?.mix ?? 1), back = bell((dt + 0.17) / 0.115) * weight, follow2 = bell((dt - 0.117) / 0.141) * weight, strikeSide = hit?.side ?? p.contact?.side ?? -1, set = keeper && p.ready || 0, brake = p.brake || 0, bank = p.bank || 0, kd = p.knockdown || 0, kr = p.knockRoll || 0, ku = p.knockUp || 0, ks = p.knockSide || 1, gkt = p.gkThrow ? smooth((t - p.gkThrow.time + 0.28) / 0.16) * (1 - smooth((t - p.gkThrow.time - 0.16) / 0.26)) : 0, hip = 0.906 - 0.042 * max(0, brake) - 0.022 * abs(bank) - 0.052 * run - 0.036 * move * cos(phase * PI * 4) + 6e-3 * sin(t * 4.6 + id) - 0.13 * set - 0.043 * back - 0.18 * stoopHead;
+    let targetScale = size * (ctx.playerScale || 1);
+    abs(targetScale - effSize) > 1e-3 && (effSize = targetScale, root.scale.setScalar(effSize));
+    let { x, z, yaw, speed, phase, cheer = 0, dive = 0 } = p, diveSign = p.diveSign || 1, supportHand = p.getUp || 0, guard = p.brace || 0, sideOn = guard * (p.coverSide || 1), air = p.air || 0, stretch = p.stretch || 0, landed = p.landed || 0, run = clamp2(speed / 7.4) * (1 - dive), move = clamp2(speed / 0.85) * (1 - dive) * (p.approach ?? 1), swing = sin(phase * PI * 2), stride = sin((0.5 * (0.56 - 0.34 * run) - phase) * PI * 2), block = p.block, bt = block ? t - block.time : 1, brace = block ? smooth((bt + 0.27) / 0.2) * (1 - smooth((bt - 0.035) / 0.31)) : 0, recoil = brace * smooth(bt / 0.1), intercept = p.trap?.kind === "intercept" ? bell((t - p.trap.time) / 0.18) : 0, ht = p.hit?.header ? t - p.hit.time : 1, heading = smooth((ht + 0.25) / 0.22) * (1 - smooth((ht - 0.02) / 0.235)), aerial = heading ? smooth((p.hit.point.y / effSize - 1.32) / 0.36) : 0, stoopHead = heading ? smooth((1.44 - p.hit.point.y / effSize) / 0.4) : 0, prep = bell((ht + 0.187) / 0.075), land = bell((ht - 0.208) / 0.08), gather = smooth((ht + 0.32) / 0.18) * (1 - smooth((ht - 0.14) / 0.204)), hit = p.hit?.header ? null : p.hit, dt = hit ? t - hit.time : 100, weight = (hit?.power || 0) * (hit?.mix ?? 1), back = bell((dt + 0.17) / 0.115) * weight, follow2 = bell((dt - 0.117) / 0.141) * weight, strikeSide = hit?.side ?? p.contact?.side ?? -1, set = keeper && p.ready || 0, brake = p.brake || 0, bank = p.bank || 0, kd = p.knockdown || 0, kr = p.knockRoll || 0, ku = p.knockUp || 0, ks = p.knockSide || 1, gkt = p.gkThrow ? smooth((t - p.gkThrow.time + 0.28) / 0.16) * (1 - smooth((t - p.gkThrow.time - 0.16) / 0.26)) : 0, hip = 0.906 - 0.042 * max(0, brake) - 0.022 * abs(bank) - 0.052 * run - 0.036 * move * cos(phase * PI * 4) + 6e-3 * sin(t * 4.6 + id) - 0.13 * set - 0.043 * back - 0.18 * stoopHead;
     root.position.set(x, p.wallLift || 0, z), root.rotation.y = yaw, body.position.set(-0.028 * swing * move + (p.sweep || 0), mix(hip, 0.244, dive) + 0.21 * sin(PI * dive) + max(air, aerial * 0.88) * (0.072 + 0.42 * max(p.lift || 0, aerial)), 0), body.rotation.set(0.032 + run * 0.135 + landed * 0.14 + 0.32 * stoopHead, 0.125 * stride * move + 0.15 * (follow2 - back), -dive * 1.535 * diveSign - 0.034 * move * swing);
     let scanAmt = p.scanning || 0, scanChest = p.scanChest || 0;
     chest.rotation.set(0.048 + 0.23 * run + 0.21 * set - 0.143 * brake + back * 0.16 - 0.27 * follow2 - 0.2 * cheer - scanAmt * 0.08 + 0.4 * stoopHead, -0.295 * stride * move + 0.48 * (back - follow2) + scanAmt * scanChest * 0.36, -0.036 * swing * move - 0.105 * follow2 - 0.195 * bank), supportHand && (body.position.y -= 0.145 * supportHand * (1 - dive), body.rotation.x += 0.25 * supportHand, chest.rotation.x += 0.26 * supportHand, chest.rotation.z += diveSign * 0.17 * supportHand), guard && (body.position.y -= 0.105 * guard, body.rotation.y += sideOn * 0.2, chest.rotation.y += 0.32 * sideOn, chest.rotation.x += 0.22 * guard, chest.rotation.z -= 0.09 * sideOn);
@@ -23918,7 +23922,7 @@ function player(slotId, scene, inGoal, ctx, spec) {
       upper2.position.y = 0.461 + (p.throwing || 0) * 0.096 * smooth(((p.saveY || 0) - 1.47) / 0.39);
       let reach = max(p.hold || 0, p.punch || 0, p.throwing || 0, plant);
       if ((keeper || p.throwing || braceSlide) && reach > 0 && gkt < 0.1) {
-        let sx = p.saveX || 0, sy = p.saveY ?? 1, sz = p.saveZ || 0, local = V(sx / size + side2 * 0.12, sy / size + (p.throwing ? -0.074 : 0.058), sz / size), lead = parry && side2 === -diveSign;
+        let sx = p.saveX || 0, sy = p.saveY ?? 1, sz = p.saveZ || 0, local = V(sx / effSize + side2 * 0.12, sy / effSize + (p.throwing ? -0.074 : 0.058), sz / effSize), lead = parry && side2 === -diveSign;
         if (lead && palm && local.lerp(palm, extend), parry && !lead) {
           let anchor = upper2.position.clone().applyQuaternion(chest.quaternion).applyQuaternion(body.quaternion).add(body.position);
           anchor.x += side2 * 0.32, anchor.z += 0.34, anchor.y = max(0.15, anchor.y - 0.14), local.lerp(anchor, extend);
@@ -24956,20 +24960,20 @@ var TACTIC_DNA = {
     lowDefClear: !1
   },
   possession: {
-    lineBias: 2.8,
-    lineMin: 12,
-    lineMax: 46.5,
-    pressTrigger: 84,
-    pressAppetite: 1.08,
+    lineBias: 3.2,
+    lineMin: 12.5,
+    lineMax: 47,
+    pressTrigger: 90,
+    pressAppetite: 1.14,
     attBackCap: 49.5,
     attDepthBias: 3.4,
     attPaceBoost: -0.06,
-    bankSep: 9.4,
-    maxBlockLen: 27.5,
+    bankSep: 9.2,
+    maxBlockLen: 27,
     width: 1,
-    directness: 0.3,
+    directness: 0.28,
     crossBias: 0.16,
-    patience: 0.94,
+    patience: 0.95,
     overlapX: 52,
     overlapNeed: 0.46,
     midSurge: 0.84,
@@ -25016,40 +25020,40 @@ var TACTIC_DNA = {
     lowDefClear: !1
   },
   counter: {
-    lineBias: -2.8,
+    lineBias: -3.2,
     lineMin: 9.5,
-    lineMax: 39,
-    pressTrigger: 64,
-    pressAppetite: 0.92,
+    lineMax: 38,
+    pressTrigger: 50,
+    pressAppetite: 0.76,
     attBackCap: 43.5,
     attDepthBias: -1.5,
-    attPaceBoost: 0.12,
+    attPaceBoost: 0.14,
     bankSep: 8.6,
-    maxBlockLen: 26,
+    maxBlockLen: 25.5,
     width: 0.91,
-    directness: 0.88,
+    directness: 0.9,
     crossBias: 0.48,
-    patience: 0.36,
+    patience: 0.32,
     overlapX: 54,
     overlapNeed: 0.54,
     midSurge: 0.82,
     lowDefClear: !1
   },
   defend: {
-    lineBias: -5.4,
+    lineBias: -5.8,
     lineMin: 8.5,
-    lineMax: 34.5,
-    pressTrigger: 58,
-    pressAppetite: 0.84,
+    lineMax: 34,
+    pressTrigger: 42,
+    pressAppetite: 0.66,
     attBackCap: 39.5,
     attDepthBias: -5.5,
     attPaceBoost: -0.1,
     bankSep: 8,
-    maxBlockLen: 23.5,
+    maxBlockLen: 23,
     width: 0.83,
-    directness: 0.74,
+    directness: 0.78,
     crossBias: 0.42,
-    patience: 0.46,
+    patience: 0.38,
     overlapX: 58,
     overlapNeed: 0.78,
     midSurge: 0.42,
@@ -25372,6 +25376,33 @@ function allocateDefendersEmergent(w, s, players, ctx) {
     assigned.has(p) || assigned.set(p, { kind: "zone" });
   return { assigned, pressers, threats };
 }
+function gkBisectorZ(ballDepth, ballZ, gkDepth, nearBias = 0.07) {
+  let x = Math.max(0.55, ballDepth), dGk = clamp4(gkDepth, 0.35, Math.max(0.38, x - 0.3)), dz1 = 30.34 - ballZ, dz2 = 37.66 - ballZ, L1 = Math.max(0.4, Math.hypot(x, dz1)), L2 = Math.max(0.4, Math.hypot(x, dz2)), w1 = ballZ < 34 ? 1 + nearBias : 1 - nearBias, w2 = ballZ >= 34 ? 1 + nearBias : 1 - nearBias, rx = w1 * (-x / L1) + w2 * (-x / L2), rz = w1 * (dz1 / L1) + w2 * (dz2 / L2), sParam = (x - dGk) / Math.max(0.05, -rx), pureBisZ = ballZ + sParam * rz, bisectorBlend = clamp4((44 - x) / 14, 0.22, 1), sweepCenterZ = 34 + clamp4((ballZ - 34) * 0.16, -3.2, 3.2), z = sweepCenterZ + (pureBisZ - sweepCenterZ) * bisectorBlend;
+  return { d: dGk, z: clamp4(z, 15.5, 52.5), pureBisZ };
+}
+function goalWindowReading(w, attSide, pt) {
+  let oppSide = 1 - attSide, x = Math.max(0.6, 105 - depth(w, attSide, pt.x)), thetaL = Math.atan2(30.34 - pt.z, x), thetaR = Math.atan2(37.66 - pt.z, x), alphaGoal = Math.max(0.03, thetaR - thetaL), gk = w.teams?.[oppSide]?.[0];
+  if (!gk || gk.out) {
+    let openSign2 = pt.z > 34 ? -1 : 1;
+    return {
+      openSign: openSign2,
+      altSign: -openSign2,
+      openZ: 34 + openSign2 * 2.35,
+      altZ: 34 - openSign2 * 2.35,
+      openShare: 0.72,
+      exposureBoost: 0.24
+    };
+  }
+  let gkD = depth(w, oppSide, gk.x), dxGk = Math.max(0.42, x - gkD), thetaGk = Math.atan2(gk.z - pt.z, dxGk), gkDist = Math.max(0.65, Math.hypot(dxGk, gk.z - pt.z)), gkHalfAng = Math.atan2(1.26, gkDist), gapLow = Math.max(0, thetaGk - gkHalfAng * 0.52 - thetaL), gapHigh = Math.max(0, thetaR - (thetaGk + gkHalfAng * 0.52)), openSign = gapLow >= gapHigh ? -1 : 1, maxGap = Math.max(gapLow, gapHigh), openShare = clamp4(maxGap / Math.max(0.015, gapLow + gapHigh), 0.5, 0.96), zEdgeLow = clamp4(pt.z + Math.tan(clamp4(thetaGk - gkHalfAng * 0.44, -1.48, 1.48)) * x, 30.34, 37.66), zEdgeHigh = clamp4(pt.z + Math.tan(clamp4(thetaGk + gkHalfAng * 0.44, -1.48, 1.48)) * x, 30.34, 37.66), zAimLow = clamp4(30.34 + clamp4((zEdgeLow - 30.34) * 0.4, 0.54, 2.42), 30.8, 33.85), zAimHigh = clamp4(37.66 - clamp4((37.66 - zEdgeHigh) * 0.4, 0.54, 2.42), 34.15, 37.2), openFrac = maxGap / alphaGoal, exposureBoost = clamp4((openFrac - 0.45) * 0.62, -0.09, 0.26);
+  return {
+    openSign,
+    altSign: -openSign,
+    openZ: openSign < 0 ? zAimLow : zAimHigh,
+    altZ: openSign < 0 ? zAimHigh : zAimLow,
+    openShare,
+    exposureBoost
+  };
+}
 
 // src/game/match3d/sim/team-brain.mjs
 var PHASE_CODE = {
@@ -25394,19 +25425,19 @@ function lineDist(a, b, q) {
 function buildGrid325(w, s, dna, ballDepth, line, oppBackX, oppMidX, maxSafeBackDepth, carrierComposure) {
   let outfield = w.teams[s].filter((p) => p.i && !p.out);
   if (outfield.length < 8) return null;
-  let rawRest = clamp4(Math.min(dna.attBackCap, ballDepth * 0.54 + 10.5), 31, 52), restDepth = Math.min(rawRest, maxSafeBackDepth), pivDepth = clamp4(restDepth * 0.42 + Math.min(ballDepth + 2, oppMidX) * 0.58, restDepth + 6.5, Math.min(71.5, oppBackX - 7.5)), interLinePocket = oppMidX * (0.58 - 0.32 * carrierComposure) + oppBackX * (0.42 + 0.32 * carrierComposure), hsDepth = clamp4(Math.min(line - 0.9, interLinePocket), pivDepth + 5.5, 92), wingDepth = clamp4(Math.min(line - 0.75, oppBackX - 1.8 - (1 - carrierComposure) * 3.2), Math.max(48, pivDepth + 5), 94.5), cfDepth = clamp4(Math.min(line - 0.48, oppBackX - 0.35), Math.max(52, hsDepth + 1.5), 96.5), slots = [
+  let rawRest = clamp4(Math.min(dna.attBackCap, ballDepth * 0.54 + 10.5), 31, 52), restDepth = Math.min(rawRest, maxSafeBackDepth), pivDepth = clamp4(restDepth * 0.42 + Math.min(ballDepth + 2, oppMidX) * 0.58, restDepth + 6.5, Math.min(71.5, oppBackX - 7.5)), interLinePocket = oppMidX * (0.58 - 0.32 * carrierComposure) + oppBackX * (0.42 + 0.32 * carrierComposure), hsDepth = clamp4(Math.min(line - 0.9, interLinePocket), pivDepth + 5.5, 92), wingDepth = clamp4(Math.min(line - 0.75, oppBackX - 1.8 - (1 - carrierComposure) * 3.2), Math.max(48, pivDepth + 5), 94.5), cfDepth = clamp4(Math.min(line - 0.48, oppBackX - 0.35), Math.max(52, hsDepth + 1.5), 96.5), rondoPull = clamp4((dna.patience - 0.55) / 0.4, 0, 1), ballZ = w.ball?.z ?? 34, pivPullZ = (ballZ - 34) * (0.28 * rondoPull), hsLeftPull = ballZ < 34 ? (ballZ - 19.6) * (0.24 * rondoPull) : (ballZ - 34) * (0.14 * rondoPull), hsRightPull = ballZ >= 34 ? (ballZ - 48.4) * (0.24 * rondoPull) : (ballZ - 34) * (0.14 * rondoPull), slots = [
     // Back 3 rest-defense horseshoe
     { kind: "back3", x: restDepth, z: 18.5, prefBack: !0, prefZ: 18.5 },
     { kind: "back3", x: restDepth - 1.5, z: 34, prefBack: !0, prefZ: 34 },
     { kind: "back3", x: restDepth, z: 49.5, prefBack: !0, prefZ: 49.5 },
-    // Double pivot 2
-    { kind: "piv2", x: pivDepth, z: 25.5, prefMid: !0, prefZ: 25.5 },
-    { kind: "piv2", x: pivDepth, z: 42.5, prefMid: !0, prefZ: 42.5 },
-    // Front 5 vertical corridors (LW, LHS, CF, RHS, RW)
+    // Double pivot 2 (gravitates toward ball-side Rondo for high-patience possession teams)
+    { kind: "piv2", x: pivDepth, z: clamp4(25.5 + pivPullZ, 15, 35), prefMid: !0, prefZ: 25.5 },
+    { kind: "piv2", x: pivDepth, z: clamp4(42.5 + pivPullZ, 33, 53), prefMid: !0, prefZ: 42.5 },
+    // Front 5 vertical corridors (LW & RW stay wide to stretch block; LHS & RHS compress slightly toward ball-side Rondo)
     { kind: "front5", laneIdx: 0, x: wingDepth, z: 6.2, prefFront: !0, prefWide: !0, prefZ: 6.2 },
-    { kind: "front5", laneIdx: 1, x: hsDepth, z: 19.6, prefMid: !0, prefZ: 19.6 },
+    { kind: "front5", laneIdx: 1, x: hsDepth, z: clamp4(19.6 + hsLeftPull, 12, 29), prefMid: !0, prefZ: 19.6 },
     { kind: "front5", laneIdx: 2, x: cfDepth, z: 34, prefFront: !0, prefZ: 34 },
-    { kind: "front5", laneIdx: 3, x: hsDepth, z: 48.4, prefMid: !0, prefZ: 48.4 },
+    { kind: "front5", laneIdx: 3, x: hsDepth, z: clamp4(48.4 + hsRightPull, 39, 56), prefMid: !0, prefZ: 48.4 },
     { kind: "front5", laneIdx: 4, x: wingDepth, z: 61.8, prefFront: !0, prefWide: !0, prefZ: 61.8 }
   ], used = /* @__PURE__ */ new Set(), map = /* @__PURE__ */ new Map(), order = [1, 0, 2, 7, 5, 9, 6, 8, 3, 4];
   for (let si of order) {
@@ -25430,15 +25461,15 @@ function getTeamBrain(w, s) {
   if (hasBall) {
     let inCounterWindow = (w.counterWindowUntil?.[s] || 0) > w.t, oppHighOrOpen = oppGoalSideCount <= 5 || oppBackX < 74 && attDepth >= 24 && attDepth <= 74, isCounter = elite > 0.12 && (dna.inCounter && oppGoalSideCount <= 7 || inCounterWindow && oppHighOrOpen && (dna.directness >= 0.45 || oppGoalSideCount <= 4)), corr = corridorDensity(w, s), leftDef = corr.def[0], rightDef = corr.def[2], ballBin = corr.bin(b.z), weakDef = ballBin === 0 ? rightDef : ballBin === 2 ? leftDef : Math.min(leftDef, rightDef), strongDef = corr.def[ballBin];
     leftDef + 2 <= rightDef ? gapSide = -1 : rightDef + 2 <= leftDef && (gapSide = 1);
-    let blockPulled = strongDef - weakDef >= 2 || attDepth >= 77 || oppGoalSideCount <= 5, hasOpenPocket = attDepth >= 50 && w.teams[s].some((m) => {
+    let patDiscipline = Math.max(0, dna.patience - 0.55), blockPulled = strongDef - weakDef >= 2 || attDepth >= 80 || oppGoalSideCount <= 5, reqPocketSpace = 4.2 + patDiscipline * 3.2, hasOpenPocket = attDepth >= 56 && w.teams[s].some((m) => {
       if (!m.i || m.out || m === w.own) return !1;
       let mD = depth(w, s, m.x);
-      if (mD < attDepth + 6.5 || mD > 98) return !1;
+      if (mD < attDepth + 6 || mD > oppBackX + 1.5 || Math.abs(m.z - 34) > 17.5 || gap(b, m) > 24) return !1;
       let minO = 99;
       for (let o of oppPlayers) minO = Math.min(minO, gap(o, m));
-      return minO >= 4.2;
+      return minO >= reqPocketSpace;
     });
-    if (isCounter ? (phase = "COUNTER", phaseCode = PHASE_CODE.COUNTER) : elite > 0.12 && attDepth >= 52 && (blockPulled || hasOpenPocket || dna.directness >= 0.72) ? (phase = "BREAK", phaseCode = PHASE_CODE.BREAK) : elite > 0.12 && attDepth >= 44 && attDepth < 84 && dna.patience >= 0.42 ? (phase = "CIRCULATE", phaseCode = PHASE_CODE.CIRCULATE) : (phase = "BUILD", phaseCode = PHASE_CODE.BUILD), gridBlend = elite > 0.15 && (phase === "CIRCULATE" || phase === "BREAK") ? clamp4((attDepth - 45) / 18, 0, 1) * clamp4((oppBackX - 58) / 16, 0.25, 1) : 0, gridBlend > 0.05) {
+    if (isCounter ? (phase = "COUNTER", phaseCode = PHASE_CODE.COUNTER) : elite > 0.12 && attDepth >= 54 && (blockPulled || hasOpenPocket || dna.directness >= 0.72) ? (phase = "BREAK", phaseCode = PHASE_CODE.BREAK) : elite > 0.12 && attDepth >= 38 && attDepth < 84 && dna.patience >= 0.42 ? (phase = "CIRCULATE", phaseCode = PHASE_CODE.CIRCULATE) : (phase = "BUILD", phaseCode = PHASE_CODE.BUILD), gridBlend = elite > 0.15 && (phase === "CIRCULATE" || phase === "BREAK") ? clamp4((attDepth - 45) / 18, 0, 1) * clamp4((oppBackX - 58) / 16, 0.25, 1) : 0, gridBlend > 0.05) {
       let first = 0, second = 0;
       for (let q of w.teams[1 - s]) if (!q.out) {
         let dq = depth(w, s, q.x);
@@ -25451,7 +25482,7 @@ function getTeamBrain(w, s) {
     }
   } else {
     let defX = depth(w, s, b.x), d = dir(w, s), goal = pos(w, s, 0, 34), carrier = w.own && w.own.s !== s ? w.own : null, carrierFacingGoal = carrier ? cosine(wrap(bearing(goal.x - carrier.x, 34 - carrier.z) - carrier.yaw)) > 0.18 : !0, sidelineTrap = Math.abs(b.z - 34) > 21.5 && defX >= 36 && defX < dna.pressTrigger + 8, backToGoalTrap = !!(carrier && !carrierFacingGoal && defX >= 36 && defX < dna.pressTrigger + 6), heavyTouchTrap = !!(carrier?.lastTrapHeavy && w.t - (carrier.lastTrapAt ?? -99) < 1 && defX >= 34), gegenpressTrap = w.lastTurnoverSide === s && w.t - (w.lastTurnoverAt ?? -99) <= 3.5 && defX > 44 && dna.pressAppetite >= 0.85, passInAirTrap = !w.own && w.flight?.type === "pass" && w.flight.s !== s && defX >= 38 && defX < dna.pressTrigger + 5 && Math.abs(b.z - 34) > 16;
-    if (trapActive = elite > 0.15 && defX >= 36 && defX <= dna.pressTrigger + 10 && (sidelineTrap || backToGoalTrap || heavyTouchTrap || gegenpressTrap || passInAirTrap) && dna.pressAppetite >= 0.72, trapActive) {
+    if (trapActive = elite > 0.15 && defX >= 34 && defX <= dna.pressTrigger + 4 && (sidelineTrap || backToGoalTrap || heavyTouchTrap || gegenpressTrap || passInAirTrap) && (dna.pressAppetite >= 0.88 || defX <= 48 && dna.pressAppetite >= 0.74), trapActive) {
       phase = "TRAP", phaseCode = PHASE_CODE.TRAP;
       let refPt = carrier || b, outlets = [];
       for (let opp of oppPlayers) {
@@ -25698,7 +25729,22 @@ function gain(w, p, ctx = {}) {
   !w.possState || w.possState.side !== p.s ? w.possState = { side: p.s, startT: w.t, maxDepth: gainD, stallPasses: 0 } : gainD > w.possState.maxDepth + 7.5 && (w.possState.maxDepth = gainD, w.possState.stallPasses = 0), note(w, "trap", p, { chest: isChest, heavy: isHeavy, inSpeed: +inV.toFixed(1), inY: +inY.toFixed(2) });
 }
 function value(w, p) {
-  let d = dir(w, p.s), D = depth(w, p.s, p.x), g = 105 - D, u = Math.abs(p.z - 34), opposing = w.teams[1 - p.s], pressure = nearest(w, 1 - p.s, p)[1], goal = pos(w, p.s, 105, 34), range = gap(p, goal), deep = D > 85 && u > 14, carryTime = w.t - p.since, line = offLine(w, p.s), dna = effectiveDNA(w, p.s, p), brain = getTeamBrain(w, p.s), focusLane = w.lanes?.[p.s] || "balanced", targetWingSign = focusLane === "left" ? -d : focusLane === "right" ? d : 0, obey = obeyFactor(w, p), tactObey = obey >= 0.76 ? obey : clamp4((obey - 0.56) * 0.35, 0, 0.08), indWeight = clamp4(1.32 - 0.32 * obey, 0.72, 1.38), invertedSide = p.foot * Math.sign(p.z - 34 || 1) * d > 0, vp = passVisionProfile(p), facingGoalCos = cosine(wrap(bearing(goal.x - p.x, 34 - p.z) - p.yaw)), danger = turnoverDanger(D), corr = corridorDensity(w, p.s), curXT = pitchXT(D, u), { possAge, maturity } = formationMaturity(w, p.s), freshUnspread = maturity < 0.68 && possAge < 2.8 && D >= 32 && D <= 58, stallCount = w.possState?.side === p.s && w.possState.stallPasses || 0, fwdLaneProbe = p.i ? crowdAhead(w, p, p.x + d * 12, p.z, 12, 3.8) : { oppCnt: 0, nearestOpp: 99, trapped: !1 }, fwdCrowdProbe = p.i ? crowdAhead(w, p, p.x + d * 11.5, p.z, 11.5, 6) : { oppCnt: 0, nearestOpp: 99, trapped: !1 }, frontOppDist = fwdLaneProbe.nearestOpp, hasOpenGrassAhead = !!(p.i && !dna.lowDefClear && fwdLaneProbe.oppCnt === 0 && pressure >= 3.8 && D < 84), forwardBlocked = fwdLaneProbe.oppCnt >= 1 && frontOppDist < 6.5 || fwdCrowdProbe.oppCnt >= 2 || pressure < 3.2, recklessCarry = clamp4((p.pref.xBall || 0) * 0.22 + (p.dribble - 6.8) * 0.07 + (6 - (p.mental || 5.5)) * 0.07 + Math.max(0, dna.urgency) * 0.08, 0, 0.42), defsAheadOfP = opposing.filter((q) => q.i && !q.out && depth(w, p.s, q.x) > D - 0.8 && Math.abs(q.z - p.z) < 7.5).length, myGoalAcc = p.i ? goalAccess(w, p.s, p) : { access: 0, clearRunM: 0, nearOpp: 99, blockers: 9, gkCommitted: 0 }, myAccess = myGoalAcc.access, goalDirAng = bearing(goal.x - p.x, 34 - p.z), plan = { score: -100 }, candidates = [];
+  let d = dir(w, p.s), D = depth(w, p.s, p.x), g = 105 - D, u = Math.abs(p.z - 34), opposing = w.teams[1 - p.s], pressure = nearest(w, 1 - p.s, p)[1], goal = pos(w, p.s, 105, 34), range = gap(p, goal), deep = D > 85 && u > 14, carryTime = w.t - p.since, line = offLine(w, p.s), dna = effectiveDNA(w, p.s, p), brain = getTeamBrain(w, p.s), focusLane = w.lanes?.[p.s] || "balanced", targetWingSign = focusLane === "left" ? -d : focusLane === "right" ? d : 0, obey = obeyFactor(w, p), tactObey = obey >= 0.76 ? obey : clamp4((obey - 0.56) * 0.35, 0, 0.08), indWeight = clamp4(1.32 - 0.32 * obey, 0.72, 1.38), invertedSide = p.foot * Math.sign(p.z - 34 || 1) * d > 0, vp = passVisionProfile(p), facingGoalCos = cosine(wrap(bearing(goal.x - p.x, 34 - p.z) - p.yaw)), danger = turnoverDanger(D), corr = corridorDensity(w, p.s), curXT = pitchXT(D, u), { possAge, maturity } = formationMaturity(w, p.s), freshUnspread = maturity < 0.68 && possAge < 2.8 && D >= 32 && D <= 58, stallCount = w.possState?.side === p.s && w.possState.stallPasses || 0, fwdLaneProbe = p.i ? crowdAhead(w, p, p.x + d * 12, p.z, 12, 3.8) : { oppCnt: 0, nearestOpp: 99, trapped: !1 }, fwdCrowdProbe = p.i ? crowdAhead(w, p, p.x + d * 11.5, p.z, 11.5, 6) : { oppCnt: 0, nearestOpp: 99, trapped: !1 }, frontOppDist = fwdLaneProbe.nearestOpp, hasOpenGrassAhead = !!(p.i && !dna.lowDefClear && fwdLaneProbe.oppCnt === 0 && pressure >= 3.8 && D < 84), forwardBlocked = fwdLaneProbe.oppCnt >= 1 && frontOppDist < 6.5 || fwdCrowdProbe.oppCnt >= 2 || pressure < 3.2, recklessCarry = clamp4((p.pref.xBall || 0) * 0.22 + (p.dribble - 6.8) * 0.07 + (6 - (p.mental || 5.5)) * 0.07 + Math.max(0, dna.urgency) * 0.08, 0, 0.42), defsAheadOfP = opposing.filter((q) => q.i && !q.out && depth(w, p.s, q.x) > D - 0.8 && Math.abs(q.z - p.z) < 7.5).length, myGoalAcc = p.i ? goalAccess(w, p.s, p) : { access: 0, clearRunM: 0, nearOpp: 99, blockers: 9, gkCommitted: 0 }, myAccess = myGoalAcc.access, goalDirAng = bearing(goal.x - p.x, 34 - p.z), oppGkVal = opposing[0], gkDistVal = oppGkVal && !oppGkVal.out ? gap(p, oppGkVal) : 99, gkOffLineVal = oppGkVal && !oppGkVal.out ? depth(w, 1 - p.s, oppGkVal.x) : 0, isLongAce = hasSkill(p, "long_shot"), isPoacherAce = hasSkill(p, "poacher"), isFinesseAce = hasSkill(p, "finesse_curler"), aceAssistNow = w.t < (p.aceAssistUntil || 0), shootSkill = clamp4(((p.shoot || 5) - 4) / 5.2 + 0.04 * clamp4(p.formTier || 0, -2, 2) + (aceAssistNow ? 0.12 : 0), 0.12, 1.18);
+  function evaluateShotEV(ptX, ptZ, yawNow, pressNow, futureDt = 0) {
+    let ptD = depth(w, p.s, ptX), ptG = Math.max(0.35, 105 - ptD), ptU = Math.abs(ptZ - 34), ptRange = Math.hypot(ptG, ptU);
+    if (ptRange >= 32 || ptG <= 0.3) return { score: -50, pGoal: 0, inCurlZone: !1, gw: null, congestion: 9 };
+    let pt = { x: ptX, z: ptZ }, congestion = 0;
+    for (let f of opposing)
+      if (!f.out && f.i) {
+        let fx = futureDt > 0 ? clamp4(f.x + f.vx * Math.min(0.45, futureDt * 0.55), 0.5, 104.5) : f.x, fz = futureDt > 0 ? clamp4(f.z + f.vz * Math.min(0.45, futureDt * 0.55), 0.5, 67.5) : f.z, [t, h] = aimLine(pt, goal, { x: fx, z: fz });
+        t > 0 && t < 1 && (congestion += Math.max(0, 1 - h / 1.52));
+      }
+    let inCurl = isFinesseAce && ptD >= 78 && ptU >= 4.2 && ptU <= 18.5 && ptRange <= 25 && congestion < 1.25, effAlpha = Math.atan2(7.32 * ptG, Math.max(0.5, ptG * ptG + ptU * ptU - 13.3956)) * (1 + (inCurl ? 0.28 : 0) + (isPoacherAce && ptRange <= 16.5 ? 0.2 : 0) + (invertedSide && ptU > 4.5 ? 0.07 : 0)), pLane = Math.exp(-0.34 * congestion), excessR = Math.max(0, ptRange - 11.2), farR = Math.max(0, ptRange - 15.6), clearSight = Math.exp(-congestion * 2.2), flightSaveDecay = Math.exp(
+      -excessR * (isLongAce || inCurl ? 0.028 : 0.045) - farR * (isLongAce ? 0.033 : inCurl ? 0.043 : 0.086 + 0.03 * clearSight)
+    ), ptGoalAng = bearing(goal.x - ptX, 34 - ptZ), shotTurnAng = Math.abs(wrap(ptGoalAng - yawNow)), turnRateShot = 4 + 0.3 * (p.control || 5.5) + (hasSkill(p, "press_resist") ? 0.55 : 0), tauTurnShot = Math.max(0, shotTurnAng - 0.62) / turnRateShot, pTurnSafe = clamp4(1 - tauTurnShot * (0.36 + Math.max(0, 2.6 - pressNow) * 0.45), 0.22, 1), offBalancePen = Math.max(0, shotTurnAng - 1.25) * (4.6 + Math.max(0, 2.8 - pressNow) * 2.5), gw = goalWindowReading(w, p.s, pt), gkOverStep = gkOffLineVal - ptRange * 0.36, gkExposedBonus = (oppGkVal && !oppGkVal.out && gkOverStep > 0.4 && defsAheadOfP <= 1 ? clamp4(gkOverStep * 0.045, 0, 0.18) : 0) + Math.max(0, gw.exposureBoost) * (ptRange <= 17.5 ? 0.55 : 0.22), pGoal = clamp4((1 - Math.exp(-2.85 * effAlpha)) * flightSaveDecay * pLane * pTurnSafe * (0.76 + 0.46 * shootSkill + gkExposedBonus), 5e-3, 0.96), evGoal = pGoal * 114, evRebound = pLane * pTurnSafe * clamp4(effAlpha * 0.95, 0.1, 0.48) * (ptRange <= 17.5 ? 9.5 : 4.5), blockRiskCost = (1 - pLane * pTurnSafe) * clamp4((ptRange - 15) * 0.62, 1, 6.8) + (pressNow < 2.05 && ptRange > 16.5 ? (2.05 - pressNow) * clamp4((ptRange - 15) * 0.55, 1, 4.8) : 0) + offBalancePen, aceShotDrive = (isLongAce && ptRange > 16.5 && ptRange <= 28.5 && congestion < 1 ? 4.2 : 0) + (inCurl ? 3.5 : 0) + (isPoacherAce && ptRange <= 16 && congestion < 1.25 ? 2.8 : 0), lateUrgencyShot = dna.urgency > 0.35 && ptRange < 24 && congestion < 1.6 ? dna.urgency * (2.6 + Math.max(0, 6.2 - (p.mental || 5.5)) * 0.65) : 0, personalShotBias = 0.8 * p.pref.xFinish * indWeight + (dna.directness - 0.48) * 1.8;
+    return { score: evGoal + evRebound - blockRiskCost + aceShotDrive + lateUrgencyShot + personalShotBias, pGoal, inCurlZone: inCurl, gw, congestion };
+  }
+  let plan = { score: -100 }, candidates = [];
   function offer(type, x, z, score, extra = {}) {
     let item = { type, x, z, score, ...extra };
     candidates.push(item), score > plan.score && (plan = item);
@@ -25719,10 +25765,32 @@ function value(w, p) {
     }
     let zNew = Math.abs(z - 34), dxFwd = d * (x - p.x), carryBias = 0;
     dxFwd > 1.5 && zNew > 13 && D < 86 && (carryBias += (dna.width - 0.96) * 14 * tactObey), pressure > 2.8 && dxFwd > 1 && (carryBias += (dna.patience - 0.55) * 1.8 * tactObey), dna.inCounter && dxFwd > 2 && (carryBias += 2.2 * tactObey), dna.lowDefClear && D < 38 && (carryBias -= 1.6 * tactObey), targetWingSign !== 0 ? Math.sign(z - 34) === targetWingSign && zNew > 9.5 ? carryBias += 2.3 * tactObey : Math.sign(z - 34) === -targetWingSign && zNew > 11 && (carryBias -= 1.35 * tactObey) : focusLane === "center" && (carryBias += (zNew < 13.5 ? 1.85 : -0.95) * tactObey), D > 68 && u > 12 && (invertedSide && zNew < u && dna.crossBias < 0.75 ? carryBias += 0.95 : (!invertedSide || dna.crossBias >= 0.75) && zNew >= u && (carryBias += 0.7)), dna.urgency < -0.35 && D >= 48 && zNew > 15 && room > 2.6 && carryTime < 1.5 && (carryBias += -dna.urgency * 1.6);
-    let crowd = p.i ? crowdAhead(w, p, x, z, 10.5, 5.4) : { oppCnt: 0, mateCnt: 0, netCrowd: 0, nearestOpp: 99, trapped: !1 }, crowdDivePen = D < 86 && crowd.trapped ? (8.4 + 9.2 * danger + Math.max(0, crowd.netCrowd - 1) * 2.5) * (1 - recklessCarry * 0.7) : D < 82 && crowd.oppCnt >= 2 && (crowd.netCrowd >= 1 || crowd.nearestOpp < 3.4) ? (3.8 + 4.4 * danger) * (1 - recklessCarry * 0.6) : 0, unspreadCarryPen = freshUnspread && crowd.oppCnt >= 1 && dxFwd > 1.2 ? 3.6 * (1 - maturity) : 0, goalAlign = dxFwd > 0.4 ? clamp4(cosine(wrap(bearing(x - p.x, z - p.z) - goalDirAng)), 0, 1) : 0, openStepLook = dxFwd > 1.2 && rayFreeM >= 7 && !crowd.trapped ? clamp4((rayFreeM - 5) * 0.48 * (dxFwd / 5.1), 0, 5.5) : 0, runwayExtra = Math.max(openStepLook, myAccess > 0.14 && goalAlign > 0.55 && room > 1.7 && !crowd.trapped ? clamp4(myGoalAcc.clearRunM * 0.45 * goalAlign, 0, 8.5) : 0), lookD = clamp4(depth(w, p.s, x) + runwayExtra, 0, 102), lookU = runwayExtra > 0 ? Math.max(0, zNew - runwayExtra * 0.18) : zNew, xtCarryGain = (pitchXT(lookD, lookU) - curXT) * (crowd.oppCnt === 0 ? 2.55 : crowd.trapped ? 0.18 : 0.95), cbCoverOk = !p.back || p.wide || restDefenseCount(w, p.s, D, p) >= 2, openSpaceFactor = p.i && cbCoverOk && !dna.lowDefClear && dxFwd > 1.4 && room >= 2.6 && !crowd.trapped ? clamp4((rayFreeM - 5.2) / 7.8, 0, 1) * clamp4((pressure - 3.3) / 2.2, 0, 1) : 0, openFieldAdvance = openSpaceFactor > 0 ? openSpaceFactor * (7.6 + 3.4 * clamp4(dxFwd / 5.1, 0, 1) + Math.max(0, (p.carry || 5) - 5) * 0.3 + Math.min(2.6, stallCount * 0.9)) * clamp4(1.16 - carryTime * 0.3, 0.32, 1.12) : 0, st = p.style || { tempoIQ: 0.5, dribbleDrive: 0.4, surgeDrive: 0.35, holdUpPower: 0.45, markTightness: 0.5, offballSlip: 0.48 }, pAnkleBreaker = hasSkill(p, "ankle_breaker"), pTurboSurge = hasSkill(p, "turbo_surge"), carryWilling = !!(p.i && (st.dribbleDrive >= 0.24 || st.surgeDrive >= 0.28 || (p.dribble || 5) >= 6.5 || pAnkleBreaker || pTurboSurge || hasSkill(p, "poacher"))), near1v1Runway = !!(p.i && D >= 50 && D < 95.5 && myGoalAcc.clearRunM >= 7.5 && myGoalAcc.blockers <= 1.18 && myAccess >= 0.14 && room > 1.65 && crowd.nearestOpp > 2.6), corridorDrive = (myAccess > 0.2 || near1v1Runway && carryWilling) && goalAlign > (near1v1Runway ? 0.44 : 0.54) && dxFwd > 0.65 && room > 1.65 && !crowd.trapped && D < 96 ? myAccess * Math.max(0.55, goalAlign) * (11 + clamp4((D - 50) / 36, 0, 1) * 15.5) + (near1v1Runway && carryWilling ? 6.2 + myAccess * 11.5 : 0) : 0, freshLegs = clamp4((p.energy - 0.48) / 0.32, 0.2, 1), takeOnBoxFade = clamp4((84 - D) / 9, 0, 1), takeOn1v1 = p.i && D >= 42 && D < 84 && dxFwd > 0.45 && !crowd.trapped && crowd.oppCnt === 1 && room >= 1.05 && pressure >= 1.45 && pressure <= 5.6 && (st.dribbleDrive >= 0.54 || pAnkleBreaker) ? Math.min(11, (Math.max(st.dribbleDrive, pAnkleBreaker ? 0.64 : 0) - 0.46) * 23 + (pAnkleBreaker ? 2.2 : 0)) * takeOnBoxFade * (0.65 + 0.35 * freshLegs) * (carryTime < 1.9 ? 1 : 0.34) : 0, flankCorridorSurge = p.i && cbCoverOk && dxFwd >= 1.85 && rayFreeM >= 9.5 && crowd.oppCnt === 0 && room >= 2.8 && !crowd.trapped && !dna.lowDefClear && (st.surgeDrive >= 0.56 || st.dribbleDrive >= 0.66 || pTurboSurge) ? (Math.max(st.surgeDrive - 0.48, (st.dribbleDrive - 0.56) * 0.85, pTurboSurge ? 0.24 : 0) * 18.5 + (pTurboSurge ? 2.8 : 0) + (dna.inCounter ? 2.2 : 0)) * freshLegs * (carryTime < 3.4 ? 1 : 0.35) : 0, holdAndCarryPace = p.i && dxFwd > 0.45 && room >= 2.4 && rayFreeM >= 6 && !crowd.trapped && carryTime < 1.05 && pressure >= 2.8 ? clamp4(0.66 - st.tempoIQ * 0.56 + st.dribbleDrive * 0.46, 0, 0.95) * 4.4 : 0, clearBreakIntoBox = D >= 76 && D < 95 && dxFwd > 0.7 && zNew < 20.5 && room > 1.4 && pressure > 2.05 && defsAheadOfP <= 1 && !crowd.trapped, crossBoxLine = clearBreakIntoBox && D >= 81.5 && D < 88.5 && depth(w, p.s, x) >= 88.7, boxDriveBonus = clearBreakIntoBox ? crossBoxLine ? 14.5 : 9.8 : D >= 68 && D < 92 && dxFwd > 0.85 && room > 2.05 && zNew < 21 && !crowd.trapped && carryTime < 1.45 ? 3.8 : 0, starDribBonus = (crowd.oppCnt <= 1 ? 1 : 0.35) * (Math.max(0, p.dribble - 5.8) * 0.52 + (st.dribbleDrive - 0.42) * 3.6 + (p.pref.xBall > 0 ? p.pref.xBall * 0.75 * indWeight : p.pref.xBall * 0.5 * indWeight)), openDecayRelief = openSpaceFactor > 0.35 ? clamp4(1 - openSpaceFactor * 0.55, 0.42, 1) : 1, surgeDecayRelief = flankCorridorSurge > 3.2 ? clamp4(1 - st.surgeDrive * 0.7 - (pTurboSurge ? 0.12 : 0), 0.25, 0.75) : 1, accessDecayRelief = (myAccess > 0.2 || near1v1Runway && carryWilling) && goalAlign > 0.54 && dxFwd > 0.65 && room > 1.65 ? clamp4(1 - myAccess * 0.85, 0.16, 1) : 1, decayRelief = Math.min(openDecayRelief, accessDecayRelief, surgeDecayRelief), carryDecay = (1.3 * carryTime + 2.75 * Math.max(0, carryTime - 1.2) + 3.85 * Math.max(0, carryTime - 1.95)) * decayRelief, wallPen = (3 * Math.max(0, 2.45 - room) + (room < 3.4 && D < 84 ? 0.95 : 0)) * (clearBreakIntoBox || corridorDrive > 6 ? 0.58 : takeOn1v1 > 2.5 ? 0.52 : 1), crowdSecurityPen = p.i && !near1v1Runway && takeOn1v1 < 2.5 ? crowd.oppCnt >= 2 ? 2.6 + danger * 4.2 + Math.max(0, 3.4 - pressure) * 2 : pressure < 2.35 && crowd.oppCnt >= 1 ? (2.35 - pressure) * (2.4 + danger * 1.8) : 0 : 0, pressCarryPen = 1.6 * Math.max(0, 3.1 - pressure) * (takeOn1v1 > 2.5 ? 0.5 : 1) + crowdSecurityPen, merit = 1.55 + Math.min(4.7, room) * 0.95 + cosine(turn2) * 3 - wallPen - crowdDivePen - unspreadCarryPen + starDribBonus + takeOn1v1 + flankCorridorSurge + holdAndCarryPace + openFieldAdvance + xtCarryGain + Math.max(boxDriveBonus, corridorDrive) + Math.min(boxDriveBonus, corridorDrive) * 0.35 - carryDecay - pressCarryPen + (deep && !inBox ? -3 : 0) + 0.15 * (p.dribble - 5) + carryBias + (p.i === 0 ? -14 : 0), paceAdd = (dna.inCounter ? 0.75 : dna.attPaceBoost) + (openSpaceFactor > 0.4 || corridorDrive > 8 || flankCorridorSurge > 3.5 ? 0.55 : 0) + (pTurboSurge && room > 2.5 ? 0.5 : 0), topDribCap = dribbleTopSpeed(p) + (pTurboSurge && room > 2.6 ? 0.55 : 0);
-    offer("carry", x, z, merit, { pace: clamp4((D < 32 ? 4.45 : D < 58 ? 5.35 : 6.45) + 0.42 * room + 0.14 * p.carry + paceAdd, 4.25, topDribCap), turboSurge: !!(pTurboSurge && flankCorridorSurge > 4) });
+    let crowd = p.i ? crowdAhead(w, p, x, z, 10.5, 5.4) : { oppCnt: 0, mateCnt: 0, netCrowd: 0, nearestOpp: 99, trapped: !1 }, crowdDivePen = D < 86 && crowd.trapped ? (8.4 + 9.2 * danger + Math.max(0, crowd.netCrowd - 1) * 2.5) * (1 - recklessCarry * 0.7) : D < 82 && crowd.oppCnt >= 2 && (crowd.netCrowd >= 1 || crowd.nearestOpp < 3.4) ? (3.8 + 4.4 * danger) * (1 - recklessCarry * 0.6) : 0, unspreadCarryPen = freshUnspread && crowd.oppCnt >= 1 && dxFwd > 1.2 ? 3.6 * (1 - maturity) : 0, goalAlign = dxFwd > 0.4 ? clamp4(cosine(wrap(bearing(x - p.x, z - p.z) - goalDirAng)), 0, 1) : 0, openStepLook = dxFwd > 1.2 && rayFreeM >= 7 && !crowd.trapped ? clamp4((rayFreeM - 5) * 0.48 * (dxFwd / 5.1), 0, 5.5) : 0, runwayExtra = Math.max(openStepLook, myAccess > 0.14 && goalAlign > 0.55 && room > 1.7 && !crowd.trapped ? clamp4(myGoalAcc.clearRunM * 0.45 * goalAlign, 0, 8.5) : 0), lookD = clamp4(depth(w, p.s, x) + runwayExtra, 0, 102), lookU = runwayExtra > 0 ? Math.max(0, zNew - runwayExtra * 0.18) : zNew, xtCarryGain = (pitchXT(lookD, lookU) - curXT) * (crowd.oppCnt === 0 ? 2.55 : crowd.trapped ? 0.18 : 0.95), cbCoverOk = !p.back || p.wide || restDefenseCount(w, p.s, D, p) >= 2, openSpaceFactor = p.i && cbCoverOk && !dna.lowDefClear && dxFwd > 1.4 && room >= 2.6 && !crowd.trapped ? clamp4((rayFreeM - 5.2) / 7.8, 0, 1) * clamp4((pressure - 3.3) / 2.2, 0, 1) : 0, openFieldAdvance = openSpaceFactor > 0 ? openSpaceFactor * (7.6 + 3.4 * clamp4(dxFwd / 5.1, 0, 1) + Math.max(0, (p.carry || 5) - 5) * 0.3 + Math.min(2.6, stallCount * 0.9)) * clamp4(1.16 - carryTime * 0.3, 0.32, 1.12) : 0, st = p.style || { tempoIQ: 0.5, dribbleDrive: 0.4, surgeDrive: 0.35, holdUpPower: 0.45, markTightness: 0.5, offballSlip: 0.48 }, pAnkleBreaker = hasSkill(p, "ankle_breaker"), pTurboSurge = hasSkill(p, "turbo_surge"), carryWilling = !!(p.i && (st.dribbleDrive >= 0.24 || st.surgeDrive >= 0.28 || (p.dribble || 5) >= 6.5 || pAnkleBreaker || pTurboSurge || hasSkill(p, "poacher"))), near1v1Runway = !!(p.i && D >= 50 && D < 95.5 && myGoalAcc.clearRunM >= 7.5 && myGoalAcc.blockers <= 1.18 && myAccess >= 0.14 && room > 1.65 && crowd.nearestOpp > 2.6), corridorDrive = (myAccess > 0.2 || near1v1Runway && carryWilling) && goalAlign > (near1v1Runway ? 0.44 : 0.54) && dxFwd > 0.65 && room > 1.65 && !crowd.trapped && D < 96 ? myAccess * Math.max(0.55, goalAlign) * (11 + clamp4((D - 50) / 36, 0, 1) * 15.5) + (near1v1Runway && carryWilling ? 6.2 + myAccess * 11.5 : 0) : 0, freshLegs = clamp4((p.energy - 0.48) / 0.32, 0.2, 1), takeOnBoxFade = clamp4((84 - D) / 9, 0, 1), takeOn1v1 = p.i && D >= 42 && D < 84 && dxFwd > 0.45 && !crowd.trapped && crowd.oppCnt === 1 && room >= 1.05 && pressure >= 1.45 && pressure <= 5.6 && (st.dribbleDrive >= 0.54 || pAnkleBreaker) ? Math.min(11, (Math.max(st.dribbleDrive, pAnkleBreaker ? 0.64 : 0) - 0.46) * 23 + (pAnkleBreaker ? 2.2 : 0)) * takeOnBoxFade * (0.65 + 0.35 * freshLegs) * (carryTime < 1.9 ? 1 : 0.34) : 0, flankCorridorSurge = p.i && cbCoverOk && dxFwd >= 1.85 && rayFreeM >= 9.5 && crowd.oppCnt === 0 && room >= 2.8 && !crowd.trapped && !dna.lowDefClear && (st.surgeDrive >= 0.56 || st.dribbleDrive >= 0.66 || pTurboSurge) ? (Math.max(st.surgeDrive - 0.48, (st.dribbleDrive - 0.56) * 0.85, pTurboSurge ? 0.24 : 0) * 18.5 + (pTurboSurge ? 2.8 : 0) + (dna.inCounter ? 2.2 : 0)) * freshLegs * (carryTime < 3.4 ? 1 : 0.35) : 0, holdAndCarryPace = p.i && dxFwd > 0.45 && room >= 2.4 && rayFreeM >= 6 && !crowd.trapped && carryTime < 1.05 && pressure >= 2.8 ? clamp4(0.66 - st.tempoIQ * 0.56 + st.dribbleDrive * 0.46, 0, 0.95) * 4.4 : 0, clearBreakIntoBox = D >= 76 && D < 95 && dxFwd > 0.7 && zNew < 20.5 && room > 1.4 && pressure > 2.05 && defsAheadOfP <= 1 && !crowd.trapped, crossBoxLine = clearBreakIntoBox && D >= 81.5 && D < 88.5 && depth(w, p.s, x) >= 88.7, boxDriveBonus = clearBreakIntoBox ? crossBoxLine ? 14.5 : 9.8 : D >= 68 && D < 92 && dxFwd > 0.85 && room > 2.05 && zNew < 21 && !crowd.trapped && carryTime < 1.45 ? 3.8 : 0, starDribBonus = (crowd.oppCnt <= 1 ? 1 : 0.35) * (Math.max(0, p.dribble - 5.8) * 0.52 + (st.dribbleDrive - 0.42) * 3.6 + (p.pref.xBall > 0 ? p.pref.xBall * 0.75 * indWeight : p.pref.xBall * 0.5 * indWeight)), openDecayRelief = openSpaceFactor > 0.35 ? clamp4(1 - openSpaceFactor * 0.55, 0.42, 1) : 1, surgeDecayRelief = flankCorridorSurge > 3.2 ? clamp4(1 - st.surgeDrive * 0.7 - (pTurboSurge ? 0.12 : 0), 0.25, 0.75) : 1, accessDecayRelief = (myAccess > 0.2 || near1v1Runway && carryWilling) && goalAlign > 0.54 && dxFwd > 0.65 && room > 1.65 ? clamp4(1 - myAccess * 0.85, 0.16, 1) : 1, decayRelief = Math.min(openDecayRelief, accessDecayRelief, surgeDecayRelief), carryDecay = (1.3 * carryTime + 2.75 * Math.max(0, carryTime - 1.2) + 3.85 * Math.max(0, carryTime - 1.95)) * decayRelief, wallPen = (3 * Math.max(0, 2.45 - room) + (room < 3.4 && D < 84 ? 0.95 : 0)) * (clearBreakIntoBox || corridorDrive > 6 ? 0.58 : takeOn1v1 > 2.5 ? 0.52 : 1), crowdSecurityPen = p.i && !near1v1Runway && takeOn1v1 < 2.5 ? crowd.oppCnt >= 2 ? 2.6 + danger * 4.2 + Math.max(0, 3.4 - pressure) * 2 : pressure < 2.35 && crowd.oppCnt >= 1 ? (2.35 - pressure) * (2.4 + danger * 1.8) : 0 : 0, pressCarryPen = 1.6 * Math.max(0, 3.1 - pressure) * (takeOn1v1 > 2.5 ? 0.5 : 1) + crowdSecurityPen, paceAdd = (dna.inCounter ? 0.75 : dna.attPaceBoost) + (openSpaceFactor > 0.4 || corridorDrive > 8 || flankCorridorSurge > 3.5 ? 0.55 : 0) + (pTurboSurge && room > 2.5 ? 0.5 : 0), topDribCap = dribbleTopSpeed(p) + (pTurboSurge && room > 2.6 ? 0.55 : 0), carryPace = clamp4((D < 32 ? 4.45 : D < 58 ? 5.35 : 6.45) + 0.42 * room + 0.14 * p.carry + paceAdd, 4.25, topDribCap), bellmanShotCarryVal = -100;
+    if (p.i && D >= 66 && D < 96.5 && dxFwd > 0.85 && goalAlign > 0.36 && room > 1.5 && !crowd.trapped) {
+      let horizonM = rayFreeM >= 7 && goalAlign >= 0.56 && g > 13 ? clamp4(Math.min(rayFreeM - 1, g - 11.8), 5.1, 11.2) : 5.1, hx = clamp4(p.x + rux * horizonM, 1, 104), hz = clamp4(p.z + ruz * horizonM, 2, 66), dtCarry = horizonM / Math.max(4.6, carryPace), destPt = { x: hx, z: hz }, minPBeat = 1, futureNearest = 9;
+      for (let q of opposing) {
+        if (!q.i || q.out) continue;
+        let dDest = gap(q, destPt);
+        if (dDest > 15.5) continue;
+        let vDef = topSpeed(q), toDestX = hx - q.x, toDestZ = hz - q.z, toDestL = Math.max(0.1, dDest), alignVel = ((q.vx || 0) * toDestX + (q.vz || 0) * toDestZ) / (toDestL * Math.max(1.5, vDef)), turnLag = clamp4(0.24 - alignVel * 0.11, 0.08, 0.36), effCloseM = Math.max(0, dtCarry - turnLag) * vDef, remDist = Math.max(0.3, dDest - effCloseM * 0.62);
+        remDist < futureNearest && (futureNearest = remDist);
+        let tackleRad = (q.x - p.x) * rux + (q.z - p.z) * ruz < -0.4 && gap(p, q) >= 1.85 ? 0.86 : 1.15, etaMargin = (dDest - tackleRad) / Math.max(5.2, vDef) - (dtCarry - turnLag), pBeat = 1 / (1 + Math.exp(-etaMargin * 5.4));
+        pBeat < minPBeat && (minPBeat = pBeat);
+      }
+      let pNoGkSmother = 1;
+      if (oppGkVal && !oppGkVal.out) {
+        let gkAdvance = (defsAheadOfP === 0 ? 3.5 : 1.2) * dtCarry, gkFutureDist = Math.max(0.4, gap(oppGkVal, destPt) - gkAdvance);
+        pNoGkSmother = clamp4((gkFutureDist - 1.45) / 2.85, 0.08, 1);
+      }
+      let carryYaw = bearing(hx - p.x, hz - p.z), futureShot = evaluateShotEV(hx, hz, carryYaw, futureNearest, dtCarry);
+      if (futureShot.score > 0) {
+        let gammaCarry = clamp4(0.93 + (st.dribbleDrive - 0.4) * 0.1 - (isLongAce && !carryWilling ? 0.08 : 0), 0.82, 0.98);
+        bellmanShotCarryVal = minPBeat * pNoGkSmother * gammaCarry * futureShot.score;
+      }
+    }
+    let baseMerit = 1.55 + Math.min(4.7, room) * 0.95 + cosine(turn2) * 3 - wallPen - crowdDivePen - unspreadCarryPen + starDribBonus + takeOn1v1 + flankCorridorSurge + holdAndCarryPace + openFieldAdvance + xtCarryGain + Math.max(boxDriveBonus, corridorDrive) + Math.min(boxDriveBonus, corridorDrive) * 0.35 - carryDecay - pressCarryPen + (deep && !inBox ? -3 : 0) + 0.15 * (p.dribble - 5) + carryBias + (p.i === 0 ? -14 : 0), merit = Math.max(baseMerit, bellmanShotCarryVal);
+    offer("carry", x, z, merit, { pace: carryPace, turboSurge: !!(pTurboSurge && flankCorridorSurge > 4) });
   }
-  let oppGkVal = opposing[0], gkDistVal = oppGkVal && !oppGkVal.out ? gap(p, oppGkVal) : 99, gkOffLineVal = oppGkVal && !oppGkVal.out ? depth(w, 1 - p.s, oppGkVal.x) : 0;
   if (!!(p.i && defsAheadOfP === 0 && D >= 74 && D <= 99 && u < 16 && oppGkVal && !oppGkVal.out && (gkOffLineVal > 3.6 || gkDistVal < 9.5)) && gkDistVal >= 1.8 && gkDistVal <= 6.8 && p.dribble >= 5.5 && D < 97.5 && w.rand() < 0.42) {
     let roundSide = p.z >= oppGkVal.z ? 1 : -1;
     offer("carry", clamp4(oppGkVal.x + d * 2.6, 2, 103), clamp4(oppGkVal.z + roundSide * 3.1, 14, 54), 44 + p.dribble * 1.5, { pace: 6.4, roundGk: !0 });
@@ -25799,12 +25867,12 @@ function value(w, p) {
       if (!f.i || f.out || gap(p, f) > 2) return !1;
       let [uF, hF] = aimLine(w.ball, ballPath, f);
       return uF > 0 && uF < 0.25 && hF < 0.95;
-    }), groundPinched = laneRes.blk >= 0.28 && Math.min(leftCandBlk, rightCandBlk) >= 0.24, corridorChipLoft = !wantLowCross && !shinBlocked && q.i && groundPinched && chipSkilled && length >= 19.5 && length <= 34 && space >= 3.8 && (progress >= 6 || Math.abs(z - p.z) >= 16), highLineChip = !wantLowCross && !shinBlocked && highLineBreakRun && (chipSkilled || oppLineSpace >= 27) && length >= clamp4(18 / Math.sqrt(loftBias), 14.5, 23) && progress >= 10 && block >= (chipSkilled ? 0.09 : 0.16), latSpan = Math.abs(z - p.z), switchLoft = !wantLowCross && !shinBlocked && q.i && space >= 3.2 && latSpan >= clamp4(20.5 - (loftBias - 1) * 3, 15.5, 25) && length >= clamp4(24.5 - (loftBias - 1) * 3, 18.5, 29), longLoft = !wantLowCross && !shinBlocked && space >= 3 && (length >= clamp4(27.5 - (loftBias - 1) * 4, 21, 34) && block > 0.08 || length >= clamp4(23 - (loftBias - 1) * 3.5, 18, 29) && block > clamp4(0.2 - (loftBias - 1) * 0.08, 0.05, 0.3)), loft = cross && !wantLowCross && length > 11 || !p.i && gkCloseBlock || corridorChipLoft || highLineChip || switchLoft || longLoft || !wantLowCross && !shinBlocked && dna.inCounter && length > 23 && progress > 15 && space >= 3, isCleanSwitch = q.i && latSpan >= 18 && block < 0.18 && space >= 3.8 && Math.abs(progress) < 22, targetAng = Math.abs(wrap(bearing(x - p.x, z - p.z) - p.yaw)), blindExcess = Math.max(0, targetAng - effCone), shortFlick = q.i && length <= 7.2, peripheralDiscount = targetAng <= 1.72 ? isCleanSwitch ? 0.5 : cross || inBoxPass || q.job === "cutback" || q.job === "give-and-go" ? 0.58 : 1 : 1, blindSlope = (3.8 - visionIQ * 1.8) * peripheralDiscount, turnRate = 3.6 + 0.3 * (p.control || 5.5) + (hasSkill(p, "press_resist") ? 0.65 : 0), tauTurn = Math.max(0, targetAng - 0.52) / turnRate, turnPressCost = p.i === 0 ? 0 : tauTurn * (1.35 + Math.max(0, 3.6 - pressure) * 1.45) * (shortFlick ? 0.32 : clamp4(length / 10.5, 0.8, 2.15)), hipBehind = Math.max(0, targetAng - 1.24), behindLongCost = p.i === 0 || shortFlick ? 0 : hipBehind * clamp4((length - 6.4) / 7.5, 0, 2.35) * (6.2 - visionIQ * 1.3), visionPen = p.i === 0 ? 0 : blindExcess * blindSlope + turnPressCost + behindLongCost, targetSideSign = Math.sign(z - 34), laneBonus = 0;
+    }), patHold = Math.max(0, dna.patience - 0.55), groundPinched = laneRes.blk >= 0.28 && Math.min(leftCandBlk, rightCandBlk) >= 0.24, corridorChipLoft = !wantLowCross && !shinBlocked && q.i && groundPinched && chipSkilled && length >= 19.5 + patHold * 8 && length <= 34 && space >= 3.8 + patHold * 3.4 && (progress >= 6 || Math.abs(z - p.z) >= 16), highLineChip = !wantLowCross && !shinBlocked && highLineBreakRun && (chipSkilled || oppLineSpace >= 27) && length >= clamp4(18 / Math.sqrt(loftBias), 14.5, 23) && progress >= 10 && block >= (chipSkilled ? 0.09 : 0.16), latSpan = Math.abs(z - p.z), switchLoft = !wantLowCross && !shinBlocked && q.i && block >= patHold * 0.32 && space >= 3.2 + patHold * 1.8 && latSpan >= clamp4(20.5 - (loftBias - 1) * 3 + patHold * 3.5, 15.5, 27) && length >= clamp4(24.5 - (loftBias - 1) * 3 + patHold * 4.5, 18.5, 32), longLoft = !wantLowCross && !shinBlocked && space >= 3 + patHold * 2.4 && (length >= clamp4(27.5 - (loftBias - 1) * 4 + patHold * 6, 21, 36) && block > 0.08 + patHold * 0.18 || length >= clamp4(23 - (loftBias - 1) * 3.5 + patHold * 5.5, 18, 33) && block > clamp4(0.2 - (loftBias - 1) * 0.08 + patHold * 0.2, 0.05, 0.42)), loft = cross && !wantLowCross && length > 11 || !p.i && gkCloseBlock || corridorChipLoft || highLineChip || switchLoft || longLoft || !wantLowCross && !shinBlocked && dna.inCounter && length > 23 && progress > 15 && space >= 3, isCleanSwitch = q.i && latSpan >= 18 && block < 0.18 && space >= 3.8 && Math.abs(progress) < 22, targetAng = Math.abs(wrap(bearing(x - p.x, z - p.z) - p.yaw)), blindExcess = Math.max(0, targetAng - effCone), shortFlick = q.i && length <= 7.2, peripheralDiscount = targetAng <= 1.72 ? isCleanSwitch ? 0.5 : cross || inBoxPass || q.job === "cutback" || q.job === "give-and-go" ? 0.58 : 1 : 1, blindSlope = (3.8 - visionIQ * 1.8) * peripheralDiscount, turnRate = 3.6 + 0.3 * (p.control || 5.5) + (hasSkill(p, "press_resist") ? 0.65 : 0), tauTurn = Math.max(0, targetAng - 0.52) / turnRate, turnPressCost = p.i === 0 ? 0 : tauTurn * (1.35 + Math.max(0, 3.6 - pressure) * 1.45) * (shortFlick ? 0.32 : clamp4(length / 10.5, 0.8, 2.15)), hipBehind = Math.max(0, targetAng - 1.24), behindLongCost = p.i === 0 || shortFlick ? 0 : hipBehind * clamp4((length - 6.4) / 7.5, 0, 2.35) * (6.2 - visionIQ * 1.3), visionPen = p.i === 0 ? 0 : blindExcess * blindSlope + turnPressCost + behindLongCost, targetSideSign = Math.sign(z - 34), laneBonus = 0;
     focusLane === "center" ? laneBonus = (left < 13.5 ? 4.4 : left > 18 ? -2.6 : -0.4) * tactObey : targetWingSign !== 0 && !inBoxPass && (targetSideSign === targetWingSign && left > 9.5 ? laneBonus = (7.8 + (Math.sign(p.z - 34) !== targetWingSign || u <= 11 ? 1.65 : 0)) * tactObey : targetSideSign === -targetWingSign && left > 9.5 ? laneBonus = -3.6 * tactObey : left <= 9.5 && (laneBonus = -0.95 * tactObey));
-    let sterileLateralInOpenGrass = hasOpenGrassAhead && progress < 3.2 && latSpan < 17.5 && !inBoxPass && !cross, dnaBonus = 0;
-    if (progress > 6 && block < 0.32 && (dnaBonus += clamp4(progress, 0, 26) * (dna.directness - 0.45) * 0.24 * tactObey), dna.patience > 0.55) {
-      let pat = (dna.patience - 0.5) * 2, progOrBlocked = progress >= 3 || forwardBlocked || isCleanSwitch;
-      length <= 20 && block < 0.2 && progOrBlocked && !sterileLateralInOpenGrass && (dnaBonus += 4.2 * pat * tactObey), length > 26 && !isCleanSwitch && !(foot > 46 && space > 3.2) && (dnaBonus -= 3.8 * pat * tactObey), D >= 48 && progress > 4 && length <= 22 && block < 0.22 && (dnaBonus += 3.6 * pat * tactObey), p.i === 0 && length <= 24 && (dnaBonus += 4.2 * pat);
+    let sterileLateralInOpenGrass = hasOpenGrassAhead && progress < 3.2 && latSpan < 17.5 && !inBoxPass && !cross, stallAllowance = Math.round(clamp4(1.5 + dna.patience * 5.2, 2, 7)), dnaBonus = 0;
+    if (progress > 6 && block < 0.34 && (dnaBonus += clamp4(progress, 0, 28) * (dna.directness - 0.45) * 0.32 * tactObey), dna.directness > 0.68 && !forwardBlocked && q.i && D < 66 && progress < 2.5 && pressure > 2.6 && !isCleanSwitch && (dnaBonus -= (dna.directness - 0.62) * 4.6 * tactObey), dna.patience > 0.55) {
+      let pat = (dna.patience - 0.5) * 2, techLink = clamp4(((p.pass || 5.5) + (q.control || 5.5) - 10.5) / 6.5, 0.2, 1), isRondoTriangle = q.i && !loft && length >= 4 && length <= 14.8 && block < 0.14 && space >= 2 && progress >= -5.5, progOrBlocked = progress >= 1.8 || forwardBlocked || pressure < 4.5 || isCleanSwitch || q.job === "triangle" || q.job === "give-and-go" || q.job === "pocket" || q.job === "support";
+      isRondoTriangle && progOrBlocked && !sterileLateralInOpenGrass && stallCount < stallAllowance ? dnaBonus += (4.4 + 3 * techLink + (q.job === "triangle" || q.job === "give-and-go" ? 2 : 0)) * pat * tactObey : length <= 20 && !loft && block < 0.18 && progOrBlocked && !sterileLateralInOpenGrass && stallCount < stallAllowance && (dnaBonus += 3.8 * pat * tactObey), length > 23 && !isCleanSwitch && !(foot > 48 && space > 3.8 && block < 0.12) && (dnaBonus -= 4.8 * pat * tactObey), D >= 48 && progress > 3.5 && length <= 19 && !loft && block < 0.2 && (dnaBonus += 3.4 * pat * tactObey), p.i === 0 && length <= 24 && (dnaBonus += 4.5 * pat);
     }
     sterileLateralInOpenGrass && (dnaBonus -= clamp4((fwdLaneProbe.nearestOpp - 7.5) * 0.48, 1.2, 3.6)), dna.width > 1 && D < 82 && left > 13.5 && !sterileLateralInOpenGrass && (dnaBonus += (dna.width - 0.96) * 32 * tactObey), dna.lowDefClear && D < 48 && block > 0.12 && (dnaBonus -= 4.2 * tactObey), dna.urgency < -0.35 && D >= 40 && block < 0.14 && space >= 3.4 && length <= 22 && (dnaBonus += -dna.urgency * (dna.patience > 0.55 ? 3.2 : 1.6));
     let longPenaltyMult = isCleanSwitch ? 0.5 : highLineBreakRun ? 0.35 : clamp4(1.45 - dna.directness * 1.05, 0.42, 1.55), passNextXT = pitchXT(tgtDepth, left), effBlockForComp = corridorChipLoft ? block * 0.42 : block, pComplete = clamp4((1 - effBlockForComp) * clamp4(space / 3.4, 0.25, 1), 0.1, 1), spaceVal = (q.i ? (passNextXT - curXT) * (D < 54 ? 2.35 : 1.75) * pComplete * (freshUnspread ? 0.45 + 0.55 * maturity : 1) : 0) + (q.i && !dna.lowDefClear ? weakSideSwitchValue(corr, p.z, z, space, effBlockForComp, forwardBlocked) : 0);
@@ -25813,9 +25881,9 @@ function value(w, p) {
       for (let f of opposing) f.i && !f.out && gap(f, ballPath) < 6.8 && oppAroundTarget++;
       oppAroundTarget >= 3 && space < 3.4 ? spaceVal -= 4.2 + 5.2 * danger : D < 42 && progress > 4 && space < 3.2 && (spaceVal -= (3.2 - space) * 2.2);
     }
-    if (q.i && !dna.lowDefClear && block < 0.16 && space >= 3 && (forwardBlocked && D < 52 && latSpan >= 8 && progress >= -3.5 && progress <= 6 && length <= 30 && stallCount < 2 ? spaceVal += 3 + (p.prev === q.id ? -4.5 : 0) : D < 48 && latSpan >= 5.5 && progress >= 5 && progress <= 18 && length <= 28 && space >= 3.2 && (spaceVal += 3.4 + (q.job === "support" || q.job === "width" || q.job === "triangle" ? 1.4 : 0) + (p.prev === q.id ? -3 : 0))), q.i && stallCount >= 2 && D < 64) {
-      let urg = Math.min(4, stallCount - 1) * (1 + Math.max(0, dna.urgency) * 0.45);
-      progress < 4 && pressure > 2.8 ? spaceVal -= 2.6 * urg : progress >= 5.5 && block < 0.22 && space >= 2.8 && (spaceVal += 2.3 * urg);
+    if (q.i && !dna.lowDefClear && block < 0.16 && space >= 3 && (forwardBlocked && D < 56 && latSpan >= 6.5 && progress >= -4.5 && progress <= 6.5 && length <= 28 && stallCount < stallAllowance ? spaceVal += 3 + (p.prev === q.id ? -4.5 : 0) : D < 48 && latSpan >= 5.5 && progress >= 5 && progress <= 18 && length <= 28 && space >= 3.2 && (spaceVal += 3.4 + (q.job === "support" || q.job === "width" || q.job === "triangle" ? 1.4 : 0) + (p.prev === q.id ? -3 : 0))), q.i && stallCount >= stallAllowance && D < 68) {
+      let urg = Math.min(4, stallCount - stallAllowance + 1) * (1 + Math.max(0, dna.urgency) * 0.45);
+      progress < 4 && pressure > 2.8 ? spaceVal -= 2.4 * urg : progress >= 5.5 && block < 0.22 && space >= 2.8 && (spaceVal += 2.2 * urg);
     }
     let gkResetBonus = 0;
     if (!q.i) {
@@ -25824,7 +25892,7 @@ function value(w, p) {
     }
     let isBoxRunnerJob = q.job === "near-post" || q.job === "far-post" || q.job === "cutback" || q.job === "pin-cb" || q.job === "channel-run" || q.job === "back-post", isCutbackPass = q.job === "cutback" && D > 78 && u > 10 && block < 0.36, isOverlapPass = q.job === "overlap" && progress > 1.5 && block < 0.32 && space > 2.2, isThirdManPass = (q.job === "third-man" || q.job === "late-run") && progress > 4 && block < 0.24 && space > 2.3, isThroughSplit = q.i && progress > 10.5 && tgtDepth > 56 && block < 0.2 && space > 2.4 && q.vx * d > 1.2, isHighLineBreakPass = q.i && highLineBreakRun && progress >= 10 && tgtDepth >= line - 2.5 && block < 0.34 && space >= 1.9, isTapInPass = openTapInId && q.id === openTapInId, comboJobBonus = (q.job === "give-and-go" ? 4.6 : isCutbackPass ? 12.5 : isThirdManPass ? q.job === "third-man" ? 6.6 : 4.8 : isOverlapPass ? 8 : q.job === "pocket" ? dna.lowDefClear ? 0.8 : 4.2 : q.job === "triangle" ? dna.lowDefClear ? 0.4 : D < 78 ? 2.2 : 1 : q.job === "break" ? 5.6 : isBoxRunnerJob ? 7.6 : 0) * (block < 0.42 ? 1 : 0.3) + (isThroughSplit ? 4.8 + dna.directness * 3.4 : 0) + (isHighLineBreakPass ? 6.8 + dna.directness * 5 + (dna.inCounter ? 4.4 : 0) : 0) + (isTapInPass ? 22 : 0), cleanComboBonus = q.i && !dna.lowDefClear && !sterileLateralInOpenGrass && D < 78 && length <= 22 && block < 0.16 && space >= 3 ? 1.55 : 0, bouncePen = p.prev === q.id ? q.job === "give-and-go" ? 0 : pressure > 4.2 ? -6.8 : carryTime < 1.4 ? -2.6 : -1.4 : 0, laneOpen = block < 0.56, penetratesGoal = penetratesStep || isTapInPass || isCutbackPass;
     inBoxPass && penetratesGoal && block < 0.28 && space > 1.55 && (hasOpenBoxPass = !0);
-    let boxLaneQuality = clamp4((1 - block * 1.12) * clamp4(space / 2.35, 0.38, 1), 0.22, 1), crossScore = (6 + dna.crossBias * 18) * (wantLowCross ? 1.08 : 1), boxEntryBonus = inBoxPass && penetratesGoal && laneOpen && space > 0.85 ? (left < u ? 31 : 27) * boxLaneQuality : cross && block < 0.68 ? crossScore : slot && penetratesGoal && laneOpen && space > 0.95 ? (left < u ? 18.5 : 16) * boxLaneQuality : D >= 50 && D <= 86 && progress > 5 && block < 0.28 && space > 1.7 && !dna.lowDefClear ? 6.2 : 0, possSafeMult = D < 56 && !inBoxPass && !cross ? 1 + Math.max(0, dna.patience - 0.6) * 0.95 : 1, groundBootRespect = !loft && !cross ? 1.05 + 0.14 * safeSideIQ + (block > 0.42 ? 0.18 : 0) : 1, blockWeightEff = (cross ? 2.6 : inBoxPass ? vp.blockWeight * 0.7 : D > 66 && slot ? vp.blockWeight * 0.74 : loft ? 4.2 : vp.blockWeight * 1.12 * groundBootRespect) * possSafeMult, loftTightSpacePen = loft && !cross && !inBoxPass && q.i && space < 4.6 ? Math.max(0, 4.6 - space) * (1.8 + safeSideIQ * 1.6) : 0, spacePen = (cross ? Math.max(0, 0.9 - space) * 0.45 : inBoxPass ? Math.max(0, 1.45 - space) * 0.75 : slot ? Math.max(0, 1.65 - space) * 0.65 : Math.max(0, 3.6 - space) * 1.48 + (space < 2 ? (2 - space) * 2.4 : 0)) + loftTightSpacePen, openKillerBonus = q.i && !cross && block < 0.14 && space >= 3.4 && progress >= 9.5 && D >= 28 && D <= 86 ? clamp4((progress - 8.5) * 0.24 + (space - 3.2) * 0.42, 0, 5.4) * (0.65 + 0.55 * safeSideIQ) : 0, gkShortTuning = p.i ? 0 : length <= 28 ? (gkSp - 1) * 7.5 : (1 - gkSp) * 4.5, twoPly = brain.elite > 0.12 && q.i && block < 0.24 && !cross ? evaluateTwoPly(w, p, q, ballPath, line, d, brain.elite) : { bonus: 0, nextId: 0 }, phaseBonus = 0;
+    let boxLaneQuality = clamp4((1 - block * 1.12) * clamp4(space / 2.35, 0.38, 1), 0.22, 1), earlyRunwayCrossDisc = cross && hasOpenGrassAhead && D < 84.5 && fwdLaneProbe.nearestOpp >= 8 ? clamp4(1 - (85 - D) * 0.055, 0.5, 1) : 1, crossScore = (6 + dna.crossBias * 18) * (wantLowCross ? 1.08 : 1) * earlyRunwayCrossDisc, boxEntryBonus = inBoxPass && penetratesGoal && laneOpen && space > 0.85 ? (left < u ? 31 : 27) * boxLaneQuality : cross && block < 0.68 ? crossScore : slot && penetratesGoal && laneOpen && space > 0.95 ? (left < u ? 18.5 : 16) * boxLaneQuality : D >= 50 && D <= 86 && progress > 5 && block < 0.28 && space > 1.7 && !dna.lowDefClear ? 6.2 : 0, possSafeMult = D < 56 && !inBoxPass && !cross ? 1 + Math.max(0, dna.patience - 0.6) * 0.95 : 1, groundBootRespect = !loft && !cross ? 1.05 + 0.14 * safeSideIQ + (block > 0.42 ? 0.18 : 0) : 1, loftPatienceMult = loft && !cross && q.i ? 1 + patHold * 1.65 : 1, blockWeightEff = (cross ? 2.6 : inBoxPass ? vp.blockWeight * 0.7 : D > 66 && slot ? vp.blockWeight * 0.74 : loft ? 4.2 * loftPatienceMult : vp.blockWeight * 1.12 * groundBootRespect) * possSafeMult, vKeep = clamp4((dna.patience - 0.38) * 10.2 - Math.max(0, dna.urgency) * 3.4, 0.35, 6) * tactObey, pRetain = q.i ? loft && !cross ? clamp4((1 - effBlockForComp * 0.55) * clamp4(0.38 + (space - 2.4) * 0.14 + ((q.head || 6) - 6.5) * 0.05, 0.24, 0.95), 0.08, 0.95) : clamp4((1 - block * 0.94) * clamp4(space / 2.85, 0.36, 1), 0.08, 0.99) : 0.98, retentionCost = q.i ? (1 - pRetain) * (vKeep + danger * 2.1) * (inBoxPass && penetratesGoal ? 0.4 : cross ? 0.55 : 1) : 0, loftTightSpacePen = loft && !cross && !inBoxPass && q.i && space < 4.6 ? Math.max(0, 4.6 - space) * (1.8 + safeSideIQ * 1.6 + patHold * 2.5) : 0, spacePen = (cross ? Math.max(0, 0.9 - space) * 0.45 : inBoxPass ? Math.max(0, 1.45 - space) * 0.75 : slot ? Math.max(0, 1.65 - space) * 0.65 : Math.max(0, 3.6 - space) * 1.48 + (space < 2 ? (2 - space) * 2.4 : 0)) + loftTightSpacePen, openKillerBonus = q.i && !cross && block < 0.14 && space >= 3.4 && progress >= 9.5 && D >= 28 && D <= 86 ? clamp4((progress - 8.5) * 0.24 + (space - 3.2) * 0.42, 0, 5.4) * (0.65 + 0.55 * safeSideIQ) : 0, gkShortTuning = p.i ? 0 : length <= 28 ? (gkSp - 1) * 7.5 : (1 - gkSp) * 4.5, twoPly = brain.elite > 0.12 && q.i && block < 0.24 && !cross ? evaluateTwoPly(w, p, q, ballPath, line, d, brain.elite) : { bonus: 0, nextId: 0 }, phaseBonus = 0;
     if (brain.elite > 0.12 && q.i)
       if (brain.phase === "CIRCULATE")
         !sterileLateralInOpenGrass && block < 0.14 && space >= 3.2 && latSpan >= 7.5 && progress >= -5.5 && progress <= 12 && p.prev !== q.id ? phaseBonus += (3.8 + (isCleanSwitch ? 2.4 : 0)) * brain.elite : block > 0.22 && progress > 6 && !inBoxPass && (phaseBonus -= 5 * brain.elite);
@@ -25850,7 +25918,7 @@ function value(w, p) {
         accessTransferPen = deficit * (lateralOrBack ? 32 : 12) * (0.85 + 0.3 * finishDrive) + runwayLateralBoost;
       }
     }
-    let effBoxEntry = boxEntryBonus * marginalKeep, effOpenKiller = openKillerBonus * marginalKeep, effTwoPly = twoPly.bonus * marginalKeep, effPhase = phaseBonus > 0 ? phaseBonus * marginalKeep : phaseBonus, effDna = dnaBonus > 0 ? dnaBonus * marginalKeep : dnaBonus, effComboJob = comboJobBonus * (isTapInPass ? 1 : 0.35 + 0.65 * marginalKeep), effCleanCombo = cleanComboBonus * marginalKeep, progressEff = q.i ? progress : Math.max(-5, progress), score = 2.95 + clamp4(progressEff, -14, 25) * (D < 48 ? 0.14 : 0.26) + 0.42 * Math.min(space, 8) - Math.max(0, length - 16) * (cross || isOverlapPass ? 0.04 : 0.12) * longPenaltyMult - blockWeightEff * effBlockForComp - spacePen - visionPen - offsideRiskPen - accessTransferPen + 0.72 * Math.max(0, 3.5 - pressure) - 0.38 * p.pref.xBall * indWeight + 0.88 * Math.min(4, carryTime) * marginalKeep + 0.58 * Math.max(0, 2.8 - pressure) + effBoxEntry + effOpenKiller + effTwoPly + effPhase + counterSurgeBonus + squareTapBonus + (p.i === 0 ? 7 : 0) + gkShortTuning + bouncePen + effComboJob + effCleanCombo + spaceVal + gkResetBonus + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + effDna + 0.28 * w.rand();
+    let effBoxEntry = boxEntryBonus * marginalKeep, effOpenKiller = openKillerBonus * marginalKeep, effTwoPly = twoPly.bonus * marginalKeep, effPhase = phaseBonus > 0 ? phaseBonus * marginalKeep : phaseBonus, effDna = dnaBonus > 0 ? dnaBonus * marginalKeep : dnaBonus, effComboJob = comboJobBonus * (isTapInPass ? 1 : 0.35 + 0.65 * marginalKeep), effCleanCombo = cleanComboBonus * marginalKeep, progressEff = q.i ? progress : Math.max(-5, progress), score = 2.95 + clamp4(progressEff, -14, 25) * (D < 48 ? 0.14 : 0.26) + 0.42 * Math.min(space, 8) - Math.max(0, length - 16) * (cross || isOverlapPass ? 0.04 : 0.12) * longPenaltyMult - blockWeightEff * effBlockForComp - spacePen - visionPen - offsideRiskPen - accessTransferPen - retentionCost + 0.72 * Math.max(0, 3.5 - pressure) - 0.38 * p.pref.xBall * indWeight + 0.88 * Math.min(4, carryTime) * marginalKeep + 0.58 * Math.max(0, 2.8 - pressure) + effBoxEntry + effOpenKiller + effTwoPly + effPhase + counterSurgeBonus + squareTapBonus + (p.i === 0 ? 7 : 0) + gkShortTuning + bouncePen + effComboJob + effCleanCombo + spaceVal + gkResetBonus + 0.052 * p.pref.xRisk * indWeight * progress + 0.052 * p.pref.xWidth * indWeight * (left - u) + laneBonus + effDna + 0.28 * w.rand();
     offer("pass", x, z, score, {
       to: q.id,
       loft,
@@ -25863,15 +25931,10 @@ function value(w, p) {
     });
   }
   if (p.i && range < 32 && g > 0.3) {
-    let congestion = 0;
-    for (let f of opposing) if (!f.out && f.i) {
-      let [t, h] = aimLine(p, goal, f);
-      t > 0 && t < 1 && (congestion += Math.max(0, 1 - h / 1.52));
-    }
-    let isLongAce = hasSkill(p, "long_shot"), isPoacherAce = hasSkill(p, "poacher"), inCurlZone = hasSkill(p, "finesse_curler") && D >= 78 && u >= 4.2 && u <= 18.5 && range <= 25 && congestion < 1.25, aceAssistNow = w.t < (p.aceAssistUntil || 0), effAlpha = Math.atan2(7.32 * g, Math.max(0.5, g * g + u * u - 13.3956)) * (1 + (inCurlZone ? 0.28 : 0) + (isPoacherAce && range <= 16.5 ? 0.2 : 0) + (invertedSide && u > 4.5 ? 0.07 : 0)), pLane = Math.exp(-0.34 * congestion), flightSaveDecay = Math.exp(-Math.max(0, range - 11.5) * (isLongAce ? 0.028 : 0.044)), shotTurnAng = Math.abs(wrap(goalDirAng - p.yaw)), turnRateShot = 4 + 0.3 * (p.control || 5.5) + (hasSkill(p, "press_resist") ? 0.55 : 0), tauTurnShot = Math.max(0, shotTurnAng - 0.62) / turnRateShot, pTurnSafe = clamp4(1 - tauTurnShot * (0.36 + Math.max(0, 2.6 - pressure) * 0.45), 0.22, 1), offBalancePen = Math.max(0, shotTurnAng - 1.25) * (4.6 + Math.max(0, 2.8 - pressure) * 2.5), shootSkill = clamp4(((p.shoot || 5) - 4) / 5.2 + 0.04 * clamp4(p.formTier || 0, -2, 2) + (aceAssistNow ? 0.12 : 0), 0.12, 1.18), gkExposedBonus = oppGkVal && !oppGkVal.out && gkOffLineVal > 3.2 && defsAheadOfP <= 1 ? clamp4((gkOffLineVal - 3) * 0.045, 0, 0.2) : 0, evGoal = clamp4((1 - Math.exp(-2.85 * effAlpha)) * flightSaveDecay * pLane * pTurnSafe * (0.76 + 0.46 * shootSkill + gkExposedBonus), 5e-3, 0.96) * 114, evRebound = pLane * pTurnSafe * clamp4(effAlpha * 0.95, 0.1, 0.48) * 9.5, blockRiskCost = (1 - pLane * pTurnSafe) * clamp4((range - 15) * 0.62, 1, 6.8) + (pressure < 2.05 && range > 16.5 ? (2.05 - pressure) * clamp4((range - 15) * 0.55, 1, 4.8) : 0) + offBalancePen, aceShotDrive = (isLongAce && range > 16.5 && range <= 28.5 && congestion < 1 ? 3.8 : 0) + (inCurlZone ? 3.2 : 0) + (isPoacherAce && range <= 16 && congestion < 1.25 ? 2.8 : 0), lateUrgencyShot = dna.urgency > 0.35 && range < 24 && congestion < 1.6 ? dna.urgency * (2.6 + Math.max(0, 6.2 - (p.mental || 5.5)) * 0.65) : 0, personalShotBias = 0.8 * p.pref.xFinish * indWeight + (dna.directness - 0.48) * 2.8, score = evGoal + evRebound - blockRiskCost + aceShotDrive + lateUrgencyShot + personalShotBias, farSign = (oppGkVal?.z ?? 34) > 34 ? -1 : 1, nearSign = -farSign, shotStyle = "finesse", aimSign = farSign, rollStyle = w.rand(), canChip = p.i && defsAheadOfP <= 1 && D >= 76 && D <= 98 && u < 15 && oppGkVal && !oppGkVal.out && gkOffLineVal >= 2.2 && gkDistVal >= 2 && gkDistVal <= 12.8 && p.shoot + p.control >= 10;
-    inCurlZone && rollStyle < 0.76 ? (shotStyle = "finesse", aimSign = farSign) : canChip && rollStyle < 0.42 ? (shotStyle = "chip", aimSign = farSign) : u > 3.2 && u < 14.5 && rollStyle < 0.3 ? (shotStyle = "nearPost", aimSign = nearSign) : rollStyle < 0.56 ? (shotStyle = "low", aimSign = farSign) : rollStyle < 0.78 ? (shotStyle = "finesse", aimSign = farSign) : (shotStyle = "power", aimSign = w.rand() < 0.75 ? farSign : nearSign);
-    let cornerOffset = shotStyle === "chip" ? 1.1 + w.rand() * 0.95 : isLongAce || isPoacherAce || inCurlZone || aceAssistNow ? 2.78 + w.rand() * 0.38 : shotStyle === "nearPost" ? 2.34 + w.rand() * 0.52 : 2.28 + w.rand() * 0.56;
-    offer("shot", goal.x, 34 + aimSign * cornerOffset, score, { shotStyle });
+    let shotEv = evaluateShotEV(p.x, p.z, p.yaw, pressure, 0), inCurlZone = shotEv.inCurlZone, gw = shotEv.gw || goalWindowReading(w, p.s, p), rollStyle = w.rand(), canChip = p.i && defsAheadOfP <= 1 && D >= 76 && D <= 98 && u < 15 && oppGkVal && !oppGkVal.out && gkOffLineVal >= 2.2 && gkDistVal >= 2 && gkDistVal <= 12.8 && p.shoot + p.control >= 10, openPref = clamp4(0.5 + gw.openShare * 0.44, 0.7, 0.95), pickOpen = w.rand() < openPref, shotStyle = "finesse";
+    inCurlZone && rollStyle < 0.76 ? shotStyle = "finesse" : canChip && rollStyle < 0.42 ? shotStyle = "chip" : !pickOpen && u > 2.8 && u < 15.5 ? shotStyle = "nearPost" : rollStyle < 0.56 ? shotStyle = "low" : rollStyle < 0.78 ? shotStyle = "finesse" : shotStyle = "power";
+    let baseAimZ = shotStyle === "chip" ? clamp4(gw.openZ * 0.65 + 34 * 0.35 + (w.rand() - 0.5) * 0.7, 31.6, 36.4) : (pickOpen ? gw.openZ : gw.altZ) + (w.rand() - 0.5) * (isLongAce || isPoacherAce || inCurlZone || aceAssistNow ? 0.36 : 0.54);
+    offer("shot", goal.x, clamp4(baseAimZ, 30.72, 37.28), shotEv.score, { shotStyle });
   }
   let gkClrPress = 2.8 + (1 - gkSp) * 2.2, gkClrScore = 2.6 - dna.patience * 1.8 + (1 - gkSp) * 4.5, siegeOrLeadStress = !(p.i && (hasSkill(p, "press_resist") || (p.mental || 5.5) >= 7.8 && dna.patience >= 0.72)) && p.i && D < 26 && pressure < 2.05 && (dna.urgency < -0.45 && plan.score < 5.2 || (dna.sideMomentum || 0) < -0.42 && (p.energy ?? 1) < 0.68 && plan.score < 4.4), defendClear = dna.lowDefClear && (p.i && D < 26 && pressure < 1.85 && plan.score < 5.5 || !p.i && pressure < 4.8 + (1 - gkSp) * 1.8 && plan.score < 4.8 + (1 - gkSp) * 2.6) || siegeOrLeadStress;
   if (plan.score === -100 || !p.i && pressure < gkClrPress && plan.score < gkClrScore || defendClear) {
@@ -25889,7 +25952,7 @@ function value(w, p) {
     }
     offer("clear", clrX, clrZ, 20, { loft: !0 });
   }
-  if (p.i && candidates.length > 1 && plan.type !== "clear" && plan.score < 50) {
+  if (p.i && candidates.length > 1 && plan.type !== "clear") {
     let anxiousTemp = Math.abs(dna.urgency) > 0.35 && (p.mental || 5.5) < 6 ? Math.abs(dna.urgency) * 0.25 : 0, temp = clamp4(0.9 - ((p.mental || 5.5) - 5.5) * 0.13 + (p.energy < 0.58 ? 0.32 : 0) + anxiousTemp, 0.36, 1.5);
     return softmaxPick(candidates, temp, w.rand) || plan;
   }
@@ -26080,7 +26143,8 @@ function release(w, p, a) {
     let tgtD = depth(w, p.s, x);
     tgtD > w.possState.maxDepth + 6 ? (w.possState.maxDepth = tgtD, w.possState.stallPasses = 0) : tgtD <= w.possState.maxDepth + 4 && (w.possState.stallPasses = (w.possState.stallPasses || 0) + 1);
   }
-  if (a.type === "pass" && !a.restart && !loft && !a.cross && !isThrow && !isGkThrow && dist <= 20 && progressX > 1.5 && p.i && !p.back && pD >= 40 && pD <= 78 && w.rand() < 0.45 && (p.giveGoUntil = w.t + 1.65), shot && w.lastShotAt && (w.lastShotAt[p.s] = w.t), a.restart === "corner" && (w.lastCornerAt = w.t, w.lastCornerSide = p.s), w.teamStats?.[p.s]) {
+  let isPossOrder = w.orders?.[p.s] === "possession", giveGoAllowed = p.i && (!p.back || p.wide && pD >= 52) && pD >= 36 && pD <= 86 && (dist <= 14.5 && progressX >= -2.2 && isPossOrder || dist <= 20 && progressX > 1.2), giveGoProb = clamp4(0.32 + ((p.style?.tempoIQ ?? 0.5) - 0.4) * 0.36 + (isPossOrder && dist <= 14.5 ? 0.18 : 0), 0.28, 0.76);
+  if (a.type === "pass" && !a.restart && !loft && !a.cross && !isThrow && !isGkThrow && giveGoAllowed && w.rand() < giveGoProb && (p.giveGoUntil = w.t + (isPossOrder && dist <= 13.5 ? 1.45 : 1.65)), shot && w.lastShotAt && (w.lastShotAt[p.s] = w.t), a.restart === "corner" && (w.lastCornerAt = w.t, w.lastCornerSide = p.s), w.teamStats?.[p.s]) {
     let st = w.teamStats[p.s];
     if (shot) st.shots++;
     else if (a.type === "pass") {
@@ -26573,11 +26637,11 @@ function support(w, s) {
       let halfSpaceSign = effWingSign !== 0 ? effWingSign : lane > 10 ? side : p.lane >= 0 ? 1 : -1;
       tz = clamp4(34 + halfSpaceSign * (lane > 14 ? 10.2 : 9.2) + (b.z - 34) * 0.16 + wingPull * 0.35, 11.5, 56.5), task = "pocket", pace = (gap(p, pos(w, s, tx, tz)) > 8 ? 7.45 : 6.35) + paceBoost;
     } else if (p === triangleHelper && w.own) {
-      let prefSign = effWingSign !== 0 ? effWingSign : dna.width > 1.02 ? w.own.z >= 34 ? 1 : -1 : Math.abs(w.own.z - 34) > 15 ? w.own.z > 34 ? -1 : 1 : p.z >= w.own.z ? 1 : -1, fwdStep = dna.inCounter ? 15.5 : clamp4(13.8 - dna.patience * 3.4 + drive * 3, 9.5, 15.8), latStep = clamp4(12.8 + (dna.width - 0.9) * 28, 12.8, 18.2), inMidPocket = oppBackX - oppMidX >= 4.2 && Math.abs(pocketX - (x + fwdStep)) < 16;
-      tx = clamp4(inMidPocket ? pocketX : x + fwdStep, 18, Math.min(94, line - 1.1)), tz = clamp4(w.own.z + prefSign * latStep, 4.5, 63.5), task = "triangle", pace = (dna.inCounter ? 8.25 : 7.45) + paceBoost;
+      let rondoTight = dna.inCounter ? 0 : clamp4((dna.patience - 0.55) / 0.4, 0, 1), prefSign = effWingSign !== 0 ? effWingSign : dna.width > 1.02 ? w.own.z >= 34 ? 1 : -1 : Math.abs(w.own.z - 34) > 15 ? w.own.z > 34 ? -1 : 1 : p.z >= w.own.z ? 1 : -1, fwdStep = dna.inCounter ? 15.5 : clamp4(13.6 - rondoTight * 7.2 + drive * (2.6 - rondoTight * 1.1), 5.2, 15.8), latStep = clamp4(13 - rondoTight * 6.4 + (dna.width - 0.94) * 20, 5.6, 18), inMidPocket = rondoTight < 0.45 && oppBackX - oppMidX >= 4.2 && Math.abs(pocketX - (x + fwdStep)) < 16;
+      tx = clamp4(inMidPocket ? pocketX : x + fwdStep, 16, Math.min(94, line - 1.1)), tz = clamp4(w.own.z + prefSign * latStep, 4.5, 63.5), task = "triangle", pace = (dna.inCounter ? 8.25 : 7.35 + rondoTight * 0.45) + paceBoost;
     } else if (p === pivotHelper && w.own) {
-      let oppSign = (triangleHelper ? triangleHelper.tz ?? triangleHelper.z : w.own.z) >= w.own.z ? -1 : 1, stepX = inBuildUp ? 7 : -2.8 + dna.patience * 2.2;
-      tx = clamp4(x + stepX, 15, Math.min(84, line - 2.5)), tz = clamp4(w.own.z + oppSign * 14.6, 5, 63), task = "support", pace = 6.85 + paceBoost;
+      let rondoTight = dna.inCounter ? 0 : clamp4((dna.patience - 0.55) / 0.4, 0, 1), oppSign = (triangleHelper ? triangleHelper.tz ?? triangleHelper.z : w.own.z) >= w.own.z ? -1 : 1, stepX = inBuildUp ? 7 - rondoTight * 2.2 : -2.8 + dna.patience * 2.4, latPiv = 14.4 - rondoTight * 6.6;
+      tx = clamp4(x + stepX, 14, Math.min(85, line - 2.2)), tz = clamp4(w.own.z + oppSign * latPiv, 5, 63), task = "support", pace = 6.85 + rondoTight * 0.45 + paceBoost;
     } else if (p.back) {
       let siegePush = (dna.siegeDrive || 0) * 1.4, cbCap = Math.min(54.5, dna.attBackCap + (oppRetreated ? siegePush : 0));
       p.wide ? cbCap = Math.min(cbCap, outletGuard.maxSafeBackDepth + 4.5) : cbCap = Math.min(cbCap, outletGuard.maxSafeBackDepth), looseBall && x > 50 ? cbCap = Math.min(cbCap, Math.max(26, x - 20)) : !p.wide && x > 66 && (cbCap = Math.min(cbCap, Math.max(34, x - 18.5)));
@@ -26668,12 +26732,14 @@ function support(w, s) {
       if (sl) {
         let gx = sl.x, gz = sl.z, isHalfSpace = sl.kind === "front5" && (sl.laneIdx === 1 || sl.laneIdx === 3), hsSign = sl.laneIdx === 1 ? -1 : 1;
         brain.phase === "BREAK" && isHalfSpace && carrierComposure >= 0.45 && (brain.gapSide === hsSign || hsSign === -side || deliveryWindow >= 0.25) ? (gx = clamp4(Math.max(gx + 7, oppBackX + 0.3), 64, Math.min(96.5, line - 0.3)), task = "third-man", pace = Math.max(pace, 8.7 + brain.elite * 0.25), showArrow = !0) : (sl.kind === "back3" || sl.kind === "piv2") && (gz = clamp4(gz + (b.z - 34) * (sl.kind === "piv2" ? 0.24 : 0.16), 8, 60), sl.kind === "piv2" && (task = "support"));
-        let wGrid = clamp4((0.28 + 0.36 * brain.elite) * (brain.gridBlend || 0), 0, 0.64);
+        let rondoRoleKeep = p === triangleHelper || p === pivotHelper ? clamp4((dna.patience - 0.55) / 0.4, 0, 1) * 0.72 : 0, wGrid = clamp4((0.28 + 0.36 * brain.elite) * (brain.gridBlend || 0) * (1 - rondoRoleKeep), 0, 0.64);
         tx = tx * (1 - wGrid) + gx * wGrid, tz = tz * (1 - wGrid) + gz * wGrid;
       }
     }
     let leadShoulderBreak = isBoxSlot && rank <= 1 && deliveryWindow >= 0.34 || task === "third-man", offMargin = task === "break" || leadShoulderBreak ? -0.4 : isBoxSlot ? 0.15 : 0.45, ceiling = Math.min(101.5, Math.max(ownDepth > line + 0.85 ? line - 0.9 : line - offMargin, 12));
-    if (tx = clamp4(tx, 4, ceiling), !isBoxSlot && task !== "width" && task !== "overlap" && task !== "third-man") {
+    tx = clamp4(tx, 4, ceiling);
+    let preserveRondoTriangle = (p === triangleHelper || p === pivotHelper) && dna.patience >= 0.72;
+    if (!isBoxSlot && !preserveRondoTriangle && task !== "width" && task !== "overlap" && task !== "third-man") {
       let occ5 = corridorOccupancy5(w, s, p, !0);
       tz = balanceCorridorZ(occ5, p, tz, { isBoxSlot: !1, protectCenter: !1 });
     }
@@ -26698,7 +26764,7 @@ function support(w, s) {
           let md = Math.hypot(test.x - (f.tx ?? f.x), test.z - (f.tz ?? f.z));
           md < minMate && (minMate = md);
         }
-        let matePen = minMate < 9 ? (9 - minMate) * 0.92 : 0, candXT = pitchXT(cDepth, Math.abs(cZ - 34)), progBonus = !inBuildUp && cDepth > x + 2.5 && lanePen < 0.4 ? Math.max(0, candXT - curBallXT) * 0.24 : 0, moveCost = Math.hypot(dDepth, dLat) * 0.18, stickyMem = p.tx != null && p.tz != null ? -Math.min(4, len(test.x - p.tx, test.z - p.tz) * 0.1) : 0, sideMem = prefSide && Math.sign(dLat) === prefSide ? 0.45 : 0, sc = Math.min(6.5, minOpp) * 0.68 - lanePen - matePen + progBonus - moveCost + stickyMem + sideMem;
+        let mateComfort = 9 - (!p.back && gap(test, b) < 16.5 ? clamp4((dna.patience - 0.55) / 0.4, 0, 1) : 0) * 3.4, matePen = minMate < mateComfort ? (mateComfort - minMate) * 0.92 : 0, candXT = pitchXT(cDepth, Math.abs(cZ - 34)), progBonus = !inBuildUp && cDepth > x + 2.5 && lanePen < 0.4 ? Math.max(0, candXT - curBallXT) * 0.24 : 0, moveCost = Math.hypot(dDepth, dLat) * 0.18, stickyMem = p.tx != null && p.tz != null ? -Math.min(4, len(test.x - p.tx, test.z - p.tz) * 0.1) : 0, sideMem = prefSide && Math.sign(dLat) === prefSide ? 0.45 : 0, sc = Math.min(6.5, minOpp) * 0.68 - lanePen - matePen + progBonus - moveCost + stickyMem + sideMem;
         return { test, sc, dLat, lanePen, minOpp };
       }, baseEv = eval2D(0, 0), best = baseEv;
       if (baseEv.lanePen > (inBuildUp ? 0.65 : 0.35) || !inBuildUp && baseEv.minOpp < 3.6) {
@@ -26724,8 +26790,8 @@ function support(w, s) {
         }
       }
     }
-    let baseSep = isBoxSlot ? 4.5 : task === "overlap" || task === "give-and-go" || task === "third-man" ? 7.4 : 11.2, xPushWeight = isBoxSlot ? 0.08 : p.back ? 0.16 : 0.46, repelFrom = (fx, fz, isCar, sameRole) => {
-      let dx = point.x - fx, dz = point.z - fz, g = Math.hypot(dx, dz), sep = isCar ? isBoxSlot ? 4 : task === "give-and-go" || task === "overlap" || task === "third-man" ? 6.4 : 9.2 : sameRole && !isBoxSlot ? baseSep + 0.6 : baseSep;
+    let rondoBallSide = !isBoxSlot && !p.back && gap(point, b) < 16.5 ? clamp4((dna.patience - 0.55) / 0.4, 0, 1) : 0, baseSep = isBoxSlot ? 4.5 : task === "overlap" || task === "give-and-go" || task === "third-man" ? 6.8 : 11.2 - rondoBallSide * 4.8, xPushWeight = isBoxSlot ? 0.08 : p.back ? 0.16 : 0.46, repelFrom = (fx, fz, isCar, sameRole) => {
+      let dx = point.x - fx, dz = point.z - fz, g = Math.hypot(dx, dz), sep = isCar ? isBoxSlot ? 4 : task === "give-and-go" || task === "overlap" || task === "third-man" ? 5.6 : 9.2 - rondoBallSide * 3.6 : sameRole && !isBoxSlot ? baseSep + 0.5 : baseSep;
       if (g < sep && g > 0.01) {
         let push = (sep - g) * 0.84;
         point.x = clamp4(point.x + dx / g * push * xPushWeight, 3.5, 101.5), point.z = clamp4(point.z + dz / g * push * 0.98, 2.8, 65.2);
@@ -27148,7 +27214,7 @@ function headBall(w, p, b, contested = !1) {
   f && f.type === "pass" && f.s === p.s && f.from !== p.id && (w.teamStats?.[p.s] && w.teamStats[p.s].passesOk++, w.lastPassBy[p.s] = { uid: f.fromUid, num: f.fromNum, name: f.fromName || w.names[f.from] || "", toUid: p.uid, toId: p.id, t: w.t }, note(w, "complete", p, { from: f.from }));
   let isAerial = hasSkill(p, "aerial_king"), nearOpp = contested || w.teams[1 - p.s].some((q) => !q.out && gap(q, p) < (isAerial ? 4.8 : 3.6)), oppLowBlock = w.orders?.[1 - p.s] === "defend", maxHeadShotDist = isAerial ? oppLowBlock ? 15.5 : 21.5 : oppLowBlock ? nearOpp ? 11.4 : 13.8 : 19.5;
   if (gap(p, goal) < maxHeadShotDist) {
-    let formAim = clamp4(1 - 0.07 * (p.formTier || 0), 0.82, 1.18) * (isAerial ? 0.58 : 1), farSign = w.teams[1 - p.s][0].z > 34 ? -1 : 1, aimSign = w.rand() < 0.3 ? -farSign : farSign, isCornerHead = f?.hit?.restart === "corner", headSkillAcc = clamp4(1.16 - (p.head || 6) * 0.045, 0.72, 1.08), cornerJostle = isCornerHead ? isAerial ? 1.8 : 3.4 : 0, aimZ = 34 + aimSign * (isCornerHead ? isAerial ? 2.45 : 2.05 : isAerial ? 2.65 : 2.2) + (w.rand() - 0.5) * ((isAerial ? 2.6 : 4.8) + cornerJostle) * formAim * headSkillAcc, hSpeed = isCornerHead ? isAerial ? 15.4 + 0.76 * p.head : 13.2 + 0.7 * p.head : isAerial ? (16.8 + 0.92 * p.head) * 1.18 : 14.6 + 0.86 * p.head, divingHead = b.y < 1.38, hVy = isAerial ? -0.75 + 0.98 * w.rand() : divingHead ? -0.65 + 0.85 * w.rand() : -0.58 + 1.18 * w.rand();
+    let formAim = clamp4(1 - 0.07 * (p.formTier || 0), 0.82, 1.18) * (isAerial ? 0.58 : 1), gwH = goalWindowReading(w, p.s, p), pickOpenH = w.rand() < clamp4(0.48 + gwH.openShare * 0.42, 0.68, 0.92), isCornerHead = f?.hit?.restart === "corner", headSkillAcc = clamp4(1.16 - (p.head || 6) * 0.045, 0.72, 1.08), cornerJostle = isCornerHead ? isAerial ? 1.8 : 3.4 : 0, aimZ = (pickOpenH ? gwH.openZ : gwH.altZ) + (w.rand() - 0.5) * ((isAerial ? 2.4 : 4.5) + cornerJostle) * formAim * headSkillAcc, hSpeed = isCornerHead ? isAerial ? 15.4 + 0.76 * p.head : 13.2 + 0.7 * p.head : isAerial ? (16.8 + 0.92 * p.head) * 1.18 : 14.6 + 0.86 * p.head, divingHead = b.y < 1.38, hVy = isAerial ? -0.75 + 0.98 * w.rand() : divingHead ? -0.65 + 0.85 * w.rand() : -0.58 + 1.18 * w.rand();
     strike(b, goal.x, aimZ, hSpeed, hVy), w.teamStats?.[p.s] && w.teamStats[p.s].shots++;
     let ace = isAerial ? recordAceTrigger(w, p, "aerial_king", "\u5934\u7403\u653B\u95E8") : null, hit = note(w, "header", p, { contested: !!contested, diving: divingHead, ...ace ? { aceId: ace.aceId, aceName: ace.aceName } : {} }), hGkMod = isCornerHead ? ace ? -0.14 : 0.04 : ace ? -0.26 : -0.06;
     w.flight = { from: p.id, type: "shot", s: p.s, time: w.t, ignore: w.t + 0.19, hit, shotDist: +gap(p, goal).toFixed(1), shotCombo: !0, ...ace ? { aceId: ace.aceId, aceName: ace.aceName } : {}, ...hGkMod ? { gkMod: hGkMod } : {} };
@@ -27197,13 +27263,13 @@ function volleyShot(w, p, b) {
   if (toGoalAng > 1.15) return !1;
   let etaPow = torsoKickTransfer(toGoalAng), f = w.flight;
   f && f.type === "pass" && f.s === p.s && f.from !== p.id && (w.teamStats?.[p.s] && w.teamStats[p.s].passesOk++, w.lastPassBy[p.s] = { uid: f.fromUid, num: f.fromNum, name: f.fromName || w.names[f.from] || "", toUid: p.uid, toId: p.id, t: w.t }, note(w, "complete", p, { from: f.from }));
-  let isPoacher = hasSkill(p, "poacher"), isCornerVol = f?.hit?.restart === "corner", angErrScale = 1 + Math.pow(1 - Math.cos(toGoalAng), 1.5) * 1.45, formAim = clamp4(1 - 0.07 * (p.formTier || 0), 0.8, 1.2) * (isPoacher ? 0.48 : 1) * angErrScale, farSign = w.teams[1 - p.s][0].z > 34 ? -1 : 1, aimSign = w.rand() < 0.28 ? -farSign : farSign, aimOff = isCornerVol ? isPoacher ? 2.05 : 1.55 : isPoacher ? 2.85 : 2.55, aimSpread = (isPoacher ? 1.9 : 4.6) + (isCornerVol ? 5.4 : 0), aimZ = 34 + aimSign * aimOff + (w.rand() - 0.5) * aimSpread * formAim, vSpeed = clamp4((22.5 + p.shoot * 0.82) * (isPoacher ? 1.16 : 1) * (isCornerVol ? 0.78 : 1) * (0.52 + 0.48 * etaPow), 14.5, 33.5), spinY = p.foot * d * (isPoacher ? 7.2 : 4.8), spinTop = isPoacher ? 6.4 : 4.2, tF = clamp4(gap(b, { x: goal.x, z: aimZ }) / Math.max(12, vSpeed), 0.18, 1.1), dist = Math.max(0.5, gap(b, { x: goal.x, z: aimZ })), fx = (goal.x - b.x) / dist, nx = -((aimZ - b.z) / dist), nz = fx, compLat = -0.38 * spinY * vSpeed * 0.0155 * tF * tF, vyBase = (0.72 + w.rand() * 1.48 - b.y + 4.905 * tF * tF) / tF, vyNoise = (w.rand() + w.rand() - 1) * (isPoacher ? 0.55 : 1.55) * angErrScale, vy = clamp4(vyBase + 0.42 * spinTop * vSpeed * 0.0115 * tF + vyNoise, 0.35, 9.2), vxTgt = goal.x + nx * compLat, vzTgt = aimZ + nz * compLat, vAimDist = Math.max(0.5, len(vxTgt - b.x, vzTgt - b.z)), vExitYaw = bearing(vxTgt - b.x, vzTgt - b.z), vYawOff = wrap(vExitYaw - p.yaw);
+  let isPoacher = hasSkill(p, "poacher"), isCornerVol = f?.hit?.restart === "corner", angErrScale = 1 + Math.pow(1 - Math.cos(toGoalAng), 1.5) * 1.45, formAim = clamp4(1 - 0.07 * (p.formTier || 0), 0.8, 1.2) * (isPoacher ? 0.48 : 1) * angErrScale, gwV = goalWindowReading(w, p.s, p), pickOpenV = w.rand() < clamp4(0.5 + gwV.openShare * 0.42, 0.7, 0.94), aimSpread = (isPoacher ? 1.8 : 4.4) + (isCornerVol ? 5.2 : 0), aimZ = (pickOpenV ? gwV.openZ : gwV.altZ) + (w.rand() - 0.5) * aimSpread * formAim, vSpeed = clamp4((22.5 + p.shoot * 0.82) * (isPoacher ? 1.16 : 1) * (isCornerVol ? 0.78 : 1) * (0.52 + 0.48 * etaPow), 14.5, 33.5), spinY = p.foot * d * (isPoacher ? 7.2 : 4.8), spinTop = isPoacher ? 6.4 : 4.2, tF = clamp4(gap(b, { x: goal.x, z: aimZ }) / Math.max(12, vSpeed), 0.18, 1.1), dist = Math.max(0.5, gap(b, { x: goal.x, z: aimZ })), fx = (goal.x - b.x) / dist, nx = -((aimZ - b.z) / dist), nz = fx, compLat = -0.38 * spinY * vSpeed * 0.0155 * tF * tF, vyBase = (0.72 + w.rand() * 1.48 - b.y + 4.905 * tF * tF) / tF, vyNoise = (w.rand() + w.rand() - 1) * (isPoacher ? 0.55 : 1.55) * angErrScale, vy = clamp4(vyBase + 0.42 * spinTop * vSpeed * 0.0115 * tF + vyNoise, 0.35, 9.2), vxTgt = goal.x + nx * compLat, vzTgt = aimZ + nz * compLat, vAimDist = Math.max(0.5, len(vxTgt - b.x, vzTgt - b.z)), vExitYaw = bearing(vxTgt - b.x, vzTgt - b.z), vYawOff = wrap(vExitYaw - p.yaw);
   if (Math.abs(vYawOff) > 1.1) {
     let cYaw = p.yaw + Math.sign(vYawOff) * 1.1;
     vxTgt = b.x + sine(cYaw) * vAimDist, vzTgt = b.z + cosine(cYaw) * vAimDist;
   }
   strike(b, vxTgt, vzTgt, vSpeed, vy, spinY, spinTop), w.teamStats?.[p.s] && w.teamStats[p.s].shots++;
-  let ace = isPoacher ? recordAceTrigger(w, p, "poacher", "\u51CC\u7A7A\u62A2\u70B9") : null, hit = note(w, "shot", p, { volley: !0, foot: p.foot, kickStyle: "power", shotStyle: aimSign !== farSign ? "nearPost" : "power", speed: vSpeed, vx: +b.vx.toFixed(2), vz: +b.vz.toFixed(2), spinY, spinTop, ...ace ? { aceId: ace.aceId, aceName: ace.aceName } : {} }), vGkMod = isCornerVol ? ace ? 0.02 : 0.22 : ace ? -0.42 : -0.025;
+  let ace = isPoacher ? recordAceTrigger(w, p, "poacher", "\u51CC\u7A7A\u62A2\u70B9") : null, hit = note(w, "shot", p, { volley: !0, foot: p.foot, kickStyle: "power", shotStyle: pickOpenV ? "power" : "nearPost", speed: vSpeed, vx: +b.vx.toFixed(2), vz: +b.vz.toFixed(2), spinY, spinTop, ...ace ? { aceId: ace.aceId, aceName: ace.aceName } : {} }), vGkMod = isCornerVol ? ace ? 0.02 : 0.22 : ace ? -0.42 : -0.025;
   return w.flight = { from: p.id, type: "shot", s: p.s, time: w.t, ignore: w.t + 0.2, hit, shotDist: +dist.toFixed(1), shotCombo: !isCornerVol, ...ace ? { aceId: ace.aceId, aceName: ace.aceName, gkMod: vGkMod, aceShot: !isCornerVol } : { gkMod: vGkMod } }, w.last = p, p.ready = w.t + 0.32, p.lock = w.t + 0.18, w.onRelease && w.onRelease(w, p, { type: "shot", volley: !0 }), spur(w), !0;
 }
 function tryOneTouch(w, p, b, f, v, contested = !1) {
@@ -27225,8 +27291,8 @@ function tryOneTouch(w, p, b, f, v, contested = !1) {
       let shotProb = clamp4((0.92 + 0.045 * p.shoot + (isPoacherOT ? 0.26 : 0) + (aceDelivery ? 0.22 : 0) + (f?.lowCross ? 0.2 : 0) + (isLiveBoxRebound ? 0.2 : 0)) * etaShot * defBusMult, 0.08, 0.98);
       if (w.rand() < shotProb) {
         isFriendlyPass && (w.teamStats?.[p.s] && w.teamStats[p.s].passesOk++, w.lastPassBy[p.s] = { uid: f.fromUid, num: f.fromNum, name: f.fromName || w.names[f.from] || "", toUid: p.uid, toId: p.id, t: w.t }, note(w, "complete", p, { from: f.from }));
-        let farSign = w.teams[1 - p.s][0].z > 34 ? -1 : 1, rSt = w.rand(), sStyle = rSt < 0.26 ? "nearPost" : rSt < 0.62 ? "low" : rSt < 0.84 ? "finesse" : "power", aimSign = sStyle === "nearPost" ? -farSign : farSign, aimOff = isPoacherOT || aceDelivery ? 2.86 : 2.38;
-        if (Math.abs(wrap(bearing(goal.x - p.x, 34 + aimSign * aimOff - p.z) - p.yaw)) <= 1.26 && release(w, p, { type: "shot", x: goal.x, z: 34 + aimSign * aimOff, oneTouch: !0, aceAssist: aceDelivery, shotStyle: sStyle }))
+        let gwOT = goalWindowReading(w, p.s, p), pickOpenOT = w.rand() < clamp4(0.5 + gwOT.openShare * 0.42, 0.72, 0.95), rSt = w.rand(), sStyle = pickOpenOT ? rSt < 0.48 ? "low" : rSt < 0.78 ? "finesse" : "power" : "nearPost", aimZOT = pickOpenOT ? gwOT.openZ : gwOT.altZ;
+        if (Math.abs(wrap(bearing(goal.x - p.x, aimZOT - p.z) - p.yaw)) <= 1.26 && release(w, p, { type: "shot", x: goal.x, z: aimZOT, oneTouch: !0, aceAssist: aceDelivery, shotStyle: sStyle }))
           return w.stats.oneTouch = (w.stats.oneTouch || 0) + 1, p.ready = w.t + 0.24, !0;
       }
     }
@@ -27257,7 +27323,7 @@ function tryOneTouch(w, p, b, f, v, contested = !1) {
   }
   let [, oppDist] = nearest(w, 1 - p.s, p), myAcc = goalAccess(w, p.s, p);
   if ((hasSkill(p, "long_shot") || hasSkill(p, "finesse_curler")) && D >= 66 && D <= 88 && Math.abs(p.z - 34) < 18 && oppDist > 3.2 || D > 84 && Math.abs(p.z - 34) < 13 && oppDist > 2.6) return !1;
-  let needStrictUpgrade = myAcc.access >= 0.34 && oppDist > 2.2, order = w.orders?.[p.s] || "balanced", ft = clamp4(p.formTier || 0, -2, 2), mentalIQ = clamp4(((p.mental || 5.5) - 3.5) / 5.5, 0.15, 1), stOt = p.style || { tempoIQ: 0.5, dribbleDrive: 0.4 }, underTightPress = oppDist < 3.5, hasGiveGoRunner = w.teams[p.s].some((q) => q !== p && !q.out && (q.job === "give-and-go" || w.t < (q.giveGoUntil || 0))), styleOtMult = underTightPress ? clamp4(0.62 + stOt.tempoIQ * 0.55, 0.58, 1.15) : clamp4(0.24 + stOt.tempoIQ * 0.96 - Math.max(0, stOt.dribbleDrive - 0.52) * 0.55, 0.14, 1.12), pressOneTouchBoost = underTightPress ? 0.3 + 0.28 * mentalIQ : 0, passProb = clamp4((0.1 + 0.018 * p.control + 0.016 * p.pass + 0.032 * ft + pressOneTouchBoost + (hasGiveGoRunner ? 0.16 : 0) + (order === "possession" ? 0.05 : order === "counter" ? 0.04 : 0) - 0.011 * Math.max(0, v - 13.5)) * (underTightPress ? clamp4(vp.oneTouchMult + 0.3, 0.44, 0.92) : vp.oneTouchMult) * styleOtMult, 0.02, 0.72);
+  let needStrictUpgrade = myAcc.access >= 0.34 && oppDist > 2.2, order = w.orders?.[p.s] || "balanced", ft = clamp4(p.formTier || 0, -2, 2), mentalIQ = clamp4(((p.mental || 5.5) - 3.5) / 5.5, 0.15, 1), stOt = p.style || { tempoIQ: 0.5, dribbleDrive: 0.4 }, underTightPress = oppDist < 3.5, hasGiveGoRunner = w.teams[p.s].some((q) => q !== p && !q.out && (q.job === "give-and-go" || w.t < (q.giveGoUntil || 0))), styleOtMult = underTightPress ? clamp4(0.62 + stOt.tempoIQ * 0.55, 0.58, 1.15) : clamp4(0.24 + stOt.tempoIQ * 0.96 - Math.max(0, stOt.dribbleDrive - 0.52) * 0.55, 0.14, 1.12), pressOneTouchBoost = underTightPress ? 0.3 + 0.28 * mentalIQ : 0, rondoOtBoost = order === "possession" ? 0.1 + 0.14 * clamp4(((p.pass || 5.5) + (p.control || 5.5) - 13.5) / 4.5, 0, 1) : 0, passProb = clamp4((0.1 + 0.018 * p.control + 0.016 * p.pass + 0.032 * ft + pressOneTouchBoost + rondoOtBoost + (hasGiveGoRunner ? 0.16 : 0) + (order === "possession" ? 0.06 : order === "counter" ? 0.04 : 0) - 0.011 * Math.max(0, v - 13.5)) * (underTightPress ? clamp4(vp.oneTouchMult + 0.3, 0.44, 0.92) : vp.oneTouchMult) * styleOtMult, 0.02, 0.78);
   if (!needStrictUpgrade && w.rand() > passProb) return !1;
   let maxOneTouchDist = vp.tier === "rough" ? 14.5 : vp.tier === "regular" ? 19.5 : 25, baseOtCone = 0.8 + visionIQ * 0.34 + (underTightPress ? 0.06 : 0), best = null, bestScore = -1e4, bestTx = 0, bestTz = 0;
   for (let q of w.teams[p.s]) {
@@ -27651,8 +27717,7 @@ function applyAiTacticMove(w, side, prof, mem, { nextOrder, nextShape, nextLane,
 }
 function evaluateAiTactics(w, side, isHalftime = !1) {
   let mem = ensureCoachState(w).side[side], prof = getProfile(w, side), min2 = mappedMin(w), reviewCadence = prof.level === 2 ? 4 : prof.level === 1 ? 6 : 11;
-  if (!isHalftime && (min2 < 18 || min2 - mem.lastReviewMin < reviewCadence)) return;
-  mem.lastReviewMin = min2;
+  if (!isHalftime && (min2 < 18 || min2 - mem.lastReviewMin < reviewCadence) || (mem.lastReviewMin = min2, prof.level === 0 && min2 < 75)) return;
   let diff = w.score[side] - w.score[1 - side], mustWin = Number(w.matchContext?.[side]?.targetDiff || 0) >= 1, ownActive = w.teams[side].filter((p) => !p.out), oppActive = w.teams[1 - side].filter((p) => !p.out), shortHanded = ownActive.length < oppActive.length, avgEnergy = ownActive.filter((p) => p.i > 0).reduce((a, p) => a + p.energy, 0) / Math.max(1, ownActive.length - 1), win15 = readWindow(w, side, 16), weakFlank = scoutWeakOppFlank(w, side, prof.level), curOrder = w.orders[side], curShape = w.shapes[side], curLane = w.lanes[side], baseCd = Math.round(11 + prof.stubbornness * 14), sinceShift = min2 - mem.lastTacticMin, emergency = diff <= -2 && sinceShift >= 8 || shortHanded || isHalftime && (sinceShift >= 8 || diff <= -2), canShiftOrder = sinceShift >= baseCd || emergency, canShiftLane = (isHalftime && min2 - mem.lastLaneMin >= 8 || min2 - mem.lastLaneMin >= Math.max(10, baseCd - 4)) && prof.level >= 1, maxShifts = prof.level === 0 ? 1 : prof.stubbornness >= 0.72 ? 2 : 4, overShiftCap = mem.tacticChanges >= maxShifts && !emergency, sieging = win15.myShots >= 3 || win15.myF3 >= 5 && win15.myShots >= 2, suffocated = win15.myShots === 0 && (win15.myOwn3Loss >= 3 || win15.oppShots >= 3 || min2 >= 26 && win15.myF3 <= 1), underSiege = win15.oppShots >= 3 || win15.oppF3 >= 5 || win15.myOwn3Loss >= 4;
   if (shortHanded && canShiftOrder && !overShiftCap) {
     let nextOrder = diff > 0 ? "defend" : diff === 0 || min2 < 76 ? "counter" : "attack", nextShape = diff > 0 && prof.level >= 1 && ![5, 9].includes(curShape) ? 5 : null;
@@ -28182,7 +28247,19 @@ function keepers(w) {
     if (!g || g === w.own || w.t < g.lock || w.t < g.next) continue;
     let b = w.ball, s = g.s, d = dir(w, s), x = depth(w, s, b.x), dist = gap(g, b), isMiracle = hasSkill(g, "miracle_save"), isSweeperSkill = hasSkill(g, "sweeper_gk"), isSweeper = isSweeperSkill || g.styleTag === "\u6E05\u9053\u592B\u95E8\u5C06";
     read(w, g, x < 36 ? isMiracle || isSweeperSkill ? 0.06 : 0.075 : isMiracle ? 0.16 : 0.22), x < 36 && (g.face = bearing(b.x - g.x, b.z - g.z), g.faceUntil = w.t + 0.26);
-    let baseGkD = isSweeper ? clamp4(x * (isSweeperSkill ? 0.27 : 0.25), 2.8, isSweeperSkill ? 19.2 : 17.8) : clamp4(x * 0.17, 1.6, 12.2), to = pos(w, s, baseGkD, 34 + clamp4((b.z - 34) * Math.min(0.18, 4.2 / Math.max(8, x)), -3.05, 3.05)), job = "keeper", pace = isSweeperSkill ? 5.65 : isSweeper ? 5.2 : 4.6;
+    let uBall = Math.abs(b.z - 34), alphaBall = Math.atan2(7.32 * Math.max(0.8, x), Math.max(0.5, x * x + uBall * uBall - 13.3956)), wideFactor = clamp4((uBall - 7) / 10.5, 0, 1), cutbackThreat = 0;
+    if (x < 32 && wideFactor > 0.05) {
+      for (let opp of w.teams[1 - s])
+        if (!(!opp.i || opp.out || opp === w.own) && depth(w, s, opp.x) < 18.5 && Math.abs(opp.z - 34) < 11.8) {
+          let [, defGap] = nearest(w, s, opp, !0);
+          cutbackThreat += wideFactor * clamp4((defGap - 0.9) / 3.4, 0.22, 1);
+        }
+    }
+    let sweepGkD = isSweeper ? clamp4(x * (isSweeperSkill ? 0.27 : 0.25), 2.8, isSweeperSkill ? 19.2 : 17.8) : clamp4(x * 0.17, 1.6, 12.2), shotStanceD = clamp4(
+      (0.68 + x * (isSweeper ? 0.2 : 0.155)) * clamp4(0.46 + alphaBall * 1.35, 0.46, 1.16) / (1 + cutbackThreat * 0.88),
+      0.55,
+      isSweeper ? 7.8 : 5.6
+    ), attackBlend = clamp4((32 - x) / 6, 0, 1), baseGkD = sweepGkD + (shotStanceD - sweepGkD) * attackBlend, baseBis = gkBisectorZ(x, b.z, baseGkD, 0.075), to = pos(w, s, baseBis.d, baseBis.z), job = "keeper", pace = x < 26 ? isSweeperSkill ? 6.45 : isSweeper ? 6.1 : 5.65 : isSweeperSkill ? 5.65 : isSweeper ? 5.2 : 4.6;
     if (!w.own && w.flight?.to === g.id) {
       let t = clamp4(((g.x - b.x) * b.vx + (g.z - b.z) * b.vz) / Math.max(1, b.vx * b.vx + b.vz * b.vz), 0, 2.8);
       go(g, { x: b.x + b.vx * t, z: b.z + b.vz * t }, 7.4, "receive-run"), g.next = w.t + 0.056;
@@ -28193,10 +28270,13 @@ function keepers(w) {
       to = pos(w, s, buildX, buildZ), job = "keeper-build", pace = isSweeper ? 5.6 : 5;
     }
     if (!w.own && w.flight?.type === "shot" && w.flight?.s !== s && b.vx * d < -0.5) {
-      let t = (g.x - b.x) / b.vx;
-      if (t > 0 && t < 1.75) {
-        let meet = b.z + b.vz * t;
-        Math.abs(meet - 34) < 6.8 && (to = { x: g.x, z: clamp4(meet, 30.65, 37.35) }, job = "save", pace = isMiracle ? 8.3 : 7.8);
+      let tLine = x / Math.max(0.5, -b.vx * d);
+      if (tLine > 0 && tLine < 1.85) {
+        let meetAtLine = b.z + b.vz * tLine;
+        if (Math.abs(meetAtLine - 34) < 5.6) {
+          let v2 = Math.max(1, b.vx * b.vx + b.vz * b.vz), tPerp = clamp4(((g.x - b.x) * b.vx + (g.z - b.z) * b.vz) / v2, 0.02, Math.min(1.75, tLine)), ix = b.x + b.vx * tPerp, iz = b.z + b.vz * tPerp, iDepth = clamp4(depth(w, s, ix), 0.35, 16.2);
+          to = pos(w, s, iDepth, clamp4(iz, 17.5, 50.5)), job = "save", pace = isMiracle ? 8.4 : 7.9;
+        }
       }
     }
     if (job !== "save" && !w.own && w.flight && w.flight.s !== s && !w.flight.lowCross && (w.flight.cross || w.flight.hit?.restart === "corner" || w.flight.hit?.restart === "free" || w.flight.hit?.longThrow) && b.y >= 0.56) {
@@ -28206,7 +28286,7 @@ function keepers(w) {
     if (job !== "save" && job !== "claim") {
       if (!w.own && inbox(w, s, b) && dist < 15.2 && len(b.vx, b.vz) < 16.5 && w.flight?.from !== g.id)
         to = { x: clamp4(b.x + b.vx * 0.24, 0.6, 104.4), z: clamp4(b.z + b.vz * 0.24, 14, 54) }, job = "collect", pace = isSweeperSkill ? 8.65 : isSweeper ? 8.3 : 7.8;
-      else if (!w.own && w.flight?.s !== s && w.flight?.type !== "shot" && x < (isSweeperSkill ? 44 : isSweeper ? 42 : 32) && Math.abs(b.z - 34) < 25) {
+      else if (!w.own && w.flight?.s !== s && w.flight?.type !== "shot" && x < (isSweeperSkill ? 44 : isSweeper ? 42 : 32) && uBall < 25) {
         let leadT = clamp4(0.42 + ((g.mental || 5.5) - 5) * 0.05 + (isSweeper ? 0.1 : 0) + (isSweeperSkill ? 0.05 : 0), 0.38, 0.86), meet = { x: clamp4(b.x + b.vx * leadT, 1, 104), z: clamp4(b.z + b.vz * leadT, 6, 62) }, meetD = depth(w, s, meet.x);
         if (meetD < (isSweeperSkill ? 31.5 : isSweeper ? 29.5 : 21)) {
           let oppArr = 99;
@@ -28224,18 +28304,25 @@ function keepers(w) {
           let gkArr = arrival(g, meet);
           !(defArr < oppArr - 0.18 && defArr < gkArr + 0.12) && (gkArr < oppArr + (isSweeperSkill ? 0.38 : isSweeper ? 0.28 : 0.14) || meetD < 17.5 && gkArr < oppArr + 0.38) && (to = meet, job = "sweep", pace = isMiracle ? 8.8 : isSweeperSkill ? 9.05 : isSweeper ? 8.75 : 8.2);
         }
-      } else if (w.own && w.own.s !== s && x < (isSweeperSkill ? 31 : isSweeper ? 29.5 : 25) && Math.abs(b.z - 34) < 20) {
-        let goalSideDef = squad.filter((q) => q.i && !q.out && depth(w, s, q.x) < x - 0.5 && Math.abs(q.z - b.z) < 5.8).length, tightFrontDef = squad.some((q) => q.i && !q.out && depth(w, s, q.x) < x - 0.3 && gap(q, b) < 3), heavyTouchLoose = !!(w.own.lastTrapHeavy && w.t - (w.own.lastTrapAt ?? -99) < 0.85 && x < 21.5), clean1v1 = goalSideDef === 0 && x < (isSweeperSkill ? 30 : isSweeper ? 28.5 : 24.5), boxFreeShot = x < 16.2 && Math.abs(b.z - 34) < 14.5 && !tightFrontDef;
+      } else if (w.own && w.own.s !== s && x < (isSweeperSkill ? 31 : isSweeper ? 29.5 : 25) && uBall < 25.5) {
+        let ownGoalCenter = pos(w, s, 0, 34), goalSideDef = squad.filter((q) => {
+          if (!q.i || q.out || depth(w, s, q.x) >= x - 0.35) return !1;
+          let [tL, hL] = aimLine(b, ownGoalCenter, q);
+          return tL > 0.02 && tL < 0.98 && hL < 3.9;
+        }).length, tightFrontDef = squad.some((q) => q.i && !q.out && depth(w, s, q.x) < x - 0.3 && gap(q, b) < 3), heavyTouchLoose = !!(w.own.lastTrapHeavy && w.t - (w.own.lastTrapAt ?? -99) < 0.85 && x < 21.5), clean1v1 = goalSideDef === 0 && x < (isSweeperSkill ? 30 : isSweeper ? 28.5 : 24.5), boxFreeShot = x < 16.5 && uBall < 17.5 && !tightFrontDef;
         if (clean1v1 || boxFreeShot || heavyTouchLoose) {
-          let projX = clamp4(b.x + (w.own.vx || 0) * 0.26, 1, 104), projZ = clamp4(b.z + (w.own.vz || 0) * 0.26, 12, 56), pD = depth(w, s, projX), curGkD = depth(w, s, g.x);
-          if (pD <= 15.8 || heavyTouchLoose) {
-            let smD = clamp4(pD - 0.5, 1.6, 15.5), smZ = clamp4(projZ * 0.82 + 34 * 0.18, 25.5, 42.5);
-            to = pos(w, s, smD, smZ), job = "rush", pace = isMiracle ? 8.7 : isSweeperSkill ? 8.95 : isSweeper ? 8.6 : 8.15;
+          let projX = clamp4(b.x + (w.own.vx || 0) * 0.24, 0.8, 104.2), projZ = clamp4(b.z + (w.own.vz || 0) * 0.24, 9, 59), pD = depth(w, s, projX), curGkD = depth(w, s, g.x);
+          if (heavyTouchLoose || pD <= 14.5 && cutbackThreat < 0.65 && dist < 10.5) {
+            let smD = clamp4(pD - 0.55, 0.85, 14.2), smBis = gkBisectorZ(pD, projZ, smD, 0.06);
+            to = pos(w, s, smBis.d, smBis.z), job = "rush", pace = isMiracle ? 8.7 : isSweeperSkill ? 8.95 : isSweeper ? 8.6 : 8.15;
           } else {
-            let cutD = clamp4(Math.max(curGkD + 0.8, pD * 0.62), 6.5, isSweeperSkill ? 17 : isSweeper ? 16 : 13.5), rushZCap = pD > 12 ? 3.8 : 4.6;
-            to = pos(w, s, cutD, 34 + clamp4((projZ - 34) * 0.56, -rushZCap, rushZCap)), job = "rush", pace = isMiracle ? 8.5 : isSweeperSkill ? 8.8 : isSweeper ? 8.45 : 7.95;
+            let rushRatio = clamp4(0.6 - cutbackThreat * 0.2, 0.26, 0.6), maxRushD = (isSweeperSkill ? 16.5 : isSweeper ? 15.5 : 13) / (1 + cutbackThreat * 0.45), cutD = clamp4(Math.max(curGkD + 0.55, pD * rushRatio), 1.25, maxRushD), cutBis = gkBisectorZ(pD, projZ, cutD, 0.075);
+            to = pos(w, s, cutBis.d, cutBis.z), job = "rush", pace = isMiracle ? 8.5 : isSweeperSkill ? 8.8 : isSweeper ? 8.45 : 7.95;
           }
-        } else dist < 14 && Math.abs(b.z - 34) < 13 && x < 18 && (to = pos(w, s, clamp4(Math.max(depth(w, s, g.x), x * 0.64), 2.2, 8.8), 34 + clamp4((b.z - 34) * 0.42, -3.5, 3.5)), job = "rush", pace = 7.4);
+        } else if (dist < 15.5 && x < 19.5) {
+          let setD = clamp4(Math.max(depth(w, s, g.x) * 0.85, x * 0.34 / (1 + cutbackThreat * 0.85)), 0.9, 7.2), setBis = gkBisectorZ(x, b.z, setD, 0.08);
+          to = pos(w, s, setBis.d, setBis.z), job = "rush", pace = 7.4;
+        }
       }
     }
     go(g, to, pace, job);
@@ -29568,12 +29655,14 @@ function clampNum(v, lo, hi, fallback) {
 }
 function normalizeCameraForCloud(raw) {
   return {
+    schemaVer: 2,
     mode: raw?.mode === "broadcast" ? "broadcast" : "parallel",
-    height: Math.round(clampNum(raw?.height, 0, 20, 14)),
-    zoom: Math.round(clampNum(raw?.zoom, 0, 20, 4)),
+    height: Math.round(clampNum(raw?.height, 0, 20, 10)),
+    zoom: Math.round(clampNum(raw?.zoom, 0, 20, 11)),
     trackSpeed: Math.round(clampNum(raw?.trackSpeed, 0, 20, 8)),
     shake: !!raw?.shake,
-    ballScale: Number(clampNum(raw?.ballScale, 1, 2.2, 1.35).toFixed(2))
+    playerScale: Number(clampNum(raw?.playerScale, 0.95, 1.35, 1.14).toFixed(2)),
+    ballScale: Number(clampNum(raw?.ballScale, 1, 2.2, 1.18).toFixed(2))
   };
 }
 async function loadFirebaseSdk() {
@@ -29701,17 +29790,17 @@ var POS_BASE = [
 function clamp6(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
-function buildSquad(side, names, ovrOffset = 0, aces = {}) {
-  let mk = (list, isStarter) => list.map((tpl, idx) => {
-    let raw = isStarter ? aces[idx] : null, skills = Array.isArray(raw) ? raw.filter(Boolean) : typeof raw == "string" && raw ? [raw] : [];
+function buildSquad(side, names, ovrOffset = 0, aces = {}, custom = {}) {
+  let attrMods = custom.attrMods || {}, footMap = custom.footMap || {}, mk = (list, isStarter) => list.map((tpl, idx) => {
+    let raw = isStarter ? aces[idx] : null, skills = Array.isArray(raw) ? raw.filter(Boolean) : typeof raw == "string" && raw ? [raw] : [], mod = isStarter && attrMods[idx] || null;
     return {
       uid: `sb_${side}_${isStarter ? "xi" : "sub"}_${idx}`,
       num: tpl.num,
       name: names[idx] || `${side === 0 ? "\u4E3B" : "\u5BA2"}#${tpl.num}`,
       primaryPos: tpl.pos,
-      foot: idx === 1 || idx === 8 ? "\u5DE6\u811A" : "\u53F3\u811A",
+      foot: isStarter && footMap[idx] ? footMap[idx] : idx === 1 || idx === 8 ? "\u5DE6\u811A" : "\u53F3\u811A",
       age: 24 + idx % 6,
-      attributes: tpl.attrs.map((v, k) => k === 11 && tpl.pos !== "\u95E8\u5C06" ? 1 : Number(clamp6(v + ovrOffset, 2, 9.8).toFixed(1))),
+      attributes: tpl.attrs.map((v, k) => k === 11 && tpl.pos !== "\u95E8\u5C06" ? 1 : Number(clamp6(v + ovrOffset + (mod && mod[k] || 0), 2, 9.8).toFixed(1))),
       energy: 1,
       preEnergy: 100,
       relation: 82,
@@ -29788,20 +29877,66 @@ var NAMES_MCI = ["\u57C3\u5FB7\u68EE", "\u683C\u74E6\u8FEA\u5965\u5C14", "\u8FEA
       let h = buildSquad(0, NAMES_BAR, 1, {
         0: ["sweeper_gk"],
         2: ["aerial_king", "slide_reaper"],
-        5: ["press_resist"],
+        5: ["press_resist", "through_pass"],
         6: ["through_pass", "press_resist"],
+        7: ["press_resist", "finesse_curler"],
         8: ["whipped_cross", "turbo_surge"],
         9: ["poacher", "aerial_king"],
         10: ["ankle_breaker", "finesse_curler"]
+      }, {
+        footMap: { 8: "\u5DE6\u811A", 10: "\u5DE6\u811A" },
+        attrMods: {
+          0: [0, 0.4, 0, 0.8, 0.8, 0, 0, 0, 0, 0.5, 0, 0.1],
+          // Ter Stegen: elite ball-playing sweeper GK
+          1: [0.6, 0.5, 0.2, 0.2, 0.3, 0.4, 0, 0, -0.3, 0.1, -0.4, 0],
+          // Balde: rapid overlapping LB
+          2: [0.5, 0, 0.2, -0.3, -0.2, 0, 0, 0.4, 0.6, 0, 0.5, 0],
+          // Araujo: physical recovery stopper
+          3: [-0.2, 0.3, 0, 0.9, 0.8, 0.3, 0, 0.1, -0.4, 0.8, -0.3, 0],
+          // Cubarsi: La Masia line-breaking passer CB
+          5: [0.2, 0.5, 0.2, 0.8, 0.9, 0.6, -0.2, 0, -0.3, 0.7, -0.5, 0],
+          // De Jong: press-resistant Rondo pivot
+          6: [-0.1, 0.2, 0.1, 0.9, 1, 0.6, -0.1, 0.1, -0.6, 0.9, -0.8, 0],
+          // Pedri: pure Tiki-Taka metronome
+          7: [0, 0.2, 0, 0.7, 0.9, 0.5, 0.3, 0, -0.5, 0.7, -0.6, 0],
+          // Olmo: tight-pocket combination #10
+          8: [0.3, 0.3, 0.5, 0.2, 0.1, 0.1, 0.3, 0.5, 0, 0.2, -0.2, 0],
+          // Raphinha: relentless inside-left runner
+          9: [-0.4, -0.2, -0.1, 0.4, 0.6, 0, 0.6, 0, 0.4, 0.7, 0.5, 0],
+          // Lewandowski: clinical box target & link-up #9
+          10: [0.2, 0.4, 0, 0.7, 0.8, 0.8, 0.1, -0.2, -0.6, 0.6, -0.7, 0]
+          // Yamal: left-footed La Masia Rondo & dribble prodigy
+        }
       }), a = buildSquad(1, NAMES_RMA, 1, {
         0: ["miracle_save"],
         2: ["iron_wall", "aerial_king"],
-        5: ["long_shot", "slide_reaper"],
+        5: ["long_shot", "turbo_surge"],
         6: ["poacher", "press_resist"],
-        7: ["trivela_switch", "set_piece"],
+        7: ["trivela_switch", "through_pass"],
         8: ["ankle_breaker", "turbo_surge"],
         9: ["poacher", "turbo_surge"],
         10: ["finesse_curler"]
+      }, {
+        attrMods: {
+          0: [-0.3, -0.3, 0, -0.2, -0.1, 0, 0, 0, 0.4, 0.4, 0.5, 0.5],
+          // Courtois: giant shot-stopping wall
+          2: [0.6, 0.1, 0.3, -0.2, -0.2, 0, 0, 0.4, 0.6, 0.1, 0.4, 0],
+          // Rudiger: high-speed physical duel monster
+          3: [0.5, 0.2, 0.2, 0, 0, 0.1, 0, 0.3, 0.3, 0, 0.3, 0],
+          // Militao: athletic recovery CB
+          5: [0.7, 0.7, 0.8, 0, 0, 0.1, 0.7, 0.5, 0.4, 0.2, 0.1, 0],
+          // Valverde: box-to-box engine & thunderbolt shooter
+          6: [0.3, 0.5, 0.5, 0.1, 0.4, 0.4, 0.7, 0.3, 0.6, 0.5, 0.5, 0],
+          // Bellingham: athletic surging box-crasher
+          7: [-0.5, -0.2, -0.3, 0.8, 0.8, 0.3, 0, -0.1, -0.5, 0.9, -0.6, 0],
+          // Modric: outside-of-boot counter launcher
+          8: [0.6, 0.7, 0.3, -0.1, 0.3, 0.8, 0.3, -0.2, -0.1, 0, -0.3, 0],
+          // Vinicius Jr: explosive 1v1 counter winger
+          9: [0.9, 0.8, 0.2, 0, 0.3, 0.6, 0.6, -0.4, 0.1, 0.3, -0.2, 0],
+          // Mbappe: 36km/h transition breakaway lethal striker
+          10: [0.3, 0.4, 0.2, 0.2, 0.4, 0.4, 0.3, 0.1, -0.2, 0.3, -0.2, 0]
+          // Rodrygo: smooth counter combination forward
+        }
       });
       return normalizeMatchInput({
         mode: "sandbox",
@@ -29814,6 +29949,10 @@ var NAMES_MCI = ["\u57C3\u5FB7\u68EE", "\u683C\u74E6\u8FEA\u5965\u5C14", "\u8FEA
         humanSide: 0,
         aiSides: [!1, !0],
         aiCoachLevels: [3, 3],
+        aiCoachProfiles: [
+          { level: 3, philosophy: "possession", stubbornness: 0.86, riskAppetite: 0.62, temperament: 0.42, subHabit: "trust_xi", preferredFormation: 0, title: "\u4F20\u63A7\u5B97\u5E08" },
+          { level: 3, philosophy: "counter", stubbornness: 0.86, riskAppetite: 0.56, temperament: 0.34, subHabit: "trust_xi", preferredFormation: 0, title: "\u9632\u53CD\u5927\u5E08" }
+        ],
         kits: [
           { code: "BAR", shirt: "#1d428a", trim: "#a50044", shorts: "#1d428a", socks: "#a50044", ink: "#ffed02", crest: "#a50044", gk: "#20cb89", accent: "#c81d4e", isLight: !1 },
           { code: "RMA", shirt: "#f5f6f8", trim: "#d4af37", shorts: "#f5f6f8", socks: "#f5f6f8", ink: "#1a2438", crest: "#c8a234", gk: "#ffb11a", accent: "#d4af37", isLight: !0 }
@@ -30192,19 +30331,26 @@ function makeMinimap(kits) {
     dot(f.ball[0], f.ball[2], 5.6, "#0b1326"), dot(f.ball[0], f.ball[2], 4.2, "#ffdf53");
   };
 }
-var CAM_STORAGE_KEY = "football_match3d_camera_v1", CAM_DEFAULTS = Object.freeze({
+var CAM_STORAGE_KEY = "football_match3d_camera_v2", CAM_DEFAULTS = Object.freeze({
+  schemaVer: 2,
   mode: "parallel",
-  // 'parallel' (FIFA Co-Op/Tele / PES Wide) | 'broadcast' (gentle TV angle)
-  height: 14,
-  // 0..20 (EA FC Height slider)
-  zoom: 4,
-  // 0..20 (EA FC Zoom slider; 0 = widest Co-Op, 20 = closer Tele)
+  // 'parallel' (FIFA Tele Broadcast / PES Dynamic Wide) | 'broadcast' (gentle TV angle)
+  height: 10,
+  // 0..20 (10 = ~20.6m FIFA Tele Broadcast elevation)
+  zoom: 11,
+  // 0..20 (11 = ~45m pitch span golden framing; 0 = widest Co-Op panorama)
   trackSpeed: 8,
   // 0..20 (EA FC Ball Tracking Speed; lower = calmer grass)
   shake: !1,
   // EA FC Camera Shake Visuals: Off by default for zero motion sickness
-  ballScale: 1.35
-  // 1.00..2.20 visual 3D ball scale (1.00 = true 22cm, 1.25 = FIFA subtle, 1.45 = TV crisp, 1.65 = large)
+  playerScale: 1.14,
+  // 0.95..1.35 visual 3D player scale (1.14 = ~8.5-10% screen height like FIFA/eFootball)
+  ballScale: 1.18
+  // 1.00..2.20 visual 3D ball scale (1.18 = crisp proportional match to 1.14x player)
+}), VISUAL_SCALE_PRESETS = Object.freeze({
+  fifa_gold: { label: "\u{1F3C6} FIFA/\u5B9E\u51B5\u8F6C\u64AD\u9EC4\u91D1\u6863\uFF08\u9ED8\u8BA4\u63A8\u8350 \xB7 ~45m\u753B\u5E45 + \u4EBA1.14\xD7 + \u74031.18\xD7\uFF09", height: 10, zoom: 11, playerScale: 1.14, ballScale: 1.18 },
+  tactical_wide: { label: "\u{1F4CB} \u6559\u7EC3\u6218\u672F\u5927\u89C6\u91CE\u6863\uFF08~54m\u5BBD\u753B\u5E45 + \u4EBA1.20\xD7 + \u74031.24\xD7\uFF09", height: 15, zoom: 5, playerScale: 1.2, ballScale: 1.24 },
+  realistic_1x: { label: "\u{1F3AF} 1:1 \u5199\u5B9E\u7269\u7406\u8FD1\u666F\u6863\uFF08~42m\u7279\u5199 + \u4EBA1.00\xD7 + \u74031.08\xD7\uFF09", height: 9, zoom: 13, playerScale: 1, ballScale: 1.08 }
 });
 function loadCameraSettings() {
   let out = { ...CAM_DEFAULTS };
@@ -30212,10 +30358,10 @@ function loadCameraSettings() {
     let raw = localStorage.getItem(CAM_STORAGE_KEY);
     if (raw) {
       let parsed = JSON.parse(raw);
-      (parsed?.mode === "parallel" || parsed?.mode === "broadcast") && (out.mode = parsed.mode), Number.isFinite(Number(parsed?.height)) && (out.height = clamp7(Math.round(Number(parsed.height)), 0, 20)), Number.isFinite(Number(parsed?.zoom)) && (out.zoom = clamp7(Math.round(Number(parsed.zoom)), 0, 20)), Number.isFinite(Number(parsed?.trackSpeed)) && (out.trackSpeed = clamp7(Math.round(Number(parsed.trackSpeed)), 0, 20)), typeof parsed?.shake == "boolean" && (out.shake = parsed.shake), Number.isFinite(Number(parsed?.ballScale)) && (out.ballScale = Number(clamp7(Number(parsed.ballScale), 1, 2.2).toFixed(2)));
+      (parsed?.mode === "parallel" || parsed?.mode === "broadcast") && (out.mode = parsed.mode), Number.isFinite(Number(parsed?.height)) && (out.height = clamp7(Math.round(Number(parsed.height)), 0, 20)), Number.isFinite(Number(parsed?.zoom)) && (out.zoom = clamp7(Math.round(Number(parsed.zoom)), 0, 20)), Number.isFinite(Number(parsed?.trackSpeed)) && (out.trackSpeed = clamp7(Math.round(Number(parsed.trackSpeed)), 0, 20)), typeof parsed?.shake == "boolean" && (out.shake = parsed.shake), Number.isFinite(Number(parsed?.playerScale)) && (out.playerScale = Number(clamp7(Number(parsed.playerScale), 0.95, 1.35).toFixed(2))), Number.isFinite(Number(parsed?.ballScale)) && (out.ballScale = Number(clamp7(Number(parsed.ballScale), 1, 2.2).toFixed(2)));
     }
     let qs = new URLSearchParams(location.search);
-    qs.has("camHeight") && Number.isFinite(Number(qs.get("camHeight"))) && (out.height = clamp7(Math.round(Number(qs.get("camHeight"))), 0, 20)), qs.has("camZoom") && Number.isFinite(Number(qs.get("camZoom"))) && (out.zoom = clamp7(Math.round(Number(qs.get("camZoom"))), 0, 20)), qs.has("ballScale") && Number.isFinite(Number(qs.get("ballScale"))) && (out.ballScale = Number(clamp7(Number(qs.get("ballScale")), 1, 2.2).toFixed(2)));
+    qs.has("camHeight") && Number.isFinite(Number(qs.get("camHeight"))) && (out.height = clamp7(Math.round(Number(qs.get("camHeight"))), 0, 20)), qs.has("camZoom") && Number.isFinite(Number(qs.get("camZoom"))) && (out.zoom = clamp7(Math.round(Number(qs.get("camZoom"))), 0, 20)), qs.has("playerScale") && Number.isFinite(Number(qs.get("playerScale"))) && (out.playerScale = Number(clamp7(Number(qs.get("playerScale")), 0.95, 1.35).toFixed(2))), qs.has("ballScale") && Number.isFinite(Number(qs.get("ballScale"))) && (out.ballScale = Number(clamp7(Number(qs.get("ballScale")), 1, 2.2).toFixed(2)));
   } catch {
   }
   return out;
@@ -30223,12 +30369,14 @@ function loadCameraSettings() {
 function saveCameraSettings(camCfg) {
   try {
     localStorage.setItem(CAM_STORAGE_KEY, JSON.stringify({
+      schemaVer: 2,
       mode: camCfg.mode,
       height: camCfg.height,
       zoom: camCfg.zoom,
       trackSpeed: camCfg.trackSpeed,
       shake: !!camCfg.shake,
-      ballScale: Number(clamp7(Number(camCfg.ballScale ?? 1.35), 1, 2.2).toFixed(2))
+      playerScale: Number(clamp7(Number(camCfg.playerScale ?? 1.14), 0.95, 1.35).toFixed(2)),
+      ballScale: Number(clamp7(Number(camCfg.ballScale ?? 1.18), 1, 2.2).toFixed(2))
     }));
   } catch {
   }
@@ -30243,16 +30391,16 @@ function follow(clip, camCfg = activeCameraSettings) {
   return (t, raw, cam, sun, replay, opts = {}) => {
     let nowMs = performance.now(), fallbackDt = (nowMs - lastWallNow) * 1e-3;
     lastWallNow = nowMs;
-    let stepDt = clamp7(opts.frameDt > 0 ? opts.frameDt : fallbackDt, 1e-3, 0.05), bx = raw[0], by = raw[1], bz = raw[2], cutVal = opts.cut ?? -1, isReplay = !!replay, height01 = clamp7((cfg.height ?? 14) / 20, 0, 1), zoom01 = clamp7((cfg.zoom ?? 4) / 20, 0, 1), track01 = clamp7((cfg.trackSpeed ?? 8) / 20, 0, 1), isParallel = cfg.mode !== "broadcast", marginX = isReplay ? 6 : clamp7(23.5 - zoom01 * 9.5, 11.5, 25), rawAimX = clamp7(bx, marginX, 105 - marginX), zTrackRatio = isReplay ? 0.78 : 0.24 + zoom01 * 0.24, rawAimZ = 34 + (clamp7(bz, 2, 66) - 34) * zTrackRatio, rawAimY = isReplay ? 0.76 + clamp7(by - 0.5, 0, 3) * 0.18 : 0.75, jumpDist = Math.hypot(rawAimX - focusX, rawAimZ - focusZ), hardReset = !initialized || cutVal >= 0 && cutVal !== lastCut || isReplay !== lastReplay || jumpDist > 34;
+    let stepDt = clamp7(opts.frameDt > 0 ? opts.frameDt : fallbackDt, 1e-3, 0.05), bx = raw[0], by = raw[1], bz = raw[2], cutVal = opts.cut ?? -1, isReplay = !!replay, height01 = clamp7((cfg.height ?? 10) / 20, 0, 1), zoom01 = clamp7((cfg.zoom ?? 11) / 20, 0, 1), track01 = clamp7((cfg.trackSpeed ?? 8) / 20, 0, 1), isParallel = cfg.mode !== "broadcast", marginX = isReplay ? 6 : clamp7(23.5 - zoom01 * 9.5, 11.5, 25), rawAimX = clamp7(bx, marginX, 105 - marginX), zTrackRatio = isReplay ? 0.78 : 0.26 + zoom01 * 0.3, rawAimZ = 34 + (clamp7(bz, 2, 66) - 34) * zTrackRatio, rawAimY = isReplay ? 0.76 + clamp7(by - 0.5, 0, 3) * 0.18 : 0.75, jumpDist = Math.hypot(rawAimX - focusX, rawAimZ - focusZ), hardReset = !initialized || cutVal >= 0 && cutVal !== lastCut || isReplay !== lastReplay || jumpDist > 34;
     if (hardReset)
       focusX = rawAimX, focusZ = rawAimZ, focusY = rawAimY, velX = 0, velZ = 0, initialized = !0, lastCut = cutVal, lastReplay = isReplay;
     else {
-      let deadX = isReplay ? 1.2 : 7.6 - zoom01 * 2.4, deadZ = isReplay ? 1 : 5.2 - zoom01 * 1.4, errX = rawAimX - focusX, errZ = rawAimZ - focusZ, effX = Math.abs(errX) <= deadX ? focusX + errX * 0.04 : focusX + Math.sign(errX) * (Math.abs(errX) - deadX * 0.96), effZ = Math.abs(errZ) <= deadZ ? focusZ + errZ * 0.04 : focusZ + Math.sign(errZ) * (Math.abs(errZ) - deadZ * 0.96), maxPanX = isReplay ? 16 : 6.5 + track01 * 7.5, maxPanZ = isReplay ? 10 : 3 + track01 * 3.6, maxAccX = isReplay ? 26 : 11 + track01 * 11, maxAccZ = isReplay ? 18 : 7 + track01 * 7, gainX = isReplay ? 3.2 : 1.15 + track01 * 1.25, gainZ = isReplay ? 2.6 : 0.95 + track01 * 0.95;
+      let deadX = isReplay ? 1.2 : 7 - zoom01 * 2.4, deadZ = isReplay ? 1 : 4.8 - zoom01 * 1.4, errX = rawAimX - focusX, errZ = rawAimZ - focusZ, effX = Math.abs(errX) <= deadX ? focusX + errX * 0.04 : focusX + Math.sign(errX) * (Math.abs(errX) - deadX * 0.96), effZ = Math.abs(errZ) <= deadZ ? focusZ + errZ * 0.04 : focusZ + Math.sign(errZ) * (Math.abs(errZ) - deadZ * 0.96), maxPanX = isReplay ? 16 : 6.8 + track01 * 7.8, maxPanZ = isReplay ? 10 : 3.2 + track01 * 3.8, maxAccX = isReplay ? 26 : 11.5 + track01 * 11.5, maxAccZ = isReplay ? 18 : 7.5 + track01 * 7.5, gainX = isReplay ? 3.2 : 1.18 + track01 * 1.25, gainZ = isReplay ? 2.6 : 0.98 + track01 * 0.98;
       [focusX, velX] = stepCappedPursuit(focusX, velX, effX, maxPanX, maxAccX, gainX, stepDt), [focusZ, velZ] = stepCappedPursuit(focusZ, velZ, effZ, maxPanZ, maxAccZ, gainZ, stepDt), focusY += (rawAimY - focusY) * (1 - Math.exp(-2.2 * stepDt));
     }
-    let cx = focusX, cy = focusY, cz = focusZ, railFactor = isReplay ? 0.74 : isParallel ? 0.94 : 0.72, ax = 52.5 + (cx - 52.5) * railFactor, ay = isReplay ? 13.8 : 25.5 + height01 * 10, az = isReplay ? 77 : 84 + height01 * 3, sh = cfg.shake ? opts.shakeOff : null, sx = sh ? sh[0] : 0, sy = sh ? sh[1] : 0, sz = sh ? sh[2] : 0;
+    let cx = focusX, cy = focusY, cz = focusZ, railFactor = isReplay ? 0.74 : isParallel ? 0.94 : 0.72, ax = 52.5 + (cx - 52.5) * railFactor, ay = isReplay ? 13.8 : 15.5 + height01 * 13 - zoom01 * 2.5, az = isReplay ? 77 : 78.5 + height01 * 5.5 - zoom01 * 9.5, sh = cfg.shake ? opts.shakeOff : null, sx = sh ? sh[0] : 0, sy = sh ? sh[1] : 0, sz = sh ? sh[2] : 0;
     cam.position.set(ax + sx, ay + sy, az + sz), cam.lookAt(cx, cy, cz);
-    let targetFov = isReplay ? 22 : clamp7(31.8 - zoom01 * 5.8, 24.5, 33);
+    let targetFov = isReplay ? 22 : clamp7(31 - zoom01 * 7.6, 22, 31.5);
     return hardReset ? curFov = targetFov : curFov += (targetFov - curFov) * (1 - Math.exp(-4 * stepDt)), cam.fov = curFov, cam.updateProjectionMatrix(), cam.updateMatrixWorld(!0), sun.target.position.set(cx, 0, cz), sun.position.set(cx + 30, 41, cz + 17), 0;
   };
 }
@@ -30305,22 +30453,22 @@ function footballMesh(scene) {
   for (let h of hexagons) patch(h, h.reduce((a, b) => a.add(b), V3()).normalize(), 16777215);
   let g = new BufferGeometry();
   for (let [k, a] of [["position", pts], ["normal", ns], ["color", cols]]) g.setAttribute(k, new Float32BufferAttribute(a, 3));
-  let VISUAL_BALL_SCALE = clamp7(Number(activeCameraSettings.ballScale ?? 1.35), 1, 2.2), m = new Mesh(g, new MeshStandardMaterial({
+  let VISUAL_BALL_SCALE = clamp7(Number(activeCameraSettings.ballScale ?? 1.18), 1, 2.2), m = new Mesh(g, new MeshStandardMaterial({
     vertexColors: !0,
     roughness: 0.34,
     metalness: 0.02,
     emissive: new Color(2633789),
-    emissiveIntensity: 0.55
+    emissiveIntensity: 0.52
   }));
   m.add(new Mesh(new SphereGeometry(0.111, 24, 16), new MeshBasicMaterial({ color: 14213096 })));
-  let edge = new Mesh(new SphereGeometry(0.126, 24, 16), new MeshBasicMaterial({ side: BackSide, color: 858148 }));
+  let edge = new Mesh(new SphereGeometry(0.123, 24, 16), new MeshBasicMaterial({ side: BackSide, color: 858148 }));
   m.add(edge), m.scale.setScalar(VISUAL_BALL_SCALE), m.userData.edge = edge, m.userData.visualScale = VISUAL_BALL_SCALE, m.userData.visualYLift = 0.112 * (VISUAL_BALL_SCALE - 1);
-  let ringGeom = new RingGeometry(0.28, 0.4, 28);
+  let ringGeom = new RingGeometry(0.18, 0.25, 28);
   ringGeom.rotateX(-Math.PI / 2);
   let ringMat = new MeshBasicMaterial({
     color: 16774049,
     transparent: !0,
-    opacity: 0.56,
+    opacity: 0.16,
     depthWrite: !1,
     fog: !1
   }), groundRing = new Mesh(ringGeom, ringMat);
@@ -30561,6 +30709,8 @@ function createSceneRig(clip, cfg, opts = {}) {
       bulletActive: !!fxOpts?.bulletActive,
       shakeOff: fxOpts?.shakeOff || null
     }), replay?.goal && replay.view && replayLens(clip, t, cam, replay.view, replay.goal), frustum.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    let targetPlayerScale = clamp7(Number(activeCameraSettings.playerScale ?? 1.14), 0.95, 1.35);
+    kitCtx.playerScale = targetPlayerScale;
     let count = 0;
     for (let id of clip.ids) {
       let p = f.p[id], actor = actors.get(id);
@@ -30572,16 +30722,16 @@ function createSceneRig(clip, cfg, opts = {}) {
         actor && (actor.root.visible = !1);
         continue;
       }
-      (!actor || actor.isKeeper !== p.keeper || actor.uid !== p.uid || actor.isCaptain !== !!p.isCaptain) && (actor && (scene.remove(actor.root), actor.mesh?.geometry?.dispose?.()), actor = player(id, scene, p.keeper, kitCtx, p), actor.isKeeper = p.keeper, actor.uid = p.uid, actor.isCaptain = !!p.isCaptain, actors.set(id, actor)), actor.root.visible = !0, actor.pose(p, f.poseTime ?? t), patchShadow(count++, p.x, p.z, 1.3), p.scorer && p.celebKind === 0 && p.celebrationTime > 0.55 && p.celebrationTime < 1.95 && frameDt > 1e-3 && Math.random() < 0.45 && vfx.spawnGrass(p.x, p.z, 3, 2, 1.4);
+      (!actor || actor.isKeeper !== p.keeper || actor.uid !== p.uid || actor.isCaptain !== !!p.isCaptain) && (actor && (scene.remove(actor.root), actor.mesh?.geometry?.dispose?.()), actor = player(id, scene, p.keeper, kitCtx, p), actor.isKeeper = p.keeper, actor.uid = p.uid, actor.isCaptain = !!p.isCaptain, actors.set(id, actor)), actor.root.visible = !0, actor.pose(p, f.poseTime ?? t), patchShadow(count++, p.x, p.z, 1.28 * targetPlayerScale), p.scorer && p.celebKind === 0 && p.celebrationTime > 0.55 && p.celebrationTime < 1.95 && frameDt > 1e-3 && Math.random() < 0.45 && vfx.spawnGrass(p.x, p.z, 3, 2, 1.4);
     }
-    let [bx, by, bz] = f.ball, targetBallScale = clamp7(Number(activeCameraSettings.ballScale ?? 1.35), 1, 2.2);
-    Math.abs((ball.userData.visualScale || 1.35) - targetBallScale) > 1e-3 && (ball.scale.setScalar(targetBallScale), ball.userData.visualScale = targetBallScale, ball.userData.visualYLift = 0.112 * (targetBallScale - 1));
+    let [bx, by, bz] = f.ball, targetBallScale = clamp7(Number(activeCameraSettings.ballScale ?? 1.18), 1, 2.2);
+    Math.abs((ball.userData.visualScale || 1.18) - targetBallScale) > 1e-3 && (ball.scale.setScalar(targetBallScale), ball.userData.visualScale = targetBallScale, ball.userData.visualYLift = 0.112 * (targetBallScale - 1));
     let ballYLift = ball.userData.visualYLift || 0;
-    ball.position.set(bx, by + ballYLift, bz), ball.userData.edge.scale.setScalar(0.95 + 0.12 * smooth2((cam.position.distanceTo(ball.position) - 16) / 24));
+    ball.position.set(bx, by + ballYLift, bz), ball.userData.edge.scale.setScalar(0.94 + 0.1 * smooth2((cam.position.distanceTo(ball.position) - 16) / 26));
     let groundRing = ball.userData.groundRing;
     if (groundRing) {
-      let airH = Math.max(0, by - 0.14), ringBase = clamp7(targetBallScale / 1.75, 0.62, 1.15);
-      groundRing.position.set(bx, 0.032, bz), groundRing.scale.setScalar(ringBase * (1 + Math.min(0.65, airH * 0.18))), groundRing.material.opacity = airH > 0.35 ? 0.68 : 0.48, groundRing.material.color.setHex(airH > 0.45 ? 16769642 : 16775369);
+      let airH = Math.max(0, by - 0.15), ringBase = clamp7(targetBallScale * 0.84, 0.78, 1.35);
+      groundRing.position.set(bx, 0.032, bz), groundRing.scale.setScalar(ringBase * (1 + Math.min(0.85, airH * 0.24))), groundRing.material.opacity = clamp7(0.14 + airH * 0.28, 0.14, 0.58), groundRing.material.color.setHex(airH > 0.38 ? 16769642 : 16775369);
     }
     if (prevCut === f.cut && prevSampleT >= 0 && Math.abs(t - prevSampleT) < 0.35) {
       let dtSpin = t - prevSampleT, dx = bx - prevBallX, dz = bz - prevBallZ, stepDist = Math.hypot(dx, dz);
@@ -30596,11 +30746,11 @@ function createSceneRig(clip, cfg, opts = {}) {
     }
     prevBallX = bx, prevBallZ = bz, prevCut = f.cut, prevSampleT = t;
     let owner = f.p[f.own], showProtag = !!owner && !!f.held && !goal && !replay && Math.hypot(owner.x - bx, owner.z - bz) < 2.4, culprit = f.p[f.focus];
-    caution.visible = !!(culprit && f.showCard && !goal && !replay), caution.visible && (caution.position.set(culprit.x, 2.61, culprit.z), caution.quaternion.copy(cam.quaternion), caution.rotateZ(-0.12), caution.children[1].material.color.set(f.card === "red" ? 16720701 : 16768301), caution.scale.setScalar(clamp7(cam.position.distanceTo(caution.position) / 42, 1.14, 2.5)));
+    caution.visible = !!(culprit && f.showCard && !goal && !replay), caution.visible && (caution.position.set(culprit.x, 2.58 * targetPlayerScale, culprit.z), caution.quaternion.copy(cam.quaternion), caution.rotateZ(-0.12), caution.children[1].material.color.set(f.card === "red" ? 16720701 : 16768301), caution.scale.setScalar(clamp7(cam.position.distanceTo(caution.position) / 42, 1.14, 2.5)));
     let protagOn = showProtag && !caution.visible;
     marker.visible = protagOn;
     let accent = f.own > 100 ? awayAccentHex : homeAccentHex;
-    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.14, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp7(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.7 + 0.18 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D, lost: !1 };
+    return protagOn && (marker.quaternion.copy(cam.quaternion), marker.position.set(owner.x, 2.12 * targetPlayerScale, owner.z), marker.children[1].material.color.set(accent), marker.scale.setScalar(clamp7(cam.position.distanceTo(marker.position) / 68, 0.72, 1.05))), vfx.updateProtagRing(owner, accent, t, protagOn), vfx.updateBallTrail(clip, t, f, cam), vfx.updateRunArrows(f, !goal && !replay, homeAccentHex, awayAccentHex), vfx.step(frameDt, cam), patchShadow(count++, bx, bz, 0.7 + 0.18 * Math.min(2, by)), shadow.count = count, shadow.instanceMatrix.needsUpdate = !0, animate(t, goal ? t - goal.finish - 0.102 : -1, goal?.point, goal?.team, !!goal && !replay && t > goal.finish + 0.84, goal?.net), renderer.render(scene, cam), { protagOn, owner, zoom4D: lastZoom4D, lost: !1 };
   }
   function dispose() {
     if (disposed) return;
@@ -31580,8 +31730,55 @@ async function boot() {
       });
       let hint = document.createElement("span");
       return hint.className = "tuner-hint", hint.textContent = hintText, top.append(lb, valEl), r.append(top, inp, hint), camSliderRefs.push({ key, inp, valEl }), r;
+    }, scalePresetRow = document.createElement("div");
+    scalePresetRow.className = "tuner-row";
+    let scalePresetTop = document.createElement("div");
+    scalePresetTop.className = "tuner-row-top";
+    let scalePresetLab = document.createElement("label");
+    scalePresetLab.textContent = "\u{1F3AC} \u4EBA:\u7403:\u573A \u4E09\u7EF4\u6BD4\u4F8B\u9884\u8BBE\uFF08FIFA / \u5B9E\u51B5\u4E09\u6863\uFF09";
+    let scalePresetSel = document.createElement("select");
+    scalePresetSel.id = "camScalePresetSel", scalePresetSel.style.cssText = "width:100%;margin-top:4px;padding:6px 8px;border-radius:8px;background:#0e1726;color:#fde68a;border:1px solid rgba(250,204,21,0.42);font-size:12px;font-weight:600;";
+    for (let [key, cfg2] of Object.entries(VISUAL_SCALE_PRESETS)) {
+      let opt = document.createElement("option");
+      opt.value = key, opt.textContent = cfg2.label, scalePresetSel.appendChild(opt);
+    }
+    let customPresetOpt = document.createElement("option");
+    customPresetOpt.value = "custom", customPresetOpt.textContent = "\u2699 \u81EA\u5B9A\u4E49\u5FAE\u8C03\uFF08\u624B\u52A8\u8C03\u8282\u4E0B\u65B9\u9AD8\u5EA6/\u7F29\u653E/\u4EBA\u7403\u6BD4\u4F8B\uFF09", scalePresetSel.appendChild(customPresetOpt);
+    let detectScalePreset = () => {
+      for (let [key, cfg2] of Object.entries(VISUAL_SCALE_PRESETS))
+        if (Math.abs((activeCameraSettings.height ?? 10) - cfg2.height) <= 0.5 && Math.abs((activeCameraSettings.zoom ?? 11) - cfg2.zoom) <= 0.5 && Math.abs((activeCameraSettings.playerScale ?? 1.14) - cfg2.playerScale) < 0.02 && Math.abs((activeCameraSettings.ballScale ?? 1.18) - cfg2.ballScale) < 0.03)
+          return key;
+      return "custom";
+    }, scalePresetHint = document.createElement("span");
+    scalePresetHint.className = "tuner-hint", scalePresetHint.textContent = "\u5934\u9876\u5149\u6807\u3001\u9634\u5F71\u4E0E\u95E8\u5C06/\u4E89\u9876\u9AD8\u5EA6\u81EA\u52A8\u7B49\u6BD4\u8026\u5408\uFF0C\u96F6\u7269\u7406\u5931\u771F", scalePresetTop.appendChild(scalePresetLab), scalePresetRow.append(scalePresetTop, scalePresetSel, scalePresetHint), camWrap.appendChild(scalePresetRow), camWrap.appendChild(makeCamSlider("height", "\u955C\u5934\u9AD8\u5EA6 (Height)", "10=FIFA\u8F6C\u64AD\u9AD8\u5EA6(~20.6m)\uFF0C15\u201320=\u6559\u7EC3\u5927\u89C6\u91CE")), camWrap.appendChild(makeCamSlider("zoom", "\u955C\u5934\u7F29\u653E (Zoom)", "11=~45m\u9EC4\u91D1\u753B\u5E45\uFF0C0\u20135=\u8D85\u5E7F\u89D2\u5168\u666F\uFF0C13\u201318=\u8FD1\u666F\u7279\u5199")), camWrap.appendChild(makeCamSlider("trackSpeed", "\u8FFD\u7403\u901F\u5EA6 (Ball Tracking)", "\u8D8A\u4F4E\u955C\u5934\u8D8A\u6C89\u7A33\uFF0C\u77ED\u4F20\u5012\u811A\u80CC\u666F\u51E0\u4E4E\u9759\u6B62\uFF08\u63A8\u8350 6\u201310\uFF09"));
+    let playerSizeRow = document.createElement("div");
+    playerSizeRow.className = "tuner-row";
+    let playerSizeTop = document.createElement("div");
+    playerSizeTop.className = "tuner-row-top";
+    let playerSizeLab = document.createElement("label");
+    playerSizeLab.textContent = "\u{1F9CD} \u7403\u5458\u6A21\u578B\u6BD4\u4F8B\uFF08\u89C6\u89C9\u8026\u5408\uFF09";
+    let playerSizeSel = document.createElement("select");
+    playerSizeSel.id = "camPlayerScaleSel", playerSizeSel.style.cssText = "width:100%;margin-top:4px;padding:6px 8px;border-radius:8px;background:#0e1726;color:#f1f5f9;border:1px solid rgba(148,163,184,0.35);font-size:12px;";
+    let PLAYER_SIZE_OPTS = [
+      ["1.00", "1.00\xD7\uFF081:1 \u771F\u5B9E\u8EAB\u9AD8 \xB7 \u9002\u5408\u8FD1\u666F\u7279\u5199\uFF09"],
+      ["1.08", "1.08\xD7\uFF08\u8F7B\u5EA6\u5FAE\u653E\u5927\uFF09"],
+      ["1.14", "1.14\xD7\uFF08FIFA / \u5B9E\u51B5\u8F6C\u64AD\u9EC4\u91D1\u5C4F\u5360\u6BD4 \xB7 \u9ED8\u8BA4\uFF09"],
+      ["1.20", "1.20\xD7\uFF08\u6559\u7EC3\u5BBD\u89C6\u91CE\u63A8\u8350\uFF09"],
+      ["1.26", "1.26\xD7\uFF08\u5927\u53F7\u6E05\u6670\u8BC6\u522B\uFF09"]
+    ];
+    for (let [val, label] of PLAYER_SIZE_OPTS) {
+      let opt = document.createElement("option");
+      opt.value = val, opt.textContent = label, playerSizeSel.appendChild(opt);
+    }
+    let syncPlayerSizeSel = () => {
+      let cur = Number(activeCameraSettings.playerScale ?? 1.14), bestVal = "1.14", bestDiff = 99;
+      for (let [val] of PLAYER_SIZE_OPTS) {
+        let diff = Math.abs(Number(val) - cur);
+        diff < bestDiff && (bestDiff = diff, bestVal = val);
+      }
+      playerSizeSel.value = bestVal;
     };
-    camWrap.appendChild(makeCamSlider("height", "\u955C\u5934\u9AD8\u5EA6 (Height)", "\u8C03\u9AD8\u89C6\u91CE\u66F4\u5F00\u9614\u3001\u8349\u76AE\u626B\u5C4F\u66F4\u6162\uFF08FIFA \u63A8\u8350 14\u201320\uFF09")), camWrap.appendChild(makeCamSlider("zoom", "\u955C\u5934\u7F29\u653E (Zoom)", "0=\u6700\u8FDC\u6700\u7A33\u4E0D\u5934\u6655\uFF0C\u8C03\u5927\u66F4\u8FD1\uFF08FIFA \u9632\u6655\u63A8\u8350 0\u20136\uFF09")), camWrap.appendChild(makeCamSlider("trackSpeed", "\u8FFD\u7403\u901F\u5EA6 (Ball Tracking)", "\u8D8A\u4F4E\u955C\u5934\u8D8A\u6C89\u7A33\uFF0C\u77ED\u4F20\u5012\u811A\u80CC\u666F\u51E0\u4E4E\u9759\u6B62\uFF08\u63A8\u8350 4\u201310\uFF09"));
+    playerSizeTop.appendChild(playerSizeLab), playerSizeRow.append(playerSizeTop, playerSizeSel), camWrap.appendChild(playerSizeRow);
     let ballSizeRow = document.createElement("div");
     ballSizeRow.className = "tuner-row";
     let ballSizeTop = document.createElement("div");
@@ -31591,29 +31788,25 @@ async function boot() {
     let ballSizeSel = document.createElement("select");
     ballSizeSel.id = "camBallScaleSel", ballSizeSel.style.cssText = "width:100%;margin-top:4px;padding:6px 8px;border-radius:8px;background:#0e1726;color:#f1f5f9;border:1px solid rgba(148,163,184,0.35);font-size:12px;";
     let BALL_SIZE_OPTS = [
-      ["1.00", "A. 1.00\xD7\uFF08\u771F\u5B9E 22cm \u6BD4\u4F8B \xB7 \u8FD1\u666F\u6700\u81EA\u7136\uFF09"],
-      ["1.25", "B. 1.25\xD7\uFF08FIFA/\u5B9E\u51B5\u5FAE\u653E\u5927 \xB7 \u63A8\u8350\u8FD1\u666F\uFF09"],
-      ["1.35", "C. 1.35\xD7\uFF08\u5747\u8861\u6E05\u6670 \xB7 \u9ED8\u8BA4\uFF09"],
-      ["1.55", "D. 1.55\xD7\uFF08\u5E7F\u89D2\u6613\u8FFD\u8E2A\uFF09"],
-      ["1.92", "E. 1.92\xD7\uFF08\u65E7\u7248\u8D85\u5927\u9AD8\u4EAE\uFF09"]
+      ["1.00", "A. 1.00\xD7\uFF08\u771F\u5B9E 22cm \u6BD4\u4F8B\uFF09"],
+      ["1.08", "B. 1.08\xD7\uFF081:1 \u5199\u5B9E\u8FD1\u666F\u63A8\u8350\uFF09"],
+      ["1.18", "C. 1.18\xD7\uFF08FIFA/\u5B9E\u51B5\u9EC4\u91D1\u6BD4\u4F8B \xB7 \u9ED8\u8BA4\uFF09"],
+      ["1.24", "D. 1.24\xD7\uFF08\u6559\u7EC3\u5BBD\u89C6\u91CE\u63A8\u8350\uFF09"],
+      ["1.38", "E. 1.38\xD7\uFF08\u5E7F\u89D2\u9192\u76EE\uFF09"]
     ];
     for (let [val, label] of BALL_SIZE_OPTS) {
       let opt = document.createElement("option");
       opt.value = val, opt.textContent = label, ballSizeSel.appendChild(opt);
     }
     let syncBallSizeSel = () => {
-      let cur = Number(activeCameraSettings.ballScale ?? 1.35), bestVal = "1.35", bestDiff = 99;
+      let cur = Number(activeCameraSettings.ballScale ?? 1.18), bestVal = "1.18", bestDiff = 99;
       for (let [val] of BALL_SIZE_OPTS) {
         let diff = Math.abs(Number(val) - cur);
         diff < bestDiff && (bestDiff = diff, bestVal = val);
       }
       ballSizeSel.value = bestVal;
-    };
-    syncBallSizeSel(), ballSizeSel.addEventListener("change", () => {
-      activeCameraSettings.ballScale = Number(ballSizeSel.value) || 1.35, saveCameraSettings(activeCameraSettings), renderFrame(0.016), tunerStatus && (tunerStatus.textContent = `\u5DF2\u5B9E\u65F6\u751F\u6548\uFF1A\u8DB3\u7403\u5927\u5C0F = ${activeCameraSettings.ballScale.toFixed(2)}\xD7`);
-    });
-    let ballSizeHint = document.createElement("span");
-    ballSizeHint.className = "tuner-hint", ballSizeHint.textContent = "\u4EC5\u8C03\u89C6\u89C9\u5927\u5C0F\u4E0D\u5F71\u54CD\u7269\u7406\u78B0\u649E\uFF0C\u8FD1\u666F Zoom\u226512 \u63A8\u8350\u9009 A(1.00\xD7) \u6216 B(1.25\xD7)", ballSizeTop.appendChild(ballSizeLab), ballSizeRow.append(ballSizeTop, ballSizeSel, ballSizeHint), camWrap.appendChild(ballSizeRow);
+    }, ballSizeHint = document.createElement("span");
+    ballSizeHint.className = "tuner-hint", ballSizeHint.textContent = "\u8D34\u5730\u6EDA\u52A8\u65E0\u5149\u5708\u5E72\u6270\uFF0C\u9AD8\u7A7A\u98DE\u884C\u65F6\u81EA\u52A8\u6D6E\u73B0\u843D\u70B9\u63D0\u793A\u5708", ballSizeTop.appendChild(ballSizeLab), ballSizeRow.append(ballSizeTop, ballSizeSel, ballSizeHint), camWrap.appendChild(ballSizeRow);
     let camShakeRow = document.createElement("label");
     camShakeRow.style.cssText = "display:flex;align-items:center;gap:7px;font-size:11.5px;color:#d7e9fa;cursor:pointer;margin-top:2px;";
     let camShakeInp = document.createElement("input");
@@ -31624,9 +31817,16 @@ async function boot() {
       camModeSel.value = activeCameraSettings.mode;
       for (let item of camSliderRefs)
         item.inp.value = String(activeCameraSettings[item.key]), item.valEl.textContent = `${activeCameraSettings[item.key]} / 20`;
-      syncBallSizeSel(), camShakeInp.checked = !!activeCameraSettings.shake;
+      syncPlayerSizeSel(), syncBallSizeSel(), scalePresetSel.value = detectScalePreset(), camShakeInp.checked = !!activeCameraSettings.shake;
     };
-    camGroup.appendChild(camWrap), frag.appendChild(camGroup);
+    syncCamControls(), scalePresetSel.addEventListener("change", () => {
+      let pCfg = VISUAL_SCALE_PRESETS[scalePresetSel.value];
+      pCfg && (activeCameraSettings.height = pCfg.height, activeCameraSettings.zoom = pCfg.zoom, activeCameraSettings.playerScale = pCfg.playerScale, activeCameraSettings.ballScale = pCfg.ballScale, saveCameraSettings(activeCameraSettings), syncCamControls(), renderFrame(0.016), tunerStatus && (tunerStatus.textContent = `\u5DF2\u5207\u6362\uFF1A${pCfg.label}`));
+    }), playerSizeSel.addEventListener("change", () => {
+      activeCameraSettings.playerScale = Number(playerSizeSel.value) || 1.14, saveCameraSettings(activeCameraSettings), scalePresetSel.value = detectScalePreset(), renderFrame(0.016), tunerStatus && (tunerStatus.textContent = `\u5DF2\u5B9E\u65F6\u751F\u6548\uFF1A\u7403\u5458\u6BD4\u4F8B = ${activeCameraSettings.playerScale.toFixed(2)}\xD7`);
+    }), ballSizeSel.addEventListener("change", () => {
+      activeCameraSettings.ballScale = Number(ballSizeSel.value) || 1.18, saveCameraSettings(activeCameraSettings), scalePresetSel.value = detectScalePreset(), renderFrame(0.016), tunerStatus && (tunerStatus.textContent = `\u5DF2\u5B9E\u65F6\u751F\u6548\uFF1A\u8DB3\u7403\u5927\u5C0F = ${activeCameraSettings.ballScale.toFixed(2)}\xD7`);
+    }), camGroup.appendChild(camWrap), frag.appendChild(camGroup);
     let v6Group = document.createElement("details");
     v6Group.className = "tuner-group", v6Group.open = !1;
     let v6Sum = document.createElement("summary");
@@ -31818,7 +32018,7 @@ async function boot() {
             tunerCloudHint.textContent = "\u672C\u5730\u81EA\u52A8\u4FDD\u5B58\u5DF2\u5C31\u7EEA\uFF08\u5F53\u524D\u79BB\u7EBF\uFF0C\u8054\u7F51\u540E\u53EF\u4E91\u7AEF\u540C\u6B65\uFF09";
             return;
           }
-          st.signedIn && st.config ? (st.config.tuning && typeof st.config.tuning == "object" && (Object.assign(w.tuning, normalizeTuning(st.config.tuning)), persistTuning(), syncAllSliders()), st.config.camera && typeof st.config.camera == "object" && (Object.assign(activeCameraSettings, normalizeCameraForCloud(st.config.camera)), saveCameraSettings(activeCameraSettings), syncCamControls()), tunerCloudHint.style.color = "#86efac", tunerCloudHint.textContent = `\u2601\uFE0F \u5DF2\u81EA\u52A8\u540C\u6B65\u4E91\u7AEF\u53C2\u6570\u4E0E\u955C\u5934\uFF08${fmtSyncTime(st.config.updatedAtMs)}\uFF09`) : st.signedIn && (tunerCloudHint.style.color = "#93c5fd", tunerCloudHint.textContent = `\u2601\uFE0F \u5DF2\u767B\u5F55 ${st.user?.email || ""} \xB7 \u70B9\u300C\u4FDD\u5B58\u5230\u4E91\u7AEF\u300D\u540C\u6B65\u5F53\u524D\u914D\u7F6E`);
+          st.signedIn && st.config ? (st.config.tuning && typeof st.config.tuning == "object" && (Object.assign(w.tuning, normalizeTuning(st.config.tuning)), persistTuning(), syncAllSliders()), st.config.camera && typeof st.config.camera == "object" && Number(st.config.camera.schemaVer || 0) >= 2 && (Object.assign(activeCameraSettings, normalizeCameraForCloud(st.config.camera)), saveCameraSettings(activeCameraSettings), syncCamControls()), tunerCloudHint.style.color = "#86efac", tunerCloudHint.textContent = `\u2601\uFE0F \u5DF2\u81EA\u52A8\u540C\u6B65\u4E91\u7AEF\u53C2\u6570\u4E0E\u955C\u5934\uFF08${fmtSyncTime(st.config.updatedAtMs)}\uFF09`) : st.signedIn && (tunerCloudHint.style.color = "#93c5fd", tunerCloudHint.textContent = `\u2601\uFE0F \u5DF2\u767B\u5F55 ${st.user?.email || ""} \xB7 \u70B9\u300C\u4FDD\u5B58\u5230\u4E91\u7AEF\u300D\u540C\u6B65\u5F53\u524D\u914D\u7F6E`);
         }
       }
     });
