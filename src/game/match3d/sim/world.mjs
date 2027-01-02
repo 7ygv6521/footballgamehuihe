@@ -792,7 +792,7 @@ export function advance(w) {
     if (p.faceUntil > w.t) {
       const angOffVel = speed > 1.0 ? Math.abs(wrap(p.face - velYaw)) : 0;
       const isCrabMove = p.i > 0 && speed > 1.15 && angOffVel > 0.68;
-      const isKickPlant = p.job === 'windup' && speed < 1.55 && gap(p, w.ball) < 0.62 && (p.crabTime || 0) < 0.34;
+      const isKickPlant = (p.job === 'windup' || p.job === 'scan') && speed < 3.85 && gap(p, w.ball) < 0.95 && (p.crabTime || 0) < 0.52;
       if (!isCrabMove) {
         yaw = p.face;
         p.crabTime = Math.max(0, (p.crabTime || 0) - DT * 2.5);

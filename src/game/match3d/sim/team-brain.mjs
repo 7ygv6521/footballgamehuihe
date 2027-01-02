@@ -4,7 +4,7 @@
 //   CIRCULATE -> BREAK tempo shift, 2-ply Up-Back-Through wall combos, 4-4-2 compact chain shift,
 //   collective 3-man Pressing Trap, synchronized offside step-up & 3-pass lightning counter).
 import { clamp, depth, dir, gap, pos, bearing, wrap, cosine } from './world.mjs';
-import { effectiveDNA, corridorDensity, playerAttackDrive } from './spatial.mjs';
+import { effectiveDNA, corridorDensity, playerAttackDrive, counterOutletGuard } from './spatial.mjs';
 
 export const PHASE_CODE = {
   NONE: 0,
@@ -34,22 +34,23 @@ function lineDist(a, b, q) {
 }
 
 /**
- * Assign 10 outfield players into a strict 3-2-5 positional siege grid:
- * - back3 (3 rest-defense anchors: -15.5, 0, +15.5)
- * - piv2  (2 central pivots: -8.0, +8.0)
- * - front5 (5 vertical corridors: LW=6.0, LHS=19.8, CF=34.0, RHS=48.2, RW=62.0)
+ * Assign 10 outfield players into a continuous 3-2-5 positional structure:
+ * - back3 (3 rest-defense anchors strictly respecting speed-aware counterOutletGuard!)
+ * - piv2  (2 central recycling/progression pivots bridging rest-defense and opponent midfield)
+ * - front5 (CF & Wingers pin opponent backline/width; Half-Space #8/#10 float in live inter-line pockets!)
  */
-function buildGrid325(w, s, dna, ballDepth, line, oppBackX, oppFrontDepth = 80) {
+function buildGrid325(w, s, dna, ballDepth, line, oppBackX, oppMidX, maxSafeBackDepth, carrierComposure) {
   const outfield = w.teams[s].filter(p => p.i && !p.out);
   if (outfield.length < 8) return null;
 
-  // Law 3 (Rest Defense): even in full 3-2-5 siege, back-3 never steps ahead of opponent's highest cherry-picking striker!
-  const rawRest = clamp(Math.min(dna.attBackCap + 1.5, Math.max(40.0, ballDepth - 18.5)), 36.0, 55.5);
-  const restDepth = Math.min(rawRest, Math.max(28.0, oppFrontDepth - 1.8));
-  const pivDepth = clamp(Math.min(restDepth + 13.5, Math.max(restDepth + 9.0, ballDepth - 4.5)), 48.0, 73.0);
-  const hsDepth = clamp(Math.min(line - 0.8, Math.max(ballDepth + 8.0, oppBackX - 4.2)), 60.0, 92.5);
-  const wingDepth = clamp(Math.min(line - 0.7, Math.max(ballDepth + 11.0, oppBackX - 2.2)), 62.0, 94.5);
-  const cfDepth = clamp(Math.min(line - 0.45, Math.max(ballDepth + 13.0, oppBackX - 0.4)), 66.0, 96.5);
+  // Law 3 (Rest Defense): speed-aware goal-side cushion behind opponent's highest counter-attacking outlet!
+  const rawRest = clamp(Math.min(dna.attBackCap, ballDepth * 0.54 + 10.5), 31.0, 52.0);
+  const restDepth = Math.min(rawRest, maxSafeBackDepth);
+  const pivDepth = clamp(restDepth * 0.42 + Math.min(ballDepth + 2.0, oppMidX) * 0.58, restDepth + 6.5, Math.min(71.5, oppBackX - 7.5));
+  const interLinePocket = oppMidX * (0.58 - 0.32 * carrierComposure) + oppBackX * (0.42 + 0.32 * carrierComposure);
+  const hsDepth = clamp(Math.min(line - 0.90, interLinePocket), pivDepth + 5.5, 92.0);
+  const wingDepth = clamp(Math.min(line - 0.75, oppBackX - 1.8 - (1 - carrierComposure) * 3.2), Math.max(48.0, pivDepth + 5.0), 94.5);
+  const cfDepth = clamp(Math.min(line - 0.48, oppBackX - 0.35), Math.max(52.0, hsDepth + 1.5), 96.5);
 
   const slots = [
     // Back 3 rest-defense horseshoe
@@ -59,7 +60,7 @@ function buildGrid325(w, s, dna, ballDepth, line, oppBackX, oppFrontDepth = 80) 
     // Double pivot 2
     { kind: 'piv2', x: pivDepth, z: 25.5, prefMid: true, prefZ: 25.5 },
     { kind: 'piv2', x: pivDepth, z: 42.5, prefMid: true, prefZ: 42.5 },
-    // Front 5 strict vertical corridors (LW, LHS, CF, RHS, RW)
+    // Front 5 vertical corridors (LW, LHS, CF, RHS, RW)
     { kind: 'front5', laneIdx: 0, x: wingDepth, z: 6.2, prefFront: true, prefWide: true, prefZ: 6.2 },
     { kind: 'front5', laneIdx: 1, x: hsDepth, z: 19.6, prefMid: true, prefZ: 19.6 },
     { kind: 'front5', laneIdx: 2, x: cfDepth, z: 34.0, prefFront: true, prefZ: 34.0 },
@@ -70,7 +71,6 @@ function buildGrid325(w, s, dna, ballDepth, line, oppBackX, oppFrontDepth = 80) 
   // Greedy role-affinity + spatial-proximity matching (prevents cross-pitch thrashing!)
   const used = new Set();
   const map = new Map();
-  // Assign back3 -> front5(CF/Wings) -> front5(HalfSpaces) -> piv2
   const order = [1, 0, 2, 7, 5, 9, 6, 8, 3, 4];
   for (const si of order) {
     const sl = slots[si];
@@ -122,14 +122,19 @@ export function getTeamBrain(w, s) {
   // Opponent real defensive block geometry (pure geometry — NO oppOrder reading!)
   const oppPlayers = w.teams[1 - s].filter(q => q.i && !q.out);
   const oppBacks = oppPlayers.filter(q => q.back);
+  const oppMids = oppPlayers.filter(q => !q.back && !q.front);
   const oppBackX = oppBacks.length
     ? oppBacks.reduce((acc, q) => acc + depth(w, s, q.x), 0) / oppBacks.length
     : 75;
+  const oppMidX = oppMids.length
+    ? oppMids.reduce((acc, q) => acc + depth(w, s, q.x), 0) / oppMids.length
+    : Math.max(24, oppBackX - 11.5);
   const oppGoalSideCount = oppPlayers.filter(q => depth(w, s, q.x) >= attDepth - 2.0).length;
 
   let phase = 'NONE';
   let phaseCode = PHASE_CODE.NONE;
   let grid325 = null;
+  let gridBlend = 0;
   let trapActive = false;
   let trapOutlets = [];
   let chainShiftZ = 0;
@@ -170,7 +175,7 @@ export function getTeamBrain(w, s) {
     } else if (elite > 0.12 && attDepth >= 52 && (blockPulled || hasOpenPocket || dna.directness >= 0.72)) {
       phase = 'BREAK';
       phaseCode = PHASE_CODE.BREAK;
-    } else if (elite > 0.12 && attDepth >= 42 && attDepth < 84 && dna.patience >= 0.42) {
+    } else if (elite > 0.12 && attDepth >= 44 && attDepth < 84 && dna.patience >= 0.42) {
       phase = 'CIRCULATE';
       phaseCode = PHASE_CODE.CIRCULATE;
     } else {
@@ -178,16 +183,26 @@ export function getTeamBrain(w, s) {
       phaseCode = PHASE_CODE.BUILD;
     }
 
-    if (elite > 0.15 && (phase === 'CIRCULATE' || phase === 'BREAK') && attDepth >= 42) {
-      // Compute offside line from opponent's 2nd deepest player + highest opposing striker for Rest Defense
-      let first = 0, second = 0, oppFrontDepth = 85;
+    // Smooth territorial settlement blend (0..1) instead of a rigid 92% override at 42m!
+    gridBlend = elite > 0.15 && (phase === 'CIRCULATE' || phase === 'BREAK')
+      ? clamp((attDepth - 45.0) / 18.0, 0, 1) * clamp((oppBackX - 58.0) / 16.0, 0.25, 1.0)
+      : 0;
+    if (gridBlend > 0.05) {
+      let first = 0, second = 0;
       for (const q of w.teams[1 - s]) if (!q.out) {
         const dq = depth(w, s, q.x);
         if (dq > first) { second = first; first = dq; } else if (dq > second) second = dq;
-        if (q.i && dq < oppFrontDepth) oppFrontDepth = dq;
       }
       const line = Math.max(52.5, second, attDepth);
-      grid325 = buildGrid325(w, s, dna, attDepth, line, oppBackX, oppFrontDepth);
+      const d = dir(w, s);
+      const carrier = w.own?.s === s ? w.own : null;
+      let pressD = 99;
+      const refPt = carrier || b;
+      for (const o of oppPlayers) pressD = Math.min(pressD, gap(o, refPt));
+      const facingFwd = carrier ? clamp((Math.sin(carrier.yaw) * d + 0.45) / 1.25, 0, 1) : 0.72;
+      const carrierComposure = clamp((pressD - 1.6) / 3.4, 0, 1) * (0.42 + 0.58 * facingFwd);
+      const guard = counterOutletGuard(w, s, dna.urgency);
+      grid325 = buildGrid325(w, s, dna, attDepth, line, oppBackX, oppMidX, guard.maxSafeBackDepth, carrierComposure);
     }
   } else {
     // Defending team brain: BLOCK (4-4-2 compact horizontal chain) vs TRAP (collective 3-man pressing cage)
@@ -260,8 +275,8 @@ export function getTeamBrain(w, s) {
 
   const res = {
     n: w.n, s, cohesion, elite, rust, hasBall, phase, phaseCode,
-    grid325, trapActive, trapOutlets, chainShiftZ, pivotShadows, offsideStepUp, gapSide,
-    oppBackX, oppGoalSideCount,
+    grid325, gridBlend, trapActive, trapOutlets, chainShiftZ, pivotShadows, offsideStepUp, gapSide,
+    oppBackX, oppMidX, oppGoalSideCount,
   };
   w.teamBrains[s] = res;
   return res;

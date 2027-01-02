@@ -407,7 +407,8 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const intercept=p.trap?.kind==='intercept'?bell((t-p.trap.time)/.18):0;
   const ht=p.hit?.header?t-p.hit.time:1;
   const heading=smooth((ht+.25)/.22)*(1-smooth((ht-.02)/.235));
-  const aerial=heading?smooth((p.hit.point.y/size-1.53)/.35):0;
+  const aerial=heading?smooth((p.hit.point.y/size-1.32)/.36):0;
+  const stoopHead=heading?smooth((1.44-p.hit.point.y/size)/.40):0;
   const prep=bell((ht+.187)/.075),land=bell((ht-.208)/.08);
   const gather=smooth((ht+.32)/.18)*(1-smooth((ht-.14)/.204));
   const hit=p.hit?.header?null:p.hit,dt=hit?t-hit.time:100,weight=(hit?.power||0)*(hit?.mix??1);
@@ -418,13 +419,13 @@ export function player(slotId, scene, inGoal, ctx, spec) {
   const kd=p.knockdown||0,kr=p.knockRoll||0,ku=p.knockUp||0,ks=p.knockSide||1;
   const gkt=p.gkThrow?smooth((t-p.gkThrow.time+.28)/.16)*(1-smooth((t-p.gkThrow.time-.16)/.26)):0;
   // Athletic low center-of-gravity & dynamic forward sprint lean (distinctly separates urgent sprint from upright jog!)
-  const hip=.906-.042*max(0,brake)-.022*abs(bank)-.052*run-.036*move*cos(phase*PI*4)+.006*sin(t*4.6+id)-.13*set-.043*back;
+  const hip=.906-.042*max(0,brake)-.022*abs(bank)-.052*run-.036*move*cos(phase*PI*4)+.006*sin(t*4.6+id)-.13*set-.043*back-.18*stoopHead;
   root.position.set(x,p.wallLift||0,z);root.rotation.y=yaw;
-  body.position.set(-.028*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+air*(.072+.42*(p.lift||0)),0);
-  body.rotation.set(.032+run*.135+landed*.14,+.125*stride*move+.15*(follow-back),-dive*1.535*diveSign-.034*move*swing);
+  body.position.set(-.028*swing*move+(p.sweep||0),mix(hip,.244,dive)+.21*sin(PI*dive)+max(air,aerial*.88)*(.072+.42*max(p.lift||0,aerial)),0);
+  body.rotation.set(.032+run*.135+landed*.14+.32*stoopHead,+.125*stride*move+.15*(follow-back),-dive*1.535*diveSign-.034*move*swing);
   const scanAmt=p.scanning||0;
   const scanChest=p.scanChest||0;
-  chest.rotation.set(.048+.23*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer-scanAmt*.08,-.295*stride*move+.48*(back-follow)+scanAmt*scanChest*.36,-.036*swing*move-.105*follow-.195*bank);
+  chest.rotation.set(.048+.23*run+.21*set-.143*brake+back*.16-.27*follow-.2*cheer-scanAmt*.08+.40*stoopHead,-.295*stride*move+.48*(back-follow)+scanAmt*scanChest*.36,-.036*swing*move-.105*follow-.195*bank);
   if(supportHand){
    // Roll the shoulders off the grass first. The trailing knee comes under the hip.
    body.position.y-=.145*supportHand*(1-dive);

@@ -4,7 +4,7 @@ import { gain, release, offLine, nearest, aimLine } from './onball.mjs';
 import { liveStep, spur } from './contest.mjs';
 import { roles, go, read } from './support.mjs';
 import { arrival } from './defense.mjs';
-import { matchUrgency } from './spatial.mjs';
+import { matchUrgency, pitchXT } from './spatial.mjs';
 import { stepAiCoaches, runAiCoachHalftime, observePitchForCoach } from './ai-coach.mjs';
 
 const inbox = (w, s, o) => depth(w, s, o.x) < 16.5 && Math.abs(o.z - 34) < 20.16;
@@ -1060,13 +1060,16 @@ function pickDutyTaker(w, s, kind, active, X) {
 function pickSetPieceRoutine(w, s, kind, weightedPool) {
   w.lastSetPieceRoutine ||= [{}, {}];
   const prev = w.lastSetPieceRoutine[s][kind] || null;
-  const filtered = weightedPool.length > 1 ? weightedPool.filter(x => x.id !== prev) : weightedPool;
-  const pool = filtered.length ? filtered : weightedPool;
-  const total = pool.reduce((sum, x) => sum + Math.max(0.01, x.w), 0);
+  // Soft variety weighting (NEVER hard-ban direct_shot or optimal routines with x.id !== prev!)
+  const pool = weightedPool.map(x => ({
+    id: x.id,
+    w: Math.max(0.01, x.id === prev ? x.w * (x.id === 'direct_shot' ? 0.78 : 0.52) : x.w),
+  }));
+  const total = pool.reduce((sum, x) => sum + x.w, 0);
   let r = w.rand() * total;
   let chosen = pool[0].id;
   for (const item of pool) {
-    r -= Math.max(0.01, item.w);
+    r -= item.w;
     if (r <= 0) { chosen = item.id; break; }
   }
   w.lastSetPieceRoutine[s][kind] = chosen;
@@ -1136,7 +1139,7 @@ export function setup(w, r) {
       const xx = far ? clamp(82 - p.band * 46, 21.5, 84) : 20 + p.band * 42;
       moveTo(p, pos(w, s, xx, clamp(34 + p.lane * 22 + (w.rand() - 0.5) * 3.5, 5, 63)));
     }
-  } else if (kind === 'corner' || kind === 'penalty' || kind === 'free' && X > 64) {
+  } else if (kind === 'corner' || kind === 'penalty' || kind === 'free' && X > 60.5) {
     const penalty = kind === 'penalty', freekick = kind === 'free', corner = kind === 'corner';
     const side = z < 34 ? -1 : 1;
     const boxAttackers = [];
@@ -1421,10 +1424,12 @@ function restart(w) {
   const routine = a.routine || w.setPiecePlan?.routine || kind;
   const teammates = w.teams[s].filter(q => q !== p && !q.out && q.i), D = gap(b, pos(w, s, 105, 34));
   const ord = w.orders?.[s] || 'balanced';
+  const spUrg = matchUrgency(w, s).urgency;
   let chosen, targetMate = null, targetPt = null;
   const directFkAngleOk = Math.abs(b.z - 34) <= 21.5;
   const directFkRange = hasSkill(p, 'set_piece') ? 33.5 : p.shoot >= 7.2 ? 31.0 : 29.0;
-  const directFkProb = routine === 'direct_shot' ? 0.96 : (hasSkill(p, 'set_piece') ? 0.85 : 0.62);
+  const primeDirectSpot = kind === 'free' && directFkAngleOk && D < 25.5 && spUrg > -0.42 && (hasSkill(p, 'set_piece') || p.shoot >= 7.6);
+  const directFkProb = routine === 'direct_shot' ? 0.96 : primeDirectSpot ? (hasSkill(p, 'set_piece') ? 0.72 : 0.48) : 0;
 
   if (kind === 'penalty') {
     // V8.4-C.10 #21: 4 authentic penalty styles + GK pre-dive gamble!
@@ -1435,7 +1440,7 @@ function restart(w) {
       : (34 + (w.rand() < 0.5 ? -1 : 1) * (2.52 + w.rand() * 0.58));
     chosen = { type: 'shot', x: end(w, s), z: aimZ, penalty: true, penStyle };
     w.penGuess = { side: 1 - s, dir: w.rand() < 0.14 ? 0 : (w.rand() < 0.5 ? -1 : 1), until: w.t + 1.6 };
-  } else if (kind === 'free' && routine === 'direct_shot' && directFkAngleOk && D < directFkRange && w.rand() < directFkProb) {
+  } else if (kind === 'free' && (routine === 'direct_shot' || primeDirectSpot) && directFkAngleOk && D < directFkRange && w.rand() < directFkProb) {
     // V6.2.5: Varied direct FK shot styles — curler over wall (finesse), driven knuckle (power), or sneaky low under/around wall!
     const rFk = w.rand();
     const isCurver = hasSkill(p, 'set_piece') || hasSkill(p, 'finesse_curler') || p.pass >= 7.5;
@@ -1511,6 +1516,9 @@ function restart(w) {
 
   if (!chosen) {
     const gkHasShortSafe = kind === 'goalKick' && routine !== 'long_target' && teammates.some(o => gap(b, o) <= 24 && nearest(w, 1 - s, o)[1] >= 4.0);
+    const fkBallDepth = depth(w, s, b.x);
+    const fkNowXT = pitchXT(fkBallDepth, Math.abs(b.z - 34));
+    const protectLeadMode = spUrg < -0.42;
     let best = -1e4, q = null;
     for (const m of teammates) {
       if (kind === 'corner' && (m.id === w.shortCornerMateId || (w.setPieceRuns?.map && !w.setPieceRuns.map[m.id]))) continue;
@@ -1529,22 +1537,20 @@ function restart(w) {
         : clamp(l * 0.62 + 7.2, 9.8, 21.0);
       const tEst = l / Math.max(6, estSpd);
       const mateEta = arrival(m, candPt);
-      let risk = 0;
+      let laneRisk = 0;
       let oppBeats = false;
       for (const opp of w.teams[1 - s]) if (!opp.out) {
         const [t, g] = aimLine(b, candPt, opp);
         if (t > 0.04 && t < 0.96) {
           const laneTol = kind === 'corner' ? 1.8 : kind === 'goalKick' ? 3.1 : 2.55;
-          if (g < laneTol) risk += (laneTol - g) * (kind === 'goalKick' && gap(b, opp) < 14 ? 2.5 : 1.0);
+          if (g < laneTol) laneRisk += (laneTol - g) * (kind === 'goalKick' && gap(b, opp) < 14 ? 2.5 : 1.0);
         }
         const oppEta = arrival(opp, candPt);
         if (oppEta < Math.max(mateEta, tEst * 0.88) + (kind === 'corner' ? -0.15 : 0.22)) {
           oppBeats = true;
-          risk += 2.6;
         }
       }
       const isFkBoxTarget = kind === 'free' && Boolean(spRun);
-      // V6.2.6: Match target selection cleanly to the active set-piece routine!
       let routineBonus = 0;
       if (spRun) {
         if ((routine === 'near_flick' || routine === 'driven_near') && spRun.kind === 'near-post') routineBonus += 5.5;
@@ -1553,21 +1559,41 @@ function restart(w) {
         else if (routine === 'classic_box' && spRun.kind === 'central-target') routineBonus += 3.2;
       }
       if (kind === 'throw') {
-        const mDepth = depth(w, s, m.x), bDepth = depth(w, s, b.x);
-        if (routine === 'line_flick' && mDepth > bDepth + 4.5) routineBonus += 3.4;
+        const mDepth = depth(w, s, m.x);
+        if (routine === 'line_flick' && mDepth > fkBallDepth + 4.5) routineBonus += 3.4;
         else if (routine === 'inside_pivot' && Math.abs(m.z - b.z) > 6.5) routineBonus += 3.4;
-        else if (routine === 'safe_reset' && mDepth < bDepth - 1.5) routineBonus += 3.4;
+        else if (routine === 'safe_reset' && mDepth < fkBallDepth - 1.5) routineBonus += 3.4;
       }
-      const spBonus = spRun
-        ? (isFkBoxTarget ? (spRun.kind === 'central-target' ? 8.5 : 7.5) : (spRun.kind === 'central-target' ? 3.2 : 2.4))
-        : 0;
-      const distScore = kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.42
-        : isFkBoxTarget ? -gap(candPt, pos(w, s, 95, 34)) * 0.25
-        : kind === 'throw' ? -Math.abs(l - 8.5) * 0.35
-        : kind === 'kickoff' ? -Math.abs(l - 7.5) * 0.65
-        : -0.34 * l;
-      const safeBonus = !oppBeats && space >= 3.5 ? 4.2 : 0;
-      const score = distScore + Math.min(space, 9) * 1.15 + spBonus + routineBonus + safeBonus - risk * (kind === 'corner' || isFkBoxTarget ? 2.6 : 6.2) + w.rand() * (kind === 'kickoff' || kind === 'throw' ? 0.45 : 1.4);
+
+      let score;
+      if (kind === 'free') {
+        // Unified Set-Piece Net Expected Threat (ΔxT): evaluates aerial box contests vs ground progression continuously across the entire 105m pitch!
+        const candD = depth(w, s, candPt.x);
+        const candXT = pitchXT(candD, Math.abs(candPt.z - 34));
+        const willLoftFk = isFkBoxTarget || l > 23;
+        if (isFkBoxTarget) {
+          const pAerial = clamp(0.42 + ((m.head || 5) + (m.strength || 5) - 10) * 0.045 + (hasSkill(m, 'aerial_king') ? 0.14 : 0) + (spRun.kind === 'edge' ? clamp(space / 4.2, 0, 0.32) : 0), 0.30, 0.82);
+          const secondBallXT = spRun.kind === 'edge' ? 1.8 : 3.6;
+          const netXT = (pAerial * candXT + secondBallXT) - fkNowXT;
+          score = netXT * 2.1 + routineBonus + (spRun.kind === 'central-target' ? 3.2 : 2.2) - (willLoftFk ? 0 : laneRisk * 2.4) + w.rand() * 1.2;
+        } else {
+          const effLaneRisk = willLoftFk ? laneRisk * 0.25 : laneRisk;
+          const pComp = clamp((1 - effLaneRisk * 0.22) * (oppBeats ? 0.42 : 1.0) * clamp(space / 3.4, 0.30, 1.0), 0.12, 0.98);
+          const netXT = pComp * candXT - fkNowXT;
+          const retentionVal = pComp * (protectLeadMode ? 8.5 : 3.8);
+          const xtWeight = protectLeadMode ? 0.55 : 2.15;
+          score = netXT * xtWeight + retentionVal - Math.max(0, l - 24) * 0.18 - effLaneRisk * 2.8 + w.rand() * 0.9;
+        }
+      } else {
+        const risk = laneRisk + (oppBeats ? 2.6 : 0);
+        const spBonus = spRun ? (spRun.kind === 'central-target' ? 3.2 : 2.4) : 0;
+        const distScore = kind === 'corner' ? -gap(m, pos(w, s, 96, 34)) * 0.42
+          : kind === 'throw' ? -Math.abs(l - 8.5) * 0.35
+          : kind === 'kickoff' ? -Math.abs(l - 7.5) * 0.65
+          : -0.34 * l;
+        const safeBonus = !oppBeats && space >= 3.5 ? 4.2 : 0;
+        score = distScore + Math.min(space, 9) * 1.15 + spBonus + routineBonus + safeBonus - risk * (kind === 'corner' ? 2.6 : 6.2) + w.rand() * (kind === 'kickoff' || kind === 'throw' ? 0.45 : 1.4);
+      }
       if (score > best) { best = score; q = m; targetPt = candPt; }
     }
     if (!q) {
@@ -1581,7 +1607,7 @@ function restart(w) {
       const [t, g] = aimLine(b, targetPt, opp);
       return t > 0.02 && t < 0.75 && gap(b, opp) < 13 && g < 2.8;
     });
-    const isFkBoxDelivery = kind === 'free' && depth(w, s, b.x) > 64 && Boolean(w.setPieceRuns?.map?.[q.id]) && distToQ > 12;
+    const isFkBoxDelivery = kind === 'free' && depth(w, s, b.x) > 60.5 && Boolean(w.setPieceRuns?.map?.[q.id]) && distToQ > 12;
     // Driven near-post whip stays flatter/faster (`lowCross: true`), while far-post & classic corners loop higher!
     const isDrivenNear = (routine === 'driven_near') || (kind === 'corner' && routine === 'near_flick' && w.rand() < 0.38);
     const useLoft = !isDrivenNear && (kind === 'corner' || isFkBoxDelivery || gkFrontBlocked || (kind !== 'throw' && kind !== 'kickoff' && distToQ > 24));
@@ -1630,8 +1656,8 @@ export function match(seed = 1, options = {}) {
   const halfSecs = options.halfSecs || 120; // Default 4m00s fast-paced full match (120s x 2)
   const opts = {
     halfSecs,
-    // Calibrated for 4-min realistic compact stats under U1 calmer pace: 10-14 shots, 3-5 saves, 3-5 corners, 2.1-2.6 goals/match!
-    tempoBoost: options.tempoBoost ?? (halfSecs <= 140 ? 76.0 : 0),
+    // Unified ΔEV shot model needs ZERO magic +167 tempoBoost!
+    tempoBoost: options.tempoBoost ?? 0,
     shotErrScale: options.shotErrScale ?? (halfSecs <= 140 ? 0.59 : 1),
     gkSaveBias: options.gkSaveBias ?? (halfSecs <= 140 ? 0.009 : 0),
     pauseAtHalftime: options.pauseAtHalftime ?? true,
@@ -1656,49 +1682,60 @@ function updateDramaTelemetry(w) {
   const dtObs = DT * 5; // sampled every 5 ticks (0.10s)
   const b = w.ball;
 
-  // 1. Real Territorial Momentum & Siege Wave Tracking (resets cleanly whenever opponent clears/breaks out!)
+  // 1. Emergent Opponent-Block Compression Siege & Momentum (NEVER a hardcoded "60m = siege" switch!)
   const activeSide = w.own ? w.own.s : w.flight ? w.flight.s : (w.phase === 'set' ? (w.resume?.s ?? -1) : -1);
-  let targetMom = dr.momentum * 0.965;
+  let targetMom = dr.momentum * 0.962;
   let attDepth = 0;
 
   if (activeSide === 0 || activeSide === 1) {
     const defSide = 1 - activeSide;
     attDepth = depth(w, activeSide, b.x);
-    const inSiegeZone = attDepth >= 60;
-    const isAttackingSet = w.phase === 'set' && (w.resume?.kind === 'corner' || w.resume?.kind === 'penalty' || (w.resume?.kind === 'free' && attDepth >= 64));
+    // Measure actual live compression of defending team's 10 outfielders (how deep into their own third they are pinned!)
+    let defDepthSum = 0, defCnt = 0;
+    for (const q of w.teams[defSide]) {
+      if (q.i && !q.out) {
+        defDepthSum += depth(w, defSide, q.x);
+        defCnt++;
+      }
+    }
+    const oppAvgOwnD = defCnt ? defDepthSum / defCnt : 42;
+    const oppBlockCompression = clamp((32.5 - oppAvgOwnD) / 10.5, 0, 1);
+    const ballPressFactor = clamp((attDepth - 70.0) / 14.0, 0, 1);
+    const openSiegeIntensity = w.phase === 'open' ? (oppBlockCompression * ballPressFactor) : 0;
+    const isDangerSet = w.phase === 'set' && (w.resume?.kind === 'corner' || w.resume?.kind === 'penalty' || (w.resume?.kind === 'free' && attDepth >= 74 && oppAvgOwnD < 31));
+    const siegeIntensity = isDangerSet ? Math.max(openSiegeIntensity, 0.72) : openSiegeIntensity;
 
-    // If team actually broke out into opponent half (>=48m) with control/flight, opponent's siege is broken!
-    if (attDepth >= 48 && w.phase === 'open') {
-      dr.siegeClock[defSide] = Math.max(0, dr.siegeClock[defSide] - dtObs * 4.5);
-      if (dr.siegeClock[defSide] < 1.2) dr.siegeWaves[defSide] = 0;
+    // Any breakout into open midfield rapidly breaks the opponent's siege wave!
+    if (attDepth >= 44 && w.phase === 'open') {
+      dr.siegeClock[defSide] = Math.max(0, dr.siegeClock[defSide] - dtObs * 5.0);
+      if (dr.siegeClock[defSide] < 1.5) dr.siegeWaves[defSide] = 0;
     }
 
-    if ((inSiegeZone && w.phase === 'open') || isAttackingSet) {
-      const rate = attDepth >= 78 ? 1.35 : attDepth >= 68 ? 1.05 : 0.72;
-      dr.siegeClock[activeSide] = Math.min(24, dr.siegeClock[activeSide] + dtObs * rate);
-      dr.lastDangerAt[activeSide] = w.t;
+    if (siegeIntensity > 0.08) {
+      dr.siegeClock[activeSide] = Math.min(24, dr.siegeClock[activeSide] + dtObs * (0.45 + 1.05 * siegeIntensity));
+      if (attDepth >= 76) dr.lastDangerAt[activeSide] = w.t;
       const sign = activeSide === 0 ? 1 : -1;
-      const waveMag = clamp(0.26 + dr.siegeClock[activeSide] * 0.068, 0.24, 0.96);
-      targetMom = dr.momentum + (sign * waveMag - dr.momentum) * 0.16;
+      const waveMag = clamp(0.18 + dr.siegeClock[activeSide] * 0.048, 0.16, 0.92);
+      targetMom = dr.momentum + (sign * waveMag - dr.momentum) * 0.14;
 
-      const nextWave = dr.siegeClock[activeSide] >= 10.0 ? 3 : dr.siegeClock[activeSide] >= 6.2 ? 2 : dr.siegeClock[activeSide] >= 3.2 ? 1 : 0;
+      const nextWave = dr.siegeClock[activeSide] >= 18.0 ? 3 : dr.siegeClock[activeSide] >= 12.5 ? 2 : dr.siegeClock[activeSide] >= 7.5 ? 1 : 0;
       if (nextWave > dr.siegeWaves[activeSide]) {
         dr.siegeWaves[activeSide] = nextWave;
-        if (nextWave >= 2 && (w.t - dr.siegeEventAt[activeSide]) >= 10.0) {
+        if (nextWave >= 2 && (w.t - dr.siegeEventAt[activeSide]) >= 12.0) {
           dr.siegeEventAt[activeSide] = w.t;
           note(w, 'siege_peak', w.own || null, { team: activeSide, waves: nextWave });
         }
       }
     } else if (w.phase === 'open') {
-      // Ball outside siege zone: siege clock cools naturally
-      dr.siegeClock[0] = Math.max(0, dr.siegeClock[0] - dtObs * 1.15);
-      dr.siegeClock[1] = Math.max(0, dr.siegeClock[1] - dtObs * 1.15);
-      if (dr.siegeClock[0] < 1.4) dr.siegeWaves[0] = 0;
-      if (dr.siegeClock[1] < 1.4) dr.siegeWaves[1] = 0;
+      // Opponent block is not compressed: siege clock cools cleanly
+      dr.siegeClock[0] = Math.max(0, dr.siegeClock[0] - dtObs * 1.65);
+      dr.siegeClock[1] = Math.max(0, dr.siegeClock[1] - dtObs * 1.65);
+      if (dr.siegeClock[0] < 1.8) dr.siegeWaves[0] = 0;
+      if (dr.siegeClock[1] < 1.8) dr.siegeWaves[1] = 0;
     }
   } else {
-    dr.siegeClock[0] = Math.max(0, dr.siegeClock[0] - dtObs * 0.65);
-    dr.siegeClock[1] = Math.max(0, dr.siegeClock[1] - dtObs * 0.65);
+    dr.siegeClock[0] = Math.max(0, dr.siegeClock[0] - dtObs * 0.85);
+    dr.siegeClock[1] = Math.max(0, dr.siegeClock[1] - dtObs * 0.85);
   }
   dr.momentum = clamp(targetMom, -1, 1);
 

@@ -639,11 +639,11 @@ export function createLiveStream(w) {
             }
           }
         }
-        if (age < (e.chest || e.y > 0.92 ? 0.38 : 0.24) && (age < best || (age <= best + 0.001 && (e.type === 'intercept' || e.type === 'block'))) && ['pass', 'clear', 'shot', 'drive', 'trap', 'intercept', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type) && !e.gkThrow) {
+        if (age < (e.chest ? 0.38 : 0.24) && (age < best || (age <= best + 0.001 && (e.type === 'intercept' || e.type === 'block'))) && ['pass', 'clear', 'shot', 'drive', 'trap', 'intercept', 'block', 'poke', 'tackle', 'slide', 'deflect', 'cushion'].includes(e.type) && !e.gkThrow) {
           const cIdx = (e.frame * P + k) * S;
           const off = turn(e.x + 2 - M[cIdx] / 500, e.z + 2 - M[cIdx + 1] / 500, M[cIdx + 2] / 10000 - Math.PI);
-          if (e.chest || e.y > 0.92) {
-            p.block = { time: e.time, limb: 'chest', point: { ...off, y: Math.max(1.12, e.y || 1.24) } };
+          if (e.chest) {
+            p.block = { time: e.time, limb: 'chest', point: { ...off, y: Math.max(1.06, e.y || 1.22) } };
             p.openChest = (id % 2 ? 1 : -1) * 0.22 * (1 - ease(age / 0.34));
             continue;
           }

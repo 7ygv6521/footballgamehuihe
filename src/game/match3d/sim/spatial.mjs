@@ -17,52 +17,52 @@ import { dir, depth, gap, clamp, obeyFactor, playerStarThreat } from './world.mj
  */
 export const TACTIC_DNA = {
   attack: {
-    lineBias: 5.8, lineMin: 16.0, lineMax: 52.0,
+    lineBias: 4.8, lineMin: 16.0, lineMax: 49.5,
     pressTrigger: 88, pressAppetite: 1.13,
-    attBackCap: 56.5, attDepthBias: 4.2, attPaceBoost: 0.13,
-    bankSep: 10.2, maxBlockLen: 30.5, width: 1.00,
-    directness: 0.66, crossBias: 0.55, patience: 0.44,
-    overlapX: 46, overlapNeed: 0.38, midSurge: 0.90, lowDefClear: false,
+    attBackCap: 50.5, attDepthBias: 3.6, attPaceBoost: 0.12,
+    bankSep: 10.0, maxBlockLen: 30.0, width: 1.00,
+    directness: 0.66, crossBias: 0.55, patience: 0.46,
+    overlapX: 50, overlapNeed: 0.42, midSurge: 0.86, lowDefClear: false,
   },
   possession: {
-    lineBias: 3.4, lineMin: 12.0, lineMax: 48.0,
+    lineBias: 2.8, lineMin: 12.0, lineMax: 46.5,
     pressTrigger: 84, pressAppetite: 1.08,
-    attBackCap: 55.0, attDepthBias: 4.0, attPaceBoost: -0.06,
-    bankSep: 9.5, maxBlockLen: 27.5, width: 1.00,
+    attBackCap: 49.5, attDepthBias: 3.4, attPaceBoost: -0.06,
+    bankSep: 9.4, maxBlockLen: 27.5, width: 1.00,
     directness: 0.30, crossBias: 0.16, patience: 0.94,
-    overlapX: 48, overlapNeed: 0.42, midSurge: 0.88, lowDefClear: false,
+    overlapX: 52, overlapNeed: 0.46, midSurge: 0.84, lowDefClear: false,
   },
   wing: {
-    lineBias: 1.6, lineMin: 11.0, lineMax: 45.0,
+    lineBias: 1.4, lineMin: 11.0, lineMax: 44.0,
     pressTrigger: 70, pressAppetite: 1.00,
-    attBackCap: 53.5, attDepthBias: 4.8, attPaceBoost: 0.15,
-    bankSep: 9.6, maxBlockLen: 28.5, width: 1.08,
+    attBackCap: 48.5, attDepthBias: 4.2, attPaceBoost: 0.14,
+    bankSep: 9.5, maxBlockLen: 28.5, width: 1.08,
     directness: 0.56, crossBias: 0.78, patience: 0.58,
-    overlapX: 40, overlapNeed: 0.30, midSurge: 0.88, lowDefClear: false,
+    overlapX: 44, overlapNeed: 0.34, midSurge: 0.84, lowDefClear: false,
   },
   balanced: {
-    lineBias: 0.0, lineMin: 10.0, lineMax: 43.0,
+    lineBias: 0.0, lineMin: 10.0, lineMax: 42.0,
     pressTrigger: 66, pressAppetite: 0.94,
-    attBackCap: 52.0, attDepthBias: 0.0, attPaceBoost: 0.0,
-    bankSep: 9.4, maxBlockLen: 28.5, width: 0.97,
+    attBackCap: 47.0, attDepthBias: 0.0, attPaceBoost: 0.0,
+    bankSep: 9.3, maxBlockLen: 28.5, width: 0.97,
     directness: 0.52, crossBias: 0.50, patience: 0.62,
-    overlapX: 50, overlapNeed: 0.48, midSurge: 0.78, lowDefClear: false,
+    overlapX: 52, overlapNeed: 0.50, midSurge: 0.76, lowDefClear: false,
   },
   counter: {
-    lineBias: -2.8, lineMin: 9.5, lineMax: 40.0,
+    lineBias: -2.8, lineMin: 9.5, lineMax: 39.0,
     pressTrigger: 64, pressAppetite: 0.92,
-    attBackCap: 48.0, attDepthBias: -1.5, attPaceBoost: 0.12,
+    attBackCap: 43.5, attDepthBias: -1.5, attPaceBoost: 0.12,
     bankSep: 8.6, maxBlockLen: 26.0, width: 0.91,
     directness: 0.88, crossBias: 0.48, patience: 0.36,
-    overlapX: 50, overlapNeed: 0.52, midSurge: 0.84, lowDefClear: false,
+    overlapX: 54, overlapNeed: 0.54, midSurge: 0.82, lowDefClear: false,
   },
   defend: {
-    lineBias: -5.4, lineMin: 8.5, lineMax: 35.0,
+    lineBias: -5.4, lineMin: 8.5, lineMax: 34.5,
     pressTrigger: 58, pressAppetite: 0.84,
-    attBackCap: 43.0, attDepthBias: -5.5, attPaceBoost: -0.10,
+    attBackCap: 39.5, attDepthBias: -5.5, attPaceBoost: -0.10,
     bankSep: 8.0, maxBlockLen: 23.5, width: 0.83,
     directness: 0.74, crossBias: 0.42, patience: 0.46,
-    overlapX: 56, overlapNeed: 0.76, midSurge: 0.44, lowDefClear: true,
+    overlapX: 58, overlapNeed: 0.78, midSurge: 0.42, lowDefClear: true,
   },
 };
 
@@ -84,15 +84,49 @@ export function playerAttackDrive(p) {
 }
 
 /**
- * Count how many outfield rest-defense teammates (backs + deep mids) remain goal-side of `refDepth`
- * so forward surges, overlaps & CB carries are always self-regulated by real defensive cover!
+ * Compute live speed-aware rest-defense ceiling behind the opponent's highest counter-attacking outlet.
+ * Fast opposing strikers (e.g. Mbappé/Haaland/Saka) force a larger goal-side head-start cushion;
+ * genuine late-deficit urgency shrinks the cushion organically when chasing a game.
+ */
+export function counterOutletGuard(w, s, urgencyVal = 0) {
+  let oppOutletDepth = 95;
+  let oppOutletRun = 6.0;
+  for (const o of w.teams[1 - s]) {
+    if (!o.i || o.out) continue;
+    const od = depth(w, s, o.x);
+    if (od < oppOutletDepth) {
+      oppOutletDepth = od;
+      oppOutletRun = o.run || 6.0;
+    } else if (od < oppOutletDepth + 3.2 && (o.run || 6.0) > oppOutletRun) {
+      oppOutletRun = o.run || 6.0;
+    }
+  }
+  let cbRunSum = 0, cbCnt = 0;
+  for (const m of w.teams[s]) {
+    if (!m.i || m.out || !m.back || m.wide) continue;
+    cbRunSum += (m.run || 6.0);
+    cbCnt++;
+  }
+  const avgCbRun = cbCnt ? cbRunSum / cbCnt : 6.8;
+  const paceGapM = Math.max(0, (oppOutletRun - avgCbRun) * 1.05);
+  const cushion = clamp(4.4 + paceGapM - Math.max(0, urgencyVal) * 2.2 + Math.max(0, -urgencyVal) * 1.4, 1.8, 7.6);
+  const maxSafeBackDepth = clamp(oppOutletDepth - cushion, 22.0, 56.0);
+  return { oppOutletDepth, oppOutletRun, cushion, maxSafeBackDepth };
+}
+
+/**
+ * Count how many outfield rest-defense teammates (backs + deep mids) remain genuinely goal-side
+ * of BOTH the ball (`refDepth - 3.0`) AND the opponent's highest counter outlet!
  */
 export function restDefenseCount(w, s, refDepth, excludePlayer = null) {
+  const { urgency } = matchUrgency(w, s);
+  const { maxSafeBackDepth } = counterOutletGuard(w, s, urgency);
+  const coverLimit = Math.min(refDepth + 1.5, maxSafeBackDepth + 2.2);
   let cnt = 0;
   for (const m of w.teams[s]) {
     if (!m.i || m.out || m === excludePlayer) continue;
     const md = depth(w, s, m.x);
-    if (md <= refDepth + 3.5 && (m.back || (!m.front && (m.band ?? 0.5) < 0.48))) cnt++;
+    if (md <= coverLimit && (m.back || (!m.front && (m.band ?? 0.5) < 0.50))) cnt++;
   }
   return cnt;
 }
@@ -207,15 +241,15 @@ export function effectiveDNA(w, s, p = null) {
   const anxietyMult = p ? clamp(1.15 - (mental - 5.5) * 0.08 + (1 - obey) * 0.35, 0.72, 1.42) : 1.0;
   const effU = clamp(urgency * anxietyMult, -1, 1);
 
-  // Live territorial momentum for this side (+ when sustaining pressure in opp third, - when pinned back)
+  // Live territorial momentum for this side (+ when sustaining pressure on a compressed opponent block, - when pinned back)
   const rawMom = w.drama?.momentum || 0;
   const sideMomentum = s === 0 ? rawMom : -rawMom;
-  // Emergent siege drive: arises at ANY minute from sustained territorial wave OR reachable urgency (never in garbage time!)
-  const siegeDrive = isGarbageTime ? 0 : clamp(Math.max(0, sideMomentum) * 0.62 + Math.max(0, effU) * 0.56, 0, 1.0);
+  // Emergent siege drive: boosts combination tempo & second-ball presence, while defensive backline risk responds strictly to genuine urgency!
+  const siegeDrive = isGarbageTime ? 0 : clamp(Math.max(0, sideMomentum) * 0.52 + Math.max(0, effU) * 0.60, 0, 1.0);
 
-  const lineShift = effU * 2.4 + Math.max(0, sideMomentum) * 0.7;
-  const pressShift = effU * 8.5 + Math.max(0, sideMomentum) * 2.6;
-  const backCapShift = effU * 2.4 + siegeDrive * 1.6;
+  const lineShift = effU * 2.5;
+  const pressShift = effU * 8.5 + Math.max(0, sideMomentum) * 1.4;
+  const backCapShift = effU * 2.8 + Math.max(0, sideMomentum) * 0.6;
 
   return {
     order,
@@ -229,22 +263,22 @@ export function effectiveDNA(w, s, p = null) {
     isGarbageTime,
     sideMomentum,
     siegeDrive,
-    lineBias: clamp(base.lineBias + lineShift, -9.8, 6.8),
+    lineBias: clamp(base.lineBias + lineShift, -9.8, 6.2),
     lineMin: base.lineMin,
-    lineMax: clamp(base.lineMax + lineShift * 0.65, 27.0, 51.5),
+    lineMax: clamp(base.lineMax + lineShift * 0.65, 27.0, 50.0),
     pressTrigger: clamp(base.pressTrigger + pressShift, 44, 99),
-    pressAppetite: clamp(base.pressAppetite + effU * 0.15 + Math.max(0, sideMomentum) * 0.04, 0.58, 1.32),
-    attBackCap: clamp(base.attBackCap + backCapShift + 2.8 * transPulse, 41.0, 58.0),
-    attDepthBias: base.attDepthBias + effU * 4.0 + siegeDrive * 2.2 + 9.5 * transPulse,
-    attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + 0.55 * transPulse,
+    pressAppetite: clamp(base.pressAppetite + effU * 0.15 + Math.max(0, sideMomentum) * 0.03, 0.58, 1.30),
+    attBackCap: clamp(base.attBackCap + backCapShift + 2.0 * transPulse, 37.5, 54.5),
+    attDepthBias: base.attDepthBias + effU * 3.8 + siegeDrive * 1.6 + 8.5 * transPulse,
+    attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + 0.52 * transPulse,
     bankSep: clamp(base.bankSep + effU * 0.35, 8.6, 10.4),
     maxBlockLen: clamp(base.maxBlockLen + effU * 1.2, 25.5, 31.5),
     width: clamp(base.width + (effU > 0.3 ? 0.03 : effU < -0.3 ? -0.03 : 0), 0.86, 1.10),
     directness: clamp(base.directness + effU * 0.24 + 0.22 * transPulse, 0.22, 0.96),
     crossBias: clamp(base.crossBias + Math.max(0, effU) * 0.24 + siegeDrive * 0.08, 0.14, 0.98),
     patience: clamp(base.patience - effU * 0.24 - 0.22 * transPulse, 0.18, 0.95),
-    overlapX: clamp(base.overlapX - Math.max(0, effU) * 5.5 - siegeDrive * 2.5, 36, 60),
-    overlapNeed: clamp(base.overlapNeed - effU * 0.16 - siegeDrive * 0.08 - 0.08 * transPulse, 0.22, 0.88),
+    overlapX: clamp(base.overlapX - Math.max(0, effU) * 5.5 - siegeDrive * 2.0, 38, 62),
+    overlapNeed: clamp(base.overlapNeed - effU * 0.16 - siegeDrive * 0.06 - 0.08 * transPulse, 0.24, 0.88),
     midSurge: clamp(base.midSurge + effU * 0.18 + siegeDrive * 0.10 + 0.16 * transPulse, 0.32, 1.16),
     lowDefClear: base.lowDefClear || (effU < -0.52 && base.patience < 0.52),
   };

@@ -1,8 +1,8 @@
-// Unified Off-Ball Attacking Brain: driven by TACTIC_DNA, matchUrgency, 5-Corridor Width Balance & Elastic 3-Line Follow-Up.
-// ZERO oppOrder cheating, ZERO own-half box-flood hacks.
+// Unified Off-Ball Attacking Brain: driven by TACTIC_DNA, matchUrgency, 5-Corridor Width Balance & Live Opponent Structure.
+// ZERO oppOrder cheating, ZERO magic meter box-flood switches, ZERO fixed ball+distance anchors.
 import { dir, depth, pos, gap, clamp, target, len, obeyFactor, hasSkill } from './world.mjs';
 import { offLine, nearest, aimLine } from './onball.mjs';
-import { spaceAheadLine, corridorOccupancy5, balanceCorridorZ, effectiveDNA, playerAttackDrive, restDefenseCount, pitchXT } from './spatial.mjs';
+import { spaceAheadLine, corridorOccupancy5, balanceCorridorZ, effectiveDNA, playerAttackDrive, restDefenseCount, counterOutletGuard, pitchXT } from './spatial.mjs';
 import { getTeamBrain } from './team-brain.mjs';
 
 // Band and lateral fraction define a formation (matches PLAYER_DATA.formations indices 0..9 1-to-1).
@@ -71,9 +71,16 @@ function attackMap(w, s, dna) {
   const players = w.teams[s].filter(p => p.i && !p.out && p !== origin);
   const line = offLine(w, s);
 
+  // Live Carrier Delivery & Progression State (continuous physical reachability — zero fixed meter switches!)
+  const carrier = w.own?.s === s ? w.own : null;
+  const carrierPressDist = nearest(w, 1 - s, carrier || b, true)[1];
+  const carrierFacingFwd = carrier ? clamp((Math.sin(carrier.yaw) * d + 0.45) / 1.25, 0, 1) : 0.72;
+  const carrierComposure = clamp((carrierPressDist - 1.6) / 3.4, 0, 1) * (0.40 + 0.60 * carrierFacingFwd);
+  const carrierPassMax = x + (18.5 + (origin?.pass || 6.5) * 3.1) * (0.66 + 0.34 * carrierComposure);
+
   w.attLocks ||= [{}, {}];
   const lock = w.attLocks[s];
-  const carrierId = w.own?.s === s ? w.own.id : 0;
+  const carrierId = carrier ? carrier.id : 0;
   if (lock.side !== s) {
     lock.side = s;
     lock.carrierId = carrierId;
@@ -98,7 +105,7 @@ function attackMap(w, s, dna) {
       if (Math.sign(p.lane || (p.z - 34)) !== weakSign) continue;
       const stickyW = (p.id === lock.widthId && w.t < (lock.widthUntil || 0)) ? -9.5 : 0;
       const rolePref = (p.front && p.wide) ? -5.5 : (!p.back && p.wide) ? -4.2 : (p.back && p.wide) ? -1.8 : 2.0;
-      const sc = rolePref + stickyW - Math.max(0, (p.z - 34) * weakSign) * 0.14 + Math.abs(depth(w, s, p.x) - Math.min(86, x + 10)) * 0.10;
+      const sc = rolePref + stickyW - Math.max(0, (p.z - 34) * weakSign) * 0.14 + Math.abs(depth(w, s, p.x) - Math.min(86, line - 2.0)) * 0.08;
       if (sc < bestW) { bestW = sc; widthHolder = p; }
     }
     if (widthHolder && widthHolder.id !== lock.widthId) {
@@ -112,14 +119,23 @@ function attackMap(w, s, dna) {
   const mids = players.filter(p => !p.back && !p.front);
   const centralFwds = players.filter(p => p.front && !p.wide);
   const dmPlayer = mids.slice().sort((a, b) => (a.band - b.band) || (Math.abs(a.lane) - Math.abs(b.lane)))[0] || null;
-  const restDefCnt = restDefenseCount(w, s, Math.min(x, 60));
+  const restDefCnt = restDefenseCount(w, s, x);
   // Ecological risk-reward rest-defense threshold: stays at 3 in normal play, only drops to 2 when genuinely chasing a reachable late deficit!
   const restDefReq = dna.urgency > 0.68 ? 2 : 3;
 
-  // 2. Final-Third Box Attack Matrix (triggers cleanly from x>=58 wide / x>=62 central; allows energetic midfielders to flood box with rest-defense cover!)
-  const wideTrig = 58 - (dna.crossBias - 0.5) * 8.0 - Math.max(0, dna.urgency) * 3.0 - (dna.siegeDrive || 0) * 2.0;
-  const boxWide = (!dna.lowDefClear || x > 66) && (x > wideTrig || (x > wideTrig - 3 && originSpeed(w, s) > 2.6)) && lane > 9.5;
-  const boxCentral = (!dna.lowDefClear || x > 68) && !boxWide && x > (62 - Math.max(0, dna.urgency) * 3.0 - (dna.siegeDrive || 0) * 2.0) && lane <= 9.5;
+  // 2. Continuous Final-Ball / Crossing Delivery Window (replaces hardcoded 58m/62m box-flood tripwires!)
+  const fwdMom = Math.max(0, originSpeed(w, s)) * 1.15;
+  const distToBoxEdge = Math.max(0, 90.0 - (x + fwdMom));
+  const deliverySpan = 25.5 + (lane > 9.5 ? dna.crossBias * 5.5 : dna.directness * 3.5) + Math.max(0, dna.urgency) * 3.0;
+  const deliveryProximity = clamp(1 - distToBoxEdge / deliverySpan, 0, 1);
+  const deliveryCap = carrier
+    ? clamp(((carrier.pass || 6) - 4.0) / 4.6 + (hasSkill(carrier, 'whipped_cross') || hasSkill(carrier, 'through_pass') ? 0.22 : 0), 0.35, 1.15)
+    : (w.flight?.cross ? 1.0 : 0.78);
+  const deliveryWindow = (!dna.lowDefClear || deliveryProximity > 0.48)
+    ? clamp(deliveryProximity * (0.36 + 0.64 * carrierComposure) * deliveryCap, 0, 1)
+    : 0;
+  const boxWide = deliveryWindow >= 0.24 && lane > 9.5;
+  const boxCentral = deliveryWindow >= 0.26 && !boxWide;
   const box = boxWide || boxCentral;
   const boxMode = boxWide ? 'wide' : boxCentral ? 'central' : null;
   let runners = null;
@@ -134,11 +150,11 @@ function attackMap(w, s, dna) {
       return gap(p, net) - 13 * p.band + (p.front ? -4.5 : 0) + (p.wide ? 1.4 : 0)
         + driveBoost
         - (hasSkill(p, 'aerial_king') || hasSkill(p, 'poacher') ? 3.4 : 0)
-        + keep + ((p === widthHolder && x < 72) ? 9.5 : 0);
+        + keep + ((p === widthHolder && deliveryWindow < 0.58) ? 9.5 : 0);
     };
     const rawRunners = players.filter(p => !p.back && p !== dmPlayer).sort((a, b) => urgency(a) - urgency(b));
     // Reachable high-urgency box wave: allow 1 aerial-strong CB to surge forward as an extra target when cover remains behind!
-    if (dna.urgency > 0.64 && x > 72 && restDefCnt >= 3) {
+    if (dna.urgency > 0.64 && deliveryWindow >= 0.55 && restDefCnt >= 3) {
       const surgeCb = players
         .filter(p => p.back && !p.wide && (p.head >= 7.0 || hasSkill(p, 'aerial_king')) && playerAttackDrive(p) >= 0.34 && (p.energy ?? 1) > 0.36)
         .sort((a, b) => ((hasSkill(b, 'aerial_king') ? 4 : 0) + b.head) - ((hasSkill(a, 'aerial_king') ? 4 : 0) + a.head))[0];
@@ -147,10 +163,10 @@ function attackMap(w, s, dna) {
     runners = [];
     const singleStriker = players.filter(p => p.front).length <= 1;
     let midRunners = 0, extraAttMid = 0;
-    const maxMidRunners = (x >= 68 || dna.midSurge >= 0.76) && restDefCnt >= restDefReq ? 2 : 1;
+    const maxMidRunners = (deliveryWindow >= 0.60 && dna.midSurge >= 0.72 && restDefCnt >= restDefReq) ? 2 : 1;
     for (const p of rawRunners) {
       if (!p.front && !p.back) {
-        if (singleStriker && (p.band >= 0.50 || playerAttackDrive(p) >= 0.58) && extraAttMid < 1) extraAttMid++;
+        if (singleStriker && deliveryWindow >= 0.48 && (p.band >= 0.50 || playerAttackDrive(p) >= 0.58) && extraAttMid < 1) extraAttMid++;
         else if (midRunners >= maxMidRunners) continue;
         else midRunners++;
       }
@@ -248,14 +264,15 @@ function attackMap(w, s, dna) {
   const oppBackX = oppBacks.length ? oppBacks.reduce((u, q) => u + depth(w, s, q.x), 0) / oppBacks.length : line;
   const oppMidX = oppMids.length ? oppMids.reduce((u, q) => u + depth(w, s, q.x), 0) / oppMids.length : Math.max(20, oppBackX - 11.5);
 
-  return { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, restDefReq, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX };
+  return { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, restDefReq, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX, carrierComposure, carrierPassMax, deliveryWindow };
 }
 
 export function support(w, s) {
   const dna = effectiveDNA(w, s);
   const brain = getTeamBrain(w, s);
   const a = attackMap(w, s, dna);
-  const { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, restDefReq, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX } = a;
+  const { x, b, d, side, lane, box, boxMode, runners, thirdManRunners, restDefCnt, restDefReq, origin, line, triangleHelper, pivotHelper, widthHolder, pocketMan, dmPlayer, oppBacks, oppBackX, oppMidX, carrierComposure, carrierPassMax, deliveryWindow } = a;
+  const outletGuard = counterOutletGuard(w, s, dna.urgency);
   // Lightning Counter Sprinters: triggered geometrically for ANY team during transition when opponent's actual backline leaves >=31m behind!
   // (Higher cohesion adds a 3rd staggered runner and sharper synchronization; zero oppOrder peeking!)
   const spaceBehindOpp = 105 - oppBackX;
@@ -275,10 +292,10 @@ export function support(w, s) {
   const carrierFacingAhead = w.own?.s === s ? ((Math.sin(w.own.yaw) * d) > 0.25) : true;
   const { oppFrontDepth } = spaceAheadLine(w, s);
   const gkBuild = w.own?.i === 0;
-  const oppRetreated = oppFrontDepth >= 46 && !gkBuild && !looseBall;
+  const oppRetreated = oppFrontDepth >= 48 && !gkBuild && !looseBall;
 
   const rawPocketX = oppBackX - oppMidX >= 4.2 ? (oppBackX * 0.52 + oppMidX * 0.48) : (oppBackX - 5.5);
-  const pocketX = clamp(rawPocketX, Math.max(32, x + 2.5), Math.min(85, oppBackX - 1.35, line - 1.8));
+  const pocketX = clamp(rawPocketX, Math.max(32, oppMidX - 1.5), Math.min(85, oppBackX - 1.35, line - 1.8));
   const curBallXT = pitchXT(x, Math.abs(b.z - 34));
 
   const assignedAtt = [];
@@ -362,21 +379,22 @@ export function support(w, s) {
       pace = (8.35 + drive * 0.55) + paceBoost;
       showArrow = true;
     } else if (p === widthHolder) {
-      // 3. Dedicated Weak-Side Width Holder
+      // 3. Dedicated Weak-Side Width Holder (pins opponent backline/width; crashes back-post when deliveryWindow opens!)
       const weakSign = -side;
-      const crashBackPost = !looseBall && ((p.front && x > 66) || (!p.back && (p.band >= 0.45 || drive >= 0.62) && x > 70)) && !dna.lowDefClear;
-      const targetLat = crashBackPost ? 16.2 : 31.8;
-      tz = clamp(34 + weakSign * targetLat * ((!crashBackPost && x > 90) ? 0.92 : 1.0), 1.8, 66.2);
+      const crashBackPost = !looseBall && deliveryWindow >= 0.46 && (p.front || (!p.back && (p.band >= 0.45 || drive >= 0.60))) && !dna.lowDefClear;
+      const targetLat = crashBackPost ? 16.2 : 31.6;
+      tz = clamp(34 + weakSign * targetLat * ((!crashBackPost && deliveryWindow > 0.72) ? 0.92 : 1.0), 1.8, 66.2);
+      const pinWideDepth = Math.min(92.0, line - 0.80, oppBackX - 1.4 - (1 - carrierComposure) * 2.8);
       tx = clamp(
         crashBackPost ? Math.max(91.5, Math.min(96.4, line - 0.15))
-          : p.front ? Math.max(x + 12, Math.min(92, line - 0.8))
-          : p.back ? clamp(attAnchorX - 13 + depthBias * 0.35, 24, 56)
-          : clamp(x + 8.5 + depthBias * 0.5 + drive * 4.0, 34, Math.min(88, line - 1.0)),
+          : p.front ? Math.max(oppMidX + 4.0, pinWideDepth)
+          : p.back ? clamp(attAnchorX - 12 + depthBias * 0.35, 24, Math.min(54, outletGuard.maxSafeBackDepth + 4.5))
+          : clamp(pocketX + drive * 3.5, 34, Math.min(88, line - 1.0)),
         26, Math.min(96.5, line - 0.30)
       );
       if (crashBackPost) isBoxSlot = true;
       task = crashBackPost ? 'back-post' : 'width';
-      pace = (crashBackPost ? 8.85 : (!crashBackPost && Math.abs(p.z - 34) < 24) ? 8.15 : x > 74 || dna.inCounter ? 7.80 : 6.90) + paceBoost;
+      pace = (crashBackPost ? 8.85 : (!crashBackPost && Math.abs(p.z - 34) < 24) ? 8.15 : deliveryWindow > 0.3 || dna.inCounter ? 7.80 : 6.90) + paceBoost;
     } else if (p === pocketMan && x >= 24 && x <= 78) {
       // 4. Between-the-Lines Pocket Playmaker
       tx = pocketX;
@@ -385,13 +403,13 @@ export function support(w, s) {
       task = 'pocket';
       pace = (gap(p, pos(w, s, tx, tz)) > 8 ? 7.45 : 6.35) + paceBoost;
     } else if (p === triangleHelper && w.own) {
-      // 5. Forward-Diagonal Passing Triangle Option (prefers progressive half-space ahead of carrier)
+      // 5. Forward-Diagonal Passing Triangle Option (prefers progressive inter-line half-space ahead of carrier)
       const prefSign = effWingSign !== 0 ? effWingSign
         : dna.width > 1.02 ? (w.own.z >= 34 ? 1 : -1)
         : Math.abs(w.own.z - 34) > 15 ? (w.own.z > 34 ? -1 : 1) : (p.z >= w.own.z ? 1 : -1);
-      const fwdStep = x > 76 ? 6.5 : dna.inCounter ? 16.0 : clamp(14.8 - dna.patience * 3.8 + drive * 3.2, 10.2, 16.5);
+      const fwdStep = dna.inCounter ? 15.5 : clamp(13.8 - dna.patience * 3.4 + drive * 3.0, 9.5, 15.8);
       const latStep = clamp(12.8 + (dna.width - 0.90) * 28.0, 12.8, 18.2);
-      const inMidPocket = x >= 34 && x <= 70 && oppBackX - oppMidX >= 4.2 && Math.abs(pocketX - (x + fwdStep)) < 18;
+      const inMidPocket = oppBackX - oppMidX >= 4.2 && Math.abs(pocketX - (x + fwdStep)) < 16;
       tx = clamp(inMidPocket ? pocketX : (x + fwdStep), 18, Math.min(94, line - 1.1));
       tz = clamp(w.own.z + prefSign * latStep, 4.5, 63.5);
       task = 'triangle';
@@ -400,28 +418,27 @@ export function support(w, s) {
       // 6. Strictly Opposite-Side Pivot / Recycling Option
       const triZ = triangleHelper ? (triangleHelper.tz ?? triangleHelper.z) : w.own.z;
       const oppSign = triZ >= w.own.z ? -1 : 1;
-      const stepX = x < 38 ? 7.5 : x > 74 ? -4.8 : (-2.8 + dna.patience * 2.4);
-      tx = clamp(x + stepX, 15, Math.min(86, line - 2.5));
+      const stepX = inBuildUp ? 7.0 : (-2.8 + dna.patience * 2.2);
+      tx = clamp(x + stepX, 15, Math.min(84, line - 2.5));
       tz = clamp(w.own.z + oppSign * 14.6, 5.0, 63.0);
       task = 'support';
       pace = 6.85 + paceBoost;
     } else if (p.back) {
-      // 7. Dynamic Back-Four Push + Universal Rest-Defense Rule (CBs NEVER over-push ahead of opponent's highest striker!)
-      const siegePush = (dna.siegeDrive || 0) * 2.2;
-      let cbCap = Math.min(59.0, dna.attBackCap + (oppRetreated ? siegePush : siegePush * 0.40));
-      if (!p.wide && oppFrontDepth < 76) {
-        const baseMargin = dna.pressAppetite > 1.05 ? 2.4 : dna.patience > 0.7 ? 3.2 : 4.0;
-        const restMargin = Math.max(2.0, baseMargin - Math.max(0, dna.urgency) * 0.8 - (dna.siegeDrive || 0) * 0.3);
-        cbCap = Math.min(cbCap, Math.max(22.0, oppFrontDepth - restMargin));
+      // 7. Dynamic Back-Four Push + Speed-Aware Counter-Outlet Guard (CBs NEVER step ahead of opponent's fastest counter outlet!)
+      const siegePush = (dna.siegeDrive || 0) * 1.4;
+      let cbCap = Math.min(54.5, dna.attBackCap + (oppRetreated ? siegePush : 0));
+      if (!p.wide) {
+        cbCap = Math.min(cbCap, outletGuard.maxSafeBackDepth);
+      } else {
+        cbCap = Math.min(cbCap, outletGuard.maxSafeBackDepth + 4.5);
       }
       if (looseBall && x > 50) {
-        cbCap = Math.min(cbCap, Math.max(28.0, x - (19.0 - siegePush * 0.4)));
-      } else if (!p.wide && x > 68) {
-        cbCap = Math.min(cbCap, Math.max(38.0, x - (16.5 - siegePush * 0.4)));
+        cbCap = Math.min(cbCap, Math.max(26.0, x - 20.0));
+      } else if (!p.wide && x > 66) {
+        cbCap = Math.min(cbCap, Math.max(34.0, x - 18.5));
       }
-      const retreatMargin = dna.lowDefClear ? 7.5 : dna.patience > 0.7 ? 3.6 : 4.5;
-      const retreatFloor = oppRetreated ? clamp(oppFrontDepth - Math.max(2.6, retreatMargin - siegePush * 0.20), 34.0, cbCap) : 14.0;
-      const springFloor = (!gkBuild && !looseBall && x >= 48) ? clamp(x - (dna.lowDefClear ? 29.0 : (25.5 - siegePush * 0.55)), 24.0, cbCap) : 14.0;
+      const retreatFloor = oppRetreated ? clamp(outletGuard.maxSafeBackDepth - (dna.lowDefClear ? 4.0 : 1.0), 31.0, cbCap) : 14.0;
+      const springFloor = (!gkBuild && !looseBall && x >= 50) ? clamp(x - (dna.lowDefClear ? 31.0 : 27.5), 22.0, cbCap) : 14.0;
       const freeSpaceFloor = Math.max(retreatFloor, springFloor);
 
       if (inBuildUp && !oppRetreated) {
@@ -443,25 +460,25 @@ export function support(w, s) {
         }
       } else {
         const focusFb = effWingSign !== 0 && sign === effWingSign;
-        const isBallSideFb = p.wide && (sign === side || (focusFb && x > 46));
-        const fbRestSafe = restDefenseCount(w, s, Math.min(x, 58), p) >= restDefReq;
+        const isBallSideFb = p.wide && (sign === side || (focusFb && x > 48));
+        const fbRestSafe = restDefenseCount(w, s, x, p) >= restDefReq;
         const flankCheckPt = pos(w, s, Math.min(92, x + 10), 34 + sign * 29);
         const openFlankAhead = nearest(w, 1 - s, flankCheckPt)[1] > 6.5;
         const leadCautionPen = dna.urgency < -0.42 ? (-dna.urgency - 0.35) * 0.28 : 0;
         const overlapScore = drive * 0.54
-          + (fbRestSafe ? 0.24 : -0.40)
+          + (fbRestSafe ? 0.26 : -0.48)
           + (openFlankAhead ? 0.20 : -0.14)
-          + (x > dna.overlapX ? 0.16 : -0.24)
+          + (x > dna.overlapX ? 0.16 : -0.26)
           + (dna.inCounter ? 0.12 : 0)
-          + (dna.siegeDrive || 0) * 0.10
+          + (dna.siegeDrive || 0) * 0.08
           - leadCautionPen;
-        const over = !looseBall && isBallSideFb && x > 40 && x < 92 && gap(p, b) < 34 && Math.abs(b.z - 34) < 27 && overlapScore >= dna.overlapNeed;
-        const fbCap = over ? Math.min(86, cbCap + 24) : looseBall ? Math.min(60, cbCap + 7.0) : isBallSideFb ? Math.min(68, cbCap + 8.5 + drive * 4.5) : Math.min(60, cbCap + 4.5);
-        const fbStep = over ? 12.0 : looseBall ? 2.0 : isBallSideFb ? (5.8 + drive * 2.5) : 3.8;
+        const over = !looseBall && isBallSideFb && fbRestSafe && x > 44 && x < 92 && gap(p, b) < 34 && Math.abs(b.z - 34) < 27 && overlapScore >= dna.overlapNeed;
+        const fbCap = over ? Math.min(86, cbCap + 24) : looseBall ? Math.min(56, cbCap + 5.0) : isBallSideFb ? Math.min(64, cbCap + 6.5 + drive * 4.0) : Math.min(56, cbCap + 3.0);
+        const fbStep = over ? 12.0 : looseBall ? 1.5 : isBallSideFb ? (5.0 + drive * 2.2) : 3.0;
         const baseBackTx = over
           ? Math.min(x + fbStep, fbCap)
-          : clamp(attAnchorX - (looseBall ? 16.0 : dna.patience > 0.7 && x >= 48 ? 8.0 : 10.5) + (p.wide ? fbStep : 0) + depthBias * 0.60, 14, p.wide ? fbCap : cbCap);
-        const pushTarget = p.wide ? Math.min(fbCap, freeSpaceFloor + 6.5) : Math.min(cbCap, freeSpaceFloor);
+          : clamp(attAnchorX - (looseBall ? 17.0 : dna.patience > 0.7 && x >= 48 ? 9.5 : 11.5) + (p.wide ? fbStep : 0) + depthBias * 0.50, 14, p.wide ? fbCap : cbCap);
+        const pushTarget = p.wide ? Math.min(fbCap, freeSpaceFloor + 5.0) : Math.min(cbCap, freeSpaceFloor);
         tx = over ? baseBackTx : Math.max(baseBackTx, pushTarget);
         const weakSideFbHold = p.wide && !over && sign === -side && lane > 3.5;
         tz = over ? 34 + sign * 30.8
@@ -470,52 +487,63 @@ export function support(w, s) {
         const fbWideSnap = weakSideFbHold && !dna.lowDefClear && Math.abs(p.z - 34) < 25.0;
         task = over ? 'overlap' : fbWideSnap ? 'width' : 'protect';
         const restSnapBack = ownDepth > (p.wide ? fbCap : cbCap) + 2.0;
-        const pushUrgent = !looseBall && (oppRetreated || x >= 50) && ownDepth < pushTarget - 2.5;
+        const pushUrgent = !looseBall && (oppRetreated || x >= 52) && ownDepth < pushTarget - 2.5;
         pace = over ? 8.50 : restSnapBack ? 8.55 : fbWideSnap ? 8.15 : pushUrgent ? 7.95 : gap(p, b) > 32 ? 6.60 : 5.65;
-        if (over && x > 44) showArrow = true;
+        if (over && x > 46) showArrow = true;
       }
     } else if (p.front) {
-      // 8. Front-Line Attackers: Dual-Mode (Check-Short Wall into Pocket vs Blindside Shoulder Break!)
+      // 8. Front-Line Attackers: Opponent-Structure Pinning vs Inter-Line Link-Pocket Utility (ZERO fixed ball+distance anchors!)
       const available = line - ownDepth;
-      const oppHighLine = oppBackX < 62 && x >= 26 && x <= 68;
-      const oppDeepCompact = oppBackX >= 73 && x >= 38 && x <= 64;
       const transFast = dna.inCounter || (dna.transPulse || 0) >= 0.42;
-      const checkShortWall = !looseBall && !p.wide && oppDeepCompact && !transFast && !dna.lowDefClear
-        && (thirdManRunners.length >= 1 || (dna.patience >= 0.55 && x <= 58))
-        && ((p.pass + p.control) >= 10.5 || (p.pref?.xRun || 0) <= 0);
-      const preBoxStage = !looseBall && x >= 60 && x <= 78 && !dna.lowDefClear && !checkShortWall;
-      const sprintTrigger = !looseBall && !checkShortWall && (transFast || (oppHighLine && carrierFacingAhead && available > -0.6 && gap(p, b) < 40) || (carrierFacingAhead && available > -0.6 && x > 48 && gap(p, b) < 36));
-      const run = available > -0.6 && (transFast || oppHighLine ? x > 28 : x > 44);
-      const possDrop = dna.patience > 0.70 && x < 54 && gap(p, b) > 16 ? -1.6 * obey : 0;
+      const pinShoulderX = Math.min(line - 0.50, oppBackX + 0.35);
+      const interLinePocketX = clamp(oppMidX * 0.45 + oppBackX * 0.55, Math.min(pinShoulderX - 2.0, oppMidX + 2.0), Math.min(84.0, line - 1.8));
+      const linkSkill = clamp(((p.pass || 5) + (p.control || 5) - 9.0) / 8.5, 0, 1);
+      const runAppetite = clamp(0.52 + (p.pref?.xRun || 0) * 0.30 + ((p.run || 6) - 6.0) * 0.08 + (transFast ? 0.32 : 0) + (hasSkill(p, 'poacher') ? 0.18 : 0), 0.15, 1.05);
+      const outOfCarrierReach = clamp((pinShoulderX - carrierPassMax) / 15.0, 0, 1);
+      const spaceBehindRatio = clamp((105 - oppBackX) / 28.0, 0.15, 1.15);
+      const deepCompactNoBehind = clamp((oppBackX - 75.0) / 12.0, 0, 1) * (1 - clamp(deliveryWindow * 1.6, 0, 1));
+      const pocketFreeForFwd = pocketMan !== p && (!pocketMan || Math.abs((pocketMan.z ?? 34) - p.z) > 10.0);
 
-      if (checkShortWall) {
-        // Drop into the high between-the-lines pocket (never deep behind mids!) to receive to feet & lay off to surging third-man runners
-        tx = clamp(oppBackX - 4.5, Math.max(58, x + 10.5), Math.min(82, line - 2.0));
-        const pocketLat = b.z >= 34 ? -6.5 : 6.5;
+      const linkUtility = (!looseBall && !p.wide && !transFast && !dna.lowDefClear && pocketFreeForFwd)
+        ? linkSkill * (0.68 * deepCompactNoBehind * (thirdManRunners.length >= 1 ? 1.0 : 0.48) + 0.72 * outOfCarrierReach)
+        : 0;
+      const pinUtility = runAppetite * (0.52 + 0.48 * spaceBehindRatio);
+
+      if (linkUtility > pinUtility) {
+        // Technical False-9 / link striker drops smoothly into the live inter-line pocket between opponent midfield and CBs!
+        tx = interLinePocketX;
+        const pocketLat = b.z >= 34 ? -6.2 : 6.2;
         tz = clamp(34 + pocketLat + (b.z - 34) * 0.22, 16.0, 52.0);
         task = 'pocket';
         pace = 7.25 + paceBoost;
       } else {
-        const stagedMin = gkBuild ? 46.0 : preBoxStage ? Math.min(89.5, Math.min(x + 22, line - 0.5)) : (x + 9.0);
-        tx = Math.max(stagedMin, Math.min(x + (transFast || oppHighLine ? 26 : 22), line - 0.5)) + p.pref.xRun * 1.4 + depthBias * 0.45 + possDrop;
-        tz = 34 + p.lane * (p.wide && x < 84 ? 30.8 * wingStretch : 15.5) + (b.z - 34) * 0.08 + (centerPinch ? -(p.lane * centerPinch) : wingPull * 0.75);
-        if (run && sprintTrigger && (oppHighLine ? x > 28 : x > 46) && x < 88) {
+        // Pin opponent's defensive backline & width (or drop slightly toward reachable pocket only if carrier's kick range cannot reach backline!)
+        const reachPull = outOfCarrierReach * (p.wide ? 0.18 : 0.28);
+        const basePinX = gkBuild
+          ? Math.min(pinShoulderX, Math.max(46.0, oppMidX + 4.5))
+          : (pinShoulderX * (1 - reachPull) + interLinePocketX * reachPull);
+        tx = basePinX + (p.pref?.xRun || 0) * 1.2 + depthBias * 0.30;
+        tz = 34 + p.lane * (p.wide && deliveryWindow < 0.70 ? 30.8 * wingStretch : 15.5) + (b.z - 34) * 0.08 + (centerPinch ? -(p.lane * centerPinch) : wingPull * 0.75);
+
+        const canBreakBehind = !looseBall && available > -0.6 && spaceBehindOpp >= 16.5
+          && (transFast || (carrierFacingAhead && carrierComposure >= 0.38 && pinShoulderX <= carrierPassMax + 4.0));
+        if (canBreakBehind) {
           let nearCb = null, cbDist = 99;
           for (const q of oppBacks) { const gd = gap(p, q); if (gd < cbDist) { cbDist = gd; nearCb = q; } }
           const diagSign = nearCb ? (p.z >= nearCb.z ? 1 : -1) : (p.z < 34 ? 1 : -1);
-          const boldLine = oppHighLine ? -0.55 : (p.pref.xRun >= 0 || transFast) ? (0.15 + Math.max(0, 6.0 - (p.mental || 5.5)) * 0.10) : -0.35;
+          const boldLine = spaceBehindOpp >= 36 ? -0.50 : (p.pref.xRun >= 0 || transFast) ? (0.12 + Math.max(0, 6.0 - (p.mental || 5.5)) * 0.08) : -0.30;
           tx = available < 1.8 ? Math.min(line + boldLine, tx + 1.0) : Math.max(tx, line + boldLine);
-          tz = clamp(tz + diagSign * 4.2, 5.5, 62.5);
-          showArrow = gap(p, b) < 38 && (transFast || oppHighLine || x > 50);
+          tz = clamp(tz + diagSign * 3.8, 5.5, 62.5);
+          showArrow = gap(p, b) < 38 && (transFast || carrierComposure >= 0.50);
         }
         const inverted = p.wide && (p.foot * Math.sign(p.z - 34) * d > 0);
-        if (p.wide && x > 56) {
-          if (dna.crossBias > 0.75 && x < 88 && obey >= 0.80) tz = clamp(34 + sign * 31.4, 2.0, 66.0);
-          else if (inverted && dna.crossBias <= 0.75) tz += (34 - tz) * 0.25;
+        if (p.wide && oppBackX > 62) {
+          if (dna.crossBias > 0.75 && deliveryWindow < 0.75 && obey >= 0.80) tz = clamp(34 + sign * 31.4, 2.0, 66.0);
+          else if (inverted && dna.crossBias <= 0.75) tz += (34 - tz) * 0.24;
         }
-        if (p.wide && side === sign && Math.abs(b.z - 34) > 19 && x > 58 && dna.crossBias <= 0.75) tz = 34 + sign * 12.5;
-        task = (run && sprintTrigger) ? 'break' : p.wide ? 'width' : 'support';
-        pace = (transFast ? 8.80 : (run && sprintTrigger) ? 8.30 : (gkBuild && ownDepth < 36) ? 7.85 : preBoxStage ? 7.85 : 6.45) + paceBoost;
+        if (p.wide && side === sign && Math.abs(b.z - 34) > 19 && deliveryWindow >= 0.22 && dna.crossBias <= 0.75) tz = 34 + sign * 12.5;
+        task = canBreakBehind ? 'break' : p.wide ? 'width' : 'support';
+        pace = (transFast ? 8.80 : canBreakBehind ? 8.30 : (gkBuild && ownDepth < 36) ? 7.85 : deliveryWindow >= 0.20 ? 7.75 : 6.45) + paceBoost;
       }
     } else {
       // 9. Midfielders: #6 Build-Up Pivot, #8 Half-Space Pocket & Personality-Driven Second-Wave Surges!
@@ -543,24 +571,23 @@ export function support(w, s) {
         pace = (gkBuild && ownDepth < 26) ? 8.05 : 6.15;
       } else {
         const breakFollow = !looseBall && x >= 46 && (dna.lowDefClear || dna.attDepthBias < -2);
-        const canMidSurge = !looseBall && !isDm && restDefCnt >= 3 && x >= 42 && (drive * dna.midSurge) >= 0.34;
-        const surgeAdd = canMidSurge ? clamp((drive * dna.midSurge - 0.26) * 20.0, 3.5, 16.5) : 0;
+        const canMidSurge = !looseBall && !isDm && restDefCnt >= restDefReq && x >= 42 && (drive * dna.midSurge) >= 0.34;
+        const surgeAdd = canMidSurge ? clamp((drive * dna.midSurge - 0.26) * 20.0, 3.5, 16.5) * (0.55 + 0.45 * carrierComposure) : 0;
         let midCap = isDm
-          ? clamp(dna.attBackCap + (breakFollow ? 6 : 2), 46, 65)
-          : clamp(dna.attBackCap + 22 + (canMidSurge ? 10 : breakFollow ? 5 : 0), 68, 93);
+          ? clamp(Math.min(dna.attBackCap + (breakFollow ? 7 : 3), outletGuard.maxSafeBackDepth + 7.5), 42, 63)
+          : clamp(dna.attBackCap + 24 + (canMidSurge ? 10 : breakFollow ? 5 : 0), 66, 92);
         if (looseBall && x >= 55) midCap = Math.min(midCap, Math.max(46, x - 2.5));
         const underlapBoost = (!looseBall && !p.wide && !isDm && x > 52 && lane > 14 && sign === side && (!dna.lowDefClear || canMidSurge)) ? 6.5 : 0;
         const dmAnchorShift = isDm ? (oppRetreated || x >= 52 ? -2.2 : -5.2) : 0;
-        const midPocketSlot = !looseBall && !isDm && !p.wide && (x >= 32 || oppRetreated) && x <= 74 && oppBackX - oppMidX >= 4.2 && (!dna.lowDefClear || canMidSurge);
+        const midPocketSlot = !looseBall && !isDm && !p.wide && (x >= 32 || oppRetreated) && x <= 78 && oppBackX - oppMidX >= 4.2 && (!dna.lowDefClear || canMidSurge);
         const rawMidX = midPocketSlot
-          ? clamp(pocketX + surgeAdd * 0.45, oppRetreated ? 46 : 34, midCap)
+          ? clamp(pocketX + surgeAdd * 0.42, oppRetreated ? 46 : 34, midCap)
           : clamp(attAnchorX - (looseBall ? 6.5 : oppRetreated ? 1.5 : 3.5) + dmAnchorShift + 9.5 * (p.band - 0.42) + p.pref.xRun * 2.4 + surgeAdd + underlapBoost + depthBias * 0.75, oppRetreated ? (isDm ? 38 : 46) : 18, midCap);
-        // Liberate energetic midfielders from the rigid `attAnchorX + 6` ceiling when rest-defense is intact!
-        const dynLinkHeadroom = isDm ? 0 : (6.0 + surgeAdd);
+        const dynLinkHeadroom = isDm ? 0 : (6.5 + surgeAdd);
         const linkCap = (x < 82 && !midPocketSlot) ? Math.min(midCap, Math.max(breakFollow ? 56 : 44, attAnchorX + dynLinkHeadroom)) : midCap;
         tx = Math.min(rawMidX, linkCap);
         if (oppRetreated) {
-          tx = Math.max(tx, isDm ? Math.min(midCap, Math.max(x + 10, oppFrontDepth - 8)) : Math.min(midCap, Math.max(x + 16, oppFrontDepth + 1)));
+          tx = Math.max(tx, isDm ? Math.min(midCap, Math.max(x + 8, outletGuard.maxSafeBackDepth + 2)) : Math.min(midCap, Math.max(x + 14, oppMidX - 2)));
         } else if (breakFollow && !isDm) {
           tx = Math.max(tx, Math.min(midCap, x - 6.0 + surgeAdd * 0.5));
         }
@@ -569,11 +596,11 @@ export function support(w, s) {
           ? clamp(34 + sign * (dna.lowDefClear ? 23.0 : 30.8), 1.6, 66.4)
           : 34 + p.lane * (p.wide ? 31.0 * wingStretch : 19.6) + (b.z - 34) * 0.14 + (centerPinch ? -(p.lane * (centerPinch * 0.78)) : wingPull * 0.78);
         if (underlapBoost > 0) tz = clamp(34 + side * 12.0, 14.0, 54.0);
-        if (!looseBall && x > 60 && !p.wide && !isDm && (p.band >= 0.45 || canMidSurge)) tx = Math.max(tx, Math.min(midCap, x + 3.5 + surgeAdd * 0.35));
-        const isLateRun = canMidSurge && tx > x + 6.0 && x >= 52;
+        if (!looseBall && deliveryWindow >= 0.15 && !p.wide && !isDm && (p.band >= 0.45 || canMidSurge)) tx = Math.max(tx, Math.min(midCap, pocketX + surgeAdd * 0.30));
+        const isLateRun = canMidSurge && tx > x + 6.0 && deliveryWindow >= 0.18;
         if (isLateRun) { task = 'late-run'; showArrow = true; }
         const midWideSnap = weakSideMidHold && Math.abs(p.z - 34) < (dna.lowDefClear ? 20.0 : 26.2);
-        pace = (isLateRun ? 8.35 : midWideSnap ? 8.15 : (looseBall && ownDepth > midCap + 2.0) ? 8.20 : breakFollow && ownDepth < x - 12 ? 8.05 : x > 68 || dna.inCounter || ownDepth < attAnchorX - 11 ? 7.45 : 6.35) + paceBoost;
+        pace = (isLateRun ? 8.35 : midWideSnap ? 8.15 : (looseBall && ownDepth > midCap + 2.0) ? 8.20 : breakFollow && ownDepth < x - 12 ? 8.05 : deliveryWindow >= 0.25 || dna.inCounter || ownDepth < attAnchorX - 11 ? 7.45 : 6.35) + paceBoost;
       }
     }
 
@@ -588,40 +615,36 @@ export function support(w, s) {
       if (quickCombo && x > 44) showArrow = true;
     }
 
-    // 10b. Geometric Counter-Behind Sprints (all teams vs exposed high line!) + V6 Team Tactical Brain 3-2-5 Siege (cohesion > 0.55)
+    // 10b. Geometric Counter-Behind Sprints (all teams vs exposed high line!) + Continuous 3-2-5 Positional Blend (cohesion > 0.55)
     const cIdx = counterSprinters.indexOf(p);
     if (!looseBall && !gkBuild && cIdx >= 0 && !isBoxSlot && (oppLineExposed || (brain.elite > 0.12 && brain.phase === 'COUNTER'))) {
       // Staggered diagonal shoulder runs behind high backline (left / right / central channels)
       const cBlend = oppLineExposed ? clamp(0.76 + brain.elite * 0.24, 0.76, 1.0) : brain.elite;
       const cLat = cIdx === 0 ? (b.z >= 34 ? -15.5 : 15.5) : cIdx === 1 ? (b.z >= 34 ? 17.5 : -17.5) : 0;
-      const cDepth = clamp(Math.max(x + 21.0, oppBackX + 1.2), 54.0, Math.min(97.5, line - 0.30));
+      const cDepth = clamp(Math.max(oppBackX + 1.2, line - 0.35), 54.0, Math.min(97.5, line - 0.30));
       tx = tx * (1 - cBlend) + cDepth * cBlend;
       tz = tz * (1 - cBlend) + clamp(34 + cLat, 5.5, 62.5) * cBlend;
       task = 'break';
       pace = Math.max(pace, 9.05 + brain.elite * 0.25);
       showArrow = true;
-    } else if (brain.elite > 0.12 && !looseBall && !gkBuild) {
+    } else if (brain.elite > 0.12 && (brain.gridBlend || 0) > 0.05 && !looseBall && !gkBuild) {
       if (brain.grid325 && !isBoxSlot && task !== 'give-and-go' && task !== 'overlap') {
         const sl = brain.grid325.get(p.id);
         if (sl) {
           let gx = sl.x, gz = sl.z;
-          // During BREAK: half-space #8s on the open/weak side surge explosively into the box cutback channel!
           const isHalfSpace = sl.kind === 'front5' && (sl.laneIdx === 1 || sl.laneIdx === 3);
           const hsSign = sl.laneIdx === 1 ? -1 : 1;
-          const hsBreakSurge = brain.phase === 'BREAK' && isHalfSpace && (brain.gapSide === hsSign || hsSign === -side || x >= 68);
+          const hsBreakSurge = brain.phase === 'BREAK' && isHalfSpace && carrierComposure >= 0.45 && (brain.gapSide === hsSign || hsSign === -side || deliveryWindow >= 0.25);
           if (hsBreakSurge) {
-            gx = clamp(Math.max(gx + 8.5, x + 12.5, oppBackX + 0.4), 66.0, Math.min(96.5, line - 0.30));
+            gx = clamp(Math.max(gx + 7.0, oppBackX + 0.3), 64.0, Math.min(96.5, line - 0.30));
             task = 'third-man';
-            pace = Math.max(pace, 8.75 + brain.elite * 0.25);
+            pace = Math.max(pace, 8.70 + brain.elite * 0.25);
             showArrow = true;
           } else if (sl.kind === 'back3' || sl.kind === 'piv2') {
-            // Disciplined 3+2 rest-defense horseshoe: always shift slightly toward ball Z to offer clean recycling triangles!
             gz = clamp(gz + (b.z - 34) * (sl.kind === 'piv2' ? 0.24 : 0.16), 8.0, 60.0);
             if (sl.kind === 'piv2') task = 'support';
           }
-          const wGrid = sl.kind === 'front5'
-            ? clamp(0.50 + 0.42 * brain.elite, 0.50, 0.92)
-            : clamp(0.45 + 0.40 * brain.elite, 0.45, 0.85);
+          const wGrid = clamp((0.28 + 0.36 * brain.elite) * (brain.gridBlend || 0), 0, 0.64);
           tx = tx * (1 - wGrid) + gx * wGrid;
           tz = tz * (1 - wGrid) + gz * wGrid;
         }
@@ -629,11 +652,11 @@ export function support(w, s) {
     }
 
     // Offside-line discipline + 5-Corridor Width Balance
-    const leadShoulderBreak = (isBoxSlot && rank <= 1 && x >= 60 && x <= 84) || task === 'third-man';
+    const leadShoulderBreak = (isBoxSlot && rank <= 1 && deliveryWindow >= 0.34) || task === 'third-man';
     const offMargin = (task === 'break' || leadShoulderBreak) ? -0.40 : isBoxSlot ? 0.15 : 0.45;
     const ceiling = Math.min(101.5, Math.max(ownDepth > line + 0.85 ? line - 0.9 : line - offMargin, 12));
     tx = clamp(tx, 4, ceiling);
-    if (!isBoxSlot && task !== 'width' && task !== 'overlap' && task !== 'third-man' && !(brain.elite > 0.4 && brain.grid325)) {
+    if (!isBoxSlot && task !== 'width' && task !== 'overlap' && task !== 'third-man') {
       const occ5 = corridorOccupancy5(w, s, p, true);
       tz = balanceCorridorZ(occ5, p, tz, { isBoxSlot: false, protectCenter: false });
     }
