@@ -251,6 +251,82 @@ export function pitchXT(d, absZ) {
 }
 
 /**
+ * Unified Pure-Geometry Goal-Corridor Access Evaluator (`0..1`).
+ * Measures how unobstructed a position/player `pt` is along its live corridor to the opponent goal:
+ *  - `access` (0..1): ramps smoothly from 0 (packed wall / own half) -> 0.45 (open counter runway) -> 0.90+ (clean 1v1 on goal)
+ *  - `clearRunM`: unobstructed forward runway (m) before the nearest goal-side blocker or penalty spot
+ *  - `nearOpp`: distance (m) to nearest outfield defender
+ *  - `blockers`: continuous threat sum of outfield defenders inside the goalward recovery cone
+ * Shared by carry, pass, shot, and one-touch so ALL attacking actions compete on Net Marginal EV (ΔEV)!
+ */
+export function goalAccess(w, s, pt) {
+  const D = depth(w, s, pt.x);
+  const u = Math.abs(pt.z - 34);
+  if (D < 44) return { access: 0, clearRunM: 0, nearOpp: 99, blockers: 9, gkCommitted: 0 };
+  const g = Math.max(1, 105 - D);
+  const gx = dir(w, s) > 0 ? 105 : 0;
+  const gdx = gx - pt.x, gdz = 34 - pt.z;
+  const gLen2 = Math.max(1, gdx * gdx + gdz * gdz);
+  const gLen = Math.sqrt(gLen2);
+
+  let blockers = 0;
+  let nearOpp = 99;
+  let frontNearOpp = 99;
+  let rearNearOpp = 99;
+  let clearRunM = Math.min(g, 24);
+  const opp = w.teams[1 - s];
+  for (const o of opp) {
+    if (!o.i || o.out) continue;
+    const od = gap(pt, o);
+    if (od < nearOpp) nearOpp = od;
+    const rx = o.x - pt.x, rz = o.z - pt.z;
+    const t = (rx * gdx + rz * gdz) / gLen2;
+    if (t >= -0.04) {
+      if (od < frontNearOpp) frontNearOpp = od;
+    } else {
+      if (od < rearNearOpp) rearNearOpp = od;
+    }
+    if (t <= -0.04 || t >= 0.98) continue;
+    const tc = clamp(t, 0, 1);
+    const h = Math.hypot(rx - gdx * tc, rz - gdz * tc);
+    const fwdDist = tc * gLen;
+    // Narrowing/widening recovery cone: defenders further ahead have more time to step across, touchline defenders do not block central breakaways
+    const maxReach = 2.25 + Math.min(fwdDist, 26) * 0.21;
+    if (h < maxReach) {
+      const wBlk = clamp(1 - h / maxReach, 0, 1) * (t < 0.04 ? 0.55 : 1.0);
+      blockers += wBlk;
+    }
+    if (h < 3.4 && fwdDist > 0.2 && fwdDist < clearRunM) clearRunM = fwdDist;
+  }
+
+  // Detect rushing goalkeeper committing directly onto wide/acute carrier's line (preserves selfless 2v1 open-net squares!)
+  let gkCommitted = 0;
+  const gk = opp[0];
+  if (gk && !gk.out && D >= 78) {
+    const gkD = gap(pt, gk);
+    if (gkD < 9.5) {
+      const rx = gk.x - pt.x, rz = gk.z - pt.z;
+      const t = clamp((rx * gdx + rz * gdz) / gLen2, 0, 1);
+      const h = Math.hypot(rx - gdx * t, rz - gdz * t);
+      if (t > 0.02 && h < 2.6) {
+        gkCommitted = clamp((9.5 - gkD) / 6.0, 0, 1) * clamp(1 - h / 2.6, 0, 1);
+      }
+    }
+  }
+
+  const dFactor = clamp((D - 44) / 45, 0, 1);
+  const angFactor = clamp(1 - Math.max(0, u - 5.5) / 17.5, 0.14, 1.0);
+  const corridorClear = clamp(1 - blockers * 0.72, 0, 1);
+  // Directional pressure physics: beaten chasers strictly behind the carrier only threaten inside tackling reach (<1.9m)!
+  const frontClear = clamp((frontNearOpp - 1.40) / 2.65, 0.16, 1.0);
+  const rearClear = clamp((rearNearOpp - 1.10) / 0.85, 0.42, 1.0);
+  const pressClear = Math.min(frontClear, rearClear);
+  const gkAngleShrink = 1 - 0.34 * gkCommitted * clamp((u - 4.2) / 9.5, 0, 1);
+  const access = clamp(dFactor * (0.34 + 0.66 * angFactor) * corridorClear * pressClear * gkAngleShrink, 0, 1);
+  return { access, clearRunM, nearOpp, frontNearOpp, blockers, gkCommitted };
+}
+
+/**
  * Conditional weak-side switch utility: ONLY earns positive score when ball-side is crowded
  * (>=2 more defenders) OR forward lanes are blocked — zero sterile own-third horizontal churn!
  */

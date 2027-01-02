@@ -4,6 +4,7 @@ import {support,read,go,roles} from './support.mjs';
 import {arrival,defend} from './defense.mjs';
 import {gain,control,release,nearest,aimLine,offLine,passVisionProfile} from './onball.mjs';
 import {getCohesion} from './team-brain.mjs';
+import {goalAccess} from './spatial.mjs';
 export function spur(w){
  for(const p of w.players)p.next=Math.min(p.next,w.t+.035+w.rand()*.145);
  w.raceAt=0
@@ -425,8 +426,10 @@ function tryOneTouch(w,p,b,f,v,contested=false){
   }
  }
  const [,oppDist]=nearest(w,1-p.s,p);
+ const myAcc = goalAccess(w, p.s, p);
  if(p.aceSkill==='long_shot'&&D>=66&&D<=88&&Math.abs(p.z-34)<18&&oppDist>3.2)return false;
  if(D>84&&Math.abs(p.z-34)<13&&oppDist>2.6)return false;
+ const needStrictUpgrade = myAcc.access >= 0.34 && oppDist > 2.2;
  const order=w.orders?.[p.s]||'balanced';
  const ft=clamp(p.formTier||0,-2,2);
  const mentalIQ = clamp(((p.mental || 5.5) - 3.5) / 5.5, 0.15, 1.0);
@@ -434,7 +437,7 @@ function tryOneTouch(w,p,b,f,v,contested=false){
  const hasGiveGoRunner = w.teams[p.s].some(q => q !== p && !q.out && (q.job === 'give-and-go' || w.t < (q.giveGoUntil || 0)));
  const pressOneTouchBoost = underTightPress ? (0.34 + 0.30 * mentalIQ) : 0;
  const passProb=clamp((0.14+0.022*p.control+0.018*p.pass+0.036*ft+pressOneTouchBoost+(hasGiveGoRunner?0.14:0)+(order==='possession'?0.08:order==='counter'?0.06:0)-0.010*Math.max(0,v-14))*(underTightPress ? clamp(vp.oneTouchMult + 0.35, 0.48, 0.96) : vp.oneTouchMult),0.04,0.78);
- if(w.rand()>passProb)return false;
+ if(!needStrictUpgrade && w.rand()>passProb)return false;
  const maxOneTouchDist=vp.tier==='rough'?14.5:vp.tier==='regular'?19.5:25.0;
  // V6.2.3 Attribute-Driven One-Touch FOV: players pass inside their real forward cone OR lay off back toward incoming ball; only high-vision playmakers pull off rare disguised blind flicks!
  const baseOtCone = 0.88 + visionIQ * 0.54 + (underTightPress ? 0.12 : 0);
@@ -450,6 +453,12 @@ function tryOneTouch(w,p,b,f,v,contested=false){
   const isEliteBlindFlick = visionIQ >= 0.74 && dist <= 12.5 && ang <= 2.08;
   const maxAng = isGiveGo ? baseOtCone + 0.18 : baseOtCone;
   if(ang > maxAng && !isWallBack && !isEliteBlindFlick)continue;
+  if (needStrictUpgrade) {
+   const qAcc = goalAccess(w, p.s, q);
+   const qU = Math.abs(q.z - 34), pU = Math.abs(p.z - 34);
+   // Receiver already has an open goalward runway/1v1: ONLY one-touch if teammate has a strictly superior open-net position!
+   if (qAcc.access < myAcc.access + 0.16 || (qU + 2.0 >= pU && depth(w, p.s, q.x) < D + 6.0)) continue;
+  }
   let blocked=false;
   for(const opp of w.teams[1-p.s]){
    if(opp.out)continue;
