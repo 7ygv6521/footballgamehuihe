@@ -2868,6 +2868,9 @@ async function boot() {
           valEl.textContent = formatVal(spec, w.tuning[spec.key]);
           row.classList.toggle('changed', Math.abs(w.tuning[spec.key] - spec.def) > 1e-6);
           syncTunerBadges();
+          if (tunerStatus) {
+            tunerStatus.textContent = `已实时生效：${spec.label} = ${formatVal(spec, w.tuning[spec.key])}`;
+          }
           persistTuning();
           if (tunerCopyBox) tunerCopyBox.hidden = true;
         });

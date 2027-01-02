@@ -443,7 +443,9 @@ function value(w, p) {
   let hasOpenBoxPass = false;
   const ownPS = w.tuning?.ownPassSpeed ?? 7.85;
   const frontPS = w.tuning?.frontPassSpeed ?? 8.95;
-  const etaScale = D >= 38 ? (frontPS === 8.95 ? 1 : frontPS / 8.95) : (ownPS === 7.85 ? 1 : ownPS / 7.85);
+  const psMult = w.tuning?.passSpeedMult ?? 1;
+  const loftBias = w.tuning?.loftBias ?? 1;
+  const etaScale = (D >= 38 ? (frontPS === 8.95 ? 1 : frontPS / 8.95) : (ownPS === 7.85 ? 1 : ownPS / 7.85)) * psMult;
   const gkMaxD = 42 + dna.patience * 10;
   const crossThreshU = 15.2 - dna.crossBias * 6.4;
   const crossThreshD = 78.0 - dna.crossBias * 11.0;
@@ -537,9 +539,14 @@ function value(w, p) {
     if (!q.i && (block > 0.14 || space < 4.5)) continue;
     if (!p.i && gkCloseBlock && length < 12) continue;
 
-    const wantLowCross = cross && q.job !== 'far-post' && length <= 30 && block < 0.65 && (q.job === 'cutback' || (D > 68 && w.rand() < 0.66) || w.rand() < 0.52);
-    const highLineChip = !wantLowCross && highLineBreakRun && oppLineSpace >= 29 && length > 19 && progress > 12 && block > 0.14;
-    const loft = (cross && !wantLowCross && length > 11) || (!p.i && gkCloseBlock) || highLineChip || (!wantLowCross && length > 23 && block > 0.18) || (!wantLowCross && dna.inCounter && length > 22 && progress > 14);
+    const lowCrossP1 = loftBias === 1 ? 0.66 : clamp(0.66 / loftBias, 0.14, 0.92);
+    const lowCrossP2 = loftBias === 1 ? 0.52 : clamp(0.52 / loftBias, 0.10, 0.85);
+    const wantLowCross = cross && q.job !== 'far-post' && length <= 30 && block < 0.65 && (q.job === 'cutback' || (D > 68 && w.rand() < lowCrossP1) || w.rand() < lowCrossP2);
+    const highLineChip = !wantLowCross && highLineBreakRun && oppLineSpace >= (loftBias > 1 ? Math.max(18, 29 - (loftBias - 1) * 7) : 29) && length > (loftBias > 1 ? Math.max(14, 19 - (loftBias - 1) * 3) : 19) && progress > 12 && block > (loftBias > 1 ? Math.max(0.04, 0.14 - (loftBias - 1) * 0.08) : 0.14);
+    const loftDistThresh = loftBias === 1 ? 23 : clamp(23 - (loftBias - 1) * 4.5, 16, 30);
+    const loftBlkThresh = loftBias === 1 ? 0.18 : clamp(0.18 - (loftBias - 1) * 0.12, 0.0, 0.34);
+    const tunedSwitchLoft = loftBias > 1.05 && !wantLowCross && q.i && Math.abs(z - p.z) >= clamp(22 - (loftBias - 1) * 4.0, 15, 22) && length >= clamp(24 - (loftBias - 1) * 4.0, 18, 24);
+    const loft = (cross && !wantLowCross && length > 11) || (!p.i && gkCloseBlock) || highLineChip || tunedSwitchLoft || (!wantLowCross && length > loftDistThresh && block > loftBlkThresh) || (!wantLowCross && dna.inCounter && length > 22 && progress > 14);
 
     // Human FOV Vision Cone
     const latSpan = Math.abs(z - p.z);
@@ -952,7 +959,10 @@ export function release(w, p, a) {
   const inBoxShotMult = inCornerScrum ? 1.68 : (shot && inOppBox && !a.penalty) ? 0.86 : (shot && !a.penalty && dist <= 22 ? 0.96 : 1.0);
   const cornerAceDamp = (inCornerScrum && aceErrMult < 0.60) ? (0.60 / Math.max(0.15, aceErrMult)) : 1.0;
   const passErrTune = !shot ? (w.tuning?.passErrMult ?? 1) : 1;
-  let err = (shot ? (0.54 + 0.125 * (10 - p.shoot)) * (0.48 + dist / 22) * errScale * footShotMult * inBoxShotMult * shotCrowdErr : (0.072 + 0.038 * (10 - p.pass)) * Math.min(1.70, dist / 19.0) * tierErrMult) * formErrMult * oneTouchErr * aceErrMult * cornerAceDamp * restartErrMult * passErrTune * cohErrMult;
+  const effTierErr = (!shot && passErrTune > 1.0 && tierErrMult < 0.75)
+    ? tierErrMult + (1 - tierErrMult) * clamp((passErrTune - 1) * 0.45, 0, 0.85)
+    : tierErrMult;
+  let err = (shot ? (0.54 + 0.125 * (10 - p.shoot)) * (0.48 + dist / 22) * errScale * footShotMult * inBoxShotMult * shotCrowdErr : (0.072 + 0.038 * (10 - p.pass)) * Math.min(1.70, dist / 19.0) * effTierErr) * formErrMult * oneTouchErr * aceErrMult * cornerAceDamp * restartErrMult * passErrTune * cohErrMult;
   if (openPass && vp.tier === 'rough' && !calmOwnShort && (dist > 11.0 || passOppDist < 4.2 || passTurnAng > 0.55 || curPassDepth >= 36)) {
     err = Math.max(err, (3.15 + 0.22 * Math.max(0, dist - 8.5)) * passErrTune * cohErrMult);
   }
@@ -961,6 +971,7 @@ export function release(w, p, a) {
   const cohSpeedMult = openPass ? (1 + 0.045 * cohRel.elite - 0.035 * cohRel.rust) : 1.0;
   const tierSpeedMult = (openPass ? vp.passSpeedMult : 1.0) * cohSpeedMult;
   const weightVar = openPass ? clamp(1 + noise() * vp.weightJitter, 0.84, 1.16) : 1.0;
+  const psMultRel = !shot ? (w.tuning?.passSpeedMult ?? 1) : 1;
   let baseStrength;
   if (shot) {
     if (shotStyle === 'chip') {
@@ -990,13 +1001,13 @@ export function release(w, p, a) {
     // V8.4-C.10 #19: Crisp short tactical corner on the deck
     baseStrength = clamp(dist * 0.58 + 5.8, 9.4, 15.0) * formPassSpeed;
   } else if (isCalmRestart && !loft && dist <= 22) {
-    baseStrength = clamp(dist * 0.52 + 7.2, 9.6, 18.2) * formPassSpeed;
+    baseStrength = clamp(dist * 0.52 + 7.2, 9.6, 18.2) * formPassSpeed * (psMultRel === 1 ? 1 : psMultRel);
   } else if (!p.i && a.gkClearHigh) {
     // High wide-angle goalkeeper clearance over close striker: deliberate steep loft away from blocker!
     baseStrength = clamp(dist * 0.40 + 6.0, 15.5, 20.5) * formPassSpeed;
   } else if (isLowCross) {
     // V8.4-C.10 #4: Fizzing driven low cross swept hard across the 6-yard box
-    baseStrength = clamp(dist * 0.62 + 7.2, 15.5, 22.8) * formPassSpeed * tierSpeedMult * weightVar;
+    baseStrength = clamp(dist * 0.62 + 7.2, 15.5, 22.8) * formPassSpeed * tierSpeedMult * weightVar * (psMultRel === 1 ? 1 : psMultRel);
   } else if (a.cross && loft && !a.restart) {
     // V8.4-C.10 #18: Whipped lofted cross arriving at leaping header height
     baseStrength = clamp(dist * 0.58 + 5.6, 14.4, 24.4) * formPassSpeed * tierSpeedMult * weightVar;
@@ -1009,12 +1020,14 @@ export function release(w, p, a) {
     const frontPSVal = w.tuning?.frontPassSpeed ?? 8.95;
     const gBase = curDPass < 38 ? (fastMode ? ownPSVal : ownPSVal - 0.50) : (fastMode ? frontPSVal : frontPSVal - 0.75);
     const gSlope = curDPass < 38 ? 0.44 : 0.49;
+    const gRaw = clamp(gBase + dist * gSlope + incisiveZip, 9.4, 26.0);
     baseStrength = (loft
       ? (!p.i && dist > 20 ? clamp(dist * 0.52 + 4.8, 13.5, 22.8) : clamp(dist * 0.61 + 6.1 + (vsAtkHigh ? 1.4 : 0), 14.6, 26.2))
-      : clamp(gBase + dist * gSlope + incisiveZip, 9.4, 26.0)
+      : (psMultRel === 1 ? gRaw : clamp(gRaw * psMultRel, 6.0, 28.0))
     ) * formPassSpeed * tierSpeedMult * weightVar;
   }
-  const strength = clamp(baseStrength * aceSpeedMult, isKickoff || isThrow ? 7.6 : 9.2, shot ? 32.5 : 27.2);
+  const minStr = isKickoff || isThrow ? 7.6 : (!shot && !loft && psMultRel < 1 ? Math.max(5.8, 9.2 * psMultRel) : 9.2);
+  const strength = clamp(baseStrength * aceSpeedMult, minStr, shot ? 32.5 : 27.2);
 
   // Compute authentic Magnus side-spin (spinY) & topspin dip (spinTop) based on kick type, Ace Skill & strong foot
   let spinY = 0, spinTop = 0;
@@ -1357,7 +1370,8 @@ export function control(w, p) {
         const curDPKeep = depth(w, p.s, p.x);
         const ownPSK = w.tuning?.ownPassSpeed ?? 7.85;
         const frontPSK = w.tuning?.frontPassSpeed ?? 8.95;
-        const etaScaleK = curDPKeep >= 38 ? (frontPSK === 8.95 ? 1 : frontPSK / 8.95) : (ownPSK === 7.85 ? 1 : ownPSK / 7.85);
+        const psMultK = w.tuning?.passSpeedMult ?? 1;
+        const etaScaleK = (curDPKeep >= 38 ? (frontPSK === 8.95 ? 1 : frontPSK / 8.95) : (ownPSK === 7.85 ? 1 : ownPSK / 7.85)) * psMultK;
         const etaM = clamp(lenM / ((curDPKeep >= 38 ? (8.2 + lenM * 0.33) : (7.2 + lenM * 0.29)) * etaScaleK), 0.22, 2.05);
         const nx = clamp(toMate.x + toMate.vx * etaM * vpKeep.leadSkill, 0.9, 104.1);
         const nz = clamp(toMate.z + toMate.vz * etaM * vpKeep.leadSkill, 1.1, 66.9);
@@ -1411,8 +1425,10 @@ export function control(w, p) {
           const hesAdd = hesitate ? ((vp.tier === 'elite' ? 0.13 : vp.tier === 'regular' ? 0.19 : 0.25) + w.rand() * 0.08) : 0;
           const rawPass = (vp.scanBase * (fast ? 0.82 : 0.94) + turnAng * vp.turnDelayScale * (ownThirdBuild ? 0.65 : 0.88) + longSight + hesAdd + 0.011 * (10 - p.control) + orderSpeedup + formSpeedup) * pressRush * zoneRush * awareDiscount * scanMult;
           const aceQuick = (p.aceSkill === 'through_pass' || p.aceSkill === 'whipped_cross') ? 0.78 : 1.0;
-          const lo = (inFinalThird || heldSoFar >= 0.40 ? 0.04 : ownThirdBuild ? 0.10 : (vp.tier === 'elite' ? 0.09 : vp.tier === 'regular' ? 0.18 : 0.26)) * (scanMult < 1 ? scanMult : 1);
-          const hi = (inFinalThird ? 0.11 : heldSoFar >= 0.40 ? 0.24 : ownThirdBuild ? 0.52 : (vp.tier === 'elite' ? 0.42 : vp.tier === 'regular' ? 0.68 : 0.90)) * (scanMult > 1 ? scanMult : 1);
+          const baseLo = (inFinalThird || heldSoFar >= 0.40 ? 0.04 : ownThirdBuild ? 0.10 : (vp.tier === 'elite' ? 0.09 : vp.tier === 'regular' ? 0.18 : 0.26));
+          const baseHi = (inFinalThird ? 0.11 : heldSoFar >= 0.40 ? 0.24 : ownThirdBuild ? 0.52 : (vp.tier === 'elite' ? 0.42 : vp.tier === 'regular' ? 0.68 : 0.90));
+          const lo = baseLo * scanMult;
+          const hi = baseHi * (scanMult > 1 ? scanMult : 1);
           delay = clamp(rawPass * aceQuick, lo, hi);
         } else {
           const rawDelay = (fast ? 0.068 : 0.15) + orderSpeedup + formSpeedup + (fast ? 0.011 : 0.022) * (10 - p.control) + 0.036 * turnAng;

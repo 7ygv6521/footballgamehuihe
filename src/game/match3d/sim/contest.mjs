@@ -155,9 +155,11 @@ function challenge(w,p){
  for(const q of w.teams[1-p.s]){
    if(q.out||q.lock>w.t||q.ready>w.t||q.tryAt>w.t||!q.i&&(!w.rules||depth(w,q.s,q.x)>16.5||Math.abs(q.z-34)>20))continue;
    const isIron = q.aceSkill === 'iron_wall';
+   const ta = w.tuning?.tackleAggro ?? 1;
+   const taReach = ta === 1 ? 0 : clamp((ta - 1) * 0.16, -0.16, 0.24);
    // V6.2.2: Realistic 1v1 standing & slide tackle reach with active pressing engagement (no artificial fastMode nerf!)
-   const standReach = isIron ? 1.10 : 1.04;
-   const slideReach = isIron ? 1.30 : 1.24;
+   const standReach = (isIron ? 1.10 : 1.04) + taReach;
+   const slideReach = (isIron ? 1.30 : 1.24) + taReach;
    const toBall=gap(q,b);if(toBall>slideReach)continue;
    const body=gap(p,q),ahead=((q.x-p.x)*sine(p.yaw)+(q.z-p.z)*cosine(p.yaw))/Math.max(.01,body);
    const rear=ahead<-.34;
@@ -187,10 +189,10 @@ function challenge(w,p){
      : qOrder === 'counter' ? (qDepth < 46 ? 1.18 : 0.96)
      : 1.02;
    const pressMult = orderPress * (agitateActive ? 1.12 : calmActive ? 0.94 : 1.0);
-   q.tryAt=w.t+(0.40+w.rand()*.22)/(((qOrder==='defend'||qOrder==='counter')&&qDepth<44)||isIron?1.15:1);
+   const taCd = ta === 1 ? 1 : clamp(Math.sqrt(ta), 0.55, 1.50);
+   q.tryAt=w.t+(0.40+w.rand()*.22)/((((qOrder==='defend'||qOrder==='counter')&&qDepth<44)||isIron?1.15:1)*taCd);
    // Inside own box, defenders stay cautious about reckless SLIDE tackles — NOT clean standing tackles!
    const boxSlideCaution = (slide && qDepth < 18) ? 0.42 : 1.0;
-   const ta = w.tuning?.tackleAggro ?? 1;
    const risk=(rear?.28:slide?.60:exposed?.72:.56)*pressMult*(isIron?1.08:1)*boxSlideCaution*ta;
    const restraint=(q.book?.74:1)*(slide && depth(w,q.s,p.x)<16.5?.54:1);
    if(w.rand()>risk*restraint*(1+.13*q.pref.xTough))continue;

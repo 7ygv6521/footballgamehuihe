@@ -479,13 +479,14 @@ export function advance(w) {
     const isDefTransitionRecovery = isDefending && w.lastTurnoverSide === p.s && (w.t - (w.lastTurnoverAt ?? -99)) <= 3.0 && myDepth > defBallDepth + 1.5 && r > 2.2;
     const isCounterArrow = inTransition && attSide === p.s && (p.front || p.wide) && (isBoxSprintJob || p.job === 'break' || p.job === 'width');
 
+    const spdTune = p._t?.speedMult ?? 1;
     let roleCap;
     if (!p.i) {
       roleCap = top;
     } else if (w.own === p) {
       // Ball carrier capped by carry+dribble curve (calm in own build-up unless driving into open space, explosive on breaks!)
       const dTop = dribbleTopSpeed(p);
-      roleCap = (p.job === 'windup' || p.job === 'scan' || p.job === 'shield') ? Math.min(dTop, 5.4) : dTop;
+      roleCap = (p.job === 'windup' || p.job === 'scan' || p.job === 'shield') ? Math.min(dTop, 5.4 * spdTune) : dTop;
     } else if (
       p.job === 'break' || p.job === 'race' || p.job === 'loose' || p.job === 'follow-shot' || p.job === 'feint'
       || isCounterArrow || isLastDitchDef
@@ -519,12 +520,14 @@ export function advance(w) {
     } else if (inOwnBuildUp) {
       // T0 / T1: Calm Own-Third Build-Up Rhythm for distant players, while nearby outlets & backs pushing up into vacated grass move briskly!
       const bp = w.tuning?.buildUpPace ?? 0.41;
+      const bpRatio = Math.abs(bp - 0.41) < 1e-6 ? 1.0 : clamp(bp / 0.41, 0.55, 2.15);
       const backPushUp = !isDefending && p.back && myDepth < 44 && depth(w, p.s, p.tx) > myDepth + 2.5 && r > 3.2;
       const gkExitBox = !isDefending && Boolean(w.own && !w.own.i && w.own.s === p.s) && myDepth < 28 && depth(w, p.s, p.tx) > myDepth + 2.5 && r > 2.5;
       const activeOutlet = !isDefending && (distBall < 30 || (p.back && r > 4.5)) && (p.job === 'support' || p.job === 'triangle' || p.job === 'width' || p.job === 'protect') && r > 2.2;
       const fwdDropToBlock = isDefending && p.front && myDepth > depth(w, p.s, p.tx) + 6.0 && r > 5.0;
       const farWeak = distBall > 34 && r < 6.0;
-      roleCap = top * (gkExitBox ? Math.max(bp, 0.81) : backPushUp ? Math.max(bp, 0.74) : activeOutlet ? Math.max(bp, 0.68) : fwdDropToBlock ? Math.max(bp, 0.72) : farWeak ? Math.min(0.30, bp * 0.74) : r > 7.5 ? Math.min(0.95, bp + 0.09) : bp);
+      const baseFrac = gkExitBox ? 0.81 : backPushUp ? 0.74 : activeOutlet ? 0.68 : fwdDropToBlock ? 0.72 : farWeak ? 0.30 : r > 7.5 ? 0.50 : 0.41;
+      roleCap = top * (bpRatio === 1.0 ? baseFrac : clamp(baseFrac * bpRatio, 0.20, 0.98));
     } else if (!isDefending && p.back && myDepth < 44 && attBallDepth < 60 && depth(w, p.s, p.tx) > myDepth + 3.0 && r > 3.5) {
       // Attacking backs pushing up from own half into vacated grass step up briskly without compressing high-line attacks
       roleCap = top * 0.72;
@@ -535,7 +538,8 @@ export function advance(w) {
       // T0 / T1: Far Weak-Side Positional Walk/Jog (~2.1-3.3 m/s)
       roleCap = top * (distBall > 36 && r < 5.5 ? 0.30 : 0.42);
     }
-    const want = Math.min(p.pace, roleCap, Math.sqrt(Math.max(0, r - 0.03) * 16.5), r * 5.9);
+    const paceScaled = spdTune === 1 ? p.pace : p.pace * spdTune;
+    const want = Math.min(paceScaled, roleCap, Math.sqrt(Math.max(0, r - 0.03) * 16.5 * (spdTune === 1 ? 1 : Math.max(0.55, spdTune))), r * 5.9);
     const scale = want / Math.max(0.01, r);
     let ax = dx * scale - p.vx, az = dz * scale - p.vz;
     const brake = ax * p.vx + az * p.vz < 0;
