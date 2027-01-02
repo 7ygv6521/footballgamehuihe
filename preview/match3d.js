@@ -29724,6 +29724,50 @@ var NAMES_MCI = ["\u57C3\u5FB7\u68EE", "\u683C\u74E6\u8FEA\u5965\u5C14", "\u8FEA
     }
   },
   {
+    id: "strong_vs_weak",
+    label: "\u5F3A\u5F31\u5BF9\u8BDD \xB7 \u66FC\u57CE\u8C6A\u95E8 vs \u4FDD\u7EA7\u5347\u73ED\u9A6C",
+    desc: "\u6EE1\u9ED8\u5951\u9876\u7EA7\u8C6A\u95E8\u56F4\u653B vs \u5F31\u65C5\u4F4E\u4F4D\u6B7B\u5B88\u5077\u53CD\u51FB",
+    build(seed2 = 202706) {
+      let h = buildSquad(0, NAMES_MCI, 1, {
+        0: ["sweeper_gk"],
+        2: ["slide_reaper"],
+        5: ["iron_wall", "press_resist"],
+        6: ["through_pass", "trivela_switch"],
+        7: ["press_resist"],
+        8: ["finesse_curler"],
+        9: ["poacher", "aerial_king"],
+        10: ["ankle_breaker", "turbo_surge"]
+      }), a = buildSquad(1, ["\u798F\u65AF\u7279", "\u6CF0\u52D2", "\u5965\u8C22", "\u62DC\u5C14", "\u7F57\u4F2F\u8328", "\u5E93\u4F26", "\u5E03\u6717\u5E0C\u5C14", "\u8D1D\u5C14\u683C", "\u5965\u591A\u8D1D\u5C14", "\u963F\u59C6\u675C\u5C3C", "\u798F\u6CD5\u7EB3"], -1.15, {
+        0: ["miracle_save"]
+      });
+      return normalizeMatchInput({
+        mode: "sandbox",
+        seed: seed2,
+        fixtureId: "sandbox_strong_vs_weak",
+        competitionLabel: "3D \u6C99\u76D2 \xB7 \u8C6A\u95E8\u56F4\u653B vs \u4FDD\u7EA7\u5F31\u65C5",
+        stakesBadge: "\u5F3A\u961F 0.95 vs \u5F31\u65C5 0.45",
+        clubIds: ["mci", "bur"],
+        clubNames: ["\u5929\u84DD\u66FC\u57CE", "\u4FDD\u7EA7\u5347\u73ED\u9A6C"],
+        humanSide: 0,
+        aiSides: [!1, !0],
+        aiCoachLevels: [3, 1],
+        kits: [
+          { code: "MCI", shirt: "#6cabdd", trim: "#ffffff", shorts: "#ffffff", socks: "#6cabdd", ink: "#0b2540", crest: "#1c4f7a", gk: "#f59e0b", accent: "#38bdf8", isLight: !1 },
+          { code: "BUR", shirt: "#6c1d45", trim: "#99d6ea", shorts: "#ffffff", socks: "#6c1d45", ink: "#ffffff", crest: "#521333", gk: "#22c55e", accent: "#a8326a", isLight: !1 }
+        ],
+        rosters: [h.xi, a.xi],
+        benches: [h.bench, a.bench],
+        shapes: [0, 5],
+        orders: ["possession", "defend"],
+        lanes: ["balanced", "balanced"],
+        authority: [0.9, 0.6],
+        teamCohesion: [0.95, 0.45],
+        matchContext: [{ targetDiff: 1, stakes: 0.85, label: "\u4E89\u51A0\u5FC5\u80DC\u5C40" }, { targetDiff: 0, stakes: 0.9, label: "\u6B7B\u5B88\u4FDD\u7EA7\u5206" }],
+        halfSecs: 120
+      });
+    }
+  },
+  {
     id: "cohesion_gap",
     label: "\u9ED8\u5951\u7EA2\u5229\u5BF9\u6BD4 \xB7 \u540C\u9635\u5BB9 1.0 vs 0.55",
     desc: "\u5B8C\u5168\u76F8\u540C\u7684\u4E2D\u6E38\u9635\u5BB9\uFF0C\u76F4\u89C2\u68C0\u9A8C\u6EE1\u9ED8\u5951 Route 2 \u4F53\u7CFB\u538B\u5236",
