@@ -17,25 +17,25 @@ import { dir, depth, gap, clamp, obeyFactor } from './world.mjs';
  */
 export const TACTIC_DNA = {
   attack: {
-    lineBias: 9.8, lineMin: 24.5, lineMax: 57.5,
+    lineBias: 5.8, lineMin: 16.0, lineMax: 52.0,
     pressTrigger: 88, pressAppetite: 1.13,
-    attBackCap: 60.5, attDepthBias: 4.2, attPaceBoost: 0.13,
-    bankSep: 10.6, maxBlockLen: 31.5, width: 1.00,
+    attBackCap: 56.5, attDepthBias: 4.2, attPaceBoost: 0.13,
+    bankSep: 10.2, maxBlockLen: 30.5, width: 1.00,
     directness: 0.66, crossBias: 0.55, patience: 0.44,
     overlapX: 46, overlapNeed: 0.38, midSurge: 0.90, lowDefClear: false,
   },
   possession: {
-    lineBias: 5.4, lineMin: 12.5, lineMax: 50.5,
+    lineBias: 3.4, lineMin: 12.0, lineMax: 48.0,
     pressTrigger: 84, pressAppetite: 1.08,
-    attBackCap: 58.0, attDepthBias: 4.0, attPaceBoost: -0.06,
+    attBackCap: 55.0, attDepthBias: 4.0, attPaceBoost: -0.06,
     bankSep: 9.5, maxBlockLen: 27.5, width: 1.00,
     directness: 0.30, crossBias: 0.16, patience: 0.94,
     overlapX: 48, overlapNeed: 0.42, midSurge: 0.88, lowDefClear: false,
   },
   wing: {
-    lineBias: 2.4, lineMin: 11.5, lineMax: 46.5,
+    lineBias: 1.6, lineMin: 11.0, lineMax: 45.0,
     pressTrigger: 70, pressAppetite: 1.00,
-    attBackCap: 55.0, attDepthBias: 4.8, attPaceBoost: 0.15,
+    attBackCap: 53.5, attDepthBias: 4.8, attPaceBoost: 0.15,
     bankSep: 9.6, maxBlockLen: 28.5, width: 1.08,
     directness: 0.56, crossBias: 0.78, patience: 0.58,
     overlapX: 40, overlapNeed: 0.30, midSurge: 0.88, lowDefClear: false,
@@ -43,21 +43,21 @@ export const TACTIC_DNA = {
   balanced: {
     lineBias: 0.0, lineMin: 10.0, lineMax: 43.0,
     pressTrigger: 66, pressAppetite: 0.94,
-    attBackCap: 53.0, attDepthBias: 0.0, attPaceBoost: 0.0,
+    attBackCap: 52.0, attDepthBias: 0.0, attPaceBoost: 0.0,
     bankSep: 9.4, maxBlockLen: 28.5, width: 0.97,
     directness: 0.52, crossBias: 0.50, patience: 0.62,
     overlapX: 50, overlapNeed: 0.48, midSurge: 0.78, lowDefClear: false,
   },
   counter: {
-    lineBias: -3.2, lineMin: 12.5, lineMax: 41.0,
+    lineBias: -2.8, lineMin: 9.5, lineMax: 40.0,
     pressTrigger: 64, pressAppetite: 0.92,
-    attBackCap: 48.5, attDepthBias: -1.5, attPaceBoost: 0.12,
+    attBackCap: 48.0, attDepthBias: -1.5, attPaceBoost: 0.12,
     bankSep: 8.6, maxBlockLen: 26.0, width: 0.91,
     directness: 0.88, crossBias: 0.48, patience: 0.36,
     overlapX: 50, overlapNeed: 0.52, midSurge: 0.84, lowDefClear: false,
   },
   defend: {
-    lineBias: -6.2, lineMin: 13.5, lineMax: 35.5,
+    lineBias: -5.4, lineMin: 8.5, lineMax: 35.0,
     pressTrigger: 58, pressAppetite: 0.84,
     attBackCap: 43.0, attDepthBias: -5.5, attPaceBoost: -0.10,
     bankSep: 8.0, maxBlockLen: 23.5, width: 0.83,
@@ -152,9 +152,9 @@ export function effectiveDNA(w, s, p = null) {
   const anxietyMult = p ? clamp(1.15 - (mental - 5.5) * 0.08 + (1 - obey) * 0.35, 0.72, 1.42) : 1.0;
   const effU = clamp(urgency * anxietyMult, -1, 1);
 
-  const lineShift = effU * 4.2;
+  const lineShift = effU * 2.8;
   const pressShift = effU * 9.5;
-  const backCapShift = effU * 4.5;
+  const backCapShift = effU * 3.2;
 
   return {
     order,
@@ -163,12 +163,12 @@ export function effectiveDNA(w, s, p = null) {
     rawUrgency: urgency,
     relDiff,
     stakes,
-    lineBias: clamp(base.lineBias + lineShift, -11.0, 12.0),
+    lineBias: clamp(base.lineBias + lineShift, -9.5, 8.2),
     lineMin: base.lineMin,
-    lineMax: clamp(base.lineMax + lineShift * 0.85, 27.0, 58.0),
+    lineMax: clamp(base.lineMax + lineShift * 0.75, 27.0, 54.0),
     pressTrigger: clamp(base.pressTrigger + pressShift, 44, 99),
     pressAppetite: clamp(base.pressAppetite + effU * 0.16, 0.58, 1.35),
-    attBackCap: clamp(base.attBackCap + backCapShift + (inCounter ? 4.0 : 0), 42.0, 64.0),
+    attBackCap: clamp(base.attBackCap + backCapShift + (inCounter ? 3.5 : 0), 42.0, 59.0),
     attDepthBias: base.attDepthBias + effU * 3.8 + (inCounter ? 9.5 : 0),
     attPaceBoost: base.attPaceBoost + Math.max(0, effU) * 0.16 + (inCounter ? 0.55 : 0),
     bankSep: clamp(base.bankSep + effU * 0.35, 8.6, 10.4),

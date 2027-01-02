@@ -475,7 +475,7 @@ export function advance(w) {
     const isBoxSprintJob = p.job === 'near-post' || p.job === 'far-post' || p.job === 'back-post' || p.job === 'cutback'
       || p.job === 'channel-run' || p.job === 'pin-cb' || p.job === 'overlap' || p.job === 'give-and-go'
       || p.job === 'third-man' || p.job === 'late-run';
-    const isLastDitchDef = isDefending && p.back && defBallDepth < 44 && (pOrder !== 'attack' || defBallDepth < 20) && (myDepth > defBallDepth - 0.8 || r > 7.5);
+    const isLastDitchDef = isDefending && p.back && defBallDepth < 48 && (myDepth > defBallDepth - 4.5 || (myDepth > depth(w, p.s, p.tx) + 2.2 && r > 4.5));
     const isDefTransitionRecovery = isDefending && w.lastTurnoverSide === p.s && (w.t - (w.lastTurnoverAt ?? -99)) <= 3.0 && myDepth > defBallDepth + 1.5 && r > 2.2;
     const isCounterArrow = inTransition && attSide === p.s && (p.front || p.wide) && (isBoxSprintJob || p.job === 'break' || p.job === 'width');
 

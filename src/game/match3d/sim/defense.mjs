@@ -69,26 +69,44 @@ export function defend(w, s) {
     if (projX < X + 13 && projX < deepestThreatX) deepestThreatX = projX;
   }
 
-  // Smooth DNA-driven Back-Line Baseline + V6 Synchronized Offside Step-Up & Trap Squeeze (gated by brain.elite!)
+  // Smooth DNA-driven Back-Line Baseline + Continuous Own-Half Protective Cushion (ZERO 24m air-wall cliff!)
   const carrierSprintAtGoal = w.own ? Math.max(0, -w.own.vx * d) : 0;
-  const dropScale = 1 - pressHighFactor * 0.65;
-  const chargeDrop = carrierSprintAtGoal > 1.1 ? Math.min(5.2, (carrierSprintAtGoal - 0.8) * 1.25) * dropScale : 0;
-  const ownThirdDrop = X < 34 ? clamp((34 - X) * 0.30, 0, 4.0) * dropScale : 0;
+  const dropScale = 1 - pressHighFactor * 0.32;
+  const chargeDrop = carrierSprintAtGoal > 1.1 ? Math.min(5.6, (carrierSprintAtGoal - 0.8) * 1.35) * dropScale : 0;
+  const ownThirdDrop = X < 38 ? clamp((38 - X) * 0.28, 0, 4.8) * dropScale : 0;
   const uncoveredShift = ballUncovered
-    ? -(3.8 - pressHighFactor * 2.6)
-    : (0.4 + pressHighFactor * 2.2);
-  const eliteLinePush = (brain.offsideStepUp ? 3.2 * brain.elite : 0) + (brain.trapActive ? 2.6 * brain.elite : 0);
+    ? -(4.6 - pressHighFactor * 1.4)
+    : (0.3 + pressHighFactor * 1.3);
+  // Midfield-only elite step-up / trap push: NEVER push defenders forward when ball is already in own third (<36m)!
+  const eliteZoneScale = clamp((X - 36.0) / 14.0, 0, 1);
+  const eliteLinePush = ((brain.offsideStepUp ? 2.6 * brain.elite : 0) + (brain.trapActive ? 1.8 * brain.elite : 0)) * eliteZoneScale;
 
-  const refMinLine = X < 24
-    ? Math.max(2.6, Math.min(4.6 + pressHighFactor * 5.0, seenX - 2.6))
-    : dna.lineMin;
-  const refMaxLine = dna.lineMax - (ballUncovered ? 3.5 * (0.4 + 0.6 * pressHighFactor) : 0) + (brain.offsideStepUp ? 2.5 * brain.elite : 0);
+  // Smooth continuous drop floor from midfield down into the penalty box (eliminates the old X<24m cliff!)
+  const approachFrac = clamp((X - 18.0) / 30.0, 0, 1);
+  const boxFloor = Math.max(2.6, Math.min(7.5, seenX - 5.0));
+  const refMinLine = boxFloor + (dna.lineMin - boxFloor) * approachFrac;
+  const refMaxLine = dna.lineMax - (ballUncovered ? 4.2 * (0.45 + 0.55 * pressHighFactor) : 0) + (brain.offsideStepUp ? 2.0 * brain.elite * eliteZoneScale : 0);
+
+  // Dampen positive high-line bias smoothly as the ball penetrates our own half so back-4 never stands flat with the ball!
+  const ownHalfBiasDamp = X < 58 ? clamp((X - 15.0) / 43.0, 0.14, 1.0) : 1.0;
+  const minOwnHalfCushion = 7.4 + (1 - pressHighFactor) * 2.6 + (ballUncovered ? 1.5 : 0);
+  const validMidStepUp = brain.offsideStepUp && X >= 44 && !ballUncovered;
 
   const computeLine = (lineBiasEff) => {
-    let ln = clamp(Math.min(anchorX, X + 1.5) - 10.2 + lineBiasEff + uncoveredShift + eliteLinePush - chargeDrop - ownThirdDrop, refMinLine, refMaxLine);
-    if (pressHighFactor < 0.85 && deepestThreatX < 58 && !brain.offsideStepUp) {
+    const effBias = lineBiasEff > 0 ? lineBiasEff * ownHalfBiasDamp : lineBiasEff;
+    let ln = clamp(Math.min(anchorX, X + 1.5) - 10.2 + effBias + uncoveredShift + eliteLinePush - chargeDrop - ownThirdDrop, refMinLine, refMaxLine);
+    // Guarantee realistic goal-side defensive depth cushion as ball approaches & enters our half (<56m)
+    if (X < 56) {
+      const cushionBlend = clamp((56 - X) / 14.0, 0, 1);
+      const safeCap = X - minOwnHalfCushion * cushionBlend;
+      ln = Math.min(ln, Math.max(refMinLine, safeCap));
+    }
+    // Universal Deepest-Threat Tracking (ALL tactics, including attack & elite cohesion — never ignore a sprinting striker!)
+    if (deepestThreatX < 58 && !validMidStepUp) {
       const deepThreat = deepestThreatX < 44;
-      const shoulder = ballUncovered ? (deepThreat ? -1.8 : -1.2) : (deepThreat ? -0.4 : 1.0);
+      const shoulder = ballUncovered
+        ? (deepThreat ? -2.4 : -1.6)
+        : (deepThreat ? -1.0 : (0.2 + pressHighFactor * 0.5));
       ln = Math.min(ln, Math.max(refMinLine, deepestThreatX + shoulder));
     }
     return ln;
@@ -96,14 +114,14 @@ export function defend(w, s) {
   const refLine = computeLine(dna.lineBias);
 
   const gkHolding = Boolean(w.own && !w.own.i && w.own.hands && w.t < w.own.hands + 1.15);
-  // Only activate deep sweeper CB in genuine own-third central danger (<28m); keep back-4 flat for offside trap in midfield!
-  const sweeperCb = (X > 2 && X < 28 && Math.abs(z - 34) < 17)
+  // Deep sweeper / cover CB activates in own-third central danger (<34m) so one CB always protects behind!
+  const sweeperCb = (X > 2 && X < 34 && Math.abs(z - 34) < 19)
     ? players.filter(p => p.back && !p.wide).sort((a, b) => depth(w, s, a.x) - depth(w, s, b.x))[0] || null
     : null;
-  if (sweeperCb && (depth(w, s, sweeperCb.x) >= X - 1.8 || Math.abs(sweeperCb.z - seen.z) > 4.2)) {
+  if (sweeperCb && (depth(w, s, sweeperCb.x) >= X - 2.4 || Math.abs(sweeperCb.z - seen.z) > 4.2)) {
     sweeperCb.next = Math.min(sweeperCb.next, w.t);
   }
-  if (brain.offsideStepUp) {
+  if (validMidStepUp) {
     for (const p of players) if (p.back) p.next = Math.min(p.next, w.t);
   }
 
@@ -332,7 +350,7 @@ export function defend(w, s) {
       const isOutlet = (p === outletMan && X > (dna.pressAppetite < 0.85 ? 18 : 26));
       const pX = depth(w, s, p.x);
       const isSweeperCb = p === sweeperCb || (cbSteppedOut && p.back && !p.wide);
-      const centralDanger = isSweeperCb && X < 28 && Math.abs(z - 34) < 17.0;
+      const centralDanger = isSweeperCb && X < 34 && Math.abs(z - 34) < 19.0;
 
       // Unified DNA-driven maxBlockLen spring (prevents low-block & post-dead-ball >36m stretch!)
       const elasticFwdCap = Math.min(clamp(refMaxLine + dna.maxBlockLen - 3.5, 42.0, 82.0), line + dna.maxBlockLen - 1.5);
@@ -343,9 +361,12 @@ export function defend(w, s) {
       } else if (p.back) {
         const ballSideFb = p.wide && Math.sign(p.lane) === Math.sign(z - 34) && Math.abs(z - 34) > 10;
         const flatTol = 1 - brain.elite * 0.55;
-        tx = line + (isSweeperCb ? -1.10 * flatTol : ballSideFb ? 0.5 * flatTol : 0.0);
-        if (centralDanger) tx = clamp(Math.min(tx, Math.min(seenX, X) - 2.6), 2.4, Math.max(2.4, line - 1.6));
-        else if (cbSteppedOut && !p.wide && X < 44) tx = Math.max(line - 2.4, Math.min(tx, Math.max(refMinLine, seenX - 2.4)));
+        tx = line + (isSweeperCb ? -1.45 * flatTol : ballSideFb ? 0.5 * flatTol : 0.0);
+        if (centralDanger) tx = clamp(Math.min(tx, Math.min(seenX, X) - 3.6), 2.4, Math.max(2.4, line - 2.2));
+        else if (cbSteppedOut && !p.wide && X < 52) {
+          // Law 2 (Pressure-Cover Triangle): when one CB steps out at 28-52m, partner CB drops 4.5-5.5m goal-side to seal behind!
+          tx = Math.min(tx, Math.max(refMinLine, Math.min(line - 3.8, seenX - 5.2)));
+        }
         tx = Math.max(centralDanger ? 2.4 : refMinLine, tx);
       } else if (p.front) {
         const minFwd = sharedMidX + (X < 18 ? 7.6 : 8.6);

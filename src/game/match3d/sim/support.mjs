@@ -397,10 +397,11 @@ export function support(w, s) {
       task = 'support';
       pace = 6.85 + paceBoost;
     } else if (p.back) {
-      // 7. Dynamic Back-Four Push + Continuous Rest-Defense-Regulated Fullback Overlap (ZERO canOverlap boolean!)
+      // 7. Dynamic Back-Four Push + Universal Rest-Defense Rule (CBs NEVER run ahead of opponent's highest cherry-picking striker!)
       let cbCap = dna.attBackCap;
-      if (!p.wide && dna.pressAppetite < 1.15 && oppFrontDepth < 74) {
-        cbCap = Math.min(cbCap, Math.max(22.0, oppFrontDepth - (dna.patience > 0.7 ? 3.2 : 4.0)));
+      if (!p.wide && oppFrontDepth < 76) {
+        const restMargin = dna.pressAppetite > 1.05 ? 1.6 : dna.patience > 0.7 ? 2.8 : 3.8;
+        cbCap = Math.min(cbCap, Math.max(22.0, oppFrontDepth - restMargin));
       }
       if (looseBall && x > 50) {
         cbCap = Math.min(cbCap, Math.max(28.0, x - 18.5));

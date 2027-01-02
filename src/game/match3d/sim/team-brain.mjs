@@ -39,12 +39,14 @@ function lineDist(a, b, q) {
  * - piv2  (2 central pivots: -8.0, +8.0)
  * - front5 (5 vertical corridors: LW=6.0, LHS=19.8, CF=34.0, RHS=48.2, RW=62.0)
  */
-function buildGrid325(w, s, dna, ballDepth, line, oppBackX) {
+function buildGrid325(w, s, dna, ballDepth, line, oppBackX, oppFrontDepth = 80) {
   const outfield = w.teams[s].filter(p => p.i && !p.out);
   if (outfield.length < 8) return null;
 
-  const restDepth = clamp(Math.min(dna.attBackCap + 3.0, Math.max(44.0, ballDepth - 17.5)), 40.0, 59.0);
-  const pivDepth = clamp(Math.min(restDepth + 13.5, Math.max(restDepth + 9.0, ballDepth - 4.5)), 50.0, 75.0);
+  // Law 3 (Rest Defense): even in full 3-2-5 siege, back-3 never steps ahead of opponent's highest cherry-picking striker!
+  const rawRest = clamp(Math.min(dna.attBackCap + 1.5, Math.max(40.0, ballDepth - 18.5)), 36.0, 55.5);
+  const restDepth = Math.min(rawRest, Math.max(28.0, oppFrontDepth - 1.8));
+  const pivDepth = clamp(Math.min(restDepth + 13.5, Math.max(restDepth + 9.0, ballDepth - 4.5)), 48.0, 73.0);
   const hsDepth = clamp(Math.min(line - 0.8, Math.max(ballDepth + 8.0, oppBackX - 4.2)), 60.0, 92.5);
   const wingDepth = clamp(Math.min(line - 0.7, Math.max(ballDepth + 11.0, oppBackX - 2.2)), 62.0, 94.5);
   const cfDepth = clamp(Math.min(line - 0.45, Math.max(ballDepth + 13.0, oppBackX - 0.4)), 66.0, 96.5);
@@ -177,14 +179,15 @@ export function getTeamBrain(w, s) {
     }
 
     if (elite > 0.15 && (phase === 'CIRCULATE' || phase === 'BREAK') && attDepth >= 42) {
-      // Compute offside line from opponent's 2nd deepest player
-      let first = 0, second = 0;
+      // Compute offside line from opponent's 2nd deepest player + highest opposing striker for Rest Defense
+      let first = 0, second = 0, oppFrontDepth = 85;
       for (const q of w.teams[1 - s]) if (!q.out) {
         const dq = depth(w, s, q.x);
         if (dq > first) { second = first; first = dq; } else if (dq > second) second = dq;
+        if (q.i && dq < oppFrontDepth) oppFrontDepth = dq;
       }
       const line = Math.max(52.5, second, attDepth);
-      grid325 = buildGrid325(w, s, dna, attDepth, line, oppBackX);
+      grid325 = buildGrid325(w, s, dna, attDepth, line, oppBackX, oppFrontDepth);
     }
   } else {
     // Defending team brain: BLOCK (4-4-2 compact horizontal chain) vs TRAP (collective 3-man pressing cage)
@@ -195,13 +198,14 @@ export function getTeamBrain(w, s) {
     const carrierFacingGoal = carrier
       ? cosine(wrap(bearing(goal.x - carrier.x, 34 - carrier.z) - carrier.yaw)) > 0.18
       : true;
-    const sidelineTrap = Math.abs(b.z - 34) > 21.5 && defX > 14 && defX < dna.pressTrigger + 8;
-    const backToGoalTrap = Boolean(carrier && !carrierFacingGoal && defX < dna.pressTrigger + 6);
-    const heavyTouchTrap = Boolean(carrier?.lastTrapHeavy && (w.t - (carrier.lastTrapAt ?? -99)) < 1.0);
+    const sidelineTrap = Math.abs(b.z - 34) > 21.5 && defX >= 36 && defX < dna.pressTrigger + 8;
+    const backToGoalTrap = Boolean(carrier && !carrierFacingGoal && defX >= 36 && defX < dna.pressTrigger + 6);
+    const heavyTouchTrap = Boolean(carrier?.lastTrapHeavy && (w.t - (carrier.lastTrapAt ?? -99)) < 1.0 && defX >= 34);
     const gegenpressTrap = w.lastTurnoverSide === s && (w.t - (w.lastTurnoverAt ?? -99)) <= 3.5 && defX > 44 && dna.pressAppetite >= 0.85;
-    const passInAirTrap = Boolean(!w.own && w.flight?.type === 'pass' && w.flight.s !== s && defX < dna.pressTrigger + 5 && Math.abs(b.z - 34) > 16);
+    const passInAirTrap = Boolean(!w.own && w.flight?.type === 'pass' && w.flight.s !== s && defX >= 38 && defX < dna.pressTrigger + 5 && Math.abs(b.z - 34) > 16);
 
-    trapActive = elite > 0.15 && defX > 10 && defX <= dna.pressTrigger + 10
+    // Law 2: Collective 3-man TRAP only fires in midfield / opp half (>=36m), NEVER pulling defenders out of own box!
+    trapActive = elite > 0.15 && defX >= 36 && defX <= dna.pressTrigger + 10
       && (sidelineTrap || backToGoalTrap || heavyTouchTrap || gegenpressTrap || passInAirTrap)
       && dna.pressAppetite >= 0.72;
 
@@ -249,9 +253,9 @@ export function getTeamBrain(w, s) {
       }
     }
 
-    // Synchronized offside step-up trigger: ball played backward away from our goal!
+    // Synchronized offside step-up trigger: ONLY in midfield (defX >= 40m) when ball played backward away from our goal!
     const ballMovingAway = b.vx * d > 2.2;
-    offsideStepUp = elite > 0.25 && ballMovingAway && defX >= 24 && defX <= 68 && (!w.own || !carrierFacingGoal);
+    offsideStepUp = elite > 0.25 && ballMovingAway && defX >= 40 && defX <= 68 && (!w.own || !carrierFacingGoal);
   }
 
   const res = {
