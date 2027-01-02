@@ -595,7 +595,9 @@ export function freeContact(w, ox = w.ball.x, oz = w.ball.z, oy = w.ball.y){
   const oppBoxCrossCut = opposing && (f.cross || f.hit?.cross) && depth(w, p.s, b.x) < 22.0;
   const trapCoh = getCohesion(w, p.s);
   const cohTrapBonus = opposing ? (0.055 * trapCoh.elite - 0.040 * trapCoh.rust) : (0.030 * trapCoh.elite - 0.030 * trapCoh.rust);
-  const trap=clamp((opposing?0.965:0.985)+.050*p.control+formTrap+friendlyAceBonus+poacherTrapBonus+cohTrapBonus-speedPen-(opposing?.24:0)-(shot?.40:0)-(oppBoxCrossCut?.48:0)-(b.y>.75?.24:b.y>.50?.11:0)-(contested?.14:0),.06,trapCap);
+  // V6.2.2 Low-Tier Defender Differentiation: foot STILL intercepts (no ghosting!), but low-control defenders (<6.8) spill more deflections into live 2nd-ball scrambles!
+  const lowCtrlInterPen = opposing ? Math.max(0, 6.8 - (p.control || 5.5)) * 0.085 : 0;
+  const trap=clamp((opposing?0.965:0.985)+.050*p.control+formTrap+friendlyAceBonus+poacherTrapBonus+cohTrapBonus-lowCtrlInterPen-speedPen-(opposing?.24:0)-(shot?.40:0)-(oppBoxCrossCut?.48:0)-(b.y>.75?.24:b.y>.50?.11:0)-(contested?.14:0),.06,trapCap);
   if(w.rand()>trap){
    const side=w.rand()-.5;
    const ironBlock=opposing&&shot&&p.aceSkill==='iron_wall';

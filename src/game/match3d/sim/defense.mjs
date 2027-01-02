@@ -190,8 +190,11 @@ export function defend(w, s) {
     const r = gap(p, b);
     const tightMark = Boolean(q && (role.inBox || role.inEdge));
     const close = role.kind === 'press' || role.kind === 'screen' || tightMark || (q && gap(p, q) < 8);
-    const readLag = tightMark ? 0 : (clamp((6.5 - (p.mental || 5.5)) * 0.012, -0.025, 0.045) + (p.energy < 0.62 ? clamp((0.62 - p.energy) * 0.14, 0, 0.055) : 0));
-    read(w, p, clamp((tightMark ? 0.09 : close ? 0.10 : r < 22 ? 0.18 : 0.26) + readLag, 0.09, 0.34));
+    // V6.2.2 Low-Tier Defender Differentiation: anchored at >=7.2 (elite unchanged), lower-tier defenders read slower & leave slightly looser marking gaps!
+    const defIQScore = (p.mental || 5.5) * 0.55 + (p.press || 5.5) * 0.45;
+    const defGap = Math.max(0, 7.2 - defIQScore);
+    const readLag = (tightMark ? defGap * 0.018 : (clamp((6.5 - (p.mental || 5.5)) * 0.012, -0.025, 0.045) + defGap * 0.026)) + (p.energy < 0.62 ? clamp((0.62 - p.energy) * 0.14, 0, 0.055) : 0);
+    read(w, p, clamp((tightMark ? 0.09 : close ? 0.10 : r < 22 ? 0.18 : 0.26) + readLag, 0.09, 0.40));
     p.watch = q?.id || 0;
     const formPace = 0.14 * clamp(p.formTier || 0, -2, 2);
 
@@ -226,6 +229,7 @@ export function defend(w, s) {
       else buffer = clamp(0.64 + (1 - engageU) * 0.58 + Math.min(0.28, r * 0.02), 0.56, 1.24);
       if (isLowBlock && boxDangerTrig && !gkHolding) buffer *= (w.orders?.[s] === 'defend' ? 0.72 : 0.84);
       if (rashBite) buffer *= 0.80;
+      if (!gkHolding && defGap > 0.4) buffer += defGap * 0.09;
 
       const farShadowV = 6.0 + pressHighFactor * 2.1;
       const engageV = boxDangerTrig ? 9.65 : X < 58 ? 9.35 : 8.75;
@@ -306,7 +310,7 @@ export function defend(w, s) {
       const tightZone = Boolean(role.inBox || role.inEdge);
       const markSkill = clamp(((p.mental || 5.5) * 0.45 + (p.press || 5.5) * 0.40 + (p.pref.xDefense || 0) * 0.75) / 8.5, 0.50, 1.16);
       const fatigueSlack = p.energy < 0.62 ? (0.62 - p.energy) * 1.8 : 0;
-      const humanSlack = (Math.max(0, (1.0 - markSkill) * 0.80) + fatigueSlack) * (role.inBox ? 0.18 : role.inEdge ? 0.36 : 1.0);
+      const humanSlack = (Math.max(0, (1.0 - markSkill) * 0.80) + fatigueSlack) * (role.inBox ? 0.18 : role.inEdge ? 0.36 : 1.0) + defGap * (role.inBox ? 0.22 : role.inEdge ? 0.28 : 0.34);
       const tight = role.inBox ? -0.66 : role.inEdge ? -0.48 : (pressHighFactor < 0.35 ? -0.30 : 0);
       const qAttack = Math.max(0, -q.vx * d);
       const cushion = (ballUncovered && qAttack > 1.2 && g > 14 && !tightZone) ? 0.72 : 0;

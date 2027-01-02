@@ -74,85 +74,141 @@ function makeMinimap(kits) {
   };
 }
 
-// V8.4-C: 4A -> 4D Automatic World Cup Breathing Broadcast Camera (no manual toggle, zero jarring jumps)
+// V6.2.2: Mature Fixed-Gantry Tele-Broadcast Camera (EA FC / FM 3D / Premier League TV style)
+// - Fixed stadium gantry rail (no drone-like 18m up/down swooping)
+// - Center deadzone + gentle look-ahead + critically damped 2nd-order spring (zero overshoot, zero whip-pan)
+// - Constant tactical wide FOV with slow independent smoothing (zero ballSpeed breathing & zero raw-ball FOV jitter)
 function follow(clip) {
-  const hz = 20;
-  const jump = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 > 2.7 ** 2;
   let zoomFactor = 0;
   let lastWallNow = performance.now();
+  let initialized = false;
+  let lastCut = -1;
+  let lastReplay = false;
+  let focusX = 52.5, focusZ = 34.0, focusY = 0.78;
+  let velX = 0, velZ = 0;
+  let curFov = 30.2;
+
+  // Critically damped 2nd-order spring step (guaranteed zero overshoot & C1 velocity continuity)
+  function stepSpring(pos, vel, tgt, omega, dt) {
+    const f = 1 + 2 * dt * omega;
+    const oo = omega * omega;
+    const hoo = dt * oo;
+    const hhoo = dt * hoo;
+    const detInv = 1 / (f + hhoo);
+    const nextPos = (f * pos + dt * vel + hhoo * tgt) * detInv;
+    const nextVel = (vel + hoo * (tgt - pos)) * detInv;
+    return [nextPos, nextVel];
+  }
+
   return (t, raw, cam, sun, replay, opts = {}) => {
     const nowMs = performance.now();
-    const wallDt = clamp((nowMs - lastWallNow) * 0.001, 0.001, 0.12);
+    const wallDt = clamp((nowMs - lastWallNow) * 0.001, 0.001, 0.08);
     lastWallNow = nowMs;
 
-    const dur = clip.duration;
-    const last = Math.ceil(dur * hz);
-    const center = Math.round(t * hz);
-    const span = replay ? 0.47 : 0.92, lead = replay ? 0.062 : 0.11;
-    let X = 0, Y = 0, Z = 0, total = 0;
-    for (const dir of [-1, 1]) {
-      let b = raw;
-      for (let i = center + (dir === 1 ? 1 : 0); i >= 0 && i <= last; i += dir) {
-        const dt = i / hz - t - lead;
-        if (Math.abs(dt) > span) break;
-        const a = clip.ballAt(Math.min(dur, i / hz));
-        if (clip.cutBetween(t, Math.min(dur, i / hz)) || jump(a, b)) break;
-        b = a;
-        const w = (1 + Math.cos(dt * Math.PI / span)) ** 2;
-        X += w * a[0]; Y += w * a[1]; Z += w * a[2]; total += w;
+    const bx = raw[0], by = raw[1], bz = raw[2];
+    const cutVal = opts.cut ?? -1;
+    const isReplay = Boolean(replay);
+
+    // Compute gentle ball velocity look-ahead without breaking on cuts
+    let vx = 0, vz = 0;
+    const tPrev = Math.max(0, t - 0.18);
+    if (t - tPrev > 0.04 && !clip.cutBetween(tPrev, t)) {
+      const p0 = clip.ballAt(tPrev);
+      const dtV = t - tPrev;
+      const dxV = bx - p0[0], dzV = bz - p0[2];
+      if (dxV * dxV + dzV * dzV < 14 * 14) {
+        vx = clamp(dxV / dtV, -24, 24);
+        vz = clamp(dzV / dtV, -16, 16);
       }
     }
-    const x = total ? X / total : raw[0], z = total ? Z / total : raw[2];
-    const high = total ? Y / total : raw[1];
-    const distMid = Math.abs(x - 52.5);
 
-    // V8.4-C.10 #29: Keep broadcast camera wide (4A) on own GK goal-kicks/hands & corner setups (camHint === 2);
-    // smoothly breathe into 4D ONLY on true attacking-third play (camHint === 1), shots, or Ace bullet-time!
-    const suppressZoom = opts.camHint === 2;
-    const rawZone = smooth((distMid - 22) / 21);
-    const zoneZoom = suppressZoom ? 0 : rawZone * (opts.camHint === 1 ? 1.0 : 0.45);
-    const spdZoom = suppressZoom ? 0 : smooth(((opts.ballSpeed || 0) - 17) / 9) * (0.42 + 0.58 * zoneZoom);
-    const targetZoom = replay ? 0 : clamp(Math.max(zoneZoom, spdZoom, opts.bulletActive ? 0.96 : 0));
-    const rate = targetZoom > zoomFactor ? 3.2 : 1.7;
-    zoomFactor += (targetZoom - zoomFactor) * (1 - Math.exp(-rate * wallDt));
-    const z4d = replay ? 0 : zoomFactor;
-
-    const box = smooth((distMid - 23) / 24);
-    const close = smooth((z - 32) / 32);
     const knee = a => a <= -4 ? 0 : a >= 4 ? a : (a + 4) ** 2 / 16;
-    const cx = 6.5 + knee(x - 6.5) - knee(x - 98.5);
-    const flank = smooth((Math.abs(z - 34) - 13) / 21);
-    const far = smooth((33 - z) / 29) * (1 - box * 0.87);
-    const cz = z + (34 - z) * (0.17 * box + (1 - 0.17 * box) * (0.13 + 0.18 * flank)) + 0.88 * far;
-    const cy = 0.78 + Math.min(2.45, Math.max(0, high - 0.35)) * 0.42;
-    const mouth = replay ? 0 : box * (1 - smooth((Math.abs(z - 34) - 9) / 21));
-    const ax = 52.5 + (cx - 52.5) * (replay ? 0.75 : 0.57 + 0.11 * close + 0.198 * mouth + 0.055 * z4d);
-    const ayBase = replay ? 11.8 + close * 6 : 23.8 - 2.15 * box + close * 5.8 + 5.3 * far + 9.35 * mouth;
-    const ay = replay ? ayBase : Math.max(14.2, ayBase - 4.6 * z4d);
-    const azBase = replay ? 76 + 7 * close : 79 + 9 * close - 3.15 * mouth;
-    const az = replay ? azBase : azBase - 7.2 * z4d;
+    const rawAimX = 8.0 + knee((bx + clamp(vx * 0.16, -3.6, 3.6)) - 8.0) - knee((bx + clamp(vx * 0.16, -3.6, 3.6)) - 97.0);
+    // Keep Z gently centered so touchline play never whips the pitch horizontally out of alignment
+    const rawAimZ = 34 + (clamp(bz + clamp(vz * 0.09, -1.6, 1.6), 2, 66) - 34) * (isReplay ? 0.80 : 0.62);
+    const rawAimY = 0.72 + clamp(by - 0.50, 0, 3.2) * 0.16;
 
+    const jumpDist = Math.hypot(rawAimX - focusX, rawAimZ - focusZ);
+    const hardReset = !initialized || (cutVal >= 0 && cutVal !== lastCut) || isReplay !== lastReplay || jumpDist > 26;
+    if (hardReset) {
+      focusX = rawAimX;
+      focusZ = rawAimZ;
+      focusY = rawAimY;
+      velX = 0;
+      velZ = 0;
+      initialized = true;
+      lastCut = cutVal;
+      lastReplay = isReplay;
+    } else {
+      // Soft center deadzone (±4.6m X, ±3.2m Z): short passes & close dribbles stay rock-steady without left-right whip!
+      const deadX = isReplay ? 1.2 : 4.6;
+      const deadZ = isReplay ? 1.0 : 3.2;
+      const errX = rawAimX - focusX;
+      const errZ = rawAimZ - focusZ;
+      const effX = Math.abs(errX) <= deadX
+        ? focusX + errX * 0.14
+        : focusX + Math.sign(errX) * (Math.abs(errX) - deadX * 0.86);
+      const effZ = Math.abs(errZ) <= deadZ
+        ? focusZ + errZ * 0.14
+        : focusZ + Math.sign(errZ) * (Math.abs(errZ) - deadZ * 0.86);
+
+      [focusX, velX] = stepSpring(focusX, velX, effX, isReplay ? 4.2 : 2.85, wallDt);
+      [focusZ, velZ] = stepSpring(focusZ, velZ, effZ, isReplay ? 3.8 : 2.35, wallDt);
+      focusY += (rawAimY - focusY) * (1 - Math.exp(-1.8 * wallDt));
+    }
+
+    const cx = focusX, cy = focusY, cz = focusZ;
+    const distMid = Math.abs(cx - 52.5);
+
+    // Ultra-calm contextual framing (NO ballSpeed pumping! Only slow 1.5s glide on true attacking-third box play / Ace bullet-time)
+    const suppressZoom = opts.camHint === 2;
+    const boxZone = smooth((distMid - 27) / 18);
+    const targetZoom = isReplay || suppressZoom ? 0
+      : clamp(Math.max(opts.camHint === 1 ? boxZone * 0.85 : 0, opts.bulletActive ? 0.90 : 0));
+    const zRate = targetZoom > zoomFactor ? 0.95 : 0.72;
+    zoomFactor += (targetZoom - zoomFactor) * (1 - Math.exp(-zRate * wallDt));
+    const z4d = isReplay ? 0 : zoomFactor;
+
+    // Fixed Stadium Gantry Rail: rock-steady elevation & stand distance (total vertical swing <1.0m instead of 18m!)
+    const close = smooth((cz - 34) / 26);
+    const far = smooth((34 - cz) / 26);
+    const ax = 52.5 + (cx - 52.5) * (isReplay ? 0.72 : 0.62);
+    const ay = isReplay ? 13.8 : (27.0 + far * 0.9 - 0.8 * z4d);
+    const az = isReplay ? 77.0 : (82.2 + close * 1.4 - 1.4 * z4d);
+
+    // Subtle body-only micro-impulse on goal/post; NEVER shake cam.lookAt focal point!
     const sh = opts.shakeOff;
     const sx = sh ? sh[0] : 0, sy = sh ? sh[1] : 0, sz = sh ? sh[2] : 0;
     cam.position.set(ax + sx, ay + sy, az + sz);
-    cam.lookAt(cx + sx * 0.55, cy + sy * 0.55, cz + sz * 0.55);
+    cam.lookAt(cx, cy, cz);
 
     const depth = Math.hypot(cx - ax, cy - ay, cz - az);
-    const reachBase = replay ? 17.2 + 2 * close : 24.8 - 4.1 * box + 3.4 * close - 5.75 * far - 2.56 * mouth;
-    const reach = replay ? reachBase : reachBase * (1 - 0.16 * z4d);
     const flat = Math.hypot(cx - ax, cz - az);
     const fit = (fx, fy, fz) => {
       const u = fx - ax, v = fy - ay, ww = fz - az, k = (u * (cx - ax) + ww * (cz - az)) / flat;
       const fwd = Math.max(1, (k * flat + v * (cy - ay)) / depth);
-      return Math.max(Math.abs(ww * (cx - ax) - u * (cz - az)) / flat / 1.55, Math.abs(v * flat - k * (cy - ay)) / depth / 0.80) / fwd;
+      return Math.max(Math.abs(ww * (cx - ax) - u * (cz - az)) / flat / 1.52, Math.abs(v * flat - k * (cy - ay)) / depth / 0.80) / fwd;
     };
-    let lens = Math.max(reach / depth * 9 / 16, fit(...raw));
-    if (distMid > 20) {
-      const end = x < 52.5 ? 0 : 105;
-      const visible = smooth((distMid - 20) / 16);
-      lens += visible * Math.max(0, fit(end, 2.44, 30.34) - lens, fit(end, 0.1, 37.66) - lens, fit(end, 2.44, 37.66) - lens, fit(end, 0.1, 30.34) - lens);
+
+    // Constant wide tactical FOV (subtle <=6.5% tighten in box) + smoothed safety envelope (never per-frame raw FOV jitter!)
+    const reachBase = isReplay ? 18.5 : 26.2 * (1 - 0.065 * z4d);
+    let targetLens = reachBase / depth * 9 / 16;
+    if (distMid > 24) {
+      const end = cx < 52.5 ? 0 : 105;
+      const vis = smooth((distMid - 24) / 14);
+      targetLens = Math.max(targetLens, targetLens + vis * Math.max(0, fit(end, 2.44, 30.34) - targetLens, fit(end, 0.1, 37.66) - targetLens, fit(end, 2.44, 37.66) - targetLens, fit(end, 0.1, 30.34) - targetLens) * 0.65);
     }
-    cam.fov = 360 / Math.PI * Math.atan(lens);
+    // Softly widen if a fast clearance outruns the spring momentarily — strictly low-pass filtered!
+    const ballFit = fit(bx, by, bz) * 1.04;
+    if (ballFit > targetLens) targetLens = ballFit;
+    const targetFov = clamp(360 / Math.PI * Math.atan(targetLens), isReplay ? 20 : 26.5, 33.5);
+    if (hardReset) {
+      curFov = targetFov;
+    } else {
+      const fovRate = targetFov > curFov ? 1.45 : 0.75;
+      curFov += (targetFov - curFov) * (1 - Math.exp(-fovRate * wallDt));
+    }
+    cam.fov = curFov;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
     sun.target.position.set(cx, 0, cz); sun.position.set(cx + 30, 41, cz + 17);
     return z4d;
@@ -745,6 +801,7 @@ function createSceneRig(clip, cfg, opts = {}) {
   function draw(f, t, replay, goal, frameDt = 0.016, fxOpts = null) {
     if (isContextLost()) return { protagOn: false, owner: null, zoom4D: lastZoom4D, lost: true };
     lastZoom4D = lens(t, f.ball, cam, sun, replay, {
+      cut: f.cut,
       ballSpeed: f.ballSpeed || 0,
       camHint: f.camHint || 0,
       bulletActive: Boolean(fxOpts?.bulletActive),
@@ -1506,13 +1563,13 @@ async function boot() {
         rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 0xfff3a8, 22, 6.2);
         rig.vfx.spawnBurst(ev.x, ev.y, ev.z, 0xffd54f, 1.65, true, 0.42);
         vfxStats.bursts++;
-        triggerShake(0.28, 0.26);
-        flashSpeedLines(280);
+        triggerShake(0.10, 0.12);
+        flashSpeedLines(240);
         playMatchCue('save', { volumeScale: 0.9 });
       } else if (ev.type === 'goal') {
         rig.vfx.spawnSparks(ev.x, ev.y, ev.z, 0xffe484, 24, 6.5);
-        triggerShake(0.36, 0.30);
-        flashSpeedLines(360);
+        triggerShake(0.14, 0.14);
+        flashSpeedLines(300);
         playMatchCue('goal');
       } else if (ev.type === 'ace') {
         const pal = ACE_VFX_PALETTE[ev.aceId] || ACE_VFX_PALETTE.long_shot;

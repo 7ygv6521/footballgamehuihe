@@ -844,7 +844,9 @@ function keeperTouch(w) {
 
     // Do not dive-parry clearly wide shots (>1m outside the post) into unnecessary corners or box rebounds
     if (shot && incoming > 2 && Math.abs(crossAtLine - 34) > 4.65 && dist > 0.72) continue;
-    const reach = shot ? 1.94 + 0.032 * g.keep + (isMiracleGk ? 0.18 : 0) : 1.04;
+    // V6.2.2 Low-Tier GK Differentiation: anchored at keep>=8.2 (elite unchanged), lower-tier GKs have shorter dive reach, slower reaction, and spill more rebounds!
+    const keepGap = Math.max(0, 8.2 - g.keep);
+    const reach = shot ? (1.94 + 0.032 * g.keep - keepGap * 0.042 + (isMiracleGk ? 0.18 : 0)) : 1.04;
 
     // V8.4-C.10 #13: ALWAYS launch a desperate full-stretch dive on beaten corner shots passing GK's plane (eliminates 50% statue-watching goals!)
     if (shot && incoming > 2 && Math.abs(crossAtLine - 34) <= 4.35 && b.y <= 2.95 && dist > reach && dist <= 5.4 && g.didDive !== w.flight) {
@@ -879,20 +881,22 @@ function keeperTouch(w) {
       : (shotDist <= 15.8 && (isComboShot || gkLatSpd >= 1.7))
         ? (-clamp((16.2 - shotDist) / 9.0, 0.28, 1.0) * (isComboShot ? 0.22 : 0.14) - clamp((gkLatSpd - 1.5) * 0.025, 0, 0.05))
         : 0;
-    const autoBodyDist = (shotAcePen < -0.10 || reactAdj <= -0.11) ? 0.26 : 0.54;
+    const autoBodyDist = (shotAcePen < -0.10 || reactAdj <= -0.11 || keepGap >= 2.0) ? 0.26 : 0.54;
     if (shot && dist > autoBodyDist && g.testShot !== w.flight) {
       g.testShot = w.flight;
       const gkSaveBias = w.options?.gkSaveBias || 0;
       const gkForm = 0.025 * clamp(g.formTier || 0, -2, 2);
       const gkAce = isMiracleGk ? 0.115 : 0;
-      g.missed = w.rand() > clamp(0.735 + 0.018 * g.keep + gkForm + gkAce + shotAcePen + reactAdj - 0.178 * dist - 0.013 * Math.max(0, v - 16) + gkSaveBias, 0.14, 0.986);
+      const lowGkSavePen = -keepGap * 0.032;
+      g.missed = w.rand() > clamp(0.735 + 0.018 * g.keep + lowGkSavePen + gkForm + gkAce + shotAcePen + reactAdj - 0.178 * dist - 0.013 * Math.max(0, v - 16) + gkSaveBias, 0.12, 0.986);
     }
     if (shot && g.testShot === w.flight && g.missed && dist > autoBodyDist) {
       if (g.didDive !== w.flight) { g.didDive = w.flight; note(w, 'dive', g, { dist, dx: b.x - g.x, dz: b.z - g.z, y: +b.y.toFixed(2), fullStretch: true }); }
       continue;
     }
-    // V8.4-C.10 #15: Calibrated realistic clean shot catch rate (~24-30%) on reachable routine shots!
-    const take = dist < 1.38 && b.y < 2.08 && (!shot || (v < 34.5 && w.rand() < (isMiracleGk ? 0.48 : 0.40)));
+    // V8.4-C.10 #15 + V6.2.2: Clean shot catch rate scales down for lower-tier GKs (more live rebounds & box scrambles!)
+    const takeProb = clamp((isMiracleGk ? 0.48 : 0.40) - keepGap * 0.068, 0.12, 0.48);
+    const take = dist < 1.38 && b.y < 2.08 && (!shot || (v < 34.5 && w.rand() < takeProb));
     if (shot && w.teamStats) {
       w.teamStats[g.s].saves++;
       w.teamStats[1 - g.s].onTarget++;
